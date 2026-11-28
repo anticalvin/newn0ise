@@ -5,6 +5,7 @@ import { clamp } from './util.js';
 
 import { EntityError } from './entities.js';
 import { helpText } from './schema.js';
+import { checkRules, parseRules } from './rules.js';
 import { putAutosave, getAutosave } from './projectstore.js';
 import { COMMANDS as GEO_COMMANDS } from './geo/manager.js';
 
@@ -59,6 +60,10 @@ export const COMMANDS = {
   'interact.discover': '{actor?:"player"|actorId} → what that actor can do right now (Play only): [{entity, type, verb, available, reason}].',
   'interact.perform': '{entity, type:"open"|"sit"|"stand"|"carry"|"place"|"consume", actor?} → run an affordance for the player or any fighter. Same path the Use key takes. Fails with interact.range / interact.busy and says why.',
   'interact.use': '{} → what the Use button does: take the nearest product, or toggle the nearest door.',
+  'mission.list': '{} → the state of every mission in the running scene (Play only): status, flags, counters, objectives, seconds.',
+  'mission.start': '{mission?:id|title} → (re)start a mission that is not running. Missions with autostart begin with Play.',
+  'rules.emit': '{event, data?} → publish an event on the bus (like a trigger would) so rules react to it. Play only.',
+  'rules.check': '{rules:[...]|string} → check a rule list without running it. Returns the problems in plain words.',
   describe: '{} → this list plus the current limits.',
   state: '{} → a summary of the scene (preset, counts, environment, player, imported worlds).',
 };
@@ -161,6 +166,15 @@ export class Core {
           if (!c.type) return { ok: false, code: 'interact.invalid', msg: 'type is required', path: 'type' };
           return w.perform(who, c.entity, String(c.type));
         }
+        case 'mission.list': case 'mission.start': case 'rules.emit': {
+          const w = a.lv.rt && a.lv.rt.rules; if (!w) return { ok: false, code: 'rules.idle', msg: 'Missions run in Play. Start Play first (level.play).' };
+          if (c.cmd === 'mission.list') return { ok: true, msg: '', missions: w.snapshot() };
+          if (c.cmd === 'rules.emit') { if (!c.event) return { ok: false, code: 'rules.invalid', msg: 'event is required', path: 'event' }; a.events.emit(String(c.event), c.data || {}); return { ok: true, msg: 'Emitted ' + c.event }; }
+          const m = w.find(c.mission); if (!m) return { ok: false, code: 'rules.unknown', msg: `No mission "${c.mission ?? ''}" in this scene. Add a Mission from the Gameplay palette.`, path: 'mission' };
+          if (m.status === 'active') return { ok: false, code: 'rules.busy', msg: m.title + ' is already running.' };
+          m.flags = {}; m.counts = {}; m.obj.clear(); m.fired.clear(); m.timers = []; w.start(m); return { ok: true, msg: 'Started ' + m.title };
+        }
+        case 'rules.check': { let rules = c.rules; if (typeof rules === 'string') { try { rules = parseRules(rules); } catch (e) { return { ok: false, code: 'rules.invalid', msg: e.message, path: 'rules' }; } } const problems = checkRules(rules); return { ok: !problems.length, msg: problems.length ? problems[0] : 'Rules are valid', problems }; }
         case 'level.play': a.lv.play(); return { ok: true, msg: 'Playing' };
         case 'level.stop': a.lv.stop(); return { ok: true, msg: 'Stopped' };
         case 'level.new': return this.exec({ cmd: 'scene.new', preset: 'blank' });

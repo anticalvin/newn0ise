@@ -48,7 +48,7 @@ export const LEVEL_ITEMS = [
   ['pickup.pistol', 'Pistol', 'Pickups', {}], ['pickup.rifle', 'Rifle', 'Pickups', {}], ['pickup.shotgun', 'Shotgun', 'Pickups', {}], ['pickup.health', 'Health', 'Pickups', {}], ['pickup.ammo', 'Ammo', 'Pickups', {}],
   ['actor.brawler', 'Brawler', 'Characters', {}], ['actor.heavy', 'Heavy', 'Characters', {}], ['actor.dummy', 'Training dummy', 'Characters', {}],
   ['interact.door', 'Door', 'Interactive', {}], ['interact.chair', 'Chair', 'Interactive', {}], ['interact.drink', 'Drink', 'Interactive', {}], ['interact.parcel', 'Parcel', 'Interactive', {}],
-  ['spawn.player', 'Player start', 'Gameplay', {}], ['vehicle.car', 'Car', 'Gameplay', { color: '#c0392b' }], ['light.point', 'Point light', 'Gameplay', { color: '#ffd9a0', intensity: 24 }],
+  ['spawn.player', 'Player start', 'Gameplay', {}], ['logic.zone', 'Trigger zone', 'Gameplay', {}], ['logic.mission', 'Mission', 'Gameplay', {}], ['vehicle.car', 'Car', 'Gameplay', { color: '#c0392b' }], ['light.point', 'Point light', 'Gameplay', { color: '#ffd9a0', intensity: 24 }],
 ];
 export const kindOf = id => id.split('.')[1];
 export const LEVEL_PREFABS = new Set(LEVEL_ITEMS.map(i => i[0]));

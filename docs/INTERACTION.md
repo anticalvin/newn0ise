@@ -44,4 +44,23 @@ That is all. A new *type* (e.g. `push`) goes in `TYPES` in `interact.js` with `v
 - Fighters can be *driven* through `interact.perform`, but no AI chooses interactions yet.
 - The retail store still has its own door (`store.door`, `interact.use`) that writes `rec.state.doorOpen` into the saved record. Migrating it onto `open` is the next consolidation.
 - Interactions run only in the level Play runtime, not in First Light or the streamed world.
-- No mission/trigger layer yet, so the delivery scenario is not achievable end to end.
+- Missions and triggers now exist (see below), but only the level Play runtime hosts them.
+
+## Missions and triggers (rules.js)
+A mission is data: a `logic.mission` entity (title, optional time limit, autostart, and a JSON rule list). A `logic.zone` entity is a named box. `src/core/rules.js` is the only interpreter, an event-condition-action loop over the same `app.events` bus the interactions publish on.
+
+```json
+{ "id": "delivered", "when": { "event": "interaction.placed", "entity": "tag:parcel" },
+  "if": [ { "inZone": "dropoff", "entity": "tag:parcel" }, { "objective": "open", "done": true } ],
+  "then": [ { "done": "drop" }, { "complete": "Delivered" } ] }
+```
+
+- **Events**: `interaction.*`, `zone.enter` / `zone.exit` (`{zone, actor}` or `{zone, entity}`), `mission.started|complete|failed`, `mission.objective(.done)`, `timer`, and anything sent with `rules.emit`. Entity values can be an id or `tag:name`; actor `player` means the player.
+- **Conditions**: `flag`, `count` (gte/lte/eq), `mission`, `objective`, `inZone`, `not`.
+- **Actions**: `set`, `add`, `say`, `objective`, `done`, `complete`, `fail`, `emit`, `timer`, `lock` / `unlock` (a locked entity refuses every affordance, with the message as the reason).
+- `once: true` makes a rule fire a single time; otherwise it fires whenever it matches. Emit loops stop at depth 8.
+- Bad rules are refused when the mission is created or edited, with a plain reason (`rules.check` does the same without saving).
+- State split as before: flags, counters, objectives and status live in the runtime and are discarded on Stop; the records are never written. The mission panel (top left, glass) shows title, time left and objectives.
+- Commands: `mission.list`, `mission.start`, `rules.emit`, `rules.check`. `level.sample` includes a Delivery mission: pick up the parcel (unlocks the door), open the door, put the parcel in the dropoff zone, 180 s limit.
+- Tests: `node tools/core-smoke.mjs rules:` (validation; the full delivery from real interactions in order, with the door locked and a shut-door delivery refused; time limit and restart).
+- Not built: AI that chooses missions, vehicle-seat events, branching/failure objectives beyond `fail`, saving mission progress, editing rules visually (only the JSON text field).

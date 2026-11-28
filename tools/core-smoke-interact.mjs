@@ -46,3 +46,41 @@ const d=ex({cmd:'describe'});const txt=JSON.stringify(d);if(!txt.includes('inter
 ex({cmd:'level.play'});await wait(400);const P=a.player;const chair=[...a.entities.recs.values()].find(r=>r.prefab==='interact.chair');
 put(P,chair.transform.position[0],0,chair.transform.position[2]+0.9,Math.PI);
 if(!a.interact().ok)return 'Use key did nothing';if(!P.frozen)return 'Use key did not sit';a.interact();if(P.frozen)return 'Use key did not stand';return true}`);
+
+// ---- missions + triggers (rules.js) ----
+t('rules: bad rules are refused with a plain reason; good ones are accepted','/core.html?start=blank',`async()=>{${H}
+const bad=(rules)=>ex({cmd:'entity.create',prefab:'logic.mission',position:[0,0,0],parameters:{title:'x',rules}});
+let r=bad('not json');if(r.ok||!/valid JSON/.test(r.msg))return 'json: '+JSON.stringify(r);
+r=bad('[{"when":{"event":"a"},"then":[{"jump":1}]}]');if(r.ok||!/unknown action/.test(r.msg))return 'action: '+JSON.stringify(r);
+r=bad('[{"then":[{"say":"x"}]}]');if(r.ok||!/when.event/.test(r.msg))return 'when: '+JSON.stringify(r);
+r=ex({cmd:'rules.check',rules:[{when:{event:'a'},if:[{count:'n'}],then:[{say:'hi'}]}]});if(r.ok||!/gte, lte or eq/.test(r.msg))return 'count: '+JSON.stringify(r);
+r=bad('[{"when":{"event":"a"},"then":[{"say":"hi"}]}]');if(!r.ok)return 'valid rules refused: '+r.msg;
+const z=ex({cmd:'entity.create',prefab:'logic.zone',position:[0,0,0],parameters:{zone:'  '}});if(z.ok)return 'a zone with no name should be refused';
+if(ex({cmd:'mission.list'}).code!=='rules.idle')return 'mission.list outside Play';return true}`);
+
+t('rules: the delivery mission runs end to end, in order, from real interactions, and Stop leaves the records untouched','/core.html?start=blank',`async()=>{${H}
+ex({cmd:'level.sample'});const before=JSON.stringify(a.entities.serialize());
+const by=tag=>[...a.entities.recs.values()].find(r=>(r.tags||[]).includes(tag));const door=by('door'),parcel=by('parcel'),zone=[...a.entities.recs.values()].find(r=>r.prefab==='logic.zone');
+ex({cmd:'level.play'});await wait(500);const P=a.player,M=()=>ex({cmd:'mission.list'}).missions[0];
+let m=M();if(m.status!=='active'||m.objectives.length!==3)return 'should auto start with 3 objectives: '+JSON.stringify(m);
+step(2);if(!/Pick up/.test(JSON.stringify(m.objectives)))return 'objectives';
+// the door is locked until the parcel is held
+put(P,-9,0,9.6,0);let d=ex({cmd:'interact.perform',entity:door.id,type:'open'});if(d.ok||!/Locked/.test(d.msg))return 'door should be locked: '+JSON.stringify(d);
+// delivering before opening the door must not complete it
+put(P,-6,0,6.8,0);if(!ex({cmd:'interact.perform',entity:parcel.id,type:'carry'}).ok)return 'pick';m=M();if(!m.objectives.find(o=>o.id==='pick').done)return 'pick objective not done';
+put(P,-9,0,9.6,0);step(3);d=ex({cmd:'interact.perform',entity:door.id,type:'open'});if(!d.ok)return 'door should have unlocked: '+d.msg;m=M();if(!m.objectives.find(o=>o.id==='open').done)return 'open objective not done';
+step(100);put(P,-9,0,13.2,0);step(3);const pl=ex({cmd:'interact.perform',entity:parcel.id,type:'place'});if(!pl.ok)return pl.msg;step(3);
+m=M();if(m.status!=='complete')return 'should be complete: '+JSON.stringify(m);if(!m.objectives.every(o=>o.done))return 'all objectives done '+JSON.stringify(m.objectives);
+const ev=a.events.log.map(e=>e.type);for(const x of ['mission.started','zone.enter','mission.complete'])if(!ev.includes(x))return 'event '+x+' missing: '+ev.slice(-20);
+if(!document.querySelector('.ms-hud')||!/complete/.test(document.querySelector('.ms-hud').textContent))return 'hud lacks the result';
+ex({cmd:'level.stop'});await wait(300);if(JSON.stringify(a.entities.serialize())!==before)return 'Play changed the authored records';if(document.querySelector('.ms-hud'))return 'hud left behind after Stop';return true}`);
+
+t('rules: placing the parcel in the zone before the door is open does not complete; time limit fails; events can be emitted','/core.html?start=blank',`async()=>{${H}
+ex({cmd:'level.sample'});const by=tag=>[...a.entities.recs.values()].find(r=>(r.tags||[]).includes(tag));const parcel=by('parcel');
+ex({cmd:'level.play'});await wait(500);const P=a.player,M=()=>ex({cmd:'mission.list'}).missions[0];
+put(P,-6,0,6.8,0);ex({cmd:'interact.perform',entity:parcel.id,type:'carry'});put(P,-9,0,13.2,0);step(2);ex({cmd:'interact.perform',entity:parcel.id,type:'place'});step(3);
+let m=M();if(m.status!=='active')return 'delivering through a shut door must not complete: '+m.status;
+const zp=[...a.entities.recs.values()].find(r=>r.prefab==='logic.zone');if(!a.events.log.some(e=>e.type==='zone.enter'&&e.entity===parcel.id))return 'parcel zone.enter missing';
+step(60*181);m=M();if(m.status!=='failed'||!/Time/.test(m.note))return 'limit should fail the mission: '+JSON.stringify(m);
+const re=ex({cmd:'mission.start'});if(!re.ok)return 'restart: '+re.msg;if(M().status!=='active'||M().objectives.length!==3)return 'restart state';
+ex({cmd:'level.stop'});return true}`);

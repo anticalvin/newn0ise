@@ -96,7 +96,7 @@ export class InteractWorld {
       if (dist > aff.reach || dy > 1.8) return;
       const facing = dist < 0.01 ? 1 : (dx * fx + dz * fz) / dist;   // 1 = straight ahead; things beside you still count, things behind you do not
       if (facing < -0.1 && dist > 0.8) return;
-      const reason = T.can({ w: this, actor, st, e, aff });
+      const reason = e.locked || T.can({ w: this, actor, st, e, aff });
       out.push({ entity: e.id, type: aff.type, verb: T.verb({ e, aff }), dist: +(dist - facing * 0.3).toFixed(3), available: !reason, reason, aff });
     };
     if (st.carrying) { const e = this.entries.get(st.carrying.id); out.push({ entity: e.id, type: 'place', verb: 'Put down', dist: -1, available: true, reason: null }); e.affs.forEach(aff => consider(e, aff)); }

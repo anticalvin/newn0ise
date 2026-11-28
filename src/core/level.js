@@ -6,6 +6,7 @@ import { Guns, GUNS } from './guns.js';
 import { gridTexture, kindOf, LEVEL_PREFABS } from './levelkit.js';
 import { clamp } from './util.js';
 import { InteractWorld } from './interact.js';
+import { RuleWorld } from './rules.js';
 
 const D2R = Math.PI / 180;
 
@@ -36,6 +37,7 @@ export class Runtime {
       else if (r.prefab === 'spawn.player') { spawn = r; o.visible = false; this.hidden.push(o); }
     }
     this.interact = new InteractWorld(app);   // affordances of every interactive entity; runtime state only, records untouched
+    this.rules = new RuleWorld(app, this.interact);   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
     const P = app.player; this.before = { spawn: app.spawn.slice() };
     if (spawn) { const [sx, sy, sz] = spawn.transform.position, sw = spawn.transform.rotation[1]; app.spawn = [sx, sz, sw, sy]; }
     else if (app.level) app.spawn = [0, 0, Math.PI, 0];
@@ -43,7 +45,7 @@ export class Runtime {
     P.lock = null; app.guns.reset();
   }
   step(dt) {
-    this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt);
+    this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.rules.tick(dt);
     for (const k of this.pick) {
       const s = k.o.userData.spin; if (s) { s.rotation.y += dt * 1.6; s.position.y = 0.7 + Math.sin(this.t * 2.2) * 0.08; }
       if (!k.on) { if (k.back && this.t > k.back) { k.on = true; k.o.visible = true; } continue; }
@@ -56,7 +58,7 @@ export class Runtime {
     for (const b of this.props) if (b.body && b.p.y < -40) { b.body.setTranslation({ x: 0, y: 5, z: 0 }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   }
   dispose() {
-    const A = this.a; this.interact.dispose(); A.grab.release(); if (A.driving) A.lv.exitCar(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
+    const A = this.a; this.rules.dispose(); this.interact.dispose(); A.grab.release(); if (A.driving) A.lv.exitCar(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
     for (const e of this.actors) A.combat.remove(e); for (const o of this.hidden) o.visible = true;
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }
@@ -103,9 +105,18 @@ function fromV1(r, app) {
   throw new Error('unknown prefab ' + pr);
 }
 
+// the sample mission is data: pick up the parcel (which unlocks the door), open the door, put the parcel down in the marked zone
+export const DELIVERY = [
+  { id: 'brief', when: { event: 'mission.started' }, once: true, then: [{ objective: 'pick', text: 'Pick up the parcel' }, { objective: 'open', text: 'Open the door' }, { objective: 'drop', text: 'Put the parcel in the marked zone' }, { lock: 'tag:door', msg: 'Locked. Pick up the parcel first.' }] },
+  { id: 'picked', when: { event: 'interaction.picked', entity: 'tag:parcel' }, once: true, then: [{ done: 'pick' }, { unlock: 'tag:door' }] },
+  { id: 'opened', when: { event: 'interaction.opened', entity: 'tag:door' }, once: true, then: [{ done: 'open' }] },
+  { id: 'early', when: { event: 'interaction.placed', entity: 'tag:parcel' }, if: [{ inZone: 'dropoff', entity: 'tag:parcel' }, { objective: 'open', done: false }], then: [{ say: 'Open the door first' }] },
+  { id: 'delivered', when: { event: 'interaction.placed', entity: 'tag:parcel' }, if: [{ inZone: 'dropoff', entity: 'tag:parcel' }, { objective: 'open', done: true }], then: [{ done: 'drop' }, { complete: 'Delivered' }] },
+];
+
 // a small sample level, built through entity.create so it is undoable as one step
 export function sampleLevel(app) {
-  const core = app.core, n0 = []; const mk = (prefab, x, y, z, ry = 0, parameters = {}) => { const r = core.exec({ cmd: 'entity.create', prefab, position: [x, y, z], rotation: [0, ry * D2R, 0], parameters, tags: ['sample'] }); if (r.ok) n0.push(r); else console.warn('sample', prefab, r.msg); return r; };
+  const core = app.core, n0 = []; const mk = (prefab, x, y, z, ry = 0, parameters = {}, tag) => { const r = core.exec({ cmd: 'entity.create', prefab, position: [x, y, z], rotation: [0, ry * D2R, 0], parameters, tags: tag ? ['sample', tag] : ['sample'] }); if (r.ok) n0.push(r); else console.warn('sample', prefab, r.msg); return r; };
   mk('spawn.player', 0, 0, 12, 180);
   mk('build.floor', 0, 0.01, -2, 0, { width: 12, depth: 10 });
   mk('build.stairs', -9, 0, -6, 90, { width: 3, length: 5, height: 2, steps: 8 }); mk('build.block', -13.5, 0, -6, 0, { size: [4, 2, 6], color: '#8e98a6' });
@@ -115,7 +126,8 @@ export function sampleLevel(app) {
   mk('prop.barrel', 5.5, 0, 0); mk('prop.barrel', 6.6, 0, 0.4); mk('prop.boulder', -3, 0, 2, 0, { r: 1.1 });
   mk('pickup.pistol', -2, 0, 8); mk('pickup.rifle', 2, 0, 8); mk('pickup.shotgun', -4, 0, 8); mk('pickup.health', 0, 0, 6); mk('pickup.ammo', 4, 0, 6);
   mk('actor.dummy', -4, 0, -1); mk('actor.brawler', 4, 0, -12, 180); mk('actor.heavy', -9, 2, -6, 90);
-  mk('interact.door', -9, 0, 11, 0); mk('interact.chair', -11, 0, 7, 0); mk('build.block', -6, 0, 11, 0, { size: [1.4, 0.8, 0.8], color: '#a89c8c' }); mk('interact.drink', -6, 0.8, 11); mk('interact.parcel', -6, 0, 8);
+  mk('interact.door', -9, 0, 11, 0, {}, 'door'); mk('interact.chair', -11, 0, 7, 0); mk('build.block', -6, 0, 11, 0, { size: [1.4, 0.8, 0.8], color: '#a89c8c' }); mk('interact.drink', -6, 0.8, 11); mk('interact.parcel', -6, 0, 8, 0, {}, 'parcel');
+  mk('logic.zone', -9, 0, 14, 0, { zone: 'dropoff', size: [3, 2, 3] }); mk('logic.mission', -9, 0, 9, 0, { title: 'Delivery', limit: 180, rules: JSON.stringify(DELIVERY) });
   mk('vehicle.car', 13, 0, 8, 90); mk('light.point', 0, 0, -2, 0, { color: '#ffd9a0', intensity: 24 });
   if (n0.length > 1) core.group(n0.length, 'Sample level'); return n0.length;
 }
