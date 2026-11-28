@@ -64,6 +64,9 @@ export const COMMANDS = {
   'mission.start': '{mission?:id|title} → (re)start a mission that is not running. Missions with autostart begin with Play.',
   'rules.emit': '{event, data?} → publish an event on the bus (like a trigger would) so rules react to it. Play only.',
   'rules.check': '{rules:[...]|string} → check a rule list without running it. Returns the problems in plain words.',
+  'npc.greet': '{} → the player says hello to the nearest NPC in front (Play only). Rude NPCs answer badly; a third hello makes them hostile. Key G.',
+  'npc.insult': '{} → the player insults the nearest NPC in front. They turn hostile at once. Key V.',
+  'npc.state': '{} → every NPC: mood, current goal, needs, what it is carrying or sitting on (Play only).',
   describe: '{} → this list plus the current limits.',
   state: '{} → a summary of the scene (preset, counts, environment, player, imported worlds).',
 };
@@ -166,6 +169,10 @@ export class Core {
           if (!c.type) return { ok: false, code: 'interact.invalid', msg: 'type is required', path: 'type' };
           return w.perform(who, c.entity, String(c.type));
         }
+        case 'npc.greet': case 'npc.insult': case 'npc.state': {
+          const rt = a.lv.rt; if (!rt) return { ok: false, code: 'npc.idle', msg: 'NPCs live in Play. Start Play first (level.play).' };
+          if (c.cmd !== 'npc.state') return a.lv.speak(c.cmd === 'npc.greet' ? 'greet' : 'insult');
+          return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? s.goal.type + ' ' + s.goal.entity : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
         case 'mission.list': case 'mission.start': case 'rules.emit': {
           const w = a.lv.rt && a.lv.rt.rules; if (!w) return { ok: false, code: 'rules.idle', msg: 'Missions run in Play. Start Play first (level.play).' };
           if (c.cmd === 'mission.list') return { ok: true, msg: '', missions: w.snapshot() };

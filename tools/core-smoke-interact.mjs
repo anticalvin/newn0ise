@@ -84,3 +84,49 @@ const zp=[...a.entities.recs.values()].find(r=>r.prefab==='logic.zone');if(!a.ev
 step(60*181);m=M();if(m.status!=='failed'||!/Time/.test(m.note))return 'limit should fail the mission: '+JSON.stringify(m);
 const re=ex({cmd:'mission.start'});if(!re.ok)return 'restart: '+re.msg;if(M().status!=='active'||M().objectives.length!==3)return 'restart state';
 ex({cmd:'level.stop'});return true}`);
+
+// ---- NPC social layer (npc.js) ----
+t('npc: a rested NPC chooses a chair on its own, sits, gets up later; records stay untouched','/core.html?start=blank',`async()=>{${H}
+mk('spawn.player',0,0,20,180);const ch=mk('interact.chair',6,0,0).entity.id;mk('actor.brawler',2,0,0);const before=JSON.stringify(a.entities.serialize());
+ex({cmd:'level.play'});await wait(400);const P=a.player,rt=a.lv.rt,E=rt.actors[0],S=E.social;put(P,0,0,25,Math.PI);
+if(!S||S.mood!=='rude')return 'fighter should start rude: '+(S&&S.mood);
+S.need.rest=1;S.need.thirst=0;S.need.mischief=0;S.thinkCd=0;for(let i=0;i<60*14&&!rt.interact.state(E).seat;i++)step(1);
+const st=rt.interact.state(E);if(!st.seat||st.seat.id!==ch)return 'NPC should have sat in the chair: '+JSON.stringify(ex({cmd:'npc.state'}).npcs);
+const ev=a.events.log.map(e=>e.type);if(!ev.includes('npc.goal')||!ev.includes('interaction.sat'))return 'events '+ev;
+const cp=a.entities.get(ch).transform.position;put(P,cp[0],0,cp[2]+0.9,Math.PI);const r=ex({cmd:'interact.perform',entity:ch,type:'sit'});if(r.ok||r.code!=='interact.busy')return 'player should be refused the NPC chair: '+JSON.stringify(r);
+for(let i=0;i<60*14&&rt.interact.state(E).seat;i++)step(1);if(rt.interact.state(E).seat)return 'NPC never got up';
+ex({cmd:'level.stop'});await wait(300);if(JSON.stringify(a.entities.serialize())!==before)return 'Play changed the authored records';return true}`);
+
+t('npc: rude to a greeting, hostile after a third hello or any insult, and an insult from range is heard only when facing them','/core.html?start=blank',`async()=>{${H}
+mk('spawn.player',0,0,20,180);mk('actor.brawler',0,0,3);mk('actor.heavy',-8,0,3);ex({cmd:'level.play'});await wait(400);const P=a.player,rt=a.lv.rt,[E,F]=rt.actors;
+put(P,0,0,0,0);put(E,0,0,2,0);E.yaw=Math.PI;
+let g=ex({cmd:'npc.greet'});if(!g.ok||E.social.mood!=='rude'||!g.msg)return 'first hello: '+JSON.stringify(g);if(!rt.barks.list.some(b=>b.actor===E))return 'no speech bubble';
+if(!ex({cmd:'npc.greet'}).ok||E.social.hostile)return 'second hello should still be rude';
+g=ex({cmd:'npc.greet'});if(!E.social.hostile)return 'third hello should provoke: '+JSON.stringify(g);
+if(!a.events.log.some(e=>e.type==='npc.hostile'&&e.why==='pestered'))return 'npc.hostile event missing';
+put(P,-8,0,0,0);put(F,-8,0,3.5,0);F.yaw=Math.PI;const none=(P.yaw=Math.PI,ex({cmd:'npc.insult'}));if(none.ok||none.code!=='npc.none')return 'facing away should reach nobody: '+JSON.stringify(none);
+P.yaw=0;const ins=ex({cmd:'npc.insult'});if(!ins.ok||!F.social.hostile)return 'insult should provoke: '+JSON.stringify(ins);
+const late=ex({cmd:'npc.greet'});if(!late.ok||!/late|friendly/i.test(late.msg))return 'hostile reply to a hello: '+late.msg;
+ex({cmd:'level.stop'});return true}`);
+
+t('npc: bumping into an NPC makes it hostile and it fights; staying away cools it down to rude; hostile NPCs let go of what they hold','/core.html?start=blank',`async()=>{${H}
+mk('spawn.player',0,0,20,180);const ch=mk('interact.chair',6,0,0).entity.id;mk('actor.brawler',-6,0,0);mk('actor.brawler',0,0,0);ex({cmd:'level.play'});await wait(400);const P=a.player,rt=a.lv.rt,[E,F]=rt.actors;
+// walking past at a distance is not a bump
+put(P,-6,0,-5,0);step(60);for(let i=0;i<60;i++){P.vel.set(0,0,2.5);step(1)}
+// a bump: close, moving into them
+put(E,-6,0,0,0);E.social.goal=null;E.social.thinkCd=99;put(P,-6,0,-0.6,0);P.vel.set(0,0,3);P.speed=3;E.social.update(1/60,P);
+if(!E.social.hostile)return 'a bump should make them hostile: '+JSON.stringify({P:[P.pos.x,P.pos.y,P.pos.z,P.speed,P.vel.z,P.alive],E:[E.pos.x,E.pos.y,E.pos.z,E.alive,E.dummy],cd:E.social.bumpCd});if(!a.events.log.some(e=>e.type==='npc.hostile'&&e.why==='bumped'))return 'bumped event missing';
+step(60*3);if(!E.brain.aggro)return 'combat brain should be aggro';const d=Math.hypot(P.pos.x-E.pos.x,P.pos.z-E.pos.z);if(d>6)return 'hostile NPC should close in, distance '+d;
+// a sitting NPC that is provoked stands up
+put(F,5.6,0,0.2,0);F.social.need.rest=1;F.social.thinkCd=0;put(P,0,0,25,Math.PI);for(let i=0;i<60*10&&!rt.interact.state(F).seat;i++)step(1);if(!rt.interact.state(F).seat)return 'F never sat';
+F.social.provoke('hit');if(rt.interact.state(F).seat)return 'a provoked NPC should stand up';
+// cooling down
+E.social.cool=2;E.social.hostileT=2;put(P,0,0,60,0);put(E,-6,0,0,0);for(let i=0;i<60*5&&E.social.hostile;i++)step(1);if(E.social.hostile)return 'should calm down when left alone';
+if(!a.events.log.some(e=>e.type==='npc.calmed'))return 'calmed event';ex({cmd:'level.stop'});return true}`);
+
+t('npc: a thirsty NPC walks to a drink, picks it up, drains it and leaves the cup where it stands','/core.html?start=blank',`async()=>{${H}
+mk('spawn.player',0,0,20,180);const dr=mk('interact.drink',6,0,0).entity.id;mk('actor.brawler',0,0,0);ex({cmd:'level.play'});await wait(400);const P=a.player,rt=a.lv.rt,E=rt.actors[0],S=E.social;put(P,0,0,25,Math.PI);
+S.need.thirst=1;S.need.rest=0;S.need.mischief=0;S.thinkCd=0;let sawCarry=false;for(let i=0;i<60*20;i++){step(1);if(rt.interact.state(E).carrying)sawCarry=true;if(rt.interact.entries.get(dr).st.left===0&&!rt.interact.state(E).carrying)break}
+const e=rt.interact.entries.get(dr);if(!sawCarry)return 'NPC never picked the drink up: '+JSON.stringify(ex({cmd:'npc.state'}).npcs);if(e.st.left!==0)return 'drink not drained '+e.st.left;if(rt.interact.state(E).carrying)return 'cup should be dropped';
+if(a.entities.get(dr).state.left!==1)return 'sipping wrote to the authored record';
+if(!a.events.log.some(x=>x.type==='interaction.consumed'&&x.actor===E.id))return 'consumed event by the NPC missing';return true}`);

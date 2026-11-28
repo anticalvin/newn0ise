@@ -20,7 +20,8 @@ class Brain {
     if (a.dummy) { const hx = this.home.x - a.pos.x, hz = this.home.z - a.pos.z, d = Math.hypot(hx, hz); if (d > 0.6 && a.state === 'free') { it.mx = hx / d; it.mz = hz / d; } a.faceTarget = false; return; }
     const dx = P.pos.x - a.pos.x, dz = P.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d;
     if (!P.alive) { this.aggro = false; a.faceTarget = false; return; }
-    if (!this.aggro) { if (d < 11 || a.hurtT > 0) this.aggro = true; else { a.faceTarget = false; return; } }
+    if (a.social) { this.aggro = a.social.hostile; if (!this.aggro) { a.faceTarget = false; return; } }   // level NPCs fight only once provoked (npc.js)
+    else if (!this.aggro) { if (d < 11 || a.hurtT > 0) this.aggro = true; else { a.faceTarget = false; return; } }
     if (d > 36) { this.aggro = false; return; }
     a.target = P; a.faceTarget = true; a.combatT = 2;
     // reactions to the player's attacks
@@ -109,7 +110,7 @@ export class Combat {
   step(dt, level) {
     this.t += dt; const P = this.player; if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) this.combo.n = 0; }
     const live = this.a.mode === 'explore' && !this.a.ui.modalOpen();   // fighters hold still while you edit or a sheet is open
-    for (const a of this.actors) { if (a.brain && P && live) a.brain.update(dt, P); else if (a.brain) { a.intent.mx = a.intent.mz = 0; a.wantBlock = false; } if (a.brain) a.setBlock(a.wantBlock); a.step(dt, level); }
+    for (const a of this.actors) { if (a.brain && P && live) { a.brain.update(dt, P); if (a.social) a.social.update(dt, P); } else if (a.brain) { a.intent.mx = a.intent.mz = 0; a.wantBlock = false; } if (a.brain) a.setBlock(a.wantBlock); a.step(dt, level); }
     for (const e of this.enemies()) { if (e.state === 'dead' && this.t - (e.koAt || 0) > 5) { const h = e.home; e.respawn(h[0], h[1], h[2], h[3]); e.brain && (e.brain.aggro = false, e.brain.mode = 'idle'); } }
     this.propDamage(dt);
     if (P && P.lock && (!P.lock.alive || P.lock.pos.distanceTo(P.pos) > 30)) P.lock = null;

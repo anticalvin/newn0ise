@@ -86,16 +86,17 @@ export class InteractWorld {
   world(e, local) { e.obj.updateMatrixWorld(true); return V2.set(...local).applyMatrix4(e.obj.matrixWorld).clone(); }
 
   // ---- 1. discovery + 2. availability ----
-  discover(actor) {
+  // `wide`: ignore reach, height and facing, so an NPC can plan (which free chair is nearest?) before it walks there
+  discover(actor, wide = false) {
     const st = this.state(actor), out = [], [fx, fz] = fwd(actor.yaw);
     if (st.seat) return [{ entity: st.seat.id, type: 'stand', verb: 'Stand', dist: 0, available: true, reason: null }];
     const consider = (e, aff) => {
       const T = TYPES[aff.type]; if (!T) return;
       const held = st.carrying && st.carrying.id === e.id; if (T.needsHeld ? !held : held) return;
       const a = this.world(e, aff.anchor || [0, 0.5, 0]), dx = a.x - actor.pos.x, dz = a.z - actor.pos.z, dist = Math.hypot(dx, dz), dy = Math.abs(a.y - (actor.pos.y + 0.9));
-      if (dist > aff.reach || dy > 1.8) return;
+      if (!wide && (dist > aff.reach || dy > 1.8)) return;
       const facing = dist < 0.01 ? 1 : (dx * fx + dz * fz) / dist;   // 1 = straight ahead; things beside you still count, things behind you do not
-      if (facing < -0.1 && dist > 0.8) return;
+      if (!wide && facing < -0.1 && dist > 0.8) return;
       const reason = e.locked || T.can({ w: this, actor, st, e, aff });
       out.push({ entity: e.id, type: aff.type, verb: T.verb({ e, aff }), dist: +(dist - facing * 0.3).toFixed(3), available: !reason, reason, aff });
     };
