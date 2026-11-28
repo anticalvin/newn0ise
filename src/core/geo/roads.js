@@ -111,7 +111,8 @@ export function carveRoads(hf, tile) {
       }
     }
   }
-  for (let k = 0; k < n * n; k++) if (bestW[k] > 0) hf.h[k] = src.h[k] + (bestY[k] - src.h[k]) * bestW[k];
+  // the border samples are shared with the neighbouring tile and must stay exactly as the data has them, so the ground is never carved on the edge row or column (the cell next to it takes the ramp)
+  for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i; if (bestW[k] > 0) hf.h[k] = src.h[k] + (bestY[k] - src.h[k]) * bestW[k]; }
 }
 
 /* Road, sidewalk and centre-line ribbons for one tile, draped on `height(x,z)` (tile-local metres), which already contains the carved roads: ribbons just lie on it. */
@@ -131,7 +132,8 @@ export function roadGeometries(tile, height, closed) {
     for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] - (carved ? 9 : 0.5));
     const H = carved ? height : null;   // carved roads follow the ground exactly, edge by edge; bridges and tiny paths use the centre profile
     const col = new THREE.Color(closed.has(r.id) ? 0x7a2e2a : cls.col);
-    ribbon(a, sub, ys, width, 0, col, 0, H);
+    const floor = bridge || !carved ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // a deck or a path edge is never below the ground beside it
+    ribbon(a, sub, ys, width, 0, col, 0, H, floor);
     if (cls.car && cls.w >= 4) {
       if (info.sidewalk !== 'none' && !bridge) { const sc = new THREE.Color(0x8e8a80); ribbon(a, sub, ys, 1.6, width / 2 + 0.9, sc, 0.07, H); ribbon(a, sub, ys, 1.6, -width / 2 - 0.9, sc, 0.07, H); }
       if (cls.w >= 6 && !info.oneway) dashed(a, sub, ys, 0.16, new THREE.Color(0xd9d3c0), 0.03, H);
@@ -145,12 +147,12 @@ export function resample(pts, maxLen) {
   for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / maxLen)); for (let k = 1; k <= n; k++) out.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
   return out;
 }
-export function ribbon(a, pts, ys, w, offset, col, lift, H) {
+export function ribbon(a, pts, ys, w, offset, col, lift, H, floor) {
   const base = a.p.length / 3;
   for (let i = 0; i < pts.length; i++) {
     const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     const nx = -dz, nz = dx, y = ys[i] + lift;
-    for (const s of [-1, 1]) { const x = pts[i][0] + nx * (offset + s * w / 2), z = pts[i][1] + nz * (offset + s * w / 2); a.p.push(x, H ? H(x, z) + 0.03 + lift : y, z); a.c.push(col.r, col.g, col.b); }
+    for (const s of [-1, 1]) { const x = pts[i][0] + nx * (offset + s * w / 2), z = pts[i][1] + nz * (offset + s * w / 2); a.p.push(x, H ? H(x, z) + 0.03 + lift : floor ? Math.max(y, floor(x, z)) : y, z); a.c.push(col.r, col.g, col.b); }
   }
   for (let i = 0; i < pts.length - 1; i++) { const q = base + i * 2; a.i.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
 }
