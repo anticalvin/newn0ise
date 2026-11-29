@@ -1,0 +1,95 @@
+// Procedural car models: three original bodies (coupe, compact, utility) built from a side profile with real wheel arches, a tapered glass greenhouse, lamps,
+// door panels that hinge, an interior with seats and a steering wheel, and wheels with tyre, rim, spokes, disc and caliper. Everything a game needs is returned as
+// named anchors (seats, doors, exit points, lamps) so physics, entry/exit, lights and the camera all read the SAME model; nothing is guessed from a bounding box.
+// Frame: +z is forward, +x is the driver's right, y up, origin at the chassis centre; the ground is GROUND metres below at rest.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+export const GROUND = -0.8;
+const Y = y => y + GROUND;
+// physical and visual profile in one table: the model is built from `dim`, the physics (vehicle.js) reads the rest
+export const VEHICLES = {
+  coupe: { name: 'Vela 6', L: 4.42, W: 1.86, H: 1.32, wb: 2.74, track: 1.58, wr: 0.335, belt: 0.93, cabin: [-0.78, 0.9], mass: 1480, drive: 'rwd', power: 1.0, top: 62, steer: 0.52, grip: 1.05, stiff: 22, damp: 2.0, spoiler: true, color: '#344b62' },
+  compact: { name: 'Pico', L: 3.7, W: 1.7, H: 1.46, wb: 2.4, track: 1.48, wr: 0.31, belt: 0.92, cabin: [-1.0, 1.0], mass: 1110, drive: 'fwd', power: 0.78, top: 50, steer: 0.6, grip: 1.0, stiff: 19, damp: 1.8, color: '#9c5144' },
+  utility: { name: 'Atlas', L: 4.95, W: 2.02, H: 1.76, wb: 2.9, track: 1.7, wr: 0.38, belt: 1.08, cabin: [-1.55, 1.05], mass: 2200, drive: 'awd', power: 0.92, top: 48, steer: 0.46, grip: 0.95, stiff: 26, damp: 2.4, rack: true, color: '#b7b8b4' },
+};
+
+const mat = (c, r = 0.7, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+export function carPaint(color) { return new THREE.MeshPhysicalMaterial({ color, roughness: 0.28, metalness: 0.62, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.1 }); }
+const box = (w, h, d, m, x, y, z, parent) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; parent && parent.add(o); return o; };
+
+// side profile of the lower body (x = along the car, y = up), arches cut for both axles, then extruded across the width and turned so the length runs along z
+function lowerBody(p) {
+  const { L, W, wb, wr, belt } = p, pts = [], hl = L / 2, y0 = 0.24, arch = r => { const a = []; for (let i = 0; i <= 14; i++) { const t = Math.PI * i / 14; a.push([Math.cos(t) * r, y0 + Math.sin(t) * (r * 0.98)]); } return a; };
+  const r = wr + 0.1, f = wb / 2, hood = belt - 0.03, nose = belt * 0.62;
+  pts.push([hl - 0.08, y0], [hl, y0 + 0.16], [hl + 0.01, nose], [hl - 0.35, hood - 0.06], [hl - 0.9, hood], [hl * 0.1, belt], [-hl * 0.35, belt + 0.01], [-hl + 0.12, belt - 0.02], [-hl, belt - 0.2], [-hl, y0 + 0.2], [-hl + 0.1, y0]);
+  for (const [x, y] of arch(r).reverse()) pts.push([x - f, y]);   // rear arch (right to left traversal)
+  for (const [x, y] of arch(r).reverse()) pts.push([x + f, y]);   // front arch
+  const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: W - 0.2, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: 3, curveSegments: 4 });
+  g.translate(0, 0, -(W - 0.2) / 2); g.rotateY(-Math.PI / 2); g.translate(0, GROUND, 0); return g;
+}
+function greenhouse(p) {
+  const { W, belt, H, cabin: [z0, z1] } = p, a = W * 0.43, b = W * 0.34, t0 = z0 + 0.62 * (z1 - z0) * 0.5, t1 = z1 - 0.7, yb = belt, yt = H - 0.04;
+  const v = [-a, yb, z0, a, yb, z0, a, yb, z1, -a, yb, z1, -b, yt, z0 + 0.5, b, yt, z0 + 0.5, b, yt, z1 - 0.62 - (p.rack ? 0.15 : 0), -b, yt, z1 - 0.62 - (p.rack ? 0.15 : 0)];
+  void t0; void t1; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  g.setIndex([0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7]); g.computeVertexNormals(); g.translate(0, GROUND, 0); return g;
+}
+
+export function buildCarModel(profile = 'coupe', color) {
+  const p = VEHICLES[profile] || VEHICLES.coupe, root = new THREE.Group(), body = new THREE.Group(); root.add(body); root.name = 'car:' + profile;
+  const paint = carPaint(color || p.color), glass = new THREE.MeshPhysicalMaterial({ color: 0x1d2a31, roughness: 0.06, metalness: 0.5, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 });
+  const black = mat(0x15181a, 0.8), chrome = mat(0xb3b8b6, 0.22, 0.9), trim = mat(0x232628, 0.6, 0.2);
+  const lo = new THREE.Mesh(lowerBody(p), paint); lo.castShadow = lo.receiveShadow = true; body.add(lo);
+  const gh = new THREE.Mesh(greenhouse(p), glass); body.add(gh); const [z0, z1] = p.cabin, hl = p.L / 2;
+  // roof panel and pillars
+  const roofL = z1 - z0 - 0.5 - 0.6 - (p.rack ? 0.15 : 0); box(p.W * 0.62, 0.06, Math.max(0.6, roofL), paint, 0, Y(p.H) + 0.0, z0 + 0.5 + roofL / 2, body);
+  for (const sx of [-1, 1]) { box(0.06, p.H - p.belt, 0.07, black, sx * p.W * 0.405, Y((p.H + p.belt) / 2), z0 + 0.12, body).rotation.x = -0.45; box(0.06, p.H - p.belt, 0.08, black, sx * p.W * 0.405, Y((p.H + p.belt) / 2), z1 - 0.1, body).rotation.x = 0.5; }
+  // interior: tub, seats, dash, steering wheel
+  const seatZ = (z0 + z1) / 2 + 0.05;
+  box(p.W * 0.78, 0.1, z1 - z0 - 0.2, black, 0, Y(p.belt - 0.8), (z0 + z1) / 2, body);
+  const seats = [];
+  for (const sx of [-1, 1]) { const s = new THREE.Group(); box(0.46, 0.12, 0.5, mat(0x3a3a3c, 0.9), 0, 0, 0, s); box(0.46, 0.55, 0.1, mat(0x3a3a3c, 0.9), 0, 0.3, -0.22, s).rotation.x = -0.18; s.position.set(sx * 0.4, Y(p.belt - 0.43), seatZ - 0.15); body.add(s); seats.push(s); }
+  box(p.W * 0.8, 0.18, 0.36, black, 0, Y(p.belt - 0.02), z1 - 0.28, body);
+  const wheelS = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.018, 8, 20), black); wheelS.position.set(-0.4, Y(p.belt + 0.02), z1 - 0.62); wheelS.rotation.x = -1.1; body.add(wheelS);
+  // lamps, grille, plates, exhaust
+  const hlM = new THREE.MeshStandardMaterial({ color: 0xe9f2ff, emissive: 0xcfe6ff, emissiveIntensity: 0.15, roughness: 0.2 }), tlM = new THREE.MeshStandardMaterial({ color: 0x8a1a14, emissive: 0xff2210, emissiveIntensity: 0.25, roughness: 0.3 });
+  const heads = [], tails = [];
+  for (const sx of [-1, 1]) { heads.push(box(p.W * 0.22, 0.1, 0.06, hlM, sx * p.W * 0.33, Y(p.belt - 0.18), hl + 0.0, body)); tails.push(box(p.W * 0.26, 0.09, 0.05, tlM, sx * p.W * 0.31, Y(p.belt - 0.22), -hl - 0.01, body)); box(0.07, 0.07, 0.3, chrome, sx * p.W * 0.3, Y(0.3), -hl + 0.05, body).rotation.x = Math.PI / 2; }
+  box(p.W * 0.42, 0.15, 0.04, black, 0, Y(p.belt - 0.3), hl + 0.0, body); box(p.W * 0.9, 0.12, 0.14, black, 0, Y(0.25), hl - 0.02, body); box(p.W * 0.9, 0.12, 0.14, black, 0, Y(0.25), -hl + 0.02, body);
+  const plate = (z, s) => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#e8e6da'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#1b1d1e'; g.font = 'bold 30px monospace'; g.textAlign = 'center'; g.fillText('AH 0' + (profile.length * 17 % 90 + 10), 64, 42); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); m.position.set(0, Y(0.5), z + s * 0.012); if (s < 0) m.rotation.y = Math.PI; body.add(m); };
+  plate(hl + 0.0, 1); plate(-hl - 0.0, -1);
+  if (p.spoiler) { box(p.W * 0.74, 0.05, 0.3, paint, 0, Y(belt0(p) + 0.18), -hl + 0.28, body); for (const sx of [-1, 1]) box(0.05, 0.18, 0.12, black, sx * p.W * 0.28, Y(belt0(p) + 0.08), -hl + 0.28, body); }
+  if (p.rack) for (const sx of [-1, 1]) box(0.04, 0.05, z1 - z0 - 0.9, chrome, sx * p.W * 0.33, Y(p.H + 0.06), (z0 + z1) / 2 - 0.2, body);
+  // mirrors
+  for (const sx of [-1, 1]) box(0.05, 0.1, 0.18, paint, sx * (p.W / 2 + 0.03), Y(p.belt + 0.1), z1 - 0.62, body);
+  // doors: a paint panel on each side that swings on its front edge. Right-hand drive like Cape Town: the driver sits on the -x side (the car's right when facing +z).
+  const doors = [];
+  for (const sx of [-1, 1]) {
+    const piv = new THREE.Group(), dz0 = z0 + 0.12, dz1 = z1 - 0.28, dl = dz1 - dz0; piv.position.set(sx * (p.W / 2 - 0.04), 0, dz1);
+    const panel = box(0.07, p.belt - 0.12 - 0.36, dl, paint, 0, Y((p.belt + 0.36) / 2 - 0.02 + 0.06), -dl / 2, piv); panel.scale.x = 1; box(0.075, 0.04, dl - 0.1, black, 0, Y(0.4), -dl / 2, piv); box(0.08, 0.025, 0.16, chrome, 0, Y(p.belt - 0.08), -dl * 0.82, piv);
+    body.add(piv); doors.push({ pivot: piv, side: sx, open: 0, target: 0, len: dl });
+  }
+  // wheels (front pair first, left then right), each a steering pivot holding [tyre, rim group, disc]: a pivot's children are [0]=tyre [1]=rim, as geo/vehicle.js expects
+  const wheels = [], tyreG = new THREE.CylinderGeometry(p.wr, p.wr, 0.24, 28).rotateZ(Math.PI / 2), tyreM = mat(0x121314, 0.92), rimG = new THREE.CylinderGeometry(p.wr * 0.68, p.wr * 0.68, 0.25, 20).rotateZ(Math.PI / 2), discG = new THREE.CylinderGeometry(p.wr * 0.55, p.wr * 0.55, 0.03, 20).rotateZ(Math.PI / 2), disc = mat(0x6d7270, 0.4, 0.8), cal = mat(0xa52a22, 0.5, 0.2);
+  const spokeG = new THREE.BoxGeometry(0.255, 0.05, p.wr * 1.18);
+  for (const z of [p.wb / 2, -p.wb / 2]) for (const sx of [-1, 1]) {
+    const piv = new THREE.Group(), tyre = new THREE.Mesh(tyreG, tyreM), rim = new THREE.Group(); tyre.castShadow = true; rim.add(new THREE.Mesh(rimG, chrome)); for (let j = 0; j < 5; j++) { const sp = new THREE.Mesh(spokeG, black); sp.rotation.x = j * Math.PI / 5; sp.position.x = 0.0; rim.add(sp); }
+    piv.add(tyre, rim); const dsk = new THREE.Mesh(discG, disc); dsk.position.x = sx * -0.03; piv.add(dsk); const cl = box(0.06, 0.12, 0.18, cal, sx * -0.07, 0.0, p.wr * 0.4, piv); void cl;
+    piv.position.set(sx * p.track / 2, GROUND + p.wr, z); root.add(piv); wheels.push({ pivot: piv, tyre, rim, front: z > 0, side: sx, rest: [sx * p.track / 2, -0.12, z] });
+  }
+  root.userData = { paint, wheels: wheels.map(w => w.pivot), profile };
+  const out = {
+    root, body, paint, glass, wheels, doors, lights: { heads, tails, hlM, tlM }, dims: p, seats,
+    anchors: { seat: [-0.4, p.belt - 0.43 + 0.06 - 0.45 + GROUND, seatZ - 0.05], doorD: [-(p.W / 2 + 0.55), GROUND + 0.9, seatZ + 0.1], doorP: [p.W / 2 + 0.55, GROUND + 0.9, seatZ + 0.1], exitD: [-(p.W / 2 + 0.95), GROUND, seatZ + 0.1], exitP: [p.W / 2 + 0.95, GROUND, seatZ + 0.1], headL: [-p.W * 0.33, GROUND + p.belt - 0.18, hl], headR: [p.W * 0.33, GROUND + p.belt - 0.18, hl] },
+    setLamps(head, brake, reverse) { hlM.emissiveIntensity = head ? 2.4 : 0.15; tlM.emissiveIntensity = brake ? 3.2 : head ? 0.9 : 0.25; },
+    setDoor(i, open) { doors[i].target = open ? 1 : 0; },
+    update(dt) { for (const d of doors) { d.open += (d.target - d.open) * (1 - Math.exp(-9 * dt)); d.pivot.rotation.y = -d.side * d.open * 1.0; } },
+    dispose() { root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); [paint, glass, black, chrome, trim].forEach(m => m.dispose()); },
+  };
+  return out;
+}
+const belt0 = p => p.belt;
+// the old one-call API (level palette preview, streamed world): a ready group with .userData.paint and .userData.wheels
+export function carMesh(color = '#c0392b', profile = 'coupe') { const m = buildCarModel(profile, color); m.root.userData.model = m; return m.root; }
+void mergeGeometries;

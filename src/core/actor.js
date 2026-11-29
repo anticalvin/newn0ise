@@ -188,6 +188,7 @@ export class Actor {
       case 'dodge': act = 'dodge'; t = this.stateT; break;
       default: if (this.flinchT > 0) { act = 'blockHit'; t = 0.2 - this.flinchT; } else if (this.flinchT <= 0 && this.armorFlinch) act = null;
     }
+    if (!act && this.carryPose) { act = this.carryPose; t = 1; hold = true; }   // carrying something: arms held out (interact.js)
     if (this.poseOverride) { act = this.poseOverride.act; t = this.poseOverride.t; hold = !!this.poseOverride.hold; }
     this.root.position.copy(this.rpos); this.root.position.y -= clamp(this.depth - 0.45, 0, 0.5) * 0.12 * this.scale; this.root.rotation.y = this.ryaw;
     const adt = this.freeze > 0 ? dt * 0.03 : dt;

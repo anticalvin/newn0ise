@@ -1,0 +1,140 @@
+// Rules: a small event-condition-action interpreter. Missions are DATA (a `logic.mission` entity holding a JSON rule list); this file is the only code that runs them.
+// A rule: {id?, when:{event, <key>:<value>...}, if?:[condition...], then:[action...], once?:true (default: runs every time it matches)}.
+//  - `when` matches an event on app.events by name; every other key must equal the event's field. Entity values may be an id or "tag:name"; actor "player" means the player.
+//  - conditions: {flag, is?} {count, gte|lte|eq} {mission:"active|complete|failed"} {objective, done} {inZone, entity|actor} {not:condition}
+//  - actions: {set, to?} {add, by?} {say} {objective, text} {done} {complete} {fail} {emit, ...data} {timer, seconds} {lock|unlock, msg?}
+// Events come from interaction.* (interact.js), zone.enter/zone.exit (this file, from logic.zone entities), mission.*, timer and custom emits.
+// State split (as for interactions): the authored records are never written. Flags, counters, objectives and status live in this world and die on Stop.
+const NUM = (c, k) => typeof c[k] === 'number';
+const COND = { flag: 1, count: 1, mission: 1, objective: 1, inZone: 1, not: 1 };
+const ACT = { set: 1, add: 1, say: 1, objective: 1, done: 1, complete: 1, fail: 1, emit: 1, timer: 1, lock: 1, unlock: 1 };
+const keyOf = (o, T) => Object.keys(o).find(k => T[k]);
+
+// static check: returns a list of problems in plain words (empty = fine). Used when a mission is saved and by `rules.check`.
+export function checkRules(rules) {
+  const out = [], bad = (i, m) => out.push(`rule ${i + 1}: ${m}`);
+  if (!Array.isArray(rules)) return ['rules must be a list: [{"when":{"event":"..."},"then":[...]}]'];
+  const cond = (c, i) => { if (!c || typeof c !== 'object' || !keyOf(c, COND)) return bad(i, `unknown condition ${JSON.stringify(c)}; use one of ${Object.keys(COND).join(', ')}`); if (c.not) cond(c.not, i); if (c.count !== undefined && !['gte', 'lte', 'eq'].some(k => NUM(c, k))) bad(i, `count "${c.count}" needs gte, lte or eq`); };
+  rules.forEach((r, i) => {
+    if (!r || typeof r !== 'object') return bad(i, 'must be an object');
+    if (!r.when || typeof r.when.event !== 'string') bad(i, 'needs when.event, e.g. {"when":{"event":"interaction.picked"}}');
+    if (r.if !== undefined) { if (!Array.isArray(r.if)) bad(i, '"if" must be a list'); else r.if.forEach(c => cond(c, i)); }
+    if (!Array.isArray(r.then) || !r.then.length) bad(i, 'needs a non-empty "then" list');
+    else r.then.forEach(a => { if (!a || typeof a !== 'object' || !keyOf(a, ACT)) return bad(i, `unknown action ${JSON.stringify(a)}; use one of ${Object.keys(ACT).join(', ')}`); if (a.timer !== undefined && !(a.seconds > 0)) bad(i, 'timer needs seconds > 0'); if (a.objective !== undefined && typeof a.text !== 'string') bad(i, `objective "${a.objective}" needs text`); });
+  });
+  return out;
+}
+
+// parse the text a mission stores; throws a plain message if it is not valid JSON
+export function parseRules(text) {
+  let v; try { v = JSON.parse(text || '[]'); } catch (e) { throw new Error('rules is not valid JSON: ' + e.message); } return v;
+}
+
+class Mission {
+  constructor(rec, rules) { this.id = rec.id; this.title = rec.parameters.title; this.limit = +rec.parameters.limit || 0; this.rules = rules; this.status = 'idle'; this.flags = {}; this.counts = {}; this.obj = new Map(); this.fired = new Set(); this.timers = []; this.t = 0; this.note = ''; }
+}
+
+export class RuleWorld {
+  constructor(app, interact) {
+    this.a = app; this.in = interact; this.events = app.events; this.missions = []; this.zones = []; this.depth = 0; this.inside = new Map(); this.t = 0; this.listeners = [];
+    const E = app.entities;
+    E.recs.forEach(r => {
+      if (r.prefab === 'logic.zone') { const rt = E.rt.get(r.id); if (rt) { rt.object.visible = false; this.zones.push({ id: r.id, name: r.parameters.zone, size: r.parameters.size, obj: rt.object, rec: r }); } }
+      else if (r.prefab === 'logic.mission') { let rules; try { rules = parseRules(r.parameters.rules); } catch (e) { app.ui && app.ui.toast(r.parameters.title + ': ' + e.message); rules = []; } const p = checkRules(rules); if (p.length) app.ui && app.ui.toast(r.parameters.title + ' · ' + p[0]); this.missions.push(Object.assign(new Mission(r, p.length ? [] : rules), { auto: r.parameters.autostart })); }
+    });
+    this.off = this.events.on('*', ev => this.onEvent(ev));
+    for (const m of this.missions) if (m.auto) this.start(m);
+  }
+
+  // ---------- references ----------
+  rec(id) { return this.a.entities.recs.get(id); }
+  isEntity(ref, id) { if (ref == null) return true; if (typeof ref === 'string' && ref.startsWith('tag:')) { const r = this.rec(id); return !!(r && r.tags && r.tags.includes(ref.slice(4))); } return ref === id; }
+  isActor(ref, id) { if (ref == null) return true; return (ref === 'player' ? this.a.player && this.a.player.id : ref) === id; }
+  entitiesOf(ref) { const out = []; this.a.entities.recs.forEach((r, id) => { if (this.isEntity(ref, id)) out.push(id); }); return out; }
+
+  // ---------- event matching ----------
+  matches(w, ev) {
+    if (w.event !== ev.type) return false;
+    for (const k of Object.keys(w)) { if (k === 'event') continue; const v = w[k], x = ev[k]; if (k === 'entity') { if (!this.isEntity(v, x)) return false; } else if (k === 'actor') { if (!this.isActor(v, x)) return false; } else if (x !== v) return false; }
+    return true;
+  }
+  onEvent(ev) {
+    if (this.depth > 8) return;   // an emit loop must not hang the game
+    this.depth++;
+    try {
+      for (const m of this.missions) {
+        if (m.status !== 'active') continue;
+        m.rules.forEach((r, i) => {
+          if (!this.matches(r.when, ev)) return; const key = r.id || i; if (r.once && m.fired.has(key)) return;
+          if (!(r.if || []).every(c => this.test(m, c))) return; if (r.once) m.fired.add(key); for (const a of r.then) this.act(m, a, ev);
+        });
+      }
+    }
+    finally { this.depth--; }
+  }
+
+  // ---------- conditions ----------
+  test(m, c) {
+    if (c.not) return !this.test(m, c.not);
+    if (c.flag !== undefined) return c.is === undefined ? !!m.flags[c.flag] : m.flags[c.flag] === c.is;
+    if (c.count !== undefined) { const v = m.counts[c.count] || 0; return (NUM(c, 'gte') ? v >= c.gte : true) && (NUM(c, 'lte') ? v <= c.lte : true) && (NUM(c, 'eq') ? v === c.eq : true); }
+    if (c.mission !== undefined) return m.status === c.mission;
+    if (c.objective !== undefined) { const o = m.obj.get(c.objective); return !!o && o.done === (c.done !== false); }
+    if (c.inZone !== undefined) return this.inZone(c.inZone, c);
+    return false;
+  }
+  inZone(name, c) { const z = this.zones.filter(z => z.name === name); if (!z.length) return false; const pts = c.actor !== undefined ? this.actorPoints(c.actor) : this.entityPoints(c.entity); return pts.some(p => z.some(zz => this.contains(zz, p))); }
+  contains(z, p) { z.obj.updateMatrixWorld(true); const l = z.obj.worldToLocal(p.clone()), [w, h, d] = z.size; return Math.abs(l.x) <= w / 2 && Math.abs(l.z) <= d / 2 && l.y >= -0.08 && l.y <= h; }
+  actorPoints(ref) { const A = this.a, out = []; for (const x of [A.player, ...(A.combat ? A.combat.actors : [])]) if (x && this.isActor(ref, x.id)) out.push(x.pos.clone()); return out; }
+  entityPoints(ref) { const out = []; this.in.entries.forEach(e => { if (this.isEntity(ref, e.id)) { e.obj.updateMatrixWorld(true); out.push(e.obj.getWorldPosition(e.obj.position.clone())); } }); return out; }
+
+  // ---------- actions ----------
+  act(m, a, ev) {
+    if (a.set !== undefined) m.flags[a.set] = a.to === undefined ? true : a.to;
+    else if (a.add !== undefined) m.counts[a.add] = (m.counts[a.add] || 0) + (a.by === undefined ? 1 : a.by);
+    else if (a.say !== undefined) this.say(a.say);
+    else if (a.objective !== undefined) { m.obj.set(a.objective, { text: a.text, done: false }); this.events.emit('mission.objective', { mission: m.id, objective: a.objective }); }
+    else if (a.done !== undefined) { const o = m.obj.get(a.done); if (o && !o.done) { o.done = true; this.events.emit('mission.objective.done', { mission: m.id, objective: a.done }); this.say('✓ ' + o.text); } }
+    else if (a.complete !== undefined) this.finish(m, 'complete', typeof a.complete === 'string' ? a.complete : 'Complete');
+    else if (a.fail !== undefined) this.finish(m, 'failed', typeof a.fail === 'string' ? a.fail : 'Failed');
+    else if (a.emit !== undefined) { const { emit, ...rest } = a; this.events.emit(emit, rest); }
+    else if (a.timer !== undefined) m.timers.push({ id: a.timer, at: this.t + a.seconds });
+    else if (a.lock !== undefined || a.unlock !== undefined) { const ref = a.lock ?? a.unlock; for (const id of this.entitiesOf(ref)) { const e = this.in.entries.get(id); if (e) { e.locked = a.lock !== undefined ? (a.msg || 'It is locked.') : null; } } }
+  }
+  say(t) { if (this.a.ui && this.a.ui.toast) this.a.ui.toast(t); }
+  start(m) { if (m.status === 'active') return; m.status = 'active'; m.t = 0; m.note = ''; this.events.emit('mission.started', { mission: m.id }); this.dirty = true; }
+  finish(m, status, note) { if (m.status !== 'active') return; m.status = status; m.note = note; this.events.emit('mission.' + (status === 'complete' ? 'complete' : 'failed'), { mission: m.id, note }); this.say((status === 'complete' ? '✓ ' : '✗ ') + m.title + ' · ' + note); this.dirty = true; }
+
+  // ---------- fixed step: zones, timers, limits ----------
+  tick(dt) {
+    this.t += dt;
+    for (const z of this.zones) {
+      const seen = new Set(), now = [];
+      for (const x of [this.a.player, ...(this.a.combat ? this.a.combat.actors : [])]) if (x && this.contains(z, x.pos)) now.push(['actor', x.id, x.pos]);
+      this.in.entries.forEach(e => { e.obj.updateMatrixWorld(true); const p = e.obj.getWorldPosition(e.obj.position.clone()); if (this.contains(z, p)) now.push(['entity', e.id]); });
+      for (const [kind, id] of now) { const k = z.id + '|' + kind + '|' + id; seen.add(k); if (!this.inside.has(k)) { this.inside.set(k, { z, kind, id }); this.events.emit('zone.enter', { zone: z.name, [kind]: id }); } }
+      for (const [k, v] of [...this.inside]) if (v.z === z && !seen.has(k)) { this.inside.delete(k); this.events.emit('zone.exit', { zone: z.name, [v.kind]: v.id }); }
+    }
+    for (const m of this.missions) {
+      if (m.status !== 'active') continue; m.t += dt;
+      for (const tm of [...m.timers]) if (this.t >= tm.at) { m.timers.splice(m.timers.indexOf(tm), 1); this.events.emit('timer', { timer: tm.id }); }
+      if (m.limit > 0 && m.t >= m.limit) this.finish(m, 'failed', 'Time is up');
+    }
+    this.hud();
+  }
+
+  // ---------- on-screen mission panel (glass, like the interaction prompt) ----------
+  hud() {
+    const live = this.missions.filter(m => m.status !== 'idle'); const sig = live.map(m => m.id + m.status + [...m.obj].map(([k, o]) => k + o.done + o.text).join() + (m.limit ? Math.ceil(m.limit - m.t) : '')).join('|'); if (sig === this.sig) return; this.sig = sig;
+    if (!this.el) { const el = this.el = document.createElement('div'); el.className = 'ms-hud'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.style.cssText = 'position:fixed;left:max(14px,env(safe-area-inset-left));top:calc(104px + env(safe-area-inset-top));max-width:min(300px,calc(100vw - 28px));padding:12px 14px;border-radius:18px;font:500 13px/1.35 system-ui,sans-serif;color:#f4efe6;background:rgba(18,18,20,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);pointer-events:none;z-index:30'; document.body.appendChild(el); }
+    this.el.style.display = live.length ? 'block' : 'none'; this.el.textContent = '';
+    for (const m of live) {
+      const h = document.createElement('div'); h.style.cssText = 'font-weight:700;letter-spacing:.01em;margin-bottom:4px'; h.textContent = m.title + (m.status === 'active' && m.limit ? ' · ' + Math.max(0, Math.ceil(m.limit - m.t)) + 's' : m.status === 'complete' ? ' · complete' : m.status === 'failed' ? ' · ' + (m.note || 'failed') : ''); this.el.appendChild(h);
+      for (const [, o] of m.obj) { const l = document.createElement('div'); l.style.cssText = 'opacity:' + (o.done ? 0.55 : 1) + ';' + (o.done ? 'text-decoration:line-through' : ''); l.textContent = (o.done ? '✓ ' : '○ ') + o.text; this.el.appendChild(l); }
+    }
+  }
+  // ---------- commands ----------
+  snapshot() { return this.missions.map(m => ({ mission: m.id, title: m.title, status: m.status, note: m.note, flags: { ...m.flags }, counts: { ...m.counts }, objectives: [...m.obj].map(([id, o]) => ({ id, text: o.text, done: o.done })), seconds: +m.t.toFixed(1) })); }
+  find(id) { return id == null ? this.missions[0] : this.missions.find(m => m.id === id || m.title === id); }
+  dispose() { this.off && this.off(); this.inside.clear(); for (const z of this.zones) z.obj.visible = true; if (this.el) { this.el.remove(); this.el = null; } this.in.entries.forEach(e => { e.locked = null; }); }
+}

@@ -8,6 +8,7 @@ import { Character } from './character.js';
 import { carMesh } from './vehicle.js';
 import { GUNS } from './guns.js';
 import { field } from './schema.js';
+import { DISTRICT_ITEMS } from './prefabs/district.js';
 
 // ---------- geometry (UVs in metres so the prototype grid reads at true scale) ----------
 function poly(G, pts, n) {
@@ -40,14 +41,16 @@ const SHAPES = {
   'build.block': { n: 'Block', size: [2, 2, 2], geo: 'box', color: '#9aa1ab' }, 'build.pillar': { n: 'Pillar', size: [0.8, 4, 0.8], geo: 'box', color: '#a89c8c' },
   'build.ramp': { n: 'Ramp', size: [4, 2, 6], geo: 'ramp', color: '#8e98a6' }, 'build.cylinder': { n: 'Cylinder', size: [2, 2, 2], geo: 'cyl', color: '#98a2ad' }, 'build.sphere': { n: 'Sphere', size: [2, 2, 2], geo: 'sphere', color: '#b0a090' },
 };
-export const CATS = ['Build', 'Physics props', 'Pickups', 'Characters', 'Gameplay'];
+export const CATS = ['Build', 'District', 'Interiors', 'Physics props', 'Pickups', 'Characters', 'Interactive', 'Race', 'Gameplay'];
 // the palette: [prefab, name, category, params]
 export const LEVEL_ITEMS = [
   ...Object.entries(SHAPES).map(([id, d]) => [id, d.n, 'Build', {}]),
+  ...DISTRICT_ITEMS,
   ['prop.crate', 'Crate', 'Physics props', {}], ['prop.barrel', 'Barrel', 'Physics props', {}], ['prop.boulder', 'Boulder', 'Physics props', { r: 1.1 }],
   ['pickup.pistol', 'Pistol', 'Pickups', {}], ['pickup.rifle', 'Rifle', 'Pickups', {}], ['pickup.shotgun', 'Shotgun', 'Pickups', {}], ['pickup.health', 'Health', 'Pickups', {}], ['pickup.ammo', 'Ammo', 'Pickups', {}],
   ['actor.brawler', 'Brawler', 'Characters', {}], ['actor.heavy', 'Heavy', 'Characters', {}], ['actor.dummy', 'Training dummy', 'Characters', {}],
-  ['spawn.player', 'Player start', 'Gameplay', {}], ['vehicle.car', 'Car', 'Gameplay', { color: '#c0392b' }], ['light.point', 'Point light', 'Gameplay', { color: '#ffd9a0', intensity: 24 }],
+  ['interact.door', 'Door', 'Interactive', {}], ['interact.chair', 'Chair', 'Interactive', {}], ['interact.drink', 'Drink', 'Interactive', {}], ['interact.parcel', 'Parcel', 'Interactive', {}],
+  ['spawn.player', 'Player start', 'Gameplay', {}], ['logic.zone', 'Trigger zone', 'Gameplay', {}], ['logic.mission', 'Mission', 'Gameplay', {}], ['vehicle.car', 'Car', 'Gameplay', { color: '#c0392b' }], ['light.point', 'Point light', 'Gameplay', { color: '#ffd9a0', intensity: 24 }],
 ];
 export const kindOf = id => id.split('.')[1];
 export const LEVEL_PREFABS = new Set(LEVEL_ITEMS.map(i => i[0]));
@@ -99,7 +102,9 @@ export function registerLevelKit(E, { vec3, bad }) {
   for (const k of ['pistol', 'rifle', 'shotgun', 'health', 'ammo']) simple('pickup.' + k, () => pickupVisual(k), { label: k[0].toUpperCase() + k.slice(1), category: 'Pickups', components: GUNS[k] ? ['model', 'pickup', 'weapon'] : ['model', 'pickup'] });
   for (const k of ['brawler', 'heavy', 'dummy']) simple('actor.' + k, (r, c) => actorVisual(k, c.app.shared), { label: k[0].toUpperCase() + k.slice(1), category: 'Characters', components: ['model', 'character', 'health', 'ai'] });
   simple('spawn.player', () => { const m = new THREE.MeshBasicMaterial({ color: 0x7fe0c8, transparent: true, opacity: 0.55 }), g = new THREE.Group(), c = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.7, 20, 1, true), m), a = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 4).rotateX(Math.PI / 2), m); c.position.y = 0.85; a.position.set(0, 0.2, 0.9); g.add(c, a); return g; }, { label: 'Player start', category: 'Gameplay', components: ['spawner'] });
-  simple('vehicle.car', (r, c) => { const m = carMesh(r.parameters.color); m.position.y = 0.8; return m; }, { label: 'Car', category: 'Gameplay', components: ['model', 'vehicle', 'rigidbody'], schema: [field('color', 'color', { default: '#c0392b', label: 'Colour' })] });
+  simple('vehicle.car', (r, c) => { const m = carMesh(r.parameters.color, r.parameters.model); m.position.y = 0.8; return m; }, { label: 'Car', category: 'Gameplay', components: ['model', 'vehicle', 'rigidbody'],
+    schema: [field('color', 'color', { default: '#c0392b', label: 'Colour' }), field('model', 'enum', { default: 'coupe', options: ['coupe', 'compact', 'utility'], label: 'Model' })],
+    affordances: () => [{ type: 'enter', anchor: [-1.05, 0.6, 0.3], reach: 2.7 }] });
   simple('light.point', r => { const g = new THREE.Group(), s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshBasicMaterial({ color: r.parameters.color })); s.position.y = 2.5; g.add(s); const l = new THREE.PointLight(r.parameters.color, +r.parameters.intensity || 24, 22, 2); l.position.y = 2.5; g.add(l); return g; },
     { label: 'Point light', category: 'Gameplay', components: ['light'], schema: [field('color', 'color', { default: '#ffd9a0', label: 'Colour' }), field('intensity', 'number', { min: 0, max: 400, step: 4, default: 24, label: 'Intensity' })] });
 }

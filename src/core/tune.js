@@ -1,8 +1,9 @@
 // Live-tunable constants. Every value here is read each frame/step by actor.js, camera.js, combat.js, so sliders in the Tune panel take effect instantly.
 // SCHEMA drives the panel: [key, label, min, max, step]. Defaults are the shipped feel.
+import { LOCO } from './locomotion.js';
 export const TUNE = {
-  walk: 2.5, run: 5.7, accel: 34, decel: 42, airAccel: 7, dodgeSpeed: 9.5,
-  jump: 7.4, gUp: 20, gCut: 36, gDown: 32, coyote: 0.12, jbuf: 0.14,
+  walk: LOCO.walk, run: LOCO.run, accel: LOCO.accel, decel: LOCO.decel, airAccel: LOCO.airAccel, dodgeSpeed: 9.5,   // locomotion numbers live in locomotion.js, shared with First Light
+  jump: LOCO.jump, gUp: LOCO.gUp, gCut: LOCO.gCut, gDown: LOCO.gDown, coyote: LOCO.coyote, jbuf: LOCO.jbuf,
   dmg: 1, foeDmg: 1, kb: 1, hitstop: 1, slowmo: 1, ai: 1, god: 0, timeScale: 1,
   carEngine: 3200, carReverse: 1800, carTop: 38, carBrake: 1400, carStiff: 20, carDamp: 1.8, carRelax: 2.4, carSlipF: 4.0, carSlipR: 3.6, carSide: 0.55, carSteer: 0.55,
   camFollow: 0.09, camFollowY: 0.2, camRot: 28, camZoom: 9, fov: 58, shake: 1,

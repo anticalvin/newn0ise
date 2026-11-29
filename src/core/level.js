@@ -5,6 +5,9 @@ import { Car } from './vehicle.js';
 import { Guns, GUNS } from './guns.js';
 import { gridTexture, kindOf, LEVEL_PREFABS } from './levelkit.js';
 import { clamp } from './util.js';
+import { InteractWorld } from './interact.js';
+import { RuleWorld } from './rules.js';
+import { Social, Barks, LINES } from './npc.js';
 
 const D2R = Math.PI / 180;
 
@@ -30,10 +33,13 @@ export class Runtime {
       if (r.prefab.startsWith('prop.')) { o.visible = false; this.hidden.push(o); const rad = k === 'boulder' ? +r.parameters.r || 1.1 : k === 'crate' ? 0.5 : 0.45, b = app.boulders.add(x, y + rad * (k === 'boulder' ? 1 : 1.05) + 0.02, z, rad, undefined, k);
         const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r.transform.rotation[0], yaw, r.transform.rotation[2], 'YXZ')); if (b.body) b.body.setRotation(q, true); b.cq.copy(q); b.pq.copy(q); b.q.copy(q); b.fromEntity = r.id; this.props.push(b); }
       else if (r.prefab.startsWith('actor.')) { o.visible = false; this.hidden.push(o); const e = app.combat.add(k, x, z, yaw, { y }); e.pos.y = y; e.prev.copy(e.pos); app.phys.teleport(e); e.fromEntity = r.id; this.actors.push(e); }
-      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push(new Car(app, x, y, z, yaw, r.parameters.color)); }
+      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
       else if (r.prefab.startsWith('pickup.')) this.pick.push({ r, o, k, on: true, back: 0 });
       else if (r.prefab === 'spawn.player') { spawn = r; o.visible = false; this.hidden.push(o); }
     }
+    this.interact = new InteractWorld(app);   // affordances of every interactive entity; runtime state only, records untouched
+    this.barks = new Barks(app); for (const e of this.actors) if (!e.dummy) e.social = new Social(app, e, this.interact, this.barks);   // fighters get needs, manners and moods (npc.js)
+    this.rules = new RuleWorld(app, this.interact);   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
     const P = app.player; this.before = { spawn: app.spawn.slice() };
     if (spawn) { const [sx, sy, sz] = spawn.transform.position, sw = spawn.transform.rotation[1]; app.spawn = [sx, sz, sw, sy]; }
     else if (app.level) app.spawn = [0, 0, Math.PI, 0];
@@ -41,7 +47,7 @@ export class Runtime {
     P.lock = null; app.guns.reset();
   }
   step(dt) {
-    this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving;
+    this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.rules.tick(dt); this.barks.update(dt);
     for (const k of this.pick) {
       const s = k.o.userData.spin; if (s) { s.rotation.y += dt * 1.6; s.position.y = 0.7 + Math.sin(this.t * 2.2) * 0.08; }
       if (!k.on) { if (k.back && this.t > k.back) { k.on = true; k.o.visible = true; } continue; }
@@ -54,7 +60,7 @@ export class Runtime {
     for (const b of this.props) if (b.body && b.p.y < -40) { b.body.setTranslation({ x: 0, y: 5, z: 0 }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   }
   dispose() {
-    const A = this.a; A.grab.release(); if (A.driving) A.lv.exitCar(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
+    const A = this.a; this.barks.dispose(); this.rules.dispose(); this.interact.dispose(); A.grab.release(); A.seats.dispose(); A.driving = null; for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
     for (const e of this.actors) A.combat.remove(e); for (const o of this.hidden) o.visible = true;
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }
@@ -68,12 +74,19 @@ export function createLevel(app) {
   L.wanted = false;
   L.start = () => { if (L.rt) return; if (!app.phys.ready && !app.phys.failed) { L.wanted = true; return; } L.wanted = false; L.rt = new Runtime(app); };
   L.end = () => { L.wanted = false; if (L.rt) { L.rt.dispose(); L.rt = null; } };
-  L.enterCar = car => { const P = app.player; app.driving = car; app.session.enter('vehicle'); car.driven = true; P.hidden = true; P.frozen = true; P.root.visible = false; if (P.col) { P.colGroups = P.col.collisionGroups(); P.col.setSensor(true); P.col.setCollisionGroups(0); } app.grab.release();   /* the player rides inside the car: no contact with anything */ app.rig.tDist = 8.5; app.rig.tPitch = 0.3; app.ui.say('W/S drive · A/D steer · Space brake · F exit', 4000); };
-  L.exitCar = () => { const P = app.player, car = app.driving; if (!P || !car) { app.driving = null; return; } const q = car.cq, rx = 1 - 2 * (q.y * q.y + q.z * q.z), rz = -2 * (q.x * q.z - q.w * q.y);
-    app.driving = null; app.session.leave('vehicle'); car.driven = false; car.input.thr = car.input.str = 0; P.hidden = false; P.frozen = false; P.root.visible = true; if (P.col) { P.col.setSensor(false); if (P.colGroups !== undefined) P.col.setCollisionGroups(P.colGroups); }
-    P.pos.set(car.cp.x + rx * 2.3, car.cp.y + 0.6, car.cp.z + rz * 2.3); P.prev.copy(P.pos); P.vel.set(0, 0, 0); app.phys.teleport(P); app.rig.tDist = 5.2; app.rig.tPitch = 0.26; };
   L.nearCar = () => { const P = app.player; if (!L.rt || !P || !P.alive) return null; for (const c of L.rt.cars) if (Math.hypot(c.cp.x - P.pos.x, c.cp.z - P.pos.z) < 3.4 && Math.abs(c.cp.y - P.pos.y) < 3) return c; return null; };
-  L.interact = () => { if (app.driving) { L.exitCar(); return true; } const c = L.nearCar(); if (c) { L.enterCar(c); return true; } return false; };
+  L.enterCar = car => app.seats.enter(app.player, car);
+  L.exitCar = () => app.seats.exit(app.player);
+  L.interact = () => { if (app.driving) { const r = L.exitCar(); if (r && !r.ok) app.ui.toast(r.msg); return true; } if (app.seats.busy()) return true; const P0 = app.player; if (L.rt && P0 && P0.alive) { const r = L.rt.interact.use(P0); if (r.ok) return true; if (r.code === 'interact.busy') { app.ui.toast(r.msg); return true; } } const c = L.nearCar(); if (c) { L.enterCar(c); return true; } return false; };
+  // the player speaks to the nearest NPC in front of them: 'greet' | 'insult'. Same path for keys G / V and the npc.* commands.
+  L.speak = kind => {
+    const P = app.player, rt = L.rt; if (!rt || !P || !P.alive) return { ok: false, code: 'npc.idle', msg: 'Start Play first (level.play).' };
+    const [fx, fz] = [Math.sin(P.yaw), Math.cos(P.yaw)]; let best = null, bs = 1e9;
+    for (const a of rt.actors) { if (!a.social || !a.alive) continue; const dx = a.pos.x - P.pos.x, dz = a.pos.z - P.pos.z, d = Math.hypot(dx, dz); if (d > 6 || Math.abs(a.pos.y - P.pos.y) > 2) continue; const f = d < 0.01 ? 1 : (dx * fx + dz * fz) / d; if (f < 0.2 && d > 1.8) continue; if (d - f < bs) { bs = d - f; best = a; } }
+    const L2 = LINES.you[kind]; rt.barks.say(P, L2[Math.floor(Math.random() * L2.length)], 2);
+    if (!best) return { ok: false, code: 'npc.none', msg: 'Nobody close enough to hear you. Face someone within a few steps.' };
+    const line = best.social.addressed(kind); return { ok: true, msg: line, npc: best.id, mood: best.social.mood };
+  };
   L.saveFile = () => { const b = new Blob([JSON.stringify(L.exportDoc(), null, 1)], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = (app.name || 'level').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.n0level.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
   L.openFile = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,.n0level.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const r = app.core.exec({ cmd: 'level.load', doc: JSON.parse(await f.text()) }); app.ui.toast(r.msg); } catch (e) { app.ui.toast('That file is not valid JSON.'); } }; i.click(); };
   // ---- .n0level.json ----
@@ -101,9 +114,18 @@ function fromV1(r, app) {
   throw new Error('unknown prefab ' + pr);
 }
 
+// the sample mission is data: pick up the parcel (which unlocks the door), open the door, put the parcel down in the marked zone
+export const DELIVERY = [
+  { id: 'brief', when: { event: 'mission.started' }, once: true, then: [{ objective: 'pick', text: 'Pick up the parcel' }, { objective: 'open', text: 'Open the door' }, { objective: 'drop', text: 'Put the parcel in the marked zone' }, { lock: 'tag:door', msg: 'Locked. Pick up the parcel first.' }] },
+  { id: 'picked', when: { event: 'interaction.picked', entity: 'tag:parcel' }, once: true, then: [{ done: 'pick' }, { unlock: 'tag:door' }] },
+  { id: 'opened', when: { event: 'interaction.opened', entity: 'tag:door' }, once: true, then: [{ done: 'open' }] },
+  { id: 'early', when: { event: 'interaction.placed', entity: 'tag:parcel' }, if: [{ inZone: 'dropoff', entity: 'tag:parcel' }, { objective: 'open', done: false }], then: [{ say: 'Open the door first' }] },
+  { id: 'delivered', when: { event: 'interaction.placed', entity: 'tag:parcel' }, if: [{ inZone: 'dropoff', entity: 'tag:parcel' }, { objective: 'open', done: true }], then: [{ done: 'drop' }, { complete: 'Delivered' }] },
+];
+
 // a small sample level, built through entity.create so it is undoable as one step
 export function sampleLevel(app) {
-  const core = app.core, n0 = []; const mk = (prefab, x, y, z, ry = 0, parameters = {}) => { const r = core.exec({ cmd: 'entity.create', prefab, position: [x, y, z], rotation: [0, ry * D2R, 0], parameters, tags: ['sample'] }); if (r.ok) n0.push(r); else console.warn('sample', prefab, r.msg); return r; };
+  const core = app.core, n0 = []; const mk = (prefab, x, y, z, ry = 0, parameters = {}, tag) => { const r = core.exec({ cmd: 'entity.create', prefab, position: [x, y, z], rotation: [0, ry * D2R, 0], parameters, tags: tag ? ['sample', tag] : ['sample'] }); if (r.ok) n0.push(r); else console.warn('sample', prefab, r.msg); return r; };
   mk('spawn.player', 0, 0, 12, 180);
   mk('build.floor', 0, 0.01, -2, 0, { width: 12, depth: 10 });
   mk('build.stairs', -9, 0, -6, 90, { width: 3, length: 5, height: 2, steps: 8 }); mk('build.block', -13.5, 0, -6, 0, { size: [4, 2, 6], color: '#8e98a6' });
@@ -113,6 +135,8 @@ export function sampleLevel(app) {
   mk('prop.barrel', 5.5, 0, 0); mk('prop.barrel', 6.6, 0, 0.4); mk('prop.boulder', -3, 0, 2, 0, { r: 1.1 });
   mk('pickup.pistol', -2, 0, 8); mk('pickup.rifle', 2, 0, 8); mk('pickup.shotgun', -4, 0, 8); mk('pickup.health', 0, 0, 6); mk('pickup.ammo', 4, 0, 6);
   mk('actor.dummy', -4, 0, -1); mk('actor.brawler', 4, 0, -12, 180); mk('actor.heavy', -9, 2, -6, 90);
+  mk('interact.door', -9, 0, 11, 0, {}, 'door'); mk('interact.chair', -11, 0, 7, 0); mk('build.block', -6, 0, 11, 0, { size: [1.4, 0.8, 0.8], color: '#a89c8c' }); mk('interact.drink', -6, 0.8, 11); mk('interact.parcel', -6, 0, 8, 0, {}, 'parcel');
+  mk('logic.zone', -9, 0, 14, 0, { zone: 'dropoff', size: [3, 2, 3] }); mk('logic.mission', -9, 0, 9, 0, { title: 'Delivery', limit: 180, rules: JSON.stringify(DELIVERY) });
   mk('vehicle.car', 13, 0, 8, 90); mk('light.point', 0, 0, -2, 0, { color: '#ffd9a0', intensity: 24 });
   if (n0.length > 1) core.group(n0.length, 'Sample level'); return n0.length;
 }

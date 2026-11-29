@@ -32,6 +32,7 @@ export class Input {
       if (play && e.key === 'Tab') { e.preventDefault(); app.combat.toggleLock(); return; }
       this.keys.add(k);
       if (play && !app.geo.active && (k === 'j' || k === 'k' || k === 'c')) { if (k === 'j') this.edge.punch = true; else if (k === 'k') this.edge.kick = true; else this.edge.dodge = true; return; }
+      if (play && !app.geo.active && app.mode === 'explore' && app.lv && (k === 'g' || k === 'v')) { const r = app.lv.speak(k === 'g' ? 'greet' : 'insult'); if (!r.ok && r.code === 'npc.none') app.ui.toast(r.msg); return; }
       if (k === 'm' && !app.geo.active && app.fx) { app.fx.sound = !app.fx.sound; app.ui.toast(app.fx.sound ? 'Sound on' : 'Sound off'); return; }
       if (k === ' ') { e.preventDefault(); this.jumpEdge = true; this.edge.jump = true; this.jumpHeld = true; }
       else if (k === 'e') app.toggleMode();

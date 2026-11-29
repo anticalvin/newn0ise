@@ -60,6 +60,18 @@ Source: CORE_ENGINE_PLAN and the master prompt. One PR per phase step. Status wo
 | Test projects declare checks and `npm run test:project -- <id>` runs them | Planned: manifests list a `boots` check only |
 | 20 MB scene round trip | Not measured: the IndexedDB path is tested with a small scene and a forced localStorage quota failure |
 
+## Engineering ledger (directive: unified living world engine)
+| Date | Decision | Why | Compatibility |
+|---|---|---|---|
+| 2026-11-28 | Interaction foundation: `interact.js` + `prefabs/interactive.js`; affordances declared per prefab, one runtime, runtime state kept out of records. See `INTERACTION.md` | Audit found no shared interaction system: the retail door is private code and writes `doorOpen` into the saved record, so Play changes the authored project | Additive. New prefabs `interact.*`, new commands `interact.discover/perform`, new component name `interaction`. Old `store.door` untouched until it is migrated |
+| 2026-11-28 | Baseline: `test:core` first 91 tests passed, 1 failed (the known ocean height test); the run was stopped before finishing, so there is no full-suite number for this revision | time | none |
+| 2026-11-29 | Missions + triggers: `rules.js` (event-condition-action), `logic.zone`, `logic.mission`, lock/unlock; the delivery mission is data in `level.sample`. See `INTERACTION.md` | The acceptance scenario needed gameplay as data, not code | Additive. New prefabs, commands `mission.*` / `rules.*`, records never written in Play |
+| 2026-11-29 | NPC social layer: `npc.js` (needs, rude manner, mood, greet/insult), `InteractWorld.discover(actor, wide)`; level fighters only, arena and living fighters keep the old aggro-on-proximity brain | Directive: NPCs choose interactions; user asked for rude, hostile on bump, greet and insult | Additive; `Brain` aggro now defers to `a.social` when present |
+| 2026-11-29 | First Light walking uses the editor's locomotion (`locomotion.js`, constants shared with `TUNE`): constant acceleration, coyote, jump buffer, variable jump, auto-step 0.38 m, eased turning; ledges are walked onto; cars, traffic and pedestrians are solid; shut doors push you out | User asked to take the blank editor's movement to First Light; the old damped-velocity walk and flat ground let the character stand inside things | Kernel stays pure and deterministic; `tools/first-light-test.mjs` has 5 new tests |
+| 2026-11-29 | Streamed world: roads are carved into each tile's height grid (`carveRoads`), ribbons drape on the carved ground; border samples never carved so seams stay exact | Roads were laid on top of the ground with banks | Walking, driving, buildings and props all read the carved heights |
+| 2026-11-29 | Sit, carry1 and carry2 held poses; seated actors have their feet on the floor | A seated character stood upright inside a lowered chair | Additive |
+| open | Next consolidation: move `retail` door/products onto affordances; sit-down and pick-up transition animations; carried items on hand bones | | |
+
 ## Known failing tests
 - `level: the player walks up a ramp and up stairs`: fixed. It was a test bug, not an engine bug: three of the four approaches walked into the tall end or the flanks (walls), and the one real approach needed about 270 fixed steps at walking speed, more than the 300-step budget allowed from 6 m away. I tried a stair-assist in `phys.js` (hand back unspent travel after a step-up); it made climbing slower, so it was reverted.
 - (flaky, passes alone: `world:` tests sometimes report "not ready" when the streamed world is slow to load under software GL.)

@@ -85,31 +85,58 @@ export class RoadGraph {
   }
 }
 
-/* Road, sidewalk and centre-line ribbons for one tile, draped on `height(x,z)` (tile-local metres). Two merged meshes: major and minor. */
+/* Carve roads INTO the ground. A road is part of the terrain, not a ribbon laid over it: the tile's height grid is flattened to the road's own smoothed profile across the
+   road, its pavements and one grid cell of margin, then blended back into the land over about 16 m. Everything that reads the ground (the terrain mesh at every LOD,
+   walking, driving, buildings, street props) sees the same carved heights, and the road ribbons below are draped on those same heights, so they sit flush.
+   The profile is the original terrain smoothed along the road; its ends keep the original height exactly so a road that crosses a tile edge meets its other half. */
+const smooth01 = t => t * t * (3 - 2 * t);
+export function carveRoads(hf, tile) {
+  const n = hf.n, step = hf.step, src = Object.create(hf); src.h = hf.h.slice();   // `src.at` reads the original terrain while we write the carved one
+  const bestW = new Float32Array(n * n), bestY = new Float32Array(n * n);
+  for (const r of tile.roads) {
+    const cls = CLASSES[r.c]; if (!cls || cls.w < 3 || r.tunnel === 'yes' || r.tunnel === 'building_passage' || (r.bridge && r.bridge !== 'no')) continue;
+    const info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w), flat = width / 2 + (cls.car && cls.w >= 4 ? 2.6 : 0.4) + step * 0.8, blend = step * 1.6;
+    const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]);
+    const sub = resample(pts, 4); if (sub.length < 2) continue;
+    const y0 = sub.map(p => src.at(p[0], p[1])), m = sub.length; let ys = y0;
+    for (let pass = 0; pass < 2; pass++) ys = ys.map((_, i) => { const k = Math.min(4, i, m - 1 - i); let sum = 0; for (let j = i - k; j <= i + k; j++) sum += ys[j]; return sum / (2 * k + 1); });
+    for (let s = 0; s < m - 1; s++) {
+      const [ax, az] = sub[s], [bx, bz] = sub[s + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, reach = flat + blend;
+      const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - reach) / step)), i1 = Math.min(n - 1, Math.ceil((Math.max(ax, bx) + reach) / step));
+      const j0 = Math.max(0, Math.floor((Math.min(az, bz) - reach) / step)), j1 = Math.min(n - 1, Math.ceil((Math.max(az, bz) + reach) / step));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x = i * step, z = j * step, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), d = Math.hypot(x - (ax + dx * t), z - (az + dz * t)); if (d >= reach) continue;
+        const w = d <= flat ? 1 : 1 - smooth01((d - flat) / blend), y = ys[s] + (ys[s + 1] - ys[s]) * t, k = j * n + i;
+        if (w > bestW[k] + 1e-3) { bestW[k] = w; bestY[k] = y; } else if (Math.abs(w - bestW[k]) <= 1e-3 && w > 0) bestY[k] = (bestY[k] + y) / 2;   // a junction: meet in the middle
+      }
+    }
+  }
+  // the border samples are shared with the neighbouring tile and must stay exactly as the data has them, so the ground is never carved on the edge row or column (the cell next to it takes the ramp)
+  for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i; if (bestW[k] > 0) hf.h[k] = src.h[k] + (bestY[k] - src.h[k]) * bestW[k]; }
+}
+
+/* Road, sidewalk and centre-line ribbons for one tile, draped on `height(x,z)` (tile-local metres), which already contains the carved roads: ribbons just lie on it. */
 export function roadGeometries(tile, height, closed) {
   const out = { major: acc(), minor: acc() };
   for (const r of tile.roads) {
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
     const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]);
-    const sub = resample(pts, 8); if (sub.length < 2) continue;
-    const bridge = r.bridge && r.bridge !== 'no';
+    const sub = resample(pts, 5); if (sub.length < 2) continue;
+    const bridge = r.bridge && r.bridge !== 'no', carved = !bridge && cls.w >= 3;
     const h0 = height(sub[0][0], sub[0][1]), h1 = height(sub.at(-1)[0], sub.at(-1)[1]);
-    // a road is a built surface: it sits on the highest ground across its width (plus its pavements) so the land never rises through it, and a short bank hides any gap on the downhill side
-    const reach = width / 2 + (cls.car && cls.w >= 4 ? 2.6 : 0.4);
     const ys = sub.map((p, i) => {
       if (bridge) { let g = height(p[0], p[1]); return Math.max(h0 + (h1 - h0) * (i / (sub.length - 1)) + 0.4, g + 0.3); }   // a bridge spans low ground but never dives into a rise
-      const q0 = sub[Math.max(0, i - 1)], q1 = sub[Math.min(sub.length - 1, i + 1)]; let dx = q1[0] - q0[0], dz = q1[1] - q0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-      let y = height(p[0], p[1]); for (const s of [-1, 1]) y = Math.max(y, height(p[0] - dz * reach * s, p[1] + dx * reach * s));
-      return y + 0.2;
+      return height(p[0], p[1]) + (carved ? 0.03 : 0.12);
     });
-    for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] - 0.5);        // smooth: a road never drops like a cliff between samples
+    for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] - (carved ? 9 : 0.5));
+    const H = carved ? height : null;   // carved roads follow the ground exactly, edge by edge; bridges and tiny paths use the centre profile
     const col = new THREE.Color(closed.has(r.id) ? 0x7a2e2a : cls.col);
-    ribbon(a, sub, ys, width, 0, col, 0);
-    if (cls.car && cls.w >= 4 && !bridge) bank(a, sub, ys, width / 2 + (info.sidewalk !== 'none' ? 2.5 : 0), new THREE.Color(0x6c685f));
+    const floor = bridge || !carved ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // a deck or a path edge is never below the ground beside it
+    ribbon(a, sub, ys, width, 0, col, 0, H, floor);
     if (cls.car && cls.w >= 4) {
-      if (info.sidewalk !== 'none' && !bridge) { const sc = new THREE.Color(0x8e8a80); ribbon(a, sub, ys, 1.6, width / 2 + 0.9, sc, 0.07); ribbon(a, sub, ys, 1.6, -width / 2 - 0.9, sc, 0.07); }
-      if (cls.w >= 6 && !info.oneway) dashed(a, sub, ys, 0.16, new THREE.Color(0xd9d3c0), 0.03);
+      if (info.sidewalk !== 'none' && !bridge) { const sc = new THREE.Color(0x8e8a80); ribbon(a, sub, ys, 1.6, width / 2 + 0.9, sc, 0.07, H); ribbon(a, sub, ys, 1.6, -width / 2 - 0.9, sc, 0.07, H); }
+      if (cls.w >= 6 && !info.oneway) dashed(a, sub, ys, 0.16, new THREE.Color(0xd9d3c0), 0.03, H);
     }
   }
   return out;
@@ -120,12 +147,12 @@ export function resample(pts, maxLen) {
   for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / maxLen)); for (let k = 1; k <= n; k++) out.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
   return out;
 }
-export function ribbon(a, pts, ys, w, offset, col, lift) {
+export function ribbon(a, pts, ys, w, offset, col, lift, H, floor) {
   const base = a.p.length / 3;
   for (let i = 0; i < pts.length; i++) {
     const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     const nx = -dz, nz = dx, y = ys[i] + lift;
-    for (const s of [-1, 1]) { a.p.push(pts[i][0] + nx * (offset + s * w / 2), y, pts[i][1] + nz * (offset + s * w / 2)); a.c.push(col.r, col.g, col.b); }
+    for (const s of [-1, 1]) { const x = pts[i][0] + nx * (offset + s * w / 2), z = pts[i][1] + nz * (offset + s * w / 2); a.p.push(x, H ? H(x, z) + 0.03 + lift : floor ? Math.max(y, floor(x, z)) : y, z); a.c.push(col.r, col.g, col.b); }
   }
   for (let i = 0; i < pts.length - 1; i++) { const q = base + i * 2; a.i.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
 }
@@ -141,11 +168,11 @@ export function bank(a, pts, ys, half, col) {
     for (let i = 0; i < pts.length - 1; i++) { const q = base + i * 2; if (side > 0) a.i.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); else a.i.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
   }
 }
-function dashed(a, pts, ys, w, col, lift) {
+function dashed(a, pts, ys, w, col, lift, H) {
   let acc2 = 0;
   for (let i = 0; i < pts.length - 1; i++) {
     const seg = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
-    if (Math.floor(acc2 / 4.5) % 2 === 0) ribbon(a, [pts[i], pts[i + 1]], [ys[i], ys[i + 1]], w, 0, col, lift);
+    if (Math.floor(acc2 / 4.5) % 2 === 0) ribbon(a, [pts[i], pts[i + 1]], [ys[i], ys[i + 1]], w, 0, col, lift, H);
     acc2 += seg;
   }
 }
