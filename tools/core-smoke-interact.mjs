@@ -130,3 +130,25 @@ S.need.thirst=1;S.need.rest=0;S.need.mischief=0;S.thinkCd=0;let sawCarry=false;f
 const e=rt.interact.entries.get(dr);if(!sawCarry)return 'NPC never picked the drink up: '+JSON.stringify(ex({cmd:'npc.state'}).npcs);if(e.st.left!==0)return 'drink not drained '+e.st.left;if(rt.interact.state(E).carrying)return 'cup should be dropped';
 if(a.entities.get(dr).state.left!==1)return 'sipping wrote to the authored record';
 if(!a.events.log.some(x=>x.type==='interaction.consumed'&&x.actor===E.id))return 'consumed event by the NPC missing';return true}`);
+
+t('interact: pick up a physics crate, carry it, put it down as a live body, throw it; Stop restores','/core.html?start=blank',`async()=>{${H}
+mk('spawn.player',0,0,6,180);const cr=mk('prop.crate',0,0,3.2).entity.id;ex({cmd:'level.play'});await wait(500);const P=a.player,w=a.lv.rt.interact;put(P,0,0,4.6,Math.PI);step(40);
+const b=a.entities.rt.get(cr).liveBody;if(!b||!b.body)return 'crate has no live body';const T=()=>b.body.translation();
+const r=ex({cmd:'interact.perform',entity:cr,type:'carry'});if(!r.ok)return r.msg;if(!b.held)return 'body not held';if(P.carryPose!=='carry2')return 'carry pose '+P.carryPose;
+P.pos.z-=3;step(90);const bp=T(),d=Math.hypot(bp.x-P.pos.x,bp.z-P.pos.z);if(d>1.4||d<0.5)return 'crate not carried with the player: '+d+' '+JSON.stringify([bp.x,bp.y,bp.z,P.pos.x,P.pos.y,P.pos.z,P.yaw]);
+if(bp.y<P.pos.y-0.1)return 'crate sunk below the feet '+bp.y;
+const pl=ex({cmd:'interact.perform',entity:cr,type:'place'});if(!pl.ok)return pl.msg;if(b.held)return 'still held';const t0=JSON.stringify([T(),P.pos]);step(120);if(b.body.bodyType()!==0)return 'body should be dynamic again '+b.body.bodyType();
+if(Math.abs(T().y-0.5)>0.1)return 'crate should rest on the floor, y='+T().y+' '+t0+' '+JSON.stringify(T());
+put(P,T().x,0,T().z+1.1,Math.PI);step(5);if(!ex({cmd:'interact.perform',entity:cr,type:'carry'}).ok)return 'second pickup';step(10);const z0=T().z;const th=w.throwHeld(P);step(30);if(!(T().z<z0-1.5))return 'throw should send it forward (-z): '+(T().z-z0)+' '+JSON.stringify([th,b.held,b.body.linvel()]);
+ex({cmd:'level.stop'});await wait(300);return true}`);
+
+t('ui: editor camera works like the regular 3D page: left-drag on empty space orbits, right-drag pans, a click deselects, wheel zooms','/core.html?start=blank',`async()=>{${H}
+a.hold=false;const cv=a.canvas;cv.setPointerCapture=()=>{};cv.releasePointerCapture=()=>{};const ev=(type,x,y,o={})=>cv.dispatchEvent(new PointerEvent(type,{pointerId:1,pointerType:'mouse',clientX:x,clientY:y,bubbles:true,button:0,buttons:1,...o}));
+const box=mk('build.block',0,0,0,0,{size:[1,1,1]}).entity.id;a.setMode('edit');a.ui.setGroup(4);a.editor.select([box]);a.editor.select([]);a.editor.S.sel.push(box);await wait(200);
+window.addEventListener('error',e=>{window.__err=String(e.message)});const R=a.rig;R.setView(0.35,0.78,14);await wait(300);const x=12,y=innerHeight*0.2;const yaw0=R.tYaw;ev('pointerdown',x,y);window.__m=a.input.pointers.get(1)&&a.input.pointers.get(1).mode;for(let i=1;i<=10;i++)ev('pointermove',x+i*8,y+i*3);ev('pointerup',x+120,y+30);
+if(Math.abs(R.tYaw-yaw0)<0.2)return 'left-drag on empty space did not orbit ('+(R.tYaw-yaw0)+') '+JSON.stringify([a.mode,a.input.canvas===cv,a.input.pointers.size,a.session.owner(),R.tYaw,yaw0,window.__err,window.__m,a.editor.S.tool,a.editor.S.pending,a.editor.S.sel]);
+const t0=a.cam.target.clone();ev('pointerdown',x,y,{button:2,buttons:2});for(let i=1;i<=10;i++)ev('pointermove',x+i*12,y,{button:2,buttons:2});ev('pointerup',x+120,y,{button:2});
+if(a.cam.target.distanceTo(t0)<0.05)return 'right-drag did not pan';
+if(a.editor.S.sel.length!==1)return 'dragging must not clear the selection';
+const d0=R.tDist;cv.dispatchEvent(new WheelEvent('wheel',{deltaY:-300,clientX:innerWidth/2,clientY:innerHeight/2,bubbles:true,cancelable:true}));if(!(R.tDist<d0))return 'wheel did not zoom';
+ev('pointerdown',x,y);ev('pointerup',x,y);await wait(100);if(a.editor.S.sel.length)return 'a click on empty space should deselect';return true}`);

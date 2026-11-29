@@ -31,7 +31,7 @@ if(!ok){document.addEventListener('DOMContentLoaded',function(){document.body.in
 <script type="module">
 const C = await (await fetch('projects/after-hours/commands.json')).json();
 window.__N0_PLAYER__ = { route: 'blank', name: 'AFTER HOURS', commands: C };
-await import('./assets/core.js?v=e27f63ce');
+await import('./assets/core.js?v=ce186d8b');
 for (let i = 0; i < 400 && !(window.n0 && n0.app && n0.app.playerReady); i++) await new Promise(r => setTimeout(r, 100));
 const A = window.n0 && n0.app; if (A && A.weather) A.weather.set(0.45);
 const t = document.getElementById('ah-title'); setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 1700); }, 900);

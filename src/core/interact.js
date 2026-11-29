@@ -51,7 +51,7 @@ export const TYPES = {
     run({ w, actor, st, e, aff }) {
       const p = aff.profile || {}; st.carrying = { id: e.id, aff, profile: { mass: 1, hands: 1, upright: true, ...p }, pos: new THREE.Vector3() }; e.by = actor.id;
       actor.carryPose = st.carrying.profile.hands >= 2 ? 'carry2' : 'carry1'; st.speed0 = actor.speedMul; actor.speedMul = st.speed0 * (1 - Math.min(0.4, st.carrying.profile.mass * 0.05));   // heavier things slow you down, up to 40%
-      e.obj.getWorldPosition(st.carrying.pos); w.emit('picked', { entity: e.id, actor: actor.id, mass: st.carrying.profile.mass }); return null;
+      e.obj.getWorldPosition(st.carrying.pos); const pb = e.rt.liveBody; /* held in the hands: sensors, so it cannot shove the player's own controller */ if (pb && pb.body) { pb.held = true; pb.body.setBodyType(w.a.phys.R.RigidBodyType.KinematicPositionBased, true); for (let i = 0; i < pb.body.numColliders(); i++) pb.body.collider(i).setSensor(true); pb.v && pb.v.set(0, 0, 0); } w.emit('picked', { entity: e.id, actor: actor.id, mass: st.carrying.profile.mass }); return null;
     },
   },
   consume: {
@@ -130,17 +130,30 @@ export class InteractWorld {
   }
   place(actor) {
     const st = this.state(actor), c = st.carrying; if (!c) return { ok: false, code: 'interact.none', msg: 'Not carrying anything.' };
-    const e = this.entries.get(c.id), [fx, fz] = fwd(actor.yaw), x = actor.pos.x + fx * 0.75, z = actor.pos.z + fz * 0.75, y = this.surfaceY(x, z, actor.pos.y + 1.5, actor.pos.y);
-    this.setWorld(e, x, y, z, e.obj.rotation.y); actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.refresh();
+    const e = this.entries.get(c.id), [fx, fz] = fwd(actor.yaw), x = actor.pos.x + fx * 0.75, z = actor.pos.z + fz * 0.75, y = this.surfaceY(x, z, actor.pos.y + 1.5, actor.pos.y, e.rt.liveBody && e.rt.liveBody.body);
+    this.setWorld(e, x, y + (e.rt.liveBody ? e.rt.liveBody.r * 1.05 + 0.02 : 0), z, e.obj.rotation.y); this.dropBody(e, actor); actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.refresh();
     this.emit('placed', { entity: c.id, actor: actor.id, at: [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)] }); return { ok: true, msg: 'Put down' };
   }
   // top of whatever is under (x,z), found with a Rapier ray from `from`; falls back to `floor`
-  surfaceY(x, z, from, floor) {
+  surfaceY(x, z, from, floor, skip) {
     const P = this.a.phys; if (!P || !P.ready) return floor;
-    const R = P.R, ray = new R.Ray({ x, y: from, z }, { x: 0, y: -1, z: 0 }), pl = this.a.player, hit = P.world.castRay(ray, 6, true, undefined, undefined, undefined, pl && pl.body || undefined);
+    const R = P.R, ray = new R.Ray({ x, y: from, z }, { x: 0, y: -1, z: 0 }), pl = this.a.player, hit = P.world.castRay(ray, 6, true, undefined, undefined, undefined, undefined, c => { const rb = c.parent(); return rb !== (pl && pl.body) && rb !== skip; });
     return hit ? from - hit.timeOfImpact : floor;
   }
-  setWorld(e, x, y, z, yaw) { const o = e.obj; V.set(x, y, z); if (o.parent) o.parent.worldToLocal(V); o.position.copy(V); o.rotation.set(0, yaw, 0); o.updateMatrixWorld(true); }
+  // a carried physics prop: back to a dynamic body at the hands, moving with the player (so you can set it down or drop it running)
+  dropBody(e, actor, throwSpeed = 0) {
+    const b = e.rt.liveBody; if (!b || !b.body) return; const R = this.a.phys.R, t = e.obj.position, [fx, fz] = fwd(actor.yaw), v = actor.vel || { x: 0, y: 0, z: 0 };
+    b.body.setBodyType(R.RigidBodyType.Dynamic, true); for (let i = 0; i < b.body.numColliders(); i++) b.body.collider(i).setSensor(false); b.body.setTranslation({ x: t.x, y: t.y, z: t.z }, true); b.body.setRotation({ x: b.q.x, y: b.q.y, z: b.q.z, w: b.q.w }, true);
+    b.body.setLinvel({ x: v.x + fx * throwSpeed, y: v.y + (throwSpeed ? throwSpeed * 0.35 : 0), z: v.z + fz * throwSpeed }, true); b.body.setAngvel({ x: 0, y: 0, z: 0 }, true); b.body.wakeUp(); b.held = false; b.sleep = 0;
+  }
+  // throw: the carried thing leaves the hands forward and up (speed falls with mass)
+  throwHeld(actor) {
+    const st = this.state(actor), c = st.carrying; if (!c) return { ok: false, code: 'interact.none', msg: 'Not carrying anything.' };
+    const e = this.entries.get(c.id), P = c.profile; if (!e.rt.liveBody) return this.place(actor);
+    this.dropBody(e, actor, Math.max(4, 11 - P.mass * 0.9)); actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.refresh();
+    this.emit('thrown', { entity: c.id, actor: actor.id }); return { ok: true, msg: 'Thrown' };
+  }
+  setWorld(e, x, y, z, yaw) { const o = e.obj; V.set(x, y, z); if (o.parent) o.parent.worldToLocal(V); o.position.copy(V); o.rotation.set(0, yaw, 0); o.updateMatrixWorld(true); const lb = e.rt.liveBody; if (lb && lb.body && lb.held) { lb.q.copy(o.quaternion); lb.cp.copy(o.position); lb.pp.copy(o.position); lb.cq.copy(o.quaternion); lb.pq.copy(o.quaternion); lb.body.setNextKinematicTranslation({ x: V.x, y: V.y, z: V.z }); lb.body.setNextKinematicRotation({ x: o.quaternion.x, y: o.quaternion.y, z: o.quaternion.z, w: o.quaternion.w }); } }
   release(actor) { const st = this.state(actor); if (st.seat) this.stand(actor); if (st.carrying) this.place(actor); }   // interruption: dying, being teleported, Stop
 
   // ---- fixed step: animate moving parts, keep carried things in the hands ----
@@ -148,7 +161,7 @@ export class InteractWorld {
     this.entries.forEach(e => { for (const aff of e.affs) { const T = TYPES[aff.type]; if (T && T.tick && e.moving) T.tick(this, e, aff, dt); } if (e.rt.setLevel) e.rt.setLevel(e.st.left); });
     for (const actor of this.touched) {
       const st = this.actors.get(actor), c = st && st.carrying; if (!c) continue; const e = this.entries.get(c.id), P = c.profile, [fx, fz] = fwd(actor.yaw);
-      const side = P.hands === 1 ? -0.26 : 0, up = P.hands === 1 ? 1.0 : 1.12, out = P.hands === 1 ? 0.28 : 0.5, rx = Math.cos(actor.yaw), rz = -Math.sin(actor.yaw);   // one hand: beside the hip; two hands: hugged at the chest
+      const side = P.hands === 1 ? -0.26 : 0, up = P.hands === 1 ? 1.0 : 1.12, out = P.out ?? (P.hands === 1 ? 0.28 : 0.5), rx = Math.cos(actor.yaw), rz = -Math.sin(actor.yaw);   // one hand: beside the hip; two hands: hugged at the chest
       const tx = actor.pos.x + fx * out + rx * side, ty = actor.pos.y + up - (P.height || 0.1), tz = actor.pos.z + fz * out + rz * side, k = 1 - Math.exp(-18 * dt);
       c.pos.x += (tx - c.pos.x) * k; c.pos.y += (ty - c.pos.y) * k; c.pos.z += (tz - c.pos.z) * k;
       this.setWorld(e, c.pos.x, c.pos.y, c.pos.z, actor.yaw);   // the profile's `upright` flag is for tilt under physics (later); today every carried thing stays level
@@ -163,7 +176,7 @@ export class InteractWorld {
   // Stop: give everything back exactly as authored
   dispose() {
     for (const actor of [...this.touched]) this.release(actor);
-    this.entries.forEach(e => { e.obj.position.copy(e.home.pos); e.obj.quaternion.copy(e.home.quat); e.st.angle = 0; e.st.open = !!(e.rec.state && e.rec.state.open); e.st.left = e.rec.state && e.rec.state.left != null ? e.rec.state.left : 1; const a = e.affs.find(x => x.type === 'open'); if (e.st.open && a) e.st.angle = (a.angle ?? 100) * D2R; this.applyVisual(e); });
+    this.entries.forEach(e => { if (e.rt.liveBody) return; e.obj.position.copy(e.home.pos); e.obj.quaternion.copy(e.home.quat); e.st.angle = 0; e.st.open = !!(e.rec.state && e.rec.state.open); e.st.left = e.rec.state && e.rec.state.left != null ? e.rec.state.left : 1; const a = e.affs.find(x => x.type === 'open'); if (e.st.open && a) e.st.angle = (a.angle ?? 100) * D2R; this.applyVisual(e); });
     this.refresh(); this.entries.clear(); if (this.el) { this.el.remove(); this.el = null; }
   }
   describe() { const out = []; this.entries.forEach(e => out.push({ entity: e.id, affordances: e.affs.map(a => a.type), open: e.st.open, by: e.by, left: e.st.left })); return out; }

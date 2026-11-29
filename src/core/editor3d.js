@@ -136,7 +136,7 @@ export function createEditor(app) {
   function focus() { const id = S.sel[0], o = id && objOf(id); if (!o) return; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); app.cam.target.copy(c); app.cam.dist = Math.max(4, b.getSize(new THREE.Vector3()).length() * 1.8); }
   ed.duplicate = duplicate; ed.remove = remove; ed.focus = focus;
   function select(ids, add = false) { S.sel = add ? [...new Set([...S.sel, ...ids])] : ids.filter(id => E.recs.has(id)); refreshGizmo(); updateOutline(); app.ui.refreshPanel && app.ui.refreshPanel(); app.bump && app.bump(); }
-  ed.select = select;
+  ed.select = select; ed.active = active; ed.selected = () => S.sel.slice();
   function setTool(t) { S.tool = t; if (t !== 'select') select([]); refreshGizmo(); clearGhost(); if (t !== 'select') S.pending = null; app.ui.refreshPanel(); }
   ed.setTool = setTool;
   function setPending(it) { S.pending = it; if (it) { S.tool = 'select'; select([]); } else clearGhost(); app.ui.refreshPanel(); }
@@ -154,9 +154,9 @@ export function createEditor(app) {
   ed.pointerDown = e => {
     if (!active() || e.button !== 0) return false;
     if (S.tool === 'select' && gizmo.enabled && gizmo.axis) return true;   // the gizmo owns this press
-    const h = pick(e); if (!h) { if (S.tool === 'select' && !S.pending) select([]); return true; }
+    const h = pick(e); if (!h) { if (S.tool === 'select' && !S.pending) return 'empty'; return true; }   // empty space: the press becomes camera orbit; a click without movement deselects (input.js)
     if (S.pending) { placeItem(S.pending, gp(h)); return true; }
-    if (S.tool === 'select') { if (h.id) select([h.id], e.shiftKey); else if (!e.shiftKey) select([]); return true; }
+    if (S.tool === 'select') { if (h.id) select([h.id], e.shiftKey); else return 'empty'; return true; }
     drag = { a: gp(h) }; app.input.editorDrag = true; return true;
   };
   ed.pointerMove = e => { if (!drag) return; const h = pick(e); if (!h) return; const b = gp(h); b.y = drag.a.y; drag.b = b; preview(drag.a, b); };

@@ -72,7 +72,7 @@ export class Input {
       if (p.mode === 'editor') { app.editor.pointerMove(e); return; }
       if (p.mode === 'orbit') app.orbit(dx, dy); else if (p.mode === 'pan') app.pan(dx, dy);
     });
-    const up = e => { const p = this.pointers.get(e.pointerId); this.pointers.delete(e.pointerId); if (p && p.mode === 'fire' && app.guns) app.guns.firing = false; this.pinch = 0; if (p && p.mode === 'brush') this.endBrush(); if (p && p.mode === 'editor') app.editor.pointerUp(e); if (p && p.mode === 'grab') app.grab.release(); if (this.pointers.size === 0 && e.pointerType !== 'mouse') this.ptr.in = false; };
+    const up = e => { const p = this.pointers.get(e.pointerId); this.pointers.delete(e.pointerId); if (p && p.mode === 'fire' && app.guns) app.guns.firing = false; this.pinch = 0; if (p && p.mode === 'brush') this.endBrush(); if (p && p.mode === 'editor') app.editor.pointerUp(e); if (p && p.deselect && p.moved < 5 && app.editor) app.editor.select([]); if (p && p.mode === 'grab') app.grab.release(); if (this.pointers.size === 0 && e.pointerType !== 'mouse') this.ptr.in = false; };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   }
   decide(e) {
@@ -80,17 +80,18 @@ export class Input {
     if (a.shooter && a.shooter.active) { p.mode = 'shooter'; return; }
     // an armed player: the left mouse button fires instead of punching or grabbing (holster with X to punch and grab again)
     if (a.mode === 'explore' && a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && !a.geo.active && e.button === 0 && e.pointerType === 'mouse' && a.session.owner() === 'play') { p.mode = 'fire'; a.guns.firing = true; this.edge.punch = true; return; }
-    if (this.pointers.size < 2 && a.editor && a.editor.pointerDown(e)) { p.mode = 'editor'; return; }
+    if (this.pointers.size < 2 && a.editor) { const r = a.editor.pointerDown(e); if (r === 'empty') { p.mode = e.shiftKey ? 'pan' : 'orbit'; p.deselect = !e.shiftKey; return; } if (r) { p.mode = 'editor'; return; } }   // empty space in the editor orbits like the regular 3D page (left orbit, right or shift pan, wheel zoom); a click without a drag deselects
     if (this.pointers.size >= 2) { if (a.editor) a.editor.cancel(); for (const q of this.pointers.values()) { if (q.mode === 'brush') this.endBrush(); q.mode = 'orbit'; } return; }
     const ndc = this.cursorNdc(new a.ndcClass());
     if (a.mode === 'explore') {
       if (a.geo.active || e.button === 1 || e.button === 2) { p.mode = 'orbit'; return; }
+      if (e.button === 0 && a.lv && a.lv.interact && a.lv.interact.state(a.player).carrying) { a.lv.interact.throwHeld(a.player); p.mode = 'orbit'; return; }   // carrying something: click throws it
       const hit = a.grab.pick(ndc, true); if (hit && a.grab.start(ndc, hit)) { p.mode = 'grab'; return; }   // left click on a prop grabs it
       if (e.pointerType === 'mouse') { p.mode = 'punch'; this.edge.punch = true; } else p.mode = 'orbit';   // left click punches; touch drags the camera
       return;
     }
     if (e.button === 1 || (e.button === 0 && e.shiftKey)) p.mode = 'pan';
-    else if (e.button === 2) p.mode = 'orbit';
+    else if (e.button === 2) p.mode = a.editor && a.editor.active() ? 'pan' : 'orbit';
     else if (a.tool === 'grab') { const hit = a.grab.pick(ndc, false); if (hit && a.grab.start(ndc, hit)) p.mode = 'grab'; else p.mode = 'orbit'; }
     else if (a.tool === 'look') p.mode = 'orbit';
     else { p.mode = 'brush'; this.startBrush(false); }
