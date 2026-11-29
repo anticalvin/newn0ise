@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0d0c0b">
+<title>AFTER HOURS — n0ise Core</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="ui/core.css">
+<link rel="stylesheet" href="ui/core-live.css">
+<link rel="stylesheet" href="ui/core-workspace.css">
+<link rel="stylesheet" href="src/core/first-light/first-light.css">
+<script src="touch-guard.js"></script><style>
+#ah-title{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 60%,#14202a 0%,#07090c 70%);color:#ede8df;font:300 14px/1.5 system-ui;letter-spacing:.3em;transition:opacity 1.4s ease .2s;text-align:center}
+#ah-title h1{margin:0 0 .4em;font:200 clamp(38px,9vw,96px)/1 system-ui;letter-spacing:.42em;padding-left:.42em}
+#ah-title p{margin:.3em 0;opacity:.6;text-transform:uppercase;font-size:11px}
+#ah-title .bar{width:200px;height:1px;background:#ffffff22;margin:28px auto 0;overflow:hidden}#ah-title .bar i{display:block;height:100%;width:40%;background:#e7b96a;animation:ah 1.2s ease-in-out infinite}
+@keyframes ah{0%{margin-left:-40%}100%{margin-left:100%}}
+#ah-hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:40;color:#ede8dfcc;font:11px system-ui;letter-spacing:.2em;text-transform:uppercase;background:#0009;padding:9px 16px;border-radius:99px;pointer-events:none;transition:opacity 1s}
+</style></head>
+<body class="ah">
+<canvas id="c" tabindex="0" aria-label="n0ise Core world"></canvas>
+<div id="ui"></div>
+<div id="ah-title"><div><p>n0ise Core presents</p><h1>AFTER HOURS</h1><p>Rain · Neon · Harbour district</p><div class="bar"><i></i></div></div></div>
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;color:#ede8df;font:15px system-ui">n0ise Core needs JavaScript.</p></noscript>
+<script>
+/* Core needs WebGL 2; say so plainly instead of leaving a black page */
+(function(){var ok=false;try{ok=!!document.createElement('canvas').getContext('webgl2');}catch(e){}
+if(!ok){document.addEventListener('DOMContentLoaded',function(){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#ede8df;background:#0d0c0b;font:15px system-ui">This browser can’t start WebGL 2, which Core needs. Try a recent Safari, Chrome or Firefox.</p>');});window.__noGL=true;}})();
+</script>
+<script type="module">
+const C = await (await fetch('projects/after-hours/commands.json')).json();
+window.__N0_PLAYER__ = { route: 'blank', name: 'AFTER HOURS', commands: C };
+await import('./assets/core.js?v=e27f63ce');
+for (let i = 0; i < 400 && !(window.n0 && n0.app && n0.app.playerReady); i++) await new Promise(r => setTimeout(r, 100));
+const A = window.n0 && n0.app; if (A && A.weather) A.weather.set(0.45);
+const t = document.getElementById('ah-title'); setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 1700); }, 900);
+const h = document.createElement('div'); h.id = 'ah-hint'; h.textContent = 'WASD move · Mouse look · F get in / out a car · Space handbrake'; document.body.appendChild(h); setTimeout(() => h.style.opacity = 0, 14000);
+</script>
+</body>
+</html>
