@@ -14,6 +14,8 @@ const SEEDS = [
   ['combat-lab', 'Combat lab', 'sandbox', 'lab', 'ready', ['character', 'combat'], 'Flat arena with the Tune panel.'],
   ['vehicle-yard', 'Vehicle yard', 'driving', 'blank', 'experimental', ['physics', 'vehicle'], 'A car, a ramp, a block and a cylinder on the grid floor. Press F to drive.', car],
 ];
+const ah = JSON.parse(fs.readFileSync('projects/after-hours/commands.json', 'utf8'));
+SEEDS.push(['after-hours', 'AFTER HOURS', 'driving', 'blank', 'experimental', ['physics', 'vehicle', 'character'], 'Fictional coastal district at night in the rain: 5,900 editable boxes as district clusters, three drivable cars. Press F near a car. Penthouse, lift, racing and phone are not wired yet.', ah]);
 const out = [], files = {};
 for (const [id, name, template, route, status, systems, about, commands = []] of SEEDS) {
   const m = { format: 'n0ise.project', version: 1, name, template, startScene: { route, commands }, scenes: [], assets: [], rules: {}, tests: { checks: ['boots'] }, seed: { status, systems, about } };
