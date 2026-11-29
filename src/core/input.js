@@ -85,7 +85,7 @@ export class Input {
     const ndc = this.cursorNdc(new a.ndcClass());
     if (a.mode === 'explore') {
       if (a.geo.active || e.button === 1 || e.button === 2) { p.mode = 'orbit'; return; }
-      if (e.button === 0 && a.lv && a.lv.interact && a.lv.interact.state(a.player).carrying) { a.lv.interact.throwHeld(a.player); p.mode = 'orbit'; return; }   // carrying something: click throws it
+      if (e.button === 0 && a.lv && a.lv.rt && a.lv.rt.interact && a.lv.rt.interact.state(a.player).carrying) { a.lv.rt.interact.throwHeld(a.player); p.mode = 'orbit'; return; }   // carrying something: click throws it
       const hit = a.grab.pick(ndc, true); if (hit && a.grab.start(ndc, hit)) { p.mode = 'grab'; return; }   // left click on a prop grabs it
       if (e.pointerType === 'mouse') { p.mode = 'punch'; this.edge.punch = true; } else p.mode = 'orbit';   // left click punches; touch drags the camera
       return;

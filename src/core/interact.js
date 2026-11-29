@@ -167,7 +167,7 @@ export class InteractWorld {
       this.setWorld(e, c.pos.x, c.pos.y, c.pos.z, actor.yaw);   // the profile's `upright` flag is for tilt under physics (later); today every carried thing stays level
     }
     // the on-screen prompt for the player
-    const pl = this.a.player; if (pl) { const d = this.discover(pl).find(x => x.available) || this.discover(pl)[0]; this.hint = d || null; this.showHint(d); }
+    const pl = this.a.player; if (pl && (this.a.driving || this.a.cinematic || (this.a.seats && this.a.seats.busy()))) { this.hint = null; this.showHint(null); } else if (pl) { const d = this.discover(pl).find(x => x.available) || this.discover(pl)[0]; this.hint = d || null; this.showHint(d); }
   }
   showHint(d) {
     if (!this.el) { const el = this.el = document.createElement('div'); el.className = 'ix-hint'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 16px;border-radius:999px;font:600 13px/1 system-ui,sans-serif;color:#f4efe6;background:rgba(18,18,20,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);pointer-events:none;transition:opacity .15s;opacity:0;z-index:30;white-space:nowrap'; document.body.appendChild(el); }

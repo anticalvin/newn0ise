@@ -62,6 +62,10 @@ export const COMMANDS = {
   'interact.use': '{} → what the Use button does: take the nearest product, or toggle the nearest door.',
   'mission.list': '{} → the state of every mission in the running scene (Play only): status, flags, counters, objectives, seconds.',
   'mission.start': '{mission?:id|title} → (re)start a mission that is not running. Missions with autostart begin with Play.',
+  'look.set': '{night?:bool, floor?:0..2, hemi?:0..2, bloom?:0..2, threshold?:0..1} → the night look: light floor for reflections, bloom, headlights after dusk, visible beams in rain. Off in every other project.',
+  'weather.set': '{rain:0..1} → target rain; wetness follows (wet roads, grip, spray, rain sound). Project commands can set it so a scene starts raining.',
+  'intro.set': '{keys:[{t, pos:[x,y,z], look:[x,y,z], fov?}]} → store an intro fly-through (at least two keys). intro.play runs it; any key or tap skips.',
+  'intro.play': '{} → play the stored intro camera path, then hand control back.',
   'rules.emit': '{event, data?} → publish an event on the bus (like a trigger would) so rules react to it. Play only.',
   'rules.check': '{rules:[...]|string} → check a rule list without running it. Returns the problems in plain words.',
   'npc.greet': '{} → the player says hello to the nearest NPC in front (Play only). Rude NPCs answer badly; a third hello makes them hostile. Key G.',
@@ -173,6 +177,10 @@ export class Core {
           const rt = a.lv.rt; if (!rt) return { ok: false, code: 'npc.idle', msg: 'NPCs live in Play. Start Play first (level.play).' };
           if (c.cmd !== 'npc.state') return a.lv.speak(c.cmd === 'npc.greet' ? 'greet' : 'insult');
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? s.goal.type + ' ' + s.goal.entity : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
+        case 'look.set': return a.nightlook.set(c);
+        case 'intro.set': return a.intro.set(c.keys);
+        case 'intro.play': return a.intro.play();
+        case 'weather.set': { const r = +c.rain; if (!(r >= 0 && r <= 1)) return { ok: false, code: 'weather.invalid', msg: 'rain must be between 0 and 1', path: 'rain' }; a.weather.set(r); return { ok: true, msg: 'Rain ' + r }; }
         case 'mission.list': case 'mission.start': case 'rules.emit': {
           const w = a.lv.rt && a.lv.rt.rules; if (!w) return { ok: false, code: 'rules.idle', msg: 'Missions run in Play. Start Play first (level.play).' };
           if (c.cmd === 'mission.list') return { ok: true, msg: '', missions: w.snapshot() };

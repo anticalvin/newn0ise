@@ -17,6 +17,7 @@
 #ah-title .bar{width:200px;height:1px;background:#ffffff22;margin:28px auto 0;overflow:hidden}#ah-title .bar i{display:block;height:100%;width:40%;background:#e7b96a;animation:ah 1.2s ease-in-out infinite}
 @keyframes ah{0%{margin-left:-40%}100%{margin-left:100%}}
 #ah-hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:40;color:#ede8dfcc;font:11px system-ui;letter-spacing:.2em;text-transform:uppercase;background:#0009;padding:9px 16px;border-radius:99px;pointer-events:none;transition:opacity 1s}
+body.intro-on #ui,body.intro-on #ah-hint{opacity:0;pointer-events:none}
 </style></head>
 <body class="ah">
 <canvas id="c" tabindex="0" aria-label="n0ise Core world"></canvas>
@@ -31,11 +32,11 @@ if(!ok){document.addEventListener('DOMContentLoaded',function(){document.body.in
 <script type="module">
 const C = await (await fetch('projects/after-hours/commands.json')).json();
 window.__N0_PLAYER__ = { route: 'blank', name: 'AFTER HOURS', commands: C };
-await import('./assets/core.js?v=95e68632');
+await import('./assets/core.js?v=4c1d6062');
 for (let i = 0; i < 400 && !(window.n0 && n0.app && n0.app.playerReady); i++) await new Promise(r => setTimeout(r, 100));
-const A = window.n0 && n0.app; if (A && A.weather) A.weather.set(0.45);
-const t = document.getElementById('ah-title'); setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 1700); }, 900);
-const h = document.createElement('div'); h.id = 'ah-hint'; h.textContent = 'WASD move · Mouse look · F get in / out a car · Space handbrake'; document.body.appendChild(h); setTimeout(() => h.style.opacity = 0, 14000);
+const A = window.n0 && n0.app;
+const t = document.getElementById('ah-title'); setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 1700); if (A) A.intro.play(); }, 900);
+const h = document.createElement('div'); h.id = 'ah-hint'; h.textContent = 'WASD move · Mouse look · F get in / out a car · Space handbrake'; document.body.appendChild(h); setTimeout(() => h.style.opacity = 0, 22000);
 </script>
 </body>
 </html>
