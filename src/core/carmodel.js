@@ -22,7 +22,7 @@ const box = (w, h, d, m, x, y, z, parent) => { const o = new THREE.Mesh(new THRE
 function lowerBody(p) {
   const { L, W, wb, wr, belt } = p, pts = [], hl = L / 2, y0 = 0.24, arch = r => { const a = []; for (let i = 0; i <= 14; i++) { const t = Math.PI * i / 14; a.push([Math.cos(t) * r, y0 + Math.sin(t) * (r * 0.98)]); } return a; };
   const r = wr + 0.1, f = wb / 2, hood = belt - 0.03, nose = belt * 0.62;
-  pts.push([hl - 0.08, y0], [hl, y0 + 0.16], [hl + 0.01, nose], [hl - 0.35, hood - 0.06], [hl - 0.9, hood], [hl * 0.1, belt], [-hl * 0.35, belt + 0.01], [-hl + 0.12, belt - 0.02], [-hl, belt - 0.2], [-hl, y0 + 0.2], [-hl + 0.1, y0]);
+  pts.push([hl - 0.08, y0], [hl, y0 + 0.16], [hl + 0.01, nose], [hl - 0.3, hood - 0.17], [hl - 0.95, hood - 0.08], [hl * 0.12, belt - 0.01], [-hl * 0.25, belt - 0.02], [-hl + 0.55, belt - 0.1], [-hl + 0.1, belt - 0.17], [-hl, belt - 0.34], [-hl, y0 + 0.2], [-hl + 0.1, y0]);   // sloped nose, flowing hood, lower tail
   for (const [x, y] of arch(r).reverse()) pts.push([x - f, y]);   // rear arch (right to left traversal)
   for (const [x, y] of arch(r).reverse()) pts.push([x + f, y]);   // front arch
   const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
@@ -38,13 +38,20 @@ function greenhouse(p) {
 
 export function buildCarModel(profile = 'coupe', color) {
   const p = VEHICLES[profile] || VEHICLES.coupe, root = new THREE.Group(), body = new THREE.Group(); root.add(body); root.name = 'car:' + profile;
-  const paint = carPaint(color || p.color), glass = new THREE.MeshPhysicalMaterial({ color: 0x1d2a31, roughness: 0.06, metalness: 0.5, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 });
+  const paint = carPaint(color || p.color), glass = new THREE.MeshPhysicalMaterial({ color: 0x0e1a20, roughness: 0.04, metalness: 0.7, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 });
   const black = mat(0x15181a, 0.8), chrome = mat(0xb3b8b6, 0.22, 0.9), trim = mat(0x232628, 0.6, 0.2);
   const lo = new THREE.Mesh(lowerBody(p), paint); lo.castShadow = lo.receiveShadow = true; body.add(lo);
   const gh = new THREE.Mesh(greenhouse(p), glass); body.add(gh); const [z0, z1] = p.cabin, hl = p.L / 2;
-  // roof panel and pillars
-  const roofL = z1 - z0 - 0.5 - 0.6 - (p.rack ? 0.15 : 0); box(p.W * 0.62, 0.06, Math.max(0.6, roofL), paint, 0, Y(p.H) + 0.0, z0 + 0.5 + roofL / 2, body);
-  for (const sx of [-1, 1]) { box(0.06, p.H - p.belt, 0.07, black, sx * p.W * 0.405, Y((p.H + p.belt) / 2), z0 + 0.12, body).rotation.x = -0.45; box(0.06, p.H - p.belt, 0.08, black, sx * p.W * 0.405, Y((p.H + p.belt) / 2), z1 - 0.1, body).rotation.x = 0.5; }
+  // roof panel, frame and pillars: bars run exactly between the greenhouse corners, so nothing floats or pokes through the glass
+  const bar = (a, b, w, d, m) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B), o = new THREE.Mesh(new THREE.BoxGeometry(w, d, L), m); o.position.copy(A).add(B).multiplyScalar(0.5); o.lookAt(B); o.castShadow = true; body.add(o); return o; };
+  const ga = p.W * 0.43, gb = p.W * 0.34, yt = Y(p.H - 0.04), yb = Y(p.belt), zf = z1 - 0.62 - (p.rack ? 0.15 : 0), zr = z0 + 0.5, roofL = zf - zr;
+  box(gb * 2 + 0.02, 0.07, Math.max(0.5, roofL) + 0.06, paint, 0, yt + 0.02, (zf + zr) / 2, body);
+  for (const sx of [-1, 1]) {
+    bar([sx * ga, yb, z1], [sx * gb, yt, zf], 0.07, 0.07, paint); bar([sx * ga, yb, z0], [sx * gb, yt, zr], 0.08, 0.07, paint);   // A and C pillars
+    bar([sx * (ga - 0.01), yb, (z0 + z1) / 2 - 0.12], [sx * (gb + 0.01), yt, (zf + zr) / 2 - 0.12], 0.06, 0.06, black);                  // B pillar
+    bar([sx * gb, yt, zf], [sx * gb, yt, zr], 0.05, 0.05, black); bar([sx * ga, yb + 0.01, z1], [sx * ga, yb + 0.01, z0], 0.04, 0.05, black);   // roof rail, window sill line
+  }
+  box(gb * 2 - 0.1, 0.03, 0.05, black, 0, yt - 0.015, zf, body);   // windscreen header
   // interior: tub, seats, dash, steering wheel
   const seatZ = (z0 + z1) / 2 + 0.05;
   box(p.W * 0.78, 0.1, z1 - z0 - 0.2, black, 0, Y(p.belt - 0.8), (z0 + z1) / 2, body);
@@ -61,8 +68,11 @@ export function buildCarModel(profile = 'coupe', color) {
   plate(hl + 0.0, 1); plate(-hl - 0.0, -1);
   if (p.spoiler) { box(p.W * 0.74, 0.05, 0.3, paint, 0, Y(belt0(p) + 0.18), -hl + 0.28, body); for (const sx of [-1, 1]) box(0.05, 0.18, 0.12, black, sx * p.W * 0.28, Y(belt0(p) + 0.08), -hl + 0.28, body); }
   if (p.rack) for (const sx of [-1, 1]) box(0.04, 0.05, z1 - z0 - 0.9, chrome, sx * p.W * 0.33, Y(p.H + 0.06), (z0 + z1) / 2 - 0.2, body);
+  // side skirts, door shut lines and handles: small things that make the flank read as a car
+  for (const sx of [-1, 1]) { box(0.05, 0.1, p.wb - 0.5, black, sx * (p.W / 2 - 0.02), Y(0.27), 0, body); box(0.012, p.belt - 0.5, 0.012, black, sx * (p.W / 2 + 0.085), Y((p.belt + 0.4) / 2), z0 + 0.12, body); box(0.012, p.belt - 0.5, 0.012, black, sx * (p.W / 2 + 0.085), Y((p.belt + 0.4) / 2), z1 - 0.28, body); box(0.02, 0.025, 0.16, chrome, sx * (p.W / 2 + 0.09), Y(p.belt - 0.08), z0 + 0.34, body); }
+  box(p.W * 0.86, 0.04, 0.16, black, 0, Y(0.2), hl + 0.0, body);   // front splitter
   // mirrors
-  for (const sx of [-1, 1]) box(0.05, 0.1, 0.18, paint, sx * (p.W / 2 + 0.03), Y(p.belt + 0.1), z1 - 0.62, body);
+  for (const sx of [-1, 1]) { box(0.16, 0.025, 0.03, black, sx * (p.W / 2 - 0.02), Y(p.belt + 0.07), z1 - 0.42, body); box(0.05, 0.1, 0.2, paint, sx * (p.W / 2 + 0.1), Y(p.belt + 0.09), z1 - 0.42, body); box(0.012, 0.075, 0.15, chrome, sx * (p.W / 2 + 0.1) , Y(p.belt + 0.09), z1 - 0.52, body); }   // door mirrors on stalks
   // doors: a paint panel on each side that swings on its front edge. Right-hand drive like Cape Town: the driver sits on the -x side (the car's right when facing +z).
   const doors = [];
   for (const sx of [-1, 1]) {

@@ -9,7 +9,8 @@ import { TUNE } from './tune.js';
 import { buildCarModel, carMesh, VEHICLES, GROUND } from './carmodel.js';
 
 export { carMesh, VEHICLES };
-const GEARS = [3.55, 2.25, 1.62, 1.22, 0.95, 0.78], FINAL = 3.5, IDLE = 900, REDLINE = 7000, curve = x => clamp(0.52 + 1.7 * x - 1.55 * x * x, 0.35, 1.0);
+const GEARS = [4.1, 2.55, 1.82, 1.38, 1.08, 0.86], FINAL = 3.5, IDLE = 900, REDLINE = 7000, UP = 6000, DOWN = 2500,   // shift points: 1st ends near 45 km/h, 2nd near 70, 3rd near 100 (rev-matched, with a short shift cut)
+   curve = x => clamp(0.52 + 1.7 * x - 1.55 * x * x, 0.35, 1.0);
 
 export class Car {
   constructor(app, x, y, z, yaw, opts = {}) {
@@ -46,12 +47,12 @@ export class Car {
     this.steer += (want - this.steer) * Math.min(1, dt * rate * (Math.abs(want) < Math.abs(this.steer) ? 1.5 : 1));
     // drivetrain: wheel speed -> rpm -> torque curve -> force on the driven wheels (shift cut for 0.25 s on each change)
     const wr = p.wr, ratio = GEARS[this.gear - 1] * FINAL, wheelRpm = sp / (2 * Math.PI * wr) * 60; let rpm = Math.max(IDLE, wheelRpm * ratio); this.shiftT = Math.max(0, this.shiftT - dt);
-    if (this.shiftT === 0 && I.thr >= 0) { if (rpm > 6300 && this.gear < GEARS.length) { this.gear++; this.shiftT = 0.25; } else if (rpm < 2600 && this.gear > 1) { this.gear--; this.shiftT = 0.15; } }
+    if (this.shiftT === 0 && I.thr >= 0) { if (rpm > (I.thr > 0.6 ? UP : UP - 900) && this.gear < GEARS.length) { this.gear++; this.shiftT = 0.18; } else if (rpm < DOWN && this.gear > 1) { this.gear--; this.shiftT = 0.12; } }
     const throttle = Math.abs(I.thr), reverse = I.thr < 0 && this.fwd < 0.8, brakingInput = I.thr * this.fwd < -1.0, drivenN = this.wheelDef.filter(d => d.driven).length;
     rpm = Math.min(rpm, REDLINE); this.rpm += (rpm - this.rpm) * Math.min(1, dt * 14);
     let eng = 0, brk = clamp(I.brk, 0, 1) * 1800;
     if (reverse) eng = -throttle * TUNE.carReverse * p.power * (4 / drivenN) * (1 - clamp(sp / 12, 0, 1));
-    else if (throttle > 0 && !brakingInput && !this.shiftT) { const T = 250 * p.power * curve(this.rpm / REDLINE); eng = I.thr * T * ratio * 0.88 / wr / drivenN * (1 - Math.pow(clamp(sp / p.top, 0, 1), 4)) * (wheelSpeedSlipLimit(this.slip)); }
+    else if (throttle > 0 && !brakingInput && !this.shiftT) { const T = 250 * p.power * curve(this.rpm / REDLINE), cap = p.mass * 9.81 * 0.78 / drivenN; eng = Math.min(cap, I.thr * T * ratio * 0.88 / wr / drivenN) * (1 - Math.pow(clamp(sp / p.top, 0, 1), 4)) * (wheelSpeedSlipLimit(this.slip)); }
     else if (brakingInput) brk = Math.max(brk, TUNE.carBrake * 1.1 * throttle);
     if (throttle === 0 && !I.brk && !hb) brk = Math.max(brk, 50 + (sp > 1 ? 40 : 160));   // engine braking, and a firm hold when stopped so it does not creep on a slope
     this.braking = brk > 700 || hb > 0.3 && sp > 2; this.reversing = reverse && throttle > 0;
@@ -59,7 +60,7 @@ export class Car {
     if (!this.driven && !this.ai) for (let i = 0; i < 4; i++) { this.ctrl.setWheelEngineForce(i, 0); this.ctrl.setWheelBrake(i, 60); }
     this.ctrl.updateVehicle(dt, this.a.phys.R.QueryFilterFlags.EXCLUDE_KINEMATIC);
     // aerodynamics, plus a small yaw-rate stabiliser that fades when the player is deliberately sliding (handbrake)
-    const k = 0.5 * 0.9 * 0.32 * 1.2; this.body.addForce({ x: -v.x * sp * k * 0.6, y: -sp * sp * 0.22 * (p.mass / 1480), z: -v.z * sp * k * 0.6 }, true);
+    const k = 0.5 * 0.9 * 0.32 * 1.2; /* forces persist across Rapier steps: clear last step's drag first, or it accumulates into a brake */ this.body.resetForces(true); this.body.addForce({ x: -v.x * sp * k * 0.6, y: -sp * sp * 0.22 * (p.mass / 1480), z: -v.z * sp * k * 0.6 }, true);
     const slipAng = sp > 4 ? Math.abs(Math.atan2(this.lat, sp)) : 0; this.slip += (slipAng - this.slip) * Math.min(1, dt * 8);
     if (sp > 9 && hb < 0.2) { const excess = Math.abs(av.y) - 1.6; if (excess > 0) this.body.applyTorqueImpulse({ x: 0, y: -Math.sign(av.y) * excess * p.mass * 1.6 * 2 * dt, z: 0 }, true); }
     // impact: a sudden loss of speed
@@ -74,7 +75,7 @@ export class Car {
   }
   runOver(t, v) {
     if (this.speed > 5.5) for (const t2 of this.a.combat.actors) { if (!t2.alive || t2.hidden || t2 === this.driver) continue; const dx = t2.pos.x - t.x, dz = t2.pos.z - t.z; if (Math.hypot(dx, dz) > 2.4 || t2.pos.y > t.y + 1.2 || t2.pos.y < t.y - 2) continue; const cd = this.cd.get(t2) || 0; if (this.a.combat.t < cd) continue; this.cd.set(t2, this.a.combat.t + 0.9);
-      const d = Math.hypot(v.x, v.z) || 1; const res = t2.receiveHit(null, { dmg: clamp(this.speed * 2.4, 8, 60), kb: clamp(this.speed * 0.9, 3, 14), stun: 0.8, hs: 0.08, knock: true }, { x: v.x / d, z: v.z / d }, { unblockable: true }); if (res !== 'ignore') { this.a.fx.play('heavy', 1); this.a.fx.spark(t2.pos.x, t2.pos.y + 1, t2.pos.z, v.x / d, v.z / d, 18, [1, 0.6, 0.3], 8); this.a.cam.addTrauma(0.3); } }
+      const d = Math.hypot(v.x, v.z) || 1; const res = t2.receiveHit(null, { dmg: clamp(this.speed * 2.4, 8, 60), kb: clamp(this.speed * 0.9, 3, 14), stun: 0.8, hs: 0.08, knock: true }, { x: v.x / d, z: v.z / d }, { unblockable: true }); if (res !== 'ignore') { this.a.fx.play('heavy', 1); this.a.fx.spark(t2.pos.x, t2.pos.y + 1, t2.pos.z, v.x / d, v.z / d, 18, [1, 0.6, 0.3], 8); this.a.rig.addTrauma(0.3); } }
   }
   render(alpha, dt = 1 / 60) {
     this.pos.lerpVectors(this.pp, this.cp, alpha); this.mesh.quaternion.slerpQuaternions(this.pq, this.cq, alpha); this.mesh.position.copy(this.pos);
