@@ -41,7 +41,7 @@ export const TYPES = {
     run({ w, actor, st, e, aff }) {
       const a = w.world(e, aff.anchor || [0, 0.45, 0]), face = e.obj.rotation.y + (aff.facing ?? 0) * D2R;
       st.seat = { id: e.id, aff, back: { x: actor.pos.x, y: actor.pos.y, z: actor.pos.z, frozen: !!actor.frozen } }; e.by = actor.id;
-      actor.frozen = true; actor.pos.set(a.x, a.y - (aff.hip ?? 0.55), a.z); actor.prev.copy(actor.pos); actor.vel.set(0, 0, 0); actor.yaw = actor.prevYaw = face; w.teleport(actor);
+      actor.frozen = true; actor.pos.set(a.x, a.y - (aff.anchor ? aff.anchor[1] : 0.45), a.z); actor.prev.copy(actor.pos); actor.vel.set(0, 0, 0); actor.yaw = actor.prevYaw = face; actor.poseOverride = { act: 'sit', t: 1, hold: true }; actor.speed = 0; w.teleport(actor);   // feet on the floor under the chair; the sit pose lowers the pelvis onto the seat
       w.emit('sat', { entity: e.id, actor: actor.id }); return null;
     },
   },
@@ -50,7 +50,7 @@ export const TYPES = {
     can: ({ st, e, aff }) => st.carrying ? 'Your hands are full.' : st.seat ? 'Stand up first.' : e.by ? 'Someone has that.' : null,
     run({ w, actor, st, e, aff }) {
       const p = aff.profile || {}; st.carrying = { id: e.id, aff, profile: { mass: 1, hands: 1, upright: true, ...p }, pos: new THREE.Vector3() }; e.by = actor.id;
-      st.speed0 = actor.speedMul; actor.speedMul = st.speed0 * (1 - Math.min(0.4, st.carrying.profile.mass * 0.05));   // heavier things slow you down, up to 40%
+      actor.carryPose = st.carrying.profile.hands >= 2 ? 'carry2' : 'carry1'; st.speed0 = actor.speedMul; actor.speedMul = st.speed0 * (1 - Math.min(0.4, st.carrying.profile.mass * 0.05));   // heavier things slow you down, up to 40%
       e.obj.getWorldPosition(st.carrying.pos); w.emit('picked', { entity: e.id, actor: actor.id, mass: st.carrying.profile.mass }); return null;
     },
   },
@@ -124,14 +124,14 @@ export class InteractWorld {
 
   stand(actor) {
     const st = this.state(actor), s = st.seat; if (!s) return { ok: false, code: 'interact.none', msg: 'Not sitting.' };
-    const e = this.entries.get(s.id), x = this.world(e, s.aff.exit || [0, 0, 0.8]); st.seat = null; e.by = null;
+    const e = this.entries.get(s.id), x = this.world(e, s.aff.exit || [0, 0, 0.8]); st.seat = null; e.by = null; if (actor.poseOverride && actor.poseOverride.act === 'sit') actor.poseOverride = null;
     actor.pos.set(x.x, s.back.y, x.z); actor.prev.copy(actor.pos); actor.vel.set(0, 0, 0); actor.frozen = s.back.frozen; this.teleport(actor);
     this.emit('stood', { entity: s.id, actor: actor.id }); return { ok: true, msg: 'Stood up' };
   }
   place(actor) {
     const st = this.state(actor), c = st.carrying; if (!c) return { ok: false, code: 'interact.none', msg: 'Not carrying anything.' };
     const e = this.entries.get(c.id), [fx, fz] = fwd(actor.yaw), x = actor.pos.x + fx * 0.75, z = actor.pos.z + fz * 0.75, y = this.surfaceY(x, z, actor.pos.y + 1.5, actor.pos.y);
-    this.setWorld(e, x, y, z, e.obj.rotation.y); actor.speedMul = st.speed0; st.carrying = null; e.by = null; this.refresh();
+    this.setWorld(e, x, y, z, e.obj.rotation.y); actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.refresh();
     this.emit('placed', { entity: c.id, actor: actor.id, at: [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)] }); return { ok: true, msg: 'Put down' };
   }
   // top of whatever is under (x,z), found with a Rapier ray from `from`; falls back to `floor`
@@ -148,7 +148,7 @@ export class InteractWorld {
     this.entries.forEach(e => { for (const aff of e.affs) { const T = TYPES[aff.type]; if (T && T.tick && e.moving) T.tick(this, e, aff, dt); } if (e.rt.setLevel) e.rt.setLevel(e.st.left); });
     for (const actor of this.touched) {
       const st = this.actors.get(actor), c = st && st.carrying; if (!c) continue; const e = this.entries.get(c.id), P = c.profile, [fx, fz] = fwd(actor.yaw);
-      const side = P.hands === 1 ? 0.3 : 0, up = P.hands === 1 ? 1.0 : 1.12, out = P.hands === 1 ? 0.28 : 0.5, rx = Math.cos(actor.yaw), rz = -Math.sin(actor.yaw);   // one hand: beside the hip; two hands: hugged at the chest
+      const side = P.hands === 1 ? -0.26 : 0, up = P.hands === 1 ? 1.0 : 1.12, out = P.hands === 1 ? 0.28 : 0.5, rx = Math.cos(actor.yaw), rz = -Math.sin(actor.yaw);   // one hand: beside the hip; two hands: hugged at the chest
       const tx = actor.pos.x + fx * out + rx * side, ty = actor.pos.y + up - (P.height || 0.1), tz = actor.pos.z + fz * out + rz * side, k = 1 - Math.exp(-18 * dt);
       c.pos.x += (tx - c.pos.x) * k; c.pos.y += (ty - c.pos.y) * k; c.pos.z += (tz - c.pos.z) * k;
       this.setWorld(e, c.pos.x, c.pos.y, c.pos.z, actor.yaw);   // the profile's `upright` flag is for tilt under physics (later); today every carried thing stays level

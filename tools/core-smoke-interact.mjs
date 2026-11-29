@@ -19,10 +19,10 @@ if(JSON.stringify(a.entities.serialize())!==before)return 'Play changed the auth
 t('interact: a chair seats one actor at a time; a second actor is refused with a reason; standing releases it','/core.html?start=blank',`async()=>{${H}
 mk('spawn.player',0,0,6,180);const c=mk('interact.chair',0,0,0).entity.id;mk('actor.brawler',3,0,3);ex({cmd:'level.play'});await wait(400);const P=a.player,w=a.lv.rt.interact,E=a.lv.rt.actors[0];
 put(P,0,0,1.0,Math.PI);const r=ex({cmd:'interact.perform',entity:c,type:'sit'});if(!r.ok)return r.msg;if(!P.frozen)return 'player not seated (frozen)';
-const seatY=a.entities.get(c).parameters.seatHeight;if(Math.abs(P.pos.y-(seatY-0.55))>0.02)return 'seat height '+P.pos.y;
+const seatY=a.entities.get(c).parameters.seatHeight;if(Math.abs(P.pos.y-0)>0.02)return 'feet should be on the floor under the chair, y='+P.pos.y;if(!P.poseOverride||P.poseOverride.act!=='sit')return 'sit pose not applied';void seatY;
 E.pos.set(0.3,0,0.9);E.prev.copy(E.pos);E.yaw=Math.PI;const r2=ex({cmd:'interact.perform',entity:c,type:'sit',actor:E.id});if(r2.ok||r2.code!=='interact.busy')return 'second actor should be refused: '+JSON.stringify(r2);
 const dl=ex({cmd:'interact.discover'}).list;if(dl.length!==1||dl[0].type!=='stand')return 'while seated only stand: '+JSON.stringify(dl);
-const s=ex({cmd:'interact.perform',entity:c,type:'stand'});if(!s.ok)return s.msg;if(P.frozen)return 'still frozen';if(Math.abs(P.pos.z-0.85)>0.02)return 'exit point '+P.pos.z;
+const s=ex({cmd:'interact.perform',entity:c,type:'stand'});if(!s.ok)return s.msg;if(P.frozen)return 'still frozen';if(P.poseOverride)return 'sit pose not cleared';if(Math.abs(P.pos.z-0.85)>0.02)return 'exit point '+P.pos.z;
 const r3=ex({cmd:'interact.perform',entity:c,type:'sit',actor:E.id});if(!r3.ok)return 'chair should be free after standing: '+r3.msg;
 ex({cmd:'level.stop'});await wait(300);if(E.frozen)return 'stop left a fighter frozen';return true}`);
 

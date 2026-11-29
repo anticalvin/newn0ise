@@ -43,6 +43,10 @@ export const ACTIONS = {
   getup: mk(0.75, [[0, { body: [-1.52, 0, 0], bpos: [0, -0.73, -0.1], head: [-0.15, 0, 0], uaR: [0.1, 0, -0.9], uaL: [0.1, 0, 0.9], thR: [-0.1, 0, -0.3], thL: [0, 0, 0.35] }],
     [0.28, { body: [-0.55, 0, 0], bpos: [0, -0.5, -0.2], spine: [0.7, 0, 0], head: [-0.2, 0, 0], thR: [-1.2, 0, 0], shR: [1.9, 0, 0], thL: [-0.4, 0, 0], shL: [1.2, 0, 0], uaR: [-0.6, 0, -0.5], uaL: [-0.6, 0, 0.5] }],
     [0.55, { body: [0, 0, 0], bpos: [0, -0.3, 0], spine: [0.5, 0, 0], thR: [-0.7, 0, 0], shR: [1.3, 0, 0], thL: [0.2, 0, 0], shL: [0.9, 0, 0], ...GUARD }], [0.75, {}]], { snap: 0.06, fadeIn: 0.0, fadeOut: 0.14 }),
+  // held poses (hold: true): used by the interaction system. sit = pelvis down to seat height, thighs level, shins down, hands on the thighs; carry1 = one cup held at the right hip, carry2 = a parcel hugged at the chest
+  sit: mk(0.3, [[0, {}], [0.3, { bpos: [0, -0.4, 0.03], hips: [0, 0, 0], spine: [0.05, 0, 0], head: [-0.03, 0, 0], thR: [-1.5, 0, -0.06], thL: [-1.5, 0, 0.06], shR: [1.5, 0, 0], shL: [1.5, 0, 0], ftR: [0.05, 0, 0], ftL: [0.05, 0, 0], uaR: [-0.45, 0, -0.1], laR: [-1.25, 0, 0], uaL: [-0.45, 0, 0.1], laL: [-1.25, 0, 0] }]], { hold: true, snap: 0.07, fadeIn: 0.1 }),
+  carry1: mk(0.2, [[0, {}], [0.2, { uaR: [-0.55, 0, -0.14], laR: [-1.45, 0, 0], spine: [0.02, 0, 0] }]], { hold: true, fadeIn: 0.12 }),
+  carry2: mk(0.2, [[0, {}], [0.2, { uaR: [-0.95, 0, -0.1], laR: [-1.2, 0.35, 0], uaL: [-0.95, 0, 0.1], laL: [-1.2, -0.35, 0], spine: [-0.04, 0, 0] }]], { hold: true, fadeIn: 0.12 }),
   dodge: mk(0.5, [[0, {}], [0.07, { body: [0, 0, 0], bpos: [0, -0.3, 0.08], spine: [0.7, 0, 0], head: [0.4, 0, 0], thR: [-1.35, 0, 0], shR: [2.0, 0, 0], thL: [-1.3, 0, 0], shL: [2.0, 0, 0], uaR: [-1.2, 0, -0.3], uaL: [-1.2, 0, 0.3], laR: [-2.4, 0, 0], laL: [-2.4, 0, 0] }],
     [0.4, { body: [TAU, 0, 0], bpos: [0, -0.32, 0.1], spine: [0.7, 0, 0], head: [0.4, 0, 0], thR: [-1.35, 0, 0], shR: [2.0, 0, 0], thL: [-1.3, 0, 0], shL: [2.0, 0, 0] }], [0.5, { body: [TAU, 0, 0], bpos: [0, -0.12, 0.05] }]], { snap: 0.03, fadeIn: 0.02, fadeOut: 0.1 }),
 };

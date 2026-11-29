@@ -29,7 +29,7 @@ export function registerInteractive(E, { toWorld }) {
   E.register('interact.chair', {
     label: 'Chair', category: 'Interactive', components: ['model', 'collider', 'interaction'],
     schema: [field('color', 'color', { default: '#4f6d8a', label: 'Colour' }), field('seatHeight', 'number', { min: 0.3, max: 0.7, step: 0.01, default: 0.45, label: 'Seat height' })],
-    affordances: r => [{ type: 'sit', anchor: [0, r.parameters.seatHeight, 0], reach: 1.4, facing: 0, exit: [0, 0, 0.85], hip: 0.55 }],
+    affordances: r => [{ type: 'sit', anchor: [0, r.parameters.seatHeight, 0], reach: 1.4, facing: 0, exit: [0, 0, 0.85] }],
     build(r, ctx) {
       const s = r.parameters.seatHeight, m = mat(r.parameters.color, 0.75), g = new THREE.Group(), legs = mat('#2b2b2e', 0.5, 0.6);
       g.add(box(0.46, 0.06, 0.46, m, 0, s, 0), box(0.46, 0.5, 0.05, m, 0, s + 0.3, -0.21)); for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) g.add(box(0.04, s, 0.04, legs, x, s / 2, z));

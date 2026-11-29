@@ -7,7 +7,7 @@ An *affordance* says what an entity permits an actor to do. Prefabs declare them
 
 ```js
 // src/core/prefabs/interactive.js
-affordances: r => [{ type: 'sit', anchor: [0, 0.45, 0], reach: 1.4, facing: 0, exit: [0, 0, 0.85], hip: 0.55 }]
+affordances: r => [{ type: 'sit', anchor: [0, 0.45, 0], reach: 1.4, facing: 0, exit: [0, 0, 0.85] }]
 ```
 
 | type | does | availability | reserves |
@@ -39,7 +39,7 @@ That is all. A new *type* (e.g. `push`) goes in `TYPES` in `interact.js` with `v
 `tools/core-smoke-interact.mjs` (`node tools/core-smoke.mjs interact:`): door swing direction, collider state, Stop isolation; chair reservation between player and a fighter; carry profiles, hands-full refusal, sips, surface placement on a table; the F key path.
 
 ## Known limitations
-- **No sit, carry or open animations.** A seated character stands upright in a lowered chair; carried objects follow fixed offsets, not hands. Needs the animation system (roadmap Phase 4).
+- **Poses, not animations.** Sitting and carrying use held poses (`sit`, `carry1`, `carry2` in `character.js`): the character sits on the seat with thighs level and holds a cup or a parcel with its arms. There are no transition animations (sitting down, picking up, opening a door), and carried objects follow fixed offsets, not the hand bones.
 - Carried objects are kinematic, not Rapier bodies; placing does not drop or collide, and `upright`/`fragile` are stored but do not yet change physics.
 - Fighters can be *driven* through `interact.perform`, but no AI chooses interactions yet.
 - The retail store still has its own door (`store.door`, `interact.use`) that writes `rec.state.doorOpen` into the saved record. Migrating it onto `open` is the next consolidation.
@@ -64,3 +64,16 @@ A mission is data: a `logic.mission` entity (title, optional time limit, autosta
 - Commands: `mission.list`, `mission.start`, `rules.emit`, `rules.check`. `level.sample` includes a Delivery mission: pick up the parcel (unlocks the door), open the door, put the parcel in the dropoff zone, 180 s limit.
 - Tests: `node tools/core-smoke.mjs rules:` (validation; the full delivery from real interactions in order, with the door locked and a shut-door delivery refused; time limit and restart).
 - Not built: AI that chooses missions, vehicle-seat events, branching/failure objectives beyond `fail`, saving mission progress, editing rules visually (only the JSON text field).
+
+## NPCs (npc.js)
+Every fighter placed from the level palette (not the dummy) gets a `Social` in Play. It reads the same affordance world as the player.
+- **Choosing**: needs (thirst, rest, mischief) grow over time. `think()` asks `InteractWorld.discover(actor, wide)` for everything that is available anywhere, scores it (rest -> a free chair, thirst -> a drink, mischief -> an unopened door, or a parcel when the player is far away), walks there, and performs it through `interact.perform`. Chairs are used for 6-12 s, a drink is sipped dry and dropped where the NPC stands, a door is opened and left open, a parcel is carried off and dropped. Because it is the same world, an NPC in the chair makes the player's `sit` fail with "Someone is sitting there."
+- **Manner**: rude by default. Within 4 m of the player it turns to stare and sneers now and then; a greeting gets a bad answer ("Keep walking.").
+- **Mood**: `rude` or `hostile`. Hostile when the player bumps into it (close and moving into it), insults it, says a third hello, or hurts it. A hostile NPC drops what it holds and stands up; the existing combat brain does the fighting. After about 20 s (heavies 40 s) with the player away it calms back to rude.
+- **Talking**: key **G** greets, **V** insults the nearest NPC in front (within 6 m). Commands `npc.greet`, `npc.insult`, `npc.state` do the same for MCP. Speech shows as a bubble above the head.
+- **Events** for rules: `npc.goal`, `npc.said`, `npc.greeted`, `npc.insulted`, `npc.hostile {why}`, `npc.calmed`.
+- Tests: `node tools/core-smoke.mjs npc:`.
+- Not built: NPC-to-NPC social behaviour, NPCs using vehicles, remembering the player across Play sessions, touch buttons for greet and insult, voice.
+
+## Held poses
+`character.js` has `sit`, `carry1` and `carry2` (hold actions). `interact.js` sets `actor.poseOverride` while seated and `actor.carryPose` while carrying; both are cleared on stand or place.

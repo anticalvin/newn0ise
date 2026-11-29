@@ -1,5 +1,6 @@
 // Pure, fixed-step gameplay kernel. No DOM, renderer, editor or scenario-specific branches.
 // Baseline collision backend is deliberately simple; replace via the documented backend contract.
+import {LOCO,targetSpeed,accelerate,jumpAndFall,turnToward} from '../locomotion.js';
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
@@ -20,8 +21,13 @@ export class Mission{
 export class BoundsBackend{
   constructor(boxes=[]){this.boxes=boxes;}
   active(b){return b.enabled!==false;}
-  blocked(x,z,r=.34,y=1.2,h=1.65){return this.boxes.some(b=>this.active(b)&&b.cy+b.hy>y+.08&&b.cy-b.hy<y+h&&Math.abs(x-b.x)<b.hx+r&&Math.abs(z-b.z)<b.hz+r);}
-  move(p,dx,dz,r=.34,h=1.65){let x=p.x,z=p.z,hit=false;const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.18));for(let i=0;i<n;i++){let a=x+dx/n,b=z+dz/n;if(Math.abs(a)>117||this.blocked(a,z,r,p.y,h)){hit=true;a=x;}if(b< -59.5||b>117||this.blocked(a,b,r,p.y,h)){hit=true;b=z;}x=a;z=b;}return{x,z,hit};}
+  // a ledge no higher than `step` above the feet does not block: the walker steps onto it (see support)
+  blocked(x,z,r=.34,y=1.2,h=1.65,step=.08){return this.boxes.some(b=>this.active(b)&&b.cy+b.hy>y+step&&b.cy-b.hy<y+h&&Math.abs(x-b.x)<b.hx+r&&Math.abs(z-b.z)<b.hz+r);}
+  // highest solid top under the footprint that is at most `step` above the feet (or -Infinity)
+  support(x,z,y,r=.2,step=LOCO.step){let best=-Infinity;for(const b of this.boxes){if(!this.active(b))continue;const top=b.cy+b.hy;if(top<=y+step+1e-6&&top>best&&top>=y-40&&Math.abs(x-b.x)<b.hx+r&&Math.abs(z-b.z)<b.hz+r&&b.cy-b.hy<=top)best=top;}return best;}
+  // inside a solid (a door swung shut on you): the smallest shove that frees the circle
+  unstick(p,r=.34,h=1.65,step=.08){for(const b of this.boxes){if(!this.active(b)||!(b.cy+b.hy>p.y+step&&b.cy-b.hy<p.y+h))continue;const dx=p.x-b.x,dz=p.z-b.z,ox=b.hx+r-Math.abs(dx),oz=b.hz+r-Math.abs(dz);if(ox<=0||oz<=0)continue;if(ox<oz)p.x+=(dx<0?-1:1)*ox;else p.z+=(dz<0?-1:1)*oz;}return p;}
+  move(p,dx,dz,r=.34,h=1.65,step=.08){let x=p.x,z=p.z,hit=false;const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.18));for(let i=0;i<n;i++){let a=x+dx/n,b=z+dz/n;if(Math.abs(a)>117||this.blocked(a,z,r,p.y,h,step)){hit=true;a=x;}if(b< -59.5||b>117||this.blocked(a,b,r,p.y,h,step)){hit=true;b=z;}x=a;z=b;}return{x,z,hit};}
   ray(a,b,pad=.12){let best=1;for(const c of this.boxes){if(!this.active(c))continue;let lo=0,hi=best;for(const [key,center,half] of [['x',c.x,c.hx],['y',c.cy,c.hy],['z',c.z,c.hz]]){const d=b[key]-a[key],mn=center-half-pad,mx=center+half+pad;if(Math.abs(d)<1e-7){if(a[key]<mn||a[key]>mx){lo=2;break;}}else{let t=(mn-a[key])/d,u=(mx-a[key])/d;if(t>u)[t,u]=[u,t];lo=Math.max(lo,t);hi=Math.min(hi,u);if(lo>hi)break;}}if(lo<=hi&&lo>=0&&lo<best)best=lo;}return best;}
 }
 const clone=structuredClone;
@@ -34,7 +40,29 @@ export class Session{
  profile(v){return VEHICLE_PROFILES[v.profile];}
  advance(dt,input){if(this.paused)return;this.jumpPending||=!!input.jump;this.acc=Math.min(this.acc+clamp(dt,0,.1),.12);let i=0;while(this.acc>=FIXED&&i++<6){this.step(FIXED,{...input,jump:this.jumpPending});this.jumpPending=false;this.acc-=FIXED;}if(i>=6)this.acc=0;}
  step(dt,input){this.tick++;this.elapsed+=dt;this.wet=damp(this.wet,this.rain, .09,dt);if(this.inVehicle)this.drive(dt,input);else this.walk(dt,input);this.updateTraffic(dt);this.updatePeds(dt);this.updateProps(dt);const p=this.current();for(const zone of this.doc.zones||[]){const inside=distance(p,zone)<zone.radius;if(inside&&!zone.inside)this.bus.emit('zone.entered',{zone:zone.id});zone.inside=inside;}}
- walk(dt,i){let p=this.player;const mag=Math.min(1,Math.hypot(i.mx||0,i.mz||0)),yaw=i.yaw||0,top=i.run?5.6:2.55;let x=(i.mx||0)*Math.cos(yaw)-(i.mz||0)*Math.sin(yaw),z=-(i.mx||0)*Math.sin(yaw)-(i.mz||0)*Math.cos(yaw),l=Math.hypot(x,z)||1;const ax=x/l*mag*top,az=z/l*mag*top;p.vx=damp(p.vx,ax,p.grounded?11:3,dt);p.vz=damp(p.vz,az,p.grounded?11:3,dt);let r=this.backend.move(p,p.vx*dt,p.vz*dt,.32);if(r.hit){if(r.x===p.x)p.vx=0;if(r.z===p.z)p.vz=0;}p.x=r.x;p.z=r.z;p.speed=Math.hypot(p.vx,p.vz);if(p.speed>.12)p.yaw+=wrap(Math.atan2(p.vx,p.vz)-p.yaw)*(1-Math.exp(-13*dt));if(i.jump&&p.grounded){p.vy=4.75;p.grounded=false;this.bus.emit('character.jump');}p.vy-=9.81*dt;p.y+=p.vy*dt;const gy=ground(p.x,p.z);if(p.y<=gy){if(!p.grounded)this.bus.emit('character.land');p.y=gy;p.vy=0;p.grounded=true;}const old=p.phase;p.phase+=p.speed*dt*1.55;if(p.grounded&&p.speed>.4&&Math.floor(old/Math.PI)!==Math.floor(p.phase/Math.PI))this.bus.emit('character.step',{speed:p.speed});}
+ // Walking uses the editor's locomotion (locomotion.js): constant acceleration, coyote time, jump buffer, variable jump height, auto-step, eased turning.
+ // Solid things: the district's boxes, plus vehicles, traffic and pedestrians (kept out of by `pushOut`), so the character never stands inside any of them.
+ walk(dt,i){const p=this.player,L=LOCO,mx=i.mx||0,mz=i.mz||0,mag=Math.min(1,Math.hypot(mx,mz)),yaw=i.yaw||0,moving=mag>.04,analog=!!i.analog;
+  let x=mx*Math.cos(yaw)-mz*Math.sin(yaw),z=-mx*Math.sin(yaw)-mz*Math.cos(yaw);const l=Math.hypot(x,z)||1,top=targetSpeed(mag,i.run,analog,L),dirx=x/l,dirz=z/l;
+  const v={vx:p.vx,vz:p.vz};accelerate(v,dirx*top,dirz*top,moving,p.grounded,dt,L);p.vx=v.vx;p.vz=v.vz;
+  this.backend.unstick(p,L.radius,L.height,L.step);
+  const r=this.backend.move(p,p.vx*dt,p.vz*dt,L.radius,L.height,L.step);if(r.hit){if(r.x===p.x)p.vx=0;if(r.z===p.z)p.vz=0;}p.x=r.x;p.z=r.z;this.pushOut(p,L.radius);
+  p.speed=Math.hypot(p.vx,p.vz);if(moving&&p.speed>.25)p.yaw=turnToward(p.yaw,dirx,dirz,p.speed,dt,L);else if(p.speed>.12)p.yaw+=wrap(Math.atan2(p.vx,p.vz)-p.yaw)*(1-Math.exp(-13*dt));
+  const sup=this.backend.support(p.x,p.z,p.y,.2,L.step),gy=Math.max(ground(p.x,p.z),sup);
+  if(p.grounded&&!sup&&gy<p.y-.05&&p.vy<=0){p.grounded=p.y-gy<.12;}   // walked off a ledge: fall
+  if(jumpAndFall(p,!!i.jump,!!i.jumpHeld,dt,L))this.bus.emit('character.jump');
+  p.y+=p.vy*dt;
+  if(p.vy>0){const ceil=this.backend.boxes.find(b=>this.backend.active(b)&&b.cy-b.hy>=p.y+L.height-.3&&b.cy-b.hy<p.y+L.height+.1&&Math.abs(p.x-b.x)<b.hx+.2&&Math.abs(p.z-b.z)<b.hz+.2);if(ceil&&p.y+L.height>ceil.cy-ceil.hy){p.y=ceil.cy-ceil.hy-L.height;p.vy=0;}}
+  const g2=Math.max(ground(p.x,p.z),this.backend.support(p.x,p.z,p.y,.2,L.step));
+  if(p.y<=g2+(p.grounded?.001:0)&&p.vy<=0){if(!p.grounded)this.bus.emit('character.land');p.y=g2;p.vy=0;p.grounded=true;}else if(p.y>g2+.06)p.grounded=false;
+  const old=p.phase;p.phase+=p.speed*dt*1.55;if(p.grounded&&p.speed>.4&&Math.floor(old/Math.PI)!==Math.floor(p.phase/Math.PI))this.bus.emit('character.step',{speed:p.speed});}
+ // keep a circle (the player) out of cars, traffic and pedestrians. A car is an oriented rectangle, a pedestrian a circle.
+ pushOut(p,r){
+  const rect=(c,w,len)=>{const dx=p.x-c.x,dz=p.z-c.z,s=Math.sin(c.yaw),co=Math.cos(c.yaw),lx=dx*co-dz*s,lz=dx*s+dz*co,hw=w/2+r,hl=len/2+r;if(Math.abs(lx)>=hw||Math.abs(lz)>=hl)return;const ox=hw-Math.abs(lx),oz=hl-Math.abs(lz);let nx=0,nz=0;if(ox<oz)nx=(lx<0?-1:1)*ox;else nz=(lz<0?-1:1)*oz;p.x+=nx*co+nz*s;p.z+=-nx*s+nz*co;};
+  for(const v of this.vehicles)if(!v.occupied||this.inVehicle!==v.id){const pr=this.profile(v);rect(v,pr.width,pr.length);}
+  for(const t of this.traffic)rect(t,1.9,4.3);
+  for(const q of this.peds){const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz),m=r+.3;if(d<m&&d>1e-4){p.x=q.x+dx/d*m;p.z=q.z+dz/d*m;}}
+ }
  drive(dt,i){const v=this.current(),pr=this.profile(v),th=clamp(i.mz||0,-1,1),steer=clamp(i.mx||0,-1,1),old=v.speed,grip=pr.grip*(1-.3*this.wet);let accel=th>0?pr.accel*th*(1-Math.max(0,v.speed)/(pr.top*(1-v.damage*.005))):th<0?(v.speed>.4?pr.brake*th:pr.accel*.55*th): -Math.sign(v.speed)*Math.min(Math.abs(v.speed)/dt,1.55);if(i.brake||i.jump)accel-=Math.sign(v.speed)*Math.min(Math.abs(v.speed)/dt,pr.brake*1.35);v.speed=clamp(v.speed+accel*dt,-6,pr.top*(1-v.damage*.005));v.steer=damp(v.steer,steer*pr.steer/(1+Math.abs(v.speed)*.065),8,dt);v.yaw+=v.speed/2.65*Math.tan(v.steer)*grip*dt;const dx=Math.sin(v.yaw)*v.speed*dt,dz=Math.cos(v.yaw)*v.speed*dt;let blocked=false;const nx=v.x+dx,nz=v.z+dz;for(const offset of [-pr.length*.30,0,pr.length*.30]){const p={x:v.x+Math.sin(v.yaw)*offset,z:v.z+Math.cos(v.yaw)*offset,y:ground(v.x,v.z)};const r=this.backend.move(p,dx,dz,pr.width*.48,1.4);if(r.hit){blocked=true;break;}}if(!blocked){for(const t of [...this.vehicles,...this.traffic]){if(t===v)continue;if(Math.hypot(nx-t.x,nz-t.z)<(t.route?1.85:2.05)&&distance(v,t)>Math.hypot(nx-t.x,nz-t.z)+.001){blocked=true;break;}}}if(blocked){if(Math.abs(old)>1.4){const damage=Math.min(100,v.damage+Math.abs(old)*1.25);v.damage=damage;this.bus.emit('vehicle.impact',{vehicle:v.id,impulse:Math.abs(old)*pr.mass,damage});}v.speed=-old*.16;}else{v.x=nx;v.z=nz;}v.wheel+=v.speed*dt/.33;v.gear=clamp(1+Math.floor(Math.abs(v.speed)/6),1,6);v.rpm=damp(v.rpm,850+Math.abs(v.speed)*130/v.gear+Math.max(0,th)*1450,7,dt);Object.assign(this.player,{x:v.x,z:v.z,y:ground(v.x,v.z),yaw:v.yaw,speed:0,vx:0,vz:0});}
  updateTraffic(dt){for(const t of this.traffic){const route=t.route,next=(t.cursor+1)%route.length,[x,z]=route[next],d=Math.hypot(x-t.x,z-t.z);if(d<.22){t.cursor=next;continue;}const heading=Math.atan2(x-t.x,z-t.z),focus=this.current();let stop=false;for(const o of [...this.traffic,...this.vehicles]){if(o===t)continue;const dx=o.x-t.x,dz=o.z-t.z,along=dx*Math.sin(heading)+dz*Math.cos(heading),side=dx*Math.cos(heading)-dz*Math.sin(heading);if(along>0&&along<7&&Math.abs(side)<2)stop=true;}if(!this.inVehicle&&distance(t,focus)<4.5)stop=true;t.speed=damp(t.speed,stop?0:(t.cruise||6.5)*(1-.2*this.wet),3,dt);t.yaw+=wrap(heading-t.yaw)*(1-Math.exp(-9*dt));const move=Math.min(d,t.speed*dt);t.x+=(x-t.x)/d*move;t.z+=(z-t.z)/d*move;}}
  updatePeds(dt){for(const p of this.peds){const f=this.current(),danger=this.inVehicle&&distance(p,f)<5&&Math.abs(f.speed)>2;const next=(p.cursor+1)%p.route.length,[x,z]=p.route[next],d=Math.hypot(x-p.x,z-p.z);if(d<.15){p.cursor=next;p.wait=.4;continue;}if(p.wait>0)p.wait-=dt;const sp=danger?2.8:p.wait>0?0:this.rain>.65?1.9:1.18;p.speed=damp(p.speed,sp,5,dt);p.yaw+=wrap(Math.atan2(x-p.x,z-p.z)-p.yaw)*(1-Math.exp(-8*dt));const m=Math.min(d,p.speed*dt);p.x+=(x-p.x)/d*m;p.z+=(z-p.z)/d*m;p.phase+=m*1.6;}}
