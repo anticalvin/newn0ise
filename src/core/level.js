@@ -37,6 +37,7 @@ export class Runtime {
       else if (r.prefab.startsWith('pickup.')) this.pick.push({ r, o, k, on: true, back: 0 });
       else if (r.prefab === 'spawn.player') { spawn = r; o.visible = false; this.hidden.push(o); }
     }
+    app.refreshColliders && app.refreshColliders();   // Play must see every entity's solids even if they were created before physics finished loading
     this.interact = new InteractWorld(app);   // affordances of every interactive entity; runtime state only, records untouched
     this.barks = new Barks(app); for (const e of this.actors) if (!e.dummy) e.social = new Social(app, e, this.interact, this.barks);   // fighters get needs, manners and moods (npc.js)
     this.rules = new RuleWorld(app, this.interact);   // zones + missions: an event-condition-action interpreter over the same events; runtime state only

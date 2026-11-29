@@ -17,3 +17,32 @@ if(!(wet>dry))return 'braking in the wet ('+wet+') should take longer than dry (
 // handbrake: tail steps out, yaw rate appears
 a.weather.wet=0;a.weather.target=0;run();car.input.brk=0;car.input.thr=1;while(car.speed<18)step(1);car.input.thr=0.4;car.input.str=1;car.input.hb=1;step(40);const slipA=car.slip;if(!(slipA>0.08))return 'handbrake turn should slide, slip='+slipA;
 return true}`);
+
+const HOME=`const Z=66,PY=3.74,HOLE='[4.6,5.4,2.6,2.6]';mk('spawn.player',-30,0,30,0);
+const room=ex({cmd:'entity.create',prefab:'district.room',position:[0,0,Z],parameters:{size:[14,3.4,16],wall:'concrete',roof:true,roofHole:HOLE,openings:JSON.stringify({n:[{offset:-3,width:4.4,sill:0,top:2.7}]})}});if(!room.ok)return 'room: '+room.msg;
+ex({cmd:'entity.create',prefab:'district.room',position:[0,PY,Z],parameters:{size:[14,3.2,16],wall:'plaster',roof:true,floorHole:HOLE,openings:JSON.stringify({n:[{offset:-1.5,width:8,sill:0.45,top:2.5}]})}});
+const lift=ex({cmd:'entity.create',prefab:'home.lift',position:[4.6,0,Z+5.4],rotation:[0,Math.PI,0],parameters:{rise:PY}}).entity.id,bed=ex({cmd:'entity.create',prefab:'home.bed',position:[-5.2,PY,Z+6.4],rotation:[0,Math.PI,0]}).entity.id,tv=ex({cmd:'entity.create',prefab:'home.tv',position:[0,PY,Z+7.45],rotation:[0,Math.PI,0]}).entity.id,sh=ex({cmd:'entity.create',prefab:'home.shutter',position:[-3,0,Z-7.9]}).entity.id;`;
+
+t('afterhours: the lift carries the player from the garage to the penthouse and back without falling, and its doors are solid when it is elsewhere','/core.html?start=blank',`async()=>{${H}
+${HOME}
+ex({cmd:'level.play'});await wait(500);const P=a.player,rt=a.lv.rt,L=a.entities.rt.get(lift).lift;step(30);
+put(P,4.6,0.05,Z+5.4,0);step(10);if(!L.inside(P))return 'player should be inside the cabin';
+const r=ex({cmd:'interact.perform',entity:lift,type:'ride'});if(!r.ok)return 'ride: '+r.msg;let prev=P.pos.y,rose=true,n=0;
+while(L.busy()&&n<1500){step(1);n++;if(L.phase==='moving'){if(P.pos.y<prev-0.02)rose=false;prev=P.pos.y;if(!P.frozen)return 'rider should be held while moving'}}
+if(L.busy())return 'lift never arrived';if(!rose)return 'player sank while rising';if(L.cur!==1)return 'wrong stop '+L.cur;step(60);if(P.frozen)return 'player still frozen after arriving';if(Math.abs(P.pos.y-PY)>0.25)return 'player should stand at the penthouse floor, y='+P.pos.y;
+// the doors at the garage landing are solid now that the cabin is upstairs
+const solids=a.entities.rt.get(lift).colliders().filter(c=>c.c[1]<2&&Math.abs(c.h[0]-0.75)<0.01);if(!solids.length)return 'garage landing door should be solid while the lift is upstairs';
+put(P,4.6,PY+0.05,Z+5.4,0);const down=ex({cmd:'interact.perform',entity:lift,type:'ride'});if(!down.ok)return 'ride down: '+down.msg;n=0;while(L.busy()&&n<1500){step(1);n++}step(60);if(L.cur!==0)return 'did not come back down';if(Math.abs(P.pos.y)>0.25)return 'player should be back on the garage floor, y='+P.pos.y;
+if(!a.events.log.some(e=>e.type==='lift.arrived'&&e.stop===1))return 'lift.arrived event missing';
+ex({cmd:'level.stop'});await wait(300);if(L.cur!==0||L.phase!=='idle'||L.y!==0)return 'Stop must reset the lift';return true}`);
+
+t('afterhours: bed advances the clock, television toggles its light, the shutter rises and stops blocking, Stop restores','/core.html?start=blank',`async()=>{${H}
+${HOME}
+ex({cmd:'level.play'});await wait(500);const P=a.player;step(30);
+ex({cmd:'environment.set',time:23});put(P,-5.2,PY+0.05,Z+4.6,0);step(10);
+const s=ex({cmd:'interact.perform',entity:bed,type:'sleep'});if(!s.ok)return 'sleep: '+s.msg;step(400);const tm=a.env.p.time;if(Math.abs(tm-7)>0.2)return 'clock should be near 07:00, was '+tm;if(P.frozen)return 'player still frozen after sleeping';
+put(P,0,PY+0.05,Z+4.2,0);step(10);const t1=ex({cmd:'interact.perform',entity:tv,type:'toggle'});if(!t1.ok)return 'tv: '+t1.msg;const light=a.entities.rt.get(tv).object.children.find(o=>o.isLight);if(!(light.intensity>1))return 'television should light up '+light.intensity;
+ex({cmd:'interact.perform',entity:tv,type:'toggle'});if(light.intensity!==0)return 'television should turn off';
+put(P,-3,0.05,Z-10.5,0);step(10);const shRt=a.entities.rt.get(sh);const blocked=()=>shRt.colliders().length>0&&shRt.colliders()[0].c[1]<2.0;if(!blocked())return 'closed shutter must block';
+const o=ex({cmd:'interact.perform',entity:sh,type:'slide'});if(!o.ok)return 'shutter: '+o.msg;step(300);if(blocked())return 'open shutter must not block (collider y '+(shRt.colliders()[0]&&shRt.colliders()[0].c[1])+')';
+ex({cmd:'level.stop'});await wait(300);if(shRt.parts.leaf.position.y!==0)return 'shutter not restored';return true}`);

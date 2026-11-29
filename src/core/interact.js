@@ -83,7 +83,7 @@ export class InteractWorld {
   emit(type, data) { this.events.emit('interaction.' + type, data); }
   refresh() { this.a.entities.changed(); }
   teleport(actor) { if (this.a.phys && this.a.phys.ready) this.a.phys.teleport(actor); }
-  world(e, local) { e.obj.updateMatrixWorld(true); return V2.set(...local).applyMatrix4(e.obj.matrixWorld).clone(); }
+  world(e, local, of) { e.obj.updateMatrixWorld(true); const o = (of && e.rt.parts && e.rt.parts[of]) || e.obj; return V2.set(...local).applyMatrix4(o.matrixWorld).clone(); }   // `of`: an anchor can ride a moving part (the lift cabin)
 
   // ---- 1. discovery + 2. availability ----
   // `wide`: ignore reach, height and facing, so an NPC can plan (which free chair is nearest?) before it walks there
@@ -93,7 +93,7 @@ export class InteractWorld {
     const consider = (e, aff) => {
       const T = TYPES[aff.type]; if (!T) return;
       const held = st.carrying && st.carrying.id === e.id; if (T.needsHeld ? !held : held) return;
-      const a = this.world(e, aff.anchor || [0, 0.5, 0]), dx = a.x - actor.pos.x, dz = a.z - actor.pos.z, dist = Math.hypot(dx, dz), dy = Math.abs(a.y - (actor.pos.y + 0.9));
+      const a = this.world(e, aff.anchor || [0, 0.5, 0], aff.of), dx = a.x - actor.pos.x, dz = a.z - actor.pos.z, dist = Math.hypot(dx, dz), dy = Math.abs(a.y - (actor.pos.y + 0.9));
       if (!wide && (dist > aff.reach || dy > 1.8)) return;
       const facing = dist < 0.01 ? 1 : (dx * fx + dz * fz) / dist;   // 1 = straight ahead; things beside you still count, things behind you do not
       if (!wide && facing < -0.1 && dist > 0.8) return;
@@ -176,7 +176,7 @@ export class InteractWorld {
   // Stop: give everything back exactly as authored
   dispose() {
     for (const actor of [...this.touched]) this.release(actor);
-    this.entries.forEach(e => { if (e.rt.liveBody) return; e.obj.position.copy(e.home.pos); e.obj.quaternion.copy(e.home.quat); e.st.angle = 0; e.st.open = !!(e.rec.state && e.rec.state.open); e.st.left = e.rec.state && e.rec.state.left != null ? e.rec.state.left : 1; const a = e.affs.find(x => x.type === 'open'); if (e.st.open && a) e.st.angle = (a.angle ?? 100) * D2R; this.applyVisual(e); });
+    this.entries.forEach(e => { if (e.rt.lift) { e.rt.lift.reset(); e.moving = false; e.by = null; } if (e.st.sleep) { e.st.sleep = null; } if (e.rt.liveBody) return; e.obj.position.copy(e.home.pos); e.obj.quaternion.copy(e.home.quat); e.st.angle = 0; e.st.open = !!(e.rec.state && e.rec.state.open); e.st.left = e.rec.state && e.rec.state.left != null ? e.rec.state.left : 1; const a = e.affs.find(x => x.type === 'open'); if (e.st.open && a) e.st.angle = (a.angle ?? 100) * D2R; this.applyVisual(e); e.moving = false; if (e.rt.moving) e.rt.moving = false; for (const af of e.affs) { const T = TYPES[af.type]; if (T && T.apply) T.apply(e, af); } });
     this.refresh(); this.entries.clear(); if (this.el) { this.el.remove(); this.el = null; }
   }
   describe() { const out = []; this.entries.forEach(e => out.push({ entity: e.id, affordances: e.affs.map(a => a.type), open: e.st.open, by: e.by, left: e.st.left })); return out; }
