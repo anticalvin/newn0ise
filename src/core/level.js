@@ -33,7 +33,7 @@ export class Runtime {
       if (r.prefab.startsWith('prop.')) { o.visible = false; this.hidden.push(o); const rad = k === 'boulder' ? +r.parameters.r || 1.1 : k === 'crate' ? 0.5 : 0.45, b = app.boulders.add(x, y + rad * (k === 'boulder' ? 1 : 1.05) + 0.02, z, rad, undefined, k);
         const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r.transform.rotation[0], yaw, r.transform.rotation[2], 'YXZ')); if (b.body) b.body.setRotation(q, true); b.cq.copy(q); b.pq.copy(q); b.q.copy(q); b.fromEntity = r.id; this.props.push(b); }
       else if (r.prefab.startsWith('actor.')) { o.visible = false; this.hidden.push(o); const e = app.combat.add(k, x, z, yaw, { y }); e.pos.y = y; e.prev.copy(e.pos); app.phys.teleport(e); e.fromEntity = r.id; this.actors.push(e); }
-      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push(new Car(app, x, y, z, yaw, r.parameters.color)); }
+      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
       else if (r.prefab.startsWith('pickup.')) this.pick.push({ r, o, k, on: true, back: 0 });
       else if (r.prefab === 'spawn.player') { spawn = r; o.visible = false; this.hidden.push(o); }
     }
@@ -60,7 +60,7 @@ export class Runtime {
     for (const b of this.props) if (b.body && b.p.y < -40) { b.body.setTranslation({ x: 0, y: 5, z: 0 }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   }
   dispose() {
-    const A = this.a; this.barks.dispose(); this.rules.dispose(); this.interact.dispose(); A.grab.release(); if (A.driving) A.lv.exitCar(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
+    const A = this.a; this.barks.dispose(); this.rules.dispose(); this.interact.dispose(); A.grab.release(); A.seats.dispose(); A.driving = null; for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
     for (const e of this.actors) A.combat.remove(e); for (const o of this.hidden) o.visible = true;
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }
@@ -74,12 +74,10 @@ export function createLevel(app) {
   L.wanted = false;
   L.start = () => { if (L.rt) return; if (!app.phys.ready && !app.phys.failed) { L.wanted = true; return; } L.wanted = false; L.rt = new Runtime(app); };
   L.end = () => { L.wanted = false; if (L.rt) { L.rt.dispose(); L.rt = null; } };
-  L.enterCar = car => { const P = app.player; app.driving = car; app.session.enter('vehicle'); car.driven = true; P.hidden = true; P.frozen = true; P.root.visible = false; if (P.col) { P.colGroups = P.col.collisionGroups(); P.col.setSensor(true); P.col.setCollisionGroups(0); } app.grab.release();   /* the player rides inside the car: no contact with anything */ app.rig.tDist = 8.5; app.rig.tPitch = 0.3; app.ui.say('W/S drive · A/D steer · Space brake · F exit', 4000); };
-  L.exitCar = () => { const P = app.player, car = app.driving; if (!P || !car) { app.driving = null; return; } const q = car.cq, rx = 1 - 2 * (q.y * q.y + q.z * q.z), rz = -2 * (q.x * q.z - q.w * q.y);
-    app.driving = null; app.session.leave('vehicle'); car.driven = false; car.input.thr = car.input.str = 0; P.hidden = false; P.frozen = false; P.root.visible = true; if (P.col) { P.col.setSensor(false); if (P.colGroups !== undefined) P.col.setCollisionGroups(P.colGroups); }
-    P.pos.set(car.cp.x + rx * 2.3, car.cp.y + 0.6, car.cp.z + rz * 2.3); P.prev.copy(P.pos); P.vel.set(0, 0, 0); app.phys.teleport(P); app.rig.tDist = 5.2; app.rig.tPitch = 0.26; };
   L.nearCar = () => { const P = app.player; if (!L.rt || !P || !P.alive) return null; for (const c of L.rt.cars) if (Math.hypot(c.cp.x - P.pos.x, c.cp.z - P.pos.z) < 3.4 && Math.abs(c.cp.y - P.pos.y) < 3) return c; return null; };
-  L.interact = () => { if (app.driving) { L.exitCar(); return true; } const P0 = app.player; if (L.rt && P0 && P0.alive) { const r = L.rt.interact.use(P0); if (r.ok) return true; if (r.code === 'interact.busy') { app.ui.toast(r.msg); return true; } } const c = L.nearCar(); if (c) { L.enterCar(c); return true; } return false; };
+  L.enterCar = car => app.seats.enter(app.player, car);
+  L.exitCar = () => app.seats.exit(app.player);
+  L.interact = () => { if (app.driving) { const r = L.exitCar(); if (r && !r.ok) app.ui.toast(r.msg); return true; } if (app.seats.busy()) return true; const P0 = app.player; if (L.rt && P0 && P0.alive) { const r = L.rt.interact.use(P0); if (r.ok) return true; if (r.code === 'interact.busy') { app.ui.toast(r.msg); return true; } } const c = L.nearCar(); if (c) { L.enterCar(c); return true; } return false; };
   // the player speaks to the nearest NPC in front of them: 'greet' | 'insult'. Same path for keys G / V and the npc.* commands.
   L.speak = kind => {
     const P = app.player, rt = L.rt; if (!rt || !P || !P.alive) return { ok: false, code: 'npc.idle', msg: 'Start Play first (level.play).' };

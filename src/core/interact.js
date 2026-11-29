@@ -75,8 +75,8 @@ export class InteractWorld {
     // runtime state starts from the authored record and is never copied back
     const st = { open: !!(rec.state && rec.state.open), side: 1, angle: 0, target: 0, left: rec.state && rec.state.left != null ? rec.state.left : 1 };
     if (st.open) { const a = (affs.find(x => x.type === 'open') || {}).angle ?? 100; st.angle = st.target = a * D2R; }
-    const e = { id: rec.id, rec, rt, obj: rt.object, affs, st, by: null, moving: false, home: { pos: rt.object.position.clone(), quat: rt.object.quaternion.clone() } };
-    this.entries.set(rec.id, e); this.applyVisual(e);
+    const e = { id: rec.id, rec, rt, get obj() { return this.rt.liveObject || this.rt.object; }, affs, st, by: null, moving: false, home: { pos: rt.object.position.clone(), quat: rt.object.quaternion.clone() } };
+    this.entries.set(rec.id, e); e.st.k = e.st.kt = 0; e.st.on = !!(rec.state && rec.state.on); this.applyVisual(e); for (const a of affs) { const T = TYPES[a.type]; if (T && T.apply) T.apply(e, a); }
   }
   applyVisual(e) { const a = e.affs.find(x => x.type === 'open'), part = a && e.rt.parts && e.rt.parts[a.part || 'leaf']; if (part) part.rotation.y = e.st.angle; if (e.rt.setLevel) e.rt.setLevel(e.st.left); }
   state(actor) { let s = this.actors.get(actor); if (!s) { s = { carrying: null, seat: null }; this.actors.set(actor, s); this.touched.add(actor); } return s; }

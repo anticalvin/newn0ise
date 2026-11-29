@@ -39,6 +39,10 @@ import { retailPrefab } from './prefabs/retail.js';
 import { createTelemetry } from './debug.js';
 import { GeoWorld } from './geo/manager.js';
 import { OverviewMap } from './geo/map.js';
+import { Weather } from './weather.js';
+import { LightPool } from './lightpool.js';
+import { Seats } from './vehicleseat.js';
+import './interactx.js';
 import { createFirstLightHost } from './first-light/host.js';
 
 const canvas = document.getElementById('c');
@@ -245,6 +249,7 @@ app.geo = new GeoWorld(app); app.map = new OverviewMap(app);
 phys.a = app;
 // ---- the living-world layer: FX, camera rig, grab, combat, HUD. The player is an Actor, the same body every fighter has. ----
 const fx = new FX(scene, camera); app.fx = fx;
+app.weather = new Weather(app); app.lightpool = new LightPool(app); app.seats = new Seats(app);
 app.rig = new CamRig(app); app.grab = new Grab(app); app.combat = new Combat(app); app.hud = new Hud(app, document.getElementById('ui'));
 player = app.combat.addPlayer(0, 0, 0); app.player = player; app.character = player.character; app.tune = TUNE; player.lock = null; app.lab = initLab(app, { arena: false });
 app.cam.target.set(player.pos.x, player.pos.y + 1.45, player.pos.z);
@@ -312,7 +317,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
   S.add('control', (dt, k) => {
     const { modal, explore, owner } = k, P = player, I = input, G = app.guns, car = app.driving;
     if (explore && !modal && P.alive) {
-      if (car) { car.input.thr = I.mv.y; car.input.str = -I.mv.x; car.input.brake = I.jumpHeld; P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.take('jump'); I.take('punch'); I.take('kick'); I.take('dodge'); }
+      if (car) { car.input.thr = I.mv.y; car.input.str = -I.mv.x; car.input.hb = I.jumpHeld ? 1 : 0; P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.take('jump'); I.take('punch'); I.take('kick'); I.take('dodge'); }
       else {
         const y = app.cam.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y), m = I.mv;
         P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.analog = m.analog;
@@ -328,7 +333,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
   S.add('rules', dt => { if (app.lv.rt) app.lv.rt.step(dt); });    // level runtime: pickups, cars, spawn
   S.add('physics', dt => { if (phys.ready) phys.step(dt, water.level); else boulders.step(dt, player, water.level, shared.uTime.value); });
   S.add('aim', dt => { app.guns.faceAim(dt); }, { when: k => k.explore });
-  S.add('vehicle', () => { if (app.driving) { const c = app.driving, P = player; P.pos.set(c.cp.x, c.cp.y - 0.4, c.cp.z); P.vel.set(0, 0, 0); P.inv = 1; P.hp = Math.max(P.hp, 1); phys.teleport(P); } });   // the driver rides the car
+  S.add('vehicle', dt => { app.seats.tick(dt); });   // enter / exit phases; while driving the player rides the seat anchor (vehicleseat.js)
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -351,11 +356,11 @@ function frame(now) {
   while (physAcc >= FIX && n++ < 6) { fixedStep(inp, startOpen); physAcc -= FIX; }
   if (n >= 6) physAcc = 0;
   phys.syncTerrain(app.stroking);
-  const alpha = physAcc / FIX; phys.interp(alpha); for (const a of app.combat.actors) a.render(alpha, sdt); if (app.lv.rt) for (const k of app.lv.rt.cars) k.render(alpha);
+  const alpha = physAcc / FIX; phys.interp(alpha); for (const a of app.combat.actors) a.render(alpha, sdt); if (app.lv.rt) for (const k of app.lv.rt.cars) k.render(alpha, sdt);
   if (explore && !app.lv.rt && app.lv.wanted && phys.ready) app.lv.start();
   // camera: critically damped follow with look-ahead, soft lock-on, terrain-aware boom, speed FOV and trauma shake (camera.js)
   const drv = app.driving;
-  fx.engine(!!drv, drv ? Math.min(1, drv.speed / 34) : 0, drv ? Math.abs(drv.input.thr) : 0);
+  fx.engine(!!drv, drv ? Math.min(1, Math.max(0, (drv.rpm - 900) / 6100)) : 0, drv ? Math.abs(drv.input.thr) : 0);
   if (drv) { c.target.set(drv.pos.x, drv.pos.y + 1.1, drv.pos.z); app.rig.update(dt, { explore, player: drv.pos, vel: drv.vel, speed: drv.speed, lock: null, combat: false, dodge: false }); }
   else { if (explore) c.target.set(player.rpos.x, player.rpos.y + 1.5 * player.scale, player.rpos.z);
   app.rig.update(dt, { explore, player: player.pos, vel: player.vel, speed: player.speed, lock: player.lock && player.lock.alive ? player.lock.rpos : null, combat: player.combatT > 0, dodge: player.state === 'dodge' }); }
@@ -373,7 +378,7 @@ function frame(now) {
   app.shooter.update(dt); app.game.update(dt); app.guns.render(dt);
   app.grab.setHover(input.cursorNdc(v3), (explore || app.tool === 'grab') && !input.pointers.size && !startOpen && !app.shooter.active && !app.driving && !app.guns.cur); app.grab.render(now);
   app.hud.update(dt); fx.update(dt, renderer); app.lab.update(alpha);
-  entities.tick(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
+  entities.tick(dt); app.weather.update(dt, camera); app.lightpool.update(dt, camera); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
   sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
   if (!app.shooter.render()) renderer.render(scene, camera); tele.tick(now);
 }
