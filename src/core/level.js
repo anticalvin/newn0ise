@@ -6,6 +6,7 @@ import { Guns, GUNS } from './guns.js';
 import { gridTexture, kindOf, LEVEL_PREFABS } from './levelkit.js';
 import { clamp } from './util.js';
 import { InteractWorld } from './interact.js';
+import { RaceWorld } from './race.js';
 import { RuleWorld } from './rules.js';
 import { Social, Barks, LINES } from './npc.js';
 
@@ -40,7 +41,7 @@ export class Runtime {
     app.refreshColliders && app.refreshColliders();   // Play must see every entity's solids even if they were created before physics finished loading
     this.interact = new InteractWorld(app);   // affordances of every interactive entity; runtime state only, records untouched
     this.barks = new Barks(app); for (const e of this.actors) if (!e.dummy) e.social = new Social(app, e, this.interact, this.barks);   // fighters get needs, manners and moods (npc.js)
-    this.rules = new RuleWorld(app, this.interact);   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
+    this.rules = new RuleWorld(app, this.interact); this.race = new RaceWorld(app);   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
     const P = app.player; this.before = { spawn: app.spawn.slice() };
     if (spawn) { const [sx, sy, sz] = spawn.transform.position, sw = spawn.transform.rotation[1]; app.spawn = [sx, sz, sw, sy]; }
     else if (app.level) app.spawn = [0, 0, Math.PI, 0];
@@ -48,7 +49,7 @@ export class Runtime {
     P.lock = null; app.guns.reset();
   }
   step(dt) {
-    this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.rules.tick(dt); this.barks.update(dt);
+    this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.rules.tick(dt); this.race.tick(dt); this.barks.update(dt);
     for (const k of this.pick) {
       const s = k.o.userData.spin; if (s) { s.rotation.y += dt * 1.6; s.position.y = 0.7 + Math.sin(this.t * 2.2) * 0.08; }
       if (!k.on) { if (k.back && this.t > k.back) { k.on = true; k.o.visible = true; } continue; }
@@ -61,7 +62,7 @@ export class Runtime {
     for (const b of this.props) if (b.body && b.p.y < -40) { b.body.setTranslation({ x: 0, y: 5, z: 0 }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   }
   dispose() {
-    const A = this.a; this.barks.dispose(); this.rules.dispose(); this.interact.dispose(); A.grab.release(); A.seats.dispose(); A.driving = null; for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
+    const A = this.a; this.barks.dispose(); this.rules.dispose(); this.race.dispose(); this.interact.dispose(); A.grab.release(); A.seats.dispose(); A.driving = null; for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
     for (const e of this.actors) A.combat.remove(e); for (const o of this.hidden) o.visible = true;
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }

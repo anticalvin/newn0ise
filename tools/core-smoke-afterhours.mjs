@@ -46,3 +46,34 @@ ex({cmd:'interact.perform',entity:tv,type:'toggle'});if(light.intensity!==0)retu
 put(P,-3,0.05,Z-10.5,0);step(10);const shRt=a.entities.rt.get(sh);const blocked=()=>shRt.colliders().length>0&&shRt.colliders()[0].c[1]<2.0;if(!blocked())return 'closed shutter must block';
 const o=ex({cmd:'interact.perform',entity:sh,type:'slide'});if(!o.ok)return 'shutter: '+o.msg;step(300);if(blocked())return 'open shutter must not block (collider y '+(shRt.colliders()[0]&&shRt.colliders()[0].c[1])+')';
 ex({cmd:'level.stop'});await wait(300);if(shRt.parts.leaf.position.y!==0)return 'shutter not restored';return true}`);
+
+const TRACK=`const SQ=[[0,-30,0],[0,-10,0],[0,10,0],[0,30,0],[0,50,0]];
+const H=Math.PI/2,G=[[-16,-30,H],[0,-30,H],[16,-30,H],[30,-14,0],[30,2,0],[30,18,0],[14,30,-H],[-2,30,-H],[-18,30,-H],[-30,14,Math.PI],[-30,-2,Math.PI],[-30,-18,Math.PI]];
+G.forEach(([x,z,yaw],i)=>ex({cmd:'entity.create',prefab:'race.gate',position:[x,0,z],rotation:[0,yaw,0],parameters:{index:i,width:12}}));void SQ;`;
+
+t('afterhours: a race has a countdown, ordered checkpoints, laps, AI drivers on the same physics car, one reward, and Stop removes the AI cars','/core.html?start=blank',`async()=>{${H}
+const {AiDriver}=await import('/src/core/aidriver.js');a.save.reset();mk('spawn.player',80,0,80,0);
+${TRACK}
+ex({cmd:'entity.create',prefab:'logic.race',position:[-16,0,-34],parameters:{name:'Test circuit',laps:1,countdown:2,ai:2,skill:0.8,reward:500,startRadius:30}});
+const car0=ex({cmd:'entity.create',prefab:'vehicle.car',position:[-22,0,-30],rotation:[0,Math.PI/2,0]}).entity.id;ex({cmd:'level.play'});await wait(500);const rt=a.lv.rt,car=rt.cars[0],R=rt.race;step(60);
+const none=ex({cmd:'race.start'});if(none.ok||none.code!=='race.nocar')return 'starting without a car should be refused: '+JSON.stringify(none);
+a.driving=car;car.driven=true;car.fromEntity=car0;const st=ex({cmd:'race.start'});if(!st.ok)return st.msg;if(R.state!=='countdown')return 'state '+R.state;if(R.racers.length!==3)return 'expected the player and 2 AI, got '+R.racers.length;
+const aiCar=R.racers[1].car;if(aiCar.constructor!==car.constructor)return 'AI must drive the same Car class';if(!aiCar.ai)return 'AI car has no driver';
+for(let i=0;i<60;i++)step(1);if(R.state!=='countdown')return 'countdown should still be running after 1 s';const px=car.cp.x,pz=car.cp.z;car.input.thr=1;step(30);if(Math.hypot(car.cp.x-px,car.cp.z-pz)>0.6)return 'the grid must hold the cars during the countdown';
+for(let i=0;i<120&&R.state==='countdown';i++)step(1);if(R.state!=='running')return 'race did not start';
+// order: teleporting past checkpoint 3 without clearing 1 and 2 must not count
+const pr=R.player,drv0=new AiDriver(car,{skill:0.95}),drv={drive(g,nx,dt){drv0.drive(g,nx,dt);const I=car.input;a.input.mv.y=I.brk>0?-I.brk:I.thr;a.input.mv.x=-I.str}};let n=0;const pass=[];a.events.on&&0;
+car.reset(30,0,2,0);step(5);if(pr.p>1)return 'skipping checkpoints must not advance the race (p='+pr.p+')';car.reset(-22,0,-30,Math.PI/2);car.body.setLinvel({x:0,y:0,z:0},true);step(5);
+// wrong way: drive backwards through the first gate
+const w0=a.events.log.length;car.reset(-12,0,-30,-Math.PI/2);car.body.setLinvel({x:-12,y:0,z:0},true);for(let i=0;i<30;i++){car.input.thr=0;step(1)}
+car.reset(-22,0,-30,Math.PI/2);car.body.setLinvel({x:0,y:0,z:0},true);pr.pp.copy(car.cp);step(3);
+while(R.state==='running'&&n<9000){drv.drive(R.gates,pr.p%R.N,1/60);step(1);n++}
+if(R.state!=='finished')return 'race did not finish in time; player p='+pr.p+' ai='+JSON.stringify(R.racers.map(r=>[r.id,r.p,r.done]));
+const res=R.results;if(!res||res.laps.length!==1)return 'results should hold 1 lap: '+JSON.stringify(res);if(!(res.total>5))return 'implausible total '+res.total;if(!pr.done)return 'player should have finished';
+const ev=a.events.log.map(e=>e.type);for(const k of ['race.countdown','race.started','race.checkpoint','race.lap','race.finished','race.results'])if(!ev.includes(k))return 'event '+k+' missing';
+const w1=a.save.get('wallet');if(res.place<=3){if(res.reward!==Math.round(500*[1,0.6,0.35][res.place-1]))return 'reward '+res.reward+' for place '+res.place;if(w1!==250+res.reward)return 'wallet '+w1}
+// the reward is single-claim: racing again pays nothing
+R.reset();car.reset(-22,0,-30,Math.PI/2);const st2=ex({cmd:'race.start'});if(!st2.ok)return st2.msg;for(let i=0;i<200;i++)step(1);const p2=R.player;p2.done=true;p2.place=1;p2.total=61.2;p2.laps=[61.2];p2.best=61.2;R.finishCount=1;R.finish();
+if(R.results.reward!==0||!/already/i.test(R.results.note))return 'a second win must not pay again: '+JSON.stringify(R.results);if(a.save.get('wallet')!==w1)return 'wallet changed on the second win';
+const nCars=rt.cars.length;R.reset();if(rt.cars.length!==1)return 'reset should remove the AI cars: '+rt.cars.length+' (was '+nCars+')';
+ex({cmd:'level.stop'});await wait(300);return true}`);

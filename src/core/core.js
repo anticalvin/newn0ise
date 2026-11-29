@@ -66,6 +66,13 @@ export const COMMANDS = {
   'weather.set': '{rain:0..1} → target rain; wetness follows (wet roads, grip, spray, rain sound). Project commands can set it so a scene starts raining.',
   'intro.set': '{keys:[{t, pos:[x,y,z], look:[x,y,z], fov?}]} → store an intro fly-through (at least two keys). intro.play runs it; any key or tap skips.',
   'intro.play': '{} → play the stored intro camera path, then hand control back.',
+  'race.state': '{} → the running race: state, racers, laps, results. Play only.',
+  'race.start': '{} → start the countdown (the player must be in a car). AI drivers are created from the logic.race entity.',
+  'race.reset': '{} → stop the race and remove AI cars.',
+  'race.respawn': '{} → put the player car back on the road at the last checkpoint (the R key).',
+  'save.get': '{path?} → read the game save (wallet, vehicles, phone, race.best, stats). Separate from the project; Stop never changes it.',
+  'save.set': '{path, value} → write the game save, e.g. phone.volume.',
+  'save.reset': '{} → wipe the game save for this project.',
   'rules.emit': '{event, data?} → publish an event on the bus (like a trigger would) so rules react to it. Play only.',
   'rules.check': '{rules:[...]|string} → check a rule list without running it. Returns the problems in plain words.',
   'npc.greet': '{} → the player says hello to the nearest NPC in front (Play only). Rude NPCs answer badly; a third hello makes them hostile. Key G.',
@@ -178,6 +185,10 @@ export class Core {
           if (c.cmd !== 'npc.state') return a.lv.speak(c.cmd === 'npc.greet' ? 'greet' : 'insult');
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? s.goal.type + ' ' + s.goal.entity : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
         case 'look.set': return a.nightlook.set(c);
+        case 'race.state': case 'race.start': case 'race.reset': case 'race.respawn': { const w = a.lv && a.lv.rt && a.lv.rt.race; if (!w) return { ok: false, code: 'race.idle', msg: 'Press Play first; races only run in Play.' }; if (c.cmd === 'race.state') return { ok: true, ...w.describe() }; return w[c.cmd.slice(5)](); }
+        case 'save.get': return { ok: true, value: c.path ? a.save.get(String(c.path)) : a.save.d };
+        case 'save.set': if (!c.path) return { ok: false, code: 'save.invalid', msg: 'path is required', path: 'path' }; a.save.set(String(c.path), c.value); return { ok: true, msg: 'Saved ' + c.path };
+        case 'save.reset': a.save.reset(); return { ok: true, msg: 'Game save cleared' };
         case 'intro.set': return a.intro.set(c.keys);
         case 'intro.play': return a.intro.play();
         case 'weather.set': { const r = +c.rain; if (!(r >= 0 && r <= 1)) return { ok: false, code: 'weather.invalid', msg: 'rain must be between 0 and 1', path: 'rain' }; a.weather.set(r); return { ok: true, msg: 'Rain ' + r }; }
