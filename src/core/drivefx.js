@@ -79,6 +79,7 @@ export class DriveFx {
   update(dt, camera) {
     const A = this.a; this.t += dt; this.frame++; const car = A.driving, cars = A.lv && A.lv.rt ? A.lv.rt.cars : [];
     for (const c of cars) if (c.driven || c.ai || c === car) this.car(c, dt, this.t);
+    if (car && car.driven && A.save) { this.odo = (this.odo || 0) + (car.odometer - (this.lastOdo ?? car.odometer)); this.lastOdo = car.odometer; if (this.t - (this.odoT || 0) > 1 && this.odo > 1) { A.save.add('vehicles.odo.' + car.profile, Math.round(this.odo)); this.odo = 0; this.odoT = this.t; } } else this.lastOdo = null;
     // fade marks and move spray
     if (this.frame % 3 === 0) { const C = this.col; let dirty = false; for (let i = 0; i < MARKS; i++) { const age = this.t - this.born[i], a = age < 0 || age > 40 ? 0 : this.str[i] * 0.62 * (1 - age / 40), o = i * 16; if (C[o + 3] !== a) { dirty = true; for (let v = 0; v < 4; v++) { C[o + v * 4] = 0.02; C[o + v * 4 + 1] = 0.02; C[o + v * 4 + 2] = 0.025; C[o + v * 4 + 3] = a; } } } if (dirty) this.marks.geometry.attributes.color.needsUpdate = true; }
     let live = false; for (let k = 0; k < SPRAY; k++) { if (this.sl[k] > 0) { this.sl[k] -= dt; const i = k * 3; this.sv[i + 1] -= 3.2 * dt; this.sp[i] += this.sv[i] * dt; this.sp[i + 1] += this.sv[i + 1] * dt; this.sp[i + 2] += this.sv[i + 2] * dt; live = true; if (this.sl[k] <= 0) this.sp[i + 1] = -999; } }

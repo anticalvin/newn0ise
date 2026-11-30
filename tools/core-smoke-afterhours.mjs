@@ -77,3 +77,21 @@ R.reset();car.reset(-22,0,-30,Math.PI/2);const st2=ex({cmd:'race.start'});if(!st
 if(R.results.reward!==0||!/already/i.test(R.results.note))return 'a second win must not pay again: '+JSON.stringify(R.results);if(a.save.get('wallet')!==w1)return 'wallet changed on the second win';
 const nCars=rt.cars.length;R.reset();if(rt.cars.length!==1)return 'reset should remove the AI cars: '+rt.cars.length+' (was '+nCars+')';
 ex({cmd:'level.stop'});await wait(300);return true}`);
+
+t('afterhours: the phone is a held mesh with a close camera, taps hit the screen, apps read game state, and wallet, vehicles and messages persist in the game save','/core.html?start=blank',`async()=>{${H}
+a.save.use('smoke-phone');a.save.reset();mk('spawn.player',0,0,0,0);ex({cmd:'level.play'});await wait(500);step(40);const P=a.player,D=a.phone,S=a.save;
+if(!D.root||!D.screen)return 'phone has no mesh';if(!D.anchors.grip||!D.anchors.screen||!D.anchors.lens)return 'phone needs grip, screen and lens anchors';
+const bad=ex({cmd:'phone.open'});if(!bad.ok)return 'open: '+bad.msg;if(!D.open)return 'not open';if(a.session.owner()!=='phone')return 'phone must own input, owner='+a.session.owner();if(P.carryPose!=='phone')return 'arm pose '+P.carryPose;
+for(let i=0;i<40;i++){D.update(0.02);a.rig.update&&0}D.cameraApply(a.camera);const dist=a.camera.position.distanceTo(D.root.position);if(dist>0.75)return 'camera should be close to the phone, distance '+dist;
+// tap the Wallet icon through the real screen ray-cast (the icon sits at the centre of the screen on the home grid)
+D.update(0.02);D.root.updateMatrixWorld(true);const ndc=D.root.position.clone().project(a.camera),r=a.canvas.getBoundingClientRect(),cx=(ndc.x+1)/2*r.width+r.left,cy=(1-ndc.y)/2*r.height+r.top;
+const ev=(type)=>a.canvas.dispatchEvent(new PointerEvent(type,{pointerId:3,pointerType:'touch',clientX:cx,clientY:cy,bubbles:true,cancelable:true,button:0}));ev('pointerdown');ev('pointerup');if(D.app!=='wallet')return 'tapping the screen centre should open Wallet, app='+D.app;
+D.update(0.02);if(S.get('wallet')!==250)return 'wallet should start at 250: '+S.get('wallet');
+const poor=D.buy('compact');if((S.get('vehicles.owned')||[]).includes('compact'))return 'buying without the money must fail';S.set('wallet',1000);D.buy('compact');if(!S.get('vehicles.owned').includes('compact'))return 'purchase did not register';if(S.get('wallet')!==600)return 'wallet after buying: '+S.get('wallet');
+if(!(S.get('phone.messages')||[]).some(m=>m.from==='Dealer'))return 'dealer message missing';if(!(S.get('phone.tx')||[]).some(t=>t.amount===-400))return 'transaction missing';
+const st=ex({cmd:'phone.state'});if(st.wallet!==600||!st.owned.includes('compact'))return 'phone.state mismatch '+JSON.stringify(st);
+D.go('weather');D.update(0.02);D.go('map');D.update(0.02);D.go('music');D.update(0.02);D.go('messages');D.update(0.02);if(S.get('phone.seen')!==(S.get('phone.messages')||[]).length)return 'opening Messages should mark them read';
+// persistence: a brand new save object reading the same storage sees the purchase
+S.commit();const GS=S.constructor,again=new GS(a,'smoke-phone');if(again.get('wallet')!==600||!again.get('vehicles.owned').includes('compact'))return 'save did not persist: '+JSON.stringify(again.get('vehicles'));
+D.close();if(a.session.owner()==='phone')return 'closing must release input';if(P.carryPose)return 'arm pose should clear';
+ex({cmd:'level.stop'});await wait(300);const after=new GS(a,'smoke-phone');if(after.get('wallet')!==600)return 'Stop must not touch the game save';S.reset();return true}`);

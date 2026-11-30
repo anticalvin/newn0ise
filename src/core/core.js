@@ -73,6 +73,10 @@ export const COMMANDS = {
   'save.get': '{path?} → read the game save (wallet, vehicles, phone, race.best, stats). Separate from the project; Stop never changes it.',
   'save.set': '{path, value} → write the game save, e.g. phone.volume.',
   'save.reset': '{} → wipe the game save for this project.',
+  'phone.open': '{app?: messages|map|music|weather|wallet|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only.',
+  'phone.close': '{} → put the phone away.',
+  'phone.state': '{} → open?, current app, wallet, messages, vehicles owned, odometers, photo count.',
+  'phone.message': '{from, text} → deliver a message to the phone (stored in the game save).',
   'rules.emit': '{event, data?} → publish an event on the bus (like a trigger would) so rules react to it. Play only.',
   'rules.check': '{rules:[...]|string} → check a rule list without running it. Returns the problems in plain words.',
   'npc.greet': '{} → the player says hello to the nearest NPC in front (Play only). Rude NPCs answer badly; a third hello makes them hostile. Key G.',
@@ -185,6 +189,10 @@ export class Core {
           if (c.cmd !== 'npc.state') return a.lv.speak(c.cmd === 'npc.greet' ? 'greet' : 'insult');
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? s.goal.type + ' ' + s.goal.entity : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
         case 'look.set': return a.nightlook.set(c);
+        case 'phone.open': return a.phone.show(c.app);
+        case 'phone.close': return a.phone.close();
+        case 'phone.state': { const S = a.save; return { ok: true, open: a.phone.open, app: a.phone.app, wallet: S.get('wallet'), owned: S.get('vehicles.owned'), odometer: S.get('vehicles.odo'), messages: S.get('phone.messages'), photos: S.get('phone.photos') || 0, music: a.phone.music.on ? a.phone.music.name : null }; }
+        case 'phone.message': if (!c.from || !c.text) return { ok: false, code: 'phone.invalid', msg: 'from and text are required' }; a.phone.say(String(c.from), String(c.text)); return { ok: true, msg: 'Delivered' };
         case 'race.state': case 'race.start': case 'race.reset': case 'race.respawn': { const w = a.lv && a.lv.rt && a.lv.rt.race; if (!w) return { ok: false, code: 'race.idle', msg: 'Press Play first; races only run in Play.' }; if (c.cmd === 'race.state') return { ok: true, ...w.describe() }; return w[c.cmd.slice(5)](); }
         case 'save.get': return { ok: true, value: c.path ? a.save.get(String(c.path)) : a.save.d };
         case 'save.set': if (!c.path) return { ok: false, code: 'save.invalid', msg: 'path is required', path: 'path' }; a.save.set(String(c.path), c.value); return { ok: true, msg: 'Saved ' + c.path };
