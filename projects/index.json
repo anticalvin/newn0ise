@@ -216,6 +216,75 @@
      "time": 20.1
     },
     {
+     "cmd": "look.set",
+     "night": true
+    },
+    {
+     "cmd": "weather.set",
+     "rain": 0.55
+    },
+    {
+     "cmd": "intro.set",
+     "keys": [
+      {
+       "t": 0,
+       "pos": [
+        -40,
+        24,
+        70
+       ],
+       "look": [
+        -18,
+        2,
+        38
+       ],
+       "fov": 55
+      },
+      {
+       "t": 2.4,
+       "pos": [
+        -30,
+        10,
+        52
+       ],
+       "look": [
+        -18,
+        1.2,
+        38
+       ],
+       "fov": 50
+      },
+      {
+       "t": 4.8,
+       "pos": [
+        -23,
+        3.2,
+        44
+       ],
+       "look": [
+        -18,
+        1,
+        37
+       ],
+       "fov": 46
+      },
+      {
+       "t": 7,
+       "pos": [
+        -20.5,
+        2.4,
+        31.6
+       ],
+       "look": [
+        -18,
+        1.4,
+        37
+       ],
+       "fov": 52
+      }
+     ]
+    },
+    {
      "cmd": "entity.create",
      "prefab": "district.cluster",
      "position": [
@@ -1155,13 +1224,13 @@
      "cmd": "entity.create",
      "prefab": "vehicle.car",
      "position": [
-      -27,
+      -18,
       0,
-      20
+      38.3
      ],
      "rotation": [
       0,
-      0,
+      -1.5707963267948966,
       0
      ],
      "parameters": {
@@ -1209,15 +1278,673 @@
      "cmd": "entity.create",
      "prefab": "spawn.player",
      "position": [
-      -37,
-      0.1,
-      20.3
+      -18.4,
+      0.14,
+      35
      ],
      "rotation": [
       0,
       0,
       0
      ]
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "district.room",
+     "position": [
+      0,
+      0,
+      66
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "size": [
+       14,
+       3.4,
+       16
+      ],
+      "wall": "concrete",
+      "roof": true,
+      "roofHole": "[4.6,5.4,2.6,2.6]",
+      "openings": "{\"n\":[{\"offset\":-3,\"width\":4.4,\"sill\":0,\"top\":2.7},{\"offset\":3.6,\"width\":1,\"sill\":0,\"top\":2.1}]}"
+     },
+     "home": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "district.room",
+     "position": [
+      0,
+      3.74,
+      66
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "size": [
+       14,
+       3.2,
+       16
+      ],
+      "wall": "plaster",
+      "roof": true,
+      "floorHole": "[4.6,5.4,2.6,2.6]",
+      "openings": "{\"n\":[{\"offset\":-1.5,\"width\":8,\"sill\":0.45,\"top\":2.5}],\"w\":[{\"offset\":-2,\"width\":3,\"sill\":0.8,\"top\":2.3}]}"
+     },
+     "home": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "home.shutter",
+     "position": [
+      -3,
+      0,
+      58.1
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "width": 4.4,
+      "height": 2.7
+     },
+     "home": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "home.lift",
+     "position": [
+      4.6,
+      0,
+      71.4
+     ],
+     "rotation": [
+      0,
+      3.141592653589793,
+      0
+     ],
+     "parameters": {
+      "rise": 3.74,
+      "storey": 3.4,
+      "names": "Garage,Penthouse"
+     },
+     "home": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "home.bed",
+     "position": [
+      -5.2,
+      3.74,
+      72.4
+     ],
+     "rotation": [
+      0,
+      3.141592653589793,
+      0
+     ],
+     "parameters": {},
+     "home": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "home.tv",
+     "position": [
+      0,
+      3.74,
+      73.45
+     ],
+     "rotation": [
+      0,
+      3.141592653589793,
+      0
+     ],
+     "parameters": {},
+     "home": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "home.sofa",
+     "position": [
+      0,
+      3.74,
+      68
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {},
+     "home": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "home.wardrobe",
+     "position": [
+      6.3,
+      3.74,
+      63
+     ],
+     "rotation": [
+      0,
+      -1.5707963267948966,
+      0
+     ],
+     "parameters": {},
+     "home": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "light.point",
+     "position": [
+      -3,
+      3.74,
+      66
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "color": "#ffd9a0",
+      "intensity": 16
+     },
+     "home": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "light.point",
+     "position": [
+      3,
+      3.74,
+      63
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "color": "#ffd9a0",
+      "intensity": 12
+     },
+     "home": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "light.point",
+     "position": [
+      0,
+      0,
+      66
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "color": "#cfe3ff",
+      "intensity": 20
+     },
+     "home": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      -40,
+      0,
+      40
+     ],
+     "rotation": [
+      0,
+      1.5707963267948966,
+      0
+     ],
+     "parameters": {
+      "index": 0,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      -22,
+      0,
+      40
+     ],
+     "rotation": [
+      0,
+      1.5707963267948966,
+      0
+     ],
+     "parameters": {
+      "index": 1,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      -4,
+      0,
+      40
+     ],
+     "rotation": [
+      0,
+      1.5707963267948966,
+      0
+     ],
+     "parameters": {
+      "index": 2,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      5,
+      0,
+      28
+     ],
+     "rotation": [
+      0,
+      3.141592653589793,
+      0
+     ],
+     "parameters": {
+      "index": 3,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      5,
+      0,
+      8
+     ],
+     "rotation": [
+      0,
+      3.141592653589793,
+      0
+     ],
+     "parameters": {
+      "index": 4,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      5,
+      0,
+      -12
+     ],
+     "rotation": [
+      0,
+      3.141592653589793,
+      0
+     ],
+     "parameters": {
+      "index": 5,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      5,
+      0,
+      -30
+     ],
+     "rotation": [
+      0,
+      3.141592653589793,
+      0
+     ],
+     "parameters": {
+      "index": 6,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      -8,
+      0,
+      -38
+     ],
+     "rotation": [
+      0,
+      -1.5707963267948966,
+      0
+     ],
+     "parameters": {
+      "index": 7,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      -28,
+      0,
+      -38
+     ],
+     "rotation": [
+      0,
+      -1.5707963267948966,
+      0
+     ],
+     "parameters": {
+      "index": 8,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      -48,
+      0,
+      -38
+     ],
+     "rotation": [
+      0,
+      -1.5707963267948966,
+      0
+     ],
+     "parameters": {
+      "index": 9,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      -66,
+      0,
+      -26
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "index": 10,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      -66,
+      0,
+      -6
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "index": 11,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      -66,
+      0,
+      14
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "index": 12,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "race.gate",
+     "position": [
+      -66,
+      0,
+      32
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "index": 13,
+      "width": 14
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "logic.race",
+     "position": [
+      -40,
+      0,
+      36
+     ],
+     "parameters": {
+      "name": "Harbour circuit",
+      "laps": 2,
+      "countdown": 3,
+      "ai": 3,
+      "skill": 0.85,
+      "reward": 600,
+      "startRadius": 26
+     },
+     "race": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "district.neon",
+     "position": [
+      -52,
+      0.13,
+      33.9
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "text": "DINER",
+      "color": "#ff3d8b",
+      "glow": 2.8,
+      "style": "pylon",
+      "width": 2.6,
+      "height": 0.95
+     },
+     "neon": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "district.neon",
+     "position": [
+      -8,
+      0.13,
+      33.9
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "text": "MOTEL",
+      "color": "#2fd3ff",
+      "glow": 2.8,
+      "style": "pylon",
+      "width": 2.6,
+      "height": 0.95
+     },
+     "neon": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "district.neon",
+     "position": [
+      22,
+      0.13,
+      33.9
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "parameters": {
+      "text": "NOODLES",
+      "color": "#ffb347",
+      "glow": 2.8,
+      "style": "pylon",
+      "width": 2.6,
+      "height": 0.95
+     },
+     "neon": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "district.neon",
+     "position": [
+      -36,
+      0.13,
+      46
+     ],
+     "rotation": [
+      0,
+      3.141592653589793,
+      0
+     ],
+     "parameters": {
+      "text": "KARAOKE",
+      "color": "#a77bff",
+      "glow": 2.8,
+      "style": "pylon",
+      "width": 2.6,
+      "height": 0.95
+     },
+     "neon": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "district.neon",
+     "position": [
+      12,
+      0.13,
+      46
+     ],
+     "rotation": [
+      0,
+      3.141592653589793,
+      0
+     ],
+     "parameters": {
+      "text": "PHARMACY",
+      "color": "#5dff9d",
+      "glow": 2.8,
+      "style": "pylon",
+      "width": 2.6,
+      "height": 0.95
+     },
+     "neon": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "district.neon",
+     "position": [
+      1,
+      0.13,
+      10
+     ],
+     "rotation": [
+      0,
+      -1.5707963267948966,
+      0
+     ],
+     "parameters": {
+      "text": "HOTEL",
+      "color": "#2fd3ff",
+      "glow": 2.8,
+      "style": "blade",
+      "width": 0.9,
+      "height": 1.9
+     },
+     "neon": true
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "district.neon",
+     "position": [
+      9.2,
+      0.13,
+      -14
+     ],
+     "rotation": [
+      0,
+      1.5707963267948966,
+      0
+     ],
+     "parameters": {
+      "text": "BAR",
+      "color": "#ff3d8b",
+      "glow": 2.8,
+      "style": "blade",
+      "width": 0.9,
+      "height": 1.9
+     },
+     "neon": true
     }
    ],
    "status": "experimental",

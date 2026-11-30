@@ -77,3 +77,8 @@ Every fighter placed from the level palette (not the dummy) gets a `Social` in P
 
 ## Held poses
 `character.js` has `sit`, `carry1` and `carry2` (hold actions). `interact.js` sets `actor.poseOverride` while seated and `actor.carryPose` while carrying; both are cleared on stand or place.
+
+## Added with After Hours
+- **Carrying physics props.** `prop.crate` and `prop.barrel` declare `carry` (two hands). In Play the prop's Rapier body is `rt.liveBody`; carrying makes it a kinematic sensor that follows the hands (so it cannot shove the player), putting down or **throwing** (left click while carrying) returns it to a dynamic body with the player's velocity. Placement ray-casts onto the surface and ignores the carried body.
+- **Anchors on moving parts.** An affordance can set `of: 'cabin'` so its anchor rides a named part (the lift cabin).
+- **More types** (`interactx.js`): `enter` (car seat contract), `call` and `ride` (lift), `sleep`, `toggle`, `slide`. Prefabs: `home.bed`, `home.tv`, `home.wardrobe`, `home.sofa`, `home.shutter`, `home.lift`. Stop resets slides, toggles, the lift and sleeping state.

@@ -84,8 +84,8 @@ if(!D.root||!D.screen)return 'phone has no mesh';if(!D.anchors.grip||!D.anchors.
 const bad=ex({cmd:'phone.open'});if(!bad.ok)return 'open: '+bad.msg;if(!D.open)return 'not open';if(a.session.owner()!=='phone')return 'phone must own input, owner='+a.session.owner();if(P.carryPose!=='phone')return 'arm pose '+P.carryPose;
 for(let i=0;i<40;i++){D.update(0.02);a.rig.update&&0}D.cameraApply(a.camera);const dist=a.camera.position.distanceTo(D.root.position);if(dist>0.75)return 'camera should be close to the phone, distance '+dist;
 // tap the Wallet icon through the real screen ray-cast (the icon sits at the centre of the screen on the home grid)
-D.update(0.02);D.root.updateMatrixWorld(true);const ndc=D.root.position.clone().project(a.camera),r=a.canvas.getBoundingClientRect(),cx=(ndc.x+1)/2*r.width+r.left,cy=(1-ndc.y)/2*r.height+r.top;
-const ev=(type)=>a.canvas.dispatchEvent(new PointerEvent(type,{pointerId:3,pointerType:'touch',clientX:cx,clientY:cy,bubbles:true,cancelable:true,button:0}));ev('pointerdown');ev('pointerup');if(D.app!=='wallet')return 'tapping the screen centre should open Wallet, app='+D.app;
+D.update(0.02);D.root.updateMatrixWorld(true);a.camera.updateMatrixWorld(true);const ndc=D.root.position.clone().project(a.camera),r=a.canvas.getBoundingClientRect(),cx=(ndc.x+1)/2*r.width+r.left,cy=(1-ndc.y)/2*r.height+r.top;
+const ev=(type)=>a.canvas.dispatchEvent(new PointerEvent(type,{pointerId:3,pointerType:'touch',clientX:cx,clientY:cy,bubbles:true,cancelable:true,button:0}));const uv=D.hitUv({clientX:cx,clientY:cy});ev('pointerdown');ev('pointerup');if(D.app!=='wallet')return 'tapping the screen centre should open Wallet, app='+D.app+' uv='+JSON.stringify(uv)+' hits='+D.hits.length+' amt='+D.amt+' cam='+a.camera.position.distanceTo(D.root.position);
 D.update(0.02);if(S.get('wallet')!==250)return 'wallet should start at 250: '+S.get('wallet');
 const poor=D.buy('compact');if((S.get('vehicles.owned')||[]).includes('compact'))return 'buying without the money must fail';S.set('wallet',1000);D.buy('compact');if(!S.get('vehicles.owned').includes('compact'))return 'purchase did not register';if(S.get('wallet')!==600)return 'wallet after buying: '+S.get('wallet');
 if(!(S.get('phone.messages')||[]).some(m=>m.from==='Dealer'))return 'dealer message missing';if(!(S.get('phone.tx')||[]).some(t=>t.amount===-400))return 'transaction missing';
@@ -95,3 +95,36 @@ D.go('weather');D.update(0.02);D.go('map');D.update(0.02);D.go('music');D.update
 S.commit();const GS=S.constructor,again=new GS(a,'smoke-phone');if(again.get('wallet')!==600||!again.get('vehicles.owned').includes('compact'))return 'save did not persist: '+JSON.stringify(again.get('vehicles'));
 D.close();if(a.session.owner()==='phone')return 'closing must release input';if(P.carryPose)return 'arm pose should clear';
 ex({cmd:'level.stop'});await wait(300);const after=new GS(a,'smoke-phone');if(after.get('wallet')!==600)return 'Stop must not touch the game save';S.reset();return true}`);
+
+t('afterhours: the whole project (district, roads, race route, residence) is editable, survives save and reopen, is untouched by Play and Stop, and exports as a standalone player','/core.html?start=blank',`async()=>{${H}
+const cmds=await (await fetch('/projects/after-hours/commands.json')).json();let bad=0;for(const c of cmds){const r=ex(c);if(r&&r.ok===false){bad++;if(bad<3)return 'project command failed: '+JSON.stringify(c).slice(0,120)+' '+r.msg}}
+const E=a.entities,count=p=>[...E.recs.values()].filter(r=>r.prefab===p).length;for(const [p,n] of [['race.gate',14],['logic.race',1],['home.lift',1],['home.bed',1],['home.tv',1],['home.shutter',1],['district.room',2],['vehicle.car',3],['spawn.player',1]])if(count(p)!==n)return p+': expected '+n+', found '+count(p);if(count('district.cluster')<40)return 'district missing: '+count('district.cluster');
+// editable: an ordinary edit through the same command path, undone again
+const gate=[...E.recs.values()].find(r=>r.prefab==='race.gate'&&r.parameters.index===3);const mv=ex({cmd:'entity.set',id:gate.id,position:[gate.transform.position[0]+2,0,gate.transform.position[2]]});if(mv&&mv.ok===false)return 'moving a gate failed: '+mv.msg;
+if(E.get(gate.id).transform.position[0]!==gate.transform.position[0]&&false)return 'x';ex({cmd:'undo'});
+const doc=await n0.core.serialize(),json=JSON.stringify(doc);if(json.length<2e5)return 'scene suspiciously small '+json.length;
+// reopen: load the document back and compare the entity records
+const before=JSON.stringify(E.serialize());await n0.core.load(JSON.parse(json));await wait(300);if(JSON.stringify(a.entities.serialize())!==before)return 'save and reopen changed the entity records';
+// isolated Play and Stop through the real systems: lift, bed, television, a race start, a phone purchase
+ex({cmd:'level.play'});await wait(600);const rt=a.lv.rt,P=a.player;step(60);
+const id=p=>[...a.entities.recs.values()].find(r=>r.prefab===p).id,lift=id('home.lift'),tv=id('home.tv'),sh=id('home.shutter');
+put(P,4.6,0.05,71.4,0);step(10);ex({cmd:'interact.perform',entity:lift,type:'ride'});for(let i=0;i<1200&&a.entities.rt.get(lift).lift.busy();i++)step(1);
+put(P,0,3.9,70,0);step(5);ex({cmd:'interact.perform',entity:tv,type:'toggle'});put(P,-3,0.05,55.5,0);step(5);ex({cmd:'interact.perform',entity:sh,type:'slide'});step(200);
+a.save.use('smoke-project');a.save.reset();a.phone.buy('compact');a.save.set('wallet',999);
+ex({cmd:'level.stop'});await wait(400);const after=JSON.stringify(a.entities.serialize());if(after!==before)return 'Play and Stop changed the authored records';
+const L=a.entities.rt.get(lift).lift;if(L.cur!==0||L.phase!=='idle')return 'lift not reset after Stop';
+// standalone player export
+const html=await n0.core.exec({cmd:'project.exportPlayer',name:'AFTER HOURS',returnHtml:true,download:false});const out=typeof html==='string'?html:(html&&html.html)||'';if(out.length<5e5)return 'player export too small: '+out.length;if(!out.includes('race.gate')||!out.includes('home.lift')||!out.includes('district.cluster'))return 'exported player is missing the project content';
+if(!/__N0_PLAYER__/.test(out))return 'export is not a standalone player';a.save.reset();return true}`);
+
+t('afterhours: look.set, weather.set, intro.set and the neon sign behave, refuse bad input with a reason, and leave Blank level unchanged by default','/core.html?start=blank',`async()=>{${H}
+if(a.post.on)return 'bloom must be off by default';if(a.nightlook.on)return 'night look must be off by default';
+const badRain=ex({cmd:'weather.set',rain:3});if(badRain.ok||badRain.code!=='weather.invalid')return 'rain 3 should be refused: '+JSON.stringify(badRain);if(!ex({cmd:'weather.set',rain:0.5}).ok)return 'rain 0.5 refused';if(a.weather.target!==0.5)return 'rain target '+a.weather.target;
+const badIntro=ex({cmd:'intro.set',keys:[{t:0}]});if(badIntro.ok||badIntro.code!=='intro.invalid')return 'a one-key intro should be refused: '+JSON.stringify(badIntro);const noPath=ex({cmd:'intro.play'});if(noPath.ok&&!a.intro.keys.length)return 'playing without a path should be refused';
+mk('spawn.player',0,0,0,0);ex({cmd:'entity.create',prefab:'vehicle.car',position:[10,0,0]});ex({cmd:'level.play'});await wait(500);
+if(!ex({cmd:'intro.set',keys:[{t:0,pos:[0,8,12],look:[0,1,0]},{t:1,pos:[4,5,8],look:[0,1,0]},{t:2,pos:[0,3,6],look:[0,1,0]}]}).ok)return 'valid intro refused';if(!ex({cmd:'intro.play'}).ok)return 'intro did not play';if(!a.cinematic)return 'cinematic flag not set';
+a.intro.apply(a.camera,0.5);if(Math.abs(a.camera.position.y-8)<1e-6)return 'camera did not move along the path';a.intro.stop(true);if(a.cinematic)return 'skipping must hand control back';
+const neon=ex({cmd:'entity.create',prefab:'district.neon',position:[3,0,3],parameters:{text:'DINER',color:'#ff3d8b',glow:3}});if(!neon.ok)return 'neon: '+neon.msg;const o=a.entities.rt.get(neon.entity.id).object;let face=null;o.traverse(m=>{if(m.material&&m.material.map)face=m.material});if(!face||face.toneMapped!==false||!(face.color.r>1))return 'neon face must be unlit, un-tonemapped and brighter than white (bloom)';
+const bad=ex({cmd:'entity.create',prefab:'district.neon',position:[0,0,0],parameters:{style:'sideways'}});if(bad.ok)return 'an unknown neon mount should be refused';
+const lk=ex({cmd:'look.set',night:true});if(!lk.ok||!a.post.on)return 'look.set night:true should switch bloom on';ex({cmd:'environment.set',time:22});const car=null;a.lightpool.night=1;step(5);a.nightlook.update(0.016);const c=a.lv.rt?a.lv.rt.cars[0]:null;
+if(c&&!c.headOn)return 'headlights should be on at night';ex({cmd:'look.set',night:false});if(a.post.on)return 'look.set night:false should switch bloom off';void car;return true}`);

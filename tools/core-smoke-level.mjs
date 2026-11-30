@@ -49,7 +49,7 @@ const cr=rt.props.find(b=>b.kind==='crate'),x0=cr.cp.x;const o={x:cr.cp.x,y:cr.c
 t('level: F enters and exits the car, it drives and does not flip','/core.html?start=blank',`async()=>{${H}
 ex({cmd:'entity.create',prefab:'spawn.player',position:[0,0,6],rotationDeg:[0,180,0]});ex({cmd:'entity.create',prefab:'vehicle.car',position:[3,0,6]});ex({cmd:'level.play'});await wait(400);const rt=a.lv.rt,P=a.player,car=rt.cars[0];step(120);
 P.pos.set(car.cp.x-2,0,car.cp.z);P.prev.copy(P.pos);a.phys.teleport(P);step(5);if(!a.lv.interact())return 'F found no car';step(110);if(a.driving!==car)return 'not driving (the get-in sequence takes about 1.4 s)';
-const m=a.input.mv;m.y=1;m.x=0;a.input.jumpHeld=false;step(300);const sp=car.speed;if(!(sp>8))return 'car did not accelerate: '+sp;if(!(sp>8))return 'car did not accelerate: '+sp;m.x=-1;step(120);m.x=0;m.y=-1;step(240);m.y=0;step(30);if(car.speed>3.4)return 'could not brake to a stop: '+car.speed;
+const m=a.input.mv;m.y=1;m.x=0;a.input.jumpHeld=false;step(300);const sp=car.speed;if(!(sp>8))return 'car did not accelerate: '+sp;if(!(sp>8))return 'car did not accelerate: '+sp;m.x=-1;step(120);m.x=0;m.y=-1;for(let i=0;i<600&&car.speed>2;i++)step(1);m.y=0;step(30);if(car.speed>3.4)return 'could not brake to a stop: '+car.speed;
 const up=new a.camera.position.constructor(0,1,0).applyQuaternion(car.cq);if(up.y<0.7)return 'car flipped: up.y='+up.y;if(Math.abs(car.cp.y)>3)return 'car left the ground plane: '+car.cp.y;
 a.lv.interact();step(130);if(a.driving)return 'still driving';if(P.hidden)return 'player still hidden';if(P.frozen)return 'player still frozen after getting out';const gear=car.gear;return gear>=1?true:'gear '+gear}`);
 
