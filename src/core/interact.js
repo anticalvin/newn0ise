@@ -51,7 +51,7 @@ export const TYPES = {
     run({ w, actor, st, e, aff }) {
       const p = aff.profile || {}; st.carrying = { id: e.id, aff, profile: { mass: 1, hands: 1, upright: true, ...p }, pos: new THREE.Vector3() }; e.by = actor.id;
       actor.carryPose = st.carrying.profile.hands >= 2 ? 'carry2' : 'carry1'; st.speed0 = actor.speedMul; actor.speedMul = st.speed0 * (1 - Math.min(0.4, st.carrying.profile.mass * 0.05));   // heavier things slow you down, up to 40%
-      e.obj.getWorldPosition(st.carrying.pos); w.emit('picked', { entity: e.id, actor: actor.id, mass: st.carrying.profile.mass }); return null;
+      e.obj.getWorldPosition(st.carrying.pos); const pb = e.rt.liveBody; /* held in the hands: sensors, so it cannot shove the player's own controller */ if (pb && pb.body) { pb.held = true; pb.body.setBodyType(w.a.phys.R.RigidBodyType.KinematicPositionBased, true); for (let i = 0; i < pb.body.numColliders(); i++) pb.body.collider(i).setSensor(true); pb.v && pb.v.set(0, 0, 0); } w.emit('picked', { entity: e.id, actor: actor.id, mass: st.carrying.profile.mass }); return null;
     },
   },
   consume: {
@@ -83,7 +83,7 @@ export class InteractWorld {
   emit(type, data) { this.events.emit('interaction.' + type, data); }
   refresh() { this.a.entities.changed(); }
   teleport(actor) { if (this.a.phys && this.a.phys.ready) this.a.phys.teleport(actor); }
-  world(e, local) { e.obj.updateMatrixWorld(true); return V2.set(...local).applyMatrix4(e.obj.matrixWorld).clone(); }
+  world(e, local, of) { e.obj.updateMatrixWorld(true); const o = (of && e.rt.parts && e.rt.parts[of]) || e.obj; return V2.set(...local).applyMatrix4(o.matrixWorld).clone(); }   // `of`: an anchor can ride a moving part (the lift cabin)
 
   // ---- 1. discovery + 2. availability ----
   // `wide`: ignore reach, height and facing, so an NPC can plan (which free chair is nearest?) before it walks there
@@ -93,7 +93,7 @@ export class InteractWorld {
     const consider = (e, aff) => {
       const T = TYPES[aff.type]; if (!T) return;
       const held = st.carrying && st.carrying.id === e.id; if (T.needsHeld ? !held : held) return;
-      const a = this.world(e, aff.anchor || [0, 0.5, 0]), dx = a.x - actor.pos.x, dz = a.z - actor.pos.z, dist = Math.hypot(dx, dz), dy = Math.abs(a.y - (actor.pos.y + 0.9));
+      const a = this.world(e, aff.anchor || [0, 0.5, 0], aff.of), dx = a.x - actor.pos.x, dz = a.z - actor.pos.z, dist = Math.hypot(dx, dz), dy = Math.abs(a.y - (actor.pos.y + 0.9));
       if (!wide && (dist > aff.reach || dy > 1.8)) return;
       const facing = dist < 0.01 ? 1 : (dx * fx + dz * fz) / dist;   // 1 = straight ahead; things beside you still count, things behind you do not
       if (!wide && facing < -0.1 && dist > 0.8) return;
@@ -130,17 +130,30 @@ export class InteractWorld {
   }
   place(actor) {
     const st = this.state(actor), c = st.carrying; if (!c) return { ok: false, code: 'interact.none', msg: 'Not carrying anything.' };
-    const e = this.entries.get(c.id), [fx, fz] = fwd(actor.yaw), x = actor.pos.x + fx * 0.75, z = actor.pos.z + fz * 0.75, y = this.surfaceY(x, z, actor.pos.y + 1.5, actor.pos.y);
-    this.setWorld(e, x, y, z, e.obj.rotation.y); actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.refresh();
+    const e = this.entries.get(c.id), [fx, fz] = fwd(actor.yaw), x = actor.pos.x + fx * 0.75, z = actor.pos.z + fz * 0.75, y = this.surfaceY(x, z, actor.pos.y + 1.5, actor.pos.y, e.rt.liveBody && e.rt.liveBody.body);
+    this.setWorld(e, x, y + (e.rt.liveBody ? e.rt.liveBody.r * 1.05 + 0.02 : 0), z, e.obj.rotation.y); this.dropBody(e, actor); actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.refresh();
     this.emit('placed', { entity: c.id, actor: actor.id, at: [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)] }); return { ok: true, msg: 'Put down' };
   }
   // top of whatever is under (x,z), found with a Rapier ray from `from`; falls back to `floor`
-  surfaceY(x, z, from, floor) {
+  surfaceY(x, z, from, floor, skip) {
     const P = this.a.phys; if (!P || !P.ready) return floor;
-    const R = P.R, ray = new R.Ray({ x, y: from, z }, { x: 0, y: -1, z: 0 }), pl = this.a.player, hit = P.world.castRay(ray, 6, true, undefined, undefined, undefined, pl && pl.body || undefined);
+    const R = P.R, ray = new R.Ray({ x, y: from, z }, { x: 0, y: -1, z: 0 }), pl = this.a.player, hit = P.world.castRay(ray, 6, true, undefined, undefined, undefined, undefined, c => { const rb = c.parent(); return rb !== (pl && pl.body) && rb !== skip; });
     return hit ? from - hit.timeOfImpact : floor;
   }
-  setWorld(e, x, y, z, yaw) { const o = e.obj; V.set(x, y, z); if (o.parent) o.parent.worldToLocal(V); o.position.copy(V); o.rotation.set(0, yaw, 0); o.updateMatrixWorld(true); }
+  // a carried physics prop: back to a dynamic body at the hands, moving with the player (so you can set it down or drop it running)
+  dropBody(e, actor, throwSpeed = 0) {
+    const b = e.rt.liveBody; if (!b || !b.body) return; const R = this.a.phys.R, t = e.obj.position, [fx, fz] = fwd(actor.yaw), v = actor.vel || { x: 0, y: 0, z: 0 };
+    b.body.setBodyType(R.RigidBodyType.Dynamic, true); for (let i = 0; i < b.body.numColliders(); i++) b.body.collider(i).setSensor(false); b.body.setTranslation({ x: t.x, y: t.y, z: t.z }, true); b.body.setRotation({ x: b.q.x, y: b.q.y, z: b.q.z, w: b.q.w }, true);
+    b.body.setLinvel({ x: v.x + fx * throwSpeed, y: v.y + (throwSpeed ? throwSpeed * 0.35 : 0), z: v.z + fz * throwSpeed }, true); b.body.setAngvel({ x: 0, y: 0, z: 0 }, true); b.body.wakeUp(); b.held = false; b.sleep = 0;
+  }
+  // throw: the carried thing leaves the hands forward and up (speed falls with mass)
+  throwHeld(actor) {
+    const st = this.state(actor), c = st.carrying; if (!c) return { ok: false, code: 'interact.none', msg: 'Not carrying anything.' };
+    const e = this.entries.get(c.id), P = c.profile; if (!e.rt.liveBody) return this.place(actor);
+    this.dropBody(e, actor, Math.max(4, 11 - P.mass * 0.9)); actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.refresh();
+    this.emit('thrown', { entity: c.id, actor: actor.id }); return { ok: true, msg: 'Thrown' };
+  }
+  setWorld(e, x, y, z, yaw) { const o = e.obj; V.set(x, y, z); if (o.parent) o.parent.worldToLocal(V); o.position.copy(V); o.rotation.set(0, yaw, 0); o.updateMatrixWorld(true); const lb = e.rt.liveBody; if (lb && lb.body && lb.held) { lb.q.copy(o.quaternion); lb.cp.copy(o.position); lb.pp.copy(o.position); lb.cq.copy(o.quaternion); lb.pq.copy(o.quaternion); lb.body.setNextKinematicTranslation({ x: V.x, y: V.y, z: V.z }); lb.body.setNextKinematicRotation({ x: o.quaternion.x, y: o.quaternion.y, z: o.quaternion.z, w: o.quaternion.w }); } }
   release(actor) { const st = this.state(actor); if (st.seat) this.stand(actor); if (st.carrying) this.place(actor); }   // interruption: dying, being teleported, Stop
 
   // ---- fixed step: animate moving parts, keep carried things in the hands ----
@@ -148,13 +161,13 @@ export class InteractWorld {
     this.entries.forEach(e => { for (const aff of e.affs) { const T = TYPES[aff.type]; if (T && T.tick && e.moving) T.tick(this, e, aff, dt); } if (e.rt.setLevel) e.rt.setLevel(e.st.left); });
     for (const actor of this.touched) {
       const st = this.actors.get(actor), c = st && st.carrying; if (!c) continue; const e = this.entries.get(c.id), P = c.profile, [fx, fz] = fwd(actor.yaw);
-      const side = P.hands === 1 ? -0.26 : 0, up = P.hands === 1 ? 1.0 : 1.12, out = P.hands === 1 ? 0.28 : 0.5, rx = Math.cos(actor.yaw), rz = -Math.sin(actor.yaw);   // one hand: beside the hip; two hands: hugged at the chest
+      const side = P.hands === 1 ? -0.26 : 0, up = P.hands === 1 ? 1.0 : 1.12, out = P.out ?? (P.hands === 1 ? 0.28 : 0.5), rx = Math.cos(actor.yaw), rz = -Math.sin(actor.yaw);   // one hand: beside the hip; two hands: hugged at the chest
       const tx = actor.pos.x + fx * out + rx * side, ty = actor.pos.y + up - (P.height || 0.1), tz = actor.pos.z + fz * out + rz * side, k = 1 - Math.exp(-18 * dt);
       c.pos.x += (tx - c.pos.x) * k; c.pos.y += (ty - c.pos.y) * k; c.pos.z += (tz - c.pos.z) * k;
       this.setWorld(e, c.pos.x, c.pos.y, c.pos.z, actor.yaw);   // the profile's `upright` flag is for tilt under physics (later); today every carried thing stays level
     }
     // the on-screen prompt for the player
-    const pl = this.a.player; if (pl) { const d = this.discover(pl).find(x => x.available) || this.discover(pl)[0]; this.hint = d || null; this.showHint(d); }
+    const pl = this.a.player; if (pl && (this.a.driving || this.a.cinematic || (this.a.phone && this.a.phone.open) || (this.a.seats && this.a.seats.busy()))) { this.hint = null; this.showHint(null); } else if (pl) { const d = this.discover(pl).find(x => x.available) || this.discover(pl)[0]; this.hint = d || null; this.showHint(d); }
   }
   showHint(d) {
     if (!this.el) { const el = this.el = document.createElement('div'); el.className = 'ix-hint'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 16px;border-radius:999px;font:600 13px/1 system-ui,sans-serif;color:#f4efe6;background:rgba(18,18,20,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);pointer-events:none;transition:opacity .15s;opacity:0;z-index:30;white-space:nowrap'; document.body.appendChild(el); }
@@ -163,7 +176,7 @@ export class InteractWorld {
   // Stop: give everything back exactly as authored
   dispose() {
     for (const actor of [...this.touched]) this.release(actor);
-    this.entries.forEach(e => { e.obj.position.copy(e.home.pos); e.obj.quaternion.copy(e.home.quat); e.st.angle = 0; e.st.open = !!(e.rec.state && e.rec.state.open); e.st.left = e.rec.state && e.rec.state.left != null ? e.rec.state.left : 1; const a = e.affs.find(x => x.type === 'open'); if (e.st.open && a) e.st.angle = (a.angle ?? 100) * D2R; this.applyVisual(e); });
+    this.entries.forEach(e => { if (e.rt.lift) { e.rt.lift.reset(); e.moving = false; e.by = null; } if (e.st.sleep) { e.st.sleep = null; } if (e.rt.liveBody) return; e.obj.position.copy(e.home.pos); e.obj.quaternion.copy(e.home.quat); e.st.angle = 0; e.st.open = !!(e.rec.state && e.rec.state.open); e.st.left = e.rec.state && e.rec.state.left != null ? e.rec.state.left : 1; const a = e.affs.find(x => x.type === 'open'); if (e.st.open && a) e.st.angle = (a.angle ?? 100) * D2R; this.applyVisual(e); e.moving = false; if (e.rt.moving) e.rt.moving = false; for (const af of e.affs) { const T = TYPES[af.type]; if (T && T.apply) T.apply(e, af); } });
     this.refresh(); this.entries.clear(); if (this.el) { this.el.remove(); this.el = null; }
   }
   describe() { const out = []; this.entries.forEach(e => out.push({ entity: e.id, affordances: e.affs.map(a => a.type), open: e.st.open, by: e.by, left: e.st.left })); return out; }

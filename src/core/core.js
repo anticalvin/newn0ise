@@ -62,6 +62,21 @@ export const COMMANDS = {
   'interact.use': '{} → what the Use button does: take the nearest product, or toggle the nearest door.',
   'mission.list': '{} → the state of every mission in the running scene (Play only): status, flags, counters, objectives, seconds.',
   'mission.start': '{mission?:id|title} → (re)start a mission that is not running. Missions with autostart begin with Play.',
+  'look.set': '{night?:bool, floor?:0..2, hemi?:0..2, bloom?:0..2, threshold?:0..1} → the night look: light floor for reflections, bloom, headlights after dusk, visible beams in rain. Off in every other project.',
+  'weather.set': '{rain:0..1} → target rain; wetness follows (wet roads, grip, spray, rain sound). Project commands can set it so a scene starts raining.',
+  'intro.set': '{keys:[{t, pos:[x,y,z], look:[x,y,z], fov?}]} → store an intro fly-through (at least two keys). intro.play runs it; any key or tap skips.',
+  'intro.play': '{} → play the stored intro camera path, then hand control back.',
+  'race.state': '{} → the running race: state, racers, laps, results. Play only.',
+  'race.start': '{} → start the countdown (the player must be in a car). AI drivers are created from the logic.race entity.',
+  'race.reset': '{} → stop the race and remove AI cars.',
+  'race.respawn': '{} → put the player car back on the road at the last checkpoint (the R key).',
+  'save.get': '{path?} → read the game save (wallet, vehicles, phone, race.best, stats). Separate from the project; Stop never changes it.',
+  'save.set': '{path, value} → write the game save, e.g. phone.volume.',
+  'save.reset': '{} → wipe the game save for this project.',
+  'phone.open': '{app?: messages|map|music|weather|wallet|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only.',
+  'phone.close': '{} → put the phone away.',
+  'phone.state': '{} → open?, current app, wallet, messages, vehicles owned, odometers, photo count.',
+  'phone.message': '{from, text} → deliver a message to the phone (stored in the game save).',
   'rules.emit': '{event, data?} → publish an event on the bus (like a trigger would) so rules react to it. Play only.',
   'rules.check': '{rules:[...]|string} → check a rule list without running it. Returns the problems in plain words.',
   'npc.greet': '{} → the player says hello to the nearest NPC in front (Play only). Rude NPCs answer badly; a third hello makes them hostile. Key G.',
@@ -173,6 +188,18 @@ export class Core {
           const rt = a.lv.rt; if (!rt) return { ok: false, code: 'npc.idle', msg: 'NPCs live in Play. Start Play first (level.play).' };
           if (c.cmd !== 'npc.state') return a.lv.speak(c.cmd === 'npc.greet' ? 'greet' : 'insult');
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? s.goal.type + ' ' + s.goal.entity : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
+        case 'look.set': return a.nightlook.set(c);
+        case 'phone.open': return a.phone.show(c.app);
+        case 'phone.close': return a.phone.close();
+        case 'phone.state': { const S = a.save; return { ok: true, open: a.phone.open, app: a.phone.app, wallet: S.get('wallet'), owned: S.get('vehicles.owned'), odometer: S.get('vehicles.odo'), messages: S.get('phone.messages'), photos: S.get('phone.photos') || 0, music: a.phone.music.on ? a.phone.music.name : null }; }
+        case 'phone.message': if (!c.from || !c.text) return { ok: false, code: 'phone.invalid', msg: 'from and text are required' }; a.phone.say(String(c.from), String(c.text)); return { ok: true, msg: 'Delivered' };
+        case 'race.state': case 'race.start': case 'race.reset': case 'race.respawn': { const w = a.lv && a.lv.rt && a.lv.rt.race; if (!w) return { ok: false, code: 'race.idle', msg: 'Press Play first; races only run in Play.' }; if (c.cmd === 'race.state') return { ok: true, ...w.describe() }; return w[c.cmd.slice(5)](); }
+        case 'save.get': return { ok: true, value: c.path ? a.save.get(String(c.path)) : a.save.d };
+        case 'save.set': if (!c.path) return { ok: false, code: 'save.invalid', msg: 'path is required', path: 'path' }; a.save.set(String(c.path), c.value); return { ok: true, msg: 'Saved ' + c.path };
+        case 'save.reset': a.save.reset(); return { ok: true, msg: 'Game save cleared' };
+        case 'intro.set': return a.intro.set(c.keys);
+        case 'intro.play': return a.intro.play();
+        case 'weather.set': { const r = +c.rain; if (!(r >= 0 && r <= 1)) return { ok: false, code: 'weather.invalid', msg: 'rain must be between 0 and 1', path: 'rain' }; a.weather.set(r); return { ok: true, msg: 'Rain ' + r }; }
         case 'mission.list': case 'mission.start': case 'rules.emit': {
           const w = a.lv.rt && a.lv.rt.rules; if (!w) return { ok: false, code: 'rules.idle', msg: 'Missions run in Play. Start Play first (level.play).' };
           if (c.cmd === 'mission.list') return { ok: true, msg: '', missions: w.snapshot() };

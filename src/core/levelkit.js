@@ -9,6 +9,9 @@ import { carMesh } from './vehicle.js';
 import { GUNS } from './guns.js';
 import { field } from './schema.js';
 import { DISTRICT_ITEMS } from './prefabs/district.js';
+import { HOME_ITEMS } from './prefabs/home.js';
+import { RACE_ITEMS } from './prefabs/race.js';
+import { NEON_ITEMS } from './prefabs/neon.js';
 
 // ---------- geometry (UVs in metres so the prototype grid reads at true scale) ----------
 function poly(G, pts, n) {
@@ -49,7 +52,7 @@ export const LEVEL_ITEMS = [
   ['prop.crate', 'Crate', 'Physics props', {}], ['prop.barrel', 'Barrel', 'Physics props', {}], ['prop.boulder', 'Boulder', 'Physics props', { r: 1.1 }],
   ['pickup.pistol', 'Pistol', 'Pickups', {}], ['pickup.rifle', 'Rifle', 'Pickups', {}], ['pickup.shotgun', 'Shotgun', 'Pickups', {}], ['pickup.health', 'Health', 'Pickups', {}], ['pickup.ammo', 'Ammo', 'Pickups', {}],
   ['actor.brawler', 'Brawler', 'Characters', {}], ['actor.heavy', 'Heavy', 'Characters', {}], ['actor.dummy', 'Training dummy', 'Characters', {}],
-  ['interact.door', 'Door', 'Interactive', {}], ['interact.chair', 'Chair', 'Interactive', {}], ['interact.drink', 'Drink', 'Interactive', {}], ['interact.parcel', 'Parcel', 'Interactive', {}],
+  ...HOME_ITEMS, ...RACE_ITEMS, ...NEON_ITEMS, ['interact.door', 'Door', 'Interactive', {}], ['interact.chair', 'Chair', 'Interactive', {}], ['interact.drink', 'Drink', 'Interactive', {}], ['interact.parcel', 'Parcel', 'Interactive', {}],
   ['spawn.player', 'Player start', 'Gameplay', {}], ['logic.zone', 'Trigger zone', 'Gameplay', {}], ['logic.mission', 'Mission', 'Gameplay', {}], ['vehicle.car', 'Car', 'Gameplay', { color: '#c0392b' }], ['light.point', 'Point light', 'Gameplay', { color: '#ffd9a0', intensity: 24 }],
 ];
 export const kindOf = id => id.split('.')[1];
@@ -96,8 +99,8 @@ export function registerLevelKit(E, { vec3, bad }) {
   });
   const simple = (name, make, meta = {}) => E.register(name, { ...meta, schema: meta.schema || [], build(rec, ctx) { const g = new THREE.Group(); const o = make(rec, ctx); g.add(o); if (o.userData.spin) g.userData.spin = o.userData.spin; return { object: g, colliders: () => [] }; } });
   const radius = [field('r', 'number', { min: 0.3, max: 3, default: 1.1, label: 'Radius', step: 0.1 })];
-  simple('prop.crate', (r, c) => { const m = makeCrateMesh(c.app.shared, 0.5); m.position.y = 0.5; return m; }, { label: 'Crate', category: 'Physics props', components: ['model', 'collider', 'rigidbody'] });
-  simple('prop.barrel', (r, c) => { const m = makeBarrelMesh(c.app.shared, 0.45); m.position.y = 0.5; return m; }, { label: 'Barrel', category: 'Physics props', components: ['model', 'collider', 'rigidbody'] });
+  simple('prop.crate', (r, c) => { const m = makeCrateMesh(c.app.shared, 0.5); m.position.y = 0.5; return m; }, { label: 'Crate', category: 'Physics props', components: ['model', 'collider', 'rigidbody', 'interaction'], affordances: () => [{ type: 'carry', anchor: [0, 0, 0], reach: 1.7, profile: { mass: 4, hands: 2, upright: false, fragile: false, height: 0.5, out: 1.0 } }] });
+  simple('prop.barrel', (r, c) => { const m = makeBarrelMesh(c.app.shared, 0.45); m.position.y = 0.5; return m; }, { label: 'Barrel', category: 'Physics props', components: ['model', 'collider', 'rigidbody', 'interaction'], affordances: () => [{ type: 'carry', anchor: [0, 0, 0], reach: 1.7, profile: { mass: 5, hands: 2, upright: true, fragile: false, height: 0.5, out: 0.92 } }] });
   simple('prop.boulder', (r, c) => { const m = makeBoulderMesh(c.app.shared, r.parameters.r, 11); m.position.y = r.parameters.r; return m; }, { label: 'Boulder', category: 'Physics props', components: ['model', 'collider', 'rigidbody'], schema: radius });
   for (const k of ['pistol', 'rifle', 'shotgun', 'health', 'ammo']) simple('pickup.' + k, () => pickupVisual(k), { label: k[0].toUpperCase() + k.slice(1), category: 'Pickups', components: GUNS[k] ? ['model', 'pickup', 'weapon'] : ['model', 'pickup'] });
   for (const k of ['brawler', 'heavy', 'dummy']) simple('actor.' + k, (r, c) => actorVisual(k, c.app.shared), { label: k[0].toUpperCase() + k.slice(1), category: 'Characters', components: ['model', 'character', 'health', 'ai'] });

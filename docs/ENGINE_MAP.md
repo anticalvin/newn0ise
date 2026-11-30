@@ -92,3 +92,6 @@ game.js            three hardcoded mini-games
 | workspace-ui.js | 30 KB | 1 |
 | world-modes.js | 6 KB | 1 |
 | world.js | 9 KB | 1 |
+
+## After Hours additions
+`drivefx.js` (skid marks, spray, tyre audio, driver HUD) · `nightlook.js` (reflection map, bloom, headlights, beams) · `intro.js` (camera fly-through) · `lift.js` + `prefabs/home.js` (residence) · `prefabs/race.js` + `race.js` + `aidriver.js` + `minimap.js` (racing) · `gamesave.js` (player progress, separate from the project) · `device.js` + `phone.js` (held handheld screen and its apps).

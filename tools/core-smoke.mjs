@@ -56,6 +56,7 @@ try{const sx=await import('./core-smoke-studio.mjs');extra=extra.concat(sx.tests
 try{const fl=await import('./core-smoke-firstlight.mjs');extra=extra.concat(fl.tests||[]);}catch(e){}
 try{const ch=await import('./core-smoke-character.mjs');extra=extra.concat(ch.tests||[]);}catch(e){}
 try{const ix=await import('./core-smoke-interact.mjs');extra=extra.concat(ix.tests||[]);}catch(e){console.error('interact tests failed to load:',e.message);}
+try{const ah=await import('./core-smoke-afterhours.mjs');extra=extra.concat(ah.tests||[]);}catch(e){console.error('after hours tests failed to load:',e.message);}
 for(const [n,u,b] of extra)T.push([n,u,b]);
 let fail=0;const base0={};
 for(const [name,url,body] of T){
