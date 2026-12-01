@@ -275,6 +275,7 @@ app.physicsYard = (cx = 0, cz = 8) => {
   return n;
 };
 async function start(choice) {
+  if (app.lv) app.lv.plan = null;
   if (choice === 'first-light') return app.firstLight.start();
   if (app.worldModes && app.worldModes[choice] && ['starter', 'sandbox', 'proving', 'photowalk'].includes(choice)) { app.worldModes[choice](); return; }
   if (choice === 'import') { app.worldModes.importWorld(); return; }

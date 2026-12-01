@@ -111,7 +111,7 @@ export class Combat {
     this.t += dt; const P = this.player; if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) this.combo.n = 0; }
     const live = this.a.mode === 'explore' && !this.a.ui.modalOpen();   // fighters hold still while you edit or a sheet is open
     for (const a of this.actors) { if (a.brain && P && live) { a.brain.update(dt, P); if (a.social) a.social.update(dt, P); } else if (a.brain) { a.intent.mx = a.intent.mz = 0; a.wantBlock = false; } if (a.brain) a.setBlock(a.wantBlock); a.step(dt, level); }
-    for (const e of this.enemies()) { if (e.state === 'dead' && this.t - (e.koAt || 0) > 5) { const h = e.home; e.respawn(h[0], h[1], h[2], h[3]); e.brain && (e.brain.aggro = false, e.brain.mode = 'idle'); } }
+    for (const e of this.enemies()) { if (e.state === 'dead' && !e.noRespawn && this.t - (e.koAt || 0) > 5) { const h = e.home; e.respawn(h[0], h[1], h[2], h[3]); e.brain && (e.brain.aggro = false, e.brain.mode = 'idle'); } }
     this.propDamage(dt);
     if (P && P.lock && (!P.lock.alive || P.lock.pos.distanceTo(P.pos) > 30)) P.lock = null;
     if (P) { P.faceTarget = !!P.lock; P.target = P.lock; if (P.lock) P.combatT = Math.max(P.combatT, 1); }

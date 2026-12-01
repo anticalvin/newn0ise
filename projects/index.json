@@ -1955,6 +1955,346 @@
    ],
    "about": "Fictional coastal district at night in the rain: 5,900 editable boxes as district clusters, three drivable cars. Press F near a car. Penthouse, lift, racing and phone are not wired yet.",
    "manifest": "projects/after-hours/project.n0project.json"
+  },
+  {
+   "id": "starter-fps",
+   "name": "Starter: first person",
+   "template": "fps",
+   "route": "blank",
+   "commands": [
+    {
+     "cmd": "environment.set",
+     "time": 15
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.block",
+     "position": [
+      0,
+      0,
+      -18
+     ],
+     "parameters": {
+      "size": [
+       36,
+       3,
+       1
+      ]
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.block",
+     "position": [
+      0,
+      0,
+      18
+     ],
+     "parameters": {
+      "size": [
+       36,
+       3,
+       1
+      ]
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.block",
+     "position": [
+      -18,
+      0,
+      0
+     ],
+     "parameters": {
+      "size": [
+       1,
+       3,
+       36
+      ]
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.block",
+     "position": [
+      18,
+      0,
+      0
+     ],
+     "parameters": {
+      "size": [
+       1,
+       3,
+       36
+      ]
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.pillar",
+     "position": [
+      -7,
+      0,
+      -4
+     ],
+     "parameters": {
+      "size": [
+       1.6,
+       2.4,
+       1.6
+      ]
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.pillar",
+     "position": [
+      7,
+      0,
+      -4
+     ],
+     "parameters": {
+      "size": [
+       1.6,
+       2.4,
+       1.6
+      ]
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.pillar",
+     "position": [
+      0,
+      0,
+      -10
+     ],
+     "parameters": {
+      "size": [
+       1.6,
+       2.4,
+       1.6
+      ]
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.pillar",
+     "position": [
+      -10,
+      0,
+      -12
+     ],
+     "parameters": {
+      "size": [
+       1.6,
+       2.4,
+       1.6
+      ]
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.pillar",
+     "position": [
+      10,
+      0,
+      -12
+     ],
+     "parameters": {
+      "size": [
+       1.6,
+       2.4,
+       1.6
+      ]
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.block",
+     "position": [
+      0,
+      0,
+      2
+     ],
+     "parameters": {
+      "size": [
+       6,
+       1.1,
+       1
+      ]
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "spawn.player",
+     "position": [
+      0,
+      0,
+      14
+     ],
+     "parameters": {},
+     "rotation": [
+      0,
+      3.141592653589793,
+      0
+     ]
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "pickup.pistol",
+     "position": [
+      -3,
+      0.3,
+      11
+     ],
+     "parameters": {},
+     "tags": [
+      "weapon"
+     ]
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "pickup.rifle",
+     "position": [
+      3,
+      0.3,
+      9
+     ],
+     "parameters": {},
+     "tags": [
+      "weapon"
+     ]
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "pickup.shotgun",
+     "position": [
+      0,
+      0.3,
+      6
+     ],
+     "parameters": {},
+     "tags": [
+      "weapon"
+     ]
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "pickup.ammo",
+     "position": [
+      -12,
+      0.3,
+      8
+     ],
+     "parameters": {}
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "pickup.ammo",
+     "position": [
+      12,
+      0.3,
+      8
+     ],
+     "parameters": {}
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "pickup.health",
+     "position": [
+      0,
+      0.3,
+      15.5
+     ],
+     "parameters": {}
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "actor.brawler",
+     "position": [
+      -10,
+      0,
+      -15
+     ],
+     "parameters": {},
+     "tags": [
+      "enemy"
+     ]
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "actor.brawler",
+     "position": [
+      10,
+      0,
+      -15
+     ],
+     "parameters": {},
+     "tags": [
+      "enemy"
+     ]
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "actor.brawler",
+     "position": [
+      0,
+      0,
+      -14
+     ],
+     "parameters": {},
+     "tags": [
+      "enemy"
+     ]
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "actor.heavy",
+     "position": [
+      -4,
+      0,
+      -8
+     ],
+     "parameters": {},
+     "tags": [
+      "enemy"
+     ]
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "logic.mission",
+     "position": [
+      0,
+      0,
+      16
+     ],
+     "parameters": {
+      "title": "Clear the range",
+      "limit": 150,
+      "autostart": true,
+      "rules": "[{\"when\":{\"event\":\"mission.started\"},\"then\":[{\"objective\":\"weapon\",\"text\":\"Pick up a weapon\"},{\"objective\":\"clear\",\"text\":\"Take down 4 fighters\"}]},{\"when\":{\"event\":\"interaction.picked\"},\"then\":[{\"done\":\"weapon\"}]},{\"when\":{\"event\":\"weapon.hit\"},\"then\":[{\"done\":\"weapon\"}]},{\"when\":{\"event\":\"actor.killed\",\"entity\":\"tag:enemy\"},\"then\":[{\"add\":\"down\"}]},{\"when\":{\"event\":\"actor.killed\",\"entity\":\"tag:enemy\"},\"if\":[{\"count\":\"down\",\"gte\":4}],\"then\":[{\"done\":\"clear\"},{\"complete\":\"Range cleared\"}]},{\"when\":{\"event\":\"player.killed\"},\"then\":[{\"fail\":\"You were taken down\"}]}]"
+     }
+    },
+    {
+     "cmd": "session.set",
+     "mode": "fps",
+     "loadout": []
+    },
+    {
+     "cmd": "level.play"
+    }
+   ],
+   "status": "experimental",
+   "systems": [
+    "physics",
+    "combat",
+    "weapons",
+    "rules"
+   ],
+   "about": "Walled range: three weapon pickups, four fighters, ammo and health, a timed mission. Starts in first person. Not rebindable yet.",
+   "manifest": "projects/starter-fps/project.n0project.json"
   }
  ]
 }

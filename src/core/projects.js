@@ -10,6 +10,7 @@ export function createProjects(app) {
   const core = app.core, P = { store };
   let registry = null;
   P.registry = async () => { if (registry) return registry; try { const r = await fetch('projects/index.json'); registry = r.ok ? (await r.json()).projects || [] : []; } catch (e) { registry = []; } return registry; };
+  P.starters = async () => { try { const r = await fetch('projects/starters.json'); return r.ok ? (await r.json()).starters || [] : []; } catch (e) { return []; } };
   P.list = async () => ({ ok: true, registry: await P.registry(), stored: await store.listProjects().catch(() => []) });
   // save the scene you are looking at into a named project (one scene called "main")
   P.save = async (name, id) => {

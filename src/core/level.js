@@ -8,6 +8,7 @@ import { clamp } from './util.js';
 import { InteractWorld } from './interact.js';
 import { RaceWorld } from './race.js';
 import { RuleWorld } from './rules.js';
+import { createFpsBridge } from './fpsplay.js';
 import { Social, Barks, LINES } from './npc.js';
 
 const D2R = Math.PI / 180;
@@ -41,7 +42,8 @@ export class Runtime {
     app.refreshColliders && app.refreshColliders();   // Play must see every entity's solids even if they were created before physics finished loading
     this.interact = new InteractWorld(app);   // affordances of every interactive entity; runtime state only, records untouched
     this.barks = new Barks(app); for (const e of this.actors) if (!e.dummy) e.social = new Social(app, e, this.interact, this.barks);   // fighters get needs, manners and moods (npc.js)
-    this.rules = new RuleWorld(app, this.interact); this.race = new RaceWorld(app);   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
+    this.rules = new RuleWorld(app, this.interact); this.race = new RaceWorld(app);
+    this.fps = null; { const plan = app.lv && app.lv.plan; if (plan && plan.mode === 'fps') { app.shooter.loadout = (plan.loadout || []).slice(); app.shooter.enter({ loadout: app.shooter.loadout }).catch(e => console.warn('fps', e)); this.fps = createFpsBridge(app, this, plan); } }   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
     const P = app.player; this.before = { spawn: app.spawn.slice() };
     if (spawn) { const [sx, sy, sz] = spawn.transform.position, sw = spawn.transform.rotation[1]; app.spawn = [sx, sz, sw, sy]; }
     else if (app.level) app.spawn = [0, 0, Math.PI, 0];
@@ -49,12 +51,13 @@ export class Runtime {
     P.lock = null; app.guns.reset();
   }
   step(dt) {
-    this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.rules.tick(dt); this.race.tick(dt); this.barks.update(dt);
+    this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.fps && this.fps.tick(); this.rules.tick(dt); this.race.tick(dt); this.barks.update(dt);
     for (const k of this.pick) {
       const s = k.o.userData.spin; if (s) { s.rotation.y += dt * 1.6; s.position.y = 0.7 + Math.sin(this.t * 2.2) * 0.08; }
       if (!k.on) { if (k.back && this.t > k.back) { k.on = true; k.o.visible = true; } continue; }
       if (!g) continue; const dx = P.pos.x - k.o.position.x, dz = P.pos.z - k.o.position.z; if (Math.hypot(dx, dz) > 1.1 || Math.abs(P.pos.y + 0.8 - (k.o.position.y + 0.7)) > 1.6) continue;
-      if (k.k === 'health') { if (P.hp >= P.maxHp) continue; P.hp = Math.min(P.maxHp, P.hp + 40); A.ui.toast('+40 health'); k.back = this.t + 18; }
+      if (this.fps) { if (!this.fps.give(k.k)) continue; k.back = k.k === 'health' || k.k === 'ammo' ? this.t + 18 : 0; }
+      else if (k.k === 'health') { if (P.hp >= P.maxHp) continue; P.hp = Math.min(P.maxHp, P.hp + 40); A.ui.toast('+40 health'); k.back = this.t + 18; }
       else if (k.k === 'ammo') { if (!Object.keys(A.guns.inv).length) continue; A.guns.addAmmo(1.5); A.ui.toast('Ammo'); k.back = this.t + 18; }
       else { const fresh = A.guns.give(k.k); A.ui.toast(fresh ? GUNS[k.k].name + ' picked up' : GUNS[k.k].name + ' ammo'); k.back = 0; }
       A.fx.play('pickup', 1); k.on = false; k.o.visible = false; A.fx.ring(k.o.position.x, k.o.position.y + 0.7, k.o.position.z, 1.1, 0xffe9b0);
@@ -62,14 +65,14 @@ export class Runtime {
     for (const b of this.props) if (b.body && b.p.y < -40) { b.body.setTranslation({ x: 0, y: 5, z: 0 }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   }
   dispose() {
-    const A = this.a; this.barks.dispose(); this.rules.dispose(); this.race.dispose(); this.interact.dispose(); A.grab.release(); A.seats.dispose(); A.driving = null; for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
+    const A = this.a; this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.race.dispose(); this.interact.dispose(); A.grab.release(); A.seats.dispose(); A.driving = null; for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
     for (const e of this.actors) A.combat.remove(e); for (const o of this.hidden) o.visible = true;
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }
 }
 
 export function createLevel(app) {
-  const guns = app.guns = new Guns(app), L = { rt: null, guns };
+  const guns = app.guns = new Guns(app), L = { rt: null, guns, plan: null };
   app.driving = null;
   L.play = () => { if (app.mode !== 'explore') app.setMode('explore'); };
   L.stop = () => { if (app.mode !== 'edit') app.setMode('edit'); };

@@ -64,6 +64,7 @@ export function createShooter(app) {
     S.reloading = 0; refreshHud();
   }
   S.equip = equip; S.WEAPONS = WEAPONS;
+  S.give = id => { if (!WEAPONS[id]) return false; const fresh = !S.loadout.includes(id); if (fresh) S.loadout.push(id); const A = S.ammo[id] = S.ammo[id] || { mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve }; if (!fresh) A.reserve += WEAPONS[id].mag * 2; if (fresh && (!model || S.loadout.length === 1)) equip(id); else refreshHud(); return fresh; };
 
   // ---- tracing ----
   const rc = new THREE.Raycaster(), o3 = new THREE.Vector3(), d3 = new THREE.Vector3();
@@ -153,7 +154,7 @@ export function createShooter(app) {
   // ---- lifecycle ----
   S.enter = async (opts = {}) => {
     if (S.active) return; S.loadout = opts.loadout || S.loadout; S.active = true; app.session.enter('fps'); S.fov0 = camera.fov; S.lp = 0; S.ammo = {}; S.shots = S.hits = 0; app.mode !== 'explore' && app.setMode('explore'); if (!hud.root) buildHud(); hud.root.classList.add('on'); app.character.root.visible = false;
-    app.post.set({ on: true }); app.post.overlay = vm; await equip(S.loadout[0]); app.ui.say('Shooting: WASD move · mouse look · click to aim', 5000);
+    app.post.set({ on: true }); app.post.overlay = vm; if (S.loadout.length) await equip(S.loadout[0]); app.ui.say('Shooting: WASD move · mouse look · click to aim', 5000);
   };
   function exit() { if (!S.active) return; S.active = false; app.session.leave('fps'); S.trigger = false; S.adsHold = false; if (document.pointerLockElement) document.exitPointerLock(); hud.root && hud.root.classList.remove('on'); app.character.root.visible = true; camera.fov = S.fov0; camera.updateProjectionMatrix(); app.post.set({ on: false }); app.post.overlay = null; if (app.game && app.game.active) app.game.stop(); }
   S.exit = exit;

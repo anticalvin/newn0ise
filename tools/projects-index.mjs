@@ -16,9 +16,12 @@ const SEEDS = [
 ];
 const ah = JSON.parse(fs.readFileSync('projects/after-hours/commands.json', 'utf8'));
 SEEDS.push(['after-hours', 'AFTER HOURS', 'driving', 'blank', 'experimental', ['physics', 'vehicle', 'character'], 'Fictional coastal district at night in the rain: 5,900 editable boxes as district clusters, three drivable cars. Press F near a car. Penthouse, lift, racing and phone are not wired yet.', ah]);
+const sf = JSON.parse(fs.readFileSync('projects/starter-fps/commands.json', 'utf8'));
+SEEDS.push(['starter-fps', 'Starter: first person', 'fps', 'blank', 'experimental', ['physics', 'combat', 'weapons', 'rules'], 'Walled range: three weapon pickups, four fighters, ammo and health, a timed mission. Starts in first person. Not rebindable yet.', sf]);
+const CHECKS = { 'starter-fps': ['boots', 'fps.pickup', 'fps.kill', 'fps.win'] };
 const out = [], files = {};
 for (const [id, name, template, route, status, systems, about, commands = []] of SEEDS) {
-  const m = { format: 'n0ise.project', version: 1, name, template, startScene: { route, commands }, scenes: [], assets: [], rules: {}, tests: { checks: ['boots'] }, seed: { status, systems, about } };
+  const m = { format: 'n0ise.project', version: 1, name, template, startScene: { route, commands }, scenes: [], assets: [], rules: {}, tests: { checks: CHECKS[id] || ['boots'] }, seed: { status, systems, about } };
   files[`projects/${id}/project.n0project.json`] = JSON.stringify(m, null, 1) + '\n';
   out.push({ id, name, template, route, commands, status, systems, about, manifest: `projects/${id}/project.n0project.json` });
 }
