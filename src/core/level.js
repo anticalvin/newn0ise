@@ -36,7 +36,7 @@ export class Runtime {
         const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r.transform.rotation[0], yaw, r.transform.rotation[2], 'YXZ')); if (b.body) b.body.setRotation(q, true); b.cq.copy(q); b.pq.copy(q); b.q.copy(q); b.fromEntity = r.id; const prt = E.rt.get(r.id); if (prt) { prt.liveObject = b.mesh; prt.liveBody = b; } this.props.push(b); }   // the interaction runtime moves the live body, not the hidden authored object
       else if (r.prefab.startsWith('actor.')) { o.visible = false; this.hidden.push(o); const e = app.combat.add(k, x, z, yaw, { y }); e.pos.y = y; e.prev.copy(e.pos); app.phys.teleport(e); e.fromEntity = r.id; this.actors.push(e); }
       else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
-      else if (r.prefab.startsWith('pickup.')) this.pick.push({ r, o, k, on: true, back: 0 });
+      else if (r.prefab.startsWith('pickup.')) this.pick.push({ r, o, k: r.prefab === 'pickup.weapon' ? r.parameters.def : k, on: true, back: 0 });
       else if (r.prefab === 'spawn.player') { spawn = r; o.visible = false; this.hidden.push(o); }
     }
     app.refreshColliders && app.refreshColliders();   // Play must see every entity's solids even if they were created before physics finished loading

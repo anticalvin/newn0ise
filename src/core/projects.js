@@ -24,8 +24,8 @@ export function createProjects(app) {
     app.ui.hideStart(); await app.start(seed.route); for (const c of seed.commands || []) core.exec(c); return { ok: true, msg: 'Opened seed project ' + seed.name };
   };
   P.remove = async id => { await store.deleteProject(id); return { ok: true, msg: 'Deleted ' + id }; };
-  P.exportZip = async id => { const p = await store.loadProject(id); if (!p) return { ok: false, msg: 'No saved project "' + id + '".' }; const bytes = store.exportZip(p); download(id + '.n0project', bytes, 'application/zip'); return { ok: true, bytes: bytes.length, msg: 'Exported ' + id + '.n0project (' + (bytes.length / 1024).toFixed(0) + ' KB)' }; };
-  P.importFile = async file => { const p = store.importZip(new Uint8Array(await file.arrayBuffer())); const id = await store.saveProject(p); return { ok: true, id, msg: 'Imported ' + p.manifest.name }; };
+  P.exportZip = async id => { const p = await store.loadProject(id); if (!p) return { ok: false, msg: 'No saved project "' + id + '".' }; const ids = new Set(); for (const d of Object.values(p.scenes || {})) { for (const e of d.entities || []) e.parameters && e.parameters.assetId && ids.add(e.parameters.assetId); for (const w of d.weapons || []) ids.add(w.asset); } const bytes = store.exportZip(p, app.importer.bundle(ids)); download(id + '.n0project', bytes, 'application/zip'); return { ok: true, bytes: bytes.length, msg: 'Exported ' + id + '.n0project (' + (bytes.length / 1024).toFixed(0) + ' KB)' }; };
+  P.importFile = async file => { const p = store.importZip(new Uint8Array(await file.arrayBuffer())); for (const x of p.assets || []) await app.importer.adopt(x.meta, x.bytes); const id = await store.saveProject(p); return { ok: true, id, msg: 'Imported ' + p.manifest.name }; };
 
   // ---- Export player: one self-contained HTML (runtime, wasm, scene, assets inlined) that runs offline with no editor ----
   P.exportPlayer = async (opt = {}) => {
@@ -35,8 +35,9 @@ export function createProjects(app) {
     const touch = await get('touch-guard.js'), files = {};
     const want = new Set(KENNEY); for (const u of opt.assets || []) want.add(u);
     if (opt.scene) for (const e of opt.scene.entities || []) { const id = e.parameters && e.parameters.assetId; if (id && app.assets.has(id)) { const m = app.assets.meta(id); if (m.url) want.add(m.url); } }
+    const imp = []; if (opt.scene) { const ids = new Set((opt.scene.entities || []).map(e => e.parameters && e.parameters.assetId).filter(Boolean)); for (const w of opt.scene.weapons || []) ids.add(w.asset); for (const x of app.importer.bundle(ids)) { files['imported/' + x.meta.id + '.glb'] = b64(x.bytes); imp.push(x.meta); } }
     for (const u of want) { try { files[u] = b64(await get(u, true)); } catch (e) { /* optional asset: the player runs without it */ } }
-    const player = { name: opt.name || app.name, scene: opt.scene || null, route: opt.route || null, commands: opt.commands || [], files: Object.keys(files) };
+    const player = { name: opt.name || app.name, scene: opt.scene || null, route: opt.route || null, commands: opt.commands || [], files: Object.keys(files), assets: imp };
     const shim = `window.__N0_PLAYER__=${JSON.stringify(player).replace(/</g, '\\u003c')};window.__N0_FILES__=${JSON.stringify(files)};(()=>{const of=window.fetch.bind(window),f=window.__N0_FILES__;window.fetch=(u,o)=>{const k=String(u).split('?')[0].replace(/^\\.\\//,'');if(f[k]){const s=atob(f[k]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return Promise.resolve(new Response(b,{status:200}));}return of(u,o);};})();`;
     html = html.replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/<link rel="stylesheet" href="[^"]+">\n?/g, '').replace('<script src="touch-guard.js"></script>', '<style>' + css.join('\n') + '</style><script>' + touch.replace(/<\/script/g, '<\\/script') + '</script>');
     const tag = /<script type="module" src="assets\/core\.js[^"]*"><\/script>/; if (!tag.test(html)) throw new Error('Could not inline the runtime (core.html changed shape).');

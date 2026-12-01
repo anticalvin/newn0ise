@@ -6,6 +6,7 @@ import { clamp } from './util.js';
 import { EntityError } from './entities.js';
 import { helpText } from './schema.js';
 import { checkRules, parseRules } from './rules.js';
+import { weapons as WDEF, FIELDS as WFIELDS, BUILTIN as WBUILTIN } from './weapondef.js';
 import { putAutosave, getAutosave } from './projectstore.js';
 import { COMMANDS as GEO_COMMANDS } from './geo/manager.js';
 
@@ -28,6 +29,12 @@ export const COMMANDS = {
   'entity.physics': '{id, mode:"dynamic"|"static", mass?:0.5..5000} → make one placed model (asset or primitive) a real rigid body you can shove, punch, shoot, grab and throw, or fix it in place again. Saves with the scene.',
   'physics.models': '{mode?:"dynamic"|"static"} → do that for every placed model at once. "dynamic" is the default.',
   'session.set': '{mode:"fps"|"default", loadout?:["pistol","rifle","shotgun","repeater"]} → how Play starts. "fps" puts Play in first person with fighters as shootable targets and weapon pickups going to the loadout (start empty-handed with loadout []). A project declares this once; a new scene resets it.',
+  'asset.import': '{id, name?, data?:base64 .glb | url?, license:"CC0"|"own"|..., licenseEvidence (required unless license is "own"), source?, height?:metres, collider?:"box"|"none", use?:"weapon"|"prop", at?} → Promise: a catalog asset from your own .glb. Persists in the browser and is embedded when you export. No licence, no import.',
+  'weapon.list': '{} → every weapon.def (built-in and created).',
+  'weapon.create': '{id, asset, name?, from?:"pistol"|"rifle"|"shotgun"|"repeater", stats?:{dmg,range,pellets,spread,rate,recoil,bloom,kick,mag,reserve,reload}} → a weapon from any catalog asset (asset.catalog), defaults copied from `from`. Undoable.',
+  'weapon.set': '{id, field, value} → change one field of a weapon.def (fields: ' + WFIELDS.join(', ') + '). Undoable.',
+  'weapon.give': '{actor?:"player", id} → put the weapon in the player\'s hands (first person loadout, or third-person inventory in Play).',
+  'weapon.place': '{id, at:[x,y,z]} → place a pickup.weapon for this def (entity.create under the hood).',
   'level.play': 'Start Play: a runtime is built from the placed entities (static pieces, dynamic props, fighters, pickups, cars, the player at spawn.player). Stop restores the editor untouched.',
   'level.stop': 'Stop Play and return to the editor. Runtime state never reaches the saved entities.',
   'level.new': '{} → an empty Blank level (grid floor, sky, nothing else).',
@@ -211,6 +218,12 @@ export class Core {
         }
         case 'rules.check': { let rules = c.rules; if (typeof rules === 'string') { try { rules = parseRules(rules); } catch (e) { return { ok: false, code: 'rules.invalid', msg: e.message, path: 'rules' }; } } const problems = checkRules(rules); return { ok: !problems.length, msg: problems.length ? problems[0] : 'Rules are valid', problems }; }
         case 'session.set': { const m = c.mode === 'fps' ? 'fps' : c.mode === 'default' || c.mode == null ? null : undefined; if (m === undefined) return { ok: false, code: 'session.mode', msg: 'mode must be "fps" or "default"', path: 'mode' }; a.lv.plan = m ? { mode: m, loadout: Array.isArray(c.loadout) ? c.loadout.map(String) : [] } : null; return { ok: true, msg: m ? 'Play will start in first person' : 'Play starts as usual' }; }
+        case 'asset.import': return a.importer.import(c).catch(e => ({ ok: false, code: e.code || 'asset.invalid', msg: e.message, path: e.path }));
+        case 'weapon.list': return { ok: true, msg: '', weapons: WDEF.list() };
+        case 'weapon.create': { let d; try { if (!c.asset || !a.assets.has(c.asset)) throw new Error('asset "' + (c.asset || '') + '" is not in the catalog. Run {"cmd":"asset.catalog","query":"blaster"}.'); if (WDEF.get(c.id)) throw new Error('weapon "' + c.id + '" already exists; use weapon.set.'); d = WDEF.create(c); } catch (e) { return { ok: false, code: 'weapon.invalid', msg: e.message, path: 'id' }; } this.push({ label: 'weapon.create ' + d.id, undo: () => WDEF.remove(d.id), redo: () => WDEF.put(d) }); return { ok: true, msg: 'Created weapon ' + d.id, weapon: d }; }
+        case 'weapon.set': { let old; try { old = WDEF.set(c.id, c.field, c.value); } catch (e) { return { ok: false, code: 'weapon.invalid', msg: e.message, path: 'field' }; } this.push({ label: 'weapon.set ' + c.id + '.' + c.field, undo: () => WDEF.set(c.id, c.field, old), redo: () => WDEF.set(c.id, c.field, c.value) }); return { ok: true, msg: c.id + '.' + c.field + ' set' }; }
+        case 'weapon.give': { const id = String(c.id || ''); if (!WDEF.get(id)) return { ok: false, code: 'weapon.unknown', msg: 'No weapon "' + id + '". Run {"cmd":"weapon.list"}.', path: 'id' }; if (c.actor && c.actor !== 'player') return { ok: false, code: 'weapon.actor', msg: 'Only the player can be given weapons for now (actor:"player").', path: 'actor' }; if (a.shooter.active) a.shooter.give(id); else if (a.lv.rt) a.guns.give(id); else return { ok: false, code: 'weapon.idle', msg: 'Start Play first (level.play).' }; return { ok: true, msg: 'Gave ' + id }; }
+        case 'weapon.place': { if (!WDEF.get(String(c.id || ''))) return { ok: false, code: 'weapon.unknown', msg: 'No weapon "' + c.id + '". Run {"cmd":"weapon.list"}.', path: 'id' }; if (!Array.isArray(c.at) || c.at.length !== 3) return { ok: false, code: 'weapon.at', msg: 'at must be [x, y, z]', path: 'at' }; return this.createEntity({ prefab: 'pickup.weapon', position: c.at, parameters: { def: c.id }, tags: ['weapon'] }, 'weapon.place'); }
         case 'level.play': a.lv.play(); return { ok: true, msg: 'Playing' };
         case 'level.stop': a.lv.stop(); return { ok: true, msg: 'Stopped' };
         case 'level.new': return this.exec({ cmd: 'scene.new', preset: 'blank' });
@@ -354,11 +367,12 @@ export class Core {
       level: !!a.level, boulders: a.boulders.items.filter(b => b.kind !== 'model').map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
       actors: a.combat.enemies().map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
       worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.entities.serialize(), assetsUsed: [...new Set(a.entities.serialize().filter(e => e.prefab === 'asset').map(e => e.parameters.assetId))],
-      player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
+      weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
   }
   async load(d) {
     this.checkScene(d);
-    const a = this.a; a.exitArena && a.exitArena(); const before = a.snapshot(); this.muted = true;   // a failed load puts the current scene back
+    const a = this.a; for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
+    a.exitArena && a.exitArena(); const before = a.snapshot(); this.muted = true;   // a failed load puts the current scene back
     try {
       await a.terrain.unpack(d.terrain); a.env.set(d.env || {}); a.name = d.name || (a.terrain.preset === 'blank' ? 'Blank island' : 'COAST_001');
       a.palms.items = (d.palms || []).map(([x, z, s, yaw]) => ({ x: +x, z: +z, s: +s, yaw: +yaw })); a.palms.rebuild();

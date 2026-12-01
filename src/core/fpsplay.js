@@ -5,7 +5,6 @@
 // Runtime state only: nothing here is written to the authored records, and dispose() undoes it all.
 import * as THREE from 'three';
 
-const KILLERS = new Set(['pistol', 'rifle', 'shotgun', 'repeater']);
 export function createFpsBridge(app, rt, plan) {
   const S = app.shooter, P = app.player, F = { targets: [], off: [] }, ev = (t, d) => app.events && app.events.emit(t, d);
   const hud = document.createElement('div'); hud.className = 'fps-hp'; hud.setAttribute('role', 'status');
@@ -24,7 +23,7 @@ export function createFpsBridge(app, rt, plan) {
   F.give = k => {
     if (k === 'health') { if (P.hp >= P.maxHp) return false; P.hp = Math.min(P.maxHp, P.hp + 40); app.ui.toast('+40 health'); return true; }
     if (k === 'ammo') { S.giveAmmo(1.5); app.ui.toast('Ammo'); return true; }
-    if (!KILLERS.has(k)) return false; const fresh = S.give(k); app.ui.toast(fresh ? S.WEAPONS[k].name + ' picked up' : S.WEAPONS[k].name + ' ammo'); return true;
+    if (!S.WEAPONS[k]) return false; const fresh = S.give(k); app.ui.toast(fresh ? S.WEAPONS[k].name + ' picked up' : S.WEAPONS[k].name + ' ammo'); return true;
   };
   F.tick = () => {
     for (const x of F.targets) if (!x.e.alive && !x.tg.dead) { x.tg.dead = true; ev('actor.killed', { entity: x.e.fromEntity }); }

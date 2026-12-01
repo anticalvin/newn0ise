@@ -34,6 +34,7 @@ export const kvPut = (k, v) => tx('readwrite', s => { s.put(v, k); });
 export const kvGet = k => tx('readonly', s => s.get(k));
 export const kvDel = k => tx('readwrite', s => { s.delete(k); });
 const keys = () => tx('readonly', s => s.getAllKeys());
+export const kvKeys = keys;
 
 export const putAutosave = doc => kvPut('autosave', { at: Date.now(), doc });
 export const getAutosave = async () => { const r = await kvGet('autosave'); return r ? r.doc : null; };
@@ -46,9 +47,10 @@ export const deleteProject = id => kvDel('project:' + id);
 export async function listProjects() { const ks = (await keys()).filter(k => String(k).startsWith('project:')), out = []; for (const k of ks) { const p = await kvGet(k); if (p) out.push({ id: p.id, name: p.manifest.name, template: p.manifest.template, scenes: Object.keys(p.scenes).length, updated: p.updated }); } return out.sort((a, b) => b.updated - a.updated); }
 
 // ---- .n0project (zip) ----
-export function exportZip(p) {
+export function exportZip(p, assets = []) {
   const files = { 'project.n0project.json': strToU8(JSON.stringify(p.manifest, null, 1)) };
   for (const [n, doc] of Object.entries(p.scenes || {})) files['scenes/' + n + '.json'] = strToU8(JSON.stringify(doc));
+  for (const x of assets) { files['assets/' + x.meta.id + '.glb'] = x.bytes; files['assets/' + x.meta.id + '.json'] = strToU8(JSON.stringify(x.meta)); }
   return zipSync(files, { level: 6 });
 }
 export function importZip(bytes) {
@@ -56,5 +58,6 @@ export function importZip(bytes) {
   const mf = files['project.n0project.json']; if (!mf) throw new Error('The file has no project.n0project.json.');
   const manifest = migrateManifest(JSON.parse(strFromU8(mf))), scenes = {};
   for (const [path, data] of Object.entries(files)) { const m = /^scenes\/(.+)\.json$/.exec(path); if (m) scenes[m[1]] = JSON.parse(strFromU8(data)); }
-  return { manifest, scenes };
+  const assets = []; for (const [path, data] of Object.entries(files)) { const m = /^assets\/(.+)\.json$/.exec(path); if (m && files['assets/' + m[1] + '.glb']) assets.push({ meta: JSON.parse(strFromU8(data)), bytes: files['assets/' + m[1] + '.glb'] }); }
+  return { manifest, scenes, assets };
 }

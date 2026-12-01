@@ -1,0 +1,207 @@
+# Making a game in Core (guide for people and agents)
+
+Everything is a command: `n0.exec({cmd, ...})` in the page (`core.html`), or the MCP bridge. Run `{"cmd":"describe"}` for the live command list; the tables at the bottom are generated from the code (`npm run docs:gamedev`).
+
+## Mental model
+1. **Entity**: plain JSON `{id, prefab, parent, transform, parameters, components, state, tags}`. Meshes and colliders are derived, never saved.
+2. **Prefab**: a recipe that builds an entity (`build.block`, `pickup.weapon`, `actor.brawler`, `logic.mission`). Parameters are validated by its schema.
+3. **Command**: the only way to change anything. One undo entry each. Errors say what went wrong and how to fix it.
+4. **Play**: `level.play` builds a runtime from the placed entities (fighters, pickups, cars, the player at `spawn.player`). Stop discards all runtime state; records are never written by Play.
+5. **Rules**: a `logic.mission` entity holds a JSON rule list `{when:{event,...}, if:[...], then:[...]}`. Missions can win, fail and time out.
+6. **Session mode**: `session.set {mode:"fps"}` makes Play start in first person (fighters become shootable, weapon pickups fill the loadout). Declare it once in the project.
+7. **Weapons**: `weapon.def` records (built-ins plus anything from `weapon.create`), read by both the first-person shooter and the third-person guns.
+8. **Project**: `projects/<id>/` seeds (`commands.json` replayed on open) and `.n0project` files. `projects/starters.json` lists the start-sheet tiles.
+Units: metres, rotation in radians in `rotation` (or `rotationDeg`), colours `#rrggbb`, `position` is the base of the object.
+
+## Recipes (copy and run)
+### 1. An FPS level from scratch
+```js
+const ex = c => n0.exec(c);
+ex({cmd:'scene.new', preset:'blank'});
+for (const [x,z,w,d] of [[0,-18,36,1],[0,18,36,1],[-18,0,1,36],[18,0,1,36]]) ex({cmd:'entity.create', prefab:'build.block', position:[x,0,z], parameters:{size:[w,3,d]}});
+ex({cmd:'entity.create', prefab:'spawn.player', position:[0,0,14], rotation:[0,Math.PI,0]});
+ex({cmd:'entity.create', prefab:'pickup.rifle', position:[3,0.3,9], tags:['weapon']});
+ex({cmd:'entity.create', prefab:'actor.brawler', position:[0,0,-14], tags:['enemy']});
+ex({cmd:'session.set', mode:'fps', loadout:[]});
+ex({cmd:'level.play'});
+```
+Or open the finished one: `await n0.exec({cmd:'project.open', id:'starter-fps'})` (`tools/starter-fps.mjs` generates it; tested by `npm run test:project starter-fps`).
+
+### 2. Import a GLB and make it a weapon
+```js
+await n0.exec({cmd:'asset.import', id:'laser', name:'Laser', data:'<base64 .glb>', license:'own', height:0.4, use:'weapon'});
+n0.exec({cmd:'weapon.set', id:'laser', field:'stats.dmg', value:40});
+n0.exec({cmd:'weapon.place', id:'laser', at:[3,0.3,3]});   // a pickup anyone can walk onto
+n0.exec({cmd:'weapon.give', id:'laser'});                  // or put it in the player's hands in Play
+```
+No licence, no import: pass `license` and `licenseEvidence` (a URL or note), or `license:"own"`. The bytes persist in the browser and ship in the Export player and `.n0project`. Tested in `tools/core-smoke-starters.mjs` (`import:`, `weapons:`).
+
+### 3. An enemy that patrols and chases
+`actor.brawler` and `actor.heavy` chase and fight when they notice you. `npc.*` commands (see the table) give them needs, moods and goals. Not covered by `test:project` yet; see `tools/core-smoke-npc` tests.
+
+### 4. A mission: kill 4, then win; or time out
+```js
+const rules = [
+ {when:{event:'mission.started'}, then:[{objective:'clear', text:'Take down 4 fighters'}]},
+ {when:{event:'actor.killed', entity:'tag:enemy'}, then:[{add:'down'}]},
+ {when:{event:'actor.killed', entity:'tag:enemy'}, if:[{count:'down', gte:4}], then:[{done:'clear'},{complete:'Range cleared'}]},
+ {when:{event:'player.killed'}, then:[{fail:'You were taken down'}]}];
+n0.exec({cmd:'entity.create', prefab:'logic.mission', position:[0,0,0], parameters:{title:'Clear the range', limit:150, autostart:true, rules:JSON.stringify(rules)}});
+```
+`limit` is seconds; reaching it fails the mission with "Time is up". Check rules with `{"cmd":"rules.check","rules":[...]}` before saving.
+
+### 5. A pickup and the ammo HUD
+`pickup.weapon {def}`, `pickup.ammo`, `pickup.health` are collected by walking into them. In first person the HUD shows magazine, reserve and a health bar.
+
+### 6. A driving race
+`race.gate` entities in order plus one `logic.race` give laps, countdown, wrong-way, results and AI drivers. See `projects/after-hours` and `tools/after-hours-race.mjs`. Not covered by `test:project` yet (`core-smoke-afterhours` covers it).
+
+### 7. Ship it
+```js
+await n0.exec({cmd:'project.save', name:'My game'});            // browser storage
+await n0.exec({cmd:'project.export', id:'my-game'});            // .n0project (scenes + imported models)
+await n0.exec({cmd:'project.exportPlayer'});                    // one HTML that runs offline
+```
+
+## Before you say done
+Status today, honestly. Not built: rebindable controls, pause menu, settings screen, loading screen, damage-direction indicator, screen shake on hit, footstep audio mix, a mobile performance budget check. Built: 60 Hz fixed step, hit markers, decals, tracers, mission HUD, result via mission panel, headshots. Use `render` and `describe` to look at what you made, and run the tests (`npm run test:project <id>`).
+
+## Pitfalls
+- Never edit saved JSON by hand when a command exists. Meshes are never saved.
+- `entity.create` rotation is radians; use `rotationDeg` for degrees.
+- Dummies cannot be killed (hp floors at 1); use brawlers or heavies as targets.
+- `weapon.create` needs an `asset` that exists (`asset.catalog`). Built-in weapons cannot be removed.
+- Open world and Interior starters are Planned; do not claim them.
+
+## Vocabulary (generated)
+<!-- GENERATED by node tools/docs-gamedev.mjs: do not edit between the markers -->
+### Commands (70)
+| cmd | arguments and result |
+|---|---|
+| scene.new | {preset:"blank"\|"coast", seed?:1..99999} → replace the whole scene. blank = the empty level space: a grid floor, a sky and one sun, nothing else (build a level, then Play). coast = the COAST_001 island. |
+| terrain.stroke | {tool:"${TOOLS.join('\|')}", center:[x,z], radius:1..${LIMITS.radius}, strength:0.05..1, duration:0.05..${LIMITS.strokeSeconds}, invert?} → one brush stroke. |
+| terrain.reset | {seed?, preset?:"blank"\|"coast"} → regenerate the terrain only; scenery stays. |
+| environment.set | {time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9} → any subset. water.set is the same command. |
+| scatter.add | {type?:"palm", center:[x,z], radius:2..60, count:1..60} → palms on dry land (max ${LIMITS.palms}). Generic prefab scatter is planned. |
+| scatter.erase | {center:[x,z], radius:1..60} → remove palms in range. |
+| boulder.drop | {x, z, kind?:"boulder"\|"crate"\|"barrel", radius?:0.3..3, height?:1..60} → drop a physics prop (max ${LIMITS.boulders}). Crates and barrels are lighter and can be grabbed, thrown and punched. |
+| entity.physics | {id, mode:"dynamic"\|"static", mass?:0.5..5000} → make one placed model (asset or primitive) a real rigid body you can shove, punch, shoot, grab and throw, or fix it in place again. Saves with the scene. |
+| physics.models | {mode?:"dynamic"\|"static"} → do that for every placed model at once. "dynamic" is the default. |
+| session.set | {mode:"fps"\|"default", loadout?:["pistol","rifle","shotgun","repeater"]} → how Play starts. "fps" puts Play in first person with fighters as shootable targets and weapon pickups going to the loadout (start empty-handed with loadout []). A project declares this once; a new scene resets it. |
+| asset.import | {id, name?, data?:base64 .glb \| url?, license:"CC0"\|"own"\|..., licenseEvidence (required unless license is "own"), source?, height?:metres, collider?:"box"\|"none", use?:"weapon"\|"prop", at?} → Promise: a catalog asset from your own .glb. Persists in the browser and is embedded when you export. No licence, no import. |
+| weapon.list | {} → every weapon.def (built-in and created). |
+| weapon.create | {id, asset, name?, from?:"pistol"\|"rifle"\|"shotgun"\|"repeater", stats?:{dmg,range,pellets,spread,rate,recoil,bloom,kick,mag,reserve,reload}} → a weapon from any catalog asset (asset.catalog), defaults copied from `from`. Undoable. |
+| weapon.set | {id, field, value} → change one field of a weapon.def (fields: ' + WFIELDS.join(', ') + '). Undoable. |
+| weapon.give | {actor?:"player", id} → put the weapon in the player's hands (first person loadout, or third-person inventory in Play). |
+| weapon.place | {id, at:[x,y,z]} → place a pickup.weapon for this def (entity.create under the hood). |
+| level.play | Start Play: a runtime is built from the placed entities (static pieces, dynamic props, fighters, pickups, cars, the player at spawn.player). Stop restores the editor untouched. |
+| level.stop | Stop Play and return to the editor. Runtime state never reaches the saved entities. |
+| level.new | {} → an empty Blank level (grid floor, sky, nothing else). |
+| level.sample | {} → place a small sample level (stairs, ramp, crates, pickups, fighters, a car) as one undo step. |
+| project.list | {} → Promise: the shipped seed projects and your saved projects. |
+| project.save | {name} → Promise: save the current scene as a named project (IndexedDB). |
+| project.open | {id} → Promise: open a saved or seed project. |
+| project.delete | {id} → Promise: delete a saved project. |
+| project.export | {id} → Promise: download a saved project as .n0project (zip). |
+| level.save | {} → the level as a .n0level.json document (n0ise.level v2: the entity records). |
+| level.load | {doc} → replace the entities with a .n0level.json document (v1 prototype files and v2). Fails with a list of what could not be placed. |
+| actor.spawn | {kind?:"brawler"\|"heavy"\|"dummy", x, z, yaw?} → a melee fighter (max ${LIMITS.fighters}). Fighters use the same body, controller and attacks as the player. |
+| actor.clear | {} → remove every fighter (the player stays). |
+| player.teleport | {x, z} → move the character. |
+| spawn.set | {x, z, yaw?} → where the character starts. With no x,z it uses the character’s current spot. |
+| world.import | {world:<.n0world object or JSON string>, at?:[x,z], name?} → validate with the shared n0world schema, then place its instances on a flat spot (or at). Returns the full report: placed count, repairs, and everything Core cannot do. Max ${LIMITS.worlds} worlds, ${LIMITS.worldInstances} instances each. |
+| world.remove | {index?} → remove an imported world (the last one by default). |
+| entity.create | {prefab:"prim.box"\|"prim.sphere"\|"prim.cylinder"\|"asset"\|"retail.convenience", id?, parent?, position:[x,y,z], rotation:[rx,ry,rz] in radians (or rotationDeg), scale, parameters:{...}, components:{collider:{type:"static"\|"none"}, render:{visible}}, tags?, state?} → a placed thing with a stable id. Errors carry {code, path}. |
+| entity.set | {id, position?, rotation?, rotationDeg?, scale?, parent?, parameters?, components?, state?, tags?} → change one entity. |
+| entity.remove | {id} → remove it and its children. |
+| entity.inspect | {id} → the record, bounds, instance and collider counts. |
+| entity.list | {} → every entity id with its prefab and position. |
+| asset.catalog | {query?, tags?, category?, limit?} → searchable catalog with size, triangle count and licence for each asset. |
+| asset.inspect | {id} → full record: licence evidence, anchors, bounds. |
+| asset.place | {assetId, at?:[x,z] (put on the ground) or position:[x,y,z], rotationDeg?, scale?, id?} → an entity from a catalog asset. Unknown ids fail with code asset.unknown. |
+| prefab.build | {type:"retail.convenience", id?, seed?, parameters?:{width 8..24, depth 6..16, height 2.4..5, stock 0..1, condition:"new"\|"worn", wallColor}, at?:[x,z], yaw?} → an editable store: walls with a door and windows, shelves, a counter and thousands of stocked product instances. Same record, same result. |
+| store.door | {id?, open?:boolean} → open, close or toggle the store door. |
+| product.take | {id?, key?} → pick up a product (by key, or the nearest to the player). Saved with the scene. |
+| product.return | {id?, key?} → put a product back (the last one taken by default). |
+| interact.discover | {actor?:"player"\|actorId} → what that actor can do right now (Play only): [{entity, type, verb, available, reason}]. |
+| interact.perform | {entity, type:"open"\|"sit"\|"stand"\|"carry"\|"place"\|"consume", actor?} → run an affordance for the player or any fighter. Same path the Use key takes. Fails with interact.range / interact.busy and says why. |
+| interact.use | {} → what the Use button does: take the nearest product, or toggle the nearest door. |
+| mission.list | {} → the state of every mission in the running scene (Play only): status, flags, counters, objectives, seconds. |
+| mission.start | {mission?:id\|title} → (re)start a mission that is not running. Missions with autostart begin with Play. |
+| look.set | {night?:bool, floor?:0..2, hemi?:0..2, bloom?:0..2, threshold?:0..1} → the night look: light floor for reflections, bloom, headlights after dusk, visible beams in rain. Off in every other project. |
+| weather.set | {rain:0..1} → target rain; wetness follows (wet roads, grip, spray, rain sound). Project commands can set it so a scene starts raining. |
+| intro.set | {keys:[{t, pos:[x,y,z], look:[x,y,z], fov?}]} → store an intro fly-through (at least two keys). intro.play runs it; any key or tap skips. |
+| intro.play | {} → play the stored intro camera path, then hand control back. |
+| race.state | {} → the running race: state, racers, laps, results. Play only. |
+| race.start | {} → start the countdown (the player must be in a car). AI drivers are created from the logic.race entity. |
+| race.reset | {} → stop the race and remove AI cars. |
+| race.respawn | {} → put the player car back on the road at the last checkpoint (the R key). |
+| save.get | {path?} → read the game save (wallet, vehicles, phone, race.best, stats). Separate from the project; Stop never changes it. |
+| save.set | {path, value} → write the game save, e.g. phone.volume. |
+| save.reset | {} → wipe the game save for this project. |
+| phone.open | {app?: messages\|map\|music\|weather\|wallet\|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only. |
+| phone.close | {} → put the phone away. |
+| phone.state | {} → open?, current app, wallet, messages, vehicles owned, odometers, photo count. |
+| phone.message | {from, text} → deliver a message to the phone (stored in the game save). |
+| rules.emit | {event, data?} → publish an event on the bus (like a trigger would) so rules react to it. Play only. |
+| rules.check | {rules:[...]\|string} → check a rule list without running it. Returns the problems in plain words. |
+| npc.greet | {} → the player says hello to the nearest NPC in front (Play only). Rude NPCs answer badly; a third hello makes them hostile. Key G. |
+| npc.insult | {} → the player insults the nearest NPC in front. They turn hostile at once. Key V. |
+| npc.state | {} → every NPC: mood, current goal, needs, what it is carrying or sitting on (Play only). |
+
+### Prefabs (44)
+| prefab | palette category |
+|---|---|
+| actor.brawler | - |
+| actor.dummy | - |
+| actor.heavy | - |
+| asset | - |
+| district.building | District |
+| district.cluster | Interiors |
+| district.junction | District |
+| district.neon | District |
+| district.promenade | District |
+| district.road | District |
+| district.room | Interiors |
+| district.scatter | District |
+| district.slab | District |
+| district.streetline | District |
+| district.tower | District |
+| home.bed | Home |
+| home.lift | Home |
+| home.shutter | Home |
+| home.sofa | Home |
+| home.tv | Home |
+| home.wardrobe | Home |
+| interact.chair | Interactive |
+| interact.door | Interactive |
+| interact.drink | Interactive |
+| interact.parcel | Interactive |
+| light.point | Gameplay |
+| logic.mission | Gameplay |
+| logic.race | Racing |
+| logic.zone | Gameplay |
+| pickup.ammo | - |
+| pickup.health | - |
+| pickup.pistol | - |
+| pickup.rifle | - |
+| pickup.shotgun | - |
+| pickup.weapon | Pickups |
+| prim.box | - |
+| prim.cylinder | - |
+| prim.sphere | - |
+| prop.barrel | Physics props |
+| prop.boulder | Physics props |
+| prop.crate | Physics props |
+| race.gate | Racing |
+| spawn.player | Gameplay |
+| vehicle.car | Gameplay |
+
+### Rule conditions, actions and events
+- Conditions: flag, count, mission, objective, inZone, not
+- Actions: set, add, say, objective, done, complete, fail, emit, timer, lock, unlock
+- Events seen in the code: actor.killed, mission.objective, mission.objective.done, mission.started, npc.calmed, npc.goal, npc.hostile, npc.said, player.killed, race.checkpoint, race.countdown, race.finished, race.lap, race.ready, race.reset, race.respawn, race.results, race.reward, race.started, race.wrongway, time.advanced, timer, weapon.fired, weapon.hit, zone.enter, zone.exit
+
+### weapon.def fields settable with weapon.set
+stats.dmg, stats.range, stats.pellets, stats.spread, fire.rate, fire.spread, fire.recoil, fire.bloom, fire.kick, ammo.mag, ammo.reserve, ammo.reload, ads.amount, ads.fov, len, grip.fp.scale, muzzle, sight, grip.fp.pos, grip.fp.rot, name, asset, fire.mode, sounds.fire, sounds.synth
+<!-- /GENERATED -->
