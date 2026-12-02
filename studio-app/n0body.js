@@ -129,7 +129,8 @@ const N0body = (() => {
 
   /* ---------- instance ---------- */
   const TRANSIENT = new Set(['CURIOUS', 'FOCUS', 'EXCITED', 'SHY', 'DISSOLVE', 'GLITCH']);
-  const REACTIONS = { layer: 'CURIOUS', near: 'CURIOUS', gesture: 'FOCUS', save: 'EXCITED', export: 'EXCITED', deselect: 'SHY', delete: 'DISSOLVE', undo: 'GLITCH', redo: 'GLITCH', warning: 'GLITCH', motion: 'DREAM' };
+  const CAPTIONS = { layer: 'New layer. Nice.', select: 'Looking at that one.', tool: 'Switching tools.', gesture: 'Watching you work.', colour: 'Ooh, colour.', transform: 'Moving things around.', save: 'Saved. Breathe.', export: 'Exported. Off it goes.', deselect: 'Nothing selected.', delete: 'Gone.', undo: 'Rewinding.', redo: 'Fast forward.', warning: 'Something looks off.', motion: 'Dreaming in motion.', 'motion-stop': 'Motion stopped.', near: 'Hello.', idle: 'Zzz.', graph: 'Wiring things up.', path: 'Careful curves.' };
+  const REACTIONS = { select: 'CURIOUS', tool: 'FOCUS', colour: 'EXCITED', transform: 'FOCUS', graph: 'FOCUS', path: 'FOCUS', layer: 'CURIOUS', near: 'CURIOUS', gesture: 'FOCUS', save: 'EXCITED', export: 'EXCITED', deselect: 'SHY', delete: 'DISSOLVE', undo: 'GLITCH', redo: 'GLITCH', warning: 'GLITCH', motion: 'DREAM' };
   const DEFAULTS = { effect: 'DITHER', grain: 45, flow: 45, depth: 65, crt: false, reverse: false, calm: false, reacts: true };
 
   function create(cfg) {
@@ -198,16 +199,18 @@ const N0body = (() => {
       cfg.onMood?.(m);
       still();
     }
-    /* host events. Debounced to one mood change per 1.2 s; ignored while Reacts is off or you picked a mood yourself. */
-    function react(event) {
+    /* host events. Debounced to one mood change per 0.7 s (the caption updates every time); ignored while Reacts is off or you picked a mood yourself. */
+    function react(event, note) {
       if (destroyed || !o.reacts) return;
       const now = performance.now();
+      const cap = note || CAPTIONS[event];
+      if (cap && event !== 'near') cfg.onNote?.(cap, event);
       if (event === 'motion') { motionOn = true; }
       if (event === 'motion-stop') { motionOn = false; if (S.mood === 'DREAM' && !manual) setMoodInternal('IDLE', false); return; }
       if (event !== 'idle') lastActivity = now;
       if (manual) return;
       const mood = event === 'idle' ? 'SLEEP' : REACTIONS[event];
-      if (!mood || mood === S.mood || now - lastReact < 1200) return;
+      if (!mood || mood === S.mood || now - lastReact < 700) return;
       if (S.mood === 'DREAM' && motionOn && event !== 'delete' && event !== 'warning') return;
       lastReact = now;
       setMoodInternal(mood, false);

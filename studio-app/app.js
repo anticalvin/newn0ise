@@ -164,6 +164,7 @@
 
   function select(ids) {
     if (!ids.length && selection.length) n0react('deselect');
+    else if (ids.length && ids.join() !== selection.join()) { const l = doc.layers.find(x => x.id === ids[0]); n0react('select', ids.length > 1 ? `${ids.length} layers selected.` : l ? `Looking at ${l.name || l.type}.` : undefined); }
     selection = ids;
     editAnchors = false;
     if (graph.selection) graph.clear();
@@ -367,7 +368,7 @@
       value:ctl.current(),
       onBegin() { before = ctl.direct ? null : capture(); },
       onPreview(c) { ctl.apply(c); if (!ctl.direct) schedule(); },
-      onCommit(c) { if (before) finish(before); before = null; rememberColor(c); ctl.paintBar(); },
+      onCommit(c) { if (before) finish(before); before = null; rememberColor(c); ctl.paintBar(); n0react('colour', `Ooh, ${String(c).toLowerCase()}.`); },
       onPaint:c => ctl.showChip(c),
       saved:() => doc.swatches || [], recent:recentColors, photo:photoColours, used:usedColours, background:docBackground,
       onSave:c => ctl.saveSwatch(c),
@@ -778,7 +779,7 @@
         const m = ev.shiftKey ? 10 : ev.altKey ? .1 : 1, v = clamp(Math.round((v0+dx*m)*100)/100,f.min,f.max);
         f.set(l,v,snap); input.value = round(f.get(l)); schedule(); drawOverlay();
       };
-      const up = () => { label.removeEventListener('pointermove',move); label.removeEventListener('pointerup',up); label.removeEventListener('pointercancel',up); if (moved) finish(before); };
+      const up = () => { label.removeEventListener('pointermove',move); label.removeEventListener('pointerup',up); label.removeEventListener('pointercancel',up); if (moved) { finish(before); n0react('transform', `${label.textContent.trim()} ${round(f.get(l))}.`); } };
       label.addEventListener('pointermove',move); label.addEventListener('pointerup',up); label.addEventListener('pointercancel',up);
     });
   }
@@ -1204,6 +1205,7 @@
   function setTool(next) {
     if (tool === 'pen' && next !== 'pen') { pen = []; hover = null; }
     if (next !== 'select' && next !== 'direct') editAnchors = false;
+    if (next !== tool) n0react('tool', next === 'select' ? 'Back to select.' : `${next} tool. Let's go.`);
     tool = next;
     pickArmed = false; hudKey = '';
     stage.dataset.tool = tool;
