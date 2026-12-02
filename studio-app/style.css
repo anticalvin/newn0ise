@@ -622,3 +622,25 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .curve-note{margin:0;text-align:center}
 
 .procpreview{align-self:flex-start}
+
+/* File / Edit / Image / Layer menu bar (desktop). On phones the same commands sit at the top of the ··· menu. */
+.menubar{display:flex;align-items:center;gap:2px;margin-right:auto;margin-left:18px}
+.menubar button{height:32px;padding:0 11px;border-radius:8px;color:var(--ink);font-size:13px}
+.menubar button:hover,.menubar button:focus-visible{background:#2c2d2e}
+@media(max-width:680px){.menubar{display:none}}
+
+/* shared adjustment control: slider + exact number + range + reset (adjust.js). Used by adjustment layers and Graph nodes. */
+.adjctl{display:grid;gap:4px;margin-bottom:12px}
+.adjctl-head{display:flex;align-items:baseline;gap:8px}
+.adjctl-head .fieldlabel{flex:1}
+.adjctl-range{font-size:10.5px;font-variant-numeric:tabular-nums}
+.adjctl-reset{font-size:11px;color:var(--muted);padding:0 4px;min-height:24px;border-radius:6px}
+.adjctl-reset:disabled{opacity:.35;cursor:default}
+.adjctl-reset:not(:disabled):hover{color:var(--ink);background:#2c2d2e}
+.adjctl-row{display:flex;align-items:center;gap:10px}
+.adjctl-row .slider{flex:1;min-width:0;min-height:32px}
+.adjctl-num{width:74px;flex:none;text-align:right;font-variant-numeric:tabular-nums;padding:7px 8px}
+@media(pointer:coarse){.adjctl-reset{min-height:44px;padding:0 10px}.adjctl-num{min-height:44px}.adjctl-row .slider{min-height:44px}}
+.adj-actions{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.adj-actions .softbtn{flex:1;min-height:40px;touch-action:none;user-select:none;-webkit-user-select:none}
+.adj-actions .softbtn[aria-pressed=true]{background:var(--accent);color:#161615}

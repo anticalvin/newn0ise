@@ -82,14 +82,16 @@ const StudioProcUI = (() => {
       const numbers = g.nodes.filter(m => P.isNum(m.type) && m.id !== n.id);
       const layers = ctx.layers?.() || [], here = layer.id;
       for (const p of def.params) {
-        const row = el(p.t === 'curve' ? 'div' : 'label',{className:'procrow'}); row.append(el('span',{textContent:p.label}));
+        const row = el(p.t === 'curve' || p.t === 'num' ? 'div' : 'label',{className:'procrow'}); if (p.t !== 'num') row.append(el('span',{textContent:p.label}));
         if (p.t === 'num') {
-          const bound = n.bind[p.k],out = el('output',{textContent:(+n.params[p.k]).toFixed(p.step < .1 ? 2 : 1)}),input = el('input',{type:'range',min:p.min,max:p.max,step:p.step,value:n.params[p.k],disabled:!!bound,ariaLabel:p.label});
-          input.oninput = () => { n.params[p.k] = +input.value; out.textContent = (+input.value).toFixed(p.step < .1 ? 2 : 1); ctx.live(); };
-          input.onchange = () => edit(() => { n.params[p.k] = +input.value; });
+          /* the same slider + exact numeric entry + range + reset as an adjustment layer; one undo step per drag or entry */
+          const bound = n.bind[p.k]; let bef = null;
+          const ctl = StudioAdjust.control(p,{value:+n.params[p.k],disabled:!!bound,
+            onLive:v => { if (!bef) bef = ctx.begin(); n.params[p.k] = v; ctx.live(); },
+            onCommit:v => { n.params[p.k] = v; if (bef) { ctx.end(bef); bef = null; } draw(); }});
           const drive = el('select',{className:'field',ariaLabel:'Drive '+p.label}); drive.append(el('option',{value:'',textContent:'Fixed'})); for (const m of numbers) drive.append(el('option',{value:m.id,textContent:'← '+P.NODES[m.type].label,selected:bound === m.id}));
           drive.onchange = () => edit(() => { if (!drive.value) P.unbind(g,n.id,p.k); else { const e = P.bind(g,drive.value,n.id,p.k); if (e) ctx.notice(e); } });
-          const top = el('div',{className:'procnum'},input,out); row.append(top); if (numbers.length || bound) row.append(drive);
+          row.append(ctl.el); if (numbers.length || bound) row.append(drive);
         } else if (p.t === 'layer') {
           const kinds = P.LAYER_KINDS[p.kinds] || P.LAYER_KINDS.raster, s = el('select',{className:'field',ariaLabel:p.label}); s.append(el('option',{value:'',textContent:'Choose a layer…'}));
           const cur2 = n.params[p.k]; if (cur2 && !layers.some(l => l.id === cur2)) s.append(el('option',{value:cur2,textContent:'(deleted layer)',selected:true}));

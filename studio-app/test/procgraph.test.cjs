@@ -4,7 +4,7 @@ const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
 const src = f => readFileSync(join(__dirname,'..',f),'utf8');
-const G = runInNewContext(src('curves.js')+'\n'+src('procgraph.js')+'\nStudioProc');
+const G = runInNewContext(['curves','adjust','looks','lutlib','procgraph'].map(n => src(n+'.js')).join('\n')+'\nStudioProc');
 const plain = v => JSON.parse(JSON.stringify(v));
 const mean = a => { let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i]; return s/(a.length/4); };
 const diff = (a,b) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i]-b[i]); return s/(a.length/4); };

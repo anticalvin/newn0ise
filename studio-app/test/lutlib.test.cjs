@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
-const L = runInNewContext(['looks','lutlib'].map(n => readFileSync(join(__dirname,'..',n+'.js'),'utf8')).join('\n')+'\n;({L:StudioLutLib,K:StudioLooks})');
+const L = runInNewContext(['curves','adjust','looks','lutlib'].map(n => readFileSync(join(__dirname,'..',n+'.js'),'utf8')).join('\n')+'\n;({L:StudioLutLib,K:StudioLooks})');
 const {L:Lib,K} = L;
 test('there are many looks in several groups, with unique names',() => {
   assert.ok(Lib.list.length >= 50,'got '+Lib.list.length); assert.ok([...Lib.groups().keys()].length >= 5);

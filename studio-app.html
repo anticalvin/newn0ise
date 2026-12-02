@@ -10,6 +10,7 @@
   <script defer src="studio-app/vendor/fabric.js"></script>
   <script defer src="studio-app/graph-model.js"></script>
   <script defer src="studio-app/curves.js"></script>
+  <script defer src="studio-app/adjust.js"></script>
   <script defer src="studio-app/looks.js"></script>
   <script defer src="studio-app/lutlib.js"></script>
   <script defer src="studio-app/document.js"></script>
@@ -41,6 +42,9 @@
 <div class="app">
   <header class="top">
     <a class="brand" href="index.html" aria-label="n0ise homepage">n0ise <small>/ studio</small></a>
+    <nav class="menubar" id="menubar" aria-label="Studio commands">
+      <button type="button" data-menu="File" aria-haspopup="dialog">File</button><button type="button" data-menu="Edit" aria-haspopup="dialog">Edit</button><button type="button" data-menu="Image" aria-haspopup="dialog">Image</button><button type="button" data-menu="Layer" aria-haspopup="dialog">Layer</button>
+    </nav>
     <div class="topright">
       <button class="iconbtn" id="undo" aria-label="Undo" title="Undo (Ctrl/⌘ Z)">↶</button>
       <button class="iconbtn" id="redo" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)">↷</button>

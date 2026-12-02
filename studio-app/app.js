@@ -688,13 +688,11 @@
       change(() => { delete l.crop; });
     }));
     if (l.type === 'adjustment') {
-      const a = l.adj || {kind:'look'}, set = (key,min,max) => field(({black:'Black point',white:'White point',gamma:'Gamma',level:'Level',levels:'Levels'})[key],'range',a[key],v => { a[key] = v; },{min,max});
-      if (a.kind === 'levels') context.append(set('black',0,254),set('gamma',.1,4),set('white',1,255));
-      else if (a.kind === 'threshold') context.append(set('level',0,255));
-      else if (a.kind === 'posterize') context.append(set('levels',2,32));
-      else if (a.kind === 'curves') { const host = document.createElement('div'); host.dataset.sect = 'type'; let before = null;
+      const a = l.adj || {kind:'look'};
+      if (a.kind === 'curves') { const host = document.createElement('div'); host.dataset.sect = 'type'; let before = null;
         StudioCurves.editor(host,{value:a.curves,onLive:c => { if (!before) before = capture(); a.curves = c; schedule(); },onCommit:c => { a.curves = c; if (before) { finish(before); before = null; } else schedule(); contextKey = ''; }});
-        context.append(host); }
+        context.append(host,...adjustmentFooter(l)); }
+      else if (a.kind !== 'look' && StudioAdjust.def(a.kind)) context.append(...adjustmentControls(l),...adjustmentFooter(l));
       else context.append(...lookControls(l));
     } else if (l.type !== 'crt' && l.type !== 'background') context.append(...lookControls(l));
     for (const n of context.querySelectorAll(':scope > [data-look]')) n.dataset.sect = 'effects';
@@ -726,6 +724,10 @@
     }
     $('typeTitle').textContent = title;
     $('sType').hidden = !context.children.length;
+    /* an adjustment is all its own controls: they lead the inspector and Transform (it always covers the canvas) steps aside */
+    const scroll = $('inspScroll'), type = $('sType'), isAdj = l?.type === 'adjustment';
+    if (isAdj) { if (scroll.firstElementChild !== type) { type._home = type._home || type.nextElementSibling; scroll.prepend(type); } $('sTransform').hidden = true; }
+    else if (type._home && scroll.firstElementChild === type) { scroll.insertBefore(type,type._home); }
     $('sEffects').hidden = !l || l.locked || view === 'spatial' || ['background','crt'].includes(l.type) && !fx.children.length;
     $('addEffectBtn').hidden = !l || !compatible(l);
     if (!appearance.children.length) appearance.hidden = true; else appearance.hidden = false;
@@ -790,6 +792,54 @@
   /* Looks: filters, LUTs and code over a layer (looks.js). One look is plain JSON so people and AI can both edit it. */
   const lookOf = l => l.look ?? StudioLooks.blank();
   const lookSet = (l,fn) => { const k = lookOf(l); fn(k); if (StudioLooks.isPlain(k) && l.type !== 'adjustment') delete l.look; else l.look = k; contextKey = ''; };
+  /* ---- adjustment layers: controls come from the shared catalogue (adjust.js), the same ones Graph uses ---- */
+  function adjustmentControls(l) {
+    const a = l.adj, kind = a.kind, out = []; let before = null;
+    const begin = () => { if (!before) before = capture(); };
+    const end = () => { if (before) { const b = before; before = null; finish(b); } contextKey = ''; };
+    for (const p of StudioAdjust.def(kind).params) {
+      if (p.t === 'num') out.push(StudioAdjust.control(p,{value:a[p.k],
+        onLive:v => { begin(); a[p.k] = v; Object.assign(a,StudioAdjust.normalize(kind,a)); schedule(); },onCommit:v => { a[p.k] = v; Object.assign(a,StudioAdjust.normalize(kind,a)); end(); }}).el);
+      else if (p.t === 'lut') {
+        const names = StudioLutLib.list, own = a.lut && !names.some(e => e.name === a.lut.name);
+        out.push(field('Look','select',own ? '__own' : (a.lut?.name || StudioAdjust.LUT_NONE),v => {
+          if (v === '__own') return;
+          change(() => { a.lut = {name:v,cube:StudioLutLib.cube(v)}; contextKey = ''; });
+        },{choices:[...(own ? [['__own','Loaded: '+a.lut.name]] : []),...names.map(e => [e.name,e.group+' · '+e.name])]}),
+          action('Load LUT (.cube)',() => adjustmentLutFile(l)));
+      }
+    }
+    return out;
+  }
+  function adjustmentLutFile(l) {
+    const input = Object.assign(document.createElement('input'),{type:'file',accept:'.cube,text/plain'});
+    input.onchange = async () => {
+      const file = input.files[0]; if (!file) return;
+      try {
+        if (file.size > 3e6) throw new Error('This LUT is larger than 3 MB. Export a 33-point .cube.');
+        const cube = await file.text(); StudioLooks.cube(cube);
+        change(() => { l.adj.lut = {name:file.name.replace(/\.cube$/i,'').slice(0,80),cube}; contextKey = ''; });
+        notice('LUT loaded.');
+      } catch (e) { notice(e.message || 'This file is not a .cube LUT.'); }
+    };
+    input.click();
+  }
+  /* Reset restores the adjustment's defaults as one undo step. Hold Compare to see the picture without it: nothing is recorded in history. */
+  function adjustmentFooter(l) {
+    const row = document.createElement('div'); row.className = 'adj-actions';
+    const compare = action('Hold to compare',() => {}); compare.classList.add('adj-compare'); compare.title = 'Hold to see the picture without this adjustment';
+    let held = false, was = true;
+    const hold = on => { if (on === held) return; held = on; const cur = doc.layers.find(x => x.id === l.id); if (!cur) return; if (on) { was = cur.visible; cur.visible = false; } else cur.visible = was; compare.setAttribute('aria-pressed',String(on)); schedule(); };
+    compare.onclick = null; compare.setAttribute('aria-pressed','false');
+    compare.addEventListener('pointerdown',e => { e.preventDefault(); try { compare.setPointerCapture(e.pointerId); } catch {} hold(true); });
+    for (const ev of ['pointerup','pointercancel','lostpointercapture','blur']) compare.addEventListener(ev,() => hold(false));
+    compare.addEventListener('keydown',e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(true); } });
+    compare.addEventListener('keyup',e => { if (e.key === ' ' || e.key === 'Enter') hold(false); });
+    const reset = action('Reset adjustment',() => change(() => { l.adj = {kind:l.adj.kind,...StudioAdjust.defaults(l.adj.kind)}; contextKey = ''; }));
+    reset.disabled = JSON.stringify(StudioAdjust.normalize(l.adj.kind,l.adj)) === JSON.stringify(StudioAdjust.defaults(l.adj.kind));
+    row.append(compare,reset);
+    return [row];
+  }
   function lookControls(l) {
     const k = lookOf(l), out = [];
     const head = Object.assign(document.createElement('span'),{className:'fieldlabel',textContent:'LOOK'});
@@ -2762,6 +2812,7 @@
   });
 
   $('menu').onclick = () => menu('Studio',[
+    ...Object.keys(commandMenus()).map(g => [g+' ▸',() => openCommandMenu(g)]),
     ['New composition…',newProject],
     ['Open project…',() => replaceDocument(() => $('openFile').click())],
     ['Save project',save],
@@ -2867,27 +2918,131 @@
     zl.onclick = () => { zoomLocked = !zoomLocked; try { localStorage.setItem('n0ise.zoomlock',zoomLocked?'1':'0'); } catch {} paintZl(); notice(zoomLocked ? 'Viewport locked' : 'Viewport unlocked'); };
     window.n0iseViewport = {get locked() { return zoomLocked; },get zoom() { return zoom; },get pan() { return {...pan}; },get fitted() { return fitted; },toggleLock: () => zl.click(),fit};
     paintZl(); }
-  /* the plus above the layers: blank layer, adjustment layers, then everything else */
+  /* ---- empty layer, merge and flatten ---- */
+  /* A new layer is a genuinely empty raster: a fully transparent PNG at document size. It adds no visible pixels. Solid colour is a separate action. */
+  let blankSrc = '';
+  const blankPng = (w,h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.toDataURL('image/png'); };
+  async function addEmptyLayer() {
+    const [w,h] = dims(); blankSrc = blankPng(w,h);
+    try { await R.image(blankSrc).ready; } catch { notice('Could not create an empty layer at this size.'); return; }
+    const n = doc.layers.filter(l => /^Layer \d+$/.test(l.name || '')).length+1;
+    add('image',{name:'Layer '+n,src:blankSrc,width:w,height:h,x:0,y:0});
+    notice('Empty layer added. Drawing tools still create vector strokes on their own layers.');
+  }
+  const unbakeable = new Set(['scene','video','crt']);
+  /* Draw the given layers (top first) into one document-sized PNG, using the same compositor as the canvas and export. */
+  async function bakeLayers(list) {
+    const bad = list.find(l => unbakeable.has(l.type));
+    if (bad) throw Error((bad.name || bad.type)+' is a '+({scene:'3D',video:'video',crt:'CRT'})[bad.type]+' layer. Merging it is not supported yet: hide it first, or send the artwork to its own tool.');
+    /* a plain pass-through graph: the document-wide effect chain stays live on the composite and is not baked in twice */
+    const tmp = {...copy({ratio:doc.ratio,size:doc.size,time:doc.time}),layers:copy(list),graph:{nodes:[{id:'source',type:'source',x:0,y:0},{id:'output',type:'output',x:1,y:0}],edges:[{from:'source',to:'output'}]}};
+    await R.prepare(tmp);
+    const [w,h] = dims(), cv = document.createElement('canvas');
+    R.draw(cv,tmp,null,1);
+    return {src:cv.toDataURL('image/png'),w,h};
+  }
+  let merging = false;
+  async function mergeLayers(kind) {
+    if (merging || gesture) return; merging = true;
+    try {
+      const L = doc.layers, vis = L.filter(l => l.visible);
+      let take, name, keepStyle = null, insertAt, drop;
+      if (kind === 'down') {
+        const l = activeLayer(), i = l ? L.indexOf(l) : -1, below = L[i+1];
+        if (!l || selection.length !== 1) throw Error('Select one layer to merge down.');
+        if (!below) throw Error('There is no layer below to merge into.');
+        if (!l.visible || !below.visible) throw Error('Show both layers to merge them.');
+        if (below.type === 'adjustment') throw Error('Merge down needs a picture layer below, not an adjustment layer.');
+        take = [l,{...below,opacity:100,blend:'source-over'}]; name = below.name; keepStyle = {opacity:below.opacity,blend:below.blend}; insertAt = i; drop = [l,below];
+      } else {
+        if (vis.length < 2 && kind === 'visible') throw Error('Show at least two layers to merge them.');
+        if (!vis.length) throw Error('There are no visible layers.');
+        take = vis; name = kind === 'flatten' ? 'Flattened' : 'Merged'; insertAt = L.indexOf(vis[0]); drop = kind === 'flatten' ? [...L] : vis;
+      }
+      if (kind === 'flatten') {
+        const hidden = L.filter(l => !l.visible).length;
+        if (hidden && !await new Promise(res => { menu('Flatten image',[[`Flatten and discard ${hidden} hidden layer${hidden > 1 ? 's' : ''}`,() => res(true)],['Keep hidden layers (merge visible only)',() => { drop = vis; res(true); }]],'Cancel'); $('modal').addEventListener('close',() => res(false),{once:true}); })) return;
+      }
+      const baked = await bakeLayers(take);
+      await R.image(baked.src).ready;
+      const timed = take.some(l => l.start !== undefined && l.dur !== undefined);
+      change(() => {
+        const merged = build('image',{name,src:baked.src,width:baked.w,height:baked.h,x:0,y:0,...keepStyle});
+        const at = Math.min(...drop.map(l => doc.layers.findIndex(x => x.id === l.id)).filter(i => i >= 0),insertAt);
+        doc.layers = doc.layers.filter(x => !drop.some(d => d.id === x.id));
+        doc.layers.splice(Math.max(0,at),0,merged);
+        selection = [merged.id]; contextKey = '';
+      });
+      notice((kind === 'down' ? 'Merged down' : kind === 'visible' ? 'Merged visible layers' : 'Flattened')+(timed ? ' at the current frame. Timing was baked.' : '. Undo restores the layers.'));
+    } catch (e) { notice(e.message || 'Could not merge these layers.'); }
+    finally { merging = false; }
+  }
+
+  /* ---- File / Edit / Image / Layer: the same commands on a desktop menu bar and, compactly, in the phone menu ---- */
   function addAdjustment(name,adj,look) { add('adjustment',{name,adj,look:{...StudioLooks.blank(),...look}}); }
+  const kindAdjustment = (kind,extra = {}) => addAdjustment(StudioAdjust.def(kind).label,{kind,...StudioAdjust.defaults(kind),...extra});
+  const adjustmentEntries = () => [
+    ['Filter',() => addAdjustment('Filter',{kind:'look'},{preset:'film'})],
+    ['Brightness / contrast',() => addAdjustment('Brightness / contrast',{kind:'look'},{brightness:110,contrast:115})],
+    ['Hue / saturation',() => addAdjustment('Hue / saturation',{kind:'look'},{hue:20,saturate:130})],
+    ['Curves',() => kindAdjustment('curves')],
+    ['Levels',() => kindAdjustment('levels')],
+    ['Color lookup',() => kindAdjustment('lut',{lut:{name:StudioLutLib.list[1].name,cube:StudioLutLib.cube(StudioLutLib.list[1].name)}})],
+    ['Threshold',() => kindAdjustment('threshold')],
+    ['Posterize',() => kindAdjustment('posterize')],
+    ['Black and white',() => addAdjustment('Black and white',{kind:'look'},{preset:'mono'})],
+    ['Invert',() => addAdjustment('Invert',{kind:'look'},{preset:'invert'})]
+  ];
+  const addSolid = () => { const [w,h] = dims(); add('shape',{name:'Solid colour',shape:'rectangle',width:w,height:h,x:0,y:0,fill:paintColor,stroke:paintColor,strokeWidth:0}); };
   function openLayerMenu() {
     if (view === 'graph' || view === 'spatial') setView('canvas');
-    const [w,h] = dims();
     menu('New layer',[
-      ['Blank layer',() => add('shape',{name:'Blank layer',shape:'rectangle',width:w,height:h,x:0,y:0,strokeWidth:0})],
-      ['Solid colour',() => add('shape',{name:'Solid colour',shape:'rectangle',width:w,height:h,x:0,y:0,fill:paintColor,stroke:paintColor,strokeWidth:0})],
+      ['Empty layer (transparent)',addEmptyLayer],
+      ['Solid colour',addSolid],
       ['Procedural graph…',() => menu('Procedural graph',[['Mixed-media poster (photo + shape mask)',addPosterGraph],...Object.keys(StudioProc.templates).map(k => [k,() => addProcGraph(k)]),['Empty graph',() => addProcGraph(null)]])],
-      ['Filter',() => addAdjustment('Filter',{kind:'look'},{preset:'film'})],
-      ['Brightness / contrast',() => addAdjustment('Brightness / contrast',{kind:'look'},{brightness:110,contrast:115})],
-      ['Hue / saturation',() => addAdjustment('Hue / saturation',{kind:'look'},{hue:20,saturate:130})],
-      ['Curves',() => addAdjustment('Curves',{kind:'curves',curves:StudioCurves.identity()})],
-      ['Levels',() => addAdjustment('Levels',{kind:'levels',black:12,white:243,gamma:1})],
-      ['Threshold',() => addAdjustment('Threshold',{kind:'threshold',level:128})],
-      ['Posterize',() => addAdjustment('Posterize',{kind:'posterize',levels:5})],
-      ['Black and white',() => addAdjustment('Black and white',{kind:'look'},{preset:'mono'})],
-      ['Invert',() => addAdjustment('Invert',{kind:'look'},{preset:'invert'})],
+      ...adjustmentEntries(),
       ['More: import, shapes, 3D…',openAdd]
     ]);
   }
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl+';
+  const commandMenus = () => ({
+    File:[
+      ['New composition…',newProject],
+      ['Open project…',() => replaceDocument(() => $('openFile').click())],
+      ['Save project (editable)',save],
+      ['Import image…',() => $('imageFile').click()],
+      ['Export…',exportOptions],
+      ['Download PNG',downloadPNG],
+      ['Download SVG',downloadSVG]
+    ],
+    Edit:[
+      [`Undo  ${mod}Z`,() => traverse('undo')],
+      [`Redo  ${mod}Shift+Z`,() => traverse('redo')],
+      [`Duplicate layers  ${mod}J`,duplicateLayers],
+      [`Select all  ${mod}A`,() => select(doc.layers.filter(l => l.visible).map(l => l.id))],
+      [`Deselect  ${mod}D`,() => select([])],
+      ['Delete selected layers',remove]
+    ],
+    Image:[
+      ['Adjustments (adds an adjustment layer)…',() => menu('Adjustments',adjustmentEntries())],
+      ['Canvas size and artboards…',openArtboards],
+      ['Mode and colour profile: not available yet',() => notice('Image mode and colour profiles arrive in the next update. Studio works in RGB with sRGB today.')]
+    ],
+    Layer:[
+      ['New empty layer',addEmptyLayer],
+      ['New solid colour layer',addSolid],
+      ['New adjustment layer…',() => menu('New adjustment layer',adjustmentEntries())],
+      ['More layer types…',openLayerMenu],
+      [`Duplicate  ${mod}J`,duplicateLayers],
+      ['Merge down',() => mergeLayers('down')],
+      ['Merge visible',() => mergeLayers('visible')],
+      ['Flatten image (bakes layers into one)',() => mergeLayers('flatten')],
+      ['Delete',remove]
+    ]
+  });
+  const openCommandMenu = name => { if (gesture) return; menu(name,commandMenus()[name]); };
+  window.n0iseCommands = {menus:() => Object.fromEntries(Object.entries(commandMenus()).map(([k,v]) => [k,v.map(e => e[0])])),run:(group,label) => commandMenus()[group]?.find(e => e[0].startsWith(label))?.[1]()};
+  for (const b of all('#menubar [data-menu]')) b.onclick = () => openCommandMenu(b.dataset.menu);
   $('addLayer').onclick = openLayerMenu;
   $('addLayer').title = $('addLayer').ariaLabel = 'New layer';
   $('moveUp').onclick = () => reorder(-1);
@@ -3281,6 +3436,7 @@
     get tool() { return tool; }, get selection() { return [...selection]; }, get inspectorBuilds() { return inspectorBuilds; },
     get layers() { return doc.layers.map(l => ({id:l.id,type:l.type,name:l.name})); },
     get n0body() { return n0body; },
+    select(ids) { select(ids); },
     layer(id) { const l = doc.layers.find(x => x.id === id); return l ? JSON.parse(JSON.stringify(l)) : null; },
     proc(id) { const st = R.procStatus(id || doc.layers.find(x => x.type === 'procgraph')?.id); return st ? {size:st.size,mode:st.mode,errors:[...st.errors.values()],warnings:st.warnings} : null; },
     get dims() { return dims(); }, get lastExport() { return lastExport; }

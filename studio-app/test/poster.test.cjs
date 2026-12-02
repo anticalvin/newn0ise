@@ -5,7 +5,7 @@ const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
 const src = f => readFileSync(join(__dirname,'..',f),'utf8');
-const ctx = runInNewContext(src('curves.js')+'\n'+src('procgraph.js')+'\n({StudioCurves,StudioProc})');
+const ctx = runInNewContext(['curves','adjust','looks','lutlib','procgraph'].map(n => src(n+'.js')).join('\n')+'\n({StudioCurves,StudioProc})');
 const {StudioCurves:C,StudioProc:G} = ctx;
 const plain = v => JSON.parse(JSON.stringify(v));
 

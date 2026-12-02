@@ -64,6 +64,7 @@ const StudioProc = (() => {
     curve: (k,label) => ({k,label,def:() => StudioCurves.identity(),t:'curve'})
   };
   const LAYER_KINDS = {image:['image'],video:['video'],raster:['image','video','shape','path','brush','text','procedure','gradient','procgraph','background'],mask:['shape','path','brush','text','procedure','image','gradient']};
+  const adjustNode = (kind,c,params) => { const {w,h,p} = c,src = c.img.input; if (!src) return frame(w,h); return StudioAdjust.apply(kind,new Uint8ClampedArray(src),params,p.amount); };
   const NODES = {
     time: N('Time','Modulation',{},[P.num('scale','Speed',-8,8,1),P.num('offset','Offset',-100,100,0,.1),P.num('wrap','Wrap at (s, 0 = never)',0,60,0,.5)],{out:'number',dynamic:true,
       value:(c) => { let v = c.t*c.p.scale+c.p.offset; if (c.p.wrap > 0) v = ((v%c.p.wrap)+c.p.wrap)%c.p.wrap/c.p.wrap; return v; }}),
@@ -182,6 +183,11 @@ const StudioProc = (() => {
       post:(c,plane) => { const {w,h,p} = c; let m = plane; const r = Math.round(p.feather/100*Math.min(w,h)); if (r >= 1) m = blurPlane(m,w,h,r); if (p.invert) { m = new Uint8ClampedArray(m); for (let i = 0; i < m.length; i++) m[i] = 255-m[i]; } return m; }}),
     curves: N('Curves','Modify',{input:'image'},[P.curve('curve','Curve'),P.num('amount','Amount',0,1,1)],{out:'image',
       run:(c) => { const {w,h,p} = c,src = c.img.input; if (!src) return frame(w,h); const o = StudioCurves.apply(src,p.curve); if (p.amount >= 1) return o; for (let i = 0; i < o.length; i += 4) for (let k = 0; k < 3; k++) o[i+k] = lerp(src[i+k],o[i+k],p.amount); return o; }}),
+    /* shared adjustments (adjust.js): same parameters, defaults and maths as the adjustment layers in Layers */
+    levels: N('Levels','Modify',{input:'image'},[...StudioAdjust.defs.levels.params.map(q => ({...q})),P.num('amount','Amount',0,1,1)],{out:'image',run:(c) => adjustNode('levels',c,c.p)}),
+    posterize: N('Posterize','Modify',{input:'image'},[...StudioAdjust.defs.posterize.params.map(q => ({...q})),P.num('amount','Amount',0,1,1)],{out:'image',run:(c) => adjustNode('posterize',c,c.p)}),
+    lut: N('Color lookup','Modify',{input:'image'},[P.sel('look','Film look',typeof StudioLutLib !== 'undefined' ? StudioLutLib.list.map(e => e.name) : [StudioAdjust.LUT_NONE],StudioAdjust.LUT_NONE),P.num('amount','Amount',0,1,1)],{out:'image',
+      run:(c) => adjustNode('lut',c,{lut:{name:c.p.look,cube:StudioLutLib.cube(c.p.look)},amount:100})}),
     composite: N('Composite','Combine',{base:'image',top:'image',mask:'mask'},[P.sel('mode','Mode',['normal','add','multiply','screen','difference','overlay'],'normal'),P.num('amount','Amount',0,1,1)],{out:'image',optional:['mask'],
       run:(c) => {
         const {w,h,p} = c,A = c.img.base,B = c.img.top,M = c.mask.mask; if (!A && !B) return frame(w,h); if (!B) return new Uint8ClampedArray(A); const o = frame(w,h);
