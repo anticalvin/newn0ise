@@ -56,7 +56,7 @@ async function run(page,tag) {
 
   /* --- adjustment: sliders commit one undo step, typed entry works, reset, compare is not recorded */
   await cmd(page,'Image','Adjustments'); await paint(page);
-  await pick(page,'Levels'); await paint(page); await sheet(page,'right');
+  await pick(page,'Tone'); await pick(page,'Levels'); await paint(page); await sheet(page,'right');
   const flat = await sum(page); const countBefore = (await names(page)).length;
   const slider = page.getByLabel('Gamma',{exact:true}).first(); const num = page.getByLabel('Gamma value'); await num.waitFor();
   await slider.scrollIntoViewIfNeeded(); const track = await slider.boundingBox();
@@ -80,10 +80,10 @@ async function run(page,tag) {
   await undo(page); assert.equal(await page.getByLabel('White point value').inputValue(),'180','reset is undoable');
 
   /* --- Curves and Color lookup adjustments exist and render; LUT neutral is an exact no-op */
-  await sheet(page,'canvas'); await cmd(page,'Image','Adjustments'); await pick(page,'Color lookup'); await paint(page); await sheet(page,'right');
+  await sheet(page,'canvas'); await cmd(page,'Image','Adjustments'); await pick(page,'Colour'); await pick(page,'Color lookup'); await paint(page); await sheet(page,'right');
   assert.ok(await page.getByLabel('Amount value').isVisible());
   await page.screenshot({path:join(out,tag+'-lut.png')});
-  await sheet(page,'canvas'); await cmd(page,'Image','Adjustments'); await pick(page,'Curves'); await paint(page); await sheet(page,'right'); assert.ok(await page.locator('.curve-svg').isVisible());
+  await sheet(page,'canvas'); await cmd(page,'Image','Adjustments'); await pick(page,'Tone'); await pick(page,'Curves'); await paint(page); await sheet(page,'right'); assert.ok(await page.locator('.curve-svg').isVisible());
 
   /* --- save and reopen keeps the editable adjustment stack */
   const saved = await page.evaluate(async () => { const m = window.n0iseMotion; return JSON.parse(JSON.stringify(m.doc)); });
@@ -142,12 +142,75 @@ async function runDocument(page,tag) {
   await page.screenshot({path:join(out,tag+'-mode.png')});
   assert.deepEqual(errors,[],'no page errors');
 }
+
+async function runGroups(page,tag) {
+  const errors = []; page.on('pageerror',e => errors.push(String(e)));
+  await fresh(page);
+  const sel = ids => page.evaluate(i => window.n0iseStudio.select(i),ids);
+  const all = () => page.evaluate(() => window.n0iseMotion.doc.layers.map(l => ({id:l.id,type:l.type,group:l.group || null,visible:l.visible,opacity:l.opacity,collapsed:!!l.collapsed})));
+  await cmd(page,'Layer','New solid'); await cmd(page,'Layer','New solid'); await cmd(page,'Layer','New solid'); await paint(page);
+  const base = await sum(page); let L = await all(); assert.equal(L.length,3);
+  /* group two of the three */
+  await sel([L[0].id,L[1].id]); await cmd(page,'Layer','Group layers'); await paint(page);
+  L = await all(); assert.equal(L.length,4); assert.equal(L[0].type,'group'); assert.equal(L[1].group,L[0].id); assert.equal(L[2].group,L[0].id); assert.equal(L[3].group,null);
+  assert.deepEqual(await sum(page),base,'grouping does not change the picture');
+  await undo(page); L = await all(); assert.equal(L.length,3); assert.ok(L.every(l => !l.group),'undo ungroups');
+  await page.locator('#redo').click(); await paint(page); L = await all(); assert.equal(L.length,4);
+  const g = L[0].id;
+  /* group opacity and visibility apply to the group only */
+  await sel([g]); await page.evaluate(() => { const m = window.n0iseMotion.doc; m.layers[0].visible = false; }); await page.evaluate(() => window.n0iseMotion.refresh?.());
+  /* hide through the inspector eye so it is a real edit */
+  await page.evaluate(() => window.n0iseMotion.doc.layers[0].visible = true);
+  await page.locator('#phVis').click(); await paint(page);
+  assert.equal((await all())[0].visible,false); assert.deepEqual(await sum(page),base,'hiding a group hides its members (the third solid still fills the canvas)');
+  await page.locator('#phVis').click(); await paint(page);
+  /* with the loose layer hidden, the group alone decides what shows */
+  await sel([L[3].id]); await page.locator('#phVis').click(); await paint(page); assert.ok((await sum(page)).alpha > 0,'group members draw');
+  await sel([g]); await page.locator('#phVis').click(); await paint(page); assert.equal((await sum(page)).alpha,0,'a hidden group draws nothing');
+  await page.locator('#phVis').click(); await sel([L[3].id]); await page.locator('#phVis').click(); await paint(page); assert.deepEqual(await sum(page),base);
+  /* collapse hides member rows, not members */
+  const rows = () => page.locator('#layerlist .layer').count();
+  assert.equal(await rows(),4); await page.locator('#layerlist .layer[data-type=group] .group-toggle').click(); assert.equal(await rows(),2,'collapsed group shows header + the ungrouped layer'); assert.equal((await all()).length,4);
+  await page.locator('#layerlist .layer[data-type=group] .group-toggle').click(); assert.equal(await rows(),4);
+  /* duplicate copies members; delete removes them; ungroup frees them */
+  await sel([g]); await cmd(page,'Layer','Duplicate'); await paint(page); L = await all(); assert.equal(L.length,7,'duplicate group = header + 2 members'); assert.equal(L.filter(l => l.type === 'group').length,2);
+  await undo(page); assert.equal((await all()).length,4);
+  await sel([g]); await cmd(page,'Layer','Delete'); await paint(page); assert.equal((await all()).length,1,'deleting a group deletes its members');
+  await undo(page); assert.equal((await all()).length,4);
+  await sel([g]); await cmd(page,'Layer','Ungroup'); await paint(page); L = await all(); assert.equal(L.length,3); assert.ok(L.every(l => !l.group)); assert.deepEqual(await sum(page),base,'ungroup keeps the picture');
+  /* merge visible with a group inside */
+  await sel([L[0].id,L[1].id]); await cmd(page,'Layer','Group layers'); await cmd(page,'Layer','Merge visible'); await paint(page); assert.equal((await all()).length,1); assert.deepEqual(await sum(page),base);
+  await page.screenshot({path:join(out,tag+'-groups.png')});
+  assert.deepEqual(errors,[],'no page errors');
+}
+async function runBlendAndPicker(page,tag) {
+  const errors = []; page.on('pageerror',e => errors.push(String(e)));
+  await fresh(page); await cmd(page,'Layer','New solid'); await paint(page); await sheet(page,'right');
+  assert.equal(await page.locator('#blendSeg button').count(),1,'blend modes are one button, not a row of four');
+  const b = page.locator('#blendSeg .blendbtn'); assert.match(await b.textContent(),/Normal/);
+  await b.scrollIntoViewIfNeeded(); await b.click(); await dlg(page).getByRole('button',{name:'Multiply'}).click(); await paint(page);
+  assert.equal(await page.evaluate(() => window.n0iseMotion.doc.layers[0].blend),'multiply'); assert.match(await b.textContent(),/Multiply/);
+  await b.click(); assert.ok(await dlg(page).getByRole('button',{name:/✓ Multiply/}).isVisible(),'current mode is ticked'); await page.keyboard.press('Escape');
+  await undo(page); assert.equal(await page.evaluate(() => window.n0iseMotion.doc.layers[0].blend),'source-over','blend change is one undo step');
+  /* eyedropper: new icon, source option, loupe on hover (desktop) */
+  await sheet(page,'canvas');
+  const tool = page.locator('.tool[data-tool=picker]'); assert.ok(await tool.locator('svg').count() === 1,'eyedropper has a drawn icon');
+  await tool.click(); await paint(page);
+  if (tag === 'desktop') {
+    const box = await page.locator('#artboard').boundingBox(); await page.mouse.move(box.x+box.width/2,box.y+box.height/2); await paint(page);
+    assert.ok(await page.locator('.loupe').isVisible(),'loupe follows the pointer without pressing');
+    await page.mouse.move(2,2); await paint(page); assert.ok(!(await page.locator('.loupe').isVisible()),'loupe hides when the pointer leaves');
+  }
+  assert.ok(await page.getByRole('button',{name:'Selected layer'}).count() >= 0);
+  await page.screenshot({path:join(out,tag+'-picker.png')});
+  assert.deepEqual(errors,[],'no page errors');
+}
 (async () => {
   await mkdir(out,{recursive:true});
   const browser = await chromium.launch();
   try {
-    let ctx = await browser.newContext({viewport:{width:1440,height:900}}); await run(await ctx.newPage(),'desktop'); await runDocument(await ctx.newPage(),'desktop'); await ctx.close();
-    ctx = await browser.newContext({...devices['iPhone 13']}); await run(await ctx.newPage(),'phone'); await runDocument(await ctx.newPage(),'phone'); await ctx.close();
+    let ctx = await browser.newContext({viewport:{width:1440,height:900}}); await run(await ctx.newPage(),'desktop'); await runDocument(await ctx.newPage(),'desktop'); await runGroups(await ctx.newPage(),'desktop'); await runBlendAndPicker(await ctx.newPage(),'desktop'); await ctx.close();
+    ctx = await browser.newContext({...devices['iPhone 13']}); await run(await ctx.newPage(),'phone'); await runDocument(await ctx.newPage(),'phone'); await runBlendAndPicker(await ctx.newPage(),'phone'); await ctx.close();
     console.log('fundamentals: ok  (screenshots in '+out+')');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

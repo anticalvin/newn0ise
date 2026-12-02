@@ -89,6 +89,8 @@
   function compatible(l) {
     return !!gpu && selection.length === 1 && l?.visible && !l.locked && (l.type !== 'scene' || gpu.supportedAsset(l.asset));
   }
+  /* a layer is on screen when it is visible and, if it is in a group, the group is visible too */
+  const shown = l => l.visible && (!l.group || doc.layers.find(h => h.id === l.group)?.visible !== false);
   const visibleSelection = () => selected().filter(l => l.visible && !l.locked);
   const dims = () => dimensions(doc);
   const round = n => Math.round(n*100)/100;
@@ -121,6 +123,7 @@
     },2000);
   }
   function finish(before) {
+    doc.layers = StudioDocument.repairGroups(doc.layers);
     hubAuto();
     stack.push(before);
     revision++;
@@ -183,7 +186,7 @@
     list.replaceChildren();
     $('railtitle').textContent = rail.toUpperCase();
     stateButtons('[data-rail]',rail,'rail');
-    const glyphs = {scene:'◉',shape:'□',image:'▧',brush:'✎',path:'◇',text:'T',crt:'≋',gradient:'◒',procedure:'◎',video:'▶',adjustment:'◐'};
+    const glyphs = {scene:'◉',shape:'□',image:'▧',brush:'✎',path:'◇',text:'T',crt:'≋',gradient:'◒',procedure:'◎',video:'▶',adjustment:'◐',group:'▤'};
     function row(name,type,activate,id) {
       const box = document.createElement('div');
       box.className = 'layer';
@@ -212,11 +215,20 @@
         list.append(empty);
       }
       for (const l of doc.layers) {
+        const head = l.group ? doc.layers.find(h => h.id === l.group) : null;
+        if (head?.collapsed) continue;   /* members of a collapsed group stay in the document but not in the list */
         const {box,button} = row(l.name,l.type,e => {
           const toggle = e.shiftKey || e.metaKey || e.ctrlKey;
           select(toggle ? toggleId(selection,l.id) : [l.id]);
         },l.id);
         box.dataset.layerId = l.id;
+        if (head) box.classList.add('in-group');
+        if (l.type === 'group') {
+          const n = doc.layers.filter(k => k.group === l.id).length, tw = button.querySelector('.thumb');
+          tw.textContent = l.collapsed ? '▸' : '▾'; tw.classList.add('group-toggle'); tw.setAttribute('role','button'); tw.title = (l.collapsed ? 'Expand ' : 'Collapse ')+l.name;
+          button.querySelector('.layertext').textContent = l.name+'  ·  '+n;
+          tw.onclick = e => { e.stopPropagation(); l.collapsed = !l.collapsed; dirty = true; renderLayers(); };
+        }
         const grip = document.createElement('button');
         grip.className = 'layer-grip';
         grip.dataset.layerGrip = l.id;
@@ -234,7 +246,7 @@
         box.insertBefore(grip,button);
         const active = selection.includes(l.id);
         box.classList.toggle('active',active);
-        box.classList.toggle('hidden-layer',!l.visible);
+        box.classList.toggle('hidden-layer',!shown(l) && l.type !== 'group' || !l.visible);
         button.setAttribute('aria-pressed',String(active));
         const eye = document.createElement('button');
         eye.className = 'eye';
@@ -263,15 +275,19 @@
   }
 
   studioLayerDrag($('layerlist'),(id,beforeId,toBin) => {
-    const moving = selection.includes(id) ? selection : [id];
-    if (toBin) { deleteLayers(moving); return; }
+    const picked = selection.includes(id) ? selection : [id];
+    const moving = [...new Set([...picked,...doc.layers.filter(l => l.group && picked.includes(l.group)).map(l => l.id)])];
+    if (toBin) { deleteLayers(picked); return; }
     const kept = doc.layers.filter(l => !moving.includes(l.id));
     const original = doc.layers;
     const target = original.findIndex(l => l.id === beforeId);
     const index = target === -1 ? kept.length : original.slice(0,target).filter(l => !moving.includes(l.id)).length;
     kept.splice(index,0,...original.filter(l => moving.includes(l.id)));
-    if (kept.every((l,i) => l === original[i])) return;
-    change(() => { doc.layers = kept; selection = [...moving]; });
+    /* dropping above a member joins that group; dropping anywhere else leaves it (groups themselves never nest) */
+    const into = original[target]?.group || null, bare = original.filter(l => moving.includes(l.id) && l.type !== 'group' && !picked.every(pid => doc.layers.find(x => x.id === pid)?.type === 'group'));
+    const regroup = bare.some(l => (l.group || null) !== into);
+    if (kept.every((l,i) => l === original[i]) && !regroup) return;
+    change(() => { for (const l of original) if (moving.includes(l.id) && l.type !== 'group' && !picked.includes(l.group)) { if (into) l.group = into; else delete l.group; } doc.layers = kept; selection = [...picked]; });
   },$('layerBin'));
 
   function canReorder(direction) {
@@ -293,7 +309,8 @@
   }
   /* the one deletion command: toolbar, Delete and Backspace, the layer bin, the context menu and the API all end up here. Locked layers are kept, one undo step restores everything. */
   function deleteLayers(ids = selection) {
-    const wanted = doc.layers.filter(l => ids.includes(l.id));
+    const withMembers = new Set([...ids,...doc.layers.filter(l => l.group && ids.includes(l.group)).map(l => l.id)]);
+    const wanted = doc.layers.filter(l => withMembers.has(l.id));
     if (!wanted.length) return 0;
     n0react('delete');
     const removable = wanted.filter(l => !l.locked).map(l => l.id);
@@ -317,7 +334,7 @@
     editAnchors = false;
   }
   /* options for each tool, remembered between sessions (shown in the palette above the tool) */
-  const toolOpts = {pickSize:1,brushSize:12,smooth:58,taper:55,eraserSize:40,lineWidth:6,shapeStroke:0,penWidth:4,textFont:'sans-serif',textSize:0,gradKind:'linear',cropAspect:0,shapeAspect:0};
+  const toolOpts = {pickSize:1,pickSource:'all',brushSize:12,smooth:58,taper:55,eraserSize:40,lineWidth:6,shapeStroke:0,penWidth:4,textFont:'sans-serif',textSize:0,gradKind:'linear',cropAspect:0,shapeAspect:0};
   try { Object.assign(toolOpts,JSON.parse(localStorage.getItem('n0ise.toolopts') || '{}')); } catch {}
   const saveOpts = () => { try { localStorage.setItem('n0ise.toolopts',JSON.stringify(toolOpts)); } catch {} };
   function build(type,props = {}) {
@@ -547,7 +564,7 @@
       $('wBox').hidden = $('hBox').hidden = $('linkProportion').hidden = !sized;
       if (sized) { inInspector($('sizeW'),round(l.width)); inInspector($('sizeH'),round(l.height)); }
       $('linkProportion').setAttribute('aria-pressed',String(constrain)); $('linkProportion').setAttribute('aria-label','Constrain proportions: '+(constrain ? 'on' : 'off'));
-      for (const b of $('blendSeg').children) b.setAttribute('aria-checked',String(b.dataset.v === l.blend));
+      { const o = [...$('blend').options].find(x => x.value === l.blend); const b = $('blendSeg').firstElementChild; if (b) b.textContent = (o?.text || 'Normal')+'  ▾'; }
     }
     syncHeader(values,effect,edge);
     applySections(!values.length && !effect && !edge);
@@ -745,11 +762,10 @@
   $('phVis').onclick = () => { const ls = selected(); if (!ls.length) return; const show = !ls.every(l => l.visible); change(() => ls.forEach(l => { l.visible = show; })); };
   $('addEffectBtn').onclick = () => openEffects();
   $('linkProportion').onclick = () => { constrain = !constrain; hudKey = ''; syncHud(); syncInspector(); };
-  for (const o of $('blend').options) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = o.text; b.dataset.v = o.value; b.setAttribute('role','radio');
-    b.onclick = () => { $('blend').value = o.value; $('blend').dispatchEvent(new Event('change')); };
-    $('blendSeg').append(b);
-  }
+  /* blend mode: one button showing the current mode; it opens the list (the hidden select stays the source of truth) */
+  { const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'blendbtn'; btn.setAttribute('aria-haspopup','dialog'); btn.setAttribute('aria-labelledby','blendLabel');
+    btn.onclick = () => { const cur = selected()[0]; if (!cur) return; menu('Blend mode',[...$('blend').options].map(o => [(o.value === cur.blend ? '✓ ' : '')+o.text,() => { $('blend').value = o.value; $('blend').dispatchEvent(new Event('change')); }])); };
+    $('blendSeg').removeAttribute('role'); $('blendSeg').classList.remove('ch-seg'); $('blendSeg').append(btn); }
   $('blend').setAttribute('aria-hidden','true'); $('blend').tabIndex = -1;
   /* X, Y, W, H, Scale, Rotation: drag the label to scrub (Shift ×10, Alt ×0.1), double-click it to type, or just type in the field */
   const setSize = (l,key,v,snap) => { const other = key === 'width' ? 'height' : 'width'; l[key] = Math.max(1,v); if (constrain && snap[key]) l[other] = Math.max(1,Math.round(l[key]*snap[other]/snap[key])); };
@@ -799,7 +815,7 @@
     const begin = () => { if (!before) before = capture(); };
     const end = () => { if (before) { const b = before; before = null; finish(b); } contextKey = ''; };
     for (const p of StudioAdjust.def(kind).params) {
-      if (p.t === 'num') out.push(StudioAdjust.control(p,{value:a[p.k],
+      if (p.t === 'num' || p.t === 'color') out.push(StudioAdjust.control(p,{value:a[p.k],
         onLive:v => { begin(); a[p.k] = v; Object.assign(a,StudioAdjust.normalize(kind,a)); schedule(); },onCommit:v => { a[p.k] = v; Object.assign(a,StudioAdjust.normalize(kind,a)); end(); }}).el);
       else if (p.t === 'lut') {
         const names = StudioLutLib.list, own = a.lut && !names.some(e => e.name === a.lut.name);
@@ -1130,7 +1146,7 @@
     }
     if (hoverId && tool === 'select' && !gesture && !selection.includes(hoverId)) {
       const target = doc.layers.find(l => l.id === hoverId);
-      if (target && target.visible && !target.locked) silhouette(target,w,h,'hover');
+      if (target && shown(target) && !target.locked) silhouette(target,w,h,'hover');
     }
     const layers = visibleSelection();
     const points = selectionGeometry(layers);
@@ -1336,14 +1352,26 @@
   }
   /* eyedropper: press and hold to see a magnified view of the pixels around the pointer with the colour it will pick, move or use the arrow keys for single-pixel control, release to pick, Esc to cancel */
   const SAMPLE_SIZES = [[1,'Point'],[3,'3×3'],[5,'5×5'],[9,'9×9']];
-  let loupeEl = null;
-  function readPixels(p,half) {
-    const [w,h] = dims(), k = canvas.width/w, cx = Math.round(clamp(p.x,0,w-1)*k), cy = Math.round(clamp(p.y,0,h-1)*k), g = canvas.getContext('2d',{willReadFrequently:true});
+  let loupeEl = null, hoverPick = null;
+  /* what the dropper reads: the whole composition, or only the selected layer (toolOpts.pickSource). The layer is drawn once per gesture. */
+  function pickSurface(g) {
+    const l = toolOpts.pickSource === 'layer' ? activeLayer() : null;
+    if (!l) return canvas;
+    if (g.layerFor !== l.id+':'+revision || !g.layerCv) {
+      const [w,h] = dims(), cv = g.layerCv || document.createElement('canvas'); cv.width = canvas.width; cv.height = canvas.height;
+      const c = cv.getContext('2d',{willReadFrequently:true}); c.setTransform(cv.width/w,0,0,cv.height/h,0,0);
+      try { R.drawLayer(c,l,w,h,false); } catch {}
+      g.layerCv = cv; g.layerFor = l.id+':'+revision;
+    }
+    return g.layerCv;
+  }
+  function readPixels(p,half,src = canvas) {
+    const [w,h] = dims(), k = canvas.width/w, cx = Math.round(clamp(p.x,0,w-1)*k), cy = Math.round(clamp(p.y,0,h-1)*k), g = src.getContext('2d',{willReadFrequently:true});
     const x0 = clamp(cx-half,0,canvas.width-1), y0 = clamp(cy-half,0,canvas.height-1), x1 = clamp(cx+half,0,canvas.width-1), y1 = clamp(cy+half,0,canvas.height-1);
     return {data:g.getImageData(x0,y0,x1-x0+1,y1-y0+1).data,w:x1-x0+1,h:y1-y0+1,cx:cx-x0,cy:cy-y0};
   }
-  function sampledColour(p) {
-    const half = Math.floor((toolOpts.pickSize || 1)/2), r = readPixels(p,half); let R0 = 0,G0 = 0,B0 = 0,n = 0;
+  function sampledColour(p,src) {
+    const half = Math.floor((toolOpts.pickSize || 1)/2), r = readPixels(p,half,src); let R0 = 0,G0 = 0,B0 = 0,n = 0;
     const x0 = Math.max(0,r.cx-half), x1 = Math.min(r.w-1,r.cx+half), y0 = Math.max(0,r.cy-half), y1 = Math.min(r.h-1,r.cy+half);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y*r.w+x)*4; R0 += r.data[i]; G0 += r.data[i+1]; B0 += r.data[i+2]; n++; }
     return n ? [Math.round(R0/n),Math.round(G0/n),Math.round(B0/n)] : [0,0,0];
@@ -1356,7 +1384,7 @@
       loupeEl.innerHTML = '<canvas width="143" height="143"></canvas><div class="loupeinfo"><span class="loupenew"></span><span class="loupeold"></span><b class="loupehex"></b><small class="louperaw"></small></div>';
       stage.append(loupeEl);
     }
-    const c = loupeEl.querySelector('canvas'), g2 = c.getContext('2d'), N = 11, cell = 13, half = 5, r = readPixels(g.p,half);
+    const c = loupeEl.querySelector('canvas'), g2 = c.getContext('2d'), N = 11, cell = 13, half = 5, r = readPixels(g.p,half,pickSurface(g));
     g2.clearRect(0,0,143,143); g2.imageSmoothingEnabled = false;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const sx = r.cx-half+x, sy = r.cy-half+y; let col = null;
@@ -1366,7 +1394,7 @@
     g2.strokeStyle = 'rgba(0,0,0,.28)'; g2.lineWidth = 1; g2.beginPath(); for (let i = 0; i <= N; i++) { g2.moveTo(i*cell+.5,0); g2.lineTo(i*cell+.5,143); g2.moveTo(0,i*cell+.5); g2.lineTo(143,i*cell+.5); } g2.stroke();
     const area = Math.floor((toolOpts.pickSize || 1)/2), o = (half-area)*cell, sz = (area*2+1)*cell;
     g2.lineWidth = 2; g2.strokeStyle = '#000'; g2.strokeRect(o+1,o+1,sz-2,sz-2); g2.strokeStyle = '#fff'; g2.strokeRect(o+3,o+3,sz-6,sz-6);
-    const col = sampledColour(g.p), hx = rgbHex(col);
+    const col = sampledColour(g.p,pickSurface(g)), hx = rgbHex(col);
     g.colour = hx; loupeEl.querySelector('.loupenew').style.background = hx; loupeEl.querySelector('.loupeold').style.background = g.was; loupeEl.querySelector('.loupehex').textContent = hx.toUpperCase();
     loupeEl.querySelector('.louperaw').textContent = `RGB ${col.join(' ')} · ${Math.round(g.p.x)}, ${Math.round(g.p.y)} px${(toolOpts.pickSize || 1) > 1 ? ' · avg '+toolOpts.pickSize+'×'+toolOpts.pickSize : ''}`;
     const sr = stage.getBoundingClientRect(), px = (g.cx ?? sr.left+sr.width/2)-sr.left, py = (g.cy ?? sr.top+sr.height/2)-sr.top, W = 160, H = 230;
@@ -1564,7 +1592,7 @@
     }
     if (g.kind === 'marquee' && g.moved) {
       const [w,h] = dims(), b = rectangle(g.p,g.now);
-      const ids = doc.layers.filter(l => l.visible && !l.locked && l.opacity && !['background','crt','adjustment'].includes(l.type)).filter(l => {
+      const ids = doc.layers.filter(l => shown(l) && !l.locked && l.opacity && !['background','crt','adjustment','group'].includes(l.type)).filter(l => {
         const bounds = R.bounds(l,w,h);
         return bounds.left <= b.x+b.width && bounds.right >= b.x &&
           bounds.top <= b.y+b.height && bounds.bottom >= b.y;
@@ -1580,7 +1608,7 @@
     if (g.kind === 'lasso') {
       const [w,h] = dims();
       if (g.points.length >= 3) {
-        const ids = doc.layers.filter(l => l.visible && !l.locked && l.opacity && !['background','crt','adjustment'].includes(l.type)).filter(l => {
+        const ids = doc.layers.filter(l => shown(l) && !l.locked && l.opacity && !['background','crt','adjustment','group'].includes(l.type)).filter(l => {
           const b = R.bounds(l,w,h);
           return inPolygon({x:(b.left+b.right)/2,y:(b.top+b.bottom)/2},g.points);
         }).map(l => l.id);
@@ -1713,7 +1741,7 @@
       if (hit || (inside && inGroup)) {
         if (hit && !selection.includes(hit.id)) select([hit.id]);
         const moving = visibleSelection();
-        const targets = doc.layers.filter(l => l.visible && l.opacity && !selection.includes(l.id) &&
+        const targets = doc.layers.filter(l => shown(l) && l.type !== 'group' && l.opacity && !selection.includes(l.id) &&
           l.type !== 'background' && l.type !== 'crt' && l.type !== 'adjustment').map(l => R.bounds(l,w,h));
         gesture = {...base,kind:'move',items:snapshotTransforms(moving),bounds:boxFor(moving),targets,before:capture()};
       } else {
@@ -1920,6 +1948,8 @@
     const p = position(e.clientX,e.clientY);
     if (g?.kind === 'picker') { g.p = p; g.cx = e.clientX; g.cy = e.clientY; updateLoupe(g); return; }
     if (!g) {
+      if (tool === 'picker' && e.pointerType === 'mouse') { hoverPick = Object.assign(hoverPick || {touch:false},{p,cx:e.clientX,cy:e.clientY,was:paintColor}); updateLoupe(hoverPick); }
+      else if (loupeEl && !loupeEl.hidden) hideLoupe();
       if (tool === 'pen' && pen.length) { hover = p; drawOverlay(); }
       return;
     }
@@ -2037,6 +2067,7 @@
     if (view !== 'spatial' && !gesture) zoomAt(e.clientX,e.clientY,zoom*Math.exp(-e.deltaY*.0017));
   },{passive:false});
   stage.addEventListener('pointerleave',() => {
+    if (!gesture) hideLoupe();
     if (pen.length && !gesture) { hover = null; drawOverlay(); }
   });
   new ResizeObserver(layout).observe(stage);
@@ -2132,8 +2163,11 @@
   }
 
   function duplicateLayers() {
-    const clones = selected().map(l => {
-      const clone = {...copy(l),id:StudioDocument.id(),name:(l.name+' copy').slice(0,120),x:l.x+16,y:l.y+16};
+    const picked = selected(), all = picked.flatMap(l => l.type === 'group' ? [l,...doc.layers.filter(k => k.group === l.id && !picked.includes(k))] : [l]);
+    const remap = new Map(all.filter(l => l.type === 'group').map(l => [l.id,StudioDocument.id()]));
+    const clones = all.map(l => {
+      const clone = {...copy(l),id:remap.get(l.id) || StudioDocument.id(),name:(l.name+' copy').slice(0,120),x:l.x+16,y:l.y+16};
+      if (clone.group && remap.has(clone.group)) clone.group = remap.get(clone.group);
       if (clone.type === 'procedure') clone.definition.id = vector.vectorId();
       return clone;
     });
@@ -2203,7 +2237,7 @@
       }
       if (!hit.locked) actions.push(['Bring forward',() => reorder(-1)],['Send backward',() => reorder(1)],
         [hit.visible ? 'Hide' : 'Show',() => change(() => { hit.visible = !hit.visible; })],['Lock layer',() => change(() => { hit.locked = true; })]);
-      actions.push(['Duplicate',duplicateLayers],['Delete',remove],['Deselect',() => select([])]);
+      actions.push(['Duplicate',duplicateLayers],...(selection.length > 1 || (hit && hit.type !== 'group' && !hit.group) ? [['Group',groupLayers]] : []),...(selected().some(l => l.type === 'group' || l.group) ? [['Ungroup',ungroupLayers]] : []),['Delete',remove],['Deselect',() => select([])]);
       if (doc.artboardLocked) actions.push(['Unlock artboard',() => change(() => { doc.artboardLocked = false; })]);
     } else {
       actions.push(['Text',() => setTool('text')],['Vector shapes',shapePicker],['Freehand',() => setTool('brush')],
@@ -2342,7 +2376,7 @@
     }
     if (name === 'lasso') {
       const row = document.createElement('div'); row.className = 'optrow seg';
-      for (const [text,run] of [['Select all',() => select(doc.layers.filter(l => l.visible && !l.locked && !['background','crt','adjustment'].includes(l.type)).map(l => l.id))],['Select none',() => select([])]]) {
+      for (const [text,run] of [['Select all',() => select(doc.layers.filter(l => shown(l) && !l.locked && !['background','crt','adjustment','group'].includes(l.type)).map(l => l.id))],['Select none',() => select([])]]) {
         const b = action(text,() => { run(); closeShapePalette(false); }); row.append(b);
       }
       pal.append(row);
@@ -2352,8 +2386,11 @@
       const shead = document.createElement('span'); shead.className = 'optlabel'; shead.textContent = 'Sample';
       const seg = document.createElement('div'); seg.className = 'chips';
       for (const [n,label] of SAMPLE_SIZES) { const b = action(label,() => { toolOpts.pickSize = n; saveOpts(); seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed',String(x === b))); }); b.setAttribute('aria-pressed',String((toolOpts.pickSize || 1) === n)); seg.append(b); }
-      const hint = document.createElement('span'); hint.className = 'muted compact'; hint.textContent = 'Hold to magnify. Arrow keys move one pixel (Shift five). Esc cancels.';
-      srow.append(shead,seg,hint); pal.append(srow);
+      const hint = document.createElement('span'); hint.className = 'muted compact'; hint.textContent = 'Hover to magnify. Click to pick. Arrow keys move one pixel (Shift five). Esc cancels.';
+      const sshead = document.createElement('span'); sshead.className = 'optlabel'; sshead.textContent = 'From';
+      const sseg = document.createElement('div'); sseg.className = 'chips';
+      for (const [v,label] of [['all','All layers'],['layer','Selected layer']]) { const b = action(label,() => { toolOpts.pickSource = v; saveOpts(); sseg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed',String(x === b))); }); b.setAttribute('aria-pressed',String((toolOpts.pickSource || 'all') === v)); sseg.append(b); }
+      srow.append(shead,seg,sshead,sseg,hint); pal.append(srow);
     }
     if (name === 'picker') {
       const row = document.createElement('div'); row.className = 'optrow';
@@ -2434,7 +2471,7 @@
     try {
       const markup = R.toSVG(doc,gpu,canvas);
       download(new Blob([markup],{type:'image/svg+xml'}),'svg');
-      notice('SVG downloaded.');
+      notice(doc.layers.some(l => l.type === 'group') ? 'SVG downloaded. Groups export as one embedded image; use the project file to keep them editable.' : 'SVG downloaded.');
     } catch { notice('SVG export failed.'); }
   }
   /* tell the node editor what this design is made of (its layers) and where it went */
@@ -2953,6 +2990,30 @@
     zl.onclick = () => { zoomLocked = !zoomLocked; try { localStorage.setItem('n0ise.zoomlock',zoomLocked?'1':'0'); } catch {} paintZl(); notice(zoomLocked ? 'Viewport locked' : 'Viewport unlocked'); };
     window.n0iseViewport = {get locked() { return zoomLocked; },get zoom() { return zoom; },get pan() { return {...pan}; },get fitted() { return fitted; },toggleLock: () => zl.click(),fit};
     paintZl(); }
+  /* ---- groups: a header layer plus members directly below it (see StudioDocument.repairGroups). A group composites its members on their own
+     surface, then applies its own opacity and blend, so adjustments inside a group affect only that group. ---- */
+  function groupLayers() {
+    const chosen = doc.layers.filter(l => selection.includes(l.id) && l.type !== 'group');
+    if (!chosen.length) { notice('Select the layers to group first.'); return; }
+    if (chosen.some(l => l.locked)) { notice('Unlock the layers before grouping them.'); return; }
+    const n = doc.layers.filter(l => l.type === 'group').length+1;
+    change(() => {
+      const header = build('group',{name:'Group '+n});
+      const ids = new Set(chosen.map(l => l.id)), rest = doc.layers.filter(l => !ids.has(l.id));
+      const at = doc.layers.filter(l => !ids.has(l.id) && doc.layers.indexOf(l) < doc.layers.indexOf(chosen[0])).length;
+      for (const l of chosen) l.group = header.id;
+      rest.splice(at,0,header,...chosen);
+      doc.layers = rest; selection = [header.id]; contextKey = '';
+    });
+    notice('Grouped '+chosen.length+' layer'+(chosen.length > 1 ? 's' : '')+'. Undo restores them.');
+  }
+  function ungroupLayers() {
+    const heads = new Set(selected().map(l => l.type === 'group' ? l.id : l.group).filter(Boolean));
+    if (!heads.size) { notice('Select a group, or a layer inside one, to ungroup.'); return; }
+    const freed = doc.layers.filter(l => heads.has(l.group)).map(l => l.id);
+    change(() => { doc.layers = doc.layers.filter(l => !heads.has(l.id)); for (const l of doc.layers) if (heads.has(l.group)) delete l.group; selection = freed; contextKey = ''; });
+    notice('Ungrouped. The layers are unchanged.');
+  }
   /* ---- empty layer, merge and flatten ---- */
   /* A new layer is a genuinely empty raster: a fully transparent PNG at document size. It adds no visible pixels. Solid colour is a separate action. */
   let blankSrc = '';
@@ -2988,6 +3049,8 @@
         if (!below) throw Error('There is no layer below to merge into.');
         if (!l.visible || !below.visible) throw Error('Show both layers to merge them.');
         if (below.type === 'adjustment') throw Error('Merge down needs a picture layer below, not an adjustment layer.');
+        if (l.type === 'group' || below.type === 'group') throw Error('Ungroup first, or use Merge visible.');
+        if ((l.group || '') !== (below.group || '')) throw Error('These layers are in different groups. Move them into the same group first.');
         take = [l,{...below,opacity:100,blend:'source-over'}]; name = below.name; keepStyle = {opacity:below.opacity,blend:below.blend}; insertAt = i; drop = [l,below];
       } else {
         if (vis.length < 2 && kind === 'visible') throw Error('Show at least two layers to merge them.');
@@ -3002,7 +3065,7 @@
       await R.image(baked.src).ready;
       const timed = take.some(l => l.start !== undefined && l.dur !== undefined);
       change(() => {
-        const merged = build('image',{name,src:baked.src,width:baked.w,height:baked.h,x:0,y:0,...keepStyle});
+        const merged = build('image',{name,src:baked.src,width:baked.w,height:baked.h,x:0,y:0,...keepStyle,...(kind === 'down' && take[1].group ? {group:take[1].group} : {})});
         const at = Math.min(...drop.map(l => doc.layers.findIndex(x => x.id === l.id)).filter(i => i >= 0),insertAt);
         doc.layers = doc.layers.filter(x => !drop.some(d => d.id === x.id));
         doc.layers.splice(Math.max(0,at),0,merged);
@@ -3044,17 +3107,11 @@
   /* ---- File / Edit / Image / Layer: the same commands on a desktop menu bar and, compactly, in the phone menu ---- */
   function addAdjustment(name,adj,look) { add('adjustment',{name,adj,look:{...StudioLooks.blank(),...look}}); }
   const kindAdjustment = (kind,extra = {}) => addAdjustment(StudioAdjust.def(kind).label,{kind,...StudioAdjust.defaults(kind),...extra});
+  /* the Adjustments catalogue, grouped. Every entry is a shared definition from adjust.js; the Filter look stays for the older film/preset filters. */
+  const groupOrder = ['Tone','Colour','Stylise','Filters'];
   const adjustmentEntries = () => [
-    ['Filter',() => addAdjustment('Filter',{kind:'look'},{preset:'film'})],
-    ['Brightness / contrast',() => addAdjustment('Brightness / contrast',{kind:'look'},{brightness:110,contrast:115})],
-    ['Hue / saturation',() => addAdjustment('Hue / saturation',{kind:'look'},{hue:20,saturate:130})],
-    ['Curves',() => kindAdjustment('curves')],
-    ['Levels',() => kindAdjustment('levels')],
-    ['Color lookup',() => kindAdjustment('lut',{lut:{name:StudioLutLib.list[1].name,cube:StudioLutLib.cube(StudioLutLib.list[1].name)}})],
-    ['Threshold',() => kindAdjustment('threshold')],
-    ['Posterize',() => kindAdjustment('posterize')],
-    ['Black and white',() => addAdjustment('Black and white',{kind:'look'},{preset:'mono'})],
-    ['Invert',() => addAdjustment('Invert',{kind:'look'},{preset:'invert'})]
+    ...groupOrder.map(g => [g+' ▸',() => menu(g,StudioAdjust.kinds().filter(k => StudioAdjust.def(k).group === g).map(k => [StudioAdjust.def(k).label,() => k === 'lut' ? kindAdjustment('lut',{lut:{name:StudioLutLib.list[1].name,cube:StudioLutLib.cube(StudioLutLib.list[1].name)}}) : kindAdjustment(k)]))]),
+    ['Filter (film and preset looks)',() => addAdjustment('Filter',{kind:'look'},{preset:'film'})]
   ];
   const addSolid = () => { const [w,h] = dims(); add('shape',{name:'Solid colour',shape:'rectangle',width:w,height:h,x:0,y:0,fill:paintColor,stroke:paintColor,strokeWidth:0}); };
   function openLayerMenu() {
@@ -3098,6 +3155,8 @@
       ['New adjustment layer…',() => menu('New adjustment layer',adjustmentEntries())],
       ['More layer types…',openLayerMenu],
       [`Duplicate  ${mod}J`,duplicateLayers],
+      [`Group layers  ${mod}G`,groupLayers],
+      [`Ungroup  ${mod}Shift+G`,ungroupLayers],
       ['Merge down',() => mergeLayers('down')],
       ['Merge visible',() => mergeLayers('visible')],
       ['Flatten image (bakes layers into one)',() => mergeLayers('flatten')],
@@ -3217,12 +3276,13 @@
     eraser:'<path d="M3.500 15.500 13.500 5.500a2 2 0 0 1 2.800 0l3.200 3.200a2 2 0 0 1 0 2.800L11.500 19.500H6.500z"/><path d="M9 10l6 6M11.500 19.500H20"/>',
     line:'<path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.400"/><circle cx="19" cy="5" r="1.400"/>',
     gradient:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+    picker:'<path d="M5 19.200 5.900 16l8.600-8.600 2.300 2.300-8.600 8.600z"/><path d="M14.200 6.800l2.400-2.400a1.900 1.900 0 0 1 2.700 0l.3.3a1.900 1.900 0 0 1 0 2.700l-2.400 2.400"/><path d="M7.500 14.500l2 2"/>',
     add:'<path d="M12 5v14M5 12h14"/>',
     effect:'<path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/>'
   };
   for (const b of all('.toolstrip .tool')) {
     const name = b.dataset.tool || (b.id === 'effectTool' ? 'effect' : '');
-    if (name === 'picker' || !toolIcons[name]) continue;
+    if (!toolIcons[name]) continue;
     b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${toolIcons[name]}</svg>`;
   }
 
@@ -3315,6 +3375,7 @@
       if (key === 'o') replaceDocument(() => $('openFile').click());
       if (key === 'a' && view !== 'graph') select(doc.layers.filter(l => l.visible).map(l => l.id));
       if (key === 'j' && view === 'canvas') duplicateLayers();
+      if (key === 'g' && view === 'canvas') { e.preventDefault(); e.shiftKey ? ungroupLayers() : groupLayers(); }
       return;
     }
     if (modifier) return;

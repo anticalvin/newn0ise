@@ -23,14 +23,26 @@ Tests: `studio-app/test/adjust.test.cjs` (maths and Layers == Graph), `studio-ap
 | Colour profile | Studio works in sRGB only, so there is no selector: the screen states that sRGB is assigned, nothing is converted, and exports carry no profile. Assign versus convert is not offered until the pipeline supports another profile. |
 | Image → Mode | RGB, Grayscale, Bitmap (threshold). A document-level final stage on preview and PNG export (`StudioAdjust.applyMode`), stored as `mode` and `bitmap.level`. Layers keep their colour, vectors, effects and transparency, so RGB restores the picture exactly. One undo step. Gray is Rec. 709 luma. Bitmap output is black and white pixels in an ordinary RGBA PNG, **not** a 1-bit indexed file. SVG export keeps colour and vectors. Mode is also in the Document section of the inspector. |
 
+## Working (PR 1, third commit: catalogue, groups, blend button, eyedropper)
+
+| Area | What it does |
+| --- | --- |
+| Adjustments catalogue | Image → Adjustments, grouped Tone / Colour / Stylise / Filters, each a shared definition used by adjustment layers and (where noted) Graph nodes. **Tone:** Brightness/contrast, Levels, Curves, Exposure (linear-light EV, offset, gamma), Shadows/highlights (local, radius in px), Equalize. **Colour:** Vibrance, Hue/saturation, Color balance (shadows, midtones, highlights, preserve luminosity), Black & white (six colour sliders), Photo filter, Channel mixer, Color lookup, Gradient map, Replace colour, Desaturate. **Stylise:** Invert, Threshold, Posterize. **Filters:** Unsharp mask (amount, radius px, threshold). Colour parameters use a shared colour control with reset. Maths is 8-bit sRGB; tests prove each does what it says and that Layers and Graph match pixel for pixel. |
+| Groups | Layer → Group layers (Ctrl/⌘ G), Ungroup (Shift Ctrl/⌘ G), also in the right-click menu. A group is a header layer with its members directly below; it renders its members on their own surface, then applies its own opacity, blend and visibility (so an adjustment inside a group only affects that group). Collapse in the layer list, drag a layer above a member to join the group or elsewhere to leave it, delete takes the members, duplicate copies them, merge visible and flatten bake them. Saved in the project (`type: group`, `group`, `collapsed`); old projects are unchanged. SVG export embeds a grouped document as one image and says so. |
+| Blend mode | One button showing the current mode; it opens the list (tick on the current one). |
+| Eyedropper | New pipette icon with a chip of the current colour. The magnifier now follows the pointer on desktop before you click, and you can sample **All layers** or only the **Selected layer**. Press-and-hold magnifier on touch, sample size, arrow keys and Esc are unchanged. |
+
 ## Partial
 
 - **Painting into the empty layer.** Studio has no raster paint tool yet. Brush, Pen and Eraser create vector strokes on their own layers. The empty layer is ready to hold pixels (and can receive imported or merged pixels) but cannot be painted on directly.
+- **Not shipped from the brief's next batch:** Selective Color (its 36 CMYK-by-range controls are not built), Match Color (needs a reference-image input Studio does not have yet) and HDR Toning (the pipeline is 8-bit, so there is no real extended range to tone). They are not in the menu.
+- **Unsharp mask is Layers only:** Graph evaluates at its own preview size, so a pixel radius would differ between preview and export.
+- **Groups:** transforming a group header is not supported (move or scale its members); groups do not nest; the legacy whole-composition CRT chain applies to the finished picture, not per group.
 - **Graph Color lookup** offers the built-in film LUT library only. Loading your own `.cube` is on adjustment layers.
 - The phone inspector shows the n0body card above the adjustment controls; the controls lead the rest of the inspector.
 
 ## Planned (later PRs)
 
-Other colour profiles and 1-bit indexed PNG export, and embedding PPI in PNGs. Dithered Bitmap. The rest of the adjustment catalogue (Brightness/Contrast and Hue/Saturation as shared definitions, Exposure, Vibrance, Color Balance, Black & White, Photo Filter, Channel Mixer, Gradient Map, Desaturate, then Selective Color, Shadows/Highlights, HDR Toning, Match Color, Replace Color, Equalize), Unsharp Mask, editable text warp, and the Plugins section. `adjust.js` already has `register()` for plugin adjustments; the manifest, discovery UI and trust boundary are not built.
+Other colour profiles and 1-bit indexed PNG export, and embedding PPI in PNGs. Dithered Bitmap. Editable text warp, and the Plugins section. `adjust.js` already has `register()` for plugin adjustments; the manifest, discovery UI and trust boundary are not built.
 
 The Image menu's colour profile entry explains the sRGB-only limit rather than pretending.

@@ -302,7 +302,7 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .shapepal .tool{width:44px;height:44px;display:grid;place-items:center;border-radius:12px}
 .shapepal .tool.on{background:#e9e4d8;color:#161714}
 .tool{position:relative}
-.tool[data-tool=picker]{font-size:0}.tool[data-tool=picker]::after{content:'';position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--paint-color,#e9e5db);border:2px solid #ffffffb0;box-sizing:border-box}
+.tool[data-tool=picker]{font-size:0}.tool[data-tool=picker]::after{content:'';position:absolute;right:6px;bottom:6px;width:11px;height:11px;border-radius:50%;background:var(--paint-color,#e9e5db);border:1.5px solid #ffffffd0;box-shadow:0 0 0 1px #0008;box-sizing:border-box;pointer-events:none}
 
 #zoomLock{margin-right:6px;min-height:44px;min-width:44px;display:inline-grid;place-items:center;padding:0;border-radius:999px;background:transparent;color:inherit;border:0;vertical-align:middle}#zoomLock svg{display:block}#zoomLock:hover{background:rgba(255,255,255,.08)}#zoomLock[aria-pressed=true]{background:#e9e5db;color:#111}#zoomLock:focus-visible{outline:2px solid #e9e5db;outline-offset:2px}.viewlocked .stagebody{cursor:default}
 
@@ -651,3 +651,16 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 #launchProfile{margin:2px 0 8px;font-size:11px}
 #docMode .seg button{flex:1;min-height:36px}
 #docMode .seg button.active{background:var(--accent);color:#161615}
+
+.blendbtn{width:100%;min-height:36px;padding:0 12px;text-align:left;border-radius:10px;background:#303133;border:1px solid #414243;color:var(--ink);font-size:13px}
+.blendbtn:hover{background:#38393b}
+@media(pointer:coarse){.blendbtn{min-height:44px}}
+
+.adjctl-colour{width:56px;height:36px;padding:2px;border-radius:9px;border:1px solid #414243;background:#303133;cursor:pointer}
+.adjctl-hex{font:12px ui-monospace,Menlo,monospace}
+@media(pointer:coarse){.adjctl-colour{height:44px}}
+
+/* groups */
+.layer.in-group{margin-left:14px;border-left:2px solid #ffffff22}
+.layer[data-type=group] .thumb.group-toggle{cursor:pointer;font-size:15px}
+.layer[data-type=group] .layertext{font-weight:600}

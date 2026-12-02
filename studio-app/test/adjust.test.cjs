@@ -59,7 +59,7 @@ test('Adjustment layers normalise through the same definitions, and plugin kinds
   assert.equal(K.normalizeAdj({kind:'nope'}).kind,'look');
   assert.equal(K.normalizeAdj({kind:'lut',lut:{name:'Mine',cube:'x'},amount:40}).lut.name,'Mine','a loaded LUT is kept, not dropped');
   assert.throws(() => A.register('levels',{params:[],apply() {}}),/unique/);
-  assert.throws(() => A.register('bad-one',{params:[{k:'a',t:'color'}],apply() {}}),/numeric/);
+  assert.throws(() => A.register('bad-one',{params:[{k:'a',t:'curve'}],apply() {}}),/numeric/);
   A.register('warm',{label:'Warm',params:[{k:'amt',label:'Warmth',min:0,max:100,def:0,step:1,unit:'%'}],apply(px,p) { for (let i = 0; i < px.length; i += 4) px[i] = Math.min(255,px[i]+p.amt); }});
   const px = new Uint8ClampedArray([10,10,10,255]); A.apply('warm',px,{amt:20}); assert.equal(px[0],30);
   assert.equal(K.normalizeAdj({kind:'warm',amt:500}).amt,100);
@@ -80,4 +80,59 @@ test('Image mode: gray and bitmap are a final stage, alpha is kept, RGB is untou
   const plainDoc = D.normalize({format:'n0ise-studio',version:2,ratio:'square',layers:[]},v => v);
   assert.ok(!('mode' in plainDoc) && !('ppi' in plainDoc),'old projects gain nothing');
   assert.equal(D.normalize({format:'n0ise-studio',version:2,ratio:'square',layers:[],mode:'cmyk'},v => v).mode,undefined,'unknown modes are not invented');
+});
+
+const CTX = (W,H) => ({w:W,h:H,scale:1});
+const rgba = (...v) => new Uint8ClampedArray(v);
+test('catalogue: every adjustment keeps alpha, and its default is the identity where it should be',() => {
+  for (const kind of ['brightcontrast','exposure','vibrance','huesat','colorbalance','replacecolor','channelmixer','shadowhighlight','unsharp']) {
+    const d = A.defaults(kind); if (kind === 'shadowhighlight') d.shadows = 0; if (kind === 'unsharp') d.amount = 0;
+    const px = photo(12,12), keep = [...px]; A.apply(kind,px,d,1,CTX(12,12)); assert.deepEqual([...px],keep,kind+' default is the identity');
+  }
+  for (const kind of Object.keys(A.defs)) {
+    const px = photo(12,12), a0 = [...px].filter((_,i) => i%4 === 3); A.apply(kind,px,A.defaults(kind),1,CTX(12,12));
+    assert.deepEqual([...px].filter((_,i) => i%4 === 3),a0,kind+' alpha');
+    assert.ok(A.def(kind).label && A.def(kind).group,kind+' has a label and a group');
+  }
+});
+test('catalogue: each adjustment does what its name says',() => {
+  const mid = rgba(128,128,128,255);
+  assert.ok(A.apply('brightcontrast',new Uint8ClampedArray(mid),{brightness:40,contrast:0})[0] > 128);
+  assert.ok(A.apply('brightcontrast',rgba(200,200,200,255),{brightness:0,contrast:50})[0] > 200 && A.apply('brightcontrast',rgba(60,60,60,255),{brightness:0,contrast:50})[0] < 60);
+  const up = A.apply('exposure',new Uint8ClampedArray(mid),{exposure:1,offset:0,gamma:1})[0], down = A.apply('exposure',new Uint8ClampedArray(mid),{exposure:-1,offset:0,gamma:1})[0];
+  assert.ok(up > 128 && down < 128); assert.ok(Math.abs(Math.pow(up/255,2.2)/Math.pow(128/255,2.2)-2) < .08,'+1 EV doubles linear light');
+  const dull = rgba(140,120,110,255), vivid = rgba(250,20,20,255);
+  const spread = px => Math.max(px[0],px[1],px[2])-Math.min(px[0],px[1],px[2]);
+  assert.ok(spread(A.apply('vibrance',new Uint8ClampedArray(dull),{vibrance:80,saturation:0})) - spread(dull) > spread(A.apply('vibrance',new Uint8ClampedArray(vivid),{vibrance:80,saturation:0})) - spread(vivid),'vibrance lifts dull colours more than vivid ones');
+  assert.equal(spread(A.apply('huesat',rgba(200,80,40,255),{hue:0,saturation:-100,lightness:0})),0,'saturation -100 is gray');
+  const turned = A.apply('huesat',rgba(255,0,0,255),{hue:120,saturation:0,lightness:0}); assert.ok(turned[1] > 240 && turned[0] < 20,'hue +120 turns red to green');
+  const warm = A.apply('colorbalance',new Uint8ClampedArray(mid),{...A.defaults('colorbalance'),miCR:60,miYB:-60,preserve:0}); assert.ok(warm[0] > warm[2]);
+  const bw = A.apply('blackwhite',rgba(255,0,0,255, 0,0,255,255),A.defaults('blackwhite')); assert.ok(bw[0] === bw[1] && bw[1] === bw[2]); assert.ok(bw[0] > bw[4],'reds are lighter than blues with the default mix');
+  assert.ok(A.apply('blackwhite',rgba(255,0,0,255),{...A.defaults('blackwhite'),w0:0})[0] < 5,'red slider at 0 darkens reds');
+  const tint = A.apply('photofilter',new Uint8ClampedArray(mid),{color:'#ec8a00',density:80,preserve:0}); assert.ok(tint[0] > tint[2]);
+  const swap = A.apply('channelmixer',rgba(200,50,10,255),{...A.defaults('channelmixer'),m00:0,m02:100,m20:100,m22:0}); assert.deepEqual([...swap],[10,50,200,255]);
+  assert.deepEqual([...A.apply('invert',A.apply('invert',rgba(10,20,30,255),{}),{})],[10,20,30,255]);
+  const ds = A.apply('desaturate',rgba(200,50,10,255),{}); assert.ok(ds[0] === ds[1] && ds[1] === ds[2]);
+  const gm = A.apply('gradientmap',rgba(0,0,0,255, 255,255,255,255),{dark:'#001133',mid:'#808080',light:'#ffee99',midpoint:50}); assert.deepEqual([...gm],[0,17,51,255,255,238,153,255]);
+  const ramp = new Uint8ClampedArray(64*4); for (let i = 0; i < 64; i++) { const v = 90+i/2; ramp.set([v,v,v,255],i*4); }
+  const eq = A.apply('equalize',new Uint8ClampedArray(ramp),{}); assert.ok(eq[63*4]-eq[4] > ramp[63*4]-ramp[4]+40,'equalize stretches a narrow range');
+  const near = A.apply('replacecolor',rgba(250,10,10,255, 10,10,250,255),{source:'#ff0000',fuzziness:60,hue:120,saturation:0,lightness:0}); assert.ok(near[1] > near[0],'near colour replaced'); assert.deepEqual([...near.slice(4)],[10,10,250,255],'far colour untouched');
+});
+test('catalogue: unsharp mask raises edge contrast, leaves flat areas; shadows/highlights lift dark regions',() => {
+  const W = 24,H = 8, edge = new Uint8ClampedArray(W*H*4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) edge.set(x < W/2 ? [90,90,90,255] : [160,160,160,255],(y*W+x)*4);
+  const out = A.apply('unsharp',new Uint8ClampedArray(edge),{amount:200,radius:2,threshold:0},1,CTX(W,H));
+  const at = (a,x) => a[(4*W+x)*4]; assert.ok(at(out,W/2-1) < 90 && at(out,W/2) > 160,'overshoot on both sides of the edge'); assert.equal(at(out,1),90,'flat area untouched'); assert.equal(at(out,W-2),160);
+  const thr = A.apply('unsharp',new Uint8ClampedArray(edge),{amount:200,radius:2,threshold:200},1,CTX(W,H)); assert.deepEqual([...thr],[...edge],'threshold protects small differences');
+  const dark = new Uint8ClampedArray(W*H*4); for (let i = 0; i < dark.length; i += 4) dark.set([30,30,30,255],i);
+  assert.ok(A.apply('shadowhighlight',new Uint8ClampedArray(dark),{shadows:70,highlights:0,radius:5},1,CTX(W,H))[0] > 60);
+  const bright = new Uint8ClampedArray(W*H*4); for (let i = 0; i < bright.length; i += 4) bright.set([240,240,240,255],i);
+  assert.ok(A.apply('shadowhighlight',new Uint8ClampedArray(bright),{shadows:0,highlights:70,radius:5},1,CTX(W,H))[0] < 215);
+});
+test('catalogue: every graph-capable adjustment gives the same pixels as its layer',() => {
+  for (const kind of Object.keys(A.defs)) {
+    if (['levels','posterize','lut','curves','threshold','unsharp'].includes(kind)) continue;
+    const params = A.defaults(kind); const keys = Object.keys(params).filter(k => typeof params[k] === 'number'); if (keys.length) params[keys[0]] = Math.min(A.def(kind).params.find(q => q.k === keys[0]).max,params[keys[0]]+7);
+    const direct = A.apply(kind,photo(24,18),params,1,CTX(24,18));
+    assert.deepEqual([...viaGraph(kind,params)],[...direct],kind+': Graph == Layers');
+  }
 });

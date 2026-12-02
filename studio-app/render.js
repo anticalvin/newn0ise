@@ -272,26 +272,37 @@ function createStudioRender(vector) {
   const procPeek = (layerId,nodeId) => { const e = procEntries.get(layerId), r = e?.rt.peek(nodeId); return r && e.size ? {...r,size:e.size} : null; };
   const setExact = on => { exact = !!on; exactNote = ''; };
 
-  let adjSnap = null;
+  let groupCv = null, adjSnap = null;
   /* scale > 1 re-renders the vectors at screen resolution so shapes and text stay crisp when zoomed in */
-  function draw(canvas,doc,gpu,scale = 1) {
+  /* nested = drawing the members of a group into their own surface: no document-wide stages (mode, legacy CRT chain) and no GPU frame bookkeeping */
+  function draw(canvas,doc,gpu,scale = 1,nested = false) {
     const [w,h] = dimensions(doc), cw = Math.round(w*scale), ch = Math.round(h*scale);
-    liveDoc = doc;
+    if (!nested) liveDoc = doc;
+    const headers = new Set(doc.layers.filter(g => g.type === 'group').map(g => g.id));
     if (canvas.width !== cw) canvas.width = cw;
     if (canvas.height !== ch) canvas.height = ch;
     const ctx = canvas.getContext('2d');
     ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,cw,ch);
     ctx.setTransform(cw/w,0,0,ch/h,0,0);
-    gpu?.begin();
+    if (!nested) gpu?.begin();
     for (let i=doc.layers.length-1;i>=0;i--) {
       const l = doc.layers[i];
+      if (l.group && headers.has(l.group)) continue;   /* members are drawn by their group */
+      if (l.type === 'group') {
+        if (!l.visible || !l.opacity) continue;
+        const kids = doc.layers.filter(k => k.group === l.id); if (!kids.length) continue;
+        if (!groupCv) groupCv = document.createElement('canvas');
+        draw(groupCv,{...doc,layers:kids},gpu,scale,true);
+        ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = l.opacity/100; ctx.globalCompositeOperation = l.blend; ctx.drawImage(groupCv,0,0); ctx.restore();
+        continue;
+      }
       if (!l.visible || !l.opacity || !activeAt(l,doc.time ?? 0)) continue;
       if (l.type === 'adjustment') {
         if (!adjSnap) adjSnap = document.createElement('canvas');
         adjSnap.width = cw; adjSnap.height = ch;
         adjSnap.getContext('2d').drawImage(canvas,0,0);
-        const out = StudioLooks.adjust(adjSnap,l,cw,ch,doc.time ?? 0);
+        const out = StudioLooks.adjust(adjSnap,l,cw,ch,doc.time ?? 0,cw/w);
         ctx.save();
         ctx.setTransform(1,0,0,1,0,0);
         ctx.clearRect(0,0,cw,ch);
@@ -343,7 +354,7 @@ function createStudioRender(vector) {
         ctx.restore();
       } else drawLayer(ctx,l,w,h);
     }
-    for (const node of pipeline(doc.graph) ?? []) {
+    for (const node of nested ? [] : pipeline(doc.graph) ?? []) {
       ctx.save();
       ctx.translate(w/2,h/2);
       ctx.globalCompositeOperation = 'source-atop';
@@ -351,10 +362,10 @@ function createStudioRender(vector) {
       crt(ctx,w,h);
       ctx.restore();
     }
-    if ((doc.mode === 'gray' || doc.mode === 'bitmap') && typeof StudioAdjust !== 'undefined') {
+    if (!nested && (doc.mode === 'gray' || doc.mode === 'bitmap') && typeof StudioAdjust !== 'undefined') {
       const img = ctx.getImageData(0,0,cw,ch); StudioAdjust.applyMode(img.data,doc); ctx.putImageData(img,0,0);
     }
-    const w0 = gpu?.end() ?? [];
+    const w0 = nested ? [] : gpu?.end() ?? [];
     return exactNote ? [...w0,exactNote] : w0;
   }
   function toSVG(doc,gpu,preview) {
@@ -363,7 +374,7 @@ function createStudioRender(vector) {
     const image = surface => `<image width="${w}" height="${h}" href="${surface.toDataURL('image/png')}"/>`;
     // The legacy whole-composition CRT reads the finished stack.
     if (pipeline(doc.graph)?.some(node => node.amount > 0) ||
-      doc.layers.some(l => l.visible && (l.blend === 'destination-out' || (l.type === 'adjustment' && l.opacity)))) return root+image(preview)+'</svg>';
+      doc.layers.some(l => l.type === 'group' || (l.visible && (l.blend === 'destination-out' || (l.type === 'adjustment' && l.opacity))))) return root+image(preview)+'</svg>';
     const surface = document.createElement('canvas');
     const blends = {screen:'screen',multiply:'multiply',lighter:'plus-lighter'};
     const fragments = [];
@@ -406,7 +417,7 @@ function createStudioRender(vector) {
   }
 
   function inside(l,p,w,h,tolerance) {
-    if (!l.visible || !l.opacity || l.type === 'crt' || l.type === 'background' || l.type === 'adjustment') return false;
+    if (!l.visible || !l.opacity || l.type === 'crt' || l.type === 'background' || l.type === 'adjustment' || l.type === 'group') return false;
     if (l.type === 'gradient' || l.type === 'procgraph') return p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h;
     const q = local(l,p,w,h);
     if (l.type === 'scene') return Math.hypot(q.x,q.y) <= Math.min(w,h)*.39;

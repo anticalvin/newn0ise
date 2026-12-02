@@ -157,7 +157,7 @@ const StudioLooks = (() => {
     return px;
   }
   let adjCanvas = null;
-  function adjust(src,l,w,h,t = 0) {
+  function adjust(src,l,w,h,t = 0,scale = 1) {
     const a = l.adj || {kind:'look'};
     if (a.kind === 'look') return apply(src,l.look || blank(),w,h,t);
     if (!adjCanvas) adjCanvas = document.createElement('canvas');
@@ -166,7 +166,7 @@ const StudioLooks = (() => {
     const ctx = adjCanvas.getContext('2d',{willReadFrequently:true});
     ctx.clearRect(0,0,w,h); ctx.drawImage(src,0,0);
     const img = ctx.getImageData(0,0,w,h);
-    StudioAdjust.apply(a.kind,img.data,a);
+    StudioAdjust.apply(a.kind,img.data,a,1,{w,h,scale});
     ctx.putImageData(img,0,0);
     return adjCanvas;
   }
