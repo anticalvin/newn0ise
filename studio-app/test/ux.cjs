@@ -204,7 +204,7 @@ const tests = {
     assert.ok(Math.abs(sq.width-sq.height) < 1 && sq.width >= 80,'square, not a small circle ('+sq.width+'x'+sq.height+')');
     const head = await page.locator('#inspHead').boundingBox();
     assert.ok(sq.y >= head.y+head.height-1 && sq.y < head.y+head.height+40,'directly under the inspector header');
-    await page.locator('.n0b-gear').click();
+    await page.locator('.n0b-gear[aria-label="n0body settings"]').click();
     await page.locator('.n0b-pop').waitFor(); await page.waitForTimeout(300);
     const vp = page.viewportSize(), b = await page.locator('.n0b-pop').boundingBox();
     assert.ok(b.x >= 0 && b.y >= -1 && b.x+b.width <= vp.width+1 && b.y+b.height <= vp.height+1,'popover inside the viewport');
@@ -259,11 +259,17 @@ async function runReduced(browser,url) {
   const ctx = await browser.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce'});
   const page = await ctx.newPage();
   await fresh(page,url); await page.waitForTimeout(600);
-  const f = await page.evaluate(() => N0body.stats().frames); await page.waitForTimeout(500);
-  const ok = f >= 1 && f <= 4 && f === await page.evaluate(() => N0body.stats().frames);
-  console.log((ok ? '  ok   ' : '  FAIL ')+'n0body: reduced motion renders a single frame ('+f+')');
+  /* the dock animates constantly (even with reduced motion) until the user presses Pause */
+  const f = await page.evaluate(() => N0body.stats().frames); await page.waitForTimeout(600);
+  const f2 = await page.evaluate(() => N0body.stats().frames);
+  await page.locator('.n0b-actions .n0b-gear',{hasText:'Pause'}).click(); await page.waitForTimeout(200);
+  const f3 = await page.evaluate(() => N0body.stats().frames); await page.waitForTimeout(500);
+  const ok = f2 > f+3 && f3 <= await page.evaluate(() => N0body.stats().frames) && await page.evaluate(() => N0body.stats().frames) <= f3+1;
+  await page.locator('.n0b-actions .n0b-gear',{hasText:'Hide'}).click();
+  const ok2 = await page.evaluate(() => document.getElementById('n0bodySlot').classList.contains('collapsed') && getComputedStyle(document.querySelector('.n0b-dot')).display !== 'none');
+  console.log((ok && ok2 ? '  ok   ' : '  FAIL ')+'n0body: animates constantly until paused; Hide shrinks to a circle ('+f+'→'+f2+')');
   await ctx.close();
-  return ok;
+  return ok && ok2;
 }
 async function run(page,url,only) {
   const results = [];
