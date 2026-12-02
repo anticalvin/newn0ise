@@ -1,0 +1,10 @@
+{"n0fx":1,"id":"studio.mattewarm","name":"Matte warm","version":"1.0.0","apiVersion":1,"author":"n0ise","licence":"CC0-1.0","kind":"adjustment",
+ "description":"Lifts the blacks into a soft matte, warms or cools the picture and adds a vignette. Works as an adjustment layer and as a Graph node.",
+ "params":[
+  {"k":"fade","t":"r","label":"Matte","min":0,"max":100,"def":20,"unit":"%"},
+  {"k":"warm","t":"r","label":"Warmth","min":-100,"max":100,"def":25},
+  {"k":"vig","t":"r","label":"Vignette","min":0,"max":100,"def":30,"unit":"%"}],
+ "adjustment":{"pixel":{
+  "r":"(r*(1-fade/100)+fade/100*0.15+warm/500)*(1-vig/100*((x-0.5)*(x-0.5)+(y-0.5)*(y-0.5))*2)",
+  "g":"(g*(1-fade/100)+fade/100*0.15)*(1-vig/100*((x-0.5)*(x-0.5)+(y-0.5)*(y-0.5))*2)",
+  "b":"(b*(1-fade/100)+fade/100*0.15-warm/500)*(1-vig/100*((x-0.5)*(x-0.5)+(y-0.5)*(y-0.5))*2)"}}}

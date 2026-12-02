@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 
 const input = name => readFileSync(join(__dirname,'..',name+'.js'),'utf8');
 const {G,D,S} = runInNewContext(
-  ['graph-model','looks','document','snapping'].map(input).join('\n')+
+  ['graph-model','curves','adjust','looks','document','snapping'].map(input).join('\n')+
   '\n;({G:StudioGraph,D:StudioDocument,S:StudioSnap})',{crypto:webcrypto,structuredClone});
 const plain = value => JSON.parse(JSON.stringify(value));
 

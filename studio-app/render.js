@@ -181,6 +181,30 @@ function createStudioRender(vector) {
 
   const raster = document.createElement('canvas');
 
+  /* Text warp: the live text is drawn flat into a scratch canvas, then re-sampled in one-pixel columns. Each column is
+     shifted and stretched vertically by the warp function, so the text stays editable and nothing is baked. */
+  const warpScratch = document.createElement('canvas');
+  const WARP = {
+    arc:(u,b) => ({dy:-b*(1-(2*u-1)**2)*.5,sy:1}),
+    arch:(u,b) => ({dy:-b*Math.sin(u*Math.PI)*.5,sy:1}),
+    bulge:(u,b) => ({dy:0,sy:1+b*(1-(2*u-1)**2)*.9}),
+    flag:(u,b) => ({dy:b*.25*Math.sin(u*Math.PI*2),sy:1}),
+    wave:(u,b) => ({dy:b*.2*Math.sin(u*Math.PI*4),sy:1}),
+    rise:(u,b) => ({dy:0,sy:1+b*(u-.5)*1.4}),
+    fisheye:(u,b) => ({dy:0,sy:1+b*(.5-Math.abs(u-.5))*1.6})
+  };
+  function drawWarped(ctx,object,warp) {
+    const bw = Math.max(1,Math.ceil(object.width+(object.strokeWidth||0))), bh = Math.max(1,Math.ceil(object.height+(object.strokeWidth||0)));
+    const fn = WARP[warp.style]; if (!fn) { object.render(ctx); return; }
+    const b = warp.bend/100, pad = Math.ceil(bh*Math.abs(b)*1.2)+4, W = bw, H = bh+pad*2;
+    if (warpScratch.width < W || warpScratch.height < H) { warpScratch.width = Math.max(W,warpScratch.width); warpScratch.height = Math.max(H,warpScratch.height); }
+    const g = warpScratch.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,warpScratch.width,warpScratch.height);
+    g.save(); g.translate(W/2,H/2); object.globalCompositeOperation = 'source-over'; object.render(g); g.restore();
+    for (let x = 0; x < W; x++) {
+      const {dy,sy} = fn((x+.5)/W,b), shift = dy*bh, h2 = Math.max(.5,H*sy);
+      ctx.drawImage(warpScratch,x,0,1,H,x-W/2,shift-(H/2)*sy,1.0001,h2);
+    }
+  }
   function drawLayer(ctx,l,w,h,composite = true) {
     const p = center(l,w,h), scale = l.scale/100;
     ctx.save();
@@ -195,6 +219,9 @@ function createStudioRender(vector) {
     if (l.type === 'video') {
       const v = media.video(l);
       if (v && v.videoWidth && v.readyState >= 2) ctx.drawImage(v,-l.width/2,-l.height/2,l.width,l.height);
+    } else if (projected && l.type === 'text' && l.warp && l.warp.bend) {
+      projected.object.globalCompositeOperation = composite ? l.blend : 'source-over';
+      drawWarped(ctx,projected.object,l.warp);
     } else if (projected) {
       projected.object.globalCompositeOperation = composite ? l.blend : 'source-over';
       projected.object.render(ctx);
@@ -272,26 +299,37 @@ function createStudioRender(vector) {
   const procPeek = (layerId,nodeId) => { const e = procEntries.get(layerId), r = e?.rt.peek(nodeId); return r && e.size ? {...r,size:e.size} : null; };
   const setExact = on => { exact = !!on; exactNote = ''; };
 
-  let adjSnap = null;
+  let groupCv = null, adjSnap = null;
   /* scale > 1 re-renders the vectors at screen resolution so shapes and text stay crisp when zoomed in */
-  function draw(canvas,doc,gpu,scale = 1) {
+  /* nested = drawing the members of a group into their own surface: no document-wide stages (mode, legacy CRT chain) and no GPU frame bookkeeping */
+  function draw(canvas,doc,gpu,scale = 1,nested = false) {
     const [w,h] = dimensions(doc), cw = Math.round(w*scale), ch = Math.round(h*scale);
-    liveDoc = doc;
+    if (!nested) liveDoc = doc;
+    const headers = new Set(doc.layers.filter(g => g.type === 'group').map(g => g.id));
     if (canvas.width !== cw) canvas.width = cw;
     if (canvas.height !== ch) canvas.height = ch;
     const ctx = canvas.getContext('2d');
     ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,cw,ch);
     ctx.setTransform(cw/w,0,0,ch/h,0,0);
-    gpu?.begin();
+    if (!nested) gpu?.begin();
     for (let i=doc.layers.length-1;i>=0;i--) {
       const l = doc.layers[i];
+      if (l.group && headers.has(l.group)) continue;   /* members are drawn by their group */
+      if (l.type === 'group') {
+        if (!l.visible || !l.opacity) continue;
+        const kids = doc.layers.filter(k => k.group === l.id); if (!kids.length) continue;
+        if (!groupCv) groupCv = document.createElement('canvas');
+        draw(groupCv,{...doc,layers:kids},gpu,scale,true);
+        ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = l.opacity/100; ctx.globalCompositeOperation = l.blend; ctx.drawImage(groupCv,0,0); ctx.restore();
+        continue;
+      }
       if (!l.visible || !l.opacity || !activeAt(l,doc.time ?? 0)) continue;
       if (l.type === 'adjustment') {
         if (!adjSnap) adjSnap = document.createElement('canvas');
         adjSnap.width = cw; adjSnap.height = ch;
         adjSnap.getContext('2d').drawImage(canvas,0,0);
-        const out = StudioLooks.adjust(adjSnap,l,cw,ch,doc.time ?? 0);
+        const out = StudioLooks.adjust(adjSnap,l,cw,ch,doc.time ?? 0,cw/w);
         ctx.save();
         ctx.setTransform(1,0,0,1,0,0);
         ctx.clearRect(0,0,cw,ch);
@@ -343,7 +381,7 @@ function createStudioRender(vector) {
         ctx.restore();
       } else drawLayer(ctx,l,w,h);
     }
-    for (const node of pipeline(doc.graph) ?? []) {
+    for (const node of nested ? [] : pipeline(doc.graph) ?? []) {
       ctx.save();
       ctx.translate(w/2,h/2);
       ctx.globalCompositeOperation = 'source-atop';
@@ -351,7 +389,10 @@ function createStudioRender(vector) {
       crt(ctx,w,h);
       ctx.restore();
     }
-    const w0 = gpu?.end() ?? [];
+    if (!nested && (doc.mode === 'gray' || doc.mode === 'bitmap') && typeof StudioAdjust !== 'undefined') {
+      const img = ctx.getImageData(0,0,cw,ch); StudioAdjust.applyMode(img.data,doc); ctx.putImageData(img,0,0);
+    }
+    const w0 = nested ? [] : gpu?.end() ?? [];
     return exactNote ? [...w0,exactNote] : w0;
   }
   function toSVG(doc,gpu,preview) {
@@ -360,13 +401,13 @@ function createStudioRender(vector) {
     const image = surface => `<image width="${w}" height="${h}" href="${surface.toDataURL('image/png')}"/>`;
     // The legacy whole-composition CRT reads the finished stack.
     if (pipeline(doc.graph)?.some(node => node.amount > 0) ||
-      doc.layers.some(l => l.visible && (l.blend === 'destination-out' || (l.type === 'adjustment' && l.opacity)))) return root+image(preview)+'</svg>';
+      doc.layers.some(l => l.type === 'group' || (l.visible && (l.blend === 'destination-out' || (l.type === 'adjustment' && l.opacity))))) return root+image(preview)+'</svg>';
     const surface = document.createElement('canvas');
     const blends = {screen:'screen',multiply:'multiply',lighter:'plus-lighter'};
     const fragments = [];
     for (const l of [...doc.layers].reverse()) {
       if (!l.visible || !l.opacity) continue;
-      const vector = ['shape','text','path','brush','procedure'].includes(l.type) && !l.look &&
+      const vector = ['shape','text','path','brush','procedure'].includes(l.type) && !l.look && !(l.type === 'text' && l.warp?.bend) &&
         !l.chain?.nodes.some(n => n.type === 'effect');
       let markup;
       if (vector) {
@@ -387,7 +428,7 @@ function createStudioRender(vector) {
   const rasterKeys = new WeakMap();
   function rasterSignature(layer,projection) {
     const transform = JSON.stringify([layer.x,layer.y,layer.scale,layer.rotation,layer.gradient,layer.fill,
-      layer.stroke,layer.strokeWidth,layer.width,layer.height,layer.shape,layer.text,layer.fontSize,
+      layer.stroke,layer.strokeWidth,layer.width,layer.height,layer.shape,layer.text,layer.fontSize,layer.warp,
       layer.points,layer.breaks,layer.crop,layer.type === 'procgraph' ? [liveDoc?.time,JSON.stringify(layer.graph),layerSig(layer)] : null,layer.type === 'video' ? [layer.start,layer.trim,media.video(layer)?.currentTime] : null]);
     const key = rasterKeys.get(layer);
     if (key && key.transform === transform && key.projection === projection) return key;
@@ -403,7 +444,7 @@ function createStudioRender(vector) {
   }
 
   function inside(l,p,w,h,tolerance) {
-    if (!l.visible || !l.opacity || l.type === 'crt' || l.type === 'background' || l.type === 'adjustment') return false;
+    if (!l.visible || !l.opacity || l.type === 'crt' || l.type === 'background' || l.type === 'adjustment' || l.type === 'group') return false;
     if (l.type === 'gradient' || l.type === 'procgraph') return p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h;
     const q = local(l,p,w,h);
     if (l.type === 'scene') return Math.hypot(q.x,q.y) <= Math.min(w,h)*.39;

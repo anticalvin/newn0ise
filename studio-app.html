@@ -10,6 +10,7 @@
   <script defer src="studio-app/vendor/fabric.js"></script>
   <script defer src="studio-app/graph-model.js"></script>
   <script defer src="studio-app/curves.js"></script>
+  <script defer src="studio-app/adjust.js"></script>
   <script defer src="studio-app/looks.js"></script>
   <script defer src="studio-app/lutlib.js"></script>
   <script defer src="studio-app/document.js"></script>
@@ -32,6 +33,8 @@
   <script defer src="studio-app/chroma.js"></script>
   <script defer src="studio-app/n0body.js"></script>
   <script defer src="studio-app/n0body-ui.js"></script>
+  <script type="module" src="studio-app/plugin-bridge.js"></script>
+  <script defer src="studio-app/plugins.js"></script>
   <script defer src="studio-app/app.js"></script>
   <script defer src="studio-app/pad.js"></script>
   <script defer src="studio-app/timeline-view.js"></script>
@@ -41,6 +44,9 @@
 <div class="app">
   <header class="top">
     <a class="brand" href="index.html" aria-label="n0ise homepage">n0ise <small>/ studio</small></a>
+    <nav class="menubar" id="menubar" aria-label="Studio commands">
+      <button type="button" data-menu="File" aria-haspopup="dialog">File</button><button type="button" data-menu="Edit" aria-haspopup="dialog">Edit</button><button type="button" data-menu="Image" aria-haspopup="dialog">Image</button><button type="button" data-menu="Layer" aria-haspopup="dialog">Layer</button>
+    </nav>
     <div class="topright">
       <button class="iconbtn" id="undo" aria-label="Undo" title="Undo (Ctrl/⌘ Z)">↶</button>
       <button class="iconbtn" id="redo" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)">↷</button>
@@ -154,6 +160,7 @@
           <div class="sect-body" id="bDocument"><div class="sect-inner">
             <label class="slim"><span class="fieldlabel">Size</span><select class="field" id="ratio"><option value="workspace">Fill workspace</option><option value="landscape">Landscape · 16:9</option><option value="portrait">Portrait · 9:16</option><option value="square">Square · 1:1</option><option value="custom">Custom…</option></select></label>
             <button class="softbtn compact hidden" type="button" id="resizeCustom">Edit dimensions</button>
+            <div id="docMode" class="sect-stack"></div>
           </div></div>
         </section>
       </div>
@@ -179,9 +186,14 @@
         <option value="custom">Custom dimensions</option>
       </select>
       <div class="fieldrow hidden" id="launchCustom">
-        <label><span class="fieldlabel">Width (px)</span><input class="field" id="launchWidth" type="number" value="1600" min="64" max="4096" step="1"></label>
-        <label><span class="fieldlabel">Height (px)</span><input class="field" id="launchHeight" type="number" value="1200" min="64" max="4096" step="1"></label>
+        <label><span class="fieldlabel">Width</span><input class="field" id="launchWidth" type="number" value="1600" min="0" step="any" inputmode="decimal"></label>
+        <label><span class="fieldlabel">Height</span><input class="field" id="launchHeight" type="number" value="1200" min="0" step="any" inputmode="decimal"></label>
+        <label><span class="fieldlabel">Unit</span><select class="field" id="launchUnit"><option value="px">px</option><option value="in">in</option><option value="mm">mm</option><option value="cm">cm</option></select></label>
+        <label id="launchPpiBox" class="hidden"><span class="fieldlabel">PPI</span><input class="field" id="launchPpi" type="number" value="300" min="1" max="2400" step="1" inputmode="numeric"></label>
+        <label class="wide"><span class="fieldlabel">Aspect ratio (optional)</span><input class="field" id="launchAspect" type="text" placeholder="Free, or type 4:5" autocomplete="off" inputmode="text"></label>
       </div>
+      <p id="launchPixels" class="muted compact" role="status"></p>
+      <p id="launchProfile" class="muted compact">Colour profile: sRGB. Studio works in sRGB only. Nothing is converted, and exports are untagged sRGB with no embedded profile.</p>
       <p id="launchStatus" role="status"></p>
       <button class="primary launch-create" id="launchCreate">Blank canvas <span aria-hidden="true">↗</span></button>
       <button class="softbtn launch-upload" type="button" id="launchUpload">Upload image or project <span aria-hidden="true">↑</span></button>

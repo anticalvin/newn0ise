@@ -89,6 +89,8 @@
   function compatible(l) {
     return !!gpu && selection.length === 1 && l?.visible && !l.locked && (l.type !== 'scene' || gpu.supportedAsset(l.asset));
   }
+  /* a layer is on screen when it is visible and, if it is in a group, the group is visible too */
+  const shown = l => l.visible && (!l.group || doc.layers.find(h => h.id === l.group)?.visible !== false);
   const visibleSelection = () => selected().filter(l => l.visible && !l.locked);
   const dims = () => dimensions(doc);
   const round = n => Math.round(n*100)/100;
@@ -121,6 +123,7 @@
     },2000);
   }
   function finish(before) {
+    doc.layers = StudioDocument.repairGroups(doc.layers);
     hubAuto();
     stack.push(before);
     revision++;
@@ -183,7 +186,7 @@
     list.replaceChildren();
     $('railtitle').textContent = rail.toUpperCase();
     stateButtons('[data-rail]',rail,'rail');
-    const glyphs = {scene:'◉',shape:'□',image:'▧',brush:'✎',path:'◇',text:'T',crt:'≋',gradient:'◒',procedure:'◎',video:'▶',adjustment:'◐'};
+    const glyphs = {scene:'◉',shape:'□',image:'▧',brush:'✎',path:'◇',text:'T',crt:'≋',gradient:'◒',procedure:'◎',video:'▶',adjustment:'◐',group:'▤'};
     function row(name,type,activate,id) {
       const box = document.createElement('div');
       box.className = 'layer';
@@ -212,11 +215,20 @@
         list.append(empty);
       }
       for (const l of doc.layers) {
+        const head = l.group ? doc.layers.find(h => h.id === l.group) : null;
+        if (head?.collapsed) continue;   /* members of a collapsed group stay in the document but not in the list */
         const {box,button} = row(l.name,l.type,e => {
           const toggle = e.shiftKey || e.metaKey || e.ctrlKey;
           select(toggle ? toggleId(selection,l.id) : [l.id]);
         },l.id);
         box.dataset.layerId = l.id;
+        if (head) box.classList.add('in-group');
+        if (l.type === 'group') {
+          const n = doc.layers.filter(k => k.group === l.id).length, tw = button.querySelector('.thumb');
+          tw.textContent = l.collapsed ? '▸' : '▾'; tw.classList.add('group-toggle'); tw.setAttribute('role','button'); tw.title = (l.collapsed ? 'Expand ' : 'Collapse ')+l.name;
+          button.querySelector('.layertext').textContent = l.name+'  ·  '+n;
+          tw.onclick = e => { e.stopPropagation(); l.collapsed = !l.collapsed; dirty = true; renderLayers(); };
+        }
         const grip = document.createElement('button');
         grip.className = 'layer-grip';
         grip.dataset.layerGrip = l.id;
@@ -234,7 +246,7 @@
         box.insertBefore(grip,button);
         const active = selection.includes(l.id);
         box.classList.toggle('active',active);
-        box.classList.toggle('hidden-layer',!l.visible);
+        box.classList.toggle('hidden-layer',!shown(l) && l.type !== 'group' || !l.visible);
         button.setAttribute('aria-pressed',String(active));
         const eye = document.createElement('button');
         eye.className = 'eye';
@@ -263,15 +275,19 @@
   }
 
   studioLayerDrag($('layerlist'),(id,beforeId,toBin) => {
-    const moving = selection.includes(id) ? selection : [id];
-    if (toBin) { deleteLayers(moving); return; }
+    const picked = selection.includes(id) ? selection : [id];
+    const moving = [...new Set([...picked,...doc.layers.filter(l => l.group && picked.includes(l.group)).map(l => l.id)])];
+    if (toBin) { deleteLayers(picked); return; }
     const kept = doc.layers.filter(l => !moving.includes(l.id));
     const original = doc.layers;
     const target = original.findIndex(l => l.id === beforeId);
     const index = target === -1 ? kept.length : original.slice(0,target).filter(l => !moving.includes(l.id)).length;
     kept.splice(index,0,...original.filter(l => moving.includes(l.id)));
-    if (kept.every((l,i) => l === original[i])) return;
-    change(() => { doc.layers = kept; selection = [...moving]; });
+    /* dropping above a member joins that group; dropping anywhere else leaves it (groups themselves never nest) */
+    const into = original[target]?.group || null, bare = original.filter(l => moving.includes(l.id) && l.type !== 'group' && !picked.every(pid => doc.layers.find(x => x.id === pid)?.type === 'group'));
+    const regroup = bare.some(l => (l.group || null) !== into);
+    if (kept.every((l,i) => l === original[i]) && !regroup) return;
+    change(() => { for (const l of original) if (moving.includes(l.id) && l.type !== 'group' && !picked.includes(l.group)) { if (into) l.group = into; else delete l.group; } doc.layers = kept; selection = [...picked]; });
   },$('layerBin'));
 
   function canReorder(direction) {
@@ -293,7 +309,8 @@
   }
   /* the one deletion command: toolbar, Delete and Backspace, the layer bin, the context menu and the API all end up here. Locked layers are kept, one undo step restores everything. */
   function deleteLayers(ids = selection) {
-    const wanted = doc.layers.filter(l => ids.includes(l.id));
+    const withMembers = new Set([...ids,...doc.layers.filter(l => l.group && ids.includes(l.group)).map(l => l.id)]);
+    const wanted = doc.layers.filter(l => withMembers.has(l.id));
     if (!wanted.length) return 0;
     n0react('delete');
     const removable = wanted.filter(l => !l.locked).map(l => l.id);
@@ -317,7 +334,7 @@
     editAnchors = false;
   }
   /* options for each tool, remembered between sessions (shown in the palette above the tool) */
-  const toolOpts = {pickSize:1,brushSize:12,smooth:58,taper:55,eraserSize:40,lineWidth:6,shapeStroke:0,penWidth:4,textFont:'sans-serif',textSize:0,gradKind:'linear',cropAspect:0,shapeAspect:0};
+  const toolOpts = {pickSize:1,pickSource:'all',brushSize:12,smooth:58,taper:55,eraserSize:40,lineWidth:6,shapeStroke:0,penWidth:4,textFont:'sans-serif',textSize:0,gradKind:'linear',cropAspect:0,shapeAspect:0};
   try { Object.assign(toolOpts,JSON.parse(localStorage.getItem('n0ise.toolopts') || '{}')); } catch {}
   const saveOpts = () => { try { localStorage.setItem('n0ise.toolopts',JSON.stringify(toolOpts)); } catch {} };
   function build(type,props = {}) {
@@ -475,6 +492,25 @@
     wrapper.append(label,input);
     return wrapper;
   }
+  /* editable text warp: style chips plus one bend control; the text and its font stay live */
+  const WARP_STYLES = [['none','None'],['arc','Arc'],['arch','Arch'],['bulge','Bulge'],['flag','Flag'],['wave','Wave'],['rise','Rise'],['fisheye','Fisheye']];
+  function warpControls(l) {
+    const box = document.createElement('div'); box.className = 'warpctl';
+    const label = document.createElement('span'); label.className = 'fieldlabel'; label.textContent = 'Warp';
+    const chips = document.createElement('div'); chips.className = 'chips';
+    for (const [id,name] of WARP_STYLES) {
+      const b = action(name,() => change(() => { if (id === 'none') delete l.warp; else l.warp = {style:id,bend:l.warp?.bend || 30}; contextKey = ''; }));
+      b.setAttribute('aria-pressed',String((l.warp?.style || 'none') === id)); b.dataset.warp = id; chips.append(b);
+    }
+    box.append(label,chips);
+    if (l.warp) {
+      let before = null;
+      box.append(StudioAdjust.control(StudioAdjust.num('bend','Bend',-100,100,30,1,'%'),{value:l.warp.bend,
+        onLive:v => { if (!before) before = capture(); l.warp.bend = v; schedule(); },
+        onCommit:v => { l.warp.bend = v; if (before) { const b = before; before = null; finish(b); } contextKey = ''; }}).el);
+    }
+    return box;
+  }
   const fontsAsked = new Set();
   /* fonts: grouped list of free families plus the weights each one really has; loading is lazy and redraws when the font arrives */
   function useFont(l,name,weight) {
@@ -526,6 +562,7 @@
   }
 
   function syncInspector() {
+    renderModeControls();
     window.n0iseMotionRefresh?.();
     const values = selected();
     const active = values[0], shown = visibleGraph();
@@ -546,7 +583,7 @@
       $('wBox').hidden = $('hBox').hidden = $('linkProportion').hidden = !sized;
       if (sized) { inInspector($('sizeW'),round(l.width)); inInspector($('sizeH'),round(l.height)); }
       $('linkProportion').setAttribute('aria-pressed',String(constrain)); $('linkProportion').setAttribute('aria-label','Constrain proportions: '+(constrain ? 'on' : 'off'));
-      for (const b of $('blendSeg').children) b.setAttribute('aria-checked',String(b.dataset.v === l.blend));
+      { const o = [...$('blend').options].find(x => x.value === l.blend); const b = $('blendSeg').firstElementChild; if (b) b.textContent = (o?.text || 'Normal')+'  ▾'; }
     }
     syncHeader(values,effect,edge);
     applySections(!values.length && !effect && !edge);
@@ -654,7 +691,7 @@
 
       prop('Text','text','textarea',{maxLength:2000}),
       fontPicker(l),
-      prop('Font size','fontSize','number',{min:8,max:600}),prop('Fill','fill','color'));
+      prop('Font size','fontSize','number',{min:8,max:600}),prop('Fill','fill','color'),warpControls(l));
     if (l.type === 'shape' || l.type === 'path' || l.type === 'brush') {
       if (l.type === 'shape' || l.closed) context.append(prop('Fill','fill','color'));
       context.append(prop('Stroke','stroke','color'),prop('Stroke width','strokeWidth','number',{min:l.closed || l.type === 'shape' ? 0 : 1,max:200}));
@@ -688,13 +725,12 @@
       change(() => { delete l.crop; });
     }));
     if (l.type === 'adjustment') {
-      const a = l.adj || {kind:'look'}, set = (key,min,max) => field(({black:'Black point',white:'White point',gamma:'Gamma',level:'Level',levels:'Levels'})[key],'range',a[key],v => { a[key] = v; },{min,max});
-      if (a.kind === 'levels') context.append(set('black',0,254),set('gamma',.1,4),set('white',1,255));
-      else if (a.kind === 'threshold') context.append(set('level',0,255));
-      else if (a.kind === 'posterize') context.append(set('levels',2,32));
-      else if (a.kind === 'curves') { const host = document.createElement('div'); host.dataset.sect = 'type'; let before = null;
+      const a = l.adj || {kind:'look'};
+      if (a.kind === 'curves') { const host = document.createElement('div'); host.dataset.sect = 'type'; let before = null;
         StudioCurves.editor(host,{value:a.curves,onLive:c => { if (!before) before = capture(); a.curves = c; schedule(); },onCommit:c => { a.curves = c; if (before) { finish(before); before = null; } else schedule(); contextKey = ''; }});
-        context.append(host); }
+        context.append(host,...adjustmentFooter(l)); }
+      else if (a.kind !== 'look' && StudioAdjust.def(a.kind)) context.append(...adjustmentControls(l),...adjustmentFooter(l));
+      else if (a.kind !== 'look') context.append(missingPluginNote(l));
       else context.append(...lookControls(l));
     } else if (l.type !== 'crt' && l.type !== 'background') context.append(...lookControls(l));
     for (const n of context.querySelectorAll(':scope > [data-look]')) n.dataset.sect = 'effects';
@@ -726,6 +762,10 @@
     }
     $('typeTitle').textContent = title;
     $('sType').hidden = !context.children.length;
+    /* an adjustment is all its own controls: they lead the inspector and Transform (it always covers the canvas) steps aside */
+    const scroll = $('inspScroll'), type = $('sType'), isAdj = l?.type === 'adjustment';
+    if (isAdj) { if (scroll.firstElementChild !== type) { type._home = type._home || type.nextElementSibling; scroll.prepend(type); } $('sTransform').hidden = true; }
+    else if (type._home && scroll.firstElementChild === type) { scroll.insertBefore(type,type._home); }
     $('sEffects').hidden = !l || l.locked || view === 'spatial' || ['background','crt'].includes(l.type) && !fx.children.length;
     $('addEffectBtn').hidden = !l || !compatible(l);
     if (!appearance.children.length) appearance.hidden = true; else appearance.hidden = false;
@@ -742,11 +782,10 @@
   $('phVis').onclick = () => { const ls = selected(); if (!ls.length) return; const show = !ls.every(l => l.visible); change(() => ls.forEach(l => { l.visible = show; })); };
   $('addEffectBtn').onclick = () => openEffects();
   $('linkProportion').onclick = () => { constrain = !constrain; hudKey = ''; syncHud(); syncInspector(); };
-  for (const o of $('blend').options) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = o.text; b.dataset.v = o.value; b.setAttribute('role','radio');
-    b.onclick = () => { $('blend').value = o.value; $('blend').dispatchEvent(new Event('change')); };
-    $('blendSeg').append(b);
-  }
+  /* blend mode: one button showing the current mode; it opens the list (the hidden select stays the source of truth) */
+  { const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'blendbtn'; btn.setAttribute('aria-haspopup','dialog'); btn.setAttribute('aria-labelledby','blendLabel');
+    btn.onclick = () => { const cur = selected()[0]; if (!cur) return; menu('Blend mode',[...$('blend').options].map(o => [(o.value === cur.blend ? '✓ ' : '')+o.text,() => { $('blend').value = o.value; $('blend').dispatchEvent(new Event('change')); }])); };
+    $('blendSeg').removeAttribute('role'); $('blendSeg').classList.remove('ch-seg'); $('blendSeg').append(btn); }
   $('blend').setAttribute('aria-hidden','true'); $('blend').tabIndex = -1;
   /* X, Y, W, H, Scale, Rotation: drag the label to scrub (Shift ×10, Alt ×0.1), double-click it to type, or just type in the field */
   const setSize = (l,key,v,snap) => { const other = key === 'width' ? 'height' : 'width'; l[key] = Math.max(1,v); if (constrain && snap[key]) l[other] = Math.max(1,Math.round(l[key]*snap[other]/snap[key])); };
@@ -790,6 +829,54 @@
   /* Looks: filters, LUTs and code over a layer (looks.js). One look is plain JSON so people and AI can both edit it. */
   const lookOf = l => l.look ?? StudioLooks.blank();
   const lookSet = (l,fn) => { const k = lookOf(l); fn(k); if (StudioLooks.isPlain(k) && l.type !== 'adjustment') delete l.look; else l.look = k; contextKey = ''; };
+  /* ---- adjustment layers: controls come from the shared catalogue (adjust.js), the same ones Graph uses ---- */
+  function adjustmentControls(l) {
+    const a = l.adj, kind = a.kind, out = []; let before = null;
+    const begin = () => { if (!before) before = capture(); };
+    const end = () => { if (before) { const b = before; before = null; finish(b); } contextKey = ''; };
+    for (const p of StudioAdjust.def(kind).params) {
+      if (p.t === 'num' || p.t === 'color') out.push(StudioAdjust.control(p,{value:a[p.k],
+        onLive:v => { begin(); a[p.k] = v; Object.assign(a,StudioAdjust.normalize(kind,a)); schedule(); },onCommit:v => { a[p.k] = v; Object.assign(a,StudioAdjust.normalize(kind,a)); end(); }}).el);
+      else if (p.t === 'lut') {
+        const names = StudioLutLib.list, own = a.lut && !names.some(e => e.name === a.lut.name);
+        out.push(field('Look','select',own ? '__own' : (a.lut?.name || StudioAdjust.LUT_NONE),v => {
+          if (v === '__own') return;
+          change(() => { a.lut = {name:v,cube:StudioLutLib.cube(v)}; contextKey = ''; });
+        },{choices:[...(own ? [['__own','Loaded: '+a.lut.name]] : []),...names.map(e => [e.name,e.group+' · '+e.name])]}),
+          action('Load LUT (.cube)',() => adjustmentLutFile(l)));
+      }
+    }
+    return out;
+  }
+  function adjustmentLutFile(l) {
+    const input = Object.assign(document.createElement('input'),{type:'file',accept:'.cube,text/plain'});
+    input.onchange = async () => {
+      const file = input.files[0]; if (!file) return;
+      try {
+        if (file.size > 3e6) throw new Error('This LUT is larger than 3 MB. Export a 33-point .cube.');
+        const cube = await file.text(); StudioLooks.cube(cube);
+        change(() => { l.adj.lut = {name:file.name.replace(/\.cube$/i,'').slice(0,80),cube}; contextKey = ''; });
+        notice('LUT loaded.');
+      } catch (e) { notice(e.message || 'This file is not a .cube LUT.'); }
+    };
+    input.click();
+  }
+  /* Reset restores the adjustment's defaults as one undo step. Hold Compare to see the picture without it: nothing is recorded in history. */
+  function adjustmentFooter(l) {
+    const row = document.createElement('div'); row.className = 'adj-actions';
+    const compare = action('Hold to compare',() => {}); compare.classList.add('adj-compare'); compare.title = 'Hold to see the picture without this adjustment';
+    let held = false, was = true;
+    const hold = on => { if (on === held) return; held = on; const cur = doc.layers.find(x => x.id === l.id); if (!cur) return; if (on) { was = cur.visible; cur.visible = false; } else cur.visible = was; compare.setAttribute('aria-pressed',String(on)); schedule(); };
+    compare.onclick = null; compare.setAttribute('aria-pressed','false');
+    compare.addEventListener('pointerdown',e => { e.preventDefault(); try { compare.setPointerCapture(e.pointerId); } catch {} hold(true); });
+    for (const ev of ['pointerup','pointercancel','lostpointercapture','blur']) compare.addEventListener(ev,() => hold(false));
+    compare.addEventListener('keydown',e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(true); } });
+    compare.addEventListener('keyup',e => { if (e.key === ' ' || e.key === 'Enter') hold(false); });
+    const reset = action('Reset adjustment',() => change(() => { l.adj = {kind:l.adj.kind,...StudioAdjust.defaults(l.adj.kind)}; contextKey = ''; }));
+    reset.disabled = JSON.stringify(StudioAdjust.normalize(l.adj.kind,l.adj)) === JSON.stringify(StudioAdjust.defaults(l.adj.kind));
+    row.append(compare,reset);
+    return [row];
+  }
   function lookControls(l) {
     const k = lookOf(l), out = [];
     const head = Object.assign(document.createElement('span'),{className:'fieldlabel',textContent:'LOOK'});
@@ -1079,7 +1166,7 @@
     }
     if (hoverId && tool === 'select' && !gesture && !selection.includes(hoverId)) {
       const target = doc.layers.find(l => l.id === hoverId);
-      if (target && target.visible && !target.locked) silhouette(target,w,h,'hover');
+      if (target && shown(target) && !target.locked) silhouette(target,w,h,'hover');
     }
     const layers = visibleSelection();
     const points = selectionGeometry(layers);
@@ -1285,14 +1372,26 @@
   }
   /* eyedropper: press and hold to see a magnified view of the pixels around the pointer with the colour it will pick, move or use the arrow keys for single-pixel control, release to pick, Esc to cancel */
   const SAMPLE_SIZES = [[1,'Point'],[3,'3×3'],[5,'5×5'],[9,'9×9']];
-  let loupeEl = null;
-  function readPixels(p,half) {
-    const [w,h] = dims(), k = canvas.width/w, cx = Math.round(clamp(p.x,0,w-1)*k), cy = Math.round(clamp(p.y,0,h-1)*k), g = canvas.getContext('2d',{willReadFrequently:true});
+  let loupeEl = null, hoverPick = null;
+  /* what the dropper reads: the whole composition, or only the selected layer (toolOpts.pickSource). The layer is drawn once per gesture. */
+  function pickSurface(g) {
+    const l = toolOpts.pickSource === 'layer' ? activeLayer() : null;
+    if (!l) return canvas;
+    if (g.layerFor !== l.id+':'+revision || !g.layerCv) {
+      const [w,h] = dims(), cv = g.layerCv || document.createElement('canvas'); cv.width = canvas.width; cv.height = canvas.height;
+      const c = cv.getContext('2d',{willReadFrequently:true}); c.setTransform(cv.width/w,0,0,cv.height/h,0,0);
+      try { R.drawLayer(c,l,w,h,false); } catch {}
+      g.layerCv = cv; g.layerFor = l.id+':'+revision;
+    }
+    return g.layerCv;
+  }
+  function readPixels(p,half,src = canvas) {
+    const [w,h] = dims(), k = canvas.width/w, cx = Math.round(clamp(p.x,0,w-1)*k), cy = Math.round(clamp(p.y,0,h-1)*k), g = src.getContext('2d',{willReadFrequently:true});
     const x0 = clamp(cx-half,0,canvas.width-1), y0 = clamp(cy-half,0,canvas.height-1), x1 = clamp(cx+half,0,canvas.width-1), y1 = clamp(cy+half,0,canvas.height-1);
     return {data:g.getImageData(x0,y0,x1-x0+1,y1-y0+1).data,w:x1-x0+1,h:y1-y0+1,cx:cx-x0,cy:cy-y0};
   }
-  function sampledColour(p) {
-    const half = Math.floor((toolOpts.pickSize || 1)/2), r = readPixels(p,half); let R0 = 0,G0 = 0,B0 = 0,n = 0;
+  function sampledColour(p,src) {
+    const half = Math.floor((toolOpts.pickSize || 1)/2), r = readPixels(p,half,src); let R0 = 0,G0 = 0,B0 = 0,n = 0;
     const x0 = Math.max(0,r.cx-half), x1 = Math.min(r.w-1,r.cx+half), y0 = Math.max(0,r.cy-half), y1 = Math.min(r.h-1,r.cy+half);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y*r.w+x)*4; R0 += r.data[i]; G0 += r.data[i+1]; B0 += r.data[i+2]; n++; }
     return n ? [Math.round(R0/n),Math.round(G0/n),Math.round(B0/n)] : [0,0,0];
@@ -1305,7 +1404,7 @@
       loupeEl.innerHTML = '<canvas width="143" height="143"></canvas><div class="loupeinfo"><span class="loupenew"></span><span class="loupeold"></span><b class="loupehex"></b><small class="louperaw"></small></div>';
       stage.append(loupeEl);
     }
-    const c = loupeEl.querySelector('canvas'), g2 = c.getContext('2d'), N = 11, cell = 13, half = 5, r = readPixels(g.p,half);
+    const c = loupeEl.querySelector('canvas'), g2 = c.getContext('2d'), N = 11, cell = 13, half = 5, r = readPixels(g.p,half,pickSurface(g));
     g2.clearRect(0,0,143,143); g2.imageSmoothingEnabled = false;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const sx = r.cx-half+x, sy = r.cy-half+y; let col = null;
@@ -1315,7 +1414,7 @@
     g2.strokeStyle = 'rgba(0,0,0,.28)'; g2.lineWidth = 1; g2.beginPath(); for (let i = 0; i <= N; i++) { g2.moveTo(i*cell+.5,0); g2.lineTo(i*cell+.5,143); g2.moveTo(0,i*cell+.5); g2.lineTo(143,i*cell+.5); } g2.stroke();
     const area = Math.floor((toolOpts.pickSize || 1)/2), o = (half-area)*cell, sz = (area*2+1)*cell;
     g2.lineWidth = 2; g2.strokeStyle = '#000'; g2.strokeRect(o+1,o+1,sz-2,sz-2); g2.strokeStyle = '#fff'; g2.strokeRect(o+3,o+3,sz-6,sz-6);
-    const col = sampledColour(g.p), hx = rgbHex(col);
+    const col = sampledColour(g.p,pickSurface(g)), hx = rgbHex(col);
     g.colour = hx; loupeEl.querySelector('.loupenew').style.background = hx; loupeEl.querySelector('.loupeold').style.background = g.was; loupeEl.querySelector('.loupehex').textContent = hx.toUpperCase();
     loupeEl.querySelector('.louperaw').textContent = `RGB ${col.join(' ')} · ${Math.round(g.p.x)}, ${Math.round(g.p.y)} px${(toolOpts.pickSize || 1) > 1 ? ' · avg '+toolOpts.pickSize+'×'+toolOpts.pickSize : ''}`;
     const sr = stage.getBoundingClientRect(), px = (g.cx ?? sr.left+sr.width/2)-sr.left, py = (g.cy ?? sr.top+sr.height/2)-sr.top, W = 160, H = 230;
@@ -1513,7 +1612,7 @@
     }
     if (g.kind === 'marquee' && g.moved) {
       const [w,h] = dims(), b = rectangle(g.p,g.now);
-      const ids = doc.layers.filter(l => l.visible && !l.locked && l.opacity && !['background','crt','adjustment'].includes(l.type)).filter(l => {
+      const ids = doc.layers.filter(l => shown(l) && !l.locked && l.opacity && !['background','crt','adjustment','group'].includes(l.type)).filter(l => {
         const bounds = R.bounds(l,w,h);
         return bounds.left <= b.x+b.width && bounds.right >= b.x &&
           bounds.top <= b.y+b.height && bounds.bottom >= b.y;
@@ -1529,7 +1628,7 @@
     if (g.kind === 'lasso') {
       const [w,h] = dims();
       if (g.points.length >= 3) {
-        const ids = doc.layers.filter(l => l.visible && !l.locked && l.opacity && !['background','crt','adjustment'].includes(l.type)).filter(l => {
+        const ids = doc.layers.filter(l => shown(l) && !l.locked && l.opacity && !['background','crt','adjustment','group'].includes(l.type)).filter(l => {
           const b = R.bounds(l,w,h);
           return inPolygon({x:(b.left+b.right)/2,y:(b.top+b.bottom)/2},g.points);
         }).map(l => l.id);
@@ -1662,7 +1761,7 @@
       if (hit || (inside && inGroup)) {
         if (hit && !selection.includes(hit.id)) select([hit.id]);
         const moving = visibleSelection();
-        const targets = doc.layers.filter(l => l.visible && l.opacity && !selection.includes(l.id) &&
+        const targets = doc.layers.filter(l => shown(l) && l.type !== 'group' && l.opacity && !selection.includes(l.id) &&
           l.type !== 'background' && l.type !== 'crt' && l.type !== 'adjustment').map(l => R.bounds(l,w,h));
         gesture = {...base,kind:'move',items:snapshotTransforms(moving),bounds:boxFor(moving),targets,before:capture()};
       } else {
@@ -1869,6 +1968,8 @@
     const p = position(e.clientX,e.clientY);
     if (g?.kind === 'picker') { g.p = p; g.cx = e.clientX; g.cy = e.clientY; updateLoupe(g); return; }
     if (!g) {
+      if (tool === 'picker' && e.pointerType === 'mouse') { hoverPick = Object.assign(hoverPick || {touch:false},{p,cx:e.clientX,cy:e.clientY,was:paintColor}); updateLoupe(hoverPick); }
+      else if (loupeEl && !loupeEl.hidden) hideLoupe();
       if (tool === 'pen' && pen.length) { hover = p; drawOverlay(); }
       return;
     }
@@ -1986,6 +2087,7 @@
     if (view !== 'spatial' && !gesture) zoomAt(e.clientX,e.clientY,zoom*Math.exp(-e.deltaY*.0017));
   },{passive:false});
   stage.addEventListener('pointerleave',() => {
+    if (!gesture) hideLoupe();
     if (pen.length && !gesture) { hover = null; drawOverlay(); }
   });
   new ResizeObserver(layout).observe(stage);
@@ -2003,6 +2105,54 @@
     $('modal').showModal();
   }
 
+  /* ---- plugins: declarative adjustments (see plugins.js, docs/STUDIO_PLUGINS.md) ---- */
+  function missingPluginNote(l) {
+    const box = document.createElement('div'); box.className = 'pluginnote'; box.dataset.sect = 'type';
+    const m = StudioPlugins.missing({layers:[l]})[0];
+    box.append(Object.assign(document.createElement('p'),{className:'muted compact',textContent:`This layer uses the plugin "${l.adj.kind}", which is ${m?.state || 'not active'}. It shows the picture unchanged and keeps its settings (${Object.keys(l.adj).filter(k => k !== 'kind').length} saved). Install or enable the plugin to use it again.`}),action('Open plugins',openPlugins));
+    return box;
+  }
+  /* any change to the plugin list (this tab) redraws, reconnects held-aside graph nodes and rebuilds the inspector */
+  StudioPlugins.on(() => { StudioPlugins.reconnect(doc); contextKey = ''; schedule(); });
+  const PLUGIN_TEMPLATE_URL = 'plugins/templates/studio-adjustment.n0fx', PLUGIN_EXAMPLE_URL = 'plugins/examples/studio.mattewarm.n0fx';
+  function openPlugins() {
+    const el = (t,props = {},...kids) => { const e = Object.assign(document.createElement(t),props); e.append(...kids); return e; };
+    $('modaltitle').textContent = 'Plugins'; $('modalcancel').textContent = 'Close';
+    const content = $('modalcontent'); content.className = 'pluginsheet'; content.replaceChildren();
+    const status = el('pre',{className:'pluginstatus',role:'status'});
+    const say = (text,bad) => { status.textContent = text; status.dataset.bad = bad ? '1' : ''; };
+    const list = el('div',{className:'pluginlist'});
+    const refresh = () => {
+      list.replaceChildren();
+      const gone = StudioPlugins.missing(doc);
+      if (gone.length) list.append(el('div',{className:'pluginmissing'},el('b',{textContent:'Missing from this project'}),...gone.map(m => el('div',{className:'muted compact',textContent:`${m.id}: ${m.state}; used by ${[m.layers && m.layers+' layer'+(m.layers > 1 ? 's' : ''),m.nodes && m.nodes+' graph node'+(m.nodes > 1 ? 's' : '')].filter(Boolean).join(' and ')}. Settings are kept.`}))));
+      if (!StudioPlugins.items.length) list.append(el('p',{className:'muted compact',textContent:'No plugins installed.'}));
+      for (const it of StudioPlugins.items) {
+        const j = it.j, row = el('div',{className:'pluginrow'});
+        const meta = el('div',{className:'pluginmeta'},el('b',{textContent:j.name}),el('span',{className:'muted compact',textContent:`${j.id} · v${j.version} · ${j.author} · ${j.licence}${it.hash ? ' · '+it.hash : ''}`}),
+          j.description ? el('span',{className:'muted compact',textContent:j.description}) : '',it.broken ? el('span',{className:'pluginbad',textContent:'Turned off: '+it.broken}) : StudioPlugins.SAFE ? el('span',{className:'muted compact',textContent:'Safe mode: plugins are off.'}) : '');
+        const on = action(it.on ? 'On' : 'Off',() => { StudioPlugins.setOn(j.id,!it.on); StudioPlugins.reconnect(doc); contextKey = ''; schedule(); refresh(); }); on.setAttribute('aria-pressed',String(it.on)); if (StudioPlugins.SAFE) on.disabled = true;
+        const save = action('Export',() => download(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}),'n0fx',j.id));
+        const del = action('Remove',() => { StudioPlugins.remove(j.id); contextKey = ''; schedule(); refresh(); });
+        row.append(meta,el('div',{className:'chips'},on,save,del)); list.append(row);
+      }
+    };
+    const install = async text => {
+      let j; try { j = JSON.parse(text); } catch (e) { say('That is not valid JSON ('+e.message+'). Check commas, quotes and brackets.',true); return; }
+      const r = await StudioPlugins.install(j);
+      if (r.ok) { StudioPlugins.reconnect(doc); contextKey = ''; schedule(); say('Installed "'+j.name+'" by '+j.author+'. It adds an adjustment under Image, Adjustments, Plugins, and a node in Graph.'+(r.warnings.length ? '\n'+r.warnings.map(w => '• '+w).join('\n') : ''),false); refresh(); }
+      else say('Fix these first:\n'+r.errors.map(e => '• '+e).join('\n'),true);
+    };
+    const paste = el('textarea',{className:'field',rows:6,spellcheck:false,placeholder:'Paste a plugin here, or import a .n0fx file.'}); paste.setAttribute('aria-label','Plugin JSON');
+    const file = el('input',{type:'file',accept:'.n0fx,.json,application/json',hidden:true});
+    file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; if (f.size > 200*1024) { say('That file is larger than 200 KB.',true); return; } paste.value = await f.text(); say('Loaded '+f.name+'. Press Install to add it. It is data and formulas only; nothing in it runs as code.',false); };
+    const fetchInto = async url => { try { const r = await fetch(url); if (!r.ok) throw Error(r.status); paste.value = await r.text(); say('Loaded. Press Install to add it.',false); } catch { say('Could not load that file here. Open Studio from a web server, or paste the JSON.',true); } };
+    content.append(
+      el('p',{className:'muted compact',textContent:StudioPlugins.SAFE ? 'Safe mode: every plugin is off. Open Studio without ?safe=1 to use them.' : 'Plugins add adjustments to Studio and Graph. They are formulas and sliders only: no plugin runs code, and none can read your project or files.'}),
+      list,el('div',{className:'chips'},action('Import file…',() => file.click()),action('Load example',() => fetchInto(PLUGIN_EXAMPLE_URL)),action('Load starter template',() => fetchInto(PLUGIN_TEMPLATE_URL))),file,
+      paste,el('div',{className:'chips'},action('Install',() => install(paste.value))),status);
+    refresh(); $('modal').showModal();
+  }
   const recentEffects = [];
   function openEffects() {
     const l = activeLayer();
@@ -2081,8 +2231,11 @@
   }
 
   function duplicateLayers() {
-    const clones = selected().map(l => {
-      const clone = {...copy(l),id:StudioDocument.id(),name:(l.name+' copy').slice(0,120),x:l.x+16,y:l.y+16};
+    const picked = selected(), all = picked.flatMap(l => l.type === 'group' ? [l,...doc.layers.filter(k => k.group === l.id && !picked.includes(k))] : [l]);
+    const remap = new Map(all.filter(l => l.type === 'group').map(l => [l.id,StudioDocument.id()]));
+    const clones = all.map(l => {
+      const clone = {...copy(l),id:remap.get(l.id) || StudioDocument.id(),name:(l.name+' copy').slice(0,120),x:l.x+16,y:l.y+16};
+      if (clone.group && remap.has(clone.group)) clone.group = remap.get(clone.group);
       if (clone.type === 'procedure') clone.definition.id = vector.vectorId();
       return clone;
     });
@@ -2152,7 +2305,7 @@
       }
       if (!hit.locked) actions.push(['Bring forward',() => reorder(-1)],['Send backward',() => reorder(1)],
         [hit.visible ? 'Hide' : 'Show',() => change(() => { hit.visible = !hit.visible; })],['Lock layer',() => change(() => { hit.locked = true; })]);
-      actions.push(['Duplicate',duplicateLayers],['Delete',remove],['Deselect',() => select([])]);
+      actions.push(['Duplicate',duplicateLayers],...(selection.length > 1 || (hit && hit.type !== 'group' && !hit.group) ? [['Group',groupLayers]] : []),...(selected().some(l => l.type === 'group' || l.group) ? [['Ungroup',ungroupLayers]] : []),['Delete',remove],['Deselect',() => select([])]);
       if (doc.artboardLocked) actions.push(['Unlock artboard',() => change(() => { doc.artboardLocked = false; })]);
     } else {
       actions.push(['Text',() => setTool('text')],['Vector shapes',shapePicker],['Freehand',() => setTool('brush')],
@@ -2291,7 +2444,7 @@
     }
     if (name === 'lasso') {
       const row = document.createElement('div'); row.className = 'optrow seg';
-      for (const [text,run] of [['Select all',() => select(doc.layers.filter(l => l.visible && !l.locked && !['background','crt','adjustment'].includes(l.type)).map(l => l.id))],['Select none',() => select([])]]) {
+      for (const [text,run] of [['Select all',() => select(doc.layers.filter(l => shown(l) && !l.locked && !['background','crt','adjustment','group'].includes(l.type)).map(l => l.id))],['Select none',() => select([])]]) {
         const b = action(text,() => { run(); closeShapePalette(false); }); row.append(b);
       }
       pal.append(row);
@@ -2301,8 +2454,11 @@
       const shead = document.createElement('span'); shead.className = 'optlabel'; shead.textContent = 'Sample';
       const seg = document.createElement('div'); seg.className = 'chips';
       for (const [n,label] of SAMPLE_SIZES) { const b = action(label,() => { toolOpts.pickSize = n; saveOpts(); seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed',String(x === b))); }); b.setAttribute('aria-pressed',String((toolOpts.pickSize || 1) === n)); seg.append(b); }
-      const hint = document.createElement('span'); hint.className = 'muted compact'; hint.textContent = 'Hold to magnify. Arrow keys move one pixel (Shift five). Esc cancels.';
-      srow.append(shead,seg,hint); pal.append(srow);
+      const hint = document.createElement('span'); hint.className = 'muted compact'; hint.textContent = 'Hover to magnify. Click to pick. Arrow keys move one pixel (Shift five). Esc cancels.';
+      const sshead = document.createElement('span'); sshead.className = 'optlabel'; sshead.textContent = 'From';
+      const sseg = document.createElement('div'); sseg.className = 'chips';
+      for (const [v,label] of [['all','All layers'],['layer','Selected layer']]) { const b = action(label,() => { toolOpts.pickSource = v; saveOpts(); sseg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed',String(x === b))); }); b.setAttribute('aria-pressed',String((toolOpts.pickSource || 'all') === v)); sseg.append(b); }
+      srow.append(shead,seg,sshead,sseg,hint); pal.append(srow);
     }
     if (name === 'picker') {
       const row = document.createElement('div'); row.className = 'optrow';
@@ -2383,7 +2539,7 @@
     try {
       const markup = R.toSVG(doc,gpu,canvas);
       download(new Blob([markup],{type:'image/svg+xml'}),'svg');
-      notice('SVG downloaded.');
+      notice(doc.layers.some(l => l.type === 'group') ? 'SVG downloaded. Groups export as one embedded image; use the project file to keep them editable.' : 'SVG downloaded.');
     } catch { notice('SVG export failed.'); }
   }
   /* tell the node editor what this design is made of (its layers) and where it went */
@@ -2502,7 +2658,9 @@
     restore({doc:next,selection:[]});
     setView('canvas');
     graph.fit();
-    if (next.notices?.length) setTimeout(() => notice(next.notices[0]+(next.notices.length > 1 ? ` (+${next.notices.length-1} more)` : '')),400);
+    const gone = StudioPlugins.missing(next);
+    const notes = [...(next.notices || []),...(gone.length ? [`This project uses ${gone.length === 1 ? 'a plugin' : gone.length+' plugins'} that ${gone.length === 1 ? 'is' : 'are'} not active (${gone.map(m => m.id).join(', ')}). Layers show the picture unchanged and keep their settings. Open File, Plugins to fix it.`] : [])];
+    if (notes.length) setTimeout(() => notice(notes[0]+(notes.length > 1 ? ` (+${notes.length-1} more)` : '')),400);
   }
   function replaceDocument(run) {
     if (!dirty) { run(); return; }
@@ -2512,11 +2670,39 @@
     ],'Cancel');
   }
   const launcher = $('launcher');
+  /* custom size: width and height in px, in, mm or cm (PPI for physical units), an optional locked aspect ratio, and the resulting pixels */
+  const unitPx = {px:() => 1,in:ppi => ppi,mm:ppi => ppi/25.4,cm:ppi => ppi/2.54};
+  let launchUnit = 'px';
+  const launchPpi = () => launchUnit === 'px' ? 72 : Math.max(1,Math.min(2400,$('launchPpi').valueAsNumber || 300));
+  const launchToPx = v => Math.round(v*unitPx[launchUnit](launchPpi()));
+  const launchFromPx = (px,unit = launchUnit) => unit === 'px' ? Math.round(px) : Math.round(px/unitPx[unit](launchPpi())*100)/100;
+  const launchAspect = () => { const m = /^\s*(\d+(?:\.\d+)?)\s*[:\/x×]\s*(\d+(?:\.\d+)?)\s*$/.exec($('launchAspect').value); return m && +m[1] > 0 && +m[2] > 0 ? +m[2]/+m[1] : 0; };
+  const launchCustomPx = () => [launchToPx($('launchWidth').valueAsNumber),launchToPx($('launchHeight').valueAsNumber)];
+  function launchReadout() {
+    const ratio = $('launchRatio').value; let size;
+    if (ratio === 'workspace') size = workspaceSize(); else if (ratio === 'custom') size = launchCustomPx(); else size = sizes[ratio];
+    const ok = size.every(Number.isFinite) && validSize(size);
+    $('launchPixels').textContent = ok ? 'Result: '+size[0]+' × '+size[1]+' px ('+(Math.round(size[0]*size[1]/1e4)/100)+' MP)'+(ratio === 'custom' && launchUnit !== 'px' ? ' at '+launchPpi()+' PPI' : '') : 'Use 64–4096 px per side and up to 8 megapixels. This is '+(size.every(Number.isFinite) ? size[0]+' × '+size[1] : 'not a size yet')+' px.';
+    $('launchPixels').classList.toggle('warn',!ok);
+  }
   function launchLayout() {
     const custom = $('launchRatio').value === 'custom';
     $('launchCustom').classList.toggle('hidden',!custom);
+    $('launchPpiBox').classList.toggle('hidden',launchUnit === 'px');
     for (const key of ['launchWidth','launchHeight']) $(key).required = custom;
     $('launchStatus').textContent = '';
+    launchReadout();
+  }
+  function launchUnitChange() {
+    const px = launchCustomPx(), prev = launchUnit; launchUnit = $('launchUnit').value;
+    if (prev === 'px' && launchUnit !== 'px' && !$('launchPpi').valueAsNumber) $('launchPpi').value = 300;
+    if (px.every(Number.isFinite)) { $('launchWidth').value = launchFromPx(px[0]); $('launchHeight').value = launchFromPx(px[1]); }
+    launchLayout();
+  }
+  function launchEdit(which) {
+    const r = launchAspect();
+    if (r) { if (which === 'w') $('launchHeight').value = launchFromPx(launchToPx($('launchWidth').valueAsNumber)*r); else $('launchWidth').value = launchFromPx(launchToPx($('launchHeight').valueAsNumber)/r); }
+    launchReadout();
   }
   function openLauncher(mode = 'new') {
     launchMode = mode;
@@ -2525,6 +2711,7 @@
     launcher.classList.toggle('resize-only',mode === 'resize');
     $('launchRatio').value = mode === 'resize' ? 'custom' : 'workspace';
     const [w,h] = mode === 'resize' ? dims() : workspaceSize();
+    launchUnit = 'px'; $('launchUnit').value = 'px'; $('launchAspect').value = ''; $('launchPpi').value = doc.ppi || 300;
     $('launchWidth').value = w;
     $('launchHeight').value = h;
     launchLayout();
@@ -2533,17 +2720,18 @@
   function launchSize() {
     let ratio = $('launchRatio').value;
     if (ratio === 'workspace') { ratio = 'custom'; return {ratio,size:workspaceSize()}; }
-    const size = ratio === 'custom' ? [$('launchWidth').valueAsNumber,$('launchHeight').valueAsNumber] : sizes[ratio];
-    if (!validSize(size)) {
+    const size = ratio === 'custom' ? launchCustomPx() : sizes[ratio];
+    if (!size.every(Number.isFinite) || !validSize(size)) {
       $('launchStatus').textContent = 'Use 64–4096 px per side and up to 8 megapixels.';
       return null;
     }
-    return {ratio,size};
+    return {ratio,size,...(ratio === 'custom' && launchUnit !== 'px' ? {ppi:launchPpi()} : {})};
   }
-  function setDimensions(ratio,size) {
+  function setDimensions(ratio,size,ppi) {
     fitted = true;
-    if (doc.ratio === ratio && dimensions(doc).every((n,i) => n === size[i])) return;
+    if (doc.ratio === ratio && dimensions(doc).every((n,i) => n === size[i]) && (!ppi || doc.ppi === ppi)) return;
     change(() => {
+      if (ppi) doc.ppi = ppi;
       doc.ratio = ratio;
       if (ratio === 'custom') doc.size = size;
       else delete doc.size;
@@ -2553,13 +2741,17 @@
     const config = launchSize();
     if (!config) return;
     launcher.close();
-    if (launchMode === 'resize') { setDimensions(config.ratio,config.size); return; }
+    if (launchMode === 'resize') { setDimensions(config.ratio,config.size,config.ppi); return; }
     const next = create(config.ratio,demo,config.size);
+    if (config.ppi) next.ppi = config.ppi;
     useDocument(next);
     if (demo) select([next.layers[0].id]);
     if (window.__wantGraph) { window.__wantGraph = false; setView('graph'); }
   }
   $('launchRatio').onchange = launchLayout;
+  $('launchUnit').onchange = launchUnitChange;
+  $('launchWidth').oninput = () => launchEdit('w'); $('launchHeight').oninput = () => launchEdit('h');
+  $('launchPpi').oninput = launchReadout; $('launchAspect').oninput = () => launchEdit('w');
   $('launchForm').onsubmit = e => { e.preventDefault(); launchProject(false); };
   $('launchDemo').onclick = () => launchProject(true);
   $('launchUpload').onclick = () => $('launchFile').click();
@@ -2762,6 +2954,7 @@
   });
 
   $('menu').onclick = () => menu('Studio',[
+    ...Object.keys(commandMenus()).map(g => [g+' ▸',() => openCommandMenu(g)]),
     ['New composition…',newProject],
     ['Open project…',() => replaceDocument(() => $('openFile').click())],
     ['Save project',save],
@@ -2867,27 +3060,183 @@
     zl.onclick = () => { zoomLocked = !zoomLocked; try { localStorage.setItem('n0ise.zoomlock',zoomLocked?'1':'0'); } catch {} paintZl(); notice(zoomLocked ? 'Viewport locked' : 'Viewport unlocked'); };
     window.n0iseViewport = {get locked() { return zoomLocked; },get zoom() { return zoom; },get pan() { return {...pan}; },get fitted() { return fitted; },toggleLock: () => zl.click(),fit};
     paintZl(); }
-  /* the plus above the layers: blank layer, adjustment layers, then everything else */
+  /* ---- groups: a header layer plus members directly below it (see StudioDocument.repairGroups). A group composites its members on their own
+     surface, then applies its own opacity and blend, so adjustments inside a group affect only that group. ---- */
+  function groupLayers() {
+    const chosen = doc.layers.filter(l => selection.includes(l.id) && l.type !== 'group');
+    if (!chosen.length) { notice('Select the layers to group first.'); return; }
+    if (chosen.some(l => l.locked)) { notice('Unlock the layers before grouping them.'); return; }
+    const n = doc.layers.filter(l => l.type === 'group').length+1;
+    change(() => {
+      const header = build('group',{name:'Group '+n});
+      const ids = new Set(chosen.map(l => l.id)), rest = doc.layers.filter(l => !ids.has(l.id));
+      const at = doc.layers.filter(l => !ids.has(l.id) && doc.layers.indexOf(l) < doc.layers.indexOf(chosen[0])).length;
+      for (const l of chosen) l.group = header.id;
+      rest.splice(at,0,header,...chosen);
+      doc.layers = rest; selection = [header.id]; contextKey = '';
+    });
+    notice('Grouped '+chosen.length+' layer'+(chosen.length > 1 ? 's' : '')+'. Undo restores them.');
+  }
+  function ungroupLayers() {
+    const heads = new Set(selected().map(l => l.type === 'group' ? l.id : l.group).filter(Boolean));
+    if (!heads.size) { notice('Select a group, or a layer inside one, to ungroup.'); return; }
+    const freed = doc.layers.filter(l => heads.has(l.group)).map(l => l.id);
+    change(() => { doc.layers = doc.layers.filter(l => !heads.has(l.id)); for (const l of doc.layers) if (heads.has(l.group)) delete l.group; selection = freed; contextKey = ''; });
+    notice('Ungrouped. The layers are unchanged.');
+  }
+  /* ---- empty layer, merge and flatten ---- */
+  /* A new layer is a genuinely empty raster: a fully transparent PNG at document size. It adds no visible pixels. Solid colour is a separate action. */
+  let blankSrc = '';
+  const blankPng = (w,h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.toDataURL('image/png'); };
+  async function addEmptyLayer() {
+    const [w,h] = dims(); blankSrc = blankPng(w,h);
+    try { await R.image(blankSrc).ready; } catch { notice('Could not create an empty layer at this size.'); return; }
+    const n = doc.layers.filter(l => /^Layer \d+$/.test(l.name || '')).length+1;
+    add('image',{name:'Layer '+n,src:blankSrc,width:w,height:h,x:0,y:0});
+    notice('Empty layer added. Drawing tools still create vector strokes on their own layers.');
+  }
+  const unbakeable = new Set(['scene','video','crt']);
+  /* Draw the given layers (top first) into one document-sized PNG, using the same compositor as the canvas and export. */
+  async function bakeLayers(list) {
+    const bad = list.find(l => unbakeable.has(l.type));
+    if (bad) throw Error((bad.name || bad.type)+' is a '+({scene:'3D',video:'video',crt:'CRT'})[bad.type]+' layer. Merging it is not supported yet: hide it first, or send the artwork to its own tool.');
+    /* a plain pass-through graph: the document-wide effect chain stays live on the composite and is not baked in twice */
+    const tmp = {...copy({ratio:doc.ratio,size:doc.size,time:doc.time}),layers:copy(list),graph:{nodes:[{id:'source',type:'source',x:0,y:0},{id:'output',type:'output',x:1,y:0}],edges:[{from:'source',to:'output'}]}};
+    await R.prepare(tmp);
+    const [w,h] = dims(), cv = document.createElement('canvas');
+    R.draw(cv,tmp,null,1);
+    return {src:cv.toDataURL('image/png'),w,h};
+  }
+  let merging = false;
+  async function mergeLayers(kind) {
+    if (merging || gesture) return; merging = true;
+    try {
+      const L = doc.layers, vis = L.filter(l => l.visible);
+      let take, name, keepStyle = null, insertAt, drop;
+      if (kind === 'down') {
+        const l = activeLayer(), i = l ? L.indexOf(l) : -1, below = L[i+1];
+        if (!l || selection.length !== 1) throw Error('Select one layer to merge down.');
+        if (!below) throw Error('There is no layer below to merge into.');
+        if (!l.visible || !below.visible) throw Error('Show both layers to merge them.');
+        if (below.type === 'adjustment') throw Error('Merge down needs a picture layer below, not an adjustment layer.');
+        if (l.type === 'group' || below.type === 'group') throw Error('Ungroup first, or use Merge visible.');
+        if ((l.group || '') !== (below.group || '')) throw Error('These layers are in different groups. Move them into the same group first.');
+        take = [l,{...below,opacity:100,blend:'source-over'}]; name = below.name; keepStyle = {opacity:below.opacity,blend:below.blend}; insertAt = i; drop = [l,below];
+      } else {
+        if (vis.length < 2 && kind === 'visible') throw Error('Show at least two layers to merge them.');
+        if (!vis.length) throw Error('There are no visible layers.');
+        take = vis; name = kind === 'flatten' ? 'Flattened' : 'Merged'; insertAt = L.indexOf(vis[0]); drop = kind === 'flatten' ? [...L] : vis;
+      }
+      if (kind === 'flatten') {
+        const hidden = L.filter(l => !l.visible).length;
+        if (hidden && !await new Promise(res => { menu('Flatten image',[[`Flatten and discard ${hidden} hidden layer${hidden > 1 ? 's' : ''}`,() => res(true)],['Keep hidden layers (merge visible only)',() => { drop = vis; res(true); }]],'Cancel'); $('modal').addEventListener('close',() => res(false),{once:true}); })) return;
+      }
+      const baked = await bakeLayers(take);
+      await R.image(baked.src).ready;
+      const timed = take.some(l => l.start !== undefined && l.dur !== undefined);
+      change(() => {
+        const merged = build('image',{name,src:baked.src,width:baked.w,height:baked.h,x:0,y:0,...keepStyle,...(kind === 'down' && take[1].group ? {group:take[1].group} : {})});
+        const at = Math.min(...drop.map(l => doc.layers.findIndex(x => x.id === l.id)).filter(i => i >= 0),insertAt);
+        doc.layers = doc.layers.filter(x => !drop.some(d => d.id === x.id));
+        doc.layers.splice(Math.max(0,at),0,merged);
+        selection = [merged.id]; contextKey = '';
+      });
+      notice((kind === 'down' ? 'Merged down' : kind === 'visible' ? 'Merged visible layers' : 'Flattened')+(timed ? ' at the current frame. Timing was baked.' : '. Undo restores the layers.'));
+    } catch (e) { notice(e.message || 'Could not merge these layers.'); }
+    finally { merging = false; }
+  }
+
+  /* ---- Image mode (document-level, non-destructive; see StudioAdjust.applyMode) ---- */
+  const modeNotes = {
+    rgb:'Full colour. Transparency kept.',
+    gray:'Preview and PNG export are grayscale (Rec. 709 luma). Layers keep their colour, vectors and effects, so RGB restores the picture exactly. Transparency kept. SVG export keeps colour.',
+    bitmap:'Preview and PNG export are pure black and white at the threshold. The PNG is an ordinary RGBA file with black and white pixels, not a 1-bit indexed file. Layers stay editable and in colour. Transparency kept. SVG export keeps colour.'
+  };
+  function setMode(mode,level) {
+    const cur = doc.mode || 'rgb';
+    if (cur === mode && level === undefined) return;
+    change(() => {
+      if (mode === 'rgb') { delete doc.mode; delete doc.bitmap; }
+      else { doc.mode = mode; doc.bitmap = {level:level ?? doc.bitmap?.level ?? 128}; }
+      contextKey = ''; renderModeControls.key = '';
+    });
+    if (level === undefined) notice('Mode: '+StudioAdjust.MODES[mode]+'. Layers are unchanged.');
+  }
+  function renderModeControls() {
+    const host = $('docMode'), mode = doc.mode || 'rgb', level = doc.bitmap?.level ?? 128, key = mode+'|'+level+'|'+(doc.ppi || '');
+    if (!host || key === renderModeControls.key) return; renderModeControls.key = key;
+    host.replaceChildren();
+    const label = Object.assign(document.createElement('span'),{className:'fieldlabel',textContent:'Mode'});
+    const seg = document.createElement('div'); seg.className = 'seg'; seg.setAttribute('role','group'); seg.setAttribute('aria-label','Image mode');
+    for (const [m,name] of [['rgb','RGB'],['gray','Gray'],['bitmap','Bitmap']]) { const b = action(name,() => setMode(m)); b.className = ''; b.setAttribute('aria-pressed',String(m === mode)); b.classList.toggle('active',m === mode); seg.append(b); }
+    host.append(label,seg,Object.assign(document.createElement('p'),{className:'muted compact',textContent:modeNotes[mode]}));
+    if (mode === 'bitmap') host.append(StudioAdjust.control(StudioAdjust.num('level','Threshold',0,255,128),{value:level,
+      onLive:v => { doc.bitmap.level = v; schedule(); },onCommit:v => { const before = capture(); before.doc.bitmap.level = level; doc.bitmap.level = v; finish(before); renderModeControls.key = ''; }}).el);
+    host.append(Object.assign(document.createElement('p'),{className:'muted compact',textContent:'Colour profile: sRGB (assigned). Studio does not convert or embed profiles.'+(doc.ppi ? ' Resolution: '+doc.ppi+' PPI, saved with the project; PNG export does not embed it yet.' : '')}));
+  }
+  /* ---- File / Edit / Image / Layer: the same commands on a desktop menu bar and, compactly, in the phone menu ---- */
   function addAdjustment(name,adj,look) { add('adjustment',{name,adj,look:{...StudioLooks.blank(),...look}}); }
+  const kindAdjustment = (kind,extra = {}) => addAdjustment(StudioAdjust.def(kind).label,{kind,...StudioAdjust.defaults(kind),...extra});
+  /* the Adjustments catalogue, grouped. Every entry is a shared definition from adjust.js; the Filter look stays for the older film/preset filters. */
+  const groupOrder = ['Tone','Colour','Stylise','Filters','Plugins'];
+  const adjustmentEntries = () => [
+    ...groupOrder.filter(g => StudioAdjust.kinds().some(k => StudioAdjust.def(k).group === g)).map(g => [g+' ▸',() => menu(g,StudioAdjust.kinds().filter(k => StudioAdjust.def(k).group === g).map(k => [StudioAdjust.def(k).label,() => k === 'lut' ? kindAdjustment('lut',{lut:{name:StudioLutLib.list[1].name,cube:StudioLutLib.cube(StudioLutLib.list[1].name)}}) : kindAdjustment(k)]))]),
+    ['Filter (film and preset looks)',() => addAdjustment('Filter',{kind:'look'},{preset:'film'})]
+  ];
+  const addSolid = () => { const [w,h] = dims(); add('shape',{name:'Solid colour',shape:'rectangle',width:w,height:h,x:0,y:0,fill:paintColor,stroke:paintColor,strokeWidth:0}); };
   function openLayerMenu() {
     if (view === 'graph' || view === 'spatial') setView('canvas');
-    const [w,h] = dims();
     menu('New layer',[
-      ['Blank layer',() => add('shape',{name:'Blank layer',shape:'rectangle',width:w,height:h,x:0,y:0,strokeWidth:0})],
-      ['Solid colour',() => add('shape',{name:'Solid colour',shape:'rectangle',width:w,height:h,x:0,y:0,fill:paintColor,stroke:paintColor,strokeWidth:0})],
+      ['Empty layer (transparent)',addEmptyLayer],
+      ['Solid colour',addSolid],
       ['Procedural graph…',() => menu('Procedural graph',[['Mixed-media poster (photo + shape mask)',addPosterGraph],...Object.keys(StudioProc.templates).map(k => [k,() => addProcGraph(k)]),['Empty graph',() => addProcGraph(null)]])],
-      ['Filter',() => addAdjustment('Filter',{kind:'look'},{preset:'film'})],
-      ['Brightness / contrast',() => addAdjustment('Brightness / contrast',{kind:'look'},{brightness:110,contrast:115})],
-      ['Hue / saturation',() => addAdjustment('Hue / saturation',{kind:'look'},{hue:20,saturate:130})],
-      ['Curves',() => addAdjustment('Curves',{kind:'curves',curves:StudioCurves.identity()})],
-      ['Levels',() => addAdjustment('Levels',{kind:'levels',black:12,white:243,gamma:1})],
-      ['Threshold',() => addAdjustment('Threshold',{kind:'threshold',level:128})],
-      ['Posterize',() => addAdjustment('Posterize',{kind:'posterize',levels:5})],
-      ['Black and white',() => addAdjustment('Black and white',{kind:'look'},{preset:'mono'})],
-      ['Invert',() => addAdjustment('Invert',{kind:'look'},{preset:'invert'})],
+      ...adjustmentEntries(),
       ['More: import, shapes, 3D…',openAdd]
     ]);
   }
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl+';
+  const commandMenus = () => ({
+    File:[
+      ['New composition…',newProject],
+      ['Open project…',() => replaceDocument(() => $('openFile').click())],
+      ['Save project (editable)',save],
+      ['Import image…',() => $('imageFile').click()],
+      ['Export…',exportOptions],
+      ['Download PNG',downloadPNG],
+      ['Download SVG',downloadSVG],
+      ['Plugins…',openPlugins]
+    ],
+    Edit:[
+      [`Undo  ${mod}Z`,() => traverse('undo')],
+      [`Redo  ${mod}Shift+Z`,() => traverse('redo')],
+      [`Duplicate layers  ${mod}J`,duplicateLayers],
+      [`Select all  ${mod}A`,() => select(doc.layers.filter(l => l.visible).map(l => l.id))],
+      [`Deselect  ${mod}D`,() => select([])],
+      ['Delete selected layers',remove]
+    ],
+    Image:[
+      ['Adjustments (adds an adjustment layer)…',() => menu('Adjustments',adjustmentEntries())],
+      ['Canvas size and artboards…',openArtboards],
+      [`Mode: ${StudioAdjust.MODES[doc.mode || 'rgb']}…`,() => menu('Image mode',Object.entries(StudioAdjust.MODES).map(([m,name]) => [(m === (doc.mode || 'rgb') ? '✓ ' : '')+name,() => setMode(m)]))],
+      ['Colour profile: sRGB only…',() => notice('Studio works in sRGB. Assigning or converting to another profile is not supported, and exports carry no embedded profile.')]
+    ],
+    Layer:[
+      ['New empty layer',addEmptyLayer],
+      ['New solid colour layer',addSolid],
+      ['New adjustment layer…',() => menu('New adjustment layer',adjustmentEntries())],
+      ['More layer types…',openLayerMenu],
+      [`Duplicate  ${mod}J`,duplicateLayers],
+      [`Group layers  ${mod}G`,groupLayers],
+      [`Ungroup  ${mod}Shift+G`,ungroupLayers],
+      ['Merge down',() => mergeLayers('down')],
+      ['Merge visible',() => mergeLayers('visible')],
+      ['Flatten image (bakes layers into one)',() => mergeLayers('flatten')],
+      ['Delete',remove]
+    ]
+  });
+  const openCommandMenu = name => { if (gesture) return; menu(name,commandMenus()[name]); };
+  window.n0iseCommands = {menus:() => Object.fromEntries(Object.entries(commandMenus()).map(([k,v]) => [k,v.map(e => e[0])])),run:(group,label) => commandMenus()[group]?.find(e => e[0].startsWith(label))?.[1]()};
+  for (const b of all('#menubar [data-menu]')) b.onclick = () => openCommandMenu(b.dataset.menu);
   $('addLayer').onclick = openLayerMenu;
   $('addLayer').title = $('addLayer').ariaLabel = 'New layer';
   $('moveUp').onclick = () => reorder(-1);
@@ -2998,12 +3347,13 @@
     eraser:'<path d="M3.500 15.500 13.500 5.500a2 2 0 0 1 2.800 0l3.200 3.200a2 2 0 0 1 0 2.800L11.500 19.500H6.500z"/><path d="M9 10l6 6M11.500 19.500H20"/>',
     line:'<path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.400"/><circle cx="19" cy="5" r="1.400"/>',
     gradient:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+    picker:'<path d="M5 19.200 5.900 16l8.600-8.600 2.300 2.300-8.600 8.600z"/><path d="M14.200 6.800l2.400-2.400a1.900 1.900 0 0 1 2.700 0l.3.3a1.900 1.900 0 0 1 0 2.700l-2.400 2.400"/><path d="M7.500 14.500l2 2"/>',
     add:'<path d="M12 5v14M5 12h14"/>',
     effect:'<path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/>'
   };
   for (const b of all('.toolstrip .tool')) {
     const name = b.dataset.tool || (b.id === 'effectTool' ? 'effect' : '');
-    if (name === 'picker' || !toolIcons[name]) continue;
+    if (!toolIcons[name]) continue;
     b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${toolIcons[name]}</svg>`;
   }
 
@@ -3096,6 +3446,7 @@
       if (key === 'o') replaceDocument(() => $('openFile').click());
       if (key === 'a' && view !== 'graph') select(doc.layers.filter(l => l.visible).map(l => l.id));
       if (key === 'j' && view === 'canvas') duplicateLayers();
+      if (key === 'g' && view === 'canvas') { e.preventDefault(); e.shiftKey ? ungroupLayers() : groupLayers(); }
       return;
     }
     if (modifier) return;
@@ -3281,6 +3632,7 @@
     get tool() { return tool; }, get selection() { return [...selection]; }, get inspectorBuilds() { return inspectorBuilds; },
     get layers() { return doc.layers.map(l => ({id:l.id,type:l.type,name:l.name})); },
     get n0body() { return n0body; },
+    select(ids) { select(ids); },
     layer(id) { const l = doc.layers.find(x => x.id === id); return l ? JSON.parse(JSON.stringify(l)) : null; },
     proc(id) { const st = R.procStatus(id || doc.layers.find(x => x.type === 'procgraph')?.id); return st ? {size:st.size,mode:st.mode,errors:[...st.errors.values()],warnings:st.warnings} : null; },
     get dims() { return dims(); }, get lastExport() { return lastExport; }

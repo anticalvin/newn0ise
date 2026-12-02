@@ -5,7 +5,7 @@ const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
 const {webcrypto} = require('node:crypto');
 const input = name => readFileSync(join(__dirname,'..',name+'.js'),'utf8');
-const {P,D} = runInNewContext(['graph-model','looks','document','pathedit'].map(input).join('\n')+'\n;({P:StudioPath,D:StudioDocument})',{crypto:webcrypto,structuredClone});
+const {P,D} = runInNewContext(['graph-model','curves','adjust','looks','document','pathedit'].map(input).join('\n')+'\n;({P:StudioPath,D:StudioDocument})',{crypto:webcrypto,structuredClone});
 const plain = v => JSON.parse(JSON.stringify(v));
 const near = (a,b,e = 1e-6) => assert.ok(Math.abs(a-b) < e,a+' vs '+b);
 

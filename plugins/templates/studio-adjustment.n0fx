@@ -1,0 +1,8 @@
+{"n0fx":1,"id":"me.myadjustment","name":"My adjustment","version":"1.0.0","apiVersion":1,"author":"me","licence":"CC0-1.0","kind":"adjustment",
+ "description":"Describe what it does in one sentence.",
+ "params":[
+  {"k":"amt","t":"r","label":"Strength","min":0,"max":100,"def":50,"unit":"%"}],
+ "adjustment":{"pixel":{
+  "r":"mix(r, 1-r, amt/100)",
+  "g":"mix(g, 1-g, amt/100)",
+  "b":"mix(b, 1-b, amt/100)"}}}

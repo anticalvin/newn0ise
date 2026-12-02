@@ -4,7 +4,7 @@ const StudioDocument = (() => {
   const sizes = {landscape:[1920,1080], portrait:[1080,1920], square:[1440,1440]};
   const ratios = {landscape:'16:9', portrait:'9:16', square:'1:1'};
   const labels = {video:'Video',chrome:'Chrome form', crt:'CRT effect', background:'Background', shape:'Shape',
-    brush:'Brush stroke', image:'Image', text:'Text', path:'Path', scene:'Metallic torus',gradient:'Gradient',procedure:'Procedural vector',adjustment:'Adjustment',procgraph:'Procedural graph'};
+    brush:'Brush stroke', image:'Image', text:'Text', path:'Path', scene:'Metallic torus',gradient:'Gradient',procedure:'Procedural vector',adjustment:'Adjustment',procgraph:'Procedural graph',group:'Group'};
   const blends = ['source-over','screen','multiply','lighter','destination-out'];
   const graph = () => ({
     nodes:[{id:'source',type:'source',x:35,y:55},{id:'output',type:'output',x:450,y:55}],
@@ -28,6 +28,23 @@ const StudioDocument = (() => {
     while (b) [a,b] = [b,a%b];
     const [w,h] = doc.size.map(n => n/a);
     return w <= 100 && h <= 100 ? w+':'+h : 'CUSTOM';
+  }
+  /* Groups are flat: a layer of type "group" is the header, and its members (layer.group = header id) sit directly below it in the list.
+     repairGroups restores that shape after any edit: members follow their header in their existing order, members of a missing header are freed,
+     groups cannot nest, and empty groups disappear. Pure; returns a new array (layer objects are reused). */
+  function repairGroups(layers) {
+    const headers = new Map(layers.filter(l => l.type === 'group').map(l => [l.id,l]));
+    const members = new Map([...headers.keys()].map(k => [k,[]]));
+    for (const l of layers) {
+      if (l.type === 'group') { delete l.group; continue; }
+      if (l.group && headers.has(l.group)) members.get(l.group).push(l); else delete l.group;
+    }
+    const out = [];
+    for (const l of layers) {
+      if (l.type === 'group') { const m = members.get(l.id); if (m.length) out.push(l,...m); }
+      else if (!l.group) out.push(l);
+    }
+    return out;
   }
   function create(ratio, demo = false, size) {
     if (ratio === 'custom' && !validSize(size)) throw Error('Choose supported canvas dimensions.');
@@ -63,6 +80,8 @@ const StudioDocument = (() => {
     project.duration = number(raw.duration,8,1,600);
     project.seed = number(raw.seed,7,0,2147483647);
     if (raw.artboardLocked === true) project.artboardLocked = true;
+    if (Number.isFinite(raw.ppi)) project.ppi = number(raw.ppi,72,1,2400);
+    if (raw.mode === 'gray' || raw.mode === 'bitmap') { project.mode = raw.mode; project.bitmap = {level:number(raw.bitmap?.level,128,0,255)}; }
     project.swatches = Array.isArray(raw.swatches) ? [...new Set(raw.swatches.filter(c => /^#[0-9a-f]{6}$/i.test(c)).map(c => c.toLowerCase()))].slice(0,64) : [];
     const ids = new Set();
     project.layers = raw.layers.map(item => {
@@ -115,6 +134,8 @@ const StudioDocument = (() => {
           if (x >= 0 && y >= 0 && w > 0 && h > 0 && x+w <= 1.00001 && y+h <= 1.00001) l.crop = item.crop;
         }
       }
+      if (l.type === 'group' && item.collapsed === true) l.collapsed = true;
+      if (l.type !== 'group' && typeof item.group === 'string' && item.group) l.group = item.group.slice(0,80);
       if (l.type === 'background' && /^#[0-9a-f]{6}$/i.test(item.fill)) l.fill = item.fill.toLowerCase();
       if (l.type === 'shape' || l.type === 'text' || l.type === 'path' || l.type === 'brush') {
         l.fill = l.type === 'path' && item.fill === null ? null : color(item.fill,l.type === 'shape' ? '#d5d0c5' : '#e9e5db');
@@ -142,6 +163,8 @@ const StudioDocument = (() => {
         l.font = typeof item.font === 'string' && /^[A-Za-z0-9 ]{2,40}$|^(sans-serif|serif|monospace)$/.test(item.font) ? item.font : 'sans-serif';
         if (Number.isFinite(item.fontWeight)) l.fontWeight = Math.max(100,Math.min(900,Math.round(item.fontWeight/100)*100));
         l.fontSize = number(item.fontSize,96,8,600);
+        /* editable warp: the text stays text; style and bend are just two numbers on the layer */
+        if (item.warp && typeof item.warp === 'object' && ['arc','arch','bulge','flag','wave','rise','fisheye'].includes(item.warp.style)) l.warp = {style:item.warp.style,bend:number(item.warp.bend,30,-100,100)};
       }
       if (l.type === 'path' || l.type === 'brush') {
         if (!Array.isArray(item.points) || item.points.length > 100000 || !item.points.every(point =>
@@ -193,6 +216,7 @@ const StudioDocument = (() => {
       else if (!project.layers.some(x => x.id === r.layer) && !(n.type === 'image' || n.type === 'video')) notices.push(`"${l.name}": a node points at a layer that is not in this project. Pick another layer in the node's settings.`);
     }
     Object.defineProperty(project,'notices',{value:[...notices,...project.layers.flatMap(l => l.type === 'procgraph' ? (l.graph.notices || []).map(x => `"${l.name}": ${x.text}`) : [])],enumerable:false,writable:true,configurable:true});
+    project.layers = repairGroups(project.layers);
     return project;
   }
 
@@ -239,5 +263,5 @@ const StudioDocument = (() => {
     };
   }
 
-  return {sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
+  return {repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
 })();
