@@ -81,6 +81,9 @@ async function pixelsEqual(page,first,second) {
     };
   });
   try {
+    const ux = require('./ux.cjs'), uxPage = await browser.newPage({viewport:{width:1280,height:800}});
+    assert.ok((await ux.run(uxPage,url)).every(r => r[1]),'Studio UX acceptance (ux.cjs)');
+    await uxPage.close();
     await page.goto(new URL('index.html',url).href);
     await page.locator('#studio-link').click();
     await page.waitForURL(url);

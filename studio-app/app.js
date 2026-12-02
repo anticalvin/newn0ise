@@ -45,6 +45,17 @@
   let pan = {x:0,y:0}, zoom = 1, fitted = true, lastDims = '', lastRenderScale = 1, frame = 0, gesture = null, pen = [], hover = null;
   let guides = [], draft = null, editAnchors = false, anchorSel = -1, toastTimer = 0, contextKey = '';
   const pointers = new Map();
+  const DRAW_TOOLS = ['brush','eraser','pen','text','shape','line','gradient'];
+  let returnToSelect = (() => { try { return localStorage.getItem('n0ise.returnToSelect') === '1'; } catch { return false; } })();
+  let pickArmed = false;   /* touch: the next tap on the artboard selects instead of drawing */
+  /* One policy for what happens to the tool after it has been used: it stays, unless the user asked to return to Select. */
+  function afterUse(used) {
+    if (returnToSelect) setTool('select');
+    else drawOverlay();
+  }
+  let n0body = null;
+  const n0react = ev => n0body?.react(ev);   /* companion reacts to what you do; it never changes the document */
+  let inspectorBuilds = 0;   /* debug counter: how many times the inspector DOM was rebuilt */
   let graphLayerId = null, graphPreview = null, renderWarning = '';
   const gpu = runtimeModule?.createRuntime($('spatialCanvas'),beforeRotation => {
     const l = activeLayer();
@@ -137,6 +148,7 @@
     if (gesture) return;
     const next = stack.step(direction,capture());
     if (!next) return;
+    n0react(direction === 'redo' ? 'redo' : 'undo');
     revision++;
     dirty = true;
     restore(next);
@@ -151,6 +163,7 @@
   }
 
   function select(ids) {
+    if (!ids.length && selection.length) n0react('deselect');
     selection = ids;
     editAnchors = false;
     if (graph.selection) graph.clear();
@@ -281,6 +294,7 @@
   function deleteLayers(ids = selection) {
     const wanted = doc.layers.filter(l => ids.includes(l.id));
     if (!wanted.length) return 0;
+    n0react('delete');
     const removable = wanted.filter(l => !l.locked).map(l => l.id);
     if (!removable.length) { notice(wanted.length > 1 ? 'Those layers are locked. Unlock them before deleting.' : 'Unlock the layer before deleting it.'); return 0; }
     change(() => {
@@ -296,6 +310,7 @@
   function insert(layers) {
     graph.clear();
     doc.layers.unshift(...layers);
+    n0react('layer');
     selection = layers.map(l => l.id);
     rail = 'layers';
     editAnchors = false;
@@ -337,47 +352,80 @@
     const picker = document.querySelector('[data-tool="picker"]');
     if (picker) { picker.style.setProperty('--paint-color',h); picker.title = `Eyedropper · current ${h}`; }
   }
-  let chromaOpen = false;   /* stays open while you move between layers */
+  /* colour fields live in the inspector; the instrument itself is one anchored popover that follows the selection (no layout shift) */
+  const colourControls = new Map();   /* title -> control, rebuilt with the inspector */
+  let cpop = null;                    /* {pop, chroma, ctl} while the instrument is open */
+  const usedColours = () => {
+    const out = new Set(), add = c => { const h = hexOf(c); if (h) out.add(h); };
+    for (const l of doc.layers) { add(l.fill); add(l.stroke); add(l.gradient?.start); add(l.gradient?.end); }
+    return [...out].slice(0,16);
+  };
+  const docBackground = () => hexOf(doc.layers.find(l => l.type === 'background' && l.visible && l.opacity)?.fill) || '#151617';
+  function colourCfg(ctl) {
+    let before = null;
+    return {
+      value:ctl.current(),
+      onBegin() { before = ctl.direct ? null : capture(); },
+      onPreview(c) { ctl.apply(c); if (!ctl.direct) schedule(); },
+      onCommit(c) { if (before) finish(before); before = null; rememberColor(c); ctl.paintBar(); },
+      onPaint:c => ctl.showChip(c),
+      saved:() => doc.swatches || [], recent:recentColors, photo:photoColours, used:usedColours, background:docBackground,
+      onSave:c => ctl.saveSwatch(c),
+      onRemove:c => { change(() => { doc.swatches = (doc.swatches || []).filter(x => x !== c); }); ctl.paintBar(); },
+      pick:() => { closeColour(); setTool('picker'); notice('Click the canvas to pick a colour.'); }
+    };
+  }
+  function closeColour(restore) { if (cpop && StudioPopover.current === cpop.pop) cpop.pop.close(restore); cpop = null; }
+  function openColour(ctl) {
+    if (cpop?.ctl.title === ctl.title && StudioPopover.current === cpop.pop) { closeColour(true); return; }
+    closeShapePalette(false);
+    const chroma = StudioChroma.mount(colourCfg(ctl));
+    const pop = StudioPopover.open({anchor:ctl.chip,label:ctl.title+' colour instrument',className:'colour-pop',onClose:() => { chroma.commit(); cpop = null; }});
+    pop.body.append(chroma.el); pop.place();
+    cpop = {pop,chroma,ctl};
+  }
+  /* after the inspector is rebuilt for another layer, the open instrument re-aims at the same field there, or closes if there is none */
+  function retargetColour() {
+    if (!cpop) return;
+    const ctl = colourControls.get(cpop.ctl.title);
+    if (!ctl || !ctl.chip.isConnected) { closeColour(); return; }
+    cpop.ctl = ctl; cpop.pop.anchorTo(ctl.chip); cpop.chroma.bind(colourCfg(ctl));
+  }
   function colourControl(title,value,apply,direct) {
     const box = document.createElement('div');
     box.className = 'colourfield';
     const head = document.createElement('span'); head.className = 'fieldlabel'; head.textContent = title;
     const row = document.createElement('div'); row.className = 'chiprow';
-    const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'cchip'; chip.title = 'Open the colour instrument'; chip.setAttribute('aria-label',title+', open colour instrument');
+    const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'cchip'; chip.title = 'Open the colour instrument'; chip.setAttribute('aria-label',title+', open colour instrument'); chip.setAttribute('aria-haspopup','dialog');
     const hex = document.createElement('input'); hex.type = 'text'; hex.className = 'field hex'; hex.maxLength = 7; hex.spellcheck = false; hex.setAttribute('aria-label',title+' hex');
     const save = action('＋',() => {}); save.classList.add('chipsave'); save.title = 'Save to project swatches'; save.setAttribute('aria-label','Save '+title+' to project swatches');
     row.append(chip,hex,save);
     const bar = document.createElement('div'); bar.className = 'swatchbar'; bar.setAttribute('role','group'); bar.setAttribute('aria-label','Swatches');
-    const holder = document.createElement('div'); holder.className = 'chroma-wrap'; holder.hidden = !chromaOpen;
-    let before = null, current = hexOf(value) || '#000000';
-    const showChip = c => { current = c; chip.style.setProperty('--c',c); hex.value = c; };
-    const chroma = StudioChroma.mount({
-      value:current,
-      onBegin() { before = direct ? null : capture(); },
-      onPreview(c) { apply(c); if (!direct) schedule(); },
-      onCommit(c) { if (before) finish(before); before = null; rememberColor(c); paintBar(); },
-      onPaint: showChip,
-      saved: () => doc.swatches || [],
-      recent: recentColors,
-      photo: photoColours,
-      onSave: c => saveSwatch(c),
-      onRemove: c => { change(() => { doc.swatches = (doc.swatches || []).filter(x => x !== c); }); paintBar(); }
-    });
-    holder.append(chroma.el);
+    let current = hexOf(value) || '#000000';
+    const showChip = c => { current = c; chip.style.setProperty('--c',c); if (document.activeElement !== hex) hex.value = c; };
+    const ctl = {title,chip,direct,apply,current:() => current,showChip,paintBar,saveSwatch};
+    /* a one-off change from a swatch or the hex field: one undo step, and the open instrument follows */
+    function commitColour(c) {
+      const before = direct ? null : capture();
+      apply(c); if (before) { finish(before); } else schedule();
+      rememberColor(c); showChip(c); paintBar();
+      if (cpop?.ctl === ctl) cpop.chroma.set(c);
+    }
     function saveSwatch(c) { if ((doc.swatches || []).includes(c)) { notice('Already in swatches'); return; } change(() => { (doc.swatches ||= []).push(c); }); paintBar(); }
     function paintBar() {
       bar.replaceChildren();
-      const dot = (c,label) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.style.setProperty('--c',c); b.title = label+' '+c; b.setAttribute('aria-label',label+' '+c); b.onclick = () => chroma.setHex(c); return b; };
+      const dot = (c,label) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.style.setProperty('--c',c); b.title = label+' '+c; b.setAttribute('aria-label',label+' '+c); b.onclick = () => commitColour(c); return b; };
       for (const c of recentColors().slice(0,5)) bar.append(dot(c,'Recent'));
       const saved = doc.swatches || [];
       if (saved.length) { const sep = document.createElement('i'); sep.className = 'sep'; bar.append(sep); for (const c of saved.slice(0,12)) bar.append(dot(c,'Swatch')); }
     }
-    chip.onclick = () => { chromaOpen = !chromaOpen; holder.hidden = !chromaOpen; chip.setAttribute('aria-expanded',chromaOpen); };
-    chip.setAttribute('aria-expanded',chromaOpen);
-    hex.onchange = () => { if (!chroma.setHex(hex.value)) showChip(current); };
+    chip.onclick = () => openColour(ctl);
+    chip.setAttribute('aria-expanded',String(cpop?.ctl.title === title));
+    hex.onchange = () => { const h = hexOf(hex.value); if (h) commitColour(h); else showChip(current); };
     save.onclick = () => saveSwatch(current);
     showChip(current); paintBar();
-    box.append(head,row,bar,holder);
+    colourControls.set(title,ctl);
+    box.append(head,row,bar);
     return box;
   }
   function paintPanel() {
@@ -486,21 +534,33 @@
     const l = !effect && !edge && values.length === 1 ? active : null;
     $('selectedName').textContent = effect ? effect.name : edge ? 'Connection' :
       values.length > 1 ? `${values.length} layers selected` : active?.name ?? 'Nothing selected';
-    $('layerProperties').classList.toggle('hidden',!l || l.locked || view === 'spatial');
+    const showProps = !!l && !l.locked && view !== 'spatial';
+    $('sAppearance').hidden = $('sTransform').hidden = !showProps;
     if (l) {
       for (const [id,key] of [['opacity','opacity'],['blend','blend'],['posX','x'],['posY','y'],['scale','scale'],['rotation','rotation']]) {
         inInspector($(id),typeof l[key] === 'number' ? round(l[key]) : l[key]);
       }
       $('opacityLabel').textContent = l.opacity+'%';
+      const sized = l.type === 'shape' || l.type === 'image';
+      $('wBox').hidden = $('hBox').hidden = $('linkProportion').hidden = !sized;
+      if (sized) { inInspector($('sizeW'),round(l.width)); inInspector($('sizeH'),round(l.height)); }
+      $('linkProportion').setAttribute('aria-pressed',String(constrain)); $('linkProportion').setAttribute('aria-label','Constrain proportions: '+(constrain ? 'on' : 'off'));
+      for (const b of $('blendSeg').children) b.setAttribute('aria-checked',String(b.dataset.v === l.blend));
     }
+    syncHeader(values,effect,edge);
+    applySections(!values.length && !effect && !edge);
     const key = view+':'+(node ? node.id+':'+JSON.stringify(node.params) : edge ? 'edge:'+edge.to :
       l ? [l.id,l.locked,l.asset?.transform?.rotation,l.chain?.nodes.map(n => n.id),editAnchors,anchorSel,l.points?.length,l.closed,l.points?.[anchorSel] ? StudioPath.isSmooth(l.points[anchorSel]) : ''].join(':') : selection.join(','));
     if (contextKey === key) return;
     contextKey = key;
+    inspectorBuilds++;
     const context = $('context');
     const previousDetails = context.querySelector('details');
     const showAdvanced = previousDetails?.dataset.node === node?.id && previousDetails?.open;
-    context.replaceChildren();
+    context.replaceChildren(); $('ctxAppearance').replaceChildren(); $('ctxEffects').replaceChildren();
+    colourControls.clear();
+    const typeTitle = effect ? 'Effect' : edge ? 'Connection' : l ? ({shape:'Shape',text:'Text',path:'Path',brush:'Path',image:'Image',gradient:'Gradient',video:'Video',background:'Background',scene:'3D object',procedure:'Vector',procgraph:'Graph',adjustment:'Adjustment',crt:'CRT',chrome:'Chrome'})[l.type] || 'Layer' : values.length > 1 ? 'Selection' : 'Paint';
+    queueMicrotask(() => { organizeContext(l,typeTitle); retargetColour(); });
     if (l?.locked && !node && !edge) {
       context.append(action('Unlock layer',() => change(() => { l.locked = false; })));
       return;
@@ -581,6 +641,7 @@
     if (view !== 'spatial' && l.chain) {
       for (const effect of l.chain.nodes.filter(n => n.type === 'effect')) {
         context.append(action(effects.get(effect.params.effect)?.name ?? 'Unavailable effect',() => graph.choose({node:effect.id})));
+        context.lastElementChild.dataset.sect = 'effects';
       }
     }
     const prop = (title,key,type,options) => field(title,type,l[key],v => { l[key] = v; },options);
@@ -596,17 +657,6 @@
     if (l.type === 'shape' || l.type === 'path' || l.type === 'brush') {
       if (l.type === 'shape' || l.closed) context.append(prop('Fill','fill','color'));
       context.append(prop('Stroke','stroke','color'),prop('Stroke width','strokeWidth','number',{min:l.closed || l.type === 'shape' ? 0 : 1,max:200}));
-    }
-    if (l.type === 'shape' || l.type === 'image') {
-      const sized = (title,key,other) => field(title,'number',Math.round(l[key]),v => {
-        const ratio = l[other]/l[key];
-        l[key] = Math.max(1,v);
-        if (constrain) l[other] = Math.max(1,Math.round(l[key]*ratio));
-        contextKey = '';
-      },{min:1,max:8192});
-      const toggle = action('Constrain proportions: '+(constrain ? 'on' : 'off'),() => { constrain = !constrain; contextKey = ''; syncInspector(); });
-      toggle.setAttribute('aria-pressed',String(constrain));
-      context.append(sized('Width','width','height'),sized('Height','height','width'),toggle);
     }
     if (l.type === 'shape') context.append(action('Edit points',() => pathFromShape(l)));
     if (l.type === 'text') context.append(action('Convert to outlines',() => { setTool('direct'); enterEdit(l); }));
@@ -643,6 +693,94 @@
       else if (a.kind === 'posterize') context.append(set('levels',2,32));
       else context.append(...lookControls(l));
     } else if (l.type !== 'crt' && l.type !== 'background') context.append(...lookControls(l));
+    for (const n of context.querySelectorAll(':scope > [data-look]')) n.dataset.sect = 'effects';
+  }
+
+  /* ---- inspector structure: sticky header, collapsible sections remembered per section, scrubbable transform ---- */
+  const SECT_DEFAULT = {appearance:true,transform:true,effects:false,type:true,document:false};
+  let sectPrefs = {}; try { sectPrefs = JSON.parse(localStorage.getItem('n0ise.inspSections') || '{}'); } catch {}
+  function applySections(nothing) {
+    for (const sec of document.querySelectorAll('#inspScroll .sect')) {
+      const k = sec.dataset.sect, open = sectPrefs[k] ?? (k === 'document' ? nothing : SECT_DEFAULT[k]);
+      sec.classList.toggle('open',!!open);
+      sec.querySelector('.sect-head').setAttribute('aria-expanded',String(!!open));
+    }
+  }
+  for (const head of document.querySelectorAll('#inspScroll .sect-head')) head.onclick = () => {
+    const sec = head.closest('.sect'), k = sec.dataset.sect;
+    sectPrefs[k] = !sec.classList.contains('open');
+    try { localStorage.setItem('n0ise.inspSections',JSON.stringify(sectPrefs)); } catch {}
+    applySections(!selection.length);
+  };
+  /* controls the inspector builds into one stack are sorted into their sections: colours and stroke into Appearance, looks into Effects */
+  function organizeContext(l,title) {
+    const context = $('context'), appearance = $('ctxAppearance'), fx = $('ctxEffects');
+    for (const node of [...context.children]) {
+      const label = node.querySelector(':scope > .fieldlabel')?.textContent ?? '';
+      if (node.dataset.sect === 'effects') fx.append(node);
+      else if (l && (node.classList.contains('colourfield') || label === 'Stroke width')) appearance.append(node);
+    }
+    $('typeTitle').textContent = title;
+    $('sType').hidden = !context.children.length;
+    $('sEffects').hidden = !l || l.locked || view === 'spatial' || ['background','crt'].includes(l.type) && !fx.children.length;
+    $('addEffectBtn').hidden = !l || !compatible(l);
+    if (!appearance.children.length) appearance.hidden = true; else appearance.hidden = false;
+  }
+  function syncHeader(values,effect,edge) {
+    const glyphs = {scene:'◉',shape:'□',image:'▧',brush:'✎',path:'◇',text:'T',crt:'≋',gradient:'◒',procedure:'◎',video:'▶',adjustment:'◐',background:'▭',chrome:'◍',procgraph:'◎'};
+    $('phIcon').textContent = effect || edge ? '≋' : values.length > 1 ? '▦' : values[0] ? (glyphs[values[0].type] || '▫') : '';
+    $('phActions').hidden = !values.length || !!effect || !!edge;
+    const locked = values.length && values.every(l => l.locked), shown = values.length && values.every(l => l.visible);
+    $('phLock').setAttribute('aria-pressed',String(!!locked)); $('phLock').setAttribute('aria-label',locked ? 'Unlock layer' : 'Lock layer'); $('phLock').title = locked ? 'Unlock layer' : 'Lock layer';
+    $('phVis').setAttribute('aria-pressed',String(!!shown)); $('phVis').setAttribute('aria-label',shown ? 'Hide layer' : 'Show layer'); $('phVis').title = shown ? 'Hide layer' : 'Show layer';
+  }
+  $('phLock').onclick = () => { const ls = selected(); if (!ls.length) return; const lock = !ls.every(l => l.locked); change(() => ls.forEach(l => { l.locked = lock; })); };
+  $('phVis').onclick = () => { const ls = selected(); if (!ls.length) return; const show = !ls.every(l => l.visible); change(() => ls.forEach(l => { l.visible = show; })); };
+  $('addEffectBtn').onclick = () => openEffects();
+  $('linkProportion').onclick = () => { constrain = !constrain; hudKey = ''; syncHud(); syncInspector(); };
+  for (const o of $('blend').options) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = o.text; b.dataset.v = o.value; b.setAttribute('role','radio');
+    b.onclick = () => { $('blend').value = o.value; $('blend').dispatchEvent(new Event('change')); };
+    $('blendSeg').append(b);
+  }
+  $('blend').setAttribute('aria-hidden','true'); $('blend').tabIndex = -1;
+  /* X, Y, W, H, Scale, Rotation: drag the label to scrub (Shift ×10, Alt ×0.1), double-click it to type, or just type in the field */
+  const setSize = (l,key,v,snap) => { const other = key === 'width' ? 'height' : 'width'; l[key] = Math.max(1,v); if (constrain && snap[key]) l[other] = Math.max(1,Math.round(l[key]*snap[other]/snap[key])); };
+  const TF = {
+    posX:{get:l => l.x,set:(l,v) => { l.x = v; },min:-1e6,max:1e6},
+    posY:{get:l => l.y,set:(l,v) => { l.y = v; },min:-1e6,max:1e6},
+    sizeW:{get:l => l.width,set:(l,v,s) => setSize(l,'width',v,s),min:1,max:8192},
+    sizeH:{get:l => l.height,set:(l,v,s) => setSize(l,'height',v,s),min:1,max:8192},
+    scale:{get:l => l.scale,set:(l,v) => { l.scale = v; },min:1,max:2000},
+    rotation:{get:l => l.rotation,set:(l,v) => { l.rotation = v; },min:-36000,max:36000}
+  };
+  for (const [id,f] of Object.entries(TF)) {
+    const input = $(id), label = document.querySelector(`.scrub[data-for="${id}"]`);
+    const snapOf = l => ({width:l.width,height:l.height});
+    input.onchange = () => {
+      const l = selected()[0]; if (!l) return;
+      const n = input.valueAsNumber; if (!Number.isFinite(n)) { input.value = round(f.get(l)); return; }
+      const v = clamp(n,f.min,f.max);
+      if (f.get(l) !== v) change(() => f.set(l,v,snapOf(l)));
+      input.value = round(f.get(l));
+    };
+    let scrubbed = false;
+    label.addEventListener('click',e => { if (scrubbed) { e.preventDefault(); scrubbed = false; } });
+    label.addEventListener('dblclick',e => { e.preventDefault(); input.focus(); input.select(); });
+    label.addEventListener('pointerdown',e => {
+      if (e.button > 0) return;
+      const l = selected()[0]; if (!l || l.locked) return;
+      e.preventDefault(); label.setPointerCapture(e.pointerId);
+      const before = capture(), x0 = e.clientX, v0 = f.get(l), snap = snapOf(l); let moved = false;
+      const move = ev => {
+        const dx = ev.clientX-x0; if (!moved && Math.abs(dx) < 3) return;
+        moved = true; scrubbed = true;
+        const m = ev.shiftKey ? 10 : ev.altKey ? .1 : 1, v = clamp(Math.round((v0+dx*m)*100)/100,f.min,f.max);
+        f.set(l,v,snap); input.value = round(f.get(l)); schedule(); drawOverlay();
+      };
+      const up = () => { label.removeEventListener('pointermove',move); label.removeEventListener('pointerup',up); label.removeEventListener('pointercancel',up); if (moved) finish(before); };
+      label.addEventListener('pointermove',move); label.addEventListener('pointerup',up); label.addEventListener('pointercancel',up);
+    });
   }
 
   /* Looks: filters, LUTs and code over a layer (looks.js). One look is plain JSON so people and AI can both edit it. */
@@ -670,6 +808,7 @@
     if (k.code && !StudioLooks.codeLive(k)) out.push(action('Run code',() => { StudioLooks.trusted.add(k.code); contextKey = ''; schedule(); syncInspector(); }));
     out.push(action('Source',() => lookSource(l)));
     if (l.look && l.type !== 'adjustment') out.push(action('Reset look',() => change(() => { delete l.look; contextKey = ''; })));
+    for (const n of out) n.dataset.look = '1';
     return out;
   }
   function lookFile(l) {
@@ -792,7 +931,7 @@
   function renderComposition() {
     const warnings = R.draw(canvas,doc,gpu,renderScale());
     const warning = warnings[0] ?? '';
-    if (warning && warning !== renderWarning) notice(warning);
+    if (warning && warning !== renderWarning) { notice(warning); n0react('warning'); }
     renderWarning = warning;
     $('stageStatus').textContent = warning ? 'RENDER NOTICE' : 'LIVE COMPOSITION';
     $('stageStatus').title = warning;
@@ -826,10 +965,101 @@
   const xy = p => `${p.x},${p.y}`;
   const rectangle = (a,b) => ({x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(a.x-b.x),height:Math.abs(a.y-b.y)});
 
+  /* ---- silhouettes: hover and selection follow the object's real shape, never its bounding box ----
+     vector layers (shapes, paths) draw their own path in the overlay SVG; text, images and procedural layers use their alpha mask,
+     rendered once per layer revision and drawn on the #hl canvas under the handles. Effect and look chains are not in the mask (approximated). */
+  const hl = $('hl'), hlx = hl.getContext('2d'), SIL_CACHE = new Map(), ACCENT = '#f4e9d6';
+  const hlScratch = document.createElement('canvas');
+  const silKind = l => l.type === 'shape' || ((l.type === 'path' || l.type === 'brush') && l.points?.length) ? 'vector' :
+    ['text','image','procedure','chrome'].includes(l.type) ? 'mask' : 'box';
+  const silKey = l => [l.id,revision,l.x,l.y,l.scale,l.rotation,l.width,l.height,l.text,l.fontSize,l.font,l.fontWeight,l.crop,l.src?.length,l.points?.length].join('|');
+  const hlScale = (w,h) => Math.min(1,1024/Math.max(w,h));
+  function maskFor(l,w,h) {
+    const key = silKey(l), hit = SIL_CACHE.get(l.id);
+    if (hit?.key === key) return hit;
+    if (l.type === 'image' && !R.image(l.src).img?.naturalWidth) return null;   /* still decoding: treat as opaque, try again next time */
+    const k = hlScale(w,h), cv = document.createElement('canvas');
+    cv.width = Math.max(1,Math.round(w*k)); cv.height = Math.max(1,Math.round(h*k));
+    const c = cv.getContext('2d',{willReadFrequently:true});
+    c.setTransform(k,0,0,k,0,0);
+    try { R.drawLayer(c,l,w,h,false); } catch { return null; }
+    const entry = {key,cv,c,k};
+    SIL_CACHE.delete(l.id); SIL_CACHE.set(l.id,entry);
+    if (SIL_CACHE.size > 12) SIL_CACHE.delete(SIL_CACHE.keys().next().value);
+    return entry;
+  }
+  /* is there ink within rPx screen pixels of p? Transparent corners of a bounding box answer no. */
+  function opaqueNear(l,p,w,h,rPx) {
+    const m = maskFor(l,w,h); if (!m) return true;
+    const r = Math.max(1,Math.ceil(rPx/zoom*m.k)), cx = Math.round(p.x*m.k), cy = Math.round(p.y*m.k);
+    const x0 = Math.max(0,cx-r), y0 = Math.max(0,cy-r), x1 = Math.min(m.cv.width,cx+r+1), y1 = Math.min(m.cv.height,cy+r+1);
+    if (x1 <= x0 || y1 <= y0) return false;
+    const d = m.c.getImageData(x0,y0,x1-x0,y1-y0).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 20) return true;
+    return false;
+  }
+  function layerHit(l,p,w,h,tol) {
+    if (!R.inside(l,p,w,h,tol)) return false;
+    if (l.type === 'text' || l.type === 'image') return opaqueNear(l,p,w,h,l.type === 'text' ? 10 : 3);
+    return true;
+  }
+  const hitLayer = (p,w,h) => doc.layers.find(l => !l.locked && layerHit(l,p,w,h,5/zoom));
+  function hlReady(w,h) {
+    const k = hlScale(w,h), cw = Math.max(1,Math.round(w*k)), ch = Math.max(1,Math.round(h*k));
+    if (hl.width !== cw || hl.height !== ch) { hl.width = cw; hl.height = ch; } else hlx.clearRect(0,0,cw,ch);
+    return k;
+  }
+  /* the ring: the mask grown by r pixels, minus the mask itself */
+  function hlDraw(l,w,h,mode) {
+    const m = maskFor(l,w,h); if (!m) return;
+    const k = m.k, r = Math.max(1,1.5*k/zoom);
+    hlx.save();
+    if (mode === 'hover') { hlx.globalAlpha = .16; hlx.drawImage(m.cv,0,0); hlx.globalAlpha = 1; }
+    const s = hlScratch; s.width = m.cv.width; s.height = m.cv.height;
+    const c = s.getContext('2d');
+    for (let i = 0; i < 12; i++) { const a = i*Math.PI/6; c.drawImage(m.cv,Math.cos(a)*r,Math.sin(a)*r); }
+    c.globalCompositeOperation = 'destination-out'; c.drawImage(m.cv,0,0);
+    c.globalCompositeOperation = 'source-in'; c.fillStyle = mode === 'hover' ? '#fff' : ACCENT; c.fillRect(0,0,s.width,s.height);
+    hlx.globalAlpha = mode === 'hover' ? .55 : .95; hlx.drawImage(s,0,0);
+    hlx.restore();
+  }
+  /* vector silhouette as SVG: class hover-fill (screen-blended lift) or sel-edge (accent line) */
+  function silVector(l,w,h,cls) {
+    const c = R.center(l,w,h);
+    const g = svg('g',{transform:`translate(${c.x} ${c.y}) rotate(${l.rotation}) scale(${l.scale/100})`});
+    const add = (tag,attrs,extra = '') => { const e = document.createElementNS('http://www.w3.org/2000/svg',tag); for (const [a,b] of Object.entries(attrs)) e.setAttribute(a,b); e.setAttribute('class',cls+extra); g.append(e); return e; };
+    if (l.type === 'shape') {
+      const W = l.width, H = l.height;
+      if (l.shape === 'ellipse') add('ellipse',{cx:0,cy:0,rx:W/2,ry:H/2});
+      else if (l.shape === 'triangle') add('polygon',{points:`${-W/2},${H/2} 0,${-H/2} ${W/2},${H/2}`});
+      else add('rect',{x:-W/2,y:-H/2,width:W,height:H});
+    } else {
+      const filled = (l.closed || l.breaks) && l.fill, open = !filled && cls === 'hover-fill';
+      const e = add('path',{d:R.pathData(l),'fill-rule':'evenodd'},open ? ' line' : '');
+      if (open) e.style.strokeWidth = Math.max(l.strokeWidth || 4,6/zoom*100/l.scale);
+    }
+  }
+  function silhouette(l,w,h,mode) {
+    const kind = silKind(l);
+    if (kind === 'vector') silVector(l,w,h,mode === 'hover' ? 'hover-fill' : 'sel-edge');
+    else if (kind === 'mask') hlDraw(l,w,h,mode);
+    else svg('polygon',{points:R.corners(l,w,h).map(xy).join(' '),class:mode === 'hover' ? 'hover-fill' : 'sel-edge'});
+  }
+  const cornerTicks = points => {
+    const L = 9/zoom;
+    points.forEach((p,i) => {
+      const a = points[(i+3)%4], b = points[(i+1)%4];
+      const u = {x:a.x-p.x,y:a.y-p.y}, v = {x:b.x-p.x,y:b.y-p.y}, lu = Math.hypot(u.x,u.y) || 1, lv = Math.hypot(v.x,v.y) || 1;
+      svg('path',{d:`M${p.x+u.x/lu*L} ${p.y+u.y/lu*L}L${p.x} ${p.y}L${p.x+v.x/lv*L} ${p.y+v.y/lv*L}`,class:'tick'});
+    });
+  };
+
   function drawOverlay() {
+
     overlay.replaceChildren();
-    if (view === 'spatial') { if (hud) { hud.hidden = true; hudKey = ''; } return; }
+    if (view === 'spatial') { hlx.clearRect(0,0,hl.width,hl.height); if (hud) { hud.hidden = true; hudKey = ''; } return; }
     const [w,h] = dims();
+    hlReady(w,h);
     if (gridCfg.show) {
       const g = StudioGrid.lines(gridCfg,w,h), o = gridCfg.opacity/100;
       if (g.minor) svg('path',{d:g.minor,class:'grid',style:`opacity:${(o*.55).toFixed(3)}`});
@@ -844,13 +1074,17 @@
       svg('circle',{cx:p.x,cy:p.y,r:hit,class:'hit',...attrs});
     }
     if (hoverId && tool === 'select' && !gesture && !selection.includes(hoverId)) {
-      const hl = doc.layers.find(l => l.id === hoverId);
-      if (hl && hl.visible && !hl.locked) svg('polygon',{points:R.corners(hl,w,h).map(xy).join(' '),class:'hover'});
+      const target = doc.layers.find(l => l.id === hoverId);
+      if (target && target.visible && !target.locked) silhouette(target,w,h,'hover');
     }
     const layers = visibleSelection();
     const points = selectionGeometry(layers);
     if (points && (tool === 'select' || tool === 'crop' || tool === 'direct') && gesture?.kind !== 'pinch') {
-      svg('polygon',{points:points.map(xy).join(' '),class:'outline'});
+      if (tool === 'crop') svg('polygon',{points:points.map(xy).join(' '),class:'outline'});
+      else {
+        for (const l of layers) silhouette(l,w,h,'select');
+        if (layers.length > 1) svg('polygon',{points:points.map(xy).join(' '),class:'groupbox'});
+      }
       if (editAnchors && layers[0]?.type === 'path' && (tool === 'select' || tool === 'direct')) {
         const l = layers[0], c = R.center(l,w,h);
         const world = (x,y) => {
@@ -866,6 +1100,7 @@
           if (i === anchorSel) svg('circle',{cx:p.x,cy:p.y,r:7/zoom,class:'handle selected'});
         });
       } else if (tool === 'select') {
+        cornerTicks(points);
         /* rotate ring first (under the corner grips): grab just outside any corner to turn, no need to find the top handle */
         const ring = (coarse() ? 46 : 30)/zoom;
         points.forEach(p => svg('circle',{cx:p.x,cy:p.y,r:ring,class:'hit rot','data-handle':'rotate'}));
@@ -933,8 +1168,9 @@
     const l = visibleSelection()[0], editing = editAnchors && l?.type === 'path' && !l.locked && (tool === 'select' || tool === 'direct');
     const penning = tool === 'pen', sizing = tool === 'select' && !editAnchors && stretchable(visibleSelection());
     const sel = editing && anchorSel >= 0 ? l.points[anchorSel] : null;
-    const key = [editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
-    if (key === hudKey) return;
+    const drawing = DRAW_TOOLS.includes(tool);
+    const key = [drawing && tool,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
+    if (key === hudKey) { hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches); return; }
     hudKey = key; hud.replaceChildren();
     const btn = (label,run,opts = {}) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!opts.off;
@@ -942,6 +1178,14 @@
       b.onclick = () => { navigator.vibrate?.(8); run(); };
       hud.append(b);
     };
+    if (drawing) {
+      const name = {brush:'Brush',eraser:'Eraser',pen:'Pen',text:'Text',shape:'Shape',line:'Line',gradient:'Gradient'}[tool];
+      const tag = document.createElement('span'); tag.className = 'xlabel';
+      tag.textContent = returnToSelect ? name : name+' · stays on · Esc to exit';
+      tag.title = 'Hold Cmd or Ctrl and click to select the object under the pointer';
+      hud.append(tag);
+      btn('Select',() => { pickArmed = !pickArmed; hudKey = ''; notice(pickArmed ? 'Tap an object to select it.' : 'Select off.'); syncHud(); },{pressed:pickArmed});
+    }
     if (sizing) btn(constrain ? 'Ratio locked' : 'Ratio free',() => { constrain = !constrain; notice(constrain ? 'Corners keep the shape. Drag a side to stretch.' : 'Corners stretch freely.'); contextKey = ''; syncHud(); syncInspector(); },{pressed:constrain});
     if (penning && pen.length) {
       btn('Undo point',() => { pen.pop(); drawOverlay(); });
@@ -955,12 +1199,13 @@
       btn(l.closed ? 'Open' : 'Close',toggleClosed);
       btn('Done',toggleAnchors);
     }
-    hud.hidden = !hud.children.length;
+    hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches);
   }
   function setTool(next) {
     if (tool === 'pen' && next !== 'pen') { pen = []; hover = null; }
     if (next !== 'select' && next !== 'direct') editAnchors = false;
     tool = next;
+    pickArmed = false; hudKey = '';
     stage.dataset.tool = tool;
     stateButtons('[data-tool]',tool,'tool');
     const picker = document.querySelector('[data-tool="picker"]');
@@ -998,6 +1243,7 @@
     sheet = next;
     for (const name of ['left','right']) $(name).classList.toggle('mobileopen',name === sheet);
     stateButtons('[data-mobile]',sheet,'mobile');
+    hudKey = ''; syncHud();
   }
   function position(x,y) {
     const r = board.getBoundingClientRect();
@@ -1075,7 +1321,7 @@
   function commitPick(g) {
     const hx = g.colour; if (!hx) return;
     setPaint(hx); rememberColor(hx); contextKey = '';
-    setTool('select'); notice(`Picked ${hx.toUpperCase()}`);
+    afterUse('picker'); notice(`Picked ${hx.toUpperCase()}`);
   }
   function snapshotTransforms(layers) {
     return layers.map(l => ({l,x:l.x,y:l.y,scale:l.scale,rotation:l.rotation}));
@@ -1232,7 +1478,7 @@
     pen = [];
     hover = null;
     add('path',{points,x:cx-w/2,y:cy-h/2,closed});
-    setTool('select');
+    afterUse('pen');
   }
 
   function endGesture(cancelled) {
@@ -1264,7 +1510,7 @@
       const [w,h] = dims(), end = g.now ?? {x:g.p.x+Math.min(w*.55,500),y:g.p.y};
       add('gradient',{gradient:{kind:toolOpts.gradKind,from:[g.p.x-w/2,g.p.y-h/2],
         to:[end.x-w/2,end.y-h/2],start:paintColor,end:'#101112'}});
-      setTool('select');
+      afterUse('gradient');
     }
     if (g.kind === 'lasso') {
       const [w,h] = dims();
@@ -1275,7 +1521,7 @@
         }).map(l => l.id);
         select([...new Set([...g.base,...ids])]);
       }
-      setTool('select');
+      afterUse('lasso');
     }
     if (g.kind === 'shape' && g.moved) {
       const [w,h] = dims(), b = rectangle(g.p,g.now);
@@ -1284,11 +1530,11 @@
         const dx = g.now.x-g.p.x, dy = g.now.y-g.p.y;
         placeShape({...point,width:Math.max(2,Math.hypot(dx,dy)),rotation:Math.atan2(dy,dx)*180/Math.PI});
       } else placeShape({...point,width:Math.max(2,b.width),height:Math.max(2,b.height)});
-      setTool('select');
+      afterUse('shape');
     } else if (g.kind === 'shape') {
       const [w,h] = dims();
       placeShape({x:g.p.x-w/2,y:g.p.y-h/2});
-      setTool('select');
+      afterUse('shape');
     }
     if (g.kind === 'crop' && g.moved && g.crop?.[2] > 0 && g.crop?.[3] > 0) {
       contextKey = '';
@@ -1339,10 +1585,19 @@
     const anchor = e.target.dataset.anchor;
     const layers = visibleSelection();
     const active = layers.length === 1 ? layers[0] : null;
+    const through = DRAW_TOOLS.includes(tool) && inside && (pickArmed || e.metaKey || e.ctrlKey);
 
     if (space || e.button === 1 || (!inside && e.pointerType === 'touch' && handle === undefined && anchor === undefined)) {
       gesture = {...base,kind:'pan',pan:{...pan}};
       stage.dataset.drag = 'true';
+    } else if (through) {
+      /* pick-through: with a drawing tool active, Cmd/Ctrl-click (or the Select quick toggle on touch) selects the object under the pointer and keeps the tool */
+      const hit = doc.layers.find(l => !l.locked && R.inside(l,p,w,h,5/zoom));
+      const armed = pickArmed; pickArmed = false; hudKey = '';
+      if (hit) select([hit.id]); else if (armed) select([]);
+      else syncHud();
+      e.preventDefault();
+      return;
     } else if ((tool === 'select' || tool === 'direct') && anchor !== undefined && active?.type === 'path') {
       anchorSel = Number(anchor); contextKey = ''; syncInspector();
       gesture = {...base,kind:'anchor',l:active,index:Number(anchor),tangent:e.target.dataset.tangent || '',before:capture()};
@@ -1376,7 +1631,7 @@
       const origin = rotate ? p : corners[Number(handle)];
       gesture = {...base,kind:rotate ? 'rotate' : 'scale',pivot,origin,items:snapshotTransforms(layers),before:capture()};
     } else if (tool === 'select') {
-      const hit = inside ? doc.layers.find(l => !l.locked && R.inside(l,p,w,h,5/zoom)) : null;
+      const hit = inside ? hitLayer(p,w,h) : null;
       const inGroup = layers.length > 1 && (() => {
         const b = boxFor(layers);
         return p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom;
@@ -1428,7 +1683,7 @@
       e.preventDefault();
       const before = capture(), l = build('text',{text:'',x:p.x-w/2,y:p.y-h/2});
       insert([l]);
-      setTool('select');
+      afterUse('text');
       sync();
       startTextEdit(l,before);
       return;
@@ -1441,6 +1696,7 @@
     }
     else if (tool === 'gradient') gesture = {...base,kind:'gradient'};
     if (gesture) {
+      n0react('gesture');
       e.preventDefault();
       try { stage.setPointerCapture(e.pointerId); } catch {}
     }
@@ -1567,11 +1823,18 @@
     document.querySelectorAll('[data-layer-id]').forEach(r => r.classList.toggle('hover',r.dataset.layerId === id));
     drawOverlay();
   }
+  /* hover is coalesced to one lookup per frame */
+  let hoverRaf = 0, hoverAt = null;
   stage.addEventListener('pointermove',e => {
-    if (e.pointerType === 'touch' || gesture || tool !== 'select' || view === 'spatial' || doc.artboardLocked) return setHover(null);
-    const p = position(e.clientX,e.clientY), [w,h] = dims();
-    const top = doc.layers.find(l => !['background','crt','adjustment'].includes(l.type) && !l.locked && R.inside(l,p,w,h,5/zoom));
-    setHover(top?.id ?? null);
+    if (e.pointerType === 'touch' || gesture || tool !== 'select' || view === 'spatial' || doc.artboardLocked) { hoverAt = null; return setHover(null); }
+    hoverAt = {x:e.clientX,y:e.clientY};
+    if (hoverRaf) return;
+    hoverRaf = requestAnimationFrame(() => {
+      hoverRaf = 0;
+      if (!hoverAt || gesture) return;
+      const p = position(hoverAt.x,hoverAt.y), [w,h] = dims();
+      setHover(hitLayer(p,w,h)?.id ?? null);
+    });
   });
   stage.addEventListener('pointerleave',() => setHover(null));
   $('layerlist').addEventListener('pointerover',e => {
@@ -1930,11 +2193,7 @@
     stage.addEventListener('pointermove',e => { if (press && Math.hypot(e.clientX-press.x,e.clientY-press.y) > 10) stop(); });
     stage.addEventListener('pointerup',stop); stage.addEventListener('pointercancel',stop);
   }
-  document.addEventListener('pointerdown',e => {
-    if (e.button !== 0 || !selection.length || launcher.open || $('modal').open ||
-      e.target.closest('button,a,input,select,textarea,label,summary,#studioContext,#graph,#artboard,#textEdit,.panel-handle')) return;
-    if (e.target.closest('.top,.documentbar,#workspace')) select([]);
-  },true);
+  /* Panels never clear the selection. It clears only on an empty-stage click with Select, Esc, Cmd/Ctrl+D, delete and artboard switch. */
 
   function openAdd() {
     if (view === 'graph' || view === 'spatial') setView('canvas');
@@ -2075,6 +2334,7 @@
   function save() {
     download(new Blob([JSON.stringify(doc)],{type:'application/json'}),'n0studio.json');
     dirty = false;
+    n0react('save');
     notice('Project downloaded.');
   }
   function renderExport() {
@@ -2095,6 +2355,7 @@
     const title = doc.name;
     try {
       download(await exportPNG(),'png',title);
+      n0react('export');
       notice('PNG downloaded.');
     } catch (e) { notice(e.message); }
   }
@@ -2480,6 +2741,8 @@
     ['Grid, guides and snapping…',openGridSettings],
     [`Smart snapping · ${snapping ? 'On' : 'Off'}`,() => { snapping = !snapping; notice(snapping ? 'Smart snapping on' : 'Smart snapping off'); }],
     [`15° rotation snapping · ${angular ? 'On' : 'Off'}`,() => { angular = !angular; notice(angular ? 'Rotation snapping on' : 'Rotation snapping off'); }],
+    [`Return to Select after drawing · ${returnToSelect ? 'On' : 'Off'}`,() => { returnToSelect = !returnToSelect; try { localStorage.setItem('n0ise.returnToSelect',returnToSelect ? '1' : '0'); } catch {} hudKey = ''; syncHud(); notice(returnToSelect ? 'Tools return to Select after drawing.' : 'Tools stay active. Esc or V returns to Select.'); }],
+    [`n0body in the inspector · ${n0body?.show ? 'On' : 'Off'}`,() => { n0body?.setShow(!n0body.show); notice(n0body?.show ? 'n0body is back in the inspector.' : 'n0body hidden. Bring it back from this menu.'); }],
     ['Keyboard shortcuts',() => openShortcuts()],
     ['Keyboard and gestures',() => {
       $('modaltitle').textContent = 'Keyboard and gestures';
@@ -2765,17 +3028,7 @@
     opacityBefore = null;
     if (before) finish(before);
   };
-  for (const [id,key,min,max] of [['blend','blend'],['posX','x',-1e6,1e6],['posY','y',-1e6,1e6],
-    ['scale','scale',1,2000],['rotation','rotation',-36000,36000]]) {
-    $(id).onchange = e => {
-      const input = e.target, l = selected()[0];
-      if (!l) return;
-      const next = key === 'blend' ? input.value : input.valueAsNumber;
-      const value = typeof next === 'string' ? next : Number.isFinite(next) ? clamp(next,min,max) : l[key];
-      input.value = value;
-      if (l[key] !== value) change(() => { l[key] = value; });
-    };
-  }
+  $('blend').onchange = e => { const l = selected()[0]; if (!l) return; const v = e.target.value; if (l.blend !== v) change(() => { l.blend = v; }); };
   $('resetTransform').onclick = () => {
     const layers = selected();
     if (layers.some(l => l.x || l.y || l.rotation || l.scale !== 100)) {
@@ -2827,6 +3080,7 @@
       else if (pen.length) { pen = []; hover = null; drawOverlay(); }
       else if (sheet !== 'canvas') setSheet('canvas');
       else if (graph.selection && view !== 'canvas') { graph.clear(); syncInspector(); }
+      else if (tool !== 'select') setTool('select');
       else select([]);
     } else if (key === 'enter' && tool === 'pen' && pen.length && !e.target.closest('button')) penFinish();
     else if (key === 'f') toggleFullscreen();
@@ -2985,6 +3239,16 @@
     openLauncher();
     launchProject(true);
   } else openLauncher();
+
+  /* n0body: the live window in the inspector header; it listens to the editor through n0react() only */
+  n0body = StudioN0body.mount({slot:$('n0bodySlot')});
+  window.addEventListener('n0ise-motion',e => n0react(e.detail?.playing ? 'motion' : 'motion-stop'));
+  /* read-only view of the editor for tests and the n0body companion */
+  window.n0iseStudio = {
+    get tool() { return tool; }, get selection() { return [...selection]; }, get inspectorBuilds() { return inspectorBuilds; },
+    get layers() { return doc.layers.map(l => ({id:l.id,type:l.type,name:l.name})); },
+    get n0body() { return n0body; }
+  };
 
   /* the Motion timeline (motion.js) works on this document through this small bridge */
   window.n0iseMotion = {

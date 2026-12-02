@@ -27,7 +27,10 @@
   <script defer src="studio-app/vendor/freehand.js"></script>
   <script defer src="studio-app/vector.js"></script>
   <script defer src="studio-app/context-menu.js"></script>
+  <script defer src="studio-app/popover.js"></script>
   <script defer src="studio-app/chroma.js"></script>
+  <script defer src="studio-app/n0body.js"></script>
+  <script defer src="studio-app/n0body-ui.js"></script>
   <script defer src="studio-app/app.js"></script>
   <script defer src="studio-app/pad.js"></script>
   <script defer src="studio-app/timeline-view.js"></script>
@@ -72,6 +75,7 @@
         <div class="artboard" id="artboard">
           <canvas id="preview" aria-label="Composition preview"></canvas>
           <canvas id="spatialCanvas" class="hidden" aria-label="3D rotation workspace"></canvas>
+          <canvas id="hl" aria-hidden="true"></canvas>
           <svg id="overlay" aria-hidden="true"></svg>
         </div>
         <div class="text-edit hidden" id="textEdit">
@@ -99,27 +103,58 @@
       <div class="stagefoot"><span id="stageStatus">LIVE COMPOSITION</span><span id="stagefoot"></span></div>
     </section>
     <aside class="pane" id="right" aria-label="Inspector">
-      <div class="panehead"><span>INSPECTOR</span><span aria-hidden="true">☷</span></div>
-      <div class="inspector-scroll">
-        <div class="inspectorGroup">
-          <label><span class="fieldlabel">Document</span><select class="field" id="ratio"><option value="workspace">Fill workspace</option><option value="landscape">Landscape · 16:9</option><option value="portrait">Portrait · 9:16</option><option value="square">Square · 1:1</option><option value="custom">Custom…</option></select><button class="softbtn compact hidden" type="button" id="resizeCustom">Edit dimensions</button></label>
-        </div>
-        <div class="inspectorGroup">
-          <strong id="selectedName"></strong>
-          <div id="context" class="inspectorGroup"></div>
-          <div id="layerProperties" class="inspectorGroup">
-            <label><span class="fieldlabel">Opacity <span id="opacityLabel"></span></span><input class="slider" id="opacity" type="range" min="0" max="100"></label>
-            <label><span class="fieldlabel">Blend</span><select class="field" id="blend"><option value="source-over">Normal</option><option value="screen">Screen</option><option value="multiply">Multiply</option><option value="lighter">Add</option></select></label>
-            <div class="rule"></div>
-            <div class="fieldrow">
-              <label><span class="fieldlabel">X</span><input class="field" id="posX" type="number" step="any"></label>
-              <label><span class="fieldlabel">Y</span><input class="field" id="posY" type="number" step="any"></label>
-              <label><span class="fieldlabel">Scale %</span><input class="field" id="scale" type="number" min="1" max="2000" step="any"></label>
-              <label><span class="fieldlabel">Rotation °</span><input class="field" id="rotation" type="number" step="any"></label>
+      <div class="panehead" id="inspHead">
+        <span class="ph-type" id="phIcon" aria-hidden="true"></span>
+        <span class="ph-name" id="selectedName">Inspector</span>
+        <span class="ph-actions" id="phActions" hidden>
+          <button class="phbtn" id="phLock" type="button" aria-label="Lock layer" aria-pressed="false" title="Lock layer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+          <button class="phbtn" id="phVis" type="button" aria-label="Hide layer" aria-pressed="true" title="Hide layer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
+        </span>
+        <span class="ph-n0body" id="n0bodySlot"></span>
+      </div>
+      <div class="inspector-scroll" id="inspScroll">
+        <section class="sect" data-sect="appearance" id="sAppearance" hidden>
+          <button class="sect-head" type="button" aria-expanded="true" aria-controls="bAppearance"><i aria-hidden="true"></i>Appearance</button>
+          <div class="sect-body" id="bAppearance"><div class="sect-inner">
+            <div id="ctxAppearance" class="sect-stack"></div>
+            <label class="slim"><span class="fieldlabel">Opacity <span id="opacityLabel"></span></span><input class="slider" id="opacity" type="range" min="0" max="100"></label>
+            <div class="slim"><span class="fieldlabel" id="blendLabel">Blend</span><div class="seg ch-seg" id="blendSeg" role="radiogroup" aria-labelledby="blendLabel"></div>
+              <select class="field vh" id="blend" aria-label="Blend"><option value="source-over">Normal</option><option value="screen">Screen</option><option value="multiply">Multiply</option><option value="lighter">Add</option></select></div>
+          </div></div>
+        </section>
+        <section class="sect" data-sect="transform" id="sTransform" hidden>
+          <button class="sect-head" type="button" aria-expanded="true" aria-controls="bTransform"><i aria-hidden="true"></i>Transform</button>
+          <div class="sect-body" id="bTransform"><div class="sect-inner">
+            <div class="tgrid" id="tgrid">
+              <label class="num"><span class="fieldlabel scrub" data-for="posX">X</span><input class="field" id="posX" type="number" step="any" aria-label="X"></label>
+              <label class="num"><span class="fieldlabel scrub" data-for="posY">Y</span><input class="field" id="posY" type="number" step="any" aria-label="Y"></label>
+              <label class="num" id="wBox"><span class="fieldlabel scrub" data-for="sizeW">W</span><input class="field" id="sizeW" type="number" min="1" max="8192" step="any" aria-label="Width"></label>
+              <button class="linkbtn" id="linkProportion" type="button" aria-pressed="true" aria-label="Constrain proportions: on" title="Constrain proportions"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+              <label class="num" id="hBox"><span class="fieldlabel scrub" data-for="sizeH">H</span><input class="field" id="sizeH" type="number" min="1" max="8192" step="any" aria-label="Height"></label>
+              <label class="num"><span class="fieldlabel scrub" data-for="scale">Scale %</span><input class="field" id="scale" type="number" min="1" max="2000" step="any" aria-label="Scale %"></label>
+              <label class="num"><span class="fieldlabel scrub" data-for="rotation">Rotation °</span><input class="field" id="rotation" type="number" step="any" aria-label="Rotation °"></label>
             </div>
             <button class="softbtn" id="resetTransform">Reset transform</button>
-          </div>
-        </div>
+          </div></div>
+        </section>
+        <section class="sect" data-sect="effects" id="sEffects" hidden>
+          <button class="sect-head" type="button" aria-expanded="false" aria-controls="bEffects"><i aria-hidden="true"></i>Effects</button>
+          <div class="sect-body" id="bEffects"><div class="sect-inner">
+            <div id="ctxEffects" class="sect-stack"></div>
+            <button class="softbtn" id="addEffectBtn" type="button">Add effect</button>
+          </div></div>
+        </section>
+        <section class="sect" data-sect="type" id="sType" hidden>
+          <button class="sect-head" type="button" aria-expanded="true" aria-controls="bType"><i aria-hidden="true"></i><span id="typeTitle">Details</span></button>
+          <div class="sect-body" id="bType"><div class="sect-inner"><div id="context" class="sect-stack"></div></div></div>
+        </section>
+        <section class="sect" data-sect="document" id="sDocument">
+          <button class="sect-head" type="button" aria-expanded="true" aria-controls="bDocument"><i aria-hidden="true"></i>Document</button>
+          <div class="sect-body" id="bDocument"><div class="sect-inner">
+            <label class="slim"><span class="fieldlabel">Size</span><select class="field" id="ratio"><option value="workspace">Fill workspace</option><option value="landscape">Landscape · 16:9</option><option value="portrait">Portrait · 9:16</option><option value="square">Square · 1:1</option><option value="custom">Custom…</option></select></label>
+            <button class="softbtn compact hidden" type="button" id="resizeCustom">Edit dimensions</button>
+          </div></div>
+        </section>
       </div>
       <div class="panel-handle" data-resize="right" role="separator" aria-label="Resize inspector" aria-orientation="vertical" tabindex="0"></div>
     </aside>
