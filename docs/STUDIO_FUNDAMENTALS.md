@@ -32,17 +32,32 @@ Tests: `studio-app/test/adjust.test.cjs` (maths and Layers == Graph), `studio-ap
 | Blend mode | One button showing the current mode; it opens the list (tick on the current one). |
 | Eyedropper | New pipette icon with a chip of the current colour. The magnifier now follows the pointer on desktop before you click, and you can sample **All layers** or only the **Selected layer**. Press-and-hold magnifier on touch, sample size, arrow keys and Esc are unchanged. |
 
+## Working (PR 1, fourth commit: text warp and plugins)
+
+| Area | What it does |
+| --- | --- |
+| Editable text warp | Text layers get a **Warp** control: Arc, Arch, Bulge, Flag, Wave, Rise, Fisheye, plus one Bend slider (-100 to 100). The layer stays live text: change the words, font, size or fill later and the warp follows; None removes it. Stored as `warp:{style,bend}` on the layer, one undo step per slider drag. Rendering re-samples the live text in one-pixel columns (`render.js` `drawWarped`). |
+| Plugins | File → Plugins: install from a file or pasted JSON, turn on or off, export, remove; shows name, id, version, author, licence and a content hash. Installed plugins add an adjustment under Image → Adjustments → Plugins and a node in the Graph's Plugins group, both from one definition. |
+| Plugin format | The existing `.n0fx` container gets `"kind":"adjustment"`: slider params plus three formulas (`adjustment.pixel.r/g/b`) in a small expression language (`src/adjexpr.js`). Versioned (`n0fx`, `apiVersion`), validated by the same `validatePlugin` as Effects and `tools/n0fx-validate.mjs`. Effects ignores these files. |
+| Trust boundary | No plugin code runs: formulas are parsed and evaluated by Studio, with limits on size and depth. A plugin sees pixels, its own values and the layer size only. Nothing installs on open; `?safe=1` turns every plugin off. |
+| Missing plugins | A project that uses an absent, off or blocked plugin opens with a notice. Adjustment layers keep their id and settings and pass the picture through; Graph nodes are held in `graph.extra` and saved unchanged; the inspector and File → Plugins say what is missing; installing or enabling it reconnects everything without reopening. |
+| Starter kit | `plugins/templates/studio-adjustment.n0fx`, the example `plugins/examples/studio.mattewarm.n0fx`, and the guide `docs/STUDIO_PLUGINS.md`. |
+
+Tests: `studio-app/test/plugins.test.mjs` (formula parser and evaluator, rejected syntax, limits, validator, shipped files) and `studio-app/test/plugins.cjs` (browser: install, refusal of a hostile file, layer and Graph node from one file, same pixels in both, off and on again, missing-plugin round trip, text warp styles, edit text after warping, one undo per bend change; desktop and emulated iPhone).
+
 ## Partial
 
 - **Painting into the empty layer.** Studio has no raster paint tool yet. Brush, Pen and Eraser create vector strokes on their own layers. The empty layer is ready to hold pixels (and can receive imported or merged pixels) but cannot be painted on directly.
 - **Not shipped from the brief's next batch:** Selective Color (its 36 CMYK-by-range controls are not built), Match Color (needs a reference-image input Studio does not have yet) and HDR Toning (the pipeline is 8-bit, so there is no real extended range to tone). They are not in the menu.
 - **Unsharp mask is Layers only:** Graph evaluates at its own preview size, so a pixel radius would differ between preview and export.
+- **Text warp** is a display effect: the selection box, snapping and hit tests use the unwarped text bounds, and warped text exports to SVG as an embedded image rather than vector text. Styles are the seven listed; per-line or per-character warp is not offered.
+- **Plugins are formulas only.** No neighbourhood filters (blur, sharpen), no colour or curve parameters, no tools or panels from plugins yet. Plugins live in this browser's storage (the same list as the Effects app); there is no remote catalogue, signing or auto-update. Formula speed is a plain per-pixel loop, so a very heavy plugin on a very large layer is slower than a built-in.
 - **Groups:** transforming a group header is not supported (move or scale its members); groups do not nest; the legacy whole-composition CRT chain applies to the finished picture, not per group.
 - **Graph Color lookup** offers the built-in film LUT library only. Loading your own `.cube` is on adjustment layers.
 - The phone inspector shows the n0body card above the adjustment controls; the controls lead the rest of the inspector.
 
 ## Planned (later PRs)
 
-Other colour profiles and 1-bit indexed PNG export, and embedding PPI in PNGs. Dithered Bitmap. Editable text warp, and the Plugins section. `adjust.js` already has `register()` for plugin adjustments; the manifest, discovery UI and trust boundary are not built.
+Other colour profiles and 1-bit indexed PNG export, and embedding PPI in PNGs. Dithered Bitmap. Plugin colour and curve parameters, neighbourhood filters, a plugin catalogue and signing.
 
 The Image menu's colour profile entry explains the sRGB-only limit rather than pretending.

@@ -40,3 +40,8 @@ See `docs/ai-plugin-guide.md` to have an AI write plugins for you.
 
 ## Tools (Make tool)
 In Effects, **Make tool** (layer buttons, the Plugins sheet or Cmd/Ctrl+K) turns layers into one effect in the **Mine** family with up to six controls you choose. A tool can be stacked, masked, animated and bred like any effect. **How it works** shows the chain; **Edit** opens it back into layers (a community tool is copied first, the original is never overwritten). A tool whose effects aren’t installed stays in the project as a placeholder that passes the picture through and comes back to life when the missing tool is installed. Tools can’t contain other tools or the CRT lab yet. Example: `plugins/examples/demo.triple-stack.n0fx`.
+
+
+## Studio adjustments (kind `adjustment`)
+
+A plugin with `"kind": "adjustment"` adds an adjustment to Studio (adjustment layers) and to Graph (a node), using three declarative formulas instead of GLSL. No code runs. It is ignored by the Effects app. The format, formula language, trust boundary and the starter template are in [docs/STUDIO_PLUGINS.md](docs/STUDIO_PLUGINS.md); a working example is `plugins/examples/studio.mattewarm.n0fx`.

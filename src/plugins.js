@@ -1,8 +1,9 @@
 /* n0ise plugin format (.n0fx): one JSON file. This file is pure (no DOM) so the same checks run in the app and in tools/n0fx-validate.mjs.
    Plugins are declarative: a GLSL fragment body plus parameters, or data (cameras, recipes). No plugin ever runs JavaScript. */
+import {build as buildAdjustment} from './adjexpr.js';
 export const API_VERSION=1;
 export const LIMITS={json:200*1024,glsl:64*1024,params:16,texLookups:64,uniforms:16,name:60,desc:400};
-const KINDS=['effect','generator','pack','macro','tool'];
+const KINDS=['effect','generator','pack','macro','tool','adjustment'];
 const PTYPES=['r','b','color','c'];
 const ID_RE=/^[a-z0-9][a-z0-9_-]{1,23}\.[a-z0-9][a-z0-9_-]{1,31}$/;
 const K_RE=/^[a-z][a-z0-9]{0,11}$/;
@@ -68,6 +69,11 @@ export function validatePlugin(j,{builtinIds=new Set(),installed=new Set()}={}){
       if(!/\buSrc\b/.test(g)&&j.kind==='effect')W('The effect never reads uSrc, so it ignores the picture. Use kind "generator" if that is intended.');
     }
     if(j.feedback!=null&&typeof j.feedback!=='boolean')E('"feedback" must be true or false.');
+  }
+  if(j.kind==='adjustment'){
+    /* declarative only: three formulas in a small expression language (src/adjexpr.js). See docs/STUDIO_PLUGINS.md. */
+    buildAdjustment(j).errors.forEach(E);
+    if(j.glsl!=null)W('"glsl" is ignored for adjustments. Studio adjustments use "adjustment.pixel" formulas.');
   }
   if(j.kind==='macro'){
     if(!Array.isArray(j.layers)||!j.layers.length||j.layers.length>12)E('A macro needs "layers": a list of 1 to 12 items like {"module":"blindemboss","params":{"depth":40}}.');

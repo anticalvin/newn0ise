@@ -163,6 +163,8 @@ const StudioDocument = (() => {
         l.font = typeof item.font === 'string' && /^[A-Za-z0-9 ]{2,40}$|^(sans-serif|serif|monospace)$/.test(item.font) ? item.font : 'sans-serif';
         if (Number.isFinite(item.fontWeight)) l.fontWeight = Math.max(100,Math.min(900,Math.round(item.fontWeight/100)*100));
         l.fontSize = number(item.fontSize,96,8,600);
+        /* editable warp: the text stays text; style and bend are just two numbers on the layer */
+        if (item.warp && typeof item.warp === 'object' && ['arc','arch','bulge','flag','wave','rise','fisheye'].includes(item.warp.style)) l.warp = {style:item.warp.style,bend:number(item.warp.bend,30,-100,100)};
       }
       if (l.type === 'path' || l.type === 'brush') {
         if (!Array.isArray(item.points) || item.points.length > 100000 || !item.points.every(point =>

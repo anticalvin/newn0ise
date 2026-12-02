@@ -492,6 +492,25 @@
     wrapper.append(label,input);
     return wrapper;
   }
+  /* editable text warp: style chips plus one bend control; the text and its font stay live */
+  const WARP_STYLES = [['none','None'],['arc','Arc'],['arch','Arch'],['bulge','Bulge'],['flag','Flag'],['wave','Wave'],['rise','Rise'],['fisheye','Fisheye']];
+  function warpControls(l) {
+    const box = document.createElement('div'); box.className = 'warpctl';
+    const label = document.createElement('span'); label.className = 'fieldlabel'; label.textContent = 'Warp';
+    const chips = document.createElement('div'); chips.className = 'chips';
+    for (const [id,name] of WARP_STYLES) {
+      const b = action(name,() => change(() => { if (id === 'none') delete l.warp; else l.warp = {style:id,bend:l.warp?.bend || 30}; contextKey = ''; }));
+      b.setAttribute('aria-pressed',String((l.warp?.style || 'none') === id)); b.dataset.warp = id; chips.append(b);
+    }
+    box.append(label,chips);
+    if (l.warp) {
+      let before = null;
+      box.append(StudioAdjust.control(StudioAdjust.num('bend','Bend',-100,100,30,1,'%'),{value:l.warp.bend,
+        onLive:v => { if (!before) before = capture(); l.warp.bend = v; schedule(); },
+        onCommit:v => { l.warp.bend = v; if (before) { const b = before; before = null; finish(b); } contextKey = ''; }}).el);
+    }
+    return box;
+  }
   const fontsAsked = new Set();
   /* fonts: grouped list of free families plus the weights each one really has; loading is lazy and redraws when the font arrives */
   function useFont(l,name,weight) {
@@ -672,7 +691,7 @@
 
       prop('Text','text','textarea',{maxLength:2000}),
       fontPicker(l),
-      prop('Font size','fontSize','number',{min:8,max:600}),prop('Fill','fill','color'));
+      prop('Font size','fontSize','number',{min:8,max:600}),prop('Fill','fill','color'),warpControls(l));
     if (l.type === 'shape' || l.type === 'path' || l.type === 'brush') {
       if (l.type === 'shape' || l.closed) context.append(prop('Fill','fill','color'));
       context.append(prop('Stroke','stroke','color'),prop('Stroke width','strokeWidth','number',{min:l.closed || l.type === 'shape' ? 0 : 1,max:200}));
@@ -711,6 +730,7 @@
         StudioCurves.editor(host,{value:a.curves,onLive:c => { if (!before) before = capture(); a.curves = c; schedule(); },onCommit:c => { a.curves = c; if (before) { finish(before); before = null; } else schedule(); contextKey = ''; }});
         context.append(host,...adjustmentFooter(l)); }
       else if (a.kind !== 'look' && StudioAdjust.def(a.kind)) context.append(...adjustmentControls(l),...adjustmentFooter(l));
+      else if (a.kind !== 'look') context.append(missingPluginNote(l));
       else context.append(...lookControls(l));
     } else if (l.type !== 'crt' && l.type !== 'background') context.append(...lookControls(l));
     for (const n of context.querySelectorAll(':scope > [data-look]')) n.dataset.sect = 'effects';
@@ -2085,6 +2105,54 @@
     $('modal').showModal();
   }
 
+  /* ---- plugins: declarative adjustments (see plugins.js, docs/STUDIO_PLUGINS.md) ---- */
+  function missingPluginNote(l) {
+    const box = document.createElement('div'); box.className = 'pluginnote'; box.dataset.sect = 'type';
+    const m = StudioPlugins.missing({layers:[l]})[0];
+    box.append(Object.assign(document.createElement('p'),{className:'muted compact',textContent:`This layer uses the plugin "${l.adj.kind}", which is ${m?.state || 'not active'}. It shows the picture unchanged and keeps its settings (${Object.keys(l.adj).filter(k => k !== 'kind').length} saved). Install or enable the plugin to use it again.`}),action('Open plugins',openPlugins));
+    return box;
+  }
+  /* any change to the plugin list (this tab) redraws, reconnects held-aside graph nodes and rebuilds the inspector */
+  StudioPlugins.on(() => { StudioPlugins.reconnect(doc); contextKey = ''; schedule(); });
+  const PLUGIN_TEMPLATE_URL = 'plugins/templates/studio-adjustment.n0fx', PLUGIN_EXAMPLE_URL = 'plugins/examples/studio.mattewarm.n0fx';
+  function openPlugins() {
+    const el = (t,props = {},...kids) => { const e = Object.assign(document.createElement(t),props); e.append(...kids); return e; };
+    $('modaltitle').textContent = 'Plugins'; $('modalcancel').textContent = 'Close';
+    const content = $('modalcontent'); content.className = 'pluginsheet'; content.replaceChildren();
+    const status = el('pre',{className:'pluginstatus',role:'status'});
+    const say = (text,bad) => { status.textContent = text; status.dataset.bad = bad ? '1' : ''; };
+    const list = el('div',{className:'pluginlist'});
+    const refresh = () => {
+      list.replaceChildren();
+      const gone = StudioPlugins.missing(doc);
+      if (gone.length) list.append(el('div',{className:'pluginmissing'},el('b',{textContent:'Missing from this project'}),...gone.map(m => el('div',{className:'muted compact',textContent:`${m.id}: ${m.state}; used by ${[m.layers && m.layers+' layer'+(m.layers > 1 ? 's' : ''),m.nodes && m.nodes+' graph node'+(m.nodes > 1 ? 's' : '')].filter(Boolean).join(' and ')}. Settings are kept.`}))));
+      if (!StudioPlugins.items.length) list.append(el('p',{className:'muted compact',textContent:'No plugins installed.'}));
+      for (const it of StudioPlugins.items) {
+        const j = it.j, row = el('div',{className:'pluginrow'});
+        const meta = el('div',{className:'pluginmeta'},el('b',{textContent:j.name}),el('span',{className:'muted compact',textContent:`${j.id} · v${j.version} · ${j.author} · ${j.licence}${it.hash ? ' · '+it.hash : ''}`}),
+          j.description ? el('span',{className:'muted compact',textContent:j.description}) : '',it.broken ? el('span',{className:'pluginbad',textContent:'Turned off: '+it.broken}) : StudioPlugins.SAFE ? el('span',{className:'muted compact',textContent:'Safe mode: plugins are off.'}) : '');
+        const on = action(it.on ? 'On' : 'Off',() => { StudioPlugins.setOn(j.id,!it.on); StudioPlugins.reconnect(doc); contextKey = ''; schedule(); refresh(); }); on.setAttribute('aria-pressed',String(it.on)); if (StudioPlugins.SAFE) on.disabled = true;
+        const save = action('Export',() => download(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}),'n0fx',j.id));
+        const del = action('Remove',() => { StudioPlugins.remove(j.id); contextKey = ''; schedule(); refresh(); });
+        row.append(meta,el('div',{className:'chips'},on,save,del)); list.append(row);
+      }
+    };
+    const install = async text => {
+      let j; try { j = JSON.parse(text); } catch (e) { say('That is not valid JSON ('+e.message+'). Check commas, quotes and brackets.',true); return; }
+      const r = await StudioPlugins.install(j);
+      if (r.ok) { StudioPlugins.reconnect(doc); contextKey = ''; schedule(); say('Installed "'+j.name+'" by '+j.author+'. It adds an adjustment under Image, Adjustments, Plugins, and a node in Graph.'+(r.warnings.length ? '\n'+r.warnings.map(w => '• '+w).join('\n') : ''),false); refresh(); }
+      else say('Fix these first:\n'+r.errors.map(e => '• '+e).join('\n'),true);
+    };
+    const paste = el('textarea',{className:'field',rows:6,spellcheck:false,placeholder:'Paste a plugin here, or import a .n0fx file.'}); paste.setAttribute('aria-label','Plugin JSON');
+    const file = el('input',{type:'file',accept:'.n0fx,.json,application/json',hidden:true});
+    file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; if (f.size > 200*1024) { say('That file is larger than 200 KB.',true); return; } paste.value = await f.text(); say('Loaded '+f.name+'. Press Install to add it. It is data and formulas only; nothing in it runs as code.',false); };
+    const fetchInto = async url => { try { const r = await fetch(url); if (!r.ok) throw Error(r.status); paste.value = await r.text(); say('Loaded. Press Install to add it.',false); } catch { say('Could not load that file here. Open Studio from a web server, or paste the JSON.',true); } };
+    content.append(
+      el('p',{className:'muted compact',textContent:StudioPlugins.SAFE ? 'Safe mode: every plugin is off. Open Studio without ?safe=1 to use them.' : 'Plugins add adjustments to Studio and Graph. They are formulas and sliders only: no plugin runs code, and none can read your project or files.'}),
+      list,el('div',{className:'chips'},action('Import file…',() => file.click()),action('Load example',() => fetchInto(PLUGIN_EXAMPLE_URL)),action('Load starter template',() => fetchInto(PLUGIN_TEMPLATE_URL))),file,
+      paste,el('div',{className:'chips'},action('Install',() => install(paste.value))),status);
+    refresh(); $('modal').showModal();
+  }
   const recentEffects = [];
   function openEffects() {
     const l = activeLayer();
@@ -2590,7 +2658,9 @@
     restore({doc:next,selection:[]});
     setView('canvas');
     graph.fit();
-    if (next.notices?.length) setTimeout(() => notice(next.notices[0]+(next.notices.length > 1 ? ` (+${next.notices.length-1} more)` : '')),400);
+    const gone = StudioPlugins.missing(next);
+    const notes = [...(next.notices || []),...(gone.length ? [`This project uses ${gone.length === 1 ? 'a plugin' : gone.length+' plugins'} that ${gone.length === 1 ? 'is' : 'are'} not active (${gone.map(m => m.id).join(', ')}). Layers show the picture unchanged and keep their settings. Open File, Plugins to fix it.`] : [])];
+    if (notes.length) setTimeout(() => notice(notes[0]+(notes.length > 1 ? ` (+${notes.length-1} more)` : '')),400);
   }
   function replaceDocument(run) {
     if (!dirty) { run(); return; }
@@ -3108,9 +3178,9 @@
   function addAdjustment(name,adj,look) { add('adjustment',{name,adj,look:{...StudioLooks.blank(),...look}}); }
   const kindAdjustment = (kind,extra = {}) => addAdjustment(StudioAdjust.def(kind).label,{kind,...StudioAdjust.defaults(kind),...extra});
   /* the Adjustments catalogue, grouped. Every entry is a shared definition from adjust.js; the Filter look stays for the older film/preset filters. */
-  const groupOrder = ['Tone','Colour','Stylise','Filters'];
+  const groupOrder = ['Tone','Colour','Stylise','Filters','Plugins'];
   const adjustmentEntries = () => [
-    ...groupOrder.map(g => [g+' ▸',() => menu(g,StudioAdjust.kinds().filter(k => StudioAdjust.def(k).group === g).map(k => [StudioAdjust.def(k).label,() => k === 'lut' ? kindAdjustment('lut',{lut:{name:StudioLutLib.list[1].name,cube:StudioLutLib.cube(StudioLutLib.list[1].name)}}) : kindAdjustment(k)]))]),
+    ...groupOrder.filter(g => StudioAdjust.kinds().some(k => StudioAdjust.def(k).group === g)).map(g => [g+' ▸',() => menu(g,StudioAdjust.kinds().filter(k => StudioAdjust.def(k).group === g).map(k => [StudioAdjust.def(k).label,() => k === 'lut' ? kindAdjustment('lut',{lut:{name:StudioLutLib.list[1].name,cube:StudioLutLib.cube(StudioLutLib.list[1].name)}}) : kindAdjustment(k)]))]),
     ['Filter (film and preset looks)',() => addAdjustment('Filter',{kind:'look'},{preset:'film'})]
   ];
   const addSolid = () => { const [w,h] = dims(); add('shape',{name:'Solid colour',shape:'rectangle',width:w,height:h,x:0,y:0,fill:paintColor,stroke:paintColor,strokeWidth:0}); };
@@ -3133,7 +3203,8 @@
       ['Import image…',() => $('imageFile').click()],
       ['Export…',exportOptions],
       ['Download PNG',downloadPNG],
-      ['Download SVG',downloadSVG]
+      ['Download SVG',downloadSVG],
+      ['Plugins…',openPlugins]
     ],
     Edit:[
       [`Undo  ${mod}Z`,() => traverse('undo')],

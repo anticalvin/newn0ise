@@ -65,6 +65,8 @@ const StudioProc = (() => {
   };
   const LAYER_KINDS = {image:['image'],video:['video'],raster:['image','video','shape','path','brush','text','procedure','gradient','procgraph','background'],mask:['shape','path','brush','text','procedure','image','gradient']};
   const adjustNode = (kind,c,params) => { const {w,h,p} = c,src = c.img.input; if (!src) return frame(w,h); return StudioAdjust.apply(kind,new Uint8ClampedArray(src),params,p.amount,{w,h,scale:1}); };
+  /* a plugin adjustment becomes a Graph node of type "plugin:<id>", built from the same definition as the layer (so both give the same pixels) */
+  const pluginNode = (kind,d) => N(d.label,'Plugins',{input:'image'},[...d.params.map(q => q.t === 'color' ? P.col(q.k,q.label,q.def) : {...q}),P.num('amount','Amount',0,1,1)],{out:'image',plugin:kind,run:(c) => adjustNode(kind,c,c.p)});
   const NODES = {
     time: N('Time','Modulation',{},[P.num('scale','Speed',-8,8,1),P.num('offset','Offset',-100,100,0,.1),P.num('wrap','Wrap at (s, 0 = never)',0,60,0,.5)],{out:'number',dynamic:true,
       value:(c) => { let v = c.t*c.p.scale+c.p.offset; if (c.p.wrap > 0) v = ((v%c.p.wrap)+c.p.wrap)%c.p.wrap/c.p.wrap; return v; }}),
@@ -254,7 +256,7 @@ const StudioProc = (() => {
     const rawNodes = [...raw.nodes,...(Array.isArray(raw.extra?.nodes) ? raw.extra.nodes : [])];
     for (const n of rawNodes) {
       if (!n || typeof n.id !== 'string' || !n.id || ids.has(n.id)) throw Error('Invalid procedural node.'); ids.add(n.id);
-      if (!NODES[n.type]) { extra.nodes.push(JSON.parse(JSON.stringify(n))); unknownIds.add(n.id); notices.push({code:'unknown-node',node:n.id,text:`"${String(n.type).slice(0,40)}" is not available in this version of Studio. It is kept and saved unchanged. Update Studio to use it, or delete the node.`}); continue; }
+      if (!NODES[n.type]) { extra.nodes.push(JSON.parse(JSON.stringify(n))); unknownIds.add(n.id); notices.push({code:'unknown-node',node:n.id,text:String(n.type).startsWith('plugin:') ? `The plugin "${String(n.type).slice(7,64)}" is not installed or is turned off. Its node and settings are kept and saved unchanged; install or enable it in File, Plugins to use it again.` : `"${String(n.type).slice(0,40)}" is not available in this version of Studio. It is kept and saved unchanged. Update Studio to use it, or delete the node.`}); continue; }
       const node = createNode(n.type,Number.isFinite(n.x) ? n.x : 0,Number.isFinite(n.y) ? n.y : 0,n.id);
       const known = new Set(NODES[n.type].params.map(d => d.k)), keep = (n.unknown && typeof n.unknown === 'object' && !Array.isArray(n.unknown)) ? JSON.parse(JSON.stringify(n.unknown)) : {};
       for (const k of Object.keys(n.params || {})) if (!known.has(k)) keep[k] = n.params[k];
@@ -386,5 +388,7 @@ const StudioProc = (() => {
       connect(g,p.id,t.id,'input'); connect(g,t.id,'output','input'); return g; }
   };
   const templates = Object.fromEntries(Object.entries(templates0).map(([k,f]) => [k,() => tidy(f())]));
-  return {NODES,LAYER_KINDS,posterGraph,refsOf,layerCycle,canReference,blurPlane,groups,defaults,isNum,create,createNode,connect,connection,bind,unbind,remove,normalize,Runtime,templates,keyframes,sampleKeys,hexRGB,vnoise};
+  const registerAdjustment = kind => { const d = StudioAdjust.def(kind); if (d) NODES['plugin:'+kind] = pluginNode(kind,d); };
+  const unregisterAdjustment = kind => { delete NODES['plugin:'+kind]; };
+  return {registerAdjustment,unregisterAdjustment,NODES,LAYER_KINDS,posterGraph,refsOf,layerCycle,canReference,blurPlane,groups,defaults,isNum,create,createNode,connect,connection,bind,unbind,remove,normalize,Runtime,templates,keyframes,sampleKeys,hexRGB,vnoise};
 })();

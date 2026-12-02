@@ -234,10 +234,12 @@ const StudioAdjust = (() => {
   /* Plugin path: a plugin adds an adjustment by registering a definition. Only numeric parameters are allowed so Studio can build the
      controls itself; `apply` is a pure function of pixels and parameters. See docs/STUDIO_PLUGINS.md. */
   function register(id,definition) {
-    if (!/^[a-z][a-z0-9_.-]{1,40}$/.test(id) || Object.hasOwn(DEFS,id)) throw Error('Choose a unique adjustment id.');
+    if (!/^[a-z][a-z0-9_.-]{1,64}$/.test(id) || Object.hasOwn(DEFS,id)) throw Error('Choose a unique adjustment id.');
     if (!definition || typeof definition.apply !== 'function' || !Array.isArray(definition.params) || definition.params.some(p => p.t && p.t !== 'num' && p.t !== 'color')) throw Error('An adjustment needs numeric params and an apply function.');
     plugins.set(id,{label:String(definition.label || id).slice(0,40),group:'Plugins',params:definition.params.map(p => p.t === 'color' ? col(p.k,p.label,p.def) : num(p.k,p.label,p.min,p.max,p.def,p.step,p.unit)),apply:definition.apply});
   }
+  const unregister = id => plugins.delete(id);
+  const isPlugin = id => plugins.has(id);
 
   /* ---- image mode: a document-level final stage, not a change to any layer ----
      rgb: untouched. gray: Rec. 709 luma of the sRGB values. bitmap: luma >= level becomes white, else black.
@@ -303,5 +305,5 @@ const StudioAdjust = (() => {
     slider.addEventListener('change',() => { value = current; });
     return {el,set:show};
   }
-  return {col,MODES,applyMode,defs:DEFS,def,kinds,defaults,normalize,isIdentity,apply,register,control,num,LUT_NONE,lutNames};
+  return {col,MODES,applyMode,defs:DEFS,def,kinds,defaults,normalize,isIdentity,apply,register,unregister,isPlugin,control,num,LUT_NONE,lutNames};
 })();

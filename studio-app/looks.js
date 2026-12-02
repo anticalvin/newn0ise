@@ -140,7 +140,15 @@ const StudioLooks = (() => {
   }
   /* ---- adjustment layers: kind look (uses layer.look); every other kind is defined once in adjust.js (StudioAdjust) and shared with Graph ---- */
   const adjKinds = {look:'Filter',...Object.fromEntries(Object.entries(StudioAdjust.defs).map(([k,d]) => [k,d.label]))};
+  /* A plugin adjustment whose plugin is not installed keeps its id and its settings (plain numbers only) so the layer survives a round trip;
+     it passes the picture through until the plugin is back. */
+  const PLUGIN_KIND = /^[a-z0-9][a-z0-9_-]{1,23}\.[a-z0-9][a-z0-9_-]{1,31}$/;
   const normalizeAdj = raw => {
+    if (raw && typeof raw.kind === 'string' && PLUGIN_KIND.test(raw.kind) && !StudioAdjust.def(raw.kind)) {
+      const keep = {kind:raw.kind};
+      for (const [k,v] of Object.entries(raw)) if (k !== 'kind' && /^[a-z][a-z0-9]{0,11}$/.test(k) && Number.isFinite(v) && Object.keys(keep).length < 20) keep[k] = v;
+      return keep;
+    }
     const k = raw && (Object.hasOwn(adjKinds,raw.kind) || StudioAdjust.def(raw.kind)) ? raw.kind : 'look';
     if (k === 'look') return {kind:'look'};
     return {kind:k,...StudioAdjust.normalize(k,raw)};

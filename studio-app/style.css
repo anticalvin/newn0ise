@@ -160,6 +160,17 @@ button:disabled { opacity:.35; cursor:default; }
 .modalmenu { display:grid; gap:6px; }
 .modalmenu button { text-align:left; }
 .modal p { margin:0; line-height:1.5; }
+.pluginsheet { display:grid; gap:10px; min-width:min(520px,100%); }
+.pluginlist { display:grid; gap:8px; }
+.pluginrow { display:grid; gap:6px; padding:8px 0; border-top:1px solid #3a3b3d; }
+.pluginmeta { display:grid; gap:2px; }
+.pluginmeta span, .pluginmissing div { overflow-wrap:anywhere; }
+.pluginbad { color:#ff9c8f; font-size:13px; }
+.pluginmissing { display:grid; gap:2px; padding:8px 10px; border:1px solid #6a5a3a; border-radius:8px; }
+.pluginsheet textarea { width:100%; font:12px/1.4 ui-monospace,monospace; }
+.pluginstatus { white-space:pre-wrap; font:12px/1.45 ui-monospace,monospace; margin:0; max-height:150px; overflow:auto; }
+.pluginstatus[data-bad="1"] { color:#ff9c8f; }
+.pluginnote { display:grid; gap:8px; }
 .toast { position:fixed; right:21px; bottom:20px; z-index:10; max-width:min(340px,calc(100vw - 36px)); background:#28292a; border:1px solid #595753; border-radius:10px; padding:10px 13px; box-shadow:0 5px 25px #0008; }
 @media(min-width:681px) and (max-width:980px) {
   .workspace { --left:146px; --right:174px; }
