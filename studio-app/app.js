@@ -528,13 +528,21 @@
     const l = !effect && !edge && values.length === 1 ? active : null;
     $('selectedName').textContent = effect ? effect.name : edge ? 'Connection' :
       values.length > 1 ? `${values.length} layers selected` : active?.name ?? 'Nothing selected';
-    $('layerProperties').classList.toggle('hidden',!l || l.locked || view === 'spatial');
+    const showProps = !!l && !l.locked && view !== 'spatial';
+    $('sAppearance').hidden = $('sTransform').hidden = !showProps;
     if (l) {
       for (const [id,key] of [['opacity','opacity'],['blend','blend'],['posX','x'],['posY','y'],['scale','scale'],['rotation','rotation']]) {
         inInspector($(id),typeof l[key] === 'number' ? round(l[key]) : l[key]);
       }
       $('opacityLabel').textContent = l.opacity+'%';
+      const sized = l.type === 'shape' || l.type === 'image';
+      $('wBox').hidden = $('hBox').hidden = $('linkProportion').hidden = !sized;
+      if (sized) { inInspector($('sizeW'),round(l.width)); inInspector($('sizeH'),round(l.height)); }
+      $('linkProportion').setAttribute('aria-pressed',String(constrain)); $('linkProportion').setAttribute('aria-label','Constrain proportions: '+(constrain ? 'on' : 'off'));
+      for (const b of $('blendSeg').children) b.setAttribute('aria-checked',String(b.dataset.v === l.blend));
     }
+    syncHeader(values,effect,edge);
+    applySections(!values.length && !effect && !edge);
     const key = view+':'+(node ? node.id+':'+JSON.stringify(node.params) : edge ? 'edge:'+edge.to :
       l ? [l.id,l.locked,l.asset?.transform?.rotation,l.chain?.nodes.map(n => n.id),editAnchors,anchorSel,l.points?.length,l.closed,l.points?.[anchorSel] ? StudioPath.isSmooth(l.points[anchorSel]) : ''].join(':') : selection.join(','));
     if (contextKey === key) return;
@@ -543,9 +551,10 @@
     const context = $('context');
     const previousDetails = context.querySelector('details');
     const showAdvanced = previousDetails?.dataset.node === node?.id && previousDetails?.open;
-    context.replaceChildren();
+    context.replaceChildren(); $('ctxAppearance').replaceChildren(); $('ctxEffects').replaceChildren();
     colourControls.clear();
-    queueMicrotask(retargetColour);
+    const typeTitle = effect ? 'Effect' : edge ? 'Connection' : l ? ({shape:'Shape',text:'Text',path:'Path',brush:'Path',image:'Image',gradient:'Gradient',video:'Video',background:'Background',scene:'3D object',procedure:'Vector',procgraph:'Graph',adjustment:'Adjustment',crt:'CRT',chrome:'Chrome'})[l.type] || 'Layer' : values.length > 1 ? 'Selection' : 'Paint';
+    queueMicrotask(() => { organizeContext(l,typeTitle); retargetColour(); });
     if (l?.locked && !node && !edge) {
       context.append(action('Unlock layer',() => change(() => { l.locked = false; })));
       return;
@@ -626,6 +635,7 @@
     if (view !== 'spatial' && l.chain) {
       for (const effect of l.chain.nodes.filter(n => n.type === 'effect')) {
         context.append(action(effects.get(effect.params.effect)?.name ?? 'Unavailable effect',() => graph.choose({node:effect.id})));
+        context.lastElementChild.dataset.sect = 'effects';
       }
     }
     const prop = (title,key,type,options) => field(title,type,l[key],v => { l[key] = v; },options);
@@ -641,17 +651,6 @@
     if (l.type === 'shape' || l.type === 'path' || l.type === 'brush') {
       if (l.type === 'shape' || l.closed) context.append(prop('Fill','fill','color'));
       context.append(prop('Stroke','stroke','color'),prop('Stroke width','strokeWidth','number',{min:l.closed || l.type === 'shape' ? 0 : 1,max:200}));
-    }
-    if (l.type === 'shape' || l.type === 'image') {
-      const sized = (title,key,other) => field(title,'number',Math.round(l[key]),v => {
-        const ratio = l[other]/l[key];
-        l[key] = Math.max(1,v);
-        if (constrain) l[other] = Math.max(1,Math.round(l[key]*ratio));
-        contextKey = '';
-      },{min:1,max:8192});
-      const toggle = action('Constrain proportions: '+(constrain ? 'on' : 'off'),() => { constrain = !constrain; contextKey = ''; syncInspector(); });
-      toggle.setAttribute('aria-pressed',String(constrain));
-      context.append(sized('Width','width','height'),sized('Height','height','width'),toggle);
     }
     if (l.type === 'shape') context.append(action('Edit points',() => pathFromShape(l)));
     if (l.type === 'text') context.append(action('Convert to outlines',() => { setTool('direct'); enterEdit(l); }));
@@ -688,6 +687,94 @@
       else if (a.kind === 'posterize') context.append(set('levels',2,32));
       else context.append(...lookControls(l));
     } else if (l.type !== 'crt' && l.type !== 'background') context.append(...lookControls(l));
+    for (const n of context.querySelectorAll(':scope > [data-look]')) n.dataset.sect = 'effects';
+  }
+
+  /* ---- inspector structure: sticky header, collapsible sections remembered per section, scrubbable transform ---- */
+  const SECT_DEFAULT = {appearance:true,transform:true,effects:false,type:true,document:false};
+  let sectPrefs = {}; try { sectPrefs = JSON.parse(localStorage.getItem('n0ise.inspSections') || '{}'); } catch {}
+  function applySections(nothing) {
+    for (const sec of document.querySelectorAll('#inspScroll .sect')) {
+      const k = sec.dataset.sect, open = sectPrefs[k] ?? (k === 'document' ? nothing : SECT_DEFAULT[k]);
+      sec.classList.toggle('open',!!open);
+      sec.querySelector('.sect-head').setAttribute('aria-expanded',String(!!open));
+    }
+  }
+  for (const head of document.querySelectorAll('#inspScroll .sect-head')) head.onclick = () => {
+    const sec = head.closest('.sect'), k = sec.dataset.sect;
+    sectPrefs[k] = !sec.classList.contains('open');
+    try { localStorage.setItem('n0ise.inspSections',JSON.stringify(sectPrefs)); } catch {}
+    applySections(!selection.length);
+  };
+  /* controls the inspector builds into one stack are sorted into their sections: colours and stroke into Appearance, looks into Effects */
+  function organizeContext(l,title) {
+    const context = $('context'), appearance = $('ctxAppearance'), fx = $('ctxEffects');
+    for (const node of [...context.children]) {
+      const label = node.querySelector(':scope > .fieldlabel')?.textContent ?? '';
+      if (node.dataset.sect === 'effects') fx.append(node);
+      else if (l && (node.classList.contains('colourfield') || label === 'Stroke width')) appearance.append(node);
+    }
+    $('typeTitle').textContent = title;
+    $('sType').hidden = !context.children.length;
+    $('sEffects').hidden = !l || l.locked || view === 'spatial' || ['background','crt'].includes(l.type) && !fx.children.length;
+    $('addEffectBtn').hidden = !l || !compatible(l);
+    if (!appearance.children.length) appearance.hidden = true; else appearance.hidden = false;
+  }
+  function syncHeader(values,effect,edge) {
+    const glyphs = {scene:'◉',shape:'□',image:'▧',brush:'✎',path:'◇',text:'T',crt:'≋',gradient:'◒',procedure:'◎',video:'▶',adjustment:'◐',background:'▭',chrome:'◍',procgraph:'◎'};
+    $('phIcon').textContent = effect || edge ? '≋' : values.length > 1 ? '▦' : values[0] ? (glyphs[values[0].type] || '▫') : '';
+    $('phActions').hidden = !values.length || !!effect || !!edge;
+    const locked = values.length && values.every(l => l.locked), shown = values.length && values.every(l => l.visible);
+    $('phLock').setAttribute('aria-pressed',String(!!locked)); $('phLock').setAttribute('aria-label',locked ? 'Unlock layer' : 'Lock layer'); $('phLock').title = locked ? 'Unlock layer' : 'Lock layer';
+    $('phVis').setAttribute('aria-pressed',String(!!shown)); $('phVis').setAttribute('aria-label',shown ? 'Hide layer' : 'Show layer'); $('phVis').title = shown ? 'Hide layer' : 'Show layer';
+  }
+  $('phLock').onclick = () => { const ls = selected(); if (!ls.length) return; const lock = !ls.every(l => l.locked); change(() => ls.forEach(l => { l.locked = lock; })); };
+  $('phVis').onclick = () => { const ls = selected(); if (!ls.length) return; const show = !ls.every(l => l.visible); change(() => ls.forEach(l => { l.visible = show; })); };
+  $('addEffectBtn').onclick = () => openEffects();
+  $('linkProportion').onclick = () => { constrain = !constrain; hudKey = ''; syncHud(); syncInspector(); };
+  for (const o of $('blend').options) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = o.text; b.dataset.v = o.value; b.setAttribute('role','radio');
+    b.onclick = () => { $('blend').value = o.value; $('blend').dispatchEvent(new Event('change')); };
+    $('blendSeg').append(b);
+  }
+  $('blend').setAttribute('aria-hidden','true'); $('blend').tabIndex = -1;
+  /* X, Y, W, H, Scale, Rotation: drag the label to scrub (Shift ×10, Alt ×0.1), double-click it to type, or just type in the field */
+  const setSize = (l,key,v,snap) => { const other = key === 'width' ? 'height' : 'width'; l[key] = Math.max(1,v); if (constrain && snap[key]) l[other] = Math.max(1,Math.round(l[key]*snap[other]/snap[key])); };
+  const TF = {
+    posX:{get:l => l.x,set:(l,v) => { l.x = v; },min:-1e6,max:1e6},
+    posY:{get:l => l.y,set:(l,v) => { l.y = v; },min:-1e6,max:1e6},
+    sizeW:{get:l => l.width,set:(l,v,s) => setSize(l,'width',v,s),min:1,max:8192},
+    sizeH:{get:l => l.height,set:(l,v,s) => setSize(l,'height',v,s),min:1,max:8192},
+    scale:{get:l => l.scale,set:(l,v) => { l.scale = v; },min:1,max:2000},
+    rotation:{get:l => l.rotation,set:(l,v) => { l.rotation = v; },min:-36000,max:36000}
+  };
+  for (const [id,f] of Object.entries(TF)) {
+    const input = $(id), label = document.querySelector(`.scrub[data-for="${id}"]`);
+    const snapOf = l => ({width:l.width,height:l.height});
+    input.onchange = () => {
+      const l = selected()[0]; if (!l) return;
+      const n = input.valueAsNumber; if (!Number.isFinite(n)) { input.value = round(f.get(l)); return; }
+      const v = clamp(n,f.min,f.max);
+      if (f.get(l) !== v) change(() => f.set(l,v,snapOf(l)));
+      input.value = round(f.get(l));
+    };
+    let scrubbed = false;
+    label.addEventListener('click',e => { if (scrubbed) { e.preventDefault(); scrubbed = false; } });
+    label.addEventListener('dblclick',e => { e.preventDefault(); input.focus(); input.select(); });
+    label.addEventListener('pointerdown',e => {
+      if (e.button > 0) return;
+      const l = selected()[0]; if (!l || l.locked) return;
+      e.preventDefault(); label.setPointerCapture(e.pointerId);
+      const before = capture(), x0 = e.clientX, v0 = f.get(l), snap = snapOf(l); let moved = false;
+      const move = ev => {
+        const dx = ev.clientX-x0; if (!moved && Math.abs(dx) < 3) return;
+        moved = true; scrubbed = true;
+        const m = ev.shiftKey ? 10 : ev.altKey ? .1 : 1, v = clamp(Math.round((v0+dx*m)*100)/100,f.min,f.max);
+        f.set(l,v,snap); input.value = round(f.get(l)); schedule(); drawOverlay();
+      };
+      const up = () => { label.removeEventListener('pointermove',move); label.removeEventListener('pointerup',up); label.removeEventListener('pointercancel',up); if (moved) finish(before); };
+      label.addEventListener('pointermove',move); label.addEventListener('pointerup',up); label.addEventListener('pointercancel',up);
+    });
   }
 
   /* Looks: filters, LUTs and code over a layer (looks.js). One look is plain JSON so people and AI can both edit it. */
@@ -715,6 +802,7 @@
     if (k.code && !StudioLooks.codeLive(k)) out.push(action('Run code',() => { StudioLooks.trusted.add(k.code); contextKey = ''; schedule(); syncInspector(); }));
     out.push(action('Source',() => lookSource(l)));
     if (l.look && l.type !== 'adjustment') out.push(action('Reset look',() => change(() => { delete l.look; contextKey = ''; })));
+    for (const n of out) n.dataset.look = '1';
     return out;
   }
   function lookFile(l) {
@@ -1076,7 +1164,7 @@
     const sel = editing && anchorSel >= 0 ? l.points[anchorSel] : null;
     const drawing = DRAW_TOOLS.includes(tool);
     const key = [drawing && tool,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
-    if (key === hudKey) return;
+    if (key === hudKey) { hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches); return; }
     hudKey = key; hud.replaceChildren();
     const btn = (label,run,opts = {}) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!opts.off;
@@ -1105,7 +1193,7 @@
       btn(l.closed ? 'Open' : 'Close',toggleClosed);
       btn('Done',toggleAnchors);
     }
-    hud.hidden = !hud.children.length;
+    hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches);
   }
   function setTool(next) {
     if (tool === 'pen' && next !== 'pen') { pen = []; hover = null; }
@@ -1149,6 +1237,7 @@
     sheet = next;
     for (const name of ['left','right']) $(name).classList.toggle('mobileopen',name === sheet);
     stateButtons('[data-mobile]',sheet,'mobile');
+    hudKey = ''; syncHud();
   }
   function position(x,y) {
     const r = board.getBoundingClientRect();
@@ -2929,17 +3018,7 @@
     opacityBefore = null;
     if (before) finish(before);
   };
-  for (const [id,key,min,max] of [['blend','blend'],['posX','x',-1e6,1e6],['posY','y',-1e6,1e6],
-    ['scale','scale',1,2000],['rotation','rotation',-36000,36000]]) {
-    $(id).onchange = e => {
-      const input = e.target, l = selected()[0];
-      if (!l) return;
-      const next = key === 'blend' ? input.value : input.valueAsNumber;
-      const value = typeof next === 'string' ? next : Number.isFinite(next) ? clamp(next,min,max) : l[key];
-      input.value = value;
-      if (l[key] !== value) change(() => { l[key] = value; });
-    };
-  }
+  $('blend').onchange = e => { const l = selected()[0]; if (!l) return; const v = e.target.value; if (l.blend !== v) change(() => { l.blend = v; }); };
   $('resetTransform').onclick = () => {
     const layers = selected();
     if (layers.some(l => l.x || l.y || l.rotation || l.scale !== 100)) {

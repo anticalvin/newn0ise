@@ -118,11 +118,11 @@ const tests = {
   async 'colour popover: drag keeps selection, one undo step, no inspector rebuild, no layout shift'(page) {
     await page.keyboard.press('r');
     await drawShape(page,[.3,.3],[.6,.6]);
-    await page.keyboard.press('v');
+    await page.keyboard.press('v'); await page.waitForTimeout(300);
     const h0 = await page.locator('#right .inspector-scroll').evaluate(e => e.scrollHeight);
     const fillOf = () => page.evaluate(() => window.n0iseMotion.doc.layers[0].fill);
     const before = await fillOf();
-    await page.locator('#context .cchip').first().click();
+    await page.locator('#right .cchip').first().click();
     await page.locator('.popover .ch-sv').waitFor();
     assert.equal(await page.locator('#right .inspector-scroll').evaluate(e => e.scrollHeight),h0,'opening the popover does not change the inspector height');
     const box = await page.locator('.popover .ch-sv').boundingBox();
@@ -144,7 +144,7 @@ const tests = {
     await page.keyboard.press('r');
     await drawShape(page,[.3,.3],[.5,.5]);
     await page.keyboard.press('v');
-    await page.locator('#context .cchip').first().click();
+    await page.locator('#right .cchip').first().click();
     await page.locator('.popover').waitFor();
     const n = (await bridge(page)).layers.length;
     const p = await stagePoint(page,.1,.1);
@@ -154,12 +154,46 @@ const tests = {
     assert.equal((await bridge(page)).layers.length,n,'nothing drawn');
     /* it reopens, follows the selection to another layer, and Esc closes it */
     await page.keyboard.press('r'); await drawShape(page,[.6,.6],[.8,.8]); await page.keyboard.press('v');
-    await page.locator('#context .cchip').first().click();
+    await page.locator('#right .cchip').first().click();
     const first = await page.evaluate(() => window.n0iseMotion.doc.layers[1].id);
     await page.evaluate(id => window.n0iseMotion.select([id]),first); await forPaint(page); await forPaint(page);
     assert.equal(await page.locator('.popover').count(),1,'stays open when the selection moves to another layer');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.popover').count(),0);
+  },
+  async 'inspector: header, scrub, link, remembered sections'(page) {
+    await page.keyboard.press('r'); await drawShape(page,[.3,.3],[.5,.5]); await page.keyboard.press('v'); await page.waitForTimeout(300);
+    assert.equal(await page.locator('#selectedName').textContent(),'Shape');
+    assert.equal(await page.locator('#sDocument').evaluate(e => e.classList.contains('open')),false,'Document is collapsed while a layer is selected');
+    const x0 = await page.evaluate(() => window.n0iseMotion.doc.layers[0].x);
+    const lb = await page.locator('.scrub[data-for="posX"]').boundingBox();
+    await page.mouse.move(lb.x+lb.width/2,lb.y+lb.height/2); await page.mouse.down();
+    await page.mouse.move(lb.x+lb.width/2+40,lb.y+lb.height/2,{steps:6}); await page.mouse.up(); await forPaint(page);
+    const x1 = await page.evaluate(() => window.n0iseMotion.doc.layers[0].x);
+    assert.equal(Math.round(x1-x0),40,'dragging the X label scrubs by one unit per pixel');
+    assert.equal(await page.locator('#posX').inputValue(),String(Math.round(x1*100)/100));
+    await page.keyboard.press('Control+z'); await forPaint(page);
+    assert.equal(await page.evaluate(() => window.n0iseMotion.doc.layers[0].x),x0,'one scrub is one undo step');
+    /* proportion link: W follows H until the link is off */
+    const wh = () => page.evaluate(() => { const l = window.n0iseMotion.doc.layers[0]; return [l.width,l.height]; });
+    const [w0,h0] = await wh();
+    await page.locator('#sizeW').fill(String(Math.round(w0*2))); await page.locator('#sizeW').press('Tab'); await forPaint(page);
+    const [w1,h1] = await wh();
+    assert.ok(Math.abs(h1/w1-h0/w0) < .01,'height followed width');
+    await page.locator('#linkProportion').click();
+    await page.locator('#sizeW').fill(String(Math.round(w1/2))); await page.locator('#sizeW').press('Tab'); await forPaint(page);
+    assert.equal((await wh())[1],h1,'with the link off, height stays');
+    /* lock from the header */
+    await page.locator('#phLock').click();
+    assert.equal(await page.evaluate(() => window.n0iseMotion.doc.layers[0].locked),true);
+    await page.locator('#phLock').click();
+    /* a collapsed section is remembered */
+    await page.locator('#sAppearance .sect-head').click();
+    assert.equal(await page.locator('#sAppearance .sect-head').getAttribute('aria-expanded'),'false');
+    await page.reload(); await page.locator('#launcher').waitFor(); await page.locator('#launchCreate').click(); await forPaint(page);
+    await page.keyboard.press('r'); await drawShape(page,[.3,.3],[.5,.5]); await page.keyboard.press('v'); await page.waitForTimeout(300);
+    assert.equal(await page.locator('#sAppearance .sect-head').getAttribute('aria-expanded'),'false','still collapsed after reload');
+    await page.locator('#sAppearance .sect-head').click();   /* leave it open for later runs */
   },
   async 'empty stage click with Select deselects'(page) {
     await page.keyboard.press('r');
