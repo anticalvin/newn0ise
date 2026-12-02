@@ -836,10 +836,101 @@
   const xy = p => `${p.x},${p.y}`;
   const rectangle = (a,b) => ({x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(a.x-b.x),height:Math.abs(a.y-b.y)});
 
+  /* ---- silhouettes: hover and selection follow the object's real shape, never its bounding box ----
+     vector layers (shapes, paths) draw their own path in the overlay SVG; text, images and procedural layers use their alpha mask,
+     rendered once per layer revision and drawn on the #hl canvas under the handles. Effect and look chains are not in the mask (approximated). */
+  const hl = $('hl'), hlx = hl.getContext('2d'), SIL_CACHE = new Map(), ACCENT = '#f4e9d6';
+  const hlScratch = document.createElement('canvas');
+  const silKind = l => l.type === 'shape' || ((l.type === 'path' || l.type === 'brush') && l.points?.length) ? 'vector' :
+    ['text','image','procedure','chrome'].includes(l.type) ? 'mask' : 'box';
+  const silKey = l => [l.id,revision,l.x,l.y,l.scale,l.rotation,l.width,l.height,l.text,l.fontSize,l.font,l.fontWeight,l.crop,l.src?.length,l.points?.length].join('|');
+  const hlScale = (w,h) => Math.min(1,1024/Math.max(w,h));
+  function maskFor(l,w,h) {
+    const key = silKey(l), hit = SIL_CACHE.get(l.id);
+    if (hit?.key === key) return hit;
+    if (l.type === 'image' && !R.image(l.src).img?.naturalWidth) return null;   /* still decoding: treat as opaque, try again next time */
+    const k = hlScale(w,h), cv = document.createElement('canvas');
+    cv.width = Math.max(1,Math.round(w*k)); cv.height = Math.max(1,Math.round(h*k));
+    const c = cv.getContext('2d',{willReadFrequently:true});
+    c.setTransform(k,0,0,k,0,0);
+    try { R.drawLayer(c,l,w,h,false); } catch { return null; }
+    const entry = {key,cv,c,k};
+    SIL_CACHE.delete(l.id); SIL_CACHE.set(l.id,entry);
+    if (SIL_CACHE.size > 12) SIL_CACHE.delete(SIL_CACHE.keys().next().value);
+    return entry;
+  }
+  /* is there ink within rPx screen pixels of p? Transparent corners of a bounding box answer no. */
+  function opaqueNear(l,p,w,h,rPx) {
+    const m = maskFor(l,w,h); if (!m) return true;
+    const r = Math.max(1,Math.ceil(rPx/zoom*m.k)), cx = Math.round(p.x*m.k), cy = Math.round(p.y*m.k);
+    const x0 = Math.max(0,cx-r), y0 = Math.max(0,cy-r), x1 = Math.min(m.cv.width,cx+r+1), y1 = Math.min(m.cv.height,cy+r+1);
+    if (x1 <= x0 || y1 <= y0) return false;
+    const d = m.c.getImageData(x0,y0,x1-x0,y1-y0).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 20) return true;
+    return false;
+  }
+  function layerHit(l,p,w,h,tol) {
+    if (!R.inside(l,p,w,h,tol)) return false;
+    if (l.type === 'text' || l.type === 'image') return opaqueNear(l,p,w,h,l.type === 'text' ? 10 : 3);
+    return true;
+  }
+  const hitLayer = (p,w,h) => doc.layers.find(l => !l.locked && layerHit(l,p,w,h,5/zoom));
+  function hlReady(w,h) {
+    const k = hlScale(w,h), cw = Math.max(1,Math.round(w*k)), ch = Math.max(1,Math.round(h*k));
+    if (hl.width !== cw || hl.height !== ch) { hl.width = cw; hl.height = ch; } else hlx.clearRect(0,0,cw,ch);
+    return k;
+  }
+  /* the ring: the mask grown by r pixels, minus the mask itself */
+  function hlDraw(l,w,h,mode) {
+    const m = maskFor(l,w,h); if (!m) return;
+    const k = m.k, r = Math.max(1,1.5*k/zoom);
+    hlx.save();
+    if (mode === 'hover') { hlx.globalAlpha = .16; hlx.drawImage(m.cv,0,0); hlx.globalAlpha = 1; }
+    const s = hlScratch; s.width = m.cv.width; s.height = m.cv.height;
+    const c = s.getContext('2d');
+    for (let i = 0; i < 12; i++) { const a = i*Math.PI/6; c.drawImage(m.cv,Math.cos(a)*r,Math.sin(a)*r); }
+    c.globalCompositeOperation = 'destination-out'; c.drawImage(m.cv,0,0);
+    c.globalCompositeOperation = 'source-in'; c.fillStyle = mode === 'hover' ? '#fff' : ACCENT; c.fillRect(0,0,s.width,s.height);
+    hlx.globalAlpha = mode === 'hover' ? .55 : .95; hlx.drawImage(s,0,0);
+    hlx.restore();
+  }
+  /* vector silhouette as SVG: class hover-fill (screen-blended lift) or sel-edge (accent line) */
+  function silVector(l,w,h,cls) {
+    const c = R.center(l,w,h);
+    const g = svg('g',{transform:`translate(${c.x} ${c.y}) rotate(${l.rotation}) scale(${l.scale/100})`});
+    const add = (tag,attrs,extra = '') => { const e = document.createElementNS('http://www.w3.org/2000/svg',tag); for (const [a,b] of Object.entries(attrs)) e.setAttribute(a,b); e.setAttribute('class',cls+extra); g.append(e); return e; };
+    if (l.type === 'shape') {
+      const W = l.width, H = l.height;
+      if (l.shape === 'ellipse') add('ellipse',{cx:0,cy:0,rx:W/2,ry:H/2});
+      else if (l.shape === 'triangle') add('polygon',{points:`${-W/2},${H/2} 0,${-H/2} ${W/2},${H/2}`});
+      else add('rect',{x:-W/2,y:-H/2,width:W,height:H});
+    } else {
+      const filled = (l.closed || l.breaks) && l.fill, open = !filled && cls === 'hover-fill';
+      const e = add('path',{d:R.pathData(l),'fill-rule':'evenodd'},open ? ' line' : '');
+      if (open) e.style.strokeWidth = Math.max(l.strokeWidth || 4,6/zoom*100/l.scale);
+    }
+  }
+  function silhouette(l,w,h,mode) {
+    const kind = silKind(l);
+    if (kind === 'vector') silVector(l,w,h,mode === 'hover' ? 'hover-fill' : 'sel-edge');
+    else if (kind === 'mask') hlDraw(l,w,h,mode);
+    else svg('polygon',{points:R.corners(l,w,h).map(xy).join(' '),class:mode === 'hover' ? 'hover-fill' : 'sel-edge'});
+  }
+  const cornerTicks = points => {
+    const L = 9/zoom;
+    points.forEach((p,i) => {
+      const a = points[(i+3)%4], b = points[(i+1)%4];
+      const u = {x:a.x-p.x,y:a.y-p.y}, v = {x:b.x-p.x,y:b.y-p.y}, lu = Math.hypot(u.x,u.y) || 1, lv = Math.hypot(v.x,v.y) || 1;
+      svg('path',{d:`M${p.x+u.x/lu*L} ${p.y+u.y/lu*L}L${p.x} ${p.y}L${p.x+v.x/lv*L} ${p.y+v.y/lv*L}`,class:'tick'});
+    });
+  };
+
   function drawOverlay() {
+
     overlay.replaceChildren();
-    if (view === 'spatial') { if (hud) { hud.hidden = true; hudKey = ''; } return; }
+    if (view === 'spatial') { hlx.clearRect(0,0,hl.width,hl.height); if (hud) { hud.hidden = true; hudKey = ''; } return; }
     const [w,h] = dims();
+    hlReady(w,h);
     if (gridCfg.show) {
       const g = StudioGrid.lines(gridCfg,w,h), o = gridCfg.opacity/100;
       if (g.minor) svg('path',{d:g.minor,class:'grid',style:`opacity:${(o*.55).toFixed(3)}`});
@@ -854,13 +945,17 @@
       svg('circle',{cx:p.x,cy:p.y,r:hit,class:'hit',...attrs});
     }
     if (hoverId && tool === 'select' && !gesture && !selection.includes(hoverId)) {
-      const hl = doc.layers.find(l => l.id === hoverId);
-      if (hl && hl.visible && !hl.locked) svg('polygon',{points:R.corners(hl,w,h).map(xy).join(' '),class:'hover'});
+      const target = doc.layers.find(l => l.id === hoverId);
+      if (target && target.visible && !target.locked) silhouette(target,w,h,'hover');
     }
     const layers = visibleSelection();
     const points = selectionGeometry(layers);
     if (points && (tool === 'select' || tool === 'crop' || tool === 'direct') && gesture?.kind !== 'pinch') {
-      svg('polygon',{points:points.map(xy).join(' '),class:'outline'});
+      if (tool === 'crop') svg('polygon',{points:points.map(xy).join(' '),class:'outline'});
+      else {
+        for (const l of layers) silhouette(l,w,h,'select');
+        if (layers.length > 1) svg('polygon',{points:points.map(xy).join(' '),class:'groupbox'});
+      }
       if (editAnchors && layers[0]?.type === 'path' && (tool === 'select' || tool === 'direct')) {
         const l = layers[0], c = R.center(l,w,h);
         const world = (x,y) => {
@@ -876,6 +971,7 @@
           if (i === anchorSel) svg('circle',{cx:p.x,cy:p.y,r:7/zoom,class:'handle selected'});
         });
       } else if (tool === 'select') {
+        cornerTicks(points);
         /* rotate ring first (under the corner grips): grab just outside any corner to turn, no need to find the top handle */
         const ring = (coarse() ? 46 : 30)/zoom;
         points.forEach(p => svg('circle',{cx:p.x,cy:p.y,r:ring,class:'hit rot','data-handle':'rotate'}));
@@ -1405,7 +1501,7 @@
       const origin = rotate ? p : corners[Number(handle)];
       gesture = {...base,kind:rotate ? 'rotate' : 'scale',pivot,origin,items:snapshotTransforms(layers),before:capture()};
     } else if (tool === 'select') {
-      const hit = inside ? doc.layers.find(l => !l.locked && R.inside(l,p,w,h,5/zoom)) : null;
+      const hit = inside ? hitLayer(p,w,h) : null;
       const inGroup = layers.length > 1 && (() => {
         const b = boxFor(layers);
         return p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom;
@@ -1596,11 +1692,18 @@
     document.querySelectorAll('[data-layer-id]').forEach(r => r.classList.toggle('hover',r.dataset.layerId === id));
     drawOverlay();
   }
+  /* hover is coalesced to one lookup per frame */
+  let hoverRaf = 0, hoverAt = null;
   stage.addEventListener('pointermove',e => {
-    if (e.pointerType === 'touch' || gesture || tool !== 'select' || view === 'spatial' || doc.artboardLocked) return setHover(null);
-    const p = position(e.clientX,e.clientY), [w,h] = dims();
-    const top = doc.layers.find(l => !['background','crt','adjustment'].includes(l.type) && !l.locked && R.inside(l,p,w,h,5/zoom));
-    setHover(top?.id ?? null);
+    if (e.pointerType === 'touch' || gesture || tool !== 'select' || view === 'spatial' || doc.artboardLocked) { hoverAt = null; return setHover(null); }
+    hoverAt = {x:e.clientX,y:e.clientY};
+    if (hoverRaf) return;
+    hoverRaf = requestAnimationFrame(() => {
+      hoverRaf = 0;
+      if (!hoverAt || gesture) return;
+      const p = position(hoverAt.x,hoverAt.y), [w,h] = dims();
+      setHover(hitLayer(p,w,h)?.id ?? null);
+    });
   });
   stage.addEventListener('pointerleave',() => setHover(null));
   $('layerlist').addEventListener('pointerover',e => {

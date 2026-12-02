@@ -75,6 +75,46 @@ const tests = {
     assert.equal((await bridge(page)).layers.length,2,'nothing was drawn');
     assert.equal(await page.locator('.xhud button[aria-pressed=true]').count(),0);
   },
+  async 'hover follows the circle, not its bounding box'(page) {
+    await page.locator('[data-tool="shape"]').click();
+    await page.getByRole('menuitem',{name:'Ellipse'}).click();
+    await drawShape(page,[.3,.3],[.7,.7]);
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    assert.equal((await bridge(page)).selection.length,0);
+    const c = await stagePoint(page,.5,.5), corner = await stagePoint(page,.31,.31);
+    await page.mouse.move(c.x-30,c.y-30); await page.mouse.move(c.x,c.y,{steps:3}); await forPaint(page);
+    assert.equal(await page.locator('#overlay .hover-fill').count() > 0,true,'silhouette hover element exists');
+    assert.equal(await page.locator('#overlay polygon.hover').count(),0,'no bounding polygon');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#overlay .hover-fill')).mixBlendMode),'screen');
+    await page.mouse.move(corner.x,corner.y,{steps:4}); await forPaint(page);
+    assert.equal(await page.locator('#overlay .hover-fill').count(),0,'transparent bounding-box corner does not hover');
+  },
+  async 'text hover uses the alpha mask'(page) {
+    await page.keyboard.press('t');
+    const at = await stagePoint(page,.3,.4);
+    await page.mouse.click(at.x,at.y);
+    await page.locator('#inlineText').waitFor();
+    await page.keyboard.type('L');
+    await page.locator('#stagebody').click({position:{x:5,y:5}});   /* commit the text, then clear the selection */
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await forPaint(page);
+    const sel = await page.evaluate(() => window.n0iseStudio.selection.length);
+    if (sel) { await page.keyboard.press('Escape'); }
+    /* find the glyph's box from its layer through a temporary selection */
+    await page.keyboard.press('v');
+    await page.evaluate(() => window.n0iseMotion.select([window.n0iseStudio.layers[0].id])); await forPaint(page);
+    const hs = await page.locator('#overlay [data-handle]').evaluateAll(els => els.filter(e => /^[0-3]$/.test(e.dataset.handle)).map(e => {const r = e.getBoundingClientRect(); return {i:+e.dataset.handle,x:r.x+r.width/2,y:r.y+r.height/2};}));
+    hs.sort((a,b) => a.i-b.i);
+    const [tl,tr,br,bl] = hs;
+    await page.keyboard.press('Escape'); await forPaint(page);
+    assert.equal((await bridge(page)).selection.length,0);
+    const ink = () => page.locator('#hl').evaluate(c => { const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) n++; return n; });
+    const mid = (a,b,f) => ({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f});
+    const stem = mid(mid(tl,bl,.5),mid(tr,br,.5),.12), empty = mid(mid(tl,bl,.12),mid(tr,br,.12),.9);
+    await page.mouse.move(stem.x+20,stem.y+20); await page.mouse.move(stem.x,stem.y,{steps:3}); await forPaint(page);
+    assert.equal(await ink() > 50,true,'hover tints the glyph');
+    await page.mouse.move(empty.x,empty.y,{steps:4}); await forPaint(page);
+    assert.equal(await ink(),0,'empty corner of the text box does not hover');
+  },
   async 'empty stage click with Select deselects'(page) {
     await page.keyboard.press('r');
     await drawShape(page,[.3,.3],[.45,.45]);

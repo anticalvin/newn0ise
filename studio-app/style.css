@@ -347,7 +347,13 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .chroma-empty{font-size:11px;color:#8f9093;grid-column:1/-1}
 .chroma-actions{display:flex;gap:8px;flex-wrap:wrap}
 /* hover: a soft outline on the object under the pointer, and its layer row */
-#overlay .hover{fill:#ffffff12;stroke:#f4e9d6;stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
+/* silhouettes: the object's own shape lifts about 14%, with a soft 1px edge; selection is a 1.5px accent edge */
+#hl{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 0 1px rgba(0,0,0,.7))}
+#overlay .hover-fill{fill:#fff;fill-opacity:.14;stroke:#fff;stroke-opacity:.55;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;mix-blend-mode:screen;pointer-events:none;filter:drop-shadow(0 0 1px rgba(0,0,0,.7))}
+#overlay .hover-fill.line{fill:none;stroke-opacity:.35;stroke-linecap:round;vector-effect:none}
+#overlay .sel-edge{filter:drop-shadow(0 0 1px rgba(0,0,0,.75));fill:none;stroke:#f4e9d6;stroke-opacity:.95;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+#overlay .groupbox{fill:none;stroke:#f4e9d6;stroke-opacity:.3;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+#overlay .tick{filter:drop-shadow(0 0 1px rgba(0,0,0,.75));fill:none;stroke:#f4e9d6;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
 .stage.hovering .stagebody{cursor:pointer}
 .layer.hover,.layer:hover{background:#34353a}
 .layer.active.hover,.layer.active:hover{background:#444441}
@@ -456,3 +462,5 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 
 /* HUD tool label */
 .xhud .xlabel{flex:none;align-self:center;padding:0 10px 0 12px;color:#aaa;font-size:12px;letter-spacing:.2px;white-space:nowrap}
+
+.xhud{bottom:76px}
