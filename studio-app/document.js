@@ -63,6 +63,8 @@ const StudioDocument = (() => {
     project.duration = number(raw.duration,8,1,600);
     project.seed = number(raw.seed,7,0,2147483647);
     if (raw.artboardLocked === true) project.artboardLocked = true;
+    if (Number.isFinite(raw.ppi)) project.ppi = number(raw.ppi,72,1,2400);
+    if (raw.mode === 'gray' || raw.mode === 'bitmap') { project.mode = raw.mode; project.bitmap = {level:number(raw.bitmap?.level,128,0,255)}; }
     project.swatches = Array.isArray(raw.swatches) ? [...new Set(raw.swatches.filter(c => /^#[0-9a-f]{6}$/i.test(c)).map(c => c.toLowerCase()))].slice(0,64) : [];
     const ids = new Set();
     project.layers = raw.layers.map(item => {

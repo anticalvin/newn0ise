@@ -64,3 +64,20 @@ test('Adjustment layers normalise through the same definitions, and plugin kinds
   const px = new Uint8ClampedArray([10,10,10,255]); A.apply('warm',px,{amt:20}); assert.equal(px[0],30);
   assert.equal(K.normalizeAdj({kind:'warm',amt:500}).amt,100);
 });
+
+test('Image mode: gray and bitmap are a final stage, alpha is kept, RGB is untouched, settings persist',() => {
+  const {webcrypto} = require('node:crypto');
+  const D = runInNewContext(['graph-model','curves','adjust','looks','lutlib','procgraph','document'].map(n => src(n+'.js')).join('\n')+'\n({D:StudioDocument})',{crypto:webcrypto,structuredClone}).D;
+  const px = photo(10,10), keep = [...px];
+  A.applyMode(px,{}); assert.deepEqual([...px],keep,'no mode = untouched');
+  A.applyMode(px,{mode:'rgb'}); assert.deepEqual([...px],keep);
+  const g = A.applyMode(new Uint8ClampedArray(keep),{mode:'gray'});
+  for (let i = 0; i < g.length; i += 4) { assert.ok(g[i] === g[i+1] && g[i+1] === g[i+2]); assert.equal(g[i+3],keep[i+3]); assert.equal(g[i],Math.round(.2126*keep[i]+.7152*keep[i+1]+.0722*keep[i+2])); }
+  const b = A.applyMode(new Uint8ClampedArray(keep),{mode:'bitmap',bitmap:{level:100}});
+  for (let i = 0; i < b.length; i += 4) { assert.ok(b[i] === 0 || b[i] === 255); assert.equal(b[i+3],keep[i+3]); assert.equal(b[i],g[i] >= 100 ? 255 : 0); }
+  const doc = D.normalize({format:'n0ise-studio',version:2,ratio:'square',layers:[],ppi:300,mode:'bitmap',bitmap:{level:90}},v => v);
+  assert.equal(doc.ppi,300); assert.equal(doc.mode,'bitmap'); assert.equal(doc.bitmap.level,90);
+  const plainDoc = D.normalize({format:'n0ise-studio',version:2,ratio:'square',layers:[]},v => v);
+  assert.ok(!('mode' in plainDoc) && !('ppi' in plainDoc),'old projects gain nothing');
+  assert.equal(D.normalize({format:'n0ise-studio',version:2,ratio:'square',layers:[],mode:'cmyk'},v => v).mode,undefined,'unknown modes are not invented');
+});

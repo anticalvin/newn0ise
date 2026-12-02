@@ -15,6 +15,14 @@ Living status for the "make the fundamentals feel professional" brief. Honest co
 
 Tests: `studio-app/test/adjust.test.cjs` (maths and Layers == Graph), `studio-app/test/fundamentals.cjs` (browser: empty layer leaves every pixel unchanged, merge/flatten undo, one undo step per slider drag, compare, Graph control; desktop and an emulated iPhone with touch).
 
+## Working (PR 1, second commit: document setup and Image mode)
+
+| Area | What it does |
+| --- | --- |
+| New document | First screen: presets, or Custom with width, height, unit (px, in, mm, cm), PPI for physical units, an optional aspect ratio that drives the other side, and the resulting pixel size and megapixels (flagged when outside 64 to 4096 px or 8 MP). Changing unit keeps the pixel size. PPI is saved with the project (`ppi`); PNG export does not embed it yet. Same controls when resizing the canvas. |
+| Colour profile | Studio works in sRGB only, so there is no selector: the screen states that sRGB is assigned, nothing is converted, and exports carry no profile. Assign versus convert is not offered until the pipeline supports another profile. |
+| Image → Mode | RGB, Grayscale, Bitmap (threshold). A document-level final stage on preview and PNG export (`StudioAdjust.applyMode`), stored as `mode` and `bitmap.level`. Layers keep their colour, vectors, effects and transparency, so RGB restores the picture exactly. One undo step. Gray is Rec. 709 luma. Bitmap output is black and white pixels in an ordinary RGBA PNG, **not** a 1-bit indexed file. SVG export keeps colour and vectors. Mode is also in the Document section of the inspector. |
+
 ## Partial
 
 - **Painting into the empty layer.** Studio has no raster paint tool yet. Brush, Pen and Eraser create vector strokes on their own layers. The empty layer is ready to hold pixels (and can receive imported or merged pixels) but cannot be painted on directly.
@@ -23,6 +31,6 @@ Tests: `studio-app/test/adjust.test.cjs` (maths and Layers == Graph), `studio-ap
 
 ## Planned (later PRs)
 
-Document setup (units, PPI, custom ratio, colour profile) and Image → Mode. The rest of the adjustment catalogue (Brightness/Contrast and Hue/Saturation as shared definitions, Exposure, Vibrance, Color Balance, Black & White, Photo Filter, Channel Mixer, Gradient Map, Desaturate, then Selective Color, Shadows/Highlights, HDR Toning, Match Color, Replace Color, Equalize), Unsharp Mask, editable text warp, and the Plugins section. `adjust.js` already has `register()` for plugin adjustments; the manifest, discovery UI and trust boundary are not built.
+Other colour profiles and 1-bit indexed PNG export, and embedding PPI in PNGs. Dithered Bitmap. The rest of the adjustment catalogue (Brightness/Contrast and Hue/Saturation as shared definitions, Exposure, Vibrance, Color Balance, Black & White, Photo Filter, Channel Mixer, Gradient Map, Desaturate, then Selective Color, Shadows/Highlights, HDR Toning, Match Color, Replace Color, Equalize), Unsharp Mask, editable text warp, and the Plugins section. `adjust.js` already has `register()` for plugin adjustments; the manifest, discovery UI and trust boundary are not built.
 
-The Image menu's Mode and colour profile entry says so rather than pretending.
+The Image menu's colour profile entry explains the sRGB-only limit rather than pretending.

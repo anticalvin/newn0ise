@@ -526,6 +526,7 @@
   }
 
   function syncInspector() {
+    renderModeControls();
     window.n0iseMotionRefresh?.();
     const values = selected();
     const active = values[0], shown = visibleGraph();
@@ -2562,11 +2563,39 @@
     ],'Cancel');
   }
   const launcher = $('launcher');
+  /* custom size: width and height in px, in, mm or cm (PPI for physical units), an optional locked aspect ratio, and the resulting pixels */
+  const unitPx = {px:() => 1,in:ppi => ppi,mm:ppi => ppi/25.4,cm:ppi => ppi/2.54};
+  let launchUnit = 'px';
+  const launchPpi = () => launchUnit === 'px' ? 72 : Math.max(1,Math.min(2400,$('launchPpi').valueAsNumber || 300));
+  const launchToPx = v => Math.round(v*unitPx[launchUnit](launchPpi()));
+  const launchFromPx = (px,unit = launchUnit) => unit === 'px' ? Math.round(px) : Math.round(px/unitPx[unit](launchPpi())*100)/100;
+  const launchAspect = () => { const m = /^\s*(\d+(?:\.\d+)?)\s*[:\/x×]\s*(\d+(?:\.\d+)?)\s*$/.exec($('launchAspect').value); return m && +m[1] > 0 && +m[2] > 0 ? +m[2]/+m[1] : 0; };
+  const launchCustomPx = () => [launchToPx($('launchWidth').valueAsNumber),launchToPx($('launchHeight').valueAsNumber)];
+  function launchReadout() {
+    const ratio = $('launchRatio').value; let size;
+    if (ratio === 'workspace') size = workspaceSize(); else if (ratio === 'custom') size = launchCustomPx(); else size = sizes[ratio];
+    const ok = size.every(Number.isFinite) && validSize(size);
+    $('launchPixels').textContent = ok ? 'Result: '+size[0]+' × '+size[1]+' px ('+(Math.round(size[0]*size[1]/1e4)/100)+' MP)'+(ratio === 'custom' && launchUnit !== 'px' ? ' at '+launchPpi()+' PPI' : '') : 'Use 64–4096 px per side and up to 8 megapixels. This is '+(size.every(Number.isFinite) ? size[0]+' × '+size[1] : 'not a size yet')+' px.';
+    $('launchPixels').classList.toggle('warn',!ok);
+  }
   function launchLayout() {
     const custom = $('launchRatio').value === 'custom';
     $('launchCustom').classList.toggle('hidden',!custom);
+    $('launchPpiBox').classList.toggle('hidden',launchUnit === 'px');
     for (const key of ['launchWidth','launchHeight']) $(key).required = custom;
     $('launchStatus').textContent = '';
+    launchReadout();
+  }
+  function launchUnitChange() {
+    const px = launchCustomPx(), prev = launchUnit; launchUnit = $('launchUnit').value;
+    if (prev === 'px' && launchUnit !== 'px' && !$('launchPpi').valueAsNumber) $('launchPpi').value = 300;
+    if (px.every(Number.isFinite)) { $('launchWidth').value = launchFromPx(px[0]); $('launchHeight').value = launchFromPx(px[1]); }
+    launchLayout();
+  }
+  function launchEdit(which) {
+    const r = launchAspect();
+    if (r) { if (which === 'w') $('launchHeight').value = launchFromPx(launchToPx($('launchWidth').valueAsNumber)*r); else $('launchWidth').value = launchFromPx(launchToPx($('launchHeight').valueAsNumber)/r); }
+    launchReadout();
   }
   function openLauncher(mode = 'new') {
     launchMode = mode;
@@ -2575,6 +2604,7 @@
     launcher.classList.toggle('resize-only',mode === 'resize');
     $('launchRatio').value = mode === 'resize' ? 'custom' : 'workspace';
     const [w,h] = mode === 'resize' ? dims() : workspaceSize();
+    launchUnit = 'px'; $('launchUnit').value = 'px'; $('launchAspect').value = ''; $('launchPpi').value = doc.ppi || 300;
     $('launchWidth').value = w;
     $('launchHeight').value = h;
     launchLayout();
@@ -2583,17 +2613,18 @@
   function launchSize() {
     let ratio = $('launchRatio').value;
     if (ratio === 'workspace') { ratio = 'custom'; return {ratio,size:workspaceSize()}; }
-    const size = ratio === 'custom' ? [$('launchWidth').valueAsNumber,$('launchHeight').valueAsNumber] : sizes[ratio];
-    if (!validSize(size)) {
+    const size = ratio === 'custom' ? launchCustomPx() : sizes[ratio];
+    if (!size.every(Number.isFinite) || !validSize(size)) {
       $('launchStatus').textContent = 'Use 64–4096 px per side and up to 8 megapixels.';
       return null;
     }
-    return {ratio,size};
+    return {ratio,size,...(ratio === 'custom' && launchUnit !== 'px' ? {ppi:launchPpi()} : {})};
   }
-  function setDimensions(ratio,size) {
+  function setDimensions(ratio,size,ppi) {
     fitted = true;
-    if (doc.ratio === ratio && dimensions(doc).every((n,i) => n === size[i])) return;
+    if (doc.ratio === ratio && dimensions(doc).every((n,i) => n === size[i]) && (!ppi || doc.ppi === ppi)) return;
     change(() => {
+      if (ppi) doc.ppi = ppi;
       doc.ratio = ratio;
       if (ratio === 'custom') doc.size = size;
       else delete doc.size;
@@ -2603,13 +2634,17 @@
     const config = launchSize();
     if (!config) return;
     launcher.close();
-    if (launchMode === 'resize') { setDimensions(config.ratio,config.size); return; }
+    if (launchMode === 'resize') { setDimensions(config.ratio,config.size,config.ppi); return; }
     const next = create(config.ratio,demo,config.size);
+    if (config.ppi) next.ppi = config.ppi;
     useDocument(next);
     if (demo) select([next.layers[0].id]);
     if (window.__wantGraph) { window.__wantGraph = false; setView('graph'); }
   }
   $('launchRatio').onchange = launchLayout;
+  $('launchUnit').onchange = launchUnitChange;
+  $('launchWidth').oninput = () => launchEdit('w'); $('launchHeight').oninput = () => launchEdit('h');
+  $('launchPpi').oninput = launchReadout; $('launchAspect').oninput = () => launchEdit('w');
   $('launchForm').onsubmit = e => { e.preventDefault(); launchProject(false); };
   $('launchDemo').onclick = () => launchProject(true);
   $('launchUpload').onclick = () => $('launchFile').click();
@@ -2978,6 +3013,34 @@
     finally { merging = false; }
   }
 
+  /* ---- Image mode (document-level, non-destructive; see StudioAdjust.applyMode) ---- */
+  const modeNotes = {
+    rgb:'Full colour. Transparency kept.',
+    gray:'Preview and PNG export are grayscale (Rec. 709 luma). Layers keep their colour, vectors and effects, so RGB restores the picture exactly. Transparency kept. SVG export keeps colour.',
+    bitmap:'Preview and PNG export are pure black and white at the threshold. The PNG is an ordinary RGBA file with black and white pixels, not a 1-bit indexed file. Layers stay editable and in colour. Transparency kept. SVG export keeps colour.'
+  };
+  function setMode(mode,level) {
+    const cur = doc.mode || 'rgb';
+    if (cur === mode && level === undefined) return;
+    change(() => {
+      if (mode === 'rgb') { delete doc.mode; delete doc.bitmap; }
+      else { doc.mode = mode; doc.bitmap = {level:level ?? doc.bitmap?.level ?? 128}; }
+      contextKey = ''; renderModeControls.key = '';
+    });
+    if (level === undefined) notice('Mode: '+StudioAdjust.MODES[mode]+'. Layers are unchanged.');
+  }
+  function renderModeControls() {
+    const host = $('docMode'), mode = doc.mode || 'rgb', level = doc.bitmap?.level ?? 128, key = mode+'|'+level+'|'+(doc.ppi || '');
+    if (!host || key === renderModeControls.key) return; renderModeControls.key = key;
+    host.replaceChildren();
+    const label = Object.assign(document.createElement('span'),{className:'fieldlabel',textContent:'Mode'});
+    const seg = document.createElement('div'); seg.className = 'seg'; seg.setAttribute('role','group'); seg.setAttribute('aria-label','Image mode');
+    for (const [m,name] of [['rgb','RGB'],['gray','Gray'],['bitmap','Bitmap']]) { const b = action(name,() => setMode(m)); b.className = ''; b.setAttribute('aria-pressed',String(m === mode)); b.classList.toggle('active',m === mode); seg.append(b); }
+    host.append(label,seg,Object.assign(document.createElement('p'),{className:'muted compact',textContent:modeNotes[mode]}));
+    if (mode === 'bitmap') host.append(StudioAdjust.control(StudioAdjust.num('level','Threshold',0,255,128),{value:level,
+      onLive:v => { doc.bitmap.level = v; schedule(); },onCommit:v => { const before = capture(); before.doc.bitmap.level = level; doc.bitmap.level = v; finish(before); renderModeControls.key = ''; }}).el);
+    host.append(Object.assign(document.createElement('p'),{className:'muted compact',textContent:'Colour profile: sRGB (assigned). Studio does not convert or embed profiles.'+(doc.ppi ? ' Resolution: '+doc.ppi+' PPI, saved with the project; PNG export does not embed it yet.' : '')}));
+  }
   /* ---- File / Edit / Image / Layer: the same commands on a desktop menu bar and, compactly, in the phone menu ---- */
   function addAdjustment(name,adj,look) { add('adjustment',{name,adj,look:{...StudioLooks.blank(),...look}}); }
   const kindAdjustment = (kind,extra = {}) => addAdjustment(StudioAdjust.def(kind).label,{kind,...StudioAdjust.defaults(kind),...extra});
@@ -3026,7 +3089,8 @@
     Image:[
       ['Adjustments (adds an adjustment layer)…',() => menu('Adjustments',adjustmentEntries())],
       ['Canvas size and artboards…',openArtboards],
-      ['Mode and colour profile: not available yet',() => notice('Image mode and colour profiles arrive in the next update. Studio works in RGB with sRGB today.')]
+      [`Mode: ${StudioAdjust.MODES[doc.mode || 'rgb']}…`,() => menu('Image mode',Object.entries(StudioAdjust.MODES).map(([m,name]) => [(m === (doc.mode || 'rgb') ? '✓ ' : '')+name,() => setMode(m)]))],
+      ['Colour profile: sRGB only…',() => notice('Studio works in sRGB. Assigning or converting to another profile is not supported, and exports carry no embedded profile.')]
     ],
     Layer:[
       ['New empty layer',addEmptyLayer],

@@ -351,6 +351,9 @@ function createStudioRender(vector) {
       crt(ctx,w,h);
       ctx.restore();
     }
+    if ((doc.mode === 'gray' || doc.mode === 'bitmap') && typeof StudioAdjust !== 'undefined') {
+      const img = ctx.getImageData(0,0,cw,ch); StudioAdjust.applyMode(img.data,doc); ctx.putImageData(img,0,0);
+    }
     const w0 = gpu?.end() ?? [];
     return exactNote ? [...w0,exactNote] : w0;
   }

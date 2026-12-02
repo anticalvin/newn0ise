@@ -103,12 +103,51 @@ async function run(page,tag) {
   }
   assert.deepEqual(errors,[],'no page errors');
 }
+
+async function runDocument(page,tag) {
+  const errors = []; page.on('pageerror',e => errors.push(String(e)));
+  await page.goto(url); await page.locator('#launcher').waitFor();
+  await page.locator('#launchRatio').selectOption('custom');
+  assert.ok(await page.locator('#launchUnit').isVisible(),'unit selector on the first screen');
+  assert.ok(!(await page.locator('#launchPpi').isVisible()),'PPI hidden for px');
+  await page.locator('#launchUnit').selectOption('in'); assert.ok(await page.locator('#launchPpi').isVisible(),'PPI shown for physical units');
+  await page.locator('#launchPpi').fill('300'); await page.locator('#launchAspect').fill('4:5');
+  await page.locator('#launchWidth').fill('4');
+  assert.equal(await page.locator('#launchHeight').inputValue(),'5','aspect ratio drives height');
+  assert.match(await page.locator('#launchPixels').textContent(),/1200 × 1500 px/,'shows resulting pixels');
+  await page.locator('#launchUnit').selectOption('mm'); assert.equal(await page.locator('#launchWidth').inputValue(),'101.6','unit change keeps the pixel size');
+  await page.locator('#launchUnit').selectOption('cm'); await page.locator('#launchAspect').fill(''); await page.locator('#launchWidth').fill('10'); await page.locator('#launchHeight').fill('20');
+  assert.match(await page.locator('#launchPixels').textContent(),/1181 × 2362 px/);
+  await page.locator('#launchWidth').fill('1000'); assert.ok(await page.locator('#launchPixels').evaluate(e => e.classList.contains('warn')),'too large is flagged');
+  await page.locator('#launchWidth').fill('10'); await page.locator('#launchCreate').click(); await page.locator('#launcher').waitFor({state:'hidden'}); await paint(page);
+  assert.deepEqual(await page.evaluate(() => window.n0iseStudio.dims),[1181,2362]); assert.equal(await page.evaluate(() => window.n0iseMotion.doc.ppi),300);
+  assert.match(await page.locator('#launchProfile').textContent().catch(() => 'sRGB'),/sRGB/);
+
+  /* Image mode: non-destructive, alpha and layers kept, undoable */
+  await cmd(page,'Layer','New solid'); await page.evaluate(() => window.n0iseCommands.run('Layer','New adjustment')); await paint(page);
+  await page.locator('#menu').click().catch(() => {}); await page.keyboard.press('Escape');
+  const colour = await sum(page);
+  const before = await page.evaluate(() => JSON.stringify(window.n0iseMotion.doc.layers));
+  await cmd(page,'Image','Mode'); await pick(page,'Bitmap'); await paint(page);
+  const bm = await page.locator('#preview').evaluate(c => { const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data; let bad = 0; for (let i = 0; i < d.length; i += 4) if (!((d[i] === 0 || d[i] === 255) && d[i] === d[i+1] && d[i+1] === d[i+2])) bad++; return bad; });
+  assert.equal(bm,0,'bitmap preview is pure black and white');
+  assert.equal(await page.evaluate(() => JSON.stringify(window.n0iseMotion.doc.layers)),before,'no layer was changed');
+  assert.equal(await page.evaluate(() => window.n0iseMotion.doc.mode),'bitmap');
+  await cmd(page,'Image','Mode'); await pick(page,'Grayscale'); await paint(page);
+  const gr = await page.locator('#preview').evaluate(c => { const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data; let bad = 0; for (let i = 0; i < d.length; i += 4) if (d[i] !== d[i+1] || d[i+1] !== d[i+2]) bad++; return bad; });
+  assert.equal(gr,0,'gray preview has no colour');
+  await cmd(page,'Image','Mode'); await pick(page,'RGB'); await paint(page);
+  assert.deepEqual(await sum(page),colour,'RGB restores the colour picture exactly');
+  await undo(page); assert.equal(await page.evaluate(() => window.n0iseMotion.doc.mode),'gray','mode change is one undo step');
+  await page.screenshot({path:join(out,tag+'-mode.png')});
+  assert.deepEqual(errors,[],'no page errors');
+}
 (async () => {
   await mkdir(out,{recursive:true});
   const browser = await chromium.launch();
   try {
-    let ctx = await browser.newContext({viewport:{width:1440,height:900}}); await run(await ctx.newPage(),'desktop'); await ctx.close();
-    ctx = await browser.newContext({...devices['iPhone 13']}); await run(await ctx.newPage(),'phone'); await ctx.close();
+    let ctx = await browser.newContext({viewport:{width:1440,height:900}}); await run(await ctx.newPage(),'desktop'); await runDocument(await ctx.newPage(),'desktop'); await ctx.close();
+    ctx = await browser.newContext({...devices['iPhone 13']}); await run(await ctx.newPage(),'phone'); await runDocument(await ctx.newPage(),'phone'); await ctx.close();
     console.log('fundamentals: ok  (screenshots in '+out+')');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

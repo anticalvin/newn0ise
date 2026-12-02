@@ -644,3 +644,10 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .adj-actions{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
 .adj-actions .softbtn{flex:1;min-height:40px;touch-action:none;user-select:none;-webkit-user-select:none}
 .adj-actions .softbtn[aria-pressed=true]{background:var(--accent);color:#161615}
+
+/* document setup */
+.launch .fieldrow .wide{grid-column:1/-1}
+#launchPixels{margin:2px 0 0}#launchPixels.warn{color:#e8a39a}
+#launchProfile{margin:2px 0 8px;font-size:11px}
+#docMode .seg button{flex:1;min-height:36px}
+#docMode .seg button.active{background:var(--accent);color:#161615}

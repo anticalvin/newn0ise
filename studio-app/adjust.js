@@ -89,6 +89,20 @@ const StudioAdjust = (() => {
     plugins.set(id,{label:String(definition.label || id).slice(0,40),params:definition.params.map(p => num(p.k,p.label,p.min,p.max,p.def,p.step,p.unit)),apply:definition.apply});
   }
 
+  /* ---- image mode: a document-level final stage, not a change to any layer ----
+     rgb: untouched. gray: Rec. 709 luma of the sRGB values. bitmap: luma >= level becomes white, else black.
+     Alpha is kept. Layers keep their colours, vectors and settings, so switching back to RGB restores the picture exactly. */
+  const MODES = {rgb:'RGB',gray:'Grayscale',bitmap:'Bitmap (black and white)'};
+  function applyMode(px,doc) {
+    const m = doc?.mode; if (m !== 'gray' && m !== 'bitmap') return px;
+    const level = Number.isFinite(doc.bitmap?.level) ? doc.bitmap.level : 128;
+    for (let i = 0; i < px.length; i += 4) {
+      const y = Math.round(.2126*px[i]+.7152*px[i+1]+.0722*px[i+2]), v = m === 'gray' ? y : (y >= level ? 255 : 0);
+      px[i] = px[i+1] = px[i+2] = v;
+    }
+    return px;
+  }
+
   /* ---- shared control ---- */
   const fmt = (v,step) => String(step < 1 ? Math.round(v*100)/100 : Math.round(v));
   /* opts: {value, disabled, onLive(v), onCommit(v)}. onLive fires while dragging or typing; onCommit fires once, on release or Enter. */
@@ -121,5 +135,5 @@ const StudioAdjust = (() => {
     slider.addEventListener('change',() => { value = current; });
     return {el,set:show};
   }
-  return {defs:DEFS,def,kinds,defaults,normalize,isIdentity,apply,register,control,num,LUT_NONE,lutNames};
+  return {MODES,applyMode,defs:DEFS,def,kinds,defaults,normalize,isIdentity,apply,register,control,num,LUT_NONE,lutNames};
 })();
