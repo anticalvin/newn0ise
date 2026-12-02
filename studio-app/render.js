@@ -207,8 +207,43 @@ function createStudioRender(vector) {
   /* ---- procedural graph layers: the runtime (StudioProc) renders pixels at the graph's resolution, scaled into the artboard ---- */
   let liveDoc = null;
   const procEntries = new Map(), procScratch = document.createElement('canvas');
+  /* Quality model: previews run at the graph's own resolution (240-720 px on the long side) and are scaled up on screen;
+     a still export (setExact(true)) evaluates at the artboard's real size, up to EXACT_MAX pixels, and says so when it cannot. */
+  let exact = false, exactNote = '';
+  const EXACT_MAX = 16.8e6;
+  const procStack = new Set(), rasterCache = new Map();
+  /* what a node that reads layer `l` must watch: its geometry and paint, plus (for graph layers) its own graph, time and inputs */
+  function layerSig(l,depth = 0) {
+    if (!l) return 0;
+    const base = [l.id,l.type,l.x,l.y,l.scale,l.rotation,l.width,l.height,l.shape,l.text,l.fontSize,l.font,l.fill,l.stroke,l.strokeWidth,l.gradient,l.points,l.breaks,l.closed,l.crop,l.definition,l.src ? String(l.src).length : 0,l.opacity,l.visible];
+    if (l.type === 'procgraph' && depth < 6) { const layers = liveDoc?.layers || []; base.push(liveDoc?.time ?? 0,JSON.stringify(l.graph),StudioProc.refsOf(l.graph).map(r => layerSig(layers.find(x => x.id === r.layer),depth+1))); }
+    return JSON.stringify(base);
+  }
+  /* draw one layer, alone, into a W x H raster in artboard space (coordinates scale; nothing else changes) */
+  function rasterizeLayer(l,W,H) {
+    const [dw,dh] = dimensions(liveDoc), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d',{willReadFrequently:true}); g.scale(W/dw,H/dh);
+    if (l.type === 'background') { g.fillStyle = l.fill || '#000'; g.fillRect(0,0,dw,dh); }
+    else if (l.type === 'procgraph') { g.save(); g.translate(dw/2,dh/2); drawProcGraph(g,l,dw,dh); g.restore(); }
+    else drawLayer(g,l,dw,dh,false);
+    return g.getImageData(0,0,W,H).data;
+  }
   function procSource(kind,type,layerId,W,H,fit) {
-    const layers = liveDoc?.__sources || liveDoc?.layers || [], l = (layerId && layers.find(x => x.id === layerId && x.type === type)) || layers.find(x => x.type === type);
+    const layers = liveDoc?.layers || [];
+    if (type === 'render' || type === 'mask') {
+      const l = layerId && layers.find(x => x.id === layerId);
+      if (kind === 'key') return layerSig(l);
+      if (!l) return null;
+      if (procStack.has(l.id)) throw Error('That layer reads this graph back, so it cannot be used as an input here.');
+      const key = layerSig(l)+'|'+W+'x'+H, hit = rasterCache.get(l.id+'|'+type);
+      let px = hit && hit.key === key ? hit.px : null;
+      if (!px) { px = rasterizeLayer(l,W,H); rasterCache.set(l.id+'|'+type,{key,px}); if (rasterCache.size > 24) rasterCache.delete(rasterCache.keys().next().value); }
+      if (type === 'render') return px;
+      const plane = new Uint8ClampedArray(W*H); const luma = fit === 'luma';
+      for (let i = 0,j = 0; j < plane.length; i += 4,j++) plane[j] = luma ? px[i+3]*(.299*px[i]+.587*px[i+1]+.114*px[i+2])/255 : px[i+3];
+      return plane;
+    }
+    const l0 = liveDoc?.__sources || layers, l = (layerId && l0.find(x => x.id === layerId && x.type === type)) || l0.find(x => x.type === type);
     if (kind === 'key') return l ? [l.id,type === 'image' ? String(l.src).length : 0,JSON.stringify(l.crop || null)] : null;
     if (!l) return null;
     let src, sw, sh;
@@ -224,11 +259,18 @@ function createStudioRender(vector) {
     if (!l.graph) return;
     let e = procEntries.get(l.id); if (!e) { e = {rt:new StudioProc.Runtime(l.graph,{}),cv:document.createElement('canvas'),errors:new Map()}; procEntries.set(l.id,e); }
     e.rt.setGraph(l.graph); e.rt.source = procSource;
-    const res = l.graph.res || 480, ar = w/h, W = Math.round(ar >= 1 ? res : res*ar), H = Math.round(ar >= 1 ? res/ar : res);
-    const r = e.rt.render(liveDoc?.time ?? 0,W,H); e.errors = r.errors; e.stats = r.stats;
+    const res = l.graph.res || 480, ar = w/h; let W = Math.round(ar >= 1 ? res : res*ar), H = Math.round(ar >= 1 ? res/ar : res);
+    e.mode = 'preview';
+    if (exact) { const k = Math.min(1,Math.sqrt(EXACT_MAX/(w*h))); W = Math.max(8,Math.round(w*k)); H = Math.max(8,Math.round(h*k)); e.mode = 'exact'; if (k < 1) exactNote = `The graph was evaluated at ${W} x ${H}, below the ${w} x ${h} artboard: that is the largest still size this build renders.`; }
+    if (procStack.has(l.id)) { e.errors = new Map([['output','This graph reads itself.']]); return; }
+    procStack.add(l.id);
+    let r; try { r = e.rt.render(liveDoc?.time ?? 0,W,H); } finally { procStack.delete(l.id); }
+    e.errors = r.errors; e.stats = r.stats; e.warnings = r.warnings; e.size = [W,H];
     if (r.image) { if (e.cv.width !== W) e.cv.width = W; if (e.cv.height !== H) e.cv.height = H; e.cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.image),W,H),0,0); ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv,-w/2,-h/2,w,h); }
   }
-  const procStatus = id => { const e = procEntries.get(id); return e ? {errors:e.errors,stats:e.stats,canvas:e.cv} : null; };
+  const procStatus = id => { const e = procEntries.get(id); return e ? {errors:e.errors,stats:e.stats,canvas:e.cv,warnings:e.warnings || [],size:e.size,mode:e.mode} : null; };
+  const procPeek = (layerId,nodeId) => { const e = procEntries.get(layerId), r = e?.rt.peek(nodeId); return r && e.size ? {...r,size:e.size} : null; };
+  const setExact = on => { exact = !!on; exactNote = ''; };
 
   let adjSnap = null;
   /* scale > 1 re-renders the vectors at screen resolution so shapes and text stay crisp when zoomed in */
@@ -309,7 +351,8 @@ function createStudioRender(vector) {
       crt(ctx,w,h);
       ctx.restore();
     }
-    return gpu?.end() ?? [];
+    const w0 = gpu?.end() ?? [];
+    return exactNote ? [...w0,exactNote] : w0;
   }
   function toSVG(doc,gpu,preview) {
     const [w,h] = dimensions(doc);
@@ -345,7 +388,7 @@ function createStudioRender(vector) {
   function rasterSignature(layer,projection) {
     const transform = JSON.stringify([layer.x,layer.y,layer.scale,layer.rotation,layer.gradient,layer.fill,
       layer.stroke,layer.strokeWidth,layer.width,layer.height,layer.shape,layer.text,layer.fontSize,
-      layer.points,layer.breaks,layer.crop,layer.type === 'procgraph' ? [liveDoc?.time,JSON.stringify(layer.graph)] : null,layer.type === 'video' ? [layer.start,layer.trim,media.video(layer)?.currentTime] : null]);
+      layer.points,layer.breaks,layer.crop,layer.type === 'procgraph' ? [liveDoc?.time,JSON.stringify(layer.graph),layerSig(layer)] : null,layer.type === 'video' ? [layer.start,layer.trim,media.video(layer)?.currentTime] : null]);
     const key = rasterKeys.get(layer);
     if (key && key.transform === transform && key.projection === projection) return key;
     const next = {projection,transform};
@@ -424,5 +467,5 @@ function createStudioRender(vector) {
   }
 
   const textObject = l => project(l)?.object || null;
-  return {media,activeAt,draw,drawLayer,toSVG,prepare,image,inside,bounds,corners,local,dimensions,center,transform,radians,pathData,vectorImage,procStatus,textObject,bumpFonts};
+  return {media,activeAt,draw,drawLayer,toSVG,prepare,image,inside,bounds,corners,local,dimensions,center,transform,radians,pathData,vectorImage,procStatus,procPeek,setExact,rasterizeLayer,layerSig,textObject,bumpFonts};
 }

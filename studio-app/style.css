@@ -601,3 +601,24 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 @media(pointer:coarse){.n0b-sw,.n0b-slider{min-height:44px}}
 .n0b-pop .pop-body{gap:10px}
 .n0b-slider input{accent-color:var(--accent)}
+
+/* graph: typed ports, compatible-port cues, selectable wires, picker rows, hints */
+.pnode .pport.mask{fill:#8fc4ff}.pnode .phead.mask{fill:#2f4258}.pwire.mask{stroke:#8fc4ff}
+.pnode .pport.ok{stroke:#7be0a0;stroke-width:3;r:8}.pnode .pport.dim{opacity:.25}.pnode .pport.armed{stroke:#fff;stroke-width:3}
+.pwire-hit{fill:none;stroke:transparent;stroke-width:18;pointer-events:stroke;cursor:pointer}
+.pwire.sel{stroke:#fff;stroke-width:3.5}.pwire.broken{stroke:#ff6b5c;stroke-dasharray:3 5}
+.pnode .plabel.opt{fill:#77756f}
+.procitem{display:flex;align-items:center;justify-content:space-between;gap:10px}.procitem small{color:#8b8c8d;font-size:10px;text-align:right}.procitem.cur{background:#34363a;outline:1px solid #ffffff30}
+.prochint{padding:6px 12px;font-size:12px;background:#2f4258;color:#dbeaff;border-bottom:1px solid #2a2b2c}.prochint[hidden]{display:none}
+.procnotice{margin:0 0 8px;padding:8px 10px;font-size:11px;line-height:1.4;border-radius:10px;background:#3a3222;color:#f1dcae}
+.procpreview{position:sticky;top:0;z-index:1}
+.procrow .muted{font-size:10px}
+.curve-box{display:grid;gap:6px;justify-items:center}.curve-tabs{display:flex;gap:4px;justify-self:stretch}
+.curve-tabs button{flex:1;min-height:36px;border-radius:8px;border:1px solid var(--hair,#ffffff1c);background:none;color:#c9c8c4;font:inherit;font-size:11px;cursor:pointer}
+.curve-tabs button[aria-pressed=true]{background:var(--accent,#e9e5db);color:#161412}.curve-tabs .curve-reset{flex:none;padding:0 10px}
+.curve-svg{width:100%;max-width:220px;aspect-ratio:1;touch-action:none;border-radius:10px;outline:none;cursor:crosshair}.curve-svg:focus-visible{outline:2px solid var(--accent,#e9e5db);outline-offset:2px}
+.curve-bg{fill:#0d0e0f;stroke:#2a2b2c}.curve-grid{stroke:#232425;stroke-width:1}.curve-grid.diag{stroke:#33353a;stroke-dasharray:3 4}
+.curve-line{fill:none;stroke-width:2;stroke-linecap:round}.curve-pt{fill:#101112;stroke:#e9e5db;stroke-width:2}.curve-pt.sel{fill:#e9e5db}
+.curve-note{margin:0;text-align:center}
+
+.procpreview{align-self:flex-start}

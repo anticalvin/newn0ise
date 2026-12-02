@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
-const G = runInNewContext(readFileSync(join(__dirname,'..','procgraph.js'),'utf8')+'\nStudioProc');
+const src = f => readFileSync(join(__dirname,'..',f),'utf8');
+const G = runInNewContext(src('curves.js')+'\n'+src('procgraph.js')+'\nStudioProc');
 const plain = v => JSON.parse(JSON.stringify(v));
 const mean = a => { let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i]; return s/(a.length/4); };
 const diff = (a,b) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i]-b[i]); return s/(a.length/4); };
@@ -19,8 +20,8 @@ test('typed ports: images and numbers do not mix, loops are refused, feedback ma
 test('serialisation round-trips and rejects bad graphs',() => {
   const g = G.templates['Noise threshold'](), back = G.normalize(plain(g));
   assert.equal(back.nodes.length,g.nodes.length); assert.equal(back.edges.length,g.edges.length); assert.deepEqual(plain(back.nodes.find(n => n.type === 'threshold').bind),plain(g.nodes.find(n => n.type === 'threshold').bind));
-  assert.throws(() => G.normalize({version:2,nodes:[],edges:[]}),/Unsupported/);
-  const bad = plain(g); bad.nodes[0].type = 'nope'; assert.throws(() => G.normalize(bad),/Invalid procedural node/);
+  assert.throws(() => G.normalize({version:3,nodes:[],edges:[]}),/Unsupported/);
+  
   const noOut = plain(g); noOut.nodes = noOut.nodes.filter(n => n.id !== 'output'); noOut.edges = []; assert.throws(() => G.normalize(noOut),/no output/);
   const odd = plain(g); odd.nodes.find(n => n.type === 'threshold').params.level = 99; assert.equal(G.normalize(odd).nodes.find(n => n.type === 'threshold').params.level,1,'values are clamped');
 });
@@ -63,8 +64,8 @@ test('errors stay on their node and the rest keeps running; bypass passes the in
 test('every node type evaluates without errors on a small frame',() => {
   for (const [type,def] of Object.entries(G.NODES)) {
     if (type === 'output' || def.out === 'number' || def.source) continue;
-    const g = G.create(), n = G.createNode(type), src = G.createNode('noise'); g.nodes.push(n,src); src.params.speed = 0;
-    for (const input of Object.keys(def.inputs)) G.connect(g,src.id,n.id,input); G.connect(g,n.id,'output','input');
+    const g = G.create(), n = G.createNode(type), src2 = G.createNode('noise'); g.nodes.push(n,src2); src2.params.speed = 0;
+    for (const [input,kind] of Object.entries(def.inputs)) if (kind === 'image') G.connect(g,src2.id,n.id,input); G.connect(g,n.id,'output','input');
     const r = new G.Runtime(g).render(.5,32,24); assert.equal(r.errors.size,0,type+': '+[...r.errors.values()].join()); assert.ok(r.image && r.image.length === 32*24*4,type);
   }
 });

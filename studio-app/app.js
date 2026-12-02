@@ -692,6 +692,9 @@
       if (a.kind === 'levels') context.append(set('black',0,254),set('gamma',.1,4),set('white',1,255));
       else if (a.kind === 'threshold') context.append(set('level',0,255));
       else if (a.kind === 'posterize') context.append(set('levels',2,32));
+      else if (a.kind === 'curves') { const host = document.createElement('div'); host.dataset.sect = 'type'; let before = null;
+        StudioCurves.editor(host,{value:a.curves,onLive:c => { if (!before) before = capture(); a.curves = c; schedule(); },onCommit:c => { a.curves = c; if (before) { finish(before); before = null; } else schedule(); contextKey = ''; }});
+        context.append(host); }
       else context.append(...lookControls(l));
     } else if (l.type !== 'crt' && l.type !== 'background') context.append(...lookControls(l));
     for (const n of context.querySelectorAll(':scope > [data-look]')) n.dataset.sect = 'effects';
@@ -1354,6 +1357,14 @@
     add('procgraph',{name:template || 'Procedural graph',graph});
     const l = visibleSelection()[0]; if (l) openProcEditor(l);
   }
+  /* the poster recipe on whatever is in the project: the first image is the photo, the first vector layer is the mask (photo -> Curves, composited through the shape; an Oscillator drives the amount) */
+  function addPosterGraph() {
+    const photo = doc.layers.find(l => l.type === 'image'), shape = doc.layers.find(l => ['path','shape','brush','text','procedure'].includes(l.type));
+    if (!photo) { notice('Add a photo first (New layer, More, Import), then try again.'); return; }
+    if (!shape) { notice('Draw a shape or path first. Its outline becomes the mask. Then try again.'); return; }
+    add('procgraph',{name:'Poster graph',graph:StudioProc.posterGraph(photo.id,shape.id)});
+    const l = visibleSelection()[0]; if (l) { if (view === 'canvas') setView('split'); else openProcEditor(l); }
+  }
   let procEditor = null;
   /* in Graph and Split view a procedural graph layer is edited right in the graph panel, in place of the effect chain */
   function syncProcEmbed() {
@@ -1366,7 +1377,8 @@
     if (!l || l.type !== 'procgraph') return;
     procEditor?.close?.();
     const ctx = {layer:l,current:() => doc.layers.find(x => x.id === l.id),begin:() => capture(),end:before => { finish(before); },live:() => schedule(),notice,close:() => { procEditor = null; syncInspector(); },
-      errors:() => R.procStatus(l.id)?.errors,preview:() => R.procStatus(l.id)?.canvas,embedded:!!host};
+      errors:() => R.procStatus(l.id)?.errors,preview:() => R.procStatus(l.id)?.canvas,embedded:!!host,
+      layers:() => doc.layers,peek:id => R.procPeek(l.id,id),status:() => R.procStatus(l.id),docSize:() => dims()};
     procEditor = StudioProcUI.open(host || $('stage'),ctx); procEditor.embedded = !!host; procEditor.layerId = l.id;
     const redraw = () => { if (procEditor) procEditor.redraw(); };
     ctx.onFrame = redraw;
@@ -2339,11 +2351,16 @@
     n0react('save');
     notice('Project downloaded.');
   }
+  let lastExport = null;   /* what the last export drew: canvas size, time, a hash of its pixels, and the size each graph layer was evaluated at */
   function renderExport() {
     finishTextEdit();
     if (frame) { cancelAnimationFrame(frame); frame = 0; }
-    forceScale = 1;                       /* exports are always artboard size */
-    renderComposition();
+    forceScale = 1;                       /* exports are always artboard size, and graph layers are evaluated at that size too (not at their preview resolution) */
+    R.setExact(true);
+    try { renderComposition(); } finally { R.setExact(false); }
+    for (const l of doc.layers) if (l.type === 'procgraph') { const w = R.procStatus(l.id)?.warnings?.[0]; if (w) { notice(w); break; } }
+    { const d = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data; let x = 2166136261; for (let i = 0; i < d.length; i++) x = Math.imul(x^d[i],16777619);
+      lastExport = {size:[canvas.width,canvas.height],time:doc.time ?? 0,hash:x>>>0,proc:doc.layers.filter(l => l.type === 'procgraph').map(l => { const st = R.procStatus(l.id); return {id:l.id,size:st?.size,mode:st?.mode}; })}; }
     setTimeout(() => { forceScale = 0; schedule(); },0);
   }
   function exportPNG() {
@@ -2485,6 +2502,7 @@
     restore({doc:next,selection:[]});
     setView('canvas');
     graph.fit();
+    if (next.notices?.length) setTimeout(() => notice(next.notices[0]+(next.notices.length > 1 ? ` (+${next.notices.length-1} more)` : '')),400);
   }
   function replaceDocument(run) {
     if (!dirty) { run(); return; }
@@ -2545,6 +2563,17 @@
   $('launchForm').onsubmit = e => { e.preventDefault(); launchProject(false); };
   $('launchDemo').onclick = () => launchProject(true);
   $('launchUpload').onclick = () => $('launchFile').click();
+  /* starter project: a photo, a Bézier shape and a graph that uses the shape as a live mask (studio-app/starter, local assets) */
+  async function openPosterStarter() {
+    try {
+      const next = normalize(await (await fetch('studio-app/starter/poster.n0studio.json')).json());
+      await R.prepare(next);
+      if (launcher.open) launcher.close();
+      useDocument(next); select([next.layers[0].id]); setView('split');
+      notice('Poster starter: edit the shape layer on Canvas and the graph follows.');
+    } catch { notice('Could not open the poster starter. Check your connection and try again.'); }
+  }
+  $('launchPoster').onclick = openPosterStarter;
   $('launchClose').onclick = () => launcher.close();
   $('resizeCustom').onclick = () => openLauncher('resize');
   launcher.addEventListener('close',() => { launchTicket++; });
@@ -2744,6 +2773,7 @@
     [`Smart snapping · ${snapping ? 'On' : 'Off'}`,() => { snapping = !snapping; notice(snapping ? 'Smart snapping on' : 'Smart snapping off'); }],
     [`15° rotation snapping · ${angular ? 'On' : 'Off'}`,() => { angular = !angular; notice(angular ? 'Rotation snapping on' : 'Rotation snapping off'); }],
     [`Return to Select after drawing · ${returnToSelect ? 'On' : 'Off'}`,() => { returnToSelect = !returnToSelect; try { localStorage.setItem('n0ise.returnToSelect',returnToSelect ? '1' : '0'); } catch {} hudKey = ''; syncHud(); notice(returnToSelect ? 'Tools return to Select after drawing.' : 'Tools stay active. Esc or V returns to Select.'); }],
+    ['Open the poster starter',() => replaceDocument(openPosterStarter)],
     [`n0body in the inspector · ${n0body?.show ? 'On' : 'Off'}`,() => { n0body?.setShow(!n0body.show); notice(n0body?.show ? 'n0body is back in the inspector.' : 'n0body hidden. Bring it back from this menu.'); }],
     ['Keyboard shortcuts',() => openShortcuts()],
     ['Keyboard and gestures',() => {
@@ -2845,10 +2875,11 @@
     menu('New layer',[
       ['Blank layer',() => add('shape',{name:'Blank layer',shape:'rectangle',width:w,height:h,x:0,y:0,strokeWidth:0})],
       ['Solid colour',() => add('shape',{name:'Solid colour',shape:'rectangle',width:w,height:h,x:0,y:0,fill:paintColor,stroke:paintColor,strokeWidth:0})],
-      ['Procedural graph…',() => menu('Procedural graph',[...Object.keys(StudioProc.templates).map(k => [k,() => addProcGraph(k)]),['Empty graph',() => addProcGraph(null)]])],
+      ['Procedural graph…',() => menu('Procedural graph',[['Mixed-media poster (photo + shape mask)',addPosterGraph],...Object.keys(StudioProc.templates).map(k => [k,() => addProcGraph(k)]),['Empty graph',() => addProcGraph(null)]])],
       ['Filter',() => addAdjustment('Filter',{kind:'look'},{preset:'film'})],
       ['Brightness / contrast',() => addAdjustment('Brightness / contrast',{kind:'look'},{brightness:110,contrast:115})],
       ['Hue / saturation',() => addAdjustment('Hue / saturation',{kind:'look'},{hue:20,saturate:130})],
+      ['Curves',() => addAdjustment('Curves',{kind:'curves',curves:StudioCurves.identity()})],
       ['Levels',() => addAdjustment('Levels',{kind:'levels',black:12,white:243,gamma:1})],
       ['Threshold',() => addAdjustment('Threshold',{kind:'threshold',level:128})],
       ['Posterize',() => addAdjustment('Posterize',{kind:'posterize',levels:5})],
@@ -3249,7 +3280,10 @@
   window.n0iseStudio = {
     get tool() { return tool; }, get selection() { return [...selection]; }, get inspectorBuilds() { return inspectorBuilds; },
     get layers() { return doc.layers.map(l => ({id:l.id,type:l.type,name:l.name})); },
-    get n0body() { return n0body; }
+    get n0body() { return n0body; },
+    layer(id) { const l = doc.layers.find(x => x.id === id); return l ? JSON.parse(JSON.stringify(l)) : null; },
+    proc(id) { const st = R.procStatus(id || doc.layers.find(x => x.type === 'procgraph')?.id); return st ? {size:st.size,mode:st.mode,errors:[...st.errors.values()],warnings:st.warnings} : null; },
+    get dims() { return dims(); }, get lastExport() { return lastExport; }
   };
 
   /* the Motion timeline (motion.js) works on this document through this small bridge */

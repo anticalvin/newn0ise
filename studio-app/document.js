@@ -185,6 +185,14 @@ const StudioDocument = (() => {
       });
       project.activeArtboard = raw.activeArtboard;
     }
+    /* graph layers read other layers by id: refuse loops, say what changed */
+    const notices = [];
+    for (const l of project.layers) if (l.type === 'procgraph') for (const r of StudioProc.refsOf(l.graph)) {
+      const n = l.graph.nodes.find(x => x.id === r.node), why = StudioProc.canReference(project.layers,l.id,r.layer);
+      if (why) { n.params[r.param] = ''; notices.push(`"${l.name}": a node no longer reads layer ${r.layer}. ${why} Pick another layer in the node's settings.`); }
+      else if (!project.layers.some(x => x.id === r.layer) && !(n.type === 'image' || n.type === 'video')) notices.push(`"${l.name}": a node points at a layer that is not in this project. Pick another layer in the node's settings.`);
+    }
+    Object.defineProperty(project,'notices',{value:[...notices,...project.layers.flatMap(l => l.type === 'procgraph' ? (l.graph.notices || []).map(x => `"${l.name}": ${x.text}`) : [])],enumerable:false,writable:true,configurable:true});
     return project;
   }
 
