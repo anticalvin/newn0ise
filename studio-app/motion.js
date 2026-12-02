@@ -144,13 +144,13 @@
   function play() {
     if (playing) return;
     if (time() >= doc().duration - 0.02) M().setTime(0);
-    playing = true;
+    playing = true; window.dispatchEvent(new CustomEvent('n0ise-motion',{detail:{playing:true}}));
     t0 = performance.now() - time() * 1000;
     q('[data-nst=play]').textContent = '❚❚'; q('[data-nst=play]').setAttribute('aria-label', 'Pause');
     raf = requestAnimationFrame(tick);
   }
   function pause() {
-    playing = false; cancelAnimationFrame(raf);
+    playing = false; cancelAnimationFrame(raf); window.dispatchEvent(new CustomEvent('n0ise-motion',{detail:{playing:false}}));
     const b = q('[data-nst=play]'); b.textContent = '▶'; b.setAttribute('aria-label', 'Play');
     if (doc()) syncVideos(time(), false);
   }

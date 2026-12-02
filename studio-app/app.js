@@ -53,6 +53,8 @@
     if (returnToSelect) setTool('select');
     else drawOverlay();
   }
+  let n0body = null;
+  const n0react = ev => n0body?.react(ev);   /* companion reacts to what you do; it never changes the document */
   let inspectorBuilds = 0;   /* debug counter: how many times the inspector DOM was rebuilt */
   let graphLayerId = null, graphPreview = null, renderWarning = '';
   const gpu = runtimeModule?.createRuntime($('spatialCanvas'),beforeRotation => {
@@ -146,6 +148,7 @@
     if (gesture) return;
     const next = stack.step(direction,capture());
     if (!next) return;
+    n0react(direction === 'redo' ? 'redo' : 'undo');
     revision++;
     dirty = true;
     restore(next);
@@ -160,6 +163,7 @@
   }
 
   function select(ids) {
+    if (!ids.length && selection.length) n0react('deselect');
     selection = ids;
     editAnchors = false;
     if (graph.selection) graph.clear();
@@ -290,6 +294,7 @@
   function deleteLayers(ids = selection) {
     const wanted = doc.layers.filter(l => ids.includes(l.id));
     if (!wanted.length) return 0;
+    n0react('delete');
     const removable = wanted.filter(l => !l.locked).map(l => l.id);
     if (!removable.length) { notice(wanted.length > 1 ? 'Those layers are locked. Unlock them before deleting.' : 'Unlock the layer before deleting it.'); return 0; }
     change(() => {
@@ -305,6 +310,7 @@
   function insert(layers) {
     graph.clear();
     doc.layers.unshift(...layers);
+    n0react('layer');
     selection = layers.map(l => l.id);
     rail = 'layers';
     editAnchors = false;
@@ -925,7 +931,7 @@
   function renderComposition() {
     const warnings = R.draw(canvas,doc,gpu,renderScale());
     const warning = warnings[0] ?? '';
-    if (warning && warning !== renderWarning) notice(warning);
+    if (warning && warning !== renderWarning) { notice(warning); n0react('warning'); }
     renderWarning = warning;
     $('stageStatus').textContent = warning ? 'RENDER NOTICE' : 'LIVE COMPOSITION';
     $('stageStatus').title = warning;
@@ -1690,6 +1696,7 @@
     }
     else if (tool === 'gradient') gesture = {...base,kind:'gradient'};
     if (gesture) {
+      n0react('gesture');
       e.preventDefault();
       try { stage.setPointerCapture(e.pointerId); } catch {}
     }
@@ -2327,6 +2334,7 @@
   function save() {
     download(new Blob([JSON.stringify(doc)],{type:'application/json'}),'n0studio.json');
     dirty = false;
+    n0react('save');
     notice('Project downloaded.');
   }
   function renderExport() {
@@ -2347,6 +2355,7 @@
     const title = doc.name;
     try {
       download(await exportPNG(),'png',title);
+      n0react('export');
       notice('PNG downloaded.');
     } catch (e) { notice(e.message); }
   }
@@ -2733,6 +2742,7 @@
     [`Smart snapping · ${snapping ? 'On' : 'Off'}`,() => { snapping = !snapping; notice(snapping ? 'Smart snapping on' : 'Smart snapping off'); }],
     [`15° rotation snapping · ${angular ? 'On' : 'Off'}`,() => { angular = !angular; notice(angular ? 'Rotation snapping on' : 'Rotation snapping off'); }],
     [`Return to Select after drawing · ${returnToSelect ? 'On' : 'Off'}`,() => { returnToSelect = !returnToSelect; try { localStorage.setItem('n0ise.returnToSelect',returnToSelect ? '1' : '0'); } catch {} hudKey = ''; syncHud(); notice(returnToSelect ? 'Tools return to Select after drawing.' : 'Tools stay active. Esc or V returns to Select.'); }],
+    [`n0body in the inspector · ${n0body?.show ? 'On' : 'Off'}`,() => { n0body?.setShow(!n0body.show); notice(n0body?.show ? 'n0body is back in the inspector.' : 'n0body hidden. Bring it back from this menu.'); }],
     ['Keyboard shortcuts',() => openShortcuts()],
     ['Keyboard and gestures',() => {
       $('modaltitle').textContent = 'Keyboard and gestures';
@@ -3230,10 +3240,14 @@
     launchProject(true);
   } else openLauncher();
 
+  /* n0body: the live window in the inspector header; it listens to the editor through n0react() only */
+  n0body = StudioN0body.mount({slot:$('n0bodySlot')});
+  window.addEventListener('n0ise-motion',e => n0react(e.detail?.playing ? 'motion' : 'motion-stop'));
   /* read-only view of the editor for tests and the n0body companion */
   window.n0iseStudio = {
     get tool() { return tool; }, get selection() { return [...selection]; }, get inspectorBuilds() { return inspectorBuilds; },
-    get layers() { return doc.layers.map(l => ({id:l.id,type:l.type,name:l.name})); }
+    get layers() { return doc.layers.map(l => ({id:l.id,type:l.type,name:l.name})); },
+    get n0body() { return n0body; }
   };
 
   /* the Motion timeline (motion.js) works on this document through this small bridge */

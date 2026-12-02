@@ -8,6 +8,7 @@ const {mkdir} = require('node:fs/promises');
 const {join} = require('node:path');
 
 const forPaint = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+const sheet = async (page,name) => { if (page.viewportSize().width < 681) { await page.locator(`.mobilebar [data-mobile=${name}]`).click(); await page.waitForTimeout(350); } };
 const bridge = page => page.evaluate(() => ({tool:window.n0iseStudio.tool,selection:window.n0iseStudio.selection,builds:window.n0iseStudio.inspectorBuilds,layers:window.n0iseStudio.layers}));
 
 async function fresh(page,url) {
@@ -34,7 +35,7 @@ const tests = {
     let s = await bridge(page);
     assert.equal(s.selection.length,1,'new object is selected');
     /* blank inspector, blank layers panel, toolbar, document bar */
-    const clicks = ['#right .inspector-scroll','#left .list','#left .footerrail','.documentbar','#tools'];
+    const clicks = page.viewportSize().width < 681 ? ['.documentbar','#tools'] : ['#right .inspector-scroll','#left .list','#left .footerrail','.documentbar','#tools'];
     for (const sel of clicks) {
       const b = await page.locator(sel).first().boundingBox();
       await page.mouse.click(b.x+b.width-3,b.y+b.height-3);
@@ -118,7 +119,7 @@ const tests = {
   async 'colour popover: drag keeps selection, one undo step, no inspector rebuild, no layout shift'(page) {
     await page.keyboard.press('r');
     await drawShape(page,[.3,.3],[.6,.6]);
-    await page.keyboard.press('v'); await page.waitForTimeout(300);
+    await page.keyboard.press('v'); await sheet(page,'right'); await page.waitForTimeout(300);
     const h0 = await page.locator('#right .inspector-scroll').evaluate(e => e.scrollHeight);
     const fillOf = () => page.evaluate(() => window.n0iseMotion.doc.layers[0].fill);
     const before = await fillOf();
@@ -143,17 +144,17 @@ const tests = {
   async 'colour popover: first outside tap closes it and nothing else happens'(page) {
     await page.keyboard.press('r');
     await drawShape(page,[.3,.3],[.5,.5]);
-    await page.keyboard.press('v');
+    await page.keyboard.press('v'); await sheet(page,'right');
     await page.locator('#right .cchip').first().click();
     await page.locator('.popover').waitFor();
     const n = (await bridge(page)).layers.length;
-    const p = await stagePoint(page,.1,.1);
+    const p = page.viewportSize().width < 681 ? {x:200,y:40} : await stagePoint(page,.1,.1);
     await page.mouse.click(p.x,p.y); await forPaint(page);
     assert.equal(await page.locator('.popover').count(),0,'closed');
     assert.equal((await bridge(page)).selection.length,1,'still selected');
     assert.equal((await bridge(page)).layers.length,n,'nothing drawn');
     /* it reopens, follows the selection to another layer, and Esc closes it */
-    await page.keyboard.press('r'); await drawShape(page,[.6,.6],[.8,.8]); await page.keyboard.press('v');
+    await sheet(page,'canvas'); await page.keyboard.press('r'); await drawShape(page,[.6,.6],[.8,.8]); await page.keyboard.press('v'); await sheet(page,'right');
     await page.locator('#right .cchip').first().click();
     const first = await page.evaluate(() => window.n0iseMotion.doc.layers[1].id);
     await page.evaluate(id => window.n0iseMotion.select([id]),first); await forPaint(page); await forPaint(page);
@@ -162,15 +163,16 @@ const tests = {
     assert.equal(await page.locator('.popover').count(),0);
   },
   async 'inspector: header, scrub, link, remembered sections'(page) {
-    await page.keyboard.press('r'); await drawShape(page,[.3,.3],[.5,.5]); await page.keyboard.press('v'); await page.waitForTimeout(300);
+    await page.keyboard.press('r'); await drawShape(page,[.3,.3],[.5,.5]); await page.keyboard.press('v'); await sheet(page,'right'); await page.waitForTimeout(300);
     assert.equal(await page.locator('#selectedName').textContent(),'Shape');
     assert.equal(await page.locator('#sDocument').evaluate(e => e.classList.contains('open')),false,'Document is collapsed while a layer is selected');
     const x0 = await page.evaluate(() => window.n0iseMotion.doc.layers[0].x);
+    await page.locator('.scrub[data-for="posX"]').scrollIntoViewIfNeeded(); await page.waitForTimeout(100);
     const lb = await page.locator('.scrub[data-for="posX"]').boundingBox();
     await page.mouse.move(lb.x+lb.width/2,lb.y+lb.height/2); await page.mouse.down();
     await page.mouse.move(lb.x+lb.width/2+40,lb.y+lb.height/2,{steps:6}); await page.mouse.up(); await forPaint(page);
     const x1 = await page.evaluate(() => window.n0iseMotion.doc.layers[0].x);
-    assert.equal(Math.round(x1-x0),40,'dragging the X label scrubs by one unit per pixel');
+    assert.equal(Math.round(x1-x0),40,'dragging the X label scrubs by one unit per pixel (got '+(x1-x0)+')');
     assert.equal(await page.locator('#posX').inputValue(),String(Math.round(x1*100)/100));
     await page.keyboard.press('Control+z'); await forPaint(page);
     assert.equal(await page.evaluate(() => window.n0iseMotion.doc.layers[0].x),x0,'one scrub is one undo step');
@@ -191,9 +193,45 @@ const tests = {
     await page.locator('#sAppearance .sect-head').click();
     assert.equal(await page.locator('#sAppearance .sect-head').getAttribute('aria-expanded'),'false');
     await page.reload(); await page.locator('#launcher').waitFor(); await page.locator('#launchCreate').click(); await forPaint(page);
-    await page.keyboard.press('r'); await drawShape(page,[.3,.3],[.5,.5]); await page.keyboard.press('v'); await page.waitForTimeout(300);
+    await page.keyboard.press('r'); await drawShape(page,[.3,.3],[.5,.5]); await page.keyboard.press('v'); await sheet(page,'right'); await page.waitForTimeout(300);
     assert.equal(await page.locator('#sAppearance .sect-head').getAttribute('aria-expanded'),'false','still collapsed after reload');
     await page.locator('#sAppearance .sect-head').click();   /* leave it open for later runs */
+  },
+  async 'n0body: mounts in the header, popover fits, mood state, pauses when hidden'(page) {
+    await sheet(page,'right');
+    assert.equal(await page.locator('.panehead .n0b-btn').count(),1,'mounted in .panehead');
+    const size = await page.locator('.n0b-btn').boundingBox();
+    assert.equal(Math.round(size.width),36);
+    await page.locator('.n0b-btn').click();
+    await page.locator('.n0b-pop').waitFor(); await page.waitForTimeout(300);
+    const vp = page.viewportSize(), b = await page.locator('.n0b-pop').boundingBox();
+    assert.ok(b.x >= 0 && b.y >= -1 && b.x+b.width <= vp.width+1 && b.y+b.height <= vp.height+1,'popover inside the viewport');
+    await page.getByRole('button',{name:'shy',exact:true}).click();
+    assert.equal(await page.evaluate(() => window.n0iseStudio.n0body.big.mood),'SHY');
+    assert.equal(await page.locator('.n0b-status').textContent(),'mood: shy');
+    await page.locator('.n0b-more').click();
+    assert.equal(await page.getByLabel('Calm mode').count(),1);
+    await page.getByLabel('Match theme').check();
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('n0ise.n0body.v1')).matchTheme),true,'persisted');
+    await page.getByLabel('Match theme').uncheck();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.n0b-pop').count(),0);
+    /* the loop stops while the tab is hidden */
+    await page.waitForTimeout(400);
+    const f0 = await page.evaluate(() => N0body.stats().frames);
+    assert.ok(f0 > 0);
+    await page.evaluate(() => { Object.defineProperty(document,'hidden',{get:() => true,configurable:true}); document.dispatchEvent(new Event('visibilitychange')); });
+    const f1 = await page.evaluate(() => N0body.stats().frames);
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => N0body.stats().frames),f1,'no frames while hidden');
+    await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(500);
+    assert.ok(await page.evaluate(() => N0body.stats().frames) > f1,'frames resume when visible');
+    /* it reacts to the work, debounced */
+    await page.evaluate(() => window.n0iseStudio.n0body.mini.setMood('IDLE'));
+    await sheet(page,'canvas');
+    await page.keyboard.press('r'); await drawShape(page,[.3,.3],[.5,.5]);
+    assert.ok(['CURIOUS','FOCUS'].includes(await page.evaluate(() => window.n0iseStudio.n0body.mini.mood)),'reacts to a new layer');
   },
   async 'empty stage click with Select deselects'(page) {
     await page.keyboard.press('r');
@@ -208,6 +246,16 @@ const tests = {
   }
 };
 
+async function runReduced(browser,url) {
+  const ctx = await browser.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce'});
+  const page = await ctx.newPage();
+  await fresh(page,url); await page.waitForTimeout(600);
+  const f = await page.evaluate(() => N0body.stats().frames); await page.waitForTimeout(500);
+  const ok = f >= 1 && f <= 4 && f === await page.evaluate(() => N0body.stats().frames);
+  console.log((ok ? '  ok   ' : '  FAIL ')+'n0body: reduced motion renders a single frame ('+f+')');
+  await ctx.close();
+  return ok;
+}
 async function run(page,url,only) {
   const results = [];
   for (const [name,fn] of Object.entries(tests)) {
@@ -218,7 +266,7 @@ async function run(page,url,only) {
   }
   return results;
 }
-module.exports = {run,tests,fresh,stagePoint,drawShape,bridge,forPaint};
+module.exports = {run,runReduced,tests,fresh,stagePoint,drawShape,bridge,forPaint};
 
 if (require.main === module) (async () => {
   const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -229,6 +277,7 @@ if (require.main === module) (async () => {
   const errors = []; page.on('pageerror',e => errors.push(e.message));
   const only = process.argv.find(a => !a.startsWith('-') && !a.endsWith('.cjs') && a !== process.argv[0]);
   const results = await run(page,url,only);
+  if (!only && !mobile && !await runReduced(browser,url)) results.push(['reduced',false]);
   await browser.close();
   if (errors.length) console.log('page errors:',errors);
   process.exitCode = results.some(r => !r[1]) || errors.length ? 1 : 0;

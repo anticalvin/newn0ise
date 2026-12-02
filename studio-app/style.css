@@ -564,3 +564,29 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 #right .chiprow{grid-template-columns:var(--ctl) minmax(0,1fr) var(--ctl)}
 #right .cchip,#right .chipsave{width:var(--ctl);height:var(--ctl);min-width:0;min-height:0}
 #right .chiprow .hex{min-height:var(--ctl)}
+
+/* ---- n0body: 36px live window in the inspector header, popover from the shared component ---- */
+.n0b-btn{position:relative;width:36px;height:36px;border-radius:50%;padding:0;border:1px solid var(--edge,#ffffff24);background:#f8f4e9;cursor:pointer;overflow:visible;display:block;box-shadow:0 1px 4px #0006}
+.n0b-btn::after{content:'';position:absolute;inset:-4px;border-radius:50%}
+.n0b-btn:hover{border-color:#ffffff66}.n0b-btn[aria-expanded=true]{outline:2px solid var(--accent);outline-offset:2px}
+.n0b-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.n0b-mini{width:100%;height:100%;border-radius:50%;display:block}
+#n0bodySlot[hidden]{display:none}
+.n0b-view{width:160px;height:160px;justify-self:center;image-rendering:pixelated;border-radius:10px;cursor:pointer;touch-action:manipulation;background:#f8f4e9}
+.n0b-chips{display:flex;flex-wrap:wrap;gap:4px}
+.n0b-chips button{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid #ffffff1c;background:none;color:#c9c8c4;font:inherit;font-size:11px;letter-spacing:.3px;cursor:pointer}
+.n0b-chips button[aria-pressed=true]{background:var(--accent);color:#161412;border-color:transparent}
+@media(pointer:coarse){.n0b-chips button{min-height:40px}}
+.n0b-row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.n0b-row .softbtn{min-height:36px;padding:0 14px}
+.n0b-status{color:#8f9093;font-size:11px;letter-spacing:.4px}
+.n0b-more{min-height:36px;background:none;border:0;border-top:1px solid #ffffff16;color:#c9c8c4;font:inherit;font-size:12px;text-align:left;padding:8px 0 0;cursor:pointer;display:flex;align-items:center;gap:8px}
+.n0b-more::before{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg)}
+.n0b-more[aria-expanded=true]::before{transform:rotate(45deg)}
+.n0b-adv{display:grid;gap:10px}.n0b-adv[hidden]{display:none}
+.n0b-slider{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px;font-size:11px;color:#98999c;min-height:32px}
+.n0b-sw{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;font-size:12px}
+.n0b-sw input{width:20px;height:20px;accent-color:var(--accent)}
+@media(pointer:coarse){.n0b-sw,.n0b-slider{min-height:44px}}
+.n0b-pop .pop-body{gap:10px}
+.n0b-slider input{accent-color:var(--accent)}
