@@ -2967,7 +2967,7 @@
     [`15° rotation snapping · ${angular ? 'On' : 'Off'}`,() => { angular = !angular; notice(angular ? 'Rotation snapping on' : 'Rotation snapping off'); }],
     [`Return to Select after drawing · ${returnToSelect ? 'On' : 'Off'}`,() => { returnToSelect = !returnToSelect; try { localStorage.setItem('n0ise.returnToSelect',returnToSelect ? '1' : '0'); } catch {} hudKey = ''; syncHud(); notice(returnToSelect ? 'Tools return to Select after drawing.' : 'Tools stay active. Esc or V returns to Select.'); }],
     ['Open the poster starter',() => replaceDocument(openPosterStarter)],
-    [`n0body in the inspector · ${n0body?.show ? 'On' : 'Off'}`,() => { n0body?.setShow(!n0body.show); notice(n0body?.show ? 'n0body is back in the inspector.' : 'n0body hidden. Bring it back from this menu.'); }],
+    [`n0body expanded · ${n0body?.show ? 'On' : 'Off'}`,() => { n0body?.setShow(!n0body.show); notice(n0body?.show ? 'n0body is back.' : 'n0body is a small circle. Tap it to bring it back.'); }],
     ['Keyboard shortcuts',() => openShortcuts()],
     ['Keyboard and gestures',() => {
       $('modaltitle').textContent = 'Keyboard and gestures';

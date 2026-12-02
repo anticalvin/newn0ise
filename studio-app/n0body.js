@@ -136,10 +136,10 @@ const N0body = (() => {
   function create(cfg) {
     const spec = specimens[cfg.specimen || 'n0body'];
     if (!spec) throw new Error('Unknown specimen: ' + cfg.specimen);
-    const canvas = cfg.canvas, size = cfg.size || 160, dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
+    const canvas = cfg.canvas, size = cfg.size || 160, dpr = Math.min(3, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
     const crop = cfg.crop || [0, 0, N, N];
     const fps = cfg.fps || (size < 100 ? 12 : 25);
-    const px = Math.max(1, Math.round(size * dpr));
+    let px = Math.max(1, Math.round(size * dpr));
     canvas.width = canvas.height = px;
     const out = canvas.getContext('2d');
     const buf = document.createElement('canvas'); buf.width = buf.height = N;
@@ -149,7 +149,14 @@ const N0body = (() => {
     const S = { mood: 'IDLE', effect: DEFAULTS.effect, t: 0, hit: 0, lookX: 0, lookY: 0, grain: DEFAULTS.grain, flow: DEFAULTS.flow, depth: DEFAULTS.depth, crt: false, reverse: false };
     const o = { calm: false, reacts: true };
     let paused = false, inView = true, last = 0, targetX = 0, targetY = 0, manual = false, lastReact = 0, lastActivity = performance.now(), revert = 0, destroyed = false, frames = 0, motionOn = false, io = null;
-    const smooth = size < 150;
+    const smooth = !cfg.crisp && size < 150;
+    /* crisp: the 160px pixel art is scaled up by a whole number with no smoothing, so every dot stays sharp; the browser only ever shrinks it slightly. Refit when the element changes size. */
+    function fit() {
+      if (!cfg.crisp) return;
+      const r = canvas.getBoundingClientRect(); if (!r.width) return;
+      const n = crop[2] * Math.max(1, Math.ceil(r.width * dpr / crop[2]));
+      if (canvas.width !== n) { canvas.width = canvas.height = n; px = n; if (!destroyed) draw(); }
+    }
 
     function blit() {
       out.imageSmoothingEnabled = smooth; out.imageSmoothingQuality = 'high';
@@ -162,7 +169,7 @@ const N0body = (() => {
       blit();
       lastMs = performance.now() - t0; frames++; totalFrames++;
     }
-    const reduced = () => !!reducedQuery?.matches;
+    const reduced = () => !cfg.ignoreReduced && !!reducedQuery?.matches;
     const calm = () => o.calm || reduced();
     const active = () => !destroyed && !paused && !docHidden && inView && !calm();
     function sync() {
@@ -230,7 +237,7 @@ const N0body = (() => {
       },
       pause() { paused = true; sync(); },
       resume() { paused = false; sync(); if (calm()) still(); },
-      destroy() { destroyed = true; clearTimeout(revert); live.delete(api); all.delete(api); io?.disconnect(); listen([...all].some(b => live.has(b))); },
+      destroy() { destroyed = true; clearTimeout(revert); live.delete(api); all.delete(api); io?.disconnect(); ro?.disconnect(); listen([...all].some(b => live.has(b))); },
       react,
       get mood() { return S.mood; }, get options() { return { ...S, ...o }; },
       get running() { return live.has(api); }, get frames() { return frames; },
@@ -244,8 +251,9 @@ const N0body = (() => {
       io = new IntersectionObserver(entries => { inView = entries[entries.length - 1].isIntersecting; sync(); if (inView && !active()) still(); }, { threshold: 0.01 });
       io.observe(canvas);
     }
+    let ro = null; if (cfg.crisp && typeof ResizeObserver === 'function') { ro = new ResizeObserver(fit); ro.observe(canvas); }
     if (cfg.options) { api.setOptions(cfg.options); } else sync();
-    draw();
+    fit(); draw();
     return api;
   }
 

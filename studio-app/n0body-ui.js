@@ -17,21 +17,35 @@ const StudioN0body = (() => {
     const say = el('div', 'n0b-say', 'Watching.'); say.setAttribute('role', 'status'); say.setAttribute('aria-live', 'polite');
     const mood = el('div', 'n0b-mood', 'idle');
     const btns = el('div', 'n0b-actions');
+    const pauseB = el('button', 'n0b-gear', 'Pause'); pauseB.type = 'button'; pauseB.setAttribute('aria-pressed', 'false');
+    const hideB = el('button', 'n0b-gear', 'Hide'); hideB.type = 'button'; hideB.title = 'Shrink n0body to a small circle';
     const more = el('button', 'n0b-gear', 'Settings'); more.type = 'button'; more.setAttribute('aria-haspopup', 'dialog'); more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-label', 'n0body settings');
-    btns.append(more); side.append(mood, say, btns);
-    slot.append(frame, side);
+    btns.append(pauseB, hideB, more); side.append(mood, say, btns);
+    const dot = el('button', 'n0b-dot'); dot.type = 'button'; dot.setAttribute('aria-label', 'Show n0body'); dot.title = 'Bring n0body back';
+    const tinyC = el('canvas', 'n0b-tiny'); tinyC.setAttribute('aria-hidden', 'true'); dot.append(tinyC);
+    slot.append(frame, side, dot);
     const btn = more;
     const optionsOf = () => ({ effect: prefs.effect, grain: prefs.grain, flow: prefs.flow, depth: prefs.depth, crt: prefs.crt, reverse: prefs.reverse || (prefs.matchTheme && (theme ? theme() === 'dark' : true)), calm: prefs.calm, reacts: prefs.reacts });
     let pop = null, chipsUpdate = () => {}, sayT = 0;
-    const small = N0body.create({ canvas: mini, size: 112, options: optionsOf(), fps: 20,
+    const small = N0body.create({ canvas: mini, size: 200, crisp: true, ignoreReduced: true, options: optionsOf(), fps: 30,
       onMood: m => { mood.textContent = m.toLowerCase(); chipsUpdate(m); },
       onNote: t => { say.textContent = t; say.classList.remove('fresh'); void say.offsetWidth; say.classList.add('fresh'); clearTimeout(sayT); sayT = setTimeout(() => { say.textContent = 'Watching.'; }, 6000); } });
-    if (prefs.paused) small.pause();
+    /* the collapsed circle is a second, live n0body (same look, cropped to the face) */
+    const tiny = N0body.create({ canvas: tinyC, size: 36, crop: [22, 14, 116, 116], crisp: true, ignoreReduced: true, options: optionsOf(), fps: 24 });
     frame.onclick = () => small.poke();
-    const bodies = () => [small];
-    const apply = () => { save(); small.setOptions(optionsOf()); };
-    const setShow = on => { prefs.show = on; save(); slot.hidden = !on; if (!on) { pop?.close(); small.pause(); } else if (!prefs.paused) small.resume(); };
-    slot.hidden = !prefs.show;
+    dot.onclick = () => setShow(true);
+    const apply = () => { save(); small.setOptions(optionsOf()); tiny.setOptions(optionsOf()); };
+    /* animate constantly unless paused: only the visible body runs */
+    const run = () => {
+      pauseB.textContent = prefs.paused ? 'Play' : 'Pause'; pauseB.setAttribute('aria-pressed', String(!!prefs.paused));
+      const a = prefs.show ? small : tiny, b = prefs.show ? tiny : small;
+      b.pause(); if (prefs.paused) a.pause(); else a.resume(); a.redraw();
+    };
+    const setPaused = on => { prefs.paused = on; save(); run(); };
+    function setShow(on) { prefs.show = on; save(); slot.classList.toggle('collapsed', !on); if (!on) pop?.close(); run(); }
+    pauseB.onclick = () => setPaused(!prefs.paused);
+    hideB.onclick = () => setShow(false);
+    slot.classList.toggle('collapsed', !prefs.show); run();
 
     function openPop() {
       pop = StudioPopover.open({ anchor: btn, label: 'n0body settings', className: 'n0b-pop', width: 248, onClose: () => { pop = null; chipsUpdate = () => {}; } });
@@ -61,10 +75,10 @@ const StudioN0body = (() => {
         c.onchange = () => { prefs[key] = c.checked; if (key === 'show') setShow(c.checked); else apply(); }; l.append(el('span', '', name), c); adv.append(l); return c; };
       sw('CRT display', 'crt'); sw('Reverse ink', 'reverse'); sw('Match theme', 'matchTheme', 'Light ink on the dark interface');
       sw('Reacts to my work', 'reacts', 'Moods follow what you do: new layer, save, undo, delete…'); sw('Calm mode', 'calm', 'No animation. One still frame per change.');
-      sw('Show in inspector', 'show', 'Hide the widget. Bring it back from the Studio menu.');
+      sw('Expanded', 'show', 'Off shrinks n0body to a small circle. Tap the circle to bring it back.');
       const acts = el('div', 'n0b-row');
       const pauseBtn = el('button', 'softbtn', prefs.paused ? 'Play' : 'Pause'); pauseBtn.type = 'button';
-      pauseBtn.onclick = () => { prefs.paused = !prefs.paused; save(); prefs.paused ? small.pause() : small.resume(); pauseBtn.textContent = prefs.paused ? 'Play' : 'Pause'; };
+      pauseBtn.onclick = () => { setPaused(!prefs.paused); pauseBtn.textContent = prefs.paused ? 'Play' : 'Pause'; };
       const png = el('button', 'softbtn', 'Save PNG'); png.type = 'button'; png.onclick = () => small.save();
       acts.append(pauseBtn, png); adv.append(acts);
       body.append(moods, row, more2, adv);
@@ -72,11 +86,11 @@ const StudioN0body = (() => {
     }
     btn.onclick = () => { if (pop && StudioPopover.current === pop) pop.close(true); else openPop(); };
     const api = {
-      react: (ev, note) => small.react(ev, note),
+      react: (ev, note) => { small.react(ev, note); tiny.react(ev, note); },
       get prefs() { return prefs; },
       get show() { return prefs.show; }, setShow,
-      get mini() { return small; }, get big() { return small; }, get button() { return btn; }, get frame() { return frame; },
-      destroy() { pop?.close(); small.destroy(); slot.textContent = ''; }
+      get tiny() { return tiny; }, get dot() { return dot; }, get mini() { return small; }, get big() { return small; }, get button() { return btn; }, get frame() { return frame; },
+      destroy() { pop?.close(); small.destroy(); tiny.destroy(); slot.textContent = ''; }
     };
     return api;
   }

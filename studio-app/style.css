@@ -579,16 +579,22 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 /* ---- n0body: 36px live window in the inspector header, popover from the shared component ---- */
 .n0b-dock{flex:none;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2);padding:var(--s2) var(--s3);border-bottom:1px solid var(--hair);justify-items:stretch}
 .n0b-dock[hidden]{display:none}
+.n0b-dock.collapsed{padding:var(--s1,4px) var(--s3);justify-items:start}
+.n0b-dock.collapsed>.n0b-btn,.n0b-dock.collapsed>.n0b-side{display:none}
+.n0b-dot{display:none;width:44px;height:44px;border-radius:50%;padding:0;border:1px solid var(--hair);background:#f8f4e9;cursor:pointer;overflow:hidden;place-items:center}
+.n0b-dock.collapsed>.n0b-dot{display:grid}
+.n0b-dot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.n0b-tiny{width:36px;height:36px;display:block}
 .n0b-btn{position:relative;width:100%;max-width:200px;aspect-ratio:1/1;justify-self:center;border-radius:var(--r-m,14px);padding:0;border:1px solid var(--hair);background:#f8f4e9;cursor:pointer;overflow:hidden;display:block}
 .n0b-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .n0b-mini{width:100%;height:100%;display:block}
-.n0b-side{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:var(--s2);align-items:center}
+.n0b-side{display:grid;grid-template-columns:minmax(0,1fr);column-gap:var(--s2);align-items:center}
 .n0b-mood{grid-column:1;font-size:var(--t-s,11px);letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
 .n0b-say{grid-column:1;font-size:var(--t-m,13px);line-height:1.3;color:var(--ink);min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .n0b-say.fresh{animation:n0bsay .35s ease-out}
 @keyframes n0bsay{from{opacity:.2;transform:translateY(3px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.n0b-say.fresh{animation:none}}
-.n0b-actions{grid-column:2;grid-row:1/3}
+.n0b-actions{grid-column:1;display:flex;flex-wrap:wrap;gap:6px}
 .n0b-gear{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--hair);background:none;color:#c9c8c4;font:inherit;font-size:12px;cursor:pointer}
 .n0b-gear:hover{background:var(--row-hover)}.n0b-gear[aria-expanded=true]{background:var(--row-active)}
 .n0b-gear:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
