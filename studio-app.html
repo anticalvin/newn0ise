@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="studio-app/motion.css">
   <script defer src="studio-app/vendor/fabric.js"></script>
   <script defer src="studio-app/graph-model.js"></script>
+  <script defer src="studio-app/curves.js"></script>
   <script defer src="studio-app/looks.js"></script>
   <script defer src="studio-app/lutlib.js"></script>
   <script defer src="studio-app/document.js"></script>
@@ -110,8 +111,8 @@
           <button class="phbtn" id="phLock" type="button" aria-label="Lock layer" aria-pressed="false" title="Lock layer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
           <button class="phbtn" id="phVis" type="button" aria-label="Hide layer" aria-pressed="true" title="Hide layer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
         </span>
-        <span class="ph-n0body" id="n0bodySlot"></span>
       </div>
+      <div class="n0b-dock" id="n0bodySlot"></div>
       <div class="inspector-scroll" id="inspScroll">
         <section class="sect" data-sect="appearance" id="sAppearance" hidden>
           <button class="sect-head" type="button" aria-expanded="true" aria-controls="bAppearance"><i aria-hidden="true"></i>Appearance</button>
@@ -184,6 +185,7 @@
       <p id="launchStatus" role="status"></p>
       <button class="primary launch-create" id="launchCreate">Blank canvas <span aria-hidden="true">↗</span></button>
       <button class="softbtn launch-upload" type="button" id="launchUpload">Upload image or project <span aria-hidden="true">↑</span></button>
+      <button class="softbtn launch-upload" type="button" id="launchPoster">Open the poster starter <span aria-hidden="true">◐</span></button>
     </form>
   </div>
   <button class="launch-demo" id="launchDemo" type="button">

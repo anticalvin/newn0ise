@@ -197,12 +197,14 @@ const tests = {
     assert.equal(await page.locator('#sAppearance .sect-head').getAttribute('aria-expanded'),'false','still collapsed after reload');
     await page.locator('#sAppearance .sect-head').click();   /* leave it open for later runs */
   },
-  async 'n0body: mounts in the header, popover fits, mood state, pauses when hidden'(page) {
+  async 'n0body: square dock at the top of the inspector, popover fits, watches and restates your work'(page) {
     await sheet(page,'right');
-    assert.equal(await page.locator('.panehead .n0b-btn').count(),1,'mounted in .panehead');
-    const size = await page.locator('.n0b-btn').boundingBox();
-    assert.equal(Math.round(size.width),36);
-    await page.locator('.n0b-btn').click();
+    assert.equal(await page.locator('#right .n0b-dock .n0b-btn').count(),1,'mounted as a dock in the inspector');
+    const sq = await page.locator('.n0b-btn').boundingBox();
+    assert.ok(Math.abs(sq.width-sq.height) < 1 && sq.width >= 80,'square, not a small circle ('+sq.width+'x'+sq.height+')');
+    const head = await page.locator('#inspHead').boundingBox();
+    assert.ok(sq.y >= head.y+head.height-1 && sq.y < head.y+head.height+40,'directly under the inspector header');
+    await page.locator('.n0b-gear').click();
     await page.locator('.n0b-pop').waitFor(); await page.waitForTimeout(300);
     const vp = page.viewportSize(), b = await page.locator('.n0b-pop').boundingBox();
     assert.ok(b.x >= 0 && b.y >= -1 && b.x+b.width <= vp.width+1 && b.y+b.height <= vp.height+1,'popover inside the viewport');
@@ -216,6 +218,7 @@ const tests = {
     await page.getByLabel('Match theme').uncheck();
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.n0b-pop').count(),0);
+    await page.evaluate(() => window.n0iseStudio.n0body.mini.setMood('IDLE'));
     /* the loop stops while the tab is hidden */
     await page.waitForTimeout(400);
     const f0 = await page.evaluate(() => N0body.stats().frames);
@@ -227,11 +230,17 @@ const tests = {
     await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
     await page.waitForTimeout(500);
     assert.ok(await page.evaluate(() => N0body.stats().frames) > f1,'frames resume when visible');
-    /* it reacts to the work, debounced */
-    await page.evaluate(() => window.n0iseStudio.n0body.mini.setMood('IDLE'));
+    /* it watches and restates */
     await sheet(page,'canvas');
     await page.keyboard.press('r'); await drawShape(page,[.3,.3],[.5,.5]);
     assert.ok(['CURIOUS','FOCUS'].includes(await page.evaluate(() => window.n0iseStudio.n0body.mini.mood)),'reacts to a new layer');
+    await sheet(page,'right');
+    const said = async () => (await page.locator('.n0b-say').textContent()).trim();
+    assert.match(await said(),/layer|Looking|Switching|tool/i,'restates the layer it just saw: '+await said());
+    await page.waitForTimeout(800);
+    await page.keyboard.press('v'); await sheet(page,'canvas'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    await sheet(page,'right');
+    assert.ok((await said()) !== 'Watching.','caption follows tool and selection changes: '+await said());
   },
   async 'empty stage click with Select deselects'(page) {
     await page.keyboard.press('r');

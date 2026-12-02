@@ -5,6 +5,9 @@
    - Evaluation is demand driven from the output node, in dependency order. Each node caches its result; it is reused until a parameter, a bound number or an input changes.
      Nodes that depend on time (noise speed, time, LFO, video, feedback...) are marked dynamic and re-evaluate every frame, and so do the nodes downstream of them.
    - Feedback is a one-frame delay, not a cycle: its output is the previous frame stored inside the node, so a graph may loop back through it.
+   - Ports are typed: 'image' (RGBA pixels), 'mask' (one 8-bit coverage plane) and 'number'. A vector layer becomes a mask only through the explicit "Layer to mask" node, which rasterises it at the evaluation size.
+   - A node may reference a layer by its stable id (Layer output, Layer to mask, Image input). References to other graph layers are checked for cycles (layerCycle, canReference) and guarded again at render time.
+   - Version 2 adds mask ports, layer references, Curves and Composite, and a graph seed. Version 1 graphs load unchanged. Nodes this build does not know are kept in graph.extra and written back untouched, with an actionable notice in graph.notices.
    - Errors are kept per node; a failing node outputs nothing and the rest of the graph keeps running. */
 const StudioProc = (() => {
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
@@ -19,6 +22,15 @@ const StudioProc = (() => {
   const hexRGB = c => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c)); const n = m ? parseInt(m[1],16) : 0xffffff; return [n>>16&255,n>>8&255,n&255]; };
   const frame = (w,h) => new Uint8ClampedArray(w*h*4);
   const luma = (r,g,b) => (.299*r+.587*g+.114*b)/255;
+  /* two box passes ≈ gaussian, on one 8-bit plane */
+  function blurPlane(src,w,h,r) {
+    let a = Float32Array.from(src),b = new Float32Array(src.length),n = 2*r+1;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < h; y++) { let s = 0; const row = y*w; for (let x = -r; x <= r; x++) s += a[row+clamp(x,0,w-1)]; for (let x = 0; x < w; x++) { b[row+x] = s/n; s += a[row+clamp(x+r+1,0,w-1)]-a[row+clamp(x-r,0,w-1)]; } }
+      for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += b[clamp(y,0,h-1)*w+x]; for (let y = 0; y < h; y++) { a[y*w+x] = s/n; s += b[clamp(y+r+1,0,h-1)*w+x]-b[clamp(y-r,0,h-1)*w+x]; } }
+    }
+    return Uint8ClampedArray.from(a);
+  }
 
   /* ---- number sources ---- */
   function keyframes(text) {
@@ -47,13 +59,16 @@ const StudioProc = (() => {
     sel: (k,label,opts,def) => ({k,label,opts,def,t:'sel'}),
     col: (k,label,def) => ({k,label,def,t:'col'}),
     txt: (k,label,def) => ({k,label,def,t:'txt'}),
-    bool: (k,label,def) => ({k,label,def,t:'bool'})
+    bool: (k,label,def) => ({k,label,def,t:'bool'}),
+    layer: (k,label,kinds) => ({k,label,def:'',t:'layer',kinds}),
+    curve: (k,label) => ({k,label,def:() => StudioCurves.identity(),t:'curve'})
   };
+  const LAYER_KINDS = {image:['image'],video:['video'],raster:['image','video','shape','path','brush','text','procedure','gradient','procgraph','background'],mask:['shape','path','brush','text','procedure','image','gradient']};
   const NODES = {
     time: N('Time','Modulation',{},[P.num('scale','Speed',-8,8,1),P.num('offset','Offset',-100,100,0,.1),P.num('wrap','Wrap at (s, 0 = never)',0,60,0,.5)],{out:'number',dynamic:true,
       value:(c) => { let v = c.t*c.p.scale+c.p.offset; if (c.p.wrap > 0) v = ((v%c.p.wrap)+c.p.wrap)%c.p.wrap/c.p.wrap; return v; }}),
     lfo: N('Oscillator','Modulation',{},[P.sel('shape','Shape',['sine','triangle','saw','square','noise'],'sine'),P.num('freq','Frequency (Hz)',.05,8,.5,.05),P.num('phase','Phase',0,1,0),P.num('amp','Amount',0,1,.5),P.num('offset','Centre',0,1,.5)],{out:'number',dynamic:true,
-      value:(c) => clamp(c.p.offset+(wave(c.p.shape,c.t*c.p.freq+c.p.phase,c.p.seed|0)-.5)*2*c.p.amp,0,1)}),
+      value:(c) => clamp(c.p.offset+(wave(c.p.shape,c.t*c.p.freq+c.p.phase,(c.p.seed|0)+(c.seed|0))-.5)*2*c.p.amp,0,1)}),
     keyframe: N('Keyframes','Modulation',{},[P.txt('points','Time:value pairs','0:0, 2:1, 4:0'),P.bool('smooth','Smooth',true),P.bool('loop','Loop',true)],{out:'number',dynamic:true,
       value:(c) => sampleKeys(keyframes(c.p.points),c.t,c.p.smooth,c.p.loop)}),
     map: N('Remap','Modulation',{input:'number'},[P.num('inMin','In min',-10,10,0),P.num('inMax','In max',-10,10,1),P.num('outMin','Out min',-10,10,0),P.num('outMax','Out max',-10,10,1),P.bool('clamp','Clamp',true)],{out:'number',
@@ -65,7 +80,7 @@ const StudioProc = (() => {
       dynamicIf:p => p.speed > 0,run:(c) => {
         const {w,h,p} = c,o = frame(w,h),z = c.t*p.speed,oct = Math.round(p.octaves),sc = p.scale/Math.max(w,h);
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-          let v = 0,a = .5,f = 1,s = 0; for (let k = 0; k < oct; k++) { v += a*vnoise(x*sc*f,y*sc*f,z*f,p.seed+k*17); s += a; a *= .5; f *= 2; }
+          let v = 0,a = .5,f = 1,s = 0; for (let k = 0; k < oct; k++) { v += a*vnoise(x*sc*f,y*sc*f,z*f,p.seed+c.seed+k*17); s += a; a *= .5; f *= 2; }
           v = clamp((v/s-.5)*p.contrast+.5,0,1)*255; const i = (y*w+x)*4; o[i] = o[i+1] = o[i+2] = v; o[i+3] = 255;
         }
         return o; }}),
@@ -162,17 +177,36 @@ const StudioProc = (() => {
           o[i] = Math.max(pr,cr*p.mix+pr*(1-p.mix)); o[i+1] = Math.max(pg,cg*p.mix+pg*(1-p.mix)); o[i+2] = Math.max(pb,cb*p.mix+pb*(1-p.mix)); o[i+3] = 255;
         }
         return o; }}),
+    layer: N('Layer output','Input',{},[P.layer('layer','Layer','raster'),P.sel('fit','Fit',['stretch','cover','contain'],'stretch')],{out:'image',dynamic:false,source:'render',missing:'Pick a layer for this node.'}),
+    layermask: N('Layer to mask','Mask',{},[P.layer('layer','Layer (rasterised to a mask)','mask'),P.sel('fit','Mask from',['alpha','luma'],'alpha'),P.num('feather','Feather (% of short side)',0,10,0,.1),P.bool('invert','Invert',false)],{out:'mask',dynamic:false,source:'mask',missing:'Pick the layer whose shape becomes the mask.',
+      post:(c,plane) => { const {w,h,p} = c; let m = plane; const r = Math.round(p.feather/100*Math.min(w,h)); if (r >= 1) m = blurPlane(m,w,h,r); if (p.invert) { m = new Uint8ClampedArray(m); for (let i = 0; i < m.length; i++) m[i] = 255-m[i]; } return m; }}),
+    curves: N('Curves','Modify',{input:'image'},[P.curve('curve','Curve'),P.num('amount','Amount',0,1,1)],{out:'image',
+      run:(c) => { const {w,h,p} = c,src = c.img.input; if (!src) return frame(w,h); const o = StudioCurves.apply(src,p.curve); if (p.amount >= 1) return o; for (let i = 0; i < o.length; i += 4) for (let k = 0; k < 3; k++) o[i+k] = lerp(src[i+k],o[i+k],p.amount); return o; }}),
+    composite: N('Composite','Combine',{base:'image',top:'image',mask:'mask'},[P.sel('mode','Mode',['normal','add','multiply','screen','difference','overlay'],'normal'),P.num('amount','Amount',0,1,1)],{out:'image',optional:['mask'],
+      run:(c) => {
+        const {w,h,p} = c,A = c.img.base,B = c.img.top,M = c.mask.mask; if (!A && !B) return frame(w,h); if (!B) return new Uint8ClampedArray(A); const o = frame(w,h);
+        for (let i = 0,j = 0; i < w*h*4; i += 4,j++) {
+          const as = B[i+3]/255*p.amount*(M ? M[j]/255 : 1), ab = A ? A[i+3]/255 : 0, ar = as+ab*(1-as);
+          if (ar <= 0) continue;
+          for (let ch = 0; ch < 3; ch++) {
+            const cb = A ? A[i+ch]/255 : 0, cs = B[i+ch]/255; let v;
+            switch (p.mode) { case 'add': v = Math.min(1,cb+cs); break; case 'multiply': v = cb*cs; break; case 'screen': v = 1-(1-cb)*(1-cs); break; case 'difference': v = Math.abs(cb-cs); break; case 'overlay': v = cb < .5 ? 2*cb*cs : 1-2*(1-cb)*(1-cs); break; default: v = cs; }
+            o[i+ch] = ((1-as)*ab*cb+as*((1-ab)*cs+ab*v))/ar*255;
+          }
+          o[i+3] = ar*255;
+        }
+        return o; }}),
     output: N('Output','Output',{input:'image'},[],{out:null})
   };
   const groups = () => { const g = {}; for (const [id,d] of Object.entries(NODES)) if (id !== 'output') (g[d.group] ||= []).push(id); return g; };
-  const defaults = type => Object.fromEntries((NODES[type]?.params || []).map(p => [p.k,p.def]));
+  const defaults = type => Object.fromEntries((NODES[type]?.params || []).map(p => [p.k,typeof p.def === 'function' ? p.def() : p.def]));
   const isNum = type => NODES[type]?.out === 'number';
 
   /* ---- graph model ---- */
   let counter = 0;
   const uid = type => type+'_'+(++counter).toString(36)+Math.floor(Math.random()*1296).toString(36);
   function createNode(type,x = 0,y = 0,id) { if (!NODES[type]) throw Error('Unknown node type: '+type); return {id:id || uid(type),type,x,y,params:defaults(type),bind:{},bypass:false}; }
-  function create() { return {version:1,res:480,nodes:[createNode('output',520,120,'output')],edges:[]}; }
+  function create() { return {version:2,res:480,seed:0,nodes:[createNode('output',520,120,'output')],edges:[]}; }
   /* is there a path from `from` to `to`? Feedback inputs are one-frame delays, so they never count as dependencies */
   function reaches(g,from,to) {
     const nodes = new Map(g.nodes.map(n => [n.id,n])), seen = new Set(), stack = [from];
@@ -181,12 +215,13 @@ const StudioProc = (() => {
       for (const n of g.nodes) if (Object.values(n.bind || {}).includes(id) && !seen.has(n.id)) stack.push(n.id); }
     return false;
   }
+  const ART = {image:'an image',mask:'a mask',number:'a number'};
   function connection(g,from,to,input) {
     const a = g.nodes.find(n => n.id === from),b = g.nodes.find(n => n.id === to);
     if (!a || !b) return 'Both nodes must exist.'; if (from === to && b.type !== 'feedback') return 'A node cannot connect to itself.';
     const out = NODES[a.type].out,want = NODES[b.type].inputs[input];
     if (!out) return 'The output node has nothing to connect from.'; if (!want) return 'That input does not exist.';
-    if (out !== want) return want === 'image' ? 'This input needs an image, not a number.' : 'This input needs a number, not an image.';
+    if (out !== want) return `This input needs ${ART[want]}, not ${ART[out]}.`;
     if (b.type !== 'feedback' && reaches(g,to,from)) return 'That would create a loop. Use a Feedback node to loop back one frame at a time.';
     return null;
   }
@@ -203,19 +238,62 @@ const StudioProc = (() => {
     g.nodes = g.nodes.filter(n => n.id !== id);
     g.edges = g.edges.filter(e => e.from !== id && e.to !== id); for (const n of g.nodes) for (const [k,v] of Object.entries(n.bind || {})) if (v === id) delete n.bind[k];
   }
+  /* Version 1 and 2 load. Unknown node types and unknown parameters are kept (graph.extra, node.unknown) and written back unchanged;
+     graph.notices says what was kept and what to do about it. Notices are not serialised. */
   function normalize(raw) {
-    if (!raw || raw.version !== 1 || !Array.isArray(raw.nodes) || !Array.isArray(raw.edges) || raw.nodes.length > 96 || raw.edges.length > 256) throw Error('Unsupported procedural graph.');
-    const g = {version:1,res:[240,360,480,720].includes(raw.res) ? raw.res : 480,nodes:[],edges:[]},ids = new Set();
-    for (const n of raw.nodes) {
-      if (!n || typeof n.id !== 'string' || !n.id || ids.has(n.id) || !NODES[n.type]) throw Error('Invalid procedural node.'); ids.add(n.id);
+    if (!raw || (raw.version !== 1 && raw.version !== 2) || !Array.isArray(raw.nodes) || !Array.isArray(raw.edges) || raw.nodes.length > 96 || raw.edges.length > 256) throw Error('Unsupported procedural graph.');
+    const g = {version:2,res:[240,360,480,720].includes(raw.res) ? raw.res : 480,seed:Number.isFinite(raw.seed) ? clamp(Math.round(raw.seed),0,9999) : 0,nodes:[],edges:[]},ids = new Set(),notices = [];
+    const extra = {nodes:[],edges:[],binds:[]}, unknownIds = new Set();
+    const rawNodes = [...raw.nodes,...(Array.isArray(raw.extra?.nodes) ? raw.extra.nodes : [])];
+    for (const n of rawNodes) {
+      if (!n || typeof n.id !== 'string' || !n.id || ids.has(n.id)) throw Error('Invalid procedural node.'); ids.add(n.id);
+      if (!NODES[n.type]) { extra.nodes.push(JSON.parse(JSON.stringify(n))); unknownIds.add(n.id); notices.push({code:'unknown-node',node:n.id,text:`"${String(n.type).slice(0,40)}" is not available in this version of Studio. It is kept and saved unchanged. Update Studio to use it, or delete the node.`}); continue; }
       const node = createNode(n.type,Number.isFinite(n.x) ? n.x : 0,Number.isFinite(n.y) ? n.y : 0,n.id);
-      for (const def of NODES[n.type].params) { const v = n.params?.[def.k]; if (def.t === 'num' && Number.isFinite(v)) node.params[def.k] = clamp(v,def.min,def.max); else if (def.t === 'sel' && def.opts.includes(v)) node.params[def.k] = v; else if (def.t === 'col' && /^#[0-9a-f]{6}$/i.test(v)) node.params[def.k] = v.toLowerCase(); else if (def.t === 'txt' && typeof v === 'string') node.params[def.k] = v.slice(0,400); else if (def.t === 'bool' && typeof v === 'boolean') node.params[def.k] = v; }
+      const known = new Set(NODES[n.type].params.map(d => d.k)), keep = (n.unknown && typeof n.unknown === 'object' && !Array.isArray(n.unknown)) ? JSON.parse(JSON.stringify(n.unknown)) : {};
+      for (const k of Object.keys(n.params || {})) if (!known.has(k)) keep[k] = n.params[k];
+      if (Object.keys(keep).length) { node.unknown = keep; notices.push({code:'unknown-param',node:n.id,text:`${NODES[n.type].label} has settings from a newer version (${Object.keys(keep).join(', ')}). They are kept and saved unchanged.`}); }
+      for (const def of NODES[n.type].params) { const v = n.params?.[def.k]; if (def.t === 'num' && Number.isFinite(v)) node.params[def.k] = clamp(v,def.min,def.max); else if (def.t === 'sel' && def.opts.includes(v)) node.params[def.k] = v; else if (def.t === 'col' && /^#[0-9a-f]{6}$/i.test(v)) node.params[def.k] = v.toLowerCase(); else if (def.t === 'txt' && typeof v === 'string') node.params[def.k] = v.slice(0,400); else if (def.t === 'bool' && typeof v === 'boolean') node.params[def.k] = v; else if (def.t === 'layer' && typeof v === 'string') node.params[def.k] = v.slice(0,80); else if (def.t === 'curve' && v && typeof v === 'object') node.params[def.k] = StudioCurves.normalize(v); }
       node.bypass = n.bypass === true; g.nodes.push(node);
     }
     if (!g.nodes.some(n => n.id === 'output' && n.type === 'output')) throw Error('This graph has no output node.');
-    for (const e of raw.edges) { if (!e || !ids.has(e.from) || !ids.has(e.to) || typeof e.in !== 'string') throw Error('Invalid procedural connection.'); const err = connect(g,e.from,e.to,e.in); if (err) throw Error(err); }
-    for (const n of raw.nodes) for (const [k,v] of Object.entries(n.bind || {})) { if (ids.has(v)) { const err = bind(g,v,n.id,k); if (err) throw Error(err); } }
+    const rawEdges = [...raw.edges,...(Array.isArray(raw.extra?.edges) ? raw.extra.edges : [])];
+    for (const e of rawEdges) {
+      if (!e || !ids.has(e.from) || !ids.has(e.to) || typeof e.in !== 'string') throw Error('Invalid procedural connection.');
+      if (unknownIds.has(e.from) || unknownIds.has(e.to)) { extra.edges.push({...e}); continue; }
+      const err = connect(g,e.from,e.to,e.in); if (err) throw Error(err);
+    }
+    const binds = [];
+    for (const n of rawNodes) if (NODES[n.type]) for (const [k,v] of Object.entries(n.bind || {})) binds.push({to:n.id,param:k,from:v});
+    for (const b of (Array.isArray(raw.extra?.binds) ? raw.extra.binds : [])) binds.push(b);
+    for (const b of binds) {
+      if (!ids.has(b.from) || !ids.has(b.to)) continue;
+      if (unknownIds.has(b.from)) { extra.binds.push({...b}); continue; }
+      const err = bind(g,b.from,b.to,b.param); if (err) throw Error(err);
+    }
+    if (extra.nodes.length || extra.edges.length || extra.binds.length) g.extra = extra;
+    Object.defineProperty(g,'notices',{value:notices,enumerable:false,writable:true,configurable:true});
     return g;
+  }
+
+  /* ---- layer references: stable ids, checked across layers ---- */
+  const refsOf = g => g.nodes.flatMap(n => (NODES[n.type]?.params || []).filter(d => d.t === 'layer' && n.params[d.k]).map(d => ({node:n.id,param:d.k,layer:n.params[d.k]}))).concat(g.nodes.filter(n => n.type === 'image' || n.type === 'video').filter(n => n.params.layer).map(n => ({node:n.id,param:'layer',layer:n.params.layer})));
+  /* graph layers that read this layer's output (directly): used to stop a graph from reading itself back */
+  const depsOf = (layers,id) => { const l = layers.find(x => x.id === id); return l?.type === 'procgraph' && l.graph ? [...new Set(refsOf(l.graph).map(r => r.layer))] : []; };
+  function layerCycle(layers,from = null) {
+    const state = new Map(), path = [];
+    const visit = id => { if (state.get(id) === 2) return null; if (state.get(id) === 1) return path.slice(path.indexOf(id)).concat(id);
+      state.set(id,1); path.push(id); for (const d of depsOf(layers,id)) { const c = visit(d); if (c) return c; } path.pop(); state.set(id,2); return null; };
+    if (from) return visit(from);
+    for (const l of layers) { const c = visit(l.id); if (c) return c; }
+    return null;
+  }
+  /* may graph layer `fromId` read layer `targetId`? Returns an error sentence, or null. */
+  function canReference(layers,fromId,targetId) {
+    if (!targetId) return null;
+    if (targetId === fromId) return 'A graph cannot read its own output.';
+    const seen = new Set(), stack = [targetId];
+    while (stack.length) { const id = stack.pop(); if (id === fromId) return 'That layer reads this graph back, so using it here would loop.'; if (seen.has(id)) continue; seen.add(id); stack.push(...depsOf(layers,id)); }
+    return null;
   }
 
   /* ---- runtime ---- */
@@ -236,22 +314,28 @@ const StudioProc = (() => {
         if (done.has(id)) return done.get(id); if (visiting.has(id)) return null; const n = this.nodes.get(id); if (!n) return null; visiting.add(id);
         const def = NODES[n.type]; let res = null,dynamic = !!def.dynamic;
         try {
-          const img = {},num = {},keys = [];
+          const img = {},num = {},msk = {},keys = [];
           for (const input of Object.keys(def.inputs)) {
             const from = this.inc.get(id+':'+input); if (!from) continue;
-            const r = visit(from); if (!r) continue; if (def.inputs[input] === 'image') img[input] = r.data; else num[input] = r.v; keys.push(input+'@'+r.ver); dynamic = dynamic || r.dynamic;
+            const r = visit(from); if (!r) continue; if (def.inputs[input] === 'image') img[input] = r.data; else if (def.inputs[input] === 'mask') msk[input] = r.data; else num[input] = r.v; keys.push(input+'@'+r.ver); dynamic = dynamic || r.dynamic;
           }
           const p = this.effective(n,t,nid => { const r = visit(nid); if (r) { keys.push('b'+nid+'@'+r.ver); dynamic = dynamic || r.dynamic; } return r?.v; });
           if (def.dynamicIf && def.dynamicIf(p)) dynamic = true;
-          if (n.bypass) { const first = Object.keys(def.inputs).find(k => img[k]); res = first ? {kind:'image',data:img[first],ver:this.nextVer(),dynamic} : null; }
+          if (n.bypass) { const first = Object.keys(def.inputs).find(k => img[k] && def.inputs[k] === 'image'); res = first ? {kind:'image',data:img[first],ver:this.nextVer(),dynamic} : null; }
           else {
-            const key = JSON.stringify([p,keys,W,H,dynamic ? t : 0,def.source ? this.source('key',def.source,p.layer) : 0]), hit = this.cache.get(id);
+            const key = JSON.stringify([p,keys,W,H,this.graph.seed|0,dynamic ? t : 0,def.source ? this.source('key',def.source,p.layer) : 0]), hit = this.cache.get(id);
             if (hit && hit.key === key) { if (hit.res) this.stats.cached++; res = hit.res; }
             else {
               if (def.run || def.value || def.source) this.stats.evaluated++; const state = this.state.get(id) || this.state.set(id,{}).get(id);
               if (def.out === 'number') res = {kind:'number',v:def.value({p,t,num}),ver:this.nextVer(),dynamic};
-              else if (def.source) { const px = this.source('pixels',def.source,p.layer,W,H,p.fit,t); res = px ? {kind:'image',data:px,ver:this.nextVer(),dynamic} : null; if (!px) throw Error('No '+def.source+' layer to read. Add one to the composition.'); }
-              else if (def.run) res = {kind:'image',data:def.run({p,t,w:W,h:H,img,state}),ver:this.nextVer(),dynamic};
+              else if (def.source) {
+                if (def.missing && !p.layer) throw Error(def.missing);
+                let px = this.source('pixels',def.source,p.layer,W,H,p.fit,t);
+                if (!px) throw Error(def.missing ? 'That layer was deleted or cannot be drawn. Pick another.' : 'No '+def.source+' layer to read. Add one to the composition.');
+                if (def.post) px = def.post({p,w:W,h:H},px);
+                res = {kind:def.out,data:px,ver:this.nextVer(),dynamic};
+              }
+              else if (def.run) res = {kind:'image',data:def.run({p,t,w:W,h:H,img,mask:msk,state,seed:this.graph.seed|0}),ver:this.nextVer(),dynamic};
               this.cache.set(id,{key,res});
             }
           }
@@ -264,9 +348,22 @@ const StudioProc = (() => {
         const from = this.inc.get(n.id+':input'),src = from ? visit(from) : null,st = this.state.get(n.id) || this.state.set(n.id,{}).get(n.id),mine = done.get(n.id);
         if (mine) st.prev = new Uint8ClampedArray(mine.data); if (src && src.kind === 'image') st.cur = new Uint8ClampedArray(src.data);
       }
-      void out; return {image:final && final.kind === 'image' ? final.data : null,w:W,h:H,errors,stats:this.stats};
+      void out; const warnings = []; if ([...this.nodes.values()].some(n => n.type === 'feedback' && !n.bypass)) warnings.push('This graph uses Feedback: each frame depends on the frames before it, so a single exported frame starts from an empty buffer and will not match what you saw while playing.');
+      return {image:final && final.kind === 'image' ? final.data : null,w:W,h:H,errors,stats:this.stats,warnings};
     }
+    /* last result of one node (for previews); never evaluates anything */
+    peek(id) { const h = this.cache.get(id); return h && h.res ? {kind:h.res.kind,data:h.res.data,v:h.res.v} : null; }
     nextVer() { return ++this.ver; }
+  }
+  /* The mixed-media poster: photo -> Curves, composited over the plain photo through a vector layer's mask; an Oscillator drives the blend amount. */
+  function posterGraph(photoId,maskId) {
+    const g = create(),img = createNode('layer',20,20),cur = createNode('curves',230,20),msk = createNode('layermask',20,240),comp = createNode('composite',450,110),lfo = createNode('lfo',230,260),col = createNode('color',230,150);
+    img.params.layer = photoId; msk.params.layer = maskId; msk.params.feather = 1.5;
+    cur.params.curve = {rgb:[[0,0],[.28,.12],[.62,.78],[1,1]],r:[[0,0],[1,1]],g:[[0,0],[1,1]],b:[[0,.06],[1,.92]]};
+    col.params.sat = .15; col.params.contrast = 1.05; lfo.params.freq = .25; lfo.params.amp = .5; lfo.params.offset = .5; comp.bind.amount = lfo.id;
+    g.nodes.push(img,cur,col,msk,lfo,comp);
+    connect(g,img.id,cur.id,'input'); connect(g,img.id,col.id,'input'); connect(g,col.id,comp.id,'base'); connect(g,cur.id,comp.id,'top'); connect(g,msk.id,comp.id,'mask'); connect(g,comp.id,'output','input');
+    return tidy(g);
   }
   /* starting points */
   /* keep the output node to the right of everything */
@@ -282,5 +379,5 @@ const StudioProc = (() => {
       connect(g,p.id,t.id,'input'); connect(g,t.id,'output','input'); return g; }
   };
   const templates = Object.fromEntries(Object.entries(templates0).map(([k,f]) => [k,() => tidy(f())]));
-  return {NODES,groups,defaults,isNum,create,createNode,connect,connection,bind,unbind,remove,normalize,Runtime,templates,keyframes,sampleKeys,hexRGB,vnoise};
+  return {NODES,LAYER_KINDS,posterGraph,refsOf,layerCycle,canReference,blurPlane,groups,defaults,isNum,create,createNode,connect,connection,bind,unbind,remove,normalize,Runtime,templates,keyframes,sampleKeys,hexRGB,vnoise};
 })();
