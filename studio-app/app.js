@@ -45,6 +45,15 @@
   let pan = {x:0,y:0}, zoom = 1, fitted = true, lastDims = '', lastRenderScale = 1, frame = 0, gesture = null, pen = [], hover = null;
   let guides = [], draft = null, editAnchors = false, anchorSel = -1, toastTimer = 0, contextKey = '';
   const pointers = new Map();
+  const DRAW_TOOLS = ['brush','eraser','pen','text','shape','line','gradient'];
+  let returnToSelect = (() => { try { return localStorage.getItem('n0ise.returnToSelect') === '1'; } catch { return false; } })();
+  let pickArmed = false;   /* touch: the next tap on the artboard selects instead of drawing */
+  /* One policy for what happens to the tool after it has been used: it stays, unless the user asked to return to Select. */
+  function afterUse(used) {
+    if (returnToSelect) setTool('select');
+    else drawOverlay();
+  }
+  let inspectorBuilds = 0;   /* debug counter: how many times the inspector DOM was rebuilt */
   let graphLayerId = null, graphPreview = null, renderWarning = '';
   const gpu = runtimeModule?.createRuntime($('spatialCanvas'),beforeRotation => {
     const l = activeLayer();
@@ -497,6 +506,7 @@
       l ? [l.id,l.locked,l.asset?.transform?.rotation,l.chain?.nodes.map(n => n.id),editAnchors,anchorSel,l.points?.length,l.closed,l.points?.[anchorSel] ? StudioPath.isSmooth(l.points[anchorSel]) : ''].join(':') : selection.join(','));
     if (contextKey === key) return;
     contextKey = key;
+    inspectorBuilds++;
     const context = $('context');
     const previousDetails = context.querySelector('details');
     const showAdvanced = previousDetails?.dataset.node === node?.id && previousDetails?.open;
@@ -933,7 +943,8 @@
     const l = visibleSelection()[0], editing = editAnchors && l?.type === 'path' && !l.locked && (tool === 'select' || tool === 'direct');
     const penning = tool === 'pen', sizing = tool === 'select' && !editAnchors && stretchable(visibleSelection());
     const sel = editing && anchorSel >= 0 ? l.points[anchorSel] : null;
-    const key = [editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
+    const drawing = DRAW_TOOLS.includes(tool);
+    const key = [drawing && tool,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
     if (key === hudKey) return;
     hudKey = key; hud.replaceChildren();
     const btn = (label,run,opts = {}) => {
@@ -942,6 +953,14 @@
       b.onclick = () => { navigator.vibrate?.(8); run(); };
       hud.append(b);
     };
+    if (drawing) {
+      const name = {brush:'Brush',eraser:'Eraser',pen:'Pen',text:'Text',shape:'Shape',line:'Line',gradient:'Gradient'}[tool];
+      const tag = document.createElement('span'); tag.className = 'xlabel';
+      tag.textContent = returnToSelect ? name : name+' · stays on · Esc to exit';
+      tag.title = 'Hold Cmd or Ctrl and click to select the object under the pointer';
+      hud.append(tag);
+      btn('Select',() => { pickArmed = !pickArmed; hudKey = ''; notice(pickArmed ? 'Tap an object to select it.' : 'Select off.'); syncHud(); },{pressed:pickArmed});
+    }
     if (sizing) btn(constrain ? 'Ratio locked' : 'Ratio free',() => { constrain = !constrain; notice(constrain ? 'Corners keep the shape. Drag a side to stretch.' : 'Corners stretch freely.'); contextKey = ''; syncHud(); syncInspector(); },{pressed:constrain});
     if (penning && pen.length) {
       btn('Undo point',() => { pen.pop(); drawOverlay(); });
@@ -961,6 +980,7 @@
     if (tool === 'pen' && next !== 'pen') { pen = []; hover = null; }
     if (next !== 'select' && next !== 'direct') editAnchors = false;
     tool = next;
+    pickArmed = false; hudKey = '';
     stage.dataset.tool = tool;
     stateButtons('[data-tool]',tool,'tool');
     const picker = document.querySelector('[data-tool="picker"]');
@@ -1075,7 +1095,7 @@
   function commitPick(g) {
     const hx = g.colour; if (!hx) return;
     setPaint(hx); rememberColor(hx); contextKey = '';
-    setTool('select'); notice(`Picked ${hx.toUpperCase()}`);
+    afterUse('picker'); notice(`Picked ${hx.toUpperCase()}`);
   }
   function snapshotTransforms(layers) {
     return layers.map(l => ({l,x:l.x,y:l.y,scale:l.scale,rotation:l.rotation}));
@@ -1232,7 +1252,7 @@
     pen = [];
     hover = null;
     add('path',{points,x:cx-w/2,y:cy-h/2,closed});
-    setTool('select');
+    afterUse('pen');
   }
 
   function endGesture(cancelled) {
@@ -1264,7 +1284,7 @@
       const [w,h] = dims(), end = g.now ?? {x:g.p.x+Math.min(w*.55,500),y:g.p.y};
       add('gradient',{gradient:{kind:toolOpts.gradKind,from:[g.p.x-w/2,g.p.y-h/2],
         to:[end.x-w/2,end.y-h/2],start:paintColor,end:'#101112'}});
-      setTool('select');
+      afterUse('gradient');
     }
     if (g.kind === 'lasso') {
       const [w,h] = dims();
@@ -1275,7 +1295,7 @@
         }).map(l => l.id);
         select([...new Set([...g.base,...ids])]);
       }
-      setTool('select');
+      afterUse('lasso');
     }
     if (g.kind === 'shape' && g.moved) {
       const [w,h] = dims(), b = rectangle(g.p,g.now);
@@ -1284,11 +1304,11 @@
         const dx = g.now.x-g.p.x, dy = g.now.y-g.p.y;
         placeShape({...point,width:Math.max(2,Math.hypot(dx,dy)),rotation:Math.atan2(dy,dx)*180/Math.PI});
       } else placeShape({...point,width:Math.max(2,b.width),height:Math.max(2,b.height)});
-      setTool('select');
+      afterUse('shape');
     } else if (g.kind === 'shape') {
       const [w,h] = dims();
       placeShape({x:g.p.x-w/2,y:g.p.y-h/2});
-      setTool('select');
+      afterUse('shape');
     }
     if (g.kind === 'crop' && g.moved && g.crop?.[2] > 0 && g.crop?.[3] > 0) {
       contextKey = '';
@@ -1339,10 +1359,19 @@
     const anchor = e.target.dataset.anchor;
     const layers = visibleSelection();
     const active = layers.length === 1 ? layers[0] : null;
+    const through = DRAW_TOOLS.includes(tool) && inside && (pickArmed || e.metaKey || e.ctrlKey);
 
     if (space || e.button === 1 || (!inside && e.pointerType === 'touch' && handle === undefined && anchor === undefined)) {
       gesture = {...base,kind:'pan',pan:{...pan}};
       stage.dataset.drag = 'true';
+    } else if (through) {
+      /* pick-through: with a drawing tool active, Cmd/Ctrl-click (or the Select quick toggle on touch) selects the object under the pointer and keeps the tool */
+      const hit = doc.layers.find(l => !l.locked && R.inside(l,p,w,h,5/zoom));
+      const armed = pickArmed; pickArmed = false; hudKey = '';
+      if (hit) select([hit.id]); else if (armed) select([]);
+      else syncHud();
+      e.preventDefault();
+      return;
     } else if ((tool === 'select' || tool === 'direct') && anchor !== undefined && active?.type === 'path') {
       anchorSel = Number(anchor); contextKey = ''; syncInspector();
       gesture = {...base,kind:'anchor',l:active,index:Number(anchor),tangent:e.target.dataset.tangent || '',before:capture()};
@@ -1428,7 +1457,7 @@
       e.preventDefault();
       const before = capture(), l = build('text',{text:'',x:p.x-w/2,y:p.y-h/2});
       insert([l]);
-      setTool('select');
+      afterUse('text');
       sync();
       startTextEdit(l,before);
       return;
@@ -1930,11 +1959,7 @@
     stage.addEventListener('pointermove',e => { if (press && Math.hypot(e.clientX-press.x,e.clientY-press.y) > 10) stop(); });
     stage.addEventListener('pointerup',stop); stage.addEventListener('pointercancel',stop);
   }
-  document.addEventListener('pointerdown',e => {
-    if (e.button !== 0 || !selection.length || launcher.open || $('modal').open ||
-      e.target.closest('button,a,input,select,textarea,label,summary,#studioContext,#graph,#artboard,#textEdit,.panel-handle')) return;
-    if (e.target.closest('.top,.documentbar,#workspace')) select([]);
-  },true);
+  /* Panels never clear the selection. It clears only on an empty-stage click with Select, Esc, Cmd/Ctrl+D, delete and artboard switch. */
 
   function openAdd() {
     if (view === 'graph' || view === 'spatial') setView('canvas');
@@ -2480,6 +2505,7 @@
     ['Grid, guides and snapping…',openGridSettings],
     [`Smart snapping · ${snapping ? 'On' : 'Off'}`,() => { snapping = !snapping; notice(snapping ? 'Smart snapping on' : 'Smart snapping off'); }],
     [`15° rotation snapping · ${angular ? 'On' : 'Off'}`,() => { angular = !angular; notice(angular ? 'Rotation snapping on' : 'Rotation snapping off'); }],
+    [`Return to Select after drawing · ${returnToSelect ? 'On' : 'Off'}`,() => { returnToSelect = !returnToSelect; try { localStorage.setItem('n0ise.returnToSelect',returnToSelect ? '1' : '0'); } catch {} hudKey = ''; syncHud(); notice(returnToSelect ? 'Tools return to Select after drawing.' : 'Tools stay active. Esc or V returns to Select.'); }],
     ['Keyboard shortcuts',() => openShortcuts()],
     ['Keyboard and gestures',() => {
       $('modaltitle').textContent = 'Keyboard and gestures';
@@ -2827,6 +2853,7 @@
       else if (pen.length) { pen = []; hover = null; drawOverlay(); }
       else if (sheet !== 'canvas') setSheet('canvas');
       else if (graph.selection && view !== 'canvas') { graph.clear(); syncInspector(); }
+      else if (tool !== 'select') setTool('select');
       else select([]);
     } else if (key === 'enter' && tool === 'pen' && pen.length && !e.target.closest('button')) penFinish();
     else if (key === 'f') toggleFullscreen();
@@ -2985,6 +3012,12 @@
     openLauncher();
     launchProject(true);
   } else openLauncher();
+
+  /* read-only view of the editor for tests and the n0body companion */
+  window.n0iseStudio = {
+    get tool() { return tool; }, get selection() { return [...selection]; }, get inspectorBuilds() { return inspectorBuilds; },
+    get layers() { return doc.layers.map(l => ({id:l.id,type:l.type,name:l.name})); }
+  };
 
   /* the Motion timeline (motion.js) works on this document through this small bridge */
   window.n0iseMotion = {
