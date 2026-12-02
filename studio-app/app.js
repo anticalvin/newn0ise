@@ -346,47 +346,80 @@
     const picker = document.querySelector('[data-tool="picker"]');
     if (picker) { picker.style.setProperty('--paint-color',h); picker.title = `Eyedropper · current ${h}`; }
   }
-  let chromaOpen = false;   /* stays open while you move between layers */
+  /* colour fields live in the inspector; the instrument itself is one anchored popover that follows the selection (no layout shift) */
+  const colourControls = new Map();   /* title -> control, rebuilt with the inspector */
+  let cpop = null;                    /* {pop, chroma, ctl} while the instrument is open */
+  const usedColours = () => {
+    const out = new Set(), add = c => { const h = hexOf(c); if (h) out.add(h); };
+    for (const l of doc.layers) { add(l.fill); add(l.stroke); add(l.gradient?.start); add(l.gradient?.end); }
+    return [...out].slice(0,16);
+  };
+  const docBackground = () => hexOf(doc.layers.find(l => l.type === 'background' && l.visible && l.opacity)?.fill) || '#151617';
+  function colourCfg(ctl) {
+    let before = null;
+    return {
+      value:ctl.current(),
+      onBegin() { before = ctl.direct ? null : capture(); },
+      onPreview(c) { ctl.apply(c); if (!ctl.direct) schedule(); },
+      onCommit(c) { if (before) finish(before); before = null; rememberColor(c); ctl.paintBar(); },
+      onPaint:c => ctl.showChip(c),
+      saved:() => doc.swatches || [], recent:recentColors, photo:photoColours, used:usedColours, background:docBackground,
+      onSave:c => ctl.saveSwatch(c),
+      onRemove:c => { change(() => { doc.swatches = (doc.swatches || []).filter(x => x !== c); }); ctl.paintBar(); },
+      pick:() => { closeColour(); setTool('picker'); notice('Click the canvas to pick a colour.'); }
+    };
+  }
+  function closeColour(restore) { if (cpop && StudioPopover.current === cpop.pop) cpop.pop.close(restore); cpop = null; }
+  function openColour(ctl) {
+    if (cpop?.ctl.title === ctl.title && StudioPopover.current === cpop.pop) { closeColour(true); return; }
+    closeShapePalette(false);
+    const chroma = StudioChroma.mount(colourCfg(ctl));
+    const pop = StudioPopover.open({anchor:ctl.chip,label:ctl.title+' colour instrument',className:'colour-pop',onClose:() => { chroma.commit(); cpop = null; }});
+    pop.body.append(chroma.el); pop.place();
+    cpop = {pop,chroma,ctl};
+  }
+  /* after the inspector is rebuilt for another layer, the open instrument re-aims at the same field there, or closes if there is none */
+  function retargetColour() {
+    if (!cpop) return;
+    const ctl = colourControls.get(cpop.ctl.title);
+    if (!ctl || !ctl.chip.isConnected) { closeColour(); return; }
+    cpop.ctl = ctl; cpop.pop.anchorTo(ctl.chip); cpop.chroma.bind(colourCfg(ctl));
+  }
   function colourControl(title,value,apply,direct) {
     const box = document.createElement('div');
     box.className = 'colourfield';
     const head = document.createElement('span'); head.className = 'fieldlabel'; head.textContent = title;
     const row = document.createElement('div'); row.className = 'chiprow';
-    const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'cchip'; chip.title = 'Open the colour instrument'; chip.setAttribute('aria-label',title+', open colour instrument');
+    const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'cchip'; chip.title = 'Open the colour instrument'; chip.setAttribute('aria-label',title+', open colour instrument'); chip.setAttribute('aria-haspopup','dialog');
     const hex = document.createElement('input'); hex.type = 'text'; hex.className = 'field hex'; hex.maxLength = 7; hex.spellcheck = false; hex.setAttribute('aria-label',title+' hex');
     const save = action('＋',() => {}); save.classList.add('chipsave'); save.title = 'Save to project swatches'; save.setAttribute('aria-label','Save '+title+' to project swatches');
     row.append(chip,hex,save);
     const bar = document.createElement('div'); bar.className = 'swatchbar'; bar.setAttribute('role','group'); bar.setAttribute('aria-label','Swatches');
-    const holder = document.createElement('div'); holder.className = 'chroma-wrap'; holder.hidden = !chromaOpen;
-    let before = null, current = hexOf(value) || '#000000';
-    const showChip = c => { current = c; chip.style.setProperty('--c',c); hex.value = c; };
-    const chroma = StudioChroma.mount({
-      value:current,
-      onBegin() { before = direct ? null : capture(); },
-      onPreview(c) { apply(c); if (!direct) schedule(); },
-      onCommit(c) { if (before) finish(before); before = null; rememberColor(c); paintBar(); },
-      onPaint: showChip,
-      saved: () => doc.swatches || [],
-      recent: recentColors,
-      photo: photoColours,
-      onSave: c => saveSwatch(c),
-      onRemove: c => { change(() => { doc.swatches = (doc.swatches || []).filter(x => x !== c); }); paintBar(); }
-    });
-    holder.append(chroma.el);
+    let current = hexOf(value) || '#000000';
+    const showChip = c => { current = c; chip.style.setProperty('--c',c); if (document.activeElement !== hex) hex.value = c; };
+    const ctl = {title,chip,direct,apply,current:() => current,showChip,paintBar,saveSwatch};
+    /* a one-off change from a swatch or the hex field: one undo step, and the open instrument follows */
+    function commitColour(c) {
+      const before = direct ? null : capture();
+      apply(c); if (before) { finish(before); } else schedule();
+      rememberColor(c); showChip(c); paintBar();
+      if (cpop?.ctl === ctl) cpop.chroma.set(c);
+    }
     function saveSwatch(c) { if ((doc.swatches || []).includes(c)) { notice('Already in swatches'); return; } change(() => { (doc.swatches ||= []).push(c); }); paintBar(); }
     function paintBar() {
       bar.replaceChildren();
-      const dot = (c,label) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.style.setProperty('--c',c); b.title = label+' '+c; b.setAttribute('aria-label',label+' '+c); b.onclick = () => chroma.setHex(c); return b; };
+      const dot = (c,label) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.style.setProperty('--c',c); b.title = label+' '+c; b.setAttribute('aria-label',label+' '+c); b.onclick = () => commitColour(c); return b; };
       for (const c of recentColors().slice(0,5)) bar.append(dot(c,'Recent'));
       const saved = doc.swatches || [];
       if (saved.length) { const sep = document.createElement('i'); sep.className = 'sep'; bar.append(sep); for (const c of saved.slice(0,12)) bar.append(dot(c,'Swatch')); }
     }
-    chip.onclick = () => { chromaOpen = !chromaOpen; holder.hidden = !chromaOpen; chip.setAttribute('aria-expanded',chromaOpen); };
-    chip.setAttribute('aria-expanded',chromaOpen);
-    hex.onchange = () => { if (!chroma.setHex(hex.value)) showChip(current); };
+    chip.onclick = () => openColour(ctl);
+    chip.setAttribute('aria-expanded',String(cpop?.ctl.title === title));
+    hex.onchange = () => { const h = hexOf(hex.value); if (h) commitColour(h); else showChip(current); };
     save.onclick = () => saveSwatch(current);
     showChip(current); paintBar();
-    box.append(head,row,bar,holder);
+    colourControls.set(title,ctl);
+    box.append(head,row,bar);
     return box;
   }
   function paintPanel() {
@@ -511,6 +544,8 @@
     const previousDetails = context.querySelector('details');
     const showAdvanced = previousDetails?.dataset.node === node?.id && previousDetails?.open;
     context.replaceChildren();
+    colourControls.clear();
+    queueMicrotask(retargetColour);
     if (l?.locked && !node && !edge) {
       context.append(action('Unlock layer',() => change(() => { l.locked = false; })));
       return;

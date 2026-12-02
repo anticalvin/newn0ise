@@ -1,6 +1,8 @@
 'use strict';
-/* CHROMA: the colour instrument inside Studio's Inspector. Pure colour maths plus one mount() that builds Wheel / Values / Swatches.
-   It never touches the document: the caller supplies onBegin / onPreview / onCommit, so one wheel drag is one undo step. */
+/* CHROMA: Studio's colour instrument. Pure colour maths (sRGB, HSV, HSL, OKLab/OKLCH, WCAG contrast) plus one mount() that builds
+   Square / Wheel, HEX RGB HSL OKLCH fields, an eyedropper, a before/after swatch, swatch groups, harmonies and a contrast chip.
+   It never touches the document: the caller supplies onBegin / onPreview / onCommit, so one drag is one undo step.
+   The same instance can be re-aimed at another layer with bind(), which is how the popover stays open while the selection changes. */
 const StudioChroma = (() => {
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const hsvToRgb = (H, S, V) => { const f = n => { const k = (n + H / 60) % 6; return Math.round(255 * V * (1 - S * Math.max(0, Math.min(k, 4 - k, 1)))); }; return [f(5), f(3), f(1)]; };
@@ -15,34 +17,102 @@ const StudioChroma = (() => {
   const fromHex = c => { const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(c).trim()); if (!m) return null; let h = m[1].toLowerCase(); if (h.length === 3) h = [...h].map(x => x + x).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
   const norm = c => { const r = fromHex(c); return r ? toHex(r) : null; };
 
+  /* HSL */
+  const rgbToHsl = (r, g, b) => {
+    const [H, , V] = rgbToHsv(r, g, b), max = Math.max(r, g, b) / 255, min = Math.min(r, g, b) / 255, L = (max + min) / 2;
+    const S = max === min ? 0 : (max - min) / (1 - Math.abs(2 * L - 1));
+    void V; return [H, S, L];
+  };
+  const hslToRgb = (H, S, L) => { const a = S * Math.min(L, 1 - L), f = n => { const k = (n + H / 30) % 12; return Math.round(255 * (L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; };
+
+  /* OKLab / OKLCH (Björn Ottosson's published matrices). L 0..1, C about 0..0.4, H degrees. */
+  const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+  const unlin = c => 255 * (c <= .0031308 ? 12.92 * c : 1.055 * Math.max(0, c) ** (1 / 2.4) - .055);
+  const rgbToOklab = (r, g, b) => {
+    const R = lin(r), G = lin(g), B = lin(b);
+    const l = Math.cbrt(.4122214708 * R + .5363325363 * G + .0514459929 * B), m = Math.cbrt(.2119034982 * R + .6806995451 * G + .1073969566 * B), s = Math.cbrt(.0883024619 * R + .2817188376 * G + .6299787005 * B);
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s];
+  };
+  const oklabToLinear = (L, a, b) => {
+    const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.2914855480 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
+  };
+  const oklabToRgb = (L, a, b) => oklabToLinear(L, a, b).map(unlin);
+  const rgbToOklch = (r, g, b) => { const [L, a, bb] = rgbToOklab(r, g, b), C = Math.hypot(a, bb); return [L, C, C < 1e-4 ? 0 : (Math.atan2(bb, a) * 180 / Math.PI + 360) % 360]; };
+  const inGamut = lab => oklabToLinear(...lab).every(v => v >= -.0005 && v <= 1.0005);
+  /* oklch -> sRGB; colours outside sRGB lose chroma (hue and lightness kept) instead of being clipped channel by channel */
+  const oklchToRgb = (L, C, H) => {
+    L = clamp(L, 0, 1); C = Math.max(0, C);
+    const lab = c => [L, c * Math.cos(H * Math.PI / 180), c * Math.sin(H * Math.PI / 180)];
+    if (!inGamut(lab(C))) { let lo = 0, hi = C; for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (inGamut(lab(mid))) lo = mid; else hi = mid; } C = lo; }
+    return oklabToRgb(...lab(C)).map(v => clamp(Math.round(v), 0, 255));
+  };
+
+  /* WCAG 2 contrast */
+  const luminance = ([r, g, b]) => .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b);
+  const contrast = (a, b) => { const x = luminance(fromHex(a) || [0, 0, 0]), y = luminance(fromHex(b) || [0, 0, 0]); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const grade = ratio => ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA large' : 'Low';
+
+  /* ---- UI ---- */
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const NS = 'http://www.w3.org/2000/svg';
-  let uid = 0, memory = null;      /* the last wheel position, so a colour you just picked reopens exactly where you left it (greys and blacks lose their hue otherwise) */
+  let uid = 0, memory = null;      /* the last position, so a colour you just picked reopens exactly where you left it (greys and blacks lose their hue otherwise) */
+  const FORMATS = ['HEX', 'RGB', 'HSL', 'OKLCH'];
 
   function mount(o) {
+    let cfg = o;
     const id = 'ch' + (++uid);
     const root = el('div', 'chroma');
-    const modes = el('div', 'chroma-modes'); modes.setAttribute('role', 'tablist');
-    const views = {};
-    let mode = 'wheel', [h, s, v] = rgbToHsv(...(fromHex(o.value) || [0, 0, 0])), dragging = null, kbTimer = 0, began = false, raf = 0, pending = null;
-    if (memory && memory.hex === norm(o.value)) [h, s, v] = memory.hsv;
-    let exact = fromHex(o.value) ? toHex(fromHex(o.value)) : null;
+    let mode = 'square', format = 'HEX';
+    try { format = FORMATS.includes(localStorage.getItem('n0ise.chromaFormat')) ? localStorage.getItem('n0ise.chromaFormat') : 'HEX'; } catch {}
+    let [h, s, v] = rgbToHsv(...(fromHex(cfg.value) || [0, 0, 0])), exact = norm(cfg.value), original = exact, began = false, kbTimer = 0, dragging = false;
+    if (memory && memory.hex === exact) [h, s, v] = memory.hsv;
     const cur = () => exact || toHex(hsvToRgb(h, s, v));
 
     /* one change of colour: begin once, preview as often as needed, commit once */
-    const begin = () => { if (!began) { began = true; o.onBegin?.(); } };
-    const preview = c => { o.onPreview?.(c); };
-    const commit = () => { if (began) { began = false; o.onCommit?.(cur()); } };
-    const setHex = (c, final = true) => { const rgb = fromHex(c); if (!rgb) return false; [h, s, v] = rgbToHsv(...rgb); exact = toHex(rgb); begin(); preview(toHex(rgb)); paint(); if (final) commit(); return true; };
-    const setHSV = (final = true) => { exact = null; begin(); preview(cur()); paint(); if (final) commit(); };
+    const begin = () => { if (!began) { began = true; cfg.onBegin?.(); } };
+    const commit = () => { if (began) { began = false; cfg.onCommit?.(cur()); drawGroups(); } };
+    const setHex = (c, final = true) => { const rgb = fromHex(c); if (!rgb) return false; [h, s, v] = rgbToHsv(...rgb); exact = toHex(rgb); begin(); cfg.onPreview?.(exact); paint(); if (final) commit(); return true; };
+    const setHSV = (final = true) => { exact = null; begin(); cfg.onPreview?.(cur()); paint(); if (final) commit(); };
 
-    for (const [k, label] of [['wheel', 'Wheel'], ['values', 'Values'], ['swatches', 'Swatches']]) {
+    /* a drag surface: pointer capture, one update per frame, one commit on release */
+    const track = (node, fn) => {
+      let on = false, raf = 0, last = null;
+      const run = () => { raf = 0; if (last) { const e = last; last = null; fn(e); } };
+      node.addEventListener('pointerdown', e => { if (e.button > 0) return; on = dragging = true; node.setPointerCapture(e.pointerId); node.focus({ preventScroll: true }); e.preventDefault(); last = e; run(); });
+      node.addEventListener('pointermove', e => { if (!on) return; last = { clientX: e.clientX, clientY: e.clientY }; if (!raf) raf = requestAnimationFrame(run); });
+      const end = () => { if (!on) return; on = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } if (last) run(); dragging = false; commit(); };
+      node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end); node.addEventListener('lostpointercapture', end);
+    };
+    const keys = (node, step) => node.addEventListener('keydown', e => {
+      if (!/^Arrow|^Home$|^End$/.test(e.key) || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); e.stopPropagation();
+      step(e); setHSV(false); clearTimeout(kbTimer); kbTimer = setTimeout(commit, 450);
+    });
+
+    /* ---- modes ---- */
+    const modes = el('div', 'seg ch-seg'); modes.setAttribute('role', 'tablist'); modes.setAttribute('aria-label', 'Colour picker style');
+    const views = { square: el('div', 'chroma-view'), wheel: el('div', 'chroma-view') };
+    for (const [k, label] of [['square', 'Square'], ['wheel', 'Wheel']]) {
       const b = el('button', '', label); b.type = 'button'; b.dataset.mode = k; b.setAttribute('role', 'tab');
       b.onclick = () => { mode = k; showMode(); };
-      modes.append(b); views[k] = el('div', 'chroma-view');
+      modes.append(b);
     }
 
-    /* ---- wheel: hue ring + saturation/value square ---- */
+    /* ---- square: saturation and brightness, plus hue ---- */
+    const sv = el('div', 'ch-sv'); sv.tabIndex = 0; sv.setAttribute('role', 'application');
+    sv.setAttribute('aria-label', 'Saturation and brightness. Left and right change saturation, up and down change brightness.');
+    const svHandle = el('i', 'ch-handle'); sv.append(svHandle);
+    track(sv, e => { const r = sv.getBoundingClientRect(); s = clamp((e.clientX - r.left) / r.width, 0, 1); v = 1 - clamp((e.clientY - r.top) / r.height, 0, 1); setHSV(false); });
+    keys(sv, e => { const k = e.key, d = e.shiftKey ? .05 : .01; if (k === 'ArrowLeft') s = clamp(s - d, 0, 1); else if (k === 'ArrowRight') s = clamp(s + d, 0, 1); else if (k === 'ArrowUp') v = clamp(v + d, 0, 1); else if (k === 'ArrowDown') v = clamp(v - d, 0, 1); });
+    const hue = el('div', 'ch-strip ch-hue'); hue.tabIndex = 0; hue.setAttribute('role', 'slider'); hue.setAttribute('aria-label', 'Hue'); hue.setAttribute('aria-valuemin', '0'); hue.setAttribute('aria-valuemax', '360');
+    const hueThumb = el('i', 'ch-handle'); hue.append(el('b', 'ch-track'), hueThumb);
+    track(hue, e => { const r = hue.getBoundingClientRect(); h = clamp((e.clientX - r.left) / r.width, 0, 1) * 360; setHSV(false); });
+    keys(hue, e => { const d = e.shiftKey ? 10 : 2; if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') h = (h - d + 360) % 360; else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') h = (h + d) % 360; else if (e.key === 'Home') h = 0; else if (e.key === 'End') h = 359; });
+    const note = el('p', 'ch-note', 'Colours have no alpha here. Use layer opacity.');
+    views.square.append(sv, hue, note);
+
+    /* ---- wheel (alternate mode): hue ring + saturation/value square ---- */
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 240 240'); svg.setAttribute('class', 'chroma-wheel'); svg.tabIndex = 0;
     svg.setAttribute('role', 'application'); svg.setAttribute('aria-label', 'Colour wheel. Left and right change hue, up and down change brightness, Shift with left and right changes saturation.');
@@ -50,97 +120,142 @@ const StudioChroma = (() => {
     const pt = (r, a) => `${(120 + r * Math.cos(a)).toFixed(2)} ${(120 + r * Math.sin(a)).toFixed(2)}`;
     for (let i = 0; i < 360; i += 3) { const a = (i - 90) * Math.PI / 180, b = (i + 3.5 - 90) * Math.PI / 180; ring += `<path d="M${pt(87, a)} L${pt(109, a)} A109 109 0 0 1 ${pt(109, b)} L${pt(87, b)} A87 87 0 0 0 ${pt(87, a)}" fill="hsl(${i} 100% 50%)"/>`; }
     svg.innerHTML = `<defs><linearGradient id="${id}w" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="${id}k" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000"/></linearGradient></defs>
-      <g style="pointer-events:none">${ring}</g><circle cx="120" cy="120" r="85" fill="#252628" style="pointer-events:none"/>
-      <rect class="sv-base" x="64" y="64" width="112" height="112" rx="4"/><rect x="64" y="64" width="112" height="112" rx="4" fill="url(#${id}w)"/><rect x="64" y="64" width="112" height="112" rx="4" fill="url(#${id}k)"/>
-      <circle class="sv-point" r="7" fill="none" stroke="#fff" stroke-width="2"/><circle class="hue-point" r="7" fill="#fff" stroke="#171819" stroke-width="2"/>`;
+      <g style="pointer-events:none">${ring}</g><circle cx="120" cy="120" r="85" fill="#1d1c1b" style="pointer-events:none"/>
+      <rect class="sv-base" x="64" y="64" width="112" height="112" rx="6"/><rect x="64" y="64" width="112" height="112" rx="6" fill="url(#${id}w)"/><rect x="64" y="64" width="112" height="112" rx="6" fill="url(#${id}k)"/>
+      <circle class="sv-point" r="9" fill="none" stroke="#fff" stroke-width="3"/><circle class="sv-point-o" r="10.5" fill="none" stroke="#0008" stroke-width="1.5"/><circle class="hue-point" r="9" fill="#fff" stroke="#0008" stroke-width="2"/>`;
     views.wheel.append(svg);
-    const svBase = svg.querySelector('.sv-base'), svPoint = svg.querySelector('.sv-point'), huePoint = svg.querySelector('.hue-point');
-    const local = e => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) * 240 / r.width, y: (e.clientY - r.top) * 240 / r.height }; };
-    const fromPointer = (e, zone) => {
-      /* pointer moves are coalesced to one update per frame, which keeps dragging smooth on phones */
-      pending = [e.clientX, e.clientY, zone]; if (raf) return;
-      raf = requestAnimationFrame(() => { raf = 0; if (pending) { const [x, y, z] = pending; pending = null; applyPointer({ clientX: x, clientY: y }, z); } });
-    };
-    const applyPointer = (e, zone) => {
-      const p = local(e);
-      if (zone === 'hue') h = (Math.atan2(p.y - 120, p.x - 120) * 180 / Math.PI + 90 + 360) % 360;
-      else { s = clamp((p.x - 64) / 112, 0, 1); v = 1 - clamp((p.y - 64) / 112, 0, 1); }
+    const svBase = svg.querySelector('.sv-base'), svPoint = svg.querySelector('.sv-point'), svPointO = svg.querySelector('.sv-point-o'), huePoint = svg.querySelector('.hue-point');
+    let zone = 'sv';
+    track(svg, e => {
+      const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * 240 / r.width, y = (e.clientY - r.top) * 240 / r.height;
+      if (e.type === 'pointerdown') zone = Math.hypot(x - 120, y - 120) > 83 ? 'hue' : 'sv';
+      if (zone === 'hue') h = (Math.atan2(y - 120, x - 120) * 180 / Math.PI + 90 + 360) % 360;
+      else { s = clamp((x - 64) / 112, 0, 1); v = 1 - clamp((y - 64) / 112, 0, 1); }
       setHSV(false);
-    };
-    svg.addEventListener('pointerdown', e => {
-      if (e.button > 0) return;
-      const p = local(e); dragging = Math.hypot(p.x - 120, p.y - 120) > 83 ? 'hue' : 'sv';
-      svg.setPointerCapture(e.pointerId); svg.focus({ preventScroll: true }); e.preventDefault();
-      fromPointer(e, dragging);
     });
-    svg.addEventListener('pointermove', e => { if (dragging) fromPointer(e, dragging); });
-    const end = () => { if (dragging) { if (pending) { const [x, y, z] = pending; pending = null; cancelAnimationFrame(raf); raf = 0; applyPointer({ clientX: x, clientY: y }, z); } dragging = null; commit(); } };
-    svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end); svg.addEventListener('lostpointercapture', end);
-    svg.addEventListener('keydown', e => {
-      const k = e.key, step = e.altKey ? 0.1 : 1;
-      if (!/^Arrow/.test(k) || e.ctrlKey || e.metaKey) return;
-      e.preventDefault(); e.stopPropagation();
-      const dir = (k === 'ArrowRight' || k === 'ArrowUp') ? 1 : -1;
-      if (k === 'ArrowLeft' || k === 'ArrowRight') { if (e.shiftKey) s = clamp(s + dir * .01 * 5, 0, 1); else h = (h + dir * step * 2 + 360) % 360; }
-      else v = clamp(v + dir * .01 * 3, 0, 1);
-      setHSV(false); clearTimeout(kbTimer); kbTimer = setTimeout(commit, 450);
-    });
+    keys(svg, e => { const k = e.key, dir = (k === 'ArrowRight' || k === 'ArrowUp') ? 1 : -1; if (k === 'ArrowLeft' || k === 'ArrowRight') { if (e.shiftKey) s = clamp(s + dir * .05, 0, 1); else h = (h + dir * (e.altKey ? .2 : 2) + 360) % 360; } else v = clamp(v + dir * .03, 0, 1); });
     svg.addEventListener('blur', () => { clearTimeout(kbTimer); commit(); });
+    sv.addEventListener('blur', () => { clearTimeout(kbTimer); commit(); });
+    hue.addEventListener('blur', () => { clearTimeout(kbTimer); commit(); });
 
-    /* ---- values: RGB and HSV ---- */
-    const numbers = (labels, maxes, change) => {
-      const grid = el('div', 'chroma-numbers'), inputs = [];
-      labels.forEach((name, i) => {
-        const lab = el('label'), t = el('span', 'chroma-label', name), inp = document.createElement('input');
-        inp.type = 'number'; inp.min = 0; inp.max = maxes[i]; inp.className = 'field'; inp.inputMode = 'numeric'; inp.setAttribute('aria-label', name);
-        inp.onchange = () => { const n = Number(inp.value); if (!Number.isFinite(n)) { paint(); return; } change(i, clamp(Math.round(n), 0, maxes[i])); };
-        lab.append(t, inp); grid.append(lab); inputs.push(inp);
-      });
-      return { grid, inputs };
+    /* ---- before / after, eyedropper, contrast ---- */
+    const tools = el('div', 'ch-tools');
+    const split = el('button', 'ch-split'); split.type = 'button'; split.title = 'Before and after. Tap to go back to the colour you started with.';
+    const was = el('i'), now = el('i'); split.append(was, now);
+    split.onclick = () => { if (original) setHex(original); };
+    const eye = el('button', 'softbtn ch-eye', 'Pick'); eye.type = 'button'; eye.title = 'Eyedropper: pick a colour from the screen'; eye.setAttribute('aria-label', 'Eyedropper');
+    eye.onclick = async () => {
+      if (window.EyeDropper) { try { const r = await new window.EyeDropper().open(); setHex(r.sRGBHex); } catch {} }
+      else cfg.pick?.();
     };
-    const rgbN = numbers(['R', 'G', 'B'], [255, 255, 255], (i, val) => { const a = hsvToRgb(h, s, v); a[i] = val; setHex(toHex(a)); });
-    const hsvN = numbers(['H', 'S', 'V'], [360, 100, 100], (i, val) => { const a = [h, s * 100, v * 100]; a[i] = val; h = a[0] % 360; s = a[1] / 100; v = a[2] / 100; setHSV(); });
-    views.values.append(el('div', 'chroma-label', 'RGB · 0–255'), rgbN.grid, el('div', 'chroma-label', 'HSV · degrees, percent'), hsvN.grid);
+    const chip = el('span', 'ch-contrast'); chip.setAttribute('role', 'status');
+    tools.append(split, eye, chip);
 
-    /* ---- swatches: project colours, recent colours, harmonies (derived, never saved on their own) ---- */
-    const sw = (c, label, run) => { const b = el('button', 'chroma-sw'); b.type = 'button'; b.style.setProperty('--c', c); b.title = label + ' ' + c; b.setAttribute('aria-label', label + ' ' + c); b.onclick = run; if (c === cur()) b.classList.add('active'); return b; };
-    const drawSwatches = () => {
-      const v2 = views.swatches; v2.replaceChildren();
-      const group = (title, list, label, extra) => { v2.append(el('div', 'chroma-label', title)); const g = el('div', 'chroma-swatches'); list.forEach(c => g.append(sw(c, label, () => setHex(c)))); if (!list.length) g.append(el('span', 'chroma-empty', extra || 'None yet')); v2.append(g); };
-      group('PROJECT SWATCHES', o.saved?.() || [], 'Apply', 'Save a colour with ＋');
-      if ((o.photo?.() || []).length) group('PHOTO COLOURS', o.photo(), 'Apply');
-      group('RECENT', o.recent?.() || [], 'Apply');
-      group('ANALOGOUS', [-60, -30, 0, 30, 60].map(d => toHex(hsvToRgb((h + d + 360) % 360, s, v))), 'Try');
+    /* ---- fields ---- */
+    const fmt = el('div', 'seg ch-seg ch-fmt'); fmt.setAttribute('role', 'group'); fmt.setAttribute('aria-label', 'Colour format');
+    for (const f of FORMATS) { const b = el('button', '', f); b.type = 'button'; b.dataset.format = f; b.onclick = () => { format = f; try { localStorage.setItem('n0ise.chromaFormat', f); } catch {} showFormat(); paint(); }; fmt.append(b); }
+    const fields = el('div', 'ch-fields'); let inputs = [];
+    const SPEC = {
+      HEX: [['Hex', 'text']],
+      RGB: [['R', 255, 1], ['G', 255, 1], ['B', 255, 1]],
+      HSL: [['H', 360, 1], ['S', 100, 1], ['L', 100, 1]],
+      OKLCH: [['L', 100, .1], ['C', .4, .001], ['H', 360, .1]]
+    };
+    const fromFields = () => {
+      const n = inputs.map(i => Number(i.value));
+      if (format === 'HEX') return fromHex(inputs[0].value);
+      if (n.some(x => !Number.isFinite(x))) return null;
+      if (format === 'RGB') return n.map(x => clamp(Math.round(x), 0, 255));
+      if (format === 'HSL') return hslToRgb(clamp(n[0], 0, 360) % 360, clamp(n[1], 0, 100) / 100, clamp(n[2], 0, 100) / 100);
+      return oklchToRgb(clamp(n[0], 0, 100) / 100, clamp(n[1], 0, .4), clamp(n[2], 0, 360) % 360);
+    };
+    function showFormat() {
+      for (const b of fmt.children) b.setAttribute('aria-pressed', String(b.dataset.format === format));
+      fields.replaceChildren(); inputs = [];
+      fields.dataset.format = format;
+      for (const [name, max, step] of SPEC[format]) {
+        const lab = el('label'), t = el('span', 'chroma-label', max === 'text' ? 'Hex' : name), inp = document.createElement('input');
+        if (max === 'text') { inp.type = 'text'; inp.maxLength = 7; inp.spellcheck = false; inp.autocapitalize = 'off'; }
+        else { inp.type = 'number'; inp.min = 0; inp.max = max; inp.step = step; inp.inputMode = 'decimal'; }
+        inp.className = 'field'; inp.setAttribute('aria-label', (format === 'HEX' ? 'Hex' : format + ' ' + name));
+        inp.onchange = () => { const rgb = fromFields(); if (!rgb) { paint(); return; } setHex(toHex(rgb)); };
+        lab.append(t, inp); fields.append(lab); inputs.push(inp);
+      }
+    }
+
+    /* ---- swatch groups, harmonies ---- */
+    const groups = el('div', 'ch-groups');
+    const dot = (c, label, run) => { const b = el('button', 'swatch'); b.type = 'button'; b.style.setProperty('--c', c); b.title = label + ' ' + c; b.setAttribute('aria-label', label + ' ' + c); b.onclick = run; if (c === cur()) b.classList.add('active'); return b; };
+    function drawGroups() {
+      if (dragging) return;
+      groups.replaceChildren();
+      const group = (title, list, label, empty) => {
+        if (!list.length && !empty) return;
+        groups.append(el('div', 'chroma-label', title));
+        const g = el('div', 'ch-dots');
+        list.forEach(c => g.append(dot(c, label, () => setHex(c))));
+        if (!list.length) g.append(el('span', 'chroma-empty', empty));
+        groups.append(g);
+      };
+      group('RECENT', (cfg.recent?.() || []).slice(0, 8), 'Recent');
+      group('PROJECT', cfg.saved?.() || [], 'Swatch', 'Save a colour with the button below');
+      group('IN THIS DOCUMENT', cfg.used?.() || [], 'Used');
+      group('PHOTO', cfg.photo?.() || [], 'Photo');
+      const rgb = hsvToRgb(h, s, v), [L, C, H] = rgbToOklch(...rgb);
+      const turn = d => toHex(oklchToRgb(L, C, (H + d + 360) % 360));
+      groups.append(el('div', 'chroma-label', 'HARMONY'));
+      const hr = el('div', 'ch-harmony');
+      for (const [name, offs] of [['Complement', [180]], ['Triad', [120, 240]], ['Analogous', [-30, 30]]]) {
+        const cell = el('div', 'ch-hchip'); cell.append(el('span', '', name));
+        const dots = el('div', 'ch-dots'); offs.forEach(d => dots.append(dot(turn(d), name, () => setHex(turn(d))))); cell.append(dots); hr.append(cell);
+      }
+      groups.append(hr);
       const row = el('div', 'chroma-actions');
-      const save = el('button', 'softbtn compact', 'Save colour'); save.type = 'button'; save.onclick = () => { o.onSave?.(cur()); drawSwatches(); };
+      const save = el('button', 'softbtn compact', 'Save colour'); save.type = 'button'; save.onclick = () => { cfg.onSave?.(cur()); drawGroups(); };
       row.append(save);
-      if ((o.saved?.() || []).length) { const rm = el('button', 'softbtn compact', 'Remove this'); rm.type = 'button'; rm.onclick = () => { o.onRemove?.(cur()); drawSwatches(); }; row.append(rm); }
-      v2.append(row);
-    };
+      if ((cfg.saved?.() || []).includes(cur())) { const rm = el('button', 'softbtn compact', 'Remove'); rm.type = 'button'; rm.onclick = () => { cfg.onRemove?.(cur()); drawGroups(); }; row.append(rm); }
+      groups.append(row);
+    }
 
-    root.append(modes, views.wheel, views.values, views.swatches);
+    root.append(modes, views.square, views.wheel, tools, fmt, fields, groups);
     const showMode = () => {
-      for (const b of modes.children) b.setAttribute('aria-selected', b.dataset.mode === mode);
+      for (const b of modes.children) b.setAttribute('aria-selected', String(b.dataset.mode === mode));
       for (const k in views) views[k].hidden = k !== mode;
-      if (mode === 'swatches') drawSwatches();
     };
     function paint() {
       const c = cur(), rgb = hsvToRgb(h, s, v), a = (h - 90) * Math.PI / 180;
+      root.style.setProperty('--hue', `hsl(${h} 100% 50%)`);
+      root.style.setProperty('--cur', c);
+      sv.style.setProperty('--hue', `hsl(${h} 100% 50%)`);
+      svHandle.style.left = s * 100 + '%'; svHandle.style.top = (1 - v) * 100 + '%'; svHandle.style.setProperty('--c', c);
+      hueThumb.style.left = h / 360 * 100 + '%'; hueThumb.style.setProperty('--c', `hsl(${h} 100% 50%)`);
+      hue.setAttribute('aria-valuenow', String(Math.round(h)));
       svBase.setAttribute('fill', `hsl(${h} 100% 50%)`);
-      svPoint.setAttribute('cx', 64 + 112 * s); svPoint.setAttribute('cy', 64 + 112 * (1 - v));
+      svPoint.setAttribute('cx', 64 + 112 * s); svPoint.setAttribute('cy', 64 + 112 * (1 - v)); svPointO.setAttribute('cx', 64 + 112 * s); svPointO.setAttribute('cy', 64 + 112 * (1 - v));
       huePoint.setAttribute('cx', 120 + 98 * Math.cos(a)); huePoint.setAttribute('cy', 120 + 98 * Math.sin(a));
-      rgbN.inputs.forEach((n, i) => { if (document.activeElement !== n) n.value = rgb[i]; });
-      [Math.round(h), Math.round(s * 100), Math.round(v * 100)].forEach((val, i) => { if (document.activeElement !== hsvN.inputs[i]) hsvN.inputs[i].value = val; });
-      if (mode === 'swatches' && !dragging) drawSwatches();
+      was.style.background = original || c; now.style.background = c;
+      const vals = format === 'HEX' ? [c] : format === 'RGB' ? rgb : format === 'HSL' ? (([H, S, L]) => [Math.round(H), Math.round(S * 100), Math.round(L * 100)])(rgbToHsl(...rgb)) :
+        (([L, C, H]) => [(L * 100).toFixed(1), C.toFixed(3), H.toFixed(1)])(rgbToOklch(...rgb));
+      inputs.forEach((n, i) => { if (document.activeElement !== n) n.value = vals[i]; });
+      const bg = cfg.background?.();
+      if (bg) { const r = contrast(c, bg); chip.textContent = r.toFixed(1) + ':1 · ' + grade(r); chip.title = 'Contrast against the background'; chip.setAttribute('aria-label', 'Contrast against the background ' + r.toFixed(1) + ' to 1, ' + grade(r)); chip.dataset.grade = grade(r); chip.hidden = false; }
+      else chip.hidden = true;
       memory = { hex: c, hsv: [h, s, v] };
-      o.onPaint?.(c);
+      cfg.onPaint?.(c);
     }
-    showMode(); paint();
+    showMode(); showFormat(); paint(); drawGroups();
     return {
       el: root,
-      set(value) { if (dragging || began) return; const rgb = fromHex(value); if (!rgb) return; if (toHex(rgb) !== cur()) { [h, s, v] = rgbToHsv(...rgb); exact = toHex(rgb); paint(); } },
-      setHex
+      /* an outside change (undo, another layer): follow it unless the user is mid-drag */
+      set(value) { if (dragging || began) return; const rgb = fromHex(value); if (!rgb) return; if (toHex(rgb) !== cur()) { [h, s, v] = rgbToHsv(...rgb); exact = toHex(rgb); paint(); drawGroups(); } },
+      /* aim the same instrument at another colour field */
+      bind(next) {
+        commit(); cfg = next; const rgb = fromHex(next.value) || [0, 0, 0];
+        exact = toHex(rgb); original = exact; [h, s, v] = (memory && memory.hex === exact) ? memory.hsv : rgbToHsv(...rgb);
+        paint(); drawGroups();
+      },
+      setHex, commit
     };
   }
-  return { mount, hsvToRgb, rgbToHsv, toHex, fromHex, norm };
+  return { mount, hsvToRgb, rgbToHsv, rgbToHsl, hslToRgb, rgbToOklab, oklabToRgb, rgbToOklch, oklchToRgb, luminance, contrast, grade, toHex, fromHex, norm };
 })();

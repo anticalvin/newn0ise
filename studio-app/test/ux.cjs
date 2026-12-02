@@ -115,6 +115,52 @@ const tests = {
     await page.mouse.move(empty.x,empty.y,{steps:4}); await forPaint(page);
     assert.equal(await ink(),0,'empty corner of the text box does not hover');
   },
+  async 'colour popover: drag keeps selection, one undo step, no inspector rebuild, no layout shift'(page) {
+    await page.keyboard.press('r');
+    await drawShape(page,[.3,.3],[.6,.6]);
+    await page.keyboard.press('v');
+    const h0 = await page.locator('#right .inspector-scroll').evaluate(e => e.scrollHeight);
+    const fillOf = () => page.evaluate(() => window.n0iseMotion.doc.layers[0].fill);
+    const before = await fillOf();
+    await page.locator('#context .cchip').first().click();
+    await page.locator('.popover .ch-sv').waitFor();
+    assert.equal(await page.locator('#right .inspector-scroll').evaluate(e => e.scrollHeight),h0,'opening the popover does not change the inspector height');
+    const box = await page.locator('.popover .ch-sv').boundingBox();
+    const b0 = (await bridge(page)).builds;
+    await page.mouse.move(box.x+box.width*.2,box.y+box.height*.3); await page.mouse.down();
+    await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5,{steps:5});
+    await page.mouse.move(box.x+box.width*.9,box.y+box.height*.2,{steps:5});
+    assert.equal((await bridge(page)).builds,b0,'the inspector is not rebuilt while dragging');
+    await page.mouse.up(); await forPaint(page);
+    assert.equal(await page.locator('.popover').count(),1,'popover stays open after the drag');
+    assert.ok((await bridge(page)).builds - b0 <= 1,'at most one rebuild at commit');
+    assert.equal((await bridge(page)).selection.length,1,'selection survives the drag');
+    const after = await fillOf();
+    assert.notEqual(after,before,'fill changed');
+    await page.keyboard.press('Control+z'); await forPaint(page);
+    assert.equal(await fillOf(),before,'a single undo restores the fill');
+  },
+  async 'colour popover: first outside tap closes it and nothing else happens'(page) {
+    await page.keyboard.press('r');
+    await drawShape(page,[.3,.3],[.5,.5]);
+    await page.keyboard.press('v');
+    await page.locator('#context .cchip').first().click();
+    await page.locator('.popover').waitFor();
+    const n = (await bridge(page)).layers.length;
+    const p = await stagePoint(page,.1,.1);
+    await page.mouse.click(p.x,p.y); await forPaint(page);
+    assert.equal(await page.locator('.popover').count(),0,'closed');
+    assert.equal((await bridge(page)).selection.length,1,'still selected');
+    assert.equal((await bridge(page)).layers.length,n,'nothing drawn');
+    /* it reopens, follows the selection to another layer, and Esc closes it */
+    await page.keyboard.press('r'); await drawShape(page,[.6,.6],[.8,.8]); await page.keyboard.press('v');
+    await page.locator('#context .cchip').first().click();
+    const first = await page.evaluate(() => window.n0iseMotion.doc.layers[1].id);
+    await page.evaluate(id => window.n0iseMotion.select([id]),first); await forPaint(page); await forPaint(page);
+    assert.equal(await page.locator('.popover').count(),1,'stays open when the selection moves to another layer');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.popover').count(),0);
+  },
   async 'empty stage click with Select deselects'(page) {
     await page.keyboard.press('r');
     await drawShape(page,[.3,.3],[.45,.45]);
