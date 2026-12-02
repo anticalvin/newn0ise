@@ -1,0 +1,233 @@
+[
+ {
+  "throttle": 1,
+  "canvas": [
+   1080,
+   1920
+  ],
+  "rows": [
+   {
+    "case": "poster as shipped",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 3.3,
+    "p50": 3.1,
+    "p95": 4.8,
+    "max": 5.2
+   },
+   {
+    "case": "+2 blur nodes",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 20.3,
+    "p50": 20.2,
+    "p95": 21.3,
+    "max": 21.7
+   },
+   {
+    "case": "+4 blur nodes",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 37.9,
+    "p50": 37.8,
+    "p95": 38.6,
+    "max": 38.9
+   },
+   {
+    "case": "+8 blur nodes",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 72.7,
+    "p50": 72.9,
+    "p95": 73.7,
+    "max": 73.9
+   },
+   {
+    "case": "as shipped at 720 px",
+    "preview": "405x720",
+    "n": 40,
+    "mean": 6.7,
+    "p50": 6.7,
+    "p95": 6.9,
+    "max": 7.5
+   },
+   {
+    "case": "+4 blur nodes at 720 px",
+    "preview": "405x720",
+    "n": 40,
+    "mean": 86.1,
+    "p50": 86,
+    "p95": 87.1,
+    "max": 88.6
+   }
+  ],
+  "exact": {
+   "size": [
+    1080,
+    1920
+   ],
+   "n": 5,
+   "mean": 47.9,
+   "p50": 47.4,
+   "p95": 49.4,
+   "max": 49.4
+  },
+  "heapStartMB": 14,
+  "heapEndMB": 139,
+  "heapNote": "performance.memory.usedJSHeapSize (Chromium only)"
+ },
+ {
+  "throttle": 4,
+  "canvas": [
+   1080,
+   1920
+  ],
+  "rows": [
+   {
+    "case": "poster as shipped",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 13,
+    "p50": 12.8,
+    "p95": 13.7,
+    "max": 18.3
+   },
+   {
+    "case": "+2 blur nodes",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 87.1,
+    "p50": 86.8,
+    "p95": 89.8,
+    "max": 90.2
+   },
+   {
+    "case": "+4 blur nodes",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 163,
+    "p50": 162.4,
+    "p95": 171.5,
+    "max": 172.8
+   },
+   {
+    "case": "+8 blur nodes",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 309.7,
+    "p50": 309.7,
+    "p95": 313.4,
+    "max": 322.4
+   },
+   {
+    "case": "as shipped at 720 px",
+    "preview": "405x720",
+    "n": 40,
+    "mean": 28.7,
+    "p50": 28.6,
+    "p95": 30.1,
+    "max": 33
+   },
+   {
+    "case": "+4 blur nodes at 720 px",
+    "preview": "405x720",
+    "n": 40,
+    "mean": 370.3,
+    "p50": 367.9,
+    "p95": 386.5,
+    "max": 432.4
+   }
+  ],
+  "exact": {
+   "size": [
+    1080,
+    1920
+   ],
+   "n": 5,
+   "mean": 210.2,
+   "p50": 211,
+   "p95": 216.8,
+   "max": 216.8
+  },
+  "heapStartMB": 16,
+  "heapEndMB": 107,
+  "heapNote": "performance.memory.usedJSHeapSize (Chromium only)"
+ },
+ {
+  "throttle": 6,
+  "canvas": [
+   1080,
+   1920
+  ],
+  "rows": [
+   {
+    "case": "poster as shipped",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 19.3,
+    "p50": 19.3,
+    "p95": 20.3,
+    "max": 20.3
+   },
+   {
+    "case": "+2 blur nodes",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 131.7,
+    "p50": 130.9,
+    "p95": 138.5,
+    "max": 140.8
+   },
+   {
+    "case": "+4 blur nodes",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 243.6,
+    "p50": 242.1,
+    "p95": 252.3,
+    "max": 256.5
+   },
+   {
+    "case": "+8 blur nodes",
+    "preview": "270x480",
+    "n": 40,
+    "mean": 465.9,
+    "p50": 466,
+    "p95": 474.6,
+    "max": 477.3
+   },
+   {
+    "case": "as shipped at 720 px",
+    "preview": "405x720",
+    "n": 40,
+    "mean": 42.3,
+    "p50": 43.2,
+    "p95": 45.8,
+    "max": 51.4
+   },
+   {
+    "case": "+4 blur nodes at 720 px",
+    "preview": "405x720",
+    "n": 40,
+    "mean": 579.4,
+    "p50": 559.2,
+    "p95": 633.1,
+    "max": 1159.2
+   }
+  ],
+  "exact": {
+   "size": [
+    1080,
+    1920
+   ],
+   "n": 5,
+   "mean": 314.5,
+   "p50": 312.8,
+   "p95": 320.6,
+   "max": 320.6
+  },
+  "heapStartMB": 9,
+  "heapEndMB": 107,
+  "heapNote": "performance.memory.usedJSHeapSize (Chromium only)"
+ }
+]

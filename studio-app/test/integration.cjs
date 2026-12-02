@@ -70,7 +70,7 @@ async function pixelsEqual(page,first,second) {
   const page = await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
   const errors = [];
   page.setDefaultTimeout(10000);
-  page.on('pageerror',error => errors.push(error.message));
+  page.on('pageerror',error => errors.push(error.message+' @ '+String(error.stack).split('\n').slice(1,3).join(' | ')));
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     window.contexts = new Set();
@@ -98,6 +98,7 @@ async function pixelsEqual(page,first,second) {
     assert.equal(await page.locator('#preview').evaluate(c => c.getContext('2d').getImageData(0,0,1,1).data[3]),0);
 
     await page.locator('#addLayer').click();
+    await menu(page).getByRole('button',{name:'More: import, shapes, 3D…'}).click();   /* the plus menu leads with adjustments; imports, shapes and 3D moved under More */
     await menu(page).getByRole('button',{name:'Metallic torus'}).click();
     await forPaint(page);
     const beforeSpatial = await canvasData(page);
@@ -135,6 +136,7 @@ async function pixelsEqual(page,first,second) {
       return c.toDataURL().split(',')[1];
     });
     await page.locator('#addLayer').click();
+    await menu(page).getByRole('button',{name:'More: import, shapes, 3D…'}).click();
     const chooser = page.waitForEvent('filechooser');
     await menu(page).getByRole('button',{name:'Import background image…'}).click();
     await (await chooser).setFiles({
@@ -203,15 +205,13 @@ async function pixelsEqual(page,first,second) {
     await mobile.locator('#launcher').waitFor();
     await screenshot(mobile,'mobile-launcher');
     assert.equal(await mobile.locator('#launcher .brand').evaluate(link => link.href),new URL('index.html',url).href);
-    assert.equal(await mobile.locator('#launchRatio').inputValue(),'custom');
-    const screenSize = await mobile.evaluate(() => [
-      Math.round((screen.width || innerWidth)*Math.max(1,devicePixelRatio)),
-      Math.round((screen.height || innerHeight)*Math.max(1,devicePixelRatio))
-    ]);
-    assert.deepEqual(await Promise.all([
-      mobile.getByLabel('Width (px)').inputValue().then(Number),
-      mobile.getByLabel('Height (px)').inputValue().then(Number)
-    ]),screenSize);
+    /* a new document fills the workspace (long edge 1920, the stage's own aspect): on a phone that is a portrait canvas */
+    assert.equal(await mobile.locator('#launchRatio').inputValue(),'workspace');
+    const screenSize = await Promise.all([mobile.getByLabel('Width (px)').inputValue().then(Number),mobile.getByLabel('Height (px)').inputValue().then(Number)]);
+    assert.equal(Math.max(...screenSize),1920,'long edge 1920');
+    assert.ok(screenSize[1] > screenSize[0],'portrait on a phone: '+screenSize);
+    const stageBox = await mobile.locator('#stagebody').boundingBox();
+    assert.ok(Math.abs(screenSize[0]/screenSize[1]/(stageBox.width/stageBox.height)-1) < .06,'the canvas takes the stage aspect');
     await mobile.locator('#launchDemo').tap();
     await mobile.locator('#spatialTab').waitFor();
     await forPaint(mobile);
