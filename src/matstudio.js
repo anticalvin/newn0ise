@@ -14,6 +14,7 @@ const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonym
 const clone=x=>x==null?x:JSON.parse(JSON.stringify(x));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 export const PB={cc:0,ccr:.15,sh:0,shc:'#ffffff',shr:.5,tr:0,th:1,ior:1.5,iri:0,iriI:1.3,an:0,spi:1,atc:'#ffffff',atd:0,em:0,emc:'#ffffff',col:null,met:null,rou:null,opa:1};
@@ -119,6 +120,47 @@ export function createMatStudio(c){
     o.ptex=spec;if(o.pbr)phys(o).forEach(m=>physProps(THREE,m,o.pbr));if(o.paint)PNT.activate(o);bump();
     if(!n)toast('This object has no UV map, so a texture can’t be wrapped on it. Try a built-in shape.',5000);
     return n>0;
+  }
+  /* A picture from Lab (or any canvas) feeding ONE input of the surface. Base colour is colour; roughness and height are data (one grey channel, no tint, linear),
+     so colour effects never reach them. Paint layers stay above whichever input it is. */
+  const LSLOT={base:['map','col',true],rou:['roughnessMap','rou',false],hgt:['bumpMap','hgt',false]};
+  const fitImg=(src,max=1024)=>{const w0=src.width||src.naturalWidth,h0=src.height||src.naturalHeight,k=Math.min(1,max/Math.max(w0,h0)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w0*k));cv.height=Math.max(1,Math.round(h0*k));cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);return cv;};
+  function applyLab(o,spec,src){
+    if(!o||!surfaceOk(o)||!LSLOT[spec.slot])return false;
+    const [key,ch,srgb]=LSLOT[spec.slot],cv=fitImg(src),rep=spec.rep||1;
+    if(!srgb){const g=cv.getContext('2d'),id=g.getImageData(0,0,cv.width,cv.height),d=id.data;for(let i=0;i<d.length;i+=4){const l=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);d[i]=d[i+1]=d[i+2]=l;d[i+3]=255;}g.putImageData(id,0,0);} // data: one grey channel, no colour
+    upgrade(o);
+    const hasPaint=o.paint&&Object.keys(o.paint.sets||{}).length;
+    if(hasPaint)PNT.setBase(o,ch,cv,rep);
+    else{let n=0;meshes(o).forEach(me=>{if(!me.geometry.attributes.uv)return;(Array.isArray(me.material)?me.material:[me.material]).forEach(m=>{if(!m.isMeshPhysicalMaterial)return;
+      m.userData.ltOrig=m.userData.ltOrig||{};if(!(key in m.userData.ltOrig))m.userData.ltOrig[key]=m[key];
+      const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=8;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.needsUpdate=true;
+      m[key]=t;if(spec.slot==='base')m.color.set('#ffffff');if(spec.slot==='rou')m.roughness=1;if(spec.slot==='hgt')m.bumpScale=2.5;m.needsUpdate=true;n++;});});
+      if(!n){toast('This object has no UV map, so a picture can’t be wrapped on it. Try a built-in shape.',5000);return false;}}
+    (o.ltex=o.ltex||{})[spec.slot]={name:spec.name||'Lab texture',rep,url:cv.toDataURL('image/png')};
+    bump();return true;
+  }
+  function clearLab(o,slot){
+    if(!o||!o.ltex||!o.ltex[slot])return;const [key,ch]=LSLOT[slot];
+    if(o.paint&&Object.keys(o.paint.sets||{}).length)PNT.resetBase(o,ch);
+    else phys(o).forEach(m=>{const k=m.userData.ltOrig;if(k&&key in k){if(m[key]&&m[key].dispose)m[key].dispose();m[key]=k[key]||null;delete k[key];}if(slot==='base'&&m.userData.paintOrig)m.color.copy(m.userData.paintOrig.color);m.needsUpdate=true;});
+    delete o.ltex[slot];if(!Object.keys(o.ltex).length)delete o.ltex;bump();
+  }
+  const imgFromUrl=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('image'));i.src=u;});
+  /* the small maps the surface is made of, so you can see what feeds what */
+  function mapStrip(host,o){
+    const w=el('div','ms-maps');w.style.cssText='display:flex;gap:8px;margin:2px 0 10px;align-items:flex-start';
+    const m=o&&phys(o)[0]||(o&&meshes(o).map(n=>Array.isArray(n.material)?n.material[0]:n.material)[0]);
+    const cell=(label,draw,src)=>{const d=el('div');d.style.cssText='text-align:center;font-size:10px;opacity:.9';const cv=document.createElement('canvas');cv.width=cv.height=56;cv.style.cssText='width:56px;height:56px;border-radius:8px;border:1px solid rgba(255,255,255,.2);display:block';
+      try{const g=cv.getContext('2d');draw(g);}catch(e){}d.append(cv,el('div','',label),el('div','',src));d.lastChild.style.opacity='.6';w.appendChild(d);};
+    const img=t=>t&&t.image&&(t.image.width||t.image.videoWidth)?t.image:null;
+    const gv=v=>{const n=Math.round(Math.max(0,Math.min(1,v))*255);return 'rgb('+n+','+n+','+n+')';};
+    if(!m){w.appendChild(el('div','note','No surface yet.'));host.appendChild(w);return;}
+    cell('Base colour',g=>{const i=img(m.map);if(i){g.fillStyle='#fff';g.fillRect(0,0,56,56);g.drawImage(i,0,0,56,56);g.globalCompositeOperation='multiply';}g.fillStyle='#'+m.color.getHexString();g.fillRect(0,0,56,56);},m.map?'map':'value');
+    cell('Roughness',g=>{const i=img(m.roughnessMap);if(i)g.drawImage(i,0,0,56,56);else{g.fillStyle=gv(m.roughness);g.fillRect(0,0,56,56);}},m.roughnessMap?'map · data':'value');
+    cell('Metal',g=>{const i=img(m.metalnessMap);if(i)g.drawImage(i,0,0,56,56);else{g.fillStyle=gv(m.metalness);g.fillRect(0,0,56,56);}},m.metalnessMap?'map · data':'value');
+    cell('Relief',g=>{const i=img(m.normalMap)||img(m.bumpMap);if(i)g.drawImage(i,0,0,56,56);else{g.fillStyle=m.normalMap?'#8080ff':gv(.5);g.fillRect(0,0,56,56);}},m.normalMap?'normal · data':m.bumpMap?'height · data':'flat');
+    host.appendChild(w);
   }
   function retile(o){const s=o.ptex;if(!s)return;let n=0;phys(o).forEach(m=>{TK.forEach(k=>{if(m[k]){m[k].repeat.set(s.rep,s.rep);}});if(m.normalScale)m.normalScale.set(s.nk,s.nk);if(m.userData.ptOrig&&m.roughnessMap)m.roughness=clamp(s.rk,0,2);m.color.set(s.tint||'#ffffff');n++;});bump();}
   function clearTex(o){
@@ -447,6 +489,19 @@ export function createMatStudio(c){
         colorRow(s,'Tint',()=>T.tint||'#ffffff',v=>{T.tint=v;u();});
         s.appendChild(btn('Remove texture','',()=>{clearTex(o2);live();build2();}));
         if(T.author)s.appendChild(el('div','ms-cr','Poly Haven · CC0 · '+T.author));}}
+    SEC.lab=host=>{const s=sec(host,'Picture from Lab','one input at a time');
+      s.appendChild(el('div','note','Send a frame from Lab (Send to 3D texture), then choose where it goes. Base colour is colour. Roughness and relief are data: they use one grey channel and no tint, and colour effects never touch them. Paint stays on top.'));
+      const o2=cur();if(!o2||!surfaceOk(o2)){s.appendChild(el('div','note','Pick an object first.'));return;}
+      let slot=lsGet('n0.labslot')||'base',rep=1;
+      chipRow(s,[['base','Base colour'],['rou','Roughness (data)'],['hgt','Relief (data)']],v=>slot===v,v=>{slot=v;lsSet('n0.labslot',v);build2();});
+      sliderRow(s,'Tiling',()=>rep,v=>{rep=v;},1,8,1);
+      const r=el('div','chips');
+      r.append(btn('Use latest from Lab','pri',async()=>{try{const h=await import('./handoff.js'),rec=await h.peek('lab-texture');if(!rec||!rec.blob){toast('Nothing from Lab yet. In Lab, press Send to 3D texture.',4500);return;}
+        const im=await imgFromUrl(URL.createObjectURL(rec.blob));const x=cur();if(applyLab(x,{slot,rep,name:(rec.meta&&rec.meta.name)||'Lab texture'},im)){live();commit&&commit();toast('Lab picture on '+x.name+' as '+({base:'base colour',rou:'roughness',hgt:'relief'})[slot]+'.',3200);build2();}}catch(e){toast('Couldn’t read the picture from Lab.',4000);}}),
+        btn('Open Lab','',()=>{window.open('lab.html','n0ise-lab');}));
+      s.appendChild(r);
+      const have=o2.ltex?Object.keys(o2.ltex):[];
+      have.forEach(k=>{const row=el('div','chips');row.append(el('span','sub',({base:'Base colour',rou:'Roughness',hgt:'Relief'})[k]+': '+o2.ltex[k].name+' ×'+o2.ltex[k].rep),btn('Remove','',()=>{clearLab(cur(),k);live();commit&&commit();build2();}));s.appendChild(row);});};
     SEC.surface=host=>{const s=sec(host,'Surface');const set=(k,v)=>{put({[k]:v});};
       s.appendChild(el('div','note','Layers on top of any texture or pattern. Clear coat is a glossy lacquer, sheen is fabric fuzz, glass lets light through, iridescence is oil-slick colour.'));
       const o2=cur(),pp=P();
@@ -498,13 +553,20 @@ export function createMatStudio(c){
         SURF.SURF.forEach(([id,label])=>{const b=el('button','chip',label);b.type='button';b.setAttribute('aria-pressed',!!(x.surf&&x.surf.m===id));b.addEventListener('click',()=>{SURF.pick(x,id);bump();build2();});b.addEventListener('pointerenter',()=>SB&&SB.set({m:id,amt:1,sp:1,...SURF.defaults(id)}));b.addEventListener('pointerleave',()=>SB&&SB.set(x.surf));ch.appendChild(b);});
         row.appendChild(ch);s.appendChild(row);}
       const r=el('div','chips');r.append(btn('Edit n0ise effects','pri',()=>{fxOpen&&fxOpen();}),btn('Hardware looks','',()=>{openLook&&openLook();}),btn('Open Look tab','',()=>{gotoTab&&gotoTab('look');}));s.appendChild(r);}
-    const NAMES=[['mine','My materials'],['quick','Quick'],['paint','Paint'],['tex','Textures'],['surface','Surface'],['evolve','Evolve'],['pattern','Pattern'],['light','Light'],['env','Environment'],['fx','Effects']];
+    const NAMES=[['mine','My materials'],['quick','Quick'],['paint','Paint'],['tex','Textures'],['lab','Lab picture'],['surface','Surface'],['evolve','Evolve'],['pattern','Pattern'],['light','Light'],['env','Environment'],['fx','Effects']];
     const nav=el('div','ms-nav');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Material sections');
     const body=el('div','ms-body');
     renderBody=()=>{const sc=pane.parentElement,y=sc?sc.scrollTop:0;body.innerHTML='';
       [...nav.children].forEach(b=>{if(b.dataset.k!=='_pv')b.setAttribute('aria-selected',b.dataset.k===curSec);});
+      try{paintFlow&&paintFlow();}catch(e){}
+      if(['quick','mine','surface','tex','lab','paint','pattern','evolve'].includes(curSec)){try{mapStrip(body,cur());}catch(e){console.error(e);}}
       try{SEC[curSec](body);}catch(e){console.error(e);body.appendChild(el('div','note','This section hit a problem. Try another one, then come back.'));}
       if(sc&&y)requestAnimationFrame(()=>{sc.scrollTop=y;});};
+    const STAGES=[['surface','Surface',['quick','mine','surface','tex','lab','evolve']],['paint','Paint',['paint']],['graph','Graph',['pattern']],['more','More',['light','env','fx']]];
+    const stageOf=k=>(STAGES.find(x=>x[2].includes(k))||STAGES[0])[0];
+    const flow=el('div','chips ms-flow');flow.setAttribute('role','group');flow.setAttribute('aria-label','Material flow');flow.style.margin='6px 0';
+    const paintFlow=()=>{const st=stageOf(curSec);[...flow.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===st));[...nav.children].forEach(b=>{if(b.dataset.k!=='_pv')b.hidden=stageOf(b.dataset.k)!==st;});};
+    STAGES.forEach(([k,l,secs])=>{const b=el('button','chip',l);b.type='button';b.dataset.k=k;b.addEventListener('click',()=>{if(stageOf(curSec)===k)return;curSec=secs[0];lsSet('n0.matsec',curSec);const sc=pane.parentElement;if(sc)sc.scrollTop=0;paintFlow();renderBody();});flow.appendChild(b);});
     NAMES.forEach(([k,l])=>{const b=el('button','',l);b.type='button';b.dataset.k=k;b.setAttribute('role','tab');b.addEventListener('click',()=>{if(k!==curSec){curSec=k;lsSet('n0.matsec',k);const sc=pane.parentElement;if(sc)sc.scrollTop=0;renderBody();b.scrollIntoView({inline:'center',block:'nearest'});}});nav.appendChild(b);});
     {const pvb=el('button','','Preview');pvb.type='button';pvb.dataset.k='_pv';const hid=(()=>{try{return localStorage.getItem('n0.matprev')==='0';}catch(e){return false;}})();pw.style.display=hid?'none':'';pvb.setAttribute('aria-pressed',!hid);
       pvb.addEventListener('click',()=>{const h=pw.style.display!=='none';pw.style.display=h?'none':'';pvb.setAttribute('aria-pressed',!h);lsSet('n0.matprev',h?'0':'1');if(!h)pv.dirty();});nav.insertBefore(pvb,nav.firstChild);}
@@ -516,12 +578,12 @@ export function createMatStudio(c){
       try{clearPbr(x);clearTex(x);if(SURF&&SURF.clear)SURF.clear(x);if(x.nmat&&ngClear)ngClear(x);if(x.paint)PNT.reset(x);}catch(e){console.error(e);}
       live();commit&&commit();build();toast('Material reset. Undo brings it back.',2600);};
     tgt.append(who,mk('Save','Save this material to My materials',()=>{const x=cur();if(!x||!surfaceOk(x)){toast('Pick an object with a material first.');return;}const n=(prompt('Name this material',x.ptex?x.ptex.name:'')||'').trim();if(!n)return;saveCurrent(n,()=>{if(curSec==='mine')build2();});}),mk('↶','Undo',()=>undo&&undo()),mk('↷','Redo',()=>redo&&redo()),mk('Reset','Reset this object’s material',doReset));
-    top.append(tgt,nav);stk.appendChild(top);pane.appendChild(body);renderBody();
+    top.append(tgt,flow,nav);stk.appendChild(top);pane.appendChild(body);renderBody();
     lastKey=keyOf(o);
   }
   const keyOf=o=>o?o.id+'|'+(o.ptex?o.ptex.id:'')+'|'+(o.nmat?1:0)+'|'+(o.pbr?1:0):'-';
   let t2=0;const build2=()=>{clearTimeout(t2);t2=setTimeout(()=>{renderBody&&renderBody();},20);};
   /* rebuild when another object is picked while the tab is open */
   setInterval(()=>{if(pane.hidden)return;const o=cur();const id=o?o.id:null;if(id!==shown){build();}},500);
-  return {PNT,matLib:{load:lib.load,capture,use:useMat,readMats},paintOff(){PNT.setOn(false);},paintFiles:(o,p)=>PNT.toFiles(o,p),paintLoad:(o,i,p,g)=>PNT.fromFiles(o,i,p,g),show(){build();},refresh(){if(!pane.hidden)build();},applyTex,clearTex,setPbr,clearPbr,upgrade,physProps:o=>{if(o&&o.pbr){upgrade(o);phys(o).forEach(m=>physProps(THREE,m,norm(o.pbr)));}}};
+  return {PNT,applyLab,clearLab,imgFromUrl,matLib:{load:lib.load,capture,use:useMat,readMats},paintOff(){PNT.setOn(false);},paintFiles:(o,p)=>PNT.toFiles(o,p),paintLoad:(o,i,p,g)=>PNT.fromFiles(o,i,p,g),show(){build();},refresh(){if(!pane.hidden)build();},applyTex,clearTex,setPbr,clearPbr,upgrade,physProps:o=>{if(o&&o.pbr){upgrade(o);phys(o).forEach(m=>physProps(THREE,m,norm(o.pbr)));}}};
 }

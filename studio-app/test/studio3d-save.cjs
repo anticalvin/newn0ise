@@ -7,11 +7,12 @@ const {chromium}=require(process.env.PW||'/Users/calvinkorkie_1/Downloads/node_m
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const URL=process.env.URL||'http://127.0.0.1:8791/studio.html',OUT=process.env.OUT||'/private/tmp/claude-502/s/136738053228/scratchpad';
 const glb=fs.readFileSync(path.join(__dirname,'..','..','tools','fixtures','human.glb'));
-const args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'];
+const args=['--use-gl=swiftshader','--enable-unsafe-swiftshader',...(process.env.OFFLINE ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : [])];
 const snap=()=>{const st=window.__studio,o=st.S.objs[0];let skinned=0,bones=0;o.holder.traverse(n=>{if(n.isSkinnedMesh){skinned++;bones+=n.skeleton.bones.length;}});
   return {n:st.S.objs.length,name:o.name,skinned,bones,p:o.holder.position.toArray().map(x=>+x.toFixed(4)),r:[o.holder.rotation.x,o.holder.rotation.y,o.holder.rotation.z].map(x=>+x.toFixed(4)),s:o.holder.scale.toArray().map(x=>+x.toFixed(4)),mat:JSON.stringify(o.mat||null),tris:(()=>{let t=0;o.holder.traverse(n=>{if(n.isMesh&&n.geometry.index)t+=n.geometry.index.count/3;});return t;})()};};
 (async()=>{
-  const b=await chromium.launch({args});let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++;};
+  const b=await chromium.launch({args});
+  {const nc=b.newContext.bind(b),cdn=require('./cdn-cache.cjs');b.newContext=async o=>{const c=await nc(o);await cdn.install(c);return c;};}let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++;};
   /* 1 entry */
   {const ctx=await b.newContext({viewport:{width:430,height:900}}),p=await ctx.newPage();p.on('pageerror',e=>console.log('PE',e.message.slice(0,160)));
     await p.goto(URL);await p.waitForSelector('#launch:not([hidden]) .card');await p.waitForTimeout(1500);

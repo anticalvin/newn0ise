@@ -3675,13 +3675,16 @@
     next.name = name;
     /* top of the list is the front: the model sits over a line of editable type, which can be moved, warped or put in front */
     const model = layer('scene',{name,asset:probe.layers[0].asset,chain:StudioGraph.create('scene'),y:60});
-    const type = layer('text',{name:'Type',text:name.toUpperCase().slice(0,24),font:'sans-serif',fontWeight:800,fontSize:300,fill:'#e9e5db',x:0,y:-120,
-      warp:{style:'arc',bend:28}});
-    next.layers = [model,type];
+    /* a layout, not one word: a big arced headline behind the model, a line that wraps under it in front, and a small caption. All three are live text. */
+    const word = name.toUpperCase().slice(0,24);
+    const behind = layer('text',{name:'Type behind',text:word,font:'sans-serif',fontWeight:800,fontSize:300,fill:'#e9e5db',x:0,y:-150,warp:{style:'arc',bend:28}});
+    const front = layer('text',{name:'Type in front',text:word+' · '+word,font:'sans-serif',fontWeight:600,fontSize:64,fill:'#e9e5db',x:0,y:330,warp:{style:'arch',bend:-35}});
+    const note = layer('text',{name:'Caption',text:asset.source?.posed ? 'Posed from the 3D scene' : 'Made in n0ise 3D',font:'sans-serif',fontWeight:400,fontSize:34,fill:'#a5a29b',x:0,y:560});
+    next.layers = [front,model,behind,note];
     useDocument(next);
     select([model.id]);
     dirty = true;
-    notice('Model opened from 3D. The camera is on this layer; the 3D scene is unchanged.');
+    notice((asset.source?.reducedFrom ? 'Reduced from '+asset.source.reducedFrom.toLocaleString()+' triangles. ' : '')+'Model opened from 3D. Its camera is on the layer; the 3D scene is unchanged.');
   }
 
   async function openLabStill() {

@@ -2557,7 +2557,9 @@ async function projectFiles(){
     }else if(o.kind==='mesh'&&PRIMS[o.name]&&o.root.material&&o.root.material.color)items.push({kind:'prim',name:o.name,tr,vis:o.vis,color:o.root.material.color.getHex(),ap:apprOf(o),phys:(m&&m.phys)||null});
     else skipped.push(o.name);
   }
-  curO=null;if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.paint)continue;try{const r=await MS.paintFiles(o,'pt'+it.oid);if(r){it.paint={meta:r.meta,refs:r.refs};Object.assign(files,r.files);}}catch(e){console.warn('paint save',e);}}
+  curO=null;if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.ltex)continue;
+    it.ltex={};for(const [slot,d] of Object.entries(o.ltex)){try{const b=new Uint8Array(await (await fetch(d.url)).arrayBuffer()),f='lt'+it.oid+'_'+slot+'.png';files[f]=b;it.ltex[slot]={name:d.name,rep:d.rep,file:f};}catch(e){console.warn('lab texture save',e);}}}
+  if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.paint)continue;try{const r=await MS.paintFiles(o,'pt'+it.oid);if(r){it.paint={meta:r.meta,refs:r.refs};Object.assign(files,r.files);}}catch(e){console.warn('paint save',e);}}
   const pj={n0ise:'studio',v:1,items,skipped,view:{view:S.view,bg:S.bg,env:S.env,grid:S.grid,fx:S.fx,mask:S.mask},engine:S.engine,light:LGT.state(),sky:{look:SKY.look||null,stack:SKY.stack||null},pseudo:{light:{look:LIGHTO.look||null,stack:LIGHTO.stack||null},ground:{look:GROUNDO.look||null,stack:GROUNDO.stack||null}},cam:{p:camera.position.toArray(),t:controls.target.toArray()}};
   if(worldSeen&&NW){try{NW.lightsCache=(await api.run({cmd:'scene'})).lights;}catch(e){}pj.world=NW.exportDoc().doc;}
   files['project.json']=new TextEncoder().encode(JSON.stringify(pj));
@@ -2567,28 +2569,53 @@ async function projectFiles(){
 /* ---------- send the selected mesh to Studio as a real layer ----------
    One supported mesh and material, not the whole scene: the geometry is copied (merged if the object has several parts) and packed into the
    Studio layer, with base colour, roughness, metalness and, when the surface has UVs, the base colour map (paint included). The scene is not changed. */
-const STUDIO_MAX_TRIS=100000;
+const STUDIO_MAX_TRIS=100000,STUDIO_MAX_INPUT=3000000;
 const b64Of=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s);};
+/* vertex clustering: snap vertices to a grid and merge each cell, dropping triangles that collapse. The grid is refined until the result fits. UVs are averaged per cell, so
+   textures can swim a little on a heavily reduced mesh; the result is marked on the layer. */
+function decimateMesh(pos,nor,uv,idx,hasUV,target){
+  const vc=pos.length/3;let x0=1e30,y0=1e30,z0=1e30,x1=-1e30,y1=-1e30,z1=-1e30;
+  for(let i=0;i<pos.length;i+=3){x0=Math.min(x0,pos[i]);x1=Math.max(x1,pos[i]);y0=Math.min(y0,pos[i+1]);y1=Math.max(y1,pos[i+1]);z0=Math.min(z0,pos[i+2]);z1=Math.max(z1,pos[i+2]);}
+  const ext=Math.max(x1-x0,y1-y0,z1-z0,1e-9),cellOf=g=>{const k=g/ext,cid=new Int32Array(vc);for(let i=0;i<vc;i++){const a=Math.min(g-1,Math.floor((pos[i*3]-x0)*k)),b=Math.min(g-1,Math.floor((pos[i*3+1]-y0)*k)),c=Math.min(g-1,Math.floor((pos[i*3+2]-z0)*k));cid[i]=(a*g+b)*g+c;}return cid;};
+  const count=cid=>{let t=0;for(let i=0;i<idx.length;i+=3){const a=cid[idx[i]],b=cid[idx[i+1]],c=cid[idx[i+2]];if(a!==b&&b!==c&&a!==c)t++;}return t;};
+  let lo=4,hi=1024,best=null;
+  while(lo<=hi){const g=(lo+hi)>>1,cid=cellOf(g),t=count(cid);if(t<=target){best={g,cid,t};lo=g+1;}else hi=g-1;}
+  if(!best){const cid=cellOf(4);best={g:4,cid,t:count(cid)};}
+  const map=new Map(),np=[],nn=[],nu=[],cnt=[],rep=new Int32Array(vc);
+  for(let i=0;i<vc;i++){const k=best.cid[i];let r=map.get(k);if(r===undefined){r=cnt.length;map.set(k,r);cnt.push(0);np.push(0,0,0);nn.push(0,0,0);if(hasUV)nu.push(0,0);}
+    rep[i]=r;cnt[r]++;np[r*3]+=pos[i*3];np[r*3+1]+=pos[i*3+1];np[r*3+2]+=pos[i*3+2];nn[r*3]+=nor[i*3];nn[r*3+1]+=nor[i*3+1];nn[r*3+2]+=nor[i*3+2];if(hasUV){nu[r*2]+=uv[i*2];nu[r*2+1]+=uv[i*2+1];}}
+  for(let r=0;r<cnt.length;r++){const c=cnt[r];np[r*3]/=c;np[r*3+1]/=c;np[r*3+2]/=c;const l=Math.hypot(nn[r*3],nn[r*3+1],nn[r*3+2])||1;nn[r*3]=Math.round(nn[r*3]/l*127);nn[r*3+1]=Math.round(nn[r*3+1]/l*127);nn[r*3+2]=Math.round(nn[r*3+2]/l*127);if(hasUV){nu[r*2]/=c;nu[r*2+1]/=c;}}
+  const ni=[];for(let i=0;i<idx.length;i+=3){const a=rep[idx[i]],b=rep[idx[i+1]],c=rep[idx[i+2]];if(a!==b&&b!==c&&a!==c)ni.push(a,b,c);}
+  return {pos:np,nor:nn,uv:nu,idx:ni,vc:cnt.length};
+}
 function studioMeshOf(o){
   if(!o)throw new Error('Select an object first.');
   if(o.kind==='splat'||o.kind==='points'||o.kind==='viz'||o.kind==='scan')throw new Error('Studio takes meshes. Pick a shape, a model or a generated object.');
   o.holder.updateMatrixWorld(true);
   const inv=new THREE.Matrix4().copy(o.holder.matrixWorld).invert(),parts=[];let skinned=false,tris=0;
-  o.holder.traverse(n=>{if(n.isSkinnedMesh){skinned=true;return;}if(!n.isMesh||n.isInstancedMesh||n.userData.noView||!n.geometry||!n.geometry.attributes.position)return;if(n.visible===false)return;
+  o.holder.traverse(n=>{if(!n.isMesh||n.isInstancedMesh||n.userData.noView||!n.geometry||!n.geometry.attributes.position)return;if(n.visible===false)return;
+    if(n.isSkinnedMesh)skinned=true;
     const g=n.geometry,t=g.index?g.index.count/3:g.attributes.position.count/3;tris+=t;parts.push(n);});
-  if(skinned)throw new Error('Rigged characters can’t go to Studio yet. Send a plain mesh for now.');
   if(!parts.length)throw new Error('That object has no mesh to send.');
-  if(tris>STUDIO_MAX_TRIS)throw new Error('That mesh has '+Math.round(tris).toLocaleString()+' triangles. Studio takes up to '+STUDIO_MAX_TRIS.toLocaleString()+'. Reduce it first.');
+  if(tris>STUDIO_MAX_INPUT)throw new Error('That mesh has '+Math.round(tris).toLocaleString()+' triangles, too many to reduce here. Reduce it first.');
   const hasUV=parts.every(n=>n.geometry.attributes.uv);
-  let vc=0;const pos=[],nor=[],uv=[],idx=[];const v=new THREE.Vector3(),nm=new THREE.Matrix3();
+  let vc=0;let pos=[],nor=[],uv=[],idx=[];const v=new THREE.Vector3(),nm=new THREE.Matrix3();
   for(const n of parts){
     const g=n.geometry,P=g.attributes.position,N=g.attributes.normal,M=new THREE.Matrix4().multiplyMatrices(inv,n.matrixWorld);nm.getNormalMatrix(M);
-    let ng=null;if(!N){ng=g.clone();ng.computeVertexNormals();}const NN=N||ng.attributes.normal;
-    for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(M);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(NN,i).applyMatrix3(nm).normalize();nor.push(Math.round(v.x*127),Math.round(v.y*127),Math.round(v.z*127));
+    let ng=null;if(!N&&!skinned){ng=g.clone();ng.computeVertexNormals();}const NN=N||(ng&&ng.attributes.normal);
+    for(let i=0;i<P.count;i++){
+      if(n.isSkinnedMesh)n.getVertexPosition(i,v);else v.fromBufferAttribute(P,i); // a rigged mesh is sent in the pose it has now
+      v.applyMatrix4(M);pos.push(v.x,v.y,v.z);
+      if(NN&&!skinned){v.fromBufferAttribute(NN,i).applyMatrix3(nm).normalize();nor.push(Math.round(v.x*127),Math.round(v.y*127),Math.round(v.z*127));}else nor.push(0,0,0);
       if(hasUV){const U=g.attributes.uv;uv.push(U.getX(i),U.getY(i));}}
-    const I=g.index;const cnt=I?I.count:P.count;for(let i=0;i<cnt;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,c=I?I.getX(i+2):i+2;if(M.determinant()<0)idx.push(vc+a,vc+c,vc+b);else idx.push(vc+a,vc+b,vc+c);}
+    const I=g.index;const cnt=I?I.count:P.count;const flip=M.determinant()<0;for(let i=0;i<cnt;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,c=I?I.getX(i+2):i+2;if(flip)idx.push(vc+a,vc+c,vc+b);else idx.push(vc+a,vc+b,vc+c);}
     vc+=P.count;
   }
+  if(skinned){ // posed vertices: normals from the posed triangles
+    const acc=new Float32Array(vc*3);for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],wx=pos[c]-pos[a],wy=pos[c+1]-pos[a+1],wz=pos[c+2]-pos[a+2],X=uy*wz-uz*wy,Y=uz*wx-ux*wz,Z=ux*wy-uy*wx;for(const k of[a,b,c]){acc[k]+=X;acc[k+1]+=Y;acc[k+2]+=Z;}}
+    for(let i=0;i<vc;i++){const l=Math.hypot(acc[i*3],acc[i*3+1],acc[i*3+2])||1;nor[i*3]=Math.round(acc[i*3]/l*127);nor[i*3+1]=Math.round(acc[i*3+1]/l*127);nor[i*3+2]=Math.round(acc[i*3+2]/l*127);}}
+  let decimated=null;
+  if(idx.length/3>STUDIO_MAX_TRIS){const from=idx.length/3,d=decimateMesh(pos,nor,uv,idx,hasUV,Math.round(STUDIO_MAX_TRIS*.95));pos=d.pos;nor=d.nor;uv=d.uv;idx=d.idx;vc=d.vc;decimated={from,to:idx.length/3};if(idx.length<3)throw new Error('That mesh could not be reduced.');}
   const u32=vc>65535,ia=u32?Uint32Array.from(idx):Uint16Array.from(idx);
   const big=parts.slice().sort((a,b)=>(b.geometry.index?b.geometry.index.count:b.geometry.attributes.position.count)-(a.geometry.index?a.geometry.index.count:a.geometry.attributes.position.count))[0];
   const m0=Array.isArray(big.material)?big.material[0]:big.material;
@@ -2599,9 +2626,9 @@ function studioMeshOf(o){
         const d=cv.toDataURL('image/jpeg',.88);if(d.length<=1400000){mat.map=d;mat.mapFlipY=m0.map.flipY!==false;}}}catch(e){console.warn('studio map',e);}}
   const posA=Float32Array.from(pos),norA=Int8Array.from(nor);
   let h=2166136261;for(let i=0;i<posA.length;i+=Math.max(1,posA.length/512|0))h=Math.imul(h^(posA[i]*1000|0),16777619);
-  return {asset:{format:'studio-mesh',version:1,source:{name:o.name},
+  return {asset:{format:'studio-mesh',version:1,source:{name:o.name,...(skinned?{posed:true}:{}),...(decimated?{reducedFrom:Math.round(decimated.from)}:{})},
     mesh:{id:'m'+vc+'-'+(ia.length/3)+'-'+(h>>>0).toString(36),vertexCount:vc,triangleCount:ia.length/3,indexType:u32?'u32':'u16',positions:b64Of(new Uint8Array(posA.buffer)),normals:b64Of(new Uint8Array(norA.buffer)),indices:b64Of(new Uint8Array(ia.buffer)),...(hasUV?{uvs:b64Of(new Uint8Array(Float32Array.from(uv).buffer))}:{})},
-    material:mat,transform:{rotation:[0,0,0]},camera:{azimuth:22,elevation:12,zoom:1}},parts:parts.length,tris:ia.length/3,mapped:!!mat.map};
+    material:mat,transform:{rotation:[0,0,0]},camera:{azimuth:22,elevation:12,zoom:1}},parts:parts.length,tris:ia.length/3,mapped:!!mat.map,posed:skinned,decimated};
 }
 async function sendToStudio(o){
   const r=studioMeshOf(o);
@@ -2622,7 +2649,7 @@ async function loadProject(u8){
   S.objs.slice().forEach(o=>removeObj(o.id));if(S.rest)leaveRest();
   for(const it of pj.items){
     let o;
-    if(it.kind==='form'){try{if(FORM){o=await FORM.fromItem(it);if(o&&it.ap)apprPut(o,it.ap);if(o&&it.paint&&MS)await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}}catch(e){toast('A generated object in this project couldn’t be rebuilt: '+(e.message||e),6000);}continue;}
+    if(it.kind==='form'){try{if(FORM){o=await FORM.fromItem(it);if(o&&it.ap)apprPut(o,it.ap);if(o&&it.ltex&&MS)for(const [slot,d] of Object.entries(it.ltex)){const u=F[d.file];if(u)MS.applyLab(o,{slot,rep:d.rep,name:d.name},await MS.imgFromUrl(URL.createObjectURL(new Blob([u],{type:'image/png'}))));}if(o&&it.paint&&MS)await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}}catch(e){toast('A generated object in this project couldn’t be rebuilt: '+(e.message||e),6000);}continue;}
     if(it.kind==='sigil'){try{let cv=null;if(it.pid&&F[it.pid+'.png']){const bm=await createImageBitmap(new Blob([F[it.pid+'.png']],{type:'image/png'}));cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;cv.getContext('2d').drawImage(bm,0,0);}o=SIG.fromItem(it,cv);if(o&&it.ap)apprPut(o,it.ap);if(o&&it.paint&&MS)await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}catch(e){toast('A drawing in this project couldn’t be rebuilt: '+(e.message||e),6000);}continue;}
     if(it.kind==='relief'){
       const bmp=await createImageBitmap(new Blob([F[it.id+'.png']],{type:'image/png'}));
@@ -2644,6 +2671,7 @@ async function loadProject(u8){
     o.holder.position.fromArray(it.tr.p);o.holder.rotation.set(...it.tr.r);o.holder.scale.fromArray(it.tr.s);o.vis=it.vis!==false;o.holder.visible=o.vis;
     try{apprPut(o,it.ap);}catch(e){}
     if(it.phys){o.meta=o.meta||{};o.meta.phys={...it.phys};}
+    if(it.ltex&&MS){for(const [slot,d] of Object.entries(it.ltex)){try{const u=F[d.file];if(u){const im=await MS.imgFromUrl(URL.createObjectURL(new Blob([u],{type:'image/png'})));MS.applyLab(o,{slot,rep:d.rep,name:d.name},im);}}catch(e){console.warn('lab texture load',e);}}}
     if(it.paint&&MS){try{await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}catch(e){console.warn('paint load',e);}}
   }
   if(S.rest)leaveRest();
@@ -3278,6 +3306,7 @@ async function openInEffects(){
     await handoffPut(blob,{from:'3d'});location.href='effects.html#from=3d';}catch(e){S.exporting=false;toast('Couldn’t hand the picture over');}
 }
 setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
+  if(m[1]==='labtex'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;setTab('mat');if(!mqDesk.matches)sheet.setIdx(2);try{localStorage.setItem('n0.matsec','lab');}catch(e){}toast(S.objs.length?'Pick an object, then Use latest from Lab.':'Add a shape, then Use latest from Lab.',4500);if(MS)MS.refresh();return;}
   if(m[1]==='labpath'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;const pm=await labPathRecord();if(!pm){toast('No path arrived from Lab. Press Make tube in 3D in the Lab page again.',4500);return;}await applyLabPath(pm,{create:true});return;}
   const rec=await handoffTake();history.replaceState(null,'',location.pathname);
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}

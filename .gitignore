@@ -6,3 +6,4 @@ ui-shots/
 *.pbf
 tmp/world-cache/
 tmp/*.log
+tmp/cdn-cache/
