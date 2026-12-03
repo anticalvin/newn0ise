@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "n0ise": { "command": "node", "args": ["tools/design/stdio.mjs"] }
+  }
+}

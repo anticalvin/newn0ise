@@ -51,11 +51,11 @@ export function createService({dir,publicBase,render,imagegen,ttlMs = Number(pro
   }
   async function snapshot(d,revision,spec,assets) {
     const {project,spec:clean} = Design.compile(spec,assets);
-    const png = await render(project);
+    const out = await render(project), png = Buffer.isBuffer(out) ? out : out.png, warnings = Buffer.isBuffer(out) ? [] : out.warnings || [];
     const dims = readPngSize(png); if (dims[0] !== clean.canvas.width || dims[1] !== clean.canvas.height) fail(`The preview came out ${dims.join(' × ')}, not ${clean.canvas.width} × ${clean.canvas.height}. The design was not saved.`,'render');
     const rd = join(draftDir(d.id),'rev-'+revision); await mkdir(rd,{recursive:true});
     await writeFile(join(rd,'project.n0studio.json'),JSON.stringify(project)); await writeFile(join(rd,'preview.png'),png);
-    return {clean,previewSha:sha(png)};
+    return {clean,previewSha:sha(png),warnings};
   }
   const readPngSize = b => [b.readUInt32BE(16),b.readUInt32BE(20)];
 
@@ -79,7 +79,7 @@ export function createService({dir,publicBase,render,imagegen,ttlMs = Number(pro
       await writeFile(join(draftDir(id),'draft.json'),JSON.stringify(d));
       if (idempotency_key) { idem.set('c:'+idempotency_key,{hash:specHash,draft:id,revision:1}); await persist('idem',idem); }
       this.stats.created++;
-      return result(d,1,await issue(id,1),{images_generated:stats.generated,images_reused:stats.reused});
+      return result(d,1,await issue(id,1),{images_generated:stats.generated,images_reused:stats.reused,warnings:snap.warnings});
     },
     async revise({draft,expectedRevision,operations,idempotency_key}) {
       await this.init();
@@ -96,7 +96,7 @@ export function createService({dir,publicBase,render,imagegen,ttlMs = Number(pro
         const tmp = join(draftDir(d.id),'draft.json.tmp'); await writeFile(tmp,JSON.stringify(nd)); await rename(tmp,join(draftDir(d.id),'draft.json'));
         if (key) { idem.set(key,{hash:opsHash,draft:d.id,revision}); await persist('idem',idem); }
         this.stats.revised++;
-        return result(nd,revision,await issue(d.id,revision),{images_generated:0,changed:[...new Set(operations.map(o => o.id))]});
+        return result(nd,revision,await issue(d.id,revision),{images_generated:0,changed:[...new Set(operations.map(o => o.id))],warnings:snap.warnings});
       });
     },
     /* a link token -> a file of one immutable revision, or why not. Unknown and expired are different answers only to the link holder. */
@@ -109,6 +109,14 @@ export function createService({dir,publicBase,render,imagegen,ttlMs = Number(pro
     },
     /* the preview bytes behind a link this service just issued (for inline images in tool results) */
     async resolveLink(url) { const m = /\/d\/([A-Za-z0-9_-]+)\/(preview\.png)/.exec(url); const r = m && await this.resolve(m[1],m[2]); return r?.status === 200 ? r.body : null; },
+    /* newest drafts first, each with fresh links to its latest revision (for the Studio inbox) */
+    async recent(limit = 12) {
+      await this.init(); const out = [];
+      for (const id of await readdir(join(dir,'drafts')).catch(() => [])) { try { const d = await readDraft(id); out.push(d); } catch {} }
+      out.sort((a,b) => (b.revisions.at(-1)?.at || b.created).localeCompare(a.revisions.at(-1)?.at || a.created));
+      const list = []; for (const d of out.slice(0,Math.min(50,Math.max(1,limit | 0)))) { const r = await result(d,d.revision,await issue(d.id,d.revision)); list.push({draft_id:d.id,name:d.spec.name,revision:d.revision,canvas:d.spec.canvas,updated:d.revisions.at(-1)?.at || d.created,links:r.links,link_expires_at:r.link_expires_at}); }
+      return list;
+    },
     async draftInfo(id) { await this.init(); const d = await readDraft(id); return {revision:d.revision,spec:d.spec}; }
   };
 }

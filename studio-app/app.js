@@ -2809,6 +2809,7 @@
     } catch { notice('Could not open the poster starter. Check your connection and try again.'); }
   }
   $('launchPoster').onclick = openPosterStarter;
+  $('launchAssistant').onclick = () => { if (launcher.open) launcher.close(); openAssistant(); };
   $('launchClose').onclick = () => launcher.close();
   $('resizeCustom').onclick = () => openLauncher('resize');
   launcher.addEventListener('close',() => { launchTicket++; });
@@ -3084,6 +3085,7 @@
     [`15° rotation snapping · ${angular ? 'On' : 'Off'}`,() => { angular = !angular; notice(angular ? 'Rotation snapping on' : 'Rotation snapping off'); }],
     [`Return to Select after drawing · ${returnToSelect ? 'On' : 'Off'}`,() => { returnToSelect = !returnToSelect; try { localStorage.setItem('n0ise.returnToSelect',returnToSelect ? '1' : '0'); } catch {} hudKey = ''; syncHud(); notice(returnToSelect ? 'Tools return to Select after drawing.' : 'Tools stay active. Esc or V returns to Select.'); }],
     ['Open the poster starter',() => replaceDocument(openPosterStarter)],
+    ['Assistant: connect an AI…',openAssistant],
     [`n0body expanded · ${n0body?.show ? 'On' : 'Off'}`,() => { n0body?.setShow(!n0body.show); notice(n0body?.show ? 'n0body is back.' : 'n0body is a small circle. Tap it to bring it back.'); }],
     ['Keyboard shortcuts',() => openShortcuts()],
     ['Keyboard and gestures',() => {
@@ -3138,6 +3140,43 @@
       el('p',{className:'muted compact',textContent:'Alt while dragging bypasses snapping. Showing the grid and snapping to it are separate.'}));
     paint(); guides(); $('modal').showModal();
   }
+  /* Assistant: connect any AI to Studio and open what it made. The server is the design server (tools/design); nothing leaves the browser unless you point it somewhere. */
+  async function openAssistant() {
+    const el = (t,props = {},...kids) => { const e = Object.assign(document.createElement(t),props); e.append(...kids); return e; };
+    const store = k => { try { return sessionStorage.getItem('n0ise.assist.'+k) || ''; } catch { return ''; } }, put = (k,v) => { try { sessionStorage.setItem('n0ise.assist.'+k,v); } catch {} };
+    const local = ['localhost','127.0.0.1'].includes(location.hostname);
+    $('modaltitle').textContent = 'Assistant'; $('modalcancel').textContent = 'Close';
+    const content = $('modalcontent'); content.className = 'assistant'; content.replaceChildren();
+    const server = el('input',{type:'url',value:store('server') || (local ? location.origin : 'http://127.0.0.1:8800'),spellcheck:false,autocomplete:'off',ariaLabel:'Design server address'}), key = el('input',{type:'password',value:store('key'),placeholder:'Only if the server has one',autocomplete:'off',ariaLabel:'Design server key'});
+    const status = el('p',{className:'muted compact',role:'status',textContent:'Checking the design server…'}), inbox = el('div',{className:'assist-inbox'});
+    const base = () => server.value.replace(/\/+$/,'');
+    const snippet = (label,text) => { const pre = el('pre',{className:'assist-code',tabIndex:0,textContent:text}), b = el('button',{type:'button',className:'softbtn',textContent:'Copy',ariaLabel:'Copy '+label}); b.onclick = async () => { try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNodeContents(pre); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Selected'; } setTimeout(() => b.textContent = 'Copy',1400); }; return el('div',{className:'assist-snip'},el('h4',{textContent:label}),pre,b); };
+    const snips = el('div',{className:'assist-snips'});
+    const paintSnips = () => { snips.replaceChildren(
+      snippet('Claude Code',`claude mcp add --transport http n0ise ${base()}/mcp`),
+      snippet('Claude Desktop, Cursor and others (runs locally)',JSON.stringify({mcpServers:{n0ise:{command:'node',args:['/path/to/repo/tools/design/stdio.mjs']}}},null,2)),
+      snippet('ChatGPT and any MCP or REST client',`MCP   ${base()}/mcp\nREST  ${base()}/openapi.json`),
+      snippet('No server: the command line',`node tools/design/cli.mjs make event-poster --asset subject=fixture`)); };
+    const authHeaders = () => key.value ? {authorization:'Bearer '+key.value} : {};
+    async function refresh() {
+      put('server',server.value); put('key',key.value); paintSnips(); inbox.replaceChildren();
+      let ping; try { ping = await (await fetch(base()+'/api/ping',{credentials:'omit',cache:'no-store'})).json(); } catch { ping = null; }
+      if (!ping?.n0ise_design) { status.textContent = 'No design server answers at '+base()+'. Start one with "npm run design:server", then check the address.'; return; }
+      if (ping.auth && !key.value) { status.textContent = 'Connected. This server needs a key to list drafts.'; return; }
+      let list; try { const r = await fetch(base()+'/api/drafts?limit=8',{credentials:'omit',headers:authHeaders(),cache:'no-store'}); if (r.status === 401) { status.textContent = 'The server rejected that key. Check it and try again.'; return; } list = (await r.json()).drafts; } catch { status.textContent = 'Connected, but the drafts could not be read.'; return; }
+      status.textContent = list.length ? `Connected. ${list.length} recent draft${list.length === 1 ? '' : 's'}, newest first.` : 'Connected. Nothing made yet: ask your assistant for a design.';
+      for (const d of list) {
+        const token = /\/d\/([A-Za-z0-9_-]+)\//.exec(d.links.preview)?.[1], open = el('button',{type:'button',className:'softbtn',textContent:'Open'}), img = el('img',{src:d.links.preview,alt:'',width:44,height:44,loading:'lazy'});
+        open.onclick = async () => { try { open.disabled = true; await openDraft(token,base()); $('modal').close(); } catch (e) { open.disabled = false; notice(e.message); } };
+        inbox.append(el('div',{className:'assist-row'},img,el('span',{},el('b',{textContent:d.name || 'Untitled design'}),el('small',{textContent:` revision ${d.revision} · ${d.canvas.width} × ${d.canvas.height}`})),open));
+      }
+    }
+    const reload = el('button',{type:'button',className:'softbtn',textContent:'Check again'}); reload.onclick = refresh;
+    content.append(el('p',{className:'muted compact',textContent:'Connect any assistant so it can build real, editable layers here. Everything it makes opens as a new project; your work is never overwritten.'}),
+      el('label',{className:'assist-field'},el('span',{textContent:'Design server'}),server),el('label',{className:'assist-field'},el('span',{textContent:'Key'}),key),reload,status,inbox,el('h3',{textContent:'Connect'}),snips);
+    $('modal').showModal(); refresh();
+  }
+  window.n0iseAssistant = openAssistant;
   /* the shortcut reference: one list, used for the dialog and for the conflict test */
   const SHORTCUTS = [
     ['Tools',[['V','Select'],['A','Direct select (edit points of any vector)'],['L','Lasso'],['B','Freehand brush'],['E','Eraser'],['P','Pen'],['T','Text'],['R','Shape'],['C','Crop'],['G','Gradient'],['I','Eyedropper']]],
@@ -3776,7 +3815,30 @@
     /* programmatic open/export, used by the design server (headless preview) and tests: same import path as File > Open */
     async open(project) { const next = normalize(project); await R.prepare(next); await loadFonts(next); useDocument(next); await loadFonts(next); return true; },
     async png() { await loadFonts(doc); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const blob = await exportPNG(); return await readData(blob); },
-    project() { return JSON.parse(JSON.stringify(doc)); }
+    project() { return JSON.parse(JSON.stringify(doc)); },
+    /* layout checks for assistants: text that leaves the canvas, sits tight to an edge, or is mostly hidden by layers above it */
+    async audit() {
+      await loadFonts(doc);
+      const [W,H] = dims(), warn = [], m = document.createElement('canvas').getContext('2d'), layers = doc.layers.slice().reverse();   /* bottom to top */
+      for (let i = 0; i < layers.length; i++) {
+        const l = layers[i]; if (l.type !== 'text' || l.visible === false) continue;
+        const sc = (l.scale || 100)/100, fs = l.fontSize*sc; m.font = `${l.fontWeight || 400} ${fs}px "${l.font}"`;
+        const lines = String(l.text).split('\n'), w = Math.max(...lines.map(t => m.measureText(t).width)), h = lines.length*fs*1.16;
+        const cx = W/2+l.x, cy = H/2+l.y, box = {x0:cx-w/2,y0:cy-h/2,x1:cx+w/2,y1:cy+h/2}, name = `${l.id} ("${String(l.text).slice(0,24)}")`;
+        const over = Math.max(-box.x0,-box.y0,box.x1-W,box.y1-H);
+        if (over > fs*.15 && !l.rotation) warn.push({code:'text_outside',layer:l.id,message:`Text ${name} runs ${Math.round(over)}px past the canvas edge. Shrink fontSize or move it inward.`});
+        else if (Math.min(box.x0,box.y0,W-box.x1,H-box.y1) < Math.min(W,H)*.03 && !l.rotation) warn.push({code:'text_tight',layer:l.id,message:`Text ${name} sits within 3% of the canvas edge. Leave a margin.`});
+        const above = layers.slice(i+1).filter(x => x.visible !== false && !['adjustment','background'].includes(x.type));
+        if (above.length) {
+          const sw = 160, sh = Math.max(1,Math.round(160*H/W)), cv = document.createElement('canvas'); cv.width = sw; cv.height = sh;
+          R.draw(cv,{...doc,layers:above.slice().reverse()},null,sw/W,true);
+          const d = cv.getContext('2d').getImageData(0,0,sw,sh).data, x0 = Math.max(0,Math.floor(box.x0*sw/W)), x1 = Math.min(sw,Math.ceil(box.x1*sw/W)), y0 = Math.max(0,Math.floor(box.y0*sh/H)), y1 = Math.min(sh,Math.ceil(box.y1*sh/H));
+          let a = 0, n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { a += d[(y*sw+x)*4+3]; n++; }
+          if (n && a/n/255 > .35) warn.push({code:'text_covered',layer:l.id,message:`Text ${name} is ${Math.round(a/n/255*100)}% covered by layers above it. Move it up the stack or reposition.`});
+        }
+      }
+      return warn;
+    }
   };
 
   /* the Motion timeline (motion.js) works on this document through this small bridge */

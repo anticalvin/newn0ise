@@ -1,0 +1,60 @@
+{
+ "version": 1,
+ "name": "Story",
+ "canvas": {
+  "width": 1080,
+  "height": 1920
+ },
+ "layers": [
+  {
+   "id": "background",
+   "type": "background",
+   "name": "Background",
+   "fill": "#e9e5db"
+  },
+  {
+   "id": "block",
+   "type": "shape",
+   "name": "Block",
+   "shape": "rectangle",
+   "x": 540,
+   "y": 960,
+   "width": 880,
+   "height": 1200,
+   "fill": "#111111"
+  },
+  {
+   "id": "kicker",
+   "type": "text",
+   "name": "Kicker",
+   "text": "NEW DROP",
+   "font": "Space Grotesk",
+   "fontSize": 44,
+   "fill": "#e9e5db",
+   "x": 540,
+   "y": 520
+  },
+  {
+   "id": "headline",
+   "type": "text",
+   "name": "Headline",
+   "text": "Out\nnow",
+   "font": "Anton",
+   "fontSize": 320,
+   "fill": "#e9e5db",
+   "x": 540,
+   "y": 960
+  },
+  {
+   "id": "cta",
+   "type": "text",
+   "name": "Call to action",
+   "text": "Link in bio",
+   "font": "Inter",
+   "fontSize": 48,
+   "fill": "#e9e5db",
+   "x": 540,
+   "y": 1420
+  }
+ ]
+}
