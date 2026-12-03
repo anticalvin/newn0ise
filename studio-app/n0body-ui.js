@@ -7,7 +7,8 @@ const StudioN0body = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const load = () => { try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULT }; } };
 
-  function mount({ slot, theme }) {
+  function mount({ slot, theme, head }) {
+    const mq = typeof matchMedia === 'function' ? matchMedia('(max-width:700px)') : { matches: false, addEventListener() {} };
     const prefs = load();
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {} };
     slot.classList.add('n0b-dock');
@@ -24,7 +25,10 @@ const StudioN0body = (() => {
     const dot = el('button', 'n0b-dot'); dot.type = 'button'; dot.setAttribute('aria-label', 'Show n0body'); dot.title = 'Bring n0body back';
     const tinyC = el('canvas', 'n0b-tiny'); tinyC.setAttribute('aria-hidden', 'true'); dot.append(tinyC);
     slot.append(frame, side, dot);
-    const btn = more;
+    /* phone: just the circle, in the header; tap it for the mood and settings popover */
+    const phone = () => !!(head && mq.matches);
+    const place = () => { if (phone()) head.append(dot); else slot.append(dot); };
+    const anchor = () => (phone() ? dot : more);
     const optionsOf = () => ({ effect: prefs.effect, grain: prefs.grain, flow: prefs.flow, depth: prefs.depth, crt: prefs.crt, reverse: prefs.reverse || (prefs.matchTheme && (theme ? theme() === 'dark' : true)), calm: prefs.calm, reacts: prefs.reacts });
     let pop = null, chipsUpdate = () => {}, sayT = 0;
     const small = N0body.create({ canvas: mini, size: 200, crisp: true, ignoreReduced: true, options: optionsOf(), fps: 30,
@@ -33,12 +37,12 @@ const StudioN0body = (() => {
     /* the collapsed circle is a second, live n0body (same look, cropped to the face) */
     const tiny = N0body.create({ canvas: tinyC, size: 36, crop: [22, 14, 116, 116], crisp: true, ignoreReduced: true, options: optionsOf(), fps: 24 });
     frame.onclick = () => small.poke();
-    dot.onclick = () => setShow(true);
+    dot.onclick = () => { if (phone()) togglePop(); else setShow(true); };
     const apply = () => { save(); small.setOptions(optionsOf()); tiny.setOptions(optionsOf()); };
     /* animate constantly unless paused: only the visible body runs */
     const run = () => {
       pauseB.textContent = prefs.paused ? 'Play' : 'Pause'; pauseB.setAttribute('aria-pressed', String(!!prefs.paused));
-      const a = prefs.show ? small : tiny, b = prefs.show ? tiny : small;
+      const wide = prefs.show && !phone(), a = wide ? small : tiny, b = wide ? tiny : small;
       b.pause(); if (prefs.paused) a.pause(); else a.resume(); a.redraw();
     };
     const setPaused = on => { prefs.paused = on; save(); run(); };
@@ -48,7 +52,7 @@ const StudioN0body = (() => {
     slot.classList.toggle('collapsed', !prefs.show); run();
 
     function openPop() {
-      pop = StudioPopover.open({ anchor: btn, label: 'n0body settings', className: 'n0b-pop', width: 248, onClose: () => { pop = null; chipsUpdate = () => {}; } });
+      pop = StudioPopover.open({ anchor: anchor(), label: 'n0body settings', className: 'n0b-pop', width: 248, onClose: () => { pop = null; chipsUpdate = () => {}; } });
       const body = pop.body;
       const status = el('div', 'n0b-status'); status.setAttribute('role', 'status');
       const moods = el('div', 'n0b-chips'); moods.setAttribute('role', 'group'); moods.setAttribute('aria-label', 'Mood');
@@ -84,12 +88,15 @@ const StudioN0body = (() => {
       body.append(moods, row, more2, adv);
       pop.place();
     }
-    btn.onclick = () => { if (pop && StudioPopover.current === pop) pop.close(true); else openPop(); };
+    const togglePop = () => { if (pop && StudioPopover.current === pop) pop.close(true); else openPop(); };
+    more.onclick = togglePop;
+    const mode = () => { pop?.close(); place(); slot.classList.toggle('collapsed', !prefs.show); run(); };
+    mq.addEventListener?.('change', mode); place(); run();
     const api = {
       react: (ev, note) => { small.react(ev, note); tiny.react(ev, note); },
       get prefs() { return prefs; },
       get show() { return prefs.show; }, setShow,
-      get tiny() { return tiny; }, get dot() { return dot; }, get mini() { return small; }, get big() { return small; }, get button() { return btn; }, get frame() { return frame; },
+      get tiny() { return tiny; }, get dot() { return dot; }, get mini() { return small; }, get big() { return small; }, get button() { return more; }, get frame() { return frame; },
       destroy() { pop?.close(); small.destroy(); tiny.destroy(); slot.textContent = ''; }
     };
     return api;

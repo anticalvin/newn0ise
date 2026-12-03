@@ -185,6 +185,7 @@
     const scrollTop = list.scrollTop;
     list.replaceChildren();
     $('railtitle').textContent = rail.toUpperCase();
+    { const many = rail === 'layers' && doc.layers.filter(l => selection.includes(l.id) && l.type !== 'group').length > 1; $('mergeSel').hidden = $('groupSel').hidden = !many; }
     stateButtons('[data-rail]',rail,'rail');
     const glyphs = {scene:'◉',shape:'□',image:'▧',brush:'✎',path:'◇',text:'T',crt:'≋',gradient:'◒',procedure:'◎',video:'▶',adjustment:'◐',group:'▤'};
     function row(name,type,activate,id) {
@@ -225,7 +226,7 @@
         if (head) box.classList.add('in-group');
         if (l.type === 'group') {
           const n = doc.layers.filter(k => k.group === l.id).length, tw = button.querySelector('.thumb');
-          tw.textContent = l.collapsed ? '▸' : '▾'; tw.classList.add('group-toggle'); tw.setAttribute('role','button'); tw.title = (l.collapsed ? 'Expand ' : 'Collapse ')+l.name;
+          tw.textContent = l.collapsed ? '▸' : '▾'; tw.classList.add('group-toggle'); tw.setAttribute('role','button'); tw.title = (l.collapsed ? 'Expand ' : 'Collapse ')+l.name; tw.setAttribute('aria-expanded',String(!l.collapsed)); tw.tabIndex = 0;
           button.querySelector('.layertext').textContent = l.name+'  ·  '+n;
           tw.onclick = e => { e.stopPropagation(); l.collapsed = !l.collapsed; dirty = true; renderLayers(); };
         }
@@ -449,7 +450,15 @@
   function paintPanel() {
     const panel = document.createElement('div');
     panel.className = 'paintpanel';
-    panel.append(colourControl('Paint colour',paintColor,c => setPaint(c),true));
+    /* a live colour square above the paint colour: fine-tune without opening the instrument */
+    let inline = null;
+    const control = colourControl('Paint colour',paintColor,c => { setPaint(c); inline?.set(c); },true);
+    inline = StudioChroma.mount({value:paintColor,
+      onPreview:c => { setPaint(c); colourControls.get('Paint colour')?.showChip(c); },
+      onCommit:c => { rememberColor(c); colourControls.get('Paint colour')?.paintBar(); n0react('colour',`Ooh, ${String(c).toLowerCase()}.`); },
+      saved:() => [],recent:() => [],used:() => [],photo:() => [],pick:() => {}});
+    inline.el.classList.add('chroma-inline');
+    panel.append(inline.el,control);
     return panel;
   }
   function field(title,type,value,apply,options = {}) {
@@ -1062,7 +1071,7 @@
   const hl = $('hl'), hlx = hl.getContext('2d'), SIL_CACHE = new Map(), ACCENT = '#f4e9d6';
   const hlScratch = document.createElement('canvas');
   const silKind = l => l.type === 'shape' || ((l.type === 'path' || l.type === 'brush') && l.points?.length) ? 'vector' :
-    ['text','image','procedure','chrome'].includes(l.type) ? 'mask' : 'box';
+    ['text','image','procedure','chrome','scene'].includes(l.type) ? 'mask' : 'box';
   const silKey = l => [l.id,revision,l.x,l.y,l.scale,l.rotation,l.width,l.height,l.text,l.fontSize,l.font,l.fontWeight,l.crop,l.src?.length,l.points?.length].join('|');
   const hlScale = (w,h) => Math.min(1,1024/Math.max(w,h));
   function maskFor(l,w,h) {
@@ -1072,8 +1081,13 @@
     const k = hlScale(w,h), cv = document.createElement('canvas');
     cv.width = Math.max(1,Math.round(w*k)); cv.height = Math.max(1,Math.round(h*k));
     const c = cv.getContext('2d',{willReadFrequently:true});
-    c.setTransform(k,0,0,k,0,0);
-    try { R.drawLayer(c,l,w,h,false); } catch { return null; }
+    if (l.type === 'scene') {
+      /* 3D is rendered by the GPU path, so cut the silhouette from the layer drawn on its own */
+      try { R.draw(cv,{...doc,layers:[{...l,visible:true,opacity:100,blend:'source-over',look:null,start:undefined,dur:undefined}]},gpu,k,true); } catch { return null; }
+    } else {
+      c.setTransform(k,0,0,k,0,0);
+      try { R.drawLayer(c,l,w,h,false); } catch { return null; }
+    }
     const entry = {key,cv,c,k};
     SIL_CACHE.delete(l.id); SIL_CACHE.set(l.id,entry);
     if (SIL_CACHE.size > 12) SIL_CACHE.delete(SIL_CACHE.keys().next().value);
@@ -1091,7 +1105,7 @@
   }
   function layerHit(l,p,w,h,tol) {
     if (!R.inside(l,p,w,h,tol)) return false;
-    if (l.type === 'text' || l.type === 'image') return opaqueNear(l,p,w,h,l.type === 'text' ? 10 : 3);
+    if (l.type === 'text' || l.type === 'image' || l.type === 'scene') return opaqueNear(l,p,w,h,l.type === 'text' ? 10 : 3);
     return true;
   }
   const hitLayer = (p,w,h) => doc.layers.find(l => !l.locked && layerHit(l,p,w,h,5/zoom));
@@ -3122,6 +3136,14 @@
         if (l.type === 'group' || below.type === 'group') throw Error('Ungroup first, or use Merge visible.');
         if ((l.group || '') !== (below.group || '')) throw Error('These layers are in different groups. Move them into the same group first.');
         take = [l,{...below,opacity:100,blend:'source-over'}]; name = below.name; keepStyle = {opacity:below.opacity,blend:below.blend}; insertAt = i; drop = [l,below];
+      } else if (kind === 'selected') {
+        const picked = L.filter(l => selection.includes(l.id) && l.type !== 'group');
+        if (picked.length < 2) throw Error('Select two or more layers to merge.');
+        if (picked.some(l => !l.visible)) throw Error('Show every selected layer to merge them.');
+        if (picked.some(l => l.type === 'adjustment')) throw Error('Adjustment layers cannot be merged. Deselect them first.');
+        if (new Set(picked.map(l => l.group || '')).size > 1) throw Error('The selected layers are in different groups. Move them into the same group first.');
+        take = picked; name = 'Merged'; insertAt = L.indexOf(picked[0]); drop = picked;
+        if (picked[0].group) keepStyle = {group:picked[0].group};
       } else {
         if (vis.length < 2 && kind === 'visible') throw Error('Show at least two layers to merge them.');
         if (!vis.length) throw Error('There are no visible layers.');
@@ -3141,7 +3163,7 @@
         doc.layers.splice(Math.max(0,at),0,merged);
         selection = [merged.id]; contextKey = '';
       });
-      notice((kind === 'down' ? 'Merged down' : kind === 'visible' ? 'Merged visible layers' : 'Flattened')+(timed ? ' at the current frame. Timing was baked.' : '. Undo restores the layers.'));
+      notice((kind === 'down' ? 'Merged down' : kind === 'selected' ? 'Merged the selected layers' : kind === 'visible' ? 'Merged visible layers' : 'Flattened')+(timed ? ' at the current frame. Timing was baked.' : '. Undo restores the layers.'));
     } catch (e) { notice(e.message || 'Could not merge these layers.'); }
     finally { merging = false; }
   }
@@ -3238,6 +3260,7 @@
   window.n0iseCommands = {menus:() => Object.fromEntries(Object.entries(commandMenus()).map(([k,v]) => [k,v.map(e => e[0])])),run:(group,label) => commandMenus()[group]?.find(e => e[0].startsWith(label))?.[1]()};
   for (const b of all('#menubar [data-menu]')) b.onclick = () => openCommandMenu(b.dataset.menu);
   $('addLayer').onclick = openLayerMenu;
+  $('mergeSel').onclick = () => mergeLayers('selected'); $('groupSel').onclick = groupLayers;
   $('addLayer').title = $('addLayer').ariaLabel = 'New layer';
   $('moveUp').onclick = () => reorder(-1);
   $('moveDown').onclick = () => reorder(1);
@@ -3625,7 +3648,7 @@
   } else openLauncher();
 
   /* n0body: the live window in the inspector header; it listens to the editor through n0react() only */
-  n0body = StudioN0body.mount({slot:$('n0bodySlot')});
+  n0body = StudioN0body.mount({slot:$('n0bodySlot'),head:$('n0bodyHead')});
   window.addEventListener('n0ise-motion',e => n0react(e.detail?.playing ? 'motion' : 'motion-stop'));
   /* read-only view of the editor for tests and the n0body companion */
   window.n0iseStudio = {
