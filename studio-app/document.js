@@ -84,7 +84,7 @@ const StudioDocument = (() => {
     if (m.uvs != null && (typeof m.uvs !== 'string' || !b64.test(m.uvs) || b64len(m.uvs) !== vc*8)) throw Error('This mesh has damaged UVs.');
     const mat = a.material && typeof a.material === 'object' ? a.material : {};
     const out = {format:'studio-mesh',version:1,
-      source:{name:String(a.source?.name ?? 'Mesh').slice(0,80)},
+      source:{name:String(a.source?.name ?? 'Mesh').slice(0,80),...(a.source?.posed === true ? {posed:true} : {}),...(Number.isFinite(a.source?.reducedFrom) ? {reducedFrom:Math.round(a.source.reducedFrom)} : {})},
       mesh:{id:String(m.id ?? '').slice(0,40) || 'm'+vc+'-'+tc,vertexCount:vc,triangleCount:tc,indexType:m.indexType,positions:m.positions,normals:m.normals,indices:m.indices,...(m.uvs ? {uvs:m.uvs} : {})},
       material:{color:color(mat.color,'#d8d6cf'),roughness:number(mat.roughness,.5,0,1),metalness:number(mat.metalness,0,0,1)},
       transform:{rotation:Array.isArray(a.transform?.rotation) && a.transform.rotation.length === 3 && a.transform.rotation.every(Number.isFinite) ? a.transform.rotation.slice() : [0,0,0]},

@@ -11,7 +11,8 @@ function draw(){background(10);const pts=[];for(let i=0;i<=60;i++){const t=i/60*
 noFill();stroke(255);beginShape();pts.forEach(p=>vertex(p[0],p[1]));endShape();publishPath(pts,{name:'Spiral'});}`;
 let pass = 0; const ok = (c,m) => { assert.ok(c,m); console.log('PASS '+m); pass++; };
 (async () => {
-  const browser = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+  const browser = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader',...(process.env.OFFLINE ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : [])]});
+  {const nc=browser.newContext.bind(browser),cdn=require('./cdn-cache.cjs');browser.newContext=async o=>{const c=await nc(o);await cdn.install(c);return c;};}
   const ctx = await browser.newContext({viewport:{width:1280,height:860}}), lab = await ctx.newPage(); const errs = []; lab.on('pageerror',e => errs.push(String(e)));
   await lab.goto(base+'lab.html'); await lab.waitForSelector('#code',{state:'attached'}); await lab.waitForTimeout(1500);
   await lab.evaluate(code => { const t = document.getElementById('code'); t.value = code; if (window.ED && ED.set) ED.set(code); }, sketch(1));

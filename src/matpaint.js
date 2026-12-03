@@ -239,7 +239,22 @@ export function createPainter(c){
       if(r.mask){const u=get(prefix+'_'+r.key+'_'+r.id+'_mask.png');if(u)bag.mask=await createImageBitmap(new Blob([u],{type:'image/png'}));}}
     activate(o);
   }
+  /* replace the base (under every paint layer) of one channel from an image; paint stays above it. Data channels use one grey channel, never colour. */
+  function setBase(o,ch,img,rep=1){
+    if(!o||!o.paint||!Object.keys(o.paint.sets).length)return false;
+    const n=Math.max(1,Math.min(8,Math.round(rep))),cell=R/n;
+    Object.values(o.paint.sets).forEach(s=>{const g=s.base[ch].getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=ch==='col'?'#ffffff':'#000';g.fillRect(0,0,R,R);
+      for(let y=0;y<n;y++)for(let x=0;x<n;x++)g.drawImage(img,x*cell,y*cell,cell,cell);
+      if(ch!=='col'){const id=g.getImageData(0,0,R,R),d=id.data,c=ch==='hgt'?0:1;for(let i=0;i<d.length;i+=4){const v=d[i+c];d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}g.putImageData(id,0,0);}
+      else{const po=s.mat&&s.mat.userData&&s.mat.userData.paintOrig;void po;}});
+    composeAll(o);return true;
+  }
+  function resetBase(o,ch){
+    if(!o||!o.paint)return;
+    Object.values(o.paint.sets).forEach(s=>{const g=s.base[ch].getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=ch==='col'?'#ffffff':grey(ch==='hgt'?.5:ch==='rou'?.5:0);g.fillRect(0,0,R,R);});
+    composeAll(o);
+  }
   function setOn(v){B.on=!!v;dom.style.cursor=B.on?'crosshair':'';if(!B.on)cancel();}
-  return {B,setOn,fill,undo,reset,exportPng,activate,toFiles,fromFiles,meta,activeL,addLayer,delLayer,moveLayer,addMask,delMask,composeAll,
+  return {B,setBase,resetBase,setOn,fill,undo,reset,exportPng,activate,toFiles,fromFiles,meta,activeL,addLayer,delLayer,moveLayer,addMask,delMask,composeAll,
     has:o=>!!(o&&o.paint&&Object.keys(o.paint.sets).length),KINDS,BLENDS,BRUSH_PRESETS};
 }
