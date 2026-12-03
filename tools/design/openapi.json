@@ -1,0 +1,15 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "n0ise design API", "version": "1.0.0", "description": "Create and revise editable n0ise Studio designs. The same two operations are available over MCP at /mcp." },
+  "servers": [{ "url": "{{BASE}}" }],
+  "components": { "securitySchemes": { "key": { "type": "http", "scheme": "bearer" } } },
+  "security": [{ "key": [] }],
+  "paths": {
+    "/api/designs": { "post": { "operationId": "create_studio_design", "summary": "Create an editable Studio design",
+      "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["spec"], "properties": { "spec": { "type": "object", "description": "DesignSpec v1, see docs/design-api.md" }, "assets": { "type": "object" }, "idempotency_key": { "type": "string" } } } } } },
+      "responses": { "200": { "description": "Draft id, revision, layers, links (open_in_n0ise, project_download, preview)" }, "400": { "description": "Invalid spec, says what to fix" }, "409": { "description": "idempotency_key reused for a different design" } } } },
+    "/api/designs/revise": { "post": { "operationId": "revise_studio_design", "summary": "Revise a design by layer id",
+      "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["draft", "expectedRevision", "operations"], "properties": { "draft": { "type": "string" }, "expectedRevision": { "type": "integer" }, "operations": { "type": "array", "items": { "type": "object", "required": ["op", "id"], "properties": { "op": { "enum": ["edit_text", "set_fill", "set_opacity", "move", "resize"] }, "id": { "type": "string" } } } }, "idempotency_key": { "type": "string" } } } } } },
+      "responses": { "200": { "description": "New revision with fresh links" }, "404": { "description": "No such draft" }, "409": { "description": "Stale revision" } } } }
+  }
+}

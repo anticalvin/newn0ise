@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "name": "Night Market poster",
+  "canvas": { "width": 1080, "height": 1920 },
+  "layers": [
+    { "id": "background", "type": "background", "name": "Background", "fill": "#14161c" },
+    { "id": "sun", "type": "shape", "name": "Sun disc", "shape": "ellipse", "x": 540, "y": 800, "width": 860, "height": 860, "fill": "#e8a74a" },
+    { "id": "band", "type": "shape", "name": "Ground band", "shape": "rectangle", "x": 540, "y": 1560, "width": 1080, "height": 520, "fill": "#0c0d11" },
+    { "id": "subject", "type": "image", "name": "Subject", "asset": "subject", "subject": true, "x": 540, "y": 950, "width": 640 },
+    { "id": "headline", "type": "text", "name": "Headline", "text": "NIGHT MARKET", "font": "Anton", "fontSize": 190, "fill": "#f3ead8", "x": 540, "y": 250 },
+    { "id": "details", "type": "text", "name": "Details", "text": "Saturday 14 June · Harbour Yard · 6pm till late", "font": "Space Grotesk", "fontSize": 46, "fill": "#e8a74a", "x": 540, "y": 1640 },
+    { "id": "grade", "type": "adjustment", "name": "Warm grade", "kind": "vibrance", "params": { "vibrance": 28, "saturation": 6 } }
+  ]
+}
