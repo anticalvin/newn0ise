@@ -6,3 +6,7 @@ export async function take(key='cur'){
   try{const db=await open();const rec=await new Promise((res,rej)=>{const tx=db.transaction('h','readwrite'),st=tx.objectStore('h'),g=st.get(key);g.onsuccess=()=>st.delete(key);tx.oncomplete=()=>res(g.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});
     return rec&&Date.now()-rec.t<6e5?rec:null;}catch(e){return null;}
 }
+/* read without removing: the latest path from Lab stays available so a 3D object can pull updates from it later */
+export async function peek(key='cur'){
+  try{const db=await open();return await new Promise((res,rej)=>{const g=db.transaction('h').objectStore('h').get(key);g.onsuccess=()=>res(g.result||null);g.onerror=()=>rej(g.error);});}catch(e){return null;}
+}

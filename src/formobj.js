@@ -67,17 +67,19 @@ export function createForms(c){
     if(patch.params)Object.assign(want.params,patch.params);
     if(patch.seed!=null)want.seed=patch.seed>>>0;
     if(patch.time!=null)want.time=patch.time;
+    if(patch.data!=null)want.data=patch.data;
+    if(patch.labPath)want.labPath=patch.labPath;
     if(f.pending)f.pending.cancel();
-    const cand={...f.recipe,params:{...f.recipe.params,...want.params},seed:want.seed!=null?want.seed:f.recipe.seed};
+    const cand={...f.recipe,params:{...f.recipe.params,...want.params},seed:want.seed!=null?want.seed:f.recipe.seed,data:want.data!=null?want.data:f.recipe.data};
     const tm=want.time!=null?want.time:f.time;
     f.busy=true;F.status&&F.status(o);
     const run=runGenerator(cand,{time:tm});f.pending=run;
     const res=await run;
     if(f.pending!==run)return false; // a newer change took over
-    f.pending=null;f.busy=false;f.want=null;
+    f.pending=null;f.busy=false;f.want=null; // `want` stays readable below
     if(!res.ok){f.error=res.error;F.status&&F.status(o);if(!res.error.cancelled)toast(res.error.message+' The last working shape is kept.',6000);return false;}
     let built;try{built=buildGroup(THREE,res,{getMat:matCacheFor(f)});}catch(e){f.error={message:String(e.message||e)};F.status&&F.status(o);toast('Couldn’t build the new shape. The last working shape is kept.',6000);return false;}
-    f.recipe.params=cand.params;f.recipe.seed=cand.seed;f.time=tm;
+    f.recipe.params=cand.params;f.recipe.seed=cand.seed;f.recipe.data=cand.data;if(want.labPath)f.recipe.labPath=want.labPath;f.time=tm;
     f.error=null;f.stats=res.stats;f.ms=res.ms;f.duration=res.duration||f.duration||0;
     const old=o.root;
     o.holder.add(built.root);o.holder.remove(old);o.root=built.root;disposeGroup(old);
@@ -120,6 +122,7 @@ export function createForms(c){
     });
     const row=el('div','chips');
     row.append(btn('New seed','',()=>regen(o,{seed:(Math.random()*4294967295)>>>0})),btn('Reset values','',()=>regen(o,{params:defaultsOf(r.schema)})));
+    if(r.labPath&&c.labPull)row.append(btn('Update from Lab','',()=>c.labPull(o)));
     if(r.animated)row.append(btn(f.live?'Pause live':'Resume live','',()=>{f.live=!f.live;F.status(o);}),btn('Replay','',()=>{f.t0=null;f.live=true;F.status(o);}));
     s.appendChild(row);
     const sd=el('div','note');sd.textContent='Seed '+r.seed+'. The same seed and values always make the same shape. Look, material, position and physics stay as they are.';s.appendChild(sd);
@@ -138,7 +141,7 @@ export function createForms(c){
     const r=it.recipe;if(!r||typeof r.code!=='string'||r.code.length>LIMITS.code)throw new Error('A generator in this project is missing or too large.');
     const v=validateFormFile({n0form:1,id:/^[a-z0-9][a-z0-9_-]{1,23}\.[a-z0-9][a-z0-9_-]{1,31}$/.test(r.id||'')?r.id:'me.form',name:r.name||'Form',code:r.code,params:r.schema,seed:r.seed,animated:r.animated,data:r.data||undefined,version:r.version||'1.0.0',author:r.author||'unknown',licence:r.licence||'unspecified'});
     if(!v.ok)throw new Error((v.report.errors[0]||{}).msg||'invalid generator');
-    const recipe=F.recipeFromDoc(v.doc);recipe.params={...recipe.params,...(r.params||{})};recipe.mats=r.mats||recipe.mats;
+    const recipe=F.recipeFromDoc(v.doc);recipe.params={...recipe.params,...(r.params||{})};recipe.mats=r.mats||recipe.mats;if(r.labPath&&typeof r.labPath.id==='string')recipe.labPath={id:r.labPath.id.slice(0,64),rev:+r.labPath.rev||0};
     const o=await make(recipe,{name:it.name,origin:'imported'});if(!o)return null;
     o.holder.position.fromArray(it.tr.p);o.holder.rotation.set(...it.tr.r);o.holder.scale.fromArray(it.tr.s);o.vis=it.vis!==false;o.holder.visible=o.vis;if(it.phys)o.meta.phys={...it.phys};
     return o;
