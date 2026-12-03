@@ -37,3 +37,8 @@ A headless Chromium opens the real `studio-app.html`, imports the compiled proje
 | Not verified | A real ChatGPT Work chat, MCP Inspector, and a live image-API call with a real key: none of these could be run here. Connect with ChatGPT's developer mode "Connect from ChatGPT" testing flow (https URL + bearer key) and run the two tools; the inline image is returned as an MCP image content block, and a richer preview card is a later step |
 | Out of scope (v1) | Arbitrary edits across devices, several generated variants, live Graph controls in chat, accounts, public plugin submission, reference-image uploads |
 | Next | Native assets on request: a Lab pattern, an orbitable 3D object, a reusable effect recipe |
+
+## Run for real (what was done)
+The server was started locally and driven by the **MCP Inspector CLI** (`@modelcontextprotocol/inspector --cli ... --transport http`, bearer key): `tools/list`, then `create_studio_design` and `revise_studio_design` as a client would call them. Result: `studio-app/starter/n0ise-poster.n0studio.json` (12 real layers, opens in Studio), `docs/ui/after-studio/design-n0ise-poster.png` (the export) and `design-opened-in-studio.png`. The subject was supplied as `{base64}`; no image API key was available, so live generation is still untested.
+
+Lessons from making it: tools return an inline preview, and an assistant should **look at it** after each call and revise (the first layout put the tagline behind the subject; one revise fixed it with no image call). Bebas Neue is an all-caps face, so "n0ise" shows as NOISE: pick a mixed-case font such as Unbounded or Space Grotesk when the exact casing matters.
