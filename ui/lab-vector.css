@@ -70,3 +70,11 @@
   .lab .widebar #pause { grid-column: 3; grid-row: 1; justify-self: end; margin-right: 52px; }
   .lab .widebar #lab-menu { grid-column: 3; grid-row: 1; justify-self: end; }
 }
+
+/* variation space */
+.vvar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px;margin:10px 0}
+.vvar{padding:5px;border:1px solid #ffffff1f;border-radius:10px;background:#111110;color:#aeaaa4;cursor:pointer;min-width:0;min-height:44px;text-align:left;font-size:10px;letter-spacing:.05em}
+.vvar svg{display:block!important;width:100%!important;height:auto!important;aspect-ratio:1/1;background:#0c0c0d;border-radius:6px;stroke:none}
+.vvar span{display:block;padding:6px 2px 1px}
+.vvar[aria-pressed=true]{border-color:#e9dfcb;box-shadow:inset 0 0 0 1px #e9dfcb;color:#ede8df}
+.vvar:focus-visible{outline:2px solid #e9dfcb;outline-offset:2px}

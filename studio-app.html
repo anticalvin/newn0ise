@@ -31,6 +31,7 @@
   <script defer src="studio-app/context-menu.js"></script>
   <script defer src="studio-app/popover.js"></script>
   <script defer src="studio-app/chroma.js"></script>
+  <script defer src="studio-app/pdf-import.js"></script>
   <script defer src="studio-app/n0body.js"></script>
   <script defer src="studio-app/n0body-ui.js"></script>
   <script type="module" src="studio-app/plugin-bridge.js"></script>
@@ -193,11 +194,18 @@
         <label id="launchPpiBox" class="hidden"><span class="fieldlabel">PPI</span><input class="field" id="launchPpi" type="number" value="300" min="1" max="2400" step="1" inputmode="numeric"></label>
         <label class="wide"><span class="fieldlabel">Aspect ratio (optional)</span><input class="field" id="launchAspect" type="text" placeholder="Free, or type 4:5" autocomplete="off" inputmode="text"></label>
       </div>
+      <label for="launchFit" class="fieldlabel">When you drop a file</label>
+      <select class="field" id="launchFit">
+        <option value="match">Match the file's shape</option>
+        <option value="fit">Use the size above, fit the file inside</option>
+        <option value="fill">Use the size above, fill it</option>
+      </select>
       <p id="launchPixels" class="muted compact" role="status"></p>
       <p id="launchProfile" class="muted compact">Colour profile: sRGB. Studio works in sRGB only. Nothing is converted, and exports are untagged sRGB with no embedded profile.</p>
       <p id="launchStatus" role="status"></p>
       <button class="primary launch-create" id="launchCreate">Blank canvas <span aria-hidden="true">↗</span></button>
-      <button class="softbtn launch-upload" type="button" id="launchUpload">Upload image or project <span aria-hidden="true">↑</span></button>
+      <div class="launch-drop" id="launchDrop" tabindex="-1">Drop an image, PDF or project here</div>
+      <button class="softbtn launch-upload" type="button" id="launchUpload">Upload image, PDF or project <span aria-hidden="true">↑</span></button>
       <button class="softbtn launch-upload" type="button" id="launchPoster">Open the poster starter <span aria-hidden="true">◐</span></button>
     </form>
   </div>
@@ -206,13 +214,21 @@
     <span>Open demo <span aria-hidden="true">↗</span></span>
   </button>
 </dialog>
-<input type="file" id="launchFile" hidden accept=".json,application/json,image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp">
+<input type="file" id="launchFile" hidden accept=".json,.pdf,application/pdf,application/json,image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp">
 <dialog class="modal" id="modal" aria-labelledby="modaltitle">
   <h2 id="modaltitle"></h2><div id="modalcontent"></div>
   <div class="modalactions"><button class="softbtn" id="modalcancel">Close</button></div>
 </dialog>
+<dialog class="modal" id="pdfDialog" aria-labelledby="pdfTitle">
+  <h2 id="pdfTitle">Import PDF</h2>
+  <p class="muted compact" id="pdfInfo"></p>
+  <div class="pdfpages" id="pdfPages" role="radiogroup" aria-label="Page"></div>
+  <label class="pdfopt"><input type="checkbox" id="pdfText" checked> <span>Editable text <small>Lifts each line into a Text layer and paints the original out</small></span></label>
+  <p id="pdfStatus" class="muted compact" role="status"></p>
+  <div class="modalactions"><button class="softbtn" id="pdfCancel" type="button">Cancel</button><button class="primary" id="pdfGo" type="button">Import page</button></div>
+</dialog>
 <input type="file" id="openFile" hidden accept=".json,application/json">
-<input type="file" id="imageFile" hidden multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,video/mp4,video/webm,video/quicktime">
+<input type="file" id="imageFile" hidden multiple accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,video/mp4,video/webm,video/quicktime">
 <div id="studioContext" class="context-menu" role="menu" aria-label="Studio actions" hidden></div>
 <button class="iconbtn exitfs hidden" id="exitFullscreen" aria-label="Exit full screen" title="Exit full screen (Esc)">✕</button>
 <div class="toast hidden" id="toast" role="status"></div>

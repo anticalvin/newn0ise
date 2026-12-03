@@ -37,6 +37,7 @@
   <div class="lab-meta" id="vector-meta" hidden><span><strong id="vector-name">Concentric Geometry</strong><small id="vector-info"></small></span><button class="pill run" type="button" id="vector-variation">New variation</button></div>
   <div class="lab-actions" id="vector-actions" hidden>
     <button type="button" data-vector-drawer="looks" aria-controls="vector-looks" aria-expanded="false">Looks</button>
+    <button type="button" data-vector-drawer="variations" aria-controls="vector-variations" aria-expanded="false">Variations</button>
     <button type="button" data-vector-drawer="params" aria-controls="vector-params" aria-expanded="false">Params</button>
     <button type="button" data-vector-drawer="export" aria-controls="vector-export" aria-expanded="false">Export</button>
   </div>
@@ -69,6 +70,12 @@
     <div class="lab-drawer" id="vector-looks" hidden>
       <div id="vector-look-list" class="looks-row"></div>
       <div class="segment compact" id="vector-presets" aria-label="Construction presets"></div>
+    </div>
+    <div class="lab-drawer" id="vector-variations" hidden>
+      <div class="group"><h3>Variation space</h3><p class="hint">Eight nearby constructions. Tap one to load it. Locked parameters stay put.</p>
+        <label class="field"><span>Intensity <output id="vvar-val">35%</output></span><input id="vvar-int" type="range" min="5" max="100" value="35" aria-label="Variation intensity"></label>
+        <div id="vvar-grid" class="vvar-grid" role="list"></div>
+        <div class="segment compact"><button class="pill run" type="button" id="vvar-gen">Generate 8 variations</button><button class="pill" type="button" id="vvar-base">Restore source</button></div></div>
     </div>
     <div class="lab-drawer" id="vector-params" hidden>
       <div class="segment compact">
