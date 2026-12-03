@@ -2325,7 +2325,7 @@
       actions.push(['Text',() => setTool('text')],['Vector shapes',shapePicker],['Freehand',() => setTool('brush')],
         ['Lasso selection',() => setTool('lasso')],
         ['Eraser',() => setTool('eraser')],['Gradient fill',() => setTool('gradient')],
-        ['Eyedropper',() => setTool('picker')],['Import image…',() => $('imageFile').click()]);
+        ['Eyedropper',() => setTool('picker')],['Import image or PDF…',() => $('imageFile').click()]);
       if (selection.length) actions.push(['Deselect',() => select([])]);
       actions.push([doc.artboardLocked ? 'Unlock artboard' : 'Lock artboard',() => change(() => { doc.artboardLocked = !doc.artboardLocked; })],
         ['Rename artboard',() => { $('docname').focus(); $('docname').select(); }],['Export…',() => $('export').click()],
@@ -2379,7 +2379,7 @@
   function openAdd() {
     if (view === 'graph' || view === 'spatial') setView('canvas');
     menu('Add to composition',[
-      ['Import image…',() => $('imageFile').click()],
+      ['Import image or PDF…',() => $('imageFile').click()],
       ['Import background image…',() => { $('imageFile').dataset.background = 'true'; $('imageFile').click(); }],
       ['Metallic torus',addScene],
       ['Chrome form',() => add('chrome')],
@@ -2894,20 +2894,30 @@
     if (layers.length !== files.length) notice(layers.length ? 'Some files could not be imported.' : 'Could not import the selected image files.');
   }
 
-  $('launchFile').onchange = async e => {
-    const file = e.currentTarget.files[0];
-    e.currentTarget.value = '';
+  /* ---- opening a file from the start screen (picked or dropped): project, PDF or picture ---- */
+  const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+  async function launchOpenFile(file) {
     if (!file || !launcher.open) return;
-    const ticket = ++launchTicket;
+    const ticket = ++launchTicket, fit = $('launchFit').value;
     $('launchStatus').textContent = 'Opening…';
     try {
       let next, uploaded = false;
       if (file.name.toLowerCase().endsWith('.json') || file.type === 'application/json') {
         next = normalize(JSON.parse(await file.text()));
         await R.prepare(next);
+      } else if (isPdf(file)) {
+        const picked = await pdfChoose(file); if (!picked) { $('launchStatus').textContent = ''; return; }
+        const config = fit === 'match' ? null : launchSize(); if (fit !== 'match' && !config) return;
+        next = await pdfDocument(picked,config?.size,fit); uploaded = true;
+      } else if (fit === 'match') {
+        next = await imageDocument(file); uploaded = true;
       } else {
-        next = await imageDocument(file);
-        uploaded = true;
+        const config = launchSize(); if (!config) return;
+        next = create(config.ratio,false,config.size); if (config.ppi) next.ppi = config.ppi;
+        next.layers = await decodeImages([file],config.size,fit === 'fill');
+        if (!next.layers.length) throw Error('Invalid image');
+        if (fit === 'fit') { const l = next.layers[0], k = Math.min(config.size[0]/l.width,config.size[1]/l.height); Object.assign(l,{width:l.width*k,height:l.height*k}); }
+        Object.assign(next.layers[0],{x:0,y:0}); uploaded = true;
       }
       if (ticket !== launchTicket || !launcher.open) return;
       launcher.close();
@@ -2916,10 +2926,72 @@
         select([next.layers[0].id]);
         dirty = true;
       }
-    } catch {
-      if (ticket === launchTicket && launcher.open) $('launchStatus').textContent = 'Choose a supported image or a Studio project.';
+    } catch (e) {
+      if (ticket === launchTicket && launcher.open) $('launchStatus').textContent = e?.pdf ? e.message : 'Choose a supported image, PDF or Studio project.';
     }
-  };
+  }
+  $('launchFile').onchange = e => { const file = e.currentTarget.files[0]; e.currentTarget.value = ''; launchOpenFile(file); };
+  { const drop = $('launchDrop'), hasFiles = e => [...(e.dataTransfer?.types ?? [])].includes('Files');
+    launcher.addEventListener('dragover',e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; drop.classList.add('over'); });
+    launcher.addEventListener('dragleave',e => { if (!launcher.contains(e.relatedTarget)) drop.classList.remove('over'); });
+    launcher.addEventListener('drop',e => { e.preventDefault(); drop.classList.remove('over'); launchOpenFile(e.dataTransfer.files[0]); }); }
+
+  /* ---- PDF: pick a page, optionally lift the text, then it is a picture layer plus Text layers ---- */
+  const pdfDialog = $('pdfDialog');
+  async function pdfChoose(file) {
+    $('pdfStatus').textContent = 'Reading the PDF…'; $('pdfPages').replaceChildren(); $('pdfInfo').textContent = file.name;
+    let h;
+    try { h = await StudioPdf.open(file); }
+    catch { notice('Could not read this PDF. It may be protected or damaged, or the PDF reader could not load. Check your connection and try again.'); throw Object.assign(Error('Could not read this PDF. It may be protected, or the PDF reader could not load.'),{pdf:true}); }
+    let page = 1; const grid = $('pdfPages'), shown = Math.min(h.pages,48);
+    $('pdfInfo').textContent = file.name+' · '+h.pages+' page'+(h.pages === 1 ? '' : 's')+(h.pages > shown ? ' (first '+shown+' shown)' : '');
+    $('pdfStatus').textContent = '';
+    const buttons = [];
+    for (let n = 1; n <= shown; n++) {
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role','radio'); b.setAttribute('aria-checked',String(n === page)); b.setAttribute('aria-label','Page '+n);
+      b.append(Object.assign(document.createElement('canvas'),{width:1,height:1}),document.createTextNode('Page '+n));
+      b.onclick = () => { page = n; buttons.forEach((x,i) => x.setAttribute('aria-checked',String(i+1 === n))); };
+      grid.append(b); buttons.push(b);
+    }
+    pdfDialog.showModal();
+    (async () => { for (let n = 1; n <= shown && pdfDialog.open; n++) { try { const c = await StudioPdf.thumbnail(h,n,160); buttons[n-1].replaceChild(c,buttons[n-1].firstChild); } catch {} } })();
+    return new Promise(resolve => {
+      const done = v => { pdfDialog.removeEventListener('close',onClose); pdfDialog.close(); resolve(v); };
+      const onClose = () => resolve(null);
+      pdfDialog.addEventListener('close',onClose,{once:true});
+      $('pdfCancel').onclick = () => done(null);
+      $('pdfGo').onclick = () => done({h,page,text:$('pdfText').checked,name:h.name});
+    });
+  }
+  /* the page at the artboard size: { layers } ready to place, sized for [W,H] */
+  async function pdfLayers({h,page,text,name},[W,H],fit) {
+    const r = await StudioPdf.renderPage(h,page,Math.min(2400,4096));
+    const lifted = text ? await StudioPdf.liftText(h,r) : [];
+    const src = r.canvas.toDataURL('image/png'); await R.image(src).ready;
+    let iw = r.canvas.width, ih = r.canvas.height, k = fit === 'fill' ? Math.max(W/iw,H/ih) : Math.min(W/iw,H/ih);
+    const layers = [build('image',{name:name+' · page '+page,src,width:iw*k,height:ih*k,x:0,y:0})];
+    for (const t of lifted.reverse()) layers.unshift(build('text',{name:t.text.slice(0,40),text:t.text,font:t.font,fontSize:Math.max(4,t.fontSize*k),fontWeight:t.fontWeight,fill:t.fill,x:Math.round((t.cx-iw/2)*k),y:Math.round((t.cy-ih/2)*k)}));
+    return layers;
+  }
+  async function pdfDocument(picked,size,fit) {
+    let target = size;
+    if (!target) { const r = await StudioPdf.renderPage(picked.h,picked.page,1200); target = aspectCanvasSize(r.canvas.width*2,r.canvas.height*2); }
+    const next = create('custom',false,target);
+    next.layers = await pdfLayers(picked,target,fit === 'fill' ? 'fill' : 'fit');
+    next.name = picked.name.slice(0,120);
+    return next;
+  }
+  async function importPdfs(files) {
+    for (const file of files) {
+      try {
+        const picked = await pdfChoose(file); if (!picked) continue;
+        notice('Importing page '+picked.page+'…');
+        const layers = await pdfLayers(picked,dims(),'fit');
+        change(() => { insert(layers); }); select(layers.map(l => l.id)); if (view === 'graph') setView('canvas'); setTool('select');
+        notice(layers.length > 1 ? 'PDF page imported with '+(layers.length-1)+' editable text lines.' : 'PDF page imported.');
+      } catch (e) { if (!e?.pdf) notice('Could not import this PDF page.'); }
+    }
+  }
   $('openFile').onchange = async e => {
     const file = e.target.files[0], ticket = ++opening, start = revision;
     e.target.value = '';
@@ -2943,9 +3015,10 @@
     e.target.value = '';
     const background = e.target.dataset.background === 'true';
     delete e.target.dataset.background;
-    const videos = files.filter(f => f.type.startsWith('video/'));
+    const videos = files.filter(f => f.type.startsWith('video/')), pdfs = files.filter(isPdf);
     if (videos.length) window.n0iseMotionUI?.importVideos(videos);
-    importImages(files.filter(f => !f.type.startsWith('video/')),background);
+    if (pdfs.length) importPdfs(pdfs);
+    importImages(files.filter(f => !f.type.startsWith('video/') && !isPdf(f)),background);
   };
   $('imageFile').addEventListener('cancel',e => { delete e.target.dataset.background; });
   /* dropping files: images become layers centred where they land; video goes to the timeline; anything else says why it was ignored */
@@ -2960,11 +3033,12 @@
     if (!dropped.length) return;
     const videos = dropped.filter(f => f.type.startsWith('video/')), audio = dropped.filter(f => f.type.startsWith('audio/'));
     const images = dropped.filter(f => /^image\//.test(f.type));
-    const other = dropped.length-videos.length-audio.length-images.length;
+    const pdfs = dropped.filter(isPdf), other = dropped.length-videos.length-audio.length-images.length-pdfs.length;
+    if (pdfs.length) importPdfs(pdfs);
     if (videos.length) window.n0iseMotionUI?.importVideos(videos);
     if (images.length) importImages(images,false,view === 'spatial' ? null : position(e.clientX,e.clientY));
     if (audio.length) notice('Audio cannot be a layer yet. Drop video or images.');
-    else if (other) notice('That file type is not supported. Use PNG, JPEG, WebP, GIF, AVIF, BMP, SVG or video.');
+    else if (other) notice('That file type is not supported. Use a PDF, PNG, JPEG, WebP, GIF, AVIF, BMP, SVG or video.');
   });
 
   $('menu').onclick = () => menu('Studio',[
@@ -2972,7 +3046,7 @@
     ['New composition…',newProject],
     ['Open project…',() => replaceDocument(() => $('openFile').click())],
     ['Save project',save],
-    ['Import image…',() => $('imageFile').click()],
+    ['Import image or PDF…',() => $('imageFile').click()],
     ['Import video…',() => { $('imageFile').click(); }],
     ['Timeline',() => window.n0iseMotionUI?.toggle()],
     [`Grid · ${gridCfg.show ? 'On' : 'Off'}`,() => toggleGrid()],
@@ -3222,7 +3296,7 @@
       ['New composition…',newProject],
       ['Open project…',() => replaceDocument(() => $('openFile').click())],
       ['Save project (editable)',save],
-      ['Import image…',() => $('imageFile').click()],
+      ['Import image or PDF…',() => $('imageFile').click()],
       ['Export…',exportOptions],
       ['Download PNG',downloadPNG],
       ['Download SVG',downloadSVG],

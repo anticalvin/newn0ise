@@ -11,6 +11,7 @@ Nothing here is vendored except the Lab code editor, which is bundled into `asse
 | @huggingface/transformers | 4.3.2 | Apache-2.0 | jsDelivr (`dist/transformers.min.js`) |
 | CodeMirror 6 (`codemirror` 6.0.2, `@codemirror/view` 6.43.15, `@codemirror/state` 6.7.6, `lang-javascript` 6.2.5, `theme-one-dark` 6.1.3) | see left | MIT | bundled by esbuild into `assets/labeditor.js` (Lab code editor; the one vendored piece) |
 | onnxruntime-web | 1.22.0 (released 2025-05-09) | MIT | jsDelivr |
+| pdf.js (`pdfjs-dist`) | 4.10.38 | Apache-2.0 | jsDelivr, loaded on first PDF import only (Studio). Licence: https://github.com/mozilla/pdf.js/blob/master/LICENSE |
 
 ## Models (downloaded on first use, then cached by the browser)
 | Model | Used for | Licence | Revision | Size |

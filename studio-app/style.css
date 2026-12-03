@@ -685,3 +685,14 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .layer.in-group{margin-left:14px;border-left:2px solid #ffffff22}
 .layer[data-type=group] .thumb.group-toggle{cursor:pointer;font-size:15px}
 .layer[data-type=group] .layertext{font-weight:600}
+
+/* launcher drop zone, PDF import */
+.launch-drop{border:1.5px dashed var(--hair);border-radius:var(--r-m,14px);padding:14px;text-align:center;color:var(--muted);font-size:13px;transition:border-color .15s,background .15s}
+.launch.dragging .launch-drop,.launch-drop.over{border-color:var(--accent);background:#ffffff0a;color:var(--ink)}
+#pdfDialog{width:min(560px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto}
+.pdfpages{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:10px 0;max-height:46dvh;overflow:auto}
+.pdfpages button{padding:4px;border:1px solid var(--hair);border-radius:10px;background:#ffffff08;color:var(--muted);font-size:11px;cursor:pointer;min-height:44px}
+.pdfpages button[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--ink)}
+.pdfpages canvas{display:block;width:100%;height:auto;background:#fff;border-radius:6px;margin-bottom:4px}
+.pdfopt{display:flex;gap:10px;align-items:flex-start;min-height:44px;font-size:13px}.pdfopt small{display:block;color:var(--muted)}
+.pdfopt input{width:20px;height:20px;accent-color:var(--accent);margin-top:2px}

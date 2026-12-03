@@ -39,7 +39,7 @@ export function mountVectorLab({editor,applyPause}) {
   let ticket = search.get('vectorEdit'), loading = !!ticket, active = false;
   let definition = createDefinition(), cleanSource, raf, geometry, rendered;
   let p5Source = lab.dataset.src !== 'off', vectorSource = false, p5Draft = '', vectorDraft = null;
-  let proposal = null, sending = false, drawer = null;
+  let proposal = null, sending = false, drawer = null, varOpen = () => {};
   const past = [], future = [], fields = new Map();
   const sketchNodes = [$('preview'),$('pause'),$('status').parentElement,$('run').closest('.lab-meta'),
     $('lab-actions'),$('lab-params').closest('.lab-drawers'),$('editor').querySelector('.editor-title')];
@@ -90,6 +90,7 @@ export function mountVectorLab({editor,applyPause}) {
   }
   function showDrawer(name) {
     drawer = name;
+    if (name === 'variations') varOpen();
     for (const control of $('vector-actions').querySelectorAll('button')) {
       const on = name === control.dataset.vectorDrawer;
       control.setAttribute('aria-expanded',String(on));
@@ -347,6 +348,44 @@ export function mountVectorLab({editor,applyPause}) {
   $('vector-undo').onclick = () => undo('undo');
   $('vector-redo').onclick = () => undo('redo');
   $('vector-variation').onclick = () => setDefinition(createVectorVariation(definition));
+  /* ---- variation space: eight deterministic neighbours of the source, as live thumbnails ---- */
+  let varBase = null, varRound = 0, varList = [];
+  const varIntensity = () => Number($('vvar-int').value)/100;
+  function neighbour(base,seed,k) {
+    const far = createVectorVariation(base,seed);
+    if (k >= 1) return far;
+    const patch = {parameters:{},style:{}};
+    for (const group of ['parameters','style']) for (const [key,value] of Object.entries(far[group])) {
+      const was = base[group][key];
+      if (typeof value === 'number' && typeof was === 'number') patch[group][key] = was+(value-was)*k;
+    }
+    try { return applyVectorPatch({...base,seed},patch); } catch { return far; }
+  }
+  function drawVariations() {
+    const grid = $('vvar-grid'); grid.replaceChildren();
+    varList.forEach((item,i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'vvar'; b.setAttribute('role','listitem');
+      b.setAttribute('aria-label',i === 0 ? 'Source' : 'Variation '+(i+1));
+      const svg = document.createElementNS(svgNS,'svg'); svg.setAttribute('aria-hidden','true');
+      try { const g = generateGeometry(item); svg.setAttribute('viewBox',frameBox(viewBox(g)).join(' ')); svg.innerHTML = geometryMarkup(g); } catch {}
+      const label = document.createElement('span'); label.textContent = i === 0 ? 'SOURCE' : 'VAR '+String(i+1).padStart(2,'0');
+      b.append(svg,label);
+      b.setAttribute('aria-pressed',String(json(item) === json(definition)));
+      b.onclick = () => { setDefinition(item); drawVariations(); };
+      grid.append(b);
+    });
+  }
+  function generateVariations(fresh) {
+    if (fresh || !varBase) { varBase = definition; varRound = 0; }
+    varRound++;
+    const k = varIntensity(), s0 = varBase.seed;
+    varList = [varBase,...Array.from({length:7},(_,i) => neighbour(varBase,(s0+varRound*97+(i+1)*7919)>>>0,k))];
+    drawVariations();
+  }
+  $('vvar-gen').onclick = () => generateVariations(false);
+  $('vvar-base').onclick = () => { if (varBase) { setDefinition(varBase); drawVariations(); } };
+  $('vvar-int').oninput = e => { $('vvar-val').textContent = e.target.value+'%'; generateVariations(false); };
+  varOpen = () => generateVariations(true);
   $('vector-random').onclick = () => setDefinition(createVectorVariation(definition,definition.seed));
   $('vector-reset').onclick = () => {
     const reset = createDefinition(definition.generator,definition.id);
