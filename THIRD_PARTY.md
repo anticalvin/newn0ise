@@ -91,3 +91,6 @@ Checked 2026-11-28 against each package's own LICENSE and package.json.
 - fflate 0.8.2, MIT, https://github.com/101arrowz/fflate : `.n0project` zip import and export. Checked 2026-11-28.
 
 `studio-app/vendor/three.mjs` is rebuilt from the pinned three.js 0.187.0 (MIT, licence copied beside it) by `node tools/build-studio-three.mjs`: only the pieces Studio's Spatial renderer needs, tree-shaken.
+
+## Design server (tools/design, optional, runs on your machine or host)
+No npm dependencies: MCP (JSON-RPC over HTTP and stdio), REST and the link routes are plain Node. The headless preview uses Playwright (Apache-2.0), resolved from `PLAYWRIGHT_MODULE` or `node_modules`; it is a tool for the server, not a dependency of the site. Image generation calls the OpenAI Images API (`gpt-image-1`, transparent PNG) with a server-side `OPENAI_API_KEY`, only when asked.

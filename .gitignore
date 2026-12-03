@@ -7,3 +7,4 @@ ui-shots/
 tmp/world-cache/
 tmp/*.log
 tmp/cdn-cache/
+tmp/designs/

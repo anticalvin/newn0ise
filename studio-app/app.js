@@ -2689,6 +2689,22 @@
     const notes = [...(next.notices || []),...(gone.length ? [`This project uses ${gone.length === 1 ? 'a plugin' : gone.length+' plugins'} that ${gone.length === 1 ? 'is' : 'are'} not active (${gone.map(m => m.id).join(', ')}). Layers show the picture unchanged and keep their settings. Open File, Plugins to fix it.`] : [])];
     if (notes.length) setTimeout(() => notice(notes[0]+(notes.length > 1 ? ` (+${notes.length-1} more)` : '')),400);
   }
+  async function loadFonts(d) {
+    await Promise.all([...new Set(d.layers.filter(l => l.type === 'text').map(l => l.font+'|'+(l.fontWeight || 400)))].map(k => { const [f,w] = k.split('|'); return StudioFonts.load(f,+w); }));
+    await document.fonts.ready;
+  }
+  /* an assistant's design arrives as a private, short-lived link; it opens as a NEW project and never touches the current one without asking */
+  async function openDraft(token,api) {
+    if (!/^[A-Za-z0-9_-]{20,80}$/.test(token || '')) throw Error('This design link is not valid. Ask your assistant for a new one.');
+    let origin; try { origin = new URL(api || location.origin); } catch { throw Error('This design link is not valid. Ask your assistant for a new one.'); }
+    if (!(origin.protocol === 'https:' || ['localhost','127.0.0.1','[::1]'].includes(origin.hostname))) throw Error('Design links must use https.');
+    let res; try { res = await fetch(origin.origin+'/d/'+token+'/project.n0studio.json',{credentials:'omit',referrerPolicy:'no-referrer'}); } catch { throw Error('Could not reach the design server. Check your connection, or open the project file you downloaded.'); }
+    if (res.status === 410) throw Error('This design link has expired. Ask your assistant for a new one, or open the project file you downloaded.');
+    if (!res.ok) throw Error('This design link was not found. Ask your assistant for a new one.');
+    const next = normalize(await res.json()); await R.prepare(next); await loadFonts(next);
+    if (launcher.open) launcher.close();
+    replaceDocument(() => { useDocument(next); select([]); notice('Design opened as a new project: '+next.name); });
+  }
   function replaceDocument(run) {
     if (!dirty) { run(); return; }
     menu('Unsaved changes',[
@@ -3733,6 +3749,11 @@
       openLauncher();
       $('launchStatus').textContent = error.message;
     }
+  } else if (location.hash.startsWith('#draft=')) {
+    const q = new URLSearchParams(location.hash.slice(1));
+    window.history.replaceState(null,'',location.pathname+location.search);   /* the link's token does not stay in the address bar or history */
+    try { await openDraft(q.get('draft'),q.get('api')); }
+    catch (error) { openLauncher(); $('launchStatus').textContent = error.message; }
   } else if (location.hash === '#graph') {
     window.history.replaceState(null,'',location.pathname+location.search);
     window.__wantGraph = true;
@@ -3751,7 +3772,11 @@
     select(ids) { select(ids); },
     layer(id) { const l = doc.layers.find(x => x.id === id); return l ? JSON.parse(JSON.stringify(l)) : null; },
     proc(id) { const st = R.procStatus(id || doc.layers.find(x => x.type === 'procgraph')?.id); return st ? {size:st.size,mode:st.mode,errors:[...st.errors.values()],warnings:st.warnings} : null; },
-    get dims() { return dims(); }, get lastExport() { return lastExport; }
+    get dims() { return dims(); }, get lastExport() { return lastExport; },
+    /* programmatic open/export, used by the design server (headless preview) and tests: same import path as File > Open */
+    async open(project) { const next = normalize(project); await R.prepare(next); await loadFonts(next); useDocument(next); await loadFonts(next); return true; },
+    async png() { await loadFonts(doc); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const blob = await exportPNG(); return await readData(blob); },
+    project() { return JSON.parse(JSON.stringify(doc)); }
   };
 
   /* the Motion timeline (motion.js) works on this document through this small bridge */

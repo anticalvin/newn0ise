@@ -1,0 +1,12 @@
+/* Loads Studio's own document/adjustment/font code into a vm context so the design server compiles with the real constructors and validation. */
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {webcrypto} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {dirname,join} from 'node:path';
+const root = join(dirname(fileURLToPath(import.meta.url)),'..','..');
+const read = n => readFileSync(join(root,'studio-app',n+'.js'),'utf8');
+export const Design = runInNewContext(
+  ['graph-model','curves','adjust','looks','lutlib','procgraph','document','fonts','design-spec'].map(read).join('\n')+'\n;StudioDesign',
+  {crypto:webcrypto,structuredClone,Buffer,document:{},console});
+export const repoRoot = root;
