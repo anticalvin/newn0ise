@@ -45,7 +45,8 @@ import {createRagdoll} from './ragdoll.js';
 import {validateFormFile} from './form-schema.js';
 import {FORM_BRIEF} from './form-brief.js';
 import {createSceneDoc} from './scenedoc.js';
-import {put as handoffPut,take as handoffTake} from './handoff.js';
+import {put as handoffPut,take as handoffTake,peek as handoffPeek} from './handoff.js';
+import {pathDoc} from './pathtube.js';
 import {createWorldEditor} from './world-editor.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createN0} from './studio-adapter.js';
@@ -2817,7 +2818,7 @@ async function exportWorldFile(){
   if(skipped.length)toast('Saved. Not included (imported models): '+skipped.slice(0,3).join(', '),6000);
 }
 /* ---- FORM: generated objects that keep their recipe ---- */
-FORM=createForms({THREE,S,addGroup,toast,bump,renderObjList:()=>renderObjList&&renderObjList(),setShadowFlags,applyView,DOC,SURF,MAT,uPush:()=>uPush&&uPush(),sliderRow,chipRow,btn,el,sec,selectObj,frameAll,autoPlace,deliver,matPresets:MATPRESETS});
+FORM=createForms({THREE,S,addGroup,toast,bump,renderObjList:()=>renderObjList&&renderObjList(),setShadowFlags,applyView,DOC,SURF,MAT,uPush:()=>uPush&&uPush(),sliderRow,chipRow,btn,el,sec,selectObj,frameAll,autoPlace,deliver,matPresets:MATPRESETS,labPull});
 RAG=createRagdoll({THREE,scene,walk,S,bump,toast});window.__rag=RAG;
 if(NW){NW.ragdoll=RAG;}
 if(NW){MECH=createMechanics({THREE,S,walk,camera,canvas,scene,W:NW,toast,bump,objById});NW.mech=MECH;}
@@ -2826,6 +2827,32 @@ const SGS=createSigilStudio({THREE,SG:SIG,S,el,btn,sliderRow,chipRow,toast,canva
 window.__sgs=SGS;window.__sig=SIG;
 {const w=el('div','chips');w.style.margin='0 0 10px';const ob=btn('Open Sigil studio','pri',()=>SGS.open());w.append(ob);const nt=el('div','note');nt.textContent='A full-screen drawing page made for phones, with the material creator. Everything you draw stays in your scene.';paneEls.draw.insertBefore(nt,paneEls.draw.children[1]);paneEls.draw.insertBefore(w,paneEls.draw.children[1]);}
 DOC.setFormHooks({snap:o=>FORM.snap(o)||SIG.snap(o),apply:(o,fm)=>fm&&fm.sg!=null?SIG.apply(o,fm):FORM.apply(o,fm)});
+
+/* ---- a path published from a p5 sketch in Lab becomes a tube; later paths update the same object ---- */
+async function labPathRecord(){const rec=await handoffPeek('lab-path');if(!rec||!rec.blob)return null;try{return JSON.parse(await rec.blob.text());}catch(e){return null;}}
+const labObjects=id=>S.objs.filter(o=>o.meta&&o.meta.form&&o.meta.form.recipe.labPath&&o.meta.form.recipe.labPath.id===id);
+async function applyLabPath(m,{create=false}={}){
+  if(!FORM||!m||!m.id||!m.path)return;
+  const objs=labObjects(m.id);
+  if(objs.length){
+    for(const o of objs){const ok=await FORM.regen(o,{data:btoa(JSON.stringify({p:m.path.p,closed:m.path.closed})),labPath:{id:m.id,rev:m.rev||Date.now()}});
+      toast(ok?'Updated “'+o.name+'” from Lab. Its look, paint and place are unchanged.':'The new path couldn’t be built, so “'+o.name+'” keeps its last good shape.',ok?3000:5000);}
+    return;}
+  if(!create)return;
+  const doc=pathDoc(m.path,m.id);doc.labPath.rev=m.rev||doc.labPath.rev;
+  const v=validateFormFile(JSON.stringify({...doc,labPath:undefined}));
+  if(!v.ok){toast('That path can’t be used: '+((v.report.errors[0]||{}).msg||'invalid'),5000);return;}
+  const r=FORM.recipeFromDoc(v.doc);r.labPath=doc.labPath;
+  const o=await FORM.make(r,{origin:'local',name:m.path.name||'Path tube'});
+  if(o){toast('Made a tube from your sketch’s path. Change the path in Lab and press Update in 3D to keep editing the same object.',4500);selectObj(o.id);}
+}
+async function labPull(o){
+  const f=o.meta&&o.meta.form,id=f&&f.recipe.labPath&&f.recipe.labPath.id;if(!id)return;
+  const m=await labPathRecord();
+  if(!m||m.id!==id){toast('No newer path from Lab. Press Update in 3D in the Lab page first.',4000);return;}
+  await applyLabPath(m);
+}
+try{const bc=new BroadcastChannel('n0ise-lab-path');bc.onmessage=e=>{if(e.data&&e.data.id&&e.data.path)applyLabPath(e.data);};}catch(e){}
 async function importFormFile(file,json,origin='imported'){
   try{
     const text=json?JSON.stringify(json):await readCapped(file,2*65536);
@@ -3250,8 +3277,10 @@ async function openInEffects(){
   try{S.exporting=true;await waitFrames(3);const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));S.exporting=false;if(!blob)throw new Error('empty');
     await handoffPut(blob,{from:'3d'});location.href='effects.html#from=3d';}catch(e){S.exporting=false;toast('Couldn’t hand the picture over');}
 }
-setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;const rec=await handoffTake();history.replaceState(null,'',location.pathname);
+setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
+  if(m[1]==='labpath'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;const pm=await labPathRecord();if(!pm){toast('No path arrived from Lab. Press Make tube in 3D in the Lab page again.',4500);return;}await applyLabPath(pm,{create:true});return;}
+  const rec=await handoffTake();history.replaceState(null,'',location.pathname);
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
-window.__studio={studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
+window.__studio={applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
