@@ -2484,8 +2484,15 @@
     pal.style.left = '8px'; pal.style.top = '8px';
     document.body.append(pal);
     const r = anchor.getBoundingClientRect(), pw = pal.offsetWidth, ph = pal.offsetHeight;
-    pal.style.left = Math.max(8,Math.min(innerWidth-pw-8,r.left+r.width/2-pw/2))+'px';
-    pal.style.top = Math.max(8,r.top-ph-10)+'px';
+    /* open on the side of the tool that faces the canvas: above a bottom bar, below a top bar, beside a vertical one */
+    const edge = anchor.closest('#tools')?.dataset.edge, clampX = x => Math.max(8,Math.min(innerWidth-pw-8,x)), clampY = y => Math.max(8,Math.min(innerHeight-ph-8,y));
+    if (edge === 'left' || edge === 'right') {
+      pal.style.left = clampX(edge === 'left' ? r.right+10 : r.left-pw-10)+'px';
+      pal.style.top = clampY(r.top+r.height/2-ph/2)+'px';
+    } else {
+      pal.style.left = clampX(r.left+r.width/2-pw/2)+'px';
+      pal.style.top = (edge === 'top' ? clampY(r.bottom+10) : Math.max(8,r.top-ph-10))+'px';
+    }
     pal._out = e => { if (!pal.contains(e.target) && !e.target.closest(`#tools [data-tool="${name}"]`)) closeShapePalette(false); };
     pal._key = e => {
       const items = [...pal.querySelectorAll('.palicons button')], i = items.indexOf(document.activeElement);
@@ -3432,12 +3439,13 @@
     const place = () => {
       const inFoot = phone.matches && !shell.classList.contains('immersive');
       if (inFoot && tools.parentElement !== foot) foot.append(tools);
-      else if (!inFoot && tools.parentElement === foot) stage.append(tools);
+      else if (!inFoot && tools.parentElement === foot) $('stagebody').append(tools);
       foot.classList.toggle('hastools',inFoot);
     };
     phone.addEventListener('change',place);
     new MutationObserver(place).observe(shell,{attributes:true,attributeFilter:['class']});
     place(); }
+  StudioWorkspace.toolbarReady();   /* the tool strip is complete: workspace.js can now place, reorder and hide its tools */
 
   const homeUrl = new URL('./index.html',location.href).href;
   for (const brand of all('a.brand')) {

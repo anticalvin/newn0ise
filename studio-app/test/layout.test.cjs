@@ -130,3 +130,24 @@ test('resetAll always returns Studio Default',() => {
   s = L.resetAll(s); assert.equal(s.active,'Studio Default'); assert.deepEqual(shape(s.working.desktop),[[['layers'],['inspector']],[]]);
   assert.ok(L.names(s).includes('Mine'));
 });
+test('toolbar: edge, order, hide, restore; Select stays; junk is repaired',() => {
+  const all = ['select','brush','pen','text'], tb = l => plain(l.toolbar);
+  let l = d(); assert.deepEqual(tb(l),{edge:'bottom',order:[],hidden:[]});
+  l = L.setToolbarEdge(l,'left'); assert.equal(tb(l).edge,'left');
+  assert.equal(L.setToolbarEdge(l,'middle'),l);
+  l = L.moveTool(l,'text',-1,all); assert.deepEqual(plain(L.toolOrder(l,all)),['select','brush','text','pen']);
+  assert.equal(L.moveTool(l,'select',-1,all),l,'cannot move past the start');
+  l = L.setToolShown(l,'brush',false); assert.deepEqual(tb(l).hidden,['brush']);
+  assert.equal(L.setToolShown(l,'select',false),l,'Select cannot be hidden');
+  assert.equal(L.setToolShown(l,'brush',false),l);
+  assert.ok(!L.equals(d(),l)); assert.ok(L.equals(L.resetToolbar(l),d()),'restore default');
+  /* tools that appear later land at the end, removed ones are skipped */
+  assert.deepEqual(plain(L.toolOrder(l,['select','pen','new','text'])),['select','text','pen','new']);
+  const v = L.validate({version:1,edges:{},toolbar:{edge:'diagonal',order:['a','a',7,'b c','ok'],hidden:['select','x',null]}}).layout;
+  assert.deepEqual(plain(v.toolbar),{edge:'bottom',order:['a','ok'],hidden:['x']});
+  assert.deepEqual(plain(L.validate({version:1}).layout.toolbar),{edge:'bottom',order:[],hidden:[]},'old layouts without a toolbar get the default');
+  /* the toolbar travels with saved workspaces */
+  let s = L.withWorking(L.defaultStore(),L.setToolbarEdge(L.defaultStore().working.desktop,'top')); assert.ok(L.modified(s));
+  s = L.saveAs(s,'Top').store; s = L.switchTo(s,'Studio Default'); assert.equal(s.working.desktop.toolbar.edge,'bottom');
+  s = L.switchTo(s,'Top'); assert.equal(s.working.desktop.toolbar.edge,'top');
+});
