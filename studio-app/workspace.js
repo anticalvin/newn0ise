@@ -54,7 +54,7 @@ const StudioWorkspace = (() => {
     ws.classList.toggle('layout-locked',l.locked);
     const pressed = { layers:$('toggleLayers'), inspector:$('toggleInspector') };
     for (const [id,b] of Object.entries(pressed)) { const w = L.where(l,id); b.setAttribute('aria-pressed',String(!!w && l.edges[w.edge].groups[w.gi].active === id)); }
-    paintButton();
+    applyToolbar(); paintButton();
     document.dispatchEvent(new CustomEvent('studio-workspace',{detail:{active:store.active,modified:L.modified(store)}}));
   }
   function build(l) {
@@ -135,11 +135,11 @@ const StudioWorkspace = (() => {
     startOnDrag(t,id);
   }
   const focusTab = id => requestAnimationFrame(() => document.querySelector(`.dtab[data-panel="${id}"]`)?.focus({preventScroll:true}));
-  function startOnDrag(el,id) {
+  function startOnDrag(el,id,kind = 'panel') {
     el.addEventListener('pointerdown',e => {
       if (e.button !== 0 || cur().locked || !desktop.matches) return;
       if (e.pointerType === 'mouse') e.preventDefault();   /* keep focus where it was, for example in an Inspector field */
-      dragging = {id,pid:e.pointerId,x:e.clientX,y:e.clientY,on:false,el};
+      dragging = {id,kind,pid:e.pointerId,x:e.clientX,y:e.clientY,on:false,el};
       el.setPointerCapture(e.pointerId);
     });
     el.addEventListener('pointermove',e => {
@@ -154,7 +154,7 @@ const StudioWorkspace = (() => {
   function beginDrag() {
     dragging.on = true;
     document.documentElement.classList.add('dock-dragging');
-    ghost = h('div',{className:'dockghost glass',textContent:title(dragging.id)}); preview = h('div',{className:'dockpreview'});
+    ghost = h('div',{className:'dockghost glass',textContent:dragging.kind === 'toolbar' ? 'Toolbar' : title(dragging.id)}); preview = h('div',{className:'dockpreview'});
     preview.append(h('span',{className:'dockpreview-label'}));
     document.body.append(preview,ghost);
     addEventListener('keydown',escCancel,true);
@@ -191,7 +191,7 @@ const StudioWorkspace = (() => {
   }
   function trackDrag(x,y) {
     ghost.style.transform = `translate(${x+14}px,${y+10}px)`;
-    const d = dropAt(x,y,dragging.id); dragging.drop = d;
+    const d = dragging.kind === 'toolbar' ? toolbarDrop(x,y) : dropAt(x,y,dragging.id); dragging.drop = d;
     preview.hidden = !d;
     if (d) {
       Object.assign(preview.style,{left:d.rect.left+'px',top:d.rect.top+'px',width:d.rect.width+'px',height:d.rect.height+'px'});
@@ -205,7 +205,8 @@ const StudioWorkspace = (() => {
     if (d.on) { suppress = Date.now()+60;   /* the click that follows a drag release */  removeEventListener('keydown',escCancel,true); preview?.remove(); ghost?.remove(); document.documentElement.classList.remove('dock-dragging'); }
     dragging = null;
     if (!d.on) return;
-    if (commit && drop) { live.textContent = 'Moved '+title(d.id); moveTo(d.id,drop.target); }
+    if (commit && drop && d.kind === 'toolbar') { live.textContent = 'Toolbar moved to the '+drop.edge; set(L.setToolbarEdge(cur(),drop.edge)); }
+    else if (commit && drop) { live.textContent = 'Moved '+title(d.id); moveTo(d.id,drop.target); }
     else live.textContent = 'Move cancelled';
   }
   function moveTo(id,target) {
@@ -277,8 +278,35 @@ const StudioWorkspace = (() => {
       ['Duplicate',() => { const r = L.duplicate(store,name); if (r.error) host.notice(r.error); else { setStore(r.store); host.notice('Saved a copy as "'+r.name+'".'); } }],
       [`Reset "${name}" to its saved layout`,() => { setStore(L.resetCurrent(store)); host.notice('Layout reset.'); }],
       ...(custom ? [['Delete "'+name+'"…',() => host.menu('Delete "'+name+'"?',[['Delete workspace',() => { const r = L.remove(store,name); if (r.error) host.notice(r.error); else setStore(r.store); }]],'Keep it')]] : []),
+      ['Export layout file…',exportLayout],
+      ['Import layout file…',importLayout],
       ['Reset workspace to Studio Default',resetWorkspace]
     ]);
+  }
+  /* a layout file holds only the arrangement (panels, sizes, toolbar): no artwork, no assets, no account data */
+  function exportLayout() {
+    const body = JSON.stringify({n0iseStudioLayout:1,name:store.active,desktop:cur()},null,2);
+    const a = h('a',{href:URL.createObjectURL(new Blob([body],{type:'application/json'})),download:store.active.replace(/[^\w -]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()+'.n0layout.json'});
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href),4000);
+    host.notice('Layout file saved. It holds only panel and toolbar positions.');
+  }
+  const readLayoutFile = text => {
+    let j; try { j = JSON.parse(text); } catch { return {error:'That file is not valid JSON. Choose a layout file exported from Studio.'}; }
+    if (!j || j.n0iseStudioLayout !== 1 || !j.desktop) return {error:'That is not a Studio layout file. Export one from Window → Workspace → Export layout file.'};
+    const v = L.validate(j.desktop);
+    if (v.problems.length && v.problems.every(p => p === 'not a layout' || p.startsWith('unsupported'))) return {error:'That layout file is from a version this Studio cannot read ('+v.problems[0]+').'};
+    return {layout:v.layout,repaired:v.problems.length > 0};
+  };
+  function importLayout() {
+    const input = h('input',{type:'file',accept:'.json,application/json',hidden:true});
+    input.onchange = async () => {
+      const f = input.files[0]; input.remove(); if (!f) return;
+      if (f.size > 100*1024) { host.notice('That file is larger than 100 KB, so it is not a layout file.'); return; }
+      const r = readLayoutFile(await f.text());
+      if (r.error) { host.notice(r.error); return; }
+      set(r.layout); host.notice(r.repaired ? 'Layout imported; some entries were repaired. Save as keeps it.' : 'Layout imported. Save as keeps it.');
+    };
+    document.body.append(input); input.click();
   }
   function windowMenu() {
     host.menu('Window',windowEntries());
@@ -288,6 +316,7 @@ const StudioWorkspace = (() => {
     return [
       ['Panels ▸',() => host.menu('Panels',[...L.IDS.map(id => [(l.hidden.includes(id) ? '   ' : '✓ ')+title(id),() => toggleShown(id)]),['Show all panels',showAll]])],
       ['Workspace: '+name+' ▸',workspaceMenu],
+      ['Toolbar ▸',toolbarMenu],
       [l.locked ? 'Unlock layout' : 'Lock layout',() => lock(!l.locked)],
       ['Reset workspace',resetWorkspace]
     ];
@@ -304,6 +333,92 @@ const StudioWorkspace = (() => {
     b.title = 'Workspace: '+store.active+(mod ? ' (changed since saved)' : '');
   }
 
+  /* ---------- toolbar: the tool strip, movable between canvas edges, tools reorderable and hideable ---------- */
+  let tb = null;
+  const toolId = el => el.dataset.tool || (el.id === 'effectTool' ? 'effect' : el.id === 'deleteTool' ? 'delete' : null);
+  const toolLabel = id => { const el = tb.byId[id]; return (el.getAttribute('aria-label') || el.title || id).replace(/\s*\(.*\)$/,''); };
+  const toolKey = id => (tb.byId[id].title.match(/\(([^)]+)\)\s*$/) || [])[1] || '';
+  const EDGE_NAME = {top:'top',bottom:'bottom',left:'left',right:'right'};
+  function toolbarReady() {
+    const strip = $('tools'); tb = {strip,byId:{},natural:[]};
+    for (const el of strip.querySelectorAll('.tool')) { const id = toolId(el); if (id) { tb.byId[id] = el; tb.natural.push(id); } }
+    tb.grip = h('button',{type:'button',className:'tb-grip',textContent:'⋮⋮',title:'Toolbar handle: drag to another edge, or press Enter for the toolbar menu'});
+    tb.grip.setAttribute('aria-label','Toolbar handle and menu'); tb.grip.setAttribute('aria-haspopup','dialog');
+    tb.grip.onclick = () => { if (Date.now() >= suppress) toolbarMenu(); };
+    tb.grip.onkeydown = e => {
+      const edge = {ArrowLeft:'left',ArrowRight:'right',ArrowUp:'top',ArrowDown:'bottom'}[e.key];
+      if (edge && !cur().locked) { e.preventDefault(); e.stopPropagation(); set(L.setToolbarEdge(cur(),edge)); }
+      if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); toolbarMenu(); }
+    };
+    tb.grip.oncontextmenu = e => { e.preventDefault(); toolbarMenu(); };
+    startOnDrag(tb.grip,'toolbar','toolbar');
+    strip.prepend(tb.grip);
+    applyToolbar();
+  }
+  function applyToolbar() {
+    if (!tb) return;
+    const t = cur().toolbar, order = L.toolOrder(cur(),tb.natural), strip = tb.strip;
+    strip.dataset.edge = t.edge; strip.classList.toggle('vertical',t.edge === 'left' || t.edge === 'right');
+    strip.setAttribute('aria-orientation',t.edge === 'left' || t.edge === 'right' ? 'vertical' : 'horizontal');
+    const now = [...strip.querySelectorAll('.tool')].map(toolId).join();
+    if (now !== order.join()) for (const id of order) strip.append(tb.byId[id]);
+    for (const id of tb.natural) tb.byId[id].classList.toggle('tb-off',t.hidden.includes(id));
+  }
+  /* where would the toolbar land? nearest canvas edge to the pointer; the preview is its exact box there */
+  function toolbarDrop(x,y) {
+    const host = tb.strip.offsetParent || $('stagebody'), s = host.getBoundingClientRect();
+    if (x < s.left || x > s.right || y < s.top || y > s.bottom) return null;
+    const d = {left:x-s.left,right:s.right-x,top:y-s.top,bottom:s.bottom-y};
+    const edge = Object.keys(d).reduce((a,b) => d[b] < d[a] ? b : a);
+    if (edge === cur().toolbar.edge) return null;
+    /* dry run: put the strip on the target edge, measure it, put it back, all before the next paint, so the preview is the real result */
+    const strip = tb.strip, was = [strip.dataset.edge,strip.className];
+    strip.dataset.edge = edge; strip.classList.toggle('vertical',edge === 'left' || edge === 'right');
+    const m = strip.getBoundingClientRect(), rect = {left:m.left,top:m.top,width:m.width,height:m.height};
+    strip.dataset.edge = was[0]; strip.className = was[1];
+    return {edge,rect,label:'Move toolbar to the '+edge};
+  }
+  const moveToolbar = edge => set(L.setToolbarEdge(cur(),edge));
+  function toolbarMenu() {
+    const l = cur(), at = l.toolbar.edge;
+    host.menu('Toolbar',[
+      ['Move toolbar ▸',() => host.menu('Move toolbar',l.locked ? [['Layout is locked. Unlock it from the Window menu.',windowMenu]] : L.TB_EDGES.map(e => [(e === at ? '✓ ' : '   ')+'Dock on the '+EDGE_NAME[e],() => moveToolbar(e)]),'Cancel')],
+      ['Customize tools…',customizeTools],
+      ['Restore default toolbar',() => { set(L.resetToolbar(cur())); host.notice('Toolbar restored: bottom edge, every tool shown, original order.'); }],
+      ['All tools ▸',toolsMenu]
+    ]);
+  }
+  /* every tool, hidden or not: choosing one makes it the active tool (shortcut keys keep working too) */
+  function toolsMenu() {
+    const hidden = cur().toolbar.hidden;
+    host.menu('Tools',L.toolOrder(cur(),tb.natural).filter(id => !['add','delete'].includes(id)).map(id => [toolLabel(id)+(toolKey(id) ? '   '+toolKey(id) : '')+(hidden.includes(id) ? '   (hidden from toolbar)' : ''),() => tb.byId[id].click()]),'Close');
+  }
+  function customizeTools() {
+    const dlg = h('dialog',{className:'modal tbdialog'}), list = h('div',{className:'tblist',role:'list'});
+    const draw = (focus) => {
+      list.replaceChildren();
+      const order = L.toolOrder(cur(),tb.natural), hidden = cur().toolbar.hidden;
+      order.forEach((id,i) => {
+        const fixed = L.TB_FIXED.includes(id);
+        const cb = h('input',{type:'checkbox',checked:!hidden.includes(id),disabled:fixed}); cb.setAttribute('aria-label','Show '+toolLabel(id)+' in the toolbar');
+        cb.onchange = () => { set(L.setToolShown(cur(),id,cb.checked)); draw(id+':cb'); };
+        const up = h('button',{type:'button',className:'softbtn',textContent:'↑',disabled:i === 0}), dn = h('button',{type:'button',className:'softbtn',textContent:'↓',disabled:i === order.length-1});
+        up.setAttribute('aria-label','Move '+toolLabel(id)+' earlier'); dn.setAttribute('aria-label','Move '+toolLabel(id)+' later');
+        up.dataset.k = id+':up'; dn.dataset.k = id+':down'; cb.dataset.k = id+':cb';
+        up.onclick = () => { set(L.moveTool(cur(),id,-1,tb.natural)); draw(id+(i === 1 ? ':down' : ':up')); };
+        dn.onclick = () => { set(L.moveTool(cur(),id,1,tb.natural)); draw(id+(i === order.length-2 ? ':up' : ':down')); };
+        const row = h('label',{className:'tbrow'},cb,h('span',{textContent:toolLabel(id)+(fixed ? ' (always shown)' : '')}));
+        list.append(h('div',{className:'tbitem',role:'listitem'},row,up,dn));
+      });
+      if (focus) [...list.querySelectorAll('[data-k]')].find(b => b.dataset.k === focus)?.focus();
+    };
+    const reset = h('button',{type:'button',className:'softbtn',textContent:'Restore default'}), done = h('button',{type:'button',className:'primary',textContent:'Done'});
+    reset.onclick = () => { set(L.resetToolbar(cur())); draw(); reset.focus(); };
+    done.onclick = () => dlg.close();
+    dlg.append(h('h2',{textContent:'Customize toolbar'}),h('p',{className:'muted compact',textContent:'Hidden tools stay available from Window → Toolbar → All tools and by their shortcut keys.'}),list,h('div',{className:'modalactions'},reset,done));
+    dlg.onclose = () => dlg.remove(); draw(); document.body.append(dlg); dlg.showModal();
+  }
+
   function init(hooks) {
     host = {...host,...hooks};
     ws = $('workspace'); els.layers = $('left'); els.inspector = $('right');
@@ -317,7 +432,7 @@ const StudioWorkspace = (() => {
     for (const [id,pane] of [['toggleLayers','layers'],['toggleInspector','inspector']]) $(id).onclick = () => toggle(pane);
     addEventListener('storage',e => { if (e.key === KEY) { load(); structure = ''; render(); } });
   }
-  return {init,toggle,reveal,show:showPanel,hide:hidePanel,windowEntries,state:() => JSON.parse(JSON.stringify(store)),
+  return {init,toolbarReady,toggle,reveal,show:showPanel,hide:hidePanel,windowEntries,state:() => JSON.parse(JSON.stringify(store)),
     /* test and automation seam: same paths as the UI, no pointer needed */
-    api:{move:moveTo,setLayout:raw => { const v = L.validate(raw); set(v.layout); return v.problems; },reset:resetWorkspace,switchTo,lock,dropAt:(x,y,id) => dropAt(x,y,id),panelMenu,workspaceMenu,windowMenu,store:() => store}};
+    api:{readLayoutFile,moveToolbar,toolbarMenu,toolbarDrop:(x,y) => toolbarDrop(x,y),move:moveTo,setLayout:raw => { const v = L.validate(raw); set(v.layout); return v.problems; },reset:resetWorkspace,switchTo,lock,dropAt:(x,y,id) => dropAt(x,y,id),panelMenu,workspaceMenu,windowMenu,store:() => store}};
 })();

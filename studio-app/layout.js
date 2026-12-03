@@ -1,7 +1,9 @@
 'use strict';
 /* Studio workspace layout model. Pure data and pure functions, no DOM: validated, versioned, testable in node.
 
-   layout  = {version:1, locked, edges:{left,right}, hidden:[panelId], last:{panelId:spot}}
+   layout  = {version:1, locked, edges:{left,right}, hidden:[panelId], last:{panelId:spot}, toolbar:{edge,order,hidden}}
+   toolbar = the tool strip: which canvas edge it sits on, tool order (empty = natural order) and hidden tools. Tool ids are the
+             stable data-tool names (select, brush, pen, ...); Select can never be hidden.
    edge    = {size:px, groups:[group]}              groups stack top to bottom; an edge with no groups is not drawn
    group   = {tabs:[panelId], active:panelId, weight} a tab group; weight is its share of the edge's height
    store   = {version:1, active, working:{desktop,phone}, presets:{name:{desktop,phone}}, drafts:{name:layout}}
@@ -21,10 +23,14 @@ const StudioLayout = (() => {
   const clone = o => JSON.parse(JSON.stringify(o));
   const num = (v,lo,hi,fallback) => typeof v === 'number' && isFinite(v) ? Math.min(hi,Math.max(lo,v)) : fallback;
   const group = (tabs,weight = 1) => ({tabs:[...tabs],active:tabs[0],weight});
+  const TB_EDGES = ['top','bottom','left','right'], TB_FIXED = ['select'];
+  const defaultToolbar = () => ({edge:'bottom',order:[],hidden:[]});
+  const idList = (v,skip = []) => [...new Set(Array.isArray(v) ? v.filter(x => typeof x === 'string' && /^[\w-]{1,40}$/.test(x) && !skip.includes(x)) : [])].slice(0,64);
+  function toolbarOf(raw) { const t = raw && typeof raw === 'object' ? raw : {}; return {edge:TB_EDGES.includes(t.edge) ? t.edge : 'bottom',order:idList(t.order),hidden:idList(t.hidden,TB_FIXED)}; }
   const blankEdges = () => ({left:{size:SIZE.left,groups:[]},right:{size:SIZE.right,groups:[]}});
 
   function defaultLayout() {
-    const l = {version:VERSION,locked:false,edges:blankEdges(),hidden:[],last:{}};
+    const l = {version:VERSION,locked:false,edges:blankEdges(),hidden:[],last:{},toolbar:defaultToolbar()};
     l.edges.left.groups.push(group(['layers']));
     l.edges.right.groups.push(group(['inspector']));
     return l;
@@ -34,7 +40,7 @@ const StudioLayout = (() => {
     const problems = [];
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {layout:defaultLayout(),problems:['not a layout']};
     if (raw.version !== VERSION) return {layout:defaultLayout(),problems:['unsupported layout version '+raw.version]};
-    const l = {version:VERSION,locked:raw.locked === true,edges:blankEdges(),hidden:[],last:{}}, seen = new Set();
+    const l = {version:VERSION,locked:raw.locked === true,edges:blankEdges(),hidden:[],last:{},toolbar:toolbarOf(raw.toolbar)}, seen = new Set();
     for (const edge of EDGES) {
       const src = raw.edges?.[edge];
       l.edges[edge].size = num(src?.size,SIZE.min,SIZE.max,SIZE[edge]);
@@ -137,8 +143,26 @@ const StudioLayout = (() => {
     return l;
   }
   const setLocked = (l,on) => l.locked === !!on ? l : {...clone(l),locked:!!on};
+  /* ---- toolbar ---- */
+  const setToolbarEdge = (l,edge) => !TB_EDGES.includes(edge) || l.toolbar.edge === edge ? l : {...clone(l),toolbar:{...clone(l.toolbar),edge}};
+  /* the order actually drawn: saved order first (only tools that exist), then any others in their natural order */
+  const toolOrder = (l,all) => [...l.toolbar.order.filter(id => all.includes(id)),...all.filter(id => !l.toolbar.order.includes(id))];
+  function moveTool(l,id,delta,all) {
+    const o = toolOrder(l,all), i = o.indexOf(id), j = i+delta;
+    if (i < 0 || j < 0 || j >= o.length || !delta) return l;
+    [o[i],o[j]] = [o[j],o[i]];
+    return {...clone(l),toolbar:{...clone(l.toolbar),order:o}};
+  }
+  function setToolShown(l,id,shown) {
+    if (TB_FIXED.includes(id) || typeof id !== 'string') return l;
+    const has = l.toolbar.hidden.includes(id);
+    if (shown !== has) return l;
+    return {...clone(l),toolbar:{...clone(l.toolbar),hidden:shown ? l.toolbar.hidden.filter(x => x !== id) : [...l.toolbar.hidden,id]}};
+  }
+  const resetToolbar = l => ({...clone(l),toolbar:defaultToolbar()});
+
   /* what counts as "the arrangement": placement, sizes, visibility. Not the lock and not the reopen memory. */
-  const canon = l => { const c = validate(l).layout; return JSON.stringify([c.edges,c.hidden]); };
+  const canon = l => { const c = validate(l).layout; return JSON.stringify([c.edges,c.hidden,c.toolbar]); };
   const equals = (a,b) => canon(a) === canon(b);
   /* the same choices the drag targets give, as menu entries, so nothing needs a pointer */
   function moves(layout,id) {
@@ -255,6 +279,6 @@ const StudioLayout = (() => {
   }
   /* Reset Workspace: the way back that always works. Studio Default, nothing kept of the working arrangement. */
   const resetAll = s => ({...clone(s),active:BUILTIN[0],working:slot(builtin(BUILTIN[0])),drafts:{}});
-  return {VERSION,EDGES,PANELS,IDS,SIZE,BUILTIN,defaultLayout,validate,where,placed,move,hide,show,toggle,setActive,resizeEdge,resizeGroups,setLocked,equals,moves,
+  return {TB_EDGES,TB_FIXED,setToolbarEdge,toolOrder,moveTool,setToolShown,resetToolbar,VERSION,EDGES,PANELS,IDS,SIZE,BUILTIN,defaultLayout,validate,where,placed,move,hide,show,toggle,setActive,resizeEdge,resizeGroups,setLocked,equals,moves,
     builtin,defaultStore,loadStore,presetLayout,names,isBuiltin,modified,withWorking,switchTo,uniqueName,saveAs,update,rename,duplicate,remove,resetCurrent,resetAll};
 })();

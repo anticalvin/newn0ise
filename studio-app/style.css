@@ -732,3 +732,24 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .pdfopt input{width:20px;height:20px;accent-color:var(--accent);margin-top:2px}
 #left .panehead { justify-content:flex-start; }
 #left .panehead .panebtns { margin-left:auto; }
+
+/* movable toolbar: the strip docks to any canvas edge (desktop). Phones keep it in the footer. */
+.tb-grip { display:none; font:inherit; }
+.tool.tb-off { display:none!important; }
+@media(min-width:681px) {
+  .tb-grip { display:inline-grid; place-items:center; flex:none; width:22px; height:34px; padding:0; border-radius:12px; color:#8d8e90; font-size:12px; letter-spacing:-2px; cursor:grab; touch-action:none; }
+  .vertical .tb-grip { width:34px; height:22px; writing-mode:vertical-rl; }
+  .tb-grip:hover,.tb-grip:focus-visible { background:#ffffff14; color:var(--ink); }
+  .layout-locked .tb-grip { cursor:default; opacity:.5; }
+  #tools[data-edge=top] { bottom:auto; top:5px; }
+  #tools.vertical { flex-direction:column; left:auto; transform:none; top:50%; bottom:auto; translate:0 -50%; max-width:none; max-height:calc(100% - 12px); overflow:hidden auto; border-radius:24px; touch-action:pan-y; }
+  #tools[data-edge=left] { left:5px; }
+  #tools[data-edge=right] { right:5px; }
+}
+.tbdialog { width:min(460px,100%); }
+.tblist { display:grid; gap:4px; max-height:55vh; overflow:auto; }
+.tbitem { display:flex; align-items:center; gap:6px; }
+.tbrow { display:flex; align-items:center; gap:10px; flex:1; min-height:44px; }
+.tbitem .softbtn { min-width:44px; min-height:44px; }
+.tbrow input { width:20px; height:20px; }
+#tools .tb-grip:focus-visible,.tbitem button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
