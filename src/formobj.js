@@ -61,18 +61,25 @@ export function createForms(c){
   /* in place: keep the old geometry until the new one is ready, then swap. Resolves true when applied. */
   async function regen(o,patch={},{fromUndo=false,push=true}={}){
     const f=o.meta&&o.meta.form;if(!f)return false;
-    if(patch.params)Object.assign(f.recipe.params,patch.params);
-    if(patch.seed!=null)f.recipe.seed=patch.seed>>>0;
-    if(patch.time!=null)f.time=patch.time;
+    /* transactional: the saved recipe only changes once the run has succeeded, so the visible shape and the saved recipe always agree.
+       A newer change merges into the pending one (so a cancelled run's values are not lost); a failure drops them and keeps the last good shape. */
+    const want=f.want||(f.want={params:{}});
+    if(patch.params)Object.assign(want.params,patch.params);
+    if(patch.seed!=null)want.seed=patch.seed>>>0;
+    if(patch.time!=null)want.time=patch.time;
     if(f.pending)f.pending.cancel();
+    const cand={...f.recipe,params:{...f.recipe.params,...want.params},seed:want.seed!=null?want.seed:f.recipe.seed};
+    const tm=want.time!=null?want.time:f.time;
     f.busy=true;F.status&&F.status(o);
-    const run=runGenerator(f.recipe,{time:f.time});f.pending=run;
+    const run=runGenerator(cand,{time:tm});f.pending=run;
     const res=await run;
     if(f.pending!==run)return false; // a newer change took over
-    f.pending=null;f.busy=false;
-    if(!res.ok){f.error=res.error;F.status&&F.status(o);if(!res.error.cancelled)toast(res.error.message,6000);return false;}
+    f.pending=null;f.busy=false;f.want=null;
+    if(!res.ok){f.error=res.error;F.status&&F.status(o);if(!res.error.cancelled)toast(res.error.message+' The last working shape is kept.',6000);return false;}
+    let built;try{built=buildGroup(THREE,res,{getMat:matCacheFor(f)});}catch(e){f.error={message:String(e.message||e)};F.status&&F.status(o);toast('Couldn’t build the new shape. The last working shape is kept.',6000);return false;}
+    f.recipe.params=cand.params;f.recipe.seed=cand.seed;f.time=tm;
     f.error=null;f.stats=res.stats;f.ms=res.ms;f.duration=res.duration||f.duration||0;
-    const built=buildGroup(THREE,res,{getMat:matCacheFor(f)}),old=o.root;
+    const old=o.root;
     o.holder.add(built.root);o.holder.remove(old);o.root=built.root;disposeGroup(old);
     setShadowFlags&&setShadowFlags(o.holder);
     if(o.surf||o.mat)try{DOC.putAppearance(o,DOC.appearance(o));}catch(e){}
