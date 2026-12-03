@@ -64,7 +64,7 @@
     before.doc.layers.find(item => item.id === l.id).asset.transform.rotation = beforeRotation;
     contextKey = '';
     finish(before);
-  },notice);
+  },notice,() => schedule());
   const graph = studioGraph($('graphsvg'),{graph:visibleGraph,capture,finish,inspect:syncInspector,notice,
     effectName:id => effects.get(id)?.name ?? 'Unavailable effect'});
 
@@ -664,6 +664,13 @@
           ['right','Right edges'],['top','Top edges'],['vertical','Vertical centers'],['bottom','Bottom edges']]}));
       }
       return;
+    }
+    if (l.type === 'scene' && gpu?.isMesh(l.asset)) {
+      /* this layer's own camera: it frames the model without touching the 3D scene it came from, and works with type already laid out around it */
+      context.append(field('Camera orbit °','number',round(l.asset.camera.azimuth),v => gpu.setCamera(l,'azimuth',v),{min:-360,max:360}),
+        field('Camera tilt °','number',round(l.asset.camera.elevation),v => gpu.setCamera(l,'elevation',v),{min:-89,max:89}),
+        field('Camera zoom','number',round(l.asset.camera.zoom*100)/100,v => gpu.setCamera(l,'zoom',v),{min:.3,max:3,step:.05}),
+        action('Reset camera',() => { gpu.resetCamera(l); contextKey = ''; }));
     }
     if (l.type === 'scene' && gpu?.supportedAsset(l.asset)) {
       if (view !== 'spatial') context.append(action('Edit in Spatial',() => setView('spatial')));
@@ -3656,6 +3663,27 @@
     notice('Vector opened. Edit its generator in Lab.');
   }
 
+  async function openFrom3d() {
+    const handoff = await import('../src/handoff.js');
+    const record = await handoff.take('mesh3d');
+    if (record?.meta?.from !== '3d' || !record.blob) throw Error('No model arrived from 3D. Send it again from the 3D page.');
+    let asset;
+    try { asset = JSON.parse(await record.blob.text()); } catch { throw Error('The model from 3D could not be read.'); }
+    const probe = StudioDocument.normalize({format:'n0ise-studio',version:2,ratio:'square',layers:[{id:'probe',type:'scene',asset}]},vector.validateDefinition);
+    const next = create('custom',false,[1080,1350]);
+    const name = (asset.source?.name || 'Model').slice(0,60);
+    next.name = name;
+    /* top of the list is the front: the model sits over a line of editable type, which can be moved, warped or put in front */
+    const model = layer('scene',{name,asset:probe.layers[0].asset,chain:StudioGraph.create('scene'),y:60});
+    const type = layer('text',{name:'Type',text:name.toUpperCase().slice(0,24),font:'sans-serif',fontWeight:800,fontSize:300,fill:'#e9e5db',x:0,y:-120,
+      warp:{style:'arc',bend:28}});
+    next.layers = [model,type];
+    useDocument(next);
+    select([model.id]);
+    dirty = true;
+    notice('Model opened from 3D. The camera is on this layer; the 3D scene is unchanged.');
+  }
+
   async function openLabStill() {
     const handoff = await import('../src/handoff.js');
     const record = await handoff.take();
@@ -3694,6 +3722,13 @@
     catch {
       openLauncher();
       $('launchStatus').textContent = 'No Lab still could be opened. You can upload a PNG instead.';
+    }
+  } else if (location.hash === '#from=3d') {
+    window.history.replaceState(null,'',location.pathname+location.search);
+    try { await openFrom3d(); }
+    catch (error) {
+      openLauncher();
+      $('launchStatus').textContent = error.message;
     }
   } else if (location.hash === '#graph') {
     window.history.replaceState(null,'',location.pathname+location.search);

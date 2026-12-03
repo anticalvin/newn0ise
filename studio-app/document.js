@@ -67,6 +67,33 @@ const StudioDocument = (() => {
     });
   }
 
+  /* A mesh sent from 3D. The geometry is copied into the layer (the 3D scene is never touched), packed as base64 typed arrays.
+     Everything is validated and clamped here, because a project file is untrusted input. */
+  const meshLimits = {tris:100000,verts:200000,map:1500000};
+  const b64 = /^[A-Za-z0-9+/]*={0,2}$/;
+  const b64len = s => Math.floor(s.length*3/4)-(s.endsWith('==') ? 2 : s.endsWith('=') ? 1 : 0);
+  function meshAsset(a) {
+    const m = a.mesh;
+    if (!m || typeof m !== 'object') throw Error('This mesh layer has no geometry.');
+    const vc = Number(m.vertexCount), tc = Number(m.triangleCount);
+    if (!Number.isInteger(vc) || vc < 3 || vc > meshLimits.verts || !Number.isInteger(tc) || tc < 1 || tc > meshLimits.tris) throw Error('This mesh is too large or empty for Studio.');
+    const u32 = m.indexType === 'u32';
+    if (!u32 && m.indexType !== 'u16') throw Error('This mesh has an unknown index type.');
+    for (const k of ['positions','normals','indices']) if (typeof m[k] !== 'string' || !b64.test(m[k])) throw Error('This mesh has damaged data.');
+    if (b64len(m.positions) !== vc*12 || b64len(m.normals) !== vc*3 || b64len(m.indices) !== tc*3*(u32 ? 4 : 2)) throw Error('This mesh data does not match its counts.');
+    if (m.uvs != null && (typeof m.uvs !== 'string' || !b64.test(m.uvs) || b64len(m.uvs) !== vc*8)) throw Error('This mesh has damaged UVs.');
+    const mat = a.material && typeof a.material === 'object' ? a.material : {};
+    const out = {format:'studio-mesh',version:1,
+      source:{name:String(a.source?.name ?? 'Mesh').slice(0,80)},
+      mesh:{id:String(m.id ?? '').slice(0,40) || 'm'+vc+'-'+tc,vertexCount:vc,triangleCount:tc,indexType:m.indexType,positions:m.positions,normals:m.normals,indices:m.indices,...(m.uvs ? {uvs:m.uvs} : {})},
+      material:{color:color(mat.color,'#d8d6cf'),roughness:number(mat.roughness,.5,0,1),metalness:number(mat.metalness,0,0,1)},
+      transform:{rotation:Array.isArray(a.transform?.rotation) && a.transform.rotation.length === 3 && a.transform.rotation.every(Number.isFinite) ? a.transform.rotation.slice() : [0,0,0]},
+      camera:{azimuth:number(a.camera?.azimuth,22,-360,360),elevation:number(a.camera?.elevation,12,-89,89),zoom:number(a.camera?.zoom,1,.3,3)}};
+    if (typeof mat.map === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(mat.map) && mat.map.length <= meshLimits.map && m.uvs) {
+      out.material.map = mat.map; out.material.mapFlipY = mat.mapFlipY !== false;
+    }
+    return out;
+  }
   const color = (value,fallback) => /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
   function normalize(raw,validateDefinition) {
     if (!raw || raw.format !== 'n0ise-studio' || ![1,2].includes(raw.version) ||
@@ -110,7 +137,8 @@ const StudioDocument = (() => {
         const asset = item.asset;
         if (!asset || typeof asset !== 'object' || Array.isArray(asset)) throw Error('Invalid scene asset.');
         l.asset = copy(asset);
-        if (asset.format === 'studio-scene' && asset.version === 1) {
+        if (asset.format === 'studio-mesh' && asset.version === 1) l.asset = meshAsset(asset);
+        else if (asset.format === 'studio-scene' && asset.version === 1) {
           if (!Array.isArray(asset.transform?.rotation) || asset.transform.rotation.length !== 3 ||
             !asset.transform.rotation.every(Number.isFinite)) throw Error('Invalid scene rotation.');
         }
