@@ -2195,8 +2195,7 @@
         if (view === 'graph' || view === 'split') graph.fit();
         if (mobile.matches) setSheet('right');
         else {
-          $('workspace').classList.remove('no-right');
-          $('toggleInspector').setAttribute('aria-pressed','true');
+          StudioWorkspace.reveal('inspector');
         }
       } catch (e) { notice(e.message); }
     };
@@ -3328,7 +3327,8 @@
       ['Merge visible',() => mergeLayers('visible')],
       ['Flatten image (bakes layers into one)',() => mergeLayers('flatten')],
       ['Delete',remove]
-    ]
+    ],
+    Window:StudioWorkspace.windowEntries()
   });
   const openCommandMenu = name => { if (gesture) return; menu(name,commandMenus()[name]); };
   window.n0iseCommands = {menus:() => Object.fromEntries(Object.entries(commandMenus()).map(([k,v]) => [k,v.map(e => e[0])])),run:(group,label) => commandMenus()[group]?.find(e => e[0].startsWith(label))?.[1]()};
@@ -3381,35 +3381,8 @@
     } else setDimensions(value,sizes[value]);
   };
 
-  const ws = $('workspace');
-  for (const [id,pane] of [['toggleLayers','left'],['toggleInspector','right']]) {
-    $(id).setAttribute('aria-pressed','true');
-    $(id).onclick = () => {
-      const hidden = ws.classList.toggle('no-'+pane);
-      $(id).setAttribute('aria-pressed',String(!hidden));
-    };
-  }
-  for (const grip of all('[data-resize]')) {
-    const side = grip.dataset.resize;
-    const sign = side === 'left' ? 1 : -1;
-    const resize = width => ws.style.setProperty('--'+side,clamp(width,132,Math.min(340,ws.clientWidth*.32))+'px');
-    let drag;
-    grip.onpointerdown = e => {
-      if (e.button !== 0) return;
-      grip.setPointerCapture(e.pointerId);
-      drag = {id:e.pointerId,x:e.clientX,width:$(side).offsetWidth};
-    };
-    grip.onpointermove = e => {
-      if (drag?.id === e.pointerId) resize(drag.width+sign*(e.clientX-drag.x));
-    };
-    grip.onlostpointercapture = () => { drag = null; };
-    grip.onkeydown = e => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      e.preventDefault();
-      e.stopPropagation();
-      resize($(side).offsetWidth+sign*(e.key === 'ArrowRight' ? 12 : -12));
-    };
-  }
+  /* panels (Layers, Inspector) are mounted, docked, tabbed and resized by workspace.js; layout state is app-level and never touches the document */
+  StudioWorkspace.init({menu,notice});
 
   const toolstrip = $('tools');
   const extendedTools = [

@@ -36,6 +36,8 @@
   <script defer src="studio-app/n0body-ui.js"></script>
   <script type="module" src="studio-app/plugin-bridge.js"></script>
   <script defer src="studio-app/plugins.js"></script>
+  <script defer src="studio-app/layout.js"></script>
+  <script defer src="studio-app/workspace.js"></script>
   <script defer src="studio-app/app.js"></script>
   <script defer src="studio-app/pad.js"></script>
   <script defer src="studio-app/timeline-view.js"></script>
@@ -46,9 +48,10 @@
   <header class="top">
     <a class="brand" href="index.html" aria-label="n0ise homepage">n0ise <small>/ studio</small></a>
     <nav class="menubar" id="menubar" aria-label="Studio commands">
-      <button type="button" data-menu="File" aria-haspopup="dialog">File</button><button type="button" data-menu="Edit" aria-haspopup="dialog">Edit</button><button type="button" data-menu="Image" aria-haspopup="dialog">Image</button><button type="button" data-menu="Layer" aria-haspopup="dialog">Layer</button>
+      <button type="button" data-menu="File" aria-haspopup="dialog">File</button><button type="button" data-menu="Edit" aria-haspopup="dialog">Edit</button><button type="button" data-menu="Image" aria-haspopup="dialog">Image</button><button type="button" data-menu="Layer" aria-haspopup="dialog">Layer</button><button type="button" data-menu="Window" aria-haspopup="dialog">Window</button>
     </nav>
     <span class="n0b-headslot" id="n0bodyHead"></span>
+    <button class="softbtn compact wsbtn" id="wsBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M9.5 12h11"/></svg><span class="wsname">Studio Default</span><i class="wsdot" hidden aria-hidden="true"></i></button>
     <div class="topright">
       <button class="iconbtn" id="undo" aria-label="Undo" title="Undo (Ctrl/⌘ Z)">↶</button>
       <button class="iconbtn" id="redo" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)">↷</button>
@@ -76,8 +79,7 @@
         <button class="softbtn" id="moveDown" aria-label="Move layers down" title="Move layers down">↓</button>
         <button class="softbtn" id="removeLayer" aria-label="Delete layers" title="Delete layers">⌫</button>
       </div>
-      <div class="panel-handle" data-resize="left" role="separator" aria-label="Resize layers" aria-orientation="vertical" tabindex="0"></div>
-    </aside>
+          </aside>
     <section class="stage viewcanvas" id="stage" aria-label="Composition">
       <div class="stagehead"><span class="abnav"><button id="abPrev" class="abstep" aria-label="Previous artboard" title="Previous artboard" hidden>‹</button><button id="artboardBtn" class="artboardbtn" aria-haspopup="dialog" aria-label="Artboards" title="Artboards: switch, add, duplicate, rename, reorder, delete">ARTBOARD 01 ▾</button><button id="abNext" class="abstep" aria-label="Next artboard" title="Next artboard" hidden>›</button></span><span><span id="dimension"></span><button id="zoomLock" class="iconlock" aria-label="Lock viewport" aria-pressed="false" title="Lock viewport: freeze the current zoom and position"></button><button id="fit" aria-label="Zoom to fit" title="Zoom to fit (0)">FIT</button></span></div>
       <div class="stagebody" id="stagebody" tabindex="0" aria-label="Artwork workspace">
@@ -166,8 +168,7 @@
           </div></div>
         </section>
       </div>
-      <div class="panel-handle" data-resize="right" role="separator" aria-label="Resize inspector" aria-orientation="vertical" tabindex="0"></div>
-    </aside>
+          </aside>
   </main>
   <nav class="mobilebar" aria-label="Mobile panels"><button data-mobile="left">Layers</button><button data-mobile="canvas">Canvas</button><button data-mobile="right">Inspector</button></nav>
 </div>
