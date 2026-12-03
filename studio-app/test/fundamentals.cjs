@@ -27,7 +27,7 @@ async function run(page,tag) {
   await fresh(page);
   /* --- menus: the four homes exist and list commands */
   const menus = await page.evaluate(() => window.n0iseCommands.menus());
-  assert.deepEqual(Object.keys(menus),['File','Edit','Image','Layer']);
+  assert.deepEqual(Object.keys(menus),['File','Edit','Image','Layer','Window']);
   assert.ok(menus.Layer.some(x => /Merge down/.test(x)) && menus.Layer.some(x => /Merge visible/.test(x)) && menus.Layer.some(x => /Flatten/.test(x)));
   assert.ok(menus.File.some(x => /Save project/.test(x)) && menus.Edit.some(x => /Undo/.test(x)) && menus.Image.some(x => /Adjustments/.test(x)));
   if (tag === 'desktop') { await page.locator('#menubar [data-menu=Layer]').click(); assert.ok(await dlg(page).getByRole('button',{name:/Merge down/}).isVisible()); await page.keyboard.press('Escape'); }
