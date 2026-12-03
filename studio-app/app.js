@@ -2809,7 +2809,7 @@
     } catch { notice('Could not open the poster starter. Check your connection and try again.'); }
   }
   $('launchPoster').onclick = openPosterStarter;
-  $('launchAssistant').onclick = () => { if (launcher.open) launcher.close(); openAssistant(); };
+  if ($('launchAssistant')) $('launchAssistant').onclick = () => { if (launcher.open) launcher.close(); openAssistant(); };
   $('launchClose').onclick = () => launcher.close();
   $('resizeCustom').onclick = () => openLauncher('resize');
   launcher.addEventListener('close',() => { launchTicket++; });
