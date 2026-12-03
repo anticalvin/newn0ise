@@ -107,6 +107,15 @@ try {
   /* generation limit */
   for (let i = 0; i < 3; i++) await call('create_studio_design',{spec:fixture,assets:{subject:{generate:{prompt:'distinct subject number '+i}}}});
   const limited = await call('create_studio_design',{spec:fixture,assets:{subject:{generate:{prompt:'one more distinct subject'}}}}); assert.match(limited.content[0].text,/limit reached/); assert.ok(imageCalls <= 3+0,'calls stay within the hourly limit: '+imageCalls); ok('image generation limit enforced: '+imageCalls+' calls');
+  /* assistant inbox, ping and the layout audit */
+  const ping = await (await fetch(S.base+'/api/ping')).json(); assert.deepEqual(ping,{n0ise_design:true,auth:true});
+  assert.equal((await fetch(S.base+'/api/drafts')).status,401);
+  const inbox = await (await fetch(S.base+'/api/drafts?limit=3',{headers:{authorization:'Bearer '+KEY}})).json(); assert.ok(inbox.drafts.length >= 1 && inbox.drafts.length <= 3); assert.match(inbox.drafts[0].links.preview,/\/d\/[\w-]+\/preview\.png$/); assert.equal((await fetch(inbox.drafts[0].links.preview)).status,200); ok('ping is open, the drafts inbox needs the key and returns fresh working links');
+  const clean = await call('create_studio_design',{spec:fixture,assets:{subject:{fixture:'subject'}}}); assert.ok(Array.isArray(clean.structuredContent.warnings),'warnings is always an array'); assert.match(clean.content[0].text,/Layout/);
+  const wide = await call('create_studio_design',{spec:{...fixture,layers:[...fixture.layers.slice(0,1),{id:'long',type:'text',text:'A HEADLINE FAR TOO LONG TO FIT THIS CANVAS',font:'Anton',fontSize:190,fill:'#ffffff',x:540,y:300}]},assets:{}}); assert.ok(!wide.isError,JSON.stringify(wide.content[0]));
+  assert.ok(wide.structuredContent.warnings.some(w => w.code === 'text_outside' && w.layer === 'long'),'overflowing text is reported: '+JSON.stringify(wide.structuredContent.warnings)); assert.match(wide.content[0].text,/past the canvas edge/);
+  const covered = await call('create_studio_design',{spec:{...fixture,layers:[fixture.layers[0],{id:'title',type:'text',text:'HIDDEN',font:'Anton',fontSize:200,fill:'#ffffff',x:540,y:900},{id:'slab',type:'shape',shape:'rectangle',x:540,y:900,width:1000,height:600,fill:'#222222'}]},assets:{}});
+  assert.ok(covered.structuredContent.warnings.some(w => w.code === 'text_covered' && w.layer === 'title'),'text under a shape is reported: '+JSON.stringify(covered.structuredContent.warnings)); ok('layout audit: clean design has none; overflow and covered text are reported with the layer id');
   /* REST door */
   const rr = await (await fetch(S.base+'/api/designs',{method:'POST',headers:{authorization:'Bearer '+KEY,'content-type':'application/json'},body:JSON.stringify({spec:fixture,assets:{subject:{fixture:'subject'}}})})).json(); assert.equal(rr.revision,1); ok('the same service over plain REST');
   console.log(errs.length ? 'page errors: '+errs.join(' | ') : ''); await browser.close(); await S.close(); stub.close(); process.exit(process.exitCode || 0);

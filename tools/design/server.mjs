@@ -42,6 +42,8 @@ export async function startServer({port = Number(process.env.PORT || 8800),dir =
         if (r.status !== 200) { res.writeHead(r.status,{...h,'content-type':'text/plain'}); return res.end(r.status === 410 ? 'This link has expired.' : 'Not found.'); }
         res.writeHead(200,{...h,'content-type':r.type,...(url.searchParams.has('download') ? {'content-disposition':'attachment; filename="design.n0studio.json"'} : {})}); return res.end(r.body);
       }
+      if (p === '/api/ping') return json(res,200,{n0ise_design:true,auth:!!key},key ? {'access-control-allow-origin':'*'} : {});
+      if (key && p.startsWith('/api/') && req.method === 'OPTIONS') { res.writeHead(204,{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST','access-control-max-age':'600'}); return res.end(); }
       if (p === '/mcp' || p.startsWith('/api/')) {
         if (!authed(req)) return json(res,401,{error:{code:'unauthorized',message:'Missing or wrong bearer key.'}},{'www-authenticate':'Bearer'});
         if (p === '/mcp') {
@@ -51,6 +53,7 @@ export async function startServer({port = Number(process.env.PORT || 8800),dir =
           if (!out || (Array.isArray(out) && !out.length)) { res.writeHead(202); return res.end(); }
           return json(res,200,out);
         }
+        if (req.method === 'GET' && p === '/api/drafts') return json(res,200,{drafts:await service.recent(Number(url.searchParams.get('limit')) || 12)},key ? {'access-control-allow-origin':'*'} : {});
         if (req.method === 'POST' && (p === '/api/designs' || p === '/api/designs/revise')) {
           let body; try { body = JSON.parse(await readBody(req)); } catch { return json(res,400,{error:{code:'invalid',message:'The body must be JSON.'}}); }
           if (!body || typeof body !== 'object' || Array.isArray(body)) return json(res,400,{error:{code:'invalid',message:'The body must be a JSON object.'}});

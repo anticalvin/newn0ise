@@ -63,3 +63,13 @@ test('revise: typed operations by layer id, atomic, only the targets change',() 
   assert.match(msg(() => D.revise(s,[{op:'delete',id:'sun'}])),/op must be/);
   msg(() => D.validate(D.revise(s,[{op:'edit_text',id:'headline',text:'ok'},{op:'resize',id:'subject',scale:99999}]),assets()));
 });
+
+test('every starter template compiles, uses allowed fonts and keeps text ids unique',async () => {
+  const {readdirSync} = await import('node:fs'), dir = here('../starter/templates/');
+  const files = readdirSync(dir).filter(f => f.endsWith('.json')); assert.ok(files.length >= 4,'at least four templates');
+  for (const f of files) {
+    const t = JSON.parse(readFileSync(new URL(f,dir))), {project} = D.compile(t,assets());
+    assert.equal(plain(project).layers.length,t.layers.length,f); assert.equal(new Set(t.layers.map(l => l.id)).size,t.layers.length,'unique ids in '+f);
+    assert.ok(t.layers.some(l => l.type === 'text'),'a template has text to replace: '+f);
+  }
+});

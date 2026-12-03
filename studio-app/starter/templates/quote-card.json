@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "name": "Quote card",
+ "canvas": {
+  "width": 1080,
+  "height": 1350
+ },
+ "layers": [
+  {
+   "id": "background",
+   "type": "background",
+   "name": "Background",
+   "fill": "#101112"
+  },
+  {
+   "id": "rule",
+   "type": "shape",
+   "name": "Rule",
+   "shape": "rectangle",
+   "x": 540,
+   "y": 420,
+   "width": 160,
+   "height": 8,
+   "fill": "#e9e5db"
+  },
+  {
+   "id": "quote",
+   "type": "text",
+   "name": "Quote",
+   "text": "Make the thing\nyou wish existed.",
+   "font": "Playfair Display",
+   "fontSize": 96,
+   "fill": "#e9e5db",
+   "x": 540,
+   "y": 675
+  },
+  {
+   "id": "author",
+   "type": "text",
+   "name": "Author",
+   "text": "Someone wise",
+   "font": "Inter",
+   "fontSize": 40,
+   "fill": "#9a968c",
+   "x": 540,
+   "y": 1040
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "version": 1,
+ "name": "Album cover",
+ "canvas": {
+  "width": 1500,
+  "height": 1500
+ },
+ "layers": [
+  {
+   "id": "background",
+   "type": "background",
+   "name": "Background",
+   "fill": "#f2efe8"
+  },
+  {
+   "id": "disc",
+   "type": "shape",
+   "name": "Disc",
+   "shape": "ellipse",
+   "x": 750,
+   "y": 700,
+   "width": 900,
+   "height": 900,
+   "fill": "#111111"
+  },
+  {
+   "id": "hole",
+   "type": "shape",
+   "name": "Hole",
+   "shape": "ellipse",
+   "x": 750,
+   "y": 700,
+   "width": 160,
+   "height": 160,
+   "fill": "#f2efe8"
+  },
+  {
+   "id": "title",
+   "type": "text",
+   "name": "Title",
+   "text": "SLOW LIGHT",
+   "font": "Unbounded",
+   "fontSize": 150,
+   "fill": "#111111",
+   "x": 750,
+   "y": 1270
+  },
+  {
+   "id": "artist",
+   "type": "text",
+   "name": "Artist",
+   "text": "an artist name",
+   "font": "Inter",
+   "fontSize": 52,
+   "fill": "#111111",
+   "x": 750,
+   "y": 1390
+  }
+ ]
+}
