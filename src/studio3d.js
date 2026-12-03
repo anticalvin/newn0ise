@@ -691,7 +691,8 @@ async function importOne(f){
   if(ext==='glb'||ext==='gltf'){
     const g=await new Promise((res,rej)=>gltfLoader.parse(ext==='gltf'?new TextDecoder().decode(buf):buf,'',res,rej));
     const root=g.scene||g.scenes[0];prepMesh(root);
-    registerObject(baseName(f.name),root,'mesh');
+    // a .glb is self-contained, so the project embeds the original bytes (a .gltf may point at outside files and can't be)
+    registerObject(baseName(f.name),root,'mesh',{meta:ext==='glb'?{src:{name:f.name,ext:'glb',buf:new Uint8Array(buf)}}:{}});
   }else if(ext==='obj'){
     const L=new OBJLoader(manager);
     const mtlName=baseName(f.name)+'.mtl';
@@ -702,13 +703,13 @@ async function importOne(f){
   }else if(ext==='stl'){
     const g=new STLLoader().parse(buf);g.computeVertexNormals();
     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.55,metalness:.1,vertexColors:!!g.attributes.color}));
-    registerObject(baseName(f.name),m,'mesh');
+    registerObject(baseName(f.name),m,'mesh',{meta:{src:{name:f.name,ext:'stl',buf:new Uint8Array(buf)}}});
   }else if(ext==='ply'){
     if(is3dgsPly(buf)){await addSplat(buf,f.name);}
     else{
       const g=new PLYLoader().parse(buf);
       if(g.index||g.getIndex&&g.getIndex()){g.computeVertexNormals();
-        registerObject(baseName(f.name),new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.6,vertexColors:!!g.attributes.color,side:THREE.DoubleSide})),'mesh');
+        registerObject(baseName(f.name),new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.6,vertexColors:!!g.attributes.color,side:THREE.DoubleSide})),'mesh',{meta:{src:{name:f.name,ext:'ply',buf:new Uint8Array(buf)}}});
       }else{
         registerObject(baseName(f.name),new THREE.Points(g,new THREE.PointsMaterial({size:.012,sizeAttenuation:true,vertexColors:!!g.attributes.color,color:g.attributes.color?0xffffff:0xe8e6e1})),'points',{});
       }
@@ -2551,6 +2552,7 @@ async function projectFiles(){
       const sc={};for(const [k,v] of Object.entries(m))if(['number','boolean','string'].includes(typeof v)&&!PSKIP.has(k))sc[k]=v;
       items.push({kind:'relief',id,name:o.name,tr,vis:o.vis,dw:m.dw,dh:m.dh,meta:sc,ap:apprOf(o),phys:m.phys||null});
     }else if(o.kind==='mesh'&&m&&m.customGeo&&o.root.isMesh&&o.root.geometry){const id='g'+(i++);files[id+'.geo']=geoToBytes(o.root.geometry);items.push({kind:'geo',id,name:o.name,tr,vis:o.vis,color:o.root.material&&o.root.material.color?o.root.material.color.getHex():0xb9b4ac,meta:{op:m.op,from:m.from},ap:apprOf(o),phys:m.phys||null});
+    }else if(o.kind==='mesh'&&m&&m.src&&m.src.buf){const id='a'+(i++);files[id+'.'+m.src.ext]=m.src.buf;items.push({kind:'asset',id,ext:m.src.ext,file:m.src.name,name:o.name,tr,vis:o.vis,ap:apprOf(o),phys:m.phys||null});
     }else if(o.kind==='mesh'&&PRIMS[o.name]&&o.root.material&&o.root.material.color)items.push({kind:'prim',name:o.name,tr,vis:o.vis,color:o.root.material.color.getHex(),ap:apprOf(o),phys:(m&&m.phys)||null});
     else skipped.push(o.name);
   }
@@ -2560,14 +2562,22 @@ async function projectFiles(){
   files['project.json']=new TextEncoder().encode(JSON.stringify(pj));
   return {files,skipped,count:items.length+(worldSeen?1:0)};
 }
+async function assetFromBytes(name,ext,u8,file){
+  const copy=new Uint8Array(u8),ab=copy.buffer;let root,kind='mesh';
+  if(ext==='glb'){const g=await new Promise((res,rej)=>gltfLoader.parse(ab,'',res,rej));root=g.scene||g.scenes[0];prepMesh(root);}
+  else if(ext==='stl'){const g=new STLLoader().parse(ab);g.computeVertexNormals();root=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.55,metalness:.1,vertexColors:!!g.attributes.color}));}
+  else if(ext==='ply'){const g=new PLYLoader().parse(ab);g.computeVertexNormals();root=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.6,vertexColors:!!g.attributes.color,side:THREE.DoubleSide}));}
+  else throw new Error('Unknown model type .'+ext);
+  return registerObject(name,root,kind,{meta:{noAuto:true,src:{name:file||name+'.'+ext,ext,buf:copy}}});
+}
 async function loadProject(u8){
   const F=zipRead(u8);if(!F['project.json'])throw new Error('That zip has no n0ise project in it.');
   const pj=JSON.parse(new TextDecoder().decode(F['project.json']));if(pj.n0ise!=='studio')throw new Error('That zip isn’t an n0ise 3D project.');
   S.objs.slice().forEach(o=>removeObj(o.id));if(S.rest)leaveRest();
   for(const it of pj.items){
     let o;
-    if(it.kind==='form'){try{if(FORM){o=await FORM.fromItem(it);if(o&&it.ap)apprPut(o,it.ap);}}catch(e){toast('A generated object in this project couldn’t be rebuilt: '+(e.message||e),6000);}continue;}
-    if(it.kind==='sigil'){try{let cv=null;if(it.pid&&F[it.pid+'.png']){const bm=await createImageBitmap(new Blob([F[it.pid+'.png']],{type:'image/png'}));cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;cv.getContext('2d').drawImage(bm,0,0);}o=SIG.fromItem(it,cv);if(o&&it.ap)apprPut(o,it.ap);}catch(e){toast('A drawing in this project couldn’t be rebuilt: '+(e.message||e),6000);}continue;}
+    if(it.kind==='form'){try{if(FORM){o=await FORM.fromItem(it);if(o&&it.ap)apprPut(o,it.ap);if(o&&it.paint&&MS)await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}}catch(e){toast('A generated object in this project couldn’t be rebuilt: '+(e.message||e),6000);}continue;}
+    if(it.kind==='sigil'){try{let cv=null;if(it.pid&&F[it.pid+'.png']){const bm=await createImageBitmap(new Blob([F[it.pid+'.png']],{type:'image/png'}));cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;cv.getContext('2d').drawImage(bm,0,0);}o=SIG.fromItem(it,cv);if(o&&it.ap)apprPut(o,it.ap);if(o&&it.paint&&MS)await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}catch(e){toast('A drawing in this project couldn’t be rebuilt: '+(e.message||e),6000);}continue;}
     if(it.kind==='relief'){
       const bmp=await createImageBitmap(new Blob([F[it.id+'.png']],{type:'image/png'}));
       const photo=document.createElement('canvas');photo.width=bmp.width;photo.height=bmp.height;const pg=photo.getContext('2d',{willReadFrequently:true});pg.drawImage(bmp,0,0);
@@ -2578,6 +2588,9 @@ async function loadProject(u8){
       const al=F[it.id+'.alpha'];
       if(al){const a=new Float32Array(al.length);for(let k=0;k<a.length;k++)a[k]=al[k]/255;o.meta.alpha0=Float32Array.from(a);setAlpha(o,a,o.meta.cutBy||'project');}else rebuildRelief(o);
     }else if(it.kind==='geo'){const g=geoFromBytes(THREE,F[it.id+'.geo']);const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:it.color,roughness:.55}));mesh.castShadow=true;mesh.receiveShadow=true;o=registerObject(it.name,mesh,'mesh',{fit:false,meta:{asset:'boolean',customGeo:true,...(it.meta||{})}});
+    }else if(it.kind==='asset'){
+      const buf=F[it.id+'.'+it.ext];if(!buf){toast('“'+it.name+'” is missing from this project file.',6000);continue;}
+      try{o=await assetFromBytes(it.name,it.ext,buf,it.file);}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
     }else if(it.kind==='prim'){o=addPrimitive(it.name);if(o.root.material)o.root.material.color.setHex(it.color);}
     else if(it.kind==='build'){if(BLD)o=BLD.fromItem(it);}
     else if(it.kind==='phmodel'){o=await addPhModel(it.id,it.name,{res:it.res,noAuto:true});}
@@ -2597,7 +2610,7 @@ async function loadProject(u8){
   applyView();renderObjList&&renderObjList();refreshInspector&&refreshInspector();bump();
   return {count:pj.items.length,skipped:pj.skipped||[]};
 }
-window.__bvhBench=()=>bvhBench(THREE);window.__optimize=optimizeGLB;window.__n0proj={projectFiles,loadProject,zipStore};
+window.__bvhBench=()=>bvhBench(THREE);window.__optimize=optimizeGLB;window.__n0proj={projectFiles,loadProject,zipStore,assetFromBytes};
 window.__cam={camera,controls};
 async function saveProject(){
   const {files,skipped,count}=await projectFiles();if(!count){toast('Nothing to save yet. Add a photo or a shape first.');return;}
@@ -2636,8 +2649,13 @@ function redo3(){if(!UH.r.length){toast('Nothing to redo');return;}{const nx=JSO
 ['pointerup','keyup','change'].forEach(ev=>addEventListener(ev,()=>setTimeout(uPush,30),true));
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!(e.metaKey||e.ctrlKey)||k!=='z'||e.target.matches&&e.target.matches('input,textarea,select'))return;if(S.tab==='world')return;e.preventDefault();e.shiftKey?redo3():undo3();});
 setTimeout(()=>{try{UH.last=uSnap();}catch(e){}},1500);
+async function restoreLast(){
+  try{const r=await idbGet('last');if(!r||!r.count){toast('Nothing to resume yet.');return;}
+    restoring=true;try{const x=await loadProject(new Uint8Array(r.bytes));toast('Restored '+x.count+' object'+(x.count>1?'s':''));}finally{restoring=false;}}
+  catch(e){toast('Couldn’t restore: '+(e.message||e),5000);}
+}
 async function offerRestore(){
-  try{const r=await idbGet('last');if(!r||!r.count)return;
+  try{const L=document.getElementById('launch');if(S.objs.length||(L&&!L.hidden))return;const r=await idbGet('last');if(!r||!r.count)return;
     const b=document.createElement('div');b.className='restore';b.setAttribute('role','status');
     b.innerHTML=`<span>Restore your last session? ${r.count} object${r.count>1?'s':''}, saved ${new Date(r.t).toLocaleString([], {dateStyle:'short',timeStyle:'short'})}</span>`;
     const yes=el('button','btn pri','Restore'),no=el('button','btn','Dismiss');b.append(yes,no);document.body.appendChild(b);
@@ -3141,10 +3159,13 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
       sculpt:()=>{close();const o=addPrimitive('Clay');selectObj(o.id);setTab('scene');if(!mqDesk.matches&&sheet.idx>1)sheet.setIdx(1);SCU.setOn(true);},
       character:()=>{location.href='character.html';},
       scene:()=>{close();setTab('scene');if(!mqDesk.matches)sheet.setIdx(1);},
+      resume:()=>{close();setTab('scene');restoreLast();},
       knot:()=>{close();if(!S.objs.length){try{const o=addPrimitive('Knot');selectObj(o.id);}catch(e){}}setTab('scene');if(!mqDesk.matches)sheet.setIdx(1);}
     };
     const lb=document.getElementById('launchback');if(lb)lb.addEventListener('click',()=>{if(history.length>1&&document.referrer&&new URL(document.referrer).origin===location.origin)history.back();else location.href='index.html';});
     L.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go[b.dataset.go]()));
+    [['eChar','character'],['eSculpt','sculpt'],['eMat','material']].forEach(([id,k])=>{const b=document.getElementById(id);if(b)b.addEventListener('click',()=>go[k]());});
+    idbGet('last').then(r=>{if(!r||!r.count)return;const c=document.getElementById('resumecard');if(!c)return;c.hidden=false;document.getElementById('resumesub').textContent=r.count+' object'+(r.count>1?'s':'')+', saved '+new Date(r.t).toLocaleString([],{dateStyle:'short',timeStyle:'short'})+'.';}).catch(()=>{});
     addEventListener('keydown',e=>{if(!L.hidden&&e.key==='Escape')close();});
     if(q==='#figure'){L.hidden=true;setTimeout(()=>addMyCharacter(),600);}
     else if(/^#sigil/.test(q)){L.hidden=true;SGS.open();}
@@ -3188,4 +3209,4 @@ setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;co
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
-window.__studio={LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
+window.__studio={get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};

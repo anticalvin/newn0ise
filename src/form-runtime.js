@@ -48,25 +48,29 @@ function makeBuilder(seed,L){
   /* parallel-transport tube along a polyline */
   function tubeGeo(pts,radius,rs,closed,cap){
     const n=pts.length;if(n<2)throw new Error('tube needs at least 2 points.');rs=Math.max(3,Math.min(32,rs|0||8));
-    addV(n*rs+(cap&&!closed?2:0));
+    const S=rs+1,R=closed?n+1:n; // S vertices per ring (the seam is duplicated so UVs wrap cleanly); a closed tube repeats its first ring
+    addV(R*S+(cap&&!closed?2:0));
     const P=pts.map(p=>vec3(p,[0,0,0])),T=[];
     for(let i=0;i<n;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2];const l=Math.hypot(x,y,z)||1;T.push([x/l,y/l,z/l]);}
     let N=Math.abs(T[0][1])<.9?[0,1,0]:[1,0,0];const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
     const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];};
     let d=dot(N,T[0]);N=nrm([N[0]-T[0][0]*d,N[1]-T[0][1]*d,N[2]-T[0][2]*d]);
-    const pos=new Float32Array((n*rs+2)*3),nor=new Float32Array((n*rs+2)*3);
+    const pos=new Float32Array((R*S+2)*3),nor=new Float32Array((R*S+2)*3),uv=new Float32Array((R*S+2)*2);
+    /* u runs along the path by arc length, v runs round the tube: paint and textures follow the line */
+    const L=[0];for(let i=1;i<n;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1],P[i][2]-P[i-1][2]));const tot=(closed?L[n-1]+Math.hypot(P[0][0]-P[n-1][0],P[0][1]-P[n-1][1],P[0][2]-P[n-1][2]):L[n-1])||1;
+    const ring0=[];
     for(let i=0;i<n;i++){
       if(i>0){d=dot(N,T[i]);N=nrm([N[0]-T[i][0]*d,N[1]-T[i][1]*d,N[2]-T[i][2]*d]);}
       const B=cross(T[i],N),r=typeof radius==='function'?num(radius(i/(n-1),i),.05):num(radius,.05);
-      for(let k=0;k<rs;k++){const a=k/rs*Math.PI*2,c=Math.cos(a),s=Math.sin(a),nx=N[0]*c+B[0]*s,ny=N[1]*c+B[1]*s,nz=N[2]*c+B[2]*s,o=(i*rs+k)*3;
-        pos[o]=P[i][0]+nx*r;pos[o+1]=P[i][1]+ny*r;pos[o+2]=P[i][2]+nz*r;nor[o]=nx;nor[o+1]=ny;nor[o+2]=nz;}
+      for(let k=0;k<=rs;k++){const a=(k%rs)/rs*Math.PI*2,c=Math.cos(a),s=Math.sin(a),nx=N[0]*c+B[0]*s,ny=N[1]*c+B[1]*s,nz=N[2]*c+B[2]*s,v=(i*S+k),o=v*3;
+        pos[o]=P[i][0]+nx*r;pos[o+1]=P[i][1]+ny*r;pos[o+2]=P[i][2]+nz*r;nor[o]=nx;nor[o+1]=ny;nor[o+2]=nz;uv[v*2]=L[i]/tot;uv[v*2+1]=k/rs;}
     }
-    const idx=[];for(let i=0;i<n-1;i++)for(let k=0;k<rs;k++){const a=i*rs+k,b=i*rs+(k+1)%rs,c=(i+1)*rs+k,e=(i+1)*rs+(k+1)%rs;idx.push(a,c,b,b,c,e);}
-    let vc=n*rs;
-    if(cap&&!closed){for(const [end,ci] of [[0,0],[n-1,1]]){const o=(n*rs+ci)*3;pos[o]=P[end][0];pos[o+1]=P[end][1];pos[o+2]=P[end][2];const s=ci?1:-1;nor[o]=T[end][0]*s;nor[o+1]=T[end][1]*s;nor[o+2]=T[end][2]*s;
-      for(let k=0;k<rs;k++){const a=end*rs+k,b=end*rs+(k+1)%rs,c=n*rs+ci;if(ci)idx.push(a,b,c);else idx.push(b,a,c);}}vc+=2;}
-    else if(closed){for(let k=0;k<rs;k++){const a=(n-1)*rs+k,b=(n-1)*rs+(k+1)%rs,c=k,e=(k+1)%rs;idx.push(a,c,b,b,c,e);}}
-    return {pos:pos.subarray(0,vc*3),nor:nor.subarray(0,vc*3),idx,vc};
+    if(closed){const v0=n*S;for(let k=0;k<=rs;k++){const s0=k*3,d0=(v0+k)*3;pos[d0]=pos[s0];pos[d0+1]=pos[s0+1];pos[d0+2]=pos[s0+2];nor[d0]=nor[s0];nor[d0+1]=nor[s0+1];nor[d0+2]=nor[s0+2];uv[(v0+k)*2]=1;uv[(v0+k)*2+1]=k/rs;}}
+    const idx=[];for(let i=0;i<R-1;i++)for(let k=0;k<rs;k++){const a=i*S+k,b=a+1,c=(i+1)*S+k,e=c+1;idx.push(a,c,b,b,c,e);}
+    let vc=R*S;
+    if(cap&&!closed){for(const [end,ci] of [[0,0],[n-1,1]]){const o=(R*S+ci)*3;pos[o]=P[end][0];pos[o+1]=P[end][1];pos[o+2]=P[end][2];const s=ci?1:-1;nor[o]=T[end][0]*s;nor[o+1]=T[end][1]*s;nor[o+2]=T[end][2]*s;uv[(R*S+ci)*2]=ci;uv[(R*S+ci)*2+1]=.5;
+      for(let k=0;k<rs;k++){const a=end*S+k,b=a+1,c=R*S+ci;if(ci)idx.push(a,b,c);else idx.push(b,a,c);}}vc+=2;}
+    return {pos:pos.subarray(0,vc*3),nor:nor.subarray(0,vc*3),uv:uv.subarray(0,vc*2),idx,vc};
   }
   function primGeo(kind,dims,seg){
     const d=vec3(dims,[1,1,1]);seg=Math.max(3,Math.min(64,seg|0||16));
@@ -89,7 +93,7 @@ function makeBuilder(seed,L){
     const o={_n:n,
       group(name,opts){tick();addNode();const c={type:'group',children:[]};common(c,{...opts,id:opts&&opts.id,name});n.children.push(c);return nodeApi(c,n);},
       tube(a){tick();addNode();const g=tubeGeo(a.points||[],a.radius!=null?a.radius:.05,a.radialSegments,!!a.closed,a.cap!==false);if(a.taper!=null){}
-        st.tris+=g.idx.length/3;const c={type:'mesh',vb:buf(g.pos),idx:buf(g.idx.length>65535?new Uint32Array(g.idx):new Uint16Array(g.idx)),nrm:buf(g.nor)};common(c,a);n.children.push(c);return c.id;},
+        st.tris+=g.idx.length/3;const c={type:'mesh',vb:buf(g.pos),idx:buf(g.idx.length>65535?new Uint32Array(g.idx):new Uint16Array(g.idx)),nrm:buf(g.nor),uv:buf(g.uv)};common(c,a);n.children.push(c);return c.id;},
       curve(a){tick();addNode();const p=flat(a.points||[]);if(p.length<6)throw new Error('curve needs at least 2 points.');addV(p.length/3);const c={type:'line',vb:buf(p),color:a.color};common(c,a);n.children.push(c);return c.id;},
       lines(a){tick();addNode();const seg=a.segments||[];const f=new Float32Array(seg.length*6);seg.forEach((s,i)=>{const p=vec3(s[0],[0,0,0]),q=vec3(s[1],[0,0,0]);f.set(p,i*6);f.set(q,i*6+3);});addV(seg.length*2);const c={type:'lines',vb:buf(f)};common(c,a);n.children.push(c);return c.id;},
       points(a){tick();addNode();const p=flat(a.points||[]);addV(p.length/3);const c={type:'points',vb:buf(p),size:Math.max(.001,Math.min(1,num(a.size,.03))),color:a.color};common(c,a);n.children.push(c);return c.id;},
