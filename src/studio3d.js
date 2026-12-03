@@ -2562,6 +2562,51 @@ async function projectFiles(){
   files['project.json']=new TextEncoder().encode(JSON.stringify(pj));
   return {files,skipped,count:items.length+(worldSeen?1:0)};
 }
+
+/* ---------- send the selected mesh to Studio as a real layer ----------
+   One supported mesh and material, not the whole scene: the geometry is copied (merged if the object has several parts) and packed into the
+   Studio layer, with base colour, roughness, metalness and, when the surface has UVs, the base colour map (paint included). The scene is not changed. */
+const STUDIO_MAX_TRIS=100000;
+const b64Of=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s);};
+function studioMeshOf(o){
+  if(!o)throw new Error('Select an object first.');
+  if(o.kind==='splat'||o.kind==='points'||o.kind==='viz'||o.kind==='scan')throw new Error('Studio takes meshes. Pick a shape, a model or a generated object.');
+  o.holder.updateMatrixWorld(true);
+  const inv=new THREE.Matrix4().copy(o.holder.matrixWorld).invert(),parts=[];let skinned=false,tris=0;
+  o.holder.traverse(n=>{if(n.isSkinnedMesh){skinned=true;return;}if(!n.isMesh||n.isInstancedMesh||n.userData.noView||!n.geometry||!n.geometry.attributes.position)return;if(n.visible===false)return;
+    const g=n.geometry,t=g.index?g.index.count/3:g.attributes.position.count/3;tris+=t;parts.push(n);});
+  if(skinned)throw new Error('Rigged characters can’t go to Studio yet. Send a plain mesh for now.');
+  if(!parts.length)throw new Error('That object has no mesh to send.');
+  if(tris>STUDIO_MAX_TRIS)throw new Error('That mesh has '+Math.round(tris).toLocaleString()+' triangles. Studio takes up to '+STUDIO_MAX_TRIS.toLocaleString()+'. Reduce it first.');
+  const hasUV=parts.every(n=>n.geometry.attributes.uv);
+  let vc=0;const pos=[],nor=[],uv=[],idx=[];const v=new THREE.Vector3(),nm=new THREE.Matrix3();
+  for(const n of parts){
+    const g=n.geometry,P=g.attributes.position,N=g.attributes.normal,M=new THREE.Matrix4().multiplyMatrices(inv,n.matrixWorld);nm.getNormalMatrix(M);
+    let ng=null;if(!N){ng=g.clone();ng.computeVertexNormals();}const NN=N||ng.attributes.normal;
+    for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(M);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(NN,i).applyMatrix3(nm).normalize();nor.push(Math.round(v.x*127),Math.round(v.y*127),Math.round(v.z*127));
+      if(hasUV){const U=g.attributes.uv;uv.push(U.getX(i),U.getY(i));}}
+    const I=g.index;const cnt=I?I.count:P.count;for(let i=0;i<cnt;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,c=I?I.getX(i+2):i+2;if(M.determinant()<0)idx.push(vc+a,vc+c,vc+b);else idx.push(vc+a,vc+b,vc+c);}
+    vc+=P.count;
+  }
+  const u32=vc>65535,ia=u32?Uint32Array.from(idx):Uint16Array.from(idx);
+  const big=parts.slice().sort((a,b)=>(b.geometry.index?b.geometry.index.count:b.geometry.attributes.position.count)-(a.geometry.index?a.geometry.index.count:a.geometry.attributes.position.count))[0];
+  const m0=Array.isArray(big.material)?big.material[0]:big.material;
+  const mat={color:'#'+(m0&&m0.color?m0.color.getHexString():'d8d6cf'),roughness:m0&&m0.roughness!=null?m0.roughness:.5,metalness:m0&&m0.metalness!=null?m0.metalness:0};
+  if(hasUV&&m0&&m0.map&&m0.map.image){
+    try{const im=m0.map.image,w0=im.width||im.videoWidth||im.naturalWidth,h0=im.height||im.videoHeight||im.naturalHeight;
+      if(w0&&h0){const k=Math.min(1,1024/Math.max(w0,h0)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w0*k));cv.height=Math.max(1,Math.round(h0*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+        const d=cv.toDataURL('image/jpeg',.88);if(d.length<=1400000){mat.map=d;mat.mapFlipY=m0.map.flipY!==false;}}}catch(e){console.warn('studio map',e);}}
+  const posA=Float32Array.from(pos),norA=Int8Array.from(nor);
+  let h=2166136261;for(let i=0;i<posA.length;i+=Math.max(1,posA.length/512|0))h=Math.imul(h^(posA[i]*1000|0),16777619);
+  return {asset:{format:'studio-mesh',version:1,source:{name:o.name},
+    mesh:{id:'m'+vc+'-'+(ia.length/3)+'-'+(h>>>0).toString(36),vertexCount:vc,triangleCount:ia.length/3,indexType:u32?'u32':'u16',positions:b64Of(new Uint8Array(posA.buffer)),normals:b64Of(new Uint8Array(norA.buffer)),indices:b64Of(new Uint8Array(ia.buffer)),...(hasUV?{uvs:b64Of(new Uint8Array(Float32Array.from(uv).buffer))}:{})},
+    material:mat,transform:{rotation:[0,0,0]},camera:{azimuth:22,elevation:12,zoom:1}},parts:parts.length,tris:ia.length/3,mapped:!!mat.map};
+}
+async function sendToStudio(o){
+  const r=studioMeshOf(o);
+  await handoffPut(new Blob([JSON.stringify(r.asset)],{type:'application/json'}),{from:'3d',name:o.name},'mesh3d');
+  return r;
+}
 async function assetFromBytes(name,ext,u8,file){
   const copy=new Uint8Array(u8),ab=copy.buffer;let root,kind='mesh';
   if(ext==='glb'){const g=await new Promise((res,rej)=>gltfLoader.parse(ab,'',res,rej));root=g.scene||g.scenes[0];prepMesh(root);}
@@ -3209,4 +3254,4 @@ setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;co
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
-window.__studio={get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
+window.__studio={studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};

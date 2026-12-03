@@ -24,8 +24,48 @@ function canvas2d(w,h) {
   return canvas;
 }
 
-export function createRuntime(canvas,onChange,onError) {
+/* ---- meshes sent from 3D (asset.format 'studio-mesh') ---- */
+const isMesh = asset => asset?.format === 'studio-mesh' && asset.version === 1 && !!asset.mesh;
+function unpack(b64,Type) {
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Type(bytes.buffer);
+}
+/* a small key that does not stringify megabytes of geometry on every frame */
+function assetKey(asset) {
+  if (!isMesh(asset)) return JSON.stringify(asset);
+  return JSON.stringify([asset.mesh.id,asset.mesh.vertexCount,asset.mesh.triangleCount,asset.material.color,asset.material.roughness,asset.material.metalness,
+    asset.material.map ? asset.material.map.length+':'+asset.material.map.slice(-24) : '',asset.transform,asset.camera]);
+}
+function meshGeometry(asset) {
+  const m = asset.mesh, g = new T.BufferGeometry();
+  const pos = unpack(m.positions,Float32Array), nrm8 = unpack(m.normals,Int8Array), nrm = new Float32Array(nrm8.length);
+  for (let i = 0; i < nrm8.length; i++) nrm[i] = nrm8[i]/127;
+  /* centre the mesh and scale it to a fixed radius, so any model frames the same way as the torus */
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let i = 0; i < pos.length; i += 3) {
+    if (pos[i] < x0) x0 = pos[i]; if (pos[i] > x1) x1 = pos[i];
+    if (pos[i+1] < y0) y0 = pos[i+1]; if (pos[i+1] > y1) y1 = pos[i+1];
+    if (pos[i+2] < z0) z0 = pos[i+2]; if (pos[i+2] > z1) z1 = pos[i+2];
+  }
+  const cx = (x0+x1)/2, cy = (y0+y1)/2, cz = (z0+z1)/2;
+  let r = 0;
+  for (let i = 0; i < pos.length; i += 3) r = Math.max(r,Math.hypot(pos[i]-cx,pos[i+1]-cy,pos[i+2]-cz));
+  const k = r > 1e-9 ? .95/r : 1;
+  for (let i = 0; i < pos.length; i += 3) { pos[i] = (pos[i]-cx)*k; pos[i+1] = (pos[i+1]-cy)*k; pos[i+2] = (pos[i+2]-cz)*k; }
+  g.setAttribute('position',new T.BufferAttribute(pos,3));
+  g.setAttribute('normal',new T.BufferAttribute(nrm,3));
+  if (m.uvs) g.setAttribute('uv',new T.BufferAttribute(unpack(m.uvs,Float32Array),2));
+  const idx = m.indexType === 'u32' ? unpack(m.indices,Uint32Array) : unpack(m.indices,Uint16Array);
+  for (let i = 0; i < idx.length; i++) if (idx[i] >= m.vertexCount) throw Error('This mesh refers to a point that does not exist.');
+  g.setIndex(new T.BufferAttribute(idx,1));
+  g.computeBoundingSphere();
+  return g;
+}
+
+export function createRuntime(canvas,onChange,onError,onUpdate = () => {}) {
   let hardware, spatialLayer, dragStart, disposed = false;
+  const meshes = new Map(), maps = new Map();
   let visible = new Set();
   const cache = new Map(), errors = new Map();
   const graph = StudioGraph;
@@ -93,20 +133,74 @@ export function createRuntime(canvas,onChange,onError) {
   }
 
   function supportedAsset(asset) {
-    return asset?.format === 'studio-scene' && asset.version === 1 &&
+    return isMesh(asset) || asset?.format === 'studio-scene' && asset.version === 1 &&
       asset.geometry?.kind === 'torus' && asset.material?.kind === 'metal';
+  }
+
+  function cachedGeometry(asset) {
+    const id = asset.mesh.id;
+    let g = meshes.get(id);
+    if (g) { meshes.delete(id); meshes.set(id,g); return g; }
+    g = meshGeometry(asset);
+    meshes.set(id,g);
+    while (meshes.size > 3) { const old = meshes.keys().next().value; meshes.get(old).dispose(); meshes.delete(old); }
+    return g;
+  }
+
+  /* the base colour map decodes asynchronously; when it is ready the layer is drawn again */
+  function cachedMap(h,src,flipY) {
+    const key = src.length+':'+src.slice(-32)+':'+flipY;
+    let e = maps.get(key);
+    if (e) return e.ready ? e.tex : null;
+    const tex = new T.Texture();
+    tex.flipY = flipY; tex.colorSpace = T.SRGBColorSpace; tex.wrapS = tex.wrapT = T.RepeatWrapping;
+    e = {tex,ready:false}; maps.set(key,e);
+    const img = new Image();
+    img.onload = () => { if (disposed) return; tex.image = img; tex.needsUpdate = true; e.ready = true; cache.clear(); if (hardware) hardware.sceneKey = ''; onUpdate(); };
+    img.onerror = () => { maps.delete(key); };
+    img.src = src;
+    while (maps.size > 3) { const old = maps.keys().next().value; maps.get(old).tex.dispose(); maps.delete(old); }
+    return null;
+  }
+
+  function setMeshAsset(h,asset) {
+    const m = asset.material, c = asset.camera;
+    if (h.meshKey !== 'mesh:'+asset.mesh.id) {
+      if (h.ownGeometry !== false) h.mesh.geometry.dispose();
+      h.mesh.geometry = cachedGeometry(asset);
+      h.ownGeometry = false;
+      h.meshKey = 'mesh:'+asset.mesh.id;
+    }
+    h.material.color.set(m.color);
+    h.material.roughness = m.roughness;
+    h.material.metalness = m.metalness;
+    h.material.side = T.DoubleSide;
+    const map = m.map ? cachedMap(h,m.map,m.mapFlipY !== false) : null;
+    if (h.material.map !== map) { h.material.map = map; h.material.needsUpdate = true; }
+    h.mesh.rotation.set(...asset.transform.rotation,'XYZ');
+    h.mesh.updateMatrixWorld(true);
+    /* the layer's own camera: orbit and zoom around the model. The 3D scene it came from is not involved. */
+    const az = c.azimuth*degree, el = c.elevation*degree, d = 3.55/c.zoom;
+    h.camera.position.set(Math.sin(az)*Math.cos(el)*d,Math.sin(el)*d,Math.cos(az)*Math.cos(el)*d);
+    h.camera.lookAt(0,0,0);
+    centreMesh(h);
   }
 
   function setMesh(h,asset) {
     if (!supportedAsset(asset)) throw Error('Scene asset requires an unavailable adapter.');
+    if (isMesh(asset)) return setMeshAsset(h,asset);
+    if (h.material.map) { h.material.map = null; h.material.needsUpdate = true; }
+    h.material.side = T.FrontSide;
+    h.camera.position.set(0,0,3.55); h.camera.lookAt(0,0,0);
     const g = asset.geometry, m = asset.material;
     const limits = (n,d,min,max) => Number.isFinite(n) ? Math.min(max,Math.max(min,n)) : d;
     const args = [limits(g.radius,.7,.05,2),limits(g.tube,.28,.02,1),
       Math.round(limits(g.radialSegments,32,8,128)),Math.round(limits(g.tubularSegments,64,8,128))];
     const key = args.join(',');
     if (key !== h.meshKey) {
-      h.mesh.geometry.dispose();
+      if (h.ownGeometry !== false) h.mesh.geometry.dispose();
       h.mesh.geometry = new T.TorusGeometry(...args);
+      h.ownGeometry = true;
       h.meshKey = key;
     }
     h.material.color.set(/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#d8d6cf');
@@ -154,7 +248,7 @@ export function createRuntime(canvas,onChange,onError) {
   }
 
   function sceneTexture(h,asset,w,height) {
-    const key = JSON.stringify(asset);
+    const key = assetKey(asset);
     if (key === h.sceneKey) return h.sceneTexture;
     h.target ??= new T.WebGLRenderTarget(w,height,targetOptions);
     setMesh(h,asset);
@@ -220,7 +314,7 @@ export function createRuntime(canvas,onChange,onError) {
       plan = graph.plan(graph.create(layer.type));
     }
     const signature = JSON.stringify([
-      context.width,context.height,context.time,context.fps,context.seed,layer.asset,warning,
+      context.width,context.height,context.time,context.fps,context.seed,assetKey(layer.asset),warning,
       plan.map(({node,inputs}) => [node.id,node.type,node.params,inputs])
     ]);
     const previous = cache.get(layer.id);
@@ -317,6 +411,20 @@ export function createRuntime(canvas,onChange,onError) {
     }
   }
 
+  function setCamera(layer,key,value) {
+    if (!isMesh(layer.asset) || !Number.isFinite(value)) return;
+    const c = layer.asset.camera ??= {azimuth:22,elevation:12,zoom:1};
+    const lim = {azimuth:[-360,360],elevation:[-89,89],zoom:[.3,3]}[key];
+    if (!lim) return;
+    c[key] = Math.min(lim[1],Math.max(lim[0],value));
+    if (spatialLayer && hardware) { spatialLayer = layer; setMesh(hardware,layer.asset); spatialFrame(); }
+  }
+  function resetCamera(layer) {
+    if (!isMesh(layer.asset)) return;
+    layer.asset.camera = {azimuth:22,elevation:12,zoom:1};
+    if (spatialLayer && hardware) { spatialLayer = layer; setMesh(hardware,layer.asset); spatialFrame(); }
+  }
+
   const lifetime = new AbortController();
   function dispose() {
     if (disposed) return;
@@ -330,7 +438,10 @@ export function createRuntime(canvas,onChange,onError) {
     h.controls.dispose();
     h.target?.dispose();
     h.environment.dispose();
-    h.mesh.geometry.dispose();
+    if (h.ownGeometry !== false) h.mesh.geometry.dispose();
+    for (const g of meshes.values()) g.dispose();
+    for (const e of maps.values()) e.tex.dispose();
+    meshes.clear(); maps.clear();
     h.material.dispose();
     for (const target of h.targets) engine.freeRT(target);
     h.service.dispose();
@@ -343,7 +454,7 @@ export function createRuntime(canvas,onChange,onError) {
   }
 
   return {
-    enter,exit,setRotation,supportedAsset,renderLayer,dispose,
+    enter,exit,setRotation,setCamera,resetCamera,supportedAsset,isMesh,renderLayer,dispose,
     prepare() { try { init(); } catch {} },
     begin() { visible = new Set(); },
     end() {
