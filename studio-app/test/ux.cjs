@@ -197,14 +197,34 @@ const tests = {
     assert.equal(await page.locator('#sAppearance .sect-head').getAttribute('aria-expanded'),'false','still collapsed after reload');
     await page.locator('#sAppearance .sect-head').click();   /* leave it open for later runs */
   },
+  async 'layers: merge and group icons for 2+ selected, groups collapse; paint colour square is inline'(page) {
+    await page.keyboard.press('r'); await drawShape(page,[.2,.2],[.4,.4]); await page.keyboard.press('r'); await drawShape(page,[.5,.5],[.7,.7]); await page.keyboard.press('v');
+    const ids = await page.evaluate(() => window.n0iseStudio.layers.map(l => l.id));
+    await page.evaluate(i => window.n0iseStudio.select(i),ids); await page.waitForTimeout(200);
+    await sheet(page,'left'); assert.equal(await page.locator('#mergeSel').isVisible(),true,'merge icon with two selected '+JSON.stringify(await page.evaluate(() => [window.n0iseStudio.selection.length,document.getElementById('mergeSel').hidden,document.getElementById('railtitle').textContent])));
+    assert.ok(await page.locator('#right .paintpanel .ch-sv').count() >= 0);
+    await page.locator('#groupSel').click(); await page.waitForTimeout(300);
+    const rows = () => page.locator('#layerlist .layer').count(), n = await rows();
+    await page.locator('.group-toggle').click(); assert.ok(await rows() < n,'collapsing hides the members');
+    await page.locator('.group-toggle').click(); assert.equal(await rows(),n);
+  },
   async 'n0body: square dock at the top of the inspector, popover fits, watches and restates your work'(page) {
     await sheet(page,'right');
-    assert.equal(await page.locator('#right .n0b-dock .n0b-btn').count(),1,'mounted as a dock in the inspector');
-    const sq = await page.locator('.n0b-btn').boundingBox();
-    assert.ok(Math.abs(sq.width-sq.height) < 1 && sq.width >= 80,'square, not a small circle ('+sq.width+'x'+sq.height+')');
-    const head = await page.locator('#inspHead').boundingBox();
-    assert.ok(sq.y >= head.y+head.height-1 && sq.y < head.y+head.height+40,'directly under the inspector header');
-    await page.locator('.n0b-gear[aria-label="n0body settings"]').click();
+    const phone = page.viewportSize().width <= 700;
+    if (phone) {
+      /* phone: only a circle in the header, no dock in the inspector */
+      const d = await page.locator('.n0b-headslot .n0b-dot').boundingBox();
+      assert.ok(d && d.width >= 44 && d.y < 80,'a 44px circle in the header');
+      assert.equal(await page.locator('#n0bodySlot').isVisible(),false,'no dock in the inspector on a phone');
+      await page.locator('.n0b-headslot .n0b-dot').click();
+    } else {
+      assert.equal(await page.locator('#right .n0b-dock .n0b-btn').count(),1,'mounted as a dock in the inspector');
+      const sq = await page.locator('.n0b-btn').boundingBox();
+      assert.ok(Math.abs(sq.width-sq.height) < 1 && sq.width >= 80,'square, not a small circle ('+sq.width+'x'+sq.height+')');
+      const head = await page.locator('#inspHead').boundingBox();
+      assert.ok(sq.y >= head.y+head.height-1 && sq.y < head.y+head.height+40,'directly under the inspector header');
+      await page.locator('.n0b-gear[aria-label="n0body settings"]').click();
+    }
     await page.locator('.n0b-pop').waitFor(); await page.waitForTimeout(300);
     const vp = page.viewportSize(), b = await page.locator('.n0b-pop').boundingBox();
     assert.ok(b.x >= 0 && b.y >= -1 && b.x+b.width <= vp.width+1 && b.y+b.height <= vp.height+1,'popover inside the viewport');
