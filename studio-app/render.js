@@ -247,14 +247,15 @@ function createStudioRender(vector) {
     return JSON.stringify(base);
   }
   /* draw one layer, alone, into a W x H raster in artboard space (coordinates scale; nothing else changes) */
-  function rasterizeLayer(l,W,H) {
+  function layerCanvas(l,W,H) {
     const [dw,dh] = dimensions(liveDoc), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d',{willReadFrequently:true}); g.scale(W/dw,H/dh);
     if (l.type === 'background') { g.fillStyle = l.fill || '#000'; g.fillRect(0,0,dw,dh); }
     else if (l.type === 'procgraph') { g.save(); g.translate(dw/2,dh/2); drawProcGraph(g,l,dw,dh); g.restore(); }
     else drawLayer(g,l,dw,dh,false);
-    return g.getImageData(0,0,W,H).data;
+    return cv;
   }
+  const rasterizeLayer = (l,W,H) => layerCanvas(l,W,H).getContext('2d').getImageData(0,0,W,H).data;
   function procSource(kind,type,layerId,W,H,fit) {
     const layers = liveDoc?.layers || [];
     if (type === 'render' || type === 'mask') {
@@ -299,7 +300,7 @@ function createStudioRender(vector) {
   const procPeek = (layerId,nodeId) => { const e = procEntries.get(layerId), r = e?.rt.peek(nodeId); return r && e.size ? {...r,size:e.size} : null; };
   const setExact = on => { exact = !!on; exactNote = ''; };
 
-  let groupCv = null, adjSnap = null;
+  let groupCv = null, adjSnap = null, clipOut = null;
   /* scale > 1 re-renders the vectors at screen resolution so shapes and text stay crisp when zoomed in */
   /* nested = drawing the members of a group into their own surface: no document-wide stages (mode, legacy CRT chain) and no GPU frame bookkeeping */
   function draw(canvas,doc,gpu,scale = 1,nested = false) {
@@ -326,10 +327,19 @@ function createStudioRender(vector) {
       }
       if (!l.visible || !l.opacity || !activeAt(l,doc.time ?? 0)) continue;
       if (l.type === 'adjustment') {
+        /* clipped: only where the target layer paints (see StudioDocument.clipState); a hidden or missing target shows nothing */
+        let clipCv = null;
+        if (l.clip) { if (StudioDocument.clipState(liveDoc?.layers || doc.layers,l,doc.time ?? 0) !== 'ok') continue; clipCv = layerCanvas((liveDoc?.layers || doc.layers).find(x => x.id === l.clip),cw,ch); }
         if (!adjSnap) adjSnap = document.createElement('canvas');
         adjSnap.width = cw; adjSnap.height = ch;
         adjSnap.getContext('2d').drawImage(canvas,0,0);
-        const out = StudioLooks.adjust(adjSnap,l,cw,ch,doc.time ?? 0,cw/w);
+        let out = StudioLooks.adjust(adjSnap,l,cw,ch,doc.time ?? 0,cw/w);
+        if (clipCv) {
+          if (!clipOut) clipOut = document.createElement('canvas');
+          clipOut.width = cw; clipOut.height = ch;
+          const cg = clipOut.getContext('2d'); cg.drawImage(out,0,0); cg.globalCompositeOperation = 'destination-in'; cg.drawImage(clipCv,0,0); cg.globalCompositeOperation = 'source-over';
+          out = clipOut;
+        }
         ctx.save();
         ctx.setTransform(1,0,0,1,0,0);
         ctx.clearRect(0,0,cw,ch);

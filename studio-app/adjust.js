@@ -42,6 +42,8 @@ const StudioAdjust = (() => {
     }
     return a;
   }
+  /* integer hash to 0..1; no trig, so it gives the same numbers on every device */
+  const grainHash = (x,y,s,c) => { let h = (Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s|0,2246822519)+Math.imul(c|0,3266489917))|0; h = Math.imul(h^(h>>>13),1274126177); h ^= h>>>16; return (h>>>0)/4294967296; };
   const lutTable = (px,t) => { for (let i = 0; i < px.length; i += 4) { px[i] = t[px[i]]; px[i+1] = t[px[i+1]]; px[i+2] = t[px[i+2]]; } };
   const HUES = ['Reds','Yellows','Greens','Cyans','Blues','Magentas'];
   const BW_DEF = [40,60,40,60,20,80];
@@ -172,6 +174,25 @@ const StudioAdjust = (() => {
         }
       }},
     invert: {label:'Invert',group:'Stylise',params:[],apply(px) { for (let i = 0; i < px.length; i += 4) { px[i] = 255-px[i]; px[i+1] = 255-px[i+1]; px[i+2] = 255-px[i+2]; } }},
+    /* Grain: deterministic film grain. The pattern is a pure function of (cell x, cell y, seed, channel), so the same seed gives the same grain
+       at any render size and in preview and export alike. `size` is in artboard pixels: the grid scales with the render, it does not stay a fixed screen size. */
+    grain: {label:'Grain',group:'Stylise',params:[num('amt','Amount',0,100,25,1,'%'),num('size','Size',1,24,2,.5,'px'),num('color','Colour',0,100,0,1,'%'),
+        {k:'mode',label:'Blend',t:'sel',opts:['Normal','Overlay','Soft light'],def:'Normal'},num('seed','Seed',0,9999,1)],
+      apply(px,p,ctx) {
+        const w = ctx?.w || 0; if (!w || p.amt <= 0) return;
+        const a = p.amt/100, cell = Math.max(1,p.size*(ctx.scale || 1)), col = p.color/100, seed = p.seed|0, n = px.length/4;
+        const soft = c => c <= .25 ? ((16*c-12)*c+4)*c : Math.sqrt(c);
+        const blend = (c,g) => {
+          if (p.mode === 'Overlay') { const r = c < .5 ? 2*c*g : 1-2*(1-c)*(1-g); return c+(r-c)*a; }
+          if (p.mode === 'Soft light') { const r = g <= .5 ? c-(1-2*g)*c*(1-c) : c+(2*g-1)*(soft(c)-c); return c+(r-c)*a; }
+          return c+(g-.5)*a*1.2;
+        };
+        const tri = (x,y,k) => clamp(.5+((grainHash(x,y,seed,k)+grainHash(x,y,seed,k+9))/2-.5)*1.6,0,1);
+        for (let j = 0; j < n; j++) {
+          const i = j*4, cx = Math.floor((j%w)/cell), cy = Math.floor(Math.floor(j/w)/cell), m = tri(cx,cy,0);
+          for (let k = 0; k < 3; k++) px[i+k] = clamp(blend(px[i+k]/255,col ? m+(tri(cx,cy,k+1)-m)*col : m)*255,0,255);
+        }
+      }},
     unsharp: {label:'Unsharp mask',group:'Filters',graph:false,params:[num('amount','Amount',0,500,100,1,'%'),num('radius','Radius',.1,50,1.5,.1,'px'),num('threshold','Threshold',0,255,0,1)],
       apply(px,p,ctx) {
         if (!ctx?.w || !p.amount) return;
@@ -194,7 +215,7 @@ const StudioAdjust = (() => {
   const defaults = kind => {
     const d = def(kind), o = {};
     if (!d) return o;
-    for (const p of d.params) o[p.k] = p.t === 'num' || p.t === 'color' ? p.def : p.t === 'curve' ? StudioCurves.identity() : undefined;
+    for (const p of d.params) o[p.k] = p.t === 'num' || p.t === 'color' || p.t === 'sel' ? p.def : p.t === 'curve' ? StudioCurves.identity() : undefined;
     if (kind === 'lut') o.lut = {name:LUT_NONE,cube:StudioLutLib.cube(LUT_NONE)};
     return o;
   };
@@ -206,6 +227,7 @@ const StudioAdjust = (() => {
     for (const p of d.params) {
       if (p.t === 'num') out[p.k] = finite(raw[p.k],p.def,p.min,p.max,p.step);
       else if (p.t === 'color') out[p.k] = /^#[0-9a-f]{6}$/i.test(raw[p.k]) ? raw[p.k].toLowerCase() : p.def;
+      else if (p.t === 'sel') out[p.k] = p.opts.includes(raw[p.k]) ? raw[p.k] : p.def;
       else if (p.t === 'curve') out[p.k] = StudioCurves.normalize(raw[p.k]);
       else if (p.t === 'lut' && raw[p.k] && typeof raw[p.k].cube === 'string' && raw[p.k].cube.length < maxCube) {
         /* an unreadable cube is kept as the user's own data; rendering reports it instead of dropping it */

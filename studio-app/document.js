@@ -146,6 +146,7 @@ const StudioDocument = (() => {
       if (l.type === 'adjustment') {
         l.adj = StudioLooks.normalizeAdj(item.adj);
         l.look = StudioLooks.normalize(item.look) || StudioLooks.blank();
+        if (typeof item.clip === 'string' && item.clip && item.clip !== item.id) l.clip = item.clip.slice(0,80);
       } else
       { const look = l.type === 'crt' || l.type === 'background' ? null : StudioLooks.normalize(item.look); if (look) l.look = look; }
       if (item.chain || l.type === 'scene') l.chain = StudioGraph.normalize(item.chain,l.type);
@@ -291,5 +292,25 @@ const StudioDocument = (() => {
     };
   }
 
-  return {repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
+  /* Clip to layer: an adjustment layer may carry `clip: <layer id>`. It then affects only the pixels the target layer paints, weighted by the
+     target's alpha. The link is by stable id, so reordering never retargets it. Targets must be picture layers: an adjustment, a group or the
+     layer itself is refused, which also rules out cycles (an adjustment is never a target, so no clip can lead back to itself). */
+  const CLIP_REFUSE = {adjustment:'Clip to a picture layer, not another adjustment.',group:'Clip to a layer inside the group, not the group itself.',crt:'Clip to a picture layer, not an effect.'};
+  function clipRefusal(layers,adj,targetId) {
+    const t = layers.find(x => x.id === targetId);
+    if (!adj || adj.type !== 'adjustment') return 'Only an adjustment layer can be clipped.';
+    if (!t) return 'That layer is gone.';
+    if (t.id === adj.id) return 'A layer cannot be clipped to itself.';
+    return CLIP_REFUSE[t.type] || '';
+  }
+  /* what a clipped adjustment does right now: 'none' (not clipped), 'ok', 'missing' (target deleted), 'hidden' (target, or its group, hidden or fully transparent) */
+  function clipState(layers,adj,time = 0) {
+    if (!adj?.clip) return 'none';
+    const t = layers.find(x => x.id === adj.clip);
+    if (!t || clipRefusal(layers,adj,adj.clip)) return 'missing';
+    const g = t.group && layers.find(x => x.id === t.group);
+    if (!t.visible || !t.opacity || (g && (!g.visible || !g.opacity)) || (t.dur !== undefined && t.start !== undefined && !(time >= t.start && time < t.start+t.dur))) return 'hidden';
+    return 'ok';
+  }
+  return {clipRefusal,clipState,repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
 })();

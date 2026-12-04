@@ -136,3 +136,43 @@ test('catalogue: every graph-capable adjustment gives the same pixels as its lay
     assert.deepEqual([...viaGraph(kind,params)],[...direct],kind+': Graph == Layers');
   }
 });
+
+test('Grain: deterministic, seeded, scale-independent, alpha kept, Graph == Layers',() => {
+  const flat = (W,H,v = 128,a = 255) => { const o = new Uint8ClampedArray(W*H*4); for (let i = 0; i < o.length; i += 4) { o[i] = o[i+1] = o[i+2] = v; o[i+3] = a; } return o; };
+  const run = (W,H,scale,p,v) => { const px = flat(W,H,v); A.apply('grain',px,{...A.defaults('grain'),...p},1,{w:W,h:H,scale}); return px; };
+  assert.deepEqual([...run(20,20,1,{})],[...run(20,20,1,{})],'same seed, same grain');
+  assert.notDeepEqual([...run(20,20,1,{seed:1})],[...run(20,20,1,{seed:2})],'another seed, another pattern');
+  assert.deepEqual([...run(20,20,1,{amt:0})],[...flat(20,20)],'amount 0 is the identity');
+  assert.notDeepEqual([...run(20,20,1,{})],[...flat(20,20)],'default grain changes pixels');
+  /* size is in artboard pixels: the same grain at 1x and 2x render scale, each 1x pixel covers a 2x2 block */
+  const a = run(16,16,1,{size:2}), b = run(32,32,2,{size:2});
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) for (const [dx,dy] of [[0,0],[1,1]]) assert.equal(b[((2*y+dy)*32+2*x+dx)*4],a[(y*16+x)*4],'grain pattern is resolution independent');
+  /* monochrome has equal channels; colour grain does not */
+  const mono = run(12,12,1,{color:0}); for (let i = 0; i < mono.length; i += 4) assert.ok(mono[i] === mono[i+1] && mono[i+1] === mono[i+2]);
+  const col = run(12,12,1,{color:100}); assert.ok([...col].some((v,i) => i%4 === 0 && v !== col[i+1]),'colour grain varies per channel');
+  /* every blend mode runs and differs; alpha is never written */
+  const modes = A.def('grain').params.find(q => q.k === 'mode').opts; assert.deepEqual(plain(modes),['Normal','Overlay','Soft light']);
+  const outs = modes.map(mode => run(12,12,1,{mode,amt:80})); assert.ok(outs[0].some((v,i) => v !== outs[1][i]) && outs[1].some((v,i) => v !== outs[2][i]));
+  const half = flat(8,8,128,77); A.apply('grain',half,A.defaults('grain'),1,{w:8,h:8,scale:1}); for (let i = 3; i < half.length; i += 4) assert.equal(half[i],77);
+  /* bad values are clamped or reset; an unknown blend falls back */
+  const n = A.normalize('grain',{amt:500,size:-4,color:'x',mode:'nope',seed:1.4}); assert.deepEqual(plain(n),{amt:100,size:1,color:0,mode:'Normal',seed:1});
+  assert.deepEqual(plain(K.normalizeAdj({kind:'grain',amt:40,mode:'Overlay'})),{kind:'grain',amt:40,size:2,color:0,mode:'Overlay',seed:1});
+});
+
+test('Clip to layer: stable id links, hidden or deleted targets, refusals and no cycles',() => {
+  const {webcrypto} = require('node:crypto');
+  const D = runInNewContext(['graph-model','curves','adjust','looks','lutlib','procgraph','document'].map(n => src(n+'.js')).join('\n')+'\n({D:StudioDocument})',{crypto:webcrypto,structuredClone}).D;
+  const L = [{id:'g',type:'adjustment',visible:true,opacity:100,clip:'p'},{id:'p',type:'image',visible:true,opacity:100},{id:'adj2',type:'adjustment',visible:true,opacity:100},{id:'grp',type:'group',visible:true,opacity:100},{id:'kid',type:'shape',visible:true,opacity:100,group:'grp'}];
+  const g = L[0], state = () => D.clipState(L,g);
+  assert.equal(state(),'ok'); assert.equal(D.clipState(L,L[2]),'none');
+  L.reverse(); assert.equal(state(),'ok','reordering never retargets: the link is an id'); L.reverse();
+  L[1].visible = false; assert.equal(state(),'hidden'); L[1].visible = true; L[1].opacity = 0; assert.equal(state(),'hidden','fully transparent target counts as hidden'); L[1].opacity = 100;
+  L[3].visible = false; g.clip = 'kid'; assert.equal(state(),'hidden','hidden group hides its members'); L[3].visible = true; g.clip = 'p';
+  g.clip = 'gone'; assert.equal(state(),'missing'); g.clip = 'p';
+  assert.match(D.clipRefusal(L,g,'g'),/itself/); assert.match(D.clipRefusal(L,g,'adj2'),/adjustment/); assert.match(D.clipRefusal(L,g,'grp'),/group/); assert.match(D.clipRefusal(L,g,'zzz'),/gone/);
+  assert.equal(D.clipRefusal(L,g,'p'),''); assert.match(D.clipRefusal(L,L[1],'p'),/Only an adjustment/);
+  g.clip = 'adj2'; assert.equal(state(),'missing','a hand-edited clip onto an adjustment is treated as invalid, so no cycle can render');
+  /* load: the id survives, a self reference is dropped, non-adjustments never carry it */
+  const proj = D.create('square'); proj.layers = [{...D.layer('adjustment',{id:'a',adj:{kind:'grain'}}),clip:'a'},{...D.layer('adjustment',{id:'b',adj:{kind:'grain'}}),clip:'a'},{...D.layer('shape',{id:'c',shape:'rectangle',width:10,height:10}),clip:'a'}];
+  const back = D.normalize(JSON.parse(JSON.stringify(proj))); assert.equal(back.layers[0].clip,undefined); assert.equal(back.layers[1].clip,'a'); assert.equal(back.layers[2].clip,undefined);
+});
