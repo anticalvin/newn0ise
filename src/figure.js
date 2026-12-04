@@ -10,6 +10,7 @@ import {createGamepad} from './gamepad.js';
 import {initPen} from './pen.js';
 import {createExperimental} from './experimental.js';
 import {createFaceSculpt} from './facesculpt.js';
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
 const $=s=>document.querySelector(s);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
@@ -23,14 +24,30 @@ const rim=new THREE.DirectionalLight(0xcfe0ff,1.6);rim.position.set(-3,2.5,-3);s
 const fill=new THREE.DirectionalLight(0xffffff,.5);fill.position.set(-3,1,3);scene.add(fill);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(1.4,64),new THREE.MeshStandardMaterial({roughness:.95,metalness:0}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
 let night=matchMedia('(prefers-color-scheme: dark)').matches,bgName=night?'Dark':'Light';
-const BGS={Dark:[0x0b0b0c,0x1c1c1f],Light:[0xeceae6,0xd9d6cf],Grey:[0x6b6b6b,0x585858]};
+const BGS={Portrait:[0x161617,0x232325],Dark:[0x0b0b0c,0x1c1c1f],Light:[0xeceae6,0xd9d6cf],Grey:[0x6b6b6b,0x585858]};
 function theme(){const b=BGS[bgName]||BGS.Dark;scene.background=new THREE.Color(b[0]);floor.material.color.set(b[1]);document.documentElement.dataset.t=bgName==='Light'?'l':'d';}theme();
 /* lighting: direct studio lights with a room environment (default), a softbox look driven almost only by the environment, and a procedural outdoor sky. Nothing is downloaded. */
 const sky=(()=>{const s=new THREE.Scene(),m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{},vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=p.y;vec3 top=vec3(.28,.5,.9),hor=vec3(1.,.93,.82),gr=vec3(.18,.17,.15);vec3 c=h>0.?mix(hor,top,pow(h,.5)):mix(hor,gr,pow(-h,.4));float sun=pow(max(dot(p,normalize(vec3(.5,.55,.65))),0.),180.)*14.;gl_FragColor=vec4(c*1.6+vec3(1.,.9,.7)*sun,1.);}'});s.add(new THREE.Mesh(new THREE.SphereGeometry(20,32,16),m));return s;})();
 const envRoom=scene.environment,envSky=pm.fromScene(sky,.02).texture;
-const LIGHTS={Studio:{env:envRoom,ei:.55,key:2.6,rim:1.6,fill:.5},Softbox:{env:envRoom,ei:1.15,key:.9,rim:.5,fill:.4},Outdoor:{env:envSky,ei:1.0,key:2.2,rim:.4,fill:.2}};
-let lightName='Studio';
-function setLight(n){const L=LIGHTS[n];if(!L)return;lightName=n;scene.environment=L.env;scene.environmentIntensity=L.ei;key.intensity=L.key;rim.intensity=L.rim;fill.intensity=L.fill;bump();}
+/* Portrait: a large soft key (area light for soft highlights and wide catchlights), a small shadow-casting key for form, a cool back kicker and a low fill. Grazing: one hard low side light with almost no fill, which is what shows pores, brow and nose relief.
+   Both follow the head, so they work on any height. Positions are offsets from the eye midpoint in metres. */
+RectAreaLightUniformsLib.init();
+const soft=new THREE.RectAreaLight(0xfff1e4,0,1.1,1.1);scene.add(soft);scene.add(key.target);
+const LIGHTS={Studio:{env:envRoom,ei:.55,key:2.6,rim:1.6,fill:.5},Softbox:{env:envRoom,ei:1.15,key:.9,rim:.5,fill:.4},Outdoor:{env:envSky,ei:1.0,key:2.2,rim:.4,fill:.2},
+  Portrait:{env:envRoom,ei:.5,key:1.7,rim:2.4,fill:.35,soft:11,kp:[1.15,.55,1.7],sp:[-.95,.35,1.6],rp:[-1.3,.5,-1.7],fp:[1.4,-.1,1.6],tm:THREE.NeutralToneMapping,ex:1.25,bg:[0x161617,0x232325],head:true},
+  Grazing:{env:envRoom,ei:.14,key:3.2,rim:.0,fill:.05,soft:0,kp:[2.2,.15,.55],rp:[-1.3,.5,-1.7],fp:[-1.4,0,1.6],tm:THREE.NeutralToneMapping,ex:1.3,bg:[0x101011,0x1b1b1d],head:true}};
+let lightName='Portrait';try{const l=localStorage.getItem('n0.figlight');if(LIGHTS[l])lightName=l;}catch(e){}
+const tmDefault=THREE.ACESFilmicToneMapping;
+function rigHead(){const L=LIGHTS[lightName];if(!L||!L.head||!H)return;const a=H.root.getObjectByName('Eye.L'),b=H.root.getObjectByName('Eye.R');if(!a||!b)return;const p=a.getWorldPosition(new THREE.Vector3()).add(b.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);
+  if(rigHead.k!==lightName||rigHead.y!==p.y){rigHead.k=lightName;rigHead.y=p.y;
+  key.position.set(p.x+L.kp[0],p.y+L.kp[1],p.z+L.kp[2]);key.target.position.set(p.x,p.y-.25,p.z);key.target.updateMatrixWorld();Object.assign(key.shadow.camera,{left:-.8,right:.8,top:.8,bottom:-.8,near:.3,far:7});key.shadow.camera.updateProjectionMatrix();key.shadow.mapSize.set(2048,2048);
+  if(L.sp)soft.position.set(p.x+L.sp[0],p.y+L.sp[1],p.z+L.sp[2]);soft.lookAt(p.x,p.y-.05,p.z);
+  rim.position.set(p.x+L.rp[0],p.y+L.rp[1],p.z+L.rp[2]);fill.position.set(p.x+L.fp[0],p.y+L.fp[1],p.z+L.fp[2]);bump();}}
+function setLight(n){const L=LIGHTS[n];if(!L)return;lightName=n;try{localStorage.setItem('n0.figlight',n);}catch(e){}scene.environment=L.env;scene.environmentIntensity=L.ei;key.intensity=L.key;rim.intensity=L.rim;fill.intensity=L.fill;soft.intensity=L.soft||0;
+  renderer.toneMapping=L.tm||tmDefault;renderer.toneMappingExposure=L.ex||1;
+  if(L.bg){BGS.Portrait=L.bg;if(bgName==='Dark'||bgName==='Portrait')bgName='Portrait';}else if(bgName==='Portrait')bgName='Dark';
+  if(!L.head){key.position.set(2.5,4,3.5);key.target.position.set(0,0,0);key.target.updateMatrixWorld();Object.assign(key.shadow.camera,{left:-1.5,right:1.5,top:2.4,bottom:-.5});key.shadow.camera.updateProjectionMatrix();rim.position.set(-3,2.5,-3);fill.position.set(-3,1,3);}
+  rigHead.k=null;rigHead();theme();bump();}
 let dirty=2;const bump=()=>{dirty=3;};controls.addEventListener('change',bump);
 
 function toast(m,ms=2400){const t=$('#ft');t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,ms);}
@@ -240,8 +257,9 @@ const TABS=[
     const rb=el('button','chip','Neutral pose');rb.type='button';rb.addEventListener('click',()=>{stopAnim();H.pose('A-pose');bump();});p.appendChild(rb);
     const an=el('button','chip',animOn?'Stop animation':'Preview walk');an.type='button';an.addEventListener('click',()=>{animOn?stopAnim():startAnim();show(6,true);});p.appendChild(an);
     head(p,'Light');chips(p,'Preset',Object.keys(LIGHTS),()=>lightName,n=>setLight(n));
+    chips(p,'Portrait look',['On','Off'],()=>H.portrait.on?'On':'Off',n=>{H.setPortraitLook(n==='On');bump();});p.appendChild(el('p','note','Skin pores and a soft subsurface glow, and wet eyes. Off shows the previous look for comparison. Grazing light shows the skin detail best.'));
     slider(p,'Exposure',()=>renderer.toneMappingExposure,v=>{renderer.toneMappingExposure=v;bump();},.3,2.5,null,{def:1,to:v=>Math.round(v*100),from:x=>x/100});
-    chips(p,'Background',['Dark','Light','Grey'],()=>bgName,n=>{bgName=n;theme();bump();});
+    chips(p,'Background',['Portrait','Dark','Light','Grey'],()=>bgName,n=>{bgName=n;theme();bump();});
     head(p,'Experimental');p.appendChild(el('p','note','Strand hair and cloth are experiments. They run on the CPU, reset when you change the pose or the body, and your normal hair and clothes stay as the fallback.'));
     const st=EXP.state;let lod=st.hair?st.hair.lod:'medium';
     chips(p,'Strand ponytail',['Off','On'],()=>st.hair?'On':'Off',n=>{if(n==='On'){if(!EXP.startHair(lod))toast('Could not find a scalp to grow hair from on this look.',3600);}else EXP.stopHair();show(6,true);});
@@ -284,8 +302,8 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===
 
 /* ---- export ---- */
 /* export: the rig is rebuilt from the rest pose by default (neutral, with baked morphology); a posed portrait is an explicit choice */
-async function glb(neutral=true){const keep=H.S.pose,was=animOn;stopAnim();if(neutral)H.pose('A-pose');const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
-  try{return await new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:1024}));}finally{if(neutral){H.pose(keep);}if(was)startAnim();}}
+async function glb(neutral=true){const keep=H.S.pose,was=animOn;stopAnim();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false); /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral)H.pose('A-pose');const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
+  try{return await new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:1024}));}finally{H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}if(was)startAnim();}}
 async function dl(neutral){try{const b=await glb(neutral),u=URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'})),a=el('a');a.href=u;a.download='character.glb';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved character.glb ('+(b.byteLength/1048576).toFixed(1)+' MB, '+(neutral?'rest pose':'current pose')+').',3600);}catch(e){toast('Could not export: '+(e.message||e),4200);}}
 /* animation preview: a short walk cycle driven through the same rest-world-axis convention FIRST LIGHT uses */
 let animOn=false,animT=0,animLast=0;
@@ -317,9 +335,9 @@ const loading=$('#fload');
 try{
   H=await createHuman({THREE,onTex:bump});
   try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){H.load(s);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();}}catch(e){}
-  FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={goCam,frameTo};scene.add(H.root);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
+  FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={goCam,frameTo};scene.add(H.root);bgName='Dark';setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
   loading.hidden=true;window.__hum=H;window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
 }catch(e){console.error(e);loading.textContent='Couldn’t load the character data: '+(e.message||e)+'. Check your connection and reload.';}
 initPen({canvas,toast});
 window.__gp=createGamepad({THREE,camera,controls,S:{},toast,sheet:null,bump,canvas,cycle:d=>{if(!H)return;const k=Object.keys(POSES),i=(k.indexOf(H.S.pose)+d+k.length)%k.length;H.pose(k[i]);toast(k[i],900);bump();if(tab===4)show(4,true);},vert:()=>false});
-(function loop(now){requestAnimationFrame(loop);animTick(now);stepCam();if(FS)FS.tick();controls.update();if(dirty>0){renderer.render(scene,camera);dirty--;}})();
+(function loop(now){requestAnimationFrame(loop);animTick(now);rigHead();stepCam();if(FS)FS.tick();controls.update();if(dirty>0){renderer.render(scene,camera);dirty--;}})();

@@ -2,6 +2,7 @@
    The data pack (tools/pack-human.mjs) holds the base mesh, 163-bone skeleton, skin weights and ~560 morph targets as sparse deltas.
    This file is our own code: it blends targets, rebuilds the skeleton to follow the new body, skins the mesh, and derives garments and hair
    from the body so nothing intersects. Shape is baked into the geometry; the face expressions stay real glTF morph targets. */
+import {skinDetailMaps,faceMetresPerUV,patchSkinShader,paintEye,corneaMaterial,TILE_M} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DEFAULT={base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
   iris:1,pupil:.36,hair:{style:'short01',color:'#3b2417'},brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
@@ -107,6 +108,8 @@ export async function createHuman(c){
   geo.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint16Array(skinI),4));geo.setAttribute('skinWeight',new THREE.BufferAttribute(new Float32Array(Array.from(skinW,x=>x/255)),4));
   geo.setIndex(new THREE.BufferAttribute(idx,1));
   const skin=new THREE.MeshPhysicalMaterial({color:S.skin,roughness:.55,sheen:.6,sheenRoughness:.5,sheenColor:new THREE.Color('#ffd9c4'),clearcoat:.06,clearcoatRoughness:.5});
+  /* portrait look: scale-aware procedural skin detail + a restrained subsurface wrap. Off = the previous plain look, kept for side-by-side comparison. */
+  const PL={on:true,uniforms:{uSss:{value:1}},maps:null,tile:null};patchSkinShader(THREE,skin,PL.uniforms);
   const body=new THREE.SkinnedMesh(geo,skin);body.name='Body';body.frustumCulled=false;body.castShadow=true;body.receiveShadow=true;
   const root=new THREE.Group();root.name='Character';root.add(body,rig);body.bind(skeleton,new THREE.Matrix4());
   const BN=new Float32Array(man.nv*3);
@@ -263,7 +266,7 @@ export async function createHuman(c){
     g.setAttribute('uv',new THREE.BufferAttribute(A.uv.slice(),2));
     g.setAttribute('skinIndex',new THREE.BufferAttribute(d.gi.slice(),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(d.gw.slice(),4));g.setIndex(new THREE.BufferAttribute(A.idx.slice(),1));
     const hairy=pm.kind==='hair'||pm.kind==='eyebrows'||pm.kind==='eyelashes';
-    const mat=new THREE.MeshStandardMaterial({roughness:hairy?.55:.85,metalness:0,side:pm.cull&&!hairy?THREE.FrontSide:THREE.DoubleSide,alphaTest:pm.transparent?.4:0,transparent:false});
+    const mat=new THREE.MeshStandardMaterial({roughness:hairy?.55:.85,metalness:0,side:pm.cull&&!hairy?THREE.FrontSide:THREE.DoubleSide,alphaTest:pm.transparent?.4:0,alphaToCoverage:!!pm.transparent,transparent:false});
     if(pm.tex)mat.map=getTex(base+'a/'+pm.tex);
     const baseMap=mat.map;
     const m=new THREE.SkinnedMesh(g,mat);m.name=pm.name;m.frustumCulled=false;m.castShadow=pm.kind==='clothes'||pm.kind==='hair';m.receiveShadow=pm.kind==='clothes';m.bind(skeleton,new THREE.Matrix4());
@@ -348,17 +351,19 @@ export async function createHuman(c){
     bodyHide();rebuild();expr();applyMaterials();return true;
   }
   /* ---- eyes ---- */
-  const eyes=[];
+  const eyes=[],eyeShells=[];
   function makeEyes(){
-    const cv=document.createElement('canvas');cv.width=256;cv.height=128;const g=cv.getContext('2d');
-    /* the front of a three.js sphere sits at u = 0.25, v = 0.5, so the iris is painted there; 256 px is 360 degrees, so a 26 px radius is about 37 degrees */
-    const draw=col=>{g.fillStyle='#f1eee8';g.fillRect(0,0,256,128);const cx=64,cy=64,R=24*Math.max(.6,Math.min(1.4,S.iris??1)),pu=Math.max(.15,Math.min(.6,S.pupil??.36));
+    const cv=document.createElement('canvas');cv.width=512;cv.height=256;const g=cv.getContext('2d');
+    /* the front of a three.js sphere sits at u = 0.25, v = 0.5; paintEye (portrait.js) paints the iris there and the old flat painting is used when the portrait look is off */
+    const draw=col=>{if(PL.on)paintEye(g,512,256,col,S.iris??1,S.pupil??.36);else{g.setTransform(2,0,0,2,0,0);g.fillStyle='#f1eee8';g.fillRect(0,0,256,128);const cx=64,cy=64,R=24*Math.max(.6,Math.min(1.4,S.iris??1)),pu=Math.max(.15,Math.min(.6,S.pupil??.36));
       const gr=g.createRadialGradient(cx,cy,2,cx,cy,R);gr.addColorStop(0,'#030303');gr.addColorStop(pu,'#030303');gr.addColorStop(pu+.02,col);gr.addColorStop(.85,col);gr.addColorStop(1,'#14100d');
-      g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,R,R*1.0,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(cx-8,cy-9,3.4,0,7);g.fill();};
-    const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;draw(S.eye);
-    const mat=new THREE.MeshPhysicalMaterial({map:tex,roughness:.15,clearcoat:1,clearcoatRoughness:.05});
+      g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,R,R*1.0,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(cx-8,cy-9,3.4,0,7);g.fill();g.setTransform(1,0,0,1,0,0);}};
+    const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;draw(S.eye);
+    const mat=new THREE.MeshPhysicalMaterial({map:tex,roughness:.2,clearcoat:1,clearcoatRoughness:.05});
+    const cornea=corneaMaterial(THREE);
     eyes.draw=()=>{draw(S.eye);tex.needsUpdate=true;};
-    for(const s of['L','R']){const e=new THREE.Mesh(new THREE.SphereGeometry(.0135,32,24),mat);e.position.z=.003;e.name='Eye.'+s;e.userData.bone='eye.'+s;eyes.push(e);boneByName('eye.'+s).add(e);}
+    for(const s of['L','R']){const e=new THREE.Mesh(new THREE.SphereGeometry(.0135,48,32),mat);e.position.z=.003;e.name='Eye.'+s;e.userData.bone='eye.'+s;eyes.push(e);boneByName('eye.'+s).add(e);
+      const sh=new THREE.Mesh(new THREE.SphereGeometry(.01375,48,32),cornea);sh.name='Cornea.'+s;sh.renderOrder=2;e.add(sh);eyeShells.push(sh);}
   }
   /* ---- expressions as real morph targets (body, and the brows and lashes that sit on the face) ---- */
   let exprT=[];
@@ -494,8 +499,17 @@ export async function createHuman(c){
       id=a+'_'+rk+'_'+g;if(!has(id))id='young_'+rk+'_'+g;if(!has(id))id='young_caucasian_'+g;}
     const e=id==='none'?null:lib.skins.find(x=>x.id===id);
     if(!e){skin.map=null;skin.color.set(S.skin);}else{skin.map=getTex(base+'a/'+e.tex);skin.color.setRGB(S.tone,S.tone,S.tone);}
-    skin.needsUpdate=true;
+    portraitSkin();skin.needsUpdate=true;
   }
+  function portraitSkin(){
+    if(!PL.maps)PL.maps=skinDetailMaps(THREE);
+    if(PL.on){const e=boneByName('eye.L'),ey=e?e.getWorldPosition(new THREE.Vector3()).y-root.position.y:1.55;
+      const mpu=faceMetresPerUV(geo,ey),rep=Math.max(1,mpu/TILE_M);PL.tile=rep;
+      for(const t of [PL.maps.normal,PL.maps.rough])t.repeat.set(rep,rep);
+      skin.normalMap=PL.maps.normal;skin.normalScale.set(.55,.55);skin.roughnessMap=PL.maps.rough;skin.roughness=.5;skin.sheen=.35;PL.uniforms.uSss.value=1;}
+    else{skin.normalMap=null;skin.roughnessMap=null;skin.roughness=.55;skin.sheen=.6;PL.uniforms.uSss.value=0;}
+  }
+  function setPortraitLook(on){PL.on=!!on;portraitSkin();skin.needsUpdate=true;eyes.draw&&eyes.draw();for(const m of eyeShells)m.visible=PL.on;}
   function ground(){root.position.y=0;root.updateMatrixWorld(true);try{const bb=new THREE.Box3().setFromObject(body,true);if(isFinite(bb.min.y))root.position.y=-bb.min.y;}catch(e){}}
   function setSkin(c){S.skin=c;applySkin();}
   function setTone(v){S.tone=v;applySkin();}
@@ -541,5 +555,5 @@ export async function createHuman(c){
     return {ok:!errs.length,errs};
   }
   makeEyes();await makeMorphs();await apply();await outfit();pose(S.pose);
-  return {S,root,body,validate,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights};
+  return {S,root,body,validate,setPortraitLook,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights};
 }

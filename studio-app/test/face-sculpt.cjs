@@ -16,7 +16,7 @@ const near = (a,b,e=.02) => Math.abs(a-b) < e;
     console.log('--- '+name); await fn(p); ok(errs.length === 0,name+': no page errors'+(errs.length?' '+errs[0]:'')); await ctx.close(); };
   const D = (p,id) => p.evaluate(id => window.__hum.S.detail[id] || 0,id);
   const screen = (p,region) => p.evaluate(region => { const FS = window.__fs, {camera} = window.__r, r = FS.regions.find(x => x.id === region), t = FS.regionPoint(r).clone().project(camera), cv = document.getElementById('fc').getBoundingClientRect(); return {x:(t.x*.5+.5)*cv.width,y:(-t.y*.5+.5)*cv.height,panelTop:document.getElementById('panel').getBoundingClientRect().top}; },region);
-  const settle = async p => { await p.waitForFunction(() => { const c = window.__r.controls, cam = window.__r.camera; return true; }); await p.waitForTimeout(2300); };
+  const settle = async p => { await p.waitForFunction(() => { const c = window.__r.controls, cam = window.__r.camera; return true; }); await p.waitForTimeout(4500); };
   const camState = p => p.evaluate(() => { const {camera,controls} = window.__r; return {p:camera.position.toArray(),t:controls.target.toArray()}; });
   const undoCount = p => p.evaluate(() => document.getElementById('fundo') && 0);
   const click = (p,sel) => p.click(sel);
