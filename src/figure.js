@@ -12,6 +12,7 @@ import {createExperimental} from './experimental.js';
 import {createFaceSculpt} from './facesculpt.js';
 import {createWear,EASE} from './wear.js';
 import {createStrands} from './strands.js';
+import {createBodySculpt} from './bodysculpt.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
@@ -72,7 +73,7 @@ let dirty=2;const bump=()=>{dirty=3;};controls.addEventListener('change',bump);
 function toast(m,ms=2400){const t=$('#ft');t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,ms);}
 let H=null,EXP=null,expLast=0;
 const KEY='n0.human';
-let FS=null,WR=null,ST=null; /* Face Sculpt borrows a neutral stance; what is saved and undone must be the user's own pose and expression */
+let FS=null,WR=null,ST=null,BS=null; /* Face Sculpt borrows a neutral stance; what is saved and undone must be the user's own pose and expression */
 const cur=()=>FS&&FS.on?FS.persisted():H.S;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cur()));}catch(e){}publishCore();};
 /* the character you are editing is the one Core and FIRST LIGHT use, unless you turn that off. It is only published when it passes the rig check, so a broken look never reaches the game. */
@@ -201,7 +202,7 @@ const TABS=[
     chips(p,'Presets',['Average','Tall'],()=>'',n=>{H.setStature(n==='Tall'?STATURE.presets[H.S.base]:STATURE[H.S.base]);H.apply().then(()=>{save();bump();show(0,true);});});
     slider(p,'Age (years)',()=>Math.max(ageFromYears(18),H.S.age),v=>H.S.age=v,ageFromYears(18),1,null,{step:.002,to:v=>Math.round(ageYears(v)),from:ageFromYears,def:.5});
     head(p,'Physique');slider(p,'Muscle',()=>H.S.muscle,v=>H.S.muscle=v,0,1);slider(p,'Weight',()=>H.S.weight,v=>H.S.weight=v,0,1);slider(p,'Proportions',()=>H.S.prop,v=>H.S.prop=v,0,1);
-    head(p,'Build');dslider(p,'Shoulders',D('torso','torso-scale-horiz'));dslider(p,'Chest depth',D('torso','torso-scale-depth'));dslider(p,'Waist',D('hip','hip-waist'));dslider(p,'Hips',D('hip','hip-scale-horiz'));dslider(p,'Belly',D('stomach','stomach-pregnant'));dslider(p,'Arms',D('armslegs','upperarm-fat'));dslider(p,'Legs',D('armslegs','upperleg-fat'));dslider(p,'Neck',D('neck','neck-scale-horiz'));
+    BS.panel(p);
     head(p,'Ancestry blend');for(const k of['african','asian','caucasian'])slider(p,k[0].toUpperCase()+k.slice(1),()=>H.S.race[k],v=>H.S.race[k]=v,0,1,null,{def:1/3});
     head(p,'Skin');tiles(p,'Texture',[{id:'auto',label:'Auto',glyph:'✦'},{id:'none',label:'Flat',glyph:'▭'},...H.lib.skins.map(x=>({id:x.id,label:nice(x.id),thumb:th('skin_'+x.id)}))],()=>H.S.skinTex,id=>{H.S.skinTex=id;H.applySkin();save();bump();});
     slider(p,'Tone',()=>H.S.tone,v=>{H.S.tone=v;H.applySkin();},.55,1.35,null,{def:1});sw(p,'Flat colour',SKIN,()=>H.S.skin,c=>{H.S.skin=c;H.S.skinTex='none';H.applySkin();show(0,true);});},
@@ -216,11 +217,11 @@ const TABS=[
     head(p,'Mouth and jaw');dslider(p,'Mouth width',D('mouth','mouth-scale-horiz'));dslider(p,'Lip fullness',D('mouth','mouth-lowerlip-volume'));dslider(p,'Upper lip',D('mouth','mouth-upperlip-volume'));dslider(p,'Chin',D('chin','chin-prominent'));dslider(p,'Jaw width',D('chin','chin-width'));dslider(p,'Chin height',D('chin','chin-height'));dslider(p,'Cheeks',D('cheek','cheek-volume'));dslider(p,'Cheekbones',D('cheek','cheek-bones'));dslider(p,'Ear size',D('ears','ear-scale'));
     head(p,'Eye colour');sw(p,'Eyes',EYE,()=>H.S.eye,c=>H.setEye(c));slider(p,'Iris size',()=>H.S.iris??1,v=>{H.S.iris=v;H.setEye(H.S.eye);},.6,1.4,null,{def:1,after:()=>{}});slider(p,'Pupil size',()=>H.S.pupil??.36,v=>{H.S.pupil=v;H.setEye(H.S.eye);},.15,.6,null,{def:.36});
     head(p,'All morphs');const q=el('input','search');q.type='search';q.placeholder='Search morphs, e.g. nose, jaw, ear';q.setAttribute('aria-label','Search morphs');p.appendChild(q);
-    const groups=[...new Set(H.man.detail.map(d=>d.group))];let region='';const box=el('div','list');
+    const groups=[...new Set(H.man.detail.filter(d=>!d.hidden).map(d=>d.group))];let region='';const box=el('div','list');
     const rs=el('div','chips');const mk=(g,lab)=>{const b=el('button','chip',lab);b.type='button';b.setAttribute('aria-pressed',String(region===g));b.addEventListener('click',()=>{region=g;rs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();});rs.appendChild(b);};
     mk('','All');groups.forEach(g=>mk(g,g));p.appendChild(rs);p.appendChild(box);
     const rr=el('button','chip','Reset region');rr.type='button';rr.addEventListener('click',()=>{touch();for(const d of H.man.detail)if(!region||d.group===region)delete H.S.detail[d.id];H.apply().then(()=>{save();bump();draw();});});p.appendChild(rr);
-    function draw(){box.innerHTML='';const t=q.value.trim().toLowerCase();let n=0;for(const d of H.man.detail){if(region&&d.group!==region)continue;if(t&&!(d.name+' '+d.group).toLowerCase().includes(t))continue;if(++n>40)break;slider(box,nice(d.name),()=>H.S.detail[d.id]||0,v=>{H.S.detail[d.id]=v;},d.bi?-1:0,1,null,{def:0});}if(!n)box.appendChild(el('p','note','No morphs match. Try a shorter word.'));}
+    function draw(){box.innerHTML='';const t=q.value.trim().toLowerCase();let n=0;for(const d of H.man.detail){if(d.hidden)continue;if(region&&d.group!==region)continue;if(t&&!(d.name+' '+d.group).toLowerCase().includes(t))continue;if(++n>40)break;slider(box,nice(d.name),()=>H.S.detail[d.id]||0,v=>{H.S.detail[d.id]=v;},d.bi?-1:0,1,null,{def:0});}if(!n)box.appendChild(el('p','note','No morphs match. Try a shorter word.'));}
     q.addEventListener('input',draw);draw();},
   p=>{head(p,'Hair');tiles(p,'Style',[none,...libItems('hair')],()=>H.S.hair.style,n=>{H.S.hair.style=n;refit();});
     sw(p,'Colour',['#ffffff',...HAIRC],()=>H.S.hair.color,c=>{H.S.hair.color=c;H.S.brows.color=c==='#ffffff'?'#ffffff':c;refit().then(()=>{if(EXP.state.hair)EXP.startHair(EXP.state.hair.lod,EXP.state.hair.style);});});
@@ -365,7 +366,7 @@ const loading=$('#fload');
 try{
   H=await createHuman({THREE,onTex:bump});
   try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){H.load(s);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();}}catch(e){}
-  WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});ST=createStrands({THREE,H,bump});ST.setTier(TIER);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{WR.onBody();ST.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
+  WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{WR.onBody();ST.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
   FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={goCam,frameTo};scene.add(H.root);if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
   loading.hidden=true;window.__hum=H;window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
 }catch(e){console.error(e);loading.textContent='Couldn’t load the character data: '+(e.message||e)+'. Check your connection and reload.';}
