@@ -2,10 +2,11 @@
    The data pack (tools/pack-human.mjs) holds the base mesh, 163-bone skeleton, skin weights and ~560 morph targets as sparse deltas.
    This file is our own code: it blends targets, rebuilds the skeleton to follow the new body, skins the mesh, and derives garments and hair
    from the body so nothing intersects. Shape is baked into the geometry; the face expressions stay real glTF morph targets. */
-import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
+import {applyShapers} from './shapers.js';
+import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DEFAULT={base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
-  iris:1,pupil:.36,hair:{style:'short01',color:'#3b2417'},brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
+  iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
   shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},pose:'A-pose',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
 export const STYLE={top:['none','tank','tee','crop','3/4','long'],bottom:['none','shorts','bermuda','capri','trousers'],glasses:['none','sunglasses','round','visor']};
@@ -114,7 +115,7 @@ export async function createHuman(c){
   /* portrait look: scale-aware procedural skin detail + a restrained subsurface wrap. Off = the previous plain look, kept for side-by-side comparison. */
   /* Quality tiers: Low = the previous plain look; High = pores (512 px tile), scattering, parallax eyes; Cinematic = 1024 px tile (the editor adds HDRI and area lights). */
   const PL={on:true,tier:'High',tex:{},uniforms:{uSss:{value:1},uDetail:{value:1},uTile:{value:1/TILE_M},uDepth:{value:.00026},uTexN:{value:512},uSp:{value:512/(TILE_M*1000/PORE_SPACING_MM)},uDet:{value:null},uScalp:{value:0},uScalpCol:{value:new THREE.Color('#1a120d')}},
-    eye:{uEye:{value:new THREE.Vector3(48,17,1)},uPar:{value:1}}};patchSkinShader(THREE,skin,PL.uniforms);
+    eye:{uEye:{value:new THREE.Vector3(48,17,1)},uPar:{value:1},uSz:{value:new THREE.Vector2(512,256)}}};patchSkinShader(THREE,skin,PL.uniforms);
   const body=new THREE.SkinnedMesh(geo,skin);body.name='Body';body.frustumCulled=false;body.castShadow=true;body.receiveShadow=true;
   const root=new THREE.Group();root.name='Character';root.add(body,rig);body.bind(skeleton,new THREE.Matrix4());
   const BN=new Float32Array(man.nv*3);
@@ -358,17 +359,24 @@ export async function createHuman(c){
   /* ---- eyes ---- */
   const eyes=[],eyeShells=[],hooks={}; /* optional callbacks: outfit, body, pose (used by the cloth tee in wear.js) */
   function makeEyes(){
-    const cv=document.createElement('canvas');cv.width=512;cv.height=256;const g=cv.getContext('2d');
-    /* the front of a three.js sphere sits at u = 0.25, v = 0.5; paintEye (portrait.js) paints the iris there and the old flat painting is used when the portrait look is off */
-    const draw=col=>{if(PL.on)paintEye(g,512,256,col,S.iris??1,S.pupil??.36);else{g.setTransform(2,0,0,2,0,0);g.fillStyle='#f1eee8';g.fillRect(0,0,256,128);const cx=64,cy=64,R=24*Math.max(.6,Math.min(1.4,S.iris??1)),pu=Math.max(.15,Math.min(.6,S.pupil??.36));
-      const gr=g.createRadialGradient(cx,cy,2,cx,cy,R);gr.addColorStop(0,'#030303');gr.addColorStop(pu,'#030303');gr.addColorStop(pu+.02,col);gr.addColorStop(.85,col);gr.addColorStop(1,'#14100d');
-      g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,R,R*1.0,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(cx-8,cy-9,3.4,0,7);g.fill();g.setTransform(1,0,0,1,0,0);}};
-    const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;draw(S.eye);
-    const mat=new THREE.MeshPhysicalMaterial({map:tex,roughness:.2,clearcoat:1,clearcoatRoughness:.05});patchEyeShader(THREE,mat,PL.eye);
+    /* one texture and material per eye: the caruncle sits on each eye's nasal side, and the right eye can have its own colour (heterochromia). 1024 px in Cinematic. */
+    const sideOf={L:null,R:null},sz=()=>PL.tier==='Cinematic'?1024:512;
+    const mkTex=side=>{const cv=document.createElement('canvas');cv.width=512;cv.height=256;const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return {cv,t,side};};
+    const lookOf=side=>{const X=S.eyeX||{},preset=EYE_LOOKS[X.look]||null;let col=(side==='R'&&X.eye2)?X.eye2:S.eye;
+      const base=preset&&!(side==='R'&&X.eye2)&&col===preset.col?preset:null;return {col,col2:(side==='R'&&X.eye2)?(X.rim2||null):(X.rim||(base&&base.col2)||null),pat:(side==='R'&&X.eye2)?'two':(X.pat||(base&&base.pat)||'two'),limbal:X.limbal,red:X.red,crypts:X.crypts};};
+    const draw=e=>{const N=sz(),k=N/512;e.cv.width=N;e.cv.height=N/2;const g=e.cv.getContext('2d');
+      if(PL.on){const L=lookOf(e.side);paintEye(g,N,N/2,{...L,iris:S.iris??1,pupil:S.pupil??.36,nasal:e.side==='L'?1:-1,seed:e.side==='L'?3:7});}
+      else{g.setTransform(2*k,0,0,2*k,0,0);g.fillStyle='#f1eee8';g.fillRect(0,0,256,128);const col=e.side==='R'&&S.eyeX&&S.eyeX.eye2?S.eyeX.eye2:S.eye,cx=64,cy=64,R=24*Math.max(.6,Math.min(1.4,S.iris??1)),pu=Math.max(.15,Math.min(.6,S.pupil??.36));
+        const gr=g.createRadialGradient(cx,cy,2,cx,cy,R);gr.addColorStop(0,'#030303');gr.addColorStop(pu,'#030303');gr.addColorStop(pu+.02,col);gr.addColorStop(.85,col);gr.addColorStop(1,'#14100d');
+        g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,R,R*1.0,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(cx-8,cy-9,3.4,0,7);g.fill();g.setTransform(1,0,0,1,0,0);}
+      e.t.dispose&&0;e.t.needsUpdate=true;};
     const cornea=corneaMaterial(THREE),tm=tearMaps(THREE);cornea.roughnessMap=tm.rough;cornea.emissiveMap=tm.emis;cornea.emissive=new THREE.Color(1,1,1);cornea.emissiveIntensity=1;
-    eyes.draw=()=>{draw(S.eye);tex.needsUpdate=true;const R=24*2*Math.max(.6,Math.min(1.4,S.iris??1)),pu=Math.max(.15,Math.min(.6,S.pupil??.36));PL.eye.uEye.value.x=R;PL.eye.uEye.value.y=R*pu*.92;};eyes.draw();
-    for(const s of['L','R']){const e=new THREE.Mesh(new THREE.SphereGeometry(.0135,48,32),mat);e.position.z=.003;e.name='Eye.'+s;e.userData.bone='eye.'+s;eyes.push(e);boneByName('eye.'+s).add(e);
-      const sh=new THREE.Mesh(new THREE.SphereGeometry(.01375,48,32),cornea);sh.name='Cornea.'+s;sh.renderOrder=2;e.add(sh);eyeShells.push(sh);}
+    const tex={L:mkTex('L'),R:mkTex('R')};
+    eyes.draw=()=>{const N=sz();PL.eye.uSz.value.set(N,N/2);for(const sd of ['L','R'])draw(tex[sd]);const R=24*(N/256)*Math.max(.6,Math.min(1.4,S.iris??1)),pu=Math.max(.15,Math.min(.6,S.pupil??.36));PL.eye.uEye.value.x=R;PL.eye.uEye.value.y=R*pu*.92;};
+    for(const s of['L','R']){const mat=new THREE.MeshPhysicalMaterial({map:tex[s].t,roughness:.2,clearcoat:1,clearcoatRoughness:.05});patchEyeShader(THREE,mat,PL.eye);
+      const e=new THREE.Mesh(new THREE.SphereGeometry(.0135,64,48),mat);e.position.z=.003;e.name='Eye.'+s;e.userData.bone='eye.'+s;eyes.push(e);boneByName('eye.'+s).add(e);
+      const sh=new THREE.Mesh(new THREE.SphereGeometry(.01375,64,48),cornea);sh.name='Cornea.'+s;sh.renderOrder=2;e.add(sh);eyeShells.push(sh);}
+    eyes.draw();
   }
   /* ---- expressions as real morph targets (body, and the brows and lashes that sit on the face) ---- */
   let exprT=[];
@@ -481,7 +489,7 @@ export async function createHuman(c){
     cur=(async()=>{try{do{again=false;const snap=structuredClone(S);
       if(snap.stature)snap.height=await solveStature(snap);
       await ensure(snap);
-      P=compose(weights(snap));if(snap.stature)S.height=snap.height;
+      P=compose(weights(snap));if(Object.keys(snap.detail).some(k=>k.startsWith('sh/')))applyShapers(P,snap.detail,{avg,bones:man.bones,boneIdx,nvBody:man.nvBody});if(snap.stature)S.height=snap.height;
       measure.stature=statureOf(P);measure.version++;
       rebuild();applySkin();ground();}while(again);}finally{busy=0;}hooks.body&&hooks.body();return true;})();
     return cur;
@@ -565,5 +573,6 @@ export async function createHuman(c){
     return {ok:!errs.length,errs};
   }
   makeEyes();await makeMorphs();await apply();await outfit();pose(S.pose);
-  return {S,root,body,validate,hooks,setPortraitLook,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights};
+  const landmark=(name,tail)=>{const i=boneIdx.get(name);if(i==null)return null;const l=tail?man.bones[i].t:man.bones[i].h;return l&&l.length?avg(l).map(v=>+v.toFixed(3)):null;};
+  return {S,root,body,landmark,validate,hooks,setPortraitLook,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights};
 }

@@ -115,7 +115,7 @@ if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))
 /* Eye shader: the iris is refracted through the cornea and sits behind it (parallax), the pupil follows uEye.z (the editor sets it from the light level). uEye = (iris radius px, base pupil radius px, pupil scale). */
 export function patchEyeShader(THREE,mat,U){
   mat.onBeforeCompile=sh=>{
-    sh.uniforms.uEye=U.uEye;sh.uniforms.uPar=U.uPar;
+    sh.uniforms.uEye=U.uEye;sh.uniforms.uPar=U.uPar;sh.uniforms.uSz=U.uSz;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEC;').replace('#include <begin_vertex>','#include <begin_vertex>\nvEP=position;vEC=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;');
     const map=`#ifdef USE_MAP
  vec3 pe=normalize(vEP);vec3 vd=normalize(vEC-vEP);vec3 rr=refract(-vd,pe,1./1.34);
@@ -123,13 +123,13 @@ export function patchEyeShader(THREE,mat,U){
  float ang=acos(clamp(pe.z,-1.,1.));float msk=1.-smoothstep(.5,.62,ang);
  vec2 uv0=vMapUv,uv1=vec2(fract(atan(qq.z,-qq.x)/6.28318530718),1.-acos(clamp(qq.y,-1.,1.))/3.14159265359);
  vec2 uvE=mix(uv0,uv1,msk);
- vec2 dd=(uvE-vec2(.25,.5))*vec2(512.,256.);float rl=length(dd);float Ri=uEye.x,pb=uEye.y,pn=uEye.y*uEye.z;
- if(rl<Ri&&rl>.001){float rs=rl<pn?rl*pb/pn:pb+(rl-pn)*(Ri-pb)/max(.5,Ri-pn);uvE=vec2(.25,.5)+dd/rl*rs/vec2(512.,256.);}
+ vec2 dd=(uvE-vec2(.25,.5))*uSz;float rl=length(dd);float Ri=uEye.x,pb=uEye.y,pn=uEye.y*uEye.z;
+ if(rl<Ri&&rl>.001){float rs=rl<pn?rl*pb/pn:pb+(rl-pn)*(Ri-pb)/max(.5,Ri-pn);uvE=vec2(.25,.5)+dd/rl*rs/uSz;}
  vec4 sampledDiffuseColor=texture2D(map,uvE);diffuseColor*=sampledDiffuseColor;
 #endif`;
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEC;uniform vec3 uEye;uniform float uPar;').replace('#include <map_fragment>',map);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEC;uniform vec3 uEye;uniform float uPar;uniform vec2 uSz;').replace('#include <map_fragment>',map);
   };
-  mat.customProgramCacheKey=()=>'n0eye-p1';
+  mat.customProgramCacheKey=()=>'n0eye-p2';
 }
 
 /* tear line and wet edge for the cornea shell: a thin, very glossy, faintly bright band along the lower lid margin (v runs bottom to top on the sphere) */
@@ -140,29 +140,58 @@ export function tearMaps(THREE){
   const emis=mk(g=>{g.fillStyle='#000';g.fillRect(0,0,W,H);band(g,'rgba(255,245,235,A)','.22');});
   return {rough,emis};
 }
-/* The eye: iris fibres, collarette, limbal ring, veined sclera and a soft shadow under the upper lid, painted into the front of the existing eye texture.
-   No highlight is baked in: the catchlight comes from the wet cornea shell, so it stays put in the world when the eye turns. */
-export function paintEye(g,W,Hh,col,iris=1,pupil=.36){
-  const k=W/256,rnd=mulberry(3),cx=64*k,cy=64*k,R=24*k*Math.max(.6,Math.min(1.4,iris)),pu=Math.max(.15,Math.min(.6,pupil));
-  g.fillStyle='#c4bab0';g.fillRect(0,0,W,Hh);
-  /* sclera: warmer and a little darker toward the rear and the corners, a few fine vessels */
-  const sg=g.createRadialGradient(cx,cy,R,cx,cy,R*4.2);sg.addColorStop(0,'rgba(255,250,244,.0)');sg.addColorStop(.55,'rgba(205,160,150,.16)');sg.addColorStop(1,'rgba(150,100,95,.34)');g.fillStyle=sg;g.fillRect(0,0,W,Hh);
-  g.lineCap='round';for(let i=0;i<26;i++){const a=rnd()*6.283,r0=R*(1.9+rnd()*.5),r1=r0+R*(.8+rnd()*1.4);g.strokeStyle='rgba(170,60,55,'+(.05+rnd()*.08).toFixed(3)+')';g.lineWidth=.5*k+rnd()*.4*k;g.beginPath();
-    g.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);g.quadraticCurveTo(cx+Math.cos(a+.25)*(r0+r1)/2,cy+Math.sin(a+.25)*(r0+r1)/2,cx+Math.cos(a+.1)*r1,cy+Math.sin(a+.1)*r1);g.stroke();}
-  /* iris base: a darker rim, a lighter mid ring, the chosen colour toward the pupil */
-  const base=g.createRadialGradient(cx,cy,R*pu*.9,cx,cy,R);base.addColorStop(0,'#020202');base.addColorStop(.06,col);base.addColorStop(.55,col);base.addColorStop(.92,'#1a1410');base.addColorStop(1,'rgba(20,16,12,0)');
+/* The eye, painted into the front of the eye texture (iris at u=.25,v=.5). Iris: pigment bands (pattern), ~700 radial stroma fibres, crypts, a zig-zag collarette, a
+   pupil border, a soft limbal ring. Sclera: warm, vessels (more when red is up), darker toward the rear, a pink caruncle and plica at the nasal corner, upper-lid shadow.
+   No highlight is baked in: the catchlight comes from the wet cornea shell, so it stays put in the world when the eye turns.
+   o: {col, col2 (rim / second pigment), pat: solid|two|central|sector, iris, pupil, limbal 0..1, red 0..1, crypts 0..1, nasal +1|-1, seed} */
+const shade=(hex,k)=>{const n=parseInt(hex.slice(1),16),f=c=>Math.max(0,Math.min(255,Math.round(c*k)));return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`;};
+export function paintEye(g,W,Hh,o){
+  if(typeof o==='string')o={col:o};
+  const col=o.col||'#4a3020',col2=o.col2||shade(col,1.25).replace(/rgb\((\d+),(\d+),(\d+)\)/,(m,r,gg,b)=>'#'+[r,gg,b].map(v=>(+v).toString(16).padStart(2,'0')).join('')),pat=o.pat||'two',limbal=o.limbal??.7,red=o.red??.15,crypts=o.crypts??.5,nasal=o.nasal||1;
+  const k=W/256,rnd=mulberry(o.seed||3),cx=64*k,cy=64*k,R=24*k*Math.max(.6,Math.min(1.4,o.iris??1)),pu=Math.max(.15,Math.min(.6,o.pupil??.36));
+  g.clearRect(0,0,W,Hh);g.fillStyle='#c9bfb4';g.fillRect(0,0,W,Hh);
+  /* sclera: darker and redder toward the rear and the corners, faint blue-grey under the lid, vessels */
+  const sg=g.createRadialGradient(cx,cy,R,cx,cy,R*4.4);sg.addColorStop(0,'rgba(255,250,244,0)');sg.addColorStop(.5,'rgba(205,160,150,.14)');sg.addColorStop(1,'rgba(150,100,95,.38)');g.fillStyle=sg;g.fillRect(0,0,W,Hh);
+  const bg=g.createLinearGradient(0,cy-R*2.8,0,cy-R*1.1);bg.addColorStop(0,'rgba(120,130,150,.22)');bg.addColorStop(1,'rgba(120,130,150,0)');g.fillStyle=bg;g.fillRect(0,cy-R*2.8,W,R*1.7);
+  g.lineCap='round';const nv=Math.round(34+red*120);
+  for(let i=0;i<nv;i++){const a=rnd()*6.283,r0=R*(1.7+rnd()*.7),r1=r0+R*(.7+rnd()*1.6);const bias=Math.cos(a)*nasal>0?1.4:1;
+    g.strokeStyle='rgba(176,58,52,'+Math.min(.5,(.05+rnd()*.1+red*.22)*bias).toFixed(3)+')';g.lineWidth=(.35+rnd()*.5)*k;g.beginPath();g.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);
+    const m=(r0+r1)/2,wob=.3*(rnd()-.5);g.bezierCurveTo(cx+Math.cos(a+wob)*m,cy+Math.sin(a+wob)*m,cx+Math.cos(a-wob)*m*1.02,cy+Math.sin(a-wob)*m*1.02,cx+Math.cos(a+.12)*r1,cy+Math.sin(a+.12)*r1);g.stroke();}
+  /* caruncle and plica at the nasal corner */
+  {const ex=cx+nasal*R*2.55,ey=cy+R*.12;const cg=g.createRadialGradient(ex,ey,0,ex,ey,R*.62);cg.addColorStop(0,'rgba(196,92,92,.95)');cg.addColorStop(.55,'rgba(180,96,92,.7)');cg.addColorStop(1,'rgba(180,110,100,0)');g.fillStyle=cg;g.beginPath();g.ellipse(ex,ey,R*.62,R*.5,0,0,7);g.fill();
+    const pg=g.createRadialGradient(ex-nasal*R*.4,ey,0,ex-nasal*R*.4,ey,R*.45);pg.addColorStop(0,'rgba(200,120,115,.55)');pg.addColorStop(1,'rgba(200,120,115,0)');g.fillStyle=pg;g.beginPath();g.ellipse(ex-nasal*R*.4,ey,R*.38,R*.55,0,0,7);g.fill();
+    g.fillStyle='rgba(255,230,225,.35)';g.beginPath();g.ellipse(ex+nasal*R*.05,ey-R*.12,R*.12,R*.07,0,0,7);g.fill();}
+  /* iris: pigment base by pattern */
+  const rimC=col2,base=g.createRadialGradient(cx,cy,R*pu*.9,cx,cy,R);
+  if(pat==='solid'){base.addColorStop(0,shade(col,.45));base.addColorStop(.1,col);base.addColorStop(.85,shade(col,.7));base.addColorStop(1,shade(col,.25));}
+  else if(pat==='central'){base.addColorStop(0,col2);base.addColorStop(.38,col2);base.addColorStop(.5,col);base.addColorStop(.9,shade(col,.7));base.addColorStop(1,shade(col,.25));}
+  else if(pat==='sector'){base.addColorStop(0,shade(col,.5));base.addColorStop(.1,col);base.addColorStop(.88,shade(col,.7));base.addColorStop(1,shade(col,.25));}
+  else{base.addColorStop(0,shade(col,.45));base.addColorStop(.1,col);base.addColorStop(.62,col);base.addColorStop(.86,rimC);base.addColorStop(.97,shade(col,.45));base.addColorStop(1,'rgba(20,16,12,0)');}
   g.fillStyle=base;g.beginPath();g.arc(cx,cy,R*1.02,0,7);g.fill();
-  /* fibres: radial strokes, light and dark */
   g.save();g.beginPath();g.arc(cx,cy,R*.985,0,7);g.clip();
-  for(let i=0;i<260;i++){const a=rnd()*6.283,r0=R*(pu*.85+rnd()*.12),r1=R*(.55+rnd()*.42);const light=rnd()>.45;g.strokeStyle=light?'rgba(255,255,255,'+(.05+rnd()*.12).toFixed(3)+')':'rgba(0,0,0,'+(.10+rnd()*.2).toFixed(3)+')';g.lineWidth=(.5+rnd()*1.1)*k*.7;g.beginPath();g.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);g.lineTo(cx+Math.cos(a+(rnd()-.5)*.12)*r1,cy+Math.sin(a+(rnd()-.5)*.12)*r1);g.stroke();}
-  const col2=g.createRadialGradient(cx,cy,R*pu,cx,cy,R*.62);col2.addColorStop(0,'rgba(255,230,190,.0)');col2.addColorStop(.6,'rgba(255,225,185,.16)');col2.addColorStop(1,'rgba(255,225,185,0)');g.fillStyle=col2;g.fillRect(0,0,W,Hh);
+  if(pat==='sector'){const a0=rnd()*6.283;g.fillStyle=col2;g.globalAlpha=.75;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,a0,a0+.9+rnd()*.6);g.closePath();g.fill();g.globalAlpha=1;}
+  /* stroma fibres: radial, tapered, light and dark, a few tinted with the second pigment */
+  for(let i=0;i<720;i++){const a=rnd()*6.283,r0=R*(pu*.8+rnd()*.14),r1=R*(.5+rnd()*.5),t=rnd();const st=t<.4?'rgba(255,255,255,'+(.04+rnd()*.12).toFixed(3)+')':t<.8?'rgba(0,0,0,'+(.1+rnd()*.22).toFixed(3)+')':col2.replace('#','').length===6?'rgba('+[1,3,5].map(q=>parseInt(col2.slice(q,q+2),16)).join(',')+','+(.12+rnd()*.2).toFixed(3)+')':'rgba(255,255,255,.1)';
+    g.strokeStyle=st;g.lineWidth=(.35+rnd()*1.1)*k*.65;g.beginPath();g.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);g.quadraticCurveTo(cx+Math.cos(a+(rnd()-.5)*.1)*(r0+r1)/2,cy+Math.sin(a+(rnd()-.5)*.1)*(r0+r1)/2,cx+Math.cos(a+(rnd()-.5)*.14)*r1,cy+Math.sin(a+(rnd()-.5)*.14)*r1);g.stroke();}
+  /* crypts: dark irregular pits between collarette and limbus */
+  for(let i=0;i<Math.round(6+crypts*22);i++){const a=rnd()*6.283,r=R*(.5+rnd()*.32);g.fillStyle='rgba(10,6,4,'+(.12+rnd()*.2*crypts).toFixed(3)+')';g.beginPath();g.ellipse(cx+Math.cos(a)*r,cy+Math.sin(a)*r,R*(.03+rnd()*.05),R*(.012+rnd()*.03),a,0,7);g.fill();}
+  /* collarette: the zig-zag ridge around the pupil zone */
+  g.strokeStyle='rgba(255,236,205,.28)';g.lineWidth=1.3*k*.7;g.beginPath();for(let i=0;i<=72;i++){const a=i/72*6.283,r=R*(.4+.035*Math.sin(i*2.1)+(rnd()-.5)*.02);i?g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r):g.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}g.stroke();
+  const wr=g.createRadialGradient(cx,cy,R*pu,cx,cy,R*.45);wr.addColorStop(0,'rgba(255,235,200,0)');wr.addColorStop(.7,'rgba(255,230,190,.14)');wr.addColorStop(1,'rgba(255,230,190,0)');g.fillStyle=wr;g.fillRect(0,0,W,Hh);
   g.restore();
-  /* limbal ring and pupil */
-  const lr=g.createRadialGradient(cx,cy,R*.78,cx,cy,R*1.03);lr.addColorStop(0,'rgba(8,6,5,0)');lr.addColorStop(.7,'rgba(8,6,5,.7)');lr.addColorStop(1,'rgba(8,6,5,.0)');g.fillStyle=lr;g.beginPath();g.arc(cx,cy,R*1.05,0,7);g.fill();
-  g.fillStyle='#010101';g.beginPath();g.arc(cx,cy,R*pu*.92,0,7);g.fill();
-  /* soft occlusion under the upper lid and above the lower lid (v runs down the texture) */
+  /* limbal ring and pupil with a darker border */
+  const lr=g.createRadialGradient(cx,cy,R*(.9-.14*limbal),cx,cy,R*1.04);lr.addColorStop(0,'rgba(8,6,5,0)');lr.addColorStop(.72,'rgba(8,6,5,'+(.25+.6*limbal).toFixed(2)+')');lr.addColorStop(1,'rgba(8,6,5,0)');g.fillStyle=lr;g.beginPath();g.arc(cx,cy,R*1.06,0,7);g.fill();
+  const pb=g.createRadialGradient(cx,cy,R*pu*.78,cx,cy,R*pu*1.18);pb.addColorStop(0,'rgba(0,0,0,1)');pb.addColorStop(.6,'rgba(0,0,0,.85)');pb.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=pb;g.beginPath();g.arc(cx,cy,R*pu*1.2,0,7);g.fill();
+  g.fillStyle='#010101';g.beginPath();g.arc(cx,cy,R*pu*.9,0,7);g.fill();
+  /* soft occlusion under the upper lid and above the lower lid */
   const up=g.createLinearGradient(0,cy-R*2.6,0,cy-R*.95);up.addColorStop(0,'rgba(20,10,8,.62)');up.addColorStop(.55,'rgba(20,10,8,.22)');up.addColorStop(1,'rgba(20,10,8,0)');g.fillStyle=up;g.fillRect(0,cy-R*2.8,W,R*1.85);
   const lo=g.createLinearGradient(0,cy+R*1.2,0,cy+R*2.4);lo.addColorStop(0,'rgba(20,10,8,0)');lo.addColorStop(1,'rgba(20,10,8,.3)');g.fillStyle=lo;g.fillRect(0,cy+R*1.2,W,R*1.3);
 }
+/* eye colour looks: primary pigment, second pigment (rim or centre), pattern. Natural ones first. */
+export const EYE_LOOKS={
+  'Dark brown':{col:'#3a2314',col2:'#5a3a1c',pat:'two'},Brown:{col:'#5e3b1d',col2:'#8a5a2b',pat:'two'},Hazel:{col:'#7b5a2a',col2:'#4f7a3b',pat:'central'},Amber:{col:'#b9832f',col2:'#e0b050',pat:'two'},
+  Green:{col:'#3f7a45',col2:'#7da05a',pat:'central'},Blue:{col:'#3d6fa8',col2:'#8fb4d6',pat:'two'},Grey:{col:'#7d8791',col2:'#b6bfc6',pat:'two'},Ice:{col:'#9cc2dc',col2:'#d9eef8',pat:'two'},
+  Violet:{col:'#6a4d9a',col2:'#a58ad0',pat:'two'},Black:{col:'#14100e',col2:'#241c18',pat:'solid'},Gold:{col:'#c79a2a',col2:'#f0d070',pat:'central'}
+};
 /* wet cornea: black, additive, glossy. It adds only reflections (key light, softbox, environment), so the catchlight is physically placed and moves with the light, not the eye */
-export function corneaMaterial(THREE){return new THREE.MeshPhysicalMaterial({color:0x000000,roughness:.03,metalness:0,specularIntensity:1,envMapIntensity:1.6,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});}
+export function corneaMaterial(THREE){return new THREE.MeshPhysicalMaterial({color:0x000000,roughness:.07,metalness:0,specularIntensity:1,envMapIntensity:1.6,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});}

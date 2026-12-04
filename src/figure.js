@@ -12,6 +12,8 @@ import {createExperimental} from './experimental.js';
 import {createFaceSculpt} from './facesculpt.js';
 import {createWear,EASE} from './wear.js';
 import {createStrands} from './strands.js';
+import {EYE_LOOKS} from './portrait.js';
+import {PARTS,FACE_PARTS,BODY_PARTS,applyPart,clearPart,missing} from './parts.js';
 import {createBodySculpt} from './bodysculpt.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
@@ -119,6 +121,14 @@ function slider(p,label,get,set,mn,mx,fmt,o={}){const r=el('label','row');const 
   const push=v=>{touch();v=Math.max(mn,Math.min(mx,v));i.value=v;n.value=to(v);set(v);H.apply().then(()=>{save();bump();if(o.after)o.after(i,n);});};
   i.addEventListener('input',()=>push(+i.value));n.addEventListener('change',()=>{if(n.value==='')return;push(from(+n.value));});
   sp.addEventListener('dblclick',()=>push(o.def!=null?o.def:(mn<0?0:(mn+mx)/2)));r.append(i,n);p.appendChild(r);return i;}
+const PSEL={};
+/* Part looks: distinct shapes per part (nose: button, roman, wide, hooked...), see parts.js */
+function partsPanel(p,names,title){head(p,title);const sel=PSEL[title]&&names.includes(PSEL[title])?PSEL[title]:names[0],P=PARTS[sel],cur=()=>(H.S.parts&&H.S.parts[sel])||null;
+  chips(p,'Part',names,()=>sel,n=>{PSEL[title]=n;show(tab,true);});
+  chips(p,'Look',Object.keys(P.looks),()=>cur()?cur().v:'',n=>{touch();applyPart(H,sel,n,cur()?cur().k:1);H.apply().then(()=>{save();bump();BS&&BS.scheduleMeasure();show(tab,true);});});
+  slider(p,'Strength',()=>cur()?cur().k:1,v=>{if(cur())applyPart(H,sel,cur().v,v);},.3,1.6,null,{def:1});
+  const rb=el('button','chip','Reset '+sel.toLowerCase());rb.type='button';rb.addEventListener('click',()=>{touch();clearPart(H,sel);H.apply().then(()=>{save();bump();show(tab,true);});});p.appendChild(rb);
+  p.appendChild(el('p','note',cur()?`${sel}: ${cur().v}, ${Math.round(cur().k*100)} percent. Each look is a different shape, not a scaled copy. Fine-tune with the sliders below.`:`Pick a look for the ${sel.toLowerCase()}. Each one is a different shape, not a scaled copy.`));}
 function dslider(p,label,id,mx=1){if(!id)return;const d=H.man.detail.find(x=>x.id===id);slider(p,label,()=>H.S.detail[id]||0,v=>{H.S.detail[id]=v;},d.bi?-mx:0,mx,null,{def:0});}
 function sw(p,label,cols,get,set){const r=el('div','row sw');r.append(el('span','',label));const w=el('div','swatches');cols.forEach((c,i)=>{const b=el('button','');b.type='button';b.style.background=c;b.setAttribute('aria-label',label+' '+(i+1));b.setAttribute('aria-pressed',String(get()===c));b.addEventListener('click',()=>{touch();set(c);w.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));save();bump();});w.appendChild(b);});
   const ci=el('input','cpick');ci.type='color';ci.value=/^#[0-9a-f]{6}$/i.test(get())?get():'#888888';ci.title='Custom colour';ci.setAttribute('aria-label',label+' custom colour');ci.addEventListener('change',()=>{touch();set(ci.value);w.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));save();bump();});w.appendChild(ci);
@@ -202,12 +212,13 @@ const TABS=[
     chips(p,'Presets',['Average','Tall'],()=>'',n=>{H.setStature(n==='Tall'?STATURE.presets[H.S.base]:STATURE[H.S.base]);H.apply().then(()=>{save();bump();show(0,true);});});
     slider(p,'Age (years)',()=>Math.max(ageFromYears(18),H.S.age),v=>H.S.age=v,ageFromYears(18),1,null,{step:.002,to:v=>Math.round(ageYears(v)),from:ageFromYears,def:.5});
     head(p,'Physique');slider(p,'Muscle',()=>H.S.muscle,v=>H.S.muscle=v,0,1);slider(p,'Weight',()=>H.S.weight,v=>H.S.weight=v,0,1);slider(p,'Proportions',()=>H.S.prop,v=>H.S.prop=v,0,1);
-    BS.panel(p);
+    partsPanel(p,BODY_PARTS,'Body looks');BS.panel(p);
     head(p,'Ancestry blend');for(const k of['african','asian','caucasian'])slider(p,k[0].toUpperCase()+k.slice(1),()=>H.S.race[k],v=>H.S.race[k]=v,0,1,null,{def:1/3});
     head(p,'Skin');tiles(p,'Texture',[{id:'auto',label:'Auto',glyph:'✦'},{id:'none',label:'Flat',glyph:'▭'},...H.lib.skins.map(x=>({id:x.id,label:nice(x.id),thumb:th('skin_'+x.id)}))],()=>H.S.skinTex,id=>{H.S.skinTex=id;H.applySkin();save();bump();});
     slider(p,'Tone',()=>H.S.tone,v=>{H.S.tone=v;H.applySkin();},.55,1.35,null,{def:1});sw(p,'Flat colour',SKIN,()=>H.S.skin,c=>{H.S.skin=c;H.S.skinTex='none';H.applySkin();show(0,true);});},
   p=>{if(FS.on){FS.panel(p);return;}
     const sb=el('button','chip','Sculpt face');sb.type='button';sb.title='Tap the jaw, nose, eyes or brow on the model and drag';sb.addEventListener('click',()=>{stopAnim();FS.enter();show(1,true);});p.appendChild(sb);p.appendChild(el('p','note','Sculpt face: tap a region on the model, drag to shape it, compare before and after.'));
+    partsPanel(p,FACE_PARTS,'Face looks');
     head(p,'Expression');tiles(p,'Expression',Object.keys(EXPRESSIONS).map(k=>({id:k,label:k,live:{kind:'face',expr:k}})),()=>Object.keys(EXPRESSIONS).find(k=>JSON.stringify(EXPRESSIONS[k])===JSON.stringify(H.S.expr))||'',n=>{H.S.expr={...EXPRESSIONS[n]};H.expr();save();bump();});
     head(p,'Head and brow');dslider(p,'Head width',D('head','head-scale-horiz'));dslider(p,'Head height',D('head','head-scale-vert'));dslider(p,'Head depth',D('head','head-scale-depth'));dslider(p,'Forehead',D('forehead','forehead-scale-vert'));dslider(p,'Brow ridge',D('forehead','forehead-nubian'));dslider(p,'Brow angle',D('eyebrows','eyebrows-angle'));
     tiles(p,'Eyebrows',[none,...libItems('eyebrows')],()=>H.S.brows.style,n=>{H.S.brows.style=n;refit();});
@@ -215,7 +226,15 @@ const TABS=[
     chips(p,'Lashes',['On','Off'],()=>H.S.lashes?'On':'Off',n=>{H.S.lashes=n==='On';refit();});
     head(p,'Nose');dslider(p,'Nose width',D('nose','nose-scale-horiz'));dslider(p,'Nose length',D('nose','nose-scale-vert'));dslider(p,'Nose depth',D('nose','nose-scale-depth'));dslider(p,'Bridge hump',D('nose','nose-hump'));dslider(p,'Tip',D('nose','nose-point'));dslider(p,'Nostrils',D('nose','nose-nostrils-width'));
     head(p,'Mouth and jaw');dslider(p,'Mouth width',D('mouth','mouth-scale-horiz'));dslider(p,'Lip fullness',D('mouth','mouth-lowerlip-volume'));dslider(p,'Upper lip',D('mouth','mouth-upperlip-volume'));dslider(p,'Chin',D('chin','chin-prominent'));dslider(p,'Jaw width',D('chin','chin-width'));dslider(p,'Chin height',D('chin','chin-height'));dslider(p,'Cheeks',D('cheek','cheek-volume'));dslider(p,'Cheekbones',D('cheek','cheek-bones'));dslider(p,'Ear size',D('ears','ear-scale'));
-    head(p,'Eye colour');sw(p,'Eyes',EYE,()=>H.S.eye,c=>H.setEye(c));slider(p,'Iris size',()=>H.S.iris??1,v=>{H.S.iris=v;H.setEye(H.S.eye);},.6,1.4,null,{def:1,after:()=>{}});slider(p,'Pupil size',()=>H.S.pupil??.36,v=>{H.S.pupil=v;H.setEye(H.S.eye);},.15,.6,null,{def:.36});
+    head(p,'Eye colour');{const X=()=>H.S.eyeX||(H.S.eyeX={}),redraw=()=>{H.setEye(H.S.eye);save();bump();};
+      chips(p,'Look',Object.keys(EYE_LOOKS),()=>X().look||'',n=>{touch();const L=EYE_LOOKS[n];H.S.eye=L.col;H.S.eyeX={...X(),look:n,rim:L.col2,pat:L.pat};redraw();show(1,true);});
+      sw(p,'Custom colour',EYE,()=>H.S.eye,c=>{touch();H.S.eye=c;H.S.eyeX={...X(),look:'',rim:null};redraw();});
+      chips(p,'Iris pattern',['Two-tone','Solid','Central','Sector'],()=>({two:'Two-tone',solid:'Solid',central:'Central',sector:'Sector'}[X().pat||'two']),n=>{touch();H.S.eyeX={...X(),pat:{'Two-tone':'two',Solid:'solid',Central:'central',Sector:'sector'}[n]};redraw();});
+      chips(p,'Right eye',['Same','Different'],()=>X().eye2?'Different':'Same',n=>{touch();H.S.eyeX={...X(),eye2:n==='Different'?(X().eye2||'#3d6fa8'):null};redraw();show(1,true);});
+      if(X().eye2)sw(p,'Right eye colour',EYE,()=>X().eye2,c=>{touch();H.S.eyeX={...X(),eye2:c};redraw();});
+      const es=(label,k,def,mn=0,mx=1)=>slider(p,label,()=>X()[k]??def,v=>{X()[k]=v;},mn,mx,null,{def,after:()=>{H.setEye(H.S.eye);}});
+      es('Limbal ring','limbal',.7);es('Iris detail','crypts',.5);es('Bloodshot','red',.15);}
+    slider(p,'Iris size',()=>H.S.iris??1,v=>{H.S.iris=v;H.setEye(H.S.eye);},.6,1.4,null,{def:1,after:()=>{}});slider(p,'Pupil size',()=>H.S.pupil??.36,v=>{H.S.pupil=v;H.setEye(H.S.eye);},.15,.6,null,{def:.36});
     head(p,'All morphs');const q=el('input','search');q.type='search';q.placeholder='Search morphs, e.g. nose, jaw, ear';q.setAttribute('aria-label','Search morphs');p.appendChild(q);
     const groups=[...new Set(H.man.detail.filter(d=>!d.hidden).map(d=>d.group))];let region='';const box=el('div','list');
     const rs=el('div','chips');const mk=(g,lab)=>{const b=el('button','chip',lab);b.type='button';b.setAttribute('aria-pressed',String(region===g));b.addEventListener('click',()=>{region=g;rs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();});rs.appendChild(b);};
@@ -368,7 +387,7 @@ try{
   try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){H.load(s);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();}}catch(e){}
   WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{WR.onBody();ST.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
   FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={goCam,frameTo};scene.add(H.root);if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
-  loading.hidden=true;window.__hum=H;window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
+  loading.hidden=true;window.__hum=H;window.__eyeLooks=EYE_LOOKS;window.__parts={PARTS,applyPart,clearPart,missing};window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
 }catch(e){console.error(e);loading.textContent='Couldn’t load the character data: '+(e.message||e)+'. Check your connection and reload.';}
 initPen({canvas,toast});
 window.__gp=createGamepad({THREE,camera,controls,S:{},toast,sheet:null,bump,canvas,cycle:d=>{if(!H)return;const k=Object.keys(POSES),i=(k.indexOf(H.S.pose)+d+k.length)%k.length;H.pose(k[i]);toast(k[i],900);bump();if(tab===4)show(4,true);},vert:()=>false});
