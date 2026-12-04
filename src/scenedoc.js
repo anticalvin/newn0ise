@@ -33,11 +33,13 @@ export function createSceneDoc(c){
     if(d.fm&&formHooks)formHooks.apply(o,d.fm); // a generated object regenerates from the parameters it had then
   }
   /* the whole editable scene: every object plus the stage settings that change how it looks */
-  const stage=()=>({env:S.env,bg:S.bg,grid:S.grid,sun:LGT?{...LGT.L,auto:false}:null});
+  const stage=()=>({env:S.env,envRot:S.envRot||0,bg:S.bg,grid:S.grid,sun:LGT?{...LGT.L,auto:false}:null,lights:LGT&&LGT.rigData?LGT.rigData():undefined});
   const snapScene=()=>({objs:S.objs.map(snapObject),stage:stage()});
   function applyStage(st,hooks){
     if(!st)return;
     S.env=st.env;S.bg=st.bg;S.grid=st.grid;if(hooks&&hooks.env)hooks.env(st.env);
+    if(st.envRot!=null&&hooks&&hooks.envRot)hooks.envRot(st.envRot);
+    if(st.lights&&LGT&&LGT.setRig)LGT.setRig(st.lights);
     if(st.sun&&LGT){Object.assign(LGT.L,st.sun);LGT.L.auto=false;LGT.setOn(LGT.L.on);}
   }
   /* an object copies another's look: independent copies, same values */

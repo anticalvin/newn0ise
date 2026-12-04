@@ -84,15 +84,17 @@ export function createApi(c){
     if(op==='clear'){lights.forEach(l=>{scene.remove(l);if(l.target)scene.remove(l.target);});lights.clear();bump();return{cleared:true};}
     if(op==='add'){
       const ty=a.type||'point',col=a.color||'#ffffff',it=num(a.intensity,ty==='dir'?2:ty==='spot'?60:20);let L;
-      if(ty==='dir'){L=new THREE.DirectionalLight(col,it);}else if(ty==='spot'){L=new THREE.SpotLight(col,it,0,num(a.angle,35)*Math.PI/180,.35,2);}else{L=new THREE.PointLight(col,it,0,2);}
+      if(ty==='dir'){L=new THREE.DirectionalLight(col,it);}else if(ty==='spot'){L=new THREE.SpotLight(col,it,0,num(a.angle,35)*Math.PI/180,num(a.penumbra,.35),2);}else{L=new THREE.PointLight(col,it,0,2);}
       L.position.set(...v3(a.pos,[2,3,2]));if(L.target){L.target.position.set(...v3(a.target,[0,0,0]));scene.add(L.target);}
-      if(S.shadows&&L.shadow){L.castShadow=true;L.shadow.mapSize.set(1024,1024);}
+      /* whether a light WANTS shadows is its own choice; it only casts them while the scene's Shadows switch is on */
+      L.userData.want=a.shadow==null?true:!!a.shadow;if(L.shadow){L.castShadow=!!S.shadows&&L.userData.want;L.shadow.mapSize.set(1024,1024);}if(a.on===false)L.visible=false;
       L.userData.id='L'+(++lid);scene.add(L);lights.set(L.userData.id,L);bump();return{id:L.userData.id};
     }
     const L=lights.get(a.id);if(!L)throw new Error('No light "'+a.id+'".');
     if(op==='delete'){scene.remove(L);if(L.target)scene.remove(L.target);lights.delete(a.id);bump();return{deleted:a.id};}
     if(a.color)L.color.set(a.color);if(a.intensity!=null)L.intensity=a.intensity;if(a.pos)L.position.set(...v3(a.pos));if(a.target&&L.target)L.target.position.set(...v3(a.target));
-    if(a.angle!=null&&L.isSpotLight)L.angle=a.angle*Math.PI/180;if(a.shadow!=null&&L.shadow){L.castShadow=!!a.shadow;if(L.castShadow)L.shadow.mapSize.set(1024,1024);}
+    if(a.angle!=null&&L.isSpotLight)L.angle=a.angle*Math.PI/180;if(a.penumbra!=null&&L.isSpotLight)L.penumbra=a.penumbra;if(a.on!=null)L.visible=!!a.on;
+    if(a.shadow!=null&&L.shadow){L.userData.want=!!a.shadow;L.castShadow=!!S.shadows&&L.userData.want;if(L.castShadow)L.shadow.mapSize.set(1024,1024);}
     bump();return{id:a.id};
   }
   function ensureGround(on,color,size){
@@ -108,7 +110,7 @@ export function createApi(c){
     if(a.grid!==undefined){S.grid=!!a.grid;}
     if(a.shadows!==undefined){S.shadows=!!a.shadows;renderer.shadowMap.enabled=S.shadows;renderer.shadowMap.type=THREE.PCFSoftShadowMap;key.castShadow=S.shadows;
       if(S.shadows){key.shadow.mapSize.set(2048,2048);const sc=key.shadow.camera;sc.left=sc.bottom=-12;sc.right=sc.top=12;sc.near=.5;sc.far=60;key.shadow.bias=-.0004;key.shadow.normalBias=.03;}
-      lights.forEach(l=>{if(l.shadow)l.castShadow=S.shadows;});setShadowFlags(c.world);setShadowFlags(groundMesh);scene.traverse(n=>{if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>m.needsUpdate=true);});}
+      lights.forEach(l=>{if(l.shadow)l.castShadow=!!S.shadows&&l.userData.want!==false;});setShadowFlags(c.world);setShadowFlags(groundMesh);scene.traverse(n=>{if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>m.needsUpdate=true);});}
     bump();return envInfo();
   }
   const envInfo=()=>({bg:S.bg,envIntensity:S.env,sun:{intensity:key.intensity,pos:key.position.toArray().map(r),color:'#'+key.color.getHexString()},ground:!!(groundMesh&&groundMesh.visible),fog:scene.fog?{near:scene.fog.near,far:scene.fog.far,color:'#'+scene.fog.color.getHexString()}:null,grid:S.grid,shadows:!!S.shadows,view:S.view,fx:S.fx});
@@ -123,7 +125,7 @@ export function createApi(c){
     return {pos:camera.position.toArray().map(r),target:controls.target.toArray().map(r),fov:camera.fov};
   }
   function sceneInfo(){
-    return {objects:S.objs.map(info),lights:[...lights.values()].map(l=>({id:l.userData.id,type:l.isDirectionalLight?'dir':l.isSpotLight?'spot':'point',pos:l.position.toArray().map(r),color:'#'+l.color.getHexString(),intensity:l.intensity})),
+    return {objects:S.objs.map(info),lights:[...lights.values()].map(l=>({id:l.userData.id,type:l.isDirectionalLight?'dir':l.isSpotLight?'spot':'point',pos:l.position.toArray().map(r),color:'#'+l.color.getHexString(),intensity:l.intensity,...(l.target?{target:l.target.position.toArray().map(r)}:{}),...(l.isSpotLight?{angle:r(l.angle*180/Math.PI),penumbra:l.penumbra}:{}),shadow:l.userData.want!==false,on:l.visible!==false})),
       camera:{pos:camera.position.toArray().map(r),target:controls.target.toArray().map(r),fov:camera.fov},environment:envInfo(),walking:walk.on,selected:S.sel};
   }
   /* render: a picture of the scene as a PNG (base64). pass: beauty (with the look), clean (no look), clay, normal, depth, wire. */
@@ -159,7 +161,7 @@ export function createApi(c){
     duplicate:'{id|name, pos?, name?} → copy of a primitive.',
     boolean:'{op:"union"|"subtract"|"intersect", a:id|name, b:id|name, keep?:true} → a new solid made from two closed solids (Manifold). The originals are hidden unless keep is true. Fails with a plain reason for shapes with gaps.',
     select:'{id|name} → selects it (shows its gizmo).',
-    light:'{op:"add|set|delete|clear", type:"point|spot|dir", id, pos, target, color, intensity, angle}',
+    light:'{op:"add|set|delete|clear", type:"point|spot|dir", id, pos, target, color, intensity, angle (spot cone, degrees), penumbra (0-1), shadow (true wants shadows; they show while environment shadows are on), on}',
     environment:'{bg, envIntensity, sun:{intensity,pos,color}, ground:true|{color,size}, fog:{color,near,far}|null, grid, shadows}',
     camera:'{pos, target, fov, lookAt:id|name, frame:true} → orbit camera.',
     view:'{mode:"shaded|clay|normal|depth|wire"}',
@@ -204,5 +206,5 @@ export function createApi(c){
       default:throw new Error('Unknown cmd "'+cmd+'". Run {cmd:"describe"} for the list.');
     }
   }
-  return {run,describe:()=>DOC};
+  return {run,describe:()=>DOC,light:lightCmd};
 }
