@@ -5,7 +5,7 @@ import {Sky} from 'three/addons/objects/Sky.js';
 const rad=Math.PI/180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const hhmm=h=>{const m=Math.round(((h%24)+24)%24*60);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
 export function createLighting(c){
-  const {THREE,scene,camera,key,hemi,rim,deps}=c;
+  const {THREE,scene,camera,key,hemi,rim,deps,overlay,tc}=c,ctx=c;
   const L={on:false,sky:true,stars:true,moon:true,hour:11,auto:false,speed:.5,lat:40,season:.5,north:0,haze:.35,clouds:.35,sunK:1,exp:1,fog:0,reach:12,shadowRes:2048};
   let sky=null,stars=null,saved=null,fogMine=false,dirV=new THREE.Vector3(0,1,0),elDeg=40,ct=0;
   const C=(h)=>new THREE.Color(h),tmp=new THREE.Color();
@@ -70,33 +70,117 @@ export function createLighting(c){
     d.bump();
   }
   function setOn(v){L.on=!!v;if(L.on)apply();else{if(sky){sky.visible=false;stars.visible=false;}restore();}deps().bump();}
-  /* lights you add */
-  const rig=[];let seq=0;
-  const markerOf=(item)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.14,16,12),new THREE.MeshBasicMaterial({color:item.color,toneMapped:false}));m.userData.noView=true;m.userData.lightMarker=true;scene.add(m);return m;};
-  async function addLight(type,patch){
+  /* lights you add. Each has a gizmo (a dot for the light, a diamond for where it aims, a beam outline) that lives in the overlay scene,
+     so it never reaches an export, a render or a screenshot. The gizmo and the panel edit the same record. */
+  const rig=[];let seq=0,sel=null,part='light',listHook=()=>{},paneSync=[],paneRepaint=()=>{};
+  const grp=new THREE.Group();grp.userData.noView=true;if(overlay)overlay.add(grp);const show=v=>{grp.visible=!!v;};
+  const r3=a=>[+(+a[0]).toFixed(3),+(+a[1]).toFixed(3),+(+a[2]).toFixed(3)];
+  const NAMES={dir:'Sun',spot:'Spot',point:'Point'},aims=t=>t==='spot'||t==='dir';
+  function makeGizmo(item){
+    const mk=(geo,col)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,toneMapped:false,depthTest:false,transparent:true}));m.renderOrder=1000;m.userData.noView=true;m.userData.lightItem=item;return m;};
+    const m=mk(new THREE.SphereGeometry(.14,16,12),item.color),aim=mk(new THREE.OctahedronGeometry(.11),0xffffff);m.userData.part='light';aim.userData.part='aim';
+    for(const h of [m,aim]){const hit=new THREE.Mesh(new THREE.SphereGeometry(.34,8,6),new THREE.MeshBasicMaterial({visible:false}));hit.userData.lightItem=item;hit.userData.part=h.userData.part;hit.userData.noView=true;h.add(hit);}
+    const lm=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55,depthTest:false,toneMapped:false});
+    const line=new THREE.LineSegments(new THREE.BufferGeometry(),lm);line.renderOrder=999;line.frustumCulled=false;line.userData.noView=true;
+    grp.add(m,aim,line);item.gz={m,aim,line};syncGizmo(item);
+  }
+  function killGizmo(item){const g=item.gz;if(!g)return;for(const o of [g.m,g.aim,g.line]){grp.remove(o);o.geometry.dispose();o.material.dispose();o.traverse(c=>{if(c!==o&&c.geometry){c.geometry.dispose();c.material.dispose();}});}item.gz=null;}
+  const _a=new THREE.Vector3(),_b=new THREE.Vector3();
+  function syncGizmo(item){
+    const g=item.gz;if(!g)return;const live=item.on!==false;
+    g.m.position.set(...item.pos);g.m.material.color.set(item.color);g.m.visible=live||item===sel;g.m.material.opacity=live?1:.4;
+    const ai=aims(item.type);g.aim.visible=ai&&(item===sel);g.aim.position.set(...item.target);
+    /* a line from the light to where it aims; a spot also gets the outline of its cone, so you can see what it will hit */
+    const pts=[];
+    if(ai&&item===sel){
+      const P=_a.set(...item.pos),T=_b.set(...item.target);pts.push(P.x,P.y,P.z,T.x,T.y,T.z);
+      if(item.type==='spot'){
+        const dir=T.clone().sub(P),len=Math.max(dir.length(),.01);dir.normalize();const up=Math.abs(dir.y)>.95?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);
+        const u=new THREE.Vector3().crossVectors(dir,up).normalize(),v=new THREE.Vector3().crossVectors(dir,u),R=Math.tan(item.angle*Math.PI/180)*len,N=24;let prev=null;
+        for(let i=0;i<=N;i++){const th=i/N*Math.PI*2,c=T.clone().addScaledVector(u,Math.cos(th)*R).addScaledVector(v,Math.sin(th)*R);if(prev)pts.push(prev.x,prev.y,prev.z,c.x,c.y,c.z);if(i%6===0)pts.push(P.x,P.y,P.z,c.x,c.y,c.z);prev=c;}
+      }
+    }
+    g.line.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.line.visible=pts.length>0;g.line.geometry.computeBoundingSphere();
+  }
+  /* constant size on screen, however far the camera is */
+  function frame(){
+    for(const it of rig){const g=it.gz;if(!g)continue;g.m.scale.setScalar(clamp(camera.position.distanceTo(g.m.position)*.11,.35,4)*(it===sel&&part==='light'?1.35:1));g.aim.scale.setScalar(clamp(camera.position.distanceTo(g.aim.position)*.11,.35,4)*(it===sel&&part==='aim'?1.35:1));}
+  }
+  const REC=(type,patch,fb)=>{
     const d=deps(),t=d.controls.target,n=rig.length;
-    const item={type,color:'#ffffff',intensity:type==='dir'?2:type==='spot'?60:20,pos:[t.x+(n%3-1)*2,t.y+3,t.z+Math.floor(n/3)*-1.5+1],angle:35,shadow:false,...(patch||{})};
-    const r=await d.api.run({cmd:'light',op:'add',type,color:item.color,intensity:item.intensity,pos:item.pos,target:[t.x,t.y,t.z],angle:item.angle});
-    item.id=r.id;item.name=({dir:'Sun',spot:'Spot',point:'Point'})[type]+' '+(++seq);item.marker=markerOf(item);item.marker.position.set(...item.pos);
-    if(item.shadow)await d.api.run({cmd:'light',op:'set',id:item.id,shadow:true});
-    rig.push(item);d.bump();return item;
+    const item={type,color:'#ffffff',intensity:type==='dir'?2:type==='spot'?60:20,pos:[t.x+(n%3-1)*2,t.y+3,t.z+Math.floor(n/3)*-1.5+1],target:[t.x,t.y,t.z],angle:35,penumbra:.35,shadow:false,on:true,...(patch||{})};
+    item.pos=r3(item.pos);
+    /* projects saved before the aim was kept have no target: use where the view was looking (fb) */
+    item.target=r3((patch&&patch.target)||fb||item.target);item.angle=+item.angle||35;item.penumbra=item.penumbra==null?.35:+item.penumbra;item.shadow=!!item.shadow;item.on=item.on!==false;
+    return item;
+  };
+  function addSync(type,patch,fb){
+    const d=deps(),item=REC(type,patch,fb);
+    const r=d.api.light({op:'add',type,color:item.color,intensity:item.intensity,pos:item.pos,target:item.target,angle:item.angle,penumbra:item.penumbra,shadow:item.shadow,on:item.on});
+    item.id=r.id;item.name=(patch&&patch.name)||NAMES[type]+' '+(++seq);if(patch&&patch.set)item.set=patch.set;
+    makeGizmo(item);rig.push(item);d.bump();listHook();return item;
   }
-  async function setLight(item,patch){
-    Object.assign(item,patch);const d=deps();
-    await d.api.run({cmd:'light',op:'set',id:item.id,color:item.color,intensity:item.intensity,pos:item.pos,angle:item.angle,shadow:item.shadow});
-    item.marker.position.set(...item.pos);item.marker.material.color.set(item.color);d.bump();
+  const addLight=async(type,patch)=>addSync(type,patch);
+  function setSync(item,patch){
+    Object.assign(item,patch);if(patch.pos)item.pos=r3(item.pos);if(patch.target)item.target=r3(item.target);const d=deps();
+    d.api.light({op:'set',id:item.id,color:item.color,intensity:item.intensity,pos:item.pos,target:item.target,angle:item.angle,penumbra:item.penumbra,shadow:item.shadow,on:item.on});
+    syncGizmo(item);d.bump();
   }
-  async function removeLight(item){
-    const d=deps();await d.api.run({cmd:'light',op:'delete',id:item.id});scene.remove(item.marker);item.marker.geometry.dispose();item.marker.material.dispose();
-    rig.splice(rig.indexOf(item),1);d.bump();
+  const setLight=async(item,patch)=>setSync(item,patch);
+  function removeSync(item){
+    const d=deps();if(sel===item)select(null);d.api.light({op:'delete',id:item.id});killGizmo(item);rig.splice(rig.indexOf(item),1);d.bump();listHook();
   }
-  async function clearLights(){for(const it of rig.slice())await removeLight(it);}
-  const state=()=>({L:{...L,auto:false},rig:rig.map(({type,color,intensity,pos,angle,shadow,name})=>({type,color,intensity,pos:[...pos],angle,shadow,name}))});
-  async function restoreState(s){
-    if(!s)return;await clearLights();Object.assign(L,s.L||{});L.auto=false;
-    for(const it of s.rig||[]){const x=await addLight(it.type,it);if(it.name)x.name=it.name;}
+  const removeLight=async item=>removeSync(item);
+  function clearSync(){for(const it of rig.slice())removeSync(it);}
+  const clearLights=async()=>clearSync();
+  const clean=({type,color,intensity,pos,target,angle,penumbra,shadow,on,name,set})=>({type,color,intensity,pos:[...pos],target:[...(target||[0,0,0])],angle,penumbra,shadow:!!shadow,on:on!==false,name,...(set?{set}:{})});
+  /* selection: a light or its aim point is picked in the viewport or the list; the transform gizmo moves it */
+  function select(item,p){
+    p=p||'light';if(item===sel&&(!item||p===part)){return;}
+    const d=deps(),prev=sel;sel=item||null;part=sel?(aims(sel.type)?p:'light'):'light';
+    if(sel){if(ctx.deselectObject)ctx.deselectObject();tc.attach(part==='aim'?sel.gz.aim:sel.gz.m);tc.setMode('translate');}
+    else if(tc.object&&tc.object.userData&&tc.object.userData.lightItem)tc.detach();
+    if(prev)syncGizmo(prev);if(sel)syncGizmo(sel);listHook();paneRepaint();if(sel&&ctx.reveal)ctx.reveal();d.bump();
+  }
+  tc.addEventListener('objectChange',()=>{
+    const o=tc.object;if(!sel||!o||!o.userData||o.userData.lightItem!==sel)return;
+    const q=o.position.toArray();if(o.userData.part==='aim')setSync(sel,{target:q});else setSync(sel,{pos:q});paneSync.forEach(f=>f());
+  });
+  tc.addEventListener('dragging-changed',e=>{if(!e.value&&sel&&ctx.commit)ctx.commit();}); /* one finished drag is one undo step */
+  const _ray=new THREE.Raycaster();
+  function pick(origin,direction){
+    _ray.set(origin,direction);const hits=_ray.intersectObjects(grp.children,true);
+    for(const h of hits){let n=h.object;while(n&&!(n.userData&&n.userData.lightItem))n=n.parent;if(!n||!n.userData.lightItem.gz)continue;const own=h.object.parent&&h.object.parent.userData&&h.object.parent.userData.lightItem?h.object.parent:h.object;if(own.visible)return {item:n.userData.lightItem,part:n.userData.part||'light'};}
+    return null;
+  }
+  /* the whole rig as data, and putting a rig back (undo, open a project) without async gaps */
+  const rigData=()=>rig.map(clean);
+  function setRig(arr,fb){
+    arr=arr||[];const same=arr.length===rig.length&&arr.every((a,i)=>a.type===rig[i].type);const keep=sel?rig.indexOf(sel):-1,kp=part;
+    if(same)arr.forEach((a,i)=>{const c=clean(a);if(JSON.stringify(clean(rig[i]))!==JSON.stringify(c))setSync(rig[i],c);});
+    else{clearSync();arr.forEach(a=>addSync(a.type,a,fb));}
+    if(keep>=0&&rig[keep]){sel=null;select(rig[keep],kp);}else if(sel&&!rig.includes(sel))select(null);
+    listHook();paneRepaint();
+  }
+  const state=()=>({L:{...L,auto:false},rig:rigData()});
+  async function restoreState(s,fb){
+    if(!s)return;clearSync();Object.assign(L,s.L||{});L.auto=false;
+    for(const it of s.rig||[])addSync(it.type,it,fb);
     setOn(L.on);
   }
+  /* an editable three-light portrait rig. It only ADDS lights (your other lights, the sun and the environment stay), and its lights are named so the set can be removed again. */
+  function portrait(){
+    const d=deps(),S=d.S,box=new THREE.Box3();
+    const o=S.objs.find(x=>x.id===S.sel&&x.holder);if(o)box.setFromObject(o.holder);else S.objs.forEach(x=>{if(x.holder&&x.vis!==false)box.expandByObject(x.holder);});
+    const c=new THREE.Vector3(),sz=new THREE.Vector3();if(box.isEmpty()){c.copy(d.controls.target);sz.set(1.5,1.5,1.5);}else{box.getCenter(c);box.getSize(sz);}
+    const R=clamp(Math.max(sz.x,sz.y,sz.z)*1.6,2.2,14),aim=[c.x,c.y+sz.y*.08,c.z];
+    const P=(x,y,z)=>[c.x+x*R,c.y+y*R+sz.y*.1,c.z+z*R];
+    const mkOne=(type,o2)=>addSync(type,{target:aim,...o2,set:'portrait'});
+    return [mkOne('spot',{name:'Portrait key',pos:P(-.7,.75,.9),color:'#fff1e0',intensity:60*R*R/9,angle:28,penumbra:.5,shadow:true}),
+      mkOne('point',{name:'Portrait fill',pos:P(.9,.2,.8),color:'#cfe0ff',intensity:7*R*R/9}),
+      mkOne('spot',{name:'Portrait rim',pos:P(.5,.65,-1.0),color:'#ffffff',intensity:45*R*R/9,angle:35,penumbra:.6})];
+  }
+  const removePortrait=()=>{rig.filter(i=>i.set==='portrait').forEach(removeSync);};
   /* ---- panel ---- */
   let paneHost=null,rebuild=()=>{},syncTime=null;
   function pane(parent,ui){
@@ -131,33 +215,57 @@ export function createLighting(c){
     };
     rebuild=build;build();
     /* lights you add */
-    const ls=sec(parent,'Lights');
-    ls.appendChild(el('div','note','Add lights and place them with the sliders. A small dot shows where each one is.'));
+    const ls=sec(parent,'Scene lights');
+    ls.appendChild(el('div','note','Lights you add. Tap a dot in the viewport (or a name here) to select it, then drag it. A spot also has a diamond: drag that to aim it.'));
     const row=el('div','chips');
-    row.append(btn('+ Point','',()=>addLight('point').then(paintList)),btn('+ Spot','',()=>addLight('spot').then(paintList)),btn('+ Sun','',()=>addLight('dir').then(paintList)),btn('Remove all','',()=>clearLights().then(paintList)));
-    ls.appendChild(row);const list=el('div');ls.appendChild(list);
-    let open=null;
+    row.append(btn('+ Point','',()=>{select(addSync('point'));}),btn('+ Spot','',()=>{select(addSync('spot'));}),btn('+ Sun','',()=>{select(addSync('dir'));}),btn('Remove all','',()=>{clearSync();paintList();commit();}));
+    ls.appendChild(row);
+    const pr=el('div','chips');pr.append(btn('Studio portrait','',()=>{const a=portrait();select(a[0]);paintList();commit();}),btn('Remove portrait','',()=>{removePortrait();paintList();commit();}));
+    ls.appendChild(pr);ls.appendChild(el('div','note','Studio portrait adds a key, a fill and a rim light around what is selected. It keeps everything else; each light stays editable.'));
+    const list=el('div');ls.appendChild(list);
+    const commit=()=>{if(ctx.commit)ctx.commit();};
     function paintList(){
-      list.innerHTML='';
+      list.innerHTML='';paneSync=[];
       if(!rig.length)list.appendChild(el('div','note','No lights yet.'));
       rig.forEach(it=>{
-        const b=el('button','chip',(open===it?'▾ ':'▸ ')+it.name);b.style.margin='4px 0';b.addEventListener('click',()=>{open=open===it?null:it;paintList();});list.appendChild(b);
-        if(open!==it)return;
+        const b=el('button','chip',(sel===it?'▾ ':'▸ ')+it.name+(it.on===false?' (off)':''));b.style.margin='4px 0';b.addEventListener('click',()=>{if(sel===it)select(null);else select(it);});list.appendChild(b);
+        if(sel!==it)return;
         const box=el('div');box.style.cssText='padding:4px 0 8px';
+        const done=()=>commit();
         const cr=el('div','row');cr.innerHTML='<label>Colour</label><input type="color" style="width:100%;height:28px;border:1px solid var(--line);background:none;padding:0"><output></output>';
-        const ci=cr.querySelector('input');ci.value=it.color;ci.addEventListener('input',()=>setLight(it,{color:ci.value}));box.appendChild(cr);
-        sliderRow(box,'Strength',()=>it.intensity,v=>setLight(it,{intensity:v}),0,it.type==='dir'?10:200,it.type==='dir'?.1:1);
-        ['X','Y','Z'].forEach((a,i)=>sliderRow(box,a,()=>it.pos[i],v=>{const p=[...it.pos];p[i]=v;setLight(it,{pos:p});},-25,25,.1));
-        if(it.type==='spot')sliderRow(box,'Angle',()=>it.angle,v=>setLight(it,{angle:v}),5,80,1,v=>Math.round(v)+'°');
-        if(it.type!=='point'){const sb=el('button','chip','Casts shadows');sb.setAttribute('aria-pressed',!!it.shadow);sb.addEventListener('click',()=>{setLight(it,{shadow:!it.shadow});sb.setAttribute('aria-pressed',!!it.shadow);if(it.shadow&&!deps().S.shadows)toast('Turn on Shadows in Stage to see them.');});box.appendChild(sb);}
-        box.appendChild(btn('Delete light','',()=>{removeLight(it).then(()=>{open=null;paintList();});}));
+        const ci=cr.querySelector('input');ci.value=it.color;ci.addEventListener('input',()=>setSync(it,{color:ci.value}));ci.addEventListener('change',done);box.appendChild(cr);
+        const S1=(label,get,fn,lo,hi,st,fmt)=>{const r=sliderRow(box,label,get,fn,lo,hi,st,fmt);if(r&&r.sync)paneSync.push(r.sync);return r;};
+        S1('Strength',()=>it.intensity,v=>setSync(it,{intensity:v}),0,it.type==='dir'?10:300,it.type==='dir'?.1:1);
+        box.appendChild(el('div','sub','Position'));
+        ['X','Y','Z'].forEach((a,i)=>S1(a,()=>it.pos[i],v=>{const p=[...it.pos];p[i]=v;setSync(it,{pos:p});},-25,25,.05));
+        if(aims(it.type)){box.appendChild(el('div','sub','Aims at'));['X','Y','Z'].forEach((a,i)=>S1(a,()=>it.target[i],v=>{const p=[...it.target];p[i]=v;setSync(it,{target:p});},-25,25,.05));
+          const row2=el('div','chips');row2.append(btn('Aim at selected object','',()=>{const d=deps(),S=d.S,o=S.objs.find(x=>x.id===S.sel&&x.holder);if(!o){toast('Select an object first, then aim the light at it.');return;}const bb=new THREE.Box3().setFromObject(o.holder),c=bb.getCenter(new THREE.Vector3());setSync(it,{target:c.toArray()});paneSync.forEach(f=>f());commit();}));box.appendChild(row2);}
+        if(it.type==='spot'){S1('Cone angle',()=>it.angle,v=>setSync(it,{angle:v}),5,80,1,v=>Math.round(v)+'°');S1('Edge softness',()=>it.penumbra,v=>setSync(it,{penumbra:v}),0,1,.01);}
+        if(it.type!=='point'){
+          const sb=el('button','chip','Casts shadows');sb.setAttribute('aria-pressed',!!it.shadow);
+          const warn=el('div','note','');const showWarn=()=>{const off=!deps().S.shadows;warn.hidden=!(off&&it.shadow);warn.textContent=off&&it.shadow?'Scene shadows are off, so this light casts none yet. ':'';if(!warn.hidden){const g=btn('Turn on scene shadows','',()=>{deps().api.run({cmd:'environment',shadows:true});showWarn();commit();});warn.appendChild(g);}};
+          sb.addEventListener('click',()=>{setSync(it,{shadow:!it.shadow});sb.setAttribute('aria-pressed',!!it.shadow);showWarn();commit();});box.append(sb,warn);showWarn();
+        }
+        const on=el('button','chip','Light is on');on.setAttribute('aria-pressed',it.on!==false);on.addEventListener('click',()=>{setSync(it,{on:it.on===false});on.setAttribute('aria-pressed',it.on!==false);paintList();commit();});box.appendChild(on);
+        box.appendChild(btn('Delete light','',()=>{removeSync(it);paintList();commit();}));
         list.appendChild(box);
       });
     }
-    paintList();rebuildList=paintList;
+    paintList();paneRepaint=paintList;
   }
-  let rebuildList=()=>{};
-  return {L,pane,state,restoreState,apply,setOn,addLight,removeLight,clearLights,rig,
+  /* what is lighting the scene right now, in one place */
+  function summary(parent,ui){
+    const {el,sec}=ui,s=sec(parent,'What lights this scene');const box=el('div','note');s.appendChild(box);
+    const paint=()=>{const d=deps(),S=d.S,n=rig.filter(i=>i.on!==false).length;
+      const rows=[['Environment',(S.hdri?'HDRI':'Studio room')+' · strength '+(+S.env).toFixed(2)],
+        [L.on?'Sun and sky':'Studio key light',L.on?'on · it drives the key light and the sky':'strength '+(+key.intensity).toFixed(1)],
+        ['Scene lights',n?n+' on'+(rig.length>n?' · '+(rig.length-n)+' off':''):'none'],
+        ['Shadows',S.shadows?'on':'off for the whole scene']];
+      box.innerHTML='';rows.forEach(([k,v])=>{const r=el('div');r.textContent=k+': '+v;box.appendChild(r);});};
+    paint();summaryHook=paint;
+  }
+  let summaryHook=()=>{};
+    return {L,pane,summary,state,restoreState,setRig,rigData,apply,setOn,addLight,removeLight,clearLights,rig,select,pick,frame,show,tc,toggle(it){setSync(it,{on:it.on===false});listHook();paneRepaint();},remove(it){removeSync(it);paneRepaint();},portrait,removePortrait,get sel(){return sel;},get part(){return part;},refreshSummary:()=>summaryHook(),setListHook(f){listHook=f;},gizmoOn:()=>rig.length>0,
     get on(){return L.on;},setHour(h){L.hour=((h%24)+24)%24;apply();},
     sunInfo:()=>({elevation:elDeg,dir:dirV.toArray()}),
     skyMesh:()=>sky&&sky.visible?sky:null,

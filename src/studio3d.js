@@ -87,7 +87,6 @@ const BRIGHT=[[0,0,'Natural'],[.45,.45,'Clear'],[1.0,1.1,'Bright'],[1.8,1.9,'Ful
 const hemi=new THREE.HemisphereLight(0xffffff,0x44444a,.35);scene.add(hemi);
 const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(3,5,4);scene.add(key);
 const rim=new THREE.DirectionalLight(0xaab8ff,.5);rim.position.set(-4,2,-3);scene.add(rim);
-const LGT=createLighting({THREE,scene,camera,key,hemi,rim,deps:()=>({S,bump,api,controls})});
 let envTex=null;
 let hdrEnv=null,hdrRaw=null;
 let renderUI=null;
@@ -99,7 +98,9 @@ const tc=new TransformControls(camera,canvas);tc.setSize(.8);
 const tcHelper=tc.getHelper?tc.getHelper():tc;
 /* handles and the selection box are drawn after the look, on top, so a hardware look on the selected object never hides the controls */
 const overlay=new THREE.Scene();overlay.add(tcHelper);
-tcHelper.traverse(n=>{n.userData.noView=true;}); // the view modes must not swap the gizmo's own materials (Normal and Depth crashed it)
+tcHelper.traverse(n=>{n.userData.noView=true;});
+const LGT=createLighting({THREE,scene,camera,key,hemi,rim,overlay,tc,deps:()=>({S,bump,api,controls}),commit:()=>{try{markDirty();setTimeout(uPush,0);}catch(e){}},deselectObject:()=>{try{selectObj(null);}catch(e){}},reveal:()=>{try{if(S.tab!=='scene')setTab('scene');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);}catch(e){}}});
+ // the view modes must not swap the gizmo's own materials (Normal and Depth crashed it)
 tc.addEventListener('dragging-changed',e=>{controls.enabled=!e.value;});
 const pivotH=new THREE.Object3D();scene.add(pivotH);
 /* move the origin of an object without moving its geometry: holder goes to the new world point, root takes the inverse */
@@ -246,6 +247,7 @@ function removeObj(id){
   renderObjList&&renderObjList();refreshInspector&&refreshInspector();bump();markDirty();
 }
 function selectObj(id){
+  if(id!=null&&LGT.sel)LGT.select(null);
   S.pivot=false;S.sel=id;const o=objById(id);if(o){lookSwitch(S.fxTarget,id);S.fxTarget=id;}
   try{surfRefresh();}catch(e){} // the look stays on the last picked object even after a tap on empty space
   if(tc.object&&(!o||tc.object!==o.holder))tc.detach();
@@ -755,7 +757,9 @@ canvas.addEventListener('pointerup',e=>{
   if(d>6||dt>400||tc.dragging)return;
   const r=canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),camera);
+  {const lp=LGT.pick(ray.ray.origin,ray.ray.direction);if(lp){LGT.select(lp.item,lp.part);return;}}
   const hits=ray.intersectObjects(S.objs.filter(o=>o.vis).map(o=>o.holder),true);
+  if(!hits.length&&LGT.sel){LGT.select(null);return;}
   if(hits.length){let n=hits[0].object;while(n&&n.userData.objId==null)n=n.parent;if(n)selectObj(n.userData.objId);}
   else if(S.sel!=null)selectObj(null);
 });
@@ -999,7 +1003,7 @@ function frame(ts){
     if(selBox)selBox.update();
     grid.visible=S.grid&&!S.exporting&&!S.walk;
     if(selBox)selBox.visible=!S.exporting&&S.sel!=null&&!S.walk;
-    tcHelper.visible=!S.exporting&&!S.walk&&!!(S.gizmo||S.pivot)&&S.sel!=null;
+    tcHelper.visible=!S.exporting&&!S.walk&&((!!(S.gizmo||S.pivot)&&S.sel!=null)||!!LGT.sel);LGT.show(!S.exporting&&!S.walk);LGT.frame();
     /* anything that changes the picture without a bump() (visualizers, physics, spin, walking, recording, auto mode, breathing reliefs) must also
        invalidate the cached look frame, otherwise the effect keeps showing the first baked frame */
     SURF.tick(t);MAT.tick(t);LGT.tick(t,dt);if(BLD)BLD.tick(dt);
@@ -1035,7 +1039,7 @@ function frame(ts){
       gl.viewport(0,0,canvas.width,canvas.height);N0.blit(cTex);
     }
     renderer.resetState();
-    if(!S.exporting&&stRec.state!=='recording'&&(tcHelper.visible||(selBox&&selBox.visible))){const ac=renderer.autoClear;renderer.setRenderTarget(null);renderer.autoClear=false;renderer.clearDepth();renderer.render(overlay,camera);renderer.autoClear=ac;renderer.resetState();}
+    if(!S.exporting&&stRec.state!=='recording'&&(tcHelper.visible||(selBox&&selBox.visible)||(LGT.gizmoOn()&&!S.walk))){const ac=renderer.autoClear;renderer.setRenderTarget(null);renderer.autoClear=false;renderer.clearDepth();renderer.render(overlay,camera);renderer.autoClear=ac;renderer.resetState();}
     if(stRec.state==='recording'||stRec.state==='arming')stRec.frame();
     frames++;errN=0;if(frames%15===0)updateFxNote();if(frames%6===0)apprWatch();
   }catch(e){
@@ -2118,31 +2122,45 @@ function buildScenePane(){
   inspEl=el('div');p.appendChild(inspEl);
   physHost=el('div');p.appendChild(physHost);
   autoPanel(p);
-  const s3=sec(p,'Stage');
-  sliderRow(s3,'Environment',()=>S.env,v=>{S.env=v;scene.environmentIntensity=v;hemi.intensity=.2+v*.7;bump();},0,2,.05);
-  sliderRow(s3,'Key light',()=>key.intensity,v=>{key.intensity=v;bump();},0,6,.1);
+  LGT.summary(p,{el,sec});
+  const sE=sec(p,'Environment');
+  sE.appendChild(el('div','note','The light that comes from all around: reflections and soft fill. Pick an HDRI in Material, or keep the studio room.'));
+  sliderRow(sE,'Strength',()=>S.env,v=>{S.env=v;scene.environmentIntensity=v;hemi.intensity=.2+v*.7;bump();LGT.refreshSummary();},0,2,.05);
+  sliderRow(sE,'Rotation',()=>S.envRot||0,v=>{S.envRot=v;scene.environmentRotation.y=v*Math.PI/180;bump();},0,360,1,v=>Math.round(v)+'°');
   const bgrow=el('div','row');bgrow.innerHTML='<label>Background</label><input type="color" value="#0b0b0c" style="width:100%;height:28px;border:1px solid var(--line);background:none;padding:0"><output></output>';
-  bgrow.querySelector('input').addEventListener('input',e=>{S.bg=e.target.value;bump();});s3.appendChild(bgrow);
+  bgrow.querySelector('input').addEventListener('input',e=>{S.bg=e.target.value;bump();});sE.appendChild(bgrow);
+  const sK=sec(p,'Studio key light');
+  sK.appendChild(el('div','note','The one default light. Sun and sky takes it over while it is on.'));
+  sliderRow(sK,'Strength',()=>key.intensity,v=>{key.intensity=v;bump();LGT.refreshSummary();},0,6,.1);
+  sliderRow(sK,'Angle',()=>S.lightAz??45,v=>{S.lightAz=v;const r=Math.hypot(key.position.x,key.position.z)||4,a=v*Math.PI/180;key.position.x=Math.cos(a)*r;key.position.z=Math.sin(a)*r;bump();},0,360,1,v=>Math.round(v)+'°');
+  sliderRow(sK,'Height',()=>S.lightEl??50,v=>{S.lightEl=v;key.position.y=2+v/100*8;bump();},0,100,1,v=>Math.round(v)+'%');
+  const s3=sec(p,'Stage');
   const sg=el('div','chips');
-  const tgc=(label,on,fn)=>{const b=el('button','chip',label);b.setAttribute('aria-pressed',on);b.addEventListener('click',()=>{on=!on;b.setAttribute('aria-pressed',on);fn(on);});sg.appendChild(b);};
+  const tgc=(label,on,fn)=>{const b=el('button','chip',label);b.setAttribute('aria-pressed',on);b.addEventListener('click',()=>{on=!on;b.setAttribute('aria-pressed',on);fn(on);LGT.refreshSummary();});sg.appendChild(b);};
   tgc('Ground plane',false,v=>api.run({cmd:'environment',ground:v?{color:'#8a8d82',size:60}:false}));
   tgc('Shadows',!!S.shadows,v=>api.run({cmd:'environment',shadows:v}));
   tgc('Grid',true,v=>api.run({cmd:'environment',grid:v}));
   s3.appendChild(sg);
-  sliderRow(s3,'Light angle',()=>S.lightAz??45,v=>{S.lightAz=v;const r=Math.hypot(key.position.x,key.position.z)||4,a=v*Math.PI/180;key.position.x=Math.cos(a)*r;key.position.z=Math.sin(a)*r;bump();},0,360,1,v=>Math.round(v)+'°');
-  sliderRow(s3,'Light height',()=>S.lightEl??50,v=>{S.lightEl=v;key.position.y=2+v/100*8;bump();},0,100,1,v=>Math.round(v)+'%');
   chipRow(s3,[['.5','Draft'],['.8','Normal'],['1','High']],v=>String(S.q)===v,v=>{S.q=parseFloat(v);needResize=true;});
-  LGT.pane(p,{sliderRow,chipRow,btn,el,sec,toast});
+  LGT.pane(p,{sliderRow,chipRow,btn,el,sec,toast});LGT.setListHook(()=>{try{renderObjList();}catch(e){}});
 }
 function renderObjList(){
   if(!objListEl)return;objListEl.innerHTML='';
-  if(!S.objs.length){objListEl.appendChild(el('div','note','Nothing in the scene yet.'));return;}
+  if(!S.objs.length&&!LGT.rig.length){objListEl.appendChild(el('div','note','Nothing in the scene yet.'));return;}
   S.objs.slice().reverse().forEach(o=>{
     const r=el('div','orow');r.setAttribute('aria-selected',o.id===S.sel);
     const eye=el('button','',o.vis?'◉':'○');eye.title='Show / hide';eye.addEventListener('click',()=>{o.vis=!o.vis;o.holder.visible=o.vis;renderObjList();bump();});
     const nm=el('button','nm',o.name);nm.addEventListener('click',()=>selectObj(o.id));
     const bd=el('span','badge',o.kind);
     const del=el('button','','×');del.title='Delete';del.addEventListener('click',()=>removeObj(o.id));
+    r.append(eye,nm,bd,del);objListEl.appendChild(r);
+  });
+  LGT.rig.slice().reverse().forEach(it=>{
+    const r=el('div','orow');r.setAttribute('aria-selected',LGT.sel===it);
+    const eye=el('button','',it.on===false?'○':'◉');eye.title='Light on / off';eye.addEventListener('click',()=>{LGT.toggle(it);try{markDirty();setTimeout(uPush,0);}catch(e){}});
+    const nm=el('button','nm',it.name);nm.addEventListener('click',()=>LGT.select(LGT.sel===it?null:it));
+    const bd=el('span','badge','light');
+    const del=el('button','','×');del.title='Delete light';del.addEventListener('click',()=>{LGT.remove(it);try{markDirty();setTimeout(uPush,0);}catch(e){}});
     r.append(eye,nm,bd,del);objListEl.appendChild(r);
   });
 }
@@ -2560,7 +2578,7 @@ async function projectFiles(){
   curO=null;if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.ltex)continue;
     it.ltex={};for(const [slot,d] of Object.entries(o.ltex)){try{const b=new Uint8Array(await (await fetch(d.url)).arrayBuffer()),f='lt'+it.oid+'_'+slot+'.png';files[f]=b;it.ltex[slot]={name:d.name,rep:d.rep,file:f};}catch(e){console.warn('lab texture save',e);}}}
   if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.paint)continue;try{const r=await MS.paintFiles(o,'pt'+it.oid);if(r){it.paint={meta:r.meta,refs:r.refs};Object.assign(files,r.files);}}catch(e){console.warn('paint save',e);}}
-  const pj={n0ise:'studio',v:1,items,skipped,view:{view:S.view,bg:S.bg,env:S.env,grid:S.grid,fx:S.fx,mask:S.mask},engine:S.engine,light:LGT.state(),sky:{look:SKY.look||null,stack:SKY.stack||null},pseudo:{light:{look:LIGHTO.look||null,stack:LIGHTO.stack||null},ground:{look:GROUNDO.look||null,stack:GROUNDO.stack||null}},cam:{p:camera.position.toArray(),t:controls.target.toArray()}};
+  const pj={n0ise:'studio',v:1,items,skipped,view:{view:S.view,bg:S.bg,env:S.env,envRot:S.envRot||0,grid:S.grid,fx:S.fx,mask:S.mask},engine:S.engine,light:LGT.state(),sky:{look:SKY.look||null,stack:SKY.stack||null},pseudo:{light:{look:LIGHTO.look||null,stack:LIGHTO.stack||null},ground:{look:GROUNDO.look||null,stack:GROUNDO.stack||null}},cam:{p:camera.position.toArray(),t:controls.target.toArray()}};
   if(worldSeen&&NW){try{NW.lightsCache=(await api.run({cmd:'scene'})).lights;}catch(e){}pj.world=NW.exportDoc().doc;}
   files['project.json']=new TextEncoder().encode(JSON.stringify(pj));
   return {files,skipped,count:items.length+(worldSeen?1:0)};
@@ -2676,9 +2694,9 @@ async function loadProject(u8){
   }
   if(S.rest)leaveRest();
   if(pj.world&&NW&&!SAFE_MODE){try{await api.run({cmd:'light',op:'clear'});const v=validateWorld(pj.world);if(v.ok)await NW.build(v.doc,{replace:false});else toast('The world inside this project couldn’t be read: '+(v.report.errors[0]||{}).msg,6000);}catch(e){toast('The world inside this project couldn’t be built: '+e.message,6000);}}
-  const v=pj.view||{};if(v.view)S.view=v.view;if(v.bg)S.bg=v.bg;if(typeof v.env==='number'){S.env=v.env;scene.environmentIntensity=v.env;}if(v.mask)Object.assign(S.mask,v.mask);if(typeof v.fx==='boolean')S.fx=v.fx;if(typeof v.grid==='boolean')S.grid=v.grid;
+  const v=pj.view||{};if(v.view)S.view=v.view;if(v.bg)S.bg=v.bg;if(typeof v.env==='number'){S.env=v.env;scene.environmentIntensity=v.env;}if(typeof v.envRot==='number'){S.envRot=v.envRot;scene.environmentRotation.y=v.envRot*Math.PI/180;}else{S.envRot=0;scene.environmentRotation.y=0;}if(v.mask)Object.assign(S.mask,v.mask);if(typeof v.fx==='boolean')S.fx=v.fx;if(typeof v.grid==='boolean')S.grid=v.grid;
   if(pj.cam){camera.position.fromArray(pj.cam.p);controls.target.fromArray(pj.cam.t);controls.update();S.needFrame=false;}
-  if(pj.light)await LGT.restoreState(pj.light);
+  if(pj.light)await LGT.restoreState(pj.light,pj.cam&&pj.cam.t);
   delete SKY.look;delete SKY.stack;if(pj.sky){if(pj.sky.look)SKY.look=pj.sky.look;if(pj.sky.stack)SKY.stack=pj.sky.stack;}
   [LIGHTO,GROUNDO].forEach(po=>{delete po.look;delete po.stack;const d=pj.pseudo&&pj.pseudo[po.id];if(d){if(d.look)po.look=d.look;if(d.stack)po.stack=d.stack;}});
   applyView();renderObjList&&renderObjList();refreshInspector&&refreshInspector();bump();
@@ -2708,12 +2726,12 @@ function uApply(js){
   try{const d=JSON.parse(js);
     {const keep=new Set(d.objs.map(o=>o.id));S.objs.filter(o=>!keep.has(o.id)).forEach(o=>{removeObj(o.id);try{window.__bool&&window.__bool.restoreOriginals(o.id);}catch(e){}});}
     for(const od of d.objs){const o=objById(od.id);if(o)DOC.applyObject(o,od);}
-    DOC.applyStage(d.stage,{env:v=>{scene.environmentIntensity=v;hemi.intensity=.2+v*.7;}});
+    DOC.applyStage(d.stage,{env:v=>{scene.environmentIntensity=v;hemi.intensity=.2+v*.7;},envRot:v=>{S.envRot=v;scene.environmentRotation.y=v*Math.PI/180;}});
     const so=objById(S.sel);if(so)apprLoad(so);
     renderObjList&&renderObjList();refreshInspector&&refreshInspector();try{surfRefresh();}catch(e){}bump();}
   finally{UH.busy=false;UH.last=uSnap();}
 }
-function uPush(){if(UH.busy||S.tab==='world'||!S.objs.length)return;const n=uSnap();
+function uPush(){if(UH.busy||S.tab==='world'||(!S.objs.length&&!LGT.rig.length))return;const n=uSnap();
   if(UH.last!=null){const was=JSON.parse(UH.last).objs.map(d=>d.id),now=S.objs.map(o=>o.id);
     /* objects were added: that step can be undone (the added objects are removed again). Removals still just reset the baseline. */
     if(was.join()!==now.join()){if(now.length>was.length&&was.every(i=>now.includes(i))){UH.u.push(UH.last);if(UH.u.length>50)UH.u.shift();UH.r.length=0;}UH.last=n;return;}}
