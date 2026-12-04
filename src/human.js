@@ -69,6 +69,9 @@ export const EXPRESSIONS={Neutral:{},Smile:{'mouth-corner-puller':1,'mouth-eleva
 export async function createHuman(c){
   const {THREE,base='assets/human/'}=c;
   const man=await (await fetch(base+'human.json')).json();
+  /* left and right versions of every limb morph (id@L, id@R): the data already has the sided targets, the unified entries just drive both. Hidden from the generic morph list. */
+  for(const d of [...man.detail]){const L=d.files.filter(f=>/\/l-/.test(f[0])),R=d.files.filter(f=>/\/r-/.test(f[0]));
+    if(L.length&&R.length){man.detail.push({...d,id:d.id+'@L',name:d.name+'@L',files:L,hidden:true,side:'L',of:d.id},{...d,id:d.id+'@R',name:d.name+'@R',files:R,hidden:true,side:'R',of:d.id});}}
   const bin=await (await fetch(base+'human.bin')).arrayBuffer();
   const baseP=new Float32Array(bin,man.base,man.nv*3),vmap=new Uint16Array(bin,man.vmap,man.n),uv=new Float32Array(bin,man.uv,man.n*2),idx=new Uint16Array(bin,man.idx,man.nIdx),skinI=new Uint8Array(bin,man.skinI,man.n*4),skinW=new Uint8Array(bin,man.skinW,man.n*4);
   const lib=await (await fetch(base+'library.json')).json();
