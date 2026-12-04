@@ -24,7 +24,7 @@ let pass = 0; const ok = (c,m) => { assert.ok(c,m); console.log('PASS '+m); pass
   const txt = await p.evaluate(() => document.getElementById('pane_garm').innerText);
   ok(/Chest width/.test(txt) && /Body length/.test(txt) && /Shoulder width/.test(txt) && /Sleeve length/.test(txt) && /Lay the tee flat/.test(txt),'four finished measurements with where to measure');
   ok(/This body, around the chest/.test(txt) && /This tee, around the chest/.test(txt),'body and garment measurements are shown separately, with the fit');
-  ok(/not an exact copy/.test(txt) && /Fabric simulation is not part of this version/.test(txt),'it says what four measurements give and that there is no cloth simulation');
+  ok(/not an exact copy/.test(txt) && /cloth solver/.test(txt) && /drapes again whenever you change the pose/.test(txt) && /does not collide with itself/.test(txt),'it says what four measurements give, that a cloth solver drapes the tee, and what the solver does not do');
   ok(await p.evaluate(() => { const g = window.__studio.GARM; return g.mesh && g.mesh.isSkinnedMesh && g.mesh.skeleton === g.human.skeleton; }),'the garment is a separate skinned mesh on the character skeleton');
   /* measurements drive pattern and mesh: type the tee you own, make it oversized */
   await p.evaluate(() => { const set = (k,v) => { const i = document.getElementById('gm_'+k); i.value = v; i.dispatchEvent(new Event('change')); }; set('chest',62); set('length',74); set('shoulder',52); set('sleeve',24); });

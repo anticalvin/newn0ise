@@ -8,6 +8,7 @@
 
    Units: pattern in centimetres (x across, y up from the hem, origin at the hem centre), 3D in metres. */
 
+import {normalizeFabric} from './fabric.js';
 export const TEE_VERSION=1;
 export const TEE_FIELDS=[
   {k:'chest',l:'Chest width',u:'cm',min:30,max:90,def:52,how:'Lay the tee flat. Measure straight across, from one underarm seam to the other. Not doubled.'},
@@ -101,25 +102,55 @@ export const atlasUV=(L,id,x,y)=>{const [cx,cy]=atlasXY(L,id,x,y);return [cx/L.s
 /* ---- print layers ----
    A print is {id,name,piece,x,y,w,rot,opacity,blend,flip,asset}: x,y are the centre in the panel's own centimetres, w the width in cm.
    It is drawn clipped to its panel's outline, so it cannot reach skin, another panel or another garment. */
-export function normalizePrint(p,pieceIds=Object.values(PIECES)){
-  return {id:String(p.id||('p'+Math.random().toString(36).slice(2,8))),name:String(p.name||'Graphic').slice(0,60),piece:pieceIds.includes(p.piece)?p.piece:PIECES.front,
-    x:num(p.x,0),y:num(p.y,0),w:clamp(num(p.w,15),1,120),rot:((num(p.rot,0)%360)+360)%360,opacity:clamp(num(p.opacity,1),0,1),blend:BLENDS[p.blend]?p.blend:'normal',flip:!!p.flip,asset:String(p.asset||'')};
+export const PRINT_FONTS={sans:{l:'Sans',css:'"Helvetica Neue",Helvetica,Arial,sans-serif'},serif:{l:'Serif',css:'Georgia,"Times New Roman",serif'},mono:{l:'Mono',css:'ui-monospace,"SF Mono",Menlo,Consolas,monospace'},
+  display:{l:'Heavy',css:'Impact,"Arial Black","Helvetica Neue",sans-serif'},script:{l:'Script',css:'"Snell Roundhand","Brush Script MT","Segoe Script",cursive'}};
+export const FINISHES={matte:{l:'Matte',rough:.92},soft:{l:'Soft ink',rough:.7},gloss:{l:'Plastisol',rough:.3}};
+export const MAX_TEXT=240;
+/* typed text is a print too: {text:{s,font,weight,italic,color,align,lh,track}}; the pixels are generated, never stored, so the words stay editable */
+export function normalizeText(t){
+  if(!t||typeof t!=='object')return null;
+  return {s:String(t.s==null?'':t.s).replace(/\r/g,'').slice(0,MAX_TEXT),font:PRINT_FONTS[t.font]?t.font:'sans',weight:t.weight===400?400:700,italic:!!t.italic,
+    color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:'#111111',align:['left','center','right'].includes(t.align)?t.align:'center',lh:clamp(num(t.lh,1.1),.8,2),track:clamp(num(t.track,0),-.05,.4)};
 }
-export function drawAtlas(ctx,d,L,{fabric,prints=[],images={}}={}){
-  const S=L.size;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,S,S);
-  const fab=fabric||{};
+export function renderTextImage(t,px=96){
+  const tx=normalizeText(t),lines=(tx.s||' ').split('\n'),font=`${tx.italic?'italic ':''}${tx.weight} ${px}px ${PRINT_FONTS[tx.font].css}`;
+  const m=document.createElement('canvas').getContext('2d');m.font=font;
+  if('letterSpacing' in m)m.letterSpacing=(tx.track*px)+'px';
+  const widths=lines.map(l=>m.measureText(l).width),W=Math.max(8,Math.ceil(Math.max(...widths)+px*.3)),lh=px*tx.lh,Hh=Math.ceil(lh*lines.length+px*.35);
+  const cv=document.createElement('canvas');cv.width=Math.min(4096,W);cv.height=Math.min(4096,Hh);const g=cv.getContext('2d');
+  g.font=font;if('letterSpacing' in g)g.letterSpacing=(tx.track*px)+'px';g.fillStyle=tx.color;g.textBaseline='middle';
+  lines.forEach((l,i)=>{const w=widths[i],x=tx.align==='left'?px*.15:tx.align==='right'?cv.width-px*.15-w:(cv.width-w)/2;g.fillText(l,x,px*.18+lh*(i+.5));});
+  return cv;
+}
+export function normalizePrint(p,pieceIds=Object.values(PIECES)){
+  const text=normalizeText(p.text);
+  return {id:String(p.id||('p'+Math.random().toString(36).slice(2,8))),name:String(p.name||(text?(text.s.split('\n')[0]||'Text').slice(0,24):'Graphic')).slice(0,60),piece:pieceIds.includes(p.piece)?p.piece:PIECES.front,
+    x:num(p.x,0),y:num(p.y,0),w:clamp(num(p.w,15),1,120),rot:((num(p.rot,0)%360)+360)%360,opacity:clamp(num(p.opacity,1),0,1),blend:BLENDS[p.blend]?p.blend:'normal',flip:!!p.flip,
+    finish:FINISHES[p.finish]?p.finish:'matte',asset:text?'':String(p.asset||''),...(text?{text}:{})};
+}
+const sil=new WeakMap();
+/* the print's silhouette in one grey, used for the ink-finish roughness map */
+function silhouette(img,gray){let m=sil.get(img);if(!m)sil.set(img,m=new Map());let c=m.get(gray);if(c)return c;
+  const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle=`rgb(${gray},${gray},${gray})`;g.fillRect(0,0,w,h);m.set(gray,c);return c;}
+/* ctx = colour atlas; rctx (optional) = roughness atlas: the fabric's roughness everywhere, the print's own finish under each print */
+export function drawAtlas(ctx,d,L,{fabric,prints=[],images={},rctx=null}={}){
+  const S=L.size,fab=normalizeFabric(fabric),baseGray=Math.round(fab.rough*255);
+  for(const c of rctx?[ctx,rctx]:[ctx]){c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,S,S);}
+  /* the whole sheet starts as fabric colour, so texture filtering at a panel edge never blends in transparent black */
+  ctx.fillStyle=fab.color;ctx.fillRect(0,0,S,S);
+  if(rctx){rctx.fillStyle=`rgb(${baseGray},${baseGray},${baseGray})`;rctx.fillRect(0,0,S,S);}
   for(const p of d.pieces){
-    ctx.save();ctx.beginPath();p.outline.forEach((q,i)=>{const [cx,cy]=atlasXY(L,p.id,q[0],q[1]);i?ctx.lineTo(cx,cy):ctx.moveTo(cx,cy);});ctx.closePath();
-    ctx.fillStyle=fab.color||'#e8e6e1';ctx.fill();
-    ctx.clip(); /* everything below is confined to this panel */
-    /* a seam allowance of base colour just outside the outline keeps the texture from bleeding at the edges */
-    for(const pr of prints){if(pr.piece!==p.id)continue;const img=images[pr.asset];if(!img)continue;
+    for(const c of rctx?[ctx,rctx]:[ctx]){c.save();c.beginPath();p.outline.forEach((q,i)=>{const [cx,cy]=atlasXY(L,p.id,q[0],q[1]);i?c.lineTo(cx,cy):c.moveTo(cx,cy);});c.closePath();
+      if(c===ctx){c.fillStyle=fab.color;c.fill();}c.clip();}  /* everything below is confined to this panel */
+    for(const pr of prints){if(pr.piece!==p.id)continue;const img=images[pr.asset||('t:'+pr.id)];if(!img)continue;
       const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;if(!iw||!ih)continue;
       const [cx,cy]=atlasXY(L,p.id,pr.x,pr.y),w=pr.w*L.px,h=w*ih/iw;
-      ctx.save();ctx.globalAlpha=pr.opacity;ctx.globalCompositeOperation=BLENDS[pr.blend]||'source-over';ctx.translate(cx,cy);ctx.rotate(-pr.rot*Math.PI/180);if(pr.flip)ctx.scale(-1,1);ctx.drawImage(img,-w/2,-h/2,w,h);ctx.restore();}
-    ctx.restore();
+      const draw=(c,src,blend,alpha)=>{c.save();c.globalAlpha=alpha;c.globalCompositeOperation=blend;c.translate(cx,cy);c.rotate(-pr.rot*Math.PI/180);if(pr.flip)c.scale(-1,1);c.drawImage(src,-w/2,-h/2,w,h);c.restore();};
+      draw(ctx,img,BLENDS[pr.blend]||'source-over',pr.opacity);
+      if(rctx)draw(rctx,silhouette(img,Math.round(FINISHES[pr.finish||'matte'].rough*255)),'source-over',pr.opacity);}
+    for(const c of rctx?[ctx,rctx]:[ctx])c.restore();
   }
-  ctx.restore();
+  for(const c of rctx?[ctx,rctx]:[ctx])c.restore();
 }
 /* is a point of the panel under a print? used to keep prints on their panel when they are placed or dragged */
 export function printCorners(pr,aspect){const w=pr.w,h=pr.w*aspect,c=Math.cos(pr.rot*Math.PI/180),s=Math.sin(pr.rot*Math.PI/180);
@@ -167,6 +198,25 @@ export function bodyProfile(THREE,H){
 /* garment/body ease summary used by the panel: the difference between a garment and a body measurement made visible */
 export function easeLabel(r){return r<1.0?'Tighter than the body':r<1.06?'Fitted':r<1.16?'Regular':r<1.3?'Relaxed':'Oversized';}
 
+/* skin: the 4 nearest body vertices, inverse distance, the body's own weights, so the garment moves with the same bones */
+export function skinTransfer(prof,pos){
+  const {P,SI,SW,n}=prof.raw,cell=.06,grid2=new Map(),key=(x,y,z)=>Math.floor(x/cell)+','+Math.floor(y/cell)+','+Math.floor(z/cell);
+  for(let i=0;i<n;i++){const k=key(P[i*3],P[i*3+1],P[i*3+2]);let l=grid2.get(k);if(!l)grid2.set(k,l=[]);l.push(i);}
+  const nv=pos.length/3,sidx=new Uint16Array(nv*4),swt=new Float32Array(nv*4);
+  for(let v=0;v<nv;v++){const x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2];let cand=[];
+    for(let r=1;r<=6&&cand.length<4;r++){cand=[];const cx=Math.floor(x/cell),cy=Math.floor(y/cell),cz=Math.floor(z/cell);
+      for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let c=-r;c<=r;c++){const l=grid2.get((cx+a)+','+(cy+b)+','+(cz+c));if(!l)continue;for(const i of l){const dx=P[i*3]-x,dy=P[i*3+1]-y,dz=P[i*3+2]-z;cand.push([i,dx*dx+dy*dy+dz*dz]);}}}
+    cand.sort((p,q)=>p[1]-q[1]);const acc=new Map();
+    for(const [i,d2] of cand.slice(0,4)){const k=1/(d2+1e-5);for(let j=0;j<4;j++){const w=SW[i*4+j]*k;if(w>0)acc.set(SI[i*4+j],(acc.get(SI[i*4+j])||0)+w);}}
+    const top=[...acc].sort((p,q)=>q[1]-p[1]).slice(0,4),t=top.reduce((s,e)=>s+e[1],0)||1;
+    for(let j=0;j<4;j++){const e=top[j];sidx[v*4+j]=e?e[0]:0;swt[v*4+j]=e?e[1]/t:(j===0?1:0);}}
+  return {sidx,swt};
+}
+/* each vertex's position in the flat pattern, in metres (from its atlas UV) and in centimetres on the second UV set */
+export function flatOfGeometry(layout,pieceOf,uv){const n=pieceOf.length,flat=new Float32Array(n*2);
+  for(let v=0;v<n;v++){const r=layout.rects[pieceOf[v]],cx=uv[v*2]*layout.size,cy=(1-uv[v*2+1])*layout.size;flat[v*2]=(cx/layout.px-r.ox)/100;flat[v*2+1]=(r.oy-cy/layout.px)/100;}
+  return flat;}
+
 /* ---- the fit: pattern -> 3D mesh on this body ---- */
 export function fitTee(THREE,H,draft,opts={}){
   const m=draft.measurements,prof=opts.profile||bodyProfile(THREE,H),warnings=[...draft.warnings],report={};
@@ -178,7 +228,7 @@ export function fitTee(THREE,H,draft,opts={}){
   if(rawK<KMIN){kC=KMIN;warnings.push({code:'tight',field:'chest',msg:'This tee is '+Math.round((bodyHalf-m.chest/100)*100)+' cm narrower across the chest than this body needs. It was NOT shrunk onto the body: it is drawn at the smallest size that does not sink into the skin. Make the chest wider or pick a smaller body.'});}
   const qSh=prof.at(y3(fr.yS)),shHalf=Math.abs(prof.joint.L[0]),kSh=Math.max(1.02,(m.shoulder/200)/Math.max(qSh.a,.05));
   const kHem=kC*m.hem/100,yAr3=y3(fr.yA),ySh3=y3(fr.yS);
-  report.ease=kC;report.rawEase=rawK;report.bodyChestPerimeter=bodyHalf*2;report.garmentChestPerimeter=m.chest*2/100;report.label=easeLabel(rawK);
+  report.pinY=ySh3-.001;report.ease=kC;report.rawEase=rawK;report.bodyChestPerimeter=bodyHalf*2;report.garmentChestPerimeter=m.chest*2/100;report.label=easeLabel(rawK);
   const ease=y=>{ if(y>=ySh3)return kSh; if(y>=yAr3)return kC+(kSh-kC)*(y-yAr3)/(ySh3-yAr3); const t=clamp((yAr3-y)/Math.max(yAr3-hemY,1e-6),0,1);return kC+(kHem-kC)*t; };
   const EXP=2/2.5,MARGIN=.004;
   const rRoot={L:Math.max(.05,prof.rArm('L',.02)),R:Math.max(.05,prof.rArm('R',.02))};
@@ -197,7 +247,9 @@ export function fitTee(THREE,H,draft,opts={}){
   const pos=[],uv=[],idx=[],pieceOf=[]; const V=new Map();
   const add=(pid,fx,fy,p3)=>{const u=atlasUV(L,pid,fx,fy);pos.push(p3[0],p3[1],p3[2]);uv.push(u[0],u[1]);pieceOf.push(pid);return pos.length/3-1;};
   /* front and back panels: rows are heights, columns run side to side; the neckline is cut by clamping rows onto the neck curve */
-  const rowsFor=s=>{const r=new Set([0,s.yA,s.yS,s.L]);const nr=44;for(let i=0;i<=nr;i++)r.add(s.L*i/nr);return [...r].sort((a,b)=>a-b);};
+  const rowsFor=s=>{const keys=[0,s.yA,s.yS,s.L],r=[...keys];const nr=44;
+    /* uniform rows, except those that would sit within 4 mm of a key row (slivers make a solver ill-conditioned and add nothing to the shape) */
+    for(let i=0;i<=nr;i++){const y=s.L*i/nr;if(keys.every(k=>Math.abs(k-y)>.4))r.push(y);}return r.sort((a,b)=>a-b);};
   const NC=36,grid={};
   for(const [face,pid,s] of [[1,PIECES.front,fr],[-1,PIECES.back,bk]]){
     const rows=rowsFor(s),G=[];
@@ -243,28 +295,18 @@ export function fitTee(THREE,H,draft,opts={}){
     for(let t=0;t<NT;t++){const a=rows[t][Mn-1],b=rows[t][0],c=rows[t+1][0],d=rows[t+1][Mn-1];idx.push(a,b,c,a,c,d);}
     sleeveInfo[side]={loop:Mn,s0,rc,cuffRadius:rc};
   }
-  /* skin: nearest body vertices, 4 nearest, inverse distance; the body's own weights, so the garment moves with the same bones */
-  const {P,SI,SW,n}=prof.raw,cell=.06,grid2=new Map(),key=(x,y,z)=>Math.floor(x/cell)+','+Math.floor(y/cell)+','+Math.floor(z/cell);
-  for(let i=0;i<n;i++){const k=key(P[i*3],P[i*3+1],P[i*3+2]);let l=grid2.get(k);if(!l)grid2.set(k,l=[]);l.push(i);}
-  const nv=pos.length/3,sidx=new Uint16Array(nv*4),swt=new Float32Array(nv*4);
-  for(let v=0;v<nv;v++){const x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2];let cand=[];
-    for(let r=1;r<=6&&cand.length<4;r++){cand=[];const cx=Math.floor(x/cell),cy=Math.floor(y/cell),cz=Math.floor(z/cell);
-      for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let c=-r;c<=r;c++){const l=grid2.get((cx+a)+','+(cy+b)+','+(cz+c));if(!l)continue;for(const i of l){const dx=P[i*3]-x,dy=P[i*3+1]-y,dz=P[i*3+2]-z;cand.push([i,dx*dx+dy*dy+dz*dz]);}}}
-    cand.sort((p,q)=>p[1]-q[1]);const acc=new Map();
-    for(const [i,d2] of cand.slice(0,4)){const k=1/(d2+1e-5);for(let j=0;j<4;j++){const w=SW[i*4+j]*k;if(w>0)acc.set(SI[i*4+j],(acc.get(SI[i*4+j])||0)+w);}}
-    const top=[...acc].sort((p,q)=>q[1]-p[1]).slice(0,4),t=top.reduce((s,e)=>s+e[1],0)||1;
-    for(let j=0;j<4;j++){const e=top[j];sidx[v*4+j]=e?e[0]:0;swt[v*4+j]=e?e[1]/t:(j===0?1:0);}}
+  const {sidx,swt}=skinTransfer(prof,pos);const nv=pos.length/3;
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(sidx,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(swt,4));
-  geo.setIndex(idx);geo.computeVertexNormals();geo.computeBoundingSphere();
+  geo.setAttribute('uv1',new THREE.Float32BufferAttribute(Float32Array.from({length:nv*2},(_,k)=>0),2));geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(sidx,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(swt,4));
+  geo.setIndex(idx);const flat=flatOfGeometry(L,pieceOf,uv);{const u1=geo.attributes.uv1.array;for(let v=0;v<nv;v++){u1[v*2]=flat[v*2]*100;u1[v*2+1]=flat[v*2+1]*100;}}geo.computeVertexNormals();geo.computeBoundingSphere();
   report.warnings=warnings;report.pieceOf=pieceOf;report.vertexCount=nv;report.triangleCount=idx.length/3;report.layout=L;report.sleeve=sleeveInfo;
-  return {geometry:geo,layout:L,pieceOfVertex:pieceOf,warnings,report,profile:prof};
+  return {geometry:geo,layout:L,pieceOfVertex:pieceOf,flat,warnings,report,profile:prof};
 }
 
 /* ---- project data ---- */
 export const GARMENT_FORMAT='n0ise-garment',MAX_PRINT_BYTES=4*1024*1024;
-export function garmentRecipe(g){return {format:GARMENT_FORMAT,version:TEE_VERSION,type:'tee',m:normalizeTee(g.m).m,fabric:{color:/^#[0-9a-f]{6}$/i.test(g.fabric&&g.fabric.color)?g.fabric.color:'#e8e6e1',rough:clamp(num(g.fabric&&g.fabric.rough,.85),0,1)},
+export function garmentRecipe(g){return {format:GARMENT_FORMAT,version:TEE_VERSION,type:'tee',m:normalizeTee(g.m).m,fabric:normalizeFabric(g.fabric),drape:g.drape!==false,
   prints:(g.prints||[]).map(p=>normalizePrint(p)),assets:Object.fromEntries(Object.entries(g.assets||{}).filter(([k,v])=>typeof v==='string'&&/^data:image\/(png|webp|jpeg);base64,/.test(v)&&v.length<MAX_PRINT_BYTES*1.4))};}
 export function validateRecipe(r){const errs=[];if(!r||r.format!==GARMENT_FORMAT)errs.push('Not an n0ise garment recipe.');else{if(r.type!=='tee')errs.push('Only the tee is supported in this version.');
   for(const p of r.prints||[]){if(p.asset&&!(r.assets&&r.assets[p.asset]))errs.push('A print points at a picture that is not in the file ('+p.asset+'); remote pictures are not loaded.');}}
