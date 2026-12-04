@@ -55,6 +55,8 @@ h3{margin:10px 0 2px;font:800 12px var(--lab);letter-spacing:.1em;text-transform
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 @media (min-width:860px){#panel{left:auto;right:16px;top:70px;bottom:16px;width:400px;max-height:none}#fhandle{display:none}#panel[data-lvl="0"] #fp,#panel[data-lvl="0"] #facts{display:flex}}
 @media (max-width:520px){#top h1{display:none}#top{justify-content:space-between}}
+#fsh{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translateX(-50%);z-index:8;padding:8px 16px;border-radius:16px;pointer-events:none;font-weight:800}#fsh[hidden],#fsring[hidden]{display:none}
+#fsring{position:fixed;left:0;top:0;width:56px;height:56px;border-radius:50%;border:2px solid var(--ac);box-shadow:0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.2);pointer-events:none;z-index:4}
 @media (prefers-reduced-motion:reduce){:root *{transition:none}}
 </style>
 <script src="touch-guard.js"></script></head>
@@ -79,6 +81,6 @@ h3{margin:10px 0 2px;font:800 12px var(--lab);letter-spacing:.1em;text-transform
 </div>
 <div id="fload" class="glass" role="status">Loading the character…</div>
 <div id="ft" class="glass" role="status" hidden></div>
-<script type="module" src="assets/figure.js?v=ab887937"></script>
+<script type="module" src="assets/figure.js?v=d54162be"></script>
 </body>
 </html>
