@@ -12,7 +12,7 @@ const near = (a,b,e=.02) => Math.abs(a-b) < e;
 (async () => {
   const browser = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
   const run = async (name,vp,fn) => { const ctx = await browser.newContext({viewport:vp,deviceScaleFactor:1,hasTouch:false}), p = await ctx.newPage(), errs = []; p.setDefaultTimeout(90000);
-    p.on('pageerror',e => errs.push(String(e))); await p.goto(base+'character.html'); await p.waitForFunction(() => window.__hum,null,{timeout:90000}); await p.waitForTimeout(2500);
+    p.on('pageerror',e => errs.push(String(e))); await p.addInitScript(() => { try { localStorage.setItem('n0.hairmode','cards'); } catch (e) {} }); /* sculpt checks time camera moves; hair strands are tested in strand-hair.cjs */ await p.goto(base+'character.html'); await p.waitForFunction(() => window.__hum,null,{timeout:90000}); await p.waitForTimeout(2500);
     console.log('--- '+name); await fn(p); ok(errs.length === 0,name+': no page errors'+(errs.length?' '+errs[0]:'')); await ctx.close(); };
   const D = (p,id) => p.evaluate(id => window.__hum.S.detail[id] || 0,id);
   const screen = (p,region) => p.evaluate(region => { const FS = window.__fs, {camera} = window.__r, r = FS.regions.find(x => x.id === region), t = FS.regionPoint(r).clone().project(camera), cv = document.getElementById('fc').getBoundingClientRect(); return {x:(t.x*.5+.5)*cv.width,y:(-t.y*.5+.5)*cv.height,panelTop:document.getElementById('panel').getBoundingClientRect().top}; },region);

@@ -10,6 +10,9 @@ import {createGamepad} from './gamepad.js';
 import {initPen} from './pen.js';
 import {createExperimental} from './experimental.js';
 import {createFaceSculpt} from './facesculpt.js';
+import {createWear,EASE} from './wear.js';
+import {createStrands} from './strands.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
 const $=s=>document.querySelector(s);
@@ -33,27 +36,43 @@ const envRoom=scene.environment,envSky=pm.fromScene(sky,.02).texture;
    Both follow the head, so they work on any height. Positions are offsets from the eye midpoint in metres. */
 RectAreaLightUniformsLib.init();
 const soft=new THREE.RectAreaLight(0xfff1e4,0,1.1,1.1);scene.add(soft);scene.add(key.target);
+const strip=new THREE.RectAreaLight(0xcfe0ff,0,.3,1.5);scene.add(strip); /* tall cool strip: Cinematic only, gives eyes a second, rectangular catchlight */
+/* Quality tiers. Low: the previous plain look. High: pores, scattering, parallax eyes, one soft area light. Cinematic: 1024 px skin tile, studio HDRI, strip light, 2048 shadows.
+   Desktop defaults to Cinematic, phones and tablets to High. Heavy features are not enabled on touch devices unless the user picks them. */
+const touchy=matchMedia('(pointer:coarse)').matches||innerWidth<860;
+let TIER=localStorage.getItem('n0.figtier');if(!['Low','High','Cinematic'].includes(TIER))TIER=touchy?'High':'Cinematic';
+/* CC0 studio HDRI from Poly Haven (studio_small_09, 1k), fetched on demand in the Cinematic tier. Offline or blocked: the built-in room environment stays and the tier still works. */
+let envHdr=null,hdrState='idle';
+async function loadStudioHdri(){if(envHdr||hdrState==='loading'||hdrState==='failed')return;hdrState='loading';
+  try{const f=await (await fetch('https://api.polyhaven.com/files/studio_small_09')).json(),u=f.hdri&&f.hdri['1k']&&f.hdri['1k'].hdr&&f.hdri['1k'].hdr.url;if(!u)throw new Error('no 1k hdr');
+    const t=await new RGBELoader().loadAsync(u);t.mapping=THREE.EquirectangularReflectionMapping;envHdr=pm.fromEquirectangular(t).texture;t.dispose();hdrState='ready';setLight(lightName);}
+  catch(e){hdrState='failed';console.warn('studio HDRI unavailable, keeping the room environment:',e&&e.message||e);}}
 const LIGHTS={Studio:{env:envRoom,ei:.55,key:2.6,rim:1.6,fill:.5},Softbox:{env:envRoom,ei:1.15,key:.9,rim:.5,fill:.4},Outdoor:{env:envSky,ei:1.0,key:2.2,rim:.4,fill:.2},
-  Portrait:{env:envRoom,ei:.5,key:1.7,rim:2.4,fill:.35,soft:11,kp:[1.15,.55,1.7],sp:[-.95,.35,1.6],rp:[-1.3,.5,-1.7],fp:[1.4,-.1,1.6],tm:THREE.NeutralToneMapping,ex:1.25,bg:[0x161617,0x232325],head:true},
-  Grazing:{env:envRoom,ei:.14,key:3.2,rim:.0,fill:.05,soft:0,kp:[2.2,.15,.55],rp:[-1.3,.5,-1.7],fp:[-1.4,0,1.6],tm:THREE.NeutralToneMapping,ex:1.3,bg:[0x101011,0x1b1b1d],head:true}};
+  Portrait:{env:envRoom,hdr:1,ei:.5,key:1.7,rim:2.4,fill:.35,soft:11,kp:[1.15,.55,1.7],sp:[-.95,.35,1.6],strip:[1.5,.2,-.6,3],rp:[-1.3,.5,-1.7],fp:[1.4,-.1,1.6],tm:THREE.NeutralToneMapping,ex:1.25,bg:[0x161617,0x232325],head:true},
+  Grazing:{env:envRoom,hdr:1,ei:.14,key:3.2,rim:.0,fill:.05,soft:0,kp:[2.2,.15,.55],rp:[-1.3,.5,-1.7],fp:[-1.4,0,1.6],tm:THREE.NeutralToneMapping,ex:1.3,bg:[0x101011,0x1b1b1d],head:true}};
 let lightName='Portrait';try{const l=localStorage.getItem('n0.figlight');if(LIGHTS[l])lightName=l;}catch(e){}
 const tmDefault=THREE.ACESFilmicToneMapping;
 function rigHead(){const L=LIGHTS[lightName];if(!L||!L.head||!H)return;const a=H.root.getObjectByName('Eye.L'),b=H.root.getObjectByName('Eye.R');if(!a||!b)return;const p=a.getWorldPosition(new THREE.Vector3()).add(b.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);
   if(rigHead.k!==lightName||rigHead.y!==p.y){rigHead.k=lightName;rigHead.y=p.y;
-  key.position.set(p.x+L.kp[0],p.y+L.kp[1],p.z+L.kp[2]);key.target.position.set(p.x,p.y-.25,p.z);key.target.updateMatrixWorld();Object.assign(key.shadow.camera,{left:-.8,right:.8,top:.8,bottom:-.8,near:.3,far:7});key.shadow.camera.updateProjectionMatrix();key.shadow.mapSize.set(2048,2048);
+  key.position.set(p.x+L.kp[0],p.y+L.kp[1],p.z+L.kp[2]);key.target.position.set(p.x,p.y-.25,p.z);key.target.updateMatrixWorld();Object.assign(key.shadow.camera,{left:-.8,right:.8,top:.8,bottom:-.8,near:.3,far:7});key.shadow.camera.updateProjectionMatrix();key.shadow.mapSize.set(TIER==='Cinematic'?2048:1024,TIER==='Cinematic'?2048:1024);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null;}
   if(L.sp)soft.position.set(p.x+L.sp[0],p.y+L.sp[1],p.z+L.sp[2]);soft.lookAt(p.x,p.y-.05,p.z);
+  if(L.strip){strip.position.set(p.x+L.strip[0],p.y+L.strip[1],p.z+L.strip[2]);strip.lookAt(p.x,p.y-.05,p.z);}
   rim.position.set(p.x+L.rp[0],p.y+L.rp[1],p.z+L.rp[2]);fill.position.set(p.x+L.fp[0],p.y+L.fp[1],p.z+L.fp[2]);bump();}}
-function setLight(n){const L=LIGHTS[n];if(!L)return;lightName=n;try{localStorage.setItem('n0.figlight',n);}catch(e){}scene.environment=L.env;scene.environmentIntensity=L.ei;key.intensity=L.key;rim.intensity=L.rim;fill.intensity=L.fill;soft.intensity=L.soft||0;
+function setLight(n){const L=LIGHTS[n];if(!L)return;lightName=n;try{localStorage.setItem('n0.figlight',n);}catch(e){}scene.environment=(L.hdr&&TIER==='Cinematic'&&envHdr)||L.env;scene.environmentIntensity=L.ei*((L.hdr&&TIER==='Cinematic'&&envHdr)?1.5:1);key.intensity=L.key;rim.intensity=L.rim;fill.intensity=L.fill;soft.intensity=L.soft||0;strip.intensity=TIER==='Cinematic'?(L.strip?L.strip[3]:0):0;
   renderer.toneMapping=L.tm||tmDefault;renderer.toneMappingExposure=L.ex||1;
   if(L.bg){BGS.Portrait=L.bg;if(bgName==='Dark'||bgName==='Portrait')bgName='Portrait';}else if(bgName==='Portrait')bgName='Dark';
   if(!L.head){key.position.set(2.5,4,3.5);key.target.position.set(0,0,0);key.target.updateMatrixWorld();Object.assign(key.shadow.camera,{left:-1.5,right:1.5,top:2.4,bottom:-.5});key.shadow.camera.updateProjectionMatrix();rim.position.set(-3,2.5,-3);fill.position.set(-3,1,3);}
   rigHead.k=null;rigHead();theme();bump();}
+function applyTier(t){TIER=t;try{localStorage.setItem('n0.figtier',t);}catch(e){}if(H)H.setTier(t);if(typeof ST!=='undefined'&&ST)ST.setTier(t);renderer.setPixelRatio(Math.min(t==='Low'?1.5:2,devicePixelRatio));if(t==='Cinematic')loadStudioHdri();setLight(lightName);if(typeof size==='function')size();bump();}
+/* pupils follow the light: brighter scenes close them a little, dim ones open them */
+let pupilK=1;function pupilTick(){if(!H||!H.setPupilScale)return;const L=LIGHTS[lightName]||{},lvl=(L.key||0)*.45+(L.soft||0)*.04+scene.environmentIntensity*.9+exposureBoost();const tgt=Math.max(.72,Math.min(1.2,1.3-lvl*.16));if(Math.abs(tgt-pupilK)>.002){pupilK+=(tgt-pupilK)*.06;H.setPupilScale(pupilK);bump();}}
+function exposureBoost(){return Math.max(0,renderer.toneMappingExposure-1)*.8;}
 let dirty=2;const bump=()=>{dirty=3;};controls.addEventListener('change',bump);
 
 function toast(m,ms=2400){const t=$('#ft');t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,ms);}
 let H=null,EXP=null,expLast=0;
 const KEY='n0.human';
-let FS=null; /* Face Sculpt borrows a neutral stance; what is saved and undone must be the user's own pose and expression */
+let FS=null,WR=null,ST=null; /* Face Sculpt borrows a neutral stance; what is saved and undone must be the user's own pose and expression */
 const cur=()=>FS&&FS.on?FS.persisted():H.S;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cur()));}catch(e){}publishCore();};
 /* the character you are editing is the one Core and FIRST LIGHT use, unless you turn that off. It is only published when it passes the rig check, so a broken look never reaches the game. */
@@ -65,7 +84,7 @@ const U={u:[],r:[],pend:false,hold:false};
 function touch(){if(U.pend)return;U.pend=true;U.u.push(JSON.stringify(cur()));if(U.u.length>60)U.u.shift();U.r.length=0;if(!U.hold)setTimeout(()=>U.pend=false,700);}
 /* a gesture (drag, key press, typed value) is exactly one undo step, however long it lasts */
 const edit={begin(){U.hold=true;U.pend=false;touch();},end(){U.hold=false;U.pend=false;}};
-async function restore(js){const wasOn=FS&&FS.on,sv=wasOn?FS.state.saved:null,o=JSON.parse(js);if(wasOn){sv.pose=o.pose;sv.expr=o.expr||{};o.pose='A-pose';o.expr={};}H.load(o);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();show(tab,true);save();bump();}
+async function restore(js){const wasOn=FS&&FS.on,sv=wasOn?FS.state.saved:null,o=JSON.parse(js);if(wasOn){sv.pose=o.pose;sv.expr=o.expr||{};o.pose='A-pose';o.expr={};}H.load(o);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();WR&&WR.refresh();show(tab,true);save();bump();}
 async function undo(){if(!U.u.length){toast('Nothing to undo.');return;}U.r.push(JSON.stringify(cur()));await restore(U.u.pop());}
 async function redo(){if(!U.r.length){toast('Nothing to redo.');return;}U.u.push(JSON.stringify(cur()));await restore(U.r.pop());}
 
@@ -219,6 +238,15 @@ const TABS=[
         if(slot==='top'){so('Sleeve length','sleeve',1.2,4.15);so('Hem height','hem',.9,3.6);so('Neckline','neck',4.8,6);}else{so('Leg length','hem',-8.2,-1.2);so('Waist','rise',.4,2.2);}
         slider(p,'Fit',()=>L.fit??(slot==='top'?.05:.035),v=>{L.fit=v;},0,1,null,{def:slot==='top'?.05:.035,after:()=>{refit();}});}};
     lay('top',STYLE.top,TOP_DEFAULTS,'Top');lay('bottom',STYLE.bottom,BOTTOM_DEFAULTS,'Bottom');
+    head(p,'Cloth tee');p.appendChild(el('p','note','A real measured tee instead of the skin-tight top above. It hangs from the shoulders, folds and settles on this body with a cloth simulation, and re-drapes when you change the body or the pose. Turning it off brings the top above back.'));
+    {const w=()=>Object.assign({on:false,fabric:{preset:'jersey',color:'#d8d4cc'},ease:'Regular'},H.S.wear||{});
+     chips(p,'Wear',['Off','On'],()=>w().on?'On':'Off',n=>{touch();H.S.wear={...w(),on:n==='On'};WR.refresh();save();show(3,true);});
+     if(w().on){
+       chips(p,'Fit',Object.keys(EASE),()=>w().ease,n=>{touch();H.S.wear={...w(),ease:n};WR.refresh();save();});
+       const lab=id=>WR.FABRICS[id].label||id;
+       chips(p,'Fabric',WR.FABRIC_IDS.map(lab),()=>lab(w().fabric&&w().fabric.preset||'jersey'),n=>{const id=WR.FABRIC_IDS.find(i=>lab(i)===n)||'jersey';touch();H.S.wear={...w(),fabric:{...w().fabric,preset:id}};WR.refresh();save();});
+       sw(p,'Colour',['#d8d4cc','#111111','#f2efe8','#2563eb','#c2410c','#16a34a','#7f1d1d','#64748b'],()=>w().fabric.color,c=>{touch();H.S.wear={...w(),fabric:{...w().fabric,color:c}};WR.refresh();save();});
+       const li=el('p','note','');li.id='wearinfo';li.textContent=wearLine();p.appendChild(li);}}
     head(p,'Shoes');tiles(p,'Shoes',[none,...libItems('clothes',id=>/^shoes/.test(id))],()=>H.S.shoes.style,n=>{H.S.shoes.style=n;refit();});sw(p,'Tint',['#ffffff',...PAL],()=>H.S.shoes.color,c=>{H.S.shoes.color=c;refit();});
     head(p,'Headwear and glasses');tiles(p,'Headwear',[none,...libItems('clothes',id=>/fedora/.test(id))],()=>H.S.head.style,n=>{H.S.head.style=n;refit();});sw(p,'Colour',['#1a1a1a','#ffffff',...PAL],()=>H.S.head.color,c=>{H.S.head.color=c;refit();});
     tiles(p,'Glasses',[none,{id:'sunglasses',label:'Shades',svg:ICONS.sunglasses},{id:'round',label:'Round',svg:ICONS.round},{id:'visor',label:'Visor',svg:ICONS.visor}],()=>H.S.glasses.style,n=>{H.S.glasses.style=n;refit();});
@@ -257,7 +285,8 @@ const TABS=[
     const rb=el('button','chip','Neutral pose');rb.type='button';rb.addEventListener('click',()=>{stopAnim();H.pose('A-pose');bump();});p.appendChild(rb);
     const an=el('button','chip',animOn?'Stop animation':'Preview walk');an.type='button';an.addEventListener('click',()=>{animOn?stopAnim():startAnim();show(6,true);});p.appendChild(an);
     head(p,'Light');chips(p,'Preset',Object.keys(LIGHTS),()=>lightName,n=>setLight(n));
-    chips(p,'Portrait look',['On','Off'],()=>H.portrait.on?'On':'Off',n=>{H.setPortraitLook(n==='On');bump();});p.appendChild(el('p','note','Skin pores and a soft subsurface glow, and wet eyes. Off shows the previous look for comparison. Grazing light shows the skin detail best.'));
+    chips(p,'Quality',['Low','High','Cinematic'],()=>TIER,n=>{applyTier(n);show(6,true);});
+    chips(p,'Hair',['Strands','Cards'],()=>ST&&ST.mode==='cards'?'Cards':'Strands',n=>{ST.setMode(n==='Cards'?'cards':'strands');show(6,true);});p.appendChild(el('p','note',TIER==='Low'?'Low always uses hair cards.':(ST&&ST.stats.strands?ST.stats.strands.toLocaleString()+' hair strands and '+ST.stats.brows.toLocaleString()+' brow strands, '+Math.round(ST.stats.tris/1000)+'k triangles.':'Strands build a moment after a hairstyle or shape change.')));p.appendChild(el('p','note',TIER==='Cinematic'?(hdrState==='ready'?'Cinematic: 1024 px skin detail, studio HDRI (Poly Haven, CC0), strip light, 2048 shadows.':hdrState==='failed'?'Cinematic, but the studio HDRI could not be fetched, so the built-in room lighting is used.':'Cinematic: loading the studio HDRI…'):TIER==='High'?'High: pores, scattering and parallax eyes. Phones default to this.':'Low: the plain look, lightest on the battery.'));p.appendChild(el('p','note','Skin pores and a soft subsurface glow, and wet eyes. Off shows the previous look for comparison. Grazing light shows the skin detail best.'));
     slider(p,'Exposure',()=>renderer.toneMappingExposure,v=>{renderer.toneMappingExposure=v;bump();},.3,2.5,null,{def:1,to:v=>Math.round(v*100),from:x=>x/100});
     chips(p,'Background',['Portrait','Dark','Light','Grey'],()=>bgName,n=>{bgName=n;theme();bump();});
     head(p,'Experimental');p.appendChild(el('p','note','Strand hair and cloth are experiments. They run on the CPU, reset when you change the pose or the body, and your normal hair and clothes stay as the fallback.'));
@@ -269,6 +298,7 @@ const TABS=[
     head(p,'Render');chips(p,'Mode',['Preview'],()=>'Preview',()=>{});p.appendChild(el('p','note','Preview is the real-time renderer. The progressive path tracer is a research item and is not enabled in this build.'));
   }
 ];
+function wearLine(){const i=WR.info,w=H.S.wear;if(!w||!w.on)return 'Off.';if(i.state==='draping')return 'Draping'+(i.phase==='pose'?' in this pose':'')+'… frame '+(i.frames||0);if(i.state==='done'&&i.metrics)return 'Settled in '+(i.restFrames||i.frames)+' frames'+(i.phase==='pose'?' plus '+i.frames+' in this pose':'')+'. No self-collision: an extreme pose can push cloth through cloth.';return 'Fitting…';}
 function show(i,keep){if(FS&&FS.on&&((i+TN.length)%TN.length)!==1)FS.exit();tab=(i+TN.length)%TN.length;try{localStorage.setItem('n0.figtab',tab);}catch(e){}
   $('#ftabs').querySelectorAll('.tab').forEach((b,j)=>b.setAttribute('aria-selected',String(j===tab)));const y=keep?PANEL.scrollTop:0;PANEL.innerHTML='';TABS[tab](PANEL);PANEL.scrollTop=y;
   if(H&&!keep)frame(tab===1?'face':tab===2?'head':'body');}
@@ -291,7 +321,7 @@ const PRESETS={
   Teen:{base:'male',gender:1,statureUser:false,stature:null,age:.27,muscle:.35,weight:.4,height:.4,prop:.55,hair:{style:'ponytail01',color:'#ffffff'},top:{style:'tee',color:'#d946ef'},bottom:{style:'shorts',color:'#334155'},pose:'Cheer'},
   Runner:{base:'female',gender:0,statureUser:false,stature:159,age:.45,muscle:.6,weight:.3,height:.7,prop:.85,hair:{style:'braid01',color:'#ffffff'},top:{style:'tank',color:'#c2410c'},bottom:{style:'shorts',color:'#111111'},pose:'Run'}
 };
-async function setState(S){touch();H.load(S);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();show(tab,true);save();bump();}
+async function setState(S){touch();H.load(S);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();WR&&WR.refresh();show(tab,true);save();bump();}
 $('#frand').addEventListener('click',()=>setState(randomState(Math.floor(Math.random()*1e9))));
 $('#fpre').addEventListener('click',()=>{const k=Object.keys(PRESETS),i=(+($('#fpre').dataset.i||0))%k.length;$('#fpre').dataset.i=i+1;toast('Preset: '+k[i],1200);setState({...structuredClone(DEFAULT),...structuredClone(PRESETS[k[i]])});});
 $('#freset').addEventListener('click',()=>setState(structuredClone(DEFAULT)));
@@ -303,7 +333,7 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===
 /* ---- export ---- */
 /* export: the rig is rebuilt from the rest pose by default (neutral, with baked morphology); a posed portrait is an explicit choice */
 async function glb(neutral=true){const keep=H.S.pose,was=animOn;stopAnim();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false); /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral)H.pose('A-pose');const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
-  try{return await new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:1024}));}finally{H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}if(was)startAnim();}}
+  try{const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:1024}));return await (ST?ST.asCards(run):run());}finally{H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}if(was)startAnim();}}
 async function dl(neutral){try{const b=await glb(neutral),u=URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'})),a=el('a');a.href=u;a.download='character.glb';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved character.glb ('+(b.byteLength/1048576).toFixed(1)+' MB, '+(neutral?'rest pose':'current pose')+').',3600);}catch(e){toast('Could not export: '+(e.message||e),4200);}}
 /* animation preview: a short walk cycle driven through the same rest-world-axis convention FIRST LIGHT uses */
 let animOn=false,animT=0,animLast=0;
@@ -335,9 +365,10 @@ const loading=$('#fload');
 try{
   H=await createHuman({THREE,onTex:bump});
   try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){H.load(s);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();}}catch(e){}
-  FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={goCam,frameTo};scene.add(H.root);bgName='Dark';setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
+  WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});ST=createStrands({THREE,H,bump});ST.setTier(TIER);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{WR.onBody();ST.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
+  FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={goCam,frameTo};scene.add(H.root);if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
   loading.hidden=true;window.__hum=H;window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
 }catch(e){console.error(e);loading.textContent='Couldn’t load the character data: '+(e.message||e)+'. Check your connection and reload.';}
 initPen({canvas,toast});
 window.__gp=createGamepad({THREE,camera,controls,S:{},toast,sheet:null,bump,canvas,cycle:d=>{if(!H)return;const k=Object.keys(POSES),i=(k.indexOf(H.S.pose)+d+k.length)%k.length;H.pose(k[i]);toast(k[i],900);bump();if(tab===4)show(4,true);},vert:()=>false});
-(function loop(now){requestAnimationFrame(loop);animTick(now);rigHead();stepCam();if(FS)FS.tick();controls.update();if(dirty>0){renderer.render(scene,camera);dirty--;}})();
+(function loop(now){requestAnimationFrame(loop);animTick(now);rigHead();pupilTick();stepCam();if(FS)FS.tick();controls.update();if(dirty>0){renderer.render(scene,camera);dirty--;}})();
