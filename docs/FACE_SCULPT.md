@@ -54,3 +54,17 @@ All morphs used here are single symmetric morphs (one value moves both sides). T
 - Body-proportion sculpting, art-directed starting identities, pose/outfit compatibility warnings.
 - Real-device and frame-time budgets: only a headless software-GL rebuild timing is recorded.
 - Face Sculpt does not add morphs; "independent sides" need new targets.
+
+## Portrait look (second PR)
+
+`src/portrait.js`, hooked in from `human.js` and `figure.js`. View tab → **Portrait look On/Off** switches back to the previous look for comparison; lighting presets **Portrait** (default) and **Grazing**.
+
+- Skin: procedural, tileable pore / grain normal map and roughness variation, licence-free (generated in code). The tile is kept at 4.5 cm on every body by measuring metres-per-UV around the face on the live mesh.
+- Subsurface: a restrained wrapped-diffuse term tinted toward red, scaled by the skin's own colour (less visible on dark skin), specular untouched. One uniform turns it off.
+- Eyes: painted iris fibres, limbal ring, veined sclera, upper-lid shadow, no baked highlight. A wet cornea shell (additive, glossy) makes the catchlight from the real lights, so it stays put in the world as the eye turns. The shell is hidden during GLB export.
+- Lights: Portrait = area-light soft key + small shadow key + cool kicker + fill, neutral tone mapping, dark backdrop. Grazing = one low hard side light. Both follow the eye position.
+- Hair cards: alpha-to-coverage for cleaner edges. **No new groom** yet.
+
+Compare: `docs/face-sculpt/portrait-compare.png` (3 skin tones; old | Portrait | Grazing; same camera). Test: `studio-app/test/portrait-compare.cjs` (switch off/on, tile scale, GLB without cornea, no page errors). Headless software GL only.
+
+Known limits: hair is still the original cards; tee is the library's skin-tight tee; the scattering is an approximation tuned by eye on three tones, not measured; no real-device timing; `face-sculpt.cjs` camera-settle checks were flaky under heavier shading once (waits lengthened).
