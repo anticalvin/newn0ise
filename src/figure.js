@@ -9,6 +9,7 @@ import {createHuman,DEFAULT,STYLE,STATURE,POSES,EXPRESSIONS,ageYears,ageFromYear
 import {createGamepad} from './gamepad.js';
 import {initPen} from './pen.js';
 import {createExperimental} from './experimental.js';
+import {createFaceSculpt} from './facesculpt.js';
 
 const $=s=>document.querySelector(s);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
@@ -35,17 +36,21 @@ let dirty=2;const bump=()=>{dirty=3;};controls.addEventListener('change',bump);
 function toast(m,ms=2400){const t=$('#ft');t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,ms);}
 let H=null,EXP=null,expLast=0;
 const KEY='n0.human';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(H.S));}catch(e){}publishCore();};
+let FS=null; /* Face Sculpt borrows a neutral stance; what is saved and undone must be the user's own pose and expression */
+const cur=()=>FS&&FS.on?FS.persisted():H.S;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cur()));}catch(e){}publishCore();};
 /* the character you are editing is the one Core and FIRST LIGHT use, unless you turn that off. It is only published when it passes the rig check, so a broken look never reaches the game. */
 const AUTO='n0.core.autouse';let pubT=0;
 const autoOn=()=>localStorage.getItem(AUTO)!=='0';
 function publishCore(){if(!autoOn()||!H)return;clearTimeout(pubT);pubT=setTimeout(()=>{try{const v=H.validate();if(!v.ok)return;localStorage.setItem('n0.core.character',JSON.stringify(H.exportCharacter()));}catch(e){}},900);}
 /* ---- undo / redo of the whole editable state ---- */
-const U={u:[],r:[],pend:false};
-function touch(){if(U.pend)return;U.pend=true;U.u.push(JSON.stringify(H.S));if(U.u.length>60)U.u.shift();U.r.length=0;setTimeout(()=>U.pend=false,700);}
-async function restore(js){H.load(JSON.parse(js));await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();show(tab,true);save();bump();}
-async function undo(){if(!U.u.length){toast('Nothing to undo.');return;}U.r.push(JSON.stringify(H.S));await restore(U.u.pop());}
-async function redo(){if(!U.r.length){toast('Nothing to redo.');return;}U.u.push(JSON.stringify(H.S));await restore(U.r.pop());}
+const U={u:[],r:[],pend:false,hold:false};
+function touch(){if(U.pend)return;U.pend=true;U.u.push(JSON.stringify(cur()));if(U.u.length>60)U.u.shift();U.r.length=0;if(!U.hold)setTimeout(()=>U.pend=false,700);}
+/* a gesture (drag, key press, typed value) is exactly one undo step, however long it lasts */
+const edit={begin(){U.hold=true;U.pend=false;touch();},end(){U.hold=false;U.pend=false;}};
+async function restore(js){const wasOn=FS&&FS.on,sv=wasOn?FS.state.saved:null,o=JSON.parse(js);if(wasOn){sv.pose=o.pose;sv.expr=o.expr||{};o.pose='A-pose';o.expr={};}H.load(o);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();show(tab,true);save();bump();}
+async function undo(){if(!U.u.length){toast('Nothing to undo.');return;}U.r.push(JSON.stringify(cur()));await restore(U.u.pop());}
+async function redo(){if(!U.r.length){toast('Nothing to redo.');return;}U.u.push(JSON.stringify(cur()));await restore(U.r.pop());}
 
 /* ---- camera moves ---- */
 let cam=null;
@@ -59,6 +64,9 @@ function frame(kind){
   if(kind==='profile')dir=new THREE.Vector3(1,.06,0);else if(kind==='back')dir=new THREE.Vector3(0,.08,-1);else if(kind==='front')dir=new THREE.Vector3(0,.06,1);
   cam={t:to.t,d:to.d*fit,dir:dir.normalize()};
 }
+/* frameTo: look at a point from a direction at a distance (phone sheets shrink the visible area, so the same fit factor as frame()); goCam: exact, used to restore a saved view */
+function frameTo(t,d,dir){const fit=innerWidth<860?Math.min(1.9,Math.max(1,innerHeight/Math.max(220,$('#panel').getBoundingClientRect().top))):1;cam={t:t.clone(),d:d*fit,dir:dir.clone().normalize()};}
+function goCam(t,d,dir){cam={t:t.clone(),d,dir:dir.clone().normalize()};}
 function stepCam(){if(!cam)return;controls.target.lerp(cam.t,.14);const d=camera.position.distanceTo(controls.target),nd=d+(cam.d-d)*.14;camera.position.copy(controls.target).addScaledVector(cam.dir,nd);if(Math.abs(nd-cam.d)<.004&&controls.target.distanceTo(cam.t)<.004)cam=null;bump();}
 
 /* ---- panel ---- */
@@ -161,7 +169,9 @@ const TABS=[
     head(p,'Ancestry blend');for(const k of['african','asian','caucasian'])slider(p,k[0].toUpperCase()+k.slice(1),()=>H.S.race[k],v=>H.S.race[k]=v,0,1,null,{def:1/3});
     head(p,'Skin');tiles(p,'Texture',[{id:'auto',label:'Auto',glyph:'✦'},{id:'none',label:'Flat',glyph:'▭'},...H.lib.skins.map(x=>({id:x.id,label:nice(x.id),thumb:th('skin_'+x.id)}))],()=>H.S.skinTex,id=>{H.S.skinTex=id;H.applySkin();save();bump();});
     slider(p,'Tone',()=>H.S.tone,v=>{H.S.tone=v;H.applySkin();},.55,1.35,null,{def:1});sw(p,'Flat colour',SKIN,()=>H.S.skin,c=>{H.S.skin=c;H.S.skinTex='none';H.applySkin();show(0,true);});},
-  p=>{head(p,'Expression');tiles(p,'Expression',Object.keys(EXPRESSIONS).map(k=>({id:k,label:k,live:{kind:'face',expr:k}})),()=>Object.keys(EXPRESSIONS).find(k=>JSON.stringify(EXPRESSIONS[k])===JSON.stringify(H.S.expr))||'',n=>{H.S.expr={...EXPRESSIONS[n]};H.expr();save();bump();});
+  p=>{if(FS.on){FS.panel(p);return;}
+    const sb=el('button','chip','Sculpt face');sb.type='button';sb.title='Tap the jaw, nose, eyes or brow on the model and drag';sb.addEventListener('click',()=>{stopAnim();FS.enter();show(1,true);});p.appendChild(sb);p.appendChild(el('p','note','Sculpt face: tap a region on the model, drag to shape it, compare before and after.'));
+    head(p,'Expression');tiles(p,'Expression',Object.keys(EXPRESSIONS).map(k=>({id:k,label:k,live:{kind:'face',expr:k}})),()=>Object.keys(EXPRESSIONS).find(k=>JSON.stringify(EXPRESSIONS[k])===JSON.stringify(H.S.expr))||'',n=>{H.S.expr={...EXPRESSIONS[n]};H.expr();save();bump();});
     head(p,'Head and brow');dslider(p,'Head width',D('head','head-scale-horiz'));dslider(p,'Head height',D('head','head-scale-vert'));dslider(p,'Head depth',D('head','head-scale-depth'));dslider(p,'Forehead',D('forehead','forehead-scale-vert'));dslider(p,'Brow ridge',D('forehead','forehead-nubian'));dslider(p,'Brow angle',D('eyebrows','eyebrows-angle'));
     tiles(p,'Eyebrows',[none,...libItems('eyebrows')],()=>H.S.brows.style,n=>{H.S.brows.style=n;refit();});
     head(p,'Eyes');dslider(p,'Eye size',D('eyes','eye-scale'));dslider(p,'Eye height',D('eyes','eye-height1'));dslider(p,'Eye spacing',D('eyes','eye-push1'));dslider(p,'Eye corners',D('eyes','eye-corner1'));dslider(p,'Eye bags',D('eyes','eye-bag-height'));
@@ -241,7 +251,7 @@ const TABS=[
     head(p,'Render');chips(p,'Mode',['Preview'],()=>'Preview',()=>{});p.appendChild(el('p','note','Preview is the real-time renderer. The progressive path tracer is a research item and is not enabled in this build.'));
   }
 ];
-function show(i,keep){tab=(i+TN.length)%TN.length;try{localStorage.setItem('n0.figtab',tab);}catch(e){}
+function show(i,keep){if(FS&&FS.on&&((i+TN.length)%TN.length)!==1)FS.exit();tab=(i+TN.length)%TN.length;try{localStorage.setItem('n0.figtab',tab);}catch(e){}
   $('#ftabs').querySelectorAll('.tab').forEach((b,j)=>b.setAttribute('aria-selected',String(j===tab)));const y=keep?PANEL.scrollTop:0;PANEL.innerHTML='';TABS[tab](PANEL);PANEL.scrollTop=y;
   if(H&&!keep)frame(tab===1?'face':tab===2?'head':'body');}
 TN.forEach((n,i)=>{const b=el('button','tab',n);b.type='button';b.setAttribute('role','tab');b.addEventListener('click',()=>show(i));$('#ftabs').appendChild(b);});
@@ -307,9 +317,9 @@ const loading=$('#fload');
 try{
   H=await createHuman({THREE,onTex:bump});
   try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){H.load(s);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();}}catch(e){}
-  scene.add(H.root);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
+  FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={goCam,frameTo};scene.add(H.root);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
   loading.hidden=true;window.__hum=H;window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
 }catch(e){console.error(e);loading.textContent='Couldn’t load the character data: '+(e.message||e)+'. Check your connection and reload.';}
 initPen({canvas,toast});
 window.__gp=createGamepad({THREE,camera,controls,S:{},toast,sheet:null,bump,canvas,cycle:d=>{if(!H)return;const k=Object.keys(POSES),i=(k.indexOf(H.S.pose)+d+k.length)%k.length;H.pose(k[i]);toast(k[i],900);bump();if(tab===4)show(4,true);},vert:()=>false});
-(function loop(now){requestAnimationFrame(loop);animTick(now);stepCam();controls.update();if(dirty>0){renderer.render(scene,camera);dirty--;}})();
+(function loop(now){requestAnimationFrame(loop);animTick(now);stepCam();if(FS)FS.tick();controls.update();if(dirty>0){renderer.render(scene,camera);dirty--;}})();
