@@ -1037,7 +1037,10 @@
     const [w,h] = dims(), width = stage.clientWidth, height = stage.clientHeight;
     if (!width || !height) return;
     if (`${w}x${h}` !== lastDims) { lastDims = `${w}x${h}`; fitted = true; }     /* a different artboard size is a new fit, even while the viewport is locked */
-    if (fitted) {
+    /* typing: the on-screen keyboard shrinks the visible area, which must not refit or rezoom the canvas. Only a change of width (rotation) refits while an edit is open. */
+    if (textEdit && fitted && width !== textEdit.stageW) { textEdit.stageW = width; textEdit.viewport = null; textEdit.refit = true; }
+    if (fitted && (!textEdit || textEdit.refit)) {
+      if (textEdit) textEdit.refit = false;
       const f = StudioViewport.fitTransform(w,h,width,height,matchMedia('(max-width:680px)').matches);
       zoom = f.zoom; pan = f.pan;
       /* phone: centre the artwork in the space between the top bars and the dock, not just inside the stage (the footer tools sit below the stage) */
@@ -1054,16 +1057,17 @@
     board.classList.toggle('flush',Math.abs((w/h)/(width/height)-1) < .03);
     board.style.width = w*zoom+'px';
     board.style.height = h*zoom+'px';
-    board.style.transform = `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px))`;
+    applyBoardTransform();
     overlay.setAttribute('viewBox',`0 0 ${w} ${h}`);
     $('dimension').textContent = `${w} × ${h} · ${Math.round(zoom*100)}%`;
-    positionTextEdit();
+    positionTextEdit(); if (textEdit) keepCaretVisible();
     if (view === 'spatial' && activeLayer() && !gpu?.enter(activeLayer(),w,h)) {
       setView('canvas');
       return;
     }
     drawOverlay();
   }
+  function applyBoardTransform() { board.style.transform = `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px))`; }
   function fit() { fitted = true; layout(); }
   function schedule() {
     if (frame || view === 'spatial') return;
@@ -1903,11 +1907,23 @@
     input.placeholder = 'Type here…';
     input.value = l.text;
     board.append(input);
-    textEdit = {layer:l,before:before ?? capture(),original:l.text,created,anchor,input};
+    textEdit = {layer:l,before:before ?? capture(),original:l.text,created,anchor,input,viewport:{zoom,pan:{...pan},fitted},stageW:stage.clientWidth};
     inlineText = input;
     positionTextEdit();
     input.focus({preventScroll:true});
     input.setSelectionRange(input.value.length,input.value.length);
+    keepCaretVisible();
+    window.visualViewport?.addEventListener('resize',keepCaretVisible); window.visualViewport?.addEventListener('scroll',keepCaretVisible);
+  }
+  /* If the keyboard (or anything else) covers the line being typed, move the canvas just far enough to show it. Zoom is never touched. */
+  function keepCaretVisible() {
+    const edit = textEdit; if (!edit || !edit.input.isConnected) return;
+    const vv = window.visualViewport; if (!vv) return;
+    const r = edit.input.getBoundingClientRect(), pad = 14, top = vv.offsetTop+pad, bottom = vv.offsetTop+vv.height-pad;
+    let dy = 0;
+    if (r.bottom > bottom) dy = bottom-r.bottom; else if (r.top < top && r.height < bottom-top) dy = top-r.top;
+    if (Math.abs(dy) < 1) return;
+    pan = {x:pan.x,y:pan.y+dy}; applyBoardTransform(); drawOverlay();
   }
   function textWidth(l) {
     const ctx = canvas.getContext('2d');
@@ -1927,13 +1943,16 @@
     const lines = Math.max(1,input.value.split('\n').length);
     input.style.left = `${anchor.x*100/w}%`;
     input.style.top = `${anchor.y*100/h}%`;
-    input.style.fontSize = `${l.fontSize*zoom}px`;
+    /* iOS Safari zooms the page when a field under 16px gets focus: keep the real font at 16px or more and shrink the box with a transform */
+    const eff = l.fontSize*zoom, css = Math.max(16,eff), k = eff/css;
+    input.style.fontSize = `${css}px`;
     input.style.fontFamily = StudioFonts.css(l.font || 'sans-serif'); input.style.fontWeight = String(l.fontWeight || 400);
     input.style.color = 'transparent'; /* the canvas draws the live text; this box only supplies the caret and selection, so nothing is doubled */
     input.style.lineHeight = '1.2';
     input.style.width = `${Math.max(2,Math.min(46,Math.max(input.value.length,8)+1))}ch`;
-    input.style.height = `${Math.max(1,l.fontSize*zoom*l.scale/100*1.2*lines)}px`;
-    input.style.transform = `rotate(${l.rotation}deg) scale(${l.scale/100})`;
+    input.style.height = `${Math.max(1,css*l.scale/100*1.2*lines)}px`;
+    input.style.transformOrigin = k < 1 ? '0 50%' : '';
+    input.style.transform = `rotate(${l.rotation}deg) scale(${l.scale/100*k})`;
   }
   function finishTextEdit(cancelled = false) {
     if (!textEdit) return;
@@ -1941,6 +1960,10 @@
     textEdit = null;
     edit.input.remove();
     inlineText = null;
+    window.visualViewport?.removeEventListener('resize',keepCaretVisible); window.visualViewport?.removeEventListener('scroll',keepCaretVisible);
+    /* closing: put the view back where it was unless the person zoomed in the meantime; a fitted view refits to the space that is there now */
+    if (edit.viewport && Math.abs(zoom-edit.viewport.zoom) < 1e-6) { pan = {...edit.viewport.pan}; fitted = edit.viewport.fitted; }
+    layout();
     if (cancelled || (edit.created && !edit.layer.text.trim())) {
       restore(edit.before);
     } else if (edit.created || edit.original !== edit.layer.text) {
