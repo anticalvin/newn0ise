@@ -4,69 +4,147 @@
 
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 
-/* A tileable height field: pores (periodic Worley dips), fine value-noise grain and a few soft directional creases. 512 px tile = TILE_M metres of skin. */
-export const TILE_M=.045;
-export function skinDetailMaps(THREE,N=512){
-  const r=mulberry(7),G=[];const cells=26;
-  for(let y=0;y<cells;y++)for(let x=0;x<cells;x++)G.push([x+.2+.6*r(),y+.2+.6*r()]);
-  const wrap=(v,n)=>((v%n)+n)%n;
-  const h=new Float32Array(N*N);
-  /* periodic value noise */
+/* ---- Skin detail, phase 1 -------------------------------------------------------------------------------------------------------------------------------
+   One RGBA tile (45 mm of skin): R = pore pits, G = micro-grain, B = skin lines (two crossing, patchy groove sets), A = pore cavity. Pores are placed by dart throwing on a
+   torus (no grid), with clustering driven by low-frequency noise, log-normal sizes, slight elongation and depth variance. Each layer fades with its own pixel footprint in the shader.
+   The tile is sampled in HEAD-LOCAL coordinates (the bind-pose position of the vertex, in metres), planar from the front and the side, not in UV space, so pore size is the same on the
+   forehead and the jaw and does not depend on how the MakeHuman UVs are laid out. Per-vertex zone weights (below) switch it off on lips and lids, enlarge it on nose and cheeks,
+   make it finer on the forehead, and add redness. Pure code, no assets. */
+export const TILE_M=.07;
+export const PORE_SPACING_MM=1.2; /* real facial pores are about .5-1 mm apart; this is deliberately a little coarse so they still read at portrait distance (documented as approximated) */
+const wrap=(v,n)=>((v%n)+n)%n;
+export function skinDetailTex(THREE,N=512){
+  const r=mulberry(7),H=N*N,R=new Float32Array(H),G=new Float32Array(H),B=new Float32Array(H),A=new Float32Array(H);
   const lat=(n,seed)=>{const q=mulberry(seed),a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=q();return a;};
-  const L1=lat(64,11),L2=lat(128,23),L3=lat(256,31);
   const vn=(L,n,u,v)=>{const x=u*n,y=v*n,x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);
     const a=L[wrap(y0,n)*n+wrap(x0,n)],b=L[wrap(y0,n)*n+wrap(x0+1,n)],c=L[wrap(y0+1,n)*n+wrap(x0,n)],d=L[wrap(y0+1,n)*n+wrap(x0+1,n)];return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy;};
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const u=x/N,v=y/N;let f1=9;const cx=Math.floor(u*cells),cy=Math.floor(v*cells);
-    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const gx=wrap(cx+i,cells),gy=wrap(cy+j,cells),p=G[gy*cells+gx];let px=p[0]+(cx+i-gx),py=p[1]+(cy+j-gy);const dx=u*cells-px,dy=v*cells-py,d=Math.sqrt(dx*dx+dy*dy);if(d<f1)f1=d;}
-    const pore=Math.max(0,1-f1/.22);               /* soft pits */
-    const cell=Math.min(1,f1/.62);                 /* low ridges between pores */
-    const grain=vn(L2,128,u,v)*.5+vn(L3,256,u,v)*.35;
-    const crease=Math.abs(vn(L1,64,u*1.0,v*0.35)-.5)*2;   /* long soft lines */
-    h[y*N+x]=-pore*pore*1.0+cell*.28+grain*.22-crease*.10;
+  const Lc=lat(8,5),Lg1=lat(N/2,23),Lg2=lat(N,31),Lw=lat(16,9),Lp=lat(6,13);
+  /* pores: dart throwing with a clustering density field */
+  const sp=N/(TILE_M*1000/PORE_SPACING_MM),r0=sp*.62,cs=Math.max(2,Math.ceil(N/r0)),cell=N/cs,grid=Array.from({length:cs*cs},()=>[]),P=[];
+  const want=Math.round((N/sp)*(N/sp)*.95);
+  for(let tries=0;tries<want*30&&P.length<want;tries++){
+    const x=r()*N,y=r()*N,dens=.3+1.15*Math.pow(vn(Lc,8,x/N,y/N),1.4);if(r()>dens)continue;
+    const gx=Math.floor(x/cell),gy=Math.floor(y/cell);let bad=false;
+    for(let j=-1;j<=1&&!bad;j++)for(let i=-1;i<=1&&!bad;i++){for(const q of grid[wrap(gy+j,cs)*cs+wrap(gx+i,cs)]){let dx=Math.abs(q[0]-x),dy=Math.abs(q[1]-y);if(dx>N/2)dx=N-dx;if(dy>N/2)dy=N-dy;if(dx*dx+dy*dy<r0*r0){bad=true;break;}}}
+    if(bad)continue;
+    const rad=sp*.2*Math.exp((r()-.5)*.9),el=1+r()*.5,ang=(r()-.5)*.7,depth=.45+.55*r();
+    P.push([x,y,rad,el,ang,depth]);grid[gy*cs+gx].push(P[P.length-1]);
   }
-  const nrm=new Uint8ClampedArray(N*N*4),rgh=new Uint8ClampedArray(N*N*4),S=3.2;
+  for(const [x,y,rad,el,ang,dp] of P){const ex=rad*el,ey=rad/Math.sqrt(el),reach=Math.ceil(Math.max(ex,ey)*2.4),ca=Math.cos(ang),sa=Math.sin(ang);
+    for(let j=-reach;j<=reach;j++)for(let i=-reach;i<=reach;i++){const px=Math.round(x)+i,py=Math.round(y)+j,dx=px-x,dy=py-y,u=(dx*ca+dy*sa)/ex,v=(-dx*sa+dy*ca)/ey,d2=u*u+v*v;if(d2>5.8)continue;
+      const f=Math.exp(-d2*1.6)*dp,o=wrap(py,N)*N+wrap(px,N);R[o]+=f;A[o]+=f;}}
+  /* grain, and skin lines: two crossing groove sets, broken up by noise so they read as creases, not a pattern */
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const a=h[y*N+wrap(x-1,N)],b=h[y*N+wrap(x+1,N)],c=h[wrap(y-1,N)*N+x],d=h[wrap(y+1,N)*N+x];
-    let nx=(a-b)*S,ny=(c-d)*S,nz=1;const l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;
-    const o=(y*N+x)*4;nrm[o]=(nx*.5+.5)*255;nrm[o+1]=(ny*.5+.5)*255;nrm[o+2]=(nz*.5+.5)*255;nrm[o+3]=255;
-    /* pores and creases hold oil differently: slightly glossier on the ridges, rougher in pits; mean stays near 0.9 so the material roughness is what you set */
-    const g=Math.max(.62,Math.min(1.05,.92+h[y*N+x]*.16));rgh[o]=rgh[o+1]=rgh[o+2]=g*255;rgh[o+3]=255;
+    const u=x/N,v=y/N,o=y*N+x;
+    G[o]=(vn(Lg1,N/2,u,v)*.6+vn(Lg2,N,u,v)*.4);
+    const w=vn(Lw,16,u,v)*6.28318*1.5,fq=Math.round(N/70);
+    const l1=Math.pow(1-Math.abs(Math.sin((u*3+v*0)*fq*.5*3.14159*2+w)),7),l2=Math.pow(1-Math.abs(Math.sin((u*.55+v*.84)*Math.round(fq*.9)*6.28318+w*1.2)),9),m=vn(Lp,6,u,v);
+    B[o]=Math.min(1,l1*.9*Math.max(0,m*1.6-.35)+l2*.7*Math.max(0,(1-m)*1.5-.35));
   }
-  const mk=(data,name)=>{const cv=document.createElement('canvas');cv.width=cv.height=N;cv.getContext('2d').putImageData(new ImageData(data,N,N),0,0);
-    const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;t.name=name;return t;};
-  return {normal:mk(nrm,'skin-detail-normal'),rough:mk(rgh,'skin-detail-roughness')};
+  /* R, G, B are .5 on flat skin and fall in pits / grooves, so the shader works with (value - .5); A is the pore cavity */
+  const data=new Uint8Array(H*4),cl=v=>Math.max(0,Math.min(255,v));
+  for(let i=0;i<H;i++){data[i*4]=cl((.5-Math.min(1,R[i])*.5)*255);data[i*4+1]=cl((.5+(G[i]-.5)*.5)*255);data[i*4+2]=cl((.5-B[i]*.5)*255);data[i*4+3]=cl((1-Math.exp(-A[i]*1.6))*255);}
+  const t=new THREE.DataTexture(data,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.colorSpace=THREE.NoColorSpace;t.name='skin-detail-'+N;
+  t.needsUpdate=true;return t;
 }
 
-/* Metres of skin per UV unit around the face, measured on the live mesh, so the detail tile keeps a real-world size (TILE_M) on every body. */
-export function faceMetresPerUV(geo,eyeY){
-  const P=geo.attributes.position.array,U=geo.attributes.uv.array,I=geo.index.array;let s=0,n=0;
-  for(let t=0;t<I.length&&n<4000;t+=3){const a=I[t],b=I[t+1];const y=P[a*3+1];if(y<eyeY-.12||y>eyeY+.1||Math.abs(P[a*3])>.1||P[a*3+2]<-.02)continue;
-    const dw=Math.hypot(P[a*3]-P[b*3],P[a*3+1]-P[b*3+1],P[a*3+2]-P[b*3+2]),du=Math.hypot(U[a*2]-U[b*2],U[a*2+1]-U[b*2+1]);if(du>1e-6&&dw>1e-5){s+=dw/du;n++;}}
-  return n>30?s/n:1.6;
+/* Per-vertex zone weights from head-local position (in inter-pupil units from the eye midpoint, so it follows any head). Attribute skinZone: x pore strength, y scale, z redness, w scalp.
+   Updated after every shape rebuild; the body below the neck keeps a weaker, plain detail (body skin is a later phase). */
+const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+const box=(lo,hi,x,e=.18)=>sstep(lo-e,lo+e,x)*(1-sstep(hi-e,hi+e,x));
+export function skinZones(THREE,geo,eyeL,eyeR){
+  const P=geo.attributes.position.array,n=P.length/3;let Z=geo.attributes.skinZone;
+  if(!Z||Z.count!==n){Z=new THREE.BufferAttribute(new Float32Array(n*4),4);Z.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('skinZone',Z);}
+  const mx=(eyeL.x+eyeR.x)/2,my=(eyeL.y+eyeR.y)/2,mz=(eyeL.z+eyeR.z)/2,ip=eyeL.distanceTo(eyeR)||.058,o=Z.array;
+  for(let i=0;i<n;i++){
+    const x=Math.abs(P[i*3]-mx)/ip,y=(P[i*3+1]-my)/ip,z=(P[i*3+2]-mz)/ip;
+    let str=.5,sc=1,red=0,scalp=0;
+    if(y>-3.7&&y<2.6){
+      str=1;
+      const lips=box(-2.15,-1.5,y)*(1-sstep(.75,1.0,x))*sstep(-.4,.2,z);
+      const lid=box(-.34,.4,y,.1)*(1-sstep(.3,.5,Math.abs(x-.5)))*sstep(-.5,.1,z);
+      const fore=sstep(.5,.85,y)*(1-sstep(1.6,2.0,y));
+      const nose=box(-1.35,-.45,y,.15)*(1-sstep(.28,.45,x))*sstep(.0,.5,z);
+      const cheek=sstep(.3,.55,x)*(1-sstep(1.4,1.7,x))*box(-1.75,-.35,y,.2)*sstep(-.6,.2,z);
+      const neck=1-sstep(-3.0,-2.6,y);
+      str*=(1-.92*lips)*(1-.7*lid)*(1+.25*(nose+cheek))*(1-.3*neck);
+      sc=1-.22*Math.min(1,nose+cheek)+.3*fore+.1*neck;
+      red=Math.max(.55*nose*sstep(-1.25,-.9,y)*(1-sstep(-.9,-.55,y)),.3*cheek,.5*sstep(1.5,1.8,x)*box(-1.2,1.2,y,.3),.35*box(-.62,-.3,y,.08)*(1-sstep(.28,.5,Math.abs(x-.5))));
+      const front=sstep(1.35,1.75,y),back=sstep(-.2,-1.0,z)*sstep(-2.6,-1.2,y),side=sstep(1.2,1.6,x)*sstep(.0,.6,y);
+      scalp=Math.min(1,Math.max(front,back,side))*(y>-2.4?1:0);
+    }
+    if(y>=2.6){str=.8;scalp=1;}
+    o[i*4]=str;o[i*4+1]=sc;o[i*4+2]=red;o[i*4+3]=scalp;
+  }
+  Z.needsUpdate=true;
 }
 
-/* Subsurface approximation: wrap the diffuse term past the terminator and tint the wrapped part toward red, scaled by the skin's own colour so dark skin
-   scatters less visibly than pale skin. One uniform (uSss) turns it off; it never touches specular. */
-export function patchSkinShader(THREE,mat,uniforms){
+/* Subsurface approximation (wrapped diffuse, red shift, scaled by the skin's own colour; specular untouched) plus the detail layers above. Uniforms:
+   uDetail 0/1, uTile (1/m), uDepth (m), uTexN, uSp (pore spacing in texels), uDet (texture), uSss, uScalp, uScalpCol. */
+export function patchSkinShader(THREE,mat,U){
   mat.onBeforeCompile=sh=>{
-    sh.uniforms.uSss=uniforms.uSss;
+    Object.assign(sh.uniforms,U);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 skinZone;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvZone=skinZone;vSP=position;vSN=normal;');
+    const pars=`#include <common>
+uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp;uniform vec3 uScalpCol;uniform sampler2D uDet;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
+vec3 skFade(vec2 c){float fp=max(length(dFdx(c)),length(dFdy(c)))*uTexN;return vec3(1.-smoothstep(.4*uSp,.95*uSp,fp),1.-smoothstep(.7,2.2,fp),1.-smoothstep(9.,36.,fp));}
+float skH(vec2 c){vec4 t=texture2D(uDet,c);vec3 f=skFade(c);return (t.r-.5)*f.x+(t.g-.5)*f.y*.30+(t.b-.5)*f.z*.55;}
+vec3 skPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp);vec3 R1=cross(sy,sn),R2=cross(sn,sx);float det=dot(sx,R1)*fd;vec3 g=sign(det)*(dh.x*R1+dh.y*R2);return normalize(abs(det)*sn-g);}`;
+    const colorBlock=`#include <color_fragment>
+float skStr=vZone.x*uDetail,skCav=0.;vec3 skN=normalize(vSN);vec2 skCF=vSP.xy*uTile*vZone.y,skCS=vSP.zy*uTile*vZone.y;
+float skWF=pow(abs(skN.z),3.)+.0001,skWS=pow(abs(skN.x),3.)+.0001;float skWsum=skWF+skWS;skWF/=skWsum;skWS/=skWsum;
+if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);skCav=tF.a*skWF*skFade(skCF).x+tS.a*skWS*skFade(skCS).x;
+ diffuseColor.rgb*=1.-skCav*skStr*.42;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.82,.78),clamp(vZone.z,0.,1.)*.65);}
+diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(vZone.w*uScalp,0.,1.)*.75);`;
+    const rough=`#include <roughnessmap_fragment>
+roughnessFactor=clamp(roughnessFactor*(1.+skCav*skStr*.4),0.,1.);`;
+    const nrm=`#include <normal_fragment_maps>
+if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))-hF,skH(skCF+dFdy(skCF))-hF),dS=vec2(skH(skCS+dFdx(skCS))-hS,skH(skCS+dFdy(skCS))-hS);
+ vec2 dh=(dF*skWF+dS*skWS)*uDepth*2.*skStr;normal=skPerturb(-vViewPosition,normal,dh,faceDirection);}`;
     const chunk=THREE.ShaderChunk.lights_physical_pars_fragment.replace('void RE_Direct_Physical(','uniform float uSss;\nvoid RE_Direct_Physical(').replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
       `reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );
 	{ float wrapW = uSss * 0.5; float rawNL = dot( geometryNormal, directLight.direction );
 	  float wrapNL = saturate( ( rawNL + wrapW ) / ( 1.0 + wrapW ) ); float scat = max( wrapNL - dotNL, 0.0 );
 	  vec3 sc = material.diffuseContribution * vec3( 1.35, 0.5, 0.34 );
 	  reflectedLight.directDiffuse += directLight.color * scat * BRDF_Lambert( sc ) * uSss * ( 1.0 - F ); }`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',chunk);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk);
   };
-  mat.customProgramCacheKey=()=>'n0skin-sss1';
+  mat.customProgramCacheKey=()=>'n0skin-p1';
 }
 
+/* Eye shader: the iris is refracted through the cornea and sits behind it (parallax), the pupil follows uEye.z (the editor sets it from the light level). uEye = (iris radius px, base pupil radius px, pupil scale). */
+export function patchEyeShader(THREE,mat,U){
+  mat.onBeforeCompile=sh=>{
+    sh.uniforms.uEye=U.uEye;sh.uniforms.uPar=U.uPar;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEC;').replace('#include <begin_vertex>','#include <begin_vertex>\nvEP=position;vEC=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;');
+    const map=`#ifdef USE_MAP
+ vec3 pe=normalize(vEP);vec3 vd=normalize(vEC-vEP);vec3 rr=refract(-vd,pe,1./1.34);
+ float depthI=.26;float tt=depthI/max(.15,-dot(rr,pe));vec3 qq=normalize(pe+rr*tt*uPar);
+ float ang=acos(clamp(pe.z,-1.,1.));float msk=1.-smoothstep(.5,.62,ang);
+ vec2 uv0=vMapUv,uv1=vec2(fract(atan(qq.z,-qq.x)/6.28318530718),1.-acos(clamp(qq.y,-1.,1.))/3.14159265359);
+ vec2 uvE=mix(uv0,uv1,msk);
+ vec2 dd=(uvE-vec2(.25,.5))*vec2(512.,256.);float rl=length(dd);float Ri=uEye.x,pb=uEye.y,pn=uEye.y*uEye.z;
+ if(rl<Ri&&rl>.001){float rs=rl<pn?rl*pb/pn:pb+(rl-pn)*(Ri-pb)/max(.5,Ri-pn);uvE=vec2(.25,.5)+dd/rl*rs/vec2(512.,256.);}
+ vec4 sampledDiffuseColor=texture2D(map,uvE);diffuseColor*=sampledDiffuseColor;
+#endif`;
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEC;uniform vec3 uEye;uniform float uPar;').replace('#include <map_fragment>',map);
+  };
+  mat.customProgramCacheKey=()=>'n0eye-p1';
+}
+
+/* tear line and wet edge for the cornea shell: a thin, very glossy, faintly bright band along the lower lid margin (v runs bottom to top on the sphere) */
+export function tearMaps(THREE){
+  const W=512,H=256,mk=fn=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');fn(g);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;return t;};
+  const y=128+36,band=(g,col,a)=>{const gr=g.createLinearGradient(0,y-7,0,y+7);gr.addColorStop(0,col.replace('A','0'));gr.addColorStop(.5,col.replace('A',a));gr.addColorStop(1,col.replace('A','0'));g.fillStyle=gr;g.fillRect(64,y-7,128,14);};
+  const rough=mk(g=>{g.fillStyle='rgb(40,40,40)';g.fillRect(0,0,W,H);g.fillStyle='rgb(0,0,0)';g.fillRect(64,y-4,128,8);});
+  const emis=mk(g=>{g.fillStyle='#000';g.fillRect(0,0,W,H);band(g,'rgba(255,245,235,A)','.22');});
+  return {rough,emis};
+}
 /* The eye: iris fibres, collarette, limbal ring, veined sclera and a soft shadow under the upper lid, painted into the front of the existing eye texture.
    No highlight is baked in: the catchlight comes from the wet cornea shell, so it stays put in the world when the eye turns. */
 export function paintEye(g,W,Hh,col,iris=1,pupil=.36){
   const k=W/256,rnd=mulberry(3),cx=64*k,cy=64*k,R=24*k*Math.max(.6,Math.min(1.4,iris)),pu=Math.max(.15,Math.min(.6,pupil));
-  g.fillStyle='#d6cdc3';g.fillRect(0,0,W,Hh);
+  g.fillStyle='#c4bab0';g.fillRect(0,0,W,Hh);
   /* sclera: warmer and a little darker toward the rear and the corners, a few fine vessels */
   const sg=g.createRadialGradient(cx,cy,R,cx,cy,R*4.2);sg.addColorStop(0,'rgba(255,250,244,.0)');sg.addColorStop(.55,'rgba(205,160,150,.16)');sg.addColorStop(1,'rgba(150,100,95,.34)');g.fillStyle=sg;g.fillRect(0,0,W,Hh);
   g.lineCap='round';for(let i=0;i<26;i++){const a=rnd()*6.283,r0=R*(1.9+rnd()*.5),r1=r0+R*(.8+rnd()*1.4);g.strokeStyle='rgba(170,60,55,'+(.05+rnd()*.08).toFixed(3)+')';g.lineWidth=.5*k+rnd()*.4*k;g.beginPath();
