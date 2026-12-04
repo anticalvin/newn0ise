@@ -219,11 +219,19 @@
         const head = l.group ? doc.layers.find(h => h.id === l.group) : null;
         if (head?.collapsed) continue;   /* members of a collapsed group stay in the document but not in the list */
         const {box,button} = row(l.name,l.type,e => {
+          if (e.altKey && l.type === 'adjustment') { toggleClip(l); return; }   /* Option-click an adjustment row: clip it to the layer below, or release it */
           const toggle = e.shiftKey || e.metaKey || e.ctrlKey;
           select(toggle ? toggleId(selection,l.id) : [l.id]);
         },l.id);
         box.dataset.layerId = l.id;
         if (head) box.classList.add('in-group');
+        if (l.type === 'adjustment' && l.clip) {
+          const st = StudioDocument.clipState(doc.layers,l,doc.time ?? 0), t = doc.layers.find(x => x.id === l.clip);
+          box.classList.add('clipped'); box.dataset.clip = st;
+          button.querySelector('.layertext').textContent = l.name+'  ·  '+(st === 'missing' ? 'clip target deleted' : 'clipped to '+t.name+(st === 'hidden' ? ' (hidden)' : ''));
+          button.title = button.querySelector('.layertext').textContent;
+        }
+        { const sel = doc.layers.find(x => selection.length === 1 && x.id === selection[0]); if (sel?.type === 'adjustment' && sel.clip === l.id) box.classList.add('clip-target'); }
         if (l.type === 'group') {
           const n = doc.layers.filter(k => k.group === l.id).length, tw = button.querySelector('.thumb');
           tw.textContent = l.collapsed ? '▸' : '▾'; tw.classList.add('group-toggle'); tw.setAttribute('role','button'); tw.title = (l.collapsed ? 'Expand ' : 'Collapse ')+l.name; tw.setAttribute('aria-expanded',String(!l.collapsed)); tw.tabIndex = 0;
@@ -748,7 +756,9 @@
       else if (a.kind !== 'look' && StudioAdjust.def(a.kind)) context.append(...adjustmentControls(l),...adjustmentFooter(l));
       else if (a.kind !== 'look') context.append(missingPluginNote(l));
       else context.append(...lookControls(l));
+      context.append(...clipControls(l));
     } else if (l.type !== 'crt' && l.type !== 'background') context.append(...lookControls(l));
+    if (!['background','crt','adjustment','group'].includes(l.type)) { const g = action('Add grain',() => addGrain(l)); g.title = 'Adds a Grain layer above this one, clipped to it'; context.append(g); }
     for (const n of context.querySelectorAll(':scope > [data-look]')) n.dataset.sect = 'effects';
   }
 
@@ -853,6 +863,7 @@
     for (const p of StudioAdjust.def(kind).params) {
       if (p.t === 'num' || p.t === 'color') out.push(StudioAdjust.control(p,{value:a[p.k],
         onLive:v => { begin(); a[p.k] = v; Object.assign(a,StudioAdjust.normalize(kind,a)); schedule(); },onCommit:v => { a[p.k] = v; Object.assign(a,StudioAdjust.normalize(kind,a)); end(); }}).el);
+      else if (p.t === 'sel') out.push(field(p.label,'select',a[p.k],v => change(() => { a[p.k] = v; contextKey = ''; }),{choices:p.opts.map(o => [o,o])}));
       else if (p.t === 'lut') {
         const names = StudioLutLib.list, own = a.lut && !names.some(e => e.name === a.lut.name);
         out.push(field('Look','select',own ? '__own' : (a.lut?.name || StudioAdjust.LUT_NONE),v => {
@@ -863,6 +874,41 @@
       }
     }
     return out;
+  }
+  /* ---- Clip to layer (document.js clipState/clipRefusal): the link is a layer id, shown by name and outlined on the canvas ---- */
+  const clipTargets = a => doc.layers.filter(t => !StudioDocument.clipRefusal(doc.layers,a,t.id));
+  function clipBelow(a) {
+    const i = doc.layers.indexOf(a);
+    return doc.layers.slice(i+1).find(t => !StudioDocument.clipRefusal(doc.layers,a,t.id) && (t.group || null) === (a.group || null)) || null;
+  }
+  function setClip(a,targetId) {
+    if (targetId) { const why = StudioDocument.clipRefusal(doc.layers,a,targetId); if (why) { notice(why); return false; } }
+    change(() => { if (targetId) a.clip = targetId; else delete a.clip; contextKey = ''; });
+    return true;
+  }
+  function toggleClip(a) {
+    if (a.clip) { setClip(a,null); notice('Clip released. '+a.name+' now affects everything below it.'); return; }
+    const t = clipBelow(a);
+    if (!t) { notice('There is no picture layer below to clip to.'); return; }
+    if (setClip(a,t.id)) notice(a.name+' is clipped to '+t.name+'.');
+  }
+  function clipControls(a) {
+    const state = StudioDocument.clipState(doc.layers,a,doc.time ?? 0), t = doc.layers.find(x => x.id === a.clip);
+    const row = document.createElement('div'); row.className = 'adj-actions clip-row'; row.dataset.clipState = state;
+    const choices = [['','Everything below'],...clipTargets(a).map(x => [x.id,x.name]),...(a.clip && !t ? [[a.clip,'Missing layer']] : [])];
+    const pick = field('Clip to layer','select',a.clip || '',v => { if (!setClip(a,v || null)) contextKey = ''; },{choices});
+    const note = Object.assign(document.createElement('span'),{className:'muted compact clip-note',textContent:
+      state === 'none' ? 'Affects every layer below it.' : state === 'ok' ? 'Only where '+t.name+' paints.' :
+      state === 'hidden' ? t.name+' is hidden, so this shows nothing until it is visible.' : 'The clipped layer was deleted, so this shows nothing. Choose another layer or release the clip.'});
+    row.append(pick,action(a.clip ? 'Release clip' : 'Clip to layer below',() => toggleClip(a)),note);
+    return [row];
+  }
+  function addGrain(target) {
+    if (!target || StudioDocument.clipRefusal(doc.layers,{type:'adjustment',id:''},target.id)) { notice('Grain needs a picture layer to clip to. Select one first.'); return; }
+    const g = build('adjustment',{name:'Grain',adj:{kind:'grain',...StudioAdjust.defaults('grain')}});
+    g.clip = target.id; if (target.group) g.group = target.group;
+    change(() => { graph.clear(); doc.layers.splice(doc.layers.indexOf(target),0,g); n0react('layer'); selection = [g.id]; rail = 'layers'; editAnchors = false; contextKey = ''; });
+    notice('Grain added above '+target.name+', clipped to it.');
   }
   function adjustmentLutFile(l) {
     const input = Object.assign(document.createElement('input'),{type:'file',accept:'.cube,text/plain'});
@@ -1190,6 +1236,7 @@
       if (target && shown(target) && !target.locked) silhouette(target,w,h,'hover');
     }
     const layers = visibleSelection();
+    for (const a of layers) if (a.type === 'adjustment' && a.clip) { const t = doc.layers.find(x => x.id === a.clip); if (t && shown(t)) silhouette(t,w,h,'hover'); }   /* show what a clipped adjustment is clipped to */
     const points = selectionGeometry(layers);
     if (points && (tool === 'select' || tool === 'crop' || tool === 'direct') && gesture?.kind !== 'pinch') {
       if (tool === 'crop') svg('polygon',{points:points.map(xy).join(' '),class:'outline'});
@@ -2253,9 +2300,11 @@
   function duplicateLayers() {
     const picked = selected(), all = picked.flatMap(l => l.type === 'group' ? [l,...doc.layers.filter(k => k.group === l.id && !picked.includes(k))] : [l]);
     const remap = new Map(all.filter(l => l.type === 'group').map(l => [l.id,StudioDocument.id()]));
+    const cloneIds = new Map(all.map(l => [l.id,remap.get(l.id) || StudioDocument.id()]));
     const clones = all.map(l => {
-      const clone = {...copy(l),id:remap.get(l.id) || StudioDocument.id(),name:(l.name+' copy').slice(0,120),x:l.x+16,y:l.y+16};
+      const clone = {...copy(l),id:cloneIds.get(l.id),name:(l.name+' copy').slice(0,120),x:l.x+16,y:l.y+16};
       if (clone.group && remap.has(clone.group)) clone.group = remap.get(clone.group);
+      if (clone.clip && cloneIds.has(clone.clip) && all.some(x => x.id === clone.clip)) clone.clip = cloneIds.get(clone.clip);   /* duplicated together: the copy clips to the copy */
       if (clone.type === 'procedure') clone.definition.id = vector.vectorId();
       return clone;
     });
@@ -3388,6 +3437,8 @@
       ['New empty layer',addEmptyLayer],
       ['New solid colour layer',addSolid],
       ['New adjustment layer…',() => menu('New adjustment layer',adjustmentEntries())],
+      ['Add grain to selected layer',() => addGrain(activeLayer())],
+      ['Clip to layer below  (Option-click a row)',() => { const a = activeLayer(); if (a?.type === 'adjustment') toggleClip(a); else notice('Select an adjustment layer, such as Grain, to clip it.'); }],
       ['More layer types…',openLayerMenu],
       [`Duplicate  ${mod}J`,duplicateLayers],
       [`Group layers  ${mod}G`,groupLayers],
