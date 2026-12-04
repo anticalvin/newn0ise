@@ -55,16 +55,32 @@ All morphs used here are single symmetric morphs (one value moves both sides). T
 - Real-device and frame-time budgets: only a headless software-GL rebuild timing is recorded.
 - Face Sculpt does not add morphs; "independent sides" need new targets.
 
-## Portrait look (second PR)
+## Portrait look and realism, phase 1 (this PR)
 
-`src/portrait.js`, hooked in from `human.js` and `figure.js`. View tab → **Portrait look On/Off** switches back to the previous look for comparison; lighting presets **Portrait** (default) and **Grazing**.
+`src/portrait.js` (skin, zones, eyes), `src/wear.js` (cloth tee), hooks in `human.js` / `figure.js`. View tab: **Quality** Low / High / Cinematic, light presets **Portrait** (default) and **Grazing**. Outfit tab: **Cloth tee**.
+Assumptions from the brief: desktop-first Cinematic with lighter mobile (phones default to High); procedural / CC0 only, no scan data. Everything below was checked in **headless Chromium with software GL only, not a real device**.
 
-- Skin: procedural, tileable pore / grain normal map and roughness variation, licence-free (generated in code). The tile is kept at 4.5 cm on every body by measuring metres-per-UV around the face on the live mesh.
-- Subsurface: a restrained wrapped-diffuse term tinted toward red, scaled by the skin's own colour (less visible on dark skin), specular untouched. One uniform turns it off.
-- Eyes: painted iris fibres, limbal ring, veined sclera, upper-lid shadow, no baked highlight. A wet cornea shell (additive, glossy) makes the catchlight from the real lights, so it stays put in the world as the eye turns. The shell is hidden during GLB export.
-- Lights: Portrait = area-light soft key + small shadow key + cool kicker + fill, neutral tone mapping, dark backdrop. Grazing = one low hard side light. Both follow the eye position.
-- Hair cards: alpha-to-coverage for cleaner edges. **No new groom** yet.
+| | Status | What it is |
+|---|---|---|
+| Pore layers (irregular placement, grain, skin lines, cavity, per-layer distance fade) | **Working** | Dart-throwing pores with clustering, one RGBA tile, sampled in head-local metres (planar front + side), not UVs, so size is uniform |
+| Zone masks (lips, lids, nose, cheeks, forehead, neck) and redness (nose tip, cheeks, ears, eye bags) | **Working** | Per-vertex, recomputed after every shape change; tested numerically |
+| Pore size | **Approximated** | Spacing is 1.2 mm (real is about .5 to 1 mm) so pores read at portrait distance |
+| Subsurface | **Approximated** | Wrapped diffuse tinted toward red, scaled by skin colour; tuned by eye on three tones, not measured |
+| Eyes: refracted iris with parallax, limbal ring, veined warm sclera, upper-lid shadow, tear line, light-reactive pupil, catchlight from real lights | **Working** (tear line and parallax are shader approximations; no tear-film geometry, no caruncle) | Cornea shell is viewport-only and left out of GLB export |
+| Scalp tint under hair | **Working** | Skin under the hair takes the hair colour so gaps show a dark scalp |
+| Strand hair for every library hairstyle, strand eyebrows | **Working** (new) | Each hair is its own ribbon pair (about 16,000 hair + 2,300 brow strands in Cinematic, half that on High, none on Low), grown from the real scalp along the style's card shell, skinned to the rig, Kajiya-Kay style highlight, root-to-tip colour, per-strand tone, waves/coils/lock clumping per style. View tab: **Hair** Strands / Cards. Source: `src/strands.js` |
+| Strand hair limits | **Approximated** | The card shell only guides silhouette and flow; strands are 0.8 to 1.1 mm ribbons (real hair is about 0.07 mm), so density is a look, not a count. No simulation, collision or swing; brow strands follow bones but not expression morphs until the next rebuild; GLB export and `.n0character` keep the cards; fringe ends are cut straight; braids are straight strands, not a weave |
+| Soft hairline, baby hairs, peach fuzz | **Planned** |
+| Studio HDRI + area lights | **Working** in Cinematic | Poly Haven `studio_small_09` (CC0), fetched on demand, falls back to the room environment offline; soft area key, strip light for rectangular catchlights |
+| Cloth tee (replaces the skin-tight body-cut top) | **Working** | Same engine as the 3D Garments tab (`garment.js`, `cloth.js`, `fabric.js`): measured tee fitted to the body, cloth-draped, re-drapes on body or pose change, 8 fabrics, 3 fits. State in `H.S.wear` |
+| Cloth tee | **Updated** | Hem length is now .37 x stature (hip), crew neckline 15 cm wide, 7 cm deep, with a sewn rib collar: a closed skinned tube that follows the cloth's neck edge and is rebuilt on every drape |
+| Cloth tee limits | **Approximated** | One tee only, no self-collision, tuned not calibrated, no prints in the editor, not in `.n0character` files or Studio hand-off yet. Tank, long-sleeve and trousers are still body-cut |
+| Melanin + blood skin model, pre-integrated curvature SSS, dual-lobe specular, thickness transmission, head subdivision | **Planned** (phase 2) | |
+| Marschner hair shading, hair simulation, braid weave, peach fuzz | **Planned** (phase 3, rest) | |
+| Cinematic render mode (accumulation, AO, DoF, bloom, grade); `three-gpu-pathtracer` (MIT) is an opt-in research item, not added | **Planned** (phase 4) | |
+| 4K KTX2 head textures, wrinkle maps, blink / saccades / breathing, freckles, stubble, makeup, body skin | **Planned** (phase 5) | |
 
-Compare: `docs/face-sculpt/portrait-compare.png` (3 skin tones; old | Portrait | Grazing; same camera). Test: `studio-app/test/portrait-compare.cjs` (switch off/on, tile scale, GLB without cornea, no page errors). Headless software GL only.
+Quality tiers: **Low** = previous plain look, **High** = 512 px pore tile, scattering, parallax eyes, soft area light, 1024 shadows, **Cinematic** = 1024 px tile, HDRI, strip light, 2048 shadows. There is no automatic fallback from a measured frame budget yet (only a manual tier), and no real-device timing.
 
-Known limits: hair is still the original cards; tee is the library's skin-tight tee; the scattering is an approximation tuned by eye on three tones, not measured; no real-device timing; `face-sculpt.cjs` camera-settle checks were flaky under heavier shading once (waits lengthened).
+Compare images: `docs/face-sculpt/portrait-compare.png`, per-person shots `p-*.png` (old = Low, new = Cinematic, same Portrait light; Grazing; cheek and eye macros), cloth `wear-*.png`. Tests: `portrait-compare.cjs`, `wear-cloth.cjs`, `strand-hair.cjs`, `face-sculpt.cjs`, `face-baseline.cjs`.
+Known limits: the library tee/tank/trousers are still skin-tight; `face-sculpt.cjs` camera-settle checks were flaky once under heavier shading (waits lengthened).
