@@ -3,24 +3,28 @@
    the right. Regions, per-gender presets, a randomiser, an "extreme range" switch and a live measurement readout (chest, waist, hips from the mesh itself).
    No breast or genital targets exist in the dataset, so there is no bust slider: the Chest depth and Pectorals sliders are what the data offers. */
 import {bodyProfile} from './garment.js';
+import {isShaper,shSided,SHAPERS} from './shapers.js';
 
 const t=(g,n)=>`${g}/${n}-decr-incr`;
 /* [label, unified detail id, sided?, short hint]. Order inside a region is the order shown. */
 export const REGIONS={
   Torso:[['Shoulder and rib width',t('torso','torso-scale-horiz')],['Chest depth',t('torso','torso-scale-depth')],['Torso length',t('torso','torso-scale-vert')],['V-taper',t('torso','torso-vshape')],['Pectorals',t('torso','torso-muscle-pectoral')],['Lats',t('torso','torso-muscle-dorsi')],['Shift forward',t('torso','torso-trans-backward-forward')],['Shift up',t('torso','torso-trans-down-up')]],
-  'Waist and hips':[['Waist height','hip/hip-waist-down-up'],['Hip width',t('hip','hip-scale-horiz')],['Hip depth',t('hip','hip-scale-depth')],['Pelvis length',t('hip','hip-scale-vert')],['Pelvis forward',t('hip','hip-trans-backward-forward')],['Pelvis up',t('hip','hip-trans-down-up')],['Belly','stomach/stomach-pregnant-decr-incr'],['Belly tone','stomach/stomach-tone-decr-incr'],['Navel in or out','stomach/stomach-navel-in-out'],['Navel height','stomach/stomach-navel-down-up'],['Glutes','buttocks/buttocks-volume-decr-incr']],
-  Neck:[['Neck width',t('neck','neck-scale-horiz')],['Neck length',t('neck','neck-scale-vert')],['Neck depth',t('neck','neck-scale-depth')],['Back of neck',t('neck','neck-back-scale-depth')],['Double chin',t('neck','neck-double')],['Neck up',t('neck','neck-trans-down-up')],['Neck forward',t('neck','neck-trans-backward-forward')]],
+  'Waist and hips':[['Waist height','hip/hip-waist-down-up'],['Hip width',t('hip','hip-scale-horiz')],['Hip depth',t('hip','hip-scale-depth')],['Pelvis length',t('hip','hip-scale-vert')],['Pelvis forward',t('hip','hip-trans-backward-forward')],['Pelvis up',t('hip','hip-trans-down-up')],['Belly','stomach/stomach-pregnant-decr-incr'],['Belly tone','stomach/stomach-tone-decr-incr'],['Abs definition','sh/abs'],['Love handles','sh/love-handles',1],['Lower belly','sh/lower-belly'],['Navel in or out','stomach/stomach-navel-in-out'],['Navel height','stomach/stomach-navel-down-up'],['Glutes','buttocks/buttocks-volume-decr-incr']],
+  'Chest and bust':[['Bust size','sh/bust-size',1],['Bust projection','sh/bust-projection',1],['Bust height','sh/bust-height',1],['Bust spread','sh/bust-spread',1],['Upper fullness','sh/bust-top',1],['Lower fullness','sh/bust-bottom',1],['Upper chest','sh/upper-chest',1],['Collarbones','sh/collarbone',1],['Pectorals',t('torso','torso-muscle-pectoral')],['Chest depth',t('torso','torso-scale-depth')]],
+  Shoulders:[['Trapezius','sh/trapezius',1],['Deltoid cap','sh/deltoid',1],['Shoulder muscle','armslegs/upperarm-shoulder-muscle-decr-incr',1],['Shoulder and rib width',t('torso','torso-scale-horiz')],['V-taper',t('torso','torso-vshape')]],
+  Glutes:[['Glute volume','buttocks/buttocks-volume-decr-incr'],['Glute lift','sh/glute-lift',1],['Glute width','sh/glute-width',1],['Glute projection','sh/glute-projection',1]],
+  Neck:[["Adam's apple",'sh/adams-apple'],['Neck width',t('neck','neck-scale-horiz')],['Neck length',t('neck','neck-scale-vert')],['Neck depth',t('neck','neck-scale-depth')],['Back of neck',t('neck','neck-back-scale-depth')],['Double chin',t('neck','neck-double')],['Neck up',t('neck','neck-trans-down-up')],['Neck forward',t('neck','neck-trans-backward-forward')]],
   Arms:[['Upper arm fat','armslegs/upperarm-fat-decr-incr',1],['Upper arm muscle','armslegs/upperarm-muscle-decr-incr',1],['Shoulder muscle','armslegs/upperarm-shoulder-muscle-decr-incr',1],['Upper arm length','armslegs/upperarm-scale-vert-decr-incr',1],['Upper arm width','armslegs/upperarm-scale-horiz-decr-incr',1],['Upper arm depth','armslegs/upperarm-scale-depth-decr-incr',1],
-    ['Forearm fat','armslegs/lowerarm-fat-decr-incr',1],['Forearm muscle','armslegs/lowerarm-muscle-decr-incr',1],['Forearm length','armslegs/lowerarm-scale-vert-decr-incr',1],['Forearm width','armslegs/lowerarm-scale-horiz-decr-incr',1],['Forearm depth','armslegs/lowerarm-scale-depth-decr-incr',1]],
-  Hands:[['Hand size','armslegs/hand-scale-decr-incr',1],['Finger length','armslegs/hand-fingers-length-decr-incr',1],['Finger thickness','armslegs/hand-fingers-diameter-decr-incr',1],['Finger spread','armslegs/hand-fingers-distance-decr-incr',1],['Hand in or out','armslegs/hand-trans-in-out',1]],
+    ['Forearm fat','armslegs/lowerarm-fat-decr-incr',1],['Forearm muscle','armslegs/lowerarm-muscle-decr-incr',1],['Forearm length','armslegs/lowerarm-scale-vert-decr-incr',1],['Forearm width','armslegs/lowerarm-scale-horiz-decr-incr',1],['Forearm depth','armslegs/lowerarm-scale-depth-decr-incr',1],['Forearm thickness','sh/forearm-girth',1],['Deltoid cap','sh/deltoid',1],['Biceps peak','sh/biceps',1],['Triceps','sh/triceps',1]],
+  Hands:[['Hand size','armslegs/hand-scale-decr-incr',1],['Finger length','armslegs/hand-fingers-length-decr-incr',1],['Finger thickness','armslegs/hand-fingers-diameter-decr-incr',1],['Finger spread','armslegs/hand-fingers-distance-decr-incr',1],['Hand in or out','armslegs/hand-trans-in-out',1],['Wrist thickness','sh/wrist-girth',1]],
   Legs:[['Thigh fat','armslegs/upperleg-fat-decr-incr',1],['Thigh muscle','armslegs/upperleg-muscle-decr-incr',1],['Thigh length','armslegs/upperleg-scale-vert-decr-incr',1],['Thigh width','armslegs/upperleg-scale-horiz-decr-incr',1],['Thigh depth','armslegs/upperleg-scale-depth-decr-incr',1],
     ['Calf fat','armslegs/lowerleg-fat-decr-incr',1],['Calf muscle','armslegs/lowerleg-muscle-decr-incr',1],['Calf width','armslegs/lowerleg-scale-horiz-decr-incr',1],['Calf depth','armslegs/lowerleg-scale-depth-decr-incr',1],['Knock knees or bow legs','armslegs/leg-valgus-decr-incr',1],
-    ['Upper leg height (both)','armslegs/upperlegs-height-decr-incr'],['Lower leg height (both)','armslegs/lowerlegs-height-decr-incr']],
-  Feet:[['Foot size','armslegs/foot-scale-decr-incr',1],['Foot in or out','armslegs/foot-trans-in-out',1],['Foot forward or back','armslegs/foot-trans-backward-forward',1]]
+    ['Front thigh','sh/quads',1],['Back thigh','sh/hamstrings',1],['Inner thigh','sh/inner-thigh',1],['Outer thigh','sh/outer-thigh',1],['Knee size','sh/knee-size',1],['Calf bulge','sh/calf-bulge',1],['Upper leg height (both)','armslegs/upperlegs-height-decr-incr'],['Lower leg height (both)','armslegs/lowerlegs-height-decr-incr']],
+  Feet:[['Foot size','armslegs/foot-scale-decr-incr',1],['Foot in or out','armslegs/foot-trans-in-out',1],['Foot forward or back','armslegs/foot-trans-backward-forward',1],['Ankle thickness','sh/ankle-girth',1]]
 };
-const BODY_GROUPS=/^(torso|hip|stomach|buttocks|neck|armslegs)\//;
+const BODY_GROUPS=/^(torso|hip|stomach|buttocks|neck|armslegs|sh)\//;
 /* regions in the order that matters for each base body */
-export const ORDER={male:['Torso','Arms','Waist and hips','Legs','Neck','Hands','Feet'],female:['Waist and hips','Torso','Legs','Arms','Neck','Hands','Feet']};
+export const ORDER={male:['Torso','Chest and bust','Shoulders','Arms','Waist and hips','Glutes','Legs','Neck','Hands','Feet'],female:['Waist and hips','Chest and bust','Glutes','Legs','Torso','Shoulders','Arms','Neck','Hands','Feet']};
 
 const T=t;
 /* Presets: macros (weight, muscle, proportions 0..1) and detail values (sided ones go to both sides). Tuned by eye on the two base bodies. */
@@ -56,13 +60,13 @@ export function measureBody(THREE,H){
 export function createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender}){
   const st={region:null,link:true,ext:localStorage.getItem('n0.bodyext')==='1',meas:null,pending:0};
   const base=()=>H.S.base==='female'?'female':'male';
-  const ids=()=>H.man.detail.filter(d=>BODY_GROUPS.test(d.id)).map(d=>d.id);
-  const sidedOf=id=>H.man.detail.some(d=>d.id===id+'@L');
+  const ids=()=>[...H.man.detail.filter(d=>BODY_GROUPS.test(d.id)&&!d.hidden).map(d=>d.id),...SHAPERS.map(x=>'sh/'+x.id)];
+  const sidedOf=id=>shSided(id)||H.man.detail.some(d=>d.id===id+'@L');
   /* looks saved with the old unified Arms / Legs sliders keep their look: the value moves onto both sides */
-  function migrate(){let n=0;for(const id of Object.keys(H.S.detail)){if(id.includes('@')||!sidedOf(id))continue;const v=H.S.detail[id];if(v){H.S.detail[id+'@L']=(H.S.detail[id+'@L']||0)+v;H.S.detail[id+'@R']=(H.S.detail[id+'@R']||0)+v;}delete H.S.detail[id];n++;}return n;}
+  function migrate(){let n=0;for(const id of Object.keys(H.S.detail)){if(id.includes('@')||!BODY_GROUPS.test(id)||!sidedOf(id))continue;const v=H.S.detail[id];if(v){H.S.detail[id+'@L']=(H.S.detail[id+'@L']||0)+v;H.S.detail[id+'@R']=(H.S.detail[id+'@R']||0)+v;}delete H.S.detail[id];n++;}return n;}
   const sided=(id,v)=>{if(sidedOf(id)){H.S.detail[id+'@L']=v;H.S.detail[id+'@R']=v;}else H.S.detail[id]=v;};
   const resetBody=()=>{for(const id of Object.keys(H.S.detail))if(BODY_GROUPS.test(id))delete H.S.detail[id];};
-  const bi=id=>{const d=H.man.detail.find(x=>x.id===id)||H.man.detail.find(x=>x.id===id+'@L');return d&&d.bi;};
+  const bi=id=>{if(isShaper(id))return true;const d=H.man.detail.find(x=>x.id===id)||H.man.detail.find(x=>x.id===id+'@L');return d&&d.bi;};
   function commit(after){H.apply().then(()=>{save();bump();after&&after();scheduleMeasure();});}
   function applyPreset(name){const P=PRESETS[base()][name];if(!P)return;touch();resetBody();Object.assign(H.S,{weight:P.m.weight,muscle:P.m.muscle,prop:P.m.prop});for(const [id,v] of Object.entries(P.d))sided(id,v);commit(()=>rerender());}
   function randomise(){touch();const r=()=>Math.random();resetBody();const m=base()==='male';H.S.weight=.25+r()*.6;H.S.muscle=m?.3+r()*.6:.25+r()*.5;H.S.prop=.35+r()*.45;
@@ -89,7 +93,7 @@ export function createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,t
     chips(p,'Region',order,()=>st.region,n=>{st.region=n;rerender();});
     const reg=REGIONS[st.region];
     if(reg.some(r=>r[2])){chips(p,'Left and right',['Linked','Separate'],()=>st.link?'Linked':'Separate',n=>{st.link=n==='Linked';rerender();});}
-    for(const [label,id,s] of reg)if(H.man.detail.some(d=>d.id===id||d.id===id+'@L'))sliderFor(p,label,id,!!s);
+    for(const [label,id,s] of reg)if(isShaper(id)||H.man.detail.some(d=>d.id===id||d.id===id+'@L'))sliderFor(p,label,id,!!s);
     chips(p,'Range',['Normal','Extreme'],()=>st.ext?'Extreme':'Normal',n=>{st.ext=n==='Extreme';localStorage.setItem('n0.bodyext',st.ext?'1':'0');rerender();});
     if(st.ext)p.appendChild(el('p','note','Extreme goes to 160 percent of the shape range. Very large values can stretch clothes and fold the mesh.'));
     p.appendChild(el('p','note','Double-click a label to reset it. Values are saved with the look. There are no breast shape targets in this body data, so Chest depth and Pectorals are the chest controls.'));
