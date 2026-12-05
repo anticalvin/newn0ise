@@ -131,20 +131,23 @@ gl_Position=projectionMatrix*mvPosition;`);
     return {strands,hair,centre,Lmax:.014,cur:{amp:.0002,per:.02},babies:0,inner:0};
   }
 
-  function hairPass(){
+  /* hairPass and buildMesh are generators: they yield when their time slice is used up, and build() runs them a few milliseconds at a time so input and rendering stay live */
+  let deadline=1e18;const BUDGET=6;
+  function* hairPass(){
     const {hair}=cardMeshes();if(!hair||tier==='low'||!strandsOn()||H.S.hair.style==='none')return null;
     const A=alphaOf(hair.material.map);if(!A){return 'wait';}
     const rnd=mulberry((H.S.seed||1)*7919+13),j=headJoint(),centre=new V(j.x,j.y+.09,j.z),id=H.S.hair.style,Lmax=LEN[id]??1,N=COUNT(Lmax);
     if(Lmax<.03)return buzzPass(hair,rnd,j,centre,N);
     const S=sampleShell(hair,tier==='cinematic'?11000:8000,rnd,centre,A),ns=S.x.length;if(ns<200)return null;
     const grid=new Grid(CELL);for(let i=0;i<ns;i++)grid.add(i,S.x[i],S.y[i],S.z[i]);
+    if(performance.now()>deadline)yield;
     /* ---- growth field ---------------------------------------------------------------------------------------------------------------------------------
        Whorl near the back of the crown (hand and parting side come from the seed). Growth = away from the whorl along the scalp, twisted around it near its centre,
        plus a lateral push either side of the parting line over the top and front. Gravity is a second, separate direction per sample, blended in along the strand. */
     let top=-1e9;for(let i=0;i<ns;i++)if(S.y[i]>top)top=S.y[i];
     const hand=rnd()<.5?1:-1,wx=centre.x+hand*.006,wy=top,wz=centre.z-.028,partSide=rnd()<.5?-1:1,partX=centre.x+partSide*.03,partW=PARTED[id]||0;
     const fx=new Float32Array(ns),fy=new Float32Array(ns),fz=new Float32Array(ns),gx=new Float32Array(ns),gy=new Float32Array(ns),gz=new Float32Array(ns),outW=Lmax<.2?.7:.45;
-    for(let i=0;i<ns;i++){const nx=S.nx[i],ny=S.ny[i],nz=S.nz[i];
+    for(let i=0;i<ns;i++){if((i&511)===0&&performance.now()>deadline)yield;const nx=S.nx[i],ny=S.ny[i],nz=S.nz[i];
       let vx=S.x[i]-wx,vy=S.y[i]-wy,vz=S.z[i]-wz;const vl=Math.hypot(vx,vy,vz)||1e-6;let dn=vx*nx+vy*ny+vz*nz;
       let tx=vx-dn*nx,ty=vy-dn*ny,tz=vz-dn*nz,tl=Math.hypot(tx,ty,tz);if(tl<1e-5){tx=1;ty=0;tz=0;tl=1;}tx/=tl;ty/=tl;tz/=tl;
       /* twist about the normal, strongest at the whorl */
@@ -174,7 +177,8 @@ gl_Position=projectionMatrix*mvPosition;`);
       if(r===0&&BZ&&BZ[v*4+3]>.8&&y>j.y+.02&&Math.abs(x)<.07)r=.5; /* scalp zone without shell: undercoat roots */
       ok.set(v,r);return r;};
     const e1=new V(),e2=new V(),pa=new V(),pb=new V(),pc=new V();
-    for(let t=0;t<BI.length;t+=3){const ra=near(BI[t]),rb=near(BI[t+1]),rc=near(BI[t+2]);if(ra+rb+rc<.15)continue;pa.fromArray(BP,BI[t]*3);pb.fromArray(BP,BI[t+1]*3);pc.fromArray(BP,BI[t+2]*3);
+    if(performance.now()>deadline)yield;
+    for(let t=0;t<BI.length;t+=3){if((t&4095)===0&&performance.now()>deadline)yield;const ra=near(BI[t]),rb=near(BI[t+1]),rc=near(BI[t+2]);if(ra+rb+rc<.15)continue;pa.fromArray(BP,BI[t]*3);pb.fromArray(BP,BI[t+1]*3);pc.fromArray(BP,BI[t+2]*3);
       const ar=e1.subVectors(pb,pa).cross(e2.subVectors(pc,pa)).length()*.5;totA+=ar;cum.push(totA);cand.push(t);}
     if(cand.length<8)return null;
     const strands=[];let guard=0,babies=0,inner=0,tufts=0;const ZA=bg.attributes.skinZone,WH={x:wx,y:wy,z:wz,hand};
@@ -194,6 +198,7 @@ gl_Position=projectionMatrix*mvPosition;`);
         len+=step;px=tx;py=ty;pz=tz;pts.push(px,py,pz);nrm.push(q.nx,q.ny,q.nz);}
       return pts.length<9?null:{pts,nrm,len};};
     while(strands.length<N&&guard++<N*3){
+      if((guard&31)===0&&performance.now()>deadline)yield;
       const t=pickTri();let r1=rnd(),r2=rnd();if(r1+r2>1){r1=1-r1;r2=1-r2;}const w0=1-r1-r2,v0=BI[t],v1=BI[t+1],v2=BI[t+2];
       const bx=w0*BP[v0*3]+r1*BP[v1*3]+r2*BP[v2*3],by=w0*BP[v0*3+1]+r1*BP[v1*3+1]+r2*BP[v2*3+1],bz=w0*BP[v0*3+2]+r1*BP[v1*3+2]+r2*BP[v2*3+2];
       let nx=w0*BN[v0*3]+r1*BN[v1*3]+r2*BN[v2*3],ny=w0*BN[v0*3+1]+r1*BN[v1*3+1]+r2*BN[v2*3+1],nz=w0*BN[v0*3+2]+r1*BN[v1*3+2]+r2*BN[v2*3+2];const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
@@ -217,7 +222,7 @@ gl_Position=projectionMatrix*mvPosition;`);
   }
 
   /* resample, add waves, build one camera-facing ribbon per strand (position = centre line; the vertex shader builds the width from shw = side, half-width) */
-  function buildMesh(list,opts){
+  function* buildMesh(list,opts){
     const rnd=mulberry((H.S.seed||1)*104729+opts.salt),Hn=new V();
     const baseCol=new THREE.Color(opts.color),hsl={};baseCol.getHSL(hsl);
     let nv=0,ni=0;const prep=[];
@@ -226,10 +231,13 @@ gl_Position=projectionMatrix*mvPosition;`);
     const q8=v=>Math.max(-127,Math.min(127,Math.round(v*127)));
     /* skin comes from the nearest card vertex */
     const cg=opts.mesh.geometry,CP=cg.attributes.position.array,CI=cg.attributes.skinIndex.array,CW=cg.attributes.skinWeight.array,vg=new Grid(.03);for(let i=0;i<CP.length/3;i++)vg.add(i,CP[i*3],CP[i*3+1],CP[i*3+2]);
+    if(performance.now()>deadline)yield;
     const hb=headBone();
     const nearestSkin=(x,y,z)=>{let best=-1,bd=1e9;for(const r of [.03,.06]){vg.each(x,y,z,r,i=>{const d=(CP[i*3]-x)**2+(CP[i*3+1]-y)**2+(CP[i*3+2]-z)**2;if(d<bd){bd=d;best=i;}});if(best>=0)break;}return best;};
+    if(performance.now()>deadline)yield;
     let vo=0,io=0,tris=0,maxHalf=0;const T=new V(),Nn=new V(),B=new V(),Bb=new V();
-    list.forEach((s,si)=>{
+    for(let si=0;si<list.length;si++){const s=list[si];
+      if((si&31)===0&&performance.now()>deadline)yield;
       const S=prep[si],np=s.pts.length/3,cum=[0];for(let i=1;i<np;i++)cum.push(cum[i-1]+Math.hypot(s.pts[i*3]-s.pts[i*3-3],s.pts[i*3+1]-s.pts[i*3-2],s.pts[i*3+2]-s.pts[i*3-1]));
       const tot=cum[np-1]||1e-6,R=[],Nr=[];let k=1;
       for(let i=0;i<S;i++){const d=tot*i/(S-1);while(k<np-1&&cum[k]<d)k++;const a=Math.max(0,k-1),f=(d-cum[a])/Math.max(1e-9,cum[k]-cum[a]);
@@ -256,10 +264,10 @@ gl_Position=projectionMatrix*mvPosition;`);
           pos[o]=R[i][0];pos[o+1]=R[i][1];pos[o+2]=R[i][2];nor[o]=q8(N0[0]/nl);nor[o+1]=q8(N0[1]/nl);nor[o+2]=q8(N0[2]/nl);tan[o]=q8(T0[0]);tan[o+1]=q8(T0[1]);tan[o+2]=q8(T0[2]);
           col[o]=Math.min(255,Math.round(Math.sqrt(Math.min(1,lc.r*tint))*255));col[o+1]=Math.min(255,Math.round(Math.sqrt(Math.min(1,lc.g*tint))*255));col[o+2]=Math.min(255,Math.round(Math.sqrt(Math.min(1,lc.b*tint))*255));
           shw[v*2]=sd?1:-1;shw[v*2+1]=half;
-          if(src>=0){for(let q2=0;q2<4;q2++){sk[v*4+q2]=CI[src*4+q2];sw[v*4+q2]=Math.round(CW[src*4+q2]*255);}}else{sk[v*4]=hb;sw[v*4]=255;}}}
+          if(src>=0&&!opts.headOnly){for(let q2=0;q2<4;q2++){sk[v*4+q2]=CI[src*4+q2];sw[v*4+q2]=Math.round(CW[src*4+q2]*255);}}else{sk[v*4]=hb;sw[v*4]=255;}}}
       for(let i=0;i<S-1;i++){const a=vo+i*2,b2=vo+(i+1)*2;idx[io++]=a;idx[io++]=a+1;idx[io++]=b2;idx[io++]=a+1;idx[io++]=b2+1;idx[io++]=b2;tris+=2;}
       vo+=S*2;
-    });
+    }
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3,true));g.setAttribute('stan',new THREE.BufferAttribute(tan,3,true));g.setAttribute('color',new THREE.BufferAttribute(col,3,true));
     g.setAttribute('shw',new THREE.BufferAttribute(shw,2));g.setAttribute('skinIndex',new THREE.BufferAttribute(sk,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4,true));g.setIndex(new THREE.BufferAttribute(idx,1));
     const m=new THREE.SkinnedMesh(g,material(opts.covK));m.name=opts.name;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=false;m.bind(H.skeleton,new THREE.Matrix4());
@@ -274,20 +282,30 @@ gl_Position=projectionMatrix*mvPosition;`);
     const {brows}=cardMeshes();if(!brows||tier==='low'||!strandsOn())return null;const A=alphaOf(brows.material.map);if(!A)return 'wait';
     const rnd=mulberry((H.S.seed||1)*31+5),j=headJoint(),centre=new V(j.x,j.y+.09,j.z),list=[],per=[0,0],want=tier==='cinematic'?560:500;
     const key=(t,k)=>{for(let i=1;i<k.length;i++)if(t<=k[i][0]){const a=k[i-1],b=k[i],f=ss(0,1,(t-a[0])/(b[0]-a[0]));return a[1]+(b[1]-a[1])*f;}return k[k.length-1][1];};
-    const ANG=[[0,66],[.3,50],[.55,20],[.78,-10],[1,-40]]; /* degrees, measured from horizontal-outward: inner hairs stand up, the arch sweeps up and out, the tail turns down and out */
+    const ANG=[[0,52],[.25,28],[.5,8],[.75,-12],[1,-30]]; /* degrees, measured from horizontal-outward: inner hairs stand up, the arch sweeps up and out, the tail turns down and out */
     for(const side of [-1,1]){
       let cand=[],cnt=9000;
       for(let tries=0;tries<4&&cand.length<want*1.25;tries++,cnt*=1.8){
         const S=sampleShell(brows,cnt,rnd,centre,A);cand=[];let mn=1e9,mx=-1e9;
         for(let i=0;i<S.x.length;i++)if(Math.sign(S.x[i]||1)===side){const ax=Math.abs(S.x[i]);mn=Math.min(mn,ax);mx=Math.max(mx,ax);}
-        for(let i=0;i<S.x.length;i++){if(Math.sign(S.x[i]||1)!==side)continue;const t=(Math.abs(S.x[i])-mn)/Math.max(1e-6,mx-mn);
-          /* edge falloff: card alpha, thinner toward the tail end and the very inner end */
-          if(rnd()>Math.pow(S.a[i],1.6)*(1-.55*ss(.82,1,t))*(.65+.35*ss(0,.08,t)))continue;cand.push({i,t,S});}
+        /* authored brow shape: the card gives the position and arch (a centre line per bin along the brow); the width profile is ours: a soft, feathered inner edge, a full body,
+           a distinct arch and a tapered tail, so the brow reads as a brow and not as the card's block */
+        const NB=24,ys=Array.from({length:NB},()=>[]),bin=t=>Math.max(0,Math.min(NB-1,Math.floor(t*NB)));
+        for(let i=0;i<S.x.length;i++){if(Math.sign(S.x[i]||1)!==side||S.a[i]<.5)continue;ys[bin((Math.abs(S.x[i])-mn)/Math.max(1e-6,mx-mn))].push(S.y[i]);}
+        const dense=a=>{a.sort((x,y)=>x-y);let bi=0,bn=0,j=0;for(let i=0;i<a.length;i++){while(a[i]-a[j]>.0085)j++;if(i-j+1>bn){bn=i-j+1;bi=j;}}return a.slice(bi,bi+bn);}; /* the densest 8.5 mm band: a card with a second patch above the brow must not pull the brow apart */
+        const pc=(a,q)=>{if(!a.length)return NaN;a=dense(a);return a[Math.min(a.length-1,Math.floor(q*a.length))];};
+        const lo=Float32Array.from(ys,a=>pc(a,.07)),hi=Float32Array.from(ys,a=>pc(a,.93)); /* percentiles, not min and max: a few stray samples must not stretch the brow */
+        const smooth=a=>{const o=Float32Array.from(a);for(let b=0;b<NB;b++){let t=0,n=0;for(let k=-2;k<=2;k++){const v=a[b+k];if(v!==undefined&&!isNaN(v)){t+=v;n++;}}o[b]=n?t/n:a[b];}return o;};
+        const mid=smooth(Float32Array.from(lo,(v,b)=>(v+hi[b])/2)),hh=smooth(Float32Array.from(lo,(v,b)=>(hi[b]-v)/2));
+        for(let i=0;i<S.x.length;i++){if(Math.sign(S.x[i]||1)!==side)continue;const t=(Math.abs(S.x[i])-mn)/Math.max(1e-6,mx-mn),b=bin(t);if(!(hh[b]>0))continue;
+          const prof=Math.min(.92,Math.max(.12,ss(0,.2,t)*(.6+.4*ss(.12,.3,t))*(1-.8*ss(.5,1,t))));
+          const dy=Math.abs(S.y[i]-mid[b])/(hh[b]*prof+1e-6);
+          if(dy>1.05||rnd()>Math.pow(S.a[i],1.4)*(1-ss(.55,1.05,dy))*(.45+.55*ss(0,.1,t)))continue;cand.push({i,t,S});}
       }
       /* trim to the target count (random subset) */
       while(cand.length>want){const k=Math.floor(rnd()*cand.length);cand[k]=cand[cand.length-1];cand.pop();}
       for(const {i,t,S} of cand){
-        const nn=new V(S.nx[i],S.ny[i],S.nz[i]),len=.005+.004*Math.min(1,rnd()*rnd()*1.6+.3*rnd()),phi0=(key(t,ANG)+(rnd()-.5)*26)*Math.PI/180,kap=(.22+.28*rnd())*(phi0>0?1:.7);
+        const nn=new V(S.nx[i],S.ny[i],S.nz[i]),len=(.0048+.0032*Math.min(1,rnd()*rnd()*1.4+.3*rnd()))*(1-.3*ss(.7,1,t))*(1-.25*Math.max(0,Math.sin(Math.max(-1,Math.min(1,(key(t,ANG))*Math.PI/180))))),phi0=(key(t,ANG)+(rnd()-.5)*15)*Math.PI/180,kap=(.16+.2*rnd())*(phi0>0?1:.7); /* shorter, tighter hairs following the region direction: no long stray strokes */
         const pts=[],nrm=[],root=new V(S.x[i]-nn.x*.0003,S.y[i]-nn.y*.0003,S.z[i]-nn.z*.0003);let c=root.clone(),phi=phi0;
         for(let k=0;k<4;k++){pts.push(c.x,c.y,c.z);nrm.push(nn.x,nn.y,nn.z);
           let d=new V(side*Math.cos(phi),Math.sin(phi),0);d.sub(nn.clone().multiplyScalar(d.dot(nn))).normalize();
@@ -298,22 +316,29 @@ gl_Position=projectionMatrix*mvPosition;`);
   }
 
   function clear(){for(const k of ['hairMesh','browMesh']){const m=k==='hairMesh'?hairMesh:browMesh;if(m){m.parent&&m.parent.remove(m);m.geometry.dispose();}}hairMesh=browMesh=null;
-    hidden.forEach(c=>{c.visible=true;});hidden=[];stats={strands:0,tris:0,ms:0,brows:0};if(H.scalpDark)H.scalpDark(.45);}
-  function build(){
-    const t0=performance.now();clear();
+    hidden.forEach(c=>{c.visible=true;});hidden=[];stats={strands:0,tris:0,ms:0,brows:0,maxSliceMs:0};if(H.scalpDark)H.scalpDark(.45);}
+  /* run a generator in slices; a newer build() bumps the token, and a stale run stops at its next slice and its result is dropped */
+  let token=0;
+  const MC=typeof MessageChannel!=='undefined'?new MessageChannel():null,waiters=[];if(MC)MC.port1.onmessage=()=>{const w=waiters.shift();w&&w();};
+  const slice=()=>new Promise(r=>{if(MC){waiters.push(r);MC.port2.postMessage(0);}else setTimeout(r,0);}); /* no 4 ms timer clamp, and the browser still gets to run input and rendering between slices */
+  async function drive(gen,tok){for(;;){const t=performance.now();deadline=t+BUDGET;const n=gen.next();stats.maxSliceMs=Math.max(stats.maxSliceMs||0,Math.round(performance.now()-t));if(n.done)return n.value;if(tok!==token)return undefined;await slice();if(tok!==token)return undefined;}}
+  async function build(){
+    const tok=++token,t0=performance.now();clear();
     if(tier==='low'||!strandsOn()){bump();return;}
-    const hp=hairPass(),bp=browPass();
+    const tp=performance.now();let hp,bp;
+    try{hp=await drive(hairPass(),tok);if(tok!==token)return;bp=await drive((function*(){return browPass();})(),tok);if(tok!==token)return;}finally{deadline=1e18;}
+    stats.passMs=Math.round(performance.now()-tp);
     if(hp==='wait'||bp==='wait'){if(tries++<40)timer=setTimeout(build,300);return;}tries=0;
     if(hp&&hp.strands.length>100){const col=(H.S.hair.color&&H.S.hair.color!=='#ffffff')?H.S.hair.color:'#3b2417';
-      const r=buildMesh(hp.strands,{mesh:hp.hair,color:col,width:.0002,tip:.12,seg:hp.Lmax<.2?.016:.05,maxS:hp.Lmax<.03?3:hp.Lmax<.2?8:10,curl:hp.cur,clump:.0028,salt:1,name:'StrandHair',covK:1.3});
-      hairMesh=r.m;H.root.add(hairMesh);hp.hair.visible=false;hidden.push(hp.hair);stats.strands=hp.strands.length;stats.tris+=r.tris;stats.babies=hp.babies;stats.inner=hp.inner;stats.tufts=hp.tufts||0;stats.maxWidthMm=+(r.maxHalf*2000).toFixed(3);
+      const tm=performance.now();const r=await drive(buildMesh(hp.strands,{mesh:hp.hair,color:col,width:.0002,tip:.12,seg:hp.Lmax<.2?.016:.05,maxS:hp.Lmax<.03?3:hp.Lmax<.2?8:10,curl:hp.cur,clump:.0028,salt:1,name:'StrandHair',covK:1.3}),tok);if(tok!==token||!r){deadline=1e18;return;}
+      stats.meshMs=Math.round(performance.now()-tm);hairMesh=r.m;H.root.add(hairMesh);hp.hair.visible=false;hidden.push(hp.hair);stats.strands=hp.strands.length;stats.tris+=r.tris;stats.babies=hp.babies;stats.inner=hp.inner;stats.tufts=hp.tufts||0;stats.maxWidthMm=+(r.maxHalf*2000).toFixed(3);
       if(H.portrait&&H.scalpDark)H.scalpDark(.3);}
     if(bp&&bp.strands.length>50){const col=H.S.brows.color&&H.S.brows.color!=='#ffffff'?H.S.brows.color:'#3b2417';
-      const r=buildMesh(bp.strands,{mesh:bp.brows,color:col,width:.00004,tip:.25,seg:.002,maxS:4,curl:{amp:.00004,per:.02},clump:.0001,salt:2,name:'StrandBrows',covK:2.4,rootSkin:true});
+      const r=await drive(buildMesh(bp.strands,{mesh:bp.brows,color:col,width:.00004,tip:.25,seg:.002,maxS:4,curl:{amp:.00004,per:.02},clump:.0001,salt:2,name:'StrandBrows',covK:2.4,rootSkin:true,headOnly:true /* brows ride the head bone only: hairs bound to the face bones were displaced from their roots (a floating clump above the arch) */}),tok);if(tok!==token||!r){deadline=1e18;return;}
       browMesh=r.m;H.root.add(browMesh);bp.brows.visible=false;hidden.push(bp.brows);stats.brows=bp.strands.length;stats.browsPerSide=bp.per.slice();stats.browMaxWidthMm=+(r.maxHalf*2000).toFixed(3);stats.tris+=r.tris;}
-    stats.ms=Math.round(performance.now()-t0);bump();
+    deadline=1e18;stats.ms=Math.round(performance.now()-t0);bump();
   }
-  const later=(ms=450)=>{clearTimeout(timer);tries=0;timer=setTimeout(()=>{try{build();}catch(e){console.error('strand hair',e);clear();}},ms);};
+  const later=(ms=450)=>{clearTimeout(timer);token++;tries=0;timer=setTimeout(()=>{build().catch(e=>{console.error('strand hair',e);clear();});},ms);}; /* token++: an edit cancels a build in flight at its next slice; only the latest edit builds */
   return {
     get stats(){return stats;},get mode(){return mode;},get tier(){return tier;},get hair(){return hairMesh;},get brows(){return browMesh;},
     get active(){return strandsOn();},setMode(m){mode=m==='cards'?'cards':'strands';localStorage.setItem('n0.hairmode',mode);later(30);},
@@ -326,6 +351,6 @@ gl_Position=projectionMatrix*mvPosition;`);
     async asCards(fn){const keep=[hairMesh,browMesh].map(m=>m&&m.visible);[hairMesh,browMesh].forEach(m=>m&&(m.visible=false));hidden.forEach(c=>{c.visible=true;});
       try{return await fn();}finally{hidden.forEach(c=>{c.visible=false;});[hairMesh,browMesh].forEach((m,i)=>m&&(m.visible=keep[i]));}},
     hideCards(){hidden.forEach(c=>{c.visible=false;});},
-    dispose(){clearTimeout(timer);clear();}
+    dispose(){clearTimeout(timer);token++;clear();}
   };
 }
