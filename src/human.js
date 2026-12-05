@@ -5,7 +5,7 @@
 import {applyShapers} from './shapers.js';
 import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const DEFAULT={base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
+export const DEFAULT={base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
   iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
   shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},pose:'A-pose',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
@@ -67,12 +67,17 @@ Object.assign(POSES,{
 });
 export const EXPRESSIONS={Neutral:{},Smile:{'mouth-corner-puller':1,'mouth-elevation':.4},Frown:{'mouth-depression':.8,'eyebrows-left-down':.7,'eyebrows-right-down':.7},Surprise:{'eyebrows-left-up':1,'eyebrows-right-up':1,'mouth-open':.8,'eye-left-opened-up':.8,'eye-right-opened-up':.8},Blink:{'eye-left-closure':1,'eye-right-closure':1},Smirk:{'mouth-corner-puller':.0,'mouth-elevation':.6,'eyebrows-left-up':.7},Worried:{'eyebrows-left-inner-up':1,'eyebrows-right-inner-up':1,'mouth-depression':.4},Kiss:{'mouth-pursing':1}};
 
+/* Unclothed view: an explicit switch, off by default, and only for adult characters (18 or older); below that it is always off whatever the saved state says. */
+export const isNude=S=>!!S.nude&&ageYears(S.age)>=18;
 export async function createHuman(c){
   const {THREE,base='assets/human/'}=c;
   const man=await (await fetch(base+'human.json')).json();
   /* left and right versions of every limb morph (id@L, id@R): the data already has the sided targets, the unified entries just drive both. Hidden from the generic morph list. */
   for(const d of [...man.detail]){const L=d.files.filter(f=>/\/l-/.test(f[0])),R=d.files.filter(f=>/\/r-/.test(f[0]));
     if(L.length&&R.length){man.detail.push({...d,id:d.id+'@L',name:d.name+'@L',files:L,hidden:true,side:'L',of:d.id},{...d,id:d.id+'@R',name:d.name+'@R',files:R,hidden:true,side:'R',of:d.id});}}
+  /* breast size and firmness are MakeHuman macro variables (many combined targets), not single targets: they get ordinary bipolar detail ids so sliders, looks, reset and saving all work the same;
+     weights() turns them into the macro blend. No files of their own. */
+  for(const [id,name] of [['breast/breast-size-decr-incr','size'],['breast/breast-firmness-decr-incr','firmness']])man.detail.push({id,group:'breast',name,bi:true,lo:'decr',hi:'incr',files:[],macro:true});
   const bin=await (await fetch(base+'human.bin')).arrayBuffer();
   const baseP=new Float32Array(bin,man.base,man.nv*3),vmap=new Uint16Array(bin,man.vmap,man.n),uv=new Float32Array(bin,man.uv,man.n*2),idx=new Uint16Array(bin,man.idx,man.nIdx),skinI=new Uint8Array(bin,man.skinI,man.n*4),skinW=new Uint8Array(bin,man.skinW,man.n*4);
   const lib=await (await fetch(base+'library.json')).json();
@@ -96,8 +101,13 @@ export async function createHuman(c){
     for(const gk in g)for(const hk in hw)add(`macrodetails/height/${gk}-young-averagemuscle-averageweight-${hk}`,g[gk]*hw[hk]*adult);
     const pw=S.prop<.5?{uncommonproportions:1-2*S.prop}:{idealproportions:2*S.prop-1};
     for(const gk in g)for(const pk in pw)add(`macrodetails/proportions/${gk}-young-averagemuscle-averageweight-${pk}`,g[gk]*pw[pk]*adult);
-    for(const d of man.detail){const v=S.detail[d.id];if(!v)continue;
-      for(const [f,sg] of d.files){const k=d.bi?(sg>0?Math.max(0,v):Math.max(0,-v)):Math.max(0,v);add(f,k);}}
+    /* breast macro: female targets by age x muscle x weight x cup x firmness; average cup + average firmness is the base mesh. Scaled by the female share, so a male body is unaffected. */
+    {const sz=.5+.5*Math.max(-1,Math.min(1,S.detail['breast/breast-size-decr-incr']||0)),fm=.5+.5*Math.max(-1,Math.min(1,S.detail['breast/breast-firmness-decr-incr']||0));
+      if(g.female>.002&&(sz!==.5||fm!==.5)){const cw=sz<.5?{mincup:1-2*sz,averagecup:2*sz}:{maxcup:2*sz-1,averagecup:2-2*sz},fw=fm<.5?{minfirmness:1-2*fm,averagefirmness:2*fm}:{maxfirmness:2*fm-1,averagefirmness:2-2*fm};
+        for(const ak of ['child','young','old'])if(a[ak])for(const mk in m)for(const wk in w)for(const ck in cw)for(const fk in fw)add(`breast/female-${ak}-${mk}muscle-${wk}weight-${ck}-${fk}`,g.female*a[ak]*m[mk]*w[wk]*cw[ck]*fw[fk]);}}
+    const nude=isNude(S);
+    for(const d of man.detail){const v=S.detail[d.id];if(!v)continue;if((d.group==='genitals'||d.id==='pelvis/bulge-decr-incr')&&!nude)continue; /* genital targets only act in the adult unclothed view */
+      for(const [f,sg] of d.files){const k=d.bi?(sg>0?Math.max(0,v):Math.max(0,-v)):Math.max(0,v);add(f,d.group==='genitals'?k*g.male:k);}}
     return W;
   }
   /* ---- skeleton, mesh and skin ---- */
@@ -342,7 +352,7 @@ export async function createHuman(c){
     const seq=++outfitSeq,S0=structuredClone(S);
     const lite=id=>isLib(id)?id:'none';
     const covers=['fedora01','fedora_cocked'].includes(S0.head.style);
-    const wantSuit=isLib(S0.suit.style);
+    const nude=isNude(S0),wantSuit=!nude&&isLib(S0.suit.style);
     const req={hair:covers?'none':lite(S0.hair.style),brows:lite(S0.brows.style),lashes:S0.lashes?'eyelashes02':'none',suit:wantSuit?S0.suit.style:'none',shoes:lite(S0.shoes.style),hat:lite(S0.head.style)};
     const ds={};
     try{await Promise.all(Object.entries(req).map(async([slot,id])=>{ds[slot]=id==='none'?null:await proxyData(id);}));}catch(e){console.warn('outfit asset failed',e);}
@@ -351,7 +361,7 @@ export async function createHuman(c){
     for(const slot of Object.keys(req))setSlot(slot,ds[slot]||null,col[slot]);
     for(const k of ['top','bottom'])clearG(k);
     /* body-cut basics are only a base layer under or instead of a library outfit; bare slots stay bare */
-    if(!wantSuit){const t=S0.top.style;if(REG[t]&&TOPS[t])gm.set('top',garment('Top',regionFor('top',t,S0.top.opt),S0.top.color,.0035+clampN(S0.top.fit??.05,0,1)*.02,.85));
+    if(!wantSuit&&!nude){const t=S0.top.style;if(REG[t]&&TOPS[t])gm.set('top',garment('Top',regionFor('top',t,S0.top.opt),S0.top.color,.0035+clampN(S0.top.fit??.05,0,1)*.02,.85));
       const b=S0.bottom.style;if(REG[b]&&BOTS[b])gm.set('bottom',garment('Bottom',regionFor('bottom',b,S0.bottom.opt),S0.bottom.color,.0035+clampN(S0.bottom.fit??.035,0,1)*.02,.85));}
     buildGlasses();
     bodyHide();rebuild();expr();applyMaterials();hooks.outfit&&hooks.outfit();return true;
@@ -576,5 +586,5 @@ export async function createHuman(c){
   }
   makeEyes();await makeMorphs();await apply();await outfit();pose(S.pose);
   const landmark=(name,tail)=>{const i=boneIdx.get(name);if(i==null)return null;const l=tail?man.bones[i].t:man.bones[i].h;return l&&l.length?avg(l).map(v=>+v.toFixed(3)):null;};
-  return {S,root,body,landmark,validate,hooks,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights};
+  return {S,root,body,landmark,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights};
 }

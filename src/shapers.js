@@ -8,13 +8,6 @@ const V=(a,b,c)=>[a,b,c];
 /* lm: bone (trailing '.' = per side). off: landmark offset (x mirrored per side). ray: direction to find the skin from the landmark. dir: push direction. r: radius. push, scale: dm at value 1.
    radial: [fromBone,toBone]: scale the cross-section around the axis between them. */
 export const SHAPERS=[
-  /* bust: five different handles, so the shapes differ rather than just growing */
-  {id:'bust-size',reach:1.1,tail:1,label:'Bust size',group:'Bust',lm:'breast.',ray:V(0,0,1),dir:V(0,0,1),r:1.3,push:.85,scale:.6,sided:1},
-  {id:'bust-projection',reach:1.1,tail:1,label:'Bust projection',group:'Bust',lm:'breast.',ray:V(0,0,1),dir:V(0,0,1),r:.85,push:.65,sided:1},
-  {id:'bust-height',reach:1.1,tail:1,label:'Bust height',group:'Bust',lm:'breast.',ray:V(0,0,1),dir:V(0,1,0),r:1.35,push:.5,sided:1},
-  {id:'bust-spread',reach:1.1,tail:1,label:'Bust spread',group:'Bust',lm:'breast.',ray:V(0,0,1),dir:V(1,0,0),mx:1,r:1.25,push:.45,sided:1},
-  {id:'bust-top',reach:1.1,tail:1,label:'Upper fullness',group:'Bust',lm:'breast.',off:V(0,.55,0),ray:V(0,0,1),dir:V(0,0,1),r:.85,push:.5,scale:.3,sided:1},
-  {id:'bust-bottom',reach:1.1,tail:1,label:'Lower fullness',group:'Bust',lm:'breast.',off:V(0,-.55,0),ray:V(0,0,1),dir:V(0,0,1),r:.85,push:.5,scale:.3,sided:1},
   /* chest, shoulders, arms */
   {id:'upper-chest',reach:1.3,tail:1,label:'Upper chest',group:'Chest',lm:'breast.',off:V(0,1,0),ray:V(0,0,1),dir:V(0,0,1),r:1.1,push:.4,sided:1},
   {id:'collarbone',reach:0.9,lmf:.5,label:'Collarbones',group:'Chest',lm:'clavicle.',ray:V(0,0,1),dir:V(0,0,1),r:.6,push:.22,sided:1},
