@@ -43,7 +43,7 @@ for(let i=0;i<vmap.length;i++){const a=inf[vmap[i]].sort((x,y)=>y[1]-x[1]).slice
 
 /* ---- modifiers (curated groups from the MakeHuman modifier list) ---- */
 const mods=JSON.parse(await get('modifiers/modeling_modifiers.json'));
-const GROUPS=['head','forehead','eyebrows','neck','eyes','nose','mouth','ears','chin','cheek','torso','hip','stomach','buttocks','armslegs'];
+const GROUPS=['head','forehead','eyebrows','neck','eyes','nose','mouth','ears','chin','cheek','torso','hip','stomach','buttocks','armslegs','breast','genitals','pelvis'];
 const files=new Map(); // target name -> path
 const detail=[];
 for(const g of mods){
@@ -68,6 +68,9 @@ for(const r of R)for(const g of G)for(const a of A)need.add(`macrodetails/${r}-$
 for(const g of G)for(const a of A)for(const m of M)for(const w of W)need.add(`macrodetails/universal-${g}-${a}-${m}-${w}`);
 for(const g of G)for(const h of['minheight','maxheight'])need.add(`macrodetails/height/${g}-young-averagemuscle-averageweight-${h}`);
 for(const g of G)for(const p of['idealproportions','uncommonproportions'])need.add(`macrodetails/proportions/${g}-young-averagemuscle-averageweight-${p}`);
+/* breast macros (BreastSize, BreastFirmness): female targets per age x muscle x weight x cup x firmness. The averagecup-averagefirmness combination is the base mesh (no file).
+   Ages child, young, old (a baby has none). The client blends them from H.S.detail['breast/breast-size-decr-incr'] and ...firmness...; see weights() in src/human.js. */
+for(const a of ['child','young','old'])for(const m of M)for(const w of W)for(const c of ['mincup','averagecup','maxcup'])for(const f of ['minfirmness','averagefirmness','maxfirmness']){if(c==='averagecup'&&f==='averagefirmness')continue;need.add(`breast/female-${a}-${m}-${w}-${c}-${f}`);}
 /* expression units (caucasian set) */
 const EXPR=['eye-left-closure','eye-right-closure','eyebrows-left-up','eyebrows-right-up','eyebrows-left-down','eyebrows-right-down','eyebrows-left-inner-up','eyebrows-right-inner-up','mouth-open','mouth-corner-puller','mouth-depression','mouth-pursing','mouth-elevation','nose-compression','eye-left-opened-up','eye-right-opened-up'];
 for(const e of EXPR)need.add('expression/units/caucasian/'+e);

@@ -13,7 +13,7 @@ export const WEAR_DEFAULT={on:false,fabric:{preset:'jersey',color:'#d8d4cc'},eas
 export function createWear({THREE,H,bump,toast,onState}){
   let collar=null,neckIdx=null,ribTex=null,mesh=null,fm=null,fit=null,sim=null,raf=0,rest=null,phase='rest',pinMask=null,Minv=null,xb=null,seq=0,timer=0,info={state:'off'},waiters=[];
   const atlas=document.createElement('canvas'),ratlas=document.createElement('canvas');atlas.width=atlas.height=ratlas.width=ratlas.height=1024;let tex=null,rtex=null;
-  const W=()=>{const w=Object.assign({},WEAR_DEFAULT,H.S.wear||{});w.fabric=normalizeFabric(w.fabric);return w;}; /* read-only: absent state is never created by looking at it */
+  const W=()=>{const w=Object.assign({},WEAR_DEFAULT,H.S.wear||{});w.fabric=normalizeFabric(w.fabric);if(H.isNude&&H.isNude(H.S))w.on=false;return w;}; /* read-only: absent state is never created by looking at it */
   const params=()=>({...clothParams(W().fabric),gravity:GRAV,iterations:16,limitPasses:10});
   const isPart=c=>c.isSkinnedMesh&&c!==mesh&&['Body','Bottom','Suit'].includes(c.name)&&c.visible!==false;
   /* the body-cut top is hidden while the cloth tee is worn (re-applied after every outfit rebuild through the hook) */
