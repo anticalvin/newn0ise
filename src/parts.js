@@ -87,10 +87,10 @@ export const PARTS={
 };
 /* ---- looks built on the procedural shapers (src/shapers.js): bust, abs, glutes, traps and more. Keys 'sh/<id>' ---- */
 PARTS.Bust={where:'body',looks:{
-  Small:{'sh/bust-size':-.8},Athletic:{'sh/bust-size':-.2,'sh/bust-projection':.3,'sh/bust-spread':-.2},Round:{'sh/bust-size':.6,'sh/bust-top':.4,'sh/bust-bottom':.3},
-  Full:{'sh/bust-size':1,'sh/bust-bottom':.4,'sh/bust-spread':.2},Teardrop:{'sh/bust-size':.6,'sh/bust-bottom':.8,'sh/bust-top':-.3,'sh/bust-height':-.2},
-  'High and perky':{'sh/bust-size':.4,'sh/bust-height':.5,'sh/bust-top':.3,'sh/bust-projection':.4},'Wide set':{'sh/bust-size':.5,'sh/bust-spread':.7},'Close set':{'sh/bust-size':.5,'sh/bust-spread':-.6},
-  'Soft and low':{'sh/bust-size':.7,'sh/bust-height':-.6,'sh/bust-bottom':.5},Pointed:{'sh/bust-size':.3,'sh/bust-projection':.9}}};
+  Small:{'breast-size-decr-incr':-.8},Athletic:{'breast-size-decr-incr':-.2,'breast-firmness-decr-incr':.8,'breast-point-decr-incr':.2},Round:{'breast-size-decr-incr':.4,'breast-volume-vert-down-up':.4},
+  Full:{'breast-size-decr-incr':1,'breast-volume-vert-down-up':-.3,'breast-dist-decr-incr':.2},Teardrop:{'breast-size-decr-incr':.4,'breast-volume-vert-down-up':-.7},
+  'High and perky':{'breast-size-decr-incr':.2,'breast-firmness-decr-incr':1,'breast-trans-down-up':.5,'breast-point-decr-incr':.4},'Wide set':{'breast-size-decr-incr':.3,'breast-dist-decr-incr':.8},'Close set':{'breast-size-decr-incr':.3,'breast-dist-decr-incr':-.7},
+  'Soft and low':{'breast-size-decr-incr':.5,'breast-firmness-decr-incr':-.9,'breast-trans-down-up':-.5},Pointed:{'breast-size-decr-incr':.2,'breast-point-decr-incr':.9}}};
 PARTS.Abs={where:'body',looks:{
   Flat:{'sh/abs':-.5},Soft:{'sh/abs':.2,'sh/lower-belly':.3},Defined:{'sh/abs':.75},Shredded:{'sh/abs':1.4},'Lower belly pooch':{'sh/lower-belly':.85},'Love handles':{'sh/love-handles':.75},'Slim waist sides':{'sh/love-handles':-.7}}};
 PARTS.Knees={where:'body',looks:{Small:{'sh/knee-size':-.7},Large:{'sh/knee-size':.8},Bony:{'sh/knee-size':.5,'sh/calf-bulge':-.4}}};
