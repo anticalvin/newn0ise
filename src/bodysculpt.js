@@ -1,16 +1,19 @@
 /* Body customization for the Character editor (Body tab). Every control is one of the rig's own shape targets (H.S.detail), so saved looks, GLB export, Core and
    garments keep working. Limb controls are per side (id@L / id@R, built in human.js from the sided targets) with a Link switch, so a left arm can be bigger than
    the right. Regions, per-gender presets, a randomiser, an "extreme range" switch and a live measurement readout (chest, waist, hips from the mesh itself).
-   No breast or genital targets exist in the dataset, so there is no bust slider: the Chest depth and Pectorals sliders are what the data offers. */
+   Breast controls are the MakeHuman breast targets (size and firmness are macro blends). The Anatomy region holds the pelvis and genital targets; its unclothed view is an explicit
+   switch, off by default, adults only (see isNude in human.js). */
 import {bodyProfile} from './garment.js';
 import {isShaper,shSided,SHAPERS} from './shapers.js';
+import {ageYears} from './human.js';
 
 const t=(g,n)=>`${g}/${n}-decr-incr`;
 /* [label, unified detail id, sided?, short hint]. Order inside a region is the order shown. */
 export const REGIONS={
   Torso:[['Shoulder and rib width',t('torso','torso-scale-horiz')],['Chest depth',t('torso','torso-scale-depth')],['Torso length',t('torso','torso-scale-vert')],['V-taper',t('torso','torso-vshape')],['Pectorals',t('torso','torso-muscle-pectoral')],['Lats',t('torso','torso-muscle-dorsi')],['Shift forward',t('torso','torso-trans-backward-forward')],['Shift up',t('torso','torso-trans-down-up')]],
   'Waist and hips':[['Waist height','hip/hip-waist-down-up'],['Hip width',t('hip','hip-scale-horiz')],['Hip depth',t('hip','hip-scale-depth')],['Pelvis length',t('hip','hip-scale-vert')],['Pelvis forward',t('hip','hip-trans-backward-forward')],['Pelvis up',t('hip','hip-trans-down-up')],['Belly','stomach/stomach-pregnant-decr-incr'],['Belly tone','stomach/stomach-tone-decr-incr'],['Abs definition','sh/abs'],['Love handles','sh/love-handles',1],['Lower belly','sh/lower-belly'],['Navel in or out','stomach/stomach-navel-in-out'],['Navel height','stomach/stomach-navel-down-up'],['Glutes','buttocks/buttocks-volume-decr-incr']],
-  'Chest and bust':[['Bust size','sh/bust-size',1],['Bust projection','sh/bust-projection',1],['Bust height','sh/bust-height',1],['Bust spread','sh/bust-spread',1],['Upper fullness','sh/bust-top',1],['Lower fullness','sh/bust-bottom',1],['Upper chest','sh/upper-chest',1],['Collarbones','sh/collarbone',1],['Pectorals',t('torso','torso-muscle-pectoral')],['Chest depth',t('torso','torso-scale-depth')]],
+  'Chest and bust':[['Bust size','breast/breast-size-decr-incr'],['Firmness','breast/breast-firmness-decr-incr'],['Bust height','breast/breast-trans-down-up'],['Bust spread','breast/breast-dist-decr-incr'],['Bust point','breast/breast-point-decr-incr'],['Upper to lower fullness','breast/breast-volume-vert-down-up'],['Nipple size','breast/nipple-size-decr-incr'],['Nipple point','breast/nipple-point-decr-incr'],['Upper chest','sh/upper-chest',1],['Collarbones','sh/collarbone',1],['Pectorals',t('torso','torso-muscle-pectoral')],['Chest depth',t('torso','torso-scale-depth')]],
+  Anatomy:[['Pelvic tone','pelvis/pelvis-tone-decr-incr'],['Length','genitals/penis-length-decr-incr'],['Girth','genitals/penis-circ-decr-incr'],['Testicles','genitals/penis-testicles-decr-incr'],['Bulge','pelvis/bulge-decr-incr']],
   Shoulders:[['Trapezius','sh/trapezius',1],['Deltoid cap','sh/deltoid',1],['Shoulder muscle','armslegs/upperarm-shoulder-muscle-decr-incr',1],['Shoulder and rib width',t('torso','torso-scale-horiz')],['V-taper',t('torso','torso-vshape')]],
   Glutes:[['Glute volume','buttocks/buttocks-volume-decr-incr'],['Glute lift','sh/glute-lift',1],['Glute width','sh/glute-width',1],['Glute projection','sh/glute-projection',1]],
   Neck:[["Adam's apple",'sh/adams-apple'],['Neck width',t('neck','neck-scale-horiz')],['Neck length',t('neck','neck-scale-vert')],['Neck depth',t('neck','neck-scale-depth')],['Back of neck',t('neck','neck-back-scale-depth')],['Double chin',t('neck','neck-double')],['Neck up',t('neck','neck-trans-down-up')],['Neck forward',t('neck','neck-trans-backward-forward')]],
@@ -22,9 +25,9 @@ export const REGIONS={
     ['Front thigh','sh/quads',1],['Back thigh','sh/hamstrings',1],['Inner thigh','sh/inner-thigh',1],['Outer thigh','sh/outer-thigh',1],['Knee size','sh/knee-size',1],['Calf bulge','sh/calf-bulge',1],['Upper leg height (both)','armslegs/upperlegs-height-decr-incr'],['Lower leg height (both)','armslegs/lowerlegs-height-decr-incr']],
   Feet:[['Foot size','armslegs/foot-scale-decr-incr',1],['Foot in or out','armslegs/foot-trans-in-out',1],['Foot forward or back','armslegs/foot-trans-backward-forward',1],['Ankle thickness','sh/ankle-girth',1]]
 };
-const BODY_GROUPS=/^(torso|hip|stomach|buttocks|neck|armslegs|sh)\//;
+const BODY_GROUPS=/^(torso|hip|stomach|buttocks|neck|armslegs|breast|pelvis|genitals|sh)\//;
 /* regions in the order that matters for each base body */
-export const ORDER={male:['Torso','Chest and bust','Shoulders','Arms','Waist and hips','Glutes','Legs','Neck','Hands','Feet'],female:['Waist and hips','Chest and bust','Glutes','Legs','Torso','Shoulders','Arms','Neck','Hands','Feet']};
+export const ORDER={male:['Torso','Chest and bust','Shoulders','Arms','Waist and hips','Glutes','Legs','Neck','Hands','Feet','Anatomy'],female:['Waist and hips','Chest and bust','Glutes','Legs','Torso','Shoulders','Arms','Neck','Hands','Feet','Anatomy']};
 
 const T=t;
 /* Presets: macros (weight, muscle, proportions 0..1) and detail values (sided ones go to both sides). Tuned by eye on the two base bodies. */
@@ -70,7 +73,7 @@ export function createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,t
   function commit(after){H.apply().then(()=>{save();bump();after&&after();scheduleMeasure();});}
   function applyPreset(name){const P=PRESETS[base()][name];if(!P)return;touch();resetBody();Object.assign(H.S,{weight:P.m.weight,muscle:P.m.muscle,prop:P.m.prop});for(const [id,v] of Object.entries(P.d))sided(id,v);commit(()=>rerender());}
   function randomise(){touch();const r=()=>Math.random();resetBody();const m=base()==='male';H.S.weight=.25+r()*.6;H.S.muscle=m?.3+r()*.6:.25+r()*.5;H.S.prop=.35+r()*.45;
-    const pool=ids().filter(id=>!/trans|navel|valgus|hand-trans|foot-trans/.test(id)&&!id.includes('@'));
+    const pool=ids().filter(id=>!/trans|navel|valgus|hand-trans|foot-trans|^genitals|bulge|nipple/.test(id)&&!id.includes('@'));
     for(let i=0;i<14;i++){const id=pool[Math.floor(r()*pool.length)];sided(id,(bi(id)?r()*2-1:r())*.6);}
     commit(()=>rerender());}
   /* measurements are computed from the mesh after the last shape change (about 20 ms), never while a drag is in flight */
@@ -92,11 +95,14 @@ export function createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,t
     head(p,'Customize');
     chips(p,'Region',order,()=>st.region,n=>{st.region=n;rerender();});
     const reg=REGIONS[st.region];
+    if(st.region==='Anatomy'){const adult=ageYears(H.S.age)>=18;
+      if(!adult)p.appendChild(el('p','note','The unclothed view is only available for characters aged 18 or older.'));
+      else chips(p,'Unclothed view',['Off','On'],()=>H.S.nude?'On':'Off',n=>{touch();H.S.nude=n==='On';H.apply().then(()=>H.outfit()).then(()=>{save();bump();rerender();});});}
     if(reg.some(r=>r[2])){chips(p,'Left and right',['Linked','Separate'],()=>st.link?'Linked':'Separate',n=>{st.link=n==='Linked';rerender();});}
-    for(const [label,id,s] of reg)if(isShaper(id)||H.man.detail.some(d=>d.id===id||d.id===id+'@L'))sliderFor(p,label,id,!!s);
+    for(const [label,id,s] of reg)if((st.region!=='Anatomy'||!/^genitals|bulge/.test(id)||H.isNude(H.S))&&(isShaper(id)||H.man.detail.some(d=>d.id===id||d.id===id+'@L')))sliderFor(p,label,id,!!s);
     chips(p,'Range',['Normal','Extreme'],()=>st.ext?'Extreme':'Normal',n=>{st.ext=n==='Extreme';localStorage.setItem('n0.bodyext',st.ext?'1':'0');rerender();});
     if(st.ext)p.appendChild(el('p','note','Extreme goes to 160 percent of the shape range. Very large values can stretch clothes and fold the mesh.'));
-    p.appendChild(el('p','note','Double-click a label to reset it. Values are saved with the look. There are no breast shape targets in this body data, so Chest depth and Pectorals are the chest controls.'));
+    p.appendChild(el('p','note','Double-click a label to reset it. Values are saved with the look. Bust size and firmness blend the female breast targets, so they do nothing on a fully male body.'));
   }
   return {panel,commit,measure:()=>measureBody(THREE,H),applyPreset,randomise,resetBody,REGIONS,PRESETS,state:st,migrate,scheduleMeasure};
 }
