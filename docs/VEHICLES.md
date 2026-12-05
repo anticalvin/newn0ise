@@ -25,6 +25,16 @@ Measured on the bench (software GL, deterministic steps): the coupe does 0-100 k
 - **Roll assist.** Real impacts land low (bumpers, sills, tyres), so they tip a car over its wheels; two boxes put the contact near mid height and under-rotate. The missing angular impulse (contact moved down to wheel level) is added, scaled by Tune > Crash roll (default 0.35; 0 is pure rigid-body). With it a 14 m/s tap does not roll a car, a 30 m/s T-bone does, a sideways slide into a kerb trips it.
 - Wrecks settle: no jitter or creeping after a roll (tested).
 
+## Damage (Working, lab only for now)
+`src/core/vdamage.js`, attached to every car the Vehicle lab spawns (races and the story levels are unchanged). Tune > Damage × scales it (0 turns it off), the Repair button restores a car.
+- **Dents.** Body panels (lower body, doors, roof, bumpers, spoiler, bonnet) are subdivided once into dent meshes (about 15k triangles per car on desktop, 4k on phones) and each hit pushes nearby vertices along the force by up to 0.5 m with crumple noise; dented triangles get re-derived normals and darker paint.
+- **Parts.** Doors, bonnet, bumpers, mirrors and spoiler have hit points. Past 30 % damage they bend and hang (door ajar, bonnet lifting, bumper sagging); at zero they become rigid bodies (own collision group: they hit the ground, cars and each other, but wheel rays ignore them) that stay in the world. Cap: 60 pieces on desktop, 24 on phones, oldest removed first.
+- **Wheels.** A hard hit beside a wheel flattens it (smaller radius, less grip, pulls the car), a harder one tears it off and it rolls away; the car drives on three wheels.
+- **Handling.** Front hits bend the steering (toe offset) and cost engine power with smoke; wrecks grinding on their roof throw sparks.
+- **Glass.** A crack and hole shader on the greenhouse; cracks spread from impacts, past full strength a hole opens and shards fly (desktop).
+- Performance tier (`lab.tier`): `low` on coarse-pointer, small or 4-core devices: coarser dents, fewer particles and debris, no glass shards.
+
 ## Limits
-- Chassis collision shape is two boxes; visuals can deform later but the collider does not.
+- Chassis collision shape is two boxes; dents are visual and do not change the collider.
+- Damage effects on handling are modelled (grip, toe, power), not simulated per part.
 - No gearbox clutch model, no tyre temperature or wear, no differential beyond the small bias, one friction surface (grip changes only with rain).

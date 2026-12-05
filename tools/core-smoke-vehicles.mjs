@@ -35,3 +35,23 @@ t('vehicles: head-on at 90 km/h each and a wall at 216 km/h neither tunnel nor e
 C.thr=0;car.reset(80,0,-40,0);B.reset(80,0,40,Math.PI);step(40);vel(car,25,0);vel(B,25,Math.PI);let vy=0;for(let k=0;k<240;k++){step(1);vy=Math.max(vy,Math.abs(car.body.linvel().y),Math.abs(B.body.linvel().y))}
 if(car.cp.z>B.cp.z)return 'cars passed through each other';if(vy>12)return 'crash launched a car, vy '+vy.toFixed(1);
 car.reset(5,0,-10,Math.PI/2);step(40);vel(car,60,Math.PI/2);let tun=false;for(let k=0;k<150;k++){step(1);if(car.cp.x>41)tun=true}if(tun)return 'car tunnelled through the 1.2 m wall at 216 km/h';return true}`);
+
+const H3=H2+"const V3=car.cp.constructor;const rec=(c,pt,dir,dv)=>({car:c,other:null,dv,impulse:dv*c.mass,point:new V3(...pt),dir:new V3(...dir).normalize(),worldPoint:new V3(...pt).applyQuaternion(c.cq).add(c.cp),worldDir:new V3(...dir).normalize().applyQuaternion(c.cq),t:0});const maxDisp=c=>{let m=0;for(const it of c.dmg.def.items)for(let i=0;i<it.disp.length;i++)m=Math.max(m,Math.abs(it.disp[i]));return m};";
+t('vehicles: a hit dents the panels where it lands, darkens paint, cracks glass, breaks parts off as rigid bodies that settle, and Repair puts it all back','/core.html?start=vehicles',`async()=>{${H3}
+const d=car.dmg;if(!d||!d.def.items.length)return 'the car should have dent meshes';const tris=d.def.tris;if(tris>30000)return 'dent meshes too heavy: '+tris+' triangles';
+car.reset(80,0,-110,0);step(60);car.render(1,0);d.hit(rec(car,[0.5,-0.2,2.2],[-0.2,0,-1],14));const m1=maxDisp(car);if(m1<0.08)return 'a 14 m/s nose hit should dent more than 8 cm, got '+m1.toFixed(3);
+if(m1>0.56)return 'dent exceeds the cap '+m1;const near=d.def.items.some(it=>{for(let i=0;i<it.dm.length;i++)if(it.dm[i]>0.3)return true;return false});if(!near)return 'paint should darken at the dent';
+d.hit(rec(car,[0.9,0.2,0.2],[-1,0,0],24));d.hit(rec(car,[-0.9,0.2,0.3],[1,0,0],24));if(!d.parts.some(p=>p.detached))return 'two 24 m/s side hits should tear a door or mirror off';
+step(240);if(!a.vlab.dmg.debris.length)return 'broken parts should exist as debris';for(const x of a.vlab.dmg.debris){const t=x.body.translation();if(!(t.y>-0.5&&t.y<3))return 'debris fell through the world or flew off: y '+t.y;}
+for(let k=0;k<400;k++)step(1);for(const x of a.vlab.dmg.debris){const v=x.body.linvel();if(Math.hypot(v.x,v.y,v.z)>1.5)return 'debris should come to rest, still moving '+Math.hypot(v.x,v.y,v.z).toFixed(1)}
+const cracked=d.glassCr.some(g=>g.cr.some(v=>v.w>0));d.hit(rec(car,[0,0.35,0.9],[0,-0.3,-1],26));if(!d.glassCr.some(g=>g.cr.some(v=>v.w>1)))return 'a hard hit near the windscreen should shatter it';void cracked;
+d.repair();if(maxDisp(car)>0||d.parts.some(p=>p.detached)||a.vlab.dmg.debris.length)return 'repair should restore panels, parts and remove debris';if(d.glassCr.some(g=>g.cr.some(v=>v.w>0)))return 'repair should clear the cracks';return true}`);
+
+t('vehicles: a torn-off wheel and a flat tyre change the handling, bent steering pulls, a hurt engine loses power and smokes, and the car stays controllable','/core.html?start=vehicles',`async()=>{${H3}
+const d=car.dmg;const accel=()=>{fresh();let n=0;C.thr=1;while(car.speed<20&&n<1200){step(1);n++}return n/60};const base=accel();
+d.repair();car.reset(80,0,-110,0);step(40);car.render(1,0);d.hit(rec(car,[0.9,-0.4,1.4],[-1,0,0],30));if(!car.wheelState.some(s=>s.lost))return 'a 30 m/s hit beside a wheel should tear it off';const lost=car.wheelState.findIndex(s=>s.lost);
+fresh();C.thr=0.6;step(200);if(![car.cp.x,car.cp.y,car.cp.z].every(Number.isFinite))return 'NaN with a wheel missing';if(car.upDot<0.3)return 'a car missing a wheel should not instantly flip at low throttle';
+d.repair();if(car.wheelState.some(s=>s.lost))return 'repair should refit the wheel';
+car.wheelState[0].flat=1;fresh();let yaw=0;C.thr=0.8;for(let k=0;k<180;k++){step(1);yaw+=car.body.angvel().y}car.wheelState[0].flat=0;const flatYaw=yaw;fresh();yaw=0;C.thr=0.8;for(let k=0;k<180;k++){step(1);yaw+=car.body.angvel().y}if(!(Math.abs(flatYaw)>Math.abs(yaw)+0.5))return 'a flat front tyre should pull the car sideways, flat '+flatYaw.toFixed(2)+' vs '+yaw.toFixed(2);
+d.repair();d.hit(rec(car,[0.4,0,2.1],[-0.6,0,-1],22));if(!(car.steerBend!==0))return 'a front hit should bend the steering';if(!(car.engineHealth<0.9&&d.smoke>0.2))return 'a front hit should hurt the engine and start smoke';
+const hurt=accel();if(!(hurt>base*1.05))return 'a hurt engine should accelerate slower: '+hurt.toFixed(2)+' vs '+base.toFixed(2);d.repair();if(car.steerBend!==0||car.engineHealth!==1)return 'repair should reset steering and engine';return true}`);
