@@ -23,7 +23,7 @@ export function skinDetailTex(THREE,N=512){
   const sp=N/(TILE_M*1000/PORE_SPACING_MM),r0=sp*.62,cs=Math.max(2,Math.ceil(N/r0)),cell=N/cs,grid=Array.from({length:cs*cs},()=>[]),P=[];
   const want=Math.round((N/sp)*(N/sp)*.95);
   for(let tries=0;tries<want*30&&P.length<want;tries++){
-    const x=r()*N,y=r()*N,dens=.3+1.15*Math.pow(vn(Lc,8,x/N,y/N),1.4);if(r()>dens)continue;
+    const x=r()*N,y=r()*N;if(r()<.04)continue; /* uniform density: no low-frequency clustering (it read as patches on the skin) */
     const gx=Math.floor(x/cell),gy=Math.floor(y/cell);let bad=false;
     for(let j=-1;j<=1&&!bad;j++)for(let i=-1;i<=1&&!bad;i++){for(const q of grid[wrap(gy+j,cs)*cs+wrap(gx+i,cs)]){let dx=Math.abs(q[0]-x),dy=Math.abs(q[1]-y);if(dx>N/2)dx=N-dx;if(dy>N/2)dy=N-dy;if(dx*dx+dy*dy<r0*r0){bad=true;break;}}}
     if(bad)continue;
@@ -61,16 +61,16 @@ export function skinZones(THREE,geo,eyeL,eyeR){
     let str=.5,sc=1,red=0,scalp=0;
     if(y>-3.7&&y<2.6){
       str=1;
-      const lips=box(-2.15,-1.5,y)*(1-sstep(.75,1.0,x))*sstep(-.4,.2,z);
-      const lid=box(-.34,.4,y,.1)*(1-sstep(.3,.5,Math.abs(x-.5)))*sstep(-.5,.1,z);
+      const lips=box(-2.2,-1.45,y,.12)*(1-sstep(.75,1.0,x))*sstep(-.4,.2,z);
+      const lid=box(-.4,.46,y,.1)*(1-sstep(.38,.62,Math.abs(x-.5)))*sstep(-.5,.1,z);
       const fore=sstep(.5,.85,y)*(1-sstep(1.6,2.0,y));
       const nose=box(-1.35,-.45,y,.15)*(1-sstep(.28,.45,x))*sstep(.0,.5,z);
       const cheek=sstep(.3,.55,x)*(1-sstep(1.4,1.7,x))*box(-1.75,-.35,y,.2)*sstep(-.6,.2,z);
       const neck=1-sstep(-3.0,-2.6,y);
-      str*=(1-.92*lips)*(1-.7*lid)*(1+.25*(nose+cheek))*(1-.3*neck);
+      str*=(1-lips)*(1-.99*lid)*(1+.25*(nose+cheek))*(1-.3*neck);
       sc=1-.22*Math.min(1,nose+cheek)+.3*fore+.1*neck;
       red=Math.max(.55*nose*sstep(-1.25,-.9,y)*(1-sstep(-.9,-.55,y)),.3*cheek,.5*sstep(1.5,1.8,x)*box(-1.2,1.2,y,.3),.35*box(-.62,-.3,y,.08)*(1-sstep(.28,.5,Math.abs(x-.5))));
-      const front=sstep(1.35,1.75,y),back=sstep(-.2,-1.0,z)*sstep(-2.6,-1.2,y),side=sstep(1.2,1.6,x)*sstep(.0,.6,y);
+      const front=sstep(1.1,1.5,y),back=sstep(-.2,-1.0,z)*sstep(-2.6,-1.2,y),side=sstep(1.2,1.6,x)*sstep(.0,.6,y);
       scalp=Math.min(1,Math.max(front,back,side))*(y>-2.4?1:0);
     }
     if(y>=2.6){str=.8;scalp=1;}
@@ -92,12 +92,12 @@ float skH(vec2 c){vec4 t=texture2D(uDet,c);vec3 f=skFade(c);return (t.r-.5)*f.x+
 vec3 skPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp);vec3 R1=cross(sy,sn),R2=cross(sn,sx);float det=dot(sx,R1)*fd;vec3 g=sign(det)*(dh.x*R1+dh.y*R2);return normalize(abs(det)*sn-g);}`;
     const colorBlock=`#include <color_fragment>
 float skStr=vZone.x*uDetail,skCav=0.;vec3 skN=normalize(vSN);vec2 skCF=vSP.xy*uTile*vZone.y,skCS=vSP.zy*uTile*vZone.y;
-float skWF=pow(abs(skN.z),3.)+.0001,skWS=pow(abs(skN.x),3.)+.0001;float skWsum=skWF+skWS;skWF/=skWsum;skWS/=skWsum;
+float skWF=pow(abs(skN.z),9.)+.0001,skWS=pow(abs(skN.x),9.)+.0001;float skWsum=skWF+skWS;skWF/=skWsum;skWS/=skWsum;
 if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);skCav=tF.a*skWF*skFade(skCF).x+tS.a*skWS*skFade(skCS).x;
- diffuseColor.rgb*=1.-skCav*skStr*.42;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.82,.78),clamp(vZone.z,0.,1.)*.65);}
+ diffuseColor.rgb*=1.-skCav*skStr*.06;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.82,.78),clamp(vZone.z,0.,1.)*.65);}
 diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(vZone.w*uScalp,0.,1.)*.75);`;
     const rough=`#include <roughnessmap_fragment>
-roughnessFactor=clamp(roughnessFactor*(1.+skCav*skStr*.4),0.,1.);`;
+roughnessFactor=clamp(roughnessFactor*(1.+skCav*skStr*.9),0.,1.);`;
     const nrm=`#include <normal_fragment_maps>
 if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))-hF,skH(skCF+dFdy(skCF))-hF),dS=vec2(skH(skCS+dFdx(skCS))-hS,skH(skCS+dFdy(skCS))-hS);
  vec2 dh=(dF*skWF+dS*skWS)*uDepth*2.*skStr;normal=skPerturb(-vViewPosition,normal,dh,faceDirection);}`;
@@ -107,9 +107,9 @@ if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))
 	  float wrapNL = saturate( ( rawNL + wrapW ) / ( 1.0 + wrapW ) ); float scat = max( wrapNL - dotNL, 0.0 );
 	  vec3 sc = material.diffuseContribution * vec3( 1.35, 0.5, 0.34 );
 	  reflectedLight.directDiffuse += directLight.color * scat * BRDF_Lambert( sc ) * uSss * ( 1.0 - F ); }`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=1.-skCav*skStr*.7;material.specularColor*=1.-skCav*skStr*.55;').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk);
   };
-  mat.customProgramCacheKey=()=>'n0skin-p1';
+  mat.customProgramCacheKey=()=>'n0skin-p2';
 }
 
 /* Eye shader: the iris is refracted through the cornea and sits behind it (parallax), the pupil follows uEye.z (the editor sets it from the light level). uEye = (iris radius px, base pupil radius px, pupil scale). */
@@ -120,7 +120,7 @@ export function patchEyeShader(THREE,mat,U){
     const map=`#ifdef USE_MAP
  vec3 pe=normalize(vEP);vec3 vd=normalize(vEC-vEP);vec3 rr=refract(-vd,pe,1./1.34);
  float depthI=.26;float tt=depthI/max(.15,-dot(rr,pe));vec3 qq=normalize(pe+rr*tt*uPar);
- float ang=acos(clamp(pe.z,-1.,1.));float msk=1.-smoothstep(.5,.62,ang);
+ float ang=acos(clamp(pe.z,-1.,1.));float msk=1.-smoothstep(.6,.74,ang);
  vec2 uv0=vMapUv,uv1=vec2(fract(atan(qq.z,-qq.x)/6.28318530718),1.-acos(clamp(qq.y,-1.,1.))/3.14159265359);
  vec2 uvE=mix(uv0,uv1,msk);
  vec2 dd=(uvE-vec2(.25,.5))*uSz;float rl=length(dd);float Ri=uEye.x,pb=uEye.y,pn=uEye.y*uEye.z;
@@ -129,7 +129,7 @@ export function patchEyeShader(THREE,mat,U){
 #endif`;
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEC;uniform vec3 uEye;uniform float uPar;uniform vec2 uSz;').replace('#include <map_fragment>',map);
   };
-  mat.customProgramCacheKey=()=>'n0eye-p2';
+  mat.customProgramCacheKey=()=>'n0eye-p3';
 }
 
 /* tear line and wet edge for the cornea shell: a thin, very glossy, faintly bright band along the lower lid margin (v runs bottom to top on the sphere) */
@@ -148,10 +148,10 @@ const shade=(hex,k)=>{const n=parseInt(hex.slice(1),16),f=c=>Math.max(0,Math.min
 export function paintEye(g,W,Hh,o){
   if(typeof o==='string')o={col:o};
   const col=o.col||'#4a3020',col2=o.col2||shade(col,1.25).replace(/rgb\((\d+),(\d+),(\d+)\)/,(m,r,gg,b)=>'#'+[r,gg,b].map(v=>(+v).toString(16).padStart(2,'0')).join('')),pat=o.pat||'two',limbal=o.limbal??.7,red=o.red??.15,crypts=o.crypts??.5,nasal=o.nasal||1;
-  const k=W/256,rnd=mulberry(o.seed||3),cx=64*k,cy=64*k,R=24*k*Math.max(.6,Math.min(1.4,o.iris??1)),pu=Math.max(.15,Math.min(.6,o.pupil??.36));
-  g.clearRect(0,0,W,Hh);g.fillStyle='#c9bfb4';g.fillRect(0,0,W,Hh);
+  const k=W/256,rnd=mulberry(o.seed||3),cx=64*k,cy=64*k,R=26*k*Math.max(.6,Math.min(1.4,o.iris??1)),pu=Math.max(.15,Math.min(.6,o.pupil??.36));
+  g.clearRect(0,0,W,Hh);g.fillStyle='#e6dcd2';g.fillRect(0,0,W,Hh);
   /* sclera: darker and redder toward the rear and the corners, faint blue-grey under the lid, vessels */
-  const sg=g.createRadialGradient(cx,cy,R,cx,cy,R*4.4);sg.addColorStop(0,'rgba(255,250,244,0)');sg.addColorStop(.5,'rgba(205,160,150,.14)');sg.addColorStop(1,'rgba(150,100,95,.38)');g.fillStyle=sg;g.fillRect(0,0,W,Hh);
+  const sg=g.createRadialGradient(cx,cy,R,cx,cy,R*4.4);sg.addColorStop(0,'rgba(255,250,244,0)');sg.addColorStop(.3,'rgba(196,150,138,.1)');sg.addColorStop(.62,'rgba(150,104,96,.34)');sg.addColorStop(1,'rgba(104,68,64,.55)');g.fillStyle=sg;g.fillRect(0,0,W,Hh);
   const bg=g.createLinearGradient(0,cy-R*2.8,0,cy-R*1.1);bg.addColorStop(0,'rgba(120,130,150,.22)');bg.addColorStop(1,'rgba(120,130,150,0)');g.fillStyle=bg;g.fillRect(0,cy-R*2.8,W,R*1.7);
   g.lineCap='round';const nv=Math.round(34+red*120);
   for(let i=0;i<nv;i++){const a=rnd()*6.283,r0=R*(1.7+rnd()*.7),r1=r0+R*(.7+rnd()*1.6);const bias=Math.cos(a)*nasal>0?1.4:1;
@@ -184,8 +184,8 @@ export function paintEye(g,W,Hh,o){
   const pb=g.createRadialGradient(cx,cy,R*pu*.78,cx,cy,R*pu*1.18);pb.addColorStop(0,'rgba(0,0,0,1)');pb.addColorStop(.6,'rgba(0,0,0,.85)');pb.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=pb;g.beginPath();g.arc(cx,cy,R*pu*1.2,0,7);g.fill();
   g.fillStyle='#010101';g.beginPath();g.arc(cx,cy,R*pu*.9,0,7);g.fill();
   /* soft occlusion under the upper lid and above the lower lid */
-  const up=g.createLinearGradient(0,cy-R*2.6,0,cy-R*.95);up.addColorStop(0,'rgba(20,10,8,.62)');up.addColorStop(.55,'rgba(20,10,8,.22)');up.addColorStop(1,'rgba(20,10,8,0)');g.fillStyle=up;g.fillRect(0,cy-R*2.8,W,R*1.85);
-  const lo=g.createLinearGradient(0,cy+R*1.2,0,cy+R*2.4);lo.addColorStop(0,'rgba(20,10,8,0)');lo.addColorStop(1,'rgba(20,10,8,.3)');g.fillStyle=lo;g.fillRect(0,cy+R*1.2,W,R*1.3);
+  const up=g.createLinearGradient(0,cy-R*2.6,0,cy-R*.95);up.addColorStop(0,'rgba(20,10,8,.8)');up.addColorStop(.5,'rgba(20,10,8,.42)');up.addColorStop(.85,'rgba(20,10,8,.12)');up.addColorStop(1,'rgba(20,10,8,0)');g.fillStyle=up;g.fillRect(0,cy-R*2.8,W,R*1.85);
+  const lo=g.createLinearGradient(0,cy+R*1.2,0,cy+R*2.4);lo.addColorStop(0,'rgba(20,10,8,0)');lo.addColorStop(1,'rgba(20,10,8,.42)');g.fillStyle=lo;g.fillRect(0,cy+R*1.2,W,R*1.3);
 }
 /* eye colour looks: primary pigment, second pigment (rim or centre), pattern. Natural ones first. */
 export const EYE_LOOKS={
