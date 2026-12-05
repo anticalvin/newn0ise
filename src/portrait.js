@@ -61,16 +61,16 @@ export function skinZones(THREE,geo,eyeL,eyeR){
     let str=.5,sc=1,red=0,scalp=0;
     if(y>-3.7&&y<2.6){
       str=1;
-      const lips=box(-2.2,-1.45,y,.12)*(1-sstep(.75,1.0,x))*sstep(-.4,.2,z);
+      const lips=box(-2.2,-1.45,y,.34)*(1-sstep(.5,1.3,x))*sstep(-.4,.2,z); /* wide soft edges: no hard pore band against the lips */
       const lid=box(-.4,.46,y,.1)*(1-sstep(.38,.62,Math.abs(x-.5)))*sstep(-.5,.1,z);
       const fore=sstep(.5,.85,y)*(1-sstep(1.6,2.0,y));
       const nose=box(-1.35,-.45,y,.15)*(1-sstep(.28,.45,x))*sstep(.0,.5,z);
       const cheek=sstep(.3,.55,x)*(1-sstep(1.4,1.7,x))*box(-1.75,-.35,y,.2)*sstep(-.6,.2,z);
       const neck=1-sstep(-3.0,-2.6,y);
-      str*=(1-lips)*(1-.99*lid)*(1+.25*(nose+cheek))*(1-.3*neck);
-      sc=1-.22*Math.min(1,nose+cheek)+.3*fore+.1*neck;
+      str*=(1-lips)*(1-.99*lid)*(1+.06*(nose+cheek))*(1-.3*neck);
+      sc=1-.1*Math.min(1,nose+cheek)+.12*fore+.05*neck;
       red=Math.max(.55*nose*sstep(-1.25,-.9,y)*(1-sstep(-.9,-.55,y)),.3*cheek,.5*sstep(1.5,1.8,x)*box(-1.2,1.2,y,.3),.35*box(-.62,-.3,y,.08)*(1-sstep(.28,.5,Math.abs(x-.5))));
-      const front=sstep(1.1,1.5,y),back=sstep(-.2,-1.0,z)*sstep(-2.6,-1.2,y),side=sstep(1.2,1.6,x)*sstep(.0,.6,y);
+      const front=sstep(1.5,2.2,y),back=sstep(-.2,-1.0,z)*sstep(-2.6,-1.2,y),side=sstep(1.2,1.6,x)*sstep(.0,.6,y);
       scalp=Math.min(1,Math.max(front,back,side))*(y>-2.4?1:0);
     }
     if(y>=2.6){str=.8;scalp=1;}
@@ -87,20 +87,22 @@ export function patchSkinShader(THREE,mat,U){
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 skinZone;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvZone=skinZone;vSP=position;vSN=normal;');
     const pars=`#include <common>
 uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp;uniform vec3 uScalpCol;uniform sampler2D uDet;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
+float skHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float skNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(skHash(i),skHash(i+vec3(1,0,0)),f.x),mix(skHash(i+vec3(0,1,0)),skHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(skHash(i+vec3(0,0,1)),skHash(i+vec3(1,0,1)),f.x),mix(skHash(i+vec3(0,1,1)),skHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
 vec3 skFade(vec2 c){float fp=max(length(dFdx(c)),length(dFdy(c)))*uTexN;return vec3(1.-smoothstep(.4*uSp,.95*uSp,fp),1.-smoothstep(.7,2.2,fp),1.-smoothstep(9.,36.,fp));}
-float skH(vec2 c){vec4 t=texture2D(uDet,c);vec3 f=skFade(c);return (t.r-.5)*f.x+(t.g-.5)*f.y*.30+(t.b-.5)*f.z*.55;}
+float skH(vec2 c){vec4 t=texture2D(uDet,c);vec3 f=skFade(c);return (t.r-.5)*f.x+(t.g-.5)*f.y*.30+(t.b-.5)*f.z*.22;}
 vec3 skPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp);vec3 R1=cross(sy,sn),R2=cross(sn,sx);float det=dot(sx,R1)*fd;vec3 g=sign(det)*(dh.x*R1+dh.y*R2);return normalize(abs(det)*sn-g);}`;
     const colorBlock=`#include <color_fragment>
-float skStr=vZone.x*uDetail,skCav=0.;vec3 skN=normalize(vSN);vec2 skCF=vSP.xy*uTile*vZone.y,skCS=vSP.zy*uTile*vZone.y;
+float skM=mix(.25,1.,smoothstep(.3,.7,skNoise(vSP*70.)*.65+skNoise(vSP*190.)*.35));float skStr=vZone.x*uDetail*skM,skCav=0.;vec3 skN=normalize(vSN);vec2 skCF=vSP.xy*uTile*vZone.y,skCS=vSP.zy*uTile*vZone.y;
 float skWF=pow(abs(skN.z),9.)+.0001,skWS=pow(abs(skN.x),9.)+.0001;float skWsum=skWF+skWS;skWF/=skWsum;skWS/=skWsum;
 if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);skCav=tF.a*skWF*skFade(skCF).x+tS.a*skWS*skFade(skCS).x;
- diffuseColor.rgb*=1.-skCav*skStr*.06;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.82,.78),clamp(vZone.z,0.,1.)*.65);}
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.82,.78),clamp(vZone.z,0.,1.)*.65);}
 diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(vZone.w*uScalp,0.,1.)*.75);`;
     const rough=`#include <roughnessmap_fragment>
-roughnessFactor=clamp(roughnessFactor*(1.+skCav*skStr*.9),0.,1.);`;
+roughnessFactor=clamp(roughnessFactor*(1.+skCav*skStr*.9)*(1.+uDetail*.3*(skNoise(vSP*38.)-.5)),0.,1.);`;
     const nrm=`#include <normal_fragment_maps>
 if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))-hF,skH(skCF+dFdy(skCF))-hF),dS=vec2(skH(skCS+dFdx(skCS))-hS,skH(skCS+dFdy(skCS))-hS);
- vec2 dh=(dF*skWF+dS*skWS)*uDepth*2.*skStr;normal=skPerturb(-vViewPosition,normal,dh,faceDirection);}`;
+ vec2 dh=(dF*skWF+dS*skWS)*uDepth*1.6*skStr;normal=skPerturb(-vViewPosition,normal,dh,faceDirection);}`;
     const chunk=THREE.ShaderChunk.lights_physical_pars_fragment.replace('void RE_Direct_Physical(','uniform float uSss;\nvoid RE_Direct_Physical(').replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
       `reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );
 	{ float wrapW = uSss * 0.5; float rawNL = dot( geometryNormal, directLight.direction );
