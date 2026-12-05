@@ -41,7 +41,7 @@ export function createVehicleLab(app) {
   function buildArena() {
     const piece = (prefab, x, z, size, ry = 0, extra = {}) => ex({ cmd: 'entity.create', prefab, position: [x, 0, z], rotation: [0, ry, 0], parameters: { ...(size ? { size } : {}), ...extra } });
     piece('build.ramp', 0, -22, [7, 2.2, 12]);                 // jump ramp straight ahead
-    piece('build.ramp', 0, -52, [7, 2.2, 12], Math.PI);        // landing ramp facing back
+    piece('build.ramp', -26, 56, [7, 2.2, 12], Math.PI);       // second kicker for the other direction (rises toward +z)
     piece('build.block', -36, -10, [30, 3, 1.2]);              // long wall
     piece('build.block', 38, -10, [1.2, 3, 30]);               // crash wall
     piece('build.block', 14, 30, [4, 1, 4]); piece('build.block', 20, 30, [4, 1.6, 4]); piece('build.block', 26, 30, [4, 2.2, 4]);   // stepped kerbs
@@ -72,6 +72,7 @@ export function createVehicleLab(app) {
     for (const h of lab.onRemove || []) h(car); car.dispose(); rt.cars = rt.cars.filter(c => c !== car); lab.cars = lab.cars.filter(c => c !== car); if (lab.cur === car) lab.cur = lab.cars[0] || null; if (lab.cur && !app.driving) lab.drive(lab.cur); lab.refresh();
   };
   lab.cycle = d => { if (!lab.cars.length) return; const i = Math.max(0, lab.cars.indexOf(lab.cur)); lab.drive(lab.cars[(i + d + lab.cars.length) % lab.cars.length]); };
+  lab.setCrashRoll = v => { TUNE.crashRoll = v; };
   lab.preset = name => { Object.assign(TUNE, PRESETS[name] || DEFAULTS); lab.refresh(); };
 
   // ---------- start ----------

@@ -16,12 +16,12 @@ export function loadRapier() {
 export class Phys {
   constructor(app) {
     this.a = app; this.ready = false; this.failed = false; this.R = null; this.world = null; this.hf = null; this.hfRev = -1; this.hfAt = 0;
-    this.static = []; this.actors = []; this.pre = []; this.post = []; this.splash = null; this.onImpact = null; this.stats = { bodies: 0 };
+    this.static = []; this.actors = []; this.pre = []; this.post = []; this.afterStep = []; this.eq = null; this.splash = null; this.onImpact = null; this.stats = { bodies: 0 };
   }
   async init() {
     try {
       const R = this.R = await loadRapier(), a = this.a;
-      this.world = new R.World({ x: 0, y: -9.81, z: 0 });
+      this.world = new R.World({ x: 0, y: -9.81, z: 0 }); this.eq = new R.EventQueue(true);   // contact-force events feed vcrash.js (vehicle crashes)
       this.buildHeightfield();
       this.cc = this.world.createCharacterController(0.02);
       this.cc.setUp({ x: 0, y: 1, z: 0 }); this.cc.enableAutostep(0.38, 0.18, true); this.cc.enableSnapToGround(0.4);
@@ -135,7 +135,7 @@ export class Phys {
     }
     // vehicles are stiff (springs, tyres): run them at 2 sub-steps per frame; everything else keeps one world step per frame
     const subs = this.pre.length ? 2 : 1, h = dt / subs;
-    for (this.sub = 0; this.sub < subs; this.sub++) { for (const f of this.pre) f(h); this.world.timestep = h; this.world.step(this.eq); for (const f of this.post) f(h); }
+    for (this.sub = 0; this.sub < subs; this.sub++) { for (const f of this.pre) f(h); this.world.timestep = h; this.world.step(this.eq); for (const f of this.afterStep) f(h); for (const f of this.post) f(h); }
     this.sub = 0;
     for (const b of items) {
       if (!b.body) continue; if (b.pp) { b.pp.copy(b.cp); b.pq.copy(b.cq); }

@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { clamp } from './util.js';
 import { TUNE } from './tune.js';
 import { buildCarModel, carMesh, VEHICLES, GROUND } from './carmodel.js';
+import { createCrash } from './vcrash.js';
 
 export { carMesh, VEHICLES };
 const GEARS = [4.1, 2.55, 1.82, 1.38, 1.08, 0.86], FINAL = 3.5, IDLE = 900, REDLINE = 7000, UP = 6200, DOWN = 2400, G = 9.81,
@@ -23,12 +24,13 @@ export class Car {
   constructor(app, x, y, z, yaw, opts = {}) {
     if (typeof opts === 'string') opts = { color: opts };
     this.a = app; this.id = opts.id || null; this.profile = opts.profile && VEHICLES[opts.profile] ? opts.profile : (opts.def ? 'custom' : 'coupe'); const p = this.p = opts.def || VEHICLES[this.profile];
+    if (!app.vcrash) createCrash(app);
     const R = app.phys.R, w = app.phys.world; this.model = opts.model || buildCarModel(this.profile, opts.color || p.color); this.mesh = this.model.root; this.mesh.userData.car = this; app.scene.add(this.mesh);
     const rotQ = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
     this.body = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y + 1.0, z).setRotation(rotQ).setCanSleep(false).setLinearDamping(0).setAngularDamping(0.25).setCcdEnabled(true));
-    const cy = (p.belt + p.H) / 2 + GROUND, ch = (p.H - p.belt) / 2 + 0.05, low = p.lowY ?? -0.3;
-    this.cols = [w.createCollider(R.ColliderDesc.cuboid(p.W / 2 - 0.04, 0.3, p.L / 2 - 0.08).setTranslation(0, low, 0).setMass(p.mass * 0.96).setFriction(0.35).setRestitution(0.08).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS | R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(2000), this.body),
-      w.createCollider(R.ColliderDesc.cuboid(p.W * 0.38, ch, (p.cabin[1] - p.cabin[0]) / 2 - 0.1).setTranslation(0, cy, (p.cabin[0] + p.cabin[1]) / 2).setMass(p.mass * 0.04).setFriction(0.3).setRestitution(0.05).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS | R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(2000), this.body)];
+    const cy = (p.belt + p.H) / 2 + GROUND, ch = (p.H - p.belt) / 2 + 0.05, low = p.lowY ?? -0.33, cabM = p.cabinMass ?? 0.15;
+    this.cols = [w.createCollider(R.ColliderDesc.cuboid(p.W / 2 - 0.04, 0.3, p.L / 2 - 0.08).setTranslation(0, low, 0).setMass(p.mass * (1 - cabM)).setFriction(0.35).setRestitution(0.2).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS | R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(25000), this.body),
+      w.createCollider(R.ColliderDesc.cuboid(p.W * 0.38, ch, (p.cabin[1] - p.cabin[0]) / 2 - 0.1).setTranslation(0, cy, (p.cabin[0] + p.cabin[1]) / 2).setMass(p.mass * cabM).setFriction(0.3).setRestitution(0.12).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS | R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(25000), this.body)];
     this.cols.forEach(c => { c.userData = { car: this }; });
     this.wheelDef = this.model.wheels.map(wh => ({ pos: [wh.rest[0], GROUND + p.wr + SREST, wh.rest[2]], front: wh.front, driven: p.drive === 'awd' || (p.drive === 'fwd' ? wh.front : !wh.front) }));
     this.wheelState = this.wheelDef.map(() => ({ lost: false, flat: 0, grip: 1, omega: 0, comp: 0, s: SREST, sPrev: SREST, fz: 0, kappa: 0, alpha: 0, sliding: 0 }));
