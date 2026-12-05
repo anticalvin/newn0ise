@@ -114,7 +114,7 @@ export async function createHuman(c){
   const skin=new THREE.MeshPhysicalMaterial({color:S.skin,roughness:.55,sheen:.6,sheenRoughness:.5,sheenColor:new THREE.Color('#ffd9c4'),clearcoat:.06,clearcoatRoughness:.5});
   /* portrait look: scale-aware procedural skin detail + a restrained subsurface wrap. Off = the previous plain look, kept for side-by-side comparison. */
   /* Quality tiers: Low = the previous plain look; High = pores (512 px tile), scattering, parallax eyes; Cinematic = 1024 px tile (the editor adds HDRI and area lights). */
-  const PL={on:true,tier:'High',tex:{},uniforms:{uSss:{value:1},uDetail:{value:1},uTile:{value:1/TILE_M},uDepth:{value:.00026},uTexN:{value:512},uSp:{value:512/(TILE_M*1000/PORE_SPACING_MM)},uDet:{value:null},uScalp:{value:0},uScalpCol:{value:new THREE.Color('#1a120d')}},
+  const PL={on:true,tier:'High',scalpK:.45,tex:{},uniforms:{uSss:{value:1},uDetail:{value:1},uTile:{value:1/TILE_M},uDepth:{value:.00026},uTexN:{value:512},uSp:{value:512/(TILE_M*1000/PORE_SPACING_MM)},uDet:{value:null},uScalp:{value:0},uScalpCol:{value:new THREE.Color('#1a120d')}},
     eye:{uEye:{value:new THREE.Vector3(48,17,1)},uPar:{value:1},uSz:{value:new THREE.Vector2(512,256)}}};patchSkinShader(THREE,skin,PL.uniforms);
   const body=new THREE.SkinnedMesh(geo,skin);body.name='Body';body.frustumCulled=false;body.castShadow=true;body.receiveShadow=true;
   const root=new THREE.Group();root.name='Character';root.add(body,rig);body.bind(skeleton,new THREE.Matrix4());
@@ -372,7 +372,7 @@ export async function createHuman(c){
       e.t.dispose&&0;e.t.needsUpdate=true;};
     const cornea=corneaMaterial(THREE),tm=tearMaps(THREE);cornea.roughnessMap=tm.rough;cornea.emissiveMap=tm.emis;cornea.emissive=new THREE.Color(1,1,1);cornea.emissiveIntensity=1;
     const tex={L:mkTex('L'),R:mkTex('R')};
-    eyes.draw=()=>{const N=sz();PL.eye.uSz.value.set(N,N/2);for(const sd of ['L','R'])draw(tex[sd]);const R=24*(N/256)*Math.max(.6,Math.min(1.4,S.iris??1)),pu=Math.max(.15,Math.min(.6,S.pupil??.36));PL.eye.uEye.value.x=R;PL.eye.uEye.value.y=R*pu*.92;};
+    eyes.draw=()=>{const N=sz();PL.eye.uSz.value.set(N,N/2);for(const sd of ['L','R'])draw(tex[sd]);const R=26*(N/256)*Math.max(.6,Math.min(1.4,S.iris??1)),pu=Math.max(.15,Math.min(.6,S.pupil??.36));PL.eye.uEye.value.x=R;PL.eye.uEye.value.y=R*pu*.92;};
     for(const s of['L','R']){const mat=new THREE.MeshPhysicalMaterial({map:tex[s].t,roughness:.2,clearcoat:1,clearcoatRoughness:.05});patchEyeShader(THREE,mat,PL.eye);
       const e=new THREE.Mesh(new THREE.SphereGeometry(.0135,64,48),mat);e.position.z=.003;e.name='Eye.'+s;e.userData.bone='eye.'+s;eyes.push(e);boneByName('eye.'+s).add(e);
       const sh=new THREE.Mesh(new THREE.SphereGeometry(.01375,64,48),cornea);sh.name='Cornea.'+s;sh.renderOrder=2;e.add(sh);eyeShells.push(sh);}
@@ -520,10 +520,12 @@ export async function createHuman(c){
     if(PL.on){U.uDet.value=PL.tex[N];U.uTexN.value=N;U.uSp.value=N/(TILE_M*1000/PORE_SPACING_MM);U.uDetail.value=1;U.uSss.value=1;skin.roughness=.5;skin.sheen=.35;
       const L=boneByName('eye.L'),R=boneByName('eye.R');if(L&&R)skinZones(THREE,geo,Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]);
       /* the skin under hair is tinted with the hair colour so gaps in the cards show a dark scalp, not bare skin */
-      U.uScalp.value=S.hair&&S.hair.style&&S.hair.style!=='none'?1:0;const hc=new THREE.Color(S.hair&&S.hair.color&&S.hair.color!=='#ffffff'?S.hair.color:'#3b2417');hc.multiplyScalar(.45);U.uScalpCol.value.copy(hc);}
+      U.uScalp.value=S.hair&&S.hair.style&&S.hair.style!=='none'?1:0;const hc=new THREE.Color(S.hair&&S.hair.color&&S.hair.color!=='#ffffff'?S.hair.color:'#3b2417');hc.multiplyScalar(PL.scalpK);U.uScalpCol.value.copy(hc);}
     else{U.uDetail.value=0;U.uSss.value=0;U.uScalp.value=0;skin.roughness=.55;skin.sheen=.6;}
   }
   function setTier(t){PL.tier=['Low','High','Cinematic'].includes(t)?t:'High';PL.on=PL.tier!=='Low';portraitSkin();skin.needsUpdate=true;eyes.draw&&eyes.draw();for(const m of eyeShells)m.visible=PL.on;PL.eye.uPar.value=PL.on?1:0;}
+  /* skin under hair is tinted with the hair colour times k (the strand hair module asks for a darker .3 so the scalp never shows grey between strands) */
+  function scalpDark(k){PL.scalpK=k;if(PL.on)portraitSkin();}
   function setPortraitLook(on){setTier(on?(PL.tier==='Low'?'High':PL.tier):'Low');}
   /* pupil size follows the light: the editor calls this with a scale (about .7 in bright light to 1.2 in dim) */
   function setPupilScale(k){PL.eye.uEye.value.z=Math.max(.5,Math.min(1.4,k));}
@@ -574,5 +576,5 @@ export async function createHuman(c){
   }
   makeEyes();await makeMorphs();await apply();await outfit();pose(S.pose);
   const landmark=(name,tail)=>{const i=boneIdx.get(name);if(i==null)return null;const l=tail?man.bones[i].t:man.bones[i].h;return l&&l.length?avg(l).map(v=>+v.toFixed(3)):null;};
-  return {S,root,body,landmark,validate,hooks,setPortraitLook,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights};
+  return {S,root,body,landmark,validate,hooks,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights};
 }

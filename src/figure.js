@@ -106,6 +106,8 @@ function frame(kind){
 /* frameTo: look at a point from a direction at a distance (phone sheets shrink the visible area, so the same fit factor as frame()); goCam: exact, used to restore a saved view */
 function frameTo(t,d,dir){const fit=innerWidth<860?Math.min(1.9,Math.max(1,innerHeight/Math.max(220,$('#panel').getBoundingClientRect().top))):1;cam={t:t.clone(),d:d*fit,dir:dir.clone().normalize()};}
 function goCam(t,d,dir){cam={t:t.clone(),d,dir:dir.clone().normalize()};}
+/* jump straight to a camera (no spring): used by the regression bench so slow software-GL frames cannot leave a view half-way */
+function snapCam(t,d,dir){cam=null;controls.target.copy(t);camera.position.copy(t).addScaledVector(dir.clone().normalize(),d);controls.update&&controls.update();bump();}
 function stepCam(){if(!cam)return;controls.target.lerp(cam.t,.14);const d=camera.position.distanceTo(controls.target),nd=d+(cam.d-d)*.14;camera.position.copy(controls.target).addScaledVector(cam.dir,nd);if(Math.abs(nd-cam.d)<.004&&controls.target.distanceTo(cam.t)<.004)cam=null;bump();}
 
 /* ---- panel ---- */
@@ -386,7 +388,7 @@ try{
   H=await createHuman({THREE,onTex:bump});
   try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){H.load(s);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();}}catch(e){}
   WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{WR.onBody();ST.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
-  FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={goCam,frameTo};scene.add(H.root);if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
+  FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={snapCam,goCam,frameTo};scene.add(H.root);if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
   loading.hidden=true;window.__hum=H;window.__eyeLooks=EYE_LOOKS;window.__parts={PARTS,applyPart,clearPart,missing};window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
 }catch(e){console.error(e);loading.textContent='Couldn’t load the character data: '+(e.message||e)+'. Check your connection and reload.';}
 initPen({canvas,toast});

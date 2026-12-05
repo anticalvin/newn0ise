@@ -1,12 +1,19 @@
-/* Strand hair and strand brows for the Character editor. Every hair is its own thin ribbon pair, grown from a point on the scalp, bent along the library hairstyle,
+/* Strand hair and strand brows for the Character editor. Every hair is its own thin camera-facing ribbon, grown from a point on the scalp, bent along the library hairstyle,
    skinned to the same skeleton, and shaded with an anisotropic (Kajiya-Kay style) highlight. No card textures are drawn while strands are on.
 
    How a style becomes strands (no scan data, nothing downloaded): the library hairstyles are alpha-textured card shells. We use the shell only as a *shape guide*:
    1. sample points on the shell, keeping only where its texture is opaque (the silhouette: parting, fringe, nape, length),
-   2. give each sample a flow direction: gravity projected onto the shell, blended outward from the head, with a radial fall-back at the crown,
-   3. pick roots on the real scalp (weighted by how much shell is near, so the hairline is soft), lift each root to the shell and trace the strand along the flow,
-      stopping when the shell ends or at the style's length,
-   4. add per-style waviness / coils, lock-like clumping from a shared cell offset, and a per-strand lateral wander, so strands do not lie in parallel like a texture.
+   2. give each sample a GROWTH direction from a field, not from gravity: a crown whorl (the hair spirals out of one point near the back of the top of the head), flow
+      that sweeps outward and forward from it along the scalp, and, for styles that have one, a parting line that sends hair to either side. Gravity is only blended in
+      as a strand gets longer (weight 0 near the root, up to .95 at the tip for long styles; short styles barely feel it),
+   3. pick roots on the real scalp (area weighted), lift each root to the shell and trace the strand along the field, stopping when the shell ends or at the style's length,
+   4. hairline: root density falls off smoothly with the shell coverage, and the thin edge gets short fine "baby hairs"; about 40% of roots also grow a shorter, darker
+      INNER strand so the scalp never shows through; very short styles (short03, 14 mm) are shorter and denser, and fade shorter toward the sides and nape,
+   5. add per-style waviness / coils, lock-like clumping from a shared cell offset, and a per-strand lateral wander, so strands do not lie in parallel like a texture.
+   Rendering: a ribbon is only about .2 mm half-wide in the data, which is far below a pixel, so the vertex shader widens it to a minimum pixel width and puts the lost
+   width into alpha; alpha-to-coverage (MSAA) turns that into soft, anti-aliased fibres with tapered tips instead of shimmering stair-steps. One camera-facing ribbon per
+   strand (not two crossed ones) keeps 50k+ strands to about a million triangles. Strands do not cast shadows (their centre line has no width for the depth pass).
+   Phones and Low use the cards (heavy feature off there, unless the user picks Strands on a phone). Brows: 400-600 hairs per brow, 4 points, 5-9 mm, .06-.1 mm wide.
    Strands are built once per hairstyle / body change (debounced), not every frame. Pose changes are free: they are skinned.
    Limits: hair does not simulate (no swing or collision); brow strands follow bones but not expression morphs until the next rebuild; the shell sets the style, so
    a style can only be as good as its card shell's silhouette. Headless software-GL checked only. */
@@ -14,6 +21,9 @@
 const LEN={afro01:.07,bob01:.2,bob02:.21,braid01:1,long01:1,ponytail01:1,short01:.075,short02:.09,short03:.014,short04:.065};
 const CURL={afro01:{amp:.0065,per:.018},braid01:{amp:.0032,per:.045},ponytail01:{amp:.0018,per:.07},long01:{amp:.0022,per:.08},bob01:{amp:.0015,per:.06},bob02:{amp:.0015,per:.06}};
 const CELL=.02,SR=.02,RR=.042;
+/* styles that have a parting (how strongly the hair is sent left/right of a line from the front hairline to the crown) */
+const PARTED={bob01:1,bob02:1,long01:1,short01:.5,short02:.3};
+const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
@@ -27,17 +37,29 @@ class Grid{
 
 export function createStrands({THREE,H,bump}){
   const V=THREE.Vector3;
-  let hairMesh=null,browMesh=null,hidden=[],timer=0,tries=0,tier=(localStorage.getItem('n0.figtier')||'cinematic').toLowerCase(),mode=localStorage.getItem('n0.hairmode')||'strands',stats={strands:0,tris:0,ms:0,brows:0},mat=null,alphaCache=new WeakMap();
+  let hairMesh=null,browMesh=null,hidden=[],timer=0,tries=0,mats={},tier=(localStorage.getItem('n0.figtier')||'cinematic').toLowerCase(),mode=localStorage.getItem('n0.hairmode')||'strands',stats={strands:0,tris:0,ms:0,brows:0},mat=null,alphaCache=new WeakMap();
   const touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
-  const COUNT=()=>tier==='low'?0:Math.round((tier==='cinematic'?16000:8000)*(touch&&tier!=='cinematic'?.6:1));
+  /* phones default to the cards (a strand head is about a million triangles); choosing Strands there is still allowed */
+  const userMode=()=>localStorage.getItem('n0.hairmode');
+  const strandsOn=()=>mode==='strands'&&!(touch&&userMode()!=='strands');
+  /* roots per head: High 55k, Cinematic 90k (desktop); very short styles get more (they are cheap, 3 points), long ones fewer (14 points); forced strands on a phone: 30% */
+  const COUNT=L=>tier==='low'?0:Math.round((tier==='cinematic'?90000:55000)*(L<.03?1.5:L<.1?1:L<.4?.9:.75)*(touch?.3:1));
+  const VH={value:900};
   const headBone=()=>H.skeleton.bones.findIndex(b=>b.name==='head');
   const headJoint=()=>{const hi=headBone();return new V().setFromMatrixPosition(H.skeleton.boneInverses[hi].clone().invert());};
 
-  function material(){
-    if(mat)return mat;
-    mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0,envMapIntensity:.45,side:THREE.DoubleSide});
+  function material(covK=1.3){
+    if(mats[covK])return mats[covK];
+    const mat=mats[covK]=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0,envMapIntensity:.45,side:THREE.DoubleSide,alphaToCoverage:true});
     mat.onBeforeCompile=sh=>{
-      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 stan;\nvarying vec3 vTan;').replace('#include <skinnormal_vertex>','#include <skinnormal_vertex>\nvTan=normalize(normalMatrix*(skinMatrix*vec4(stan,0.)).xyz);');
+      sh.uniforms.uVH=VH;sh.uniforms.uCovK={value:covK};
+      /* shw = (side, half-width in m). The vertex shader builds the ribbon facing the camera, widens it to a minimum pixel width and keeps the lost width as coverage (vCov). */
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 stan;attribute vec2 shw;uniform float uVH,uCovK;varying vec3 vTan;varying float vCov;')
+        .replace('#include <skinnormal_vertex>','#include <skinnormal_vertex>\nvec3 sTan=normalize((skinMatrix*vec4(stan,0.)).xyz);vTan=normalize(normalMatrix*sTan);')
+        .replace('#include <project_vertex>',`vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);
+{ vec3 tv=normalize((modelViewMatrix*vec4(sTan,0.)).xyz);vec3 off=cross(tv,normalize(-mvPosition.xyz));float ol=length(off);off=ol>1e-4?off/ol:vec3(1.,0.,0.);
+  float pxw=2.*(-mvPosition.z)/(uVH*projectionMatrix[1][1]);float hw=shw.y,eh=max(hw,pxw*.7);vCov=min(1.,pow(hw/eh,.5)*uCovK);mvPosition.xyz+=off*eh*shw.x; }
+gl_Position=projectionMatrix*mvPosition;`);
       const chunk=THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
         `reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );
 	{ vec3 T = normalize( vTan ); vec3 Lh = directLight.direction; vec3 Hh = normalize( Lh + geometryViewDir ); float nl = dot( geometryNormal, Lh );
@@ -45,9 +67,13 @@ export function createStrands({THREE,H,bump}){
 	  vec3 T1 = normalize( T - geometryNormal * 0.12 ); vec3 T2 = normalize( T + geometryNormal * 0.28 );
 	  float s1 = sqrt( max( 0.0, 1.0 - pow( dot( T1, Hh ), 2.0 ) ) ); float s2 = sqrt( max( 0.0, 1.0 - pow( dot( T2, Hh ), 2.0 ) ) );
 	  float lit = saturate( nl * 3.0 + 0.15 );
-	  reflectedLight.directSpecular += directLight.color * lit * ( vec3( 0.9 ) * pow( s1, 220.0 ) * 0.07 + material.diffuseContribution * 1.4 * pow( s2, 70.0 ) * 0.14 ); }`);
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTan;').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularColor = vec3( 0.0 ); material.specularF90 = 0.0;').replace('#include <lights_physical_pars_fragment>',chunk);
+	  reflectedLight.directSpecular += directLight.color * lit * ( vec3( 0.9 ) * pow( s1, 220.0 ) * 0.045 + material.diffuseContribution * 1.4 * pow( s2, 70.0 ) * 0.1 ); }`);
+      /* colour is stored as sqrt in 8 bits (dark hair would band in linear 8 bit); squared here. Coverage noise decorrelates the MSAA masks of overlapping hairs. */
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTan;varying float vCov;').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;')
+        .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vColor.rgb;{ float ig=fract(sin(dot(gl_FragCoord.xyz,vec3(12.9898,78.233,37.719)))*43758.5453);diffuseColor.a=vCov>.999?1.:clamp(vCov+(ig-.5)*.5,0.,1.); }')
+        .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularColor = vec3( 0.0 ); material.specularF90 = 0.0;').replace('#include <lights_physical_pars_fragment>',chunk);
     };
+    mat.customProgramCacheKey=()=>'n0strand-p0-'+covK;
     return mat;
   }
 
@@ -78,70 +104,131 @@ export function createStrands({THREE,H,bump}){
     return S;
   }
 
+  /* Buzz / fade cuts (short03, 14 mm) do not use the card shell at all: the shell of that style is a one-sided patch, so a head grown from it is bald on one side.
+     Roots are taken from the whole scalp zone (skinZone.w, the same mask that tints the skin under hair), hairs are short 4-point tufts that stand about 55 degrees off the
+     scalp and lean along the growth field, and the length fades from 2 mm at the nape and temples to the full 14 mm on top. */
+  /* a short hair standing off the scalp and leaning along the growth field (whorl W): used for buzz cuts and as the undercoat where the card shell has no hair */
+  function tuft(x,y,z,nx,ny,nz,L,W,lean0,lift0){
+    let vx=x-W.x,vy=y-W.y,vz=z-W.z;const vl=Math.hypot(vx,vy,vz)||1e-6,dn=vx*nx+vy*ny+vz*nz;let tx=vx-dn*nx,ty=vy-dn*ny,tz=vz-dn*nz,tl=Math.hypot(tx,ty,tz)||1;tx/=tl;ty/=tl;tz/=tl;
+    const th=W.hand*1.15*Math.exp(-vl/.035),c=Math.cos(th),sn=Math.sin(th);{const kx=ny*tz-nz*ty,ky=nz*tx-nx*tz,kz=nx*ty-ny*tx;tx=tx*c+kx*sn;ty=ty*c+ky*sn;tz=tz*c+kz*sn;}
+    const pts=[],nrm=[];for(let k=0;k<4;k++){const sg=L*k/3,lean=lean0*sg,up=.0003+sg*lift0*(1-.3*k/3);pts.push(x+tx*lean+nx*(up-.0006),y+ty*lean+ny*(up-.0006),z+tz*lean+nz*(up-.0006));nrm.push(nx,ny,nz);}
+    return {pts,nrm,len:L,rootCell:Math.floor(x/.025)*73856093^Math.floor(y/.025)*19349663^Math.floor(z/.025)*83492791,hw:1,tint:.85,inner:0};}
+  function buzzPass(hair,rnd,j,centre,N){
+    const bg=H.body.geometry,BP=bg.attributes.position.array,BN=bg.attributes.normal.array,BI=bg.index.array,Z=bg.attributes.skinZone;if(!Z)return null;
+    const zw=v=>Z.array[v*4+3]*(BP[v*3+1]>j.y+.03?1:0),cand=[],cum=[];let totA=0;const e1=new V(),e2=new V(),pa=new V(),pb=new V(),pc=new V();
+    for(let t=0;t<BI.length;t+=3){const w=zw(BI[t])+zw(BI[t+1])+zw(BI[t+2]);if(w<.3)continue;pa.fromArray(BP,BI[t]*3);pb.fromArray(BP,BI[t+1]*3);pc.fromArray(BP,BI[t+2]*3);
+      totA+=e1.subVectors(pb,pa).cross(e2.subVectors(pc,pa)).length()*.5;cum.push(totA);cand.push(t);}
+    if(cand.length<8)return null;
+    let top=-1e9;for(const t of cand)top=Math.max(top,BP[BI[t]*3+1]);
+    const hand=rnd()<.5?1:-1,wx=centre.x+hand*.006,wy=top,wz=centre.z-.028,strands=[];
+    for(let g=0;strands.length<N&&g<N*2;g++){
+      const r=rnd()*totA;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<r)lo=m+1;else hi=m;}const t=cand[lo];
+      let r1=rnd(),r2=rnd();if(r1+r2>1){r1=1-r1;r2=1-r2;}const w0=1-r1-r2,v0=BI[t],v1=BI[t+1],v2=BI[t+2],mix=(a,b,c,o)=>w0*a[v0*3+o]+r1*b[v1*3+o]+r2*c[v2*3+o];
+      const x=mix(BP,BP,BP,0),y=mix(BP,BP,BP,1),z=mix(BP,BP,BP,2);let nx=mix(BN,BN,BN,0),ny=mix(BN,BN,BN,1),nz=mix(BN,BN,BN,2);const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+      const zwt=w0*Z.array[v0*4+3]+r1*Z.array[v1*4+3]+r2*Z.array[v2*4+3];if(rnd()>ss(.2,.9,zwt))continue;
+      const fade=.14+.86*ss(centre.y+.0,centre.y+.08,y),L=.014*(.8+.3*rnd())*fade,st=tuft(x,y,z,nx,ny,nz,L,{x:wx,y:wy,z:wz,hand},.62,.8);st.tint=.85+.2*rnd();strands.push(st);
+    }
+    return {strands,hair,centre,Lmax:.014,cur:{amp:.0002,per:.02},babies:0,inner:0};
+  }
+
   function hairPass(){
-    const {hair}=cardMeshes();if(!hair||tier==='low'||mode!=='strands'||H.S.hair.style==='none')return null;
+    const {hair}=cardMeshes();if(!hair||tier==='low'||!strandsOn()||H.S.hair.style==='none')return null;
     const A=alphaOf(hair.material.map);if(!A){return 'wait';}
-    const rnd=mulberry((H.S.seed||1)*7919+13),j=headJoint(),centre=new V(j.x,j.y+.09,j.z),id=H.S.hair.style,Lmax=LEN[id]??1,N=COUNT();
-    const S=sampleShell(hair,7500,rnd,centre,A),ns=S.x.length;if(ns<200)return null;
+    const rnd=mulberry((H.S.seed||1)*7919+13),j=headJoint(),centre=new V(j.x,j.y+.09,j.z),id=H.S.hair.style,Lmax=LEN[id]??1,N=COUNT(Lmax);
+    if(Lmax<.03)return buzzPass(hair,rnd,j,centre,N);
+    const S=sampleShell(hair,tier==='cinematic'?11000:8000,rnd,centre,A),ns=S.x.length;if(ns<200)return null;
     const grid=new Grid(CELL);for(let i=0;i<ns;i++)grid.add(i,S.x[i],S.y[i],S.z[i]);
-    /* flow per sample: gravity (and some outward) projected on the shell, radial at the crown */
-    const fx=new Float32Array(ns),fy=new Float32Array(ns),fz=new Float32Array(ns),outW=Lmax<.2?.7:.45;
-    for(let i=0;i<ns;i++){let rx=S.x[i]-centre.x,rz=S.z[i]-centre.z;const rl=Math.hypot(rx,rz)||1;rx/=rl;rz/=rl;
-      let gx=rx*outW,gy=-1,gz=rz*outW;const dn=gx*S.nx[i]+gy*S.ny[i]+gz*S.nz[i];let tx=gx-dn*S.nx[i],ty=gy-dn*S.ny[i],tz=gz-dn*S.nz[i],tl=Math.hypot(tx,ty,tz);
-      if(tl<.35){const ox=S.x[i]-centre.x,oy=S.y[i]-centre.y+.02,oz=S.z[i]-centre.z,dd=ox*S.nx[i]+oy*S.ny[i]+oz*S.nz[i];tx=ox-dd*S.nx[i];ty=oy-dd*S.ny[i];tz=oz-dd*S.nz[i];tl=Math.hypot(tx,ty,tz)||1;}
-      fx[i]=tx/tl;fy[i]=ty/tl;fz[i]=tz/tl;}
-    /* neighbourhood: weighted shell position / normal / flow, and how close the nearest sample is */
-    const q={x:0,y:0,z:0,nx:0,ny:0,nz:0,fx:0,fy:0,fz:0,d:1e9,w:0};
-    const surf=(x,y,z,r)=>{q.x=q.y=q.z=q.nx=q.ny=q.nz=q.fx=q.fy=q.fz=q.w=0;q.d=1e9;
+    /* ---- growth field ---------------------------------------------------------------------------------------------------------------------------------
+       Whorl near the back of the crown (hand and parting side come from the seed). Growth = away from the whorl along the scalp, twisted around it near its centre,
+       plus a lateral push either side of the parting line over the top and front. Gravity is a second, separate direction per sample, blended in along the strand. */
+    let top=-1e9;for(let i=0;i<ns;i++)if(S.y[i]>top)top=S.y[i];
+    const hand=rnd()<.5?1:-1,wx=centre.x+hand*.006,wy=top,wz=centre.z-.028,partSide=rnd()<.5?-1:1,partX=centre.x+partSide*.03,partW=PARTED[id]||0;
+    const fx=new Float32Array(ns),fy=new Float32Array(ns),fz=new Float32Array(ns),gx=new Float32Array(ns),gy=new Float32Array(ns),gz=new Float32Array(ns),outW=Lmax<.2?.7:.45;
+    for(let i=0;i<ns;i++){const nx=S.nx[i],ny=S.ny[i],nz=S.nz[i];
+      let vx=S.x[i]-wx,vy=S.y[i]-wy,vz=S.z[i]-wz;const vl=Math.hypot(vx,vy,vz)||1e-6;let dn=vx*nx+vy*ny+vz*nz;
+      let tx=vx-dn*nx,ty=vy-dn*ny,tz=vz-dn*nz,tl=Math.hypot(tx,ty,tz);if(tl<1e-5){tx=1;ty=0;tz=0;tl=1;}tx/=tl;ty/=tl;tz/=tl;
+      /* twist about the normal, strongest at the whorl */
+      const th=hand*1.15*Math.exp(-vl/.035),c=Math.cos(th),sn=Math.sin(th),kx=ny*tz-nz*ty,ky=nz*tx-nx*tz,kz=nx*ty-ny*tx;
+      tx=tx*c+kx*sn;ty=ty*c+ky*sn;tz=tz*c+kz*sn;
+      if(partW>0){const fw=ss(centre.z-.03,centre.z+.06,S.z[i])*ss(centre.y-.01,centre.y+.05,S.y[i]);tx+=Math.tanh((S.x[i]-partX)/.006)*partW*fw*1.3;}
+      dn=tx*nx+ty*ny+tz*nz;tx-=dn*nx;ty-=dn*ny;tz-=dn*nz;tl=Math.hypot(tx,ty,tz)||1;fx[i]=tx/tl;fy[i]=ty/tl;fz[i]=tz/tl;
+      /* gravity projected on the shell (radial fall-back where the shell faces up or down) */
+      let rx=S.x[i]-centre.x,rz=S.z[i]-centre.z;const rl=Math.hypot(rx,rz)||1;rx/=rl;rz/=rl;
+      let ax=rx*outW,ay=-1,az=rz*outW;dn=ax*nx+ay*ny+az*nz;ax-=dn*nx;ay-=dn*ny;az-=dn*nz;let al=Math.hypot(ax,ay,az);
+      if(al<.35){const ox=S.x[i]-centre.x,oy=S.y[i]-centre.y+.02,oz=S.z[i]-centre.z,dd=ox*nx+oy*ny+oz*nz;ax=ox-dd*nx;ay=oy-dd*ny;az=oz-dd*nz;al=Math.hypot(ax,ay,az)||1;}
+      gx[i]=ax/al;gy[i]=ay/al;gz[i]=az/al;}
+    /* neighbourhood: weighted shell position / normal / growth / gravity, and how close the nearest sample is */
+    const q={x:0,y:0,z:0,nx:0,ny:0,nz:0,fx:0,fy:0,fz:0,gx:0,gy:0,gz:0,d:1e9,w:0};
+    const surf=(x,y,z,r)=>{q.x=q.y=q.z=q.nx=q.ny=q.nz=q.fx=q.fy=q.fz=q.gx=q.gy=q.gz=q.w=0;q.d=1e9;
       grid.each(x,y,z,r,i=>{const dx=S.x[i]-x,dy=S.y[i]-y,dz=S.z[i]-z,d2=dx*dx+dy*dy+dz*dz;if(d2>r*r)return;const d=Math.sqrt(d2);if(d<q.d)q.d=d;const w=(1-d/r)*(1-d/r)*S.a[i];
-        q.x+=S.x[i]*w;q.y+=S.y[i]*w;q.z+=S.z[i]*w;q.nx+=S.nx[i]*w;q.ny+=S.ny[i]*w;q.nz+=S.nz[i]*w;q.fx+=fx[i]*w;q.fy+=fy[i]*w;q.fz+=fz[i]*w;q.w+=w;});
-      if(q.w<1e-6)return false;const iw=1/q.w;q.x*=iw;q.y*=iw;q.z*=iw;const nl=Math.hypot(q.nx,q.ny,q.nz)||1;q.nx/=nl;q.ny/=nl;q.nz/=nl;const fl=Math.hypot(q.fx,q.fy,q.fz)||1;q.fx/=fl;q.fy/=fl;q.fz/=fl;return true;};
+        q.x+=S.x[i]*w;q.y+=S.y[i]*w;q.z+=S.z[i]*w;q.nx+=S.nx[i]*w;q.ny+=S.ny[i]*w;q.nz+=S.nz[i]*w;q.fx+=fx[i]*w;q.fy+=fy[i]*w;q.fz+=fz[i]*w;q.gx+=gx[i]*w;q.gy+=gy[i]*w;q.gz+=gz[i]*w;q.w+=w;});
+      if(q.w<1e-6)return false;const iw=1/q.w;q.x*=iw;q.y*=iw;q.z*=iw;const nl=Math.hypot(q.nx,q.ny,q.nz)||1;q.nx/=nl;q.ny/=nl;q.nz/=nl;
+      const fl=Math.hypot(q.fx,q.fy,q.fz)||1;q.fx/=fl;q.fy/=fl;q.fz/=fl;const gl=Math.hypot(q.gx,q.gy,q.gz)||1;q.gx/=gl;q.gy/=gl;q.gz/=gl;return true;};
+    /* root query: shell within 4 cm (normal hair), else within 8.5 cm ("standoff": a bob or ponytail stands well off the scalp at the back; the hair then grows out of the scalp to the shell) */
+    let far=false;const rootSurf=(x,y,z,zw)=>{far=false;if(surf(x,y,z,RR)&&q.d<=.04&&(zw<=.8||q.w/W0>.3))return true;if(zw>.8&&surf(x,y,z,.09)&&q.d<.085){far=true;return true;}return false;};
     /* full coverage = median neighbourhood weight over a few samples, so density changes do not move the hairline */
     let W0=0;{const ws=[];for(let k=0;k<80;k++){const i=Math.floor(rnd()*ns);if(surf(S.x[i],S.y[i],S.z[i],RR))ws.push(q.w);}ws.sort((a,b)=>a-b);W0=ws[Math.floor(ws.length*.6)]||1;}
     /* scalp: body triangles near the shell, area-weighted; the local shell density gives a soft hairline */
-    const bg=H.body.geometry,BP=bg.attributes.position.array,BN=bg.attributes.normal.array,BI=bg.index.array,cand=[];let totA=0;const cum=[];
-    const ok=new Map(),near=v=>{if(ok.has(v))return ok.get(v);const x=BP[v*3],y=BP[v*3+1],z=BP[v*3+2];let r=0;if(y>j.y+.03&&Math.abs(x)<.12&&surf(x+BN[v*3]*.004,y+BN[v*3+1]*.004,z+BN[v*3+2]*.004,RR)&&q.d<.036&&(q.x-x)*BN[v*3]+(q.y-y)*BN[v*3+1]+(q.z-z)*BN[v*3+2]>-.004)r=Math.min(1,q.w/W0);ok.set(v,r);return r;};
+    const bg=H.body.geometry,BP=bg.attributes.position.array,BN=bg.attributes.normal.array,BI=bg.index.array,cand=[],BZ=bg.attributes.skinZone&&bg.attributes.skinZone.array;let totA=0;const cum=[];
+    const ok=new Map(),near=v=>{if(ok.has(v))return ok.get(v);const x=BP[v*3],y=BP[v*3+1],z=BP[v*3+2];let r=0;if(y>j.y+(Lmax>.1?-.05:.03)&&Math.abs(x)<.12&&rootSurf(x+BN[v*3]*.004,y+BN[v*3+1]*.004,z+BN[v*3+2]*.004,BZ?BZ[v*4+3]:0)&&(q.x-x)*BN[v*3]+(q.y-y)*BN[v*3+1]+(q.z-z)*BN[v*3+2]>-.004)r=far?1:Math.min(1,q.w/W0);
+      if(r===0&&BZ&&BZ[v*4+3]>.8&&y>j.y+.02&&Math.abs(x)<.07)r=.5; /* scalp zone without shell: undercoat roots */
+      ok.set(v,r);return r;};
     const e1=new V(),e2=new V(),pa=new V(),pb=new V(),pc=new V();
-    for(let t=0;t<BI.length;t+=3){const ra=near(BI[t]),rb=near(BI[t+1]),rc=near(BI[t+2]);if(ra+rb+rc<.3)continue;pa.fromArray(BP,BI[t]*3);pb.fromArray(BP,BI[t+1]*3);pc.fromArray(BP,BI[t+2]*3);
+    for(let t=0;t<BI.length;t+=3){const ra=near(BI[t]),rb=near(BI[t+1]),rc=near(BI[t+2]);if(ra+rb+rc<.15)continue;pa.fromArray(BP,BI[t]*3);pb.fromArray(BP,BI[t+1]*3);pc.fromArray(BP,BI[t+2]*3);
       const ar=e1.subVectors(pb,pa).cross(e2.subVectors(pc,pa)).length()*.5;totA+=ar;cum.push(totA);cand.push(t);}
     if(cand.length<8)return null;
-    const strands=[];let guard=0;
+    const strands=[];let guard=0,babies=0,inner=0,tufts=0;const ZA=bg.attributes.skinZone,WH={x:wx,y:wy,z:wz,hand};
     const pickTri=()=>{const r=rnd()*totA;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<r)lo=m+1;else hi=m;}return cand[lo];};
-    const cur=CURL[id]||{amp:.001,per:.07};
-    while(strands.length<N&&guard++<N*3){
-      const t=pickTri();let r1=rnd(),r2=rnd();if(r1+r2>1){r1=1-r1;r2=1-r2;}const w0=1-r1-r2,v0=BI[t],v1=BI[t+1],v2=BI[t+2];
-      const bx=w0*BP[v0*3]+r1*BP[v1*3]+r2*BP[v2*3],by=w0*BP[v0*3+1]+r1*BP[v1*3+1]+r2*BP[v2*3+1],bz=w0*BP[v0*3+2]+r1*BP[v1*3+2]+r2*BP[v2*3+2];
-      let nx=w0*BN[v0*3]+r1*BN[v1*3]+r2*BN[v2*3],ny=w0*BN[v0*3+1]+r1*BN[v1*3+1]+r2*BN[v2*3+1],nz=w0*BN[v0*3+2]+r1*BN[v1*3+2]+r2*BN[v2*3+2];const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
-      if(!surf(bx+nx*.004,by+ny*.004,bz+nz*.004,RR)||q.d>.04)continue;
-      /* hairline: thin out where the shell is sparse */
-      const cov=Math.min(1,q.w/W0);if(rnd()>cov*cov*(3-2*cov)+.04)continue;
-      const L=Lmax*(.82+.3*rnd()),depth=-.0012+.0045*rnd(),pts=[bx,by,bz],nrm=[nx,ny,nz];
+    const cur=CURL[id]||{amp:.001,per:.07},Wg=Math.max(0,Math.min(.95,(Lmax-.02)/.14)),fadeMin=id==='short03'?.22:Lmax<.1?.8:1;
+    /* trace one strand from a root: growth near the root, gravity weighted in as the length grows */
+    const trace=(bx,by,bz,nx,ny,nz,L,depth)=>{
+      const pts=[bx,by,bz],nrm=[nx,ny,nz];
       let px=q.x+q.nx*depth,py=q.y+q.ny*depth,pz=q.z+q.nz*depth,dx=q.fx,dy=q.fy,dz=q.fz,len=Math.hypot(px-bx,py-by,pz-bz);
       pts.push(px,py,pz);nrm.push(q.nx,q.ny,q.nz);
       const step=Math.max(.004,Math.min(.014,L/7));let n=0;
       while(len<L&&n++<60){if(!surf(px,py,pz,SR)||q.d>.02)break;
-        dx=dx*.62+q.fx*.38;dy=dy*.62+q.fy*.38;dz=dz*.62+q.fz*.38;const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
+        const wg=Wg*ss(.02,.45,len/L),mx=q.fx*(1-wg)+q.gx*wg,my=q.fy*(1-wg)+q.gy*wg,mz=q.fz*(1-wg)+q.gz*wg;
+        dx=dx*.62+mx*.38;dy=dy*.62+my*.38;dz=dz*.62+mz*.38;const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
         let tx=px+dx*step,ty=py+dy*step,tz=pz+dz*step;if(!surf(tx,ty,tz,SR))break;
         tx+=(q.x+q.nx*depth-tx)*.5;ty+=(q.y+q.ny*depth-ty)*.5;tz+=(q.z+q.nz*depth-tz)*.5;
         len+=step;px=tx;py=ty;pz=tz;pts.push(px,py,pz);nrm.push(q.nx,q.ny,q.nz);}
-      if(pts.length<9)continue;
-      strands.push({pts,nrm,len,rootCell:Math.floor(bx/.025)*73856093^Math.floor(by/.025)*19349663^Math.floor(bz/.025)*83492791});
+      return pts.length<9?null:{pts,nrm,len};};
+    while(strands.length<N&&guard++<N*3){
+      const t=pickTri();let r1=rnd(),r2=rnd();if(r1+r2>1){r1=1-r1;r2=1-r2;}const w0=1-r1-r2,v0=BI[t],v1=BI[t+1],v2=BI[t+2];
+      const bx=w0*BP[v0*3]+r1*BP[v1*3]+r2*BP[v2*3],by=w0*BP[v0*3+1]+r1*BP[v1*3+1]+r2*BP[v2*3+1],bz=w0*BP[v0*3+2]+r1*BP[v1*3+2]+r2*BP[v2*3+2];
+      let nx=w0*BN[v0*3]+r1*BN[v1*3]+r2*BN[v2*3],ny=w0*BN[v0*3+1]+r1*BN[v1*3+1]+r2*BN[v2*3+1],nz=w0*BN[v0*3+2]+r1*BN[v1*3+2]+r2*BN[v2*3+2];const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+      const zwt=ZA?w0*ZA.array[v0*4+3]+r1*ZA.array[v1*4+3]+r2*ZA.array[v2*4+3]:0;
+      if(!rootSurf(bx+nx*.004,by+ny*.004,bz+nz*.004,zwt)){
+        /* no card shell here (a hole at the crown or back of the head): grow a short undercoat so the scalp never shows through */
+        if(zwt>.8&&by>j.y+.02&&Math.abs(bx)<.07&&rnd()<.5){const t2=tuft(bx,by,bz,nx,ny,nz,.014+.014*rnd(),WH,.7,.45);t2.tint=.5;t2.inner=1;strands.push(t2);tufts++;}
+        continue;}
+      /* hairline: density falls off smoothly with the shell coverage (cov 1 = full head of hair); the thin edge keeps a few short, fine baby hairs */
+      const cov=far?1:Math.min(1,q.w/W0),dens=ss(.04,.85,cov);if(rnd()>dens*dens+(cov<.45?.05:0))continue;
+      const hl=1-ss(.3,.85,cov),baby=hl>.3,fade=fadeMin+(1-fadeMin)*ss(centre.y+.01,centre.y+.085,by);
+      const L=baby?.003+.004*rnd()+.004*(1-hl):Lmax*(.82+.3*rnd())*fade,depth=-.0012+.0045*rnd();
+      const root=Math.floor(bx/.025)*73856093^Math.floor(by/.025)*19349663^Math.floor(bz/.025)*83492791,sv={x:q.x,y:q.y,z:q.z,nx:q.nx,ny:q.ny,nz:q.nz,fx:q.fx,fy:q.fy,fz:q.fz,gx:q.gx,gy:q.gy,gz:q.gz};
+      let a=trace(bx,by,bz,nx,ny,nz,L,depth);
+      /* the shell ended right at the root (cowlick hole, crown): a short undercoat hair instead of a bald spot */
+      if(!a||(a.len<.3*L&&zwt>.8&&Lmax>.05)){if(zwt>.8&&by>j.y+.02&&Math.abs(bx)<.07){const t2=tuft(bx,by,bz,nx,ny,nz,.014+.014*rnd(),WH,.7,.45);t2.tint=.5;t2.inner=1;strands.push(t2);tufts++;}continue;}a.rootCell=root;a.hw=baby?.5+.3*rnd():1;a.tint=baby?.92:1;a.inner=0;strands.push(a);if(baby)babies++;
+      /* inner layer: shorter, darker, closer to the scalp, so the scalp is always covered from a distance */
+      if(!baby&&rnd()<.4){Object.assign(q,sv);q.d=0;const b2=trace(bx,by,bz,nx,ny,nz,L*(.5+.2*rnd()),-.0025+.0015*rnd());if(b2){b2.rootCell=root;b2.hw=1;b2.tint=.5;b2.inner=1;strands.push(b2);inner++;}}
     }
-    return {strands,hair,surf:null,centre,Lmax,cur};
+    return {strands,hair,centre,Lmax,cur,babies,inner,tufts};
   }
 
-  /* resample, add waves, build ribbon pairs */
+  /* resample, add waves, build one camera-facing ribbon per strand (position = centre line; the vertex shader builds the width from shw = side, half-width) */
   function buildMesh(list,opts){
     const rnd=mulberry((H.S.seed||1)*104729+opts.salt),Hn=new V();
     const baseCol=new THREE.Color(opts.color),hsl={};baseCol.getHSL(hsl);
     let nv=0,ni=0;const prep=[];
-    for(const s of list){const np=s.pts.length/3;let S=Math.max(3,Math.min(opts.maxS,Math.round(s.len/opts.seg)+1));prep.push(S);nv+=S*4;ni+=(S-1)*12;}
-    const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),tan=new Float32Array(nv*3),col=new Float32Array(nv*3),sk=new Uint16Array(nv*4),sw=new Float32Array(nv*4),idx=new Uint32Array(ni);
+    for(const s of list){let S=Math.max(3,Math.min(opts.maxS,Math.round(s.len/opts.seg)+1));if(s.pts.length/3<=3)S=Math.min(S,opts.maxS);prep.push(S);nv+=S*2;ni+=(S-1)*6;}
+    const pos=new Float32Array(nv*3),nor=new Int8Array(nv*3),tan=new Int8Array(nv*3),col=new Uint8Array(nv*3),shw=new Float32Array(nv*2),sk=new Uint8Array(nv*4),sw=new Uint8Array(nv*4),idx=new Uint32Array(ni);
+    const q8=v=>Math.max(-127,Math.min(127,Math.round(v*127)));
     /* skin comes from the nearest card vertex */
     const cg=opts.mesh.geometry,CP=cg.attributes.position.array,CI=cg.attributes.skinIndex.array,CW=cg.attributes.skinWeight.array,vg=new Grid(.03);for(let i=0;i<CP.length/3;i++)vg.add(i,CP[i*3],CP[i*3+1],CP[i*3+2]);
     const hb=headBone();
     const nearestSkin=(x,y,z)=>{let best=-1,bd=1e9;for(const r of [.03,.06]){vg.each(x,y,z,r,i=>{const d=(CP[i*3]-x)**2+(CP[i*3+1]-y)**2+(CP[i*3+2]-z)**2;if(d<bd){bd=d;best=i;}});if(best>=0)break;}return best;};
-    let vo=0,io=0,tris=0;const T=new V(),Nn=new V(),B=new V(),Bb=new V();
+    let vo=0,io=0,tris=0,maxHalf=0;const T=new V(),Nn=new V(),B=new V(),Bb=new V();
     list.forEach((s,si)=>{
       const S=prep[si],np=s.pts.length/3,cum=[0];for(let i=1;i<np;i++)cum.push(cum[i-1]+Math.hypot(s.pts[i*3]-s.pts[i*3-3],s.pts[i*3+1]-s.pts[i*3-2],s.pts[i*3+2]-s.pts[i*3-1]));
       const tot=cum[np-1]||1e-6,R=[],Nr=[];let k=1;
@@ -149,69 +236,90 @@ export function createStrands({THREE,H,bump}){
         R.push([s.pts[a*3]+(s.pts[k*3]-s.pts[a*3])*f,s.pts[a*3+1]+(s.pts[k*3+1]-s.pts[a*3+1])*f,s.pts[a*3+2]+(s.pts[k*3+2]-s.pts[a*3+2])*f]);
         Nr.push([s.nrm[a*3]+(s.nrm[k*3]-s.nrm[a*3])*f,s.nrm[a*3+1]+(s.nrm[k*3+1]-s.nrm[a*3+1])*f,s.nrm[a*3+2]+(s.nrm[k*3+2]-s.nrm[a*3+2])*f]);}
       /* tangents of the traced curve, then waves / coils / clumps in the plane across it */
-      const tg=R.map((p,i)=>{const a=R[Math.max(0,i-1)],b=R[Math.min(S-1,i+1)];T.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();return [T.x,T.y,T.z];});
+      let tg=R.map((p,i)=>{const a=R[Math.max(0,i-1)],b=R[Math.min(S-1,i+1)];T.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();return [T.x,T.y,T.z];});
       const cl=opts.curl,ph1=rnd()*6.28,ph2=rnd()*6.28,fq=.8+rnd()*.8,cellR=mulberry(s.rootCell>>>0),cph=cellR()*6.28,camp=cellR()*opts.clump,amp=cl.amp*(.6+rnd()*.8);
       const coil=cl.amp>.004,per=cl.per*(.8+rnd()*.4),psi=rnd()*Math.PI;
       for(let i=0;i<S;i++){const u=i/(S-1),f=Math.min(1,u*5);T.set(...tg[i]);Nn.set(...Nr[i]);B.crossVectors(T,Nn);if(B.lengthSq()<1e-8)B.set(0,0,1).cross(T);B.normalize();Bb.crossVectors(T,B).normalize();
         let o1,o2;if(coil){const th=tot*u/per*6.283+ph1;o1=Math.cos(th)*amp;o2=Math.sin(th)*amp;}else{o1=Math.sin((u*fq*tot/Math.max(per*1.2,.04)+ph1/6.28)*6.283)*amp+Math.sin(u*tot*30+cph)*camp*.5;o2=Math.sin((u*fq*1.37*tot/Math.max(per*1.2,.04)+ph2/6.28)*6.283)*amp*.6;}
         const lift=opts.lift?opts.lift*u:0;
         R[i][0]+=(B.x*o1+Bb.x*o2+Nn.x*lift)*f;R[i][1]+=(B.y*o1+Bb.y*o2+Nn.y*lift)*f;R[i][2]+=(B.z*o1+Bb.z*o2+Nn.z*lift)*f;}
-      /* colour: root darker, tip a little lighter, per strand value, a few sun-lit light strands */
-      const val=1+(rnd()-.5)*.28,streak=rnd()<.09?1.32:1,hueJ=(rnd()-.5)*.012,lc=new THREE.Color().setHSL((hsl.h+hueJ+1)%1,Math.min(1,hsl.s*.78*(streak>1?.85:1)),Math.min(.95,hsl.l*.62*val*streak));
-      const wr=opts.width*(.75+rnd()*.5);
-      const near=nearestSkin(R[1][0],R[1][1],R[1][2]),ang=rnd()*Math.PI;
-      for(let i=0;i<S;i++){const u=i/(S-1),T0=new V(...tg[i]),N0=new V(...Nr[i]);let b=new V().crossVectors(T0,N0);if(b.lengthSq()<1e-8)b.set(1,0,0);b.normalize();
-        const sc=nearestSkin(R[i][0],R[i][1],R[i][2]),src=sc>=0?sc:near;
-        const half=wr*(u>.9?(1-u)/.1*.9+.1:1-u*.45),tint=(.62+.38*Math.min(1,u*3.5))*(1+.1*u);
-        for(let r=0;r<2;r++){const a=ang+r*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a);
-          const c2=new V().crossVectors(T0,b),w=new V().copy(b).multiplyScalar(ca).addScaledVector(c2,sa);
-          for(let sd=0;sd<2;sd++){const sg=sd?1:-1,v=vo+i*4+r*2+sd,o=v*3;
-            pos[o]=R[i][0]+w.x*half*sg;pos[o+1]=R[i][1]+w.y*half*sg;pos[o+2]=R[i][2]+w.z*half*sg;
-            const nn=new V(N0.x,N0.y,N0.z).multiplyScalar(.9).addScaledVector(new V().crossVectors(T0,w),.1).normalize();nor[o]=nn.x;nor[o+1]=nn.y;nor[o+2]=nn.z;tan[o]=T0.x;tan[o+1]=T0.y;tan[o+2]=T0.z;
-            col[o]=lc.r*tint;col[o+1]=lc.g*tint;col[o+2]=lc.b*tint;
-            if(src>=0){for(let q2=0;q2<4;q2++){sk[v*4+q2]=CI[src*4+q2];sw[v*4+q2]=CW[src*4+q2];}}else{sk[v*4]=hb;sw[v*4]=1;}}}}
-      for(let i=0;i<S-1;i++)for(let r=0;r<2;r++){const a=vo+i*4+r*2,b2=vo+(i+1)*4+r*2;idx[io++]=a;idx[io++]=a+1;idx[io++]=b2;idx[io++]=a+1;idx[io++]=b2+1;idx[io++]=b2;tris+=2;}
-      vo+=S*4;
+      tg=R.map((p,i)=>{const a=R[Math.max(0,i-1)],b=R[Math.min(S-1,i+1)];T.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();return [T.x,T.y,T.z];});
+      /* colour: root darker, tip a little lighter, per strand value, a few sun-lit light strands; inner strands darker (hair interior) */
+      const val=1+(rnd()-.5)*.28,streak=!s.inner&&rnd()<.09?1.32:1,hueJ=(rnd()-.5)*.012,lc=new THREE.Color().setHSL((hsl.h+hueJ+1)%1,Math.min(1,hsl.s*.78*(streak>1?.85:1)),Math.min(.95,hsl.l*.62*val*streak*(s.tint||1)));
+      const wr=opts.width*(.8+rnd()*.4)*(s.hw||1);
+      const near=nearestSkin(R[1][0],R[1][1],R[1][2]);
+      for(let i=0;i<S;i++){const u=i/(S-1),T0=tg[i],N0=Nr[i],nl=Math.hypot(N0[0],N0[1],N0[2])||1;
+        const sc=opts.rootSkin?-1:nearestSkin(R[i][0],R[i][1],R[i][2]),src=sc>=0?sc:near; /* brows: one skin per hair (root), so a hair never stretches between two bones */
+        /* taper: full width over the first 60%, then to a fine tip */
+        const half=wr*(u<.6?1-.25*u:Math.max(opts.tip,.85*(1-Math.pow((u-.6)/.4,1.25)))),tint=(.5+.5*Math.min(1,u*3.5))*(1+.1*u);maxHalf=Math.max(maxHalf,half);
+        for(let sd=0;sd<2;sd++){const v=vo+i*2+sd,o=v*3;
+          pos[o]=R[i][0];pos[o+1]=R[i][1];pos[o+2]=R[i][2];nor[o]=q8(N0[0]/nl);nor[o+1]=q8(N0[1]/nl);nor[o+2]=q8(N0[2]/nl);tan[o]=q8(T0[0]);tan[o+1]=q8(T0[1]);tan[o+2]=q8(T0[2]);
+          col[o]=Math.min(255,Math.round(Math.sqrt(Math.min(1,lc.r*tint))*255));col[o+1]=Math.min(255,Math.round(Math.sqrt(Math.min(1,lc.g*tint))*255));col[o+2]=Math.min(255,Math.round(Math.sqrt(Math.min(1,lc.b*tint))*255));
+          shw[v*2]=sd?1:-1;shw[v*2+1]=half;
+          if(src>=0){for(let q2=0;q2<4;q2++){sk[v*4+q2]=CI[src*4+q2];sw[v*4+q2]=Math.round(CW[src*4+q2]*255);}}else{sk[v*4]=hb;sw[v*4]=255;}}}
+      for(let i=0;i<S-1;i++){const a=vo+i*2,b2=vo+(i+1)*2;idx[io++]=a;idx[io++]=a+1;idx[io++]=b2;idx[io++]=a+1;idx[io++]=b2+1;idx[io++]=b2;tris+=2;}
+      vo+=S*2;
     });
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('stan',new THREE.BufferAttribute(tan,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
-    g.setAttribute('skinIndex',new THREE.BufferAttribute(sk,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));g.setIndex(new THREE.BufferAttribute(io>65000*3?idx:idx,1));
-    const m=new THREE.SkinnedMesh(g,material());m.name=opts.name;m.frustumCulled=false;m.castShadow=true;m.receiveShadow=false;m.bind(H.skeleton,new THREE.Matrix4());return {m,tris};
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3,true));g.setAttribute('stan',new THREE.BufferAttribute(tan,3,true));g.setAttribute('color',new THREE.BufferAttribute(col,3,true));
+    g.setAttribute('shw',new THREE.BufferAttribute(shw,2));g.setAttribute('skinIndex',new THREE.BufferAttribute(sk,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4,true));g.setIndex(new THREE.BufferAttribute(idx,1));
+    const m=new THREE.SkinnedMesh(g,material(opts.covK));m.name=opts.name;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=false;m.bind(H.skeleton,new THREE.Matrix4());
+    m.onBeforeRender=r=>{r.getDrawingBufferSize(DB);VH.value=DB.y;};
+    return {m,tris,maxHalf};
   }
+  const DB=new THREE.Vector2();
 
-  /* brows: roots on the opaque part of the brow card, hairs lie along the brow (inner: up and out, outer: out and down) */
+  /* brows: 400-600 hairs per brow, each a 4-point curved, tapered hair 5-9 mm long and .06-.1 mm wide. Three direction zones along the brow (inner: up, arch: up and out,
+     tail: down and out), density falling off toward the edges of the brow shape. Roots come from the opaque part of the brow card. */
   function browPass(){
-    const {brows}=cardMeshes();if(!brows||tier==='low'||mode!=='strands')return null;const A=alphaOf(brows.material.map);if(!A)return 'wait';
-    const rnd=mulberry((H.S.seed||1)*31+5),j=headJoint(),centre=new V(j.x,j.y+.09,j.z),S=sampleShell(brows,tier==='cinematic'?5200:2800,rnd,centre,A),list=[];
-    let mx=1e-6;for(let i=0;i<S.x.length;i++)mx=Math.max(mx,Math.abs(S.x[i]));
-    for(let i=0;i<S.x.length;i++){const sx=Math.sign(S.x[i])||1,t=Math.min(1,Math.abs(S.x[i])/mx),nn=new V(S.nx[i],S.ny[i],S.nz[i]);
-      let d=new V(sx*(.55+.6*t),.95-1.5*t,0);d.sub(nn.clone().multiplyScalar(d.dot(nn))).normalize();
-      const len=.0075+.006*rnd()+.004*(1-t),a=[S.x[i]-nn.x*.0004,S.y[i]-nn.y*.0004,S.z[i]-nn.z*.0004],b=[a[0]+d.x*len*.5+nn.x*.0007,a[1]+d.y*len*.5+nn.y*.0007,a[2]+d.z*len*.5+nn.z*.0007],c=[a[0]+d.x*len+nn.x*.0014,a[1]+d.y*len+nn.y*.0014,a[2]+d.z*len+nn.z*.0014];
-      list.push({pts:[...a,...b,...c],nrm:[S.nx[i],S.ny[i],S.nz[i],S.nx[i],S.ny[i],S.nz[i],S.nx[i],S.ny[i],S.nz[i]],len,rootCell:i});}
-    return {strands:list,brows};
+    const {brows}=cardMeshes();if(!brows||tier==='low'||!strandsOn())return null;const A=alphaOf(brows.material.map);if(!A)return 'wait';
+    const rnd=mulberry((H.S.seed||1)*31+5),j=headJoint(),centre=new V(j.x,j.y+.09,j.z),list=[],per=[0,0],want=tier==='cinematic'?560:500;
+    const key=(t,k)=>{for(let i=1;i<k.length;i++)if(t<=k[i][0]){const a=k[i-1],b=k[i],f=ss(0,1,(t-a[0])/(b[0]-a[0]));return a[1]+(b[1]-a[1])*f;}return k[k.length-1][1];};
+    const ANG=[[0,66],[.3,50],[.55,20],[.78,-10],[1,-40]]; /* degrees, measured from horizontal-outward: inner hairs stand up, the arch sweeps up and out, the tail turns down and out */
+    for(const side of [-1,1]){
+      let cand=[],cnt=9000;
+      for(let tries=0;tries<4&&cand.length<want*1.25;tries++,cnt*=1.8){
+        const S=sampleShell(brows,cnt,rnd,centre,A);cand=[];let mn=1e9,mx=-1e9;
+        for(let i=0;i<S.x.length;i++)if(Math.sign(S.x[i]||1)===side){const ax=Math.abs(S.x[i]);mn=Math.min(mn,ax);mx=Math.max(mx,ax);}
+        for(let i=0;i<S.x.length;i++){if(Math.sign(S.x[i]||1)!==side)continue;const t=(Math.abs(S.x[i])-mn)/Math.max(1e-6,mx-mn);
+          /* edge falloff: card alpha, thinner toward the tail end and the very inner end */
+          if(rnd()>Math.pow(S.a[i],1.6)*(1-.55*ss(.82,1,t))*(.65+.35*ss(0,.08,t)))continue;cand.push({i,t,S});}
+      }
+      /* trim to the target count (random subset) */
+      while(cand.length>want){const k=Math.floor(rnd()*cand.length);cand[k]=cand[cand.length-1];cand.pop();}
+      for(const {i,t,S} of cand){
+        const nn=new V(S.nx[i],S.ny[i],S.nz[i]),len=.005+.004*Math.min(1,rnd()*rnd()*1.6+.3*rnd()),phi0=(key(t,ANG)+(rnd()-.5)*26)*Math.PI/180,kap=(.22+.28*rnd())*(phi0>0?1:.7);
+        const pts=[],nrm=[],root=new V(S.x[i]-nn.x*.0003,S.y[i]-nn.y*.0003,S.z[i]-nn.z*.0003);let c=root.clone(),phi=phi0;
+        for(let k=0;k<4;k++){pts.push(c.x,c.y,c.z);nrm.push(nn.x,nn.y,nn.z);
+          let d=new V(side*Math.cos(phi),Math.sin(phi),0);d.sub(nn.clone().multiplyScalar(d.dot(nn))).normalize();
+          c=c.clone().addScaledVector(d,len/3).addScaledVector(nn,.00032*(k===0?1:.8));phi-=kap;}
+        list.push({pts,nrm,len,rootCell:i,hw:1,tint:1,inner:0});per[side<0?0:1]++;}
+    }
+    return {strands:list,brows,per};
   }
 
   function clear(){for(const k of ['hairMesh','browMesh']){const m=k==='hairMesh'?hairMesh:browMesh;if(m){m.parent&&m.parent.remove(m);m.geometry.dispose();}}hairMesh=browMesh=null;
-    hidden.forEach(c=>{c.visible=true;});hidden=[];stats={strands:0,tris:0,ms:0,brows:0};}
+    hidden.forEach(c=>{c.visible=true;});hidden=[];stats={strands:0,tris:0,ms:0,brows:0};if(H.scalpDark)H.scalpDark(.45);}
   function build(){
     const t0=performance.now();clear();
-    if(tier==='low'||mode!=='strands'){bump();return;}
+    if(tier==='low'||!strandsOn()){bump();return;}
     const hp=hairPass(),bp=browPass();
     if(hp==='wait'||bp==='wait'){if(tries++<40)timer=setTimeout(build,300);return;}tries=0;
-    if(hp&&hp.strands.length>100){const col=(H.S.hair.color&&H.S.hair.color!=='#ffffff')?H.S.hair.color:'#3b2417',touchScale=touch&&tier!=='cinematic'?1:1;
-      const r=buildMesh(hp.strands,{mesh:hp.hair,color:col,width:tier==='cinematic'?.00085:.0011,seg:hp.Lmax<.2?.016:.028,maxS:14,curl:hp.cur,clump:.0028,salt:1,name:'StrandHair'});
-      hairMesh=r.m;H.root.add(hairMesh);hp.hair.visible=false;hidden.push(hp.hair);stats.strands=hp.strands.length;stats.tris+=r.tris;}
+    if(hp&&hp.strands.length>100){const col=(H.S.hair.color&&H.S.hair.color!=='#ffffff')?H.S.hair.color:'#3b2417';
+      const r=buildMesh(hp.strands,{mesh:hp.hair,color:col,width:.0002,tip:.12,seg:hp.Lmax<.2?.016:.05,maxS:hp.Lmax<.03?3:hp.Lmax<.2?8:10,curl:hp.cur,clump:.0028,salt:1,name:'StrandHair',covK:1.3});
+      hairMesh=r.m;H.root.add(hairMesh);hp.hair.visible=false;hidden.push(hp.hair);stats.strands=hp.strands.length;stats.tris+=r.tris;stats.babies=hp.babies;stats.inner=hp.inner;stats.tufts=hp.tufts||0;stats.maxWidthMm=+(r.maxHalf*2000).toFixed(3);
+      if(H.portrait&&H.scalpDark)H.scalpDark(.3);}
     if(bp&&bp.strands.length>50){const col=H.S.brows.color&&H.S.brows.color!=='#ffffff'?H.S.brows.color:'#3b2417';
-      const r=buildMesh(bp.strands,{mesh:bp.brows,color:col,width:.00032,seg:.005,maxS:3,curl:{amp:.0002,per:.02},clump:.0004,lift:.0008,salt:2,name:'StrandBrows'});
-      browMesh=r.m;H.root.add(browMesh);bp.brows.visible=false;hidden.push(bp.brows);stats.brows=bp.strands.length;stats.tris+=r.tris;}
+      const r=buildMesh(bp.strands,{mesh:bp.brows,color:col,width:.00004,tip:.25,seg:.002,maxS:4,curl:{amp:.00004,per:.02},clump:.0001,salt:2,name:'StrandBrows',covK:2.4,rootSkin:true});
+      browMesh=r.m;H.root.add(browMesh);bp.brows.visible=false;hidden.push(bp.brows);stats.brows=bp.strands.length;stats.browsPerSide=bp.per.slice();stats.browMaxWidthMm=+(r.maxHalf*2000).toFixed(3);stats.tris+=r.tris;}
     stats.ms=Math.round(performance.now()-t0);bump();
   }
   const later=(ms=450)=>{clearTimeout(timer);tries=0;timer=setTimeout(()=>{try{build();}catch(e){console.error('strand hair',e);clear();}},ms);};
   return {
     get stats(){return stats;},get mode(){return mode;},get tier(){return tier;},get hair(){return hairMesh;},get brows(){return browMesh;},
-    setMode(m){mode=m==='cards'?'cards':'strands';localStorage.setItem('n0.hairmode',mode);later(30);},
+    get active(){return strandsOn();},setMode(m){mode=m==='cards'?'cards':'strands';localStorage.setItem('n0.hairmode',mode);later(30);},
     setTier(t){tier=String(t).toLowerCase();later(30);},
     /* hooks: hairstyle or body rebuilt */
-    onOutfit(){if(mode==='strands'&&tier!=='low'){const c=cardMeshes();for(const m of [c.hair,c.brows])if(m&&m.visible){m.visible=false;hidden.push(m);}}later(500);},onBody(){later(600);},
+    onOutfit(){if(strandsOn()&&tier!=='low'){const c=cardMeshes();for(const m of [c.hair,c.brows])if(m&&m.visible){m.visible=false;hidden.push(m);}}later(500);},onBody(){later(600);},
     /* the cards must not come back for a moment after an outfit rebuild: hide them as soon as the hook fires */
     refresh(){later(30);},
     /* GLB export and Core hand-off use the cards (strands are a viewport look): run fn with cards visible and strands hidden */
