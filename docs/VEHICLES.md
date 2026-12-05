@@ -34,6 +34,18 @@ Measured on the bench (software GL, deterministic steps): the coupe does 0-100 k
 - **Glass.** A crack and hole shader on the greenhouse; cracks spread from impacts, past full strength a hole opens and shards fly (desktop).
 - Performance tier (`lab.tier`): `low` on coarse-pointer, small or 4-core devices: coarser dents, fewer particles and debris, no glass shards.
 
+## Your own vehicles (Working)
+
+`src/core/vrig.js`. In the lab, **Cars → Add your own…** (or drop a `.glb` on the page) loads a model and gives it working physics, with no code per model.
+
+- **Orientation and size.** The long horizontal axis becomes the front axis (+Z). A model far from car size is scaled to about 4.4 m; set **Length** in the panel to override, **Flip direction** if it drives backwards.
+- **Wheels.** Found by name (`wheel`, `tyre`, `tire`, `rim`…), else by shape (round, narrow, wheel-sized, low, at the corners). Each wheel's meshes become a steering pivot with a tyre and a rim group. If the wheels are baked into the body mesh, four generic wheels are added and the panel says so.
+- **Body, glass, parts.** Body size comes from everything that is not a wheel. Glass is found by name or transparent material and cracks. The hood, doors, bumpers, mirrors and spoiler are found by node name, else guessed from size and position, and break off as physical pieces. Every other mesh can dent.
+- **Setup panel.** Mass (guessed from size), drive (RWD, FWD, AWD), length, power, grip. Each change rebuilds the car in place. The panel reports what it found.
+- **From code.** `app.vlab.rig.use(object3d, 'name')`, or `rigVehicle(object, opts)` for `{ def, model, report }` to hand to `new Car(app, x, y, z, yaw, { def, model })`.
+
+Not covered: skinned or animated models, `.gltf` files with external textures (use `.glb`), and axles modelled as one mesh across both sides (they get generic wheels).
+
 ## Limits
 - Chassis collision shape is two boxes; dents are visual and do not change the collider.
 - Damage effects on handling are modelled (grip, toe, power), not simulated per part.

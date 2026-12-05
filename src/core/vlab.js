@@ -8,6 +8,7 @@ import { Car, VEHICLES } from './vehicle.js';
 import { TUNE, DEFAULTS, SCHEMA } from './tune.js';
 import { clamp } from './util.js';
 import { createDamage } from './vdamage.js';
+import { createRig } from './vrig.js';
 
 const CSS = `
 .vl{position:fixed;inset:0;pointer-events:none;z-index:30;font:500 13px/1.3 system-ui,sans-serif;color:#ede8df}
@@ -134,5 +135,5 @@ export function createVehicleLab(app) {
     void dt;
   };
   lab.install = () => { const sys = app.session.systems; if (sys.get('vlab-input')) return; const idx = sys.list.findIndex(s => s.name === 'control'); if (idx < 0) return false; sys.list.splice(idx + 1, 0, { name: 'vlab-input', fn, enabled: true, when: null }); sys.timing['vlab-input'] = 0; return true; };
-  app.vlab = lab; return lab;
+  createRig(app, lab); app.vlab = lab; return lab;
 }
