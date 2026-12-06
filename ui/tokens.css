@@ -1,0 +1,105 @@
+/* n0ise design tokens: the one source for colour, glass, radius, spacing, type, elevation, motion and focus.
+   Loaded first on every page. Page stylesheets read these and must not redefine them.
+   Identity: warm graphite surfaces, one cream accent, liquid glass, Syne for display, JetBrains Mono for values and labels.
+   Older per-page names (--bg, --panel, --ink, --mute, --accent, --line ...) are aliases kept here so page CSS reads one source. */
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap");
+
+:root{
+  color-scheme:dark;
+
+  /* colour */
+  --n-bg:#131211;          /* page */
+  --n-bg-2:#171615;        /* raised page, app shells */
+  --n-stage:#0c0b0b;       /* behind the artwork */
+  --n-panel:#1b1a19;       /* solid panel */
+  --n-raise:#2a2926;       /* hover / raised control */
+  --n-raise-2:#33312e;     /* pressed / selected */
+  --n-line:#ffffff16;      /* hairline */
+  --n-line-2:#ffffff26;    /* stronger hairline */
+  --n-ink:#ede8df;         /* text */
+  --n-mute:#aeaaa4;        /* secondary text */
+  --n-dim:#8b8782;         /* tertiary text, placeholders */
+  --n-acc:#e9dfcb;         /* the one accent: warm cream */
+  --n-acc-2:#f5ecd9;       /* accent hover */
+  --n-on-acc:#171614;      /* text on accent */
+  --n-hot:#e8d1b6;
+  --n-glow:rgba(233,223,203,.38);
+  --n-rec:#ff3b30;         /* recording only */
+  --n-ok:#8fd6a0;
+  --n-warn:#f0c46a;
+  --n-err:#ff6b5e;
+  --n-info:#9fc2ff;
+
+  /* liquid glass */
+  --g-fill:rgba(30,28,26,.62);
+  --g-fill-strong:rgba(26,24,22,.9);
+  --g-fill-2:rgba(255,255,255,.06);
+  --g-edge:rgba(255,248,235,.14);
+  --g-hi:rgba(255,255,255,.16);   /* bright top edge */
+  --g-glow:rgba(255,240,220,.05); /* soft inner glow */
+  --g-blur:18px;
+  --g-sat:1.5;
+  --g-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --g-inner:inset 0 1px 0 var(--g-hi),inset 0 0 0 1px var(--g-glow),inset 0 12px 24px -16px rgba(255,255,255,.08);
+
+  /* radius */
+  --r-xs:6px;--r-sm:8px;--r-md:12px;--r-lg:18px;--r-xl:24px;--r-2xl:33px;--r-pill:999px;
+
+  /* spacing: 4/8/12/16/24/32/48 */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;
+
+  /* control sizes (icon buttons use these instead of ad hoc --s values) */
+  --ctl-xs:24px;--ctl-sm:30px;--ctl-md:36px;--ctl-lg:44px;--ctl-xl:58px;--hit:44px;
+  --ic-sm:15px;--ic-md:18px;--ic-lg:22px;
+
+  /* type */
+  --f-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
+  --f-display:"Syne",var(--f-ui);
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --t-xs:11px;--t-sm:12px;--t-md:13px;--t-base:14px;--t-lg:16px;--t-xl:20px;--t-2xl:28px;--t-3xl:40px;--t-4xl:64px;
+  --lh-tight:1.1;--lh:1.4;
+  --track-caps:.12em;
+
+  /* elevation */
+  --e-0:none;
+  --e-1:0 1px 2px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.18);
+  --e-2:0 6px 18px rgba(0,0,0,.32),0 1px 3px rgba(0,0,0,.3);
+  --e-3:0 14px 40px rgba(0,0,0,.42),0 2px 6px rgba(0,0,0,.3);
+  --e-4:0 28px 80px rgba(0,0,0,.55),0 4px 14px rgba(0,0,0,.35);
+  --z-sheet:60;--z-toast:100010;--z-palette:100020;--z-focus:100030;
+
+  /* motion */
+  --d-instant:80ms;--d-fast:140ms;--d-med:240ms;--d-slow:420ms;--d-stagger:28ms;
+  --ease-out:cubic-bezier(.2,.8,.2,1);
+  --ease-in-out:cubic-bezier(.65,0,.35,1);
+  --ease-spring:cubic-bezier(.2,.9,.25,1.12);
+
+  /* focus */
+  --focus-w:2px;
+  --focus-ring:0 0 0 var(--focus-w) var(--n-acc),0 0 0 calc(var(--focus-w) + 3px) rgba(233,223,203,.18),0 0 18px var(--n-glow);
+
+  /* aliases read by older page CSS: one source, no redefinitions in pages */
+  --bg:var(--n-bg-2);--panel:var(--n-panel);--raise:var(--n-raise);--line:var(--n-line);--ink:var(--n-ink);--mute:var(--n-mute);--dim:var(--n-dim);
+  --quiet:var(--n-mute);--accent:var(--n-acc);--on-accent:var(--n-on-acc);--hot:var(--n-hot);--stage:var(--n-stage);--rec:var(--n-rec);
+  --rad:var(--r-md);--mono:var(--f-ui);--lab:var(--f-ui);--display:var(--f-ui);
+  --n-ctl:var(--ctl-md);--n-ctl-sm:var(--ctl-sm);--n-ctl-fs:var(--t-xs);--n-focus:var(--focus-w) solid var(--n-acc);
+  --ps-canvas:#101114;--ps-surface:var(--n-panel);--ps-raised:var(--n-raise);--ps-text:var(--n-ink);--ps-mute:var(--n-mute);--ps-line:var(--n-line);
+  --ps-r1:var(--r-sm);--ps-r2:var(--r-md);--ps-r3:var(--r-lg);--ps-fast:var(--d-fast);--ps-med:var(--d-med);--ps-ease:var(--ease-out);
+  --r-s:var(--r-sm);--t-s:var(--t-xs);
+}
+@supports (transition-timing-function:linear(0,1)){
+  :root{--ease-spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.6%,1.077 22.4%,1.101 25.4%,1.1 28.4%,1.067 33.9%,1.019 41.4%,.999 47%,.993 53.4%,1.001 72%,1)}
+}
+@media (pointer:coarse),(max-width:899px){:root{--ctl-md:40px}}
+@media (prefers-reduced-motion:reduce){:root{--d-instant:0ms;--d-fast:0ms;--d-med:0ms;--d-slow:0ms;--d-stagger:0ms}}
+@media (prefers-reduced-transparency:reduce){:root{--g-blur:0px;--g-fill:var(--g-fill-strong)}}
+html[data-motion=reduce]{--d-instant:0ms;--d-fast:0ms;--d-med:0ms;--d-slow:0ms;--d-stagger:0ms}
+html[data-glass=lite]{--g-blur:0px;--g-fill:var(--g-fill-strong)}
+
+/* page transitions: every same-origin navigation cross-fades with a small lift */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:n-vt-out var(--d-med) var(--ease-out) both}
+::view-transition-new(root){animation:n-vt-in var(--d-slow) var(--ease-out) both}
+@keyframes n-vt-out{to{opacity:0;transform:scale(.985)}}
+@keyframes n-vt-in{from{opacity:0;transform:scale(1.01) translateY(6px)}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}

@@ -2279,6 +2279,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
 const now=()=>performance.now()/1000;
 let toastT=0;
 function toast(msg){
+  if(window.n0ui)return window.n0ui.toast(msg);
   let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t);}
   t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},2600);
 }

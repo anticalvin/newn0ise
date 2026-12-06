@@ -103,6 +103,7 @@
   };
 
   function notice(message) {
+    if (window.n0ui) return window.n0ui.toast(message, {ms:3200});
     $('toast').textContent = message;
     $('toast').classList.remove('hidden');
     clearTimeout(toastTimer);

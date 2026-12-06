@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#171615">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script><title>n0ise · lab</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css">
 <link rel="stylesheet" href="ui/ui.css">
 <link rel="stylesheet" href="ui/lab-vector.css">
 <style>.looks-h{font-size:11px;color:var(--dim,#a3a59b);margin:12px 0 6px;text-transform:uppercase;letter-spacing:1px}.looks-row{display:flex;flex-wrap:wrap;gap:6px}.look{min-height:44px;padding:0 13px;border:1px solid #ffffff26;border-radius:12px;background:#ffffff0a;color:inherit;font-size:12px;cursor:pointer}.look.on{background:#e9e4d8;color:#161714}.lab-preview{background:radial-gradient(ellipse at 50% 45%,#252521,#111210 67%)!important}.editor-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.editor-title .pill{min-height:36px;margin-left:auto}.editor-title .pill+.pill{margin-left:0}#pastedlg{max-width:min(520px,92vw);background:#1b1c19;color:#eeece4;border:1px solid #ffffff26;border-radius:16px}#pastearea{width:100%;background:#111210;color:inherit;border:1px solid #ffffff26;border-radius:10px;padding:8px;font:12px monospace}.segment.compact{gap:6px}.segment.compact .pill{min-height:40px;padding:0 12px;font-size:12px;flex:1 1 auto}.segment.compact select.pill{flex:2 1 150px}.looks-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.look{min-height:44px;padding:4px 10px;text-align:left;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.looks-h{grid-column:1/-1}/* the preview keeps its own slot in the page and scrolls away with it; it is never pinned over the controls or the source */@media(max-width:849px){#lab .lab-preview,.lab .lab-preview{position:relative;top:auto;z-index:0;isolation:isolate;contain:layout paint}.lab-drawers{max-height:46dvh;overflow-y:auto;overscroll-behavior:auto;-webkit-overflow-scrolling:touch}.lab .code-wrap{height:clamp(160px,30dvh,280px)}.lab .editor{max-height:none;overflow:visible;overscroll-behavior:auto}}@media(min-width:850px){.looks-row{grid-template-columns:repeat(3,minmax(0,1fr))}}.lab-drawer{grid-template-columns:minmax(0,1fr)}.lab-drawer .group,#looks{min-width:0;width:100%}#looks{display:block!important}.looks-row{grid-auto-rows:48px}.looks-h{align-self:end}.look{display:flex;align-items:center;height:48px}</style><script src="touch-guard.js"></script></head><body>
@@ -606,7 +607,7 @@ Promise.all([editorReady,import('./src/lab-vector.js')]).then(([editor,module])=
 $('modeForm').addEventListener('click',async()=>{const b=$('modeForm');b.disabled=true;try{const m=await import('./assets/labform.js?v=1');await m.openFormLab();}catch(e){$('status').textContent='3D object mode couldn’t load: '+(e.message||e);}b.disabled=false;});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script type="module" src="assets/gp.js?v=29aa5fe0"></script>
+<script type="module" src="assets/gp.js?v=ca690863"></script>
 <script type="module">
 import {openMenu,menuEntriesCommon,toast} from './ui/ui.js';
 const $q=s=>document.querySelector(s);
@@ -644,4 +645,5 @@ addEventListener('message',e=>{if(e.data&&e.data.n0ise)save();});document.addEve
     if(open)window.open('studio.html#from=labpath','n0ise-3d');else $('status').textContent='Sent the new path to 3D.';};
   $('pathMake').addEventListener('click',()=>send(true));$('pathUpdate').addEventListener('click',()=>send(false));}
 </script>
+<script type="module" src="ui/kit.js"></script>
 </body></html>

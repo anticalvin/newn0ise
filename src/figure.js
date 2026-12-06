@@ -73,7 +73,7 @@ let pupilK=1;function pupilTick(){if(!H||!H.setPupilScale)return;const L=LIGHTS[
 function exposureBoost(){return Math.max(0,renderer.toneMappingExposure-1)*.8;}
 let dirty=2;const bump=()=>{dirty=3;};controls.addEventListener('change',bump);
 
-function toast(m,ms=2400){const t=$('#ft');t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,ms);}
+function toast(m,ms=2400){if(window.n0ui)return window.n0ui.toast(m,{ms});const t=$('#ft');t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,ms);}
 let H=null,EXP=null,expLast=0;
 const KEY='n0.human';
 let FS=null,WR=null,ST=null,BS=null,GR=null; /* Face Sculpt borrows a neutral stance; what is saved and undone must be the user's own pose and expression */

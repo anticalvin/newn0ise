@@ -69,7 +69,7 @@ const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=nu
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 let toastT=0;
-function toast(m,ms=2600){let t=$('.toast');if(!t){t=el('div','toast');document.body.appendChild(t);}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},ms);}
+function toast(m,ms=2600){if(window.n0ui)return window.n0ui.toast(m,{ms});let t=$('.toast');if(!t){t=el('div','toast');document.body.appendChild(t);}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},ms);}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const tick=()=>new Promise(r=>requestAnimationFrame(()=>r()));
 const noGL=msg=>{const e=$('#err');e.hidden=false;e.textContent=msg;};
