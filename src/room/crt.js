@@ -16,7 +16,7 @@ export function createScreen({$,getRect,onExit,sfx}){
     tube.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
     // the page renders in a 1024x768 viewport scaled to the glass; flat/expanded modes use the real viewport size
     if(!crtOn||full){vp.style.cssText=`width:${r.w}px;height:${r.h}px;transform:none`}
-    else{const s=Math.min(r.w/VW,r.h/VH);vp.style.cssText=`width:${VW}px;height:${VH}px;transform:scale(${r.w/VW},${r.h/VH});`;void s}
+    else{const k=Math.min(1,Math.max(.62,r.w/VW)),w=Math.round(r.w/k),h=Math.round(r.h/k);vp.style.cssText=`width:${w}px;height:${h}px;transform:scale(${r.w/w},${r.h/h});`}
   }
   function setCRT(on,save=true){crtOn=on;crt.classList.toggle('flat',!on);if(save)try{localStorage.setItem(KEY,on?'1':'0')}catch(e){}$('btnCrt').setAttribute('aria-pressed',on);$('btnCrt').textContent='CRT '+(on?'on':'off');layout()}
   function setFull(f){full=f;crt.classList.toggle('full',f);$('btnFull').setAttribute('aria-pressed',f);layout()}
