@@ -40,6 +40,7 @@ import {hashJson,readCapped} from './importkit.js';
 import {WORLD_BRIEF} from './world-brief.js';
 import {createForms} from './formobj.js';
 import {createSdfObjects} from './sdfobj.js';
+import {createPartEditor} from './sdfparts.js';
 import {createMechanics} from './mechanics.js';
 import {createSigil} from './sigil.js';
 import {createSigilStudio} from './sigil-studio.js';
@@ -755,6 +756,7 @@ async function importFiles(list){
 const ray=new THREE.Raycaster();let downAt=null;
 canvas.addEventListener('pointerdown',e=>{downAt={x:e.clientX,y:e.clientY,t:performance.now()};});
 canvas.addEventListener('pointerup',e=>{
+  if(window.__sdfPartPick===e.timeStamp){downAt=null;return;} // an SDF part was picked (src/sdfparts.js)
   if(!downAt)return;const d=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y),dt=performance.now()-downAt.t;downAt=null;
   if(d>6||dt>400||tc.dragging)return;
   const r=canvas.getBoundingClientRect();
@@ -2873,7 +2875,7 @@ async function exportWorldFile(){
 }
 /* ---- FORM: generated objects that keep their recipe ---- */
 FORM=createForms({THREE,S,addGroup,toast,bump,renderObjList:()=>renderObjList&&renderObjList(),setShadowFlags,applyView,DOC,SURF,MAT,uPush:()=>uPush&&uPush(),sliderRow,chipRow,btn,el,sec,selectObj,frameAll,autoPlace,deliver,matPresets:MATPRESETS,labPull});
-SDFO=createSdfObjects({F:FORM,el,btn,sec,sliderRow,chipRow,toast,selectObj});FORM.sdfPanel=SDFO.panel;window.__sdfo=SDFO;
+SDFO=createSdfObjects({F:FORM,el,btn,sec,sliderRow,chipRow,toast,selectObj,getS:()=>S,parts:createPartEditor({THREE,TransformControls,camera,canvas,overlay,tc,controls,bump,gizmoMode:()=>S.gizmo})});FORM.sdfPanel=SDFO.panel;window.__sdfo=SDFO;window.__sdfParts=SDFO.parts;
 RAG=createRagdoll({THREE,scene,walk,S,bump,toast});window.__rag=RAG;
 if(NW){NW.ragdoll=RAG;}
 if(NW){MECH=createMechanics({THREE,S,walk,camera,canvas,scene,W:NW,toast,bump,objById});NW.mech=MECH;}

@@ -32,6 +32,23 @@ Other exports: `evalAt`, `gradient`, `boundsOf`, `compile`, `mesh` (any field), 
 | Core | `model.sdf` prefab, `n0.exec({cmd:'sdf', op:'add\|get\|set\|describe'})`, compound box colliders from the solid primitives |
 | Character | Outfit tab, Armour (SDF): baked, then skin weights copied from the nearest body vertices onto the existing skeleton |
 
+## Editing: by mouse and by agent
+
+**Mouse (Studio).** Select an SDF shape and its parts are live in the scene: tap a part to pick it, drag the arrows to move just that part, and use the Rotate and Scale buttons under the scene to change what the handles do. While you drag, the mesh re-bakes coarsely so it follows; letting go bakes at full detail and the sliders update. Delete removes the picked part, D copies it, H hides it, Esc goes back to the whole tree. "Move whole shape" hands the handles back to the object. New parts appear beside the picked one instead of on top of it.
+
+**Agent (`n0_sdf`, `{cmd:"sdf"}`).** Name your parts, then change one at a time instead of resending the tree:
+
+| op | what it does |
+|---|---|
+| `outline` | every part with its path, name, size and placement, plus plain warnings (cheap; use it to look) |
+| `edit` | `edits:[{node:"stem",set:{r:0.04}},{node:"base",move:[0,0.1,0]},{node:"bulb",remove:true},{parent:"root",add:{…}},{node:"stem",duplicate:true,offset:[0.2,0,0]},{node:"shade",rename:"lampshade"}]`; `node` is a name, a path like `"0.2"`, or `"root"`; `set:{field:null}` removes a field; errors say which edit, which field, and the names that exist |
+| `measure` | size, volume, triangle count, whether the mesh is closed, parts that are too thin for the resolution |
+| `add` / `set` | now also return the outline and warnings |
+
+Thin shells under about 1.6 cells used to tear into holes; they are now thickened to that floor when baked and the warning says so (raise `res` for a thinner wall). Regression tests: `sdf.test.mjs` (tools), `sdf-agent.cjs`, `sdf-mouse.cjs`.
+
+**Still approximated.** `closed` can be false on models with very thin hollow parts (surface nets can leave a few non-manifold edges where two sheets are one cell apart). Part picking and the gizmo assume parents carry no mirror. Rotating a part uses its parent's frame, so a rotated parent rotates the handles with it.
+
 ## Status
 
 | Working | Approximated | Planned |

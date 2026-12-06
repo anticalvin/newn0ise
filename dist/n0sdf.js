@@ -1103,15 +1103,21 @@ function analyze(recipe, over = {}) {
       if (cell && small < cell * 1.2) warnings.push(`\u201C${nm}\u201D is thinner than one cell (${(small * 100).toFixed(1)} cm vs ${(cell * 100).toFixed(1)} cm). It may vanish or look ragged: raise res, or make it bigger.`);
       if (n.noise && n.noise.amp > cell * 2) warnings.push(`\u201C${nm}\u201D has roughness ${n.noise.amp} above two cells (${(cell * 2).toFixed(3)}). Raise res or lower the roughness size, or it will look spiky.`);
     } else if (n.k && n.children.length > 1 && cell) {
-      const kb = n.children.map((c) => {
+      let sm = Infinity, who = "";
+      n.children.forEach((c, i) => {
+        let q = null;
         try {
-          return boundsOf({ sdf: 1, tree: c });
+          q = boundsOf({ sdf: 1, tree: { ...c, hidden: void 0 } });
         } catch (e) {
-          return null;
         }
-      }).filter(Boolean);
-      const sm = kb.length ? Math.min(...kb.map((q) => Math.min(q[3] - q[0], q[4] - q[1], q[5] - q[2]))) : Infinity;
-      if (n.k > sm) warnings.push(`\u201C${nm}\u201D blends by ${n.k} m, more than its smallest part (${sm.toFixed(2)} m). The smaller part will melt into the rest; lower the blend.`);
+        if (!q || c.hidden || c.t === "plane") return;
+        const w = Math.min(q[3] - q[0], q[4] - q[1], q[5] - q[2]) * (c.scale ? Math.min(...c.scale) : 1);
+        if (w < sm) {
+          sm = w;
+          who = c.name || label(c, path.concat(i));
+        }
+      });
+      if (n.k > sm * 1.05) warnings.push(`\u201C${nm}\u201D blends by ${n.k} m, more than the thinnest part, \u201C${who}\u201D (${sm.toFixed(3)} m across). That part will melt into its neighbours; lower the blend.`);
     }
     if (n.shell && cell && n.shell < cell * 1.6) warnings.push(`\u201C${nm}\u201D is a shell ${n.shell} m thick, under 1.6 cells (${(cell * 1.6).toFixed(3)} m). It is thickened to that when baked; raise res for a thinner wall.`);
     if (n.hidden) warnings.push(`\u201C${nm}\u201D is hidden, so it adds nothing to the bake.`);
