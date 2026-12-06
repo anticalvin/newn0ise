@@ -45,7 +45,7 @@ export function createForms(c){
   const solidBoxes=o=>{if(!o.vis||!o.holder.visible)return[];const out=[];o.holder.updateMatrixWorld(true);o.holder.traverse(n=>{if(!n.userData.solid||!(n.isMesh))return;const b=new THREE.Box3().setFromObject(n);if(!b.isEmpty())out.push(b);});return out;};
   async function make(recipe,{pos,name,origin='imported',silent,reportText}={}){
     if(!await F.review(recipe,{origin,reportText}))return null;
-    const res=await runGenerator(recipe);
+    const res=await runGenerator(recipe,{ms:recipe.id==='n0ise.sdf-shape'?60000:undefined});
     if(!res.ok){c.showError&&c.showError(recipe,res.error);toast(res.error.message,6000);return null;}
     const f={recipe,stats:res.stats,ms:res.ms,error:null,time:0,live:true,pending:null,duration:res.duration||0,t0:null};
     const built=buildGroup(THREE,res,{getMat:matCacheFor(f)});
@@ -75,7 +75,7 @@ export function createForms(c){
     const cand={...f.recipe,params:{...f.recipe.params,...want.params},seed:want.seed!=null?want.seed:f.recipe.seed,data:want.data!=null?want.data:f.recipe.data};
     const tm=want.time!=null?want.time:f.time;
     f.busy=true;F.status&&F.status(o);
-    const run=runGenerator(cand,{time:tm});f.pending=run;
+    const run=runGenerator(cand,{time:tm,ms:cand.id==='n0ise.sdf-shape'?60000:undefined});f.pending=run;
     const res=await run;
     if(f.pending!==run)return false; // a newer change took over
     f.pending=null;f.busy=false;f.want=null; // `want` stays readable below
