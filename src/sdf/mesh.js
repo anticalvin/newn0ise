@@ -138,11 +138,16 @@ export function mesh(field, bounds, opts = {}) {
 
 /* bake a recipe: normalize, compile, mesh. Returns the mesh plus the normalized recipe. */
 export function bakeRecipe(recipe, over = {}) {
-  const rec = normalize(recipe), fn = compile(rec), b = boundsOf(rec);
+  const rec = normalize(recipe), b = boundsOf(rec);
+  /* a shell thinner than about a cell and a half tears into holes (the grid cannot see it), so thin shells are thickened to that floor and reported */
+  const cell = b ? Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(over.res || rec.res))) : 0, minShell = cell * 1.6;
+  const fn = compile(rec, { minShell });
   if (!b) return { ...mesh(() => 1, [-1, -1, -1, 1, 1, 1], { res: LIMITS.minRes }), recipe: rec, empty: true };
   const m = mesh(fn.dist, b, { res: over.res || rec.res, crease: over.crease != null ? over.crease : rec.crease, matAt: rec.tree && hasMaterials(rec.tree) ? fn.matAt : null, lipschitz: lipschitz(rec), maxVertices: over.maxVertices, refine: over.refine });
+  m.stats.thickened = thinShells(rec.tree, minShell).map(t => ({ node: t.name, shell: t.shell, to: +minShell.toFixed(4) }));
   return { ...m, recipe: rec, bounds: b };
 }
+const thinShells = (n, min, path = [], out = []) => { if (n.shell && n.shell < min) out.push({ name: n.name || n.t + ' ' + path.join('.'), shell: n.shell }); (n.children || []).forEach((c, i) => thinShells(c, min, path.concat(i), out)); return out; };
 const hasMaterials = n => n.mat != null || (n.children && n.children.some(hasMaterials));
 
 /* volume of an indexed mesh (positive when the triangles face outward); used by tests and the watertight check */

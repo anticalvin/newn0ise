@@ -202,8 +202,8 @@ function primFn(n) {
     }
   }
 }
-function compile(recipe) {
-  const rec = normalize(recipe), vis = stripHidden(rec.tree);
+function compile(recipe, opts = {}) {
+  const rec = normalize(recipe), vis = stripHidden(rec.tree), minShell = opts.minShell || 0;
   const ctx = { m: 0 };
   const build = (n) => {
     let inner;
@@ -240,7 +240,7 @@ function compile(recipe) {
     }
     const pos = n.pos, rot = n.rot, sc = n.scale;
     const hasXf = !!(pos || rot || sc), mir = n.mirror || "", mx = mir.includes("x"), my = mir.includes("y"), mz = mir.includes("z");
-    const tw = (n.twist || 0) * D2R, bd = (n.bend || 0) * D2R, sh = n.shell || 0, nz = n.noise;
+    const tw = (n.twist || 0) * D2R, bd = (n.bend || 0) * D2R, sh = n.shell ? Math.max(n.shell, minShell) : 0, nz = n.noise;
     if (!hasXf && !mir && !tw && !bd && !sh && !nz) return inner;
     const px = pos ? pos[0] : 0, py = pos ? pos[1] : 0, pz = pos ? pos[2] : 0;
     const RT = rot ? (() => {
@@ -632,11 +632,19 @@ function mesh(field, bounds, opts = {}) {
   return out;
 }
 function bakeRecipe(recipe, over = {}) {
-  const rec = normalize(recipe), fn = compile(rec), b = boundsOf(rec);
+  const rec = normalize(recipe), b = boundsOf(rec);
+  const cell = b ? Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(over.res || rec.res))) : 0, minShell = cell * 1.6;
+  const fn = compile(rec, { minShell });
   if (!b) return { ...mesh(() => 1, [-1, -1, -1, 1, 1, 1], { res: LIMITS.minRes }), recipe: rec, empty: true };
   const m = mesh(fn.dist, b, { res: over.res || rec.res, crease: over.crease != null ? over.crease : rec.crease, matAt: rec.tree && hasMaterials(rec.tree) ? fn.matAt : null, lipschitz: lipschitz(rec), maxVertices: over.maxVertices, refine: over.refine });
+  m.stats.thickened = thinShells(rec.tree, minShell).map((t) => ({ node: t.name, shell: t.shell, to: +minShell.toFixed(4) }));
   return { ...m, recipe: rec, bounds: b };
 }
+var thinShells = (n, min, path = [], out = []) => {
+  if (n.shell && n.shell < min) out.push({ name: n.name || n.t + " " + path.join("."), shell: n.shell });
+  (n.children || []).forEach((c, i) => thinShells(c, min, path.concat(i), out));
+  return out;
+};
 var hasMaterials = (n) => n.mat != null || n.children && n.children.some(hasMaterials);
 function volumeOf(m) {
   let v = 0;
@@ -960,6 +968,204 @@ function combineFields(op, a, b, k = 0) {
 
 // src/sdf/presets.js
 var STARTER = { sdf: 1, res: 48, crease: 40, materials: [{ name: "surface", color: "#b9b4ac" }], tree: { t: "union", k: 0.25, children: [{ t: "sphere", r: 0.5, pos: [0, 0.5, 0] }, { t: "box", size: [0.5, 0.5, 0.5], pos: [0.38, 0.45, 0] }] } };
+
+// src/sdf/tools.js
+var clone = (o) => JSON.parse(JSON.stringify(o));
+var isOp = (n) => !!(n && n.children);
+var pathStr = (p) => p.length ? p.join(".") : "root";
+var label = (n, path) => n.name || n.t + (path.length ? " " + pathStr(path) : "");
+function walkNodes(tree) {
+  const out = [], go = (n, path, parent) => {
+    out.push({ path, node: n, parent });
+    if (isOp(n)) n.children.forEach((c, i) => go(c, path.concat(i), n));
+  };
+  go(tree, [], null);
+  return out;
+}
+var nodeAtPath = (tree, p) => p.reduce((n, i) => {
+  if (!n || !n.children || !n.children[i]) throw new SdfError("No part at path " + pathStr(p) + ".", pathStr(p));
+  return n.children[i];
+}, tree);
+function resolve(tree, ref) {
+  if (ref == null || ref === "root" || ref === "") return [];
+  if (Array.isArray(ref)) {
+    nodeAtPath(tree, ref);
+    return ref.slice();
+  }
+  if (typeof ref === "number") return resolve(tree, [ref]);
+  const s = String(ref);
+  if (/^\d+(\.\d+)*$/.test(s)) {
+    const p = s.split(".").map(Number);
+    nodeAtPath(tree, p);
+    return p;
+  }
+  const all = walkNodes(tree), hit = all.filter((x) => x.node.name === s);
+  if (hit.length === 1) return hit[0].path;
+  if (hit.length > 1) throw new SdfError(`More than one part is called \u201C${s}\u201D (paths ${hit.map((h) => pathStr(h.path)).join(", ")}). Use a path, or rename one.`, s);
+  const names = all.filter((x) => x.node.name).map((x) => x.node.name);
+  const near = names.find((n) => n.toLowerCase() === s.toLowerCase()) || names.find((n) => n.toLowerCase().includes(s.toLowerCase()));
+  throw new SdfError(`No part is called \u201C${s}\u201D.` + (near ? ` Did you mean \u201C${near}\u201D?` : names.length ? ` Named parts: ${names.join(", ")}.` : ' Give parts a name with {set:{name:"\u2026"}} or use a path like "0.1".'), s);
+}
+var brief = (n) => {
+  if (isOp(n)) return n.t + (n.k ? " blend " + n.k : "");
+  const f2 = { sphere: `r ${n.r}`, box: `size ${n.size}`, roundbox: `size ${n.size} r ${n.r}`, capsule: `h ${n.h} r ${n.r}`, cylinder: `r ${n.r} h ${n.h}`, cone: `r ${n.r} h ${n.h}`, torus: `R ${n.R} r ${n.r}`, plane: `n ${n.n} d ${n.d}` }[n.t];
+  return n.t + " " + f2;
+};
+function outline(recipe) {
+  const rec = normalize(recipe);
+  return walkNodes(rec.tree).map(({ path, node: n }) => {
+    const xf = [];
+    if (n.pos) xf.push("at " + n.pos.map((v) => +v.toFixed(3)));
+    if (n.rot) xf.push("rot " + n.rot);
+    if (n.scale) xf.push("scale " + n.scale.map((v) => +v.toFixed(3)));
+    ["mirror", "shell", "twist", "bend", "mat"].forEach((k) => {
+      if (n[k] != null) xf.push(k + " " + n[k]);
+    });
+    if (n.noise) xf.push("noise " + n.noise.amp);
+    if (n.hidden) xf.push("HIDDEN");
+    return "  ".repeat(path.length) + `[${pathStr(path)}] ${n.name ? "\u201C" + n.name + "\u201D " : ""}${brief(n)}${xf.length ? " \xB7 " + xf.join(" \xB7 ") : ""}`;
+  });
+}
+function editRecipe(recipe, edits) {
+  const rec = clone(normalize(recipe));
+  (Array.isArray(edits) ? edits : [edits]).forEach((e, i) => {
+    const where = `Edit ${i + 1}: `;
+    try {
+      if (e.add) {
+        const pp = resolve(rec.tree, e.parent != null ? e.parent : []), par = nodeAtPath(rec.tree, pp);
+        if (isOp(par)) {
+          const at = e.index == null ? par.children.length : Math.max(0, Math.min(par.children.length, e.index));
+          par.children.splice(at, 0, clone(e.add));
+        } else {
+          const wrap = { t: "union", k: e.k != null ? e.k : 0.1, children: [clone(par), clone(e.add)] };
+          if (!pp.length) rec.tree = wrap;
+          else nodeAtPath(rec.tree, pp.slice(0, -1)).children[pp[pp.length - 1]] = wrap;
+        }
+        normalize(rec);
+        return;
+      }
+      const path = resolve(rec.tree, e.node), n = nodeAtPath(rec.tree, path), parent = path.length ? nodeAtPath(rec.tree, path.slice(0, -1)) : null, idx = path[path.length - 1];
+      if (e.remove) {
+        if (!parent) throw new SdfError('The root can\u2019t be removed. Replace the tree with {cmd:"sdf",op:"set",tree:\u2026}.');
+        parent.children.splice(idx, 1);
+        if (!parent.children.length) {
+          const gp = path.length > 1 ? nodeAtPath(rec.tree, path.slice(0, -2)) : null;
+          if (!gp) throw new SdfError("That was the last part. Add another first.");
+          gp.children.splice(path[path.length - 2], 1);
+        }
+      } else if (e.duplicate) {
+        if (!parent) throw new SdfError("The root can\u2019t be duplicated. Wrap it first.");
+        const cp = clone(n), o = e.offset || [0.15, 0, 0];
+        cp.pos = (cp.pos || [0, 0, 0]).map((v, k) => v + o[k]);
+        if (cp.name) cp.name += " copy";
+        parent.children.splice(idx + 1, 0, cp);
+      } else if (e.wrap) {
+        if (!OPS.includes(e.wrap)) throw new SdfError(`wrap must be ${OPS.join(", ")}.`);
+        const w = { t: e.wrap, k: e.k != null ? e.k : e.wrap === "union" ? 0.1 : 0.03, children: [clone(n)] };
+        if (!parent) rec.tree = w;
+        else parent.children[idx] = w;
+      } else {
+        if (e.rename != null) n.name = String(e.rename);
+        if (e.move) {
+          const m = e.move;
+          n.pos = (n.pos || [0, 0, 0]).map((v, k) => v + (+m[k] || 0));
+        }
+        if (e.set) for (const [k, v] of Object.entries(e.set)) {
+          if (v === null) delete n[k];
+          else if (k === "children") throw new SdfError(`\u201C${k}\u201D can\u2019t be set that way.`);
+          else n[k] = v;
+        }
+        if (e.rename == null && !e.move && !e.set) throw new SdfError("An edit needs one of: set, move, rename, remove, duplicate, wrap, add.");
+      }
+      normalize(rec);
+    } catch (err) {
+      if (err instanceof SdfError) throw new SdfError(where + err.message, err.path);
+      throw err;
+    }
+  });
+  return normalize(rec);
+}
+function analyze(recipe, over = {}) {
+  const rec = normalize(recipe), res = Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(over.res || rec.res)));
+  const b = boundsOf(rec), warnings = [], parts = [];
+  const cell = b ? Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / res : 0;
+  walkNodes(rec.tree).forEach(({ path, node: n, parent }) => {
+    const nm = label(n, path);
+    let nb = null;
+    try {
+      nb = boundsOf({ sdf: 1, tree: { ...n, hidden: void 0, pos: void 0, rot: void 0, scale: void 0, mirror: void 0 } });
+    } catch (e) {
+    }
+    if (!isOp(n)) {
+      parts.push({ path: pathStr(path), name: n.name || null, t: n.t, bounds: nb ? nb.map((v) => +v.toFixed(4)) : null });
+      if (n.hidden) return;
+      const small = n.t === "sphere" ? n.r * 2 : n.t === "torus" ? n.r * 2 : n.t === "plane" ? Infinity : Math.min(...n.size || [n.r * 2 || 1, n.r * 2 || 1, n.h || 1]) * (n.scale ? Math.min(...n.scale) : 1);
+      if (cell && small < cell * 1.2) warnings.push(`\u201C${nm}\u201D is thinner than one cell (${(small * 100).toFixed(1)} cm vs ${(cell * 100).toFixed(1)} cm). It may vanish or look ragged: raise res, or make it bigger.`);
+      if (n.noise && n.noise.amp > cell * 2) warnings.push(`\u201C${nm}\u201D has roughness ${n.noise.amp} above two cells (${(cell * 2).toFixed(3)}). Raise res or lower the roughness size, or it will look spiky.`);
+    } else if (n.k && n.children.length > 1 && cell) {
+      const kb = n.children.map((c) => {
+        try {
+          return boundsOf({ sdf: 1, tree: c });
+        } catch (e) {
+          return null;
+        }
+      }).filter(Boolean);
+      const sm = kb.length ? Math.min(...kb.map((q) => Math.min(q[3] - q[0], q[4] - q[1], q[5] - q[2]))) : Infinity;
+      if (n.k > sm) warnings.push(`\u201C${nm}\u201D blends by ${n.k} m, more than its smallest part (${sm.toFixed(2)} m). The smaller part will melt into the rest; lower the blend.`);
+    }
+    if (n.shell && cell && n.shell < cell * 1.6) warnings.push(`\u201C${nm}\u201D is a shell ${n.shell} m thick, under 1.6 cells (${(cell * 1.6).toFixed(3)} m). It is thickened to that when baked; raise res for a thinner wall.`);
+    if (n.hidden) warnings.push(`\u201C${nm}\u201D is hidden, so it adds nothing to the bake.`);
+    if (n.t === "subtract" && parent === null && n.children.length < 2) warnings.push("The root subtract has nothing to cut with. Add a second part.");
+  });
+  if (!b) warnings.push("Nothing solid to bake yet (everything is hidden, or the first part of a subtract is missing).");
+  const size = b ? [b[3] - b[0], b[4] - b[1], b[5] - b[2]].map((v) => +v.toFixed(4)) : null;
+  if (b && cell && Math.min(...size) < cell * 4 && Math.min(...size) > 0) warnings.push(`The whole shape is only ${(Math.min(...size) * 100).toFixed(1)} cm across one side, about ${Math.round(Math.min(...size) / cell)} cells. Raise res (now ${res}) for a smooth result.`);
+  return { nodes: parts.length, res, cell: +cell.toFixed(5), bounds: b ? b.map((v) => +v.toFixed(4)) : null, size, parts, warnings };
+}
+function pickPart(recipe, compileFn, origin, dir, maxT = 40) {
+  const rec = normalize(recipe), whole = compileFn(rec);
+  let t = 0, hit = false;
+  for (let i = 0; i < 160 && t < maxT; i++) {
+    const d = whole.dist(origin[0] + dir[0] * t, origin[1] + dir[1] * t, origin[2] + dir[2] * t);
+    if (d < 1e-3 * Math.max(1, t)) {
+      hit = true;
+      break;
+    }
+    t += Math.max(d * 0.9, 1e-4);
+  }
+  if (!hit) return null;
+  const p = [origin[0] + dir[0] * t, origin[1] + dir[1] * t, origin[2] + dir[2] * t];
+  let best = null;
+  walkNodes(rec.tree).forEach(({ path, node: n }) => {
+    if (isOp(n) || n.hidden) return;
+    const lone = leafField(rec, path);
+    if (!lone) return;
+    const d = Math.abs(compileFn(lone).dist(p[0], p[1], p[2]));
+    if (!best || d < best.d) best = { d, path };
+  });
+  return best ? { path: best.path, name: nodeAtPath(rec.tree, best.path).name || null, point: p, t } : null;
+}
+function leafField(rec, path) {
+  const XF = ["pos", "rot", "scale", "twist", "bend", "shell", "noise", "mirror"];
+  const chain = [];
+  let n = rec.tree;
+  chain.push(n);
+  for (const i of path) {
+    n = n.children[i];
+    chain.push(n);
+  }
+  let cur = clone(n);
+  delete cur.name;
+  delete cur.hidden;
+  for (let i = chain.length - 2; i >= 0; i--) {
+    const a = chain[i], w = { t: "union", k: 0, children: [cur] };
+    XF.forEach((k) => {
+      if (a[k] != null) w[k] = a[k];
+    });
+    cur = w;
+  }
+  return { sdf: 1, res: 16, tree: cur };
+}
 export {
   HELPERS,
   LIMITS,
@@ -969,11 +1175,13 @@ export {
   STARTER,
   SdfError,
   VERSION,
+  analyze,
   bakeRecipe,
   boundsOf,
   colliderBoxes,
   combineFields,
   compile,
+  editRecipe,
   eulerMatrix,
   evalAt,
   fieldFromGrid,
@@ -982,14 +1190,20 @@ export {
   gridFromMesh,
   hashMesh,
   isWatertight,
+  leafField,
   lipschitz,
   mesh,
   normalize,
+  outline,
+  pathStr,
+  pickPart,
   previewShaders,
+  resolve,
   shaderChunk,
   smax,
   smin,
   stripHidden,
   vnoise,
-  volumeOf
+  volumeOf,
+  walkNodes
 };

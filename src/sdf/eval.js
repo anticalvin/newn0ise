@@ -135,8 +135,8 @@ function primFn(n) {
 }
 
 /* compile a normalized recipe into functions: dist(x,y,z) -> number and matAt(x,y,z) -> material index. One shared scratch records the winner. */
-export function compile(recipe) {
-  const rec = normalize(recipe), vis = stripHidden(rec.tree);
+export function compile(recipe, opts = {}) {
+  const rec = normalize(recipe), vis = stripHidden(rec.tree), minShell = opts.minShell || 0;
   const ctx = { m: 0 };
   const build = n => {
     let inner;
@@ -158,7 +158,7 @@ export function compile(recipe) {
     }
     const pos = n.pos, rot = n.rot, sc = n.scale;
     const hasXf = !!(pos || rot || sc), mir = n.mirror || '', mx = mir.includes('x'), my = mir.includes('y'), mz = mir.includes('z');
-    const tw = (n.twist || 0) * D2R, bd = (n.bend || 0) * D2R, sh = n.shell || 0, nz = n.noise;
+    const tw = (n.twist || 0) * D2R, bd = (n.bend || 0) * D2R, sh = n.shell ? Math.max(n.shell, minShell) : 0, nz = n.noise;
     if (!hasXf && !mir && !tw && !bd && !sh && !nz) return inner;
     const px = pos ? pos[0] : 0, py = pos ? pos[1] : 0, pz = pos ? pos[2] : 0;
     const RT = rot ? (() => { const m = eulerMatrix(rot[0], rot[1], rot[2]); return [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]; })() : null;
