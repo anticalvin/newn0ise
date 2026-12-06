@@ -43,6 +43,7 @@ import { OverviewMap } from './geo/map.js';
 import { Weather } from './weather.js';
 import { LightPool } from './lightpool.js';
 import { Seats } from './vehicleseat.js';
+import { createVehicleLab } from './vlab.js';
 import { DriveFx } from './drivefx.js';
 import { NightLook } from './nightlook.js';
 import { Intro } from './intro.js';
@@ -282,6 +283,7 @@ async function start(choice) {
   if (choice === 'import') { app.worldModes.importWorld(); return; }
   if (['range', 'arena', 'coins'].includes(choice)) { app.game.start(choice); return; }
   if (app.worldModes) app.worldModes.stop();
+  if (choice === 'vehicles') { await app.vlab.start(); return; }
   if (choice === 'lab') { app.newScene('island'); core.noSave = true; app.arenaOff = flatArena(app); app.spawn = [0, 0, 0]; player.respawn(0, 0, 0); player.inv = 0; app.name = 'COMBAT LAB'; terrain.flush();
     const drop = (x, z, r, kind) => boulders.add(x, terrain.hAt(x, z) + (kind === 'boulder' ? r : r * 1.1) + 0.05, z, r, undefined, kind); drop(4, 0, 0.5, 'crate'); drop(4, 1.1, 0.5, 'crate'); drop(5.2, -3, 0.45, 'barrel'); drop(-5, 3, 1.1, 'boulder');
     app.rig.setView(Math.PI / 2 + 0.35, 0.2, 5.4); app.rig.snap(); app.lab.show(true); ui.brand(); ui.say('Combat lab: a flat arena with the Tune panel. Nothing here is autosaved.', 7000); return; }
@@ -295,6 +297,7 @@ async function start(choice) {
   ui.render(); ui.updHist(); ui.brand(); ui.say('Drag to look · WASD to walk · E to edit the land', 9000);
 }
 app.firstLight = createFirstLightHost(app);
+createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system right after 'control' when it starts
 app.worldModes = createWorldModes(app);
 app.editor = createEditor(app);
 app.post = createPost(app);
@@ -308,7 +311,7 @@ app.importer = createImporter(app); app.importer.restore();
 if (window.__N0_PLAYER__) {
   const P = window.__N0_PLAYER__; document.body.dataset.player = '1'; app.save.use('player:' + (P.name || 'default')); addEventListener('pagehide', () => app.save.commit()); core.noSave = true; ui.hideStart();
   (async () => { try { for (const m of P.assets || []) { try { app.assets.register({ ...m, url: 'imported/' + m.id + '.glb' }); } catch (e) { console.warn(e.message); } } if (P.scene) await core.load(P.scene); else await start(P.route || 'blank'); for (const c of P.commands || []) core.exec(c); if (!['range', 'arena', 'coins'].includes(P.route)) app.setMode('explore'); document.title = P.name || document.title; app.playerReady = true; } catch (e) { ui.toast('Could not start: ' + (e.message || e)); app.playerError = String(e.message || e); } })();
-} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'physics' || q === 'first-light' || ['starter', 'sandbox', 'proving', 'photowalk', 'range', 'arena', 'coins'].includes(q)) { ui.hideStart(); start(q); } else ui.showStart(core.hasSave()); }
+} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || q === 'first-light' || ['starter', 'sandbox', 'proving', 'photowalk', 'range', 'arena', 'coins'].includes(q)) { ui.hideStart(); start(q); } else ui.showStart(core.hasSave()); }
 
 function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); sand.setScale(renderer, camera); }
 const maxPr = () => Math.min(devicePixelRatio, 2);

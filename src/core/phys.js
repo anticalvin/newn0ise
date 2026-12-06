@@ -133,9 +133,10 @@ export class Phys {
       }
       b.wasWet = sub > 0;
     }
-    for (const f of this.pre) f(dt);
-    this.world.timestep = dt; this.world.step();
-    for (const f of this.post) f(dt);
+    // vehicles are stiff (springs, tyres): run them at 2 sub-steps per frame; everything else keeps one world step per frame
+    const subs = this.pre.length ? 2 : 1, h = dt / subs;
+    for (this.sub = 0; this.sub < subs; this.sub++) { for (const f of this.pre) f(h); this.world.timestep = h; this.world.step(this.eq); for (const f of this.post) f(h); }
+    this.sub = 0;
     for (const b of items) {
       if (!b.body) continue; if (b.pp) { b.pp.copy(b.cp); b.pq.copy(b.cq); }
       let t = b.body.translation(); const q = b.body.rotation(), v = b.body.linvel(), sp = Math.hypot(v.x, v.y, v.z);
