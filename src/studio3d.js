@@ -766,6 +766,7 @@ canvas.addEventListener('pointerdown',e=>{downAt={x:e.clientX,y:e.clientY,t:perf
 canvas.addEventListener('pointerup',e=>{
   if(!downAt)return;const d=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y),dt=performance.now()-downAt.t;downAt=null;
   if(d>6||dt>400||tc.dragging)return;
+  if(window.__placing)return;
   const r=canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),camera);
   {const lp=LGT.pick(ray.ray.origin,ray.ray.direction);if(lp){LGT.select(lp.item,lp.part);return;}}
@@ -2814,12 +2815,42 @@ async function playWorld(){
     else walk.enter({third:true,player:o,rig:o.rig,pos:[start[0],start[1],start[2]],camYaw:(S.startYaw||0)*Math.PI/180});
   }catch(e){toast(String(e.message||e),4000);}
 }
+/* Choose where to start: a marker on the ground (default: the saved start, else where the camera looks), tap the ground to move it, then confirm. Two-finger or one-finger orbit still works while placing. */
+const PLACE={on:false,marker:null,bar:null,pos:null,off:null};
+function placeDefault(){if(S.start)return {x:S.start[0],y:S.start[1]||0,z:S.start[2]};
+  const pl=S.objs.find(x=>x.meta&&x.meta.player);if(pl)return {x:pl.holder.position.x,y:0,z:pl.holder.position.z};
+  const d=camera.getWorldDirection(new THREE.Vector3());let t=controls.target;if(d.y<-.05){const k=-camera.position.y/d.y;if(k>0&&k<80)t=camera.position.clone().addScaledVector(d,k);}return {x:t.x,y:0,z:t.z};}
+function placeHit(cx,cy){const r=canvas.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height*2-1)),camera);
+  const pl=S.objs.find(x=>x.meta&&x.meta.player),list=S.objs.filter(o=>o.vis&&o!==pl).map(o=>o.holder);
+  const h=ray.intersectObjects(list,true).find(i=>i.face&&i.face.normal.clone().transformDirection(i.object.matrixWorld).y>.7);
+  if(h)return {x:h.point.x,y:h.point.y,z:h.point.z};
+  const d=ray.ray.direction,o=ray.ray.origin;if(d.y>=-1e-4)return null;const k=-o.y/d.y;if(k<0||k>400)return null;return {x:o.x+d.x*k,y:0,z:o.z+d.z*k};}
+function placeSet(p){PLACE.pos=p;if(PLACE.marker){PLACE.marker.position.set(p.x,p.y+.02,p.z);}bump();}
+function placeEnd(restore){PLACE.on=false;if(restore&&!mqDesk.matches&&PLACE.prevIdx!=null)sheet.setIdx(PLACE.prevIdx);window.__placing=false;if(PLACE.marker){scene.remove(PLACE.marker);PLACE.marker.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material)c.material.dispose();});PLACE.marker=null;}
+  if(PLACE.bar){PLACE.bar.remove();PLACE.bar=null;}if(PLACE.off){PLACE.off();PLACE.off=null;}bump();}
+function placeAndPlay(){
+  if(walk.on){walk.exit();return Promise.resolve();}
+  if(PLACE.on){placeEnd(true);return Promise.resolve();}
+  PLACE.on=true;window.__placing=true;PLACE.prevIdx=sheet.idx;if(!mqDesk.matches)sheet.setIdx(0);const g=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthTest:false});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.5,48),mat);ring.rotation.x=-Math.PI/2;ring.renderOrder=999;const dot=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.7,12),mat);dot.position.y=.85;dot.renderOrder=999;
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(.16,.3,16),mat);cone.position.y=1.85;cone.rotation.x=Math.PI;cone.renderOrder=999;g.add(ring,dot,cone);g.name='StartMarker';scene.add(g);PLACE.marker=g;
+  placeSet(placeDefault());
+  const bar=el('div','');bar.dataset.placebar='1';bar.setAttribute('style','position:fixed;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;padding:10px 12px;border-radius:22px;background:rgba(20,20,22,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#fff;font:600 13px/1.3 system-ui;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:calc(100vw - 24px)');
+  const msg=el('div','','Tap the ground to place your character');const row=el('div','');row.style.cssText='display:flex;gap:8px';
+  const mk=(t,f,pri)=>{const b=el('button','chip'+(pri?' pri':''),t);b.type='button';b.style.minHeight='44px';b.addEventListener('click',f);return b;};
+  const go=async()=>{const p=PLACE.pos;placeEnd();S.start=[p.x,p.y,p.z];await playWorld();};
+  row.append(mk('Cancel',()=>placeEnd(true),false),mk('Reset spot',()=>placeSet(placeDefault()),false),mk('Play here',go,true));bar.append(msg,row);document.body.appendChild(bar);PLACE.bar=bar;
+  let d0=null;const dn=e=>{if(e.target===canvas)d0={x:e.clientX,y:e.clientY,t:performance.now()};},up=e=>{if(!d0||e.target!==canvas)return;const m=Math.hypot(e.clientX-d0.x,e.clientY-d0.y),dt=performance.now()-d0.t;d0=null;if(m>8||dt>500)return;const h=placeHit(e.clientX,e.clientY);if(h){placeSet(h);msg.textContent='Spot set. Tap again to move it, or press Play here';}};
+  document.addEventListener('pointerdown',dn,true);document.addEventListener('pointerup',up,true);PLACE.off=()=>{document.removeEventListener('pointerdown',dn,true);document.removeEventListener('pointerup',up,true);};
+  window.__place={get on(){return PLACE.on;},get pos(){return PLACE.pos;},set:placeSet,hit:placeHit,confirm:go,cancel:()=>placeEnd(true)};
+  return Promise.resolve();
+}
 function setStart(){const o=S.objs.find(x=>x.meta&&x.meta.player);const t=o?o.holder.position:controls.target;S.start=[t.x,0,t.z];toast('Start set here');}
 const sim=createSim({THREE,S,bump,removeObj});
 const physUI=window.__physUI=createPhysUI({sim,S,THREE,camera,controls,addPrimitive,el,sec,btn,toast,chipRow,sliderRow,bump,renderObjList,selectObj});
 const api=createApi({bool:window.__bool,doc:DOC,autoPlace,sim,THREE,S,scene,camera,controls,renderer,canvas,world,hemi,key,grid,PRIMS,addPrimitive,removeObj,objById,importOne,applyView,bump,frameAll,tick,walk,projectFiles,zipStore,GLTFExporter,renderObjList,refreshInspector,setShadowFlags,selectObj,waitFrames,requestResize:()=>{needResize=true;}});
 window.n0={run:api.run,describe:api.describe,walk,sim,playWorld};window.__playWorld=playWorld;
-const worldEd=createWorldEditor({lighting:LGT,doc:DOC,recolour:(o,hex)=>{if(SURF.textured(o)){SURF.recolour(o,hex,.9);bump();try{surfRefresh();}catch(e){}return true;}return false;},playWorld:()=>playWorld(),setStart:()=>setStart(),openInEffects:()=>openInEffects(),THREE,S,api,sim,walk,camera,canvas,controls,tc,objById,selectObj,removeObj,bump,el,sec,btn,toast,renderObjList});
+const worldEd=createWorldEditor({lighting:LGT,doc:DOC,recolour:(o,hex)=>{if(SURF.textured(o)){SURF.recolour(o,hex,.9);bump();try{surfRefresh();}catch(e){}return true;}return false;},playWorld:()=>placeAndPlay(),setStart:()=>setStart(),openInEffects:()=>openInEffects(),THREE,S,api,sim,walk,camera,canvas,controls,tc,objById,selectObj,removeObj,bump,el,sec,btn,toast,renderObjList});
 if(physHost)physUI.section(physHost);
 worldEd.build(paneEls.world);
 /* ---- .n0world: AI-writable worlds. Validate, repair, report, build; everything stays editable and exports back. ---- */

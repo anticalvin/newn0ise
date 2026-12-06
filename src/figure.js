@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {createHuman,DEFAULT,STYLE,STATURE,POSES,EXPRESSIONS,ageYears,ageFromYears,TOP_DEFAULTS,BOTTOM_DEFAULTS} from './human.js';
+import {createHuman,DEFAULT,STYLE,STATURE,POSES,EXPRESSIONS,ageYears,ageFromYears,TOP_DEFAULTS,BOTTOM_DEFAULTS,OUTER_DEFAULTS} from './human.js';
 import {createGamepad} from './gamepad.js';
 import {initPen} from './pen.js';
 import {createExperimental} from './experimental.js';
@@ -158,6 +158,7 @@ const ICONS={
   bermuda:IC(['M14 8 H34 L36 32 H27 L24 17 L21 32 H12Z']),
   capri:IC(['M14 8 H34 L36 37 H27 L24 17 L21 37 H12Z']),
   trousers:IC(['M14 6 H34 L36 43 H27 L24 18 L21 43 H12Z']),
+  jacket:IC(['M16 8 L8 12 L5 39 L10 40 L13 23 L13 40 L22 40 L22 14 L24 12 L26 14 L26 40 L35 40 L35 23 L38 40 L43 39 L40 12 L32 8 L24 16Z']),
   sunglasses:IC(['M6 20 H21 V27 Q21 33 13.5 33 Q6 33 6 27Z','M27 20 H42 V27 Q42 33 34.5 33 Q27 33 27 27Z','M21 22 Q24 20 27 22']),
   round:IC(['M21 27 A7.5 7.5 0 1 1 6 27 A7.5 7.5 0 1 1 21 27Z','M42 27 A7.5 7.5 0 1 1 27 27 A7.5 7.5 0 1 1 42 27Z','M21 25 Q24 22 27 25']),
   visor:IC(['M5 19 H43 L40 31 Q24 36 8 31Z']),
@@ -172,6 +173,7 @@ const ICONS={
   hair_pixie:IC(['M24 10 C15 10 13 19 14 25 C17 20 21 18 27 19 C31 20 33 22 34 25 C35 18 33 10 24 10Z'],'<circle cx="24" cy="29" r="6"/>'),
   strand_off:IC(['M10 10 L38 38','M24 6 A18 18 0 1 0 24.1 6Z'])
 };
+Object.assign(ICONS,{tube:ICONS.tank,croptank:ICONS.crop,polo:ICONS.tee,sweater:ICONS.long,hotpants:ICONS.shorts,bike:ICONS.shorts,ankle:ICONS.trousers,highwaist:ICONS.trousers,vest:ICONS.tank,cropjacket:ICONS.jacket,bomber:ICONS.jacket,hoodie:ICONS.jacket});
 /* a rendered thumbnail of the live character: pose, or expression close-up. Rendered into a small target on demand, never while the user is dragging. */
 const THUMB={cache:new Map(),queue:[],busy:false,rt:null};
 function thumbKey(spec){return JSON.stringify([spec,H.S.base,H.S.skinTex,H.S.skin,Math.round(H.measure.stature*100)]);}
@@ -200,6 +202,35 @@ const nice=id=>id.replace(/^culturalibre_/,'').replace(/_/g,' ').replace(/(\D)0?
 const libItems=(kind,filter)=>H.lib[kind].filter(x=>!filter||filter(x.id)).map(x=>({id:x.id,label:nice(x.id),thumb:th(x.id)}));
 
 const none={id:'none',label:'None',svg:ICONS.none};
+/* ---- outfit presets, shuffle and share codes. Every piece is plain JSON in the look, so a whole outfit is a small code. ---- */
+const OUTFIT_KEYS=['suit','top','bottom','outer','shoes','head','glasses','mat'];
+const OUTFIT_PRESETS={
+  Street:{top:{style:'tee',color:'#f2efe8'},bottom:{style:'trousers',color:'#111111'},outer:{style:'bomber',color:'#0f766e'},shoes:{style:'shoes05',color:'#f2efe8'}},
+  Smart:{top:{style:'polo',color:'#f2efe8'},bottom:{style:'trousers',color:'#111111'},outer:{style:'jacket',color:'#334155'},shoes:{style:'shoes01',color:'#111111'}},
+  Summer:{top:{style:'tank',color:'#eab308'},bottom:{style:'shorts',color:'#2563eb'},shoes:{style:'shoes03',color:'#f2efe8'},glasses:{style:'sunglasses',color:'#111111'}},
+  Winter:{top:{style:'sweater',color:'#7f1d1d'},bottom:{style:'trousers',color:'#334155'},outer:{style:'hoodie',color:'#111111'},shoes:{style:'shoes02',color:'#111111'}},
+  Gym:{top:{style:'croptank',color:'#111111'},bottom:{style:'bike',color:'#2563eb'},shoes:{style:'shoes05',color:'#f4c2c2'}},
+  Festival:{top:{style:'tube',color:'#d946ef'},bottom:{style:'hotpants',color:'#111111'},outer:{style:'cropjacket',color:'#eab308'},shoes:{style:'shoes04',color:'#f2efe8'},glasses:{style:'round',color:'#111111'}},
+  Evening:{suit:{style:'male_elegantsuit01',color:'#ffffff'},shoes:{style:'shoes01',color:'#111111'}},
+  Layered:{top:{style:'long',color:'#f2efe8'},bottom:{style:'highwaist',color:'#8b5a2b'},outer:{style:'vest',color:'#64748b'},shoes:{style:'shoes06',color:'#8b5a2b'}}
+};
+async function applyOutfit(o){touch();const S=H.S;for(const k of OUTFIT_KEYS){if(k==='mat')continue;S[k]=structuredClone(o[k]||(k==='suit'||k==='head'||k==='glasses'||k==='shoes'||k==='outer'?{style:'none',color:DEFAULT[k]?DEFAULT[k].color:'#ffffff'}:DEFAULT[k]));}
+  if(o.mat)S.mat=structuredClone(o.mat);if(o.suit&&o.suit.style==='male_elegantsuit01'&&S.base==='female')S.suit.style='female_elegantsuit01';
+  await H.outfit();save();bump();show(3,true);}
+function shuffleOutfit(){const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],shoes=H.lib.clothes.map(x=>x.id).filter(x=>/^shoes/.test(x)),o={};
+  if(r()<.2){const su=H.lib.clothes.map(x=>x.id).filter(SUITS);o.suit={style:pick(su),color:'#ffffff'};}
+  else{o.top={style:pick(STYLE.top.slice(1)),color:pick(PAL)};o.bottom={style:pick(STYLE.bottom.slice(1)),color:pick(PAL)};if(r()<.5)o.outer={style:pick(STYLE.outer.slice(1)),color:pick(PAL)};}
+  o.shoes={style:pick(shoes),color:pick(PAL)};if(r()<.25)o.glasses={style:pick(['sunglasses','round','visor']),color:'#111111'};if(r()<.15)o.head={style:pick(['fedora01','fedora_cocked']),color:pick(PAL)};return applyOutfit(o);}
+const b64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
+const outfitCode=()=>{const o={};for(const k of OUTFIT_KEYS)o[k]=structuredClone(H.S[k]);return 'n0fit1.'+b64(o);};
+async function applyCode(t){t=String(t||'').trim();const m=/n0fit1\.([A-Za-z0-9_-]+)/.exec(t);if(!m)throw new Error('That is not an outfit code. Copy one from Share outfit.');const o=unb64(m[1]);if(typeof o!=='object'||!o)throw new Error('The outfit code is damaged.');await applyOutfit(o);}
+function outfitTools(p){
+  tiles(p,'Presets',Object.keys(OUTFIT_PRESETS).map(n=>({id:n,label:n,svg:ICONS[(OUTFIT_PRESETS[n].top||OUTFIT_PRESETS[n].outer||{}).style]||ICONS.tee})),()=>'',n=>applyOutfit(OUTFIT_PRESETS[n]));
+  const r=el('div','row');const sh=el('button','chip','Shuffle outfit');sh.type='button';sh.addEventListener('click',()=>shuffleOutfit());
+  const cp=el('button','chip','Share outfit');cp.type='button';cp.addEventListener('click',async()=>{const c=outfitCode();try{await navigator.clipboard.writeText(c);toast('Outfit code copied. Paste it below on any look.',2800);}catch(e){window.prompt('Copy this outfit code',c);}});
+  r.append(sh,cp);p.appendChild(r);
+  const r2=el('div','row');const inp=el('input','num');inp.type='text';inp.placeholder='Paste outfit code';inp.setAttribute('aria-label','Outfit code');inp.style.flex='1';const ap=el('button','chip','Apply');ap.type='button';
+  ap.addEventListener('click',async()=>{try{await applyCode(inp.value);toast('Outfit applied.',1800);}catch(e){toast(e.message||String(e),4200);}});r2.append(inp,ap);p.appendChild(r2);}
 const refit=()=>H.outfit().then(()=>{save();bump();});
 const SUITS=id=>/suit|culturalibre/.test(id);
 const TABS=[
@@ -251,15 +282,16 @@ const TABS=[
     tiles(p,'Style',[{id:'off',label:'Off',svg:ICONS.strand_off},...styles],()=>st.hair?st.hair.style:'off',id=>{if(id==='off'){EXP.stopHair();}else if(!EXP.startHair(st.hair?st.hair.lod:'medium',id))toast('Could not find a scalp to grow hair from on this look.',3600);save();bump();});
     chips(p,'Quality',['low','medium','high'],()=>st.hair?st.hair.lod:'medium',n=>{if(st.hair)EXP.startHair(n,st.hair.style);});
     head(p,'Hair care');p.appendChild(el('p','note','Colour above also tints the strands.'));},
-  p=>{head(p,'Outfit');p.appendChild(el('p','note','A full outfit replaces the top and bottom. Shoes, headwear and glasses layer on top.'));
+  p=>{head(p,'Outfit');p.appendChild(el('p','note','Mix and match: top, bottom, outerwear, shoes, headwear and glasses are separate pieces. A full outfit replaces the top and bottom. Start from a preset or shuffle, then change any piece.'));outfitTools(p);
     tiles(p,'Full outfit',[none,...libItems('clothes',SUITS)],()=>H.S.suit.style,n=>{H.S.suit.style=n;refit();});sw(p,'Tint',['#ffffff',...PAL],()=>H.S.suit.color,c=>{H.S.suit.color=c;refit();});
     head(p,'Base layer');
     const lay=(slot,styles,defs,label,ordLabel)=>{const L=H.S[slot];
       tiles(p,label,[none,...styles.filter(x=>x!=='none').map(x=>({id:x,label:x,svg:ICONS[x]}))],()=>L.style,n=>{L.style=n;L.opt={};refit().then(()=>show(3,true));});sw(p,'Colour',PAL,()=>L.color,c=>{L.color=c;refit();});
       if(L.style!=='none'&&defs[L.style]){L.opt=L.opt||{};const d=defs[L.style];const so=(name,key,mn,mx)=>slider(p,name,()=>L.opt[key]??d[key],v=>{L.opt[key]=v;},mn,mx,null,{def:d[key],step:.02,to:v=>Math.round(v*100)/100*1,from:x=>x,nstep:.1,after:()=>{refit();}});
-        if(slot==='top'){so('Sleeve length','sleeve',1.2,4.15);so('Hem height','hem',.9,3.6);so('Neckline','neck',4.8,6);}else{so('Leg length','hem',-8.2,-1.2);so('Waist','rise',.4,2.2);}
-        slider(p,'Fit',()=>L.fit??(slot==='top'?.05:.035),v=>{L.fit=v;},0,1,null,{def:slot==='top'?.05:.035,after:()=>{refit();}});}};
+        if(slot==='top'||slot==='outer'){so('Sleeve length','sleeve',1.2,4.15);so('Hem height','hem',.9,3.6);so('Neckline','neck',4.8,6);}else{so('Leg length','hem',-8.2,-1.2);so('Waist','rise',.4,2.2);}
+        slider(p,'Fit',()=>L.fit??(slot==='top'?.05:slot==='outer'?.35:.035),v=>{L.fit=v;},0,1,null,{def:slot==='top'?.05:slot==='outer'?.35:.035,after:()=>{refit();}});}};
     lay('top',STYLE.top,TOP_DEFAULTS,'Top');lay('bottom',STYLE.bottom,BOTTOM_DEFAULTS,'Bottom');
+    head(p,'Outerwear');p.appendChild(el('p','note','Layers over the top or a full outfit. Pick a cut, a colour and a fit.'));H.S.outer=H.S.outer||{style:'none',color:'#334155'};lay('outer',STYLE.outer,OUTER_DEFAULTS,'Outerwear');
     head(p,'Cloth tee');p.appendChild(el('p','note','A real measured tee instead of the skin-tight top above. It hangs from the shoulders, folds and settles on this body with a cloth simulation, and re-drapes when you change the body or the pose. Turning it off brings the top above back.'));
     {const w=()=>Object.assign({on:false,fabric:{preset:'jersey',color:'#d8d4cc'},ease:'Regular'},H.S.wear||{});
      chips(p,'Wear',['Off','On'],()=>w().on?'On':'Off',n=>{touch();H.S.wear={...w(),on:n==='On'};WR.refresh();save();show(3,true);});
@@ -272,7 +304,7 @@ const TABS=[
     head(p,'Shoes');tiles(p,'Shoes',[none,...libItems('clothes',id=>/^shoes/.test(id))],()=>H.S.shoes.style,n=>{H.S.shoes.style=n;refit();});sw(p,'Tint',['#ffffff',...PAL],()=>H.S.shoes.color,c=>{H.S.shoes.color=c;refit();});
     head(p,'Headwear and glasses');tiles(p,'Headwear',[none,...libItems('clothes',id=>/fedora/.test(id))],()=>H.S.head.style,n=>{H.S.head.style=n;refit();});sw(p,'Colour',['#1a1a1a','#ffffff',...PAL],()=>H.S.head.color,c=>{H.S.head.color=c;refit();});
     tiles(p,'Glasses',[none,{id:'sunglasses',label:'Shades',svg:ICONS.sunglasses},{id:'round',label:'Round',svg:ICONS.round},{id:'visor',label:'Visor',svg:ICONS.visor}],()=>H.S.glasses.style,n=>{H.S.glasses.style=n;refit();});
-    head(p,'Fabric');const SL={Top:'top',Bottom:'bottom',Outfit:'suit',Shoes:'shoes'};let fs='top';
+    head(p,'Fabric');const SL={Top:'top',Bottom:'bottom',Outerwear:'outer',Outfit:'suit',Shoes:'shoes'};let fs='top';
     chips(p,'Garment',Object.keys(SL),()=>Object.keys(SL).find(k=>SL[k]===fs),n=>{fs=SL[n];show(3,true);});
     const cfg=()=>(H.S.mat[fs]=H.S.mat[fs]||{});const mat=()=>{H.applyMaterials();save();bump();};
     chips(p,'Fabric',Object.keys(H.FABRICS),()=>cfg().fabric||'',n=>{touch();cfg().fabric=n;delete cfg().rough;mat();});
@@ -292,6 +324,7 @@ const TABS=[
   p=>{head(p,'Saved looks');
     const FAV='n0.looks',list=()=>{try{return JSON.parse(localStorage.getItem(FAV)||'[]');}catch(e){return [];}};
     const b=el('button','chip','Save this look as a favourite');b.type='button';b.addEventListener('click',()=>{const l=list();l.unshift({name:'Look '+new Date().toLocaleString(),look:structuredClone(H.S)});localStorage.setItem(FAV,JSON.stringify(l.slice(0,24)));show(5,true);toast('Saved.');});p.appendChild(b);
+    const lk=el('button','chip','Copy share link');lk.type='button';lk.addEventListener('click',async()=>{const o=structuredClone(H.S);delete o.decal;const u=location.href.split('#')[0]+'#look='+b64(o);try{await navigator.clipboard.writeText(u);toast('Link copied. Opening it loads this look.',2800);}catch(e){window.prompt('Copy this link',u);}});p.appendChild(lk);
     list().forEach((f,k)=>{const r=el('div','row');r.append(el('span','',f.name));const ld=el('button','chip','Load');ld.type='button';ld.addEventListener('click',()=>setState(f.look));const rm=el('button','chip','Delete');rm.type='button';rm.addEventListener('click',()=>{const l=list();l.splice(k,1);localStorage.setItem(FAV,JSON.stringify(l));show(5,true);});r.append(ld,rm);p.appendChild(r);});
     head(p,'Seed');const r2=el('div','row');const sd=el('input','num');sd.type='number';sd.value=H.S.seed||1;sd.setAttribute('aria-label','Seed');const go=el('button','chip','Random from seed');go.type='button';go.addEventListener('click',()=>setState(randomState(Math.floor(+sd.value)||1)));r2.append(sd,go);p.appendChild(r2);
     head(p,'Core and FIRST LIGHT');p.appendChild(el('p','note','The character you are editing is the one FIRST LIGHT and Core use. If it fails the rig check, or you switch this off, they use the reference character.'));
@@ -390,9 +423,10 @@ const loading=$('#fload');
 try{
   H=await createHuman({THREE,onTex:bump});
   try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){H.load(s);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();}}catch(e){}
+  try{const m=/^#look=([A-Za-z0-9_-]+)/.exec(location.hash);if(m){const o=unb64(m[1]);if(o&&typeof o==='object'){H.load(o);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();history.replaceState(null,'',location.pathname+location.search);}}}catch(e){console.warn('share link',e);}
   WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{WR.onBody();ST.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
   FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={snapCam,goCam,frameTo};scene.add(H.root);if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
-  loading.hidden=true;window.__hum=H;window.__randState=randomState;window.__setState=setState;window.__eyeLooks=EYE_LOOKS;window.__parts={PARTS,applyPart,clearPart,missing};window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
+  loading.hidden=true;window.__hum=H;(window.requestIdleCallback||setTimeout)(()=>H.prefetch('hair').then(()=>H.prefetch('eyebrows')),{timeout:1500});window.__randState=randomState;window.__setState=setState;window.__eyeLooks=EYE_LOOKS;window.__parts={PARTS,applyPart,clearPart,missing};window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
 }catch(e){console.error(e);loading.textContent='Couldn’t load the character data: '+(e.message||e)+'. Check your connection and reload.';}
 initPen({canvas,toast});
 window.__gp=createGamepad({THREE,camera,controls,S:{},toast,sheet:null,bump,canvas,cycle:d=>{if(!H)return;const k=Object.keys(POSES),i=(k.indexOf(H.S.pose)+d+k.length)%k.length;H.pose(k[i]);toast(k[i],900);bump();if(tab===4)show(4,true);},vert:()=>false});
