@@ -12,7 +12,7 @@ export function createPartEditor(c) {
   const box = new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(-.1, -.1, -.1), new THREE.Vector3(.1, .1, .1)), 0xffffff); box.userData.noView = true;
   box.material.depthTest = false; box.material.transparent = true; box.material.opacity = 0.9; box.renderOrder = 999;
   let ctx = null;             // {o, getWork, getSel, setSel, changed, draft, final}
-  let dragging = false, off = null;
+  let dragging = false, off = null, hiddenAll = false;
 
   const mOf = n => new THREE.Matrix4().compose(new THREE.Vector3(...(n.pos || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(n.rot || [0, 0, 0]).map(v => v * D2R), 'XYZ')), new THREE.Vector3(...(n.scale || [1, 1, 1])));
   const chain = (tree, path) => { const out = []; let n = tree; for (const i of path) { out.push(n); n = n.children[i]; } return { parents: out, node: n }; };
@@ -33,7 +33,7 @@ export function createPartEditor(c) {
     let b = null; try { const bare = { ...n }; delete bare.pos; delete bare.rot; delete bare.scale; delete bare.hidden; b = boundsOf({ sdf: 1, tree: bare }); } catch (e) { /* no bounds */ }
     if (b) { box.box.min.set(b[0], b[1], b[2]); box.box.max.set(b[3], b[4], b[5]); } else box.box.set(new THREE.Vector3(-.1, -.1, -.1), new THREE.Vector3(.1, .1, .1));
     if (box.parent !== proxy) proxy.add(box);
-    box.visible = !(n.t === 'plane'); ptc.attach(proxy); helper.visible = true; bump && bump();
+    box.visible = !hiddenAll && !(n.t === 'plane'); ptc.attach(proxy); helper.visible = !hiddenAll; bump && bump();
   }
   /* the gizmo moved: write it back into the node, relative to its parents */
   function applyDrag() {
@@ -74,6 +74,7 @@ export function createPartEditor(c) {
     /* start editing parts of SDF object o. io: {getWork, getSel, setSel, changed(), draft(), final()} */
     attach(o, io) { ctx = { o, io, ...io }; tc && tc.detach(); ptc.setMode('translate'); sync(); },
     detach(restore, io) { if (!ctx || (io && ctx.io !== io)) return; const o = ctx.o; ctx = null; ptc.detach(); if (proxy.parent) proxy.parent.remove(proxy); helper.visible = false; controls.enabled = true; if (restore && o && tc && c.gizmoMode && c.gizmoMode()) { try { tc.attach(o.holder); tc.setMode(c.gizmoMode()); } catch (e) { /* object gone */ } } bump && bump(); },
+    setHidden(on) { hiddenAll = !!on; helper.visible = !on && !!ctx; box.visible = !on; bump && bump(); },
     mode(m) { ptc.setMode(m); bump && bump(); },
     get object() { return ctx && ctx.o; }, get wholeGizmoOn() { return !!(tc && tc.object); },
   };

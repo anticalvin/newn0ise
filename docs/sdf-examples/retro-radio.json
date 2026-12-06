@@ -1,0 +1,362 @@
+{
+ "sdf": 1,
+ "res": 240,
+ "crease": 35,
+ "auto": true,
+ "materials": [
+  {
+   "name": "walnut",
+   "preset": "walnut wood"
+  },
+  {
+   "name": "steel",
+   "preset": "brushed steel"
+  },
+  {
+   "name": "black",
+   "preset": "matte black plastic"
+  },
+  {
+   "name": "cream",
+   "color": "#e6dcc3",
+   "rough": 0.4
+  },
+  {
+   "name": "brass",
+   "preset": "brass"
+  },
+  {
+   "name": "rubber",
+   "preset": "rubber"
+  },
+  {
+   "name": "glass",
+   "color": "#9fb8b0",
+   "rough": 0.04
+  }
+ ],
+ "tree": {
+  "t": "union",
+  "k": 0.0012,
+  "children": [
+   {
+    "t": "subtract",
+    "k": 0.001,
+    "name": "cabinet",
+    "mat": 0,
+    "children": [
+     {
+      "part": "slab",
+      "size": [
+       0.42,
+       0.24,
+       0.17
+      ],
+      "bevel": 0.014,
+      "name": "shell"
+     },
+     {
+      "t": "roundbox",
+      "size": [
+       0.376,
+       0.206,
+       0.03
+      ],
+      "r": 0.006,
+      "pos": [
+       0,
+       0.12,
+       0.085
+      ],
+      "name": "front pocket"
+     }
+    ]
+   },
+   {
+    "t": "roundbox",
+    "size": [
+     0.37,
+     0.2,
+     0.004
+    ],
+    "r": 0.002,
+    "pos": [
+     0,
+     0.12,
+     0.0745
+    ],
+    "mat": 3,
+    "name": "faceplate"
+   },
+   {
+    "t": "roundbox",
+    "size": [
+     0.168,
+     0.138,
+     0.002
+    ],
+    "r": 0.001,
+    "pos": [
+     -0.1,
+     0.105,
+     0.0775
+    ],
+    "mat": 2,
+    "name": "speaker cloth"
+   },
+   {
+    "t": "subtract",
+    "mat": 1,
+    "name": "speaker grille",
+    "k": 0,
+    "children": [
+     {
+      "t": "roundbox",
+      "size": [
+       0.172,
+       0.142,
+       0.004
+      ],
+      "r": 0.0015,
+      "pos": [
+       -0.1,
+       0.105,
+       0.0805
+      ]
+     },
+     {
+      "t": "union",
+      "k": 0,
+      "pos": [
+       -0.1,
+       0.105,
+       0.08
+      ],
+      "children": [
+       {
+        "repeat": {
+         "n": 9,
+         "offset": [
+          0,
+          0.0145,
+          0
+         ],
+         "center": true
+        },
+        "of": {
+         "repeat": {
+          "n": 12,
+          "offset": [
+           0.0125,
+           0,
+           0
+          ],
+          "center": true
+         },
+         "of": {
+          "t": "cylinder",
+          "r": 0.0021,
+          "h": 0.03,
+          "rot": [
+           90,
+           0,
+           0
+          ]
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "t": "roundbox",
+    "size": [
+     0.172,
+     0.05,
+     0.004
+    ],
+    "r": 0.002,
+    "pos": [
+     0.095,
+     0.185,
+     0.0805
+    ],
+    "mat": 6,
+    "name": "dial glass"
+   },
+   {
+    "t": "box",
+    "size": [
+     0.164,
+     0.042,
+     0.002
+    ],
+    "pos": [
+     0.095,
+     0.185,
+     0.0775
+    ],
+    "mat": 3,
+    "name": "dial scale"
+   },
+   {
+    "repeat": {
+     "n": 21,
+     "offset": [
+      0.0074,
+      0,
+      0
+     ],
+     "center": true
+    },
+    "of": {
+     "t": "box",
+     "size": [
+      0.002,
+      0.013,
+      0.0025
+     ],
+     "pos": [
+      0.095,
+      0.185,
+      0.0792
+     ],
+     "mat": 2
+    },
+    "name": "dial ticks"
+   },
+   {
+    "t": "box",
+    "size": [
+     0.0026,
+     0.044,
+     0.003
+    ],
+    "pos": [
+     0.062,
+     0.185,
+     0.0815
+    ],
+    "mat": 4,
+    "name": "needle"
+   },
+   {
+    "part": "knob",
+    "r": 0.024,
+    "h": 0.026,
+    "ridges": 18,
+    "pos": [
+     0.055,
+     0.095,
+     0.0745
+    ],
+    "rot": [
+     90,
+     0,
+     0
+    ],
+    "mat": 2,
+    "name": "tuning knob"
+   },
+   {
+    "part": "knob",
+    "r": 0.019,
+    "h": 0.022,
+    "ridges": 14,
+    "pos": [
+     0.145,
+     0.095,
+     0.0745
+    ],
+    "rot": [
+     90,
+     0,
+     0
+    ],
+    "mat": 2,
+    "name": "volume knob"
+   },
+   {
+    "part": "bolt",
+    "r": 0.0055,
+    "h": 0.0035,
+    "shank": 0.004,
+    "pos": [
+     0.172,
+     0.205,
+     0.0765
+    ],
+    "rot": [
+     90,
+     0,
+     0
+    ],
+    "mirror": "x",
+    "mat": 1,
+    "name": "bolt top"
+   },
+   {
+    "part": "bolt",
+    "r": 0.0055,
+    "h": 0.0035,
+    "shank": 0.004,
+    "pos": [
+     0.172,
+     0.035,
+     0.0765
+    ],
+    "rot": [
+     90,
+     0,
+     0
+    ],
+    "mirror": "x",
+    "mat": 1,
+    "name": "bolt bottom"
+   },
+   {
+    "part": "handle",
+    "len": 0.2,
+    "r": 0.0075,
+    "out": 0.034,
+    "pos": [
+     0,
+     0.24,
+     0
+    ],
+    "mat": 4,
+    "name": "carry handle"
+   },
+   {
+    "part": "foot",
+    "r": 0.014,
+    "h": 0.008,
+    "pos": [
+     0.165,
+     -0.0075,
+     0.055
+    ],
+    "mirror": "xz",
+    "mat": 5,
+    "name": "foot"
+   },
+   {
+    "part": "led",
+    "r": 0.0036,
+    "pos": [
+     0.185,
+     0.033,
+     0.0765
+    ],
+    "rot": [
+     90,
+     0,
+     0
+    ],
+    "mat": 4,
+    "name": "power led"
+   }
+  ]
+ }
+}
