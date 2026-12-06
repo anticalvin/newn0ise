@@ -412,7 +412,7 @@ var inexact = (n) => !!(n.mirror || n.twist || n.bend || n.noise || n.scale && (
 var cullBox = (n) => {
   if (n.hidden || n.t === "plane" || inexact(n)) return null;
   try {
-    return boundsOf({ sdf: 1, tree: n });
+    return boundsNode(n);
   } catch (e) {
     return null;
   }
@@ -520,6 +520,10 @@ function gradient(dist, x, y, z, e = 1e-3) {
 function boundsOf(recipe) {
   const rec = normalize(recipe);
   if (rec.bounds) return rec.bounds.slice();
+  const vis = stripHidden(rec.tree);
+  return vis ? boundsNode(vis) : null;
+}
+function boundsNode(n0) {
   const prim = (n) => {
     switch (n.t) {
       case "sphere":
@@ -595,8 +599,7 @@ function boundsOf(recipe) {
     }
     return b;
   };
-  const vis = stripHidden(rec.tree);
-  return vis ? go(vis) : null;
+  return go(n0);
 }
 function lipschitz(recipe) {
   const rec = normalize(recipe), b = boundsOf(rec), R = b ? Math.hypot(Math.max(Math.abs(b[0]), Math.abs(b[3])), Math.max(Math.abs(b[1]), Math.abs(b[4])), Math.max(Math.abs(b[2]), Math.abs(b[5]))) : 1;

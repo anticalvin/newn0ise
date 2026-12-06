@@ -140,7 +140,7 @@ function primFn(n) {
 /* compile a normalized recipe into functions: dist(x,y,z) -> number and matAt(x,y,z) -> material index. One shared scratch records the winner. */
 /* a box that surely holds the part's surface, or null when the part's distance is only approximate (mirror, twist, bend, noise, stretched) */
 const inexact = n => !!(n.mirror || n.twist || n.bend || n.noise || (n.scale && (Math.abs(n.scale[0] - n.scale[1]) > 1e-9 || Math.abs(n.scale[0] - n.scale[2]) > 1e-9)) || (n.children && n.children.some(inexact)));
-const cullBox = n => { if (n.hidden || n.t === 'plane' || inexact(n)) return null; try { return boundsOf({ sdf: 1, tree: n }); } catch (e) { return null; } };
+const cullBox = n => { if (n.hidden || n.t === 'plane' || inexact(n)) return null; try { return boundsNode(n); } catch (e) { return null; } };
 export function compile(recipe, opts = {}) {
   const rec = normalize(recipe), vis = stripHidden(rec.tree), minShell = opts.minShell || 0;
   const ctx = { m: 0 };
@@ -201,6 +201,12 @@ export function gradient(dist, x, y, z, e = 1e-3) {
 /* conservative axis-aligned bounds of the shape, [minx,miny,minz,maxx,maxy,maxz] (null when empty) */
 export function boundsOf(recipe) {
   const rec = normalize(recipe); if (rec.bounds) return rec.bounds.slice();
+  const vis = stripHidden(rec.tree);
+  return vis ? boundsNode(vis) : null;
+}
+
+/* bounds of one (already normalized, visible) node in its parent's space */
+export function boundsNode(n0) {
   const prim = n => {
     switch (n.t) {
       case 'sphere': return [-n.r, -n.r, -n.r, n.r, n.r, n.r];
@@ -234,8 +240,7 @@ export function boundsOf(recipe) {
     if (n.noise) { const g = n.noise.amp; b = [b[0] - g, b[1] - g, b[2] - g, b[3] + g, b[4] + g, b[5] + g]; }
     return b;
   };
-  const vis = stripHidden(rec.tree);
-  return vis ? go(vis) : null;
+  return go(n0);
 }
 
 /* how fast the distance can change per metre: 1 for an exact field; noise, twist and bend make it larger. The mesher uses this to skip empty space safely. */
