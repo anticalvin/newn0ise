@@ -14,7 +14,7 @@ export const codeHash=code=>hashJson(code);
 let blobUrl=null;
 const workerUrl=()=>blobUrl||(blobUrl=URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})));
 /* one run: resolves {ok,tree,bufs,stats,schema,animated,ms} or {ok:false,error:{message,line?,limit?}}. cancel() rejects it as {cancelled:true}. */
-export function runGenerator(recipe,{ms=LIMITS.ms,time=0}={}){
+export function runGenerator(recipe,{ms,time=0}={}){ms=ms||LIMITS.ms; // an SDF bake is our own code, so it may run longer than a user script (formobj passes 60 s)
   let worker=null,timer=null,done=false,finRef=null;
   const p=new Promise(resolve=>{
     const fin=r=>{if(done)return;done=true;clearTimeout(timer);try{worker&&worker.terminate();}catch(e){}resolve(r);};finRef=fin;

@@ -1,7 +1,209 @@
 /* n0sdf: signed-distance-field modelling for three.js. MIT. Original code from n0ise; distance formulas after Inigo Quilez (iquilezles.org). No dependencies. */
+// src/sdf/parts.js
+var D = (v, d) => v == null || !Number.isFinite(+v) ? d : +v;
+var U = (name, children, k = 0, extra) => ({ t: "union", k, name, children, ...extra });
+var S = (name, children, k = 0) => ({ t: "subtract", k, name, children });
+var I = (children, k = 0) => ({ t: "intersect", k, children });
+var P = (t, o) => ({ t, ...o });
+var PARTS = {
+  bolt: {
+    doc: "Hex or round bolt head with washer and shank, head up.",
+    params: { r: [0.012, "head radius"], h: [8e-3, "head height"], head: ["hex", "hex | round"], shank: [0.02, "length below the washer"], washer: [true, "washer under the head"] },
+    make: (p) => {
+      const r = D(p.r, 0.012), h = D(p.h, 8e-3), wh = h * 0.22, kids = [P("cylinder", { r: r * 0.55, h: D(p.shank, 0.02), pos: [0, -D(p.shank, 0.02) / 2, 0], name: "shank" })];
+      if (p.washer !== false) kids.push(P("cylinder", { r: r * 1.45, h: wh, pos: [0, wh / 2, 0], name: "washer" }));
+      const y0 = p.washer !== false ? wh : 0;
+      let head = p.head === "round" ? I([P("cylinder", { r: r * 1.25, h, pos: [0, y0 + h / 2, 0] }), P("sphere", { r: r * 1.9, pos: [0, y0 + h - r * 1.9 + h * 0.55, 0] })]) : { t: "intersect", k: 0, pos: [0, y0 + h / 2, 0], children: [0, 60, 120].map((a) => P("roundbox", { size: [r * 1.7, h, r * 7], r: h * 0.18, rot: [0, a, 0] })) };
+      head.name = "head";
+      const cut = p.head === "round" ? P("box", { size: [r * 2.4, h * 0.3, r * 0.28], pos: [0, y0 + h, 0] }) : P("cylinder", { r: r * 0.5, h: h * 0.5, pos: [0, y0 + h, 0] });
+      kids.push(S("head", [head, cut]));
+      return U("bolt", kids, r * 0.08);
+    }
+  },
+  screw: { doc: "Round-head cross screw, flush-mount style.", params: { r: [8e-3, "head radius"] }, make: (p) => {
+    const r = D(p.r, 8e-3);
+    return U("screw", [S("head", [I([P("cylinder", { r, h: r * 0.7, pos: [0, r * 0.35, 0] }), P("sphere", { r: r * 1.6, pos: [0, r * 0.7 - r * 1.6 + r * 0.45, 0] })]), P("box", { size: [r * 1.5, r * 0.5, r * 0.2], pos: [0, r * 0.7, 0] }), P("box", { size: [r * 0.2, r * 0.5, r * 1.5], pos: [0, r * 0.7, 0] })]), P("cylinder", { r: r * 0.4, h: r * 2, pos: [0, -r, 0] })], r * 0.05);
+  } },
+  rivet: { doc: "Domed rivet head.", params: { r: [6e-3, "radius"] }, make: (p) => {
+    const r = D(p.r, 6e-3);
+    return I([P("sphere", { r: r * 1.15, pos: [0, 0, 0], name: "rivet" }), P("box", { size: [r * 4, r * 2, r * 4], pos: [0, r, 0] })]);
+  } },
+  knob: {
+    doc: "Control knob with grip ridges and a pointer line.",
+    params: { r: [0.02, "radius"], h: [0.025, "height"], ridges: [16, "grip ridges (0 for smooth)"] },
+    make: (p) => {
+      const r = D(p.r, 0.02), h = D(p.h, 0.025), n = Math.max(0, Math.round(D(p.ridges, 16)));
+      const body = P("roundbox", { size: [r * 2, h, r * 2], r: Math.min(r * 0.9, h * 0.35), name: "cap", pos: [0, h / 2, 0] });
+      const body2 = P("cylinder", { r, h, pos: [0, h / 2, 0] });
+      const cuts = n ? { repeat: { n, around: "y", radius: r * 1.02 }, of: P("cylinder", { r: r * 0.07, h: h * 1.2, pos: [0, h / 2, 0] }) } : null;
+      const line = P("box", { size: [r * 0.12, h * 0.1, r * 0.8], pos: [0, h, -r * 0.45] });
+      return U("knob", [S("knob body", [I([body, body2], 0), ...cuts ? [cuts] : [], line]), P("cylinder", { r: r * 0.25, h: h * 0.3, pos: [0, -h * 0.1, 0] })], 0);
+    }
+  },
+  button: { doc: "Round push button in a bezel.", params: { r: [0.012, "radius"], h: [6e-3, "height above the surface"] }, make: (p) => {
+    const r = D(p.r, 0.012), h = D(p.h, 6e-3);
+    return U("button", [P("cylinder", { r: r * 1.35, h: h * 0.5, pos: [0, h * 0.25, 0], name: "bezel" }), P("roundbox", { size: [r * 2, h, r * 2], r: h * 0.45, pos: [0, h * 0.7, 0], name: "cap" })], h * 0.1);
+  } },
+  handle: { doc: "Bar handle on two standoff posts, lying along x.", params: { len: [0.18, "bar length"], r: [9e-3, "bar radius"], out: [0.03, "how far it stands off"] }, make: (p) => {
+    const len = D(p.len, 0.18), r = D(p.r, 9e-3), out = D(p.out, 0.03);
+    return U("handle", [P("capsule", { h: len * 0.8, r, rot: [0, 0, 90], pos: [0, out, 0], name: "bar" }), P("cylinder", { r: r * 1.1, h: out, pos: [len * 0.4, out / 2, 0], mirror: "x", name: "post" }), P("cylinder", { r: r * 1.6, h: r * 0.5, pos: [len * 0.4, r * 0.25, 0], mirror: "x", name: "rosette" })], r * 0.4);
+  } },
+  hinge: { doc: "Butt hinge with two leaves, barrel and pin.", params: { w: [0.04, "leaf width"], h: [0.07, "height"], t: [3e-3, "leaf thickness"] }, make: (p) => {
+    const w = D(p.w, 0.04), h = D(p.h, 0.07), t = D(p.t, 3e-3), br = t * 1.9;
+    return U("hinge", [P("roundbox", { size: [w, h, t], r: t * 0.4, pos: [-w / 2 - br * 0.5, h / 2, 0], name: "leaf a" }), P("roundbox", { size: [w, h, t], r: t * 0.4, pos: [w / 2 + br * 0.5, h / 2, 0], name: "leaf b" }), P("cylinder", { r: br, h: h * 1.02, pos: [0, h / 2, 0], name: "barrel" }), P("cylinder", { r: br * 0.45, h: h * 1.08, pos: [0, h / 2, 0], name: "pin" })], t * 0.2);
+  } },
+  gear: {
+    doc: "Spur gear with teeth, hub hole and lightening holes, axis +y.",
+    params: { r: [0.06, "pitch radius"], h: [0.015, "thickness"], teeth: [14, "number of teeth"], depth: [0.01, "tooth height"], hole: [0.012, "centre hole radius"] },
+    make: (p) => {
+      const r = D(p.r, 0.06), h = D(p.h, 0.015), n = Math.max(6, Math.round(D(p.teeth, 14))), td = D(p.depth, 0.01), tw = 2 * Math.PI * r / n * 0.46;
+      return S("gear", [U("gear body", [P("cylinder", { r, h, pos: [0, h / 2, 0] }), { repeat: { n, around: "y", radius: r }, of: P("roundbox", { size: [tw, h, td * 1.6], r: Math.min(tw, td) * 0.3, pos: [0, h / 2, 0] }) }], 0), P("cylinder", { r: D(p.hole, 0.012), h: h * 2, pos: [0, h / 2, 0] }), { repeat: { n: 5, around: "y", radius: r * 0.55 }, of: P("cylinder", { r: r * 0.13, h: h * 2, pos: [0, h / 2, 0] }) }]);
+    }
+  },
+  pipe: { doc: "Straight tube with flanges, along y.", params: { len: [0.3, "length"], r: [0.02, "outer radius"], wall: [4e-3, "wall thickness"], flange: [true, "flanged ends"] }, make: (p) => {
+    const len = D(p.len, 0.3), r = D(p.r, 0.02), w = D(p.wall, 4e-3);
+    const fl = p.flange !== false ? [P("cylinder", { r: r * 1.5, h: r * 0.45, pos: [0, r * 0.225, 0] }), P("cylinder", { r: r * 1.5, h: r * 0.45, pos: [0, len - r * 0.225, 0] })] : [];
+    return S("pipe", [U("pipe outer", [P("cylinder", { r, h: len, pos: [0, len / 2, 0] }), ...fl], r * 0.1), P("cylinder", { r: Math.max(5e-4, r - w), h: len * 1.1, pos: [0, len / 2, 0] })]);
+  } },
+  elbow: { doc: "Quarter-turn pipe bend in the xy plane, from the origin along +y turning to +x.", params: { R: [0.08, "bend radius"], r: [0.02, "tube radius"], wall: [4e-3, "wall"] }, make: (p) => {
+    const R = D(p.R, 0.08), r = D(p.r, 0.02), w = D(p.wall, 4e-3);
+    return S("elbow", [I([P("torus", { R, r, rot: [90, 0, 0], pos: [R, 0, 0] }), P("box", { size: [R + r * 2, R + r * 2, r * 4], pos: [R / 2, R / 2, 0] })]), P("torus", { R, r: Math.max(5e-4, r - w), rot: [90, 0, 0], pos: [R, 0, 0] })]);
+  } },
+  frustum: { doc: "Cone cut flat: radius r1 at the bottom, r2 at the top.", params: { r1: [0.1, "bottom radius"], r2: [0.06, "top radius"], h: [0.2, "height"] }, make: (p) => {
+    const r1 = D(p.r1, 0.1), r2 = Math.min(D(p.r2, 0.06), r1 * 0.995), h = D(p.h, 0.2), Hc = h * r1 / (r1 - r2);
+    return I([P("cone", { r: r1, h: Hc, pos: [0, Hc / 2, 0] }), P("cylinder", { r: r1 * 2, h, pos: [0, h / 2, 0] })]);
+  } },
+  lampshade: { doc: "Open lampshade (a hollow frustum open at both ends).", params: { r1: [0.14, "bottom radius"], r2: [0.07, "top radius"], h: [0.2, "height"], wall: [4e-3, "wall"] }, make: (p) => {
+    const r1 = D(p.r1, 0.14), r2 = Math.min(D(p.r2, 0.07), r1 * 0.995), h = D(p.h, 0.2), w = D(p.wall, 4e-3), f2 = (a, b, hh, y) => {
+      const Hc = hh * a / (a - b);
+      return { t: "intersect", k: 0, pos: [0, y, 0], children: [P("cone", { r: a, h: Hc, pos: [0, Hc / 2, 0] }), P("cylinder", { r: a * 2, h: hh, pos: [0, hh / 2, 0] })] };
+    };
+    const slope = (r1 - r2) / h;
+    return S("lampshade", [f2(r1, r2, h, 0), f2(r1 - w + slope * h * 0.05, r2 - w - slope * h * 0.05, h * 1.1, -h * 0.05)]);
+  } },
+  mug: { doc: "Mug with handle, axis +y.", params: { r: [0.04, "radius"], h: [0.095, "height"], wall: [4e-3, "wall thickness"] }, make: (p) => {
+    const r = D(p.r, 0.04), h = D(p.h, 0.095), w = D(p.wall, 4e-3);
+    return U("mug", [S("cup", [P("roundbox", { size: [r * 2, h, r * 2], r: r * 0.95, pos: [0, h / 2, 0] }), P("roundbox", { size: [(r - w) * 2, h, (r - w) * 2], r: (r - w) * 0.9, pos: [0, h / 2 + w * 1.5, 0] })], 2e-3), S("handle", [P("torus", { R: h * 0.26, r: w * 1.1, rot: [0, 0, 0], pos: [r + h * 0.1, h * 0.52, 0], scale: [1, 1.15, 1] }), P("box", { size: [r * 1.8, h, r * 1.8], pos: [0, h / 2, 0] })])], 3e-3);
+  } },
+  bottle: { doc: "Bottle with shoulder, neck and cap.", params: { r: [0.035, "body radius"], h: [0.22, "body height"], neck: [0.06, "neck length"] }, make: (p) => {
+    const r = D(p.r, 0.035), h = D(p.h, 0.22), nk = D(p.neck, 0.06);
+    return U("bottle", [P("roundbox", { size: [r * 2, h, r * 2], r: r * 0.9, pos: [0, h / 2, 0], name: "body" }), P("cylinder", { r: r * 0.36, h: nk, pos: [0, h + nk * 0.4, 0], name: "neck" }), P("roundbox", { size: [r * 0.9, nk * 0.35, r * 0.9], r: r * 0.12, pos: [0, h + nk * 0.85, 0], name: "cap" })], r * 0.5);
+  } },
+  slab: { doc: "Box with properly rounded edges (use instead of a raw box).", params: { size: [[0.2, 0.05, 0.1], "x, y, z"], bevel: [4e-3, "edge radius"] }, make: (p) => {
+    const s = Array.isArray(p.size) ? p.size.map(Number) : [0.2, 0.05, 0.1];
+    return P("roundbox", { size: s, r: Math.min(D(p.bevel, 4e-3), Math.min(...s) * 0.49), pos: [0, s[1] / 2, 0] });
+  } },
+  vent: { doc: "A row of louvre slots to subtract from a panel (it is the cutter, not the panel).", params: { n: [8, "slots"], w: [0.06, "slot length"], gap: [0.012, "pitch"], t: [4e-3, "slot width"], depth: [0.02, "cut depth"] }, make: (p) => {
+    const n = Math.max(1, Math.round(D(p.n, 8))), g = D(p.gap, 0.012);
+    return { repeat: { n, offset: [0, 0, g], center: true }, of: P("roundbox", { size: [D(p.w, 0.06), D(p.depth, 0.02), D(p.t, 4e-3)], r: D(p.t, 4e-3) * 0.45 }) };
+  } },
+  port: { doc: "A rectangular socket cutter with a lip (subtract it from a body): USB, HDMI, jack.", params: { w: [0.012, "width"], h: [6e-3, "height"], depth: [0.01, "depth"] }, make: (p) => P("roundbox", { size: [D(p.w, 0.012), D(p.depth, 0.01), D(p.h, 6e-3)], r: D(p.h, 6e-3) * 0.3 }) },
+  led: { doc: "Small domed LED (give it an emissive-looking material).", params: { r: [3e-3, "radius"] }, make: (p) => {
+    const r = D(p.r, 3e-3);
+    return I([P("sphere", { r: r * 1.2 }), P("box", { size: [r * 4, r * 2.4, r * 4], pos: [0, r * 1.2, 0] })]);
+  } },
+  foot: { doc: "Rubber foot: a short rounded cylinder.", params: { r: [0.012, "radius"], h: [6e-3, "height"] }, make: (p) => {
+    const r = D(p.r, 0.012), h = D(p.h, 6e-3);
+    return P("roundbox", { size: [r * 2, h, r * 2], r: Math.min(r, h) * 0.9, pos: [0, h / 2, 0] });
+  } },
+  lens: { doc: "Camera lens barrel with rings and front glass, pointing +y.", params: { r: [0.03, "radius"], len: [0.05, "length"] }, make: (p) => {
+    const r = D(p.r, 0.03), L = D(p.len, 0.05);
+    return U("lens", [P("cylinder", { r, h: L * 0.7, pos: [0, L * 0.35, 0], name: "barrel" }), P("cylinder", { r: r * 1.08, h: L * 0.12, pos: [0, L * 0.2, 0], name: "focus ring" }), P("cylinder", { r: r * 1.08, h: L * 0.1, pos: [0, L * 0.5, 0], name: "zoom ring" }), S("hood", [P("cylinder", { r: r * 1.05, h: L * 0.3, pos: [0, L * 0.85, 0] }), P("cylinder", { r: r * 0.86, h: L * 0.4, pos: [0, L * 0.9, 0] })]), I([P("sphere", { r: r * 1.5, pos: [0, L * 0.68 - r * 1.2, 0], name: "glass" }), P("cylinder", { r: r * 0.82, h: L * 0.2, pos: [0, L * 0.66, 0] })])], r * 0.06);
+  } },
+  wheel: { doc: "Wheel with tyre, rim and spokes, axle along z.", params: { r: [0.3, "outer radius"], w: [0.12, "tyre width"], spokes: [5, "spokes"] }, make: (p) => {
+    const r = D(p.r, 0.3), w = D(p.w, 0.12), n = Math.max(3, Math.round(D(p.spokes, 5)));
+    return U("wheel", [P("torus", { R: r - w * 0.5, r: w * 0.5, rot: [90, 0, 0], name: "tyre" }), S("rim", [P("cylinder", { r: r - w * 0.7, h: w * 0.8, rot: [90, 0, 0] }), P("cylinder", { r: r - w * 1.15, h: w, rot: [90, 0, 0] })]), { repeat: { n, around: "z", radius: 0 }, of: P("roundbox", { size: [w * 0.35, (r - w) * 0.9, w * 0.28], r: w * 0.07, pos: [0, (r - w) * 0.45, 0] }) }, P("cylinder", { r: w * 0.4, h: w * 0.9, rot: [90, 0, 0], name: "hub" })], w * 0.05);
+  } },
+  frame: { doc: "Window or picture frame in the xy plane with an optional glass pane.", params: { w: [0.5, "outer width"], h: [0.7, "outer height"], t: [0.04, "border width"], depth: [0.03, "depth"] }, make: (p) => {
+    const w = D(p.w, 0.5), h = D(p.h, 0.7), t = D(p.t, 0.04), d = D(p.depth, 0.03);
+    return S("frame", [P("roundbox", { size: [w, h, d], r: t * 0.12, pos: [0, h / 2, 0] }), P("roundbox", { size: [w - 2 * t, h - 2 * t, d * 1.4], r: t * 0.08, pos: [0, h / 2, 0] })]);
+  } },
+  groove: { doc: "A thin seam cutter (subtract it) to split a surface into panels.", params: { len: [0.2, "length"], w: [15e-4, "width"], depth: [2e-3, "depth"] }, make: (p) => P("roundbox", { size: [D(p.len, 0.2), D(p.depth, 2e-3) * 2, D(p.w, 15e-4)], r: D(p.w, 15e-4) * 0.45 }) }
+};
+var MATERIALS = {
+  "brushed steel": { color: "#b4b8bc", rough: 0.38, metal: 1 },
+  "polished steel": { color: "#c9cdd1", rough: 0.14, metal: 1 },
+  chrome: { color: "#e6e8ea", rough: 0.05, metal: 1 },
+  aluminium: { color: "#c4c7ca", rough: 0.32, metal: 1 },
+  brass: { color: "#c9a24a", rough: 0.3, metal: 1 },
+  copper: { color: "#c46f4a", rough: 0.3, metal: 1 },
+  gold: { color: "#e0b447", rough: 0.2, metal: 1 },
+  "matte black plastic": { color: "#2b2c30", rough: 0.55, metal: 0 },
+  "white plastic": { color: "#e9e9e6", rough: 0.45, metal: 0 },
+  "glossy plastic": { color: "#c8321f", rough: 0.14, metal: 0 },
+  rubber: { color: "#17181a", rough: 0.88, metal: 0 },
+  "oak wood": { color: "#a8794a", rough: 0.6, metal: 0 },
+  "walnut wood": { color: "#5a3a26", rough: 0.55, metal: 0 },
+  concrete: { color: "#9a9a96", rough: 0.92, metal: 0 },
+  ceramic: { color: "#f1efe9", rough: 0.12, metal: 0 },
+  leather: { color: "#5b3a2a", rough: 0.55, metal: 0 },
+  fabric: { color: "#8b8f98", rough: 0.95, metal: 0 },
+  glass: { color: "#cfe4ea", rough: 0.03, metal: 0 },
+  paint: { color: "#2e5a88", rough: 0.35, metal: 0 },
+  "anodised black": { color: "#25262a", rough: 0.4, metal: 0.9 }
+};
+var normMaterial = (m, i) => {
+  const base = m && m.preset && MATERIALS[String(m.preset).toLowerCase()] || {}, hex = (v) => /^#[0-9a-fA-F]{6}$/.test(v), unit = (v, d) => v != null && Number.isFinite(+v) ? Math.min(1, Math.max(0, +v)) : d;
+  return { name: String(m && m.name || m && m.preset || "mat" + i).slice(0, 24), color: hex(m && m.color) ? m.color : base.color || "#b9b4ac", rough: unit(m && m.rough, base.rough != null ? base.rough : 0.55), metal: unit(m && m.metal, base.metal != null ? base.metal : 0) };
+};
+var XF = ["pos", "rot", "scale", "mirror", "name", "mat", "hidden", "shell", "twist", "bend", "noise", "id"];
+var MAX_COPIES = 512;
+function expandNode(n, fail, path = "tree", depth = 0) {
+  if (!n || typeof n !== "object") return n;
+  if (depth > 24) fail("Parts nest too deep. Flatten the tree.", path);
+  if (n.repeat != null) {
+    const r = n.repeat, of = n.of;
+    if (!r || typeof r !== "object" || !of) fail('A repeat looks like {repeat:{n:8, offset:[0.05,0,0]}, of:Node} or {repeat:{n:8, around:"y", radius:0.3}, of:Node}.', path + ".repeat");
+    const cnt = Math.floor(D(r.n, 0));
+    if (!(cnt >= 1)) fail("repeat.n must be a whole number from 1 up.", path + ".repeat.n");
+    if (cnt > MAX_COPIES) fail(`repeat.n is at most ${MAX_COPIES}.`, path + ".repeat.n");
+    const kids = [];
+    for (let i = 0; i < cnt; i++) {
+      const inner = expandNode(JSON.parse(JSON.stringify(of)), fail, path + ".of", depth + 1), w = { t: "union", k: 0, children: [inner] };
+      if (r.around) {
+        const ax = String(r.around).toLowerCase(), span = D(r.spread, 360), a0 = D(r.start, 0), a = (a0 + (span >= 360 ? 360 / cnt * i : cnt > 1 ? span / (cnt - 1) * i : 0)) * Math.PI / 180, R = D(r.radius, 0.1), face = r.face !== false;
+        const [c1, c2] = ax === "x" ? [1, 2] : ax === "z" ? [0, 1] : [2, 0], pos = [0, 0, 0];
+        pos[c1] = Math.sin(a) * R;
+        pos[c2] = Math.cos(a) * R;
+        w.pos = pos;
+        if (face) {
+          w.rot = [0, 0, 0];
+          w.rot[ax === "x" ? 0 : ax === "z" ? 2 : 1] = (ax === "z" ? -1 : 1) * a * 180 / Math.PI;
+        }
+      } else {
+        const off = Array.isArray(r.offset) && r.offset.length === 3 ? r.offset.map(Number) : [0.1, 0, 0], c0 = r.center ? -(cnt - 1) / 2 : 0;
+        w.pos = off.map((v) => v * (i + c0));
+      }
+      kids.push(w);
+    }
+    const out = { t: "union", k: D(n.k, 0), children: kids };
+    XF.forEach((k) => {
+      if (n[k] != null) out[k] = n[k];
+    });
+    if (!out.name) out.name = "repeat";
+    return out;
+  }
+  if (n.part != null) {
+    const def = PARTS[String(n.part)];
+    if (!def) fail(`There is no part \u201C${n.part}\u201D. Parts: ${Object.keys(PARTS).join(", ")}.`, path + ".part");
+    const params = {};
+    for (const k of Object.keys(n)) if (k !== "part" && !XF.includes(k)) params[k] = n[k];
+    const node = def.make(params), out = expandNode(node, fail, path, depth + 1);
+    XF.forEach((k) => {
+      if (n[k] != null) out[k] = n[k];
+    });
+    if (!out.name) out.name = n.part;
+    return out;
+  }
+  if (Array.isArray(n.children)) return { ...n, children: n.children.map((c, i) => expandNode(c, fail, `${path}.children[${i}]`, depth + 1)) };
+  return n;
+}
+var describeParts = () => Object.fromEntries(Object.entries(PARTS).map(([k, v]) => [k, { doc: v.doc, params: Object.fromEntries(Object.entries(v.params).map(([p, [d, m]]) => [p, `${JSON.stringify(d)} ${m}`])) }]));
+
 // src/sdf/eval.js
 var VERSION = 1;
-var LIMITS = { nodes: 256, depth: 16, res: 160, minRes: 8, samples: 6e6, vertices: 4e5, materials: 16, k: 4, size: 200 };
+var LIMITS = { nodes: 1024, depth: 16, res: 400, minRes: 8, samples: 6e6, vertices: 4e5, materials: 16, k: 4, size: 200 };
+var hasMacro = (n) => !!(n && (n.part != null || n.repeat != null || n.children && n.children.some(hasMacro)));
 var PRIMS = ["sphere", "box", "roundbox", "capsule", "cylinder", "cone", "torus", "plane"];
 var OPS = ["union", "subtract", "intersect"];
 var D2R = Math.PI / 180;
@@ -25,9 +227,12 @@ var vec = (v, d, lo, hi, path) => {
 };
 function normalize(recipe) {
   if (!recipe || typeof recipe !== "object") throw new SdfError('An SDF recipe is an object like {"sdf":1,"tree":{...}}', "");
+  if (recipe.tree && hasMacro(recipe.tree)) recipe = { ...recipe, tree: expandNode(recipe.tree, (m, p) => {
+    throw new SdfError(m, p);
+  }) };
   if (recipe.sdf != null && recipe.sdf !== VERSION) throw new SdfError(`This recipe is version ${recipe.sdf}; this build understands version ${VERSION}.`, "sdf");
   let count = 0;
-  const S = LIMITS.size;
+  const S2 = LIMITS.size;
   const walk = (n, depth, path) => {
     if (!n || typeof n !== "object") throw new SdfError(`${path} must be a node object`, path);
     if (depth > LIMITS.depth) throw new SdfError(`The tree nests deeper than ${LIMITS.depth} levels. Flatten it.`, path);
@@ -39,36 +244,37 @@ function normalize(recipe) {
     if (PRIMS.includes(n.t)) {
       switch (n.t) {
         case "sphere":
-          o.r = num(n.r, 0.5, 5e-4, S, path + ".r");
+          o.r = num(n.r, 0.5, 5e-4, S2, path + ".r");
           break;
         case "box":
-          o.size = vec(n.size, [1, 1, 1], 1e-3, S, path + ".size");
+          o.size = vec(n.size, [1, 1, 1], 1e-3, S2, path + ".size");
           break;
         case "roundbox":
-          o.size = vec(n.size, [1, 1, 1], 1e-3, S, path + ".size");
-          o.r = num(n.r, 0.1, 0, S, path + ".r");
+          o.size = vec(n.size, [1, 1, 1], 1e-3, S2, path + ".size");
+          o.r = Math.min(num(n.r, 0.1, 0, S2, path + ".r"), Math.min(...o.size) * 0.5);
           break;
+        // a corner radius over half the thinnest side is not a shape
         case "capsule":
-          o.h = num(n.h, 1, 0, S, path + ".h");
-          o.r = num(n.r, 0.25, 5e-4, S, path + ".r");
+          o.h = num(n.h, 1, 0, S2, path + ".h");
+          o.r = num(n.r, 0.25, 5e-4, S2, path + ".r");
           break;
         case "cylinder":
-          o.r = num(n.r, 0.5, 5e-4, S, path + ".r");
-          o.h = num(n.h, 1, 1e-3, S, path + ".h");
+          o.r = num(n.r, 0.5, 5e-4, S2, path + ".r");
+          o.h = num(n.h, 1, 1e-3, S2, path + ".h");
           break;
         case "cone":
-          o.r = num(n.r, 0.5, 5e-4, S, path + ".r");
-          o.h = num(n.h, 1, 1e-3, S, path + ".h");
+          o.r = num(n.r, 0.5, 5e-4, S2, path + ".r");
+          o.h = num(n.h, 1, 1e-3, S2, path + ".h");
           break;
         case "torus":
-          o.R = num(n.R, 0.5, 1e-3, S, path + ".R");
-          o.r = num(n.r, 0.15, 5e-4, S, path + ".r");
+          o.R = num(n.R, 0.5, 1e-3, S2, path + ".R");
+          o.r = num(n.r, 0.15, 5e-4, S2, path + ".r");
           break;
         case "plane": {
           const v = vec(n.n, [0, 1, 0], -1, 1, path + ".n");
           const l = Math.hypot(...v) || 1;
           o.n = v.map((x) => x / l);
-          o.d = num(n.d, 0, -S, S, path + ".d");
+          o.d = num(n.d, 0, -S2, S2, path + ".d");
           break;
         }
       }
@@ -77,33 +283,33 @@ function normalize(recipe) {
       o.k = num(n.k, 0, 0, LIMITS.k, path + ".k");
       o.children = n.children.map((c, i) => walk(c, depth + 1, `${path}.children[${i}]`));
     } else throw new SdfError(`${path}.t "${n.t}" is not a shape. Use: ${PRIMS.concat(OPS).join(", ")}.`, path + ".t");
-    if (n.pos != null) o.pos = vec(n.pos, [0, 0, 0], -S, S, path + ".pos");
+    if (n.pos != null) o.pos = vec(n.pos, [0, 0, 0], -S2, S2, path + ".pos");
     if (n.rot != null) o.rot = vec(n.rot, [0, 0, 0], -36e3, 36e3, path + ".rot");
     if (n.scale != null) o.scale = isNum(n.scale) ? [clamp(n.scale, 1e-3, 1e3), clamp(n.scale, 1e-3, 1e3), clamp(n.scale, 1e-3, 1e3)] : vec(n.scale, [1, 1, 1], 1e-3, 1e3, path + ".scale");
     if (n.mirror != null) {
       const m = String(n.mirror).toLowerCase().replace(/[^xyz]/g, "");
       if (m) o.mirror = [...new Set(m)].sort().join("");
     }
-    if (n.shell != null) o.shell = num(n.shell, 0, 0, S, path + ".shell");
+    if (n.shell != null) o.shell = num(n.shell, 0, 0, S2, path + ".shell");
     if (n.twist != null) o.twist = num(n.twist, 0, -3600, 3600, path + ".twist");
     if (n.bend != null) o.bend = num(n.bend, 0, -3600, 3600, path + ".bend");
     if (n.noise != null) {
       if (typeof n.noise !== "object") throw new SdfError(`${path}.noise must be {amp,freq,seed}`, path + ".noise");
-      o.noise = { amp: num(n.noise.amp, 0.02, 0, S, path + ".noise.amp"), freq: num(n.noise.freq, 4, 0.01, 1e3, path + ".noise.freq"), seed: Math.floor(num(n.noise.seed, 1, 0, 1e9, path + ".noise.seed")) };
+      o.noise = { amp: num(n.noise.amp, 0.02, 0, S2, path + ".noise.amp"), freq: num(n.noise.freq, 4, 0.01, 1e3, path + ".noise.freq"), seed: Math.floor(num(n.noise.seed, 1, 0, 1e9, path + ".noise.seed")) };
     }
     if (n.mat != null) o.mat = Math.floor(num(n.mat, 0, 0, LIMITS.materials - 1, path + ".mat"));
     return o;
   };
   const tree = walk(recipe.tree, 0, "tree");
-  const out = { sdf: VERSION, res: Math.floor(num(recipe.res, 48, LIMITS.minRes, LIMITS.res, "res")), crease: num(recipe.crease, 40, 0, 180, "crease"), tree };
+  const out = { sdf: VERSION, ...recipe.auto ? { auto: true } : {}, res: Math.floor(num(recipe.res, 48, LIMITS.minRes, LIMITS.res, "res")), crease: num(recipe.crease, 40, 0, 180, "crease"), tree };
   if (recipe.bounds != null) {
     const b = recipe.bounds;
     if (!Array.isArray(b) || b.length !== 6 || !b.every(isNum) || b[0] >= b[3] || b[1] >= b[4] || b[2] >= b[5]) throw new SdfError("bounds must be [minx,miny,minz,maxx,maxy,maxz] with min below max", "bounds");
-    out.bounds = b.map((x) => clamp(x, -S, S));
+    out.bounds = b.map((x) => clamp(x, -S2, S2));
   }
   if (recipe.materials != null) {
     if (!Array.isArray(recipe.materials) || recipe.materials.length > LIMITS.materials) throw new SdfError(`materials must be a list of up to ${LIMITS.materials} {name,color}`, "materials");
-    out.materials = recipe.materials.map((m, i) => ({ name: String(m && m.name || "mat" + i).slice(0, 24), color: /^#[0-9a-fA-F]{6}$/.test(m && m.color) ? m.color : "#b9b4ac" }));
+    out.materials = recipe.materials.map(normMaterial);
   }
   return out;
 }
@@ -202,6 +408,15 @@ function primFn(n) {
     }
   }
 }
+var inexact = (n) => !!(n.mirror || n.twist || n.bend || n.noise || n.scale && (Math.abs(n.scale[0] - n.scale[1]) > 1e-9 || Math.abs(n.scale[0] - n.scale[2]) > 1e-9) || n.children && n.children.some(inexact));
+var cullBox = (n) => {
+  if (n.hidden || n.t === "plane" || inexact(n)) return null;
+  try {
+    return boundsNode(n);
+  } catch (e) {
+    return null;
+  }
+};
 function compile(recipe, opts = {}) {
   const rec = normalize(recipe), vis = stripHidden(rec.tree), minShell = opts.minShell || 0;
   const ctx = { m: 0 };
@@ -216,9 +431,14 @@ function compile(recipe, opts = {}) {
       };
     } else {
       const kids = n.children.map(build), k = n.k, op = n.t, cnt = kids.length;
+      const boxes = cnt > 3 && op !== "intersect" ? n.children.map((c) => cullBox(c)) : null;
       inner = (x, y, z) => {
         let d = kids[0](x, y, z), m = ctx.m;
         for (let i = 1; i < cnt; i++) {
+          if (boxes && boxes[i]) {
+            const b = boxes[i], dx = Math.max(b[0] - x, 0, x - b[3]), dy = Math.max(b[1] - y, 0, y - b[4]), dz = Math.max(b[2] - z, 0, z - b[5]), db = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (op === "union" ? db > d + k : db >= k - d) continue;
+          }
           const e = kids[i](x, y, z), me = ctx.m;
           if (op === "union") {
             const pick = e < d;
@@ -300,6 +520,10 @@ function gradient(dist, x, y, z, e = 1e-3) {
 function boundsOf(recipe) {
   const rec = normalize(recipe);
   if (rec.bounds) return rec.bounds.slice();
+  const vis = stripHidden(rec.tree);
+  return vis ? boundsNode(vis) : null;
+}
+function boundsNode(n0) {
   const prim = (n) => {
     switch (n.t) {
       case "sphere":
@@ -375,8 +599,7 @@ function boundsOf(recipe) {
     }
     return b;
   };
-  const vis = stripHidden(rec.tree);
-  return vis ? go(vis) : null;
+  return go(n0);
 }
 function lipschitz(recipe) {
   const rec = normalize(recipe), b = boundsOf(rec), R = b ? Math.hypot(Math.max(Math.abs(b[0]), Math.abs(b[3])), Math.max(Math.abs(b[1]), Math.abs(b[4])), Math.max(Math.abs(b[2]), Math.abs(b[5]))) : 1;
@@ -391,23 +614,23 @@ function lipschitz(recipe) {
   return L;
 }
 function colliderBoxes(recipe, max = 48) {
-  const rec = normalize(recipe), out = [], XF = ["pos", "rot", "scale", "twist", "bend", "shell", "noise"];
+  const rec = normalize(recipe), out = [], XF2 = ["pos", "rot", "scale", "twist", "bend", "shell", "noise"];
   const walk = (n, chain, carved) => {
     if (n.hidden || carved) return;
-    const wrap = { ...Object.fromEntries(XF.filter((k) => n[k] != null).map((k) => [k, n[k]])), mirror: n.mirror };
+    const wrap = { ...Object.fromEntries(XF2.filter((k) => n[k] != null).map((k) => [k, n[k]])), mirror: n.mirror };
     if (n.children) n.children.forEach((c, i) => walk(c, chain.concat([wrap]), n.t === "subtract" && i > 0));
     else if (n.t !== "plane") {
       let node = { ...n, children: void 0 };
       delete node.children;
       delete node.mirror;
-      for (const k of XF) delete node[k];
-      node = { ...node, ...Object.fromEntries(XF.filter((k) => n[k] != null).map((k) => [k, n[k]])) };
+      for (const k of XF2) delete node[k];
+      node = { ...node, ...Object.fromEntries(XF2.filter((k) => n[k] != null).map((k) => [k, n[k]])) };
       const mir = [n.mirror || ""];
       chain.slice().reverse().forEach((w) => mir.push(w.mirror || ""));
       let cur = node;
       for (const w of chain.slice().reverse()) {
         const t = { t: "union", k: 0, children: [cur] };
-        for (const k of XF) if (w[k] != null) t[k] = w[k];
+        for (const k of XF2) if (w[k] != null) t[k] = w[k];
         cur = t;
       }
       let b = boundsOf({ sdf: 1, tree: cur });
@@ -461,140 +684,173 @@ function mesh(field, bounds, opts = {}) {
   const h = longest / res;
   const n = ext.map((e) => Math.max(1, Math.ceil(e / h)) + 2 * pad);
   const o = [bounds[0] - pad * h, bounds[1] - pad * h, bounds[2] - pad * h];
-  const cd = [n[0] + 1, n[1] + 1, n[2] + 1], samples = cd[0] * cd[1] * cd[2];
-  if (samples > LIMITS.samples) throw new LimitError("samples", LIMITS.samples, `This resolution needs ${samples.toLocaleString()} samples (limit ${LIMITS.samples.toLocaleString()}). Lower the resolution or the size.`);
-  const D = new Float32Array(samples), exact = new Uint8Array(samples), Lp = Math.max(1, opts.lipschitz || 1), B = 4;
-  for (let bz = 0; bz < cd[2]; bz += B) for (let by = 0; by < cd[1]; by += B) for (let bx = 0; bx < cd[0]; bx += B) {
-    const ex = Math.min(bx + B, cd[0]), ey = Math.min(by + B, cd[1]), ez = Math.min(bz + B, cd[2]);
-    const dc = field(o[0] + (bx + ex - 1) / 2 * h, o[1] + (by + ey - 1) / 2 * h, o[2] + (bz + ez - 1) / 2 * h), half = 0.5 * h * Math.hypot(ex - bx - 1, ey - by - 1, ez - bz - 1);
-    const far = Math.abs(dc) > Lp * half + 1e-9;
-    for (let z = bz; z < ez; z++) for (let y = by; y < ey; y++) for (let x = bx; x < ex; x++) {
-      const i = x + cd[0] * (y + cd[1] * z);
-      if (far) D[i] = dc;
-      else {
-        D[i] = field(o[0] + x * h, o[1] + y * h, o[2] + z * h);
-        exact[i] = 1;
-      }
-    }
-  }
-  const sidx = (x, y, z) => x + cd[0] * (y + cd[1] * z);
-  const cell = new Int32Array(n[0] * n[1] * n[2]).fill(-1), cidx = (x, y, z) => x + n[0] * (y + n[1] * z);
-  const pos = [], cellOf = [], featOf = [], sharp = crease < 180 && opts.sharp !== false, sharpDot = 0.94;
-  const c8 = new Float32Array(8);
-  for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) {
-    let mask = 0;
-    for (let c = 0; c < 8; c++) {
-      const v = D[sidx(x + CORNER[c][0], y + CORNER[c][1], z + CORNER[c][2])];
-      c8[c] = v;
-      if (v < 0) mask |= 1 << c;
-    }
-    if (mask === 0 || mask === 255) continue;
-    for (let c = 0; c < 8; c++) {
-      const X = x + CORNER[c][0], Y = y + CORNER[c][1], Z = z + CORNER[c][2], i = sidx(X, Y, Z);
-      if (!exact[i]) {
-        D[i] = field(o[0] + X * h, o[1] + Y * h, o[2] + Z * h);
-        exact[i] = 1;
-        c8[c] = D[i];
-      }
-    }
-    let sx = 0, sy = 0, sz = 0, cnt = 0;
-    const hp = [];
-    for (const [a, b] of EDGES) {
-      const va = c8[a], vb = c8[b];
-      if (va < 0 === vb < 0) continue;
-      const t = va / (va - vb), A = CORNER[a], B2 = CORNER[b], cx = A[0] + (B2[0] - A[0]) * t, cy = A[1] + (B2[1] - A[1]) * t, cz = A[2] + (B2[2] - A[2]) * t;
-      sx += cx;
-      sy += cy;
-      sz += cz;
-      cnt++;
-      if (sharp) hp.push(o[0] + (x + cx) * h, o[1] + (y + cy) * h, o[2] + (z + cz) * h);
-    }
-    let vx = o[0] + (x + sx / cnt) * h, vy = o[1] + (y + sy / cnt) * h, vz = o[2] + (z + sz / cnt) * h, feat = 0;
-    if (sharp && cnt >= 3) {
-      const N = [];
-      let minDot = 1;
-      for (let i = 0; i < hp.length; i += 3) {
-        const g = gradient(field, hp[i], hp[i + 1], hp[i + 2], h * 0.2);
-        for (const q of N) minDot = Math.min(minDot, q[0] * g[0] + q[1] * g[1] + q[2] * g[2]);
-        N.push(g);
-      }
-      if (minDot < sharpDot) {
-        const mu = 0.04, m0 = [vx, vy, vz];
-        let a00 = mu, a01 = 0, a02 = 0, a11 = mu, a12 = 0, a22 = mu, r0 = 0, r1 = 0, r2 = 0;
-        for (let i = 0, k = 0; i < N.length; i++, k += 3) {
-          const g = N[i], d = g[0] * (hp[k] - m0[0]) + g[1] * (hp[k + 1] - m0[1]) + g[2] * (hp[k + 2] - m0[2]);
-          a00 += g[0] * g[0];
-          a01 += g[0] * g[1];
-          a02 += g[0] * g[2];
-          a11 += g[1] * g[1];
-          a12 += g[1] * g[2];
-          a22 += g[2] * g[2];
-          r0 += g[0] * d;
-          r1 += g[1] * d;
-          r2 += g[2] * d;
+  const core = (o2, n2, off, own) => {
+    const cd = [n2[0] + 1, n2[1] + 1, n2[2] + 1], samples2 = cd[0] * cd[1] * cd[2];
+    if (samples2 > LIMITS.samples) throw new LimitError("samples", LIMITS.samples, `This resolution needs ${samples2.toLocaleString()} samples (limit ${LIMITS.samples.toLocaleString()}). Lower the resolution or the size.`);
+    const D2 = new Float32Array(samples2), exact = new Uint8Array(samples2), Lp = Math.max(1, opts.lipschitz || 1), B = 4;
+    for (let bz = 0; bz < cd[2]; bz += B) for (let by = 0; by < cd[1]; by += B) for (let bx = 0; bx < cd[0]; bx += B) {
+      const ex = Math.min(bx + B, cd[0]), ey = Math.min(by + B, cd[1]), ez = Math.min(bz + B, cd[2]);
+      const dc = field(o2[0] + (bx + ex - 1) / 2 * h, o2[1] + (by + ey - 1) / 2 * h, o2[2] + (bz + ez - 1) / 2 * h), half = 0.5 * h * Math.hypot(ex - bx - 1, ey - by - 1, ez - bz - 1);
+      const far = Math.abs(dc) > Lp * half + 1e-9;
+      for (let z = bz; z < ez; z++) for (let y = by; y < ey; y++) for (let x = bx; x < ex; x++) {
+        const i = x + cd[0] * (y + cd[1] * z);
+        if (far) D2[i] = dc;
+        else {
+          D2[i] = field(o2[0] + x * h, o2[1] + y * h, o2[2] + z * h);
+          exact[i] = 1;
         }
-        const det = a00 * (a11 * a22 - a12 * a12) - a01 * (a01 * a22 - a12 * a02) + a02 * (a01 * a12 - a11 * a02);
-        if (Math.abs(det) > 1e-12) {
-          const i00 = (a11 * a22 - a12 * a12) / det, i01 = (a02 * a12 - a01 * a22) / det, i02 = (a01 * a12 - a02 * a11) / det, i11 = (a00 * a22 - a02 * a02) / det, i12 = (a01 * a02 - a00 * a12) / det, i22 = (a00 * a11 - a01 * a01) / det;
-          const dx = i00 * r0 + i01 * r1 + i02 * r2, dy = i01 * r0 + i11 * r1 + i12 * r2, dz = i02 * r0 + i12 * r1 + i22 * r2;
-          const e = h * 0.02, cl = (v, c0, ax) => Math.min(o[ax] + (c0 + 1) * h - e, Math.max(o[ax] + c0 * h + e, v));
-          const nx = cl(m0[0] + dx, x, 0), ny = cl(m0[1] + dy, y, 1), nz = cl(m0[2] + dz, z, 2);
-          if (Number.isFinite(nx + ny + nz)) {
-            vx = nx;
-            vy = ny;
-            vz = nz;
-            feat = 1;
+      }
+    }
+    const sidx = (x, y, z) => x + cd[0] * (y + cd[1] * z);
+    const cell = new Int32Array(n2[0] * n2[1] * n2[2]).fill(-1), cidx = (x, y, z) => x + n2[0] * (y + n2[1] * z);
+    const pos = [], cellOf = [], featOf = [], sharp = crease < 180 && opts.sharp !== false, sharpDot = 0.94;
+    const c8 = new Float32Array(8);
+    for (let z = 0; z < n2[2]; z++) for (let y = 0; y < n2[1]; y++) for (let x = 0; x < n2[0]; x++) {
+      let mask = 0;
+      for (let c = 0; c < 8; c++) {
+        const v = D2[sidx(x + CORNER[c][0], y + CORNER[c][1], z + CORNER[c][2])];
+        c8[c] = v;
+        if (v < 0) mask |= 1 << c;
+      }
+      if (mask === 0 || mask === 255) continue;
+      for (let c = 0; c < 8; c++) {
+        const X = x + CORNER[c][0], Y = y + CORNER[c][1], Z = z + CORNER[c][2], i = sidx(X, Y, Z);
+        if (!exact[i]) {
+          D2[i] = field(o2[0] + X * h, o2[1] + Y * h, o2[2] + Z * h);
+          exact[i] = 1;
+          c8[c] = D2[i];
+        }
+      }
+      let sx = 0, sy = 0, sz = 0, cnt = 0;
+      const hp = [];
+      for (const [a, b] of EDGES) {
+        const va = c8[a], vb = c8[b];
+        if (va < 0 === vb < 0) continue;
+        const t = va / (va - vb), A = CORNER[a], B2 = CORNER[b], cx = A[0] + (B2[0] - A[0]) * t, cy = A[1] + (B2[1] - A[1]) * t, cz = A[2] + (B2[2] - A[2]) * t;
+        sx += cx;
+        sy += cy;
+        sz += cz;
+        cnt++;
+        if (sharp) hp.push(o2[0] + (x + cx) * h, o2[1] + (y + cy) * h, o2[2] + (z + cz) * h);
+      }
+      let vx = o2[0] + (x + sx / cnt) * h, vy = o2[1] + (y + sy / cnt) * h, vz = o2[2] + (z + sz / cnt) * h, feat = 0;
+      if (sharp && cnt >= 3) {
+        const N = [];
+        let minDot = 1;
+        for (let i = 0; i < hp.length; i += 3) {
+          const g = gradient(field, hp[i], hp[i + 1], hp[i + 2], h * 0.2);
+          for (const q of N) minDot = Math.min(minDot, q[0] * g[0] + q[1] * g[1] + q[2] * g[2]);
+          N.push(g);
+        }
+        if (minDot < sharpDot) {
+          const mu = 0.04, m0 = [vx, vy, vz];
+          let a00 = mu, a01 = 0, a02 = 0, a11 = mu, a12 = 0, a22 = mu, r0 = 0, r1 = 0, r2 = 0;
+          for (let i = 0, k = 0; i < N.length; i++, k += 3) {
+            const g = N[i], d = g[0] * (hp[k] - m0[0]) + g[1] * (hp[k + 1] - m0[1]) + g[2] * (hp[k + 2] - m0[2]);
+            a00 += g[0] * g[0];
+            a01 += g[0] * g[1];
+            a02 += g[0] * g[2];
+            a11 += g[1] * g[1];
+            a12 += g[1] * g[2];
+            a22 += g[2] * g[2];
+            r0 += g[0] * d;
+            r1 += g[1] * d;
+            r2 += g[2] * d;
+          }
+          const det = a00 * (a11 * a22 - a12 * a12) - a01 * (a01 * a22 - a12 * a02) + a02 * (a01 * a12 - a11 * a02);
+          if (Math.abs(det) > 1e-12) {
+            const i00 = (a11 * a22 - a12 * a12) / det, i01 = (a02 * a12 - a01 * a22) / det, i02 = (a01 * a12 - a02 * a11) / det, i11 = (a00 * a22 - a02 * a02) / det, i12 = (a01 * a02 - a00 * a12) / det, i22 = (a00 * a11 - a01 * a01) / det;
+            const dx = i00 * r0 + i01 * r1 + i02 * r2, dy = i01 * r0 + i11 * r1 + i12 * r2, dz = i02 * r0 + i12 * r1 + i22 * r2;
+            const e = h * 0.02, cl = (v, c0, ax) => Math.min(o2[ax] + (c0 + 1) * h - e, Math.max(o2[ax] + c0 * h + e, v));
+            const nx = cl(m0[0] + dx, x, 0), ny = cl(m0[1] + dy, y, 1), nz = cl(m0[2] + dz, z, 2);
+            if (Number.isFinite(nx + ny + nz)) {
+              vx = nx;
+              vy = ny;
+              vz = nz;
+              feat = 1;
+            }
           }
         }
       }
+      cell[cidx(x, y, z)] = pos.length / 3;
+      cellOf.push(x, y, z);
+      featOf.push(feat);
+      pos.push(vx, vy, vz);
+      if (pos.length / 3 > maxVerts) throw new LimitError("vertices", maxVerts, `The model has more than ${maxVerts.toLocaleString()} vertices. Lower the resolution.`);
     }
-    cell[cidx(x, y, z)] = pos.length / 3;
-    cellOf.push(x, y, z);
-    featOf.push(feat);
-    pos.push(vx, vy, vz);
-    if (pos.length / 3 > maxVerts) throw new LimitError("vertices", maxVerts, `The model has more than ${maxVerts.toLocaleString()} vertices. Lower the resolution.`);
-  }
-  const P = Float32Array.from(pos);
-  for (let step = 0; step < refine; step++) for (let i = 0; i < P.length; i += 3) {
-    if (featOf[i / 3]) continue;
-    const x = P[i], y = P[i + 1], z = P[i + 2], d = field(x, y, z), g = gradient(field, x, y, z, h * 0.25);
-    const m = Math.min(Math.abs(d), h * 0.75) * Math.sign(d), c = i / 3 * 3, e = h * 0.02;
-    const mv = (a, g1, lo) => Math.min(lo + (cellOf[c + a] + 1) * h - e, Math.max(lo + cellOf[c + a] * h + e, g1));
-    P[i] = mv(0, x - g[0] * m, o[0]);
-    P[i + 1] = mv(1, y - g[1] * m, o[1]);
-    P[i + 2] = mv(2, z - g[2] * m, o[2]);
-  }
-  const tris = [];
-  for (let z = 0; z <= n[2]; z++) for (let y = 0; y <= n[1]; y++) for (let x = 0; x <= n[0]; x++) {
-    const here = D[sidx(x, y, z)] < 0, p = [x, y, z];
-    for (let a = 0; a < 3; a++) {
-      const u = (a + 1) % 3, v = (a + 2) % 3;
-      if (p[a] >= n[a] || p[u] < 1 || p[v] < 1 || p[u] >= n[u] || p[v] >= n[v]) continue;
-      const q = [x, y, z];
-      q[a]++;
-      if (here === D[sidx(q[0], q[1], q[2])] < 0) continue;
-      const c = [p.slice(), p.slice(), p.slice(), p.slice()];
-      c[0][u]--;
-      c[0][v]--;
-      c[1][v]--;
-      c[3][u]--;
-      const id = c.map((cc) => cell[cidx(cc[0], cc[1], cc[2])]);
-      if (id[0] < 0 || id[1] < 0 || id[2] < 0 || id[3] < 0) continue;
-      const flip = here ? 0 : 1, w = flip ? [id[0], id[3], id[2], id[1]] : id;
-      const d = (i, j) => {
-        const A = w[i] * 3, B2 = w[j] * 3;
-        return (P[A] - P[B2]) ** 2 + (P[A + 1] - P[B2 + 1]) ** 2 + (P[A + 2] - P[B2 + 2]) ** 2;
-      };
-      if (d(0, 2) <= d(1, 3)) tris.push(w[0], w[1], w[2], w[0], w[2], w[3]);
-      else tris.push(w[0], w[1], w[3], w[1], w[2], w[3]);
+    const P3 = Float32Array.from(pos);
+    for (let step = 0; step < refine; step++) for (let i = 0; i < P3.length; i += 3) {
+      if (featOf[i / 3]) continue;
+      const x = P3[i], y = P3[i + 1], z = P3[i + 2], d = field(x, y, z), g = gradient(field, x, y, z, h * 0.25);
+      const m = Math.min(Math.abs(d), h * 0.75) * Math.sign(d), c = i / 3 * 3, e = h * 0.02;
+      const mv = (a, g1, lo) => Math.min(lo + (cellOf[c + a] + 1) * h - e, Math.max(lo + cellOf[c + a] * h + e, g1));
+      P3[i] = mv(0, x - g[0] * m, o2[0]);
+      P3[i + 1] = mv(1, y - g[1] * m, o2[1]);
+      P3[i + 2] = mv(2, z - g[2] * m, o2[2]);
     }
+    const tris2 = [];
+    for (let z = 0; z <= n2[2]; z++) for (let y = 0; y <= n2[1]; y++) for (let x = 0; x <= n2[0]; x++) {
+      const here = D2[sidx(x, y, z)] < 0, p = [x, y, z];
+      if (own && !(x + off[0] >= own.lo[0] && x + off[0] < own.hi[0] && y + off[1] >= own.lo[1] && y + off[1] < own.hi[1] && z + off[2] >= own.lo[2] && z + off[2] < own.hi[2])) continue;
+      for (let a = 0; a < 3; a++) {
+        const u = (a + 1) % 3, v = (a + 2) % 3;
+        if (p[a] >= n2[a] || p[u] < 1 || p[v] < 1 || p[u] >= n2[u] || p[v] >= n2[v]) continue;
+        const q = [x, y, z];
+        q[a]++;
+        if (here === D2[sidx(q[0], q[1], q[2])] < 0) continue;
+        const c = [p.slice(), p.slice(), p.slice(), p.slice()];
+        c[0][u]--;
+        c[0][v]--;
+        c[1][v]--;
+        c[3][u]--;
+        const id = c.map((cc) => cell[cidx(cc[0], cc[1], cc[2])]);
+        if (id[0] < 0 || id[1] < 0 || id[2] < 0 || id[3] < 0) continue;
+        const flip = here ? 0 : 1, w = flip ? [id[0], id[3], id[2], id[1]] : id;
+        const d = (i, j) => {
+          const A = w[i] * 3, B2 = w[j] * 3;
+          return (P3[A] - P3[B2]) ** 2 + (P3[A + 1] - P3[B2 + 1]) ** 2 + (P3[A + 2] - P3[B2 + 2]) ** 2;
+        };
+        if (d(0, 2) <= d(1, 3)) tris2.push(w[0], w[1], w[2], w[0], w[2], w[3]);
+        else tris2.push(w[0], w[1], w[3], w[1], w[2], w[3]);
+      }
+    }
+    return { P: P3, tris: tris2 };
+  };
+  let P2, tris;
+  const chunks = res > 128 ? Math.ceil(res / 128) : 1;
+  if (chunks <= 1) ({ P: P2, tris } = core(o, n, [0, 0, 0], null));
+  else {
+    const step = n.map((v) => Math.ceil((v + 1) / chunks)), Lp0 = Math.max(1, opts.lipschitz || 1), outP = [], outT = [], weld = /* @__PURE__ */ new Map();
+    for (let k = 0; k < chunks; k++) for (let j = 0; j < chunks; j++) for (let i = 0; i < chunks; i++) {
+      const lo = [i * step[0], j * step[1], k * step[2]], hi = [Math.min((i + 1) * step[0], n[0] + 1), Math.min((j + 1) * step[1], n[1] + 1), Math.min((k + 1) * step[2], n[2] + 1)];
+      if (lo[0] >= hi[0] || lo[1] >= hi[1] || lo[2] >= hi[2]) continue;
+      const nl = [hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1], ol = [o[0] + (lo[0] - 1) * h, o[1] + (lo[1] - 1) * h, o[2] + (lo[2] - 1) * h];
+      const cx = ol[0] + nl[0] * h / 2, cy = ol[1] + nl[1] * h / 2, cz = ol[2] + nl[2] * h / 2, half = 0.5 * h * Math.hypot(nl[0], nl[1], nl[2]);
+      if (Math.abs(field(cx, cy, cz)) > Lp0 * half + h) continue;
+      const r = core(ol, nl, [lo[0] - 1, lo[1] - 1, lo[2] - 1], { lo, hi }), map = new Int32Array(r.P.length / 3);
+      for (let v = 0; v < map.length; v++) {
+        const key = r.P[v * 3] + "," + r.P[v * 3 + 1] + "," + r.P[v * 3 + 2];
+        let id = weld.get(key);
+        if (id == null) {
+          id = outP.length / 3;
+          weld.set(key, id);
+          outP.push(r.P[v * 3], r.P[v * 3 + 1], r.P[v * 3 + 2]);
+        }
+        map[v] = id;
+      }
+      for (let t = 0; t < r.tris.length; t++) outT.push(map[r.tris[t]]);
+      if (outP.length / 3 > maxVerts) throw new LimitError("vertices", maxVerts, `The model has more than ${maxVerts.toLocaleString()} vertices. Lower the resolution.`);
+    }
+    P2 = Float32Array.from(outP);
+    tris = outT;
   }
-  const nv = P.length / 3;
+  const samples = P2.length;
+  const nv = P2.length / 3;
   if (!nv || !tris.length) return { positions: new Float32Array(0), indices: new Uint32Array(0), normals: new Float32Array(0), uvs: new Float32Array(0), mats: new Uint8Array(0), groups: [], stats: { vertices: 0, triangles: 0, samples, cell: h, res, hash: "00000000" } };
   const fn = new Float32Array(tris.length);
   for (let t = 0; t < tris.length; t += 3) {
     const a = tris[t] * 3, b = tris[t + 1] * 3, c = tris[t + 2] * 3;
-    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const ux = P2[b] - P2[a], uy = P2[b + 1] - P2[a + 1], uz = P2[b + 2] - P2[a + 2], vx = P2[c] - P2[a], vy = P2[c + 1] - P2[a + 1], vz = P2[c + 2] - P2[a + 2];
     fn[t] = uy * vz - uz * vy;
     fn[t + 1] = uz * vx - ux * vz;
     fn[t + 2] = ux * vy - uy * vx;
@@ -621,9 +877,9 @@ function mesh(field, bounds, opts = {}) {
     }
     for (const g of groups2) {
       const id = outPos.length / 3;
-      outPos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+      outPos.push(P2[v * 3], P2[v * 3 + 1], P2[v * 3 + 2]);
       let nx, ny, nz;
-      if (crease >= 180) [nx, ny, nz] = gradient(field, P[v * 3], P[v * 3 + 1], P[v * 3 + 2], h * 0.25);
+      if (crease >= 180) [nx, ny, nz] = gradient(field, P2[v * 3], P2[v * 3 + 1], P2[v * 3 + 2], h * 0.25);
       else {
         nx = ny = nz = 0;
         for (const f2 of g.faces) {
@@ -674,7 +930,27 @@ function mesh(field, bounds, opts = {}) {
   out.stats.hash = hashMesh(out);
   return out;
 }
+var nearlyClosed = (m) => {
+  const w = isWatertight(m);
+  return w.watertight || w.badEdges <= Math.max(8, w.edges * 3e-4);
+};
 function bakeRecipe(recipe, over = {}) {
+  const rec0 = normalize(recipe);
+  if (rec0.auto && !over.noAuto) {
+    let res = over.res || rec0.res, out = bakeRecipe(rec0, { ...over, res, noAuto: true });
+    for (let i = 0; i < 2 && res < LIMITS.res && out.stats.triangles && !nearlyClosed(out); i++) {
+      res = Math.min(LIMITS.res, Math.round(res * 1.5));
+      let next;
+      try {
+        next = bakeRecipe(rec0, { ...over, res, noAuto: true });
+      } catch (e) {
+        break;
+      }
+      out = next;
+      out.stats.autoRes = res;
+    }
+    return out;
+  }
   const rec = normalize(recipe), b = boundsOf(rec);
   const cell = b ? Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(over.res || rec.res))) : 0, minShell = cell * 1.6;
   const fn = compile(rec, { minShell });
@@ -691,17 +967,28 @@ var thinShells = (n, min, path = [], out = []) => {
 var hasMaterials = (n) => n.mat != null || n.children && n.children.some(hasMaterials);
 function volumeOf(m) {
   let v = 0;
-  const P = m.positions, I = m.indices;
-  for (let t = 0; t < I.length; t += 3) {
-    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
-    v += (P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c])) / 6;
+  const P2 = m.positions, I2 = m.indices;
+  for (let t = 0; t < I2.length; t += 3) {
+    const a = I2[t] * 3, b = I2[t + 1] * 3, c = I2[t + 2] * 3;
+    v += (P2[a] * (P2[b + 1] * P2[c + 2] - P2[b + 2] * P2[c + 1]) - P2[a + 1] * (P2[b] * P2[c + 2] - P2[b + 2] * P2[c]) + P2[a + 2] * (P2[b] * P2[c + 1] - P2[b + 1] * P2[c])) / 6;
   }
   return v;
 }
 function isWatertight(m) {
+  let ext = 0;
+  {
+    const p = m.positions;
+    let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < p.length; i += 3) for (let a = 0; a < 3; a++) {
+      lo[a] = Math.min(lo[a], p[i + a]);
+      hi[a] = Math.max(hi[a], p[i + a]);
+    }
+    ext = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1;
+  }
+  const q = 1 / (ext * 1e-6);
   const key = (i) => {
     const p = m.positions;
-    return Math.round(p[i * 3] * 1e4) + "," + Math.round(p[i * 3 + 1] * 1e4) + "," + Math.round(p[i * 3 + 2] * 1e4);
+    return Math.round(p[i * 3] * q) + "," + Math.round(p[i * 3 + 1] * q) + "," + Math.round(p[i * 3 + 2] * q);
   };
   const ids = /* @__PURE__ */ new Map(), id = (i) => {
     const k = key(i);
@@ -972,7 +1259,7 @@ function gridFromMesh(positions, indices, opts = {}) {
   return { min, cell, dims, data, open: !wt };
 }
 function fieldFromGrid(g) {
-  const [nx, ny, nz] = g.dims, D = g.data, c = g.cell, [ox, oy, oz] = g.min;
+  const [nx, ny, nz] = g.dims, D2 = g.data, c = g.cell, [ox, oy, oz] = g.min;
   return (x, y, z) => {
     let fx = (x - ox) / c, fy = (y - oy) / c, fz = (z - oz) / c, out = 0;
     const cl = (v2, n) => {
@@ -989,7 +1276,7 @@ function fieldFromGrid(g) {
     fx = cl(fx, nx);
     fy = cl(fy, ny);
     fz = cl(fz, nz);
-    const ix = Math.min(nx - 2, Math.floor(fx)), iy = Math.min(ny - 2, Math.floor(fy)), iz = Math.min(nz - 2, Math.floor(fz)), tx = fx - ix, ty = fy - iy, tz = fz - iz, s = (i, j, k) => D[ix + i + nx * (iy + j + ny * (iz + k))];
+    const ix = Math.min(nx - 2, Math.floor(fx)), iy = Math.min(ny - 2, Math.floor(fy)), iz = Math.min(nz - 2, Math.floor(fz)), tx = fx - ix, ty = fy - iy, tz = fz - iz, s = (i, j, k) => D2[ix + i + nx * (iy + j + ny * (iz + k))];
     const L = (a, b, t) => a + (b - a) * t;
     const v = L(L(L(s(0, 0, 0), s(1, 0, 0), tx), L(s(0, 1, 0), s(1, 1, 0), tx), ty), L(L(s(0, 0, 1), s(1, 0, 1), tx), L(s(0, 1, 1), s(1, 1, 1), tx), ty), tz);
     return out ? v + Math.sqrt(out) : v;
@@ -1128,9 +1415,17 @@ function editRecipe(recipe, edits) {
   });
   return normalize(rec);
 }
+var carvedPath = (tree, path) => {
+  let n = tree;
+  for (const i of path) {
+    if (n.t === "subtract" && i > 0) return true;
+    n = n.children[i];
+  }
+  return false;
+};
 function analyze(recipe, over = {}) {
   const rec = normalize(recipe), res = Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(over.res || rec.res)));
-  const b = boundsOf(rec), warnings = [], parts = [];
+  const b = boundsOf(rec), warnings = [], parts = [], thin = [];
   const cell = b ? Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / res : 0;
   walkNodes(rec.tree).forEach(({ path, node: n, parent }) => {
     const nm = label(n, path);
@@ -1143,7 +1438,7 @@ function analyze(recipe, over = {}) {
       parts.push({ path: pathStr(path), name: n.name || null, t: n.t, bounds: nb ? nb.map((v) => +v.toFixed(4)) : null });
       if (n.hidden) return;
       const small = n.t === "sphere" ? n.r * 2 : n.t === "torus" ? n.r * 2 : n.t === "plane" ? Infinity : Math.min(...n.size || [n.r * 2 || 1, n.r * 2 || 1, n.h || 1]) * (n.scale ? Math.min(...n.scale) : 1);
-      if (cell && small < cell * 1.2) warnings.push(`\u201C${nm}\u201D is thinner than one cell (${(small * 100).toFixed(1)} cm vs ${(cell * 100).toFixed(1)} cm). It may vanish or look ragged: raise res, or make it bigger.`);
+      if (cell && small < cell * 1.2 && !carvedPath(rec.tree, path)) thin.push({ nm, small });
       if (n.noise && n.noise.amp > cell * 2) warnings.push(`\u201C${nm}\u201D has roughness ${n.noise.amp} above two cells (${(cell * 2).toFixed(3)}). Raise res or lower the roughness size, or it will look spiky.`);
     } else if (n.k && n.children.length > 1 && cell) {
       let sm = Infinity, who = "";
@@ -1166,9 +1461,18 @@ function analyze(recipe, over = {}) {
     if (n.hidden) warnings.push(`\u201C${nm}\u201D is hidden, so it adds nothing to the bake.`);
     if (n.t === "subtract" && parent === null && n.children.length < 2) warnings.push("The root subtract has nothing to cut with. Add a second part.");
   });
+  if (thin.length) {
+    const named = thin.filter((t) => !/^[a-z]+ [\d.]+$/.test(t.nm)), ex = (named.length ? named : thin).slice(0, 3).map((t) => "\u201C" + t.nm + "\u201D").join(", "), sm = Math.min(...thin.map((t) => t.small));
+    warnings.unshift(`${thin.length} part${thin.length > 1 ? "s are" : " is"} thinner than one cell (${(cell * 100).toFixed(2)} cm; the thinnest is ${(sm * 100).toFixed(2)} cm), e.g. ${ex}. They may look ragged or vanish: raise res (now ${res}), or turn on auto detail with {auto:true}.`);
+  }
   if (!b) warnings.push("Nothing solid to bake yet (everything is hidden, or the first part of a subtract is missing).");
   const size = b ? [b[3] - b[0], b[4] - b[1], b[5] - b[2]].map((v) => +v.toFixed(4)) : null;
   if (b && cell && Math.min(...size) < cell * 4 && Math.min(...size) > 0) warnings.push(`The whole shape is only ${(Math.min(...size) * 100).toFixed(1)} cm across one side, about ${Math.round(Math.min(...size) / cell)} cells. Raise res (now ${res}) for a smooth result.`);
+  if (warnings.length > 8) {
+    const more = warnings.length - 8;
+    warnings.length = 8;
+    warnings.push(`\u2026and ${more} more.`);
+  }
   return { nodes: parts.length, res, cell: +cell.toFixed(5), bounds: b ? b.map((v) => +v.toFixed(4)) : null, size, parts, warnings };
 }
 function pickPart(recipe, compileFn, origin, dir, maxT = 40) {
@@ -1195,7 +1499,7 @@ function pickPart(recipe, compileFn, origin, dir, maxT = 40) {
   return best ? { path: best.path, name: nodeAtPath(rec.tree, best.path).name || null, point: p, t } : null;
 }
 function leafField(rec, path) {
-  const XF = ["pos", "rot", "scale", "twist", "bend", "shell", "noise", "mirror"];
+  const XF2 = ["pos", "rot", "scale", "twist", "bend", "shell", "noise", "mirror"];
   const chain = [];
   let n = rec.tree;
   chain.push(n);
@@ -1208,7 +1512,7 @@ function leafField(rec, path) {
   delete cur.hidden;
   for (let i = chain.length - 2; i >= 0; i--) {
     const a = chain[i], w = { t: "union", k: 0, children: [cur] };
-    XF.forEach((k) => {
+    XF2.forEach((k) => {
       if (a[k] != null) w[k] = a[k];
     });
     cur = w;
@@ -1219,7 +1523,9 @@ export {
   HELPERS,
   LIMITS,
   LimitError,
+  MATERIALS,
   OPS,
+  PARTS,
   PRIMS,
   STARTER,
   SdfError,
@@ -1230,9 +1536,11 @@ export {
   colliderBoxes,
   combineFields,
   compile,
+  describeParts,
   editRecipe,
   eulerMatrix,
   evalAt,
+  expandNode,
   fieldFromGrid,
   glslMap,
   gradient,

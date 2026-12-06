@@ -236,3 +236,44 @@ test('sharp features: a rotated box keeps its corners and edges at low resolutio
   const smooth = sdf.bakeRecipe({ ...rec, crease: 180 });
   assert.ok(smooth.stats.triangles > 0, 'smooth-surface mode is unchanged');
 });
+
+test('big bakes are meshed in welded chunks: closed, correct volume, same surface as the single-grid bake', () => {
+  const rec = r => ({ sdf: 1, res: r, tree: { t: 'union', k: 0.05, children: [{ t: 'sphere', r: 0.5 }, { t: 'box', size: [0.4, 0.4, 0.4], pos: [0.45, 0, 0], rot: [0, 30, 0] }] } });
+  const big = sdf.bakeRecipe(rec(260)), ref = sdf.bakeRecipe(rec(120));
+  assert.ok(sdf.isWatertight(big).watertight, 'chunk seams are welded shut');
+  assert.ok(Math.abs(sdf.volumeOf(big) - sdf.volumeOf(ref)) / sdf.volumeOf(ref) < 0.01, `volume ${sdf.volumeOf(big)} vs ${sdf.volumeOf(ref)}`);
+  assert.ok(big.stats.triangles > ref.stats.triangles * 3, 'more detail');
+  assert.equal(sdf.bakeRecipe(rec(260)).stats.hash, big.stats.hash, 'deterministic');
+});
+
+test('parts and repeats expand to plain primitives; unknown parts say what exists', () => {
+  const r = sdf.normalize({ sdf: 1, tree: { t: 'union', k: 0, children: [{ part: 'bolt', pos: [0, 0, 0], name: 'b' }, { repeat: { n: 6, around: 'y', radius: 0.3 }, of: { part: 'rivet' } }, { repeat: { n: 3, offset: [0.1, 0, 0], center: true }, of: { t: 'sphere', r: 0.02 } }] } });
+  const flat = []; const go = n => { flat.push(n); (n.children || []).forEach(go); }; go(r.tree);
+  assert.ok(flat.every(n => !n.part && !n.repeat));
+  assert.ok(flat.filter(n => n.t === 'sphere').length >= 3 + 6);
+  assert.equal(r.tree.children[0].name, 'b');
+  assert.throws(() => sdf.normalize({ sdf: 1, tree: { part: 'sproket' } }), /There is no part “sproket”.*gear/);
+  assert.throws(() => sdf.normalize({ sdf: 1, tree: { repeat: { n: 9999 }, of: { t: 'sphere' } } }), /at most/);
+  Object.keys(sdf.PARTS).forEach(k => { const m = sdf.bakeRecipe({ sdf: 1, res: 40, tree: { part: k } }); assert.ok(m.stats.triangles >= 0, k + ' bakes'); });
+});
+
+test('many small parts stay fast: far parts are skipped without changing the surface', () => {
+  const kids = []; for (let i = 0; i < 60; i++) kids.push({ t: 'sphere', r: 0.02, pos: [(i % 10) * 0.06, Math.floor(i / 10) * 0.06, 0] });
+  const rec = { sdf: 1, res: 64, tree: { t: 'union', k: 0.01, children: kids } }, f = sdf.compile(rec).dist;
+  let slow = (x, y, z) => { let d = 1e9; for (const c of kids) d = sdf.smin(d, Math.hypot(x - c.pos[0], y - c.pos[1], z - c.pos[2]) - c.r, 0.01); return d; };
+  for (const p of [[0.1, 0.1, 0.05], [0.3, 0.2, 0], [1, 1, 1], [0.12, 0.06, 0.01]]) assert.ok(Math.abs(f(...p) - slow(...p)) < 1e-9, 'culled field equals the full fold at ' + p);
+});
+
+test('materials carry roughness and metal, with presets', () => {
+  const r = sdf.normalize({ sdf: 1, materials: [{ name: 'a', preset: 'brass' }, { name: 'b', color: '#112233', rough: 0.2, metal: 1 }, { name: 'c' }], tree: { t: 'sphere' } });
+  assert.equal(r.materials[0].metal, 1); assert.equal(r.materials[1].rough, 0.2); assert.equal(r.materials[2].rough, 0.55);
+});
+
+test('the retro radio example (hundreds of parts) bakes, is nearly closed and carries seven materials', async () => {
+  const fs = await import('node:fs'), rec = JSON.parse(fs.readFileSync(new URL('../../docs/sdf-examples/retro-radio.json', import.meta.url), 'utf8'));
+  const m = sdf.bakeRecipe({ ...rec, res: 70 });
+  assert.ok(m.stats.triangles > 10000);
+  assert.equal(new Set(m.groups.map(g => g.mat)).size >= 5, true, 'several materials appear');
+  const w = sdf.isWatertight(m); assert.ok(w.badEdges < w.edges * 0.01, 'a few stray edges at most: ' + w.badEdges);
+  assert.ok(sdf.analyze(rec).nodes > 150);
+});

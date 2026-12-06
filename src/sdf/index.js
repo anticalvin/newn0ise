@@ -7,3 +7,4 @@ export { glslMap, shaderChunk, previewShaders, HELPERS } from './glsl.js';
 export { fieldFromGrid, gridFromMesh, combineFields } from './grid.js';
 export { STARTER } from './presets.js';
 export { walkNodes, resolve, pathStr, outline, editRecipe, analyze, pickPart, leafField } from './tools.js';
+export { PARTS, MATERIALS, describeParts, expandNode } from './parts.js';
