@@ -1,5 +1,5 @@
 /* First-person walk mode for the 3D page. Move with WASD or the on-screen stick, look with the mouse (click to capture) or by dragging
-   on the right half of a touch screen. Space jumps, Shift runs, Esc leaves. Collision is against the bounding boxes of the
+   on the right half of a touch screen. Space jumps, Shift runs, R returns to the start, Esc leaves. Collision is against the bounding boxes of the
    visible objects: low boxes are steps you can climb, tall ones are walls you slide along. The floor is y = 0. */
 export function createWalk(c){
   const {THREE,camera,controls,canvas,S,holderBox,sheet,onExit}=c;
@@ -20,11 +20,13 @@ export function createWalk(c){
     ui.querySelector('#walkJump').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
     ui.querySelector('#walkJump').addEventListener('pointerup',()=>{st.cut=true;});
   }
+  const clearKeys=()=>{st.keys.clear();st.jx=st.jy=0;};
   const jump=()=>{if(st.noJump)return;st.buf=.14;};
   function onKey(e){
     if(!st.on)return;
     if(e.type==='keydown'){
       if(e.code==='Escape'){exit();return;}
+      if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){respawn();return;}
       st.keys.add(e.code);if(e.code==='Space'){if(!e.repeat)jump();e.preventDefault();}
     }else{st.keys.delete(e.code);if(e.code==='Space')st.cut=true;}
   }
@@ -49,6 +51,20 @@ export function createWalk(c){
     if(e.pointerId===joyId){joyId=null;st.jx=st.jy=0;const s=ui.querySelector('#walkStick');s.hidden=true;}
     if(e.pointerId===lookId){lookId=null;}
   }
+  const inside=(b,x,z)=>x>b.min.x-R&&x<b.max.x+R&&z>b.min.z-R&&z<b.max.z+R;
+  /* spawned (or dropped) inside something solid: push out along the shortest way, so no axis move is blocked forever */
+  function unstick(){
+    const p=st.pos;let moved=false;
+    for(let i=0;i<6;i++){
+      let hit=null;
+      for(const b of st.boxes){if(b.max.y-b.min.y<.05||p.y+STEP>=b.max.y||p.y+H<=b.min.y)continue;if(inside(b,p.x,p.z)){hit=b;break;}}
+      if(!hit)break;
+      const o=[[hit.min.x-R-p.x-.02,'x'],[hit.max.x+R-p.x+.02,'x'],[hit.min.z-R-p.z-.02,'z'],[hit.max.z+R-p.z+.02,'z']].sort((a,b)=>Math.abs(a[0])-Math.abs(b[0]))[0];
+      p[o[1]]+=o[0];moved=true;
+    }
+    return moved;
+  }
+  function respawn(){if(!st.on||!st.spawn)return;st.pos.copy(st.spawn);st.vy=0;st.cvx=st.cvz=0;st.climb=false;unstick();c.bump();}
   function enter(opts={}){
     if(st.on)return;if(!ui)build();
     st.saved={p:camera.position.clone(),t:controls.target.clone(),idx:sheet.idx,fov:camera.fov};
@@ -58,18 +74,18 @@ export function createWalk(c){
     if(S.rest&&c.leaveRest)c.leaveRest();
     if(c.tcDetach)c.tcDetach();
     st.cvx=st.cvz=0;st.coy=0;st.buf=0;TP.cp=null;TP.sy=(opts.pos||[0,0,0])[1]||0;TP.dc=TP.dist;TP.fov=0;st.third=!!opts.third;st.noJump=!!opts.noJump;TP.obj=opts.player||null;TP.rig=opts.rig||null;TP.done=false;TP.face=st.yaw;if(st.third){st.pitch=-.22;st.yaw=Math.PI*0+(opts.camYaw||0);}
-    refreshBoxes();st.on=true;
+    refreshBoxes();unstick();st.spawn=st.pos.clone();st.on=true;st.idle=0;
     const coarse=matchMedia('(pointer:coarse)').matches;
-    ui.querySelector('#walkHint').textContent=st.third?(coarse?'Left thumb runs, right thumb turns the camera':'WASD run · drag to turn the camera · Space jump · Shift sprint · Esc back to editing'):coarse?'Left thumb moves, right thumb looks':'WASD move · mouse look (click first) · Space jump · Shift run · Esc leave';
+    ui.querySelector('#walkHint').textContent=st.third?(coarse?'Left thumb runs, right thumb turns the camera':'WASD run · drag to turn the camera · Space jump · Shift sprint · R restart · Esc back to editing'):coarse?'Left thumb moves, right thumb looks':'WASD move · mouse look (click first) · Space jump · Shift run · R restart · Esc leave';
     ui.querySelector('#walkJump').style.display=coarse&&!st.noJump?'block':'none';
-    addEventListener('keydown',onKey);addEventListener('keyup',onKey);document.addEventListener('mousemove',onMouse);
+    addEventListener('keydown',onKey);addEventListener('keyup',onKey);addEventListener('blur',clearKeys);document.addEventListener('mousemove',onMouse);
     canvas.addEventListener('pointerdown',down);addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
     c.bump();
   }
   function exit(){
     if(!st.on)return;hook=null;st.hold=false;st.eyeO=null;st.on=false;S.walk=false;if(st.third&&TP.rig)TP.rig.set(0,0,0);if(st.saved&&st.saved.fov){camera.fov=st.saved.fov;camera.updateProjectionMatrix();}st.third=false;delete document.body.dataset.walk;
     if(document.pointerLockElement===canvas)document.exitPointerLock();
-    removeEventListener('keydown',onKey);removeEventListener('keyup',onKey);document.removeEventListener('mousemove',onMouse);
+    removeEventListener('keydown',onKey);removeEventListener('keyup',onKey);removeEventListener('blur',clearKeys);document.removeEventListener('mousemove',onMouse);
     canvas.removeEventListener('pointerdown',down);removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
     st.keys.clear();st.jx=st.jy=0;joyId=lookId=null;
     camera.rotation.order='XYZ';camera.position.copy(st.saved.p);controls.target.copy(st.saved.t);controls.enabled=true;controls.update();
@@ -103,10 +119,15 @@ export function createWalk(c){
       for(const b of st.boxes){
         if(b.max.y-b.min.y<.05)continue;
         if(p.y+STEP>=b.max.y||p.y+H<=b.min.y)continue; // can step onto it, or it is above your head
-        if(p.x>b.min.x-R&&p.x<b.max.x+R&&p.z>b.min.z-R&&p.z<b.max.z+R){p[ax]=old;if(b.climb&&Math.abs(fz)>.1)hitClimb=true;break;}
+        if(p.x>b.min.x-R&&p.x<b.max.x+R&&p.z>b.min.z-R&&p.z<b.max.z+R){
+          if(inside(b,ax==='x'?old:p.x,ax==='z'?old:p.z)&&Math.abs(nx-(b.min[ax]+b.max[ax])/2)>=Math.abs(old-(b.min[ax]+b.max[ax])/2))continue; // already overlapping this box (spawned in it): let the move that leaves it through
+          p[ax]=old;if(b.climb&&Math.abs(fz)>.1)hitClimb=true;break;}
       }
     }
     if(hitClimb){st.climb=true;st.cdir=fz<0?1:-1;st.ground=false;st.vy=0;}else st.climb=false;
+    /* watchdog: pushing hard for a second with no progress means we are wedged (a corner, a bad spawn): nudge out of anything we overlap */
+    if(m>.3&&Math.hypot(p.x-(st.lx??p.x),p.z-(st.lz??p.z))<.002&&!st.climb&&!hook){st.idle+=dt;if(st.idle>.8){unstick();st.idle=0;}}else st.idle=0;
+    st.lx=p.x;st.lz=p.z;
     if(hook)hook(p,st);
     if(st.third&&TP.obj){
       const sp2=Math.hypot(vx,vz),mv=sp2>.05;
