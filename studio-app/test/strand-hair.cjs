@@ -13,11 +13,11 @@ let pass = 0; const ok = (c,m) => { assert.ok(c,m); console.log('PASS '+m); pass
   const built = async () => { await p.waitForTimeout(1200); for (let k = 0; k < 400; k++) { if (await ready()) { await p.waitForTimeout(3500); if (await ready()) return; } else await p.waitForTimeout(1000); } throw new Error('strands never settled'); }; /* builds are sliced across frames and a later hook can restart one: settled = ready twice, 3.5 s apart */
   p.on('pageerror',e => errs.push(String(e))); await p.goto(base+'character.html'); await p.waitForFunction(() => window.__strands,null,{timeout:90000}); await p.waitForTimeout(8000);
   const state = () => p.evaluate(() => { const S = window.__strands; let card = null, brow = null; window.__hum.root.traverse(c => { if (c.userData && c.userData.kind === 'hair') card = c; if (c.userData && c.userData.kind === 'eyebrows') brow = c; });
-    const g = S.hair && S.hair.geometry; return {stats:{...S.stats},hair:!!S.hair,brows:!!S.brows,cardHidden:card?card.visible===false:null,browCardHidden:brow?brow.visible===false:null,skinned:!!(g&&g.attributes.skinIndex&&g.attributes.skinWeight),verts:g?g.attributes.position.count:0}; });
+    const g = S.hair && S.hair.geometry; return {stats:{...S.stats},hair:!!S.hair,brows:!!S.brows,cardHidden:card?(card.visible===false||!!card.userData.ulOrig):null,browCardHidden:brow?brow.visible===false:null,skinned:!!(g&&g.attributes.skinIndex&&g.attributes.skinWeight),verts:g?g.attributes.position.count:0}; });
   for (const id of ['short01','long01','afro01','ponytail01','bob01']) {
     await p.evaluate(async id => { window.__hum.S.hair.style = id; await window.__hum.outfit(); },id); await built();
     const s = await state();
-    ok(s.hair && s.stats.strands > 3000 && s.skinned && s.cardHidden && s.stats.maxWidthMm <= .5,`${id}: ${s.stats.strands} real strands (${Math.round(s.stats.tris/1000)}k triangles, built in ${s.stats.ms} ms), skinned, cards hidden`);
+    ok(s.hair && s.stats.strands > 3000 && s.skinned && s.cardHidden && s.stats.maxWidthMm <= .5,`${id}: ${s.stats.strands} real strands (${Math.round(s.stats.tris/1000)}k triangles, built in ${s.stats.ms} ms), skinned, cards demoted to the dark underlay`);
   }
   let s = await state(); ok(s.brows && s.stats.browsPerSide.every(n => n >= 400 && n <= 600) && s.browCardHidden && s.stats.browMaxWidthMm <= .1,`eyebrows are strands too (${s.stats.browsPerSide} per brow, widest ${s.stats.browMaxWidthMm} mm)`);
   /* strands are individual: every strand is its own ribbon pair, so vertex count = strands * points * 4 and no strand shares vertices */

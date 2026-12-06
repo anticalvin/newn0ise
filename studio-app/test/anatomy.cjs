@@ -53,9 +53,15 @@ let pass = 0; const ok = (c,m) => { assert.ok(c,m); console.log('PASS '+m); pass
   const minorOn = await snap(); await set(`H.S.nude=false`); ok(maxd(minorOn,await snap()).m < 1e-6,'a minor body is identical with the switch on or off'); await set(`H.S.nude=true`);
   await set(`H.S.age=.5`); /* adult, flag still on */
   ok(await p.evaluate(() => window.__hum.isNude(window.__hum.S) === true),'unclothed view is on for an adult when the switch is on');
+  await set(`H.S.detail['genitals/penis-length-decr-incr']=1;H.S.detail['genitals/penis-circ-decr-incr']=1;H.S.detail['genitals/penis-testicles-decr-incr']=1`);
   const adultG = await snap();
   await set(`H.S.nude=false`); const adultOff = await snap();
-  ok(maxd(adultG,adultOff).n > 20,'genital targets act only in the adult unclothed view');
+  const prox = async () => p.evaluate(() => { const g = window.__hum.root.getObjectByName('AdultAnatomy'); if (!g) return null; g.updateMatrixWorld(true); const T = g.position.constructor, bb = new T(), n = []; g.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); n.push(o.name); } }); return {visible:g.visible, parts:n.sort().join(',')}; });
+  await set(`H.S.nude=true;H.S.gender=1;H.S.age=.5`); const pa = await prox(); ok(pa && pa.visible && pa.parts === 'Scrotum,Shaft,Testis.L,Testis.R','adult male unclothed view shows the anatomy proxy (shaft, scrotum, two testes)');
+  await set(`H.S.detail['genitals/penis-length-decr-incr']=-1`); const shortLen = await p.evaluate(() => { const s = window.__hum.root.getObjectByName('Shaft'); s.geometry.computeBoundingBox(); return s.geometry.boundingBox.max.y - s.geometry.boundingBox.min.y; });
+  await set(`H.S.detail['genitals/penis-length-decr-incr']=1`); const longLen = await p.evaluate(() => { const s = window.__hum.root.getObjectByName('Shaft'); s.geometry.computeBoundingBox(); return s.geometry.boundingBox.max.y - s.geometry.boundingBox.min.y; });
+  ok(longLen > shortLen * 1.3 && shortLen > .05 && longLen < .14,`the length slider scales the shaft (${(shortLen*100).toFixed(1)} to ${(longLen*100).toFixed(1)} cm)`);
+  await set(`H.S.nude=false`); const pb = await prox(); ok(pb && !pb.visible,'the proxy is hidden when the unclothed view is off');
   /* clothes: with the switch on nothing is worn, with it off the default tee is back */
   await set(`for(const k of Object.keys(H.S.detail))delete H.S.detail[k];H.S.nude=false;H.S.gender=1;`);
   const worn = () => p.evaluate(() => { const names = []; window.__hum.root.traverse(o => { if (o.isMesh && o.visible !== false && ['Top','Bottom','Suit'].includes(o.name)) names.push(o.name); }); return names; });
