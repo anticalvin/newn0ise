@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
 import { makeNoise, clamp, lerp, smooth, zip, unzip, b64, unb64 } from './util.js';
 
+export const BIOMES = ['city', 'desert', 'highlands'];
 export const N = 256, S = 256, PN = 512, FN = 1024, W = N + 1, BLANK_H = 1.2;
 
 const VHEAD = `uniform sampler2D uHeight; uniform float uN; uniform float uS; varying vec3 vWP; varying vec3 vONorm;
@@ -106,8 +107,9 @@ export class Terrain {
   // ---- generation: island with a west-facing cove, sandy beach, dunes, hills and rocky flanks ----
   // preset 'coast': the COAST_001 island. preset 'blank': a round flat island at BLANK_H with a shore all round, so sculpting down reaches the sea.
   generate(seed, preset = 'coast') {
-    this.seed = seed; this.preset = preset === 'blank' ? 'blank' : 'coast';
+    this.seed = seed; this.preset = BIOMES.includes(preset) ? preset : preset === 'blank' ? 'blank' : 'coast';
     const nz = makeNoise(seed), nz2 = makeNoise(seed + 99);
+    if (BIOMES.includes(this.preset)) { this.biome(this.preset, nz, nz2); return; }
     if (this.preset === 'blank') {
       for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
         /* the blank scene is a round island: a flat top about 70 m across, a sandy shelf, then the sea. It always spawns on land with water all around it. */
@@ -129,6 +131,33 @@ export class Terrain {
       this.h[j * W + i] = hb + hills + dunes;
     }
     this.base.set(this.h); this.paint.fill(0); this.prints.fill(0);
+    this.dirtyH = this.dirtyP = this.dirtyF = true; this.rev++;
+  }
+
+  // ---- biomes (world builder): land out to ~100 m, sea at the rim, a flat clearing round the spawn. Paint: R rock, G grass, B sand. ----
+  biome(kind, nz, nz2) {
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      const x = (i / N - 0.5) * S, z = (j / N - 0.5) * S, wob = 1 + 0.08 * nz.fbm(x * 0.015 + 4, z * 0.015, 2), r = Math.hypot(x, z), e = r / wob, open = smooth(14, 40, r);
+      let h;
+      if (kind === 'city') h = 1.6 + 0.6 * smooth(92, 104, e) * nz.fbm(x * 0.05, z * 0.05, 2);
+      else if (kind === 'desert') {
+        const ridge = 1 - Math.abs(nz.fbm(x * 0.012 + 0.4 * nz2.fbm(x * 0.02, z * 0.02, 2), z * 0.03, 3)), mesa = nz2.fbm(x * 0.009 + 7, z * 0.009, 3);
+        h = 2.2 + open * (5.5 * ridge * ridge + 13 * smooth(0.28, 0.34, mesa) + 2 * smooth(0.34, 0.6, mesa)) + 0.15 * nz.fbm(x * 0.3, z * 0.3, 2);
+      } else {   // highlands: rolling green hills and a ridge of peaks
+        const m = Math.max(0, nz.fbm(x * 0.007, z * 0.007, 5) * 1.25 + 0.25);
+        h = 1.8 + open * (30 * Math.pow(m, 1.6) + 4 * Math.abs(nz2.fbm(x * 0.025, z * 0.025, 3))) + 0.5 * nz.fbm(x * 0.06, z * 0.06, 2);
+      }
+      this.h[j * W + i] = lerp(h, -7, smooth(96, 122, e));
+    }
+    this.base.set(this.h); this.paint.fill(0); this.prints.fill(0);
+    const P = this.paint, n = new THREE.Vector3();
+    for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) {
+      const x = (i / PN - 0.5) * S, z = (j / PN - 0.5) * S, h = this.hAt(x, z), up = this.nAt(x, z, n).y, o = (j * PN + i) * 4;
+      if (h < 1) { P[o + 2] = 255; continue; }
+      if (kind === 'desert') { P[o + 2] = 255; if (h > 9 || up < 0.8) { P[o] = 230; P[o + 2] = 40; } }
+      else if (kind === 'highlands') { if (up < 0.78 || h > 22) P[o] = 220; else P[o + 1] = 255; }
+      else P[o + 1] = 150;
+    }
     this.dirtyH = this.dirtyP = this.dirtyF = true; this.rev++;
   }
 
