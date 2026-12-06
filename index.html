@@ -13,13 +13,21 @@
 <body data-s="intro">
 <canvas id="gl" aria-label="A 3D bedroom with a CRT monitor, posters, a spray-paint wall and a miniature skate park"></canvas>
 <div id="grain"></div>
-<div class="hud" id="brand">n0ise<small id="brandsub">loading room…</small></div>
+<div class="hud" id="brand">n0ise<small id="brandsub">loading room…</small><small id="secrets"></small></div>
 <div class="hud" id="hint"></div>
 <div id="top"><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button><a class="btn" href="hub.html" style="display:inline-flex;align-items:center;text-decoration:none">hub</a></div>
 <div id="dock" role="toolbar" aria-label="Views">
- <button type="button" data-v="room">room</button><button type="button" data-v="wall">wall</button><button type="button" id="bSpray">spray</button><button type="button" data-v="park">park</button><button type="button" id="bPlay">play</button><button type="button" id="bTime">time</button>
+ <button type="button" data-v="room">Room</button><button type="button" data-v="window">Window</button><button type="button" data-v="wall">Spray</button><button type="button" data-v="tv">TV</button><button type="button" id="bRadio">Radio</button><button type="button" data-v="park">Park</button><button type="button" id="bPlay">Skate</button><button type="button" id="bTime">Time</button>
 </div>
 <div class="panel" id="sprayPanel" role="dialog" aria-label="Spray paint"></div>
+<div class="panel" id="radioPanel" role="dialog" aria-label="Boombox"><div class="ph"><b>Boombox</b><span id="rNow">off</span></div><div class="st"></div>
+ <form id="rForm" class="row"><input id="rUrl" type="url" placeholder="Paste a stream or podcast episode link (.mp3)" aria-label="Stream or podcast link"><button type="submit" class="pri">Play</button></form>
+ <div class="row"><label>volume <input type="range" id="rVol" min="0" max="100" value="70" aria-label="Volume"></label><button type="button" id="rOff">Stop</button></div></div>
+<form class="panel" id="tvPanel" role="dialog" aria-label="TV"><div class="ph"><b>TV</b><span>YouTube, Vimeo, Twitch or a direct video link</span></div>
+ <div class="row"><input id="tvUrl" type="url" placeholder="https://youtu.be/…" aria-label="Video link"><button type="submit" class="pri">Play</button></div><p class="err" id="tvErr"></p>
+ <div class="row"><button type="button" id="tvOff">Turn off</button><button type="button" id="tvBack">Back to room</button></div></form>
+<div class="panel" id="inspect" role="dialog" aria-label="Holding"><div class="ph"><b id="insName"></b><span>drag to turn · scroll to zoom</span></div><p id="insDesc"></p><div class="row"><button type="button" id="insUse" class="pri"></button><button type="button" id="insDrop">Put it down</button></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div class="panel" id="time" role="dialog" aria-label="Time of day"><div class="row"><span id="hourL"></span><button type="button" id="hourLive">use my time</button></div><input type="range" id="hourS" min="0" max="23.99" step="0.01" aria-label="Hour of day"></div>
 <div class="hud" id="score" style="opacity:0"></div>
 <div id="touch"><div id="stick"><i></i></div><div id="acts"><button class="btn" id="aOllie" type="button">ollie</button><button class="btn" id="aFlip" type="button">flip</button><button class="btn" id="aShove" type="button">shove</button><button class="btn" id="aMan" type="button">manual</button><button class="btn" id="aPush" type="button" style="grid-column:span 2;border-radius:34px">push</button></div></div>
@@ -34,8 +42,22 @@
  <div id="sitebar"><div class="g"><button class="btn" id="btnRoom" type="button">⏻ room</button><button class="btn" id="btnHome" type="button">⌂ desktop</button><span id="apptitle" class="t">desktop</span></div>
   <div class="g"><button class="btn" id="btnTab" type="button" title="Open in a new tab">↗</button><button class="btn" id="btnFull" type="button" aria-pressed="false">fit</button><button class="btn" id="btnCrt" type="button" aria-pressed="true">CRT on</button></div></div>
 </div>
-<div id="splash"><h1>n0ise</h1><p id="load">loading room…</p><div id="bar"><i></i></div><p class="go">[ tap to enter ]</p></div>
+<div id="splash">
+ <div class="s-top"><span class="s-mark">n0ise</span><span class="s-tag">home · v3</span><span class="s-time" id="sTime"></span></div>
+ <div class="s-main">
+  <p class="s-kicker">Chapter one</p>
+  <h1>The room</h1>
+  <p class="s-lede">A bedroom three floors above the street. The monitor opens every n0ise app. Paint the bricks, put a record on, pick things up, and look for what's hidden.</p>
+  <div class="s-cta"><button type="button" id="sEnter" class="s-pri">Enter the room</button><button type="button" id="sApps" class="s-sec">Skip to the apps <span aria-hidden="true">→</span></button></div>
+  <div class="s-opts">
+   <div class="s-seg" id="sQual" role="group" aria-label="Graphics"><span>Graphics</span><button type="button" data-q="low">Fast</button><button type="button" data-q="high">High</button></div>
+   <button type="button" id="sSound" class="s-tog" aria-pressed="true">Sound on</button>
+   <label class="s-chk"><input type="checkbox" id="sRemember"> Remember my choice</label>
+  </div>
+ </div>
+ <div class="s-foot"><div id="bar"><i></i></div><p id="load">loading room…</p><p class="s-keys">Headphones recommended · Esc goes back · everything is clickable</p></div>
+</div>
 <noscript><p style="position:fixed;inset:0;background:#000;color:#fff;padding:2rem;z-index:99">n0ise needs JavaScript. <a href="hub.html" style="color:#c6ff00">Open the hub</a>.</p></noscript>
-<script type="module" src="assets/room.js?v=76ee27cd"></script>
+<script type="module" src="assets/room.js?v=86168c2a"></script>
 </body>
 </html>

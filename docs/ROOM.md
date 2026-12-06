@@ -13,4 +13,15 @@
 | Poster swap (click a poster, saved locally) | Working |
 | Spray wall (colours, size, drips, undo, clear, saved as replayable strokes) | Working |
 | Skate diorama: ollie, kickflip, shove-it, manuals, push/brake, rails and ledges grinds, ramps, camera follow, keyboard, gamepad, touch | Working (Approximated: custom kinematic controller, not Rapier; skater is a low-poly figure; no bowl/vert) |
-| Engine post effects on the monitor, Rapier skater, more park pieces, bail ragdoll, shared leaderboard | Planned |
+| Start screen: enter the room or skip to the apps (hub), graphics Fast/High, sound, remember my choice (`n0ise-entry`, `?room` overrides) | Working |
+| Lighting v3: image-based light captured from the room itself (refreshed as the hour changes), GTAO ambient occlusion (High), soft shadows, blinds cast slat shadows, lens grade (vignette, edge fringe, grain) | Working |
+| Outside: physical sky with clouds (three Sky), stars and moon at night, a 3D street three floors down (road, cars driving, street lamps, trees, buildings with lit windows, skyline), Window view | Working |
+| Materials: oak plank floor, plaster walls, brick spray wall with wheat-paste posters, woven rug | Working |
+| Spray v2: soft aerosol build-up, overspray, pooling drips, flow and cap size, 3D can with mist | Working |
+| Pick up and inspect (spray cans, skateboard, mug, cassette, polaroid), drawer, lift keyboard, light switch + ceiling light, blacklight, blinds | Working |
+| Secrets (5, saved locally) and typing n0ise | Working |
+| Boombox: n0ise FM (generative, offline), SomaFM stations, NTS, BBC World Service, any stream or podcast link | Working (streams need network) |
+| Wall TV: YouTube, Vimeo, Twitch or direct video, as a CSS3D iframe in the room | Working (some videos block embedding) |
+| Ambience: room tone, city, passing cars (panned), birds by day, crickets at night, clock, CRT whine | Working |
+| Monitor apps render at a larger virtual size and without the SVG chroma filter (it froze WebGL apps like Effects) | Working |
+| Rapier skater, more park pieces, bail ragdoll, shared leaderboard | Planned |
