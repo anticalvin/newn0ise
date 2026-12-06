@@ -2,128 +2,40 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#171615">
-<title>n0ise</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>n0ise — the room</title>
+<meta name="description" content="n0ise lives in a late-night bedroom. Click the monitor to open Camera, Studio, Effects, Lab, 3D and Character.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="ui/ui.css">
-<style>
-:root{--bg:#131211;--ink:#ede8df;--mute:#aeaaa4;--acc:#e9dfcb;--d:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--m:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--m);overflow:hidden}
-body{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top,0)}
-header{flex:none;display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px 10px;border-bottom:1px solid #ffffff16;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
-.mark{font:500 clamp(22px,6vw,26px)/1 var(--d);letter-spacing:.015em;text-transform:none}
-header .hr{display:flex;align-items:center;gap:12px}
-.mark b{color:var(--acc)}
-header span{color:var(--mute)}
-main{flex:1;min-height:0;display:flex;flex-direction:column}
-.door{position:relative;flex:1 1 0;min-height:0;display:block;color:inherit;text-decoration:none;overflow:hidden;border-bottom:1px solid #ffffff16;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1),background .12s,color .12s;outline:0}
-.door:last-child{border-bottom:0}
-.door canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.55;transition:opacity .2s}
-.door .t{position:absolute;left:16px;right:16px;bottom:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none}
-.door h2{font:600 100px/.82 var(--d);letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap;mix-blend-mode:difference;color:#fff}
-.door .n{position:absolute;top:10px;left:16px;font-size:11px;letter-spacing:.16em;color:var(--mute);mix-blend-mode:difference}
-.door .d{position:absolute;top:8px;right:12px;max-width:52%;text-align:right;font-size:11px;line-height:1.35;letter-spacing:.03em;color:var(--ink);background:var(--bg);padding:4px 6px}
-.door .go{flex:none;align-self:flex-end;width:44px;height:44px;border:1px solid currentColor;display:grid;place-items:center;font-size:20px;mix-blend-mode:difference;color:#fff;transition:transform .2s}
-.door:hover canvas,.door:focus-visible canvas{opacity:1}
-.door:hover .go,.door:focus-visible .go{transform:translateX(4px)}
-.door:focus-visible{box-shadow:inset 0 0 0 3px var(--acc)}
-.door:active{background:var(--acc)}
-.tick{position:absolute;right:16px;bottom:62px;width:10px;height:10px;background:var(--acc);display:none}
-.door.rec .tick{display:block;animation:blink 1s steps(2) infinite}
-@keyframes blink{50%{opacity:0}}
-footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px 16px calc(9px + env(safe-area-inset-bottom,0));font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);border-top:1px solid #ffffff16}
-@media (min-width:820px){
-  main{flex-direction:row}
-  .door{border-bottom:0;border-right:1px solid #ffffff16}.door:last-child{border-right:0}
-  .door h2{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
-  .door .t{left:16px;right:16px;bottom:16px}
-  main:hover .door{flex-grow:.7}main .door:hover,main .door:focus-visible{flex-grow:2.2}
-}
-@media (prefers-reduced-motion:reduce){.door,.door .go{transition:none}.door.rec .tick{animation:none}}
-.nodeed{color:inherit;text-decoration:none;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;padding:12px 8px}.nodeed:hover{opacity:1}</style>
-<script src="touch-guard.js"></script></head>
-<body>
-<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></symbol><symbol id="i-nodes" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 6C13 6 11 12 16.8 12M7.2 18C13 18 11 12 16.8 12"/></symbol></defs></svg>
-<header><div class="mark">n0ise</div><div class="hr"><span>choose a tool</span><a class="round" id="nodes-link" href="nodes.html" aria-label="Node editor" title="Node editor"><svg><use href="#i-nodes"/></svg></a><a class="round" id="studio-link" href="studio-app.html" aria-label="Studio" title="Studio"><svg><use href="#i-cube"/></svg></a></div></header>
-<main>
-  <a class="door rec" href="effects.html?cam=1" id="d1"><canvas></canvas><span class="n">01</span><span class="d">Pick a camera body. Shoot photo or video through it.</span><i class="tick"></i><div class="t"><h2>Camera</h2><span class="go">→</span></div></a>
-  <a class="door" href="studio-app.html" id="d6"><canvas></canvas><span class="n">02</span><span class="d">Compose layers, draw vectors and wire effects in a graph.</span><div class="t"><h2>Studio</h2><span class="go">→</span></div></a>
-  <a class="door" href="effects.html" id="d2"><canvas></canvas><span class="n">03</span><span class="d">Layer CRT, dither, glitch and print looks on any picture.</span><div class="t"><h2>Effects</h2><span class="go">→</span></div></a>
-  <a class="door" href="lab.html" id="d5"><canvas></canvas><span class="n">04</span><span class="d">Write a p5 sketch. Tune it live, then send it to Effects.</span><div class="t"><h2>Lab</h2><span class="go">→</span></div></a>
-  <a class="door" href="studio.html" id="d3"><canvas></canvas><span class="n">05</span><span class="d">Build, sculpt, paint materials, draw in 3D, scan, or open a world in Core.</span><div class="t"><h2>3D</h2><span class="go">→</span></div></a>
-</main>
-<footer><span>Runs in your browser</span><span>Nothing is uploaded</span></footer>
-<script>
-/* fit every word to its door: widest size that stays inside, so nothing is clipped at any screen size */
-const fit=()=>document.querySelectorAll('.door').forEach(d=>{
-  const h=d.querySelector('h2'),r=d.getBoundingClientRect(),vert=getComputedStyle(h).writingMode.startsWith('vertical');
-  h.style.fontSize='100px';const b=h.getBoundingClientRect();
-  const aw=r.width-32-(vert?44+14:60),ah=vert?r.height-84:r.height*.66;
-  const k=Math.min(aw/b.width,ah/b.height);h.style.fontSize=Math.max(24,Math.floor(100*k))+'px';
-});
-addEventListener('resize',fit);document.fonts&&document.fonts.ready.then(fit);fit();
-document.querySelector('main').addEventListener('transitionend',fit,true);
-/* five tiny pixel animations, one per door. Low resolution, ink on black, pointer-reactive. */
-const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const INK=[242,239,232],ACC=[255,90,31];
-const B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-function setup(door,draw){
-  const c=door.querySelector('canvas'),g=c.getContext('2d');let W=0,H=0,img,px=.5,py=.5,hot=0;
-  const fit=()=>{const r=door.getBoundingClientRect(),s=Math.max(2,Math.round(Math.max(r.width,r.height)/180));W=Math.max(8,Math.round(r.width/s));H=Math.max(8,Math.round(r.height/s));c.width=W;c.height=H;img=g.createImageData(W,H);};
-  fit();new ResizeObserver(fit).observe(door);
-  door.addEventListener('pointermove',e=>{const r=door.getBoundingClientRect();px=(e.clientX-r.left)/r.width;py=(e.clientY-r.top)/r.height;});
-  door.addEventListener('pointerenter',()=>hot=1);door.addEventListener('pointerleave',()=>hot=0);
-  let vis=true;new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(door);
-  const put=(x,y,k,col)=>{if(x<0||y<0||x>=W||y>=H)return;const i=(y*W+x)*4;img.data[i]=col[0];img.data[i+1]=col[1];img.data[i+2]=col[2];img.data[i+3]=k;};
-  let t=0;const tick=()=>{if(vis){t+=reduce?0:.016;img.data.fill(0);draw({W,H,t,px,py,hot,put,col:hot?ACC:INK});g.putImageData(img,0,0);}requestAnimationFrame(tick);};tick();
-}
-/* camera: a dithered lens that breathes, with viewfinder corners */
-setup(d1,({W,H,t,px,py,put,col})=>{
-  const cx=W*(.5+(px-.5)*.25),cy=H*(.45+(py-.5)*.25),R=Math.min(W,H)*(.3+Math.sin(t*1.4)*.025);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.hypot(x-cx,(y-cy)),k=d<R?1-d/R:0,ring=Math.abs(d-R*1.25)<.7?.8:0,v=Math.max(k*k,ring);if(v*16>B4[(y&3)*4+(x&3)]+.5)put(x,y,255,col);}
-  const L=Math.max(3,Math.round(Math.min(W,H)*.1));
-  for(let i=0;i<L;i++)for(const [x,y] of [[3+i,3],[3,3+i],[W-4-i,3],[W-4,3+i],[3+i,H-4],[3,H-4-i],[W-4-i,H-4],[W-4,H-4-i]])put(x,y,255,col);
-});
-/* effects: scanlines and tearing slices */
-setup(d2,({W,H,t,py,hot,put,col})=>{
-  for(let y=0;y<H;y++){
-    const band=Math.floor(y/Math.max(2,H/18)),r=Math.sin(band*12.9898+Math.floor(t*3)*78.233)*43758.5453,sh=Math.round(((r-Math.floor(r))-.5)*W*(.12+hot*.3));
-    if(y%2)continue;
-    for(let x=0;x<W;x++){const u=((x+sh)%W+W)%W,v=Math.sin(u*.21+y*.05+t*2)*.5+.5;if(v*16>B4[(y&3)*4+(x&3)]+3)put(x,y,200,col);}
-  }
-  const sy=Math.floor((py+.0)*H);for(let x=0;x<W;x++)put(x,sy,255,ACC);
-});
-/* 3d: a turning wire cube made of dots */
-setup(d3,({W,H,t,px,py,put,col})=>{
-  const a=t*.7+(px-.5)*2,b=.5+(py-.5),s=Math.min(W,H)*.2,cx=W*.5,cy=H*.45,V=[];
-  for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1]){let X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a),Y=y*Math.cos(b)-Z*Math.sin(b);Z=y*Math.sin(b)+Z*Math.cos(b);const f=2.6/(2.6+Z*.5);V.push([cx+X*s*f,cy+Y*s*f,x,y,z]);}
-  for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const p=V[i],q=V[j],d=(p[2]!==q[2])+(p[3]!==q[3])+(V[i][4]!==V[j][4]);if(d!==1)continue;
-    const n=Math.round(Math.hypot(p[0]-q[0],p[1]-q[1]));for(let k=0;k<=n;k++){const u=k/n;put(Math.round(p[0]+(q[0]-p[0])*u),Math.round(p[1]+(q[1]-p[1])*u),255,col);}}
-});
-/* studio: stacked layers sliding over each other */
-setup(d6,({W,H,t,px,py,put,col})=>{
-  for(let L=0;L<4;L++){const x0=Math.round(W*(.15+L*.14+Math.sin(t*.4+L)*.03+(px-.5)*.04*L)),y0=Math.round(H*(.2+L*.1)),w=Math.round(W*.4),h=Math.round(H*.45);
-    for(let x=0;x<w;x++){put(x0+x,y0,200-L*40,col);put(x0+x,y0+h,200-L*40,col)}
-    for(let y=0;y<h;y++){put(x0,y0+y,200-L*40,col);put(x0+w,y0+y,200-L*40,col)}}
-});
-/* lab: a flow field of drifting marks that bends toward the pointer */
-{const N=90,P=Array.from({length:N},(_,i)=>[Math.abs(Math.sin(i*12.9898)*43758.5453)%1,Math.abs(Math.sin(i*78.233)*12543.31)%1]);
-setup(d5,({W,H,t,px,py,hot,put,col})=>{
-  for(const p of P){
-    const a=Math.sin(p[0]*6.3+t*.5)*1.7+Math.cos(p[1]*5.1-t*.4)*1.7+Math.atan2(py-p[1],px-p[0])*hot*.6,sp=reduce?0:.004;
-    p[0]=(p[0]+Math.cos(a)*sp+1)%1;p[1]=(p[1]+Math.sin(a)*sp+1)%1;
-    for(let k=0;k<5;k++)put(Math.round(p[0]*W-Math.cos(a)*k),Math.round(p[1]*H-Math.sin(a)*k),255-k*45,col);
-  }
-});}
-const warm=()=>{if(warm.d)return;warm.d=1;const pf=h=>{const l=document.createElement('link');l.rel='prefetch';l.href=h;document.head.appendChild(l);};pf('effects.html');pf('lab.html');pf('ui/ui.css');fetch('effects.html').then(r=>r.text()).then(t=>{const m=t.match(/assets\/index\.js\?v=\w+/);if(m)pf(m[0]);}).catch(()=>{});};
-document.querySelectorAll('.door').forEach(d=>{['pointerenter','pointerdown','touchstart'].forEach(ev=>d.addEventListener(ev,warm,{passive:true,once:true}));
-  d.addEventListener('click',e=>{if(!document.startViewTransition||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;e.preventDefault();const h=d.href;document.startViewTransition(()=>{location.href=h;});});});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script>
-<script type="module" src="assets/gp.js?v=29aa5fe0"></script>
-<script type="module" src="ui/sound.js"></script>
+<link rel="stylesheet" href="ui/room.css">
+</head>
+<body data-s="intro">
+<canvas id="gl" aria-label="A 3D bedroom with a CRT monitor, posters, a spray-paint wall and a miniature skate park"></canvas>
+<div id="grain"></div>
+<div class="hud" id="brand">n0ise<small id="brandsub">loading room…</small></div>
+<div class="hud" id="hint"></div>
+<div id="top"><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button><a class="btn" href="hub.html" style="display:inline-flex;align-items:center;text-decoration:none">hub</a></div>
+<div id="dock" role="toolbar" aria-label="Views">
+ <button type="button" data-v="room">room</button><button type="button" data-v="wall">wall</button><button type="button" id="bSpray">spray</button><button type="button" data-v="park">park</button><button type="button" id="bPlay">play</button><button type="button" id="bTime">time</button>
+</div>
+<div class="panel" id="sprayPanel" role="dialog" aria-label="Spray paint"></div>
+<div class="panel" id="time" role="dialog" aria-label="Time of day"><div class="row"><span id="hourL"></span><button type="button" id="hourLive">use my time</button></div><input type="range" id="hourS" min="0" max="23.99" step="0.01" aria-label="Hour of day"></div>
+<div class="hud" id="score" style="opacity:0"></div>
+<div id="touch"><div id="stick"><i></i></div><div id="acts"><button class="btn" id="aOllie" type="button">ollie</button><button class="btn" id="aFlip" type="button">flip</button><button class="btn" id="aShove" type="button">shove</button><button class="btn" id="aMan" type="button">manual</button><button class="btn" id="aPush" type="button" style="grid-column:span 2;border-radius:34px">push</button></div></div>
+<button class="btn" id="skx" type="button">exit park</button>
+<div id="tip"></div>
+<input type="file" id="file" accept="image/*" hidden>
+<!-- the monitor glass: launcher + the real n0ise apps in an iframe, with CRT layers -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="chroma" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/><feOffset in="r" dx="-.8" result="r2"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/><feOffset in="b" dx=".8" result="b2"/><feBlend in="r2" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b2" mode="screen"/></filter></svg>
+<div id="crt">
+ <div id="tube"><div id="vp"><div id="launcher"></div><iframe id="site" title="n0ise app" allow="camera; microphone; fullscreen; clipboard-write; autoplay; gamepad" referrerpolicy="same-origin"></iframe></div>
+  <div class="fx scan"></div><div class="fx mask"></div><div class="fx roll"></div><div class="fx flk"></div><div class="fx vig"></div><div class="fx fxglass glass"></div></div>
+ <div id="sitebar"><div class="g"><button class="btn" id="btnRoom" type="button">⏻ room</button><button class="btn" id="btnHome" type="button">⌂ desktop</button><span id="apptitle" class="t">desktop</span></div>
+  <div class="g"><button class="btn" id="btnTab" type="button" title="Open in a new tab">↗</button><button class="btn" id="btnFull" type="button" aria-pressed="false">fit</button><button class="btn" id="btnCrt" type="button" aria-pressed="true">CRT on</button></div></div>
+</div>
+<div id="splash"><h1>n0ise</h1><p id="load">loading room…</p><div id="bar"><i></i></div><p class="go">[ tap to enter ]</p></div>
+<noscript><p style="position:fixed;inset:0;background:#000;color:#fff;padding:2rem;z-index:99">n0ise needs JavaScript. <a href="hub.html" style="color:#c6ff00">Open the hub</a>.</p></noscript>
+<script type="module" src="assets/room.js?v=76ee27cd"></script>
 </body>
 </html>
