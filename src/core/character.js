@@ -7,6 +7,7 @@ import { patchStandard } from './glsl.js';
 
 const B = ['body', 'bpos', 'hips', 'spine', 'chest', 'head', 'uaR', 'laR', 'uaL', 'laL', 'thR', 'shR', 'ftR', 'thL', 'shL', 'ftL'];
 const BI = Object.fromEntries(B.map((n, i) => [n, i]));
+export const CHAR_HEIGHT = 1.7, VIS = CHAR_HEIGHT / 1.951;
 const TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU);
 const sstep = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -61,7 +62,7 @@ export class Character {
     this.mats = [jacket, pants, skin, hair, shoe, trim]; this.flash = 0;
     const cap = (r, l, m, sx = 1, sz = 1) => { const x = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 4, 12), m); x.castShadow = true; x.scale.set(sx, 1, sz); return x; };
     const grp = (parent, x, y, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
-    this.root = new THREE.Group(); this.scale = o.scale || 1; this.root.scale.setScalar(this.scale);
+    this.root = new THREE.Group(); this.scale = o.scale || 1; this.root.scale.setScalar(this.scale * VIS);   // VIS: the blocks stand 1.95 m; the physics capsule and the real-world table say a person is 1.7 m
     this.body = grp(this.root, 0, 0.96); this.hips = grp(this.body, 0, 0);
     const pelvis = cap(0.15, 0.06, pants, 1.2, 0.8); pelvis.position.y = 0.02; this.hips.add(pelvis);
     this.spine = grp(this.hips, 0, 0.08); const waist = cap(0.145, 0.1, jacket, 1.15, 0.78); waist.position.y = 0.1; this.spine.add(waist);
@@ -84,10 +85,17 @@ export class Character {
     const n = B.length * 3; this.cur = new Float32Array(n); this.vel = new Float32Array(n); this.tgt = new Float32Array(n); this.loco = new Float32Array(n);
     this.ph = 0; this.t = Math.random() * 10; this.stepN = 0; this.airW = 0; this.stW = 0; this.blW = 0; this.lastAct = null; this.onStep = null; this.actW = 0;
   }
+  // an imported model (rigimport.js) replaces the block figure's look: the blocks are hidden but keep animating, and the model's bones copy them every frame
+  useModel(drv) {
+    this.clearModel(); const imported = o => { for (let p = o; p; p = p.parent) if (p.userData && p.userData.imported) return true; return false; };
+    this.model = drv; this.root.traverse(o => { if (o.isMesh && !imported(o)) { o.userData.hiddenByModel = o.visible; o.visible = false; } });
+    if (drv.group.parent !== this.root) this.root.add(drv.group); this.modelFlash = drv.flash || []; drv.sync();
+  }
+  clearModel() { if (!this.model) return; this.model.dispose(); this.model = null; this.modelFlash = []; this.root.traverse(o => { if (o.isMesh && o.userData.hiddenByModel !== undefined) { o.visible = o.userData.hiddenByModel; delete o.userData.hiddenByModel; } }); }
   // drop the smoothed pose and restart from the current target (used when a non-finite value got in)
   reset() { this.cur.set(this.tgt.some(v => !Number.isFinite(v)) ? this.loco.map(v => Number.isFinite(v) ? v : 0) : this.tgt); this.vel.fill(0); this.ph = Number.isFinite(this.ph) ? this.ph : 0; this.airW = this.stW = this.blW = this.actW = 0; this.t = Number.isFinite(this.t) ? this.t : 0; }
   // hit flash: a short red tint. (It used to be a white emissive, which turned the figure into a white silhouette that vanished against the light level floor.)
-  setFlash(f) { this.flash = f; f = Math.min(0.55, f); for (const m of this.mats) { m.emissive.setRGB(f * 0.8, f * 0.07, f * 0.04); } }
+  setFlash(f) { this.flash = f; f = Math.min(0.55, f); for (const m of this.mats) { m.emissive.setRGB(f * 0.8, f * 0.07, f * 0.04); } for (const x of this.modelFlash || []) x.m.emissive.copy(x.e).add(new THREE.Color(f * 0.8, f * 0.07, f * 0.04)); }
   setGun(kind) {
     if (this.gun) { this.armR.end.remove(this.gun); this.gun = null; } if (!kind) return;
     const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.5, metalness: 0.6 }), L = kind === 'rifle' ? 0.62 : kind === 'shotgun' ? 0.7 : 0.26;
@@ -172,5 +180,6 @@ export class Character {
     for (let i = 0; i < T.length; i++) if (!(Number.isFinite(cur[i]) && Number.isFinite(vel[i]))) { this.reset(); break; }   // never keep a NaN pose: it would stay NaN forever (bones, matrices, culling) and the figure would vanish
     const N = this.nodes; for (let b = 0; b < B.length; b++) { const i = b * 3; if (b === 0) this.body.rotation.set(cur[i], cur[i + 1], cur[i + 2]); else if (b === 1) this.body.position.set(cur[i + 0], 0.96 + cur[i + 1], cur[i + 2]); else N[b].rotation.set(cur[i], cur[i + 1], cur[i + 2]); }
     void prevPh;
+    if (this.model) this.model.sync();
   }
 }

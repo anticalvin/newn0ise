@@ -19,3 +19,7 @@ The planning brief suggests Poly Haven and Kenney CC0 packs. I did not download 
 Online, on demand and not bundled: the Build panel's "Online CC0" tab lists Poly Haven models (the same source and loader as the 3D page, `src/phmodels.js`), including real furniture. They are fetched when you place one, cached by the browser, and saved in the scene as an id, so a saved scene needs a network to show them again.
 
 Not found: realistic CC0 firearm models. The weapon system takes any GLB through the catalog (`WEAPONS` in `src/core/weapons.js` is data), so a better set is a catalog entry plus a few numbers.
+
+## Furniture and imported models (2026-12)
+
+`src/core/furniture.js` adds 30-odd generated furniture pieces (chairs, tables, beds, sofas, shelves, doors, a doorway, pictures) at real-world sizes, made in code with no third-party files. Colliders for furniture and imported models come from the real geometry (`src/core/meshcol.js`: voxelised, merged into boxes), so there are no invisible walls under tables or in doorways. Standard sizes live in `src/core/scalekit.js`. `scale.audit` checks every entry against them.

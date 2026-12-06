@@ -59,6 +59,20 @@ export const COMMANDS = {
   'entity.remove': '{id} → remove it and its children.',
   'entity.inspect': '{id} → the record, bounds, instance and collider counts.',
   'entity.list': '{} → every entity id with its prefab and position.',
+  'model.search': '{query?, category?, kind?, source?:"furniture"|"catalog"|"imported"|"polyhaven", limit?} → find models by name. Fuzzy ("couch" finds sofas), with sizes in metres. source:"polyhaven" lists online CC0 models (Promise). Example: {"cmd":"model.search","query":"chair"}.',
+  'model.categories': '{} → the model categories, the kinds the scale table knows, and the sources.',
+  'model.add': '{name (id, name, or "ph:<polyhaven id>"), at?:[x,z] or position?:[x,y,z], yawDeg?, facing?:[x,z], height?|width?|depth?|size?:[w,h,d]|scale?, snap?:"floor"|"wall"|"none", elevation?, collider?:"none", autoscale?, newId?} → Promise: put a model in the scene. Exact metres in, floor snap by default, wall snap turns the back to the nearest wall, colliders are built from the real geometry (no invisible walls). Example: {"cmd":"model.add","name":"sofa","at":[2,3],"yawDeg":90}.',
+  'model.set': '{id, position? | at?, yawDeg?, height?|width?|depth?|size?|scale?, collider?:"none"|"static"} → move, turn or resize a placed model with exact metres. Undoable.',
+  'model.import': '{id, data?:base64 | url? | files?, license:"own"|"CC0"|..., licenseEvidence?, name?, category?, kind?, height?:metres, unit?:0.01, collider?:"mesh"|"bbox"|"none"} → Promise: bring in your own .glb/.gltf (with textures)/.vrm/.zip. Size is checked against real-world scale and fixed when it is 100x off.',
+  'scale.check': '{id?, all?} → compare placed objects with real-world sizes (door 2 m, chair 0.9 m, car 4.5 m, person 1.7 m...). Lists the ones that look wrong with a suggested scale.',
+  'scale.fix': '{id?, height?} → rescale the objects scale.check flags (or one object to a height in metres). Undoable.',
+  'scale.audit': '{all?} → measure every catalog asset and the main prefabs against the real-world table.',
+  'scene.library': '{query?} → Promise: the scenes, worlds and projects that already exist, each with the command that loads it.',
+  'scene.template': '{name, mode?:"replace"|"merge", at?:[x,z]} → Promise: load an existing scene, world or project as a starting point. merge adds it to the current scene at [x,z].',
+  'character.import': '{id, data? | url? | files?, license:"own"|..., height?:1.7, target?:"player"|"all"|<actor entity id>|"none"} → Promise: import a rigged .glb/.gltf/.vrm character, rig it to the built-in locomotion and combat animation (no poke-through, scaled to height, feet on the ground), and make it the player or a fighter.',
+  'character.setup': '{model:<imported id>, target?:"player"|"all"|<actor entity id>, height?} → Promise: apply an already imported character. Same result as character.import.',
+  'character.reset': '{target?:"player"|"all"} → back to the built-in block character.',
+  'character.list': '{} → imported characters and who is using which.',
   'asset.catalog': '{query?, tags?, category?, limit?} → searchable catalog with size, triangle count and licence for each asset.',
   'asset.inspect': '{id} → full record: licence evidence, anchors, bounds.',
   'asset.place': '{assetId, at?:[x,z] (put on the ground) or position:[x,y,z], rotationDeg?, scale?, id?} → an entity from a catalog asset. Unknown ids fail with code asset.unknown.',
@@ -250,6 +264,7 @@ export class Core {
           a.spawn = after; this.push({ label: 'spawn.set', undo: () => { a.spawn = before; }, redo: () => { a.spawn = after; } }); return { ok: true, msg: 'spawn set' };
         }
         case 'sdf': return this.sdfCmd(c);
+        case 'model.search': case 'model.categories': case 'model.add': case 'model.set': case 'model.import': case 'scale.check': case 'scale.fix': case 'scale.audit': case 'scene.library': case 'scene.template': case 'character.import': case 'character.setup': case 'character.reset': case 'character.list': return a.models.exec(c, this);
         case 'world.import': return this.importWorld(c);
         case 'entity.create': case 'entity.set': case 'entity.remove': case 'entity.inspect': case 'entity.list': case 'asset.catalog': case 'asset.inspect': case 'asset.place': case 'prefab.build': case 'store.door': case 'product.take': case 'product.return': case 'interact.use': return this.entityCmd(c);
         case 'world.remove': {
@@ -381,8 +396,8 @@ export class Core {
       palms: a.palms.items.map(p => [r(p.x), r(p.z), r(p.s), r(p.yaw)]),
       level: !!a.level, boulders: a.boulders.items.filter(b => b.kind !== 'model').map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
       actors: a.combat.enemies().map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
-      worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.entities.serialize(), assetsUsed: [...new Set(a.entities.serialize().filter(e => e.prefab === 'asset').map(e => e.parameters.assetId))],
-      weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
+      worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.entities.serialize(), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
+      weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
   }
   async load(d) {
     this.checkScene(d);
@@ -402,7 +417,7 @@ export class Core {
       a.afterTerrain(true); this.hist = []; this.ptr = 0;
     } catch (e) { try { a.restoreScene(before); } catch (e2) { /* keep the original error */ } this.muted = false; throw e; }
     finally { this.muted = false; }
-    this.emit('Loaded'); if (a.mode === 'explore' && a.lv) a.lv.start();
+    this.emit('Loaded'); a.models && a.models.restore(d.characters); if (a.mode === 'explore' && a.lv) a.lv.start();
   }
   // cheap structural checks that run before anything is replaced
   checkScene(d) {

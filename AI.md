@@ -24,6 +24,17 @@ Ask: "Build a small courtyard with four pillars and a fountain, add a sun with s
 
 `dims: [w, h, d]` gives an object an exact size in metres. `n0_scene` returns exact `bounds`, so align things with numbers instead of guessing.
 
+## Models, characters and scenes in Core (one call each)
+
+All through `n0_core` (`{cmd:...}`); errors carry `{code, path, suggest}` so a wrong name returns the closest matches.
+
+- Find: `{cmd:"model.search",query:"couch"}`, `{cmd:"model.categories"}`, `{cmd:"scene.library",query:"vehicle"}`.
+- Place in exact metres: `{cmd:"model.add",name:"sofa",at:[2,3],yawDeg:90,height:0.85}`. It snaps to the floor (or `snap:"wall"` turns its back to the nearest wall; pictures and wall shelves hang at their height), returns the bounds, and collides only where the real geometry is (you can walk under a table and through a doorway). Move or resize later with `model.set`.
+- Bring your own: `{cmd:"model.import",id:"oak-table",data:"<base64 glb>"|url|files,license:"own"}` (a .gltf with its images, a .zip and Meshopt work; centimetre or millimetre models are detected and resized).
+- Scale: `{cmd:"scale.check"}` lists anything off (a 5 m chair, a 1 m door), `{cmd:"scale.fix"}` repairs it with undo, `{cmd:"scale.audit"}` checks every prefab and catalog model.
+- Characters: `{cmd:"character.import",id:"hero",data:...,license:"own",height:1.7}` rigs a GLB/glTF/VRM (Mixamo, Unreal, Unity, Blender, Daz, VRM table, or a structural guess), retargets it to the built-in locomotion and applies it to the player; `character.setup {model,target:"player"|<entity id>}` and `character.reset`. A model without a skeleton still plays as a plain rigid figure.
+- Scenes: `{cmd:"scene.template",name:"vehicle-yard",mode:"replace"|"merge",at:[x,z]}`.
+
 ## Without MCP
 
 The same commands run in the page console: `await n0.run({cmd: 'add', type: 'cube', dims: [2, 1, 2], color: '#c9c1b3'})`.

@@ -1,4 +1,5 @@
 import { createImporter } from './glbimport.js';
+import { createModels } from './modellib.js';
 import { createWorldModes } from './world-modes.js';
 import { createEditor } from './editor3d.js';
 import { createPost } from './post.js';
@@ -305,7 +306,7 @@ app.shooter = createShooter(app); app.lv = createLevel(app); app.sampleLevel = (
 app.game = createGame(app);
 app.start = start;
 app.projects = createProjects(app);
-app.importer = createImporter(app); app.importer.restore();
+app.importer = createImporter(app); app.importer.restore(); app.models = createModels(app);
 { const q = new URLSearchParams(location.search).get('mcp'); if (q) setTimeout(() => connectBridge(app, q.startsWith('ws') ? q : undefined), 800); }
 // Export player: a published HTML sets window.__N0_PLAYER__ ({scene | route, commands}); run it with no editor chrome and no autosave
 if (window.__N0_PLAYER__) {
