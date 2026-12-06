@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {extendGltfLoader,textureReport} from './gltfplus.js';
+import {bakeTriangles,makeCollider,debugLines} from './meshcollide.js';
+import {createCarTools} from './carimport.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
@@ -181,7 +184,7 @@ const SKY={id:'sky',name:'Sky',kind:'sky',vis:true,holder:{visible:true},meta:{}
 const LIGHTO={id:'light',name:'Lighting',kind:'light',vis:true,holder:{visible:true},meta:{}},GROUNDO={id:'ground',name:'Ground',kind:'ground',vis:true,holder:{visible:true},meta:{}};
 const PSEUDO=[SKY,LIGHTO,GROUNDO];
 const objById=id=>id==='sky'?SKY:id==='light'?LIGHTO:id==='ground'?GROUNDO:S.objs.find(o=>o.id===id);
-let NW=null,FORM=null,SDFO=null,MECH=null,SIG=null,RAG=null,GARM=null; // the .n0world builder, created once the scene API exists
+let NW=null,FORM=null,SDFO=null,MECH=null,CAR=null,SIG=null,RAG=null,GARM=null; // the .n0world builder, created once the scene API exists
 const SAFE_MODE=/[?&]safe=1/.test(location.search),WORLD_ON=!/[?&]n0world=0/.test(location.search);
 const anyLook=()=>PSEUDO.some(x=>x.look)||S.objs.some(x=>x.look);
 const claymat=new THREE.MeshStandardMaterial({color:0xd8d4cc,roughness:.92,metalness:0});
@@ -671,9 +674,10 @@ function autoPanel(p){
 /* ---------- importers ---------- */
 const manager=new THREE.LoadingManager();
 const fileMap=new Map();
-manager.setURLModifier(u=>{const n=decodeURIComponent(u.split('?')[0].split('/').pop());return fileMap.get(n)||u;});
+const MISSING=new Set();manager.onError=u=>{if(!/^(blob|data):/.test(u))MISSING.add(decodeURIComponent(String(u).split('?')[0].split('/').pop()));};
+manager.setURLModifier(u=>{if(/^(blob|data):/.test(u))return u;const n=decodeURIComponent(u.split('?')[0].split('/').pop());return fileMap.get(n)||fileMap.get(n.toLowerCase())||u;});
 const draco=new DRACOLoader(manager);draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/');
-const gltfLoader=new GLTFLoader(manager);gltfLoader.setDRACOLoader(draco);gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+const gltfLoader=new GLTFLoader(manager);gltfLoader.setDRACOLoader(draco);gltfLoader.setMeshoptDecoder(MeshoptDecoder);extendGltfLoader(THREE,gltfLoader,{manager,renderer}); // spec/gloss materials and KTX2 textures (src/gltfplus.js)
 const extOf=n=>(n.split('.').pop()||'').toLowerCase();
 const baseName=n=>n.replace(/\.[^.]+$/,'');
 function prepMesh(root){root.traverse(o=>{if(o.isMesh){if(o.geometry&&!o.geometry.attributes.normal)o.geometry.computeVertexNormals();o.userData._mat=o.material;}});}
@@ -705,27 +709,29 @@ async function importOne(f){
   toast('Loading '+f.name+' …',8000);
   const buf=await f.arrayBuffer();
   if(ext==='glb'||ext==='gltf'){
+    MISSING.clear();
     const g=await new Promise((res,rej)=>gltfLoader.parse(ext==='gltf'?new TextDecoder().decode(buf):buf,'',res,rej));
     const root=g.scene||g.scenes[0];prepMesh(root);
+    if(MISSING.size)toast((MISSING.size===1?'A texture file':MISSING.size+' texture files')+' could not be found, so some surfaces are plain: '+[...MISSING].slice(0,3).join(', ')+'. Pick the .gltf, its .bin and the textures folder together.',7000);
     // a .glb is self-contained, so the project embeds the original bytes (a .gltf may point at outside files and can't be)
-    registerObject(baseName(f.name),root,'mesh',{meta:ext==='glb'?{src:{name:f.name,ext:'glb',buf:new Uint8Array(buf)}}:{}});
+    registerObject(baseName(f.name),root,'mesh',{meta:{collide:'mesh',...(ext==='glb'?{src:{name:f.name,ext:'glb',buf:new Uint8Array(buf)}}:{})}});
   }else if(ext==='obj'){
     const L=new OBJLoader(manager);
     const mtlName=baseName(f.name)+'.mtl';
     if(fileMap.has(mtlName)){try{const t=await (await fetch(fileMap.get(mtlName))).text();const mats=new MTLLoader(manager).parse(t,'');mats.preload();L.setMaterials(mats);}catch(e){console.warn(e);}}
     const root=L.parse(new TextDecoder().decode(buf));
     root.traverse(o=>{if(o.isMesh&&(!o.material||!o.material.map)&&!fileMap.has(mtlName))o.material=new THREE.MeshStandardMaterial({color:0xcfcac2,roughness:.6});});
-    prepMesh(root);registerObject(baseName(f.name),root,'mesh');
+    prepMesh(root);registerObject(baseName(f.name),root,'mesh',{meta:{collide:'mesh'}});
   }else if(ext==='stl'){
     const g=new STLLoader().parse(buf);g.computeVertexNormals();
     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.55,metalness:.1,vertexColors:!!g.attributes.color}));
-    registerObject(baseName(f.name),m,'mesh',{meta:{src:{name:f.name,ext:'stl',buf:new Uint8Array(buf)}}});
+    registerObject(baseName(f.name),m,'mesh',{meta:{collide:'mesh',src:{name:f.name,ext:'stl',buf:new Uint8Array(buf)}}});
   }else if(ext==='ply'){
     if(is3dgsPly(buf)){await addSplat(buf,f.name);}
     else{
       const g=new PLYLoader().parse(buf);
       if(g.index||g.getIndex&&g.getIndex()){g.computeVertexNormals();
-        registerObject(baseName(f.name),new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.6,vertexColors:!!g.attributes.color,side:THREE.DoubleSide})),'mesh',{meta:{src:{name:f.name,ext:'ply',buf:new Uint8Array(buf)}}});
+        registerObject(baseName(f.name),new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.6,vertexColors:!!g.attributes.color,side:THREE.DoubleSide})),'mesh',{meta:{collide:'mesh',src:{name:f.name,ext:'ply',buf:new Uint8Array(buf)}}});
       }else{
         registerObject(baseName(f.name),new THREE.Points(g,new THREE.PointsMaterial({size:.012,sizeAttenuation:true,vertexColors:!!g.attributes.color,color:g.attributes.color?0xffffff:0xe8e6e1})),'points',{});
       }
@@ -756,7 +762,7 @@ async function importFiles(list){
   const main=[];
   for(const f of files){
     const ext=extOf(f.name);
-    if(ext==='bin'||ext==='mtl'||(hasContainer&&/\.(png|jpe?g|webp|ktx2)$/i.test(f.name)))fileMap.set(f.name,URL.createObjectURL(f));
+    if(ext==='bin'||ext==='mtl'||(hasContainer&&/\.(png|jpe?g|webp|avif|gif|bmp|ktx2)$/i.test(f.name))){const u=URL.createObjectURL(f);fileMap.set(f.name,u);fileMap.set(f.name.toLowerCase(),u);}
     else main.push(f);
   }
   for(const f of main){try{await importOne(f);}catch(e){console.error(e);toast('Couldn’t read '+f.name+': '+(e.message||e).toString().slice(0,80),5000);}}
@@ -2211,6 +2217,13 @@ function refreshInspector(soft){
   inspSyncs.push(sliderRow(s,'Turn',()=>THREE.MathUtils.radToDeg(h.rotation.y),v=>{h.rotation.y=THREE.MathUtils.degToRad(v);bump();},-180,180,1,v=>Math.round(v)+'°').sync);
   KIT.scalePanel(inspEl,o);
   KIT.layersPanel(inspEl,o);
+  if(o.meta&&o.meta.collide){ // collision: imported models use their real triangles (walls, doors, floors); a box is the fallback
+    const cs=sec(inspEl,'Collision',({mesh:'real geometry',box:'box',none:'none'})[o.meta.collide]||'');
+    chipRow(cs,[['mesh','Real geometry'],['box','Box'],['none','None']],v=>o.meta.collide===v,v=>{o.meta.collide=v;COLC.delete(o.id);walk.refreshBoxes();refreshInspector();});
+    cs.appendChild(btn('Show colliders','',()=>{const on=walk.showColliders();toast(on?'Colliders shown: green is real geometry, orange is a box.':'Colliders hidden.',2200);}));
+    cs.appendChild(el('div','note','Walking and driving in World use this. Real geometry follows the model’s walls, doors and floors at its current size and turn.'));
+  }
+  if(CAR&&CAR.eligible(o))CAR.panel(inspEl,o);
   if(window.__physUI&&S.tab!=='world')window.__physUI.body(inspEl,o);
   if(FORM&&o.meta&&o.meta.form)FORM.panel(inspEl,o);
   if(SIG&&o.meta&&o.meta.sigil){const d=sec(inspEl,'Drawing',o.meta.sigil.strokes.length+' strokes');d.appendChild(btn('Keep drawing','pri',()=>setTab('draw')));d.appendChild(el('div','note','This is a drawing of real 3D strokes. Looks, effects and physics work on it like any object.'));}
@@ -2599,7 +2612,7 @@ async function projectFiles(){
       const sc={};for(const [k,v] of Object.entries(m))if(['number','boolean','string'].includes(typeof v)&&!PSKIP.has(k))sc[k]=v;
       items.push({kind:'relief',id,name:o.name,tr,vis:o.vis,dw:m.dw,dh:m.dh,meta:sc,ap:apprOf(o),phys:m.phys||null});
     }else if(o.kind==='mesh'&&m&&m.customGeo&&o.root.isMesh&&o.root.geometry){const id='g'+(i++);files[id+'.geo']=geoToBytes(o.root.geometry);items.push({kind:'geo',id,name:o.name,tr,vis:o.vis,color:o.root.material&&o.root.material.color?o.root.material.color.getHex():0xb9b4ac,meta:{op:m.op,from:m.from},ap:apprOf(o),phys:m.phys||null});
-    }else if(o.kind==='mesh'&&m&&m.src&&m.src.buf){const id='a'+(i++);files[id+'.'+m.src.ext]=m.src.buf;items.push({kind:'asset',id,ext:m.src.ext,file:m.src.name,name:o.name,tr,vis:o.vis,ap:apprOf(o),phys:m.phys||null,layers:m.layers&&Object.keys(m.layers).length?m.layers:null});
+    }else if(o.kind==='mesh'&&m&&m.src&&m.src.buf){const id='a'+(i++);files[id+'.'+m.src.ext]=m.src.buf;items.push({kind:'asset',id,ext:m.src.ext,file:m.src.name,name:o.name,tr,vis:o.vis,ap:apprOf(o),phys:m.phys||null,collide:m.collide||null,car:m.car||null,layers:m.layers&&Object.keys(m.layers).length?m.layers:null});
     }else if(o.kind==='mesh'&&PRIMS[o.name]&&o.root.material&&o.root.material.color)items.push({kind:'prim',name:o.name,tr,vis:o.vis,color:o.root.material.color.getHex(),ap:apprOf(o),phys:(m&&m.phys)||null});
     else skipped.push(o.name);
   }
@@ -2687,7 +2700,7 @@ async function assetFromBytes(name,ext,u8,file){
   else if(ext==='stl'){const g=new STLLoader().parse(ab);g.computeVertexNormals();root=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.55,metalness:.1,vertexColors:!!g.attributes.color}));}
   else if(ext==='ply'){const g=new PLYLoader().parse(ab);g.computeVertexNormals();root=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.6,vertexColors:!!g.attributes.color,side:THREE.DoubleSide}));}
   else throw new Error('Unknown model type .'+ext);
-  return registerObject(name,root,kind,{meta:{noAuto:true,src:{name:file||name+'.'+ext,ext,buf:copy}}});
+  return registerObject(name,root,kind,{meta:{noAuto:true,collide:'mesh',src:{name:file||name+'.'+ext,ext,buf:copy}}});
 }
 async function loadProject(u8){
   const F=zipRead(u8);if(!F['project.json'])throw new Error('That zip has no n0ise project in it.');
@@ -2709,7 +2722,7 @@ async function loadProject(u8){
     }else if(it.kind==='geo'){const g=geoFromBytes(THREE,F[it.id+'.geo']);const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:it.color,roughness:.55}));mesh.castShadow=true;mesh.receiveShadow=true;o=registerObject(it.name,mesh,'mesh',{fit:false,meta:{asset:'boolean',customGeo:true,...(it.meta||{})}});
     }else if(it.kind==='asset'){
       const buf=F[it.id+'.'+it.ext];if(!buf){toast('“'+it.name+'” is missing from this project file.',6000);continue;}
-      try{o=await assetFromBytes(it.name,it.ext,buf,it.file);if(it.layers)KIT.restore(o,it.layers);}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
+      try{o=await assetFromBytes(it.name,it.ext,buf,it.file);if(it.layers)KIT.restore(o,it.layers);if(it.collide)o.meta.collide=it.collide;}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
     }else if(it.kind==='prim'){o=addPrimitive(it.name);if(o.root.material)o.root.material.color.setHex(it.color);}
     else if(it.kind==='build'){if(BLD)o=BLD.fromItem(it);}
     else if(it.kind==='garm'){if(GARM)o=await GARM.fromItem(it);}
@@ -2718,6 +2731,7 @@ async function loadProject(u8){
     o.holder.position.fromArray(it.tr.p);o.holder.rotation.set(...it.tr.r);o.holder.scale.fromArray(it.tr.s);o.vis=it.vis!==false;o.holder.visible=o.vis;
     try{apprPut(o,it.ap);}catch(e){}
     if(it.phys){o.meta=o.meta||{};o.meta.phys={...it.phys};}
+    if(it.car&&CAR){try{CAR.apply(o,it.car);}catch(e){console.warn('car setup',e);}}
     if(it.ltex&&MS){for(const [slot,d] of Object.entries(it.ltex)){try{const u=F[d.file];if(u){const im=await MS.imgFromUrl(URL.createObjectURL(new Blob([u],{type:'image/png'})));MS.applyLab(o,{slot,rep:d.rep,name:d.name},im);}}catch(e){console.warn('lab texture load',e);}}}
     if(it.paint&&MS){try{await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}catch(e){console.warn('paint load',e);}}
   }
@@ -2794,7 +2808,18 @@ setTimeout(()=>{applyLookHash();offerRestore();},1200);
 
 
 /* ---------- walk mode, scene API and the AI bridge ---------- */
-const walk=createWalk({THREE,camera,controls,canvas,S,holderBox,sheet,bump,leaveRest,faceOffset:PLAYERFACE(),onTick:p=>goalCheck(p),tcDetach:()=>tc.detach(),onExit:()=>{if(PLAYER.hidden){PLAYER.hidden.holder.visible=true;PLAYER.hidden=null;bump();}}});
+/* real-geometry collision for imported models (src/meshcollide.js): baked once per object, rebuilt only when the object, one of its parts or its vertices change */
+const COLC=new Map();
+function colliderFor(o){
+  const now=performance.now(),c0=COLC.get(o.id);if(c0&&now-c0.t<400)return c0.col;
+  o.holder.updateMatrixWorld(true);let sig=0,n=0;
+  o.holder.traverseVisible(m=>{if(!m.isMesh||m.isSkinnedMesh||m.userData.noView)return;const e=m.matrixWorld.elements;n++;sig+=e[0]*1.3+e[1]*2.1+e[2]*3.7+e[4]*5.1+e[5]*7.3+e[6]*11.1+e[8]*13.7+e[9]*17.3+e[10]*19.9+e[12]*23.1+e[13]*29.3+e[14]*31.7+(m.geometry.attributes.position?m.geometry.attributes.position.version*37+m.geometry.attributes.position.count:0);});
+  if(c0&&c0.sig===sig&&c0.n===n){c0.t=now;return c0.col;}
+  const tris=bakeTriangles(THREE,o.holder);if(!tris.length){COLC.set(o.id,{sig,n,t:now,col:null});return null;}
+  const col=makeCollider(tris);col.id=o.id+':'+(++colSeq);COLC.set(o.id,{sig,n,t:now,col});return col;
+}
+let colSeq=0;
+const walk=createWalk({THREE,camera,controls,canvas,S,holderBox,sheet,bump,leaveRest,scene,colliderFor,debugLines:t=>debugLines(THREE,t),faceOffset:PLAYERFACE(),onTick:p=>goalCheck(p),tcDetach:()=>tc.detach(),onExit:()=>{if(PLAYER.hidden){PLAYER.hidden.holder.visible=true;PLAYER.hidden=null;bump();}}});
 /* World: you are the character. The human model is the default player; it runs, jumps and collides with what you place. */
 const PLAYER={goalHit:false};
 function PLAYERFACE(){return 0;}
@@ -2928,6 +2953,9 @@ SDFO=createSdfObjects({F:FORM,el,btn,sec,sliderRow,chipRow,toast,selectObj,getS:
 RAG=createRagdoll({THREE,scene,walk,S,bump,toast});window.__rag=RAG;
 if(NW){NW.ragdoll=RAG;}
 if(NW){MECH=createMechanics({THREE,S,walk,camera,canvas,scene,W:NW,toast,bump,objById});NW.mech=MECH;}
+/* an imported model can be a car: src/carimport.js. driveNow puts the player beside it in World and gets in. */
+CAR=createCarTools({THREE,S,bump,toast,objById,renderObjList:()=>renderObjList&&renderObjList(),refreshInspector:()=>refreshInspector&&refreshInspector(),camera,canvas,el,btn,sec,chipRow,
+  driveNow:async o=>{if(!MECH){toast('Driving needs the World tools, which are off on this page.');return;}if(walk.on)walk.exit();const p=CAR.sideStart(o);S.start=[p[0],0,p[2]];S.startYaw=0;await playWorld();for(let i=0;i<40&&!walk.on;i++)await new Promise(r=>setTimeout(r,50));if(walk.on)MECH.enterCar(o);}});
 SIG=createSigil({THREE,S,scene,camera,controls,canvas,registerObject,objById,selectObj,bump,uPush:()=>uPush&&uPush(),toast,el,btn,sec,sliderRow,chipRow,setShadowFlags,loadCanvas,tc,markDirty,applyView});SIG.build(paneEls.draw);window.__setTab=setTab;
 const SGS=createSigilStudio({THREE,SG:SIG,S,el,btn,sliderRow,chipRow,toast,canvas,controls,stage:$('#stage'),bump,setTab,matOpen:()=>{SGS.close();setTab('mat');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},exitStudio:()=>{SGS.close();setTab('scene');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},savePic:()=>exportImage(1,true),lookOpen:b=>{const o=SIG.target();if(o&&S.sel!==o.id)selectObj(o.id);const pp=document.getElementById('lookpop');if(pp&&!pp.hidden){pp.hidden=true;return;}window.__lookPop&&window.__lookPop.open('selected',b);}});
 window.__sgs=SGS;window.__sig=SIG;
@@ -3393,4 +3421,4 @@ setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
-window.__studio={get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
+window.__studio={get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};

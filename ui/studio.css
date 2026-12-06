@@ -114,6 +114,8 @@ body[data-walk] #sheet,body[data-walk] header.bar,body[data-walk] .hud,body[data
 body[data-walk] #walkui{display:block}
 #walkui button{pointer-events:auto;min-height:44px;min-width:44px;padding:0 14px;border:1px solid #ffffff22;background:rgba(10,10,10,.8);color:#ede8df;font:600 12px var(--lab,monospace);text-transform:uppercase;letter-spacing:.08em;border-radius:3px}
 #walkX{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top,0px))}
+#walkDbg{position:absolute;left:10px;top:calc(62px + env(safe-area-inset-top,0px))}
+#walkDbg[aria-pressed=true]{background:#00ff9c;color:#06130d}
 #walkJump{position:absolute;right:18px;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:76px;height:76px;border-radius:50%}
 #walkHint{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center;font:500 11px var(--lab,monospace);color:#ede8df;text-shadow:0 1px 2px #000;padding:0 12px}
 #walkStick{position:absolute;width:100px;height:100px;border:2px solid rgba(242,239,232,.6);border-radius:50%}
