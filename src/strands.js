@@ -45,6 +45,9 @@ export function createStrands({THREE,H,bump}){
   /* roots per head: High 55k, Cinematic 90k (desktop); very short styles get more (they are cheap, 3 points), long ones fewer (14 points); forced strands on a phone: 30% */
   const COUNT=L=>tier==='low'?0:Math.round((tier==='cinematic'?90000:55000)*(L<.03?1.5:L<.1?1:L<.4?.9:.75)*(touch?.3:1));
   const VH={value:900};
+  /* the card hair stays in the scene as a darkened, pushed-back inner layer: at a distance the thin strands cover less than a pixel each, and without it the scalp and the backdrop show through as speckle */
+  const ulMats=new WeakMap();
+  function underlay(c){if(!c.userData.ulOrig){c.userData.ulOrig=c.material;let m=ulMats.get(c.material);if(!m){m=c.material.clone();m.color.multiplyScalar(.5);m.polygonOffset=true;m.polygonOffsetFactor=3;m.polygonOffsetUnits=3;m.alphaTest=Math.max(m.alphaTest||0,.5);m.transparent=false;m.depthWrite=true;ulMats.set(c.material,m);}c.material=m;}hidden.push(c);}
   const headBone=()=>H.skeleton.bones.findIndex(b=>b.name==='head');
   const headJoint=()=>{const hi=headBone();return new V().setFromMatrixPosition(H.skeleton.boneInverses[hi].clone().invert());};
 
@@ -316,7 +319,7 @@ gl_Position=projectionMatrix*mvPosition;`);
   }
 
   function clear(){for(const k of ['hairMesh','browMesh']){const m=k==='hairMesh'?hairMesh:browMesh;if(m){m.parent&&m.parent.remove(m);m.geometry.dispose();}}hairMesh=browMesh=null;
-    hidden.forEach(c=>{c.visible=true;});hidden=[];stats={strands:0,tris:0,ms:0,brows:0,maxSliceMs:0};if(H.scalpDark)H.scalpDark(.45);}
+    hidden.forEach(c=>{c.visible=true;if(c.userData.ulOrig){c.material=c.userData.ulOrig;c.userData.ulOrig=null;}});hidden=[];stats={strands:0,tris:0,ms:0,brows:0,maxSliceMs:0};if(H.scalpDark)H.scalpDark(.45);}
   /* run a generator in slices; a newer build() bumps the token, and a stale run stops at its next slice and its result is dropped */
   let token=0;
   const MC=typeof MessageChannel!=='undefined'?new MessageChannel():null,waiters=[];if(MC)MC.port1.onmessage=()=>{const w=waiters.shift();w&&w();};
@@ -331,7 +334,7 @@ gl_Position=projectionMatrix*mvPosition;`);
     if(hp==='wait'||bp==='wait'){if(tries++<40)timer=setTimeout(build,300);return;}tries=0;
     if(hp&&hp.strands.length>100){const col=(H.S.hair.color&&H.S.hair.color!=='#ffffff')?H.S.hair.color:'#3b2417';
       const tm=performance.now();const r=await drive(buildMesh(hp.strands,{mesh:hp.hair,color:col,width:.0002,tip:.12,seg:hp.Lmax<.2?.016:.05,maxS:hp.Lmax<.03?3:hp.Lmax<.2?8:10,curl:hp.cur,clump:.0028,salt:1,name:'StrandHair',covK:1.3}),tok);if(tok!==token||!r){deadline=1e18;return;}
-      stats.meshMs=Math.round(performance.now()-tm);hairMesh=r.m;H.root.add(hairMesh);hp.hair.visible=false;hidden.push(hp.hair);stats.strands=hp.strands.length;stats.tris+=r.tris;stats.babies=hp.babies;stats.inner=hp.inner;stats.tufts=hp.tufts||0;stats.maxWidthMm=+(r.maxHalf*2000).toFixed(3);
+      stats.meshMs=Math.round(performance.now()-tm);hairMesh=r.m;H.root.add(hairMesh);underlay(hp.hair);stats.strands=hp.strands.length;stats.tris+=r.tris;stats.babies=hp.babies;stats.inner=hp.inner;stats.tufts=hp.tufts||0;stats.maxWidthMm=+(r.maxHalf*2000).toFixed(3);
       if(H.portrait&&H.scalpDark)H.scalpDark(.3);}
     if(bp&&bp.strands.length>50){const col=H.S.brows.color&&H.S.brows.color!=='#ffffff'?H.S.brows.color:'#3b2417';
       const r=await drive(buildMesh(bp.strands,{mesh:bp.brows,color:col,width:.00004,tip:.25,seg:.002,maxS:4,curl:{amp:.00004,per:.02},clump:.0001,salt:2,name:'StrandBrows',covK:2.4,rootSkin:true,headOnly:true /* brows ride the head bone only: hairs bound to the face bones were displaced from their roots (a floating clump above the arch) */}),tok);if(tok!==token||!r){deadline=1e18;return;}
@@ -344,13 +347,13 @@ gl_Position=projectionMatrix*mvPosition;`);
     get active(){return strandsOn();},setMode(m){mode=m==='cards'?'cards':'strands';localStorage.setItem('n0.hairmode',mode);later(30);},
     setTier(t){tier=String(t).toLowerCase();later(30);},
     /* hooks: hairstyle or body rebuilt */
-    onOutfit(){if(strandsOn()&&tier!=='low'){const c=cardMeshes();for(const m of [c.hair,c.brows])if(m&&m.visible){m.visible=false;hidden.push(m);}}later(500);},onBody(){later(600);},
+    onOutfit(){if(strandsOn()&&tier!=='low'){const c=cardMeshes();{if(c.hair&&c.hair.visible)underlay(c.hair);if(c.brows&&c.brows.visible){c.brows.visible=false;hidden.push(c.brows);}}}later(500);},onBody(){later(600);},
     /* the cards must not come back for a moment after an outfit rebuild: hide them as soon as the hook fires */
     refresh(){later(30);},
     /* GLB export and Core hand-off use the cards (strands are a viewport look): run fn with cards visible and strands hidden */
-    async asCards(fn){const keep=[hairMesh,browMesh].map(m=>m&&m.visible);[hairMesh,browMesh].forEach(m=>m&&(m.visible=false));hidden.forEach(c=>{c.visible=true;});
-      try{return await fn();}finally{hidden.forEach(c=>{c.visible=false;});[hairMesh,browMesh].forEach((m,i)=>m&&(m.visible=keep[i]));}},
-    hideCards(){hidden.forEach(c=>{c.visible=false;});},
+    async asCards(fn){const keep=[hairMesh,browMesh].map(m=>m&&m.visible);[hairMesh,browMesh].forEach(m=>m&&(m.visible=false));const ul=hidden.filter(c=>c.userData.ulOrig).map(c=>[c,c.material]);hidden.forEach(c=>{c.visible=true;if(c.userData.ulOrig)c.material=c.userData.ulOrig;});
+      try{return await fn();}finally{ul.forEach(([c,m])=>{c.material=m;});hidden.forEach(c=>{c.visible=!!c.userData.ulOrig;});[hairMesh,browMesh].forEach((m,i)=>m&&(m.visible=keep[i]));}},
+    hideCards(){hidden.forEach(c=>{c.visible=c.userData.ulOrig?true:false;});},
     dispose(){clearTimeout(timer);token++;clear();}
   };
 }

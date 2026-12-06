@@ -49,22 +49,35 @@ async function download(uid, tok, onProgress) {
   const buf = await new Blob(parts).arrayBuffer(); return { buf, glb: !!j.glb };
 }
 
-let ov = null;
-export function openModelBrowser({ importFiles, toast = () => {} } = {}) {
-  if (ov) { ov.hidden = false; ov.querySelector('input[type=search]').focus(); return; }
-  injectCss();
-  const st = { q: '', category: '', license: '', sort: '-likeCount', animated: false, staff: true, next: null, busy: false, seq: 0 };
-  ov = document.createElement('div'); ov.className = 'sfov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Browse models');
-  ov.innerHTML = `<div class="sfp"><div class="sfh"><b>Browse models</b><span class="sfs">Free downloads from Sketchfab. Check each licence before you publish.</span><button class="sfx" aria-label="Close" type="button">✕</button></div>
+const BROWSER_HTML = `<div class="sfh"><b>Browse models</b><span class="sfs">Free downloads from Sketchfab. Check each licence before you publish.</span><button class="sfx" aria-label="Close" type="button">✕</button></div>
 <form class="sfq"><input type="search" placeholder="Search models: chair, robot, tree…" aria-label="Search models" autocomplete="off"><button class="sfgo" type="submit">Search</button></form>
 <div class="sfc" role="group" aria-label="Category"></div>
 <div class="sft"><label>Sort <select class="sfsort" aria-label="Sort">${SORTS.map(s => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select></label><label>Licence <select class="sflic" aria-label="Licence">${LICENSES.map(s => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select></label><button type="button" class="sfa" aria-pressed="false">Animated</button><button type="button" class="sfpick" aria-pressed="true">Staff picks</button><button type="button" class="sftok">API token</button></div>
 <div class="sftk" hidden><p>Downloading needs your own free Sketchfab API token. Paste it here; it stays in this browser. <a href="https://sketchfab.com/settings/password" target="_blank" rel="noopener">Get your token</a></p><div><input type="password" class="sftin" placeholder="API token" aria-label="Sketchfab API token" autocomplete="off"><button type="button" class="sfsave">Save</button><button type="button" class="sfclr">Remove</button></div></div>
-<div class="sfg" aria-live="polite"></div><div class="sfm"><button type="button" class="sfmore" hidden>Load more</button></div><div class="sfn" role="status"></div></div>`;
+<div class="sfg" aria-live="polite"></div><div class="sfm"><button type="button" class="sfmore" hidden>Load more</button></div><div class="sfn" role="status"></div>`;
+let ov = null;
+/* one browser, two homes: a dialog (Browse models) and inline in a panel (the Models tab). Both share wire(). */
+export function openModelBrowser({ importFiles, toast = () => {} } = {}) {
+  if (ov) { ov.hidden = false; ov.querySelector('input[type=search]').focus(); return; }
+  injectCss();
+  ov = document.createElement('div'); ov.className = 'sfov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Browse models');
+  ov.innerHTML = '<div class="sfp">' + BROWSER_HTML + '</div>';
   document.body.appendChild(ov);
-  const $ = s => ov.querySelector(s), grid = $('.sfg'), note = $('.sfn'), more = $('.sfmore'), tk = $('.sftk'), tin = $('.sftin');
-  const close = () => { ov.hidden = true; }; $('.sfx').onclick = close; ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); });
+  const close = () => { ov.hidden = true; };
+  ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); });
   addEventListener('keydown', e => { if (!ov.hidden && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
+  wire(ov, { importFiles, toast, close, focus: true });
+}
+export function mountModelBrowser(host, { importFiles, toast = () => {}, onImported = () => {} } = {}) {
+  injectCss();
+  const root = document.createElement('div'); root.className = 'sfov sfinline'; root.innerHTML = '<div class="sfp">' + BROWSER_HTML + '</div>';
+  host.appendChild(root);
+  return wire(root, { importFiles, toast, close: onImported, focus: false, lazy: true });
+}
+function wire(root, { importFiles, toast, close, focus, lazy }) {
+  const st = { q: '', category: '', license: '', sort: '-likeCount', animated: false, staff: true, next: null, busy: false, seq: 0 };
+  const $ = s => root.querySelector(s), grid = $('.sfg'), note = $('.sfn'), more = $('.sfmore'), tk = $('.sftk'), tin = $('.sftin');
+  $('.sfx').onclick = close;
   const cats = $('.sfc'); for (const [v, l] of CATEGORIES) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.dataset.v = v; b.setAttribute('aria-pressed', v === st.category); b.onclick = () => { st.category = v; cats.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); run(true); }; cats.appendChild(b); }
   $('.sfsort').onchange = e => { st.sort = e.target.value; run(true); }; $('.sflic').onchange = e => { st.license = e.target.value; run(true); };
   const tog = (sel, key) => { const b = $(sel); b.onclick = () => { st[key] = !st[key]; b.setAttribute('aria-pressed', st[key]); run(true); }; }; tog('.sfa', 'animated'); tog('.sfpick', 'staff');
@@ -109,7 +122,9 @@ export function openModelBrowser({ importFiles, toast = () => {} } = {}) {
     } catch (e) { if (my === st.seq) note.textContent = navigator.onLine ? String(e.message || e) : 'You are offline. Connect to browse models.'; }
     if (my === st.seq) st.busy = false;
   }
-  run(true); setTimeout(() => $('input[type=search]').focus(), 50);
+  if (!lazy) run(true);
+  if (focus) setTimeout(() => $('input[type=search]').focus(), 50);
+  return { load: () => { if (!grid.children.length && !st.busy) run(true); } };
 }
 const safe = s => String(s).replace(/[^\w .-]+/g, '').trim().slice(0, 48) || 'model';
 
@@ -126,6 +141,7 @@ function injectCss() {
 .sfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}.sfcard{border-radius:16px;overflow:hidden;background:var(--raise,#1d2027);display:flex;flex-direction:column}.sfcard img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#0b0c0f;display:block}
 .sfb{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}.sfb b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sfb span,.sfb em{color:var(--mute,#9aa0ac);font-size:11.5px;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sfr{display:flex;gap:8px;align-items:center;margin-top:6px}.sfr .sfimp{flex:1}.sfr a{color:var(--mute,#9aa0ac);font-size:12px;min-height:44px;display:grid;place-items:center;padding:0 6px}.sfm{display:grid;place-items:center}.sfn{color:var(--mute,#9aa0ac);font-size:12.5px;min-height:18px;text-align:center}
+.sfov.sfinline{position:static;display:block;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;z-index:auto}.sfinline .sfp{width:100%;max-width:100%;min-width:0;box-sizing:border-box;max-height:none;padding:0;background:none;border:0;overflow:visible}.sfinline .sfh{display:none}.sfinline .sfg{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}.sfinline .sfsort,.sfinline .sflic{max-width:100%}
 @media (prefers-reduced-motion:no-preference){.sfov{animation:sfin .18s ease}@keyframes sfin{from{opacity:0}}}`;
   document.head.appendChild(s);
 }
