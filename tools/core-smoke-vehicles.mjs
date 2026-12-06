@@ -21,3 +21,17 @@ fresh();upto(15);for(let k=0;k<180;k++){C.thr=car.speed<15?0.6:0.15;C.str=0.5;st
 fresh();upto(24);C.thr=0.6;C.str=0.8;C.hb=1;let maxSlip=0;for(let k=0;k<90;k++){step(1);maxSlip=Math.max(maxSlip,car.slip)}if(maxSlip<0.4)return 'handbrake should break the tail loose, slip '+maxSlip.toFixed(2);
 C.hb=0;C.str=0;C.thr=0.5;step(240);if(car.slip>0.1&&car.speed>3)return 'car should straighten out after the slide, slip '+car.slip.toFixed(2);if(car.upDot<0.9)return 'handbrake drift should not roll the car';
 fresh();upto(33);C.thr=0;C.str=1;step(60);C.str=-1;step(60);if(car.upDot<0.8)return 'a left-right flick at 120 km/h should not roll a coupe, upDot '+car.upDot.toFixed(2);return true}`);
+
+const H2=H+"const vel=(c,v,yaw)=>c.body.setLinvel({x:Math.sin(yaw)*v,y:0,z:Math.cos(yaw)*v},true);const B=L.spawn('compact',{x:60,z:0,yaw:0});const ev=[];a.vcrash.on(r=>ev.push(r));";
+t('vehicles: a hard T-bone rolls the struck car, it settles without jitter, crash events carry impact point and force; a light one does not roll it','/core.html?start=vehicles',`async()=>{${H2}
+const tb=v=>{C.thr=0;B.reset(70,0,0,Math.PI/2);car.reset(70,0,-45,0);step(40);ev.length=0;vel(car,v,0);C.thr=0.3;let m=1;for(let k=0;k<200;k++){step(1);m=Math.min(m,B.upDot)}return m};
+const light=tb(14);if(light<0.7)return 'a 14 m/s tap should not roll the car, upDot '+light.toFixed(2);
+const hs=[30,34,38].map(tb);const rolled=hs.filter(x=>x<0.3).length;if(rolled<2)return 'hard T-bones (30, 34, 38 m/s) should roll the struck car at least twice, min upDot '+hs.map(x=>x.toFixed(2));const hard=tb(34);
+if(!ev.length)return 'no crash events';const big=ev.filter(e=>e.other).sort((x,y)=>y.dv-x.dv)[0];if(!big||big.dv<8)return 'car-to-car event should report a delta-v over 8 m/s, got '+(big&&big.dv);if(Math.abs(big.point.y)>1.2||Math.abs(big.point.x)>1.2)return 'impact point should be on the car, got '+big.point.toArray();
+C.thr=0;C.brk=1;step(600);const v=B.body.linvel(),av=B.body.angvel();if(Math.hypot(v.x,v.y,v.z)>0.4||Math.hypot(av.x,av.y,av.z)>0.4)return 'wrecks should settle, still moving '+Math.hypot(v.x,v.y,v.z).toFixed(2);if(![B.cp.x,B.cp.y,B.cp.z].every(Number.isFinite))return 'NaN position';
+TUNE0(0);const none=[30,34,38].map(tb);TUNE0(0.35);if(none.filter(x=>x<0.3).length>=rolled)return 'crashRoll 0 should roll less often than the default: '+none.map(x=>x.toFixed(2))+' vs '+hs.map(x=>x.toFixed(2));return true}`.replace('TUNE0(0)','n0.app.vlab.setCrashRoll(0)').replace('TUNE0(0.35)','n0.app.vlab.setCrashRoll(0.35)'));
+
+t('vehicles: head-on at 90 km/h each and a wall at 216 km/h neither tunnel nor explode','/core.html?start=vehicles',`async()=>{${H2}
+C.thr=0;car.reset(80,0,-40,0);B.reset(80,0,40,Math.PI);step(40);vel(car,25,0);vel(B,25,Math.PI);let vy=0;for(let k=0;k<240;k++){step(1);vy=Math.max(vy,Math.abs(car.body.linvel().y),Math.abs(B.body.linvel().y))}
+if(car.cp.z>B.cp.z)return 'cars passed through each other';if(vy>12)return 'crash launched a car, vy '+vy.toFixed(1);
+car.reset(5,0,-10,Math.PI/2);step(40);vel(car,60,Math.PI/2);let tun=false;for(let k=0;k<150;k++){step(1);if(car.cp.x>41)tun=true}if(tun)return 'car tunnelled through the 1.2 m wall at 216 km/h';return true}`);
