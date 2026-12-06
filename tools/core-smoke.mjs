@@ -58,6 +58,7 @@ try{const ch=await import('./core-smoke-character.mjs');extra=extra.concat(ch.te
 try{const ix=await import('./core-smoke-interact.mjs');extra=extra.concat(ix.tests||[]);}catch(e){console.error('interact tests failed to load:',e.message);}
 try{const st=await import('./core-smoke-starters.mjs');extra=extra.concat(st.tests||[]);}catch(e){console.error('starter tests failed to load:',e.message);}
 try{const sd=await import('./core-smoke-sdf.mjs');extra=extra.concat(sd.tests||[]);}catch(e){console.error('sdf tests failed to load:',e.message);}
+try{const vh=await import('./core-smoke-vehicles.mjs');extra=extra.concat(vh.tests||[]);}catch(e){console.error('vehicle tests failed to load:',e.message);}
 try{const ah=await import('./core-smoke-afterhours.mjs');extra=extra.concat(ah.tests||[]);}catch(e){console.error('after hours tests failed to load:',e.message);}
 for(const [n,u,b] of extra)T.push([n,u,b]);
 let fail=0;const base0={};

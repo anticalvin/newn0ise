@@ -8,3 +8,4 @@ tmp/world-cache/
 tmp/*.log
 tmp/cdn-cache/
 tmp/designs/
+node_modules
