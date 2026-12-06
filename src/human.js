@@ -344,9 +344,22 @@ export async function createHuman(c){
   function headHalf(){let mx=0;const hb=man.bones[boneIdx.get('head')].h;const hy=avg(hb)[1];for(let i=0;i<man.nvBody;i+=3){if(P[i*3+1]>hy&&P[i*3+1]<hy+1.2)mx=Math.max(mx,Math.abs(P[i*3]));}return mx*.1*1.0;}
   /* attachments keep rest-world orientation whatever the bone axes are: eyeballs look forward, glasses face forward */
   function alignAttachments(){const hi=boneIdx.get('head');acc.quaternion.copy(Rinv[hi]);acc.position.set(0,0,0);
-    const k=eyeScale();for(const e of eyes){const i=boneIdx.get(e.userData.bone);e.quaternion.copy(Rinv[i]);e.scale.setScalar(k);e.position.set(0,0,.003*k).applyQuaternion(Rinv[i]);}}
+    const k=eyeScale();for(const e of eyes){const i=boneIdx.get(e.userData.bone);e.quaternion.copy(Rinv[i]);e.scale.setScalar(k);e.position.set(0,0,.003*k-Math.max(0,k-1)*.0135).applyQuaternion(Rinv[i]);}}
   /* the eyeball follows the size of the socket: interocular distance against the adult male reference (head size, age, sex) and the eye-size modifier */
-  function eyeScale(){const a=Hd[boneIdx.get('eye.L')],b=Hd[boneIdx.get('eye.R')];if(!a||!b)return 1;const ipd=a.distanceTo(b),d=(S.detail&&S.detail['eyes/eye-scale-decr-incr'])||0;return Math.max(.6,Math.min(1.2,ipd/.0585))*(1+.18*d);}
+  /* socket ring: body vertices around each eye on the unmorphed base. Their mean distance from the eye centre, relative to the interocular distance, says how open the socket is,
+     so the eyeball, its cornea shell and lids follow every eye morph (size, height, spacing, corners, bags), not just the size slider. */
+  const ringOf=sd=>{const c=avg(man.bones[boneIdx.get('eye.'+sd)].h),l=[];for(let v=0;v<man.nvBody;v++){const dx=baseP[v*3]-c[0],dy=baseP[v*3+1]-c[1],dz=baseP[v*3+2]-c[2];if(dz>-.1&&dz<.6&&dx*dx+dy*dy<.03)l.push(v);}return l;};
+  let eyeRing=null;
+  function ringMean(src,l,c){let s=0;for(const v of l)s+=Math.hypot(src[v*3]-c[0],src[v*3+1]-c[1]);return l.length?s/l.length:0;}
+  function eyeRatio(){
+    if(!eyeRing){const keep=P;P=baseP;eyeRing={};for(const sd of['L','R']){const l=ringOf(sd),c=avg(man.bones[boneIdx.get('eye.'+sd)].h);eyeRing[sd]={l,base:ringMean(baseP,l,c)};}P=keep;}
+    const a=Hd[boneIdx.get('eye.L')],b=Hd[boneIdx.get('eye.R')];if(!a||!b)return {ipd:.0585,k:1};
+    const ipd=a.distanceTo(b),out={ipd};let r=0,n=0;
+    for(const sd of['L','R']){const e=eyeRing[sd];if(!e.base)continue;const c=avg(man.bones[boneIdx.get('eye.'+sd)].h);r+=ringMean(P,e.l,c)/e.base;n++;}
+    /* base ring is at base scale; divide out the whole-head scale (ipd against the base ipd) so only the socket's own opening counts */
+    const bi=eyeRing.baseIpd||(eyeRing.baseIpd=(()=>{const keep=P;P=baseP;const x=avg(man.bones[boneIdx.get('eye.L')].h),y=avg(man.bones[boneIdx.get('eye.R')].h);P=keep;return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])*.1;})());
+    out.k=n?1+((r/n)/Math.max(.3,ipd/bi)-1)*1.6:1;return out;}
+  function eyeScale(){const q=eyeRatio();return Math.max(.6,Math.min(1.2,q.ipd/.0585))*Math.max(.8,Math.min(1.9,q.k));}
   function eyesUpdate(){alignAttachments();glassesUpdate();}
   let outfitSeq=0;
   /* One atomic outfit change: everything the new look needs is loaded first, a stale request is dropped before it touches the scene, then slots are swapped in one synchronous step. */
