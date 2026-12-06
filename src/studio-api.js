@@ -2,9 +2,31 @@
    the MCP bridge (tools/mcp) and any other automation use. Everything returns plain JSON, so an AI can read the scene back,
    fix what it got wrong, render a picture, and look at it. Run `describe` for the command list.
    Units are metres, rotation is degrees, colours are '#rrggbb'. Objects sit with their base at pos.y (0 = on the floor). */
+import { outline as sdfOutline, editRecipe as sdfEdit, analyze as sdfAnalyze, volumeOf as sdfVolume, isWatertight as sdfWatertight, bakeRecipe as sdfBake } from './sdf/index.js';
 export function createApi(c){
   const {THREE,S,scene,camera,controls,renderer,canvas,hemi,key,grid,PRIMS,addPrimitive,removeObj,objById,importOne,applyView,bump,frameAll,tick,walk,projectFiles,zipStore,GLTFExporter,renderObjList,refreshInspector,setShadowFlags,sim}=c;
   const lights=new Map();let lid=0,groundMesh=null,uidc=0;
+  /* SDF models: a recipe of smooth-blended primitives that stays editable and bakes to a mesh (src/sdf, src/sdfobj.js) */
+  async function sdfCmd(a){
+    const X=c.sdfo&&c.sdfo();if(!X)throw new Error('SDF modelling isn’t ready yet. Try again in a moment.');
+    const op=a.op||'add',sdf=window.n0sdf||null;
+    if(op==='describe'){const L=c.sdfLimits||{};return{recipe:'{sdf:1,res:48,crease:40,materials:[{name,color}],tree:Node}',node:'primitive {t:"sphere|box|roundbox|capsule|cylinder|cone|torus|plane", r|size|h|R|n,d} or operation {t:"union|subtract|intersect",k:blend metres,children:[Node,...]}; any node may have pos, rot (degrees), scale, mirror:"x|y|z", shell, twist, bend, noise:{amp,freq,seed}, mat, hidden, name',ops:['add','get','set','outline','edit','measure','describe'],edit:'{op:"edit",id,edits:[{node:"stem",set:{r:0.04}},{node:"base",move:[0,0.1,0]},{node:"shade",rename:"lampshade"},{node:"stem",duplicate:true,offset:[0.2,0,0]},{node:"bulb",remove:true},{parent:"root",add:Node}]} changes one part by name or path ("0.2") and bakes once. Prefer it to resending the tree. outline lists every part with its path; measure returns size, volume, triangles, whether the mesh is closed and plain warnings (thin shells, tiny parts, over-blends). Give parts names: it makes edits short and safe.',units:'metres, degrees; the model stands wherever you build it, so put its base at y=0',limits:L};}
+    if(op==='add'){const o=await X.make(a.recipe,{name:a.name});if(!o)throw new Error('The recipe couldn’t be used.');
+      place(o,{...a,pos:a.pos});if(!a.pos&&c.autoPlace)c.autoPlace(o,a.near);if(a.color)paint(o,{color:a.color});renderObjList&&renderObjList();bump();const rr=X.recipeOf(o);return {...info(o),sdf:rr,outline:sdfOutline(rr),warnings:sdfAnalyze(rr).warnings};}
+    const o=ref(a);if(!X.isSdf(o))throw new Error('“'+o.name+'” isn’t an SDF shape. Add one with {cmd:"sdf",op:"add"}.');
+    if(op==='get')return {...info(o),sdf:X.recipeOf(o)};
+    if(op==='set'){const cur=X.recipeOf(o),next={...cur,...(a.recipe||{})};if(a.tree)next.tree=a.tree;if(a.res!=null)next.res=a.res;if(a.crease!=null)next.crease=a.crease;
+      const ok=await X.setRecipe(o,next);if(!ok)throw new Error('That change couldn’t be baked. The last working shape was kept.');if(a.newName)o.name=a.newName;place(o,a);refreshInspector&&refreshInspector();renderObjList&&renderObjList();bump();return {...info(o),sdf:X.recipeOf(o)};}
+    if(op==='outline'){const rec=X.recipeOf(o);return {...info(o),outline:sdfOutline(rec),res:rec.res,warnings:sdfAnalyze(rec).warnings};}
+    if(op==='measure'){const rec=X.recipeOf(o),an=sdfAnalyze(rec);let m=null;try{const b=sdfBake(rec);m={triangles:b.stats.triangles,vertices:b.stats.vertices,cell:b.stats.cell,volume:+Math.abs(sdfVolume(b)).toFixed(5),closed:sdfWatertight(b).watertight,thickened:b.stats.thickened};}catch(e){m={error:e.message};}
+      return {...info(o),...an,bake:m};}
+    if(op==='edit'){const cur=X.recipeOf(o);if(!Array.isArray(a.edits)||!a.edits.length)throw new Error('edits must be a list like [{node:"stem",set:{r:0.04}}]. Run op outline to see the parts and their paths.');
+      let next;try{next=sdfEdit(cur,a.edits);}catch(e){throw new Error(e.message);}
+      if(a.res!=null)next.res=a.res;if(a.crease!=null)next.crease=a.crease;
+      const ok=await X.setRecipe(o,next);if(!ok)throw new Error('That change couldn’t be baked. The last working shape was kept.');if(a.newName)o.name=a.newName;place(o,a);refreshInspector&&refreshInspector();renderObjList&&renderObjList();bump();
+      const w=sdfAnalyze(next).warnings;return {...info(o),outline:sdfOutline(next),warnings:w};}
+    throw new Error('op must be add, get, set, outline, edit, measure or describe.');
+  }
   const ASSETS={
     human:{url:'assets/models/human.glb',size:1.8,name:'Human',phys:{type:'static',shape:'capsule'}},
     wall:{type:'cube',dims:[4,3,.2],color:'#d8d0c2',phys:{type:'static'}},
@@ -159,7 +181,7 @@ export function createApi(c){
     set:'{id|name, newName, pos, rot, dims, scale, size, color, metalness, roughness, emissive, opacity, visible} → object info.',
     delete:'{id|name} → removes the object.',
     duplicate:'{id|name, pos?, name?} → copy of a primitive.',
-    boolean:'{op:"union"|"subtract"|"intersect", a:id|name, b:id|name, keep?:true} → a new solid made from two closed solids (Manifold). The originals are hidden unless keep is true. Fails with a plain reason for shapes with gaps.',
+    boolean:'{op:"union"|"subtract"|"intersect", a:id|name, b:id|name, keep?:true, method?:"auto"|"sdf"|"manifold", k?:blend metres (smooth, uses SDF), res?:grid cells for SDF} → a new solid made from two closed solids (Manifold). The originals are hidden unless keep is true. Fails with a plain reason for shapes with gaps.',
     select:'{id|name} → selects it (shows its gizmo).',
     light:'{op:"add|set|delete|clear", type:"point|spot|dir", id, pos, target, color, intensity, angle (spot cone, degrees), penumbra (0-1), shadow (true wants shadows; they show while environment shadows are on), on}',
     environment:'{bg, envIntensity, sun:{intensity,pos,color}, ground:true|{color,size}, fog:{color,near,far}|null, grid, shadows}',
@@ -173,6 +195,7 @@ export function createApi(c){
     batch:'{ops:[{cmd:"add",...},...]} → runs in order, returns each result.',
     clear:'{} → removes all objects and lights.',
     core:'{command:{cmd:"scene.new"|"terrain.stroke"|...}} → n0ise Core commands. Core is its own page: open core.html?mcp=1 (the bridge talks to one page at a time) and use n0_core. Run {cmd:"core",command:{cmd:"describe"}} there for the list.',
+    sdf:'{op:"add"|"get"|"set"|"describe", recipe:{sdf:1,res,crease,materials,tree}, id|name, name, pos, rot, scale} → a signed-distance model: smooth-blended primitives (union, subtract, intersect with blend k) that stay editable and bake to a mesh. Run {cmd:"sdf",op:"describe"} for the node format.',
     describe:'{} → this list.'
   };
   async function run(a){
@@ -185,11 +208,12 @@ export function createApi(c){
       case 'set':{const o=ref(a);if(a.phys)setPhys(o,a.phys);if(a.newName)o.name=a.newName;place(o,a);paint(o,a);if(a.visible!=null){o.vis=!!a.visible;o.holder.visible=o.vis;}renderObjList&&renderObjList();refreshInspector&&refreshInspector(true);bump();return info(o);}
       case 'boolean':{const bl=c.bool;if(!bl)throw new Error('Boolean modelling isn’t available here.');const A=ref({id:typeof a.a==='number'?a.a:null,name:typeof a.a==='string'?a.a:null}),B=ref({id:typeof a.b==='number'?a.b:null,name:typeof a.b==='string'?a.b:null});
         const op=a.op==='difference'?'subtract':a.op==='intersection'?'intersect':a.op;if(!['union','subtract','intersect'].includes(op))throw new Error('op must be union, subtract or intersect.');
-        const r=await bl.run(op,A.id,B.id,!!a.keep);if(!r)throw new Error('Those shapes couldn’t be combined. They need to be closed solids that overlap (for subtract and intersect).');return {id:r.id,name:r.name,op};}
+        const r=await bl.run(op,A.id,B.id,!!a.keep,{method:a.method,k:a.k,res:a.res});if(!r)throw new Error('Those shapes couldn’t be combined. They need to be closed solids that overlap (for subtract and intersect).');return {id:r.id,name:r.name,op};}
       case 'delete':{const o=ref(a);const i=info(o);removeObj(o.id);return{deleted:i.name};}
       case 'duplicate':{const o=ref(a);const prim=Object.keys(PRIMS).find(k=>o.meta&&o.meta.asset===k.toLowerCase())||Object.keys(PRIMS).find(k=>k===o.name||o.name.startsWith(k));if(!prim)throw new Error('Only shapes can be duplicated. Add the file again instead.');
         const n=addPrimitive(prim);n.holder.scale.copy(o.holder.scale);n.holder.rotation.copy(o.holder.rotation);n.holder.position.copy(o.holder.position).x+=1;if(a.pos)n.holder.position.set(...v3(a.pos));if(a.name)n.name=a.name;
         let col=null;o.holder.traverse(m=>{if(!col&&m.isMesh&&m.material&&m.material.color)col='#'+m.material.color.getHexString();});if(col)paint(n,{color:col});if(c.doc)c.doc.copyAppearance(o,n);renderObjList&&renderObjList();bump();return info(n);}
+      case 'sdf':return sdfCmd(a);
       case 'select':{const o=ref(a);c.selectObj(o.id);return info(o);}
       case 'light':return lightCmd(a);
       case 'environment':return envCmd(a);

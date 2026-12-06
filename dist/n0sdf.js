@@ -1,0 +1,1215 @@
+/* n0sdf: signed-distance-field modelling for three.js. MIT. Original code from n0ise; distance formulas after Inigo Quilez (iquilezles.org). No dependencies. */
+// src/sdf/eval.js
+var VERSION = 1;
+var LIMITS = { nodes: 256, depth: 16, res: 160, minRes: 8, samples: 6e6, vertices: 4e5, materials: 16, k: 4, size: 200 };
+var PRIMS = ["sphere", "box", "roundbox", "capsule", "cylinder", "cone", "torus", "plane"];
+var OPS = ["union", "subtract", "intersect"];
+var D2R = Math.PI / 180;
+var isNum = (v) => typeof v === "number" && Number.isFinite(v);
+var clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+var SdfError = class extends Error {
+  constructor(msg, path) {
+    super(msg);
+    this.path = path || "";
+  }
+};
+var num = (v, d, lo, hi, path) => {
+  if (v == null) return d;
+  if (!isNum(v)) throw new SdfError(`${path} must be a number`, path);
+  return clamp(v, lo, hi);
+};
+var vec = (v, d, lo, hi, path) => {
+  if (v == null) return d.slice();
+  if (!Array.isArray(v) || v.length !== 3 || !v.every(isNum)) throw new SdfError(`${path} must be [x,y,z] numbers`, path);
+  return v.map((n) => clamp(n, lo, hi));
+};
+function normalize(recipe) {
+  if (!recipe || typeof recipe !== "object") throw new SdfError('An SDF recipe is an object like {"sdf":1,"tree":{...}}', "");
+  if (recipe.sdf != null && recipe.sdf !== VERSION) throw new SdfError(`This recipe is version ${recipe.sdf}; this build understands version ${VERSION}.`, "sdf");
+  let count = 0;
+  const S = LIMITS.size;
+  const walk = (n, depth, path) => {
+    if (!n || typeof n !== "object") throw new SdfError(`${path} must be a node object`, path);
+    if (depth > LIMITS.depth) throw new SdfError(`The tree nests deeper than ${LIMITS.depth} levels. Flatten it.`, path);
+    if (++count > LIMITS.nodes) throw new SdfError(`The tree has more than ${LIMITS.nodes} nodes. Simplify it.`, path);
+    const o = { t: n.t };
+    if (typeof n.name === "string") o.name = n.name.slice(0, 40);
+    if (n.id != null) o.id = String(n.id).slice(0, 24);
+    if (n.hidden) o.hidden = true;
+    if (PRIMS.includes(n.t)) {
+      switch (n.t) {
+        case "sphere":
+          o.r = num(n.r, 0.5, 5e-4, S, path + ".r");
+          break;
+        case "box":
+          o.size = vec(n.size, [1, 1, 1], 1e-3, S, path + ".size");
+          break;
+        case "roundbox":
+          o.size = vec(n.size, [1, 1, 1], 1e-3, S, path + ".size");
+          o.r = num(n.r, 0.1, 0, S, path + ".r");
+          break;
+        case "capsule":
+          o.h = num(n.h, 1, 0, S, path + ".h");
+          o.r = num(n.r, 0.25, 5e-4, S, path + ".r");
+          break;
+        case "cylinder":
+          o.r = num(n.r, 0.5, 5e-4, S, path + ".r");
+          o.h = num(n.h, 1, 1e-3, S, path + ".h");
+          break;
+        case "cone":
+          o.r = num(n.r, 0.5, 5e-4, S, path + ".r");
+          o.h = num(n.h, 1, 1e-3, S, path + ".h");
+          break;
+        case "torus":
+          o.R = num(n.R, 0.5, 1e-3, S, path + ".R");
+          o.r = num(n.r, 0.15, 5e-4, S, path + ".r");
+          break;
+        case "plane": {
+          const v = vec(n.n, [0, 1, 0], -1, 1, path + ".n");
+          const l = Math.hypot(...v) || 1;
+          o.n = v.map((x) => x / l);
+          o.d = num(n.d, 0, -S, S, path + ".d");
+          break;
+        }
+      }
+    } else if (OPS.includes(n.t)) {
+      if (!Array.isArray(n.children) || n.children.length < 1) throw new SdfError(`${path} (${n.t}) needs a list of children`, path + ".children");
+      o.k = num(n.k, 0, 0, LIMITS.k, path + ".k");
+      o.children = n.children.map((c, i) => walk(c, depth + 1, `${path}.children[${i}]`));
+    } else throw new SdfError(`${path}.t "${n.t}" is not a shape. Use: ${PRIMS.concat(OPS).join(", ")}.`, path + ".t");
+    if (n.pos != null) o.pos = vec(n.pos, [0, 0, 0], -S, S, path + ".pos");
+    if (n.rot != null) o.rot = vec(n.rot, [0, 0, 0], -36e3, 36e3, path + ".rot");
+    if (n.scale != null) o.scale = isNum(n.scale) ? [clamp(n.scale, 1e-3, 1e3), clamp(n.scale, 1e-3, 1e3), clamp(n.scale, 1e-3, 1e3)] : vec(n.scale, [1, 1, 1], 1e-3, 1e3, path + ".scale");
+    if (n.mirror != null) {
+      const m = String(n.mirror).toLowerCase().replace(/[^xyz]/g, "");
+      if (m) o.mirror = [...new Set(m)].sort().join("");
+    }
+    if (n.shell != null) o.shell = num(n.shell, 0, 0, S, path + ".shell");
+    if (n.twist != null) o.twist = num(n.twist, 0, -3600, 3600, path + ".twist");
+    if (n.bend != null) o.bend = num(n.bend, 0, -3600, 3600, path + ".bend");
+    if (n.noise != null) {
+      if (typeof n.noise !== "object") throw new SdfError(`${path}.noise must be {amp,freq,seed}`, path + ".noise");
+      o.noise = { amp: num(n.noise.amp, 0.02, 0, S, path + ".noise.amp"), freq: num(n.noise.freq, 4, 0.01, 1e3, path + ".noise.freq"), seed: Math.floor(num(n.noise.seed, 1, 0, 1e9, path + ".noise.seed")) };
+    }
+    if (n.mat != null) o.mat = Math.floor(num(n.mat, 0, 0, LIMITS.materials - 1, path + ".mat"));
+    return o;
+  };
+  const tree = walk(recipe.tree, 0, "tree");
+  const out = { sdf: VERSION, res: Math.floor(num(recipe.res, 48, LIMITS.minRes, LIMITS.res, "res")), crease: num(recipe.crease, 40, 0, 180, "crease"), tree };
+  if (recipe.bounds != null) {
+    const b = recipe.bounds;
+    if (!Array.isArray(b) || b.length !== 6 || !b.every(isNum) || b[0] >= b[3] || b[1] >= b[4] || b[2] >= b[5]) throw new SdfError("bounds must be [minx,miny,minz,maxx,maxy,maxz] with min below max", "bounds");
+    out.bounds = b.map((x) => clamp(x, -S, S));
+  }
+  if (recipe.materials != null) {
+    if (!Array.isArray(recipe.materials) || recipe.materials.length > LIMITS.materials) throw new SdfError(`materials must be a list of up to ${LIMITS.materials} {name,color}`, "materials");
+    out.materials = recipe.materials.map((m, i) => ({ name: String(m && m.name || "mat" + i).slice(0, 24), color: /^#[0-9a-fA-F]{6}$/.test(m && m.color) ? m.color : "#b9b4ac" }));
+  }
+  return out;
+}
+function stripHidden(n) {
+  if (!n || n.hidden) return null;
+  if (!n.children) return n;
+  const kids = n.children.map(stripHidden).filter(Boolean);
+  return kids.length ? { ...n, children: kids } : null;
+}
+function hash3(ix, iy, iz, seed) {
+  let h = Math.imul(ix, 73856093) ^ Math.imul(iy, 19349663) ^ Math.imul(iz, 83492791) ^ Math.imul(seed, 668265263);
+  h = Math.imul(h ^ h >>> 13, 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967295 * 2 - 1;
+}
+function vnoise(x, y, z, seed) {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz;
+  const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10), w = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+  const L = (a, b, t) => a + (b - a) * t;
+  return L(
+    L(L(hash3(ix, iy, iz, seed), hash3(ix + 1, iy, iz, seed), u), L(hash3(ix, iy + 1, iz, seed), hash3(ix + 1, iy + 1, iz, seed), u), v),
+    L(L(hash3(ix, iy, iz + 1, seed), hash3(ix + 1, iy, iz + 1, seed), u), L(hash3(ix, iy + 1, iz + 1, seed), hash3(ix + 1, iy + 1, iz + 1, seed), u), v),
+    w
+  );
+}
+var smin = (a, b, k) => {
+  if (k <= 0) return Math.min(a, b);
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - h * h * k * 0.25;
+};
+var smax = (a, b, k) => {
+  if (k <= 0) return Math.max(a, b);
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.max(a, b) + h * h * k * 0.25;
+};
+function eulerMatrix(rx, ry, rz) {
+  const a = Math.cos(rx * D2R), b = Math.sin(rx * D2R), c = Math.cos(ry * D2R), d = Math.sin(ry * D2R), e = Math.cos(rz * D2R), f2 = Math.sin(rz * D2R);
+  const ae = a * e, af = a * f2, be = b * e, bf = b * f2;
+  return [c * e, -c * f2, d, af + be * d, ae - bf * d, -b * c, bf - ae * d, be + af * d, a * c];
+}
+function primFn(n) {
+  switch (n.t) {
+    case "sphere": {
+      const r = n.r;
+      return (x, y, z) => Math.sqrt(x * x + y * y + z * z) - r;
+    }
+    case "box": {
+      const [bx, by, bz] = n.size.map((v) => v / 2);
+      return (x, y, z) => {
+        const qx = Math.abs(x) - bx, qy = Math.abs(y) - by, qz = Math.abs(z) - bz;
+        return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0);
+      };
+    }
+    case "roundbox": {
+      const r = n.r, bx = Math.max(0, n.size[0] / 2 - r), by = Math.max(0, n.size[1] / 2 - r), bz = Math.max(0, n.size[2] / 2 - r);
+      return (x, y, z) => {
+        const qx = Math.abs(x) - bx, qy = Math.abs(y) - by, qz = Math.abs(z) - bz;
+        return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
+      };
+    }
+    case "capsule": {
+      const hh = n.h / 2, r = n.r;
+      return (x, y, z) => {
+        const cy = y - clamp(y, -hh, hh);
+        return Math.sqrt(x * x + cy * cy + z * z) - r;
+      };
+    }
+    case "cylinder": {
+      const r = n.r, hh = n.h / 2;
+      return (x, y, z) => {
+        const dx = Math.hypot(x, z) - r, dy = Math.abs(y) - hh;
+        return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
+      };
+    }
+    case "cone": {
+      const r = n.r, h = n.h, hh = h / 2, lx = -r, ly = h;
+      const l2 = lx * lx + ly * ly;
+      return (x, y, z) => {
+        const px = Math.hypot(x, z), py = y + hh;
+        const t = clamp(((px - r) * lx + py * ly) / l2, 0, 1), ex = r + lx * t - px, ey = ly * t - py;
+        let d = Math.sqrt(ex * ex + ey * ey);
+        const inside = py >= 0 && py <= h && px <= r * (1 - py / h);
+        return inside ? -Math.min(d, py) : d;
+      };
+    }
+    case "torus": {
+      const R = n.R, r = n.r;
+      return (x, y, z) => {
+        const q = Math.hypot(x, z) - R;
+        return Math.hypot(q, y) - r;
+      };
+    }
+    case "plane": {
+      const [nx, ny, nz] = n.n, d = n.d;
+      return (x, y, z) => x * nx + y * ny + z * nz - d;
+    }
+  }
+}
+function compile(recipe, opts = {}) {
+  const rec = normalize(recipe), vis = stripHidden(rec.tree), minShell = opts.minShell || 0;
+  const ctx = { m: 0 };
+  const build = (n) => {
+    let inner;
+    const mat = n.mat != null ? n.mat : null;
+    if (PRIMS.includes(n.t)) {
+      const f2 = primFn(n);
+      inner = (x, y, z) => {
+        ctx.m = mat == null ? 0 : mat;
+        return f2(x, y, z);
+      };
+    } else {
+      const kids = n.children.map(build), k = n.k, op = n.t, cnt = kids.length;
+      inner = (x, y, z) => {
+        let d = kids[0](x, y, z), m = ctx.m;
+        for (let i = 1; i < cnt; i++) {
+          const e = kids[i](x, y, z), me = ctx.m;
+          if (op === "union") {
+            const pick = e < d;
+            d = smin(d, e, k);
+            if (pick) m = me;
+          } else if (op === "subtract") {
+            const ne = -e, pick = ne > d;
+            d = smax(d, ne, k);
+            if (pick) m = me;
+          } else {
+            const pick = e > d;
+            d = smax(d, e, k);
+            if (pick) m = me;
+          }
+        }
+        ctx.m = mat != null ? mat : m;
+        return d;
+      };
+    }
+    const pos = n.pos, rot = n.rot, sc = n.scale;
+    const hasXf = !!(pos || rot || sc), mir = n.mirror || "", mx = mir.includes("x"), my = mir.includes("y"), mz = mir.includes("z");
+    const tw = (n.twist || 0) * D2R, bd = (n.bend || 0) * D2R, sh = n.shell ? Math.max(n.shell, minShell) : 0, nz = n.noise;
+    if (!hasXf && !mir && !tw && !bd && !sh && !nz) return inner;
+    const px = pos ? pos[0] : 0, py = pos ? pos[1] : 0, pz = pos ? pos[2] : 0;
+    const RT = rot ? (() => {
+      const m = eulerMatrix(rot[0], rot[1], rot[2]);
+      return [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
+    })() : null;
+    const isx = sc ? 1 / sc[0] : 1, isy = sc ? 1 / sc[1] : 1, isz = sc ? 1 / sc[2] : 1, dscale = sc ? Math.min(sc[0], sc[1], sc[2]) : 1;
+    return (x0, y0, z0) => {
+      let x = x0, y = y0, z = z0;
+      if (mx) x = Math.abs(x);
+      if (my) y = Math.abs(y);
+      if (mz) z = Math.abs(z);
+      x -= px;
+      y -= py;
+      z -= pz;
+      if (RT) {
+        const a = RT[0] * x + RT[1] * y + RT[2] * z, b = RT[3] * x + RT[4] * y + RT[5] * z, c = RT[6] * x + RT[7] * y + RT[8] * z;
+        x = a;
+        y = b;
+        z = c;
+      }
+      x *= isx;
+      y *= isy;
+      z *= isz;
+      if (tw) {
+        const a = tw * y, c = Math.cos(a), s = Math.sin(a), tx = c * x - s * z;
+        z = s * x + c * z;
+        x = tx;
+      }
+      if (bd) {
+        const a = bd * x, c = Math.cos(a), s = Math.sin(a), tx = c * x - s * y;
+        y = s * x + c * y;
+        x = tx;
+      }
+      let d = inner(x, y, z) * dscale;
+      if (sh) d = Math.abs(d) - sh / 2;
+      if (nz) d += nz.amp * vnoise(x0 * nz.freq, y0 * nz.freq, z0 * nz.freq, nz.seed);
+      return d;
+    };
+  };
+  const dist = vis ? build(vis) : () => 1e9;
+  return { dist: (x, y, z) => dist(x, y, z), matAt: (x, y, z) => {
+    dist(x, y, z);
+    return ctx.m;
+  }, both: (x, y, z) => {
+    const d = dist(x, y, z);
+    return [d, ctx.m];
+  }, recipe: rec };
+}
+function evalAt(recipe, p) {
+  return compile(recipe).dist(p[0], p[1], p[2]);
+}
+function gradient(dist, x, y, z, e = 1e-3) {
+  const gx = dist(x + e, y, z) - dist(x - e, y, z), gy = dist(x, y + e, z) - dist(x, y - e, z), gz = dist(x, y, z + e) - dist(x, y, z - e), l = Math.hypot(gx, gy, gz) || 1;
+  return [gx / l, gy / l, gz / l];
+}
+function boundsOf(recipe) {
+  const rec = normalize(recipe);
+  if (rec.bounds) return rec.bounds.slice();
+  const prim = (n) => {
+    switch (n.t) {
+      case "sphere":
+        return [-n.r, -n.r, -n.r, n.r, n.r, n.r];
+      case "box":
+      case "roundbox": {
+        const [a, b, c] = n.size.map((v) => v / 2);
+        return [-a, -b, -c, a, b, c];
+      }
+      case "capsule":
+        return [-n.r, -n.h / 2 - n.r, -n.r, n.r, n.h / 2 + n.r, n.r];
+      case "cylinder":
+      case "cone":
+        return [-n.r, -n.h / 2, -n.r, n.r, n.h / 2, n.r];
+      case "torus": {
+        const e = n.R + n.r;
+        return [-e, -n.r, -e, e, n.r, e];
+      }
+      case "plane":
+        return [-10, -10, -10, 10, 10, 10];
+    }
+  };
+  const go = (n) => {
+    let b;
+    if (PRIMS.includes(n.t)) b = prim(n);
+    else {
+      const kb = n.children.map(go).filter(Boolean);
+      if (n.t === "union") {
+        if (!kb.length) return null;
+        b = kb.reduce((a, c) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.min(a[2], c[2]), Math.max(a[3], c[3]), Math.max(a[4], c[4]), Math.max(a[5], c[5])]);
+        const g = n.k * 0.25;
+        b = [b[0] - g, b[1] - g, b[2] - g, b[3] + g, b[4] + g, b[5] + g];
+      } else if (n.t === "subtract") {
+        b = kb[0] || null;
+        if (!b) return null;
+      } else {
+        if (kb.length < n.children.length) return null;
+        b = kb.reduce((a, c) => [Math.max(a[0], c[0]), Math.max(a[1], c[1]), Math.max(a[2], c[2]), Math.min(a[3], c[3]), Math.min(a[4], c[4]), Math.min(a[5], c[5])]);
+        if (b[0] >= b[3] || b[1] >= b[4] || b[2] >= b[5]) return null;
+      }
+    }
+    if (n.mirror) {
+      for (const [ax, ch] of [[0, "x"], [1, "y"], [2, "z"]]) if (n.mirror.includes(ch)) {
+        const m = Math.max(Math.abs(b[ax]), Math.abs(b[ax + 3]));
+        b[ax] = -m;
+        b[ax + 3] = m;
+      }
+    }
+    if (n.twist || n.bend) {
+      const R = Math.hypot(Math.max(Math.abs(b[0]), Math.abs(b[3])), Math.max(Math.abs(b[1]), Math.abs(b[4])), Math.max(Math.abs(b[2]), Math.abs(b[5])));
+      b = [-R, -R, -R, R, R, R];
+    }
+    if (n.shell) {
+      const g = n.shell / 2;
+      b = [b[0] - g, b[1] - g, b[2] - g, b[3] + g, b[4] + g, b[5] + g];
+    }
+    if (n.pos || n.rot || n.scale) {
+      const s = n.scale || [1, 1, 1], R = n.rot ? eulerMatrix(n.rot[0], n.rot[1], n.rot[2]) : [1, 0, 0, 0, 1, 0, 0, 0, 1], t = n.pos || [0, 0, 0];
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < 8; i++) {
+        const x = (i & 1 ? b[3] : b[0]) * s[0], y = (i & 2 ? b[4] : b[1]) * s[1], z = (i & 4 ? b[5] : b[2]) * s[2];
+        const w = [R[0] * x + R[1] * y + R[2] * z + t[0], R[3] * x + R[4] * y + R[5] * z + t[1], R[6] * x + R[7] * y + R[8] * z + t[2]];
+        for (let a = 0; a < 3; a++) {
+          lo[a] = Math.min(lo[a], w[a]);
+          hi[a] = Math.max(hi[a], w[a]);
+        }
+      }
+      b = [...lo, ...hi];
+    }
+    if (n.noise) {
+      const g = n.noise.amp;
+      b = [b[0] - g, b[1] - g, b[2] - g, b[3] + g, b[4] + g, b[5] + g];
+    }
+    return b;
+  };
+  const vis = stripHidden(rec.tree);
+  return vis ? go(vis) : null;
+}
+function lipschitz(recipe) {
+  const rec = normalize(recipe), b = boundsOf(rec), R = b ? Math.hypot(Math.max(Math.abs(b[0]), Math.abs(b[3])), Math.max(Math.abs(b[1]), Math.abs(b[4])), Math.max(Math.abs(b[2]), Math.abs(b[5]))) : 1;
+  let L = 1;
+  const go = (n) => {
+    if (n.noise) L += n.noise.amp * n.noise.freq * 2;
+    if (n.twist) L += Math.abs(n.twist * D2R) * R;
+    if (n.bend) L += Math.abs(n.bend * D2R) * R;
+    if (n.children) n.children.forEach(go);
+  };
+  go(rec.tree);
+  return L;
+}
+function colliderBoxes(recipe, max = 48) {
+  const rec = normalize(recipe), out = [], XF = ["pos", "rot", "scale", "twist", "bend", "shell", "noise"];
+  const walk = (n, chain, carved) => {
+    if (n.hidden || carved) return;
+    const wrap = { ...Object.fromEntries(XF.filter((k) => n[k] != null).map((k) => [k, n[k]])), mirror: n.mirror };
+    if (n.children) n.children.forEach((c, i) => walk(c, chain.concat([wrap]), n.t === "subtract" && i > 0));
+    else if (n.t !== "plane") {
+      let node = { ...n, children: void 0 };
+      delete node.children;
+      delete node.mirror;
+      for (const k of XF) delete node[k];
+      node = { ...node, ...Object.fromEntries(XF.filter((k) => n[k] != null).map((k) => [k, n[k]])) };
+      const mir = [n.mirror || ""];
+      chain.slice().reverse().forEach((w) => mir.push(w.mirror || ""));
+      let cur = node;
+      for (const w of chain.slice().reverse()) {
+        const t = { t: "union", k: 0, children: [cur] };
+        for (const k of XF) if (w[k] != null) t[k] = w[k];
+        cur = t;
+      }
+      let b = boundsOf({ sdf: 1, tree: cur });
+      if (!b) return;
+      let boxes = [b];
+      for (const m of mir) for (const [ax, ch] of [[0, "x"], [1, "y"], [2, "z"]]) if (m.includes(ch)) boxes = boxes.concat(boxes.map((q) => {
+        const r = q.slice();
+        r[ax] = -q[ax + 3];
+        r[ax + 3] = -q[ax];
+        return r;
+      }));
+      out.push(...boxes);
+    }
+  };
+  walk(rec.tree, [], false);
+  const toBox = (b) => ({ c: [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], h: [(b[3] - b[0]) / 2, (b[4] - b[1]) / 2, (b[5] - b[2]) / 2] });
+  if (out.length > max) {
+    const all = out.reduce((a, c) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.min(a[2], c[2]), Math.max(a[3], c[3]), Math.max(a[4], c[4]), Math.max(a[5], c[5])]);
+    return [toBox(all)];
+  }
+  return out.map(toBox);
+}
+
+// src/sdf/mesh.js
+var LimitError = class extends SdfError {
+  constructor(limit, max, msg) {
+    super(msg);
+    this.limit = limit;
+    this.max = max;
+  }
+};
+function hashMesh(m) {
+  let h = 2166136261;
+  for (const a of [m.positions, m.indices]) {
+    const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+    for (let i = 0; i < u.length; i++) {
+      h ^= u[i];
+      h = Math.imul(h, 16777619);
+    }
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+var CORNER = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
+var EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+function mesh(field, bounds, opts = {}) {
+  const res = Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(opts.res || 48)));
+  const maxVerts = opts.maxVertices || LIMITS.vertices;
+  const crease = opts.crease == null ? 40 : opts.crease, matAt = opts.matAt || null, refine = opts.refine == null ? 1 : opts.refine;
+  const pad = 2;
+  const ext = [bounds[3] - bounds[0], bounds[4] - bounds[1], bounds[5] - bounds[2]], longest = Math.max(ext[0], ext[1], ext[2]);
+  const h = longest / res;
+  const n = ext.map((e) => Math.max(1, Math.ceil(e / h)) + 2 * pad);
+  const o = [bounds[0] - pad * h, bounds[1] - pad * h, bounds[2] - pad * h];
+  const cd = [n[0] + 1, n[1] + 1, n[2] + 1], samples = cd[0] * cd[1] * cd[2];
+  if (samples > LIMITS.samples) throw new LimitError("samples", LIMITS.samples, `This resolution needs ${samples.toLocaleString()} samples (limit ${LIMITS.samples.toLocaleString()}). Lower the resolution or the size.`);
+  const D = new Float32Array(samples), exact = new Uint8Array(samples), Lp = Math.max(1, opts.lipschitz || 1), B = 4;
+  for (let bz = 0; bz < cd[2]; bz += B) for (let by = 0; by < cd[1]; by += B) for (let bx = 0; bx < cd[0]; bx += B) {
+    const ex = Math.min(bx + B, cd[0]), ey = Math.min(by + B, cd[1]), ez = Math.min(bz + B, cd[2]);
+    const dc = field(o[0] + (bx + ex - 1) / 2 * h, o[1] + (by + ey - 1) / 2 * h, o[2] + (bz + ez - 1) / 2 * h), half = 0.5 * h * Math.hypot(ex - bx - 1, ey - by - 1, ez - bz - 1);
+    const far = Math.abs(dc) > Lp * half + 1e-9;
+    for (let z = bz; z < ez; z++) for (let y = by; y < ey; y++) for (let x = bx; x < ex; x++) {
+      const i = x + cd[0] * (y + cd[1] * z);
+      if (far) D[i] = dc;
+      else {
+        D[i] = field(o[0] + x * h, o[1] + y * h, o[2] + z * h);
+        exact[i] = 1;
+      }
+    }
+  }
+  const sidx = (x, y, z) => x + cd[0] * (y + cd[1] * z);
+  const cell = new Int32Array(n[0] * n[1] * n[2]).fill(-1), cidx = (x, y, z) => x + n[0] * (y + n[1] * z);
+  const pos = [], cellOf = [];
+  const c8 = new Float32Array(8);
+  for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) {
+    let mask = 0;
+    for (let c = 0; c < 8; c++) {
+      const v = D[sidx(x + CORNER[c][0], y + CORNER[c][1], z + CORNER[c][2])];
+      c8[c] = v;
+      if (v < 0) mask |= 1 << c;
+    }
+    if (mask === 0 || mask === 255) continue;
+    for (let c = 0; c < 8; c++) {
+      const X = x + CORNER[c][0], Y = y + CORNER[c][1], Z = z + CORNER[c][2], i = sidx(X, Y, Z);
+      if (!exact[i]) {
+        D[i] = field(o[0] + X * h, o[1] + Y * h, o[2] + Z * h);
+        exact[i] = 1;
+        c8[c] = D[i];
+      }
+    }
+    let sx = 0, sy = 0, sz = 0, cnt = 0;
+    for (const [a, b] of EDGES) {
+      const va = c8[a], vb = c8[b];
+      if (va < 0 === vb < 0) continue;
+      const t = va / (va - vb), A = CORNER[a], B2 = CORNER[b];
+      sx += A[0] + (B2[0] - A[0]) * t;
+      sy += A[1] + (B2[1] - A[1]) * t;
+      sz += A[2] + (B2[2] - A[2]) * t;
+      cnt++;
+    }
+    cell[cidx(x, y, z)] = pos.length / 3;
+    cellOf.push(x, y, z);
+    pos.push(o[0] + (x + sx / cnt) * h, o[1] + (y + sy / cnt) * h, o[2] + (z + sz / cnt) * h);
+    if (pos.length / 3 > maxVerts) throw new LimitError("vertices", maxVerts, `The model has more than ${maxVerts.toLocaleString()} vertices. Lower the resolution.`);
+  }
+  const P = Float32Array.from(pos);
+  for (let step = 0; step < refine; step++) for (let i = 0; i < P.length; i += 3) {
+    const x = P[i], y = P[i + 1], z = P[i + 2], d = field(x, y, z), g = gradient(field, x, y, z, h * 0.25);
+    const m = Math.min(Math.abs(d), h * 0.75) * Math.sign(d), c = i / 3 * 3, e = h * 0.02;
+    const mv = (a, g1, lo) => Math.min(lo + (cellOf[c + a] + 1) * h - e, Math.max(lo + cellOf[c + a] * h + e, g1));
+    P[i] = mv(0, x - g[0] * m, o[0]);
+    P[i + 1] = mv(1, y - g[1] * m, o[1]);
+    P[i + 2] = mv(2, z - g[2] * m, o[2]);
+  }
+  const tris = [];
+  for (let z = 0; z <= n[2]; z++) for (let y = 0; y <= n[1]; y++) for (let x = 0; x <= n[0]; x++) {
+    const here = D[sidx(x, y, z)] < 0, p = [x, y, z];
+    for (let a = 0; a < 3; a++) {
+      const u = (a + 1) % 3, v = (a + 2) % 3;
+      if (p[a] >= n[a] || p[u] < 1 || p[v] < 1 || p[u] >= n[u] || p[v] >= n[v]) continue;
+      const q = [x, y, z];
+      q[a]++;
+      if (here === D[sidx(q[0], q[1], q[2])] < 0) continue;
+      const c = [p.slice(), p.slice(), p.slice(), p.slice()];
+      c[0][u]--;
+      c[0][v]--;
+      c[1][v]--;
+      c[3][u]--;
+      const id = c.map((cc) => cell[cidx(cc[0], cc[1], cc[2])]);
+      if (id[0] < 0 || id[1] < 0 || id[2] < 0 || id[3] < 0) continue;
+      const flip = here ? 0 : 1, w = flip ? [id[0], id[3], id[2], id[1]] : id;
+      const d = (i, j) => {
+        const A = w[i] * 3, B2 = w[j] * 3;
+        return (P[A] - P[B2]) ** 2 + (P[A + 1] - P[B2 + 1]) ** 2 + (P[A + 2] - P[B2 + 2]) ** 2;
+      };
+      if (d(0, 2) <= d(1, 3)) tris.push(w[0], w[1], w[2], w[0], w[2], w[3]);
+      else tris.push(w[0], w[1], w[3], w[1], w[2], w[3]);
+    }
+  }
+  const nv = P.length / 3;
+  if (!nv || !tris.length) return { positions: new Float32Array(0), indices: new Uint32Array(0), normals: new Float32Array(0), uvs: new Float32Array(0), mats: new Uint8Array(0), groups: [], stats: { vertices: 0, triangles: 0, samples, cell: h, res, hash: "00000000" } };
+  const fn = new Float32Array(tris.length);
+  for (let t = 0; t < tris.length; t += 3) {
+    const a = tris[t] * 3, b = tris[t + 1] * 3, c = tris[t + 2] * 3;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    fn[t] = uy * vz - uz * vy;
+    fn[t + 1] = uz * vx - ux * vz;
+    fn[t + 2] = ux * vy - uy * vx;
+  }
+  const cosC = Math.cos(crease * Math.PI / 180), inc = new Array(nv);
+  for (let i = 0; i < nv; i++) inc[i] = [];
+  for (let t = 0; t < tris.length; t += 3) for (let c = 0; c < 3; c++) inc[tris[t + c]].push(t);
+  const outPos = [], outNrm = [], outIdx = new Uint32Array(tris.length), remap = /* @__PURE__ */ new Map();
+  const unit = (x, y, z) => {
+    const l = Math.hypot(x, y, z) || 1;
+    return [x / l, y / l, z / l];
+  };
+  for (let v = 0; v < nv; v++) {
+    const faces = inc[v], groups2 = [];
+    if (crease >= 180) groups2.push({ faces, s: [0, 0, 0] });
+    else for (const f2 of faces) {
+      const nf = unit(fn[f2], fn[f2 + 1], fn[f2 + 2]);
+      let g = groups2.find((q) => q.r[0] * nf[0] + q.r[1] * nf[1] + q.r[2] * nf[2] >= cosC);
+      if (!g) {
+        g = { faces: [], s: [0, 0, 0], r: nf };
+        groups2.push(g);
+      }
+      g.faces.push(f2);
+    }
+    for (const g of groups2) {
+      const id = outPos.length / 3;
+      outPos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+      let nx, ny, nz;
+      if (crease >= 180) [nx, ny, nz] = gradient(field, P[v * 3], P[v * 3 + 1], P[v * 3 + 2], h * 0.25);
+      else {
+        nx = ny = nz = 0;
+        for (const f2 of g.faces) {
+          nx += fn[f2];
+          ny += fn[f2 + 1];
+          nz += fn[f2 + 2];
+        }
+        [nx, ny, nz] = unit(nx, ny, nz);
+      }
+      outNrm.push(nx, ny, nz);
+      for (const f2 of g.faces) {
+        const c = tris[f2] === v ? 0 : tris[f2 + 1] === v ? 1 : 2;
+        remap.set(f2 + c, id);
+      }
+    }
+  }
+  for (let i = 0; i < tris.length; i++) outIdx[i] = remap.get(i);
+  const positions = Float32Array.from(outPos), normals = Float32Array.from(outNrm), count = positions.length / 3;
+  if (count > maxVerts) throw new LimitError("vertices", maxVerts, `The model has more than ${maxVerts.toLocaleString()} vertices after creasing. Lower the resolution or raise the crease angle.`);
+  const mats = new Uint8Array(count);
+  if (matAt) for (let i = 0; i < count; i++) mats[i] = matAt(positions[i * 3] - normals[i * 3] * h * 0.5, positions[i * 3 + 1] - normals[i * 3 + 1] * h * 0.5, positions[i * 3 + 2] - normals[i * 3 + 2] * h * 0.5);
+  const triMat = (i) => mats[outIdx[i * 3]], nt = outIdx.length / 3, order = Array.from({ length: nt }, (_, i) => i).sort((a, b) => triMat(a) - triMat(b) || a - b);
+  const sorted = new Uint32Array(outIdx.length), groups = [];
+  order.forEach((t, i) => {
+    sorted[i * 3] = outIdx[t * 3];
+    sorted[i * 3 + 1] = outIdx[t * 3 + 1];
+    sorted[i * 3 + 2] = outIdx[t * 3 + 2];
+    const m = triMat(t);
+    const g = groups[groups.length - 1];
+    if (g && g.mat === m) g.count += 3;
+    else groups.push({ mat: m, start: i * 3, count: 3 });
+  });
+  const uvs = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const ax = Math.abs(normals[i * 3]), ay = Math.abs(normals[i * 3 + 1]), az = Math.abs(normals[i * 3 + 2]), x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
+    if (ax >= ay && ax >= az) {
+      uvs[i * 2] = z;
+      uvs[i * 2 + 1] = y;
+    } else if (ay >= az) {
+      uvs[i * 2] = x;
+      uvs[i * 2 + 1] = z;
+    } else {
+      uvs[i * 2] = x;
+      uvs[i * 2 + 1] = y;
+    }
+  }
+  const out = { positions, indices: sorted, normals, uvs, mats, groups, stats: { vertices: count, triangles: nt, samples, cell: h, res } };
+  out.stats.hash = hashMesh(out);
+  return out;
+}
+function bakeRecipe(recipe, over = {}) {
+  const rec = normalize(recipe), b = boundsOf(rec);
+  const cell = b ? Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(over.res || rec.res))) : 0, minShell = cell * 1.6;
+  const fn = compile(rec, { minShell });
+  if (!b) return { ...mesh(() => 1, [-1, -1, -1, 1, 1, 1], { res: LIMITS.minRes }), recipe: rec, empty: true };
+  const m = mesh(fn.dist, b, { res: over.res || rec.res, crease: over.crease != null ? over.crease : rec.crease, matAt: rec.tree && hasMaterials(rec.tree) ? fn.matAt : null, lipschitz: lipschitz(rec), maxVertices: over.maxVertices, refine: over.refine });
+  m.stats.thickened = thinShells(rec.tree, minShell).map((t) => ({ node: t.name, shell: t.shell, to: +minShell.toFixed(4) }));
+  return { ...m, recipe: rec, bounds: b };
+}
+var thinShells = (n, min, path = [], out = []) => {
+  if (n.shell && n.shell < min) out.push({ name: n.name || n.t + " " + path.join("."), shell: n.shell });
+  (n.children || []).forEach((c, i) => thinShells(c, min, path.concat(i), out));
+  return out;
+};
+var hasMaterials = (n) => n.mat != null || n.children && n.children.some(hasMaterials);
+function volumeOf(m) {
+  let v = 0;
+  const P = m.positions, I = m.indices;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+    v += (P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c])) / 6;
+  }
+  return v;
+}
+function isWatertight(m) {
+  const key = (i) => {
+    const p = m.positions;
+    return Math.round(p[i * 3] * 1e4) + "," + Math.round(p[i * 3 + 1] * 1e4) + "," + Math.round(p[i * 3 + 2] * 1e4);
+  };
+  const ids = /* @__PURE__ */ new Map(), id = (i) => {
+    const k = key(i);
+    let v = ids.get(k);
+    if (v == null) {
+      v = ids.size;
+      ids.set(k, v);
+    }
+    return v;
+  };
+  const e = /* @__PURE__ */ new Map();
+  let bad = 0;
+  for (let t = 0; t < m.indices.length; t += 3) for (let c = 0; c < 3; c++) {
+    const a = id(m.indices[t + c]), b = id(m.indices[t + (c + 1) % 3]);
+    if (a === b) continue;
+    const k = a < b ? a + "_" + b : b + "_" + a, dir = a < b ? 1 : -1, cur = e.get(k) || [0, 0];
+    cur[dir === 1 ? 0 : 1]++;
+    e.set(k, cur);
+  }
+  for (const [, [f2, r]] of e) if (f2 !== 1 || r !== 1) bad++;
+  return { watertight: bad === 0, badEdges: bad, edges: e.size };
+}
+
+// src/sdf/glsl.js
+var f = (v) => {
+  const s = (+v).toFixed(6);
+  return s.includes(".") ? s : s + ".0";
+};
+var v3 = (a) => `vec3(${f(a[0])},${f(a[1])},${f(a[2])})`;
+var HELPERS = `
+float n0smin(float a,float b,float k){ if(k<=0.0) return min(a,b); float h=max(k-abs(a-b),0.0)/k; return min(a,b)-h*h*k*0.25; }
+float n0smax(float a,float b,float k){ if(k<=0.0) return max(a,b); float h=max(k-abs(a-b),0.0)/k; return max(a,b)+h*h*k*0.25; }
+float n0hash(ivec3 q,uint seed){ uint h=uint(q.x)*73856093u ^ uint(q.y)*19349663u ^ uint(q.z)*83492791u ^ seed*668265263u; h=(h^(h>>13))*1274126177u; h^=h>>16; return float(h)/4294967295.0*2.0-1.0; }
+float n0noise(vec3 p,uint seed){ vec3 i=floor(p),fr=p-i; vec3 u=fr*fr*fr*(fr*(fr*6.0-15.0)+10.0); ivec3 q=ivec3(i);
+  float a=mix(mix(n0hash(q,seed),n0hash(q+ivec3(1,0,0),seed),u.x),mix(n0hash(q+ivec3(0,1,0),seed),n0hash(q+ivec3(1,1,0),seed),u.x),u.y);
+  float b=mix(mix(n0hash(q+ivec3(0,0,1),seed),n0hash(q+ivec3(1,0,1),seed),u.x),mix(n0hash(q+ivec3(0,1,1),seed),n0hash(q+ivec3(1,1,1),seed),u.x),u.y);
+  return mix(a,b,u.z); }
+float n0sdBox(vec3 p,vec3 b){ vec3 q=abs(p)-b; return length(max(q,0.0))+min(max(q.x,max(q.y,q.z)),0.0); }
+float n0sdCone(vec3 p,float r,float h){ float px=length(p.xz),py=p.y+h*0.5; vec2 l=vec2(-r,h); float t=clamp(dot(vec2(px-r,py),l)/dot(l,l),0.0,1.0); vec2 e=vec2(r,0.0)+l*t-vec2(px,py); float d=length(e);
+  bool inside=py>=0.0&&py<=h&&px<=r*(1.0-py/h); return inside?-min(d,py):d; }
+`;
+function emit(n, p, st) {
+  const id = st.n++, d = "d" + id, m = "m" + id, q = "p" + id;
+  const lines = st.lines;
+  let hasXf = n.pos || n.rot || n.scale || n.mirror || n.twist || n.bend;
+  lines.push(`vec3 ${q}=${p};`);
+  if (n.mirror) {
+    for (const ch of ["x", "y", "z"]) if (n.mirror.includes(ch)) lines.push(`${q}.${ch}=abs(${q}.${ch});`);
+  }
+  if (n.pos) lines.push(`${q}-=${v3(n.pos)};`);
+  if (n.rot) {
+    const M = eulerMatrix(n.rot[0], n.rot[1], n.rot[2]);
+    lines.push(`${q}=mat3(${M.map(f).join(",")})*${q};`);
+  }
+  if (n.scale) lines.push(`${q}/=${v3(n.scale)};`);
+  if (n.twist) lines.push(`{float a=${f(n.twist * Math.PI / 180)}*${q}.y,c=cos(a),s=sin(a);${q}.xz=vec2(c*${q}.x-s*${q}.z,s*${q}.x+c*${q}.z);}`);
+  if (n.bend) lines.push(`{float a=${f(n.bend * Math.PI / 180)}*${q}.x,c=cos(a),s=sin(a);${q}.xy=vec2(c*${q}.x-s*${q}.y,s*${q}.x+c*${q}.y);}`);
+  lines.push(`float ${d}; float ${m}=${f(n.mat || 0)};`);
+  if (PRIMS.includes(n.t)) {
+    switch (n.t) {
+      case "sphere":
+        lines.push(`${d}=length(${q})-${f(n.r)};`);
+        break;
+      case "box":
+        lines.push(`${d}=n0sdBox(${q},${v3(n.size.map((x) => x / 2))});`);
+        break;
+      case "roundbox": {
+        const r = n.r, b = n.size.map((x) => Math.max(0, x / 2 - r));
+        lines.push(`${d}=n0sdBox(${q},${v3(b)})-${f(r)};`);
+        break;
+      }
+      case "capsule":
+        lines.push(`${d}=length(vec3(${q}.x,${q}.y-clamp(${q}.y,${f(-n.h / 2)},${f(n.h / 2)}),${q}.z))-${f(n.r)};`);
+        break;
+      case "cylinder":
+        lines.push(`{vec2 w=vec2(length(${q}.xz)-${f(n.r)},abs(${q}.y)-${f(n.h / 2)});${d}=min(max(w.x,w.y),0.0)+length(max(w,0.0));}`);
+        break;
+      case "cone":
+        lines.push(`${d}=n0sdCone(${q},${f(n.r)},${f(n.h)});`);
+        break;
+      case "torus":
+        lines.push(`{vec2 w=vec2(length(${q}.xz)-${f(n.R)},${q}.y);${d}=length(w)-${f(n.r)};}`);
+        break;
+      case "plane":
+        lines.push(`${d}=dot(${q},${v3(n.n)})-${f(n.d)};`);
+        break;
+    }
+  } else {
+    const kids = n.children.map((c) => emit(c, q, st));
+    lines.push(`${d}=${kids[0].d};${m}=${kids[0].m};`);
+    for (let i = 1; i < kids.length; i++) {
+      const e = kids[i].d, me = kids[i].m;
+      if (n.t === "union") lines.push(`if(${e}<${d})${m}=${me}; ${d}=n0smin(${d},${e},${f(n.k)});`);
+      else if (n.t === "subtract") lines.push(`if(-${e}>${d})${m}=${me}; ${d}=n0smax(${d},-${e},${f(n.k)});`);
+      else lines.push(`if(${e}>${d})${m}=${me}; ${d}=n0smax(${d},${e},${f(n.k)});`);
+    }
+    if (n.mat != null) lines.push(`${m}=${f(n.mat)};`);
+  }
+  if (n.scale) lines.push(`${d}*=${f(Math.min(...n.scale))};`);
+  if (n.shell) lines.push(`${d}=abs(${d})-${f(n.shell / 2)};`);
+  if (n.noise) lines.push(`${d}+=${f(n.noise.amp)}*n0noise(${p}*${f(n.noise.freq)},${n.noise.seed >>> 0}u);`);
+  return { d, m };
+}
+function glslMap(recipe, name = "n0map") {
+  const rec = normalize(recipe), st = { n: 0, lines: [] }, vis = stripHidden(rec.tree);
+  const r = vis ? emit(vis, "p", st) : { d: "1000000.0", m: "0.0" };
+  return `${HELPERS}
+float ${name}_mat(vec3 p){ ${st.lines.join("\n  ")}
+  return ${r.m}; }
+float ${name}(vec3 p){ ${st.lines.join("\n  ")}
+  return ${r.d}; }`;
+}
+function shaderChunk(recipe, name = "n0map") {
+  return glslMap(recipe, name) + `
+vec3 ${name}_normal(vec3 p){ vec2 e=vec2(0.001,0.0); return normalize(vec3(${name}(p+e.xyy)-${name}(p-e.xyy),${name}(p+e.yxy)-${name}(p-e.yxy),${name}(p+e.yyx)-${name}(p-e.yyx))); }`;
+}
+function previewShaders(recipe) {
+  const rec = normalize(recipe), b = boundsOf(rec) || [-1, -1, -1, 1, 1, 1];
+  const c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], radius = Math.max(0.05, Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2);
+  const vert = `#version 300 es
+in vec2 a;out vec2 uv;void main(){uv=a;gl_Position=vec4(a,0.0,1.0);}`;
+  const frag = `#version 300 es
+precision highp float;precision highp int;in vec2 uv;out vec4 o;
+uniform vec2 uRes;uniform vec3 uEye;uniform vec3 uCenter;uniform vec3 uCols[16];uniform float uDark;
+${glslMap(rec, "n0map")}
+vec3 nrm(vec3 p){ vec2 e=vec2(0.0008*${f(radius)},0.0); return normalize(vec3(n0map(p+e.xyy)-n0map(p-e.xyy),n0map(p+e.yxy)-n0map(p-e.yxy),n0map(p+e.yyx)-n0map(p-e.yyx))); }
+void main(){
+  vec3 fw=normalize(uCenter-uEye),rt=normalize(cross(fw,vec3(0.0,1.0,0.0))),up=cross(rt,fw);
+  vec2 q=uv*vec2(uRes.x/uRes.y,1.0);
+  vec3 rd=normalize(fw*1.6+rt*q.x+up*q.y),ro=uEye;
+  float t=0.0,hit=0.0; float R=${f(radius * 3)};
+  for(int i=0;i<110;i++){ float d=n0map(ro+rd*t); if(d<0.0006*${f(radius)}){hit=1.0;break;} t+=d*0.9; if(t>R*3.0)break; }
+  vec3 bg=vec3(uDark>0.5?0.0:1.0);
+  if(hit<0.5){o=vec4(bg,1.0);return;}
+  vec3 p=ro+rd*t,n=nrm(p); int mi=int(clamp(n0map_mat(p)+0.5,0.0,15.0));
+  vec3 base=uCols[mi]; vec3 L=normalize(vec3(0.5,0.8,0.35));
+  float dif=max(dot(n,L),0.0),rim=pow(1.0-max(dot(n,-rd),0.0),3.0),amb=0.28+0.18*n.y;
+  vec3 col=base*(amb+dif*0.8)+rim*0.12; o=vec4(col,1.0);
+}`;
+  return { vert, frag, radius, center: c };
+}
+
+// src/sdf/grid.js
+function closestOnTri(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz, out) {
+  const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az, apx = px - ax, apy = py - ay, apz = pz - az;
+  const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
+  let qx, qy, qz;
+  if (d1 <= 0 && d2 <= 0) {
+    qx = ax;
+    qy = ay;
+    qz = az;
+  } else {
+    const bpx = px - bx, bpy = py - by, bpz = pz - bz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
+    if (d3 >= 0 && d4 <= d3) {
+      qx = bx;
+      qy = by;
+      qz = bz;
+    } else {
+      const vc = d1 * d4 - d3 * d2;
+      if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+        const v = d1 / (d1 - d3);
+        qx = ax + abx * v;
+        qy = ay + aby * v;
+        qz = az + abz * v;
+      } else {
+        const cpx = px - cx, cpy = py - cy, cpz = pz - cz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz;
+        if (d6 >= 0 && d5 <= d6) {
+          qx = cx;
+          qy = cy;
+          qz = cz;
+        } else {
+          const vb = d5 * d2 - d1 * d6;
+          if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+            const w = d2 / (d2 - d6);
+            qx = ax + acx * w;
+            qy = ay + acy * w;
+            qz = az + acz * w;
+          } else {
+            const va = d3 * d6 - d5 * d4;
+            if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+              const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
+              qx = bx + (cx - bx) * w;
+              qy = by + (cy - by) * w;
+              qz = bz + (cz - bz) * w;
+            } else {
+              const den = 1 / (va + vb + vc), v = vb * den, w = vc * den;
+              qx = ax + abx * v + acx * w;
+              qy = ay + aby * v + acy * w;
+              qz = az + abz * v + acz * w;
+            }
+          }
+        }
+      }
+    }
+  }
+  out[0] = qx;
+  out[1] = qy;
+  out[2] = qz;
+  return (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2;
+}
+function makeClosest(positions, indices, bins = 24) {
+  const nt = indices.length / 3, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i += 3) for (let a = 0; a < 3; a++) {
+    lo[a] = Math.min(lo[a], positions[i + a]);
+    hi[a] = Math.max(hi[a], positions[i + a]);
+  }
+  const ext = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], cs = Math.max(ext[0], ext[1], ext[2], 1e-6) / bins, dim = ext.map((e) => Math.max(1, Math.ceil(e / cs)));
+  const cells = /* @__PURE__ */ new Map(), key = (x, y, z) => x + dim[0] * (y + dim[1] * z);
+  for (let t = 0; t < nt; t++) {
+    const v = [indices[t * 3], indices[t * 3 + 1], indices[t * 3 + 2]].map((i) => [positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]]);
+    const a0 = [0, 1, 2].map((a) => Math.max(0, Math.min(dim[a] - 1, Math.floor((Math.min(v[0][a], v[1][a], v[2][a]) - lo[a]) / cs)))), a1 = [0, 1, 2].map((a) => Math.max(0, Math.min(dim[a] - 1, Math.floor((Math.max(v[0][a], v[1][a], v[2][a]) - lo[a]) / cs))));
+    for (let z = a0[2]; z <= a1[2]; z++) for (let y = a0[1]; y <= a1[1]; y++) for (let x = a0[0]; x <= a1[0]; x++) {
+      const k = key(x, y, z);
+      let l = cells.get(k);
+      if (!l) cells.set(k, l = []);
+      l.push(t);
+    }
+  }
+  const q = [0, 0, 0], best = [0, 0, 0], maxR = Math.max(dim[0], dim[1], dim[2]) + 2;
+  return (x, y, z) => {
+    const cx = Math.floor((x - lo[0]) / cs), cy = Math.floor((y - lo[1]) / cs), cz = Math.floor((z - lo[2]) / cs);
+    let bd = Infinity, bt = -1;
+    for (let r = 0; r <= maxR; r++) {
+      if (bt >= 0 && (r - 1) * cs > Math.sqrt(bd)) break;
+      for (let dz = -r; dz <= r; dz++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== r) continue;
+        const gx = cx + dx, gy = cy + dy, gz = cz + dz;
+        if (gx < 0 || gy < 0 || gz < 0 || gx >= dim[0] || gy >= dim[1] || gz >= dim[2]) continue;
+        const l = cells.get(key(gx, gy, gz));
+        if (!l) continue;
+        for (const t of l) {
+          const a2 = indices[t * 3] * 3, b2 = indices[t * 3 + 1] * 3, c2 = indices[t * 3 + 2] * 3;
+          const d = closestOnTri(x, y, z, positions[a2], positions[a2 + 1], positions[a2 + 2], positions[b2], positions[b2 + 1], positions[b2 + 2], positions[c2], positions[c2 + 1], positions[c2 + 2], q);
+          if (d < bd) {
+            bd = d;
+            bt = t;
+            best[0] = q[0];
+            best[1] = q[1];
+            best[2] = q[2];
+          }
+        }
+      }
+    }
+    if (bt < 0) return { d: 1e6, s: 1 };
+    const a = indices[bt * 3] * 3, b = indices[bt * 3 + 1] * 3, c = indices[bt * 3 + 2] * 3;
+    const ux = positions[b] - positions[a], uy = positions[b + 1] - positions[a + 1], uz = positions[b + 2] - positions[a + 2], vx = positions[c] - positions[a], vy = positions[c + 1] - positions[a + 1], vz = positions[c + 2] - positions[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    return { d: Math.sqrt(bd), s: (x - best[0]) * nx + (y - best[1]) * ny + (z - best[2]) * nz < 0 ? -1 : 1 };
+  };
+}
+function gridFromMesh(positions, indices, opts = {}) {
+  const res = Math.max(LIMITS.minRes, Math.min(opts.res || 48, 128)), pad = opts.pad == null ? 3 : opts.pad;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i += 3) for (let a = 0; a < 3; a++) {
+    lo[a] = Math.min(lo[a], positions[i + a]);
+    hi[a] = Math.max(hi[a], positions[i + a]);
+  }
+  const b = opts.bounds || [...lo, ...hi], ext = [b[3] - b[0], b[4] - b[1], b[5] - b[2]], cell = Math.max(...ext, 1e-6) / res;
+  const dims = ext.map((e) => Math.max(1, Math.ceil(e / cell)) + 2 * pad), min = [b[0] - pad * cell, b[1] - pad * cell, b[2] - pad * cell];
+  const total = dims[0] * dims[1] * dims[2];
+  if (total > LIMITS.samples) throw new Error("That mesh needs a grid of " + total.toLocaleString() + " samples; lower the resolution.");
+  const wt = opts.watertight != null ? opts.watertight : isWatertight({ positions, indices }).watertight, shell = opts.shell != null ? opts.shell : cell * 1.5;
+  const closest = opts.closest || makeClosest(positions, indices), data = new Float32Array(total);
+  for (let z = 0, i = 0; z < dims[2]; z++) for (let y = 0; y < dims[1]; y++) for (let x = 0; x < dims[0]; x++, i++) {
+    const r = closest(min[0] + x * cell, min[1] + y * cell, min[2] + z * cell);
+    data[i] = wt ? r.d * r.s : r.d - shell;
+  }
+  return { min, cell, dims, data, open: !wt };
+}
+function fieldFromGrid(g) {
+  const [nx, ny, nz] = g.dims, D = g.data, c = g.cell, [ox, oy, oz] = g.min;
+  return (x, y, z) => {
+    let fx = (x - ox) / c, fy = (y - oy) / c, fz = (z - oz) / c, out = 0;
+    const cl = (v2, n) => {
+      if (v2 < 0) {
+        out += (-v2 * c) ** 2;
+        return 0;
+      }
+      if (v2 > n - 1) {
+        out += ((v2 - (n - 1)) * c) ** 2;
+        return n - 1;
+      }
+      return v2;
+    };
+    fx = cl(fx, nx);
+    fy = cl(fy, ny);
+    fz = cl(fz, nz);
+    const ix = Math.min(nx - 2, Math.floor(fx)), iy = Math.min(ny - 2, Math.floor(fy)), iz = Math.min(nz - 2, Math.floor(fz)), tx = fx - ix, ty = fy - iy, tz = fz - iz, s = (i, j, k) => D[ix + i + nx * (iy + j + ny * (iz + k))];
+    const L = (a, b, t) => a + (b - a) * t;
+    const v = L(L(L(s(0, 0, 0), s(1, 0, 0), tx), L(s(0, 1, 0), s(1, 1, 0), tx), ty), L(L(s(0, 0, 1), s(1, 0, 1), tx), L(s(0, 1, 1), s(1, 1, 1), tx), ty), tz);
+    return out ? v + Math.sqrt(out) : v;
+  };
+}
+function combineFields(op, a, b, k = 0) {
+  const smin2 = (p, q) => {
+    if (k <= 0) return Math.min(p, q);
+    const h = Math.max(k - Math.abs(p - q), 0) / k;
+    return Math.min(p, q) - h * h * k * 0.25;
+  };
+  const smax2 = (p, q) => {
+    if (k <= 0) return Math.max(p, q);
+    const h = Math.max(k - Math.abs(p - q), 0) / k;
+    return Math.max(p, q) + h * h * k * 0.25;
+  };
+  return op === "union" ? (x, y, z) => smin2(a(x, y, z), b(x, y, z)) : op === "subtract" ? (x, y, z) => smax2(a(x, y, z), -b(x, y, z)) : (x, y, z) => smax2(a(x, y, z), b(x, y, z));
+}
+
+// src/sdf/presets.js
+var STARTER = { sdf: 1, res: 48, crease: 40, materials: [{ name: "surface", color: "#b9b4ac" }], tree: { t: "union", k: 0.25, children: [{ t: "sphere", r: 0.5, pos: [0, 0.5, 0] }, { t: "box", size: [0.5, 0.5, 0.5], pos: [0.38, 0.45, 0] }] } };
+
+// src/sdf/tools.js
+var clone = (o) => JSON.parse(JSON.stringify(o));
+var isOp = (n) => !!(n && n.children);
+var pathStr = (p) => p.length ? p.join(".") : "root";
+var label = (n, path) => n.name || n.t + (path.length ? " " + pathStr(path) : "");
+function walkNodes(tree) {
+  const out = [], go = (n, path, parent) => {
+    out.push({ path, node: n, parent });
+    if (isOp(n)) n.children.forEach((c, i) => go(c, path.concat(i), n));
+  };
+  go(tree, [], null);
+  return out;
+}
+var nodeAtPath = (tree, p) => p.reduce((n, i) => {
+  if (!n || !n.children || !n.children[i]) throw new SdfError("No part at path " + pathStr(p) + ".", pathStr(p));
+  return n.children[i];
+}, tree);
+function resolve(tree, ref) {
+  if (ref == null || ref === "root" || ref === "") return [];
+  if (Array.isArray(ref)) {
+    nodeAtPath(tree, ref);
+    return ref.slice();
+  }
+  if (typeof ref === "number") return resolve(tree, [ref]);
+  const s = String(ref);
+  if (/^\d+(\.\d+)*$/.test(s)) {
+    const p = s.split(".").map(Number);
+    nodeAtPath(tree, p);
+    return p;
+  }
+  const all = walkNodes(tree), hit = all.filter((x) => x.node.name === s);
+  if (hit.length === 1) return hit[0].path;
+  if (hit.length > 1) throw new SdfError(`More than one part is called \u201C${s}\u201D (paths ${hit.map((h) => pathStr(h.path)).join(", ")}). Use a path, or rename one.`, s);
+  const names = all.filter((x) => x.node.name).map((x) => x.node.name);
+  const near = names.find((n) => n.toLowerCase() === s.toLowerCase()) || names.find((n) => n.toLowerCase().includes(s.toLowerCase()));
+  throw new SdfError(`No part is called \u201C${s}\u201D.` + (near ? ` Did you mean \u201C${near}\u201D?` : names.length ? ` Named parts: ${names.join(", ")}.` : ' Give parts a name with {set:{name:"\u2026"}} or use a path like "0.1".'), s);
+}
+var brief = (n) => {
+  if (isOp(n)) return n.t + (n.k ? " blend " + n.k : "");
+  const f2 = { sphere: `r ${n.r}`, box: `size ${n.size}`, roundbox: `size ${n.size} r ${n.r}`, capsule: `h ${n.h} r ${n.r}`, cylinder: `r ${n.r} h ${n.h}`, cone: `r ${n.r} h ${n.h}`, torus: `R ${n.R} r ${n.r}`, plane: `n ${n.n} d ${n.d}` }[n.t];
+  return n.t + " " + f2;
+};
+function outline(recipe) {
+  const rec = normalize(recipe);
+  return walkNodes(rec.tree).map(({ path, node: n }) => {
+    const xf = [];
+    if (n.pos) xf.push("at " + n.pos.map((v) => +v.toFixed(3)));
+    if (n.rot) xf.push("rot " + n.rot);
+    if (n.scale) xf.push("scale " + n.scale.map((v) => +v.toFixed(3)));
+    ["mirror", "shell", "twist", "bend", "mat"].forEach((k) => {
+      if (n[k] != null) xf.push(k + " " + n[k]);
+    });
+    if (n.noise) xf.push("noise " + n.noise.amp);
+    if (n.hidden) xf.push("HIDDEN");
+    return "  ".repeat(path.length) + `[${pathStr(path)}] ${n.name ? "\u201C" + n.name + "\u201D " : ""}${brief(n)}${xf.length ? " \xB7 " + xf.join(" \xB7 ") : ""}`;
+  });
+}
+function editRecipe(recipe, edits) {
+  const rec = clone(normalize(recipe));
+  (Array.isArray(edits) ? edits : [edits]).forEach((e, i) => {
+    const where = `Edit ${i + 1}: `;
+    try {
+      if (e.add) {
+        const pp = resolve(rec.tree, e.parent != null ? e.parent : []), par = nodeAtPath(rec.tree, pp);
+        if (isOp(par)) {
+          const at = e.index == null ? par.children.length : Math.max(0, Math.min(par.children.length, e.index));
+          par.children.splice(at, 0, clone(e.add));
+        } else {
+          const wrap = { t: "union", k: e.k != null ? e.k : 0.1, children: [clone(par), clone(e.add)] };
+          if (!pp.length) rec.tree = wrap;
+          else nodeAtPath(rec.tree, pp.slice(0, -1)).children[pp[pp.length - 1]] = wrap;
+        }
+        normalize(rec);
+        return;
+      }
+      const path = resolve(rec.tree, e.node), n = nodeAtPath(rec.tree, path), parent = path.length ? nodeAtPath(rec.tree, path.slice(0, -1)) : null, idx = path[path.length - 1];
+      if (e.remove) {
+        if (!parent) throw new SdfError('The root can\u2019t be removed. Replace the tree with {cmd:"sdf",op:"set",tree:\u2026}.');
+        parent.children.splice(idx, 1);
+        if (!parent.children.length) {
+          const gp = path.length > 1 ? nodeAtPath(rec.tree, path.slice(0, -2)) : null;
+          if (!gp) throw new SdfError("That was the last part. Add another first.");
+          gp.children.splice(path[path.length - 2], 1);
+        }
+      } else if (e.duplicate) {
+        if (!parent) throw new SdfError("The root can\u2019t be duplicated. Wrap it first.");
+        const cp = clone(n), o = e.offset || [0.15, 0, 0];
+        cp.pos = (cp.pos || [0, 0, 0]).map((v, k) => v + o[k]);
+        if (cp.name) cp.name += " copy";
+        parent.children.splice(idx + 1, 0, cp);
+      } else if (e.wrap) {
+        if (!OPS.includes(e.wrap)) throw new SdfError(`wrap must be ${OPS.join(", ")}.`);
+        const w = { t: e.wrap, k: e.k != null ? e.k : e.wrap === "union" ? 0.1 : 0.03, children: [clone(n)] };
+        if (!parent) rec.tree = w;
+        else parent.children[idx] = w;
+      } else {
+        if (e.rename != null) n.name = String(e.rename);
+        if (e.move) {
+          const m = e.move;
+          n.pos = (n.pos || [0, 0, 0]).map((v, k) => v + (+m[k] || 0));
+        }
+        if (e.set) for (const [k, v] of Object.entries(e.set)) {
+          if (v === null) delete n[k];
+          else if (k === "children") throw new SdfError(`\u201C${k}\u201D can\u2019t be set that way.`);
+          else n[k] = v;
+        }
+        if (e.rename == null && !e.move && !e.set) throw new SdfError("An edit needs one of: set, move, rename, remove, duplicate, wrap, add.");
+      }
+      normalize(rec);
+    } catch (err) {
+      if (err instanceof SdfError) throw new SdfError(where + err.message, err.path);
+      throw err;
+    }
+  });
+  return normalize(rec);
+}
+function analyze(recipe, over = {}) {
+  const rec = normalize(recipe), res = Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(over.res || rec.res)));
+  const b = boundsOf(rec), warnings = [], parts = [];
+  const cell = b ? Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / res : 0;
+  walkNodes(rec.tree).forEach(({ path, node: n, parent }) => {
+    const nm = label(n, path);
+    let nb = null;
+    try {
+      nb = boundsOf({ sdf: 1, tree: { ...n, hidden: void 0, pos: void 0, rot: void 0, scale: void 0, mirror: void 0 } });
+    } catch (e) {
+    }
+    if (!isOp(n)) {
+      parts.push({ path: pathStr(path), name: n.name || null, t: n.t, bounds: nb ? nb.map((v) => +v.toFixed(4)) : null });
+      if (n.hidden) return;
+      const small = n.t === "sphere" ? n.r * 2 : n.t === "torus" ? n.r * 2 : n.t === "plane" ? Infinity : Math.min(...n.size || [n.r * 2 || 1, n.r * 2 || 1, n.h || 1]) * (n.scale ? Math.min(...n.scale) : 1);
+      if (cell && small < cell * 1.2) warnings.push(`\u201C${nm}\u201D is thinner than one cell (${(small * 100).toFixed(1)} cm vs ${(cell * 100).toFixed(1)} cm). It may vanish or look ragged: raise res, or make it bigger.`);
+      if (n.noise && n.noise.amp > cell * 2) warnings.push(`\u201C${nm}\u201D has roughness ${n.noise.amp} above two cells (${(cell * 2).toFixed(3)}). Raise res or lower the roughness size, or it will look spiky.`);
+    } else if (n.k && n.children.length > 1 && cell) {
+      let sm = Infinity, who = "";
+      n.children.forEach((c, i) => {
+        let q = null;
+        try {
+          q = boundsOf({ sdf: 1, tree: { ...c, hidden: void 0 } });
+        } catch (e) {
+        }
+        if (!q || c.hidden || c.t === "plane") return;
+        const w = Math.min(q[3] - q[0], q[4] - q[1], q[5] - q[2]) * (c.scale ? Math.min(...c.scale) : 1);
+        if (w < sm) {
+          sm = w;
+          who = c.name || label(c, path.concat(i));
+        }
+      });
+      if (n.k > sm * 1.05) warnings.push(`\u201C${nm}\u201D blends by ${n.k} m, more than the thinnest part, \u201C${who}\u201D (${sm.toFixed(3)} m across). That part will melt into its neighbours; lower the blend.`);
+    }
+    if (n.shell && cell && n.shell < cell * 1.6) warnings.push(`\u201C${nm}\u201D is a shell ${n.shell} m thick, under 1.6 cells (${(cell * 1.6).toFixed(3)} m). It is thickened to that when baked; raise res for a thinner wall.`);
+    if (n.hidden) warnings.push(`\u201C${nm}\u201D is hidden, so it adds nothing to the bake.`);
+    if (n.t === "subtract" && parent === null && n.children.length < 2) warnings.push("The root subtract has nothing to cut with. Add a second part.");
+  });
+  if (!b) warnings.push("Nothing solid to bake yet (everything is hidden, or the first part of a subtract is missing).");
+  const size = b ? [b[3] - b[0], b[4] - b[1], b[5] - b[2]].map((v) => +v.toFixed(4)) : null;
+  if (b && cell && Math.min(...size) < cell * 4 && Math.min(...size) > 0) warnings.push(`The whole shape is only ${(Math.min(...size) * 100).toFixed(1)} cm across one side, about ${Math.round(Math.min(...size) / cell)} cells. Raise res (now ${res}) for a smooth result.`);
+  return { nodes: parts.length, res, cell: +cell.toFixed(5), bounds: b ? b.map((v) => +v.toFixed(4)) : null, size, parts, warnings };
+}
+function pickPart(recipe, compileFn, origin, dir, maxT = 40) {
+  const rec = normalize(recipe), whole = compileFn(rec);
+  let t = 0, hit = false;
+  for (let i = 0; i < 160 && t < maxT; i++) {
+    const d = whole.dist(origin[0] + dir[0] * t, origin[1] + dir[1] * t, origin[2] + dir[2] * t);
+    if (d < 1e-3 * Math.max(1, t)) {
+      hit = true;
+      break;
+    }
+    t += Math.max(d * 0.9, 1e-4);
+  }
+  if (!hit) return null;
+  const p = [origin[0] + dir[0] * t, origin[1] + dir[1] * t, origin[2] + dir[2] * t];
+  let best = null;
+  walkNodes(rec.tree).forEach(({ path, node: n }) => {
+    if (isOp(n) || n.hidden) return;
+    const lone = leafField(rec, path);
+    if (!lone) return;
+    const d = Math.abs(compileFn(lone).dist(p[0], p[1], p[2]));
+    if (!best || d < best.d) best = { d, path };
+  });
+  return best ? { path: best.path, name: nodeAtPath(rec.tree, best.path).name || null, point: p, t } : null;
+}
+function leafField(rec, path) {
+  const XF = ["pos", "rot", "scale", "twist", "bend", "shell", "noise", "mirror"];
+  const chain = [];
+  let n = rec.tree;
+  chain.push(n);
+  for (const i of path) {
+    n = n.children[i];
+    chain.push(n);
+  }
+  let cur = clone(n);
+  delete cur.name;
+  delete cur.hidden;
+  for (let i = chain.length - 2; i >= 0; i--) {
+    const a = chain[i], w = { t: "union", k: 0, children: [cur] };
+    XF.forEach((k) => {
+      if (a[k] != null) w[k] = a[k];
+    });
+    cur = w;
+  }
+  return { sdf: 1, res: 16, tree: cur };
+}
+export {
+  HELPERS,
+  LIMITS,
+  LimitError,
+  OPS,
+  PRIMS,
+  STARTER,
+  SdfError,
+  VERSION,
+  analyze,
+  bakeRecipe,
+  boundsOf,
+  colliderBoxes,
+  combineFields,
+  compile,
+  editRecipe,
+  eulerMatrix,
+  evalAt,
+  fieldFromGrid,
+  glslMap,
+  gradient,
+  gridFromMesh,
+  hashMesh,
+  isWatertight,
+  leafField,
+  lipschitz,
+  mesh,
+  normalize,
+  outline,
+  pathStr,
+  pickPart,
+  previewShaders,
+  resolve,
+  shaderChunk,
+  smax,
+  smin,
+  stripHidden,
+  vnoise,
+  volumeOf,
+  walkNodes
+};

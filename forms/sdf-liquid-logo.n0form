@@ -1,0 +1,63 @@
+{
+ "n0form": 1,
+ "version": "1.0.0",
+ "apiVersion": 2,
+ "author": "n0ise",
+ "licence": "CC0-1.0",
+ "id": "n0ise.sdf-liquid-logo",
+ "name": "SDF liquid logo",
+ "description": "A ring that melts into drips, made with a large smooth blend. Raise Blend and the shapes flow together like liquid metal.",
+ "seed": 7,
+ "params": [
+  {
+   "k": "blend",
+   "label": "Blend",
+   "min": 0.02,
+   "max": 0.6,
+   "def": 0.34,
+   "step": 0.01
+  },
+  {
+   "k": "ring",
+   "label": "Ring size",
+   "min": 0.3,
+   "max": 0.8,
+   "def": 0.55,
+   "step": 0.01
+  },
+  {
+   "k": "thick",
+   "label": "Thickness",
+   "min": 0.08,
+   "max": 0.25,
+   "def": 0.16,
+   "step": 0.01
+  },
+  {
+   "k": "drips",
+   "label": "Drips",
+   "min": 0,
+   "max": 5,
+   "def": 3,
+   "step": 1
+  },
+  {
+   "k": "res",
+   "label": "Detail",
+   "min": 32,
+   "max": 128,
+   "def": 88,
+   "step": 4
+  }
+ ],
+ "defaults": {
+  "materials": {
+   "chrome": {
+    "color": "#d9dde3",
+    "roughness": 0.12,
+    "metalness": 1
+   }
+  }
+ },
+ "code": "export default function create({ geometry, params, rand }) {\n  const kids = [{ t: 'torus', R: params.ring, r: params.thick, pos: [0, 1.2, 0], rot: [90, 0, 0] }];\n  for (let i = 0; i < Math.round(params.drips); i++) {\n    const x = (i - (Math.round(params.drips) - 1) / 2) * 0.28, len = 0.3 + rand() * 0.5;\n    kids.push({ t: 'capsule', h: len, r: 0.06 + rand() * 0.04, pos: [x, 1.2 - params.ring - len / 2 - 0.02, 0] });\n    kids.push({ t: 'sphere', r: 0.09, pos: [x, 1.2 - params.ring - len - 0.1, 0] });\n  }\n  kids.push({ t: 'sphere', r: 0.13, pos: [params.ring * 0.7, 1.2 + params.ring * 0.7, 0], mirror: 'x' });\n  const tree = { t: 'union', k: params.blend, children: kids };\n  geometry.sdf({ tree, res: Math.round(params.res), bounds: [-1, 0, -0.5, 1, 2, 0.5], material: 'chrome' });\n  return geometry;\n}"
+}

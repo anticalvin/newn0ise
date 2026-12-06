@@ -7,7 +7,7 @@ import {validateFormFile,defaultsOf} from './form-schema.js';
 import {put as handoffPut} from './handoff.js';
 import {LIMITS,API_VERSION} from './form-runtime.js';
 import {FORM_BRIEF} from './form-brief.js';
-const EXAMPLES=[['Spiral Garden','forms/spiral-garden.n0form'],['Procedural tower','forms/procedural-tower.n0form'],['Swarm','forms/swarm.n0form'],['Lathe vases','forms/lathe-vases.n0form'],['Lattice sphere','forms/lattice-sphere.n0form'],['The Impossible Garden (FORM 001)','forms/impossible-garden.n0form']];
+const EXAMPLES=[['Spiral Garden','forms/spiral-garden.n0form'],['Procedural tower','forms/procedural-tower.n0form'],['Swarm','forms/swarm.n0form'],['Lathe vases','forms/lathe-vases.n0form'],['Lattice sphere','forms/lattice-sphere.n0form'],['SDF blob creature','forms/sdf-creature.n0form'],['SDF hard-surface helmet','forms/sdf-helmet.n0form'],['SDF liquid logo','forms/sdf-liquid-logo.n0form'],['The Impossible Garden (FORM 001)','forms/impossible-garden.n0form']];
 const STARTER=`export const params = [
   { k: "count", label: "Count", min: 3, max: 80, def: 24, step: 1 },
   { k: "height", label: "Height", min: 0.5, max: 5, def: 2.5, step: 0.1 }

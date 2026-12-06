@@ -36,7 +36,7 @@ export function validateFormFile(input){
   if(JSON.stringify(j).length>LIMITS.code*2){R.add('error','','The file is larger than '+(LIMITS.code*2/1024)+' KB.');return{ok:false,doc:null,report:R};}
   if(j.n0form!==1)R.add('fix','n0form','Missing "n0form": 1. Reading it as version 1.');
   const d={n0form:1,apiVersion:API_VERSION};
-  if(j.apiVersion!=null&&j.apiVersion>API_VERSION){R.add('error','apiVersion','This file needs builder API version '+j.apiVersion+' but this app has '+API_VERSION+'. Ask for apiVersion 1.');return{ok:false,doc:null,report:R};}
+  if(j.apiVersion!=null&&j.apiVersion>API_VERSION){R.add('error','apiVersion','This file needs builder API version '+j.apiVersion+' but this app has '+API_VERSION+'. Ask for apiVersion '+API_VERSION+' or lower.');return{ok:false,doc:null,report:R};}
   if(!str(j.id,64)||!ID_RE.test(j.id)){d.id='me.form';R.add('fix','id','"id" must look like author.name in lower case (letters, numbers, - _ and one dot). Using "me.form".');}else d.id=j.id;
   d.name=str(j.name,LIMITS.name)?j.name:(R.add('fix','name','"name" is required (under '+LIMITS.name+' characters). Using the id.'),d.id);
   d.version=str(j.version,20)?j.version:'1.0.0';d.author=str(j.author,60)?j.author:(R.add('warn','author','No "author". Shown as unknown.'),'unknown');

@@ -54,6 +54,7 @@ export const COMMANDS = {
   'world.import': `{world:<.n0world object or JSON string>, at?:[x,z], name?} → validate with the shared n0world schema, then place its instances on a flat spot (or at). Returns the full report: placed count, repairs, and everything Core cannot do. Max ${LIMITS.worlds} worlds, ${LIMITS.worldInstances} instances each.`,
   'world.remove': '{index?} → remove an imported world (the last one by default).',
   'entity.create': '{prefab:"prim.box"|"prim.sphere"|"prim.cylinder"|"asset"|"retail.convenience", id?, parent?, position:[x,y,z], rotation:[rx,ry,rz] in radians (or rotationDeg), scale, parameters:{...}, components:{collider:{type:"static"|"none"}, render:{visible}}, tags?, state?} → a placed thing with a stable id. Errors carry {code, path}.',
+  'sdf': '{op:"add"|"get"|"set"|"describe", recipe:{sdf:1,res,crease,materials,tree}, id?, position, rotationDeg, scale, color, res, crease} → a signed-distance model: smooth-blended primitives (union, subtract, intersect with blend k) baked to a mesh, with analytic box colliders. It is the model.sdf prefab; recipe stays editable JSON. Build with the base at y=0.',
   'entity.set': '{id, position?, rotation?, rotationDeg?, scale?, parent?, parameters?, components?, state?, tags?} → change one entity.',
   'entity.remove': '{id} → remove it and its children.',
   'entity.inspect': '{id} → the record, bounds, instance and collider counts.',
@@ -248,6 +249,7 @@ export class Core {
           const before = [...a.spawn], p = a.player, x = num(c.x, p.pos.x, -120, 120), z = num(c.z, p.pos.z, -120, 120), yaw = num(c.yaw, p.yaw, -7, 7), after = [x, z, yaw];
           a.spawn = after; this.push({ label: 'spawn.set', undo: () => { a.spawn = before; }, redo: () => { a.spawn = after; } }); return { ok: true, msg: 'spawn set' };
         }
+        case 'sdf': return this.sdfCmd(c);
         case 'world.import': return this.importWorld(c);
         case 'entity.create': case 'entity.set': case 'entity.remove': case 'entity.inspect': case 'entity.list': case 'asset.catalog': case 'asset.inspect': case 'asset.place': case 'prefab.build': case 'store.door': case 'product.take': case 'product.return': case 'interact.use': return this.entityCmd(c);
         case 'world.remove': {
@@ -304,6 +306,19 @@ export class Core {
         }
       }
     } catch (e) { if (e instanceof EntityError || e.code) return { ok: false, code: e.code, msg: e.message, path: e.path }; throw e; }
+  }
+  /* {cmd:'sdf'}: add, read and edit signed-distance models; each is a model.sdf entity (plain JSON), so undo, save and load already work */
+  sdfCmd(c) {
+    const op = c.op || 'add', E = this.a.entities;
+    if (op === 'describe') return { ok: true, prefab: 'model.sdf', recipe: '{sdf:1,res:48,crease:40,materials:[{name,color}],tree:Node}', node: 'primitive {t:"sphere|box|roundbox|capsule|cylinder|cone|torus|plane", r|size|h|R|n,d} or operation {t:"union|subtract|intersect",k:blend metres,children:[Node,...]}; any node may have pos, rot (degrees), scale, mirror:"x|y|z", shell, twist, bend, noise:{amp,freq,seed}, mat, hidden, name', ops: ['add', 'get', 'set', 'describe'], limits: { nodes: 256, depth: 16, detail: 96, vertices: 200000 }, units: 'metres, degrees; the base of the model should sit at y=0' };
+    const pick = o => { const out = {}; for (const k of Object.keys(o)) if (o[k] !== undefined) out[k] = o[k]; return out; };
+    if (op === 'add') return this.entityCmd(pick({ cmd: 'entity.create', prefab: 'model.sdf', id: c.id, position: c.position || c.pos, rotationDeg: c.rotationDeg, scale: c.scale, tags: c.tags, parameters: pick({ recipe: c.recipe, color: c.color, res: c.res, crease: c.crease }) }));
+    if (op !== 'get' && op !== 'set') return { ok: false, code: 'sdf.op', msg: 'op must be add, get, set or describe.', path: 'op' };
+    const id = String(c.id); if (!E.recs.has(id)) return { ok: false, code: 'entity.unknown', msg: `No entity "${id}"`, path: 'id' };
+    if (E.get(id).prefab !== 'model.sdf') return { ok: false, code: 'sdf.kind', msg: `"${id}" is not an SDF model.`, path: 'id' };
+    if (op === 'get') return { ok: true, id, recipe: structuredClone(E.get(id).parameters.recipe), entity: E.inspect(id) };
+    const cur = E.get(id).parameters, params = pick({ recipe: c.recipe ? { ...cur.recipe, ...c.recipe } : undefined, color: c.color, res: c.res, crease: c.crease });
+    return this.entityCmd({ cmd: 'entity.set', id, ...pick({ position: c.position || c.pos, rotationDeg: c.rotationDeg, scale: c.scale }), parameters: params });
   }
   createEntity(spec, label) {
     const a = this.a, r = a.entities.create(spec); this.push({ label: label + ' ' + r.id, undo: () => { a.entities.remove(r.id); }, redo: () => { a.entities.restore([r]); } });

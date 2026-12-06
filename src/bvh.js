@@ -20,3 +20,17 @@ export async function bench(THREE,detail=60,rays=200){
   THREE.Mesh.prototype.raycast=orig;g.dispose();
   return {triangles:n,plainMsPerRay:+plain.toFixed(3),bvhMsPerRay:+fast.toFixed(4),speedup:Math.round(plain/Math.max(fast,1e-4)),buildMs:Math.round(build)};
 }
+
+/* A closest-surface query for SDF grids (src/sdf/grid.js): distance to the nearest triangle and which side of it the point is on, using a bounding volume
+   hierarchy. positions: Float32Array xyz, indices: Uint32Array. Returns (x,y,z) => {d, s} with s = +1 outside and -1 inside by the closest face's normal. */
+export async function closestQuery(THREE,positions,indices){
+  lib=lib||await import('three-mesh-bvh');
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(positions,3));g.setIndex(new THREE.BufferAttribute(indices,1));
+  const bvh=new lib.MeshBVH(g),tgt={},p=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+  return (x,y,z)=>{
+    p.set(x,y,z);const r=bvh.closestPointToPoint(p,tgt);if(!r||r.faceIndex==null)return{d:1e6,s:1};
+    const i=r.faceIndex*3;a.fromArray(positions,indices[i]*3);b.fromArray(positions,indices[i+1]*3);c.fromArray(positions,indices[i+2]*3);
+    b.sub(a);c.sub(a);b.cross(c); // face normal (unnormalised)
+    return{d:r.distance,s:p.sub(r.point).dot(b)<0?-1:1};
+  };
+}

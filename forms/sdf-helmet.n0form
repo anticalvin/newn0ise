@@ -1,0 +1,60 @@
+{
+ "n0form": 1,
+ "version": "1.0.0",
+ "apiVersion": 2,
+ "author": "n0ise",
+ "licence": "CC0-1.0",
+ "id": "n0ise.sdf-helmet",
+ "name": "SDF hard-surface helmet",
+ "description": "A sci-fi helmet from rounded boxes, a sphere, cut visor and vents. Sharp edges stay sharp: creased normals, tiny blend radii.",
+ "seed": 5,
+ "params": [
+  {
+   "k": "edge",
+   "label": "Edge softness",
+   "min": 0,
+   "max": 0.08,
+   "def": 0.02,
+   "step": 0.005
+  },
+  {
+   "k": "vents",
+   "label": "Vents",
+   "min": 0,
+   "max": 6,
+   "def": 4,
+   "step": 1
+  },
+  {
+   "k": "visor",
+   "label": "Visor height",
+   "min": 0.08,
+   "max": 0.3,
+   "def": 0.16,
+   "step": 0.01
+  },
+  {
+   "k": "res",
+   "label": "Detail",
+   "min": 32,
+   "max": 96,
+   "def": 56,
+   "step": 4
+  }
+ ],
+ "defaults": {
+  "materials": {
+   "shell": {
+    "color": "#cfcac2",
+    "roughness": 0.4,
+    "metalness": 0.3
+   },
+   "glass": {
+    "color": "#1a1d22",
+    "roughness": 0.1,
+    "metalness": 0.6
+   }
+  }
+ },
+ "code": "export default function create({ geometry, params }) {\n  const e = params.edge;\n  const dome = { t: 'intersect', k: e, children: [\n    { t: 'roundbox', size: [0.66, 0.76, 0.84], r: 0.16, pos: [0, 0.5, 0] },\n    { t: 'sphere', r: 0.5, pos: [0, 0.54, 0], scale: [1, 1.1, 1.2] } ] };\n  const cuts = [{ t: 'box', size: [0.76, params.visor, 0.5], pos: [0, 0.56, 0.4], rot: [-8, 0, 0] }];\n  for (let i = 0; i < Math.round(params.vents); i++) cuts.push({ t: 'cylinder', r: 0.022, h: 0.3, pos: [0, 0.7, -0.14 - i * 0.07], rot: [0, 0, 90] });\n  const cups = { t: 'cylinder', r: 0.16, h: 0.12, pos: [0.34, 0.45, 0], rot: [0, 0, 90], mirror: 'x' };\n  const shell = { t: 'subtract', k: e * 0.5, children: [{ t: 'union', k: e, children: [dome, cups] }, ...cuts] };\n  const glass = { t: 'box', size: [0.68, params.visor - 0.03, 0.4], pos: [0, 0.56, 0.38], rot: [-8, 0, 0], mat: 1 };\n  const tree = { t: 'union', k: 0, children: [{ ...shell, mat: 0 }, glass] };\n  geometry.sdf({ tree, res: Math.round(params.res), crease: 35, bounds: [-0.6, 0, -0.6, 0.6, 1.05, 0.6], materials: [{ name: 'shell' }, { name: 'glass' }] });\n  return geometry;\n}"
+}
