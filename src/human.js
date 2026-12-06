@@ -108,6 +108,8 @@ export async function createHuman(c){
     const nude=isNude(S);
     for(const d of man.detail){const v=S.detail[d.id];if(!v)continue;if((d.group==='genitals'||d.id==='pelvis/bulge-decr-incr')&&!nude)continue; /* genital targets only act in the adult unclothed view */
       for(const [f,sg] of d.files){const k=d.bi?(sg>0?Math.max(0,v):Math.max(0,-v)):Math.max(0,v);add(f,d.group==='genitals'?k*g.male:k);}}
+    /* clothed male: a modest natural front volume so tight and short garments fit over a masculine pelvis instead of pinching into a vertical cleft (unclothed view uses the explicit anatomy targets) */
+    if(!nude&&g.male>0){const bd=man.detail.find(x=>x.id==='pelvis/bulge-decr-incr');if(bd)for(const [f,sg] of bd.files)if(sg>0)add(f,1.0*g.male);}
     return W;
   }
   /* ---- skeleton, mesh and skin ---- */
@@ -494,6 +496,35 @@ export async function createHuman(c){
   }
   let busy=0,again=false,cur=null;
   /* coalescing: calls made while a rebuild runs set a flag and share the running promise, which resolves only after the last snapshot is applied */
+  /* ---- adult anatomy proxy (male, unclothed view only) ----
+     The CC0 base mesh has no genital geometry (its genital targets move helper vertices that are not in the body), so the unclothed male view gets a small procedural form: shaft with a glans, and a scrotum
+     with two testes. It is rigid under the root bone, uses the skin colour, and only exists while isNude() is true and the body is male. Sizes are averages for a relaxed adult, scaled by the three
+     genital sliders. Approximated, not scanned. */
+  let gp=null;
+  function genProxy(snap){
+    const on=isNude(snap)&&snap.gender>.5;
+    if(!on){if(gp)gp.visible=false;return;}
+    const Pp=body.geometry.attributes.position.array,nvB=Math.min(man.nvBody,Pp.length/3);let cy=1e9,cz=0;const pr=new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(skeleton.boneInverses[0]).invert());
+    for(let i=0;i<nvB;i++){const x=Pp[i*3],y=Pp[i*3+1],z=Pp[i*3+2];if(Math.abs(x)<.012&&z>pr.z&&y<pr.y+.02&&y>pr.y-.2&&y<cy){cy=y;cz=z;}}
+    if(cy>1e8)return;
+    let zf=cz;{const ay=cy+.05;for(let i=0;i<nvB;i++){if(Math.abs(Pp[i*3])<.014&&Math.abs(Pp[i*3+1]-ay)<.012&&Pp[i*3+2]>zf)zf=Pp[i*3+2];}}
+    const k=v=>Math.max(-1,Math.min(1,v||0)),len=k(snap.detail['genitals/penis-length-decr-incr']),circ=k(snap.detail['genitals/penis-circ-decr-incr']),tes=k(snap.detail['genitals/penis-testicles-decr-incr']);
+    const sc=(snap.stature||170)/170,L=.088*sc*(1+.3*len),R=.0155*sc*(1+.25*circ),T=1+.2*tes;
+    if(gp){gp.parent&&gp.parent.remove(gp);gp.traverse(o=>{o.geometry&&o.geometry.dispose();});}
+    gp=new THREE.Group();gp.name='AdultAnatomy';
+    const mat=skin.clone();mat.map=null;mat.color.set(snap.skin);mat.color.multiply(new THREE.Color(.9,.64,.57));mat.roughness=.62;
+    const prof=[];const N=18;for(let i=0;i<=N;i++){const t=i/N;let r;
+      if(t<.8)r=R*(1.06-.14*t);else if(t<.86)r=R*(.93+.3*Math.sin((t-.8)/.06*Math.PI/2)*1);else r=R*1.2*Math.cos((t-.86)/.14*Math.PI/2);
+      prof.push(new THREE.Vector2(Math.max(r,1e-4),-t*L));}
+    prof.unshift(new THREE.Vector2(1e-4,.004));const shaft=new THREE.Mesh(new THREE.LatheGeometry(prof.reverse(),28),mat);shaft.name='Shaft';
+    const dir=new THREE.Vector3(0,-.82,.57).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-1,0),dir);shaft.quaternion.copy(q);shaft.position.set(0,0,-.004);
+    const sac=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),mat);sac.name='Scrotum';sac.scale.set(.03*T*sc,.034*T*sc,.027*T*sc);sac.position.set(0,-.03*sc,-.02*sc);
+    const tl=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat),tr=tl.clone();tl.name='Testis.L';tr.name='Testis.R';for(const [m,sx] of [[tl,1],[tr,-1]]){m.scale.set(.0165*T*sc,.0215*T*sc,.0175*T*sc);m.position.set(.0135*sx*sc,-.036*sc,-.02*sc);m.rotation.z=.12*sx;}
+    gp.add(sac,tl,tr,shaft);gp.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    /* root-bone local frame: bind-space point -> bone space through the inverse bind matrix */
+    const anchor=new THREE.Vector3(0,cy+.04,zf-.022),B=new THREE.Matrix4().multiplyMatrices(skeleton.boneInverses[0],new THREE.Matrix4().makeTranslation(anchor.x,anchor.y,anchor.z));
+    gp.matrixAutoUpdate=false;gp.matrix.copy(B);gp.matrixWorldNeedsUpdate=true;gp.visible=true;rootBone.add(gp);
+  }
   function apply(){
     if(busy){again=true;return cur;}busy=1;
     cur=(async()=>{try{do{again=false;const snap=structuredClone(S);
@@ -501,7 +532,7 @@ export async function createHuman(c){
       await ensure(snap);
       P=compose(weights(snap));if(Object.keys(snap.detail).some(k=>k.startsWith('sh/')))applyShapers(P,snap.detail,{avg,bones:man.bones,boneIdx,nvBody:man.nvBody});if(snap.stature)S.height=snap.height;
       measure.stature=statureOf(P);measure.version++;
-      rebuild();applySkin();ground();}while(again);}finally{busy=0;}hooks.body&&hooks.body();return true;})();
+      rebuild();applySkin();ground();genProxy(snap);}while(again);}finally{busy=0;}hooks.body&&hooks.body();return true;})();
     return cur;
   }
   /* base body presets replace the old gender slider; a blended legacy value is kept only for looks saved before */
