@@ -1,6 +1,7 @@
 /* Character creator 2.0. A real rigged human (MakeHuman core assets, CC0) with body and face morphs, expressions, hair, outfits, poses and GLB export.
    Mobile-first: full-screen viewport and a compact bottom sheet. Everything is serialisable (one JSON state), undoable and deterministic when randomised.
    "Open in 3D" hands the rigged GLB to the 3D page. See docs/CHARACTER_AUDIT.md. */
+import {createGear,LABELS as GEAR_LABELS,PRESETS as GEAR_PRESETS} from './sdfgear.js';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
@@ -75,7 +76,7 @@ let dirty=2;const bump=()=>{dirty=3;};controls.addEventListener('change',bump);
 function toast(m,ms=2400){const t=$('#ft');t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,ms);}
 let H=null,EXP=null,expLast=0;
 const KEY='n0.human';
-let FS=null,WR=null,ST=null,BS=null; /* Face Sculpt borrows a neutral stance; what is saved and undone must be the user's own pose and expression */
+let FS=null,WR=null,ST=null,BS=null,GR=null; /* Face Sculpt borrows a neutral stance; what is saved and undone must be the user's own pose and expression */
 const cur=()=>FS&&FS.on?FS.persisted():H.S;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cur()));}catch(e){}publishCore();};
 /* the character you are editing is the one Core and FIRST LIGHT use, unless you turn that off. It is only published when it passes the rig check, so a broken look never reaches the game. */
@@ -252,6 +253,9 @@ const TABS=[
     chips(p,'Quality',['low','medium','high'],()=>st.hair?st.hair.lod:'medium',n=>{if(st.hair)EXP.startHair(n,st.hair.style);});
     head(p,'Hair care');p.appendChild(el('p','note','Colour above also tints the strands.'));},
   p=>{head(p,'Outfit');p.appendChild(el('p','note','A full outfit replaces the top and bottom. Shoes, headwear and glasses layer on top.'));
+    head(p,'Armour (SDF)');p.appendChild(el('p','note','Modelled with signed distance fields, fitted to this body and skinned onto the same rig, so it poses with the character. It is rebuilt when you change the body.'));
+    chips(p,'Armour',GEAR_PRESETS.map(k=>GEAR_LABELS[k]),()=>GEAR_LABELS[GR.state().preset],n=>{const k=GEAR_PRESETS.find(q=>GEAR_LABELS[q]===n);GR.set({preset:k});show(3,true);});
+    if(GR.state().preset!=='none'){slider(p,'Blend',()=>GR.state().blend*1000,v=>{GR.set({blend:v/1000});},0,60,v=>(v/1000).toFixed(3)+' m');slider(p,'Plate thickness',()=>GR.state().thick*1000,v=>{GR.set({thick:v/1000});},4,30,v=>(v/1000).toFixed(3)+' m');p.appendChild(el('p','note',GR.info.state==='on'?GR.info.vertices.toLocaleString()+' vertices · baked in '+GR.info.ms+' ms':GR.info.state));}
     tiles(p,'Full outfit',[none,...libItems('clothes',SUITS)],()=>H.S.suit.style,n=>{H.S.suit.style=n;refit();});sw(p,'Tint',['#ffffff',...PAL],()=>H.S.suit.color,c=>{H.S.suit.color=c;refit();});
     head(p,'Base layer');
     const lay=(slot,styles,defs,label,ordLabel)=>{const L=H.S[slot];
@@ -390,7 +394,7 @@ const loading=$('#fload');
 try{
   H=await createHuman({THREE,onTex:bump});
   try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){H.load(s);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();}}catch(e){}
-  WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{WR.onBody();ST.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
+  WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);GR=createGear({THREE,H,toast,bump,save});window.__gear=GR;H.hooks.gearExport=GR.exportState;H.hooks.gearImport=GR.importState;if(GR.preset!=='none')setTimeout(()=>GR.refresh(),0);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{WR.onBody();ST.onBody();GR.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
   FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={snapCam,goCam,frameTo};scene.add(H.root);if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
   loading.hidden=true;window.__hum=H;window.__randState=randomState;window.__setState=setState;window.__eyeLooks=EYE_LOOKS;window.__parts={PARTS,applyPart,clearPart,missing};window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
 }catch(e){console.error(e);loading.textContent='Couldn’t load the character data: '+(e.message||e)+'. Check your connection and reload.';}

@@ -2,7 +2,7 @@
    It is a FORM object (src/formobj.js) whose generator reads the recipe from `data`, so it gets in-place regeneration, undo, project save/open,
    looks, physics and GLB extras for free. The panel edits the recipe: a node list, per-node controls, and a live sphere-traced preview
    (src/sdfpreview.js) while a slider moves; the mesh is baked when the edit settles (about a fifth of a second after the last change). */
-import { normalize, PRIMS, OPS, LIMITS } from './sdf/index.js';
+import { normalize, PRIMS, OPS, LIMITS, STARTER } from './sdf/index.js';
 import { sdfPreview } from './sdfpreview.js';
 
 export const SDF_ID = 'n0ise.sdf-shape';
@@ -11,7 +11,7 @@ export const SDF_CODE = `export default function create({ geometry, data }) {
   geometry.sdf(recipe);
   return geometry;
 }`;
-export const STARTER = { sdf: 1, res: 48, crease: 40, materials: [{ name: 'surface', color: '#b9b4ac' }], tree: { t: 'union', k: 0.25, children: [{ t: 'sphere', r: 0.5, pos: [0, 0.5, 0] }, { t: 'box', size: [0.5, 0.5, 0.5], pos: [0.38, 0.45, 0] }] } };
+export { STARTER };
 const toB64 = o => { const u = new TextEncoder().encode(JSON.stringify(o)); let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s); };
 const fromB64 = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
 export const isSdf = o => !!(o && o.meta && o.meta.form && o.meta.form.recipe && o.meta.form.recipe.id === SDF_ID);

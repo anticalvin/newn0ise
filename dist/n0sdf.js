@@ -390,6 +390,46 @@ function lipschitz(recipe) {
   go(rec.tree);
   return L;
 }
+function colliderBoxes(recipe, max = 48) {
+  const rec = normalize(recipe), out = [], XF = ["pos", "rot", "scale", "twist", "bend", "shell", "noise"];
+  const walk = (n, chain, carved) => {
+    if (n.hidden || carved) return;
+    const wrap = { ...Object.fromEntries(XF.filter((k) => n[k] != null).map((k) => [k, n[k]])), mirror: n.mirror };
+    if (n.children) n.children.forEach((c, i) => walk(c, chain.concat([wrap]), n.t === "subtract" && i > 0));
+    else if (n.t !== "plane") {
+      let node = { ...n, children: void 0 };
+      delete node.children;
+      delete node.mirror;
+      for (const k of XF) delete node[k];
+      node = { ...node, ...Object.fromEntries(XF.filter((k) => n[k] != null).map((k) => [k, n[k]])) };
+      const mir = [n.mirror || ""];
+      chain.slice().reverse().forEach((w) => mir.push(w.mirror || ""));
+      let cur = node;
+      for (const w of chain.slice().reverse()) {
+        const t = { t: "union", k: 0, children: [cur] };
+        for (const k of XF) if (w[k] != null) t[k] = w[k];
+        cur = t;
+      }
+      let b = boundsOf({ sdf: 1, tree: cur });
+      if (!b) return;
+      let boxes = [b];
+      for (const m of mir) for (const [ax, ch] of [[0, "x"], [1, "y"], [2, "z"]]) if (m.includes(ch)) boxes = boxes.concat(boxes.map((q) => {
+        const r = q.slice();
+        r[ax] = -q[ax + 3];
+        r[ax + 3] = -q[ax];
+        return r;
+      }));
+      out.push(...boxes);
+    }
+  };
+  walk(rec.tree, [], false);
+  const toBox = (b) => ({ c: [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], h: [(b[3] - b[0]) / 2, (b[4] - b[1]) / 2, (b[5] - b[2]) / 2] });
+  if (out.length > max) {
+    const all = out.reduce((a, c) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.min(a[2], c[2]), Math.max(a[3], c[3]), Math.max(a[4], c[4]), Math.max(a[5], c[5])]);
+    return [toBox(all)];
+  }
+  return out.map(toBox);
+}
 
 // src/sdf/mesh.js
 var LimitError = class extends SdfError {
@@ -917,16 +957,21 @@ function combineFields(op, a, b, k = 0) {
   };
   return op === "union" ? (x, y, z) => smin2(a(x, y, z), b(x, y, z)) : op === "subtract" ? (x, y, z) => smax2(a(x, y, z), -b(x, y, z)) : (x, y, z) => smax2(a(x, y, z), b(x, y, z));
 }
+
+// src/sdf/presets.js
+var STARTER = { sdf: 1, res: 48, crease: 40, materials: [{ name: "surface", color: "#b9b4ac" }], tree: { t: "union", k: 0.25, children: [{ t: "sphere", r: 0.5, pos: [0, 0.5, 0] }, { t: "box", size: [0.5, 0.5, 0.5], pos: [0.38, 0.45, 0] }] } };
 export {
   HELPERS,
   LIMITS,
   LimitError,
   OPS,
   PRIMS,
+  STARTER,
   SdfError,
   VERSION,
   bakeRecipe,
   boundsOf,
+  colliderBoxes,
   combineFields,
   compile,
   eulerMatrix,

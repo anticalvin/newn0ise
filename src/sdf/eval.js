@@ -236,3 +236,30 @@ export function lipschitz(recipe) {
   const go = n => { if (n.noise) L += n.noise.amp * n.noise.freq * 2; if (n.twist) L += Math.abs(n.twist * D2R) * R; if (n.bend) L += Math.abs(n.bend * D2R) * R; if (n.children) n.children.forEach(go); };
   go(rec.tree); return L;
 }
+
+/* Cheap analytic colliders: one axis-aligned box {c:[x,y,z], h:[hx,hy,hz]} per solid primitive, in the recipe's own space (a compound shape).
+   Primitives that are cut away (the second part of a subtract, hidden nodes, planes) add nothing. Mirrors add the reflected box. Rotated parts
+   get the box around their rotated bounds, so this is a safe over-estimate, not an exact fit. More than `max` boxes collapse into one box around everything. */
+export function colliderBoxes(recipe, max = 48) {
+  const rec = normalize(recipe), out = [], XF = ['pos', 'rot', 'scale', 'twist', 'bend', 'shell', 'noise'];
+  const walk = (n, chain, carved) => {
+    if (n.hidden || carved) return;
+    const wrap = { ...Object.fromEntries(XF.filter(k => n[k] != null).map(k => [k, n[k]])), mirror: n.mirror };
+    if (n.children) n.children.forEach((c, i) => walk(c, chain.concat([wrap]), n.t === 'subtract' && i > 0));
+    else if (n.t !== 'plane') {
+      let node = { ...n, children: undefined }; delete node.children; delete node.mirror; for (const k of XF) delete node[k];
+      node = { ...node, ...Object.fromEntries(XF.filter(k => n[k] != null).map(k => [k, n[k]])) };
+      const mir = [n.mirror || '']; chain.slice().reverse().forEach(w => mir.push(w.mirror || ''));
+      let cur = node; for (const w of chain.slice().reverse()) { const t = { t: 'union', k: 0, children: [cur] }; for (const k of XF) if (w[k] != null) t[k] = w[k]; cur = t; }
+      let b = boundsOf({ sdf: 1, tree: cur }); if (!b) return;
+      let boxes = [b];
+      // mirrors: the node's own and each ancestor's, applied from the inside out
+      for (const m of mir) for (const [ax, ch] of [[0, 'x'], [1, 'y'], [2, 'z']]) if (m.includes(ch)) boxes = boxes.concat(boxes.map(q => { const r = q.slice(); r[ax] = -q[ax + 3]; r[ax + 3] = -q[ax]; return r; }));
+      out.push(...boxes);
+    }
+  };
+  walk(rec.tree, [], false);
+  const toBox = b => ({ c: [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], h: [(b[3] - b[0]) / 2, (b[4] - b[1]) / 2, (b[5] - b[2]) / 2] });
+  if (out.length > max) { const all = out.reduce((a, c) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.min(a[2], c[2]), Math.max(a[3], c[3]), Math.max(a[4], c[4]), Math.max(a[5], c[5])]); return [toBox(all)]; }
+  return out.map(toBox);
+}

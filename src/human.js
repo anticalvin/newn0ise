@@ -597,14 +597,14 @@ export async function createHuman(c){
       rig:{profile:'makehuman-default-163',frames:'canonical-v1',poseSpace:'rest-world-euler',boneCount:bones.length},
       wardrobe:{hair:S2.hair,brows:S2.brows,lashes:S2.lashes,suit:S2.suit,top:S2.top,bottom:S2.bottom,shoes:S2.shoes,headwear:S2.head,glasses:S2.glasses},
       materials:{slots:S2.mat,skin:{tex:S2.skinTex,tone:S2.tone,flat:S2.skin},eye:S2.eye},decals:S2.decal?[S2.decal]:[],groom:null,cloth:null,
-      animation:{pose:S2.pose,expression:S2.expr},look:S2,assets:used};
+      animation:{pose:S2.pose,expression:S2.expr},look:S2,assets:used,gear:hooks.gearExport?hooks.gearExport():null};
   }
   function validateCharacter(o){
     const e=[];if(!o||o.format!==CHAR_FORMAT)e.push('Not an n0ise character file.');else{if(!(o.version>=1&&o.version<=CHAR_VERSION))e.push('Unsupported character version '+o.version+'.');if(!o.look||typeof o.look!=='object')e.push('The file has no look to load.');
       if(o.decals&&o.decals.some(d=>typeof d.img!=='string'||!/^data:image\/(png|jpeg|webp);base64,/.test(d.img)))e.push('A decal is not an inline PNG, JPEG or WebP image.');}
     return e;
   }
-  async function importCharacter(o){const e=validateCharacter(o);if(e.length)throw new Error(e[0]);load2(o.look);await apply();await outfit();pose(S.pose);expr();return true;}
+  async function importCharacter(o){const e=validateCharacter(o);if(e.length)throw new Error(e[0]);load2(o.look);await apply();await outfit();pose(S.pose);expr();hooks.gearImport&&hooks.gearImport(o.gear||null);return true;}
   /* runtime gate used before a character is allowed into gameplay: finite rig, normalised weights, nothing stranded on the root bone */
   function validate(){
     const errs=[];rig.updateMatrixWorld(true);
