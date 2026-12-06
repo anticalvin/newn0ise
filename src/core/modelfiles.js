@@ -20,7 +20,7 @@ export async function toFiles(input) {
     if (f instanceof Uint8Array) { out.push({ name: 'model.glb', bytes: f }); return; }
     if (f instanceof ArrayBuffer) { out.push({ name: 'model.glb', bytes: new Uint8Array(f) }); return; }
     if (typeof f === 'string') { const r = await fetch(f); if (!r.ok) throw err('model.load', `Could not fetch ${f} (${r.status}). Check the address, or send the file as base64 in "data".`); out.push({ name: f.split('?')[0].split('/').pop() || 'model.glb', bytes: new Uint8Array(await r.arrayBuffer()), url: f }); return; }
-    throw err('model.invalid', 'Give a .glb/.gltf/.vrm/.zip as bytes, a File, base64 data or a url.');
+    throw err('asset.invalid', 'Give a .glb/.gltf/.vrm/.zip as bytes, a File, base64 data or a url.');
   };
   if (Array.isArray(input) || (typeof FileList !== 'undefined' && input instanceof FileList)) for (const f of input) await one(f); else await one(input);
   const flat = [];
@@ -47,7 +47,7 @@ export async function loadFiles(input, o = {}) {
   } catch (e) {
     const msg = String(e.message || e); if (/draco/i.test(msg)) throw err('model.draco', 'This model uses Draco compression, which Core cannot decode offline. Re-export it without Draco (or with Meshopt).');
     if (/ktx|basis/i.test(msg)) throw err('model.ktx', 'This model uses KTX2 textures, which Core cannot decode. Re-export with PNG or JPEG textures.');
-    throw err('model.invalid', 'The model could not be read: ' + msg);
+    throw err('asset.invalid', 'The model could not be read: ' + msg);
   } finally { setTimeout(() => urls.forEach(u => URL.revokeObjectURL(u)), 60000); }
   if (missing.size) warnings.push('Missing texture or buffer files, so parts may look grey: ' + [...missing].slice(0, 5).join(', ') + '. Send the .gltf together with its images (or a .zip), or export a single .glb.');
   const root = gltf.scene || gltf.scenes[0]; root.updateMatrixWorld(true);

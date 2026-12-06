@@ -80,6 +80,16 @@ if(process.argv.includes('--shots')){
   shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(root,'ui-shots','core-store-inside.png'),Buffer.from(shot.data,'base64'));
   console.log('  shots written to ui-shots/core-store-*.png');
 }
+if(process.argv.includes('--shots-models')){
+  await mkdir(join(root,'ui-shots'),{recursive:true});
+  for(const [nm,w,h,mob] of [['desktop',1280,800,false],['mobile',390,844,true]]){
+    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:mob});
+    await open('/core.html?start=blank');await sleep(2500);
+    await ev(`(async()=>{const a=n0.app;await n0.exec({cmd:'model.add',name:'table',at:[0,3]});await n0.exec({cmd:'model.add',name:'chair',at:[0.9,3],yawDeg:-90});await n0.exec({cmd:'model.add',name:'sofa',at:[-2.2,3.5],yawDeg:90});await n0.exec({cmd:'model.add',name:'bookshelf',at:[0,6]});a.setMode('edit');a.cam.target.set(0,0.8,3.5);a.cam.dist=7;a.cam.pitch=0.6;a.cam.yaw=0.4;await new Promise(r=>setTimeout(r,1500));return 1})()`);
+    const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(root,'ui-shots','core-models-'+nm+'.png'),Buffer.from(shot.data,'base64'));
+  }
+  console.log('  shots written to ui-shots/core-models-*.png');
+}
 /* performance baseline */
 for(const [label,url] of [['blank','/core.html?start=island'],['coast','/core.html?start=coast']]){
   await open(url);await sleep(2500);const tl=await ev('n0.telemetry()');base0[label]=tl;console.log('  base',label.padEnd(6),JSON.stringify(tl));
