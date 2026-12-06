@@ -106,7 +106,7 @@ export function createBiomes(app) {
   sheet.addEventListener('input', e => { const i = e.target; if (i.dataset.env) core.exec({ cmd: 'environment.set', [i.dataset.env]: +i.value }); else if (i.dataset.rain != null) core.exec({ cmd: 'weather.set', rain: +i.value }); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { open(false); return; } if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) open(sheet.hidden); });
   root.append(btn, sheet);
-  const dock = { sync() { const show = !ui.startOpen && !(app.phone && app.phone.open); btn.style.display = show ? '' : 'none'; if (!show && !sheet.hidden) open(false); } };
+  const dock = { sync() { const show = !ui.startOpen && app.mode === 'explore' && !(app.phone && app.phone.open); btn.style.display = show ? '' : 'none'; if (!show && !sheet.hidden) open(false); } };
   setInterval(() => dock.sync(), 400);
   return { create, spawn, BIOMES, SPAWN, open, dock };
 }

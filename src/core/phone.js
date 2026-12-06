@@ -71,7 +71,7 @@ export function createPhone(app) {
   // a button for touch screens (the O key does the same on a keyboard; Tab stays lock-on)
   const b = document.createElement('button'); b.id = 'phone-btn'; b.type = 'button'; b.setAttribute('aria-label', 'Phone'); b.textContent = '▯'; b.style.cssText = 'position:fixed;z-index:24;right:max(14px,env(safe-area-inset-right));top:calc(104px + env(safe-area-inset-top));width:48px;height:48px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(18,18,20,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#f4efe6;font:600 22px system-ui;box-shadow:inset 0 1px 0 rgba(255,255,255,.22);cursor:pointer;display:none'; b.onclick = () => { const r = d.toggle(); if (!r.ok) app.ui && app.ui.toast(r.msg); }; (document.getElementById('ui') || document.body).appendChild(b); d.btnEl = b;
   const key = e => { if ((e.key === 'o' || e.key === 'O') && !e.ctrlKey && !e.metaKey && app.mode === 'explore' && !e.repeat && (app.session.owner() === 'play' || app.session.owner() === 'phone')) { e.preventDefault(); const r = d.toggle(); if (!r.ok) app.ui && app.ui.toast(r.msg); } }; addEventListener('keydown', key);
-  const upd = d.update.bind(d); d.update = dt => { upd(dt); b.style.display = app.mode === 'explore' && !app.cinematic && !(app.shooter && app.shooter.active) ? 'block' : 'none'; };
+  const upd = d.update.bind(d); d.update = dt => { upd(dt); b.style.display = app.mode === 'explore' && !(app.ui && app.ui.startOpen) && !app.cinematic && !(app.shooter && app.shooter.active) ? 'block' : 'none'; };
   const disp = d.dispose.bind(d); d.dispose = () => { removeEventListener('keydown', key); b.remove(); music.pause(); disp(); };
   return d;
 }
