@@ -16,7 +16,7 @@ const toB64 = o => { const u = new TextEncoder().encode(JSON.stringify(o)); let 
 const fromB64 = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
 export const isSdf = o => !!(o && o.meta && o.meta.form && o.meta.form.recipe && o.meta.form.recipe.id === SDF_ID);
 export const recipeOf = o => fromB64(o.meta.form.recipe.data);
-export const matsOf = rec => { const m = {}; (rec.materials || []).forEach(x => { m[x.name] = { color: x.color, roughness: 0.55 }; }); return m; };
+export const matsOf = rec => { const m = {}; (rec.materials || []).forEach(x => { m[x.name] = { color: x.color, roughness: x.rough != null ? x.rough : 0.55, metalness: x.metal || 0 }; }); return m; };
 export const recipeFor = (sd, name) => ({ id: SDF_ID, name: name || 'SDF shape', version: '1.0.0', author: 'me', licence: 'CC0-1.0', code: SDF_CODE, schema: [], params: {}, seed: 1, animated: false, data: toB64(sd), mats: matsOf(sd), mat: null });
 
 /* node paths: [] is the root, [0,2] is the third child of the first child */
@@ -53,7 +53,7 @@ export function createSdfObjects(c) {
     const addEl = el('div', 'chips'); s.appendChild(addEl);
     const setEl = el('div'); s.appendChild(setEl);
     const count = n => 1 + (n.children ? n.children.reduce((a, k) => a + count(k), 0) : 0);
-    const preview = () => { try { pv.set(work); info.textContent = count(work.tree) + ' of ' + LIMITS.nodes + ' nodes · ' + (work.res || 48) + ' detail'; } catch (e) { info.textContent = e.message; } };
+    const preview = () => { try { if (count(work.tree) > 150) throw new Error('Too detailed for the live preview (' + count(work.tree) + ' parts). The baked shape is shown instead.'); pv.set(work); info.textContent = count(work.tree) + ' of ' + LIMITS.nodes + ' nodes · ' + (work.res || 48) + ' detail'; } catch (e) { info.textContent = e.message; } };
     const bake = () => { clearTimeout(bakeT); bakeT = setTimeout(async () => { if (busy) { bake(); return; } busy = true; try { await X.setRecipe(o, work); } catch (e) { toast('Couldn’t bake: ' + (e.message || e), 5000); } busy = false; }, 220); };
     const changed = (rebuild) => { preview(); bake(); if (rebuild) { renderList(); renderEdit(); } if (parts && parts.object === o) parts.sync(); };
     const selected = () => { try { return at(work.tree, sel); } catch (e) { sel = []; return work.tree; } };

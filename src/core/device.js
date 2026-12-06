@@ -42,8 +42,8 @@ export class Device {
   tap(x, y) { for (let i = this.hits.length - 1; i >= 0; i--) { const h = this.hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { this.a.fx && this.a.fx.play('pickup', 0.25); h.f(); this.dirty = true; return true; } } return false; }
   hit(x, y, w, h, f) { this.hits.push({ x, y, w, h, f }); }
   // a full-screen app (the camera) hides the phone and returns the normal camera with a DOM overlay: used where the app needs to SEE the world
-  beginFull(el) { this.full = el; this.root.visible = false; document.body.appendChild(el); }
-  endFull() { if (this.full) { this.full.remove(); this.full = null; } if (this.open) this.root.visible = true; }
+  beginFull(el) { this.full = el; this.root.visible = false; document.body.appendChild(el); document.body.classList.add('n0-fullcam'); }
+  endFull() { document.body.classList.remove('n0-fullcam'); if (this.full) { this.full.remove(); this.full = null; } if (this.open) this.root.visible = true; if (this.lensFov) { const c = this.a.camera; c.fov = this.lensFov; c.updateProjectionMatrix(); this.lensFov = 0; } }
   // ---- drawing ----
   draw() {
     const g = this.g, ap = this.apps.find(x => x.id === this.app); this.hits = []; g.save(); g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, W, H);
@@ -68,10 +68,22 @@ export class Device {
   }
   // after the rig has placed the camera: blend to a close shoulder view so the screen fills the picture
   cameraApply(camera) {
-    if (this.amt < 0.003 || this.full) return; const P = this.a.player, k = ease(Math.min(1, this.amt)), back = new THREE.Vector3(Math.sin(P.ryaw + 0.5), 0, Math.cos(P.ryaw + 0.5)).multiplyScalar(-1), p = this.root.position;
+    if (this.full) { this.lens(camera); return; }
+    if (this.amt < 0.003) return; const P = this.a.player, k = ease(Math.min(1, this.amt)), back = new THREE.Vector3(Math.sin(P.ryaw + 0.5), 0, Math.cos(P.ryaw + 0.5)).multiplyScalar(-1), p = this.root.position;
     const to = new THREE.Vector3().copy(p).addScaledVector(new THREE.Vector3(Math.sin(P.ryaw), 0, Math.cos(P.ryaw)), -0.32).addScaledVector(new THREE.Vector3(Math.cos(P.ryaw), 0, -Math.sin(P.ryaw)), -0.06); to.y = p.y + 0.02; void back;
     camera.position.lerp(to, k); const look = this.v.copy(p); const m = new THREE.Matrix4().lookAt(camera.position, look, new THREE.Vector3(0, 1, 0)), qq = new THREE.Quaternion().setFromRotationMatrix(m); camera.quaternion.slerp(qq, k);
     const f = 62 + (36 - 62) * k; if (Math.abs(camera.fov - f) > 0.05) { camera.fov = f; camera.updateProjectionMatrix(); }
+  }
+  // the camera app sees what the PHONE sees: the lens sits on the back of the handset, the body turns with your aim, Selfie flips it round to face you
+  lens(camera) {
+    const P = this.a.player; if (!P) return; const f = new THREE.Vector3(); camera.getWorldDirection(f); const aim = Math.atan2(f.x, f.z), pitch = Math.asin(Math.max(-0.9, Math.min(0.9, f.y)));
+    if (!this.selfie) { P.yaw = aim; P.ryaw = aim; }
+    const yaw = P.ryaw, fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), p = this.root.position;
+    if (this.selfie) {   // arm's length in front, looking back at the face
+      const head = P.character.limb('head', new THREE.Vector3()); camera.position.copy(head).addScaledVector(fwd, 0.62).add(new THREE.Vector3(0, 0.08 + pitch * 0.3, 0)); camera.lookAt(head.x, head.y - 0.04, head.z);
+    } else { camera.position.copy(p).addScaledVector(fwd, 0.03); camera.lookAt(camera.position.x + fwd.x * Math.cos(pitch), camera.position.y + Math.sin(pitch), camera.position.z + fwd.z * Math.cos(pitch)); }
+    camera.rotateZ(this.tilt || 0);
+    if (!this.lensFov) this.lensFov = this.prev && this.prev.fov || camera.fov; const want = (this.selfie ? 70 : 64) / (this.zoom || 1); if (Math.abs(camera.fov - want) > 0.05) { camera.fov = want; camera.updateProjectionMatrix(); }
   }
   dispose() { this.off(); removeEventListener('keydown', this.key); this.a.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.tex.dispose(); if (this.open) this.close(); }
 }

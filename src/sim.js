@@ -13,6 +13,7 @@ export const MATERIALS={
   ice:{label:'Ice',bounce:.1,friction:.03,mass:10},
   feather:{label:'Feather',bounce:.2,friction:.5,mass:.4}
 };
+import {bakeTriangles} from './meshcollide.js';
 export function createSim(c){
   const {THREE,S,bump,removeObj}=c;
   let R=null,loading=null,world=null,items=[],saved=new Map(),acc=0,floorCol=null;
@@ -56,8 +57,15 @@ export function createSim(c){
     const sz=b.getSize(V()),ctr=b.getCenter(V()),off=ctr.clone().sub(h.position);
     const pos=h.position.clone().add(off.clone().applyQuaternion(h.quaternion)),q=h.quaternion.clone();
     const hx=Math.max(.01,sz.x/2),hy=Math.max(.01,sz.y/2),hz=Math.max(.01,sz.z/2);
-    let desc;const shape=ph.shape||guessShape(o);
-    if(shape==='sphere')desc=R.ColliderDesc.ball((hx+hy+hz)/3);
+    let desc=null;const shape=ph.shape||guessShape(o);
+    /* a fixed imported model (meta.collide 'mesh') is a triangle mesh, so things can fall into its rooms and roll down its stairs; a hull would fill them in */
+    if(ph.type==='static'&&o.meta.collide==='mesh'&&(!ph.shape||ph.shape==='mesh')){
+      const t=bakeTriangles(THREE,h);
+      if(t.length&&t.length/9<=400000){const inv=q.clone().invert(),v=new THREE.Vector3(),vs=new Float32Array(t.length);
+        for(let i=0;i<t.length;i+=3){v.set(t[i]-pos.x,t[i+1]-pos.y,t[i+2]-pos.z).applyQuaternion(inv);vs[i]=v.x;vs[i+1]=v.y;vs[i+2]=v.z;}
+        const ix=new Uint32Array(t.length/3);for(let i=0;i<ix.length;i++)ix[i]=i;desc=R.ColliderDesc.trimesh(vs,ix);}
+    }
+    if(desc){}else if(shape==='sphere')desc=R.ColliderDesc.ball((hx+hy+hz)/3);
     else if(shape==='capsule'){const r=Math.min(hx,hz);desc=R.ColliderDesc.capsule(Math.max(.001,hy-r),r);}
     else if(shape==='cylinder')desc=R.ColliderDesc.cylinder(hy,Math.max(hx,hz));
     else if(shape==='hull'){const pts=hullPoints(o,pos,q);desc=pts.length>=12?R.ColliderDesc.convexHull(pts):null;}

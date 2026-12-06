@@ -19,7 +19,7 @@ export const LIMITS = { fighters: 8, boulders: 60, palms: 1600, radius: 40, stro
 export const COMMANDS = {
   undo: '{} → undo the last change.',
   redo: '{} → redo.',
-  'scene.new': `{preset:"blank"|"coast", seed?:1..99999} → replace the whole scene. blank = the empty level space: a grid floor, a sky and one sun, nothing else (build a level, then Play). coast = the COAST_001 island.`,
+  'scene.new': `{preset:"blank"|"coast"|"city"|"desert"|"highlands", seed?:1..99999} → replace the whole scene. blank = the empty level space: a grid floor, a sky and one sun, nothing else (build a level, then Play). coast = the COAST_001 island.`,
   'terrain.stroke': `{tool:"${TOOLS.join('|')}", center:[x,z], radius:1..${LIMITS.radius}, strength:0.05..1, duration:0.05..${LIMITS.strokeSeconds}, invert?} → one brush stroke.`,
   'terrain.reset': '{seed?, preset?:"blank"|"coast"} → regenerate the terrain only; scenery stays.',
   'environment.set': '{time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9} → any subset. water.set is the same command.',
@@ -96,6 +96,8 @@ export const COMMANDS = {
   'save.get': '{path?} → read the game save (wallet, vehicles, phone, race.best, stats). Separate from the project; Stop never changes it.',
   'save.set': '{path, value} → write the game save, e.g. phone.volume.',
   'save.reset': '{} → wipe the game save for this project.',
+  'biome.build': '{biome:"city"|"island"|"desert"|"highlands"|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play.',
+  'spawn.quick': '{what:"brawler"|"heavy"|"dummy"|"coupe"|"compact"|"utility"|"pistol"|"rifle"|"shotgun"|"repeater"|"crate"|"barrel"|"boulder"|"health"|"ammo", dist?} → place it in front of the player; live at once while playing.',
   'phone.open': '{app?: messages|map|music|weather|wallet|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only.',
   'phone.close': '{} → put the phone away.',
   'phone.state': '{} → open?, current app, wallet, messages, vehicles owned, odometers, photo count.',
@@ -141,7 +143,7 @@ export class Core {
         case 'describe': return { ok: true, commands: { ...COMMANDS, ...GEO_COMMANDS }, prefabs: this.a.entities.describePrefabs(), limits: LIMITS, units: 'metres, hours, radians for windAng', world: '256 x 256 m, x and z from -128 to 128, y up' };
         case 'state': return { ok: true, ...a.summary() };
         case 'scene.new': {
-          const preset = c.preset === 'coast' ? 'coast' : c.preset === 'blank' ? 'blank' : c.preset === 'island' ? 'island' : null; if (!preset) return { ok: false, msg: 'preset must be "blank" or "coast"' };
+          const preset = ['coast', 'blank', 'island', 'city', 'desert', 'highlands'].includes(c.preset) ? c.preset : null; if (!preset) return { ok: false, msg: 'preset must be "blank" or "coast"' };
           const before = a.snapshot(); a.newScene(preset, num(c.seed, 101, 1, 99999)); this.pushScene('scene.new ' + preset, before, a.snapshot());
           return { ok: true, msg: preset === 'blank' ? 'Blank level' : preset === 'island' ? 'Blank island' : 'Coast demo' };
         }
@@ -212,6 +214,8 @@ export class Core {
           if (c.cmd !== 'npc.state') return a.lv.speak(c.cmd === 'npc.greet' ? 'greet' : 'insult');
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? s.goal.type + ' ' + s.goal.entity : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
         case 'look.set': return a.nightlook.set(c);
+        case 'biome.build': return a.biomes.create(String(c.biome || ''));
+        case 'spawn.quick': return a.biomes.spawn(String(c.what || ''), c.dist);
         case 'phone.open': return a.phone.show(c.app);
         case 'phone.close': return a.phone.close();
         case 'phone.state': { const S = a.save; return { ok: true, open: a.phone.open, app: a.phone.app, wallet: S.get('wallet'), owned: S.get('vehicles.owned'), odometer: S.get('vehicles.odo'), messages: S.get('phone.messages'), photos: S.get('phone.photos') || 0, music: a.phone.music.on ? a.phone.music.name : null }; }

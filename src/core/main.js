@@ -1,6 +1,8 @@
 import { createImporter } from './glbimport.js';
 import { createModels } from './modellib.js';
 import { createWorldModes } from './world-modes.js';
+import { createBiomes } from './biomes.js';
+const BIOME_ENV = { city: { time: 17.6, cloud: 0.3, wind: 0.3, windAng: 0, sea: 0.4, tide: 0 }, desert: { time: 14.5, cloud: 0.04, wind: 0.6, windAng: 0.8, sea: 0.3, tide: 0 }, highlands: { time: 9.5, cloud: 0.55, wind: 0.7, windAng: -0.6, sea: 0.7, tide: 0 } };
 import { createEditor } from './editor3d.js';
 import { createPost } from './post.js';
 import { createShooter } from './weapons.js';
@@ -136,7 +138,7 @@ const app = {
   interact() { if (this.lv && this.mode === 'explore' && this.lv.interact()) return { ok: true, msg: '' }; if (this.geo && this.geo.active) { const r = this.geo.interact(); ui.toast(r.msg); return r; } const r = core.exec({ cmd: 'interact.use' }); ui.toast(r.msg); ui.updHist(); return r; },
   inventory() { const out = []; entities.rt.forEach((rt, id) => { if (rt.rec && rt.rec.state && rt.rec.state.removed) rt.rec.state.removed.forEach(k => { const s = rt.index.get(k); out.push({ store: id, key: k, name: s ? rt.lib.product[s.type].name : 'Item' }); }); }); return out; },
   defaultSpawn() {
-    if (terrain.preset === 'blank') return [0, 0, 0];
+    if (terrain.preset !== 'coast') return [0, 0, 0];
     let sx = 0; const sz = 8; for (let x = -100; x < 60; x += 0.5) { if (terrain.hAt(x, sz) > 0.75) { sx = x + 1.2; break; } }
     return [sx, sz, -Math.PI / 2];
   },
@@ -145,9 +147,9 @@ const app = {
     const island = preset === 'island'; if (island) preset = 'blank';   // 'island' is the old flat island (kept for tests and the Combat lab); 'blank' is the empty level space
     core.muted = true;
     try {
-      this.exitArena(); this.grab && this.grab.release(); terrain.generate(seed, preset); this.name = preset === 'blank' ? (island ? 'Blank island' : 'Blank level') : 'COAST_001';
+      this.exitArena(); this.grab && this.grab.release(); terrain.generate(seed, preset); this.name = BIOME_ENV[preset] ? preset[0].toUpperCase() + preset.slice(1) : preset === 'blank' ? (island ? 'Blank island' : 'Blank level') : 'COAST_001';
       palms.items = []; palms.rebuild(); [...boulders.items].forEach(b => boulders.remove(b)); this.combat.clearEnemies(); entities.clear(); this.clearWorlds(); this.setPreset(preset);
-      env.set(preset === 'blank' ? { time: 11, cloud: 0.3, wind: 0.35, windAng: 0, sea: 0.45, tide: 0 } : { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0 });
+      env.set(BIOME_ENV[preset] ? BIOME_ENV[preset] : preset === 'blank' ? { time: 11, cloud: 0.3, wind: 0.35, windAng: 0, sea: 0.45, tide: 0 } : { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0 });
       if (preset === 'blank' && !island) this.enterLevel();
       if (preset === 'coast') this.populateCoast();
       this.spawn = this.defaultSpawn(); player.respawn(this.spawn[0], this.spawn[1], this.spawn[2]); player.inv = 0; if (preset === 'coast') this.populateLife(); sand.clear(); terrain.stamps = 0; terrain.prints.fill(0); terrain.dirtyF = true;
@@ -282,6 +284,7 @@ async function start(choice) {
   if (choice === 'first-light') return app.firstLight.start();
   if (app.worldModes && app.worldModes[choice] && ['starter', 'sandbox', 'proving', 'photowalk'].includes(choice)) { app.worldModes[choice](); return; }
   if (choice === 'import') { app.worldModes.importWorld(); return; }
+  if (choice.startsWith('biome:')) { if (app.worldModes) app.worldModes.stop(); app.biomes.create(choice.slice(6)); return; }
   if (['range', 'arena', 'coins'].includes(choice)) { app.game.start(choice); return; }
   if (app.worldModes) app.worldModes.stop();
   if (choice === 'vehicles') { await app.vlab.start(); return; }
@@ -300,6 +303,7 @@ async function start(choice) {
 app.firstLight = createFirstLightHost(app);
 createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system right after 'control' when it starts
 app.worldModes = createWorldModes(app);
+app.biomes = createBiomes(app);
 app.editor = createEditor(app);
 app.post = createPost(app);
 app.shooter = createShooter(app); app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);

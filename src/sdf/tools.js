@@ -90,9 +90,11 @@ export function editRecipe(recipe, edits) {
 }
 
 /* what the recipe is, in numbers, plus plain warnings about things that bake badly */
+/* true when the node at path sits in the cutting side (second or later child) of a subtract: cutters can be as thin as they like */
+const carvedPath = (tree, path) => { let n = tree; for (const i of path) { if (n.t === 'subtract' && i > 0) return true; n = n.children[i]; } return false; };
 export function analyze(recipe, over = {}) {
   const rec = normalize(recipe), res = Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(over.res || rec.res)));
-  const b = boundsOf(rec), warnings = [], parts = [];
+  const b = boundsOf(rec), warnings = [], parts = [], thin = [];
   const cell = b ? Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / res : 0;
   walkNodes(rec.tree).forEach(({ path, node: n, parent }) => {
     const nm = label(n, path); let nb = null;
@@ -101,7 +103,7 @@ export function analyze(recipe, over = {}) {
       parts.push({ path: pathStr(path), name: n.name || null, t: n.t, bounds: nb ? nb.map(v => +v.toFixed(4)) : null });
       if (n.hidden) return;
       const small = n.t === 'sphere' ? n.r * 2 : n.t === 'torus' ? n.r * 2 : n.t === 'plane' ? Infinity : Math.min(...(n.size || [n.r * 2 || 1, n.r * 2 || 1, n.h || 1])) * (n.scale ? Math.min(...n.scale) : 1);
-      if (cell && small < cell * 1.2) warnings.push(`“${nm}” is thinner than one cell (${(small * 100).toFixed(1)} cm vs ${(cell * 100).toFixed(1)} cm). It may vanish or look ragged: raise res, or make it bigger.`);
+      if (cell && small < cell * 1.2 && !carvedPath(rec.tree, path)) thin.push({ nm, small });
       if (n.noise && n.noise.amp > cell * 2) warnings.push(`“${nm}” has roughness ${n.noise.amp} above two cells (${(cell * 2).toFixed(3)}). Raise res or lower the roughness size, or it will look spiky.`);
     } else if (n.k && n.children.length > 1 && cell) {
       let sm = Infinity, who = '';
@@ -112,9 +114,11 @@ export function analyze(recipe, over = {}) {
     if (n.hidden) warnings.push(`“${nm}” is hidden, so it adds nothing to the bake.`);
     if (n.t === 'subtract' && parent === null && n.children.length < 2) warnings.push('The root subtract has nothing to cut with. Add a second part.');
   });
+  if (thin.length) { const named = thin.filter(t => !/^[a-z]+ [\d.]+$/.test(t.nm)), ex = (named.length ? named : thin).slice(0, 3).map(t => '“' + t.nm + '”').join(', '), sm = Math.min(...thin.map(t => t.small)); warnings.unshift(`${thin.length} part${thin.length > 1 ? 's are' : ' is'} thinner than one cell (${(cell * 100).toFixed(2)} cm; the thinnest is ${(sm * 100).toFixed(2)} cm), e.g. ${ex}. They may look ragged or vanish: raise res (now ${res}), or turn on auto detail with {auto:true}.`); }
   if (!b) warnings.push('Nothing solid to bake yet (everything is hidden, or the first part of a subtract is missing).');
   const size = b ? [b[3] - b[0], b[4] - b[1], b[5] - b[2]].map(v => +v.toFixed(4)) : null;
   if (b && cell && Math.min(...size) < cell * 4 && Math.min(...size) > 0) warnings.push(`The whole shape is only ${(Math.min(...size) * 100).toFixed(1)} cm across one side, about ${Math.round(Math.min(...size) / cell)} cells. Raise res (now ${res}) for a smooth result.`);
+  if (warnings.length > 8) { const more = warnings.length - 8; warnings.length = 8; warnings.push(`…and ${more} more.`); }
   return { nodes: parts.length, res, cell: +cell.toFixed(5), bounds: b ? b.map(v => +v.toFixed(4)) : null, size, parts, warnings };
 }
 

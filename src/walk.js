@@ -5,18 +5,25 @@ export function createWalk(c){
   const {THREE,camera,controls,canvas,S,holderBox,sheet,onExit}=c;
   const TP={obj:null,rig:null,face:0,ph:0,amt:0,dist:4.2,done:false,cp:null,sy:0,dc:4.2,fov:0};
   let controller=null;
-  const st={climb:false,cdir:1,on:false,yaw:0,pitch:0,pos:new THREE.Vector3(0,0,4),vy:0,ground:true,keys:new Set(),jx:0,jy:0,saved:null,boxes:[],boxT:0,cvx:0,cvz:0,coy:0,buf:0,cut:false};
+  const st={climb:false,cdir:1,on:false,yaw:0,pitch:0,pos:new THREE.Vector3(0,0,4),vy:0,ground:true,keys:new Set(),jx:0,jy:0,saved:null,boxes:[],cols:[],dbg:false,dbgG:null,boxT:0,cvx:0,cvz:0,coy:0,buf:0,cut:false};
   const EYE=1.65,R=.3,H=1.75,STEP=.55,GUP=20,GDN=31,JUMP=6.3;
   let ui=null,lookId=null,joyId=null,joyO=null,lastLook=null;
   function refreshBoxes(){
     /* objects that describe their own solid parts (worlds: doors, rooms with openings, stairs) give a list of boxes; everything else is one box */
-    st.boxes=S.objs.filter(o=>o.vis&&o.kind!=='viz'&&!(o.meta&&o.meta.player)).flatMap(o=>{const bs=o.meta&&o.meta.colliders?o.meta.colliders():[holderBox(o.holder)];if(o.meta&&o.meta.climb)bs.forEach(b=>{b.climb=true;});return bs;}).filter(b=>!b.isEmpty()&&isFinite(b.min.x)&&(b.max.y-b.min.y)<200);st.boxT=performance.now();
+    /* imported models (meta.collide 'mesh', the default) collide with their real triangles through c.colliderFor(o); meta.collide 'none' is walk-through; everything else is its box */
+    const cols=[];
+    st.boxes=S.objs.filter(o=>o.vis&&o.kind!=='viz'&&!(o.meta&&o.meta.player)).flatMap(o=>{
+      const cm=o.meta&&o.meta.collide;if(cm==='none')return [];
+      if(cm==='mesh'&&c.colliderFor&&!o.meta.colliders){if(o.meta.vehicle&&o.meta.vehicle.occupied)return [];const col=c.colliderFor(o);if(col){cols.push(col);return [];}}
+      const bs=o.meta&&o.meta.colliders?o.meta.colliders():[holderBox(o.holder)];if(o.meta&&o.meta.climb)bs.forEach(b=>{b.climb=true;});return bs;}).filter(b=>!b.isEmpty()&&isFinite(b.min.x)&&(b.max.y-b.min.y)<200);
+    st.cols=cols;st.boxT=performance.now();if(st.dbg)paintDebug();
   }
   function build(){
     ui=document.createElement('div');ui.id='walkui';
-    ui.innerHTML='<button id="walkX" aria-label="Leave walk mode">Exit</button><div id="walkHint"></div><div id="walkStick" hidden><i></i></div><button id="walkJump" aria-label="Jump">Jump</button>';
+    ui.innerHTML='<button id="walkX" aria-label="Leave walk mode">Exit</button><button id="walkDbg" aria-label="Show colliders" aria-pressed="false">Colliders</button><div id="walkHint"></div><div id="walkStick" hidden><i></i></div><button id="walkJump" aria-label="Jump">Jump</button>';
     document.body.appendChild(ui);
     ui.querySelector('#walkX').addEventListener('click',()=>exit());
+    ui.querySelector('#walkDbg').addEventListener('click',()=>showColliders());
     ui.querySelector('#walkJump').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
     ui.querySelector('#walkJump').addEventListener('pointerup',()=>{st.cut=true;});
   }
@@ -52,13 +59,45 @@ export function createWalk(c){
     if(e.pointerId===lookId){lookId=null;}
   }
   const inside=(b,x,z)=>x>b.min.x-R&&x<b.max.x+R&&z>b.min.z-R&&z<b.max.z+R;
+  /* mesh collision: the body is three spheres from step height up to head height (a capsule), so a low sill is a step and a lintel above the head is not a wall */
+  const SPH=[STEP+R,(STEP+H)/2,H-R],cp={x:0,y:0,z:0,d:0};
+  const colBlocked=(x,y,z,r=R,offs=SPH)=>{for(const col of st.cols)for(const o of offs)if(col.sphere(x,y+o,z,r))return true;return false;};
+  const colDepth=(x,y,z)=>{let m=0;for(const col of st.cols)for(const o of SPH)if(col.sphere(x,y+o,z,R,cp))m=Math.max(m,R-cp.d);return m;};
+  const colFloor=(x,z,maxY)=>{let f=-Infinity;for(const col of st.cols){const d=R*.5;for(const [ox,oz] of [[0,0],[d,0],[-d,0],[0,d],[0,-d]]){const y=col.floorY(x+ox,z+oz,maxY);if(y>f)f=y;}}return f;};
+  /* the same test for a vehicle: footprint circle of radius r between heights y0 and y1 above the ground, against boxes and meshes */
+  function blocked(x,z,r,y0,y1){
+    for(const b of st.boxes){if(b.max.y<y0||b.min.y>y1)continue;const dx=Math.max(b.min.x-x,0,x-b.max.x),dz=Math.max(b.min.z-z,0,z-b.max.z);if(dx*dx+dz*dz<r*r)return true;}
+    if(!st.cols.length)return false;
+    // a footprint circle of radius r is tested with small spheres: a ring at r - rs plus the middle, at a low, a middle and a high level
+    const rs=Math.min(.3,r),hs=y1-y0>2*rs?[y0+rs,(y0+y1)/2,y1-rs]:[(y0+y1)/2],ring=r-rs>.05?8:0;
+    for(const col of st.cols)for(const h of hs){
+      if(col.sphere(x,h,z,rs))return true;
+      for(let k=0;k<ring;k++){const a=k/ring*Math.PI*2;if(col.sphere(x+Math.cos(a)*(r-rs),h,z+Math.sin(a)*(r-rs),rs))return true;}
+    }
+    return false;
+  }
+  function paintDebug(){
+    const key=st.dbg?st.cols.map(x=>x.id).join(',')+'|'+st.boxes.map(b=>[b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z].map(v=>v.toFixed(2)).join(' ')).join(';'):'';
+    if(key===st.dbgKey&&(st.dbgG||!st.dbg))return;st.dbgKey=key;
+    if(st.dbgG){st.dbgG.parent&&st.dbgG.parent.remove(st.dbgG);st.dbgG.traverse(n=>{if(n.geometry)n.geometry.dispose();});st.dbgG=null;}
+    if(!st.dbg||!c.debugLines)return;
+    const g=new THREE.Group();g.name='ColliderDebug';g.userData.noView=true;
+    for(const col of st.cols)g.add(c.debugLines(col.data));
+    for(const b of st.boxes){const sz=b.getSize(new THREE.Vector3()),ct=b.getCenter(new THREE.Vector3()),bm=new THREE.Mesh(new THREE.BoxGeometry(sz.x,sz.y,sz.z));bm.position.copy(ct);const e=new THREE.LineSegments(new THREE.EdgesGeometry(bm.geometry),new THREE.LineBasicMaterial({color:0xffb020,transparent:true,opacity:.8,depthTest:false}));e.position.copy(ct);e.renderOrder=998;e.userData.noView=true;e.userData.debugCollider=true;g.add(e);bm.geometry.dispose();}
+    (c.scene||camera.parent||c.world).add(g);st.dbgG=g;c.bump();
+  }
+  function showColliders(on){st.dbg=on===undefined?!st.dbg:!!on;refreshBoxes();paintDebug();const b=ui&&ui.querySelector('#walkDbg');if(b)b.setAttribute('aria-pressed',st.dbg);return st.dbg;}
   /* spawned (or dropped) inside something solid: push out along the shortest way, so no axis move is blocked forever */
   function unstick(){
     const p=st.pos;let moved=false;
     for(let i=0;i<6;i++){
       let hit=null;
       for(const b of st.boxes){if(b.max.y-b.min.y<.05||p.y+STEP>=b.max.y||p.y+H<=b.min.y)continue;if(inside(b,p.x,p.z)){hit=b;break;}}
-      if(!hit)break;
+      if(!hit){ // meshes: push out of whatever the spheres overlap, away from the closest surface point, sideways only
+        let any=false;
+        for(const col of st.cols)for(const off of SPH){if(col.sphere(p.x,p.y+off,p.z,R,cp)){let dx=p.x-cp.x,dz=p.z-cp.z,l=Math.hypot(dx,dz);if(l<1e-4){dx=1;dz=0;l=1;}const push=Math.min(R-Math.hypot(cp.x-p.x,cp.y-(p.y+off),cp.z-p.z),.5)+.02;p.x+=dx/l*Math.max(push,.03);p.z+=dz/l*Math.max(push,.03);any=true;}}
+        if(!any)break;moved=true;continue;
+      }
       const o=[[hit.min.x-R-p.x-.02,'x'],[hit.max.x+R-p.x+.02,'x'],[hit.min.z-R-p.z-.02,'z'],[hit.max.z+R-p.z+.02,'z']].sort((a,b)=>Math.abs(a[0])-Math.abs(b[0]))[0];
       p[o[1]]+=o[0];moved=true;
     }
@@ -108,9 +147,10 @@ export function createWalk(c){
     if(st.cut){if(st.vy>0)st.vy*=.5;st.cut=false;}
     // gravity and floor: the ground is y=0, or the top of any box under the feet that is within step height
     if(st.climb){st.vy=0;p.y+=2.6*st.cdir*dt;} // on a ladder or climbable wall: up and down with forward and back
-    else{st.vy-=(st.vy>0?GUP:GDN)*dt;p.y+=st.vy*dt;}
+    else{st.vy-=(st.vy>0?GUP:GDN)*dt;const py0=p.y;p.y+=st.vy*dt;if(st.vy>0&&st.cols.length&&colBlocked(p.x,p.y,p.z,R*.9,[H-R*.9])){p.y=py0;st.vy=0;}} // a ceiling stops a jump
     let floor=0;
     for(const b of st.boxes){if(p.x>b.min.x-R*.5&&p.x<b.max.x+R*.5&&p.z>b.min.z-R*.5&&p.z<b.max.z+R*.5&&b.max.y<=p.y+STEP&&b.max.y>floor)floor=b.max.y;}
+    if(st.cols.length){const f=colFloor(p.x,p.z,p.y+STEP);if(f>floor)floor=f;}
     if(p.y<=floor){p.y=floor;st.vy=Math.max(0,st.vy);st.ground=true;}else st.ground=false;
     // horizontal move, one axis at a time so you slide along walls
     let hitClimb=false;
@@ -123,6 +163,8 @@ export function createWalk(c){
           if(inside(b,ax==='x'?old:p.x,ax==='z'?old:p.z)&&Math.abs(nx-(b.min[ax]+b.max[ax])/2)>=Math.abs(old-(b.min[ax]+b.max[ax])/2))continue; // already overlapping this box (spawned in it): let the move that leaves it through
           p[ax]=old;if(b.climb&&Math.abs(fz)>.1)hitClimb=true;break;}
       }
+      if(st.cols.length&&p[ax]!==old&&colBlocked(p.x,p.y,p.z)){ // real geometry: a move into a wall is dropped (so you slide along it), unless you were already overlapping and this move gets you out
+        const n=p[ax],dn=colDepth(p.x,p.y,p.z);p[ax]=old;if(colBlocked(p.x,p.y,p.z)&&dn<colDepth(p.x,p.y,p.z)-1e-4)p[ax]=n;}
     }
     if(hitClimb){st.climb=true;st.cdir=fz<0?1:-1;st.ground=false;st.vy=0;}else st.climb=false;
     /* watchdog: pushing hard for a second with no progress means we are wedged (a corner, a bad spawn): nudge out of anything we overlap */
@@ -142,7 +184,7 @@ export function createWalk(c){
       if(!TP.cp)TP.cp=want.clone();
       const kx=1-Math.exp(-dt*18),ky=1-Math.exp(-dt*9);TP.cp.x+=(want.x-TP.cp.x)*kx;TP.cp.z+=(want.z-TP.cp.z)*kx;TP.cp.y+=(want.y-TP.cp.y)*ky;
       let len=TP.dist+TP.amt*(sp2>4?.5:0);
-      for(let d=.5;d<=len;d+=.3){const q=TP.cp.clone().addScaledVector(fwd,-d);let hit=false;for(const b of st.boxes){if(b.max.y-b.min.y<.3)continue;if(q.x>b.min.x-.15&&q.x<b.max.x+.15&&q.y>b.min.y-.15&&q.y<b.max.y+.15&&q.z>b.min.z-.15&&q.z<b.max.z+.15){hit=true;break;}}if(hit){len=Math.max(.6,d-.45);break;}}
+      for(let d=.5;d<=len;d+=.3){const q=TP.cp.clone().addScaledVector(fwd,-d);let hit=false;for(const b of st.boxes){if(b.max.y-b.min.y<.3)continue;if(q.x>b.min.x-.15&&q.x<b.max.x+.15&&q.y>b.min.y-.15&&q.y<b.max.y+.15&&q.z>b.min.z-.15&&q.z<b.max.z+.15){hit=true;break;}}if(!hit&&st.cols.length)hit=colBlocked(q.x,q.y-.0,q.z,.15,[0]);if(hit){len=Math.max(.6,d-.45);break;}}
       TP.dc+=(len-TP.dc)*(len<TP.dc?Math.min(1,dt*20):Math.min(1,dt*3));
       camera.position.copy(TP.cp).addScaledVector(fwd,-TP.dc);camera.position.y=Math.max(.25,camera.position.y);camera.lookAt(TP.cp);
       const fv=(st.saved&&st.saved.fov||camera.fov)+(sp2>4?TP.amt*6:0),nf=camera.fov+(fv-camera.fov)*Math.min(1,dt*6);if(Math.abs(nf-camera.fov)>.005){camera.fov=nf;camera.updateProjectionMatrix();}
@@ -150,5 +192,5 @@ export function createWalk(c){
     }else{camera.position.set(p.x,p.y+EYE+(st.bob||0),p.z);if(st.eyeO)camera.position.copy(st.eyeO);camera.rotation.set(st.pitch,st.yaw,0);if(c.onTick)c.onTick(p);}
     c.bump();
   }
-  return {enter,exit,tick,get on(){return st.on;},get noJump(){return !!st.noJump;},get third(){return st.third;},get pos(){return st.on?st.pos:null;},get yaw(){return st.yaw;},get keys(){return st.keys;},get boxes(){return st.boxes;},get climbing(){return st.climb;},get stick(){return [st.jx,st.jy];},get player(){return TP.obj;},setController(x){controller=x;},setStick(x,y){st.jx=x;st.jy=y;},kick,setHook,rotate(dyaw,dpitch){st.yaw+=dyaw;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch+dpitch));},step(){st.stepT=.28;},setBob(v){st.bob=v;},vel(){return new THREE.Vector3(st.cvx,0,st.cvz);},place(x,y,z){st.pos.set(x,y,z);},setYaw(y){st.yaw=y;},refreshBoxes};
+  return {enter,exit,tick,get on(){return st.on;},get noJump(){return !!st.noJump;},get third(){return st.third;},get pos(){return st.on?st.pos:null;},get yaw(){return st.yaw;},get keys(){return st.keys;},get boxes(){return st.boxes;},get cols(){return st.cols;},blocked,unstick,showColliders,get debug(){return st.dbg;},get climbing(){return st.climb;},get stick(){return [st.jx,st.jy];},get player(){return TP.obj;},setController(x){controller=x;},setStick(x,y){st.jx=x;st.jy=y;},kick,setHook,rotate(dyaw,dpitch){st.yaw+=dyaw;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch+dpitch));},step(){st.stepT=.28;},setBob(v){st.bob=v;},vel(){return new THREE.Vector3(st.cvx,0,st.cvz);},place(x,y,z){st.pos.set(x,y,z);},setYaw(y){st.yaw=y;},refreshBoxes};
 }

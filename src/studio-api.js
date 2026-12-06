@@ -2,7 +2,7 @@
    the MCP bridge (tools/mcp) and any other automation use. Everything returns plain JSON, so an AI can read the scene back,
    fix what it got wrong, render a picture, and look at it. Run `describe` for the command list.
    Units are metres, rotation is degrees, colours are '#rrggbb'. Objects sit with their base at pos.y (0 = on the floor). */
-import { outline as sdfOutline, editRecipe as sdfEdit, analyze as sdfAnalyze, volumeOf as sdfVolume, isWatertight as sdfWatertight, bakeRecipe as sdfBake } from './sdf/index.js';
+import { normalize as sdfNormalize, describeParts as sdfPartsDoc, MATERIALS as sdfMaterials, outline as sdfOutline, editRecipe as sdfEdit, analyze as sdfAnalyze, volumeOf as sdfVolume, isWatertight as sdfWatertight, bakeRecipe as sdfBake } from './sdf/index.js';
 export function createApi(c){
   const {THREE,S,scene,camera,controls,renderer,canvas,hemi,key,grid,PRIMS,addPrimitive,removeObj,objById,importOne,applyView,bump,frameAll,tick,walk,projectFiles,zipStore,GLTFExporter,renderObjList,refreshInspector,setShadowFlags,sim}=c;
   const lights=new Map();let lid=0,groundMesh=null,uidc=0;
@@ -10,22 +10,43 @@ export function createApi(c){
   async function sdfCmd(a){
     const X=c.sdfo&&c.sdfo();if(!X)throw new Error('SDF modelling isn’t ready yet. Try again in a moment.');
     const op=a.op||'add',sdf=window.n0sdf||null;
-    if(op==='describe'){const L=c.sdfLimits||{};return{recipe:'{sdf:1,res:48,crease:40,materials:[{name,color}],tree:Node}',node:'primitive {t:"sphere|box|roundbox|capsule|cylinder|cone|torus|plane", r|size|h|R|n,d} or operation {t:"union|subtract|intersect",k:blend metres,children:[Node,...]}; any node may have pos, rot (degrees), scale, mirror:"x|y|z", shell, twist, bend, noise:{amp,freq,seed}, mat, hidden, name',ops:['add','get','set','outline','edit','measure','describe'],edit:'{op:"edit",id,edits:[{node:"stem",set:{r:0.04}},{node:"base",move:[0,0.1,0]},{node:"shade",rename:"lampshade"},{node:"stem",duplicate:true,offset:[0.2,0,0]},{node:"bulb",remove:true},{parent:"root",add:Node}]} changes one part by name or path ("0.2") and bakes once. Prefer it to resending the tree. outline lists every part with its path; measure returns size, volume, triangles, whether the mesh is closed and plain warnings (thin shells, tiny parts, over-blends). Give parts names: it makes edits short and safe.',units:'metres, degrees; the model stands wherever you build it, so put its base at y=0',limits:L};}
-    if(op==='add'){const o=await X.make(a.recipe,{name:a.name});if(!o)throw new Error('The recipe couldn’t be used.');
+    if(op==='describe'){const L=c.sdfLimits||{};return{recipe:'{sdf:1,res:48,crease:40,materials:[{name,color}],tree:Node}',node:'primitive {t:"sphere|box|roundbox|capsule|cylinder|cone|torus|plane", r|size|h|R|n,d} or operation {t:"union|subtract|intersect",k:blend metres,children:[Node,...]}; any node may have pos, rot (degrees), scale, mirror:"x|y|z", shell, twist, bend, noise:{amp,freq,seed}, mat, hidden, name',ops:['add','get','set','outline','edit','measure','view','parts','describe'],view:'{op:"view",id,views:["front","side","top","iso"],focus?:"part name",pass?:"beauty|clay|normal",size?:520} → one picture with the model from several angles (other objects hidden unless isolate:false). LOOK at it after every few edits and fix what is wrong. parts lists ready-made parts (bolt, knob, gear, hinge, handle, pipe, lens, wheel…) and material presets.',edit:'{op:"edit",id,edits:[{node:"stem",set:{r:0.04}},{node:"base",move:[0,0.1,0]},{node:"shade",rename:"lampshade"},{node:"stem",duplicate:true,offset:[0.2,0,0]},{node:"bulb",remove:true},{parent:"root",add:Node}]} changes one part by name or path ("0.2") and bakes once. Prefer it to resending the tree. outline lists every part with its path; measure returns size, volume, triangles, whether the mesh is closed and plain warnings (thin shells, tiny parts, over-blends). Give parts names: it makes edits short and safe.',units:'metres, degrees; the model stands wherever you build it, so put its base at y=0',limits:L};}
+    if(op==='parts')return {parts:sdfPartsDoc(),materials:sdfMaterials,use:'{part:"bolt",r:0.012,pos:[..],rot:[..],name:"…"} anywhere in a tree; {repeat:{n:8,offset:[0.05,0,0]}|{n:12,around:"y",radius:0.3},of:Node} to copy a node. Materials: {name,preset:"brushed steel"} or {name,color,rough,metal}.'};
+    if(op==='add'){const rc=a.recipe&&typeof a.recipe==='object'?{auto:true,...a.recipe}:a.recipe;if(rc)try{sdfNormalize(rc);}catch(e){throw new Error('The recipe isn’t valid: '+e.message+(e.path?' (at '+e.path+')':''));}const o=await X.make(rc,{name:a.name});if(!o)throw new Error('The recipe couldn’t be used.');
       place(o,{...a,pos:a.pos});if(!a.pos&&c.autoPlace)c.autoPlace(o,a.near);if(a.color)paint(o,{color:a.color});renderObjList&&renderObjList();bump();const rr=X.recipeOf(o);return {...info(o),sdf:rr,outline:sdfOutline(rr),warnings:sdfAnalyze(rr).warnings};}
     const o=ref(a);if(!X.isSdf(o))throw new Error('“'+o.name+'” isn’t an SDF shape. Add one with {cmd:"sdf",op:"add"}.');
     if(op==='get')return {...info(o),sdf:X.recipeOf(o)};
     if(op==='set'){const cur=X.recipeOf(o),next={...cur,...(a.recipe||{})};if(a.tree)next.tree=a.tree;if(a.res!=null)next.res=a.res;if(a.crease!=null)next.crease=a.crease;
       const ok=await X.setRecipe(o,next);if(!ok)throw new Error('That change couldn’t be baked. The last working shape was kept.');if(a.newName)o.name=a.newName;place(o,a);refreshInspector&&refreshInspector();renderObjList&&renderObjList();bump();return {...info(o),sdf:X.recipeOf(o)};}
+    if(op==='view'){
+      const ob=ref(a);if(!X.isSdf(ob))throw new Error('“'+ob.name+'” isn’t an SDF shape.');
+      const rec=X.recipeOf(ob);let box=new THREE.Box3().setFromObject(ob.holder);
+      if(a.focus){const an=sdfAnalyze(rec),pt=an.parts.find(q=>q.name===a.focus||q.path===String(a.focus));if(!pt||!pt.bounds)throw new Error('No part “'+a.focus+'” to look at. Parts: '+an.parts.map(q=>q.name||q.path).join(', '));
+        ob.root.updateMatrixWorld(true);box=new THREE.Box3();const b=pt.bounds;for(let i=0;i<8;i++)box.expandByPoint(new THREE.Vector3(i&1?b[3]:b[0],i&2?b[4]:b[1],i&4?b[5]:b[2]).applyMatrix4(ob.root.matrixWorld));}
+      const ctr=box.getCenter(new THREE.Vector3()),rad=Math.max(.02,box.getSize(new THREE.Vector3()).length()*.5),dist=rad/Math.sin(camera.fov*Math.PI/360)*1.08;
+      const DIRS={front:[0,.12,1],back:[0,.12,-1],side:[1,.12,0],left:[-1,.12,0],top:[0,1,.001],bottom:[0,-1,.001],iso:[1,.75,1],'iso back':[-1,.75,-1],low:[1,-.25,1]};
+      const names=(Array.isArray(a.views)&&a.views.length?a.views:['front','side','top','iso']).slice(0,6);for(const v of names)if(!DIRS[v])throw new Error('Unknown view “'+v+'”. Views: '+Object.keys(DIRS).join(', ')+'.');
+      const P0=X.parts;P0&&P0.setHidden(true);const lt0={k:key.intensity,h:hemi.intensity,e:scene.environmentIntensity};const br0=S.bright;S.bright=0;const L=Math.max(.1,Math.min(3,+a.light||.7));key.intensity=lt0.k*.75*L;hemi.intensity=.3*L;scene.environmentIntensity=.8*L;const ex0=renderer.toneMappingExposure;
+      const cam0={p:camera.position.clone(),t:controls.target.clone()},vis0=S.objs.map(q=>q.holder.visible),sz=Math.max(200,Math.min(1000,a.size||520)),imgs=[];
+      try{
+        if(a.isolate!==false)S.objs.forEach(q=>{if(q!==ob)q.holder.visible=false;});
+        for(const v of names){const d=new THREE.Vector3(...DIRS[v]).normalize();camera.position.copy(ctr).addScaledVector(d,dist);controls.target.copy(ctr);camera.lookAt(ctr);controls.update();bump();await c.waitFrames(3);
+          const r=await renderCmd({pass:a.pass||'beauty',width:sz});imgs.push({v,r});}
+      }finally{S.bright=br0;P0&&P0.setHidden(false);key.intensity=lt0.k;hemi.intensity=lt0.h;scene.environmentIntensity=lt0.e;camera.position.copy(cam0.p);controls.target.copy(cam0.t);controls.update();S.objs.forEach((q,i)=>{q.holder.visible=vis0[i];});bump();}
+      const load=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('The picture could not be put together.'));im.src=src;});
+      const ims=await Promise.all(imgs.map(i=>load('data:image/png;base64,'+i.r.base64))),cols=ims.length>1?2:1,rows=Math.ceil(ims.length/cols),W=ims[0].width,H=ims[0].height,sh=document.createElement('canvas');sh.width=W*cols;sh.height=H*rows;
+      const g=sh.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,sh.width,sh.height);ims.forEach((im,i)=>{g.drawImage(im,(i%cols)*W,Math.floor(i/cols)*H);g.fillStyle='rgba(255,255,255,.85)';g.font='bold '+Math.round(H/26)+'px sans-serif';g.fillText(names[i],(i%cols)*W+12,Math.floor(i/cols)*H+Math.round(H/20));});
+      const data=sh.toDataURL('image/png').split(',')[1];return {mime:'image/png',base64:data,width:sh.width,height:sh.height,views:names,object:ob.name,focus:a.focus||null};
+    }
     if(op==='outline'){const rec=X.recipeOf(o);return {...info(o),outline:sdfOutline(rec),res:rec.res,warnings:sdfAnalyze(rec).warnings};}
     if(op==='measure'){const rec=X.recipeOf(o),an=sdfAnalyze(rec);let m=null;try{const b=sdfBake(rec);m={triangles:b.stats.triangles,vertices:b.stats.vertices,cell:b.stats.cell,volume:+Math.abs(sdfVolume(b)).toFixed(5),closed:sdfWatertight(b).watertight,thickened:b.stats.thickened};}catch(e){m={error:e.message};}
       return {...info(o),...an,bake:m};}
     if(op==='edit'){const cur=X.recipeOf(o);if(!Array.isArray(a.edits)||!a.edits.length)throw new Error('edits must be a list like [{node:"stem",set:{r:0.04}}]. Run op outline to see the parts and their paths.');
-      let next;try{next=sdfEdit(cur,a.edits);}catch(e){throw new Error(e.message);}
+      let next;try{next=sdfEdit(cur,a.edits);}catch(e){throw new Error(e.message+(e.path?' (at '+e.path+')':''));}
       if(a.res!=null)next.res=a.res;if(a.crease!=null)next.crease=a.crease;
       const ok=await X.setRecipe(o,next);if(!ok)throw new Error('That change couldn’t be baked. The last working shape was kept.');if(a.newName)o.name=a.newName;place(o,a);refreshInspector&&refreshInspector();renderObjList&&renderObjList();bump();
       const w=sdfAnalyze(next).warnings;return {...info(o),outline:sdfOutline(next),warnings:w};}
-    throw new Error('op must be add, get, set, outline, edit, measure or describe.');
+    throw new Error('op must be add, get, set, outline, edit, measure, view, parts or describe.');
   }
   const ASSETS={
     human:{url:'assets/models/human.glb',size:1.8,name:'Human',phys:{type:'static',shape:'capsule'}},
