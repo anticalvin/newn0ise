@@ -13,3 +13,5 @@ Code: `src/scenekit.js` (scale, layers, Models tab), `src/launch3d.js` (start-sc
 | Pick a layer by tapping it in the viewport | Planned | Select from the list for now. |
 | Delete or duplicate a single layer | Planned | Hide it instead. |
 | Layer edits in undo/redo | Approximated | Reset part / Reset layers instead. |
+
+Imported models (textures, real-geometry collision, cars): see [3D_IMPORTED_MODELS.md](3D_IMPORTED_MODELS.md).

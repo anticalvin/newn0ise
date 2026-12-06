@@ -60,6 +60,7 @@ Model files are fetched once, kept with the Cache API (`n0ise-models-v1`) with v
 | Poly Haven HDRI `studio_small_09` (1k .hdr, by Sergej Majboroda) via `api.polyhaven.com` | n/a, fetched on demand by the Character editor's Cinematic quality tier only, never bundled; offline it falls back to the built-in room environment | CC0 1.0 | Image-based lighting for the portrait rig (`src/figure.js`). Skin pore detail, eye textures and the subsurface approximation are generated in code (`src/portrait.js`), no scan data or third-party textures. |
 | `RGBELoader`, `RoomEnvironment` (three.js examples) | 0.187.0 (jsDelivr, pinned) | MIT | Material tab environments |
 | `three-gpu-pathtracer` | 0.0.27 (jsDelivr, pinned) | MIT | Path-traced preview in the Material tab, loaded only when switched on |
+| `KTX2Loader` and the Basis Universal transcoder (`examples/jsm/libs/basis`, three.js examples) | 0.187.0 (jsDelivr, pinned, same URL scheme as the Draco decoder) | MIT (three.js); Basis Universal transcoder Apache-2.0 | Reads KTX2 (Basis) textures in imported glTF models in 3D, loaded only when a model uses them (`src/gltfplus.js`) |
 | `three-mesh-bvh` | 0.9.17 (jsDelivr, pinned) | MIT | Needed by the path tracer, same lazy loading |
 
 ## Character, Sculpt and pen (this batch)
