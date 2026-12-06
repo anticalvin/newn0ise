@@ -224,3 +224,15 @@ test('pickPart names the part under a ray', () => {
   assert.equal(L.name, 'left'); assert.equal(R.name, 'right'); assert.equal(miss, null);
   assert.ok(Math.abs(L.point[2] - 0.3) < 0.01);
 });
+
+test('sharp features: a rotated box keeps its corners and edges at low resolution (dual-contouring vertex placement)', () => {
+  const rec = { sdf: 1, res: 24, crease: 40, tree: { t: 'box', size: [1, 1, 1], rot: [0, 25, 0] } };
+  const soft = sdf.bakeRecipe(rec, { sharp: false }), crisp = sdf.bakeRecipe(rec), f = sdf.compile(rec).dist;
+  const maxErr = m => { let e = 0; for (let i = 0; i < m.positions.length; i += 3) e = Math.max(e, Math.abs(f(m.positions[i], m.positions[i + 1], m.positions[i + 2]))); return e; };
+  assert.ok(maxErr(crisp) < maxErr(soft) * 0.6, `vertices sit closer to the true surface: ${maxErr(crisp)} vs ${maxErr(soft)}`);
+  assert.ok(Math.abs(sdf.volumeOf(crisp) - 1) < Math.abs(sdf.volumeOf(soft) - 1) * 0.5, 'the volume is closer to 1');
+  assert.ok(sdf.isWatertight(crisp).watertight);
+  assert.equal(sdf.bakeRecipe(rec).stats.hash, crisp.stats.hash, 'deterministic');
+  const smooth = sdf.bakeRecipe({ ...rec, crease: 180 });
+  assert.ok(smooth.stats.triangles > 0, 'smooth-surface mode is unchanged');
+});

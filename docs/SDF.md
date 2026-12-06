@@ -53,8 +53,8 @@ Thin shells under about 1.6 cells used to tear into holes; they are now thickene
 
 | Working | Approximated | Planned |
 |---|---|---|
-| Recipe, CPU eval, deterministic watertight surface-nets bake, material groups, triplanar UVs, caps | Normals are smooth-with-crease, not true feature-preserving dual contouring; thin shells below one cell tear, so use solid parts or a higher `res` | Hair-cards and props baked through the same skin-weight path (only the armour presets exist) |
-| GLSL live preview (WebGL2) | Gear is fitted from the skeleton and body measurements, so muscle or weight sliders do not reshape it (stature does) | Dual contouring, texture baking |
+| Recipe, CPU eval, deterministic watertight surface-nets bake, material groups, triplanar UVs, caps | Sharp edges and corners use a dual-contouring vertex solve (a QEF pulled gently toward the cell average), so a box stays crisp at low res, but the mesh is still surface-nets topology and thin sheets under a cell can pair up; thin shells below one cell tear, so use solid parts or a higher `res` | Hair-cards and props baked through the same skin-weight path (only the armour presets exist) |
+| GLSL live preview (WebGL2) | Gear is fitted from the skeleton and body measurements, so muscle or weight sliders do not reshape it (stature does) | Full dual contouring, texture baking |
 | Mesh-to-SDF boolean for open meshes (Manifold stays the fallback for exact solids) | Colliders are axis-aligned boxes per solid primitive, not exact shapes | Capsule/sphere colliders, SDF terrain |
 | Core `model.sdf`, FORM v2, Studio object, character armour | Mesh-to-SDF distance uses the built-in spatial hash; the three-mesh-bvh path loads only in the browser and is not browser-verified | |
 
