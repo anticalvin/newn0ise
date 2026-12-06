@@ -19,7 +19,7 @@ scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: rec.material
 
 ## Recipe
 
-`{sdf:1, res, crease, bounds?, materials:[{name,color}], tree}`. Primitives: sphere, box, roundbox, capsule, cylinder, cone, torus, plane. Operations: union, subtract, intersect, each with a smooth radius `k` and folded left over `children`. Every node may carry `pos`, `rot` (degrees, XYZ), `scale`, `mirror`, `shell`, `twist`, `bend`, `noise {amp,freq,seed}`, `mat` and `hidden`. Hard caps (nodes 256, depth 16, resolution 160, 400k vertices) match the FORM runtime and throw a `LimitError`/`SdfError` with a plain message.
+`{sdf:1, res, crease, bounds?, materials:[{name,color}], tree}`. Primitives: sphere, box, roundbox, capsule, cylinder, cone, torus, plane. Operations: union, subtract, intersect, each with a smooth radius `k` and folded left over `children`. Every node may carry `pos`, `rot` (degrees, XYZ), `scale`, `mirror`, `shell`, `twist`, `bend`, `noise {amp,freq,seed}`, `mat` and `hidden`. Hard caps (nodes 1024, depth 16, resolution 400, 400k vertices) match the FORM runtime and throw a `LimitError`/`SdfError` with a plain message.
 
 Other exports: `evalAt`, `gradient`, `boundsOf`, `compile`, `mesh` (any field), `glslMap`/`shaderChunk`/`previewShaders` (sphere-traced live preview, WebGL2), `gridFromMesh`/`fieldFromGrid`/`combineFields` (mesh to SDF, for blending open meshes), `colliderBoxes`, `hashMesh`, `volumeOf`, `isWatertight`.
 
@@ -32,12 +32,48 @@ Other exports: `evalAt`, `gradient`, `boundsOf`, `compile`, `mesh` (any field), 
 | Core | `model.sdf` prefab, `n0.exec({cmd:'sdf', op:'add\|get\|set\|describe'})`, compound box colliders from the solid primitives |
 | Character | Outfit tab, Armour (SDF): baked, then skin weights copied from the nearest body vertices onto the existing skeleton |
 
+## Editing: by mouse and by agent
+
+**Mouse (Studio).** Select an SDF shape and its parts are live in the scene: tap a part to pick it, drag the arrows to move just that part, and use the Rotate and Scale buttons under the scene to change what the handles do. While you drag, the mesh re-bakes coarsely so it follows; letting go bakes at full detail and the sliders update. Delete removes the picked part, D copies it, H hides it, Esc goes back to the whole tree. "Move whole shape" hands the handles back to the object. New parts appear beside the picked one instead of on top of it.
+
+**Agent (`n0_sdf`, `{cmd:"sdf"}`).** Name your parts, then change one at a time instead of resending the tree:
+
+| op | what it does |
+|---|---|
+| `outline` | every part with its path, name, size and placement, plus plain warnings (cheap; use it to look) |
+| `edit` | `edits:[{node:"stem",set:{r:0.04}},{node:"base",move:[0,0.1,0]},{node:"bulb",remove:true},{parent:"root",add:{…}},{node:"stem",duplicate:true,offset:[0.2,0,0]},{node:"shade",rename:"lampshade"}]`; `node` is a name, a path like `"0.2"`, or `"root"`; `set:{field:null}` removes a field; errors say which edit, which field, and the names that exist |
+| `measure` | size, volume, triangle count, whether the mesh is closed, parts that are too thin for the resolution |
+| `add` / `set` | now also return the outline and warnings |
+
+Thin shells under about 1.6 cells used to tear into holes; they are now thickened to that floor when baked and the warning says so (raise `res` for a thinner wall). Regression tests: `sdf.test.mjs` (tools), `sdf-agent.cjs`, `sdf-mouse.cjs`.
+
+**Still approximated.** `closed` can be false on models with very thin hollow parts (surface nets can leave a few non-manifold edges where two sheets are one cell apart). Part picking and the gizmo assume parents carry no mirror. Rotating a part uses its parent's frame, so a rotated parent rotates the handles with it.
+
+## Hyper-detail: parts, repeats, a look loop
+
+**Ready-made parts** (`op:"parts"` lists them): bolt, screw, rivet, knob, button, handle, hinge, gear, pipe, elbow, frustum, lampshade, mug, bottle, slab (a box with real rounded edges), vent, port, led, foot, lens, wheel, frame, groove. Drop one anywhere in a tree and it expands to plain primitives when the recipe is normalized:
+
+```json
+{"part":"bolt","r":0.006,"pos":[0.17,0.2,0.07],"rot":[90,0,0],"mirror":"x","mat":1,"name":"bolt top"}
+{"repeat":{"n":21,"offset":[0.0074,0,0],"center":true},"of":{"t":"box","size":[0.002,0.013,0.0025]}}
+{"repeat":{"n":12,"around":"y","radius":0.3},"of":{"part":"rivet"}}
+```
+Everything except `pos rot scale mirror name mat hidden shell twist bend noise` is a parameter of the part. `vent`, `port` and `groove` are cutters: put them in the second slot of a `subtract`. Up to 1024 nodes and 512 copies per repeat; parts far from a point are skipped while evaluating, so hundreds of small parts stay quick.
+
+**Materials** now carry `rough` and `metal` and have presets: `{"name":"body","preset":"brushed steel"}` (also polished steel, chrome, aluminium, brass, copper, gold, matte black plastic, white plastic, glossy plastic, rubber, oak wood, walnut wood, concrete, ceramic, leather, fabric, glass, paint, anodised black), or give `color`, `rough`, `metal` yourself.
+
+**Detail you can afford.** `res` goes to 400. Above 128 the bake is split into boxes on one shared lattice and the seams are welded, so a detailed object can be baked at 2 mm cells. `auto:true` (the default for `add` over the agent API) bakes again finer, up to twice, if the first result is not a closed surface. SDF bakes may run up to 60 s in the worker (user FORM scripts keep 4 s). Work at low `res` while you build, raise it for the final bake.
+
+**Look at it.** `n0_sdf_view` (`{cmd:"sdf",op:"view"}`) returns one picture of the model from `front`, `side`, `top`, `iso` (also `back`, `left`, `bottom`, `low`, `iso back`), other objects hidden, in even natural light (`light` 0.1 to 3). `focus:"part name"` zooms to a part, `pass:"clay"` shows form without colour. Warnings are grouped (“26 parts are thinner than one cell…”) instead of one line per primitive. Example model: `docs/sdf-examples/retro-radio.json` (about 400 nodes, seven materials).
+
+**Still approximated.** Parts at the scale of one cell or less (the radio's dial ticks and screw heads) look soft; raise `res` or use a part at a size the grid can hold. Bake time grows with surface area: the radio takes about 17 s at `res` 240. Tone mapping is the studio's own; very bright base colours can still wash out in the Bright light mode, so views switch to Natural.
+
 ## Status
 
 | Working | Approximated | Planned |
 |---|---|---|
-| Recipe, CPU eval, deterministic watertight surface-nets bake, material groups, triplanar UVs, caps | Normals are smooth-with-crease, not true feature-preserving dual contouring; thin shells below one cell tear, so use solid parts or a higher `res` | Hair-cards and props baked through the same skin-weight path (only the armour presets exist) |
-| GLSL live preview (WebGL2) | Gear is fitted from the skeleton and body measurements, so muscle or weight sliders do not reshape it (stature does) | Dual contouring, texture baking |
+| Recipe, CPU eval, deterministic watertight surface-nets bake, material groups, triplanar UVs, caps | Sharp edges and corners use a dual-contouring vertex solve (a QEF pulled gently toward the cell average), so a box stays crisp at low res, but the mesh is still surface-nets topology and thin sheets under a cell can pair up; thin shells below one cell tear, so use solid parts or a higher `res` | Hair-cards and props baked through the same skin-weight path (only the armour presets exist) |
+| GLSL live preview (WebGL2) | Gear is fitted from the skeleton and body measurements, so muscle or weight sliders do not reshape it (stature does) | Full dual contouring, texture baking |
 | Mesh-to-SDF boolean for open meshes (Manifold stays the fallback for exact solids) | Colliders are axis-aligned boxes per solid primitive, not exact shapes | Capsule/sphere colliders, SDF terrain |
 | Core `model.sdf`, FORM v2, Studio object, character armour | Mesh-to-SDF distance uses the built-in spatial hash; the three-mesh-bvh path loads only in the browser and is not browser-verified | |
 

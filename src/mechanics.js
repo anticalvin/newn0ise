@@ -63,16 +63,22 @@ export function createMechanics(c){
   }
   function flash(o){const ms=[];o.holder.traverse(n=>{if(n.isMesh&&n.material&&n.material.emissive){ms.push([n.material,n.material.emissive.getHex(),n.material.emissiveIntensity]);n.material.emissive.set(0xffffff);n.material.emissiveIntensity=1;}});setTimeout(()=>{ms.forEach(([m,h,i])=>{m.emissive.setHex(h);m.emissiveIntensity=i;});bump();},90);}
   /* ---- driving ---- */
-  const nearVehicle=()=>{const p=walk.pos;if(!p)return null;let best=null,bd=3.4;S.objs.forEach(o=>{const v=o.meta&&o.meta.vehicle;if(!v||!o.vis||v.occupied)return;const d=Math.hypot(o.holder.position.x-p.x,o.holder.position.z-p.z);if(d<bd){bd=d;best=o;}});return best;};
+  const nearVehicle=()=>{const p=walk.pos;if(!p)return null;let best=null,bd=3.4;S.objs.forEach(o=>{const v=o.meta&&o.meta.vehicle;if(!v||!o.vis||v.occupied)return;let d=Math.hypot(o.holder.position.x-p.x,o.holder.position.z-p.z);
+    if(v.imported){const b=new THREE.Box3().setFromObject(o.holder);d=Math.hypot(Math.max(b.min.x-p.x,0,p.x-b.max.x),Math.max(b.min.z-p.z,0,p.z-b.max.z))+.4;} // from the edge of the car, not its middle
+    if(d<bd){bd=d;best=o;}});return best;};
   function enterCar(o){
-    const v=o.meta.vehicle;v.occupied=true;v.v=0;M.driving=o;M.cam=null;
+    const v=o.meta.vehicle;if(v.refit)v.refit();v.occupied=true;v.v=0;M.driving=o;M.cam=null;
     const pl=walk.player;if(pl&&pl.holder)pl.holder.visible=false;
     walk.refreshBoxes&&walk.refreshBoxes();toast('Driving. W/S go and reverse, A/D steer, Space brakes, E gets out.',3500);
   }
   function exitCar(){
-    const o=M.driving;if(!o)return;const v=o.meta.vehicle,h=o.holder;v.occupied=false;v.v=0;M.driving=null;
+    const o=M.driving;if(!o)return;const v=o.meta.vehicle,h=o.holder,pl=walk.player;v.occupied=false;v.v=0;M.driving=null;
     const side=new V3(Math.cos(h.rotation.y),0,-Math.sin(h.rotation.y));const p=h.position.clone().addScaledVector(side,-(v.wid/2+1.1));
-    walk.place(p.x,0,p.z);const pl=walk.player;if(pl&&pl.holder){pl.holder.visible=true;pl.holder.position.set(p.x,0,p.z);}
+    walk.place(p.x,0,p.z);walk.refreshBoxes&&walk.refreshBoxes();
+    /* the spot beside the door may be inside a wall: try the other side, then push out of anything solid */
+    if(walk.blocked&&walk.blocked(p.x,p.z,.32,.4,1.75)){const q=h.position.clone().addScaledVector(side,v.wid/2+1.1);if(!walk.blocked(q.x,q.z,.32,.4,1.75))walk.place(q.x,0,q.z);}
+    walk.unstick&&walk.unstick();
+    const pp=walk.pos;if(pl&&pl.holder&&pp){pl.holder.visible=true;pl.holder.position.set(pp.x,pp.y,pp.z);}else if(pl&&pl.holder){pl.holder.visible=true;pl.holder.position.set(p.x,0,p.z);}
     walk.refreshBoxes&&walk.refreshBoxes();
   }
   const key=(k)=>walk.keys.has(k);
@@ -92,14 +98,14 @@ export function createMechanics(c){
       /* collide: three circles along the car against the solid boxes (low curbs are driven over) */
       const tryMove=(nx,nz)=>{
         for(const off of [-v.len*.32,0,v.len*.32]){const cx=nx+fwd.x*-off*-1,cz=nz+fwd.z*-off*-1;
-          for(const b of walk.boxes){if(b.max.y<.4||b.min.y>v.h)continue;const dx=Math.max(b.min.x-cx,0,cx-b.max.x),dz=Math.max(b.min.z-cz,0,cz-b.max.z);if(dx*dx+dz*dz<(v.wid*.5)*(v.wid*.5))return false;}}
+          if(walk.blocked(cx,cz,v.wid*.5,.4,v.h))return false;}
         return true;};
       const nx=h.position.x+fwd.x*step,nz=h.position.z+fwd.z*step;
       if(tryMove(nx,nz)){h.position.x=nx;h.position.z=nz;}
       else{if(Math.abs(v.v)>3){W.rules.sound('thud');}v.v*=-.25;}
       h.updateMatrixWorld(true);
       /* wheels roll, front wheels turn */
-      (v.wheels||[]).forEach(w=>{w.w.rotation.x+=step/.36;if(w.front)w.pv.rotation.y=steerIn*.45;});
+      (v.wheels||[]).forEach(w=>{w.w.rotation.x+=(w.dir||1)*step/(w.r||.36);if(w.front)w.pv.rotation.y=steerIn*.45;});
       walk.place(h.position.x,0,h.position.z);
       /* chase camera */
       const want=h.position.clone().addScaledVector(fwd,-(v.len*1.5+2.2));want.y=2.6+v.h;

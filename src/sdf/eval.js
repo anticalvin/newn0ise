@@ -15,8 +15,10 @@
    Honest limits: non-uniform scale, twist, bend and noise keep the surface exact but make the distance an approximation (the mesher
    and the preview cope; sphere tracing just takes smaller steps). Smooth blends use the polynomial smooth minimum.
    Distance formulas for the primitives and the smooth minimum follow Inigo Quilez, https://iquilezles.org/articles/distfunctions/ (public formulas, original code). */
+import { expandNode, normMaterial } from './parts.js';
 export const VERSION = 1;
-export const LIMITS = { nodes: 256, depth: 16, res: 160, minRes: 8, samples: 6_000_000, vertices: 400_000, materials: 16, k: 4, size: 200 };
+export const LIMITS = { nodes: 1024, depth: 16, res: 400, minRes: 8, samples: 6_000_000, vertices: 400_000, materials: 16, k: 4, size: 200 };
+const hasMacro = n => !!(n && (n.part != null || n.repeat != null || (n.children && n.children.some(hasMacro))));
 export const PRIMS = ['sphere', 'box', 'roundbox', 'capsule', 'cylinder', 'cone', 'torus', 'plane'];
 export const OPS = ['union', 'subtract', 'intersect'];
 const D2R = Math.PI / 180;
@@ -30,6 +32,7 @@ const vec = (v, d, lo, hi, path) => { if (v == null) return d.slice(); if (!Arra
 /* Validate a recipe and return a canonical copy (defaults filled, numbers clamped, counts enforced). Throws SdfError with a path. */
 export function normalize(recipe) {
   if (!recipe || typeof recipe !== 'object') throw new SdfError('An SDF recipe is an object like {"sdf":1,"tree":{...}}', '');
+  if (recipe.tree && (hasMacro(recipe.tree))) recipe = { ...recipe, tree: expandNode(recipe.tree, (m, p) => { throw new SdfError(m, p); }) };
   if (recipe.sdf != null && recipe.sdf !== VERSION) throw new SdfError(`This recipe is version ${recipe.sdf}; this build understands version ${VERSION}.`, 'sdf');
   let count = 0;
   const S = LIMITS.size;
@@ -45,7 +48,7 @@ export function normalize(recipe) {
       switch (n.t) {
         case 'sphere': o.r = num(n.r, 0.5, 0.0005, S, path + '.r'); break;
         case 'box': o.size = vec(n.size, [1, 1, 1], 0.001, S, path + '.size'); break;
-        case 'roundbox': o.size = vec(n.size, [1, 1, 1], 0.001, S, path + '.size'); o.r = num(n.r, 0.1, 0, S, path + '.r'); break;
+        case 'roundbox': o.size = vec(n.size, [1, 1, 1], 0.001, S, path + '.size'); o.r = Math.min(num(n.r, 0.1, 0, S, path + '.r'), Math.min(...o.size) * 0.5); break;   // a corner radius over half the thinnest side is not a shape
         case 'capsule': o.h = num(n.h, 1, 0, S, path + '.h'); o.r = num(n.r, 0.25, 0.0005, S, path + '.r'); break;
         case 'cylinder': o.r = num(n.r, 0.5, 0.0005, S, path + '.r'); o.h = num(n.h, 1, 0.001, S, path + '.h'); break;
         case 'cone': o.r = num(n.r, 0.5, 0.0005, S, path + '.r'); o.h = num(n.h, 1, 0.001, S, path + '.h'); break;
@@ -69,7 +72,7 @@ export function normalize(recipe) {
     return o;
   };
   const tree = walk(recipe.tree, 0, 'tree');
-  const out = { sdf: VERSION, res: Math.floor(num(recipe.res, 48, LIMITS.minRes, LIMITS.res, 'res')), crease: num(recipe.crease, 40, 0, 180, 'crease'), tree };
+  const out = { sdf: VERSION, ...(recipe.auto ? { auto: true } : {}), res: Math.floor(num(recipe.res, 48, LIMITS.minRes, LIMITS.res, 'res')), crease: num(recipe.crease, 40, 0, 180, 'crease'), tree };
   if (recipe.bounds != null) {
     const b = recipe.bounds;
     if (!Array.isArray(b) || b.length !== 6 || !b.every(isNum) || b[0] >= b[3] || b[1] >= b[4] || b[2] >= b[5]) throw new SdfError('bounds must be [minx,miny,minz,maxx,maxy,maxz] with min below max', 'bounds');
@@ -77,7 +80,7 @@ export function normalize(recipe) {
   }
   if (recipe.materials != null) {
     if (!Array.isArray(recipe.materials) || recipe.materials.length > LIMITS.materials) throw new SdfError(`materials must be a list of up to ${LIMITS.materials} {name,color}`, 'materials');
-    out.materials = recipe.materials.map((m, i) => ({ name: String((m && m.name) || 'mat' + i).slice(0, 24), color: /^#[0-9a-fA-F]{6}$/.test(m && m.color) ? m.color : '#b9b4ac' }));
+    out.materials = recipe.materials.map(normMaterial);
   }
   return out;
 }
@@ -135,8 +138,11 @@ function primFn(n) {
 }
 
 /* compile a normalized recipe into functions: dist(x,y,z) -> number and matAt(x,y,z) -> material index. One shared scratch records the winner. */
-export function compile(recipe) {
-  const rec = normalize(recipe), vis = stripHidden(rec.tree);
+/* a box that surely holds the part's surface, or null when the part's distance is only approximate (mirror, twist, bend, noise, stretched) */
+const inexact = n => !!(n.mirror || n.twist || n.bend || n.noise || (n.scale && (Math.abs(n.scale[0] - n.scale[1]) > 1e-9 || Math.abs(n.scale[0] - n.scale[2]) > 1e-9)) || (n.children && n.children.some(inexact)));
+const cullBox = n => { if (n.hidden || n.t === 'plane' || inexact(n)) return null; try { return boundsNode(n); } catch (e) { return null; } };
+export function compile(recipe, opts = {}) {
+  const rec = normalize(recipe), vis = stripHidden(rec.tree), minShell = opts.minShell || 0;
   const ctx = { m: 0 };
   const build = n => {
     let inner;
@@ -145,9 +151,12 @@ export function compile(recipe) {
       const f = primFn(n); inner = (x, y, z) => { ctx.m = mat == null ? 0 : mat; return f(x, y, z); };
     } else {
       const kids = n.children.map(build), k = n.k, op = n.t, cnt = kids.length;
+      /* far from a part's box, the part cannot change the result: skip it. That keeps a model with hundreds of small parts fast. */
+      const boxes = cnt > 3 && op !== 'intersect' ? n.children.map(c => cullBox(c)) : null;
       inner = (x, y, z) => {
         let d = kids[0](x, y, z), m = ctx.m;
         for (let i = 1; i < cnt; i++) {
+          if (boxes && boxes[i]) { const b = boxes[i], dx = Math.max(b[0] - x, 0, x - b[3]), dy = Math.max(b[1] - y, 0, y - b[4]), dz = Math.max(b[2] - z, 0, z - b[5]), db = Math.sqrt(dx * dx + dy * dy + dz * dz); if (op === 'union' ? db > d + k : db >= k - d) continue; }
           const e = kids[i](x, y, z), me = ctx.m;
           if (op === 'union') { const pick = e < d; d = smin(d, e, k); if (pick) m = me; }
           else if (op === 'subtract') { const ne = -e, pick = ne > d; d = smax(d, ne, k); if (pick) m = me; }
@@ -158,7 +167,7 @@ export function compile(recipe) {
     }
     const pos = n.pos, rot = n.rot, sc = n.scale;
     const hasXf = !!(pos || rot || sc), mir = n.mirror || '', mx = mir.includes('x'), my = mir.includes('y'), mz = mir.includes('z');
-    const tw = (n.twist || 0) * D2R, bd = (n.bend || 0) * D2R, sh = n.shell || 0, nz = n.noise;
+    const tw = (n.twist || 0) * D2R, bd = (n.bend || 0) * D2R, sh = n.shell ? Math.max(n.shell, minShell) : 0, nz = n.noise;
     if (!hasXf && !mir && !tw && !bd && !sh && !nz) return inner;
     const px = pos ? pos[0] : 0, py = pos ? pos[1] : 0, pz = pos ? pos[2] : 0;
     const RT = rot ? (() => { const m = eulerMatrix(rot[0], rot[1], rot[2]); return [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]; })() : null;
@@ -192,6 +201,12 @@ export function gradient(dist, x, y, z, e = 1e-3) {
 /* conservative axis-aligned bounds of the shape, [minx,miny,minz,maxx,maxy,maxz] (null when empty) */
 export function boundsOf(recipe) {
   const rec = normalize(recipe); if (rec.bounds) return rec.bounds.slice();
+  const vis = stripHidden(rec.tree);
+  return vis ? boundsNode(vis) : null;
+}
+
+/* bounds of one (already normalized, visible) node in its parent's space */
+export function boundsNode(n0) {
   const prim = n => {
     switch (n.t) {
       case 'sphere': return [-n.r, -n.r, -n.r, n.r, n.r, n.r];
@@ -225,8 +240,7 @@ export function boundsOf(recipe) {
     if (n.noise) { const g = n.noise.amp; b = [b[0] - g, b[1] - g, b[2] - g, b[3] + g, b[4] + g, b[5] + g]; }
     return b;
   };
-  const vis = stripHidden(rec.tree);
-  return vis ? go(vis) : null;
+  return go(n0);
 }
 
 /* how fast the distance can change per metre: 1 for an exact field; noise, twist and bend make it larger. The mesher uses this to skip empty space safely. */

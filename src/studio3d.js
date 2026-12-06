@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {extendGltfLoader,textureReport} from './gltfplus.js';
+import {bakeTriangles,makeCollider,debugLines} from './meshcollide.js';
+import {createCarTools} from './carimport.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
@@ -40,6 +43,7 @@ import {hashJson,readCapped} from './importkit.js';
 import {WORLD_BRIEF} from './world-brief.js';
 import {createForms} from './formobj.js';
 import {createSdfObjects} from './sdfobj.js';
+import {createPartEditor} from './sdfparts.js';
 import {createMechanics} from './mechanics.js';
 import {createSigil} from './sigil.js';
 import {createSigilStudio} from './sigil-studio.js';
@@ -53,6 +57,8 @@ import {pathDoc} from './pathtube.js';
 import {createWorldEditor} from './world-editor.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createN0} from './studio-adapter.js';
+import {createSceneKit} from './scenekit.js';
+import {startLaunch3D} from './launch3d.js';
 const N0=createN0();
 
 /* =====================================================================
@@ -96,7 +102,13 @@ let renderUI=null;
 function renderScene(){if(renderUI){renderUI.close();renderUI=null;}if(MS)MS.paintOff();toast('Setting up the render…',1800);openRender({THREE,scene,camera,S,toast,getHdr:()=>hdrRaw,aspect:()=>canvas.clientWidth/Math.max(1,canvas.clientHeight),target:controls.target}).then(r=>{renderUI=r;}).catch(e=>{console.error(e);toast('Couldn’t start the render.');});}
 function setEnvHdr(t){hdrRaw=t||null;try{if(hdrEnv){hdrEnv.dispose();hdrEnv=null;}if(t){const pm=new THREE.PMREMGenerator(renderer);hdrEnv=pm.fromEquirectangular(t).texture;scene.environment=hdrEnv;}else scene.environment=envTex;scene.environmentIntensity=S.env;bump();}catch(e){console.warn('env',e);}}
 function setupEnv(){try{const pm=new THREE.PMREMGenerator(renderer);envTex=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environment=envTex;scene.environmentIntensity=S.env;}catch(e){console.warn('env failed',e);}}
-const grid=new THREE.GridHelper(12,24,0x666670,0x2f2f36);grid.material.transparent=true;grid.material.opacity=.4;scene.add(grid);
+/* the floor: an anti-aliased grid drawn in a shader (1 m lines, a stronger line every 5 m, the two world axes), fading out with distance.
+   Thin GL lines vanished at the viewport's render scale, which left a new scene looking blank. */
+const grid=new THREE.Mesh(new THREE.PlaneGeometry(140,140).rotateX(-Math.PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,
+  uniforms:{cMinor:{value:new THREE.Color(0x8c8c96)},cMajor:{value:new THREE.Color(0xc9c4ba)},cAx:{value:new THREE.Color(0xe3b98c)},cAz:{value:new THREE.Color(0x8fb3d9)}},
+  vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:'varying vec3 vW;uniform vec3 cMinor,cMajor,cAx,cAz;float ln(float c,float w){float d=abs(fract(c-.5)-.5)/max(fwidth(c),1e-5);return 1.-min(d/w,1.);}void main(){vec2 p=vW.xz;float mi=max(ln(p.x,1.),ln(p.y,1.)),m5=max(ln(p.x/5.,1.4),ln(p.y/5.,1.4));float ax=1.-min(abs(p.x)/max(fwidth(p.x),1e-5)/1.8,1.),az=1.-min(abs(p.y)/max(fwidth(p.y),1e-5)/1.8,1.);float fade=1.-smoothstep(14.,40.,length(p-cameraPosition.xz));vec3 c=cMinor;float a=mi*.34;c=mix(c,cMajor,m5);a=max(a,m5*.6);c=mix(c,cAx,ax);a=max(a,ax*.9);c=mix(c,cAz,az);a=max(a,az*.9);gl_FragColor=vec4(c,a*fade);}'}));
+grid.position.y=.002;grid.frustumCulled=false;grid.renderOrder=-1;grid.userData.noView=true;scene.add(grid);
 const tc=new TransformControls(camera,canvas);tc.setSize(.8);
 const tcHelper=tc.getHelper?tc.getHelper():tc;
 /* handles and the selection box are drawn after the look, on top, so a hardware look on the selected object never hides the controls */
@@ -174,7 +186,7 @@ const SKY={id:'sky',name:'Sky',kind:'sky',vis:true,holder:{visible:true},meta:{}
 const LIGHTO={id:'light',name:'Lighting',kind:'light',vis:true,holder:{visible:true},meta:{}},GROUNDO={id:'ground',name:'Ground',kind:'ground',vis:true,holder:{visible:true},meta:{}};
 const PSEUDO=[SKY,LIGHTO,GROUNDO];
 const objById=id=>id==='sky'?SKY:id==='light'?LIGHTO:id==='ground'?GROUNDO:S.objs.find(o=>o.id===id);
-let NW=null,FORM=null,SDFO=null,MECH=null,SIG=null,RAG=null,GARM=null; // the .n0world builder, created once the scene API exists
+let NW=null,FORM=null,SDFO=null,MECH=null,CAR=null,SIG=null,RAG=null,GARM=null; // the .n0world builder, created once the scene API exists
 const SAFE_MODE=/[?&]safe=1/.test(location.search),WORLD_ON=!/[?&]n0world=0/.test(location.search);
 const anyLook=()=>PSEUDO.some(x=>x.look)||S.objs.some(x=>x.look);
 const claymat=new THREE.MeshStandardMaterial({color:0xd8d4cc,roughness:.92,metalness:0});
@@ -233,11 +245,13 @@ function registerObject(name,root,kind,{fit=true,size=1.8,meta={},box=null}={}){
   applyView();
   selectObj(o.id);
   if(S.objs.length===1||kind==='scan'||kind==='relief')S.needFrame=true;
-  $('#empty').hidden=S.objs.length>0;
+  setEmpty();
   renderObjList&&renderObjList();
   bump();markDirty();
   return o;
 }
+const setEmpty=()=>{const e=$('#empty');if(e)e.hidden=S.objs.length>0||!!S.emptyOff;};
+{const x=document.getElementById('emptyx');if(x)x.addEventListener('click',()=>{S.emptyOff=true;setEmpty();});}
 function removeObj(id){
   const i=S.objs.findIndex(o=>o.id===id);if(i<0)return;
   const o=S.objs[i];
@@ -247,7 +261,7 @@ function removeObj(id){
   S.objs.splice(i,1);FORM&&FORM.remove(o);
   if(S.rest&&S.rest.id===id)leaveRest();
   if(S.sel===id)S.sel=null;
-  setSelBox();$('#empty').hidden=S.objs.length>0;
+  setSelBox();setEmpty();
   renderObjList&&renderObjList();refreshInspector&&refreshInspector();bump();markDirty();
 }
 function selectObj(id){
@@ -677,9 +691,10 @@ function autoPanel(p){
 /* ---------- importers ---------- */
 const manager=new THREE.LoadingManager();
 const fileMap=new Map();
-manager.setURLModifier(u=>{const n=decodeURIComponent(u.split('?')[0].split('/').pop());return fileMap.get(n)||u;});
+const MISSING=new Set();manager.onError=u=>{if(!/^(blob|data):/.test(u))MISSING.add(decodeURIComponent(String(u).split('?')[0].split('/').pop()));};
+manager.setURLModifier(u=>{if(/^(blob|data):/.test(u))return u;const n=decodeURIComponent(u.split('?')[0].split('/').pop());return fileMap.get(n)||fileMap.get(n.toLowerCase())||u;});
 const draco=new DRACOLoader(manager);draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/');
-const gltfLoader=new GLTFLoader(manager);gltfLoader.setDRACOLoader(draco);gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+const gltfLoader=new GLTFLoader(manager);gltfLoader.setDRACOLoader(draco);gltfLoader.setMeshoptDecoder(MeshoptDecoder);extendGltfLoader(THREE,gltfLoader,{manager,renderer}); // spec/gloss materials and KTX2 textures (src/gltfplus.js)
 const extOf=n=>(n.split('.').pop()||'').toLowerCase();
 const baseName=n=>n.replace(/\.[^.]+$/,'');
 function prepMesh(root){root.traverse(o=>{if(o.isMesh){if(o.geometry&&!o.geometry.attributes.normal)o.geometry.computeVertexNormals();o.userData._mat=o.material;}});}
@@ -711,27 +726,29 @@ async function importOne(f){
   toast('Loading '+f.name+' …',8000);
   const buf=await f.arrayBuffer();
   if(ext==='glb'||ext==='gltf'){
+    MISSING.clear();
     const g=await new Promise((res,rej)=>gltfLoader.parse(ext==='gltf'?new TextDecoder().decode(buf):buf,'',res,rej));
     const root=g.scene||g.scenes[0];prepMesh(root);
+    if(MISSING.size)toast((MISSING.size===1?'A texture file':MISSING.size+' texture files')+' could not be found, so some surfaces are plain: '+[...MISSING].slice(0,3).join(', ')+'. Pick the .gltf, its .bin and the textures folder together.',7000);
     // a .glb is self-contained, so the project embeds the original bytes (a .gltf may point at outside files and can't be)
-    registerObject(baseName(f.name),root,'mesh',{meta:ext==='glb'?{src:{name:f.name,ext:'glb',buf:new Uint8Array(buf)}}:{}});
+    registerObject(baseName(f.name),root,'mesh',{meta:{collide:'mesh',...(ext==='glb'?{src:{name:f.name,ext:'glb',buf:new Uint8Array(buf)}}:{})}});
   }else if(ext==='obj'){
     const L=new OBJLoader(manager);
     const mtlName=baseName(f.name)+'.mtl';
     if(fileMap.has(mtlName)){try{const t=await (await fetch(fileMap.get(mtlName))).text();const mats=new MTLLoader(manager).parse(t,'');mats.preload();L.setMaterials(mats);}catch(e){console.warn(e);}}
     const root=L.parse(new TextDecoder().decode(buf));
     root.traverse(o=>{if(o.isMesh&&(!o.material||!o.material.map)&&!fileMap.has(mtlName))o.material=new THREE.MeshStandardMaterial({color:0xcfcac2,roughness:.6});});
-    prepMesh(root);registerObject(baseName(f.name),root,'mesh');
+    prepMesh(root);registerObject(baseName(f.name),root,'mesh',{meta:{collide:'mesh'}});
   }else if(ext==='stl'){
     const g=new STLLoader().parse(buf);g.computeVertexNormals();
     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.55,metalness:.1,vertexColors:!!g.attributes.color}));
-    registerObject(baseName(f.name),m,'mesh',{meta:{src:{name:f.name,ext:'stl',buf:new Uint8Array(buf)}}});
+    registerObject(baseName(f.name),m,'mesh',{meta:{collide:'mesh',src:{name:f.name,ext:'stl',buf:new Uint8Array(buf)}}});
   }else if(ext==='ply'){
     if(is3dgsPly(buf)){await addSplat(buf,f.name);}
     else{
       const g=new PLYLoader().parse(buf);
       if(g.index||g.getIndex&&g.getIndex()){g.computeVertexNormals();
-        registerObject(baseName(f.name),new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.6,vertexColors:!!g.attributes.color,side:THREE.DoubleSide})),'mesh',{meta:{src:{name:f.name,ext:'ply',buf:new Uint8Array(buf)}}});
+        registerObject(baseName(f.name),new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.6,vertexColors:!!g.attributes.color,side:THREE.DoubleSide})),'mesh',{meta:{collide:'mesh',src:{name:f.name,ext:'ply',buf:new Uint8Array(buf)}}});
       }else{
         registerObject(baseName(f.name),new THREE.Points(g,new THREE.PointsMaterial({size:.012,sizeAttenuation:true,vertexColors:!!g.attributes.color,color:g.attributes.color?0xffffff:0xe8e6e1})),'points',{});
       }
@@ -762,7 +779,7 @@ async function importFiles(list){
   const main=[];
   for(const f of files){
     const ext=extOf(f.name);
-    if(ext==='bin'||ext==='mtl'||(hasContainer&&/\.(png|jpe?g|webp|ktx2)$/i.test(f.name)))fileMap.set(f.name,URL.createObjectURL(f));
+    if(ext==='bin'||ext==='mtl'||(hasContainer&&/\.(png|jpe?g|webp|avif|gif|bmp|ktx2)$/i.test(f.name))){const u=URL.createObjectURL(f);fileMap.set(f.name,u);fileMap.set(f.name.toLowerCase(),u);}
     else main.push(f);
   }
   for(const f of main){try{await importOne(f);}catch(e){console.error(e);toast('Couldn’t read '+f.name+': '+(e.message||e).toString().slice(0,80),5000);}}
@@ -772,8 +789,10 @@ async function importFiles(list){
 const ray=new THREE.Raycaster();let downAt=null;
 canvas.addEventListener('pointerdown',e=>{downAt={x:e.clientX,y:e.clientY,t:performance.now()};});
 canvas.addEventListener('pointerup',e=>{
+  if(window.__sdfPartPick===e.timeStamp){downAt=null;return;} // an SDF part was picked (src/sdfparts.js)
   if(!downAt)return;const d=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y),dt=performance.now()-downAt.t;downAt=null;
   if(d>6||dt>400||tc.dragging)return;
+  if(window.__placing)return;
   const r=canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),camera);
   {const lp=LGT.pick(ray.ray.origin,ray.ray.direction);if(lp){LGT.select(lp.item,lp.part);return;}}
@@ -1020,7 +1039,7 @@ function frame(ts){
     if(MECH)MECH.tick(dt);
     if(RAG){if(RAG.active&&!walk.on)RAG.stop('exit');else RAG.tick(dt);}
     if(selBox)selBox.update();
-    if(PR)PR.tick();
+    if(PR)PR.tick();KIT.tick();
     grid.visible=S.grid&&!S.exporting&&!S.walk;
     if(selBox)selBox.visible=!S.exporting&&S.sel!=null&&!S.walk;
     tcHelper.visible=!S.exporting&&!S.walk&&((!!(S.gizmo||S.pivot)&&S.sel!=null)||!!LGT.sel);LGT.show(!S.exporting&&!S.walk);LGT.frame();
@@ -2055,7 +2074,7 @@ function wireSheet(){
 let suppressTab=false;
 
 /* ---------- tabs ---------- */
-const TABN=[['world','World'],['build','Build'],['scene','Scene'],['draw','Sigil'],['scan','Scan'],['look','Look'],['mat','Material'],['garm','Garments'],['export','Export']];
+const TABN=[['world','World'],['build','Build'],['scene','Scene'],['models','Models'],['draw','Sigil'],['scan','Scan'],['look','Look'],['mat','Material'],['garm','Garments'],['export','Export']];
 const paneEls={};
 addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#panes'))S.apprTouch=performance.now();},true);addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#panes'))S.apprTouch=performance.now();},true);addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#panes'))S.apprTouch=performance.now();},true);
 function setTab(id){
@@ -2067,10 +2086,11 @@ function setTab(id){
   if(id==='garm'&&GARM){try{GARM.open();}catch(e){console.error(e);}}
   if(BLD){if(id==='build')BLD.show();else BLD.off();}
   if(id==='mat'&&MS)MS.show();
+  if(id==='models'&&MODELS)MODELS.show();
   if(id==='world'&&!S._wsChosen&&!S._wsBoot&&window.__wsShow&&!S.objs.some(o=>!(o.meta&&o.meta.player)))window.__wsShow();
   if(id==='world'&&!S._plSpawn&&typeof ensurePlayer==='function'){S._plSpawn=1;ensurePlayer().then(()=>{S.needFrame=true;}).catch(()=>{});}
 }
-const TABIC={garm:'<path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3c-1 2-2 3-4 3S9 5 8 3Z"/>',build:'<path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/>',world:'<path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',scene:'<path d="M12 3 3 8l9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>',draw:'<path d="M4 20c2-6 4-12 9-12 3 0 3 4 1 6-2 2-5 0-3-3M16 5l3 3"/>',scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',look:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>',mat:'<circle cx="12" cy="12" r="8"/><path d="M8 9.5a5 5 0 0 1 3.5-2.4M15.5 16.5a5 5 0 0 1-3 1.2"/>',export:'<path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/>'};
+const TABIC={garm:'<path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3c-1 2-2 3-4 3S9 5 8 3Z"/>',build:'<path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/>',world:'<path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',scene:'<path d="M12 3 3 8l9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>',models:'<path d="M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z"/>',draw:'<path d="M4 20c2-6 4-12 9-12 3 0 3 4 1 6-2 2-5 0-3-3M16 5l3 3"/>',scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',look:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>',mat:'<circle cx="12" cy="12" r="8"/><path d="M8 9.5a5 5 0 0 1 3.5-2.4M15.5 16.5a5 5 0 0 1-3 1.2"/>',export:'<path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/>'};
 function placeTabs(){
   const app=document.querySelector('.app'),main=document.querySelector('.main');
   if(!mqDesk.matches){if(tabsEl.parentNode!==app){app.insertBefore(tabsEl,main.nextSibling);}tabsEl.classList.add('dock');}
@@ -2116,6 +2136,11 @@ const btn=(label,cls,fn)=>{const b=el('button','btn '+(cls||''),label);b.addEven
 
 /* ---------- SCENE pane ---------- */
 let objListEl,inspEl,inspSyncs=[],physHost=null;
+let MODELS=null;
+const KIT=createSceneKit({THREE,S,tc,overlay,stage,el,btn,sec,chipRow,sliderRow,bump,toast,objById,refreshInspector,applyView,importFiles,setTab,
+  markDirty,uPush,addSync:f=>inspSyncs.push(f),allRoots:()=>S.objs.map(o=>o.root),afterImport:()=>{if(MODELS)MODELS.show();},
+  frameBox:b=>{const c=b.getCenter(new THREE.Vector3()),d=Math.max(.5,b.getSize(new THREE.Vector3()).length()*1.4),dir=camera.position.clone().sub(controls.target).normalize();controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,d);bump();}});
+window.__kit=KIT;
 function buildScenePane(){
   const p=paneEls.scene;
   const s1=sec(p,'Objects');
@@ -2196,7 +2221,8 @@ function refreshInspector(soft){
   window.__worldRefresh&&window.__worldRefresh(soft);
   if(soft){inspSyncs.forEach(f=>f());return;}
   if(!inspEl)return;inspEl.innerHTML='';inspSyncs=[];
-  const o=objById(S.sel);if(!o)return;
+  const o=objById(S.sel);if(!o){KIT.clearSel();KIT.onChange();return;}
+  KIT.onChange();
   const s=sec(inspEl,'Selected',o.name);
   const h=o.holder;
   if(PR&&PR.canPose(o))posePanel(o);
@@ -2208,7 +2234,15 @@ function refreshInspector(soft){
   const ax=['x','y','z'];
   ax.forEach(a=>inspSyncs.push(sliderRow(s,'Pos '+a.toUpperCase(),()=>h.position[a],v=>{h.position[a]=v;bump();},-6,6,.01).sync));
   inspSyncs.push(sliderRow(s,'Turn',()=>THREE.MathUtils.radToDeg(h.rotation.y),v=>{h.rotation.y=THREE.MathUtils.degToRad(v);bump();},-180,180,1,v=>Math.round(v)+'°').sync);
-  inspSyncs.push(sliderRow(s,'Size',()=>h.scale.x,v=>{h.scale.setScalar(v);bump();},.05,6,.01).sync);
+  KIT.scalePanel(inspEl,o);
+  KIT.layersPanel(inspEl,o);
+  if(o.meta&&o.meta.collide){ // collision: imported models use their real triangles (walls, doors, floors); a box is the fallback
+    const cs=sec(inspEl,'Collision',({mesh:'real geometry',box:'box',none:'none'})[o.meta.collide]||'');
+    chipRow(cs,[['mesh','Real geometry'],['box','Box'],['none','None']],v=>o.meta.collide===v,v=>{o.meta.collide=v;COLC.delete(o.id);walk.refreshBoxes();refreshInspector();});
+    cs.appendChild(btn('Show colliders','',()=>{const on=walk.showColliders();toast(on?'Colliders shown: green is real geometry, orange is a box.':'Colliders hidden.',2200);}));
+    cs.appendChild(el('div','note','Walking and driving in World use this. Real geometry follows the model’s walls, doors and floors at its current size and turn.'));
+  }
+  if(CAR&&CAR.eligible(o))CAR.panel(inspEl,o);
   if(window.__physUI&&S.tab!=='world')window.__physUI.body(inspEl,o);
   if(FORM&&o.meta&&o.meta.form)FORM.panel(inspEl,o);
   if(SIG&&o.meta&&o.meta.sigil){const d=sec(inspEl,'Drawing',o.meta.sigil.strokes.length+' strokes');d.appendChild(btn('Keep drawing','pri',()=>setTab('draw')));d.appendChild(el('div','note','This is a drawing of real 3D strokes. Looks, effects and physics work on it like any object.'));}
@@ -2532,7 +2566,7 @@ function buildHud(){
 
 /* ---------- boot ---------- */
 PR=window.__pose=createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById,bump,toast,markDirty});PR.onChange=()=>{try{refreshInspector();}catch(e){}};
-window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({THREE,camera,canvas,S,objById,bump,toast,onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,createBall,fxOpen,gotoTab:k=>{setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:v=>{scene.environmentIntensity=v;hemi.intensity=.2+v*.7;},pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildHud();buildScenePane();buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
+window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({THREE,camera,canvas,S,objById,bump,toast,onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,createBall,fxOpen,gotoTab:k=>{setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:v=>{scene.environmentIntensity=v;hemi.intensity=.2+v*.7;},pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildHud();buildScenePane();MODELS=KIT.modelsPane(paneEls.models);buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
 if(renderer){buildLookPane();}
 buildExportPane();wireSheet();
 setTab('scene');
@@ -2599,7 +2633,7 @@ async function projectFiles(){
       const sc={};for(const [k,v] of Object.entries(m))if(['number','boolean','string'].includes(typeof v)&&!PSKIP.has(k))sc[k]=v;
       items.push({kind:'relief',id,name:o.name,tr,vis:o.vis,dw:m.dw,dh:m.dh,meta:sc,ap:apprOf(o),phys:m.phys||null});
     }else if(o.kind==='mesh'&&m&&m.customGeo&&o.root.isMesh&&o.root.geometry){const id='g'+(i++);files[id+'.geo']=geoToBytes(o.root.geometry);items.push({kind:'geo',id,name:o.name,tr,vis:o.vis,color:o.root.material&&o.root.material.color?o.root.material.color.getHex():0xb9b4ac,meta:{op:m.op,from:m.from},ap:apprOf(o),phys:m.phys||null});
-    }else if(o.kind==='mesh'&&m&&m.src&&m.src.buf){const id='a'+(i++);files[id+'.'+m.src.ext]=m.src.buf;items.push({kind:'asset',id,ext:m.src.ext,file:m.src.name,name:o.name,tr,vis:o.vis,ap:apprOf(o),phys:m.phys||null});
+    }else if(o.kind==='mesh'&&m&&m.src&&m.src.buf){const id='a'+(i++);files[id+'.'+m.src.ext]=m.src.buf;items.push({kind:'asset',id,ext:m.src.ext,file:m.src.name,name:o.name,tr,vis:o.vis,ap:apprOf(o),phys:m.phys||null,collide:m.collide||null,car:m.car||null,layers:m.layers&&Object.keys(m.layers).length?m.layers:null});
     }else if(o.kind==='mesh'&&PRIMS[o.name]&&o.root.material&&o.root.material.color)items.push({kind:'prim',name:o.name,tr,vis:o.vis,color:o.root.material.color.getHex(),ap:apprOf(o),phys:(m&&m.phys)||null});
     else skipped.push(o.name);
   }
@@ -2688,7 +2722,7 @@ async function assetFromBytes(name,ext,u8,file){
   else if(ext==='stl'){const g=new STLLoader().parse(ab);g.computeVertexNormals();root=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.55,metalness:.1,vertexColors:!!g.attributes.color}));}
   else if(ext==='ply'){const g=new PLYLoader().parse(ab);g.computeVertexNormals();root=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.6,vertexColors:!!g.attributes.color,side:THREE.DoubleSide}));}
   else throw new Error('Unknown model type .'+ext);
-  return registerObject(name,root,kind,{meta:{noAuto:true,src:{name:file||name+'.'+ext,ext,buf:copy}}});
+  return registerObject(name,root,kind,{meta:{noAuto:true,collide:'mesh',src:{name:file||name+'.'+ext,ext,buf:copy}}});
 }
 async function loadProject(u8){
   const F=zipRead(u8);if(!F['project.json'])throw new Error('That zip has no n0ise project in it.');
@@ -2710,7 +2744,7 @@ async function loadProject(u8){
     }else if(it.kind==='geo'){const g=geoFromBytes(THREE,F[it.id+'.geo']);const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:it.color,roughness:.55}));mesh.castShadow=true;mesh.receiveShadow=true;o=registerObject(it.name,mesh,'mesh',{fit:false,meta:{asset:'boolean',customGeo:true,...(it.meta||{})}});
     }else if(it.kind==='asset'){
       const buf=F[it.id+'.'+it.ext];if(!buf){toast('“'+it.name+'” is missing from this project file.',6000);continue;}
-      try{o=await assetFromBytes(it.name,it.ext,buf,it.file);}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
+      try{o=await assetFromBytes(it.name,it.ext,buf,it.file);if(it.layers)KIT.restore(o,it.layers);if(it.collide)o.meta.collide=it.collide;}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
     }else if(it.kind==='prim'){o=addPrimitive(it.name);if(o.root.material)o.root.material.color.setHex(it.color);}
     else if(it.kind==='build'){if(BLD)o=BLD.fromItem(it);}
     else if(it.kind==='garm'){if(GARM)o=await GARM.fromItem(it);}
@@ -2721,6 +2755,7 @@ async function loadProject(u8){
     o.holder.position.fromArray(it.tr.p);o.holder.rotation.set(...it.tr.r);o.holder.scale.fromArray(it.tr.s);o.vis=it.vis!==false;o.holder.visible=o.vis;
     try{apprPut(o,it.ap);}catch(e){}
     if(it.phys){o.meta=o.meta||{};o.meta.phys={...it.phys};}
+    if(it.car&&CAR){try{CAR.apply(o,it.car);}catch(e){console.warn('car setup',e);}}
     if(it.ltex&&MS){for(const [slot,d] of Object.entries(it.ltex)){try{const u=F[d.file];if(u){const im=await MS.imgFromUrl(URL.createObjectURL(new Blob([u],{type:'image/png'})));MS.applyLab(o,{slot,rep:d.rep,name:d.name},im);}}catch(e){console.warn('lab texture load',e);}}}
     if(it.paint&&MS){try{await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}catch(e){console.warn('paint load',e);}}
   }
@@ -2797,7 +2832,18 @@ setTimeout(()=>{applyLookHash();offerRestore();},1200);
 
 
 /* ---------- walk mode, scene API and the AI bridge ---------- */
-const walk=createWalk({THREE,camera,controls,canvas,S,holderBox,sheet,bump,leaveRest,faceOffset:PLAYERFACE(),onTick:p=>goalCheck(p),tcDetach:()=>tc.detach(),onExit:()=>{if(PLAYER.hidden){PLAYER.hidden.holder.visible=true;PLAYER.hidden=null;bump();}}});
+/* real-geometry collision for imported models (src/meshcollide.js): baked once per object, rebuilt only when the object, one of its parts or its vertices change */
+const COLC=new Map();
+function colliderFor(o){
+  const now=performance.now(),c0=COLC.get(o.id);if(c0&&now-c0.t<400)return c0.col;
+  o.holder.updateMatrixWorld(true);let sig=0,n=0;
+  o.holder.traverseVisible(m=>{if(!m.isMesh||m.isSkinnedMesh||m.userData.noView)return;const e=m.matrixWorld.elements;n++;sig+=e[0]*1.3+e[1]*2.1+e[2]*3.7+e[4]*5.1+e[5]*7.3+e[6]*11.1+e[8]*13.7+e[9]*17.3+e[10]*19.9+e[12]*23.1+e[13]*29.3+e[14]*31.7+(m.geometry.attributes.position?m.geometry.attributes.position.version*37+m.geometry.attributes.position.count:0);});
+  if(c0&&c0.sig===sig&&c0.n===n){c0.t=now;return c0.col;}
+  const tris=bakeTriangles(THREE,o.holder);if(!tris.length){COLC.set(o.id,{sig,n,t:now,col:null});return null;}
+  const col=makeCollider(tris);col.id=o.id+':'+(++colSeq);COLC.set(o.id,{sig,n,t:now,col});return col;
+}
+let colSeq=0;
+const walk=createWalk({THREE,camera,controls,canvas,S,holderBox,sheet,bump,leaveRest,scene,colliderFor,debugLines:t=>debugLines(THREE,t),faceOffset:PLAYERFACE(),onTick:p=>goalCheck(p),tcDetach:()=>tc.detach(),onExit:()=>{if(PLAYER.hidden){PLAYER.hidden.holder.visible=true;PLAYER.hidden=null;bump();}}});
 /* World: you are the character. The human model is the default player; it runs, jumps and collides with what you place. */
 const PLAYER={goalHit:false};
 function PLAYERFACE(){return 0;}
@@ -2824,12 +2870,42 @@ async function playWorld(){
     else walk.enter({third:true,player:o,rig:o.rig,pos:[start[0],start[1],start[2]],camYaw:(S.startYaw||0)*Math.PI/180});
   }catch(e){toast(String(e.message||e),4000);}
 }
+/* Choose where to start: a marker on the ground (default: the saved start, else where the camera looks), tap the ground to move it, then confirm. Two-finger or one-finger orbit still works while placing. */
+const PLACE={on:false,marker:null,bar:null,pos:null,off:null};
+function placeDefault(){if(S.start)return {x:S.start[0],y:S.start[1]||0,z:S.start[2]};
+  const pl=S.objs.find(x=>x.meta&&x.meta.player);if(pl)return {x:pl.holder.position.x,y:0,z:pl.holder.position.z};
+  const d=camera.getWorldDirection(new THREE.Vector3());let t=controls.target;if(d.y<-.05){const k=-camera.position.y/d.y;if(k>0&&k<80)t=camera.position.clone().addScaledVector(d,k);}return {x:t.x,y:0,z:t.z};}
+function placeHit(cx,cy){const r=canvas.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height*2-1)),camera);
+  const pl=S.objs.find(x=>x.meta&&x.meta.player),list=S.objs.filter(o=>o.vis&&o!==pl).map(o=>o.holder);
+  const h=ray.intersectObjects(list,true).find(i=>i.face&&i.face.normal.clone().transformDirection(i.object.matrixWorld).y>.7);
+  if(h)return {x:h.point.x,y:h.point.y,z:h.point.z};
+  const d=ray.ray.direction,o=ray.ray.origin;if(d.y>=-1e-4)return null;const k=-o.y/d.y;if(k<0||k>400)return null;return {x:o.x+d.x*k,y:0,z:o.z+d.z*k};}
+function placeSet(p){PLACE.pos=p;if(PLACE.marker){PLACE.marker.position.set(p.x,p.y+.02,p.z);}bump();}
+function placeEnd(restore){PLACE.on=false;if(restore&&!mqDesk.matches&&PLACE.prevIdx!=null)sheet.setIdx(PLACE.prevIdx);window.__placing=false;if(PLACE.marker){scene.remove(PLACE.marker);PLACE.marker.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material)c.material.dispose();});PLACE.marker=null;}
+  if(PLACE.bar){PLACE.bar.remove();PLACE.bar=null;}if(PLACE.off){PLACE.off();PLACE.off=null;}bump();}
+function placeAndPlay(){
+  if(walk.on){walk.exit();return Promise.resolve();}
+  if(PLACE.on){placeEnd(true);return Promise.resolve();}
+  PLACE.on=true;window.__placing=true;PLACE.prevIdx=sheet.idx;if(!mqDesk.matches)sheet.setIdx(0);const g=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthTest:false});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.5,48),mat);ring.rotation.x=-Math.PI/2;ring.renderOrder=999;const dot=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.7,12),mat);dot.position.y=.85;dot.renderOrder=999;
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(.16,.3,16),mat);cone.position.y=1.85;cone.rotation.x=Math.PI;cone.renderOrder=999;g.add(ring,dot,cone);g.name='StartMarker';scene.add(g);PLACE.marker=g;
+  placeSet(placeDefault());
+  const bar=el('div','');bar.dataset.placebar='1';bar.setAttribute('style','position:fixed;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;padding:10px 12px;border-radius:22px;background:rgba(20,20,22,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#fff;font:600 13px/1.3 system-ui;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:calc(100vw - 24px)');
+  const msg=el('div','','Tap the ground to place your character');const row=el('div','');row.style.cssText='display:flex;gap:8px';
+  const mk=(t,f,pri)=>{const b=el('button','chip'+(pri?' pri':''),t);b.type='button';b.style.minHeight='44px';b.addEventListener('click',f);return b;};
+  const go=async()=>{const p=PLACE.pos;placeEnd();S.start=[p.x,p.y,p.z];await playWorld();};
+  row.append(mk('Cancel',()=>placeEnd(true),false),mk('Reset spot',()=>placeSet(placeDefault()),false),mk('Play here',go,true));bar.append(msg,row);document.body.appendChild(bar);PLACE.bar=bar;
+  let d0=null;const dn=e=>{if(e.target===canvas)d0={x:e.clientX,y:e.clientY,t:performance.now()};},up=e=>{if(!d0||e.target!==canvas)return;const m=Math.hypot(e.clientX-d0.x,e.clientY-d0.y),dt=performance.now()-d0.t;d0=null;if(m>8||dt>500)return;const h=placeHit(e.clientX,e.clientY);if(h){placeSet(h);msg.textContent='Spot set. Tap again to move it, or press Play here';}};
+  document.addEventListener('pointerdown',dn,true);document.addEventListener('pointerup',up,true);PLACE.off=()=>{document.removeEventListener('pointerdown',dn,true);document.removeEventListener('pointerup',up,true);};
+  window.__place={get on(){return PLACE.on;},get pos(){return PLACE.pos;},set:placeSet,hit:placeHit,confirm:go,cancel:()=>placeEnd(true)};
+  return Promise.resolve();
+}
 function setStart(){const o=S.objs.find(x=>x.meta&&x.meta.player);const t=o?o.holder.position:controls.target;S.start=[t.x,0,t.z];toast('Start set here');}
 const sim=createSim({THREE,S,bump,removeObj});
 const physUI=window.__physUI=createPhysUI({sim,S,THREE,camera,controls,addPrimitive,el,sec,btn,toast,chipRow,sliderRow,bump,renderObjList,selectObj});
 const api=createApi({sdfo:()=>SDFO,bool:window.__bool,doc:DOC,autoPlace,sim,THREE,S,scene,camera,controls,renderer,canvas,world,hemi,key,grid,PRIMS,addPrimitive,removeObj,objById,importOne,applyView,bump,frameAll,tick,walk,projectFiles,zipStore,GLTFExporter,renderObjList,refreshInspector,setShadowFlags,selectObj,waitFrames,requestResize:()=>{needResize=true;}});
 window.n0={run:api.run,describe:api.describe,walk,sim,playWorld};window.__playWorld=playWorld;
-const worldEd=createWorldEditor({lighting:LGT,doc:DOC,recolour:(o,hex)=>{if(SURF.textured(o)){SURF.recolour(o,hex,.9);bump();try{surfRefresh();}catch(e){}return true;}return false;},playWorld:()=>playWorld(),setStart:()=>setStart(),openInEffects:()=>openInEffects(),THREE,S,api,sim,walk,camera,canvas,controls,tc,objById,selectObj,removeObj,bump,el,sec,btn,toast,renderObjList});
+const worldEd=createWorldEditor({lighting:LGT,doc:DOC,recolour:(o,hex)=>{if(SURF.textured(o)){SURF.recolour(o,hex,.9);bump();try{surfRefresh();}catch(e){}return true;}return false;},playWorld:()=>placeAndPlay(),setStart:()=>setStart(),openInEffects:()=>openInEffects(),THREE,S,api,sim,walk,camera,canvas,controls,tc,objById,selectObj,removeObj,bump,el,sec,btn,toast,renderObjList});
 if(physHost)physUI.section(physHost);
 worldEd.build(paneEls.world);
 /* ---- .n0world: AI-writable worlds. Validate, repair, report, build; everything stays editable and exports back. ---- */
@@ -2897,10 +2973,13 @@ async function exportWorldFile(){
 }
 /* ---- FORM: generated objects that keep their recipe ---- */
 FORM=createForms({THREE,S,addGroup,toast,bump,renderObjList:()=>renderObjList&&renderObjList(),setShadowFlags,applyView,DOC,SURF,MAT,uPush:()=>uPush&&uPush(),sliderRow,chipRow,btn,el,sec,selectObj,frameAll,autoPlace,deliver,matPresets:MATPRESETS,labPull});
-SDFO=createSdfObjects({F:FORM,el,btn,sec,sliderRow,chipRow,toast,selectObj});FORM.sdfPanel=SDFO.panel;window.__sdfo=SDFO;
+SDFO=createSdfObjects({F:FORM,el,btn,sec,sliderRow,chipRow,toast,selectObj,getS:()=>S,parts:createPartEditor({THREE,TransformControls,camera,canvas,overlay,tc,controls,bump,gizmoMode:()=>S.gizmo})});FORM.sdfPanel=SDFO.panel;window.__sdfo=SDFO;window.__sdfParts=SDFO.parts;
 RAG=createRagdoll({THREE,scene,walk,S,bump,toast});window.__rag=RAG;
 if(NW){NW.ragdoll=RAG;}
 if(NW){MECH=createMechanics({THREE,S,walk,camera,canvas,scene,W:NW,toast,bump,objById});NW.mech=MECH;}
+/* an imported model can be a car: src/carimport.js. driveNow puts the player beside it in World and gets in. */
+CAR=createCarTools({THREE,S,bump,toast,objById,renderObjList:()=>renderObjList&&renderObjList(),refreshInspector:()=>refreshInspector&&refreshInspector(),camera,canvas,el,btn,sec,chipRow,
+  driveNow:async o=>{if(!MECH){toast('Driving needs the World tools, which are off on this page.');return;}if(walk.on)walk.exit();const p=CAR.sideStart(o);S.start=[p[0],0,p[2]];S.startYaw=0;await playWorld();for(let i=0;i<40&&!walk.on;i++)await new Promise(r=>setTimeout(r,50));if(walk.on)MECH.enterCar(o);}});
 SIG=createSigil({THREE,S,scene,camera,controls,canvas,registerObject,objById,selectObj,bump,uPush:()=>uPush&&uPush(),toast,el,btn,sec,sliderRow,chipRow,setShadowFlags,loadCanvas,tc,markDirty,applyView});SIG.build(paneEls.draw);window.__setTab=setTab;
 const SGS=createSigilStudio({THREE,SG:SIG,S,el,btn,sliderRow,chipRow,toast,canvas,controls,stage:$('#stage'),bump,setTab,matOpen:()=>{SGS.close();setTab('mat');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},exitStudio:()=>{SGS.close();setTab('scene');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},savePic:()=>exportImage(1,true),lookOpen:b=>{const o=SIG.target();if(o&&S.sel!==o.id)selectObj(o.id);const pp=document.getElementById('lookpop');if(pp&&!pp.hidden){pp.hidden=true;return;}window.__lookPop&&window.__lookPop.open('selected',b);}});
 window.__sgs=SGS;window.__sig=SIG;
@@ -3298,7 +3377,7 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
 /* launch screen: the front door of 3D. Skipped when a link brings a picture or asks for the world builder. */
 {const L=document.getElementById('launch');
   if(L){const q=location.hash;
-    const close=()=>{L.classList.add('out');setTimeout(()=>{L.hidden=true;L.classList.remove('out');cancelAnimationFrame(L._raf);},350);};
+    let L3=null;const close=()=>{L.classList.add('out');setTimeout(()=>{L.hidden=true;L.classList.remove('out');cancelAnimationFrame(L._raf);if(L3){L3.stop();L3=null;}},350);};
     const go={
       world:()=>{close();setTab('world');worldEd.starter();wsShow();},
       photo:()=>{close();const f=$('#file');f.accept='image/*';f.onchange=async()=>{await importFiles(f.files);f.value='';f.accept=FILE_ACCEPT;f.onchange=null;};f.click();},
@@ -3318,12 +3397,15 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
     L.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go[b.dataset.go]()));
     [['eChar','character'],['eSculpt','sculpt'],['eMat','material']].forEach(([id,k])=>{const b=document.getElementById(id);if(b)b.addEventListener('click',()=>go[k]());});
     idbGet('last').then(r=>{if(!r||!r.count)return;const c=document.getElementById('resumecard');if(!c)return;c.hidden=false;document.getElementById('resumesub').textContent=r.count+' object'+(r.count>1?'s':'')+', saved '+new Date(r.t).toLocaleString([],{dateStyle:'short',timeStyle:'short'})+'.';}).catch(()=>{});
-    addEventListener('keydown',e=>{if(!L.hidden&&e.key==='Escape')close();});
+    addEventListener('keydown',e=>{if(!L.hidden&&e.key==='Escape')go.scene();});
+    const lx=document.getElementById('launchx');if(lx)lx.addEventListener('click',()=>go.scene());
     if(q==='#figure'){L.hidden=true;setTimeout(()=>addMyCharacter(),600);}
     else if(/^#sigil/.test(q)){L.hidden=true;SGS.open();}
     else if(/^#(world|from=|look=)/.test(q))L.hidden=true;
     else{L.hidden=false;
-      const cv=L.querySelector('canvas'),g=cv.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+      const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+      try{L3=startLaunch3D(THREE,L,{reduce});}catch(e){L3=null;}
+      const cv=L.querySelector('canvas:not(.l3d)'),g=cv.getContext('2d');if(L3)cv.hidden=true;
       const acc=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#e9dfcb';
       const V=[];for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1])V.push([x,y,z]);
       const draw=t=>{const dpr=Math.min(2,devicePixelRatio||1),W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr;g.clearRect(0,0,W,H);
@@ -3333,7 +3415,7 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
         const a=t*.0004,b=.5,s=Math.min(W,H)*.2,cx=W*.74,cy=H*.3,P=V.map(([x,y,z])=>{let X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a),Y=y*Math.cos(b)-Z*Math.sin(b);Z=y*Math.sin(b)+Z*Math.cos(b);const f=1/(3.4-Z*.5);return[cx+X*s*f*2,cy+Y*s*f*2];});
         g.strokeStyle=acc;g.lineWidth=1.6*dpr;g.globalAlpha=.8;for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const d=(V[i][0]!==V[j][0])+(V[i][1]!==V[j][1])+(V[i][2]!==V[j][2]);if(d===1){g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[j][0],P[j][1]);g.stroke();}}g.globalAlpha=1;
         if(!reduce&&!L.hidden)L._raf=requestAnimationFrame(draw);};
-      draw(0);}
+      if(!L3)draw(0);}
   }}
 
 $('#bWalk')&&$('#bWalk').addEventListener('click',()=>walk.on?walk.exit():walk.enter({pos:[camera.position.x*.6,0,Math.max(2.5,camera.position.z*.8)],yaw:0,noJump:true}));
@@ -3364,4 +3446,4 @@ setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
-window.__studio={roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
+window.__studio={roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
