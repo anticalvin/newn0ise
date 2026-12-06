@@ -363,6 +363,13 @@ export async function createHuman(c){
   function eyesUpdate(){alignAttachments();glassesUpdate();}
   let outfitSeq=0;
   /* One atomic outfit change: everything the new look needs is loaded first, a stale request is dropped before it touches the scene, then slots are swapped in one synchronous step. */
+  /* warm the asset cache one item at a time (data, skin weights, texture) so picking a style later costs a frame, not a download. kinds: 'hair', 'clothes', 'eyebrows' */
+  const warmed=new Set();
+  async function prefetch(kind,gap=40){
+    for(const x of (lib[kind]||[])){if(warmed.has(x.id))continue;warmed.add(x.id);
+      try{const d=await proxyData(x.id);if(d&&d.pm.tex)getTex(base+'a/'+d.pm.tex);}catch(e){warmed.delete(x.id);}
+      await new Promise(r=>setTimeout(r,gap));}
+  }
   async function outfit(){
     const seq=++outfitSeq,S0=structuredClone(S);
     const lite=id=>isLib(id)?id:'none';
@@ -630,5 +637,5 @@ export async function createHuman(c){
   }
   makeEyes();await makeMorphs();await apply();await outfit();pose(S.pose);
   const landmark=(name,tail)=>{const i=boneIdx.get(name);if(i==null)return null;const l=tail?man.bones[i].t:man.bones[i].h;return l&&l.length?avg(l).map(v=>+v.toFixed(3)):null;};
-  return {S,root,body,landmark,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights};
+  return {S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights};
 }
