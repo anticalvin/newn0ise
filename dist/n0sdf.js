@@ -479,7 +479,7 @@ function mesh(field, bounds, opts = {}) {
   }
   const sidx = (x, y, z) => x + cd[0] * (y + cd[1] * z);
   const cell = new Int32Array(n[0] * n[1] * n[2]).fill(-1), cidx = (x, y, z) => x + n[0] * (y + n[1] * z);
-  const pos = [], cellOf = [];
+  const pos = [], cellOf = [], featOf = [], sharp = crease < 180 && opts.sharp !== false, sharpDot = 0.94;
   const c8 = new Float32Array(8);
   for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) {
     let mask = 0;
@@ -498,22 +498,65 @@ function mesh(field, bounds, opts = {}) {
       }
     }
     let sx = 0, sy = 0, sz = 0, cnt = 0;
+    const hp = [];
     for (const [a, b] of EDGES) {
       const va = c8[a], vb = c8[b];
       if (va < 0 === vb < 0) continue;
-      const t = va / (va - vb), A = CORNER[a], B2 = CORNER[b];
-      sx += A[0] + (B2[0] - A[0]) * t;
-      sy += A[1] + (B2[1] - A[1]) * t;
-      sz += A[2] + (B2[2] - A[2]) * t;
+      const t = va / (va - vb), A = CORNER[a], B2 = CORNER[b], cx = A[0] + (B2[0] - A[0]) * t, cy = A[1] + (B2[1] - A[1]) * t, cz = A[2] + (B2[2] - A[2]) * t;
+      sx += cx;
+      sy += cy;
+      sz += cz;
       cnt++;
+      if (sharp) hp.push(o[0] + (x + cx) * h, o[1] + (y + cy) * h, o[2] + (z + cz) * h);
+    }
+    let vx = o[0] + (x + sx / cnt) * h, vy = o[1] + (y + sy / cnt) * h, vz = o[2] + (z + sz / cnt) * h, feat = 0;
+    if (sharp && cnt >= 3) {
+      const N = [];
+      let minDot = 1;
+      for (let i = 0; i < hp.length; i += 3) {
+        const g = gradient(field, hp[i], hp[i + 1], hp[i + 2], h * 0.2);
+        for (const q of N) minDot = Math.min(minDot, q[0] * g[0] + q[1] * g[1] + q[2] * g[2]);
+        N.push(g);
+      }
+      if (minDot < sharpDot) {
+        const mu = 0.04, m0 = [vx, vy, vz];
+        let a00 = mu, a01 = 0, a02 = 0, a11 = mu, a12 = 0, a22 = mu, r0 = 0, r1 = 0, r2 = 0;
+        for (let i = 0, k = 0; i < N.length; i++, k += 3) {
+          const g = N[i], d = g[0] * (hp[k] - m0[0]) + g[1] * (hp[k + 1] - m0[1]) + g[2] * (hp[k + 2] - m0[2]);
+          a00 += g[0] * g[0];
+          a01 += g[0] * g[1];
+          a02 += g[0] * g[2];
+          a11 += g[1] * g[1];
+          a12 += g[1] * g[2];
+          a22 += g[2] * g[2];
+          r0 += g[0] * d;
+          r1 += g[1] * d;
+          r2 += g[2] * d;
+        }
+        const det = a00 * (a11 * a22 - a12 * a12) - a01 * (a01 * a22 - a12 * a02) + a02 * (a01 * a12 - a11 * a02);
+        if (Math.abs(det) > 1e-12) {
+          const i00 = (a11 * a22 - a12 * a12) / det, i01 = (a02 * a12 - a01 * a22) / det, i02 = (a01 * a12 - a02 * a11) / det, i11 = (a00 * a22 - a02 * a02) / det, i12 = (a01 * a02 - a00 * a12) / det, i22 = (a00 * a11 - a01 * a01) / det;
+          const dx = i00 * r0 + i01 * r1 + i02 * r2, dy = i01 * r0 + i11 * r1 + i12 * r2, dz = i02 * r0 + i12 * r1 + i22 * r2;
+          const e = h * 0.02, cl = (v, c0, ax) => Math.min(o[ax] + (c0 + 1) * h - e, Math.max(o[ax] + c0 * h + e, v));
+          const nx = cl(m0[0] + dx, x, 0), ny = cl(m0[1] + dy, y, 1), nz = cl(m0[2] + dz, z, 2);
+          if (Number.isFinite(nx + ny + nz)) {
+            vx = nx;
+            vy = ny;
+            vz = nz;
+            feat = 1;
+          }
+        }
+      }
     }
     cell[cidx(x, y, z)] = pos.length / 3;
     cellOf.push(x, y, z);
-    pos.push(o[0] + (x + sx / cnt) * h, o[1] + (y + sy / cnt) * h, o[2] + (z + sz / cnt) * h);
+    featOf.push(feat);
+    pos.push(vx, vy, vz);
     if (pos.length / 3 > maxVerts) throw new LimitError("vertices", maxVerts, `The model has more than ${maxVerts.toLocaleString()} vertices. Lower the resolution.`);
   }
   const P = Float32Array.from(pos);
   for (let step = 0; step < refine; step++) for (let i = 0; i < P.length; i += 3) {
+    if (featOf[i / 3]) continue;
     const x = P[i], y = P[i + 1], z = P[i + 2], d = field(x, y, z), g = gradient(field, x, y, z, h * 0.25);
     const m = Math.min(Math.abs(d), h * 0.75) * Math.sign(d), c = i / 3 * 3, e = h * 0.02;
     const mv = (a, g1, lo) => Math.min(lo + (cellOf[c + a] + 1) * h - e, Math.max(lo + cellOf[c + a] * h + e, g1));
@@ -636,7 +679,7 @@ function bakeRecipe(recipe, over = {}) {
   const cell = b ? Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(over.res || rec.res))) : 0, minShell = cell * 1.6;
   const fn = compile(rec, { minShell });
   if (!b) return { ...mesh(() => 1, [-1, -1, -1, 1, 1, 1], { res: LIMITS.minRes }), recipe: rec, empty: true };
-  const m = mesh(fn.dist, b, { res: over.res || rec.res, crease: over.crease != null ? over.crease : rec.crease, matAt: rec.tree && hasMaterials(rec.tree) ? fn.matAt : null, lipschitz: lipschitz(rec), maxVertices: over.maxVertices, refine: over.refine });
+  const m = mesh(fn.dist, b, { res: over.res || rec.res, crease: over.crease != null ? over.crease : rec.crease, matAt: rec.tree && hasMaterials(rec.tree) ? fn.matAt : null, lipschitz: lipschitz(rec), maxVertices: over.maxVertices, refine: over.refine, sharp: over.sharp });
   m.stats.thickened = thinShells(rec.tree, minShell).map((t) => ({ node: t.name, shell: t.shell, to: +minShell.toFixed(4) }));
   return { ...m, recipe: rec, bounds: b };
 }
