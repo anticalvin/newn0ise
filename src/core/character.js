@@ -84,6 +84,8 @@ export class Character {
     const n = B.length * 3; this.cur = new Float32Array(n); this.vel = new Float32Array(n); this.tgt = new Float32Array(n); this.loco = new Float32Array(n);
     this.ph = 0; this.t = Math.random() * 10; this.stepN = 0; this.airW = 0; this.stW = 0; this.blW = 0; this.lastAct = null; this.onStep = null; this.actW = 0;
   }
+  // drop the smoothed pose and restart from the current target (used when a non-finite value got in)
+  reset() { this.cur.set(this.tgt.some(v => !Number.isFinite(v)) ? this.loco.map(v => Number.isFinite(v) ? v : 0) : this.tgt); this.vel.fill(0); this.ph = Number.isFinite(this.ph) ? this.ph : 0; this.airW = this.stW = this.blW = this.actW = 0; this.t = Number.isFinite(this.t) ? this.t : 0; }
   // hit flash: a short red tint. (It used to be a white emissive, which turned the figure into a white silhouette that vanished against the light level floor.)
   setFlash(f) { this.flash = f; f = Math.min(0.55, f); for (const m of this.mats) { m.emissive.setRGB(f * 0.8, f * 0.07, f * 0.04); } }
   setGun(kind) {
@@ -98,6 +100,8 @@ export class Character {
   update(dt, s, onGround, depth, vy) {
     // the geographic world still calls update(dt, speed, onGround, depth, vy)
     if (typeof s === 'number') s = { speed: s, vf: s, vs: 0, onGround: onGround !== false, vy: vy || 0, depth: depth || 0, leanF: 0, leanR: 0, stance: 0, act: null, actT: 0, actHold: false, blocking: false, landT: 0 };
+    if (!(dt > 0)) dt = 0; else if (dt > 0.25) dt = 0.25;
+    for (const k of ['speed', 'vf', 'vs', 'vy', 'depth', 'leanF', 'leanR', 'stance', 'landT', 'actT']) if (!Number.isFinite(s[k])) s = { ...s, [k]: 0 };
     this.t += dt; const L = this.loco, set = (b, x = 0, y = 0, z = 0) => { const i = BI[b] * 3; L[i] = x; L[i + 1] = y; L[i + 2] = z; };
     const sp = s.speed, k = Math.min(1, sp / 2.4), rn = sstep((sp - 2.6) / 3.2), stepLen = 0.6 + 0.3 * rn;
     const prevPh = this.ph; if (s.onGround && sp > 0.15) this.ph += sp * dt / stepLen * Math.PI;
@@ -165,6 +169,7 @@ export class Character {
     for (let i = 0; i < T.length; i++) {
       const isRot = i < 3 || i >= 9, bone = (i / 3) | 0; let ch = cur[i] - T[i]; if (bone !== 1) ch = wrap(ch); const tp = (vel[i] + om * ch) * dt; vel[i] = (vel[i] - om * tp) * ex; cur[i] = T[i] + (ch + tp) * ex; void isRot;
     }
+    for (let i = 0; i < T.length; i++) if (!(Number.isFinite(cur[i]) && Number.isFinite(vel[i]))) { this.reset(); break; }   // never keep a NaN pose: it would stay NaN forever (bones, matrices, culling) and the figure would vanish
     const N = this.nodes; for (let b = 0; b < B.length; b++) { const i = b * 3; if (b === 0) this.body.rotation.set(cur[i], cur[i + 1], cur[i + 2]); else if (b === 1) this.body.position.set(cur[i + 0], 0.96 + cur[i + 1], cur[i + 2]); else N[b].rotation.set(cur[i], cur[i + 1], cur[i + 2]); }
     void prevPh;
   }

@@ -6,6 +6,7 @@ import { Character } from './character.js';
 import { clamp } from './util.js';
 import { TUNE } from './tune.js';
 
+const fin = v => Number.isFinite(v), safeDir = (d, yaw) => { const x = d && +d.x, z = d && +d.z, l = Math.hypot(x, z); return fin(l) && l > 1e-6 ? { x: x / l, z: z / l } : { x: -Math.sin(yaw || 0), z: -Math.cos(yaw || 0) }; };
 const TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU), sstep = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 
 export const ATTACKS = {
@@ -75,6 +76,7 @@ export class Actor {
   }
   // ----- being hit -----
   receiveHit(from, atk, dir, extra = {}) {
+    dir = safeDir(dir, this.yaw); if (!fin(atk.kb)) atk = { ...atk, kb: 2 };   // a NaN or zero direction used to poison the pose smoother and leave the character invisible for good
     if (!this.alive || this.inv > 0) return 'ignore';
     if (this.state === 'dodge' && this.stateT < 0.32) return 'dodge';
     const f = [Math.sin(this.yaw), Math.cos(this.yaw)], frontal = -(dir.x * f[0] + dir.z * f[1]) > 0.25, A = this.app, dmgBase = (atk.dmg || 5) * (from && from.power || 1) * (from && from.isPlayer ? TUNE.dmg : TUNE.foeDmg) * (this.isPlayer && TUNE.god ? 0 : 1);
@@ -98,6 +100,7 @@ export class Actor {
   stun(t) { if (this.state === 'attack') this.cancelAttack(); if (this.alive && this.state !== 'down') { this.state = 'hit'; this.stateT = 0; this.stunT = t; this.hitAnim = 'hitHeavy'; this.freeze = 0.1; } }
   cancelAttack() { this.atk = null; this.queued = null; this.state = 'free'; }
   startDown(dir, kb, ko) {
+    dir = safeDir(dir, this.yaw); if (!fin(kb)) kb = 3;
     this.state = ko ? 'dead' : 'down'; this.stateT = 0; this.downDur = 1.05; this.deadT = 0; this.blocking = false;
     this.vel.x = dir.x * kb; this.vel.z = dir.z * kb; this.vel.y = 3.2; this.onGround = false; this.yaw = Math.atan2(-dir.x, -dir.z);
     this.app.fx.play(ko ? 'ko' : 'thud', 0.9); this.app.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 7, 1.1, [0.78, 0.66, 0.5], 2.2);
@@ -107,8 +110,11 @@ export class Actor {
   heal(v) { this.hp = Math.min(this.maxHp, this.hp + v); }
   respawn(x, z, yaw = 0, y) { this.hp = this.maxHp; this.state = 'free'; this.stateT = 0; this.pos.set(x, y ?? this.app.terrain.hAt(x, z), z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = this.prevYaw = yaw; this.inv = 1.2; this.act = null; this.app.phys.teleport(this); this.flash = 0; }
 
+  // a non-finite position, velocity or yaw (a bad physics result, a zero-length direction) is repaired instead of being carried into the render pose
+  repair() { const ok = fin(this.prev.x + this.prev.y + this.prev.z); if (ok) this.pos.copy(this.prev); else this.pos.set(this.app.spawn ? this.app.spawn[0] : 0, 0, this.app.spawn ? this.app.spawn[1] : 0); this.vel.set(0, 0, 0); if (!fin(this.yaw)) this.yaw = fin(this.prevYaw) ? this.prevYaw : 0; this.character.reset(); this.app.phys.teleport && this.app.phys.teleport(this); console.warn('actor ' + this.name + ': non-finite state repaired'); }
   // ----- simulation (fixed step) -----
   step(dt, level) {
+    if (!(fin(this.pos.x + this.pos.y + this.pos.z) && fin(this.vel.x + this.vel.y + this.vel.z) && fin(this.yaw))) this.repair();
     this.prev.copy(this.pos); this.prevYaw = this.yaw; const A = this.app, T = A.terrain;
     this.inv = Math.max(0, this.inv - dt); this.flinchT = Math.max(0, this.flinchT - dt); this.hurtT = Math.max(0, this.hurtT - dt); this.combatT = Math.max(0, this.combatT - dt);
     this.queuedT -= dt; if (this.queuedT <= 0) this.queued = null;
