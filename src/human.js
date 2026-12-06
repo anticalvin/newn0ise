@@ -7,10 +7,13 @@ import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOK
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DEFAULT={base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
   iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
-  shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},pose:'A-pose',seed:1};
+  shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},outer:{style:'none',color:'#334155'},pose:'A-pose',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
-export const STYLE={top:['none','tank','tee','crop','3/4','long'],bottom:['none','shorts','bermuda','capri','trousers'],glasses:['none','sunglasses','round','visor']};
-export const TOP_DEFAULTS={tank:{sleeve:1.75,hem:1,neck:5.3},tee:{sleeve:2.75,hem:1,neck:5.75},crop:{sleeve:2.75,hem:2.7,neck:5.75},'3/4':{sleeve:3.5,hem:1,neck:5.75},long:{sleeve:4.15,hem:1,neck:5.75}},BOTTOM_DEFAULTS={shorts:{hem:-2.5,rise:1.4},bermuda:{hem:-4.6,rise:1.4},capri:{hem:-5.8,rise:1.4},trousers:{hem:-7.1,rise:1.4}};
+export const STYLE={top:['none','tank','tube','croptank','tee','crop','polo','3/4','long','sweater'],bottom:['none','hotpants','bike','shorts','bermuda','capri','ankle','trousers','highwaist'],outer:['none','vest','cropjacket','bomber','jacket','hoodie'],glasses:['none','sunglasses','round','visor']};
+export const TOP_DEFAULTS={tank:{sleeve:1.75,hem:1,neck:5.3},tube:{sleeve:1.3,hem:1.2,neck:4.85},croptank:{sleeve:1.75,hem:2.7,neck:5.3},tee:{sleeve:2.75,hem:1,neck:5.75},crop:{sleeve:2.75,hem:2.7,neck:5.75},polo:{sleeve:2.5,hem:.9,neck:6.05},'3/4':{sleeve:3.5,hem:1,neck:5.75},long:{sleeve:4.15,hem:1,neck:5.75},sweater:{sleeve:4.15,hem:.65,neck:6.1}},
+  BOTTOM_DEFAULTS={hotpants:{hem:-1.45,rise:1.4},bike:{hem:-2.0,rise:1.4},shorts:{hem:-2.5,rise:1.4},bermuda:{hem:-4.6,rise:1.4},capri:{hem:-5.8,rise:1.4},ankle:{hem:-6.5,rise:1.4},trousers:{hem:-7.1,rise:1.4},highwaist:{hem:-7.1,rise:2.05}},
+  /* outerwear is cut like a top but sits further off the skin, so it layers over a top or a full outfit */
+  OUTER_DEFAULTS={vest:{sleeve:1.75,hem:.85,neck:5.2},cropjacket:{sleeve:4.15,hem:2.3,neck:5.55},bomber:{sleeve:4.15,hem:1.3,neck:5.9},jacket:{sleeve:4.15,hem:.7,neck:5.6},hoodie:{sleeve:4.15,hem:.55,neck:6.25}};
 export const STATURE={male:171,female:159,presets:{male:183,female:165}};
 const ageW=a=>{const w={baby:0,child:0,young:0,old:0};if(a<.1875){w.baby=1-a/.1875;w.child=a/.1875;}else if(a<.5){w.child=1-(a-.1875)/.3125;w.young=(a-.1875)/.3125;}else{w.young=1-(a-.5)/.5;w.old=(a-.5)/.5;}return w;};
 const triW=v=>{const mn=v<.5?1-2*v:0,mx=v>.5?2*v-1:0;return {min:mn,average:1-mn-mx,max:mx};};
@@ -210,14 +213,14 @@ export async function createHuman(c){
   const hairThr=i=>{const z=bz(i),x=bx(i);let t=z>.6?8.05:Math.max(7.05,8.05-(.6-z)*1.1);if(x>.8&&z>-.45)t+=.4;return t;};
   /* each region is a scalar field over the base shape (positive inside); garments are clipped exactly on the zero line, so hems and necklines are straight */
   /* top: hem height, sleeve reach (sideways) and neckline height; bottom: waist rise and hem. Defaults per style, any of them can be overridden per look (opt). */
-  const TOPS={tank:{sleeve:1.75,hem:1,neck:5.3},tee:{sleeve:2.75,hem:1,neck:5.75},crop:{sleeve:2.75,hem:2.7,neck:5.75},'3/4':{sleeve:3.5,hem:1,neck:5.75},long:{sleeve:4.15,hem:1,neck:5.75}};
+  const TOPS=TOP_DEFAULTS,OUTS=OUTER_DEFAULTS;
   /* limited to the hip and leg columns: in the A-pose the fingertips hang at the same height as the thighs and used to be clipped into the trousers */
-  const BOTS={shorts:{hem:-2.5,rise:1.4},bermuda:{hem:-4.6,rise:1.4},capri:{hem:-5.8,rise:1.4},trousers:{hem:-7.1,rise:1.4}};
+  const BOTS=BOTTOM_DEFAULTS;
   const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const garmentOpts={top:{sleeve:[1.2,4.15],hem:[.9,3.6],neck:[4.8,6.0]},bottom:{hem:[-8.2,-1.2],rise:[.4,2.2]}};
-  const REG={};for(const k of Object.keys(TOPS))REG[k]=true;for(const k of Object.keys(BOTS))REG[k]=true;
+  const garmentOpts={top:{sleeve:[1.2,4.15],hem:[.55,3.6],neck:[4.8,6.3]},bottom:{hem:[-8.2,-1.2],rise:[.4,2.2]}};garmentOpts.outer=garmentOpts.top;
+  const REG={};for(const k of Object.keys(TOPS))REG[k]=true;for(const k of Object.keys(BOTS))REG[k]=true;for(const k of Object.keys(OUTS))REG['outer:'+k]=true;
   const regionFor=(slot,style,opt={})=>{
-    if(slot==='top'){const p={...TOPS[style]};for(const k of Object.keys(garmentOpts.top))if(opt[k]!=null)p[k]=clampN(+opt[k],...garmentOpts.top[k]);return i=>Math.min(by(i)-p.hem,p.neck-by(i),p.sleeve-bx(i));}
+    if(slot==='top'||slot==='outer'){const p={...(slot==='outer'?OUTS:TOPS)[style]};for(const k of Object.keys(garmentOpts.top))if(opt[k]!=null)p[k]=clampN(+opt[k],...garmentOpts.top[k]);return i=>Math.min(by(i)-p.hem,p.neck-by(i),p.sleeve-bx(i));}
     const p={...BOTS[style]};for(const k of Object.keys(garmentOpts.bottom))if(opt[k]!=null)p[k]=clampN(+opt[k],...garmentOpts.bottom[k]);return i=>Math.min(p.rise-by(i),by(i)-p.hem,3.3-bx(i));};
   const gm=new Map();
   function garment(key,reg,color,off,rough=.8){
@@ -381,10 +384,11 @@ export async function createHuman(c){
     if(seq!==outfitSeq)return false;
     const col={hair:S0.hair.color,brows:S0.brows.color,lashes:'#101010',suit:S0.suit.color,shoes:S0.shoes.color,hat:S0.head.color};
     for(const slot of Object.keys(req))setSlot(slot,ds[slot]||null,col[slot]);
-    for(const k of ['top','bottom'])clearG(k);
+    for(const k of ['top','bottom','outer'])clearG(k);
     /* body-cut basics are only a base layer under or instead of a library outfit; bare slots stay bare */
     if(!wantSuit&&!nude){const t=S0.top.style;if(REG[t]&&TOPS[t])gm.set('top',garment('Top',regionFor('top',t,S0.top.opt),S0.top.color,.0035+clampN(S0.top.fit??.05,0,1)*.02,.85));
       const b=S0.bottom.style;if(REG[b]&&BOTS[b])gm.set('bottom',garment('Bottom',regionFor('bottom',b,S0.bottom.opt),S0.bottom.color,.0035+clampN(S0.bottom.fit??.035,0,1)*.02,.85));}
+    {const o=S0.outer||{};if(!nude)if(REG['outer:'+o.style]&&OUTS[o.style])gm.set('outer',garment('Outer',regionFor('outer',o.style,o.opt),o.color,.022+clampN(o.fit??.35,0,1)*.02,.8));}
     buildGlasses();
     bodyHide();rebuild();expr();applyMaterials();hooks.outfit&&hooks.outfit();return true;
   }
@@ -456,7 +460,7 @@ export async function createHuman(c){
     if(!decalImgs.has(src)){const im=new Image();const rec={im,ready:false};im.onload=()=>{rec.ready=true;try{c.onTex&&c.onTex();}catch(e){}applyMaterials();};im.src=src;decalImgs.set(src,rec);}
     return decalImgs.get(src);
   }
-  const slotMesh=slot=>slot==='top'||slot==='bottom'?(gm.get(slot)&&gm.get(slot).m):(active.get(slot)&&active.get(slot).m);
+  const slotMesh=slot=>slot==='top'||slot==='bottom'||slot==='outer'?(gm.get(slot)&&gm.get(slot).m):(active.get(slot)&&active.get(slot).m);
   /* the UV rectangle of the front of the chest: vertices at chest height, near the centre line, facing forward */
   function chestPanel(m){
     const g=m.geometry,p=g.attributes.position.array,nr=g.attributes.normal.array,uvs=g.attributes.uv.array,H=measure.stature||1.7;
@@ -465,9 +469,9 @@ export async function createHuman(c){
     return n>8?{u0,u1,v0,v1}:null;
   }
   function applyMaterials(){
-    const sl=['top','bottom','suit','shoes','hat'];
+    const sl=['top','bottom','outer','suit','shoes','hat'];
     for(const slot of sl){const m=slotMesh(slot);if(!m)continue;const mat=m.material,cfg=(S.mat&&S.mat[slot])||{},f=FABRICS[cfg.fabric]||null;
-      const col=slot==='top'?S.top.color:slot==='bottom'?S.bottom.color:slot==='suit'?S.suit.color:slot==='shoes'?S.shoes.color:S.head.color;
+      const col=slot==='outer'?S.outer.color:slot==='top'?S.top.color:slot==='bottom'?S.bottom.color:slot==='suit'?S.suit.color:slot==='shoes'?S.shoes.color:S.head.color;
       mat.roughness=cfg.rough!=null?cfg.rough:(f?f.rough:mat.roughness);
       const nm=f?fabricNormal(f.pat):null;if(nm!==mat.normalMap){mat.normalMap=nm;mat.needsUpdate=true;}
       if(nm){const r=(f.rep||1)*(cfg.uv||1);nm.repeat.set(r,r);mat.normalScale.set(f.ns,f.ns);}
