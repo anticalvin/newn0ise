@@ -12,16 +12,23 @@
 | Day/night from local time, smooth dusk/dawn, sun/moon direction and colour, sky shader, stars, city lights, window spill, time scrubber (`time` button, `?hour=14`) | Working |
 | Poster swap (click a poster, saved locally) | Working |
 | Spray wall (colours, size, drips, undo, clear, saved as replayable strokes) | Working |
-| Skate diorama: ollie, kickflip, shove-it, manuals, push/brake, rails and ledges grinds, ramps, camera follow, keyboard, gamepad, touch | Working (Approximated: custom kinematic controller, not Rapier; skater is a low-poly figure; no bowl/vert) |
 | Start screen: enter the room or skip to the apps (hub), graphics Fast/High, sound, remember my choice (`n0ise-entry`, `?room` overrides) | Working |
 | Lighting v3: image-based light captured from the room itself (refreshed as the hour changes), GTAO ambient occlusion (High), soft shadows, blinds cast slat shadows, lens grade (vignette, edge fringe, grain) | Working |
 | Outside: physical sky with clouds (three Sky), stars and moon at night, a 3D street three floors down (road, cars driving, street lamps, trees, buildings with lit windows, skyline), Window view | Working |
 | Materials: oak plank floor, plaster walls, brick spray wall with wheat-paste posters, woven rug | Working |
 | Spray v2: soft aerosol build-up, overspray, pooling drips, flow and cap size, 3D can with mist | Working |
 | Pick up and inspect (spray cans, skateboard, mug, cassette, polaroid), drawer, lift keyboard, light switch + ceiling light, blacklight, blinds | Working |
-| Secrets (5, saved locally) and typing n0ise | Working |
+| Secrets (11, saved locally) and typing n0ise | Working |
 | Boombox: n0ise FM (generative, offline), SomaFM stations, NTS, BBC World Service, any stream or podcast link | Working (streams need network) |
 | Wall TV: YouTube, Vimeo, Twitch or direct video, as a CSS3D iframe in the room | Working (some videos block embedding) |
 | Ambience: room tone, city, passing cars (panned), birds by day, crickets at night, clock, CRT whine | Working |
 | Monitor apps render at a larger virtual size and without the SVG chroma filter (it froze WebGL apps like Effects) | Working |
-| Rapier skater, more park pieces, bail ragdoll, shared leaderboard | Planned |
+| Skate v2: hold to crouch and release to pop (higher with a longer hold), flips and grabs by direction, spins, manuals with a balance bar, grinds that catch automatically and follow curves (50-50, 5-0, nose, board, crooked, smith), combo multiplier, bails | Working (custom kinematic controller, not Rapier) |
+| Park on the desk: bowl with coping, two quarter pipes with vert airs, funbox, ledge, manual pad, kicker, rails | Working |
+| Free skate: the whole room is the level (floor, rug, plank up to the desk, floor quarter pipe, kicker, book ledge, rail, desk edge), hidden N 0 I S E letters | Working |
+| Controller: A ollie, X flip, B grab, Y manual, LB/RB spin, RT push, LT brake, Back reset, Start exit, rumble. Keyboard: Space, J/F, K, Shift/L, Q/E, R. Touch: Ollie, Flip, Grab, Manual, Push | Working |
+| N0BODY (the Studio ghost) lives in the room: drifts between spots, talks, sleeps at night, hides (catch it 3 times), follows you while you skate | Working |
+| Things to read (zine, sketchbook with the trick list), record crate (4 records, each a different n0ise FM mix), headphones, tennis ball you can throw | Working |
+| Night practicals: fairy lights over the spray wall and a clamp lamp over the park switch on after dark (click to toggle), stronger moon and ambient so everything stays readable | Working |
+| Street: pedestrians walking, some with dogs or umbrellas | Working |
+| Rapier skater, bail ragdoll, shared leaderboard | Planned |

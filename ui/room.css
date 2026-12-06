@@ -120,3 +120,18 @@ body[data-s=inspect] #dock,body[data-s=inspect] #top{opacity:.25;pointer-events:
 body[data-s=site] #css3d,body[data-s=skate] #css3d{display:none}
 /* live apps inside the tube: no per-pixel SVG filter over a WebGL page (it froze or blanked Effects); the CRT layers above still do the look */
 #crt.app #vp,#crt.app:not(.flat):not(.mob) #vp{filter:none}
+/* ---------- skate HUD ---------- */
+#score b{display:block;font:900 30px "Arial Black",Arial;color:var(--lime)}
+#combo{left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom));text-align:center;font:700 15px "Inter","Helvetica Neue",sans-serif;color:#fff;max-width:90vw;text-shadow:0 1px 3px #000}
+#combo b{display:block;font:900 20px "Arial Black",Arial;color:var(--lime)}
+#bal{left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));width:200px;height:6px;border-radius:3px;background:linear-gradient(90deg,#ff3b3b,#c6ff00 30% 70%,#ff3b3b);opacity:0;transition:opacity .2s}
+#bal i{position:absolute;top:-4px;left:50%;width:4px;height:14px;margin-left:-2px;background:#fff;border-radius:2px}
+#letters{top:calc(14px + env(safe-area-inset-top));right:16px;font:900 22px "Arial Black",Arial;color:var(--lime);letter-spacing:.2em}
+body:not([data-s=skate]) #combo,body:not([data-s=skate]) #bal,body:not([data-s=skate]) #letters{display:none}
+/* ---------- reader, ghost ---------- */
+#reader{left:50%!important;top:50%;bottom:auto;transform:translate(-50%,-50%)!important;width:min(520px,92vw);max-height:80dvh;z-index:15;background:#f1ede4;color:#1b1b1f;border-color:#d8d2c4;backdrop-filter:none}
+#reader .ph b{color:#111;font-size:16px}#reader .ph button{min-width:44px}#reader button{color:#111;background:#fff;border-color:#c8c2b4;backdrop-filter:none}#reader .pri{color:#111;border-color:#111}
+#rdBody{overflow:auto;padding:4px 8px;font:15px/1.6 Georgia,"Times New Roman",serif}#rdBody h3{margin:.2em 0 .5em;font:900 22px "Arial Black",Arial;letter-spacing:-.02em}#rdBody .hand{font:17px/1.6 "Comic Sans MS","Marker Felt",cursive}#rdBody .sig{font-style:italic;color:#666}
+#reader .row{justify-content:space-between}#rdNum{font-size:12px;color:#666}
+#ghostSay{position:fixed;left:0;top:0;z-index:8;pointer-events:none;padding:6px 11px;border-radius:12px;background:rgba(240,238,230,.92);color:#1b1b1f;font:600 12px "Inter","Helvetica Neue",sans-serif;opacity:0;transition:opacity .25s;white-space:nowrap}
+#ghostSay:not(.on){opacity:0!important}

@@ -1,158 +1,316 @@
-// Miniature skate park: a kinematic skater with ollie, kickflip, shove-it, manuals, grinds on rails and ledges.
-// Units are park units (skater ~1.8 tall); the group is scaled to a tabletop diorama.
+// Skate: one toy-scale level that is the whole room. The floor, a plank up to the table, the table edge, and the park on
+// the table (bowl with coping, quarter pipes, funbox, ledges, rails) are all one continuous world for one skater.
+// Units are "park units" (skater ~1.8 tall); the level group is scaled by S so 1 unit = 4.5 cm.
+// Real-feeling controls: hold to crouch, release to pop; flip and grab with a direction; spins; vert airs that bring you
+// back down the ramp; grinds that snap and follow curves; manuals with balance; combos with a multiplier; bails.
 import * as THREE from 'three';
-const S=.045,G=26,MAXV=11,PI=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-const wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a};
-// park features. boxes are solid (x0,z0,x1,z1,top). ramps rise along +x or -x (dir). rails are segments (x0,z0,x1,z1,h)
-const BOXES=[{x0:-10,z0:-6.2,x1:-3,z1:-5,h:.7,grind:1},{x0:5,z0:3.8,x1:9.5,z1:6,h:.35,grind:0},{x0:-1.5,z0:-1,x1:1.5,z1:1,h:1.1,grind:1}];
-const RAMPS=[{x0:-10.5,x1:-6,z0:2.5,z1:6.5,h:1,dir:1},{x0:9.5,x1:14,z0:-9,z1:-1,h:2.6,dir:-1,bank:1},{x0:-3,x1:1.5,z0:7,z1:9.5,h:.6,dir:1}];
-const RAILS=[{x0:2.5,z0:-7,x1:9.5,z1:-7,h:1.05},{x0:-9,z0:-1.2,x1:-4.5,z1:-1.2,h:.75}];
+const S=.045,G=30,MAXV=13,PI=Math.PI,TAU=PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),U=m=>m/S;
+const wrap=a=>{while(a>PI)a-=TAU;while(a<-PI)a+=TAU;return a};
+const smooth=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
+// the table park sits at the table top; everything in park-local units
 export const PARK={w:28,d:20};
-function rampH(r,x,z){if(x<r.x0||x>r.x1||z<r.z0||z>r.z1)return 0;const t=r.dir>0?(x-r.x0)/(r.x1-r.x0):(r.x1-x)/(r.x1-r.x0);return r.h*(r.bank?Math.pow(t,1.6):t)}
-export function heightAt(x,z){let h=0;for(const b of BOXES)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)h=Math.max(h,b.h);for(const r of RAMPS)h=Math.max(h,rampH(r,x,z));return h}
-function segDist(px,pz,r){const dx=r.x1-r.x0,dz=r.z1-r.z0,l2=dx*dx+dz*dz,t=clamp(((px-r.x0)*dx+(pz-r.z0)*dz)/l2,0,1);const cx=r.x0+dx*t,cz=r.z0+dz*t;return {d:Math.hypot(px-cx,pz-cz),t,len:Math.sqrt(l2)}}
-export function createSkate(scene,{table,mobile,sfx,onTrick}){
-  const root=new THREE.Group();root.scale.setScalar(S);root.position.set(0,.652,0);table.add(root);
+const T={x:U(2.15),y:U(.652),z:U(.1)};
+const BOWL={x:7.4,z:2.6,R:4.2,F:1.4,H:2.7,half:5.4};
+const QP=[{x0:-14,x1:-9.8,z0:-9.6,z1:-.6,dir:1,R:3.6,H:3.2},{x0:10,x1:14,z0:-9.6,z1:-4,dir:-1,R:3.2,H:2.8}];
+const BOXES=[{x0:-5,z0:4.2,x1:-1.4,z1:7,h:1.05,grind:1,name:'funbox'},{x0:-6.5,z0:-8.8,x1:1.5,z1:-7.9,h:.8,grind:1,name:'ledge'},{x0:2.2,z0:-6.8,x1:8,z1:-5,h:.35,grind:1,name:'manual pad'}];
+const RAMPS=[{x0:-7.4,x1:-5,z0:4.2,z1:7,h:1.05,dir:1},{x0:-1.4,x1:1,z0:4.2,z1:7,h:1.05,dir:-1},{x0:BOWL.x-BOWL.half-3.2,x1:BOWL.x-BOWL.half,z0:BOWL.z-2.6,z1:BOWL.z+2.6,h:BOWL.H,dir:1},{x0:9.6,x1:12.6,z0:-3.2,z1:-.8,h:1.2,dir:-1,kick:1}];
+const RAILS_P=[{pts:[[-8,-2.6,1],[-.5,-2.6,1]],name:'rail'},{pts:[[2.4,-9.2,.9],[8.4,-9.2,.9]],name:'rail'}];
+const rampH=(r,x,z)=>{if(x<r.x0||x>r.x1||z<r.z0||z>r.z1)return null;const t=r.dir>0?(x-r.x0)/(r.x1-r.x0):(r.x1-x)/(r.x1-r.x0);return r.h*(r.kick?Math.pow(t,1.5):t)};
+// quarter pipe profile: a quarter circle of radius R rising to the coping, then a flat deck behind it
+const qpH=(q,x,z)=>{if(x<q.x0||x>q.x1||z<q.z0||z>q.z1)return null;const d=q.dir>0?q.x1-x:x-q.x0;const flat=(q.x1-q.x0)-q.R;if(d<=flat)return q.H;const v=1-Math.min(1,(d-flat)/q.R);return q.H*(1-Math.sqrt(Math.max(0,1-v*v)))};
+function dishH(r){if(r<=BOWL.F)return .25;const u=Math.min(1,(r-BOWL.F)/(BOWL.R-BOWL.F));return .25+(BOWL.H-.25)*(1-Math.sqrt(Math.max(0,1-u*u)))}
+function parkH(x,z){ // ground height inside the park (park-local), or 0
+  let h=0;
+  if(Math.abs(x-BOWL.x)<BOWL.half&&Math.abs(z-BOWL.z)<BOWL.half){const r=Math.hypot(x-BOWL.x,z-BOWL.z);h=r<BOWL.R?dishH(r):BOWL.H}
+  for(const b of BOXES)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)h=Math.max(h,b.h);
+  for(const r of RAMPS){const v=rampH(r,x,z);if(v!=null)h=Math.max(h,v)}
+  for(const q of QP){const v=qpH(q,x,z);if(v!=null)h=Math.max(h,v)}
+  return h}
+// room floor features (room units, absolute)
+const ROOM={x0:U(-2.96),x1:U(2.96),z0:U(-2.47),z1:U(1.96)};
+const PLANK={x0:U(-.3),x1:U(1.43),z0:U(.02),z1:U(.2)};
+const FQP={x0:U(-.6),x1:U(.6),z0:U(1.7),z1:U(1.96),R:3.6,H:3.4};
+const KICK={x0:U(-1.95),x1:U(-1.75),z0:U(.2),z1:U(.42),h:2.2};
+const BOOKS={x0:U(-.25),x1:U(.2),z0:U(.95),z1:U(1.05),h:1.1};
+const TABLE={x0:U(2.15-.725),x1:U(2.15+.725),z0:U(.1-.56),z1:U(.1+.56),h:T.y};
+// solid obstacles in the room: [x0,z0,x1,z1,top] in metres
+const SOLIDS=[[-.93,-2.48,-.87,-1.72,.76],[.87,-2.48,.93,-1.72,.76],[-.9,-2.46,-.44,-1.74,.76],[.52,-2.38,.72,-1.92,.46],[-.3,-2.34,0,-2.16,.12],
+  [.2,-1.25,.3,-1.15,.5],[.95,-2.35,1.25,-2.05,.45],[-1.7,-2.3,-1.3,-2,.38],[-2,-2.5,-1.5,-2.1,.8],[-2.8,-.3,-2.4,.1,.45],[-2.85,-1.15,-2.5,-.75,.25],
+  [1.4,.5,1.47,.57,.62],[2.83,.5,2.9,.57,.62],[1.4,-.4,1.47,-.33,.62],[2.83,-.4,2.9,-.33,.62],[1.66,-2.47,1.78,-2.33,.84]].map(([a,b,c,d,h])=>({x0:U(a),z0:U(b),x1:U(c),z1:U(d),h:U(h)}));
+// surfaces: absolute height at (x,z) or null. over=true means you can roll underneath it
+const SURF=[
+  {f:(x,z)=>0},
+  {over:1,f:(x,z)=>x>TABLE.x0&&x<TABLE.x1&&z>TABLE.z0&&z<TABLE.z1?T.y+(Math.abs(x-T.x)<PARK.w/2&&Math.abs(z-T.z)<PARK.d/2?parkH(x-T.x,z-T.z):0):null},
+  {f:(x,z)=>x>PLANK.x0&&x<PLANK.x1&&z>PLANK.z0&&z<PLANK.z1?T.y*(x-PLANK.x0)/(PLANK.x1-PLANK.x0):null},
+  {f:(x,z)=>{if(x<FQP.x0||x>FQP.x1||z<FQP.z0||z>FQP.z1)return null;const d=FQP.z1-z,flat=(FQP.z1-FQP.z0)-FQP.R;if(d<=flat)return FQP.H;const v=1-Math.min(1,(d-flat)/FQP.R);return FQP.H*(1-Math.sqrt(Math.max(0,1-v*v)))}},
+  {f:(x,z)=>x>KICK.x0&&x<KICK.x1&&z>KICK.z0&&z<KICK.z1?KICK.h*Math.pow((x-KICK.x0)/(KICK.x1-KICK.x0),1.4):null},
+  {f:(x,z)=>x>BOOKS.x0&&x<BOOKS.x1&&z>BOOKS.z0&&z<BOOKS.z1?BOOKS.h:null}];
+// grind lines: polylines of [x,z,h] in absolute units
+function buildRails(){const R=[];const P=(pts,name,closed)=>R.push({pts,name,closed:!!closed});
+  const pk=(x,z,h)=>[x+T.x,z+T.z,h+T.y];
+  for(const r of RAILS_P)P(r.pts.map(p=>pk(...p)),r.name);
+  for(const b of BOXES)if(b.grind){P([pk(b.x0,b.z0,b.h),pk(b.x1,b.z0,b.h)],b.name);P([pk(b.x0,b.z1,b.h),pk(b.x1,b.z1,b.h)],b.name);P([pk(b.x0,b.z0,b.h),pk(b.x0,b.z1,b.h)],b.name);P([pk(b.x1,b.z0,b.h),pk(b.x1,b.z1,b.h)],b.name)}
+  {const n=36,pts=[];for(let i=0;i<n;i++){const a=i/n*TAU;pts.push(pk(BOWL.x+Math.cos(a)*BOWL.R,BOWL.z+Math.sin(a)*BOWL.R,BOWL.H))}P(pts,'bowl coping',true)}
+  for(const q of QP){const x=q.dir>0?q.x0+(q.x1-q.x0-q.R)*0+ (q.x1-q.x0)-(q.x1-q.x0)+q.x0+(q.x1-q.x0)-(q.x1-q.x0):0;void x;const cx=q.dir>0?q.x0+((q.x1-q.x0)-q.R):q.x1-((q.x1-q.x0)-q.R);P([pk(cx,q.z0,q.H),pk(cx,q.z1,q.H)],'coping')}
+  P([[FQP.x0,FQP.z0+(FQP.z1-FQP.z0-FQP.R),FQP.H],[FQP.x1,FQP.z0+(FQP.z1-FQP.z0-FQP.R),FQP.H]],'coping');
+  P([[TABLE.x0,TABLE.z0,T.y],[TABLE.x1,TABLE.z0,T.y],[TABLE.x1,TABLE.z1,T.y],[TABLE.x0,TABLE.z1,T.y]],'table edge',true);
+  P([[BOOKS.x0,BOOKS.z0,BOOKS.h],[BOOKS.x1,BOOKS.z0,BOOKS.h]],'book ledge');P([[BOOKS.x0,BOOKS.z1,BOOKS.h],[BOOKS.x1,BOOKS.z1,BOOKS.h]],'book ledge');
+  P([[U(-1.5),U(-.35),1.05],[U(-.55),U(-.35),1.05]],'floor rail');
+  P([[PLANK.x0+2,PLANK.z0,0],[PLANK.x1,PLANK.z0,T.y]],'plank edge');
+  return R}
+const RAILS=buildRails();
+const LETTERS=[['N',U(.3),U(-.75),2.2],['0',U(0),U(-2.15),1.4],['I',T.x+BOWL.x,T.z+BOWL.z,T.y+BOWL.H+3.4],['S',U(0),U(1.72),FQP.H+3],['E',U(.92),U(.11),T.y*.5+3.2]];
+const FLIPS={none:['kickflip',1,0,250,.36],left:['kickflip',1,0,250,.36],right:['heelflip',-1,0,260,.36],up:['tre flip',1,1,420,.46],down:['varial kickflip',1,.5,330,.42]};
+const GRABS={none:['indy',90],left:['melon',100],right:['indy',90],up:['nosegrab',110],down:['tailgrab',110]};
+export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onSecret}){
+  const root=new THREE.Group();root.scale.setScalar(S);scene.add(root);
+  const park=new THREE.Group();park.position.set(T.x,T.y,T.z);root.add(park);
   const M=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-  const conc=M(0x8d8a84,.95),conc2=M(0x6f6d68,.95),paint=M(0xc6ff00,.7),steel=M(0xb0b4ba,.35,.9),dark=M(0x202228,.9);
-  const bx=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;root.add(o);return o};
-  // ground with painted lines
-  const gc=document.createElement('canvas');gc.width=gc.height=512;{const g=gc.getContext('2d');g.fillStyle='#5f5c57';g.fillRect(0,0,512,512);for(let i=0;i<6000;i++){g.fillStyle=`rgba(${60+Math.random()*80|0},${60+Math.random()*80|0},${60+Math.random()*80|0},.12)`;g.fillRect(Math.random()*512,Math.random()*512,2,2)}
-   g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=3;g.setLineDash([16,12]);g.strokeRect(14,14,484,484);g.beginPath();g.moveTo(256,14);g.lineTo(256,498);g.stroke();
-   g.setLineDash([]);g.fillStyle='rgba(198,255,0,.7)';g.font='900 60px Arial Black,Arial';g.fillText('n0ise',150,270);g.strokeStyle='rgba(0,0,0,.35)';for(let x=0;x<512;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,512);g.stroke();g.beginPath();g.moveTo(0,x);g.lineTo(512,x);g.stroke()}}
-  const gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;gt.anisotropy=8;
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(PARK.w,PARK.d),new THREE.MeshStandardMaterial({map:gt,roughness:.95}));ground.rotation.x=-PI/2;ground.receiveShadow=true;root.add(ground);
-  const base=bx(PARK.w+.8,.9,PARK.d+.8,dark,0,-.46,0);base.castShadow=false;
-  for(const b of BOXES){const m=bx(b.x1-b.x0,b.h,b.z1-b.z0,conc,(b.x0+b.x1)/2,b.h/2,(b.z0+b.z1)/2);if(b.grind){bx(b.x1-b.x0+.04,.07,.1,steel,(b.x0+b.x1)/2,b.h,b.z0+.05);bx(b.x1-b.x0+.04,.07,.1,steel,(b.x0+b.x1)/2,b.h,b.z1-.05);m.material=conc2}}
-  for(const r of RAMPS){const w=r.x1-r.x0,l=r.z1-r.z0,N=16,sh=new THREE.Shape();sh.moveTo(r.x0,0);
-   for(let i=0;i<=N;i++){const x=r.x0+w*i/N;sh.lineTo(x,rampH(r,Math.min(r.x1-1e-4,Math.max(r.x0+1e-4,x)),r.z0+.1))}
-   sh.lineTo(r.x1,0);sh.lineTo(r.x0,0);
-   const g=new THREE.ExtrudeGeometry(sh,{depth:l,bevelEnabled:false,steps:1});g.translate(0,0,r.z0);
-   const m=new THREE.Mesh(g,r.bank?conc2:paint);m.castShadow=m.receiveShadow=true;root.add(m)}
-  for(const r of RAILS){const l=Math.hypot(r.x1-r.x0,r.z1-r.z0),a=Math.atan2(r.z1-r.z0,r.x1-r.x0);const t=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,l,10),steel);t.rotation.z=PI/2;t.rotation.y=-a;t.position.set((r.x0+r.x1)/2,r.h,(r.z0+r.z1)/2);t.castShadow=true;root.add(t);
-   for(const k of [0,1]){const px=r.x0+(r.x1-r.x0)*(k?.96:.04),pz=r.z0+(r.z1-r.z0)*(k?.96:.04);bx(.14,r.h,.14,steel,px,r.h/2,pz)}}
-  // low walls round the edge, a lamp post and a tree
-  [[0,-PARK.d/2-.15,PARK.w,.3],[0,PARK.d/2+.15,PARK.w,.3],[-PARK.w/2-.15,0,.3,PARK.d],[PARK.w/2+.15,0,.3,PARK.d]].forEach(([x,z,w,d])=>bx(w,.5,d,conc2,x,.25,z));
-  bx(.12,3.4,.12,steel,-12.5,1.7,8.5);const lampM=new THREE.Mesh(new THREE.SphereGeometry(.25,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color(0xffd9a0).multiplyScalar(2.5)}));lampM.position.set(-12.5,3.5,8.5);root.add(lampM);
-  const pl=new THREE.PointLight(0xffd9a0,.02,.8,2);pl.position.copy(lampM.position).multiplyScalar(S).add(new THREE.Vector3(0,0,0));
-  bx(.3,1.6,.3,M(0x5a3a22),12.5,.8,8);const foli=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,1),M(0x2f6a3a,.9));foli.position.set(12.5,2.6,8);foli.castShadow=true;root.add(foli);
-  // skater
-  const sk=new THREE.Group();root.add(sk);const deck=new THREE.Group();sk.add(deck);
-  const dk=bx(2.1,.12,.58,M(0xe8e0d0,.5),0,.38,0);root.remove(dk);deck.add(dk);
-  const gripd=new THREE.Mesh(new THREE.BoxGeometry(2.1,.03,.58),M(0x111111,.9));gripd.position.set(0,.45,0);deck.add(gripd);
-  for(const sx of[-.7,.7])for(const sz of[-.25,.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.12,10),M(0xff1f4b,.5));w.rotation.x=PI/2;w.position.set(sx,.2,sz);deck.add(w)}
-  const body=new THREE.Group();sk.add(body);body.position.y=.5;const sk1=M(0xffcba4,.7);
-  const part=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;return o};
-  const legL=new THREE.Group(),legR=new THREE.Group();[legL,legR].forEach((l,i)=>{l.position.set(i?.35:-.45,.78,i?.1:-.1);l.add(part(new THREE.BoxGeometry(.24,.8,.26),M(0x2a3a6a,.8),0,-.4,0));l.add(part(new THREE.BoxGeometry(.5,.18,.28),M(0xf4f1ea,.6),.08,-.86,0));body.add(l)});
-  const torso=new THREE.Group();torso.position.y=.78;body.add(torso);torso.add(part(new THREE.BoxGeometry(.55,.8,.34),M(0xc6ff00,.7),0,.4,0));
-  torso.add(part(new THREE.SphereGeometry(.22,12,10),sk1,0,1.08,0));torso.add(part(new THREE.CylinderGeometry(.24,.25,.1,10),M(0x111111),0,1.22,0));
-  const armL=new THREE.Group(),armR=new THREE.Group();[armL,armR].forEach((a,i)=>{a.position.set(0,.75,i?.3:-.3);a.add(part(new THREE.BoxGeometry(.14,.6,.14),sk1,0,-.3,0));torso.add(a)});
-  body.rotation.y=PI/2*0; // stance: front foot toward +x
-  // sparks
-  const SP=40,spPos=new Float32Array(SP*3),spV=new Float32Array(SP*3),spL=new Float32Array(SP);
-  const spG=new THREE.BufferGeometry();spG.setAttribute('position',new THREE.BufferAttribute(spPos,3));const sparks=new THREE.Points(spG,new THREE.PointsMaterial({color:0xffc060,size:.12,sizeAttenuation:true,transparent:true,depthWrite:false}));sparks.frustumCulled=false;root.add(sparks);let spN=0;
-  const emit=(x,y,z)=>{const i=spN++%SP;spPos.set([x,y,z],i*3);spV.set([(Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3],i*3);spL[i]=.35};
-  // state
-  const P={x:-4,z:3,y:0,h:0,sp:0,vy:0,air:false,flip:0,flipT:0,shove:0,crouch:0,man:0,manOn:false,grind:null,gT:0,lean:0,push:0,combo:0,score:0,airT:0,pend:0,jumpBuf:0};
-  P.h=0;const world=new THREE.Vector3(),fwd=new THREE.Vector3();
-  const place=()=>{sk.position.set(P.x,P.y,P.z);sk.rotation.y=-P.h;deck.rotation.set(P.flip*2*PI*0+P.shove*2*PI*0,0,0);}
-  const inBox=(x,z,m=0)=>BOXES.find(b=>x>b.x0-m&&x<b.x1+m&&z>b.z0-m&&z<b.z1+m);
-  const api={root,sk,P,active:false,input:{steer:0,push:0,ollie:false,flip:false,shove:false,manual:false},reset(){Object.assign(P,{x:-4,z:3,y:0,h:0,sp:0,vy:0,air:false,grind:null,combo:0});}};
-  const say=(t,pts)=>{P.score+=pts||0;onTrick&&onTrick(t,pts||0,P.score)};
-  function update(dt,inp){
-    dt=Math.min(dt,.033);const i=inp;
-    // steer / speed
-    const steer=clamp(i.steer,-1,1);
-    if(P.grind){grindStep(dt,i);}
-    else{
-      const turn=(P.air?1.5:2.4)*steer*clamp(.35+Math.abs(P.sp)/5,.35,1.1);
-      P.h+=turn*dt*(P.manOn?.55:1);
-      if(!P.air){
-        if(i.push>0){P.sp+=(MAXV-P.sp)*Math.min(1,2.2*dt)*i.push;P.push+=dt*4}
-        else if(i.push<0)P.sp=Math.max(0,P.sp-14*dt*-i.push);
-        else P.sp-=P.sp*(.18*dt)+Math.sign(P.sp)*.5*dt;
-        // gravity along the slope
-        const e=.15,gx=(heightAt(P.x+e,P.z)-heightAt(P.x-e,P.z))/(2*e),gz=(heightAt(P.x,P.z+e)-heightAt(P.x,P.z-e))/(2*e);
-        P.sp+=-G*.42*(gx*Math.cos(P.h)+gz*Math.sin(P.h))*dt;P.sp=clamp(P.sp,-2,MAXV*1.5);
-      }
-      // ollie: crouch then pop; buffered so a tap right before landing still counts
-      P.jumpBuf=i.ollie?.12:Math.max(0,P.jumpBuf-dt);
-      if(!P.air&&P.jumpBuf>0){P.pend=.07;P.jumpBuf=0;P.manOn=false}
-      if(P.pend>0){P.pend-=dt;P.crouch=1;if(P.pend<=0){P.vy=8.4+Math.abs(P.sp)*.06+Math.max(0,P.vy);P.air=true;P.airT=0;P.flip=0;P.shove=0;sfx&&sfx.pop();
-        if(i.flip){P.flipT=1;P.flip=.001;P.kind='kickflip'}else if(i.shove){P.flipT=1;P.shove=.001;P.kind='shove-it'}else P.kind='ollie'}}
-      else P.crouch*=Math.pow(.0005,dt);
-      if(P.air&&!P.flip&&!P.shove){if(i.flip){P.flip=.001;P.kind='kickflip'}else if(i.shove){P.shove=.001;P.kind='shove-it'}}
-      // manual
-      const wantMan=i.manual&&!P.air&&P.sp>2.2&&P.pend<=0;
-      if(wantMan&&!P.manOn){P.manOn=true;P.man=0}
-      if(P.manOn){P.man+=dt;if(!wantMan){P.manOn=false;if(P.man>.6)say('manual '+P.man.toFixed(1)+'s',Math.round(P.man*60))}else if(P.man>4.5){P.manOn=false;say('manual slip',0);P.sp*=.6}}
-      // move
-      const nx=P.x+Math.cos(P.h)*P.sp*dt,nz=P.z+Math.sin(P.h)*P.sp*dt;
-      let mx=nx,mz=nz;
-      // solid boxes: block from the side unless we are above them
-      for(const b of BOXES){if(mx>b.x0-.35&&mx<b.x1+.35&&mz>b.z0-.35&&mz<b.z1+.35&&P.y<b.h-.2){const inX=P.x>b.x0-.35&&P.x<b.x1+.35,inZ=P.z>b.z0-.35&&P.z<b.z1+.35;if(!inX)mx=P.x;else if(!inZ)mz=P.z;else{mx=P.x;mz=P.z}P.sp*=.4;sfx&&sfx.bump&&sfx.bump()}}
-      mx=clamp(mx,-PARK.w/2+.5,PARK.w/2-.5);mz=clamp(mz,-PARK.d/2+.5,PARK.d/2-.5);
-      if(mx!==nx||mz!==nz)P.sp*=.97;
-      const oy=P.y;P.x=mx;P.z=mz;const gh=heightAt(P.x,P.z);
-      if(P.air){P.airT+=dt;P.vy-=G*dt;P.y+=P.vy*dt;
-        if(P.flip>0){P.flip+=dt/.55*P.flipT;if(P.flip>=1){P.flip=1}}if(P.shove>0){P.shove+=dt/.5;if(P.shove>=1)P.shove=1}
-        // rail / ledge grind catch
-        if(P.vy<3.5&&P.airT>.08)tryGrind();
-        if(!P.grind&&P.y<=gh&&P.vy<=0){land(gh)}
-      }else{
-        P.vy=(gh-oy)/Math.max(dt,1e-4);
-        if(oy-gh>.16+Math.abs(P.sp)*dt*.6){P.air=true;P.airT=0;P.vy=clamp(P.vy,-4,Math.max(0,P.vy));if(P.vy>0)P.vy*=1;P.flip=0;P.shove=0;P.kind=P.kind||''}
-        else{P.y=gh;if(P.vy<0)P.vy=0;}
-        if(P.air&&!i.ollie){}
-      }
-    }
-    // spark/fx decay
-    for(let k=0;k<SP;k++){if(spL[k]>0){spL[k]-=dt;spV[k*3+1]-=9*dt;spPos[k*3]+=spV[k*3]*dt;spPos[k*3+1]+=spV[k*3+1]*dt;spPos[k*3+2]+=spV[k*3+2]*dt;if(spL[k]<=0)spPos[k*3+1]=-50}else spPos[k*3+1]=-50}
-    spG.attributes.position.needsUpdate=true;
-    pose(dt);sfx&&sfx.roll&&sfx.roll(P.air?0:Math.abs(P.sp)/MAXV,!!P.grind);
-  }
-  function land(gh){
-    const bad=(P.flip>0&&P.flip<.85)||(P.shove>0&&P.shove<.85);
-    const trick=P.kind||'ollie';
-    P.y=gh;P.vy=0;P.air=false;
-    if(bad){P.sp*=.35;say('bailed '+trick,0);sfx&&sfx.bail&&sfx.bail()}
-    else{const pts=trick==='ollie'?(P.airT>.5?50:20):trick==='kickflip'?150:120;if(P.airT>.25||trick!=='ollie')say(trick+(P.airT>.9?' (big)':''),Math.round(pts*(1+P.airT)));sfx&&sfx.land&&sfx.land()}
-    P.flip=0;P.shove=0;P.kind='';P.crouch=1;
-  }
-  function tryGrind(){
-    const dx=Math.cos(P.h),dz=Math.sin(P.h);
-    for(const r of RAILS){const s=segDist(P.x,P.z,r);const ang=Math.abs(wrap(Math.atan2(r.z1-r.z0,r.x1-r.x0)-P.h)),al=Math.min(ang,PI-ang);
-      if(s.d<.55&&Math.abs(P.y-r.h)<.45&&al<.8&&s.t>.02&&s.t<.98){startGrind({x0:r.x0,z0:r.z0,x1:r.x1,z1:r.z1,h:r.h,name:'50-50 rail'},Math.cos(P.h)*(r.x1-r.x0)+Math.sin(P.h)*(r.z1-r.z0)>=0?1:-1);return}}
-    for(const b of BOXES){if(!b.grind)continue;
-      for(const e of [{x0:b.x0,z0:b.z0,x1:b.x1,z1:b.z0},{x0:b.x0,z0:b.z1,x1:b.x1,z1:b.z1}]){const s=segDist(P.x,P.z,e),ang=Math.abs(wrap(Math.atan2(0,1)-P.h)),al=Math.min(ang,PI-ang);
-        if(s.d<.5&&Math.abs(P.y-b.h)<.5&&al<.8&&s.t>.02&&s.t<.98){startGrind({...e,h:b.h,name:'ledge grind'},Math.cos(P.h)>=0?1:-1);return}}}
-  }
-  function startGrind(seg,dir){const l=Math.hypot(seg.x1-seg.x0,seg.z1-seg.z0),ux=(seg.x1-seg.x0)/l,uz=(seg.z1-seg.z0)/l;const s=segDist(P.x,P.z,seg);
-    P.grind={seg,dir,t:s.t,ux,uz,l,name:seg.name};P.gT=0;P.air=false;P.vy=0;P.sp=Math.max(P.sp,5);P.flip=0;P.shove=0;P.h=Math.atan2(uz*dir,ux*dir);sfx&&sfx.grind&&sfx.grind(true)}
-  function grindStep(dt,i){const g=P.grind;g.t+=g.dir*Math.max(4,P.sp)/g.l*dt;P.gT+=dt;P.sp=Math.max(4,P.sp-1.2*dt);
-    P.x=g.seg.x0+(g.seg.x1-g.seg.x0)*g.t;P.z=g.seg.z0+(g.seg.z1-g.seg.z0)*g.t;P.y=g.seg.h;
-    for(let k=0;k<2;k++)emit(P.x,P.y+.1,P.z);
-    const out=g.t<=0||g.t>=1,jump=i.ollie;
-    if(out||jump){const t=P.gT;P.grind=null;P.air=true;P.airT=.1;P.vy=jump?7:1.5;P.kind='ollie';sfx&&sfx.grind&&sfx.grind(false);say(g.name+' '+t.toFixed(1)+'s',Math.round(60+t*140));P.jumpBuf=0}}
+  const conc=M(0x9a968e,.92),conc2=M(0x7d7a74,.92),paint=M(0xc6ff00,.7),steel=M(0xc0c4ca,.3,.9),dark=M(0x202228,.9),ply=M(0xc9a26a,.7),ply2=M(0xa8824e,.75);
+  const mesh=(g,m,p=park)=>{const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+  const bx=(w,h,d,m,x,y,z,p=park)=>{const o=mesh(new THREE.BoxGeometry(w,h,d),m,p);o.position.set(x,y,z);return o};
+  // heightfield mesh helper: samples f over a rect (local coords), so geometry and physics always agree
+  const field=(x0,x1,z0,z1,nx,nz,f,m,p=park,ox=0,oy=0,oz=0)=>{const g=new THREE.PlaneGeometry(x1-x0,z1-z0,nx,nz);g.rotateX(-PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);const a=g.attributes.position;
+    for(let i=0;i<a.count;i++){const v=f(a.getX(i),a.getZ(i));a.setY(i,v==null?-.01:v)}g.computeVertexNormals();const o=mesh(g,m,p);o.position.set(ox,oy,oz);return o};
+  /* ---------- the park on the table ---------- */
+  const gc=document.createElement('canvas');gc.width=gc.height=1024;{const g=gc.getContext('2d');g.fillStyle='#8b877f';g.fillRect(0,0,1024,1024);for(let i=0;i<30000;i++){const v=90+Math.random()*90|0;g.fillStyle=`rgba(${v},${v},${v-6},.1)`;g.fillRect(Math.random()*1024,Math.random()*1024,2,2)}
+   g.strokeStyle='rgba(40,40,40,.35)';g.lineWidth=2;for(let x=0;x<1024;x+=128){g.beginPath();g.moveTo(x,0);g.lineTo(x,1024);g.stroke();g.beginPath();g.moveTo(0,x);g.lineTo(1024,x);g.stroke()}
+   g.fillStyle='rgba(198,255,0,.55)';g.font='900 110px Arial Black,Arial';g.fillText('n0ise',90,960);for(let i=0;i<14;i++){g.fillStyle=`rgba(0,0,0,${.05+Math.random()*.08})`;g.beginPath();g.ellipse(Math.random()*1024,Math.random()*1024,20+Math.random()*60,10+Math.random()*30,Math.random()*3,0,7);g.fill()}}
+  const gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;gt.anisotropy=8;const concT=M(0xffffff,.92);concT.map=gt;
+  const gnd=new THREE.Mesh(new THREE.PlaneGeometry(PARK.w,PARK.d),concT);gnd.rotation.x=-PI/2;gnd.receiveShadow=true;park.add(gnd);
+  bx(PARK.w+.8,.9,PARK.d+.8,dark,0,-.46,0).castShadow=false;
+  // bowl: raised block with a round dish, steel coping ring
+  field(BOWL.x-BOWL.half,BOWL.x+BOWL.half,BOWL.z-BOWL.half,BOWL.z+BOWL.half,72,72,(x,z)=>{const r=Math.hypot(x-BOWL.x,z-BOWL.z);return r<BOWL.R?dishH(r):BOWL.H},conc);
+  [[0,-1],[0,1],[-1,0],[1,0]].forEach(([sx,sz])=>bx(sx?.06:BOWL.half*2,BOWL.H,sz?.06:BOWL.half*2,conc2,BOWL.x+sx*BOWL.half,BOWL.H/2,BOWL.z+sz*BOWL.half));
+  {const c=new THREE.Mesh(new THREE.TorusGeometry(BOWL.R,.09,8,72),steel);c.rotation.x=PI/2;c.position.set(BOWL.x,BOWL.H,BOWL.z);c.castShadow=true;park.add(c)}
+  // quarter pipes with coping
+  for(const q of QP){field(q.x0,q.x1,q.z0,q.z1,40,8,(x,z)=>qpH(q,x,z),ply);const cx=q.dir>0?q.x0+((q.x1-q.x0)-q.R):q.x1-((q.x1-q.x0)-q.R);
+    const c=mesh(new THREE.CylinderGeometry(.09,.09,q.z1-q.z0,10),steel);c.rotation.x=PI/2;c.position.set(cx,q.H,(q.z0+q.z1)/2);
+    bx(.06,q.H,q.z1-q.z0,ply2,q.dir>0?q.x0:q.x1,q.H/2,(q.z0+q.z1)/2);[q.z0,q.z1].forEach(z=>{const sg=new THREE.Shape();sg.moveTo(0,0);for(let i=0;i<=24;i++){const x=q.x0+(q.x1-q.x0)*i/24;sg.lineTo(x,qpH(q,x,(q.z0+q.z1)/2)||0)}sg.lineTo(q.x1,0);const g=new THREE.ShapeGeometry(sg);const o=mesh(g,ply2);o.position.z=z;o.material=ply2;o.material.side=THREE.DoubleSide})}
+  for(const b of BOXES){bx(b.x1-b.x0,b.h,b.z1-b.z0,b.name==='funbox'?ply:conc2,(b.x0+b.x1)/2,b.h/2,(b.z0+b.z1)/2);
+    [[b.x0,b.z0,b.x1,b.z0],[b.x0,b.z1,b.x1,b.z1]].forEach(([a,c,d])=>{const o=mesh(new THREE.BoxGeometry(d-a+.05,.06,.08),steel);o.position.set((a+d)/2,b.h,c)})}
+  for(const r of RAMPS)field(r.x0,r.x1,r.z0,r.z1,16,4,(x,z)=>rampH(r,Math.min(r.x1-1e-3,Math.max(r.x0+1e-3,x)),Math.min(r.z1-1e-3,Math.max(r.z0+1e-3,z))),r.kick?ply:paint);
+  for(const r of RAILS_P){const [a,b]=r.pts,l=Math.hypot(b[0]-a[0],b[1]-a[1]);const t=mesh(new THREE.CylinderGeometry(.07,.07,l,10),steel);t.rotation.z=PI/2;t.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);t.position.set((a[0]+b[0])/2,a[2],(a[1]+b[1])/2);
+    for(const k of[.05,.95])bx(.12,a[2],.12,steel,a[0]+(b[0]-a[0])*k,a[2]/2,a[1]+(b[1]-a[1])*k)}
+  [[0,-PARK.d/2-.15,PARK.w,.3],[0,PARK.d/2+.15,PARK.w,.3],[-PARK.w/2-.15,0,.3,PARK.d],[PARK.w/2+.15,0,.3,PARK.d]].forEach(([x,z,w,d])=>bx(w,.4,d,conc2,x,.2,z));
+  bx(.12,3.4,.12,steel,-12.5,1.7,8.5);const lampM=new THREE.Mesh(new THREE.SphereGeometry(.25,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color(0xffd9a0).multiplyScalar(2.5)}));lampM.position.set(-12.5,3.5,8.5);park.add(lampM);
+  bx(.3,1.6,.3,M(0x5a3a22),12.5,.8,8);{const f=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,1),M(0x2f6a3a,.9));f.position.set(12.5,2.6,8);f.castShadow=true;park.add(f)}
+  /* ---------- room features (absolute units in root) ---------- */
+  {const pl=bx(PLANK.x1-PLANK.x0+.6,.35,PLANK.z1-PLANK.z0,ply,0,0,0,root);const L=Math.hypot(PLANK.x1-PLANK.x0,T.y),a=Math.atan2(T.y,PLANK.x1-PLANK.x0);pl.geometry=new THREE.BoxGeometry(L+.4,.35,PLANK.z1-PLANK.z0);pl.rotation.z=a;pl.position.set((PLANK.x0+PLANK.x1)/2,T.y/2-.18,(PLANK.z0+PLANK.z1)/2)}
+  field(FQP.x0,FQP.x1,FQP.z0,FQP.z1,10,30,(x,z)=>SURF[3].f(x,z),ply,root);
+  {const c=mesh(new THREE.CylinderGeometry(.09,.09,FQP.x1-FQP.x0,10),steel,root);c.rotation.z=PI/2;c.position.set((FQP.x0+FQP.x1)/2,FQP.H,FQP.z0+(FQP.z1-FQP.z0-FQP.R))}
+  [FQP.x0,FQP.x1].forEach(x=>{const sg=new THREE.Shape();sg.moveTo(FQP.z0,0);for(let i=0;i<=24;i++){const z=FQP.z0+(FQP.z1-FQP.z0)*i/24;sg.lineTo(z,SURF[3].f((FQP.x0+FQP.x1)/2,Math.min(FQP.z1-1e-3,z))||0)}sg.lineTo(FQP.z1,0);const o=mesh(new THREE.ShapeGeometry(sg),ply2,root);o.material.side=THREE.DoubleSide;o.rotation.y=-PI/2;o.position.x=x});
+  field(KICK.x0,KICK.x1,KICK.z0,KICK.z1,10,2,(x,z)=>SURF[4].f(Math.min(KICK.x1-1e-3,Math.max(KICK.x0+1e-3,x)),Math.min(KICK.z1-1e-3,Math.max(KICK.z0+1e-3,z))),ply,root);
+  // books stacked into a ledge
+  {const cols=[0x7a1f24,0x1f3a5a,0xd8cfb8,0x2a2a2a];for(let i=0;i<3;i++){const b=bx(BOOKS.x1-BOOKS.x0-i*.6,BOOKS.h/3,BOOKS.z1-BOOKS.z0-i*.2,M(cols[i],.7),(BOOKS.x0+BOOKS.x1)/2+i*.2,BOOKS.h/6+i*BOOKS.h/3,(BOOKS.z0+BOOKS.z1)/2,root);b.rotation.y=(i-1)*.01}}
+  {const r=RAILS.find(r=>r.name==='floor rail'),[a,b]=r.pts;const t=mesh(new THREE.CylinderGeometry(.08,.08,b[0]-a[0],10),steel,root);t.rotation.z=PI/2;t.position.set((a[0]+b[0])/2,a[2],a[1]);for(const k of[.06,.94])bx(.12,a[2],.12,steel,a[0]+(b[0]-a[0])*k,a[2]/2,a[1],root)}
+  const roomBits=root.children.filter(o=>o!==park);
+  // collectable letters
+  const letters=LETTERS.map(([ch,x,z,y])=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#c6ff00';g.font='900 110px Arial Black,Arial';g.textAlign='center';g.fillText(ch,64,104);
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));m.scale.setScalar(2.2);m.position.set(x,y,z);m.visible=false;root.add(m);return {ch,m,got:false}});
+  /* ---------- skater ---------- */
+  const sk=new THREE.Group();root.add(sk);const lean=new THREE.Group();sk.add(lean);const deck=new THREE.Group();lean.add(deck);
+  {const sh=new THREE.Shape(),L=1.05,Wd=.3;sh.moveTo(-L+Wd,-Wd);sh.lineTo(L-Wd,-Wd);sh.absarc(L-Wd,0,Wd,-PI/2,PI/2);sh.lineTo(-L+Wd,Wd);sh.absarc(-L+Wd,0,Wd,PI/2,PI*1.5);
+   const g=new THREE.ExtrudeGeometry(sh,{depth:.08,bevelEnabled:false,curveSegments:10});g.rotateX(PI/2);g.translate(0,.42,0);
+   const d=mesh(g,[M(0x141414,.95),M(0xe8e0d0,.55)],deck);d.position.y=0;
+   const tm=M(0xb8bcc4,.35,.9);for(const sx of[-.62,.62]){bx(.14,.12,.5,tm,sx,.3,0,deck);for(const sz of[-.27,.27]){const w=mesh(new THREE.CylinderGeometry(.15,.15,.13,14),M(0xf2ecd8,.5),deck);w.rotation.x=PI/2;w.position.set(sx,.17,sz)}}}
+  const body=new THREE.Group();lean.add(body);body.position.y=.5;
+  const skin=M(0xc89a7a,.7),hood=M(0x1d1f26,.85),pants=M(0x6b6455,.9),shoe=M(0xf4f1ea,.6),cap=M(0xc6ff00,.6);
+  const limb=(len,th,m)=>{const g=new THREE.Group();const o=mesh(new THREE.BoxGeometry(th,len,th),m,g);o.position.y=-len/2;return g};
+  const hips=new THREE.Group();hips.position.y=.82;body.add(hips);
+  const legs=[0,1].map(i=>{const th=limb(.42,.2,pants),sh_=limb(.42,.18,pants);th.position.set(i?.38:-.38,0,0);sh_.position.y=-.42;th.add(sh_);const ft=bx(.34,.12,.2,shoe,.05,-.43,0,sh_);void ft;hips.add(th);return {th,sh:sh_}});
+  const torso=new THREE.Group();hips.add(torso);bx(.5,.62,.32,hood,0,.33,0,torso);
+  const head=new THREE.Group();head.position.y=.78;torso.add(head);mesh(new THREE.SphereGeometry(.2,14,12),skin,head);{const c=mesh(new THREE.SphereGeometry(.215,14,8,0,TAU,0,PI/2),cap,head);c.position.y=.03;const b=bx(.22,.03,.2,cap,.14,.05,0,head);void b}
+  const arms=[0,1].map(i=>{const u=limb(.32,.13,hood),f=limb(.3,.11,skin);u.position.set(0,.58,i?.24:-.24);f.position.y=-.32;u.add(f);torso.add(u);return {u,f}});
+  // sparks + dust
+  const SP=80,spPos=new Float32Array(SP*3),spV=new Float32Array(SP*3),spL=new Float32Array(SP);
+  const spG=new THREE.BufferGeometry();spG.setAttribute('position',new THREE.BufferAttribute(spPos,3));const sparks=new THREE.Points(spG,new THREE.PointsMaterial({color:0xffc060,size:.1,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));sparks.frustumCulled=false;root.add(sparks);let spN=0;
+  const emit=(x,y,z,k=1)=>{const i=spN++%SP;spPos.set([x,y,z],i*3);spV.set([(Math.random()-.5)*4*k,Math.random()*3.5*k,(Math.random()-.5)*4*k],i*3);spL[i]=.3+Math.random()*.2};
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));shadow.rotation.x=-PI/2;shadow.scale.set(1.3,.5,1);root.add(shadow);
+  /* ---------- state ---------- */
+  const P={x:0,y:0,z:0,h:0,vh:0,sp:0,vy:0,air:false,crouch:0,charge:0,jumpHeld:false,airT:0,flip:null,flipT:0,grab:null,grabT:0,spin:0,spinV:0,manual:null,grind:null,bail:0,fakie:false,pitch:0,roll:0,vert:false,slopeVy:0,landT:0,snap:0,bal:0,push:0,ground:0,mode:'park',coasting:0};
+  const combo={list:[],base:0,mult:0,open:false,end:0};let score=0,best=0;
+  const say=(text,big)=>onTrick&&onTrick(text,big);
+  function add(name,pts){combo.open=true;const last=combo.list[combo.list.length-1];if(last&&last.n===name)last.k++;else combo.list.push({n:name,k:1});combo.base+=pts;combo.mult++;combo.end=0;pushCombo()}
+  const comboText=()=>combo.list.map(t=>t.n+(t.k>1?' ×'+t.k:'')).join(' + ');
+  function pushCombo(){onCombo&&onCombo({text:comboText(),base:Math.round(combo.base),mult:combo.mult,score,bal:P.grind||P.manual?P.bal:null})}
+  function bank(){if(!combo.open)return;const pts=Math.round(combo.base*Math.max(1,combo.mult));score+=pts;best=Math.max(best,pts);say(`${comboText()}`,`+${pts.toLocaleString()}`);combo.list=[];combo.base=0;combo.mult=0;combo.open=false;onCombo&&onCombo({text:'',base:0,mult:0,score,bal:null})}
+  function bail(why){if(P.bail>0)return;P.bail=1.4;combo.list=[];combo.base=0;combo.mult=0;combo.open=false;P.grind=null;P.manual=null;P.flip=null;P.grab=null;P.sp*=.25;sfx&&sfx.bail&&sfx.bail();sfx&&sfx.grind&&sfx.grind(false);say(why||'bail','');onCombo&&onCombo({text:'',base:0,mult:0,score,bal:null});api.rumble&&api.rumble(.9,.35)}
+  /* ---------- level queries ---------- */
+  const STEP=.55;
+  function groundAt(x,z,y,step=STEP){let best=-1e9;for(const s of SURF){const h=s.f(x,z);if(h!=null&&h<=y+step&&h>best)best=h}return best}
+  function wallAt(x,z,y,ox,oz){for(const s of SURF){if(s.over){const h=s.f(x,z),h0=s.f(ox,oz);if(h!=null&&h0==null&&y<h-.25&&y>h-3)return true;continue}const h=s.f(x,z);if(h!=null&&h>y+STEP+.15&&!(s.f(ox,oz)!=null&&s.f(ox,oz)>y-STEP))return true}
+    for(const b of SOLIDS)if(x>b.x0-.4&&x<b.x1+.4&&z>b.z0-.4&&z<b.z1+.4&&y<b.h-.2&&y+1.8>0)return true;
+    // park blocks entered from the side
+    if(Math.abs(x-T.x)<PARK.w/2&&Math.abs(z-T.z)<PARK.d/2&&y>T.y-1){const lx=x-T.x,lz=z-T.z,ox_=ox-T.x,oz_=oz-T.z;
+      for(const b of BOXES)if(lx>b.x0&&lx<b.x1&&lz>b.z0&&lz<b.z1&&!(ox_>b.x0&&ox_<b.x1&&oz_>b.z0&&oz_<b.z1)&&y<T.y+b.h-.25&&!RAMPS.some(r=>rampH(r,ox_,oz_)!=null))return true;
+      const inB=(a,c)=>Math.abs(a-BOWL.x)<BOWL.half&&Math.abs(c-BOWL.z)<BOWL.half;if(inB(lx,lz)&&!inB(ox_,oz_)&&y<T.y+BOWL.H-.25&&!RAMPS.some(r=>rampH(r,ox_,oz_)!=null))return true}
+    return x<ROOM.x0||x>ROOM.x1||z<ROOM.z0||z>ROOM.z1}
+  const grad=(x,z,y)=>{const e=.12;const g0=groundAt(x,z,y,STEP+1.5);const f=(a,b)=>{const v=groundAt(a,b,g0,1.2);return v<-1e8?g0:v};return [(f(x+e,z)-f(x-e,z))/(2*e),(f(x,z+e)-f(x,z-e))/(2*e)]};
+  /* ---------- update ---------- */
+  let prevJump=false;
+  function update(dt,i){dt=Math.min(dt,.033);
+    if(P.bail>0){P.bail-=dt;P.sp*=Math.pow(.2,dt);P.x+=Math.cos(P.h)*P.sp*dt;P.z+=Math.sin(P.h)*P.sp*dt;if(P.air){P.vy-=G*dt;P.y+=P.vy*dt;const g=groundAt(P.x,P.z,P.y);if(P.y<=g){P.y=g;P.air=false;P.vy=0}}
+      if(P.bail<=0){P.air=false;P.crouch=0;P.flip=null;P.spin=0;P.y=groundAt(P.x,P.z,P.y+.5)}pose(dt);fx(dt);return}
+    const steer=clamp(i.steer||0,-1,1),jump=!!i.jump;
+    // jump: hold to crouch and charge, release to pop (a quick tap still pops)
+    if(jump&&!prevJump){P.jumpHeld=true;P.charge=0}
+    if(P.jumpHeld){P.charge=Math.min(.35,P.charge+dt);P.crouch=smooth(P.crouch,1,14,dt)}
+    const popNow=prevJump&&!jump&&P.jumpHeld;prevJump=jump;if(popNow)P.jumpHeld=false;
+    if(P.grind){grindStep(dt,i,popNow,steer);pose(dt);fx(dt);return}
+    if(!P.air){groundStep(dt,i,steer,popNow)}else airStep(dt,i,steer);
+    // letters
+    if(P.mode==='free')for(const L of letters){if(!L.got&&L.m.visible&&Math.hypot(P.x-L.m.position.x,P.y+1-L.m.position.y,P.z-L.m.position.z)<1.8){L.got=true;L.m.visible=false;sfx&&sfx.secret&&sfx.secret();const n=letters.filter(l=>l.got).length;onLetter&&onLetter(L.ch,n,letters.length);if(n===letters.length)onSecret&&onSecret('letters')}}
+    // floor to table in one go
+    if(P.mode==='free'&&P.y>T.y-.5&&P.fromFloor&&!P.air){P.fromFloor=false;onSecret&&onSecret('tabletop')}
+    if(P.y<1&&!P.air)P.fromFloor=true;
+    // combo ends a beat after landing unless you manual or keep going
+    if(combo.open&&!P.air&&!P.grind&&!P.manual){combo.end+=dt;if(combo.end>.5)bank()}
+    pose(dt);fx(dt)}
+  function groundStep(dt,i,steer,popNow){
+    const [gx,gz]=grad(P.x,P.z,P.y),ch=Math.cos(P.h),shh=Math.sin(P.h),along=gx*ch+gz*shh,side=-gx*shh+gz*ch;
+    // carving: turn rate falls off with speed, slight auto-straighten
+    const turn=steer*(2.9-Math.min(1.4,Math.abs(P.sp)*.09))*(P.manual?.6:1);P.h+=turn*dt;
+    if(i.push>0&&!P.manual){if(P.sp<MAXV){P.sp+=((MAXV-P.sp)*1.8+Math.max(0,along)*9)*dt*i.push;P.push+=dt*7}}
+    else if(i.push<0)P.sp=Math.max(0,P.sp-16*dt*-i.push);
+    else P.sp-=P.sp*.06*dt+Math.sign(P.sp)*.35*dt;
+    const th=Math.atan(along);P.sp+=-G*.6*Math.sin(th)*dt;P.sp=clamp(P.sp,-MAXV*.7,MAXV*1.6);
+    // rolling back down a ramp: switch to fakie
+    if(P.sp<-.4){P.h=wrap(P.h+PI);P.sp=-P.sp;P.fakie=!P.fakie}
+    P.pitch=smooth(P.pitch,th,20,dt);P.roll=smooth(P.roll,Math.atan(side),20,dt);
+    // vert: going up something close to vertical turns into an air that brings you back down
+    if(along>3.2&&P.sp>1){P.vSpeed=P.sp;launch(P.sp*Math.sin(th)*1.02,1.1,true);return}
+    if(popNow){const pw=8.2+P.charge*10;launch(pw+Math.max(0,P.sp*Math.sin(th))*.9,P.sp*Math.cos(th),false);P.charge=0;sfx&&sfx.pop&&sfx.pop();if(!P.vert)add(P.fakie?'nollie':'ollie',40);return}
+    P.crouch=P.jumpHeld?P.crouch:smooth(P.crouch,Math.max(0,.25-P.sp*.01),6,dt);
+    // manual: hold the manual input; keep balance by leaning back and forth
+    if(i.manual&&!P.manual&&P.sp>2){P.manual={t:0,nose:i.dir==='up'};P.bal=(Math.random()-.5)*.2;sfx&&sfx.click&&sfx.click()}
+    if(P.manual){if(!i.manual){if(P.manual.t>.3)add(P.manual.nose?'nose manual':'manual',Math.round(P.manual.t*80));P.manual=null}
+      else{P.manual.t+=dt;P.bal+=(P.bal*1.8+(Math.random()-.5)*1.2)*dt+(i.balance||0)*2.6*dt;combo.end=0;pushCombo();if(Math.abs(P.bal)>1){P.manual=null;bail('lost the manual')}}}
+    const hs=P.sp*Math.cos(th),nx=P.x+Math.cos(P.h)*hs*dt,nz=P.z+Math.sin(P.h)*hs*dt;
+    if(wallAt(nx,nz,P.y,P.x,P.z)){
+      // glance off walls instead of sticking: slide along whichever axis is free
+      if(!wallAt(nx,P.z,P.y,P.x,P.z)){P.x=nx;P.h=Math.atan2(0,Math.cos(P.h))||P.h}else if(!wallAt(P.x,nz,P.y,P.x,P.z)){P.z=nz}
+      if(P.sp>6){sfx&&sfx.bump&&sfx.bump();api.rumble&&api.rumble(.4,.1)}P.sp*=.55;P.h=wrap(P.h+PI*.08*(Math.random()<.5?-1:1))}
+    else{P.x=nx;P.z=nz}
+    const oy=P.y,g=groundAt(P.x,P.z,P.y,STEP+Math.abs(along)*hs*dt*1.6);
+    P.slopeVy=(g-oy)/Math.max(dt,1e-4);
+    if(oy-g>.12+Math.abs(hs)*dt*.5){ // rolled off an edge or a lip
+      P.air=true;P.airT=0;P.vy=Math.max(Math.min(P.lastSlopeVy||0,14),-2);P.vh=P.h;P.flip=null;P.grab=null;P.spin=0;P.vert=false;P.manual=null;P.y=oy;P.startY=oy;if(P.vy>2&&!P.fakie)add('air',30);return}
+    P.y=g;P.lastSlopeVy=P.slopeVy;P.vh=P.h}
+  function launch(vy,hs,vert){P.air=true;P.airT=0;P.vy=vy;P.vh=P.h;P.vert=vert;P.flip=null;P.grab=null;P.spin=0;P.spinV=0;P.manual=null;P.startY=P.y;P.crouch=.2;
+    if(vert){P.launchH=P.h;P.vh=wrap(P.h+PI);P.sp=hs}else P.sp=hs}
+  function airStep(dt,i,steer){
+    P.airT+=dt;
+    // tricks: a flip with a direction, or a held grab with a direction
+    if(i.flip&&!P.flip&&!P.grab&&P.airT<1.5){const f=FLIPS[i.dir||'none'];P.flip={name:f[0],sx:f[1],sy:f[2],pts:f[3],dur:f[4],t:0};sfx&&sfx.pop&&sfx.pop()}
+    if(P.flip&&P.flip.t<1){P.flip.t+=dt/P.flip.dur;if(P.flip.t>=1){P.flip.t=1;add(P.fakie?'fakie '+P.flip.name:P.flip.name,P.flip.pts);P.flip.done=1}}
+    if(i.grab&&!P.flip&&!P.grab){const g=GRABS[i.dir||'none'];P.grab={name:g[0],pts:g[1],t:0}}
+    if(P.grab){P.grab.t+=dt;if(!i.grab){if(P.grab.t>.2)add(P.grab.name,Math.round(P.grab.pts*(1+P.grab.t*2)));P.grab=null}}
+    // spin with steer (and the spin buttons)
+    const sv=(steer+(i.spin||0))*7.5;P.spinV=smooth(P.spinV,sv,10,dt);P.h=wrap(P.h+P.spinV*dt);P.spin+=P.spinV*dt;
+    // vert air: if you don't spin yourself, the board turns around to come back down the ramp
+    if(P.vert&&Math.abs(steer)+Math.abs(i.spin||0)<.1){P.h=wrap(P.h+wrap(P.vh-P.h)*Math.min(1,dt*3.2))}
+    P.pitch=smooth(P.pitch,0,6,dt);P.roll=smooth(P.roll,0,6,dt);
+    P.vy-=G*dt;const ny=P.y+P.vy*dt;
+    const hx=Math.cos(P.vh)*P.sp*dt,hz=Math.sin(P.vh)*P.sp*dt;let nx=P.x+(P.vert?-Math.cos(P.vh)*0:0)+hx,nz=P.z+hz;
+    if(P.vert){nx=P.x+Math.cos(P.vh)*P.sp*dt;nz=P.z+Math.sin(P.vh)*P.sp*dt}
+    if(wallAt(nx,nz,ny,P.x,P.z)&&!P.vert){P.sp*=.3;nx=P.x;nz=P.z}
+    P.x=nx;P.z=nz;
+    if(P.vy<4&&P.airT>.08&&tryGrind(i))return;
+    const g=groundAt(P.x,P.z,P.y,.3);
+    if(ny<=g&&P.vy<=0){P.y=g;land(i)}else P.y=ny}
+  function land(i){
+    const fall=-P.vy,dh=wrap(P.h-P.vh),ad=Math.abs(dh);
+    if(P.flip&&!P.flip.done&&P.flip.t>=.7){P.flip.t=1;add(P.fakie?'fakie '+P.flip.name:P.flip.name,Math.round(P.flip.pts*.8))}
+    const flipping=P.flip&&P.flip.t<.7,grabbing=!!P.grab;
+    if(flipping){bail('landed on the board');P.air=false;P.vy=0;return}
+    if(ad>.85&&ad<PI-.85){bail('sideways');P.air=false;P.vy=0;return}
+    const sw=ad>=PI-.85;
+    // count spins in 180s
+    const turns=Math.round(Math.abs(P.spin)/PI);if(turns>=1&&!P.vert)add((sw?(P.fakie?'':'fakie '):'')+(turns*180)+(P.spin>0?' fs':' bs'),turns*120);
+    if(P.vert){const t=Math.round(Math.abs(wrap(P.h-P.launchH))/PI)*180;add(t>=360?`${t} on vert`:'vert air',Math.round(60+P.airT*140))}
+    if(grabbing){add(P.grab.name,Math.round(P.grab.pts*(1+P.grab.t*2)));P.grab=null}
+    if(sw&&!P.vert)P.fakie=!P.fakie;
+    P.h=P.vert?P.h:(sw?wrap(P.vh+PI):P.vh);if(sw&&!P.vert)P.h=P.vh,P.fakie=P.fakie;
+    // convert the fall into speed down the slope you landed on
+    const [gx,gz]=grad(P.x,P.z,P.y),gm=Math.hypot(gx,gz);
+    if(P.vert){P.h=wrap(P.launchH+PI);P.sp=Math.min(MAXV*1.5,Math.max(P.vSpeed*.92,fall))}else if(gm>.4){const dx=-gx/gm,dz=-gz/gm;P.h=Math.atan2(dz,dx);P.sp=Math.max(P.sp,Math.min(MAXV*1.5,fall*.95))}
+    P.air=false;P.vy=0;P.vert=false;P.flip=null;P.spin=0;P.spinV=0;P.crouch=Math.min(1,.4+fall*.04);P.landT=.25;
+    if(fall>20)add('big drop',Math.round(fall*8));
+    combo.end=0;sfx&&sfx.land&&sfx.land();api.rumble&&api.rumble(Math.min(1,.2+fall*.03),.12);
+    if(i.manual&&P.sp>2){P.manual={t:0,nose:i.dir==='up'};P.bal=0}}
+  /* ---------- grinds ---------- */
+  function tryGrind(i){
+    for(const r of RAILS){const n=r.pts.length,m=r.closed?n:n-1;
+      for(let k=0;k<m;k++){const a=r.pts[k],b=r.pts[(k+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz;if(!l2)continue;
+        const t=clamp(((P.x-a[0])*dx+(P.z-a[1])*dz)/l2,0,1),cx=a[0]+dx*t,cz=a[1]+dz*t,hy=a[2]+(b[2]-a[2])*t;
+        const d=Math.hypot(P.x-cx,P.z-cz);if(d>.75||P.y<hy-.5||P.y>hy+.9)continue;
+        if(!r.closed&&(t<=0&&k===0||t>=1&&k===m-1))continue;
+        const ang=Math.atan2(dz,dx),diff=Math.abs(wrap(ang-P.vh)),al=Math.min(diff,PI-diff);
+        let type;if(al<.75)type=i.dir==='up'?'nosegrind':i.dir==='down'?'5-0':i.dir==='left'?'crooked':i.dir==='right'?'smith':'50-50';else if(al>1.05)type=i.dir==='up'?'noseslide':i.dir==='down'?'tailslide':'boardslide';else continue;
+        const dir=diff<PI/2?1:-1;const slide=al>1.05;
+        P.grind={r,k,t,dir,type,slide,time:0,name:r.name};P.air=false;P.vy=0;P.snap=1;P.sx=P.x;P.sy=P.y;P.sz=P.z;P.flip=null;P.grab=null;P.spin=0;P.spinV=0;P.vert=false;
+        P.sp=Math.max(P.sp,slide?5:6);P.bal=(Math.random()-.5)*.3;sfx&&sfx.land&&sfx.land();sfx&&sfx.grind&&sfx.grind(true);api.rumble&&api.rumble(.5,.08);
+        for(let q=0;q<10;q++)emit(cx,hy+.1,cz,1.4);return true}}
+    return false}
+  function grindStep(dt,i,popNow,steer){const g=P.grind,r=g.r,n=r.pts.length,m=r.closed?n:n-1;
+    let a=r.pts[g.k],b=r.pts[(g.k+1)%n];let l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    g.t+=g.dir*P.sp*dt/l;g.time+=dt;P.sp=Math.max(4,P.sp-(g.slide?1.6:.8)*dt);
+    while(g.t>1||g.t<0){if(g.t>1){if(g.k<m-1||r.closed){g.k=(g.k+1)%m;g.t=(g.t-1)*l;a=r.pts[g.k];b=r.pts[(g.k+1)%n];l=Math.hypot(b[0]-a[0],b[1]-a[1]);g.t/=l}else{exitGrind(false);return}}
+      else{if(g.k>0||r.closed){g.k=(g.k-1+m)%m;a=r.pts[g.k];b=r.pts[(g.k+1)%n];const pl=l;l=Math.hypot(b[0]-a[0],b[1]-a[1]);g.t=1+g.t*pl/l}else{exitGrind(false);return}}}
+    const x=a[0]+(b[0]-a[0])*g.t,z=a[1]+(b[1]-a[1])*g.t,y=a[2]+(b[2]-a[2])*g.t;
+    const ang=Math.atan2(b[1]-a[1],b[0]-a[0])+(g.dir<0?PI:0);P.vh=ang;P.h=g.slide?wrap(ang+PI/2):ang;
+    P.snap=Math.max(0,P.snap-dt*9);const k=1-P.snap*P.snap;P.x=P.sx+(x-P.sx)*k;P.z=P.sz+(z-P.sz)*k;P.y=P.sy+(y-P.sy)*k;if(P.snap<=0){P.x=x;P.z=z;P.y=y}
+    // balance: drift away from centre, steer to correct
+    P.bal+=(P.bal*1.5+(Math.random()-.5)*1.1)*dt+steer*2.4*dt;pushCombo();
+    if(Math.random()<.7)emit(x+(Math.random()-.5)*.3,y+.08,z+(Math.random()-.5)*.3);
+    P.pitch=smooth(P.pitch,Math.atan2(b[2]-a[2],l)*g.dir,10,dt);P.roll=0;P.crouch=smooth(P.crouch,.55,8,dt);
+    if(Math.abs(P.bal)>1){exitGrind(false,true);return}
+    if(popNow){exitGrind(true)}}
+  function exitGrind(jump,fell){const g=P.grind;P.grind=null;sfx&&sfx.grind&&sfx.grind(false);
+    const name=(g.name==='bowl coping'||g.name==='coping'?'coping ':g.name==='table edge'?'table ':'')+g.type;
+    add(name,Math.round(80+g.time*220));if(g.name==='bowl coping'&&g.time>2.5)onSecret&&onSecret('bowl');
+    P.air=true;P.airT=.05;P.vy=jump?8.2:fell?.5:2.2;P.startY=P.y;P.vert=false;P.spin=0;P.spinV=0;P.flip=null;P.grab=null;
+    if(fell){const s=P.bal>0?1:-1;P.vh=wrap(P.vh+s*.9);P.sp*=.6}P.h=P.vh;if(jump){sfx&&sfx.pop&&sfx.pop()}}
+  /* ---------- look ---------- */
+  const q=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ');
   function pose(dt){
-    place();const c=P.crouch,air=P.air?1:0;
-    body.position.y=.5-c*.12+(P.manOn?.05:0);
-    legL.rotation.z=c*.5;legR.rotation.z=c*.5;torso.rotation.z=-c*.15+(P.manOn?-.1:0)+(P.grind?.1:0);
-    const sw=Math.sin(P.push)*(P.sp<MAXV*.9?1:0)*(1-air)*(P.push>0?1:0);
-    armL.rotation.x=.35+air*.5;armR.rotation.x=-.35-air*.5;armL.rotation.z=.15;armR.rotation.z=.15;
-    legR.rotation.x=0;sw&&(legR.rotation.z=.4+Math.max(0,sw)*.6);
-    P.lean+=((-clamp(P.sp*.04,0,.35)*Math.sign(0))-P.lean)*.1;
-    sk.rotation.z=P.manOn?clamp(P.man*.12+.25,.25,.7):(P.air?clamp(P.vy*.015,-.2,.2):0);
-    deck.rotation.set(0,0,0);
-    if(P.flip>0)deck.rotation.x=P.flip*2*PI;if(P.shove>0)deck.rotation.y=P.shove*PI;
-    deck.position.y=P.flip>0||P.shove>0?.1*Math.sin((P.flip||P.shove)*PI):0;
-  }
-  function tryGrindNow(){}
-  api.update=update;api.heightAt=heightAt;
-  api.cameraTarget=(out)=>{root.updateMatrixWorld(true);return sk.getWorldPosition(out)};
-  api.worldHeading=()=>{fwd.set(Math.cos(P.h),0,Math.sin(P.h));return fwd};
-  api.light=pl;scene.add(pl);
-  place();
+    sk.position.set(P.x,P.y,P.z);sk.rotation.set(0,-P.h,0);
+    lean.rotation.set(P.roll*.9,0,P.pitch*.95,'YXZ');
+    const c=P.crouch,air=P.air?1:0,t=performance.now()/1000;
+    // legs bend with crouch, push kicks with the back foot
+    const pushing=!P.air&&!P.grind&&!P.manual&&P.sp<MAXV*.95&&P.push>0&&(P.lastPush=(P.lastPush||0)+dt)<.4;
+    legs.forEach((L,k)=>{const bend=.15+c*1.1;L.th.rotation.z=bend*(k?1:-1)*.5;L.sh.rotation.z=-bend*(k?1:-1)*.9;L.th.rotation.x=0});
+    hips.position.y=.82-c*.28;body.rotation.y=PI/2*0;
+    torso.rotation.z=-c*.25+(P.manual?(P.manual.nose?.35:-.25)+P.bal*.3:0)+(P.grind?P.bal*.35:0);torso.rotation.x=P.grind?P.bal*.2:0;
+    arms.forEach((A,k)=>{const s=k?1:-1;A.u.rotation.x=s*(.35+air*.7+(P.grind||P.manual?1.1:0)+Math.abs(P.bal)*.6);A.u.rotation.z=.2;A.f.rotation.z=-.3});
+    if(P.grab){const s=P.grab.name==='melon'||P.grab.name==='tailgrab'?-1:1;arms[1].u.rotation.z=-1.2*s;arms[1].u.rotation.x=.2;hips.position.y=.62;legs.forEach(L=>{L.th.rotation.z*=1.6;L.sh.rotation.z*=1.4})}
+    body.position.y=.5+(P.air?.15:0);
+    deck.rotation.set(0,0,0);deck.position.y=0;
+    if(P.flip){const f=P.flip.t,ease=1-Math.pow(1-f,2);deck.rotation.x=P.flip.sx*ease*TAU;deck.rotation.y=P.flip.sy*ease*TAU;deck.position.y=Math.sin(f*PI)*.55;body.position.y+=Math.sin(f*PI)*.25}
+    if(P.grind&&P.grind.slide)deck.rotation.y=PI/2;
+    if(P.manual)lean.rotation.z+=P.manual.nose?-.22:.22;
+    if(P.bail>0){const k=1-P.bail/1.4;body.rotation.z=-Math.min(1.3,k*5);body.position.y=.5-Math.min(.6,k*2);deck.position.x=Math.min(2.5,k*6);deck.rotation.z=k*3}else{body.rotation.z=0;deck.position.x=0;deck.rotation.z=0}
+    const g=groundAt(P.x,P.z,P.y+.1,.2);shadow.position.set(P.x,(g>-1e8?g:P.y)+.03,P.z);shadow.rotation.z=-P.h;const hgt=Math.max(0,P.y-g);shadow.material.opacity=.35/(1+hgt*.3);
+    if(P.landT>0)P.landT-=dt}
+  function fx(dt){for(let k=0;k<SP;k++){if(spL[k]>0){spL[k]-=dt;spV[k*3+1]-=12*dt;spPos[k*3]+=spV[k*3]*dt;spPos[k*3+1]+=spV[k*3+1]*dt;spPos[k*3+2]+=spV[k*3+2]*dt;if(spL[k]<=0)spPos[k*3+1]=-500}else spPos[k*3+1]=-500}spG.attributes.position.needsUpdate=true;
+    sfx&&sfx.roll&&sfx.roll(P.air||P.bail>0?0:Math.min(1,Math.abs(P.sp)/MAXV),!!P.grind);
+    const t=performance.now()/1000;letters.forEach((L,i)=>{if(L.m.visible){L.m.position.y+=Math.sin(t*2+i)*.004;L.m.material.rotation=Math.sin(t+i)*.2}})}
+  /* ---------- api ---------- */
+  const api={root,sk,P,park,
+    get score(){return score},get best(){return best},
+    reset(mode){mode=mode||P.mode;P.mode=mode;Object.assign(P,{h:mode==='free'?-PI/2:0,vh:0,sp:0,vy:0,air:false,flip:null,grab:null,grind:null,manual:null,bail:0,spin:0,fakie:false,crouch:0,charge:0,jumpHeld:false,vert:false,pitch:0,roll:0});
+      if(mode==='free'){P.x=U(.2);P.z=U(-.4);P.y=0;P.h=0}else{P.x=T.x-6;P.z=T.z+1.5;P.y=T.y}prevJump=false;
+      letters.forEach(L=>L.m.visible=mode==='free'&&!L.got);roomBits.forEach(o=>o.visible=true);combo.list=[];combo.base=0;combo.mult=0;combo.open=false;sfx&&sfx.grind&&sfx.grind(false);pose(0)},
+    update,
+    cameraTarget(out){root.updateMatrixWorld(true);return sk.getWorldPosition(out)},
+    // the camera follows the direction of travel; on vert it stays outside the ramp
+    camHeading(){return P.air&&P.vert?P.launchH+PI:P.grind?P.vh:P.air?P.vh:P.h},
+    get speed(){return P.sp},get inAir(){return P.air},get grinding(){return !!P.grind},
+    letters:()=>letters.filter(l=>l.got).map(l=>l.ch),
+    light:null};
+  const pl=new THREE.PointLight(0xffd9a0,.03,.9,2);pl.position.set(U(2.15)*S-.56,.652+.16,.1+.38);api.light=pl;scene.add(pl);
+  api.reset('park');
   return api;
 }
 export {S as DIORAMA_SCALE};

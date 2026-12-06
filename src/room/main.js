@@ -9,6 +9,8 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {createExtras,SECRETS} from './extras.js';
 import {createAudio,STATIONS} from './audio.js';
 import {createTV} from './tv.js';
+import {createGhost} from './ghost.js';
+import {READS} from './reads.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {buildWorld,drawPoster,WIN} from './world.js';
 import {createSky,localHour} from './sky.js';
@@ -73,8 +75,13 @@ function resetPosters(){posters.forEach(p=>{drawPoster(p.i,p.canvas.getContext('
 posters.forEach((p,i)=>{let s=null;try{s=localStorage.getItem('n0ise-room-poster-'+i)}catch(e){}if(s)setPoster(i,s)});
 /* ---------- skate park ---------- */
 const score=$('score');let scoreT=0;
-const skate=createSkate(scene,{table:W.table,mobile,sfx,onTrick:(t,pts,total)=>{score.innerHTML=`${t}${pts?` +${pts}`:''}<small>score ${total}</small>`;score.style.opacity=1;scoreT=2.2}});
-W.table.traverse(o=>{o.userData.action='park'});W.interactive.push(W.table);
+let ghost=null;
+const skate=createSkate(scene,{table:W.table,mobile,sfx,
+ onTrick:(t,big)=>{score.innerHTML=`${t}${big?`<b>${big}</b>`:''}<small>score ${skate.score.toLocaleString()}</small>`;score.style.opacity=1;scoreT=big?2.6:1.6;if(big&&ghost)ghost.react(big?'colour':'warning');if(!big&&ghost)ghost.react('undo')},
+ onCombo:c=>{$('combo').innerHTML=c.text?`${c.text}<b>${c.base.toLocaleString()} × ${c.mult}</b>`:'';const m=$('bal');m.style.opacity=c.bal==null?0:1;if(c.bal!=null)m.firstElementChild.style.left=(50+Math.max(-1,Math.min(1,c.bal))*46)+'%'},
+ onLetter:(ch,n,t)=>{toast(`${ch} · ${n}/${t} letters`);$('letters').textContent=skate.letters().join(' ')},
+ onSecret:k=>ex.secret(k)});
+W.table.traverse(o=>{o.userData.action='park'});W.interactive.push(W.table);skate.park.traverse(o=>{o.userData.action='park'});W.interactive.push(skate.park);
 skate.light.position.set(2.15-.56,.652+.16,.1+.38);
 /* ---------- spray ---------- */
 const spray=createSpray({paintCv:W.paintCv,paintTex:W.paintTex,paint:W.paint,camera,dom:canvas,panel:$('sprayPanel'),sfx,scene});
@@ -103,7 +110,7 @@ function tween(to,dur,done){tw={fp:camPos.clone(),fl:camLook.clone(),ff:camera.f
 function setState(s){state=s;document.body.dataset.s=s;['btnWall','btnPark','btnRoom2'].forEach(()=>{});$('dock').querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s))}
 function goView(name,dur=1.3){if(state==='site'||state==='booting'||state==='zoom'||state==='leaving'||state==='skate'||state==='inspect')return;closePanels();spray.active=false;
  if(name==='window')setBlinds(true);tween(VIEWS[name](),dur);setState(name);hint();
- if(name==='wall'){spray.active=true;$('sprayPanel').classList.add('on')}if(name==='tv')$('tvPanel').classList.add('on')}
+ if(name==='wall'){ghost.nudge('paint');spray.active=true;$('sprayPanel').classList.add('on')}if(name==='tv')$('tvPanel').classList.add('on')}
 const FREE={room:1,window:1,tv:1};
 const HINTS={room:'click the <b>monitor</b> · pick things up · open things · find what\'s hidden',wall:'drag on the bricks to <b>spray</b> · hold still and it runs',park:'tap <b>play</b> to drop in and skate',window:'the street, three floors down · click the <b>glass</b> to go back',tv:'paste a link · the TV plays it',inspect:'drag to turn it · scroll to bring it closer',skate:''};
 const hint=()=>{$('hint').innerHTML=HINTS[state]||''};
@@ -117,45 +124,54 @@ function enterMonitor(){if(state!=='room')return;
 function showSite(){setState('site');screenUI.show();tw=null}
 function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>tween(VIEWS.room(),1.5,()=>{setState('room');hint()}))}
 /* skate mode */
-const SKI={steer:0,push:0,ollie:false,flip:false,shove:false,manual:false};const keys=new Set();let latchF=0,latchS=0,ollieEdge=false,gpPrev={};
-function enterSkate(){if(state!=='park')return;skate.reset();closePanels();spray.active=false;setState('skate');camera.near=.008;camera.updateProjectionMatrix();$('touch').classList.toggle('on',mobile||matchMedia('(pointer:coarse)').matches);$('skx').style.display='block';$('hint').innerHTML=mobile?'':'<b>W/S</b> push·brake · <b>A/D</b> steer · <b>Space</b> ollie · <b>F</b> kickflip · <b>G</b> shove-it · hold <b>M</b> manual · ollie into rails and ledges to grind · <b>R</b> reset';
- skateCam.init=true;score.innerHTML='drop in<small>score 0</small>';score.style.opacity=1;scoreT=3;fovT=60}
-function exitSkate(){if(state!=='skate')return;$('touch').classList.remove('on');$('skx').style.display='none';camera.near=.02;camera.updateProjectionMatrix();setState('park');tween(VIEWS.park(),1,()=>{});hint();sfx.roll&&sfx.roll(0,0);sfx.grind(false);score.style.opacity=0}
+const SKI={steer:0,push:0,jump:false,flip:false,grab:false,manual:false,dir:'none',spin:0,balance:0};const keys=new Set();let flipEdge=false,gpPrev=[];
+function enterSkate(mode='park'){if(state!=='park'&&!(mode==='free'&&FREE[state]))return;skate.reset(mode);skateMode=mode;ghost.follow(skate.sk);ghost.nudge('skate');$('letters').textContent=mode==='free'?skate.letters().join(' '):'';closePanels();spray.active=false;setState('skate');camera.near=.008;camera.updateProjectionMatrix();$('touch').classList.toggle('on',mobile||matchMedia('(pointer:coarse)').matches);$('skx').style.display='block';$('hint').innerHTML=mobile?'':'<b>W</b> push · <b>A/D</b> steer · hold <b>Space</b>, release to ollie · <b>J</b>+arrow flip · hold <b>K</b>+arrow grab · hold <b>Shift</b> manual · <b>Q/E</b> spin · land on rails to grind · <b>R</b> reset · controller works too';
+ skateCam.init=true;score.innerHTML=(mode==='free'?'free skate · find N 0 I S E':'drop in')+'<small>score 0</small>';score.style.opacity=1;scoreT=3;fovT=60}
+function exitSkate(){if(state!=='skate')return;ghost.follow(null);$('touch').classList.remove('on');$('skx').style.display='none';camera.near=.02;camera.updateProjectionMatrix();setState(skateMode==='free'?'room':'park');tween(skateMode==='free'?VIEWS.room():VIEWS.park(),1,()=>{});$('combo').innerHTML='';$('bal').style.opacity=0;$('letters').textContent='';hint();sfx.roll&&sfx.roll(0,0);sfx.grind(false);score.style.opacity=0}
 const skateCam={pos:new THREE.Vector3(),look:new THREE.Vector3(),h:0,init:true},sp=new THREE.Vector3();
-function skateCamUpdate(dt){skate.cameraTarget(sp);const P=skate.P,hh=P.h;skateCam.h=skateCam.init?hh:skateCam.h+((a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a})(hh-skateCam.h))*Math.min(1,dt*3);
- const fx=Math.cos(skateCam.h),fz=Math.sin(skateCam.h),back=.26,up=.11;const tp=new THREE.Vector3(sp.x-fx*back,sp.y+up+Math.max(0,P.y)*.0,sp.z-fz*back),tl=new THREE.Vector3(sp.x+fx*.06,sp.y+.035,sp.z+fz*.06);
- if(skateCam.init){camPos.copy(tp);camLook.copy(tl);skateCam.init=false}else{const r=1-Math.exp(-dt*6);camPos.lerp(tp,r);camLook.lerp(tl,r)}
- camPos.y=Math.max(camPos.y,.67)}
+let skateMode='park';
+function skateCamUpdate(dt){skate.cameraTarget(sp);const hh=skate.camHeading(),wr=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
+ skateCam.h=skateCam.init?hh:skateCam.h+wr(hh-skateCam.h)*Math.min(1,dt*(skate.inAir?1.6:3.2));
+ const v=Math.min(1,skate.speed/13),fx=Math.cos(skateCam.h),fz=Math.sin(skateCam.h),back=.24+v*.07,up=.1+(skate.inAir?.02:0);
+ const tp=new THREE.Vector3(sp.x-fx*back,sp.y+up,sp.z-fz*back),tl=new THREE.Vector3(sp.x+fx*(.05+v*.05),sp.y+.03,sp.z+fz*(.05+v*.05));
+ if(skateCam.init){camPos.copy(tp);camLook.copy(tl);skateCam.init=false}else{camPos.lerp(tp,1-Math.exp(-dt*7));camLook.lerp(tl,1-Math.exp(-dt*12))}
+ camPos.y=Math.max(camPos.y,.02);camPos.x=Math.max(-2.9,Math.min(2.9,camPos.x));camPos.z=Math.max(-2.42,Math.min(1.9,camPos.z));fovT=58+v*12}
 function readInput(dt){
- const k=c=>keys.has(c);let steer=(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0),push=(k('KeyW')||k('ArrowUp')?1:0)-(k('KeyS')||k('ArrowDown')?1:0),manual=k('KeyM')||k('ShiftLeft')||k('ShiftRight');
- if(touch.on){steer=touch.x;push=touch.y<-.3?1:touch.y>.35?-1:0}
- manual=manual||touch.manual;
- const gp=(navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected):null);let gOllie=false;
- if(gp){const ax=gp.axes[0]||0,ay=gp.axes[1]||0;if(Math.abs(ax)>.15)steer=ax;if(ay<-.4)push=1;else if(ay>.4)push=-1;if(gp.buttons[12]?.pressed)push=1;if(gp.buttons[13]?.pressed)push=-1;if(gp.buttons[14]?.pressed)steer=-1;if(gp.buttons[15]?.pressed)steer=1;
-  const b=i=>!!gp.buttons[i]?.pressed;if(b(0)&&!gpPrev[0])gOllie=true;if(b(2)&&!gpPrev[2]){gOllie=true;latchF=.3}if(b(1)&&!gpPrev[1]){gOllie=true;latchS=.3}if(b(3)&&!gpPrev[3])skate.reset();manual=manual||b(4)||b(5)||b(6)||b(7);if(b(9)&&!gpPrev[9])exitSkate();gpPrev=gp.buttons.map(x=>x.pressed)}
- latchF=Math.max(0,latchF-dt);latchS=Math.max(0,latchS-dt);
- SKI.steer=steer;SKI.push=push;SKI.manual=manual;SKI.flip=latchF>0;SKI.shove=latchS>0;SKI.ollie=ollieEdge||gOllie;ollieEdge=false}
+ const k=c=>keys.has(c);const L=k('KeyA')||k('ArrowLeft'),R=k('KeyD')||k('ArrowRight'),Up=k('KeyW')||k('ArrowUp'),Dn=k('KeyS')||k('ArrowDown');
+ let steer=(R?1:0)-(L?1:0),push=(Up?1:0)-(Dn?1:0),jump=k('Space'),grab=k('KeyK'),manual=k('ShiftLeft')||k('ShiftRight')||k('KeyL'),spin=(k('KeyE')?1:0)-(k('KeyQ')?1:0),flip=flipEdge;flipEdge=false;
+ let dir=Up?'up':Dn?'down':L?'left':R?'right':'none';
+ if(touch.on){steer=touch.x;push=touch.y<-.3?1:touch.y>.35?-1:0;dir=touch.y<-.5?'up':touch.y>.5?'down':touch.x<-.5?'left':touch.x>.5?'right':'none'}
+ jump=jump||touch.jump;grab=grab||touch.grab;manual=manual||touch.manual;if(touch.flip){flip=true;touch.flip=false}if(touch.push)push=1;
+ const gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected):null;
+ if(gp){const b=i=>!!gp.buttons[i]?.pressed,v=i=>gp.buttons[i]?.value||0,ax=gp.axes[0]||0,ay=gp.axes[1]||0;
+  if(Math.abs(ax)>.12)steer=Math.sign(ax)*(Math.abs(ax)-.12)/.88;if(b(14))steer=-1;if(b(15))steer=1;
+  const sd=Math.hypot(ax,ay)>.5?(Math.abs(ay)>Math.abs(ax)?(ay<0?'up':'down'):(ax<0?'left':'right')):b(12)?'up':b(13)?'down':b(14)?'left':b(15)?'right':'none';if(sd!=='none')dir=sd;
+  if(v(7)>.1||b(12)||ay<-.6)push=Math.max(v(7),b(12)||ay<-.6?1:0);if(v(6)>.3||b(13)&&!b(1))push=-Math.max(v(6),.6);
+  jump=jump||b(0);grab=grab||b(1);manual=manual||b(3);if(b(2)&&!gpPrev[2])flip=true;spin+=(b(5)?1:0)-(b(4)?1:0);
+  if(b(8)&&!gpPrev[8])skate.reset();if(b(9)&&!gpPrev[9])exitSkate();gpPrev=gp.buttons.map(x=>x.pressed);
+  skate.rumble=(s,d)=>{try{gp.vibrationActuator&&gp.vibrationActuator.playEffect('dual-rumble',{duration:d*1000,strongMagnitude:s,weakMagnitude:s*.6})}catch(e){}}}
+ Object.assign(SKI,{steer,push,jump,flip,grab,manual,dir,spin,balance:steer})}
 addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('input,textarea'))return;
  if(e.code==='Escape'){if(state==='site')leaveSite();else if(state==='skate')exitSkate();else if(state==='inspect')putDown();else if(panelOpen())closePanels();else if(state==='wall'||state==='park'||state==='window'||state==='tv')goView('room');return}
  if(state==='room'&&e.code==='Enter')enterMonitor();
  if(state==='skate'){if(e.repeat){if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();return}keys.add(e.code);
-  if(e.code==='Space')ollieEdge=true;if(e.code==='KeyF'){ollieEdge=true;latchF=.3}if(e.code==='KeyG'){ollieEdge=true;latchS=.3}if(e.code==='KeyR')skate.reset();
+  if(e.code==='KeyJ'||e.code==='KeyF')flipEdge=true;if(e.code==='KeyR')skate.reset();
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()}});
+addEventListener('gamepadconnected',()=>toast('Controller connected. A ollie · X flip · B grab · Y manual · LB/RB spin · RT push'));
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 /* touch controls */
-const touch={on:false,x:0,y:0,manual:false,id:null};
+const touch={on:false,x:0,y:0,manual:false,jump:false,grab:false,flip:false,push:false};
 {const st=$('stick'),kn=st.firstElementChild;const set=e=>{const r=st.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}touch.x=Math.abs(dx)<.12?0:dx;touch.y=dy;kn.style.transform=`translate(${dx*40}px,${dy*40}px)`};
  st.addEventListener('pointerdown',e=>{touch.on=true;st.setPointerCapture(e.pointerId);set(e)});st.addEventListener('pointermove',e=>{if(touch.on)set(e)});
  const up=()=>{touch.on=false;touch.x=touch.y=0;kn.style.transform=''};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
- $('aOllie').addEventListener('pointerdown',()=>ollieEdge=true);$('aFlip').addEventListener('pointerdown',()=>{ollieEdge=true;latchF=.3});$('aShove').addEventListener('pointerdown',()=>{ollieEdge=true;latchS=.3});
- const m=$('aMan');m.addEventListener('pointerdown',()=>touch.manual=true);['pointerup','pointercancel','pointerleave'].forEach(n=>m.addEventListener(n,()=>touch.manual=false));
- $('aPush').addEventListener('pointerdown',()=>{touch.on=true;touch.y=-1;touch.x=0});$('aPush').addEventListener('pointerup',()=>{touch.on=false;touch.y=0})}
+ const hold=(id,key)=>{const b=$(id);b.addEventListener('pointerdown',e=>{touch[key]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel'].forEach(n=>b.addEventListener(n,()=>touch[key]=false))};
+ hold('aOllie','jump');hold('aShove','grab');hold('aMan','manual');hold('aPush','push');$('aFlip').addEventListener('pointerdown',()=>touch.flip=true)}
 /* ---------- picking ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),tip=$('tip'),file=$('file');let hover=null,downAt=null,posterIdx=0,lampOn=true;
 function pick(e){ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);const h=ray.intersectObjects(W.interactive,true)[0];return h?h.object.userData:null}
 const LABEL={monitor:()=>power?'enter n0ise':'power on',lamp:()=>lampOn?'lamp off':'lamp on',poster:()=>'swap poster art',wall:()=>'spray the wall',park:()=>'skate park',
  item:u=>'pick up · '+(ex.info(u.item)||{}).name,drawer:()=>'open drawer',keyboard:()=>'lift keyboard',switch:()=>ex.ceilOn?'ceiling light off':'ceiling light on',uv:()=>'blacklight',blinds:()=>blindsUp?'lower blinds':'raise blinds',
- window:()=>state==='window'?'back to the room':'look outside',tv:()=>'TV',radio:()=>'boombox',lava:()=>'lava lamp'};
+ window:()=>state==='window'?'back to the room':'look outside',ghost:()=>'N0BODY',ball:()=>'throw',fairy:()=>'fairy lights',clamp:()=>'park lamp',tv:()=>'TV',radio:()=>'boombox',lava:()=>'lava lamp'};
 const canHover=()=>state==='room'||state==='park'||state==='wall'||state==='window'||state==='tv';
 canvas.addEventListener('pointermove',e=>{if(FREE[state]){nx=e.clientX/innerWidth*2-1;ny=e.clientY/innerHeight*2-1}
  if(state==='inspect'&&dragging){ex.rotateBy(e.clientX-dragging[0],e.clientY-dragging[1]);dragging=[e.clientX,e.clientY];return}
@@ -183,18 +199,32 @@ canvas.addEventListener('pointerup',e=>{dragging=null;if(!downAt||Math.hypot(e.c
  else if(a==='window')goView('window');
  else if(a==='tv')goView('tv');
  else if(a==='radio')toggle('radioPanel');
- else if(a==='lava')ex.lavaClick()});
+ else if(a==='lava')ex.lavaClick();
+ else if(a==='ghost')ghost.poke();
+ else if(a==='ball')ex.throwBall();
+ else if(a==='fairy')ex.toggleFairy();
+ else if(a==='clamp')ex.toggleClamp()});
 file.addEventListener('change',()=>{const f=file.files[0];if(!f)return;const r=new FileReader();r.onload=()=>setPoster(posterIdx,r.result,true);r.readAsDataURL(f)});
 /* ---------- extras: pick up, inspect, secrets ---------- */
 const toastEl=$('toast');let toastT=0;function toast(m){if(!m)return;toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600)}
 const ex=createExtras({scene,camera,dom:canvas,W,sfx,toast,onUse(kind,v){
   if(kind==='spray'){spray.sel(v);toast('Colour loaded. Go paint.');putDown(()=>goView('wall'))}
   else if(kind==='skate'){putDown(()=>{goView('park',1);setTimeout(()=>state==='park'&&enterSkate(),1100)})}
-  else if(kind==='tape'){putDown();playStation({id:'tape',name:'noise floor mix',sub:'the tape from the drawer',gen:'tape'})}}});
+  else if(kind==='tape'){putDown();playStation({id:'tape',name:'noise floor mix',sub:'the tape from the drawer',gen:'tape'})}
+  else if(kind==='record'){putDown();playStation({id:'rec'+v.v,name:v.name,sub:'vinyl',gen:'lofi',v:v.v});if(v.v===5)ex.secret('bside');ghost&&ghost.say(v.v===5?'…you played it.':'Good one.')}
+  else if(kind==='radio'){putDown(()=>toggle('radioPanel'))}
+  else if(kind==='read'){putDown();openRead(v)}}});
+ghost=createGhost({scene,camera,interactive:W.interactive,toast,onCaught:()=>ex.secret('ghost')});
+/* reader */
+let readDoc=null,readPage=0;
+function openRead(id){readDoc=READS[id];readPage=0;renderRead();$('reader').classList.add('on');ghost.react('select')}
+function renderRead(){const d=readDoc;$('rdTitle').textContent=d.title;$('rdBody').innerHTML=d.pages[readPage];$('rdNum').textContent=`${readPage+1} / ${d.pages.length}`;$('rdPrev').disabled=readPage===0;$('rdNext').textContent=readPage===d.pages.length-1?'Close':'Next';
+ if(readPage===d.pages.length-1&&d.secret)ex.secret(d.secret)}
+$('rdPrev').onclick=()=>{if(readPage>0){readPage--;renderRead();sfx.click()}};$('rdNext').onclick=()=>{if(readPage<readDoc.pages.length-1){readPage++;renderRead();sfx.click()}else $('reader').classList.remove('on')};$('rdX').onclick=()=>$('reader').classList.remove('on');
 const updSecrets=()=>{$('secrets').textContent=`secrets ${ex.found()}/${ex.total}`};updSecrets();
 const _secret=ex.secret;ex.secret=k=>{_secret(k);updSecrets()};
 let afterDrop=null,prevState='room';
-function inspect(obj){const info=ex.pickUp(obj);if(!info)return;updSecrets();prevState=state;setState('inspect');tip.style.display='none';closePanels();
+function inspect(obj){const info=ex.pickUp(obj);if(!info)return;ghost&&ghost.nudge('pick');updSecrets();prevState=state;setState('inspect');tip.style.display='none';closePanels();
  $('insName').textContent=info.name;$('insDesc').textContent=info.desc||'';const ub=$('insUse');ub.hidden=!info.use;if(info.use)ub.textContent=info.use.label;$('inspect').classList.add('on');$('inspect')._info=info;hint()}
 function putDown(cb){if(state!=='inspect'){cb&&cb();return}afterDrop=cb||null;ex.putDown();$('inspect').classList.remove('on')}
 ex.onDrop=()=>{setState(prevState);hint();const c=afterDrop;afterDrop=null;c&&c()};
@@ -229,6 +259,7 @@ $('dock').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  const v=b.dataset.v;if(state==='inspect')putDown();if(v){goView(state===v?'room':v);return}
  if(b.id==='bRadio'){toggle('radioPanel');return}
  if(b.id==='bRoom')goView('room');if(b.id==='bSpray'){if(state!=='wall')goView('wall');spray.active=true;toggle('sprayPanel');if(!$('sprayPanel').classList.contains('on'))spray.active=false}
+ if(b.id==='bFree'){if(state!=='room')goView('room',.6);setTimeout(()=>{if(FREE[state])enterSkate('free')},state==='room'?0:700);return}
  if(b.id==='bPlay'){if(state==='park')enterSkate();else{goView('park',1);setTimeout(()=>state==='park'&&enterSkate(),1100)}}if(b.id==='bTime')toggle('time')});
 $('sprayPanel').addEventListener('click',e=>{if(e.target.id==='spOk'){spray.active=false;closePanels()}});
 const setMute=m=>{muted=m;room.setMuted(m);if(master)master.gain.value=muted?0:.6;$('mute').textContent=muted?'sound off':'sound on'};$('mute').onclick=()=>setMute(!muted);
@@ -238,7 +269,7 @@ $('crtTop').onclick=()=>{screenUI.setCRT(!screenUI.crtOn);$('crtTop').textConten
 let manualHour=qs.has('hour')?+qs.get('hour'):null;const slider=$('hourS'),live=$('hourLive'),lab=$('hourL');
 const fmt=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*60)).padStart(2,'0');
 function applyHour(h){sky.setHour(h);renderer.toneMappingExposure=sky.exposure;lab.textContent=fmt(h)+(manualHour==null?' (your time)':' (preview)');slider.value=h;
- scene.environmentIntensity=.45+.85*sky.day;ex.setDust(sky.day);room.update({day:sky.day});W.glow.intensity=power?W.glow.intensity:0;envDirty=true}
+ scene.environmentIntensity=.45+.85*sky.day;ex.nightLights(sky.nightk||0);ex.setDust(sky.day);room.update({day:sky.day});W.glow.intensity=power?W.glow.intensity:0;envDirty=true}
 // image-based light captured from the room itself (so reflections and bounce match the time of day)
 let envDirty=true,envT=0,envRT=null;function refreshEnv(){envDirty=false;const was=[tv.group.visible];W.mon.visible=true;
  const rt=pmrem.fromScene(scene,.03,.05,1200,{position:new THREE.Vector3(0,1.35,-.8)});if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture;void was}
@@ -276,7 +307,7 @@ function frame(){
  W.blobs.forEach(b=>{const u=b.userData;b.position.set(Math.sin(t*.6+u.ph)*.012,.12+(Math.sin(t*u.sp+u.ph)*.5+.5)*.13,Math.cos(t*.5+u.ph)*.01);b.scale.y=1+Math.sin(t*1.3+u.ph)*.25});W.lavaL.intensity=.8+Math.sin(t*1.7)*.15;
  if(power){powerT+=dt;if(t-lastScr>1/20){drawScreen(W.scrC.getContext('2d'),640,480,powerT);lastScr=t}W.glow.intensity=(powerT<.4?powerT*.2:state==='site'?.03:.12)+Math.sin(t*90)*.004}
  hourT+=dt;if(hourT>1&&manualHour==null){hourT=0;applyHour(localHour())}
- sky.tick(t,dt);spray.tick(dt);ex.tick(dt,t);grade.uniforms.t.value=t%10;
+ sky.tick(t,dt);spray.tick(dt);ex.tick(dt,t);ghost.tick(dt,t,{night:(sky.nightk||0)>.5,state});grade.uniforms.t.value=t%10;
  blindsK+=((blindsUp?1:0)-blindsK)*Math.min(1,dt*3);W.blinds.scale.y=1-blindsK*.88;W.blinds.children.forEach((c,i)=>{c.rotation.x=.25+blindsK*.6});room.update({blinds:.3+.7*blindsK,power:power&&state!=='site'});
  if(partyT>0){partyT-=dt;const k=Math.sin(t*14)>0;W.spot.intensity=k?14:0;W.lavaL.color.setHSL((t*.5)%1,1,.5);if(partyT<=0){W.spot.intensity=lampOn?9:0}}
  envT+=dt;if(envDirty&&envT>1.2&&state!=='site'){envT=0;refreshEnv()}

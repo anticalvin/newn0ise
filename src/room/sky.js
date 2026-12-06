@@ -91,6 +91,14 @@ export function createSky(scene,{center,mobile}){
   const movers=[0,1,2,3].map(i=>{const c=mkCar(carCols[(i*2+1)%6]);const dir=i%2?1:-1;c.userData={dir,sp:8+r()*6,x:-80+r()*160,lane:dir>0?-7.6:-10.4};c.rotation.y=dir>0?0:Math.PI;
     [[2.15,.55],[2.15,-.55]].forEach(([x,z])=>{const s=new THREE.Sprite(hlM);s.position.set(x,.7,z);s.scale.setScalar(.9);c.add(s)});
     [[-2.15,.6],[-2.15,-.6]].forEach(([x,z])=>{const s=new THREE.Sprite(tlM);s.position.set(x,.75,z);s.scale.setScalar(.5);c.add(s)});g.add(c);return c});
+  // people on the pavements, some walking dogs
+  const peds=[];{const coats=[0x2a2a30,0x6a2a2a,0x2a4a6a,0xc8b89a,0x3a5a3a,0x8a6a2a,0x111111,0xb04a6a],skinC=[0xe0b08a,0x8a5a3a,0xc89a7a,0x5a3a2a,0xf0c8a0];
+   for(let i=0;i<18;i++){const p=new THREE.Group();const coat=std({color:coats[i%coats.length],roughness:.85}),leg=std({color:0x22242a,roughness:.9});
+    const b=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.62,4,8),coat);b.position.y=1.15;p.add(b);const hd=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),std({color:skinC[i%skinC.length],roughness:.7}));hd.position.y=1.68;p.add(hd);
+    const L=[0,1].map(k=>{const l=new THREE.Group();l.position.set(0,.85,k?.1:-.1);const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.85,.12),leg);m.position.y=-.42;l.add(m);p.add(l);return l});
+    if(i%4===0){const d=new THREE.Mesh(new THREE.BoxGeometry(.6,.3,.22),std({color:[0x8a6a4a,0x222,0xe8e0d0][i%3],roughness:.9}));d.position.set(.9,.35,.25);p.add(d)}
+    if(i%5===1){const u=new THREE.Mesh(new THREE.ConeGeometry(.55,.25,12),std({color:0x111,roughness:.5}));u.position.y=2.1;p.add(u)}
+    p.traverse(m=>{if(m.isMesh)m.castShadow=true});const dir=i%2?1:-1;p.userData={dir,sp:1.1+r()*.6,x:-70+r()*140,z:i%2?-2.6-r()*1.2:-14.2-r()*1.2,L,ph:r()*6};p.rotation.y=dir>0?0:Math.PI;g.add(p);peds.push(p)}}
   // birds by day (a few V shapes drifting), planes blink at night
   const plane=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0xff4040,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));plane.scale.setScalar(1.5);g.add(plane);
   scene.fog=new THREE.FogExp2(0x9fb4cc,.0042);
@@ -117,9 +125,9 @@ export function createSky(scene,{center,mobile}){
     su.cloudCoverage.value=.38+.1*Math.sin(hr*.7);
     sunL.position.copy(center).add(L(az,Math.max(5,el),14));sunL.intensity=3.2*sm(0,12,el);
     sunL.color.set(0xfff1d8).lerp(C(0xff8840),duskk);
-    moonL.position.copy(center).add(L(maz,Math.max(10,mel),14));moonL.intensity=.55*sm(-2,10,mel)*(1-dayk);
-    hemi.color.copy(night.hem).lerp(day.hem,dayk).lerp(dusk.hem,duskk*.6);hemi.groundColor.set(0x0c0a08).lerp(C(0x6a5a4a),dayk);hemi.intensity=.3+.8*dayk;
-    spill.color.set(0x7f95d8).lerp(C(0xcfe2ff),dayk).lerp(C(0xffa070),duskk*.7);spill.intensity=.35+2.2*dayk;
+    moonL.position.copy(center).add(L(maz,Math.max(10,mel),14));moonL.intensity=(.35+.9*sm(-2,10,mel))*(1-dayk);
+    hemi.color.copy(night.hem).lerp(day.hem,dayk).lerp(dusk.hem,duskk*.6);hemi.groundColor.set(0x0c0a08).lerp(C(0x6a5a4a),dayk);hemi.intensity=.42+.68*dayk;
+    spill.color.set(0x7f95d8).lerp(C(0xcfe2ff),dayk).lerp(C(0xffa070),duskk*.7);spill.intensity=.6+2*dayk;
     const nightk=1-sm(-6,6,el);
     blds.forEach((m,i)=>m.emissiveIntensity=nightk*1.15);farL.opacity=nightk;farM.color.set(0x8a96a8).lerp(C(0x0b0e16),nightk);
     headM.emissiveIntensity=nightk*6;glowM.opacity=nightk;poolM.opacity=nightk*.55;hlM.opacity=.15+nightk*.85;tlM.opacity=.2+nightk*.8;
@@ -131,6 +139,7 @@ export function createSky(scene,{center,mobile}){
   let pt=0;
   out.tick=(t,dt=.016)=>{su.time.value=t;
     movers.forEach(c=>{const u=c.userData;u.x+=u.dir*u.sp*dt;if(u.x>90)u.x=-90;if(u.x<-90)u.x=90;c.position.set(u.x,STREET,u.lane)});
+    peds.forEach(p=>{const u=p.userData;u.x+=u.dir*u.sp*dt;if(u.x>75)u.x=-75;if(u.x<-75)u.x=75;u.ph+=dt*u.sp*3.6;p.position.set(u.x,STREET+.18+Math.abs(Math.sin(u.ph))*.04,u.z);u.L[0].rotation.z=Math.sin(u.ph)*.5;u.L[1].rotation.z=-Math.sin(u.ph)*.5});
     pt+=dt;const a=(pt*.012)%1;plane.position.set(-200+a*400,80+Math.sin(a*6)*4,-180);plane.material.opacity=(Math.sin(t*6)>.6?1:0)*out.nightk};
   setHour(localHour());
   return out;
