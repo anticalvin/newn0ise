@@ -9,7 +9,7 @@ const HAND=/hand|wrist/i, FOOT=/foot|ankle/i, HIPS=/^(mixamorig[:_]?)?(hips|pelv
 
 export function createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById,bump,toast,markDirty}){
   const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
-  const R={on:false,o:null,bones:[],handles:[],lines:null,drag:null,undo:[],redo:[],hover:null,sel:null,pinFeet:true,onChange:null};
+  const R={on:false,o:null,bones:[],handles:[],lines:null,drag:null,undo:[],redo:[],hover:null,sel:null,pinFeet:true,detail:false,onChange:null};
   const grp=new THREE.Group();grp.renderOrder=999;overlay.add(grp);grp.visible=false;
   const geo=new THREE.SphereGeometry(1,16,12);
   const MAT={j:new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.85}),
@@ -34,14 +34,6 @@ export function createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById
     bone.quaternion.copy(pw.invert().multiply(q.multiply(w)));bone.updateMatrixWorld(true);
   }
   function fwdOf(){const q=R.o.holder.getWorldQuaternion(Q());return V().set(0,0,1).applyQuaternion(q);}
-  function chain(end){ // find shoulder/hip (top) and elbow/knee (mid), skipping twist segments in between
-    if(end.userData._ch)return end.userData._ch;const up=[];let b=end.parent;
-    while(b&&b.isBone&&up.length<6&&!(up.length>=2&&STOP.test(b.name))){up.push(b);b=b.parent;}
-    let ch=[null,null];if(up.length>=2){const top=up[up.length-1];let mid=null;
-      for(let i=up.length-2;i>=0;i--){if(BEND.test(up[i].name)){mid=up[i];break;}}
-      if(!mid)for(let i=up.length-2;i>=0;i--){if(LEG.test(up[i].name)&&!/up/i.test(up[i].name)){mid=up[i];break;}}
-      if(!mid)mid=up[up.length===2?0:Math.floor((up.length-1)/2)];ch=[top,mid];}
-    return end.userData._ch=ch;}
   function twoBone(end,T){ // end = hand/foot; mid = elbow/knee; top = shoulder/hip
     const [top,mid]=chain(end);if(!mid||!top)return false;
     const A=wp(top),B=wp(mid),C=wp(end),a=A.distanceTo(B),b=B.distanceTo(C);if(a<1e-6||b<1e-6)return false;
@@ -79,14 +71,29 @@ export function createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById
     exit(true);R.o=o;R.on=true;R.undo=[];R.redo=[];R.sel=null;
     o.holder.traverse(n=>{if(n.isSkinnedMesh)n.frustumCulled=false;});
     R.bones=bonesOf(o);R.bones.forEach(b=>{if(!b.userData.rest)b.userData.rest=[b.quaternion.toArray(),b.position.toArray()];});
-    R.handles=R.bones.filter(b=>!FINGER.test(b.name)).filter(b=>isBoneParent(b)||kids(b).length).map(b=>{
-      const t=typeOf(b),m=new THREE.Mesh(geo,t==='fk'?MAT.j:t==='root'?MAT.h:MAT.e);m.renderOrder=1000;m.userData.bone=b;m.userData.t=t;grp.add(m);return m;});
-    const pairs=R.handles.filter(h=>isBoneParent(h.userData.bone)&&R.handles.some(k=>k.userData.bone===h.userData.bone.parent));
-    const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pairs.length*6),3));
-    R.lines=new THREE.LineSegments(lg,lineMat);R.lines.renderOrder=999;R.lines.userData.pairs=pairs;grp.add(R.lines);
-    if(tc&&tc.object)tc.detach();grp.visible=true;canvas.style.cursor='default';tick();bump();
+    build();if(tc&&tc.object)tc.detach();grp.visible=true;canvas.style.cursor='default';tick();bump();
     return true;
   }
+  /* Which joints get a handle. A full character rig has 160+ bones (face, tongue, fingers, toes, twist segments); showing them all buries the hands and
+     the face under dots and the click lands on a knuckle. By default only the body joints a person poses with are shown; "Fingers and face" shows the rest. */
+  function shown(){
+    const B=R.bones,ends=B.filter(b=>typeOf(b)==='ik'),keep=new Set(),twist=new Set(),head=B.find(b=>/^(mixamorig[:_]?)?head$/i.test(b.name))||B.find(b=>/head/i.test(b.name)&&!/end|top/i.test(b.name));
+    for(const e of ends){const [top,mid]=chain(e);keep.add(e);if(top)keep.add(top);if(mid)keep.add(mid);if(top&&mid){let b=e.parent;while(b&&b!==top){if(b!==mid)twist.add(b);b=b.parent;}}}
+    const under=(b,set)=>{let p=b.parent;while(p&&p.isBone){if(set.has(p))return true;p=p.parent;}return false;},endSet=new Set(ends),headSet=new Set(head?[head]:[]);
+    return B.filter(b=>{if(!(isBoneParent(b)||kids(b).length))return false;if(keep.has(b))return true;
+      if(R.detail)return !/_end|end$|nub|pole|target/i.test(b.name);
+      if(FINGER.test(b.name)||twist.has(b)||under(b,endSet)||under(b,headSet))return false;
+      return !/breast|tongue|jaw|teeth|eye|lid|brow|cheek|lip|oris|levator|oculi|orbicularis|risorius|temporalis|special|metacarp|toe/i.test(b.name);});
+  }
+  function build(){
+    grp.children.slice().forEach(c=>{grp.remove(c);if(c.isLineSegments)c.geometry.dispose();});
+    R.handles=shown().map(b=>{const t=typeOf(b),m=new THREE.Mesh(geo,t==='fk'?MAT.j:t==='root'?MAT.h:MAT.e);m.renderOrder=1000;m.userData.bone=b;m.userData.t=t;grp.add(m);return m;});
+    const hb=new Map(R.handles.map(h=>[h.userData.bone,h])),pairs=[];
+    for(const h of R.handles){let p=h.userData.bone.parent;while(p&&p.isBone&&!hb.has(p))p=p.parent;if(p&&hb.has(p))pairs.push([h,hb.get(p)]);} /* hidden twist bones: link to the nearest shown ancestor */
+    const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(Math.max(1,pairs.length)*6),3));
+    R.lines=new THREE.LineSegments(lg,lineMat);R.lines.renderOrder=999;R.lines.userData.pairs=pairs;grp.add(R.lines);
+  }
+  function setDetail(v){R.detail=!!v;if(R.on){build();tick();bump();}}
   function exit(quiet){
     grp.children.slice().forEach(c=>{grp.remove(c);if(c.isLineSegments)c.geometry.dispose();});
     R.handles=[];R.lines=null;R.on=false;R.o=null;R.drag=null;R.hover=null;grp.visible=false;canvas.style.cursor='';if(!quiet)bump();
@@ -101,14 +108,14 @@ export function createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById
       const px=m.userData.bone===R.sel?9:m===R.hover?9:m.userData.t==='fk'?5.5:7.5;
       m.scale.setScalar(camera.isOrthographicCamera?px*(camera.top-camera.bottom)/h/camera.zoom:camera.position.distanceTo(m.position)*f*px);
       m.material=m.userData.bone===R.sel?MAT.s:m.userData.t==='fk'?MAT.j:m.userData.t==='root'?MAT.h:MAT.e;}
-    if(R.lines){const a=R.lines.geometry.attributes.position;R.lines.userData.pairs.forEach((m,i)=>{wp(m.userData.bone,tmp);a.setXYZ(i*2,tmp.x,tmp.y,tmp.z);wp(m.userData.bone.parent,tmp);a.setXYZ(i*2+1,tmp.x,tmp.y,tmp.z);});a.needsUpdate=true;R.lines.geometry.computeBoundingSphere();}
+    if(R.lines){const a=R.lines.geometry.attributes.position;R.lines.userData.pairs.forEach(([m,p],i)=>{a.setXYZ(i*2,m.position.x,m.position.y,m.position.z);a.setXYZ(i*2+1,p.position.x,p.position.y,p.position.z);});a.needsUpdate=true;R.lines.geometry.computeBoundingSphere();}
   }
 
   /* ---------- pointer ---------- */
   function setRay(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(ndc,camera);}
-  function pick(e){setRay(e);let best=null,bd=Infinity;const t=V(),cl=V();
-    for(const m of R.handles){const rad=m.scale.x*(e.pointerType==="touch"?3.2:1.9);ray.ray.closestPointToPoint(m.position,cl);const d=cl.distanceTo(m.position);
-      if(d<rad){const dc=cl.distanceTo(ray.ray.origin);if(dc<bd){bd=dc;best=m;}}}return best;}
+  function pick(e){setRay(e);let best=null,bs=Infinity;const cl=V();
+    for(const m of R.handles){const big=m.userData.t!=='fk',rad=m.scale.x*(e.pointerType==='touch'?3.2:2.2)*(big?1.35:1);ray.ray.closestPointToPoint(m.position,cl);const d=cl.distanceTo(m.position);
+      if(d<rad){const sc=d/rad-(big?.6:0)+cl.distanceTo(ray.ray.origin)*.02;if(sc<bs){bs=sc;best=m;}}}return best;} /* hands, feet and hips win over a nearby joint */
   function planeHit(e,P){setRay(e);const n=V();camera.getWorldDirection(n);const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,P);return ray.ray.intersectPlane(pl,V());}
   canvas.addEventListener('pointerdown',e=>{
     if(!R.on||e.button>0)return;const m=pick(e);if(!m)return;
@@ -165,9 +172,67 @@ export function createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById
   function loadPose(d){pushUndo();applyPose(R.o,d,{rest:true});changed();}
 
   const apply=fn=>{if(!R.o)return;pushUndo();fn(R.o.root||R.o.holder);R.o.holder.updateMatrixWorld(true);changed();};
-  return Object.assign(R,{apply,enter,exit,tick,canPose,undo,redo,flip,reset,chaos,savePose,loadPose,lib,
+  /* any preset on any rig: the pose is set up on a hidden mannequin, then every limb of this skeleton is aimed along the same directions */
+  function preset(name){if(!R.o||!MANNEQUIN_POSES[name])return false;pushUndo();const ok=retarget(THREE,R.o.holder,R.bones,name);R.o.holder.updateMatrixWorld(true);changed();return ok;}
+  return Object.assign(R,{apply,enter,exit,tick,canPose,undo,redo,flip,reset,chaos,savePose,loadPose,lib,preset,setDetail,
     deleteSaved:n=>{const l=lib();delete l[n];try{localStorage.setItem(LS,JSON.stringify(l));}catch(e){}},
     poseData,applyPose,twist,bonesOf,grp});
+}
+
+
+function chain(end){ // find shoulder/hip (top) and elbow/knee (mid), skipping twist segments in between
+  if(end.userData._ch)return end.userData._ch;const up=[];let b=end.parent;
+  while(b&&b.isBone&&up.length<6&&!(up.length>=2&&STOP.test(b.name))){up.push(b);b=b.parent;}
+  let ch=[null,null];if(up.length>=2){const top=up[up.length-1];let mid=null;
+    for(let i=up.length-2;i>=0;i--){if(BEND.test(up[i].name)){mid=up[i];break;}}
+    if(!mid)for(let i=up.length-2;i>=0;i--){if(LEG.test(up[i].name)&&!/up/i.test(up[i].name)){mid=up[i];break;}}
+    if(!mid)mid=up[up.length===2?0:Math.floor((up.length-1)/2)];ch=[top,mid];}
+  return end.userData._ch=ch;}
+const sideOf=n=>/left/i.test(n)||/[._-]l$/i.test(n)||/^l[._-]/i.test(n)||/[a-z0-9]L$/.test(n)?'L':/right/i.test(n)||/[._-]r$/i.test(n)||/^r[._-]/i.test(n)||/[a-z0-9]R$/.test(n)?'R':'';
+const depth=b=>{let d=0;while(b.parent&&b.parent.isBone){d++;b=b.parent;}return d;};
+/* canonical joints of any humanoid skeleton (MakeHuman, Mixamo, Unreal, Blender rigify-ish), found by name and by limb structure */
+export function rigJoints(bones){
+  const J={},top=(list)=>list.sort((a,b)=>depth(a)-depth(b))[0];
+  for(const s of ['L','R']){
+    const h=top(bones.filter(b=>HAND.test(b.name)&&!/fore/i.test(b.name)&&!FINGER.test(b.name)&&sideOf(b.name)===s)),f=top(bones.filter(b=>FOOT.test(b.name)&&sideOf(b.name)===s));
+    if(h){const [t,m]=chain(h);if(t&&m){J['upperarm.'+s]=t;J['forearm.'+s]=m;J['hand.'+s]=h;}}
+    if(f){const [t,m]=chain(f);if(t&&m){J['thigh.'+s]=t;J['shin.'+s]=m;J['foot.'+s]=f;}}}
+  J.hips=bones.find(b=>HIPS.test(b.name))||top(bones.filter(b=>!(b.parent&&b.parent.isBone)));
+  J.head=bones.find(b=>/^(mixamorig[:_]?)?head$/i.test(b.name))||top(bones.filter(b=>/head/i.test(b.name)&&!/end|top/i.test(b.name)));
+  if(J.head){let n=J.head.parent,neck=null;while(n&&n.isBone&&/neck/i.test(n.name)){neck=n;n=n.parent;}
+    if(neck){J.neck=neck;const ch=neck.parent;if(ch&&ch.isBone&&ch!==J.hips){J.chest=ch;let sp=ch;while(sp.parent&&sp.parent.isBone&&sp.parent!==J.hips)sp=sp.parent;if(sp!==ch&&sp.parent===J.hips)J.spine=sp;}}}
+  return J;
+}
+let MQ=null;
+const SEGS=[['spine','chest'],['chest','neck'],['neck','head'],['head','head_end'],...['L','R'].flatMap(s=>[['upperarm.'+s,'forearm.'+s],['forearm.'+s,'hand.'+s],['hand.'+s,'hand_end.'+s],['thigh.'+s,'shin.'+s],['shin.'+s,'foot.'+s],['foot.'+s,'toe_end.'+s]])];
+/* Pose `bones` (under holder) like the mannequin preset `name`: reset to rest, turn the hips, then aim every limb along the mannequin's directions (twist stays as rest). */
+export function retarget(THREE,holder,bones,name){
+  const p=MANNEQUIN_POSES[name];if(!p)return false;
+  if(!MQ){MQ=buildMannequin(THREE);}
+  mannequinPose(THREE,MQ,name);MQ.updateMatrixWorld(true);const mb={};MQ.traverse(n=>{if(n.isBone)mb[n.name]=n;});
+  const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),wp=(b,t=V())=>b.getWorldPosition(t);
+  bones.forEach(b=>{const r=b.userData.rest;if(r){b.quaternion.fromArray(r[0]);b.position.fromArray(r[1]);}});holder.updateMatrixWorld(true);
+  const J=rigJoints(bones);if(!J['upperarm.L']&&!J['thigh.L'])return false;
+  const Hq=holder.getWorldQuaternion(Q()),up=V().set(0,1,0).applyQuaternion(Hq);
+  /* terminal tips (head top, hand end, toes), in each bone's own frame at rest */
+  const tips={};const tipOf=(k,b)=>{let d;
+    if(k==='head')d=up.clone().multiplyScalar(.2);
+    else{const ks=b.children.filter(c=>c.isBone);if(ks.length){d=V();ks.forEach(c=>d.add(wp(c)));d.multiplyScalar(1/ks.length).sub(wp(b));}
+      if(!d||d.lengthSq()<1e-8){const pa=b.parent&&b.parent.isBone?wp(b).sub(wp(b.parent)):up.clone().negate();d=pa.normalize().multiplyScalar(.1);}}
+    return d.applyQuaternion(b.getWorldQuaternion(Q()).invert());};
+  for(const k of ['head','hand.L','hand.R','foot.L','foot.R'])if(J[k])tips[k]=tipOf(k,J[k]);
+  const aim=(bone,fromW,toW)=>{const P=wp(bone),a=fromW.clone().sub(P),c=toW.clone().sub(P);if(a.lengthSq()<1e-10||c.lengthSq()<1e-10)return;
+    const q=Q().setFromUnitVectors(a.normalize(),c.normalize()),w=bone.getWorldQuaternion(Q()),pw=bone.parent.getWorldQuaternion(Q());bone.quaternion.copy(pw.invert().multiply(q.multiply(w)));bone.updateMatrixWorld(true);};
+  /* hips: same turn as the mannequin's hips, then the height change scaled by leg length */
+  if(J.hips&&mb.hips){const d=Hq.clone().multiply(mb.hips.quaternion).multiply(Hq.clone().invert()),want=d.multiply(J.hips.getWorldQuaternion(Q()));
+    J.hips.quaternion.copy(J.hips.parent.getWorldQuaternion(Q()).invert().multiply(want));J.hips.updateMatrixWorld(true);
+    if(p.__hipsY&&J['thigh.L']&&J['shin.L']&&J['foot.L']){const leg=wp(J['thigh.L']).distanceTo(wp(J['shin.L']))+wp(J['shin.L']).distanceTo(wp(J['foot.L']));
+      const w=wp(J.hips).addScaledVector(up,p.__hipsY*leg/.85);J.hips.position.copy(J.hips.parent.worldToLocal(w));J.hips.updateMatrixWorld(true);}}
+  for(const [a,b] of SEGS){const tb=J[a],ma=mb[a],mc=mb[b];if(!tb||!ma||!mc)continue;
+    const dir=wp(mc).sub(wp(ma)).normalize().applyQuaternion(Hq);
+    const from=J[b]?wp(J[b]):tips[a]?wp(tb).add(tips[a].clone().applyQuaternion(tb.getWorldQuaternion(Q()))):null;if(!from)continue;
+    aim(tb,from,wp(tb).addScaledVector(dir,from.distanceTo(wp(tb))));}
+  holder.updateMatrixWorld(true);return true;
 }
 
 /* ---------- the mannequin: an artist's wooden figure, rigid segments on real bones ---------- */
