@@ -95,3 +95,6 @@ Checked 2026-11-28 against each package's own LICENSE and package.json.
 
 ## Design server (tools/design, optional, runs on your machine or host)
 No npm dependencies: MCP (JSON-RPC over HTTP and stdio), REST and the link routes are plain Node. The headless preview uses Playwright (Apache-2.0), resolved from `PLAYWRIGHT_MODULE` or `node_modules`; it is a tool for the server, not a dependency of the site. Image generation calls the OpenAI Images API (`gpt-image-1`, transparent PNG) with a server-side `OPENAI_API_KEY`, only when asked.
+
+## SDF modelling (src/sdf, original code)
+No dependency. The distance formulas for the primitives and the polynomial smooth minimum are public formulas by Inigo Quilez (https://iquilezles.org/articles/distfunctions/, https://iquilezles.org/articles/smin/); the code is written for n0ise. The surface-nets mesher follows the published algorithm (Gibson 1998; Mikola Lysenko's 0fps write-up). Credit only, nothing is copied.

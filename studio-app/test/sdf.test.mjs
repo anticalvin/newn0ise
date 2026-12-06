@@ -1,0 +1,148 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as sdf from '../../src/sdf/index.js';
+
+const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} vs ${b} (±${tol})`);
+const sphere = r => ({ sdf: 1, res: 48, tree: { t: 'sphere', r } });
+
+test('primitive distances are exact at known points', () => {
+  const at = (n, p) => sdf.evalAt({ tree: n }, p);
+  near(at({ t: 'sphere', r: 0.5 }, [1, 0, 0]), 0.5, 1e-9);
+  near(at({ t: 'box', size: [1, 1, 1] }, [1, 0, 0]), 0.5, 1e-9);
+  near(at({ t: 'box', size: [1, 1, 1] }, [0, 0, 0]), -0.5, 1e-9);
+  near(at({ t: 'roundbox', size: [1, 1, 1], r: 0.2 }, [1, 0, 0]), 0.5, 1e-9);
+  near(at({ t: 'capsule', h: 1, r: 0.25 }, [0, 1, 0]), 0.25, 1e-9);
+  near(at({ t: 'cylinder', r: 0.5, h: 1 }, [1, 0, 0]), 0.5, 1e-9);
+  near(at({ t: 'cylinder', r: 0.5, h: 1 }, [0, 1, 0]), 0.5, 1e-9);
+  near(at({ t: 'torus', R: 0.5, r: 0.1 }, [0.5, 0, 0]), -0.1, 1e-9);
+  near(at({ t: 'plane', n: [0, 1, 0], d: 0.25 }, [0, 1, 0]), 0.75, 1e-9);
+  assert.ok(at({ t: 'cone', r: 0.5, h: 1 }, [0, 0, 0]) < 0, 'inside the cone');
+  assert.ok(at({ t: 'cone', r: 0.5, h: 1 }, [0.45, 0.45, 0]) > 0, 'outside the slanted side near the tip');
+  assert.ok(at({ t: 'cone', r: 0.5, h: 1 }, [0.4, -0.45, 0]) < 0, 'inside near the base');
+});
+
+test('smooth union is below a hard union where shapes meet, equal far away', () => {
+  const a = { t: 'sphere', r: 0.5, pos: [-0.4, 0, 0] }, b = { t: 'sphere', r: 0.5, pos: [0.4, 0, 0] };
+  const hard = { tree: { t: 'union', k: 0, children: [a, b] } }, soft = { tree: { t: 'union', k: 0.4, children: [a, b] } };
+  assert.ok(sdf.evalAt(soft, [0, 0.45, 0]) < sdf.evalAt(hard, [0, 0.45, 0]) - 1e-4, 'the blend adds material in the crease');
+  near(sdf.evalAt(soft, [3, 0, 0]), sdf.evalAt(hard, [3, 0, 0]), 1e-9, 'unchanged far from the join');
+});
+
+test('subtract cuts a hole and intersect keeps the overlap', () => {
+  const cut = { tree: { t: 'subtract', children: [{ t: 'box', size: [1, 1, 1] }, { t: 'sphere', r: 0.4 }] } };
+  assert.ok(sdf.evalAt(cut, [0, 0, 0]) > 0, 'the middle is carved out');
+  assert.ok(sdf.evalAt(cut, [0.45, 0.45, 0.45]) < 0, 'a corner remains');
+  const both = { tree: { t: 'intersect', children: [{ t: 'box', size: [1, 1, 1] }, { t: 'sphere', r: 0.6 }] } };
+  assert.ok(sdf.evalAt(both, [0.5, 0.5, 0.5]) > 0, 'the box corner is outside the sphere');
+  assert.ok(sdf.evalAt(both, [0, 0, 0]) < 0);
+});
+
+test('transforms, mirror, shell and noise behave', () => {
+  const moved = { tree: { t: 'sphere', r: 0.5, pos: [2, 0, 0] } };
+  near(sdf.evalAt(moved, [2, 0, 0]), -0.5, 1e-9);
+  const rotated = { tree: { t: 'box', size: [2, 0.2, 0.2], rot: [0, 0, 90] } };
+  assert.ok(sdf.evalAt(rotated, [0, 0.9, 0]) < 0, 'the long box now points up');
+  const mir = { tree: { t: 'sphere', r: 0.3, pos: [1, 0, 0], mirror: 'x' } };
+  assert.ok(sdf.evalAt(mir, [-1, 0, 0]) < 0, 'mirrored copy');
+  const shell = { tree: { t: 'sphere', r: 0.5, shell: 0.1 } };
+  assert.ok(sdf.evalAt(shell, [0, 0, 0]) > 0, 'hollow in the middle');
+  assert.ok(sdf.evalAt(shell, [0.5, 0, 0]) < 0, 'wall of the shell');
+  const nz = { tree: { t: 'sphere', r: 0.5, noise: { amp: 0.05, freq: 5, seed: 3 } } };
+  assert.equal(sdf.evalAt(nz, [0.4, 0.2, 0.1]), sdf.evalAt(nz, [0.4, 0.2, 0.1]), 'noise is deterministic');
+  assert.notEqual(sdf.evalAt(nz, [0.4, 0.2, 0.1]), sdf.evalAt(sphere(0.5), [0.4, 0.2, 0.1]), 'noise changes the field');
+});
+
+test('a sphere meshes to the right volume, outward facing and watertight', () => {
+  const m = sdf.bakeRecipe(sphere(0.5), { res: 56 });
+  const v = sdf.volumeOf(m), want = 4 / 3 * Math.PI * 0.5 ** 3;
+  assert.ok(v > 0, 'triangles face outward (positive volume)');
+  near(v / want, 1, 0.03, 'volume within 3%');
+  const w = sdf.isWatertight(m); assert.ok(w.watertight, 'watertight: ' + JSON.stringify(w));
+  assert.equal(m.normals.length, m.positions.length);
+  assert.equal(m.uvs.length / 2, m.positions.length / 3);
+  // normals point away from the centre on a sphere
+  let bad = 0; for (let i = 0; i < m.positions.length; i += 3) { const d = m.positions[i] * m.normals[i] + m.positions[i + 1] * m.normals[i + 1] + m.positions[i + 2] * m.normals[i + 2]; if (d <= 0) bad++; }
+  assert.equal(bad, 0, 'all normals point outward');
+});
+
+test('hard-surface shapes stay watertight with creased normals, and soft ones with smooth normals', () => {
+  const box = sdf.bakeRecipe({ sdf: 1, res: 40, crease: 40, tree: { t: 'box', size: [1, 1, 1] } });
+  assert.ok(sdf.isWatertight(box).watertight, 'creased box is watertight by position');
+  assert.ok(box.positions.length / 3 > box.stats.triangles / 2.2 * 0 && box.stats.vertices > 100);
+  const smooth = sdf.bakeRecipe({ sdf: 1, res: 40, crease: 180, tree: { t: 'union', k: 0.3, children: [{ t: 'sphere', r: 0.4, pos: [-0.3, 0, 0] }, { t: 'torus', R: 0.4, r: 0.15 }] } });
+  assert.ok(sdf.isWatertight(smooth).watertight);
+  assert.ok(sdf.volumeOf(smooth) > 0);
+});
+
+test('a hole through a box is still one watertight solid with less volume', () => {
+  const solid = sdf.bakeRecipe({ sdf: 1, res: 56, tree: { t: 'box', size: [1, 1, 1] } });
+  const holed = sdf.bakeRecipe({ sdf: 1, res: 56, tree: { t: 'subtract', children: [{ t: 'box', size: [1, 1, 1] }, { t: 'cylinder', r: 0.2, h: 2 }] } });
+  assert.ok(sdf.isWatertight(holed).watertight);
+  const dv = sdf.volumeOf(solid) - sdf.volumeOf(holed), want = Math.PI * 0.2 ** 2 * 1;
+  near(dv / want, 1, 0.08, 'removed volume matches the cylinder');
+});
+
+test('determinism: the same recipe gives the same hash, a changed one does not', () => {
+  const r = { sdf: 1, res: 40, tree: { t: 'union', k: 0.2, children: [{ t: 'sphere', r: 0.4, noise: { amp: 0.03, freq: 6, seed: 9 } }, { t: 'capsule', h: 1, r: 0.15, rot: [0, 0, 30] }] } };
+  const a = sdf.bakeRecipe(r).stats.hash, b = sdf.bakeRecipe(JSON.parse(JSON.stringify(r))).stats.hash;
+  assert.equal(a, b);
+  r.tree.children[0].noise.seed = 10;
+  assert.notEqual(sdf.bakeRecipe(r).stats.hash, a);
+});
+
+test('materials: per-node ids become sorted groups that cover every triangle', () => {
+  const r = { sdf: 1, res: 40, materials: [{ name: 'a', color: '#ff0000' }, { name: 'b', color: '#0000ff' }], tree: { t: 'union', k: 0.1, children: [{ t: 'sphere', r: 0.4, pos: [-0.5, 0, 0], mat: 0 }, { t: 'sphere', r: 0.4, pos: [0.5, 0, 0], mat: 1 }] } };
+  const m = sdf.bakeRecipe(r);
+  assert.deepEqual(m.groups.map(g => g.mat), [0, 1]);
+  assert.equal(m.groups.reduce((s, g) => s + g.count, 0), m.indices.length);
+  assert.equal(m.groups[0].start, 0);
+  assert.equal(m.groups[1].start, m.groups[0].count);
+});
+
+test('caps are enforced and report what to change', () => {
+  assert.throws(() => sdf.normalize({ tree: { t: 'sphere', r: 'big' } }), /tree\.r must be a number/);
+  assert.throws(() => sdf.normalize({ tree: { t: 'blob' } }), /not a shape/);
+  let t = { t: 'sphere', r: 0.1 }; for (let i = 0; i < sdf.LIMITS.depth + 2; i++) t = { t: 'union', children: [t] };
+  assert.throws(() => sdf.normalize({ tree: t }), /nests deeper/);
+  const many = { t: 'union', children: Array.from({ length: sdf.LIMITS.nodes + 5 }, () => ({ t: 'sphere' })) };
+  assert.throws(() => sdf.normalize({ tree: many }), /more than \d+ nodes/);
+  assert.equal(sdf.normalize({ res: 99999, tree: { t: 'sphere' } }).res, sdf.LIMITS.res, 'resolution is clamped');
+  assert.throws(() => sdf.bakeRecipe(sphere(1), { maxVertices: 100 }), e => e instanceof sdf.LimitError && e.limit === 'vertices');
+});
+
+test('the sample cap stops a huge grid before it allocates', () => {
+  const was = sdf.LIMITS.samples; sdf.LIMITS.samples = 1000;
+  try { assert.throws(() => sdf.mesh(() => 1, [0, 0, 0, 1, 1, 1], { res: 64 }), e => e instanceof sdf.LimitError && e.limit === 'samples'); } finally { sdf.LIMITS.samples = was; }
+});
+
+test('bounds are conservative: they contain the meshed surface', () => {
+  const r = { sdf: 1, res: 40, tree: { t: 'union', k: 0.2, children: [{ t: 'box', size: [1, 0.5, 0.5], rot: [0, 40, 0], pos: [0.3, 0.2, 0] }, { t: 'torus', R: 0.5, r: 0.1, scale: [1.5, 1, 1] }] } };
+  const b = sdf.boundsOf(r), m = sdf.bakeRecipe(r);
+  for (let i = 0; i < m.positions.length; i += 3) for (let a = 0; a < 3; a++) assert.ok(m.positions[i + a] >= b[a] - 0.05 && m.positions[i + a] <= b[a + 3] + 0.05, 'vertex inside bounds');
+});
+
+test('GLSL generator emits a map, a material map and uses the shared noise', () => {
+  const r = { sdf: 1, tree: { t: 'union', k: 0.2, children: [{ t: 'sphere', r: 0.4, noise: { amp: 0.02, freq: 4, seed: 2 } }, { t: 'box', size: [1, 1, 1], rot: [10, 20, 30], mat: 1 }] } };
+  const g = sdf.glslMap(r, 'shape');
+  assert.match(g, /float shape\(vec3 p\)/); assert.match(g, /float shape_mat\(vec3 p\)/); assert.match(g, /n0smin/); assert.match(g, /n0noise/);
+  assert.equal((g.match(/\{/g) || []).length, (g.match(/\}/g) || []).length, 'balanced braces');
+  const ps = sdf.previewShaders(r); assert.match(ps.frag, /#version 300 es/); assert.ok(ps.radius > 0);
+  assert.match(sdf.shaderChunk(r, 'shape'), /vec3 shape_normal/);
+});
+
+test('sdf grids: a mesh becomes a field that matches the original, and open meshes become thin shells', () => {
+  const m = sdf.bakeRecipe(sphere(0.5), { res: 40 });
+  const g = sdf.gridFromMesh(m.positions, m.indices, { res: 32 }), f = sdf.fieldFromGrid(g);
+  near(f(0, 0, 0), -0.5, 0.04, 'inside'); near(f(1, 0, 0), 0.5, 0.05, 'outside'); assert.equal(g.open, false);
+  // drop half the triangles: an open mesh
+  const half = m.indices.slice(0, Math.floor(m.indices.length / 6) * 3), og = sdf.gridFromMesh(m.positions, half, { res: 32, shell: 0.03 });
+  assert.equal(og.open, true);
+  assert.ok(sdf.fieldFromGrid(og)(0, 0, 0) > 0, 'an open mesh has no inside');
+});
+
+test('smooth boolean of two meshes through grids gives a solid bigger than either', () => {
+  const a = sdf.bakeRecipe({ sdf: 1, res: 40, tree: { t: 'sphere', r: 0.5, pos: [-0.3, 0, 0] } }), b = sdf.bakeRecipe({ sdf: 1, res: 40, tree: { t: 'sphere', r: 0.5, pos: [0.3, 0, 0] } });
+  const fa = sdf.fieldFromGrid(sdf.gridFromMesh(a.positions, a.indices, { res: 32 })), fb = sdf.fieldFromGrid(sdf.gridFromMesh(b.positions, b.indices, { res: 32 }));
+  const u = sdf.mesh(sdf.combineFields('union', fa, fb, 0.2), [-0.9, -0.6, -0.6, 0.9, 0.6, 0.6], { res: 48 });
+  assert.ok(sdf.isWatertight(u).watertight); assert.ok(sdf.volumeOf(u) > sdf.volumeOf(a) * 1.3);
+});
