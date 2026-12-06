@@ -39,6 +39,7 @@ import {validateWorld,LIMITS as WLIM,PREFABS,TRIGGERS,ACTIONS} from './world-sch
 import {hashJson,readCapped} from './importkit.js';
 import {WORLD_BRIEF} from './world-brief.js';
 import {createForms} from './formobj.js';
+import {createSdfObjects} from './sdfobj.js';
 import {createMechanics} from './mechanics.js';
 import {createSigil} from './sigil.js';
 import {createSigilStudio} from './sigil-studio.js';
@@ -171,7 +172,7 @@ const SKY={id:'sky',name:'Sky',kind:'sky',vis:true,holder:{visible:true},meta:{}
 const LIGHTO={id:'light',name:'Lighting',kind:'light',vis:true,holder:{visible:true},meta:{}},GROUNDO={id:'ground',name:'Ground',kind:'ground',vis:true,holder:{visible:true},meta:{}};
 const PSEUDO=[SKY,LIGHTO,GROUNDO];
 const objById=id=>id==='sky'?SKY:id==='light'?LIGHTO:id==='ground'?GROUNDO:S.objs.find(o=>o.id===id);
-let NW=null,FORM=null,MECH=null,SIG=null,RAG=null,GARM=null; // the .n0world builder, created once the scene API exists
+let NW=null,FORM=null,SDFO=null,MECH=null,SIG=null,RAG=null,GARM=null; // the .n0world builder, created once the scene API exists
 const SAFE_MODE=/[?&]safe=1/.test(location.search),WORLD_ON=!/[?&]n0world=0/.test(location.search);
 const anyLook=()=>PSEUDO.some(x=>x.look)||S.objs.some(x=>x.look);
 const claymat=new THREE.MeshStandardMaterial({color:0xd8d4cc,roughness:.92,metalness:0});
@@ -2103,14 +2104,17 @@ function buildScenePane(){
   objListEl=el('div','olist');s1.appendChild(objListEl);
   const grp=(title,open)=>{const d=el('details','acc');if(open)d.open=true;d.innerHTML=`<summary>${title}</summary>`;const inn=el('div','in');inn.classList.add('chips');d.appendChild(inn);s1.appendChild(d);return inn;};
   const top=el('div','chips');top.style.margin='8px 0';top.append(btn('Import files','pri',()=>$('#file').click()),btn('Garments','',()=>{setTab('garm');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);}),btn('Browse models','pri',()=>browseModels()),btn('Sigil: draw in 3D','',()=>{setTab('draw');if(!mqDesk.matches)sheet.setIdx(1);}),btn('Sample photo','',()=>addPhoto('fold',sampleCanvas())));s1.appendChild(top);
-  const gS=grp('Shapes',true);Object.keys(PRIMS).forEach(k=>gS.appendChild(btn('+ '+k,'',()=>addPrimitive(k))));gS.appendChild(btn('+ My character','pri',()=>addMyCharacter()));
-  {const gB=grp('Combine shapes');const note=el('div','note','Union joins two solids. Cut removes the second from the first, like drilling a hole. Overlap keeps only what they share. Select the first shape (list or scene), pick the second here. Works on closed solids; the originals are hidden, and Undo brings them back.');note.style.flexBasis='100%';
+  const gS=grp('Shapes',true);Object.keys(PRIMS).forEach(k=>gS.appendChild(btn('+ '+k,'',()=>addPrimitive(k))));gS.appendChild(btn('+ SDF shape','pri',()=>{SDFO?SDFO.make():toast('Still loading. Try again in a moment.');}));gS.appendChild(btn('+ My character','pri',()=>addMyCharacter()));
+  {const gB=grp('Combine shapes');const note=el('div','note','Union joins two solids. Cut removes the second from the first, like drilling a hole. Overlap keeps only what they share. Select the first shape (list or scene), pick the second here. Exact needs closed solids. Smooth (SDF) also works on shapes with gaps and can blend the join: raise Blend. Automatic picks for you. The originals are hidden, and Undo brings them back.');note.style.flexBasis='100%';
    const sel=el('select','field');sel.setAttribute('aria-label','Second shape');sel.style.flex='1 1 100%';
    const fill=()=>{const cur=sel.value;sel.innerHTML='';BOOL.solids().filter(o=>o.id!==S.sel).forEach(o=>{const op=document.createElement('option');op.value=String(o.id);op.textContent=o.name;sel.appendChild(op);});if([...sel.options].some(x=>x.value===cur))sel.value=cur;};
    sel.addEventListener('focus',fill);sel.addEventListener('pointerdown',fill);fill();
    const keepL=el('label','chip');const keep=el('input');keep.type='checkbox';keepL.append(keep,document.createTextNode(' Keep originals'));keepL.style.gap='8px';
+   const bo={method:'auto',k:0};
    const go=async(op,b)=>{fill();const other=S.objs.find(o=>String(o.id)===sel.value);if(S.sel==null){toast('Select the first shape.');return;}if(!other){toast('Add a second shape to combine with.');return;}
-     b.setAttribute('aria-busy','true');try{await BOOL.run(op,S.sel,other.id,keep.checked);}finally{b.removeAttribute('aria-busy');fill();}};
+     b.setAttribute('aria-busy','true');try{await BOOL.run(op,S.sel,other.id,keep.checked,{method:bo.method,k:bo.k});}finally{b.removeAttribute('aria-busy');fill();}};
+   const mrow=chipRow(gB,[['auto','Automatic'],['sdf','Smooth (SDF)'],['manifold','Exact']],v=>bo.method===v,v=>{bo.method=v;});mrow.style.flexBasis='100%';
+   const krow=sliderRow(gB,'Blend',()=>bo.k,v=>{bo.k=Math.max(0,v);},0,0.6,0.01);krow.style.flexBasis='100%';
    const mkb=(t,op,pri)=>{const b=btn(t,pri?'pri':'',()=>go(op,b));return b;};
    gB.append(note,sel,mkb('Union','union'),mkb('Cut','subtract','pri'),mkb('Overlap','intersect'),keepL,btn('+ Cutter box','',()=>BOOL.addCutter('Cube')),btn('+ Cutter cylinder','',()=>BOOL.addCutter('Cylinder')));}gS.appendChild(btn('Edit character','',()=>{location.href='character.html';}));
   const gC=grp('Characters and sound');
@@ -2799,7 +2803,7 @@ async function playWorld(){
 function setStart(){const o=S.objs.find(x=>x.meta&&x.meta.player);const t=o?o.holder.position:controls.target;S.start=[t.x,0,t.z];toast('Start set here');}
 const sim=createSim({THREE,S,bump,removeObj});
 const physUI=window.__physUI=createPhysUI({sim,S,THREE,camera,controls,addPrimitive,el,sec,btn,toast,chipRow,sliderRow,bump,renderObjList,selectObj});
-const api=createApi({bool:window.__bool,doc:DOC,autoPlace,sim,THREE,S,scene,camera,controls,renderer,canvas,world,hemi,key,grid,PRIMS,addPrimitive,removeObj,objById,importOne,applyView,bump,frameAll,tick,walk,projectFiles,zipStore,GLTFExporter,renderObjList,refreshInspector,setShadowFlags,selectObj,waitFrames,requestResize:()=>{needResize=true;}});
+const api=createApi({sdfo:()=>SDFO,bool:window.__bool,doc:DOC,autoPlace,sim,THREE,S,scene,camera,controls,renderer,canvas,world,hemi,key,grid,PRIMS,addPrimitive,removeObj,objById,importOne,applyView,bump,frameAll,tick,walk,projectFiles,zipStore,GLTFExporter,renderObjList,refreshInspector,setShadowFlags,selectObj,waitFrames,requestResize:()=>{needResize=true;}});
 window.n0={run:api.run,describe:api.describe,walk,sim,playWorld};window.__playWorld=playWorld;
 const worldEd=createWorldEditor({lighting:LGT,doc:DOC,recolour:(o,hex)=>{if(SURF.textured(o)){SURF.recolour(o,hex,.9);bump();try{surfRefresh();}catch(e){}return true;}return false;},playWorld:()=>playWorld(),setStart:()=>setStart(),openInEffects:()=>openInEffects(),THREE,S,api,sim,walk,camera,canvas,controls,tc,objById,selectObj,removeObj,bump,el,sec,btn,toast,renderObjList});
 if(physHost)physUI.section(physHost);
@@ -2869,6 +2873,7 @@ async function exportWorldFile(){
 }
 /* ---- FORM: generated objects that keep their recipe ---- */
 FORM=createForms({THREE,S,addGroup,toast,bump,renderObjList:()=>renderObjList&&renderObjList(),setShadowFlags,applyView,DOC,SURF,MAT,uPush:()=>uPush&&uPush(),sliderRow,chipRow,btn,el,sec,selectObj,frameAll,autoPlace,deliver,matPresets:MATPRESETS,labPull});
+SDFO=createSdfObjects({F:FORM,el,btn,sec,sliderRow,chipRow,toast,selectObj});FORM.sdfPanel=SDFO.panel;window.__sdfo=SDFO;
 RAG=createRagdoll({THREE,scene,walk,S,bump,toast});window.__rag=RAG;
 if(NW){NW.ragdoll=RAG;}
 if(NW){MECH=createMechanics({THREE,S,walk,camera,canvas,scene,W:NW,toast,bump,objById});NW.mech=MECH;}

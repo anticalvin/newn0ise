@@ -5,6 +5,7 @@ import {runGenerator,buildGroup,disposeGroup,isApproved,approve,codeHash,palette
 import {validateFormFile,defaultsOf} from './form-schema.js';
 import {hashJson,clone} from './importkit.js';
 import {LIMITS,API_VERSION} from './form-runtime.js';
+import {SDF_ID,SDF_CODE} from './sdfobj.js';
 export function createForms(c){
   const {THREE,S,addGroup,toast,bump,renderObjList,setShadowFlags,applyView,DOC,SURF,MAT,uPush,sliderRow,chipRow,btn,el,sec,selectObj,frameAll}=c;
   const F={items:new Set()};
@@ -14,7 +15,8 @@ export function createForms(c){
   /* ---- review gate: imported code never runs until a person has read it ---- */
   F.review=async(recipe,{origin='imported',reportText=''}={})=>{
     recipe.hash=await codeHash(recipe.code);
-    if(origin==='local'||isApproved(recipe.hash)){approve(recipe.hash);return true;}
+    /* the SDF object's generator is fixed first-party code that only reads the recipe; an exact match needs no review (any other code under the same id still does) */
+    if(origin==='local'||isApproved(recipe.hash)||(recipe.id===SDF_ID&&recipe.code===SDF_CODE)){approve(recipe.hash);return true;}
     if(FORM_SAFE){toast('Safe mode is on, so imported code is not run.',4000);return false;}
     return new Promise(resolve=>{
       document.querySelectorAll('.n0fsheet').forEach(x=>x.remove());
@@ -106,10 +108,11 @@ export function createForms(c){
   };
   F.make=make;F.regen=regen;
   F.remove=o=>F.items.delete(o);
-  F.snap=o=>{const f=o.meta&&o.meta.form;return f?{p:clone(f.recipe.params),s:f.recipe.seed}:null;};
-  F.apply=(o,fm)=>{const f=o.meta&&o.meta.form;if(!f||!fm)return;if(JSON.stringify(fm.p)===JSON.stringify(f.recipe.params)&&fm.s===f.recipe.seed)return;regen(o,{params:fm.p,seed:fm.s},{fromUndo:true});};
+  F.snap=o=>{const f=o.meta&&o.meta.form;return f?{p:clone(f.recipe.params),s:f.recipe.seed,d:f.recipe.data||null}:null;};
+  F.apply=(o,fm)=>{const f=o.meta&&o.meta.form;if(!f||!fm)return;if(JSON.stringify(fm.p)===JSON.stringify(f.recipe.params)&&fm.s===f.recipe.seed&&(fm.d||null)===(f.recipe.data||null))return;regen(o,{params:fm.p,seed:fm.s,data:fm.d||undefined},{fromUndo:true});};
   /* ---- inspector panel ---- */
   F.panel=(parent,o)=>{
+    if(o.meta.form.recipe.id==='n0ise.sdf-shape'&&F.sdfPanel)return F.sdfPanel(parent,o); // SDF objects have their own editor (src/sdfobj.js)
     const f=o.meta.form,r=f.recipe,s=sec(parent,'Generator',r.name);
     const status=T('div','','font-size:12px;opacity:.8;margin:2px 0 6px');s.appendChild(status);
     F.status=oo=>{if(oo!==o)return;const st=f.stats||{};status.textContent=(f.error?'Error: '+f.error.message+(f.error.line?' (line '+f.error.line+')':''):(f.busy?'Regenerating… ':'')+(st.vertices!=null?st.vertices.toLocaleString()+' vertices · '+st.instances.toLocaleString()+' instances · '+(f.ms||0).toFixed(0)+' ms':''))+(r.animated&&f.live?' · LIVE (changes over time)':'');status.style.color=f.error?'#ff8a7a':'';};

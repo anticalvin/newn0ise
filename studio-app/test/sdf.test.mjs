@@ -146,3 +146,13 @@ test('smooth boolean of two meshes through grids gives a solid bigger than eithe
   const u = sdf.mesh(sdf.combineFields('union', fa, fb, 0.2), [-0.9, -0.6, -0.6, 0.9, 0.6, 0.6], { res: 48 });
   assert.ok(sdf.isWatertight(u).watertight); assert.ok(sdf.volumeOf(u) > sdf.volumeOf(a) * 1.3);
 });
+
+test('hidden nodes drop out of the field, the bounds and the GLSL', () => {
+  const r = { tree: { t: 'union', children: [{ t: 'sphere', r: 0.3 }, { t: 'sphere', r: 0.3, pos: [2, 0, 0], hidden: true }] } };
+  assert.ok(sdf.evalAt(r, [2, 0, 0]) > 1.5, 'hidden sphere is gone');
+  assert.ok(sdf.boundsOf(r)[3] < 1, 'bounds ignore it');
+  assert.ok(!/2\.000000/.test(sdf.glslMap(r)), 'GLSL ignores it');
+  const none = { tree: { t: 'sphere', r: 1, hidden: true } };
+  assert.ok(sdf.evalAt(none, [0, 0, 0]) > 1e6); assert.equal(sdf.boundsOf(none), null);
+  assert.equal(sdf.bakeRecipe(none).stats.vertices, 0, 'an empty model bakes to an empty mesh');
+});

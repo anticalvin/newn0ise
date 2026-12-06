@@ -28,6 +28,7 @@ Optional exports: `export const params = [...]` (the controls), `export const an
 | `.mesh({vertices, indices, normals?, uvs?})` | your own triangles (vertices as `[[x,y,z],…]` or flat numbers) |
 | `.lathe({profile:[[radius,y],…], segments})` | a surface of revolution |
 | `.box \| .cylinder \| .sphere \| .cone({dims, segments, pos, rot, scale})` | basic solids standing on `y = 0` |
+| `.sdf({tree, res, bounds, crease, material, materials})` | a **signed-distance model**: smooth-blended primitives baked to one mesh per material (API version 2, see [docs/SDF.md](../SDF.md)) |
 | `.instances({shape, dims, segments, items:[{pos,rot,scale,color}] \| count + fn})` | thousands of copies, drawn as one object |
 
 Every call accepts `material` (a name the user can recolour), `id`, `name`, `pos`, `rot` (degrees), `scale`, `solid: true` (blocks the walking player; by default you walk through generated objects) and `hidden`.
@@ -63,6 +64,7 @@ All in [`forms/`](../../forms). Open them from the Lab examples list or drop the
 3. `swarm.n0form`: thousands of instances following a noise field.
 4. `lathe-vases.n0form`: surfaces of revolution.
 5. `lattice-sphere.n0form`: struts and joints from instances.
+SDF (API version 2): `sdf-creature.n0form` (soft blended body), `sdf-helmet.n0form` (hard surface, creased edges), `sdf-liquid-logo.n0form` (big blend radius).
 Plus **FORM 001, `impossible-garden.n0form`** (growing plants, looping stems, grass and floating lights; pair it with `worlds/garden.n0world`).
 
 ## Common mistakes
@@ -77,4 +79,4 @@ Plus **FORM 001, `impossible-garden.n0form`** (growing plants, looping stems, gr
 Press **Copy brief for my AI** in Lab → 3D OBJECT (or open [`form-brief.txt`](form-brief.txt)), paste it once into ChatGPT or Claude, then say what you want. If n0ise reports an error, press nothing special: copy the red message (it includes the line number or the limit that was hit), paste it back, and ask for the whole corrected file.
 
 ## Extension points (not built)
-Booleans (CSG), isosurfaces, morphing between geometries, generator breeding, p5 as a world generator and rule-grown worlds. The builder has an `apiVersion` and a list of operations (`OPS` in `src/form-runtime.js`); new operations are added there and files declare the version they need, so old files keep working.
+Isosurfaces from your own fields, morphing between geometries, generator breeding, p5 as a world generator and rule-grown worlds. The builder has an `apiVersion` (now 2: it added `geometry.sdf`, and version 1 files run unchanged) and a list of operations (`OPS` in `src/form-runtime.js`); new operations are added there and files declare the version they need, so old files keep working.

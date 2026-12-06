@@ -2,7 +2,7 @@
    mesh(field, bounds, opts) -> {positions, indices, normals, uvs, mats, groups, stats}
    `field(x,y,z)` returns a signed distance (negative inside); `opts.matAt(x,y,z)` optionally returns a material index.
    bakeRecipe(recipe) compiles an SDF recipe and meshes it with the recipe's own resolution, bounds and crease angle. */
-import { normalize, compile, boundsOf, gradient, LIMITS, SdfError } from './eval.js';
+import { normalize, compile, boundsOf, gradient, lipschitz, LIMITS, SdfError } from './eval.js';
 
 export class LimitError extends SdfError { constructor(limit, max, msg) { super(msg); this.limit = limit; this.max = max; } }
 
@@ -28,8 +28,18 @@ export function mesh(field, bounds, opts = {}) {
   const o = [bounds[0] - pad * h, bounds[1] - pad * h, bounds[2] - pad * h];
   const cd = [n[0] + 1, n[1] + 1, n[2] + 1], samples = cd[0] * cd[1] * cd[2];
   if (samples > LIMITS.samples) throw new LimitError('samples', LIMITS.samples, `This resolution needs ${samples.toLocaleString()} samples (limit ${LIMITS.samples.toLocaleString()}). Lower the resolution or the size.`);
-  const D = new Float32Array(samples);
-  for (let k = 0, i = 0; k < cd[2]; k++) for (let j = 0; j < cd[1]; j++) for (let x = 0; x < cd[0]; x++, i++) D[i] = field(o[0] + x * h, o[1] + j * h, o[2] + k * h);
+  const D = new Float32Array(samples), exact = new Uint8Array(samples), Lp = Math.max(1, opts.lipschitz || 1), B = 4;
+  /* sample in blocks: where the field at a block's centre is further from the surface than the block is big, the whole block has one sign
+     and costs one evaluation. Only blocks near the surface are sampled for real, and corners that matter are made exact below. */
+  for (let bz = 0; bz < cd[2]; bz += B) for (let by = 0; by < cd[1]; by += B) for (let bx = 0; bx < cd[0]; bx += B) {
+    const ex = Math.min(bx + B, cd[0]), ey = Math.min(by + B, cd[1]), ez = Math.min(bz + B, cd[2]);
+    const dc = field(o[0] + (bx + ex - 1) / 2 * h, o[1] + (by + ey - 1) / 2 * h, o[2] + (bz + ez - 1) / 2 * h), half = 0.5 * h * Math.hypot(ex - bx - 1, ey - by - 1, ez - bz - 1);
+    const far = Math.abs(dc) > Lp * half + 1e-9;
+    for (let z = bz; z < ez; z++) for (let y = by; y < ey; y++) for (let x = bx; x < ex; x++) {
+      const i = x + cd[0] * (y + cd[1] * z);
+      if (far) D[i] = dc; else { D[i] = field(o[0] + x * h, o[1] + y * h, o[2] + z * h); exact[i] = 1; }
+    }
+  }
   const sidx = (x, y, z) => x + cd[0] * (y + cd[1] * z);
   const cell = new Int32Array(n[0] * n[1] * n[2]).fill(-1), cidx = (x, y, z) => x + n[0] * (y + n[1] * z);
   const pos = [], cellOf = [];
@@ -38,6 +48,7 @@ export function mesh(field, bounds, opts = {}) {
     let mask = 0;
     for (let c = 0; c < 8; c++) { const v = D[sidx(x + CORNER[c][0], y + CORNER[c][1], z + CORNER[c][2])]; c8[c] = v; if (v < 0) mask |= 1 << c; }
     if (mask === 0 || mask === 255) continue;
+    for (let c = 0; c < 8; c++) { const X = x + CORNER[c][0], Y = y + CORNER[c][1], Z = z + CORNER[c][2], i = sidx(X, Y, Z); if (!exact[i]) { D[i] = field(o[0] + X * h, o[1] + Y * h, o[2] + Z * h); exact[i] = 1; c8[c] = D[i]; } }
     let sx = 0, sy = 0, sz = 0, cnt = 0;
     for (const [a, b] of EDGES) {
       const va = c8[a], vb = c8[b]; if ((va < 0) === (vb < 0)) continue;
@@ -129,7 +140,7 @@ export function mesh(field, bounds, opts = {}) {
 export function bakeRecipe(recipe, over = {}) {
   const rec = normalize(recipe), fn = compile(rec), b = boundsOf(rec);
   if (!b) return { ...mesh(() => 1, [-1, -1, -1, 1, 1, 1], { res: LIMITS.minRes }), recipe: rec, empty: true };
-  const m = mesh(fn.dist, b, { res: over.res || rec.res, crease: over.crease != null ? over.crease : rec.crease, matAt: rec.tree && hasMaterials(rec.tree) ? fn.matAt : null, maxVertices: over.maxVertices, refine: over.refine });
+  const m = mesh(fn.dist, b, { res: over.res || rec.res, crease: over.crease != null ? over.crease : rec.crease, matAt: rec.tree && hasMaterials(rec.tree) ? fn.matAt : null, lipschitz: lipschitz(rec), maxVertices: over.maxVertices, refine: over.refine });
   return { ...m, recipe: rec, bounds: b };
 }
 const hasMaterials = n => n.mat != null || (n.children && n.children.some(hasMaterials));

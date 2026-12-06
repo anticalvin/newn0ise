@@ -3,10 +3,11 @@
    returns plain data, which the app validates before it builds any geometry. Limits are enforced inside the builder; the host adds a
    wall-clock budget and terminates the worker if it is exceeded. API_VERSION is the extension point: new operations (booleans, isosurfaces,
    morphs) are added to the builder and listed in OPS, and files say which apiVersion they need. */
-export const API_VERSION=1;
+import {SDF_SRC} from './sdf/embed.js';
+export const API_VERSION=2; // 2 adds geometry.sdf(); version 1 files run unchanged
 export const LIMITS={vertices:400000,instances:50000,instVerts:6000000,nodes:2000,calls:20000,ms:4000,code:64*1024,params:16,depth:8,name:60};
-export const OPS=['group','tube','curve','mesh','lathe','box','cylinder','sphere','cone','instances','points','lines'];
-export const RUNTIME_SRC=`
+export const OPS=['group','tube','curve','mesh','lathe','box','cylinder','sphere','cone','instances','points','lines','sdf'];
+export const RUNTIME_SRC=SDF_SRC+`
 (function(G){
 "use strict";
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -100,6 +101,17 @@ function makeBuilder(seed,L){
       mesh(a){tick();addNode();const v=flat(a.vertices),idx=a.indices?Array.from(a.indices):Array.from({length:v.length/3},(_,i)=>i);const c=meshNode(v,idx,a.normals?flat(a.normals):null,a.uvs?new Float32Array(a.uvs):null,a);n.children.push(c);return c.id;},
       lathe(a){tick();addNode();const prof=(a.profile||[]).map(p=>[num(p[0],0),num(p[1],0)]);if(prof.length<2)throw new Error('lathe needs a profile of at least 2 [radius, y] points.');
         const g=lathePts(prof,a.segments,false);addV(g.vc);st.tris+=g.idx.length/3;const c={type:'mesh',vb:buf(g.pos),idx:buf(new Uint32Array(g.idx)),nrm:buf(g.nor)};common(c,a);n.children.push(c);return c.id;},
+      /* signed-distance model: a recipe of smooth-blended primitives (see src/sdf), baked to a mesh by surface nets. Material ids become one mesh per material. */
+      sdf(a){tick();addNode();a=a||{};
+        let rec;try{rec=n0sdf.normalize({sdf:1,tree:a.tree,res:a.res,bounds:a.bounds,crease:a.crease,materials:a.materials});}catch(e){throw new Error('sdf: '+e.message);}
+        let m;try{m=n0sdf.bakeRecipe(rec,{maxVertices:Math.max(100,L.vertices-st.verts)});}catch(e){if(e&&e.limit)throw new LimitError(e.limit,e.max,'tried to bake an sdf with too many '+e.limit);throw e;}
+        if(!m.positions.length)throw new Error('This sdf is empty: nothing is inside the shape. Check the sizes, and that a subtract leaves something.');
+        const nameOf=i=>cname((rec.materials&&rec.materials[i]&&rec.materials[i].name)||(i===0&&a.material?a.material:'sdf'+(i||'')));
+        const part=(g,o)=>{const map=new Map(),v=[],nr=[],uv=[],ix=[];for(let t=g.start;t<g.start+g.count;t++){const s=m.indices[t];let d=map.get(s);if(d==null){d=v.length/3;map.set(s,d);v.push(m.positions[s*3],m.positions[s*3+1],m.positions[s*3+2]);nr.push(m.normals[s*3],m.normals[s*3+1],m.normals[s*3+2]);uv.push(m.uvs[s*2],m.uvs[s*2+1]);}ix.push(d);}
+          return meshNode(Float32Array.from(v),ix,Float32Array.from(nr),Float32Array.from(uv),o);};
+        if(m.groups.length<=1){const c=meshNode(m.positions,Array.from(m.indices),m.normals,m.uvs,{...a,material:nameOf(m.groups[0]?m.groups[0].mat:0)});n.children.push(c);return c.id;}
+        const grp={type:'group',children:[]};common(grp,{...a,material:null});n.children.push(grp);
+        m.groups.forEach(g=>{grp.children.push(part(g,{material:nameOf(g.mat),name:nameOf(g.mat)}));});return grp.id;},
       instances(a){tick();addNode();
         let items=a.items;if(!items&&typeof a.fn==='function'){items=[];const cnt=Math.min(num(a.count,0),L.instances+1);for(let i=0;i<cnt;i++)items.push(a.fn(i));}
         if(!Array.isArray(items))throw new Error('instances needs items:[{pos,rot,scale,color}] or count and fn(i).');

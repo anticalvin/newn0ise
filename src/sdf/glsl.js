@@ -3,7 +3,7 @@
    previewShaders(recipe) -> {vert, frag, radius, materials}: a full-screen sphere tracer for an editing preview.
    shaderChunk(recipe, name) -> the same map as a chunk to paste into a three.js material (see patchStandard in src/core/glsl.js).
    The noise uses the same integer hash as the CPU, so the preview and the baked mesh agree to within float precision. */
-import { normalize, boundsOf, eulerMatrix, PRIMS } from './eval.js';
+import { normalize, boundsOf, eulerMatrix, stripHidden, PRIMS } from './eval.js';
 
 const f = v => { const s = (+v).toFixed(6); return s.includes('.') ? s : s + '.0'; };
 const v3 = a => `vec3(${f(a[0])},${f(a[1])},${f(a[2])})`;
@@ -64,8 +64,8 @@ function emit(n, p, st) {
 }
 
 export function glslMap(recipe, name = 'n0map') {
-  const rec = normalize(recipe), st = { n: 0, lines: [] };
-  const r = emit(rec.tree, 'p', st);
+  const rec = normalize(recipe), st = { n: 0, lines: [] }, vis = stripHidden(rec.tree);
+  const r = vis ? emit(vis, 'p', st) : { d: '1000000.0', m: '0.0' };
   return `${HELPERS}
 float ${name}_mat(vec3 p){ ${st.lines.join('\n  ')}\n  return ${r.m}; }
 float ${name}(vec3 p){ ${st.lines.join('\n  ')}\n  return ${r.d}; }`;

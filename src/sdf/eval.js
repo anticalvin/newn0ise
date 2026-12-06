@@ -82,6 +82,14 @@ export function normalize(recipe) {
   return out;
 }
 
+/* the tree without nodes marked hidden (an operation left with no children disappears too); null when nothing is left */
+export function stripHidden(n) {
+  if (!n || n.hidden) return null;
+  if (!n.children) return n;
+  const kids = n.children.map(stripHidden).filter(Boolean);
+  return kids.length ? { ...n, children: kids } : null;
+}
+
 /* ---- noise: integer-hash value noise, identical on the CPU and in the GLSL generator ---- */
 function hash3(ix, iy, iz, seed) {
   let h = Math.imul(ix, 73856093) ^ Math.imul(iy, 19349663) ^ Math.imul(iz, 83492791) ^ Math.imul(seed, 668265263);
@@ -128,7 +136,7 @@ function primFn(n) {
 
 /* compile a normalized recipe into functions: dist(x,y,z) -> number and matAt(x,y,z) -> material index. One shared scratch records the winner. */
 export function compile(recipe) {
-  const rec = normalize(recipe);
+  const rec = normalize(recipe), vis = stripHidden(rec.tree);
   const ctx = { m: 0 };
   const build = n => {
     let inner;
@@ -169,7 +177,7 @@ export function compile(recipe) {
       return d;
     };
   };
-  const dist = build(rec.tree);
+  const dist = vis ? build(vis) : () => 1e9;
   return { dist: (x, y, z) => dist(x, y, z), matAt: (x, y, z) => { dist(x, y, z); return ctx.m; }, both: (x, y, z) => { const d = dist(x, y, z); return [d, ctx.m]; }, recipe: rec };
 }
 
@@ -217,5 +225,14 @@ export function boundsOf(recipe) {
     if (n.noise) { const g = n.noise.amp; b = [b[0] - g, b[1] - g, b[2] - g, b[3] + g, b[4] + g, b[5] + g]; }
     return b;
   };
-  return go(rec.tree);
+  const vis = stripHidden(rec.tree);
+  return vis ? go(vis) : null;
+}
+
+/* how fast the distance can change per metre: 1 for an exact field; noise, twist and bend make it larger. The mesher uses this to skip empty space safely. */
+export function lipschitz(recipe) {
+  const rec = normalize(recipe), b = boundsOf(rec), R = b ? Math.hypot(Math.max(Math.abs(b[0]), Math.abs(b[3])), Math.max(Math.abs(b[1]), Math.abs(b[4])), Math.max(Math.abs(b[2]), Math.abs(b[5]))) : 1;
+  let L = 1;
+  const go = n => { if (n.noise) L += n.noise.amp * n.noise.freq * 2; if (n.twist) L += Math.abs(n.twist * D2R) * R; if (n.bend) L += Math.abs(n.bend * D2R) * R; if (n.children) n.children.forEach(go); };
+  go(rec.tree); return L;
 }
