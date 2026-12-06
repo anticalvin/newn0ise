@@ -20,7 +20,7 @@ Ask: "Build a small courtyard with four pillars and a fountain, add a sun with s
 
 `n0_scene` read everything · `n0_add` shapes or glb/obj/ply/splat/photo from a URL · `n0_set` move/rotate/resize/recolour ·
 `n0_delete` · `n0_duplicate` · `n0_light` · `n0_environment` (sky, ground, fog, sun, shadows) · `n0_camera` · `n0_view` ·
-`n0_look` · `n0_walk` · `n0_sim` · `n0_render` (picture back to the AI) · `n0_export` (glb or project zip) · `n0_batch` · `n0_run` · `n0_describe`
+`n0_look` · `n0_walk` · `n0_sim` · `n0_render` (picture back to the AI) · `n0_export` (glb or project zip) · `n0_batch` · `n0_run` · `n0_describe` · `n0_sdf` (smooth-blended SDF shapes: add/get/set a recipe, baked to a mesh; see docs/SDF.md)
 
 `dims: [w, h, d]` gives an object an exact size in metres. `n0_scene` returns exact `bounds`, so align things with numbers instead of guessing.
 
