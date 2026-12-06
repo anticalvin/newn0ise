@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { Car, VEHICLES } from './vehicle.js';
 import { TUNE, DEFAULTS, SCHEMA } from './tune.js';
 import { clamp } from './util.js';
+import { createDamage } from './vdamage.js';
 
 const CSS = `
 .vl{position:fixed;inset:0;pointer-events:none;z-index:30;font:500 13px/1.3 system-ui,sans-serif;color:#ede8df}
@@ -32,7 +33,7 @@ const PRESETS = {
 };
 
 export function createVehicleLab(app) {
-  const lab = { active: false, cars: [], cur: null, tier: 'high', touch: { str: 0, thr: 0, brk: 0, hb: 0, on: false }, hooks: [], root: null, seq: 0 };
+  const lab = { active: false, cars: [], cur: null, tier: 'high', touch: { str: 0, thr: 0, brk: 0, hb: 0, on: false }, hooks: [], root: null, seq: 0, damageMult: 1, dmg: null };
   lab.tier = (matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 600 || (navigator.hardwareConcurrency || 8) <= 4) ? 'low' : 'high';
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -56,6 +57,7 @@ export function createVehicleLab(app) {
     const n = lab.cars.length, ang = (n % 6) * 0.9, x = opts.x ?? (n ? lab.cars[n - 1].cp.x + 6 : 0), z = opts.z ?? 14 - Math.floor(n / 6) * 8, yaw = opts.yaw ?? Math.PI;
     const car = new Car(app, x, 0, z, yaw, { profile: opts.def ? undefined : profile, def: opts.def, model: opts.model, color: opts.color || ['#344b62', '#9c5144', '#b7b8b4', '#5a6e4c', '#c9a227', '#6d4c8a'][n % 6], id: 'lab-car-' + (++lab.seq) });
     void ang; car.labName = opts.name || (car.p.name || 'Car') + ' ' + lab.seq; car.labSpawn = { x, z, yaw }; rt.cars.push(car); lab.cars.push(car); car.input.hb = 1;
+    if (!lab.dmg) lab.dmg = createDamage(app, lab); lab.dmg.attach(car); car.dmg.mult = lab.damageMult;
     for (const h of lab.hooks) h(car); lab.refresh(); return car;
   };
   lab.drive = car => {
@@ -65,7 +67,8 @@ export function createVehicleLab(app) {
     app.rig.tDist = Math.max(7, car.p.L * 1.9); app.rig.tPitch = 0.3; lab.refresh();
   };
   lab.upright = car => { car = car || lab.cur; if (!car) return; const p = car.cp, y = car.yaw(); car.reset(p.x, Math.max(0, p.y) + 0.6, p.z, y); };
-  lab.resetCar = car => { car = car || lab.cur; if (!car) return; const s = car.labSpawn; car.reset(s.x, 0, s.z, s.yaw); for (const h of lab.onReset || []) h(car); };
+  lab.repair = car => { car = car || lab.cur; if (car && car.dmg) car.dmg.repair(); };
+  lab.resetCar = car => { car = car || lab.cur; if (!car) return; const s = car.labSpawn; car.reset(s.x, 0, s.z, s.yaw); lab.repair(car); for (const h of lab.onReset || []) h(car); };
   lab.resetAll = () => { lab.cars.forEach(c => lab.resetCar(c)); };
   lab.remove = car => {
     const rt = app.lv.rt; if (!car || !rt) return; if (app.driving === car) { app.driving = null; if (app.session.is('vehicle')) app.session.leave('vehicle'); app.seats.release(app.player); car.driver = null; }
@@ -77,6 +80,7 @@ export function createVehicleLab(app) {
 
   // ---------- start ----------
   lab.start = async () => {
+    if (lab.dmg) { lab.dmg.dispose(); lab.dmg = null; }
     app.newScene('blank'); app.core.noSave = true; app.name = 'VEHICLE LAB'; app.setMode('edit'); app.ui.hideStart && app.ui.hideStart();
     buildArena(); ex({ cmd: 'level.play' });
     for (let i = 0; i < 120 && !app.lv.rt; i++) await new Promise(r => setTimeout(r, 100));
@@ -92,7 +96,7 @@ export function createVehicleLab(app) {
     const root = lab.root = el('div', 'vl'), bar = el('div', 'vl-bar'), mk = (t, f) => { const b = el('button', '', t); b.onclick = f; return b; };
     const sheetCars = el('div', 'vl-sheet'), sheetTune = el('div', 'vl-sheet'); lab.sheets = { cars: sheetCars, tune: sheetTune };
     const tog = s => { for (const k of Object.values(lab.sheets)) if (k !== s) k.classList.remove('on'); s.classList.toggle('on'); lab.refresh(); };
-    bar.append(mk('Cars', () => tog(sheetCars)), mk('Tune', () => tog(sheetTune)), mk('Upright', () => lab.upright()), mk('Reset', () => lab.resetAll()));
+    bar.append(mk('Cars', () => tog(sheetCars)), mk('Tune', () => tog(sheetTune)), mk('Upright', () => lab.upright()), mk('Repair', () => lab.repair()), mk('Reset', () => lab.resetAll()));
     const touch = el('div', 'vl-touch'), rail = el('div', 'vl-steer', '<i></i>'), pedals = el('div', 'vl-pedals'), knob = rail.firstChild;
     const pedal = (txt, key, cls = '') => { const b = el('button', cls, txt); b.style.pointerEvents = 'auto'; const on = v => e => { e.preventDefault(); lab.touch[key] = v; lab.touch.on = true; b.classList.toggle('on', !!v); }; b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); on(1)(e); }); b.addEventListener('pointerup', on(0)); b.addEventListener('pointercancel', on(0)); return b; };
     pedals.append(pedal('Hand', 'hb', 'vl-hb'), pedal('Brake', 'brk'), pedal('Gas', 'thr'));
@@ -110,7 +114,8 @@ export function createVehicleLab(app) {
     for (const car of lab.cars) { const r = el('div', 'vl-car'), nm = el('span', '', car.labName + (car === lab.cur ? ' · driving' : '')), d = el('button', '', 'Drive'), x = el('button', '', 'Remove'); d.onclick = () => lab.drive(car); x.onclick = () => lab.remove(car); r.append(nm, d, x); c.appendChild(r); }
     const t = S.tune; t.innerHTML = '<h4>Feel</h4>'; const pr = el('div', 'vl-row'); for (const k of Object.keys(PRESETS)) { const b = el('button', '', k); b.onclick = () => lab.preset(k); pr.appendChild(b); } t.appendChild(pr); t.appendChild(el('h4', '', 'Handling'));
     for (const [key, label, lo, hi, st] of SCHEMA.Vehicle) { const w = el('div', 'vl-sl'), l = el('label', '', label), i = el('input'), o = el('output'); i.type = 'range'; i.min = lo; i.max = hi; i.step = st; i.value = TUNE[key]; o.textContent = (+TUNE[key]).toFixed(2); i.oninput = () => { TUNE[key] = +i.value; o.textContent = (+i.value).toFixed(2); }; w.append(l, i, o); t.appendChild(w); }
-    const rs = el('button', '', 'Back to defaults'); rs.onclick = () => lab.preset('Balanced'); t.appendChild(rs); for (const h of lab.tuneExtras || []) h(t);
+    const rs = el('button', '', 'Back to defaults'); rs.onclick = () => lab.preset('Balanced'); t.appendChild(rs); { const w = el('div', 'vl-sl'), l = el('label', '', 'Damage ×'), i = el('input'), o = el('output'); i.type = 'range'; i.min = 0; i.max = 3; i.step = 0.1; i.value = lab.damageMult; o.textContent = (+lab.damageMult).toFixed(1); i.oninput = () => { lab.damageMult = +i.value; o.textContent = (+i.value).toFixed(1); if (lab.dmg) lab.dmg.mult = lab.damageMult; for (const c of lab.cars) if (c.dmg) c.dmg.mult = lab.damageMult; }; w.append(l, i, o); t.appendChild(w); }
+    for (const h of lab.tuneExtras || []) h(t);
   };
 
   // ---------- input: sits right after the engine's own 'control' system and overrides it for the car being driven ----------

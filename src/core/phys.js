@@ -134,7 +134,7 @@ export class Phys {
       b.wasWet = sub > 0;
     }
     // vehicles are stiff (springs, tyres): run them at 2 sub-steps per frame; everything else keeps one world step per frame
-    const subs = this.pre.length ? 2 : 1, h = dt / subs;
+    const subs = this.subs = this.pre.length ? 2 : 1, h = dt / subs;
     for (this.sub = 0; this.sub < subs; this.sub++) { for (const f of this.pre) f(h); this.world.timestep = h; this.world.step(this.eq); for (const f of this.afterStep) f(h); for (const f of this.post) f(h); }
     this.sub = 0;
     for (const b of items) {
