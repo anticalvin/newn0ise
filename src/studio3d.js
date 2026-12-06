@@ -44,6 +44,7 @@ import {createMechanics} from './mechanics.js';
 import {createSigil} from './sigil.js';
 import {createSigilStudio} from './sigil-studio.js';
 import {createRagdoll} from './ragdoll.js';
+import {createPoseRig,buildMannequin,mannequinPose,MANNEQUIN_POSES} from './poserig.js';
 import {validateFormFile} from './form-schema.js';
 import {FORM_BRIEF} from './form-brief.js';
 import {createSceneDoc} from './scenedoc.js';
@@ -101,6 +102,7 @@ const tcHelper=tc.getHelper?tc.getHelper():tc;
 /* handles and the selection box are drawn after the look, on top, so a hardware look on the selected object never hides the controls */
 const overlay=new THREE.Scene();overlay.add(tcHelper);
 tcHelper.traverse(n=>{n.userData.noView=true;});
+let PR=null; // pose rig, created once the studio is up
 const LGT=createLighting({THREE,scene,camera,key,hemi,rim,overlay,tc,deps:()=>({S,bump,api,controls}),commit:()=>{try{markDirty();setTimeout(uPush,0);}catch(e){}},deselectObject:()=>{try{selectObj(null);}catch(e){}},reveal:()=>{try{if(S.tab!=='scene')setTab('scene');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);}catch(e){}}});
  // the view modes must not swap the gizmo's own materials (Normal and Depth crashed it)
 tc.addEventListener('dragging-changed',e=>{controls.enabled=!e.value;});
@@ -315,6 +317,21 @@ async function addPhModel(id,name,{res='1k',pos=null,rotY=0,noAuto=false}={}){
   try{toast('Loading '+(name||id)+'…',2500);const g=await phLoad(gltfLoader,id,res);const o=addGroup(name||id,g,{phModel:{id,res},noAuto:noAuto||!!pos});
     if(pos)o.holder.position.set(pos[0],pos[1],pos[2]);o.holder.rotation.y=rotY;o.holder.updateMatrixWorld(true);S.needFrame=false;bump();return o;}
   catch(e){console.warn(e);toast('Couldn’t load that model. Check the connection and try again.',4000);return null;}
+}
+function togglePose(o){o=o||objById(S.sel);if(!o||!PR)return;if(PR.on&&PR.o===o)PR.exit();else{S.gizmo=null;S.pivot=false;tc.detach();if(PR.enter(o))toast('Drag a hand or foot to reach. Shift-drag turns a joint. [ and ] twist.',3200);}refreshInspector();}
+function addMannequin(pose,quiet){const root=buildMannequin(THREE);if(pose)mannequinPose(THREE,root,pose);const o=registerObject('Mannequin',root,'group',{fit:false,meta:{mannequin:true}});if(!quiet){selectObj(o.id);togglePose(o);}return o;}
+function posePanel(o){
+  const on=PR.on&&PR.o===o,p=sec(inspEl,'Pose',on?(PR.sel?PR.sel.name:'Drag a joint'):'Click and drag to pose');
+  const r=el('div','chips');r.appendChild(btn(on?'Done posing':'Pose (P)','pri',()=>togglePose(o)));
+  if(on)r.append(btn('Undo','',()=>PR.undo()),btn('Redo','',()=>PR.redo()),btn('Flip','',()=>PR.flip()),btn('Reset','',()=>PR.reset()),btn('Surprise me','',()=>PR.chaos()));
+  p.appendChild(r);if(!on)return;
+  if(o.meta&&o.meta.mannequin){const pr=el('div','chips');Object.keys(MANNEQUIN_POSES).forEach(n=>pr.appendChild(btn(n,'',()=>PR.apply(root=>mannequinPose(THREE,root,n)))));p.appendChild(pr);}
+  const pf=el('button','chip','Keep feet planted');pf.setAttribute('aria-pressed',PR.pinFeet);pf.addEventListener('click',()=>{PR.pinFeet=!PR.pinFeet;pf.setAttribute('aria-pressed',PR.pinFeet);});
+  const sv=btn('Save pose','',()=>{const n=prompt('Name this pose',PR.sel?'':'Pose '+(Object.keys(PR.lib()).length+1));if(n&&n.trim()){PR.savePose(n.trim());refreshInspector();}});
+  const t2=el('div','chips');t2.append(pf,sv);p.appendChild(t2);
+  const L=PR.lib(),names=Object.keys(L);if(names.length){const lr=el('div','chips');names.forEach(n=>{const b=btn(n,'',()=>PR.loadPose(L[n]));b.title='Right-click to delete';b.addEventListener('contextmenu',e=>{e.preventDefault();if(confirm('Delete the saved pose “'+n+'”?')){PR.deleteSaved(n);refreshInspector();}});lr.appendChild(b);});p.appendChild(lr);}
+  if(PR.sel){let tv=0;sliderRow(p,'Twist',()=>tv,v=>{PR.twist(PR.sel,(v-tv)*Math.PI);tv=v;},-1,1,.01,v=>Math.round(v*180)+'°');}
+  p.appendChild(el('div','note','Orange hands and feet reach (IK). White joints swing their limb. Blue hips move the body. Shift-drag turns a joint, [ and ] twist it, ⌘Z undoes.'));
 }
 function addGroup(name,group,meta){return registerObject(name,group,'group',{fit:false,meta});}
 async function addMyCharacter(){
@@ -1003,6 +1020,7 @@ function frame(ts){
     if(MECH)MECH.tick(dt);
     if(RAG){if(RAG.active&&!walk.on)RAG.stop('exit');else RAG.tick(dt);}
     if(selBox)selBox.update();
+    if(PR)PR.tick();
     grid.visible=S.grid&&!S.exporting&&!S.walk;
     if(selBox)selBox.visible=!S.exporting&&S.sel!=null&&!S.walk;
     tcHelper.visible=!S.exporting&&!S.walk&&((!!(S.gizmo||S.pivot)&&S.sel!=null)||!!LGT.sel);LGT.show(!S.exporting&&!S.walk);LGT.frame();
@@ -1041,7 +1059,7 @@ function frame(ts){
       gl.viewport(0,0,canvas.width,canvas.height);N0.blit(cTex);
     }
     renderer.resetState();
-    if(!S.exporting&&stRec.state!=='recording'&&(tcHelper.visible||(selBox&&selBox.visible)||(LGT.gizmoOn()&&!S.walk))){const ac=renderer.autoClear;renderer.setRenderTarget(null);renderer.autoClear=false;renderer.clearDepth();renderer.render(overlay,camera);renderer.autoClear=ac;renderer.resetState();}
+    if(!S.exporting&&stRec.state!=='recording'&&(tcHelper.visible||(PR&&PR.on)||(selBox&&selBox.visible)||(LGT.gizmoOn()&&!S.walk))){const ac=renderer.autoClear;renderer.setRenderTarget(null);renderer.autoClear=false;renderer.clearDepth();renderer.render(overlay,camera);renderer.autoClear=ac;renderer.resetState();}
     if(stRec.state==='recording'||stRec.state==='arming')stRec.frame();
     frames++;errN=0;if(frames%15===0)updateFxNote();if(frames%6===0)apprWatch();
   }catch(e){
@@ -2104,7 +2122,7 @@ function buildScenePane(){
   objListEl=el('div','olist');s1.appendChild(objListEl);
   const grp=(title,open)=>{const d=el('details','acc');if(open)d.open=true;d.innerHTML=`<summary>${title}</summary>`;const inn=el('div','in');inn.classList.add('chips');d.appendChild(inn);s1.appendChild(d);return inn;};
   const top=el('div','chips');top.style.margin='8px 0';top.append(btn('Import files','pri',()=>$('#file').click()),btn('Garments','',()=>{setTab('garm');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);}),btn('Browse models','pri',()=>browseModels()),btn('Sigil: draw in 3D','',()=>{setTab('draw');if(!mqDesk.matches)sheet.setIdx(1);}),btn('Sample photo','',()=>addPhoto('fold',sampleCanvas())));s1.appendChild(top);
-  const gS=grp('Shapes',true);Object.keys(PRIMS).forEach(k=>gS.appendChild(btn('+ '+k,'',()=>addPrimitive(k))));gS.appendChild(btn('+ SDF shape','pri',()=>{SDFO?SDFO.make():toast('Still loading. Try again in a moment.');}));gS.appendChild(btn('+ My character','pri',()=>addMyCharacter()));
+  const gS=grp('Shapes',true);Object.keys(PRIMS).forEach(k=>gS.appendChild(btn('+ '+k,'',()=>addPrimitive(k))));gS.appendChild(btn('+ SDF shape','pri',()=>{SDFO?SDFO.make():toast('Still loading. Try again in a moment.');}));gS.appendChild(btn('+ Mannequin','pri',()=>addMannequin('Stand')));gS.appendChild(btn('+ My character','pri',()=>addMyCharacter()));
   {const gB=grp('Combine shapes');const note=el('div','note','Union joins two solids. Cut removes the second from the first, like drilling a hole. Overlap keeps only what they share. Select the first shape (list or scene), pick the second here. Exact needs closed solids. Smooth (SDF) also works on shapes with gaps and can blend the join: raise Blend. Automatic picks for you. The originals are hidden, and Undo brings them back.');note.style.flexBasis='100%';
    const sel=el('select','field');sel.setAttribute('aria-label','Second shape');sel.style.flex='1 1 100%';
    const fill=()=>{const cur=sel.value;sel.innerHTML='';BOOL.solids().filter(o=>o.id!==S.sel).forEach(o=>{const op=document.createElement('option');op.value=String(o.id);op.textContent=o.name;sel.appendChild(op);});if([...sel.options].some(x=>x.value===cur))sel.value=cur;};
@@ -2181,6 +2199,7 @@ function refreshInspector(soft){
   const o=objById(S.sel);if(!o)return;
   const s=sec(inspEl,'Selected',o.name);
   const h=o.holder;
+  if(PR&&PR.canPose(o))posePanel(o);
   chipRow(s,[['','Orbit'],['translate','Move'],['rotate','Rotate'],['scale','Scale']],v=>(S.gizmo||'')===v,v=>{S.pivot=false;S.gizmo=v||null;if(S.gizmo){tc.attach(h);tc.setMode(S.gizmo);}else tc.detach();bump();refreshInspector();});
   const pv=el('div','chips'),pb=el('button','chip','Move pivot');pb.setAttribute('aria-pressed',!!S.pivot);
   pb.addEventListener('click',()=>{setPivotMode(!S.pivot);pb.setAttribute('aria-pressed',!!S.pivot);});
@@ -2512,6 +2531,7 @@ function buildHud(){
 }
 
 /* ---------- boot ---------- */
+PR=window.__pose=createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById,bump,toast,markDirty});PR.onChange=()=>{try{refreshInspector();}catch(e){}};
 window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({THREE,camera,canvas,S,objById,bump,toast,onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,createBall,fxOpen,gotoTab:k=>{setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:v=>{scene.environmentIntensity=v;hemi.intensity=.2+v*.7;},pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildHud();buildScenePane();buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
 if(renderer){buildLookPane();}
 buildExportPane();wireSheet();
@@ -2570,6 +2590,7 @@ async function projectFiles(){
     const m=o.meta;
     if(m&&m.garm&&GARM){items.push(GARM.projectItem(o));continue;}
     if(m&&m.build&&BLD){items.push({...BLD.projectItem(o),tr,vis:o.vis,ap:apprOf(o)});continue;}
+    if(m&&m.mannequin){items.push({kind:'mannequin',name:o.name,tr,vis:o.vis,ap:apprOf(o),pose:PR?PR.poseData(o):null,phys:m.phys||null});continue;}
     if(m&&m.phModel){items.push({kind:'phmodel',...m.phModel,name:o.name,tr,vis:o.vis,ap:apprOf(o),phys:m.phys||null});continue;}
     if(o.kind==='relief'&&m&&m.photo&&m.depth){
       const id='r'+(i++);files[id+'.png']=await toPNG(m.photo);
@@ -2582,7 +2603,8 @@ async function projectFiles(){
     }else if(o.kind==='mesh'&&PRIMS[o.name]&&o.root.material&&o.root.material.color)items.push({kind:'prim',name:o.name,tr,vis:o.vis,color:o.root.material.color.getHex(),ap:apprOf(o),phys:(m&&m.phys)||null});
     else skipped.push(o.name);
   }
-  curO=null;if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.ltex)continue;
+  curO=null;for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(o&&o.meta&&o.meta.pose&&!it.pose)it.pose=o.meta.pose;}
+  if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.ltex)continue;
     it.ltex={};for(const [slot,d] of Object.entries(o.ltex)){try{const b=new Uint8Array(await (await fetch(d.url)).arrayBuffer()),f='lt'+it.oid+'_'+slot+'.png';files[f]=b;it.ltex[slot]={name:d.name,rep:d.rep,file:f};}catch(e){console.warn('lab texture save',e);}}}
   if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.paint)continue;try{const r=await MS.paintFiles(o,'pt'+it.oid);if(r){it.paint={meta:r.meta,refs:r.refs};Object.assign(files,r.files);}}catch(e){console.warn('paint save',e);}}
   const pj={n0ise:'studio',v:1,items,skipped,view:{view:S.view,bg:S.bg,env:S.env,envRot:S.envRot||0,grid:S.grid,fx:S.fx,mask:S.mask},engine:S.engine,light:LGT.state(),sky:{look:SKY.look||null,stack:SKY.stack||null},pseudo:{light:{look:LIGHTO.look||null,stack:LIGHTO.stack||null},ground:{look:GROUNDO.look||null,stack:GROUNDO.stack||null}},cam:{p:camera.position.toArray(),t:controls.target.toArray()}};
@@ -2693,7 +2715,9 @@ async function loadProject(u8){
     else if(it.kind==='build'){if(BLD)o=BLD.fromItem(it);}
     else if(it.kind==='garm'){if(GARM)o=await GARM.fromItem(it);}
     else if(it.kind==='phmodel'){o=await addPhModel(it.id,it.name,{res:it.res,noAuto:true});}
+    else if(it.kind==='mannequin'){o=addMannequin(null,true);o.name=it.name||o.name;}
     if(!o)continue;
+    if(it.pose&&PR){PR.applyPose(o,it.pose);o.meta=o.meta||{};o.meta.pose=it.pose;}
     o.holder.position.fromArray(it.tr.p);o.holder.rotation.set(...it.tr.r);o.holder.scale.fromArray(it.tr.s);o.vis=it.vis!==false;o.holder.visible=o.vis;
     try{apprPut(o,it.ap);}catch(e){}
     if(it.phys){o.meta=o.meta||{};o.meta.phys={...it.phys};}
@@ -2987,6 +3011,7 @@ addEventListener('keydown',e=>{
   if(mod||e.altKey)return;
   if(k==='w'){setTool('translate');}else if(k==='e'){setTool('rotate');}else if(k==='r'){setTool('scale');}else if(k==='q'){setTool(null);}
   else if(k==='g'){const gb=document.getElementById('bGrid');gb&&gb.click();}
+  else if(k==='p'){const so=objById(S.sel);if(so&&PR&&PR.canPose(so))togglePose(so);}
   else if(k==='escape'){if(S.sel!=null){S.sel=null;tc.detach();setSelBox();renderObjList&&renderObjList();try{refreshInspector();}catch(x){}bump();paintBar();}}
   else if(k==='?'||(k==='/'&&e.shiftKey)){shortcutSheet();}
 });
@@ -3339,4 +3364,4 @@ setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
-window.__studio={get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
+window.__studio={roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
