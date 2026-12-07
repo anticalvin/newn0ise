@@ -335,8 +335,10 @@ async function addPhModel(id,name,{res='1k',pos=null,rotY=0,noAuto=false}={}){
 function togglePose(o){o=o||objById(S.sel);if(!o||!PR)return;if(PR.on&&PR.o===o)PR.exit();else{S.gizmo=null;S.pivot=false;tc.detach();if(PR.enter(o))toast('Drag a hand or foot to reach. Shift-drag turns a joint. [ and ] twist.',3200);}refreshInspector();}
 function addMannequin(pose,quiet){const root=buildMannequin(THREE);if(pose)mannequinPose(THREE,root,pose);const o=registerObject('Mannequin',root,'group',{fit:false,meta:{mannequin:true}});if(!quiet){selectObj(o.id);togglePose(o);}return o;}
 function posePanel(o){
-  const on=PR.on&&PR.o===o,p=sec(inspEl,'Pose',on?(PR.sel?PR.sel.name:'Drag a joint'):'Click and drag to pose');
-  const r=el('div','chips');r.appendChild(btn(on?'Done posing':'Pose (P)','pri',()=>togglePose(o)));
+  const can=PR.canPose(o),on=can&&PR.on&&PR.o===o,p=sec(inspEl,'Pose · Free rig',on?(PR.sel?PR.sel.name:'Drag a joint'):'');
+  if(!can){p.appendChild(el('div','note','Free rig poses any object that has a skeleton: your character, the mannequin or a rigged model. This one has none.'));const r0=el('div','chips');r0.append(btn('Add mannequin','',()=>addMannequin('Stand')),btn('My character','',()=>addMyCharacter()));p.appendChild(r0);return;}
+  const r=el('div','chips');const fr=btn(on?'Done posing':'Free rig','pri',()=>togglePose(o));fr.id='freeRig';fr.title='Free rig: click and drag joints to pose (P)';fr.setAttribute('aria-pressed',on);r.appendChild(fr);
+  if(!on)p.appendChild(el('div','note','Turn on Free rig, then drag a hand or foot to reach, a white joint to swing a limb, or the hips to move the body. Works on any skeleton.'));
   if(on)r.append(btn('Undo','',()=>PR.undo()),btn('Redo','',()=>PR.redo()),btn('Flip','',()=>PR.flip()),btn('Reset','',()=>PR.reset()),btn('Surprise me','',()=>PR.chaos()));
   p.appendChild(r);if(!on)return;
   {const pr=el('div','chips');Object.keys(MANNEQUIN_POSES).forEach(n=>pr.appendChild(btn(n==='Stand'?'Stand':n,'',()=>{if(o.meta&&o.meta.mannequin)PR.apply(root=>mannequinPose(THREE,root,n));else if(!PR.preset(n))toast('This skeleton has no arms or legs I can find, so presets can’t pose it. Drag the joints instead.',4000);})));p.appendChild(pr);}
@@ -2229,7 +2231,7 @@ function refreshInspector(soft){
   KIT.onChange();
   const s=sec(inspEl,'Selected',o.name);
   const h=o.holder;
-  if(PR&&PR.canPose(o))posePanel(o);
+  if(PR)posePanel(o);
   chipRow(s,[['','Orbit'],['translate','Move'],['rotate','Rotate'],['scale','Scale']],v=>(S.gizmo||'')===v,v=>{S.pivot=false;S.gizmo=v||null;if(S.gizmo){tc.attach(h);tc.setMode(S.gizmo);}else tc.detach();bump();refreshInspector();});
   const pv=el('div','chips'),pb=el('button','chip','Move pivot');pb.setAttribute('aria-pressed',!!S.pivot);
   pb.addEventListener('click',()=>{setPivotMode(!S.pivot);pb.setAttribute('aria-pressed',!!S.pivot);});
@@ -3070,7 +3072,7 @@ function paintBar(){
     /* phones: five round tools in the scene card; every other object action lives in the View menu under "Selected object" */
     const IC={translate:'<path d="M6 18V4m-3 4 3-4 3 4m-3 10h14m-4-4 4 4-4 4m-10-4 7-7"/>',rotate:'<path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/>',scale:'<path d="M13 5h6v6M5 13v6h6M19 5l-6 6M5 19l6-6"/>',orbit:'<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="4" ry="9" transform="rotate(22 12 12)"/>',material:'<path d="M12 14 20 6a2 2 0 0 0-3-3l-8 8m3 3c0 4-4 6-9 6 2-2 1-5 3-7 2-2 5-1 6 1Z"/>',pose:'<circle cx="12" cy="4.5" r="2"/><path d="M12 7v7m0 0-3 7m3-7 3 7M6 9l6 1 5-4"/>'};
     const R=(k,label,fn,on)=>{const b=document.createElement('button');b.type='button';b.className='round';b.setAttribute('aria-label',label);b.title=label;b.setAttribute('aria-pressed',!!on);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';b.addEventListener('click',fn);bar.appendChild(b);};
-    if(PR&&PR.canPose(o))R('pose','Pose by dragging joints',()=>togglePose(o),PR.on&&PR.o===o);
+    if(PR&&PR.canPose(o))R('pose','Free rig: drag joints to pose',()=>togglePose(o),PR.on&&PR.o===o);
     R('translate','Move',()=>setTool('translate'),S.gizmo==='translate');R('rotate','Rotate',()=>setTool('rotate'),S.gizmo==='rotate');R('scale','Scale',()=>setTool('scale'),S.gizmo==='scale');R('orbit','Orbit only, no handles',()=>setTool(null),!S.gizmo);
     R('material','Material, paint and lights',()=>{setTab('mat');},S.tab==='mat');
     const slot=document.getElementById('objslot'),oh=document.getElementById('objh');
@@ -3080,7 +3082,7 @@ function paintBar(){
       P('Look',e=>{window.__lookPop&&window.__lookPop.open('selected',document.getElementById('menubtn'));});P('Copy',()=>dupObj(o));P('Drop to floor',()=>dropObj(o));P('Frame',()=>frameObj(o));P('Delete',()=>removeObj(o.id));}
     return;
   }
-    if(PR&&PR.canPose(o))B('Pose','Pose by dragging joints',()=>togglePose(o),PR.on&&PR.o===o,'P');
+    if(PR&&PR.canPose(o))B('Free rig','Free rig: drag joints to pose',()=>togglePose(o),PR.on&&PR.o===o,'P');
     B('Move','Move',()=>setTool('translate'),S.gizmo==='translate','W');B('Rotate','Rotate',()=>setTool('rotate'),S.gizmo==='rotate','E');B('Scale','Scale',()=>setTool('scale'),S.gizmo==='scale','R');B('Orbit','Orbit only, no handles',()=>setTool(null),!S.gizmo,'Q');sep();
   B('Material','Material, paint and lights',()=>{setTab('mat');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},S.tab==='mat');
   B('Look','Put a hardware look on this',e=>{const pp=document.getElementById('lookpop');if(pp&&!pp.hidden){pp.hidden=true;return;}window.__lookPop&&window.__lookPop.open('selected',e.currentTarget);},false);
@@ -3453,3 +3455,39 @@ setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
 window.__studio={roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
+
+/* ---------- button icons ----------
+   One stroke icon set (24px grid, 1.7 stroke, round caps, currentColor) for the text buttons and chips on this page, matched by label.
+   Added after the fact by a small observer so every panel, menu and the empty state get them without touching each builder. */
+{
+  const P={
+    import:'<path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/>',browse:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',draw:'<path d="M4 20c4-1 5-6 8-9s5-1 7-5M4 20l1-4"/>',
+    shape:'<path d="M12 3 4 7.5v9L12 21l8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',person:'<circle cx="12" cy="6" r="2.6"/><path d="M6 20v-5a6 6 0 0 1 12 0v5M12 13v7"/>',
+    sculpt:'<path d="M5 15c0-5 4-9 10-10 0 6-4 10-9 10zM5 15l-1 5 5-1"/>',mat:'<circle cx="12" cy="12" r="8"/><path d="M8 9a5 5 0 0 1 4-2"/>',demo:'<path d="m8 5 11 7-11 7z"/>',
+    orbit:'<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(35 12 12)"/><circle cx="12" cy="12" r="1.5"/>',move:'<path d="M12 3v18M3 12h18m-15-3-3 3 3 3m12-6 3 3-3 3M9 6l3-3 3 3M9 18l3 3 3-3"/>',
+    rotate:'<path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/>',scale:'<path d="M13 5h6v6M5 13v6h6M19 5l-6 6M5 19l6-6"/>',pose:'<circle cx="12" cy="4.5" r="2"/><path d="M12 7v6m-6-4 6-1 6 1M12 13l-4 8m4-8 4 8"/>',
+    undo:'<path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/>',redo:'<path d="m16 4 5 5-5 5M21 9H11a6 6 0 0 0 0 12h3"/>',flip:'<path d="M12 3v18M8 7 3 12l5 5zM16 7l5 5-5 5z"/>',
+    reset:'<path d="M4 12a8 8 0 1 1 3 6.2M4 5v7h7"/>',dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
+    save:'<path d="M5 4h11l3 3v13H5zM8 4v5h7M8 20v-6h8v6"/>',frame:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',grid:'<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>',
+    copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+    floor:'<path d="M12 3v12m-4-4 4 4 4-4M4 20h16"/>',rename:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',look:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+    light:'<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
+    walk:'<circle cx="13" cy="4.5" r="2"/><path d="m9 21 2-6-2-3 3-3 3 2 3 1M11 15l4 1v5"/>',photo:'<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12 5 5 9-10"/>',play:'<path d="m8 5 11 7-11 7z"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+    export:'<path d="M12 15V4m-4 4 4-4 4 4M5 14v6h14v-6"/>',spin:'<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/>',eraser:'<path d="m8 20-4-4 10-11 6 6-7 9zM9 20h11M7 12l6 6"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/>',
+    hand:'<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5m0-6.5a1.5 1.5 0 0 1 3 0V11m0-4a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-4 2-1 2 2"/>'
+  };
+  const MAP=[[/^free rig$|^done posing$|^pose\b/i,'pose'],[/^import( files| world)?$|^load/i,'import'],[/^browse models$/i,'browse'],[/^draw$|^sigil|^new drawing/i,'draw'],[/^add shape$|^\+ (knot|clay|sphere|cube|torus|plane|cylinder|cone|capsule|ramp|stairs|wall|pyramid|ring|sdf)/i,'shape'],
+    [/^character$|^\+ my character|^my character|^edit character|^\+ mannequin|^add mannequin|^human$/i,'person'],[/^sculpt$/i,'sculpt'],[/^materials?$/i,'mat'],[/^try a demo$|^try an example|^play/i,'demo'],[/^orbit/i,'orbit'],[/^move$|^translate/i,'move'],[/^rotate$/i,'rotate'],[/^scale$/i,'scale'],
+    [/^undo$/i,'undo'],[/^redo$/i,'redo'],[/^flip$/i,'flip'],[/^reset$|^remove all|^clear$/i,'reset'],[/^surprise me$/i,'dice'],[/^save|^export \.n0|^save look/i,'save'],[/^frame$/i,'frame'],[/^grid$|^snap to grid|^grid lines/i,'grid'],[/^copy$/i,'copy'],
+    [/^delete$|^remove$|^remove (portrait|look)/i,'trash'],[/^drop( to floor)?$|^floor$/i,'floor'],[/^rename/i,'rename'],[/^look$|^add look$|^effect look/i,'look'],[/^light\b/i,'light'],[/^first person$|^play as character$/i,'walk'],[/^take photo$|^studio portrait$|^sample photo$|^scan with camera|^add photo|^choose photo/i,'photo'],
+    [/^\+ (point|spot|sun)$/i,'sun'],[/^world start page$|^set start here$|^starter level$/i,'globe'],[/^render scene$|^scene → |^selected → |^png|^record|^open in effects/i,'export'],[/^spin$/i,'spin'],[/^erase$/i,'eraser'],[/^keep feet planted$|^fingers and face$/i,'hand']];
+  const svg=k=>{const n=document.createElementNS('http://www.w3.org/2000/svg','svg');n.setAttribute('viewBox','0 0 24 24');n.setAttribute('aria-hidden','true');n.classList.add('bic');n.innerHTML=P[k];return n;};
+  const SEL='.btn,.chip,.chipb,.pill,.eacts button';
+  const decorate=root=>{(root.querySelectorAll?root.querySelectorAll(SEL):[]).forEach(b=>{
+    if(b.dataset.ic||b.querySelector('svg'))return;b.dataset.ic='1';
+    const t=(b.textContent||'').trim();if(!t||t.length>26)return;
+    const m=MAP.find(([re])=>re.test(t));if(m)b.insertBefore(svg(m[1]),b.firstChild);});};
+  let q=0;const sched=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;decorate(document.body);});};
+  new MutationObserver(sched).observe(document.body,{childList:true,subtree:true});decorate(document.body);
+}
