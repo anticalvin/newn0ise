@@ -99,3 +99,7 @@ No npm dependencies: MCP (JSON-RPC over HTTP and stdio), REST and the link route
 
 ## SDF modelling (src/sdf, original code)
 No dependency. The distance formulas for the primitives and the polynomial smooth minimum are public formulas by Inigo Quilez (https://iquilezles.org/articles/distfunctions/, https://iquilezles.org/articles/smin/); the code is written for n0ise. The surface-nets mesher follows the published algorithm (Gibson 1998; Mikola Lysenko's 0fps write-up). Credit only, nothing is copied.
+
+## Map (src/geomap.js, src/geomap-ui.js, src/core/mapimport.js, original code)
+No dependency and no code copied. The idea (pick a place, pull open data in the browser, build a 3D city) follows **OpenGeoWorld** by Urban Geo Analytics, MIT licence, https://github.com/perezjoan/opengeoworld (itself based on awe by oncyber, MIT). We read its README and approach; the projection, parsing and geometry here are our own, smaller reimplementation.
+Data at run time, fetched by the user's browser, no key: **OpenStreetMap** map data © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright) through the Overpass API and Nominatim search, plus OSM raster tiles for the small picker map; **Terrarium elevation tiles** (Mapzen, hosted as AWS open data, https://registry.opendata.aws/terrain-tiles/). Generated geometry is a derived database: keep the attribution when you share it. `data/geomap-sample.json` is synthetic and not OSM data.
