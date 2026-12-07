@@ -24,30 +24,30 @@ export function buildGun(id) {
     p.mag = new THREE.Group(); g.add(p.mag); add(p.mag, B(0.022, 0.085, 0.032), M.dark, 0, -0.09, 0.052, 0.2); add(p.mag, B(0.026, 0.01, 0.036), M.poly, 0, -0.135, 0.062, 0.2);
     p.hammer = add(g, B(0.006, 0.014, 0.012), M.dark, 0, 0.03, 0.098);
     p.muzzle = anchor(g, 0, 0.022, -0.17); p.eject = anchor(g, 0.02, 0.03, -0.01); p.sight = 0.049;
-    out.hip = [0.15, -0.15, -0.34]; out.ads = [0, -0.054, -0.28]; out.rhand = [0.002, -0.07, 0.055]; out.lhand = [-0.028, -0.085, 0.03]; out.lmag = [-0.0, -0.17, 0.07]; out.len = 0.23; out.sightY = 0.049; out.chargeSlide = true;
+    out.hip = [0.13, -0.115, -0.42]; out.ads = [0, -0.054, -0.28]; out.rhand = [0.002, -0.07, 0.055]; out.lhand = [-0.028, -0.085, 0.03]; out.lmag = [-0.0, -0.17, 0.07]; out.len = 0.23; out.sightY = 0.049; out.chargeSlide = true;
   } else if (id === 'revolver') {
     add(g, B(0.032, 0.05, 0.1), M.worn, 0, 0, 0.0); add(g, B(0.03, 0.095, 0.045), M.wood, 0, -0.075, 0.07, 0.3); add(g, C(0.011, 0.2), M.worn, 0, 0.016, -0.15); add(g, B(0.014, 0.014, 0.18), M.steel, 0, -0.006, -0.15);
     p.cylinder = new THREE.Group(); p.cylinder.position.set(0, 0.0, -0.01); g.add(p.cylinder); add(p.cylinder, C(0.027, 0.07, 14), M.steel, 0, 0, 0); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; add(p.cylinder, C(0.006, 0.072, 8), M.dark, Math.cos(a) * 0.017, Math.sin(a) * 0.017, 0); }
     p.hammer = add(g, B(0.008, 0.026, 0.016), M.dark, 0, 0.034, 0.055, -0.3); p.mag = new THREE.Group(); g.add(p.mag); p.muzzle = anchor(g, 0, 0.016, -0.25); p.eject = anchor(g, 0.02, 0.0, 0); p.sight = 0.04;
-    out.hip = [0.15, -0.15, -0.34]; out.ads = [0, -0.046, -0.3]; out.rhand = [0.002, -0.075, 0.075]; out.lhand = [-0.03, -0.09, 0.05]; out.lmag = [-0.02, -0.12, -0.02]; out.len = 0.3; out.sightY = 0.04; out.swingCylinder = true;
+    out.hip = [0.13, -0.12, -0.42]; out.ads = [0, -0.046, -0.3]; out.rhand = [0.002, -0.075, 0.075]; out.lhand = [-0.03, -0.09, 0.05]; out.lmag = [-0.02, -0.12, -0.02]; out.len = 0.3; out.sightY = 0.04; out.swingCylinder = true;
   } else if (id === 'smg') {
     add(g, B(0.05, 0.065, 0.24), M.dark, 0, 0, 0); add(g, B(0.04, 0.045, 0.14), M.poly, 0, 0.0, -0.18); add(g, C(0.011, 0.14), M.steel, 0, 0.004, -0.31); add(g, C(0.019, 0.1), M.dark, 0, 0.004, -0.39); add(g, B(0.03, 0.1, 0.045), M.poly, 0, -0.08, 0.08, 0.22); add(g, B(0.03, 0.03, 0.2), M.poly, 0, 0.0, 0.22); add(g, B(0.04, 0.07, 0.04), M.poly, 0, -0.02, 0.33); add(g, B(0.01, 0.02, 0.06), M.steel, 0, 0.05, -0.02);
     p.bolt = add(g, B(0.016, 0.014, 0.05), M.worn, 0.03, 0.024, 0.02); p.mag = new THREE.Group(); g.add(p.mag); add(p.mag, B(0.026, 0.17, 0.034), M.dark, 0, -0.12, -0.05, 0); add(p.mag, B(0.03, 0.012, 0.038), M.poly, 0, -0.21, -0.05);
     p.muzzle = anchor(g, 0, 0.004, -0.45); p.eject = anchor(g, 0.026, 0.02, 0.0); p.sight = 0.07;
-    out.hip = [0.17, -0.17, -0.36]; out.ads = [0, -0.07, -0.3]; out.rhand = [0.002, -0.08, 0.08]; out.lhand = [-0.0, -0.05, -0.16]; out.lmag = [0, -0.2, -0.05]; out.len = 0.45; out.sightY = 0.07;
+    out.hip = [0.14, -0.13, -0.42]; out.ads = [0, -0.07, -0.3]; out.rhand = [0.002, -0.08, 0.08]; out.lhand = [-0.0, -0.05, -0.16]; out.lmag = [0, -0.2, -0.05]; out.len = 0.45; out.sightY = 0.07;
   } else if (id === 'rifle') {
     add(g, B(0.046, 0.075, 0.28), M.dark, 0, 0, 0); add(g, B(0.05, 0.045, 0.3), M.poly, 0, -0.002, -0.28); add(g, C(0.009, 0.28), M.steel, 0, 0.012, -0.5); add(g, C(0.016, 0.05), M.dark, 0, 0.012, -0.66);
     add(g, B(0.03, 0.095, 0.04), M.poly, 0, -0.08, 0.1, 0.25); add(g, C(0.016, 0.22), M.poly, 0, 0.006, 0.26); add(g, B(0.042, 0.1, 0.2), M.poly, 0, -0.015, 0.4, 0.06); add(g, B(0.03, 0.02, 0.2), M.steel, 0, 0.049, -0.05);
     add(g, B(0.006, 0.03, 0.01), M.dark, 0, 0.078, 0.1); add(g, B(0.006, 0.04, 0.008), M.dark, 0, 0.062, -0.55);
     p.bolt = add(g, B(0.014, 0.02, 0.05), M.worn, 0.0, 0.052, 0.12); p.mag = new THREE.Group(); g.add(p.mag); add(p.mag, B(0.03, 0.14, 0.05), M.dark, 0, -0.11, -0.04, 0.12); add(p.mag, B(0.032, 0.012, 0.054), M.poly, 0, -0.18, -0.025, 0.12);
     p.muzzle = anchor(g, 0, 0.012, -0.7); p.eject = anchor(g, 0.025, 0.02, 0.0); p.sight = 0.085;
-    out.hip = [0.18, -0.19, -0.42]; out.ads = [0, -0.085, -0.34]; out.rhand = [0.002, -0.085, 0.1]; out.lhand = [-0.0, -0.045, -0.3]; out.lmag = [0, -0.2, -0.05]; out.len = 0.7; out.sightY = 0.085;
+    out.hip = [0.15, -0.14, -0.46]; out.ads = [0, -0.085, -0.34]; out.rhand = [0.002, -0.085, 0.1]; out.lhand = [-0.0, -0.045, -0.3]; out.lmag = [0, -0.2, -0.05]; out.len = 0.7; out.sightY = 0.085;
   } else if (id === 'shotgun') {
     add(g, B(0.046, 0.065, 0.2), M.dark, 0, 0, 0.0); add(g, C(0.015, 0.62), M.steel, 0, 0.018, -0.4); add(g, C(0.013, 0.5), M.steel, 0, -0.022, -0.34); add(g, B(0.04, 0.05, 0.28), M.wood, 0, -0.018, 0.33, 0.1); add(g, B(0.028, 0.09, 0.04), M.wood, 0, -0.07, 0.1, 0.3);
     add(g, B(0.006, 0.01, 0.01), M.dark, 0, 0.044, -0.68); add(g, C(0.019, 0.02), M.steel, 0, 0.018, -0.72);
     p.pump = new THREE.Group(); g.add(p.pump); add(p.pump, B(0.046, 0.04, 0.17), M.wood, 0, -0.022, -0.28); add(p.pump, B(0.02, 0.01, 0.05), M.dark, 0, -0.045, -0.28);
     p.bolt = p.pump; p.mag = new THREE.Group(); g.add(p.mag); p.muzzle = anchor(g, 0, 0.018, -0.73); p.eject = anchor(g, 0.026, 0.02, 0.0); p.sight = 0.052;
-    out.hip = [0.18, -0.18, -0.4]; out.ads = [0, -0.054, -0.3]; out.rhand = [0.002, -0.08, 0.1]; out.lhand = [0, -0.04, -0.28]; out.lmag = [0.02, -0.05, 0.02]; out.len = 0.74; out.sightY = 0.052; out.pumpAction = true;
+    out.hip = [0.15, -0.14, -0.46]; out.ads = [0, -0.054, -0.3]; out.rhand = [0.002, -0.08, 0.1]; out.lhand = [0, -0.04, -0.28]; out.lmag = [0.02, -0.05, 0.02]; out.len = 0.74; out.sightY = 0.052; out.pumpAction = true;
   } else throw new Error('unknown gun ' + id);
   g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.matrixAutoUpdate = true; } });
   out.shell = { color: id === 'shotgun' ? 0xb23a2a : 0xc9a24a, len: id === 'shotgun' ? 0.07 : id === 'revolver' ? 0.04 : id === 'rifle' ? 0.045 : 0.03, r: id === 'shotgun' ? 0.01 : 0.005 };

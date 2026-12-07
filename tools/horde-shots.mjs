@@ -1,0 +1,29 @@
+// Horde screenshots and frame-time measurement in headless Chrome (software GL). Usage: node tools/horde-shots.mjs [--fps] [--out=ui-shots]
+// Writes ui-shots/horde-<view>-<desktop|mobile>.png. Frame rates here are a floor (SwiftShader), not a device number.
+import { createServer } from 'node:http'; import { readFile, writeFile, mkdir } from 'node:fs/promises'; import { existsSync, mkdtempSync, readFileSync } from 'node:fs'; import { extname, join, normalize } from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { tmpdir } from 'node:os';
+const root = fileURLToPath(new URL('..', import.meta.url)), outDir = join(root, (process.argv.find(a => a.startsWith('--out=')) || '--out=ui-shots').slice(6));
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
+const chrome = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => p && existsSync(p));
+const srv = createServer(async (q, r) => { try { const p = normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^(\.\.[/\\])+/, ''); const b = await readFile(join(root, p.endsWith('/') ? p + 'index.html' : p)); r.writeHead(200, { 'content-type': MIME[extname(p)] || 'application/octet-stream' }); r.end(b); } catch (e) { r.writeHead(404); r.end('nf'); } });
+await new Promise(ok => srv.listen(0, '127.0.0.1', ok)); const base = 'http://127.0.0.1:' + srv.address().port, prof = mkdtempSync(join(tmpdir(), 'n0horde-'));
+const proc = spawn(chrome, ['--headless=new', '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--remote-debugging-port=0', '--user-data-dir=' + prof, '--hide-scrollbars', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+let port = 0; for (let i = 0; i < 240 && !port; i++) { await new Promise(r => setTimeout(r, 250)); try { port = +readFileSync(join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch (e) { /* wait */ } }
+const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json(), ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r));
+let id = 0; const wait = new Map(), errors = []; ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id && wait.has(m.id)) { wait.get(m.id)(m.result || m.error); wait.delete(m.id); } if (m.method === 'Runtime.exceptionThrown') errors.push((m.params.exceptionDetails.exception && m.params.exceptionDetails.exception.description || m.params.exceptionDetails.text).split('\n')[0]); if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push('console.error: ' + ((m.params.args[0] && (m.params.args[0].value || m.params.args[0].description)) || '').toString().slice(0, 200)); });
+const send = (method, params = {}) => new Promise(ok => { const i = ++id; wait.set(i, ok); ws.send(JSON.stringify({ id: i, method, params })); }), sleep = ms => new Promise(r => setTimeout(r, ms));
+await send('Runtime.enable'); await send('Page.enable');
+const ev = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true, timeout: 120000 }); if (r.exceptionDetails) return 'threw: ' + (r.exceptionDetails.exception && r.exceptionDetails.exception.description || r.exceptionDetails.text).split('\n')[0]; return r.result.value; };
+const shot = async name => { const s = await send('Page.captureScreenshot', { format: 'png' }); await mkdir(outDir, { recursive: true }); await writeFile(join(outDir, name), Buffer.from(s.data, 'base64')); console.log('  wrote', name); };
+const views = [['desktop', 1440, 900, false], ['mobile', 390, 844, true]], out = {};
+for (const [dn, w, h, mob] of views) for (const view of ['first', 'third']) {
+  await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: mob }); errors.length = 0;
+  await send('Page.navigate', { url: base + '/core.html?start=horde&hordedebug&q=' + (mob ? 'low' : 'high') }); for (let i = 0; i < 60; i++) { await sleep(500); if (await ev('!!(window.__horde)')) break; }
+  await ev(`(()=>{const g=window.__horde;g.setView('${view}');g.hud.toast('');return 1})()`);
+  // set up a scene: round 3 with zombies in view
+  await ev(`(async()=>{const g=window.__horde;g.waves.round=2;g.waves.begin();g.P.points=1150;const rs=[[0,-3.5],[-2,-5],[2.4,-4.4],[0.5,-8],[-3.4,-7],[3,-9]];let k=0;for(const [x,z] of rs){const zz=g.zm.spawn({hp:150,speed:k%3},[[x,z]]);if(zz){zz.state='chase';zz.t=2;zz.x=x;zz.z=z;zz.yaw=0}k++}g.P.x=0;g.P.z=3;g.P.yaw=0;g.P.pitch=0;for(let i=0;i<60;i++)g.tick(1/60);return g.zm.alive})()`);
+  await sleep(600); await shot(`horde-${view}-${dn}.png`);
+  if (process.argv.includes('--fps')) { const f = await ev(`(async()=>{const g=window.__horde;const t0=performance.now();let n=0;await new Promise(r=>{const f=()=>{n++;if(performance.now()-t0<4000)requestAnimationFrame(f);else r()};requestAnimationFrame(f)});const calls=n0.app.renderer.info.render;return {fps:+(n/4).toFixed(1),calls:calls.calls,tris:calls.triangles,zombies:g.zm.alive}})()`); out[`${view}-${dn}`] = f; console.log('  fps', view, dn, JSON.stringify(f)); }
+  if (errors.length) console.log('  errors:', errors.slice(0, 4));
+}
+if (process.argv.includes('--fps')) await writeFile(join(root, 'tools', 'out', 'horde-fps.json'), JSON.stringify({ when: new Date().toISOString(), note: 'headless Chrome, software GL (SwiftShader). A floor, not a phone number.', result: out }, null, 1)).catch(() => {});
+ws.close(); proc.kill(); srv.close();

@@ -5,7 +5,7 @@ import { neutralPose } from '../crowd.js';
 
 export const SPEED = [0.9, 1.5, 2.6, 3.8], CRAWL_SPEED = 0.8, REACH = 1.05, R = 0.36;
 export const ZONE_MUL = { head: 2.5, torso: 1, arm: 0.6, leg: 0.8 };
-const SHIRTS = ['#5b4a3a', '#3f4b52', '#6b3a34', '#4a5340', '#7a7466', '#33343b', '#5d5a4a'], PANTS = ['#2d3138', '#3a3328', '#26303a', '#41403a', '#2b2b2b'], SKINS = ['#8a8f72', '#7d8468', '#9a9a82', '#6f7a64', '#8c8466'], HAIRS = ['#1b1612', '#2a2118', '#3a3128', '#111', '#4a4034'];
+const SHIRTS = ['#3b3328', '#2c3438', '#4a2a26', '#343b2c', '#4d4a40', '#25262b', '#3d3a2f', '#5a5648'], PANTS = ['#1f2329', '#2a251c', '#1b222a', '#2e2d28', '#1d1d1d'], SKINS = ['#6e7a62', '#667058', '#7a7d6c', '#58634f', '#74705a', '#5f6a5e'], HAIRS = ['#16120e', '#211a12', '#2b241c', '#0d0d0d', '#3a3228'];
 const TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const pick = (arr, r) => arr[Math.floor(r() * arr.length) % arr.length];
 
@@ -15,7 +15,7 @@ export class Zombie {
     const big = rng(); this.scale = 0.94 + rng() * 0.16; this.build = [0.9 + rng() * 0.3 + (big > 0.9 ? 0.25 : 0), 0.95 + rng() * 0.1, 0.9 + rng() * 0.3 + (big > 0.9 ? 0.2 : 0)];
     this.speed = SPEED[speedClass] * (0.9 + rng() * 0.2); this.state = 'rise'; this.t = 0; this.phase = rng() * TAU; this.atk = 0; this.groan = 1 + rng() * 4; this.dead = false; this.fall = 0; this.fallDir = rng() < 0.5 ? 1 : -1; this.sink = 0;
     this.limb = { armL: 0, armR: 0, legL: 0, legR: 0 }; this.gone = { head: false, armL: false, armR: false, legL: false, legR: false }; this.crawl = false; this.stagger = 0; this.tearT = 0; this.gate = null; this.lastHit = 0; this.limp = rng() < 0.4 ? 1 : 0; this.arms = 0.9 + rng() * 0.4; this.handle = -1;
-    this.look = { shirt: pick(SHIRTS, rng), pants: pick(PANTS, rng), skin: pick(SKINS, rng), shoe: '#1c1b1a', hair: pick(HAIRS, rng), blood: 0.1 + rng() * 0.3, build: this.build, hairOn: rng() < 0.7 };
+    this.look = { shirt: pick(SHIRTS, rng), pants: pick(PANTS, rng), skin: pick(SKINS, rng), shoe: '#1c1b1a', hair: pick(HAIRS, rng), blood: rng() * 0.18, build: this.build, hairOn: rng() < 0.7 };
     this.pose = neutralPose(); this.hitDir = 0; this.seen = false; this.stuck = 0; this.px = x; this.pz = z;
   }
   get alive() { return !this.dead; }

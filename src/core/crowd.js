@@ -18,6 +18,12 @@ export class Crowd {
   constructor(cap = 32) {
     this.cap = cap; this.group = new THREE.Group(); this.group.name = 'crowd'; this.free = []; this.used = new Uint8Array(cap); this.hi = 0; this.fig = [];
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0 });
+    // grime: object-space value noise darkens and mottles every part, and the lowest part of each limb collects dirt (per instance colour does the rest)
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;float gh(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}float gn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(gh(i),gh(i+vec3(1,0,0)),f.x),mix(gh(i+vec3(0,1,0)),gh(i+vec3(1,1,0)),f.x),f.y),mix(mix(gh(i+vec3(0,0,1)),gh(i+vec3(1,0,1)),f.x),mix(gh(i+vec3(0,1,1)),gh(i+vec3(1,1,1)),f.x),f.y),f.z);}')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat m=gn(vOP*5.+vec3(vColor.r*9.))*.6+gn(vOP*17.)*.4;diffuseColor.rgb*=.55+.7*m;diffuseColor.rgb*=1.-.35*smoothstep(.2,-.6,vOP.y);');
+    };
     const cap1 = (r, l) => new THREE.CapsuleGeometry(r, l, 3, 8), box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.IcosahedronGeometry(1, 1);
     const geo = { pelvis: box, torso: cap1(0.5, 1), head: ball, uarmL: cap1(0.5, 1), farmL: cap1(0.5, 1), uarmR: cap1(0.5, 1), farmR: cap1(0.5, 1), thighL: cap1(0.5, 1), shinL: cap1(0.5, 1), thighR: cap1(0.5, 1), shinR: cap1(0.5, 1), footL: box, footR: box, hair: ball };
     this.meshes = {}; this.col = {};
@@ -34,7 +40,7 @@ export class Crowd {
   }
   paint(i) {
     const f = this.fig[i], c = f.c, b = f.blood || 0, tmp = new THREE.Color(), red = new THREE.Color(0.32, 0.02, 0.02), set = (n, col) => this.meshes[n].setColorAt(i, col);
-    tmp.copy(c.shirt).lerp(red, b * 0.8); set('torso', tmp); set('uarmL', tmp); set('uarmR', tmp);
+    tmp.copy(c.shirt).lerp(red, b * 0.55); set('torso', tmp); set('uarmL', tmp); set('uarmR', tmp);
     tmp.copy(c.skin).lerp(red, b * 0.45); set('head', tmp); set('farmL', tmp); set('farmR', tmp);
     tmp.copy(c.pants).lerp(red, b * 0.4); set('pelvis', tmp); for (const n of ['thighL', 'shinL', 'thighR', 'shinR']) set(n, tmp);
     set('footL', c.shoe); set('footR', c.shoe); set('hair', c.hair);
