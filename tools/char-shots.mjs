@@ -26,6 +26,7 @@ const VIEWS={ // [targetY as fraction of height or 'eye', distance(m) or 'fit', 
 if(process.env.NEW){ /* the new pipeline: groomed hair cards, tone-fitted skin with layers, beard */
   Object.assign(LOOKS.male,{skinFit:1,skin:'#b98560',hair:{style:'g:texcrop',color:'#2b1b12'},beard:{style:'b:short',color:'#2b1b12'},skinx:{pigment:.6,veins:.5,bodyHair:.5,wrinkles:.1,lips:.4,blush:.15}});
   Object.assign(LOOKS.female,{beard:{style:'none',color:'#000000'},skinFit:1,skin:'#e3b896',hair:{style:'g:longlayer',color:'#5a3a24'},skinx:{pigment:.6,veins:.4,freckles:.5,freckleColor:'#9a5a35',lips:.6,blush:.3,makeup:{lip:'#b5555f',lipAmt:.5,liner:1,wing:1}}});}
+if(process.env.EXTRA){const X=JSON.parse(process.env.EXTRA.startsWith('{')?process.env.EXTRA:readFileSync(process.env.EXTRA,'utf8'));for(const k in X)LOOKS[k]=Object.assign(LOOKS[k]||{},X[k]);}
 const looks=looksArg.split(','),views=viewsArg.split(',');
 const srv=createServer(async(q,r)=>{try{const p=normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^(\.\.[/\\])+/,'');const f=join(root,p.endsWith('/')?p+'index.html':p);const b=await readFile(f);r.writeHead(200,{'content-type':MIME[extname(f)]||'application/octet-stream','cache-control':'no-store'});r.end(b);}catch(e){r.writeHead(404);r.end('nf');}});
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const base='http://127.0.0.1:'+srv.address().port;
@@ -44,7 +45,7 @@ const ev=async(expression)=>{const r=await send('Runtime.evaluate',{expression,a
 await send('Runtime.enable');await send('Page.enable');await mkdir(out,{recursive:true});
 const W=+(process.env.W||840),Hh=+(process.env.H||1200);
 await send('Emulation.setDeviceMetricsOverride',{width:W,height:Hh,deviceScaleFactor:1,mobile:false});
-await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('n0.figlight','Studio');localStorage.setItem('n0.figtier','"+(process.env.TIER||'High')+"');"});
+await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('n0.figlight','"+(process.env.LIGHT||'Showroom')+"');localStorage.setItem('n0.figtier','"+(process.env.TIER||'High')+"');"});
 await send('Page.navigate',{url:base+'/character.html'});
 for(let i=0;i<60;i++){await sleep(500);if(await ev('!!(window.__hum&&window.__cam)'))break;}
 await ev("(()=>{const s=document.createElement('style');s.textContent='#panel,#top,#fload,#ft,#n-launch,#fsh,#fsring{opacity:0!important;pointer-events:none!important}';document.head.appendChild(s);})()");

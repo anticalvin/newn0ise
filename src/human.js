@@ -131,7 +131,7 @@ export async function createHuman(c){
   const skin=new THREE.MeshPhysicalMaterial({color:S.skin,roughness:.55,sheen:.6,sheenRoughness:.5,sheenColor:new THREE.Color('#ffd9c4'),clearcoat:.06,clearcoatRoughness:.5});
   /* portrait look: scale-aware procedural skin detail + a restrained subsurface wrap. Off = the previous plain look, kept for side-by-side comparison. */
   /* Quality tiers: Low = the previous plain look; High = pores (512 px tile), scattering, parallax eyes; Cinematic = 1024 px tile (the editor adds HDRI and area lights). */
-  const PL={on:true,tier:'High',scalpK:.45,tex:{},uniforms:{uSss:{value:1},uDetail:{value:1},uTile:{value:1/TILE_M},uDepth:{value:.00026},uTexN:{value:512},uSp:{value:512/(TILE_M*1000/PORE_SPACING_MM)},uDet:{value:null},uScalp:{value:0},uScalpCol:{value:new THREE.Color('#1a120d')}},
+  const PL={on:true,tier:'High',scalpK:.45,tex:{},uniforms:{uCav:{value:1},uSss:{value:1},uDetail:{value:1},uTile:{value:1/TILE_M},uDepth:{value:.00026},uTexN:{value:512},uSp:{value:512/(TILE_M*1000/PORE_SPACING_MM)},uDet:{value:null},uScalp:{value:0},uScalpCol:{value:new THREE.Color('#1a120d')}},
     eye:{uEye:{value:new THREE.Vector3(48,17,1)},uPar:{value:1},uSz:{value:new THREE.Vector2(512,256)}}};patchSkinShader(THREE,skin,PL.uniforms);
   const body=new THREE.SkinnedMesh(geo,skin);body.name='Body';body.frustumCulled=false;body.castShadow=true;body.receiveShadow=true;
   const root=new THREE.Group();root.name='Character';root.add(body,rig);body.bind(skeleton,new THREE.Matrix4());
@@ -183,6 +183,26 @@ export async function createHuman(c){
   const setBoneQ=i=>{_c.copy(Rinv[i]).multiply(pq[i]).multiply(Rr[i]);bones[i].quaternion.copy(Lr[i]).multiply(_c);};
   function applyPoseQ(){for(let i=0;i<bones.length;i++)setBoneQ(i);}
   const avg=(l)=>{let x=0,y=0,z=0;for(const i of l){x+=P[i*3];y+=P[i*3+1];z+=P[i*3+2];}const n=l.length;return [x/n,y/n,z/n];};
+  /* Cavity (a cheap ambient-occlusion stand-in): concavity of the skin at two scales, from the mesh itself. Armpits, groin, neck base, finger webs, eye sockets, nostrils and mouth corners
+     take a soft, warm shadow whatever the light; ridges stay clean. Recomputed on every shape change (13k vertices, a few passes). */
+  let cavNb=null,cavOff=null;const cavA=new Float32Array(man.nv),cavB=new Float32Array(man.nv),Ps=new Float32Array(man.nv*3),Pt=new Float32Array(man.nv*3);
+  const cavAttr=new THREE.BufferAttribute(new Float32Array(man.n),1);cavAttr.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('skCav',cavAttr);
+  function computeCavity(){
+    const nb=man.nvBody;
+    if(!cavNb){const sets=Array.from({length:nb},()=>new Set());for(let t=0;t<man.nIdx;t+=3){const a=vmap[idx[t]],b=vmap[idx[t+1]],c=vmap[idx[t+2]];if(a>=nb||b>=nb||c>=nb)continue;sets[a].add(b).add(c);sets[b].add(a).add(c);sets[c].add(a).add(b);}
+      cavOff=new Uint32Array(nb+1);let tot=0;for(let i=0;i<nb;i++){cavOff[i]=tot;tot+=sets[i].size;}cavOff[nb]=tot;cavNb=new Uint32Array(tot);let k=0;for(let i=0;i<nb;i++)for(const j of sets[i])cavNb[k++]=j;}
+    const curv=(Q,out,scale)=>{for(let i=0;i<nb;i++){const a=cavOff[i],b=cavOff[i+1],n=b-a;if(!n){out[i]=0;continue;}let mx=0,my=0,mz=0;for(let k=a;k<b;k++){const j=cavNb[k]*3;mx+=Q[j];my+=Q[j+1];mz+=Q[j+2];}
+      mx=mx/n-Q[i*3];my=my/n-Q[i*3+1];mz=mz/n-Q[i*3+2];out[i]=(mx*BN[i*3]+my*BN[i*3+1]+mz*BN[i*3+2])*scale;}};
+    /* fine scale on the true surface, coarse scale on a smoothed copy (finds the big folds and creases rather than pores) */
+    for(let i=0;i<nb;i++){Ps[i*3]=P[i*3];Ps[i*3+1]=P[i*3+1];Ps[i*3+2]=P[i*3+2];}
+    curv(P,cavA,1);
+    for(let it=0;it<6;it++){for(let i=0;i<nb;i++){const a=cavOff[i],b=cavOff[i+1],n=b-a;let mx=0,my=0,mz=0;for(let k=a;k<b;k++){const j=cavNb[k]*3;mx+=Ps[j];my+=Ps[j+1];mz+=Ps[j+2];}
+      Pt[i*3]=n?(Ps[i*3]+mx/n)/2:Ps[i*3];Pt[i*3+1]=n?(Ps[i*3+1]+my/n)/2:Ps[i*3+1];Pt[i*3+2]=n?(Ps[i*3+2]+mz/n)/2:Ps[i*3+2];}Ps.set(Pt.subarray(0,nb*3));}
+    curv(Ps,cavB,1);
+    const o=cavAttr.array;
+    for(let i=0;i<man.n;i++){const v=vmap[i];if(v>=nb){o[i]=0;continue;}const c=Math.max(0,cavA[v]*2.2)+Math.max(0,cavB[v]*5);o[i]=Math.min(1,c<.05?0:c-.05);}
+    cavAttr.needsUpdate=true;
+  }
   function rebuild(){
     let mn=1e9;for(let i=0;i<man.nvBody;i++)mn=Math.min(mn,P[i*3+1]);yOff=-mn;
     for(let i=0;i<man.n;i++){const v=vmap[i]*3;pos[i*3]=P[v]*.1;pos[i*3+1]=(P[v+1]+yOff)*.1;pos[i*3+2]=P[v+2]*.1;}
@@ -193,7 +213,7 @@ export async function createHuman(c){
       const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;for(const q of[a,b,d]){BN[q*3]+=nx;BN[q*3+1]+=ny;BN[q*3+2]+=nz;}}
     for(let i=0;i<man.nv;i++){const l=Math.hypot(BN[i*3],BN[i*3+1],BN[i*3+2])||1;BN[i*3]/=l;BN[i*3+1]/=l;BN[i*3+2]/=l;}
     for(let i=0;i<man.n;i++){const v=vmap[i]*3;nrm[i*3]=BN[v];nrm[i*3+1]=BN[v+1];nrm[i*3+2]=BN[v+2];}
-    geo.attributes.position.needsUpdate=true;geo.attributes.normal.needsUpdate=true;geo.computeBoundingSphere();
+    geo.attributes.position.needsUpdate=true;geo.attributes.normal.needsUpdate=true;geo.computeBoundingSphere();computeCavity();
     /* skeleton follows the new body. Canonical rest frames: Y runs head to tail, X is the normal of the bone's rotation plane (pinned source metadata),
        Z completes the right-handed frame. Local rest transforms are taken relative to the parent's world rest frame, inverse binds come from that rest
        pose in character space (root placement is neutral: the mesh and the bones share the same ground offset), then the pose goes back on. */
