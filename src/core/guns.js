@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { clamp } from './util.js';
 import { WEAPON_STATS } from './weapondata.js';
+import { Arsenal } from './arsenal.js';
 
 // view-specific tuning only (camera kick, physics impulse); the shared stats come from weapondata.js
 const VIEW = { pistol: { kick: 0.1, imp: 14 }, rifle: { kick: 0.07, imp: 10 }, shotgun: { kick: 0.35, imp: 8 } };
@@ -11,23 +12,28 @@ const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), ray = new THREE.Raycas
 
 export class Guns {
   constructor(app) {
-    this.a = app; this.inv = {}; this.cur = null; this.cd = 0; this.reloadT = 0; this.firing = false; this.fireEdge = false; this.tracers = [];
+    this.a = app; this.arsenal = new Arsenal(k => GUNS[k] ? { mag: GUNS[k].mag, reserve: GUNS[k].reserve, reload: GUNS[k].reload, cooldown: GUNS[k].rate, auto: GUNS[k].auto, name: GUNS[k].name } : null, (t, d) => app.events && app.events.emit(t, d)); this.firing = false; this.fireEdge = false; this.tracers = [];
     const el = this.el = document.createElement('div'); el.id = 'ammo'; el.innerHTML = '<b></b><span></span><i></i>'; document.getElementById('ui').appendChild(el);
     const ch = this.cross = document.createElement('div'); ch.id = 'cross'; document.getElementById('ui').appendChild(ch);
     for (let i = 0; i < 10; i++) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]), new THREE.LineBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0, depthWrite: false, fog: false })); l.frustumCulled = false; l.visible = false; app.scene.add(l); this.tracers.push({ l, t: 0 }); }
     this.hud();
   }
-  reset() { this.inv = {}; this.cur = null; this.cd = this.reloadT = 0; this.firing = false; this.fireEdge = false; this.sync(); }
-  give(kind) { const g = GUNS[kind]; const had = this.inv[kind]; if (!had) this.inv[kind] = { mag: g.mag, reserve: g.reserve }; else had.reserve += g.mag * 2; if (!this.cur) this.equip(kind); this.hud(); return !had; }
-  addAmmo(n) { for (const k in this.inv) this.inv[k].reserve += Math.ceil(GUNS[k].mag * n); this.hud(); }
-  equip(kind) { if (kind && !this.inv[kind]) return; if (kind === this.cur) kind = null; this.cur = kind; this.reloadT = 0; this.sync(); this.hud(); this.a.fx.play('click', 0.8); }
+  // the weapon state lives in the Arsenal; these keep the old names for callers
+  get inv() { return this.arsenal.ammo; } set inv(v) { this.arsenal.ammo = v; }
+  get cur() { return this.arsenal.cur; } set cur(v) { this.arsenal.cur = v; }
+  get cd() { return this.arsenal.cd; } set cd(v) { this.arsenal.cd = v; }
+  get reloadT() { return this.arsenal.reloadT; } set reloadT(v) { this.arsenal.reloadT = v; }
+  reset() { this.arsenal.reset(); this.firing = false; this.fireEdge = false; this.sync(); }
+  give(kind) { const fresh = this.arsenal.give(kind); this.sync(); this.hud(); return fresh; }
+  addAmmo(n) { this.arsenal.addAmmo(n); this.hud(); }
+  equip(kind) { if (kind && !this.inv[kind]) return; if (kind === this.cur) kind = null; this.arsenal.equip(kind); this.sync(); this.hud(); this.a.fx.play('click', 0.8); }
   sync() { const P = this.a.player; if (P) { P.character.setGun(this.cur); P.aim = !!this.cur; } }
-  reload() { const s = this.cur && this.inv[this.cur], g = this.cur && GUNS[this.cur]; if (!s || this.reloadT > 0 || s.mag >= g.mag || s.reserve <= 0) return; this.reloadT = g.reload; this.a.fx.play('reload', 0.9); }
+  reload() { if (this.arsenal.reload()) this.a.fx.play('reload', 0.9); }
   hud() { const s = this.cur && this.inv[this.cur]; this.el.style.opacity = this.cur ? 1 : 0; if (s) { this.el.children[0].textContent = this.reloadT > 0 ? 'RELOADING' : s.mag; this.el.children[1].textContent = '/ ' + s.reserve; this.el.children[2].textContent = GUNS[this.cur].name; } }
   fire() {
     const A = this.a, P = A.player, s = this.cur && this.inv[this.cur], g = this.cur && GUNS[this.cur]; if (!s || this.cd > 0 || this.reloadT > 0 || !P.alive || P.state !== 'free') return;
-    if (s.mag <= 0) { this.cd = 0.25; A.fx.play('empty', 1); this.reload(); return; }
-    s.mag--; this.cd = g.rate; A.fx.play(this.cur, 1, P.pos); A.rig.addTrauma(g.kick); this.hud();
+    const r = this.arsenal.fire(); if (r === 'empty') { A.fx.play('empty', 1); this.hud(); return; } if (r !== 'fired') return;
+    A.fx.play(this.cur, 1, P.pos); A.rig.addTrauma(g.kick); this.hud();
     const ndc = A.input.cursorNdc(new THREE.Vector2()); ray.setFromCamera(ndc, A.camera); const o = ray.ray.origin.clone(), d0 = ray.ray.direction.clone();
     const muzzle = P.character.limb('handR', new THREE.Vector3()); muzzle.addScaledVector(new THREE.Vector3(Math.sin(P.ryaw), 0.1, Math.cos(P.ryaw)), 0.45);
     A.fx.spark(muzzle.x, muzzle.y, muzzle.z, Math.sin(P.ryaw), Math.cos(P.ryaw), 6, [1, 0.85, 0.45], 5); A.fx.ring(muzzle.x, muzzle.y, muzzle.z, 0.45, 0xffd890);
@@ -48,7 +54,7 @@ export class Guns {
     const tr = this.tracers.find(x => x.t <= 0) || this.tracers[0]; tr.t = 0.07; const pos = tr.l.geometry.attributes.position; pos.setXYZ(0, muzzle.x, muzzle.y, muzzle.z); pos.setXYZ(1, end.x, end.y, end.z); pos.needsUpdate = true; tr.l.visible = true; tr.l.material.opacity = 0.9;
   }
   step(dt) {
-    const A = this.a, P = A.player; this.cd -= dt; if (this.reloadT > 0) { this.reloadT -= dt; if (this.reloadT <= 0) { const s = this.inv[this.cur]; if (s) { const g = GUNS[this.cur], take = Math.min(g.mag - s.mag, s.reserve); s.mag += take; s.reserve -= take; } this.hud(); } }
+    const A = this.a, P = A.player; if (this.arsenal.step(dt)) this.hud();
     if (this.cur && P && P.alive && !A.driving) { const g = GUNS[this.cur]; if ((this.firing && g.auto) || this.fireEdge) this.fire(); }
     this.fireEdge = false;
   }

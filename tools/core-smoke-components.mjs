@@ -43,3 +43,40 @@ ex({cmd:'entity.create',prefab:'prim.box',id:'gen',position:[-10,0,-10],paramete
 const n0n=a.entities.size;const rt=await play();const base=a.entities.size;step(240);const sp=[...a.entities.recs.values()].filter(r=>r.tags.includes('spawned'));
 if(sp.length!==2)return 'spawned '+sp.length+' (want 2)';ex({cmd:'level.stop'});await wait(300);
 if([...a.entities.recs.values()].some(r=>r.tags.includes('spawned')))return 'spawned entities left after Stop';return a.entities.size===n0n+1||'entity count '+a.entities.size+' vs '+(n0n+1)}`);
+
+t('arsenal: one weapon state machine: fire, empty, reload, ammo, events, snapshot, no DOM needed','/core.html?start=blank',`async()=>{${H}
+const {Arsenal}=await import('/src/core/arsenal.js');const ev=[];const defs={smg:{mag:3,reserve:5,reload:0.5,cooldown:0.1,auto:true,name:'smg'}};
+const A=new Arsenal(k=>defs[k]||null,(t,d)=>ev.push(t),'x');if(A.fire()!=='none')return 'fired with nothing';if(A.give('nope'))return 'unknown weapon given';
+if(!A.give('smg')||A.cur!=='smg')return 'give did not equip';if(A.give('smg'))return 'second give reported fresh';if(A.ammo.smg.reserve!==11)return 'second give reserve '+A.ammo.smg.reserve;
+A.ammo.smg.reserve=5;if(A.fire()!=='fired')return 'first shot';if(A.fire()!=='wait')return 'cooldown ignored';A.step(0.11);A.fire();A.step(0.11);A.fire();A.step(0.11);
+if(A.state.mag!==0)return 'mag '+A.state.mag;if(A.fire()!=='empty')return 'empty not reported';if(!A.reloading)return 'empty did not start a reload';if(A.fire()!=='wait'&&A.fire()!=='reloading')return 'fired while reloading';
+let done=null;for(let i=0;i<20&&!done;i++)done=A.step(0.1);if(done!=='reloaded'||A.state.mag!==3||A.state.reserve!==2)return 'reload '+JSON.stringify(A.state);
+const s=A.snapshot();const B=new Arsenal(k=>defs[k]||null);B.restore(JSON.parse(JSON.stringify(s)));if(B.cur!=='smg'||B.ammo.smg.mag!==3)return 'snapshot round trip';
+for(const k of ['weapon.fired','weapon.empty','weapon.reload.start','weapon.reloaded','weapon.given'])if(!ev.includes(k))return 'missing event '+k;return true}`);
+t('arsenal: the third-person guns and the first-person shooter both run on it','/core.html?start=blank',`async()=>{${H}
+const g=a.guns,S=a.shooter;if(!g.arsenal||!S.arsenal)return 'a view has no arsenal';if(g.arsenal===S.arsenal)return 'views share state';
+g.reset();const fresh=g.give('pistol');if(!fresh||g.cur!=='pistol')return 'guns.give';if(g.inv!==g.arsenal.ammo)return 'inv is not the arsenal ammo';
+const mag=g.arsenal.state.mag;g.arsenal.fire();if(g.arsenal.state.mag!==mag-1||g.inv.pistol.mag!==mag-1)return 'fire did not spend';g.step(0.5);g.reload();if(g.reloadT<=0)return 'guns.reload did not start';g.step(5);if(g.inv.pistol.mag!==mag)return 'reload did not refill '+g.inv.pistol.mag;
+if(S.ammo!==S.arsenal.ammo)return 'shooter ammo is not the arsenal ammo';S.ammo.pistol={mag:2,reserve:9};S.arsenal.cur='pistol';S.wid='pistol';if(S.arsenal.fire()!=='fired'||S.ammo.pistol.mag!==1)return 'shooter spend';
+S.fireCd=0;S.arsenal.cd=0;if(S.fireCd!==0)return 'fireCd not a view of cd';return true}`);
+t('components: weapon fires through the arsenal, hits a target with health, reloads, is refused without a component','/core.html?start=blank',`async()=>{${H}
+ex({cmd:'entity.create',prefab:'prim.box',id:'gun',position:[0,0,10],parameters:{size:[0.5,0.5,0.5]}});ex({cmd:'entity.create',prefab:'prim.box',id:'dummy',position:[0,0,20],parameters:{size:[1,2,1]}});ex({cmd:'entity.create',prefab:'prim.box',id:'far',position:[0,0,300],parameters:{size:[1,2,1]}});
+ex({cmd:'component.add',id:'dummy',component:'health',params:{max:100}});ex({cmd:'component.add',id:'far',component:'health',params:{max:100}});
+const bad=ex({cmd:'component.add',id:'gun',component:'weapon',params:{weapon:'x',mags:'a'}});if(bad.ok)return 'bad weapon params accepted';
+ex({cmd:'component.add',id:'gun',component:'weapon',params:{weapon:'pistol',mags:1,range:30}});
+if(ex({cmd:'entity.fire',id:'gun'}).ok)return 'fired outside Play';const rt=await play();const ev=[];a.events.on('*',e=>{if(/^weapon/.test(e.type))ev.push(e.type+':'+e.owner)});
+if(ex({cmd:'entity.fire',id:'dummy'}).ok)return 'fired an entity with no weapon';
+const r=ex({cmd:'entity.fire',id:'gun',target:'dummy'});if(r.result!=='fired'||!r.hit)return 'shot '+JSON.stringify(r);const hp=rt.comp.hp.get('dummy');if(!(hp<100))return 'target took no damage '+hp;
+if(ex({cmd:'entity.fire',id:'gun',target:'far'}).result!=='wait')return 'cooldown';step(60);const m=ex({cmd:'entity.fire',id:'gun',target:'far'});if(m.hit)return 'hit out of range';
+if(rt.comp.hp.get('far')!==100)return 'out of range target hurt';if(!ev.includes('weapon.fired:gun'))return 'events '+ev;
+const A=rt.comp.arsenal('gun');for(let i=0;i<20;i++){step(30);const q=ex({cmd:'entity.fire',id:'gun'});if(q.result==='empty')break}
+if(!ex({cmd:'entity.reload',id:'gun'}).ok&&!A.reloading)return 'reload refused';step(200);if(A.state.mag<=0)return 'reload did not refill '+JSON.stringify(A.state);return true}`);
+t('components: ai follows, flees and patrols; character speed and contact damage; Stop puts it back','/core.html?start=blank',`async()=>{${H}
+ex({cmd:'entity.create',prefab:'prim.box',id:'z',position:[10,0,10],parameters:{size:[0.5,1.8,0.5]}});ex({cmd:'component.add',id:'z',component:'character',params:{team:'enemy',speed:4,contactDamage:30,contactRange:1.5}});ex({cmd:'component.add',id:'z',component:'ai',params:{behaviour:'follow',sight:60}});
+ex({cmd:'entity.create',prefab:'prim.box',id:'p',position:[-20,0,-20],parameters:{size:[0.5,1.8,0.5]}});ex({cmd:'component.add',id:'p',component:'ai',params:{behaviour:'patrol',leg:[8,0,0]}});
+const rt=await play();const o=a.entities.rt.get('z').object,po=a.entities.rt.get('p').object;a.player.hp=a.player.maxHp=100000;put(a.player,0,0,0);step(2);const d0=Math.hypot(o.position.x-a.player.pos.x,o.position.z-a.player.pos.z);step(120);const d1=Math.hypot(o.position.x-a.player.pos.x,o.position.z-a.player.pos.z);
+if(!(d1<d0-4))return 'did not follow '+d0+' -> '+d1;if(d0-d1>4*2+1)return 'moved faster than its speed '+(d0-d1);
+const px=[];for(let i=0;i<10;i++){step(30);px.push(po.position.x)}if(Math.max(...px)-Math.min(...px)<3)return 'patrol did not move '+px;
+put(a.player,o.position.x,o.position.y,o.position.z);const hp0=a.player.hp;step(30);if(!(a.player.hp<hp0))return 'no contact damage '+hp0+' '+a.player.hp;
+ex({cmd:'component.remove',id:'z',component:'ai'});ex({cmd:'component.add',id:'z',component:'ai',params:{behaviour:'flee',sight:60}});a.player.hp=100000;put(a.player,o.position.x+1,o.position.y,o.position.z);const f0=Math.hypot(o.position.x-a.player.pos.x,o.position.z-a.player.pos.z);step(90);const f1=Math.hypot(o.position.x-a.player.pos.x,o.position.z-a.player.pos.z);if(!(f1>f0+2))return 'did not flee '+f0+' -> '+f1;
+ex({cmd:'level.stop'});await wait(300);const r=a.entities.get('z').transform.position;if(Math.abs(o.position.x-r[0])>1e-6||Math.abs(o.position.z-r[2])>1e-6)return 'not put back on Stop';return true}`);
