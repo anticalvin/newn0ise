@@ -1,0 +1,29 @@
+{
+ "format": "n0ise.project",
+ "version": 1,
+ "name": "Horde: third person",
+ "template": "third-person",
+ "startScene": {
+  "route": "horde-tps",
+  "commands": []
+ },
+ "scenes": [],
+ "assets": [],
+ "rules": {},
+ "tests": {
+  "checks": [
+   "boots",
+   "horde.views"
+  ]
+ },
+ "seed": {
+  "status": "ready",
+  "systems": [
+   "weapons",
+   "ai",
+   "audio",
+   "combat"
+  ],
+  "about": "Short third-person variant of Horde: over-the-shoulder camera with a shoulder swap, cover and aim-down zoom. Survive three rounds."
+ }
+}

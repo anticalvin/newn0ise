@@ -18,3 +18,6 @@ Not planned: real fluid, granular sand or soft-body simulation. If they ever lan
 ## Status after Phase 2 (PR 0-3)
 
 Done: Core smoke tests and UI coverage, `?debug=1` telemetry, entity registry with `.n0scene` v4, asset catalog and cached GLB importer, room/door/window geometry, the seeded convenience store with product instancing and a persistent interaction. Still open from the Phase 2 brief: transactional `scene.preview`/`scene.commit` (PR 4), generic seeded scatter (PR 5, also item 2 above), navmesh and a first drivable car (PR 6), tile chunks and IndexedDB (PR 7), character and equipment (PR 8), licensed GLB assets, a catalog thumbnail preview, and `.n0world` rules and doors in Core.
+
+## After Horde
+Open: hero rig polish (clothes, pose mapping, a smoke test with heroes on), hand IK for the third-person gun, zombie grit, doors and zones, mystery box moves and teddy, a real-phone FPS pass, rebindable keys, ragdoll.

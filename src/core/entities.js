@@ -14,6 +14,7 @@ import { registerNeon } from './prefabs/neon.js';
 import { registerDistrict } from './prefabs/district.js';
 import { registerSdf } from './prefabs/sdf.js';
 import { checkSchema, validateParams, describePrefab, field } from './schema.js';
+import { isDataComponent, validateComponent } from './components.js';
 
 export const LIMIT = 2000;
 const ID = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -71,6 +72,8 @@ export class Entities {
       if (col && col.mass !== undefined && !(isNum(col.mass) && col.mass >= 0.5 && col.mass <= 5000)) bad('entity.invalid', 'components.collider.mass must be 0.5 to 5000 (kg)', 'components.collider.mass');
       if (c.render !== undefined && !(c.render && typeof c.render === 'object')) bad('entity.invalid', 'components.render must be an object', 'components.render');
       r.components = { ...r.components, ...(col ? { collider: { type: col.type, ...(col.mass !== undefined ? { mass: col.mass } : {}) } } : {}), ...(c.render ? { render: { visible: c.render.visible !== false } } : {}), ...(c.interaction ? { interaction: { type: String(c.interaction.type || 'inspect').slice(0, 24) } } : {}) };
+      // data components (health, trigger, pickup, spawner): validated against their schema; null removes one
+      for (const k of Object.keys(c)) if (isDataComponent(k)) { if (c[k] === null) delete r.components[k]; else if (c[k] && typeof c[k] === 'object') r.components[k] = validateComponent(k, { ...(base && base.components[k] || {}), ...c[k] }, bad); else bad('entity.invalid', `components.${k} must be an object or null`, 'components.' + k); }
     }
     if (spec.state !== undefined) { if (!spec.state || typeof spec.state !== 'object') bad('entity.invalid', 'state must be an object', 'state'); r.state = def.validateState ? def.validateState(spec.state, r) : spec.state; }
     else if (!base && def.initState) r.state = def.initState(r);

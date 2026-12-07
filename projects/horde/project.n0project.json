@@ -1,0 +1,35 @@
+{
+ "format": "n0ise.project",
+ "version": 1,
+ "name": "Horde",
+ "template": "survival",
+ "startScene": {
+  "route": "horde",
+  "commands": []
+ },
+ "scenes": [],
+ "assets": [],
+ "rules": {},
+ "tests": {
+  "checks": [
+   "boots",
+   "horde.rounds",
+   "horde.reload",
+   "horde.zombies",
+   "horde.points",
+   "horde.views",
+   "horde.hud"
+  ]
+ },
+ "seed": {
+  "status": "ready",
+  "systems": [
+   "weapons",
+   "ai",
+   "audio",
+   "combat",
+   "rules"
+  ],
+  "about": "Round-based zombie survival in a walled yard around a house. First or third person: reload, aim down sights, buy weapons and ammo with points, rebuild the window boards, open the mystery box. Keyboard and mouse, gamepad or touch."
+ }
+}
