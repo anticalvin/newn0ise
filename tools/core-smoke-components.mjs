@@ -80,3 +80,10 @@ const px=[];for(let i=0;i<10;i++){step(30);px.push(po.position.x)}if(Math.max(..
 put(a.player,o.position.x,o.position.y,o.position.z);const hp0=a.player.hp;step(30);if(!(a.player.hp<hp0))return 'no contact damage '+hp0+' '+a.player.hp;
 ex({cmd:'component.remove',id:'z',component:'ai'});ex({cmd:'component.add',id:'z',component:'ai',params:{behaviour:'flee',sight:60}});a.player.hp=100000;put(a.player,o.position.x+1,o.position.y,o.position.z);const f0=Math.hypot(o.position.x-a.player.pos.x,o.position.z-a.player.pos.z);step(90);const f1=Math.hypot(o.position.x-a.player.pos.x,o.position.z-a.player.pos.z);if(!(f1>f0+2))return 'did not flee '+f0+' -> '+f1;
 ex({cmd:'level.stop'});await wait(300);const r=a.entities.get('z').transform.position;if(Math.abs(o.position.x-r[0])>1e-6||Math.abs(o.position.z-r[2])>1e-6)return 'not put back on Stop';return true}`);
+t('session: shooter.active, geo.active and firstLight.active are views of the session stack, not flags','/core.html?start=blank',`async()=>{${H}
+const S=a.shooter,s=a.session;if(S.active||a.geo.active||a.firstLight.active)return 'something active at boot';
+const d=Object.getOwnPropertyDescriptor(S,'active');if(!d||!d.get||d.set)return 'shooter.active is a stored flag';
+let c=a.geo;while(c&&!Object.getOwnPropertyDescriptor(c,'active')&&!Object.getOwnPropertyDescriptor(Object.getPrototypeOf(c),'active'))c=null;if(!c)return 'geo.active is not an accessor';
+s.enter('fps');if(!S.active)return 'enter(fps) did not make shooter.active true';s.enter('modal');if(!S.active)return 'a modal hid fps';s.leave('modal');s.leave('fps');if(S.active)return 'leave(fps) left it active';
+s.enter('geo');if(!a.geo.active)return 'enter(geo)';s.leave('geo');if(a.geo.active)return 'leave(geo)';s.enter('firstlight');if(!a.firstLight.active)return 'enter(firstlight)';s.leave('firstlight');if(a.firstLight.active)return 'leave(firstlight)';
+const r=ex({cmd:'session.set',mode:'fps',loadout:['pistol']});ex({cmd:'level.play'});await wait(500);step(5);if(!S.active)return 'fps session did not start through Play';ex({cmd:'level.stop'});await wait(300);return !S.active||'still active after Stop'}`);

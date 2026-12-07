@@ -36,8 +36,9 @@ export const COMMANDS = {
 };
 
 export class GeoWorld {
+  get active() { return !!(this.a.session && this.a.session.has('geo')); }   // the session owns it (enter/leave 'geo')
   constructor(app) {
-    this.a = app; this.active = false; this.loading = false; this.ready = false; this.provider = new DataProvider(); this.group = new THREE.Group(); this.group.name = 'geo'; this.group.visible = false; app.scene.add(this.group);
+    this.a = app; this.loading = false; this.ready = false; this.provider = new DataProvider(); this.group = new THREE.Group(); this.group.name = 'geo'; this.group.visible = false; app.scene.add(this.group);
     this.mode = 'play'; this.god = null; this.boost = 1; this.graph = new RoadGraph(); this.bi = new BuildingIndex(); this.sim = new Sim(this.graph); this.group.add(this.sim.group);
     this.walker = new Walker(); this.car = new Car(); this.group.add(this.car.root); this.driving = false; this.wilds = new Wilds(this);
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
@@ -105,7 +106,7 @@ export class GeoWorld {
     this.loading = false; return { ok: true, msg: 'World open' };
   }
   enter() {
-    const a = this.a, s = a.scene; this.active = true; a.session && a.session.enter('geo'); this.group.visible = true; this.hidden = [];
+    const a = this.a, s = a.scene; a.session && a.session.enter('geo'); this.group.visible = true; this.hidden = [];
     const keep = new Set([...(a.envChildren || []), this.group, a.character.root, a.entities.group]);
     for (const c of s.children) if (!keep.has(c)) { this.hidden.push([c, c.visible]); c.visible = false; }
     this.entHidden = []; a.entities.rt.forEach((rt, id) => { this.entHidden.push([rt.object, rt.object.visible]); rt.object.visible = false; });
@@ -118,7 +119,7 @@ export class GeoWorld {
     this.mode = 'play'; this.god = null; this.buildHud(); document.getElementById('ui').dataset.geo = '1'; this.hud.hidden = false; this.setMode('play', true);
   }
   leave() {
-    const a = this.a; this.save(); this.exitGod(true); this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; this.active = false; a.session && a.session.leave('geo'); this.ready = false;
+    const a = this.a; this.save(); this.exitGod(true); this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     if (this.saved) { a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
     if (this.storeActive) this.deactivateStore();
