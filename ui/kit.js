@@ -233,6 +233,8 @@ const PAGE_KEYS={
 };
 const ov=(id,title,ic)=>{const o=el('section',{id,class:'n-overlay',role:'dialog','aria-modal':'true','aria-label':title,hidden:''},`<header>${icon(ic)}<h2></h2><button class="n-icon-btn" type="button" aria-label="Close">${icon('close')}</button></header><div class="body"></div>`);o.querySelector('h2').textContent=title;o.querySelector('header button').onclick=hide;return o;};
 const keysOv=ov('n-keys','Keyboard shortcuts','keyboard'),padOv=ov('n-padmap','Controller','pad'),setOv=ov('n-settings','Settings','settings');
+/* a page-owned dialog in the shared style: panel(id,title,iconName) -> {el, body, open, close} */
+export function panel(id,title,ic='spark'){const o=ov(id,title,ic);D.body.appendChild(o);return {el:o,body:o.querySelector('.body'),open:()=>show(o),close:()=>{if(openLayer===o)hide();}};}
 const kb=s=>s.split(' ').map(k=>`<kbd class="n-kbd">${k}</kbd>`).join('');
 export function shortcuts(){
   const g=[['Everywhere',[['Command palette','Ctrl K'],['Switch tool','Ctrl .'],['Settings','Ctrl ,'],['This list','?'],['Close / back','Esc']]]];
@@ -346,4 +348,4 @@ function mount(){D.body.append(ring,tip,scrim,sw,pal,keysOv,padOv,setOv);launche
     if(D.readyState==='complete')lift();else addEventListener('load',lift,{once:true});setTimeout(()=>{if(!R.dataset.veilHeld)veil.done();},12000);}}
 if(D.body)mount();else addEventListener('DOMContentLoaded',mount,{once:true});
 
-window.n0ui={install,canInstall,toast,icon,ICONS,PAGES,here,register,palette,switcher,shortcuts,padmap,settings,veil,empty,stagger,prefs};
+window.n0ui={panel,install,canInstall,toast,icon,ICONS,PAGES,here,register,palette,switcher,shortcuts,padmap,settings,veil,empty,stagger,prefs};
