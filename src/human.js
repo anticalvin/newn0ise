@@ -298,7 +298,7 @@ export async function createHuman(c){
     e.m.geometry.attributes.position.needsUpdate=true;e.m.geometry.attributes.normal.needsUpdate=true;e.m.geometry.computeBoundingSphere();}}
   const clearG=k=>{const e=gm.get(k);if(e){root.remove(e.m);e.m.geometry.dispose();e.m.material.dispose();gm.delete(k);}};
   const boneIdx=new Map(man.bones.map((b,i)=>[b.n,i]));
-  JW=createJewel({THREE,root,skeleton,pos,nrm,cav:cavAttr.array,eyes:()=>[Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]]});
+  JW=createJewel({THREE,root,skeleton,body,pos,nrm,cav:cavAttr.array,eyes:()=>[Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]]});
   const boneByName=n=>bones[boneIdx.get(n)];
   /* ---- accessories: one group owned by the head bone, so glasses follow the skull (never the rotating eyeballs) and are always disposed ---- */
   const acc=new THREE.Group();acc.name='Accessories';boneByName('head').add(acc);
@@ -480,6 +480,7 @@ export async function createHuman(c){
   function expr(){
     const set=m=>{const inf=m.morphTargetInfluences;if(!inf)return;inf.fill(0);for(const [k,v] of Object.entries(S.expr)){const i=m.morphTargetDictionary&&m.morphTargetDictionary[k];if(i!=null)inf[i]=clamp(v,0,1);}};
     set(body);for(const p of active.values())if(p&&(p.pm.kind==='eyebrows'||p.pm.kind==='eyelashes'))set(p.m);
+    JW&&JW.expression();
   }
   /* ---- materials and decals ----
      Every garment has its own material slot (top, bottom, suit, shoes, hat). A fabric preset sets roughness and a procedural normal map whose repeat is the UV scale.

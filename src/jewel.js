@@ -20,7 +20,7 @@ export const SITES={
 export const STYLES_ALL=['stud','hoop','barbell','drop'];
 export const TEETH_TONES={natural:'#e9e2d0',bright:'#f4f1e8',warm:'#e3d6b8',smoker:'#d2c08f'};
 
-export function createJewel({THREE,root,skeleton,pos,nrm,cav,eyes,bodyMatrix}){
+export function createJewel({THREE,root,skeleton,pos,nrm,cav,eyes,body}){
   const V=THREE.Vector3,grp=new THREE.Group();grp.name='Jewellery';
   const items=[],geoCache=new Map(),matCache=new Map();let sig='',teethSig='',teethGroups=[],lastS=null;
   const metalMat=(m,gem)=>{const k=m+'|'+(gem||'');if(matCache.has(k))return matCache.get(k);const d=METALS[m]||METALS.silver,mat=gem?new THREE.MeshPhysicalMaterial({color:gem,roughness:.06,metalness:0,clearcoat:1,ior:1.7,reflectivity:.9,emissive:gem,emissiveIntensity:.08}):new THREE.MeshStandardMaterial({color:d.color,metalness:d.metal,roughness:d.rough,envMapIntensity:1.6});matCache.set(k,mat);return mat;};
@@ -35,8 +35,8 @@ export function createJewel({THREE,root,skeleton,pos,nrm,cav,eyes,bodyMatrix}){
     const pick=(cond,score)=>{let b=-1,bs=-1e9;for(let i=0;i<bodyN;i++){const q=Q(i);if(!cond(q))continue;const s=score(q);if(s>bs){bs=s;b=i;}}return b;};
     for(const sg of [1,-1]){const k=sg>0?'L':'R',ear=q=>q[0]*sg>1.25&&q[0]*sg<2.6&&q[2]>-2.1&&q[2]<-.9&&q[1]>-1.2&&q[1]<1.1;
       out['lobe.'+k]=pick(ear,q=>-q[1]);out['helix.'+k]=pick(ear,q=>q[1]);out['tragus.'+k]=pick(q=>ear(q)&&q[1]>-.45&&q[1]<-.1,q=>q[2]);
-      out['nostril.'+k]=pick(q=>q[0]*sg>.12&&q[0]*sg<.4&&q[1]<-.7&&q[1]>-1.0&&q[2]>.25,q=>q[0]*sg+q[2]*.3);
-      out['brow.'+k]=pick(q=>q[0]*sg>.5&&q[0]*sg<.95&&q[1]>.28&&q[1]<.8,q=>q[2]);
+      out['nostril.'+k]=pick(q=>q[0]*sg>.15&&q[0]*sg<.36&&q[1]<-.68&&q[1]>-1.0&&q[2]>.2,q=>-Math.hypot(q[0]*sg-.29,q[1]+.84)*2+q[2]*.25);
+      out['brow.'+k]=pick(q=>q[0]*sg>.72&&q[0]*sg<1.0&&q[1]>.12&&q[1]<.5,q=>q[2]);
       out['lip.'+k]=pick(q=>q[0]*sg>.2&&q[0]*sg<.45&&q[1]<-1.15&&q[1]>-1.55,q=>q[2]-Math.abs(q[1]+1.38)*2);}
     out.septum=pick(q=>Math.abs(q[0])<.07&&q[2]>.35&&q[1]<-.5&&q[1]>-1.0,q=>-q[1]);
     out.labret=pick(q=>Math.abs(q[0])<.07&&q[1]<-1.4&&q[1]>-1.9,q=>q[2]-Math.abs(q[1]+1.55)*1.5);
@@ -52,7 +52,7 @@ export function createJewel({THREE,root,skeleton,pos,nrm,cav,eyes,bodyMatrix}){
   const post=(L,r)=>G('p'+L+'_'+r,()=>new THREE.CylinderGeometry(r,r,L,10));
   const gemG=r=>G('gem'+r,()=>new THREE.OctahedronGeometry(r,1));
   function build(it,site){
-    const g=new THREE.Group(),s=it.size||1,mm=.001,mat=metalMat(it.metal),gm=it.gem?metalMat(it.metal,it.gem):null,mesh=(geo,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;g.add(o);return o;};
+    const g=new THREE.Group(),s=it.size||1,mm=.001,mat=metalMat(it.metal),gm=it.gem?metalMat(it.metal,it.gem):null,mesh=(geo,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=false;g.add(o);return o;};
     const style=it.style;
     if(style==='stud'){mesh(ball(1.7*mm*s),gm||mat,0,1.2*mm*s,0);mesh(post(3*mm,.45*mm),mat,0,-.2*mm,0);mesh(post(.5*mm,1.6*mm*s),mat,0,-1.6*mm,0);}
     else if(style==='hoop'){const R=(site==='helix'||site==='tragus'?4.2:site==='lobe'?7:site==='septum'?4.6:site==='navel'?5.5:3.6)*mm*s,hang=site==='septum'?[0,R,0]:[R,0,0];
@@ -89,7 +89,7 @@ export function createJewel({THREE,root,skeleton,pos,nrm,cav,eyes,bodyMatrix}){
       if(siteId==='septum'){y.set(0,-1,.15).normalize();z.set(1,0,0);x.crossVectors(y,z).normalize();m4.makeBasis(x,y,z);pp.copy(p).add(new V(0,.0005,-.0005));}
       m4.setPosition(pp);
       const bi=ownerBone(sv>=0?sv:vi);
-      items.push({g,m4,bone:bi,mat:null});made.push(g);
+      items.push({g,m4,bone:bi,vi:sv>=0?sv:vi});made.push(g);
       skeleton.bones[bi].add(g);
     }
     return made;
@@ -110,33 +110,52 @@ export function createJewel({THREE,root,skeleton,pos,nrm,cav,eyes,bodyMatrix}){
         p.setXYZ(i,x,y,z);}
       g.computeVertexNormals();return g;});}
   const archPts=(n,wHalf,depth,fall)=>Array.from({length:n},(_,i)=>{const t=(i+.5)/n*2-1,a=t*Math.PI*.46;return {x:Math.sin(a)*wHalf,z:-(1-Math.cos(a))*depth+fall*0,t};});
+  /* tooth sizes in metres (width, height, depth) from the midline outwards: central and lateral incisor, canine, two premolars */
+  const TOOTH=[[.0086,.0105,.0070,'incisor'],[.0066,.0090,.0064,'incisor'],[.0076,.0102,.0078,'canine'],[.0070,.0080,.0082,'molar'],[.0068,.0074,.0084,'molar']];
+  let lowBase=null,upBase=null,lowRef=-1,upRef=-1;
   function buildTeeth(S){
     disposeTeeth();
     const T=S.teeth;if(!T||T.on===false)return;
-    const L=landmarks(),{em,ip}=L,tg=new THREE.Group();tg.name='Teeth';
+    const L=landmarks(),{em,ip}=L,sc=ip/.06;
     const tone=new THREE.Color(T.tone&&TEETH_TONES[T.tone]?TEETH_TONES[T.tone]:(T.tone||TEETH_TONES.natural));
-    const enamel=new THREE.MeshPhysicalMaterial({color:tone,roughness:.22,metalness:0,clearcoat:.6,clearcoatRoughness:.18,sheen:.2,sheenColor:new THREE.Color('#fff4dc')});
-    const grill=T.grill&&METALS[T.grill]?metalMat(T.grill):null;
-    const crowd=T.crowd||0,gap=T.gap||0,can=T.canine||0,sc=ip/.06,seed=Math.sin((S.seed||1)*12.9898)*43758.5453;const rr=i=>{const v=Math.sin(seed+i*78.233)*43758.5453;return v-Math.floor(v);};
-    /* mouth line and arch geometry in metres, scaled by the head (ip) */
-    const mouthY=em.y-1.2*ip,front=em.z+.42*ip,wHalf=.5*ip,depth=.62*ip;
+    const enamel=new THREE.MeshPhysicalMaterial({color:tone,roughness:.2,metalness:0,clearcoat:.7,clearcoatRoughness:.14,sheen:.25,sheenColor:new THREE.Color('#fff2d8')});
+    const grill=T.grill&&METALS[T.grill]?metalMat(T.grill):null,crowd=T.crowd||0,gap=T.gap||0,can=T.canine||0;
+    const seed=Math.sin((S.seed||1)*12.9898)*43758.5453,rr=i=>{const v=Math.sin(seed+i*78.233)*43758.5453;return v-Math.floor(v);};
+    const mouthY=em.y-1.19*ip,front=em.z+.40*ip,a=.5*ip,b=.6*ip; /* arch: half width and depth */
+    const headB=skeleton.bones.find(x=>x.name==='head'),jawB=skeleton.bones.find(x=>x.name==='jaw')||headB;
+    teethGroups=[];
     for(const arch of ['up','low']){
-      const g=new THREE.Group();g.name='Teeth.'+arch;const pts=archPts(10,wHalf,depth,0);
-      pts.forEach((pt,i)=>{const idx=Math.min(i,9-i);   // 0 central incisor ... 4 premolar
-        const kind=idx===0?'incisor':idx===1?'incisor':idx===2?'canine':'molar';
-        const w=[.0085,.0068,.0075,.0068,.0075][idx]*sc*(arch==='low'&&idx<2?.72:1),h=[.0105,.0088,.0098,.0078,.0072][idx]*sc*(arch==='low'?.86:1)*(idx===2?1+.5*can:1),d=[.0066,.006,.0075,.008,.008][idx]*sc;
-        const cr=(rr(i+(arch==='up'?0:20))-.5)*crowd,x=pt.x*(1+gap*.12*(idx===0?1:0))+(idx===0?Math.sign(pt.t||1)*gap*.0016*sc:0);
-        const m=new THREE.Mesh(tooth(kind,w,h,d),grill?grill:enamel);m.castShadow=false;
-        const y=(arch==='up'?h*.5:-h*.5)+(idx===2?(arch==='up'?-.0012*can*sc:.0012*can*sc):0);
-        m.position.set(x+cr*.0026*sc,y,pt.z+Math.abs(cr)*.0018*sc);m.rotation.y=-pt.t*.55+cr*.5;m.rotation.z=cr*.35;g.add(m);});
-
-      g.position.set(0,mouthY+(arch==='up'?.0004:-.0004),front-.0075*sc);
-      tg.add(g);}
-    const headB=skeleton.bones.find(b=>b.name==='head'),jawB=skeleton.bones.find(b=>b.name==='jaw')||headB;
-    const up=tg.getObjectByName('Teeth.up'),low=tg.getObjectByName('Teeth.low');tg.remove(up,low);teethGroups=[];
-    for(const [g,b] of [[up,headB],[low,jawB]]){const m4=new THREE.Matrix4().compose(g.position,g.quaternion,g.scale),inv=skeleton.boneInverses[skeleton.bones.indexOf(b)],ml=inv.clone().multiply(m4);ml.decompose(g.position,g.quaternion,g.scale);b.add(g);teethGroups.push(g);}
+      const g=new THREE.Group();g.name='Teeth.'+arch;
+      /* march along the arch ellipse by arc length so neighbours touch; x=a sin t, z=-b(1-cos t) */
+      const pt=t=>[a*Math.sin(t),-b*(1-Math.cos(t))];let s=0,t=0,prev=pt(0);
+      const advance=len=>{let acc=0;while(acc<len&&t<1.4){const nt=t+.004,p=pt(nt);acc+=Math.hypot(p[0]-prev[0],p[1]-prev[1]);prev=p;t=nt;}};
+      const hUp=TOOTH[0][1]*sc*1.0;
+      for(const side of [1,-1]){
+        s=0;t=0;prev=pt(0);let first=true;
+        TOOTH.forEach((d,i)=>{
+          const arc=arch==='low'&&i<2?.72:1,w=d[0]*sc*arc*(i===2?1+.12*can:1),h=d[1]*sc*(arch==='low'?.86:1)*(i===2?1+.55*can:1),dp=d[2]*sc;
+          const gp=(i===0?gap*.0013*sc:gap*.0004*sc),cr=(rr(i*2+(arch==='up'?0:11)+(side>0?0:5))-.5)*crowd;
+          advance(w/2+(first?0:0)+gp);const p=pt(t),ang=Math.atan2(Math.cos(t)*a,Math.sin(t)*b); /* tangent direction */
+          const m=new THREE.Mesh(tooth(d[3],w,h,dp),grill||enamel);m.castShadow=false;
+          const yc=arch==='up'?-.0012*sc+0*h:-.0012*sc-hUp*.5-h*.5+.0016*sc;
+          m.position.set(side*p[0]+cr*.0024*sc*side,yc+(i===2?(arch==='up'?-.0014*can*sc:.0012*can*sc):0),p[1]+Math.abs(cr)*.0016*sc);
+          m.rotation.y=-side*(Math.PI/2-ang)+cr*.5;m.rotation.z=cr*.3;g.add(m);advance(w/2);first=false;});}
+      g.position.set(0,mouthY,front-.007*sc);
+      const bone=arch==='up'?headB:jawB,m4=new THREE.Matrix4().compose(g.position,g.quaternion,g.scale);
+      g.userData.base=m4.clone();g.userData.bone=skeleton.bones.indexOf(bone);
+      const ml=skeleton.boneInverses[g.userData.bone].clone().multiply(m4);ml.decompose(g.position,g.quaternion,g.scale);bone.add(g);teethGroups.push(g);
+    }
+    /* which mouth vertices drive them under expressions: the centre of each lip */
+    const nv=(q0,q1)=>{let bi=-1,bs=1e9;for(let i=0;i<bodyN;i++){const x=(pos[i*3]-em.x)/ip,y=(pos[i*3+1]-em.y)/ip,z=(pos[i*3+2]-em.z)/ip;if(z<.2)continue;const d=Math.hypot(x-q0,y-q1)-z*.02;if(d<bs){bs=d;bi=i;}}return bi;};
+    upRef=nv(0,-1.1);lowRef=nv(0,-1.36);
   }
   function disposeTeeth(){for(const g of teethGroups)if(g.parent)g.parent.remove(g);teethGroups=[];}
+  /* expressions are GPU morph targets, so rigid items read the morph deltas at their own vertex and follow the lips and cheeks: teeth follow the lip they sit behind */
+  function morphAt(vi){const g=body.geometry,arrs=g.morphAttributes.position,inf=body.morphTargetInfluences;const d=new V();if(!arrs||!inf||vi<0)return d;for(let k=0;k<arrs.length;k++){const w=inf[k];if(w)d.x+=arrs[k].array[vi*3]*w,d.y+=arrs[k].array[vi*3+1]*w,d.z+=arrs[k].array[vi*3+2]*w;}return d;}
+  function expression(){
+    for(const it of items){const d=it.vi>=0?morphAt(it.vi):new V();const m=new THREE.Matrix4().makeTranslation(d.x,d.y,d.z).multiply(it.m4);skeleton.boneInverses[it.bone].clone().multiply(m).decompose(it.g.position,it.g.quaternion,it.g.scale);it.g.updateMatrix();}
+    for(const g of teethGroups){const ref=g.name==='Teeth.up'?upRef:lowRef,d=morphAt(ref),m=new THREE.Matrix4().makeTranslation(d.x,d.y*1.0,d.z).multiply(g.userData.base);skeleton.boneInverses[g.userData.bone].clone().multiply(m).decompose(g.position,g.quaternion,g.scale);g.updateMatrix();}
+  }
   /* ---- public ---- */
   function set(S,init){lastS=S;skinI=init&&init.skinI||skinI;skinW=init&&init.skinW||skinW;
     const list=(S.piercings||[]).filter(p=>p&&SITES[p.id]);
@@ -151,5 +170,5 @@ export function createJewel({THREE,root,skeleton,pos,nrm,cav,eyes,bodyMatrix}){
     if(lastS.teeth&&lastS.teeth.on!==false)teethSig='';
     set(lastS);
   }
-  return {set,update,group:grp,sites:SITES,get count(){return items.length;},dispose(){clearItems();disposeTeeth();}};
+  return {set,update,expression,group:grp,sites:SITES,get count(){return items.length;},dispose(){clearItems();disposeTeeth();}};
 }

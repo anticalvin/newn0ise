@@ -263,7 +263,8 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
       if(n){const tg=hexRGB(S.skin),kr=tg[0]/(sr/n),kg=tg[1]/(sg/n),kb=tg[2]/(sb/n);for(let i=0;i<D.length;i+=4){D[i]=Math.min(255,D[i]*kr);D[i+1]=Math.min(255,D[i+1]*kg);D[i+2]=Math.min(255,D[i+2]*kb);}}}
     if(base&&base.width)softenAlbedo(D,N,(S.skinx&&S.skinx.smooth!=null)?S.skinx.smooth:.75);
     const shade=makeShader(S,frame(),(S.skinx||{}).imgs,N);
-    const geo=H.body.geometry,P=geo.attributes.position.array,Nn=geo.attributes.normal.array,I=geo.index.array;
+    const geo=H.body.geometry,P=geo.attributes.position.array.slice(),Nn=geo.attributes.normal.array.slice(),I=geo.index.array; /* snapshot: the shape can change while a chunked bake is running */
+    const sum=a=>{let t=0;for(let i=0;i<a.length;i+=61)t+=a[i]*(1+(i%7));return t;},sum0=sum(P);
     const yoff=H.root.position.y;void yoff;
     const rough=new Uint8ClampedArray(N*N*4);for(let i=0;i<N*N;i++){rough[i*4]=255;rough[i*4+1]=255;rough[i*4+2]=255;rough[i*4+3]=255;}
     const out=[0,0,0,1],UV=geo.attributes.uv.array;let cnt=0,nanTex=0;
@@ -283,6 +284,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
     const old=baked;const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;map.generateMipmaps=true;map.minFilter=THREE.LinearMipmapLinearFilter;
     const rc=document.createElement('canvas');rc.width=rc.height=N;rc.getContext('2d').putImageData(new ImageData(rough,N,N),0,0);const rt=new THREE.CanvasTexture(rc);rt.colorSpace=THREE.NoColorSpace;rt.anisotropy=4;rt.generateMipmaps=true;rt.minFilter=THREE.LinearMipmapLinearFilter;
     baked={map,rough:rt};if(old.map)old.map.dispose();if(old.rough)old.rough.dispose();
+    if(Math.abs(sum(geo.attributes.position.array)-sum0)>1e-6)pend=true; /* the body moved during the bake: bake again from the new shape */
     stats={ms:Math.round(performance.now()-t0),texels:cnt,n:N,nan:nanTex};if(nanTex)console.warn('skin bake: '+nanTex+' texels had no valid colour and kept the base albedo');onChange(baked);
   }
   function schedule(ms=450){clearTimeout(timer);timer=setTimeout(async()=>{if(busy){pend=true;return;}busy=true;try{do{pend=false;await bake();}while(pend);}catch(e){console.warn('skin bake failed',e);}finally{busy=false;}},ms);}

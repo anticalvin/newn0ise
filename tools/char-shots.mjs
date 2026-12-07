@@ -38,6 +38,7 @@ const tab=await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{me
 const ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise(r=>ws.addEventListener('open',r));
 let id=0;const pend=new Map(),errors=[];
 ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&pend.has(m.id)){pend.get(m.id)(m.result||m.error);pend.delete(m.id);}
+  if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')errors.push('console: '+(m.params.args||[]).map(a=>a.value||a.description||'').join(' ').split('\n')[0].slice(0,200));
   if(m.method==='Runtime.exceptionThrown')errors.push((m.params.exceptionDetails.exception&&m.params.exceptionDetails.exception.description||m.params.exceptionDetails.text).split('\n')[0]);});
 const send=(method,params={})=>new Promise(ok=>{const i=++id;pend.set(i,ok);ws.send(JSON.stringify({id:i,method,params}));});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -47,14 +48,14 @@ const W=+(process.env.W||840),Hh=+(process.env.H||1200);
 await send('Emulation.setDeviceMetricsOverride',{width:W,height:Hh,deviceScaleFactor:1,mobile:false});
 await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('n0.figlight','"+(process.env.LIGHT||'Showroom')+"');localStorage.setItem('n0.figtier','"+(process.env.TIER||'High')+"');"});
 await send('Page.navigate',{url:base+'/character.html'});
-for(let i=0;i<60;i++){await sleep(500);if(await ev('!!(window.__hum&&window.__cam)'))break;}
+for(let i=0;i<240;i++){await sleep(500);if(await ev('!!(window.__hum&&window.__cam)'))break;}
 await ev("(()=>{const s=document.createElement('style');s.textContent='#panel,#top,#fload,#ft,#n-launch,#fsh,#fsring{opacity:0!important;pointer-events:none!important}';document.head.appendChild(s);})()");
 for(const lk of looks){
   const L=LOOKS[lk];if(!L){console.log('unknown look',lk);continue;}
-  await ev(`(async()=>{const H=window.__hum;const S=Object.assign(structuredClone(H.S),${JSON.stringify(L)});S.pose='A-pose';S.expr={};await window.__setState(S);await H.setBase&&0;return 1})()`);
-  await sleep(+(process.env.SETTLE||5000));
+  await ev(`(async()=>{const H=window.__hum;const S=Object.assign(structuredClone(H.S),${JSON.stringify(L)});S.pose='A-pose';S.expr=${JSON.stringify(L.expr||{})};await window.__setState(S);await H.setBase&&0;return 1})()`);
+  await sleep(+(process.env.SETTLE||9000));
   if(process.env.PRE){await ev(readFileSync(process.env.PRE,'utf8'));await sleep(1500);}
-  if(process.env.PROBE){const r=await ev(readFileSync(process.env.PROBE,'utf8'));console.log(lk,'PROBE',typeof r==='string'?r:JSON.stringify(r));continue;}
+  if(process.env.PROBE){const r=await ev(readFileSync(process.env.PROBE,'utf8'));if(typeof r==='string'&&r.startsWith('data:image')){await writeFile(join(out,'probe-'+lk+'.png'),Buffer.from(r.split(',')[1],'base64'));console.log(lk,'PROBE png');}else console.log(lk,'PROBE',typeof r==='string'?r:JSON.stringify(r));continue;}
   for(const v of views){const V=VIEWS[v];if(!V){console.log('unknown view',v);continue;}
     await ev(`(()=>{const H=window.__hum,C=window.__cam,T=H.root.position.constructor,V=${JSON.stringify(V)};
       const THREE_V=(a)=>new T(a[0],a[1],a[2]);const hgt=H.stature?H.stature():null;
