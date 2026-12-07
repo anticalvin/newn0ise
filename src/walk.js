@@ -122,7 +122,7 @@ export function createWalk(c){
     c.bump();
   }
   function exit(){
-    if(!st.on)return;hook=null;st.hold=false;st.eyeO=null;st.on=false;S.walk=false;if(st.third&&TP.rig)TP.rig.set(0,0,0);if(st.saved&&st.saved.fov){camera.fov=st.saved.fov;camera.updateProjectionMatrix();}st.third=false;delete document.body.dataset.walk;
+    if(!st.on)return;hook=null;st.hold=false;st.eyeO=null;st.on=false;S.walk=false;if(TP.obj)TP.obj.holder.visible=true;if(st.third&&TP.rig)TP.rig.set(0,0,0);if(st.saved&&st.saved.fov){camera.fov=st.saved.fov;camera.updateProjectionMatrix();}st.third=false;delete document.body.dataset.walk;
     if(document.pointerLockElement===canvas)document.exitPointerLock();
     removeEventListener('keydown',onKey);removeEventListener('keyup',onKey);removeEventListener('blur',clearKeys);document.removeEventListener('mousemove',onMouse);
     canvas.removeEventListener('pointerdown',down);removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
@@ -189,8 +189,21 @@ export function createWalk(c){
       camera.position.copy(TP.cp).addScaledVector(fwd,-TP.dc);camera.position.y=Math.max(.25,camera.position.y);camera.lookAt(TP.cp);
       const fv=(st.saved&&st.saved.fov||camera.fov)+(sp2>4?TP.amt*6:0),nf=camera.fov+(fv-camera.fov)*Math.min(1,dt*6);if(Math.abs(nf-camera.fov)>.005){camera.fov=nf;camera.updateProjectionMatrix();}
       if(c.onTick)c.onTick(p);
-    }else{camera.position.set(p.x,p.y+EYE+(st.bob||0),p.z);if(st.eyeO)camera.position.copy(st.eyeO);camera.rotation.set(st.pitch,st.yaw,0);if(c.onTick)c.onTick(p);}
+    }else{if(TP.obj)TP.face=st.yaw+Math.PI;camera.position.set(p.x,p.y+EYE+(st.bob||0),p.z);if(st.eyeO)camera.position.copy(st.eyeO);camera.rotation.set(st.pitch,st.yaw,0);if(c.onTick)c.onTick(p);}
     c.bump();
   }
-  return {enter,exit,tick,get on(){return st.on;},get noJump(){return !!st.noJump;},get third(){return st.third;},get pos(){return st.on?st.pos:null;},get yaw(){return st.yaw;},get keys(){return st.keys;},get boxes(){return st.boxes;},get cols(){return st.cols;},blocked,unstick,showColliders,get debug(){return st.dbg;},get climbing(){return st.climb;},get stick(){return [st.jx,st.jy];},get player(){return TP.obj;},setController(x){controller=x;},setStick(x,y){st.jx=x;st.jy=y;},kick,setHook,rotate(dyaw,dpitch){st.yaw+=dyaw;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch+dpitch));},step(){st.stepT=.28;},setBob(v){st.bob=v;},vel(){return new THREE.Vector3(st.cvx,0,st.cvz);},place(x,y,z){st.pos.set(x,y,z);},setYaw(y){st.yaw=y;},refreshBoxes};
+  /* switch between the over-the-shoulder camera and your own eyes while playing (the character is hidden in first person) */
+  function setThird(on){
+    if(!st.on||!TP.obj)return false;on=!!on;if(on===st.third)return on;
+    st.third=on;TP.cp=null;TP.dc=TP.dist;
+    if(document.pointerLockElement===canvas&&on)document.exitPointerLock();
+    if(on){TP.face=st.yaw+Math.PI;TP.sy=st.pos.y;TP.obj.holder.position.set(st.pos.x,st.pos.y,st.pos.z);TP.obj.holder.rotation.set(0,TP.face,0);st.pitch=-.22;TP.obj.holder.visible=true;}
+    else{TP.obj.holder.visible=false;st.pitch=0;st.yaw=TP.face+Math.PI;if(st.saved&&st.saved.fov){camera.fov=st.saved.fov;camera.updateProjectionMatrix();}}
+    c.bump();return on;
+  }
+  /* put the camera back behind the character, looking where it faces */
+  function recenter(){if(!st.on)return;st.yaw=TP.face+Math.PI;st.pitch=st.third?-.22:0;TP.cp=null;c.bump();}
+  /* jump to a saved place: position, which way to look, and no leftover speed */
+  function teleport(x,y,z,yawDeg){if(!st.on)return false;st.pos.set(x,y,z);st.vy=0;st.cvx=st.cvz=0;st.climb=false;if(yawDeg!=null)st.yaw=(yawDeg*Math.PI)/180;TP.cp=null;TP.sy=y;if(TP.obj){TP.face=st.yaw+Math.PI;TP.obj.holder.position.set(x,y,z);}refreshBoxes();unstick();c.bump();return true;}
+  return {enter,exit,tick,teleport,setThird,recenter,get hasPlayer(){return !!TP.obj;},get facing(){return TP.face;},get on(){return st.on;},get noJump(){return !!st.noJump;},get third(){return st.third;},get pos(){return st.on?st.pos:null;},get yaw(){return st.yaw;},get keys(){return st.keys;},get boxes(){return st.boxes;},get cols(){return st.cols;},blocked,unstick,showColliders,get debug(){return st.dbg;},get climbing(){return st.climb;},get stick(){return [st.jx,st.jy];},get player(){return TP.obj;},setController(x){controller=x;},setStick(x,y){st.jx=x;st.jy=y;},kick,setHook,rotate(dyaw,dpitch){st.yaw+=dyaw;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch+dpitch));},step(){st.stepT=.28;},setBob(v){st.bob=v;},vel(){return new THREE.Vector3(st.cvx,0,st.cvz);},place(x,y,z){st.pos.set(x,y,z);},setYaw(y){st.yaw=y;},refreshBoxes};
 }

@@ -18,7 +18,9 @@ import {createSim} from './sim.js';
 import {createPhysUI} from './physui.js';
 import {createRecorder,fmtTime} from './recorder.js';
 import {P3D,build as buildPhoto,loadCanvas,sampleCanvas} from './photo3d.js';
-import {rigHuman} from './rig.js';
+import {rigHuman,rigSkeleton} from './rig.js';
+import {createPlayTools} from './playtools.js';
+import {installInGameCam} from './ingamecam.js';
 import {createSurface,createBall,CUSTOM_DEFAULT} from './surface.js';
 import {createMaterials,PRESETS as MATPRESETS,normMat} from './matsys.js';
 import {openMatLab} from './matlab.js';
@@ -2647,7 +2649,7 @@ async function projectFiles(){
   if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.ltex)continue;
     it.ltex={};for(const [slot,d] of Object.entries(o.ltex)){try{const b=new Uint8Array(await (await fetch(d.url)).arrayBuffer()),f='lt'+it.oid+'_'+slot+'.png';files[f]=b;it.ltex[slot]={name:d.name,rep:d.rep,file:f};}catch(e){console.warn('lab texture save',e);}}}
   if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.paint)continue;try{const r=await MS.paintFiles(o,'pt'+it.oid);if(r){it.paint={meta:r.meta,refs:r.refs};Object.assign(files,r.files);}}catch(e){console.warn('paint save',e);}}
-  const pj={n0ise:'studio',v:1,items,skipped,view:{view:S.view,bg:S.bg,env:S.env,envRot:S.envRot||0,grid:S.grid,fx:S.fx,mask:S.mask},engine:S.engine,light:LGT.state(),sky:{look:SKY.look||null,stack:SKY.stack||null},pseudo:{light:{look:LIGHTO.look||null,stack:LIGHTO.stack||null},ground:{look:GROUNDO.look||null,stack:GROUNDO.stack||null}},cam:{p:camera.position.toArray(),t:controls.target.toArray()}};
+  const pj={n0ise:'studio',v:1,items,skipped,view:{view:S.view,bg:S.bg,env:S.env,envRot:S.envRot||0,grid:S.grid,fx:S.fx,mask:S.mask},engine:S.engine,light:LGT.state(),sky:{look:SKY.look||null,stack:SKY.stack||null},pseudo:{light:{look:LIGHTO.look||null,stack:LIGHTO.stack||null},ground:{look:GROUNDO.look||null,stack:GROUNDO.stack||null}},cam:{p:camera.position.toArray(),t:controls.target.toArray()},checkpoints:S.checkpoints||[],start:S.start||null,startYaw:S.startYaw||0};
   if(worldSeen&&NW){try{NW.lightsCache=(await api.run({cmd:'scene'})).lights;}catch(e){}pj.world=NW.exportDoc().doc;}
   files['project.json']=new TextEncoder().encode(JSON.stringify(pj));
   return {files,skipped,count:items.length+(worldSeen?1:0)};
@@ -2733,6 +2735,7 @@ async function assetFromBytes(name,ext,u8,file){
 async function loadProject(u8){
   const F=zipRead(u8);if(!F['project.json'])throw new Error('That zip has no n0ise project in it.');
   const pj=JSON.parse(new TextDecoder().decode(F['project.json']));if(pj.n0ise!=='studio')throw new Error('That zip isn’t an n0ise 3D project.');
+  S.checkpoints=Array.isArray(pj.checkpoints)?pj.checkpoints.filter(c=>c&&Array.isArray(c.pos)).map(c=>({id:String(c.id||'cp'+Math.random().toString(36).slice(2,7)),name:String(c.name||'Checkpoint').slice(0,40),pos:c.pos.slice(0,3).map(Number),yaw:+c.yaw||0})):[];if(Array.isArray(pj.start))S.start=pj.start.slice(0,3).map(Number);S.startYaw=+pj.startYaw||0;
   S.objs.slice().forEach(o=>removeObj(o.id));if(S.rest)leaveRest();
   for(const it of pj.items){
     let o;
@@ -2854,13 +2857,34 @@ const walk=createWalk({THREE,camera,controls,canvas,S,holderBox,sheet,bump,leave
 const PLAYER={goalHit:false};
 function PLAYERFACE(){return 0;}
 function goalCheck(p){const g=S.objs.find(o=>o.meta&&o.meta.goal&&o.vis);if(!g)return;const q=g.holder.position,near=Math.hypot(q.x-p.x,q.z-p.z)<1.1&&Math.abs(q.y-p.y)<3;if(near&&!PLAYER.goalHit){PLAYER.goalHit=true;toast('Level complete',2500);}else if(!near)PLAYER.goalHit=false;}
+/* the rig that animates the player: a real skeleton gets the procedural humanoid walk (any rig with legs: mannequin, Character page export, Mixamo or VRM style), the built-in static human gets the shader rig */
+function makeRig(o){let bones=0;o.root.traverse(n=>{if(n.isBone)bones++;});
+  if(bones>=6)return rigSkeleton(THREE,o.root)||{set(){},rest(){}};
+  return rigHuman(THREE,o.root);}
+/* make a model you imported the player: about 1.75 m tall, feet on the ground, centred on its own origin, with the skeleton walk. Skinned models get the loose walk; static ones stand and slide. */
+async function useAsCharacter(o){
+  if(!o){toast('Select the model you want to play as first.',2500);return false;}
+  const old=S.objs.find(x=>x.meta&&x.meta.player&&x!==o);
+  o.holder.rotation.set(0,0,0);o.holder.updateMatrixWorld(true);
+  let bx=new THREE.Box3().setFromObject(o.holder),h=bx.max.y-bx.min.y;
+  if(!(h>.05)){toast('That model has no size to use as a character.',3000);return false;}
+  if(Math.abs(h-1.75)>.15){o.holder.scale.multiplyScalar(1.75/h);o.holder.updateMatrixWorld(true);bx=new THREE.Box3().setFromObject(o.holder);}
+  const sc=o.holder.scale,c=bx.getCenter(new THREE.Vector3());
+  o.root.position.x-=(c.x-o.holder.position.x)/sc.x;o.root.position.z-=(c.z-o.holder.position.z)/sc.z;o.root.position.y-=(bx.min.y-o.holder.position.y)/sc.y;
+  o.holder.updateMatrixWorld(true);
+  if(old){old.meta.player=false;removeObj(old.id);}
+  o.meta=o.meta||{};o.meta.player=true;o.meta.phys={type:'none'};o.meta.collide='none';o.name='Player';o.rig=null;o.rig=makeRig(o);
+  if(PT)PT.showDock();renderObjList&&renderObjList();bump();toast(o.rig&&o.rig.skeleton?'Playing as '+o.name+' with the loose walk':'This model has no skeleton, so it will slide instead of walking',3200);return true;
+}
+let PT=null;
 let _plP=null;
 function ensurePlayer(){return _plP||(_plP=ensurePlayer1().finally(()=>{_plP=null;}));}
 async function ensurePlayer1(){
   let o=S.objs.find(x=>x.meta&&x.meta.player);
+  if(!o){const was=S.objs.find(x=>x.name==='Player'&&x.kind==='mesh'&&x.meta&&x.meta.src);if(was){o=was;o.meta.player=true;o.meta.phys={type:'none'};}} // a saved project keeps the character as a model named Player: use it again instead of adding a second one
   if(!o){const r=await api.run(S.start?{cmd:'add',type:'human',pos:[S.start[0],0,S.start[2]]}:{cmd:'add',type:'human'});o=objById(r.id);if(!o)throw new Error('The character didn’t load.');
     o.meta.player=true;o.name='Player';o.meta.phys={type:'none'};renderObjList&&renderObjList();}
-  if(!o.rig)o.rig=rigHuman(THREE,o.root);
+  if(!o.rig)o.rig=makeRig(o);
   return o;
 }
 async function playWorld(){
@@ -2870,7 +2894,7 @@ async function playWorld(){
     /* the character joins the look of the world: if effects are on other objects and none is on the character yet, it gets the same, once */
     if(!o.meta.fxAuto){const key=S.engine==='stack'?'stack':'look',srcO=S.objs.find(x=>x!==o&&x[key]);
       if(srcO&&!o[key]){o.meta.fxAuto=true;o[key]=key==='stack'?srcO.stack:JSON.parse(JSON.stringify(srcO.look));o.meta.fxSnap=JSON.stringify(o[key]);S.fx=true;S.mask.mode=2;updateLookUI();toast('The character has the same effect as '+srcO.name+'. Change it in Look.',3500);}}
-    PLAYER.goalHit=false;
+    PLAYER.goalHit=false;if(PR&&PR.on&&PR.exit)PR.exit(true); // the joint handles are for editing, not for running around
     const spp=NW&&NW.spawn&&NW.spawn.params;
     if(spp&&spp.firstPerson){o.holder.visible=false;PLAYER.hidden=o;walk.enter({pos:[start[0],start[1],start[2]],yaw:S.startYaw||0,noJump:!!S.photoWalk});if(S.photoWalk&&window.__photo&&window.__photo.set)window.__photo.set(true);}
     else walk.enter({third:true,player:o,rig:o.rig,pos:[start[0],start[1],start[2]],camYaw:(S.startYaw||0)*Math.PI/180});
@@ -2914,6 +2938,9 @@ window.n0={run:api.run,describe:api.describe,walk,sim,playWorld};window.__playWo
 const worldEd=createWorldEditor({lighting:LGT,doc:DOC,recolour:(o,hex)=>{if(SURF.textured(o)){SURF.recolour(o,hex,.9);bump();try{surfRefresh();}catch(e){}return true;}return false;},playWorld:()=>placeAndPlay(),setStart:()=>setStart(),openInEffects:()=>openInEffects(),THREE,S,api,sim,walk,camera,canvas,controls,tc,objById,selectObj,removeObj,bump,el,sec,btn,toast,renderObjList});
 if(physHost)physUI.section(physHost);
 worldEd.build(paneEls.world);
+PT=window.__play=createPlayTools({THREE,S,walk,camera,controls,toast,bump,hap:window.hap,playerObj:()=>S.objs.find(x=>x.meta&&x.meta.player)||null,frameObj,ensurePlayer,selectObj,markDirty:()=>{try{markDirty();}catch(e){}}});
+PT.section(paneEls.world,el,btn,sec);
+{const r=el('div','chips');r.append(btn('Go to character','',()=>PT.goToCharacter()),btn('Save checkpoint','',()=>PT.add()));sec(paneEls.scene,'Character').appendChild(r);}window.__useAsCharacter=useAsCharacter;window.__addMannequin=addMannequin;PT.useAsCharacter=useAsCharacter;
 /* ---- .n0world: AI-writable worlds. Validate, repair, report, build; everything stays editable and exports back. ---- */
 if(WORLD_ON)NW=createWorldBuilder({THREE,S,world,api,addGroup,removeObj,objById,walk,toast,bump,renderObjList:()=>renderObjList&&renderObjList(),refreshInspector,selectObj,PRIMS,camera,controls,
   frameAll,setShadowFlags,
@@ -3079,7 +3106,7 @@ function paintBar(){
     if(slot){slot.textContent='';if(oh)oh.hidden=false;
       const P=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='pill';b.textContent=label;b.addEventListener('click',fn);slot.appendChild(b);};
       P('Rename “'+(o.name.length>18?o.name.slice(0,17)+'…':o.name)+'”',()=>{const v=prompt('Object name',o.name);if(v&&v.trim()){o.name=v.trim().slice(0,60);renderObjList&&renderObjList();paintBar();}});
-      P('Look',e=>{window.__lookPop&&window.__lookPop.open('selected',document.getElementById('menubtn'));});P('Copy',()=>dupObj(o));P('Drop to floor',()=>dropObj(o));P('Frame',()=>frameObj(o));P('Delete',()=>removeObj(o.id));}
+      P('Look',e=>{window.__lookPop&&window.__lookPop.open('selected',document.getElementById('menubtn'));});P('Copy',()=>dupObj(o));P('Drop to floor',()=>dropObj(o));P('Frame',()=>frameObj(o));{let hasB=false;o.holder.traverse(n=>{if(n.isBone)hasB=true;});if(hasB&&!(o.meta&&o.meta.player))P('Play as this',()=>useAsCharacter(o));}P('Delete',()=>removeObj(o.id));}
     return;
   }
     if(PR&&PR.canPose(o))B('Free rig','Free rig: drag joints to pose',()=>togglePose(o),PR.on&&PR.o===o,'P');
@@ -3230,7 +3257,7 @@ if(window.__photo){
   const ASP=[[0,'Full'],[3/2,'3:2'],[4/5,'4:5'],[1,'1:1'],[16/9,'16:9'],[9/16,'9:16'],[2.39,'2.39']],ab=[];
   const win=mk('div','position:absolute;pointer-events:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.55);display:none');
   const gridEl=mk('div','position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(33.3% - .5px),rgba(255,255,255,.4) 0 calc(33.3% + .5px),transparent 0 calc(66.6% - .5px),rgba(255,255,255,.4) 0 calc(66.6% + .5px),transparent 0),linear-gradient(0deg,transparent calc(33.3% - .5px),rgba(255,255,255,.4) 0 calc(33.3% + .5px),transparent 0 calc(66.6% - .5px),rgba(255,255,255,.4) 0 calc(66.6% + .5px),transparent 0);display:none');win.appendChild(gridEl);PH.vf.appendChild(win);
-  function frame(){const W=innerWidth,H=innerHeight;if(!T.asp)return {x:0,y:0,w:W,h:H};const m=.94,a=T.asp;let w=W*m,h=w/a;if(h>H*.74){h=H*.74;w=h*a;}return {x:(W-w)/2,y:(H-h)/2,w,h};}
+  function frame(){const cr=canvas.getBoundingClientRect(),W=cr.width||innerWidth,H=cr.height||innerHeight,X=cr.left||0,Y=cr.top||0;if(!T.asp)return {x:X,y:Y,w:W,h:H};const m=.94,a=T.asp;let w=W*m,h=w/a;if(h>H*.74){h=H*.74;w=h*a;}return {x:X+(W-w)/2,y:Y+(H-h)/2,w,h};}
   function paintFrame(){const r=frame(),on=!!T.asp;win.style.display=on||T.grid?'block':'none';win.style.boxShadow=on?'0 0 0 100vmax rgba(0,0,0,.6)':'none';win.style.border=on?'1px solid rgba(255,255,255,.55)':'0';
     win.style.left=r.x+'px';win.style.top=r.y+'px';win.style.width=r.w+'px';win.style.height=r.h+'px';gridEl.style.display=T.grid?'block':'none';ab.forEach(([a,b])=>mark(b,a===T.asp));}
   ASP.forEach(([a,l])=>{const b=pill(l,a?'Frame shape '+l:'Full screen frame',()=>{T.asp=a;paintFrame();});ab.push([a,b]);bar.appendChild(b);});
@@ -3260,8 +3287,9 @@ if(window.__photo){
   }
   addEventListener('resize',paintFrame);
   document.body.appendChild(bar);
+  PH.tools={T,bar,pill,mark,sep,setLens,paintFrame,frame};
   /* crop the saved photo to the frame shape */
-  PH.crop=async blob=>{if(!T.asp)return blob;try{const bm=await createImageBitmap(blob),r=frame(),sx=bm.width/innerWidth,sy=bm.height/innerHeight;
+  PH.crop=async blob=>{if(!T.asp)return blob;try{const bm=await createImageBitmap(blob),r0=frame(),cr=canvas.getBoundingClientRect(),r={x:r0.x-cr.left,y:r0.y-cr.top,w:r0.w,h:r0.h},sx=bm.width/cr.width,sy=bm.height/cr.height; /* the frame is in window pixels, the picture is the canvas, which may be smaller than the window */
     const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(r.w*sx));cv.height=Math.max(1,Math.round(r.h*sy));cv.getContext('2d').drawImage(bm,Math.round(r.x*sx),Math.round(r.y*sy),cv.width,cv.height,0,0,cv.width,cv.height);bm.close&&bm.close();
     return await new Promise(res=>cv.toBlob(b=>res(b||blob),'image/png'));}catch(e){return blob;}};
   /* self-timer: the first click starts a count, the photo is taken at zero */
@@ -3316,6 +3344,7 @@ if(window.__photo){
   new MutationObserver(()=>{show();if(!document.body.dataset.walk){T.goals.length&&0;}}).observe(document.body,{attributes:true,attributeFilter:['data-walk']});
   setLens(0);paintFrame();mark(gb,false);mark(tb,false);show();
 }
+if(window.__photo&&window.__photo.tools)window.__ingame=installInGameCam({PH:window.__photo,THREE,camera,canvas,stRec,toast,bump,deliver,walk,hap:window.hap});
 
 /* the World pane: import, export, and edit the parameters of a selected prefab */
 
@@ -3328,7 +3357,7 @@ async function loadPlace(kind){
   try{
     S.objs.filter(o=>!(o.meta&&o.meta.player)).map(o=>o.id).forEach(removeObj);
     try{await api.run({cmd:'light',op:'clear'});}catch(e){}
-    S.start=null;S.startYaw=0;
+    S.start=null;S.startYaw=0;S.checkpoints=[];
     if(kind==='sandbox'){await worldEd.level();}
     else if(kind==='blank'){worldEd.starter();}
     else if(kind==='level'){worldEd.starter();await worldEd.level();}
