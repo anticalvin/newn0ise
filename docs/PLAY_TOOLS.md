@@ -21,3 +21,18 @@ Agents: `window.__play` has `goToCharacter`, `add(name,{pos,yaw})`, `go(nameOrIn
 | Looser built-in rig: arms hang down, pelvis twists and rolls against the shoulders, hip sway, breathing | Shader rig only moves the mesh by position (no real bones) | Crouch, turn-in-place, hand IK |
 | Skeleton rig for any humanoid (mannequin, Character page export, Mixamo or VRM style names), found by bone name, arms turned to hang from T or A pose | Assumes the model faces +Z with +Y up and its left on +X; models without legs fall back to sliding | Retargeting from FBX animations, facing and axis auto-detect |
 | Play as this: scale, feet and centring of an imported model, player excluded from collision | Clothes and hair on imported models are not checked for poke-through | Per-layer poke-through checks |
+
+
+## The phone (in-game camera app)
+
+P (or the CAMERA button) takes the phone out in play, first person or over the shoulder. P again is the shutter for the current mode; M changes mode.
+
+| Mode | What it does |
+|---|---|
+| Photo | Instant still of the view, through the camera body (iPhone, 35mm, Polaroid...), cropped to the frame shape. |
+| Render | A path-traced picture from exactly where you stand: lens, aperture (depth of field), focus (auto = middle of the frame, or a set distance), exposure, quality (Draft/Good/Fine) and size. Same engine as Render scene in the editor. Shows a progress veil and can be cancelled. |
+| Video | Records the viewfinder through the body look; stop to save. |
+
+The Pro sheet holds body, lens, frame, aperture, focus, exposure, render quality and size, grid and timer. "Classic tools" brings back the old lens/frame bar, shutter and video button. Pictures go to the roll (tap to save).
+
+Limits: Render leaves out shader and screen effects (same as Render scene) and skinned characters may be dropped if the scene cannot be traced with them; depth-of-field and exposure preview is live for exposure only, DOF shows in the render. Test: `studio-app/test/phone-cam.cjs`.

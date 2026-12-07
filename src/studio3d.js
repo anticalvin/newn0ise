@@ -27,7 +27,8 @@ import {openMatLab} from './matlab.js';
 import {openNodeMat} from './nodemat-ui.js';
 import {createMatStudio,recipeMP} from './matstudio.js';
 import {openModelBrowser} from './sketchfab.js';
-import {openRender} from './render.js';
+import {openRender,pathTraceStill} from './render.js';
+import {installPhoneCam} from './phonecam.js';
 import {createBuild} from './build.js';
 import {createGamepad} from './gamepad.js';
 import {initPen} from './pen.js';
@@ -3228,14 +3229,18 @@ function shortcutSheet(){
     try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=1800;g.gain.value=.04;o.connect(g);g.connect(a.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.06);o.stop(a.currentTime+.07);setTimeout(()=>a.close(),300);}catch(e){}
     bump();await waitFrames(2);
     let blob=await new Promise(r=>canvas.toBlob(r,'image/png'));if(blob&&PH.crop)blob=await PH.crop(blob);if(!blob){toast('The photo failed. Try again.');return;}
-    const url=URL.createObjectURL(blob),im=mk('img','height:56px;min-width:44px;border-radius:8px;border:2px solid #fff;cursor:pointer;flex:none;object-fit:cover');im.src=url;im.title='Save this photo';im.alt='Photo';
-    const name='n0ise-photo-'+Date.now().toString(36)+'.png';
-    im.addEventListener('click',e=>{e.stopPropagation();deliver(blob,name);});
-    PH.roll.push({blob,url,name});strip.appendChild(im);if(PH.roll.length>12){const x=PH.roll.shift();URL.revokeObjectURL(x.url);strip.firstChild.remove();}
-    label();show();toast('Photo taken. Tap it at the bottom left to save.',2200);try{PH.onTake&&PH.onTake(blob);}catch(e){console.error(e);}
+    PH.addShot(blob,'photo');toast('Photo taken. Tap it at the bottom left to save.',2200);try{PH.onTake&&PH.onTake(blob);}catch(e){console.error(e);}
   }
+  /* put a finished picture in the roll (photos and path-traced renders both come through here) */
+  PH.addShot=(blob,kind)=>{
+    const url=URL.createObjectURL(blob),im=mk('img','height:56px;min-width:44px;border-radius:8px;border:2px solid #fff;cursor:pointer;flex:none;object-fit:cover');im.src=url;im.title='Save this picture';im.alt='Picture';
+    const name='n0ise-'+(kind||'photo')+'-'+Date.now().toString(36)+'.png';
+    im.addEventListener('click',e=>{e.stopPropagation();deliver(blob,name);});
+    const r={blob,url,name,kind};PH.roll.push(r);strip.appendChild(im);if(PH.roll.length>12){const x=PH.roll.shift();URL.revokeObjectURL(x.url);strip.firstChild.remove();}
+    label();show();try{PH.onShot&&PH.onShot(r);}catch(e){console.error(e);}return r;};
+  PH.toggle=toggle;PH.strip=strip;
   PH.take=take;PH.set=set;PH.label=label;PH.shut=shut;PH.vf=vf;shut.addEventListener('click',e=>{e.stopPropagation();take();});
-  addEventListener('keydown',e=>{if(!document.body.dataset.walk||e.repeat||(e.target&&e.target.matches&&e.target.matches('input,textarea')))return;if(e.key==='p'||e.key==='P'){if(!PH.on)set(true);take();}},true);
+  addEventListener('keydown',e=>{if(!document.body.dataset.walk||e.repeat||(e.target&&e.target.matches&&e.target.matches('input,textarea')))return;if(e.key==='p'||e.key==='P'){if(PH.press){PH.press();return;}if(!PH.on)set(true);take();}},true);
   canvas.addEventListener('wheel',e=>{if(!PH.on||!document.body.dataset.walk||walk.third)return;e.preventDefault();camera.fov=Math.max(14,Math.min(85,camera.fov*(e.deltaY>0?1.08:.926)));camera.updateProjectionMatrix();label();bump();},{passive:false});
   new MutationObserver(show).observe(document.body,{attributes:true,attributeFilter:['data-walk']});show();
 }
@@ -3345,6 +3350,7 @@ if(window.__photo){
   setLens(0);paintFrame();mark(gb,false);mark(tb,false);show();
 }
 if(window.__photo&&window.__photo.tools)window.__ingame=installInGameCam({PH:window.__photo,THREE,camera,canvas,stRec,toast,bump,deliver,walk,hap:window.hap});
+if(window.__ingame)window.__phone=installPhoneCam({PH:window.__photo,THREE,camera,canvas,scene,S,walk,ingame:window.__ingame,toast,bump,hap:window.hap,deliver,pathTraceStill,getHdr:()=>hdrRaw});
 
 /* the World pane: import, export, and edit the parameters of a selected prefab */
 

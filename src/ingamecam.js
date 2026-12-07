@@ -27,12 +27,13 @@ export function applyBody(dst,src,sr,body,opt={}){
   const g=dst.getContext('2d');g.save();g.setTransform(1,0,0,1,0,0);
   if(bd){g.fillStyle=bd.color;g.fillRect(0,0,OW,OH);}
   g.translate(pad,pad);g.beginPath();g.rect(0,0,W,H);g.clip();
-  if(!body||body.id==='none'){g.drawImage(src,sx,sy,sw,sh,0,0,W,H);g.restore();return dst;}
+  const evf=opt.ev?'brightness('+Math.pow(2,opt.ev).toFixed(3)+') ':'';
+  if(!body||body.id==='none'){if(evf&&'filter' in g)g.filter=evf;g.drawImage(src,sx,sy,sw,sh,0,0,W,H);g.filter='none';g.restore();return dst;}
   if(body.res&&Math.max(W,H)>body.res*Math.max(W,H)/Math.min(W,H)){ // low resolution: draw small, then blow it up
     const lw=Math.round(body.res*W/H),lh=body.res,t=opt.tmp||(opt.tmp=document.createElement('canvas'));t.width=lw;t.height=lh;const tg=t.getContext('2d');tg.drawImage(src,sx,sy,sw,sh,0,0,lw,lh);
-    g.imageSmoothingEnabled=false;if('filter' in g&&body.filter)g.filter=body.filter;g.drawImage(t,0,0,lw,lh,0,0,W,H);g.filter='none';g.imageSmoothingEnabled=true;
+    g.imageSmoothingEnabled=false;if('filter' in g&&body.filter)g.filter=evf+body.filter;g.drawImage(t,0,0,lw,lh,0,0,W,H);g.filter='none';g.imageSmoothingEnabled=true;
   }else{
-    if('filter' in g){g.filter=(body.filter||'')+(body.soft?' blur('+Math.max(.3,body.soft*W/1400).toFixed(2)+'px)':'');if(g.filter==='')g.filter='none';}
+    if('filter' in g){g.filter=evf+(body.filter||'')+(body.soft?' blur('+Math.max(.3,body.soft*W/1400).toFixed(2)+'px)':'');if(g.filter==='')g.filter='none';}
     g.drawImage(src,sx,sy,sw,sh,0,0,W,H);g.filter='none';
   }
   if(body.tint){g.globalCompositeOperation='soft-light';g.globalAlpha=Math.min(1,body.tint[1]*4);g.fillStyle=body.tint[0];g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';g.globalAlpha=1;}
@@ -49,7 +50,7 @@ export function applyBody(dst,src,sr,body,opt={}){
 export function installInGameCam(c){
   const {PH,THREE,camera,canvas,stRec,toast,bump,deliver,walk,hap}=c,X=PH&&PH.tools;if(!X)return null;
   const {T,bar,pill,mark,sep,setLens,paintFrame,frame}=X;
-  const S={body:'none',rec:false,loop:0,comp:document.createElement('canvas'),tmp:null};
+  const S={body:'none',ev:0,onRec:null,rec:false,loop:0,comp:document.createElement('canvas'),tmp:null};
   const bodyBtns=[];
   const info=()=>PH.label&&PH.label();
   function setBody(id,quiet){
@@ -64,34 +65,34 @@ export function installInGameCam(c){
   bar.insertBefore(sep(),first);
   /* stills: the existing crop to the frame shape, then the look */
   const crop0=PH.crop;
-  PH.crop=async blob=>{blob=await crop0(blob);const b=bodyById(S.body);if(b.id==='none')return blob;
-    try{const bm=await createImageBitmap(blob),cv=document.createElement('canvas');applyBody(cv,bm,null,b,{});return await new Promise(r=>cv.toBlob(o=>r(o||blob),'image/png'));}catch(e){return blob;}};
+  PH.crop=async blob=>{blob=await crop0(blob);const b=bodyById(S.body);if(b.id==='none'&&!S.ev)return blob;
+    try{const bm=await createImageBitmap(blob),cv=document.createElement('canvas');applyBody(cv,bm,null,b,{ev:S.ev});return await new Promise(r=>cv.toBlob(o=>r(o||blob),'image/png'));}catch(e){return blob;}};
   /* video: a button beside the shutter; the recorder takes a canvas that is redrawn each frame from the game canvas, cropped to the frame and run through the look */
   const vbtn=document.createElement('button');vbtn.type='button';vbtn.setAttribute('aria-label','Record video');
   vbtn.style.cssText='position:fixed;z-index:61;left:calc(50% + 56px);bottom:calc(36px + env(safe-area-inset-bottom));min-width:52px;min-height:52px;border-radius:26px;border:3px solid #fff;background:rgba(220,40,40,.8);color:#fff;font:700 11px system-ui,sans-serif;letter-spacing:.06em;display:none;cursor:pointer;backdrop-filter:blur(10px)';
-  vbtn.textContent='VIDEO';document.body.appendChild(vbtn);
+  vbtn.textContent='VIDEO';document.body.appendChild(vbtn);PH.videoBtn=vbtn;
   const sync=()=>{vbtn.style.display=document.body.dataset.walk&&PH.on?'block':'none';};
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-walk']});PH.onChange=(f=>on=>{f&&f(on);sync();if(on&&S.body!=='none')setBody(S.body,true);})(PH.onChange);sync();
   function draw(){
     const r=frame(),cr=canvas.getBoundingClientRect(),cw=canvas.width/cr.width,ch=canvas.height/cr.height,b=bodyById(S.body);
-    applyBody(S.comp,canvas,[Math.round((r.x-cr.left)*cw),Math.round((r.y-cr.top)*ch),Math.round(r.w*cw),Math.round(r.h*ch)],b,{maxSide:1280,tmp:S.tmp||(S.tmp=document.createElement('canvas')),rec:true});
+    applyBody(S.comp,canvas,[Math.round((r.x-cr.left)*cw),Math.round((r.y-cr.top)*ch),Math.round(r.w*cw),Math.round(r.h*ch)],b,{ev:S.ev,maxSide:1280,tmp:S.tmp||(S.tmp=document.createElement('canvas')),rec:true});
     S.loop=requestAnimationFrame(draw);
   }
   async function toggleRec(){
     if(S.rec){stRec.stop('user');return;}
     if(stRec.busy||stRec.state!=='idle')return;
-    S.rec=true;vbtn.textContent='● STOP';vbtn.style.background='#fff';vbtn.style.color='#c00';
+    S.rec=true;S.onRec&&S.onRec(true);vbtn.textContent='● STOP';vbtn.style.background='#fff';vbtn.style.color='#c00';
     draw();
     try{
       const ok=await stRec.start({canvas:S.comp,fps:30,copy:true,
-        end:()=>{S.rec=false;cancelAnimationFrame(S.loop);vbtn.textContent='VIDEO';vbtn.style.background='rgba(220,40,40,.8)';vbtn.style.color='#fff';},
+        end:()=>{S.rec=false;S.onRec&&S.onRec(false);cancelAnimationFrame(S.loop);vbtn.textContent='VIDEO';vbtn.style.background='rgba(220,40,40,.8)';vbtn.style.color='#fff';},
         onDone:async r=>{deliver(r.blob,'n0ise-video-'+Date.now().toString(36)+'.'+r.ext);toast('Video saved',2000);}});
-      if(!ok){S.rec=false;cancelAnimationFrame(S.loop);vbtn.textContent='VIDEO';vbtn.style.background='rgba(220,40,40,.8)';vbtn.style.color='#fff';}
+      if(!ok){S.rec=false;S.onRec&&S.onRec(false);cancelAnimationFrame(S.loop);vbtn.textContent='VIDEO';vbtn.style.background='rgba(220,40,40,.8)';vbtn.style.color='#fff';}
     }catch(e){S.rec=false;cancelAnimationFrame(S.loop);toast(String(e&&e.message||e),4000);}
   }
   vbtn.addEventListener('click',e=>{e.stopPropagation();toggleRec();});
   addEventListener('keydown',e=>{if(!document.body.dataset.walk||e.repeat||e.ctrlKey||e.metaKey||(e.target&&e.target.matches&&e.target.matches('input,textarea')))return;if(e.key==='b'||e.key==='B'){const i=BODIES.findIndex(x=>x.id===S.body);setBody(BODIES[(i+1)%BODIES.length].id);}});
   try{const id=localStorage.getItem('n0ise.ingame.body');S.body=bodyById(id).id;}catch(e){}
   bodyBtns.forEach(([i,btn])=>mark(btn,i===S.body));
-  return {setBody,toggleRec,applyBody,get body(){return S.body;},get recording(){return S.rec;},BODIES};
+  return {setEv(v){S.ev=v;},set onRec(f){S.onRec=f;},setBody,toggleRec,applyBody,get body(){return S.body;},get recording(){return S.rec;},BODIES};
 }
