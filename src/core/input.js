@@ -17,7 +17,7 @@ export class Input {
     this.edge = { jump: false, punch: false, kick: false, dodge: false }; this.jumpHeld = false; this.blockHeld = false; this.padGrab = false; this.touchBlock = false; this.mv = { x: 0, y: 0, run: false, analog: false };
     const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range';
     addEventListener('keydown', e => {
-      if (app.firstLight?.active) return;
+      if (app.firstLight?.active || app.horde?.active) return;
       if (typing(e)) return; this.pad.active = false;
       if (app.ui.modalOpen()) { if (e.key === 'Escape') app.ui.closeAll(); return; }   // sheets own the keyboard
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
@@ -52,15 +52,15 @@ export class Input {
     addEventListener('gamepadconnected', () => { this.pad.connected = true; app.ui.toast('Gamepad connected'); });
     addEventListener('gamepaddisconnected', () => { this.pad.connected = false; this.pad.active = false; });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
-    canvas.addEventListener('wheel', e => { if (app.firstLight?.active) return; e.preventDefault(); if (app.grab && app.grab.held) app.grab.adjust(e.deltaY); else { const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1) * (e.ctrlKey ? 0.009 : 0.0011); app.zoom(Math.exp(clampZ(dy)), this.cursorNdc(new app.ndcClass())); } }, { passive: false });
+    canvas.addEventListener('wheel', e => { if (app.firstLight?.active || app.horde?.active) return; e.preventDefault(); if (app.grab && app.grab.held) app.grab.adjust(e.deltaY); else { const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1) * (e.ctrlKey ? 0.009 : 0.0011); app.zoom(Math.exp(clampZ(dy)), this.cursorNdc(new app.ndcClass())); } }, { passive: false });
     canvas.addEventListener('pointerdown', e => {
-      if (app.firstLight?.active) return;
+      if (app.firstLight?.active || app.horde?.active) return;
       canvas.setPointerCapture(e.pointerId); this.pad.active = false;
       app.fx && app.fx.unlock(); this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, type: e.pointerType, shift: e.shiftKey, t: 0, moved: 0 });
       this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.in = true; this.decide(e);
     });
     canvas.addEventListener('pointermove', e => {
-      if (app.firstLight?.active) return;
+      if (app.firstLight?.active || app.horde?.active) return;
       this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.in = true; if (app.editor) app.editor.hover(e);
       const p = this.pointers.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy);

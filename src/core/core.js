@@ -6,6 +6,7 @@ import { clamp } from './util.js';
 import { EntityError } from './entities.js';
 import { helpText } from './schema.js';
 import { checkRules, parseRules } from './rules.js';
+import { isDataComponent, describeComponents } from './components.js';
 import { weapons as WDEF, FIELDS as WFIELDS, BUILTIN as WBUILTIN } from './weapondef.js';
 import { putAutosave, getAutosave } from './projectstore.js';
 import { COMMANDS as GEO_COMMANDS } from './geo/manager.js';
@@ -57,6 +58,10 @@ export const COMMANDS = {
   'sdf': '{op:"add"|"get"|"set"|"describe", recipe:{sdf:1,res,crease,materials,tree}, id?, position, rotationDeg, scale, color, res, crease} → a signed-distance model: smooth-blended primitives (union, subtract, intersect with blend k) baked to a mesh, with analytic box colliders. It is the model.sdf prefab; recipe stays editable JSON. Build with the base at y=0.',
   'entity.set': '{id, position?, rotation?, rotationDeg?, scale?, parent?, parameters?, components?, state?, tags?} → change one entity.',
   'entity.remove': '{id} → remove it and its children.',
+  'component.add': '{id, component:"health"|"trigger"|"pickup"|"spawner", params?} → give any entity a component the fixed step reads (health: damage and death, trigger: trigger.enter/exit events, pickup: pickup.collected, spawner: timed spawns). Undoable.',
+  'component.remove': '{id, component} → take a component off an entity. Undoable.',
+  'component.list': '{} → the component types and their parameters.',
+  'entity.damage': '{id, amount} → hurt (or heal with a negative amount) an entity with a health component. Play only; raises health.damaged and entity.died.',
   'entity.inspect': '{id} → the record, bounds, instance and collider counts.',
   'entity.list': '{} → every entity id with its prefab and position.',
   'model.search': '{query?, category?, kind?, source?:"furniture"|"catalog"|"imported"|"polyhaven", limit?} → find models by name. Fuzzy ("couch" finds sofas), with sizes in metres. source:"polyhaven" lists online CC0 models (Promise). Example: {"cmd":"model.search","query":"chair"}.',
@@ -135,6 +140,7 @@ export class Core {
     const a = this.a; let c; try { c = typeof cmd === 'string' ? JSON.parse(cmd) : cmd; } catch (e) { return { ok: false, msg: 'Bad JSON' }; }
     if (!c || typeof c.cmd !== 'string') return { ok: false, msg: 'Missing "cmd". Run {"cmd":"describe"} for the list.' };
     if (a.firstLight?.active) return a.firstLight.exec(c);
+    if (a.horde && (a.horde.active || c.cmd.startsWith('horde.'))) return a.horde.exec(c);
     try {
       if (c.cmd.startsWith('world.') && c.cmd !== 'world.import' && c.cmd !== 'world.remove' && a.geo) return a.geo.exec(c, this);
       switch (c.cmd) {
@@ -270,6 +276,7 @@ export class Core {
         case 'sdf': return this.sdfCmd(c);
         case 'model.search': case 'model.categories': case 'model.add': case 'model.set': case 'model.import': case 'scale.check': case 'scale.fix': case 'scale.audit': case 'scene.library': case 'scene.template': case 'character.import': case 'character.setup': case 'character.reset': case 'character.list': return a.models.exec(c, this);
         case 'world.import': return this.importWorld(c);
+        case 'component.add': case 'component.remove': case 'component.list': case 'entity.damage': return this.componentCmd(c);
         case 'entity.create': case 'entity.set': case 'entity.remove': case 'entity.inspect': case 'entity.list': case 'asset.catalog': case 'asset.inspect': case 'asset.place': case 'prefab.build': case 'store.door': case 'product.take': case 'product.return': case 'interact.use': return this.entityCmd(c);
         case 'world.remove': {
           if (!a.worlds.length) return { ok: false, msg: 'No imported worlds' };
@@ -279,6 +286,23 @@ export class Core {
         default: return { ok: false, msg: 'Unknown command: ' + c.cmd + '. Run {"cmd":"describe"} for the list.' };
       }
     } catch (e) { return { ok: false, msg: String(e.message || e) }; }
+  }
+
+  // component commands: add or remove a data component on any entity (one undo entry each); damage runs in Play
+  componentCmd(c) {
+    const a = this.a, E = a.entities;
+    try {
+      if (c.cmd === 'component.list') return { ok: true, components: describeComponents() };
+      if (c.cmd === 'entity.damage') { const w = a.lv.rt && a.lv.rt.comp; if (!w) return { ok: false, code: 'component.idle', msg: 'Health runs in Play. Start Play first (level.play).' }; const n = +c.amount; if (!Number.isFinite(n)) return { ok: false, code: 'entity.invalid', msg: 'amount must be a number', path: 'amount' }; return w.damage(String(c.id), n); }
+      const id = String(c.id), name = String(c.component); E.get(id);
+      if (!isDataComponent(name)) return { ok: false, code: 'component.unknown', msg: `Unknown component "${name}". Working ones: ${Object.keys(describeComponents()).join(', ')}`, path: 'component' };
+      const had = structuredClone(E.get(id).components[name]) || null, rm = c.cmd === 'component.remove';
+      if (rm && !had) return { ok: false, code: 'component.missing', msg: `"${id}" has no ${name} component`, path: 'component' };
+      if (!rm && had) return { ok: false, code: 'component.exists', msg: `"${id}" already has ${name}. Change it with entity.set {components:{${name}:{...}}}`, path: 'component' };
+      E.set(id, { components: { [name]: rm ? null : (c.params || {}) } }); const now = structuredClone(E.get(id).components[name]) || null;
+      this.push({ label: c.cmd + ' ' + id + '.' + name, undo: () => { E.set(id, { components: { [name]: had } }); }, redo: () => { E.set(id, { components: { [name]: now } }); } });
+      return { ok: true, msg: id + (rm ? ' lost ' : ' gained ') + name, entity: E.inspect(id) };
+    } catch (e) { return { ok: false, code: e.code, path: e.path, msg: String(e.message || e) }; }
   }
 
   // entity, asset and store commands. EntityError -> {ok:false, code, path, msg}; each mutation records exactly one undo entry.
