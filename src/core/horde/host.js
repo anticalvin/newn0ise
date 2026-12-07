@@ -23,7 +23,7 @@ export function createHordeHost(app) {
         const pm = new THREE.PMREMGenerator(r); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); game.vm.setEnvironment(env, 0.5); game.scene.environment = env; game.scene.environmentIntensity = 0.12;
         input.onUnlock = () => { if (game && !game.paused && game.state === 'play' && !hud.touch && game.P.alive) game.togglePause(); };
         hud.setView(game.view); hud.toast(hud.touch ? 'Drag to look · left side to move' : 'Click to capture the mouse', 3000); game.audio.ambient(true);
-        addEventListener('resize', host.resize); host.resize(); if (/[?&]hordedebug\b/.test(location.search)) window.__horde = game; window.__hordeGame = game;
+        addEventListener('resize', host.resize); host.resize(); if (quality !== 'low' && !/[?&]hero=0/.test(location.search) && !o.noHeroes) game.loadHeroes(quality === 'high' ? 3 : 2); if (/[?&]hordedebug\b/.test(location.search)) window.__horde = game; window.__hordeGame = game;
         return { ok: true };
       } catch (e) { console.error(e); host.close(true); app.ui.toast('Horde: ' + e.message); return { ok: false, msg: e.message }; }
     },

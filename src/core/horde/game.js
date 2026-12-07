@@ -12,6 +12,7 @@ import { HordeMap } from './map.js';
 import { ZombieManager } from './zombies.js';
 import { ViewModel, makeFlash } from './viewmodel.js';
 import { buildGun } from './gunmodel.js';
+import { HeroRig, HERO_LOOKS, PLAYER_LOOK } from './humanrig.js';
 import { makeBuyDisplay, makeBox, makePower, makeLights, POWERS } from './props.js';
 import { WVIEW, BOX_POOL, POINTS, PLAYER, QUALITY } from './data.js';
 
@@ -34,7 +35,7 @@ export class HordeGame {
     this.buys = this.map.L.buys.map(b => { const g = makeBuyDisplay(b, ALL_WEAPON_STATS[b.weapon].name); this.scene.add(g); return { ...b, group: g }; });
     this.box = { ...this.map.L.box, ...makeBox(), state: 'closed', t: 0, weapon: null, preview: null, previewId: null }; this.box.group.position.set(this.box.x, 0, this.box.z); this.box.group.rotation.y = Math.atan2(this.box.nx, this.box.nz) + Math.PI / 2; this.scene.add(this.box.group);
     this.powerups = []; this.powerT = { insta: 0, double: 0 }; this.dropsThisRound = 0; this.hitDirs = [];
-    this.P = null; this.reset(); this.setView(this.view, true);
+    this.heroes = { player: null, pool: [], ready: 0, off: false }; this.P = null; this.reset(); this.setView(this.view, true);
     this.audio.prewarm(['shot_pistol', 'shot_rifle', 'shot_smg', 'shot_shotgun', 'shot_revolver', 'click', 'magout', 'magin', 'bolt', 'pump', 'shell', 'step', 'hit', 'headshot', 'hurt', 'board', 'hammer', 'groan0', 'groan1', 'groan2', 'groan3', 'chime', 'roundend', 'cash', 'thump', 'swing', 'heart']);
   }
   blankInput() { return { move: { x: 0, z: 0 }, look: { x: 0, y: 0 }, held: { fire: false, ads: false, sprint: false, crouch: false, use: false }, pressed: {}, device: 'keyboard' }; }
@@ -53,13 +54,28 @@ export class HordeGame {
   get points() { return this.P.points; }
   nav() { this.flowT = 0; this.map.nav.flow(this.P.x, this.P.z); }
   setView(v, quiet) {
-    this.view = v; const first = v === 'first'; this.vm.setVisible(first); this.body.group.visible = !first; if (this.tpsGun) this.tpsGun.group.visible = !first;
+    this.view = v; const first = v === 'first'; this.vm.setVisible(first); this.body.group.visible = !first && !this.heroes.player; if (this.heroes.player) this.heroes.player.root.visible = !first; if (this.tpsGun) this.tpsGun.group.visible = !first;
     if (this.hud) { this.hud.setView(v); } if (!quiet && this.hud) this.hud.toast(first ? 'First person' : 'Third person');
   }
   toggleView() { this.setView(this.view === 'first' ? 'third' : 'first'); }
   syncTpsGun() {
     const id = this.gun.id; if (this.tpsGun && this.tpsGun.id === id) return; if (this.tpsGun) this.scene.remove(this.tpsGun.group);
     this.tpsGun = this.tps[id] || (this.tps[id] = (() => { const m = buildGun(id); m.flash = makeFlash(this.vm.flashTex); m.parts.muzzle.add(m.flash); return m; })()); this.scene.add(this.tpsGun.group); this.tpsGun.group.visible = this.view === 'third';
+  }
+  // ---------- hero rigs (MakeHuman skinned characters) ----------
+  async loadHeroes(n = 2, base = 'assets/human/') {
+    if (this.heroes.loading) return; this.heroes.loading = true; const order = [['pool', 0], ['player'], ...Array.from({ length: n - 1 }, (_, i) => ['pool', i + 1])];
+    for (const [kind, i] of order) {
+      if (this.disposed || this.heroes.off) return;
+      try { const rig = await HeroRig.create(kind === 'player' ? PLAYER_LOOK : HERO_LOOKS[i % HERO_LOOKS.length], base); if (this.disposed) { rig.dispose(); return; } this.scene.add(rig.root); if (kind === 'player') { this.heroes.player = rig; this.body.group.visible = false; } else { this.heroes.pool.push(rig); } this.heroes.ready++; this.o.on && this.o.on('hero.ready', { kind, ready: this.heroes.ready }); }
+      catch (e) { console.warn('hero rig failed:', e.message); this.heroes.off = true; this.heroes.error = e.message; return; }
+    }
+  }
+  heroSync() {
+    const H = this.heroes; if (!H.pool.length) return; const near = this.zm.list.filter(z => z.handle >= 0 && (z._d ?? 99) < 9 && !(z.dead && z.t > 6)).sort((a, b) => a._d - b._d);
+    for (const rig of H.pool) { const z = this.zm.list.find(q => q.hero === rig); if (z && (z._d > 12 || (z.dead && z.t > 6) || z.handle < 0)) { z.hero = null; rig.id = -1; rig.hide(); } else if (!z && rig.id !== -1) { rig.id = -1; rig.hide(); } }
+    for (const z of near) { if (z.hero) continue; const free = H.pool.find(r => r.id === -1); if (!free) break; z.hero = free; free.id = z.id; }
+    for (const z of this.zm.list) if (z.hero) { const s = z.scale; z.hero.set(z.x, z.y - z.sink, z.z, z.yaw, z.pose); z.hero.root.scale.setScalar(s); }
   }
   // ---------- events ----------
   onWave(t, d) {
@@ -166,7 +182,7 @@ export class HordeGame {
     this.finishFrame(dt);
   }
   finishFrame(dt) {
-    const P = this.P, A = this.audio; this.fx.update(dt, 0); this.crowd.flush(); this.camUpdate(dt); this.vmUpdate(dt); this.bodyUpdate(dt); this.lightsUpdate(dt);
+    const P = this.P, A = this.audio; this.fx.update(dt, 0); this.heroSync(); this.crowd.flush(); this.camUpdate(dt); this.vmUpdate(dt); this.bodyUpdate(dt); this.lightsUpdate(dt);
     const f = this.camFwd || V(); A.listener({ x: this.camera.position.x, y: this.camera.position.y, z: this.camera.position.z }, f);
     if (this.hud) this.updateHud(false, dt);
   }
@@ -298,7 +314,7 @@ export class HordeGame {
     const gun = this.gun, ads = gun.ads, aiming = ads > 0.2 || this.inp.held.fire || gun.cool > 0.2, mvAng = Math.atan2(P.vx, P.vz), aimAng = P.yaw + Math.PI;
     let target = aiming || P.speed < 0.3 && this.inp.held.fire ? aimAng : P.speed > 0.5 ? mvAng : P.bodyYaw; if (P.cover) target = Math.atan2(-P.cover.nx * -1, -P.cover.nz * -1) + 0; if (P.cover) target = Math.atan2(P.cover.nx, P.cover.nz);
     P.bodyYaw += wrap(target - P.bodyYaw) * Math.min(1, dt * (aiming ? 16 : 9));
-    const pose = this.playerPose(P, gun, wrap(aimAng - P.bodyYaw)); this.body.set(this.bodyH, P.x, P.y, P.z, P.bodyYaw, 1, pose, this.P.alive ? null : null); this.body.flush();
+    const pose = this.playerPose(P, gun, wrap(aimAng - P.bodyYaw)), hp = this.heroes.player; if (hp) { hp.set(P.x, P.y, P.z, P.bodyYaw, pose); hp.root.visible = true; } else { this.body.set(this.bodyH, P.x, P.y, P.z, P.bodyYaw, 1, pose, null); this.body.flush(); }
     // the gun follows the aim direction, held at the chest
     const g = this.tpsGun; if (!g) return; const f = this.camFwd, c = 1 - P.crouch * 0.4, right = new THREE.Vector3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
     const tp = new THREE.Vector3().copy(this.camera.position).addScaledVector(f, Math.min(60, this.trace(this.camera.position, f, 60).t)), pos = new THREE.Vector3(P.x, (1.32 - P.crouch * 0.38 - (aiming ? 0 : 0.14)) * (P.alive ? 1 : 0.4), P.z).addScaledVector(right, 0.14 * 1);
@@ -334,6 +350,6 @@ export class HordeGame {
   snapshot() {
     const P = this.P, w = this.waves; return { round: w.round, phase: w.phase, alive: this.zm.alive, budget: w.budget, killed: w.killed, total: w.total, points: P.points, hp: P.hp, state: this.state, view: this.view, gun: this.gun.id, mag: this.gun.mag, reserve: this.gun.reserve, kills: this.stats.kills, heads: this.stats.heads, x: P.x, z: P.z, paused: this.paused, quality: this.quality, powerups: this.powerups.length, box: this.box.state };
   }
-  dispose() { this.audio.dispose && this.audio.dispose(); this.vm.dispose(); this.fx.dispose(); this.crowd.dispose(); this.body.dispose(); this.map.dispose(); this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  dispose() { this.disposed = true; for (const r of [this.heroes.player, ...this.heroes.pool]) r && r.dispose(); this.audio.dispose && this.audio.dispose(); this.vm.dispose(); this.fx.dispose(); this.crowd.dispose(); this.body.dispose(); this.map.dispose(); this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
 }
 function animateTps(g, since, rt, gun) { const p = g.parts, kick = Math.max(0, 1 - since * 14); if (p.slide) p.slide.position.z = 0.045 * kick; if (p.bolt && p.bolt !== p.pump) p.bolt.position.z = (g.id === 'rifle' ? 0.12 : 0.02) + 0.035 * kick; if (p.mag) { p.mag.position.y = rt > 0.2 && rt < 0.6 ? -0.2 : 0; p.mag.visible = !(rt > 0.3 && rt < 0.45); } }

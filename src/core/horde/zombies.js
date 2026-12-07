@@ -137,6 +137,6 @@ export class ZombieManager {
     const near = z._d === undefined || z._d < 18 || (this.frame + z.id) % 3 === 0; z.atkT = z.atkT || 0;
     const P = near ? poseZombie(z, dt) : z.pose;
     if (Math.abs(z.look.blood - (z.painted ?? -1)) > 0.04) { z.painted = z.look.blood; this.crowd.setLook(z.handle, z.look); }
-    this.crowd.set(z.handle, z.x, z.y - z.sink, z.z, z.yaw, z.scale, P, z.gone);
+    if (z.hero) { if (!z.blanked) { this.crowd.blank(z.handle); z.blanked = true; } } else { z.blanked = false; this.crowd.set(z.handle, z.x, z.y - z.sink, z.z, z.yaw, z.scale, P, z.gone); }
   }
 }

@@ -46,6 +46,8 @@ export class Crowd {
     set('footL', c.shoe); set('footR', c.shoe); set('hair', c.hair);
     for (const n of PARTS) if (this.meshes[n].instanceColor) this.meshes[n].instanceColor.needsUpdate = true;
   }
+  // hide a figure without freeing its handle (a hero rig draws it instead)
+  blank(i) { for (const n of PARTS) this.meshes[n].setMatrixAt(i, ZERO); this.dirty = true; }
   // place figure i. hide: {head, armL, armR, legL, legR} booleans (limbs that are gone). sc = overall height scale.
   set(i, x, y, z, yaw, sc, P, hide = null) {
     const f = this.fig[i], [bw, bh, bd] = f.build, S = sc, m = this.meshes;

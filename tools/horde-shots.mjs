@@ -18,6 +18,7 @@ const views = [['desktop', 1440, 900, false], ['mobile', 390, 844, true]], out =
 for (const [dn, w, h, mob] of views) for (const view of ['first', 'third']) {
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: mob }); errors.length = 0;
   await send('Page.navigate', { url: base + '/core.html?start=horde&hordedebug&q=' + (mob ? 'low' : 'high') }); for (let i = 0; i < 60; i++) { await sleep(500); if (await ev('!!(window.__horde)')) break; }
+  if (!mob) for (let i = 0; i < 160; i++) { const n = await ev('window.__horde.heroes.ready'); if (n >= 3 || await ev('!!window.__horde.heroes.off')) break; await sleep(500); }
   await ev(`(()=>{const g=window.__horde;g.setView('${view}');g.hud.toast('');return 1})()`);
   // set up a scene: round 3 with zombies in view
   await ev(`(async()=>{const g=window.__horde;g.waves.round=2;g.waves.begin();g.P.points=1150;const rs=[[0,-3.5],[-2,-5],[2.4,-4.4],[0.5,-8],[-3.4,-7],[3,-9]];let k=0;for(const [x,z] of rs){const zz=g.zm.spawn({hp:150,speed:k%3},[[x,z]]);if(zz){zz.state='chase';zz.t=2;zz.x=x;zz.z=z;zz.yaw=0}k++}g.P.x=0;g.P.z=3;g.P.yaw=0;g.P.pitch=0;for(let i=0;i<60;i++)g.tick(1/60);return g.zm.alive})()`);

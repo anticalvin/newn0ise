@@ -7,7 +7,7 @@ const I=(o={})=>({move:{x:0,z:0},look:{x:0,y:0},held:{fire:false,ads:false,sprin
 const T=(n,mk)=>{for(let k=0;k<n;k++){g.setInput(mk?mk(k):I());g.tick(1/60,k===0)}};
 const freeze=()=>{g.waves.phase='break';g.waves.timer=1e9};
 const Z=(x,z,hp=150,sc=1)=>{const q=g.zm.spawn({hp,speed:sc},[[x,z]]);q.x=x;q.z=z;q.state='chase';q.t=2;return q};`;
-const t = (name, fn, url = '/core.html?start=horde&hordedebug&q=med') => tests.push([name, url, `async()=>{${H}return (${fn.toString()})(g,T,I,Z,freeze)}`]);
+const t = (name, fn, url = '/core.html?start=horde&hordedebug&q=med&hero=0') => tests.push([name, url, `async()=>{${H}return (${fn.toString()})(g,T,I,Z,freeze)}`]);
 
 t('horde: starts from the registry route, takes over the screen and gives it back', async (g) => {
   const a = n0.app, reg = await (await fetch('/projects/index.json')).json(), seeds = reg.projects.filter(p => p.id === 'horde' || p.id === 'horde-tps');
