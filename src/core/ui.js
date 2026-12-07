@@ -291,7 +291,9 @@ export function mountWorkspace(n0) {
       body = `<div class="ws-detail-section"><h4>Scene hierarchy</h4><div class="ws-entity-list">${items.length ? items.map(x => `<button data-entity="${esc(x.id)}" aria-pressed="${selectedEntity === x.id}">${ico('box', 16)}<span>${esc(x.id)}</span></button>`).join('') : '<p>No placed entities. Use Assets to place a prefab.</p>'}</div></div>`;
       if (selectedEntity) {
         const r = a.core.exec({ cmd: 'entity.inspect', id: selectedEntity }), x = r.ok ? r.entity : null;
-        if (x) { const rec = x.record || x, pos = rec.transform?.position || rec.position || []; body += `<div class="ws-detail-section"><h4>Selected entity</h4><b>${esc(rec.id)}</b><p>${esc(rec.prefab)}</p><div class="ws-inspect-values">${pos.map((v, i) => `<label>${'XYZ'[i]} <input aria-label="Position ${'XYZ'[i]}" data-position="${i}" type="number" step="0.1" value="${Number(v).toFixed(3)}"></label>`).join('')}</div><button data-inspect="apply" class="ws-secondary">Apply position</button> <button data-inspect="refresh" class="ws-secondary">Refresh</button></div>`; }
+        if (x) { const rec = x.record || x, pos = rec.transform?.position || rec.position || []; body += `<div class="ws-detail-section"><h4>Selected entity</h4><b>${esc(rec.id)}</b><p>${esc(rec.prefab)}</p><div class="ws-inspect-values">${pos.map((v, i) => `<label>${'XYZ'[i]} <input aria-label="Position ${'XYZ'[i]}" data-position="${i}" type="number" step="0.1" value="${Number(v).toFixed(3)}"></label>`).join('')}</div><button data-inspect="apply" class="ws-secondary">Apply position</button> <button data-inspect="refresh" class="ws-secondary">Refresh</button></div>`;
+          const types = Object.keys(a.core.exec({ cmd: 'component.list' }).components), has = rec.components || {};
+          body += `<div class="ws-detail-section"><h4>Components</h4><div class="ws-spawn-grid">${types.map(n => has[n] ? `<button data-comp-rm="${n}" aria-label="Remove ${n}">− ${n}</button>` : `<button data-comp-add="${n}" aria-label="Add ${n}">+ ${n}</button>`).join('')}</div></div>`; }
         else selectedEntity = null;
       }
       body += `<div class="ws-detail-section"><h4>Authoring</h4><button data-go="Assets" class="ws-detail-action">${ico('folder', 17)} Browse existing assets ${ico('arrow', 15)}</button></div>`;
@@ -314,6 +316,7 @@ export function mountWorkspace(n0) {
       if (pos.length !== 3 || !pos.every(Number.isFinite)) { ui.toast('Enter three valid position values'); return; }
       const r = a.core.exec({ cmd: 'entity.set', id: selectedEntity, position: pos }); ui.toast(r.ok ? 'Position updated' : r.msg); ui.updHist();
     }
+    if (b.dataset.compAdd || b.dataset.compRm) { const r = a.core.exec({ cmd: b.dataset.compAdd ? 'component.add' : 'component.remove', id: selectedEntity, component: b.dataset.compAdd || b.dataset.compRm }); ui.toast(r.ok ? r.msg : r.msg); ui.updHist(); renderDetails(); }
     if (b.dataset.inspect) renderDetails();
     if (b.dataset.go) setWorkspace(b.dataset.go);
     if (b.dataset.spawn) { const r = a.biomes.spawn(b.dataset.spawn); ui.toast(r && r.ok ? 'Spawned ' + b.textContent : (r && r.msg) || 'Could not spawn'); }
