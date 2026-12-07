@@ -10,7 +10,7 @@ Source: CORE_ENGINE_PLAN and the master prompt. One PR per phase step. Status wo
 | 3 Gameplay as data | Rules, triggers, spawners, HUD widgets, templates | Planned |
 | 4 Characters and AI | AnimationMixer, skinned characters, ragdoll, navmesh | Planned |
 | 5 Assets and scale | KTX2/meshopt, auto colliders, LOD, scatter, streaming | Planned |
-| 6 Presentation | three.quarks VFX, audio mixer, quality presets | Planned |
+| 6 Presentation | three.quarks VFX, audio mixer, quality presets | Partial: quality presets (Low/Med/High/Ultra from Settings) cap render scale and set the shadow filter; no bloom, SSAO or grading in the presets yet. VFX and audio mixer Planned |
 | 7 Connect Studio | Studio models, avatar, Effects looks, Nodes materials in Core | Planned |
 | 8 Optional | Multiplayer, collaboration, sandboxed scripts | Planned |
 

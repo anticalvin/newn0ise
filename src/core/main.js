@@ -319,8 +319,14 @@ if (window.__N0_PLAYER__) {
 } else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || q === 'first-light' || ['starter', 'sandbox', 'proving', 'photowalk', 'range', 'arena', 'coins'].includes(q)) { ui.hideStart(); start(q); } else ui.showStart(core.hasSave()); }
 
 function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); sand.setScale(renderer, camera); }
-const maxPr = () => Math.min(devicePixelRatio, 2);
-let pr = maxPr(), frames = 0, acc = 0; renderer.setPixelRatio(pr); resize(); addEventListener('resize', resize);
+// Quality presets (Settings > Quality in the shared kit sets data-quality on <html>): render scale cap and shadow filter. Bloom, SSAO and grading are not part of the presets.
+const QUAL = { low: { pr: 1, shadow: THREE.BasicShadowMap }, med: { pr: 1.5, shadow: THREE.PCFShadowMap }, high: { pr: 2, shadow: THREE.PCFShadowMap }, ultra: { pr: 2.5, shadow: THREE.PCFSoftShadowMap } };
+let qual = QUAL[document.documentElement.dataset.quality] ? document.documentElement.dataset.quality : 'high';
+const maxPr = () => Math.min(devicePixelRatio, QUAL[qual].pr);
+let pr = maxPr(), frames = 0, acc = 0; renderer.shadowMap.type = QUAL[qual].shadow; renderer.setPixelRatio(pr); resize(); addEventListener('resize', resize);
+function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); pr = Math.min(Math.max(pr, 0.7), maxPr()); renderer.setPixelRatio(pr); resize(); }
+app.quality = qual; app.setQuality = setQuality;
+new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
 
 const tele = createTelemetry(app); app.tele = tele;
 const v3 = new THREE.Vector2(), FIX = 1 / 60; let last = performance.now(), physAcc = 0, tsc = 1;
