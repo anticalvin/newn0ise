@@ -57,6 +57,7 @@ import { createPhone } from './phone.js';
 import { Events } from './interact.js';
 import './interactx.js';
 import { createFirstLightHost } from './first-light/host.js';
+import { createHordeHost } from './horde/host.js';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -284,6 +285,7 @@ app.physicsYard = (cx = 0, cz = 8) => {
 async function start(choice) {
   if (app.lv) app.lv.plan = null;
   if (choice === 'first-light') return app.firstLight.start();
+  if (choice === 'horde' || choice === 'horde-tps') return app.horde.start(choice);
   if (app.worldModes && app.worldModes[choice] && ['starter', 'sandbox', 'proving', 'photowalk'].includes(choice)) { app.worldModes[choice](); return; }
   if (choice === 'import') { app.worldModes.importWorld(); return; }
   if (choice.startsWith('biome:')) { if (app.worldModes) app.worldModes.stop(); app.biomes.create(choice.slice(6)); return; }
@@ -303,6 +305,7 @@ async function start(choice) {
   ui.render(); ui.updHist(); ui.brand(); ui.say('Drag to look · WASD to walk · E to edit the land', 9000);
 }
 app.firstLight = createFirstLightHost(app);
+app.horde = createHordeHost(app);
 createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system right after 'control' when it starts
 app.worldModes = createWorldModes(app);
 app.biomes = createBiomes(app);
@@ -318,7 +321,7 @@ app.importer = createImporter(app); app.importer.restore(); app.models = createM
 if (window.__N0_PLAYER__) {
   const P = window.__N0_PLAYER__; document.body.dataset.player = '1'; app.save.use('player:' + (P.name || 'default')); addEventListener('pagehide', () => app.save.commit()); core.noSave = true; ui.hideStart();
   (async () => { try { for (const m of P.assets || []) { try { app.assets.register({ ...m, url: 'imported/' + m.id + '.glb' }); } catch (e) { console.warn(e.message); } } if (P.scene) await core.load(P.scene); else await start(P.route || 'blank'); for (const c of P.commands || []) core.exec(c); if (!['range', 'arena', 'coins'].includes(P.route)) app.setMode('explore'); document.title = P.name || document.title; app.playerReady = true; } catch (e) { ui.toast('Could not start: ' + (e.message || e)); app.playerError = String(e.message || e); } })();
-} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || q === 'first-light' || ['starter', 'sandbox', 'proving', 'photowalk', 'range', 'arena', 'coins'].includes(q)) { ui.hideStart(); start(q); } else ui.showStart(core.hasSave()); }
+} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || q === 'first-light' || q === 'horde' || q === 'horde-tps' || ['starter', 'sandbox', 'proving', 'photowalk', 'range', 'arena', 'coins'].includes(q)) { ui.hideStart(); start(q); } else ui.showStart(core.hasSave()); }
 
 function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); sand.setScale(renderer, camera); }
 // Quality presets (Settings > Quality in the shared kit sets data-quality on <html>): render scale cap and shadow filter. Bloom, SSAO and grading are not part of the presets.
@@ -366,6 +369,7 @@ function frame(now) {
   // adaptive pixel ratio: drop resolution when the frame rate sags, climb back when there is headroom
   acc += dt; frames++; if (acc > 1.5) { const fps = frames / acc; app.fps = fps; if (fps < 38 && pr > 0.7) { pr = Math.max(0.7, pr - 0.25); renderer.setPixelRatio(pr); resize(); } else if (fps > 58 && pr < maxPr()) { pr = Math.min(maxPr(), pr + 0.25); renderer.setPixelRatio(pr); resize(); } app.pr = pr; acc = 0; frames = 0; }
   if (app.firstLight.active) { app.firstLight.update(dt); return; }
+  if (app.horde.active) { app.horde.update(dt); return; }
   if (app.hold) { renderer.render(scene, camera); return; }   // tests drive the fixed step by hand
   const inp = input.poll(dt), c = app.cam;
   if (ui.modalOpen()) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; }

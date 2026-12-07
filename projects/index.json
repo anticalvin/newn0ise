@@ -2295,6 +2295,39 @@
    ],
    "about": "Walled range: three weapon pickups, four fighters, ammo and health, a timed mission. Starts in first person. Not rebindable yet.",
    "manifest": "projects/starter-fps/project.n0project.json"
+  },
+  {
+   "id": "horde",
+   "name": "Horde",
+   "template": "survival",
+   "route": "horde",
+   "commands": [],
+   "status": "ready",
+   "systems": [
+    "weapons",
+    "ai",
+    "audio",
+    "combat",
+    "rules"
+   ],
+   "about": "Round-based zombie survival in a walled yard around a house. First or third person: reload, aim down sights, buy weapons and ammo with points, rebuild the window boards, open the mystery box. Keyboard and mouse, gamepad or touch.",
+   "manifest": "projects/horde/project.n0project.json"
+  },
+  {
+   "id": "horde-tps",
+   "name": "Horde: third person",
+   "template": "third-person",
+   "route": "horde-tps",
+   "commands": [],
+   "status": "ready",
+   "systems": [
+    "weapons",
+    "ai",
+    "audio",
+    "combat"
+   ],
+   "about": "Short third-person variant of Horde: over-the-shoulder camera with a shoulder swap, cover and aim-down zoom. Survive three rounds.",
+   "manifest": "projects/horde-tps/project.n0project.json"
   }
  ]
 }

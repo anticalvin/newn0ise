@@ -88,3 +88,12 @@ Source: CORE_ENGINE_PLAN and the master prompt. One PR per phase step. Status wo
 ## Open decisions
 - Rapier 0.14.0 vs 0.21.0: kept 0.14.0 so behaviour is unchanged; upgrade separately with the physics tests.
 - Whether the Playwright port keeps the in-page test bodies (recommended: yes, only swap the driver).
+
+## Horde ledger
+| Item | Status |
+|---|---|
+| Round director, flow-field nav, gun state machine, instanced crowd, synth audio, pooled combat FX, film grade pass as engine modules | Done in code, covered by 15 `horde:` smoke tests |
+| Horde (first and third person) and a three-round third-person variant as registry projects, opened from the XMB | Done |
+| Hero rig (skinned MakeHuman) for the nearest zombies and the third-person player | Approximated: bone mapping tuned by eye, clothes render dark, skipped on low quality, not covered by smoke (tests run with `hero=0`) |
+| 60 fps on a mid-range phone | Not measured. Headless software GL only (see HORDE.md) |
+| Rapier ragdoll, ray gun, more maps, rebinding, weapon/vehicle unification | Planned |

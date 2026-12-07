@@ -95,3 +95,9 @@ game.js            three hardcoded mini-games
 
 ## After Hours additions
 `drivefx.js` (skid marks, spray, tyre audio, driver HUD) · `nightlook.js` (reflection map, bloom, headlights, beams) · `intro.js` (camera fly-through) · `lift.js` + `prefabs/home.js` (residence) · `prefabs/race.js` + `race.js` + `aidriver.js` + `minimap.js` (racing) · `gamesave.js` (player progress, separate from the project) · `device.js` + `phone.js` (held handheld screen and its apps).
+
+## Horde additions
+Reusable engine pieces (all in `src/core/`, plain data in, events out):
+`waves.js` (round director: counts, health, speed mix, break, events) · `navgrid.js` (flow-field nav with openable gates) · `gunstate.js` (magazine/reserve, reload incl. per-shell, spread bloom, recoil, ADS, swap) · `crowd.js` (instanced rigid-part humanoids, 14 draw calls for all) · `synthaudio.js` (procedural sounds, panned with distance falloff) · `gamefx.js` (pooled shells, tracers, particles, decals) · `post.js` (retargetable scene/camera, film grade pass) · `weapondata.js` (`EXTRA_WEAPON_STATS`: revolver, smg).
+Game layer, `src/core/horde/`: `map` · `zombies` · `gunmodel` · `props` · `data` · `input` · `hud` · `viewmodel` · `humanrig` (MakeHuman hero pool) · `game` · `host`.
+Commands: `horde.start/state/view/quality/restart/pause/exit/describe`. Start routes: `horde`, `horde-tps`. See `HORDE.md`.

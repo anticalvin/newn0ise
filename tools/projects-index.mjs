@@ -18,7 +18,9 @@ const ah = JSON.parse(fs.readFileSync('projects/after-hours/commands.json', 'utf
 SEEDS.push(['after-hours', 'AFTER HOURS', 'driving', 'blank', 'experimental', ['physics', 'vehicle', 'character'], 'Fictional coastal district at night in the rain: 5,900 editable boxes as district clusters, three drivable cars. Press F near a car. Penthouse, lift, racing and phone are not wired yet.', ah]);
 const sf = JSON.parse(fs.readFileSync('projects/starter-fps/commands.json', 'utf8'));
 SEEDS.push(['starter-fps', 'Starter: first person', 'fps', 'blank', 'experimental', ['physics', 'combat', 'weapons', 'rules'], 'Walled range: three weapon pickups, four fighters, ammo and health, a timed mission. Starts in first person. Not rebindable yet.', sf]);
-const CHECKS = { 'starter-fps': ['boots', 'fps.pickup', 'fps.kill', 'fps.win'] };
+SEEDS.push(['horde', 'Horde', 'survival', 'horde', 'ready', ['weapons', 'ai', 'audio', 'combat', 'rules'], 'Round-based zombie survival in a walled yard around a house. First or third person: reload, aim down sights, buy weapons and ammo with points, rebuild the window boards, open the mystery box. Keyboard and mouse, gamepad or touch.']);
+SEEDS.push(['horde-tps', 'Horde: third person', 'third-person', 'horde-tps', 'ready', ['weapons', 'ai', 'audio', 'combat'], 'Short third-person variant of Horde: over-the-shoulder camera with a shoulder swap, cover and aim-down zoom. Survive three rounds.']);
+const CHECKS = { 'starter-fps': ['boots', 'fps.pickup', 'fps.kill', 'fps.win'], horde: ['boots', 'horde.rounds', 'horde.reload', 'horde.zombies', 'horde.points', 'horde.views', 'horde.hud'], 'horde-tps': ['boots', 'horde.views'] };
 const out = [], files = {};
 for (const [id, name, template, route, status, systems, about, commands = []] of SEEDS) {
   const m = { format: 'n0ise.project', version: 1, name, template, startScene: { route, commands }, scenes: [], assets: [], rules: {}, tests: { checks: CHECKS[id] || ['boots'] }, seed: { status, systems, about } };

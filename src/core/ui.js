@@ -205,7 +205,7 @@ export function mountWorkspace(n0) {
       return r;
     }
     if (a.geo?.active) a.geo.close();                        // leaves only transient world resources; the local scene is still there
-    if (choice === 'first-light') return base(choice);
+    if (choice === 'first-light' || choice === 'horde' || choice === 'horde-tps') return base(choice);
     const r = await base(choice); clean = sig(); return r;
   });
   async function go(choice) {
@@ -213,7 +213,7 @@ export function mountWorkspace(n0) {
     lastErr = '';
     if (choice === 'import') { if (a.files) a.files.openFile(); else picker.click(); return; }
     if (choice === 'world') { if (a.geo.active) { ui.hideStart(); return; } ui.hideStart(); a.start('world'); return; }
-    if (choice === 'first-light') { ui.hideStart(); await a.start(choice); return; }
+    if (choice === 'first-light' || choice === 'horde' || choice === 'horde-tps') { ui.hideStart(); await a.start(choice); return; }
     if (choice === 'continue' && !a.core.hasSave()) { ui.toast('There is no autosaved scene yet'); return; }
     if (opened && !a.geo?.active && !(await okToReplace(choice === 'continue' ? 'Continuing the autosave' : 'A new scene'))) return;
     if (choice.startsWith('project:')) { const r = await a.projects.open(choice.slice(8)); if (!r.ok) { lastErr = r.msg; ui.toast(r.msg); } return; }
