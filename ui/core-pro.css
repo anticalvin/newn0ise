@@ -76,7 +76,7 @@
 #ui[data-workspace] .ws-launch-top{border-bottom:1px solid var(--ws-line);padding-bottom:14px;margin-bottom:28px}
 #ui[data-workspace] .ws-wordmark{font:800 22px/1 Inter,system-ui;letter-spacing:-.03em}
 #ui[data-workspace] .ws-wordmark span{font:600 11px var(--mono);letter-spacing:.14em;color:var(--ws-accent);margin-left:6px}
-#ui[data-workspace] .ws-quiet{border-radius:4px;font:600 12px Inter,system-ui;color:var(--ws-muted);background:none;border:1px solid transparent;padding:0 12px}
+#ui[data-workspace] .ws-quiet{border-radius:4px;font:600 12px Inter,system-ui;color:var(--ws-muted);background:none;border:1px solid transparent;padding:0 12px;min-height:44px;display:inline-flex;align-items:center}
 #ui[data-workspace] .ws-quiet:hover{color:var(--ws-text);border-color:var(--ws-line)}
 #ui[data-workspace] .ws-tabs{grid-column:1;grid-row:2/span 20;align-self:start;display:flex;flex-direction:column;gap:2px;background:none;border:0;padding:0;position:sticky;top:0}
 #ui[data-workspace] .ws-tabs button{display:flex;align-items:baseline;gap:14px;text-align:left;min-height:54px;padding:0 14px;border-radius:0;background:none;border:0;border-left:2px solid transparent;font:800 22px/1 Inter,system-ui;letter-spacing:-.02em;text-transform:uppercase;color:#5d6169;cursor:pointer}

@@ -25,7 +25,7 @@ export class DriveFx {
     if (!document.getElementById('dh-css')) { const st = document.createElement('style'); st.id = 'dh-css'; st.textContent = `.dh{position:fixed;z-index:25;pointer-events:none;font:600 12px/1 system-ui,sans-serif;color:#f4efe6;letter-spacing:.04em;opacity:0;transition:opacity .35s}
 .dh.on{opacity:1}.dh .g{background:rgba(18,18,20,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 #dh-speed{right:max(16px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));padding:12px 16px;text-align:right;min-width:120px}
-#dh-speed b{display:block;font-size:44px;line-height:1;font-weight:300;font-variant-numeric:tabular-nums}#dh-speed small{opacity:.6;font-size:10px;text-transform:uppercase;letter-spacing:.16em}
+#dh-speed b{display:block;font-size:44px;line-height:1;font-weight:300;font-variant-numeric:tabular-nums}#dh-speed small{opacity:.6;font-size:11px;text-transform:uppercase;letter-spacing:.16em}
 #dh-speed .r{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:10px}#dh-gear{font-size:20px;font-weight:700}
 #dh-rpm{height:4px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:8px;overflow:hidden}#dh-rpm i{display:block;height:100%;width:0;background:#e9dfc8;transform-origin:left}#dh-rpm.hot i{background:#f08a5d}
 #dh-clock{left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);padding:9px 14px;font-variant-numeric:tabular-nums;letter-spacing:.14em}
