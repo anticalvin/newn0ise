@@ -99,3 +99,6 @@ No npm dependencies: MCP (JSON-RPC over HTTP and stdio), REST and the link route
 
 ## SDF modelling (src/sdf, original code)
 No dependency. The distance formulas for the primitives and the polynomial smooth minimum are public formulas by Inigo Quilez (https://iquilezles.org/articles/distfunctions/, https://iquilezles.org/articles/smin/); the code is written for n0ise. The surface-nets mesher follows the published algorithm (Gibson 1998; Mikola Lysenko's 0fps write-up). Credit only, nothing is copied.
+
+## Horde (src/core/horde, original code)
+No new dependency. Hero characters reuse the MakeHuman CC0 assets already in the repo (`src/human.js`). Guns are built procedurally from primitives, all sounds are synthesised at runtime, textures are generated on canvas. Nothing was downloaded.
