@@ -1,5 +1,5 @@
 /* n0ise shared UI behaviour, loaded on every page as <script type="module" src="ui/kit.js">.
-   window.n0ui = {toast, icon, ICONS, register, palette, switcher, shortcuts, padmap, settings, veil, empty, stagger, PAGES}.
+   window.n0ui = {install, canInstall, toast, icon, ICONS, register, palette, switcher, shortcuts, padmap, settings, veil, empty, stagger, PAGES}.
    One focus ring that glides between elements (keyboard and controller), tooltips from data-tip / title, toasts, the command palette
    (Ctrl or Cmd + K, or the controller's View / Create button), the tool switcher (Ctrl or Cmd + . , or the launcher button),
    the shortcut overlay (?), the controller map and the settings sheet. Pages add their own actions with n0ui.register([...]). */
@@ -182,6 +182,12 @@ function harvest(){
     out.push({group:'On this page',label:lb,icon:'arrow',run:()=>b.click()});});
   return out.slice(0,40);
 }
+/* install prompt: the browser offers it once; keep it for the palette and the settings sheet */
+let installEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;});
+addEventListener('appinstalled',()=>{installEv=null;toast('n0ise installed',{kind:'ok'});});
+export const canInstall=()=>!!installEv;
+export async function install(){if(!installEv){toast('Use Share, then Add to Home Screen, or your browser menu to install',{kind:'warn'});return;}const e=installEv;installEv=null;e.prompt();try{await e.userChoice;}catch(x){}}
 function allItems(){
   const go=PAGES.filter(p=>p.id!==here).map(p=>({group:'Go to',label:p.label,hint:p.hint,icon:p.icon,run:()=>{location.href=p.href;}}));
   const app=[
@@ -190,6 +196,7 @@ function allItems(){
     {group:'App',label:'Controller map',icon:'pad',run:()=>padmap()},
     {group:'App',label:'Switch tool',icon:'launch',keys:'Ctrl .',run:()=>switcher(true)},
     {group:'App',label:window.n0iseSound&&window.n0iseSound.level!=='off'?'Mute sounds':'Turn sounds on',icon:'sound',run:()=>{const s=window.n0iseSound;if(!s)return;s.setLevel(s.level==='off'?1:0);D.getElementById('n0iseSound')&&D.getElementById('n0iseSound').dispatchEvent(new Event('n0:sync'));toast(s.level==='off'?'Sounds off':'Sounds on');}},
+    ...(installEv?[{group:'App',label:'Install app',icon:'full',run:()=>install()}]:[]),
     {group:'App',label:'Full screen',icon:'full',run:()=>{D.fullscreenElement?D.exitFullscreen():R.requestFullscreen&&R.requestFullscreen().catch(()=>toast('Full screen is not available here',{kind:'warn'}));}}
   ];
   return [...extra.map(x=>({group:x.group||'This tool',icon:'spark',...x})),...harvest(),...go,...app];
@@ -258,6 +265,8 @@ export function settings(){
     <div class="r"><span>Invert look<small>Up and down on the right stick</small></span>${tg('invY',gp.invY,'Invert look')}</div>
     <div class="r"><span>Vibration</span>${tg('rumble',gp.rumble!==false,'Vibration')}</div>
     <div class="r"><span>Button map</span><button class="n-btn" type="button" data-a="pad">${icon('pad')}Show</button></div>
+    ${installEv?`<h3>App</h3>
+    <div class="r"><span>Install n0ise<small>Opens full screen from your home screen and works offline</small></span><button class="n-btn" type="button" data-a="install">${icon('full')}Install</button></div>`:''}
     <h3>Data</h3>
     <div class="r"><span>Clear local data<small>Projects, looks and settings saved in this browser</small></span><button class="n-btn danger" type="button" data-a="clear">${icon('trash')}Clear</button></div>
   </div>`;
@@ -268,6 +277,7 @@ export function settings(){
     else{prefs[k]=k==='tips'?v==='true':v;savePrefs();if(k==='quality')toast('Quality: '+t.textContent+'. Some tools apply it on reload.');}}));
   b.querySelectorAll('[data-g]').forEach(i=>i.addEventListener('change',()=>{const c={...gp,[i.dataset.g]:i.checked};Object.assign(gp,c);try{localStorage.setItem('n0.gpcfg',JSON.stringify(c));}catch(e){}snd('toggle');}));
   b.querySelector('[data-a=pad]').onclick=()=>padmap();
+  {const ib=b.querySelector('[data-a=install]');if(ib)ib.onclick=()=>{hide();install();};}
   b.querySelector('[data-a=clear]').onclick=async e=>{const btn=e.currentTarget;
     if(!btn.dataset.armed){btn.dataset.armed='1';btn.lastChild.textContent='Tap again to clear';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.lastChild.textContent='Clear';}},3500);return;}
     try{localStorage.clear();sessionStorage.clear();if(indexedDB.databases){for(const d of await indexedDB.databases())d.name&&indexedDB.deleteDatabase(d.name);}if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(err){}
@@ -336,4 +346,4 @@ function mount(){D.body.append(ring,tip,scrim,sw,pal,keysOv,padOv,setOv);launche
     if(D.readyState==='complete')lift();else addEventListener('load',lift,{once:true});setTimeout(()=>{if(!R.dataset.veilHeld)veil.done();},12000);}}
 if(D.body)mount();else addEventListener('DOMContentLoaded',mount,{once:true});
 
-window.n0ui={toast,icon,ICONS,PAGES,here,register,palette,switcher,shortcuts,padmap,settings,veil,empty,stagger,prefs};
+window.n0ui={install,canInstall,toast,icon,ICONS,PAGES,here,register,palette,switcher,shortcuts,padmap,settings,veil,empty,stagger,prefs};

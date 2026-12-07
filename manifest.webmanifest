@@ -1,1 +1,53 @@
-{"name":"n0ise","short_name":"n0ise","description":"Image and video effects: CRT, dither, print, glitch and camera filters.","start_url":".","scope":".","display":"standalone","background_color":"#050507","theme_color":"#050507","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+ "name": "n0ise",
+ "short_name": "n0ise",
+ "description": "Image and video effects, a 3D studio and game engine, a p5 Lab, nodes and a character builder.",
+ "start_url": ".",
+ "scope": ".",
+ "display": "standalone",
+ "background_color": "#050507",
+ "theme_color": "#050507",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "./",
+ "orientation": "any",
+ "categories": [
+  "photo",
+  "graphics",
+  "entertainment"
+ ],
+ "shortcuts": [
+  {
+   "name": "Camera",
+   "url": "effects.html?cam=1"
+  },
+  {
+   "name": "Effects",
+   "url": "effects.html"
+  },
+  {
+   "name": "Studio",
+   "url": "studio-app.html"
+  },
+  {
+   "name": "3D",
+   "url": "studio.html"
+  },
+  {
+   "name": "Core",
+   "url": "core.html"
+  }
+ ]
+}
