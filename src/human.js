@@ -3,11 +3,12 @@
    This file is our own code: it blends targets, rebuilds the skeleton to follow the new body, skins the mesh, and derives garments and hair
    from the body so nothing intersects. Shape is baked into the geometry; the face expressions stay real glTF morph targets. */
 import {applyShapers} from './shapers.js';
+import {identityBase} from './identity.js';
 import {createHairGen,isGroom,isBeard} from './hairgen.js';
 import {createSkinLayers} from './skinlayers.js';
 import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const DEFAULT={base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
+export const DEFAULT={base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
   iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
   shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},outer:{style:'none',color:'#334155'},pose:'A-pose',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
@@ -73,6 +74,21 @@ Object.assign(POSES,{
 export const EXPRESSIONS={Neutral:{},Smile:{'mouth-corner-puller':1,'mouth-elevation':.4},Frown:{'mouth-depression':.8,'eyebrows-left-down':.7,'eyebrows-right-down':.7},Surprise:{'eyebrows-left-up':1,'eyebrows-right-up':1,'mouth-open':.8,'eye-left-opened-up':.8,'eye-right-opened-up':.8},Blink:{'eye-left-closure':1,'eye-right-closure':1},Smirk:{'mouth-corner-puller':.0,'mouth-elevation':.6,'eyebrows-left-up':.7},Worried:{'eyebrows-left-inner-up':1,'eyebrows-right-inner-up':1,'mouth-depression':.4},Kiss:{'mouth-pursing':1}};
 
 /* Unclothed view: an explicit switch, off by default, and only for adult characters (18 or older); below that it is always off whatever the saved state says. */
+/* Natural anatomy layer: a default set of anatomical landmarks (collarbones, trapezius slope, deltoid caps, ribcage taper, biceps/triceps, quads, hamstrings, calves, slim knees and ankles, glute shape,
+   Adam's apple) added UNDER the user's sliders. Strength follows sex, muscle and leanness, so a lean athletic body shows bone and muscle where a heavy or soft one does not. S.anat scales it (0 = off,
+   which is what saved characters from before this layer get, so they keep their exact shape). Pure function of the state: deterministic, no storage. */
+export function anatomyBase(S){
+  const k=(S.anat==null?0:S.anat)*1.5;if(!(k>0))return null;
+  const m=clamp(S.gender,0,1),f=1-m,mus=clamp((S.muscle-.5)*2,-1,1),mp=Math.max(0,mus),lean=clamp((.66-S.weight)*2.4,0,1),adult=clamp((ageYears(S.age)-12)/8,0,1);
+  const o={},both=(id,v)=>{if(!v)return;o['sh/'+id+'@L']=v*k*adult;o['sh/'+id+'@R']=v*k*adult;},one=(id,v)=>{if(v)o['sh/'+id]=v*k*adult;};
+  both('collarbone',.22+.4*lean);both('trapezius',.12+.3*mp+.12*m);both('deltoid',m*(.2+.45*mp)+f*(.06+.2*mp));
+  both('biceps',.1+.4*mp*(.6+.4*m));both('triceps',.08+.35*mp*(.6+.4*m));both('forearm-girth',.08+.25*mp);both('wrist-girth',-.18);
+  both('quads',.14+.45*mp);both('hamstrings',.1+.3*mp);both('calf-bulge',.14+.35*mp);both('knee-size',-.1);both('ankle-girth',-.22);
+  both('glute-lift',f*.28+m*.1);both('glute-projection',f*.22+m*.08);both('inner-thigh',f*.14);
+  one('abs',lean*(m*(.28+.5*mp)+f*.16));one('upper-chest',m*(.12+.3*mp)+f*.1);one('adams-apple',m*.3);
+  const t=(id,v)=>{if(v)o['torso/'+id]=v*k*adult;};t('torso-vshape-decr-incr',m*(.15+.3*mp)*(1-.6*(1-lean)));t('torso-muscle-pectoral-decr-incr',m*.35*mp+m*.05);t('torso-muscle-dorsi-decr-incr',m*.3*mp);
+  return o;
+}
 export const isNude=S=>!!S.nude&&ageYears(S.age)>=18;
 export async function createHuman(c){
   const {THREE,base='assets/human/'}=c;
@@ -83,6 +99,9 @@ export async function createHuman(c){
   /* breast size and firmness are MakeHuman macro variables (many combined targets), not single targets: they get ordinary bipolar detail ids so sliders, looks, reset and saving all work the same;
      weights() turns them into the macro blend. No files of their own. */
   for(const [id,name] of [['breast/breast-size-decr-incr','size'],['breast/breast-firmness-decr-incr','firmness']])man.detail.push({id,group:'breast',name,bi:true,lo:'decr',hi:'incr',files:[],macro:true});
+  /* face identity recipes use target tails ('nose-hump-decr-incr', or with @L / @R); the detail id has the group in front */
+  const tailMap=new Map();for(const d of man.detail)tailMap.set(d.id.slice(d.id.indexOf('/')+1),d.id);
+  const tailId=t=>tailMap.get(t)||null;
   const bin=await (await fetch(base+'human.bin')).arrayBuffer();
   const baseP=new Float32Array(bin,man.base,man.nv*3),vmap=new Uint16Array(bin,man.vmap,man.n),uv=new Float32Array(bin,man.uv,man.n*2),idx=new Uint16Array(bin,man.idx,man.nIdx),skinI=new Uint8Array(bin,man.skinI,man.n*4),skinW=new Uint8Array(bin,man.skinW,man.n*4);
   const lib=await (await fetch(base+'library.json')).json();
@@ -575,7 +594,8 @@ export async function createHuman(c){
   function groomSoon(now){if(!HG)return;clearTimeout(gTimer);gTimer=setTimeout(()=>HG.update(!!now).catch(e=>console.warn('groom failed',e)),now?30:260);}
   function apply(){
     if(busy){again=true;return cur;}busy=1;
-    cur=(async()=>{try{do{again=false;const snap=structuredClone(S);
+    cur=(async()=>{try{do{again=false;const snap=structuredClone(S);const ab=anatomyBase(S);if(ab)for(const kk in ab)snap.detail[kk]=(snap.detail[kk]||0)+ab[kk];
+      {const ib=identityBase(S);for(const t in ib){const id=tailId(t);if(id)snap.detail[id]=clamp((snap.detail[id]||0)+ib[t],-1.6,1.6);}}
       if(snap.stature)snap.height=await solveStature(snap);
       await ensure(snap);
       P=compose(weights(snap));if(Object.keys(snap.detail).some(k=>k.startsWith('sh/')))applyShapers(P,snap.detail,{avg,bones:man.bones,boneIdx,nvBody:man.nvBody});if(snap.stature)S.height=snap.height;
@@ -630,6 +650,7 @@ export async function createHuman(c){
   function load2(state){
     const st=structuredClone(state||{});const legacy=!('base' in st);
     if(!('wear' in st))delete S.wear;
+    if(!('anat' in st))st.anat=0;if(!('asym' in st))st.asym=0; /* characters saved before the natural anatomy layer keep their exact shape */
     Object.assign(S,structuredClone(DEFAULT),st);
     if(legacy){S.base=S.gender>=.5?'male':'female';S.stature=st.stature||null;S.statureUser=!!S.stature;}
     S.migrated=[];for(const slot of Object.keys(MIGRATE)){const m=MIGRATE[slot][S[slot].style];if(m!==undefined){S.migrated.push(slot+':'+S[slot].style+'>'+m);S[slot].style=m;}}

@@ -16,6 +16,20 @@ const h3=(x,y,z)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.
 function n3(x,y,z){const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z),fx=x-ix,fy=y-iy,fz=z-iz,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),w=fz*fz*(3-2*fz);
   const a=lerp(lerp(h3(ix,iy,iz),h3(ix+1,iy,iz),u),lerp(h3(ix,iy+1,iz),h3(ix+1,iy+1,iz),u),v),b=lerp(lerp(h3(ix,iy,iz+1),h3(ix+1,iy,iz+1),u),lerp(h3(ix,iy+1,iz+1),h3(ix+1,iy+1,iz+1),u),v);return lerp(a,b,w);}
 import {hairlineAt,STYLE_BY_ID,BEARD_BY_ID,faceDensityAt} from './hairgen.js';
+
+/* separable box blur on an RGBA byte image (RGB only), running sums, edge clamped; r in texels, a few passes approximate a gaussian */
+function boxBlur(src,N,r,passes=2){const a=new Float32Array(N*N*3),b=new Float32Array(N*N*3);for(let i=0,j=0;i<N*N;i++,j+=3){a[j]=src[i*4];a[j+1]=src[i*4+1];a[j+2]=src[i*4+2];}
+  const w=2*r+1;
+  for(let p=0;p<passes;p++){
+    for(let y=0;y<N;y++){const o=y*N*3;for(let c=0;c<3;c++){let s=0;for(let k=-r;k<=r;k++)s+=a[o+Math.min(N-1,Math.max(0,k))*3+c];for(let x=0;x<N;x++){b[o+x*3+c]=s/w;s+=a[o+Math.min(N-1,x+r+1)*3+c]-a[o+Math.max(0,x-r)*3+c];}}}
+    for(let x=0;x<N;x++){for(let c=0;c<3;c++){let s=0;for(let k=-r;k<=r;k++)s+=b[Math.min(N-1,Math.max(0,k))*N*3+x*3+c];for(let y=0;y<N;y++){a[y*N*3+x*3+c]=s/w;s+=b[Math.min(N-1,y+r+1)*N*3+x*3+c]-b[Math.max(0,y-r)*N*3+x*3+c];}}}
+  }
+  return a;}
+/* Photographic albedos carry blotches (lit patches, stains, baked shadow) that read as dirty, plastic skin once the tone is fitted. Keep the pore-scale detail, flatten the patches:
+   out = blur(coarse) + (src - blur(fine)) * keep. amount 0 = untouched, 1 = patches fully flattened. The face structure (sockets, lips, nasal folds, cheeks) is painted back by the shader chain. */
+function softenAlbedo(D,N,amount){
+  if(!(amount>0))return;const coarse=boxBlur(D,N,Math.max(4,Math.round(N/26)),3),fine=boxBlur(D,N,Math.max(1,Math.round(N/340)),1);
+  for(let i=0,j=0;i<N*N;i++,j+=3){const i4=i*4;for(let c=0;c<3;c++){const v=coarse[j+c]+(D[i4+c]-fine[j+c])*.9;D[i4+c]=Math.max(0,Math.min(255,D[i4+c]+(v-D[i4+c])*amount));}}}
 const FM_em_y=f=>f.em.y;
 const hexRGB=h=>{h=String(h||'#000').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0;return[n>>16&255,n>>8&255,n&255];};
 
@@ -247,6 +261,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
     /* tone fit: scale the base texture so its mean colour reaches the chosen skin colour (so every tone works from one photographic base) */
     if(S.skinFit&&base&&base.width){let sr=0,sg=0,sb=0,n=0;for(let i=0;i<D.length;i+=4*97){if(D[i]+D[i+1]+D[i+2]>60){sr+=D[i];sg+=D[i+1];sb+=D[i+2];n++;}}
       if(n){const tg=hexRGB(S.skin),kr=tg[0]/(sr/n),kg=tg[1]/(sg/n),kb=tg[2]/(sb/n);for(let i=0;i<D.length;i+=4){D[i]=Math.min(255,D[i]*kr);D[i+1]=Math.min(255,D[i+1]*kg);D[i+2]=Math.min(255,D[i+2]*kb);}}}
+    if(base&&base.width)softenAlbedo(D,N,(S.skinx&&S.skinx.smooth!=null)?S.skinx.smooth:.75);
     const shade=makeShader(S,frame(),(S.skinx||{}).imgs,N);
     const geo=H.body.geometry,P=geo.attributes.position.array,Nn=geo.attributes.normal.array,I=geo.index.array;
     const yoff=H.root.position.y;void yoff;

@@ -424,7 +424,7 @@ export function createHairGen({THREE,H,bump=()=>{}}){
     g.setAttribute('position',new THREE.Float32BufferAttribute(D2.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(D2.nrm,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(D2.uv,2));
     g.setAttribute('color',new THREE.Float32BufferAttribute(D2.colr.map(v=>v),3));g.setAttribute('stan',new THREE.Float32BufferAttribute(D2.tan,3));
     g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(D2.sI,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(D2.sW,4));g.setIndex(D2.idx);
-    const m=new THREE.SkinnedMesh(g,material(spec.tex||'strand'));m.name=kind==='beard'?'BeardGroom':'HairGroom';m.userData.kind=kind==='beard'?'beard':'groom';m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;
+    const m=new THREE.SkinnedMesh(g,material(spec.tex||'strand'));m.name=kind==='beard'?'BeardGroom':'HairGroom';m.userData.kind=kind==='beard'?'beard':'groom';m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;
     m.bind(H.skeleton,new THREE.Matrix4());
     if(kind==='hair')m.userData.cap=buildCap(spec,opt);
     stats.cards=D2.cards;stats.tris=D2.idx.length/3;stats.ms=Math.round(performance.now()-t0);return m;
