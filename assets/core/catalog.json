@@ -209,7 +209,8 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-FPS (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-FPS (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "kind": "weapon"
   },
   {
    "id": "kenney.repeater",
@@ -226,7 +227,8 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-FPS (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-FPS (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "kind": "weapon"
   },
   {
    "id": "kenney.drone",
@@ -242,7 +244,8 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-FPS (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-FPS (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "kind": "drone"
   },
   {
    "id": "kenney.platform",
@@ -310,7 +313,8 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-FPS (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-FPS (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "kind": "lowwall"
   },
   {
    "id": "kenney.grass",
@@ -343,7 +347,8 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6
   },
   {
    "id": "kenney.house.b",
@@ -360,7 +365,8 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6
   },
   {
    "id": "kenney.house.c",
@@ -377,7 +383,8 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6
   },
   {
    "id": "kenney.house.d",
@@ -394,7 +401,8 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6
   },
   {
    "id": "kenney.garage",
@@ -411,7 +419,8 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6
   },
   {
    "id": "kenney.road.straight",
@@ -427,7 +436,9 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6,
+   "kind": "roadtile"
   },
   {
    "id": "kenney.road.corner",
@@ -443,7 +454,9 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6,
+   "kind": "roadtile"
   },
   {
    "id": "kenney.road.cross",
@@ -459,7 +472,9 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6,
+   "kind": "roadtile"
   },
   {
    "id": "kenney.road.lights",
@@ -476,7 +491,9 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6,
+   "kind": "roadtile"
   },
   {
    "id": "kenney.pavement",
@@ -492,7 +509,9 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6,
+   "kind": "roadtile"
   },
   {
    "id": "kenney.fountain",
@@ -508,7 +527,9 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6,
+   "kind": "roadtile"
   },
   {
    "id": "kenney.trees",
@@ -524,7 +545,9 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6,
+   "kind": "treetile"
   },
   {
    "id": "kenney.trees.tall",
@@ -540,7 +563,9 @@
    "collider": "box",
    "source": "Kenney (KenneyNL starter kit)",
    "license": "MIT (Kenney)",
-   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)"
+   "licenseEvidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder (LICENSE.md: MIT, copyright Kenney; checked 2026-11-27)",
+   "scale": 6,
+   "kind": "treetile"
   },
   {
    "id": "kenney.coin",

@@ -53,7 +53,7 @@ export function createAudio(){
   /* ---------- the boombox ---------- */
   function stop(){if(el){el.pause();el.removeAttribute('src');el.load();el=null}if(gen){gen.stop();gen=null}cur=null;onState(null)}
   function play(st){initGuard();stop();cur=st;
-    if(st.gen){gen=lofi(ctx,bus,vol,st.gen==='tape');onState(st);return}
+    if(st.gen){gen=lofi(ctx,bus,vol,st.gen==='tape'?1:st.v||0);onState(st);return}
     el=new Audio();el.preload='none';el.src=st.url;el.volume=muted?0:vol;el.play().then(()=>onState(st,'playing')).catch(()=>onState(st,'error'));
     el.onerror=()=>onState(st,'error');el.onwaiting=()=>onState(st,'buffering');el.onplaying=()=>onState(st,'playing');onState(st,'buffering')}
   function initGuard(){}
@@ -63,10 +63,12 @@ export function createAudio(){
 }
 // a small generative lo-fi track: dusty drums, a jazzy chord loop on an electric-piano-ish voice, bass, vinyl crackle
 function lofi(ctx,out,vol,secret){
-  const g=ctx.createGain();g.gain.value=vol*.9;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=secret?2600:3800;g.connect(lp).connect(out);
+  const g=ctx.createGain();g.gain.value=vol*.9;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=secret===1||secret===5?2400:3800;g.connect(lp).connect(out);
   const comp=ctx.createDynamicsCompressor();comp.connect(g);
-  const bpm=secret?84:74,beat=60/bpm,six=beat/4;let next=ctx.currentTime+.1,step=0,stopped=false,level=0;
-  const prog=secret?[[57,60,64,67],[53,57,60,64],[55,59,62,65],[52,55,59,62]]:[[62,65,69,72],[67,71,74,77],[60,64,67,71],[57,60,64,67]];
+  const V=[{bpm:74,p:[[62,65,69,72],[67,71,74,77],[60,64,67,71],[57,60,64,67]]},{bpm:84,p:[[57,60,64,67],[53,57,60,64],[55,59,62,65],[52,55,59,62]]},
+    {bpm:78,p:[[60,64,67,71],[57,60,64,67],[62,65,69,72],[55,59,62,65]]},{bpm:68,p:[[64,67,71,74],[60,64,67,71],[57,60,64,67],[59,62,66,69]]},{bpm:90,p:[[55,58,62,65],[53,57,60,63],[51,55,58,62],[50,53,57,60]]},{bpm:62,p:[[49,52,56,59],[54,57,61,64],[47,51,54,57],[52,56,59,63]]}][secret|0]||{bpm:74,p:[]};
+  const bpm=V.bpm,beat=60/bpm,six=beat/4;let next=ctx.currentTime+.1,step=0,stopped=false,level=0;
+  const prog=V.p;
   const hz=m=>440*Math.pow(2,(m-69)/12);
   const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);{const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const crackle=ctx.createBufferSource();{const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()<.0009?(Math.random()-.5)*.8:(Math.random()-.5)*.01;crackle.buffer=b;crackle.loop=true;const cg=ctx.createGain();cg.gain.value=.35;crackle.connect(cg).connect(g);crackle.start()}

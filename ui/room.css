@@ -135,3 +135,6 @@ body:not([data-s=skate]) #combo,body:not([data-s=skate]) #bal,body:not([data-s=s
 #reader .row{justify-content:space-between}#rdNum{font-size:12px;color:#666}
 #ghostSay{position:fixed;left:0;top:0;z-index:8;pointer-events:none;padding:6px 11px;border-radius:12px;background:rgba(240,238,230,.92);color:#1b1b1f;font:600 12px "Inter","Helvetica Neue",sans-serif;opacity:0;transition:opacity .25s;white-space:nowrap}
 #ghostSay:not(.on){opacity:0!important}
+
+#parkGo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;display:none;min-height:48px;padding:0 28px;font-size:15px;color:#111;background:var(--lime);border-color:transparent}
+body[data-s=park] #parkGo{display:block}

@@ -2,6 +2,7 @@
 // material library, and an online CC0 model prefab (Poly Haven, loaded on demand and cached). Everything is an ordinary entity: plain JSON parameters,
 // derived meshes and static box colliders, validated by the entity registry, saved with the scene and undone as one step.
 import * as THREE from 'three';
+import { meshBoxes } from './meshcol.js';
 import { patchStandard } from './glsl.js';
 import { mulberry32 } from './util.js';
 
@@ -98,14 +99,14 @@ export function registerBuildKit(E, H) {
     label: 'Online model', category: 'Models', components: ['model', 'collider'],
     validate(p) { const id = String(p.id || ''); if (!/^[a-z0-9_]{2,64}$/.test(id)) bad('entity.invalid', 'parameters.id must be a Poly Haven model id such as "armchair_01"', 'parameters.id'); return { src: 'polyhaven', id, scale: num(p.scale, 0.05, 50, 1, 'parameters.scale') }; },
     build(r, ctx) {
-      const o = new THREE.Group(), ph = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshBasicMaterial({ color: 0xff4fa3, wireframe: true })); ph.position.y = 0.3; o.add(ph); let size = [0.6, 0.6, 0.6];
+      const o = new THREE.Group(), ph = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshBasicMaterial({ color: 0xff4fa3, wireframe: true })); ph.position.y = 0.3; o.add(ph); let size = [0.6, 0.6, 0.6], boxes = null;   // collider boxes come from the real geometry once loaded (no invisible walls); until then there is none
       (async () => {
         const [{ GLTFLoader }, ph2] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('../phmodels.js')]);
         const root = await ph2.loadModel(new GLTFLoader(), r.parameters.id, '1k'); if (!o.parent && !o.userData.keep) { /* removed while loading */ }
         root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(root), c = b.getCenter(new THREE.Vector3()), k = r.parameters.scale; const wrap = new THREE.Group(); root.position.set(-c.x, -b.min.y, -c.z); wrap.add(root); wrap.scale.setScalar(k);
-        wrap.traverse(n => { if (n.isMesh) n.castShadow = n.receiveShadow = true; }); o.remove(ph); o.add(wrap); size = b.getSize(new THREE.Vector3()).multiplyScalar(k).toArray(); o.userData.loaded = true; ctx.entities.changed();
+        wrap.traverse(n => { if (n.isMesh) n.castShadow = n.receiveShadow = true; }); o.remove(ph); o.add(wrap); size = b.getSize(new THREE.Vector3()).multiplyScalar(k).toArray(); boxes = meshBoxes(wrap, new THREE.Matrix4(), { maxBoxes: 120 }).boxes; o.userData.loaded = true; ctx.entities.changed();
       })().catch(e => { o.userData.error = e.message; console.warn('model ' + r.parameters.id, e.message); });
-      return { object: o, colliders: () => hasCol(r) ? toWorld(o, [{ c: [0, size[1] / 2, 0], h: [size[0] / 2, size[1] / 2, size[2] / 2] }]) : [], dispose: () => { ph.geometry.dispose(); } };
+      return { object: o, colliders: () => hasCol(r) && boxes && boxes.length ? toWorld(o, boxes) : [], dispose: () => { ph.geometry.dispose(); } };
     },
   });
 }

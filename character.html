@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-sound-in-settings>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,maximum-scale=1,user-scalable=no">
@@ -13,7 +13,6 @@
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
 }}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css">
 <link rel="stylesheet" href="ui/ui.css">
 <style>
 :root{--lab:ui-monospace,Menlo,Consolas,monospace;--disp:system-ui,-apple-system,'Segoe UI',sans-serif;--fg:#f2efe8;--bgc:rgba(18,18,20,.78);--ln:rgba(255,255,255,.16);--ac:#e9dfcb}
@@ -30,7 +29,7 @@ a{color:inherit}button,.btn{font:inherit;color:inherit;cursor:pointer}
 #panel{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:5;border-radius:26px;padding:4px 8px 8px;display:flex;flex-direction:column;gap:4px;max-height:44dvh;transition:max-height .28s cubic-bezier(.2,.9,.3,1.1)}
 #panel[data-lvl="0"]{max-height:112px}#panel[data-lvl="0"] #fp,#panel[data-lvl="0"] #facts{display:none}#panel[data-lvl="2"]{max-height:82dvh}
 #fhandle{border:0;background:none;min-height:44px;margin:-4px 0 -14px;display:grid;place-items:center;touch-action:none;color:inherit}#fhandle i{width:44px;height:5px;border-radius:3px;background:currentColor;opacity:.4}
-#facts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:2px}#facts .b{flex:none}#facts .go{flex:1;min-width:120px}
+#facts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:2px}#facts .b{flex:none}#facts .go{flex:1;min-width:120px;order:-1}
 .tiles{display:flex;gap:6px;overflow-x:auto;flex:1 1 100%;padding:2px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .tiles.wrap{flex-wrap:wrap;overflow:visible}.tile{flex:none;width:68px;min-height:88px;padding:4px;border-radius:14px;border:1px solid var(--ln);background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;color:inherit}
 .tile img{width:56px;height:56px;object-fit:cover;border-radius:10px;background:rgba(128,128,128,.15)}.tile b{width:56px;height:56px;border-radius:10px;display:grid;place-items:center;font-size:22px;background:rgba(128,128,128,.15)}
@@ -54,7 +53,7 @@ h3{margin:10px 0 2px;font:800 12px var(--lab);letter-spacing:.1em;text-transform
 .chip{min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--ln);background:transparent}.chip[aria-pressed=true]{background:var(--fg);color:#111}html[data-t=d] .chip[aria-pressed=true]{background:#f2efe8}html[data-t=l] .chip[aria-pressed=true]{background:#111;color:#f2f0ec}
 #ft{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translateX(-50%);z-index:9;padding:10px 16px;border-radius:16px;max-width:calc(100vw - 24px)}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-@media (min-width:860px){#panel{left:auto;right:16px;top:70px;bottom:16px;width:400px;max-height:none}#fhandle{display:none}#panel[data-lvl="0"] #fp,#panel[data-lvl="0"] #facts{display:flex}}
+@media (min-width:860px){#panel{left:auto;right:16px;top:70px;bottom:16px;width:400px;max-height:none}#facts{flex-wrap:wrap;overflow:visible}#facts .b{flex:1 1 auto;padding:0 10px}#facts .go{flex:1 1 100%}#fhandle{display:none}#panel[data-lvl="0"] #fp,#panel[data-lvl="0"] #facts{display:flex}}
 @media (max-width:520px){#top h1{display:none}#top{justify-content:space-between}}
 #fsh{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translateX(-50%);z-index:8;padding:8px 16px;border-radius:16px;pointer-events:none;font-weight:800}#fsh[hidden],#fsring[hidden]{display:none}
 #fsring{position:fixed;left:0;top:0;width:56px;height:56px;border-radius:50%;border:2px solid var(--ac);box-shadow:0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.2);pointer-events:none;z-index:4}
@@ -62,7 +61,6 @@ h3{margin:10px 0 2px;font:800 12px var(--lab);letter-spacing:.1em;text-transform
 </style>
 <script src="touch-guard.js"></script></head>
 <body>
-<div id="n-veil" role="progressbar" aria-label="Loading Character"><div class="n-veil-card"><div class="n-veil-mark">n0ise</div><div class="n-progress" data-indet><i></i></div><div class="n-veil-label">Loading Character</div></div></div>
 <canvas id="fc" tabindex="0" aria-label="Character preview. Drag to turn, pinch or scroll to zoom."></canvas>
 <div id="top">
   <a class="b glass" href="studio.html" aria-label="Back to 3D">‹ 3D</a>
@@ -83,8 +81,6 @@ h3{margin:10px 0 2px;font:800 12px var(--lab);letter-spacing:.1em;text-transform
 </div>
 <div id="fload" class="glass" role="status">Loading the character…</div>
 <div id="ft" class="glass" role="status" hidden></div>
-<script type="module" src="assets/figure.js?v=916596da"></script>
-<script type="module" src="ui/sound.js"></script>
-<script type="module" src="ui/kit.js"></script>
+<script type="module" src="assets/figure.js?v=986030cb"></script>
 </body>
 </html>

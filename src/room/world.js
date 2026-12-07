@@ -58,7 +58,7 @@ export function buildWorld(scene,{mobile}){
   const wc=mkCanvas(WALL.cw,WALL.ch),wb=mkCanvas(WALL.cw/2,WALL.ch/2);drawCollage(wc,wb);const wallTex=tex(wc);
   const left=new THREE.Mesh(new THREE.PlaneGeometry(D,H),std({map:wallTex,roughness:.92,bumpMap:tex(wb,null,false),bumpScale:2.2}));left.rotation.y=Math.PI/2;left.position.set(-3,H/2,ZC);left.receiveShadow=true;left.userData.noCast=true;scene.add(left);
   const paintCv=mkCanvas(WALL.cw,WALL.ch),paintTex=tex(paintCv);
-  const paint=new THREE.Mesh(new THREE.PlaneGeometry(D,H),new THREE.MeshPhysicalMaterial({map:paintTex,transparent:true,roughness:.5,clearcoat:.35,clearcoatRoughness:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  const paint=new THREE.Mesh(new THREE.PlaneGeometry(D,H),new THREE.MeshPhysicalMaterial({map:paintTex,emissiveMap:paintTex,emissive:0xffffff,emissiveIntensity:.2,transparent:true,roughness:.38,clearcoat:.6,clearcoatRoughness:.25,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
   paint.rotation.y=Math.PI/2;paint.position.set(-2.995,H/2,ZC);paint.receiveShadow=true;paint.userData={noCast:true,action:'wall'};scene.add(paint);
   const dY=DESK_Y,dZ=DESK_Z;
   box(1.9,.035,.8,mat.wood,0,dY-.0175,dZ);
@@ -141,7 +141,7 @@ export function buildWorld(scene,{mobile}){
   const fab=std({color:0x1b1d26,roughness:.95});
   cyl(.24,.24,.07,fab,0,.48,0,chair,28);cyl(.025,.025,.38,mat.metal,0,.25,0,chair,10);
   for(let i=0;i<5;i++){const l=box(.3,.025,.04,mat.black,0,.05,0,chair);l.rotation.y=i*Math.PI*2/5;l.translateX(.15)}
-  const cb=box(.42,.5,.06,fab,0,.85,.22,chair);cb.rotation.x=-.12;box(.04,.3,.03,mat.metal,0,.6,.24,chair);ao(.25,-1.2,.8,.8);
+  const cb=box(.42,.5,.06,fab,0,.85,.22,chair);cb.rotation.x=-.12;box(.04,.3,.03,mat.metal,0,.6,.24,chair);ao(.25,-1.2,.8,.8);chair.traverse(o=>{o.userData.action='chair'});interactive.push(chair);
   box(.24,.025,1.3,mat.wood,2.87,1.3,-1.2);box(.24,.025,1.3,mat.wood,2.87,1.72,-1.2);
   {const cds=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,.125,.011),std({roughness:.4}),56);const m=new THREE.Matrix4(),c=new THREE.Color();
    for(let i=0;i<56;i++){const sh=i<30?0:1,k=sh?i-30:i;m.makeTranslation(2.88,(sh?1.733:1.313)+.0625,-1.8+k*.0125+(sh?.15:0));cds.setMatrixAt(i,m);c.setHSL(Math.random(),.6,R(.25,.6));cds.setColorAt(i,c)}scene.add(cds)}
@@ -164,16 +164,16 @@ export function buildWorld(scene,{mobile}){
   const boom=box(.4,.18,.12,std({color:0x2a2a30,roughness:.4,metalness:.4}),2.8,1.31+.09,-.9);boom.rotation.y=-.6;
   scene.traverse(o=>{if(o.isMesh){if(!o.userData.noCast)o.castShadow=true;o.receiveShadow=true}});
   // lazy Poly Haven props [id, height m, x, y, z, rotY]
-  const PROPS=[['boombox',.2,2.8,1.3125,-.9,-.6],['potted_plant_01',.8,-1.75,0,-2.3,0],['metal_trash_can',.45,1.1,0,-2.2,0],['wicker_basket_01',.38,-1.5,0,-2.15,.4],['alarm_clock_01',.09,.3,dY,-2.3,.3],['decorative_book_set_01',.22,2.85,1.7375,-.5,-.4],['vintage_radio_transceiver',.22,2.84,1.7375,-1.55,-1.2],['throw_pillows_01',.2,-1.0,0,-.5,.5],['spray_paint_bottles',.3,-2.6,0,-1.2,.8],['wooden_stool_01',.45,-2.6,0,-.1,.2]];
+  const PROPS=[['boombox',.2,2.8,1.3125,-.9,-.6],['potted_plant_01',.8,-1.75,0,-2.3,0],['metal_trash_can',.45,1.1,0,-2.2,0],['wicker_basket_01',.3,-1.28,0,-1.98,.3,.5],['alarm_clock_01',.09,.3,dY,-2.3,.3],['decorative_book_set_01',.22,2.85,1.7375,-.5,-.4],['vintage_radio_transceiver',.22,2.84,1.7375,-1.55,-1.2],['throw_pillows_01',.2,-1.0,0,-.5,.5],['spray_paint_bottles',.3,-2.6,0,-1.2,.8],['wooden_stool_01',.45,-2.6,0,-.1,.2]];
   const loader=new GLTFLoader(),props={loaded:0,total:PROPS.length,failed:0};
   const fall=(id,h,x,y,z)=>{const m=new THREE.Group();
    if(id==='potted_plant_01'){m.add(new THREE.Mesh(new THREE.CylinderGeometry(h*.2,h*.15,h*.3,16),std({color:0x8a4b2f})));const l=new THREE.Mesh(new THREE.IcosahedronGeometry(h*.3,1),std({color:0x2f5a34,roughness:.9}));l.position.y=h*.55;m.add(l);m.position.set(x,y+h*.15,z)}
    else{m.add(new THREE.Mesh(new THREE.BoxGeometry(h*.8,h,h*.8),std({color:0x55503f,roughness:.8})));m.position.set(x,y+h/2,z)}
    m.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});scene.add(m)};
   props.start=async done=>{
-    const run=async([id,h,x,y,z,ry])=>{
+    const run=async([id,h,x,y,z,ry,mw])=>{
       try{const g=await Promise.race([loadModel(loader,id,'1k'),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),25000))]);
-       const b=new THREE.Box3().setFromObject(g),s=h/Math.max(.001,b.max.y-b.min.y);g.scale.setScalar(s);b.setFromObject(g);
+       const b=new THREE.Box3().setFromObject(g),s=Math.min(h/Math.max(.001,b.max.y-b.min.y),mw?mw/Math.max(.001,b.max.x-b.min.x,b.max.z-b.min.z):1e9);g.scale.setScalar(s);b.setFromObject(g);
        g.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);
        const pv=new THREE.Group();pv.position.set(x,y,z);pv.rotation.y=ry;pv.add(g);scene.add(pv);
        g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});if(id==='boombox')boom.visible=false;

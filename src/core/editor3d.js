@@ -23,7 +23,7 @@ const r3 = v => Math.round(v * 1000) / 1000;
 
 export function createEditor(app) {
   const { renderer, scene, camera } = app, E = app.entities, core = app.core;
-  const S = { tool: 'select', xf: 'translate', grid: 1, sel: [], pending: null, yaw: 0, tab: 'assets', cat: '', q: '', wall: { height: 2.8, thickness: 0.2, material: 'plaster', opening: 'none', color: null }, roof: true, level: 0, online: null, onlineErr: '' }; if (app.level) S.tab = 'level';
+  const S = { tool: 'select', xf: 'translate', grid: 1, sel: [], pending: null, yaw: 0, tab: 'models', cat: '', q: '', wall: { height: 2.8, thickness: 0.2, material: 'plaster', opening: 'none', color: null }, roof: true, level: 0, online: null, onlineErr: '' }; if (app.level) S.tab = 'level';
   const ed = { S, dragging: null };
   const snap = v => S.grid > 0 ? Math.round(v / S.grid) * S.grid : v;
   const canvas = renderer.domElement;
@@ -228,11 +228,24 @@ export function createEditor(app) {
   const itemsKit = () => KIT.map(k => ({ key: 'k:' + k.id, prefab: k.prefab, params: k.params, name: k.name }));
   async function loadOnline() { if (S.online || S.onlineBusy) return; S.onlineBusy = true; try { const m = await import('../phmodels.js'); const list = await m.modelList(); S.online = list; S.phThumb = m.thumb; S.onlineErr = ''; } catch (e) { S.onlineErr = 'Could not reach Poly Haven (' + e.message + '). Check your connection.'; } S.onlineBusy = false; app.ui.refreshPanel(); }
   const itemsOnline = () => { const q = S.q.toLowerCase(); return (S.online || []).filter(m => (!S.cat || m.cats.includes(S.cat)) && (!q || (m.name + ' ' + m.tags.join(' ')).toLowerCase().includes(q))).slice(0, 60).map(m => ({ key: 'o:' + m.id, prefab: 'model.online', online: m.id, name: m.name, params: {}, remote: m.id })); };
+  // Models tab: one tap puts the model on the floor in front of the camera (exact placement, colliders from the real geometry). A rigged character asks whether it is the player.
+  async function addModel(it) {
+    if (it.rig === 'skinned' && confirm('Use "' + it.name + '" as the player character?\nCancel places it as a prop.')) { const r = await core.exec({ cmd: 'character.setup', model: it.model, target: 'player' }); app.ui.toast(r.msg, 4200); return; }
+    const f = app.focusPoint(), at = [f.x + (app.mode === 'explore' ? Math.sin(app.player.yaw) * 2.5 : 0), f.z + (app.mode === 'explore' ? Math.cos(app.player.yaw) * 2.5 : 0)];
+    const r = await core.exec({ cmd: 'model.add', name: it.model, at, yawDeg: Math.round(S.yaw * 180 / Math.PI) });
+    if (!r.ok) { app.ui.toast(r.msg, 4200); return; } select([r.id]); app.ui.updHist(); app.ui.toast((r.warnings && r.warnings[0]) || r.msg, 2600);
+  }
+  async function importFiles(files, info = {}) {
+    const names = [...files].map(f => f.name), main = names.find(n => /\.(glb|gltf|vrm|zip)$/i.test(n)) || names[0], id = ((info.credit || main).replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+/, '').slice(0, 30) || 'model') + '-' + Math.random().toString(36).slice(2, 5);
+    const own = !info.license && !info.url; if (own && !confirm('Import ' + main + '?\nIt is added with the licence "own work". Only continue if you made it or have the right to use it.')) return;
+    const r = await core.exec({ cmd: 'model.import', id, files: [...files], name: info.credit || main.replace(/\.[^.]+$/, ''), license: own ? 'own' : (info.license || 'see source'), licenseEvidence: own ? undefined : (info.url || 'Sketchfab download'), source: info.url ? 'sketchfab' : 'file' });
+    if (!r.ok) { app.ui.toast(r.msg, 6000); return; } app.ui.toast(r.warning || r.msg, 6000); S.tab = 'models'; app.ui.refreshPanel();
+  }
   function tile(it) {
     const b = el('button', 'tile'); b.type = 'button'; b.title = it.name + (it.license ? ' · ' + it.license : it.remote ? ' · CC0 · Poly Haven' : ''); b.setAttribute('aria-pressed', String(S.pending && S.pending.key === it.key));
-    const im = el('img'); im.alt = ''; if (it.remote && S.phThumb) im.src = S.phThumb(it.remote, 160, 160); else thumb(it, im); b.append(im, el('small', '', it.name));
+    const im = el('img'); im.alt = ''; if (it.remote && S.phThumb) im.src = S.phThumb(it.remote, 160, 160); else thumb(it, im); b.append(im, el('small', '', it.name)); if (it.sub) { const sb = el('small', '', it.sub); sb.style.opacity = '.6'; sb.style.fontSize = '10.5px'; b.append(sb); }
     b.addEventListener('pointerdown', e => { if (e.button === 0) ed.beginDrag(it, e); });
-    b.onclick = () => setPending(S.pending && S.pending.key === it.key ? null : it);
+    b.onclick = () => { if (it.model) return addModel(it); setPending(S.pending && S.pending.key === it.key ? null : it); };
     return b;
   }
   ed.panelBuild = p => {
@@ -251,13 +264,16 @@ export function createEditor(app) {
       p.appendChild(el('p', 'hint2', S.tool === 'wall' ? 'Drag on the ground (or on a floor) from one end of the wall to the other.' : S.tool === 'room' ? 'Drag a rectangle. You get a floor, four walls with a door and windows, and a roof.' : 'Drag a rectangle for a floor.'));
     }
     if (app.level) { const lv = el('div', 'row'); lv.append(chip('Play', false, () => app.lv.play(), 'Play the level (E)'), chip('Sample level', false, () => { const n = sampleLevel(app); app.ui.toast(n + ' objects placed'); app.ui.updHist(); ed.panelBuild(p); }, 'Place a small example level'), chip('Save level', false, () => app.lv.saveFile(), 'Download a .n0level.json'), chip('Open level', false, () => app.lv.openFile(), 'Open a .n0level.json'), chip('Snap ' + (S.grid ? 'on' : 'off'), !!S.grid, () => { S.grid = S.grid ? 0 : 1; refreshGizmo(); ed.panelBuild(p); }, 'Toggle snapping (Shift+G)')); p.appendChild(lv); }
-    const tabs = el('div', 'row'); [['level', 'Level kit'], ['assets', 'Props and buildings'], ['kit', 'Build pieces'], ['online', 'Online CC0']].forEach(([id, n]) => tabs.appendChild(chip(n, S.tab === id, () => { S.tab = id; S.cat = ''; S.q = ''; if (id === 'online') loadOnline(); ed.panelBuild(p); })));
+    const tabs = el('div', 'row'); [['models', 'Models'], ['level', 'Level kit'], ['assets', 'Props and buildings'], ['kit', 'Build pieces'], ['online', 'Online CC0']].forEach(([id, n]) => tabs.appendChild(chip(n, S.tab === id, () => { S.tab = id; S.cat = ''; S.q = ''; if (id === 'online') loadOnline(); ed.panelBuild(p); })));
     const q = el('input'); q.type = 'search'; q.placeholder = 'Search'; q.value = S.q; q.setAttribute('aria-label', 'Search'); q.style.flex = '1'; q.addEventListener('keydown', ev => ev.stopPropagation()); q.oninput = () => { S.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { fill(); }, 200); }; tabs.appendChild(q); p.appendChild(tabs);
+    if (S.tab === 'models') { const ar = el('div', 'row'); const inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.glb,.gltf,.vrm,.zip,.bin,image/*'; inp.hidden = true; inp.onchange = () => { if (inp.files.length) importFiles(inp.files); inp.value = ''; };
+      ar.append(chip('Import file', false, () => inp.click(), 'A .glb, .gltf (with its textures), .vrm or .zip'), chip('Browse Sketchfab', false, async () => { const m = await import('../sketchfab.js'); m.openModelBrowser({ importFiles, toast: (t, ms) => app.ui.toast(t, ms) }); }, 'Search free models and import one'), chip('Poly Haven (CC0)', false, () => { S.tab = 'online'; S.cat = ''; S.q = ''; loadOnline(); ed.panelBuild(p); }, 'Online CC0 models'), inp); p.appendChild(ar); }
     const cats = el('div', 'row'); const list = el('div', 'tiles'); p.append(cats, list);
     function fill() {
       cats.innerHTML = ''; list.innerHTML = '';
       let items = [], cs = [];
-      if (S.tab === 'assets') { cs = [...new Set(app.assets.query({ limit: 200 }).map(a => a.category))]; items = itemsAssets(); }
+      if (S.tab === 'models') { cs = app.models.categories().map(c => c.category); items = app.models.search({ limit: 200, query: S.q, ...(S.cat ? { category: S.cat } : {}) }).models.map(m => ({ key: 'm:' + m.id, model: m.id, name: m.name, sub: m.size ? m.size.map(v => (+v).toFixed(2).replace(/\.?0+$/, '')).join(' × ') + ' m' : '', cat: m.category, license: m.license, asset: m.id, rig: m.rig })); }
+      else if (S.tab === 'assets') { cs = [...new Set(app.assets.query({ limit: 200 }).map(a => a.category))]; items = itemsAssets(); }
       else if (S.tab === 'level') { cs = CATS; items = itemsLevel(); }
       else if (S.tab === 'kit') items = itemsKit();
       else { if (S.onlineErr) { list.appendChild(el('p', 'hint2', S.onlineErr)); return; } if (!S.online) { list.appendChild(el('p', 'hint2', 'Loading the Poly Haven library…')); loadOnline(); return; } const cc = {}; S.online.forEach(m => m.cats.forEach(c => { cc[c] = (cc[c] || 0) + 1; })); cs = Object.entries(cc).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]); items = itemsOnline(); }

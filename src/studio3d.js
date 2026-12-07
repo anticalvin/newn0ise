@@ -339,10 +339,11 @@ function posePanel(o){
   const r=el('div','chips');r.appendChild(btn(on?'Done posing':'Pose (P)','pri',()=>togglePose(o)));
   if(on)r.append(btn('Undo','',()=>PR.undo()),btn('Redo','',()=>PR.redo()),btn('Flip','',()=>PR.flip()),btn('Reset','',()=>PR.reset()),btn('Surprise me','',()=>PR.chaos()));
   p.appendChild(r);if(!on)return;
-  if(o.meta&&o.meta.mannequin){const pr=el('div','chips');Object.keys(MANNEQUIN_POSES).forEach(n=>pr.appendChild(btn(n,'',()=>PR.apply(root=>mannequinPose(THREE,root,n)))));p.appendChild(pr);}
+  {const pr=el('div','chips');Object.keys(MANNEQUIN_POSES).forEach(n=>pr.appendChild(btn(n==='Stand'?'Stand':n,'',()=>{if(o.meta&&o.meta.mannequin)PR.apply(root=>mannequinPose(THREE,root,n));else if(!PR.preset(n))toast('This skeleton has no arms or legs I can find, so presets can’t pose it. Drag the joints instead.',4000);})));p.appendChild(pr);}
   const pf=el('button','chip','Keep feet planted');pf.setAttribute('aria-pressed',PR.pinFeet);pf.addEventListener('click',()=>{PR.pinFeet=!PR.pinFeet;pf.setAttribute('aria-pressed',PR.pinFeet);});
+  const fd=el('button','chip','Fingers and face');fd.title='Show every joint, including fingers, toes and face bones';fd.setAttribute('aria-pressed',PR.detail);fd.addEventListener('click',()=>{PR.setDetail(!PR.detail);fd.setAttribute('aria-pressed',PR.detail);});
   const sv=btn('Save pose','',()=>{const n=prompt('Name this pose',PR.sel?'':'Pose '+(Object.keys(PR.lib()).length+1));if(n&&n.trim()){PR.savePose(n.trim());refreshInspector();}});
-  const t2=el('div','chips');t2.append(pf,sv);p.appendChild(t2);
+  const t2=el('div','chips');t2.append(pf,fd,sv);p.appendChild(t2);
   const L=PR.lib(),names=Object.keys(L);if(names.length){const lr=el('div','chips');names.forEach(n=>{const b=btn(n,'',()=>PR.loadPose(L[n]));b.title='Right-click to delete';b.addEventListener('contextmenu',e=>{e.preventDefault();if(confirm('Delete the saved pose “'+n+'”?')){PR.deleteSaved(n);refreshInspector();}});lr.appendChild(b);});p.appendChild(lr);}
   if(PR.sel){let tv=0;sliderRow(p,'Twist',()=>tv,v=>{PR.twist(PR.sel,(v-tv)*Math.PI);tv=v;},-1,1,.01,v=>Math.round(v*180)+'°');}
   p.appendChild(el('div','note','Orange hands and feet reach (IK). White joints swing their limb. Blue hips move the body. Shift-drag turns a joint, [ and ] twist it, ⌘Z undoes.'));
@@ -350,8 +351,11 @@ function posePanel(o){
 function addGroup(name,group,meta){return registerObject(name,group,'group',{fit:false,meta});}
 async function addMyCharacter(){
   try{const buf=await new Promise((ok,no)=>{const r=indexedDB.open('n0fig',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const g=r.result.transaction('f').objectStore('f').get('glb');g.onsuccess=()=>ok(g.result);g.onerror=()=>no(g.error);};r.onerror=()=>no(r.error);});
-    if(!buf)throw new Error('No character yet. Open the Character page, make one, and press Open in 3D.');
-    await importFiles([new File([buf],'Character.glb',{type:'model/gltf-binary'})]);history.replaceState(null,'',location.pathname);}
+    /* nothing made yet: the Character page builds the default person and sends it straight back here */
+    if(!buf){toast('Making a character…',4000);location.href='character.html#send';return;}
+    toast('Bringing your character in…',4000);
+    await importFiles([new File([buf],'Character.glb',{type:'model/gltf-binary'})]);history.replaceState(null,'',location.pathname);
+    const o=objById(S.sel);if(o&&PR&&PR.canPose(o)&&!(PR.on&&PR.o===o)){togglePose(o);toast('Drag a hand, foot or the hips to pose. Pick a preset in the Pose panel.',4200);}}
   catch(e){toast(String(e.message||e),5000);}
 }
 function addPrimitive(k){
@@ -3025,7 +3029,7 @@ async function importFormFile(file,json,origin='imported'){
 
 /* ---- Usability layer: an object bar on the canvas, shortcuts, duplicate, drop to floor, frame the selection ---- */
 function setTool(mode){
-  S.pivot=false;S.gizmo=mode||null;const o=objById(S.sel);
+  if(mode&&PR&&PR.on)PR.exit();S.pivot=false;S.gizmo=mode||null;const o=objById(S.sel);
   if(o&&S.gizmo){tc.attach(o.holder);tc.setMode(S.gizmo);}else tc.detach();
   bump();try{refreshInspector();}catch(e){}paintBar();
 }
@@ -3064,8 +3068,9 @@ function paintBar(){
   if(!mqDesk.matches){
     bar.style.background='none';bar.style.boxShadow='none';bar.style.border='0';bar.style.backdropFilter='none';bar.style.webkitBackdropFilter='none';
     /* phones: five round tools in the scene card; every other object action lives in the View menu under "Selected object" */
-    const IC={translate:'<path d="M6 18V4m-3 4 3-4 3 4m-3 10h14m-4-4 4 4-4 4m-10-4 7-7"/>',rotate:'<path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/>',scale:'<path d="M13 5h6v6M5 13v6h6M19 5l-6 6M5 19l6-6"/>',orbit:'<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="4" ry="9" transform="rotate(22 12 12)"/>',material:'<path d="M12 14 20 6a2 2 0 0 0-3-3l-8 8m3 3c0 4-4 6-9 6 2-2 1-5 3-7 2-2 5-1 6 1Z"/>'};
+    const IC={translate:'<path d="M6 18V4m-3 4 3-4 3 4m-3 10h14m-4-4 4 4-4 4m-10-4 7-7"/>',rotate:'<path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/>',scale:'<path d="M13 5h6v6M5 13v6h6M19 5l-6 6M5 19l6-6"/>',orbit:'<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="4" ry="9" transform="rotate(22 12 12)"/>',material:'<path d="M12 14 20 6a2 2 0 0 0-3-3l-8 8m3 3c0 4-4 6-9 6 2-2 1-5 3-7 2-2 5-1 6 1Z"/>',pose:'<circle cx="12" cy="4.5" r="2"/><path d="M12 7v7m0 0-3 7m3-7 3 7M6 9l6 1 5-4"/>'};
     const R=(k,label,fn,on)=>{const b=document.createElement('button');b.type='button';b.className='round';b.setAttribute('aria-label',label);b.title=label;b.setAttribute('aria-pressed',!!on);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';b.addEventListener('click',fn);bar.appendChild(b);};
+    if(PR&&PR.canPose(o))R('pose','Pose by dragging joints',()=>togglePose(o),PR.on&&PR.o===o);
     R('translate','Move',()=>setTool('translate'),S.gizmo==='translate');R('rotate','Rotate',()=>setTool('rotate'),S.gizmo==='rotate');R('scale','Scale',()=>setTool('scale'),S.gizmo==='scale');R('orbit','Orbit only, no handles',()=>setTool(null),!S.gizmo);
     R('material','Material, paint and lights',()=>{setTab('mat');},S.tab==='mat');
     const slot=document.getElementById('objslot'),oh=document.getElementById('objh');
@@ -3075,6 +3080,7 @@ function paintBar(){
       P('Look',e=>{window.__lookPop&&window.__lookPop.open('selected',document.getElementById('menubtn'));});P('Copy',()=>dupObj(o));P('Drop to floor',()=>dropObj(o));P('Frame',()=>frameObj(o));P('Delete',()=>removeObj(o.id));}
     return;
   }
+    if(PR&&PR.canPose(o))B('Pose','Pose by dragging joints',()=>togglePose(o),PR.on&&PR.o===o,'P');
     B('Move','Move',()=>setTool('translate'),S.gizmo==='translate','W');B('Rotate','Rotate',()=>setTool('rotate'),S.gizmo==='rotate','E');B('Scale','Scale',()=>setTool('scale'),S.gizmo==='scale','R');B('Orbit','Orbit only, no handles',()=>setTool(null),!S.gizmo,'Q');sep();
   B('Material','Material, paint and lights',()=>{setTab('mat');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},S.tab==='mat');
   B('Look','Put a hardware look on this',e=>{const pp=document.getElementById('lookpop');if(pp&&!pp.hidden){pp.hidden=true;return;}window.__lookPop&&window.__lookPop.open('selected',e.currentTarget);},false);

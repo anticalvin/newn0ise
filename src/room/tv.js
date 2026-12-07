@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {CSS3DRenderer,CSS3DObject} from 'three/addons/renderers/CSS3DRenderer.js';
 const KEY='n0ise-room-tv';
-export const TVPOS={x:2.32,y:1.72,z:-2.46,w:.62,h:.35};
+export const TVPOS={x:2.3,y:1.6,z:-2.47,w:1.04,h:.585};
 export function parseVideo(u){u=(u||'').trim();if(!u)return null;
   let m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/);
   if(m){const t=(u.match(/[?&]t=(\d+)/)||[])[1];return {kind:'frame',src:`https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&playsinline=1&rel=0&modestbranding=1${t?'&start='+t:''}`}}
@@ -14,10 +14,10 @@ export function parseVideo(u){u=(u||'').trim();if(!u)return null;
   return null}
 export function createTV(scene,{interactive}){
   const g=new THREE.Group();g.position.set(TVPOS.x,TVPOS.y,TVPOS.z);scene.add(g);
-  const body=new THREE.Mesh(new THREE.BoxGeometry(TVPOS.w+.03,TVPOS.h+.03,.035),new THREE.MeshPhysicalMaterial({color:0x0c0c0e,roughness:.35,clearcoat:.4}));g.add(body);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(TVPOS.w+.018,TVPOS.h+.018,.022),new THREE.MeshPhysicalMaterial({color:0x0c0c0e,roughness:.35,clearcoat:.4}));g.add(body);
   const scrM=new THREE.MeshPhysicalMaterial({color:0x050506,roughness:.08,clearcoat:1,clearcoatRoughness:.05,emissive:0x000000});
-  const scr=new THREE.Mesh(new THREE.PlaneGeometry(TVPOS.w,TVPOS.h),scrM);scr.position.z=.0181;g.add(scr);
-  const led=new THREE.Mesh(new THREE.SphereGeometry(.003,8,8),new THREE.MeshBasicMaterial({color:0xff2020}));led.position.set(TVPOS.w/2-.01,-TVPOS.h/2-.008,.018);g.add(led);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(TVPOS.w,TVPOS.h),scrM);scr.position.z=.0116;g.add(scr);
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.003,8,8),new THREE.MeshBasicMaterial({color:0xff2020}));led.position.set(TVPOS.w/2-.01,-TVPOS.h/2-.005,.012);g.add(led);
   const arm=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.04),new THREE.MeshStandardMaterial({color:0x222,metalness:.6,roughness:.4}));arm.position.z=-.03;g.add(arm);
   body.castShadow=true;g.traverse(o=>o.userData.action='tv');interactive.push(g);
   const glow=new THREE.RectAreaLight?null:null;void glow;
@@ -28,7 +28,7 @@ export function createTV(scene,{interactive}){
   function mount(v){unmount();const wrap=document.createElement('div');wrap.className='tvwrap';wrap.style.width=PX+'px';wrap.style.height=Math.round(PX*TVPOS.h/TVPOS.w)+'px';
     let m;if(v.kind==='video'){m=document.createElement('video');m.src=v.src;m.autoplay=true;m.controls=true;m.playsInline=true;m.loop=true}
     else{m=document.createElement('iframe');m.src=v.src;m.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';m.allowFullscreen=true;m.referrerPolicy='strict-origin-when-cross-origin';m.title='TV'}
-    wrap.appendChild(m);obj=new CSS3DObject(wrap);const s=TVPOS.w/PX;obj.scale.setScalar(s);obj.position.set(TVPOS.x,TVPOS.y,TVPOS.z+.0185);css.add(obj);
+    wrap.appendChild(m);obj=new CSS3DObject(wrap);const s=TVPOS.w/PX;obj.scale.setScalar(s);obj.position.set(TVPOS.x,TVPOS.y,TVPOS.z+.012);css.add(obj);
     led.material.color.set(0x30ff60);light.intensity=.5;scrM.emissive.set(0x0a1020)}
   function unmount(){if(obj){css.remove(obj);obj.element.remove();obj=null}led.material.color.set(0xff2020);light.intensity=0;scrM.emissive.set(0)}
   let last=null;try{last=localStorage.getItem(KEY)}catch(e){}
@@ -40,5 +40,5 @@ export function createTV(scene,{interactive}){
     setInteractive(on){dom.classList.toggle('live',on)},
     render(camera){if(obj&&visible){light.intensity=.35+Math.random()*.15;r.render(css,camera)}},
     resize(){r.setSize(innerWidth,innerHeight)},
-    viewPose(){return {pos:new THREE.Vector3(TVPOS.x-.1,TVPOS.y-.05,TVPOS.z+.85),look:new THREE.Vector3(TVPOS.x,TVPOS.y,TVPOS.z),fov:50}}};
+    viewPose(){return {pos:new THREE.Vector3(TVPOS.x-.15,TVPOS.y-.05,TVPOS.z+1.25),look:new THREE.Vector3(TVPOS.x,TVPOS.y,TVPOS.z),fov:50}}};
 }

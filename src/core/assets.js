@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import catalogJson from '../../assets/core/catalog.json';
 import { makeLib } from './assetlib.js';
+import { addFurniture } from './furniture.js';
+import { meshBoxes } from './meshcol.js';
 
 const MAX_GLB = 8 * 1024 * 1024;
 const ID = /^[a-z0-9][a-z0-9._-]{1,63}$/;
@@ -12,6 +14,14 @@ export class Assets {
   constructor(shared) {
     this.lib = makeLib(shared); this.items = new Map(); this.cache = new Map(); this.loads = 0; this.pending = new Map(); this.made = new Set();
     for (const a of catalogJson.assets) this.items.set(a.id, { ...catalogJson.defaults, ...a });
+    addFurniture(this);
+  }
+  // collider boxes built from the real geometry of one asset, local space, cached. null while a GLB is still loading. 'box' on a GLB means "derive it" (a bounding box is an invisible wall).
+  colliderBoxes(id) {
+    const m = this.meta(id); if (m.collider === 'none') return [];
+    if (m.collider === 'bbox' || (m.collider === 'box' && m.format !== 'glb')) { const s = this.size(id); return [{ c: [0, s[1] / 2, 0], h: [s[0] / 2, s[1] / 2, s[2] / 2] }]; }
+    if (m._cols) return m._cols; if (m.format === 'glb' && !this.cache.has(id)) return null;
+    const o = this.instantiate(id), r = meshBoxes(o, new THREE.Matrix4(), { maxBoxes: m.maxBoxes || 120 }); m._cols = r.boxes; m._colCell = r.cell; return m._cols;
   }
   has(id) { return this.items.has(id); }
   loaded() { return this.made.size + this.cache.size; }
