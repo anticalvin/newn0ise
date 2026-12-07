@@ -122,14 +122,14 @@ export class Input {
       if (combatPad) {   // A jump, X punch, Y kick, B dodge, LT block, RT grab, RB lock-on, LB use, L3 run, R3 recentre, Select edit
         run = run || cur[10]; if (edge(0)) { jump = true; this.edge.jump = true; } this.jumpHeld = this.jumpHeld || cur[0]; if (!cur[0] && !k.has(' ')) this.jumpHeld = false;
         if (edge(2)) this.edge.punch = true; if (edge(3)) this.edge.kick = true; if (edge(1)) this.edge.dodge = true; block = block || cur[6]; grabHeld = cur[7];
-        if (edge(5)) a.combat.toggleLock(); if (edge(4)) a.interact(); if (edge(11)) a.resetCam(); if (edge(8)) a.toggleMode(); if (edge(9)) a.ui.showGuide();
+        if (edge(5)) a.combat.toggleLock(); if (edge(4)) a.interact(); if (edge(11)) a.resetCam(); if (edge(8)) a.toggleMode(); if (edge(9)) (a.ui.openMenu ? a.ui.openMenu() : a.ui.showGuide());
       } else {
         run = run || cur[6] && a.mode === 'explore' || cur[10];
         if (a.mode === 'explore') { if (edge(0)) jump = true; }
         else { padApply = cur[7] || cur[0]; padInv = cur[6]; }
         if (edge(11)) a.boulderAtCursor();
         if (edge(5) && a.mode === 'explore') a.interact();
-        if (edge(3)) a.toggleMode(); if (edge(2)) a.undo(); if (edge(1) && a.mode === 'edit') a.setMode('explore'); if (edge(9)) a.ui.showGuide();
+        if (edge(3)) a.toggleMode(); if (edge(2)) a.undo(); if (edge(1) && a.mode === 'edit') a.setMode('explore'); if (edge(9)) (a.ui.openMenu ? a.ui.openMenu() : a.ui.showGuide());
         if (edge(4)) a.ui.cycleTool(-1); if (edge(5) && a.mode !== 'explore') a.ui.cycleTool(1);
       }
       if (edge(12)) a.ui.cycleGroup(-1); if (edge(13)) a.ui.cycleGroup(1);

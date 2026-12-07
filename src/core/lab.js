@@ -62,13 +62,15 @@ export function initLab(app, { arena }) {
 
   root.appendChild(P);
   const tb = document.createElement('button'); tb.className = 'ib tunebtn glass'; tb.textContent = 'Tune'; tb.title = 'Tune panel (T)'; root.appendChild(tb);
-  const toggle = () => { P.hidden = !P.hidden; tb.classList.toggle('on', !P.hidden); }; tb.addEventListener('click', () => { toggle(); tb.blur(); });
+  // an exported game hides the Tune panel and its button unless the player was exported with debug:true or opened with ?debug=1
+  const locked = !!window.__N0_PLAYER__ && !window.__N0_PLAYER__.debug && !/[?&]debug=1/.test(location.search); if (locked) { P.hidden = true; tb.style.display = 'none'; }
+  const toggle = () => { if (locked) return; P.hidden = !P.hidden; tb.classList.toggle('on', !P.hidden); }; tb.addEventListener('click', () => { toggle(); tb.blur(); });
   addEventListener('keydown', e => { if (e.code === 'KeyT' && !app.ui.modalOpen() && !(app.geo && app.geo.active) && !e.repeat && !e.ctrlKey && !e.metaKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) toggle(); });
   try { apply(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { }
   if (arena) P.hidden = false, tb.classList.add('on');
 
   const st = P.querySelector('#tstat');
-  const show = on => { P.hidden = !on; tb.classList.toggle('on', on); }; let fps = 60, ft = performance.now(), n = 0;
+  const show = on => { if (locked) return; P.hidden = !on; tb.classList.toggle('on', on); }; let fps = 60, ft = performance.now(), n = 0;
   return { // called every frame
     show,
     update(alpha) {

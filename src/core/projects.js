@@ -2,30 +2,72 @@
 // app.projects is the API; Core.exec exposes it as project.* commands (they return a Promise).
 import * as store from './projectstore.js';
 
+// kept for the HTML export; project and save files go through app.files.deliver (save picker, share sheet or download)
 const download = (name, bytes, type) => { const u = URL.createObjectURL(new Blob([bytes], { type })), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
 const KENNEY = ['blaster-repeater.glb', 'blaster.glb', 'city-building-garage.glb', 'city-building-small-a.glb', 'city-building-small-b.glb', 'city-building-small-c.glb', 'city-building-small-d.glb', 'city-grass-trees-tall.glb', 'city-grass-trees.glb', 'city-pavement-fountain.glb', 'city-pavement.glb', 'city-road-corner.glb', 'city-road-intersection.glb', 'city-road-straight-lightposts.glb', 'city-road-straight.glb', 'enemy-flying.glb', 'grass.glb', 'plat-block-coin.glb', 'plat-brick.glb', 'plat-coin.glb', 'plat-flag.glb', 'plat-platform-large.glb', 'plat-platform-medium.glb', 'plat-snd-coin.ogg', 'platform-large-grass.glb', 'platform.glb', 'snd-blaster.ogg', 'snd-blaster_repeater.ogg', 'snd-enemy_attack.ogg', 'snd-enemy_destroy.ogg', 'snd-enemy_hurt.ogg', 'snd-placement-a.ogg', 'snd-removal-a.ogg', 'snd-weapon_change.ogg', 'spr-burst.png', 'spr-crosshair.png', 'spr-hit.png', 'wall-high.glb', 'wall-low.glb', 'Textures/colormap.png'].map(n => 'assets/core/kenney/' + n);
 
 export function createProjects(app) {
-  const core = app.core, P = { store };
+  const core = app.core, P = { store, current: null };   // current: {id, name, file} of the stored project the scene belongs to (null for an unsaved scene or a seed)
   let registry = null;
   P.registry = async () => { if (registry) return registry; try { const r = await fetch('projects/index.json'); registry = r.ok ? (await r.json()).projects || [] : []; } catch (e) { registry = []; } return registry; };
   P.starters = async () => { try { const r = await fetch('projects/starters.json'); return r.ok ? (await r.json()).starters || [] : []; } catch (e) { return []; } };
   P.list = async () => ({ ok: true, registry: await P.registry(), stored: await store.listProjects().catch(() => []) });
-  // save the scene you are looking at into a named project (one scene called "main")
-  P.save = async (name, id) => {
-    name = String(name || app.name || 'Project').slice(0, 60); const doc = await core.serialize(), manifest = store.newManifest(name, app.level ? 'level' : 'sandbox');
-    const pid = await store.saveProject({ id, manifest, scenes: { main: doc } }); return { ok: true, id: pid, msg: 'Saved project "' + name + '"' };
+  // every asset a set of scene documents needs: imported models from the importer, plus files under assets/ the scenes name (sounds, images)
+  const gather = (docs) => {
+    const ids = store.assetIds(docs), models = app.importer.bundle(ids), extra = [], paths = new Set();
+    const walk = o => { if (!o || typeof o !== 'object') return; for (const v of Object.values(o)) { if (typeof v === 'string' && /^assets\/[^?]+\.(ogg|mp3|wav|png|jpe?g|webp)$/i.test(v)) paths.add(v); else if (typeof v === 'object') walk(v); } };
+    docs.forEach(walk); return { models, paths: [...paths] };
+  };
+  // save the scene you are looking at into a named project. Opts: {quiet} (no toast), {file} (the on-disk file this project is linked to)
+  P.save = async (name, id, opt = {}) => {
+    try {
+      name = String(name || app.name || 'Project').slice(0, 60); if (!id) { const base = store.slug(name); id = base; for (let n = 1; await store.loadProject(id); n++) id = base + '-' + (n + 1); }
+      const doc = await core.serialize(), manifest = store.newManifest(name, app.level ? 'level' : 'sandbox');
+      const prev = id ? await store.loadProject(id) : null; if (prev) { manifest.created = prev.manifest.created; manifest.template = prev.manifest.template; }
+      const thumb = app.files ? app.files.captureThumb() : null, { models } = gather([doc]), bytes = JSON.stringify(doc).length + models.reduce((n, x) => n + x.bytes.length, 0);
+      const pid = await store.saveProject({ id, manifest, scenes: { main: doc }, thumb: thumb || (prev && prev.thumb), bytes, file: opt.file !== undefined ? opt.file : (prev && prev.file) });
+      P.current = { id: pid, name, file: opt.file !== undefined ? opt.file : (prev && prev.file) || null }; app.name = name; app.ui && app.ui.brand(); app.files && app.files.markClean(); app.files && app.files.cacheThumb(pid, thumb);
+      return { ok: true, id: pid, bytes, msg: 'Saved project "' + name + '"' };
+    } catch (e) { return { ok: false, code: e.code, msg: e.code === 'quota' ? e.message : 'Could not save: ' + (e.message || e) }; }
   };
   P.open = async id => {
     const p = await store.loadProject(id);
-    if (p) { const doc = p.scenes[p.manifest.startScene.scene] || Object.values(p.scenes)[0]; if (!doc) return { ok: false, msg: 'The project has no scenes.' }; app.ui.hideStart(); await core.load(doc); app.name = p.manifest.name; app.ui.brand(); return { ok: true, msg: 'Opened ' + p.manifest.name }; }
+    if (p) { const doc = p.scenes[p.manifest.startScene.scene] || Object.values(p.scenes)[0]; if (!doc) return { ok: false, msg: 'The project has no scenes.' }; app.ui.hideStart(); try { await core.load(doc); } catch (e) { return { ok: false, msg: 'Could not open "' + p.manifest.name + '": ' + e.message + ' Nothing was changed.' }; } app.name = p.manifest.name; P.current = { id: p.id, name: p.manifest.name, file: p.file || null }; app.ui.brand(); app.files && app.files.markClean(); app.files && app.files.thumbSoon(p.id); return { ok: true, msg: 'Opened ' + p.manifest.name }; }
     const seed = (await P.registry()).find(x => x.id === id); if (!seed) return { ok: false, msg: 'No project "' + id + '". Run {"cmd":"project.list"}.' };
-    app.ui.hideStart(); await app.start(seed.route); for (const c of seed.commands || []) core.exec(c); return { ok: true, msg: 'Opened seed project ' + seed.name };
+    app.ui.hideStart(); P.current = null; await app.start(seed.route); for (const c of seed.commands || []) core.exec(c); app.files && app.files.markClean(); app.files && app.files.thumbSoon(id); return { ok: true, msg: 'Opened seed project ' + seed.name };
   };
-  P.remove = async id => { await store.deleteProject(id); return { ok: true, msg: 'Deleted ' + id }; };
-  P.exportZip = async id => { const p = await store.loadProject(id); if (!p) return { ok: false, msg: 'No saved project "' + id + '".' }; const ids = new Set(); for (const d of Object.values(p.scenes || {})) { for (const e of d.entities || []) e.parameters && e.parameters.assetId && ids.add(e.parameters.assetId); for (const w of d.weapons || []) ids.add(w.asset); } const bytes = store.exportZip(p, app.importer.bundle(ids)); download(id + '.n0project', bytes, 'application/zip'); return { ok: true, bytes: bytes.length, msg: 'Exported ' + id + '.n0project (' + (bytes.length / 1024).toFixed(0) + ' KB)' }; };
-  P.importFile = async file => { const p = store.importZip(new Uint8Array(await file.arrayBuffer())); for (const x of p.assets || []) await app.importer.adopt(x.meta, x.bytes); const id = await store.saveProject(p); return { ok: true, id, msg: 'Imported ' + p.manifest.name }; };
+  P.remove = async id => { await store.deleteProject(id); if (P.current && P.current.id === id) P.current = null; app.files && app.files.dropThumb(id); return { ok: true, msg: 'Deleted ' + id }; };
+  P.rename = async (id, name) => { const p = await store.loadProject(id); if (!p) return { ok: false, msg: 'No saved project "' + id + '".' }; name = String(name || '').trim().slice(0, 60); if (!name) return { ok: false, msg: 'A project needs a name.' }; p.manifest.name = name; await store.saveProject({ id, manifest: p.manifest, scenes: p.scenes, thumb: p.thumb, bytes: p.bytes, file: p.file }); if (P.current && P.current.id === id) { P.current.name = name; app.name = name; app.ui.brand(); } return { ok: true, msg: 'Renamed to "' + name + '"' }; };
+  P.duplicate = async id => {
+    const p = await store.loadProject(id);
+    if (!p) { const o = await P.open(id); if (!o.ok) return o; const seed = (await P.registry()).find(x => x.id === id); return P.save((seed ? seed.name : id) + ' copy', undefined, { file: null }); }
+    const nid = await store.saveProject({ manifest: { ...p.manifest, name: p.manifest.name + ' copy' }, scenes: JSON.parse(JSON.stringify(p.scenes)), thumb: p.thumb, bytes: p.bytes, id: undefined, file: null });
+    for (const s of await store.listSlots(id)) { const full = await store.getSlot(id, s.slot); if (full) await store.putSlot({ ...full, project: nid, projectName: p.manifest.name + ' copy' }); }
+    return { ok: true, id: nid, msg: 'Duplicated as "' + p.manifest.name + ' copy"' };
+  };
+  P.info = async id => { const p = await store.loadProject(id); if (!p) return null; const { models, paths } = gather(Object.values(p.scenes)); return { id, name: p.manifest.name, template: p.manifest.template, scenes: Object.keys(p.scenes), assets: models.length + paths.length, slots: (await store.listSlots(id)).length, bytes: p.bytes || 0, updated: p.updated, file: p.file ? p.file : null }; };
+  // pack a stored project into one .n0project: manifest, every scene, every asset in use (hashed names), thumbnail, save slots
+  P.pack = async (id, onProgress) => {
+    const p = await store.loadProject(id); if (!p) throw new Error('No saved project "' + id + '".');
+    const { models, paths } = gather(Object.values(p.scenes)), extra = []; let n = 0;
+    for (const u of paths) { try { const r = await fetch(u); if (r.ok) extra.push({ path: u, bytes: new Uint8Array(await r.arrayBuffer()) }); } catch (e) { /* optional file: the project still works without it */ } onProgress && onProgress(0.1 * (++n / Math.max(1, paths.length)), 'Reading ' + u.split('/').pop()); }
+    const slots = []; for (const s of await store.listSlots(id)) { const f = await store.getSlot(id, s.slot); if (f) slots.push(f); }
+    const bytes = await store.exportZip({ manifest: p.manifest, scenes: p.scenes, thumb: p.thumb, slots }, models, { extra, onProgress: onProgress ? (f, t) => onProgress(0.1 + f * 0.9, t) : null });
+    return { bytes, name: store.slug(p.manifest.name) + '.n0project', assets: models.length + extra.length, slots: slots.length };
+  };
+  P.exportZip = async (id, onProgress) => { try { const r = await P.pack(id, onProgress); await app.files.deliver(r.name, r.bytes, 'application/zip', 'n0ise project'); return { ok: true, bytes: r.bytes.length, msg: 'Exported ' + r.name + ' (' + (r.bytes.length / 1048576).toFixed(r.bytes.length < 1048576 ? 2 : 1) + ' MB, ' + r.assets + ' asset' + (r.assets === 1 ? '' : 's') + ', ' + r.slots + ' save' + (r.slots === 1 ? '' : 's') + ')' }; } catch (e) { return { ok: false, msg: e.message || String(e) }; } };
+  // open a .n0project: validate the whole file first, then adopt assets, store the project and its slots, remember the file, and (optionally) open it
+  P.importFile = async (file, opt = {}) => {
+    const p = store.importZip(new Uint8Array(await file.arrayBuffer()));
+    for (const x of p.assets || []) await app.importer.adopt(x.meta, x.bytes);
+    let id = store.slug(p.manifest.name); if (opt.keepId !== false && await store.loadProject(id)) { if (opt.replace) { /* same project: overwrite */ } else id = id + '-' + Date.now().toString(36).slice(-4); }
+    const bytes = file.size || JSON.stringify(p.scenes).length;
+    id = await store.saveProject({ id, manifest: p.manifest, scenes: p.scenes, thumb: p.thumb, bytes, file: opt.fileName || null });
+    for (const s of p.slots || []) { s.project = id; s.projectName = p.manifest.name; await store.putSlot(s); }
+    app.files && app.files.cacheThumb(id, p.thumb);
+    return { ok: true, id, slots: (p.slots || []).length, assets: (p.assets || []).length + (p.extra || []).length, msg: 'Imported ' + p.manifest.name + ((p.slots || []).length ? ' with ' + p.slots.length + ' save' + (p.slots.length === 1 ? '' : 's') : '') };
+  };
 
   // ---- Export player: one self-contained HTML (runtime, wasm, scene, assets inlined) that runs offline with no editor ----
   P.exportPlayer = async (opt = {}) => {
@@ -35,9 +77,9 @@ export function createProjects(app) {
     const touch = await get('touch-guard.js'), files = {};
     const want = new Set(KENNEY); for (const u of opt.assets || []) want.add(u);
     if (opt.scene) for (const e of opt.scene.entities || []) { const id = e.parameters && e.parameters.assetId; if (id && app.assets.has(id)) { const m = app.assets.meta(id); if (m.url) want.add(m.url); } }
-    const imp = []; if (opt.scene) { const ids = new Set((opt.scene.entities || []).map(e => e.parameters && e.parameters.assetId).filter(Boolean)); for (const w of opt.scene.weapons || []) ids.add(w.asset); if (opt.scene.characters && opt.scene.characters.player) ids.add(opt.scene.characters.player.asset); for (const x of app.importer.bundle(ids)) { files['imported/' + x.meta.id + '.glb'] = b64(x.bytes); imp.push(x.meta); } }
+    const imp = []; if (opt.scene) { const ids = store.assetIds([opt.scene]); for (const x of app.importer.bundle(ids)) { files['imported/' + x.meta.id + '.glb'] = b64(x.bytes); imp.push(x.meta); } const walk = o => { if (!o || typeof o !== 'object') return; for (const v of Object.values(o)) { if (typeof v === 'string' && /^assets\/[^?]+\.(ogg|mp3|wav|png|jpe?g|webp|glb)$/i.test(v)) want.add(v); else if (typeof v === 'object') walk(v); } }; walk(opt.scene); }   // imported models and every file the scene names travel inside the HTML
     for (const u of want) { try { files[u] = b64(await get(u, true)); } catch (e) { /* optional asset: the player runs without it */ } }
-    const player = { name: opt.name || app.name, scene: opt.scene || null, route: opt.route || null, commands: opt.commands || [], files: Object.keys(files), assets: imp };
+    const player = { name: opt.name || app.name, debug: !!opt.debug, scene: opt.scene || null, route: opt.route || null, commands: opt.commands || [], files: Object.keys(files), assets: imp };
     const shim = `window.__N0_PLAYER__=${JSON.stringify(player).replace(/</g, '\\u003c')};window.__N0_FILES__=${JSON.stringify(files)};(()=>{const of=window.fetch.bind(window),f=window.__N0_FILES__;window.fetch=(u,o)=>{const k=String(u).split('?')[0].replace(/^\\.\\//,'');if(f[k]){const s=atob(f[k]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return Promise.resolve(new Response(b,{status:200}));}return of(u,o);};})();`;
     html = html.replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/<link rel="stylesheet" href="[^"]+">\n?/g, '').replace('<script src="touch-guard.js"></script>', '<style>' + css.join('\n') + '</style><script>' + touch.replace(/<\/script/g, '<\\/script') + '</script>');
     const tag = /<script type="module" src="assets\/core\.js[^"]*"><\/script>/; if (!tag.test(html)) throw new Error('Could not inline the runtime (core.html changed shape).');

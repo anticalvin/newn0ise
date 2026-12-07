@@ -49,5 +49,18 @@
    "name": "Core",
    "url": "core.html"
   }
+ ],
+ "file_handlers": [
+  {
+   "action": "core.html",
+   "accept": {
+    "application/x-n0ise-project": [
+     ".n0project"
+    ],
+    "application/x-n0ise-save": [
+     ".n0save"
+    ]
+   }
+  }
  ]
 }
