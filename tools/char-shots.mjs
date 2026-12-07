@@ -53,6 +53,8 @@ for(const lk of looks){
   const L=LOOKS[lk];if(!L){console.log('unknown look',lk);continue;}
   await ev(`(async()=>{const H=window.__hum;const S=Object.assign(structuredClone(H.S),${JSON.stringify(L)});S.pose='A-pose';S.expr={};await window.__setState(S);await H.setBase&&0;return 1})()`);
   await sleep(+(process.env.SETTLE||5000));
+  if(process.env.PRE){await ev(readFileSync(process.env.PRE,'utf8'));await sleep(1500);}
+  if(process.env.PROBE){const r=await ev(readFileSync(process.env.PROBE,'utf8'));console.log(lk,'PROBE',typeof r==='string'?r:JSON.stringify(r));continue;}
   for(const v of views){const V=VIEWS[v];if(!V){console.log('unknown view',v);continue;}
     await ev(`(()=>{const H=window.__hum,C=window.__cam,T=H.root.position.constructor,V=${JSON.stringify(V)};
       const THREE_V=(a)=>new T(a[0],a[1],a[2]);const hgt=H.stature?H.stature():null;

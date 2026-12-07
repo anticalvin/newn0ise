@@ -4,6 +4,7 @@
    from the body so nothing intersects. Shape is baked into the geometry; the face expressions stay real glTF morph targets. */
 import {applyShapers} from './shapers.js';
 import {identityBase} from './identity.js';
+import {createJewel} from './jewel.js';
 import {createHairGen,isGroom,isBeard} from './hairgen.js';
 import {createSkinLayers} from './skinlayers.js';
 import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
@@ -204,6 +205,7 @@ export async function createHuman(c){
   const avg=(l)=>{let x=0,y=0,z=0;for(const i of l){x+=P[i*3];y+=P[i*3+1];z+=P[i*3+2];}const n=l.length;return [x/n,y/n,z/n];};
   /* Cavity (a cheap ambient-occlusion stand-in): concavity of the skin at two scales, from the mesh itself. Armpits, groin, neck base, finger webs, eye sockets, nostrils and mouth corners
      take a soft, warm shadow whatever the light; ridges stay clean. Recomputed on every shape change (13k vertices, a few passes). */
+  let JW=null; /* piercings, jewellery and teeth (jewel.js), re-seated after every shape change */
   let cavNb=null,cavOff=null;const cavA=new Float32Array(man.nv),cavB=new Float32Array(man.nv),Ps=new Float32Array(man.nv*3),Pt=new Float32Array(man.nv*3);
   const cavAttr=new THREE.BufferAttribute(new Float32Array(man.n),1);cavAttr.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('skCav',cavAttr);
   function computeCavity(){
@@ -219,7 +221,7 @@ export async function createHuman(c){
       Pt[i*3]=n?(Ps[i*3]+mx/n)/2:Ps[i*3];Pt[i*3+1]=n?(Ps[i*3+1]+my/n)/2:Ps[i*3+1];Pt[i*3+2]=n?(Ps[i*3+2]+mz/n)/2:Ps[i*3+2];}Ps.set(Pt.subarray(0,nb*3));}
     curv(Ps,cavB,1);
     const o=cavAttr.array;
-    for(let i=0;i<man.n;i++){const v=vmap[i];if(v>=nb){o[i]=0;continue;}const c=Math.max(0,cavA[v]*2.2)+Math.max(0,cavB[v]*5);o[i]=Math.min(1,c<.05?0:c-.05);}
+    for(let i=0;i<man.n;i++){const v=vmap[i];if(v>=nb){o[i]=0;continue;}const c=Math.max(0,cavA[v]*2.2)+Math.max(0,cavB[v]*5);o[i]=c===c?Math.min(1,c<.05?0:c-.05):0;}
     cavAttr.needsUpdate=true;
   }
   function rebuild(){
@@ -242,7 +244,7 @@ export async function createHuman(c){
       if(p>=0)b.position.copy(Hd[i]).sub(Hd[p]).applyQuaternion(Rinv[p]);else b.position.copy(Hd[i]);});
     rig.updateMatrixWorld(true);skeleton.calculateInverses();
     applyPoseQ();rig.updateMatrixWorld(true);alignAttachments();
-    garmentsUpdate();proxiesUpdate();eyesUpdate();
+    garmentsUpdate();proxiesUpdate();eyesUpdate();JW&&JW.update();
   }
   /* ---- regions (computed once on the base shape) ---- */
   const dom=new Array(man.n);for(let i=0;i<man.n;i++){let b=0,w=-1;for(let k=0;k<4;k++)if(skinW[i*4+k]>w){w=skinW[i*4+k];b=skinI[i*4+k];}dom[i]=man.bones[b].n;}
@@ -296,6 +298,7 @@ export async function createHuman(c){
     e.m.geometry.attributes.position.needsUpdate=true;e.m.geometry.attributes.normal.needsUpdate=true;e.m.geometry.computeBoundingSphere();}}
   const clearG=k=>{const e=gm.get(k);if(e){root.remove(e.m);e.m.geometry.dispose();e.m.material.dispose();gm.delete(k);}};
   const boneIdx=new Map(man.bones.map((b,i)=>[b.n,i]));
+  JW=createJewel({THREE,root,skeleton,pos,nrm,cav:cavAttr.array,eyes:()=>[Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]]});
   const boneByName=n=>bones[boneIdx.get(n)];
   /* ---- accessories: one group owned by the head bone, so glasses follow the skull (never the rotating eyeballs) and are always disposed ---- */
   const acc=new THREE.Group();acc.name='Accessories';boneByName('head').add(acc);
@@ -623,6 +626,7 @@ export async function createHuman(c){
     if(!e){skin.map=null;skin.color.set(S.skin);}else{skin.map=getTex(base+'a/'+e.tex);skin.color.setRGB(S.tone,S.tone,S.tone);}
     baseTexObj=e&&skin.map?skin.map:null;
     if(SK&&SK.baked.map&&SK.needBake(S)){skin.map=SK.baked.map;skin.roughnessMap=SK.baked.rough;skin.color.setRGB(S.tone,S.tone,S.tone);}else skin.roughnessMap=null;
+    JW&&JW.set(S,{skinI,skinW});
     portraitSkin();skin.needsUpdate=true;SK&&SK.schedule(e&&baseTexObj&&!(baseTexObj.image&&baseTexObj.image.width)?900:350);
   }
   function portraitSkin(){
@@ -688,7 +692,7 @@ export async function createHuman(c){
   }
   makeEyes();await makeMorphs();await apply();await outfit();pose(S.pose);
   const landmark=(name,tail)=>{const i=boneIdx.get(name);if(i==null)return null;const l=tail?man.bones[i].t:man.bones[i].h;return l&&l.length?avg(l).map(v=>+v.toFixed(3)):null;};
-  const API={baseSkinImage:()=>baseTexObj&&baseTexObj.image&&baseTexObj.image.width?baseTexObj.image:null,S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
+  const API={jewel:JW,baseSkinImage:()=>baseTexObj&&baseTexObj.image&&baseTexObj.image.width?baseTexObj.image:null,S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
   SK=createSkinLayers({THREE,H:API,onChange:b=>{if(b&&b.map){skin.map=b.map;skin.roughnessMap=b.rough;skin.color.setRGB(S.tone,S.tone,S.tone);}else{skin.roughnessMap=null;if(baseTexObj)skin.map=baseTexObj;}skin.needsUpdate=true;try{c.onTex&&c.onTex();}catch(e){}}});API.skinLayers=SK;
   HG=createHairGen({THREE,H:API,bump:()=>{try{c.onTex&&c.onTex();}catch(e){}}});
   return API;

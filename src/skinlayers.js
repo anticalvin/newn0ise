@@ -266,7 +266,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
     const geo=H.body.geometry,P=geo.attributes.position.array,Nn=geo.attributes.normal.array,I=geo.index.array;
     const yoff=H.root.position.y;void yoff;
     const rough=new Uint8ClampedArray(N*N*4);for(let i=0;i<N*N;i++){rough[i*4]=255;rough[i*4+1]=255;rough[i*4+2]=255;rough[i*4+3]=255;}
-    const out=[0,0,0,1],UV=geo.attributes.uv.array;let cnt=0;
+    const out=[0,0,0,1],UV=geo.attributes.uv.array;let cnt=0,nanTex=0;
     const filled=new Uint8Array(N*N);
     for(let y=0;y<N;y++){
       for(let x=0;x<N;x++){const t=texTri[y*N+x];if(t<0)continue;const a=I[t*3],b=I[t*3+1],c=I[t*3+2];
@@ -274,7 +274,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
         const px=x+.5,py=y+.5;let l1=((by-cy)*(px-cx)+(cx-bx)*(py-cy))/den,l2=((cy-ay)*(px-cx)+(ax-cx)*(py-cy))/den,l3=1-l1-l2;l1=clamp(l1,0,1);l2=clamp(l2,0,1);l3=clamp(l3,0,1);const s=l1+l2+l3;l1/=s;l2/=s;l3/=s;
         const wx=l1*P[a*3]+l2*P[b*3]+l3*P[c*3],wy=l1*P[a*3+1]+l2*P[b*3+1]+l3*P[c*3+1],wz=l1*P[a*3+2]+l2*P[b*3+2]+l3*P[c*3+2];
         let nx=l1*Nn[a*3]+l2*Nn[b*3]+l3*Nn[c*3],ny=l1*Nn[a*3+1]+l2*Nn[b*3+1]+l3*Nn[c*3+1],nz=l1*Nn[a*3+2]+l2*Nn[b*3+2]+l3*Nn[c*3+2];const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
-        const i4=(y*N+x)*4;out[0]=D[i4];out[1]=D[i4+1];out[2]=D[i4+2];out[3]=1;shade(wx,wy,wz,nx,ny,nz,out);D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
+        const i4=(y*N+x)*4;const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;shade(wx,wy,wz,nx,ny,nz,out);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
       if((y&31)===31)await new Promise(r=>setTimeout(r,0));
     }
     /* dilate across seams so mip levels and bilinear taps never pick up empty texels */
@@ -283,7 +283,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
     const old=baked;const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;map.generateMipmaps=true;map.minFilter=THREE.LinearMipmapLinearFilter;
     const rc=document.createElement('canvas');rc.width=rc.height=N;rc.getContext('2d').putImageData(new ImageData(rough,N,N),0,0);const rt=new THREE.CanvasTexture(rc);rt.colorSpace=THREE.NoColorSpace;rt.anisotropy=4;rt.generateMipmaps=true;rt.minFilter=THREE.LinearMipmapLinearFilter;
     baked={map,rough:rt};if(old.map)old.map.dispose();if(old.rough)old.rough.dispose();
-    stats={ms:Math.round(performance.now()-t0),texels:cnt,n:N};onChange(baked);
+    stats={ms:Math.round(performance.now()-t0),texels:cnt,n:N,nan:nanTex};if(nanTex)console.warn('skin bake: '+nanTex+' texels had no valid colour and kept the base albedo');onChange(baked);
   }
   function schedule(ms=450){clearTimeout(timer);timer=setTimeout(async()=>{if(busy){pend=true;return;}busy=true;try{do{pend=false;await bake();}while(pend);}catch(e){console.warn('skin bake failed',e);}finally{busy=false;}},ms);}
   return {schedule,bake,get baked(){return baked;},stats:()=>({...stats}),invalidate(){texTri=null;},placements:PLACEMENTS,designs:DESIGNS,needBake};
