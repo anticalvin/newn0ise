@@ -6,10 +6,7 @@
 <meta name="theme-color" content="#0d0c0b">
 <title>AFTER HOURS — n0ise Core</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/core.css">
-<link rel="stylesheet" href="ui/core-live.css">
-<link rel="stylesheet" href="ui/core-workspace.css">
-<link rel="stylesheet" href="src/core/first-light/first-light.css">
+<link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/core-xmb.css">
 <script src="touch-guard.js"></script><style>
 #ah-title{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 60%,#14202a 0%,#07090c 70%);color:#ede8df;font:300 14px/1.5 system-ui;letter-spacing:.3em;transition:opacity 1.4s ease .2s;text-align:center}
 #ah-title h1{margin:0 0 .4em;font:200 clamp(38px,9vw,96px)/1 system-ui;letter-spacing:.42em;padding-left:.42em}
@@ -32,7 +29,7 @@ if(!ok){document.addEventListener('DOMContentLoaded',function(){document.body.in
 <script type="module">
 const C = await (await fetch('projects/after-hours/commands.json')).json();
 window.__N0_PLAYER__ = { route: 'blank', name: 'AFTER HOURS', commands: C };
-await import('./assets/core.js?v=1d53f749');
+await import('./assets/core.js?v=e8baddf3');
 for (let i = 0; i < 400 && !(window.n0 && n0.app && n0.app.playerReady); i++) await new Promise(r => setTimeout(r, 100));
 const A = window.n0 && n0.app;
 const t = document.getElementById('ah-title'); setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 1700); if (A) A.intro.play(); }, 900);

@@ -45,10 +45,9 @@ export class UI {
       <h4>Edit</h4><p><kbd>E</kbd> toggle Explore / Edit · drag to paint · <kbd>[</kbd><kbd>]</kbd> radius · <kbd>1–8</kbd> tools · right-drag orbit · shift-drag pan</p><p>Pad: RT or A apply · LT invert · LB/RB tool · D-pad ↑↓ group, ←→ radius · Y mode · B back to Explore · X undo</p>
       <h4>Other</h4><p><kbd>B</kbd> boulder · <kbd>/</kbd> console · <kbd>H</kbd> hide UI · <kbd>P</kbd> screenshot · <kbd>Ctrl+Z</kbd> undo</p><p>Touch: left stick moves, drag looks, buttons for jump, punch, kick, block and dodge; Edit: one finger paints, two orbit/pinch.</p></section>
       <section><h4>What is real</h4>${STATUS.map(([k, v]) => `<div class="st ${k}"><em>${k}</em><span>${v}</span></div>`).join('')}
-      <div class="row"><button class="btn" id="bExp">Export scene</button><button class="btn" id="bImp">Import</button><button class="btn" id="bNew">New terrain</button><button class="btn" id="bStart">Start screen</button></div></section></div></div></div>
+      <div class="row"><button class="btn" id="bExp">Export scene</button><button class="btn" id="bImp">Import</button><button class="btn" id="bNew">New terrain</button><button class="btn" id="bStart">Main menu</button></div></section></div></div></div>
     <input type="file" id="file" accept=".n0scene,.n0world,.json" hidden />
-    <div class="sheet" id="report" role="dialog" aria-label="Import report"><div class="card"><div class="gh"><b id="rtitle">Import report</b><button class="ib" id="rx" aria-label="Close">✕</button></div><div id="rbody" class="rbody"></div></div></div>
-    <div class="start" id="start" role="dialog" aria-label="Start"><div class="sc"><div class="sb"><b>n0ise</b> Core</div><p class="ss">Pick how to begin. You can switch any time from the guide.</p><div class="scards" id="scards"></div></div></div>`;
+    <div class="sheet" id="report" role="dialog" aria-label="Import report"><div class="card"><div class="gh"><b id="rtitle">Import report</b><button class="ib" id="rx" aria-label="Close">✕</button></div><div id="rbody" class="rbody"></div></div></div>`;
     this.el = id => document.getElementById(id); this.root = root;
     const el = this.el;
     el('mode').onclick = e => { const m = e.target.dataset && e.target.dataset.m; if (m && m !== app.mode) app.toggleMode(); };
@@ -80,18 +79,9 @@ export class UI {
   toggleConsole(on) { const c = this.el('con'); const v = on == null ? !c.classList.contains('on') : on; c.classList.toggle('on', v); if (v) setTimeout(() => this.el('cin').focus(), 30); else this.el('cin').blur(); }
   showGuide() { this.el('guide').classList.add('on'); } closeAll() { this.el('guide').classList.remove('on'); this.el('report').classList.remove('on'); this.toggleConsole(false); }
   brand() { const n = this.el('bname'); if (n) n.textContent = 'CORE \u00b7 ' + this.a.name; document.title = 'n0ise Core \u00b7 ' + this.a.name; }
-  // the Blank / Coast demo / Import / Continue sheet
-  showStart(hasSave) {
-    const c = this.el('scards'), a = this.a; this.startOpen = true; this.el('start').classList.add('on');
-    const card = (id, t, d, ic) => `<button class="scard" data-s="${id}"><i>${ic}</i><b>${t}</b><span>${d}</span></button>`;
-    c.innerHTML = card('blank', 'Blank (level creator)', 'An empty grid floor under a sky and one sun. Build a level from blocks, ramps, props, pickups, fighters and a car, then press Play.', '\u25a1') + card('coast', 'Coast demo', 'COAST_001: an island with a beach, dunes, palms, a pier and a shack.', '\u25d0')
-      + card('world', 'South Africa', 'Real streets, buildings and traffic streamed from OpenStreetMap. Starts in Cape Town; open the map to go anywhere in the country.', '\u25ce') + card('import', 'Import', 'Open a .n0scene you saved, or a .n0world to place on the land.', '\u2191') + (hasSave ? card('continue', 'Continue', 'Pick up your last autosaved scene.', '\u21bb') : '');
-    c.onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s;
-      if (k === 'import') { this.el('file').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; this.hideStart(); await a.start('blank'); await a.importFile(f); this.el('file').onchange = ev2 => { const g = ev2.target.files[0]; if (g) a.importFile(g); ev2.target.value = ''; }; }; this.el('file').click(); return; }
-      this.hideStart(); a.start(k); };
-    const f = c.querySelector('button'); f && f.focus();
-  }
-  hideStart() { this.startOpen = false; this.el('start').classList.remove('on'); }
+  // The start menu is the XMB shell (xmb/shell.js); it listens to the before/after hooks on these two methods.
+  showStart(hasSave) { this.startOpen = true; this.hasSave = !!hasSave; }
+  hideStart() { this.startOpen = false; }
   report(items, title) {
     const by = { error: 'Could not use', fix: 'Repaired', warn: 'Check', note: 'Note', unsupported: 'Not supported in Core yet' }, order = ['error', 'unsupported', 'warn', 'fix', 'note'];
     const groups = order.map(k => [k, items.filter(i => i.level === k)]).filter(g => g[1].length);
@@ -101,7 +91,7 @@ export class UI {
     this.el('report').classList.add('on');
   }
   // any sheet that should take the keyboard and the pointer away from the world
-  modalOpen() { return !!(this.startOpen || this.el('guide').classList.contains('on') || this.el('report').classList.contains('on') || this.root.querySelector('.ws-confirm.on')); }
+  modalOpen() { return !!(this.startOpen || this.xmbOpen || this.el('guide').classList.contains('on') || this.el('report').classList.contains('on') || this.root.querySelector('.ws-confirm.on')); }
   flash(t) { const e = this.el('flash'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(this.flashT); this.flashT = setTimeout(() => e.classList.remove('on'), 900); }
   toggleHidden() { this.hidden = !this.hidden; this.root.classList.toggle('hide', this.hidden); }
   setMode(m) { this.root.dataset.mode = m; for (const b of this.el('mode').children) b.classList.toggle('on', b.dataset.m === m);
@@ -167,20 +157,9 @@ for (const m of HOOKED) { const orig = UI.prototype[m]; UI.prototype[m] = functi
 // Mounted once from main.js. mountWorkspace() is idempotent; dispose() removes every listener, timer, node and patch it made.
 const icons = { box: 'M4 7 12 3l8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4M12 11v10', view: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', person: 'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7 9 7-2 7 2M12 10v6m0 0-5 5m5-5 5 5', car: 'M3 16v-5l3-6h12l3 6v5H3Zm2 0v3m14-3v3M3 11h18M7 13h2m6 0h2', earth: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c-6 5-6 15 0 20m0-20c6 5 6 15 0 20', house: 'M3 11 12 3l9 8M5 10v11h14V10m-10 11v-7h6v7', layers: 'm3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4m-18 5 9 4 9-4', mountain: 'm2 20 7-12 4 6 4-9 5 15H2Z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-6v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2', game: 'M5 7h14l3 9-3 3-4-4H9l-4 4-3-3 3-9Zm2 3v4m-2-2h4m7-1h.01m3 2h.01', camera: 'M3 6h12v12H3zM15 10l6-4v12l-6-4', chart: 'M3 3v18h18M7 16l4-6 4 3 5-7', folder: 'M3 6h7l2 3h9v11H3z', arrow: 'M5 12h14m-6-6 6 6-6 6', check: 'm5 12 4 4 10-10', settings: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6', close: 'm6 6 12 12M18 6 6 18', menu: 'M4 6h16M4 12h16M4 18h16', terminal: 'm4 6 6 6-6 6m9 0h7' };
 const ico = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name] || icons.box}"/></svg>`;
-// [id, name, icon, description, meta, status label, launch route (null = not implemented)]
-let templates = [['blank', 'Blank (level creator)', 'box', 'An empty grid floor and a sky. Build a level from pieces, props, pickups, fighters and a car, then Play it.', 'Level creator · physics · combat', 'Ready', 'project:blank-level']];   // replaced by projects/starters.json when it loads
-const examples = [['coast', 'COAST_001', 'mountain', 'Sculptable island, sea, vegetation and physics.', 'Environmental reference', 'Ready', 'coast'], ['world', 'South Africa', 'earth', 'National relief, detailed Cape Town, roads and traffic.', 'Large-world benchmark', 'Existing', 'world'], ['habitat', 'HABITAT_01', 'house', 'Safehouse, garage, outdoor road and gameplay.', 'Integration target', 'Planned', null], ['first-light', 'FIRST LIGHT', 'house', 'Playable coastal district, vehicles, interiors and a mission. Plays as the character you made in Character.', 'Gameplay vertical slice', 'Preview', 'first-light'], ['photowalk', 'Photo walk', 'camera', 'Walk the coast with a camera. Pick a lens and a frame, shoot the subjects on your list and keep a roll.', 'Photography · lenses', 'Ready', 'photowalk'], ['starter', 'Starter island', 'game', 'A small island with a staircase of platforms, crates to climb and a gold goal. Ready to play now.', 'Platforming · movement', 'Ready', 'starter'], ['sandbox', 'Physics sandbox', 'box', 'A wall of crates and boulders to knock about with a real physics engine.', 'Physics', 'Ready', 'sandbox'], ['proving', 'Proving ground', 'game', 'An open yard of ramps, steps, a gap and a slalom to test movement.', 'Movement tests', 'Ready', 'proving'], ['range', 'Shooting range', 'game', 'First-person target practice with two weapons, aim-down-sights with a red dot, bloom and a clock.', 'Shooter · weapons', 'Ready', 'range'], ['arena', 'Drone arena', 'game', 'Survive three waves of flying drones. Health, ammo drops, headshots.', 'Shooter · survival', 'Ready', 'arena'], ['coins', 'Coin run', 'game', 'Platform across floating blocks, grab every coin and plant the flag before time runs out.', 'Platformer · collectibles', 'Ready', 'coins'], ['import', 'Import a world', 'folder', 'Open a .n0world file an AI wrote, or one you exported from the old 3D page.', 'File import', 'Ready', 'import']];
-const labs = [['combatlab', 'Combat lab', 'game', 'A flat 220 m arena with the Tune panel: movement, camera and combat feel. Nothing here is autosaved.', 'Movement · combat · grab', 'Ready', 'lab'], ['blanklab', 'Blank laboratory', 'box', 'Isolated movement, terrain and physical tests.', 'Core baseline', 'Ready', 'blank'], ['envlab', 'Environment laboratory', 'sun', 'Existing island for ocean, atmosphere and terrain.', 'COAST_001', 'Ready', 'coast'], ['streamlab', 'Streaming laboratory', 'earth', 'Existing South Africa geographical stress test.', 'Cape Town · national scale', 'Existing', 'world'], ['charlab', 'Character laboratory', 'person', 'Skeletal animation, IK and active ragdolls.', 'Embodiment R&D', 'Planned', null], ['vehlab', 'Vehicle laboratory', 'car', 'Drop in cars, drive them, crash them into each other and a wall, and tune the handling live.', 'Driving · crashes · damage', 'Ready', 'vehicles'], ['gameplaylab', 'Gameplay laboratory', 'game', 'Interactions, missions and state persistence.', 'Runtime R&D', 'Planned', null]];
 // [name, icon, dock group it opens (null = inspector only), description]
 const nav = [['World', 'mountain', 0, 'Sculpt and paint the land'], ['Build', 'box', 4, 'Blocks, ramps, buildings, pickups, cars'], ['Assets', 'folder', 3, 'Models and prefabs'], ['Spawn', 'person', null, 'Enemies, vehicles, weapons, props'], ['Scene', 'layers', null, 'Everything placed in this scene'], ['Sky', 'sun', 6, 'Time, weather, sea'], ['Diagnostics', 'chart', null, 'Frame rate, draw calls, memory']];
 const future = { Characters: [['Locomotion', 'Existing player controller'], ['Skeleton and rig', 'Studio technology; integration planned'], ['Animation graph', 'Planned'], ['Inverse kinematics', 'Planned'], ['Active ragdoll', 'Research; integration planned'], ['Character profiles', 'Planned']], Vehicles: [['Vehicle controller', 'Existing in South Africa'], ['Suspension and drivetrain', 'Shared runtime planned'], ['Seat and entry anchors', 'Planned'], ['Damage and destruction', 'Planned'], ['Traffic and routing', 'Existing in South Africa']], Gameplay: [['Interactions', 'Store door and products are existing'], ['Inventory and equipment', 'General framework planned'], ['Mission graph', 'Studio rules; Core integration planned'], ['Triggers and objectives', 'Planned'], ['Spatial audio and media', 'Planned'], ['Checkpoints', 'Planned']], Cinematics: [['Camera manipulation', 'Existing through Core API'], ['Capture screenshot', 'Existing'], ['Camera paths', 'Planned'], ['Sequence editor', 'Planned'], ['Animation timeline', 'Planned']] };
-const art = (sky, body) => `<svg class="ws-biome-art" viewBox="0 0 200 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="200" height="110" fill="${sky}"/>${body}</svg>`;
-const BIOME_ART = {
-  city: art('#1c2027', '<circle cx="160" cy="26" r="9" fill="#e9b45a"/><path fill="#2b313b" d="M0 110V62h14V40h18v22h10V30h22v32h8V50h16v60zM96 110V44h20V24h16v20h10v66zM142 110V56h14V36h24v20h20v54z"/><path fill="#3a414d" d="M8 110V80h30v30zM60 110V72h40v38zM120 110V84h50v26z"/><path fill="#e9b45a" opacity=".7" d="M20 46h4v4h-4zM104 52h4v4h-4zM122 30h4v4h-4zM50 40h4v4h-4zM160 44h4v4h-4zM112 66h4v4h-4z"/>'),
-  island: art('#1e3a40', '<circle cx="150" cy="30" r="11" fill="#f0c27a"/><path fill="#2d5a5d" d="M0 86h200v24H0z"/><path fill="#c9b48a" d="M30 90q60-26 120 0z"/><path fill="#3f6b43" d="M70 80q10-26 34-8q16-10 28 6z"/><path stroke="#5b4630" stroke-width="3" fill="none" d="M88 88q2-18 8-30"/><path fill="#4c7a4a" d="M96 58q-16-4-24 6q14-2 24-6zm0 0q14-8 24 0q-14-2-24 0zm0 0q-4-12 6-18q-2 10-6 18z"/>'),
-  desert: art('#3a2c1e', '<circle cx="48" cy="32" r="13" fill="#f2c46b"/><path fill="#6b4c2c" d="M110 110V58h14l6-8h28l6 8h12v52z"/><path fill="#8a6338" d="M0 110V84q40-18 80-4t70 0 50-4v34z"/><path fill="#a47a46" d="M0 110v-12q50-14 100 0t100-2v14z"/>'),
-  highlands: art('#20302a', '<path fill="#33463c" d="M0 110V70l40-34 30 22 40-40 46 38 44-14v68z"/><path fill="#e8e4dc" opacity=".85" d="M102 26l8-8 10 10-8 2z"/><path fill="#3f5a42" d="M0 110V86q50-22 100-6t100-8v38z"/><path fill="#4e6e4c" d="M0 110v-12q60-12 120 0t80-4v16z"/>'),
-};
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -195,9 +174,7 @@ export function mountWorkspace(n0) {
   const hookUI = (ev, fn) => { patches.push(ui.on(ev, fn)); };
   const add = (parent, node, before) => { parent.insertBefore(node, before || null); added.push(node); return node; };
 
-  const start = ui.el('start'), sc = start.querySelector('.sc'), cards = ui.el('scards');
-  let projs = { registry: [], stored: [] }; const loadProjs = async () => { try { const r = await a.projects.list(); projs = { registry: r.registry, stored: r.stored }; } catch (e) { projs = { registry: [], stored: [] }; lastErr = 'Projects: ' + e.message; } if (tab === 'Projects') renderLauncher(); };
-  let tab = 'Create', selected = 'third', hasSave = false, opened = !ui.startOpen, workspace = 'World', selectedEntity = null, lastErr = '', wasBusy = false;
+  let opened = !ui.startOpen, workspace = 'World', selectedEntity = null, lastErr = '', wasBusy = false;
   // "unsaved" = commands run since the scene was started, loaded or exported. The autosave slot is overwritten when a new scene starts, so that is when we ask.
   const sig = () => a.core.hist.length + ':' + a.core.ptr;
   let clean = sig();
@@ -234,18 +211,19 @@ export function mountWorkspace(n0) {
   async function go(choice) {
     if (busy()) { ui.toast('South Africa is still loading. Try again in a moment.'); return; }
     lastErr = '';
+    if (choice === 'import') { if (a.files) a.files.openFile(); else picker.click(); return; }
     if (choice === 'world') { if (a.geo.active) { ui.hideStart(); return; } ui.hideStart(); a.start('world'); return; }
     if (choice === 'first-light') { ui.hideStart(); await a.start(choice); return; }
     if (choice === 'continue' && !a.core.hasSave()) { ui.toast('There is no autosaved scene yet'); return; }
     if (opened && !a.geo?.active && !(await okToReplace(choice === 'continue' ? 'Continuing the autosave' : 'A new scene'))) return;
-    if (choice.startsWith('project:')) { const r = await a.projects.open(choice.slice(8)); if (!r.ok) { lastErr = r.msg; ui.toast(r.msg); renderLauncher(); } return; }
+    if (choice.startsWith('project:')) { const r = await a.projects.open(choice.slice(8)); if (!r.ok) { lastErr = r.msg; ui.toast(r.msg); } return; }
     ui.hideStart(); await a.start(choice);
   }
   // ---- import: parse and validate first, change nothing until the file is known good ----
   const picker = add(root, Object.assign(el('input'), { type: 'file', accept: '.n0scene,.n0world,.n0project,.json', hidden: true }));
   on(picker, 'change', async () => { const f = picker.files[0]; picker.value = ''; if (f) await importFile(f); });
   async function importFile(f) {
-    if (/\.n0project$/i.test(f.name)) { try { const r = await a.projects.importFile(f); ui.toast(r.msg); if (ui.startOpen) loadProjs(); } catch (e) { lastErr = e.message || String(e); ui.toast(lastErr); if (ui.startOpen) renderLauncher(); } return; }
+    if (/\.n0project$/i.test(f.name)) { try { const r = await a.projects.importFile(f); ui.toast(r.msg); n0.xmb && n0.xmb.refresh(); } catch (e) { lastErr = e.message || String(e); ui.toast(lastErr); } return; }
     if (busy()) { ui.toast('South Africa is still loading. Try again in a moment.'); return; }
     let j;
     try { j = JSON.parse(await f.text()); } catch (e) { ui.toast('Could not read ' + f.name + ': it is not valid JSON. Nothing was changed.'); return; }
@@ -259,58 +237,6 @@ export function mountWorkspace(n0) {
   patch(a, 'importScene', () => f => importFile(f));          // the guide's Import button gets the same checks
   ui.el('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
   patch(a, 'exportScene', base => async () => { const r = await base(); clean = sig(); return r; });
-
-  // A small generated picture per starter project (seeded from its id): sky, sun or moon, ridges, so cards are recognisable at a glance.
-  const projThumb = p => {
-    let h = 2166136261; for (const c of String(p.id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const r = n => { h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13; return ((h >>> 0) % n); };
-    const hue = r(360), night = r(3) === 0, sky = `hsl(${hue} ${night ? 30 : 45}% ${night ? 14 : 62}%)`, sky2 = `hsl(${(hue + 30) % 360} ${night ? 35 : 55}% ${night ? 26 : 78}%)`;
-    const ridge = (y, l, a) => { let d = `M0 ${y}`; for (let x = 0; x <= 96; x += 12) d += ` L${x} ${y - r(a)}`; return `<path d="${d} L96 64 L0 64Z" fill="hsl(${hue} 25% ${l}%)"/>`; };
-    const id = 'pt' + (h >>> 0).toString(36);
-    return `<svg class="ws-thumb" viewBox="0 0 96 64" width="96" height="64" role="img" aria-label="${esc(p.name)} preview"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky}"/><stop offset="1" stop-color="${sky2}"/></linearGradient></defs><rect width="96" height="64" fill="url(#${id})"/><circle cx="${14 + r(68)}" cy="${12 + r(14)}" r="${5 + r(4)}" fill="${night ? '#e8e4d4' : '#fff6d8'}" opacity=".9"/>${ridge(44, night ? 12 : 38, 14)}${ridge(54, night ? 8 : 26, 9)}</svg>`;
-  };
-  // ---- launcher ----
-  hookUI('before:showStart', save => { hasSave = !!save; tab = 'Create'; selected = 'blank'; a.projects.starters().then(l => { if (l.length) { templates = l.map(x => [x.id, x.name, x.icon, x.about, x.meta, x.status, x.project ? 'project:' + x.project : null]); if (ui.startOpen && tab === 'Create') renderLauncher(); } }); });
-  hookUI('after:showStart', () => { root.dataset.launcher = 'open'; renderLauncher(); cards.querySelector('.chosen')?.focus(); });
-  hookUI('after:hideStart', () => { opened = true; root.dataset.launcher = 'closed'; });
-  function renderLauncher() {
-    sc.classList.add('ws-launch'); sc.querySelector('.sb')?.setAttribute('hidden', ''); sc.querySelector('.ss')?.setAttribute('hidden', ''); cards.className = 'ws-launch-body';
-    const loading = busy(), inWorld = !!a.geo?.active;
-    const rows = tab === 'Create' ? templates : tab === 'Examples' ? examples : tab === 'Labs' ? labs : [];
-    const pick = rows.find(x => x[0] === selected) || rows[0]; if (pick) selected = pick[0];
-    const label = { Create: 'PROJECT TEMPLATES', Projects: 'LOCAL SCENES', Examples: 'REFERENCE WORLDS', Labs: 'ENGINE VALIDATION' }[tab];
-    const note = loading ? 'South Africa is loading. Projects are locked until it finishes.' : lastErr ? lastErr : tab === 'Projects' ? 'Project management is a future engine capability.' : pick?.[6] ? pick[6].startsWith('project:') ? 'Opens the ' + pick[6].slice(8) + ' project.' : 'Uses the existing Core runtime.' : 'This entry is reserved for future implementation.';
-    cards.innerHTML = `<header class="ws-launch-top"><div class="ws-wordmark">n0ise <span>/ CORE</span></div><div class="ws-launch-right"><a class="ws-quiet" href="character.html" style="display:inline-grid;place-items:center;text-decoration:none;min-height:44px">Character</a><a class="ws-quiet" href="studio.html" style="display:inline-grid;place-items:center;text-decoration:none;min-height:44px" title="Sigil, Material, Build, Sculpt, Photo to 3D and the model viewer">More 3D tools</a>${inWorld ? `<button data-leave class="ws-quiet" ${loading ? 'disabled' : ''}>Return to local scene</button>` : ''}</div></header>
-<nav class="ws-tabs" aria-label="Project sections">${[['Create', 'New world'], ['Projects', 'Load'], ['Examples', 'Examples'], ['Labs', 'Labs']].map(([t, n], k) => `<button data-tab="${t}" aria-pressed="${tab === t}"><i>0${k + 1}</i>${n}</button>`).join('')}${opened ? `<button data-return class="ws-tab-resume">Resume</button>` : ''}</nav>
-${tab === 'Create' ? '' : `<div class="ws-section-label"><span>${label}</span><span>${rows.length ? String(rows.length).padStart(2, '0') + ' ENTRIES' : 'CURRENT STORAGE'}</span></div>`}
-${tab === 'Projects' ? `<div class="ws-projects">
-<div class="ws-project-item">${ico('folder', 28)}<div><b>${hasSave ? 'Last autosaved scene' : 'No autosaved scene yet'}</b><p>Autosave keeps the scene you were editing. Large scenes go to IndexedDB, so the 5 MB limit does not apply.</p></div><button data-launch="continue" class="ws-secondary" ${hasSave && !loading ? '' : 'disabled'}>Continue</button></div>
-${projs.stored.map(p => `<div class="ws-project-item">${ico('box', 28)}<div><b>${esc(p.name)}</b><p>Saved project · ${p.scenes} scene${p.scenes === 1 ? '' : 's'} · ${esc(p.template)}</p></div><span class="ws-row-actions"><button class="ws-secondary" data-proj="open" data-id="${esc(p.id)}">Open</button><button class="ws-secondary" data-proj="export" data-id="${esc(p.id)}">Export</button><button class="ws-secondary" data-proj="delete" data-id="${esc(p.id)}">Delete</button></span></div>`).join('')}
-<div class="ws-project-item">${ico('layers', 28)}<div><b>Save, import, publish</b><p>Save this scene as a project, import a .n0project or .n0scene, or export the scene as one HTML game that runs offline.</p></div><span class="ws-row-actions"><button class="ws-secondary" data-proj="save" ${loading || !a.entities ? 'disabled' : ''}>Save current</button><button class="ws-secondary" data-launch="import" ${loading ? 'disabled' : ''}>Import</button><button class="ws-secondary" data-proj="player" ${loading ? 'disabled' : ''}>Export player</button></span></div>
-<div class="ws-section-label"><span>SEED PROJECTS</span><span>${String(projs.registry.length).padStart(2, '0')} ENTRIES</span></div>
-${projs.registry.map(p => `<div class="ws-project-item">${projThumb(p)}<div><b>${esc(p.name)} <small class="ws-badge">${esc(p.status)}</small></b><p>${esc(p.about)} · ${esc(p.template)} · ${esc(p.systems.join(', '))}</p></div><span class="ws-row-actions"><button class="ws-secondary" data-proj="open" data-id="${esc(p.id)}" ${loading ? 'disabled' : ''}>Open</button></span></div>`).join('')}</div>`
-        : `${tab === 'Create' ? `<div class="ws-section-label"><span>CHOOSE A WORLD</span><span>READY TO PLAY</span></div><div class="ws-biomes">${[['city', 'City', 'Streets, towers, cars'], ['island', 'Island', 'Beach, palms, pier'], ['desert', 'Desert', 'Dunes and mesas'], ['highlands', 'Highlands', 'Hills and peaks']].map(([id, n, d]) => `<button class="ws-biome n0-b-${id}" data-launch="biome:${id}" ${loading ? 'disabled' : ''}>${BIOME_ART[id]}<b>${n}</b><small>${d}</small></button>`).join('')}</div><div class="ws-section-label"><span>TEMPLATES</span><span></span></div>` : ''}<div class="ws-template-grid">${rows.map(r => `<button class="ws-template ${selected === r[0] ? 'chosen' : ''}" data-template="${r[0]}" aria-pressed="${selected === r[0]}"><div class="ws-template-top"><span class="ws-template-icon">${ico(r[2], 26)}</span><span class="ws-template-status ${r[6] ? 'available' : ''}">${r[5]}</span></div><b>${r[1]}</b><p>${r[3]}</p><div class="ws-template-meta">${r[4]}${selected === r[0] ? ico('check', 16) : ''}</div></button>`).join('')}</div>`}
-<footer class="ws-launch-foot"><div class="ws-selection"><span>${tab === 'Projects' ? 'PROJECT STORAGE' : 'SELECTED ' + (tab === 'Create' ? 'TEMPLATE' : 'WORLD')}</span><b>${tab === 'Projects' ? 'Local autosave and scene files' : pick?.[1] || ''}</b><small role="status">${esc(note)}</small></div>${tab !== 'Projects' ? `<button class="ws-primary" data-launch="${pick?.[6] || ''}" ${pick?.[6] && !loading ? '' : 'disabled'}>${pick?.[6] ? (tab === 'Create' ? 'Create scene' : 'Open environment') : 'Not implemented'} ${ico('arrow', 18)}</button>` : ''}</footer>
-<div class="ws-launch-bottom"><span>N0ISE CORE</span><span>WEBGL 2 · RAPIER PHYSICS</span></div>`;
-  }
-  const projAction = async (k, id) => {
-    try {
-      const r = k === 'open' ? await a.projects.open(id) : k === 'save' ? await a.projects.save(prompt('Project name', a.name) || a.name) : k === 'export' ? await a.projects.exportZip(id) : k === 'delete' ? (confirm('Delete this saved project?') ? await a.projects.remove(id) : { ok: true }) : k === 'player' ? await a.projects.exportPlayer({ scene: await a.core.serialize() }) : { ok: false, msg: 'Unknown action' };
-      if (r.msg) ui.toast(r.msg); if (!r.ok) lastErr = r.msg; else lastErr = '';
-    } catch (e) { lastErr = e.message || String(e); ui.toast(lastErr); }
-    loadProjs();
-  };
-  on(cards, 'click', e => {
-    const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.proj) { projAction(b.dataset.proj, b.dataset.id); return; }
-    if (b.dataset.tab) { tab = b.dataset.tab; if (tab === 'Projects') loadProjs(); selected = tab === 'Create' ? 'third' : tab === 'Examples' ? 'coast' : tab === 'Labs' ? 'blanklab' : ''; renderLauncher(); cards.querySelector(`[data-tab="${tab}"]`)?.focus(); }
-    else if (b.dataset.template) { selected = b.dataset.template; renderLauncher(); cards.querySelector(`[data-template="${selected}"]`)?.focus(); }
-    else if (b.hasAttribute('data-return')) ui.hideStart();
-    else if (b.hasAttribute('data-leave')) { a.geo.close(); renderLauncher(); }
-    else if (b.dataset.launch === 'import') picker.click();
-    else if (b.dataset.launch) go(b.dataset.launch);
-  });
-  on(window, 'keydown', e => { if (e.key === 'Escape' && ui.startOpen && opened && !dlg.classList.contains('on')) ui.hideStart(); });
-  if (ui.startOpen) { hasSave = !!a.core.hasSave(); renderLauncher(); }
 
   // ---- header ----
   const top = root.querySelector('.top'), brand = top.querySelector('.brand'), mode = ui.el('mode');
@@ -397,10 +323,16 @@ ${projs.registry.map(p => `<div class="ws-project-item">${projThumb(p)}<div><b>$
       case 'console': ui.toggleConsole(); break;
       case 'snap': a.snap(); break;
       case 'describe': ui.toggleConsole(true); ui.log(JSON.stringify(a.core.exec({ cmd: 'describe' }), null, 2), 'ok'); break;
-      case 'geo': ui.showStart(a.core.hasSave()); tab = 'Examples'; selected = 'world'; renderLauncher(); break;
+      case 'geo': ui.showStart(a.core.hasSave()); break;
     }
   });
   on(details, 'keydown', e => { if (e.target.matches('input')) e.stopPropagation(); });
+  // the editor's lists behave like the XMB lists: arrows move focus row to row with the same tick, Enter opens
+  const vlist = (host, sel) => on(host, 'keydown', e => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const rows = [...host.querySelectorAll(sel)].filter(b => !b.disabled), i = rows.indexOf(document.activeElement); if (i < 0) return;
+    e.preventDefault(); e.stopPropagation(); const t = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; if (t !== rows[i]) { t.focus(); try { window.n0iseSound && window.n0iseSound.play('tick'); } catch (err) { /* sound is optional */ } }
+  });
+  vlist(sidebar, 'nav button, .ws-side-bottom button'); vlist(details, '.ws-entity-list button');
 
   // ---- live status (real telemetry only; unavailable values show a dash) ----
   function updateMetrics() {
@@ -409,7 +341,7 @@ ${projs.registry.map(p => `<div class="ws-project-item">${projThumb(p)}<div><b>$
     set('ws-fps', t.fps == null ? 'FPS —' : `${Math.round(t.fps)} FPS`); set('ws-phys', `PHYSICS ${String(t.physics || '—').toUpperCase()}`); set('ws-scene', a.name || 'Core'); set('ws-runtime', a.geo?.loading ? 'LOADING WORLD' : a.geo?.active ? 'GEO WORLD' : 'CORE RUNTIME');
     const m = document.getElementById('ws-metrics');
     if (m) m.innerHTML = [['Frame rate', t.fps], ['Frame time', t.frameMs == null ? null : t.frameMs + ' ms'], ['Draw calls', t.calls], ['Triangles', t.triangles], ['Physics bodies', t.bodies], ['Entities', t.entities], ['Loaded assets', t.assets], ['Heap', t.heapMB == null ? null : t.heapMB + ' MB']].map(([k, v]) => `<div><span>${k}</span><b>${v == null ? '—' : esc(v)}</b></div>`).join('');
-    const b = busy(); if (b !== wasBusy) { wasBusy = b; if (ui.startOpen) renderLauncher(); }
+    wasBusy = busy();
   }
   // keep the hierarchy honest after undo, redo, placement and imports (not while the user is typing in it)
   const onCore = () => { if (workspace === 'Scene' && !details.contains(document.activeElement)) renderDetails(); };
@@ -421,8 +353,7 @@ ${projs.registry.map(p => `<div class="ws-project-item">${projThumb(p)}<div><b>$
     clearInterval(timer); a.core.listeners.delete(onCore); ac.abort(); if (dlgDone) dlgDone(false);
     patches.reverse().forEach(f => f()); added.forEach(n => n.remove()); brandKids.forEach(n => n.remove()); dockHead?.remove(); brand.classList.remove('ws-brand', 'ws-brand');
     const m = mode.querySelector('[data-m=explore]'); if (m) m.textContent = modeText[0] || 'Explore'; const e2 = mode.querySelector('[data-m=edit]'); if (e2) e2.textContent = modeText[1] || 'Edit';
-    sc.classList.remove('ws-launch'); sc.querySelectorAll('[hidden]').forEach(n => n.removeAttribute('hidden'));
-    delete root.dataset.workspace; delete root.dataset.launcher; delete n0.workspace;
+    delete root.dataset.workspace; delete n0.workspace;
   }
   return (n0.workspace = { dispose, selectWorkspace: setWorkspace, openLauncher: () => ui.showStart(a.core.hasSave()), get workspace() { return workspace; }, get dirty() { return dirty(); }, markClean: () => { clean = sig(); }, launch: go, importFile });
 }

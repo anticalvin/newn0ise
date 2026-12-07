@@ -348,4 +348,4 @@ function mount(){D.body.append(ring,tip,scrim,sw,pal,keysOv,padOv,setOv);launche
     if(D.readyState==='complete')lift();else addEventListener('load',lift,{once:true});setTimeout(()=>{if(!R.dataset.veilHeld)veil.done();},12000);}}
 if(D.body)mount();else addEventListener('DOMContentLoaded',mount,{once:true});
 
-window.n0ui={panel,install,canInstall,toast,icon,ICONS,PAGES,here,register,palette,switcher,shortcuts,padmap,settings,veil,empty,stagger,prefs};
+window.n0ui={setPref:(k,v)=>{prefs[k]=v;savePrefs();},panel,install,canInstall,toast,icon,ICONS,PAGES,here,register,palette,switcher,shortcuts,padmap,settings,veil,empty,stagger,prefs};

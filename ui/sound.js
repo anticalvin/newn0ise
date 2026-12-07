@@ -60,12 +60,22 @@ const CUES = {
   success: t => { tone(t, 660, .1, .14); tone(t + .07, 830, .1, .14); tone(t + .14, 1240, .2, .14); },
   error:   t => { tone(t, 300, .11, .17, 250); tone(t + .1, 250, .16, .17, 200); },
   capture: t => { air(t, .05, .2, 3000, 1800); tone(t, 220, .06, .12, 120); },
-  export:  t => { tone(t, 520, .08, .12); tone(t + .06, 780, .08, .12); tone(t + .12, 1040, .18, .13); }
+  export:  t => { tone(t, 520, .08, .12); tone(t + .06, 780, .08, .12); tone(t + .12, 1040, .18, .13); },
+  /* XMB set: all synthesised here, no audio files */
+  tick:    t => { tone(t, 1500, .03, .07); tone(t + .004, 2250, .02, .03); },
+  tock:    t => { tone(t, 470, .09, .15, 330); tone(t, 940, .05, .05); },
+  chime:   t => { tone(t, 880, .22, .12); tone(t + .07, 1175, .26, .12); tone(t + .14, 1760, .5, .11); tone(t + .14, 2637, .35, .03); },
+  swell:   t => { air(t, 1.9, .12, 180, 3200); [220, 330, 440, 660].forEach((f, i) => { const g = ctx.createGain(), o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * (1 + i * .0008); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.045, t + 1.3); g.gain.exponentialRampToValueAtTime(.0001, t + 2.6); o.connect(g); g.connect(master); o.start(t); o.stop(t + 2.7); }); tone(t + 1.35, 1318, 1, .08); tone(t + 1.42, 1976, 1.1, .05); }
 };
-const GAP = { nav: 70, focus: 90, toggle: 80 };
+const GAP = { nav: 70, focus: 90, toggle: 80, tick: 45, tock: 70 };
+/* XMB: global volume and mute (one place), plus the quiet ambient bed. The shell sets html[data-xmb] while it is open and plays its own cues, so the generic arrow / Escape / pad cues stand down. */
+const XK = 'n0.sound.x'; let X = { vol: 1, mute: false, music: false };
+try { X = { ...X, ...JSON.parse(localStorage.getItem(XK) || '{}') }; } catch (_) { /* default */ }
+const saveX = () => { try { localStorage.setItem(XK, JSON.stringify(X)); } catch (_) { /* private mode */ } };
+const xmbOpen = () => document.documentElement.dataset.xmb === 'open';
 
 function play(name) {
-  const lv = LEVELS[level][1];
+  const lv = X.mute ? 0 : LEVELS[level][1] * X.vol;
   if (!lv || !CUES[name]) return;
   const now = performance.now();
   if (now - lastAny < 40 || now - (lastCue[name] || 0) < (GAP[name] || 120)) return;
@@ -102,6 +112,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   lastKeyT = performance.now(); modality = 'key';
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+  if (xmbOpen()) return;
   if (e.key === 'Escape') play('back');
   else if (/^Arrow/.test(e.key) && !/^(range)$/.test(e.target.type || '')) play('nav');
 }, true);
@@ -116,6 +127,7 @@ let padOn = false, prev = {};
 function poll() {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
   if (!pads.length) { padOn = false; return; }
+  if (xmbOpen()) { prev = {}; requestAnimationFrame(poll); return; }
   const p = pads[0], d = i => !!(p.buttons[i] && p.buttons[i].pressed);
   const st = { up: d(12) || p.axes[1] < -.6, down: d(13) || p.axes[1] > .6, left: d(14) || p.axes[0] < -.6, right: d(15) || p.axes[0] > .6, a: d(0), b: d(1) };
   const edge = k => st[k] && !prev[k];
@@ -165,4 +177,30 @@ function button() {
 }
 if (document.body) button(); else addEventListener('DOMContentLoaded', button);
 
-window.n0iseSound = { play, setLevel: n => setLevel(typeof n === 'string' ? LEVELS.findIndex(l => l[0] === n) : n), get level() { return LEVELS[level][0]; } };
+/* ambient bed: a slow four-chord pad (detuned sines through a low-pass) with an occasional soft bell. Quiet by design; off until the user turns it on. */
+let bed = null;
+const CHORDS = [[196, 247, 294, 392], [174.6, 220, 262, 349], [164.8, 207.7, 247, 330], [185, 233, 277, 370]];
+function bedChord(i) {
+  if (!bed) return; const a = audio(); if (!a) return; const t = a.currentTime + .05, len = 9;
+  CHORDS[i % CHORDS.length].forEach((f, k) => [-1, 1].forEach(d => {
+    const o = a.createOscillator(), g = a.createGain(); o.type = k % 2 ? 'triangle' : 'sine'; o.frequency.value = f * (1 + d * .0015); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.018, t + 3.5); g.gain.linearRampToValueAtTime(0, t + len + 1.5);
+    o.connect(g); g.connect(bed.out); o.start(t); o.stop(t + len + 1.6);
+  }));
+  if (Math.random() < .6) { const f = CHORDS[i % 4][2] * 4, o = a.createOscillator(), g = a.createGain(), at = t + 2 + Math.random() * 4; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.012, at + .01); g.gain.exponentialRampToValueAtTime(.0001, at + 2.4); o.connect(g); g.connect(bed.out); o.start(at); o.stop(at + 2.5); }
+  bed.timer = setTimeout(() => bedChord(i + 1), len * 1000);
+}
+function ambient(on) {
+  X.music = !!on; saveX();
+  if (!on) { if (bed) { const b = bed; bed = null; clearTimeout(b.timer); try { b.out.gain.setTargetAtTime(0, ctx.currentTime, .4); setTimeout(() => b.out.disconnect(), 1800); } catch (_) { /* already closed */ } } return; }
+  if (bed || X.mute || !LEVELS[level][1]) return; const a = audio(); if (!a) return;
+  const out = a.createGain(), lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; out.gain.value = 0; out.connect(lp); lp.connect(master);
+  out.gain.setTargetAtTime(1, a.currentTime, 1.5); bed = { out, timer: 0 }; bedChord(0);
+}
+/* the bed follows mute and volume: it needs a user gesture to start, so a remembered "on" starts on the first pointer or key press */
+function musicSync() { if (X.music && !X.mute && !bed) ambient(true); else if ((X.mute || !X.music) && bed) { const m = X.music; ambient(false); X.music = m; saveX(); } }
+addEventListener('pointerdown', () => { if (X.music && !bed) musicSync(); }, { capture: true, once: false });
+
+window.n0iseSound = {
+  ambient, music: () => X.music, get volume() { return X.vol; }, get muted() { return X.mute; },
+  setVolume: v => { X.vol = Math.max(0, Math.min(1, +v || 0)); saveX(); if (ctx && master) master.gain.setTargetAtTime(.55 * LEVELS[level][1] * X.vol, ctx.currentTime, .02); },
+  setMute: m => { X.mute = !!m; if (!m && !LEVELS[level][1]) setLevel(1); saveX(); musicSync(); }, play, setLevel: n => setLevel(typeof n === 'string' ? LEVELS.findIndex(l => l[0] === n) : n), get level() { return LEVELS[level][0]; } };

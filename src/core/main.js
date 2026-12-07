@@ -35,6 +35,8 @@ import { Hud } from './hud.js';
 import { TUNE } from './tune.js';
 import { initLab, flatArena } from './lab.js';
 import { UI, mountWorkspace } from './ui.js';
+import { mountXmb } from './xmb/shell.js';
+import { createFiles } from './files.js';
 import { clamp } from './util.js';
 import { connectBridge } from './api.js';
 import { Entities } from './entities.js';
@@ -373,9 +375,9 @@ function frame(now) {
   const fx0 = -Math.sin(c.yaw), fz0 = -Math.cos(c.yaw), rx0 = Math.cos(c.yaw), rz0 = -Math.sin(c.yaw);
   const explore = app.mode === 'explore', startOpen = ui.modalOpen();
   if (!explore && !startOpen) { const k = Math.max(3, c.dist) * 0.6 * dt * (input.keys.has('shift') ? 3 : 1), mvx = fx0 * inp.mz + rx0 * inp.mx, mvz = fz0 * inp.mz + rz0 * inp.mx, L = app.panLim(), up = (input.keys.has(' ') ? 1 : 0) - (input.keys.has('c') ? 1 : 0); c.target.x = clamp(c.target.x + mvx * k, -L, L); c.target.z = clamp(c.target.z + mvz * k, -L, L); if (up) c.target.y = clamp(c.target.y + up * k, -10, 300); }
-  // slow-mo eases back to real time; the simulation then runs on fixed 60 Hz steps and rendering interpolates between the last two
+  // slow-mo eases back to real time (and the XMB overlay freezes the simulation: sdt is 0 while it is open); the simulation then runs on fixed 60 Hz steps and rendering interpolates between the last two
   const nowMs = performance.now(), slowOn = nowMs < app.slow.until; tsc += ((slowOn ? app.slow.s : 1) - tsc) * Math.min(1, dt * (slowOn ? 20 : 6));
-  const sdt = dt * tsc * TUNE.timeScale; physAcc = Math.min(0.12, physAcc + sdt); let n = 0;
+  const sdt = ui.xmbPause ? 0 : dt * tsc * TUNE.timeScale; physAcc = Math.min(0.12, physAcc + sdt); let n = 0;
   while (physAcc >= FIX && n++ < 6) { fixedStep(inp, startOpen); physAcc -= FIX; }
   if (n >= 6) physAcc = 0;
   phys.syncTerrain(app.stroking);
@@ -410,4 +412,5 @@ function frame(now) {
 requestAnimationFrame(frame);
 window.n0 = { mods: { THREE, GLTFExporter, GLTFLoader }, app, core, geo: app.geo, telemetry: () => tele.read(), run: l => core.run(l), exec: c => core.exec(c), get fps() { return app.fps; }, get pr() { return app.pr; } };
 mountWorkspace(window.n0);
+app.files = createFiles(app); mountXmb(window.n0); app.files.boot();   // the XMB shell replaces the old start sheet; files.js is the file system (open, save, drop, recover)
 window.Core = { exec: c => core.exec(c), describe: () => core.exec({ cmd: 'describe' }), state: () => core.exec({ cmd: 'state' }) };

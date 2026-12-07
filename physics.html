@@ -6,10 +6,7 @@
 <meta name="theme-color" content="#0d0c0b">
 <title>n0ise Core: physics test</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css"><link rel="stylesheet" href="ui/core.css">
-<link rel="stylesheet" href="ui/core-live.css">
-<link rel="stylesheet" href="ui/core-workspace.css">
-<link rel="stylesheet" href="src/core/first-light/first-light.css">
+<link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css"><link rel="stylesheet" href="ui/core-xmb.css">
 <script src="touch-guard.js"></script><style>#n-launch{bottom:calc(84px + env(safe-area-inset-bottom))}</style></head>
 <body>
 <canvas id="c" tabindex="0" aria-label="n0ise Core world"></canvas>
@@ -21,7 +18,7 @@
 if(!ok){document.addEventListener('DOMContentLoaded',function(){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#ede8df;background:#0d0c0b;font:15px system-ui">This browser can’t start WebGL 2, which Core needs. Try a recent Safari, Chrome or Firefox.</p>');});window.__noGL=true;}})();
 </script>
 <script>/* standalone physics test page: opens the Core engine straight into the model yard */if(!/[?&]start=/.test(location.search))history.replaceState(null,"",location.pathname+"?start=physics"+location.hash);</script>
-<script type="module" src="assets/core.js?v=1d53f749"></script>
+<script type="module" src="assets/core.js?v=e8baddf3"></script>
 <script type="module" src="ui/kit.js"></script>
 </body>
 </html>
