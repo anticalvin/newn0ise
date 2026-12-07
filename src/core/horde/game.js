@@ -102,6 +102,7 @@ export class HordeGame {
   setInput(i) { this.inp = i; }
   // one rendered frame: poll input once, apply look, run fixed ticks
   frame(dt) {
+    if (this.manual) return;   // tests step the simulation by hand
     const inp = this.input ? this.input.poll(dt) : this.inp; this.inp = inp; if (this.state === 'play' && !this.paused && this.P.alive) { this.look(inp.look.x, inp.look.y); } this.lookDelta = { x: inp.look.x, y: inp.look.y };
     if (inp.pressed.pause) this.togglePause(); let rem = Math.min(dt, 0.1), first = true; while (rem > 1e-6) { const h = Math.min(rem, 1 / 60); this.tick(h, first); first = false; rem -= h; }
   }
