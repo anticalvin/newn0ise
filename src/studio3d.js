@@ -60,6 +60,7 @@ import {createWorldEditor} from './world-editor.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createN0} from './studio-adapter.js';
 import {createSceneKit} from './scenekit.js';
+import {createMapSheet} from './geomap-ui.js';
 import {startLaunch3D} from './launch3d.js';
 const N0=createN0();
 
@@ -2941,6 +2942,7 @@ worldEd.build(paneEls.world);
 PT=window.__play=createPlayTools({THREE,S,walk,camera,controls,toast,bump,hap:window.hap,playerObj:()=>S.objs.find(x=>x.meta&&x.meta.player)||null,frameObj,ensurePlayer,selectObj,markDirty:()=>{try{markDirty();}catch(e){}}});
 PT.section(paneEls.world,el,btn,sec);
 {const r=el('div','chips');r.append(btn('Go to character','',()=>PT.goToCharacter()),btn('Save checkpoint','',()=>PT.add()));sec(paneEls.scene,'Character').appendChild(r);}window.__useAsCharacter=useAsCharacter;window.__addMannequin=addMannequin;PT.useAsCharacter=useAsCharacter;
+{const MAP=createMapSheet({THREE,registerObject,removeObj,selectObj,S,toast,frameBox:b=>{const c=b.getCenter(new THREE.Vector3()),d=Math.max(1,b.getSize(new THREE.Vector3()).length()*.9),dir=new THREE.Vector3(.55,.65,.85).normalize();controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,d);camera.near=Math.max(.05,d/400);camera.far=d*12;controls.maxDistance=Math.max(60,d*2.5);camera.updateProjectionMatrix();controls.update();bump();}});window.__map=MAP;const r=el('div','chips');r.append(btn('Open map','pri',()=>MAP.open()));const m=sec(paneEls.scene,'Map','a real place from open data');m.appendChild(r);m.appendChild(el('div','note','Terrain, buildings, roads, water and green areas as objects. Then open it in Core.'));}
 /* ---- .n0world: AI-writable worlds. Validate, repair, report, build; everything stays editable and exports back. ---- */
 if(WORLD_ON)NW=createWorldBuilder({THREE,S,world,api,addGroup,removeObj,objById,walk,toast,bump,renderObjList:()=>renderObjList&&renderObjList(),refreshInspector,selectObj,PRIMS,camera,controls,
   frameAll,setShadowFlags,
