@@ -87,7 +87,7 @@ const tp=document.querySelector('.tune');if(!tp)return 'no tune panel';const was
 
 t('living: Tune values act immediately and the Labs entry exists','/core.html',`async()=>{${H}
 const TUNE=a.tune;const keep=TUNE.walk;TUNE.walk=1.2;P.respawn(0,0,0);mv(0,1,false);step(120);const slow=P.speed;TUNE.walk=keep;if(slow>1.5)return 'TUNE.walk ignored: '+slow;
-document.querySelector('[data-tab="Labs"]').click();if(![...document.querySelectorAll('.ws-template')].some(b=>/Combat lab/.test(b.textContent)))return 'no Combat lab entry';return true}`);
+if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}if(!n0.xmb.state.cats.find(c=>c.id==='create').items.some(i=>/Combat lab/.test(i.label)))return 'no Combat lab entry';return true}`);
 
 t('living: lab never overwrites the autosave and leaving it restores the scene','/core.html?start=island',`async()=>{${H}
 a.core.noSave=false;await a.core.autosave();const before=localStorage.getItem('n0ise.core.scene');if(!before)return 'no baseline save';

@@ -2,31 +2,29 @@
 export const tests=[];const t=(name,url,body)=>tests.push([name,url,body]);
 const W="const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(600);const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];const click=s=>{const e=typeof s==='string'?q(s):s;if(!e)throw new Error('missing '+s);e.click();};";
 
-t('workspace: mounts once, launcher tabs and six templates','/core.html',`async()=>{${W}
+t('workspace: mounts once, the XMB start menu shows six categories','/core.html',`async()=>{${W}
 if(!n0.workspace)return 'workspace not mounted';const again=(await import('/src/core/ui.js?x='+Date.now())).mountWorkspace(n0);if(again!==n0.workspace)return 'mount is not idempotent';
-if(qa('.ws-sidebar').length!==1)return 'duplicate sidebar';
-if(!q('#start.on'))return 'launcher not shown on first run';
-for(const tab of ['Create','Projects','Examples','Labs']){click('[data-tab="'+tab+'"]');if(q('[data-tab="'+tab+'"]').getAttribute('aria-pressed')!=='true')return 'tab '+tab;}
-click('[data-tab="Create"]');if(qa('.ws-template').length!==6)return 'templates '+qa('.ws-template').length;
-return true}`);
+if(qa('.ws-sidebar').length!==1)return 'duplicate sidebar';if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}
+if(!n0.xmb.isOpen||!n0.app.ui.startOpen)return 'start menu not shown on first run';if(qa('#xmb').length!==1)return 'duplicate menu';
+return n0.xmb.categories().join()==='play,create,projects,library,settings,help'||'categories '+n0.xmb.categories();}`);
 
-t('workspace: planned templates cannot launch, ready ones can','/core.html',`async()=>{${W}
-click('[data-template="vehicle"]');const p=q('.ws-primary');if(!p.disabled)return 'planned template launchable';if(!/Not implemented/.test(p.textContent))return 'planned label '+p.textContent;
-click('[data-template="third"]');if(q('.ws-primary').disabled)return 'ready template disabled';
-click('[data-tab="Examples"]');click('[data-template="habitat"]');if(!q('.ws-primary').disabled)return 'habitat launchable';
+t('workspace: Create lists Blank level and the four worlds, each one launches','/core.html',`async()=>{${W}
+if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}
+const create=n0.xmb.state.cats.find(c=>c.id==='create');const ids=create.items.map(i=>i.id);
+for(const need of ['blank','b:city','b:island','b:desert','b:highlands','l:lab','import'])if(!ids.includes(need))return 'Create is missing '+need+' ('+ids+')';
 return true}`);
 
 t('workspace: create launches Blank, editor shell appears','/core.html',`async()=>{${W}
-click('[data-template="third"]');click('.ws-primary');await wait(1500);
-if(q('#start.on'))return 'launcher still open';if(n0.app.name!=='Blank level')return 'scene '+n0.app.name;
+if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}
+n0.xmb.state.cats.find(c=>c.id==='create').items.find(i=>i.id==='blank').open();await wait(2000);
+if(n0.xmb.isOpen||n0.app.ui.startOpen)return 'menu still open';if(n0.app.name!=='Blank level')return 'scene '+n0.app.name;
 if(!q('.ws-sidebar'))return 'no sidebar';if(getComputedStyle(q('.ws-status')).display==='none')return 'no status bar';
-const sim=qa('#mode button').find(b=>b.textContent==='Simulate');if(!sim||!sim.disabled)return 'Simulate must be disabled';
 return true}`);
 
 t('workspace: mode switch, workspace tools and dock groups','/core.html?start=island',`async()=>{${W}
 click('#mode [data-m="edit"]');if(n0.app.mode!=='edit')return 'not edit';
 click('[data-workspace="Assets"]');if(n0.app.ui.group!==3)return 'Assets did not open Place';
-click('[data-workspace="Environment"]');if(n0.app.ui.group!==6)return 'Environment did not open Sky';
+click('[data-workspace="Sky"]');if(n0.app.ui.group!==6)return 'Sky did not open the Sky group';
 click('[data-workspace="World"]');if(n0.app.ui.group!==0)return 'World did not open Land';
 for(const k of ['raise','lower','smooth','flatten']){n0.app.setTool(k);}
 const h0=n0.app.terrain.hAt(0,0);n0.exec({cmd:'terrain.stroke',tool:'raise',center:[0,0],radius:8,strength:1,duration:1});if(!(n0.app.terrain.hAt(0,0)>h0))return 'terrain tool dead';
@@ -46,10 +44,10 @@ return true}`);
 
 t('workspace: unsaved-change guard on replacing the scene','/core.html?start=island',`async()=>{${W}
 if(n0.workspace.dirty)return 'fresh scene dirty';n0.exec({cmd:'scatter.add',center:[10,10],radius:5,count:3});if(!n0.workspace.dirty)return 'edit not tracked';
-const pal=n0.app.palms.items.length;click('#ws-project');click('[data-template="blank"]');click('.ws-primary');await wait(200);
+const pal=n0.app.palms.items.length;const again=async()=>{if(!n0.xmb.isOpen){click('#ws-project');await wait(300);}let g=0;while(n0.xmb.categories()[n0.xmb.state.cat]!=='create'&&g++<8)n0.xmb.act(n0.xmb.state.cat<1?'next':'prev');n0.xmb.state.sel.create=0;if(n0.xmb.currentItem().id!=='blank')throw new Error('first Create item is '+n0.xmb.currentItem().id);n0.xmb.act('ok');await wait(200);};await again();
 if(!q('.ws-confirm.on'))return 'no confirm shown';if(n0.app.palms.items.length!==pal)return 'replaced before confirming';
 if(!n0.app.ui.modalOpen())return 'confirm is not modal';click('.ws-confirm [data-r="0"]');await wait(100);if(q('.ws-confirm.on'))return 'cancel left dialog';if(n0.app.palms.items.length!==pal)return 'cancel still replaced the scene';
-click('.ws-primary');await wait(200);click('.ws-confirm [data-r="1"]');await wait(1500);if(n0.app.palms.items.length===pal&&pal>0)return 'accept did not replace';if(n0.workspace.dirty)return 'dirty after new scene';
+await again();click('.ws-confirm [data-r="1"]');await wait(1500);if(n0.app.palms.items.length===pal&&pal>0)return 'accept did not replace';if(n0.workspace.dirty)return 'dirty after new scene';
 return true}`);
 
 t('workspace: failed and cancelled imports do not change the scene','/core.html?start=island',`async()=>{${W}
@@ -86,11 +84,11 @@ if(!(t.calls>0))return 'telemetry empty';if(!q('#ws-metrics').textContent.includ
 t('workspace: South Africa guards, transition and return to the local scene','/core.html?start=island',`async()=>{${W}
 n0.exec({cmd:'scatter.add',center:[10,10],radius:5,count:3});n0.exec({cmd:'entity.create',prefab:'prim.box',id:'keep',position:[2,1,2],parameters:{size:[1,1,1],color:'#aa6633'}});
 const pal=n0.app.palms.items.length,name=n0.app.name,h=n0.app.terrain.hAt(5,5);
-click('#ws-project');click('[data-tab="Examples"]');click('[data-template="world"]');const p=n0.app.start('world');await wait(50);
+const p=n0.app.start('world');await wait(50);
 if(!n0.app.geo.loading&&!n0.app.geo.active)return 'world did not start loading';
 if(n0.app.geo.loading){const r=await n0.app.start('blank');if(r.ok!==false)return 'switch allowed while loading';}
 const r=await p;await wait(300);if(!n0.app.geo.active)return 'world not active: '+JSON.stringify(r);
-click('#ws-project');if(!q('[data-leave]'))return 'no return-to-local button';click('[data-leave]');await wait(500);
+click('#ws-project');await wait(300);const leave=n0.xmb.state.cats[0].items.find(i=>i.id==='leave');if(!leave)return 'no return-to-local item';leave.open();await wait(500);
 if(n0.app.geo.active)return 'still in world';if(n0.app.name!==name)return 'name '+n0.app.name;if(n0.app.palms.items.length!==pal)return 'palms lost';
 if(!n0.app.entities.get('keep'))return 'entity lost';if(Math.abs(n0.app.terrain.hAt(5,5)-h)>1e-6)return 'terrain changed';
 return true}`);

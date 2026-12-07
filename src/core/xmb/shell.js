@@ -175,6 +175,7 @@ export function mountXmb(n0) {
       cats.push({ id: 'play', label: 'Play', icon: 'play', items: [
         ...(scene ? [{ id: 'resume', label: 'Resume', icon: 'resume', desc: 'Back to ' + esc(a.name || 'your scene') + '.', open: () => close() }] : []),
         ...(a.core.hasSave() ? [{ id: 'continue', label: 'Continue', icon: 'recent', desc: 'Pick up your last autosaved scene.', open: launch('continue') }] : []),
+        ...(a.geo && a.geo.active ? [{ id: 'leave', label: 'Return to local scene', icon: 'back', desc: 'Leave South Africa and go back to the scene you were editing.', open: () => { a.geo.close(); render(true); } }] : []),
         ...slotItems('load'),
         ...EXAMPLES.map(([id, name, ic, d]) => ({ id: 'ex:' + id, label: name, icon: ic, desc: d, open: launch(id), ctx: [{ id: 'open', label: 'Open', icon: 'open', run: launch(id) }, { id: 'duplicate', label: 'Duplicate to Projects', icon: 'duplicate', hidden: ['world', 'first-light'].includes(id), run: async () => { await ws.launch(id); setTimeout(async () => { const r = await a.projects.save(name + ' copy'); ui.toast(r.msg); }, 2500); } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(name, [['Name', name], ['About', d]]) }] }))] });
       cats.push({ id: 'create', label: 'Create', icon: 'create', items: [
@@ -299,7 +300,7 @@ export function mountXmb(n0) {
     root.hidden = false; root.dataset.mode = mode; root.classList.remove('on'); S.layer = 'list'; closeCtx(true); dlgEl.hidden = true;
     if (!was) { S.cat = 0; }
     S.hasScene = S.hasScene || mode === 'pause'; applyPalette(); tickClock(); render(false); syncBackground(); refresh(true);
-    requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.add('on'); focusCur(); })); if (!was) snd(prefs.booted ? 'chime' : 'tick');
+    setTimeout(() => { if (S.open) { root.classList.add('on'); focusCur(); } }, 34); if (!was) snd(prefs.booted ? 'chime' : 'tick');
     if (a.session && a.session.pause) a.session.pause();
     try { a.ui.updHist(); } catch (e) { /* fine */ }
     startPad();
@@ -342,12 +343,13 @@ export function mountXmb(n0) {
       case 'pause': if (S.mode === 'menu' && !S.hasScene) snd('error'); else close(); break;
     }
   }
-  // keyboard
+  // keyboard. A sheet that closes itself on Escape (earlier listeners run first) must not also open the pause overlay: remember who was modal when the key arrived.
+  { const ca = ui.closeAll && ui.closeAll.bind(ui); if (ca) ui.closeAll = function () { const was = ui.modalOpen(); const r = ca(); if (was) S.closedAt = performance.now(); return r; }; }
   addEventListener('keydown', e => {
     const typing = e.target.matches && e.target.matches('input,textarea,select,[contenteditable]');
     if (S.layer === 'boot') { endBoot(); e.preventDefault(); return; }
     if (!S.open) {
-      if (e.key === 'Escape' && !typing && !document.pointerLockElement && !e.repeat && !(ui.modalOpen && ui.modalOpen())) { toggle(); e.preventDefault(); e.stopImmediatePropagation(); }
+      if (e.key === 'Escape' && !typing && !document.pointerLockElement && !e.repeat && !(performance.now() - (S.closedAt || -1e3) < 80)) { toggle(); e.preventDefault(); e.stopImmediatePropagation(); }
       return;
     }
     if (typing) { if (e.key === 'Escape' && S.layer === 'dlg') { act('back'); e.preventDefault(); } else if (e.key === 'Enter' && S.layer === 'dlg') { act('ok'); e.preventDefault(); } return; }
@@ -412,13 +414,13 @@ export function mountXmb(n0) {
   }
   function endBoot() {
     if (S.layer !== 'boot') return; clearTimeout(bootT); (S.bootTimers || []).forEach(clearTimeout); $('x-boot').hidden = true; S.layer = 'list'; prefs.booted = true; savePrefs();
-    if (S.bootOpened) { S.bootOpened = false; S.open = false; ui.xmbOpen = false; ui.root.classList.remove('xmb-open'); delete html.dataset.xmb; if (ui.startOpen) { S.mode = 'menu'; open('menu'); } else root.hidden = true; } else { render(false); focusCur(); }
+    if (S.bootOpened) { S.bootOpened = false; S.open = false; ui.xmbOpen = ui.xmbPause = false; ui.root.classList.remove('xmb-open'); delete html.dataset.xmb; if (ui.startOpen) { S.mode = 'menu'; open('menu'); } else root.hidden = true; } else { render(false); focusCur(); }
   }
 
   // ---------- hooks into the UI (no engine patches) ----------
   const offs = [];
   offs.push(ui.on('after:showStart', () => { if (S.layer === 'boot') { S.mode = 'menu'; return; } S.mode = 'menu'; S.open = false; open('menu'); }));
-  offs.push(ui.on('after:hideStart', () => { S.hasScene = true; if (S.open && S.mode === 'menu') { S.open = false; ui.xmbOpen = false; ui.root.classList.remove('xmb-open'); delete html.dataset.xmb; closeCtx(true); root.classList.remove('on'); wave.stop(); setTimeout(() => { if (!S.open) root.hidden = true; }, 420); } if (a.session && a.session.resume) a.session.resume(); }));
+  offs.push(ui.on('after:hideStart', () => { S.hasScene = true; if (S.open && S.mode === 'menu') { S.open = false; ui.xmbOpen = ui.xmbPause = false; ui.root.classList.remove('xmb-open'); delete html.dataset.xmb; closeCtx(true); root.classList.remove('on'); wave.stop(); setTimeout(() => { if (!S.open) root.hidden = true; }, 420); } if (a.session && a.session.resume) a.session.resume(); }));
   offs.push(ui.on('after:brand', () => { if (S.open) layout(); }));
   a.core.on(() => { if (S.open && S.layer === 'list' && S.mode === 'pause' && curCat() && curCat().id === 'edit') refreshSoon(); });
   new MutationObserver(() => { if (S.open) syncBackground(); }).observe(html, { attributes: true, attributeFilter: ['data-quality', 'data-motion'] });

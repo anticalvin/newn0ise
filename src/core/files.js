@@ -30,7 +30,7 @@ export function createFiles(app) {
   F.cacheThumb = (id, data) => { if (!data) return; F.thumbs.set(id, data); store.kvPut('thumb:' + id, data).catch(() => { }); };
   F.dropThumb = id => { F.thumbs.delete(id); store.kvDel('thumb:' + id).catch(() => { }); };
   // after a project opens, a render of its start scene becomes its picture (once, if it has none)
-  F.thumbSoon = id => { if (F.thumbs.has(id)) return; setTimeout(() => { if (F.thumbs.has(id) || (P().current && P().current.id !== id && !id)) return; const t = F.captureThumb(); if (t) { F.cacheThumb(id, t); xmb() && xmb().refresh(); } }, 3500); };
+  F.thumbSoon = id => { if (F.thumbs.has(id)) return; setTimeout(() => { if (F.thumbs.has(id)) return; const t = F.captureThumb(); if (t) { F.cacheThumb(id, t); xmb() && xmb().refresh(); } }, 3500); };
 
   // ---------- clean / dirty ----------
   F.markClean = () => { ls.set(CLEAN, String(Date.now())); ws() && ws().markClean(); store.kvDel('recover').catch(() => { }); };
