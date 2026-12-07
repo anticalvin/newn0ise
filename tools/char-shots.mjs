@@ -25,7 +25,7 @@ const VIEWS={ // [targetY as fraction of height or 'eye', distance(m) or 'fit', 
 };
 if(process.env.NEW){ /* the new pipeline: groomed hair cards, tone-fitted skin with layers, beard */
   Object.assign(LOOKS.male,{skinFit:1,skin:'#b98560',hair:{style:'g:texcrop',color:'#2b1b12'},beard:{style:'b:short',color:'#2b1b12'},skinx:{pigment:.6,veins:.5,bodyHair:.5,wrinkles:.1,lips:.4,blush:.15}});
-  Object.assign(LOOKS.female,{skinFit:1,skin:'#e3b896',hair:{style:'g:longlayer',color:'#5a3a24'},skinx:{pigment:.6,veins:.4,freckles:.5,freckleColor:'#9a5a35',lips:.6,blush:.3,makeup:{lip:'#b5555f',lipAmt:.5,liner:1,wing:1}}});}
+  Object.assign(LOOKS.female,{beard:{style:'none',color:'#000000'},skinFit:1,skin:'#e3b896',hair:{style:'g:longlayer',color:'#5a3a24'},skinx:{pigment:.6,veins:.4,freckles:.5,freckleColor:'#9a5a35',lips:.6,blush:.3,makeup:{lip:'#b5555f',lipAmt:.5,liner:1,wing:1}}});}
 const looks=looksArg.split(','),views=viewsArg.split(',');
 const srv=createServer(async(q,r)=>{try{const p=normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^(\.\.[/\\])+/,'');const f=join(root,p.endsWith('/')?p+'index.html':p);const b=await readFile(f);r.writeHead(200,{'content-type':MIME[extname(f)]||'application/octet-stream','cache-control':'no-store'});r.end(b);}catch(e){r.writeHead(404);r.end('nf');}});
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const base='http://127.0.0.1:'+srv.address().port;
