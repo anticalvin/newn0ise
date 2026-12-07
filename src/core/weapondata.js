@@ -6,3 +6,9 @@ export const WEAPON_STATS = {
   rifle:   { name: 'Rifle',   dmg: 14, rps: 9,    mag: 30, reserve: 120, reload: 1.8, auto: true,  pellets: 1, range: 200, spread: 0.01 },
   shotgun: { name: 'Shotgun', dmg: 10, rps: 1.2,  mag: 6,  reserve: 30,  reload: 2.0, auto: false, pellets: 8, range: 50,  spread: 0.05 },
 };
+// Added for Horde (src/core/horde): two more weapons in the same shape, kept in their own table so the three above, which guns.js and weapons.js iterate, are untouched.
+export const EXTRA_WEAPON_STATS = {
+  revolver: { name: 'Magnum', dmg: 62, rps: 2.4, mag: 6,  reserve: 36,  reload: 2.4, auto: false, pellets: 1, range: 160, spread: 0.003 },
+  smg:      { name: 'SMG',    dmg: 17, rps: 13,  mag: 32, reserve: 160, reload: 1.9, auto: true,  pellets: 1, range: 120, spread: 0.014 },
+};
+export const ALL_WEAPON_STATS = { ...WEAPON_STATS, ...EXTRA_WEAPON_STATS };
