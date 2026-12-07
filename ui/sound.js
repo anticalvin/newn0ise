@@ -130,6 +130,12 @@ addEventListener('gamepadconnected', startPad);
 if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) startPad();
 
 /* ---- the one control: Sound off / low / medium, remembered ---- */
+let repaint = () => {};
+function setLevel(n) {
+  level = Math.max(0, Math.min(2, n | 0));
+  try { localStorage.setItem(KEY, level); } catch (_) {}
+  repaint();
+}
 function button() {
   if (document.getElementById('n0iseSound')) return;
   const b = document.createElement('button');
@@ -141,17 +147,17 @@ function button() {
     b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>' +
       (level === 0 ? '<path d="m16 9 5 6M21 9l-5 6"/>' : level === 1 ? '<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>' : '<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18.2 7a7 7 0 0 1 0 10"/>') + '</svg>';
   };
-  b.addEventListener('click', () => {
-    level = (level + 1) % 3;
-    try { localStorage.setItem(KEY, level); } catch (_) {}
-    paint(); play('toggle');
-  });
-  paint();
+  b.addEventListener('click', () => { setLevel((level + 1) % 3); play('toggle'); });
+  paint(); repaint = paint;
   const host = document.querySelector('.header-end, .topright, .hr');
   if (host) {
     b.className = host.matches('.topright') ? 'iconbtn' : 'round';
     b.style.cssText = 'color:inherit;cursor:pointer;min-width:44px;min-height:44px';
     host.insertBefore(b, host.firstChild);
+  } else if (document.querySelector('[data-n-sound]')) {
+    b.className = 'n-icon-btn'; document.querySelector('[data-n-sound]').append(b);
+  } else if (document.documentElement.hasAttribute('data-sound-in-settings')) {
+    /* the page has no room for it: Settings (Ctrl or Cmd + ,) and the command palette carry the control */
   } else {
     b.style.cssText = 'position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:60;width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(20,20,20,.55);color:#e9e5db;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer';
     document.body.appendChild(b);
@@ -159,4 +165,4 @@ function button() {
 }
 if (document.body) button(); else addEventListener('DOMContentLoaded', button);
 
-window.n0iseSound = { play, get level() { return LEVELS[level][0]; } };
+window.n0iseSound = { play, setLevel: n => setLevel(typeof n === 'string' ? LEVELS.findIndex(l => l[0] === n) : n), get level() { return LEVELS[level][0]; } };

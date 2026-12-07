@@ -75,7 +75,7 @@ export class UI {
     this.hintT = 0; this.startOpen = false;
   }
   say(t, ms = 5000) { const h = this.el('hint'); h.textContent = t; h.classList.add('on'); clearTimeout(this.hintT); this.hintT = setTimeout(() => h.classList.remove('on'), ms); }
-  toast(t) { const e = this.el('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(this.toastT); this.toastT = setTimeout(() => e.classList.remove('on'), 1800); }
+  toast(t) { if (window.n0ui) return window.n0ui.toast(t, { ms: 2200 }); const e = this.el('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(this.toastT); this.toastT = setTimeout(() => e.classList.remove('on'), 1800); }
   log(t, c) { const l = this.el('log'), d = document.createElement('div'); d.className = c; d.textContent = t; l.appendChild(d); while (l.children.length > 40) l.firstChild.remove(); l.scrollTop = 1e9; }
   toggleConsole(on) { const c = this.el('con'); const v = on == null ? !c.classList.contains('on') : on; c.classList.toggle('on', v); if (v) setTimeout(() => this.el('cin').focus(), 30); else this.el('cin').blur(); }
   showGuide() { this.el('guide').classList.add('on'); } closeAll() { this.el('guide').classList.remove('on'); this.el('report').classList.remove('on'); this.toggleConsole(false); }

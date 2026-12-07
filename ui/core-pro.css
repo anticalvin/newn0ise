@@ -1,9 +1,9 @@
 /* n0ise Core: pro editor skin. Graphite panels, hairline borders, one amber signal colour, tight radii, uppercase micro-labels and
    monospace numbers. Loaded last; it only restyles, it never changes layout logic in ui.js. */
 #ui[data-workspace]{--ws-bg:#0c0d0f;--ws-panel:#131417;--ws-panel2:#1a1c20;--ws-line:#2a2d33;--ws-muted:#8b8f97;--ws-text:#e9e7e2;--ws-accent:#f2a93b;--ws-dark:#08090a;
-  --p3:#22252a;--line2:#3a3e46;--acc-ink:#1a1206;--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;--r:6px;
+  --p3:#22252a;--line2:#3a3e46;--acc-ink:#1a1206;--mono:var(--f-mono);--r:6px;
   --ink:var(--ws-text);--dim:var(--ws-muted);--glass:rgba(19,20,23,.96);--edge:var(--ws-line);--on:var(--ws-accent);
-  font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  font-family:var(--f-ui);-webkit-font-smoothing:antialiased}
 #ui[data-workspace] button:focus-visible{outline:2px solid var(--ws-accent);outline-offset:1px}
 
 /* ---------- top bar ---------- */

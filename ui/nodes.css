@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--bg:#0c0c0d;--card:#1a1b1c;--line:#3b3c3e;--ink:#eeeae3;--dim:#9a9b9d;--hi:#e8e1d5;font-family:system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+:root{color-scheme:dark;--bg:var(--n-stage);--card:var(--n-panel);--line:#3b3c3e;--dim:var(--n-mute);--hi:var(--n-acc);font-family:var(--f-ui)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}

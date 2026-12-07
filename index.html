@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-sound-in-settings>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
@@ -8,6 +8,7 @@
 <meta name="description" content="n0ise lives in a late-night bedroom. Click the monitor to open Camera, Studio, Effects, Lab, 3D and Character.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css">
 <link rel="stylesheet" href="ui/room.css">
 </head>
 <body data-s="intro">
@@ -32,7 +33,7 @@
 <div class="panel" id="time" role="dialog" aria-label="Time of day"><div class="row"><span id="hourL"></span><button type="button" id="hourLive">use my time</button></div><input type="range" id="hourS" min="0" max="23.99" step="0.01" aria-label="Hour of day"></div>
 <div class="hud" id="score" style="opacity:0"></div><div class="hud" id="combo"></div><div class="hud" id="bal"><i></i></div><div class="hud" id="letters"></div>
 <div id="touch"><div id="stick"><i></i></div><div id="acts"><button class="btn" id="aOllie" type="button">Ollie</button><button class="btn" id="aFlip" type="button">Flip</button><button class="btn" id="aShove" type="button">Grab</button><button class="btn" id="aMan" type="button">Manual</button><button class="btn" id="aPush" type="button" style="grid-column:span 2;border-radius:34px">push</button></div></div>
-<button class="btn" id="skx" type="button">Stop skating</button>
+<button class="btn" id="skx" type="button">exit park</button>
 <button class="btn" id="parkGo" type="button">Skate</button>
 <div id="tip"></div>
 <input type="file" id="file" accept="image/*" hidden>
@@ -61,5 +62,7 @@
 </div>
 <noscript><p style="position:fixed;inset:0;background:#000;color:#fff;padding:2rem;z-index:99">n0ise needs JavaScript. <a href="hub.html" style="color:#c6ff00">Open the hub</a>.</p></noscript>
 <script type="module" src="assets/room.js?v=3ee3b7e0"></script>
+<script type="module" src="ui/sound.js"></script>
+<script type="module" src="ui/kit.js"></script>
 </body>
 </html>
