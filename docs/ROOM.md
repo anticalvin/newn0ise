@@ -31,4 +31,9 @@
 | Things to read (zine, sketchbook with the trick list), record crate (4 records, each a different n0ise FM mix), headphones, tennis ball you can throw | Working |
 | Night practicals: fairy lights over the spray wall and a clamp lamp over the park switch on after dark (click to toggle), stronger moon and ambient so everything stays readable | Working |
 | Street: pedestrians walking, some with dogs or umbrellas | Working |
+| Sit at the desk: click the chair, drag or use arrow keys to look around, click the monitor to lock onto it (Esc stands up) | Working |
+| Wall TV is a 1 m flat screen | Working |
+| Personal desk things, saved locally: photo frame (your own picture), notepad (write on it), film camera (snaps the room into the frame), cube puzzle, pencil cup, succulent | Working |
+| Street v2: lamps on both sides, leaf-card trees swaying in the wind, shopfronts that light up at night, cornices and fire escapes; static street merged into a few draw calls | Working (procedural, no downloaded models) |
+| Performance: shadows refresh every 2nd frame (every 4th on Fast, every frame while skating), Fast renders at 1x | Working |
 | Rapier skater, bail ragdoll, shared leaderboard | Planned |

@@ -97,37 +97,41 @@ $('crt').classList.toggle('mob',mobile);
 /* ---------- camera / state ---------- */
 const camPos=new THREE.Vector3(.5,1.75,1.85),camLook=new THREE.Vector3(0,1,-2.3);
 const asp=()=>camera.aspect,fitK=()=>asp()<1.3?1+(1.3-asp())*1.1:1;
+const seat={y:-.1,p:-.2,drag:null};
 const VIEWS={
  room(){const k=fitK();return {pos:new THREE.Vector3(.1,1.42,.25+(k-1)*1.4),look:new THREE.Vector3(0,1.05,-2.3),fov:50+(k-1)*14}},
  wall(){const k=fitK(),d=Math.min(3.6,2.3*k+.2);return {pos:new THREE.Vector3(-3+d,1.5,-.25),look:new THREE.Vector3(-3,1.5,-.25),fov:50}},
  park(){if(asp()<.9)return {pos:new THREE.Vector3(.35,1.15,.1),look:new THREE.Vector3(2.15,.66,.1),fov:70};return {pos:new THREE.Vector3(2.15-1.2,1.35,Math.min(1.75,.1+1.15*fitK())),look:new THREE.Vector3(2.15,.66,.1),fov:50}},
  site(){const z=zoomPose();return {...z,fov:50}},
  window(){return {pos:new THREE.Vector3(WIN.x+.12,1.72,-2.08),look:new THREE.Vector3(WIN.x-.4,-.6,-9),fov:asp()<1?75:58}},
+ seat(){const p=new THREE.Vector3(.14,1.22,-1.02),cp=Math.cos(seat.p);return {pos:p,look:p.clone().add(new THREE.Vector3(Math.sin(seat.y)*cp,Math.sin(seat.p),-Math.cos(seat.y)*cp)),fov:asp()<1?72:60}},
  tv(){const v=tv.viewPose();if(asp()<1){v.pos.z+=.45;v.fov=62}return v}};
 let state='intro',tw=null,nx=0,ny=0,fovT=50;
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function tween(to,dur,done){tw={fp:camPos.clone(),fl:camLook.clone(),ff:camera.fov,to,t:0,dur,done}}
+const onTw=f=>{if(tw){const d=tw.done;tw.done=()=>{d&&d();f()}}else f()};
 function setState(s){state=s;document.body.dataset.s=s;['btnWall','btnPark','btnRoom2'].forEach(()=>{});$('dock').querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s))}
 function goView(name,dur=1.3){if(state==='site'||state==='booting'||state==='zoom'||state==='leaving'||state==='skate'||state==='inspect')return;closePanels();spray.active=false;
  if(name==='window')setBlinds(true);tween(VIEWS[name](),dur);setState(name);hint();
  if(name==='wall'){ghost.nudge('paint');spray.active=true;$('sprayPanel').classList.add('on')}if(name==='tv')$('tvPanel').classList.add('on')}
-const FREE={room:1,window:1,tv:1};
-const HINTS={room:'click the <b>monitor</b> · pick things up · open things · find what\'s hidden',wall:'drag on the bricks to <b>spray</b> · hold still and it runs',park:'tap <b>play</b> to drop in and skate',window:'the street, three floors down · click the <b>glass</b> to go back',tv:'paste a link · the TV plays it',inspect:'drag to turn it · scroll to bring it closer',skate:''};
+const FREE={room:1,window:1,tv:1,seat:1};
+const HINTS={room:'click the <b>monitor</b> · pick things up · open things · find what\'s hidden',wall:'drag on the bricks to <b>spray</b> · hold still and it runs',park:'press <b>Skate</b> or click the park to drop in',seat:'drag to look around · click the <b>monitor</b> to use it · click anything to pick it up',window:'the street, three floors down · click the <b>glass</b> to go back',tv:'paste a link · the TV plays it',inspect:'drag to turn it · scroll to bring it closer',skate:''};
 const hint=()=>{$('hint').innerHTML=HINTS[state]||''};
 /* monitor flow */
 let power=false,powerT=0;
-function enterMonitor(){if(state!=='room')return;
+let fromSeat=false;
+function enterMonitor(){if(state!=='room'&&state!=='seat')return;fromSeat=state==='seat';
  const go=()=>{setState('zoom');tween(VIEWS.site(),1.5,showSite)};
  if(!power){power=true;powerT=0;setState('booting');degauss();W.ledMat.color.set(0x4dff7a).multiplyScalar(2);
   const z=VIEWS.site();tween({pos:z.pos.clone().add(new THREE.Vector3(.02,.1,.8)),look:z.look,fov:50},1.6);setTimeout(go,2000)}
  else{sfx.click();go()}}
 function showSite(){setState('site');screenUI.show();tw=null}
-function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>tween(VIEWS.room(),1.5,()=>{setState('room');hint()}))}
+function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>{const v=fromSeat?'seat':'room';tween(VIEWS[v](),1.5,()=>{setState(v);hint()})})}
 /* skate mode */
 const SKI={steer:0,push:0,jump:false,flip:false,grab:false,manual:false,dir:'none',spin:0,balance:0};const keys=new Set();let flipEdge=false,gpPrev=[];
-function enterSkate(mode='park'){if(state!=='park'&&!(mode==='free'&&FREE[state]))return;skate.reset(mode);skateMode=mode;ghost.follow(skate.sk);ghost.nudge('skate');$('letters').textContent=mode==='free'?skate.letters().join(' '):'';closePanels();spray.active=false;setState('skate');camera.near=.008;camera.updateProjectionMatrix();$('touch').classList.toggle('on',mobile||matchMedia('(pointer:coarse)').matches);$('skx').style.display='block';$('hint').innerHTML=mobile?'':'<b>W</b> push · <b>A/D</b> steer · hold <b>Space</b>, release to ollie · <b>J</b>+arrow flip · hold <b>K</b>+arrow grab · hold <b>Shift</b> manual · <b>Q/E</b> spin · land on rails to grind · <b>R</b> reset · controller works too';
+function enterSkate(mode='park'){if(state==='skate')return;if(mode==='park'&&state!=='park'){if(FREE[state]||state==='wall'){goView('park',1);onTw(()=>enterSkate())}return}if(mode==='free'&&!FREE[state]&&state!=='park'&&state!=='wall')return;keys.clear();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();skate.reset(mode);skateMode=mode;ghost.follow(skate.sk);ghost.nudge('skate');$('letters').textContent=mode==='free'?skate.letters().join(' '):'';closePanels();spray.active=false;setState('skate');camera.near=.008;camera.updateProjectionMatrix();$('touch').classList.toggle('on',mobile||matchMedia('(pointer:coarse)').matches);$('skx').style.display='block';$('hint').innerHTML=mobile?'':'<b>W</b> push · <b>A/D</b> steer · hold <b>Space</b>, release to ollie · <b>J</b>+arrow flip · hold <b>K</b>+arrow grab · hold <b>Shift</b> manual · <b>Q/E</b> spin · land on rails to grind · <b>R</b> reset · controller works too';
  skateCam.init=true;score.innerHTML=(mode==='free'?'free skate · find N 0 I S E':'drop in')+'<small>score 0</small>';score.style.opacity=1;scoreT=3;fovT=60}
-function exitSkate(){if(state!=='skate')return;ghost.follow(null);$('touch').classList.remove('on');$('skx').style.display='none';camera.near=.02;camera.updateProjectionMatrix();setState(skateMode==='free'?'room':'park');tween(skateMode==='free'?VIEWS.room():VIEWS.park(),1,()=>{});$('combo').innerHTML='';$('bal').style.opacity=0;$('letters').textContent='';hint();sfx.roll&&sfx.roll(0,0);sfx.grind(false);score.style.opacity=0}
+function exitSkate(){if(state!=='skate')return;keys.clear();Object.keys(touch).forEach(k=>touch[k]=false);ghost.follow(null);$('touch').classList.remove('on');$('skx').style.display='none';camera.near=.02;camera.updateProjectionMatrix();setState(skateMode==='free'?'room':'park');tween(skateMode==='free'?VIEWS.room():VIEWS.park(),1,()=>{});$('combo').innerHTML='';$('bal').style.opacity=0;$('letters').textContent='';hint();sfx.roll&&sfx.roll(0,0);sfx.grind(false);score.style.opacity=0}
 const skateCam={pos:new THREE.Vector3(),look:new THREE.Vector3(),h:0,init:true},sp=new THREE.Vector3();
 let skateMode='park';
 function skateCamUpdate(dt){skate.cameraTarget(sp);const hh=skate.camHeading(),wr=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
@@ -152,8 +156,9 @@ function readInput(dt){
   skate.rumble=(s,d)=>{try{gp.vibrationActuator&&gp.vibrationActuator.playEffect('dual-rumble',{duration:d*1000,strongMagnitude:s,weakMagnitude:s*.6})}catch(e){}}}
  Object.assign(SKI,{steer,push,jump,flip,grab,manual,dir,spin,balance:steer})}
 addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('input,textarea'))return;
- if(e.code==='Escape'){if(state==='site')leaveSite();else if(state==='skate')exitSkate();else if(state==='inspect')putDown();else if(panelOpen())closePanels();else if(state==='wall'||state==='park'||state==='window'||state==='tv')goView('room');return}
- if(state==='room'&&e.code==='Enter')enterMonitor();
+ if(e.code==='Escape'){if(state==='site')leaveSite();else if(state==='skate')exitSkate();else if(state==='inspect')putDown();else if(panelOpen())closePanels();else if(state==='wall'||state==='park'||state==='window'||state==='tv'||state==='seat')goView('room');return}
+ if((state==='room'||state==='seat')&&e.code==='Enter')enterMonitor();
+ if(state==='seat'){const d={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08],KeyA:[.12,0],KeyD:[-.12,0],KeyW:[0,.08],KeyS:[0,-.08]}[e.code];if(d){seat.y=Math.max(-2.5,Math.min(2.5,seat.y+d[0]));seat.p=Math.max(-1,Math.min(.75,seat.p+d[1]));e.preventDefault()}}
  if(state==='skate'){if(e.repeat){if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();return}keys.add(e.code);
   if(e.code==='KeyJ'||e.code==='KeyF')flipEdge=true;if(e.code==='KeyR')skate.reset();
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()}});
@@ -169,25 +174,26 @@ const touch={on:false,x:0,y:0,manual:false,jump:false,grab:false,flip:false,push
 /* ---------- picking ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),tip=$('tip'),file=$('file');let hover=null,downAt=null,posterIdx=0,lampOn=true;
 function pick(e){ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);const h=ray.intersectObjects(W.interactive,true)[0];return h?h.object.userData:null}
-const LABEL={monitor:()=>power?'enter n0ise':'power on',lamp:()=>lampOn?'lamp off':'lamp on',poster:()=>'swap poster art',wall:()=>'spray the wall',park:()=>'skate park',
+const LABEL={chair:()=>state==='seat'?'stand up':'sit at the desk',monitor:()=>power?'enter n0ise':'power on',lamp:()=>lampOn?'lamp off':'lamp on',poster:()=>'swap poster art',wall:()=>'spray the wall',park:()=>'skate park',
  item:u=>'pick up · '+(ex.info(u.item)||{}).name,drawer:()=>'open drawer',keyboard:()=>'lift keyboard',switch:()=>ex.ceilOn?'ceiling light off':'ceiling light on',uv:()=>'blacklight',blinds:()=>blindsUp?'lower blinds':'raise blinds',
  window:()=>state==='window'?'back to the room':'look outside',ghost:()=>'N0BODY',ball:()=>'throw',fairy:()=>'fairy lights',clamp:()=>'park lamp',tv:()=>'TV',radio:()=>'boombox',lava:()=>'lava lamp'};
 const canHover=()=>state==='room'||state==='park'||state==='wall'||state==='window'||state==='tv';
-canvas.addEventListener('pointermove',e=>{if(FREE[state]){nx=e.clientX/innerWidth*2-1;ny=e.clientY/innerHeight*2-1}
+canvas.addEventListener('pointermove',e=>{if(state==='seat'){nx=ny=0;if(seat.drag){const k=3.2/innerWidth*(camera.fov/60);seat.y=Math.max(-2.5,Math.min(2.5,seat.y-(e.clientX-seat.drag[0])*k));seat.p=Math.max(-1,Math.min(.75,seat.p+(e.clientY-seat.drag[1])*k));seat.drag=[e.clientX,e.clientY];if(Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>8){tip.style.display='none';return}}}else if(FREE[state]){nx=e.clientX/innerWidth*2-1;ny=e.clientY/innerHeight*2-1}
  if(state==='inspect'&&dragging){ex.rotateBy(e.clientX-dragging[0],e.clientY-dragging[1]);dragging=[e.clientX,e.clientY];return}
  if(!canHover()){tip.style.display='none';return}
  if(e.pointerType==='touch'||spray.active){tip.style.display='none';canvas.style.cursor=spray.active?'crosshair':'';return}
  hover=pick(e);const ok=hover&&hover.action&&(FREE[state]||hover.action==='park'||hover.action==='wall');
  if(ok&&LABEL[hover.action]){tip.style.display='block';tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.textContent=LABEL[hover.action](hover);canvas.style.cursor='pointer'}else{tip.style.display='none';canvas.style.cursor=''}});
 let dragging=null;
-canvas.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];if(state==='inspect'){dragging=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}});
+canvas.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];if(state==='seat'){seat.drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}if(state==='inspect'){dragging=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}});
 canvas.addEventListener('wheel',e=>{if(state==='inspect'){ex.zoom(e.deltaY*.0006);e.preventDefault()}},{passive:false});
-canvas.addEventListener('pointerup',e=>{dragging=null;if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>8||spray.active)return;
+canvas.addEventListener('pointerup',e=>{dragging=null;seat.drag=null;if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>8||spray.active)return;
  if(state==='inspect')return;const u=pick(e);if(!u)return;
  if(state==='window'){if(u.action==='window'||u.action==='blinds')goView('room');return}
- if(!FREE[state]){if(u.action==='park'&&state!=='park')goView('park');return}
+ if(!FREE[state]){if(u.action==='park')state==='park'?enterSkate():goView('park');return}
  const a=u.action;
- if(a==='monitor')state==='room'?enterMonitor():goView('room');
+ if(a==='monitor')(state==='room'||state==='seat')?enterMonitor():goView('room');
+ else if(a==='chair'){if(state==='seat')goView('room');else{seat.y=-.1;seat.p=-.2;goView('seat',1.1)}}
  else if(a==='lamp'){lampOn=!lampOn;sfx.switch();W.spot.intensity=lampOn?9:0;W.warm.intensity=lampOn?.6:0;W.bulbMat.color.set(lampOn?0xffe2a8:0x333028);if(lampOn)W.bulbMat.color.multiplyScalar(3);ex.checkUV()}
  else if(a==='poster'){posterIdx=u.idx;file.value='';file.click()}else if(a==='park')goView('park');else if(a==='wall')goView('wall');
  else if(a==='item')inspect(u.item);
@@ -209,11 +215,13 @@ file.addEventListener('change',()=>{const f=file.files[0];if(!f)return;const r=n
 const toastEl=$('toast');let toastT=0;function toast(m){if(!m)return;toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600)}
 const ex=createExtras({scene,camera,dom:canvas,W,sfx,toast,onUse(kind,v){
   if(kind==='spray'){spray.sel(v);toast('Colour loaded. Go paint.');putDown(()=>goView('wall'))}
-  else if(kind==='skate'){putDown(()=>{goView('park',1);setTimeout(()=>state==='park'&&enterSkate(),1100)})}
+  else if(kind==='skate'){putDown(()=>enterSkate())}
   else if(kind==='tape'){putDown();playStation({id:'tape',name:'noise floor mix',sub:'the tape from the drawer',gen:'tape'})}
   else if(kind==='record'){putDown();playStation({id:'rec'+v.v,name:v.name,sub:'vinyl',gen:'lofi',v:v.v});if(v.v===5)ex.secret('bside');ghost&&ghost.say(v.v===5?'…you played it.':'Good one.')}
   else if(kind==='radio'){putDown(()=>toggle('radioPanel'))}
-  else if(kind==='read'){putDown();openRead(v)}}});
+  else if(kind==='read'){putDown();openRead(v)}
+  else if(kind==='snap'){putDown(()=>setTimeout(()=>{snapNext=true;sfx.click();const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#fff;z-index:40;pointer-events:none;transition:opacity .6s';document.body.appendChild(f);requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.opacity=0;setTimeout(()=>f.remove(),700)}));toast('Snapped. It\'s in the frame on the desk.')},450))}}});
+let snapNext=false;
 ghost=createGhost({scene,camera,interactive:W.interactive,toast,onCaught:()=>ex.secret('ghost')});
 /* reader */
 let readDoc=null,readPage=0;
@@ -259,11 +267,11 @@ $('dock').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  const v=b.dataset.v;if(state==='inspect')putDown();if(v){goView(state===v?'room':v);return}
  if(b.id==='bRadio'){toggle('radioPanel');return}
  if(b.id==='bRoom')goView('room');if(b.id==='bSpray'){if(state!=='wall')goView('wall');spray.active=true;toggle('sprayPanel');if(!$('sprayPanel').classList.contains('on'))spray.active=false}
- if(b.id==='bFree'){if(state!=='room')goView('room',.6);setTimeout(()=>{if(FREE[state])enterSkate('free')},state==='room'?0:700);return}
- if(b.id==='bPlay'){if(state==='park')enterSkate();else{goView('park',1);setTimeout(()=>state==='park'&&enterSkate(),1100)}}if(b.id==='bTime')toggle('time')});
+ if(b.id==='bFree'){if(state==='skate')return;if(!FREE[state])goView('room',.6);onTw(()=>enterSkate('free'));return}
+ if(b.id==='bPlay')enterSkate();if(b.id==='bTime')toggle('time')});
 $('sprayPanel').addEventListener('click',e=>{if(e.target.id==='spOk'){spray.active=false;closePanels()}});
 const setMute=m=>{muted=m;room.setMuted(m);if(master)master.gain.value=muted?0:.6;$('mute').textContent=muted?'sound off':'sound on'};$('mute').onclick=()=>setMute(!muted);
-$('reset').onclick=resetPosters;$('skx').onclick=exitSkate;
+$('reset').onclick=resetPosters;$('skx').onclick=exitSkate;$('parkGo').onclick=()=>{sfx.click();enterSkate()};
 $('crtTop').onclick=()=>{screenUI.setCRT(!screenUI.crtOn);$('crtTop').textContent=screenUI.crtOn?'CRT on':'CRT off'};$('crtTop').textContent=screenUI.crtOn?'CRT on':'CRT off';
 /* time of day */
 let manualHour=qs.has('hour')?+qs.get('hour'):null;const slider=$('hourS'),live=$('hourLive'),lab=$('hourL');
@@ -280,7 +288,9 @@ const bar=$('bar').firstElementChild,brand=$('brandsub');
 W.props.start((n,t)=>{envDirty=true;bar.style.width=Math.round(n/t*100)+'%';brand.textContent=n<t?`dressing the room ${n}/${t}`:(W.props.failed?`room ready · ${W.props.failed} props offline, stand-ins used`:'room ready')});
 const splash=$('splash');$('load').textContent='room ready';$('splash').classList.add('ready');
 const remember=$('sRemember');remember.checked=!!entryPref;
-const setQ=q=>{quality=q;try{localStorage.setItem('n0ise-quality',q)}catch(e){}gtao.enabled=q==='high';renderer.setPixelRatio(Math.min(devicePixelRatio,q==='high'?2:1.25));onResize();
+let shF=0,shL=[];function shadowTick(){shF++;if(shF%90===1){shL=[];renderer.shadowMap.autoUpdate=false;scene.traverse(o=>{if(o.isLight&&o.castShadow){o.shadow.autoUpdate=false;shL.push(o)}})}
+ const per=state==='skate'?1:quality==='high'?2:4;shL.forEach((l,i)=>{if(l.intensity>.01&&l.visible&&(shF+i)%per===0)l.shadow.needsUpdate=true});renderer.shadowMap.needsUpdate=true}
+const setQ=q=>{quality=q;try{localStorage.setItem('n0ise-quality',q)}catch(e){}gtao.enabled=q==='high';renderer.setPixelRatio(Math.min(devicePixelRatio,q==='high'?2:1));onResize();
  document.querySelectorAll('#sQual button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===q))};setQ(quality);
 $('sQual').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setQ(b.dataset.q)});
 $('sSound').onclick=()=>{setMute(!muted);$('sSound').setAttribute('aria-pressed',!muted);$('sSound').textContent=muted?'Sound off':'Sound on'};
@@ -299,7 +309,7 @@ function drawScreen(g,w,h,t){if(t<.4){g.fillStyle='#000';g.fillRect(0,0,w,h);con
 function frame(){
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  if(tw){tw.t+=dt/tw.dur;const k=ease(Math.min(1,tw.t));camPos.lerpVectors(tw.fp,tw.to.pos,k);camLook.lerpVectors(tw.fl,tw.to.look,k);camera.fov=tw.ff+((tw.to.fov||50)-tw.ff)*k;camera.updateProjectionMatrix();if(tw.t>=1){const d=tw.done;tw=null;d&&d()}}
- else if(FREE[state]||state==='intro'){const v=VIEWS[state==='intro'?'room':state](),m=state==='intro'?.6:3,lk=state==='room'||state==='intro'?1:.35;
+ else if(FREE[state]||state==='intro'){const v=VIEWS[state==='intro'?'room':state](),m=state==='intro'?.6:state==='seat'?14:3,lk=state==='room'||state==='intro'?1:.35;
   tmpTo.copy(v.pos).add(new THREE.Vector3(nx*.1+Math.sin(t*.4)*.01,-ny*.05+Math.sin(t*.7)*.006,0));const r=1-Math.exp(-dt*m);camPos.lerp(tmpTo,r);
   tmpTo.copy(v.look).add(new THREE.Vector3(nx*1.9*lk,-ny*.7*lk,0));camLook.lerp(tmpTo,r);if(Math.abs(camera.fov-v.fov)>.05){camera.fov+=(v.fov-camera.fov)*r;camera.updateProjectionMatrix()}}
  else if(state==='skate'){readInput(dt);skate.update(dt,SKI);skateCamUpdate(dt);if(Math.abs(camera.fov-fovT)>.05){camera.fov+=(fovT-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}}
@@ -315,7 +325,7 @@ function frame(){
  if(scoreT>0){scoreT-=dt;if(scoreT<.5)score.style.opacity=Math.max(0,scoreT*2)}
  // when the DOM screen covers the view, render the 3D bezel at a lower rate
  if(state==='site'&&t-lastRender<1/24){requestAnimationFrame(frame);return}lastRender=t;
- bloom.strength=state==='site'?.12:.38;bloom.threshold=.9+.6*sky.day;composer.render();tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
+ bloom.strength=state==='site'?.12:.38;bloom.threshold=.9+.6*sky.day;shadowTick();composer.render();if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
 frame();
 function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);tv&&tv.resize();
  if(state==='site'){const z=zoomPose();camPos.copy(z.pos);camLook.copy(z.look)}screenUI.layout()}

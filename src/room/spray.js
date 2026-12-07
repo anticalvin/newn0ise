@@ -9,7 +9,7 @@ const stamps=new Map();
 function stamp(c,R){R=Math.max(2,Math.round(R));const k=c+R;if(stamps.has(k))return stamps.get(k);
   const s=document.createElement('canvas');s.width=s.height=R*2;const g=s.getContext('2d'),gr=g.createRadialGradient(R,R,0,R,R,R);
   const col=new THREE.Color(c),rgb=`${col.r*255|0},${col.g*255|0},${col.b*255|0}`;
-  gr.addColorStop(0,`rgba(${rgb},.55)`);gr.addColorStop(.35,`rgba(${rgb},.34)`);gr.addColorStop(.7,`rgba(${rgb},.1)`);gr.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=gr;g.fillRect(0,0,R*2,R*2);
+  gr.addColorStop(0,`rgba(${rgb},.82)`);gr.addColorStop(.35,`rgba(${rgb},.58)`);gr.addColorStop(.7,`rgba(${rgb},.18)`);gr.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=gr;g.fillRect(0,0,R*2,R*2);
   stamps.set(k,s);if(stamps.size>200)stamps.delete(stamps.keys().next().value);return s}
 export function createSpray({paintCv,paintTex,paint,camera,dom,panel,onChange,sfx,scene}){
   const g=paintCv.getContext('2d'),S=paintCv.width/2048;let ops=[],cur=null,active=false,drips=[];
@@ -17,7 +17,7 @@ export function createSpray({paintCv,paintTex,paint,camera,dom,panel,onChange,sf
   const ray=new THREE.Raycaster(),v=new THREE.Vector2();
   // one dab: soft core + speckled overspray. k seeds the randomness so replays are identical
   const dab=(op,x,y,k)=>{const r=rng(op.seed+k*977),R=op.r*S,fl=op.f??.7;
-    g.globalAlpha=.32*fl+.1;const sp=stamp(op.c,R*1.25);g.drawImage(sp,x-sp.width/2+(r()-.5)*R*.15,y-sp.height/2+(r()-.5)*R*.15);
+    g.globalAlpha=.42*fl+.16;const sp=stamp(op.c,R*1.25);g.drawImage(sp,x-sp.width/2+(r()-.5)*R*.15,y-sp.height/2+(r()-.5)*R*.15);
     g.fillStyle=op.c;const n=Math.round(14+R*.9);
     for(let i=0;i<n;i++){const a=r()*6.283,u=r(),d=(u<.7?Math.pow(r(),.8)*R*1.1:R*(1.1+r()*1.1)),s=(.5+r()*1.3)*Math.max(.7,S);g.globalAlpha=(u<.7?.22:.4)*(.5+r()*.5);g.fillRect(x+Math.cos(a)*d,y+Math.sin(a)*d,s,s)}
     g.globalAlpha=1};

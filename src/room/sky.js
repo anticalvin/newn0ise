@@ -2,6 +2,7 @@
 // and a real 3D street three floors down: road, cars, street lamps, trees and a city skyline with lit windows.
 // Everything is driven by an hour of day (0..24).
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Sky} from 'three/addons/objects/Sky.js';
 const C=h=>new THREE.Color(h);
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -29,6 +30,7 @@ export function createSky(scene,{center,mobile}){
      texColor+=vec3(.35,.45,.7)*pow(max(md,0.),900.)*night*.5;
      gl_FragColor = vec4( texColor, 1.0 );`);
   /* ---------- the street and the city ---------- */
+  const c0=g.children.length;
   const std=o=>new THREE.MeshStandardMaterial(o);
   const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
   let seed=9;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -54,7 +56,18 @@ export function createSky(scene,{center,mobile}){
     const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.3,.4,d+.3),std({color:0x3a3836,roughness:.9}));roof.position.set(x,STREET+h+.2,z);g.add(roof);
     if(r()<.5){const t=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,1.6,12),std({color:0x5a4a3a,roughness:.9}));t.position.set(x+w*.2,STREET+h+1.2,z);g.add(t)}};
   // row of buildings across the street, then taller blocks behind, then a skyline
-  let px=-70;while(px<70){const w=7+r()*10;addB(px+w/2,-25,12,w,7+r()*9,(r()*9)|0);px+=w+.15}
+  const shopT=['#1d3b2f','#3b1d24','#22283b','#3a2f1a','#2a2a2a'].map((bg,i)=>cv(256,128,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=['#e9d8a6','#f2f2f2','#ffcf86','#a6e3d8','#ff8f70'][i];x.font='bold 30px Arial';x.textAlign='center';x.fillText(['DELI','LAUNDRY','BOOKS','RECORDS','PIZZA'][i],w/2,38);
+    x.fillStyle='#0d1014';x.fillRect(10,52,w-20,h-58);x.fillStyle='rgba(255,220,160,.5)';for(let k=0;k<7;k++)x.fillRect(20+r()*(w-60),60+r()*40,10+r()*24,8+r()*20);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(14,56,w*.35,4)}));
+  const shopL=shopT.map(t=>{const c=t.image,l=document.createElement('canvas');l.width=c.width;l.height=c.height;const x=l.getContext('2d');x.drawImage(c,0,0);x.globalCompositeOperation='multiply';x.fillStyle='#bbb';x.fillRect(0,0,l.width,l.height);const tt=new THREE.CanvasTexture(l);tt.colorSpace=THREE.SRGBColorSpace;return tt});
+  const shopMs=shopT.map((t,i)=>std({map:t,emissiveMap:shopL[i],emissive:0xffffff,emissiveIntensity:0,roughness:.4}));
+  const trimM=std({color:0x4a4440,roughness:.8}),escM=std({color:0x1c1d20,metalness:.5,roughness:.6}),awnC=[0x7a1f1f,0x1f4a2e,0x22304f,0x6b5420];
+  let px=-70;while(px<70){const w=7+r()*10,h=6.5+r()*6.5,x0=px+w/2,fz=-19;addB(x0,-25,w,12,h,(r()*9)|0);
+    const si=(r()*5)|0,sf=new THREE.Mesh(new THREE.PlaneGeometry(w*.86,3),shopMs[si]);sf.position.set(x0,STREET+1.7,fz+.03);g.add(sf);
+    const aw=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.08,1.1),std({color:awnC[(r()*4)|0],roughness:.9}));aw.position.set(x0,STREET+3.35,fz+.55);aw.rotation.x=.25;g.add(aw);
+    [[STREET+3.6,.25,.3],[STREET+h-.25,.5,.6]].forEach(([y,hh,dd])=>{const c=new THREE.Mesh(new THREE.BoxGeometry(w+.1,hh,dd),trimM);c.position.set(x0,y,fz+dd/2);g.add(c)});
+    if(r()<.5&&h>8.5){const ex=x0+(r()-.5)*w*.3;for(let fy=STREET+6.2;fy<STREET+h-1;fy+=2.9){const pl=new THREE.Mesh(new THREE.BoxGeometry(2.6,.06,1),escM);pl.position.set(ex,fy,fz+.5);g.add(pl);const rl=new THREE.Mesh(new THREE.BoxGeometry(2.6,.9,.03),escM);rl.position.set(ex,fy+.45,fz+1);g.add(rl);
+      const ld=new THREE.Mesh(new THREE.BoxGeometry(.4,3.1,.04),escM);ld.position.set(ex+.9,fy-1.4,fz+.75);ld.rotation.x=.3;g.add(ld)}}
+    px+=w+.1}
   for(let i=0;i<26;i++)addB(-110+i*9+r()*4,-60-r()*30,9+r()*8,10+r()*8,22+r()*50,(r()*9)|0);
   // far skyline: silhouettes with lit windows, as one big curved band
   const sky2=cv(2048,256,(x,w,h)=>{let p=0;while(p<w){const bw=20+r()*50,bh=40+r()*190;x.fillStyle='#fff';x.fillRect(p,h-bh,bw,bh);if(r()<.2){x.fillRect(p+bw/2-1,h-bh-30,2,30)}p+=bw+r()*4}});
@@ -68,17 +81,37 @@ export function createSky(scene,{center,mobile}){
   const glowT=cv(64,64,(x)=>{const gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,200,130,1)');gr.addColorStop(.25,'rgba(255,170,90,.45)');gr.addColorStop(1,'rgba(255,150,60,0)');x.fillStyle=gr;x.fillRect(0,0,64,64)});
   const glowM=new THREE.SpriteMaterial({map:glowT,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0,fog:false});
   const pools=[];
-  for(let i=-5;i<=5;i++){const x=i*14+3,z=-4.6;const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,6,8),lampM);p.position.set(x,STREET+3,z);g.add(p);
-    const arm=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,1.4),lampM);arm.position.set(x,STREET+5.95,z-.65);g.add(arm);
-    const hd=new THREE.Mesh(new THREE.BoxGeometry(.4,.14,.6),headM);hd.position.set(x,STREET+5.9,z-1.3);g.add(hd);
-    const s=new THREE.Sprite(glowM);s.scale.set(3,3,1);s.position.set(x,STREET+5.75,z-1.3);g.add(s);pools.push([x,z-1.3])}
+  [[-4.6,-1,3],[-13.4,1,-2]].forEach(([z,sd,o])=>{for(let i=-7;i<=7;i++){const x=i*10+o;const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,6,8),lampM);p.position.set(x,STREET+3,z);g.add(p);
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.2,.24,.7,8),lampM);base.position.set(x,STREET+.35,z);g.add(base);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,1.4),lampM);arm.position.set(x,STREET+5.95,z+sd*.65);g.add(arm);
+    const hd=new THREE.Mesh(new THREE.BoxGeometry(.4,.14,.6),headM);hd.position.set(x,STREET+5.9,z+sd*1.3);g.add(hd);
+    const s=new THREE.Sprite(glowM);s.scale.set(3,3,1);s.position.set(x,STREET+5.75,z+sd*1.3);g.add(s);pools.push([x,z+sd*1.3])}})
   // light pools on the road (decals, additive)
   const poolT=cv(128,128,(x)=>{const gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,180,100,.9)');gr.addColorStop(1,'rgba(255,150,60,0)');x.fillStyle=gr;x.fillRect(0,0,128,128)});
   const poolM=new THREE.MeshBasicMaterial({map:poolT,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0,fog:false});
   pools.forEach(([x,z])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(9,9),poolM);m.rotation.x=-Math.PI/2;m.position.set(x,STREET+.2,z);g.add(m)});
-  const trunkM=std({color:0x3b2d22,roughness:1}),leafM=std({color:0x2e4a26,roughness:.9});
-  for(let i=-6;i<=6;i++){const x=i*14-4+r()*3,z=-16;const t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,3.4,7),trunkM);t.position.set(x,STREET+1.7,z);t.castShadow=true;g.add(t);
-    for(let k=0;k<3;k++){const l=new THREE.Mesh(new THREE.IcosahedronGeometry(1.5+r()*.8,1),leafM);l.position.set(x+(r()-.5)*1.4,STREET+4+r()*1.6,z+(r()-.5)*1.4);l.castShadow=true;g.add(l)}}
+  const trunkM=std({color:0x3b2d22,roughness:1});
+  const leafT=cv(256,256,(x,w,h)=>{x.clearRect(0,0,w,h);for(let i=0;i<150;i++){const a=r()*6.28,d=Math.sqrt(r())*108,px=128+Math.cos(a)*d,py=128+Math.sin(a)*d;x.save();x.translate(px,py);x.rotate(r()*6.28);
+    const gC=60+r()*70|0;x.fillStyle=`rgb(${gC*.45|0},${gC},${gC*.35|0})`;x.beginPath();x.ellipse(0,0,7+r()*4,3.5+r()*2,0,0,6.28);x.fill();x.restore()}});
+  const windT={value:0};const leafM=std({map:leafT,alphaTest:.45,side:THREE.DoubleSide,roughness:.8});
+  leafM.onBeforeCompile=sh=>{sh.uniforms.uT=windT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vec3 ip=instanceMatrix[3].xyz;float gw=sin(uT*.9+ip.x*.07)*.5+.5;float w=(sin(uT*1.6+ip.x*.4+ip.y*.9)*.07+sin(uT*4.3+ip.z*2.1+position.x*3.)*.025)*(.4+gw);transformed.x+=w*(1.+position.y*.6);transformed.y+=w*.4*position.x;')};
+  const TREES=[];for(let i=-7;i<=7;i++){TREES.push([i*11-4+r()*3,-16.2]);if(Math.abs(i*11+2)>6)TREES.push([i*11+2+r()*2,-2.6])}
+  const CARDS=34,leaves=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5,1.5),leafM,TREES.length*CARDS);leaves.castShadow=true;
+  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),S1=new THREE.Vector3();let li=0;const trees=[];
+  TREES.forEach(([x,z])=>{const ht=3+r()*1.2,cr=1.7+r()*.6,tr=new THREE.Group();tr.position.set(x,STREET,z);g.add(tr);trees.push(tr);
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,ht,7),trunkM);t.position.y=ht/2;t.castShadow=true;tr.add(t);
+    for(let k=0;k<4;k++){const bl=1.2+r()*.6,br=new THREE.Mesh(new THREE.CylinderGeometry(.04,.08,bl,5),trunkM);const a=k*1.57+r()*.6;br.position.set(Math.cos(a)*bl*.3,ht-.3+r()*.5,Math.sin(a)*bl*.3);br.rotation.set(Math.sin(a)*.8,0,-Math.cos(a)*.8);tr.add(br)}
+    for(let k=0;k<CARDS;k++){const a=r()*6.28,u=r()*2-1,rr=Math.cbrt(r());V.set(x+Math.cos(a)*Math.sqrt(1-u*u)*cr*rr,STREET+ht+.7+u*cr*.8*rr,z+Math.sin(a)*Math.sqrt(1-u*u)*cr*rr);
+      E.set(r()*6.28,r()*6.28,r()*6.28);Q.setFromEuler(E);const sc=.8+r()*.6;S1.set(sc,sc,sc);M.compose(V,Q,S1);leaves.setMatrixAt(li++,M)}});
+  leaves.instanceMatrix.needsUpdate=true;g.add(leaves);
+  // grass verge and planters along the near sidewalk
+  const verge=new THREE.Mesh(new THREE.BoxGeometry(240,.12,.9),std({color:0x2f4024,roughness:1}));verge.position.set(0,STREET+.2,-1.6);g.add(verge);
+  // merge the static street into one draw per material
+  {g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),by=new Map();
+   g.children.slice(c0).forEach(c=>c.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material)&&o.geometry.index){(by.get(o.material)||by.set(o.material,[]).get(o.material)).push(o)}}));
+   by.forEach((list,m)=>{if(list.length<2)return;const geos=list.map(o=>{const q=o.geometry.clone();for(const k of Object.keys(q.attributes))if(!['position','normal','uv'].includes(k))q.deleteAttribute(k);return q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld))});
+     const mg=mergeGeometries(geos,false);if(!mg)return;const mm=new THREE.Mesh(mg,m);mm.castShadow=list.some(o=>o.castShadow);mm.receiveShadow=list.some(o=>o.receiveShadow);mm.renderOrder=list[0].renderOrder;
+     list.forEach(o=>o.parent.remove(o));g.add(mm)})}
   // parked and moving cars
   const carCols=[0x8a1c1c,0x1c2c4a,0xd8d8d0,0x222222,0x50606a,0xb08a2a];
   const mkCar=c=>{const o=new THREE.Group();const body=std({color:c,metalness:.6,roughness:.35});
@@ -130,14 +163,14 @@ export function createSky(scene,{center,mobile}){
     spill.color.set(0x7f95d8).lerp(C(0xcfe2ff),dayk).lerp(C(0xffa070),duskk*.7);spill.intensity=.6+2*dayk;
     const nightk=1-sm(-6,6,el);
     blds.forEach((m,i)=>m.emissiveIntensity=nightk*1.15);farL.opacity=nightk;farM.color.set(0x8a96a8).lerp(C(0x0b0e16),nightk);
-    headM.emissiveIntensity=nightk*6;glowM.opacity=nightk;poolM.opacity=nightk*.55;hlM.opacity=.15+nightk*.85;tlM.opacity=.2+nightk*.8;
+    headM.emissiveIntensity=nightk*6;shopMs.forEach(m=>m.emissiveIntensity=.15+nightk*1.4);glowM.opacity=nightk;poolM.opacity=nightk*.55;hlM.opacity=.15+nightk*.85;tlM.opacity=.2+nightk*.8;
     scene.fog.color.set(0x0a0e18).lerp(C(0xa9bfd8),dayk).lerp(C(0xc89080),duskk*.5);
     out.exposure=1.3-.5*dayk;out.nightk=nightk;
     return out;
   }
   out.setHour=setHour;out.sunL=sunL;out.moonL=moonL;out.hemi=hemi;out.spill=spill;out.sky=sky;
   let pt=0;
-  out.tick=(t,dt=.016)=>{su.time.value=t;
+  out.tick=(t,dt=.016)=>{su.time.value=t;windT.value=t;
     movers.forEach(c=>{const u=c.userData;u.x+=u.dir*u.sp*dt;if(u.x>90)u.x=-90;if(u.x<-90)u.x=90;c.position.set(u.x,STREET,u.lane)});
     peds.forEach(p=>{const u=p.userData;u.x+=u.dir*u.sp*dt;if(u.x>75)u.x=-75;if(u.x<-75)u.x=75;u.ph+=dt*u.sp*3.6;p.position.set(u.x,STREET+.18+Math.abs(Math.sin(u.ph))*.04,u.z);u.L[0].rotation.z=Math.sin(u.ph)*.5;u.L[1].rotation.z=-Math.sin(u.ph)*.5});
     pt+=dt;const a=(pt*.012)%1;plane.position.set(-200+a*400,80+Math.sin(a*6)*4,-180);plane.material.opacity=(Math.sin(t*6)>.6?1:0)*out.nightk};

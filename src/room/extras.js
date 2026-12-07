@@ -166,5 +166,42 @@ export function createExtras({scene,camera,dom,W,sfx,toast,onUse}){
     lavaClick(){lavaN++;sfx.click();if(lavaN%3===0){lavaHue=(lavaHue+1)%lavaCols.length;W.blobs[0].material.color.set(lavaCols[lavaHue]).multiplyScalar(1.8);W.lavaL.color.set(lavaCols[lavaHue]);secret('lava');return true}return false},
     secret,found:()=>Object.keys(found).length,total:Object.keys(SECRETS).length,
     setDust(day){dm.opacity=.15+.55*day}};
+  /* ---------- personal desk things (saved locally) ---------- */
+  const DKEY='n0ise-desk';let mine={};try{mine=JSON.parse(localStorage.getItem(DKEY)||'{}')}catch(e){}
+  const saveMine=()=>{try{localStorage.setItem(DKEY,JSON.stringify(mine))}catch(e){toast('That photo is too big to save. Try a smaller one.')}};
+  const onDesk=(o,x,z,ry=0)=>{o.position.set(x,dY,z);o.rotation.y=ry;o.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});scene.add(o);return o};
+  // photo frame: your own picture
+  const frame=onDesk(new THREE.Group(),.86,-2.1,-.55);const phC=mkCanvas(256,320),phT=tex(phC);
+  const drawPhoto=src=>{const g=phC.getContext('2d');g.fillStyle='#eee';g.fillRect(0,0,256,320);if(!src){g.fillStyle='#bbb';g.font='bold 22px monospace';g.textAlign='center';g.fillText('your photo',128,170);phT.needsUpdate=true;return}
+    const im=new Image();im.onload=()=>{const k=Math.max(256/im.width,320/im.height);g.drawImage(im,(256-im.width*k)/2,(320-im.height*k)/2,im.width*k,im.height*k);phT.needsUpdate=true};im.src=src};drawPhoto(mine.photo);
+  {const fm=new THREE.MeshPhysicalMaterial({color:0x2a1d14,roughness:.4,clearcoat:.6});const b=new THREE.Mesh(new THREE.BoxGeometry(.13,.16,.012),fm);b.position.y=.08;b.rotation.x=-.18;frame.add(b);
+   const pic=new THREE.Mesh(new THREE.PlaneGeometry(.108,.135),std({map:phT,roughness:.3}));pic.position.set(0,0,.0065);b.add(pic);const leg=new THREE.Mesh(new THREE.BoxGeometry(.02,.14,.006),fm);leg.position.set(0,.07,-.04);leg.rotation.x=.35;frame.add(leg)}
+  const setPhoto=url=>{const im=new Image();im.onload=()=>{const c=mkCanvas(256,320),g=c.getContext('2d'),k=Math.max(256/im.width,320/im.height);g.drawImage(im,(256-im.width*k)/2,(320-im.height*k)/2,im.width*k,im.height*k);mine.photo=c.toDataURL('image/jpeg',.82);saveMine();drawPhoto(mine.photo)};im.src=url};
+  const pickPhoto=()=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const fl=f.files[0];if(fl){const u=URL.createObjectURL(fl);setPhoto(u)}};f.click()};
+  reg(frame,{name:'photo frame',desc:'Put your own picture in it. It stays on this desk.',use:{label:'Choose a photo',fn:pickPhoto}});
+  // notepad: write your own note
+  const padC=mkCanvas(256,360),padT=tex(padC);const drawPad=()=>{const g=padC.getContext('2d');g.fillStyle='#fdf6c8';g.fillRect(0,0,256,360);g.strokeStyle='rgba(80,120,200,.35)';for(let y=60;y<360;y+=28){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke()}
+    g.fillStyle='#d33';g.fillRect(28,0,2,360);g.fillStyle='#1b1b6b';g.font='22px "Comic Sans MS","Bradley Hand",cursive';const words=(mine.note||'to do: skate more').split(/\s+/);let line='',y=54;words.forEach(w=>{if(g.measureText(line+w).width>200){g.fillText(line,38,y);y+=28;line=''}line+=w+' '});g.fillText(line,38,y);padT.needsUpdate=true};drawPad();
+  const pad=onDesk(new THREE.Group(),-.8,-1.83,.25);{const m=new THREE.Mesh(new THREE.BoxGeometry(.1,.008,.14),[std({color:0xf2ead0}),std({color:0xf2ead0}),std({map:padT,roughness:.9}),std({color:0xf2ead0}),std({color:0xf2ead0}),std({color:0xf2ead0})]);m.position.y=.004;pad.add(m);
+   const pen=new THREE.Mesh(new THREE.CylinderGeometry(.0035,.0035,.13,8),std({color:0x1a3fae,roughness:.3}));pen.rotation.set(Math.PI/2,0,.4);pen.position.set(.06,.006,0);pad.add(pen)}
+  reg(pad,{name:'notepad',desc:'Write anything. It stays on this desk.',use:{label:'Write on it',fn:()=>{const t=prompt('Write a note',mine.note||'');if(t!=null){mine.note=t.slice(0,160);saveMine();drawPad()}}}});
+  // film camera: snap the room into the frame
+  const cam=onDesk(new THREE.Group(),-.6,-1.82,.3);{const bm=std({color:0x1b1b1d,roughness:.5}),sm=std({color:0xb8bcc4,metalness:1,roughness:.25});const b=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.045),bm);b.position.y=.035;cam.add(b);
+   const tp=new THREE.Mesh(new THREE.BoxGeometry(.12,.012,.045),sm);tp.position.y=.074;cam.add(tp);const ln=new THREE.Mesh(new THREE.CylinderGeometry(.022,.024,.035,24),bm);ln.rotation.x=Math.PI/2;ln.position.set(-.01,.035,.038);cam.add(ln);
+   const gl=new THREE.Mesh(new THREE.CircleGeometry(.016,20),new THREE.MeshPhysicalMaterial({color:0x10141c,roughness:0,metalness:.2,clearcoat:1}));gl.position.set(-.01,.035,.0561);cam.add(gl);const bt=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.006,10),sm);bt.position.set(.04,.083,0);cam.add(bt)}
+  reg(cam,{name:'film camera',desc:'24 shots left. The photo lands in the frame on the desk.',use:{label:'Take a photo',fn:()=>onUse('snap')}});
+  // rubik's cube
+  const cube=onDesk(new THREE.Group(),.78,-1.8,.4);{const cols=[0xffffff,0xffd400,0xd01c1c,0xff7a00,0x1a56d6,0x13a34a],q=.019;const st=new THREE.PlaneGeometry(.016,.016);const bod=new THREE.Mesh(new THREE.BoxGeometry(.057,.057,.057),std({color:0x0c0c0c,roughness:.5}));bod.position.y=.0285;cube.add(bod);
+   const Z=new THREE.Vector3(0,0,1);[[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]].forEach((n,fi)=>{const N=new THREE.Vector3(...n),U=new THREE.Vector3(n[1]||n[2]?1:0,0,n[0]?1:0),Vv=new THREE.Vector3().crossVectors(N,U);
+     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const m=new THREE.Mesh(st,std({color:cols[(fi+a*3+b*5+9)%6],roughness:.35}));m.quaternion.setFromUnitVectors(Z,N);m.position.copy(N).multiplyScalar(.0286).addScaledVector(U,a*q).addScaledVector(Vv,b*q);m.position.y+=.0285;cube.add(m)}})}
+  reg(cube,{name:'cube puzzle',desc:'Scrambled. Nobody has ever solved it.',use:{label:'Twist it',fn:()=>{sfx.click&&sfx.click();cube.children.slice(1).forEach(m=>m.material.color.setHex([0xffffff,0xffd400,0xd01c1c,0xff7a00,0x1a56d6,0x13a34a][Math.random()*6|0]))}}});
+  // pencil cup and a little succulent
+  const cup=onDesk(new THREE.Group(),-.88,-2.06);{const cm=new THREE.MeshPhysicalMaterial({color:0x2b2b30,metalness:.6,roughness:.35});const c=new THREE.Mesh(new THREE.CylinderGeometry(.035,.032,.1,20,1,true),cm);c.position.y=.05;cup.add(c);
+   [[0xe03a3a,.01,.005,.2],[0x1a1a1a,-.012,.008,-.15],[0xf0c020,.004,-.012,.1],[0x2a62d8,-.006,-.002,-.25]].forEach(([col,x,z,t])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.15,6),std({color:col,roughness:.4}));p.position.set(x,.08,z);p.rotation.set(t*.6,0,t);cup.add(p)})}
+  reg(cup,{name:'pencil cup',desc:'Four pens. One works.'});
+  const suc=onDesk(new THREE.Group(),-.88,-2.38);{const pot=new THREE.Mesh(new THREE.CylinderGeometry(.04,.032,.06,18),std({color:0xc56b45,roughness:.9}));pot.position.y=.03;suc.add(pot);const lm=std({color:0x5f8f5a,roughness:.7});
+   for(let i=0;i<14;i++){const l=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),lm);const a=i*2.4,rr=.008+i*.0018;l.scale.set(.6,1.6,.6);l.position.set(Math.cos(a)*rr,.07+(14-i)*.0012,Math.sin(a)*rr);l.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*.9);suc.add(l)}}
+  reg(suc,{name:'succulent',desc:'Watered once a month. Thriving out of spite.'});
+  api.setPhoto=setPhoto;
   return api;
 }
