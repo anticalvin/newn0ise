@@ -1,4 +1,5 @@
 import { createImporter } from './glbimport.js';
+import { createModels } from './modellib.js';
 import { createWorldModes } from './world-modes.js';
 import { createBiomes } from './biomes.js';
 const BIOME_ENV = { city: { time: 17.6, cloud: 0.3, wind: 0.3, windAng: 0, sea: 0.4, tide: 0 }, desert: { time: 14.5, cloud: 0.04, wind: 0.6, windAng: 0.8, sea: 0.3, tide: 0 }, highlands: { time: 9.5, cloud: 0.55, wind: 0.7, windAng: -0.6, sea: 0.7, tide: 0 } };
@@ -309,7 +310,7 @@ app.shooter = createShooter(app); app.lv = createLevel(app); app.sampleLevel = (
 app.game = createGame(app);
 app.start = start;
 app.projects = createProjects(app);
-app.importer = createImporter(app); app.importer.restore();
+app.importer = createImporter(app); app.importer.restore(); app.models = createModels(app);
 { const q = new URLSearchParams(location.search).get('mcp'); if (q) setTimeout(() => connectBridge(app, q.startsWith('ws') ? q : undefined), 800); }
 // Export player: a published HTML sets window.__N0_PLAYER__ ({scene | route, commands}); run it with no editor chrome and no autosave
 if (window.__N0_PLAYER__) {

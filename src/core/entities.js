@@ -141,6 +141,6 @@ const assetPrefab = {
     const a = ctx.assets, id = r.parameters.assetId, o = new THREE.Group(), inner = a.instantiate(id); o.add(inner);
     if (inner.userData.pending) a.ensure(id).then(() => { if (!o.parent) return; o.remove(inner); o.add(a.instantiate(id)); ctx.entities.changed(); }).catch(e => { console.warn('asset ' + id, e.message); });
     const m = a.meta(id), size = a.size(id);
-    return { object: o, colliders: () => (m.collider === 'box' && !(r.components.collider && r.components.collider.type === 'none')) ? toWorld(o, [{ c: [0, size[1] / 2, 0], h: [size[0] / 2, size[1] / 2, size[2] / 2] }]) : [] };
+    void size; return { object: o, colliders: () => { if (r.components.collider && r.components.collider.type === 'none') return []; const b = a.colliderBoxes(id); return b && b.length ? toWorld(o, b) : []; } };
   },
 };

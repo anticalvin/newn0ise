@@ -106,7 +106,7 @@ function wire(root, { importFiles, toast, close, focus, lazy }) {
       let files;
       if (glb) files = [new File([buf], safe(m.name) + '.glb', { type: 'model/gltf-binary' })];
       else { const parts = await unzip(buf), main = parts.find(p => /\.gltf$/i.test(p.name)); if (!main) throw new Error('That download has no glTF file in it.'); files = parts.map(p => new File([p.bytes], p.name)); }
-      await importFiles(files); toast('Imported ' + credit(m), 5200); note.textContent = 'Imported ' + credit(m) + '. Keep that credit with your work.'; btn.textContent = 'Imported'; setTimeout(() => { btn.textContent = was; btn.disabled = false; }, 2000);
+      await importFiles(files, { credit: credit(m), license: (m.license && m.license.label) || '', url: m.viewerUrl || ('https://sketchfab.com/3d-models/' + m.uid) }); toast('Imported ' + credit(m), 5200); note.textContent = 'Imported ' + credit(m) + '. Keep that credit with your work.'; btn.textContent = 'Imported'; setTimeout(() => { btn.textContent = was; btn.disabled = false; }, 2000);
       close();
     } catch (e) { btn.textContent = was; btn.disabled = false; note.textContent = String(e.message || e); if (e.code === 'token') tk.hidden = false; toast(String(e.message || e), 5200); }
   }

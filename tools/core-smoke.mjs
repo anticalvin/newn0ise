@@ -58,6 +58,7 @@ try{const ch=await import('./core-smoke-character.mjs');extra=extra.concat(ch.te
 try{const ix=await import('./core-smoke-interact.mjs');extra=extra.concat(ix.tests||[]);}catch(e){console.error('interact tests failed to load:',e.message);}
 try{const st=await import('./core-smoke-starters.mjs');extra=extra.concat(st.tests||[]);}catch(e){console.error('starter tests failed to load:',e.message);}
 try{const sd=await import('./core-smoke-sdf.mjs');extra=extra.concat(sd.tests||[]);}catch(e){console.error('sdf tests failed to load:',e.message);}
+try{const md=await import('./core-smoke-models.mjs');extra=extra.concat(md.tests||[]);}catch(e){console.error('model tests failed to load:',e.message);}
 try{const vh=await import('./core-smoke-vehicles.mjs');extra=extra.concat(vh.tests||[]);}catch(e){console.error('vehicle tests failed to load:',e.message);}
 try{const ah=await import('./core-smoke-afterhours.mjs');extra=extra.concat(ah.tests||[]);}catch(e){console.error('after hours tests failed to load:',e.message);}
 for(const [n,u,b] of extra)T.push([n,u,b]);
@@ -78,6 +79,16 @@ if(process.argv.includes('--shots')){
   await ev(`(async()=>{const a=n0.app;a.cam.dist=7;a.cam.pitch=0.9;a.cam.target.set(-3,0.8,-0.5);await new Promise(r=>setTimeout(r,2500));return 1})()`);
   shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(root,'ui-shots','core-store-inside.png'),Buffer.from(shot.data,'base64'));
   console.log('  shots written to ui-shots/core-store-*.png');
+}
+if(process.argv.includes('--shots-models')){
+  await mkdir(join(root,'ui-shots'),{recursive:true});
+  for(const [nm,w,h,mob] of [['desktop',1280,800,false],['mobile',390,844,true]]){
+    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:mob});
+    await open('/core.html?start=blank');await sleep(2500);
+    await ev(`(async()=>{const a=n0.app;await n0.exec({cmd:'model.add',name:'table',at:[0,3]});await n0.exec({cmd:'model.add',name:'chair',at:[0.9,3],yawDeg:-90});await n0.exec({cmd:'model.add',name:'sofa',at:[-2.2,3.5],yawDeg:90});await n0.exec({cmd:'model.add',name:'bookshelf',at:[0,6]});a.setMode('edit');a.cam.target.set(0,0.8,3.5);a.cam.dist=7;a.cam.pitch=0.6;a.cam.yaw=0.4;await new Promise(r=>setTimeout(r,1500));return 1})()`);
+    const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(root,'ui-shots','core-models-'+nm+'.png'),Buffer.from(shot.data,'base64'));
+  }
+  console.log('  shots written to ui-shots/core-models-*.png');
 }
 /* performance baseline */
 for(const [label,url] of [['blank','/core.html?start=island'],['coast','/core.html?start=coast']]){
