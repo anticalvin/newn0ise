@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 
 import { WEAPON_STATS } from './weapondata.js';
+import { Arsenal } from './arsenal.js';
 const SH = k => { const { name, dmg, mag, reserve, reload, auto, pellets, spread, range } = WEAPON_STATS[k]; return { name, dmg, mag, reserve, reload, auto, pellets, spread, range }; };   // shared stats, one table (weapondata.js)
 const K = 'assets/core/kenney/';
 export { WEAPONS } from './weapondef.js';
@@ -14,7 +15,11 @@ const el = (t, c, h) => { const e = document.createElement(t); if (c) e.classNam
 
 export function createShooter(app) {
   const { renderer, scene, camera, player } = app;
-  const S = { active: false, wid: 'pistol', loadout: ['pistol', 'repeater', 'rifle', 'shotgun'], ammo: {}, reloading: 0, ads: 0, adsHold: false, fireCd: 0, spread: 0, rp: 0, rpv: 0, kick: 0, lp: 0, locked: false, trigger: false, shots: 0, hits: 0, fov0: 55, hitT: 0, targets: new Set(), flashT: 0, bob: 0 };
+  const S = { wid: 'pistol', loadout: ['pistol', 'repeater', 'rifle', 'shotgun'], ads: 0, adsHold: false, spread: 0, rp: 0, rpv: 0, kick: 0, lp: 0, locked: false, trigger: false, shots: 0, hits: 0, fov0: 55, hitT: 0, targets: new Set(), flashT: 0, bob: 0 };
+  // weapon state is the shared Arsenal (arsenal.js); S.ammo, S.reloading and S.fireCd are views of it
+  const arsenal = new Arsenal(k => WEAPONS[k] ? { mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve, reload: WEAPONS[k].reload, cooldown: 1 / WEAPONS[k].rate, auto: WEAPONS[k].auto, name: WEAPONS[k].name } : null, (t, d) => app.events && app.events.emit(t, d), 'player');
+  Object.defineProperty(S, 'active', { get: () => app.session.has('fps'), enumerable: true });   // the session owns it: enter('fps') / leave('fps')
+  S.arsenal = arsenal; Object.defineProperties(S, { ammo: { get: () => arsenal.ammo, set: v => { arsenal.ammo = v; } }, reloading: { get: () => arsenal.reloadT, set: v => { arsenal.reloadT = v; } }, fireCd: { get: () => arsenal.cd, set: v => { arsenal.cd = v; } } });
   const vm = new THREE.Scene(); const hemi = new THREE.HemisphereLight(0xffffff, 0x6a6258, 1.9), key = new THREE.DirectionalLight(0xfff0dd, 2.6); key.position.set(1, 2, 1); vm.add(hemi, key);
   const root = new THREE.Group(); vm.add(root); const holder = new THREE.Group(); root.add(holder); let model = null, muzzle = new THREE.Object3D(), dot = null;
   const flashLight = new THREE.PointLight(0xffc27a, 0, 3); root.add(flashLight);
@@ -46,7 +51,7 @@ export function createShooter(app) {
 
   // ---- weapon model + reflex sight ----
   async function equip(id) {
-    const W = WEAPONS[id]; S.wid = id; if (!S.ammo[id]) S.ammo[id] = { mag: W.mag, reserve: W.reserve };
+    const W = WEAPONS[id]; S.wid = id; if (!S.ammo[id]) S.ammo[id] = { mag: W.mag, reserve: W.reserve }; arsenal.cur = id;
     await app.assets.ensure(W.asset); const o = app.assets.instantiate(W.asset); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3());
     if (model) holder.remove(model); if (S.sight) holder.remove(S.sight); model = new THREE.Group(); o.position.sub(c); model.add(o); model.scale.setScalar(W.scale); model.rotation.set(...W.rot); model.traverse(n => { if (n.isMesh) { n.frustumCulled = false; n.castShadow = false; } });
     const sz = b.getSize(new THREE.Vector3()); S.modelSize = sz.toArray(); holder.add(model);
@@ -77,8 +82,8 @@ export function createShooter(app) {
   const fwd = () => { const c = app.cam; return d3.set(-Math.sin(c.yaw) * Math.cos(S.lp), Math.sin(S.lp), -Math.cos(c.yaw) * Math.cos(S.lp)).normalize(); };
   function fire() {
     const W = WEAPONS[S.wid], A = S.ammo[S.wid]; if (!S.active || S.fireCd > 0 || S.reloading > 0 || !model) return false;
-    if (A.mag <= 0) { play('snd-weapon_change.ogg', 0.25, 1.6); if (A.reserve > 0) reload(); S.fireCd = 0.25; return false; }
-    A.mag--; S.shots++; S.fireCd = 1 / W.rate; app.events && app.events.emit('weapon.fired', { weapon: S.wid });
+    const fr = arsenal.fire(); if (fr === 'empty') { play('snd-weapon_change.ogg', 0.25, 1.6); refreshHud(); return false; } if (fr !== 'fired') return false;
+    S.shots++;
     let res = null; for (let n = 0; n < (W.pellets || 1); n++) res = pellet(W, n === 0);
     refreshHud(); return res;
   }
@@ -100,9 +105,9 @@ export function createShooter(app) {
     return hit;
   }
   S.fire = fire;
-  function reload() { const W = WEAPONS[S.wid], A = S.ammo[S.wid]; if (S.reloading > 0 || A.mag >= W.mag || A.reserve <= 0) return false; S.reloading = W.reload; play('snd-weapon_change.ogg', 0.5, 0.8); refreshHud(); return true; }
+  function reload() { if (!arsenal.reload()) return false; play('snd-weapon_change.ogg', 0.5, 0.8); refreshHud(); return true; }
   S.reload = reload;
-  function finishReload() { const W = WEAPONS[S.wid], A = S.ammo[S.wid], need = W.mag - A.mag, take = Math.min(need, A.reserve); A.mag += take; A.reserve -= take; refreshHud(); }
+  function finishReload() { refreshHud(); }
   S.giveAmmo = n => { for (const id of S.loadout) { S.ammo[id] = S.ammo[id] || { mag: WEAPONS[id].mag, reserve: 0 }; S.ammo[id].reserve += Math.round(n * WEAPONS[id].mag / 12); } refreshHud(); };
 
   // ---- HUD ----
@@ -149,10 +154,10 @@ export function createShooter(app) {
 
   // ---- lifecycle ----
   S.enter = async (opts = {}) => {
-    if (S.active) return; S.loadout = opts.loadout || S.loadout; S.active = true; app.session.enter('fps'); S.fov0 = camera.fov; S.lp = 0; S.ammo = {}; S.shots = S.hits = 0; app.mode !== 'explore' && app.setMode('explore'); if (!hud.root) buildHud(); hud.root.classList.add('on'); app.character.root.visible = false;
+    if (S.active) return; S.loadout = opts.loadout || S.loadout; app.session.enter('fps'); S.fov0 = camera.fov; S.lp = 0; S.ammo = {}; S.shots = S.hits = 0; app.mode !== 'explore' && app.setMode('explore'); if (!hud.root) buildHud(); hud.root.classList.add('on'); app.character.root.visible = false;
     app.post.set({ on: true }); app.post.overlay = vm; if (S.loadout.length) await equip(S.loadout[0]); app.ui.say('Shooting: WASD move · mouse look · click to aim', 5000);
   };
-  function exit() { if (!S.active) return; S.active = false; app.session.leave('fps'); S.trigger = false; S.adsHold = false; if (document.pointerLockElement) document.exitPointerLock(); hud.root && hud.root.classList.remove('on'); app.character.root.visible = true; camera.fov = S.fov0; camera.updateProjectionMatrix(); app.post.set({ on: false }); app.post.overlay = null; if (app.game && app.game.active) app.game.stop(); }
+  function exit() { if (!S.active) return; app.session.leave('fps'); S.trigger = false; S.adsHold = false; if (document.pointerLockElement) document.exitPointerLock(); hud.root && hud.root.classList.remove('on'); app.character.root.visible = true; camera.fov = S.fov0; camera.updateProjectionMatrix(); app.post.set({ on: false }); app.post.overlay = null; if (app.game && app.game.active) app.game.stop(); }
   S.exit = exit;
   S.cameraUpdate = () => {
     const W = WEAPONS[S.wid], c = app.cam; const eye = camera.position.set(player.pos.x, player.pos.y + 1.62 + Math.sin(S.bob) * 0.012 * Math.min(1, player.speed / 5), player.pos.z);
@@ -161,8 +166,8 @@ export function createShooter(app) {
   };
   S.update = dt => {
     if (!S.active) return; if (app.mode !== 'explore') { exit(); return; }
-    const W = WEAPONS[S.wid]; S.ads = lerp(S.ads, S.adsHold ? 1 : 0, 1 - Math.exp(-16 * dt)); S.fireCd = Math.max(0, S.fireCd - dt); S.spread = Math.max(0, S.spread - dt * W.grow * 6);
-    if (S.reloading > 0) { S.reloading -= dt; if (S.reloading <= 0) { S.reloading = 0; finishReload(); } }
+    const W = WEAPONS[S.wid]; S.ads = lerp(S.ads, S.adsHold ? 1 : 0, 1 - Math.exp(-16 * dt)); S.spread = Math.max(0, S.spread - dt * W.grow * 6);
+    if (arsenal.step(dt)) finishReload();
     if (S.trigger && (W.auto || !S.fired)) { if (fire()) S.fired = true; } if (!S.trigger) S.fired = false;
     S.rpv -= S.rpv * Math.min(1, dt * 9) * 0.5; S.rp += S.rpv * dt * 40; S.rpv *= Math.max(0, 1 - dt * 8); S.rp -= S.rp * Math.min(1, dt * 7); S.kick = Math.max(0, S.kick - dt * 9);
     S.bob += dt * (player.onGround ? player.speed * 1.6 : 0);

@@ -58,9 +58,11 @@ export const COMMANDS = {
   'sdf': '{op:"add"|"get"|"set"|"describe", recipe:{sdf:1,res,crease,materials,tree}, id?, position, rotationDeg, scale, color, res, crease} → a signed-distance model: smooth-blended primitives (union, subtract, intersect with blend k) baked to a mesh, with analytic box colliders. It is the model.sdf prefab; recipe stays editable JSON. Build with the base at y=0.',
   'entity.set': '{id, position?, rotation?, rotationDeg?, scale?, parent?, parameters?, components?, state?, tags?} → change one entity.',
   'entity.remove': '{id} → remove it and its children.',
-  'component.add': '{id, component:"health"|"trigger"|"pickup"|"spawner", params?} → give any entity a component the fixed step reads (health: damage and death, trigger: trigger.enter/exit events, pickup: pickup.collected, spawner: timed spawns). Undoable.',
+  'component.add': '{id, component:"health"|"trigger"|"pickup"|"spawner"|"character"|"weapon"|"ai", params?} → give any entity a component the fixed step reads (health: damage and death, trigger: trigger.enter/exit, pickup: pickup.collected, spawner: timed spawns, character: team, speed, contact damage, weapon: an Arsenal fired with entity.fire, ai: idle/follow/flee/patrol). Undoable.',
   'component.remove': '{id, component} → take a component off an entity. Undoable.',
   'component.list': '{} → the component types and their parameters.',
+  'entity.fire': '{id, target?} → fire the weapon component of an entity (target is an entity id or "player"; in range it hurts). Play only. Raises weapon.fired / weapon.empty / weapon.reload.start / weapon.reloaded.',
+  'entity.reload': '{id} → reload the weapon component of an entity. Play only.',
   'entity.damage': '{id, amount} → hurt (or heal with a negative amount) an entity with a health component. Play only; raises health.damaged and entity.died.',
   'entity.inspect': '{id} → the record, bounds, instance and collider counts.',
   'entity.list': '{} → every entity id with its prefab and position.',
@@ -276,7 +278,7 @@ export class Core {
         case 'sdf': return this.sdfCmd(c);
         case 'model.search': case 'model.categories': case 'model.add': case 'model.set': case 'model.import': case 'scale.check': case 'scale.fix': case 'scale.audit': case 'scene.library': case 'scene.template': case 'character.import': case 'character.setup': case 'character.reset': case 'character.list': return a.models.exec(c, this);
         case 'world.import': return this.importWorld(c);
-        case 'component.add': case 'component.remove': case 'component.list': case 'entity.damage': return this.componentCmd(c);
+        case 'component.add': case 'component.remove': case 'component.list': case 'entity.damage': case 'entity.fire': case 'entity.reload': return this.componentCmd(c);
         case 'entity.create': case 'entity.set': case 'entity.remove': case 'entity.inspect': case 'entity.list': case 'asset.catalog': case 'asset.inspect': case 'asset.place': case 'prefab.build': case 'store.door': case 'product.take': case 'product.return': case 'interact.use': return this.entityCmd(c);
         case 'world.remove': {
           if (!a.worlds.length) return { ok: false, msg: 'No imported worlds' };
@@ -294,6 +296,7 @@ export class Core {
     try {
       if (c.cmd === 'component.list') return { ok: true, components: describeComponents() };
       if (c.cmd === 'entity.damage') { const w = a.lv.rt && a.lv.rt.comp; if (!w) return { ok: false, code: 'component.idle', msg: 'Health runs in Play. Start Play first (level.play).' }; const n = +c.amount; if (!Number.isFinite(n)) return { ok: false, code: 'entity.invalid', msg: 'amount must be a number', path: 'amount' }; return w.damage(String(c.id), n); }
+      if (c.cmd === 'entity.fire' || c.cmd === 'entity.reload') { const w = a.lv.rt && a.lv.rt.comp; if (!w) return { ok: false, code: 'component.idle', msg: 'Weapons run in Play. Start Play first (level.play).' }; if (c.cmd === 'entity.fire') return w.fire(String(c.id), c.target == null ? undefined : String(c.target)); const A = w.arsenal(String(c.id)); if (!A) return { ok: false, code: 'component.missing', msg: `"${c.id}" has no usable weapon component` }; return { ok: true, started: A.reload() }; }
       const id = String(c.id), name = String(c.component); E.get(id);
       if (!isDataComponent(name)) return { ok: false, code: 'component.unknown', msg: `Unknown component "${name}". Working ones: ${Object.keys(describeComponents()).join(', ')}`, path: 'component' };
       const had = structuredClone(E.get(id).components[name]) || null, rm = c.cmd === 'component.remove';

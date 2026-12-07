@@ -4,7 +4,7 @@ import {FirstLightGame} from './game.js';
 // The existing authored local scene stays intact while the slice runs.
 export function createFirstLightHost(app){
  let game=null,scene=null,camera=null,saved=null;
- const host={get active(){return !!game;},get game(){return game;},start(){if(game)return{ok:true};const r=app.renderer;
+ const host={get active(){return !!(app.session&&app.session.has('firstlight'));},get game(){return game;},start(){if(game)return{ok:true};const r=app.renderer;
   saved={ratio:r.getPixelRatio(),exposure:r.toneMappingExposure,shadow:r.shadowMap.enabled};
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(57,innerWidth/innerHeight,.075,2200);
   document.body.classList.add('first-light-active');
