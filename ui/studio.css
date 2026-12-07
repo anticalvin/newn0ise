@@ -473,3 +473,14 @@ html body[data-tab=build] #objbar,html body[data-tab=draw] #objbar,html body[dat
 .mdlmount{margin-top:8px}
 @media (max-width:420px){.nf3{grid-template-columns:52px repeat(3,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.scalebar{transition:none}}
+
+/* button icons (added by src/studio3d.js decorate): one stroke set, sits left of the label */
+svg.bic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-right:6px;vertical-align:-3px}
+.btn:has(svg.bic),.chip:has(svg.bic),.chipb:has(svg.bic),.pill:has(svg.bic){display:inline-flex;align-items:center;justify-content:center}
+@media (max-width:899px){.btn,.chip,.chipb{min-height:44px}.empty .eacts .btn{min-height:44px}.empty{bottom:10px}.empty .eacts{gap:6px;margin-top:8px}}
+/* phones: the three round buttons are 44px each now, so the 1fr auto 1fr header overflowed and the wordmark sat on the nav. Give the nav the middle and let it scroll. */
+@media (max-width:899px){
+  .studiopage>.header{grid-template-columns:max-content minmax(0,1fr) max-content}
+  .studiopage>.header .nav{justify-self:stretch}.studiopage>.header .wordmark{margin-right:12px}
+  .studiopage>.header .header-end{gap:4px}
+}
