@@ -253,3 +253,20 @@ body:not([data-cam]) .dock :is(button,input,select,summary,[tabindex]):focus-vis
 /* the section tabs (Hardware, Colour, Effects, Fuse) stay put while the options scroll underneath */
 body:not([data-cam]) .dock{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body:not([data-cam]) .dock .strip{position:sticky;top:0;z-index:6;background:var(--panel,#171615)}
+
+/* ---------- picture tools: every button gets an icon and a label (one 24px stroke set, see ui/kit.js ICONS) ---------- */
+.fx-foot :is(#srcchip,#hold,#cmpbtn,#stillbtn,#reset,#tlbtn,#power,#shuffle,#paint,#toolplace,#tunereset,#textoff):not(:has(svg))::before{content:"";width:16px;height:16px;flex:none;margin-right:7px;background:currentColor;
+  -webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.fx-foot #srcchip{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='m21 16-5-5-9 9'/%3E%3C/svg%3E")}
+.fx-foot #hold{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+.fx-foot #cmpbtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M12 2v20'/%3E%3C/svg%3E")}
+.fx-foot #stillbtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M10 9v6M14 9v6'/%3E%3C/svg%3E")}
+.fx-foot #reset,.fx-foot #tunereset{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10a8 8 0 1 0 0 5m0-11v6h-6'/%3E%3C/svg%3E")}
+.fx-foot #tlbtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-8 4 16 3-8h4'/%3E%3C/svg%3E")}
+.fx-foot #power{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 3v9'/%3E%3Cpath d='M6.3 7.3a8 8 0 1 0 11.4 0'/%3E%3C/svg%3E")}
+.fx-foot #shuffle{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5'/%3E%3C/svg%3E")}
+.fx-foot #paint{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 3 9 12l3 3 9-9z'/%3E%3Cpath d='M9 12c-3 0-5 2-5 5 0 1-1 2-2 2 2 2 6 2 8-1 1-1 1-3 2-3'/%3E%3C/svg%3E")}
+.fx-foot #toolplace{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v4M12 18v4M2 12h4M18 12h4'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3C/svg%3E")}
+.fx-foot #textoff{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M5 6h14M12 6v13M4 4l16 16'/%3E%3C/svg%3E")}
+.fx-foot .pill{transition:transform var(--d-fast) var(--ease-spring),background var(--d-fast),box-shadow var(--d-fast)}
+.fx-foot .pill[aria-pressed=true]{box-shadow:0 0 16px var(--n-glow)}

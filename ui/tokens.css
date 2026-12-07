@@ -49,7 +49,7 @@
   --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;
 
   /* control sizes (icon buttons use these instead of ad hoc --s values) */
-  --ctl-xs:24px;--ctl-sm:30px;--ctl-md:36px;--ctl-lg:44px;--ctl-xl:58px;--hit:44px;
+  --ctl-xs:24px;--ctl-sm:32px;--ctl-md:36px;--ctl-lg:44px;--ctl-xl:58px;--hit:44px;
   --ic-sm:15px;--ic-md:18px;--ic-lg:22px;
 
   /* type */
@@ -90,7 +90,7 @@
 @supports (transition-timing-function:linear(0,1)){
   :root{--ease-spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.6%,1.077 22.4%,1.101 25.4%,1.1 28.4%,1.067 33.9%,1.019 41.4%,.999 47%,.993 53.4%,1.001 72%,1)}
 }
-@media (pointer:coarse),(max-width:899px){:root{--ctl-md:40px}}
+@media (pointer:coarse),(max-width:899px){:root{--ctl-md:40px;--n-ctl:var(--hit);--n-ctl-sm:var(--hit)}}
 @media (prefers-reduced-motion:reduce){:root{--d-instant:0ms;--d-fast:0ms;--d-med:0ms;--d-slow:0ms;--d-stagger:0ms}}
 @media (prefers-reduced-transparency:reduce){:root{--g-blur:0px;--g-fill:var(--g-fill-strong)}}
 html[data-motion=reduce]{--d-instant:0ms;--d-fast:0ms;--d-med:0ms;--d-slow:0ms;--d-stagger:0ms}

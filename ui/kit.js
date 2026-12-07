@@ -135,6 +135,21 @@ const qFill=()=>{if(!fillQ)fillQ=requestAnimationFrame(fillAll);};
 new MutationObserver(qFill).observe(D.documentElement,{childList:true,subtree:true});
 setInterval(()=>{if(!D.hidden)fillAll();},1200);
 
+/* ---------- staggered entry: when a panel renders a list (4+ items at once), the items rise in one after another ---------- */
+const lastStag=new WeakMap();let pdown=false;
+D.addEventListener('pointerdown',()=>{pdown=true;},true);D.addEventListener('pointerup',()=>{setTimeout(()=>{pdown=false;},120);},true);
+new MutationObserver(ms=>{
+  if(reduced()||pdown)return;const by=new Map();
+  for(const m of ms){if(m.type!=='childList'||!m.addedNodes.length)continue;const t=m.target;if(!(t instanceof HTMLElement))continue;
+    let n=by.get(t)||[];for(const a of m.addedNodes)if(a.nodeType===1)n.push(a);by.set(t,n);}
+  const now=performance.now();
+  for(const [t,n] of by){
+    if(n.length<4||n.length>80||!t.closest('aside,.dock,#insp,.insp,.panel,dialog,.n-overlay,.sheet,#sheet,#panel,.launch,[data-stagger]')||t.closest('[data-no-stagger],svg,canvas'))continue;
+    if(now-(lastStag.get(t)||-1e9)<2500){lastStag.set(t,now);continue;}lastStag.set(t,now);
+    n.slice(0,18).forEach((c,i)=>{try{c.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,delay:i*24,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'});}catch(e){}});
+  }
+}).observe(D.documentElement,{childList:true,subtree:true});
+
 /* ---------- scrim shared by the overlays ---------- */
 const scrim=el('div',{id:'n-scrim',hidden:''});
 let openLayer=null,opener=null;
@@ -315,7 +330,10 @@ function launcher(){
 }
 
 function mount(){D.body.append(ring,tip,scrim,sw,pal,keysOv,padOv,setOv);launcher();fillAll();
-  if(R.hasAttribute('data-veil')&&!R.dataset.veilHeld){veil.show(R.dataset.veil||'Loading');addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!R.dataset.veilHeld)veil.done();})),{once:true});if(D.readyState==='complete')setTimeout(()=>veil.done(),50);}}
+  /* a page that ships a static #n-veil (painted before any script runs) has it lifted once the page has loaded and drawn a frame */
+  const sv=D.getElementById('n-veil');
+  if(sv){veil.el=sv;const lift=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{if(!R.dataset.veilHeld)veil.done();},120)));
+    if(D.readyState==='complete')lift();else addEventListener('load',lift,{once:true});setTimeout(()=>{if(!R.dataset.veilHeld)veil.done();},12000);}}
 if(D.body)mount();else addEventListener('DOMContentLoaded',mount,{once:true});
 
 window.n0ui={toast,icon,ICONS,PAGES,here,register,palette,switcher,shortcuts,padmap,settings,veil,empty,stagger,prefs};

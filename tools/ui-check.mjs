@@ -2,7 +2,7 @@
 //   - visible controls smaller than 44px on touch viewports (32px on desktop),
 //   - text smaller than 11px, horizontal page scroll, console errors,
 // and saves a screenshot per page and viewport to ui-shots/. Counts are compared with tools/ui-budget.json (a ratchet: it only goes down).
-// Run: node tools/ui-check.mjs [--update]  (writes the current counts as the new budget)   Needs Chrome (CHROME=/path/to/chrome).
+// Run: node tools/ui-check.mjs [--update] [--only=effects,lab] [--verbose]  (writes the current counts as the new budget)   Needs Chrome (CHROME=/path/to/chrome).
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {existsSync,mkdtempSync,readFileSync} from 'node:fs';
@@ -16,6 +16,8 @@ const chrome=[process.env.CHROME,'/Applications/Google Chrome.app/Contents/MacOS
 if(!chrome){console.error('ui-check: no Chrome found. Set CHROME=/path/to/chrome.');process.exit(1);}
 const PAGES=[['effects','/effects.html'],['camera','/effects.html?cam=1'],['studio','/studio.html'],['lab','/lab.html'],['core-start','/core.html'],['core-blank','/core.html?start=blank'],['core-coast','/core.html?start=coast']];
 const VIEWS=[['phone390',390,844,true],['phone360',360,640,true],['desktop',1440,900,false]];
+/* --only effects,lab  checks just those pages (the budget still applies to what ran) */
+const onlyArg=process.argv.find(a=>a.startsWith('--only='));if(onlyArg){const k=onlyArg.slice(7).split(',');for(let i=PAGES.length-1;i>=0;i--)if(!k.includes(PAGES[i][0]))PAGES.splice(i,1);}
 const update=process.argv.includes('--update');
 const srv=createServer(async(q,r)=>{try{const p=normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^(\.\.[/\\])+/,'');const f=join(root,p.endsWith('/')?p+'index.html':p);const b=await readFile(f);r.writeHead(200,{'content-type':MIME[extname(f)]||'application/octet-stream'});r.end(b);}catch(e){r.writeHead(404);r.end('nf');}});
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const base='http://127.0.0.1:'+srv.address().port;
