@@ -106,3 +106,4 @@ Data at run time, fetched by the user's browser, no key: **OpenStreetMap** map d
 
 ## Horde (src/core/horde, original code)
 No new dependency. Hero characters reuse the MakeHuman CC0 assets already in the repo (`src/human.js`). Guns are built procedurally from primitives, all sounds are synthesised at runtime, textures are generated on canvas. Nothing was downloaded.
+- Procedural hair cards, skin layers and tattoos (src/hairgen.js, src/skinlayers.js): our own code, no new third-party assets.

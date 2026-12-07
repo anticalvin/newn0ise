@@ -115,10 +115,43 @@ function cardTexture(THREE,kind,seed){
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t;
 }
 
+export function hairlineAt(x,y,z,s){ /* 0..1 density of the scalp zone. Landmarks in eye-distance units: hairline 1.38 up, ear box |x| 1.15..2.1, z -1.65..-.95, y -.65..+.3, nape -1.9 */
+  const ax=Math.abs(x),e=.14;
+  if(ax>1.1&&z>-1.75&&z<-.85&&y<.3)return 0; /* ear */
+  let top;
+  if(z>-.2){ /* forehead hairline with temple recession */
+    const yf=ax<.5?1.38+.12*(ax/.5)*(ax/.5):ax<1.2?lerp(1.5,.75,ss(.5,1.2,ax)):.75;
+    top=ss(yf-e,yf+e,y);
+  }else if(z>-.95){ /* in front of the ear: temple and sideburn */
+    const yb=ax>1?(s.sb?.2-s.sb*.9:.7):.55;top=ss(yb-e,yb+e,y);
+  }else{ /* back and sides: above the ear, down to the nape */
+    const yn=-1.85+.45*ax;top=ss(yn-e,yn+e,y);
+    if(ax>1.1&&z>-1.9)top=Math.min(top,ss(.1,.4,y)); /* above and behind the ear */
+  }
+  return top;
+}
+
+export function faceDensityAt(s,x,y,z){ /* eyes y 0, nose base -.8, mouth -1.06, chin tip -1.7, ear z -1.1..-1.5 */
+  const ax=Math.abs(x);if(z<-1.0||y>-.15)return 0;
+  const lips=(1-ss(.55,.75,ax))*(1-ss(.16,.26,Math.abs(y+1.06)));
+  const mous=(1-ss(.5,.75,ax))*ss(-1.0,-.93,y)*(1-ss(-.82,-.74,y));
+  const chin=(1-ss(.45,.65,ax))*ss(-2.4,-1.95,y)*(1-ss(-1.4,-1.25,y))*(z>-.9?1:0);
+  const cheekTop=lerp(-.55,-.25,ss(.5,1.4,ax));
+  const jaw=ss(.5,.7,ax)*(1-ss(1.45,1.7,ax))*ss(-2.1,-1.7,y)*(1-ss(cheekTop-.12,cheekTop+.12,y));
+  const sideb=s.sideburn*ss(.9,1.1,ax)*(1-ss(1.5,1.7,ax))*ss(.25,-.1,y)*ss(-1.1,-.5,y);
+  const soul=s.soul?(1-ss(.14,.26,ax))*(1-ss(.1,.2,Math.abs(y+1.3))):0;
+  let d=Math.max(s.chin*chin,s.cheek*jaw,s.lip*mous,sideb,soul);
+  if(s.id==='goatee')d=Math.max(chin*.95*(1-ss(.35,.5,ax)),mous*.8);
+  if(s.id==='chinstrap')d=Math.max(jaw*(y<-1.0?1:0),chin*.8*(ax>.3?1:0),sideb);
+  if(s.id==='mutton')d=Math.max(sideb,jaw*(y>-.9?1:0)*.9);
+  if(s.id==='moustache')d=mous;
+  return Math.max(0,Math.min(1,d*(1-lips*.95)));
+}
+
 export function createHairGen({THREE,H,bump=()=>{}}){
   const V=THREE.Vector3;
   const texCache={};const tex=k=>texCache[k]||(texCache[k]=cardTexture(THREE,k,7));
-  let mat=null,meshes={hair:null,beard:null},last={},busy=false,pending=false,stats={cards:0,tris:0,ms:0};
+  let mat=null,meshes={hair:null,beard:null,cap:null},last={},busy=false,pending=false,stats={cards:0,tris:0,ms:0};
   /* ---- material: tangent-aware two-lobe Kajiya-Kay highlight, light wrap, per-card vertex colour, alpha to coverage ---- */
   function material(kind){
     const key='m'+kind;if(texCache[key])return texCache[key];
@@ -132,7 +165,7 @@ export function createHairGen({THREE,H,bump=()=>{}}){
 	  vec3 T1 = normalize( T - geometryNormal * 0.1 ); vec3 T2 = normalize( T + geometryNormal * 0.3 );
 	  float s1 = sqrt( max( 0.0, 1.0 - pow( dot( T1, Hh ), 2.0 ) ) ); float s2 = sqrt( max( 0.0, 1.0 - pow( dot( T2, Hh ), 2.0 ) ) );
 	  float lit = saturate( abs( nl ) * 3.0 + 0.1 );
-	  reflectedLight.directSpecular += directLight.color * lit * ( vec3( 0.85 ) * pow( s1, 160.0 ) * 0.06 + material.diffuseContribution * 1.1 * pow( s2, 55.0 ) * 0.12 ); }`);
+	  reflectedLight.directSpecular += directLight.color * lit * ( vec3( 0.85 ) * pow( s1, 160.0 ) * 0.025 + material.diffuseContribution * 1.1 * pow( s2, 55.0 ) * 0.05 ); }`);
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTan;').replace('#include <lights_physical_pars_fragment>',chunk)
         .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularColor = vec3( 0.0 ); material.specularF90 = 0.0;');
     };
@@ -155,20 +188,6 @@ export function createHairGen({THREE,H,bump=()=>{}}){
     return {P,N,SI,SW,I,n,near};
   }
   /* ---- scalp / face regions in eye-distance coordinates: q = ((p - eyeMid) / ip) ; +z faces forward ---- */
-  function hairline(x,y,z,s){ /* 0..1 density of the scalp zone */
-    const ax=Math.abs(x),e=.14;
-    let top;
-    if(z>-.35){ /* front and sides: forehead hairline with temple recession, then above the ear */
-      const yf=ax<.5?1.36+.16*(ax/.5)*(ax/.5)*.4:ax<1.25?lerp(1.45,.78,ss(.5,1.25,ax)):.78;
-      top=ss(yf-e,yf+e,y);
-      if(ax>1.0){const yb=s.sb?.15-s.sb*.5:.72;top=Math.max(top,ss(yb-e,yb+e,y)*ss(1.0,1.2,ax));} /* sideburn */
-    }else{ /* behind the ear: down to the nape */
-      const yn=-2.05+.5*ax+(z>-1.2?(1.2+z)*1.6:0);top=ss(yn-e,yn+e,y);
-      if(ax>1.1&&z>-.9)top*=ss(.6,.75,y); /* ear */
-    }
-    if(z<-.35&&z>-.9&&ax>1.0)top=Math.min(top,ss(.5,.9,y)); /* above and behind the ear */
-    return top;
-  }
   function lenAt(x,y,z,s,rnd){
     const t=ss(.55,1.45,y),front=s.front==null?s.top:s.front,ax=Math.abs(x);
     let side=s.side,back=s.back;
@@ -198,7 +217,7 @@ export function createHairGen({THREE,H,bump=()=>{}}){
       if(d<off){const k=off-d;p.x+=nx*k;p.y+=ny*k;p.z+=nz*k;}};
     /* scalp triangles */
     const tris=[],cum=[];let tot=0;const a=new V(),b=new V(),c=new V(),e1=new V(),e2=new V();
-    const region=beard?(x,y,z,nx,ny,nz)=>faceDensity(spec,x,y,z,nx,ny,nz):(x,y,z)=>hairline(x,y,z,spec);
+    const region=beard?(x,y,z,nx,ny,nz)=>faceDensityAt(spec,x,y,z):(x,y,z)=>hairlineAt(x,y,z,spec);
     for(let t=0;t<B.I.length;t+=3){const i0=B.I[t],i1=B.I[t+1],i2=B.I[t+2];
       const yy=Math.max(B.P[i0*3+1],B.P[i1*3+1],B.P[i2*3+1]);if(yy<em.y-(beard?.3:.05)||yy>em.y+.2)continue;
       if(B.P[i0*3+1]<em.y-(beard?.3:.05)&&B.P[i1*3+1]<em.y-(beard?.3:.05))continue;
@@ -206,15 +225,15 @@ export function createHairGen({THREE,H,bump=()=>{}}){
       a.fromArray(B.P,i0*3);b.fromArray(B.P,i1*3);c.fromArray(B.P,i2*3);const ar=e1.subVectors(b,a).cross(e2.subVectors(c,a)).length()*.5;if(ar<1e-9)continue;tot+=ar;cum.push(tot);tris.push(t);}
     if(!tris.length)return [];
     /* count from coverage: card area is width x length, about 60% opaque */
-    const sw=(spec.w||.9)*cm,avgL=beard?spec.len*cm:(spec.special==='cornrows'||spec.special==='box'||spec.special==='locs'||spec.special==='knots'?0:1);
+    const sw=(beard?Math.max(.09,spec.w*.22):(spec.w||.9))*cm,avgL=beard?spec.len*cm:(spec.special==='cornrows'||spec.special==='box'||spec.special==='locs'||spec.special==='knots'?0:1);
     const pickP=()=>{const r=rnd()*tot;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<r)lo=m+1;else hi=m;}return tris[lo];};
     let acc0=0;for(let g=0;g<500;g++){const t=pickP();let r1=rnd(),r2=rnd();if(r1+r2>1){r1=1-r1;r2=1-r2;}const w0=1-r1-r2,i0=B.I[t],i1=B.I[t+1],i2=B.I[t+2];const px=w0*B.P[i0*3]+r1*B.P[i1*3]+r2*B.P[i2*3],py=w0*B.P[i0*3+1]+r1*B.P[i1*3+1]+r2*B.P[i2*3+1],pz=w0*B.P[i0*3+2]+r1*B.P[i1*3+2]+r2*B.P[i2*3+2];const q=Q([px,py,pz]);acc0+=region(q[0],q[1],q[2],0,0,1);}
     const scalpArea=tot*acc0/500,area=scalpArea;
     let nCards;
-    if(beard)nCards=Math.min(7000,Math.round(area/(sw*Math.max(spec.len*cm,.004)*.6)*(spec.dens||1)*densK*(spec.len<.5?.55:1)));
+    if(beard)nCards=Math.min(16000,Math.round(area/(sw*Math.max(spec.len*cm,.004)*.6)*(spec.dens||1)*densK*(spec.len<.5?.45:1.6)));
     else{nCards=Math.round(scalpArea/(sw*sw*.6)*2.1*spec.dens*densK);nCards=Math.max(300,Math.min(opt.tier==='Low'?1800:6500,nCards));}
     const pick=()=>{const r=rnd()*tot;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<r)lo=m+1;else hi=m;}return tris[lo];};
-    const roots=[],grid=new Map(),sp=Math.sqrt(area/Math.max(nCards,1))*.62,gk=(x,y,z)=>Math.floor(x/sp)+','+Math.floor(y/sp)+','+Math.floor(z/sp);
+    const roots=[],grid=new Map(),sp=Math.sqrt(area/Math.max(nCards,1))*.45,gk=(x,y,z)=>Math.floor(x/sp)+','+Math.floor(y/sp)+','+Math.floor(z/sp);
     const specialSparse=['cornrows','box','locs','knots'].includes(spec.special);
     if(specialSparse&&!beard){ /* sparse structured roots handled below */ }
     else for(let g=0;roots.length<nCards&&g<nCards*7;g++){
@@ -228,30 +247,6 @@ export function createHairGen({THREE,H,bump=()=>{}}){
     return {B,spec,opt,beard,roots,hb,em,ip,C,col,rootAmt,hlAmt,grey,lenScale,skinAt,standoff,rnd,hj,Q,cm,rootsOnly:specialSparse};
   }
   /* face regions for beards (eye-distance coordinates, +z forward) */
-  function faceDensity(s,x,y,z,nx,ny,nz){
-    const ax=Math.abs(x);if(z<-1.15)return 0;
-    const lips=ss(-1.35,-1.5,y)*(1-ss(-2.3,-2.5,y))*(1-ss(.85,1.1,ax)); /* mouth zone: no hair on the lips */
-    let d=0;
-    const mous=(1-ss(.55,.85,ax))*ss(-1.2,-1.35,y)*(1-ss(-1.62,-1.5,y)); /* between nose and lips */
-    const chin=(1-ss(.5,.8,ax))*(1-ss(-2.35,-2.6,y))*ss(-4.2,-3.8,y)*(z>-.2?1:0);
-    const cheekTop=lerp(-.3,-1.05,1-ss(.9,1.5,ax)),cheek=ss(cheekTop-.2,cheekTop+.15,-y+ -0)*0; void cheek;
-    const cheekY=ss(-.2-.35*(1-ss(.5,1.4,ax)),-.9+.35*(1-ss(.5,1.4,ax)),y)*0;void cheekY;
-    const jawTop=-1.0-.7*(1-ss(.6,1.5,ax)),jawZone=ss(jawTop-.25,jawTop+.2,y)*0;void jawZone;
-    const lowCheek=ss(-.85-.5*ss(.3,1,ax)*0,-1.1,y)*0;void lowCheek;
-    const cheekBand=ss(.35,.65,ax)*(1-ss(1.55,1.9,ax))*ss(-3.9,-3.0,y)*(1-ss(jawTop+.55,jawTop-.1,y)*0)*(y<(jawTop+.9)?1:0)*ss(-.25-ax*.35,-.55-ax*.35,-y*-1)*0;void cheekBand;
-    const cheekZ=ss(.4,.7,ax)*(1-ss(1.55,1.95,ax))*ss(-3.9,-3.3,y)*(1-ss(.1,-.35,y+Math.min(0,-ax*.0)));
-    const jaw=s.jaw*ss(.4,.8,ax)*(1-ss(1.6,1.95,ax))*ss(-3.9,-3.3,y)*(1-ss(-.55,-.9,y))*ss(-1.2,-.4,z+ax*.1);
-    const under=s.under*(ny<-.3?1:0)*ss(-4.5,-3.9,y)*(1-ss(-2.9,-3.2,y))*(1-ss(.9,1.5,ax))*(z>-1.1?1:0)*0;void under;void cheekZ;
-    const sideb=s.sideburn*ss(.9,1.15,ax)*(1-ss(1.55,1.9,ax))*ss(.35,-.1,-y*-1)*(y>-1.2?1:0)*ss(1.0,.4,y);
-    const soul=s.soul?ss(-2.7,-2.5,y)*(1-ss(-3.1,-2.9,y))*(1-ss(.18,.3,ax)):0;
-    d=Math.max(s.chin*chin,s.cheek*jaw,s.lip*mous,sideb,soul);
-    if(s.id==='goatee')d=Math.max(s.chin*chin,s.lip*mous*0.95,s.lip*(1-ss(.5,.7,ax))*ss(-2.3,-2.1,y)*(1-ss(-3.8,-3.5,y))*0);
-    if(s.id==='chinstrap')d=Math.max(s.cheek*jaw*ss(-3.0,-3.6,y)*0,jaw*ss(-2.6,-3.3,y)*(y<-2.5?1:0),sideb);
-    if(s.id==='stubble'||s.id==='stubbleh'){d=Math.max(jaw*1,chin,mous,sideb)*1;}
-    if(s.id==='mutton')d=Math.max(sideb,jaw*ss(-1.6,-1.0,y)*0);
-    if(s.id==='moustache')d=mous;
-    d=d*(1-lips*.95);return Math.max(0,Math.min(1,d));
-  }
   /* builds cards from generated roots (a generator so the page stays responsive) */
   function* build(ctx){
     const {B,spec,opt,beard,roots,hb,em,ip,C,col,rootAmt,hlAmt,grey,lenScale,skinAt,standoff,rnd,cm,hj}=ctx;
@@ -278,7 +273,7 @@ export function createHairGen({THREE,H,bump=()=>{}}){
         const out=opts.out||new V(pts[i].x-C.x,0,pts[i].z-C.z);if(!opts.out){if(pts[i].y>C.y+.06)out.set(pts[i].x-C.x,pts[i].y-C.y,pts[i].z-C.z);}
         if(out.lengthSq()<1e-8)out.set(0,0,1);out.normalize();
         Sd.crossVectors(T,out);if(Sd.lengthSq()<1e-8)Sd.set(1,0,0);Sd.normalize();Nn.crossVectors(Sd,T).normalize();
-        const taper=beard?1-.5*t:(1-.45*Math.pow(t,2.2)),ww=w0*taper*(opts.wk||1)*.5;
+        const taper=beard?1-.85*t:(1-.45*Math.pow(t,2.2)),ww=w0*taper*(opts.wk||1)*.5;
         const sk=skinAt(pts[i],opt.noBody?0:ss(hj.y-.01,hj.y-.14,pts[i].y)*(beard?0:1));
         const c=cardCol(t),cc=[Math.min(1,c[0]*jit*(opts.shade||1)),Math.min(1,c[1]*jit*(opts.shade||1)),Math.min(1,c[2]*jit*(opts.shade||1))];
         for(const sgn of [-1,1]){
@@ -344,14 +339,14 @@ export function createHairGen({THREE,H,bump=()=>{}}){
         const n=r.n,N=Math.max(2,Math.min(6,Math.round(L/.007))),pts=[r.p.clone().addScaledVector(n,.0008)];
         const p=r.p.clone();let d=n.clone().multiplyScalar(.5).addScaledVector(f.clone().sub(n.clone().multiplyScalar(f.dot(n))).normalize(),.8).normalize();
         for(let i=1;i<=N;i++){const t=i/N;d.lerp(new V(0,-1,-.1),.15*t*(spec.grav*2)).normalize();p.addScaledVector(d,L/N);const q=p.clone();q.x+=Math.sin(t*6+r.q[1]*9)*spec.wave*.004*t;standoff(q,.0008+(spec.lift||0)*cm*.5);pts.push(q);}
-        addCard(pts,spec.w*cm*(.8+.4*rnd()),r.q,{shade:.8+.25*rnd(),out:n.clone()});
+        addCard(pts,Math.max(.09,spec.w*.22)*cm*(.8+.4*rnd()),r.q,{shade:.8+.25*rnd(),out:n.clone()});
         if((ri&255)===0)yield;}
     }else if(sw==='cornrows'){
       /* rows from the hairline to the nape, plaited along the scalp, tails hang */
       const rows=11;
       for(let k=0;k<rows;k++){const xq=(k/(rows-1)-.5)*2*1.15*(.9);
         const path=[];const zs=[];for(let z=1.0;z>-2.6;z-=.12)zs.push(z);
-        for(const zq of zs){const wx=xq*(1-.25*Math.max(0,-zq-1)/1.6)*(zq<-1.6?.7:1),wz=zq;const pt=scalpPoint(wx,wz);if(!pt)continue;const q=Q2(pt);const d=hairline(q[0],q[1],q[2],spec);if(d<.5&&path.length===0)continue;if(d<.35&&path.length>2)break;path.push(pt);}
+        for(const zq of zs){const wx=xq*(1-.25*Math.max(0,-zq-1)/1.6)*(zq<-1.6?.7:1),wz=zq;const pt=scalpPoint(wx,wz);if(!pt)continue;const q=Q2(pt);const d=hairlineAt(q[0],q[1],q[2],spec);if(d<.5&&path.length===0)continue;if(d<.35&&path.length>2)break;path.push(pt);}
         if(path.length<4)continue;
         for(let ply=0;ply<2;ply++){const pts=path.map((p,i)=>{const q=p.clone();const off=Math.sin(i*1.4+ply*Math.PI)*.0028;q.x+=off;return q.addScaledVector(scalpNormal(p),.003);});
           const tail=pts[pts.length-1].clone(),L=spec.back*cm*lenScale*(.8+.3*rnd());for(let i=1;i<=7;i++){const t=i/7,p2=tail.clone().add(new V(Math.sin(t*4+k)*.003,-L*t,-.015*t-.01*t*t));standoff(p2,.006);pts.push(p2);}
@@ -359,7 +354,7 @@ export function createHairGen({THREE,H,bump=()=>{}}){
         yield;}
     }else if(sw==='box'||sw==='locs'||sw==='knots'){
       const spacing=(sw==='knots'?.04:sw==='box'?.019:.016)*(ctx.opt.density?1/Math.sqrt(ctx.opt.density):1),pts0=[];
-      for(let zq=-2.2;zq<1.3;zq+=spacing/ip){for(let xq=-1.7;xq<=1.7;xq+=spacing/ip*(1+.0)){const jx=xq+(rnd()-.5)*spacing/ip*.5,jz=zq+(rnd()-.5)*spacing/ip*.5;const pt=scalpPoint(jx,jz);if(!pt)continue;const q=Q2(pt),d=hairline(q[0],q[1],q[2],spec);if(d<.7)continue;pts0.push({p:pt,q,n:scalpNormal(pt),layer:rnd()});}}
+      for(let zq=-2.2;zq<1.3;zq+=spacing/ip){for(let xq=-1.7;xq<=1.7;xq+=spacing/ip*(1+.0)){const jx=xq+(rnd()-.5)*spacing/ip*.5,jz=zq+(rnd()-.5)*spacing/ip*.5;const pt=scalpPoint(jx,jz);if(!pt)continue;const q=Q2(pt),d=hairlineAt(q[0],q[1],q[2],spec);if(d<.7)continue;pts0.push({p:pt,q,n:scalpNormal(pt),layer:rnd()});}}
       let ri=0;for(const r of pts0){
         const L=lenAt(r.q[0],r.q[1],r.q[2],spec,rnd)*Lmul;if(L<.01)continue;
         if(sw==='knots'){ /* small coil standing on the scalp */
@@ -406,6 +401,19 @@ export function createHairGen({THREE,H,bump=()=>{}}){
       return best;}
     function scalpNormal(p){const i=B.near(p.x,p.y,p.z,.03);return i>=0?new V(B.N[i*3],B.N[i*3+1],B.N[i*3+2]):new V(0,1,0);}
   }
+  /* a dark matte hair-coloured skin under the cards: it shades the scalp where cards leave gaps, and it IS the stubble of buzz cuts and fades (alpha follows hairline density and length) */
+  function buildCap(spec,opt){
+    const {em,ip}=frame(),B=bodyData(),g=H.body.geometry,rnd=rng(5),n=B.n,keep=new Int32Array(n).fill(-1),pos=[],col=[],sI=[],sW=[],idx=[];
+    const c=hex(opt.root||opt.color),lc=[c[0]*.3,c[1]*.3,c[2]*.3];let m=0;
+    for(let i=0;i<n;i++){const y=B.P[i*3+1];if(y<em.y-.05||y>em.y+.2)continue;const q=[(B.P[i*3]-em.x)/ip,(y-em.y)/ip,(B.P[i*3+2]-em.z)/ip];const d=hairlineAt(q[0],q[1],q[2],spec);if(d<=.02)continue;
+      const L=lenAt(q[0],q[1],q[2],spec,()=>.5)*(opt.length||1)*100,a=Math.min(1,d*(.35+.65*ss(.0,2.4,L)))*(spec.special==='mohawk'&&L<.1?0:1);if(a<.02)continue;
+      keep[i]=m++;pos.push(B.P[i*3]+B.N[i*3]*.0008,B.P[i*3+1]+B.N[i*3+1]*.0008,B.P[i*3+2]+B.N[i*3+2]*.0008);col.push(lc[0],lc[1],lc[2],a*.92);for(let k=0;k<4;k++){sI.push(B.SI[i*4+k]);sW.push(B.SW[i*4+k]);}}
+    for(let t=0;t<B.I.length;t+=3){const a=keep[B.I[t]],b=keep[B.I[t+1]],d=keep[B.I[t+2]];if(a>=0&&b>=0&&d>=0)idx.push(a,b,d);}
+    if(!idx.length)return null;
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,4));
+    geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(sI,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sW,4));geo.setIndex(idx);geo.computeVertexNormals();
+    const mt=new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,roughness:1,metalness:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    const sm=new THREE.SkinnedMesh(geo,mt);sm.name='HairCap';sm.frustumCulled=false;sm.receiveShadow=true;sm.bind(H.skeleton,new THREE.Matrix4());void g;void rnd;return sm;}
   async function make(kind,spec,opt){
     const t0=performance.now();const it=gen(spec,opt,kind==='beard');let r=it.next();
     while(!r.done){await new Promise(rs=>setTimeout(rs,0));r=it.next();}
@@ -418,6 +426,7 @@ export function createHairGen({THREE,H,bump=()=>{}}){
     g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(D2.sI,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(D2.sW,4));g.setIndex(D2.idx);
     const m=new THREE.SkinnedMesh(g,material(spec.tex||'strand'));m.name=kind==='beard'?'BeardGroom':'HairGroom';m.userData.kind=kind==='beard'?'beard':'groom';m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;
     m.bind(H.skeleton,new THREE.Matrix4());
+    if(kind==='hair')m.userData.cap=buildCap(spec,opt);
     stats.cards=D2.cards;stats.tris=D2.idx.length/3;stats.ms=Math.round(performance.now()-t0);return m;
   }
   function dropMesh(k){const m=meshes[k];if(m){m.removeFromParent();m.geometry.dispose();meshes[k]=null;}}
@@ -431,7 +440,7 @@ export function createHairGen({THREE,H,bump=()=>{}}){
       const hsig=JSON.stringify([hs,H.measure&&H.measure.version,S.seed]),bsig=JSON.stringify([bs,H.measure&&H.measure.version,S.seed]);
       if(force||hsig!==last.h){last.h=hsig;
         const id=isGroom(hs.style)?hs.style.slice(2):null;
-        if(!id)dropMesh('hair');else{const spec={...STYLE_BY_ID[id],partSide:S.seed%2?1:-1},m=await make('hair',spec,{...hs,seed:S.seed||1,tier:H.portrait.tier});if(m){dropMesh('hair');meshes.hair=m;H.root.add(m);}}}
+        if(!id){dropMesh('hair');dropMesh('cap');}else{const spec={...STYLE_BY_ID[id],partSide:S.seed%2?1:-1},m=await make('hair',spec,{...hs,seed:S.seed||1,tier:H.portrait.tier});if(m){dropMesh('hair');dropMesh('cap');meshes.hair=m;H.root.add(m);if(m.userData.cap){meshes.cap=m.userData.cap;H.root.add(meshes.cap);}}}}
       if(force||bsig!==last.b){last.b=bsig;
         const id=isBeard(bs.style)?bs.style.slice(2):null;
         if(!id)dropMesh('beard');else{const m=await make('beard',{...BEARD_BY_ID[id]},{...bs,seed:S.seed||1,tier:H.portrait.tier});if(m){dropMesh('beard');meshes.beard=m;H.root.add(m);}}}
@@ -439,5 +448,5 @@ export function createHairGen({THREE,H,bump=()=>{}}){
     }while(pending);}finally{busy=false;}
     bump();return stats;
   }
-  return {update,stats:()=>({...stats}),dispose(){dropMesh('hair');dropMesh('beard');},meshes:()=>meshes};
+  return {update,stats:()=>({...stats}),dispose(){dropMesh('hair');dropMesh('beard');dropMesh('cap');},meshes:()=>meshes};
 }

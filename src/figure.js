@@ -13,6 +13,8 @@ import {createExperimental} from './experimental.js';
 import {createFaceSculpt} from './facesculpt.js';
 import {createWear,EASE} from './wear.js';
 import {createStrands} from './strands.js';
+import {STYLES as GROOMS,BEARDS} from './hairgen.js';
+import {PLACEMENTS,DESIGNS} from './skinlayers.js';
 import {EYE_LOOKS} from './portrait.js';
 import {PARTS,FACE_PARTS,BODY_PARTS,applyPart,clearPart,missing} from './parts.js';
 import {createBodySculpt} from './bodysculpt.js';
@@ -278,6 +280,21 @@ const TABS=[
     q.addEventListener('input',draw);draw();},
   p=>{head(p,'Hair');tiles(p,'Style',[none,...libItems('hair')],()=>H.S.hair.style,n=>{H.S.hair.style=n;refit();});
     sw(p,'Colour',['#ffffff',...HAIRC],()=>H.S.hair.color,c=>{H.S.hair.color=c;H.S.brows.color=c==='#ffffff'?'#ffffff':c;refit().then(()=>{if(EXP.state.hair)EXP.startHair(EXP.state.hair.lod,EXP.state.hair.style);});});
+    head(p,'Groomed hair (cards)');p.appendChild(el('p','note','Hair cards rooted on your scalp, 44 cuts. Pick a cut, then colour. Choose a library style or None above to switch back.'));
+    for(const cat of [...new Set(GROOMS.map(g=>g.cat))])chips(p,cat,GROOMS.filter(g=>g.cat===cat).map(g=>g.name),()=>{const g=GROOMS.find(x=>'g:'+x.id===H.S.hair.style);return g&&g.cat===cat?g.name:'';},n=>{touch();H.S.hair.style='g:'+GROOMS.find(x=>x.name===n).id;refit();});
+    head(p,'Facial hair');chips(p,'Beard',['None',...BEARDS.map(b=>b.name)],()=>{const b=BEARDS.find(x=>'b:'+x.id===(H.S.beard||{}).style);return b?b.name:'None';},n=>{touch();H.S.beard={...(H.S.beard||{}),style:n==='None'?'none':'b:'+BEARDS.find(x=>x.name===n).id,color:(H.S.beard&&H.S.beard.color)||H.S.hair.color};H.groom().update(true).then(()=>{save();bump();});});
+    sw(p,'Beard colour',HAIRC,()=>(H.S.beard||{}).color,c=>{touch();H.S.beard={...(H.S.beard||{style:'none'}),color:c};H.groom().update(true);H.skinLayers.schedule(100);save();});
+    head(p,'Skin, tattoos, makeup');
+    sw(p,'Skin tone',SKIN,()=>H.S.skinFit?H.S.skin:'',c=>{touch();H.S.skin=c;H.S.skinFit=1;H.applySkin();H.skinLayers.schedule(100);save();bump();});
+    slider(p,'Freckles',()=>(H.S.skinx||{}).freckles||0,v=>{H.S.skinx={...H.S.skinx,freckles:v};H.skinLayers.schedule(300);},0,1,null,{def:0});
+    slider(p,'Body hair',()=>(H.S.skinx||{}).bodyHair||0,v=>{H.S.skinx={...H.S.skinx,bodyHair:v};H.skinLayers.schedule(300);},0,1,null,{def:0});
+    chips(p,'Lips',['Natural','Rose','Red','Plum'],()=>({'':'Natural','#c9707a':'Rose','#a3202e':'Red','#6b2a4a':'Plum'}[((H.S.skinx||{}).makeup||{}).lip||'']||'Natural'),n=>{touch();const c={Natural:'',Rose:'#c9707a',Red:'#a3202e',Plum:'#6b2a4a'}[n];H.S.skinx={...H.S.skinx,makeup:{...((H.S.skinx||{}).makeup||{}),lip:c||undefined,lipAmt:c?.7:0}};H.skinLayers.schedule(100);save();});
+    chips(p,'Eyes',['None','Liner','Winged liner'],()=>{const m=(H.S.skinx||{}).makeup||{};return m.liner?(m.wing?'Winged liner':'Liner'):'None';},n=>{touch();H.S.skinx={...H.S.skinx,makeup:{...((H.S.skinx||{}).makeup||{}),liner:n!=='None'?1:0,wing:n==='Winged liner'?1:0}};H.skinLayers.schedule(100);save();});
+    {const place=PLACEMENTS,pk=Object.keys(place);let selP=window.__tp||'chest',selD=window.__td||'star';
+      chips(p,'Tattoo place',pk.map(k=>place[k].label),()=>place[selP].label,n=>{selP=window.__tp=pk.find(k=>place[k].label===n);show(tab,true);});
+      chips(p,'Design',DESIGNS,()=>selD,n=>{selD=window.__td=n;show(tab,true);});
+      const add=el('button','chip','Add tattoo');add.type='button';add.addEventListener('click',()=>{touch();H.S.tattoos=[...(H.S.tattoos||[]),{place:selP,design:selD,color:'#15171c',opacity:.9,scale:1,rot:0,dx:0,dy:0}];H.skinLayers.schedule(100);save();show(tab,true);});p.appendChild(add);
+      (H.S.tattoos||[]).forEach((t,i)=>{const r=el('div','row');r.append(el('span','',place[t.place]?place[t.place].label+' · '+t.design:t.design));const rm=el('button','chip','Remove');rm.type='button';rm.addEventListener('click',()=>{touch();H.S.tattoos.splice(i,1);H.skinLayers.schedule(100);save();show(tab,true);});r.append(rm);p.appendChild(r);});}
     head(p,'Strand hair');p.appendChild(el('p','note','Real moving strands that swing with the head and the pose. Pick a style, then a quality. They sit on top of the fitted hair above; set that to None to see them alone.'));
     const st=EXP.state,styles=Object.entries(EXP.STYLES).map(([id,v])=>({id,label:v.label,svg:ICONS['hair_'+(id==='low ponytail'?'ponytail':id)]||ICONS.hair_pixie}));
     tiles(p,'Style',[{id:'off',label:'Off',svg:ICONS.strand_off},...styles],()=>st.hair?st.hair.style:'off',id=>{if(id==='off'){EXP.stopHair();}else if(!EXP.startHair(st.hair?st.hair.lod:'medium',id))toast('Could not find a scalp to grow hair from on this look.',3600);save();bump();});

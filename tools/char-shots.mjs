@@ -23,6 +23,9 @@ const LOOKS={
 const VIEWS={ // [targetY as fraction of height or 'eye', distance(m) or 'fit', direction]
   front:['body',[0,.06,1]],profile:['body',[1,.06,0]],three:['body',[.62,.08,.78]],full:['body',[0,.0,1]],face:['eye',[0,.03,1],.62],face3:['eye',[.55,.05,.83],.62],face_profile:['eye',[1,.03,0],.62],
 };
+if(process.env.NEW){ /* the new pipeline: groomed hair cards, tone-fitted skin with layers, beard */
+  Object.assign(LOOKS.male,{skinFit:1,skin:'#b98560',hair:{style:'g:texcrop',color:'#2b1b12'},beard:{style:'b:short',color:'#2b1b12'},skinx:{pigment:.6,veins:.5,bodyHair:.5,wrinkles:.1,lips:.4,blush:.15}});
+  Object.assign(LOOKS.female,{skinFit:1,skin:'#e3b896',hair:{style:'g:longlayer',color:'#5a3a24'},skinx:{pigment:.6,veins:.4,freckles:.5,freckleColor:'#9a5a35',lips:.6,blush:.3,makeup:{lip:'#b5555f',lipAmt:.5,liner:1,wing:1}}});}
 const looks=looksArg.split(','),views=viewsArg.split(',');
 const srv=createServer(async(q,r)=>{try{const p=normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^(\.\.[/\\])+/,'');const f=join(root,p.endsWith('/')?p+'index.html':p);const b=await readFile(f);r.writeHead(200,{'content-type':MIME[extname(f)]||'application/octet-stream','cache-control':'no-store'});r.end(b);}catch(e){r.writeHead(404);r.end('nf');}});
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const base='http://127.0.0.1:'+srv.address().port;
@@ -56,7 +59,7 @@ for(const lk of looks){
       const eL=H.root.getObjectByName('Eye.L'),eR=H.root.getObjectByName('Eye.R'),a=new T(),b=new T();eL.getWorldPosition(a);eR.getWorldPosition(b);const ep=a.add(b).multiplyScalar(.5);
       let t,d;if(V[0]==='eye'){t=new T(ep.x,ep.y-.012,ep.z);d=V[2];}else{const top=ep.y+.11;t=new T(0,top*.52,0);d=${v==='full'?'top_()':'top_()'};}
       function top_(){return Math.max(3,(ep.y+.11)*2.3)}
-      const dir=THREE_V(V[1]).normalize();C.snapCam(t,d,dir);return 1})()`);
+      const dir=THREE_V(V[1]).normalize();C.snapCam(t,d,dir);if(window.__three){window.__three.camera.clearViewOffset();window.__three.camera.updateProjectionMatrix();}else{/* older bundle: the view offset stays */}return 1})()`);
     await sleep(1800);
     let shot=null;for(let k=0;k<3&&!(shot&&shot.data);k++)shot=await Promise.race([send('Page.captureScreenshot',{format:'png'}),sleep(30000).then(()=>null)]);
     if(!shot||!shot.data){console.log(lk+'/'+v,'screenshot failed');continue;}
