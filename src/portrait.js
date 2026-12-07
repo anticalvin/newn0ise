@@ -84,9 +84,9 @@ export function skinZones(THREE,geo,eyeL,eyeR){
 export function patchSkinShader(THREE,mat,U){
   mat.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 skinZone;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvZone=skinZone;vSP=position;vSN=normal;');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 skinZone;attribute float skCav;varying float vCav;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvZone=skinZone;vSP=position;vSN=normal;vCav=skCav;');
     const pars=`#include <common>
-uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp;uniform vec3 uScalpCol;uniform sampler2D uDet;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
+uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp;uniform vec3 uScalpCol;uniform sampler2D uDet;varying float vCav;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
 float skHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float skNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(skHash(i),skHash(i+vec3(1,0,0)),f.x),mix(skHash(i+vec3(0,1,0)),skHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(skHash(i+vec3(0,0,1)),skHash(i+vec3(1,0,1)),f.x),mix(skHash(i+vec3(0,1,1)),skHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
 vec3 skFade(vec2 c){float fp=max(length(dFdx(c)),length(dFdy(c)))*uTexN;return vec3(1.-smoothstep(.4*uSp,.95*uSp,fp),1.-smoothstep(.7,2.2,fp),1.-smoothstep(9.,36.,fp));}
@@ -97,7 +97,8 @@ float skM=mix(.25,1.,smoothstep(.3,.7,skNoise(vSP*70.)*.65+skNoise(vSP*190.)*.35
 float skWF=pow(abs(skN.z),9.)+.0001,skWS=pow(abs(skN.x),9.)+.0001;float skWsum=skWF+skWS;skWF/=skWsum;skWS/=skWsum;
 if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);skCav=0.; /* pore cavity removed on purpose: skin reads smooth and real at portrait range */
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.82,.78),clamp(vZone.z,0.,1.)*.65);}
-diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(vZone.w*uScalp,0.,1.)*.75);`;
+diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(vZone.w*uScalp,0.,1.)*.75);
+diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.64,.58),clamp(vCav*uCav,0.,1.));`;
     const rough=`#include <roughnessmap_fragment>
 roughnessFactor=clamp(roughnessFactor*(1.+skCav*skStr*.9)*(1.+uDetail*.3*(skNoise(vSP*38.)-.5)),0.,1.);`;
     const nrm=`#include <normal_fragment_maps>
@@ -109,9 +110,9 @@ if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))
 	  float wrapNL = saturate( ( rawNL + wrapW ) / ( 1.0 + wrapW ) ); float scat = max( wrapNL - dotNL, 0.0 );
 	  vec3 sc = material.diffuseContribution * vec3( 1.35, 0.5, 0.34 );
 	  reflectedLight.directDiffuse += directLight.color * scat * BRDF_Lambert( sc ) * uSss * ( 1.0 - F ); }`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=1.-skCav*skStr*.7;material.specularColor*=1.-skCav*skStr*.55;\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.);\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=1.-skCav*skStr*.7;material.specularColor*=1.-skCav*skStr*.55;\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.);\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk).replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t{float cv=clamp(vCav*uCav,0.,1.);reflectedLight.indirectDiffuse*=1.-cv*.9;reflectedLight.indirectSpecular*=1.-cv*.9;reflectedLight.directDiffuse*=1.-cv*.5;reflectedLight.directSpecular*=1.-cv*.7;}');
   };
-  mat.customProgramCacheKey=()=>'n0skin-p4';
+  mat.customProgramCacheKey=()=>'n0skin-p5';
 }
 
 /* Eye shader: the iris is refracted through the cornea and sits behind it (parallax), the pupil follows uEye.z (the editor sets it from the light level). uEye = (iris radius px, base pupil radius px, pupil scale). */
