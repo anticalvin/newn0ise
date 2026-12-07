@@ -270,3 +270,63 @@ body:not([data-cam]) .dock .strip{position:sticky;top:0;z-index:6;background:var
 .fx-foot #textoff{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M5 6h14M12 6v13M4 4l16 16'/%3E%3C/svg%3E")}
 .fx-foot .pill{transition:transform var(--d-fast) var(--ease-spring),background var(--d-fast),box-shadow var(--d-fast)}
 .fx-foot .pill[aria-pressed=true]{box-shadow:0 0 16px var(--n-glow)}
+
+/* ---------- inspect: histogram, loupe, zoom (ui/fx-inspect.js) ---------- */
+.fxi-tools{position:absolute;z-index:4;left:12px;top:12px;display:flex;gap:4px;padding:3px;border-radius:var(--r-pill);background:var(--g-grain),var(--g-fill);
+  -webkit-backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));border:1px solid var(--g-edge);box-shadow:var(--e-2),var(--g-inner)}
+.fxi-b,.fxi-z{display:grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--n-mute);cursor:pointer;font:600 var(--t-xs)/1 var(--f-mono);
+  transition:background var(--d-fast),color var(--d-fast),transform var(--d-fast) var(--ease-spring)}
+.fxi-b svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fxi-b:hover,.fxi-z:hover{color:var(--n-ink);background:var(--g-fill-2)}
+.fxi-b:active,.fxi-z:active{transform:scale(.92)}
+.fxi-b[aria-pressed=true],.fxi-z[data-on="1"]{background:var(--n-acc);color:var(--n-on-acc)}
+@media (pointer:coarse){.fxi-b,.fxi-z{min-width:44px;height:44px}}
+.fxi-hist{position:absolute;z-index:4;left:12px;top:60px;width:224px;height:84px;border-radius:var(--r-md);background:var(--g-fill-strong);border:1px solid var(--g-edge);box-shadow:var(--e-2),var(--g-inner);animation:n-rise var(--d-med) var(--ease-out) both}
+@media (pointer:coarse){.fxi-hist{top:70px}}
+.fxi-loupe{position:absolute;z-index:5;left:0;top:0;width:150px;display:grid;gap:6px;justify-items:center;pointer-events:none}
+.fxi-loupe canvas{width:150px;height:150px;border-radius:50%;image-rendering:pixelated;border:2px solid rgba(255,255,255,.85);box-shadow:var(--e-3),0 0 0 1px rgba(0,0,0,.5);background:#000}
+.fxi-loupe::after{content:"";position:absolute;left:70px;top:70px;width:10px;height:10px;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #fff}
+.fxi-loupe span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-pill);background:var(--g-fill-strong);border:1px solid var(--g-edge);font:600 var(--t-xs)/1 var(--f-mono);color:var(--n-ink);white-space:pre}
+.fxi-loupe span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--sw,#000);box-shadow:0 0 0 1px rgba(255,255,255,.3)}
+.fxi-peeping,.fxi-peeping canvas{cursor:crosshair}
+.fxi-zoomed{overflow:hidden}
+.fxi-grab,.fxi-grab canvas{cursor:grab}.fxi-panning,.fxi-panning canvas{cursor:grabbing}
+#gl{transition:scale var(--d-med) var(--ease-out),translate var(--d-med) var(--ease-out)}
+.fxi-panning #gl{transition:none}
+body[data-cam] .fxi-tools,body[data-cam] .fxi-hist,body[data-cam] .fxi-loupe{display:none}
+
+/* ---------- effect families: each has its own colour character (chips, tiles, group label) ---------- */
+[data-f="Source"],[data-f="Subject"],[data-f="Mix"],[data-f="Color"],[data-f="Y2K"],[data-f="Film"],[data-f="Signal / CRT"],[data-f="Dither"],[data-f="Print"],[data-f="Toon"],[data-f="Hardware"],[data-f="Pixel"],[data-f="Glyph"],[data-f="Lines"],[data-f="Glitch"],[data-f="Light"],[data-f="Warp"],[data-f="Time"],[data-f="Studio"],[data-f="Face"],[data-f="Optical"],[data-f="Mine"],[data-f="★ Favorites"],[data-f="Recent"]{--fam:var(--n-acc)}
+[data-f="Source"]{--fam:#cfa57c}
+[data-f="Subject"]{--fam:#a3bfa6}
+[data-f="Mix"]{--fam:#b9a0dc}
+[data-f="Color"]{--fam:#e6a582}
+[data-f="Y2K"]{--fam:#94c8e4}
+[data-f="Film"]{--fam:#d8b46c}
+[data-f="Signal / CRT"]{--fam:#82d3ba}
+[data-f="Dither"]{--fam:#d9d3c4}
+[data-f="Print"]{--fam:#e88480}
+[data-f="Toon"]{--fam:#efc66e}
+[data-f="Hardware"]{--fam:#aab3c0}
+[data-f="Pixel"]{--fam:#a2d184}
+[data-f="Glyph"]{--fam:#c9c7ff}
+[data-f="Lines"]{--fam:#c6b99c}
+[data-f="Glitch"]{--fam:#f08fb0}
+[data-f="Light"]{--fam:#f6dca6}
+[data-f="Warp"]{--fam:#9fd8d1}
+[data-f="Time"]{--fam:#bba9ff}
+[data-f="Studio"]{--fam:#e9dfcb}
+[data-f="Face"]{--fam:#e8bba6}
+[data-f="Optical"]{--fam:#a3caff}
+[data-f="Mine"]{--fam:#e9dfcb}
+[data-f="★ Favorites"]{--fam:#f2cf6b}
+[data-f="Recent"]{--fam:#c9c4ba}
+.railtabs>button[data-f]{display:inline-flex;align-items:center;gap:7px}
+.railtabs>button[data-f]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--fam);box-shadow:0 0 0 2px color-mix(in srgb,var(--fam) 22%,transparent);flex:none}
+html:root:root body .railtabs>button[data-f][aria-pressed=true]{background:color-mix(in srgb,var(--fam) 24%,#1b1a19);color:var(--n-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fam) 55%,transparent),0 0 16px color-mix(in srgb,var(--fam) 22%,transparent)}
+.rg[data-f]>.rgl{display:flex;align-items:center;gap:8px;color:color-mix(in srgb,var(--fam) 70%,var(--n-mute))}
+.rg[data-f]>.rgl::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--fam) 45%,transparent),transparent)}
+.rg[data-f] .rtile{transition:transform var(--d-fast) var(--ease-spring),box-shadow var(--d-fast),border-color var(--d-fast)}
+.rg[data-f] .rtile:hover{border-color:color-mix(in srgb,var(--fam) 45%,transparent);transform:translateY(-1px)}
+.rg[data-f] .rtile[aria-pressed=true]{border-color:var(--fam);box-shadow:0 0 0 1px var(--fam),0 0 18px color-mix(in srgb,var(--fam) 30%,transparent)}
+.rg[data-f] .rtile[aria-pressed=true]>span{color:var(--fam)}

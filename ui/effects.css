@@ -684,3 +684,21 @@ html body .camui .camdt button{border-radius:18px}
 html body .camui .camfr .clens button{background:#ffffff12;border:1px solid #ffffff12;color:#ede8df;border-radius:50%}
 body[data-cam] #stage{margin:0;border-radius:0}
 body[data-cam] .artbar{display:none}
+/* export: live preview with size and an estimate */
+.xpv{margin:0 14px 8px;display:grid;gap:8px;padding:10px;border-radius:var(--r-md);background:var(--n-stage);border:1px solid var(--n-line);box-shadow:var(--g-inner)}
+.xpv canvas{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:var(--r-sm);background:repeating-conic-gradient(#1a1918 0 25%,#141312 0 50%) 0 0/16px 16px}
+.xpv figcaption{display:flex;justify-content:space-between;gap:10px;font:500 var(--t-xs)/1.2 var(--f-mono);color:var(--n-mute)}
+.xpv figcaption b{color:var(--n-ink);font-weight:600}
+.xp{background:var(--g-grain),var(--g-fill-strong);border:1px solid var(--g-edge);box-shadow:var(--e-4),var(--g-inner);animation:n-sheet-in var(--d-slow) var(--ease-spring) both}
+.xh{background:transparent}
+.sheet>.xp{align-items:stretch;gap:8px;padding:0 0 16px;max-width:520px}
+.xp>.xh{position:sticky;top:0;margin:0;padding:14px 16px 12px;background:var(--g-fill-strong);border-bottom:1px solid var(--n-line);border-radius:var(--rad) var(--rad) 0 0;z-index:3}
+.xp>.xh h3{font:700 var(--t-xl)/1 var(--f-display)}
+.xp>.cl{align-self:stretch;margin:6px 16px 0;text-align:left;font:600 10.5px/1.3 var(--f-mono);letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--n-dim)}
+.xp>p.cl,.xp>#xd,.xp>#xm{text-transform:none;letter-spacing:0;font:500 var(--t-xs)/1.4 var(--f-mono);color:var(--n-mute);margin:0 16px;text-align:left}
+.xp>.chips{align-self:stretch;justify-content:flex-start;margin:0 16px;flex-wrap:wrap}
+.xp>.xpv{margin:12px 16px 4px}
+.xp>.btn.big,.xp>.btn{align-self:stretch;margin:4px 16px 0;justify-content:center}
+.xp>#xg{margin-top:14px}
+.sheet>.xp>*{flex-shrink:0}
+.xp>#xc{display:none}

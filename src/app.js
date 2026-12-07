@@ -3018,7 +3018,7 @@ async function renderImage(mul,fmt,q){
 async function exportImage(o,msg){
   const [dw,dh]=expDims(SZ.cw||canvas.clientWidth,SZ.ch||canvas.clientHeight,o.mul);
   msg(`Rendering ${dw}×${dh}…`);
-  const r=await renderImage(o.mul,o.fmt,.92);
+  const r=await renderImage(o.mul,o.fmt,(o.iq||92)/100);
   if(!r.blob){toast('Couldn’t render that size. Try 2x or a smaller size.');return;}
   const ext=r.blob.type==='image/jpeg'?'jpg':r.blob.type==='image/webp'?'webp':'png';
   if(o.fmt===2&&ext!=='webp')toast('This browser can’t save WebP, saved '+ext.toUpperCase()+' instead');
@@ -3472,8 +3472,9 @@ function toggleRec(sec,opt){opt=opt||{};
 let busy=false;
 function openExport(){
   if(!GLOK||$('.sheet'))return;
-  const sh=el('div','sheet'),o={len:4,w:480,mul:1,fmt:0,boom:0,q:VQ(),fps:30};
+  const sh=el('div','sheet'),o={len:4,w:480,mul:1,fmt:0,boom:0,q:VQ(),fps:30,iq:92};
   sh.innerHTML=`<div class="xp"><div class="xh"><h3>Export</h3><button class="btn" id="xc2" type="button">Close</button></div>
+  <figure class="xpv"><canvas id="xpvc" aria-label="Preview of what will be exported"></canvas><figcaption><b id="xpvd"></b><span id="xpvs">Estimating size…</span></figcaption></figure>
   <div class="cl">Length</div><div class="chips" data-k="len"><button class="chip" data-v="2">2s</button><button class="chip" data-v="4">4s</button><button class="chip" data-v="8">8s</button></div>
   <div class="cl">Video quality</div><div class="chips" data-k="q"><button class="chip" data-v="0">Standard</button><button class="chip" data-v="1">High</button><button class="chip" data-v="2">Max</button></div>
   <div class="cl">Video frame rate</div><div class="chips" data-k="fps"><button class="chip" data-v="30">30</button><button class="chip" data-v="60">60</button></div><p class="cl" id="xe"></p>
@@ -3481,13 +3482,21 @@ function openExport(){
   <div class="cl">GIF loop</div><div class="chips" data-k="boom"><button class="chip" data-v="0">Forward</button><button class="chip" data-v="1">Boomerang</button></div>
   <div class="cl">Image size</div><div class="chips" data-k="mul"><button class="chip" data-v="1">1x</button><button class="chip" data-v="2">2x</button><button class="chip" data-v="4">4x</button></div>
   <div class="cl">Image format</div><div class="chips" data-k="fmt"><button class="chip" data-v="0">PNG</button><button class="chip" data-v="1">JPG</button><button class="chip" data-v="2">WebP</button></div>
+  <div class="cl" id="xiql">Image quality</div><div class="chips" data-k="iq" id="xiq"><button class="chip" data-v="75">Smaller</button><button class="chip" data-v="92">Balanced</button><button class="chip" data-v="100">Best</button></div>
   <button class="btn primary big" id="xg">Loop GIF</button><button class="btn big" id="xv">Video</button><button class="btn big" id="xp">Image</button>
   <button class="btn" id="xb">Batch images…</button><button class="btn" id="xj">Projects…</button><input type="file" id="xbf" accept="image/*" multiple hidden>
   <p id="xd"></p><p id="xm"></p><button class="btn" id="xc">Close</button></div>`;
   document.body.appendChild(sh);
   const sync=()=>sh.querySelectorAll('.chips').forEach(r=>r.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===o[r.dataset.k])));const upd=()=>{const[dw,dh]=expDims(SZ.cw||canvas.clientWidth,SZ.ch||canvas.clientHeight,o.mul);$('#xd',sh).textContent=`Image: ${dw}×${dh}`+(Math.max(dw,dh)>=exportCap()?' (largest this device allows)':'');};upd();
   const est=()=>{const k=Math.min(1,QUALITY[o.q].max/Math.max(canvas.width,canvas.height)),w=Math.round(canvas.width*k),h=Math.round(canvas.height*k);$('#xe',sh).textContent=`Video: ${w} × ${h}, ${o.fps} fps, about ${estimateMB(w,h,o.fps,o.len,o.q).toFixed(1)} MB for ${o.len} s`;};
-  sh.querySelectorAll('.chips').forEach(r=>r.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b&&!busy){o[r.dataset.k]=+b.dataset.v;if(r.dataset.k==='q')lsSet('n0ise.vq',o.q+1);sync();upd();est();}}));sync();est();
+  /* live preview and an image size estimate: the current frame encoded small in the chosen format, scaled by area */
+  const pvc=$('#xpvc',sh);let pvT=0;
+  const preview=()=>{clearTimeout(pvT);pvT=setTimeout(()=>{try{const[dw,dh]=expDims(SZ.cw||canvas.clientWidth,SZ.ch||canvas.clientHeight,o.mul),k=Math.min(1,360/Math.max(canvas.width,canvas.height));
+    pvc.width=Math.max(1,Math.round(canvas.width*k));pvc.height=Math.max(1,Math.round(canvas.height*k));const g=pvc.getContext('2d');g.drawImage(canvas,0,0,pvc.width,pvc.height);
+    const fm=['image/png','image/jpeg','image/webp'][o.fmt];$('#xpvd',sh).textContent=dw+' × '+dh+' · '+['PNG','JPG','WebP'][o.fmt];
+    const qv=$('#xiq',sh),ql=$('#xiql',sh);qv.hidden=ql.hidden=o.fmt===0;
+    pvc.toBlob(b=>{if(!b)return;const mb=b.size*(dw*dh)/(pvc.width*pvc.height)*(o.fmt===0?.85:1)/1048576;$('#xpvs',sh).textContent='About '+(mb<1?Math.max(.1,mb*1024).toFixed(0)+' KB':mb.toFixed(1)+' MB');},fm,o.iq/100);}catch(e){$('#xpvs',sh).textContent='';}},60);};
+  sh.querySelectorAll('.chips').forEach(r=>r.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b&&!busy){o[r.dataset.k]=+b.dataset.v;if(r.dataset.k==='q')lsSet('n0ise.vq',o.q+1);sync();upd();est();preview();}}));sync();est();preview();setTimeout(()=>{const bx=sh.querySelector('.xp');if(bx)bx.scrollTop=0;},90);
   const msg=t=>{$('#xm',sh).textContent=t;};
   const run=async f=>{if(busy)return;busy=true;sh.classList.add('busy');try{await f();}catch(e){console.error(e);toast('Export failed, try a smaller size');}busy=false;sh.classList.remove('busy');msg('');};
   const close=()=>{if(!busy)sh.remove();};
@@ -4573,7 +4582,7 @@ function renderPeek(){
   const tabs=el('div','railtabs');wrap._rail=rail;
   {const gs=[...rail.querySelectorAll('.rg')];if(!gs.some(g=>g.dataset.f===RAIL.fam))RAIL.fam=gs[0]&&gs[0].dataset.f;
    const show=f=>{RAIL.fam=f;gs.forEach(g=>{g.hidden=g.dataset.f!==f;});[...tabs.children].forEach(b=>b.setAttribute('aria-pressed',b._g.dataset.f===f));};
-   gs.forEach(g=>{const b=el('button','',g.dataset.f.replace('★ ','★'));b.addEventListener('click',()=>{show(g.dataset.f);buzz(5);const d=$i('dock');if(d)d.scrollTop=0;});b._g=g;tabs.appendChild(b);});
+   gs.forEach(g=>{const b=el('button','',g.dataset.f.replace('★ ','★'));b.dataset.f=g.dataset.f;b.addEventListener('click',()=>{show(g.dataset.f);buzz(5);const d=$i('dock');if(d)d.scrollTop=0;});b._g=g;tabs.appendChild(b);});
    show(RAIL.fam);}
   wrap.append(tabs,rail);host.appendChild(wrap);
   press(rail);
