@@ -3,10 +3,11 @@
    This file is our own code: it blends targets, rebuilds the skeleton to follow the new body, skins the mesh, and derives garments and hair
    from the body so nothing intersects. Shape is baked into the geometry; the face expressions stay real glTF morph targets. */
 import {applyShapers} from './shapers.js';
+import {createHairGen,isGroom,isBeard} from './hairgen.js';
 import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DEFAULT={base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
-  iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
+  iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
   shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},outer:{style:'none',color:'#334155'},pose:'A-pose',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
 export const STYLE={top:['none','tank','tube','croptank','tee','crop','polo','3/4','long','sweater'],bottom:['none','hotpants','bike','shorts','bermuda','capri','ankle','trousers','highwaist'],outer:['none','vest','cropjacket','bomber','jacket','hoodie'],glasses:['none','sunglasses','round','visor']};
@@ -378,7 +379,7 @@ export async function createHuman(c){
     const lite=id=>isLib(id)?id:'none';
     const covers=['fedora01','fedora_cocked'].includes(S0.head.style);
     const nude=isNude(S0),wantSuit=!nude&&isLib(S0.suit.style);
-    const req={hair:covers?'none':lite(S0.hair.style),brows:lite(S0.brows.style),lashes:S0.lashes?'eyelashes02':'none',suit:wantSuit?S0.suit.style:'none',shoes:lite(S0.shoes.style),hat:lite(S0.head.style)};
+    const req={hair:covers||isGroom(S0.hair.style)?'none':lite(S0.hair.style),brows:lite(S0.brows.style),lashes:S0.lashes?'eyelashes02':'none',suit:wantSuit?S0.suit.style:'none',shoes:lite(S0.shoes.style),hat:lite(S0.head.style)};
     const ds={};
     try{await Promise.all(Object.entries(req).map(async([slot,id])=>{ds[slot]=id==='none'?null:await proxyData(id);}));}catch(e){console.warn('outfit asset failed',e);}
     if(seq!==outfitSeq)return false;
@@ -390,7 +391,7 @@ export async function createHuman(c){
       const b=S0.bottom.style;if(REG[b]&&BOTS[b])gm.set('bottom',garment('Bottom',regionFor('bottom',b,S0.bottom.opt),S0.bottom.color,.0035+clampN(S0.bottom.fit??.035,0,1)*.02,.85));}
     {const o=S0.outer||{};if(!nude)if(REG['outer:'+o.style]&&OUTS[o.style])gm.set('outer',garment('Outer',regionFor('outer',o.style,o.opt),o.color,.022+clampN(o.fit??.35,0,1)*.02,.8));}
     buildGlasses();
-    bodyHide();rebuild();expr();applyMaterials();hooks.outfit&&hooks.outfit();return true;
+    bodyHide();rebuild();expr();applyMaterials();groomSoon(true);hooks.outfit&&hooks.outfit();return true;
   }
   /* ---- eyes ---- */
   const eyes=[],eyeShells=[],hooks={}; /* optional callbacks: outfit, body, pose (used by the cloth tee in wear.js) */
@@ -549,6 +550,8 @@ export async function createHuman(c){
     const anchor=new THREE.Vector3(0,cy+.04,zf-.022),B=new THREE.Matrix4().multiplyMatrices(skeleton.boneInverses[0],new THREE.Matrix4().makeTranslation(anchor.x,anchor.y,anchor.z));
     gp.matrixAutoUpdate=false;gp.matrix.copy(B);gp.matrixWorldNeedsUpdate=true;gp.visible=true;rootBone.add(gp);
   }
+  let HG=null,gTimer=0;
+  function groomSoon(now){if(!HG)return;clearTimeout(gTimer);gTimer=setTimeout(()=>HG.update(!!now).catch(e=>console.warn('groom failed',e)),now?30:260);}
   function apply(){
     if(busy){again=true;return cur;}busy=1;
     cur=(async()=>{try{do{again=false;const snap=structuredClone(S);
@@ -556,7 +559,7 @@ export async function createHuman(c){
       await ensure(snap);
       P=compose(weights(snap));if(Object.keys(snap.detail).some(k=>k.startsWith('sh/')))applyShapers(P,snap.detail,{avg,bones:man.bones,boneIdx,nvBody:man.nvBody});if(snap.stature)S.height=snap.height;
       measure.stature=statureOf(P);measure.version++;
-      rebuild();applySkin();ground();genProxy(snap);}while(again);}finally{busy=0;}hooks.body&&hooks.body();return true;})();
+      rebuild();applySkin();ground();genProxy(snap);groomSoon();}while(again);}finally{busy=0;}hooks.body&&hooks.body();return true;})();
     return cur;
   }
   /* base body presets replace the old gender slider; a blended legacy value is kept only for looks saved before */
@@ -607,7 +610,7 @@ export async function createHuman(c){
     Object.assign(S,structuredClone(DEFAULT),st);
     if(legacy){S.base=S.gender>=.5?'male':'female';S.stature=st.stature||null;S.statureUser=!!S.stature;}
     S.migrated=[];for(const slot of Object.keys(MIGRATE)){const m=MIGRATE[slot][S[slot].style];if(m!==undefined){S.migrated.push(slot+':'+S[slot].style+'>'+m);S[slot].style=m;}}
-    if(!isLib(S.hair.style))S.hair.style='short01';if(S.shoes.style!=='none'&&!isLib(S.shoes.style))S.shoes.style='none';
+    if(!isLib(S.hair.style)&&!isGroom(S.hair.style))S.hair.style='short01';if(!S.beard)S.beard={style:'none',color:S.hair.color};if(S.shoes.style!=='none'&&!isLib(S.shoes.style))S.shoes.style='none';
     applySkin();setEye(S.eye);
   }
   /* ---- versioned character file (.n0character): the editable look plus what is needed to rebuild it, with the licence of every shipped asset ---- */
@@ -641,5 +644,7 @@ export async function createHuman(c){
   }
   makeEyes();await makeMorphs();await apply();await outfit();pose(S.pose);
   const landmark=(name,tail)=>{const i=boneIdx.get(name);if(i==null)return null;const l=tail?man.bones[i].t:man.bones[i].h;return l&&l.length?avg(l).map(v=>+v.toFixed(3)):null;};
-  return {S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights};
+  const API={S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
+  HG=createHairGen({THREE,H:API,bump:()=>{try{c.onTex&&c.onTex();}catch(e){}}});
+  return API;
 }
