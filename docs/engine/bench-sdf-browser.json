@@ -1,0 +1,32 @@
+[
+ {
+  "tris": 2420,
+  "res": 64,
+  "samples": 343000,
+  "jsBvhMs": 1754.2,
+  "rustMs": 650,
+  "speedup": 2.7,
+  "maxAbsDiff": 2.4e-7,
+  "signMismatches": 0
+ },
+ {
+  "tris": 19220,
+  "res": 96,
+  "samples": 1061208,
+  "jsBvhMs": 12975.7,
+  "rustMs": 5333.7,
+  "speedup": 2.43,
+  "maxAbsDiff": 2.4e-7,
+  "signMismatches": 0
+ },
+ {
+  "tris": 19220,
+  "res": 128,
+  "samples": 2406104,
+  "jsBvhMs": 29006.1,
+  "rustMs": 11525.7,
+  "speedup": 2.52,
+  "maxAbsDiff": 2.4e-7,
+  "signMismatches": 0
+ }
+]

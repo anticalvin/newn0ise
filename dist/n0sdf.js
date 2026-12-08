@@ -1251,6 +1251,10 @@ function gridFromMesh(positions, indices, opts = {}) {
   const total = dims[0] * dims[1] * dims[2];
   if (total > LIMITS.samples) throw new Error("That mesh needs a grid of " + total.toLocaleString() + " samples; lower the resolution.");
   const wt = opts.watertight != null ? opts.watertight : isWatertight({ positions, indices }).watertight, shell = opts.shell != null ? opts.shell : cell * 1.5;
+  if (opts.rustGrid && !opts.closest) {
+    const d = opts.rustGrid(positions, indices, { min, cell, dims, watertight: wt, shell });
+    if (d) return { min, cell, dims, data: d, open: !wt };
+  }
   const closest = opts.closest || makeClosest(positions, indices), data = new Float32Array(total);
   for (let z = 0, i = 0; z < dims[2]; z++) for (let y = 0; y < dims[1]; y++) for (let x = 0; x < dims[0]; x++, i++) {
     const r = closest(min[0] + x * cell, min[1] + y * cell, min[2] + z * cell);

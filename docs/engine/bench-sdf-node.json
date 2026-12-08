@@ -1,0 +1,32 @@
+[
+ {
+  "tris": 2420,
+  "res": 64,
+  "samples": 343000,
+  "jsHashMs": 30827.2,
+  "rustMs": 652.3,
+  "speedup": 47.3,
+  "maxAbsDiff": 2.4e-7,
+  "signMismatches": 0
+ },
+ {
+  "tris": 19220,
+  "res": 96,
+  "samples": 1061208,
+  "jsHashMs": 131392.1,
+  "rustMs": 5361,
+  "speedup": 24.5,
+  "maxAbsDiff": 2.4e-7,
+  "signMismatches": 0
+ },
+ {
+  "tris": 19220,
+  "res": 128,
+  "samples": 2406104,
+  "jsHashMs": 285143.8,
+  "rustMs": 11699.3,
+  "speedup": 24.4,
+  "maxAbsDiff": 2.4e-7,
+  "signMismatches": 0
+ }
+]

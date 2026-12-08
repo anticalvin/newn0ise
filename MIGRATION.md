@@ -6,8 +6,8 @@ Goal: a Rust / WebAssembly / WebGPU engine under NEWN0ISE, phase by phase, three
 | Phase | Branch | Status |
 |---|---|---|
 | 1 Core | `claude/rust-engine-phase1` | **Done**, merged as #108 |
-| 2 3D (renderer on wgpu, scene traversal, culling, instancing, shadows, post) | `claude/rust-engine-phase2` | **Partial**: see Phase 2 below |
-| 3 Studio | | Not started |
+| 2 3D (renderer on wgpu, scene traversal, culling, instancing, shadows, post) | `claude/rust-engine-phase2` | **Partial**: see Phase 2 below (PR #109) |
+| 3 Studio | `claude/rust-engine-phase3` | **Partial**: SDF boolean grid kernel; see Phase 3 |
 | 4 Remaining systems | | Not started |
 
 ## Phase 1: what exists
@@ -64,5 +64,19 @@ Measured (same Mac, Chrome, real GPU, not a phone): view GPU time 0.22 ms per fr
 **Status: Approximated, opt-in.** It is a preview, not the renderer: no entities, characters, models, sky, clouds, shadows, post-processing or physics debris; the look is close but not identical to the three.js terrain shader. three.js stays the renderer for every page and the fallback everywhere. The earlier terrain, scatter, erosion and frame-statistics work from Phase 1 is unchanged.
 Not done in Phase 2 (honest list): mesh generation / procedural geometry in Rust, materials and lighting beyond one sun, shadows, LOD, particles, post-processing, Rapier in Rust, GPU culling, scene-store attachment to `entities.js`, PBR. Each needs the renderer to own entities first.
 
-## Next actionable task
+## Next actionable task (Phase 2 follow-up)
 Make the view draw entities: give `Scene` (n0-scene) an instance-batch API keyed by mesh handle, mirror `entities.js` transforms into it via the batched command buffer, add a depth-only shadow pass from the sun, and use `Scene::cull_into` for the instance list. Only after that is a `?renderer=webgpu` full-page mode worth building.
+
+## Phase 3: Studio (partial)
+Chosen by measurement, not by list: the Studio systems were checked for real cost. The Effects histogram works on 128x128 pixels (about 0.05 ms) and the XPBD hem cloth on a few hundred points, so neither was migrated (no gain to show). The heavy one is the 3D Studio boolean: `gridFromMesh` samples a closest-point query at up to 128^3 grid points per operand.
+
+Implemented: `n0-scene::sdfgrid`, a median-split BVH over triangles with nearest-first traversal and a previous-sample hint, plus the whole grid fill in one call (`Engine::sdf_grid`, wasm `N0Engine.sdf_grid`, `rust.sdfGrid`). `src/sdf/grid.js` takes an optional `opts.rustGrid`; `src/boolean.js` passes it when the engine loaded and otherwise keeps the three-mesh-bvh path, then the built-in JS hash. Sign comes from the closest face's normal, exactly as before. `window.__studio.rust` exposes the bridge for tests.
+
+Measured (real Chrome, Mac; icosphere closed meshes, so half the samples are interior and equidistant, a hard case for any BVH; medians): Studio's current JS + three-mesh-bvh path vs Rust: 2420 tris at 64^3 (343k samples) 1754 ms vs 650 ms (2.7x); 19220 tris at 96^3 (1.06M) 12976 vs 5334 ms (2.4x); at 128^3 (2.4M) 29007 vs 11526 ms (2.5x). Results agree to 2.4e-7 with no sign mismatches. Against the built-in JS spatial hash (the fallback when three-mesh-bvh cannot load) Rust is about 24x faster (node: 131 s vs 5.4 s at 96^3). Raw: `docs/engine/bench-sdf-browser.json`, `docs/engine/bench-sdf-node.json`; rerun `node tools/engine/bench-sdf-browser.mjs`.
+
+Tests: Rust unit tests (cube signed distance, grid validation), `engine: Studio SDF boolean ...` in the real Studio page (Rust kernel called, same mesh as the JS path within 1% of vertices).
+
+Not done in Phase 3: the surface-nets mesher (`src/sdf/mesh.js`, evaluates the combined field through closures, now the next cost in a boolean), picking, undo/redo, project load/save, node evaluation, import/export, viewport rendering through the Rust view. The 3D Studio viewport is still three.js; the interface is unchanged.
+
+## Phase 4: not started
+Candidates, in order of measured need: (1) surface-nets mesher in Rust (`src/sdf/mesh.js`; reuses the grid), (2) SDF tree evaluator in Rust for FORM objects (`src/sdf/eval.js`, 279 lines; evaluates a node tree per grid point), (3) sculpt brushes and mesh boolean (`src/sculpt.js`, `src/boolean.js` triangle path), (4) cloth only if a profile shows it above 1 ms.

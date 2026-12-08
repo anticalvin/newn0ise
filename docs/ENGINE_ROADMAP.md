@@ -78,6 +78,7 @@ Source: CORE_ENGINE_PLAN and the master prompt. One PR per phase step. Status wo
 | Rapier in Rust, Rayon / threads | Planned. Rapier 0.14.0 stays in JS. Threads need SharedArrayBuffer, which needs COOP/COEP headers GitHub Pages cannot send |
 | SIMD build (`+simd128`) | Not built; the kernels are scalar noise, not vectorisable without a rewrite |
 | WebGPU view of terrain, sea and grass (`renderer.preview`, 3 draw calls, 0.22 ms GPU on a Mac) | **Approximated**, opt-in corner canvas; not the renderer |
+| Studio SDF boolean grid (mesh to signed distance) in Rust, 2.4-2.8x over the three-mesh-bvh path, identical output | Done; JS paths kept as fallback |
 | WebGPU renderer for the full scene (entities, shadows, post, PBR) | Planned. three.js WebGL stays the renderer and the fallback |
 
 ## Engineering ledger (directive: unified living world engine)

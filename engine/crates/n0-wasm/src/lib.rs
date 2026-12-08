@@ -52,6 +52,14 @@ impl N0Engine {
     pub fn delta_encode(&self, h: &[f32], base: &[f32]) -> Result<Vec<u8>, JsError> { self.e.delta_encode(h, base).map_err(js_err) }
     pub fn delta_apply(&mut self, bytes: &[u8], h: &mut [f32]) -> Result<u32, JsError> { self.e.delta_apply(bytes, h).map(|n| n as u32).map_err(js_err) }
 
+    // ---- Studio: mesh to signed-distance grid (booleans) ----
+    /// Fills the engine's grid buffer (`sdf_ptr`, returned length) for a triangle mesh; `dims` is [nx, ny, nz], `min` the grid origin.
+    pub fn sdf_grid(&mut self, positions: &[f32], indices: &[u32], min: &[f64], cell: f64, dims: &[u32], watertight: bool, shell: f64) -> Result<u32, JsError> {
+        if min.len() != 3 || dims.len() != 3 { return Err(JsError::new("min and dims need 3 values")); }
+        self.e.sdf_grid(positions, indices, [min[0], min[1], min[2]], cell, [dims[0] as usize, dims[1] as usize, dims[2] as usize], watertight, shell).map(|n| n as u32).map_err(js_err)
+    }
+    pub fn sdf_ptr(&self) -> *const f32 { self.e.sdf_out.as_ptr() }
+
     // ---- scene: batched commands in, events out ----
     pub fn cmd_ptr(&mut self) -> *mut u32 { self.e.cmd.as_mut_ptr() }
     pub fn cmd_capacity(&self) -> usize { self.e.cmd.len() }
