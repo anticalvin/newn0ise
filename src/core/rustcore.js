@@ -44,6 +44,12 @@ export const rust = {
   /** Sparse height delta (same bytes the JS packer made). Returns null to ask for the JS path. */
   deltaEncode(h, base) { if (!this.ok) return null; try { return this.timed(() => this.eng.delta_encode(h, base)); } catch (e) { this.fail(e); return null; } },
   deltaApply(bytes, h) { if (!this.ok) return -1; try { return this.timed(() => this.eng.delta_apply(bytes, h)); } catch (e) { this.fail(e); return -1; } },
+  /** Studio: mesh to signed-distance grid (src/sdf/grid.js opts.rustGrid). Returns a fresh Float32Array or null to use the JS query. */
+  sdfGrid(positions, indices, { min, cell, dims, watertight, shell }) {
+    if (!this.ok) return null;
+    try { const total = this.timed(() => this.eng.sdf_grid(positions, indices, Float64Array.from(min), cell, Uint32Array.from(dims), !!watertight, shell)); return this.f32(this.eng.sdf_ptr(), total).slice(); }
+    catch (e) { this.fail(e); return null; }
+  },
   /** Thermal erosion on the CPU kernel, in place. */
   erodeCpu(h, iterations, talus) { if (!this.ok) return false; try { this.timed(() => this.eng.erode_cpu(h, iterations, talus)); return true; } catch (e) { this.fail(e); return false; } },
   /** Thermal erosion on the GPU (one upload, all iterations in one submission, one readback). Resolves to {ms, gpuMs} or null. */

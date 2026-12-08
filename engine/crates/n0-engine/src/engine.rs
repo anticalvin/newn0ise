@@ -20,6 +20,7 @@ pub struct Engine {
     pub cmd: Vec<u32>, pub events: Vec<u32>,
     pub terrain_h: Vec<f32>, pub terrain_paint: Vec<u8>, erode_scratch: Vec<f32>,
     pub grass_mats: Vec<f32>, pub grass_cols: Vec<f32>, pub visible: Vec<f32>,
+    pub sdf_out: Vec<f32>,
     pub last_error: Option<EngineError>,
 }
 
@@ -31,7 +32,7 @@ impl Engine {
             clock: Clock::new(60.0), stats: FrameStats::default(), scene: Scene::new(), assets: ByteStore::new(),
             cmd: vec![0; CMD_WORDS], events: Vec::with_capacity(EVENT_WORDS),
             terrain_h: vec![0.0; W * W], terrain_paint: vec![0; PN * PN * 4], erode_scratch: vec![0.0; W * W],
-            grass_mats: vec![0.0; GRASS_MAX * 16], grass_cols: vec![0.0; GRASS_MAX * 3], visible: vec![0.0; VISIBLE_MAX * 16], last_error: None,
+            grass_mats: vec![0.0; GRASS_MAX * 16], grass_cols: vec![0.0; GRASS_MAX * 3], visible: vec![0.0; VISIBLE_MAX * 16], sdf_out: Vec::new(), last_error: None,
         }
     }
     fn fail<T>(&mut self, e: EngineError) -> Result<T, EngineError> { self.last_error = Some(e.clone()); Err(e) }
@@ -59,6 +60,12 @@ impl Engine {
     pub fn delta_encode(&self, h: &[f32], base: &[f32]) -> Result<Vec<u8>, EngineError> { if h.len() != base.len() { return Err(EngineError::BadArgument("length mismatch")); } Ok(delta::encode(h, base, 1e-3)) }
     pub fn delta_apply(&mut self, bytes: &[u8], h: &mut [f32]) -> Result<usize, EngineError> { match delta::apply(bytes, h) { Some(n) => Ok(n), None => self.fail(EngineError::Decode("height delta is malformed".into())) } }
 
+    /// Mesh to SDF grid into `sdf_out` (resized, reused between calls). See `n0_scene::sdfgrid`.
+    pub fn sdf_grid(&mut self, pos: &[f32], idx: &[u32], min: [f64; 3], cell: f64, dims: [usize; 3], watertight: bool, shell: f64) -> Result<usize, EngineError> {
+        let total = dims[0].saturating_mul(dims[1]).saturating_mul(dims[2]); if total == 0 || total > 16_000_000 { return self.fail(EngineError::BadArgument("grid size")); }
+        self.sdf_out.resize(total, 0.0);
+        match n0_scene::sdfgrid::grid(pos, idx, min, cell, dims, watertight, shell, &mut self.sdf_out) { Ok(()) => Ok(total), Err(m) => self.fail(EngineError::Decode(m)) }
+    }
     /// Execute the first `words` words of the command buffer, then recompute world matrices once.
     pub fn flush_commands(&mut self, words: usize) -> Result<usize, EngineError> {
         if words > self.cmd.len() { return self.fail(EngineError::BufferTooSmall { need: words, have: self.cmd.len() }); }

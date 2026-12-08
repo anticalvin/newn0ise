@@ -3,6 +3,7 @@
    The result is a new object; the originals are hidden (not deleted) so nothing is lost and Undo brings them back.
    Loaded on first use (about 80 KB of JS and 540 KB of WebAssembly from the pinned CDN copy). */
 import {mergeVertices,toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+import {rust,initRust} from './core/rustcore.js';
 import {gridFromMesh,fieldFromGrid,combineFields,mesh as sdfMesh} from './sdf/index.js';
 import {closestQuery} from './bvh.js';
 const WASM_BASE='https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/';
@@ -92,7 +93,7 @@ export function createBoolean(c){
     try{
       const A=soup(a),B=soup(b),lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
       for(const s of[A,B])for(let i=0;i<s.positions.length;i+=3)for(let q=0;q<3;q++){lo[q]=Math.min(lo[q],s.positions[i+q]);hi[q]=Math.max(hi[q],s.positions[i+q]);}
-      const bounds=[lo[0]-k,lo[1]-k,lo[2]-k,hi[0]+k,hi[1]+k,hi[2]+k],mk=async s=>{let closest;try{closest=await closestQuery(THREE,s.positions,s.indices);}catch(e){closest=null;}return gridFromMesh(s.positions,s.indices,{res,bounds,closest:closest||undefined});};
+      const bounds=[lo[0]-k,lo[1]-k,lo[2]-k,hi[0]+k,hi[1]+k,hi[2]+k],mk=async s=>{await initRust();if(rust.ok){const g=gridFromMesh(s.positions,s.indices,{res,bounds,rustGrid:(p,i,o)=>rust.sdfGrid(p,i,o)});return g;}let closest;try{closest=await closestQuery(THREE,s.positions,s.indices);}catch(e){closest=null;}return gridFromMesh(s.positions,s.indices,{res,bounds,closest:closest||undefined});};
       const ga=await mk(A),gb=await mk(B),field=combineFields(op,fieldFromGrid(ga),fieldFromGrid(gb),k);
       const m=sdfMesh(field,bounds,{res:Math.min(res,128),crease:k>0?180:40});
       if(!m.positions.length){toast(op==='intersect'?'These shapes don’t overlap, so nothing is left.':'Nothing is left after that. Move the shapes so they overlap less.',4500);return null;}
