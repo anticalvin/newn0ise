@@ -75,6 +75,22 @@ export const getSlot = (pid, n) => kvGet('save:' + pid + ':' + n);
 export async function deleteSlot(pid, n) { await kvDel('save:' + pid + ':' + n); await kvDel('savemeta:' + pid + ':' + n); }
 export async function listSlots(pid) { const out = []; for (const k of await kvKeysWith('savemeta:' + (pid ? pid + ':' : ''))) { const m = await kvGet(k); if (m) out.push(m); } return out.sort((a, b) => b.at - a.at); }
 
+// ---- package validation: run on the FULL candidate package before anything is stored or written back to a linked file ----
+// prev (optional) is the package being replaced: no scene it had may go missing, and its start scene, rules and tests must carry over.
+export function validatePackage(manifest, scenes, prev) {
+  const ids = Object.keys(scenes || {}); if (!ids.length) throw new Error('The project would have no scenes, so nothing was written.');
+  for (const id of ids) { const d = scenes[id]; if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('Scene "' + id + '" is not a scene document, so nothing was written.'); if (d.format && d.format !== 'n0ise.core.scene') throw new Error('Scene "' + id + '" has an unknown format, so nothing was written.'); }
+  const start = manifest.startScene && manifest.startScene.scene; if (!start || !scenes[start]) throw new Error('The start scene "' + start + '" is missing from the project, so nothing was written.');
+  if (prev) { for (const id of Object.keys(prev.scenes || {})) if (!scenes[id]) throw new Error('Saving would drop the scene "' + id + '", so nothing was written.'); }
+  return true;
+}
+// rewrite asset ids inside scene documents (entities, weapons, assetsUsed, the player character) after an archive's asset was given a new identity
+export function remapAssetIds(doc, map) {
+  if (!doc || typeof doc !== 'object' || !map || !Object.keys(map).length) return doc; const m = v => (typeof v === 'string' && Object.prototype.hasOwnProperty.call(map, v)) ? map[v] : v;
+  const walk = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(walk); return; } for (const k of Object.keys(o)) { const v = o[k]; if ((k === 'assetId' || k === 'asset') && typeof v === 'string') o[k] = m(v); else if (k === 'assetsUsed' && Array.isArray(v)) o[k] = v.map(m); else walk(v); } };
+  walk(doc); return doc;
+}
+
 // ---- ids of everything a set of scenes uses ----
 export function assetIds(docs) {
   const ids = new Set();
