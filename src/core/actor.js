@@ -88,6 +88,7 @@ export class Actor {
     if (this.dummy) this.hp = Math.max(1, this.hp);
     const comboKnock = atk.knockCombo && from && from.comboN >= atk.knockCombo, knock = atk.knock || extra.knock || comboKnock || this.hp <= 0;
     const armored = this.armor && !knock && dmgBase < 14 * (from && from.power || 1);
+    { const fy = Math.sin(this.yaw), fx = Math.cos(this.yaw); this.character.push(dir.x * fx - dir.z * fy, dir.x * fy + dir.z * fx, clamp(atk.kb * (knock ? 1.4 : armored ? 0.4 : 1), 0, 12) * 0.12, atk.limb === 'handL' || atk.limb === 'handR' ? 'head' : 'chest'); }
     if (this.state === 'attack' && !armored) this.cancelAttack();
     if (knock) { this.startDown(dir, atk.kb * TUNE.kb * 1.15, this.hp <= 0); }
     else if (!armored) {
@@ -198,7 +199,7 @@ export class Actor {
     if (this.poseOverride) { act = this.poseOverride.act; t = this.poseOverride.t; hold = !!this.poseOverride.hold; }
     this.root.position.copy(this.rpos); this.root.position.y -= clamp(this.depth - 0.45, 0, 0.5) * 0.12 * this.scale; this.root.rotation.y = this.ryaw;
     const adt = this.freeze > 0 ? dt * 0.03 : dt;
-    c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, aim: this.aim && this.state === 'free' });
+    c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, prof: this.isPlayer ? 'player' : undefined, aim: this.aim && this.state === 'free' });
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 5); c.setFlash(this.flash); }
   }
   dispose() { this.app.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.app.phys.removeActor(this); }

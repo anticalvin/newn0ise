@@ -4,6 +4,7 @@
 // Limb rotation.x: negative swings a hanging limb FORWARD. Right arm abducts with -z, left with +z. Torso +y twist turns toward the left.
 import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
+import { NaturalMotion } from './motion.js';
 
 const B = ['body', 'bpos', 'hips', 'spine', 'chest', 'head', 'uaR', 'laR', 'uaL', 'laL', 'thR', 'shR', 'ftR', 'thL', 'shL', 'ftL'];
 const BI = Object.fromEntries(B.map((n, i) => [n, i]));
@@ -84,6 +85,7 @@ export class Character {
     this.nodes = [this.body, this.body, this.hips, this.spine, this.chest, this.headG, this.armR.up, this.armR.lo, this.armL.up, this.armL.lo, this.legR.up, this.legR.lo, this.legR.end, this.legL.up, this.legL.lo, this.legL.end];
     const n = B.length * 3; this.cur = new Float32Array(n); this.vel = new Float32Array(n); this.tgt = new Float32Array(n); this.loco = new Float32Array(n);
     this.ph = 0; this.t = Math.random() * 10; this.stepN = 0; this.airW = 0; this.stW = 0; this.blW = 0; this.lastAct = null; this.onStep = null; this.actW = 0;
+    this.motion = o.motion === false ? null : new NaturalMotion(o.motion || (this.scale > 1.1 ? 'heavy' : 'default'));
   }
   // an imported model (rigimport.js) replaces the block figure's look: the blocks are hidden but keep animating, and the model's bones copy them every frame
   useModel(drv) {
@@ -103,6 +105,8 @@ export class Character {
     const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.06), m); grip.position.set(0, 0.0, 0.06); grip.rotation.x = 0.25; g.add(grip);
     g.rotation.x = 0; g.position.set(0, -0.02, 0.0); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.armR.end.add(g); this.gun = g;
   }
+  // shared hit/contact response. lx: toward the character's left(+), lz: forward(+), both in its body frame
+  push(lx, lz, str, part) { if (this.motion) this.motion.kick(this.vel, BI, lx, lz, str, part); }
   limb(name, out) { const o = { handL: this.armL.end, handR: this.armR.end, footL: this.legL.end, footR: this.legR.end, chest: this.chest, head: this.headG }[name]; return o.getWorldPosition(out); }
   // s: {speed, vf, vs, onGround, vy, depth, leanF, leanR, stance, act, actT, actHold, blocking, landT}
   update(dt, s, onGround, depth, vy) {
@@ -171,6 +175,8 @@ export class Character {
     } else this.actW += (0 - this.actW) * Math.min(1, dt * 12);
     // block pose over everything except strong actions
     if (this.blW > 0.001) { const bw = this.blW * (1 - wEnv * 0.9), BL = ACTIONS.block.keys[1][1]; for (const b in BL) { const bi = BI[b] * 3; for (let q = 0; q < 3; q++) T[bi + q] = lerp(T[bi + q], BL[b][q], bw); } }
+    // ---- natural motion: balance, inertia, stumble (shared by player and NPCs) ----
+    if (this.motion) { if (s.prof) this.motion.profile(s.prof); this.motion.apply(dt, s, T, BI, this.vel, this.actW); }
     // ---- critically damped smoothing, then pose the bones ----
     const stT = A ? lerp(0.085, A.snap, wEnv) : lerp(0.085, 0.06, this.blW);
     const om = 2 / stT, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), cur = this.cur, vel = this.vel;
