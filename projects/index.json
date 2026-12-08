@@ -2367,6 +2367,20 @@
    ],
    "about": "Engine template: place and remove blocks on a grid. Edits go through the command bus and the one undo stack.",
    "manifest": "projects/sandbox-builder/project.n0project.json"
+  },
+  {
+   "id": "voxel-world",
+   "name": "Voxel world",
+   "template": "sandbox",
+   "route": "voxel",
+   "commands": [],
+   "status": "experimental",
+   "systems": [
+    "physics",
+    "rules"
+   ],
+   "about": "Engine template (M2 slice): diggable, buildable SDF terrain meshed in Rust. Cut a tunnel and drive the rover into it. Edits undo.",
+   "manifest": "projects/voxel-world/project.n0project.json"
   }
  ]
 }

@@ -66,6 +66,7 @@ try{const ah=await import('./core-smoke-afterhours.mjs');extra=extra.concat(ah.t
 try{const hd=await import('./core-smoke-horde.mjs');extra=extra.concat(hd.tests||[]);}catch(e){console.error('horde tests failed to load:',e.message);}
 try{const en=await import('./core-smoke-engine.mjs');extra=extra.concat(en.tests||[]);}catch(e){console.error('engine tests failed to load:',e.message);}
 try{const mo=await import('./core-smoke-modules.mjs');extra=extra.concat(mo.tests||[]);}catch(e){console.error('module tests failed to load:',e.message);}
+try{const vx=await import('./core-smoke-voxel.mjs');extra=extra.concat(vx.tests||[]);}catch(e){console.error('voxel tests failed to load:',e.message);}
 for(const [n,u,b] of extra)T.push([n,u,b]);
 let fail=0;const base0={};
 for(const [name,url,body] of T){
