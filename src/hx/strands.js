@@ -110,7 +110,7 @@ export function bindFollowers(F,guideIdx,count){
   return {n,nb,w};
 }
 /* sample guide g at arc length s (extrapolating past its tip along the last segment) */
-function sampleGuide(sim,g,s,o){const M=sim.M,sg=sim.seg[g]||1e-6,P=sim.P,b0=g*M*3;let k=Math.floor(s/sg);let f;if(k>=M-1){k=M-2;f=(s-k*sg)/sg;}else f=s/sg-k;
+function sampleGuide(sim,g,s,o){const M=sim.M,sg=sim.seg[g]||1e-6,P=sim.P,b0=g*M*3;let k=Math.floor(s/sg);let f;if(k>=M-1){k=M-2;f=1;}else f=s/sg-k;
   const a=b0+k*3,b=a+3;o[0]=P[a]+(P[b]-P[a])*f;o[1]=P[a+1]+(P[b+1]-P[a+1])*f;o[2]=P[a+2]+(P[b+2]-P[a+2])*f;return o;}
 /* writes m points per follower into out (world). roots: Float32Array of follower roots (world). type: HAIR_TYPES entry. Returns the number of drawn strands. */
 export function followerPoints(sim,B,F,lengths,roots,out,m,{type,clump=.3,wet=0,head=null,thick=null}={}){

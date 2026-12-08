@@ -158,7 +158,7 @@ export function flowDir(F,i,id,style,out=[0,0,0]){
     d=[v[0]+sp[0]*.35,v[1]+sp[1]*.35-.02,v[2]+sp[2]*.35];
     const f=style.flow;if(f==='back')d=[u[0]*.25,-.1+(u[2]>0?.25:0),-1];else if(f==='forward')d=[u[0]*.3,-.15,1];else if(f==='up')d=[u[0]*.2,.9,u[2]>0?.5:-.4];
     /* parting: hair on either side of the part line is combed away from it */
-    const px=style.part==='left'?.025:style.part==='right'?-.025:0;if(f==='natural'&&u[1]>.02&&u[2]>-.05){const side=Math.sign(u[0]-px)||1;d[0]+=side*.9*sstep(.02,.08,u[1]);}}
+    const px=style.part==='left'?.025:style.part==='right'?-.025:0;if(f==='natural'&&u[1]>.02&&u[2]>-.05){const side=Math.sign(u[0]-px)||1;d[0]+=side*.3*sstep(.02,.08,u[1]);d[2]-=.5*sstep(.0,.06,u[2]);}}
   const dn=d[0]*n[0]+d[1]*n[1]+d[2]*n[2];for(let k=0;k<3;k++)out[k]=d[k]-n[k]*dn;const ol=Math.hypot(...out)||1;for(let k=0;k<3;k++)out[k]/=ol;return out;
 }
 
@@ -168,18 +168,18 @@ export function flowDir(F,i,id,style,out=[0,0,0]){
 export function restCurve(F,i,id,g,M,out,{sag=1}={}){
   const hc=F.frame.hc,R=F.frame.R,L=g.lengths[i],ty=HAIR_TYPES[id.type]||HAIR_TYPES.straight,st=g.style,root=[F.ref[i*3],F.ref[i*3+1],F.ref[i*3+2]];
   const u=root.map((x,k)=>x-hc[k]),ul=Math.hypot(...u)||1,n=u.map(x=>x/ul),f=flowDir(F,i,id,st),Le=Math.max(1e-4,L*(1-ty.shrink*.5)),seg=Le/(M-1),wet=g.wet||0;
-  const shell=R+.004+(ty.volume+(st.volume-.5)*.01)*(1-wet*.7)+Math.max(0,u[1])*.02;
-  const stand=Math.max(0,1-L/.06)*(st.flow==='up'?1:.6),lift=.25+st.lift*.3+stand;
+  const shell=R+.004+(ty.volume+(st.volume-.5)*.01)*(1-wet*.7)+Math.max(0,u[1])*.006;
+  const stand=st.tie?0:Math.max(0,1-L/.05)*(st.flow==='up'?1:.45),lift=.08+st.lift*.12+stand;
   let d=[n[0]*lift+f[0],n[1]*lift+f[1],n[2]*lift+f[2]];let dl=Math.hypot(...d);d=d.map(x=>x/dl);
   let p=root.slice(),pinned=1;out[0]=p[0];out[1]=p[1];out[2]=p[2];
-  const tie=st.tie&&F.kind!=='beard'&&L>.08?st.tie.at.map((x,k)=>x+hc[k]):null;let tied=false,hang=0;
+  const tie=st.tie&&F.kind!=='beard'&&L>.03?st.tie.at.map((x,k)=>x+hc[k]):null;let tied=false,hang=0;
   for(let k=1;k<M;k++){
     if(tie&&!tied){const v=[tie[0]-p[0],tie[1]-p[1],tie[2]-p[2]],vl=Math.hypot(...v);if(vl<seg*1.2){p=tie.slice();tied=true;pinned=k+1;}
       else{for(let c=0;c<3;c++)p[c]+=v[c]/vl*seg;const q=p.map((x,c)=>x-hc[c]),ql=Math.hypot(...q);if(ql<shell)for(let c=0;c<3;c++)p[c]=hc[c]+q[c]/ql*shell;pinned=k+1;}
       out[k*3]=p[0];out[k*3+1]=p[1];out[k*3+2]=p[2];if(tied&&st.tie.kind==='bun'){/* a bun: the rest coils around the tie point */hang=1;}continue;}
     if(hang&&st.tie&&st.tie.kind==='bun'){const th=k*.9,rr=.025;p=[tie[0]+Math.cos(th)*rr,tie[1]+Math.sin(th)*rr*.6,tie[2]-.02-Math.sin(th)*rr*.4];out[k*3]=p[0];out[k*3+1]=p[1];out[k*3+2]=p[2];pinned=k+1;continue;}
     /* gravity pull grows along the strand; stiff types resist */
-    const gk=(.05+.4*(k/M))*sag*(1-ty.stiff*.6)*(st.flow==='up'?.25:1)*(1+wet);d=[d[0],d[1]-gk,d[2]];dl=Math.hypot(...d);d=d.map(x=>x/dl);
+    const gk=(.16+.9*(k/M))*sag*(1-ty.stiff*.6)*(st.flow==='up'?.25:1)*(1+wet);d=[d[0],d[1]-gk,d[2]];dl=Math.hypot(...d);d=d.map(x=>x/dl);
     for(let c=0;c<3;c++)p[c]+=d[c]*seg;
     const q=p.map((x,c)=>x-hc[c]),ql=Math.hypot(...q);if(ql<shell){for(let c=0;c<3;c++)p[c]=hc[c]+q[c]/ql*shell;const qn=q.map(x=>x/ql),dn=d[0]*qn[0]+d[1]*qn[1]+d[2]*qn[2];if(dn<0){d=d.map((x,c)=>x-qn[c]*dn);dl=Math.hypot(...d)||1;d=d.map(x=>x/dl);}}
     /* below the jaw the strand rests on the shoulders and back: a soft floor so long hair does not hang through the torso */

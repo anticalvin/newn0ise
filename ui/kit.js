@@ -51,11 +51,12 @@ export const PAGES=[
   {id:'3d',label:'3D',href:'studio.html',icon:'cube',hint:'Build, sculpt and paint'},
   {id:'core',label:'Core',href:'core.html',icon:'core',hint:'Game engine and worlds'},
   {id:'nodes',label:'Nodes',href:'nodes.html',icon:'nodes',hint:'How your work is wired'},
-  {id:'character',label:'Character',href:'character.html',icon:'character',hint:'Make a person'}
+  {id:'character',label:'Character',href:'character.html',icon:'character',hint:'Make a person'},
+  {id:'human',label:'HUMAN',href:'human.html',icon:'character',hint:'Living digital human lab'}
 ];
 const here=(()=>{const p=location.pathname.split('/').pop()||'index.html',q=location.search;
   if(p==='effects.html')return /cam=1/.test(q)?'camera':'effects';
-  const m={'index.html':'room','hub.html':'hub','studio-app.html':'studio','lab.html':'lab','studio.html':'3d','core.html':'core','physics.html':'core','after-hours.html':'core','nodes.html':'nodes','character.html':'character'};return m[p]||'';})();
+  const m={'index.html':'room','hub.html':'hub','studio-app.html':'studio','lab.html':'lab','studio.html':'3d','core.html':'core','physics.html':'core','after-hours.html':'core','nodes.html':'nodes','character.html':'character','human.html':'human'};return m[p]||'';})();
 
 const el=(tag,attrs={},html='')=>{const e=D.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html)e.innerHTML=html;return e;};
 const reduced=()=>R.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion:reduce)').matches;
