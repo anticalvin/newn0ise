@@ -4,13 +4,13 @@
      hip flexion (thigh forward) = -X, knee flexion = +X, shoulder flexion (arm forward) = -X, elbow flexion (forearm forward) = -X,
      abduction of the left limbs = +Z (right limbs mirror Y and Z), spine/neck flexion (forward) = +X, trunk rotation to the left = +Y, ankle dorsiflexion = -X.
    Axial rotation (twist) is about the bone's own rest axis (H.frames().Yax), not a world axis. Forearm pronation is distributed over lowerarm01, lowerarm02 and wrist;
-   spine and neck DOFs are distributed over their segments. Limits are typical adult active ranges in degrees (approximate, game use, not clinical). */
+   spine and neck DOFs are distributed over their segments. Limits are typical adult active ranges in degrees (approximate, game use, not clinical). Values count from the rig's A-pose rest, not from arms-at-sides, so shoulder adduction reaches -60 (the arms come all the way down). */
 
 const D=Math.PI/180;
 /* each DOF: axis 'x'|'y'|'z'|'twist', sign (mirrored by side for y, z and twist when mirror is true), [min,max] in degrees */
 const L=(bone,dofs,extra={})=>({bone,dofs,...extra});
 export const JOINTS={
-  shoulder:L('upperarm01',{flex:{axis:'x',sign:-1,lim:[-50,170]},abd:{axis:'z',sign:1,mirror:true,lim:[-30,170]},rot:{axis:'twist',sign:1,mirror:true,lim:[-70,90]}},{sided:true}),
+  shoulder:L('upperarm01',{flex:{axis:'x',sign:-1,lim:[-50,170]},abd:{axis:'z',sign:1,mirror:true,lim:[-60,170]},rot:{axis:'twist',sign:1,mirror:true,lim:[-70,90]}},{sided:true}),
   clavicle:L('clavicle',{elev:{axis:'z',sign:1,mirror:true,lim:[-10,40]},protract:{axis:'y',sign:-1,mirror:true,lim:[-15,25]}},{sided:true}),
   elbow:L('lowerarm01',{flex:{axis:'x',sign:-1,lim:[0,150]}},{sided:true}),
   forearm:L(null,{pron:{axis:'twist',sign:1,mirror:true,lim:[-80,85]}},{sided:true,chain:[['lowerarm01',.25],['lowerarm02',.35],['wrist',.4]]}),

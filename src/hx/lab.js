@@ -132,10 +132,12 @@ function stance(dt,gz){t+=dt;if(window.__nostance)return;const br=physio.breath,
   P['ankle.'+load]={dorsi:1,evert:2*a};P['ankle.'+free]={dorsi:-5*a,evert:-2};
   P.spine={flex:2+bp*1.1+sf*.4,lat:-ws*3.2+sw*.5,rot:ws*2.5+sw*.6};
   const yaw=gz?gz.head.yaw*57.3:0,pitch=gz?gz.head.pitch*57.3:0;
-  P.neck={flex:3-pitch*.6+bp*.3,lat:ws*2.2,rot:-yaw*.6};P.head={flex:-pitch*.4-2,lat:ws*1.6+sw*.4,rot:-yaw*.4};
-  for(const s of ['L','R']){const k=s==='L'?1:-1;P['shoulder.'+s]={flex:4+sw*.6*k,abd:-30,rot:8};P['clavicle.'+s]={elev:bp*1.6-2,protract:2};P['elbow.'+s]={flex:16+bp*.8+(s===load?3:0)};P['forearm.'+s]={pron:window.__pron??0};P['wrist.'+s]={flex:window.__wf??0,dev:window.__wd??0};}
+  P.neck={flex:6-pitch*.6+bp*.3,lat:ws*2.2,rot:-yaw*.6};P.head={flex:-pitch*.4-2,lat:ws*1.6+sw*.4,rot:-yaw*.4};
+  for(const s of ['L','R']){const k=s==='L'?1:-1;P['shoulder.'+s]={flex:4+sw*.6*k,abd:window.__abd??-37,rot:8};P['clavicle.'+s]={elev:bp*1.2-4,protract:2};P['elbow.'+s]={flex:(window.__el??8)+bp*.6+(s===load?2:0)};P['forearm.'+s]={pron:window.__pron??62};P['wrist.'+s]={flex:window.__wf??5,dev:window.__wd??0};}
   for(const k of (window.__only||null)?Object.keys(P):[])if(!window.__only.includes(k.split('.')[0]))delete P[k];
   anatomicalPose(H,P);
+  /* lightly curled fingers (relaxed hand): each phalanx a few degrees more than the one before, thumb less. Rest-world X, sign checked on the render. */
+  for(const s of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const c=(f===1?.06:.1+f*.012)*(j===1?1:j===2?1.5:1.1)*(window.__curl??1);H.setBoneEuler(`finger${f}-${j}.${s}`,c*(window.__cs??1),0,0);}
   /* pelvis: drop on the free side, shift over the support foot (root bone, rest-world radians) */
   if(!window.__only)H.setBoneEuler('root',0,ws*.05,-ws*.06);
 }
@@ -186,7 +188,7 @@ function chips(el,items,cur,on){el.innerHTML='';for(const [k,l] of items){const 
 function ui(){
   chips($('#cuts'),Object.entries(HAIRCUTS).map(([k,v])=>[k,v.label]),state.cut,k=>{state.cut=k;applyCut(groom,F,hid,HAIRCUTS[k]);refreshGuides();toast(HAIRCUTS[k].label+' · same hairline, same hair');});
   chips($('#types'),Object.keys(HAIR_TYPES).map(k=>[k,k[0].toUpperCase()+k.slice(1)]),state.type,k=>{state.type=k;hid.type=k;refreshGuides();});
-  chips($('#base'),[['female','Female'],['male','Male']],state.base,async k=>{state.base=k;state.groom=null;state.cut=k==='male'?'crew':'bun';save();location.reload();});
+  chips($('#base'),[['female','Female'],['male','Male']],state.base,async k=>{state.base=k;state.groom=null;state.cut=k==='male'?'crew':'bun';/* not save(): it re-serialises the live groom, so the new body reloaded the old (long) length field while the chip said Crew cut */try{localStorage.setItem('n0.human',JSON.stringify(state));}catch(e){}location.reload();});
   $('#beardRow').style.display=state.base==='male'?'':'none';
   chips($('#beards'),Object.entries(BEARDS).map(([k,v])=>[k,v.label]),state.beard,k=>{state.beard=k;if(beard){applyCut(beard,Fb,hid,BEARDS[k]);hair.painted=false;save();}});
   $('#grow').onclick=()=>{grow(groom,F,hid,30);if(beard)grow(beard,Fb,hid,30);refreshGuides();toast('+30 days of growth');};
