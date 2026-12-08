@@ -73,7 +73,9 @@ export function createFiles(app) {
       const p = progress('Saving ' + h.name);
       try {
         if (h.queryPermission && (await h.queryPermission({ mode: 'readwrite' })) !== 'granted' && h.requestPermission && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('Permission to write ' + h.name + ' was not given.');
-        const pk = await P().pack(r.id, p.set), w = await h.createWritable(); await w.write(pk.bytes); await w.close(); p.done('Saved ' + h.name + ' (' + (pk.bytes.length / 1048576).toFixed(1) + ' MB)'); extra = ' and ' + h.name;
+        // the original file is untouched until the packed bytes re-open cleanly and still hold every scene of the stored project (the writable is a swap file: abort leaves the original as it was)
+        const pk = await P().pack(r.id, p.set), stored = await store.loadProject(r.id), back = store.importZip(pk.bytes); store.validatePackage(back.manifest, back.scenes, stored);
+        const w = await h.createWritable(); try { await w.write(pk.bytes); await w.close(); } catch (we) { try { await w.abort(); } catch (ae) { /* already closed */ } throw we; } p.done('Saved ' + h.name + ' (' + (pk.bytes.length / 1048576).toFixed(1) + ' MB)'); extra = ' and ' + h.name;
       } catch (e) { p.fail((e && e.message) || String(e)); extra = ''; toast('Saved in this browser, but writing ' + h.name + ' failed: ' + ((e && e.message) || e)); return { ...r, msg: r.msg }; }
     }
     F.persist(true); toast(r.msg + (extra ? extra : ' in this browser')); return r;
@@ -140,7 +142,7 @@ export function createFiles(app) {
   // ---------- autosave and crash recovery ----------
   F.writeRecover = async () => {
     if (app.core.noSave || !F.dirty()) return false;
-    try { const doc = await app.core.serialize(); const cur = P().current; await store.kvPut('recover', { at: Date.now(), name: app.name, project: cur ? { id: cur.id, name: cur.name } : null, doc }); return true; }
+    try { const doc = await app.core.serialize(); const cur = P().current; await store.kvPut('recover', { at: Date.now(), name: app.name, project: cur ? { id: cur.id, name: cur.name, scene: cur.scene } : null, doc }); return true; }
     catch (e) { if (store.isQuota(e) && !F._warned) { F._warned = true; const ok = xmb() ? await xmb().ask({ title: 'Storage is full', body: 'Core cannot autosave because this browser is out of space. Download the project so you do not lose work.', ok: 'Download', cancel: 'Not now' }) : false; if (ok) { const c = P().current; if (c && c.id) F.downloadProject(c.id); else F.saveAs(); } } return false; }
   };
   F.hadCrash = () => { try { const prev = JSON.parse(ls.get(ALIVE) || 'null'); if (!prev || prev.clean) return false; if (prev.id !== TAB && Date.now() - prev.t < 12000) return false; return true; } catch (e) { return false; } };

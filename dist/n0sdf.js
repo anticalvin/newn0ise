@@ -143,8 +143,8 @@ var MATERIALS = {
   "anodised black": { color: "#25262a", rough: 0.4, metal: 0.9 }
 };
 var normMaterial = (m, i) => {
-  const base = m && m.preset && MATERIALS[String(m.preset).toLowerCase()] || {}, hex = (v) => /^#[0-9a-fA-F]{6}$/.test(v), unit = (v, d) => v != null && Number.isFinite(+v) ? Math.min(1, Math.max(0, +v)) : d;
-  return { name: String(m && m.name || m && m.preset || "mat" + i).slice(0, 24), color: hex(m && m.color) ? m.color : base.color || "#b9b4ac", rough: unit(m && m.rough, base.rough != null ? base.rough : 0.55), metal: unit(m && m.metal, base.metal != null ? base.metal : 0) };
+  const base2 = m && m.preset && MATERIALS[String(m.preset).toLowerCase()] || {}, hex = (v) => /^#[0-9a-fA-F]{6}$/.test(v), unit = (v, d) => v != null && Number.isFinite(+v) ? Math.min(1, Math.max(0, +v)) : d;
+  return { name: String(m && m.name || m && m.preset || "mat" + i).slice(0, 24), color: hex(m && m.color) ? m.color : base2.color || "#b9b4ac", rough: unit(m && m.rough, base2.rough != null ? base2.rough : 0.55), metal: unit(m && m.metal, base2.metal != null ? base2.metal : 0) };
 };
 var XF = ["pos", "rot", "scale", "mirror", "name", "mat", "hidden", "shell", "twist", "bend", "noise", "id"];
 var MAX_COPIES = 512;
@@ -654,6 +654,1227 @@ function colliderBoxes(recipe, max = 48) {
   return out.map(toBox);
 }
 
+// assets/engine/n0engine.js
+var N0Engine = class {
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    N0EngineFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_n0engine_free(ptr, 0);
+  }
+  /**
+   * @returns {number}
+   */
+  alpha() {
+    const ret = wasm.n0engine_alpha(this.__wbg_ptr);
+    return ret;
+  }
+  clear_error() {
+    wasm.n0engine_clear_error(this.__wbg_ptr);
+  }
+  /**
+   * @returns {number}
+   */
+  cmd_capacity() {
+    const ret = wasm.n0engine_cmd_capacity(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  cmd_ptr() {
+    const ret = wasm.n0engine_cmd_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * Frustum-cull the scene with a column-major view-projection matrix; visible world matrices land in `visible_ptr`.
+   * @param {Float32Array | number[]} view_proj
+   * @returns {number}
+   */
+  cull(view_proj) {
+    const ptr0 = passArrayF32ToWasm0(view_proj, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.n0engine_cull(this.__wbg_ptr, ptr0, len0);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+  }
+  /**
+   * @param {Uint8Array | number[]} bytes
+   * @param {Float32Array} h
+   * @returns {number}
+   */
+  delta_apply(bytes, h) {
+    let ptr0, len0, ptr1, len1;
+    try {
+      ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+      len0 = WASM_VECTOR_LEN;
+      ptr1 = passArrayF32ToWasm0(h, wasm.__wbindgen_malloc);
+      len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+      if (ptr1) {
+        wasm.__wbindgen_free(ptr1, len1 * 4, 4);
+      }
+      if (ptr0) {
+        wasm.__wbindgen_free(ptr0, len0 * 1, 1);
+      }
+      throw e;
+    }
+    const ret = wasm.n0engine_delta_apply(this.__wbg_ptr, ptr0, len0, ptr1, len1, h);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+  }
+  /**
+   * @param {Float32Array | number[]} h
+   * @param {Float32Array | number[]} base
+   * @returns {Uint8Array}
+   */
+  delta_encode(h, base2) {
+    let ptr0, len0, ptr1, len1;
+    try {
+      ptr0 = passArrayF32ToWasm0(h, wasm.__wbindgen_malloc);
+      len0 = WASM_VECTOR_LEN;
+      ptr1 = passArrayF32ToWasm0(base2, wasm.__wbindgen_malloc);
+      len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+      if (ptr1) {
+        wasm.__wbindgen_free(ptr1, len1 * 4, 4);
+      }
+      if (ptr0) {
+        wasm.__wbindgen_free(ptr0, len0 * 4, 4);
+      }
+      throw e;
+    }
+    const ret = wasm.n0engine_delta_encode(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+    if (ret[3]) {
+      throw takeFromExternrefTable0(ret[2]);
+    }
+    var v32 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v32;
+  }
+  /**
+   * @returns {number}
+   */
+  dt() {
+    const ret = wasm.n0engine_dt(this.__wbg_ptr);
+    return ret;
+  }
+  /**
+   * @param {Float32Array} h
+   * @param {number} iterations
+   * @param {number} talus
+   */
+  erode_cpu(h, iterations, talus) {
+    const val2 = +iterations;
+    const val3 = +talus;
+    var ptr0 = passArrayF32ToWasm0(h, wasm.__wbindgen_malloc);
+    var len0 = WASM_VECTOR_LEN;
+    const ret = wasm.n0engine_erode_cpu(this.__wbg_ptr, ptr0, len0, h, val2, val3);
+    if (ret[1]) {
+      throw takeFromExternrefTable0(ret[0]);
+    }
+  }
+  /**
+   * @returns {number}
+   */
+  events_len() {
+    const ret = wasm.n0engine_events_len(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  events_ptr() {
+    const ret = wasm.n0engine_events_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @param {number} words
+   * @returns {number}
+   */
+  flush_commands(words) {
+    const ret = wasm.n0engine_flush_commands(this.__wbg_ptr, words);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+  }
+  /**
+   * Record a frame time (ms) and advance the clock; returns the number of fixed steps to run.
+   * @param {number} raw_ms
+   * @returns {number}
+   */
+  frame(raw_ms) {
+    const ret = wasm.n0engine_frame(this.__wbg_ptr, raw_ms);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  grass_cols_ptr() {
+    const ret = wasm.n0engine_grass_cols_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  grass_mats_ptr() {
+    const ret = wasm.n0engine_grass_mats_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {boolean}
+   */
+  static has_gpu_support() {
+    const ret = wasm.n0engine_has_gpu_support();
+    return ret !== 0;
+  }
+  /**
+   * @param {number} handle
+   * @returns {boolean}
+   */
+  is_alive(handle) {
+    const ret = wasm.n0engine_is_alive(this.__wbg_ptr, handle);
+    return ret !== 0;
+  }
+  /**
+   * @returns {string}
+   */
+  last_error() {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+      const ret = wasm.n0engine_last_error(this.__wbg_ptr);
+      deferred1_0 = ret[0];
+      deferred1_1 = ret[1];
+      return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+      wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+  }
+  /**
+   * @returns {number}
+   */
+  mesh_p_ptr() {
+    const ret = wasm.n0engine_mesh_p_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  mesh_t_len() {
+    const ret = wasm.n0engine_mesh_t_len(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  mesh_t_ptr() {
+    const ret = wasm.n0engine_mesh_t_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  constructor() {
+    const ret = wasm.n0engine_new();
+    this.__wbg_ptr = ret;
+    N0EngineFinalization.register(this, this.__wbg_ptr, this);
+    return this;
+  }
+  /**
+   * JS measures a kernel call (it has the clock) and reports it here so the totals sit next to frame stats.
+   * @param {number} ms
+   */
+  record_kernel(ms) {
+    wasm.n0engine_record_kernel(this.__wbg_ptr, ms);
+  }
+  /**
+   * @param {number} seed
+   * @param {boolean} blank
+   * @param {Float32Array | number[]} h
+   * @param {Uint8Array | number[]} paint
+   * @param {number} max
+   * @returns {number}
+   */
+  scatter_grass(seed, blank, h, paint, max) {
+    const val3 = +seed;
+    const val4 = +blank;
+    const val5 = +max;
+    let ptr0, len0, ptr1, len1;
+    try {
+      ptr0 = passArrayF32ToWasm0(h, wasm.__wbindgen_malloc);
+      len0 = WASM_VECTOR_LEN;
+      ptr1 = passArray8ToWasm0(paint, wasm.__wbindgen_malloc);
+      len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+      if (ptr1) {
+        wasm.__wbindgen_free(ptr1, len1 * 1, 1);
+      }
+      if (ptr0) {
+        wasm.__wbindgen_free(ptr0, len0 * 4, 4);
+      }
+      throw e;
+    }
+    const ret = wasm.n0engine_scatter_grass(this.__wbg_ptr, val3, val4, ptr0, len0, ptr1, len1, val5);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  scene_len() {
+    const ret = wasm.n0engine_scene_len(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @param {string} json
+   * @returns {number}
+   */
+  scene_load_json(json) {
+    const ptr0 = passStringToWasm0(json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.n0engine_scene_load_json(this.__wbg_ptr, ptr0, len0);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+  }
+  /**
+   * @returns {string}
+   */
+  scene_to_json() {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+      const ret = wasm.n0engine_scene_to_json(this.__wbg_ptr);
+      deferred1_0 = ret[0];
+      deferred1_1 = ret[1];
+      return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+      wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+  }
+  /**
+   * Fills the engine's grid buffer (`sdf_ptr`, returned length) for a triangle mesh; `dims` is [nx, ny, nz], `min` the grid origin.
+   * @param {Float32Array | number[]} positions
+   * @param {Uint32Array | number[]} indices
+   * @param {Float64Array | number[]} min
+   * @param {number} cell
+   * @param {Uint32Array | number[]} dims
+   * @param {boolean} watertight
+   * @param {number} shell
+   * @returns {number}
+   */
+  sdf_grid(positions, indices, min, cell, dims, watertight, shell) {
+    const val5 = +cell;
+    const val6 = +watertight;
+    const val7 = +shell;
+    let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+    try {
+      ptr0 = passArrayF32ToWasm0(positions, wasm.__wbindgen_malloc);
+      len0 = WASM_VECTOR_LEN;
+      ptr1 = passArray32ToWasm0(indices, wasm.__wbindgen_malloc);
+      len1 = WASM_VECTOR_LEN;
+      ptr2 = passArrayF64ToWasm0(min, wasm.__wbindgen_malloc);
+      len2 = WASM_VECTOR_LEN;
+      ptr3 = passArray32ToWasm0(dims, wasm.__wbindgen_malloc);
+      len3 = WASM_VECTOR_LEN;
+    } catch (e) {
+      if (ptr3) {
+        wasm.__wbindgen_free(ptr3, len3 * 4, 4);
+      }
+      if (ptr2) {
+        wasm.__wbindgen_free(ptr2, len2 * 8, 8);
+      }
+      if (ptr1) {
+        wasm.__wbindgen_free(ptr1, len1 * 4, 4);
+      }
+      if (ptr0) {
+        wasm.__wbindgen_free(ptr0, len0 * 4, 4);
+      }
+      throw e;
+    }
+    const ret = wasm.n0engine_sdf_grid(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, val5, ptr3, len3, val6, val7);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+  }
+  /**
+   * SDF surface-nets core. `nodes` is the flattened tree (see src/sdf/rustmesh.js). Returns the vertex count, or -1 past the vertex limit.
+   * @param {Float64Array | number[]} nodes
+   * @param {Float64Array | number[]} o
+   * @param {Uint32Array | number[]} n
+   * @param {number} h
+   * @param {number} lp
+   * @param {boolean} sharp
+   * @param {number} refine
+   * @param {number} max_verts
+   * @returns {number}
+   */
+  sdf_mesh(nodes, o, n, h, lp, sharp, refine, max_verts) {
+    const val4 = +h;
+    const val5 = +lp;
+    const val6 = +sharp;
+    const val7 = +refine;
+    const val8 = +max_verts;
+    let ptr0, len0, ptr1, len1, ptr2, len2;
+    try {
+      ptr0 = passArrayF64ToWasm0(nodes, wasm.__wbindgen_malloc);
+      len0 = WASM_VECTOR_LEN;
+      ptr1 = passArrayF64ToWasm0(o, wasm.__wbindgen_malloc);
+      len1 = WASM_VECTOR_LEN;
+      ptr2 = passArray32ToWasm0(n, wasm.__wbindgen_malloc);
+      len2 = WASM_VECTOR_LEN;
+    } catch (e) {
+      if (ptr2) {
+        wasm.__wbindgen_free(ptr2, len2 * 4, 4);
+      }
+      if (ptr1) {
+        wasm.__wbindgen_free(ptr1, len1 * 8, 8);
+      }
+      if (ptr0) {
+        wasm.__wbindgen_free(ptr0, len0 * 8, 8);
+      }
+      throw e;
+    }
+    const ret = wasm.n0engine_sdf_mesh(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, val4, val5, val6, val7, val8);
+    return ret;
+  }
+  /**
+   * @returns {number}
+   */
+  sdf_ptr() {
+    const ret = wasm.n0engine_sdf_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * Writes [fps, avg ms, median ms, p95 ms, p99 ms, max ms, samples, kernel ms, kernel calls] into `out`.
+   * @param {Float64Array} out
+   */
+  stats_into(out) {
+    var ptr0 = passArrayF64ToWasm0(out, wasm.__wbindgen_malloc);
+    var len0 = WASM_VECTOR_LEN;
+    wasm.n0engine_stats_into(this.__wbg_ptr, ptr0, len0, out);
+  }
+  /**
+   * Generate heights (and biome paint) into engine-owned buffers; read them with the views below.
+   * @param {number} seed
+   * @param {number} preset
+   */
+  terrain_generate(seed, preset) {
+    const ret = wasm.n0engine_terrain_generate(this.__wbg_ptr, seed, preset);
+    if (ret[1]) {
+      throw takeFromExternrefTable0(ret[0]);
+    }
+  }
+  /**
+   * @returns {number}
+   */
+  terrain_h_len() {
+    const ret = wasm.n0engine_terrain_h_len(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  terrain_h_ptr() {
+    const ret = wasm.n0engine_terrain_h_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  terrain_paint_len() {
+    const ret = wasm.n0engine_terrain_paint_len(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  terrain_paint_ptr() {
+    const ret = wasm.n0engine_terrain_paint_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {string}
+   */
+  static version() {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+      const ret = wasm.n0engine_version();
+      deferred1_0 = ret[0];
+      deferred1_1 = ret[1];
+      return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+      wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+  }
+  /**
+   * @returns {number}
+   */
+  visible_ptr() {
+    const ret = wasm.n0engine_visible_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+};
+if (Symbol.dispose) N0Engine.prototype[Symbol.dispose] = N0Engine.prototype.free;
+var N0Voxel = class {
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    N0VoxelFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_n0voxel_free(ptr, 0);
+  }
+  /**
+   * `v` = [ax, ay, az, bx, by, bz, r, k]; op 0 add, 1 dig, 2 paint; shape 0 sphere, 1 box, 2 capsule a to b. Returns samples changed.
+   * @param {number} op
+   * @param {number} shape
+   * @param {Float64Array | number[]} v
+   * @param {number} mat
+   * @returns {number}
+   */
+  brush(op, shape, v, mat) {
+    const val2 = +op;
+    const val3 = +shape;
+    const val4 = +mat;
+    const ptr0 = passArrayF64ToWasm0(v, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.n0voxel_brush(this.__wbg_ptr, val2, val3, ptr0, len0, val4);
+    return ret >>> 0;
+  }
+  /**
+   * Chunk keys a brush can touch, flat [cx, cy, cz, ...]; snapshot them before and after a brush for undo.
+   * @param {number} shape
+   * @param {Float64Array | number[]} v
+   * @returns {Int32Array}
+   */
+  brush_keys(shape, v) {
+    const val2 = +shape;
+    const ptr0 = passArrayF64ToWasm0(v, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.n0voxel_brush_keys(this.__wbg_ptr, val2, ptr0, len0);
+    var v32 = getArrayI32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v32;
+  }
+  /**
+   * @returns {number}
+   */
+  chunk_count() {
+    const ret = wasm.n0voxel_chunk_count(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  static chunk_size() {
+    const ret = wasm.n0voxel_chunk_size();
+    return ret >>> 0;
+  }
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {number} z
+   * @returns {number}
+   */
+  dist_at(x, y, z) {
+    const ret = wasm.n0voxel_dist_at(this.__wbg_ptr, x, y, z);
+    return ret;
+  }
+  /**
+   * @returns {number}
+   */
+  edited_count() {
+    const ret = wasm.n0voxel_edited_count(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * Base ground height on an n x n grid (see voxel.rs far_heights).
+   * @param {number} x0
+   * @param {number} z0
+   * @param {number} step
+   * @param {number} n
+   * @returns {Float32Array}
+   */
+  far_heights(x0, z0, step, n) {
+    const ret = wasm.n0voxel_far_heights(this.__wbg_ptr, x0, z0, step, n);
+    var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v1;
+  }
+  /**
+   * @returns {number}
+   */
+  idx_len() {
+    const ret = wasm.n0voxel_idx_len(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  idx_ptr() {
+    const ret = wasm.n0voxel_idx_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @param {Uint8Array | number[]} bytes
+   * @returns {number}
+   */
+  load(bytes) {
+    const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.n0voxel_load(this.__wbg_ptr, ptr0, len0);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  mat_ptr() {
+    const ret = wasm.n0voxel_mat_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * Mesh one chunk; returns the triangle count (0 = nothing to draw). Read the result through the *_ptr/*_len views before the next call.
+   * @param {number} cx
+   * @param {number} cy
+   * @param {number} cz
+   * @returns {number}
+   */
+  mesh_chunk(cx, cy, cz) {
+    const ret = wasm.n0voxel_mesh_chunk(this.__wbg_ptr, cx, cy, cz);
+    return ret >>> 0;
+  }
+  /**
+   * @param {number} seed
+   * @param {number} level
+   * @param {number} amp
+   * @param {number} freq
+   * @param {number} h
+   */
+  constructor(seed, level, amp, freq, h) {
+    const ret = wasm.n0voxel_new(seed, level, amp, freq, h);
+    this.__wbg_ptr = ret;
+    N0VoxelFinalization.register(this, this.__wbg_ptr, this);
+    return this;
+  }
+  /**
+   * @returns {number}
+   */
+  nrm_ptr() {
+    const ret = wasm.n0voxel_nrm_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  pos_len() {
+    const ret = wasm.n0voxel_pos_len(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  pos_ptr() {
+    const ret = wasm.n0voxel_pos_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * Sphere-trace; hit distance or -1.
+   * @param {number} ox
+   * @param {number} oy
+   * @param {number} oz
+   * @param {number} dx
+   * @param {number} dy
+   * @param {number} dz
+   * @param {number} max
+   * @returns {number}
+   */
+  raycast(ox, oy, oz, dx, dy, dz, max) {
+    const ret = wasm.n0voxel_raycast(this.__wbg_ptr, ox, oy, oz, dx, dy, dz, max);
+    return ret;
+  }
+  /**
+   * @param {Uint8Array | number[]} bytes
+   * @returns {number}
+   */
+  restore(bytes) {
+    const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.n0voxel_restore(this.__wbg_ptr, ptr0, len0);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+  }
+  /**
+   * @returns {Uint8Array}
+   */
+  save() {
+    const ret = wasm.n0voxel_save(this.__wbg_ptr);
+    var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v1;
+  }
+  /**
+   * @param {Int32Array | number[]} keys
+   * @returns {Uint8Array}
+   */
+  snapshot(keys) {
+    const ptr0 = passArray32ToWasm0(keys, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.n0voxel_snapshot(this.__wbg_ptr, ptr0, len0);
+    var v2 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v2;
+  }
+  /**
+   * Stale chunks, flat [cx, cy, cz, ...], drained.
+   * @returns {Int32Array}
+   */
+  take_dirty() {
+    const ret = wasm.n0voxel_take_dirty(this.__wbg_ptr);
+    var v1 = getArrayI32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v1;
+  }
+};
+if (Symbol.dispose) N0Voxel.prototype[Symbol.dispose] = N0Voxel.prototype.free;
+var N0EngineFinalization = typeof FinalizationRegistry === "undefined" ? { register: () => {
+}, unregister: () => {
+} } : new FinalizationRegistry((ptr) => wasm.__wbg_n0engine_free(ptr, 1));
+var N0VoxelFinalization = typeof FinalizationRegistry === "undefined" ? { register: () => {
+}, unregister: () => {
+} } : new FinalizationRegistry((ptr) => wasm.__wbg_n0voxel_free(ptr, 1));
+function getArrayF32FromWasm0(ptr, len) {
+  ptr = ptr >>> 0;
+  return getFloat32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
+}
+function getArrayI32FromWasm0(ptr, len) {
+  ptr = ptr >>> 0;
+  return getInt32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
+}
+function getArrayU8FromWasm0(ptr, len) {
+  ptr = ptr >>> 0;
+  return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
+}
+var cachedFloat32ArrayMemory0 = null;
+function getFloat32ArrayMemory0() {
+  if (cachedFloat32ArrayMemory0 === null || cachedFloat32ArrayMemory0.byteLength === 0) {
+    cachedFloat32ArrayMemory0 = new Float32Array(wasm.memory.buffer);
+  }
+  return cachedFloat32ArrayMemory0;
+}
+var cachedFloat64ArrayMemory0 = null;
+function getFloat64ArrayMemory0() {
+  if (cachedFloat64ArrayMemory0 === null || cachedFloat64ArrayMemory0.byteLength === 0) {
+    cachedFloat64ArrayMemory0 = new Float64Array(wasm.memory.buffer);
+  }
+  return cachedFloat64ArrayMemory0;
+}
+var cachedInt32ArrayMemory0 = null;
+function getInt32ArrayMemory0() {
+  if (cachedInt32ArrayMemory0 === null || cachedInt32ArrayMemory0.byteLength === 0) {
+    cachedInt32ArrayMemory0 = new Int32Array(wasm.memory.buffer);
+  }
+  return cachedInt32ArrayMemory0;
+}
+function getStringFromWasm0(ptr, len) {
+  ptr = ptr >>> 0;
+  return decodeText(getUint8ArrayMemory0().subarray(ptr, ptr + len));
+}
+var cachedUint32ArrayMemory0 = null;
+function getUint32ArrayMemory0() {
+  if (cachedUint32ArrayMemory0 === null || cachedUint32ArrayMemory0.byteLength === 0) {
+    cachedUint32ArrayMemory0 = new Uint32Array(wasm.memory.buffer);
+  }
+  return cachedUint32ArrayMemory0;
+}
+var cachedUint8ArrayMemory0 = null;
+function getUint8ArrayMemory0() {
+  if (cachedUint8ArrayMemory0 === null || cachedUint8ArrayMemory0.byteLength === 0) {
+    cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
+  }
+  return cachedUint8ArrayMemory0;
+}
+function passArray32ToWasm0(arg, malloc) {
+  const ptr = malloc(arg.length * 4, 4) >>> 0;
+  getUint32ArrayMemory0().set(arg, ptr / 4);
+  WASM_VECTOR_LEN = arg.length;
+  return ptr;
+}
+function passArray8ToWasm0(arg, malloc) {
+  const ptr = malloc(arg.length * 1, 1) >>> 0;
+  getUint8ArrayMemory0().set(arg, ptr / 1);
+  WASM_VECTOR_LEN = arg.length;
+  return ptr;
+}
+function passArrayF32ToWasm0(arg, malloc) {
+  const ptr = malloc(arg.length * 4, 4) >>> 0;
+  getFloat32ArrayMemory0().set(arg, ptr / 4);
+  WASM_VECTOR_LEN = arg.length;
+  return ptr;
+}
+function passArrayF64ToWasm0(arg, malloc) {
+  const ptr = malloc(arg.length * 8, 8) >>> 0;
+  getFloat64ArrayMemory0().set(arg, ptr / 8);
+  WASM_VECTOR_LEN = arg.length;
+  return ptr;
+}
+function passStringToWasm0(arg, malloc, realloc) {
+  if (realloc === void 0) {
+    const buf = cachedTextEncoder.encode(arg);
+    const ptr2 = malloc(buf.length, 1) >>> 0;
+    getUint8ArrayMemory0().subarray(ptr2, ptr2 + buf.length).set(buf);
+    WASM_VECTOR_LEN = buf.length;
+    return ptr2;
+  }
+  let len = arg.length;
+  let ptr = malloc(len, 1) >>> 0;
+  const mem = getUint8ArrayMemory0();
+  let offset = 0;
+  for (; offset < len; offset++) {
+    const code = arg.charCodeAt(offset);
+    if (code > 127) break;
+    mem[ptr + offset] = code;
+  }
+  if (offset !== len) {
+    if (offset !== 0) {
+      arg = arg.slice(offset);
+    }
+    ptr = realloc(ptr, len, len = offset + arg.length * 3, 1) >>> 0;
+    const view = getUint8ArrayMemory0().subarray(ptr + offset, ptr + len);
+    const ret = cachedTextEncoder.encodeInto(arg, view);
+    offset += ret.written;
+    ptr = realloc(ptr, len, offset, 1) >>> 0;
+  }
+  WASM_VECTOR_LEN = offset;
+  return ptr;
+}
+function takeFromExternrefTable0(idx) {
+  const value = wasm.__wbindgen_externrefs.get(idx);
+  wasm.__externref_table_dealloc(idx);
+  return value;
+}
+var cachedTextDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
+cachedTextDecoder.decode();
+var MAX_SAFARI_DECODE_BYTES = 2146435072;
+var numBytesDecoded = 0;
+function decodeText(bytes) {
+  numBytesDecoded += bytes.length;
+  if (numBytesDecoded >= MAX_SAFARI_DECODE_BYTES) {
+    cachedTextDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
+    cachedTextDecoder.decode();
+    numBytesDecoded = bytes.length;
+  }
+  return cachedTextDecoder.decode(bytes);
+}
+var cachedTextEncoder = new TextEncoder();
+if (!("encodeInto" in cachedTextEncoder)) {
+  cachedTextEncoder.encodeInto = function(arg, view) {
+    const buf = cachedTextEncoder.encode(arg);
+    view.set(buf);
+    return {
+      read: arg.length,
+      written: buf.length
+    };
+  };
+}
+var WASM_VECTOR_LEN = 0;
+var wasm;
+
+// src/core/rustcore.js
+var PRESETS = ["coast", "blank", "city", "desert", "highlands"];
+var rust = {
+  ok: false,
+  error: null,
+  version: null,
+  wasmBytes: 0,
+  initMs: 0,
+  eng: null,
+  mem: null,
+  mod: null,
+  view: null,
+  viewCanvas: null,
+  viewError: null,
+  viewVer: { h: -1, p: -1, g: -1 },
+  viewStats: new Float64Array(4),
+  vp: new Float32Array(16),
+  gpu: null,
+  gpuError: null,
+  gpuCaps: null,
+  gpuState: "off",
+  // off | loading | ready | unavailable
+  calls: 0,
+  stats: new Float64Array(9),
+  /** One call per rendered frame. */
+  frame(ms) {
+    if (this.ok && ms > 0 && ms < 1e3) return this.eng.frame(ms);
+    return 0;
+  },
+  /** Frame statistics from the Rust ring buffer: fps, avg, median, p95, p99, max (ms), samples, kernel ms, kernel calls. */
+  summary() {
+    if (!this.ok) return null;
+    const s = this.stats;
+    this.eng.stats_into(s);
+    return { fps: +s[0].toFixed(1), avgMs: +s[1].toFixed(2), medianMs: +s[2].toFixed(2), p95Ms: +s[3].toFixed(2), p99Ms: +s[4].toFixed(2), maxMs: +s[5].toFixed(2), samples: s[6], kernelMs: +s[7].toFixed(2), kernelCalls: s[8] };
+  },
+  /** Time a kernel and report it to the engine so totals sit next to frame stats. */
+  timed(fn) {
+    const t = performance.now();
+    try {
+      return fn();
+    } finally {
+      this.eng.record_kernel(performance.now() - t);
+      this.calls++;
+    }
+  },
+  f32(ptr, len) {
+    return new Float32Array(this.mem.buffer, ptr, len);
+  },
+  u8(ptr, len) {
+    return new Uint8Array(this.mem.buffer, ptr, len);
+  },
+  /** Fill `h` (and `paint` for biomes) from a seed. Returns false when Rust is unavailable or failed, so the caller runs its JS generator. */
+  generateTerrain(seed, preset, h, paint) {
+    if (!this.ok) return false;
+    const id = PRESETS.indexOf(preset);
+    if (id < 0) return false;
+    try {
+      this.timed(() => this.eng.terrain_generate(seed | 0, id));
+      h.set(this.f32(this.eng.terrain_h_ptr(), this.eng.terrain_h_len()));
+      if (id >= 2) paint.set(this.u8(this.eng.terrain_paint_ptr(), this.eng.terrain_paint_len()));
+      else paint.fill(0);
+      return true;
+    } catch (e) {
+      this.fail(e);
+      return false;
+    }
+  },
+  /** Grass instances straight into the InstancedMesh arrays. Returns the instance count, or -1 to ask for the JS path. */
+  scatterGrass(seed, blank, h, paint, max, mats, cols) {
+    if (!this.ok) return -1;
+    try {
+      const n = this.timed(() => this.eng.scatter_grass(seed | 0, !!blank, h, paint, max));
+      mats.set(this.f32(this.eng.grass_mats_ptr(), n * 16));
+      cols.set(this.f32(this.eng.grass_cols_ptr(), n * 3));
+      return n;
+    } catch (e) {
+      this.fail(e);
+      return -1;
+    }
+  },
+  /** Sparse height delta (same bytes the JS packer made). Returns null to ask for the JS path. */
+  deltaEncode(h, base2) {
+    if (!this.ok) return null;
+    try {
+      return this.timed(() => this.eng.delta_encode(h, base2));
+    } catch (e) {
+      this.fail(e);
+      return null;
+    }
+  },
+  deltaApply(bytes, h) {
+    if (!this.ok) return -1;
+    try {
+      return this.timed(() => this.eng.delta_apply(bytes, h));
+    } catch (e) {
+      this.fail(e);
+      return -1;
+    }
+  },
+  /** Studio: mesh to signed-distance grid (src/sdf/grid.js opts.rustGrid). Returns a fresh Float32Array or null to use the JS query. */
+  sdfGrid(positions, indices, { min, cell, dims, watertight, shell }) {
+    if (!this.ok) return null;
+    try {
+      const total = this.timed(() => this.eng.sdf_grid(positions, indices, Float64Array.from(min), cell, Uint32Array.from(dims), !!watertight, shell));
+      return this.f32(this.eng.sdf_ptr(), total).slice();
+    } catch (e) {
+      this.fail(e);
+      return null;
+    }
+  },
+  /** Thermal erosion on the CPU kernel, in place. */
+  erodeCpu(h, iterations, talus) {
+    if (!this.ok) return false;
+    try {
+      this.timed(() => this.eng.erode_cpu(h, iterations, talus));
+      return true;
+    } catch (e) {
+      this.fail(e);
+      return false;
+    }
+  },
+  /** Thermal erosion on the GPU (one upload, all iterations in one submission, one readback). Resolves to {ms, gpuMs} or null. */
+  async erodeGpu(h, iterations, talus) {
+    if (this.gpuState !== "ready") return null;
+    const t = performance.now();
+    try {
+      const out = await this.gpu.erode(h, iterations, talus);
+      h.set(out);
+      return { ms: performance.now() - t, gpuMs: this.gpu.last_gpu_ms() };
+    } catch (e) {
+      this.gpuError = String(e?.message || e);
+      this.gpuState = "unavailable";
+      return null;
+    }
+  },
+  /** Rust WebGPU scene view (terrain, sea, grass) in a corner canvas. Approximated: not the three.js look, no entities or sky. */
+  async startView() {
+    if (this.view) return true;
+    if (this.gpuState === "off") await initGpu();
+    for (let i = 0; i < 80 && this.gpuState === "loading"; i++) await new Promise((r) => setTimeout(r, 100));
+    if (this.gpuState !== "ready" || !this.mod.N0View) {
+      this.viewError = this.gpuError || "WebGPU module not ready";
+      return false;
+    }
+    const c = document.createElement("canvas");
+    c.id = "rustview";
+    c.setAttribute("aria-label", "Rust WebGPU view");
+    c.style.cssText = "position:fixed;right:8px;bottom:8px;width:44vw;max-width:520px;z-index:8;pointer-events:none;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.25)";
+    this.sizeCanvas(c);
+    document.body.appendChild(c);
+    try {
+      this.view = await this.mod.N0View.create(c);
+      this.viewCanvas = c;
+      this.viewVer = { h: -1, p: -1, g: -1 };
+      this.viewError = null;
+      return true;
+    } catch (e) {
+      c.remove();
+      this.viewError = String(e?.message || e);
+      return false;
+    }
+  },
+  sizeCanvas(c) {
+    const w = Math.min(innerWidth * 0.44, 520), dpr = Math.min(devicePixelRatio || 1, 2);
+    c.style.aspectRatio = innerWidth + " / " + innerHeight;
+    c.width = Math.max(2, Math.round(w * dpr));
+    c.height = Math.max(2, Math.round(w * dpr * innerHeight / innerWidth));
+  },
+  stopView() {
+    if (!this.view) return;
+    this.viewCanvas.remove();
+    try {
+      this.view.free();
+    } catch (_) {
+    }
+    this.view = this.viewCanvas = null;
+  },
+  /** One call per frame while the view is on: uploads only what changed, then one render call with the camera matrix. */
+  drawView(camera, terrain, grass, waterLevel, time) {
+    const v = this.view;
+    if (!v) return;
+    try {
+      const c = this.viewCanvas, w = Math.min(innerWidth * 0.44, 520), dpr = Math.min(devicePixelRatio || 1, 2), W = Math.max(2, Math.round(w * dpr)), H = Math.max(2, Math.round(w * dpr * innerHeight / innerWidth));
+      if (c.width !== W || c.height !== H) {
+        this.sizeCanvas(c);
+        v.resize(c.width, c.height);
+      }
+      const ver = this.viewVer;
+      if (ver.h !== terrain.hTex.version) {
+        v.upload_heights(terrain.h);
+        ver.h = terrain.hTex.version;
+      }
+      if (ver.p !== terrain.pTex.version) {
+        v.upload_paint(terrain.paint);
+        ver.p = terrain.pTex.version;
+      }
+      const gm = grass.mesh.instanceMatrix;
+      if (ver.g !== gm.version + ":" + grass.mesh.count) {
+        v.upload_grass(gm.array, grass.mesh.instanceColor.array, grass.mesh.count);
+        ver.g = gm.version + ":" + grass.mesh.count;
+      }
+      const a = camera.projectionMatrix.elements, b = camera.matrixWorldInverse.elements, o = this.vp;
+      for (let col = 0; col < 4; col++) for (let row = 0; row < 4; row++) o[col * 4 + row] = a[row] * b[col * 4] + a[4 + row] * b[col * 4 + 1] + a[8 + row] * b[col * 4 + 2] + a[12 + row] * b[col * 4 + 3];
+      const p = camera.position;
+      v.render(o, p.x, p.y, p.z, time, waterLevel);
+    } catch (e) {
+      this.viewError = String(e?.message || e);
+      this.stopView();
+    }
+  },
+  viewInfo() {
+    if (!this.view) return { on: false, error: this.viewError };
+    this.view.stats_into(this.viewStats);
+    const s = this.viewStats;
+    return { on: true, adapter: this.view.adapter(), drawCalls: s[0], triangles: s[1], gpuMs: s[2] < 0 ? null : +s[2].toFixed(3), frames: s[3] };
+  },
+  fail(e) {
+    this.error = String(e?.message || e);
+    console.warn("[n0 engine]", this.error);
+    try {
+      this.eng.clear_error();
+    } catch (_) {
+    }
+  },
+  info() {
+    return { rust: this.ok, version: this.version, wasmKB: Math.round(this.wasmBytes / 1024), error: this.error, gpu: this.gpuState, gpuError: this.gpuError, gpuAdapter: this.gpuCaps ? (this.gpuCaps.name.trim() || "adapter") + " (" + this.gpuCaps.backend + ")" : null, initMs: +this.initMs.toFixed(1), wasmMemKB: this.mem ? this.mem.buffer.byteLength >> 10 : 0, view: this.viewInfo(), ...this.summary() || {} };
+  }
+};
+var base = new URL("./engine/", import.meta.url);
+rust.engineURL = base;
+async function initGpu() {
+  if (rust.gpuState !== "off") return rust.gpu;
+  if (typeof navigator === "undefined" || !navigator.gpu || new URLSearchParams(location.search).get("gpu") === "0") {
+    rust.gpuState = "unavailable";
+    rust.gpuError = "WebGPU not available";
+    return null;
+  }
+  rust.gpuState = "loading";
+  try {
+    const mod = await import(
+      /* @vite-ignore */
+      new URL("gpu/n0engine_gpu.js", base).href
+    );
+    rust.mod = mod;
+    await mod.default({ module_or_path: new URL("gpu/n0engine_gpu_bg.wasm", base) });
+    rust.gpu = await mod.N0Gpu.create();
+    rust.gpuCaps = JSON.parse(rust.gpu.caps_json());
+    rust.gpuState = "ready";
+  } catch (e) {
+    rust.gpuState = "unavailable";
+    rust.gpuError = String(e?.message || e);
+  }
+  return rust.gpu;
+}
+
+// src/sdf/rustmesh.js
+var STRIDE = 40;
+var D2R2 = Math.PI / 180;
+var KIND = { sphere: 0, box: 1, roundbox: 2, capsule: 3, cylinder: 4, cone: 5, torus: 6, plane: 7, union: 10, subtract: 11, intersect: 12 };
+function flatten(tree, minShell = 0) {
+  const out = [];
+  const put = (n, box) => {
+    const at = out.length;
+    out.length += STRIDE;
+    out.fill(0, at, at + STRIDE);
+    const r = out;
+    let flags = 0;
+    r[at] = KIND[n.t];
+    r[at + 1] = n.mat != null ? n.mat : -1;
+    r[at + 3] = n.k || 0;
+    const mir = n.mirror || "", sh = n.shell ? Math.max(n.shell, minShell) : 0, tw = (n.twist || 0) * D2R2, bd = (n.bend || 0) * D2R2;
+    if (n.pos || n.rot || n.scale || mir || tw || bd || sh || n.noise) flags |= 1;
+    if (mir.includes("x")) flags |= 2;
+    if (mir.includes("y")) flags |= 4;
+    if (mir.includes("z")) flags |= 8;
+    if (n.pos) {
+      r[at + 5] = n.pos[0];
+      r[at + 6] = n.pos[1];
+      r[at + 7] = n.pos[2];
+    }
+    if (n.rot) {
+      flags |= 16;
+      const m = eulerMatrix(n.rot[0], n.rot[1], n.rot[2]);
+      const T = [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
+      for (let i = 0; i < 9; i++) r[at + 8 + i] = T[i];
+    }
+    const sc = n.scale;
+    r[at + 17] = sc ? 1 / sc[0] : 1;
+    r[at + 18] = sc ? 1 / sc[1] : 1;
+    r[at + 19] = sc ? 1 / sc[2] : 1;
+    r[at + 20] = sc ? Math.min(sc[0], sc[1], sc[2]) : 1;
+    r[at + 21] = tw;
+    r[at + 22] = bd;
+    r[at + 23] = sh;
+    if (n.noise) {
+      flags |= 32;
+      r[at + 24] = n.noise.amp;
+      r[at + 25] = n.noise.freq;
+      r[at + 26] = n.noise.seed;
+    }
+    r[at + 4] = flags;
+    if (PRIMS.includes(n.t)) {
+      const P2 = at + 27;
+      switch (n.t) {
+        case "sphere":
+          r[P2] = n.r;
+          break;
+        case "box":
+          r[P2] = n.size[0] / 2;
+          r[P2 + 1] = n.size[1] / 2;
+          r[P2 + 2] = n.size[2] / 2;
+          break;
+        case "roundbox":
+          r[P2] = n.r;
+          r[P2 + 1] = Math.max(0, n.size[0] / 2 - n.r);
+          r[P2 + 2] = Math.max(0, n.size[1] / 2 - n.r);
+          r[P2 + 3] = Math.max(0, n.size[2] / 2 - n.r);
+          break;
+        case "capsule":
+          r[P2] = n.h / 2;
+          r[P2 + 1] = n.r;
+          break;
+        case "cylinder":
+          r[P2] = n.r;
+          r[P2 + 1] = n.h / 2;
+          break;
+        case "cone":
+          r[P2] = n.r;
+          r[P2 + 1] = n.h;
+          r[P2 + 2] = n.h / 2;
+          r[P2 + 3] = n.r * n.r + n.h * n.h;
+          break;
+        case "torus":
+          r[P2] = n.R;
+          r[P2 + 1] = n.r;
+          break;
+        case "plane":
+          r[P2] = n.n[0];
+          r[P2 + 1] = n.n[1];
+          r[P2 + 2] = n.n[2];
+          r[P2 + 3] = n.d;
+          break;
+      }
+    } else {
+      r[at + 2] = n.children.length;
+      const useBox = n.children.length > 3 && n.t !== "intersect";
+      for (const c of n.children) put(c, useBox ? cullBox(c) : null);
+    }
+    if (box) {
+      r[at + 31] = 1;
+      for (let i = 0; i < 6; i++) r[at + 32 + i] = box[i];
+    }
+    r[at + 38] = out.length / STRIDE;
+  };
+  if (tree) put(tree, null);
+  return Float64Array.from(out);
+}
+function rustCoreFor(fn, rec, minShell) {
+  if (!rust.ok || !rust.eng || !rust.eng.sdf_mesh) return null;
+  const vis = stripHidden(rec.tree);
+  if (!vis) return null;
+  const nodes = flatten(vis, minShell);
+  return (o, n, h, p) => {
+    try {
+      const e = rust.eng, nv = e.sdf_mesh(nodes, Float64Array.from(o), Uint32Array.from(n), h, p.lipschitz, p.sharp, p.refine, p.maxVertices);
+      if (nv < 0) return null;
+      const buf = rust.mem.buffer, P2 = new Float32Array(buf, e.mesh_p_ptr(), nv * 3).slice(), tris = new Uint32Array(buf, e.mesh_t_ptr(), e.mesh_t_len()).slice();
+      return { P: P2, tris };
+    } catch (err) {
+      rust.fail(err);
+      return null;
+    }
+  };
+}
+
 // src/sdf/mesh.js
 var LimitError = class extends SdfError {
   constructor(limit, max, msg) {
@@ -818,8 +2039,13 @@ function mesh(field, bounds, opts = {}) {
   };
   let P2, tris;
   const chunks = res > 128 ? Math.ceil(res / 128) : 1;
-  if (chunks <= 1) ({ P: P2, tris } = core(o, n, [0, 0, 0], null));
-  else {
+  if (chunks <= 1) {
+    const cd = n.map((v) => v + 1), samples2 = cd[0] * cd[1] * cd[2];
+    if (samples2 > LIMITS.samples) throw new LimitError("samples", LIMITS.samples, `This resolution needs ${samples2.toLocaleString()} samples (limit ${LIMITS.samples.toLocaleString()}). Lower the resolution or the size.`);
+    const rc = opts.rustCore ? opts.rustCore(o, n, h, { lipschitz: Math.max(1, opts.lipschitz || 1), sharp: crease < 180 && opts.sharp !== false, refine, maxVertices: maxVerts }) : null;
+    if (rc) ({ P: P2, tris } = rc);
+    else ({ P: P2, tris } = core(o, n, [0, 0, 0], null));
+  } else {
     const step = n.map((v) => Math.ceil((v + 1) / chunks)), Lp0 = Math.max(1, opts.lipschitz || 1), outP = [], outT = [], weld = /* @__PURE__ */ new Map();
     for (let k = 0; k < chunks; k++) for (let j = 0; j < chunks; j++) for (let i = 0; i < chunks; i++) {
       const lo = [i * step[0], j * step[1], k * step[2]], hi = [Math.min((i + 1) * step[0], n[0] + 1), Math.min((j + 1) * step[1], n[1] + 1), Math.min((k + 1) * step[2], n[2] + 1)];
@@ -955,7 +2181,7 @@ function bakeRecipe(recipe, over = {}) {
   const cell = b ? Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(over.res || rec.res))) : 0, minShell = cell * 1.6;
   const fn = compile(rec, { minShell });
   if (!b) return { ...mesh(() => 1, [-1, -1, -1, 1, 1, 1], { res: LIMITS.minRes }), recipe: rec, empty: true };
-  const m = mesh(fn.dist, b, { res: over.res || rec.res, crease: over.crease != null ? over.crease : rec.crease, matAt: rec.tree && hasMaterials(rec.tree) ? fn.matAt : null, lipschitz: lipschitz(rec), maxVertices: over.maxVertices, refine: over.refine, sharp: over.sharp });
+  const m = mesh(fn.dist, b, { res: over.res || rec.res, crease: over.crease != null ? over.crease : rec.crease, matAt: rec.tree && hasMaterials(rec.tree) ? fn.matAt : null, lipschitz: lipschitz(rec), rustCore: over.rust === false ? null : rustCoreFor(fn, rec, minShell), maxVertices: over.maxVertices, refine: over.refine, sharp: over.sharp });
   m.stats.thickened = thinShells(rec.tree, minShell).map((t) => ({ node: t.name, shell: t.shell, to: +minShell.toFixed(4) }));
   return { ...m, recipe: rec, bounds: b };
 }
@@ -1251,6 +2477,10 @@ function gridFromMesh(positions, indices, opts = {}) {
   const total = dims[0] * dims[1] * dims[2];
   if (total > LIMITS.samples) throw new Error("That mesh needs a grid of " + total.toLocaleString() + " samples; lower the resolution.");
   const wt = opts.watertight != null ? opts.watertight : isWatertight({ positions, indices }).watertight, shell = opts.shell != null ? opts.shell : cell * 1.5;
+  if (opts.rustGrid && !opts.closest) {
+    const d = opts.rustGrid(positions, indices, { min, cell, dims, watertight: wt, shell });
+    if (d) return { min, cell, dims, data: d, open: !wt };
+  }
   const closest = opts.closest || makeClosest(positions, indices), data = new Float32Array(total);
   for (let z = 0, i = 0; z < dims[2]; z++) for (let y = 0; y < dims[1]; y++) for (let x = 0; x < dims[0]; x++, i++) {
     const r = closest(min[0] + x * cell, min[1] + y * cell, min[2] + z * cell);

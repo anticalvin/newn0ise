@@ -28,6 +28,8 @@ export const PRESETS={
   smirk:{AU12:.4,AU2:{L:.6,R:0},AU6:{L:.4,R:0}},kiss:{AU18:1},squint:{AU6:.5,AU4:.4},sleepy:{AU43:.55,AU1:.2}
 };
 const sideName={L:'left',R:'right'};
+/* relaxed resting lid: the upper lid covers the top of the iris (a wide-open stare reads as startled) */
+const REST_LID=.08;
 
 export function createFaceState(){const s={};for(const k in AUS)s[k]={L:{x:0,v:0,t:0},R:{x:0,v:0,t:0}};return s;}
 export function setAU(st,id,v,side){const a=st[id];if(!a)return;v=clamp(+v||0,0,1);if(side==='L'||side==='R')a[side].t=v;else{a.L.t=v;a.R.t=v;}}
@@ -38,7 +40,7 @@ export function stepFace(st,dt,w=18){const n=Math.max(1,Math.ceil(dt*w/0.5));con
 export function morphWeights(st,gz=null,ph=null){const w=Object.fromEntries(MORPHS.map(m=>[m,0]));
   for(const [id,a] of Object.entries(AUS))for(const [m,k] of a.m){if(a.sided&&m.includes('{s}'))for(const s of ['L','R'])w[m.replace('{s}',sideName[s])]+=k*Math.max(0,st[id][s].x);
     else w[m]+=k*Math.max(0,a.sided?Math.max(st[id].L.x,st[id].R.x):(st[id].L.x+st[id].R.x)/2);}
-  if(gz){for(const s of ['left','right']){w[`eye-${s}-closure`]=Math.max(w[`eye-${s}-closure`],gz.blink||0)+Math.max(0,gz.lid||0);w[`eye-${s}-opened-up`]+=Math.max(0,-(gz.lid||0));}}
+  if(gz){for(const s of ['left','right']){w[`eye-${s}-closure`]=Math.max(w[`eye-${s}-closure`],gz.blink||0)+Math.max(0,gz.lid||0)+REST_LID*(1-Math.min(1,gz.blink||0));w[`eye-${s}-opened-up`]+=Math.max(0,-(gz.lid||0));}}
   if(ph){const e=clamp(ph.exertion||0,0,1),b=clamp(ph.breath??.5,0,1);w['mouth-open']+=Math.max(0,e-.45)*.55*b;w['nose-compression']+=.1*e*b;}
   /* antagonists cancel */
   for(const s of ['left','right']){const up=w[`eyebrows-${s}-up`],dn=w[`eyebrows-${s}-down`];w[`eyebrows-${s}-up`]=Math.max(0,up-dn);w[`eyebrows-${s}-down`]=Math.max(0,dn-up);

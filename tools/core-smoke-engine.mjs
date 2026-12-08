@@ -61,3 +61,27 @@ t('engine: ?rust=0 keeps the JS paths working','/core.html?start=island&rust=0',
 if(R.ok)return 'rust should be off';const h0=T.hAt(0,0);n0.exec({cmd:'terrain.stroke',tool:'raise',center:[0,0],radius:8,strength:1,duration:1});if(!(T.hAt(0,0)>h0))return 'stroke failed';
 const r=n0.exec({cmd:'terrain.erode',iterations:5,engine:'cpu'});if(!r.ok||!/JS/.test(r.msg))return 'erode fallback: '+r.msg;n0.exec({cmd:'scene.new',preset:'coast',seed:5});if(n0.app.grass.mesh.count<100)return 'no grass on the JS path';
 const s=await T.pack();await T.unpack(s);return true}`);
+
+t('engine: renderer.preview starts the Rust WebGPU view, or says why it cannot (no WebGPU under software GL)','/core.html?start=coast',`async()=>{${PRE}
+for(let i=0;i<40&&R.gpuState==='loading';i++)await wait(250);
+const r=await n0.exec({cmd:'renderer.preview',on:true});
+if(R.gpuState!=='ready'){if(r.ok)return 'view started without a GPU module';if(!/unavailable/.test(r.msg))return 'no reason given: '+r.msg;return true}
+if(!r.ok)return r.msg;await wait(800);const i=R.viewInfo();if(!i.on||i.drawCalls!==3)return 'bad view info '+JSON.stringify(i);n0.exec({cmd:'renderer.preview',on:false});if(document.getElementById('rustview'))return 'canvas not removed';return true}`);
+
+t('engine: Studio SDF boolean uses the Rust grid kernel and gives the same mesh as the JS path','/studio.html',`async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(2500);
+const s=window.__studio;if(!s)return 'no studio';const api=s.api;
+const run=async()=>{await api.run({cmd:'clear'});await api.run({cmd:'add',type:'sphere',name:'A',dims:[1,1,1],pos:[-0.3,0,0]});await api.run({cmd:'add',type:'sphere',name:'B',dims:[1,1,1],pos:[0.3,0,0]});
+  const r=await api.run({cmd:'boolean',op:'union',a:'A',b:'B',method:'sdf',k:0.25});await wait(400);const o=s.objById(r.id);let v=0,tri=0;o.holder.traverse(m=>{if(m.isMesh){v+=m.geometry.attributes.position.count;tri+=(m.geometry.index?m.geometry.index.count:0)/3;}});return {v,tri,name:r.name};};
+const R=s.rust;await s.initRust();if(!R.ok)return 'rust not loaded: '+R.error;const c0=R.calls;
+const a=await run();if(R.calls<=c0)return 'Rust kernel was not called';if(a.v<500)return 'too few vertices '+a.v;
+R.ok=false;let b;try{b=await run();}finally{R.ok=true;}
+if(Math.abs(a.v-b.v)>Math.max(8,b.v*0.01))return 'vertex counts differ: rust '+a.v+' vs js '+b.v;return true}`);
+t('engine: SDF surface-nets core in Rust matches the JS mesher (starter, parts, twist and noise)','/studio.html',`async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(2500);
+const S=window.__studio;await S.initRust();const R=S.rust;if(!R.ok)return 'rust not loaded: '+R.error;if(!R.eng.sdf_mesh)return 'engine wasm has no sdf_mesh';
+const rc=await import('/src/core/rustcore.js');Object.assign(rc.rust,{ok:R.ok,eng:R.eng,mem:R.mem});const mesh=await import('/src/sdf/mesh.js');const pr=await import('/src/sdf/presets.js');
+const recs={starter:pr.STARTER,mixed:{sdf:1,res:48,tree:{t:'union',k:0.1,children:[{t:'box',size:[1,0.3,0.6],pos:[0,0.15,0]},{t:'torus',R:0.4,r:0.08,pos:[0,0.9,0],rot:[90,0,0]},{t:'subtract',k:0.05,children:[{t:'sphere',r:0.45,pos:[-0.4,0.5,0]},{t:'sphere',r:0.3,pos:[-0.4,0.7,0.2]}]},{t:'roundbox',size:[0.4,0.4,0.4],r:0.08,pos:[0.5,0.2,0.4]}]}},twist:{sdf:1,res:48,tree:{t:'union',children:[{t:'box',size:[0.5,1.4,0.5],pos:[0,0.7,0],twist:90,noise:{amp:0.03,freq:6,seed:3}},{t:'capsule',h:0.6,r:0.15,pos:[0.5,0.3,0],mirror:'x',bend:40}]}}};
+for(const [k,r] of Object.entries(recs)){const a=mesh.bakeRecipe(r,{res:48,rust:false}),b=mesh.bakeRecipe(r,{res:48});
+ if(a.positions.length!==b.positions.length||a.indices.length!==b.indices.length)return k+': counts differ '+a.positions.length+' vs '+b.positions.length;
+ let m=0;for(let i=0;i<a.positions.length;i++)m=Math.max(m,Math.abs(a.positions[i]-b.positions[i]));if(m>1e-5)return k+': positions differ by '+m;
+ if(a.positions.length<300)return k+': empty mesh';}
+return true}`);

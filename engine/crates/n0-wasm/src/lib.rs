@@ -52,6 +52,22 @@ impl N0Engine {
     pub fn delta_encode(&self, h: &[f32], base: &[f32]) -> Result<Vec<u8>, JsError> { self.e.delta_encode(h, base).map_err(js_err) }
     pub fn delta_apply(&mut self, bytes: &[u8], h: &mut [f32]) -> Result<u32, JsError> { self.e.delta_apply(bytes, h).map(|n| n as u32).map_err(js_err) }
 
+    // ---- Studio: mesh to signed-distance grid (booleans) ----
+    /// Fills the engine's grid buffer (`sdf_ptr`, returned length) for a triangle mesh; `dims` is [nx, ny, nz], `min` the grid origin.
+    pub fn sdf_grid(&mut self, positions: &[f32], indices: &[u32], min: &[f64], cell: f64, dims: &[u32], watertight: bool, shell: f64) -> Result<u32, JsError> {
+        if min.len() != 3 || dims.len() != 3 { return Err(JsError::new("min and dims need 3 values")); }
+        self.e.sdf_grid(positions, indices, [min[0], min[1], min[2]], cell, [dims[0] as usize, dims[1] as usize, dims[2] as usize], watertight, shell).map(|n| n as u32).map_err(js_err)
+    }
+    pub fn sdf_ptr(&self) -> *const f32 { self.e.sdf_out.as_ptr() }
+    /// SDF surface-nets core. `nodes` is the flattened tree (see src/sdf/rustmesh.js). Returns the vertex count, or -1 past the vertex limit.
+    #[allow(clippy::too_many_arguments)]
+    pub fn sdf_mesh(&mut self, nodes: &[f64], o: &[f64], n: &[u32], h: f64, lp: f64, sharp: bool, refine: u32, max_verts: u32) -> f64 {
+        match self.e.sdf_mesh(nodes, [o[0], o[1], o[2]], [n[0] as usize, n[1] as usize, n[2] as usize], h, lp, sharp, refine, max_verts as usize) { Some((nv, _)) => nv as f64, None => -1.0 }
+    }
+    pub fn mesh_p_ptr(&self) -> *const f32 { self.e.mesh_p.as_ptr() }
+    pub fn mesh_t_ptr(&self) -> *const u32 { self.e.mesh_t.as_ptr() }
+    pub fn mesh_t_len(&self) -> u32 { self.e.mesh_t.len() as u32 }
+
     // ---- scene: batched commands in, events out ----
     pub fn cmd_ptr(&mut self) -> *mut u32 { self.e.cmd.as_mut_ptr() }
     pub fn cmd_capacity(&self) -> usize { self.e.cmd.len() }
@@ -66,6 +82,43 @@ impl N0Engine {
     pub fn scene_to_json(&self) -> String { self.e.scene.to_json() }
     pub fn scene_load_json(&mut self, json: &str) -> Result<u32, JsError> { self.e.scene.load_json(json).map(|m| m.len() as u32).map_err(|m| js_err(n0_engine::EngineError::Decode(m))) }
 }
+/// Sparse SDF voxel world (M2). One object per world; meshes come out through typed-array views like everything else.
+#[wasm_bindgen]
+pub struct N0Voxel { w: n0_scene::voxel::VoxelWorld, m: n0_scene::voxel::Mesh }
+#[wasm_bindgen]
+impl N0Voxel {
+    #[wasm_bindgen(constructor)]
+    pub fn new(seed: i32, level: f64, amp: f64, freq: f64, h: f64) -> N0Voxel { N0Voxel { w: n0_scene::voxel::VoxelWorld::new(n0_scene::voxel::Base { seed, level, amp, freq }, h), m: Default::default() } }
+    pub fn chunk_size() -> u32 { n0_scene::voxel::N as u32 }
+    /// `v` = [ax, ay, az, bx, by, bz, r, k]; op 0 add, 1 dig, 2 paint; shape 0 sphere, 1 box, 2 capsule a to b. Returns samples changed.
+    pub fn brush(&mut self, op: u8, shape: u8, v: &[f64], mat: u8) -> u32 { if v.len() < 8 { return 0; } self.w.brush(op, shape, [v[0], v[1], v[2]], [v[3], v[4], v[5]], v[6], v[7], mat) as u32 }
+    /// Chunk keys a brush can touch, flat [cx, cy, cz, ...]; snapshot them before and after a brush for undo.
+    pub fn brush_keys(&self, shape: u8, v: &[f64]) -> Vec<i32> { if v.len() < 8 { return vec![]; } self.w.brush_keys(shape, [v[0], v[1], v[2]], [v[3], v[4], v[5]], v[6], v[7]).into_iter().flatten().collect() }
+    pub fn snapshot(&self, keys: &[i32]) -> Vec<u8> { let k: Vec<[i32; 3]> = keys.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect(); self.w.snapshot(&k) }
+    pub fn restore(&mut self, bytes: &[u8]) -> Result<u32, JsError> { self.w.restore(bytes).map(|n| n as u32).map_err(|e| JsError::new(&e)) }
+    /// Stale chunks, flat [cx, cy, cz, ...], drained.
+    pub fn take_dirty(&mut self) -> Vec<i32> { self.w.take_dirty().into_iter().flatten().collect() }
+    /// Mesh one chunk; returns the triangle count (0 = nothing to draw). Read the result through the *_ptr/*_len views before the next call.
+    pub fn mesh_chunk(&mut self, cx: i32, cy: i32, cz: i32) -> u32 { self.w.mesh_chunk([cx, cy, cz], &mut self.m); (self.m.idx.len() / 3) as u32 }
+    pub fn pos_ptr(&self) -> *const f32 { self.m.pos.as_ptr() }
+    pub fn pos_len(&self) -> usize { self.m.pos.len() }
+    pub fn nrm_ptr(&self) -> *const f32 { self.m.nrm.as_ptr() }
+    pub fn mat_ptr(&self) -> *const u8 { self.m.mat.as_ptr() }
+    pub fn idx_ptr(&self) -> *const u32 { self.m.idx.as_ptr() }
+    pub fn idx_len(&self) -> usize { self.m.idx.len() }
+    /// Sphere-trace; hit distance or -1.
+    pub fn raycast(&self, ox: f64, oy: f64, oz: f64, dx: f64, dy: f64, dz: f64, max: f64) -> f64 { self.w.raycast([ox, oy, oz], [dx, dy, dz], max) }
+    pub fn dist_at(&self, x: f64, y: f64, z: f64) -> f64 { self.w.dist_at([x, y, z]) }
+    pub fn save(&self) -> Vec<u8> { self.w.save() }
+    pub fn load(&mut self, bytes: &[u8]) -> Result<u32, JsError> { self.w.load(bytes).map(|n| n as u32).map_err(|e| JsError::new(&e)) }
+    /// Base ground height on an n x n grid (see voxel.rs far_heights).
+    pub fn far_heights(&self, x0: f64, z0: f64, step: f64, n: u32) -> Vec<f32> { let mut v = Vec::new(); self.w.far_heights(x0, z0, step, n as usize, &mut v); v }
+    pub fn chunk_count(&self) -> u32 { self.w.chunk_count() as u32 }
+    pub fn edited_count(&self) -> u32 { self.w.edited_count() as u32 }
+}
+/// Voronoi prefracture of a box (see n0-scene fracture.rs). Returns the flat encoding documented there.
+#[wasm_bindgen]
+pub fn fracture_box(hx: f64, hy: f64, hz: f64, count: u32, seed: i32, ix: f64, iy: f64, iz: f64) -> Vec<f32> { n0_scene::fracture::encode(&n0_scene::fracture::fracture_box([hx, hy, hz], count as usize, seed, [ix, iy, iz])) }
 impl Default for N0Engine { fn default() -> Self { Self::new() } }
 
 #[cfg(feature = "gpu")]
@@ -85,6 +138,24 @@ mod gpu_api {
             LAST_GPU_MS.with(|c| c.set(t.gpu_ms.unwrap_or(-1.0))); Ok(h)
         }
         pub fn last_gpu_ms(&self) -> f64 { LAST_GPU_MS.with(|c| c.get()) }
+    }
+    /// The Rust WebGPU scene view on a canvas (terrain, sea, grass). One `render` call per frame.
+    #[wasm_bindgen]
+    pub struct N0View { v: n0_render::View }
+    #[wasm_bindgen]
+    impl N0View {
+        pub async fn create(canvas: web_sys::HtmlCanvasElement) -> Result<N0View, JsError> {
+            let (w, h) = (canvas.width(), canvas.height());
+            let v = n0_render::View::new(wgpu::SurfaceTarget::Canvas(canvas), w, h).await.map_err(|e| JsError::new(&e))?; Ok(N0View { v })
+        }
+        pub fn adapter(&self) -> String { self.v.adapter_info.clone() }
+        pub fn resize(&mut self, w: u32, h: u32) { self.v.resize(w, h) }
+        pub fn upload_heights(&self, h: &[f32]) { self.v.upload_heights(h) }
+        pub fn upload_paint(&self, p: &[u8]) { self.v.upload_paint(p) }
+        pub fn upload_grass(&mut self, mats: &[f32], cols: &[f32], count: u32) { self.v.upload_grass(mats, cols, count as usize) }
+        pub fn render(&mut self, vp: &[f32], x: f32, y: f32, z: f32, time: f32, water: f32) -> Result<(), JsError> { self.v.render(vp, [x, y, z], time, water).map_err(|e| JsError::new(&e)) }
+        /// [draw calls, triangles, gpu ms (-1 until measured), frames]
+        pub fn stats_into(&self, out: &mut [f64]) { let s = self.v.stats(); for (o, x) in out.iter_mut().zip([s.draw_calls as f64, s.triangles as f64, s.gpu_ms, s.frames as f64]) { *o = x; } }
     }
     thread_local! { static LAST_GPU_MS: std::cell::Cell<f64> = const { std::cell::Cell::new(-1.0) }; }
 }

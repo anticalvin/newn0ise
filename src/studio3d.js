@@ -33,6 +33,7 @@ import {createGamepad} from './gamepad.js';
 import {initPen} from './pen.js';
 import {createSculpt} from './sculpt.js';
 import {createBoolean,geoToBytes,geoFromBytes} from './boolean.js';
+import {rust as RUST,initRust as initRustCore} from './core/rustcore.js';
 import {accelerate,bench as bvhBench} from './bvh.js';
 import {optimizeGLB} from './optimize.js';
 import {loadModel as phLoad} from './phmodels.js';
@@ -3432,7 +3433,7 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
       resume:()=>{close();setTab('scene');restoreLast();},
       knot:()=>{close();if(!S.objs.length){try{const o=addPrimitive('Knot');selectObj(o.id);}catch(e){}}setTab('scene');if(!mqDesk.matches)sheet.setIdx(1);}
     };
-    const lb=document.getElementById('launchback');if(lb)lb.addEventListener('click',()=>{if(history.length>1&&document.referrer&&new URL(document.referrer).origin===location.origin)history.back();else location.href='index.html';});
+    const lb=document.getElementById('launchback');if(lb)lb.addEventListener('click',()=>{if(history.length>1&&document.referrer&&new URL(document.referrer).origin===location.origin)history.back();else location.href='hub.html';});
     L.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go[b.dataset.go]()));
     [['eChar','character'],['eSculpt','sculpt'],['eMat','material']].forEach(([id,k])=>{const b=document.getElementById(id);if(b)b.addEventListener('click',()=>go[k]());});
     idbGet('last').then(r=>{if(!r||!r.count)return;const c=document.getElementById('resumecard');if(!c)return;c.hidden=false;document.getElementById('resumesub').textContent=r.count+' object'+(r.count>1?'s':'')+', saved '+new Date(r.t).toLocaleString([],{dateStyle:'short',timeStyle:'short'})+'.';}).catch(()=>{});
@@ -3485,7 +3486,7 @@ setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
-window.__studio={roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
+window.__studio={rust:RUST,initRust:initRustCore,roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
 
 /* ---------- button icons ----------
    One stroke icon set (24px grid, 1.7 stroke, round caps, currentColor) for the text buttons and chips on this page, matched by label.

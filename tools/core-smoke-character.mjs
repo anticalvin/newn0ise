@@ -152,7 +152,7 @@ t('first light: uses the character made in Character, or the reference one when 
  chip('On').click();await wait(1500);const raw=localStorage.getItem('n0.core.character');if(!raw)return 'nothing was published for Core';
  const o=JSON.parse(raw);if(H.validateCharacter(o).length)return 'published file is invalid';if(o.look.base!=='female'||o.look.stature!==152)return 'published look is not the one being edited';
  /* the loader FIRST LIGHT uses, in this same page, picks it up */
- const V=await import('/src/core/first-light/visuals.js');const msgs=[];const an=await V.loadCharacter({onStatus:m=>msgs.push(m)});
+ const V=await import('/projects/templates/first-light/visuals.js');const msgs=[];const an=await V.loadCharacter({onStatus:m=>msgs.push(m)});
  if(!an)return 'loader returned nothing';if(!/Your character/.test(msgs.join(' ')))return 'loader did not use the sent character: '+msgs.join(' | ');
  localStorage.removeItem('n0.core.character');const msgs2=[];await V.loadCharacter({onStatus:m=>msgs2.push(m)});if(!/Reference/.test(msgs2.join(' ')))return 'loader did not fall back to the reference character: '+msgs2.join(' | ');
  localStorage.removeItem('n0.core.autouse');return true}`);

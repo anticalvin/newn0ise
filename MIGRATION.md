@@ -5,9 +5,9 @@ Goal: a Rust / WebAssembly / WebGPU engine under NEWN0ISE, phase by phase, three
 ## Phase status
 | Phase | Branch | Status |
 |---|---|---|
-| 1 Core | `claude/rust-engine-phase1` | **Done** (this PR) |
-| 2 3D (renderer on wgpu, scene traversal, culling, instancing, shadows, post) | | Not started |
-| 3 Studio | | Not started |
+| 1 Core | `claude/rust-engine-phase1` | **Done**, merged as #108 |
+| 2 3D (renderer on wgpu, scene traversal, culling, instancing, shadows, post) | `claude/rust-engine-phase2` | **Partial**: see Phase 2 below (PR #109) |
+| 3 Studio | `claude/rust-engine-phase3` | **Partial**: SDF boolean grid kernel; see Phase 3 |
 | 4 Remaining systems | | Not started |
 
 ## Phase 1: what exists
@@ -54,3 +54,39 @@ What this does and does not say: terrain generation is bound by gradient noise a
 
 ## Next actionable task (Phase 2)
 Create `engine/crates/n0-render` surface path: a `Renderer` that owns a `wgpu::Surface` on the Core canvas (WebGPU), uploads `Scene` world matrices as one storage buffer, culls on the CPU with `Scene::cull_into` first and then on the GPU, and draws the terrain heightfield mesh + grass instances with the existing WGSL ports of `terrain.js` shaders. Keep three.js as the renderer when `navigator.gpu` is missing; gate with `?renderer=webgpu` until visual parity screenshots match.
+
+## Phase 2: 3D (partial)
+Implemented: `n0-render::View`, a Rust/wgpu WebGPU scene view with its own WGSL (`scene.wgsl`): terrain vertex-pulled from a height storage buffer (no vertex buffer, 131k triangles), paint-mask texturing (rock / grass / sand by slope, height and the paint mask, ACES tone map, distance fog), a sea plane, and 9000-max instanced grass (3 crossed quads per tuft, wind sway in the vertex shader). Three draw calls per frame, depth buffer, one uniform write, uploads only when the terrain heights, paint mask or grass instances changed (checked by three's texture / attribute `version`), timestamp-query GPU time every 30th frame (async, no stall). The camera is the three.js camera (one projection x view matrix per frame, clip-z remapped to 0..1).
+Exposed as the command `renderer.preview {on}` (corner canvas, `?gpu=0` disables WebGPU). Test: `node tools/engine/view-test.mjs` (real Chrome, real GPU; screenshot in `docs/engine/rust-view.png`) and an `engine:` smoke test that passes (and reports why) without WebGPU.
+
+Measured (same Mac, Chrome, real GPU, not a phone): view GPU time 0.22 ms per frame for terrain + sea + 2.5k grass tufts at about 520x330 px; frame time of the Core page with the view on 16.7 / 16.7 / 16.8 ms (median / p95 / p99), unchanged from without it (both vsync-bound).
+
+**Status: Approximated, opt-in.** It is a preview, not the renderer: no entities, characters, models, sky, clouds, shadows, post-processing or physics debris; the look is close but not identical to the three.js terrain shader. three.js stays the renderer for every page and the fallback everywhere. The earlier terrain, scatter, erosion and frame-statistics work from Phase 1 is unchanged.
+Not done in Phase 2 (honest list): mesh generation / procedural geometry in Rust, materials and lighting beyond one sun, shadows, LOD, particles, post-processing, Rapier in Rust, GPU culling, scene-store attachment to `entities.js`, PBR. Each needs the renderer to own entities first.
+
+## Architecture programme: M1 landed, M2 is next
+M1 (engine as a library, templates out of Core) is in `src/core/engine/` and `projects/templates/`; see `docs/ENGINE_ROADMAP.md` (M1 ledger) and `docs/GAMEDEV.md` (Module API). **M2: voxel chunks, far field and the meshing worker landed (docs/WORLD_VOXEL.md). The wheeled-car gate and destruction tier (b) Voronoi prefracture (pooled Rapier debris) are Done. Diggable ground and Breakable pieces are inside Core's Blank level (docs/WORLD_VOXEL.md). Exact next step: punches and shots break Breakables, voxel ground for Play-side spawn placement (entities still snap to the flat height), then M3 buildings, or the rest of M2 (structural collapse tier c, navmesh tile rebuild, joining the old island terrain, a phone check). Older note, partly done:** connect the far field: make the Rust heightfield (`terrain.rs`) chunked with a clipmap and stream it around the voxel ring, then move `VoxelTerrain.build` meshing into a Worker with its own wasm instance, then Transvoxel or skirt seams for LOD. (Original M2 note, now partly done:) grow `n0-scene/sdfgrid` into sparse SDF voxel chunks with a fast-surface-nets mesher in Rust (`engine/crates/n0-scene`, pin the crate + LICENSE + THIRD_PARTY line), expose chunk fill/mesh through the batched command buffer, and add a `world` Module in `projects/templates/` whose `sandbox` template can carve a tunnel; gate: dig a tunnel in the sandbox and drive into it. Not started: Rapier collider swap, navmesh, Voronoi prefracture, streaming.
+
+## Next actionable task (Phase 2 follow-up)
+Make the view draw entities: give `Scene` (n0-scene) an instance-batch API keyed by mesh handle, mirror `entities.js` transforms into it via the batched command buffer, add a depth-only shadow pass from the sun, and use `Scene::cull_into` for the instance list. Only after that is a `?renderer=webgpu` full-page mode worth building.
+
+## Phase 3: Studio (partial)
+Chosen by measurement, not by list: the Studio systems were checked for real cost. The Effects histogram works on 128x128 pixels (about 0.05 ms) and the XPBD hem cloth on a few hundred points, so neither was migrated (no gain to show). The heavy one is the 3D Studio boolean: `gridFromMesh` samples a closest-point query at up to 128^3 grid points per operand.
+
+Implemented: `n0-scene::sdfgrid`, a median-split BVH over triangles with nearest-first traversal and a previous-sample hint, plus the whole grid fill in one call (`Engine::sdf_grid`, wasm `N0Engine.sdf_grid`, `rust.sdfGrid`). `src/sdf/grid.js` takes an optional `opts.rustGrid`; `src/boolean.js` passes it when the engine loaded and otherwise keeps the three-mesh-bvh path, then the built-in JS hash. Sign comes from the closest face's normal, exactly as before. `window.__studio.rust` exposes the bridge for tests.
+
+Measured (real Chrome, Mac; icosphere closed meshes, so half the samples are interior and equidistant, a hard case for any BVH; medians): Studio's current JS + three-mesh-bvh path vs Rust: 2420 tris at 64^3 (343k samples) 1754 ms vs 650 ms (2.7x); 19220 tris at 96^3 (1.06M) 12976 vs 5334 ms (2.4x); at 128^3 (2.4M) 29007 vs 11526 ms (2.5x). Results agree to 2.4e-7 with no sign mismatches. Against the built-in JS spatial hash (the fallback when three-mesh-bvh cannot load) Rust is about 24x faster (node: 131 s vs 5.4 s at 96^3). Raw: `docs/engine/bench-sdf-browser.json`, `docs/engine/bench-sdf-node.json`; rerun `node tools/engine/bench-sdf-browser.mjs`.
+
+Tests: Rust unit tests (cube signed distance, grid validation), `engine: Studio SDF boolean ...` in the real Studio page (Rust kernel called, same mesh as the JS path within 1% of vertices).
+
+Not done in Phase 3: the surface-nets mesher (`src/sdf/mesh.js`, evaluates the combined field through closures, now the next cost in a boolean), picking, undo/redo, project load/save, node evaluation, import/export, viewport rendering through the Rust view. The 3D Studio viewport is still three.js; the interface is unchanged.
+
+## Phase 4: in progress
+
+### Piece 1: SDF bake (evaluator + surface-nets core) in Rust
+**Implemented.** `engine/crates/n0-scene/src/sdfmesh.rs` evaluates the flattened SDF tree (8 primitives, union/subtract/intersect with smooth k, pos/rot/scale, mirror, twist, bend, shell, value noise, materials, far-part culling) and runs the surface-nets core (block sampling, vertex placement, QEF sharp features, Newton refine, quads). `src/sdf/rustmesh.js` flattens the visible tree and calls it; `mesh()` takes it as `opts.rustCore` and `bakeRecipe` wires it when the engine is loaded. JS stays the fallback (`over.rust === false`, engine not loaded, vertex limit hit, chunked bakes above res 128, any Rust error). Normals, creases, uvs, groups and the material lookup are still JS.
+**Validated.** Parity against the JS mesher in real Chrome (`tools/engine/bench-sdfmesh.mjs`, results in `docs/engine/bench-sdfmesh.json`): same vertex and index counts on all nine cases, positions identical or within 1.6e-16 (two cases differ in hash only by sub-f32-ulp noise near zero). Smoke test `engine: SDF surface-nets core in Rust matches the JS mesher`.
+**Measured** (Mac, real Chrome, median of 3, whole `bakeRecipe` time): starter 48/96/128: 109/240/398 ms JS vs 21/82/184 ms Rust (5.2x, 2.9x, 2.2x). Twist+noise+mirror+bend 48/96/128: 2.7-3.0x. Many-part union with a material (`parts`): only 1.35-1.5x, because the per-vertex material lookup (`matAt`) and the creased-normal pass still run in JS. Those two are the next measured cost, not a guess.
+**Remaining.** `matAt` and the crease/normal pass in Rust; chunked bakes (res above 128); the evaluator is not yet used by picking or the GLSL path.
+
+Remaining candidates, in order of measured need: sculpt brushes and mesh boolean triangle path (`src/sculpt.js`, `src/boolean.js`), cloth only if a profile shows it above 1 ms.

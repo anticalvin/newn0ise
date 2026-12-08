@@ -37,6 +37,7 @@ export class Phys {
   refreshQueries() { try { if (this.world.updateSceneQueries) this.world.updateSceneQueries(); else this.world.step(); } catch (e) { /* the next step rebuilds them */ } }
   // ---- terrain ----
   buildHeightfield() {
+    if (this.noHf) { if (this.hf) { this.world.removeCollider(this.hf, false); this.hf = null; } this.hfRev = this.a.terrain.rev; return; }   // diggable voxel ground owns the floor (voxel/ground.js)
     const R = this.R, T = this.a.terrain, h = new Float32Array(W * W);
     for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) h[z + x * W] = T.h[z * W + x];      // Rapier wants column-major: rows run along z, columns along x
     if (this.hf) this.world.removeCollider(this.hf, false);
@@ -103,7 +104,7 @@ export class Phys {
     const T = this.a.terrain;
     if (!this.ready || !a.body) {
       a.wasGround = a.onGround; const nx = a.pos.x + a.vel.x * dt, nz = a.pos.z + a.vel.z * dt; a.pos.x = nx; a.pos.z = nz; a.pos.y += a.vel.y * dt;
-      const g = a.groundAt ? a.groundAt(a.pos.x, a.pos.z) : T.hAt(a.pos.x, a.pos.z);
+      const g = a.groundAt ? a.groundAt(a.pos.x, a.pos.z) : T.hAt(a.pos.x, a.pos.z);   // (the no-Rapier fallback: flat ground only, even with voxel ground on)
       if (a.pos.y <= g + 0.01 || (a.onGround && g - a.pos.y < 0.75 && a.vel.y <= 0)) { a.pos.y = g; a.vel.y = 0; a.onGround = true; } else a.onGround = false;
       for (const c of a.circles || []) { const dx = a.pos.x - c.x, dz = a.pos.z - c.z, L = Math.hypot(dx, dz), m = c.r + 0.4; if (L < m && L > 1e-4) { a.pos.x = c.x + dx / L * m; a.pos.z = c.z + dz / L * m; } }
       return;
@@ -114,7 +115,8 @@ export class Phys {
     a.pos.x += m.x; a.pos.y += m.y; a.pos.z += m.z; a.wasGround = a.onGround;
     if (grounded && a.vel.y <= 0) { a.vel.y = 0; a.onGround = true; } else if (!grounded) a.onGround = false;
     if (a.vel.y > 0 && m.y < want.y - 1e-3) a.vel.y = 0;                       // bumped a ceiling
-    const g = T.hAt(a.pos.x, a.pos.z); if (a.pos.y < g - 0.6) { a.pos.y = g; a.vel.y = 0; }   // safety net while the heightfield is rebuilding
+    const vg = this.a.voxelGround; if (vg && vg.active) { if (a.pos.y < -30) { a.pos.y = vg.service.heightAt(a.pos.x, a.pos.z) + 1; a.vel.y = 0; } }   // voxel ground has real colliders (tunnels and caves: no floor clamp), only a fall out of the world is caught
+    else { const g = T.hAt(a.pos.x, a.pos.z); if (a.pos.y < g - 0.6) { a.pos.y = g; a.vel.y = 0; } }   // safety net while the heightfield is rebuilding
     a.body.setNextKinematicTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z });
   }
   teleport(a) { if (a && a.body) a.body.setTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z }, true); }
@@ -140,7 +142,7 @@ export class Phys {
     for (const b of items) {
       if (!b.body) continue; if (b.pp) { b.pp.copy(b.cp); b.pq.copy(b.cq); }
       let t = b.body.translation(); const q = b.body.rotation(), v = b.body.linvel(), sp = Math.hypot(v.x, v.y, v.z);
-      { const g = this.a.terrain.hAt(t.x, t.z), ext = b.ext || ((b.kind === 'boulder' || !b.kind) ? b.r : b.r * 1.05);   // safety net: a prop that tunnelled below the ground is put back on it
+      if (!this.noHf) { const g = this.a.terrain.hAt(t.x, t.z), ext = b.ext || ((b.kind === 'boulder' || !b.kind) ? b.r : b.r * 1.05);   // safety net: a prop that tunnelled below the ground is put back on it
         const out = Math.abs(t.x) > 126 || Math.abs(t.z) > 126 || t.y < -25;   // thrown off the edge of the world, or fell below it
         if (out || t.y + ext < g - 0.3) { const x = clamp(t.x, -120, 120), z = clamp(t.z, -120, 120), gg = out ? this.a.terrain.hAt(x, z) : g; b.body.setTranslation({ x, y: gg + ext + 0.05, z }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); t = b.body.translation(); if (b.cp) { b.cp.set(t.x, t.y, t.z); b.pp.copy(b.cp); } } }
       if (b.cp) { b.cp.set(t.x, t.y, t.z); b.cq.set(q.x, q.y, q.z, q.w); } else { b.p.set(t.x, t.y, t.z); b.q.set(q.x, q.y, q.z, q.w); }

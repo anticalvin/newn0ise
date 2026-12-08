@@ -316,7 +316,7 @@ export function mountXmb(n0) {
   function toggle() {
     if (S.layer === 'boot') return endBoot();
     if (S.open) { if (S.mode === 'menu' && !S.hasScene) { snd('error'); return; } close(); return; }
-    if (a.firstLight && a.firstLight.active) return;
+    if (a.engine && a.engine.capturing()) return;
     if (ui.modalOpen && ui.modalOpen()) return;
     open(S.hasScene || a.mode ? 'pause' : 'menu');
   }

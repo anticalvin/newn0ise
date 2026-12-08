@@ -195,6 +195,27 @@ export class N0Engine {
             wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
         }
     }
+    /**
+     * @returns {number}
+     */
+    mesh_p_ptr() {
+        const ret = wasm.n0engine_mesh_p_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    mesh_t_len() {
+        const ret = wasm.n0engine_mesh_t_len(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    mesh_t_ptr() {
+        const ret = wasm.n0engine_mesh_t_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
     constructor() {
         const ret = wasm.n0engine_new();
         this.__wbg_ptr = ret;
@@ -273,6 +294,86 @@ export class N0Engine {
         }
     }
     /**
+     * Fills the engine's grid buffer (`sdf_ptr`, returned length) for a triangle mesh; `dims` is [nx, ny, nz], `min` the grid origin.
+     * @param {Float32Array | number[]} positions
+     * @param {Uint32Array | number[]} indices
+     * @param {Float64Array | number[]} min
+     * @param {number} cell
+     * @param {Uint32Array | number[]} dims
+     * @param {boolean} watertight
+     * @param {number} shell
+     * @returns {number}
+     */
+    sdf_grid(positions, indices, min, cell, dims, watertight, shell) {
+        const val5 = +cell;
+        const val6 = +watertight;
+        const val7 = +shell;
+        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+        try {
+            ptr0 = passArrayF32ToWasm0(positions, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArray32ToWasm0(indices, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passArrayF64ToWasm0(min, wasm.__wbindgen_malloc);
+            len2 = WASM_VECTOR_LEN;
+            ptr3 = passArray32ToWasm0(dims, wasm.__wbindgen_malloc);
+            len3 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 4, 4); }
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 8, 8); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+            throw e;
+        }
+        const ret = wasm.n0engine_sdf_grid(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, val5, ptr3, len3, val6, val7);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * SDF surface-nets core. `nodes` is the flattened tree (see src/sdf/rustmesh.js). Returns the vertex count, or -1 past the vertex limit.
+     * @param {Float64Array | number[]} nodes
+     * @param {Float64Array | number[]} o
+     * @param {Uint32Array | number[]} n
+     * @param {number} h
+     * @param {number} lp
+     * @param {boolean} sharp
+     * @param {number} refine
+     * @param {number} max_verts
+     * @returns {number}
+     */
+    sdf_mesh(nodes, o, n, h, lp, sharp, refine, max_verts) {
+        const val4 = +h;
+        const val5 = +lp;
+        const val6 = +sharp;
+        const val7 = +refine;
+        const val8 = +max_verts;
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passArrayF64ToWasm0(nodes, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArrayF64ToWasm0(o, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passArray32ToWasm0(n, wasm.__wbindgen_malloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 8, 8); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 8, 8); }
+            throw e;
+        }
+        const ret = wasm.n0engine_sdf_mesh(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, val4, val5, val6, val7, val8);
+        return ret;
+    }
+    /**
+     * @returns {number}
+     */
+    sdf_ptr() {
+        const ret = wasm.n0engine_sdf_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
      * Writes [fps, avg ms, median ms, p95 ms, p99 ms, max ms, samples, kernel ms, kernel calls] into `out`.
      * @param {Float64Array} out
      */
@@ -345,6 +446,257 @@ export class N0Engine {
 }
 if (Symbol.dispose) N0Engine.prototype[Symbol.dispose] = N0Engine.prototype.free;
 
+/**
+ * Sparse SDF voxel world (M2). One object per world; meshes come out through typed-array views like everything else.
+ */
+export class N0Voxel {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        N0VoxelFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_n0voxel_free(ptr, 0);
+    }
+    /**
+     * `v` = [ax, ay, az, bx, by, bz, r, k]; op 0 add, 1 dig, 2 paint; shape 0 sphere, 1 box, 2 capsule a to b. Returns samples changed.
+     * @param {number} op
+     * @param {number} shape
+     * @param {Float64Array | number[]} v
+     * @param {number} mat
+     * @returns {number}
+     */
+    brush(op, shape, v, mat) {
+        const val2 = +op;
+        const val3 = +shape;
+        const val4 = +mat;
+        const ptr0 = passArrayF64ToWasm0(v, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.n0voxel_brush(this.__wbg_ptr, val2, val3, ptr0, len0, val4);
+        return ret >>> 0;
+    }
+    /**
+     * Chunk keys a brush can touch, flat [cx, cy, cz, ...]; snapshot them before and after a brush for undo.
+     * @param {number} shape
+     * @param {Float64Array | number[]} v
+     * @returns {Int32Array}
+     */
+    brush_keys(shape, v) {
+        const val2 = +shape;
+        const ptr0 = passArrayF64ToWasm0(v, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.n0voxel_brush_keys(this.__wbg_ptr, val2, ptr0, len0);
+        var v3 = getArrayI32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v3;
+    }
+    /**
+     * @returns {number}
+     */
+    chunk_count() {
+        const ret = wasm.n0voxel_chunk_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    static chunk_size() {
+        const ret = wasm.n0voxel_chunk_size();
+        return ret >>> 0;
+    }
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
+     * @returns {number}
+     */
+    dist_at(x, y, z) {
+        const ret = wasm.n0voxel_dist_at(this.__wbg_ptr, x, y, z);
+        return ret;
+    }
+    /**
+     * @returns {number}
+     */
+    edited_count() {
+        const ret = wasm.n0voxel_edited_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Base ground height on an n x n grid (see voxel.rs far_heights).
+     * @param {number} x0
+     * @param {number} z0
+     * @param {number} step
+     * @param {number} n
+     * @returns {Float32Array}
+     */
+    far_heights(x0, z0, step, n) {
+        const ret = wasm.n0voxel_far_heights(this.__wbg_ptr, x0, z0, step, n);
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * @returns {number}
+     */
+    idx_len() {
+        const ret = wasm.n0voxel_idx_len(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    idx_ptr() {
+        const ret = wasm.n0voxel_idx_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @param {Uint8Array | number[]} bytes
+     * @returns {number}
+     */
+    load(bytes) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.n0voxel_load(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    mat_ptr() {
+        const ret = wasm.n0voxel_mat_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Mesh one chunk; returns the triangle count (0 = nothing to draw). Read the result through the *_ptr/*_len views before the next call.
+     * @param {number} cx
+     * @param {number} cy
+     * @param {number} cz
+     * @returns {number}
+     */
+    mesh_chunk(cx, cy, cz) {
+        const ret = wasm.n0voxel_mesh_chunk(this.__wbg_ptr, cx, cy, cz);
+        return ret >>> 0;
+    }
+    /**
+     * @param {number} seed
+     * @param {number} level
+     * @param {number} amp
+     * @param {number} freq
+     * @param {number} h
+     */
+    constructor(seed, level, amp, freq, h) {
+        const ret = wasm.n0voxel_new(seed, level, amp, freq, h);
+        this.__wbg_ptr = ret;
+        N0VoxelFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * @returns {number}
+     */
+    nrm_ptr() {
+        const ret = wasm.n0voxel_nrm_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    pos_len() {
+        const ret = wasm.n0voxel_pos_len(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    pos_ptr() {
+        const ret = wasm.n0voxel_pos_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Sphere-trace; hit distance or -1.
+     * @param {number} ox
+     * @param {number} oy
+     * @param {number} oz
+     * @param {number} dx
+     * @param {number} dy
+     * @param {number} dz
+     * @param {number} max
+     * @returns {number}
+     */
+    raycast(ox, oy, oz, dx, dy, dz, max) {
+        const ret = wasm.n0voxel_raycast(this.__wbg_ptr, ox, oy, oz, dx, dy, dz, max);
+        return ret;
+    }
+    /**
+     * @param {Uint8Array | number[]} bytes
+     * @returns {number}
+     */
+    restore(bytes) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.n0voxel_restore(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * @returns {Uint8Array}
+     */
+    save() {
+        const ret = wasm.n0voxel_save(this.__wbg_ptr);
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
+     * @param {Int32Array | number[]} keys
+     * @returns {Uint8Array}
+     */
+    snapshot(keys) {
+        const ptr0 = passArray32ToWasm0(keys, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.n0voxel_snapshot(this.__wbg_ptr, ptr0, len0);
+        var v2 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v2;
+    }
+    /**
+     * Stale chunks, flat [cx, cy, cz, ...], drained.
+     * @returns {Int32Array}
+     */
+    take_dirty() {
+        const ret = wasm.n0voxel_take_dirty(this.__wbg_ptr);
+        var v1 = getArrayI32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+}
+if (Symbol.dispose) N0Voxel.prototype[Symbol.dispose] = N0Voxel.prototype.free;
+
+/**
+ * Voronoi prefracture of a box (see n0-scene fracture.rs). Returns the flat encoding documented there.
+ * @param {number} hx
+ * @param {number} hy
+ * @param {number} hz
+ * @param {number} count
+ * @param {number} seed
+ * @param {number} ix
+ * @param {number} iy
+ * @param {number} iz
+ * @returns {Float32Array}
+ */
+export function fracture_box(hx, hy, hz, count, seed, ix, iy, iz) {
+    const ret = wasm.fracture_box(hx, hy, hz, count, seed, ix, iy, iz);
+    var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v1;
+}
+
 export function start() {
     wasm.start();
 }
@@ -382,6 +734,19 @@ function __wbg_get_imports() {
 const N0EngineFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_n0engine_free(ptr, 1));
+const N0VoxelFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_n0voxel_free(ptr, 1));
+
+function getArrayF32FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getFloat32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
+}
+
+function getArrayI32FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getInt32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
+}
 
 function getArrayU8FromWasm0(ptr, len) {
     ptr = ptr >>> 0;
@@ -404,9 +769,25 @@ function getFloat64ArrayMemory0() {
     return cachedFloat64ArrayMemory0;
 }
 
+let cachedInt32ArrayMemory0 = null;
+function getInt32ArrayMemory0() {
+    if (cachedInt32ArrayMemory0 === null || cachedInt32ArrayMemory0.byteLength === 0) {
+        cachedInt32ArrayMemory0 = new Int32Array(wasm.memory.buffer);
+    }
+    return cachedInt32ArrayMemory0;
+}
+
 function getStringFromWasm0(ptr, len) {
     ptr = ptr >>> 0;
     return decodeText(getUint8ArrayMemory0().subarray(ptr, ptr + len));
+}
+
+let cachedUint32ArrayMemory0 = null;
+function getUint32ArrayMemory0() {
+    if (cachedUint32ArrayMemory0 === null || cachedUint32ArrayMemory0.byteLength === 0) {
+        cachedUint32ArrayMemory0 = new Uint32Array(wasm.memory.buffer);
+    }
+    return cachedUint32ArrayMemory0;
 }
 
 let cachedUint8ArrayMemory0 = null;
@@ -415,6 +796,13 @@ function getUint8ArrayMemory0() {
         cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
     }
     return cachedUint8ArrayMemory0;
+}
+
+function passArray32ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 4, 4) >>> 0;
+    getUint32ArrayMemory0().set(arg, ptr / 4);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
 }
 
 function passArray8ToWasm0(arg, malloc) {
@@ -517,6 +905,8 @@ function __wbg_finalize_init(instance, module) {
     wasmModule = module;
     cachedFloat32ArrayMemory0 = null;
     cachedFloat64ArrayMemory0 = null;
+    cachedInt32ArrayMemory0 = null;
+    cachedUint32ArrayMemory0 = null;
     cachedUint8ArrayMemory0 = null;
     wasm.__wbindgen_start();
     return wasm;

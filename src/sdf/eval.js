@@ -139,8 +139,8 @@ function primFn(n) {
 
 /* compile a normalized recipe into functions: dist(x,y,z) -> number and matAt(x,y,z) -> material index. One shared scratch records the winner. */
 /* a box that surely holds the part's surface, or null when the part's distance is only approximate (mirror, twist, bend, noise, stretched) */
-const inexact = n => !!(n.mirror || n.twist || n.bend || n.noise || (n.scale && (Math.abs(n.scale[0] - n.scale[1]) > 1e-9 || Math.abs(n.scale[0] - n.scale[2]) > 1e-9)) || (n.children && n.children.some(inexact)));
-const cullBox = n => { if (n.hidden || n.t === 'plane' || inexact(n)) return null; try { return boundsNode(n); } catch (e) { return null; } };
+export const inexact = n => !!(n.mirror || n.twist || n.bend || n.noise || (n.scale && (Math.abs(n.scale[0] - n.scale[1]) > 1e-9 || Math.abs(n.scale[0] - n.scale[2]) > 1e-9)) || (n.children && n.children.some(inexact)));
+export const cullBox = n => { if (n.hidden || n.t === 'plane' || inexact(n)) return null; try { return boundsNode(n); } catch (e) { return null; } };
 export function compile(recipe, opts = {}) {
   const rec = normalize(recipe), vis = stripHidden(rec.tree), minShell = opts.minShell || 0;
   const ctx = { m: 0 };

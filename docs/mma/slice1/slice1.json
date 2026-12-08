@@ -1,0 +1,105 @@
+{
+ "label": "slice1",
+ "date": "2026-12-08",
+ "replay": {
+  "ticks": 3719,
+  "expect": {
+   "hash": 2169468148,
+   "over": {
+    "winner": "mma.fighter.player",
+    "method": "KO",
+    "tick": 3718
+   },
+   "clean": [
+    22,
+    11
+   ],
+   "guarded": [
+    9,
+    10
+   ],
+   "missed": [
+    0,
+    0
+   ]
+  }
+ },
+ "views": {
+  "phone": {
+   "marks": {
+    "guarded": 146,
+    "clean": 226,
+    "wall": 1487,
+    "ko": 3718,
+    "end": 3718
+   },
+   "size": "844x390",
+   "shots": [
+    "docs/mma/slice1/slice1-phone-guarded.png",
+    "docs/mma/slice1/slice1-phone-clean.png",
+    "docs/mma/slice1/slice1-phone-wall.png",
+    "docs/mma/slice1/slice1-phone-ko.png",
+    "docs/mma/slice1/slice1-phone-end.png"
+   ],
+   "frames": {
+    "n": 230,
+    "p50": 33.3,
+    "p95": 33.4,
+    "p99": 50.1,
+    "max": 100.1,
+    "heapMB": 35,
+    "dropped": 1,
+    "calls": 119,
+    "tris": 17234
+   },
+   "latency": {
+    "n": 12,
+    "p50": 22.9,
+    "p95": 30.8,
+    "max": 30.8,
+    "simP50": 22.2,
+    "simP95": 30
+   },
+   "lastFrameMs": 33.4,
+   "errors": []
+  },
+  "desktop": {
+   "marks": {
+    "guarded": 146,
+    "clean": 226,
+    "wall": 1487,
+    "ko": 3718,
+    "end": 3718
+   },
+   "size": "1280x720",
+   "shots": [
+    "docs/mma/slice1/slice1-desktop-guarded.png",
+    "docs/mma/slice1/slice1-desktop-clean.png",
+    "docs/mma/slice1/slice1-desktop-wall.png",
+    "docs/mma/slice1/slice1-desktop-ko.png",
+    "docs/mma/slice1/slice1-desktop-end.png"
+   ],
+   "frames": {
+    "n": 178,
+    "p50": 49.9,
+    "p95": 66.7,
+    "p99": 133.2,
+    "max": 133.3,
+    "heapMB": 36.5,
+    "dropped": 4,
+    "calls": 112,
+    "tris": 17106
+   },
+   "latency": {
+    "n": 12,
+    "p50": 24.8,
+    "p95": 56.8,
+    "max": 56.8,
+    "simP50": 24.2,
+    "simP95": 55.6
+   },
+   "lastFrameMs": 33.3,
+   "errors": []
+  }
+ }
+}

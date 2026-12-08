@@ -9,7 +9,6 @@ import { checkRules, parseRules } from './rules.js';
 import { isDataComponent, describeComponents } from './components.js';
 import { weapons as WDEF, FIELDS as WFIELDS, BUILTIN as WBUILTIN } from './weapondef.js';
 import { putAutosave, getAutosave } from './projectstore.js';
-import { COMMANDS as GEO_COMMANDS } from './geo/manager.js';
 
 export const FORMAT = 'n0ise.core.scene', VERSION = 4;
 const KEY = 'n0ise.core.scene', OLD_KEY = 'n0ise.core.coast001';
@@ -25,6 +24,7 @@ export const COMMANDS = {
   'terrain.stroke': `{tool:"${TOOLS.join('|')}", center:[x,z], radius:1..${LIMITS.radius}, strength:0.05..1, duration:0.05..${LIMITS.strokeSeconds}, invert?} → one brush stroke.`,
   'terrain.reset': '{seed?, preset?:"blank"|"coast"} → regenerate the terrain only; scenery stays.',
   'terrain.erode': '{iterations?:1..400, talus?:0.05..3, engine?:"auto"|"cpu"|"gpu"} → thermal erosion: material slides off slopes steeper than talus (metres per cell). cpu = Rust/WASM kernel, gpu = WGSL compute when WebGPU is available (auto picks gpu from 200 iterations). Undoable.',
+  'renderer.preview': '{on?:boolean} → show or hide the Rust WebGPU view (terrain, sea, grass drawn by the Rust engine, 3 draw calls) in a corner canvas. Approximated look; needs WebGPU. Returns adapter, draw calls and GPU time.',
   'environment.set': '{time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9} → any subset. water.set is the same command.',
   'scatter.add': `{type?:"palm", center:[x,z], radius:2..60, count:1..60} → palms on dry land (max ${LIMITS.palms}). Generic prefab scatter is planned.`,
   'scatter.erase': '{center:[x,z], radius:1..60} → remove palms in range.',
@@ -38,13 +38,15 @@ export const COMMANDS = {
   'weapon.set': '{id, field, value} → change one field of a weapon.def (fields: ' + WFIELDS.join(', ') + '). Undoable.',
   'weapon.give': '{actor?:"player", id} → put the weapon in the player\'s hands (first person loadout, or third-person inventory in Play).',
   'weapon.place': '{id, at:[x,y,z]} → place a pickup.weapon for this def (entity.create under the hood).',
+  'breakable.hit': 'Play only: {id: entity id of a build.breakable, at?:[x,y,z], dir?:[x,y,z], power?:1..30} shatter it into Voronoi pieces (Rapier debris that sleeps and fades). Stop restores it.',
+  'breakable.state': 'Play only: the breakable pieces, whether each is broken, live and sleeping debris.',
   'level.play': 'Start Play: a runtime is built from the placed entities (static pieces, dynamic props, fighters, pickups, cars, the player at spawn.player). Stop restores the editor untouched.',
   'level.stop': 'Stop Play and return to the editor. Runtime state never reaches the saved entities.',
   'level.new': '{} → an empty Blank level (grid floor, sky, nothing else).',
   'level.sample': '{} → place a small sample level (stairs, ramp, crates, pickups, fighters, a car) as one undo step.',
   'project.list': '{} → Promise: the shipped seed projects and your saved projects.',
   'project.save': '{name} → Promise: save the current scene as a named project (IndexedDB).',
-  'project.open': '{id} → Promise: open a saved or seed project.',
+  'project.open': '{id, scene?} → Promise: open a saved or seed project (at its start scene, or the named scene). Save writes back only the scene that was opened.',
   'project.delete': '{id} → Promise: delete a saved project.',
   'project.export': '{id} → Promise: download a saved project as .n0project (zip).',
   'project.exportPlayer': '{name?} → Promise: download the current scene as one self-contained HTML game that runs offline with no editor.',
@@ -143,14 +145,12 @@ export class Core {
   exec(cmd) {
     const a = this.a; let c; try { c = typeof cmd === 'string' ? JSON.parse(cmd) : cmd; } catch (e) { return { ok: false, msg: 'Bad JSON' }; }
     if (!c || typeof c.cmd !== 'string') return { ok: false, msg: 'Missing "cmd". Run {"cmd":"describe"} for the list.' };
-    if (a.firstLight?.active) return a.firstLight.exec(c);
-    if (a.horde && (a.horde.active || c.cmd.startsWith('horde.'))) return a.horde.exec(c);
     try {
-      if (c.cmd.startsWith('world.') && c.cmd !== 'world.import' && c.cmd !== 'world.remove' && a.geo) return a.geo.exec(c, this);
+      const em = a.engine && a.engine.exec(c, this); if (em !== undefined) return em;   // a Module (projects/templates/*) claimed it
       switch (c.cmd) {
         case 'undo': return this.undo();
         case 'redo': return this.redo();
-        case 'describe': return { ok: true, commands: { ...COMMANDS, ...GEO_COMMANDS }, prefabs: this.a.entities.describePrefabs(), limits: LIMITS, units: 'metres, hours, radians for windAng', world: '256 x 256 m, x and z from -128 to 128, y up' };
+        case 'describe': return { ok: true, commands: { ...COMMANDS, ...(a.engine ? a.engine.commands() : {}) }, prefabs: this.a.entities.describePrefabs(), limits: LIMITS, units: 'metres, hours, radians for windAng', world: '256 x 256 m, x and z from -128 to 128, y up' };
         case 'state': return { ok: true, ...a.summary() };
         case 'scene.new': {
           const preset = ['coast', 'blank', 'island', 'city', 'desert', 'highlands'].includes(c.preset) ? c.preset : null; if (!preset) return { ok: false, msg: 'preset must be "blank" or "coast"' };
@@ -169,6 +169,11 @@ export class Core {
           const before = a.snapshotTerrain(), preset = c.preset === 'blank' ? 'blank' : c.preset === 'coast' ? 'coast' : a.terrain.preset;
           a.terrain.generate(num(c.seed, 101, 1, 99999), preset); a.afterTerrain(true); const after = a.snapshotTerrain();
           this.push({ label: 'terrain.reset', undo: () => { a.restoreTerrain(before); }, redo: () => { a.restoreTerrain(after); } }); return { ok: true, msg: 'Terrain regenerated' };
+        }
+        case 'renderer.preview': {
+          const on = c.on !== false;
+          if (!on) { rust.stopView(); return { ok: true, msg: 'Rust view off' }; }
+          return rust.startView().then(ok => ok ? { ok: true, msg: 'Rust WebGPU view on', ...rust.viewInfo() } : { ok: false, msg: 'Rust view unavailable: ' + (rust.viewError || 'no WebGPU') });
         }
         case 'terrain.erode': {
           const it = num(c.iterations, 30, 1, 400), talus = num(c.talus, 0.35, 0.05, 3), eng = ['cpu', 'gpu', 'auto'].includes(c.engine) ? c.engine : 'auto';
@@ -261,16 +266,18 @@ export class Core {
         case 'weapon.set': { let old; try { old = WDEF.set(c.id, c.field, c.value); } catch (e) { return { ok: false, code: 'weapon.invalid', msg: e.message, path: 'field' }; } this.push({ label: 'weapon.set ' + c.id + '.' + c.field, undo: () => WDEF.set(c.id, c.field, old), redo: () => WDEF.set(c.id, c.field, c.value) }); return { ok: true, msg: c.id + '.' + c.field + ' set' }; }
         case 'weapon.give': { const id = String(c.id || ''); if (!WDEF.get(id)) return { ok: false, code: 'weapon.unknown', msg: 'No weapon "' + id + '". Run {"cmd":"weapon.list"}.', path: 'id' }; if (c.actor && c.actor !== 'player') return { ok: false, code: 'weapon.actor', msg: 'Only the player can be given weapons for now (actor:"player").', path: 'actor' }; if (a.shooter.active) a.shooter.give(id); else if (a.lv.rt) a.guns.give(id); else return { ok: false, code: 'weapon.idle', msg: 'Start Play first (level.play).' }; return { ok: true, msg: 'Gave ' + id }; }
         case 'weapon.place': { if (!WDEF.get(String(c.id || ''))) return { ok: false, code: 'weapon.unknown', msg: 'No weapon "' + c.id + '". Run {"cmd":"weapon.list"}.', path: 'id' }; if (!Array.isArray(c.at) || c.at.length !== 3) return { ok: false, code: 'weapon.at', msg: 'at must be [x, y, z]', path: 'at' }; return this.createEntity({ prefab: 'pickup.weapon', position: c.at, parameters: { def: c.id }, tags: ['weapon'] }, 'weapon.place'); }
+        case 'breakable.hit': { const b = a.lv.rt && a.lv.rt.brk; if (!b) return { ok: false, msg: 'Start Play first (level.play) with at least one Breakable piece placed.' }; return b.hit(String(c.id || ''), Array.isArray(c.at) && c.at.length === 3 ? c.at.map(Number) : null, Array.isArray(c.dir) && c.dir.length === 3 ? c.dir.map(Number) : null, +c.power || 8); }
+        case 'breakable.state': { const b = a.lv.rt && a.lv.rt.brk; if (!b) return { ok: false, msg: 'Start Play first (level.play) with at least one Breakable piece placed.' }; return { ok: true, ...b.state() }; }
         case 'level.play': a.lv.play(); return { ok: true, msg: 'Playing' };
         case 'level.stop': a.lv.stop(); return { ok: true, msg: 'Stopped' };
         case 'level.new': return this.exec({ cmd: 'scene.new', preset: 'blank' });
         case 'level.sample': { const n = a.sampleLevel(); return { ok: true, msg: n + ' objects placed' }; }
         case 'project.list': case 'project.save': case 'project.open': case 'project.delete': case 'project.export': case 'project.exportPlayer': {
-          const P = a.projects, run = c.cmd === 'project.list' ? P.list() : c.cmd === 'project.save' ? P.save(c.name, c.id) : c.cmd === 'project.open' ? P.open(String(c.id || '')) : c.cmd === 'project.delete' ? P.remove(String(c.id || ''))
+          const P = a.projects, run = c.cmd === 'project.list' ? P.list() : c.cmd === 'project.save' ? P.save(c.name, c.id) : c.cmd === 'project.open' ? P.open(String(c.id || ''), { scene: c.scene ? String(c.scene) : undefined }) : c.cmd === 'project.delete' ? P.remove(String(c.id || ''))
             : c.cmd === 'project.export' ? P.exportZip(String(c.id || '')) : this.serialize().then(doc => P.exportPlayer({ name: c.name, scene: doc, download: c.download, returnHtml: c.returnHtml }));
           return run.catch(e => ({ ok: false, msg: String(e.message || e) })); }
         case 'level.save': return { ok: true, doc: a.lv.exportDoc(), msg: 'Level exported' };
-        case 'level.load': { const r = a.lv.importDoc(c.doc); if (!r.ok) return r; a.lv.end(); a.entities.clear(); const bad = [...r.probs]; for (const sp of r.specs) { try { a.entities.create(sp); } catch (e) { bad.push((sp.id || sp.prefab) + ': ' + e.message); } } this.hist = []; this.ptr = 0; this.emit('Level loaded'); a.ui.render(); if (a.mode === 'explore') a.lv.start(); return { ok: true, msg: a.entities.size + ' placed' + (bad.length ? ', ' + bad.length + ' skipped: ' + bad.slice(0, 3).join('; ') : ''), skipped: bad }; }
+        case 'level.load': { const r = a.lv.importDoc(c.doc); if (!r.ok) return r; a.lv.end(); a.entities.clear(); const bad = [...r.probs]; for (const sp of r.specs) { try { a.entities.create(sp); } catch (e) { bad.push((sp.id || sp.prefab) + ': ' + e.message); } } if (r.ground) { const g = this.exec({ cmd: 'ground.load', data: r.ground }); if (!g.ok) bad.push('ground: ' + g.msg); } this.hist = []; this.ptr = 0; this.emit('Level loaded'); a.ui.render(); if (a.mode === 'explore') a.lv.start(); return { ok: true, msg: a.entities.size + ' placed' + (bad.length ? ', ' + bad.length + ' skipped: ' + bad.slice(0, 3).join('; ') : ''), skipped: bad }; }
         case 'actor.spawn': {
           const kind = ['brawler', 'heavy', 'dummy'].includes(c.kind) ? c.kind : 'brawler'; if (a.combat.enemies().length >= LIMITS.fighters) return { ok: false, msg: 'Fighter limit reached (' + LIMITS.fighters + ')' };
           const x = num(c.x, 0, -120, 120), z = num(c.z, 0, -120, 120), yaw = num(c.yaw, Math.atan2(a.player.pos.x - x, a.player.pos.z - z), -7, 7); let ac = a.combat.add(kind, x, z, yaw);

@@ -529,6 +529,8 @@ dependencies = [
  "n0-scene",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]

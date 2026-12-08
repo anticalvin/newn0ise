@@ -2,6 +2,7 @@
    mesh(field, bounds, opts) -> {positions, indices, normals, uvs, mats, groups, stats}
    `field(x,y,z)` returns a signed distance (negative inside); `opts.matAt(x,y,z)` optionally returns a material index.
    bakeRecipe(recipe) compiles an SDF recipe and meshes it with the recipe's own resolution, bounds and crease angle. */
+import { rustCoreFor } from './rustmesh.js';
 import { normalize, compile, boundsOf, gradient, lipschitz, LIMITS, SdfError } from './eval.js';
 
 export class LimitError extends SdfError { constructor(limit, max, msg) { super(msg); this.limit = limit; this.max = max; } }
@@ -114,7 +115,13 @@ export function mesh(field, bounds, opts = {}) {
   };
   let P, tris;
   const chunks = res > 128 ? Math.ceil(res / 128) : 1;
-  if (chunks <= 1) ({ P, tris } = core(o, n, [0, 0, 0], null));
+  if (chunks <= 1) {
+    const cd = n.map(v => v + 1), samples = cd[0] * cd[1] * cd[2];
+    if (samples > LIMITS.samples) throw new LimitError('samples', LIMITS.samples, `This resolution needs ${samples.toLocaleString()} samples (limit ${LIMITS.samples.toLocaleString()}). Lower the resolution or the size.`);
+    /* opts.rustCore: the same core in WebAssembly (src/sdf/rustmesh.js). It returns null when it cannot (limit hit), and the JS core then runs and reports. */
+    const rc = opts.rustCore ? opts.rustCore(o, n, h, { lipschitz: Math.max(1, opts.lipschitz || 1), sharp: crease < 180 && opts.sharp !== false, refine, maxVertices: maxVerts }) : null;
+    if (rc) ({ P, tris } = rc); else ({ P, tris } = core(o, n, [0, 0, 0], null));
+  }
   else {
     /* a big bake is meshed in boxes that share a global lattice, so seams match exactly; vertices on the seams are welded afterwards */
     const step = n.map(v => Math.ceil((v + 1) / chunks)), Lp0 = Math.max(1, opts.lipschitz || 1), outP = [], outT = [], weld = new Map();
@@ -201,7 +208,7 @@ export function bakeRecipe(recipe, over = {}) {
   const cell = b ? Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / Math.max(LIMITS.minRes, Math.min(LIMITS.res, Math.floor(over.res || rec.res))) : 0, minShell = cell * 1.6;
   const fn = compile(rec, { minShell });
   if (!b) return { ...mesh(() => 1, [-1, -1, -1, 1, 1, 1], { res: LIMITS.minRes }), recipe: rec, empty: true };
-  const m = mesh(fn.dist, b, { res: over.res || rec.res, crease: over.crease != null ? over.crease : rec.crease, matAt: rec.tree && hasMaterials(rec.tree) ? fn.matAt : null, lipschitz: lipschitz(rec), maxVertices: over.maxVertices, refine: over.refine, sharp: over.sharp });
+  const m = mesh(fn.dist, b, { res: over.res || rec.res, crease: over.crease != null ? over.crease : rec.crease, matAt: rec.tree && hasMaterials(rec.tree) ? fn.matAt : null, lipschitz: lipschitz(rec), rustCore: over.rust === false ? null : rustCoreFor(fn, rec, minShell), maxVertices: over.maxVertices, refine: over.refine, sharp: over.sharp });
   m.stats.thickened = thinShells(rec.tree, minShell).map(t => ({ node: t.name, shell: t.shell, to: +minShell.toFixed(4) }));
   return { ...m, recipe: rec, bounds: b };
 }

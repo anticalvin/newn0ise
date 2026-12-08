@@ -52,6 +52,7 @@ try{const wx=await import('./core-smoke-world.mjs');extra=extra.concat(wx.tests|
 try{const lv=await import('./core-smoke-living.mjs');extra=extra.concat(lv.tests||[]);}catch(e){}
 try{const lv2=await import('./core-smoke-level.mjs');extra=extra.concat(lv2.tests||[]);}catch(e){}
 try{const fx=await import('./core-smoke-files.mjs');extra=extra.concat(fx.tests||[]);}catch(e){console.error('files tests failed to load:',e.message);}
+try{const sv=await import('./core-smoke-save.mjs');extra=extra.concat(sv.tests||[]);}catch(e){console.error('save tests failed to load:',e.message);}
 try{const ww=await import('./core-smoke-workspace.mjs');extra=extra.concat(ww.tests||[]);}catch(e){}
 try{const sx=await import('./core-smoke-studio.mjs');extra=extra.concat(sx.tests||[]);}catch(e){}
 try{const fl=await import('./core-smoke-firstlight.mjs');extra=extra.concat(fl.tests||[]);}catch(e){}
@@ -65,6 +66,10 @@ try{const vh=await import('./core-smoke-vehicles.mjs');extra=extra.concat(vh.tes
 try{const ah=await import('./core-smoke-afterhours.mjs');extra=extra.concat(ah.tests||[]);}catch(e){console.error('after hours tests failed to load:',e.message);}
 try{const hd=await import('./core-smoke-horde.mjs');extra=extra.concat(hd.tests||[]);}catch(e){console.error('horde tests failed to load:',e.message);}
 try{const en=await import('./core-smoke-engine.mjs');extra=extra.concat(en.tests||[]);}catch(e){console.error('engine tests failed to load:',e.message);}
+try{const mo=await import('./core-smoke-modules.mjs');extra=extra.concat(mo.tests||[]);}catch(e){console.error('module tests failed to load:',e.message);}
+try{const vx=await import('./core-smoke-voxel.mjs');extra=extra.concat(vx.tests||[]);}catch(e){console.error('voxel tests failed to load:',e.message);}
+try{const mm=await import('./core-smoke-mma.mjs');extra=extra.concat(mm.tests||[]);}catch(e){console.error('mma tests failed to load:',e.message);}
+try{const ec=await import('./core-smoke-encounters.mjs');extra=extra.concat(ec.tests||[]);}catch(e){console.error('encounter tests failed to load:',e.message);}
 for(const [n,u,b] of extra)T.push([n,u,b]);
 let fail=0;const base0={};
 for(const [name,url,body] of T){

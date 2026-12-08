@@ -2,11 +2,12 @@
 // Everything here degrades to the original JavaScript: if WebAssembly or the .wasm file is unavailable `rust.ok` stays false and
 // every caller keeps its JS path (terrain.js, nature.js). Hot data never crosses by value: kernels write into buffers that live in
 // WebAssembly memory and JS copies out of a typed-array view once.
-import init, { N0Engine } from '../../assets/engine/n0engine.js';
+import init, { N0Engine, N0Voxel, fracture_box } from '../../assets/engine/n0engine.js';
 
 export const PRESETS = ['coast', 'blank', 'city', 'desert', 'highlands'];
 export const rust = {
   ok: false, error: null, version: null, wasmBytes: 0, initMs: 0, eng: null, mem: null,
+  mod: null, view: null, viewCanvas: null, viewError: null, viewVer: { h: -1, p: -1, g: -1 }, viewStats: new Float64Array(4), vp: new Float32Array(16),
   gpu: null, gpuError: null, gpuCaps: null, gpuState: 'off',      // off | loading | ready | unavailable
   calls: 0,
   stats: new Float64Array(9),
@@ -43,6 +44,12 @@ export const rust = {
   /** Sparse height delta (same bytes the JS packer made). Returns null to ask for the JS path. */
   deltaEncode(h, base) { if (!this.ok) return null; try { return this.timed(() => this.eng.delta_encode(h, base)); } catch (e) { this.fail(e); return null; } },
   deltaApply(bytes, h) { if (!this.ok) return -1; try { return this.timed(() => this.eng.delta_apply(bytes, h)); } catch (e) { this.fail(e); return -1; } },
+  /** Studio: mesh to signed-distance grid (src/sdf/grid.js opts.rustGrid). Returns a fresh Float32Array or null to use the JS query. */
+  sdfGrid(positions, indices, { min, cell, dims, watertight, shell }) {
+    if (!this.ok) return null;
+    try { const total = this.timed(() => this.eng.sdf_grid(positions, indices, Float64Array.from(min), cell, Uint32Array.from(dims), !!watertight, shell)); return this.f32(this.eng.sdf_ptr(), total).slice(); }
+    catch (e) { this.fail(e); return null; }
+  },
   /** Thermal erosion on the CPU kernel, in place. */
   erodeCpu(h, iterations, talus) { if (!this.ok) return false; try { this.timed(() => this.eng.erode_cpu(h, iterations, talus)); return true; } catch (e) { this.fail(e); return false; } },
   /** Thermal erosion on the GPU (one upload, all iterations in one submission, one readback). Resolves to {ms, gpuMs} or null. */
@@ -51,13 +58,42 @@ export const rust = {
     try { const out = await this.gpu.erode(h, iterations, talus); h.set(out); return { ms: performance.now() - t, gpuMs: this.gpu.last_gpu_ms() }; }
     catch (e) { this.gpuError = String(e?.message || e); this.gpuState = 'unavailable'; return null; }
   },
+  /** Rust WebGPU scene view (terrain, sea, grass) in a corner canvas. Approximated: not the three.js look, no entities or sky. */
+  async startView() {
+    if (this.view) return true;
+    if (this.gpuState === 'off') await initGpu(); for (let i = 0; i < 80 && this.gpuState === 'loading'; i++) await new Promise(r => setTimeout(r, 100));
+    if (this.gpuState !== 'ready' || !this.mod.N0View) { this.viewError = this.gpuError || 'WebGPU module not ready'; return false; }
+    const c = document.createElement('canvas'); c.id = 'rustview'; c.setAttribute('aria-label', 'Rust WebGPU view');
+    c.style.cssText = 'position:fixed;right:8px;bottom:8px;width:44vw;max-width:520px;z-index:8;pointer-events:none;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.25)';
+    this.sizeCanvas(c); document.body.appendChild(c);
+    try { this.view = await this.mod.N0View.create(c); this.viewCanvas = c; this.viewVer = { h: -1, p: -1, g: -1 }; this.viewError = null; return true; }
+    catch (e) { c.remove(); this.viewError = String(e?.message || e); return false; }
+  },
+  sizeCanvas(c) { const w = Math.min(innerWidth * 0.44, 520), dpr = Math.min(devicePixelRatio || 1, 2); c.style.aspectRatio = innerWidth + ' / ' + innerHeight; c.width = Math.max(2, Math.round(w * dpr)); c.height = Math.max(2, Math.round(w * dpr * innerHeight / innerWidth)); },
+  stopView() { if (!this.view) return; this.viewCanvas.remove(); try { this.view.free(); } catch (_) { /* ignore */ } this.view = this.viewCanvas = null; },
+  /** One call per frame while the view is on: uploads only what changed, then one render call with the camera matrix. */
+  drawView(camera, terrain, grass, waterLevel, time) {
+    const v = this.view; if (!v) return;
+    try {
+      const c = this.viewCanvas, w = Math.min(innerWidth * 0.44, 520), dpr = Math.min(devicePixelRatio || 1, 2), W = Math.max(2, Math.round(w * dpr)), H = Math.max(2, Math.round(w * dpr * innerHeight / innerWidth));
+      if (c.width !== W || c.height !== H) { this.sizeCanvas(c); v.resize(c.width, c.height); }
+      const ver = this.viewVer;
+      if (ver.h !== terrain.hTex.version) { v.upload_heights(terrain.h); ver.h = terrain.hTex.version; }
+      if (ver.p !== terrain.pTex.version) { v.upload_paint(terrain.paint); ver.p = terrain.pTex.version; }
+      const gm = grass.mesh.instanceMatrix; if (ver.g !== gm.version + ':' + grass.mesh.count) { v.upload_grass(gm.array, grass.mesh.instanceColor.array, grass.mesh.count); ver.g = gm.version + ':' + grass.mesh.count; }
+      const a = camera.projectionMatrix.elements, b = camera.matrixWorldInverse.elements, o = this.vp;   // vp = projection * view, column-major
+      for (let col = 0; col < 4; col++) for (let row = 0; row < 4; row++) o[col * 4 + row] = a[row] * b[col * 4] + a[4 + row] * b[col * 4 + 1] + a[8 + row] * b[col * 4 + 2] + a[12 + row] * b[col * 4 + 3];
+      const p = camera.position; v.render(o, p.x, p.y, p.z, time, waterLevel);
+    } catch (e) { this.viewError = String(e?.message || e); this.stopView(); }
+  },
+  viewInfo() { if (!this.view) return { on: false, error: this.viewError }; this.view.stats_into(this.viewStats); const s = this.viewStats; return { on: true, adapter: this.view.adapter(), drawCalls: s[0], triangles: s[1], gpuMs: s[2] < 0 ? null : +s[2].toFixed(3), frames: s[3] }; },
   fail(e) { this.error = String(e?.message || e); console.warn('[n0 engine]', this.error); try { this.eng.clear_error(); } catch (_) { /* ignore */ } },
   info() {
-    return { rust: this.ok, version: this.version, wasmKB: Math.round(this.wasmBytes / 1024), error: this.error, gpu: this.gpuState, gpuError: this.gpuError, gpuAdapter: this.gpuCaps ? (this.gpuCaps.name.trim() || 'adapter') + ' (' + this.gpuCaps.backend + ')' : null, initMs: +this.initMs.toFixed(1), wasmMemKB: this.mem ? this.mem.buffer.byteLength >> 10 : 0, ...(this.summary() || {}) };
+    return { rust: this.ok, version: this.version, wasmKB: Math.round(this.wasmBytes / 1024), error: this.error, gpu: this.gpuState, gpuError: this.gpuError, gpuAdapter: this.gpuCaps ? (this.gpuCaps.name.trim() || 'adapter') + ' (' + this.gpuCaps.backend + ')' : null, initMs: +this.initMs.toFixed(1), wasmMemKB: this.mem ? this.mem.buffer.byteLength >> 10 : 0, view: this.viewInfo(), ...(this.summary() || {}) };
   },
 };
 
-const base = new URL('./engine/', import.meta.url);
+const base = new URL('./engine/', import.meta.url); rust.engineURL = base;
 /** Load and instantiate the CPU module. Never throws: failure leaves `rust.ok` false. */
 export async function initRust() {
   if (rust.ok) return rust;
@@ -68,7 +104,7 @@ export async function initRust() {
     if (!res.ok) throw new Error('engine wasm ' + res.status);
     const buf = await res.arrayBuffer(); rust.wasmBytes = buf.byteLength;
     const out = await init({ module_or_path: buf });
-    rust.mem = out.memory; rust.eng = new N0Engine(); rust.version = N0Engine.version(); rust.ok = true; rust.initMs = performance.now() - t0;
+    rust.mem = out.memory; rust.Voxel = N0Voxel; rust.fractureBox = fracture_box; rust.eng = new N0Engine(); rust.version = N0Engine.version(); rust.ok = true; rust.initMs = performance.now() - t0;
   } catch (e) { rust.error = String(e?.message || e); }
   return rust;
 }
@@ -78,7 +114,7 @@ export async function initGpu() {
   if (typeof navigator === 'undefined' || !navigator.gpu || new URLSearchParams(location.search).get('gpu') === '0') { rust.gpuState = 'unavailable'; rust.gpuError = 'WebGPU not available'; return null; }
   rust.gpuState = 'loading';
   try {
-    const mod = await import(/* @vite-ignore */ new URL('gpu/n0engine_gpu.js', base).href);
+    const mod = await import(/* @vite-ignore */ new URL('gpu/n0engine_gpu.js', base).href); rust.mod = mod;
     await mod.default({ module_or_path: new URL('gpu/n0engine_gpu_bg.wasm', base) });
     rust.gpu = await mod.N0Gpu.create(); rust.gpuCaps = JSON.parse(rust.gpu.caps_json()); rust.gpuState = 'ready';
   } catch (e) { rust.gpuState = 'unavailable'; rust.gpuError = String(e?.message || e); }

@@ -4,7 +4,7 @@
 // Takes .glb, .gltf with its textures, .vrm or a .zip of those (modelfiles.js); multi-file sets are packed into one GLB so textures travel with the asset. Colliders come from the real geometry (meshcol.js),
 // never a bounding box unless collider:"bbox" is asked for. Scale is checked against real-world sizes (scalekit.js). Honest limits: no auto thumbnail, no Draco or KTX2 (no decoder offline), 32 MB hard cap (warning above 8 MB).
 import * as THREE from 'three';
-import { kvPut, kvGet, kvDel, kvKeys } from './projectstore.js';
+import { kvPut, kvGet, kvDel, kvKeys, hashBytes } from './projectstore.js';
 import { loadFiles, toFiles, tidy, stats } from './modelfiles.js';
 import { vrmNames } from './rigimport.js';
 import { kindOf, check, guessUnit, KINDS } from './scalekit.js';
@@ -28,6 +28,17 @@ export function createImporter(app) {
   I.add = (meta, bytes) => { app.assets.register({ ...meta, url: url(bytes) }); I.items.set(meta.id, { meta, bytes }); };
   // an asset that arrives inside a .n0project: keep it (and its licence record) unless one with that id exists
   I.adopt = async (meta, bytes) => { if (app.assets.has(meta.id)) return false; I.add(meta, bytes); await kvPut('asset:' + meta.id, { meta, bytes }).catch(() => {}); return true; };
+  // like adopt, but never loses bytes: if the id is taken by DIFFERENT bytes, the archive's model gets a new id (id-<hash>) and the caller remaps its references. Returns {id, remapped}.
+  const hashOf = async x => x.hash || (x.hash = await hashBytes(x.bytes));
+  I.adoptSafe = async (meta, bytes) => {
+    const h = await hashBytes(bytes), have = I.items.get(meta.id);
+    if (!app.assets.has(meta.id)) { I.add(meta, bytes); I.items.get(meta.id).hash = h; await kvPut('asset:' + meta.id, { meta, bytes }).catch(() => {}); return { id: meta.id, remapped: false }; }
+    if (have && await hashOf(have) === h) return { id: meta.id, remapped: false };
+    let id = (meta.id + '-' + h.slice(0, 8)).slice(0, 41), n = 1; for (;;) { const e = I.items.get(id); if (!app.assets.has(id)) break; if (e && await hashOf(e) === h) return { id, remapped: true }; id = (meta.id.slice(0, 30) + '-' + h.slice(0, 8) + '-' + (++n)).slice(0, 41); }
+    const m2 = { ...meta, id, name: meta.name }; I.add(m2, bytes); I.items.get(id).hash = h; await kvPut('asset:' + id, { meta: m2, bytes }).catch(() => {}); return { id, remapped: true, was: meta.id };
+  };
+  // an imported model's content hash (cached)
+  I.hash = async id => { const x = I.items.get(id); return x ? hashOf(x) : null; };
   I.list = () => [...I.items.values()].map(x => x.meta);
   I.remove = async id => { if (!I.items.has(id)) return false; app.assets.items.delete(id); app.assets.cache.delete(id); I.items.delete(id); await kvDel('asset:' + id).catch(() => {}); return true; };
   // file/object for the Export player and .n0project: [{meta, bytes}]
