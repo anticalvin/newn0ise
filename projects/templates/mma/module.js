@@ -7,5 +7,6 @@ export default defineModule({
   setup: (engine, app) => createMmaHost(app),
   start: (host, route, opts) => host.start(opts || {}),
   exec: (host, c) => host.exec(c),
+  tick: (host, dt) => host.tickTown(dt),
   frame: { phase: 'pre', run: (host, dt) => { host.update(dt); return true; } },
 });
