@@ -6,6 +6,7 @@ import { RegionFrame, zoneOf, fromLatLon, toLatLon } from './georef.js';
 import { HeightField, landMask, terrainGeometry, landColor, lodStride } from './terrain.js';
 import { GeoOcean } from './ocean.js';
 import { RoadGraph, carveRoads, roadGeometries, toGeometry, laneInfo, CLASSES } from './roads.js';
+import { SurfaceMap, roadWidth } from './surface.js';
 import { buildGeometry, tileMaterial, fadeIn, BuildingIndex, streetProps, truthOf } from './buildings.js';
 import { Sim } from './sim.js';
 import { Walker, Car } from './vehicle.js';
@@ -23,6 +24,7 @@ export const COMMANDS = {
   'world.region.describe': '{} → region, coverage, loaded tiles, counts, data sources and attribution.',
   'world.region.load': '{tiles?:[[tx,tz]...], radius?:100..3000} → prefetch tile data (no meshes). Max 40 tiles.',
   'world.region.generate': '{region, bbox:[s,w,n,e]} → regions are generated offline (tools/world/import.py); returns the exact command.',
+  'world.surface.inspect': '{x,z} (region metres, default the player) → what is on the ground there: road, pavement, path, building, green, water, beach or none; and whether a plant may grow.',
   'world.road.inspect': '{x,z} or {id} → class, name, lanes (mapped or inferred), speed, oneway, surface, bridge, edits.',
   'world.road.edit': '{id, patch:{closed?, speed?:2..45 m/s, name?}, dryRun?} → player-authored override stored apart from the OSM data. One undo step.',
   'world.building.inspect': '{x,z} or {id} → footprint, height and where it came from (tag, levels or inferred), roof, LOD state, interactive.',
@@ -39,7 +41,7 @@ export class GeoWorld {
   get active() { return !!(this.a.session && this.a.session.has('geo')); }   // the session owns it (enter/leave 'geo')
   constructor(app) {
     this.a = app; this.loading = false; this.ready = false; this.provider = new DataProvider(); this.group = new THREE.Group(); this.group.name = 'geo'; this.group.visible = false; app.scene.add(this.group);
-    this.mode = 'play'; this.god = null; this.boost = 1; this.graph = new RoadGraph(); this.bi = new BuildingIndex(); this.sim = new Sim(this.graph); this.group.add(this.sim.group);
+    this.mode = 'play'; this.god = null; this.boost = 1; this.graph = new RoadGraph(); this.surface = new SurfaceMap(1000); this.surfaceOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('surface') !== '0';  /* ?surface=0 turns the shared surface rules off (A/B frames only) */ this.bi = new BuildingIndex(); this.sim = new Sim(this.graph); this.group.add(this.sim.group);
     this.walker = new Walker(); this.car = new Car(); this.group.add(this.car.root); this.driving = false; this.wilds = new Wilds(this);
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeState = null; this.coarse = new Map();
@@ -249,7 +251,7 @@ export class GeoWorld {
     this.provider.tile(this.regionKey, t.key, rec.abort.signal).then(data => { if (!data || this.tiles.get(t.key) !== rec) return; this.initTile(rec, data); }).catch(e => { if (this.tiles.get(t.key) === rec) { this.tiles.delete(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); } });
   }
   initTile(t, data) {
-    t.data = data; t.hf = new HeightField(data); carveRoads(t.hf, data); t.mask = landMask(data); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
+    t.data = data; t.hf = new HeightField(data); carveRoads(t.hf, data); t.mask = landMask(data); this.surface.T = this.T; this.surface.addTile(t.key, data, t.ox, t.oz); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz); this.bi.addTile(t.key, data, t.ox, t.oz);
     t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU }); t.mRoad = tileMaterial({ polygonOffset: 2, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85 }); t.mats = [t.mTerrain, t.mRoad, t.mBld];
@@ -285,7 +287,7 @@ export class GeoWorld {
     if (next === cur && !force) return;
     t.lod = next; this.stats.lodSwaps++;
     const stride = lodStride(t.data.grid, next === 'near' ? 1 : next === 'mid' ? 3 : 8);
-    if (!t.terr[stride]) t.terr[stride] = terrainGeometry(t.hf, t.mask, stride);
+    if (!t.terr[stride]) t.terr[stride] = terrainGeometry(t.hf, t.mask, stride, this.surfaceOn ? (x, z, q) => this.surface.pavedNear(t.key, x, z, q) : null);
     if (!t.terrain) { t.terrain = new THREE.Mesh(t.terr[stride], t.mTerrain); t.terrain.receiveShadow = true; t.group.add(t.terrain); t.meshes.push(t.terrain); } else t.terrain.geometry = t.terr[stride];
     t.mBld.userData.u.uDetail.value = next === 'near' ? 1 : 0;
     for (const m of t.meshes) if (m.userData.kind === 'road-minor') m.visible = next !== 'far';
@@ -297,7 +299,8 @@ export class GeoWorld {
     if (next === 'near' && !t.props) this.addProps(t); else if (next !== 'near' && t.props) this.dropProps(t);
   }
   addProps(t) {
-    const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), p = streetProps(t.data, H, r => !!CLASSES[r.c] && CLASSES[r.c].car && r.c !== 'service' && r.c !== 'track');
+    const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), p = streetProps(t.data, H, r => !!CLASSES[r.c] && CLASSES[r.c].car && r.c !== 'service' && r.c !== 'track', this.surfaceOn ? (x, z, rad) => this.surface.vegetationOk(t.ox + x, t.oz + z, rad) : null);
+    t.propTrees = p.trees;
     const g = new THREE.Group(); t.props = g; t.group.add(g);
     if (p.lamps.length) { const geo = lampGeo(), m = new THREE.InstancedMesh(geo, lampMat, p.lamps.length), M = new THREE.Matrix4(); p.lamps.forEach(([x, y, z], i) => m.setMatrixAt(i, M.makeTranslation(x, y, z))); m.castShadow = true; g.add(m); }
     if (p.trees.length) { const geo = treeGeo(), m = new THREE.InstancedMesh(geo, treeMat, p.trees.length), M = new THREE.Matrix4(), s = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3(); p.trees.forEach(([x, y, z, k], i) => { m.setMatrixAt(i, M.compose(pp.set(x, y, z), q, s.set(k, k, k))); }); m.castShadow = true; g.add(m); }
@@ -307,7 +310,7 @@ export class GeoWorld {
   unloadTile(k) {
     const t = this.tiles.get(k); if (!t) return; this.tiles.delete(k);
     if (t.abort && t.state === 'loading') { t.abort.abort(); return; }
-    this.graph.removeTile(k); this.bi.removeTile(k); this.dropProps(t);
+    this.graph.removeTile(k); this.surface.removeTile(k); this.bi.removeTile(k); this.dropProps(t);
     if (t.group) { this.group.remove(t.group); for (const m of t.meshes) m.geometry && m.geometry.dispose(); Object.values(t.terr).forEach(g => g.dispose()); t.mats.forEach(m => m.dispose()); }
     this.stats.unloaded++;
   }
@@ -570,11 +573,12 @@ export class GeoWorld {
         list = list.filter(k => this.region.tiles[k]).slice(0, 40); list.forEach(k => this.provider.tile(this.regionKey, k)); return { ok: true, msg: list.length + ' tiles queued', tiles: list };
       }
       case 'world.region.generate': return bad('world.generate.offline', 'Regions are built offline from the OSM extract. Add the bbox to REGIONS in tools/world/import.py, then run: python3 tools/world/import.py --pbf south-africa-latest.osm.pbf --out data/world/za --region <key>', 'bbox');
+      case 'world.surface.inspect': { const p = find(), cls = this.surface.nameAt(p.x, p.z); return { ok: true, x: +p.x.toFixed(1), z: +p.z.toFixed(1), surface: cls, loaded: !!this.surface.tileFor(p.x, p.z), vegetationAllowed: this.surface.vegetationOk(p.x, p.z, 0.5), around: Object.fromEntries([[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => [dx + ',' + dz, this.surface.nameAt(p.x + dx * 4, p.z + dz * 4)])), note: 'Derived from the same road, building and area records as the meshes (2 m cells). Not saved.' }; }
       case 'world.road.inspect': {
         let e, r; if (c.id != null) { for (const list of this.graph.byTile.values()) { e = list.find(q => q.way === +c.id); if (e) break; } if (!e) return bad('world.road.unknown', `Road ${c.id} is not loaded. Go near it first.`, 'id'); r = { edge: e, d: 0 }; }
         else { const p = find(); r = this.graph.nearest(p.x, p.z, num(c.radius, 5, 200, 60)); if (!r) return bad('world.road.none', 'No road within that radius.'); }
         const rr = r.edge.r, info = laneInfo(rr), ed = this.edits.roads[rr.id] || null;
-        return { ok: true, road: { id: rr.id, osm: 'way/' + rr.id, class: rr.c, name: rr.name || null, ref: rr.ref || null, ...info, surface: rr.surface || null, bridge: !!(rr.bridge && rr.bridge !== 'no'), tunnel: !!rr.tunnel, width: CLASSES[rr.c].w, widthSource: 'inferred from class', distance: +r.d.toFixed(1), closed: this.graph.closed.has(rr.id), edit: ed, provenance: { source: 'OpenStreetMap', tags: ['highway', 'name', 'oneway', 'lanes', 'maxspeed', 'surface'].filter(k => rr[k] != null) } } };
+        return { ok: true, road: { id: rr.id, osm: 'way/' + rr.id, class: rr.c, name: rr.name || null, ref: rr.ref || null, ...info, surface: rr.surface || null, bridge: !!(rr.bridge && rr.bridge !== 'no'), tunnel: !!rr.tunnel, width: roadWidth(rr), widthSource: 'inferred from class and lanes', distance: +r.d.toFixed(1), closed: this.graph.closed.has(rr.id), edit: ed, provenance: { source: 'OpenStreetMap', tags: ['highway', 'name', 'oneway', 'lanes', 'maxspeed', 'surface'].filter(k => rr[k] != null) } } };
       }
       case 'world.road.edit': {
         const id = +c.id; if (!Number.isFinite(id)) return bad('world.road.id', 'Pass the OSM way id as "id" (from world.road.inspect).', 'id');

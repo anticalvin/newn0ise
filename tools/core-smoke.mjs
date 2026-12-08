@@ -90,6 +90,17 @@ if(process.argv.includes('--shots')){
   shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(root,'ui-shots','core-store-inside.png'),Buffer.from(shot.data,'base64'));
   console.log('  shots written to ui-shots/core-store-*.png');
 }
+if(process.argv.includes('--shots-surface')){
+  const wsx=await import('./core-smoke-world.mjs');await mkdir(join(root,'docs','city'),{recursive:true});
+  for(const [nm,q] of [['before','&surface=0'],['after','']]){
+    for(const [vp,w,h,mob] of [['phone',390,844,true],['desktop',1280,800,false]]){
+      await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:mob});
+      await open('/core.html?start=world'+q);const m=await ev('('+wsx.SURFACE_FRAME+')()');
+      const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(root,'docs','city','surface-'+nm+'-'+vp+'.png'),Buffer.from(shot.data,'base64'));
+      console.log('  surface frame',nm,vp,JSON.stringify(m));
+    }
+  }
+}
 if(process.argv.includes('--shots-models')){
   await mkdir(join(root,'ui-shots'),{recursive:true});
   for(const [nm,w,h,mob] of [['desktop',1280,800,false],['mobile',390,844,true]]){
