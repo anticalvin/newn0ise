@@ -365,7 +365,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  rust.frame(now - last);   // one engine call per frame: frame-time ring and fixed-step clock
+  app.frameId = now; rust.frame(now - last);   // one engine call per frame: frame-time ring and fixed-step clock
   const dt = Math.min(0.05, (now - last) / 1000); last = now; shared.uTime.value += dt;
   if (app.bench) app.bench.drive(dt, camera);   // ?bench=1: fixed flythrough + measurement (bench.js); runs before any module takes the frame
   // adaptive pixel ratio: drop resolution when the frame rate sags, climb back when there is headroom
@@ -417,6 +417,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 { const bq = new URLSearchParams(location.search).get('bench'); if (bq) import('./bench.js').then(m => { app.bench = new m.Bench(app, rust, { seconds: +bq > 1 ? +bq : 20 }); }); }
+{ const rs = (new URLSearchParams(location.search).get('rs') || '').split(','); if (rs.includes('render')) initGpu().then(() => import('./rsrender.js')).then(m => m.RsRender.start(app, rust)).then(r => { app.rs = r; }).catch(e => { app.rsError = String(e?.message || e); console.warn('rs=render unavailable, staying on three.js:', app.rsError); }); }
 initGpu();   // WebGPU module loads in the background; erosion falls back to the CPU kernel until it is ready
 window.n0 = { rust, mods: { THREE, GLTFExporter, GLTFLoader }, app, core, geo: app.geo, telemetry: () => tele.read(), run: l => core.run(l), exec: c => core.exec(c), get fps() { return app.fps; }, get pr() { return app.pr; } };
 mountWorkspace(window.n0);

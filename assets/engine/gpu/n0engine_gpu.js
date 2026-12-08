@@ -447,6 +447,147 @@ export class N0Engine {
 if (Symbol.dispose) N0Engine.prototype[Symbol.dispose] = N0Engine.prototype.free;
 
 /**
+ * The full-scene Rust renderer (Phase 2). The host mirrors its scene into the mesh arena once per mesh and sends
+ * instances, draws and lights once per frame; `render` draws everything.
+ */
+export class N0Frame {
+    static __wrap(ptr) {
+        const obj = Object.create(N0Frame.prototype);
+        obj.__wbg_ptr = ptr;
+        N0FrameFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        N0FrameFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_n0frame_free(ptr, 0);
+    }
+    /**
+     * @returns {string}
+     */
+    adapter() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.n0frame_adapter(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @param {HTMLCanvasElement} canvas
+     * @returns {Promise<N0Frame>}
+     */
+    static create(canvas) {
+        const ret = wasm.n0frame_create(canvas);
+        return ret;
+    }
+    /**
+     * @param {Float32Array | number[]} verts
+     * @param {Uint32Array | number[]} idx
+     * @returns {number}
+     */
+    mesh_add(verts, idx) {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passArrayF32ToWasm0(verts, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArray32ToWasm0(idx, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+            throw e;
+        }
+        const ret = wasm.n0frame_mesh_add(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * @param {number} id
+     */
+    mesh_free(id) {
+        wasm.n0frame_mesh_free(this.__wbg_ptr, id);
+    }
+    /**
+     * @param {number} id
+     * @param {Float32Array | number[]} verts
+     */
+    mesh_update(id, verts) {
+        const val2 = +id;
+        const ptr0 = passArrayF32ToWasm0(verts, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.n0frame_mesh_update(this.__wbg_ptr, val2, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * @param {Float32Array | number[]} params
+     */
+    render(params) {
+        const ptr0 = passArrayF32ToWasm0(params, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.n0frame_render(this.__wbg_ptr, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * @param {number} w
+     * @param {number} h
+     */
+    resize(w, h) {
+        wasm.n0frame_resize(this.__wbg_ptr, w, h);
+    }
+    /**
+     * @param {Float32Array | number[]} inst
+     * @param {Uint32Array | number[]} draws
+     * @param {Float32Array | number[]} lights
+     */
+    set_frame(inst, draws, lights) {
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passArrayF32ToWasm0(inst, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArray32ToWasm0(draws, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passArrayF32ToWasm0(lights, wasm.__wbindgen_malloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+            throw e;
+        }
+        const ret = wasm.n0frame_set_frame(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * [draw calls, triangles, gpu ms (-1 until measured), frames, meshes, vertices, instances, lights]
+     * @param {Float64Array} out
+     */
+    stats_into(out) {
+        var ptr0 = passArrayF64ToWasm0(out, wasm.__wbindgen_malloc);
+        var len0 = WASM_VECTOR_LEN;
+        wasm.n0frame_stats_into(this.__wbg_ptr, ptr0, len0, out);
+    }
+}
+if (Symbol.dispose) N0Frame.prototype[Symbol.dispose] = N0Frame.prototype.free;
+
+/**
  * WebGPU device plus the kernels built on it. Created once; every `erode` reuses the pipeline.
  */
 export class N0Gpu {
@@ -1242,6 +1383,10 @@ function __wbg_get_imports() {
             const ret = arg0.minUniformBufferOffsetAlignment;
             return ret;
         },
+        __wbg_n0frame_new: function(arg0) {
+            const ret = N0Frame.__wrap(arg0);
+            return ret;
+        },
         __wbg_n0gpu_new: function(arg0) {
             const ret = N0Gpu.__wrap(arg0);
             return ret;
@@ -1933,12 +2078,12 @@ function __wbg_get_imports() {
             arg0.writeTexture(arg1, arg2, arg3, arg4);
         }, arguments); },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 51, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 56, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_3373a8475b961c86___convert__closures_____invoke___wasm_bindgen_3373a8475b961c86___JsValue______true_);
             return ret;
         },
         __wbindgen_generic_0000000000000002: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 83, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 88, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_3373a8475b961c86___convert__closures_____invoke___wasm_bindgen_3373a8475b961c86___JsValue__core_6a51abefd5362b2___result__Result_____wasm_bindgen_3373a8475b961c86___JsError___true_);
             return ret;
         },
@@ -2074,6 +2219,9 @@ const __wbindgen_enum_GpuVertexStepMode = ["vertex", "instance"];
 const N0EngineFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_n0engine_free(ptr, 1));
+const N0FrameFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_n0frame_free(ptr, 1));
 const N0GpuFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_n0gpu_free(ptr, 1));

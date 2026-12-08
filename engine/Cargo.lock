@@ -501,6 +501,7 @@ name = "n0-render"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "glam",
  "n0-scene",
  "pollster",
  "serde",

@@ -12,6 +12,7 @@ prefabs/ levelkit.js buildkit.js   prefab packs (build kit, level kit, props)
 phys.js dynents.js simlite.js      Rapier world, entity-to-body bridge, fallback physics (to be removed, Phase 0 follow-up)
 actor.js character.js combat.js interact.js rules.js grab.js guns.js weapons.js vehicle.js   living-world gameplay
 rng.js             seeded named random streams (reseed from the world seed; snapshot/restore for saves and replays)
+rsrender.js        ?rs=render: mirrors three's scene into the Rust renderer (n0-render::frame) once per frame; three stays the fallback
 bench.js           ?bench=1 fixed flythrough + frame/GPU/memory numbers (tools/bench.mjs writes docs/bench/)
 camera.js input.js fx.js hud.js tune.js lab.js                          presentation and tuning
 editor3d.js ui.js  editor, panels, start sheet and workspace shell (workspace-ui.js was folded into ui.js)
@@ -36,7 +37,7 @@ engine/crates/n0-math     Mulberry32 + gradient noise (bit-compatible with util.
               n0-scene    terrain generation / paint / queries / thermal erosion, grass scatter, entity transform store (SoA, hierarchy, frustum cull, JSON)
               n0-engine   Clock (fixed step), FrameStats (p50/p95/p99 ring), batched command + event buffers, errors, the Engine that owns the reusable buffers
               (n0-scene also holds voxel.rs, the sparse SDF world: see WORLD_VOXEL.md)
-              n0-render   wgpu: device init, capability report, WGSL thermal-erosion compute (ping-pong, one submit, one readback), View (terrain + sea + grass on a canvas)
+              n0-render   wgpu: frame.rs, the full-scene renderer (sky LUT, shadows, PBR, wet surfaces, fog, water, bloom, auto exposure, ACES); device init, capability report, WGSL thermal-erosion compute (ping-pong, one submit, one readback), View (terrain + sea + grass on a canvas)
               n0-wasm     wasm-bindgen facade: N0Engine (CPU module) and N0Gpu (gpu feature)
 src/core/rustcore.js      loader and typed-array bridge; `rust.ok` false means every caller keeps its JS path
 ```

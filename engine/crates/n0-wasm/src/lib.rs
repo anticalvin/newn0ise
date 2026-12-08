@@ -488,5 +488,65 @@ mod gpu_api {
             }
         }
     }
+    /// The full-scene Rust renderer (Phase 2). The host mirrors its scene into the mesh arena once per mesh and sends
+    /// instances, draws and lights once per frame; `render` draws everything.
+    #[wasm_bindgen]
+    pub struct N0Frame {
+        r: n0_render::Renderer,
+    }
+    #[wasm_bindgen]
+    impl N0Frame {
+        pub async fn create(canvas: web_sys::HtmlCanvasElement) -> Result<N0Frame, JsError> {
+            let (w, h) = (canvas.width(), canvas.height());
+            let r = n0_render::Renderer::new(wgpu::SurfaceTarget::Canvas(canvas), w, h)
+                .await
+                .map_err(|e| JsError::new(&e))?;
+            Ok(N0Frame { r })
+        }
+        pub fn adapter(&self) -> String {
+            self.r.adapter_info.clone()
+        }
+        pub fn resize(&mut self, w: u32, h: u32) {
+            self.r.resize(w, h)
+        }
+        pub fn mesh_add(&mut self, verts: &[f32], idx: &[u32]) -> Result<u32, JsError> {
+            self.r.mesh_add(verts, idx).map_err(|e| JsError::new(&e))
+        }
+        pub fn mesh_update(&mut self, id: u32, verts: &[f32]) -> Result<(), JsError> {
+            self.r.mesh_update(id, verts).map_err(|e| JsError::new(&e))
+        }
+        pub fn mesh_free(&mut self, id: u32) {
+            self.r.mesh_free(id)
+        }
+        pub fn set_frame(
+            &mut self,
+            inst: &[f32],
+            draws: &[u32],
+            lights: &[f32],
+        ) -> Result<(), JsError> {
+            self.r
+                .set_frame(inst, draws, lights)
+                .map_err(|e| JsError::new(&e))
+        }
+        pub fn render(&mut self, params: &[f32]) -> Result<(), JsError> {
+            self.r.render(params).map_err(|e| JsError::new(&e))
+        }
+        /// [draw calls, triangles, gpu ms (-1 until measured), frames, meshes, vertices, instances, lights]
+        pub fn stats_into(&self, out: &mut [f64]) {
+            let s = self.r.stats();
+            for (o, x) in out.iter_mut().zip([
+                s.draw_calls as f64,
+                s.triangles as f64,
+                s.gpu_ms,
+                s.frames as f64,
+                s.meshes as f64,
+                s.vertices as f64,
+                s.instances as f64,
+                s.lights as f64,
+            ]) {
+                *o = x;
+            }
+        }
+    }
     thread_local! { static LAST_GPU_MS: std::cell::Cell<f64> = const { std::cell::Cell::new(-1.0) }; }
 }

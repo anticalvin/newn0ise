@@ -2,10 +2,12 @@
 //! Compute is used where the work is massively parallel and the result is consumed once (thermal erosion of the 257x257
 //! heightfield: one upload, all iterations in one submission, one readback). Rendering stays on three.js until Phase 2.
 mod caps;
+pub mod frame;
 mod readback;
 pub mod thermal;
 pub mod view;
 pub use caps::Capabilities;
+pub use frame::Renderer;
 use std::sync::Arc;
 pub use view::View;
 
