@@ -95,7 +95,7 @@ await a.start('lab');await wait(300);n0.exec({cmd:'scatter.add',center:[5,5],cou
 if(a.water.mesh.visible)return 'water visible in arena';await a.start('island');await wait(300);if(!a.water.mesh.visible)return 'water not restored after the lab';if(a.core.noSave)return 'noSave stuck';return true}`);
 
 t('living: first person shooter still runs with the actor player','/core.html?start=island',`async()=>{${H}
-a.hold=false;await a.shooter.enter({});await wait(600);if(!a.shooter.active)return 'shooter did not start';a.input.keys.add('w');await wait(5000);a.input.keys.delete('w');const moved=Math.hypot(P.pos.x,P.pos.z);a.shooter.exit();await wait(300);
+a.hold=false;await a.shooter.enter({equip:"pistol"});await wait(600);if(!a.shooter.active)return 'shooter did not start';a.input.keys.add('w');await wait(5000);a.input.keys.delete('w');const moved=Math.hypot(P.pos.x,P.pos.z);a.shooter.exit();await wait(300);
 if(!(moved>0.15))return 'player did not move in first person: '+moved;if(!a.character.root.visible)return 'character hidden after leaving first person';return true}`);
 
 t('physics: the test page opens the model yard and every model rests on the ground','/physics.html',`async()=>{${H}
@@ -113,7 +113,7 @@ a.core.exec({cmd:'scene.new',preset:'blank'});if(a.dyn.count)return 'bodies left
 await wait(200);step(30);if(!a.dyn.live.has(id))return 'not physical after load';const r2=a.core.exec({cmd:'entity.physics',id,mode:'static'});if(!r2.ok||a.dyn.live.has(id))return 'could not fix it again';return true}`);
 
 t('physics: shooting while aiming down sights (right button held, then left)','/core.html?start=island',`async()=>{${H}
-a.hold=false;await a.shooter.enter({});await wait(600);const S=a.shooter,cv=a.canvas;
+a.hold=false;await a.shooter.enter({equip:"pistol"});await wait(600);const S=a.shooter,cv=a.canvas;
 const ev=(type,buttons,button)=>window.dispatchEvent(new PointerEvent(type,{pointerType:'mouse',buttons,button,bubbles:true,cancelable:true}));
 S.locked=true;Object.defineProperty(document,'pointerLockElement',{get:()=>cv,configurable:true});
 ev('pointermove',2,-1);await wait(100);if(!S.adsHold)return 'right button did not aim';
