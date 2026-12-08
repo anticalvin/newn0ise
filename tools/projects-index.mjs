@@ -23,7 +23,8 @@ SEEDS.push(['horde-tps', 'Horde: third person', 'third-person', 'horde-tps', 're
 SEEDS.push(['platformer', 'Platformer', 'platformer', 'platformer', 'ready', ['physics'], 'Engine template: side-on platforming, run, jump, coins and a flag. One file on the Module API.']);
 SEEDS.push(['topdown', 'Top-down arena', 'top-down', 'topdown', 'ready', ['combat'], 'Engine template: top-down arena, move and fire at waves of chasers. One file on the Module API.']);
 SEEDS.push(['sandbox-builder', 'Sandbox builder', 'sandbox', 'builder', 'ready', ['rules'], 'Engine template: place and remove blocks on a grid. Edits go through the command bus and the one undo stack.']);
-SEEDS.push(['voxel-world', 'Voxel world', 'sandbox', 'voxel', 'experimental', ['physics', 'rules'], 'Engine template (M2 slice): diggable, buildable SDF terrain meshed in Rust. Cut a tunnel and drive the rover into it. Edits undo.']);
+SEEDS.push(['voxel-world', 'Voxel world', 'sandbox', 'voxel', 'experimental', ['physics', 'rules'], 'Engine template (M2 slice): diggable, buildable SDF terrain meshed in Rust. Cut a tunnel and drive the car into it, smash walls. Edits undo.']);
+SEEDS.push(['blank-space', 'Blank space', 'sandbox', 'space', 'ready', ['physics', 'vehicle', 'rules'], 'An empty flat world to build anything in: dig and build ground, place walls and boxes that shatter, cut tunnels, drive a car or fly. Everything goes through the command bus and one undo stack.']);
 const CHECKS = { 'starter-fps': ['boots', 'fps.pickup', 'fps.kill', 'fps.win'], horde: ['boots', 'horde.rounds', 'horde.reload', 'horde.zombies', 'horde.points', 'horde.views', 'horde.hud'], 'horde-tps': ['boots', 'horde.views'] };
 const out = [], files = {};
 for (const [id, name, template, route, status, systems, about, commands = []] of SEEDS) {

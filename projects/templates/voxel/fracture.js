@@ -6,7 +6,7 @@ import { rust } from '../../../src/core/rustcore.js';
 import { GRP_DEBRIS } from '../../../src/core/vehicle.js';
 
 export const PROP_KINDS = {   // colour of the outer faces, density (kg/m3), pieces by default
-  concrete: { color: 0xb9bcc0, density: 2200, count: 22 }, brick: { color: 0xa86a52, density: 1800, count: 30 }, wood: { color: 0xb8925f, density: 600, count: 16 }, glass: { color: 0xa9d4e6, density: 2500, count: 36 },
+  concrete: { color: 0xb9bcc0, density: 600, count: 22 }, brick: { color: 0xa86a52, density: 450, count: 30 }, wood: { color: 0xb8925f, density: 250, count: 16 }, glass: { color: 0xa9d4e6, density: 300, count: 36 },
 };
 const BUDGET = { debris: 140, sleepSecs: 3.5, fadeSecs: 0.6, maxLife: 40 };
 

@@ -1,0 +1,27 @@
+{
+ "format": "n0ise.project",
+ "version": 1,
+ "name": "Blank space",
+ "template": "sandbox",
+ "startScene": {
+  "route": "space",
+  "commands": []
+ },
+ "scenes": [],
+ "assets": [],
+ "rules": {},
+ "tests": {
+  "checks": [
+   "boots"
+  ]
+ },
+ "seed": {
+  "status": "ready",
+  "systems": [
+   "physics",
+   "vehicle",
+   "rules"
+  ],
+  "about": "An empty flat world to build anything in: dig and build ground, place walls and boxes that shatter, cut tunnels, drive a car or fly. Everything goes through the command bus and one undo stack."
+ }
+}

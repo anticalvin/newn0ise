@@ -179,6 +179,7 @@ export function mountXmb(n0) {
         ...slotItems('load'),
         ...EXAMPLES.map(([id, name, ic, d]) => ({ id: 'ex:' + id, label: name, icon: ic, desc: d, open: launch(id), ctx: [{ id: 'open', label: 'Open', icon: 'open', run: launch(id) }, { id: 'duplicate', label: 'Duplicate to Projects', icon: 'duplicate', hidden: ['world', 'first-light', 'horde', 'horde-tps'].includes(id), run: async () => { await ws.launch(id); setTimeout(async () => { const r = await a.projects.save(name + ' copy'); ui.toast(r.msg); }, 2500); } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(name, [['Name', name], ['About', d]]) }] }))] });
       cats.push({ id: 'create', label: 'Create', icon: 'create', items: [
+        { id: 'space', label: 'Blank space', icon: 'blank', desc: 'An empty flat world to build anything in: dig and build ground, place walls and boxes that shatter, cut tunnels, drive a car or fly around.', open: launch('project:blank-space') },
         { id: 'blank', label: 'Blank level', icon: 'blank', desc: 'An empty grid floor and a sky. Build a level from pieces, props, pickups, fighters and a car, then Play it.', open: launch('project:blank-level') },
         ...BIOMES.map(([id, n, ic, d]) => ({ id: 'b:' + id, label: n, icon: ic, desc: d, open: launch('biome:' + id) })),
         ...(scene ? [{ id: 'edit', label: 'Edit this scene', icon: 'edit', desc: 'Sculpt, place and build in ' + esc(a.name || 'the scene') + '.', open: () => { close(true); if (a.mode !== 'edit') a.setMode('edit'); } }] : []),

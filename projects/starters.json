@@ -1,7 +1,8 @@
 {
  "note": "Start-sheet Create tiles. status is Ready only when `node tools/test-project.mjs <project>` passes; project null means the tile is honestly Planned.",
  "starters": [
-  { "id": "blank", "name": "Blank (level creator)", "icon": "box", "about": "An empty grid floor and a sky. Build a level from pieces, props, pickups, fighters and a car, then Play it.", "meta": "Level creator · physics · combat", "status": "Ready", "project": "blank-level" },
+  { "id": "space", "name": "Blank space", "icon": "box", "about": "An empty flat world to build anything in: dig and build ground, place walls and boxes that shatter, cut tunnels, drive a car or fly.", "meta": "Sandbox · voxel ground · physics", "status": "Ready", "project": "blank-space" },
+  { "id": "blank", "name": "Blank level (level creator)", "icon": "box", "about": "An empty grid floor and a sky. Build a level from pieces, props, pickups, fighters and a car, then Play it.", "meta": "Level creator · physics · combat", "status": "Ready", "project": "blank-level" },
   { "id": "first", "name": "First person", "icon": "view", "about": "A walled range: find three weapons, shoot four fighters before the clock runs out. Starts in first person.", "meta": "First person · pickups · mission", "status": "Preview", "project": "starter-fps" },
   { "id": "horde", "name": "Horde (zombie survival)", "icon": "target", "about": "Round-based survival in a walled yard: reload, aim, buy weapons, board the windows. First or third person.", "meta": "First person · third person · rounds", "status": "Ready", "project": "horde" },
   { "id": "third", "name": "Third person action", "icon": "person", "about": "Locomotion, melee and guns against fighters, with a mission.", "meta": "Third person · combat", "status": "Planned", "project": null },

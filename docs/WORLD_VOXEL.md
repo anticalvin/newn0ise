@@ -10,6 +10,9 @@ The near, editable part of the hybrid terrain: a sparse signed-distance grid own
 - **Undo.** A brush snapshots the chunks it can touch before and after (`brush_keys`, `snapshot`, `restore`) and pushes one entry on Core's history stack, so `undo` and `redo` work the same as in the editor.
 - **Saves.** `voxel.save` writes only edited chunks as differences from the base field (run-length coded); `voxel.load` restores them. This is a new small format, not the height-delta codec in n0-assets (that one is for height fields).
 
+## Blank space (route `space`)
+The default empty world to build anything in: the same voxel template with flat ground, no props, and a tool dock (Dig, Build, Wall, Box, Smash, Tunnel, Fly, Up/Down, Undo, Car). Tap or click with a tool to dig or raise ground, place a wall or box that shatters when hit, or smash one; Fly detaches the camera (WASD, E/Q or the arrows for height); Car puts the car in front of you. First tile on the start sheet and first item under Create; `core.html?start=space` opens it directly. Everything is a command (`voxel.*`, `fracture.*`) on the one undo stack, so scripts and the AI bridge can build in it too. The older grid-floor **Blank level** creator is unchanged. Not yet in the space: walking on foot, saving the scene to a project file (voxel edits already have `voxel.save` / `voxel.load`), and rules or game logic beyond the commands.
+
 ## Commands
 `voxel.dig`, `voxel.add`, `voxel.paint` (`{at:[x,y,z], r?, to?, k?, mat?}`), `voxel.tunnel {from, to, r?, flat?}`, `voxel.state`, `voxel.save`, `voxel.load {data}`, `voxel.step {n, thr?, str?, hb?}`, `voxel.rover {at?, yaw?, vel?}`, `fracture.spawn {at, size?, kind?, yaw?, count?}`, `fracture.hit {id|at, dir?, power?}`, `fracture.state`, `voxel.flush`, `voxel.height {x, z}`. Run `{"cmd":"describe"}`.
 
