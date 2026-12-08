@@ -6,6 +6,8 @@
 import { Device } from './device.js';
 import { drawMap } from './minimap.js';
 import { VEHICLES } from './carmodel.js';
+import { stream } from './rng.js';
+const RND = stream('core/phone');
 
 const W = 512, H = 1024, fmtT = t => { const h = Math.floor(t) % 24, m = Math.floor((t % 1) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
 const TRACKS = [{ name: 'Harbour lights', bpm: 92, root: 45, chord: [[0, 7, 12, 16], [5, 9, 12, 17], [3, 7, 10, 15], [7, 11, 14, 19]] }, { name: 'Wet asphalt', bpm: 110, root: 40, chord: [[0, 3, 7, 12], [8, 12, 15, 20], [5, 8, 12, 17], [10, 14, 17, 22]] }, { name: 'After hours', bpm: 78, root: 48, chord: [[0, 4, 7, 11], [2, 5, 9, 12], [7, 11, 14, 17], [4, 7, 11, 16]] }];
@@ -18,7 +20,7 @@ class Music {
   play(i) { const c = this.ctx(); if (!c) { this.on = false; return false; } if (i != null) { this.i = (i + TRACKS.length) % TRACKS.length; this.a.save.set('phone.music', this.i); } this.on = true; this.step = 0; this.next0 = c.currentTime + 0.05; clearInterval(this.timer); this.timer = setInterval(() => this.sched(), 60); this.a.events.emit('music.play', { track: TRACKS[this.i].name }); return true; }
   pause() { this.on = false; clearInterval(this.timer); this.a.events.emit('music.pause', {}); }
   note(c, f, t, d, type, g) { const o = c.createOscillator(), e = c.createGain(); o.type = type; o.frequency.value = f; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.015); e.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(e); e.connect(this.out); o.start(t); o.stop(t + d + 0.05); }
-  sched() { const c = this.a.fx && this.a.fx.audio; if (!c || !this.on || !this.out) return; const T = TRACKS[this.i], dur = 60 / T.bpm / 2, hz = m => 440 * Math.pow(2, (m - 69) / 12); while (this.next0 < c.currentTime + 0.25) { const s = this.step, bar = Math.floor(s / 8) % T.chord.length, ch = T.chord[bar], t = this.next0; this.note(c, hz(T.root + 12 + ch[s % 4]), t, dur * 2.2, 'triangle', 0.12); if (s % 8 === 0) this.note(c, hz(T.root - 12 + ch[0]), t, dur * 7, 'sine', 0.22); if (s % 2 === 1) { const n = c.createBufferSource(), b = c.createBuffer(1, 2205, c.sampleRate), d = b.getChannelData(0), e = c.createGain(); for (let k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / d.length); n.buffer = b; e.gain.value = 0.05; n.connect(e); e.connect(this.out); n.start(t); } this.next0 += dur; this.step++; } }
+  sched() { const c = this.a.fx && this.a.fx.audio; if (!c || !this.on || !this.out) return; const T = TRACKS[this.i], dur = 60 / T.bpm / 2, hz = m => 440 * Math.pow(2, (m - 69) / 12); while (this.next0 < c.currentTime + 0.25) { const s = this.step, bar = Math.floor(s / 8) % T.chord.length, ch = T.chord[bar], t = this.next0; this.note(c, hz(T.root + 12 + ch[s % 4]), t, dur * 2.2, 'triangle', 0.12); if (s % 8 === 0) this.note(c, hz(T.root - 12 + ch[0]), t, dur * 7, 'sine', 0.22); if (s % 2 === 1) { const n = c.createBufferSource(), b = c.createBuffer(1, 2205, c.sampleRate), d = b.getChannelData(0), e = c.createGain(); for (let k = 0; k < d.length; k++) d[k] = (RND() * 2 - 1) * (1 - k / d.length); n.buffer = b; e.gain.value = 0.05; n.connect(e); e.connect(this.out); n.start(t); } this.next0 += dur; this.step++; } }
   get name() { return TRACKS[this.i].name; }
 }
 

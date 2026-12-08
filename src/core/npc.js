@@ -7,8 +7,10 @@
 // The player talks with greet() and insult() (keys G / V, commands npc.greet / npc.insult). Everything is published on app.events (npc.*) so rules can use it.
 // Runtime state only: nothing here is ever written to the entity records.
 import * as THREE from 'three';
+import { stream } from './rng.js';
+const RND = stream('core/npc');
 
-const pick = a => a[Math.floor(Math.random() * a.length)];
+const pick = a => a[Math.floor(RND() * a.length)];
 export const LINES = {
   sneer: ['What are you looking at?', 'Move.', 'Get lost.', 'Keep walking.', 'Tch.'],
   greeted: ['What?', 'Do I know you?', 'Not interested.', 'Keep walking.'],
@@ -41,8 +43,8 @@ export class Barks {
 
 export class Social {
   constructor(app, actor, world, barks, opt = {}) {
-    this.a = app; this.actor = actor; this.w = world; this.barks = barks; this.mood = 'rude'; this.hostileT = 0; this.sneerCd = 2 + Math.random() * 4; this.greets = 0; this.thinkCd = 0.5 + Math.random() * 2; this.bumpCd = 0;
-    this.need = { thirst: 0.3 + Math.random() * 0.5, rest: 0.2 + Math.random() * 0.5, mischief: 0.1 + Math.random() * 0.4 }; this.goal = null; this.cool = opt.cool ?? (actor.kind === 'heavy' ? 40 : 20);
+    this.a = app; this.actor = actor; this.w = world; this.barks = barks; this.mood = 'rude'; this.hostileT = 0; this.sneerCd = 2 + RND() * 4; this.greets = 0; this.thinkCd = 0.5 + RND() * 2; this.bumpCd = 0;
+    this.need = { thirst: 0.3 + RND() * 0.5, rest: 0.2 + RND() * 0.5, mischief: 0.1 + RND() * 0.4 }; this.goal = null; this.cool = opt.cool ?? (actor.kind === 'heavy' ? 40 : 20);
     this.hurt0 = actor.hp;
   }
   get hostile() { return this.mood === 'hostile'; }
@@ -77,7 +79,7 @@ export class Social {
       let u = 0;
       if (d.type === 'sit') u = n.rest * 1.2; else if (d.type === 'carry' && /drink/.test(e.rec.prefab)) u = n.thirst * 1.3; else if (d.type === 'open') u = d.verb === 'Open' ? n.mischief * 0.8 : 0;
       else if (d.type === 'carry' && /parcel/.test(e.rec.prefab)) u = this.playerFar() ? n.mischief * 1.1 : 0; else continue;
-      if (u <= 0.35) continue; opts.push({ u: u - d.dist * 0.03 + Math.random() * 0.15, d, e });
+      if (u <= 0.35) continue; opts.push({ u: u - d.dist * 0.03 + RND() * 0.15, d, e });
     }
     opts.sort((x, y) => y.u - x.u); const best = opts[0]; if (!best) return;
     this.goal = { entity: best.d.entity, type: best.d.type, aff: best.d.aff, t: 0, phase: 'walk', e: best.e };
@@ -94,10 +96,10 @@ export class Social {
       const r = this.w.perform(a, g.entity, g.type); if (!r.ok) { this.abandon(); this.need.mischief *= 0.5; return; }
       this.need[g.type === 'sit' ? 'rest' : g.type === 'open' ? 'mischief' : 'thirst'] = 0; g.phase = g.type; g.t = 0; g.sips = 0;
       if (g.type === 'open') { const o = g.e.obj; g.exit = { x: a.pos.x + Math.sin(o.rotation.y) * 0, z: a.pos.z }; const side = o.worldToLocal(new THREE.Vector3(a.pos.x, a.pos.y, a.pos.z)).z >= 0 ? -1 : 1, q = this.w.world(g.e, [0, 0, side * 2.2]); g.exit = { x: q.x, z: q.z }; g.phase = 'through'; }
-      else if (g.type === 'carry' && /parcel/.test(g.e.rec.prefab)) { const ang = Math.random() * 6.283, r = 9 + Math.random() * 6; g.exit = { x: a.pos.x + Math.cos(ang) * r, z: a.pos.z + Math.sin(ang) * r }; g.phase = 'haul'; }
+      else if (g.type === 'carry' && /parcel/.test(g.e.rec.prefab)) { const ang = RND() * 6.283, r = 9 + RND() * 6; g.exit = { x: a.pos.x + Math.cos(ang) * r, z: a.pos.z + Math.sin(ang) * r }; g.phase = 'haul'; }
       return;
     }
-    if (g.phase === 'sit') { g.sitFor = g.sitFor || 6 + Math.random() * 6; if (g.t > g.sitFor) { this.w.perform(a, g.entity, 'stand'); this.abandon(); } return; }   // sits a while, then gets up
+    if (g.phase === 'sit') { g.sitFor = g.sitFor || 6 + RND() * 6; if (g.t > g.sitFor) { this.w.perform(a, g.entity, 'stand'); this.abandon(); } return; }   // sits a while, then gets up
     if (g.phase === 'carry') {   // a drink: sip it dry, then drop it where it stands (rude)
       if (g.t > 1.1) { g.t = 0; const r = this.w.perform(a, g.entity, 'consume'); if (!r.ok) { this.w.perform(a, g.entity, 'place'); this.abandon(); } }
       return;
@@ -124,8 +126,8 @@ export class Social {
     // idle life: choose, walk, do
     if (a.state !== 'free') return;
     if (this.goal) { this.runGoal(dt); if (!this.goal) it.mx = it.mz = 0; }
-    else { this.thinkCd -= dt; if (this.thinkCd <= 0) { this.thinkCd = 1.5 + Math.random() * 2; this.think(); } }
+    else { this.thinkCd -= dt; if (this.thinkCd <= 0) { this.thinkCd = 1.5 + RND() * 2; this.think(); } }
     // rude manner: turn to stare at the player when close, and sneer now and then
-    if (P.alive && d < 4 && !this.goal && !this.w.state(a).seat) { a.target = P; a.faceTarget = true; if (this.sneerCd <= 0) { this.sneerCd = 7 + Math.random() * 6; this.say('sneer'); } }
+    if (P.alive && d < 4 && !this.goal && !this.w.state(a).seat) { a.target = P; a.faceTarget = true; if (this.sneerCd <= 0) { this.sneerCd = 7 + RND() * 6; this.say('sneer'); } }
   }
 }

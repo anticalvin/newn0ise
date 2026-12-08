@@ -57,7 +57,7 @@ export class Wilds {
       if (p.lat > -33 && p.lon < 25 && p.lat < -27.5) kind = 'dry'; else if (p.lon > 28.2 && p.lat < -24) kind = 'lush'; else if (p.lat > -30 && p.lon < 22) kind = 'dry';
       mask[j * (G + 1) + i] = kind;
     }
-    c.hf = new GridField(v); c.mask = mask; c.terr = {};
+    c.hf = new GridField(v); c.mask = mask; c.terr = {}; w.heightGen++;
     c.group = new THREE.Group(); c.group.position.set(c.ox - w.origin.x, 0, c.oz - w.origin.z); this.group.add(c.group);
     this.mesh(c, 1);
     this.stats.built++;
@@ -108,7 +108,7 @@ export class Wilds {
     ribbon(a, sub, ys, 0.18, 0, new THREE.Color(0xd9d3c0), 0.03);
   }
   drop(k) {
-    const c = this.chunks.get(k); if (!c) return; this.chunks.delete(k); if (!c.group) return; this.group.remove(c.group);
+    const c = this.chunks.get(k); if (!c) return; this.chunks.delete(k); if (c.hf) this.w.heightGen++; if (!c.group) return; this.group.remove(c.group);
     c.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o === c.road) { o.geometry.dispose(); this.stats.freed++; } });
     Object.values(c.terr || {}).forEach(g => { g.dispose(); this.stats.freed++; });
   }

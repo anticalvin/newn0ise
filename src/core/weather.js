@@ -4,12 +4,14 @@
 // wet roads reflect the sky environment and the lamp highlights, which is what a forward renderer can do cheaply.
 import * as THREE from 'three';
 import { clamp } from './util.js';
+import { stream } from './rng.js';
+const RND = stream('core/weather');
 
 const N = 2600;
 export class Weather {
   constructor(app) {
     this.a = app; this.rain = 0; this.target = 0; this.wet = 0; this.uWet = { value: 0 }; this.uTime = { value: 0 }; this.uRain = { value: 0 }; this.uCam = { value: new THREE.Vector3() }; this.noise = null;
-    const pos = new Float32Array(N * 2 * 4); for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 34, z = (Math.random() - 0.5) * 34, y = Math.random() * 28; for (let k = 0; k < 2; k++) pos.set([x, y, z, k], (i * 2 + k) * 4); }
+    const pos = new Float32Array(N * 2 * 4); for (let i = 0; i < N; i++) { const x = (RND() - 0.5) * 34, z = (RND() - 0.5) * 34, y = RND() * 28; for (let k = 0; k < 2; k++) pos.set([x, y, z, k], (i * 2 + k) * 4); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 2 * 3), 3)); g.setAttribute('aDrop', new THREE.BufferAttribute(pos, 4)); g.setDrawRange(0, 0);
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uTime: this.uTime, uRain: this.uRain, uCam: this.uCam },
       vertexShader: `attribute vec4 aDrop; uniform float uTime; uniform vec3 uCam; varying float vA; void main(){ float y = mod(aDrop.y - uTime*17.0, 28.0); vec3 p = uCam + vec3(aDrop.x, y - 9.0, aDrop.z); p += vec3(0.7,0.0,0.25)*(y*0.03) * 0.0; p += aDrop.w * vec3(0.05, 0.62, 0.02); vA = 1.0 - aDrop.w*0.65; gl_Position = projectionMatrix * viewMatrix * vec4(p,1.0); }`,
@@ -37,7 +39,7 @@ export class Weather {
   // a looped, filtered noise bed whose level follows the rain
   bed() {
     const fx = this.a.fx, c = fx && fx.audio; if (!c || c.state !== 'running') return;
-    if (!this.noise) { const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.5; const g = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(fx.out); s.start(); this.noise = { g }; }
+    if (!this.noise) { const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = RND() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.5; const g = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(fx.out); s.start(); this.noise = { g }; }
     this.noise.g.gain.setTargetAtTime(this.rain * this.rain * 0.09, c.currentTime, 0.4);
   }
   dispose() { this.a.scene.remove(this.lines); this.lines.geometry.dispose(); this.lines.material.dispose(); }

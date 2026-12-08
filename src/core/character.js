@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
 import { NaturalMotion } from './motion.js';
+import { stream } from './rng.js';
+const RND = stream('core/character');
 
 const B = ['body', 'bpos', 'hips', 'spine', 'chest', 'head', 'uaR', 'laR', 'uaL', 'laL', 'thR', 'shR', 'ftR', 'thL', 'shL', 'ftL'];
 const BI = Object.fromEntries(B.map((n, i) => [n, i]));
@@ -84,7 +86,7 @@ export class Character {
     this.armR = arm(-1); this.armL = arm(1); this.legR = leg(-1); this.legL = leg(1);
     this.nodes = [this.body, this.body, this.hips, this.spine, this.chest, this.headG, this.armR.up, this.armR.lo, this.armL.up, this.armL.lo, this.legR.up, this.legR.lo, this.legR.end, this.legL.up, this.legL.lo, this.legL.end];
     const n = B.length * 3; this.cur = new Float32Array(n); this.vel = new Float32Array(n); this.tgt = new Float32Array(n); this.loco = new Float32Array(n);
-    this.ph = 0; this.t = Math.random() * 10; this.stepN = 0; this.airW = 0; this.stW = 0; this.blW = 0; this.lastAct = null; this.onStep = null; this.actW = 0;
+    this.ph = 0; this.t = RND() * 10; this.stepN = 0; this.airW = 0; this.stW = 0; this.blW = 0; this.lastAct = null; this.onStep = null; this.actW = 0;
     this.motion = o.motion === false ? null : new NaturalMotion(o.motion || (this.scale > 1.1 ? 'heavy' : 'default'));
   }
   // an imported model (rigimport.js) replaces the block figure's look: the blocks are hidden but keep animating, and the model's bones copy them every frame

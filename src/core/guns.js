@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { clamp } from './util.js';
 import { WEAPON_STATS } from './weapondata.js';
 import { Arsenal } from './arsenal.js';
+import { stream } from './rng.js';
+const RND = stream('core/guns');
 
 // view-specific tuning only (camera kick, physics impulse); the shared stats come from weapondata.js
 const VIEW = { pistol: { kick: 0.1, imp: 14 }, rifle: { kick: 0.07, imp: 10 }, shotgun: { kick: 0.35, imp: 8 } };
@@ -43,7 +45,7 @@ export class Guns {
     const muzzle = P.character.limb('handR', new THREE.Vector3()); muzzle.addScaledVector(new THREE.Vector3(Math.sin(P.ryaw), 0.1, Math.cos(P.ryaw)), 0.45);
     A.fx.spark(muzzle.x, muzzle.y, muzzle.z, Math.sin(P.ryaw), Math.cos(P.ryaw), 6, [1, 0.85, 0.45], 5); A.fx.ring(muzzle.x, muzzle.y, muzzle.z, 0.45, 0xffd890);
     for (let i = 0; i < g.pellets; i++) {
-      const d = d0.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2).multiplyScalar(g.spread)).normalize(); this.shoot(o, d, g, muzzle, P);
+      const d = d0.clone().add(new THREE.Vector3((RND() - 0.5) * 2, (RND() - 0.5) * 2, (RND() - 0.5) * 2).multiplyScalar(g.spread)).normalize(); this.shoot(o, d, g, muzzle, P);
     }
   }
   shoot(o, d, g, muzzle, P) {

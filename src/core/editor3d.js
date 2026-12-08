@@ -6,6 +6,8 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MATERIALS } from './buildkit.js';
 import { LEVEL_ITEMS, CATS } from './levelkit.js';
 import { sampleLevel } from './level.js';
+import { stream } from './rng.js';
+const RND = stream('core/editor3d');
 
 const KIT = [
   { id: 'wall', name: 'Wall', prefab: 'build.wall', params: { length: 4, height: 2.8, opening: 'none' } },
@@ -236,7 +238,7 @@ export function createEditor(app) {
     if (!r.ok) { app.ui.toast(r.msg, 4200); return; } select([r.id]); app.ui.updHist(); app.ui.toast((r.warnings && r.warnings[0]) || r.msg, 2600);
   }
   async function importFiles(files, info = {}) {
-    const names = [...files].map(f => f.name), main = names.find(n => /\.(glb|gltf|vrm|zip)$/i.test(n)) || names[0], id = ((info.credit || main).replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+/, '').slice(0, 30) || 'model') + '-' + Math.random().toString(36).slice(2, 5);
+    const names = [...files].map(f => f.name), main = names.find(n => /\.(glb|gltf|vrm|zip)$/i.test(n)) || names[0], id = ((info.credit || main).replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+/, '').slice(0, 30) || 'model') + '-' + RND().toString(36).slice(2, 5);
     const own = !info.license && !info.url; if (own && !confirm('Import ' + main + '?\nIt is added with the licence "own work". Only continue if you made it or have the right to use it.')) return;
     const r = await core.exec({ cmd: 'model.import', id, files: [...files], name: info.credit || main.replace(/\.[^.]+$/, ''), license: own ? 'own' : (info.license || 'see source'), licenseEvidence: own ? undefined : (info.url || 'Sketchfab download'), source: info.url ? 'sketchfab' : 'file' });
     if (!r.ok) { app.ui.toast(r.msg, 6000); return; } app.ui.toast(r.warning || r.msg, 6000); S.tab = 'models'; app.ui.refreshPanel();

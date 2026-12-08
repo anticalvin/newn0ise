@@ -11,6 +11,8 @@ import { clamp } from './util.js';
 import { TUNE } from './tune.js';
 import { buildCarModel, carMesh, VEHICLES, GROUND } from './carmodel.js';
 import { createCrash } from './vcrash.js';
+import { stream } from './rng.js';
+const RND = stream('core/vehicle');
 
 export { carMesh, VEHICLES };
 const GEARS = [4.1, 2.55, 1.82, 1.38, 1.08, 0.86], FINAL = 3.5, IDLE = 900, REDLINE = 7000, UP = 6200, DOWN = 2400, G = 9.81,
@@ -122,7 +124,7 @@ export class Car {
     const sp3 = Math.hypot(v.x, v.y, v.z), kd = this.dragK; body.addForce({ x: -v.x * sp3 * kd, y: -v.y * sp3 * kd * 0.5 - sp3 * sp3 * 0.12 * (m / 1480) * (touching ? 1 : 0), z: -v.z * sp3 * kd }, true);
     // soft sand: tyres sink and plough. Drag grows with speed (bow wave of sand), the body settles lower, and the wheels throw grains.
     if (A.sandy && touching >= 2) { const m2 = body.mass(), c = (0.55 + sp * 0.035) * dt; body.applyImpulse({ x: -v.x * m2 * c, y: -m2 * 1.2 * dt, z: -v.z * m2 * c }, true);
-      if (A.sand && sp > 2.5 && Math.random() < 0.6) { const t = body.translation(); A.sand.burst(t.x - F.x * 1.6, t.y - 0.4, t.z - F.z * 1.6, Math.round(2 + sp * 0.4), 1.2 + sp * 0.08, 1.4, 0.6); } }
+      if (A.sand && sp > 2.5 && RND() < 0.6) { const t = body.translation(); A.sand.burst(t.x - F.x * 1.6, t.y - 0.4, t.z - F.z * 1.6, Math.round(2 + sp * 0.4), 1.2 + sp * 0.08, 1.4, 0.6); } }
     if (touching >= 3 && spf > 8 && hb < 0.2 && asst > 0) { const wb = this.wheelBase, tgt = this.fwd * Math.tan(this.steer) / wb, yawRate = av.x * U.x + av.y * U.y + av.z * U.z, excess = Math.abs(yawRate) - Math.abs(tgt) * 1.5 - 0.45; if (excess > 0 && Math.sign(yawRate) !== -Math.sign(tgt) || excess > 0.4) { const Iyy = m * (this.p.L * this.p.L + this.p.W * this.p.W) / 12; body.addTorque({ x: -U.x * Math.sign(yawRate) * excess * Iyy * asst * 1.6, y: -U.y * Math.sign(yawRate) * excess * Iyy * asst * 1.6, z: -U.z * Math.sign(yawRate) * excess * Iyy * asst * 1.6 }, true); } }
     // slip angle for effects and the AI, smoothed
     const slipAng = spf > 4 ? Math.abs(Math.atan2(this.lat, spf)) : 0; this.slip += (slipAng - this.slip) * Math.min(1, dt * 8);

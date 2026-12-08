@@ -4,13 +4,15 @@
 //   coins  - third-person platforming: collect coins across floating platforms against a clock and plant the flag
 // A game is {start, update(dt), onShot}. It owns its meshes (in one group, disposed on stop), exposes `targets` to the shooter, and reports through a small HUD.
 import * as THREE from 'three';
+import { stream } from '../../../src/core/rng.js';
+const RND = stream('arcade/game');
 
 const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const BEST = k => 'n0.core.best.' + k;
 
 export function createGame(app) {
   const { scene, player } = app; const G = { active: false, kind: null, score: 0, time: 0, health: 100, wave: 0, over: false, result: null, targets: app.shooter ? app.shooter.targets : null };
-  const group = new THREE.Group(); group.name = 'game'; scene.add(group); const rnd = (a, b) => a + Math.random() * (b - a);
+  const group = new THREE.Group(); group.name = 'game'; scene.add(group); const rnd = (a, b) => a + RND() * (b - a);
   let hud = null, stepFn = null, shotFn = null, drones = [], plates = [], coins = [], flag = null, goal = null;
   const T = () => app.shooter.targets;
   const steel = new THREE.MeshStandardMaterial({ color: 0xb9c0c8, metalness: 0.7, roughness: 0.35 }), red = new THREE.MeshStandardMaterial({ color: 0xc6402f, roughness: 0.6 }), paper = new THREE.MeshStandardMaterial({ color: 0xece5d3, roughness: 0.95, side: THREE.DoubleSide }), dark = new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: 0.7 });
@@ -51,20 +53,20 @@ export function createGame(app) {
   // ---- range ----
   function startRange() {
     G.time = 60; G.score = 0; plates = []; const n = 12;
-    for (let i = 0; i < n; i++) { const a = (-0.75 + 1.5 * i / (n - 1)) * 0.9 + Math.PI, d = 12 + (i % 4) * 11 + Math.random() * 4, x = Math.sin(a) * d * 0.0 + Math.sin(-0.75 + 1.5 * i / (n - 1)) * d, z = -Math.cos(-0.75 + 1.5 * i / (n - 1)) * d; addPlate(x, z, d, i % 3 === 2 ? 'paper' : 'steel'); }
+    for (let i = 0; i < n; i++) { const a = (-0.75 + 1.5 * i / (n - 1)) * 0.9 + Math.PI, d = 12 + (i % 4) * 11 + RND() * 4, x = Math.sin(a) * d * 0.0 + Math.sin(-0.75 + 1.5 * i / (n - 1)) * d, z = -Math.cos(-0.75 + 1.5 * i / (n - 1)) * d; addPlate(x, z, d, i % 3 === 2 ? 'paper' : 'steel'); }
     stepFn = dt => { G.time -= dt; popTargets(dt); if (G.time <= 0) { const s = app.shooter.stats(); const acc = s.shots ? Math.round(100 * s.hits / s.shots) : 0; finish('Time', [`Accuracy ${acc}% (${s.hits} hits in ${s.shots} shots)`]); } };
   }
 
   // ---- arena ----
   async function drone(pos) {
     await app.assets.ensure('kenney.drone'); const o = app.assets.instantiate('kenney.drone'); o.scale.setScalar(1.4); const g = new THREE.Group(); g.add(o); g.position.copy(pos); group.add(g); o.traverse(n => { if (n.isMesh) n.castShadow = true; });
-    const d = { alive: true, mesh: g, pos: pos.clone().add(new THREE.Vector3(0, 0.5, 0)), r: 0.5, hp: 40 + G.wave * 12, speed: 2.6 + G.wave * 0.8, atk: 0, phase: Math.random() * 6, hurtT: 0,
-      onHit(info) { this.hp -= info.dmg; this.hurtT = 0.12; if (this.hp <= 0) { this.alive = false; this.t = 0; G.score += 100 + G.wave * 25; if (Math.random() < 0.35) pickups.push(mkPickup(this.pos.clone())); } } };
+    const d = { alive: true, mesh: g, pos: pos.clone().add(new THREE.Vector3(0, 0.5, 0)), r: 0.5, hp: 40 + G.wave * 12, speed: 2.6 + G.wave * 0.8, atk: 0, phase: RND() * 6, hurtT: 0,
+      onHit(info) { this.hp -= info.dmg; this.hurtT = 0.12; if (this.hp <= 0) { this.alive = false; this.t = 0; G.score += 100 + G.wave * 25; if (RND() < 0.35) pickups.push(mkPickup(this.pos.clone())); } } };
     T().add(d); drones.push(d); return d;
   }
   const pickups = []; const pickMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2.2, 0.8), toneMapped: false });
   function mkPickup(p) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), pickMat); m.position.copy(p); m.position.y = app.terrain.hAt(p.x, p.z) + 0.8; group.add(m); return { m, t: 0 }; }
-  async function spawnWave() { G.wave++; const n = 3 + G.wave * 2; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 38 + Math.random() * 6; await drone(new THREE.Vector3(Math.cos(a) * r, 3 + Math.random() * 2, Math.sin(a) * r)); } G.spawning = false; }
+  async function spawnWave() { G.wave++; const n = 3 + G.wave * 2; for (let i = 0; i < n; i++) { const a = RND() * 6.283, r = 38 + RND() * 6; await drone(new THREE.Vector3(Math.cos(a) * r, 3 + RND() * 2, Math.sin(a) * r)); } G.spawning = false; }
   function startArena() {
     G.health = 100; G.score = 0; G.wave = 0; G.nextWave = 0; drones = []; G.spawning = true; spawnWave();
     stepFn = dt => {

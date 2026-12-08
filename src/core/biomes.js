@@ -20,6 +20,8 @@ const CAR_COLORS = ['#c0392b', '#2f7fb8', '#d6a52c', '#e8e4dc', '#1d1f22', '#5fa
 
 import * as THREE from 'three';
 import { Civilian, addBirds } from './citylife.js';
+import { stream } from './rng.js';
+const RND = stream('core/biomes');
 export function createBiomes(app) {
   const core = app.core, ui = app.ui;
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -96,7 +98,7 @@ export function createBiomes(app) {
     const kind = Object.entries(SPAWN).find(([, l]) => l.some(i => i[0] === what)); if (!kind) return { ok: false, code: 'spawn.unknown', msg: 'Unknown "' + what + '"', path: 'what' };
     let r;
     if (kind[0] === 'Enemies') { r = ent('actor.' + what, x, z, face); if (r.ok && live) { hide(r.id); const e = app.combat.add(what, x, z, face); e.fromEntity = r.id; live.actors.push(e); } }
-    else if (kind[0] === 'Vehicles') { const color = CAR_COLORS[Math.floor(Math.random() * 6)]; r = ent('vehicle.car', x, z, yaw + Math.PI / 2, { color, model: what }); if (r.ok && live) { const rt = hide(r.id); const car = new Car(app, x, g(x, z), z, yaw + Math.PI / 2, { color, profile: what, id: r.id }); car.fromEntity = r.id; if (rt) rt.liveObject = car.mesh; live.cars.push(car); } }
+    else if (kind[0] === 'Vehicles') { const color = CAR_COLORS[Math.floor(RND() * 6)]; r = ent('vehicle.car', x, z, yaw + Math.PI / 2, { color, model: what }); if (r.ok && live) { const rt = hide(r.id); const car = new Car(app, x, g(x, z), z, yaw + Math.PI / 2, { color, profile: what, id: r.id }); car.fromEntity = r.id; if (rt) rt.liveObject = car.mesh; live.cars.push(car); } }
     else if (kind[0] === 'Weapons') { r = ent('pickup.weapon', x, z, 0, { def: what }, 0.6); if (r.ok && live) live.pick.push({ r: E.get(r.id), o: E.rt.get(r.id).object, k: what, on: true, back: 0 }); }
     else if (what === 'health' || what === 'ammo') { r = ent('pickup.' + what, x, z, 0, {}, 0.6); if (r.ok && live) live.pick.push({ r: E.get(r.id), o: E.rt.get(r.id).object, k: what, on: true, back: 0 }); }
     else { const rad = what === 'boulder' ? 1.1 : what === 'crate' ? 0.5 : 0.45; r = ent('prop.' + what, x, z, 0, what === 'boulder' ? { r: rad } : {}); if (r.ok && live) { hide(r.id); const b = app.boulders.add(x, g(x, z) + rad * 1.05 + 0.4, z, rad, undefined, what); b.fromEntity = r.id; live.props && live.props.push(b); } }

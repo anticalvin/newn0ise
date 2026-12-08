@@ -1,12 +1,14 @@
 // Pooled combat effects, all instanced so a firefight is a handful of draw calls: ejected shells (they bounce and tink), tracers, blood and spark particles,
 // and ring-buffer decals (blood splats on floor and walls, bullet holes) that reuse one geometry. Nothing allocates after construction.
 import * as THREE from 'three';
+import { stream } from './rng.js';
+const RND = stream('core/gamefx');
 
 const D = new THREE.Object3D(), Z = new THREE.Matrix4().makeScale(0, 0, 0), UP = new THREE.Vector3(0, 0, 1), NORM_Y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _c = new THREE.Color();
 function splatTexture(kind) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   if (kind === 'hole') { const r = g.createRadialGradient(32, 32, 1, 32, 32, 28); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
-  else { g.fillStyle = '#fff'; for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, d = Math.random() * 18, r = 3 + Math.random() * 9; g.beginPath(); g.arc(32 + Math.cos(a) * d, 32 + Math.sin(a) * d, r, 0, 7); g.fill(); } for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28; g.beginPath(); g.arc(32 + Math.cos(a) * 26, 32 + Math.sin(a) * 26, 1.5 + Math.random() * 2, 0, 7); g.fill(); } }
+  else { g.fillStyle = '#fff'; for (let i = 0; i < 18; i++) { const a = RND() * 6.28, d = RND() * 18, r = 3 + RND() * 9; g.beginPath(); g.arc(32 + Math.cos(a) * d, 32 + Math.sin(a) * d, r, 0, 7); g.fill(); } for (let i = 0; i < 6; i++) { const a = RND() * 6.28; g.beginPath(); g.arc(32 + Math.cos(a) * 26, 32 + Math.sin(a) * 26, 1.5 + RND() * 2, 0, 7); g.fill(); } }
   const t = new THREE.CanvasTexture(c); return t;
 }
 export class GameFX {
@@ -27,13 +29,13 @@ export class GameFX {
     this.blood = mk(Math.floor(72 * S), 'splat', 0x4a0606); this.holes = mk(Math.floor(56 * S), 'hole', 0x0a0a0a);
     this.counts = { decals: 0, shells: 0, particles: 0 }; this.tink = 0;
   }
-  shell(pos, vel, spec) { const s = this.sh.find(x => !x.on) || this.sh[0]; s.on = true; s.p.copy(pos); s.v.copy(vel); s.w.set((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30); s.r.set(Math.random() * 6, Math.random() * 6, 0); s.t = 0; s.len = spec.len; s.r0 = spec.r; s.bounced = 0; this.shMesh.setColorAt(this.sh.indexOf(s), _c.set(spec.color)); if (this.shMesh.instanceColor) this.shMesh.instanceColor.needsUpdate = true; this.counts.shells++; }
+  shell(pos, vel, spec) { const s = this.sh.find(x => !x.on) || this.sh[0]; s.on = true; s.p.copy(pos); s.v.copy(vel); s.w.set((RND() - 0.5) * 30, (RND() - 0.5) * 30, (RND() - 0.5) * 30); s.r.set(RND() * 6, RND() * 6, 0); s.t = 0; s.len = spec.len; s.r0 = spec.r; s.bounced = 0; this.shMesh.setColorAt(this.sh.indexOf(s), _c.set(spec.color)); if (this.shMesh.instanceColor) this.shMesh.instanceColor.needsUpdate = true; this.counts.shells++; }
   tracer(a, b) { const t = this.tr.find(x => x.t <= 0) || this.tr[0]; t.t = 0.07; t.a.copy(a); t.b.copy(b); }
   burst(pos, dir, n, o = {}) {
-    const spark = !!o.spark; let made = 0; for (let k = 0; k < this.pa.length && made < n; k++) { const p = this.pa[k]; if (p.on) continue; made++; p.on = true; p.p.copy(pos); const sp = (o.speed || 3) * (0.4 + Math.random() * 0.9); p.v.set((Math.random() - 0.5) * (o.spread ?? 1.2), Math.random() * (o.up ?? 1) , (Math.random() - 0.5) * (o.spread ?? 1.2)).addScaledVector(dir, sp); p.life = p.t = (o.life || 0.7) * (0.5 + Math.random()); p.s = (o.size || 0.03) * (0.6 + Math.random() * 0.8); p.g = spark ? 4 : 9; p.spark = spark; this.paMesh.setColorAt(k, spark ? _c.setRGB(3, 2, 0.8) : _c.setRGB(0.28 + Math.random() * 0.14, 0.01, 0.01)); }
+    const spark = !!o.spark; let made = 0; for (let k = 0; k < this.pa.length && made < n; k++) { const p = this.pa[k]; if (p.on) continue; made++; p.on = true; p.p.copy(pos); const sp = (o.speed || 3) * (0.4 + RND() * 0.9); p.v.set((RND() - 0.5) * (o.spread ?? 1.2), RND() * (o.up ?? 1) , (RND() - 0.5) * (o.spread ?? 1.2)).addScaledVector(dir, sp); p.life = p.t = (o.life || 0.7) * (0.5 + RND()); p.s = (o.size || 0.03) * (0.6 + RND() * 0.8); p.g = spark ? 4 : 9; p.spark = spark; this.paMesh.setColorAt(k, spark ? _c.setRGB(3, 2, 0.8) : _c.setRGB(0.28 + RND() * 0.14, 0.01, 0.01)); }
     if (this.paMesh.instanceColor) this.paMesh.instanceColor.needsUpdate = true; this.counts.particles += made;
   }
-  decal(kind, pos, normal, size = 0.4, roll = Math.random() * 6.28) {
+  decal(kind, pos, normal, size = 0.4, roll = RND() * 6.28) {
     const m = kind === 'hole' ? this.holes : this.blood, i = m.userData.n++ % m.userData.cap; _q.setFromUnitVectors(UP, normal); D.position.copy(pos).addScaledVector(normal, 0.012 + (i % 5) * 0.0015); D.quaternion.copy(_q); D.rotateZ(roll); D.scale.setScalar(size); D.updateMatrix(); m.setMatrixAt(i, D.matrix); m.instanceMatrix.needsUpdate = true; this.counts.decals = Math.min(this.blood.userData.n, this.blood.userData.cap) + Math.min(this.holes.userData.n, this.holes.userData.cap);
   }
   update(dt, floorY = 0, listenerAudio = null) {
@@ -48,7 +50,7 @@ export class GameFX {
     let dt2 = false; for (let i = 0; i < this.tr.length; i++) { const t = this.tr[i]; if (t.t <= 0) continue; t.t -= dt; if (t.t <= 0) { this.trMesh.setMatrixAt(i, Z); dt2 = true; continue; } _v.subVectors(t.b, t.a); const L = _v.length(); D.position.copy(t.a).addScaledVector(_v, 0.5); D.quaternion.setFromUnitVectors(UP, _v.normalize()); D.scale.set(0.012, 0.012, L); D.updateMatrix(); this.trMesh.setMatrixAt(i, D.matrix); dt2 = true; } if (dt2) this.trMesh.instanceMatrix.needsUpdate = true;
     let dp = false; for (let i = 0; i < this.pa.length; i++) {
       const p = this.pa[i]; if (!p.on) continue; p.t -= dt; if (p.t <= 0) { p.on = false; this.paMesh.setMatrixAt(i, Z); dp = true; continue; }
-      p.v.y -= p.g * dt; p.p.addScaledVector(p.v, dt); if (p.p.y < floorY + 0.02) { if (!p.spark && p.v.y < 0 && p.t > 0.1) this.decal('splat', _v.set(p.p.x, floorY, p.p.z), NORM_Y, 0.12 + Math.random() * 0.14); p.on = false; this.paMesh.setMatrixAt(i, Z); dp = true; continue; }
+      p.v.y -= p.g * dt; p.p.addScaledVector(p.v, dt); if (p.p.y < floorY + 0.02) { if (!p.spark && p.v.y < 0 && p.t > 0.1) this.decal('splat', _v.set(p.p.x, floorY, p.p.z), NORM_Y, 0.12 + RND() * 0.14); p.on = false; this.paMesh.setMatrixAt(i, Z); dp = true; continue; }
       const k = p.s * (p.spark ? p.t / p.life : 1); D.position.copy(p.p); D.rotation.set(0, 0, 0); D.scale.setScalar(Math.max(0.002, k)); D.updateMatrix(); this.paMesh.setMatrixAt(i, D.matrix); dp = true;
     } if (dp) this.paMesh.instanceMatrix.needsUpdate = true;
   }

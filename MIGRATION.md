@@ -1,5 +1,32 @@
 # Rust engine migration
 
+## Decision (2026-12-09): Core goes all-in on Rust
+The Rust workspace in `engine/` becomes the engine: renderer, scene, physics, animation, navigation, streaming and audio DSP. JavaScript becomes a thin host: boot, DOM/UI, editor panels, gameplay scripting through `n0.exec`, and the entity JSON (entities stay plain JSON).
+- **North star:** a dense, living open world whose lighting, animation, physics feel and sound read as current-gen (benchmark shot: a city street at dusk in the rain). Every phase must show a screenshot-provable improvement and keep every template booting (open-world, first-light, horde, mma, arcade, platformer, topdown, sandbox, voxel).
+- **Strangler pattern:** each system gets a Rust path behind `?rs=render,phys,anim,...` and a Settings toggle. The JS path stays until the Rust path passes a same-camera screenshot comparison, every template's gameplay test, and equal or better p95 frame time (`npm run bench`); then the default flips and the JS path is marked *Legacy fallback*.
+- **Boundary:** no per-object JS↔WASM calls in hot loops. Shared typed-array views over WASM memory (n0-scene transforms SoA, instance buffers, input state) plus the batched command/event buffers in n0-engine: JS writes commands once per frame, Rust returns events once per frame.
+- **Fallback tier:** three.js WebGL is **frozen** (bug fixes only) and used only when WebGPU is missing (Low preset, older phones). New visual features go in Rust/WGSL only.
+- **Native target:** every crate keeps building natively (`cargo test`, and a small winit viewer `n0-view`, Planned) so rendering and physics can be debugged and benchmarked outside the browser.
+- **Order:** Phase 0 baseline/hygiene → 1 threads + thin host → 2 n0-render (full-scene renderer) → 3 assets/streaming → 4 n0-physics (rapier3d) → 5 n0-anim → 6 n0-nav + living world → 7 audio → 8 weather/time/editor. One PR per phase step, with bench numbers and same-camera screenshots before/after.
+- The phase table below is the earlier migration track (Rust kernels under three.js); its finished work is kept and becomes the base of the new phases.
+
+## All-in phase status
+| Phase | Status |
+|---|---|
+| 0 Baseline, tooling, hygiene | **Partial**: `?bench=1` + `npm run bench` (baseline in `docs/bench/baseline/`), seeded RNG streams (`src/core/rng.js`, 0 `Math.random()` left in src/core and templates), ocean height test fixed, `npm run lint:engine` (fmt + clippy -D warnings, native and wasm32) clean, `npm run size:engine` budget. Not done: Playwright runner, prettier pass over src/core, CI wiring, lazy wasm splits (not needed: 120 KB / 167 KB gz) |
+| 1 Threads + host spine | Planned |
+| 2 n0-render | Planned (the opt-in `renderer.preview` terrain view from the earlier track is the starting point) |
+| 3-8 | Planned |
+
+### Phase 0 baseline (Apple Silicon Mac, headless Chrome 158 with the real GPU, 1280x720, `npm run bench baseline -- --seconds 15`)
+| Scene | p50 / p95 / p99 / max ms | draw calls p50 | triangles p50 | GPU ms p50 / p95 (WebGL timer) | JS heap | WASM mem |
+|---|---|---|---|---|---|---|
+| open-world (Cape Town, 600 m walker run) | 16.7 / 17.6 / 20.6 / 39.2 | 255 | 808k | 6.37 / 7.12 | 149 MB | 4.9 MB |
+| horde (q=med) | 16.7 / 17.4 / 17.6 / 21.8 | 23* | 368* | 2.28 / 2.35 | 43 MB | 4.9 MB |
+
+Honest notes: both scenes are vsync-bound at 60 Hz, so CPU frame percentiles hide headroom; GPU ms is the useful number. *Horde renders through its own post pass, so `renderer.info` reports only the last pass: its draw-call and triangle counts are undercounted (fix with the Rust renderer's own counters). The open-world path drives the walker in a straight line, so the camera passes through buildings (`docs/bench/baseline/open-world.png`); a street-following path is Planned. The adaptive pixel ratio in `main.js` stayed at 1 in both runs. Not phone numbers.
+
+
 Goal: a Rust / WebAssembly / WebGPU engine under NEWN0ISE, phase by phase, three.js WebGL kept as the fallback. One PR per phase against `main`. Status words are literal.
 
 ## Phase status

@@ -40,7 +40,7 @@ export class GeoWorld {
   constructor(app) {
     this.a = app; this.loading = false; this.ready = false; this.provider = new DataProvider(); this.group = new THREE.Group(); this.group.name = 'geo'; this.group.visible = false; app.scene.add(this.group);
     this.mode = 'play'; this.god = null; this.boost = 1; this.graph = new RoadGraph(); this.bi = new BuildingIndex(); this.sim = new Sim(this.graph); this.group.add(this.sim.group);
-    this.walker = new Walker(); this.car = new Car(); this.group.add(this.car.root); this.driving = false; this.wilds = new Wilds(this);
+    this.walker = new Walker(); this.car = new Car(); this.group.add(this.car.root); this.driving = false; this.heightGen = 0; this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
@@ -249,7 +249,7 @@ export class GeoWorld {
     this.provider.tile(this.regionKey, t.key, rec.abort.signal).then(data => { if (!data || this.tiles.get(t.key) !== rec) return; this.initTile(rec, data); }).catch(e => { if (this.tiles.get(t.key) === rec) { this.tiles.delete(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); } });
   }
   initTile(t, data) {
-    t.data = data; t.hf = new HeightField(data); carveRoads(t.hf, data); t.mask = landMask(data); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
+    t.data = data; t.hf = new HeightField(data); carveRoads(t.hf, data); this.heightGen++; t.mask = landMask(data); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz); this.bi.addTile(t.key, data, t.ox, t.oz);
     t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU }); t.mRoad = tileMaterial({ polygonOffset: 2, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85 }); t.mats = [t.mTerrain, t.mRoad, t.mBld];
@@ -305,7 +305,7 @@ export class GeoWorld {
   }
   dropProps(t) { if (!t.props) return; t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); o.geometry.dispose(); } }); t.props = null; }
   unloadTile(k) {
-    const t = this.tiles.get(k); if (!t) return; this.tiles.delete(k);
+    const t = this.tiles.get(k); if (!t) return; this.tiles.delete(k); if (t.hf) this.heightGen++;
     if (t.abort && t.state === 'loading') { t.abort.abort(); return; }
     this.graph.removeTile(k); this.bi.removeTile(k); this.dropProps(t);
     if (t.group) { this.group.remove(t.group); for (const m of t.meshes) m.geometry && m.geometry.dispose(); Object.values(t.terr).forEach(g => g.dispose()); t.mats.forEach(m => m.dispose()); }

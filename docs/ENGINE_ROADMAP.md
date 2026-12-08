@@ -21,6 +21,7 @@ Source: CORE_ENGINE_PLAN and the master prompt. One PR per phase step. Status wo
 | `vehicle.js.bak` and tracked `tmp/oldshots` removed | Done |
 | Circular-import check (`tools/check-cycles.mjs`) | Done, not yet wired into CI |
 | `docs/ENGINE_MAP.md`, this file, `THIRD_PARTY.md` entries, `CORE_EDITOR.md` "Blank island" fixed | Done |
+| Rust all-in Phase 0 (MIGRATION.md): `?bench=1` + `npm run bench` baseline, seeded RNG streams (`rng.js`, `rng.seed` command), ocean height window rebuilt when streamed terrain changes (test fixed), `npm run lint:engine` clean, `npm run size:engine` | **Done** |
 | Playwright runner replacing the custom Chrome-path CDP runner | **Planned** (still `tools/core-smoke*.mjs` with a local Chrome) |
 | Remove `sim.js` / `simlite.js` fallback | **Planned**: `simlite.js` still provides `Boulders`; removal needs a parity port first |
 | Archive prototypes to `archive/`, tag `pre-core2` | **Planned** |

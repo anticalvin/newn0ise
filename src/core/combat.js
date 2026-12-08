@@ -4,6 +4,8 @@ import { TUNE } from './tune.js';
 import * as THREE from 'three';
 import { Actor, ATTACKS } from './actor.js';
 import { clamp } from './util.js';
+import { stream } from './rng.js';
+const RND = stream('core/combat');
 
 const TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU);
 const KINDS = {
@@ -13,7 +15,7 @@ const KINDS = {
 };
 
 class Brain {
-  constructor(a, skill) { this.a = a; this.skill = skill; this.mode = 'idle'; this.aggro = false; this.cd = 0.6 + Math.random(); this.circ = Math.random() < 0.5 ? 1 : -1; this.circT = 1.5 + Math.random() * 2; this.combo = []; this.blockT = 0; this.reactCd = 0; this.recT = 0; this.home = a.pos.clone(); }
+  constructor(a, skill) { this.a = a; this.skill = skill; this.mode = 'idle'; this.aggro = false; this.cd = 0.6 + RND(); this.circ = RND() < 0.5 ? 1 : -1; this.circT = 1.5 + RND() * 2; this.combo = []; this.blockT = 0; this.reactCd = 0; this.recT = 0; this.home = a.pos.clone(); }
   update(dt, P) {
     const a = this.a, it = a.intent; it.mx = it.mz = 0; it.run = false; it.analog = false; a.wantBlock = false; this.reactCd -= dt; if (!TUNE.ai) return;
     if (!a.alive || ['down', 'getup', 'hit'].includes(a.state)) return;
@@ -25,20 +27,20 @@ class Brain {
     if (d > 36) { this.aggro = false; return; }
     a.target = P; a.faceTarget = true; a.combatT = 2;
     // reactions to the player's attacks
-    if (this.reactCd <= 0 && P.state === 'attack' && P.atkT < 0.2 && d < 2.7 && a.state === 'free') { this.reactCd = 0.5 + Math.random() * 0.5;
-      const r = Math.random(); if (r < this.skill * 0.7) this.blockT = 0.45 + Math.random() * 0.3; else if (r < this.skill * 0.7 + 0.18 * this.skill && a.tryDodge(-nz * this.circ - nx * 0.4, nx * this.circ - nz * 0.4)) return; }
+    if (this.reactCd <= 0 && P.state === 'attack' && P.atkT < 0.2 && d < 2.7 && a.state === 'free') { this.reactCd = 0.5 + RND() * 0.5;
+      const r = RND(); if (r < this.skill * 0.7) this.blockT = 0.45 + RND() * 0.3; else if (r < this.skill * 0.7 + 0.18 * this.skill && a.tryDodge(-nz * this.circ - nx * 0.4, nx * this.circ - nz * 0.4)) return; }
     if (this.blockT > 0) { this.blockT -= dt; a.wantBlock = true; return; }
     if (a.state === 'attack') { it.mx = nx * 0.5; it.mz = nz * 0.5; if (this.combo.length && !a.queued && a.atkT >= a.atk.cancel - 0.06) a.tryAttack(this.combo.shift()); return; }
     switch (this.mode) {
       case 'idle': this.mode = 'approach'; break;
-      case 'approach': it.mx = nx; it.mz = nz; it.run = d > 7; if (d < 2.6) { this.mode = 'circle'; this.cd = (0.35 + Math.random() * 0.9) * (1.7 - this.skill); } break;
+      case 'approach': it.mx = nx; it.mz = nz; it.run = d > 7; if (d < 2.6) { this.mode = 'circle'; this.cd = (0.35 + RND() * 0.9) * (1.7 - this.skill); } break;
       case 'circle': {
         const rad = clamp((d - 2.1) * 0.9, -1, 1), px = -nz * this.circ, pz = nx * this.circ; let mx = nx * rad + px * 0.75, mz = nz * rad + pz * 0.75; const l = Math.hypot(mx, mz) || 1; it.mx = mx / l * 0.7; it.mz = mz / l * 0.7;
-        this.circT -= dt; if (this.circT < 0) { this.circ = -this.circ; this.circT = 1.2 + Math.random() * 2.4; } this.cd -= dt;
-        if (this.cd <= 0 && d < 2.2) { const n = 1 + (Math.random() < this.skill ? 1 : 0) + (Math.random() < this.skill * 0.5 ? 1 : 0); this.combo = []; const pat = Math.random() < 0.35 ? ['k'] : ['p', 'p', 'k']; for (let i = 0; i < n; i++) this.combo.push(pat[i % pat.length]); this.mode = 'attack'; }
+        this.circT -= dt; if (this.circT < 0) { this.circ = -this.circ; this.circT = 1.2 + RND() * 2.4; } this.cd -= dt;
+        if (this.cd <= 0 && d < 2.2) { const n = 1 + (RND() < this.skill ? 1 : 0) + (RND() < this.skill * 0.5 ? 1 : 0); this.combo = []; const pat = RND() < 0.35 ? ['k'] : ['p', 'p', 'k']; for (let i = 0; i < n; i++) this.combo.push(pat[i % pat.length]); this.mode = 'attack'; }
         if (d > 3.8) this.mode = 'approach'; break; }
-      case 'attack': { it.mx = nx * 0.35; it.mz = nz * 0.35; if (this.combo.length && d < 2.6) { a.tryAttack(this.combo.shift()); } else if (!this.combo.length) { this.mode = 'recover'; this.recT = 0.45 + Math.random() * 0.4; } if (d > 3.4 && !this.combo.length) this.mode = 'approach'; break; }
-      case 'recover': it.mx = -nx * 0.45; it.mz = -nz * 0.45; this.recT -= dt; if (this.recT <= 0) { this.mode = 'circle'; this.cd = (0.7 + Math.random() * 1.2) * (1.8 - this.skill); } break;
+      case 'attack': { it.mx = nx * 0.35; it.mz = nz * 0.35; if (this.combo.length && d < 2.6) { a.tryAttack(this.combo.shift()); } else if (!this.combo.length) { this.mode = 'recover'; this.recT = 0.45 + RND() * 0.4; } if (d > 3.4 && !this.combo.length) this.mode = 'approach'; break; }
+      case 'recover': it.mx = -nx * 0.45; it.mz = -nz * 0.45; this.recT -= dt; if (this.recT <= 0) { this.mode = 'circle'; this.cd = (0.7 + RND() * 1.2) * (1.8 - this.skill); } break;
     }
   }
 }

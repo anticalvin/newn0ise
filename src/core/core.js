@@ -17,11 +17,14 @@ const TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'sand', 'rock', 'grass'];
 
 export const LIMITS = { fighters: 8, boulders: 60, palms: 1600, radius: 40, strokeSeconds: 3, worldInstances: 500, worlds: 8, undo: 80 };
 import { rust } from './rustcore.js';
+import { stream, reseed, snapshot as rngSnapshot } from './rng.js';
+const RND = stream('core/core');
 export const COMMANDS = {
   undo: '{} → undo the last change.',
   redo: '{} → redo.',
   'scene.new': `{preset:"blank"|"coast"|"city"|"desert"|"highlands", seed?:1..99999} → replace the whole scene. blank = the empty level space: a grid floor, a sky and one sun, nothing else (build a level, then Play). coast = the COAST_001 island.`,
   'terrain.stroke': `{tool:"${TOOLS.join('|')}", center:[x,z], radius:1..${LIMITS.radius}, strength:0.05..1, duration:0.05..${LIMITS.strokeSeconds}, invert?} → one brush stroke.`,
+  'rng.seed': '{seed?:uint32} → reset every seeded random stream (combat, fx, npc, weapons...) from one seed; returns the stream states. No seed: just read them.',
   'terrain.reset': '{seed?, preset?:"blank"|"coast"} → regenerate the terrain only; scenery stays.',
   'terrain.erode': '{iterations?:1..400, talus?:0.05..3, engine?:"auto"|"cpu"|"gpu"} → thermal erosion: material slides off slopes steeper than talus (metres per cell). cpu = Rust/WASM kernel, gpu = WGSL compute when WebGPU is available (auto picks gpu from 200 iterations). Undoable.',
   'renderer.preview': '{on?:boolean} → show or hide the Rust WebGPU view (terrain, sea, grass drawn by the Rust engine, 3 draw calls) in a corner canvas. Approximated look; needs WebGPU. Returns adapter, draw calls and GPU time.',
@@ -154,7 +157,7 @@ export class Core {
         case 'state': return { ok: true, ...a.summary() };
         case 'scene.new': {
           const preset = ['coast', 'blank', 'island', 'city', 'desert', 'highlands'].includes(c.preset) ? c.preset : null; if (!preset) return { ok: false, msg: 'preset must be "blank" or "coast"' };
-          const before = a.snapshot(); a.newScene(preset, num(c.seed, 101, 1, 99999)); this.pushScene('scene.new ' + preset, before, a.snapshot());
+          const before = a.snapshot(); reseed(num(c.seed, 101, 1, 99999)); a.newScene(preset, num(c.seed, 101, 1, 99999)); this.pushScene('scene.new ' + preset, before, a.snapshot());
           return { ok: true, msg: preset === 'blank' ? 'Blank level' : preset === 'island' ? 'Blank island' : 'Coast demo' };
         }
         case 'terrain.stroke': {
@@ -165,9 +168,10 @@ export class Core {
           const patch = a.terrain.endStroke(); if (!patch) return { ok: false, msg: 'Nothing changed' };
           this.commitStroke(tool, patch); return { ok: true, msg: `${tool} @ ${(+x).toFixed(0)},${(+z).toFixed(0)}` };
         }
+        case 'rng.seed': { if (c.seed !== undefined) reseed(num(c.seed, 0, 0, 4294967295)); return { ok: true, streams: rngSnapshot() }; }
         case 'terrain.reset': {
           const before = a.snapshotTerrain(), preset = c.preset === 'blank' ? 'blank' : c.preset === 'coast' ? 'coast' : a.terrain.preset;
-          a.terrain.generate(num(c.seed, 101, 1, 99999), preset); a.afterTerrain(true); const after = a.snapshotTerrain();
+          reseed(num(c.seed, 101, 1, 99999)); a.terrain.generate(num(c.seed, 101, 1, 99999), preset); a.afterTerrain(true); const after = a.snapshotTerrain();
           this.push({ label: 'terrain.reset', undo: () => { a.restoreTerrain(before); }, redo: () => { a.restoreTerrain(after); } }); return { ok: true, msg: 'Terrain regenerated' };
         }
         case 'renderer.preview': {
@@ -211,7 +215,7 @@ export class Core {
         case 'boulder.drop': {
           if (a.boulders.items.length >= LIMITS.boulders) return { ok: false, msg: 'Prop limit reached (' + LIMITS.boulders + ')' };
           const kind = ['boulder', 'crate', 'barrel'].includes(c.kind) ? c.kind : 'boulder', x = num(c.x, 0, -120, 120), z = num(c.z, 0, -120, 120);
-          const r = kind === 'boulder' ? num(c.radius, 0.7 + Math.random() * 1.1, 0.3, 3) : num(c.radius, 0.42 + Math.random() * 0.14, 0.25, 1.2);
+          const r = kind === 'boulder' ? num(c.radius, 0.7 + RND() * 1.1, 0.3, 3) : num(c.radius, 0.42 + RND() * 0.14, 0.25, 1.2);
           const y = Math.max(a.terrain.hAt(x, z), a.env.p.tide) + num(c.height, kind === 'boulder' ? 14 : 3, 1, 60), b = a.boulders.add(x, y, z, r, undefined, kind);
           this.push({ label: 'prop.drop ' + kind, undo: () => a.boulders.remove(b), redo: () => a.boulders.readd(b, x, y, z) });
           return { ok: true, msg: kind + ' r=' + r.toFixed(1) };

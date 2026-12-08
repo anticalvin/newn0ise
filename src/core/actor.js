@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { Character } from './character.js';
 import { clamp } from './util.js';
 import { TUNE } from './tune.js';
+import { stream } from './rng.js';
+const RND = stream('core/actor');
 
 const fin = v => Number.isFinite(v), safeDir = (d, yaw) => { const x = d && +d.x, z = d && +d.z, l = Math.hypot(x, z); return fin(l) && l > 1e-6 ? { x: x / l, z: z / l } : { x: -Math.sin(yaw || 0), z: -Math.cos(yaw || 0) }; };
 const TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU), sstep = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -187,7 +189,7 @@ export class Actor {
   render(alpha, dt) {
     this.rpos.lerpVectors(this.prev, this.pos, alpha); let dy = wrap(this.yaw - this.prevYaw); this.ryaw = this.prevYaw + dy * alpha;
     // look-at: glance at the nearest other person in view (re-picked a few times a second, not every frame)
-    if ((this.lookT = (this.lookT || 0) - dt) <= 0) { this.lookT = 0.25 + Math.random() * 0.2; let best = null, bd = 9; const tg = this.target && this.target.alive ? this.target : null;
+    if ((this.lookT = (this.lookT || 0) - dt) <= 0) { this.lookT = 0.25 + RND() * 0.2; let best = null, bd = 9; const tg = this.target && this.target.alive ? this.target : null;
       for (const t of tg ? [tg] : this.app.combat.actors) { if (t === this || !t.alive) continue; const dx = t.pos.x - this.pos.x, dz = t.pos.z - this.pos.z, d = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - this.yaw); if (d < bd && Math.abs(a) < 1.9) { bd = d; best = a; } }
       this.lookA = best; }
     if (this.lookA != null) this.lookA = wrap(this.lookA - wrap(this.yaw - (this.lookY ?? this.yaw))); this.lookY = this.yaw;
