@@ -3,11 +3,13 @@
    This file is our own code: it blends targets, rebuilds the skeleton to follow the new body, skins the mesh, and derives garments and hair
    from the body so nothing intersects. Shape is baked into the geometry; the face expressions stay real glTF morph targets. */
 import {applyShapers} from './shapers.js';
+import {identityBase} from './identity.js';
+import {createJewel} from './jewel.js';
 import {createHairGen,isGroom,isBeard} from './hairgen.js';
 import {createSkinLayers} from './skinlayers.js';
 import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const DEFAULT={base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
+export const DEFAULT={base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
   iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
   shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},outer:{style:'none',color:'#334155'},pose:'A-pose',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
@@ -73,6 +75,21 @@ Object.assign(POSES,{
 export const EXPRESSIONS={Neutral:{},Smile:{'mouth-corner-puller':1,'mouth-elevation':.4},Frown:{'mouth-depression':.8,'eyebrows-left-down':.7,'eyebrows-right-down':.7},Surprise:{'eyebrows-left-up':1,'eyebrows-right-up':1,'mouth-open':.8,'eye-left-opened-up':.8,'eye-right-opened-up':.8},Blink:{'eye-left-closure':1,'eye-right-closure':1},Smirk:{'mouth-corner-puller':.0,'mouth-elevation':.6,'eyebrows-left-up':.7},Worried:{'eyebrows-left-inner-up':1,'eyebrows-right-inner-up':1,'mouth-depression':.4},Kiss:{'mouth-pursing':1}};
 
 /* Unclothed view: an explicit switch, off by default, and only for adult characters (18 or older); below that it is always off whatever the saved state says. */
+/* Natural anatomy layer: a default set of anatomical landmarks (collarbones, trapezius slope, deltoid caps, ribcage taper, biceps/triceps, quads, hamstrings, calves, slim knees and ankles, glute shape,
+   Adam's apple) added UNDER the user's sliders. Strength follows sex, muscle and leanness, so a lean athletic body shows bone and muscle where a heavy or soft one does not. S.anat scales it (0 = off,
+   which is what saved characters from before this layer get, so they keep their exact shape). Pure function of the state: deterministic, no storage. */
+export function anatomyBase(S){
+  const k=(S.anat==null?0:S.anat)*1.5;if(!(k>0))return null;
+  const m=clamp(S.gender,0,1),f=1-m,mus=clamp((S.muscle-.5)*2,-1,1),mp=Math.max(0,mus),lean=clamp((.66-S.weight)*2.4,0,1),adult=clamp((ageYears(S.age)-12)/8,0,1);
+  const o={},both=(id,v)=>{if(!v)return;o['sh/'+id+'@L']=v*k*adult;o['sh/'+id+'@R']=v*k*adult;},one=(id,v)=>{if(v)o['sh/'+id]=v*k*adult;};
+  both('collarbone',.22+.4*lean);both('trapezius',.12+.3*mp+.12*m);both('deltoid',m*(.2+.45*mp)+f*(.06+.2*mp));
+  both('biceps',.1+.4*mp*(.6+.4*m));both('triceps',.08+.35*mp*(.6+.4*m));both('forearm-girth',.08+.25*mp);both('wrist-girth',-.18);
+  both('quads',.14+.45*mp);both('hamstrings',.1+.3*mp);both('calf-bulge',.14+.35*mp);both('knee-size',-.1);both('ankle-girth',-.22);
+  both('glute-lift',f*.28+m*.1);both('glute-projection',f*.22+m*.08);both('inner-thigh',f*.14);
+  one('abs',lean*(m*(.28+.5*mp)+f*.16));one('upper-chest',m*(.12+.3*mp)+f*.1);one('adams-apple',m*.3);
+  const t=(id,v)=>{if(v)o['torso/'+id]=v*k*adult;};t('torso-vshape-decr-incr',m*(.15+.3*mp)*(1-.6*(1-lean)));t('torso-muscle-pectoral-decr-incr',m*.35*mp+m*.05);t('torso-muscle-dorsi-decr-incr',m*.3*mp);
+  return o;
+}
 export const isNude=S=>!!S.nude&&ageYears(S.age)>=18;
 export async function createHuman(c){
   const {THREE,base='assets/human/'}=c;
@@ -83,6 +100,9 @@ export async function createHuman(c){
   /* breast size and firmness are MakeHuman macro variables (many combined targets), not single targets: they get ordinary bipolar detail ids so sliders, looks, reset and saving all work the same;
      weights() turns them into the macro blend. No files of their own. */
   for(const [id,name] of [['breast/breast-size-decr-incr','size'],['breast/breast-firmness-decr-incr','firmness']])man.detail.push({id,group:'breast',name,bi:true,lo:'decr',hi:'incr',files:[],macro:true});
+  /* face identity recipes use target tails ('nose-hump-decr-incr', or with @L / @R); the detail id has the group in front */
+  const tailMap=new Map();for(const d of man.detail)tailMap.set(d.id.slice(d.id.indexOf('/')+1),d.id);
+  const tailId=t=>tailMap.get(t)||null;
   const bin=await (await fetch(base+'human.bin')).arrayBuffer();
   const baseP=new Float32Array(bin,man.base,man.nv*3),vmap=new Uint16Array(bin,man.vmap,man.n),uv=new Float32Array(bin,man.uv,man.n*2),idx=new Uint16Array(bin,man.idx,man.nIdx),skinI=new Uint8Array(bin,man.skinI,man.n*4),skinW=new Uint8Array(bin,man.skinW,man.n*4);
   const lib=await (await fetch(base+'library.json')).json();
@@ -131,7 +151,7 @@ export async function createHuman(c){
   const skin=new THREE.MeshPhysicalMaterial({color:S.skin,roughness:.55,sheen:.6,sheenRoughness:.5,sheenColor:new THREE.Color('#ffd9c4'),clearcoat:.06,clearcoatRoughness:.5});
   /* portrait look: scale-aware procedural skin detail + a restrained subsurface wrap. Off = the previous plain look, kept for side-by-side comparison. */
   /* Quality tiers: Low = the previous plain look; High = pores (512 px tile), scattering, parallax eyes; Cinematic = 1024 px tile (the editor adds HDRI and area lights). */
-  const PL={on:true,tier:'High',scalpK:.45,tex:{},uniforms:{uSss:{value:1},uDetail:{value:1},uTile:{value:1/TILE_M},uDepth:{value:.00026},uTexN:{value:512},uSp:{value:512/(TILE_M*1000/PORE_SPACING_MM)},uDet:{value:null},uScalp:{value:0},uScalpCol:{value:new THREE.Color('#1a120d')}},
+  const PL={on:true,tier:'High',scalpK:.45,tex:{},uniforms:{uCav:{value:1},uSss:{value:1},uDetail:{value:1},uTile:{value:1/TILE_M},uDepth:{value:.00026},uTexN:{value:512},uSp:{value:512/(TILE_M*1000/PORE_SPACING_MM)},uDet:{value:null},uScalp:{value:0},uScalpCol:{value:new THREE.Color('#1a120d')}},
     eye:{uEye:{value:new THREE.Vector3(48,17,1)},uPar:{value:1},uSz:{value:new THREE.Vector2(512,256)}}};patchSkinShader(THREE,skin,PL.uniforms);
   const body=new THREE.SkinnedMesh(geo,skin);body.name='Body';body.frustumCulled=false;body.castShadow=true;body.receiveShadow=true;
   const root=new THREE.Group();root.name='Character';root.add(body,rig);body.bind(skeleton,new THREE.Matrix4());
@@ -183,6 +203,27 @@ export async function createHuman(c){
   const setBoneQ=i=>{_c.copy(Rinv[i]).multiply(pq[i]).multiply(Rr[i]);bones[i].quaternion.copy(Lr[i]).multiply(_c);};
   function applyPoseQ(){for(let i=0;i<bones.length;i++)setBoneQ(i);}
   const avg=(l)=>{let x=0,y=0,z=0;for(const i of l){x+=P[i*3];y+=P[i*3+1];z+=P[i*3+2];}const n=l.length;return [x/n,y/n,z/n];};
+  /* Cavity (a cheap ambient-occlusion stand-in): concavity of the skin at two scales, from the mesh itself. Armpits, groin, neck base, finger webs, eye sockets, nostrils and mouth corners
+     take a soft, warm shadow whatever the light; ridges stay clean. Recomputed on every shape change (13k vertices, a few passes). */
+  let JW=null; /* piercings, jewellery and teeth (jewel.js), re-seated after every shape change */
+  let cavNb=null,cavOff=null;const cavA=new Float32Array(man.nv),cavB=new Float32Array(man.nv),Ps=new Float32Array(man.nv*3),Pt=new Float32Array(man.nv*3);
+  const cavAttr=new THREE.BufferAttribute(new Float32Array(man.n),1);cavAttr.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('skCav',cavAttr);
+  function computeCavity(){
+    const nb=man.nvBody;
+    if(!cavNb){const sets=Array.from({length:nb},()=>new Set());for(let t=0;t<man.nIdx;t+=3){const a=vmap[idx[t]],b=vmap[idx[t+1]],c=vmap[idx[t+2]];if(a>=nb||b>=nb||c>=nb)continue;sets[a].add(b).add(c);sets[b].add(a).add(c);sets[c].add(a).add(b);}
+      cavOff=new Uint32Array(nb+1);let tot=0;for(let i=0;i<nb;i++){cavOff[i]=tot;tot+=sets[i].size;}cavOff[nb]=tot;cavNb=new Uint32Array(tot);let k=0;for(let i=0;i<nb;i++)for(const j of sets[i])cavNb[k++]=j;}
+    const curv=(Q,out,scale)=>{for(let i=0;i<nb;i++){const a=cavOff[i],b=cavOff[i+1],n=b-a;if(!n){out[i]=0;continue;}let mx=0,my=0,mz=0;for(let k=a;k<b;k++){const j=cavNb[k]*3;mx+=Q[j];my+=Q[j+1];mz+=Q[j+2];}
+      mx=mx/n-Q[i*3];my=my/n-Q[i*3+1];mz=mz/n-Q[i*3+2];out[i]=(mx*BN[i*3]+my*BN[i*3+1]+mz*BN[i*3+2])*scale;}};
+    /* fine scale on the true surface, coarse scale on a smoothed copy (finds the big folds and creases rather than pores) */
+    for(let i=0;i<nb;i++){Ps[i*3]=P[i*3];Ps[i*3+1]=P[i*3+1];Ps[i*3+2]=P[i*3+2];}
+    curv(P,cavA,1);
+    for(let it=0;it<6;it++){for(let i=0;i<nb;i++){const a=cavOff[i],b=cavOff[i+1],n=b-a;let mx=0,my=0,mz=0;for(let k=a;k<b;k++){const j=cavNb[k]*3;mx+=Ps[j];my+=Ps[j+1];mz+=Ps[j+2];}
+      Pt[i*3]=n?(Ps[i*3]+mx/n)/2:Ps[i*3];Pt[i*3+1]=n?(Ps[i*3+1]+my/n)/2:Ps[i*3+1];Pt[i*3+2]=n?(Ps[i*3+2]+mz/n)/2:Ps[i*3+2];}Ps.set(Pt.subarray(0,nb*3));}
+    curv(Ps,cavB,1);
+    const o=cavAttr.array;
+    for(let i=0;i<man.n;i++){const v=vmap[i];if(v>=nb){o[i]=0;continue;}const c=Math.max(0,cavA[v]*2.2)+Math.max(0,cavB[v]*5);o[i]=c===c?Math.min(1,c<.05?0:c-.05):0;}
+    cavAttr.needsUpdate=true;
+  }
   function rebuild(){
     let mn=1e9;for(let i=0;i<man.nvBody;i++)mn=Math.min(mn,P[i*3+1]);yOff=-mn;
     for(let i=0;i<man.n;i++){const v=vmap[i]*3;pos[i*3]=P[v]*.1;pos[i*3+1]=(P[v+1]+yOff)*.1;pos[i*3+2]=P[v+2]*.1;}
@@ -193,7 +234,7 @@ export async function createHuman(c){
       const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;for(const q of[a,b,d]){BN[q*3]+=nx;BN[q*3+1]+=ny;BN[q*3+2]+=nz;}}
     for(let i=0;i<man.nv;i++){const l=Math.hypot(BN[i*3],BN[i*3+1],BN[i*3+2])||1;BN[i*3]/=l;BN[i*3+1]/=l;BN[i*3+2]/=l;}
     for(let i=0;i<man.n;i++){const v=vmap[i]*3;nrm[i*3]=BN[v];nrm[i*3+1]=BN[v+1];nrm[i*3+2]=BN[v+2];}
-    geo.attributes.position.needsUpdate=true;geo.attributes.normal.needsUpdate=true;geo.computeBoundingSphere();
+    geo.attributes.position.needsUpdate=true;geo.attributes.normal.needsUpdate=true;geo.computeBoundingSphere();computeCavity();
     /* skeleton follows the new body. Canonical rest frames: Y runs head to tail, X is the normal of the bone's rotation plane (pinned source metadata),
        Z completes the right-handed frame. Local rest transforms are taken relative to the parent's world rest frame, inverse binds come from that rest
        pose in character space (root placement is neutral: the mesh and the bones share the same ground offset), then the pose goes back on. */
@@ -203,7 +244,7 @@ export async function createHuman(c){
       if(p>=0)b.position.copy(Hd[i]).sub(Hd[p]).applyQuaternion(Rinv[p]);else b.position.copy(Hd[i]);});
     rig.updateMatrixWorld(true);skeleton.calculateInverses();
     applyPoseQ();rig.updateMatrixWorld(true);alignAttachments();
-    garmentsUpdate();proxiesUpdate();eyesUpdate();
+    garmentsUpdate();proxiesUpdate();eyesUpdate();JW&&JW.update();
   }
   /* ---- regions (computed once on the base shape) ---- */
   const dom=new Array(man.n);for(let i=0;i<man.n;i++){let b=0,w=-1;for(let k=0;k<4;k++)if(skinW[i*4+k]>w){w=skinW[i*4+k];b=skinI[i*4+k];}dom[i]=man.bones[b].n;}
@@ -257,6 +298,7 @@ export async function createHuman(c){
     e.m.geometry.attributes.position.needsUpdate=true;e.m.geometry.attributes.normal.needsUpdate=true;e.m.geometry.computeBoundingSphere();}}
   const clearG=k=>{const e=gm.get(k);if(e){root.remove(e.m);e.m.geometry.dispose();e.m.material.dispose();gm.delete(k);}};
   const boneIdx=new Map(man.bones.map((b,i)=>[b.n,i]));
+  JW=createJewel({THREE,root,skeleton,body,pos,nrm,cav:cavAttr.array,eyes:()=>[Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]]});
   const boneByName=n=>bones[boneIdx.get(n)];
   /* ---- accessories: one group owned by the head bone, so glasses follow the skull (never the rotating eyeballs) and are always disposed ---- */
   const acc=new THREE.Group();acc.name='Accessories';boneByName('head').add(acc);
@@ -438,6 +480,7 @@ export async function createHuman(c){
   function expr(){
     const set=m=>{const inf=m.morphTargetInfluences;if(!inf)return;inf.fill(0);for(const [k,v] of Object.entries(S.expr)){const i=m.morphTargetDictionary&&m.morphTargetDictionary[k];if(i!=null)inf[i]=clamp(v,0,1);}};
     set(body);for(const p of active.values())if(p&&(p.pm.kind==='eyebrows'||p.pm.kind==='eyelashes'))set(p.m);
+    JW&&JW.expression();
   }
   /* ---- materials and decals ----
      Every garment has its own material slot (top, bottom, suit, shoes, hat). A fabric preset sets roughness and a procedural normal map whose repeat is the UV scale.
@@ -555,7 +598,8 @@ export async function createHuman(c){
   function groomSoon(now){if(!HG)return;clearTimeout(gTimer);gTimer=setTimeout(()=>HG.update(!!now).catch(e=>console.warn('groom failed',e)),now?30:260);}
   function apply(){
     if(busy){again=true;return cur;}busy=1;
-    cur=(async()=>{try{do{again=false;const snap=structuredClone(S);
+    cur=(async()=>{try{do{again=false;const snap=structuredClone(S);const ab=anatomyBase(S);if(ab)for(const kk in ab)snap.detail[kk]=(snap.detail[kk]||0)+ab[kk];
+      {const ib=identityBase(S);for(const t in ib){const id=tailId(t);if(id)snap.detail[id]=clamp((snap.detail[id]||0)+ib[t],-1.6,1.6);}}
       if(snap.stature)snap.height=await solveStature(snap);
       await ensure(snap);
       P=compose(weights(snap));if(Object.keys(snap.detail).some(k=>k.startsWith('sh/')))applyShapers(P,snap.detail,{avg,bones:man.bones,boneIdx,nvBody:man.nvBody});if(snap.stature)S.height=snap.height;
@@ -583,6 +627,7 @@ export async function createHuman(c){
     if(!e){skin.map=null;skin.color.set(S.skin);}else{skin.map=getTex(base+'a/'+e.tex);skin.color.setRGB(S.tone,S.tone,S.tone);}
     baseTexObj=e&&skin.map?skin.map:null;
     if(SK&&SK.baked.map&&SK.needBake(S)){skin.map=SK.baked.map;skin.roughnessMap=SK.baked.rough;skin.color.setRGB(S.tone,S.tone,S.tone);}else skin.roughnessMap=null;
+    JW&&JW.set(S,{skinI,skinW});
     portraitSkin();skin.needsUpdate=true;SK&&SK.schedule(e&&baseTexObj&&!(baseTexObj.image&&baseTexObj.image.width)?900:350);
   }
   function portraitSkin(){
@@ -610,6 +655,7 @@ export async function createHuman(c){
   function load2(state){
     const st=structuredClone(state||{});const legacy=!('base' in st);
     if(!('wear' in st))delete S.wear;
+    if(!('anat' in st))st.anat=0;if(!('asym' in st))st.asym=0; /* characters saved before the natural anatomy layer keep their exact shape */
     Object.assign(S,structuredClone(DEFAULT),st);
     if(legacy){S.base=S.gender>=.5?'male':'female';S.stature=st.stature||null;S.statureUser=!!S.stature;}
     S.migrated=[];for(const slot of Object.keys(MIGRATE)){const m=MIGRATE[slot][S[slot].style];if(m!==undefined){S.migrated.push(slot+':'+S[slot].style+'>'+m);S[slot].style=m;}}
@@ -647,7 +693,7 @@ export async function createHuman(c){
   }
   makeEyes();await makeMorphs();await apply();await outfit();pose(S.pose);
   const landmark=(name,tail)=>{const i=boneIdx.get(name);if(i==null)return null;const l=tail?man.bones[i].t:man.bones[i].h;return l&&l.length?avg(l).map(v=>+v.toFixed(3)):null;};
-  const API={baseSkinImage:()=>baseTexObj&&baseTexObj.image&&baseTexObj.image.width?baseTexObj.image:null,S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
+  const API={jewel:JW,baseSkinImage:()=>baseTexObj&&baseTexObj.image&&baseTexObj.image.width?baseTexObj.image:null,S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
   SK=createSkinLayers({THREE,H:API,onChange:b=>{if(b&&b.map){skin.map=b.map;skin.roughnessMap=b.rough;skin.color.setRGB(S.tone,S.tone,S.tone);}else{skin.roughnessMap=null;if(baseTexObj)skin.map=baseTexObj;}skin.needsUpdate=true;try{c.onTex&&c.onTex();}catch(e){}}});API.skinLayers=SK;
   HG=createHairGen({THREE,H:API,bump:()=>{try{c.onTex&&c.onTex();}catch(e){}}});
   return API;
