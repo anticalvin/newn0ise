@@ -1,4 +1,4 @@
-"""WGS84 <-> UTM (transverse Mercator, Kruger series). Mirrors src/core/geo/georef.js; tools/world/check_geo.mjs compares both."""
+"""WGS84 <-> UTM (transverse Mercator, Kruger series). Mirrors projects/templates/open-world/georef.js; tools/world/check_geo.mjs compares both."""
 import math
 A = 6378137.0; F = 1 / 298.257223563; K0 = 0.9996
 N = F / (2 - F)

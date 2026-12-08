@@ -1,0 +1,25 @@
+{
+ "format": "n0ise.project",
+ "version": 1,
+ "name": "Platformer",
+ "template": "platformer",
+ "startScene": {
+  "route": "platformer",
+  "commands": []
+ },
+ "scenes": [],
+ "assets": [],
+ "rules": {},
+ "tests": {
+  "checks": [
+   "boots"
+  ]
+ },
+ "seed": {
+  "status": "ready",
+  "systems": [
+   "physics"
+  ],
+  "about": "Engine template: side-on platforming, run, jump, coins and a flag. One file on the Module API."
+ }
+}

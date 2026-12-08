@@ -20,6 +20,9 @@ const sf = JSON.parse(fs.readFileSync('projects/starter-fps/commands.json', 'utf
 SEEDS.push(['starter-fps', 'Starter: first person', 'fps', 'blank', 'experimental', ['physics', 'combat', 'weapons', 'rules'], 'Walled range: three weapon pickups, four fighters, ammo and health, a timed mission. Starts in first person. Not rebindable yet.', sf]);
 SEEDS.push(['horde', 'Horde', 'survival', 'horde', 'ready', ['weapons', 'ai', 'audio', 'combat', 'rules'], 'Round-based zombie survival in a walled yard around a house. First or third person: reload, aim down sights, buy weapons and ammo with points, rebuild the window boards, open the mystery box. Keyboard and mouse, gamepad or touch.']);
 SEEDS.push(['horde-tps', 'Horde: third person', 'third-person', 'horde-tps', 'ready', ['weapons', 'ai', 'audio', 'combat'], 'Short third-person variant of Horde: over-the-shoulder camera with a shoulder swap, cover and aim-down zoom. Survive three rounds.']);
+SEEDS.push(['platformer', 'Platformer', 'platformer', 'platformer', 'ready', ['physics'], 'Engine template: side-on platforming, run, jump, coins and a flag. One file on the Module API.']);
+SEEDS.push(['topdown', 'Top-down arena', 'top-down', 'topdown', 'ready', ['combat'], 'Engine template: top-down arena, move and fire at waves of chasers. One file on the Module API.']);
+SEEDS.push(['sandbox-builder', 'Sandbox builder', 'sandbox', 'builder', 'ready', ['rules'], 'Engine template: place and remove blocks on a grid. Edits go through the command bus and the one undo stack.']);
 const CHECKS = { 'starter-fps': ['boots', 'fps.pickup', 'fps.kill', 'fps.win'], horde: ['boots', 'horde.rounds', 'horde.reload', 'horde.zombies', 'horde.points', 'horde.views', 'horde.hud'], 'horde-tps': ['boots', 'horde.views'] };
 const out = [], files = {};
 for (const [id, name, template, route, status, systems, about, commands = []] of SEEDS) {

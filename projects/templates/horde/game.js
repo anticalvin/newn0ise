@@ -2,12 +2,12 @@
 // drive it without a renderer loop. Systems, in order each tick: input edges, player movement, gun, zombies, waves, interactions, power-ups, camera, view model, HUD.
 // The engine pieces it builds on: waves.js, navgrid.js, gunstate.js, crowd.js, gamefx.js, synthaudio.js, weapondata.js.
 import * as THREE from 'three';
-import { Waves } from '../waves.js';
-import { GunState } from '../gunstate.js';
-import { ALL_WEAPON_STATS } from '../weapondata.js';
-import { Crowd, neutralPose } from '../crowd.js';
-import { GameFX } from '../gamefx.js';
-import { SynthAudio } from '../synthaudio.js';
+import { Waves } from '../../../src/core/waves.js';
+import { GunState } from '../../../src/core/gunstate.js';
+import { ALL_WEAPON_STATS } from '../../../src/core/weapondata.js';
+import { Crowd, neutralPose } from '../../../src/core/crowd.js';
+import { GameFX } from '../../../src/core/gamefx.js';
+import { SynthAudio } from '../../../src/core/synthaudio.js';
 import { HordeMap } from './map.js';
 import { ZombieManager } from './zombies.js';
 import { ViewModel, makeFlash } from './viewmodel.js';

@@ -1,4 +1,4 @@
-// Core smoke tests for the South Africa world engine (src/core/geo). Same format as core-smoke-extra.mjs: [name, url, async body] returning true or a failure string.
+// Core smoke tests for the South Africa world engine (projects/templates/open-world). Same format as core-smoke-extra.mjs: [name, url, async body] returning true or a failure string.
 // The pilot region (Cape Town) must exist: python3 tools/world/import.py ... or the committed data/world/za package.
 export const tests = [];
 const t = (name, url, body) => tests.push([name, url, body]);
@@ -16,7 +16,7 @@ t('world: roads are continuous across tiles', '/core.html?start=world', `async()
  for(const n of g.graph.nodes.values()){const tiles=new Set([...n.edges].map(e=>e.tile));if(tiles.size>1)joins++}
  return joins>20?true:'only '+joins+' nodes shared between tiles'}`);
 
-t('world: georef projection round trip', '/core.html?start=world', `async()=>{const m=await import('/src/core/geo/georef.js');for(const [la,lo] of [[-33.9249,18.4241],[-26.2041,28.0473],[-29.8587,31.0218]]){const z=m.zoneOf(lo),p=m.fromLatLon(la,lo,z),b=m.toLatLon(p.e,p.n,z,true);if(Math.abs(b.lat-la)>1e-7||Math.abs(b.lon-lo)>1e-7)return 'round trip off at '+la+','+lo}
+t('world: georef projection round trip', '/core.html?start=world', `async()=>{const m=await import('/projects/templates/open-world/georef.js');for(const [la,lo] of [[-33.9249,18.4241],[-26.2041,28.0473],[-29.8587,31.0218]]){const z=m.zoneOf(lo),p=m.fromLatLon(la,lo,z),b=m.toLatLon(p.e,p.n,z,true);if(Math.abs(b.lat-la)>1e-7||Math.abs(b.lon-lo)>1e-7)return 'round trip off at '+la+','+lo}
  const f=new m.RegionFrame(34,262000,6241000),a=f.toLocal(-33.9206,18.4233),c=f.toLatLon(a.x,a.z);if(Math.abs(c.lat+33.9206)>1e-7)return 'frame round trip';return true}`);
 
 t('world: origin rebasing keeps the view consistent', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,w=g.walker;const h0=g.heightAt(w.x,w.z);const px=w.x-g.origin.x;
@@ -91,7 +91,7 @@ t('world: people are articulated figures with their own skin, hair and clothes',
 
 t('world: terrain is multiresolution, provenance recorded, heightAt independent of LOD', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,m=await g.provider.getManifest(),tr=m.regions[g.regionKey].terrain;
  if(!tr||!tr.name||!tr.license||!tr.spacingM)return 'terrain provenance missing in manifest';if(tr.spacingM>12)return 'detail terrain coarser than 12 m: '+tr.spacingM;
- const ts=await import('/src/core/geo/terrain.js');const t=[...g.tiles.values()].find(x=>x.hf&&x.data);if(!t)return 'no tile';const gr=t.data.grid;
+ const ts=await import('/projects/templates/open-world/terrain.js');const t=[...g.tiles.values()].find(x=>x.hf&&x.data);if(!t)return 'no tile';const gr=t.data.grid;
  const lods=[1,3,8].map(s=>ts.lodStride(gr,s));if(lods.some(s=>gr%s))return 'stride does not divide grid';const h0=g.heightAt(t.ox+300.3,t.oz+411.7);
  for(const s of lods)ts.terrainGeometry(t.hf,t.mask,s).dispose();return Math.abs(g.heightAt(t.ox+300.3,t.oz+411.7)-h0)<1e-9?true:'heightAt changed with LOD'}`);
 
@@ -102,7 +102,7 @@ t('world: ocean reuses Core water, follows wind and the same terrain height', '/
  const i=Math.round((x-(o.cx-4000))/(8000/384)),j=Math.round((z-(o.cz-4000))/(8000/384));const tex=o.h[j*385+i],real=g.heightAt(o.cx-4000+i*8000/384,o.cz-4000+j*8000/384);
  return Math.abs(tex-real)<1e-3?true:'ocean height window disagrees with GeoWorld.heightAt '+tex+' vs '+real}`);
 
-t('world: WorldTruth provenance, parts, min height and roof forms', '/core.html?start=world', `async()=>{const m=await import('/src/core/geo/buildings.js');const H=()=>0,sq=(x,z,w,d)=>[x,z,x+w*10,z,x+w*10,z+d*10,x,z+d*10];
+t('world: WorldTruth provenance, parts, min height and roof forms', '/core.html?start=world', `async()=>{const m=await import('/projects/templates/open-world/buildings.js');const H=()=>0,sq=(x,z,w,d)=>[x,z,x+w*10,z,x+w*10,z+d*10,x,z+d*10];
  const inf={id:1,k:'house',h:6,hs:'inferred',p:sq(0,0,10,8)},lv={id:2,k:'yes',h:13.8,hs:'levels',lv:'4',p:sq(0,0,10,8),tt:2},tag={id:3,k:'yes',h:20,hs:'tag',p:sq(0,0,10,8),rs:'gabled',rh:3,col:'#cc8844',tt:3};
  const ti=m.truthOf(inf),tl=m.truthOf(lv),tg=m.truthOf(tag),tL=m.truthOf(tag,true);
  if(ti.fields.height.verified||ti.fields.height.source!=='inferred')return 'inferred height reported as verified';if(!tl.fields.height.verified||tl.fields.height.source!=='levels')return 'levels not flagged';

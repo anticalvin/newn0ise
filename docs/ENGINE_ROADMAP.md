@@ -26,6 +26,25 @@ Source: CORE_ENGINE_PLAN and the master prompt. One PR per phase step. Status wo
 | Archive prototypes to `archive/`, tag `pre-core2` | **Planned** |
 | Unused-export scan and dead-code removal | **Planned** |
 
+## Architecture programme (M1 to M5)
+| Milestone | Status |
+|---|---|
+| M1 Spine: `n0/engine` package, Module API, templates out of Core | **Done** for the package, API and the seven templates (see below); public import surface for templates, moving the remaining `app.geo.active` readers onto events and a Rust-backed ECS store are **Planned** |
+| M2 World (hybrid terrain, SDF voxel chunks, destruction, streaming) | Planned |
+| M3 Buildings (kits, generator, interiors, navmesh) | Planned |
+| M4 One toolset (shell, workspaces, play-in-editor, split `studio3d.js`, one vendored three) | Planned |
+| M5 Presentation (WebGPU path, quality budgets) | Planned |
+
+### M1 ledger
+| Item | Status |
+|---|---|
+| `src/core/engine/`: Engine, `defineModule`, ComponentRegistry, Store, World, Session/InputStack/Systems, `createStandalone` | **Done** |
+| first-light, horde, geo (as `open-world`), `game.js` (as `arcade`) moved to `projects/templates/*` and registered with `engine.use` | **Done**, behaviour unchanged (smoke groups `horde:`, `world:`, `level:`, `first` pass) |
+| Mode flags removed from `main.js` | **Done** for frame branches, start routing, commands, input capture; readers elsewhere remain (see ENGINE_MAP) |
+| New templates on the same API: platformer, top-down, sandbox builder | **Done**, each one file; smoke group `modules:` |
+| Per-system fixed-step registration from a module (`session.systems.add` is available, the shipped templates still run their own loops) | Partial |
+| Perf numbers | Not measured in M1 (no runtime change to the hot path); none recorded |
+
 ## Phase 1 ledger
 | Item | Status |
 |---|---|

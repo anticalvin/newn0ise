@@ -126,7 +126,7 @@ t('horde: 24 zombies cost a flat number of draw calls (instanced crowd)', async 
   a.horde.render(); const base = (r.info.reset(), a.horde.render(), r.info.render.calls); for (let i = 0; i < 24; i++) Z(-14 + i * 1.1, -14, 150, i % 4); T(5); r.info.reset(); a.horde.render(); const many = r.info.render.calls; if (many - base > 3) return 'draw calls grew from ' + base + ' to ' + many; if (g.crowd.meshes.torso.count < 24) return 'instance count ' + g.crowd.meshes.torso.count; return true;
 });
 t('horde: quality presets set the caps (low phone profile, med, high with the post stack)', async (g) => {
-  const { QUALITY } = await import('/src/core/horde/data.js'); if (!(QUALITY.low.cap < QUALITY.med.cap && QUALITY.med.cap < QUALITY.high.cap && QUALITY.low.pr < QUALITY.high.pr && !QUALITY.low.post && QUALITY.high.post)) return 'preset order';
+  const { QUALITY } = await import('/projects/templates/horde/data.js'); if (!(QUALITY.low.cap < QUALITY.med.cap && QUALITY.med.cap < QUALITY.high.cap && QUALITY.low.pr < QUALITY.high.pr && !QUALITY.low.post && QUALITY.high.post)) return 'preset order';
   if (g.quality !== 'med') return 'q=med not applied ' + g.quality; if (g.zm.cap !== QUALITY.med.cap) return 'zombie cap ' + g.zm.cap; if (g.lights.lamps.length !== 3) return 'lamps ' + g.lights.lamps.length;
   n0.exec({ cmd: 'horde.quality', quality: 'low' }); await new Promise(r => setTimeout(r, 600)); const g2 = window.__hordeGame || n0.app.horde.game; if (!g2 || g2.quality !== 'low' || g2.zm.cap !== QUALITY.low.cap || g2.lights.lamps.length !== 1) return 'low profile ' + (g2 && g2.quality) + ' ' + (g2 && g2.lights.lamps.length); return true;
 });

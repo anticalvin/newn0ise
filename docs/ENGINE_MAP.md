@@ -16,16 +16,16 @@ editor3d.js ui.js  editor, panels, start sheet and workspace shell (workspace-ui
 projectstore.js projects.js  project manifest, IndexedDB store, .n0project zip, export player
 level.js           level creator Play runtime (.n0level.json)
 world.js world-modes.js geo/       streamed world
-first-light/       full game slice
-game.js            three hardcoded mini-games
+engine/            n0/engine: Engine (use, start, exec, frame, tick), Module API, ECS (ComponentRegistry, Store, World), Session/InputStack/Systems, createStandalone
 ```
+Games are not in `src/core` any more. They are Modules in `projects/templates/` (M1): `open-world` (was `geo/`), `first-light`, `horde`, `arcade` (was `game.js`), `platformer`, `topdown`, `sandbox`. `main.js` registers them with `app.engine.use()`; the mode flags in `main.js` (`firstLight.active`, `horde.active`, `geo.active` frame branches, `start()` if-chain, `game.update`) are gone, replaced by `engine.start / frame / tick`. Honest leftovers: other files still read `app.geo.active` (camera, ui, input, lab, terrainservice) and `app.game.onShot` (weapons); they are now reads of a module host, not flags in `main.js`, and move onto module events in a later step. Template code still imports Core pieces by relative path (`../../../src/core/...`); a public `n0/engine` import surface for them is Planned.
 
 ## Runtime
 - three 0.187.0 and Rapier 0.14.0 are **vendored**: `tools/build.mjs` bundles them (wasm embedded) into `assets/core.js`. `core.html` has no import map and loads nothing from a CDN for the engine. Optional online features (Poly Haven browser, Sketchfab) still need a network and say so.
 - `node tools/check-cycles.mjs` fails the build on circular imports in `src/core`.
 
 ## Spine (Phase 1, partly built)
-`session.js`: `app.session` holds the state, the `InputStack` (modal, firstlight, fps, geo, vehicle over a base of edit or play; the top owns input, `session.owner()`) and the ordered fixed-step `Systems` list (`control, grab, weapons, combat, rules, physics, aim, vehicle`). `?debug=1` shows state, stack and per-system ms. `schema.js`: prefabs declare `components` and a parameter `schema`; validation, the details panel, `describe` and console `prefab <name>` derive from it. `weapondata.js`: shared weapon stats. `terrainservice.js`: `app.ground` interface over both terrains.
+`engine/session.js`: `app.session` holds the state, the `InputStack` (modal, firstlight, fps, geo, vehicle over a base of edit or play; the top owns input, `session.owner()`) and the ordered fixed-step `Systems` list (`control, grab, weapons, combat, rules, physics, aim, vehicle`). `?debug=1` shows state, stack and per-system ms. `schema.js`: prefabs declare `components` and a parameter `schema`; validation, the details panel, `describe` and console `prefab <name>` derive from it. `weapondata.js`: shared weapon stats. `terrainservice.js`: `app.ground` interface over both terrains.
 
 ## Rust engine (engine/, Phase 1 of the Rust migration; see ../MIGRATION.md)
 ```
@@ -111,5 +111,5 @@ Wired into Core: `Terrain.generate` (all presets and biome paint), `Grass.scatte
 ## Horde additions
 Reusable engine pieces (all in `src/core/`, plain data in, events out):
 `waves.js` (round director: counts, health, speed mix, break, events) · `navgrid.js` (flow-field nav with openable gates) · `gunstate.js` (magazine/reserve, reload incl. per-shell, spread bloom, recoil, ADS, swap) · `crowd.js` (instanced rigid-part humanoids, 14 draw calls for all) · `synthaudio.js` (procedural sounds, panned with distance falloff) · `gamefx.js` (pooled shells, tracers, particles, decals) · `post.js` (retargetable scene/camera, film grade pass) · `weapondata.js` (`EXTRA_WEAPON_STATS`: revolver, smg).
-Game layer, `src/core/horde/`: `map` · `zombies` · `gunmodel` · `props` · `data` · `input` · `hud` · `viewmodel` · `humanrig` (MakeHuman hero pool) · `game` · `host`.
+Game layer, `projects/templates/horde/`: `map` · `zombies` · `gunmodel` · `props` · `data` · `input` · `hud` · `viewmodel` · `humanrig` (MakeHuman hero pool) · `game` · `host`.
 Commands: `horde.start/state/view/quality/restart/pause/exit/describe`. Start routes: `horde`, `horde-tps`. See `HORDE.md`.

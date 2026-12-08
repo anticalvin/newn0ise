@@ -70,6 +70,30 @@ await n0.exec({cmd:'project.exportPlayer'});                    // one HTML that
 - Where it lives: Projects category in the menu. Open file, Save (writes back to the linked file when the browser has the File System Access API, otherwise the browser store), Save as / Download (save picker, Web Share to Files on iOS, plain download elsewhere), Duplicate, Rename, Delete (confirmed), Info. Drop a file on the page, or double-click one after installing the PWA, to open it. Autosave runs on every edit, every 2.5 minutes for crash recovery, and when the page is hidden; after a crash Core offers "Restore unsaved work?".
 - Honest limits: moving physics props and fighters in mid-air are not snapshotted (they restart from the scene document); mission state is stored but not re-injected; the Export player embeds imported models and every `assets/` file a scene names, but a Poly Haven or Sketchfab model only travels if it was imported (they are packed into the GLB at import).
 
+## Modules: writing a game on the engine (`n0/engine`)
+The engine (`src/core/engine/`) has no game in it. A game, template or tool is a **Module**, registered with `engine.use(module)`; the shipped ones live in `projects/templates/` (`open-world`, `first-light`, `horde`, `arcade` (range, arena, coins), `platformer`, `topdown`, `sandbox`/builder). Signature:
+```js
+import { defineModule } from '<engine>/module.js';
+export default defineModule({
+  name: 'mygame',                      // unique
+  routes: ['mygame'],                  // start routes: engine.start('mygame'), ?start=mygame, the start sheet
+  prefix: 'mygame.',                   // commands routed here (or claims(c, host) for a custom test)
+  commands: { 'mygame.state': 'what it does' },   // listed by {"cmd":"describe"}
+  components: { score: { label: 'Score', schema: [field('value', 'number', {default: 0})] } },   // validated, shown in the details panel
+  captures: false,                     // true: owns input AND every command while running
+  capturesInput: true,                 // true: editor pointer/keys stand down; commands (undo, entity.*) still work
+  keepsMode: false,                    // true: a shipped player stays in its editor mode (arcade)
+  expose: 'mygame',                    // app.mygame = host (older callers)
+  setup(engine, app) { return host; }, // build once; host.active (getter) says if it runs
+  start(host, route, opts) {},         exec(host, cmd, core) {},
+  frame: { phase: 'pre', run(host, dt, ctx) { host.update(dt); return true; } },   // own the frame while active ('pre' = before input, 'input' = after)
+  tick(host, dt) {},                   // always-on layer, every editor frame
+});
+```
+Small self-owned games use `createStandalone(app, { name, build(ctx) -> { update(dt, input), hud?(), dispose? } })`: it borrows the renderer, owns a scene and camera, reads keys and a touch stick, draws a HUD line and an Exit button. `platformer.js`, `topdown.js` and `sandbox.js` are about 40 lines of game code each. Edits that should be undoable call `app.core.push({label, undo, redo})` (the one undo stack), see `sandbox.js`.
+Engine API: `engine.use / start / exec / frame / tick / capturing / components.register / world.store(name, {col:'f32'}) / world.query(...names) / session / events / assets / save() / load()`. `Store` is a dense typed-column store (swap-remove) for per-step state; authored data stays in plain-JSON `rec.components`.
+Test: `node tools/core-smoke.mjs modules:` and `node --test tools/engine-ecs-test.mjs`.
+
 ## Before you say done
 Status today, honestly. Not built: rebindable controls, pause menu, settings screen, loading screen, damage-direction indicator, screen shake on hit, footstep audio mix, a mobile performance budget check. Built: 60 Hz fixed step, hit markers, decals, tracers, mission HUD, result via mission panel, headshots. Use `render` and `describe` to look at what you made, and run the tests (`npm run test:project <id>`).
 

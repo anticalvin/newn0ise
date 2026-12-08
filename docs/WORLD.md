@@ -10,7 +10,7 @@ Core can open a streamed, geographically grounded world. Open it from the Core s
 - Traffic drives on the left on OSM roads; pedestrians use pavements. They keep their identity when you leave and come back.
 - Everything you change (road closures, placed props, door and shelf state, your position, your car, actor positions, time of day) is saved separately from the map data and survives reload.
 
-## Architecture (src/core/geo)
+## Architecture (projects/templates/open-world)
 
 | Module | Responsibility |
 | --- | --- |

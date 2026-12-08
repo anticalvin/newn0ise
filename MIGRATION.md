@@ -64,6 +64,9 @@ Measured (same Mac, Chrome, real GPU, not a phone): view GPU time 0.22 ms per fr
 **Status: Approximated, opt-in.** It is a preview, not the renderer: no entities, characters, models, sky, clouds, shadows, post-processing or physics debris; the look is close but not identical to the three.js terrain shader. three.js stays the renderer for every page and the fallback everywhere. The earlier terrain, scatter, erosion and frame-statistics work from Phase 1 is unchanged.
 Not done in Phase 2 (honest list): mesh generation / procedural geometry in Rust, materials and lighting beyond one sun, shadows, LOD, particles, post-processing, Rapier in Rust, GPU culling, scene-store attachment to `entities.js`, PBR. Each needs the renderer to own entities first.
 
+## Architecture programme: M1 landed, M2 is next
+M1 (engine as a library, templates out of Core) is in `src/core/engine/` and `projects/templates/`; see `docs/ENGINE_ROADMAP.md` (M1 ledger) and `docs/GAMEDEV.md` (Module API). **Exact next step, M2 World:** grow `n0-scene/sdfgrid` into sparse SDF voxel chunks with a fast-surface-nets mesher in Rust (`engine/crates/n0-scene`, pin the crate + LICENSE + THIRD_PARTY line), expose chunk fill/mesh through the batched command buffer, and add a `world` Module in `projects/templates/` whose `sandbox` template can carve a tunnel; gate: dig a tunnel in the sandbox and drive into it. Not started: Rapier collider swap, navmesh, Voronoi prefracture, streaming.
+
 ## Next actionable task (Phase 2 follow-up)
 Make the view draw entities: give `Scene` (n0-scene) an instance-batch API keyed by mesh handle, mirror `entities.js` transforms into it via the batched command buffer, add a depth-only shadow pass from the sun, and use `Scene::cull_into` for the instance list. Only after that is a `?renderer=webgpu` full-page mode worth building.
 

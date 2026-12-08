@@ -9,7 +9,6 @@ import { checkRules, parseRules } from './rules.js';
 import { isDataComponent, describeComponents } from './components.js';
 import { weapons as WDEF, FIELDS as WFIELDS, BUILTIN as WBUILTIN } from './weapondef.js';
 import { putAutosave, getAutosave } from './projectstore.js';
-import { COMMANDS as GEO_COMMANDS } from './geo/manager.js';
 
 export const FORMAT = 'n0ise.core.scene', VERSION = 4;
 const KEY = 'n0ise.core.scene', OLD_KEY = 'n0ise.core.coast001';
@@ -144,14 +143,12 @@ export class Core {
   exec(cmd) {
     const a = this.a; let c; try { c = typeof cmd === 'string' ? JSON.parse(cmd) : cmd; } catch (e) { return { ok: false, msg: 'Bad JSON' }; }
     if (!c || typeof c.cmd !== 'string') return { ok: false, msg: 'Missing "cmd". Run {"cmd":"describe"} for the list.' };
-    if (a.firstLight?.active) return a.firstLight.exec(c);
-    if (a.horde && (a.horde.active || c.cmd.startsWith('horde.'))) return a.horde.exec(c);
     try {
-      if (c.cmd.startsWith('world.') && c.cmd !== 'world.import' && c.cmd !== 'world.remove' && a.geo) return a.geo.exec(c, this);
+      const em = a.engine && a.engine.exec(c, this); if (em !== undefined) return em;   // a Module (projects/templates/*) claimed it
       switch (c.cmd) {
         case 'undo': return this.undo();
         case 'redo': return this.redo();
-        case 'describe': return { ok: true, commands: { ...COMMANDS, ...GEO_COMMANDS }, prefabs: this.a.entities.describePrefabs(), limits: LIMITS, units: 'metres, hours, radians for windAng', world: '256 x 256 m, x and z from -128 to 128, y up' };
+        case 'describe': return { ok: true, commands: { ...COMMANDS, ...(a.engine ? a.engine.commands() : {}) }, prefabs: this.a.entities.describePrefabs(), limits: LIMITS, units: 'metres, hours, radians for windAng', world: '256 x 256 m, x and z from -128 to 128, y up' };
         case 'state': return { ok: true, ...a.summary() };
         case 'scene.new': {
           const preset = ['coast', 'blank', 'island', 'city', 'desert', 'highlands'].includes(c.preset) ? c.preset : null; if (!preset) return { ok: false, msg: 'preset must be "blank" or "coast"' };
