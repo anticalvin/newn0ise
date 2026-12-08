@@ -34,7 +34,7 @@ export class Actor {
   }
   get alive() { return this.state !== 'dead'; }
   // compatibility with the old Player: decks (walkable plank rectangles) and circles (solid posts) are only used when Rapier is not ready
-  groundAt(x, z) { let g = this.app.terrain.hAt(x, z); for (const d of this.decks) if (Math.abs(x - d.x) < d.hx && Math.abs(z - d.z) < d.hz && this.pos.y > d.y - 0.9) g = Math.max(g, d.y); return g; }
+  groundAt(x, z) { const vg = this.app.voxelGround; let g = vg && vg.active ? vg.service.heightAt(x, z) : this.app.terrain.hAt(x, z); for (const d of this.decks) if (Math.abs(x - d.x) < d.hx && Math.abs(z - d.z) < d.hz && this.pos.y > d.y - 0.9) g = Math.max(g, d.y); return g; }
   footstep(side, sp) {
     const a = this.app, x = this.pos.x + Math.cos(this.yaw) * 0.12 * -side, z = this.pos.z - Math.sin(this.yaw) * 0.12 * -side;
     if (this.depth < 0.15 && this.pos.y < 2.4 && this.pos.y > a.water.level + 0.02) a.terrain.stamp(x, z, 0.16 * this.scale, 0.9);

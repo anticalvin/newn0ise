@@ -111,9 +111,14 @@ impl N0Voxel {
     pub fn dist_at(&self, x: f64, y: f64, z: f64) -> f64 { self.w.dist_at([x, y, z]) }
     pub fn save(&self) -> Vec<u8> { self.w.save() }
     pub fn load(&mut self, bytes: &[u8]) -> Result<u32, JsError> { self.w.load(bytes).map(|n| n as u32).map_err(|e| JsError::new(&e)) }
+    /// Base ground height on an n x n grid (see voxel.rs far_heights).
+    pub fn far_heights(&self, x0: f64, z0: f64, step: f64, n: u32) -> Vec<f32> { let mut v = Vec::new(); self.w.far_heights(x0, z0, step, n as usize, &mut v); v }
     pub fn chunk_count(&self) -> u32 { self.w.chunk_count() as u32 }
     pub fn edited_count(&self) -> u32 { self.w.edited_count() as u32 }
 }
+/// Voronoi prefracture of a box (see n0-scene fracture.rs). Returns the flat encoding documented there.
+#[wasm_bindgen]
+pub fn fracture_box(hx: f64, hy: f64, hz: f64, count: u32, seed: i32, ix: f64, iy: f64, iz: f64) -> Vec<f32> { n0_scene::fracture::encode(&n0_scene::fracture::fracture_box([hx, hy, hz], count as usize, seed, [ix, iy, iz])) }
 impl Default for N0Engine { fn default() -> Self { Self::new() } }
 
 #[cfg(feature = "gpu")]

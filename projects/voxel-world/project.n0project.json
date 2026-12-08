@@ -21,6 +21,6 @@
    "physics",
    "rules"
   ],
-  "about": "Engine template (M2 slice): diggable, buildable SDF terrain meshed in Rust. Cut a tunnel and drive the rover into it. Edits undo."
+  "about": "Engine template (M2 slice): diggable, buildable SDF terrain meshed in Rust. Cut a tunnel and drive the car into it, smash walls. Edits undo."
  }
 }

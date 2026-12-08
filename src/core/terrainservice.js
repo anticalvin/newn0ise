@@ -26,5 +26,5 @@ export function geoTerrainService(geo) {
     materialAt: (x, z) => { const h = geo.heightAt(x, z); return h < 0.2 ? 'water' : normalFrom((a, b) => geo.heightAt(a, b), x, z)[1] < 0.8 ? 'rock' : 'grass'; },
   };
 }
-// the active service: the streamed world while it is on, otherwise Core's terrain
-export function activeGround(app, core, geo) { return app.geo && app.geo.active ? geo : core; }
+// the active service: the streamed world while it is on, then diggable voxel ground (voxel/ground.js) if it is on, otherwise Core's terrain
+export function activeGround(app, core, geo) { return app.geo && app.geo.active ? geo : app.voxelGround && app.voxelGround.active ? app.voxelGround.service : core; }

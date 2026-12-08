@@ -11,6 +11,7 @@ import { RuleWorld } from './rules.js';
 import { ComponentWorld } from './components.js';
 import { createFpsBridge } from './fpsplay.js';
 import { Social, Barks, LINES } from './npc.js';
+import { Breakables } from './breakables.js';
 
 const D2R = Math.PI / 180;
 
@@ -19,7 +20,7 @@ export function levelArena(app) {
   const t = app.terrain, env = app.env, tide0 = env.p.tide; t.h.fill(0); t.paint.fill(0); t.dirtyH = t.dirtyP = true; t.rev++; t.flush();
   const tex = gridTexture().clone(); tex.needsUpdate = true; tex.repeat.set(248, 248);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(248, 248).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8b9199, map: tex, roughness: 0.95, metalness: 0 })); floor.position.y = 0.004; floor.receiveShadow = true; floor.name = 'level-floor';
-  const void_ = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0a0b0d })); void_.position.y = -0.4;
+  const void_ = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0a0b0d })); void_.position.y = -0.4; void_.name = 'level-void';
   app.scene.add(floor, void_);
   const vis = [app.water.mesh, app.grass.mesh, app.palms.mesh, t.mesh, app.sand.mesh], was = vis.map(m => m.visible); vis.forEach(m => { m.visible = false; });
   env.p.tide = -60; app.level = true;   // no water anywhere: the sea level sits far below the floor
@@ -29,7 +30,7 @@ export function levelArena(app) {
 // ---------- play runtime ----------
 export class Runtime {
   constructor(app) {
-    this.a = app; this.props = []; this.actors = []; this.cars = []; this.pick = []; this.hidden = []; this.t = 0;
+    this.a = app; this.props = []; this.actors = []; this.cars = []; this.pick = []; this.hidden = []; this.t = 0; this.brk = null;
     const E = app.entities; let spawn = null;
     for (const r of E.recs.values()) {
       if (r.parent || !LEVEL_PREFABS.has(r.prefab)) continue; const o = E.rt.get(r.id).object, k = kindOf(r.prefab), [x, y, z] = r.transform.position, yaw = r.transform.rotation[1];
@@ -38,6 +39,7 @@ export class Runtime {
       else if (r.prefab.startsWith('actor.')) { o.visible = false; this.hidden.push(o); const e = app.combat.add(k, x, z, yaw, { y }); e.pos.y = y; e.prev.copy(e.pos); app.phys.teleport(e); e.fromEntity = r.id; this.actors.push(e); if (r.parameters.assetId && app.assets.has(r.parameters.assetId)) app.models.applyToActor(e, r.parameters.assetId).catch(err => console.warn('character model', err.message)); }
       else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
       else if (r.prefab.startsWith('pickup.')) this.pick.push({ r, o, k: r.prefab === 'pickup.weapon' ? r.parameters.def : k, on: true, back: 0 });
+      else if (r.prefab === 'build.breakable') { o.visible = false; this.hidden.push(o); (this.brk ||= new Breakables(app)).add(r); }
       else if (r.prefab === 'spawn.player') { spawn = r; o.visible = false; this.hidden.push(o); }
     }
     app.refreshColliders && app.refreshColliders();   // Play must see every entity's solids even if they were created before physics finished loading
@@ -63,10 +65,11 @@ export class Runtime {
       else { const fresh = A.guns.give(k.k); A.ui.toast(fresh ? GUNS[k.k].name + ' picked up' : GUNS[k.k].name + ' ammo'); k.back = 0; }
       A.fx.play('pickup', 1); k.on = false; k.o.visible = false; A.fx.ring(k.o.position.x, k.o.position.y + 0.7, k.o.position.z, 1.1, 0xffe9b0);
     }
+    this.brk && this.brk.step(dt, this);
     for (const b of this.props) if (b.body && b.p.y < -40) { b.body.setTranslation({ x: 0, y: 5, z: 0 }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   }
   dispose() {
-    const A = this.a; this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); A.grab.release(); A.seats.dispose(); A.driving = null; for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
+    const A = this.a; this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); A.grab.release(); A.seats.dispose(); A.driving = null; for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
     for (const e of this.actors) A.combat.remove(e); for (const o of this.hidden) o.visible = true;
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }
@@ -96,12 +99,12 @@ export function createLevel(app) {
   L.saveFile = () => { const b = new Blob([JSON.stringify(L.exportDoc(), null, 1)], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = (app.name || 'level').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.n0level.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
   L.openFile = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,.n0level.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const r = app.core.exec({ cmd: 'level.load', doc: JSON.parse(await f.text()) }); app.ui.toast(r.msg); } catch (e) { app.ui.toast('That file is not valid JSON.'); } }; i.click(); };
   // ---- .n0level.json ----
-  L.exportDoc = () => { app.dyn.sync(); return { format: 'n0ise.level', v: 2, ents: app.entities.serialize() }; };
+  L.exportDoc = () => { app.dyn.sync(); const d = { format: 'n0ise.level', v: 2, ents: app.entities.serialize() }; if (app.voxelGround && app.voxelGround.active) d.ground = app.voxelGround.save(); return d; };
   L.importDoc = doc => {
     if (!doc || doc.format !== 'n0ise.level' || !Array.isArray(doc.ents)) return { ok: false, msg: 'This is not a .n0level.json file (expected {"format":"n0ise.level","ents":[…]}).' };
     const specs = [], probs = [];
     for (const r of doc.ents) { try { specs.push(doc.v === 1 ? fromV1(r, app) : fromRec(r)); } catch (e) { probs.push((r && r.id || '?') + ': ' + e.message); } }
-    return { ok: true, specs, probs };
+    return { ok: true, specs, probs, ground: typeof doc.ground === 'string' ? doc.ground : null };
   };
   return L;
 }
