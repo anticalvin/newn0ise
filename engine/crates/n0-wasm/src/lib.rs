@@ -116,6 +116,9 @@ impl N0Voxel {
     pub fn chunk_count(&self) -> u32 { self.w.chunk_count() as u32 }
     pub fn edited_count(&self) -> u32 { self.w.edited_count() as u32 }
 }
+/// Voronoi prefracture of a box (see n0-scene fracture.rs). Returns the flat encoding documented there.
+#[wasm_bindgen]
+pub fn fracture_box(hx: f64, hy: f64, hz: f64, count: u32, seed: i32, ix: f64, iy: f64, iz: f64) -> Vec<f32> { n0_scene::fracture::encode(&n0_scene::fracture::fracture_box([hx, hy, hz], count as usize, seed, [ix, iy, iz])) }
 impl Default for N0Engine { fn default() -> Self { Self::new() } }
 
 #[cfg(feature = "gpu")]

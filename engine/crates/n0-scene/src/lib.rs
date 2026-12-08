@@ -7,3 +7,4 @@ pub mod sdfgrid;
 pub mod sdfmesh;
 pub mod terrain;
 pub mod voxel;
+pub mod fracture;

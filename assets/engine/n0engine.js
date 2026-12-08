@@ -678,6 +678,25 @@ export class N0Voxel {
 }
 if (Symbol.dispose) N0Voxel.prototype[Symbol.dispose] = N0Voxel.prototype.free;
 
+/**
+ * Voronoi prefracture of a box (see n0-scene fracture.rs). Returns the flat encoding documented there.
+ * @param {number} hx
+ * @param {number} hy
+ * @param {number} hz
+ * @param {number} count
+ * @param {number} seed
+ * @param {number} ix
+ * @param {number} iy
+ * @param {number} iz
+ * @returns {Float32Array}
+ */
+export function fracture_box(hx, hy, hz, count, seed, ix, iy, iz) {
+    const ret = wasm.fracture_box(hx, hy, hz, count, seed, ix, iy, iz);
+    var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v1;
+}
+
 export function start() {
     wasm.start();
 }
