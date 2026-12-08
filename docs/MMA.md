@@ -42,3 +42,12 @@ node tools/mma-baseline.mjs <label> # the older-project driving baseline (vehicl
 - Touch layout verified in an emulated phone viewport only; not tried on a physical phone or a real controller in this slice.
 - Standing play only: no grappling, no knockdowns other than the KO, no online, one opponent.
 - Settings (bindings) are local to the browser; the match result is not persisted yet (slice 3 uses Core's project/save package).
+
+## Slice 3: drive-home loop and portable saves
+
+Bout -> payout -> "Open the door" -> street (same character, same owned car) -> one authored encounter -> flat -> sleep -> next day, all on Core.
+
+- **Rules** live in `projects/templates/mma/loop.js` (pure; `node --test tools/mma-loop-test.mjs`). `claimPayout` writes the claim before paying, so a bout pays exactly once across replays, rematch, reload and reopen.
+- **Town** (`town.js`) is built only from Core entity commands (roads, hall, flat, car, spawn, doors). `townplay.js` runs it on Core's own Play and adds zones, fades, the `enc.stalled-van` encounter (Core's encounter `Runtime`), and persistence into Core's game save under key `mma`. The car's position is read from its physics body and mirrored into the save about once a second.
+- **Portable**: `node tools/mma-portable.mjs` plays the loop in one browser, packs a `.n0project` with a save slot, and reopens it in a brand-new profile (result in `docs/mma/slice3/portable.json`). `node tools/core-smoke.mjs mmaloop:` runs the in-page tests.
+- **Limits**: headless software GL only (a few fps, so long drives are shortened by placing the car; physics still runs); no physical phone or controller test; the encounter is one beat with two choices; the town is simple blocks.
