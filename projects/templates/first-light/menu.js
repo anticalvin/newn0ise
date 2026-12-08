@@ -26,6 +26,7 @@ export function settingsRows(g){
   {label:'Sound',value:()=>g.audio.enabled?'On':'Muted',toggle:true,step:()=>g.action('mute')},
   {label:'Graphics',value:()=>g.highQuality?'High':'Balanced',step:()=>g.action('quality')},
   {label:'Diagnostics',value:()=>g.$('.fl-debug').hidden?'Off':'On',toggle:true,step:()=>g.action('debug')},
+  {label:'Encounter editor',value:()=>'',act:()=>g.open('encounters')},
   {label:'Save game',value:()=>'',act:()=>g.action('save')},
   {label:'Load save',value:()=>g.hasSave()?'':'No save yet',off:()=>!g.hasSave(),act:()=>g.action('load')},
   {label:'Restart',value:()=>'',act:()=>g.action('restart')}
