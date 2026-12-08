@@ -8,7 +8,7 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 [features]
 # `gpu` links wgpu (WebGPU backend); the default build is the small CPU-only module loaded by every page.
-gpu = ["dep:n0-render", "dep:wasm-bindgen-futures"]
+gpu = ["dep:n0-render", "dep:wasm-bindgen-futures", "dep:web-sys", "dep:wgpu"]
 [dependencies]
 n0-engine.workspace = true
 n0-scene.workspace = true
@@ -16,3 +16,5 @@ n0-assets.workspace = true
 wasm-bindgen.workspace = true
 n0-render = { workspace = true, optional = true }
 wasm-bindgen-futures = { workspace = true, optional = true }
+wgpu = { workspace = true, optional = true }
+web-sys = { version = "=0.3.107", features = ["HtmlCanvasElement"], optional = true }   # canvas handle for the WebGPU surface

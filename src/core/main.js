@@ -415,7 +415,7 @@ function frame(now) {
   app.hud.update(dt); fx.update(dt, renderer); app.lab.update(alpha);
   entities.tick(dt); app.weather.update(dt, camera); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
   sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
-  if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); } tele.tick(now);
+  if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); } if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }
 requestAnimationFrame(frame);
 initGpu();   // WebGPU module loads in the background; erosion falls back to the CPU kernel until it is ready

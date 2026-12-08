@@ -86,5 +86,23 @@ mod gpu_api {
         }
         pub fn last_gpu_ms(&self) -> f64 { LAST_GPU_MS.with(|c| c.get()) }
     }
+    /// The Rust WebGPU scene view on a canvas (terrain, sea, grass). One `render` call per frame.
+    #[wasm_bindgen]
+    pub struct N0View { v: n0_render::View }
+    #[wasm_bindgen]
+    impl N0View {
+        pub async fn create(canvas: web_sys::HtmlCanvasElement) -> Result<N0View, JsError> {
+            let (w, h) = (canvas.width(), canvas.height());
+            let v = n0_render::View::new(wgpu::SurfaceTarget::Canvas(canvas), w, h).await.map_err(|e| JsError::new(&e))?; Ok(N0View { v })
+        }
+        pub fn adapter(&self) -> String { self.v.adapter_info.clone() }
+        pub fn resize(&mut self, w: u32, h: u32) { self.v.resize(w, h) }
+        pub fn upload_heights(&self, h: &[f32]) { self.v.upload_heights(h) }
+        pub fn upload_paint(&self, p: &[u8]) { self.v.upload_paint(p) }
+        pub fn upload_grass(&mut self, mats: &[f32], cols: &[f32], count: u32) { self.v.upload_grass(mats, cols, count as usize) }
+        pub fn render(&mut self, vp: &[f32], x: f32, y: f32, z: f32, time: f32, water: f32) -> Result<(), JsError> { self.v.render(vp, [x, y, z], time, water).map_err(|e| JsError::new(&e)) }
+        /// [draw calls, triangles, gpu ms (-1 until measured), frames]
+        pub fn stats_into(&self, out: &mut [f64]) { let s = self.v.stats(); for (o, x) in out.iter_mut().zip([s.draw_calls as f64, s.triangles as f64, s.gpu_ms, s.frames as f64]) { *o = x; } }
+    }
     thread_local! { static LAST_GPU_MS: std::cell::Cell<f64> = const { std::cell::Cell::new(-1.0) }; }
 }
