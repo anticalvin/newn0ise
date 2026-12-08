@@ -4,4 +4,5 @@ pub mod erosion;
 pub mod scatter;
 pub mod scene;
 pub mod sdfgrid;
+pub mod sdfmesh;
 pub mod terrain;
