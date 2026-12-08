@@ -1,6 +1,8 @@
 // Top-down template: twin-stick-style arena. Move with WASD or the left-half stick, tap or press E to fire at the pointer / nearest enemy. One file on createStandalone.
 import { defineModule } from '../../src/core/engine/module.js';
 import { createStandalone } from '../../src/core/engine/standalone.js';
+import { stream } from '../../src/core/rng.js';
+const RND = stream('topdown');
 
 export function buildTopdown(ctx) {
   const { THREE, scene, camera } = ctx; scene.background = new THREE.Color(0x0b0b0d); scene.add(new THREE.AmbientLight(0xffffff, 1.2)); const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(3, 10, 4); scene.add(sun);
@@ -17,7 +19,7 @@ export function buildTopdown(ctx) {
       p.x = Math.max(-R, Math.min(R, p.x + inp.x * 7 * dt)); p.z = Math.max(-R, Math.min(R, p.z - inp.y * 7 * dt)); P.position.set(p.x, 0.4, p.z);
       if (inp.tap) { ray.setFromCamera(new THREE.Vector2(inp.tap.x, inp.tap.y), camera); if (ray.ray.intersectPlane(plane, hit)) aim.copy(hit).sub(p).setY(0).normalize(); fire(aim); }
       else if (inp.act) { let best = null, bd = 1e9; for (const f of foes) { const d = f.m.position.distanceTo(p); if (d < bd) { bd = d; best = f; } } if (best) aim.copy(best.m.position).sub(p).setY(0).normalize(); fire(aim); }
-      spawn -= dt; if (spawn <= 0) { S.wave++; spawn = Math.max(0.6, 2.2 - S.wave * 0.03); const a = Math.random() * 6.283, m = new THREE.Mesh(eg, em); m.position.set(Math.cos(a) * R, 0.45, Math.sin(a) * R); scene.add(m); foes.push({ m, hp: 1 }); }
+      spawn -= dt; if (spawn <= 0) { S.wave++; spawn = Math.max(0.6, 2.2 - S.wave * 0.03); const a = RND() * 6.283, m = new THREE.Mesh(eg, em); m.position.set(Math.cos(a) * R, 0.45, Math.sin(a) * R); scene.add(m); foes.push({ m, hp: 1 }); }
       for (const s of shots) { s.m.position.addScaledVector(s.v, dt); s.life -= dt; }
       for (const f of foes) { const d = p.clone().sub(f.m.position).setY(0); const l = d.length(); if (l > 0.001) f.m.position.addScaledVector(d, 2.4 * dt / l); if (l < 0.9) { f.hp = 0; S.hp--; if (S.hp <= 0) S.over = true; } for (const s of shots) if (s.life > 0 && s.m.position.distanceTo(f.m.position) < 0.7) { f.hp = 0; s.life = 0; S.score++; } }
       for (let i = foes.length - 1; i >= 0; i--) if (foes[i].hp <= 0) { scene.remove(foes[i].m); foes.splice(i, 1); }

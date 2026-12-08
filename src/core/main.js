@@ -56,6 +56,8 @@ import { GameSave } from './gamesave.js';
 import { createPhone } from './phone.js';
 import { Events } from './interact.js';
 import './interactx.js';
+import { stream, entropy } from './rng.js';
+const RND = stream('core/main');
 
 const rustReady = initRust();   // starts fetching and compiling the engine wasm now, in parallel with the rest of boot
 const canvas = document.getElementById('c');
@@ -250,7 +252,7 @@ const app = {
     } catch (e) { ui.toast('Could not load: ' + e.message); return { ok: false, msg: e.message }; }
   },
   importScene(f) { return this.importFile(f); },
-  newIsland() { core.exec({ cmd: 'terrain.reset', seed: Math.floor(Math.random() * 90000) + 100 }); ui.toast('New terrain'); ui.updHist(); },
+  newIsland() { core.exec({ cmd: 'terrain.reset', seed: entropy() % 90000 + 100 }); ui.toast('New terrain'); ui.updHist(); },
 };
 { const cg = coreTerrainService(app); let gg = null; Object.defineProperty(app, 'ground', { get() { return activeGround(app, cg, gg || (gg = geoTerrainService(app.geo))); } }); }   // TerrainService: app.ground.heightAt / normalAt / materialAt
 app.session = new Session(app); app.session.input.base(app.mode === 'explore' ? 'play' : 'edit');   // one object owns the running game: input stack, ordered systems, state
@@ -363,8 +365,9 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  rust.frame(now - last);   // one engine call per frame: frame-time ring and fixed-step clock
+  app.frameId = now; rust.frame(now - last);   // one engine call per frame: frame-time ring and fixed-step clock
   const dt = Math.min(0.05, (now - last) / 1000); last = now; shared.uTime.value += dt;
+  if (app.bench) app.bench.drive(dt, camera);   // ?bench=1: fixed flythrough + measurement (bench.js); runs before any module takes the frame
   // adaptive pixel ratio: drop resolution when the frame rate sags, climb back when there is headroom
   acc += dt; frames++; if (acc > 1.5) { const fps = frames / acc; app.fps = fps; if (fps < 38 && pr > 0.7) { pr = Math.max(0.7, pr - 0.25); renderer.setPixelRatio(pr); resize(); } else if (fps > 58 && pr < maxPr()) { pr = Math.min(maxPr(), pr + 0.25); renderer.setPixelRatio(pr); resize(); } app.pr = pr; acc = 0; frames = 0; }
   if (app.engine.frame('pre', dt)) return;   // a module owns the frame (first-light, horde, platformer, ...)
@@ -401,7 +404,7 @@ function frame(now) {
     ring.visible = !!h && !ui.hidden && !startOpen && !app.editor.active() && t !== 'grab'; if (h) { const a = ring.geometry.attributes.position, R = paintTool || t === 'palm' || t === 'erase' ? app.R : 1.1; for (let i = 0; i <= 96; i++) { const th = i / 96 * 6.2832, x = h.x + Math.cos(th) * R, z = h.z + Math.sin(th) * R; a.setXYZ(i, x, Math.max(terrain.hAt(x, z), water.level) + 0.2, z); } a.needsUpdate = true; }
     if (app.stroking && h && (input.brushDown || app.padDown)) {
       if (app.voxelGround && app.voxelGround.active && (t === 'raise' || t === 'lower')) app.voxelGround.strokeTick(t, h, !!input.invert, dt); else { terrain.brush(t, h.x, h.z, app.R, app.strength, dt, !!input.invert); terrain.flush(); }
-      if (paintTool && t !== 'rock' && t !== 'grass' && h.y > water.level + 0.1) sand.burst(h.x + (Math.random() - 0.5) * app.R * 0.7, h.y, h.z + (Math.random() - 0.5) * app.R * 0.7, Math.round(2 + app.R * 0.4), 1.2, 1.4, 0.4);
+      if (paintTool && t !== 'rock' && t !== 'grass' && h.y > water.level + 0.1) sand.burst(h.x + (RND() - 0.5) * app.R * 0.7, h.y, h.z + (RND() - 0.5) * app.R * 0.7, Math.round(2 + app.R * 0.4), 1.2, 1.4, 0.4);
     }
   } else ring.visible = false;
   if (app.editor) { app.editor.prune(); app.editor.update(); }
@@ -413,6 +416,8 @@ function frame(now) {
   if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); } if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }
 requestAnimationFrame(frame);
+{ const bq = new URLSearchParams(location.search).get('bench'); if (bq) import('./bench.js').then(m => { app.bench = new m.Bench(app, rust, { seconds: +bq > 1 ? +bq : 20 }); }); }
+{ const rs = (new URLSearchParams(location.search).get('rs') || '').split(','); if (rs.includes('render')) initGpu().then(() => import('./rsrender.js')).then(m => m.RsRender.start(app, rust)).then(r => { app.rs = r; }).catch(e => { app.rsError = String(e?.message || e); console.warn('rs=render unavailable, staying on three.js:', app.rsError); }); }
 initGpu();   // WebGPU module loads in the background; erosion falls back to the CPU kernel until it is ready
 window.n0 = { rust, mods: { THREE, GLTFExporter, GLTFLoader }, app, core, geo: app.geo, telemetry: () => tele.read(), run: l => core.run(l), exec: c => core.exec(c), get fps() { return app.fps; }, get pr() { return app.pr; } };
 mountWorkspace(window.n0);

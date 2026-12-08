@@ -12,6 +12,8 @@ const SH = k => { const { name, dmg, mag, reserve, reload, auto, pellets, spread
 const K = 'assets/core/kenney/';
 export { WEAPONS } from './weapondef.js';
 import { WEAPONS } from './weapondef.js';
+import { stream } from './rng.js';
+const RND = stream('core/weapons');
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 
@@ -32,7 +34,7 @@ export function createShooter(app) {
   let ac = null; const buf = new Map();
   const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
   async function sample(name) { if (buf.has(name)) return buf.get(name); const a = audio(); if (!a) return null; const p = fetch(K + name).then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).catch(() => null); buf.set(name, p); return p; }
-  async function play(name, vol = 0.7, rate = 1) { const a = audio(); if (!a || S.muted) return; const b = await sample(name); if (!b) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.playbackRate.value = rate * (0.96 + Math.random() * 0.08); g.gain.value = vol; s.connect(g).connect(a.destination); s.start(); }
+  async function play(name, vol = 0.7, rate = 1) { const a = audio(); if (!a || S.muted) return; const b = await sample(name); if (!b) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.playbackRate.value = rate * (0.96 + RND() * 0.08); g.gain.value = vol; s.connect(g).connect(a.destination); s.start(); }
   S.play = play;
 
   // ---- effects ----
@@ -44,11 +46,11 @@ export function createShooter(app) {
   const sparks = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.09, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, sizeAttenuation: true })); sparks.frustumCulled = false; scene.add(sparks);
   for (let i = 0; i < NS; i++) sp.pos[i * 3 + 1] = -999;
   function burst(p, n, speed, col, nrm) {
-    for (let k = 0; k < n; k++) { const i = sp.n++ % NS; sp.pos.set([p.x, p.y, p.z], i * 3); const th = Math.random() * 6.283, u = Math.random(), s = speed * (0.3 + Math.random()); const v = new THREE.Vector3(Math.cos(th) * (1 - u), u + 0.2, Math.sin(th) * (1 - u)).multiplyScalar(s); if (nrm) { v.addScaledVector(nrm, s * 0.6); } sp.vel.set([v.x, v.y, v.z], i * 3); sp.life[i] = 0.25 + Math.random() * 0.3; sp.col.set(col, i * 3); }
+    for (let k = 0; k < n; k++) { const i = sp.n++ % NS; sp.pos.set([p.x, p.y, p.z], i * 3); const th = RND() * 6.283, u = RND(), s = speed * (0.3 + RND()); const v = new THREE.Vector3(Math.cos(th) * (1 - u), u + 0.2, Math.sin(th) * (1 - u)).multiplyScalar(s); if (nrm) { v.addScaledVector(nrm, s * 0.6); } sp.vel.set([v.x, v.y, v.z], i * 3); sp.life[i] = 0.25 + RND() * 0.3; sp.col.set(col, i * 3); }
   }
   const dc = document.createElement('canvas'); dc.width = dc.height = 64; { const g = dc.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(10,10,10,.95)'); gr.addColorStop(0.45, 'rgba(25,22,20,.7)'); gr.addColorStop(1, 'rgba(25,22,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
   const dtex = new THREE.CanvasTexture(dc), decals = []; let di = 0; const dgeo = new THREE.PlaneGeometry(1, 1);
-  function decal(p, n) { if (decals.length < 48) { const m = new THREE.Mesh(dgeo, new THREE.MeshBasicMaterial({ map: dtex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.frustumCulled = false; scene.add(m); decals.push(m); } const m = decals[di++ % 48]; m.position.copy(p).addScaledVector(n, 0.01); m.lookAt(p.clone().add(n)); m.rotation.z = Math.random() * 6; m.scale.setScalar(0.12 + Math.random() * 0.06); m.visible = true; }
+  function decal(p, n) { if (decals.length < 48) { const m = new THREE.Mesh(dgeo, new THREE.MeshBasicMaterial({ map: dtex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.frustumCulled = false; scene.add(m); decals.push(m); } const m = decals[di++ % 48]; m.position.copy(p).addScaledVector(n, 0.01); m.lookAt(p.clone().add(n)); m.rotation.z = RND() * 6; m.scale.setScalar(0.12 + RND() * 0.06); m.visible = true; }
   const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), glowMat(4, 2.6, 0.9)); flash.visible = false; { const fc = document.createElement('canvas'); fc.width = fc.height = 64; const g = fc.getContext('2d'), gr = g.createRadialGradient(32, 32, 1, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,210,140,.8)'); gr.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); flash.material.map = new THREE.CanvasTexture(fc); } root.add(flash);
   const worldLight = new THREE.PointLight(0xffc27a, 0, 14, 2); scene.add(worldLight);
 
@@ -94,12 +96,12 @@ export function createShooter(app) {
   }
   function pellet(W, first) {
     const dir = fwd().clone(), up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(dir, up).normalize(), up2 = new THREE.Vector3().crossVectors(right, dir);
-    const sprd = (W.spread + (first ? S.spread : 0)) * (1 - S.ads * 0.65) * (player.onGround ? 1 : 2.2) * (1 + Math.min(1, player.speed / 6)); const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * sprd; dir.addScaledVector(right, Math.cos(a) * r).addScaledVector(up2, Math.sin(a) * r).normalize();
+    const sprd = (W.spread + (first ? S.spread : 0)) * (1 - S.ads * 0.65) * (player.onGround ? 1 : 2.2) * (1 + Math.min(1, player.speed / 6)); const a = RND() * 6.283, r = Math.sqrt(RND()) * sprd; dir.addScaledVector(right, Math.cos(a) * r).addScaledVector(up2, Math.sin(a) * r).normalize();
     const origin = camera.position.clone(); let hit = trace(origin, dir, W.range);
     { const ps = app.boulders.items.filter(b => b.body && !b.held).map(b => b.mesh); if (ps.length) { rc.set(origin, dir); rc.far = hit.t; const ph = rc.intersectObjects(ps, true)[0]; if (ph) { let o = ph.object, pr = null; while (o && !(pr = o.userData.prop)) o = o.parent; if (pr && pr.body) hit = { t: ph.distance, kind: 'prop', prop: pr, point: ph.point.clone(), normal: ph.face ? ph.face.normal.clone().transformDirection(ph.object.matrixWorld) : new THREE.Vector3(0, 1, 0) }; } } } const end = origin.clone().addScaledVector(dir, hit.t); const mp = muzzle.getWorldPosition(new THREE.Vector3());
     // tracer starts at the muzzle (as seen through the viewmodel camera, which is the main camera), drawn in the world
     const tr = tracers.find(x => !x.m.visible) || tracers[0]; const from = mp.clone(); tr.t = 0.09; tr.m.visible = true; const len = from.distanceTo(end); tr.m.position.copy(from).add(end).multiplyScalar(0.5); tr.m.scale.set(0.012, 0.012, len); tr.m.lookAt(end);
-    if (first) S.rpv += W.recoil * (1 - S.ads * 0.35); S.kick = Math.min(1, S.kick + 1); S.spread = Math.min(W.grow * 6, S.spread + W.grow); S.flashT = 0.05; flash.visible = true; flash.rotation.z = Math.random() * 6; flash.scale.setScalar(0.8 + Math.random() * 0.6); flashLight.intensity = 5; worldLight.position.copy(mp); worldLight.intensity = 30;
+    if (first) S.rpv += W.recoil * (1 - S.ads * 0.35); S.kick = Math.min(1, S.kick + 1); S.spread = Math.min(W.grow * 6, S.spread + W.grow); S.flashT = 0.05; flash.visible = true; flash.rotation.z = RND() * 6; flash.scale.setScalar(0.8 + RND() * 0.6); flashLight.intensity = 5; worldLight.position.copy(mp); worldLight.intensity = 30;
     if (first) { if (W.synth && app.fx && app.fx.audio) app.fx.play(W.synth, 0.9); else play(W.sound, 0.6, 1); }
     if (hit.kind === 'target') { S.hits++; S.hitT = 0.18; burst(hit.point, 14, 4, [3, 0.9, 0.5], hit.normal); const info = { dmg: W.dmg * (hit.head ? 2 : 1), head: hit.head, point: hit.point, dist: hit.t, weapon: S.wid }; const was = hit.target.alive; hit.target.onHit(info); if (was && !hit.target.alive) { S.killT = 0.3; } hud.hm.classList.toggle('kill', !hit.target.alive); hud.hm.classList.add('on'); play(hit.target.alive ? 'snd-enemy_hurt.ogg' : 'snd-enemy_destroy.ogg', 0.5, 1); }
     else if (hit.kind === 'prop') { const pr = hit.prop, k = Math.min(60, W.dmg * 0.9 * (hit.t > 60 ? 0.6 : 1)); pr.body.applyImpulseAtPoint({ x: dir.x * k, y: dir.y * k + k * 0.08, z: dir.z * k }, { x: hit.point.x, y: hit.point.y, z: hit.point.z }, true); burst(hit.point, 10, 3, [3, 2.4, 1.2], hit.normal); play('snd-enemy_hurt.ogg', 0.2, 1.8); }

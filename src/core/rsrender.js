@@ -1,0 +1,116 @@
+// ?rs=render: the Rust renderer (n0-render::frame) draws the whole page on WebGPU; three.js stays the scene graph and the
+// frozen WebGL fallback. Geometry is copied into the Rust mesh arena once per geometry (re-sent when its vertices change);
+// every frame the visible meshes, instances and lights are packed into three typed arrays and sent in ONE call, then one
+// `render` call draws the frame. Honest limits (Approximated): no textures yet (material colour + vertex colour only),
+// skinned meshes are drawn in bind pose, transparent glass is skipped, the first-person weapon overlay is not drawn.
+import * as THREE from 'three';
+
+const VF = 10, IF = 24, LF = 12, PF = 64;
+const WATER = /water|ocean|sea\b|sky/i;
+const _m = new THREE.Matrix4(), _im = new THREE.Matrix4(), _c = new THREE.Color(), _v = new THREE.Vector3(), _t = new THREE.Vector3(), _pv = new THREE.Matrix4();
+
+export class RsRender {
+  static async start(app, rust) {
+    if (rust.gpuState !== 'ready' || !rust.mod || !rust.mod.N0Frame) throw new Error(rust.gpuError || 'WebGPU module not ready');
+    const three = app.renderer.domElement, c = document.createElement('canvas'); c.id = 'rsframe'; c.setAttribute('aria-label', 'Rust WebGPU renderer');
+    Object.assign(c.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', zIndex: getComputedStyle(three).zIndex || '0', pointerEvents: 'none' });
+    three.after(c); const r = new RsRender(app, c); r.size(); r.f = await rust.mod.N0Frame.create(c); r.size(true); r.install(); return r;
+  }
+  constructor(app, canvas) {
+    this.a = app; this.c = canvas; this.f = null; this.geo = new Map(); this.inst = new Float32Array(IF * 4096); this.draw = new Uint32Array(4 * 1024); this.lights = new Float32Array(LF * 256);
+    this.p = new Float32Array(PF); this.statsBuf = new Float64Array(8); this.error = null; this.lastFrame = -1; this.skipped = 0; this.drawn = 0;
+  }
+  size(force) {
+    const dpr = Math.min(devicePixelRatio || 1, this.a.pr || 1.5), w = Math.max(2, Math.round(innerWidth * dpr)), h = Math.max(2, Math.round(innerHeight * dpr));
+    if (this.c.width !== w || this.c.height !== h || force) { this.c.width = w; this.c.height = h; if (this.f) this.f.resize(w, h); }
+  }
+  /* three keeps simulating; its render calls become captures. Fullscreen-quad post passes and side renders are ignored. */
+  install() {
+    const R = this.a.renderer; this.orig = R.render.bind(R); this.a.renderer.domElement.style.opacity = '0';
+    R.render = (scene, camera) => {
+      if (!camera || !(camera.isPerspectiveCamera || camera.isOrthographicCamera) || !scene || scene.children.length < 2) return;
+      const id = this.a.frameId ?? Math.floor(performance.now() * 1000); if (id === this.lastFrame) return; this.lastFrame = id;
+      try { this.render(scene, camera); } catch (e) { this.error = String(e?.message || e); console.error('rs render:', this.error); this.stop(); }
+    };
+  }
+  stop() { if (this.orig) { this.a.renderer.render = this.orig; this.a.renderer.domElement.style.opacity = ''; } this.c.remove(); try { this.f && this.f.free(); } catch (_) { /* ignore */ } this.f = null; }
+  /* copy one geometry into the arena (or update it in place); returns the arena id or -1 if it cannot be drawn */
+  mesh(g, hu) {
+    const pos = g.attributes.position; if (!pos) return -1;
+    const ver = (hu ? hu.uHeight.value.version * 1e12 : 0) + pos.version + (g.attributes.normal ? g.attributes.normal.version : 0) * 1e6 + (g.index ? g.index.version * 1e9 : 0);
+    let rec = this.geo.get(g); if (rec && rec.ver === ver) return rec.id;
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const n = pos.count, nr = g.attributes.normal, col = g.attributes.color, v = new Float32Array(n * VF);
+    // heightfield terrain displaced in its vertex shader (terrain.js): displace on the CPU the same way, normals by central differences
+    const H = hu && hu.uHeight.value.image.data, HN = hu && hu.uN.value, HS = hu && hu.uS.value, hw = HN + 1;
+    const hAt = (i, j) => H[Math.min(HN, Math.max(0, j)) * hw + Math.min(HN, Math.max(0, i))];
+    for (let i = 0; i < n; i++) {
+      const o = i * VF; v[o] = pos.getX(i); v[o + 1] = pos.getY(i); v[o + 2] = pos.getZ(i);
+      v[o + 3] = nr.getX(i); v[o + 4] = nr.getY(i); v[o + 5] = nr.getZ(i);
+      if (H) { const ti = Math.floor((v[o] / HS + 0.5) * HN + 0.5), tj = Math.floor((v[o + 2] / HS + 0.5) * HN + 0.5), cell = HS / HN;
+        v[o + 1] = hAt(ti, tj); const nx = hAt(ti - 1, tj) - hAt(ti + 1, tj), nz = hAt(ti, tj - 1) - hAt(ti, tj + 1), ny = 2 * cell, l = Math.hypot(nx, ny, nz); v[o + 3] = nx / l; v[o + 4] = ny / l; v[o + 5] = nz / l; }
+      if (col) { v[o + 6] = col.getX(i); v[o + 7] = col.getY(i); v[o + 8] = col.getZ(i); v[o + 9] = col.itemSize > 3 ? col.getW(i) : 1; } else { v[o + 6] = v[o + 7] = v[o + 8] = v[o + 9] = 1; }
+    }
+    if (rec && rec.n === n && rec.idxVer === (g.index ? g.index.version : 0)) { this.f.mesh_update(rec.id, v); rec.ver = ver; return rec.id; }
+    if (rec) this.f.mesh_free(rec.id);
+    let idx; if (g.index) idx = g.index.array instanceof Uint32Array ? g.index.array : Uint32Array.from(g.index.array); else { idx = new Uint32Array(n - n % 3); for (let i = 0; i < idx.length; i++) idx[i] = i; }
+    if (g.drawRange && g.drawRange.count !== Infinity && g.index) idx = idx.subarray(g.drawRange.start, g.drawRange.start + g.drawRange.count);
+    const id = this.f.mesh_add(v, idx); this.geo.set(g, { id, ver, n, idxVer: g.index ? g.index.version : 0 }); return id;
+  }
+  material(m, o) {   // -> [r, g, b, a, rough, metal, emissive, kind] or null to skip
+    if (Array.isArray(m)) m = m[0]; if (!m || m.visible === false) return null;
+    if (m.side === THREE.BackSide) return null; if (m.transparent && m.opacity < 0.6) return null;
+    if (m.isShaderMaterial || m.isRawShaderMaterial) return null;   // custom three shaders (sky domes, far planes, water) are not translated: Rust draws its own sky and water
+    if (WATER.test(o.name || '') || WATER.test(m.name || '')) return null;
+    const out = this._mo || (this._mo = new Float32Array(8));
+    const c = m.color || _c.setRGB(0.6, 0.6, 0.58); out[0] = c.r; out[1] = c.g; out[2] = c.b; out[3] = 1;
+    out[4] = m.roughness ?? 0.7; out[5] = m.metalness ?? 0;
+    const e = m.emissive ? (m.emissive.r + m.emissive.g + m.emissive.b) / 3 * (m.emissiveIntensity ?? 1) : 0;
+    out[6] = m.isMeshBasicMaterial ? 1.2 : e * 3; out[7] = 0;
+    if (m.clearcoat > 0) { out[4] = Math.min(out[4], 0.25); }   // car paint: clearcoat layer is Planned, approximate with a glossier base
+    return out;
+  }
+  grow(name, need, per) { const a = this[name]; if (a.length >= need) return a; const b = new a.constructor(Math.max(need, a.length * 2) + per * 64); b.set(a); return (this[name] = b); }
+  render(scene, camera) {
+    this.size(); scene.updateMatrixWorld(); if (camera.parent === null) camera.updateMatrixWorld();
+    const groups = new Map(); let ni = 0, nl = 0, sun = null, sunI = -1; const cam = camera.getWorldPosition(_t), lights = [];
+    const put = (id, m, mt, cr, cg, cb, shadow) => {
+      let list = groups.get(id); if (!list) groups.set(id, list = { at: [], shadow: 0 }); list.shadow |= shadow ? 1 : 0;
+      const I = this.grow('inst', (ni + 1) * IF, IF), o = ni * IF; I.set(m.elements, o); I[o + 16] = cr; I[o + 17] = cg; I[o + 18] = cb; I[o + 19] = 1; I[o + 20] = mt[4]; I[o + 21] = mt[5]; I[o + 22] = mt[6]; I[o + 23] = mt[7]; list.at.push(ni); ni++;
+    };
+    scene.traverseVisible(o => {
+      if (o.isDirectionalLight) { if (o.intensity > sunI) { sunI = o.intensity; sun = o; } return; }
+      if ((o.isPointLight || o.isSpotLight) && o.intensity > 0) { lights.push(o); return; }
+      if (!o.isMesh || o.isSprite || (this.a.grass && o === this.a.grass.mesh)) return;   // grass cards need alpha-tested blades: Planned
+      const mt = this.material(o.material, o); if (!mt) return; const T = this.a.terrain, isT = T && o === T.mesh && T.uniforms;
+      if (isT) mt[7] = 1; const id = this.mesh(o.geometry, isT ? T.uniforms : null); if (id < 0) return; const sh = o.castShadow !== false;
+      if (o.isInstancedMesh) {
+        const ic = o.instanceColor;
+        for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _im); _m.multiplyMatrices(o.matrixWorld, _im); if (ic) { o.getColorAt(i, _c); put(id, _m, mt, _c.r * mt[0], _c.g * mt[1], _c.b * mt[2], sh); } else put(id, _m, mt, mt[0], mt[1], mt[2], sh); }
+      } else put(id, o.matrixWorld, mt, mt[0], mt[1], mt[2], sh);
+    });
+    // reorder so each mesh's instances are contiguous, then one draw per mesh
+    const src = this.inst.slice(0, ni * IF); let k = 0, nd = 0;
+    for (const [id, g] of groups) { const D = this.grow('draw', (nd + 1) * 4, 4); D[nd * 4] = id; D[nd * 4 + 1] = k; D[nd * 4 + 2] = g.at.length; D[nd * 4 + 3] = g.shadow; nd++; for (const i of g.at) this.inst.set(src.subarray(i * IF, i * IF + IF), (k++) * IF); }
+    lights.sort((a, b) => a.getWorldPosition(_v).distanceToSquared(cam) - b.getWorldPosition(_v).distanceToSquared(cam));
+    for (const l of lights.slice(0, 256)) {
+      const L = this.lights, o = nl * LF, p = l.getWorldPosition(_v), s = l.intensity * (l.isSpotLight ? 1 : 1);
+      L[o] = p.x; L[o + 1] = p.y; L[o + 2] = p.z; L[o + 3] = l.distance > 0 ? l.distance : 40; L[o + 4] = l.color.r * s; L[o + 5] = l.color.g * s; L[o + 6] = l.color.b * s; L[o + 7] = l.isSpotLight ? 1 : 0;
+      if (l.isSpotLight) { const d = l.target.getWorldPosition(new THREE.Vector3()).sub(p).normalize(); L[o + 8] = d.x; L[o + 9] = d.y; L[o + 10] = d.z; L[o + 11] = Math.cos(l.angle); } else { L[o + 8] = 0; L[o + 9] = -1; L[o + 10] = 0; L[o + 11] = -1; }
+      nl++;
+    }
+    this.f.set_frame(this.inst.subarray(0, ni * IF), this.draw.subarray(0, nd * 4), this.lights.subarray(0, nl * LF));
+    const P = this.p; P.set(camera.matrixWorldInverse.elements, 0); P.set(camera.projectionMatrix.elements, 16);
+    _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert(); P.set(_pv.elements, 32);
+    P[48] = cam.x; P[49] = cam.y; P[50] = cam.z; P[51] = performance.now() / 1000;
+    let sd = _v.set(0.4, 0.8, 0.3); if (sun) { sun.getWorldPosition(sd); sd.sub(sun.target.getWorldPosition(new THREE.Vector3())); }
+    const env = this.a.env && this.a.env.p; if (env && env.time != null && !sun) { const t = (env.time - 6) / 12 * Math.PI; sd.set(Math.cos(t), Math.sin(t), 0.3); }
+    sd.normalize(); P[52] = sd.x; P[53] = sd.y; P[54] = sd.z; P[55] = camera.near || 0.1;
+    const w = this.a.weather || {}; P[56] = w.wet || 0; P[61] = w.rain || 0;
+    const geo = this.a.geo; P[57] = geo && geo.active ? -0.4 : (this.a.water && this.a.water.mesh && this.a.water.mesh.visible ? this.a.water.level : -1e9);
+    const fog = scene.fog; P[58] = fog ? (fog.density != null ? fog.density * 0.6 : 1.6 / Math.max(fog.far, 50)) : 0.0012;
+    P[59] = this.exposure ?? 1; P[60] = camera.isOrthographicCamera ? 1 : 0; P[62] = this.shadowRange ?? 90;
+    this.f.render(P); this.drawn++;
+  }
+  info() { if (!this.f) return { on: false, error: this.error }; this.f.stats_into(this.statsBuf); const s = this.statsBuf; return { on: true, adapter: this.f.adapter(), drawCalls: s[0], triangles: s[1], gpuMs: s[2] < 0 ? null : +s[2].toFixed(3), frames: s[3], meshes: s[4], vertices: s[5], instances: s[6], lights: s[7], error: this.error }; }
+}

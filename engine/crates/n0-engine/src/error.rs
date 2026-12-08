@@ -10,13 +10,24 @@ pub enum EngineError {
     Gpu(String),
 }
 impl EngineError {
-    pub fn code(&self) -> u32 { match self { Self::BadArgument(_) => 1, Self::BufferTooSmall { .. } => 2, Self::StaleHandle(_) => 3, Self::MalformedCommand { .. } => 4, Self::Decode(_) => 5, Self::Gpu(_) => 6 } }
+    pub fn code(&self) -> u32 {
+        match self {
+            Self::BadArgument(_) => 1,
+            Self::BufferTooSmall { .. } => 2,
+            Self::StaleHandle(_) => 3,
+            Self::MalformedCommand { .. } => 4,
+            Self::Decode(_) => 5,
+            Self::Gpu(_) => 6,
+        }
+    }
 }
 impl fmt::Display for EngineError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::BadArgument(m) => write!(f, "bad argument: {m}"),
-            Self::BufferTooSmall { need, have } => write!(f, "buffer too small: need {need}, have {have}"),
+            Self::BufferTooSmall { need, have } => {
+                write!(f, "buffer too small: need {need}, have {have}")
+            }
             Self::StaleHandle(h) => write!(f, "stale handle {h}"),
             Self::MalformedCommand { offset } => write!(f, "malformed command at word {offset}"),
             Self::Decode(m) => write!(f, "decode: {m}"),

@@ -3,6 +3,8 @@
 // sprint pose, recoil kick and pitch, reload (gun tilts, magazine slides out and in, left hand follows it, bolt is racked), swap (lower and raise), ADS blend.
 import * as THREE from 'three';
 import { buildGun, animateGun } from './gunmodel.js';
+import { stream } from '../../../src/core/rng.js';
+const RND = stream('horde/viewmodel');
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), ease = t => t * t * (3 - 2 * t), clamp01 = x => Math.max(0, Math.min(1, x));
 function flashTexture() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,235,1)'); r.addColorStop(0.25, 'rgba(255,200,110,.85)'); r.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); g.strokeStyle = 'rgba(255,230,160,.8)'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(32, 32); g.lineTo(32 + Math.cos(a) * 31, 32 + Math.sin(a) * 31); g.stroke(); } return new THREE.CanvasTexture(c); }
@@ -25,7 +27,7 @@ export class ViewModel {
     const f = makeFlash(this.flashTex); m.parts.muzzle.add(f); m.flashMesh = f; this.models[id] = m; return m;
   }
   equip(id) { if (this.cur) this.cur.group.visible = false; this.curId = id; this.cur = this.model(id); this.cur.group.visible = this.visible; this.root.add(this.handR); this.s.swap = 1; }
-  fire(kick) { this.s.kickV -= 0.9 * kick; this.s.kickPV += 2.4 * kick; this.sinceShot = 0; this.flash = 0.055; if (this.cur) { const f = this.cur.flashMesh; f.visible = true; f.rotation.z = Math.random() * 6.28; f.scale.setScalar(0.8 + Math.random() * 0.7); } this.s.y += 0.004; }
+  fire(kick) { this.s.kickV -= 0.9 * kick; this.s.kickPV += 2.4 * kick; this.sinceShot = 0; this.flash = 0.055; if (this.cur) { const f = this.cur.flashMesh; f.visible = true; f.rotation.z = RND() * 6.28; f.scale.setScalar(0.8 + RND() * 0.7); } this.s.y += 0.004; }
   // ctx: { dt, look:{x,y} radians this frame, speed, sprint, crouch, ads 0..1, reload 0..1, swap 0..1 (1 = gun down), perShell, commit, aspect }
   update(c) {
     const m = this.cur; if (!m) return; const dt = Math.min(c.dt, 0.05), S = this.s; this.t += dt; this.sinceShot += dt;

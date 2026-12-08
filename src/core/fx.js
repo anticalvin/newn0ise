@@ -1,5 +1,7 @@
 // Impact effects: spark/dust particle pools, expanding rings, and a tiny synthesized sound set (no audio files).
 import * as THREE from 'three';
+import { stream } from './rng.js';
+const RND = stream('core/fx');
 
 const VS = `attribute float aSize; attribute vec4 aCol; varying vec4 vC; uniform float uScale;
 void main(){ vC=aCol; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=max(1.,aSize*uScale/max(.1,-mv.z)); }`;
@@ -41,11 +43,11 @@ export class FX {
     this.audio = null; this.sound = true;
   }
   spark(x, y, z, dx, dz, n = 14, col = [1, 0.8, 0.45], speed = 6) {
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, e = Math.random() * 1.2 - 0.2, sp = speed * (0.4 + Math.random());
-      this.sparks.emit(x, y, z, (dx * 0.8 + Math.cos(a) * 0.6) * sp, (e + 0.4) * sp * 0.6, (dz * 0.8 + Math.sin(a) * 0.6) * sp, 0.22 + Math.random() * 0.25, 0.09 + Math.random() * 0.08, col[0], col[1], col[2]); }
+    for (let i = 0; i < n; i++) { const a = RND() * 6.283, e = RND() * 1.2 - 0.2, sp = speed * (0.4 + RND());
+      this.sparks.emit(x, y, z, (dx * 0.8 + Math.cos(a) * 0.6) * sp, (e + 0.4) * sp * 0.6, (dz * 0.8 + Math.sin(a) * 0.6) * sp, 0.22 + RND() * 0.25, 0.09 + RND() * 0.08, col[0], col[1], col[2]); }
   }
   dustPuff(x, y, z, n = 6, size = 0.9, col = [0.78, 0.66, 0.5], spread = 1.6) {
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = spread * (0.3 + Math.random()); this.dust.emit(x + Math.cos(a) * 0.15, y + 0.05, z + Math.sin(a) * 0.15, Math.cos(a) * sp, 0.4 + Math.random() * 0.9, Math.sin(a) * sp, 0.55 + Math.random() * 0.5, size * (0.7 + Math.random() * 0.6), col[0], col[1], col[2], 0.55, size * 0.9); }
+    for (let i = 0; i < n; i++) { const a = RND() * 6.283, sp = spread * (0.3 + RND()); this.dust.emit(x + Math.cos(a) * 0.15, y + 0.05, z + Math.sin(a) * 0.15, Math.cos(a) * sp, 0.4 + RND() * 0.9, Math.sin(a) * sp, 0.55 + RND() * 0.5, size * (0.7 + RND() * 0.6), col[0], col[1], col[2], 0.55, size * 0.9); }
   }
   ring(x, y, z, size = 1.2, col = 0xffe9b0) {
     const m = this.rings.reduce((a, b) => (b.userData.t > a.userData.t ? b : a)); m.userData.t = 0; m.userData.s = size; m.material.color.setHex(col); m.visible = true; m.position.set(x, y, z);
@@ -66,7 +68,7 @@ export class FX {
     const c = this.audio; this.out = c.createGain(); this.out.gain.value = this.vol != null ? this.vol : 0.9;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.18;
     this.rev = c.createConvolver(); const n = (c.sampleRate * 1.1) | 0, ib = c.createBuffer(2, n, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const d = ib.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+    for (let ch = 0; ch < 2; ch++) { const d = ib.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (RND() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
     this.rev.buffer = ib; this.revG = c.createGain(); this.revG.gain.value = 0.2; this.out.connect(comp); comp.connect(c.destination); this.out.connect(this.rev); this.rev.connect(this.revG); this.revG.connect(comp);
   }
   // route for one voice: optional world position => pan + distance falloff
@@ -80,7 +82,7 @@ export class FX {
   // filtered noise burst with an attack/decay envelope and a moving band
   noise(dur, f0, f1, q, vol, o = {}) {
     const c = this.audio, t0 = c.currentTime + (o.delay || 0), n = Math.max(8, c.sampleRate * dur | 0), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0), pw = o.pow || 2;
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, pw);
+    for (let i = 0; i < n; i++) d[i] = (RND() * 2 - 1) * Math.pow(1 - i / n, pw);
     const s = c.createBufferSource(); s.buffer = buf; const f = c.createBiquadFilter(); f.type = o.type || 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
     const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol * (o.gain || 1), t0 + (o.atk || 0.002)); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
     s.connect(f); f.connect(g); g.connect(o.node || this.out); s.start(t0);
@@ -91,7 +93,7 @@ export class FX {
   }
   play(kind, vol = 1, pos = null) {
     if (!this.sound || !this.audio || this.audio.state !== 'running') return;
-    const r = this.dest(pos, Math.min(1.4, vol)); if (!r) return; const v = r.vol * (0.88 + Math.random() * 0.24), k = 0.93 + Math.random() * 0.14, node = r.node;
+    const r = this.dest(pos, Math.min(1.4, vol)); if (!r) return; const v = r.vol * (0.88 + RND() * 0.24), k = 0.93 + RND() * 0.14, node = r.node;
     const N = (d, a, b, q, m, o) => this.noise(d, a * k, b * k, q, m * v, { node, ...o }), T = (ty, a, b, d, m, o) => this.tone(ty, a * k, b * k, d, m * v, { node, ...o });
     switch (kind) {
       case 'punch': N(0.08, 2200, 600, 0.9, 0.5); T('sine', 190, 60, 0.12, 0.55); N(0.05, 400, 200, 0.5, 0.25, { type: 'lowpass' }); break;

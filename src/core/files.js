@@ -3,8 +3,9 @@
 // requests persistent storage; autosaves on a timer and when the page is hidden, and offers to restore unsaved work after a crash.
 // It sits next to projects.js (the data) and gamesave.js (slots); the XMB shell (xmb/shell.js) is its only UI besides toasts.
 import * as store from './projectstore.js';
+import { entropy } from './rng.js';
 
-const ALIVE = 'n0.core.alive', CLEAN = 'n0.core.clean', TAB = Math.random().toString(36).slice(2, 9);
+const ALIVE = 'n0.core.alive', CLEAN = 'n0.core.clean', TAB = entropy().toString(36);
 const EXT = /\.(n0project|n0save|n0scene|n0world|json)$/i;
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
 

@@ -1,0 +1,89 @@
+{
+ "label": "baseline",
+ "date": "2026-12-08T22:25:12.774Z",
+ "seconds": 15,
+ "scenes": {
+  "open-world": {
+   "running": false,
+   "scene": "world",
+   "seconds": 15,
+   "frames": 899,
+   "p50": 16.7,
+   "p95": 17.6,
+   "p99": 20.6,
+   "max": 39.2,
+   "drawCalls": {
+    "p50": 255,
+    "max": 332
+   },
+   "triangles": {
+    "p50": 808052,
+    "max": 926119
+   },
+   "gpuMs": {
+    "p50": 6.37,
+    "p95": 7.12,
+    "n": 897
+   },
+   "heapMB": 149.4,
+   "wasmMemKB": 4992,
+   "engine": {
+    "rust": true,
+    "gpu": "ready",
+    "rustFrame": {
+     "p50": 16.7,
+     "p95": 16.7,
+     "p99": 16.8
+    }
+   },
+   "renderer": "three-webgl",
+   "pixelRatio": 1,
+   "size": [
+    1280,
+    720
+   ],
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+  },
+  "horde": {
+   "running": false,
+   "scene": "horde",
+   "seconds": 15,
+   "frames": 902,
+   "p50": 16.7,
+   "p95": 17.4,
+   "p99": 17.6,
+   "max": 21.8,
+   "drawCalls": {
+    "p50": 23,
+    "max": 23
+   },
+   "triangles": {
+    "p50": 368,
+    "max": 368
+   },
+   "gpuMs": {
+    "p50": 2.28,
+    "p95": 2.35,
+    "n": 900
+   },
+   "heapMB": 42.7,
+   "wasmMemKB": 4992,
+   "engine": {
+    "rust": true,
+    "gpu": "ready",
+    "rustFrame": {
+     "p50": 16.7,
+     "p95": 16.8,
+     "p99": 16.8
+    }
+   },
+   "renderer": "three-webgl",
+   "pixelRatio": 1,
+   "size": [
+    1280,
+    720
+   ],
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+  }
+ }
+}
