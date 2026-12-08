@@ -1,0 +1,33 @@
+# NEWN0ISE engine workspace. Built to WebAssembly by tools/engine/build.mjs; the same crates compile natively (tests, future desktop build).
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# Every dependency is pinned exactly and has a concrete purpose (see ../THIRD_PARTY.md).
+[workspace.dependencies]
+glam = { version = "=0.29.2", default-features = false, features = ["std", "bytemuck"] }  # vectors, matrices, quaternions
+bytemuck = { version = "=1.21.0", features = ["derive"] }                                  # safe casts between typed slices and bytes (GPU uploads, JS views)
+serde = { version = "=1.0.217", features = ["derive"] }                                    # scene / project serialization
+serde_json = "=1.0.138"
+wasm-bindgen = "=0.2.130"                                                                  # JS/WASM interop (CLI pinned to the same version)
+wgpu = { version = "=24.0.5", default-features = false, features = ["wgsl", "webgpu", "metal", "dx12", "vulkan-portability"] }
+pollster = "=0.4.0"                                                                        # native tests block on wgpu futures
+wasm-bindgen-futures = "=0.4.80"                                                           # async exports (WebGPU adapter/device requests, buffer readback)
+n0-math = { path = "crates/n0-math" }
+n0-scene = { path = "crates/n0-scene" }
+n0-assets = { path = "crates/n0-assets" }
+n0-engine = { path = "crates/n0-engine" }
+n0-render = { path = "crates/n0-render" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"

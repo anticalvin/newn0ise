@@ -14,6 +14,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeShared } from './glsl.js';
 import { Environment } from './env.js';
+import { rust, initRust, initGpu } from './rustcore.js';
 import { Terrain } from './terrain.js';
 import { Water } from './water.js';
 import { Palms, Grass } from './nature.js';
@@ -59,6 +60,7 @@ import './interactx.js';
 import { createFirstLightHost } from './first-light/host.js';
 import { createHordeHost } from './horde/host.js';
 
+const rustReady = initRust();   // starts fetching and compiling the engine wasm now, in parallel with the rest of boot
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
@@ -68,6 +70,7 @@ const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 6000);
 const shared = makeShared();
 const env = new Environment(renderer, scene, shared);
 const envChildren = scene.children.slice();   // the sky and lights, kept visible when the world takes over
+await rustReady;   // Rust/WASM kernels (engine/); on failure every system keeps its JS path
 const terrain = new Terrain(shared);
 const water = new Water(shared, terrain, env);
 const palms = new Palms(shared, terrain), grass = new Grass(shared, terrain);
@@ -365,6 +368,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  rust.frame(now - last);   // one engine call per frame: frame-time ring and fixed-step clock
   const dt = Math.min(0.05, (now - last) / 1000); last = now; shared.uTime.value += dt;
   // adaptive pixel ratio: drop resolution when the frame rate sags, climb back when there is headroom
   acc += dt; frames++; if (acc > 1.5) { const fps = frames / acc; app.fps = fps; if (fps < 38 && pr > 0.7) { pr = Math.max(0.7, pr - 0.25); renderer.setPixelRatio(pr); resize(); } else if (fps > 58 && pr < maxPr()) { pr = Math.min(maxPr(), pr + 0.25); renderer.setPixelRatio(pr); resize(); } app.pr = pr; acc = 0; frames = 0; }
@@ -414,7 +418,8 @@ function frame(now) {
   if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); } tele.tick(now);
 }
 requestAnimationFrame(frame);
-window.n0 = { mods: { THREE, GLTFExporter, GLTFLoader }, app, core, geo: app.geo, telemetry: () => tele.read(), run: l => core.run(l), exec: c => core.exec(c), get fps() { return app.fps; }, get pr() { return app.pr; } };
+initGpu();   // WebGPU module loads in the background; erosion falls back to the CPU kernel until it is ready
+window.n0 = { rust, mods: { THREE, GLTFExporter, GLTFLoader }, app, core, geo: app.geo, telemetry: () => tele.read(), run: l => core.run(l), exec: c => core.exec(c), get fps() { return app.fps; }, get pr() { return app.pr; } };
 mountWorkspace(window.n0);
 app.files = createFiles(app); mountXmb(window.n0); app.files.boot();   // the XMB shell replaces the old start sheet; files.js is the file system (open, save, drop, recover)
 window.Core = { exec: c => core.exec(c), describe: () => core.exec({ cmd: 'describe' }), state: () => core.exec({ cmd: 'state' }) };

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
 import { makeNoise, mulberry32, clamp, smooth } from './util.js';
+import { rust } from './rustcore.js';
 
 function leafTexture() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
@@ -106,6 +107,9 @@ export class Grass {
     this.mesh.setColorAt(0, new THREE.Color(1, 1, 1));
   }
   scatter(seed, T) {
+    // Rust kernel writes the instance matrices and colours; same random sequence as the JS loop below (the fallback)
+    const rn = rust.scatterGrass(seed, T.preset === 'blank', T.h, T.paint, this.max, this.mesh.instanceMatrix.array, this.mesh.instanceColor.array);
+    if (rn >= 0) { this.mesh.count = rn; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true; return; }
     const rnd = mulberry32(seed + 5), nz = makeNoise(seed + 3), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
     let n = 0; const n3 = new THREE.Vector3();
     for (let z = -124; z < 124 && n < this.max; z += 2) for (let x = -124; x < 124 && n < this.max; x += 2) {

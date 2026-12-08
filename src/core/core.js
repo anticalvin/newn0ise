@@ -17,12 +17,14 @@ const num = (v, d, a, b) => (Number.isFinite(+v) && v !== null && v !== '' ? cla
 const TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'sand', 'rock', 'grass'];
 
 export const LIMITS = { fighters: 8, boulders: 60, palms: 1600, radius: 40, strokeSeconds: 3, worldInstances: 500, worlds: 8, undo: 80 };
+import { rust } from './rustcore.js';
 export const COMMANDS = {
   undo: '{} → undo the last change.',
   redo: '{} → redo.',
   'scene.new': `{preset:"blank"|"coast"|"city"|"desert"|"highlands", seed?:1..99999} → replace the whole scene. blank = the empty level space: a grid floor, a sky and one sun, nothing else (build a level, then Play). coast = the COAST_001 island.`,
   'terrain.stroke': `{tool:"${TOOLS.join('|')}", center:[x,z], radius:1..${LIMITS.radius}, strength:0.05..1, duration:0.05..${LIMITS.strokeSeconds}, invert?} → one brush stroke.`,
   'terrain.reset': '{seed?, preset?:"blank"|"coast"} → regenerate the terrain only; scenery stays.',
+  'terrain.erode': '{iterations?:1..400, talus?:0.05..3, engine?:"auto"|"cpu"|"gpu"} → thermal erosion: material slides off slopes steeper than talus (metres per cell). cpu = Rust/WASM kernel, gpu = WGSL compute when WebGPU is available (auto picks gpu from 200 iterations). Undoable.',
   'environment.set': '{time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9} → any subset. water.set is the same command.',
   'scatter.add': `{type?:"palm", center:[x,z], radius:2..60, count:1..60} → palms on dry land (max ${LIMITS.palms}). Generic prefab scatter is planned.`,
   'scatter.erase': '{center:[x,z], radius:1..60} → remove palms in range.',
@@ -167,6 +169,14 @@ export class Core {
           const before = a.snapshotTerrain(), preset = c.preset === 'blank' ? 'blank' : c.preset === 'coast' ? 'coast' : a.terrain.preset;
           a.terrain.generate(num(c.seed, 101, 1, 99999), preset); a.afterTerrain(true); const after = a.snapshotTerrain();
           this.push({ label: 'terrain.reset', undo: () => { a.restoreTerrain(before); }, redo: () => { a.restoreTerrain(after); } }); return { ok: true, msg: 'Terrain regenerated' };
+        }
+        case 'terrain.erode': {
+          const it = num(c.iterations, 30, 1, 400), talus = num(c.talus, 0.35, 0.05, 3), eng = ['cpu', 'gpu', 'auto'].includes(c.engine) ? c.engine : 'auto';
+          const before = a.snapshotTerrain();
+          const done = (ms, path) => { a.afterTerrain(true); const after = a.snapshotTerrain(); this.push({ label: 'terrain.erode', undo: () => { a.restoreTerrain(before); }, redo: () => { a.restoreTerrain(after); } }); return { ok: true, msg: `Eroded ${it} steps on the ${path} in ${ms.toFixed(1)} ms`, ms, path }; };
+          const cpu = () => { const t = performance.now(); a.terrain.erode(it, talus); return done(performance.now() - t, rust.ok ? 'CPU (Rust)' : 'CPU (JS)'); };
+          if ((eng === 'gpu' || (eng === 'auto' && it >= 200)) && rust.gpuState === 'ready') return rust.erodeGpu(a.terrain.h, it, talus).then(r => { if (!r) return cpu(); a.terrain.dirtyH = true; a.terrain.rev++; return done(r.ms, 'GPU' + (r.gpuMs >= 0 ? ` (${r.gpuMs.toFixed(2)} ms on the device)` : '')); });
+          return cpu();
         }
         case 'environment.set': case 'water.set': {
           const keys = ['time', 'cloud', 'wind', 'windAng', 'sea', 'tide'], before = { ...a.env.p }, ch = {};

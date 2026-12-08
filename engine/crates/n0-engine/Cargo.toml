@@ -1,0 +1,13 @@
+[package]
+name = "n0-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+[dependencies]
+n0-math.workspace = true
+n0-scene.workspace = true
+n0-assets.workspace = true
+glam.workspace = true
+serde.workspace = true
+serde_json.workspace = true
