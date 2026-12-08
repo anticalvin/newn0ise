@@ -302,7 +302,7 @@ async function start(choice) {
   app.rig.setView(Math.atan2(-Math.sin(app.spawn[2]), -Math.cos(app.spawn[2])) + Math.PI + 0.35, 0.2, 5.4); app.rig.snap();
   ui.render(); ui.updHist(); ui.brand(); ui.say('Drag to look · WASD to walk · E to edit the land', 9000);
 }
-for (const t of [templates.firstLight, templates.horde, templates.encounters]) app.engine.use(t);
+for (const t of [templates.firstLight, templates.horde, templates.encounters, templates.mma]) app.engine.use(t);
 createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system right after 'control' when it starts
 app.worldModes = createWorldModes(app);
 app.biomes = createBiomes(app);

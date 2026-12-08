@@ -40,14 +40,14 @@ export function createSim(opts = {}) {
     const tired = att.tired ? T.tiredDmg : 1;
     if (info.guarded) {
       const chip = m.dmg * T.chip * tired, drain = m.dmg * T.guardDrain * (m.breaks || 1);
-      def.hp = Math.max(1, def.hp - chip); def.st = Math.max(0, def.st - drain); def.state = 'gstun'; def.t = m.gstun; def.hitstop = T.hitstopGuard; att.hitstop = T.hitstopGuard;
+      def.hp = Math.max(1, def.hp - chip); def.st = Math.max(0, def.st - drain); def.state = 'gstun'; def.t = def.tTot = m.gstun; def.hitstop = T.hitstopGuard; att.hitstop = T.hitstopGuard;
       att.stats.guarded++; def.stats.blocked++; def.regenT = T.regenIdleDelay;
-      if (def.st <= 0) { def.state = 'stagger'; def.t = T.breakStun; def.stagger = 1; ev('break', { who: def.id }); }
+      if (def.st <= 0) { def.state = 'stagger'; def.t = def.tTot = T.breakStun; def.stagger = 1; ev('break', { who: def.id }); }
       ev('guarded', { who: att.id, vs: def.id, move: att.move, at: info.at });
     } else {
       const d = m.dmg * tired; def.hp = Math.max(0, def.hp - d); att.stats.clean++; att.stats.dmg += d; def.stats.taken += d;
-      def.hitstop = T.hitstopClean; att.hitstop = T.hitstopClean; def.guard = 0; def.state = 'hit'; def.t = m.stun; def.move = null; def.regenT = T.regenIdleDelay + 0.2;
-      if (m.dmg >= T.stagger) { def.state = 'stagger'; def.t = T.staggerTime; def.stagger = 1; }
+      def.hitstop = T.hitstopClean; att.hitstop = T.hitstopClean; def.guard = 0; def.state = 'hit'; def.t = def.tTot = m.stun; def.hitSide = info.side; def.move = null; def.regenT = T.regenIdleDelay + 0.2;
+      if (m.dmg >= T.stagger) { def.state = 'stagger'; def.t = def.tTot = T.staggerTime; def.stagger = 1; }
       if (m.slow) def.slow = m.slow;
       ev('clean', { who: att.id, vs: def.id, move: att.move, dmg: d, at: info.at, level: m.level, side: info.side });
       if (def.hp <= 0) { def.state = 'ko'; def.t = 0; ev('ko', { who: def.id }); sim.over = { winner: att.id, method: 'KO', tick: sim.tick }; }
@@ -144,20 +144,24 @@ export function createSim(opts = {}) {
   };
   // the AI is just another controller: it emits the same input frames a player does
   sim.ai = (level = 'normal', seed = 7) => {
-    const P = typeof level === 'string' ? AI[level] || AI.normal : level, r = rng(seed), q = []; let cd = 0, mode = 'approach', mt = 0, lastSeen = null, gT = 0;
+    const P = typeof level === 'string' ? AI[level] || AI.normal : level, r = rng(seed), q = []; let cd = 0, mode = 'approach', mt = 0, lastSeen = null, gT = 0, eT = 0;
     return (f, o) => {
       // reaction delay: the AI sees the opponent's state `react` seconds late
       q.push({ st: o.state, mv: o.move, mt: o.mt }); const lag = Math.round(P.react / DT); const seen = q.length > lag ? q.shift() : q[0]; lastSeen = seen;
       const d = Math.hypot(o.x - f.x, o.z - f.z); cd -= DT; mt -= DT; let inp = { f: 0, s: 0, btn: 0 };
       if (f.state === 'ko' || sim.over) return inp;
       const tired = f.st / f.maxSt < 0.25;
-      if (seen.st === 'attack' && d < 1.9 && r() < P.guard * 0.07 * (1 / (DT * 12))) gT = 0.45;   // spot a swing, raise the guard for a moment
+      if (seen.st === 'attack' && seen.mt < 0.045 && d < 1.9 && r() < P.guard) { if (r() < 0.55) gT = 0.45; else eT = 0.36; }   // spot a swing: guard, or step back out of range
+      if (eT > 0) { eT -= DT; inp.f = -1; return inp; }
       if (gT > 0) { gT -= DT; inp.btn |= BTN.GUARD; if (d > 1.1) inp.f = -0.4; return inp; }
-      if (mt <= 0) { mode = tired ? 'retreat' : d > 1.55 ? 'approach' : r() < P.aggr ? 'attack' : r() < 0.5 ? 'circle' : 'retreat'; mt = 0.25 + r() * 0.5; }
-      if (mode === 'approach') inp.f = 1; else if (mode === 'retreat') inp.f = -0.7; else if (mode === 'circle') { inp.s = r() < 0.5 ? 0.9 : -0.9; inp.f = d > 1.4 ? 0.4 : 0; }
+      if (mt <= 0) { mode = tired ? 'retreat' : d > 1.8 ? 'approach' : d < 1.9 && r() < P.guard * 0.55 ? 'guard' : r() < P.aggr + (d > 1.5 ? 0.15 : 0) ? 'attack' : r() < 0.5 ? 'circle' : 'retreat'; mt = 0.25 + r() * 0.5; }
+      if (mode === 'guard') { inp.btn |= BTN.GUARD; inp.f = d > 1.2 ? 0.3 : 0; }
+      else if (mode === 'approach') inp.f = 1; else if (mode === 'retreat') inp.f = -0.7; else if (mode === 'circle') { inp.s = r() < 0.5 ? 0.9 : -0.9; inp.f = d > 1.4 ? 0.4 : 0; }
       else if (mode === 'attack') { inp.f = d > 1.15 ? 0.6 : 0; }
-      if (mode === 'attack' && cd <= 0 && d < 1.45 && f.st > 12) {
-        const roll = r(), key = d > 1.25 ? (roll < 0.4 ? BTN.CR : BTN.CI) : roll < 0.45 ? BTN.SQ : roll < 0.75 ? BTN.TR : roll < 0.9 ? BTN.SQ | BTN.MOD : BTN.CI; inp.btn |= key; cd = 0.35 + r() * (1.4 - P.aggr); if (r() > P.acc) inp.btn = 0;
+      const pd = d + (r() - 0.5) * 0.9 * (1.25 - P.acc);   // the AI misjudges range a little, so it whiffs sometimes
+      const probe = d > 1.5 && d < 1.95 && r() < 0.012 * P.aggr / DT * DT * 6;   // now and then throw from just out of range: a probe that whiffs
+      if (mode === 'attack' && cd <= 0 && (d < 1.55 || probe) && f.st > 12) {
+        const roll = r(), key = probe ? BTN.SQ : pd > 1.3 ? (roll < 0.4 ? BTN.CR : BTN.CI) : roll < 0.45 ? BTN.SQ : roll < 0.75 ? BTN.TR : roll < 0.9 ? BTN.SQ | BTN.MOD : BTN.CI; inp.btn |= key; cd = 0.55 + r() * (1.9 - P.aggr); if (r() > P.acc) inp.btn = 0;
       }
       return inp;
     };

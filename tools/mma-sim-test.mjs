@@ -16,8 +16,8 @@ const kinds = ev => ev.filter(e => ['miss', 'guarded', 'clean'].includes(e.type)
   s = fresh(); place(s, 1.1); const guard = kinds(run(s, 60, press(BTN.CR), { f: 0, s: 0, btn: BTN.GUARD }));
   s = fresh(); place(s, 3.0); const miss = kinds(run(s, 60, press(BTN.CR), NO_INPUT));
   ok(clean.join() === 'clean', 'teep at 1.1 m, no guard: clean (' + clean + ')'); ok(guard.join() === 'guarded', 'same input vs a raised guard: guarded (' + guard + ')'); ok(miss.join() === 'miss', 'same input at 3 m: miss (' + miss + ')');
-  s = fresh(); place(s, 1.1); run(s, 60, press(BTN.CR), NO_INPUT); ok(s.b.hp < 100 && s.b.stats.taken > 0, 'clean contact costs health (' + s.b.hp.toFixed(1) + ')');
-  s = fresh(); place(s, 1.1); run(s, 60, press(BTN.CR), { f: 0, s: 0, btn: BTN.GUARD }); ok(s.b.hp > 99 && s.b.st < 100, 'guarded contact: health chip only, stamina drained (' + s.b.hp.toFixed(1) + ', ' + s.b.st.toFixed(1) + ')');
+  s = fresh(); place(s, 1.1); run(s, 60, press(BTN.CR), NO_INPUT); ok(s.b.hp < s.b.maxHp && s.b.stats.taken > 0, 'clean contact costs health (' + s.b.hp.toFixed(1) + ')');
+  s = fresh(); place(s, 1.1); run(s, 60, press(BTN.CR), { f: 0, s: 0, btn: BTN.GUARD }); ok(s.b.hp > s.b.maxHp - 2 && s.b.st < 100, 'guarded contact: health chip only, stamina drained (' + s.b.hp.toFixed(1) + ', ' + s.b.st.toFixed(1) + ')');
   s = fresh(); place(s, 1.1); const e = run(s, 60, press(BTN.CR), NO_INPUT); ok(e.filter(x => x.type === 'clean').length === 1, 'one clean contact per attack (no repeated hit)');
   // guard from behind does not block: defender facing away
   s = fresh(); place(s, 1.1); s.b.yaw = Math.PI / 2; const back = kinds(run(s, 60, press(BTN.SQ), { f: 0, s: 0, btn: BTN.GUARD })); ok(back.join() === 'clean' || back.join() === 'guarded', 'guard arc evaluated (' + back + ')');

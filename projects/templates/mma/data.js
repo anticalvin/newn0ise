@@ -29,7 +29,7 @@ export const TUNING = {
   sepR: 0.66,              // min centre distance between fighters
   walk: 2.2, back: 1.7, side: 2.0, guardMove: 0.45, accel: 16, turn: 8, turnAtk: 2.5,
   buffer: 0.14,            // input buffer: a press this long before a move can begin is remembered
-  hp: 100, stamina: 100, regen: 11, regenGuard: 5, regenIdleDelay: 0.35, tired: 0.2,   // below this stamina fraction moves start slower and hit softer
+  hp: 140, stamina: 100, regen: 11, regenGuard: 5, regenIdleDelay: 0.35, tired: 0.2,   // below this stamina fraction moves start slower and hit softer
   tiredSlow: 1.3, tiredDmg: 0.75,
   guardUp: 0.05, guardArc: 1.31,   // seconds to raise the guard; half-angle (rad) in front that the guard covers
   chip: 0.12, guardDrain: 0.9, breakStun: 0.7,

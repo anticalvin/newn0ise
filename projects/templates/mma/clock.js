@@ -23,5 +23,7 @@ export class FixedStepper {
     while (this.acc >= DT - 1e-9) { this.tick(this.t, this.t + DT); this.t += DT; this.acc -= DT; n++; if (n >= this.maxSteps) { this.dropped += Math.floor(this.acc / DT); this.acc %= DT; break; } }
     this.steps += n; return { steps: n, alpha: this.acc / DT };
   }
+  // time-driven variant for the game: run to real time `now` (seconds). If the frame was too long, ticks are dropped and the clock is re-aligned to `now`.
+  advanceTo(now) { const before = this.dropped, r = this.advance(now - (this.t + this.acc)); if (this.dropped !== before) { this.t = now - this.acc; } return r; }
   reset() { this.acc = 0; this.t = 0; this.dropped = 0; this.steps = 0; }
 }
