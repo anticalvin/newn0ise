@@ -1,0 +1,25 @@
+{
+ "format": "n0ise.project",
+ "version": 1,
+ "name": "Sandbox builder",
+ "template": "sandbox",
+ "startScene": {
+  "route": "builder",
+  "commands": []
+ },
+ "scenes": [],
+ "assets": [],
+ "rules": {},
+ "tests": {
+  "checks": [
+   "boots"
+  ]
+ },
+ "seed": {
+  "status": "ready",
+  "systems": [
+   "rules"
+  ],
+  "about": "Engine template: place and remove blocks on a grid. Edits go through the command bus and the one undo stack."
+ }
+}

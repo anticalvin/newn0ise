@@ -2,7 +2,7 @@
 // Water reads ground height from a texture; here that texture is a camera-centred window sampled from GeoWorld.heightAt (the authoritative terrain),
 // so coast, shoaling and foam follow the real DEM. Wind/sea/tide come from the shared Environment. Beyond the window, the cheap far plane in the manager takes over.
 import * as THREE from 'three';
-import { Water } from '../water.js';
+import { Water } from '../../../src/core/water.js';
 
 const N = 384, S = 8000, W = N + 1, REBUILD = 1500, ROWS = 48;   // 20.8 m texels over an 8 km window; rebuilt after 1.5 km of travel, 48 rows per frame
 

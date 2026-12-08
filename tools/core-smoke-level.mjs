@@ -78,4 +78,4 @@ return true}`);
 t('terrain service: app.ground gives height, normal and material; the world car shares the level car model','/core.html?start=blank',`async()=>{${H}
 const g=a.ground;if(g.name!=='core')return 'service '+g.name;if(Math.abs(g.heightAt(3,4)-a.terrain.hAt(3,4))>1e-6)return 'height mismatch';
 const n=g.normalAt(0,0);if(!(n[1]>0.99))return 'flat normal '+n;if(g.materialAt(0,0)!=='floor')return 'level material '+g.materialAt(0,0);
-const m=await import('/src/core/geo/vehicle.js');const c=new m.Car();if(c.wheels.length!==4)return 'wheels '+c.wheels.length;if(!c.bodyMat||!c.bodyMat.color)return 'no paint';c.setHue(0.1);c.apply(0,0);return true}`);
+const m=await import('/projects/templates/open-world/vehicle.js');const c=new m.Car();if(c.wheels.length!==4)return 'wheels '+c.wheels.length;if(!c.bodyMat||!c.bodyMat.color)return 'no paint';c.setHue(0.1);c.apply(0,0);return true}`);

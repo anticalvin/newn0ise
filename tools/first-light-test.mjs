@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {makeDistrict,MISSION} from '../src/core/first-light/district.js';import {Session,ground,BoundsBackend} from '../src/core/first-light/simulation.js';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {makeDistrict,MISSION} from '../projects/templates/first-light/district.js';import {Session,ground,BoundsBackend} from '../projects/templates/first-light/simulation.js';
 const mk=()=>new Session(makeDistrict(),MISSION);const tick=(s,n,input={})=>{for(let i=0;i<n;i++)s.step(1/60,input)};const place=(s,x,z)=>Object.assign(s.player,{x,z,y:ground(x,z),vx:0,vz:0,vy:0,grounded:true});
 test('deterministic world and distinct vehicles',()=>{const a=makeDistrict(),b=makeDistrict();assert.deepEqual(a,b);assert.equal(a.vehicles.length,3);assert.equal(a.traffic.length,8);assert.equal(a.pedestrians.length,14);assert.equal(new Set(a.boxes.map(x=>x.id)).size,a.boxes.length)});
 test('collision prevents traversal of solid wall',()=>{const b=new BoundsBackend([{x:0,z:0,cy:1,hx:.1,hy:1,hz:5}]);assert.ok(b.move({x:-2,y:0,z:0},4,0).x<-.3)});

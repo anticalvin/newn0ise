@@ -3,7 +3,7 @@
 // Units are metres. +x east, -z north. Yaw 0 faces -z.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { NavGrid } from '../navgrid.js';
+import { NavGrid } from '../../../src/core/navgrid.js';
 
 export const BOUNDS = { minX: -24, maxX: 24, minZ: -18, maxZ: 18 };
 const T = 0.5, WH = 3.2;      // wall thickness and height

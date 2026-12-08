@@ -1,5 +1,5 @@
-// Checks that the JS projection (src/core/geo/georef.js) agrees with tools/world/geo.py and round-trips. Run: node tools/world/check_geo.mjs
-import { fromLatLon, toLatLon } from '../../src/core/geo/georef.js';
+// Checks that the JS projection (projects/templates/open-world/georef.js) agrees with tools/world/geo.py and round-trips. Run: node tools/world/check_geo.mjs
+import { fromLatLon, toLatLon } from '../../projects/templates/open-world/georef.js';
 import { execFileSync } from 'node:child_process';
 const pts = [[-33.9249, 18.4241], [-26.2041, 28.0473], [-29.8587, 31.0218], [-28.7282, 24.7499], [-33.0153, 27.9116]];
 let worst = 0;

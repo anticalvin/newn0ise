@@ -1,7 +1,7 @@
 // Player on foot and one drivable car. Both are kinematic controllers on the streamed terrain: they sample the tile heightfields, collide with building footprints and
 // store colliders, and carry on across tile edges because they live in region metres, not in a tile. (A Rapier raycast vehicle was not benchmarked; see docs/WORLD.md.)
 import * as THREE from 'three';
-import { carMesh } from '../vehicle.js';
+import { carMesh } from '../../../src/core/vehicle.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Walker {

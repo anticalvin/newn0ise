@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import {Environment} from '../env.js';
-import {Water} from '../water.js';
-import {makeShared} from '../glsl.js';
-import {createHuman,DEFAULT} from '../../human.js';
+import {Environment} from '../../../src/core/env.js';
+import {Water} from '../../../src/core/water.js';
+import {makeShared} from '../../../src/core/glsl.js';
+import {createHuman,DEFAULT} from '../../../src/human.js';
 import {ground,seeded,clamp,damp,VEHICLE_PROFILES} from './simulation.js';
 const V=THREE.Vector3, Q=THREE.Quaternion, M=THREE.Matrix4;
 const color=(x)=>new THREE.Color(x);
-import {canvas,texture,materialDefs,makeMaterials} from '../flmaterials.js';
+import {canvas,texture,materialDefs,makeMaterials} from '../../../src/core/flmaterials.js';
 function boxMesh(w,h,d,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.castShadow=true;m.receiveShadow=true;return m;}
 function at(parent,obj,x,y,z){obj.position.set(x,y,z);parent.add(obj);return obj;}
 function makeSign(o){const c=canvas(1024,256),g=c.getContext('2d');g.fillStyle=o.bg;g.fillRect(0,0,c.width,c.height);g.strokeStyle='rgba(230,220,195,.5)';g.lineWidth=4;g.strokeRect(10,10,1004,236);g.fillStyle=o.color;g.font='bold 70px Arial';g.textAlign='center';g.fillText(o.text,512,121);g.font='24px Arial';g.fillText(o.sub,512,176);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(o.w,o.h),new THREE.MeshStandardMaterial({map:t,roughness:.85,emissive:0x232927,emissiveIntensity:.08,side:THREE.DoubleSide}));m.position.set(o.x,o.y+o.h/2,o.z);m.rotation.y=o.yaw;return m;}

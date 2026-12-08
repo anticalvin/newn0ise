@@ -2,7 +2,7 @@
 // Too heavy to make 30 of, so Horde keeps a small pool (the player in third person, and the zombies nearest the camera on medium and high) and falls back to the
 // instanced figures everywhere else and while these load. Loading is async and never blocks play; if it fails the crowd figures simply stay.
 import * as THREE from 'three';
-import { createHuman, DEFAULT } from '../../human.js';
+import { createHuman, DEFAULT } from '../../../src/human.js';
 
 const LOOKS = [
   { skin: '#7d8a6a', suit: ['male_casualsuit01', '#3b3328'], hair: ['short01', '#16120e'], base: 'male', stature: 180, tex: 'young_caucasian_male' },

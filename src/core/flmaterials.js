@@ -1,7 +1,8 @@
 // Shared FIRST LIGHT material library: procedural PBR materials (world-space triplanar maps, instancing-aware), extracted unchanged from first-light/visuals.js
 // so every Core project (FIRST LIGHT, AFTER HOURS, future ones) draws architecture with the same look from one source.
 import * as THREE from 'three';
-import { seeded, clamp } from './first-light/simulation.js';
+import { clamp } from './util.js';
+const seeded = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const color = x => new THREE.Color(x);
 export function canvas(w=256,h=w){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 export function texture(kind,base,seed){const c=canvas(),g=c.getContext('2d'),r=seeded(seed);const im=g.createImageData(256,256),co=color(base); // convert linear Three color back to sRGB for canvas

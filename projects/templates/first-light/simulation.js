@@ -1,6 +1,6 @@
 // Pure, fixed-step gameplay kernel. No DOM, renderer, editor or scenario-specific branches.
 // Baseline collision backend is deliberately simple; replace via the documented backend contract.
-import {LOCO,targetSpeed,accelerate,jumpAndFall,turnToward} from '../locomotion.js';
+import {LOCO,targetSpeed,accelerate,jumpAndFall,turnToward} from '../../../src/core/locomotion.js';
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));

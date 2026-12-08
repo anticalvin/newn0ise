@@ -1,7 +1,7 @@
 // Zombies: state machine (rise, chase, tear boards, wind-up, strike, recover, stagger, dead), pose generation for the crowd renderer, hit zones for
 // bullets (head, torso, arms, legs) with limb damage that turns a walker into a crawler, and the flow-field steering that gets them to the player.
 // Rendering is Crowd (instanced). Everything here is plain data plus update functions, so the smoke tests drive it without a renderer.
-import { neutralPose } from '../crowd.js';
+import { neutralPose } from '../../../src/core/crowd.js';
 
 export const SPEED = [0.9, 1.5, 2.6, 3.8], CRAWL_SPEED = 0.8, REACH = 1.05, R = 0.36;
 export const ZONE_MUL = { head: 2.5, torso: 1, arm: 0.6, leg: 0.8 };
