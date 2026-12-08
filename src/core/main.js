@@ -291,7 +291,7 @@ async function start(choice) {
   if (choice === 'horde' || choice === 'horde-tps') return app.horde.start(choice);
   if (app.worldModes && app.worldModes[choice] && ['starter', 'sandbox', 'proving', 'photowalk'].includes(choice)) { app.worldModes[choice](); return; }
   if (choice === 'import') { app.worldModes.importWorld(); return; }
-  if (choice.startsWith('biome:')) { if (app.worldModes) app.worldModes.stop(); app.biomes.create(choice.slice(6)); return; }
+  if (choice.startsWith('biome:')) { if (app.worldModes) app.worldModes.stop(); { const k = choice.slice(6); let size = 3; if (k === 'city') { const v = prompt('City size: blocks per side (3, 5)', '3'); if (v === null) return; size = parseInt(v, 10) || 3; } app.biomes.create(k, { size }); } return; }
   if (['range', 'arena', 'coins'].includes(choice)) { app.game.start(choice); return; }
   if (app.worldModes) app.worldModes.stop();
   if (choice === 'vehicles') { await app.vlab.start(); return; }

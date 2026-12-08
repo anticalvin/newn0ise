@@ -232,7 +232,7 @@ export class Core {
           if (c.cmd !== 'npc.state') return a.lv.speak(c.cmd === 'npc.greet' ? 'greet' : 'insult');
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? s.goal.type + ' ' + s.goal.entity : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
         case 'look.set': return a.nightlook.set(c);
-        case 'biome.build': return a.biomes.create(String(c.biome || ''));
+        case 'biome.build': return a.biomes.create(String(c.biome || ''), { size: c.size, seed: c.seed });
         case 'spawn.quick': return a.biomes.spawn(String(c.what || ''), c.dist);
         case 'phone.open': return a.phone.show(c.app);
         case 'phone.close': return a.phone.close();
