@@ -6,6 +6,7 @@ const BIOME_ENV = { city: { time: 17.6, cloud: 0.3, wind: 0.3, windAng: 0, sea: 
 import { createEditor } from './editor3d.js';
 import { createPost } from './post.js';
 import { createShooter } from './weapons.js';
+import { createAimView, SENS as AIM_SENS } from './aimview.js';
 import { DynEnts } from './dynents.js';
 import { createLevel, levelArena, sampleLevel } from './level.js';
 import * as THREE from 'three';
@@ -308,7 +309,7 @@ app.worldModes = createWorldModes(app);
 app.biomes = createBiomes(app);
 app.editor = createEditor(app);
 app.post = createPost(app);
-app.shooter = createShooter(app); app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);
+app.shooter = createShooter(app); app.aimv = createAimView(app); app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);
 for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel, templates.ground]) app.engine.use(t);
 app.start = start;
 app.projects = createProjects(app);
@@ -370,7 +371,7 @@ function frame(now) {
   if (app.hold) { renderer.render(scene, camera); return; }   // tests drive the fixed step by hand
   const inp = input.poll(dt), c = app.cam;
   if (ui.modalOpen()) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; }
-  if (inp.lx || inp.ly) app.orbit(inp.lx * 200, inp.ly * 200);
+  if (inp.lx || inp.ly) { const ks = app.aimv.armed() && app.aimv.view === 'tp' ? AIM_SENS[app.aimv.state] : 1; app.orbit(inp.lx * 200 * ks, inp.ly * 200 * ks); }
   if (app.engine.frame('input', dt, { inp, now, input, render: () => renderer.render(scene, camera), after: () => tele.tick(now) })) return;   // open world
   // movement relative to the camera; the edit camera pans with the same keys
   const fx0 = -Math.sin(c.yaw), fz0 = -Math.cos(c.yaw), rx0 = Math.cos(c.yaw), rz0 = -Math.sin(c.yaw);
@@ -385,6 +386,7 @@ function frame(now) {
   const alpha = physAcc / FIX; phys.interp(alpha); for (const a of app.combat.actors) a.render(alpha, sdt); if (app.lv.rt) for (const k of app.lv.rt.cars) k.render(alpha, sdt);
   if (explore && !app.lv.rt && app.lv.wanted && phys.ready) app.lv.start();
   // camera: critically damped follow with look-ahead, soft lock-on, terrain-aware boom, speed FOV and trauma shake (camera.js)
+  app.aimv.update(dt);
   const drv = app.driving;
   fx.engine(!!drv, drv ? Math.min(1, Math.max(0, (drv.rpm - 900) / 6100)) : 0, drv ? Math.abs(drv.input.thr) : 0);
   if (drv) { c.target.set(drv.pos.x, drv.pos.y + 1.1, drv.pos.z); app.rig.update(dt, { explore, player: drv.pos, vel: drv.vel, speed: drv.speed, lock: null, combat: false, dodge: false }); }

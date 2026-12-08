@@ -105,6 +105,12 @@ export class Character {
     const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.06), m); grip.position.set(0, 0.0, 0.06); grip.rotation.x = 0.25; g.add(grip);
     g.rotation.x = 0; g.position.set(0, -0.02, 0.0); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.armR.end.add(g); this.gun = g;
   }
+  // Replace the primitive stand-in with a catalog model (the same asset the first-person view uses). `o` is an instantiated model, forward = +z natively; `len` is the target length in metres.
+  setGunModel(o, len, flip = 1) {
+    if (!this.gun) return; for (const c of [...this.gun.children]) this.gun.remove(c);
+    const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = len / Math.max(sz.x, sz.y, sz.z, 1e-3), m = new THREE.Group();
+    o.position.sub(c); m.add(o); m.scale.setScalar(k); m.rotation.x = flip * Math.PI / 2; m.position.y = -len * 0.42; m.traverse(n => { if (n.isMesh) n.castShadow = true; }); this.gun.add(m); this.gunModel = m;
+  }
   // shared hit/contact response. lx: toward the character's left(+), lz: forward(+), both in its body frame
   push(lx, lz, str, part) { if (this.motion) this.motion.kick(this.vel, BI, lx, lz, str, part); }
   limb(name, out) { const o = { handL: this.armL.end, handR: this.armR.end, footL: this.legL.end, footR: this.legR.end, chest: this.chest, head: this.headG }[name]; return o.getWorldPosition(out); }

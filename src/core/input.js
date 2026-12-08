@@ -61,6 +61,7 @@ export class Input {
     });
     canvas.addEventListener('pointermove', e => {
       if (app.engine?.capturing()) return;
+      if (app.aimv && app.aimv.steer(e)) return;   // armed third person with the mouse captured: the mouse turns the view, there is no cursor
       this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.in = true; if (app.editor) app.editor.hover(e);
       const p = this.pointers.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy);
@@ -72,14 +73,16 @@ export class Input {
       if (p.mode === 'editor') { app.editor.pointerMove(e); return; }
       if (p.mode === 'orbit') app.orbit(dx, dy); else if (p.mode === 'pan') app.pan(dx, dy);
     });
-    const up = e => { const p = this.pointers.get(e.pointerId); this.pointers.delete(e.pointerId); if (p && p.mode === 'fire' && app.guns) app.guns.firing = false; this.pinch = 0; if (p && p.mode === 'brush') this.endBrush(); if (p && p.mode === 'editor') app.editor.pointerUp(e); if (p && p.deselect && p.moved < 5 && app.editor) app.editor.select([]); if (p && p.mode === 'grab') app.grab.release(); if (this.pointers.size === 0 && e.pointerType !== 'mouse') this.ptr.in = false; };
+    const up = e => { const p = this.pointers.get(e.pointerId); this.pointers.delete(e.pointerId); if (p && p.mode === 'fire' && app.guns) app.guns.firing = false; if (p && p.mode === 'aim' && app.aimv) app.aimv.press(false); this.pinch = 0; if (p && p.mode === 'brush') this.endBrush(); if (p && p.mode === 'editor') app.editor.pointerUp(e); if (p && p.deselect && p.moved < 5 && app.editor) app.editor.select([]); if (p && p.mode === 'grab') app.grab.release(); if (this.pointers.size === 0 && e.pointerType !== 'mouse') this.ptr.in = false; };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   }
   decide(e) {
     const a = this.app, p = this.pointers.get(e.pointerId);
     if (a.shooter && a.shooter.active) { p.mode = 'shooter'; return; }
+    // an armed player: the right mouse button is Aim (hold = over the shoulder, double-tap = sight view)
+    if (a.mode === 'explore' && a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && !a.geo.active && e.button === 2 && e.pointerType === 'mouse' && a.session.owner() === 'play') { p.mode = 'aim'; a.aimv.capture(); a.aimv.press(true); return; }
     // an armed player: the left mouse button fires instead of punching or grabbing (holster with X to punch and grab again)
-    if (a.mode === 'explore' && a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && !a.geo.active && e.button === 0 && e.pointerType === 'mouse' && a.session.owner() === 'play') { p.mode = 'fire'; a.guns.firing = true; this.edge.punch = true; return; }
+    if (a.mode === 'explore' && a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && !a.geo.active && e.button === 0 && e.pointerType === 'mouse' && a.session.owner() === 'play') { p.mode = 'fire'; a.aimv.capture(); a.guns.firing = true; this.edge.punch = true; return; }
     if (this.pointers.size < 2 && a.editor) { const r = a.editor.pointerDown(e); if (r === 'empty') { p.mode = e.shiftKey ? 'pan' : 'orbit'; p.deselect = !e.shiftKey; return; } if (r) { p.mode = 'editor'; return; } }   // empty space in the editor orbits like the regular 3D page (left orbit, right or shift pan, wheel zoom); a click without a drag deselects
     if (this.pointers.size >= 2) { if (a.editor) a.editor.cancel(); for (const q of this.pointers.values()) { if (q.mode === 'brush') this.endBrush(); q.mode = 'orbit'; } return; }
     const ndc = this.cursorNdc(new a.ndcClass());
@@ -96,7 +99,7 @@ export class Input {
     else if (a.tool === 'look') p.mode = 'orbit';
     else { p.mode = 'brush'; this.startBrush(false); }
   }
-  cursorNdc(out) { if (this.app.padMode && !this.pointers.size) return out.set(0, -0.05); return this.ptr.in ? out.set(this.ptr.x / innerWidth * 2 - 1, -(this.ptr.y / innerHeight) * 2 + 1) : out.set(0, -0.05); }
+  cursorNdc(out) { if (this.app.aimv && this.app.aimv.centered()) return out.set(0, 0); if (this.app.padMode && !this.pointers.size) return out.set(0, -0.05); return this.ptr.in ? out.set(this.ptr.x / innerWidth * 2 - 1, -(this.ptr.y / innerHeight) * 2 + 1) : out.set(0, -0.05); }
   take(k) { const v = this.edge[k]; this.edge[k] = false; return v; }
   clearEdges() { for (const k in this.edge) this.edge[k] = false; }
   startBrush(inv) { this.brushDown = true; this.invert = inv; this.app.brushStart(); }
@@ -121,7 +124,7 @@ export class Input {
       mx += lsx; mz -= lsy; lx += rsx * 2.6 * dt * 60 * 0.02 * 60 / 60; ly += rsy * 1.8 * dt;
       if (combatPad) {   // A jump, X punch, Y kick, B dodge, LT block, RT grab, RB lock-on, LB use, L3 run, R3 recentre, Select edit
         run = run || cur[10]; if (edge(0)) { jump = true; this.edge.jump = true; } this.jumpHeld = this.jumpHeld || cur[0]; if (!cur[0] && !k.has(' ')) this.jumpHeld = false;
-        if (edge(2)) this.edge.punch = true; if (edge(3)) this.edge.kick = true; if (edge(1)) this.edge.dodge = true; block = block || cur[6]; grabHeld = cur[7];
+        if (edge(2)) this.edge.punch = true; if (edge(3)) this.edge.kick = true; if (edge(1)) this.edge.dodge = true; const armedTp = a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && a.session.owner() === 'play'; if (armedTp) { a.aimv.press(!!cur[6]); a.guns.firing = !!cur[7]; if (edge(7)) this.edge.punch = true; } else { block = block || cur[6]; grabHeld = cur[7]; }   // armed: LT aims (hold shoulder, double-tap sight), RT fires
         if (edge(5)) a.combat.toggleLock(); if (edge(4)) a.interact(); if (edge(11)) a.resetCam(); if (edge(8)) a.toggleMode(); if (edge(9)) (a.ui.openMenu ? a.ui.openMenu() : a.ui.showGuide());
       } else {
         run = run || cur[6] && a.mode === 'explore' || cur[10];
