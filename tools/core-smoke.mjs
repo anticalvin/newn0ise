@@ -52,6 +52,7 @@ try{const wx=await import('./core-smoke-world.mjs');extra=extra.concat(wx.tests|
 try{const lv=await import('./core-smoke-living.mjs');extra=extra.concat(lv.tests||[]);}catch(e){}
 try{const lv2=await import('./core-smoke-level.mjs');extra=extra.concat(lv2.tests||[]);}catch(e){}
 try{const fx=await import('./core-smoke-files.mjs');extra=extra.concat(fx.tests||[]);}catch(e){console.error('files tests failed to load:',e.message);}
+try{const sv=await import('./core-smoke-save.mjs');extra=extra.concat(sv.tests||[]);}catch(e){console.error('save tests failed to load:',e.message);}
 try{const ww=await import('./core-smoke-workspace.mjs');extra=extra.concat(ww.tests||[]);}catch(e){}
 try{const sx=await import('./core-smoke-studio.mjs');extra=extra.concat(sx.tests||[]);}catch(e){}
 try{const fl=await import('./core-smoke-firstlight.mjs');extra=extra.concat(fl.tests||[]);}catch(e){}
