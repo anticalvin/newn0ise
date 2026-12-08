@@ -138,7 +138,7 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | level.sample | {} → place a small sample level (stairs, ramp, crates, pickups, fighters, a car) as one undo step. |
 | project.list | {} → Promise: the shipped seed projects and your saved projects. |
 | project.save | {name} → Promise: save the current scene as a named project (IndexedDB). |
-| project.open | {id} → Promise: open a saved or seed project. |
+| project.open | {id, scene?} → Promise: open a saved or seed project (at its start scene, or the named scene). Save writes back only the scene that was opened. |
 | project.delete | {id} → Promise: delete a saved project. |
 | project.export | {id} → Promise: download a saved project as .n0project (zip). |
 | level.save | {} → the level as a .n0level.json document (n0ise.level v2: the entity records). |

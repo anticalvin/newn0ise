@@ -735,6 +735,8 @@ html[data-motion=reduce] #xmb *,html[data-motion=reduce] #xmb{transition-duratio
 /* ---- src/core/horde/hud.js: Horde HUD, touch controls and menus. XMB tokens, glass panels, cream accent. ---- */
 body.horde-active #ui,body.horde-active .x-root,body.horde-active #xmb,body.horde-active .n0-dock-btn,body.horde-active .n0-dock,body.horde-active .n0-plug-btn{display:none!important}
 body.horde-active #c{touch-action:none;position:fixed;inset:0}
+body.mma-active #ui,body.mma-active .x-root,body.mma-active #xmb,body.mma-active .n0-dock-btn,body.mma-active .n0-dock,body.mma-active .n0-plug-btn{display:none!important}
+body.mma-active #c{touch-action:none;position:fixed;inset:0}
 .h-root{--ink:var(--n-ink,#ede8df);--dim:var(--n-mute,#aeaaa4);--acc:var(--n-acc,#e9dfcb);--blood:#a31616;position:fixed;inset:0;z-index:9000;pointer-events:none;color:var(--ink);font:500 13px/1.3 var(--f-ui,system-ui,-apple-system,"Segoe UI",sans-serif);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
 .h-root *{box-sizing:border-box}.h-root [hidden]{display:none!important}
 .h-glass{background:var(--g-fill,rgba(30,28,26,.62));backdrop-filter:blur(var(--g-blur,18px));-webkit-backdrop-filter:blur(var(--g-blur,18px));border:1px solid var(--g-edge,rgba(255,248,235,.14));box-shadow:inset 0 1px 0 var(--g-hi,rgba(255,255,255,.16)),0 8px 28px #0008;border-radius:var(--r-lg,18px)}

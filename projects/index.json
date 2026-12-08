@@ -2330,6 +2330,23 @@
    "manifest": "projects/horde-tps/project.n0project.json"
   },
   {
+   "id": "mma",
+   "name": "MMA: one round",
+   "template": "fighting",
+   "route": "mma",
+   "commands": [],
+   "status": "experimental",
+   "systems": [
+    "combat",
+    "input",
+    "animation",
+    "camera",
+    "audio"
+   ],
+   "about": "Original MMA round: one cage, two fighters, standing play. Square/Triangle punches, Cross/Circle kicks, modifier for variations, guard, stamina, round clock, instant rematch and replay. Keyboard, gamepad or touch; remappable.",
+   "manifest": "projects/mma/project.n0project.json"
+  },
+  {
    "id": "platformer",
    "name": "Platformer",
    "template": "platformer",
