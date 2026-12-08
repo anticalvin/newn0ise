@@ -132,14 +132,14 @@ export function patchEyeShader(THREE,mat,U){
  vec2 dd=(uvE-vec2(.25,.5))*uSz;float rl=length(dd);float Ri=uEye.x,pb=uEye.y,pn=uEye.y*uEye.z;
  if(rl<Ri&&rl>.001){float rs=rl<pn?rl*pb/pn:pb+(rl-pn)*(Ri-pb)/max(.5,Ri-pn);uvE=vec2(.25,.5)+dd/rl*rs/uSz;}
  vec4 sampledDiffuseColor=texture2D(map,uvE);diffuseColor*=sampledDiffuseColor;
- vec3 ew=normalize(vEW);eyOcc=(1.-.55*smoothstep(-.25,.45,ew.y))*(1.-.25*smoothstep(.2,.7,-ew.y))*mix(1.,.5,smoothstep(.3,1.05,ang));
+ vec3 ew=normalize(vEW);eyOcc=(1.-.85*smoothstep(-.25,.5,ew.y))*(1.-.25*smoothstep(.2,.7,-ew.y))*mix(1.,.5,smoothstep(.3,1.05,ang));
  float scl=max(smoothstep(Ri*1.02,Ri*1.25,rl),1.-msk);diffuseColor.rgb*=mix(1.,.7,clamp(scl,0.,1.))*mix(.45,1.,eyOcc);
 #endif`;
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEC;uniform vec3 uEye;uniform float uPar;uniform vec2 uSz;').replace('#include <map_fragment>',map)
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\n\treflectedLight.indirectDiffuse*=eyOcc;reflectedLight.indirectSpecular*=eyOcc*eyOcc;reflectedLight.directSpecular*=eyOcc;')
       .replace('varying vec3 vEP;varying vec3 vEC;uniform vec3 uEye','varying vec3 vEP;varying vec3 vEC;varying vec3 vEW;uniform vec3 uEye');
   };
-  mat.customProgramCacheKey=()=>'n0eye-p4';
+  mat.customProgramCacheKey=()=>'n0eye-p5';
 }
 
 /* tear line and wet edge for the cornea shell: a thin, very glossy, faintly bright band along the lower lid margin (v runs bottom to top on the sphere) */
@@ -147,8 +147,7 @@ export function tearMaps(THREE){
   const W=512,H=256,mk=fn=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');fn(g);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;return t;};
   const y=128+36,band=(g,col,a)=>{const gr=g.createLinearGradient(0,y-7,0,y+7);gr.addColorStop(0,col.replace('A','0'));gr.addColorStop(.5,col.replace('A',a));gr.addColorStop(1,col.replace('A','0'));g.fillStyle=gr;g.fillRect(64,y-7,128,14);};
   const rough=mk(g=>{g.fillStyle='rgb(40,40,40)';g.fillRect(0,0,W,H);g.fillStyle='rgb(0,0,0)';g.fillRect(64,y-4,128,8);});
-  const emis=mk(g=>{g.fillStyle='#000';g.fillRect(0,0,W,H);band(g,'rgba(255,245,235,A)','.22');});
-  return {rough,emis};
+  return {rough};
 }
 /* The eye, painted into the front of the eye texture (iris at u=.25,v=.5). Iris: pigment bands (pattern), ~700 radial stroma fibres, crypts, a zig-zag collarette, a
    pupil border, a soft limbal ring. Sclera: warm, vessels (more when red is up), darker toward the rear, a pink caruncle and plica at the nasal corner, upper-lid shadow.
@@ -159,7 +158,7 @@ export function paintEye(g,W,Hh,o){
   if(typeof o==='string')o={col:o};
   const col=o.col||'#4a3020',col2=o.col2||shade(col,1.25).replace(/rgb\((\d+),(\d+),(\d+)\)/,(m,r,gg,b)=>'#'+[r,gg,b].map(v=>(+v).toString(16).padStart(2,'0')).join('')),pat=o.pat||'two',limbal=o.limbal??.7,red=o.red??.15,crypts=o.crypts??.5,nasal=o.nasal||1;
   const k=W/256,rnd=mulberry(o.seed||3),cx=64*k,cy=64*k,R=26*k*Math.max(.6,Math.min(1.4,o.iris??1)),pu=Math.max(.15,Math.min(.6,o.pupil??.36));
-  g.clearRect(0,0,W,Hh);g.fillStyle='#e6dcd2';g.fillRect(0,0,W,Hh);
+  g.clearRect(0,0,W,Hh);g.fillStyle='#c9bdb0';g.fillRect(0,0,W,Hh);
   /* sclera: darker and redder toward the rear and the corners, faint blue-grey under the lid, vessels */
   const sg=g.createRadialGradient(cx,cy,R,cx,cy,R*4.4);sg.addColorStop(0,'rgba(255,250,244,0)');sg.addColorStop(.3,'rgba(196,150,138,.1)');sg.addColorStop(.62,'rgba(150,104,96,.34)');sg.addColorStop(1,'rgba(104,68,64,.55)');g.fillStyle=sg;g.fillRect(0,0,W,Hh);
   const bg=g.createLinearGradient(0,cy-R*2.8,0,cy-R*1.1);bg.addColorStop(0,'rgba(120,130,150,.22)');bg.addColorStop(1,'rgba(120,130,150,0)');g.fillStyle=bg;g.fillRect(0,cy-R*2.8,W,R*1.7);
@@ -204,4 +203,4 @@ export const EYE_LOOKS={
   Violet:{col:'#6a4d9a',col2:'#a58ad0',pat:'two'},Black:{col:'#14100e',col2:'#241c18',pat:'solid'},Gold:{col:'#c79a2a',col2:'#f0d070',pat:'central'}
 };
 /* wet cornea: black, additive, glossy. It adds only reflections (key light, softbox, environment), so the catchlight is physically placed and moves with the light, not the eye */
-export function corneaMaterial(THREE){return new THREE.MeshPhysicalMaterial({color:0x000000,roughness:.07,metalness:0,specularIntensity:1,envMapIntensity:1.6,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});}
+export function corneaMaterial(THREE){return new THREE.MeshPhysicalMaterial({color:0x000000,roughness:.1,metalness:0,ior:1.376,specularIntensity:.9,envMapIntensity:.5,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});}

@@ -406,7 +406,7 @@ export async function createHuman(c){
   function headHalf(){let mx=0;const hb=man.bones[boneIdx.get('head')].h;const hy=avg(hb)[1];for(let i=0;i<man.nvBody;i+=3){if(P[i*3+1]>hy&&P[i*3+1]<hy+1.2)mx=Math.max(mx,Math.abs(P[i*3]));}return mx*.1*1.0;}
   /* attachments keep rest-world orientation whatever the bone axes are: eyeballs look forward, glasses face forward */
   function alignAttachments(){const hi=boneIdx.get('head');acc.quaternion.copy(Rinv[hi]);acc.position.set(0,0,0);
-    const k=eyeScale();for(const e of eyes){const i=boneIdx.get(e.userData.bone);e.quaternion.copy(Rinv[i]);e.scale.setScalar(k);e.position.set(0,0,.003*k-Math.max(0,k-1)*.0135).applyQuaternion(Rinv[i]);}}
+    const k=eyeScale();for(const e of eyes){const i=boneIdx.get(e.userData.bone);e.quaternion.copy(Rinv[i]);e.scale.setScalar(k);e.position.set(0,0,.0023*k-Math.max(0,k-1)*.0135).applyQuaternion(Rinv[i]);}}
   /* the eyeball follows the size of the socket: interocular distance against the adult male reference (head size, age, sex) and the eye-size modifier */
   /* socket ring: body vertices around each eye on the unmorphed base. Their mean distance from the eye centre, relative to the interocular distance, says how open the socket is,
      so the eyeball, its cornea shell and lids follow every eye morph (size, height, spacing, corners, bags), not just the size slider. */
@@ -465,7 +465,7 @@ export async function createHuman(c){
         const gr=g.createRadialGradient(cx,cy,2,cx,cy,R);gr.addColorStop(0,'#030303');gr.addColorStop(pu,'#030303');gr.addColorStop(pu+.02,col);gr.addColorStop(.85,col);gr.addColorStop(1,'#14100d');
         g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,R,R*1.0,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(cx-8,cy-9,3.4,0,7);g.fill();g.setTransform(1,0,0,1,0,0);}
       e.t.dispose&&0;e.t.needsUpdate=true;};
-    const cornea=corneaMaterial(THREE),tm=tearMaps(THREE);cornea.roughnessMap=tm.rough;cornea.emissiveMap=tm.emis;cornea.emissive=new THREE.Color(1,1,1);cornea.emissiveIntensity=1;
+    const cornea=corneaMaterial(THREE),tm=tearMaps(THREE);cornea.roughnessMap=tm.rough;
     const tex={L:mkTex('L'),R:mkTex('R')};
     eyes.draw=()=>{const N=sz();PL.eye.uSz.value.set(N,N/2);for(const sd of ['L','R'])draw(tex[sd]);const R=26*(N/256)*Math.max(.6,Math.min(1.4,S.iris??1)),pu=Math.max(.15,Math.min(.6,S.pupil??.36));PL.eye.uEye.value.x=R;PL.eye.uEye.value.y=R*pu*.92;};
     for(const s of['L','R']){const mat=new THREE.MeshPhysicalMaterial({map:tex[s].t,roughness:.2,clearcoat:1,clearcoatRoughness:.05});patchEyeShader(THREE,mat,PL.eye);
