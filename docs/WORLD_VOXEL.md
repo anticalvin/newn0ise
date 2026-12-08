@@ -27,7 +27,8 @@ The near, editable part of the hybrid terrain: a sparse signed-distance grid own
 | Navmesh tile rebuild | Planned (M3) |
 | Voronoi prefracture, structural collapse | Planned |
 | KTX2, meshopt, three-mesh-bvh raycasts | Planned (raycasts use sphere tracing in Rust) |
-| Visual check in a browser | Not done: tests are numeric (heights, counts, positions); nobody has looked at a screenshot |
+| Visual check in a browser | Done once, in the Chrome pane on a Mac: terrain, the ramp mouth and the rover render and the rover rolls in. The Core editor toolbar showed through the overlay; fixed (`body.n0-standalone-active` hides `#ui`). No phone check yet |
+| Wheeled car instead of a rolling ball | Planned: `Car` (`src/core/vehicle.js`) lives in Core's own physics world (`app.phys`), so the voxel colliders would have to go into that world |
 
 ## Measured
-Wasm module size 194 KB to 244 KB (CPU build, after wasm-opt). No frame-time numbers were taken: the native release bench could not be built in this environment, and the smoke run's software GL is not a useful baseline. Record real numbers on a device before quoting any.
+Wasm module size 194 KB to 244 KB (CPU build, after wasm-opt). Real Chrome on a Mac (wasm on the main thread, hardware GL, so these are CPU costs of the page code, not a phone): the first 76 chunks (the ring around the start, 29k triangles) took 80 ms in total, about 1.1 ms per chunk, and that figure includes building the three.js geometry and the Rapier trimesh collider, not just the Rust meshing. The page ran at 60 FPS with the ring loaded and 14 edited chunks. Not measured: a phone, a bigger ring, remesh cost per brush. The native Rust release bench would not build in this environment.

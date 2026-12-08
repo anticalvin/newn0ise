@@ -127,17 +127,32 @@ export class Character {
     set('spine', lean + s.landT * 0.3 + br * 0.012 * idle, -sn * 0.06 * k, 0);
     set('chest', br * 0.018 * idle, -sn * 0.14 * k * fw, 0);
     set('head', -lean * 0.6 + Math.sin(this.t * 0.9) * 0.02 * idle, sn * 0.05 * k + Math.sin(this.t * 0.45) * 0.08 * idle, 0);
-    const sw = amp * fw * sdir * Math.sign(fw || 1);
-    const swing = sn * amp * (Math.abs(fw) > 0.2 ? Math.sign(fw) : 1) * Math.max(0.35, Math.abs(fw)), side = sn * amp * 0.9 * sd;
-    set('thR', swing + 0.02, 0, side * 0.7 - 0.03); set('thL', -swing + 0.02, 0, side * 0.7 + 0.03);
-    const flexR = Math.max(0, -cs * Math.sign(fw || 1)) * (0.85 + 0.9 * rn) * k + 0.05 * k, flexL = Math.max(0, cs * Math.sign(fw || 1)) * (0.85 + 0.9 * rn) * k + 0.05 * k;
-    set('shR', flexR + s.landT * 0.4, 0, 0); set('shL', flexL + s.landT * 0.4, 0, 0);
-    set('thR', swing + 0.02 - s.landT * 0.3, 0, side * 0.7 - 0.03); set('thL', -swing + 0.02 - s.landT * 0.3, 0, side * 0.7 + 0.03);
-    set('ftR', -swing * 0.3, 0, 0); set('ftL', swing * 0.3, 0, 0);
-    const armAmp = amp * 0.95 * (0.4 + 0.6 * Math.abs(fw)), elb = -(0.28 + 0.95 * rn) * k - 0.12 + br * 0.01;
-    set('uaR', -sn * armAmp * Math.sign(fw || 1) + 0.04, 0, -0.07 - sway * 0.02 * idle); set('uaL', sn * armAmp * Math.sign(fw || 1) + 0.04, 0, 0.07 + sway * 0.02 * idle);
-    set('laR', elb, 0, 0); set('laL', elb, 0, 0);
-    void sw;
+    // ---- legs: hip swings the thigh, the knee folds only while the leg swings forward (that is what lifts the foot off the ground), the ankle keeps the foot level ----
+    const swing = sn * amp * (Math.abs(fw) > 0.2 ? Math.sign(fw) : 1) * Math.max(0.35, Math.abs(fw)), side = sn * amp * 0.9 * sd, dirS = Math.sign(fw || 1);
+    const gait = (c, sg) => {   // c: this leg's cos(phase) already signed for travel direction; sg: +1 right leg, -1 left
+      const psi = this.ph + (sg > 0 ? 0 : Math.PI), u = Math.max(0, -dirS * Math.cos(psi + 0.35));   // 0..1 across the forward swing, peak a little before mid-swing
+      const lift = Math.pow(u, 1.15), kneeK = (0.95 + 0.8 * rn) * k;
+      const th = sg * swing - lift * (0.2 + 0.25 * rn) * k;                   // extra hip flexion during the swing: the thigh comes up, then the foot lands ahead
+      const sh = 0.1 * k + lift * kneeK + Math.max(0, dirS * Math.sin(psi)) * 0.12 * k;   // soft knee in stance, big fold in swing
+      return [th, sh, -(th + sh) * 0.85 + lift * 0.18 * k];                 // ankle: shin + thigh pitch cancelled so the sole stays near level; toes up as the leg lands
+    };
+    const gR = gait(cs, 1), gL = gait(cs, -1);
+    set('thR', gR[0] + 0.02 - s.landT * 0.3, 0, side * 0.7 - 0.03); set('thL', gL[0] + 0.02 - s.landT * 0.3, 0, side * 0.7 + 0.03);
+    set('shR', gR[1] + s.landT * 0.4, 0, 0); set('shL', gL[1] + s.landT * 0.4, 0, 0);
+    set('ftR', gR[2] * 0.8, 0, 0); set('ftL', gL[2] * 0.8, 0, 0);
+    // ---- arms: loose, like they hang. A damped spring per joint follows a small swing, so the arm lags the stride, overshoots a little and settles; the shoulder is free,
+    //      the elbow folds a touch as the arm comes forward, and nothing is held. They only go rigid (the old fixed pose) while carrying a gun, aiming, blocking or in a fight stance. ----
+    const AS = this.as || (this.as = new Float32Array(12)), armAmp = amp * 0.85 * (0.4 + 0.6 * Math.abs(fw)), hold = [this.gun || s.aim || s.blocking || s.stance > 0.2 ? 1 : 0, s.aim || s.blocking || s.stance > 0.2 ? 1 : 0];
+    this.rig = this.rig || [0, 0]; for (let i = 0; i < 2; i++) this.rig[i] += (hold[i] - this.rig[i]) * Math.min(1, dt * 9);
+    for (let i = 0; i < 2; i++) {
+      const sg = i === 0 ? 1 : -1, o = i * 6, fwdSwing = sn * sg * dirS;                         // R arm swings with the left leg
+      const tx = -sn * armAmp * sg * dirS * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 - 0.03 * Math.abs(sn) * k) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.45 * Math.max(0, fwdSwing) * k + 0.3 * rn * k) + br * 0.01;
+      const sub = Math.max(1, Math.ceil(dt / 0.016)), h = Math.min(dt, 0.1) / sub;
+      for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = j === 2 ? 14 : 9, zeta = j === 2 ? 0.45 : 0.32; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
+      const rw = this.rig[i], rx = -sn * Math.min(0.5, amp * 0.95 * (0.4 + 0.6 * Math.abs(fw))) * sg * dirS * 0.5 + 0.04, re = -(0.28 + 0.6 * rn) * k - 0.12;   // rigid pose: small swing, fixed elbow
+      const nm = i === 0 ? 'R' : 'L';
+      set('ua' + nm, lerp(AS[o], rx, rw), 0, lerp(AS[o + 2], sg * -0.07, rw)); set('la' + nm, lerp(AS[o + 4], re, rw), 0, 0);
+    }
     // fight stance (arms up, knees soft, bouncing) blends over the walk
     const st = this.stW;
     if (st > 0.001) {

@@ -603,6 +603,8 @@ body.n0-fullcam #ui{visibility:hidden}
 /* host: keep Core's DOM and listeners,hide them during isolated play */
 body.first-light-active #ui{display:none!important}
 body.first-light-active #c{touch-action:none}
+body.n0-standalone-active #ui{display:none!important}
+body.n0-standalone-active #c{touch-action:none}
 
 /* ======================================================================================================================
    XMB shell (src/core/xmb/*) and the Core skin. One look for the menu, the pause overlay, the editor panels and the HUD:

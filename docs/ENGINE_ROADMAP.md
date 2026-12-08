@@ -42,6 +42,7 @@ Source: CORE_ENGINE_PLAN and the master prompt. One PR per phase step. Status wo
 | first-light, horde, geo (as `open-world`), `game.js` (as `arcade`) moved to `projects/templates/*` and registered with `engine.use` | **Done**, behaviour unchanged (smoke groups `horde:`, `world:`, `level:`, `first` pass) |
 | Mode flags removed from `main.js` | **Done** for frame branches, start routing, commands, input capture; readers elsewhere remain (see ENGINE_MAP) |
 | New templates on the same API: platformer, top-down, sandbox builder | **Done**, each one file; smoke group `modules:` |
+| Core character walk: knee folds only on the swinging leg and the foot stays level; unarmed arms are damped springs that lag and sway, rigid only when carrying a gun, aiming, blocking or in a fight stance (`character.js`, test `modules: walk cycle`) | **Done** for the block figure used by Core and the open world; the MakeHuman rigs (First Light hero, Horde heroes) have their own pose code and are **Planned** |
 | Per-system fixed-step registration from a module (`session.systems.add` is available, the shipped templates still run their own loops) | Partial |
 | Perf numbers | Not measured in M1 (no runtime change to the hot path); none recorded |
 
