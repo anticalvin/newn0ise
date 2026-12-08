@@ -19,21 +19,28 @@ export function createProjects(app) {
     const walk = o => { if (!o || typeof o !== 'object') return; for (const v of Object.values(o)) { if (typeof v === 'string' && /^assets\/[^?]+\.(ogg|mp3|wav|png|jpe?g|webp)$/i.test(v)) paths.add(v); else if (typeof v === 'object') walk(v); } };
     docs.forEach(walk); return { models, paths: [...paths] };
   };
-  // save the scene you are looking at into a named project. Opts: {quiet} (no toast), {file} (the on-disk file this project is linked to)
+  // save the scene you are looking at into a named project. Opts: {quiet} (no toast), {file} (the on-disk file this project is linked to), {scene} (scene id to write; default: the scene that was opened).
+  // Only that scene is replaced. Every other scene, the start scene, rules, tests and metadata of a stored project carry over, and the whole package is validated before it is stored.
   P.save = async (name, id, opt = {}) => {
     try {
       name = String(name || app.name || 'Project').slice(0, 60); if (!id) { const base = store.slug(name); id = base; for (let n = 1; await store.loadProject(id); n++) id = base + '-' + (n + 1); }
-      const doc = await core.serialize(), manifest = store.newManifest(name, app.level ? 'level' : 'sandbox');
-      const prev = id ? await store.loadProject(id) : null; if (prev) { manifest.created = prev.manifest.created; manifest.template = prev.manifest.template; }
-      const thumb = app.files ? app.files.captureThumb() : null, { models } = gather([doc]), bytes = JSON.stringify(doc).length + models.reduce((n, x) => n + x.bytes.length, 0);
-      const pid = await store.saveProject({ id, manifest, scenes: { main: doc }, thumb: thumb || (prev && prev.thumb), bytes, file: opt.file !== undefined ? opt.file : (prev && prev.file) });
-      P.current = { id: pid, name, file: opt.file !== undefined ? opt.file : (prev && prev.file) || null }; app.name = name; app.ui && app.ui.brand(); app.files && app.files.markClean(); app.files && app.files.cacheThumb(pid, thumb);
-      return { ok: true, id: pid, bytes, msg: 'Saved project "' + name + '"' };
+      const doc = await core.serialize(), prev = id ? await store.loadProject(id) : null, cur = P.current && P.current.id === id ? P.current : null;
+      const sceneId = String(opt.scene || (cur && cur.scene) || (prev && prev.manifest.startScene && prev.manifest.startScene.scene) || 'main');
+      const manifest = prev ? { ...prev.manifest, name } : store.newManifest(name, app.level ? 'level' : 'sandbox');
+      const scenes = { ...(prev ? prev.scenes : {}), [sceneId]: doc }; manifest.scenes = Object.keys(scenes);
+      if (!prev) manifest.startScene = { scene: sceneId };
+      store.validatePackage(manifest, scenes, prev);
+      const thumb = app.files ? app.files.captureThumb() : null, { models } = gather(Object.values(scenes)), bytes = Object.values(scenes).reduce((n, d) => n + JSON.stringify(d).length, 0) + models.reduce((n, x) => n + x.bytes.length, 0);
+      const file = opt.file !== undefined ? opt.file : (prev && prev.file) || null;
+      const pid = await store.saveProject({ id, manifest, scenes, thumb: thumb || (prev && prev.thumb), bytes, file });
+      P.current = { id: pid, name, file, scene: sceneId }; app.name = name; app.ui && app.ui.brand(); app.files && app.files.markClean(); app.files && app.files.cacheThumb(pid, thumb);
+      return { ok: true, id: pid, scene: sceneId, scenes: manifest.scenes.length, bytes, msg: 'Saved project "' + name + '"' };
     } catch (e) { return { ok: false, code: e.code, msg: e.code === 'quota' ? e.message : 'Could not save: ' + (e.message || e) }; }
   };
-  P.open = async id => {
+  // open a stored project at its start scene, or at opt.scene
+  P.open = async (id, opt = {}) => {
     const p = await store.loadProject(id);
-    if (p) { const doc = p.scenes[p.manifest.startScene.scene] || Object.values(p.scenes)[0]; if (!doc) return { ok: false, msg: 'The project has no scenes.' }; app.ui.hideStart(); try { await core.load(doc); } catch (e) { return { ok: false, msg: 'Could not open "' + p.manifest.name + '": ' + e.message + ' Nothing was changed.' }; } app.name = p.manifest.name; P.current = { id: p.id, name: p.manifest.name, file: p.file || null }; app.ui.brand(); app.files && app.files.markClean(); app.files && app.files.thumbSoon(p.id); return { ok: true, msg: 'Opened ' + p.manifest.name }; }
+    if (p) { const sid = opt.scene || (p.manifest.startScene && p.manifest.startScene.scene) || Object.keys(p.scenes)[0], doc = p.scenes[sid] || (opt.scene ? null : Object.values(p.scenes)[0]); if (!doc) return { ok: false, msg: opt.scene ? 'The project has no scene "' + opt.scene + '". It has: ' + Object.keys(p.scenes).join(', ') + '.' : 'The project has no scenes.' }; app.ui.hideStart(); try { await core.load(doc); } catch (e) { return { ok: false, msg: 'Could not open "' + p.manifest.name + '": ' + e.message + ' Nothing was changed.' }; } app.name = p.manifest.name; P.current = { id: p.id, name: p.manifest.name, file: p.file || null, scene: p.scenes[sid] ? sid : Object.keys(p.scenes)[0] }; app.ui.brand(); app.files && app.files.markClean(); app.files && app.files.thumbSoon(p.id); return { ok: true, scene: P.current.scene, msg: 'Opened ' + p.manifest.name }; }
     const seed = (await P.registry()).find(x => x.id === id); if (!seed) return { ok: false, msg: 'No project "' + id + '". Run {"cmd":"project.list"}.' };
     app.ui.hideStart(); P.current = null; await app.start(seed.route); for (const c of seed.commands || []) core.exec(c); app.files && app.files.markClean(); app.files && app.files.thumbSoon(id); return { ok: true, msg: 'Opened seed project ' + seed.name };
   };
@@ -60,13 +67,15 @@ export function createProjects(app) {
   // open a .n0project: validate the whole file first, then adopt assets, store the project and its slots, remember the file, and (optionally) open it
   P.importFile = async (file, opt = {}) => {
     const p = store.importZip(new Uint8Array(await file.arrayBuffer()));
-    for (const x of p.assets || []) await app.importer.adopt(x.meta, x.bytes);
+    // embedded models are never dropped: when an id is already taken by different bytes the archive's model gets a new id and every reference (scenes, save slots, manifest) is rewritten with it
+    const remap = {}; for (const x of p.assets || []) { const r = await app.importer.adoptSafe(x.meta, x.bytes); if (r.remapped && r.id !== x.meta.id) remap[x.meta.id] = r.id; }
+    if (Object.keys(remap).length) { for (const d of Object.values(p.scenes)) store.remapAssetIds(d, remap); for (const s of p.slots || []) store.remapAssetIds(s.scene, remap); p.manifest.assets = (p.manifest.assets || []).map(a => remap[a.id] ? { ...a, id: remap[a.id] } : a); }
     let id = store.slug(p.manifest.name); if (opt.keepId !== false && await store.loadProject(id)) { if (opt.replace) { /* same project: overwrite */ } else id = id + '-' + Date.now().toString(36).slice(-4); }
     const bytes = file.size || JSON.stringify(p.scenes).length;
     id = await store.saveProject({ id, manifest: p.manifest, scenes: p.scenes, thumb: p.thumb, bytes, file: opt.fileName || null });
     for (const s of p.slots || []) { s.project = id; s.projectName = p.manifest.name; await store.putSlot(s); }
     app.files && app.files.cacheThumb(id, p.thumb);
-    return { ok: true, id, slots: (p.slots || []).length, assets: (p.assets || []).length + (p.extra || []).length, msg: 'Imported ' + p.manifest.name + ((p.slots || []).length ? ' with ' + p.slots.length + ' save' + (p.slots.length === 1 ? '' : 's') : '') };
+    return { ok: true, id, remapped: remap, slots: (p.slots || []).length, assets: (p.assets || []).length + (p.extra || []).length, msg: 'Imported ' + p.manifest.name + ((p.slots || []).length ? ' with ' + p.slots.length + ' save' + (p.slots.length === 1 ? '' : 's') : '') };
   };
 
   // ---- Export player: one self-contained HTML (runtime, wasm, scene, assets inlined) that runs offline with no editor ----

@@ -46,7 +46,7 @@ export const COMMANDS = {
   'level.sample': '{} → place a small sample level (stairs, ramp, crates, pickups, fighters, a car) as one undo step.',
   'project.list': '{} → Promise: the shipped seed projects and your saved projects.',
   'project.save': '{name} → Promise: save the current scene as a named project (IndexedDB).',
-  'project.open': '{id} → Promise: open a saved or seed project.',
+  'project.open': '{id, scene?} → Promise: open a saved or seed project (at its start scene, or the named scene). Save writes back only the scene that was opened.',
   'project.delete': '{id} → Promise: delete a saved project.',
   'project.export': '{id} → Promise: download a saved project as .n0project (zip).',
   'project.exportPlayer': '{name?} → Promise: download the current scene as one self-contained HTML game that runs offline with no editor.',
@@ -273,7 +273,7 @@ export class Core {
         case 'level.new': return this.exec({ cmd: 'scene.new', preset: 'blank' });
         case 'level.sample': { const n = a.sampleLevel(); return { ok: true, msg: n + ' objects placed' }; }
         case 'project.list': case 'project.save': case 'project.open': case 'project.delete': case 'project.export': case 'project.exportPlayer': {
-          const P = a.projects, run = c.cmd === 'project.list' ? P.list() : c.cmd === 'project.save' ? P.save(c.name, c.id) : c.cmd === 'project.open' ? P.open(String(c.id || '')) : c.cmd === 'project.delete' ? P.remove(String(c.id || ''))
+          const P = a.projects, run = c.cmd === 'project.list' ? P.list() : c.cmd === 'project.save' ? P.save(c.name, c.id) : c.cmd === 'project.open' ? P.open(String(c.id || ''), { scene: c.scene ? String(c.scene) : undefined }) : c.cmd === 'project.delete' ? P.remove(String(c.id || ''))
             : c.cmd === 'project.export' ? P.exportZip(String(c.id || '')) : this.serialize().then(doc => P.exportPlayer({ name: c.name, scene: doc, download: c.download, returnHtml: c.returnHtml }));
           return run.catch(e => ({ ok: false, msg: String(e.message || e) })); }
         case 'level.save': return { ok: true, doc: a.lv.exportDoc(), msg: 'Level exported' };

@@ -8,4 +8,5 @@ import topdown from './topdown.js';
 import sandbox from './sandbox.js';
 import voxel from './voxel/module.js';
 import ground from './voxel/ground.js';
-export { openWorld, firstLight, horde, arcade, platformer, topdown, sandbox, voxel, ground };
+import encounters from './encounters.js';
+export { openWorld, firstLight, horde, arcade, platformer, topdown, sandbox, voxel, ground, encounters };

@@ -30,7 +30,7 @@ export class GameSave {
     try {
       if (!P.current || !P.current.id) { const r = await P.save(a.name, undefined, { quiet: true }); if (!r.ok) return r; }
       const cur = P.current, snap = await this.snapshot(), thumb = a.files ? a.files.captureThumb() : null;
-      const rec = { project: cur.id, projectName: cur.name, slot: n, at: Date.now(), label: label || (a.name + ' · ' + (a.mode === 'explore' ? 'playing' : 'editing')), thumb, ...snap };
+      const rec = { project: cur.id, projectName: cur.name, slot: n, sceneId: cur.scene || undefined, at: Date.now(), label: label || (a.name + ' · ' + (a.mode === 'explore' ? 'playing' : 'editing')), thumb, ...snap };
       await putSlot(rec); this.commit(); return { ok: true, slot: n, bytes: rec.bytes, msg: 'Saved to slot ' + n + ' (' + (rec.bytes / 1024).toFixed(0) + ' KB)' };
     } catch (e) { return { ok: false, msg: e.code === 'quota' ? e.message : 'Could not save the game: ' + (e.message || e) }; }
   }
@@ -39,7 +39,7 @@ export class GameSave {
     if (!rec) return { ok: false, msg: 'Slot ' + n + ' is empty.' };
     try {
       if (a.geo && a.geo.active) a.geo.close();
-      await a.core.load(rec.scene); a.name = rec.scene.name || rec.projectName; a.projects.current = { id: pid, name: rec.projectName, file: (await loadProject(pid) || {}).file || null };
+      await a.core.load(rec.scene); a.name = rec.scene.name || rec.projectName; { const sp = await loadProject(pid) || {}, was = a.projects.current; a.projects.current = { id: pid, name: rec.projectName, file: sp.file || null, scene: rec.sceneId || (was && was.id === pid && was.scene) || (sp.manifest && sp.manifest.startScene && sp.manifest.startScene.scene) || 'main' }; }
       this.use('slot:' + pid); this.d = { ...base(), ...rec.progress, phone: { ...base().phone, ...(rec.progress || {}).phone }, vehicles: { ...base().vehicles, ...(rec.progress || {}).vehicles }, race: { ...base().race, ...(rec.progress || {}).race }, stats: { ...base().stats, ...(rec.progress || {}).stats } }; this.dirty = true; this.commit();
       if (rec.mode && a.mode !== rec.mode) a.setMode(rec.mode);
       const p = a.player, q = rec.player; if (q) { p.pos.set(q.x, q.y, q.z); p.prev.copy(p.pos); p.yaw = q.yaw; p.hp = Math.min(q.hp, p.maxHp); p.vel.set(0, 0, 0); a.phys && a.phys.teleport && a.phys.teleport(p); }

@@ -94,6 +94,9 @@ Small self-owned games use `createStandalone(app, { name, build(ctx) -> { update
 Engine API: `engine.use / start / exec / frame / tick / capturing / components.register / world.store(name, {col:'f32'}) / world.query(...names) / session / events / assets / save() / load()`. `Store` is a dense typed-column store (swap-remove) for per-step state; authored data stays in plain-JSON `rec.components`.
 Test: `node tools/core-smoke.mjs modules:` and `node --test tools/engine-ecs-test.mjs`.
 
+## Encounters
+Authored, saved, undoable events (a delayed delivery, a shopkeeper who remembers): see [ENCOUNTERS.md](ENCOUNTERS.md). `encounter.*` commands, one runtime, no code per encounter.
+
 ## Before you say done
 Status today, honestly. Not built: rebindable controls, pause menu, settings screen, loading screen, damage-direction indicator, screen shake on hit, footstep audio mix, a mobile performance budget check. Built: 60 Hz fixed step, hit markers, decals, tracers, mission HUD, result via mission panel, headshots. Use `render` and `describe` to look at what you made, and run the tests (`npm run test:project <id>`).
 
