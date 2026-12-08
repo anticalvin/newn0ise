@@ -325,6 +325,15 @@ export async function createHuman(c){
     })();
     dataCache.set(id,job);job.catch(()=>dataCache.delete(id));return job;
   }
+  /* boundary vertices of a garment (collar, sleeve and hem openings) with their two neighbours along the edge loop, in fitted-vertex space (UV seams are not boundaries).
+     The loop is relaxed every update so the cut line is a smooth curve instead of the stair-steps of the source mesh. */
+  function openingLoops(A,pm){const cnt=new Map(),nb=new Map();const key=(a,b)=>a<b?a*65536+b:b*65536+a;
+    for(let t=0;t<pm.tris;t++){const v=[A.pv[A.idx[t*3]],A.pv[A.idx[t*3+1]],A.pv[A.idx[t*3+2]]];for(let e=0;e<3;e++){const a=v[e],b=v[(e+1)%3];if(a===b)continue;const k=key(a,b);cnt.set(k,(cnt.get(k)||0)+1);}}
+    for(const [k,c] of cnt){if(c!==1)continue;const a=Math.floor(k/65536),b=k%65536;(nb.get(a)||nb.set(a,[]).get(a)).push(b);(nb.get(b)||nb.set(b,[]).get(b)).push(a);}
+    const ks=[],ns=[];for(const [v,l] of nb)if(l.length===2){ks.push(v);ns.push(l[0],l[1]);}return {ks:Int32Array.from(ks),ns:Int32Array.from(ns),buf:new Float32Array(ks.length*3)};}
+  function relaxOpenings(b,tmp,passes=2){if(!b||!b.ks.length)return;const {ks,ns,buf}=b;
+    for(let p=0;p<passes;p++){for(let i=0;i<ks.length;i++){const a=ns[i*2]*3,c=ns[i*2+1]*3,k=ks[i]*3;for(let j=0;j<3;j++)buf[i*3+j]=tmp[k+j]*.4+(tmp[a+j]+tmp[c+j])*.3;}
+      for(let i=0;i<ks.length;i++){const k=ks[i]*3;tmp[k]=buf[i*3];tmp[k+1]=buf[i*3+1];tmp[k+2]=buf[i*3+2];}}}
   function makeProxy(d){
     const {pm,A}=d,n=pm.n,g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
@@ -335,7 +344,8 @@ export async function createHuman(c){
     if(pm.tex)mat.map=getTex(base+'a/'+pm.tex);
     const baseMap=mat.map;
     const m=new THREE.SkinnedMesh(g,mat);m.name=pm.name;m.userData.kind=pm.kind;m.frustumCulled=false;m.castShadow=pm.kind==='clothes'||pm.kind==='hair';m.receiveShadow=pm.kind==='clothes';m.bind(skeleton,new THREE.Matrix4());
-    const p={id:d.id,pm,A,m,baseMap,tmp:new Float32Array(pm.nv*3),del:d.del,data:d};
+    if(pm.kind==='clothes'){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2;}
+    const p={id:d.id,pm,A,m,baseMap,bnd:pm.kind==='clothes'?openingLoops(A,pm):null,tmp:new Float32Array(pm.nv*3),del:d.del,data:d};
     if(pm.kind==='eyebrows'||pm.kind==='eyelashes')proxyMorphs(p);
     return p;
   }
@@ -344,8 +354,13 @@ export async function createHuman(c){
     const sc=(k,c)=>{const e=pm.sc[k];if(!e)return 1;return Math.abs(P[e[0]*3+c]-P[e[1]*3+c])/e[2];},sx=sc('x',0),sy=sc('y',1),sz=sc('z',2);
     for(let k=0;k<pm.nv;k++){const a=A.ia[k]*3,b=A.ib[k]*3,c2=A.ic[k]*3,w0=A.w[k*3],w1=A.w[k*3+1],w2=A.w[k*3+2],o=k*3;
       tmp[o]=w0*P[a]+w1*P[b]+w2*P[c2]+A.off[o]*sx;tmp[o+1]=w0*P[a+1]+w1*P[b+1]+w2*P[c2+1]+A.off[o+1]*sy;tmp[o+2]=w0*P[a+2]+w1*P[b+2]+w2*P[c2+2]+A.off[o+2]*sz;}
+    relaxOpenings(p.bnd,tmp);
     for(let i=0;i<pm.n;i++){const k=A.pv[i]*3;pos2[i*3]=tmp[k]*.1;pos2[i*3+1]=(tmp[k+1]+yOff)*.1;pos2[i*3+2]=tmp[k+2]*.1;}
-    g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+    g.computeVertexNormals();
+    /* library garments are fitted to the rest body, then the body morphs/skin/pose push the collarbones, shoulders and arm roots out through the cloth, which showed as
+       jagged skin triangles along the collar and sleeve openings. Lift the cloth along its normals by a small shell thickness (full at the opening, easing to 40% elsewhere). */
+    if(pm.kind==='clothes'){const nm=g.attributes.normal.array,lf=pm.inflate??.0042;for(let i=0;i<pm.n;i++){const k=lf;pos2[i*3]+=nm[i*3]*k;pos2[i*3+1]+=nm[i*3+1]*k;pos2[i*3+2]+=nm[i*3+2]*k;}}
+    g.attributes.position.needsUpdate=true;g.computeBoundingSphere();
   }
   const active=new Map(); // slot -> proxy
   function proxiesUpdate(){for(const p of active.values())if(p)proxyUpdate(p);}
@@ -391,7 +406,7 @@ export async function createHuman(c){
   function headHalf(){let mx=0;const hb=man.bones[boneIdx.get('head')].h;const hy=avg(hb)[1];for(let i=0;i<man.nvBody;i+=3){if(P[i*3+1]>hy&&P[i*3+1]<hy+1.2)mx=Math.max(mx,Math.abs(P[i*3]));}return mx*.1*1.0;}
   /* attachments keep rest-world orientation whatever the bone axes are: eyeballs look forward, glasses face forward */
   function alignAttachments(){const hi=boneIdx.get('head');acc.quaternion.copy(Rinv[hi]);acc.position.set(0,0,0);
-    const k=eyeScale();for(const e of eyes){const i=boneIdx.get(e.userData.bone);e.quaternion.copy(Rinv[i]);e.scale.setScalar(k);e.position.set(0,0,.003*k-Math.max(0,k-1)*.0135).applyQuaternion(Rinv[i]);}}
+    const k=eyeScale();for(const e of eyes){const i=boneIdx.get(e.userData.bone);e.quaternion.copy(Rinv[i]);e.scale.setScalar(k);e.position.set(0,0,.0023*k-Math.max(0,k-1)*.0135).applyQuaternion(Rinv[i]);}}
   /* the eyeball follows the size of the socket: interocular distance against the adult male reference (head size, age, sex) and the eye-size modifier */
   /* socket ring: body vertices around each eye on the unmorphed base. Their mean distance from the eye centre, relative to the interocular distance, says how open the socket is,
      so the eyeball, its cornea shell and lids follow every eye morph (size, height, spacing, corners, bags), not just the size slider. */
@@ -450,7 +465,7 @@ export async function createHuman(c){
         const gr=g.createRadialGradient(cx,cy,2,cx,cy,R);gr.addColorStop(0,'#030303');gr.addColorStop(pu,'#030303');gr.addColorStop(pu+.02,col);gr.addColorStop(.85,col);gr.addColorStop(1,'#14100d');
         g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,R,R*1.0,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(cx-8,cy-9,3.4,0,7);g.fill();g.setTransform(1,0,0,1,0,0);}
       e.t.dispose&&0;e.t.needsUpdate=true;};
-    const cornea=corneaMaterial(THREE),tm=tearMaps(THREE);cornea.roughnessMap=tm.rough;cornea.emissiveMap=tm.emis;cornea.emissive=new THREE.Color(1,1,1);cornea.emissiveIntensity=1;
+    const cornea=corneaMaterial(THREE),tm=tearMaps(THREE);cornea.roughnessMap=tm.rough;
     const tex={L:mkTex('L'),R:mkTex('R')};
     eyes.draw=()=>{const N=sz();PL.eye.uSz.value.set(N,N/2);for(const sd of ['L','R'])draw(tex[sd]);const R=26*(N/256)*Math.max(.6,Math.min(1.4,S.iris??1)),pu=Math.max(.15,Math.min(.6,S.pupil??.36));PL.eye.uEye.value.x=R;PL.eye.uEye.value.y=R*pu*.92;};
     for(const s of['L','R']){const mat=new THREE.MeshPhysicalMaterial({map:tex[s].t,roughness:.2,clearcoat:1,clearcoatRoughness:.05});patchEyeShader(THREE,mat,PL.eye);
