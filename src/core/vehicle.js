@@ -50,7 +50,7 @@ export class Car {
     const A = this.a, W = A.phys, I = this.input, body = this.body, v = body.linvel(), q = body.rotation(), av = body.angvel(), com = body.worldCom(), p = this.p, ws = this.wheelState, wd = this.wheelDef, n = wd.length;
     Q.set(q.x, q.y, q.z, q.w); F.set(0, 0, 1).applyQuaternion(Q); L.set(1, 0, 0).applyQuaternion(Q); U.set(0, 1, 0).applyQuaternion(Q); this.upDot = U.y;
     this.fwd = v.x * F.x + v.y * F.y + v.z * F.z; this.lat = v.x * L.x + v.y * L.y + v.z * L.z; const sp = Math.hypot(v.x, v.z), spf = Math.abs(this.fwd), wet = this.wet(), hb = clamp(I.hb, 0, 1), m = this.mass, fz0 = m * G / n,
-      grip = TUNE.carGrip * p.grip * (1 - 0.3 * wet), kS = (m * G / n / 0.12) * (p.stiff / 22) * TUNE.carStiff, cC = 2 * 0.42 * Math.sqrt(kS * m / n) * TUNE.carDamp, cR = 2 * 0.62 * Math.sqrt(kS * m / n) * TUNE.carDamp;
+      grip = TUNE.carGrip * p.grip * (1 - 0.3 * wet) * (A.sandy ? 0.7 : 1), kS = (m * G / n / 0.12) * (p.stiff / 22) * TUNE.carStiff, cC = 2 * 0.42 * Math.sqrt(kS * m / n) * TUNE.carDamp, cR = 2 * 0.62 * Math.sqrt(kS * m / n) * TUNE.carDamp;
     body.resetForces(false); body.resetTorques(false); { const t0 = body.translation(); Tr.set(t0.x, t0.y, t0.z); }
     // ---- steering: smaller at speed, eases back to centre faster than it turns in, gentle counter-steer when the tail steps out, damage can bend it ----
     const sMax = p.steer * TUNE.carSteer / (1 + Math.pow(spf / 17, 2) * 1.1), asst = TUNE.carAssist, counter = clamp(-this.lat / Math.max(7, spf) * 0.9 * asst * 2.4, -0.3, 0.3) * (spf > 6 ? 1 : 0) * (Math.abs(I.str) < 0.05 ? 1 : 0.35), want = clamp(I.str * sMax + counter, -p.steer, p.steer);
@@ -120,6 +120,9 @@ export class Car {
     this.onGround = touching; this.abs = absOn; this.skid = clamp(slideAcc / 3, 0, 1);
     // ---- aero (drag grows with v^2, downforce a little with speed) and a small yaw stabiliser that fades while the player is deliberately sliding ----
     const sp3 = Math.hypot(v.x, v.y, v.z), kd = this.dragK; body.addForce({ x: -v.x * sp3 * kd, y: -v.y * sp3 * kd * 0.5 - sp3 * sp3 * 0.12 * (m / 1480) * (touching ? 1 : 0), z: -v.z * sp3 * kd }, true);
+    // soft sand: tyres sink and plough. Drag grows with speed (bow wave of sand), the body settles lower, and the wheels throw grains.
+    if (A.sandy && touching >= 2) { const m2 = body.mass(), c = (0.55 + sp * 0.035) * dt; body.applyImpulse({ x: -v.x * m2 * c, y: -m2 * 1.2 * dt, z: -v.z * m2 * c }, true);
+      if (A.sand && sp > 2.5 && Math.random() < 0.6) { const t = body.translation(); A.sand.burst(t.x - F.x * 1.6, t.y - 0.4, t.z - F.z * 1.6, Math.round(2 + sp * 0.4), 1.2 + sp * 0.08, 1.4, 0.6); } }
     if (touching >= 3 && spf > 8 && hb < 0.2 && asst > 0) { const wb = this.wheelBase, tgt = this.fwd * Math.tan(this.steer) / wb, yawRate = av.x * U.x + av.y * U.y + av.z * U.z, excess = Math.abs(yawRate) - Math.abs(tgt) * 1.5 - 0.45; if (excess > 0 && Math.sign(yawRate) !== -Math.sign(tgt) || excess > 0.4) { const Iyy = m * (this.p.L * this.p.L + this.p.W * this.p.W) / 12; body.addTorque({ x: -U.x * Math.sign(yawRate) * excess * Iyy * asst * 1.6, y: -U.y * Math.sign(yawRate) * excess * Iyy * asst * 1.6, z: -U.z * Math.sign(yawRate) * excess * Iyy * asst * 1.6 }, true); } }
     // slip angle for effects and the AI, smoothed
     const slipAng = spf > 4 ? Math.abs(Math.atan2(this.lat, spf)) : 0; this.slip += (slipAng - this.slip) * Math.min(1, dt * 8);

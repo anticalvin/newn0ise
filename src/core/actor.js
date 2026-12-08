@@ -88,6 +88,7 @@ export class Actor {
     if (this.dummy) this.hp = Math.max(1, this.hp);
     const comboKnock = atk.knockCombo && from && from.comboN >= atk.knockCombo, knock = atk.knock || extra.knock || comboKnock || this.hp <= 0;
     const armored = this.armor && !knock && dmgBase < 14 * (from && from.power || 1);
+    { const fy = Math.sin(this.yaw), fx = Math.cos(this.yaw); this.character.push(dir.x * fx - dir.z * fy, dir.x * fy + dir.z * fx, clamp(atk.kb * (knock ? 1.4 : armored ? 0.4 : 1), 0, 12) * 0.12, atk.limb === 'handL' || atk.limb === 'handR' ? 'head' : 'chest'); }
     if (this.state === 'attack' && !armored) this.cancelAttack();
     if (knock) { this.startDown(dir, atk.kb * TUNE.kb * 1.15, this.hp <= 0); }
     else if (!armored) {
@@ -185,6 +186,15 @@ export class Actor {
   // ----- render (variable rate) -----
   render(alpha, dt) {
     this.rpos.lerpVectors(this.prev, this.pos, alpha); let dy = wrap(this.yaw - this.prevYaw); this.ryaw = this.prevYaw + dy * alpha;
+    // look-at: glance at the nearest other person in view (re-picked a few times a second, not every frame)
+    if ((this.lookT = (this.lookT || 0) - dt) <= 0) { this.lookT = 0.25 + Math.random() * 0.2; let best = null, bd = 9; const tg = this.target && this.target.alive ? this.target : null;
+      for (const t of tg ? [tg] : this.app.combat.actors) { if (t === this || !t.alive) continue; const dx = t.pos.x - this.pos.x, dz = t.pos.z - this.pos.z, d = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - this.yaw); if (d < bd && Math.abs(a) < 1.9) { bd = d; best = a; } }
+      this.lookA = best; }
+    if (this.lookA != null) this.lookA = wrap(this.lookA - wrap(this.yaw - (this.lookY ?? this.yaw))); this.lookY = this.yaw;
+    // ground shape under the feet (slope along facing and across), sampled from the terrain service, eased so steps don't pop
+    { const T = this.app.terrain, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); let sf = 0, sr = 0;
+      if (T && T.hAt && this.onGround) { const h = (a, b) => T.hAt(this.pos.x + a, this.pos.z + b); sf = Math.atan2(h(fx * 0.35, fz * 0.35) - h(-fx * 0.35, -fz * 0.35), 0.7); sr = Math.atan2(h(fz * 0.15, -fx * 0.15) - h(-fz * 0.15, fx * 0.15), 0.3); }
+      const e = Math.min(1, dt * 10); this.slopeF = (this.slopeF || 0) + (clamp(sf, -0.6, 0.6) - (this.slopeF || 0)) * e; this.slopeR = (this.slopeR || 0) + (clamp(sr, -0.5, 0.5) - (this.slopeR || 0)) * e; }
     const c = this.character; let act = null, t = 0, hold = false;
     switch (this.state) {
       case 'attack': act = this.atk.anim; t = this.atkT; break;
@@ -198,7 +208,7 @@ export class Actor {
     if (this.poseOverride) { act = this.poseOverride.act; t = this.poseOverride.t; hold = !!this.poseOverride.hold; }
     this.root.position.copy(this.rpos); this.root.position.y -= clamp(this.depth - 0.45, 0, 0.5) * 0.12 * this.scale; this.root.rotation.y = this.ryaw;
     const adt = this.freeze > 0 ? dt * 0.03 : dt;
-    c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, aim: this.aim && this.state === 'free' });
+    c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, aim: this.aim && this.state === 'free' });
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 5); c.setFlash(this.flash); }
   }
   dispose() { this.app.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.app.phys.removeActor(this); }
