@@ -13,7 +13,7 @@ export const MOTION_PROFILES = {
 };
 
 export class NaturalMotion {
-  constructor(profile = 'default') { this.p = MOTION_PROFILES[profile] || MOTION_PROFILES.default; this.name = profile; this.cx = 0; this.cz = 0; this.vx = 0; this.vz = 0; this.pf = 0; this.ps = 0; this.af = 0; this.as = 0; this.bal = 0; this.stumble = 0; this.t = 0; this.init = false; }
+  constructor(profile = 'default') { this.p = MOTION_PROFILES[profile] || MOTION_PROFILES.default; this.name = profile; this.cx = 0; this.cz = 0; this.vx = 0; this.vz = 0; this.pf = 0; this.ps = 0; this.af = 0; this.as = 0; this.bal = 0; this.stumble = 0; this.t = 0; this.init = false; this.look = 0; this.lookW = 0; this.pl = 0; }
   profile(name) { if (name !== this.name && MOTION_PROFILES[name]) { this.name = name; this.p = MOTION_PROFILES[name]; } }
   // lx: push toward the character's left(+)/right(-), lz: forward(+)/back(-), str: m/s-ish
   push(lx, lz, str) { const m = this.p.mass; this.vx += lx * str * 0.35 / m; this.vz += lz * str * 0.35 / m; }
@@ -30,6 +30,8 @@ export class NaturalMotion {
     const ax = -P.stiff * this.cx - P.damp * this.vx - this.as * P.inertia * P.stiff * g;
     const az = -P.stiff * this.cz - P.damp * this.vz - this.af * P.inertia * P.stiff * g;
     this.vx += ax * dt; this.vz += az * dt; this.cx = clamp(this.cx + this.vx * dt, -0.6, 0.6); this.cz = clamp(this.cz + this.vz * dt, -0.6, 0.6);
+    // landing carries momentum: a running landing pitches the COM forward (and can stumble), a dead drop just loads the knees
+    const lt = s.landT || 0; if (lt > this.pl + 0.08 && s.onGround) { this.vz += lt * (0.6 + Math.abs(s.vf) * 0.22) / P.mass; } this.pl = lt;
     const off = Math.hypot(this.cx, this.cz), bal = clamp(off / P.limit, 0, 2); this.bal += (bal - this.bal) * Math.min(1, dt * 12);
     // stumble: past the limit, hold a short stumble state (bigger knees, wider arms) until recovered
     if (bal > 1 && s.onGround) this.stumble = Math.min(1, this.stumble + dt * 6); else this.stumble = Math.max(0, this.stumble - dt * 2.2);
@@ -39,6 +41,9 @@ export class NaturalMotion {
     // torso follows the COM, hips counter-shift, head counter-rotates to keep the gaze level
     add('spine', cz * 0.9, 0, 0); add('chest', cz * 0.45, 0, -cx * 0.5); add('body', 0, 0, -cx * 0.55);
     add('hips', -cz * 0.25, 0, cx * 0.3); add('head', -cz * 1.0, 0, cx * 0.6);
+    // look-at: head leads, chest and spine follow, like a person turning to see someone (clamped, eased, fades when nothing is there)
+    const lw = s.look == null ? 0 : 1; this.lookW += (lw - this.lookW) * Math.min(1, dt * 4); if (s.look != null) this.look += (clamp(s.look, -1.4, 1.4) - this.look) * Math.min(1, dt * 7);
+    const la = this.look * this.lookW * (1 - actW); if (Math.abs(la) > 1e-3) { add('head', 0, la * 0.55, 0); add('chest', 0, la * 0.25, 0); add('spine', 0, la * 0.1, 0); }
     // arms: abduct for balance (both sides), reach toward the fall, windmill a little in a stumble
     const fl = P.flail * clamp(B - 0.35, 0, 1.4), wm = st * Math.sin(this.t * 13) * 0.35 * P.flail;
     add('uaR', -cz * 0.9 - wm, 0, -fl * 0.85); add('uaL', -cz * 0.9 + wm, 0, fl * 0.85);
