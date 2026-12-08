@@ -330,9 +330,15 @@ export async function createHuman(c){
   function openingLoops(A,pm){const cnt=new Map(),nb=new Map();const key=(a,b)=>a<b?a*65536+b:b*65536+a;
     for(let t=0;t<pm.tris;t++){const v=[A.pv[A.idx[t*3]],A.pv[A.idx[t*3+1]],A.pv[A.idx[t*3+2]]];for(let e=0;e<3;e++){const a=v[e],b=v[(e+1)%3];if(a===b)continue;const k=key(a,b);cnt.set(k,(cnt.get(k)||0)+1);}}
     for(const [k,c] of cnt){if(c!==1)continue;const a=Math.floor(k/65536),b=k%65536;(nb.get(a)||nb.set(a,[]).get(a)).push(b);(nb.get(b)||nb.set(b,[]).get(b)).push(a);}
-    const ks=[],ns=[];for(const [v,l] of nb)if(l.length===2){ks.push(v);ns.push(l[0],l[1]);}return {ks:Int32Array.from(ks),ns:Int32Array.from(ns),buf:new Float32Array(ks.length*3)};}
-  function relaxOpenings(b,tmp,passes=2){if(!b||!b.ks.length)return;const {ks,ns,buf}=b;
-    for(let p=0;p<passes;p++){for(let i=0;i<ks.length;i++){const a=ns[i*2]*3,c=ns[i*2+1]*3,k=ks[i]*3;for(let j=0;j<3;j++)buf[i*3+j]=tmp[k+j]*.4+(tmp[a+j]+tmp[c+j])*.3;}
+    const ks=[],ns=[];for(const [v,l] of nb)if(l.length===2){ks.push(v);ns.push(l[0],l[1]);}/* rings from the opening (0 on the loop, up to 7): the shell lift is largest there, where collarbones and shoulders push through, and eases off inside */
+    const ring=new Float32Array(pm.nv).fill(99);for(const v of nb.keys())ring[v]=0;
+    for(let it=0;it<7;it++){let ch=0;for(let t=0;t<pm.tris;t+=3){const a=A.pv[A.idx[t]],b=A.pv[A.idx[t+1]],c=A.pv[A.idx[t+2]],m=Math.min(ring[a],ring[b],ring[c])+1;for(const v of [a,b,c])if(ring[v]>m){ring[v]=m;ch=1;}}if(!ch)break;}
+    const lift=new Float32Array(pm.nv);for(let v=0;v<pm.nv;v++)lift[v]=Math.max(0,1-ring[v]/7);
+    return {ks:Int32Array.from(ks),ns:Int32Array.from(ns),buf:new Float32Array(ks.length*3),lift};}
+  /* Taubin smoothing along the opening loop (a shrink step then a slightly larger inflate step), so the cut line becomes a smooth curve without the loop contracting. */
+  function relaxOpenings(b,tmp,passes=8){if(!b||!b.ks.length)return;const {ks,ns,buf}=b;
+    for(let p=0;p<passes;p++){const lam=p%2?-.53:.5;
+      for(let i=0;i<ks.length;i++){const a=ns[i*2]*3,c=ns[i*2+1]*3,k=ks[i]*3;for(let j=0;j<3;j++)buf[i*3+j]=tmp[k+j]+lam*((tmp[a+j]+tmp[c+j])*.5-tmp[k+j]);}
       for(let i=0;i<ks.length;i++){const k=ks[i]*3;tmp[k]=buf[i*3];tmp[k+1]=buf[i*3+1];tmp[k+2]=buf[i*3+2];}}}
   function makeProxy(d){
     const {pm,A}=d,n=pm.n,g=new THREE.BufferGeometry();
@@ -349,6 +355,15 @@ export async function createHuman(c){
     if(pm.kind==='eyebrows'||pm.kind==='eyelashes')proxyMorphs(p);
     return p;
   }
+  /* Smooth normals per fitted vertex, shared across UV seams. computeVertexNormals on the display mesh gives each side of a texture seam its own normal, and the shell
+     lift below then pushed the two sides apart along different directions: that opened the hairline dark cracks along the stripes, collar and sleeve seams. */
+  function weldedNormals(p,pos2){const {A,pm,m}=p,g=m.geometry,nm=g.attributes.normal.array,ix=A.idx;let acc=p.nacc;if(!acc)acc=p.nacc=new Float32Array(pm.nv*3);acc.fill(0);
+    for(let t=0;t<ix.length;t+=3){const i0=ix[t],i1=ix[t+1],i2=ix[t+2],a=i0*3,b=i1*3,c=i2*3;
+      const ux=pos2[b]-pos2[a],uy=pos2[b+1]-pos2[a+1],uz=pos2[b+2]-pos2[a+2],vx=pos2[c]-pos2[a],vy=pos2[c+1]-pos2[a+1],vz=pos2[c+2]-pos2[a+2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      for(const i of [i0,i1,i2]){const k=A.pv[i]*3;acc[k]+=nx;acc[k+1]+=ny;acc[k+2]+=nz;}}
+    for(let i=0;i<pm.n;i++){const k=A.pv[i]*3,x=acc[k],y=acc[k+1],z=acc[k+2],l=Math.hypot(x,y,z)||1;nm[i*3]=x/l;nm[i*3+1]=y/l;nm[i*3+2]=z/l;}
+    g.attributes.normal.needsUpdate=true;}
   function proxyUpdate(p){
     const {A,pm,m,tmp}=p,g=m.geometry,pos2=g.attributes.position.array;
     const sc=(k,c)=>{const e=pm.sc[k];if(!e)return 1;return Math.abs(P[e[0]*3+c]-P[e[1]*3+c])/e[2];},sx=sc('x',0),sy=sc('y',1),sz=sc('z',2);
@@ -356,10 +371,10 @@ export async function createHuman(c){
       tmp[o]=w0*P[a]+w1*P[b]+w2*P[c2]+A.off[o]*sx;tmp[o+1]=w0*P[a+1]+w1*P[b+1]+w2*P[c2+1]+A.off[o+1]*sy;tmp[o+2]=w0*P[a+2]+w1*P[b+2]+w2*P[c2+2]+A.off[o+2]*sz;}
     relaxOpenings(p.bnd,tmp);
     for(let i=0;i<pm.n;i++){const k=A.pv[i]*3;pos2[i*3]=tmp[k]*.1;pos2[i*3+1]=(tmp[k+1]+yOff)*.1;pos2[i*3+2]=tmp[k+2]*.1;}
-    g.computeVertexNormals();
+    if(pm.kind==='clothes')weldedNormals(p,pos2);else g.computeVertexNormals();
     /* library garments are fitted to the rest body, then the body morphs/skin/pose push the collarbones, shoulders and arm roots out through the cloth, which showed as
        jagged skin triangles along the collar and sleeve openings. Lift the cloth along its normals by a small shell thickness (full at the opening, easing to 40% elsewhere). */
-    if(pm.kind==='clothes'){const nm=g.attributes.normal.array,lf=pm.inflate??.0042;for(let i=0;i<pm.n;i++){const k=lf;pos2[i*3]+=nm[i*3]*k;pos2[i*3+1]+=nm[i*3+1]*k;pos2[i*3+2]+=nm[i*3+2]*k;}}
+    if(pm.kind==='clothes'){const nm=g.attributes.normal.array,lf=pm.inflate??.0042,lt=p.bnd&&p.bnd.lift;for(let i=0;i<pm.n;i++){const k=lf*(1+(lt?lt[A.pv[i]]*1.6:0));pos2[i*3]+=nm[i*3]*k;pos2[i*3+1]+=nm[i*3+1]*k;pos2[i*3+2]+=nm[i*3+2]*k;}}
     g.attributes.position.needsUpdate=true;g.computeBoundingSphere();
   }
   const active=new Map(); // slot -> proxy
