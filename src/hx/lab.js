@@ -197,4 +197,4 @@ function ui(){
   $('#panelT').onclick=()=>$('#panel').classList.toggle('min');
 }
 boot().catch(e=>{console.error(e);$('#load').textContent='Could not load the character: '+e.message;});
-window.__hx={get H(){return H;},get sim(){return sim;},get groom(){return groom;},state,env};
+window.__hx={camera,controls,get H(){return H;},get sim(){return sim;},get groom(){return groom;},state,env};
