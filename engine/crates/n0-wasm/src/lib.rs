@@ -59,6 +59,14 @@ impl N0Engine {
         self.e.sdf_grid(positions, indices, [min[0], min[1], min[2]], cell, [dims[0] as usize, dims[1] as usize, dims[2] as usize], watertight, shell).map(|n| n as u32).map_err(js_err)
     }
     pub fn sdf_ptr(&self) -> *const f32 { self.e.sdf_out.as_ptr() }
+    /// SDF surface-nets core. `nodes` is the flattened tree (see src/sdf/rustmesh.js). Returns the vertex count, or -1 past the vertex limit.
+    #[allow(clippy::too_many_arguments)]
+    pub fn sdf_mesh(&mut self, nodes: &[f64], o: &[f64], n: &[u32], h: f64, lp: f64, sharp: bool, refine: u32, max_verts: u32) -> f64 {
+        match self.e.sdf_mesh(nodes, [o[0], o[1], o[2]], [n[0] as usize, n[1] as usize, n[2] as usize], h, lp, sharp, refine, max_verts as usize) { Some((nv, _)) => nv as f64, None => -1.0 }
+    }
+    pub fn mesh_p_ptr(&self) -> *const f32 { self.e.mesh_p.as_ptr() }
+    pub fn mesh_t_ptr(&self) -> *const u32 { self.e.mesh_t.as_ptr() }
+    pub fn mesh_t_len(&self) -> u32 { self.e.mesh_t.len() as u32 }
 
     // ---- scene: batched commands in, events out ----
     pub fn cmd_ptr(&mut self) -> *mut u32 { self.e.cmd.as_mut_ptr() }

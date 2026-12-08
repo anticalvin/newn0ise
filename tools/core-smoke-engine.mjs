@@ -76,3 +76,12 @@ const R=s.rust;await s.initRust();if(!R.ok)return 'rust not loaded: '+R.error;co
 const a=await run();if(R.calls<=c0)return 'Rust kernel was not called';if(a.v<500)return 'too few vertices '+a.v;
 R.ok=false;let b;try{b=await run();}finally{R.ok=true;}
 if(Math.abs(a.v-b.v)>Math.max(8,b.v*0.01))return 'vertex counts differ: rust '+a.v+' vs js '+b.v;return true}`);
+t('engine: SDF surface-nets core in Rust matches the JS mesher (starter, parts, twist and noise)','/studio.html',`async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(2500);
+const S=window.__studio;await S.initRust();const R=S.rust;if(!R.ok)return 'rust not loaded: '+R.error;if(!R.eng.sdf_mesh)return 'engine wasm has no sdf_mesh';
+const rc=await import('/src/core/rustcore.js');Object.assign(rc.rust,{ok:R.ok,eng:R.eng,mem:R.mem});const mesh=await import('/src/sdf/mesh.js');const pr=await import('/src/sdf/presets.js');
+const recs={starter:pr.STARTER,mixed:{sdf:1,res:48,tree:{t:'union',k:0.1,children:[{t:'box',size:[1,0.3,0.6],pos:[0,0.15,0]},{t:'torus',R:0.4,r:0.08,pos:[0,0.9,0],rot:[90,0,0]},{t:'subtract',k:0.05,children:[{t:'sphere',r:0.45,pos:[-0.4,0.5,0]},{t:'sphere',r:0.3,pos:[-0.4,0.7,0.2]}]},{t:'roundbox',size:[0.4,0.4,0.4],r:0.08,pos:[0.5,0.2,0.4]}]}},twist:{sdf:1,res:48,tree:{t:'union',children:[{t:'box',size:[0.5,1.4,0.5],pos:[0,0.7,0],twist:90,noise:{amp:0.03,freq:6,seed:3}},{t:'capsule',h:0.6,r:0.15,pos:[0.5,0.3,0],mirror:'x',bend:40}]}}};
+for(const [k,r] of Object.entries(recs)){const a=mesh.bakeRecipe(r,{res:48,rust:false}),b=mesh.bakeRecipe(r,{res:48});
+ if(a.positions.length!==b.positions.length||a.indices.length!==b.indices.length)return k+': counts differ '+a.positions.length+' vs '+b.positions.length;
+ let m=0;for(let i=0;i<a.positions.length;i++)m=Math.max(m,Math.abs(a.positions[i]-b.positions[i]));if(m>1e-5)return k+': positions differ by '+m;
+ if(a.positions.length<300)return k+': empty mesh';}
+return true}`);
