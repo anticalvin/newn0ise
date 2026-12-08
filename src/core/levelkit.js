@@ -7,6 +7,7 @@ import { makeCrateMesh, makeBarrelMesh, makeBoulderMesh } from './nature.js';
 import { Character } from './character.js';
 import { carMesh } from './vehicle.js';
 import { GUNS } from './guns.js';
+import { PROP_KINDS } from './fracture.js';
 import { field } from './schema.js';
 import { DISTRICT_ITEMS } from './prefabs/district.js';
 import { HOME_ITEMS } from './prefabs/home.js';
@@ -48,6 +49,7 @@ export const CATS = ['Build', 'District', 'Interiors', 'Physics props', 'Pickups
 // the palette: [prefab, name, category, params]
 export const LEVEL_ITEMS = [
   ...Object.entries(SHAPES).map(([id, d]) => [id, d.n, 'Build', {}]),
+  ['build.breakable', 'Breakable', 'Build', { size: [4, 2.4, 0.4], kind: 'concrete', pieces: 24 }],
   ...DISTRICT_ITEMS,
   ['prop.crate', 'Crate', 'Physics props', {}], ['prop.barrel', 'Barrel', 'Physics props', {}], ['prop.boulder', 'Boulder', 'Physics props', { r: 1.1 }],
   ['pickup.weapon', 'Weapon', 'Pickups', { def: 'repeater' }], ['pickup.pistol', 'Pistol', 'Pickups', {}], ['pickup.rifle', 'Rifle', 'Pickups', {}], ['pickup.shotgun', 'Shotgun', 'Pickups', {}], ['pickup.health', 'Health', 'Pickups', {}], ['pickup.ammo', 'Ammo', 'Pickups', {}],
@@ -95,6 +97,15 @@ export function registerLevelKit(E, { vec3, bad }) {
     build(rec, ctx) {
       const size = rec.parameters.size, g = new THREE.Group(), m = new THREE.Mesh(buildGeo(d.geo, size), levelMat(rec.parameters.color)); m.position.y = size[1] / 2; m.castShadow = m.receiveShadow = true; g.add(m);
       return { object: g, colliders: () => (rec.components.collider && rec.components.collider.type === 'none') ? [] : shapeColliders(g, d, size), dispose: () => m.geometry.dispose() };
+    },
+  });
+  // a wall or slab that shatters in Play (Voronoi pieces, Rapier debris). In the editor it is an ordinary solid block in the kit's grid look, tinted by material.
+  E.register('build.breakable', {
+    label: 'Breakable', category: 'Build', components: ['model', 'collider'],
+    schema: [field('size', 'vec3', { min: 0.2, max: 30, default: [4, 2.4, 0.4], label: 'Size', step: 0.25 }), field('kind', 'enum', { default: 'concrete', options: Object.keys(PROP_KINDS), label: 'Material' }), field('pieces', 'int', { min: 4, max: 96, default: 24, label: 'Pieces' })],
+    build(rec, ctx) {
+      const size = rec.parameters.size, g = new THREE.Group(), m = new THREE.Mesh(buildGeo('box', size), levelMat('#' + (PROP_KINDS[rec.parameters.kind] || PROP_KINDS.concrete).color.toString(16).padStart(6, '0'))); m.position.y = size[1] / 2; m.castShadow = m.receiveShadow = true; g.add(m);
+      return { object: g, colliders: () => ctx.app.mode === 'explore' || (rec.components.collider && rec.components.collider.type === 'none') ? [] : shapeColliders(g, { geo: 'box' }, size), dispose: () => m.geometry.dispose() };   // in Play the runtime owns the collider (and removes it when the piece breaks)
     },
   });
   const simple = (name, make, meta = {}) => E.register(name, { ...meta, schema: meta.schema || [], build(rec, ctx) { const g = new THREE.Group(); const o = make(rec, ctx); g.add(o); if (o.userData.spin) g.userData.spin = o.userData.spin; return { object: g, colliders: () => [] }; } });

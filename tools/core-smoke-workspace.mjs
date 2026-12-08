@@ -44,7 +44,7 @@ return true}`);
 
 t('workspace: unsaved-change guard on replacing the scene','/core.html?start=island',`async()=>{${W}
 if(n0.workspace.dirty)return 'fresh scene dirty';n0.exec({cmd:'scatter.add',center:[10,10],radius:5,count:3});if(!n0.workspace.dirty)return 'edit not tracked';
-const pal=n0.app.palms.items.length;const again=async()=>{if(!n0.xmb.isOpen){click('#ws-project');await wait(300);}let g=0;while(n0.xmb.categories()[n0.xmb.state.cat]!=='create'&&g++<8)n0.xmb.act(n0.xmb.state.cat<1?'next':'prev');n0.xmb.state.sel.create=1;if(n0.xmb.currentItem().id!=='blank')throw new Error('second Create item (after Blank space) is '+n0.xmb.currentItem().id);n0.xmb.act('ok');await wait(200);};await again();
+const pal=n0.app.palms.items.length;const again=async()=>{if(!n0.xmb.isOpen){click('#ws-project');await wait(300);}let g=0;while(n0.xmb.categories()[n0.xmb.state.cat]!=='create'&&g++<8)n0.xmb.act(n0.xmb.state.cat<1?'next':'prev');n0.xmb.state.sel.create=0;if(n0.xmb.currentItem().id!=='blank')throw new Error('first Create item is '+n0.xmb.currentItem().id);n0.xmb.act('ok');await wait(200);};await again();
 if(!q('.ws-confirm.on'))return 'no confirm shown';if(n0.app.palms.items.length!==pal)return 'replaced before confirming';
 if(!n0.app.ui.modalOpen())return 'confirm is not modal';click('.ws-confirm [data-r="0"]');await wait(100);if(q('.ws-confirm.on'))return 'cancel left dialog';if(n0.app.palms.items.length!==pal)return 'cancel still replaced the scene';
 await again();click('.ws-confirm [data-r="1"]');await wait(1500);if(n0.app.palms.items.length===pal&&pal>0)return 'accept did not replace';if(n0.workspace.dirty)return 'dirty after new scene';

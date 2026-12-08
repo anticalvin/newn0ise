@@ -7,4 +7,5 @@ import platformer from './platformer.js';
 import topdown from './topdown.js';
 import sandbox from './sandbox.js';
 import voxel from './voxel/module.js';
-export { openWorld, firstLight, horde, arcade, platformer, topdown, sandbox, voxel };
+import ground from './voxel/ground.js';
+export { openWorld, firstLight, horde, arcade, platformer, topdown, sandbox, voxel, ground };

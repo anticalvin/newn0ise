@@ -45,14 +45,14 @@ class FarField {
 }
 
 export class VoxelTerrain {
-  constructor({ scene, R, physics, seed = 7, level = 0, amp = 3, freq = 0.04, h = 0.5, radius = 3, budget = 4, useWorker = true }) {
+  constructor({ scene, R, physics, seed = 7, level = 0, amp = 3, freq = 0.04, h = 0.5, radius = 3, budget = 4, useWorker = true, far = true }) {
     if (!rust.ok || !rust.Voxel) throw new Error('The voxel world needs WebAssembly (the Rust engine did not load: ' + (rust.error || 'unknown') + ')');
     this.v = new rust.Voxel(seed, level, amp, freq, h); this.h = h; this.cs = h * rust.Voxel.chunk_size(); this.scene = scene; this.R = R; this.phys = physics;
     this.group = new THREE.Group(); this.group.name = 'voxel'; scene.add(this.group);
     this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
     this.args = [seed, level, amp, freq, h]; this.ver = new Map(); this.inflight = new Set(); this.stats = { meshed: 0, remeshed: 0, ms: 0, tris: 0, worker: 0 }; this.worker = null; this.workerReady = false; this.useWorker = useWorker && typeof Worker !== 'undefined';
     if (this.useWorker) this.startWorker();
-    this.far = new FarField(this, scene); this.chunks = new Map(); this.pending = new Set(); this.radius = radius; this.budget = budget; this.focus = [0, 0, 0];
+    this.far = far ? new FarField(this, scene) : null; this.chunks = new Map(); this.pending = new Set(); this.radius = radius; this.budget = budget; this.focus = [0, 0, 0];
   }
   startWorker() {
     try {
@@ -112,7 +112,7 @@ export class VoxelTerrain {
       for (const [, x, y, z, k] of want) { if (n >= budget) break; if (!take(k, x, y, z)) continue; this.seen.add(k); this.stats.meshed++; n++; }
     }
     if (reqs.length) this.post({ t: 'mesh', reqs });
-    this.far.update({ x: (fx + 0.5) * this.cs, z: (fz + 0.5) * this.cs }, (R - 0.5) * this.cs);
+    if (this.far) this.far.update({ x: (fx + 0.5) * this.cs, z: (fz + 0.5) * this.cs }, (R - 0.5) * this.cs);
     for (const [k] of this.chunks) { const [x, , z] = k.split(',').map(Number); if (Math.abs(x - fx) > R + 2 || Math.abs(z - fz) > R + 2) { this.drop(k); this.seen && this.seen.delete(k); } }
     return n;
   }
@@ -121,5 +121,5 @@ export class VoxelTerrain {
   focusPoint() { return new THREE.Vector3((this.focus[0] + 0.5) * this.cs, 0, (this.focus[2] + 0.5) * this.cs); }
   save() { return this.v.save(); }
   load(bytes) { const n = this.v.load(bytes); this.post({ t: 'load', bytes }); this.inflight.clear(); for (const k of [...this.chunks.keys()]) this.drop(k); this.seen = new Set(); this.pending.clear(); this.collectDirty(); return n; }
-  dispose() { this.stopWorker(); this.far.dispose(); for (const k of [...this.chunks.keys()]) this.drop(k); this.scene.remove(this.group); this.mat.dispose(); try { this.v.free(); } catch (_) { /* ignore */ } }
+  dispose() { this.stopWorker(); if (this.far) this.far.dispose(); for (const k of [...this.chunks.keys()]) this.drop(k); this.scene.remove(this.group); this.mat.dispose(); try { this.v.free(); } catch (_) { /* ignore */ } }
 }

@@ -227,7 +227,7 @@ const app = {
       if (r && !r.ok) ui.toast(r.msg); ui.updHist(); return; }
     terrain.beginStroke(); this.stroking = true;
   },
-  brushEnd() { if (!this.stroking) return; this.stroking = false; core.commitStroke(this.tool, terrain.endStroke()); ui.updHist(); },
+  brushEnd() { if (!this.stroking) return; this.stroking = false; if (this.voxelGround && this.voxelGround.active) this.voxelGround.strokeEnd(); core.commitStroke(this.tool, terrain.endStroke()); ui.updHist(); },
   padBrush(apply, inv) {
     if (this.mode !== 'edit' || !this.padMode) { if (this.padDown) { this.padDown = false; this.brushEnd(); } return; }
     if (apply && !this.padDown) { this.padDown = true; this.input.invert = inv; this.brushStart(); } else if (!apply && this.padDown) { this.padDown = false; this.brushEnd(); } else if (apply) this.input.invert = inv;
@@ -236,7 +236,7 @@ const app = {
   updateHit() {
     const ndc = new THREE.Vector2(); const pad = this.padMode && !this.input.pointers.size;
     if (pad || !this.input.ptr.in) ndc.set(0, -0.05); else ndc.set(this.input.ptr.x / innerWidth * 2 - 1, -(this.input.ptr.y / innerHeight) * 2 + 1);
-    const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, camera); this.hit = terrain.ray(rc.ray.origin, rc.ray.direction);
+    const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, camera); this.hit = (this.voxelGround && this.voxelGround.active && this.voxelGround.ray(rc.ray)) || terrain.ray(rc.ray.origin, rc.ray.direction);   // diggable voxel ground (voxel/ground.js) answers first
   },
   snap() { renderer.render(scene, camera); canvas.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'n0ise-core-' + Date.now() + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }); ui.toast('Screenshot saved'); },
   async exportScene() { const d = await core.serialize(), b = new Blob([JSON.stringify(d)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = this.name + '.n0scene'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ui.toast('Exported ' + this.name + '.n0scene'); },
@@ -309,7 +309,7 @@ app.biomes = createBiomes(app);
 app.editor = createEditor(app);
 app.post = createPost(app);
 app.shooter = createShooter(app); app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);
-for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel]) app.engine.use(t);
+for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel, templates.ground]) app.engine.use(t);
 app.start = start;
 app.projects = createProjects(app);
 app.importer = createImporter(app); app.importer.restore(); app.models = createModels(app);
@@ -398,7 +398,7 @@ function frame(now) {
     app.updateHit(); const h = app.hit, t = app.tool, paintTool = ['raise', 'lower', 'smooth', 'flatten', 'sand', 'rock', 'grass'].includes(t);
     ring.visible = !!h && !ui.hidden && !startOpen && !app.editor.active() && t !== 'grab'; if (h) { const a = ring.geometry.attributes.position, R = paintTool || t === 'palm' || t === 'erase' ? app.R : 1.1; for (let i = 0; i <= 96; i++) { const th = i / 96 * 6.2832, x = h.x + Math.cos(th) * R, z = h.z + Math.sin(th) * R; a.setXYZ(i, x, Math.max(terrain.hAt(x, z), water.level) + 0.2, z); } a.needsUpdate = true; }
     if (app.stroking && h && (input.brushDown || app.padDown)) {
-      terrain.brush(t, h.x, h.z, app.R, app.strength, dt, !!input.invert); terrain.flush();
+      if (app.voxelGround && app.voxelGround.active && (t === 'raise' || t === 'lower')) app.voxelGround.strokeTick(t, h, !!input.invert, dt); else { terrain.brush(t, h.x, h.z, app.R, app.strength, dt, !!input.invert); terrain.flush(); }
       if (paintTool && t !== 'rock' && t !== 'grass' && h.y > water.level + 0.1) sand.burst(h.x + (Math.random() - 0.5) * app.R * 0.7, h.y, h.z + (Math.random() - 0.5) * app.R * 0.7, Math.round(2 + app.R * 0.4), 1.2, 1.4, 0.4);
     }
   } else ring.visible = false;

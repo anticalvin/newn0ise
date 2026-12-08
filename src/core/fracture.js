@@ -1,9 +1,9 @@
-// Destruction tier (b): Voronoi prefracture of props. A prop is one intact box; hitting it asks the Rust fracturer (n0-scene fracture.rs) for convex pieces, which become pooled
+// Destruction tier (b): Voronoi prefracture of props (used by the voxel template and by Core's Play runtime for Breakable level pieces). A prop is one intact box; hitting it asks the Rust fracturer (n0-scene fracture.rs) for convex pieces, which become pooled
 // Rapier bodies with convex-hull colliders. Debris sleeps, shrinks away after a few seconds asleep, and the oldest goes first when the pool is full. Every break is undoable:
 // undo removes the pieces and puts the intact prop back.
 import * as THREE from 'three';
-import { rust } from '../../../src/core/rustcore.js';
-import { GRP_DEBRIS } from '../../../src/core/vehicle.js';
+import { rust } from './rustcore.js';
+import { GRP_DEBRIS } from './vehicle.js';
 
 export const PROP_KINDS = {   // colour of the outer faces, density (kg/m3), pieces by default
   concrete: { color: 0xb9bcc0, density: 600, count: 22 }, brick: { color: 0xa86a52, density: 450, count: 30 }, wood: { color: 0xb8925f, density: 250, count: 16 }, glass: { color: 0xa9d4e6, density: 300, count: 36 },
