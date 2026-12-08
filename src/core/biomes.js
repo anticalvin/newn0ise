@@ -18,6 +18,8 @@ const SPAWN = {
 };
 const CAR_COLORS = ['#c0392b', '#2f7fb8', '#d6a52c', '#e8e4dc', '#1d1f22', '#5fa86a'];
 
+import * as THREE from 'three';
+import { Civilian, addBirds } from './citylife.js';
 export function createBiomes(app) {
   const core = app.core, ui = app.ui;
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -25,17 +27,35 @@ export function createBiomes(app) {
   const ent = (prefab, x, z, yaw = 0, parameters = {}, dy = 0) => core.exec({ cmd: 'entity.create', prefab, position: [x, g(x, z) + dy, z], rotation: [0, yaw, 0], parameters, tags: ['world'] });
 
   // ---- populate per biome ----
-  function city() {
-    const roads = [-72, -24, 24, 72];
-    for (const z of roads) ent('district.road', 0, z, 0, { length: 176, dashed: true });
-    for (const x of roads) ent('district.road', x, 0, Math.PI / 2, { length: 176, dashed: false }, 0.012);
-    const walls = ['stucco1', 'stucco2', 'stucco3', 'brick'];
-    for (const bx of [-48, 0, 48]) for (const bz of [-48, 0, 48]) {
-      if (!bx && !bz) continue;   // the middle block is the plaza you spawn in
-      for (const s of [-1, 1]) { const h = 10 + Math.floor(rnd() * 5) * 6 + (Math.abs(bx) + Math.abs(bz) < 60 ? 12 : 0); ent('district.building', bx + s * 8.5, bz, s > 0 ? 0 : Math.PI, { size: [15, h, 26], wall: walls[Math.floor(rnd() * 4)], sky: Math.floor(h / 8), seed: Math.floor(rnd() * 9999) }); }
-    }
-    [[-24, 10, 0], [24, -14, Math.PI], [-10, 24, Math.PI / 2], [12, -24, -Math.PI / 2], [-50, 72, Math.PI / 2], [72, 30, 0]].forEach(([x, z, y], i) => ent('vehicle.car', x + (z === 24 || z === -24 ? 0 : 2.2), z, y, { color: CAR_COLORS[i % 6], model: ['coupe', 'compact', 'utility'][i % 3] }));
-    enemies([[10, 8], [-12, 12], [40, 40], [-40, 30]]); loot([[4, 4], [-6, -8]]);
+  // City: seeded, any size (blocks per side, odd, 3..5 fit the 256 m terrain). Every block gets a role, so a city reads as a place:
+  // towers in the core, houses at the edge, and one each of corner shop, park, petrol station, police station and car park.
+  // An elevated highway runs along one side on real pillars. Civilians walk the sidewalks (citylife.js), police idle at the station.
+  function city(o = {}) {
+    const n = Math.max(3, Math.min(5, (o.size | 0) || 3)) | 1, P = 48, half = (n * P) / 2, L = n * P + 8, roads = [];
+    for (let i = 0; i <= n; i++) roads.push(-half + i * P);
+    for (const z of roads) ent('district.road', 0, z, 0, { length: L, dashed: true });
+    for (const x of roads) ent('district.road', x, 0, Math.PI / 2, { length: L, dashed: false }, 0.012);
+    const walls = ['stucco1', 'stucco2', 'stucco3', 'brick'], bld = (x, z, yaw, w, h, d, wall) => ent('district.building', x, z, yaw, { size: [w, h, d], wall: wall || walls[Math.floor(rnd() * 4)], sky: Math.floor(h / 8), seed: Math.floor(rnd() * 9999) });
+    const blocks = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = -half + P / 2 + i * P, z = -half + P / 2 + j * P; if (Math.abs(x) < 1 && Math.abs(z) < 1) continue; blocks.push([x, z]); }
+    blocks.sort(() => rnd() - 0.5); const roles = ['shop', 'park', 'petrol', 'police', 'parking'], walk = [], cops = [];
+    blocks.forEach(([bx, bz], k) => {
+      const role = roles[k] || (Math.hypot(bx, bz) < P * 1.6 ? 'towers' : 'houses'); for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) walk.push([bx + sx * 21, bz + sz * 21]);
+      if (role === 'towers') for (const s of [-1, 1]) { const h = 14 + Math.floor(rnd() * 6) * 7; bld(bx + s * 8.5, bz, s > 0 ? 0 : Math.PI, 15, h, 26); }
+      else if (role === 'houses') for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bld(bx + sx * 9, bz + sz * 9, sx > 0 ? 0 : Math.PI, 11, 6 + Math.floor(rnd() * 2) * 3.2, 11);
+      else if (role === 'shop') { bld(bx - 9, bz - 9, 0, 13, 4.6, 11, 'brick'); bld(bx + 8, bz + 6, Math.PI, 14, 12, 20); for (let i = 0; i < 4; i++) ent('prop.crate', bx - 2 + i * 0.9, bz - 2.5, rnd()); }
+      else if (role === 'park') { for (let i = 0; i < 16; i++) { const x = bx + (rnd() - 0.5) * 34, z = bz + (rnd() - 0.5) * 34; app.palms.add(x, z, 0.7 + rnd() * 0.6, rnd() * 6.28); } for (let i = 0; i < 4; i++) ent('prop.boulder', bx + (rnd() - 0.5) * 26, bz + (rnd() - 0.5) * 26, rnd() * 6, { r: 0.6 + rnd() * 0.6 }); }
+      else if (role === 'petrol') { bld(bx + 10, bz + 10, Math.PI, 9, 4, 7, 'stucco3'); for (const [px, pz] of [[-6, -4], [6, -4], [-6, 4], [6, 4]]) bld(bx + px, bz + pz, 0, 0.6, 5, 0.6, 'stucco2'); ent('district.building', bx, bz, 0, { size: [15, 0.7, 11], wall: 'stucco1', sky: 0, seed: 1 }, 5); for (const px of [-3, 3]) ent('prop.barrel', bx + px, bz, 0); cars([[bx - 3, bz + 1.5]]); }
+      else if (role === 'police') { bld(bx, bz - 6, 0, 22, 9, 16, 'brick'); [[bx - 6, bz + 10], [bx, bz + 10], [bx + 6, bz + 10]].forEach(([x, z]) => ent('vehicle.car', x, z, Math.PI / 2, { color: ['#1d1f22', '#e8e4dc'][cops.length % 2], model: 'coupe' }) && cops.push([x + 2, z - 3])); }
+      else if (role === 'parking') { for (let r = -1; r <= 1; r += 2) for (let c = -3; c <= 3; c++) if (rnd() < 0.7) ent('vehicle.car', bx + c * 4, bz + r * 6, r > 0 ? 0 : Math.PI, { color: CAR_COLORS[Math.floor(rnd() * 6)], model: ['coupe', 'compact', 'utility'][Math.floor(rnd() * 3)] }); }
+    });
+    // elevated highway on pillars along the north edge
+    const hz = -half - 14; ent('district.road', 0, hz, 0, { length: L + 20, dashed: true }, 7); for (let x = -half - 8; x <= half + 8; x += 16) bld(x, hz, 0, 1.6, 7, 1.6, 'stucco2');
+    // people: civilians on the sidewalks, police at the station, a few street toughs
+    const before = new Set(app.combat.actors); const civ = []; for (let i = 0; i < 6 + n * 3; i++) { const w = walk[Math.floor(rnd() * walk.length)]; ent('actor.brawler', w[0] + rnd() * 2, w[1] + rnd() * 2, rnd() * 6.28); civ.push('civilian'); }
+    cops.forEach(([x, z]) => { ent('actor.heavy', x, z, Math.PI); civ.push('police'); });
+    enemies([[blocks[0][0] + 20, blocks[0][1] + 20], [blocks[1][0] - 20, blocks[1][1] + 20]]);
+    city.pending = { before, civ, walk };
+    cars([[-half, 10], [half, -14], [10, -half], [-14, half]]); loot([[4, 4], [-6, -8]]);
   }
   function island() { cars([[6, 0], [10, 4]]); enemies([[14, -10], [20, 6], [-6, 18]]); loot([[3, 3], [5, -4]]); }
   function desert() {
@@ -50,11 +70,15 @@ export function createBiomes(app) {
   const enemies = list => list.forEach(([x, z], i) => ent('actor.' + (i % 3 === 2 ? 'heavy' : 'brawler'), x, z, rnd() * 6.28));
   const loot = list => list.forEach(([x, z], i) => ent('pickup.weapon', x, z, 0, { def: ['rifle', 'shotgun', 'pistol'][i % 3] }, 0.6));
 
-  function create(kind) {
+  function create(kind, opts = {}) {
     const b = BIOMES.find(x => x[0] === kind); if (!b) return { ok: false, code: 'world.biome', msg: 'Pick one of: ' + BIOMES.map(x => x[0]).join(', '), path: 'biome' };
     seed = 7; app.setMode && app.mode === 'explore' && app.setMode('edit');
     app.newScene(kind === 'island' ? 'coast' : kind); app.name = b[1];
-    if (kind !== 'blank') { core.muted = true; try { ({ city, island, desert, highlands })[kind](); } finally { core.muted = false; } }
+    if (kind !== 'blank') { core.muted = true; try { ({ city, island, desert, highlands })[kind](opts); } finally { core.muted = false; } }
+    app.sandy = kind === 'desert';
+    if (kind === 'city' && city.pending) { const { before, civ, walk } = city.pending; city.pending = null; let k = 0; for (const a of app.combat.actors) { if (before.has(a) || a.isPlayer || k >= civ.length) continue; a.social = new Civilian(app, a, walk, { role: civ[k++] }); } }
+    if (app._birds) { app._birds.dispose(); cancelAnimationFrame(app._birdsRaf); app._birds = null; }
+    if (kind !== 'blank') { const B = app._birds = addBirds(app, THREE); let last = performance.now(); const loop = now => { B.tick(Math.min(0.05, (now - last) / 1000)); last = now; app._birdsRaf = requestAnimationFrame(loop); }; app._birdsRaf = requestAnimationFrame(loop); }
     core.hist = []; core.ptr = 0; app.spawn = [0, 0, Math.PI, 0]; if (kind === 'island') app.spawn = app.defaultSpawn();
     app.player.respawn(app.spawn[0], app.spawn[1], app.spawn[2]); app.rig && app.rig.snap();
     ui.render(); ui.updHist(); ui.brand(); dock.sync();

@@ -9,4 +9,5 @@ import sandbox from './sandbox.js';
 import voxel from './voxel/module.js';
 import ground from './voxel/ground.js';
 import encounters from './encounters.js';
-export { openWorld, firstLight, horde, arcade, platformer, topdown, sandbox, voxel, ground, encounters };
+import mma from './mma/module.js';
+export { openWorld, firstLight, horde, arcade, platformer, topdown, sandbox, voxel, ground, encounters, mma };

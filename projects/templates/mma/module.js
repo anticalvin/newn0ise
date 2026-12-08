@@ -1,0 +1,11 @@
+// MMA as an engine module: one cage, two fighters, one round. Owns input while running; mma.* commands work any time (mma.start boots it).
+import { defineModule } from '../../../src/core/engine/module.js';
+import { createMmaHost } from './host.js';
+export default defineModule({
+  name: 'mma', routes: ['mma'], prefix: 'mma.', captures: true, expose: 'mma',
+  commands: { 'mma.start': '{level?:"easy"|"normal"|"hard", round?:seconds, seed?, muted?, quality?} start the round.', 'mma.state': 'fight snapshot: tick, fighters, stats, camera, latency.', 'mma.tune': '{path:"T.buffer"|"moves.jab.dmg", value}', 'mma.bind': '{action, key} remap a keyboard control.', 'mma.rematch': 'new round, new seed.', 'mma.replay': 'replay the last round through the same simulation.' },
+  setup: (engine, app) => createMmaHost(app),
+  start: (host, route, opts) => host.start(opts || {}),
+  exec: (host, c) => host.exec(c),
+  frame: { phase: 'pre', run: (host, dt) => { host.update(dt); return true; } },
+});

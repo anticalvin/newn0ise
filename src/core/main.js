@@ -287,7 +287,7 @@ async function start(choice) {
   if (choice !== 'world' && !app.engine.keepsMode(choice) && app.engine.hasRoute(choice)) return app.engine.start(choice);   // first-light, horde, platformer, topdown, sandbox (engine modules)
   if (app.worldModes && app.worldModes[choice] && ['starter', 'sandbox', 'proving', 'photowalk'].includes(choice)) { app.worldModes[choice](); return; }
   if (choice === 'import') { app.worldModes.importWorld(); return; }
-  if (choice.startsWith('biome:')) { if (app.worldModes) app.worldModes.stop(); app.biomes.create(choice.slice(6)); return; }
+  if (choice.startsWith('biome:')) { if (app.worldModes) app.worldModes.stop(); { const k = choice.slice(6); let size = 3; if (k === 'city') { const v = prompt('City size: blocks per side (3, 5)', '3'); if (v === null) return; size = parseInt(v, 10) || 3; } app.biomes.create(k, { size }); } return; }
   if (app.engine.keepsMode(choice)) { app.engine.start(choice); return; }   // arcade: range, arena, coins
   if (app.worldModes) app.worldModes.stop();
   if (choice === 'vehicles') { await app.vlab.start(); return; }
@@ -303,7 +303,7 @@ async function start(choice) {
   app.rig.setView(Math.atan2(-Math.sin(app.spawn[2]), -Math.cos(app.spawn[2])) + Math.PI + 0.35, 0.2, 5.4); app.rig.snap();
   ui.render(); ui.updHist(); ui.brand(); ui.say('Drag to look · WASD to walk · E to edit the land', 9000);
 }
-for (const t of [templates.firstLight, templates.horde, templates.encounters]) app.engine.use(t);
+for (const t of [templates.firstLight, templates.horde, templates.encounters, templates.mma]) app.engine.use(t);
 createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system right after 'control' when it starts
 app.worldModes = createWorldModes(app);
 app.biomes = createBiomes(app);
