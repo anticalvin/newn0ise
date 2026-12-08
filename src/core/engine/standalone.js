@@ -27,7 +27,7 @@ export function createStandalone(app, def) {
       const pu = e => { if (stick && e.pointerId === stick.id) { if (!stick.moved) input.act = true; stick = null; input.x = input.y = 0; } };
       cv.addEventListener('pointerdown', pd); addEventListener('pointermove', pm); addEventListener('pointerup', pu); addEventListener('pointercancel', pu);
       el.querySelector('button').onclick = () => host.close();
-      app.input && app.input.keys && app.input.keys.clear(); app.session.enter(def.name); document.body.classList.add(def.name + '-active');
+      app.input && app.input.keys && app.input.keys.clear(); app.session.enter(def.name); document.body.classList.add(def.name + '-active', 'n0-standalone-active');
       const ctx = { THREE, scene, camera, renderer: r, canvas: cv, app, input, exit: () => host.close() };
       state = { scene, camera, input, el, tEl, saved, kd, ku, pd, pm, pu, cv, game: null };
       try { state.game = def.build(ctx, opts); } catch (e) { console.error(e); const m = e.message; host.close(true); app.ui.toast(def.name + ': ' + m); return { ok: false, msg: m }; }
@@ -43,7 +43,7 @@ export function createStandalone(app, def) {
     close(silent) {
       if (!state) return; const s = state; state = null; try { s.game && s.game.dispose && s.game.dispose(); } catch (e) { console.warn(e); }
       removeEventListener('keydown', s.kd); removeEventListener('keyup', s.ku); s.cv.removeEventListener('pointerdown', s.pd); removeEventListener('pointermove', s.pm); removeEventListener('pointerup', s.pu); removeEventListener('pointercancel', s.pu);
-      s.el.remove(); app.session.leave(def.name); document.body.classList.remove(def.name + '-active');
+      s.el.remove(); app.session.leave(def.name); document.body.classList.remove(def.name + '-active', 'n0-standalone-active');
       s.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); });
       const r = app.renderer; r.setPixelRatio(s.saved.pr); r.toneMappingExposure = s.saved.ex; r.shadowMap.enabled = s.saved.sh; r.setSize(innerWidth, innerHeight, false);
       if (!silent) app.ui.showStart(app.core.hasSave());

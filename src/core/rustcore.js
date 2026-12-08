@@ -2,7 +2,7 @@
 // Everything here degrades to the original JavaScript: if WebAssembly or the .wasm file is unavailable `rust.ok` stays false and
 // every caller keeps its JS path (terrain.js, nature.js). Hot data never crosses by value: kernels write into buffers that live in
 // WebAssembly memory and JS copies out of a typed-array view once.
-import init, { N0Engine } from '../../assets/engine/n0engine.js';
+import init, { N0Engine, N0Voxel } from '../../assets/engine/n0engine.js';
 
 export const PRESETS = ['coast', 'blank', 'city', 'desert', 'highlands'];
 export const rust = {
@@ -104,7 +104,7 @@ export async function initRust() {
     if (!res.ok) throw new Error('engine wasm ' + res.status);
     const buf = await res.arrayBuffer(); rust.wasmBytes = buf.byteLength;
     const out = await init({ module_or_path: buf });
-    rust.mem = out.memory; rust.eng = new N0Engine(); rust.version = N0Engine.version(); rust.ok = true; rust.initMs = performance.now() - t0;
+    rust.mem = out.memory; rust.Voxel = N0Voxel; rust.eng = new N0Engine(); rust.version = N0Engine.version(); rust.ok = true; rust.initMs = performance.now() - t0;
   } catch (e) { rust.error = String(e?.message || e); }
   return rust;
 }

@@ -82,6 +82,38 @@ impl N0Engine {
     pub fn scene_to_json(&self) -> String { self.e.scene.to_json() }
     pub fn scene_load_json(&mut self, json: &str) -> Result<u32, JsError> { self.e.scene.load_json(json).map(|m| m.len() as u32).map_err(|m| js_err(n0_engine::EngineError::Decode(m))) }
 }
+/// Sparse SDF voxel world (M2). One object per world; meshes come out through typed-array views like everything else.
+#[wasm_bindgen]
+pub struct N0Voxel { w: n0_scene::voxel::VoxelWorld, m: n0_scene::voxel::Mesh }
+#[wasm_bindgen]
+impl N0Voxel {
+    #[wasm_bindgen(constructor)]
+    pub fn new(seed: i32, level: f64, amp: f64, freq: f64, h: f64) -> N0Voxel { N0Voxel { w: n0_scene::voxel::VoxelWorld::new(n0_scene::voxel::Base { seed, level, amp, freq }, h), m: Default::default() } }
+    pub fn chunk_size() -> u32 { n0_scene::voxel::N as u32 }
+    /// `v` = [ax, ay, az, bx, by, bz, r, k]; op 0 add, 1 dig, 2 paint; shape 0 sphere, 1 box, 2 capsule a to b. Returns samples changed.
+    pub fn brush(&mut self, op: u8, shape: u8, v: &[f64], mat: u8) -> u32 { if v.len() < 8 { return 0; } self.w.brush(op, shape, [v[0], v[1], v[2]], [v[3], v[4], v[5]], v[6], v[7], mat) as u32 }
+    /// Chunk keys a brush can touch, flat [cx, cy, cz, ...]; snapshot them before and after a brush for undo.
+    pub fn brush_keys(&self, shape: u8, v: &[f64]) -> Vec<i32> { if v.len() < 8 { return vec![]; } self.w.brush_keys(shape, [v[0], v[1], v[2]], [v[3], v[4], v[5]], v[6], v[7]).into_iter().flatten().collect() }
+    pub fn snapshot(&self, keys: &[i32]) -> Vec<u8> { let k: Vec<[i32; 3]> = keys.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect(); self.w.snapshot(&k) }
+    pub fn restore(&mut self, bytes: &[u8]) -> Result<u32, JsError> { self.w.restore(bytes).map(|n| n as u32).map_err(|e| JsError::new(&e)) }
+    /// Stale chunks, flat [cx, cy, cz, ...], drained.
+    pub fn take_dirty(&mut self) -> Vec<i32> { self.w.take_dirty().into_iter().flatten().collect() }
+    /// Mesh one chunk; returns the triangle count (0 = nothing to draw). Read the result through the *_ptr/*_len views before the next call.
+    pub fn mesh_chunk(&mut self, cx: i32, cy: i32, cz: i32) -> u32 { self.w.mesh_chunk([cx, cy, cz], &mut self.m); (self.m.idx.len() / 3) as u32 }
+    pub fn pos_ptr(&self) -> *const f32 { self.m.pos.as_ptr() }
+    pub fn pos_len(&self) -> usize { self.m.pos.len() }
+    pub fn nrm_ptr(&self) -> *const f32 { self.m.nrm.as_ptr() }
+    pub fn mat_ptr(&self) -> *const u8 { self.m.mat.as_ptr() }
+    pub fn idx_ptr(&self) -> *const u32 { self.m.idx.as_ptr() }
+    pub fn idx_len(&self) -> usize { self.m.idx.len() }
+    /// Sphere-trace; hit distance or -1.
+    pub fn raycast(&self, ox: f64, oy: f64, oz: f64, dx: f64, dy: f64, dz: f64, max: f64) -> f64 { self.w.raycast([ox, oy, oz], [dx, dy, dz], max) }
+    pub fn dist_at(&self, x: f64, y: f64, z: f64) -> f64 { self.w.dist_at([x, y, z]) }
+    pub fn save(&self) -> Vec<u8> { self.w.save() }
+    pub fn load(&mut self, bytes: &[u8]) -> Result<u32, JsError> { self.w.load(bytes).map(|n| n as u32).map_err(|e| JsError::new(&e)) }
+    pub fn chunk_count(&self) -> u32 { self.w.chunk_count() as u32 }
+    pub fn edited_count(&self) -> u32 { self.w.edited_count() as u32 }
+}
 impl Default for N0Engine { fn default() -> Self { Self::new() } }
 
 #[cfg(feature = "gpu")]

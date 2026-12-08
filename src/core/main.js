@@ -309,7 +309,7 @@ app.biomes = createBiomes(app);
 app.editor = createEditor(app);
 app.post = createPost(app);
 app.shooter = createShooter(app); app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);
-for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox]) app.engine.use(t);
+for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel]) app.engine.use(t);
 app.start = start;
 app.projects = createProjects(app);
 app.importer = createImporter(app); app.importer.restore(); app.models = createModels(app);

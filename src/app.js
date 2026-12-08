@@ -3390,7 +3390,7 @@ function buildCamUI(){
 function showTapGate(){
   delete document.documentElement.dataset.boot;
   let g=$('#camgate');if(g)g.remove();g=el('div','camgate');g.id='camgate';
-  g.innerHTML='<a class="cghome" href="index.html" aria-label="n0ise home">n<b>0</b>ise</a>';
+  g.innerHTML='<a class="cghome" href="hub.html" aria-label="n0ise home">n<b>0</b>ise</a>';
   const b=el('button','cgtap','Tap to start camera');b.addEventListener('click',async()=>{g.remove();await openCamera();});g.appendChild(b);document.body.appendChild(g);
 }
 /* Camera door: go straight to the camera. If permission is already granted open at once; if it is unknown let the browser's own prompt be the only thing shown; if it was refused explain how to fix it. */
@@ -3403,7 +3403,7 @@ async function bootCamera(){
 function showCamGate(msg,first){
   delete document.documentElement.dataset.boot;
   let g=$('#camgate');if(g)g.remove();g=el('div','camgate');g.id='camgate';
-  g.innerHTML=`<a class="cghome" href="index.html" aria-label="n0ise home">n<b>0</b>ise</a><div class="cgbox"><b>Camera</b><p></p><div class="cgbtns"></div></div>`;g.querySelector('p').textContent=msg;
+  g.innerHTML=`<a class="cghome" href="hub.html" aria-label="n0ise home">n<b>0</b>ise</a><div class="cgbox"><b>Camera</b><p></p><div class="cgbtns"></div></div>`;g.querySelector('p').textContent=msg;
   const row=g.querySelector('.cgbtns'),mk=(t,cls,fn)=>{const b=el('button',cls,t);b.addEventListener('click',fn);row.appendChild(b);};
   mk(first?'Open camera':'Try again','pri',async()=>{g.remove();await openCamera();});
   mk('Browse with a demo picture','',async()=>{g.remove();await openCamera({demo:true});});

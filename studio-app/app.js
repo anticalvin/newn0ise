@@ -3584,7 +3584,7 @@
     place(); }
   StudioWorkspace.toolbarReady();   /* the tool strip is complete: workspace.js can now place, reorder and hide its tools */
 
-  const homeUrl = new URL('./index.html',location.href).href;
+  const homeUrl = new URL('./hub.html',location.href).href;
   for (const brand of all('a.brand')) {
     brand.href = homeUrl;
     brand.addEventListener('click',e => {
