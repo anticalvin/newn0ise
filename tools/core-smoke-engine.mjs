@@ -61,3 +61,9 @@ t('engine: ?rust=0 keeps the JS paths working','/core.html?start=island&rust=0',
 if(R.ok)return 'rust should be off';const h0=T.hAt(0,0);n0.exec({cmd:'terrain.stroke',tool:'raise',center:[0,0],radius:8,strength:1,duration:1});if(!(T.hAt(0,0)>h0))return 'stroke failed';
 const r=n0.exec({cmd:'terrain.erode',iterations:5,engine:'cpu'});if(!r.ok||!/JS/.test(r.msg))return 'erode fallback: '+r.msg;n0.exec({cmd:'scene.new',preset:'coast',seed:5});if(n0.app.grass.mesh.count<100)return 'no grass on the JS path';
 const s=await T.pack();await T.unpack(s);return true}`);
+
+t('engine: renderer.preview starts the Rust WebGPU view, or says why it cannot (no WebGPU under software GL)','/core.html?start=coast',`async()=>{${PRE}
+for(let i=0;i<40&&R.gpuState==='loading';i++)await wait(250);
+const r=await n0.exec({cmd:'renderer.preview',on:true});
+if(R.gpuState!=='ready'){if(r.ok)return 'view started without a GPU module';if(!/unavailable/.test(r.msg))return 'no reason given: '+r.msg;return true}
+if(!r.ok)return r.msg;await wait(800);const i=R.viewInfo();if(!i.on||i.drawCalls!==3)return 'bad view info '+JSON.stringify(i);n0.exec({cmd:'renderer.preview',on:false});if(document.getElementById('rustview'))return 'canvas not removed';return true}`);

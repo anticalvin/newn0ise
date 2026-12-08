@@ -5,8 +5,8 @@ Goal: a Rust / WebAssembly / WebGPU engine under NEWN0ISE, phase by phase, three
 ## Phase status
 | Phase | Branch | Status |
 |---|---|---|
-| 1 Core | `claude/rust-engine-phase1` | **Done** (this PR) |
-| 2 3D (renderer on wgpu, scene traversal, culling, instancing, shadows, post) | | Not started |
+| 1 Core | `claude/rust-engine-phase1` | **Done**, merged as #108 |
+| 2 3D (renderer on wgpu, scene traversal, culling, instancing, shadows, post) | `claude/rust-engine-phase2` | **Partial**: see Phase 2 below |
 | 3 Studio | | Not started |
 | 4 Remaining systems | | Not started |
 
@@ -54,3 +54,15 @@ What this does and does not say: terrain generation is bound by gradient noise a
 
 ## Next actionable task (Phase 2)
 Create `engine/crates/n0-render` surface path: a `Renderer` that owns a `wgpu::Surface` on the Core canvas (WebGPU), uploads `Scene` world matrices as one storage buffer, culls on the CPU with `Scene::cull_into` first and then on the GPU, and draws the terrain heightfield mesh + grass instances with the existing WGSL ports of `terrain.js` shaders. Keep three.js as the renderer when `navigator.gpu` is missing; gate with `?renderer=webgpu` until visual parity screenshots match.
+
+## Phase 2: 3D (partial)
+Implemented: `n0-render::View`, a Rust/wgpu WebGPU scene view with its own WGSL (`scene.wgsl`): terrain vertex-pulled from a height storage buffer (no vertex buffer, 131k triangles), paint-mask texturing (rock / grass / sand by slope, height and the paint mask, ACES tone map, distance fog), a sea plane, and 9000-max instanced grass (3 crossed quads per tuft, wind sway in the vertex shader). Three draw calls per frame, depth buffer, one uniform write, uploads only when the terrain heights, paint mask or grass instances changed (checked by three's texture / attribute `version`), timestamp-query GPU time every 30th frame (async, no stall). The camera is the three.js camera (one projection x view matrix per frame, clip-z remapped to 0..1).
+Exposed as the command `renderer.preview {on}` (corner canvas, `?gpu=0` disables WebGPU). Test: `node tools/engine/view-test.mjs` (real Chrome, real GPU; screenshot in `docs/engine/rust-view.png`) and an `engine:` smoke test that passes (and reports why) without WebGPU.
+
+Measured (same Mac, Chrome, real GPU, not a phone): view GPU time 0.22 ms per frame for terrain + sea + 2.5k grass tufts at about 520x330 px; frame time of the Core page with the view on 16.7 / 16.7 / 16.8 ms (median / p95 / p99), unchanged from without it (both vsync-bound).
+
+**Status: Approximated, opt-in.** It is a preview, not the renderer: no entities, characters, models, sky, clouds, shadows, post-processing or physics debris; the look is close but not identical to the three.js terrain shader. three.js stays the renderer for every page and the fallback everywhere. The earlier terrain, scatter, erosion and frame-statistics work from Phase 1 is unchanged.
+Not done in Phase 2 (honest list): mesh generation / procedural geometry in Rust, materials and lighting beyond one sun, shadows, LOD, particles, post-processing, Rapier in Rust, GPU culling, scene-store attachment to `entities.js`, PBR. Each needs the renderer to own entities first.
+
+## Next actionable task
+Make the view draw entities: give `Scene` (n0-scene) an instance-batch API keyed by mesh handle, mirror `entities.js` transforms into it via the batched command buffer, add a depth-only shadow pass from the sun, and use `Scene::cull_into` for the instance list. Only after that is a `?renderer=webgpu` full-page mode worth building.

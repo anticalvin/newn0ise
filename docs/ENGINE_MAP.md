@@ -33,7 +33,7 @@ engine/crates/n0-math     Mulberry32 + gradient noise (bit-compatible with util.
               n0-assets   generational handles (Slots), content-addressed ByteStore, height-delta codec
               n0-scene    terrain generation / paint / queries / thermal erosion, grass scatter, entity transform store (SoA, hierarchy, frustum cull, JSON)
               n0-engine   Clock (fixed step), FrameStats (p50/p95/p99 ring), batched command + event buffers, errors, the Engine that owns the reusable buffers
-              n0-render   wgpu: device init, capability report, WGSL thermal-erosion compute (ping-pong, one submit, one readback)
+              n0-render   wgpu: device init, capability report, WGSL thermal-erosion compute (ping-pong, one submit, one readback), View (terrain + sea + grass on a canvas)
               n0-wasm     wasm-bindgen facade: N0Engine (CPU module) and N0Gpu (gpu feature)
 src/core/rustcore.js      loader and typed-array bridge; `rust.ok` false means every caller keeps its JS path
 ```

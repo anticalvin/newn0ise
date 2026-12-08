@@ -4,6 +4,8 @@
 mod caps;
 mod readback;
 pub mod thermal;
+pub mod view;
+pub use view::View;
 pub use caps::Capabilities;
 use std::sync::Arc;
 
