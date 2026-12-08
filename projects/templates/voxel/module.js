@@ -10,7 +10,7 @@ const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s +=
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 export function buildVoxel(ctx, opts = {}) {
-  const { THREE, scene, camera, app } = ctx; scene.background = new THREE.Color(0xdfe3e6); scene.fog = new THREE.Fog(0xdfe3e6, 40, 110);
+  const { THREE, scene, camera, app } = ctx; scene.background = new THREE.Color(0xdfe3e6); scene.fog = new THREE.Fog(0xdfe3e6, 90, 700);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.5)); const sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(30, 50, 20); scene.add(sun);
   const G = { ready: false, error: null, terrain: null, rover: null, body: null, world: null, R: null, acc: 0, yaw: 0, steps: 0, edits: 0 };
   const rover = new THREE.Group(); const ball = new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })); const band = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.07, 8, 24), new THREE.MeshStandardMaterial({ color: 0x111111 })); rover.add(ball, band); scene.add(rover); G.rover = rover;
@@ -72,7 +72,7 @@ const exec = (g, c, core) => {
     case 'voxel.height': return { ok: true, y: t.heightAt(+c.x || 0, +c.z || 0) };
     case 'voxel.save': return { ok: true, data: b64(t.save()), bytes: t.save().length };
     case 'voxel.load': try { return { ok: true, chunks: t.load(unb64(String(c.data || ''))) }; } catch (e) { return { ok: false, msg: String(e.message || e) }; }
-    case 'voxel.state': return { ok: true, chunks: t.v.chunk_count(), edited: t.v.edited_count(), meshed: t.chunks.size, colliders: [...t.chunks.values()].filter(x => x.collider).length, pending: t.pending.size, tris: t.stats.tris, meshMs: +t.stats.ms.toFixed(1), rover: g.body.translation(), edits: g.edits };
+    case 'voxel.state': return { ok: true, chunks: t.v.chunk_count(), edited: t.v.edited_count(), meshed: t.chunks.size, colliders: [...t.chunks.values()].filter(x => x.collider).length, pending: t.pending.size, tris: t.stats.tris, worker: t.workerReady, workerMeshes: t.stats.worker, inflight: t.inflight.size, farTris: t.far.tris, farRefills: t.far.stats.refills, farMs: +t.far.stats.ms.toFixed(1), meshMs: +t.stats.ms.toFixed(1), rover: g.body.translation(), edits: g.edits };
     default: return { ok: false, msg: 'Unknown voxel command. Try voxel.dig, voxel.add, voxel.paint, voxel.tunnel, voxel.state, voxel.save, voxel.load.' };
   }
 };

@@ -44,6 +44,10 @@ impl VoxelWorld {
     pub fn edited_count(&self) -> usize { self.chunks.values().filter(|c| c.edited).count() }
 
     fn ground(&self, x: f64, z: f64) -> f64 { self.base.level + self.base.amp * self.noise.fbm(x * self.base.freq, z * self.base.freq, 4) }
+    /// Far field: the base ground height on an n x n grid (row = z) starting at (x0, z0) with `step` metres between samples. Ignores edits (the far field is what the voxel ring was cut from).
+    pub fn far_heights(&self, x0: f64, z0: f64, step: f64, n: usize, out: &mut Vec<f32>) {
+        out.clear(); out.reserve(n * n); for j in 0..n { for i in 0..n { out.push(self.ground(x0 + i as f64 * step, z0 + j as f64 * step) as f32); } }
+    }
     /// Base field at a lattice point: height above the ground (world units, negative = solid) and material by depth (0 grass, 1 soil, 2 rock).
     fn gen(&self, ix: i32, iy: i32, iz: i32) -> (f32, u8) {
         let (x, y, z) = (ix as f64 * self.h, iy as f64 * self.h, iz as f64 * self.h); let d = y - self.ground(x, z);
@@ -237,6 +241,11 @@ mod tests {
     #[test] fn smooth_add_blends_and_paint_changes_material_only() {
         let mut w = flat(); w.brush(0, 0, [0.0, 2.0, 0.0], [0.0; 3], 2.0, 1.5, 3); assert!(w.sample(0, 5, 0).0 < 0.0 && w.sample(0, 5, 0).1 == 3);
         let before = w.sample(20, -2, 0).0; w.brush(2, 0, [10.0, -1.0, 0.0], [0.0; 3], 3.0, 0.0, 7); assert!(w.sample(20, -2, 0).0 == before); assert!((0..40).any(|x| w.sample(x, -2, 0).1 == 7));
+    }
+    #[test] fn far_field_matches_the_voxel_surface_before_edits() {
+        let w = VoxelWorld::new(Base { seed: 5, level: 1.0, amp: 6.0, freq: 0.03 }, 0.5); let mut f = Vec::new(); w.far_heights(-40.0, -40.0, 4.0, 21, &mut f); assert_eq!(f.len(), 441);
+        for &(i, j) in &[(0usize, 0usize), (10, 10), (20, 5), (7, 19)] { let (x, z) = (-40.0 + i as f64 * 4.0, -40.0 + j as f64 * 4.0); let (ix, iz) = ((x / 0.5) as i32, (z / 0.5) as i32);
+            let gy = f[j * 21 + i] as f64; let iy = (gy / 0.5).round() as i32; let d = w.sample(ix, iy, iz).0 as f64; assert!((d - (iy as f64 * 0.5 - gy)).abs() < 1e-3, "voxel d {d} vs far {gy}"); }
     }
     #[test] fn snapshot_restore_is_an_exact_undo_and_redo() {
         let mut w = flat(); let (a, b) = ([-6.0, -3.0, 0.0], [6.0, -3.0, 0.0]); let keys = w.brush_keys(2, a, b, 1.5, 0.0);

@@ -524,6 +524,20 @@ export class N0Voxel {
         return ret >>> 0;
     }
     /**
+     * Base ground height on an n x n grid (see voxel.rs far_heights).
+     * @param {number} x0
+     * @param {number} z0
+     * @param {number} step
+     * @param {number} n
+     * @returns {Float32Array}
+     */
+    far_heights(x0, z0, step, n) {
+        const ret = wasm.n0voxel_far_heights(this.__wbg_ptr, x0, z0, step, n);
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
      * @returns {number}
      */
     idx_len() {
@@ -704,6 +718,11 @@ const N0EngineFinalization = (typeof FinalizationRegistry === 'undefined')
 const N0VoxelFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_n0voxel_free(ptr, 1));
+
+function getArrayF32FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getFloat32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
+}
 
 function getArrayI32FromWasm0(ptr, len) {
     ptr = ptr >>> 0;

@@ -93,7 +93,7 @@ export const rust = {
   },
 };
 
-const base = new URL('./engine/', import.meta.url);
+const base = new URL('./engine/', import.meta.url); rust.engineURL = base;
 /** Load and instantiate the CPU module. Never throws: failure leaves `rust.ok` false. */
 export async function initRust() {
   if (rust.ok) return rust;

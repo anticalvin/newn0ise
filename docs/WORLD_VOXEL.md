@@ -21,9 +21,9 @@ The near, editable part of the hybrid terrain: a sparse signed-distance grid own
 | Dirty-chunk remesh, Rapier trimesh swap | **Done** |
 | Sparse delta saves, undo/redo of brushes | **Done** |
 | Gate: dig a tunnel in the template and the rover rolls into it | **Done** (`node tools/core-smoke.mjs voxel:`, a rolling ball, not a wheeled car) |
-| Far-field heightfield clipmap, chunked and streamed | Planned (the existing Rust terrain is untouched and not connected to this world) |
-| LOD and Transvoxel seams | Planned (one level of detail only) |
-| Meshing in workers | Planned (runs on the main thread inside a frame budget) |
+| Far field: four nested height rings (2, 4, 8, 16 m cells, 48 across, about 700 m), refilled only when a ring moves one cell, holes under the voxel ring and under the finer ring | **Done** (`far_heights` in Rust, `FarField` in `world.js`; ~14 k triangles). It shows the base ground, not edits, has no colliders, and is not the old 256 m island terrain (`terrain.rs` is still separate) |
+| LOD and Transvoxel seams | Not needed yet: the voxel ring is one level of detail and the far field is a separate height mesh, so there are no mixed-resolution voxel borders. Planned if the ring ever gets coarser outer chunks |
+| Meshing in a worker | **Done** for streaming and remeshing: `assets/engine/voxelworker.js` holds a replica world (replays each brush, restore and load in order), meshes on request, answers with transferable arrays; stale answers are dropped by a per-chunk version. The page keeps its own copy for picking, saves and the synchronous `voxel.flush`; if a worker cannot start it falls back to meshing on the page. Memory is doubled; the page still builds the three.js geometry and Rapier collider |
 | Navmesh tile rebuild | Planned (M3) |
 | Voronoi prefracture, structural collapse | Planned |
 | KTX2, meshopt, three-mesh-bvh raycasts | Planned (raycasts use sphere tracing in Rust) |

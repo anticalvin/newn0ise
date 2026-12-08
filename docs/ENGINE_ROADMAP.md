@@ -30,7 +30,7 @@ Source: CORE_ENGINE_PLAN and the master prompt. One PR per phase step. Status wo
 | Milestone | Status |
 |---|---|
 | M1 Spine: `n0/engine` package, Module API, templates out of Core | **Done** for the package, API and the seven templates (see below); public import surface for templates, moving the remaining `app.geo.active` readers onto events and a Rust-backed ECS store are **Planned** |
-| M2 World (hybrid terrain, SDF voxel chunks, destruction, streaming) | **Partial**: voxel chunks, brushes, meshing, colliders, undo, sparse saves and the tunnel gate are Done; clipmap far field, LOD seams, workers, destruction tiers, navmesh are Planned. See [WORLD_VOXEL.md](WORLD_VOXEL.md) |
+| M2 World (hybrid terrain, SDF voxel chunks, destruction, streaming) | **Partial**: voxel chunks, brushes, meshing (in a worker), colliders, undo, sparse saves, the far-field rings and the tunnel gate are Done; destruction tiers, navmesh, a wheeled-car gate, joining the old island terrain are Planned. See [WORLD_VOXEL.md](WORLD_VOXEL.md) |
 | M3 Buildings (kits, generator, interiors, navmesh) | Planned |
 | M4 One toolset (shell, workspaces, play-in-editor, split `studio3d.js`, one vendored three) | Planned |
 | M5 Presentation (WebGPU path, quality budgets) | Planned |
