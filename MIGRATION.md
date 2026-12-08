@@ -78,5 +78,12 @@ Tests: Rust unit tests (cube signed distance, grid validation), `engine: Studio 
 
 Not done in Phase 3: the surface-nets mesher (`src/sdf/mesh.js`, evaluates the combined field through closures, now the next cost in a boolean), picking, undo/redo, project load/save, node evaluation, import/export, viewport rendering through the Rust view. The 3D Studio viewport is still three.js; the interface is unchanged.
 
-## Phase 4: not started
-Candidates, in order of measured need: (1) surface-nets mesher in Rust (`src/sdf/mesh.js`; reuses the grid), (2) SDF tree evaluator in Rust for FORM objects (`src/sdf/eval.js`, 279 lines; evaluates a node tree per grid point), (3) sculpt brushes and mesh boolean (`src/sculpt.js`, `src/boolean.js` triangle path), (4) cloth only if a profile shows it above 1 ms.
+## Phase 4: in progress
+
+### Piece 1: SDF bake (evaluator + surface-nets core) in Rust
+**Implemented.** `engine/crates/n0-scene/src/sdfmesh.rs` evaluates the flattened SDF tree (8 primitives, union/subtract/intersect with smooth k, pos/rot/scale, mirror, twist, bend, shell, value noise, materials, far-part culling) and runs the surface-nets core (block sampling, vertex placement, QEF sharp features, Newton refine, quads). `src/sdf/rustmesh.js` flattens the visible tree and calls it; `mesh()` takes it as `opts.rustCore` and `bakeRecipe` wires it when the engine is loaded. JS stays the fallback (`over.rust === false`, engine not loaded, vertex limit hit, chunked bakes above res 128, any Rust error). Normals, creases, uvs, groups and the material lookup are still JS.
+**Validated.** Parity against the JS mesher in real Chrome (`tools/engine/bench-sdfmesh.mjs`, results in `docs/engine/bench-sdfmesh.json`): same vertex and index counts on all nine cases, positions identical or within 1.6e-16 (two cases differ in hash only by sub-f32-ulp noise near zero). Smoke test `engine: SDF surface-nets core in Rust matches the JS mesher`.
+**Measured** (Mac, real Chrome, median of 3, whole `bakeRecipe` time): starter 48/96/128: 109/240/398 ms JS vs 21/82/184 ms Rust (5.2x, 2.9x, 2.2x). Twist+noise+mirror+bend 48/96/128: 2.7-3.0x. Many-part union with a material (`parts`): only 1.35-1.5x, because the per-vertex material lookup (`matAt`) and the creased-normal pass still run in JS. Those two are the next measured cost, not a guess.
+**Remaining.** `matAt` and the crease/normal pass in Rust; chunked bakes (res above 128); the evaluator is not yet used by picking or the GLSL path.
+
+Remaining candidates, in order of measured need: sculpt brushes and mesh boolean triangle path (`src/sculpt.js`, `src/boolean.js`), cloth only if a profile shows it above 1 ms.

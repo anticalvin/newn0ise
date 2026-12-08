@@ -195,6 +195,27 @@ export class N0Engine {
             wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
         }
     }
+    /**
+     * @returns {number}
+     */
+    mesh_p_ptr() {
+        const ret = wasm.n0engine_mesh_p_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    mesh_t_len() {
+        const ret = wasm.n0engine_mesh_t_len(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    mesh_t_ptr() {
+        const ret = wasm.n0engine_mesh_t_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
     constructor() {
         const ret = wasm.n0engine_new();
         this.__wbg_ptr = ret;
@@ -309,6 +330,41 @@ export class N0Engine {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] >>> 0;
+    }
+    /**
+     * SDF surface-nets core. `nodes` is the flattened tree (see src/sdf/rustmesh.js). Returns the vertex count, or -1 past the vertex limit.
+     * @param {Float64Array | number[]} nodes
+     * @param {Float64Array | number[]} o
+     * @param {Uint32Array | number[]} n
+     * @param {number} h
+     * @param {number} lp
+     * @param {boolean} sharp
+     * @param {number} refine
+     * @param {number} max_verts
+     * @returns {number}
+     */
+    sdf_mesh(nodes, o, n, h, lp, sharp, refine, max_verts) {
+        const val4 = +h;
+        const val5 = +lp;
+        const val6 = +sharp;
+        const val7 = +refine;
+        const val8 = +max_verts;
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passArrayF64ToWasm0(nodes, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArrayF64ToWasm0(o, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passArray32ToWasm0(n, wasm.__wbindgen_malloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 8, 8); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 8, 8); }
+            throw e;
+        }
+        const ret = wasm.n0engine_sdf_mesh(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, val4, val5, val6, val7, val8);
+        return ret;
     }
     /**
      * @returns {number}
