@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
 import { makeNoise, clamp, lerp, smooth, zip, unzip, b64, unb64 } from './util.js';
+import { rust } from './rustcore.js';   // Rust kernels (engine/); every use below keeps the JS path as the fallback
 
 export const BIOMES = ['city', 'desert', 'highlands'];
 export const N = 256, S = 256, PN = 512, FN = 1024, W = N + 1, BLANK_H = 1.2;
@@ -108,6 +109,7 @@ export class Terrain {
   // preset 'coast': the COAST_001 island. preset 'blank': a round flat island at BLANK_H with a shore all round, so sculpting down reaches the sea.
   generate(seed, preset = 'coast') {
     this.seed = seed; this.preset = BIOMES.includes(preset) ? preset : preset === 'blank' ? 'blank' : 'coast';
+    if (rust.generateTerrain(seed, this.preset, this.h, this.paint)) { this.base.set(this.h); this.prints.fill(0); this.dirtyH = this.dirtyP = this.dirtyF = true; this.rev++; return; }   // Rust: same seeds, same world (tools/engine/parity.mjs)
     const nz = makeNoise(seed), nz2 = makeNoise(seed + 99);
     if (BIOMES.includes(this.preset)) { this.biome(this.preset, nz, nz2); return; }
     if (this.preset === 'blank') {
@@ -231,6 +233,20 @@ export class Terrain {
     if (patch.h) { const v = patch.h[which]; patch.h.idx.forEach((id, k) => { this.h[id] = v[k]; }); this.dirtyH = true; this.rev++; }
     if (patch.p) { const v = patch.p[which]; patch.p.idx.forEach((id, k) => { this.p32[id] = v[k]; }); this.dirtyP = true; }
   }
+  // ---- thermal erosion: material slides off slopes steeper than `talus` metres per cell. Rust kernel; the JS loop is the same maths (fallback). ----
+  erode(iterations, talus) {
+    if (!rust.erodeCpu(this.h, iterations, talus)) {
+      const a = this.h, b = new Float32Array(a.length);
+      for (let it = 0; it < iterations; it++) {
+        b.set(a);
+        for (let j = 1; j < N; j++) for (let i = 1; i < N; i++) { const id = j * W + i, c = a[id]; let d = 0;
+          for (const nb of [a[id - 1], a[id + 1], a[id - W], a[id + W]]) { const df = Math.fround(c - nb); if (df > talus) d -= (df - talus) * 0.15; else if (-df > talus) d += (-df - talus) * 0.15; }
+          b[id] = c + d; }
+        a.set(b);
+      }
+    }
+    this.dirtyH = true; this.rev++;
+  }
   // footprint stamp (visual only; not saved)
   stamp(x, z, r = 0.3, a = 1) {
     const ci = (x / S + 0.5) * FN, cj = (z / S + 0.5) * FN, rr = r / (S / FN);
@@ -248,17 +264,23 @@ export class Terrain {
   }
   // ---- persistence: only the delta from the seeded base, compressed ----
   async pack() {
-    const idx = []; for (let i = 0; i < this.h.length; i++) if (Math.abs(this.h[i] - this.base[i]) > 1e-3) idx.push(i);
-    const iu = Uint32Array.from(idx), vu = Float32Array.from(idx, i => this.h[i]);
-    const merged = new Uint8Array(4 + iu.byteLength + vu.byteLength); new DataView(merged.buffer).setUint32(0, idx.length, true);
-    merged.set(new Uint8Array(iu.buffer), 4); merged.set(new Uint8Array(vu.buffer), 4 + iu.byteLength);
+    let merged = rust.deltaEncode(this.h, this.base);
+    if (!merged) {   // JS fallback, byte-identical format
+      const idx = []; for (let i = 0; i < this.h.length; i++) if (Math.abs(this.h[i] - this.base[i]) > 1e-3) idx.push(i);
+      const iu = Uint32Array.from(idx), vu = Float32Array.from(idx, i => this.h[i]);
+      merged = new Uint8Array(4 + iu.byteLength + vu.byteLength); new DataView(merged.buffer).setUint32(0, idx.length, true);
+      merged.set(new Uint8Array(iu.buffer), 4); merged.set(new Uint8Array(vu.buffer), 4 + iu.byteLength);
+    }
     return { seed: this.seed, preset: this.preset, h: await zip(merged), paint: await zip(this.paint) };
   }
   async unpack(o) {
     this.generate(o.seed, o.preset || 'coast');
-    const m = await unzip(o.h), n = new DataView(m.buffer, m.byteOffset).getUint32(0, true);
-    const iu = new Uint32Array(m.slice(4, 4 + n * 4).buffer), vu = new Float32Array(m.slice(4 + n * 4, 4 + n * 8).buffer);
-    iu.forEach((id, k) => { this.h[id] = vu[k]; });
+    const m = await unzip(o.h);
+    if (rust.deltaApply(m, this.h) < 0) {   // JS fallback (also reached for a malformed delta, where Rust writes nothing)
+      const n = new DataView(m.buffer, m.byteOffset).getUint32(0, true);
+      const iu = new Uint32Array(m.slice(4, 4 + n * 4).buffer), vu = new Float32Array(m.slice(4 + n * 4, 4 + n * 8).buffer);
+      iu.forEach((id, k) => { this.h[id] = vu[k]; });
+    }
     this.paint.set(await unzip(o.paint)); this.dirtyH = this.dirtyP = true; this.rev++;
   }
 }

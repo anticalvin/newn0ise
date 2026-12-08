@@ -1,0 +1,137 @@
+{
+ "env": {
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "cores": 8,
+  "gpuApi": true,
+  "info": {
+   "rust": true,
+   "version": "0.1.0",
+   "wasmKB": 163,
+   "error": null,
+   "gpu": "loading",
+   "gpuError": null,
+   "gpuAdapter": null,
+   "initMs": 42.3,
+   "wasmMemKB": 4992,
+   "fps": 4.4,
+   "avgMs": 224.95,
+   "medianMs": 283.2,
+   "p95Ms": 283.2,
+   "p99Ms": 283.2,
+   "maxMs": 283.2,
+   "samples": 2,
+   "kernelMs": 55.5,
+   "kernelCalls": 5
+  }
+ },
+ "frames": {
+  "n": 361,
+  "avgMs": 16.67,
+  "medianMs": 16.7,
+  "p95Ms": 16.7,
+  "p99Ms": 16.8,
+  "maxMs": 16.8,
+  "rustRing": {
+   "fps": 60,
+   "avgMs": 16.67,
+   "medianMs": 16.7,
+   "p95Ms": 16.7,
+   "p99Ms": 16.8,
+   "maxMs": 16.8,
+   "samples": 240,
+   "kernelMs": 56.6,
+   "kernelCalls": 6
+  }
+ },
+ "gen": {
+  "coast": {
+   "jsMs": 27.1,
+   "rustMs": 16.3,
+   "x": 1.7
+  },
+  "blank": {
+   "jsMs": 6.4,
+   "rustMs": 2,
+   "x": 3.2
+  },
+  "city": {
+   "jsMs": 17.4,
+   "rustMs": 5.4,
+   "x": 3.2
+  },
+  "desert": {
+   "jsMs": 28.3,
+   "rustMs": 9.3,
+   "x": 3
+  },
+  "highlands": {
+   "jsMs": 28.3,
+   "rustMs": 14.3,
+   "x": 2
+  }
+ },
+ "scatter": {
+  "instances": 2528,
+  "jsMs": 3.4,
+  "rustMs": 1.1,
+  "x": 3.1,
+  "jsHeapKBPerCall": -4,
+  "rustHeapKBPerCall": 0
+ },
+ "pack": {
+  "jsMs": 0.1,
+  "rustMs": 0.1,
+  "x": 1
+ },
+ "erode": {
+  "30": {
+   "jsMs": 31,
+   "rustCpuMs": 6.2,
+   "gpuWallMs": 2.4,
+   "gpuDeviceMs": 0.229351,
+   "gpuVsCpuMaxDiff": 0.0000019073486328125
+  },
+  "100": {
+   "jsMs": 70.8,
+   "rustCpuMs": 19,
+   "gpuWallMs": 2.9,
+   "gpuDeviceMs": 0.889446,
+   "gpuVsCpuMaxDiff": 0.00000286102294921875
+  },
+  "400": {
+   "jsMs": 279.5,
+   "rustCpuMs": 75.4,
+   "gpuWallMs": 6.1,
+   "gpuDeviceMs": 2.082322,
+   "gpuVsCpuMaxDiff": 0.000003814697265625
+  }
+ },
+ "engine": {
+  "rust": true,
+  "version": "0.1.0",
+  "wasmKB": 163,
+  "error": null,
+  "gpu": "ready",
+  "gpuError": null,
+  "gpuAdapter": "adapter (BrowserWebGpu)",
+  "initMs": 42.3,
+  "wasmMemKB": 4992,
+  "fps": 54.5,
+  "avgMs": 18.33,
+  "medianMs": 16.7,
+  "p95Ms": 16.7,
+  "p99Ms": 16.8,
+  "maxMs": 350,
+  "samples": 240,
+  "kernelMs": 945.4,
+  "kernelCalls": 167
+ },
+ "framesJsFallback": {
+  "n": 360,
+  "avgMs": 16.67,
+  "medianMs": 16.7,
+  "p95Ms": 16.7,
+  "p99Ms": 16.8,
+  "maxMs": 16.8
+ }
+}

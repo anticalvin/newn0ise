@@ -64,6 +64,21 @@ Source: CORE_ENGINE_PLAN and the master prompt. One PR per phase step. Status wo
 | Test projects declare checks and `npm run test:project -- <id>` runs them | Planned: manifests list a `boots` check only |
 | 20 MB scene round trip | Not measured: the IndexedDB path is tested with a small scene and a forced localStorage quota failure |
 
+## Rust engine ledger (Phase 1: core)
+| Item | Status |
+|---|---|
+| Cargo workspace `engine/` (math, assets, scene, engine, render, wasm), exact pins, `Cargo.lock`, licences in `engine/licenses/` | Done |
+| CPU module `assets/engine/n0engine_bg.wasm` (about 166 KB) loaded by `core.html`; JS paths kept as the fallback (`?rust=0`, or no WebAssembly) | Done |
+| Terrain generation and biome paint in Rust (same seeds give the same world as the JS generator, checked for 5 presets x 3 seeds) | Done |
+| Grass scatter in Rust, writing the instance matrices and colours into the InstancedMesh arrays | Done |
+| Save packing (`Terrain.pack/unpack`) via the Rust delta codec | Done, performance-neutral (both are about 0.1 ms) |
+| `terrain.erode` command: thermal erosion on Rust CPU or on WebGPU (WGSL compute), undoable | Done. GPU path needs a WebGPU adapter; otherwise CPU |
+| Frame loop and statistics: one `rust.frame()` call per frame, p50/p95/p99 ring, shown in `?debug=1` and `n0.telemetry().engine` | Done |
+| Scene store (generational entities, hierarchy, batched world matrices, frustum culling, JSON), batched command buffer and events | Working in the engine and tested through the page; **not yet driving Core entities** (Core entities are still `entities.js` records and three meshes). Phase 2 attaches it to the renderer |
+| Rapier in Rust, Rayon / threads | Planned. Rapier 0.14.0 stays in JS. Threads need SharedArrayBuffer, which needs COOP/COEP headers GitHub Pages cannot send |
+| SIMD build (`+simd128`) | Not built; the kernels are scalar noise, not vectorisable without a rewrite |
+| WebGPU rendering | Planned (Phase 2). three.js WebGL stays the renderer and the fallback |
+
 ## Engineering ledger (directive: unified living world engine)
 | Date | Decision | Why | Compatibility |
 |---|---|---|---|

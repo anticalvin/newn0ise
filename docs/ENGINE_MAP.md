@@ -27,6 +27,18 @@ game.js            three hardcoded mini-games
 ## Spine (Phase 1, partly built)
 `session.js`: `app.session` holds the state, the `InputStack` (modal, firstlight, fps, geo, vehicle over a base of edit or play; the top owns input, `session.owner()`) and the ordered fixed-step `Systems` list (`control, grab, weapons, combat, rules, physics, aim, vehicle`). `?debug=1` shows state, stack and per-system ms. `schema.js`: prefabs declare `components` and a parameter `schema`; validation, the details panel, `describe` and console `prefab <name>` derive from it. `weapondata.js`: shared weapon stats. `terrainservice.js`: `app.ground` interface over both terrains.
 
+## Rust engine (engine/, Phase 1 of the Rust migration; see ../MIGRATION.md)
+```
+engine/crates/n0-math     Mulberry32 + gradient noise (bit-compatible with util.js), scalar helpers
+              n0-assets   generational handles (Slots), content-addressed ByteStore, height-delta codec
+              n0-scene    terrain generation / paint / queries / thermal erosion, grass scatter, entity transform store (SoA, hierarchy, frustum cull, JSON)
+              n0-engine   Clock (fixed step), FrameStats (p50/p95/p99 ring), batched command + event buffers, errors, the Engine that owns the reusable buffers
+              n0-render   wgpu: device init, capability report, WGSL thermal-erosion compute (ping-pong, one submit, one readback)
+              n0-wasm     wasm-bindgen facade: N0Engine (CPU module) and N0Gpu (gpu feature)
+src/core/rustcore.js      loader and typed-array bridge; `rust.ok` false means every caller keeps its JS path
+```
+Wired into Core: `Terrain.generate` (all presets and biome paint), `Grass.scatter`, `Terrain.pack/unpack`, `terrain.erode` (new command), `main.js` frame loop (`rust.frame`), `?debug=1` telemetry. Everything else in Core is unchanged. Build: `npm run build:engine` (needs Rust; outputs are committed). Off switches: `?rust=0`, `?gpu=0`.
+
 ## Module sizes and fan-in (generated 2026-11-28)
 | module | size | imported by |
 |---|---|---|

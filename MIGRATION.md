@@ -1,0 +1,56 @@
+# Rust engine migration
+
+Goal: a Rust / WebAssembly / WebGPU engine under NEWN0ISE, phase by phase, three.js WebGL kept as the fallback. One PR per phase against `main`. Status words are literal.
+
+## Phase status
+| Phase | Branch | Status |
+|---|---|---|
+| 1 Core | `claude/rust-engine-phase1` | **Done** (this PR) |
+| 2 3D (renderer on wgpu, scene traversal, culling, instancing, shadows, post) | | Not started |
+| 3 Studio | | Not started |
+| 4 Remaining systems | | Not started |
+
+## Phase 1: what exists
+- `engine/` Cargo workspace, 6 crates (see `docs/ENGINE_MAP.md`). Native `cargo test` for math, assets, scene, engine: 17 tests. `n0-render` compiles for wasm32 and runs in the browser; its native test (`gpu_matches_cpu_reference`) exists but was not run here (disk: wgpu's native build is about 1 GB).
+- Two wasm modules, built by `node tools/engine/build.mjs` (needs rustup stable + wasm32 target, `wasm-bindgen-cli` 0.2.130, binaryen `wasm-opt`; outputs are committed, so the normal build and GitHub Pages need no Rust):
+  - `assets/engine/n0engine_bg.wasm` 166 KB: CPU kernels, loaded by every Core page, fetched in parallel with boot (`initRust`, awaited before the terrain is built).
+  - `assets/engine/gpu/n0engine_gpu_bg.wasm` 235 KB + glue: adds wgpu. Loaded in the background only when `navigator.gpu` exists. wgpu hands WGSL to the browser, so no shader compiler is in the module.
+- Interop rules: kernels write into engine-owned buffers in wasm memory; JS copies out of a typed-array view once (`rustcore.js`). Scene edits are one batched `u32` command buffer per flush, results come back as an event buffer. One `frame()` call per rendered frame.
+- Integrated in Core (real app, not a demo): terrain generation + biome paint, grass scatter, save delta codec, new `terrain.erode` command (CPU or GPU), frame statistics in `?debug=1` and `n0.telemetry().engine`.
+- Fallbacks: no WebAssembly, fetch failure, `?rust=0` -> the original JS runs. No WebGPU, or `?gpu=0` -> erosion runs on the Rust CPU kernel.
+- Tests: `npm run test:engine` (cargo tests + `node tools/core-smoke.mjs engine:`, 9 tests in the real page: Rust vs JS parity for all presets, grass, saves, erosion, frame stats, scene commands, `?rust=0`). Also green: `check:cycles`, `test:ui`, `docs:gamedev`. Full `core-smoke` run: 228 ok, 10 failed; 9 of the 10 fail identically on `origin/main` (world Escape, ocean height, studio shortcuts / graph / sizing, character garments / rest-world axes, home-page 3D door, GLB weapon import); the tenth (models scale.check) passes on rerun, so it is flaky under software GL.
+
+## Benchmarks (Phase 1)
+Machine: Apple Silicon Mac, Chrome (default flags, real GPU), 1280x800, localhost. Not phone numbers. Raw data: `docs/engine/bench-m-series.json`; rerun with `npm run bench:engine`. Medians. Headless software-GL runs (the `core-smoke` harness) give 3-5 fps and are only used for correctness.
+
+| Workload | JS | Rust (WASM) | GPU (WGSL) |
+|---|---|---|---|
+| terrain generate, coast / blank / city / desert / highlands (ms) | 27.1 / 6.4 / 17.4 / 28.3 / 28.3 | 16.3 / 2.0 / 5.4 / 9.3 / 14.3 | n/a |
+| grass scatter, 2528 instances (ms) | 3.4 | 1.1 | n/a |
+| JS heap allocated per scatter call | 47 KB in one run, -4 KB (GC) in the next: too noisy to quote | 0 (kernel writes into reusable buffers) | |
+| save delta pack (ms) | 0.1 | 0.1 (no gain) | |
+| erosion 30 iterations (ms) | 31.0 | 6.2 | 2.4 wall, 0.23 on device |
+| erosion 100 iterations | 70.8 | 19.0 | 2.9 wall, 0.89 on device |
+| erosion 400 iterations | 279.5 | 75.4 | 6.1 wall, 2.08 on device |
+| frame time in the running Core page, 6 s (median / p95 / p99 ms) | 16.7 / 16.7 / 16.8 | 16.7 / 16.7 / 16.8 | vsync-bound either way |
+| startup | | wasm fetch + compile 42 ms (98 ms in the first run), started before the rest of boot | |
+| wasm memory | | 5 MB | |
+
+GPU vs CPU erosion max difference 3.8e-6 m (f32 rounding). The GPU number includes one upload and one readback; the readback is the only one in the whole engine and happens once per command, never per frame.
+
+What this does and does not say: terrain generation is bound by gradient noise and gains 1.7-3.2x, not an order of magnitude. Frame time did not change because the frame is drawn by three.js and is vsync-bound; the gains are in scene-change hitches and in the new erosion capability (which was not practical in JS at 400 iterations: 300 ms). Not measured: any phone, any GPU other than this Mac's, GPU frame time of rendering (nothing renders through wgpu yet), CPU profile per frame.
+
+## Architecture decisions
+- Terrain arrays stay JS-owned (rendering, Rapier heightfield and brushes read them directly); Rust kernels take slices or write engine buffers. Moving ownership into wasm memory is deferred because a growing wasm memory detaches views and about 40 call sites read `terrain.h`.
+- Brushes, `ray`, `hAt` stay in JS: measured as sub-millisecond, and a boundary call per query would cost more than it saves.
+- f64 in Rust where JS used doubles, so seeds produce the same world; heights agree within 2e-4 m, paint within 0.05% of bytes (threshold ties).
+- The scene store is built for Phase 2 (renderer traversal, culling, instancing) and is deliberately not wired into `entities.js` yet.
+
+## Unresolved
+- Real-phone and iOS Safari behaviour of the wasm modules and WebGPU path is untested (no device). The loader fails soft, so Safari without WebGPU runs the CPU module.
+- The exported single-file player (`projects.js`) does not embed the wasm files; the player falls back to the JS paths.
+- Native `n0-render` test not run on this machine (disk).
+- Erosion on the GPU overwrites edits made while it is in flight (one await).
+
+## Next actionable task (Phase 2)
+Create `engine/crates/n0-render` surface path: a `Renderer` that owns a `wgpu::Surface` on the Core canvas (WebGPU), uploads `Scene` world matrices as one storage buffer, culls on the CPU with `Scene::cull_into` first and then on the GPU, and draws the terrain heightfield mesh + grass instances with the existing WGSL ports of `terrain.js` shaders. Keep three.js as the renderer when `navigator.gpu` is missing; gate with `?renderer=webgpu` until visual parity screenshots match.

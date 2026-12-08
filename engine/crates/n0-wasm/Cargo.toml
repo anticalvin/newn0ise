@@ -1,0 +1,18 @@
+[package]
+name = "n0-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+[lib]
+crate-type = ["cdylib", "rlib"]
+[features]
+# `gpu` links wgpu (WebGPU backend); the default build is the small CPU-only module loaded by every page.
+gpu = ["dep:n0-render", "dep:wasm-bindgen-futures"]
+[dependencies]
+n0-engine.workspace = true
+n0-scene.workspace = true
+n0-assets.workspace = true
+wasm-bindgen.workspace = true
+n0-render = { workspace = true, optional = true }
+wasm-bindgen-futures = { workspace = true, optional = true }

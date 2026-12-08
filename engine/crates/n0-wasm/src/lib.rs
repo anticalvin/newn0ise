@@ -1,0 +1,90 @@
+//! JS/WASM interop. One `N0Engine` object per page. Hot data never crosses by value: buffers live in WebAssembly memory
+//! and JS reads them through typed-array views (`*_ptr()` + `memory.buffer`); per frame there is one `frame()` call, and
+//! scene edits arrive as a single batched command buffer.
+use n0_assets::Handle;
+use n0_engine::Engine;
+use wasm_bindgen::prelude::*;
+
+#[wasm_bindgen]
+extern "C" { #[wasm_bindgen(js_namespace = console)] fn error(s: &str); }
+
+fn js_err(e: n0_engine::EngineError) -> JsError { JsError::new(&format!("n0[{}] {}", e.code(), e)) }
+
+#[wasm_bindgen(start)]
+fn start() { std::panic::set_hook(Box::new(|i| error(&format!("n0 engine panic: {i}")))); }
+
+#[wasm_bindgen]
+pub struct N0Engine { e: Engine, dt: f64, alpha: f64 }
+
+#[wasm_bindgen]
+impl N0Engine {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> N0Engine { N0Engine { e: Engine::new(), dt: 0.0, alpha: 0.0 } }
+    pub fn version() -> String { env!("CARGO_PKG_VERSION").to_string() }
+    pub fn has_gpu_support() -> bool { cfg!(feature = "gpu") }
+
+    // ---- frame loop and instrumentation: one call per rendered frame ----
+    /// Record a frame time (ms) and advance the clock; returns the number of fixed steps to run.
+    pub fn frame(&mut self, raw_ms: f64) -> u32 { let (dt, steps, a) = self.e.frame(raw_ms); self.dt = dt; self.alpha = a; steps }
+    pub fn dt(&self) -> f64 { self.dt }
+    pub fn alpha(&self) -> f64 { self.alpha }
+    /// Writes [fps, avg ms, median ms, p95 ms, p99 ms, max ms, samples, kernel ms, kernel calls] into `out`.
+    pub fn stats_into(&mut self, out: &mut [f64]) {
+        let s = self.e.summary(); let v = [s.fps, s.avg_ms, s.median_ms, s.p95_ms, s.p99_ms, s.max_ms, s.samples as f64, self.e.stats.kernel_ms, self.e.stats.kernel_calls as f64];
+        for (o, x) in out.iter_mut().zip(v) { *o = x; }
+    }
+    /// JS measures a kernel call (it has the clock) and reports it here so the totals sit next to frame stats.
+    pub fn record_kernel(&mut self, ms: f64) { self.e.stats.record_kernel(ms); }
+    pub fn last_error(&self) -> String { self.e.last_error.as_ref().map(|e| e.to_string()).unwrap_or_default() }
+    pub fn clear_error(&mut self) { self.e.last_error = None; }
+
+    // ---- terrain ----
+    /// Generate heights (and biome paint) into engine-owned buffers; read them with the views below.
+    pub fn terrain_generate(&mut self, seed: i32, preset: u8) -> Result<(), JsError> { self.e.terrain_generate(seed, preset).map_err(js_err) }
+    pub fn terrain_h_ptr(&self) -> *const f32 { self.e.terrain_h.as_ptr() }
+    pub fn terrain_h_len(&self) -> usize { self.e.terrain_h.len() }
+    pub fn terrain_paint_ptr(&self) -> *const u8 { self.e.terrain_paint.as_ptr() }
+    pub fn terrain_paint_len(&self) -> usize { self.e.terrain_paint.len() }
+    pub fn erode_cpu(&mut self, h: &mut [f32], iterations: u32, talus: f32) -> Result<(), JsError> { self.e.erode(h, iterations, talus).map_err(js_err) }
+    pub fn scatter_grass(&mut self, seed: i32, blank: bool, h: &[f32], paint: &[u8], max: usize) -> Result<u32, JsError> { self.e.scatter_grass(seed, blank, h, paint, max).map(|n| n as u32).map_err(js_err) }
+    pub fn grass_mats_ptr(&self) -> *const f32 { self.e.grass_mats.as_ptr() }
+    pub fn grass_cols_ptr(&self) -> *const f32 { self.e.grass_cols.as_ptr() }
+    pub fn delta_encode(&self, h: &[f32], base: &[f32]) -> Result<Vec<u8>, JsError> { self.e.delta_encode(h, base).map_err(js_err) }
+    pub fn delta_apply(&mut self, bytes: &[u8], h: &mut [f32]) -> Result<u32, JsError> { self.e.delta_apply(bytes, h).map(|n| n as u32).map_err(js_err) }
+
+    // ---- scene: batched commands in, events out ----
+    pub fn cmd_ptr(&mut self) -> *mut u32 { self.e.cmd.as_mut_ptr() }
+    pub fn cmd_capacity(&self) -> usize { self.e.cmd.len() }
+    pub fn flush_commands(&mut self, words: usize) -> Result<u32, JsError> { self.e.flush_commands(words).map(|n| n as u32).map_err(js_err) }
+    pub fn events_ptr(&self) -> *const u32 { self.e.events.as_ptr() }
+    pub fn events_len(&self) -> usize { self.e.events.len() }
+    pub fn scene_len(&self) -> usize { self.e.scene.len() }
+    pub fn is_alive(&self, handle: u32) -> bool { self.e.scene.is_alive(Handle(handle)) }
+    /// Frustum-cull the scene with a column-major view-projection matrix; visible world matrices land in `visible_ptr`.
+    pub fn cull(&mut self, view_proj: &[f32]) -> Result<u32, JsError> { self.e.cull(view_proj).map(|n| n as u32).map_err(js_err) }
+    pub fn visible_ptr(&self) -> *const f32 { self.e.visible.as_ptr() }
+    pub fn scene_to_json(&self) -> String { self.e.scene.to_json() }
+    pub fn scene_load_json(&mut self, json: &str) -> Result<u32, JsError> { self.e.scene.load_json(json).map(|m| m.len() as u32).map_err(|m| js_err(n0_engine::EngineError::Decode(m))) }
+}
+impl Default for N0Engine { fn default() -> Self { Self::new() } }
+
+#[cfg(feature = "gpu")]
+mod gpu_api {
+    use super::*;
+    use n0_render::{thermal::ThermalErosion, Gpu};
+    /// WebGPU device plus the kernels built on it. Created once; every `erode` reuses the pipeline.
+    #[wasm_bindgen]
+    pub struct N0Gpu { gpu: Gpu, thermal: ThermalErosion }
+    #[wasm_bindgen]
+    impl N0Gpu {
+        pub async fn create() -> Result<N0Gpu, JsError> { let gpu = Gpu::new().await.map_err(|e| JsError::new(&e))?; let thermal = ThermalErosion::new(&gpu); Ok(N0Gpu { gpu, thermal }) }
+        pub fn caps_json(&self) -> String { self.gpu.caps.to_json() }
+        /// Thermal erosion on the GPU. Takes and returns the whole height field (one upload, one readback). `last_gpu_ms` is -1 without timestamp queries.
+        pub async fn erode(&self, mut h: Vec<f32>, iterations: u32, talus: f32) -> Result<Vec<f32>, JsError> {
+            let t = self.thermal.run(&self.gpu, &mut h, iterations.min(2000), talus).await.map_err(|e| JsError::new(&e))?;
+            LAST_GPU_MS.with(|c| c.set(t.gpu_ms.unwrap_or(-1.0))); Ok(h)
+        }
+        pub fn last_gpu_ms(&self) -> f64 { LAST_GPU_MS.with(|c| c.get()) }
+    }
+    thread_local! { static LAST_GPU_MS: std::cell::Cell<f64> = const { std::cell::Cell::new(-1.0) }; }
+}
