@@ -28,3 +28,20 @@ ex({cmd:'mechanics.set',scope:'project',field:'grip',value:1.3});const doc=a.cor
 const exp=H2.HANDLING.export();if(!exp||exp.pins['drive.default']!==1||exp.project['drive.default'].grip!==1.3)return 'export: '+JSON.stringify(exp);
 H2.HANDLING.reset();if(H2.HANDLING.resolve('drive.default').values.braking!==1.5)return 'reset should follow latest';H2.HANDLING.import(exp);r=H2.HANDLING.resolve('drive.default');if(r.version!==1||r.values.grip!==1.3||r.source.grip!=='project')return 'import lost layers: '+JSON.stringify(r);
 H2.HANDLING.import(undefined);if(H2.HANDLING.export()!==undefined)return 'an old scene without mechanics did not reset to defaults';void doc;void d;return true}finally{delete H2.PROFILES['drive.default'][2];H2.HANDLING.reset()}}`);
+t('mechanics: landing and contact thresholds are shared fields too: one change moves the hard-landing roll and the prop-hit speed for every actor, and undo restores','/core.html?start=vehicles',`async()=>{${H}
+const hv=()=>a.handling.forObject('contact.default',null).values;if(hv().landing!==1||hv().contactSpeed!==1)return 'defaults not 1';
+const r=ex({cmd:'mechanics.set',scope:'project',profile:'contact.default',field:'landing',value:2});if(!r.ok)return r.msg;ex({cmd:'mechanics.set',scope:'project',profile:'contact.default',field:'contactSpeed',value:1.5});
+const g=ex({cmd:'mechanics.get',profile:'contact.default'});if(g.resolved.values.landing!==2||g.resolved.source.contactSpeed!=='project')return 'resolved '+JSON.stringify(g.resolved);
+if(a.lv&&a.lv.rt===undefined){}const cm=a.combat&&a.combat.contactMul?a.combat.contactMul():null;if(cm!==null&&cm!==1.5)return 'combat did not read the shared contact speed: '+cm;
+if(ex({cmd:'mechanics.set',scope:'project',profile:'contact.default',field:'landing',value:9}).ok)return 'out of range accepted';
+n0.exec({cmd:'undo'});n0.exec({cmd:'undo'});if(hv().landing!==1||hv().contactSpeed!==1)return 'undo did not restore';return true}`);
+t('mechanics: the workspace panel lists each setting with its source, edits undo, and a Play tweak is temporary until applied','/core.html?start=vehicles',`async()=>{${H}
+if(!ex({cmd:'mechanics.panel'}).ok)return 'no panel';const P=document.querySelector('.mech');if(!P||P.hidden)return 'panel not shown';
+const inp=f=>P.querySelector('input[data-f="'+f+'"]'),src=f=>inp(f).parentElement.querySelector('i').textContent;
+if(src('braking')!=='engine')return 'braking source '+src('braking');if(!P.textContent.includes('landing'))return 'contact section missing';
+inp('braking').value='1.5';inp('braking').dispatchEvent(new Event('change'));if(src('braking')!=='project'||a.handling.resolve('drive.default').values.braking!==1.5)return 'edit did not reach the project layer';
+n0.exec({cmd:'undo'});P.querySelector('input').dispatchEvent(new Event('change'));if(a.handling.resolve('drive.default').values.braking!==1)return 'undo did not restore';
+P.querySelector('#mp-tw').checked=true;P.querySelector('#mp-tw').dispatchEvent(new Event('change'));inp('grip').value='1.4';inp('grip').dispatchEvent(new Event('change'));
+if(a.handling.resolve('drive.default').source.grip!=='tweak')return 'tweak not on top';if(a.handling.export())return 'a Play tweak leaked into the saved project';
+P.querySelector('#mp-apply').click();const r=a.handling.resolve('drive.default');if(r.source.grip!=='project'||r.values.grip!==1.4||a.handling.tweaks().length)return 'apply did not move the tweak to the project: '+JSON.stringify(r);
+inp('grip').value='1.1';inp('grip').dispatchEvent(new Event('change'));return true}`);

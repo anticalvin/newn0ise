@@ -2,6 +2,7 @@
 // coyote time + jump buffering + variable jump height, lean into turns, and a data-driven combat state machine
 // (free / attack / hit / down / getup / dodge / dead). Everything runs on the fixed 60 Hz step; render() interpolates.
 import * as THREE from 'three';
+import { HANDLING } from './handling.js';
 import { CharacterMotion } from './charmotion.js';
 import { Character } from './character.js';
 import { clamp } from './util.js';
@@ -172,7 +173,7 @@ export class Actor {
     if (this.jumpBuf > 0 && this.coyote > 0 && free && this.depth < 1.0) { this.vel.y = this.cm.jumpSpeed(TUNE.jump); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.landT = 0; A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 3, 0.5); A.fx.play('jump', this.isPlayer ? 0.7 : 0.3, this.isPlayer ? null : this.pos); }
     if (this.onGround && this.vel.y <= 0) this.vel.y = -2; else this.vel.y -= (this.vel.y > 0 ? (this.jumpHeld ? TUNE.gUp : TUNE.gCut) : TUNE.gDown) * dt; this.vel.y = Math.max(this.vel.y, -34);
     const vyBefore = this.vel.y; A.phys.moveActor(this, dt);
-    if (this.onGround && !this.wasGround && vyBefore < -this.cm.P.roll.hardFall && mag > 0.3 && free) this.cm.tryRoll({ x: dirx, z: dirz });   // a hard landing while moving rolls out of it
+    if (this.onGround && !this.wasGround && vyBefore < -this.cm.P.roll.hardFall * HANDLING.forObject('contact.default', this.id).values.landing && mag > 0.3 && free) this.cm.tryRoll({ x: dirx, z: dirz });   // a hard landing while moving rolls out of it
     if (this.onGround && !this.wasGround && vyBefore < -3) { this.landT = clamp(-vyBefore / 14, 0.15, 1); if (vyBefore < -3.5) A.fx.play('land', Math.min(1, -vyBefore / 12) * (this.isPlayer ? 0.8 : 0.4), this.isPlayer ? null : this.pos); if (vyBefore < -6) { A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 5, 0.8); A.fx.play('thud', clamp(-vyBefore / 20, 0.2, 0.8)); if (this.isPlayer) A.rig.addTrauma(clamp(-vyBefore / 40, 0, 0.3)); } }
     this.landT *= Math.exp(-7 * dt);
     // ---- facing ----
