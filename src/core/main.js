@@ -8,6 +8,9 @@ import { createEditor } from './editor3d.js';
 import { createPost } from './post.js';
 import { createShooter } from './weapons.js';
 import { createAimView, SENS as AIM_SENS } from './aimview.js';
+// shared handling layers (app.handling) and the streamed route's car class (already in the bundle) are exposed for tests and the workspace
+import { HANDLING, PROFILES as HANDLING_PROFILES } from './handling.js';
+import { Car as StreamedCar } from '../../projects/templates/open-world/vehicle.js';
 import { DynEnts } from './dynents.js';
 import { createLevel, levelArena, sampleLevel } from './level.js';
 import * as THREE from 'three';
@@ -327,7 +330,7 @@ app.worldModes = createWorldModes(app);
 app.biomes = createBiomes(app);
 app.editor = createEditor(app);
 app.post = createPost(app);
-app.shooter = createShooter(app); app.aimv = createAimView(app); app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);
+app.shooter = createShooter(app); app.aimv = createAimView(app); app.handling = HANDLING; app.handlingProfiles = HANDLING_PROFILES;  app.StreamedCar = StreamedCar; app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);
 for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel, templates.ground]) app.engine.use(t);
 app.start = start;
 app.projects = createProjects(app);

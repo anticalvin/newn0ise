@@ -71,6 +71,7 @@ try{const en=await import('./core-smoke-engine.mjs');extra=extra.concat(en.tests
 try{const mo=await import('./core-smoke-modules.mjs');extra=extra.concat(mo.tests||[]);}catch(e){console.error('module tests failed to load:',e.message);}
 try{const vx=await import('./core-smoke-voxel.mjs');extra=extra.concat(vx.tests||[]);}catch(e){console.error('voxel tests failed to load:',e.message);}
 try{const mo2=await import('./core-smoke-motion.mjs');extra=extra.concat(mo2.tests||[]);}catch(e){console.error('motion tests failed to load:',e.message);}
+try{const me=await import('./core-smoke-mechanics.mjs');extra=extra.concat(me.tests||[]);}catch(e){console.error('mechanics tests failed to load:',e.message);}
 try{const am=await import('./core-smoke-aim.mjs');extra=extra.concat(am.tests||[]);}catch(e){console.error('aim tests failed to load:',e.message);}
 try{const ml=await import('./core-smoke-mmaloop.mjs');extra=extra.concat(ml.tests||[]);}catch(e){console.error('mma loop tests failed to load:',e.message);}
 try{const mm=await import('./core-smoke-mma.mjs');extra=extra.concat(mm.tests||[]);}catch(e){console.error('mma tests failed to load:',e.message);}
