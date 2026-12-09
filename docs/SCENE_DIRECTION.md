@@ -17,3 +17,7 @@ Tests: `node tools/core-smoke.mjs direction:` (4).
 - Handoff `apply` moves entities by position/yaw only, and the apply path is not covered by a test (pose/velocity are).
 - Takes are fed by `direction.take sample`; live capture from play input is not wired.
 - Headless only: no real controller or phone, no 60 FPS numbers on named hardware, no clips.
+
+## Agent authoring (PR 3/3)
+The UI and MCP call the same validated gateway (`n0.exec`), so there is no second agent-only path. The `direction:` test "agent authors..." runs: one undoable `direction.batch` builds a 15 s driveway-to-venue piece (three shots: wide, follow, arrive; cut points at 5 s and 11 s), a manual `direction.swap` of the car, `direction.handoff` at 10 s, a real drive from that pose, save, reopen, and export (451 camera keys at 30 fps).
+Gaps: the "fresh profile" reopen is an in-page load of the saved document, not a separate browser profile; the handoff drives the lab car rather than a streamed-route car; shots are not rendered to media here.
