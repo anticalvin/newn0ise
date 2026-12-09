@@ -233,7 +233,7 @@ export class Runtime {
     const first = e.actors[0]; this.note(e.id, 'outcome', o.id + ' (' + why + ')'); const leaving = [];
     for (const m of o.moves || []) { const a = e.actors.find(x => x.role === m.role), aid = this.actorId(e, a); this.reserved.delete(aid); this.host.release(aid); this.host.move(aid, { x: m.x, z: m.z }, null); if (m.despawn !== false && !a.ref) leaving.push({ id: aid, t: 0 }); }
     const speaker = this.actorId(e, e.actors.find(a => a.role === (o.line && o.line.role)) || first); if (o.line && o.line.text) this.host.say(speaker, o.line.text, { outcome: o.id });
-    this.leaving.push(...leaving); this.end(false); this.dialogue = null; this.host.emit('encounter.outcome', { encounter: e.id, outcome: o.id, label: o.label }); if (o.emit) this.host.emit(o.emit, { encounter: e.id, outcome: o.id });
+    this.leaving.push(...leaving); this.end(false); this.dialogue = null; this.host.emit('encounter.outcome', { encounter: e.id, outcome: o.id, label: o.label, place: { x: e.place.x, z: e.place.z }, actors: e.actors.map(a => this.actorId(e, a)) }); if (o.emit) this.host.emit(o.emit, { encounter: e.id, outcome: o.id });
     if (e.repeat.mode === 'once') this.sync(); return { ok: true, outcome: o.id, msg: o.label };
   }
   exec(c) {
