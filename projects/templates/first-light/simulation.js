@@ -1,3 +1,4 @@
+import {FIXED, FixedStepper} from '../../../src/core/engine/clock.js';
 // Pure, fixed-step gameplay kernel. No DOM, renderer, editor or scenario-specific branches.
 // Baseline collision backend is deliberately simple; replace via the documented backend contract.
 import {LOCO,targetSpeed,accelerate,jumpAndFall,turnToward} from '../../../src/core/locomotion.js';
@@ -8,7 +9,7 @@ export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export const FIXED=1/60;
+export {FIXED};
 export function seeded(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 export function ground(x,z){return z < -58 ? clamp(1.2+(z+58)*.19,-9,1.2):1.2;}
 export const VEHICLE_PROFILES={coupe:{name:'Vela 6',mass:1480,accel:8.5,top:32,brake:12,steer:.48,grip:1.05,width:1.86,length:4.42,color:'#728b92'},compact:{name:'Pico',mass:1110,accel:5.9,top:24,brake:10,steer:.56,grip:1,width:1.7,length:3.7,color:'#b49c76'},utility:{name:'Atlas',mass:2200,accel:4.6,top:23,brake:9,steer:.43,grip:.93,width:2.02,length:4.95,color:'#535d51'}};
@@ -37,11 +38,20 @@ const clone=structuredClone;
 export function createBounds(scene){const boxes=scene.boxes.filter(b=>b.solid).map(b=>({id:b.id,x:b.x,z:b.z,cy:b.y+b.h/2,hx:b.w/2,hy:b.h/2,hz:b.d/2}));for(const o of scene.interactions.filter(o=>o.kind==='door'||o.kind==='garage'))boxes.push({id:o.id,door:true,x:o.hinge[0]+o.width/2,z:o.hinge[1],cy:ground(o.x,o.z)+o.height/2,hx:o.width/2,hy:o.height/2,hz:.10,enabled:!o.state.open});return new BoundsBackend(boxes);}
 export class Session{
  constructor(scene,mission,backend=null,opt={}){this.doc=clone(scene);this.bus=new Events();this.mission=new Mission(mission,this.bus);this.backend=backend||createBounds(scene);this.encounterSet=opt.encounters||sharedSet();this.encounters=attachEncounters(this,this.encounterSet);this.access=opt.access||sharedAccess();this.living=opt.living||sharedLiving();const L=attachLiving(this,this.living);this.people=L.people;this.activities=L.activities;this.world=opt.world||sharedWorld();const X=attachWorld(this,this.world);this.garage=X.garage;this.handset=X.handset;this.station=X.radio;this.mixer=X.mixer;this.reset();}
- reset(){const d=this.doc;this.player={...d.spawn,y:ground(d.spawn.x,d.spawn.z),vx:0,vz:0,vy:0,speed:0,grounded:true,phase:0};this.vehicles=d.vehicles.map(v=>({...clone(v),speed:0,steer:0,damage:0,wheel:0,rpm:850,gear:1,occupied:false}));this.objects=Object.fromEntries(d.interactions.map(v=>[v.id,{...clone(v),state:clone(v.state||{})}]));this.props=(d.props||[]).map(p=>({...clone(p),vx:0,vz:0}));this.inventory=[];this.inVehicle=null;this.time=d.environment.time;this.rain=d.environment.rain||0;this.wet=0;this.elapsed=0;this.tick=0;this.acc=0;this.jumpPending=false;this.paused=false;this.radio=false;this.equipment='hands';this.mission.load(this.mission.def.initial);this.traffic=(d.traffic||[]).map((a,i)=>({...clone(a),cursor:a.cursor||0,progress:0,speed:0,damage:0,yaw:0,x:a.route[a.cursor||0][0],z:a.route[a.cursor||0][1]}));this.peds=(d.pedestrians||[]).map((a,i)=>({...clone(a),cursor:0,x:a.route[0][0],z:a.route[0][1],yaw:0,speed:0,phase:i*.7,wait:0}));this.syncDoors();this.encounters&&(this.encounters.worldReset(),this.encounters.resetProgress());this.people&&(this.people.reset(),this.activities.reset());if(this.garage){this.garage.reset();this.garage.claim('car.player',{name:'Vela 6'});this.handset.reset();this.station.reset();}this.bus.emit('session.reset');}
+ reset(){const d=this.doc;this.player={...d.spawn,y:ground(d.spawn.x,d.spawn.z),vx:0,vz:0,vy:0,speed:0,grounded:true,phase:0};this.vehicles=d.vehicles.map(v=>({...clone(v),speed:0,steer:0,damage:0,wheel:0,rpm:850,gear:1,occupied:false}));this.objects=Object.fromEntries(d.interactions.map(v=>[v.id,{...clone(v),state:clone(v.state||{})}]));this.props=(d.props||[]).map(p=>({...clone(p),vx:0,vz:0}));this.inventory=[];this.inVehicle=null;this.time=d.environment.time;this.rain=d.environment.rain||0;this.wet=0;this.elapsed=0;this.tick=0;this.clock?.reset();this.jumpPending=false;this.paused=false;this.radio=false;this.equipment='hands';this.mission.load(this.mission.def.initial);this.traffic=(d.traffic||[]).map((a,i)=>({...clone(a),cursor:a.cursor||0,progress:0,speed:0,damage:0,yaw:0,x:a.route[a.cursor||0][0],z:a.route[a.cursor||0][1]}));this.peds=(d.pedestrians||[]).map((a,i)=>({...clone(a),cursor:0,x:a.route[0][0],z:a.route[0][1],yaw:0,speed:0,phase:i*.7,wait:0}));this.syncDoors();this.encounters&&(this.encounters.worldReset(),this.encounters.resetProgress());this.people&&(this.people.reset(),this.activities.reset());if(this.garage){this.garage.reset();this.garage.claim('car.player',{name:'Vela 6'});this.handset.reset();this.station.reset();}this.bus.emit('session.reset');}
  syncDoors(){for(const b of this.backend.boxes||[])if(b.door)b.enabled=!this.objects[b.id]?.state.open;}
  current(){return this.inVehicle?this.vehicles.find(v=>v.id===this.inVehicle):this.player;}
  profile(v){return VEHICLE_PROFILES[v.profile];}
- advance(dt,input){if(this.paused)return;this.jumpPending||=!!input.jump;this.acc=Math.min(this.acc+clamp(dt,0,.1),.12);let i=0;while(this.acc>=FIXED&&i++<6){this.step(FIXED,{...input,jump:this.jumpPending});this.jumpPending=false;this.acc-=FIXED;}if(i>=6)this.acc=0;}
+ advance(dt,input){
+  if(this.paused)return;
+  this.jumpPending||=!!input.jump;
+  this.frameInput=input;
+  this.clock??=new FixedStepper(()=>{
+   this.step(FIXED,{...this.frameInput,jump:this.jumpPending});
+   this.jumpPending=false;
+  },{maxFrame:.1});
+  this.clock.advance(dt);
+ }
  step(dt,input){if(this.activities.capturing)input={...input,mx:0,mz:0,jump:false,run:false};this.tick++;this.elapsed+=dt;this.wet=damp(this.wet,this.rain, .09,dt);if(this.inVehicle)this.drive(dt,input);else this.walk(dt,input);this.updateTraffic(dt);this.updatePeds(dt);this.updateProps(dt);this.encounters.tick(dt);this.people.tick(dt);this.activities.tick(dt);this.handset.tick(dt);this.mixer.update(dt);const p=this.current();for(const zone of this.doc.zones||[]){const inside=distance(p,zone)<zone.radius;if(inside&&!zone.inside)this.bus.emit('zone.entered',{zone:zone.id});zone.inside=inside;}}
  // Walking uses the editor's locomotion (locomotion.js): constant acceleration, coyote time, jump buffer, variable jump height, auto-step, eased turning.
  // Solid things: the district's boxes, plus vehicles, traffic and pedestrians (kept out of by `pushOut`), so the character never stands inside any of them.

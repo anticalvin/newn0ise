@@ -1,3 +1,4 @@
+import { GameplayHud } from './gameplay-hud.js';
 // Fight HUD: player health, combo counter, floating enemy bars, lock-on reticle. Pure DOM, positioned from world space each frame.
 import * as THREE from 'three';
 
@@ -6,10 +7,99 @@ export class Hud {
     this.a = app; const el = document.createElement('div'); el.id = 'hud';
     el.innerHTML = '<div class="hp"><span>YOU</span><div class="bar"><i></i></div></div><div class="combo"><b></b><span>HIT</span></div><div class="lock"></div><div id="bars"></div>'; root.appendChild(el);
     this.hp = el.querySelector('.hp i'); this.hpBox = el.querySelector('.hp'); this.combo = el.querySelector('.combo'); this.lock = el.querySelector('.lock'); this.bars = el.querySelector('#bars'); this.pool = new Map(); this.v = new THREE.Vector3(); this.lastCombo = 0; this.shown = 0;
+    this.gameplay = new GameplayHud(root, { mount: false });
+    this.gameplay.element.classList.add('fl-core-hud');
+    const $ = selector => this.gameplay.element.querySelector(selector);
+    $('[data-bar="stamina"]').hidden = true;
+    $('[data-bar="wet"]').hidden = true;
+    this.statusBar = $('[data-bar="health"]');
+    this.statusFill = this.statusBar.querySelector('u');
+    this.map = $('.fl-map');
+    this.objective = $('[data-role="objective"]');
+    this.objective.previousElementSibling.hidden = true;
+    this.car = $('.fl-vehicle');
+    this.speed = $('[data-role="speed"]');
+    this.rpm = $('[data-role="rpm"]');
+    this.gear = $('[data-role="gear"]');
+    this.carName = $('[data-role="carname"]');
+    $('[data-role="radio"]').hidden = true;
+    this.mapAt = 0;
+    this.cityMap = null;
+    this.bound = false;
   }
+  configure(config) {
+    if (!this.bound && this.a.guns && this.a.aimv) {
+      this.gameplay.bind('ammo', this.a.guns.el);
+      this.gameplay.bind('reticle', document.getElementById('aimret'));
+      this.bound = true;
+    }
+    return this.gameplay.configure(config);
+  }
+
+  updateGameplay(dt) {
+    const A = this.a, P = A.player;
+    const city = A.terrain.preset === 'city';
+    const visible = A.mode === 'explore' && (city || A.name === 'Proving ground') && !A.ui.modalOpen();
+    if (!visible) { this.gameplay.hide(); return false; }
+    this.gameplay.show();
+    if (!this.bound) this.configure(this.gameplay.config);
+    const hp = Math.max(0, P.hp / P.maxHp);
+    this.statusBar.hidden = false;
+    this.statusBar.classList.toggle('low', hp < .3);
+    this.statusFill.style.width = (hp * 100) + '%';
+    this.objective.textContent = city ? 'Central district' : 'Proving ground';
+    this.car.hidden = !A.driving;
+    if (A.driving) {
+      this.speed.textContent = Math.round(Math.abs(A.driving.speed) * 3.6);
+      this.gear.textContent = A.driving.gear < 0 ? 'R' : 'G' + A.driving.gear;
+      this.rpm.style.width = Math.min(100, A.driving.rpm / 80) + '%';
+      this.carName.textContent = A.driving.profile;
+    }
+    this.mapAt -= dt;
+    if (this.mapAt <= 0) {
+      this.mapAt = .12;
+      this.drawMap();
+    }
+    return true;
+  }
+
+  drawMap() {
+    const A = this.a, P = A.player, cv = this.map, g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const scale = 4, x = wx => W / 2 + wx * scale, y = wz => H / 2 + wz * scale;
+    if (!this.cityMap || this.cityMap.records !== A.entities.recs || this.cityMap.revision !== A.entities.rev) {
+      const records = [...A.entities.recs.values()].filter(rec => ['district.road', 'district.junction', 'district.building', 'district.slab'].includes(rec.prefab));
+      this.cityMap = { records: A.entities.recs, revision: A.entities.rev, draw: records };
+    }
+    g.fillStyle = '#1c1a45';
+    g.fillRect(0, 0, W, H);
+    for (const r of this.cityMap.draw) {
+      const [px, , pz] = r.transform.position;
+      const road = r.prefab === 'district.road', junction = r.prefab === 'district.junction';
+      const size = road ? [r.parameters.length, 12.8] : junction ? [r.parameters.size, r.parameters.size] : [r.parameters.size[0], r.parameters.size[2]];
+      g.save();
+      g.translate(x(px), y(pz));
+      g.rotate(-r.transform.rotation[1]);
+      g.fillStyle = road || junction ? '#5c5791' : r.prefab === 'district.slab' ? '#3a396b' : '#363668';
+      g.fillRect(-size[0] * scale / 2, -size[1] * scale / 2, size[0] * scale, size[1] * scale);
+      g.restore();
+    }
+    for (const car of A.lv.rt?.cars || []) {
+      g.fillStyle = '#ff86b6';
+      g.fillRect(x(car.pos.x) - 3, y(car.pos.z) - 3, 7, 7);
+    }
+    g.save();
+    g.translate(x(P.pos.x), y(P.pos.z));
+    g.rotate(-P.yaw);
+    g.beginPath(); g.moveTo(0, 12); g.lineTo(-7, -7); g.lineTo(7, -7); g.closePath();
+    g.fillStyle = '#60ead7';
+    g.fill();
+    g.restore();
+  }
+
   update(dt) {
     const A = this.a, P = A.player, C = A.combat, cam = A.camera;
-    if (P) { const r = Math.max(0, P.hp / P.maxHp); this.hp.style.transform = `scaleX(${r})`; this.hpBox.classList.toggle('low', r < 0.3); this.hpBox.style.opacity = A.mode === 'explore' ? 1 : 0; }
+    const shared = this.updateGameplay(dt);
+    if (P) { const r = Math.max(0, P.hp / P.maxHp); this.hp.style.transform = `scaleX(${r})`; this.hpBox.classList.toggle('low', r < 0.3); this.hpBox.style.opacity = A.mode === 'explore' && !shared ? 1 : 0; }
     const n = C.combo.n; if (n !== this.lastCombo) { this.combo.firstChild.textContent = n; this.combo.classList.toggle('on', n >= 2); if (n >= 2) { this.combo.classList.remove('pop'); void this.combo.offsetWidth; this.combo.classList.add('pop'); } this.lastCombo = n; } if (C.combo.t <= 0) this.combo.classList.remove('on');
     const seen = new Set();
     for (const e of C.enemies()) {

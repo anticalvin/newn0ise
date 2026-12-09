@@ -22,7 +22,7 @@ function seedThumb(p) {
 }
 
 const EXAMPLES = [['coast', 'COAST_001', 'island', 'A sculptable island with sea, palms and a pier.'], ['world', 'South Africa', 'world', 'Real streets and buildings from OpenStreetMap, from Cape Town outward.'], ['first-light', 'First Light', 'city', 'A playable coastal district with vehicles, interiors and a mission. You play as your Character.'], ['horde', 'HORDE', 'target', 'Round-based zombie survival in first or third person. Reload, buy, board the windows, last as long as you can.'], ['horde-tps', 'Horde: third person', 'target', 'A short over-the-shoulder variant: survive three rounds with cover and a shoulder camera.'], ['photowalk', 'Photo walk', 'camera', 'Walk the coast with a camera, pick a lens and shoot your list.'],
-  ['starter', 'Starter island', 'game', 'Platforms, crates and a gold goal. Ready to play.'], ['sandbox', 'Physics sandbox', 'cube', 'A wall of crates and boulders to knock about.'], ['proving', 'Proving ground', 'game', 'Ramps, steps, a gap and a slalom to test movement.'],
+  ['starter', 'Starter island', 'game', 'Platforms, crates and a gold goal. Ready to play.'], ['sandbox', 'Physics sandbox', 'cube', 'A wall of crates and boulders to knock about.'], ['proving', 'Proving ground', 'game', 'Stairs, a moving platform, a drivable car and physical props.'],
   ['range', 'Shooting range', 'target', 'First-person target practice with two weapons.'], ['arena', 'Drone arena', 'drone', 'Survive three waves of flying drones.'], ['coins', 'Coin run', 'coin', 'Platform across floating blocks and plant the flag.']];
 const BIOMES = [['city', 'City', 'city', 'Streets, towers, cars'], ['island', 'Island', 'island', 'Beach, palms, pier'], ['desert', 'Desert', 'desert', 'Dunes and mesas'], ['highlands', 'Highlands', 'highlands', 'Hills and peaks']];
 const LABS = [['lab', 'Combat lab', 'game', 'A flat arena with the Tune panel for movement, camera and combat feel.'], ['vehicles', 'Vehicle lab', 'car', 'Drive, crash and tune cars live.'], ['physics', 'Physics yard', 'cube', 'Every catalog model dropped as a real rigid body.']];
@@ -346,6 +346,7 @@ export function mountXmb(n0) {
   // keyboard. A sheet that closes itself on Escape (earlier listeners run first) must not also open the pause overlay: remember who was modal when the key arrived.
   { const ca = ui.closeAll && ui.closeAll.bind(ui); if (ca) ui.closeAll = function () { const was = ui.modalOpen(); const r = ca(); if (was) S.closedAt = performance.now(); return r; }; }
   addEventListener('keydown', e => {
+    if (a.geo?.active && a.geo.prompting) return;
     const typing = e.target.matches && e.target.matches('input,textarea,select,[contenteditable]');
     if (S.layer === 'boot') { endBoot(); e.preventDefault(); return; }
     if (!S.open) {

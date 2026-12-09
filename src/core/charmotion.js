@@ -1,9 +1,10 @@
+import { startPhysicalFall } from './soma/fall.js';
 // Character Motion service: ONE traversal and contact service for the player and every NPC (actor.js owns one per actor).
 //   motion.js (NaturalMotion) is the balance layer: it makes torso, arms and knees answer to acceleration and hits. This file decides what is POSSIBLE and corrects contacts:
 //     - mantle: probes the ledge (wall in reach, top height, walkable top, headroom, landing clearance, overhang) and rejects with a reason; plays a low vault or a higher climb with hand placement
 //     - roll: follows the ground (the controller keeps the feet on it), respects collision, eases back into locomotion with its velocity kept (no snap)
 //     - jump: caps take-off speed under a low ceiling; landing compression already comes from actor.landT (fall speed, slope) and NaturalMotion
-//     - contact reactions (props slower than combat.js's damaging 6.2 m/s, and vehicles; faster props are combat.js's: one owner per contact): a moving prop or vehicle that reaches an actor gives a bounded, directional stagger; one continuous contact fires once; arms loosen then recover (`loose`)
+//     - contact reactions (props slower than combat.js's damaging 6.2 m/s,; faster props are combat.js's: one owner per contact): a moving prop or vehicle that reaches an actor gives a bounded, directional stagger; one continuous contact fires once; arms loosen then recover (`loose`)
 //   Seeded: every actor gets small repeatable variations (timing, impulse) from `seed`, so replaying the same inputs gives the same motion.
 //   Unsupported rigs: the service only moves the actor (position, state) and exposes `pose()`; a rig that cannot use it ignores it, and keyframe animation plays alone.
 // Profiles (MOTION) are plain JSON; `new CharacterMotion(actor, {profile:{...}})` overrides any field (docs/VIEW_AIM.md, docs/MOTION_SERVICE.md).
@@ -79,11 +80,10 @@ export class CharacterMotion {
     const a = this.a, J = this.P.jump, c = this.cast({ x: a.pos.x, y: a.pos.y + 1.7, z: a.pos.z }, { x: 0, y: 1, z: 0 }, 2.6); if (!c) return base;
     const room = Math.max(0, c.t - J.ceilingMargin); return room >= base * base / (2 * J.gravity) ? base : Math.sqrt(2 * J.gravity * room);
   }
-  // props and vehicles that can touch an actor
+  // low-speed prop reactions for the controller
   sources() {
     const A = this.a.app, out = [];
     for (const b of (A.boulders && A.boulders.items) || []) if ((b.cp || b.p) && b.v && !b.held) out.push({ id: b, p: b.cp || b.p, v: b.v, r: Math.min(b.r || 0.4, 1.4), mass: b.mass || 1, kind: 'prop' });
-    for (const c of (A.lv && A.lv.rt && A.lv.rt.cars) || []) if (c.pos && c.vel && c !== A.driving) out.push({ id: c, p: c.pos, v: c.vel, r: 1.5, mass: 12, kind: 'vehicle' });
     return out;
   }
   checkContacts(dt) {
@@ -103,6 +103,28 @@ export class CharacterMotion {
       const nm = a.character && a.character.motion; if (nm && nm.push) nm.push(dirx * Math.cos(a.yaw) - dirz * Math.sin(a.yaw), dirx * Math.sin(a.yaw) + dirz * Math.cos(a.yaw), imp * 1.4);   // balance layer: tips and recovers
       this.last.react = { source: s.kind, impulse: imp, closing, dir: [dirx, dirz] }; this.emit('react', { source: s.kind, impulse: +imp.toFixed(2) });
     }
+  }
+  contactVehicle(car, impulse, direction) {
+    const a = this.a;
+    if (!a.alive || a.frozen || this.reactCool > 0 || !['free', 'hit', 'attack'].includes(a.state)) return false;
+    const h = Math.hypot(direction.x, direction.z);
+    const strength = impulse * h / (70 * a.scale ** 3);
+    if (h < .2 || strength < 1.6) return false;
+    const x = direction.x / h, z = direction.z / h;
+    const speed = clamp(strength * .55, 1.2, 8);
+    this.reactCool = .65;
+    this.loose = 1;
+    if (strength > 5) { if (!startPhysicalFall(a, { x, z }, speed)) a.startDown({ x, z }, speed, false); }
+    else {
+      a.stun(.32);
+      a.vel.x += x * speed;
+      a.vel.z += z * speed;
+    }
+    a.freeze = 0;
+    a.character.push(x * Math.cos(a.yaw) - z * Math.sin(a.yaw), x * Math.sin(a.yaw) + z * Math.cos(a.yaw), Math.min(1.5, speed * .28), 'chest');
+    this.last.react = { source: 'vehicle', impulse: speed, closing: strength, dir: [x, z] };
+    this.emit('react', { source: 'vehicle', impulse: +speed.toFixed(2), vehicle: car.id });
+    return true;
   }
   // fixed step; true when the service owns the actor's motion this step (mantle)
   step(dt) {

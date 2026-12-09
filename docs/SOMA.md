@@ -20,3 +20,7 @@ It is a prototype that is **not wired into Core's character, camera or any scene
 
 ## Next
 Fix stance-leg stiffness during a step (hip and knee torque limits, knee limit softness), a lateral hip strategy, then a bigger test: sustained walking driven by the capture point, slopes, a kerb trip, a shove from a character.
+
+## Gameplay integration
+
+Core's authored-scene runtime now uses the physical rig for hard vehicle impacts on nearby actors. Gameplay enables the optional shoulder and elbow joints, matches the actor's pose briefly, then lets the rig fall in the active scene's Rapier world. Recovery samples the ground and chooses a front or back get-up from the landing orientation. The original standing balance tests continue to run against the prototype defaults. Continuous upright physical locomotion and contact-aware bracing remain future work.

@@ -6,5 +6,5 @@ export default defineModule({
   setup: (engine, app) => createHordeHost(app),
   start: (host, route) => host.start(route),
   exec: (host, c) => host.exec(c),
-  frame: { phase: 'pre', run: (host, dt) => { host.update(dt); return true; } },
+  presentation: { context: 'horde', phase: 'pre', update: (host, dt) => host.update(dt), render: host => host.render() },
 });

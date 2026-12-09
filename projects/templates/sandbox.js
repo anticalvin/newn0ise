@@ -40,5 +40,5 @@ export default defineModule({
   start: host => host.start(),
   exec: (host, c, core) => host.exec(c, core),
   commands: { 'sandbox.place': '{x,y,z,color?} put a block; undoable', 'sandbox.remove': '{x,y,z} take a block; undoable', 'sandbox.state': 'block count' },
-  frame: { phase: 'pre', run: (host, dt) => { host.update(dt); return true; } },
+  presentation: { context: 'sandbox-builder', phase: 'pre', update: (host, dt) => host.update(dt), render: host => host.render() },
 });

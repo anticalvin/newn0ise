@@ -1,3 +1,5 @@
+import { FixedStepper } from '../../../src/core/engine/clock.js';
+import { Impacts } from '../../../src/core/impacts.js';
 // Voxel world template (M2 slice): a rolling, diggable, buildable terrain with a rover you can drive into the tunnels you cut.
 // Tap the left half to dig, the right half to build, T cuts a tunnel ahead of the rover, WASD drives. Every edit is a command (voxel.dig / voxel.add / voxel.tunnel / voxel.paint)
 // and undoes through Core's one history stack.
@@ -15,14 +17,15 @@ const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 export function buildVoxel(ctx, opts = {}) {
   const { THREE, scene, camera, app } = ctx; scene.background = new THREE.Color(0xdfe3e6); scene.fog = new THREE.Fog(0xdfe3e6, 90, 700);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.5)); const sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(30, 50, 20); scene.add(sun);
-  const G = { ready: false, error: null, terrain: null, rover: null, car: null, body: null, world: null, R: null, props: null, acc: 0, yaw: 0, steps: 0, edits: 0, shim: null };
+  const G = { ready: false, error: null, terrain: null, rover: null, car: null, body: null, world: null, R: null, props: null, yaw: 0, steps: 0, edits: 0, shim: null };
   const ray = new THREE.Raycaster(), tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), imp = new THREE.Vector3();
   loadRapier().then(R => {
     try {
       G.R = R; G.world = new R.World({ x: 0, y: -9.81, z: 0 }); G.world.timestep = 1 / 60;
       // Car expects Core's Phys (hooks around the world step, an event queue for crashes). This is the small part of it the car uses, over our own world.
       const P = G.shim = { R, world: G.world, pre: [], post: [], afterStep: [], eq: new R.EventQueue(true), sub: 0, ready: true,
-        step() { const subs = P.pre.length ? 2 : 1, h = 1 / 60 / subs; for (let i = 0; i < subs; i++) { P.sub = i; P.pre.forEach(f => f(h)); G.world.timestep = h; G.world.step(P.eq); P.afterStep.forEach(f => f(h)); P.post.forEach(f => f(h)); } P.sub = 0; } };
+        step() { const subs = P.pre.length ? 2 : 1, h = 1 / 60 / subs; for (let i = 0; i < subs; i++) { P.sub = i; P.pre.forEach(f => f(h)); G.world.timestep = h; G.world.step(P.eq); P.impacts.collect(h); P.afterStep.forEach(f => f(h)); P.post.forEach(f => f(h)); } P.sub = 0; P.impacts.dispatch(1 / 60); } };
+      P.impacts = new Impacts(P);
       const A = Object.assign(Object.create(app), { phys: P, scene, combat: { actors: [], t: 0 }, weather: null, lightpool: null, rig: { addTrauma() {} }, vcrash: null, fx: null, events: null, driving: null });
       G.terrain = new VoxelTerrain({ scene, R, physics: G.world, seed: opts.seed ?? 7, amp: opts.amp ?? 3 });
       const sx = opts.at?.[0] ?? 0, sz = opts.at?.[1] ?? -18; G.terrain.focus = [Math.floor(sx / G.terrain.cs), 0, Math.floor(sz / G.terrain.cs)];
@@ -54,6 +57,7 @@ export function buildVoxel(ctx, opts = {}) {
     const v = G.body.linvel(), sp = Math.hypot(v.x, v.y, v.z); if (sp < 5) return; const p = G.body.translation(), d = tmp.set(v.x, 0, v.z).normalize();
     imp.set(p.x, p.y, p.z).addScaledVector(d, G.car.p.L * 0.5); const it = G.props.near(imp, 0.4); if (it) smash(it, imp.clone(), d.clone(), Math.min(18, sp * 0.8));
   };
+  const clock = new FixedStepper(() => { G.shim.step(); G.steps++; autoSmash(); }, { maxSteps: 4 });
   const step = (dt, inp) => {
     if (!G.ready) return; const t = G.terrain, car = G.car, p = G.body.translation();
     if (inp) {
@@ -64,8 +68,8 @@ export function buildVoxel(ctx, opts = {}) {
         if (ph && (!hit || ph.dist < hit.t)) smash(ph.it, ph.point, ray.ray.direction.clone(), 9);
         else if (hit) place(inp.tap.x > 0 ? OPS.add : OPS.dig, SHAPES.sphere, { a: hit.point.toArray(), r: inp.tap.x > 0 ? 1.4 : 1.8, k: 0.5, mat: 1 }); }
     } else drive(null);
-    G.acc += dt; let n = 0; while (G.acc >= 1 / 60 && n++ < 4) { G.shim.step(); G.acc -= 1 / 60; G.steps++; autoSmash(); } if (G.acc > 0.1) G.acc = 0;
-    car.render(G.acc * 60, dt); G.props.update(dt);
+    const { alpha } = clock.advance(dt);
+    car.render(alpha, dt); G.props.update(dt);
     const q = G.body.translation(); if (q.y < -40) car.reset(q.x, (t.heightAt(q.x, q.z) ?? 0) + 2, q.z, G.yaw);
     t.update(car.mesh.position);
     const v = G.body.linvel(), sp = Math.hypot(v.x, v.z); carFwd(); G.yaw = Math.atan2(fwd.x, fwd.z); const cd = 7.5 + Math.min(4, sp * 0.22); camera.position.lerp(tmp.set(q.x - fwd.x * cd, q.y + 3.2, q.z - fwd.z * cd), Math.min(1, dt * 4)); camera.lookAt(q.x, q.y + 0.9, q.z);
@@ -76,7 +80,7 @@ export function buildVoxel(ctx, opts = {}) {
     stepN(n, input) { if (input) { const c = G.car.input; c.thr = input.thr ?? 0; c.str = input.str ?? 0; c.hb = input.hb ?? 0; } for (let i = 0; i < n; i++) { G.shim.step(); G.steps++; autoSmash(); if (i % 4 === 0) G.props.update(4 / 60); if (i % 20 === 19) { G.terrain.update(G.body.translation(), 64, true); } } G.car.render(1, 1 / 60); G.terrain.update(G.car.mesh.position, 64); },
     place, smash, tunnel, flush: () => G.terrain && G.terrain.flush(),
     hud: () => !G.ready ? (G.error || 'Starting voxel world…') : G.terrain.group.children.length + ' chunks · ' + G.terrain.v.edited_count() + ' edited · ' + Math.round(Math.hypot(G.body.linvel().x, G.body.linvel().z) * 3.6) + ' km/h · tap left dig · right build · T tunnel · B smash · WASD drive · space brake',
-    dispose() { if (G.props) G.props.dispose(); if (G.terrain) G.terrain.dispose(); if (G.car) { try { G.car.mesh.parent && G.car.mesh.parent.remove(G.car.mesh); } catch (_) { /* ignore */ } } if (G.world) { try { G.world.free(); } catch (_) { /* ignore */ } } },
+    dispose() { if (G.props) G.props.dispose(); if (G.terrain) G.terrain.dispose(); if (G.car) G.car.dispose(); if (G.shim) G.shim.eq.free(); if (G.world) { try { G.world.free(); } catch (_) { /* ignore */ } } },
   });
   return G;
 }
@@ -113,5 +117,5 @@ export default defineModule({
   commands: { 'voxel.dig': '{at:[x,y,z], r?, to?:[x,y,z], k?} carve with a sphere or (with "to") a capsule; undoable', 'voxel.add': '{at, r?, to?, k?, mat?} add ground; undoable', 'voxel.paint': '{at, r?, mat} change material only; undoable',
     'voxel.tunnel': '{from:[x,y,z], to:[x,y,z], r?, flat?} dig a tunnel (wide flat floor so wheels stay on it; flat:false for a round tube); undoable', 'voxel.state': 'chunks, edited chunks, meshes, colliders and the rover', 'voxel.save': 'sparse edits as base64 (deltas against the base terrain)', 'voxel.load': '{data} restore a save',
     'voxel.step': '{n, thr?, str?, hb?} advance physics n fixed steps with the car inputs held', 'voxel.rover': '{at?, yaw?, vel?} put the car somewhere or read it', 'fracture.spawn': '{at:[x,y|null,z], size?:[w,h,d], kind?, yaw?, count?} place a breakable prop', 'fracture.hit': '{id|at, dir?, power?} Voronoi-break a prop into pooled debris; undoable', 'fracture.state': 'props, broken, live debris, sleeping, despawned, pool', 'voxel.flush': 'mesh every pending chunk now', 'voxel.height': '{x, z} ground height' },
-  frame: { phase: 'pre', run: (host, dt) => { host.update(dt); return true; } },
+  presentation: { context: 'voxel', phase: 'pre', update: (host, dt) => host.update(dt), render: host => host.render() },
 });

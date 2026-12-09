@@ -1,3 +1,4 @@
+import { clearPhysicalFall, renderPhysicalFall, tickPhysicalFall } from './soma/fall.js';
 // Actor: one body for the player and every fighter. Movement uses constant-acceleration toward a target velocity (not exponential lerps),
 // coyote time + jump buffering + variable jump height, lean into turns, and a data-driven combat state machine
 // (free / attack / hit / down / getup / dodge / dead). Everything runs on the fixed 60 Hz step; render() interpolates.
@@ -111,14 +112,14 @@ export class Actor {
   cancelAttack() { this.atk = null; this.queued = null; this.state = 'free'; }
   startDown(dir, kb, ko) {
     dir = safeDir(dir, this.yaw); if (!fin(kb)) kb = 3;
-    this.state = ko ? 'dead' : 'down'; this.stateT = 0; this.downDur = 1.05; this.deadT = 0; this.blocking = false;
+    this.state = ko ? 'dead' : 'down'; this.stateT = 0; this.downDur = 1.05; this.recoveryPose = null; this.deadT = 0; this.blocking = false;
     this.vel.x = dir.x * kb; this.vel.z = dir.z * kb; this.vel.y = 3.2; this.onGround = false; this.yaw = Math.atan2(-dir.x, -dir.z);
     this.app.fx.play(ko ? 'ko' : 'thud', 0.9); this.app.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 7, 1.1, [0.78, 0.66, 0.5], 2.2);
     if (ko) { this.app.combat.onKO(this); this.app.slowmo(0.28, 0.45); }
   }
   checkDeath(dir) { if (this.hp <= 0 && this.alive && !this.dummy) { this.hp = 0; this.startDown(dir || { x: 0, z: 1 }, 5, true); } }
   heal(v) { this.hp = Math.min(this.maxHp, this.hp + v); }
-  respawn(x, z, yaw = 0, y) { this.hp = this.maxHp; this.state = 'free'; this.stateT = 0; this.pos.set(x, y ?? this.app.terrain.hAt(x, z), z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = this.prevYaw = yaw; this.inv = 1.2; this.act = null; this.cm && this.cm.reset(); this.app.phys.teleport(this); this.flash = 0; }
+  respawn(x, z, yaw = 0, y) { clearPhysicalFall(this); this.hp = this.maxHp; this.state = 'free'; this.stateT = 0; this.pos.set(x, y ?? this.app.terrain.hAt(x, z), z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = this.prevYaw = yaw; this.inv = 1.2; this.act = null; this.cm && this.cm.reset(); this.app.phys.teleport(this); this.flash = 0; }
 
   // a non-finite position, velocity or yaw (a bad physics result, a zero-length direction) is repaired instead of being carried into the render pose
   repair() { const ok = fin(this.prev.x + this.prev.y + this.prev.z); if (ok) this.pos.copy(this.prev); else this.pos.set(this.app.spawn ? this.app.spawn[0] : 0, 0, this.app.spawn ? this.app.spawn[1] : 0); this.vel.set(0, 0, 0); if (!fin(this.yaw)) this.yaw = fin(this.prevYaw) ? this.prevYaw : 0; this.character.reset(); this.app.phys.teleport && this.app.phys.teleport(this); console.warn('actor ' + this.name + ': non-finite state repaired'); }
@@ -127,6 +128,7 @@ export class Actor {
     if (!(fin(this.pos.x + this.pos.y + this.pos.z) && fin(this.vel.x + this.vel.y + this.vel.z) && fin(this.yaw))) this.repair();
     this.prev.copy(this.pos); this.prevYaw = this.yaw; const A = this.app, T = A.terrain;
     this.inv = Math.max(0, this.inv - dt); this.flinchT = Math.max(0, this.flinchT - dt); this.hurtT = Math.max(0, this.hurtT - dt); this.combatT = Math.max(0, this.combatT - dt);
+    if (this.fall) { tickPhysicalFall(this, dt); return; }
     this.queuedT -= dt; if (this.queuedT <= 0) this.queued = null;
     if (this.freeze > 0) { this.freeze -= dt; return; }
     this.stateT += dt; this.blockT += this.blocking ? dt : 0; if (this.state !== 'attack') this.comboT += dt; if (this.comboT > 1.4) this.comboN = 0;
@@ -198,6 +200,7 @@ export class Actor {
   // ----- render (variable rate) -----
   render(alpha, dt) {
     this.rpos.lerpVectors(this.prev, this.pos, alpha); let dy = wrap(this.yaw - this.prevYaw); this.ryaw = this.prevYaw + dy * alpha;
+    if (this.fall) { renderPhysicalFall(this); return; }
     // look-at: glance at the nearest other person in view (re-picked a few times a second, not every frame)
     if ((this.lookT = (this.lookT || 0) - dt) <= 0) { this.lookT = 0.25 + RND() * 0.2; let best = null, bd = 9; const tg = this.target && this.target.alive ? this.target : null;
       for (const t of tg ? [tg] : this.app.combat.actors) { if (t === this || !t.alive) continue; const dx = t.pos.x - this.pos.x, dz = t.pos.z - this.pos.z, d = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - this.yaw); if (d < bd && Math.abs(a) < 1.9) { bd = d; best = a; } }
@@ -215,7 +218,7 @@ export class Actor {
       case 'attack': act = this.atk.anim; t = this.atkT; break;
       case 'hit': act = this.hitAnim; t = this.stateT; break;
       case 'down': case 'dead': act = 'down'; t = this.stateT; hold = true; break;
-      case 'getup': act = 'getup'; t = this.stateT; break;
+      case 'getup': act = this.recoveryPose || 'getup'; t = this.stateT; break;
       case 'dodge': act = 'dodge'; t = this.stateT; break;
       default: if (this.flinchT > 0) { act = 'blockHit'; t = 0.2 - this.flinchT; } else if (this.flinchT <= 0 && this.armorFlinch) act = null;
     }
@@ -223,7 +226,7 @@ export class Actor {
     if (this.poseOverride) { act = this.poseOverride.act; t = this.poseOverride.t; hold = !!this.poseOverride.hold; }
     this.root.position.copy(this.rpos); this.root.position.y -= clamp(this.depth - 0.45, 0, 0.5) * 0.12 * this.scale; this.root.rotation.y = this.ryaw;
     const adt = this.freeze > 0 ? dt * 0.03 : dt;
-    c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, aim: this.aim && this.state === 'free' });
+    c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : null });
     this.applyMotionPose(c, dt);
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 5); c.setFlash(this.flash); }
   }
@@ -235,5 +238,12 @@ export class Actor {
       if (l > 0.001) { up.rotation.x += (0.12 + P.sway * 0.18 - up.rotation.x) * l; if (lo) lo.rotation.x += (0.2 + P.sway * 0.1 - lo.rotation.x) * l * 0.8; up.rotation.z += (arm === c.armR ? -0.25 : 0.25) * l; }
       if (P.arms > 0.001) { up.rotation.x += (-2.6 - up.rotation.x) * P.arms; if (lo) lo.rotation.x += (-0.35 - lo.rotation.x) * P.arms; } }
   }
-  dispose() { this.app.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.app.phys.removeActor(this); }
+  clearFall() {
+    if (!this.fall) return;
+    clearPhysicalFall(this);
+    this.state = 'free';
+    this.vel.set(0, 0, 0);
+    this.app.phys.teleport(this);
+  }
+  dispose() { clearPhysicalFall(this); this.app.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.app.phys.removeActor(this); }
 }

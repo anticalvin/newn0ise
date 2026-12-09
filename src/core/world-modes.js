@@ -34,13 +34,28 @@ export function createWorldModes(app) {
 
   // ---- proving ground: an open yard for movement, with ramps, steps, walls, a gap and a slalom ----
   function proving() {
-    fresh('Proving ground', 'Test movement: ramps, steps, a gap and a slalom.');
+    fresh('Proving ground', 'Try the moving platform, stairs, street props and drivable car.');
     for (let i = 0; i < 8; i++) box(-12 + i * .8, 6, 4, .25 * (i + 1), .8, '#b8afa0', { rotY: 0 });                 // staircase
     box(0, 8, 4, .2, 8, '#a89f91', { rotX: -.28, dy: .5 }); box(6, 8, 4, .2, 8, '#a89f91', { rotX: -.46, dy: .8 });  // two ramps
     box(14, 8, 5, 1.4, 5, '#c9c1b3'); box(14, 17, 5, 1.4, 5, '#c9c1b3');                                          // a gap to jump
     for (let i = 0; i < 7; i++) box(-8 + i * 2.6, -8 + (i % 2 ? 1.2 : -1.2), .6, 1.6, .6, '#e3b341', { prefab: 'prim.cylinder' }); // slalom
     box(-14, -4, 14, 2.4, .6, '#8a8a84'); box(-14, -10, 14, 1.2, .6, '#8a8a84'); box(-20, -7, .6, 2.4, 6, '#8a8a84');   // walls to climb or vault
-    for (const [x, z] of [[8, -6], [9, -7.4], [10, -6]]) box(x, z, 1, 1, 1, '#8a6d4b');
+    const place = (prefab, x, z, yaw, parameters, extra = {}) => run({
+      cmd: 'entity.create', prefab, position: [x, ground(x, z), z], rotation: [0, yaw, 0], parameters, ...extra,
+    });
+    for (const [kind, x, z] of [['bin', 6, -6], ['crate', 8, -7.4], ['bench', 10, -6]]) {
+      place('district.street-prop', x, z, 0, { kind }, { components: { collider: { type: 'dynamic', material: kind === 'bin' ? 'plastic' : 'wood' } } });
+    }
+    place('build.platform', 2, -13, 0, { size: [4, .3, 3], travel: [6, 1.5, 0], period: 8 });
+    place('build.breakable', 9, 13, 0, { size: [1.6, 1.4, .2], kind: 'glass', pieces: 12 });
+    place('vehicle.car', 5, -3.5, Math.PI, { model: 'compact', color: '#4c9599' });
+    place('actor.brawler', 14, 5, 0, {});
+    place('actor.dummy', -10, 3, 0, {});
+    place('district.building', -19, 13, 0, { kind: 'shop', size: [10, 6.6, 12], enterable: true });
+    place('interact.door', -19, 18.85, 0, { width: 1.4, height: 2.3 });
+    place('pickup.weapon', 1, -2, 0, { def: 'pistol' });
+    if (app.mode !== 'explore') app.setMode('explore');
+
   }
 
   // ---- importing a .n0world file: the shared schema validates and repairs it, Core places what it can and reports what it cannot ----

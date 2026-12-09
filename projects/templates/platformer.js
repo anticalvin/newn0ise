@@ -31,5 +31,5 @@ export default defineModule({
   start: host => host.start(),
   exec: (host, c, core) => host.exec(c, core),
   commands: { 'platformer.state': 'position, coins and time of the running platformer' },
-  frame: { phase: 'pre', run: (host, dt) => { host.update(dt); return true; } },
+  presentation: { context: 'platformer', phase: 'pre', update: (host, dt) => host.update(dt), render: host => host.render() },
 });

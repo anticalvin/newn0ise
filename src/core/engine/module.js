@@ -13,6 +13,7 @@
 //     setup(engine, app) -> host                    build the host once. host.active (getter) says if it is running
 //     start(host, route, opts)                      begin a route
 //     frame:      { phase: 'pre' | 'input', run(host, dt, ctx) -> bool }   take over the frame while active; true means "handled, skip the editor frame"
+//     presentation: { context, phase, update(host,dt,ctx), render(host,ctx) }   registered scene presentation
 //     tick(host, dt)                                runs every editor frame (not owned frames): for always-on layers
 //     exec(host, cmd, core)                         handle a command
 //   })
