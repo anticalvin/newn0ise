@@ -283,6 +283,21 @@ export function mountWorkspace(n0) {
 
   // ---- inspector ----
   function entities() { try { return a.core.exec({ cmd: 'entity.list' }).entities || []; } catch (e) { return []; } }
+  // shared assets (made in 3D): the link state of the selected entity's asset, and the sources this browser has. Both read asynchronously, then redraw once.
+  const linkCache = new Map(); let sourcesCache = null, sourcesAsked = false;
+  const linkState = assetId => { const c = linkCache.get(assetId); if (!c || Date.now() - c.at > 2500) { if (!c || !c.busy) { linkCache.set(assetId, { ...(c || {}), busy: true, at: c ? c.at : 0 }); a.assetlink.status(assetId).then(r => { linkCache.set(assetId, { r, at: Date.now() }); if (!details.contains(document.activeElement)) renderDetails(); }); } } return c && c.r; };
+  function linkSection(rec) {
+    const id = rec.parameters && rec.parameters.assetId, link = id && a.assetlink && a.assetlink.linkOf(id); if (!link) return '';
+    const st = linkState(id) || { state: 'checking', msg: 'Checking the source…' }, can = st.state === 'update' || st.state === 'pinned';
+    const label = { update: 'Update available', pinned: 'Pinned', missing: 'Source missing', current: 'Up to date', checking: 'Checking' }[st.state] || st.state;
+    return `<div class="ws-detail-section" data-link-state="${esc(st.state)}"><h4>Shared asset</h4><p><b>${esc(label)}</b> · ${esc(link.name || link.id)} · revision ${link.rev}</p><p>${esc(st.msg || '')}</p>`
+      + `<div class="ws-spawn-grid"><button data-link="refresh" data-asset="${esc(id)}" ${can ? '' : 'disabled'}>Refresh</button><button data-link="${link.pinned ? 'unpin' : 'pin'}" data-asset="${esc(id)}">${link.pinned ? 'Unpin' : 'Pin this revision'}</button><button data-link="open" data-asset="${esc(id)}">Open source</button></div>`
+      + (link.notes || []).map(n => `<p><i>Not carried over:</i> ${esc(n)}</p>`).join('') + `<p>Position, rotation, scale and collision stay as you set them.</p></div>`;
+  }
+  function sharedList() {
+    if (!a.assetlink) return ''; if (!sourcesAsked) { sourcesAsked = true; a.assetlink.sources().then(l => { sourcesCache = l; renderDetails(); }); }
+    const l = sourcesCache || []; return `<div class="ws-detail-section"><h4>Shared from 3D</h4>${l.length ? l.map(x => `<button class="ws-detail-action" data-link="place" data-source="${esc(x.id)}">Place ${esc(x.name)} · revision ${x.rev}</button>`).join('') : '<p>Nothing published yet. In 3D, add a Stone panel and choose Publish update.</p>'}</div>`;
+  }
   function renderDetails() {
     if (['World', 'Assets', 'Sky', 'Build'].includes(workspace)) { details.innerHTML = ''; return; }
     let body = ''; const desc = nav.find(x => x[0] === workspace)?.[3] || '';
@@ -292,10 +307,12 @@ export function mountWorkspace(n0) {
       if (selectedEntity) {
         const r = a.core.exec({ cmd: 'entity.inspect', id: selectedEntity }), x = r.ok ? r.entity : null;
         if (x) { const rec = x.record || x, pos = rec.transform?.position || rec.position || []; body += `<div class="ws-detail-section"><h4>Selected entity</h4><b>${esc(rec.id)}</b><p>${esc(rec.prefab)}</p><div class="ws-inspect-values">${pos.map((v, i) => `<label>${'XYZ'[i]} <input aria-label="Position ${'XYZ'[i]}" data-position="${i}" type="number" step="0.1" value="${Number(v).toFixed(3)}"></label>`).join('')}</div><button data-inspect="apply" class="ws-secondary">Apply position</button> <button data-inspect="refresh" class="ws-secondary">Refresh</button></div>`;
+          body += linkSection(rec);
           const types = Object.keys(a.core.exec({ cmd: 'component.list' }).components), has = rec.components || {};
           body += `<div class="ws-detail-section"><h4>Components</h4><div class="ws-spawn-grid">${types.map(n => has[n] ? `<button data-comp-rm="${n}" aria-label="Remove ${n}">− ${n}</button>` : `<button data-comp-add="${n}" aria-label="Add ${n}">+ ${n}</button>`).join('')}</div></div>`; }
         else selectedEntity = null;
       }
+      body += sharedList();
       body += `<div class="ws-detail-section"><h4>Authoring</h4><button data-go="Assets" class="ws-detail-action">${ico('folder', 17)} Browse existing assets ${ico('arrow', 15)}</button></div>`;
     } else if (workspace === 'Diagnostics') {
       body = `<div class="ws-detail-section"><h4>Live telemetry</h4><div id="ws-metrics" class="ws-metrics"></div></div><div class="ws-detail-section"><button data-action="console" class="ws-detail-action">${ico('terminal', 17)} Command console ${ico('arrow', 15)}</button><button data-action="snap" class="ws-detail-action">${ico('camera', 17)} Capture screenshot ${ico('arrow', 15)}</button><button data-action="describe" class="ws-detail-action">${ico('layers', 17)} Discover engine commands ${ico('arrow', 15)}</button></div>`;
@@ -317,6 +334,13 @@ export function mountWorkspace(n0) {
       const r = a.core.exec({ cmd: 'entity.set', id: selectedEntity, position: pos }); ui.toast(r.ok ? 'Position updated' : r.msg); ui.updHist();
     }
     if (b.dataset.compAdd || b.dataset.compRm) { const r = a.core.exec({ cmd: b.dataset.compAdd ? 'component.add' : 'component.remove', id: selectedEntity, component: b.dataset.compAdd || b.dataset.compRm }); ui.toast(r.ok ? r.msg : r.msg); ui.updHist(); renderDetails(); }
+    if (b.dataset.link) {
+      const L = a.assetlink, id = b.dataset.asset, say = r => { ui.toast(r.msg || 'Done'); ui.updHist(); linkCache.delete(id); sourcesAsked = false; renderDetails(); };
+      if (b.dataset.link === 'refresh') Promise.resolve(a.core.exec({ cmd: 'assetlink.refresh', assetId: id })).then(say);
+      else if (b.dataset.link === 'pin' || b.dataset.link === 'unpin') Promise.resolve(a.core.exec({ cmd: 'assetlink.pin', assetId: id, pin: b.dataset.link === 'pin' })).then(say);
+      else if (b.dataset.link === 'open') location.href = L.openSource(id);
+      else if (b.dataset.link === 'place') Promise.resolve(a.core.exec({ cmd: 'assetlink.use', id: b.dataset.source, at: [0, 0] })).then(r => { if (r.ok) selectedEntity = r.entity; say(r); });
+    }
     if (b.dataset.inspect) renderDetails();
     if (b.dataset.go) setWorkspace(b.dataset.go);
     if (b.dataset.spawn) { const r = a.biomes.spawn(b.dataset.spawn); ui.toast(r && r.ok ? 'Spawned ' + b.textContent : (r && r.msg) || 'Could not spawn'); }
