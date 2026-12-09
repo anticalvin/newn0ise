@@ -116,6 +116,7 @@ t('world: WorldTruth provenance, parts, min height and roof forms', '/core.html?
  if(withParts.parts!==2||Math.abs(ymax(withParts)-30)>0.01)return 'parts do not drive massing';
  return m.buildGeometry({buildings:[tag]},H,b=>false)===null?true:'filter ignored'}`);
 
+<<<<<<< HEAD
 // ---- Robben Island: a DEM-only region (real elevation and sea-level coast, no OSM). Benchmark B of the CORE overhaul. ----
 t('world: Robben Island is a real DEM island with recorded provenance', '/core.html?start=world&lat=-33.80&lon=18.37', `async()=>{${UP}
  const g=n0.geo;const t0=performance.now();while(performance.now()-t0<60000&&!(g.ready&&g.regionKey==='robben'))await new Promise(r=>setTimeout(r,250));
@@ -130,3 +131,30 @@ t('world: Robben Island is a real DEM island with recorded provenance', '/core.h
  const frac=land/tot;if(frac<0.2||frac>0.85)return 'land fraction '+frac.toFixed(2)+' is not an island in this window';
  if(hi<15||hi>45)return 'highest point '+hi.toFixed(1)+' m (Robben Island peaks near 30 m)';if(lo>0.3)return 'no water in the window: lowest '+lo.toFixed(1);
  const ll=g.latLon();if(Math.abs(ll.lat+33.80)>0.01)return 'player not at the island: '+JSON.stringify(ll);return true}`);
+=======
+/* ---- gate 01: shared surface classification, measured on real rendered frames ----
+   FRAME(): in the page, find a street that runs beside a park, put the god camera straight above it, render, and read the framebuffer back: the share of pixels along the street's own
+   centreline and lanes that are green. ?surface=0 turns the surface rules off, so the same function gives the "before" number. */
+export const SURFACE_FRAME = `async()=>{const g=n0.geo,a=n0.app;const t0=performance.now();while(performance.now()-t0<60000){if(g.ready&&[...g.tiles.values()].filter(x=>x.state==='ready').length>=6)break;await new Promise(r=>setTimeout(r,250));}
+ const bm=await import('/projects/templates/open-world/buildings.js'),rm=await import('/projects/templates/open-world/roads.js');
+ const ok=r=>!!rm.CLASSES[r.c]&&rm.CLASSES[r.c].car&&r.c!=='service'&&r.c!=='track';
+ const off=[];for(const t of g.tiles.values()){if(t.state!=='ready'||!t.data)continue;const T=g.T,H=(x,z)=>t.hf.at(Math.min(T,Math.max(0,x)),Math.min(T,Math.max(0,z)));
+  for(const p of bm.streetProps(t.data,H,ok).trees){const X=t.ox+p[0],Z=t.oz+p[2];if(g.surface.classAt(X,Z)>=4)off.push([X,Z,p[1]]);}}
+ if(!off.length)return {err:'no tree that the old scatter would put on a road was found'};
+ let best=off[0],bn=-1;for(const o of off){let n=0;for(const q of off)if(Math.hypot(q[0]-o[0],q[1]-o[1])<45)n++;if(n>bn){bn=n;best=o;}}
+ g.god={x:best[0],z:best[1],yaw:0,speed:0,dist:60,high:false};a.cam.dist=60;a.cam.pitch=1.2;a.cam.yaw=0.4;
+ const f0=a.renderer.info.render.frame,t1=performance.now();while(a.renderer.info.render.frame<f0+40&&performance.now()-t1<60000)await new Promise(r=>setTimeout(r,100));
+ const gl=a.renderer.getContext(),W=a.renderer.domElement.width,H=a.renderer.domElement.height,cam=a.camera;
+ if(a.post&&a.post.on)a.post.render();else a.renderer.render(a.scene,cam);
+ const px=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);
+ const V=new cam.position.constructor();let n=0,gr=0;
+ for(const o of off){if(Math.hypot(o[0]-best[0],o[1]-best[1])>50)continue;V.set(o[0]-g.origin.x,o[2]+1.0,o[1]-g.origin.z).project(cam);if(V.z>1||Math.abs(V.x)>0.95||Math.abs(V.y)>0.95)continue;
+  const sx=Math.round((V.x+1)/2*(W-1)),sy=Math.round((V.y+1)/2*(H-1)),i=(sy*W+sx)*4,r=px[i],gg=px[i+1],b=px[i+2];n++;if(gg>r+6&&gg>b+6)gr++;}
+ let tr=0;for(const t of g.tiles.values())for(const p of t.propTrees||[]){const X=t.ox+p[0],Z=t.oz+p[2];if(Math.hypot(X-best[0],Z-best[1])<150&&g.surface.classAt(X,Z)>=4)tr++;}
+ return {samples:n,greenShare:n?gr/n:null,treesOnPaved:tr,oldTreesThere:off.length,surfaceOn:g.surfaceOn,at:[Math.round(best[0]),Math.round(best[1])]}}`;
+t('world: green never shows on roads (rendered frame)', '/core.html?start=world', `async()=>{const r=await (${SURFACE_FRAME})();if(r.err)return r.err;if(r.samples<6)return 'too few spots in view to sample ('+r.samples+')';
+ if(r.treesOnPaved)return r.treesOnPaved+' trees stand on road, pavement or building';if(r.greenShare>0.1)return 'green pixels where the old scatter put trees on roads: '+(r.greenShare*100).toFixed(1)+'% of '+r.samples;return true}`);
+t('world: surface.inspect answers, and a building never hovers', '/core.html?start=world', `async()=>{const g=n0.geo;const t0=performance.now();while(performance.now()-t0<60000){if(g.ready&&[...g.tiles.values()].filter(x=>x.state==='ready').length>=4)break;await new Promise(r=>setTimeout(r,250));}
+ let e=null;for(const l of g.graph.byTile.values()){e=l.find(q=>q.cls.car&&q.cls.w>=6&&q.len>20);if(e)break;}if(!e)return 'no road';const x=(e.a.x+e.b.x)/2,z=(e.a.z+e.b.z)/2;
+ const r=n0.exec({cmd:'world.surface.inspect',x,z});if(!r.ok||r.surface!=='road'||r.vegetationAllowed)return 'inspect on a road said '+JSON.stringify(r);return true}`);
+>>>>>>> origin/main

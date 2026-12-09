@@ -1,0 +1,95 @@
+// SurfaceMap: the one answer to "what is on the ground here?" for the streamed world. No three.js, no DOM: plain typed arrays, so node can test it.
+// Each loaded tile gets a 2 m raster of surface classes made from the SAME records the meshes are made from (road centrelines + the width the road mesh uses, pavements, paths,
+// building footprints, parks, water, beach). Anything that wants to place something on the ground asks here: tree scatter, terrain vertex colour, props, later pedestrians
+// and decals. Nothing here is saved: it is derived from the tile data, so it is rebuilt when a tile loads or a feature is edited (`rebuildTile`).
+import { CLASSES, laneInfo } from './roads.js';
+
+export const SURF = { NONE: 0, GREEN: 1, WATER: 2, BEACH: 3, PAVEMENT: 4, PATH: 5, ROAD: 6, BUILDING: 7 };
+export const SURF_NAME = Object.fromEntries(Object.entries(SURF).map(([k, v]) => [v, k.toLowerCase()]));
+export const CELL = 2;                                  // metres per cell
+const GREEN_KINDS = new Set(['park', 'grass', 'wood', 'scrub', 'pitch', 'rock']);
+const PAVE_FROM = 0.1, PAVE_TO = 1.7;                   // the sidewalk ribbon in roadGeometries spans width/2 + 0.1 .. width/2 + 1.7 on each side
+export const roadWidth = (r, cls = CLASSES[r.c], info = laneInfo(r)) => (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
+
+function fillPoly(g, n, p, v) {   // p: flat metres [x,z,...] tile-local
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let i = 0; i < p.length; i += 2) { if (p[i] < x0) x0 = p[i]; if (p[i] > x1) x1 = p[i]; if (p[i + 1] < z0) z0 = p[i + 1]; if (p[i + 1] > z1) z1 = p[i + 1]; }
+  const j0 = Math.max(0, Math.floor(z0 / CELL)), j1 = Math.min(n - 1, Math.floor(z1 / CELL)), i0 = Math.max(0, Math.floor(x0 / CELL)), i1 = Math.min(n - 1, Math.floor(x1 / CELL));
+  for (let j = j0; j <= j1; j++) {
+    const z = (j + 0.5) * CELL, xs = [];
+    for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) { const za = p[a + 1], zb = p[b + 1]; if ((za > z) !== (zb > z)) xs.push((p[b] - p[a]) * (z - za) / (zb - za) + p[a]); }
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) { const a = Math.max(i0, Math.ceil(xs[k] / CELL - 0.5)), b = Math.min(i1, Math.floor(xs[k + 1] / CELL - 0.5)); for (let i = a; i <= b; i++) g[j * n + i] = v; }
+  }
+}
+/* paint cells whose centre is between `d0` and `d1` of the polyline (a band), never lowering a class already painted that beats `v` */
+function paintBand(g, n, pts, d0, d1, v, over) {
+  for (let s = 0; s + 1 < pts.length; s++) {
+    const [ax, az] = pts[s], [bx, bz] = pts[s + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - d1) / CELL)), i1 = Math.min(n - 1, Math.floor((Math.max(ax, bx) + d1) / CELL));
+    const j0 = Math.max(0, Math.floor((Math.min(az, bz) - d1) / CELL)), j1 = Math.min(n - 1, Math.floor((Math.max(az, bz) + d1) / CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (d >= d0 && d <= d1 && over(g[j * n + i], v)) g[j * n + i] = v;
+    }
+  }
+}
+const stronger = (cur, v) => cur < v;                   // classes are ordered by how hard they exclude vegetation
+
+/* Build the class raster for a tile record (the parsed tile json). `size` metres square. */
+export function rasterizeTile(data, size) {
+  const n = Math.ceil(size / CELL), g = new Uint8Array(n * n), counts = new Uint32Array(8);
+  for (const a of data.areas || []) {
+    const v = GREEN_KINDS.has(a.k) ? SURF.GREEN : a.k === 'water' ? SURF.WATER : a.k === 'beach' ? SURF.BEACH : 0; if (!v) continue;
+    fillPoly(g, n, a.p.map(q => q / 10), v);
+  }
+  const roads = [];
+  for (const r of data.roads || []) {
+    const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
+    const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]); if (pts.length < 2) continue;
+    roads.push({ r, cls, pts, info: laneInfo(r) });
+  }
+  for (const b of data.buildings || []) fillPoly(g, n, b.p.map(q => q / 10), SURF.BUILDING);
+  for (const { r, cls, pts, info } of roads) {   // pavements first, so a road always wins where two meet
+    const bridge = r.bridge && r.bridge !== 'no'; if (!cls.car || cls.w < 4 || bridge || info.sidewalk === 'none') continue;
+    const hw = roadWidth(r, cls, info) / 2; paintBand(g, n, pts, hw + PAVE_FROM, hw + PAVE_TO, SURF.PAVEMENT, (c, v) => c !== SURF.ROAD && c !== SURF.PATH && stronger(c, v));
+  }
+  for (const { cls, pts, r, info } of roads) { if (cls.car) continue; paintBand(g, n, pts, 0, Math.max(cls.w, 1.6) / 2 + 0.3, SURF.PATH, (c, v) => c !== SURF.ROAD && stronger(c, v)); void r; void info; }
+  for (const { r, cls, pts, info } of roads) { if (!cls.car) continue; paintBand(g, n, pts, 0, roadWidth(r, cls, info) / 2, SURF.ROAD, () => true); }
+  for (let i = 0; i < g.length; i++) counts[g[i]]++;
+  return { n, g, counts };
+}
+
+export class SurfaceMap {
+  constructor(tileSize = 1000) { this.T = tileSize; this.tiles = new Map(); this.version = 0; }
+  addTile(tk, data, ox, oz) { const r = rasterizeTile(data, this.T); this.tiles.set(tk, { ...r, ox, oz, rev: ++this.version }); return r.counts; }
+  rebuildTile(tk, data) { const t = this.tiles.get(tk); if (!t) return null; return this.addTile(tk, data, t.ox, t.oz); }   // called after an edit that changes roads or buildings of that tile
+  removeTile(tk) { this.tiles.delete(tk); }
+  tileFor(x, z) { return this.tiles.get(Math.floor(x / this.T) + '_' + Math.floor(z / this.T)); }
+  /* class id at region metres; NONE where no tile is loaded */
+  classAt(x, z) {
+    const t = this.tileFor(x, z); if (!t) return SURF.NONE;
+    const i = Math.floor((x - t.ox) / CELL), j = Math.floor((z - t.oz) / CELL); if (i < 0 || j < 0 || i >= t.n || j >= t.n) return SURF.NONE;
+    return t.g[j * t.n + i];
+  }
+  nameAt(x, z) { return SURF_NAME[this.classAt(x, z)]; }
+  /* Is a plant of this radius allowed here? Roads, pavements, paths, buildings, water and beach exclude it, with a margin of `r` all round. `allow` lists classes a deliberate planting may use
+     (street trees in tree pits: ['PAVEMENT']). Accidental growth (scatter) passes nothing. */
+  vegetationOk(x, z, r = 0.5, allow = []) {
+    const ok = c => c === SURF.NONE || c === SURF.GREEN || allow.includes(SURF_NAME[c].toUpperCase());
+    if (!ok(this.classAt(x, z))) return false;
+    if (r <= 0) return true;
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; if (!ok(this.classAt(x + Math.cos(a) * r, z + Math.sin(a) * r))) return false; }
+    return true;
+  }
+  /* tile-local accessor for terrain colouring: fraction (0..1) of the 5 samples around (lx,lz) that are paved or built */
+  pavedNear(tk, lx, lz, q) {
+    const t = this.tiles.get(tk); if (!t) return 0; let hit = 0;
+    for (const [dx, dz] of [[0, 0], [q, 0], [-q, 0], [0, q], [0, -q]]) {
+      const i = Math.floor((lx + dx) / CELL), j = Math.floor((lz + dz) / CELL); if (i < 0 || j < 0 || i >= t.n || j >= t.n) continue;
+      const c = t.g[j * t.n + i]; if (c >= SURF.PAVEMENT) hit++;
+    }
+    return hit / 5;
+  }
+  stats() { const out = {}; for (const [k, t] of this.tiles) out[k] = Object.fromEntries([...t.counts].map((c, i) => [SURF_NAME[i], c]).filter(x => x[1])); return out; }
+}
