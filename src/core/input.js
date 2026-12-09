@@ -53,11 +53,14 @@ export class Input {
     addEventListener('gamepadconnected', () => { this.pad.connected = true; app.ui.toast('Gamepad connected'); });
     addEventListener('gamepaddisconnected', () => { this.pad.connected = false; this.pad.active = false; });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
+    // right-drag is the camera: no browser menu (Save image...) anywhere over the game, whichever overlay is on top, except in text fields and links
+    window.addEventListener('contextmenu', e => { const t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable],a')) return; e.preventDefault(); }, true);
     canvas.addEventListener('wheel', e => { if (app.engine?.capturing()) return; e.preventDefault(); if (app.grab && app.grab.held) app.grab.adjust(e.deltaY); else { const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1) * (e.ctrlKey ? 0.009 : 0.0011); app.zoom(Math.exp(clampZ(dy)), this.cursorNdc(new app.ndcClass())); } }, { passive: false });
     // Mouse buttons are chorded: while one is held the browser sends NO pointerdown/pointerup for the others, only pointermove with a new `buttons` mask.
     // So armed third person reads aim (right) and fire (left) from the mask on every pointer event, which keeps hold-aim + click-fire repeatable.
     this.mouseMask = 0;
     this.syncMouse = e => {
+      return;   // superseded by the window-level bitmask sync below (two copies fought over aim/fire and double-punched)
       if (e.pointerType !== 'mouse') return; const a = app, m = e.buttons | 0, was = this.mouseMask; this.mouseMask = m; if (m === was) return;
       const armed = a.mode === 'explore' && a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && !a.geo.active && !(a.shooter && a.shooter.active) && a.session.owner() === 'play';
       if (!armed) { if (was & 3 && a.aimv.aimHeld) a.aimv.press(false); if (a.guns) a.guns.firing = false; return; }
