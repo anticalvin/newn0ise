@@ -19,7 +19,7 @@ export function reticleSvg(kind, spread = 0, ads = 0) {
   const g = 5 + spread;
   if (kind === 'circle') return `<svg viewBox="-40 -40 80 80" width="80" height="80"><circle r="${(10 + spread * 2.2).toFixed(1)}" fill="none" stroke="#fff" stroke-width="2" opacity=".92"/><circle r="${(10 + spread * 2.2).toFixed(1)}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="3.6" opacity=".6"/><circle r="1.6" fill="#fff"/></svg>`;
   if (kind === 'scope') return `<svg viewBox="-40 -40 80 80" width="80" height="80"><path d="M0 ${-g - 12}V${-g} M${-g - 12} 0H${-g} M${g} 0H${g + 12} M0 ${g}V${g + 12}" stroke="#fff" stroke-width="2" opacity=".92"/><circle r="1.5" fill="#fff"/></svg>`;
-  return `<svg viewBox="-40 -40 80 80" width="80" height="80"><path d="M${-g - 9} 0H${-g} M${g} 0H${g + 9} M0 ${g}V${g + 9}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".92"/><circle r="1.5" fill="#fff"/></svg>`;
+  return `<svg viewBox="-40 -40 80 80" width="80" height="80"><path d="M${-g - 9} 0H${-g} M${g} 0H${g + 9} M0 ${g}V${g + 9}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".92"/>${spread < 2 ? '<circle r="1.2" fill="#fff"/>' : ''}</svg>`;
 }
 
 export function createAimView(app) {
@@ -103,12 +103,12 @@ export function createAimView(app) {
   V.updateTpReticle = dt => {
     const show = V.view === 'tp' && V.armed() && V.owner() && !app.geo.active;
     if (!show) { ret.style.opacity = 0; return; }
-    const spread = (V.spread = Math.max(0, V.spread - dt * 14)) + (V.state === 'hip' ? 3.5 : 0.5);
+    const spread = (V.spread = Math.max(0, V.spread - dt * 14)) + (V.state === 'hip' ? 7 : 0);
     const kind = V.reticle(), k = kind + ':' + spread.toFixed(0); if (k !== retKey) { retKey = k; ret.innerHTML = reticleSvg(kind, spread); }
     // placement: pad / lock / touch = centre of the screen (the camera ray); legacy unlocked mouse = the cursor the shot already follows
     const n = app.input.cursorNdc(new THREE.Vector2()); let x = (n.x * 0.5 + 0.5) * innerWidth, y = (-n.y * 0.5 + 0.5) * innerHeight;
     if (V.centered()) { x = innerWidth / 2; y = innerHeight / 2; }
-    ret.style.transform = `translate(${x}px,${y}px) scale(${V.state === 'hip' ? 0.72 : 1})`; ret.style.opacity = V.blocked ? 0.28 : V.state === 'hip' ? 0.6 : 0.95;
+    ret.style.transform = `translate(${x}px,${y}px) scale(${V.state === 'hip' ? 1 : 0.5})`; ret.style.opacity = V.blocked ? 0.28 : V.state === 'hip' ? 0.6 : 0.95;
     if (app.guns && app.guns.cross) app.guns.cross.style.opacity = 0;   // the legacy ring is replaced
   };
   const btn = document.createElement('button'); btn.id = 'aimbtn'; btn.textContent = 'Aim'; btn.setAttribute('aria-label', 'Aim');

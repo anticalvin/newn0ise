@@ -172,11 +172,12 @@ export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1 })
     const [a, b, c, e] = hole, add = (X0, Z0, X1, Z1) => { if (X1 - X0 > 1e-3 && Z1 - Z0 > 1e-3) S.add((X0 + X1) / 2, y, (Z0 + Z1) / 2, X1 - X0, th, Z1 - Z0, mat, true); };
     add(x0, z0, a, z1); add(c, z0, x1, z1); add(a, e, c, z1); // left strip, right strip, front strip (the back is the void)
   };
+  const ring = (y, th, m) => { const X = w / 2 + m, Z = d / 2 + m; S.add((x1 + X) / 2, y, 0, X - x1, th, 2 * Z, 'concrete'); S.add(-(x1 + X) / 2, y, 0, X - x1, th, 2 * Z, 'concrete'); S.add(0, y, (z1 + Z) / 2, 2 * x1, th, Z - z1, 'concrete'); S.add(0, y, -(z1 + Z) / 2, 2 * x1, th, Z - z1, 'concrete'); };
   for (let f = 1; f <= floors; f++) {
     const y = f * fh - .25; slab(y, .25, f === floors ? 'concrete' : 'floor');   // roof slab is flush with the top stair tread (no lip to trip on)
-    if (f < floors) S.add(0, f * fh - .12, 0, w + .1, .24, d + .1, 'concrete');
+    if (f < floors) ring(f * fh - .12, .24, .05);
   }
-  S.add(0, H + .05, 0, w + .45, .22, d + .45, 'concrete');
+  ring(H + .05, .22, .225);   // perimeter only: a full-footprint lid would cover the stairwell opening
   for (const [px, pz, pw, pd] of [[0, d / 2 + .1, w + .4, .22], [0, -d / 2 - .1, w + .4, .22], [w / 2 + .1, 0, .22, d], [-w / 2 - .1, 0, .22, d]]) S.add(px, H + .27, pz, pw, .75, pd, 'concrete', true);
   // dog-leg stair per storey: flight A (left) climbs from the front foot to the landing at half height, flight B (right) from the landing to the next floor.
   // COLLISION is a thin sloped slab (convex hull) per flight, not the individual treads: a capsule controller snags on narrow treads, and a slab matches the

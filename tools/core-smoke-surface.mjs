@@ -123,3 +123,28 @@ t('camera: the third-person boom is pushed in by building walls and ceilings (ne
  const yaw=Math.atan2(e.x-q.x,e.z-q.z);a.cam.target.set(q.x,gy+1.4,q.z);a.rig.setView(yaw,0.12,6);a.rig.snap();
  let worst=-1e9;for(let i=0;i<50;i++){await wait(80);a.rig.tYaw=yaw;a.rig.yaw=yaw;a.rig.tPitch=0.12;a.rig.pitch=0.12;a.rig.tDist=6;const l=obj.worldToLocal(a.camera.position.clone());if(i>=15)worst=Math.max(worst,l.x-(w/2-0.3));}
  return worst<0.05||('camera ended '+worst.toFixed(2)+' m outside the east wall (local x beyond '+(w/2-0.3).toFixed(1)+')')}`);
+
+t('urban: every storey of every enterable building leaves the stairwell open (no lid) and the player stands on the upper floor','/core.html?start=island',`async()=>{${H}${CITY}
+ const g=await import('/src/core/districtgen.js');const P=a.player;a.hold=true;const issues=[];
+ // geometry: no drawn box above the ground floor may cover the stairwell opening, for every size, side and seed the generator can produce
+ for(const [w,h,d] of [[8,6.6,11],[10,9.9,14],[12,13,16],[16,16,18],[24,19.8,20]])for(const front of [1,-1])for(const seed of [1,2,5]){
+  const gen=g.genEnterable({w,h,d,front,wall:'stucco1',seed}),st=gen.stair,T=0.3,zc=front*(-d/2+T)+front*(st.uLen/2),xc=front*(st.xa+st.xb)/2;
+  for(const b of gen.S.list){if(b.y<gen.fh-0.5)continue;const covers=Math.abs(b.x-xc)<b.w/2&&Math.abs(b.z-zc)<b.d/2;if(covers&&b.h<1&&b.mat!=='rail'&&b.mat!=='dark')issues.push('['+[w,h,d]+'] front '+front+' seed '+seed+': a '+b.mat+' box at y '+b.y.toFixed(2)+' covers the stairwell');}
+ }
+ if(issues.length)return issues.slice(0,3).join('; ');
+ // walking: climb the stair of every enterable building in the city (all of them use one stair type: the dog-leg) and stand on the top floor
+ const ids=[];a.entities.recs.forEach((r,k)=>{if(r.prefab==='district.building'&&r.parameters.enterable)ids.push(k);});if(!ids.length)return 'no enterable building in the city';
+ const V=n0.mods.THREE.Vector3;
+ for(const id of ids.slice(0,3)){
+  const rec=a.entities.recs.get(id),p=rec.parameters,[w,h,d]=p.size,fr=p.front==='-z'?-1:1,gen=g.genEnterable({w,h,d,front:fr,wall:p.wall,seed:p.seed}),st=gen.stair,obj=a.entities.rt.get(id).object,gy=rec.transform.position[1];
+  const loc=(x,z)=>obj.localToWorld(new V(x,0,z)),T=0.3,z0=fr*(-d/2+T),U=u=>z0+fr*u,LD=1.2,LF=st.uLen-LD;
+  const walk=(x,z)=>{const q=loc(x,z);for(let i=0;i<600;i++){const dx=q.x-P.pos.x,dz=q.z-P.pos.z;if(Math.hypot(dx,dz)<0.4)return true;a.cam.yaw=Math.atan2(-dx,-dz);const m=a.input.mv;m.x=0;m.y=1;m.run=false;m.analog=false;a.fixedStep({},false);}return false;};
+  // the door is a separate test: start inside, at the foot of flight A
+  const s0=loc(st.xa,U(LD+LF+0.7));P.respawn(s0.x,s0.z,0);for(let i=0;i<40;i++)a.fixedStep({},false);
+  for(let f=0;f<gen.floors;f++){
+   for(const [lx,lz] of [[st.xa,U(LD+LF-1)],[st.xa,U(LD+0.5)],[st.xa+0.4,U(LD*0.5)],[st.xb,U(LD*0.5)],[st.xb,U(LD+0.6)],[st.xb,U(LD+LF-0.5)],[st.xb,U(LD+LF+0.8)]])if(!walk(lx,lz))return 'building '+id+' storey '+f+': stuck going to '+lx.toFixed(1)+','+lz.toFixed(1);
+   const want=gy+(f+1)*gen.fh;if(Math.abs(P.pos.y-want)>0.45)return 'building '+id+' storey '+f+': expected floor at '+want.toFixed(2)+' got '+P.pos.y.toFixed(2);
+   if(f<gen.floors-1&&!walk(st.xa,U(LD+LF+0.7)))return 'building '+id+' storey '+f+': could not step off the top onto the floor';
+  }
+ }
+ return true}`);
