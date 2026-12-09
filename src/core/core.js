@@ -9,6 +9,7 @@ import { checkRules, parseRules } from './rules.js';
 import { isDataComponent, describeComponents } from './components.js';
 import { weapons as WDEF, FIELDS as WFIELDS, BUILTIN as WBUILTIN } from './weapondef.js';
 import { putAutosave, getAutosave } from './projectstore.js';
+import { HANDLING, FIELDS as HFIELDS, PROFILES as HPROFILES } from './handling.js';
 
 export const FORMAT = 'n0ise.core.scene', VERSION = 4;
 const KEY = 'n0ise.core.scene', OLD_KEY = 'n0ise.core.coast001';
@@ -110,6 +111,9 @@ export const COMMANDS = {
   'save.get': '{path?} → read the game save (wallet, vehicles, phone, race.best, stats). Separate from the project; Stop never changes it.',
   'save.set': '{path, value} → write the game save, e.g. phone.volume.',
   'save.reset': '{} → wipe the game save for this project.',
+  'mechanics.get': '{profile?:"drive.default"} → shared mechanics: handling profiles with versions and pins, project and object overrides, the resolved values for `profile` with the layer each came from (engine|profile|project|object), and live cars (suspension travel, speed, input owner).',
+  'mechanics.set': '{scope:"project"|"object", field:"braking"|"accel"|"grip"|"steering"|"topSpeed", value:number|null, profile?:"drive.default", id?:carId (object scope)} → set (or with null clear) one override. Undoable. Reaches every route that reads the profile, no scene file is edited.',
+  'mechanics.pin': '{profile:"drive.default", version:number|null} → pin this project to a shared profile version (null unpins). A newer shared version then never changes this project. Undoable.',
   'biome.build': '{biome:"city"|"island"|"desert"|"highlands"|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play.',
   'spawn.quick': '{what:"brawler"|"heavy"|"dummy"|"coupe"|"compact"|"utility"|"pistol"|"rifle"|"shotgun"|"repeater"|"crate"|"barrel"|"boulder"|"health"|"ammo", dist?} → place it in front of the player; live at once while playing.',
   'phone.open': '{app?: messages|map|music|weather|wallet|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only.',
@@ -265,6 +269,24 @@ export class Core {
         case 'rules.check': { let rules = c.rules; if (typeof rules === 'string') { try { rules = parseRules(rules); } catch (e) { return { ok: false, code: 'rules.invalid', msg: e.message, path: 'rules' }; } } const problems = checkRules(rules); return { ok: !problems.length, msg: problems.length ? problems[0] : 'Rules are valid', problems }; }
         case 'session.set': { const m = c.mode === 'fps' ? 'fps' : c.mode === 'default' || c.mode == null ? null : undefined; if (m === undefined) return { ok: false, code: 'session.mode', msg: 'mode must be "fps" or "default"', path: 'mode' }; a.lv.plan = m ? { mode: m, loadout: Array.isArray(c.loadout) ? c.loadout.map(String) : [] } : null; return { ok: true, msg: m ? 'Play will start in first person' : 'Play starts as usual' }; }
         case 'asset.import': return a.importer.import(c).catch(e => ({ ok: false, code: e.code || 'asset.invalid', msg: e.message, path: e.path }));
+        case 'mechanics.get': {
+          const ref = String(c.profile || 'drive.default'), res = HANDLING.resolve(ref), cars = [...((a.lv && a.lv.rt && a.lv.rt.cars) || []), ...(a.driving && !(a.lv && a.lv.rt && a.lv.rt.cars.includes(a.driving)) ? [a.driving] : [])];
+          return { ok: true, msg: '', fields: HFIELDS, profiles: Object.keys(HPROFILES).map(id => ({ id, versions: Object.keys(HPROFILES[id]).map(Number), pin: HANDLING.state.pins[id] || null })), project: HANDLING.state.project, objects: HANDLING.state.objects,
+            resolved: { profile: res.profile, version: res.version, values: res.values, source: res.source }, inputOwner: a.session.owner(),
+            cars: cars.map(k => ({ id: k.id || null, profile: k.profile, handling: k.hInfo ? { values: k.hInfo.values, source: k.hInfo.source } : null, speed: +(k.speed || 0).toFixed(2), suspensionTravel: (k.wp || []).map(w => +(w.s || 0).toFixed(3)), contact: (k.wp || []).map(w => !!w.c) })) };
+        }
+        case 'mechanics.set': {
+          const scope = c.scope, field = String(c.field || ''), val = c.value == null ? null : c.value, id = String(c.profile || 'drive.default'); let old;
+          if (scope !== 'project' && scope !== 'object') return { ok: false, code: 'mechanics.scope', msg: 'scope is "project" or "object"', path: 'scope' };
+          if (scope === 'object' && !c.id) return { ok: false, code: 'mechanics.id', msg: 'object scope needs the vehicle id', path: 'id' };
+          try { old = scope === 'project' ? HANDLING.setProject(id, field, val) : HANDLING.setObject(String(c.id), field, val); } catch (e) { return { ok: false, code: 'mechanics.invalid', msg: e.message, path: 'value' }; }
+          const set = v => scope === 'project' ? HANDLING.setProject(id, field, v) : HANDLING.setObject(String(c.id), field, v);
+          this.push({ label: 'mechanics.set ' + scope + ' ' + field, undo: () => set(old), redo: () => set(val) }); return { ok: true, msg: scope + ' ' + field + ' = ' + (val == null ? 'cleared' : val) };
+        }
+        case 'mechanics.pin': {
+          const id = String(c.profile || 'drive.default'), ver = c.version == null ? null : +c.version; let old; try { old = HANDLING.pin(id, ver); } catch (e) { return { ok: false, code: 'mechanics.invalid', msg: e.message, path: 'version' }; }
+          this.push({ label: 'mechanics.pin ' + id, undo: () => HANDLING.pin(id, old), redo: () => HANDLING.pin(id, ver) }); return { ok: true, msg: id + (ver == null ? ' unpinned' : ' pinned at v' + ver) };
+        }
         case 'weapon.list': return { ok: true, msg: '', weapons: WDEF.list() };
         case 'weapon.create': { let d; try { if (!c.asset || !a.assets.has(c.asset)) throw new Error('asset "' + (c.asset || '') + '" is not in the catalog. Run {"cmd":"asset.catalog","query":"blaster"}.'); if (WDEF.get(c.id)) throw new Error('weapon "' + c.id + '" already exists; use weapon.set.'); d = WDEF.create(c); } catch (e) { return { ok: false, code: 'weapon.invalid', msg: e.message, path: 'id' }; } this.push({ label: 'weapon.create ' + d.id, undo: () => WDEF.remove(d.id), redo: () => WDEF.put(d) }); return { ok: true, msg: 'Created weapon ' + d.id, weapon: d }; }
         case 'weapon.set': { let old; try { old = WDEF.set(c.id, c.field, c.value); } catch (e) { return { ok: false, code: 'weapon.invalid', msg: e.message, path: 'field' }; } this.push({ label: 'weapon.set ' + c.id + '.' + c.field, undo: () => WDEF.set(c.id, c.field, old), redo: () => WDEF.set(c.id, c.field, c.value) }); return { ok: true, msg: c.id + '.' + c.field + ' set' }; }
@@ -449,11 +471,12 @@ export class Core {
       level: !!a.level, boulders: a.boulders.items.filter(b => b.kind !== 'model').map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
       actors: a.combat.enemies().map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
       worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.entities.serialize(), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
-      weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
+      ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
   }
   async load(d) {
     this.checkScene(d);
-    const a = this.a; for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
+    const a = this.a; HANDLING.import(d.mechanics);   // scenes saved before shared mechanics have none: defaults, nothing changes for them
+    for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
     a.exitArena && a.exitArena(); const before = a.snapshot(); this.muted = true;   // a failed load puts the current scene back
     try {
       await a.terrain.unpack(d.terrain); a.env.set(d.env || {}); a.name = d.name || (a.terrain.preset === 'blank' ? 'Blank island' : 'COAST_001');
