@@ -55,5 +55,10 @@ export function makeDistrict(seed=101){
  for(let i=0;i<8;i++){const route=i%2?route2:route1;traffic.push({id:'traffic.'+i,route,cursor:(i*3)%route.length,profile:['compact','utility','coupe'][i%3],cruise:5.5+rand()*2,color:['#c8c8bd','#4c626c','#837667','#777e80','#ad573f'][i%5]});}
  for(let i=0;i<14;i++){let z=i<7?47.0:-46.5,x=-104+(i%7)*32+rand()*6;pedestrians.push({id:'ped.'+i,route:[[x,z],[Math.min(108,x+18),z],[Math.min(108,x+18),z+.6],[x,z+.6]],color:['#776f5e','#656e67','#344e64','#8e5b49','#b4a28c'][i%5],skin:['#8a553b','#bd8764','#d0a284'][i%3]});}
  pedestrians.push({id:'ped.shopkeeper',route:[[26,24.5],[26,24.5]],color:'#3f5a54',skin:'#a77555'}); // Tide Market keeper: stands at the counter; encounters use her by id
+ pedestrians.push({id:'ped.regular',route:[[30,33.6],[30,33.6]],color:'#8e5b49',skin:'#8a553b'},{id:'ped.jogger',route:[[4,34.9],[38,34.9]],color:'#c0553a',skin:'#bd8764'}); // named locals: a regular by the market and a jogger on the pavement
+ // Breakwater yard on the market plaza: bench, treadmill and a pool table (the table is an activity, not just a prop), plus a mirror at home that shows your progress
+ b(12,31.4,1.9,.5,.7,'dark',true,Y,'yard.bench');b(12,31.4,2.3,.1,.5,'metal',false,Y+.5);b(16,31.4,.95,.4,1.9,'dark',true,Y,'yard.treadmill');b(16,32.1,.7,1.0,.1,'metal',true,Y+.4);
+ b(32,31.6,2.5,.82,1.3,'wood',true,Y,'yard.pooltable');b(32,31.6,2.2,.06,1.0,'fabric',false,Y+.82);
+ b(-34.5,19.0,.7,1.7,.1,'metal',true,Y,'house.mirrorframe');interact('house.mirror','mirror','Check your progress',-34.5,20.1,{},{range:1.8});
  return {format:'n0ise.first-light.scene',version:1,id:'first-light.district',seed,title:'FIRST LIGHT',description:'Fictional coastal district inspired by Cape Town; not a map of actual properties.',spawn:{x:-36.5,z:14.7,yaw:0},environment:{time:16.7,rain:0},boxes,interactions,vehicles,props,traffic,pedestrians,trees,lights,signs,roads,interiors:[{x:-32,z:18,w:19.6,d:13.6},{x:25,z:23,w:13.6,d:10.6}],zones:[{id:'viewpoint',x:76,z:-46.2,radius:7}],bounds:{minX:-117,maxX:117,minZ:-59.5,maxZ:117}};
 }
