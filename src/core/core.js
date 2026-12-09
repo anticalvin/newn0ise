@@ -9,6 +9,7 @@ import { checkRules, parseRules } from './rules.js';
 import { isDataComponent, describeComponents } from './components.js';
 import { weapons as WDEF, FIELDS as WFIELDS, BUILTIN as WBUILTIN } from './weapondef.js';
 import { putAutosave, getAutosave } from './projectstore.js';
+import { DIRECTION, DIRECTION_DOC, runDirection } from './direction.js';
 import { HANDLING, FIELDS as HFIELDS, PROFILES as HPROFILES } from './handling.js';
 
 export const FORMAT = 'n0ise.core.scene', VERSION = 4;
@@ -118,6 +119,7 @@ export const COMMANDS = {
   'mechanics.get': '{profile?:"drive.default"} → shared mechanics: handling profiles with versions and pins, project and object overrides, the resolved values for `profile` with the layer each came from (engine|profile|project|object), and live cars (suspension travel, speed, input owner).',
   'mechanics.set': '{scope:"project"|"object", field:"braking"|"accel"|"grip"|"steering"|"topSpeed", value:number|null, profile?:"drive.default", id?:carId (object scope)} → set (or with null clear) one override. Undoable. Reaches every route that reads the profile, no scene file is edited.',
   'mechanics.pin': '{profile:"drive.default", version:number|null} → pin this project to a shared profile version (null unpins). A newer shared version then never changes this project. Undoable.',
+  ...DIRECTION_DOC,
   'biome.build': '{biome:"city"|"island"|"desert"|"highlands"|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play.',
   'spawn.quick': '{what:"brawler"|"heavy"|"dummy"|"coupe"|"compact"|"utility"|"pistol"|"rifle"|"shotgun"|"repeater"|"crate"|"barrel"|"boulder"|"health"|"ammo", dist?} → place it in front of the player; live at once while playing.',
   'phone.open': '{app?: messages|map|music|weather|wallet|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only.',
@@ -291,6 +293,7 @@ export class Core {
           const set = v => scope === 'project' ? HANDLING.setProject(id, field, v) : HANDLING.setObject(String(c.id), field, v);
           this.push({ label: 'mechanics.set ' + scope + ' ' + field, undo: () => set(old), redo: () => set(val) }); return { ok: true, msg: scope + ' ' + field + ' = ' + (val == null ? 'cleared' : val) };
         }
+        case 'direction.state': case 'direction.role': case 'direction.swap': case 'direction.anchor': case 'direction.shot': case 'direction.remove': case 'direction.key': case 'direction.take': case 'direction.frame': case 'direction.handoff': case 'direction.export': case 'direction.batch': return runDirection(this, c, DIRECTION, this.a);
         case 'mechanics.pin': {
           const id = String(c.profile || 'drive.default'), ver = c.version == null ? null : +c.version; let old; try { old = HANDLING.pin(id, ver); } catch (e) { return { ok: false, code: 'mechanics.invalid', msg: e.message, path: 'version' }; }
           this.push({ label: 'mechanics.pin ' + id, undo: () => HANDLING.pin(id, old), redo: () => HANDLING.pin(id, ver) }); return { ok: true, msg: id + (ver == null ? ' unpinned' : ' pinned at v' + ver) };
@@ -479,11 +482,11 @@ export class Core {
       level: !!a.level, boulders: a.boulders.items.filter(b => b.kind !== 'model').map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
       actors: a.combat.enemies().map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
       worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.entities.serialize(), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
-      ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
+      ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), ...(DIRECTION.export() ? { direction: DIRECTION.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
   }
   async load(d) {
     this.checkScene(d);
-    const a = this.a; HANDLING.import(d.mechanics);   // scenes saved before shared mechanics have none: defaults, nothing changes for them
+    const a = this.a; HANDLING.import(d.mechanics); DIRECTION.import(d.direction);   // scenes saved before shared mechanics have none: defaults, nothing changes for them
     for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
     a.exitArena && a.exitArena(); const before = a.snapshot(); this.muted = true;   // a failed load puts the current scene back
     try {
