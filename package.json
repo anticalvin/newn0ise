@@ -11,6 +11,7 @@
     "test:3d": "node studio-app/test/studio3d-save.cjs && node studio-app/test/studio-3d-bridge.cjs && node studio-app/test/lab-path-tube.cjs && node studio-app/test/3d-material-flow.cjs && node studio-app/test/3d-lights.cjs && node studio-app/test/garments.cjs && node studio-app/test/cloth.cjs && node studio-app/test/3d-garments.cjs && node studio-app/test/3d-garments-cloth.cjs && node studio-app/test/3d-scene-kit.cjs && node studio-app/test/geomap.cjs",
     "test:core": "node tools/core-smoke.mjs",
     "test:encounters": "node --test tools/encounters-test.mjs && node tools/core-smoke.mjs encounters:",
+    "test:people": "node --test tools/people-test.mjs && node tools/core-smoke.mjs people:",
     "build:engine": "node tools/engine/build.mjs",
     "test:engine": "cd engine && cargo test -p n0-math -p n0-assets -p n0-scene -p n0-engine && cd .. && node tools/core-smoke.mjs engine:",
     "bench:engine": "node tools/engine/bench.mjs",

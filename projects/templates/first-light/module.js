@@ -2,8 +2,9 @@
 import { defineModule } from '../../../src/core/engine/module.js';
 import { createFirstLightHost } from './host.js';
 import { ENCOUNTER_COMMANDS } from './encounter-ui.js';
+import { LIVING_COMMANDS } from './living-ui.js';
 export default defineModule({
-  name: 'first-light', routes: ['first-light'], captures: true, expose: 'firstLight', commands: { 'firstlight.state': 'FIRST LIGHT: what is happening', ...ENCOUNTER_COMMANDS },
+  name: 'first-light', routes: ['first-light'], captures: true, expose: 'firstLight', commands: { 'firstlight.state': 'FIRST LIGHT: what is happening', ...ENCOUNTER_COMMANDS, ...LIVING_COMMANDS },
   setup: (engine, app) => createFirstLightHost(app),
   start: host => host.start(),
   exec: (host, c) => host.exec(c),
