@@ -39,10 +39,12 @@ export class Actor {
   groundAt(x, z) { const vg = this.app.voxelGround; let g = vg && vg.active ? vg.service.heightAt(x, z) : this.app.terrain.hAt(x, z); for (const d of this.decks) if (Math.abs(x - d.x) < d.hx && Math.abs(z - d.z) < d.hz && this.pos.y > d.y - 0.9) g = Math.max(g, d.y); return g; }
   footstep(side, sp) {
     const a = this.app, x = this.pos.x + Math.cos(this.yaw) * 0.12 * -side, z = this.pos.z - Math.sin(this.yaw) * 0.12 * -side;
-    if (this.depth < 0.15 && this.pos.y < 2.4 && this.pos.y > a.water.level + 0.02) a.terrain.stamp(x, z, 0.16 * this.scale, 0.9);
+    // shared surface mask: asphalt, paving, slabs and building footprints are not sand, and anything standing well above the terrain is on a built floor, stair or roof
+    const gy = a.ground.heightAt(x, z), hard = !!a.surface && !(a.geo && a.geo.active) && (this.pos.y - gy > 0.9 || !a.surface().vegetationOk(x, z, gy));
+    if (!hard && this.depth < 0.15 && this.pos.y < 2.4 && this.pos.y > a.water.level + 0.02) a.terrain.stamp(x, z, 0.16 * this.scale, 0.9);
     if (a.stepFx) a.stepFx(this, x, z, sp);
-    if (a.fx && (this.isPlayer || a.player && Math.hypot(this.pos.x - a.player.pos.x, this.pos.z - a.player.pos.z) < 30)) a.fx.play(a.ground.materialAt(this.pos.x, this.pos.z) === 'sand' ? 'stepSand' : 'step', (this.isPlayer ? 0.7 : 0.5) * Math.min(1.3, 0.5 + sp * 0.12), this.isPlayer ? null : this.pos);
-    if (sp > 4.2 && this.depth < 0.2) a.fx.dustPuff(x, this.pos.y, z, 1, 0.35, [0.78, 0.66, 0.5], 0.8);
+    if (a.fx && (this.isPlayer || a.player && Math.hypot(this.pos.x - a.player.pos.x, this.pos.z - a.player.pos.z) < 30)) a.fx.play(hard ? 'stepHard' : a.ground.materialAt(this.pos.x, this.pos.z) === 'sand' ? 'stepSand' : 'step', (this.isPlayer ? 0.7 : 0.5) * Math.min(1.3, 0.5 + sp * 0.12), this.isPlayer ? null : this.pos);
+    if (!hard && sp > 4.2 && this.depth < 0.2) a.fx.dustPuff(x, this.pos.y, z, 1, 0.35, [0.78, 0.66, 0.5], 0.8);
     if (this.depth > 0.2 && sp > 1) a.water.splash(x, z, 0.35 * this.scale);
   }
   // ----- commands -----
@@ -195,7 +197,10 @@ export class Actor {
     if (this.lookA != null) this.lookA = wrap(this.lookA - wrap(this.yaw - (this.lookY ?? this.yaw))); this.lookY = this.yaw;
     // ground shape under the feet (slope along facing and across), sampled from the terrain service, eased so steps don't pop
     { const T = this.app.terrain, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); let sf = 0, sr = 0;
-      if (T && T.hAt && this.onGround) { const h = (a, b) => T.hAt(this.pos.x + a, this.pos.z + b); sf = Math.atan2(h(fx * 0.35, fz * 0.35) - h(-fx * 0.35, -fz * 0.35), 0.7); sr = Math.atan2(h(fz * 0.15, -fx * 0.15) - h(-fz * 0.15, fx * 0.15), 0.3); }
+      if (T && T.hAt && this.onGround) { const P = this.app.phys, y0 = this.pos.y + 0.55, px = this.pos.x, pz = this.pos.z;
+        // the ground the feet really meet: stairs, floors, roofs and paving from the physics world, the heightfield only where nothing solid is there (sampled ~20x/s, eased below)
+        const h = (a, b) => { const g = P && P.groundAt ? P.groundAt(px + a, pz + b, y0, 1.4) : null; return g != null ? g : T.hAt(px + a, pz + b); };
+        sf = Math.atan2(h(fx * 0.35, fz * 0.35) - h(-fx * 0.35, -fz * 0.35), 0.7); sr = Math.atan2(h(fz * 0.15, -fx * 0.15) - h(-fz * 0.15, fx * 0.15), 0.3); }
       const e = Math.min(1, dt * 10); this.slopeF = (this.slopeF || 0) + (clamp(sf, -0.6, 0.6) - (this.slopeF || 0)) * e; this.slopeR = (this.slopeR || 0) + (clamp(sr, -0.5, 0.5) - (this.slopeR || 0)) * e; }
     const c = this.character; let act = null, t = 0, hold = false;
     switch (this.state) {

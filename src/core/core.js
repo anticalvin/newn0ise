@@ -35,6 +35,10 @@ export const COMMANDS = {
   'entity.physics': '{id, mode:"dynamic"|"static", mass?:0.5..5000} → make one placed model (asset or primitive) a real rigid body you can shove, punch, shoot, grab and throw, or fix it in place again. Saves with the scene.',
   'physics.models': '{mode?:"dynamic"|"static"} → do that for every placed model at once. "dynamic" is the default.',
   'session.set': '{mode:"fps"|"default", loadout?:["pistol","rifle","shotgun","repeater"]} → how Play starts. "fps" puts Play in first person with fighters as shootable targets and weapon pickups going to the loadout (start empty-handed with loadout []). A project declares this once; a new scene resets it.',
+  'assetlink.use': '{id (the shared asset id from 3D), place?:true, at?:[x,z], entityId?} → Promise: use an asset made in 3D (the stone panel) here and place it. The asset keeps a link (id, revision) and a snapshot, so it still renders when the source is gone.',
+  'assetlink.status': '{assetId?} → Promise: for each shared asset (or one), state "current" | "update" | "pinned" | "missing" with a message that says why.',
+  'assetlink.refresh': '{assetId} → Promise: take the latest revision from 3D. Placed copies keep their entity id, transform and collision. Undoable.',
+  'assetlink.pin': '{assetId, pin?:true} → Promise: stay on this revision (pin:false to follow updates again). Undoable.',
   'asset.import': '{id, name?, data?:base64 .glb | url?, license:"CC0"|"own"|..., licenseEvidence (required unless license is "own"), source?, height?:metres, collider?:"box"|"none", use?:"weapon"|"prop", at?} → Promise: a catalog asset from your own .glb. Persists in the browser and is embedded when you export. No licence, no import.',
   'weapon.list': '{} → every weapon.def (built-in and created).',
   'weapon.create': '{id, asset, name?, from?:"pistol"|"rifle"|"shotgun"|"repeater", stats?:{dmg,range,pellets,spread,rate,recoil,bloom,kick,mag,reserve,reload}} → a weapon from any catalog asset (asset.catalog), defaults copied from `from`. Undoable.',
@@ -94,7 +98,7 @@ export const COMMANDS = {
   'store.door': '{id?, open?:boolean} → open, close or toggle the store door.',
   'product.take': '{id?, key?} → pick up a product (by key, or the nearest to the player). Saved with the scene.',
   'product.return': '{id?, key?} → put a product back (the last one taken by default).',
-  'interact.discover': '{actor?:"player"|actorId} → what that actor can do right now (Play only): [{entity, type, verb, available, reason}].',
+  'interact.discover': '{actor?:"player"|actorId} → what that actor can do right now (any scene with interactive entities, not only Level Play): [{entity, type, verb, available, reason}].',
   'interact.perform': '{entity, type:"open"|"sit"|"stand"|"carry"|"place"|"consume", actor?} → run an affordance for the player or any fighter. Same path the Use key takes. Fails with interact.range / interact.busy and says why.',
   'interact.use': '{} → what the Use button does: take the nearest product, or toggle the nearest door.',
   'mission.list': '{} → the state of every mission in the running scene (Play only): status, flags, counters, objectives, seconds.',
@@ -200,10 +204,10 @@ export class Core {
           const [x, z] = c.center || [0, 0], R = num(c.radius, 12, 2, 60), n = num(c.count, 8, 1, 60), rnd = Math.random, made = [];
           for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
             const r = Math.sqrt(rnd()) * R, th = rnd() * 6.283, px = x + Math.cos(th) * r, pz = z + Math.sin(th) * r, h = a.terrain.hAt(px, pz);
-            if (h < a.env.p.tide + 0.6 || a.terrain.nAt(px, pz).y < 0.72 || a.palms.items.some(p => Math.hypot(p.x - px, p.z - pz) < 3.2)) continue;
+            if (h < a.env.p.tide + 0.6 || a.terrain.nAt(px, pz).y < 0.72 || (a.surface && !a.surface().vegetationOk(px, pz, h)) || a.palms.items.some(p => Math.hypot(p.x - px, p.z - pz) < 3.2)) continue;
             const it = a.palms.add(px, pz, 0.75 + rnd() * 0.55, rnd() * 6.28); if (it) { made.push(it); i++; }
           }
-          if (!made.length) return { ok: false, msg: 'No valid ground in range (palms need dry land, not too steep)' };
+          if (!made.length) return { ok: false, msg: 'No valid ground in range (palms need dry land, not too steep, and not on roads, paving or building footprints)' };
           this.push({ label: 'scatter.add palm x' + made.length, undo: () => made.forEach(p => a.palms.remove(p)), redo: () => made.forEach(p => { a.palms.items.push(p); a.palms.rebuild(); }) });
           return { ok: true, msg: made.length + ' palms' };
         }
@@ -230,7 +234,7 @@ export class Core {
           const mode = c.mode === 'static' ? 'static' : 'dynamic', n = a.dyn.setAll(mode); return { ok: true, msg: n + ' model' + (n === 1 ? '' : 's') + ' ' + (mode === 'dynamic' ? 'now physical' : 'fixed in place') };
         }
         case 'interact.discover': case 'interact.perform': {
-          const w = a.lv.rt && a.lv.rt.interact; if (!w) return { ok: false, code: 'interact.idle', msg: 'Interactions run in Play. Start Play first (level.play).' };
+          const w = a.lv.rt ? a.lv.rt.interact : a.entities && a.entities.size ? a.worldInteract() : null; if (!w) return { ok: false, code: 'interact.idle', msg: 'Nothing interactive in the scene. Place a door, chair or drink first.' };
           const who = c.actor == null || c.actor === 'player' ? a.player : a.combat.actors.find(x => x.id === c.actor); if (!who) return { ok: false, code: 'interact.actor', msg: `No actor "${c.actor}".`, path: 'actor' };
           if (c.cmd === 'interact.discover') return { ok: true, msg: '', list: w.discover(who).map(({ aff, ...d }) => d) };
           if (!c.type) return { ok: false, code: 'interact.invalid', msg: 'type is required', path: 'type' };
@@ -264,6 +268,10 @@ export class Core {
         }
         case 'rules.check': { let rules = c.rules; if (typeof rules === 'string') { try { rules = parseRules(rules); } catch (e) { return { ok: false, code: 'rules.invalid', msg: e.message, path: 'rules' }; } } const problems = checkRules(rules); return { ok: !problems.length, msg: problems.length ? problems[0] : 'Rules are valid', problems }; }
         case 'session.set': { const m = c.mode === 'fps' ? 'fps' : c.mode === 'default' || c.mode == null ? null : undefined; if (m === undefined) return { ok: false, code: 'session.mode', msg: 'mode must be "fps" or "default"', path: 'mode' }; a.lv.plan = m ? { mode: m, loadout: Array.isArray(c.loadout) ? c.loadout.map(String) : [] } : null; return { ok: true, msg: m ? 'Play will start in first person' : 'Play starts as usual' }; }
+        case 'assetlink.use': return a.assetlink.use(String(c.id), { place: c.place !== false, at: c.at, id: c.entityId }).catch(e => ({ ok: false, code: e.code || 'assetlink.invalid', msg: e.message }));
+        case 'assetlink.status': return (c.assetId ? a.assetlink.status(String(c.assetId)).then(r => ({ ...r, assets: [r] })) : Promise.all(a.assetlink.linked().map(l => a.assetlink.status(l.assetId))).then(assets => ({ ok: true, assets }))).catch(e => ({ ok: false, code: 'assetlink.invalid', msg: e.message }));
+        case 'assetlink.refresh': return a.assetlink.refresh(String(c.assetId)).catch(e => ({ ok: false, code: e.code || 'assetlink.invalid', msg: e.message }));
+        case 'assetlink.pin': return a.assetlink.pin(String(c.assetId), c.pin !== false).catch(e => ({ ok: false, code: e.code || 'assetlink.invalid', msg: e.message }));
         case 'asset.import': return a.importer.import(c).catch(e => ({ ok: false, code: e.code || 'asset.invalid', msg: e.message, path: e.path }));
         case 'weapon.list': return { ok: true, msg: '', weapons: WDEF.list() };
         case 'weapon.create': { let d; try { if (!c.asset || !a.assets.has(c.asset)) throw new Error('asset "' + (c.asset || '') + '" is not in the catalog. Run {"cmd":"asset.catalog","query":"blaster"}.'); if (WDEF.get(c.id)) throw new Error('weapon "' + c.id + '" already exists; use weapon.set.'); d = WDEF.create(c); } catch (e) { return { ok: false, code: 'weapon.invalid', msg: e.message, path: 'id' }; } this.push({ label: 'weapon.create ' + d.id, undo: () => WDEF.remove(d.id), redo: () => WDEF.put(d) }); return { ok: true, msg: 'Created weapon ' + d.id, weapon: d }; }
