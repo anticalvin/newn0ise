@@ -18,6 +18,7 @@ Core can open a streamed, geographically grounded world. Open it from the Core s
 | `data.js` | `DataProvider` (manifest, national index, coarse DEM, abortable tile fetch, LRU) and `Storage` (player-authored state). |
 | `terrain.js` | Tile height grids sharing edge samples, 3 mesh LODs with skirts, land colour from height, slope and land use. |
 | `ocean.js` | `GeoOcean`: Core's Gerstner `Water` (waves, shoaling, foam, swash, CPU `heightAt`) driven by the shared Environment (wind angle, sea, tide). Ground depth comes from an 8 km camera-centred window sampled from `GeoWorld.heightAt`, rebuilt after 1.5 km of travel. The old flat plane stays as cheap far water. |
+| `surface.js` | `SurfaceMap`: a 2 m class raster per loaded tile (road, pavement, path, building, green, water, beach) made from the same records as the meshes. Tree scatter, terrain vertex colour and `world.surface.inspect` read it; rebuild with `rebuildTile` after an edit. Not saved. |
 | `roads.js` | Vertex-level road graph (exact decimetre keys, so tiles join), A* routing, procedural road/pavement/centre-line meshes, lane inference. |
 | `buildings.js` | Footprint → extruded building with roof form, facade shader, dithered fade-in, spatial index for collision, street furniture. |
 | `sim.js` | Persistent actors, three tiers (near every frame, medium 4 Hz interpolated, far frozen and fast-forwarded). |
@@ -47,6 +48,9 @@ Every building carries its OSM id; heights have a source (`hs`): `tag` (mapped),
 
 ### Licence
 OpenStreetMap data is ODbL 1.0: © OpenStreetMap contributors. The HUD and the map show the attribution. The committed `data/world/za` files are a Produced/Derived database from OSM; if you redistribute them, keep the attribution and make the derived database available under ODbL (see https://opendatacommons.org/licenses/odbl/). Elevation: AWS Terrain Tiles, see https://github.com/tilezen/joerd/blob/master/docs/attribution.md . Review before any public release.
+
+## Robben Island (DEM-only region)
+`core.html?start=world&lat=-33.80&lon=18.37` opens Robben Island: a real island at true scale with real elevation (peak about 31 m) and a sea-level coast. It is built with `python3 tools/world/import.py --dem-only --region robben` (no OSM pass, no pbf needed), so it has **no roads, buildings or land use**, and its coast is only as detailed as the DEM (AWS Terrarium zoom 14 resampled from about 30 m SRTM; offshore depth is coarse, down to about -6 m in this window). The manifest records `source: dem-only`, the DEM name, licence and native resolution. Roads, buildings and a surveyed coastline need an OSM pass (`--pbf`, Robben Island is already a region key).
 
 ## Commands (`Core.exec`)
 
@@ -82,3 +86,10 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 Each imported building keeps sourced facts and their provenance apart from the mesh. Fields: `h`/`hs` (tag, levels, inferred), `mh` min height, `rs`/`rh`/`rd` roof shape, height, direction, `col`/`rc`/`mat`/`rm` appearance, `parts` (OSM `building:part`, which replace the outline's massing), `ps` per-field source, `tt` tier. Tiers: T1 real footprint (height inferred), T2 real footprint + sourced height or parts, T3 T2 + appearance tags, T4 authored landmark (`GeoWorld.landmarks` holds OSM ids whose procedural mesh is skipped; the asset is placed by those coordinates). `world.building.inspect` returns `truth` with every field's source. Roofs: flat, pyramidal, hipped, skillion and a true gabled form for four-corner footprints; with no roof tag only small houses get the old inferred pyramid.
 
 Cape Town today (OSM, 22,540 buildings): 8,133 T2, 53 T3, the rest T1. 1,007 parts, 16 min heights, 57 roof tags. OSM is simply sparse here, so most massing is still inferred. Better coverage needs another legal building dataset conflated in `tools/world` (not added yet). Zone-based facade grammar (Phase 3) and mid-LOD roof simplification are not done.
+
+## Gate 01 (city foundation), first slice: surface classification
+Verified (node, 107 committed Cape Town tiles, `node tools/world/check_surface.mjs`): park trees standing on a road, pavement, path or building went from 646 of 17,609 (3.67%) to 0; buildings whose foundation hovered more than 5 cm over the ground under their own footprint went from 133 of 22,540 (0.59%) to 0 (foundations now reach the lowest ground sampled along the edges and inside, not only at the vertices); road centreline points classify as road 99.99% (52,508 of 52,511).
+Verified (headless Chrome, software GL, `node tools/core-smoke.mjs "world: green"`): the same camera over the densest cluster of old offenders, with `?surface=0` (rules off) against the default: green pixels at the old tree spots 39% to 45% before, 0% after; `--shots-surface` writes matched frames to `docs/city/`.
+Not done yet: the surface data does not drive the Core (island) grass scatter or any shader; roads still have no junction geometry, lanes, markings, crossings or kerbs; the importer drops `width`, parking, railways and entrances, so those classes do not exist; no adaptive terrain LOD; Studio's Map-to-Core GLB import (`src/core/mapimport.js`) is a separate path that bakes geometry with no semantics and was not changed. Nothing here was run on a phone.
+
+Junction patches (slice 2, `roads.js: junctionNodes`): a vertex shared by 3+ drivable segments gets a round asphalt patch as wide as its widest road, so square ribbon ends no longer leave corner wedges. 2,587 junctions across the first 40 committed tiles. Verified: renders without errors and road tests pass; one frame in `docs/city/junction-after.png` (shadowed, no matched before frame, so the visual improvement is NOT measured). Still no markings, crossings, kerbs or turn geometry.

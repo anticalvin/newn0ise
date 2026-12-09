@@ -143,6 +143,12 @@ const StudioDocument = (() => {
             !asset.transform.rotation.every(Number.isFinite)) throw Error('Invalid scene rotation.');
         }
       }
+      if (l.type === 'scene' && item.link && typeof item.link === 'object' && !Array.isArray(item.link) && typeof item.link.id === 'string' && /^[a-z][a-z0-9-]{2,40}$/.test(item.link.id) && Number.isInteger(item.link.rev) && item.link.rev > 0) {
+        /* a link to a shared asset made in 3D: its id, the revision this layer's snapshot came from, and whether the layer is pinned there. The snapshot itself is l.asset. */
+        const k = item.link;
+        l.link = {id:k.id,rev:k.rev,name:String(k.name ?? k.id).slice(0,80),kind:String(k.kind ?? '').slice(0,40),mesh:String(k.mesh ?? '').slice(0,60),pinned:k.pinned === true,
+          notes:Array.isArray(k.notes) ? k.notes.filter(n => typeof n === 'string').slice(0,6).map(n => n.slice(0,400)) : []};
+      }
       if (l.type === 'adjustment') {
         l.adj = StudioLooks.normalizeAdj(item.adj);
         l.look = StudioLooks.normalize(item.look) || StudioLooks.blank();

@@ -1,5 +1,6 @@
 // Combat manager: owns the fighters, resolves strikes (cone + reach, once per target per attack), applies hit-stop / camera shake / sparks / sound,
 import { TUNE } from './tune.js';
+import { HANDLING } from './handling.js';
 // damages fighters with fast-moving props, keeps lock-on, and runs the fighter AI.
 import * as THREE from 'three';
 import { Actor, ATTACKS } from './actor.js';
@@ -47,6 +48,7 @@ class Brain {
 
 export class Combat {
   constructor(app) { this.a = app; this.actors = []; this.t = 0; this.lockT = null; this.combo = { n: 0, t: 0 }; this.slow = { s: 1, until: 0 }; this.spawnLog = []; }
+  contactMul() { if (this.cmRev !== HANDLING.rev) { this.cmRev = HANDLING.rev; this.cmV = HANDLING.forObject('contact.default', null).values.contactSpeed; } return this.cmV; }
   get player() { return this.actors.find(a => a.isPlayer); }
   add(kind, x, z, yaw = 0, opt = {}) {
     const a = this.a, K = KINDS[kind] || KINDS.brawler, y = a.terrain.hAt(x, z), ac = new Actor(a, { kind, name: kind, x, y, z, yaw, hp: K.hp, power: K.power, speedMul: K.speedMul, scale: K.scale, armor: K.armor, dummy: K.dummy, palette: K.palette, ...opt });
@@ -98,7 +100,7 @@ export class Combat {
   propDamage(dt) {
     const A = this.a;
     for (const p of A.boulders.items) {
-      if (!p.body) continue; p.hitCd = Math.max(0, p.hitCd - dt); if (p.sp < 6.2 || p.hitCd > 0) continue; const v = p.v;
+      if (!p.body) continue; p.hitCd = Math.max(0, p.hitCd - dt); if (p.sp < 6.2 * this.contactMul() || p.hitCd > 0) continue; const v = p.v;
       for (const t of this.actors) {
         if (!t.alive) continue; const dx = t.pos.x - (p.cp || p.p).x, dz = t.pos.z - (p.cp || p.p).z, h = Math.hypot(dx, dz); if (h > p.r + 0.5 * t.scale || t.pos.y + 1.7 < (p.cp || p.p).y - p.r || t.pos.y > (p.cp || p.p).y + p.r + 0.3) continue;
         const dmg = clamp(p.mass * p.sp * 0.011, 3, 38), dl = Math.hypot(v.x, v.z) || 1; p.hitCd = 0.7;
