@@ -38,7 +38,7 @@ export class Car {
       app.scene.add(this.distant.object);
     }
     const rotQ = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
-    this.body = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y + 1.0, z).setRotation(rotQ).setCanSleep(false).setLinearDamping(0).setAngularDamping(0.25).setCcdEnabled(true));
+    this.body = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y + 1.0, z).setRotation(rotQ).setCanSleep(!!opts.canSleep).setLinearDamping(0).setAngularDamping(0.25).setCcdEnabled(true));
     const cy = (p.belt + p.H) / 2 + GROUND, ch = (p.H - p.belt) / 2 + 0.05, low = p.lowY ?? -0.33, cabM = p.cabinMass ?? 0.15;
     this.cols = [w.createCollider(R.ColliderDesc.cuboid(p.W / 2 - 0.04, 0.3, p.L / 2 - 0.08).setTranslation(0, low, 0).setMass(p.mass * (1 - cabM)).setFriction(0.35).setRestitution(0.2).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS | R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(25000), this.body),
       w.createCollider(R.ColliderDesc.cuboid(p.W * 0.38, ch, (p.cabin[1] - p.cabin[0]) / 2 - 0.1).setTranslation(0, cy, (p.cabin[0] + p.cabin[1]) / 2).setMass(p.mass * cabM).setFriction(0.3).setRestitution(0.12).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS | R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(25000), this.body)];
@@ -65,6 +65,8 @@ export class Car {
   pre(dt) {
     const hv = this.handling();
     const A = this.a, W = A.phys, I = this.input, body = this.body, v = body.linvel(), q = body.rotation(), av = body.angvel(), com = body.worldCom(), p = this.p, ws = this.wheelState, wd = this.wheelDef, n = wd.length;
+    // a parked car costs nothing: once nobody is driving it, no AI owns it and it has sat still for a second, it is put to sleep and this whole wheel model is skipped until something wakes it (a driver, a controller, or Rapier on contact)
+    if (body.isSleeping()) { if (this.driven || this.ai || I.thr || I.str || I.brk || I.hb) { body.wakeUp(); this.idleT = 0; } else { this.speed = 0; return; } }
     Q.set(q.x, q.y, q.z, q.w); F.set(0, 0, 1).applyQuaternion(Q); L.set(1, 0, 0).applyQuaternion(Q); U.set(0, 1, 0).applyQuaternion(Q); this.upDot = U.y;
     this.fwd = v.x * F.x + v.y * F.y + v.z * F.z; this.lat = v.x * L.x + v.y * L.y + v.z * L.z; const sp = Math.hypot(v.x, v.z), spf = Math.abs(this.fwd), wet = this.wet(), hb = clamp(I.hb, 0, 1), m = this.mass, fz0 = m * G / n,
       grip = TUNE.carGrip * hv.grip * p.grip * (1 - 0.3 * wet), kS = (m * G / n / 0.12) * (p.stiff / 22) * TUNE.carStiff, cC = 2 * 0.42 * Math.sqrt(kS * m / n) * TUNE.carDamp, cR = 2 * 0.62 * Math.sqrt(kS * m / n) * TUNE.carDamp;
@@ -159,6 +161,7 @@ export class Car {
     // impact: a sudden loss of speed (collision-driven damage lives in vdamage.js, this stays for the event feed and sound)
     const dv = Math.hypot(v.x - this.lastV.x, v.z - this.lastV.z); if (dv > 6 && this.a.events) { this.a.events.emit('vehicle.impact', { car: this.id, strength: +dv.toFixed(1) }); if (this.a.fx) this.a.fx.play('heavy', clamp(dv / 14, 0.3, 1)); } this.lastV.set(v.x, v.y, v.z);
     this.odometer += sp * dt; this.speed3 = sp3;
+    if (!this.driven && !this.ai && !I.thr && !I.str && !I.brk && !I.hb && sp < 0.12 && Math.abs(av.y) < 0.12 && Math.abs(v.y) < 0.3) { this.idleT = (this.idleT || 0) + dt; if (this.idleT > 1.0) { body.sleep(); } } else this.idleT = 0;
   }
   post(dt) {
     const first = !this.a.phys.sub; const t = this.body.translation(), q = this.body.rotation(), v = this.body.linvel();
