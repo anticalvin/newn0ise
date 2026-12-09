@@ -5,25 +5,25 @@
 import * as THREE from 'three';
 
 /* Body definition: height (m) and mass (kg) in, segment sizes and masses out (anthropometric fractions, approximate). Feeds the controller and the rig. */
-export function bodyDef({ height = 1.75, mass = 70 } = {}) {
-  const H = height, f = { pelvis: .14, torso: .47, head: .07, thigh: .10, shin: .047, foot: .014 }, tot = f.pelvis + f.torso + f.head + 2 * (f.thigh + f.shin + f.foot), m = k => mass * f[k] / tot;
+export function bodyDef({ height = 1.75, mass = 70, arms = false } = {}) {
+  const H = height, f = { pelvis: .14, torso: .47, head: .07, thigh: .10, shin: .047, foot: .014, upperArm: .027, forearm: .022 }, tot = f.pelvis + f.torso + f.head + 2 * (f.thigh + f.shin + f.foot + (arms ? f.upperArm + f.forearm : 0)), m = k => mass * f[k] / tot;
   const foot = { hx: .05 * H / 1.75, hy: .035 * H / 1.75, hz: .13 * H / 1.75 }, shin = .246 * H, thigh = .246 * H;
-  return { height: H, mass, foot, shinL: shin, thighL: thigh, thighR: .075 * H / 1.75, shinR: .06 * H / 1.75, hipHalf: .09 * H / 1.75, pelvis: { hx: .16 * H / 1.75, hy: .09 * H / 1.75, hz: .10 * H / 1.75 }, torso: { hx: .17 * H / 1.75, hy: .24 * H / 1.75, hz: .10 * H / 1.75 }, headR: .11 * H / 1.75, m: { pelvis: m('pelvis'), torso: m('torso'), head: m('head'), thigh: m('thigh'), shin: m('shin'), foot: m('foot') } };
+  return { height: H, mass, arms, upperArmL: .18 * H, forearmL: .19 * H, shoulder: .135 * H, foot, shinL: shin, thighL: thigh, thighR: .075 * H / 1.75, shinR: .06 * H / 1.75, hipHalf: .09 * H / 1.75, pelvis: { hx: .16 * H / 1.75, hy: .09 * H / 1.75, hz: .10 * H / 1.75 }, torso: { hx: .17 * H / 1.75, hy: .24 * H / 1.75, hz: .10 * H / 1.75 }, headR: .11 * H / 1.75, m: { pelvis: m('pelvis'), torso: m('torso'), head: m('head'), thigh: m('thigh'), shin: m('shin'), foot: m('foot'), upperArm: m('upperArm'), forearm: m('forearm') } };
 }
 
 const V = (x, y, z) => ({ x, y, z });
 const GROUND = 1, PART = 2, groups = (PART << 16) | GROUND;   // parts collide with the ground only, never with each other (no leg self-collision while stepping)
-export const GAINS = { hip: [1100, 70, 320], knee: [800, 50, 260], ankle: [420, 34, 120], spine: [1000, 60, 260], neck: [60, 6, 40] };   // kp (Nm/rad), kd (Nm s/rad), max torque (Nm)
+export const GAINS = { hip: [1100, 70, 320], knee: [800, 50, 260], ankle: [420, 34, 120], spine: [1000, 60, 260], neck: [60, 6, 40], shoulder: [120, 12, 48], elbow: [90, 8, 27] };   // kp (Nm/rad), kd (Nm s/rad), max torque (Nm)
 
 export class SomaRig {
-  constructor(R, world, def = bodyDef(), at = [0, 0, 0], yaw = 0) {
+  constructor(R, world, def = bodyDef(), at = [0, 0, 0], yaw = 0, opts = {}) {
     this.R = R; this.w = world; this.def = def; this.parts = {}; this.joints = []; this.yaw = yaw;
-    const d = def, fy = d.foot.hy * 2, ankleY = fy, kneeY = ankleY + d.shinL, hipY = kneeY + d.thighL;
+    const d = def, collision = opts.collisionGroups ?? groups, fy = d.foot.hy * 2, ankleY = fy, kneeY = ankleY + d.shinL, hipY = kneeY + d.thighL;
     const pelvisY = hipY + d.pelvis.hy * .35, torsoY = pelvisY + d.pelvis.hy + d.torso.hy, neckY = torsoY + d.torso.hy, headY = neckY + d.headR * .9;
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), place = (x, y, z) => { const v = new THREE.Vector3(x, y, z).applyQuaternion(q); return V(at[0] + v.x, at[1] + v.y, at[2] + v.z); };
     const add = (name, c, desc, mass) => {
-      const b = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(c.x, c.y, c.z).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }).setLinearDamping(.05).setAngularDamping(4).setCanSleep(false));
-      world.createCollider(desc.setMass(mass).setFriction(1.1).setRestitution(0).setCollisionGroups(groups), b); this.parts[name] = b; return b;
+      const b = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(c.x, c.y, c.z).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }).setLinearDamping(.05).setAngularDamping(opts.damping ?? 4).setCanSleep(!!opts.sleep));
+      world.createCollider(desc.setMass(mass).setFriction(1.1).setRestitution(0).setCollisionGroups(collision), b); this.parts[name] = b; return b;
     };
     for (const s of [-1, 1]) {
       const n = s < 0 ? 'R' : 'L', hx = s * d.hipHalf;
@@ -34,11 +34,18 @@ export class SomaRig {
     add('pelvis', place(0, pelvisY, 0), R.ColliderDesc.cuboid(d.pelvis.hx, d.pelvis.hy, d.pelvis.hz), d.m.pelvis);
     add('torso', place(0, torsoY, 0), R.ColliderDesc.cuboid(d.torso.hx, d.torso.hy, d.torso.hz), d.m.torso);
     add('head', place(0, headY, 0), R.ColliderDesc.ball(d.headR), d.m.head);
+    const shoulderY = torsoY + d.torso.hy * .72;
+    if (d.arms) for (const side of [-1, 1]) {
+      const n = side < 0 ? 'R' : 'L', x = side * d.shoulder;
+      const u = d.upperArmL, f = d.forearmL, r = .028 * d.height;
+      add('upperArm' + n, place(x, shoulderY - u / 2, 0), R.ColliderDesc.capsule(u / 2 - r, r), d.m.upperArm);
+      add('forearm' + n, place(x, shoulderY - u - f / 2, 0), R.ColliderDesc.capsule(f / 2 - r, r), d.m.forearm);
+    }
     this.geo = { hipY, kneeY, ankleY, pelvisY, torsoY, neckY, headY };
     const local = (name, p) => { const b = this.parts[name], t = b.translation(), r = b.rotation(), inv = new THREE.Quaternion(r.x, r.y, r.z, r.w).invert(), v = new THREE.Vector3(p.x - t.x, p.y - t.y, p.z - t.z).applyQuaternion(inv); return V(v.x, v.y, v.z); };
     const link = (a, b, p, kind, key) => {
       const jd = kind === 'hinge' ? R.JointData.revolute(local(a, p), local(b, p), V(1, 0, 0)) : R.JointData.spherical(local(a, p), local(b, p));
-      const j = world.createImpulseJoint(jd, this.parts[a], this.parts[b], true); if (kind === 'hinge') j.setLimits(0, 2.4);
+      const j = world.createImpulseJoint(jd, this.parts[a], this.parts[b], true); if (kind === 'hinge') j.setLimits(key === 'elbow' ? -2.45 : 0, key === 'elbow' ? .12 : 2.4);
       this.joints.push({ a, b, key, kind, j });
     };
     for (const s of [-1, 1]) {
@@ -46,6 +53,11 @@ export class SomaRig {
       link('pelvis', 'thigh' + n, place(hx, hipY, 0), 'ball', 'hip'); link('thigh' + n, 'shin' + n, place(hx, kneeY, 0), 'hinge', 'knee'); link('shin' + n, 'foot' + n, place(hx, ankleY, 0), 'ball', 'ankle');
     }
     link('pelvis', 'torso', place(0, pelvisY + d.pelvis.hy, 0), 'ball', 'spine'); link('torso', 'head', place(0, neckY, 0), 'ball', 'neck');
+    if (d.arms) for (const side of [-1, 1]) {
+      const n = side < 0 ? 'R' : 'L', x = side * d.shoulder;
+      link('torso', 'upperArm' + n, place(x, shoulderY, 0), 'ball', 'shoulder');
+      link('upperArm' + n, 'forearm' + n, place(x, shoulderY - d.upperArmL, 0), 'hinge', 'elbow');
+    }
     // Virtual inertia floor: real feet and shins have tiny rotational inertia, which makes torque control unstable at a usable stiffness. Every part gets at least `floor` kg m^2 per axis
     // (extra inertia only, no extra mass). A deliberate stabiliser, stated here and in docs; it makes distal limbs a little more sluggish than real ones.
     const floor = 0.25 * (d.mass / 70) * (d.height / 1.75) ** 2;

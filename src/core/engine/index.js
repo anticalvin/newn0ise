@@ -41,5 +41,21 @@ export class Engine {
   commands() { const o = {}; for (const m of this.mods.values()) Object.assign(o, m.commands); return o; }
   // owned frame: true when an active module took it. `phase` is 'pre' (before the editor polls input) or 'input' (after)
   frame(phase, dt, ctx) { for (const [n, m] of this.mods) { const h = this.hosts.get(n); if (m.frame && m.frame.phase === phase && h.active && m.frame.run(h, dt, ctx)) return true; } return false; }
+  // Core chooses the active scene from the input stack, updates it once, and then presents it.
+  // The module contributes its scene-specific update and render functions to the runtime.
+  present(phase, dt, context) {
+    for (const owner of [...this.session.input.items].reverse()) {
+      for (const [name, mod] of this.mods) {
+        const layer = mod.presentation;
+        if (!layer || layer.context !== owner || layer.phase !== phase) continue;
+        const host = this.hosts.get(name);
+        if (!host.active) continue;
+        layer.update(host, dt, context);
+        if (host.active) layer.render(host, context);
+        return true;
+      }
+    }
+    return false;
+  }
   tick(dt) { for (const [n, m] of this.mods) if (m.tick) m.tick(this.hosts.get(n), dt); }
 }

@@ -49,6 +49,7 @@ export const CATS = ['Build', 'District', 'Interiors', 'Physics props', 'Pickups
 // the palette: [prefab, name, category, params]
 export const LEVEL_ITEMS = [
   ...Object.entries(SHAPES).map(([id, d]) => [id, d.n, 'Build', {}]),
+  ['build.platform', 'Moving platform', 'Build', {}],
   ['build.breakable', 'Breakable', 'Build', { size: [4, 2.4, 0.4], kind: 'concrete', pieces: 24 }],
   ...DISTRICT_ITEMS,
   ['prop.crate', 'Crate', 'Physics props', {}], ['prop.barrel', 'Barrel', 'Physics props', {}], ['prop.boulder', 'Boulder', 'Physics props', { r: 1.1 }],
@@ -97,6 +98,23 @@ export function registerLevelKit(E, { vec3, bad }) {
     build(rec, ctx) {
       const size = rec.parameters.size, g = new THREE.Group(), m = new THREE.Mesh(buildGeo(d.geo, size), levelMat(rec.parameters.color)); m.position.y = size[1] / 2; m.castShadow = m.receiveShadow = true; g.add(m);
       return { object: g, colliders: () => (rec.components.collider && rec.components.collider.type === 'none') ? [] : shapeColliders(g, d, size), dispose: () => m.geometry.dispose() };
+    },
+  });
+  E.register('build.platform', {
+    label: 'Moving platform', category: 'Build', components: ['model', 'collider'],
+    schema: [
+      field('size', 'vec3', { min: .12, max: 36, default: [3.6, .3, 2.5], label: 'Size' }),
+      field('travel', 'vec3', { min: -48, max: 48, default: [5, 1.2, 0], label: 'Travel' }),
+      field('period', 'number', { min: 3, max: 60, default: 7, label: 'Round trip (s)' }),
+    ],
+    build(rec, ctx) {
+      const size = rec.parameters.size, object = new THREE.Group();
+      const mesh = new THREE.Mesh(buildGeo('box', size), levelMat('#d7a84f'));
+      mesh.position.y = size[1] / 2;
+      mesh.castShadow = mesh.receiveShadow = true;
+      object.add(mesh);
+      return { object, colliders: () => ctx.app.lv?.rt?.platforms.some(p => p.object === object) ? [] : shapeColliders(object, { geo: 'box' }, size),
+        dispose: () => mesh.geometry.dispose() };
     },
   });
   // a wall or slab that shatters in Play (Voronoi pieces, Rapier debris). In the editor it is an ordinary solid block in the kit's grid look, tinted by material.

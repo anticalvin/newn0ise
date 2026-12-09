@@ -1,3 +1,4 @@
+import { CityActors } from './city/actors.js';
 // Combat manager: owns the fighters, resolves strikes (cone + reach, once per target per attack), applies hit-stop / camera shake / sparks / sound,
 import { TUNE } from './tune.js';
 import { HANDLING } from './handling.js';
@@ -47,7 +48,7 @@ class Brain {
 }
 
 export class Combat {
-  constructor(app) { this.a = app; this.actors = []; this.t = 0; this.lockT = null; this.combo = { n: 0, t: 0 }; this.slow = { s: 1, until: 0 }; this.spawnLog = []; }
+  constructor(app) { this.cityActors = new CityActors(app); this.a = app; this.actors = []; this.t = 0; this.lockT = null; this.combo = { n: 0, t: 0 }; this.slow = { s: 1, until: 0 }; this.spawnLog = []; }
   contactMul() { if (this.cmRev !== HANDLING.rev) { this.cmRev = HANDLING.rev; this.cmV = HANDLING.forObject('contact.default', null).values.contactSpeed; } return this.cmV; }
   get player() { return this.actors.find(a => a.isPlayer); }
   add(kind, x, z, yaw = 0, opt = {}) {
@@ -114,7 +115,26 @@ export class Combat {
   step(dt, level) {
     this.t += dt; const P = this.player; if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) this.combo.n = 0; }
     const live = this.a.mode === 'explore' && !this.a.ui.modalOpen();   // fighters hold still while you edit or a sheet is open
-    for (const a of this.actors) { if (a.brain && P && live) { a.brain.update(dt, P); if (a.social) a.social.update(dt, P); } else if (a.brain) { a.intent.mx = a.intent.mz = 0; a.wantBlock = false; } if (a.brain) a.setBlock(a.wantBlock); a.step(dt, level); }
+    if (P && this.a.terrain.preset === 'city') this.cityActors.tick(this.actors, P, dt);
+    for (const a of this.actors) {
+      const lod = a.cityLod;
+      if (lod && lod.tier > 1) {
+        if (live && lod.due) a.social.update(dt * 6, P);
+        continue;
+      }
+      if (a.brain && P && live) {
+        if (!lod || lod.due) {
+          const thinkDt = lod?.tier === 1 ? dt * 2 : dt;
+          a.brain.update(thinkDt, P);
+          a.social?.update(thinkDt, P);
+        }
+      } else if (a.brain) {
+        a.intent.mx = a.intent.mz = 0;
+        a.wantBlock = false;
+      }
+      if (a.brain) a.setBlock(a.wantBlock);
+      a.step(dt, level);
+    }
     for (const e of this.enemies()) { if (e.state === 'dead' && !e.noRespawn && this.t - (e.koAt || 0) > 5) { const h = e.home; e.respawn(h[0], h[1], h[2], h[3]); e.brain && (e.brain.aggro = false, e.brain.mode = 'idle'); } }
     this.propDamage(dt);
     if (P && P.lock && (!P.lock.alive || P.lock.pos.distanceTo(P.pos) > 30)) P.lock = null;

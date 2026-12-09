@@ -10,5 +10,5 @@ export default defineModule({
   setup: (engine, app) => createFirstLightHost(app),
   start: host => host.start(),
   exec: (host, c) => host.exec(c),
-  frame: { phase: 'pre', run: (host, dt) => { host.update(dt); return true; } },
+  presentation: { context: 'firstlight', phase: 'pre', update: (host, dt) => host.update(dt), render: host => host.render() },
 });

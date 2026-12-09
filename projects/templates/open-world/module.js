@@ -10,5 +10,9 @@ export default defineModule({
   claims: c => c.cmd.startsWith('world.') && c.cmd !== 'world.import' && c.cmd !== 'world.remove',
   exec: (geo, c, core) => geo.exec(c, core),
   start: (geo, route, o) => { if (A.worldModes) A.worldModes.stop(); return geo.open({ resume: true, ...o }).then(() => A.ui.brand()); },
-  frame: { phase: 'input', run: (geo, dt, ctx) => { ctx.input.clearEdges(); geo.update(dt, ctx.inp, ctx.now); ctx.render(); ctx.after(); return true; } },
+  presentation: {
+    context: 'geo', phase: 'input',
+    update(geo, dt, ctx) { ctx.input.clearEdges(); geo.update(dt, ctx.inp, ctx.now); },
+    render(geo, ctx) { ctx.render(); },
+  },
 });

@@ -9,13 +9,15 @@ import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 const root=fileURLToPath(new URL('..',import.meta.url));
+const metal = process.argv.includes('--city-gpu');
+const baselineBundle = process.env.N0_CITY_BASELINE_BUNDLE;
 const MIME={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.glb':'model/gltf-binary','.n0world':'application/json','.wasm':'application/wasm'};
 const chrome=[process.env.CHROME,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Chromium.app/Contents/MacOS/Chromium','/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>p&&existsSync(p));
 if(!chrome){console.error('core-smoke: no Chrome found. Set CHROME=/path/to/chrome.');process.exit(1);}
-const srv=createServer(async(q,r)=>{try{const p=normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^(\.\.[/\\])+/,'');const b=await readFile(join(root,p.endsWith('/')?p+'index.html':p));r.writeHead(200,{'content-type':MIME[extname(p)]||'application/octet-stream'});r.end(b);}catch(e){r.writeHead(404);r.end('nf');}});
+const srv=createServer(async(q,r)=>{try{const p=normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^(\.\.[/\\])+/,'');const b=await readFile(p==='/assets/core.js' && baselineBundle ? baselineBundle : join(root,p.endsWith('/')?p+'index.html':p));r.writeHead(200,{'content-type':MIME[extname(p)]||'application/octet-stream'});r.end(b);}catch(e){r.writeHead(404);r.end('nf');}});
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const base='http://127.0.0.1:'+srv.address().port;
 const prof=mkdtempSync(join(tmpdir(),'n0core-'));
-const proc=spawn(chrome,['--headless=new','--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--remote-debugging-port=0','--user-data-dir='+prof,'--hide-scrollbars','--mute-audio','about:blank'],{stdio:'ignore'});
+const proc=spawn(chrome,['--headless=new','--no-sandbox',...(metal ? ['--enable-gpu','--use-angle=metal'] : ['--use-angle=swiftshader','--enable-unsafe-swiftshader']),'--ignore-gpu-blocklist','--remote-debugging-port=0','--user-data-dir='+prof,'--hide-scrollbars','--mute-audio','about:blank'],{stdio:'ignore'});
 let port=0;for(let i=0;i<240&&!port;i++){await new Promise(r=>setTimeout(r,250));try{port=+readFileSync(join(prof,'DevToolsActivePort'),'utf8').split('\n')[0];}catch(e){}}
 if(!port){console.error('core-smoke: Chrome did not start.');proc.kill();process.exit(1);}
 const tab=await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();
@@ -32,6 +34,86 @@ await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const add=()=>
 await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
 const ev=async expr=>{const r=await send('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true,timeout:120000});if(r.exceptionDetails)return 'threw: '+(r.exceptionDetails.exception&&r.exceptionDetails.exception.description||r.exceptionDetails.text).split('\n')[0];return r.result.value;};
 const open=async url=>{errors.length=0;await send('Page.navigate',{url:base+url});for(let i=0;i<60;i++){await sleep(500);if(await ev('!!(window.__hum||(window.n0&&window.n0.app&&window.n0.app.phys&&(window.n0.app.phys.ready||window.n0.app.phys.failed)))'))break;}await sleep(500);};
+
+// A repeatable browser capture of the generated city and its live frame timings.
+const capture = process.argv.find(arg => arg.startsWith('--city-capture=') || arg.startsWith('--city-stills='));
+if (capture) {
+  try {
+    const stills = capture.startsWith('--city-stills=');
+    const directory = capture.slice(capture.indexOf('=') + 1);
+    await mkdir(directory, { recursive: true });
+    for (const [label, width, height, mobile] of [['desktop', 1280, 720, false], ['mobile', 390, 844, true]]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+      await open('/core.html?start=island' + (stills ? '' : '&debug=1'));
+      const setup = await ev(`(async () => {
+        const r = n0.exec({cmd:'biome.build', biome:'city', seed:7});
+        if (!r.ok) return r;
+        const a = n0.app;
+        for (let i = 0; i < 120 && !a.lv.rt; i++) await new Promise(r => setTimeout(r, 50));
+        a.ui.hideStart();
+        a.guns.give('pistol');
+        if (!a.guns.cur) a.guns.equip('pistol');
+        a.cam.target.copy(a.player.pos);
+        a.cam.target.y += 1.5 * a.player.scale;
+        a.rig.setView(Math.PI, .16, 5.2);
+        a.rig.snap();
+        return { ok: !!a.lv.rt, city: r.stats, bodies: a.phys.world.bodies.len(),
+          cars: a.lv.rt?.cars.length, actors: a.lv.rt?.actors.length, props: a.boulders.items.length };
+      })()`);
+      if (!setup?.ok) throw new Error(JSON.stringify(setup));
+      await sleep(1200);
+      if (stills) await ev('(async()=>{for(let i=0;i<8;i++)await new Promise(requestAnimationFrame);return true})()');
+      const sample = stills ? null : await ev(`(async () => {
+        const a = n0.app, times = [];
+        const gl = a.renderer.getContext(), debug = gl.getExtension('WEBGL_debug_renderer_info');
+        const gpuName = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unavailable';
+        const count = ${metal ? 42 : 75};
+        let last = await new Promise(requestAnimationFrame);
+        for (let i = 0; i < count; i++) {
+          const now = await new Promise(requestAnimationFrame);
+          times.push(now - last);
+          last = now;
+        }
+        times.sort((a, b) => a - b);
+        return { gpuName, p50: times[Math.floor(count * .5)], p95: times[Math.floor(count * .95)], ...n0.telemetry(),
+          corePhysicsMs: a.session.systems.timing.physics,
+          heapBytes: performance.memory?.usedJSHeapSize };
+      })()`);
+      for (const pose of ['carry', 'aim']) {
+        if (pose === 'aim') { await ev('n0.app.aimv.press(true)'); await sleep(650); }
+        if (stills) await ev(`(async()=>{
+          for(let i=0;i<48;i++){
+            await new Promise(requestAnimationFrame);
+            const a=n0.app, d=a.camera.position.distanceTo(a.rig.f);
+            if (a.camera.position.y>a.player.pos.y && d>1.5 && d<6 &&
+                (${JSON.stringify(pose)}==='carry' || a.aimv.sh>.8)) return true;
+          }
+          return false;
+        })()`);
+        const shot = await send('Page.captureScreenshot', { format: 'png' });
+        await writeFile(join(directory, label + '-' + pose + '.png'), Buffer.from(shot.data, 'base64'));
+      }
+      if (!stills && process.env.N0_CITY_FRAMES && label === 'desktop') {
+        const frames = join(directory, 'frames');
+        await mkdir(frames, { recursive: true });
+        await ev('n0.app.aimv.press(false); n0.app.input.keys.add("w"); void 0');
+        try {
+          for (let i = 0; i < 60; i++) {
+            if (i === 30) await ev('n0.app.input.keys.delete("w"); n0.app.aimv.press(true); void 0');
+            const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
+            await writeFile(join(frames, String(i).padStart(3, '0') + '.jpg'), Buffer.from(shot.data, 'base64'));
+            await sleep(55);
+          }
+        } finally { await ev('n0.app.input.keys.delete("w"); n0.app.aimv.press(false); void 0'); }
+      }
+      const data = { setup, sample, errors: [...errors] };
+      await writeFile(join(directory, label + '.json'), JSON.stringify(data, null, 2));
+      console.log('city', label, JSON.stringify(data));
+      if (errors.length) process.exitCode = 1;
+    }
+  } finally { ws.close(); proc.kill(); srv.close(); }
+  process.exit(process.exitCode || 0);
+}
 
 /* tests: [name, url, async body]. The body sees `n0` and returns true or a failure string. */
 const T=[];const t=(name,url,body)=>T.push([name,url,body]);
@@ -81,6 +163,7 @@ try{const ec=await import('./core-smoke-encounters.mjs');extra=extra.concat(ec.t
 try{const pp=await import('./core-smoke-people.mjs');extra=extra.concat(pp.tests||[]);}catch(e){console.error('people tests failed to load:',e.message);}
 try{const ws=await import('./core-smoke-worldsvc.mjs');extra=extra.concat(ws.tests||[]);}catch(e){console.error('worldsvc tests failed to load:',e.message);}
 try{const ac=await import('./core-smoke-access.mjs');extra=extra.concat(ac.tests||[]);}catch(e){console.error('access tests failed to load:',e.message);}
+extra=extra.concat((await import('./core-smoke-unified.mjs')).tests);
 for(const [n,u,b] of extra)T.push([n,u,b]);
 let fail=0;const base0={};
 for(const [name,url,body] of T){

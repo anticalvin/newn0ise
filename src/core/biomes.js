@@ -19,7 +19,7 @@ const SPAWN = {
 const CAR_COLORS = ['#c0392b', '#2f7fb8', '#d6a52c', '#e8e4dc', '#1d1f22', '#5fa86a'];
 
 import * as THREE from 'three';
-import { Civilian, addBirds } from './citylife.js';
+import { addBirds } from './citylife.js';
 import { KINDS, wallFor } from './buildingkinds.js';
 import { stream } from './rng.js';
 const RND = stream('core/biomes');
@@ -27,7 +27,7 @@ export function createBiomes(app) {
   const core = app.core, ui = app.ui;
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const g = (x, z) => app.terrain.hAt(x, z);
-  const ent = (prefab, x, z, yaw = 0, parameters = {}, dy = 0) => core.exec({ cmd: 'entity.create', prefab, position: [x, g(x, z) + dy, z], rotation: [0, yaw, 0], parameters, tags: ['world'] });
+  const ent = (prefab, x, z, yaw = 0, parameters = {}, dy = 0, opts = {}) => core.exec({ cmd: 'entity.create', prefab, position: [x, g(x, z) + dy, z], rotation: [0, yaw, 0], parameters, tags: ['world'], ...opts });
 
   // ---- populate per biome ----
   // City: seeded, 3x3 blocks (a bigger grid does not fit the 256 m terrain: the land ends at ~96 m from the centre). Every block gets a role, so a city reads as a place:
@@ -60,7 +60,13 @@ export function createBiomes(app) {
     // street furniture on every road segment, kept clear of every door (positions collected while the lots were built)
     const furnAll = () => {
       const near = (x, z, yaw, length) => { const a = []; for (const [dx, dz] of doors) { const lx = yaw === 0 ? dx - x : dz - z, off = yaw === 0 ? dz - z : dx - x; if (Math.abs(off) < 10 && Math.abs(lx) < length / 2 + 3) a.push(+(yaw === 0 ? lx : -lx).toFixed(2)); } return a.join(','); };
-      const furn = (x, z, yaw, length) => ent('district.furniture', x, z, yaw, { length, width: 8.4, seed: Math.floor(rnd() * 99999), density: 0.8 + rnd() * 0.8, avoid: near(x, z, yaw, length) });
+      const furn = (x, z, yaw, length) => {
+        const record = ent('district.furniture', x, z, yaw, { length, width: 8.4, seed: Math.floor(rnd() * 99999), density: 0.8 + rnd() * 0.8, avoid: near(x, z, yaw, length), loose: true });
+        if (!record.ok) return;
+        const { looseProps } = app.entities.rt.get(record.id);
+        const co = Math.cos(yaw), si = Math.sin(yaw);
+        for (const prop of looseProps) streetProp(prop.kind, x + prop.x * co + prop.z * si, z - prop.x * si + prop.z * co, yaw + prop.yaw, prop.y);
+      };
       for (const z of roads) for (let i = 0; i < roads.length - 1; i++) furn((roads[i] + roads[i + 1]) / 2, z, 0, seg - 1);
       for (const x of roads) for (let i = 0; i < roads.length - 1; i++) furn(x, (roads[i] + roads[i + 1]) / 2, Math.PI / 2, seg - 1);
     };
@@ -104,12 +110,40 @@ export function createBiomes(app) {
     furnAll();
     // elevated highway on pillars along the north edge
     const hz = -half - 14; ent('district.road', 0, hz, 0, { length: L + 20, dashed: true }, 7); for (let x = -half - 8; x <= half + 8; x += 16) bld(x, hz, 0, 1.6, 7, 1.6, 'stucco2');
-    // people: civilians on the sidewalks, police at the station, a few street toughs
-    const before = new Set(app.combat.actors); const civ = []; for (let i = 0; i < 6 + n * 3; i++) { const w = walk[Math.floor(rnd() * walk.length)]; ent('actor.brawler', w[0] + rnd() * 2, w[1] + rnd() * 2, rnd() * 6.28); civ.push('civilian'); }
-    cops.forEach(([x, z]) => { ent('actor.heavy', x, z, Math.PI); civ.push('police'); });
+    // Stable entity identities and routes are saved with the city.
+    for (let i = 0; i < 6 + n * 3; i++) {
+      const w = walk[Math.floor(rnd() * walk.length)];
+      const nearby = walk.filter(p => Math.hypot(p[0] - w[0], p[1] - w[1]) <= 50);
+      ent('actor.brawler', w[0] + rnd() * 2, w[1] + rnd() * 2, rnd() * 6.28, {}, .13, { tags: ['world', 'civilian'], state: { patrol: nearby } });
+    }
+    cops.forEach(([x, z]) => ent('actor.heavy', x, z, Math.PI, {}, 0, { tags: ['world', 'police'], state: { patrol: [[x, z], [x + 2, z + 1]] } }));
     enemies([[blocks[0][0] + 20, blocks[0][1] + 20], [blocks[1][0] - 20, blocks[1][1] + 20]]);
-    city.pending = { before, civ, walk };
-    cars([[-half, 10], [half, -14], [10, -half], [-14, half]]); loot([[4, 4], [-6, -8]]);
+    cars([[-half, 10], [half, -14], [10, -half], [-14, half]]);
+    plaza();
+
+  }
+  const streetProp = (kind, x, z, yaw, lift = 0) => ent('district.street-prop', x, z, yaw, { kind }, lift, {
+    components: { collider: { type: 'dynamic', material: kind === 'bin' ? 'plastic' : 'wood', ccd: false } },
+    tags: ['world', 'street-prop'],
+  });
+  function plaza() {
+    // A playable central forecourt puts vehicles, street props and foot traffic on one route.
+    ent('district.slab', 0, 0, 0, { size: [33, .11, 32], mat: 'paving', solid: true });
+    ent('district.slab', -5.15, 0, 0, { size: [6.8, .02, 30], mat: 'asphalt', solid: false }, .11);
+    for (const z of [-11, -7, -3, 1, 5, 9, 13]) ent('district.slab', -5.15, z, 0, { size: [.11, .02, 1.5], mat: 'paint' }, .132);
+    ent('district.streetline', 12, 0, Math.PI / 2, { length: 29, spacing: 8, palms: false, lamps: true }, .11);
+    ent('district.streetline', -12, 0, Math.PI / 2, { length: 29, spacing: 8, palms: true, lamps: true }, .11);
+    for (const [kind, x, z] of [['bin', -1.5, -5], ['bench', 2, -6.5], ['crate', -1.8, -8], ['bin', -8.7, 3], ['bench', 7, -5]]) streetProp(kind, x, z, Math.PI, .12);
+    ent('vehicle.car', -4.1, 2.8, Math.PI, { model: 'compact', color: '#4c9599' }, .12);
+    ent('vehicle.car', -9, 7.3, Math.PI, { model: 'utility', color: '#dc9256' }, .12);
+    for (const [i, x, z] of [[0, 2, -8], [1, 7, -9], [2, -9, -7], [3, 8, 6]]) ent('actor.brawler', x, z, i, {}, .13, {
+      tags: ['world', 'civilian'],
+      state: { patrol: [[x, z], [x, 9], [x + 1, 9], [x + 1, -9]] },
+    });
+    ent('build.breakable', -11, -12, 0, { size: [1.5, 1.1, .2], kind: 'wood', pieces: 10 }, .12);
+    ent('pickup.weapon', 1.75, -2.8, 0, { def: 'pistol' }, .65);
+    ent('pickup.ammo', 4, -4.8, 0, {}, .65);
+    ent('district.road', 0, -24, 0, { length: 33, dashed: true }, .01);
   }
   function island() { cars([[6, 0], [10, 4]]); enemies([[14, -10], [20, 6], [-6, 18]]); loot([[3, 3], [5, -4]]); }
   function desert() {
@@ -133,11 +167,15 @@ export function createBiomes(app) {
     app.name = b[1];
     if (kind !== 'blank') { core.muted = true; try { ({ city, island, desert, highlands })[kind](opts); } finally { core.muted = false; } }
     app.sandy = kind === 'desert';
-    if (kind === 'city' && city.pending) { const { before, civ, walk } = city.pending; city.pending = null; let k = 0; for (const a of app.combat.actors) { if (before.has(a) || a.isPlayer || k >= civ.length) continue; a.social = new Civilian(app, a, walk, { role: civ[k++] }); } }
-    if (app._birds) { app._birds.dispose(); cancelAnimationFrame(app._birdsRaf); app._birds = null; }
-    if (kind !== 'blank') { const B = app._birds = addBirds(app, THREE); let last = performance.now(); const loop = now => { B.tick(Math.min(0.05, (now - last) / 1000)); last = now; app._birdsRaf = requestAnimationFrame(loop); }; app._birdsRaf = requestAnimationFrame(loop); }
-    core.hist = []; core.ptr = 0; app.spawn = [0, 0, Math.PI, 0]; if (kind === 'island') app.spawn = app.defaultSpawn();
-    app.player.respawn(app.spawn[0], app.spawn[1], app.spawn[2]); app.rig && app.rig.snap();
+    if (kind !== 'blank') app._birds = addBirds(app, THREE);
+    core.hist = []; core.ptr = 0; app.spawn = [0, 0, Math.PI, kind === 'city' ? g(0, 0) + .12 : 0]; if (kind === 'island') app.spawn = app.defaultSpawn();
+    app.player.respawn(...app.spawn);
+    if (kind === 'city') {
+      app.cam.target.copy(app.player.pos);
+      app.cam.target.y += 1.5 * app.player.scale;
+      app.rig.setView(app.spawn[2] + Math.PI, .19, 5.2);
+    }
+    app.rig.snap();
     ui.render(); ui.updHist(); ui.brand(); dock.sync();
     if (kind !== 'blank') app.setMode('explore');
     ui.say(b[1] + ' ready (seed ' + sd + '). Open + to spawn enemies, cars and weapons.', 7000); app.events && app.events.emit('world.built', { biome: kind, seed: sd });

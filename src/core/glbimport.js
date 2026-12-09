@@ -3,6 +3,7 @@
 // `height` rescales it to a known height. Bytes persist in IndexedDB (key asset:<id>) and are restored at boot; the Export player and .n0project embed them.
 // Takes .glb, .gltf with its textures, .vrm or a .zip of those (modelfiles.js); multi-file sets are packed into one GLB so textures travel with the asset. Colliders come from the real geometry (meshcol.js),
 // never a bounding box unless collider:"bbox" is asked for. Scale is checked against real-world sizes (scalekit.js). Honest limits: no auto thumbnail, no Draco or KTX2 (no decoder offline), 32 MB hard cap (warning above 8 MB).
+import { hasMaterial } from './physmaterials.js';
 import * as THREE from 'three';
 import { kvPut, kvGet, kvDel, kvKeys, hashBytes } from './projectstore.js';
 import { loadFiles, toFiles, tidy, stats } from './modelfiles.js';
@@ -75,7 +76,14 @@ export function createImporter(app) {
     scale = +scale.toFixed(5); const size = [sz.x * scale, sz.y * scale, sz.z * scale].map(v => +v.toFixed(3));
     const rig = st.skinned ? 'skinned' : 'static';
     const humanMap = await vrmNames(L.gltf).catch(() => null);
-    const meta = { humanMap: humanMap || undefined, id, name: String(o.name || (L.name && L.name !== 'model' ? L.name : id)).slice(0, 60), category: o.category || 'Imported', kind: kind || undefined, source: o.source || (own ? 'user' : 'import'), license, licenseEvidence: evidence, tags: ['imported', ...tags0, ...(st.skinned ? ['skinned'] : [])], collider: ['none', 'bbox', 'mesh'].includes(o.collider) ? o.collider : 'mesh', scale, size, tris: Math.round(tris), imported: true, rig };
+    const physics = o.physics;
+    if (physics !== undefined && (!physics || !['static', 'dynamic', 'none'].includes(physics.type)
+      || physics.material !== undefined && !hasMaterial(physics.material)
+      || physics.ccd !== undefined && typeof physics.ccd !== 'boolean'
+      || physics.mass !== undefined && (!Number.isFinite(physics.mass) || physics.mass < .5 || physics.mass > 5000))) {
+      throw err('asset.physics', 'Use physics {type, material?, mass?, ccd?} with a valid collider type and physical material.', 'physics');
+    }
+    const meta = { humanMap: humanMap || undefined, physics: physics && { type: physics.type, material: physics.material, mass: physics.mass, ccd: physics.ccd }, id, name: String(o.name || (L.name && L.name !== 'model' ? L.name : id)).slice(0, 60), category: o.category || 'Imported', kind: kind || undefined, source: o.source || (own ? 'user' : 'import'), license, licenseEvidence: evidence, tags: ['imported', ...tags0, ...(st.skinned ? ['skinned'] : [])], collider: ['none', 'bbox', 'mesh'].includes(o.collider) ? o.collider : 'mesh', scale, size, tris: Math.round(tris), imported: true, rig };
     I.add(meta, bytes); await kvPut('asset:' + id, { meta, bytes }).catch(e => console.warn('could not persist asset', e.message));
     const warn = [...notes, ...(bytes.length > SOFT_MB * 1048576 ? [`${(bytes.length / 1048576).toFixed(1)} MB is large for a phone. Consider compressing it.`] : [])];
     const out = { ok: true, id, size, scale, kind: kind || null, rig, textures: st.textures, tris: meta.tris, MB: +(bytes.length / 1048576).toFixed(2), warning: warn.length ? warn.join(' ') : undefined, msg: `Imported ${meta.name} (${size.join(' x ')} m, ${meta.tris} triangles${st.skinned ? ', has a skeleton: use character.import to make it a playable character' : ''})` };

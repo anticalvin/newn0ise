@@ -1,3 +1,4 @@
+import { FIXED, FixedStepper } from '../../../src/core/engine/clock.js';
 // HordeGame: one round-based survival game. It owns its scene and camera (like First Light), reads one input object, and exposes tick(dt) so tests can
 // drive it without a renderer loop. Systems, in order each tick: input edges, player movement, gun, zombies, waves, interactions, power-ups, camera, view model, HUD.
 // The engine pieces it builds on: waves.js, navgrid.js, gunstate.js, crowd.js, gamefx.js, synthaudio.js, weapondata.js.
@@ -41,7 +42,15 @@ export class HordeGame {
   blankInput() { return { move: { x: 0, z: 0 }, look: { x: 0, y: 0 }, held: { fire: false, ads: false, sprint: false, crouch: false, use: false }, pressed: {}, device: 'keyboard' }; }
   // ---------- state ----------
   reset() {
-    const L = this.map.L; this.zm.clear(); this.fx.clear(); for (const g of this.map.gates) g.boards = g.max; this.map.refreshBoards(); this.waves.reset(); this.time = 0; this.state = 'play'; this.paused = false;
+    const L = this.map.L;
+    this.pendingPress = {};
+    this.clock = new FixedStepper(() => {
+      const sampled = this.inp;
+      this.inp = { ...sampled, pressed: this.pendingPress };
+      this.pendingPress = {};
+      try { this.tick(FIXED, true); } finally { this.inp = sampled; }
+    }, { maxFrame: .1 });
+    this.zm.clear(); this.fx.clear(); for (const g of this.map.gates) g.boards = g.max; this.map.refreshBoards(); this.waves.reset(); this.time = 0; this.state = 'play'; this.paused = false;
     for (const p of this.powerups) this.scene.remove(p.mesh); this.powerups.length = 0; this.powerT = { insta: 0, double: 0 }; this.box.state = 'closed'; this.box.t = 0; if (this.box.preview) { this.scene.remove(this.box.preview); this.box.preview = null; this.box.previewId = null; }
     this.stats = { kills: 0, heads: 0, shots: 0, hits: 0, earned: 0, melee: 0, boards: 0, damage: 0 };
     this.P = { x: L.player.x, z: L.player.z, y: 0, vx: 0, vz: 0, yaw: L.player.yaw, pitch: 0, hp: PLAYER.hp, max: PLAYER.hp, crouch: 0, sprint: false, step: 0, hurtT: 99, alive: true, points: POINTS.start, guns: [this.makeGun('pistol'), null], cur: 0, rec: { p: 0, y: 0, pv: 0, yv: 0 }, meleeT: 0, melee: 0, bodyYaw: L.player.yaw + Math.PI, phase: 0, cover: null, side: 1, sideS: 1, speed: 0, deadT: 0, hold: 0, swap: null, heartT: 0, shake: 0, bobY: 0, ads: 0, useWas: false, fireWas: false, sound: { mo: false, mi: false, bo: false } };
@@ -120,7 +129,9 @@ export class HordeGame {
   frame(dt) {
     if (this.manual) return;   // tests step the simulation by hand
     const inp = this.input ? this.input.poll(dt) : this.inp; this.inp = inp; if (this.state === 'play' && !this.paused && this.P.alive) { this.look(inp.look.x, inp.look.y); } this.lookDelta = { x: inp.look.x, y: inp.look.y };
-    if (inp.pressed.pause) this.togglePause(); let rem = Math.min(dt, 0.1), first = true; while (rem > 1e-6) { const h = Math.min(rem, 1 / 60); this.tick(h, first); first = false; rem -= h; }
+    if (inp.pressed.pause) this.togglePause();
+    if (!this.paused) for (const [key, pressed] of Object.entries(inp.pressed)) if (pressed) this.pendingPress[key] = true;
+    this.clock.advance(dt);
   }
   look(dx, dy) { const P = this.P, k = 1 - this.gun.ads * 0.45; P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.45, 1.45); }
   togglePause() {

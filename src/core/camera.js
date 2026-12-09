@@ -11,6 +11,7 @@ export class CamRig {
   // yaw/pitch/dist hold the smoothed values; tYaw/tPitch/tDist are the targets. If anything else writes yaw/pitch/dist directly, the rig adopts the write as both.
   constructor(app) {
     this.a = app; this.c = app.cam; this.tYaw = this.c.yaw; this.tPitch = this.c.pitch; this.tDist = this.c.dist; this.f = new THREE.Vector3(); this.f.copy(this.c.target); this.vx = { v: 0 }; this.vy = { v: 0 }; this.vz = { v: 0 };
+    this.shoulderOffset = 0; this.boom = new THREE.Vector3();
     this.trauma = 0; this.t = 0; this.fov = TUNE.fov; this.eff = this.c.dist; this.lookIdle = 9; this.ahead = new THREE.Vector3(); this.w = { yaw: this.c.yaw, pitch: this.c.pitch, dist: this.c.dist };
   }
   get yaw() { return this.c.yaw; } set yaw(v) { this.c.yaw = v; } get pitch() { return this.c.pitch; } set pitch(v) { this.c.pitch = v; } get dist() { return this.c.dist; } set dist(v) { this.c.dist = v; } get target() { return this.c.target; }
@@ -39,16 +40,30 @@ export class CamRig {
     // boom with terrain check (shrinks instantly, grows back slowly)
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch), dx = Math.sin(this.yaw) * cp, dz = Math.cos(this.yaw) * cp; const aw = c.explore && A.aimv ? A.aimv.sh : 0, dd = this.dist + (Math.min(this.dist, 2.4) - this.dist) * aw; let allow = dd;   // over-the-shoulder pulls the boom in
     for (let i = 1; i <= 8; i++) { const t = i / 8 * dd, x = this.f.x + dx * t, z = this.f.z + dz * t, y = this.f.y + sp * t, floor = Math.max(A.terrain.hAt(x, z), c.explore ? A.water.level : -99) + 0.4; if (y < floor) { allow = Math.max(1.2, t - dd / 8); break; } }
-    if ((A.level || (A.entities && A.entities.size)) && c.explore && A.phys && A.phys.ready) { const t = A.phys.castBoom(this.f, dx, sp, dz, dd); if (t !== null) allow = Math.min(allow, Math.max(0.6, t - 0.4)); }   // 0.6 m minimum: tight rooms pull the camera in close rather than leaving it inside the wall   // fixed geometry pushes the boom in: level pieces AND entity worlds (buildings, walls, ceilings), not only Level mode
-    this.eff = allow < this.eff ? allow : this.eff + (allow - this.eff) * (1 - Math.exp(-3 * dt));
-    cam.position.set(this.f.x + dx * this.eff, this.f.y + sp * this.eff, this.f.z + dz * this.eff);
-    const floor = Math.max(A.terrain.hAt(cam.position.x, cam.position.z), c.explore ? A.water.level : -99) + 0.45; if (cam.position.y < floor) cam.position.y = floor;
-    // trauma shake
-    this.trauma = Math.max(0, this.trauma - dt * 1.7); const s = this.trauma * this.trauma * TUNE.shake, t = this.t;
-    if (s > 0.0005) cam.position.add(new THREE.Vector3(Math.sin(t * 53) * s * 0.18, Math.sin(t * 61 + 1) * s * 0.14, Math.sin(t * 47 + 2) * s * 0.18));
-    const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), so = 0.55 * aw;   // shoulder offset: the character sits left of the aim line
-    if (aw > 0.001) { cam.position.x += rx * so; cam.position.z += rz * so; cam.position.y += 0.12 * aw; }
-    cam.up.set(0, 1, 0); cam.lookAt(this.f.x + rx * so, this.f.y + 0.12 * aw, this.f.z + rz * so); if (s > 0.0005) cam.rotateZ(Math.sin(t * 39) * s * 0.04);
+    const aim = A.aimv;
+    const armed = c.explore && aim?.view === 'tp' && aim.armed() && aim.owner();
+    const portrait = Math.min(1, cam.aspect / .8);
+    const side = armed ? aim.shoulder * (.31 + aw * .24) * portrait : 0;
+    this.shoulderOffset += (side - this.shoulderOffset) * (1 - Math.exp(-12 * dt));
+    const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+    const sx = rx * this.shoulderOffset, sz = rz * this.shoulderOffset, sy = .12 * aw;
+    this.boom.set(dx * dd + sx, sp * dd + sy, dz * dd + sz);
+    if (c.explore && A.phys?.ready && dd > 0) allow = Math.min(allow, dd * A.phys.cameraClearance(this.f, this.boom));
+    this.eff = allow < this.eff ? allow : this.eff + (allow - this.eff) * (1 - Math.exp(-5 * dt));
+    const clear = dd > 0 ? this.eff / dd : 0;
+    cam.position.copy(this.f).addScaledVector(this.boom, clear);
+    const floor = Math.max(A.terrain.hAt(cam.position.x, cam.position.z), c.explore ? A.water.level : -99) + .45;
+    cam.position.y = Math.max(cam.position.y, floor);
+    this.trauma = Math.max(0, this.trauma - dt * 1.7);
+    const s = this.trauma * this.trauma * TUNE.shake, t = this.t;
+    if (s > .0005) {
+      cam.position.x += Math.sin(t * 53) * s * .14;
+      cam.position.y += Math.sin(t * 61 + 1) * s * .12;
+      cam.position.z += Math.sin(t * 47 + 2) * s * .14;
+    }
+    cam.up.set(0, 1, 0);
+    cam.lookAt(this.f.x + sx * clear - dx * .15, this.f.y + sy * clear - sp * .15, this.f.z + sz * clear - dz * .15);
+    if (s > .0005) cam.rotateZ(Math.sin(t * 39) * s * .04);
     // FOV: wider when fast / dodging, tighter on heavy impacts
     const tf = TUNE.fov + 6 * sstep((c.speed - 3) / 3) + (c.dodge ? 5 : 0) - this.trauma * 2.5 - 7 * aw; this.fov += (tf - this.fov) * (1 - Math.exp(-6 * dt)); if (!(A.shooter && A.shooter.active) && Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
     this.commit();

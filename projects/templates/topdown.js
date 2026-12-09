@@ -34,5 +34,5 @@ export default defineModule({
   start: host => host.start(),
   exec: (host, c, core) => host.exec(c, core),
   commands: { 'topdown.state': 'hp, score and wave of the running top-down arena' },
-  frame: { phase: 'pre', run: (host, dt) => { host.update(dt); return true; } },
+  presentation: { context: 'topdown', phase: 'pre', update: (host, dt) => host.update(dt), render: host => host.render() },
 });

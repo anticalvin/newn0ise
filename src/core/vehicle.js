@@ -1,3 +1,4 @@
+import { distantCar } from './vehicle-detail.js';
 // Drivable car: a dynamic Rapier chassis with our own per-wheel model (ray-cast suspension, spinning wheels, a slip-based tyre force with a friction circle, load transfer,
 // an engine torque curve with an automatic gearbox, ABS-limited brakes, a handbrake that locks the rear wheels, and speed-sensitive Ackermann steering).
 // Why not Rapier's built-in vehicle controller: it has no wheel spin state and no slip curve, so it cannot understeer, oversteer, lock up or drift believably. Here every wheel
@@ -29,6 +30,12 @@ export class Car {
     this.a = app; this.id = opts.id || null; this.profile = opts.profile && VEHICLES[opts.profile] ? opts.profile : (opts.def ? 'custom' : 'coupe'); const p = this.p = opts.def || VEHICLES[this.profile];
     if (!app.vcrash) createCrash(app);
     const R = app.phys.R, w = app.phys.world; this.model = opts.model || buildCarModel(this.profile, opts.color || p.color); this.mesh = this.model.root; this.mesh.userData.car = this; app.scene.add(this.mesh);
+    this.detailDistance = opts.detailDistance;
+    if (this.detailDistance && !opts.model) {
+      this.distant = distantCar(p, opts.color);
+      this.distant.object.visible = false;
+      app.scene.add(this.distant.object);
+    }
     const rotQ = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
     this.body = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y + 1.0, z).setRotation(rotQ).setCanSleep(false).setLinearDamping(0).setAngularDamping(0.25).setCcdEnabled(true));
     const cy = (p.belt + p.H) / 2 + GROUND, ch = (p.H - p.belt) / 2 + 0.05, low = p.lowY ?? -0.33, cabM = p.cabinMass ?? 0.15;
@@ -40,7 +47,7 @@ export class Car {
     this.steerBend = 0; this.trim = 1; this.engineHealth = 1;
     this.steer = 0; this.speed = 0; this.fwd = 0; this.lat = 0; this.rpm = IDLE; this.gear = 1; this.shiftT = 0; this.slip = 0; this.driven = false; this.driver = null; this.fromEntity = null; this.odometer = 0; this.headOn = false; this.braking = false; this.reversing = false; this.abs = 0; this.skid = 0;
     this.pos = new THREE.Vector3(x, y + 1, z); this.vel = new THREE.Vector3(); this.pp = this.pos.clone(); this.pq = new THREE.Quaternion(); this.cq = new THREE.Quaternion(); this.cp = this.pos.clone();
-    this.wp = this.wheelDef.map(() => ({ s: SREST, r: 0, st: 0, c: false })); this.cd = new Map(); this.input = { thr: 0, str: 0, brk: 0, hb: 0 }; this.lastV = new THREE.Vector3(); this.ai = null; this.onGround = 4; this.upDot = 1; this.dragK = 0; this.mass = p.mass;
+    this.wp = this.wheelDef.map(() => ({ s: SREST, r: 0, st: 0, c: false })); this.input = { thr: 0, str: 0, brk: 0, hb: 0 }; this.lastV = new THREE.Vector3(); this.ai = null; this.onGround = 4; this.upDot = 1; this.dragK = 0; this.mass = p.mass;
     this.hook = dt => this.pre(dt); this.hookP = dt => this.post(dt); app.phys.pre.push(this.hook); app.phys.post.push(this.hookP);
     if (app.lightpool) app.lightpool.addCar(this);
     this.wheelBase = Math.abs(Math.max(...this.wheelDef.map(d => d.pos[2])) - Math.min(...this.wheelDef.map(d => d.pos[2]))) || p.wb || 2.6; this.trackW = Math.abs(Math.max(...this.wheelDef.map(d => d.pos[0])) - Math.min(...this.wheelDef.map(d => d.pos[0]))) || p.track || 1.5;
@@ -148,14 +155,20 @@ export class Car {
   post(dt) {
     const first = !this.a.phys.sub; const t = this.body.translation(), q = this.body.rotation(), v = this.body.linvel();
     if (first) { this.pp.copy(this.cp); this.pq.copy(this.cq); } this.cp.set(t.x, t.y, t.z); this.cq.set(q.x, q.y, q.z, q.w); this.vel.set(v.x, v.y, v.z); this.speed = Math.hypot(v.x, v.z);
-    this.a.combat && this.runOver(t, v);
-  }
-  runOver(t, v) {
-    if (this.speed > 5.5) for (const t2 of this.a.combat.actors) { if (!t2.alive || t2.hidden || t2 === this.driver) continue; const dx = t2.pos.x - t.x, dz = t2.pos.z - t.z; if (Math.hypot(dx, dz) > 2.4 || t2.pos.y > t.y + 1.2 || t2.pos.y < t.y - 2) continue; const cd = this.cd.get(t2) || 0; if (this.a.combat.t < cd) continue; this.cd.set(t2, this.a.combat.t + 0.9);
-      const d = Math.hypot(v.x, v.z) || 1; const res = t2.receiveHit(null, { dmg: clamp(this.speed * 2.4, 8, 60), kb: clamp(this.speed * 0.9, 3, 14), stun: 0.8, hs: 0.08, knock: true }, { x: v.x / d, z: v.z / d }, { unblockable: true }); if (res !== 'ignore') { this.a.fx.play('heavy', 1); this.a.fx.spark(t2.pos.x, t2.pos.y + 1, t2.pos.z, v.x / d, v.z / d, 18, [1, 0.6, 0.3], 8); this.a.rig.addTrauma(0.3); } }
   }
   render(alpha, dt = 1 / 60) {
     this.pos.lerpVectors(this.pp, this.cp, alpha); this.mesh.quaternion.slerpQuaternions(this.pq, this.cq, alpha); this.mesh.position.copy(this.pos);
+    if (this.distant && this.a.player) {
+      const threshold = this.detailDistance + (this.distant.object.visible ? -5 : 5);
+      const far = this !== this.a.driving && this.pos.distanceToSquared(this.a.player.pos) > threshold ** 2;
+      this.mesh.visible = !far;
+      this.distant.object.visible = far;
+      if (far) {
+        this.distant.object.position.copy(this.pos);
+        this.distant.object.quaternion.copy(this.mesh.quaternion);
+        return;
+      }
+    }
     this.model.wheels.forEach((w, i) => { const o = this.wp[i], r = this.wheelDef[i].pos, s = this.wheelState[i]; if (s.lost) return; w.pivot.visible = true; w.pivot.position.set(r[0], r[1] - o.s, r[2]); w.pivot.rotation.set(0, o.st, 0); w.rim.rotation.x = w.tyre.rotation.x = -o.r; const f = 1 - 0.14 * s.flat; w.pivot.scale.set(1, f, f); w.pivot.position.y -= (1 - f) * this.p.wr; });
     this.model.setLamps(this.headOn, this.braking, this.reversing); this.model.update(dt);
   }
@@ -164,5 +177,5 @@ export class Car {
   // world pose of a named model anchor (seat, doors, exit points, lamps)
   anchor(name) { const a = this.model.anchors[name]; return new THREE.Vector3(...a).applyQuaternion(this.cq).add(this.cp); }
   yaw() { const q = this.cq; return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z)); }
-  dispose() { const p = this.a.phys; p.pre = p.pre.filter(f => f !== this.hook); p.post = p.post.filter(f => f !== this.hookP); p.world.removeRigidBody(this.body); if (this.a.lightpool) this.a.lightpool.removeCar(this); this.a.scene.remove(this.mesh); this.model.dispose(); }
+  dispose() { this.distant?.dispose(); const p = this.a.phys; p.pre = p.pre.filter(f => f !== this.hook); p.post = p.post.filter(f => f !== this.hookP); p.world.removeRigidBody(this.body); if (this.a.lightpool) this.a.lightpool.removeCar(this); this.a.scene.remove(this.mesh); this.model.dispose(); }
 }

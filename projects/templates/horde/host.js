@@ -31,7 +31,7 @@ export function createHordeHost(app) {
     update(dt) {
       if (!game) return; const cv = app.renderer.domElement; game.aspect = cv.clientWidth / Math.max(1, cv.clientHeight);
       if (document.visibilityState === 'hidden' && !game.paused && game.state === 'play' && game.P.alive) game.togglePause();
-      game.frame(dt); host.render();
+      game.frame(dt);
     },
     render() {
       const r = app.renderer, g = game, Q = QUALITY[g.quality], post = app.post; g.camera.updateMatrixWorld();

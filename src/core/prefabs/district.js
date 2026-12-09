@@ -6,7 +6,7 @@ import { field, validateParams } from '../schema.js';
 import { compileBoxes, materialsFor } from '../boxbatch.js';
 import { vegetationMesh } from '../vegetation.js';
 import { KIND_IDS, ROOFS } from '../buildingkinds.js';
-import { genBuilding, genEnterable, genRoad, genJunction, genSlab, genPromenade, genStreetline, genScatter, genRoom, genTower, genStreetFurniture, WALLS } from '../districtgen.js';
+import { genBuilding, genEnterable, genRoad, genJunction, genSlab, genPromenade, genStreetline, genScatter, genRoom, genTower, genStreetFurniture, streetPropBoxes, WALLS } from '../districtgen.js';
 import { FL_MATERIAL_DEFS } from '../flmaterials.js';
 
 const MATS = Object.keys(FL_MATERIAL_DEFS);
@@ -21,7 +21,7 @@ export function registerDistrict(E, { toWorld, bad }) {
     const off = () => r.components.collider && r.components.collider.type === 'none', hulls = extra.hulls || [];
     // sloped stair slabs: convex hulls given in the entity's local frame, handed to Rapier in world space
     const hullsWorld = () => { o.updateMatrixWorld(true); return hulls.map(h => { const pts = []; const v = new THREE.Vector3(); for (let i = 0; i < h.length; i += 3) { v.set(h[i], h[i + 1], h[i + 2]).applyMatrix4(o.matrixWorld); pts.push(v.x, v.y, v.z); } return { type: 'hull', c: [0, 0, 0], h: [0, 0, 0], pts }; }); };
-    return { object: o, colliders: () => off() ? [] : [...toWorld(o, c.solids), ...hullsWorld()], instanceCount: () => c.instances + veg.reduce((n, m) => n + m.count, 0), info: () => ({ boxes: c.instances, draws: c.draws + veg.length, solids: c.solids.length }),
+    return { object: o, physicalSize: extra.physicalSize, looseProps: extra.looseProps, colliders: () => off() ? [] : [...toWorld(o, c.solids), ...hullsWorld()], instanceCount: () => c.instances + veg.reduce((n, m) => n + m.count, 0), info: () => ({ boxes: c.instances, draws: c.draws + veg.length, solids: c.solids.length }),
       lights: () => (extra.lamps || []).map(([x, y, z]) => { const v = new THREE.Vector3(x, y, z); o.updateMatrixWorld(true); return v.applyMatrix4(o.matrixWorld); }), dispose: () => { c.dispose(); veg.forEach(m => m.dispose()); } };
   };
   const reg = (name, label, schema, make, cat = 'District', validate) => E.register(name, { label, category: cat, components: ['model', 'collider'], schema, ...(validate ? { validate } : {}), build: (r, ctx) => make(r, ctx, r.parameters) });
@@ -36,8 +36,14 @@ export function registerDistrict(E, { toWorld, bad }) {
   reg('district.road', 'Road', [field('length', 'number', { min: 6, max: 400, default: 100, step: 1, label: 'Length' }), field('width', 'number', { min: 4, max: 20, default: 8.4, step: 0.2, label: 'Carriageway width' }), field('dashed', 'bool', { default: true, label: 'Centre dashes' }), field('pavement', 'bool', { default: true, label: 'Pavements and kerbs' }), field('gaps', 'string', { default: '', label: 'Dash gaps at (m along road, comma list)' })],
     (r, c, p) => rt(r, c, genRoad({ length: p.length, width: p.width, dashed: p.dashed, pavement: p.pavement, gaps: nums(p.gaps) }).list), 'District');
   reg('district.junction', 'Junction', [field('size', 'number', { min: 6, max: 30, default: 12, step: 0.5, label: 'Size' }), field('corners', 'bool', { default: false, label: 'Connected crossroads (kerbed corners, crossings on every arm; size = carriageway + both pavements)' }), field('road', 'number', { min: 4, max: 20, default: 8.4, step: 0.2, label: 'Carriageway width of the roads that meet here' })], (r, c, p) => rt(r, c, genJunction({ size: p.size, corners: p.corners, road: p.road }).list));
-  reg('district.furniture', 'Street furniture', [field('length', 'number', { min: 6, max: 400, default: 36, step: 1, label: 'Length (along the road)' }), field('width', 'number', { min: 4, max: 20, default: 8.4, step: 0.2, label: 'Carriageway width' }), field('seed', 'int', { min: 0, max: 99999, default: 1, label: 'Seed' }), field('density', 'number', { min: 0.3, max: 3, default: 1, step: 0.1, label: 'Density' }), field('avoid', 'string', { default: '', label: 'Keep clear near (m along, comma list; doorways)' })],
-    (r, c, p) => { const g = genStreetFurniture({ length: p.length, width: p.width, seed: p.seed, density: p.density, avoid: nums(p.avoid) }); return rt(r, c, g.S.list, { lamps: g.lamps }); }, 'District');
+  reg('district.furniture', 'Street furniture', [field('length', 'number', { min: 6, max: 400, default: 36, step: 1, label: 'Length (along the road)' }), field('width', 'number', { min: 4, max: 20, default: 8.4, step: 0.2, label: 'Carriageway width' }), field('seed', 'int', { min: 0, max: 99999, default: 1, label: 'Seed' }), field('density', 'number', { min: 0.3, max: 3, default: 1, step: 0.1, label: 'Density' }), field('avoid', 'string', { default: '', label: 'Keep clear near (m along, comma list; doorways)' }), field('loose', 'bool', { default: false })],
+    (r, c, p) => { const g = genStreetFurniture({ length: p.length, width: p.width, seed: p.seed, density: p.density, avoid: nums(p.avoid), loose: p.loose }); return rt(r, c, g.S.list, { lamps: g.lamps, looseProps: g.props }); }, 'District');
+  reg('district.street-prop', 'Loose street furniture',
+    [field('kind', 'enum', { options: ['bin', 'bench', 'crate'], default: 'bin' })],
+    (r, c, p) => {
+      const size = { bin: [.56, .96, .56], bench: [1.6, 1.15, .5], crate: [.65, .65, .704] }[p.kind];
+      return rt(r, c, streetPropBoxes(p.kind).list, { physicalSize: size });
+    });
   reg('district.slab', 'Slab', [field('size', 'vec3', { min: 0.02, max: 400, default: [10, 0.15, 10], label: 'Size', step: 0.05 }), field('mat', 'enum', { options: MATS, default: 'paving', label: 'Material' }), field('solid', 'bool', { default: false, label: 'Blocks movement' })],
     (r, c, p) => rt(r, c, genSlab({ size: p.size, mat: p.mat, solid: p.solid }).list));
   reg('district.promenade', 'Promenade', [field('length', 'number', { min: 4, max: 400, default: 100, step: 1, label: 'Length' }), field('width', 'number', { min: 1, max: 20, default: 4, step: 0.5, label: 'Width' }), field('rails', 'bool', { default: true, label: 'Sea-side railing' })], (r, c, p) => rt(r, c, genPromenade(p).list));

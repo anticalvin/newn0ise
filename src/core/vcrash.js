@@ -10,15 +10,14 @@ const V = new THREE.Vector3(), Pt = new THREE.Vector3(), Jv = new THREE.Vector3(
 export function createCrash(app) {
   const C = { listeners: [], log: [], t: 0 };
   C.on = fn => { C.listeners.push(fn); return () => { C.listeners = C.listeners.filter(f => f !== fn); }; };
-  const handle = h => {
-    const P = app.phys; if (!P.ready || !P.eq) return; const w = P.world; C.t += h;
-    P.eq.drainContactForceEvents(ev => {
-      const c1 = w.getCollider(ev.collider1()), c2 = w.getCollider(ev.collider2()); if (!c1 || !c2) return;
-      const a = c1.userData && c1.userData.car, b = c2.userData && c2.userData.car, f = ev.totalForceMagnitude(), d = ev.maxForceDirection(); if (!a && !b) return;
+  const handle = (c1, c2, J, d) => {
+      const P = app.phys, w = P.world;
+      C.t = P.impacts.time + P.world.timestep * (P.sub + 1);
+      const a = c1.userData?.car, b = c2.userData?.car;
       // contact point: world space, from the narrow phase
       let pt = null, nrm = null; try { w.contactPair(c1, c2, (m, flipped) => { const n = m.numContacts(); if (!n) return; let x = 0, y = 0, z = 0; for (let i = 0; i < n; i++) { const p = m.solverContactPoint(i); x += p.x; y += p.y; z += p.z; } pt = { x: x / n, y: y / n, z: z / n }; const nn = m.normal(); nrm = { x: nn.x, y: nn.y, z: nn.z, flipped }; }); } catch (e) { /* pair already gone */ }
       for (const [car, other, sign] of [[a, b || null, -1], [b, a || null, 1]]) {
-        if (!car) continue; const J = f * h, dv = J / car.mass; if (dv < 2.5) continue;
+        if (!car) continue; const dv = J / car.mass; if (dv < 2.5) continue;
         // Rapier's maxForceDirection is the force on collider 2, so the car (collider 1) feels the opposite
         Jv.set(d.x * sign, d.y * sign, d.z * sign); const mag = Jv.length() || 1; Jv.multiplyScalar(1 / mag);
         const body = car.body, com = body.worldCom(), p = pt || { x: com.x, y: com.y, z: com.z };
@@ -31,7 +30,6 @@ export function createCrash(app) {
         if (app.rig && car === app.driving) app.rig.addTrauma(clamp(dv / 20, 0.1, 0.8)); if (app.fx) app.fx.play('heavy', clamp(dv / 14, 0.3, 1));
         if (app.events) app.events.emit('vehicle.crash', { car: car.id, other: other ? other.id : null, strength: +dv.toFixed(1) });
       }
-    });
   };
-  app.phys.afterStep.push(handle); app.vcrash = C; return C;
+  app.phys.impacts.solved.add(handle); app.vcrash = C; return C;
 }

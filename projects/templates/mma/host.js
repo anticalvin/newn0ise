@@ -44,9 +44,9 @@ export function createMmaHost(app) {
     update(dt) {
       if (!game) return; const cv = app.renderer.domElement; game.aspect = cv.clientWidth / Math.max(1, cv.clientHeight); if (game.camera.aspect !== game.aspect) { game.camera.aspect = game.aspect; game.camera.updateProjectionMatrix(); }
       if (document.visibilityState === 'hidden' && !game.paused && game.mode === 'play') game.togglePause(true);
-      game.frame(dt); host.render(); game.afterRender();
+      game.frame(dt);
     },
-    render() { const r = app.renderer; r.autoClear = true; game.camera.updateMatrixWorld(); r.render(game.scene, game.camera); },
+    render() { const r = app.renderer; r.autoClear = true; game.camera.updateMatrixWorld(); r.render(game.scene, game.camera); game.afterRender(); },
     close(silent) {
       if (game) { removeEventListener('resize', host.resize); game.dispose(); game = null; } if (input) { input.dispose(); input = null; } if (hud) { hud.dispose(); hud = null; }
       if (audio && audio.ctx) { try { audio.ctx.close(); } catch (e) { /* closed */ } } audio = null; window.__mma = null;

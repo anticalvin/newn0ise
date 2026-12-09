@@ -10,11 +10,11 @@ const RND = stream('core/guns');
 // view-specific tuning only (camera kick, physics impulse); the shared stats come from weapondata.js
 const VIEW = { pistol: { kick: 0.1, imp: 14 }, rifle: { kick: 0.07, imp: 10 }, shotgun: { kick: 0.35, imp: 8 } };
 export const GUNS = Object.fromEntries(Object.entries(WEAPON_STATS).map(([k, w]) => [k, { ...w, ...VIEW[k], rate: 1 / w.rps }]));
-const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), ray = new THREE.Raycaster();
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 
 export class Guns {
   constructor(app) {
-    this.a = app; this.arsenal = new Arsenal(k => GUNS[k] ? { mag: GUNS[k].mag, reserve: GUNS[k].reserve, reload: GUNS[k].reload, cooldown: GUNS[k].rate, auto: GUNS[k].auto, name: GUNS[k].name } : null, (t, d) => app.events && app.events.emit(t, d)); this.firing = false; this.fireEdge = false; this.tracers = [];
+    this.a = app; this.arsenal = new Arsenal(k => GUNS[k] ? { mag: GUNS[k].mag, reserve: GUNS[k].reserve, reload: GUNS[k].reload, cooldown: GUNS[k].rate, auto: GUNS[k].auto, name: GUNS[k].name } : null, (t, d) => app.events && app.events.emit(t, d)); this.firing = false; this.fireEdge = false; this.tracers = []; this.recoil = 0;
     const el = this.el = document.createElement('div'); el.id = 'ammo'; el.innerHTML = '<b></b><span></span><i></i>'; document.getElementById('ui').appendChild(el);
     const ch = this.cross = document.createElement('div'); ch.id = 'cross'; document.getElementById('ui').appendChild(ch);
     for (let i = 0; i < 10; i++) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]), new THREE.LineBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0, depthWrite: false, fog: false })); l.frustumCulled = false; l.visible = false; app.scene.add(l); this.tracers.push({ l, t: 0 }); }
@@ -25,24 +25,28 @@ export class Guns {
   get cur() { return this.arsenal.cur; } set cur(v) { this.arsenal.cur = v; }
   get cd() { return this.arsenal.cd; } set cd(v) { this.arsenal.cd = v; }
   get reloadT() { return this.arsenal.reloadT; } set reloadT(v) { this.arsenal.reloadT = v; }
-  reset() { this.arsenal.reset(); this.firing = false; this.fireEdge = false; this.sync(); }
+  reset() { this.arsenal.reset(); this.firing = false; this.fireEdge = false; this.recoil = 0; this.sync(); }
   give(kind) { const fresh = this.arsenal.give(kind); this.sync(); this.hud(); return fresh; }
   addAmmo(n) { this.arsenal.addAmmo(n); this.hud(); }
   equip(kind) { if (kind && !this.inv[kind]) return; if (kind === this.cur) kind = null; this.arsenal.equip(kind); this.sync(); this.hud(); this.a.fx.play('click', 0.8); }
   sync() {
-    const P = this.a.player; if (P) { P.character.setGun(this.cur); P.aim = !!this.cur; }
+    const P = this.a.player; if (P) { P.character.setGun(this.cur); if (!this.cur) P.aim = false; }
     // swap the primitive for the catalog prop (Kenney Starter Kit FPS blaster, MIT, see docs/CORE_ASSETS.md and THIRD_PARTY.md) once it is loaded; the primitive is the fallback while it loads or if the asset is missing
     const kind = this.cur, W = kind && this.a.shooter && this.a.shooter.WEAPONS[kind]; if (!P || !W || !W.asset || !this.a.assets) return;
-    this.a.assets.ensure(W.asset).then(() => { if (this.cur !== kind || !P.character.gun) return; P.character.setGunModel(this.a.assets.instantiate(W.asset), 0.2 + (W.len || 0.5) * 0.5, 1); }).catch(() => {});
+    const gun = P.character.gun;
+    if (gun.userData.asset === W.asset) return;
+    gun.userData.asset = W.asset;
+    this.a.assets.ensure(W.asset).then(() => { if (P.character.gun !== gun) return; P.character.setGunModel(this.a.assets.instantiate(W.asset), 0.2 + (W.len || 0.5) * 0.5, 1); }).catch(() => {});
   }
   reload() { if (this.arsenal.reload()) this.a.fx.play('reload', 0.9); }
   hud() { const s = this.cur && this.inv[this.cur]; this.el.style.opacity = this.cur ? 1 : 0; if (s) { this.el.children[0].textContent = this.reloadT > 0 ? 'RELOADING' : s.mag; this.el.children[1].textContent = '/ ' + s.reserve; this.el.children[2].textContent = GUNS[this.cur].name; } }
   fire() {
-    const A = this.a, P = A.player, s = this.cur && this.inv[this.cur], g = this.cur && GUNS[this.cur]; if (!s || this.cd > 0 || this.reloadT > 0 || !P.alive || P.state !== 'free' || (A.aimv && A.aimv.blocked)) return;   // a wall in front of the item: refuse and show it (aimview.js)
+    const A = this.a, P = A.player, s = this.cur && this.inv[this.cur], g = this.cur && GUNS[this.cur]; if (!A.phys.ready || !s || this.cd > 0 || this.reloadT > 0 || !P.alive || P.state !== 'free' || (A.aimv && A.aimv.blocked)) return;   // a wall in front of the item: refuse and show it (aimview.js)
     const r = this.arsenal.fire(); if (r === 'empty') { A.fx.play('empty', 1); this.hud(); return; } if (r !== 'fired') return;
     A.fx.play(this.cur, 1, P.pos); A.rig.addTrauma(g.kick); if (A.aimv) A.aimv.spread = Math.min(12, A.aimv.spread + 5); this.hud();
-    const ndc = A.input.cursorNdc(new THREE.Vector2()); ray.setFromCamera(ndc, A.camera); const o = ray.ray.origin.clone(), d0 = ray.ray.direction.clone();
-    const muzzle = P.character.limb('handR', new THREE.Vector3()); muzzle.addScaledVector(new THREE.Vector3(Math.sin(P.ryaw), 0.1, Math.cos(P.ryaw)), 0.45);
+    this.recoil = 1;
+    const { o, d: d0 } = A.aimv.solve(g.range, true);
+    const muzzle = P.character.muzzleWorld(new THREE.Vector3());
     A.fx.spark(muzzle.x, muzzle.y, muzzle.z, Math.sin(P.ryaw), Math.cos(P.ryaw), 6, [1, 0.85, 0.45], 5); A.fx.ring(muzzle.x, muzzle.y, muzzle.z, 0.45, 0xffd890);
     for (let i = 0; i < g.pellets; i++) {
       const d = d0.clone().add(new THREE.Vector3((RND() - 0.5) * 2, (RND() - 0.5) * 2, (RND() - 0.5) * 2).multiplyScalar(g.spread)).normalize(); this.shoot(o, d, g, muzzle, P);
@@ -64,11 +68,12 @@ export class Guns {
   }
   step(dt) {
     const A = this.a, P = A.player; if (this.arsenal.step(dt)) this.hud();
+    this.recoil = Math.max(0, this.recoil - dt * 8);
     if (this.cur && P && P.alive && !A.driving) { const g = GUNS[this.cur]; if ((this.firing && g.auto) || this.fireEdge) this.fire(); }
     this.fireEdge = false;
   }
   render(dt) { for (const t of this.tracers) { if (t.t > 0) { t.t -= dt; t.l.material.opacity = Math.max(0, t.t / 0.07) * 0.9; if (t.t <= 0) t.l.visible = false; } } this.cross.style.opacity = !this.a.aimv && this.cur && !this.a.driving && this.a.mode === 'explore' ? 1 : 0; const n = this.a.input.cursorNdc(new THREE.Vector2()); this.cross.style.transform = `translate(${(n.x * 0.5 + 0.5) * innerWidth}px,${(-n.y * 0.5 + 0.5) * innerHeight}px) translate(-50%,-50%)`; if (this.reloadT > 0) this.hud(); }
   // keep the player facing where the gun points while armed
-  faceAim(dt) { const A = this.a, P = A.player; if (!this.cur || !P.alive || A.driving || P.state !== 'free') return; const yaw = Math.atan2(-Math.sin(A.cam.yaw), -Math.cos(A.cam.yaw)), w = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)); P.yaw += w(yaw - P.yaw) * (1 - Math.exp(-16 * dt)); }
+  faceAim(dt) { const A = this.a, P = A.player; if (!this.cur || !P.aim || !P.alive || A.driving || P.state !== 'free') return; const yaw = Math.atan2(-Math.sin(A.cam.yaw), -Math.cos(A.cam.yaw)), w = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)); P.yaw += w(yaw - P.yaw) * (1 - Math.exp(-16 * dt)); }
 }
 void clamp;
