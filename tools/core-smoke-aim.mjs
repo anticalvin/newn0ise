@@ -32,3 +32,17 @@ t('aim: reticle profiles differ per equipment and the touch button, pad aim and 
 const R=V.constructor&&null;const m=await import('/src/core/aimview.js');const k=new Set(['pistol','rifle','shotgun'].map(w=>m.RETICLES[w]));if(k.size!==3)return 'profiles not distinct '+[...k];
 if(!(m.SENS.sight<m.SENS.shoulder&&m.SENS.shoulder<m.SENS.hip))return 'sensitivity not ordered';for(const kind of k)if(!m.reticleSvg(kind,3).includes('<svg'))return 'no svg for '+kind;
 if(!document.getElementById('aimbtn'))return 'no touch aim button';void R;return true}`);
+t('aim: hold Aim + click Fire works repeatedly with a chorded mouse, an idle gamepad poll does not cancel it, and releasing lets you aim again','/core.html?start=island',`async()=>{${H}${ARM}
+const cv=a.renderer.domElement;cv.setPointerCapture=()=>{};cv.requestPointerLock=()=>{};const ev=(type,button,buttons)=>cv.dispatchEvent(new PointerEvent(type,{pointerId:1,pointerType:'mouse',button,buttons,bubbles:true,clientX:200,clientY:200}));
+upd(10);const m0=G.inv.pistol.mag;
+for(let round=0;round<5;round++){V.lastDown=-1e9;G.inv.pistol.mag=Math.max(G.inv.pistol.mag,6);
+ ev('pointerdown',2,2);if(!V.aimHeld)return 'round '+round+': right button did not start aim';upd(40);if(V.state!=='shoulder')return 'round '+round+': state '+V.state;
+ // the left click arrives as a pointermove with buttons=3 (browsers send no pointerdown for a second button)
+ G.cd=0;const before=G.inv.pistol.mag;ev('pointermove',0,3);step(2);if(G.inv.pistol.mag!==before-1)return 'round '+round+': clicking while aiming did not fire ('+before+' -> '+G.inv.pistol.mag+')';
+ ev('pointermove',-1,2);step(1);if(!V.aimHeld)return 'round '+round+': releasing the click dropped the aim';
+ G.cd=0;ev('pointermove',0,3);step(2);if(G.inv.pistol.mag!==before-2)return 'round '+round+': second click while still aiming did not fire';ev('pointermove',-1,2);
+ ev('pointerup',2,0);upd(40);if(V.aimHeld||V.state!=='hip')return 'round '+round+': release left aim stuck '+V.state;
+ // plain click from the hip still fires
+ G.cd=0;const b2=G.inv.pistol.mag;ev('pointerdown',0,1);step(2);ev('pointerup',0,0);if(G.inv.pistol.mag!==b2-1)return 'round '+round+': hip click did not fire';
+}
+if(G.inv.pistol.mag>=m0)return 'nothing was fired';return true}`);
