@@ -139,7 +139,28 @@ export function roadGeometries(tile, height, closed) {
       if (cls.w >= 6 && !info.oneway) dashed(a, sub, ys, 0.16, new THREE.Color(0xd9d3c0), 0.03, H);
     }
   }
+  junctionPatches(tile, height, out, closed);
   return out;
+}
+/* A junction is a vertex shared by three or more drivable road segments (counting both sides of a through road). Square ribbon ends leave wedge gaps at the corners, so each junction gets a
+   round asphalt patch as wide as its widest road, lying on the same carved ground. Derived from the tile records every time; nothing stored. */
+export function junctionNodes(tile) {
+  const m = new Map();
+  for (const r of tile.roads) {
+    const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 4 || r.tunnel === 'yes' || (r.bridge && r.bridge !== 'no')) continue;
+    const info = laneInfo(r), w = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
+    for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1]; let n = m.get(k); if (!n) m.set(k, n = { x: r.p[i] / 10, z: r.p[i + 1] / 10, deg: 0, w: 0, major: false }); n.deg += (i === 0 || i === r.p.length - 2) ? 1 : 2; n.w = Math.max(n.w, w); n.major = n.major || MAJOR.has(r.c); }
+  }
+  return [...m.values()].filter(n => n.deg >= 3);
+}
+function junctionPatches(tile, height, out, closed) {
+  for (const n of junctionNodes(tile)) {
+    const a = n.major ? out.major : out.minor, base = a.p.length / 3, R = n.w * 0.5 * 1.05, col = new THREE.Color(n.major ? 0x3c3d3f : 0x464749), y = height(n.x, n.z) + 0.036;
+    a.p.push(n.x, y, n.z); a.c.push(col.r, col.g, col.b);
+    for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2, x = n.x + Math.cos(t) * R, z = n.z + Math.sin(t) * R; a.p.push(x, Math.max(height(x, z) + 0.036, y - 0.4), z); a.c.push(col.r, col.g, col.b); }
+    for (let k = 0; k < 16; k++) a.i.push(base, base + 1 + (k + 1) % 16, base + 1 + k);
+  }
+  void closed;
 }
 export const acc = () => ({ p: [], c: [], i: [] });
 export function resample(pts, maxLen) {

@@ -105,6 +105,19 @@ function pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz) {
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(S, [xs[i], top, zs[i]], [xs[j], top, zs[j]], [cx, apexY, cz], rc, gmin, sign); }
 }
 
+/* Lowest ground height under a footprint: its vertices, points every ~3 m along each edge and a ~4 m grid inside (capped), never above `seed`. */
+export function footprintGroundMin(xs, zs, height, seed = 1e9) {
+  let lo = seed, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const n = xs.length;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, L = Math.hypot(xs[j] - xs[i], zs[j] - zs[i]), k = Math.max(1, Math.ceil(L / 3));
+    for (let s = 0; s < k; s++) lo = Math.min(lo, height(xs[i] + (xs[j] - xs[i]) * s / k, zs[i] + (zs[j] - zs[i]) * s / k));
+    x0 = Math.min(x0, xs[i]); x1 = Math.max(x1, xs[i]); z0 = Math.min(z0, zs[i]); z1 = Math.max(z1, zs[i]);
+  }
+  const st = Math.max(4, Math.sqrt((x1 - x0) * (z1 - z0) / 300));
+  for (let x = x0 + st / 2; x < x1; x += st) for (let z = z0 + st / 2; z < z1; z += st) { let ins = false; for (let a = 0, b = n - 1; a < n; b = a++) if ((zs[a] > z) !== (zs[b] > z) && x < (xs[b] - xs[a]) * (z - zs[a]) / (zs[b] - zs[a]) + xs[a]) ins = !ins; if (ins) lo = Math.min(lo, height(x, z)); }
+  return lo;
+}
+
 /* Geometry for the buildings of one tile. filter(b) can drop some (skyline LOD, the interactive store, authored landmarks).
    Parts replace the outline when present. mid=true builds massing only (no roof forms), for the mid LOD ring. Returns {geometry, count, triangles, parts} or null. */
 export function buildGeometry(tile, height, filter, opt = {}) {
@@ -114,7 +127,8 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     const xs = [], zs = []; for (let i = 0; i < n; i++) { xs.push(p[i * 2] / 10); zs.push(p[i * 2 + 1] / 10); }
     const A = ringArea(xs, zs); if (Math.abs(A) < (isPart ? 1.5 : 4)) return;
     let cx = 0, cz = 0, gmin = 1e9; for (let i = 0; i < n; i++) { cx += xs[i]; cz += zs[i]; gmin = Math.min(gmin, height(xs[i], zs[i])); } cx /= n; cz /= n;
-    const mh = b.mh || 0, bottom = mh > 0 ? gmin + mh : gmin - 0.6, top = gmin + b.h, sign = A > 0 ? 1 : -1;
+    const gdense = footprintGroundMin(xs, zs, height, gmin);   // the foundation reaches the lowest ground under the whole footprint, so a building on a slope never hovers over its downhill side
+    const mh = b.mh || 0, bottom = mh > 0 ? gmin + mh : gdense - 0.6, top = gmin + b.h, sign = A > 0 ? 1 : -1;
     if (top - bottom < 0.8) return;
     const wc = parseCol(owner.col, wallColor(owner)), rc = parseCol(owner.rc, new THREE.Color(ROOF[Math.floor(hash(owner.id * 13) * ROOF.length)]));
     pushWalls(S, xs, zs, bottom, top, wc, gmin, sign);
@@ -207,7 +221,7 @@ export class BuildingIndex {
 }
 
 /* Street furniture and trees for the near ring: lamp posts along roads with a pavement, trees in parks. Deterministic from OSM ids. */
-export function streetProps(tile, height, roadsOk) {
+export function streetProps(tile, height, roadsOk, vegOk = null) {
   const lamps = [], trees = [];
   for (const r of tile.roads) {
     if (!roadsOk(r) || r.p.length < 4) continue;
@@ -226,7 +240,7 @@ export function streetProps(tile, height, roadsOk) {
     for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) {
       seed = (seed * 1103515245 + 12345) >>> 0; const jx = x + ((seed >>> 8) % 100) / 100 * step, jz = z + ((seed >>> 16) % 100) / 100 * step;
       let ins = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > jz) !== (p[j + 1] > jz) && jx < (p[j] - p[i]) * (jz - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) ins = !ins;
-      if (ins && trees.length < 900) trees.push([jx, height(jx, jz), jz, 0.8 + ((seed >>> 4) % 60) / 100]);
+      if (ins && trees.length < 900 && (!vegOk || vegOk(jx, jz, 1.2))) trees.push([jx, height(jx, jz), jz, 0.8 + ((seed >>> 4) % 60) / 100]);
     }
   }
   return { lamps: lamps.slice(0, 700), trees };
