@@ -6,6 +6,9 @@ import { makeNoise, clamp, lerp, smooth, zip, unzip, b64, unb64 } from './util.j
 import { rust } from './rustcore.js';   // Rust kernels (engine/); every use below keeps the JS path as the fallback
 
 export const BIOMES = ['city', 'desert', 'highlands'];
+import { SURF, SURF_NAMES } from './surf.js';
+export { SURF, SURF_NAMES };
+const SURF_GREEN = new Set([SURF.LANDSCAPED, SURF.PARK, SURF.LAWN]);
 export const N = 256, S = 256, PN = 512, FN = 1024, W = N + 1, BLANK_H = 1.2;
 
 const VHEAD = `uniform sampler2D uHeight; uniform float uN; uniform float uS; varying vec3 vWP; varying vec3 vONorm;
@@ -17,7 +20,7 @@ float n0l = n0H(n0i + ivec2(-1,0)), n0r = n0H(n0i + ivec2(1,0)), n0d = n0H(n0i +
 vec3 objectNormal = normalize(vec3(n0l - n0r, 2.0 * uS / uN, n0d - n0u));`;
 const VBEGIN = `vec3 transformed = vec3(position.x, n0c, position.z); vWP = transformed; vONorm = objectNormal;`;
 
-const FHEAD = `uniform sampler2D uSandH; uniform float uSandOn; uniform sampler2D uPaint; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
+const FHEAD = `uniform sampler2D uSandH; uniform float uSandOn; uniform sampler2D uPaint; uniform sampler2D uSurf; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
 varying vec3 vWP; varying vec3 vONorm;`;
 const FCOLOR = `
 vec3 n0N = normalize(vONorm);
@@ -57,7 +60,30 @@ n0col = mix(n0col, n0col * vec3(0.55, 0.74, 0.72), n0sub * 0.6);
 n0col *= 1.0 - 0.40 * n0pr * (1.0 - n0wet * 0.5) * (1.0 - n0rockW) * (1.0 - n0grassW);
 diffuseColor.rgb = n0col;
 float n0rough = mix(mix(0.97, 0.38, n0wet), 0.9, n0rockW);
-n0rough = mix(n0rough, 0.95, n0grassW);`;
+n0rough = mix(n0rough, 0.95, n0grassW);
+// ---- developed ground: one classified surface per cell (nearest sampled, so class edges stay crisp) ----
+float n0s = floor(texture2D(uSurf, n0uv).r * 255.0 + 0.5);
+if (n0s > 0.5 && n0s < 14.5) {
+  vec2 q = vWP.xz;
+  float fine = n0hash(floor(q * 40.0)) - 0.5, mid = n0fbm(q * 0.8) - 0.5;
+  vec3 uc = vec3(0.4); float ur = 0.92;
+  if (n0s < 1.5) { uc = vec3(0.052, 0.054, 0.058) * (1.0 + fine * 0.35 + mid * 0.5); ur = 0.86; }
+  else if (n0s < 2.5) { uc = vec3(0.56, 0.55, 0.52) * (1.0 + fine * 0.12); }
+  else if (n0s < 3.5) { vec2 g = abs(fract(q / 1.5) - 0.5); float joint = smoothstep(0.47, 0.5, max(g.x, g.y)); uc = vec3(0.43, 0.425, 0.405) * (1.0 + fine * 0.1 + mid * 0.18) * (1.0 - 0.28 * joint); }
+  else if (n0s < 4.5) { uc = vec3(0.33, 0.325, 0.31) * (1.0 + fine * 0.1 + mid * 0.2); }
+  else if (n0s < 5.5) { vec2 g = abs(fract(q / 0.9) - 0.5); float joint = smoothstep(0.46, 0.5, max(g.x, g.y)); uc = vec3(0.40, 0.37, 0.33) * (1.0 + fine * 0.1 + mid * 0.25) * (1.0 - 0.3 * joint); }
+  else if (n0s < 6.5) { uc = vec3(0.075, 0.076, 0.08) * (1.0 + fine * 0.3 + mid * 0.4); ur = 0.88;
+    float bay = abs(fract(q.x / 2.8) - 0.5), edge = smoothstep(0.482, 0.495, bay); uc = mix(uc, vec3(0.62), edge * 0.7); }
+  else if (n0s < 7.5) { uc = vec3(0.30, 0.295, 0.285) * (1.0 + fine * 0.14 + mid * 0.3); }
+  else if (n0s < 8.5) { vec2 g = abs(fract(q / 2.4) - 0.5); float joint = smoothstep(0.475, 0.5, max(g.x, g.y)); uc = mix(vec3(0.52, 0.48, 0.42), vec3(0.47, 0.43, 0.37), step(0.5, n0hash(floor(q / 2.4)))) * (1.0 - 0.25 * joint) * (1.0 + fine * 0.08); }
+  else if (n0s < 9.5) { uc = vec3(0.47, 0.42, 0.34) * (1.0 + fine * 0.22 + mid * 0.3); ur = 0.97; }
+  else if (n0s < 10.5) { uc = mix(vec3(0.05, 0.09, 0.03), vec3(0.14, 0.12, 0.07), smoothstep(0.0, 0.3, mid + 0.1)) * (1.0 + fine * 0.3); ur = 0.97; }
+  else if (n0s < 12.5) { uc = mix(vec3(0.040, 0.075, 0.020), vec3(0.115, 0.150, 0.040), n0nz) * (0.85 + 0.35 * n0nz2) * (1.0 + fine * 0.12); ur = 0.97; }
+  else if (n0s < 13.5) { uc = vec3(0.24, 0.165, 0.10) * (1.0 + fine * 0.25 + mid * 0.45); ur = 0.98; }
+  else { uc = vec3(0.34, 0.30, 0.25) * (1.0 + fine * 0.2 + mid * 0.35); ur = 0.98; }
+  diffuseColor.rgb = uc; n0rough = ur;
+}
+`;
 const FROUGH = `float roughnessFactor = n0rough;`;
 const FNORMAL = `{
   vec3 dn = vec3(0.0);
@@ -68,9 +94,9 @@ const FNORMAL = `{
     float lap = sl + sr + sd + su - 4.0 * sc;   // concave rut floors darken, berm crests catch light
     diffuseColor.rgb *= 1.0 - clamp(lap * 4.5, 0.0, 0.42) * (1.0 - n0wet) + clamp(-lap * 1.6, 0.0, 0.12) * (1.0 - n0wet);
   }
-  float sandOnly = (1.0 - n0wet) * (1.0 - n0rockW) * (1.0 - n0grassW);
+  float sandOnly = (1.0 - n0wet) * (1.0 - n0rockW) * (1.0 - n0grassW) * (n0s > 0.5 && n0s < 14.5 ? 0.0 : 1.0);
   dn += vec3(0.9, 0.0, 0.35) * cos(n0ph) * 3.0 * 0.04 * sandOnly * n0near;
-  dn += vec3(n0noise(vWP.xz * 14.0) - 0.5, 0.0, n0noise(vWP.xz * 14.0 + 31.0) - 0.5) * 0.22 * n0near;
+  dn += vec3(n0noise(vWP.xz * 14.0) - 0.5, 0.0, n0noise(vWP.xz * 14.0 + 31.0) - 0.5) * 0.22 * n0near * (n0s > 0.5 && n0s < 14.5 ? 0.12 : 1.0);
   dn += vec3(n0noise(vWP.xz * 3.1) - 0.5, 0.0, n0noise(vWP.xz * 3.1 + 7.0) - 0.5) * 0.9 * n0rockW;
   vec2 pe = vec2(1.0 / 1024.0, 0.0);
   float fa = texture2D(uPrints, n0uv - pe.xy).r, fb = texture2D(uPrints, n0uv + pe.xy).r, fc = texture2D(uPrints, n0uv - pe.yx).r, fd = texture2D(uPrints, n0uv + pe.yx).r;
@@ -84,13 +110,15 @@ export class Terrain {
     this.h = new Float32Array(W * W); this.base = new Float32Array(W * W); this.hb = new Float32Array(W * W);   // hb: heights the physics collider was last built from
     this.paint = new Uint8Array(PN * PN * 4); this.p32 = new Uint32Array(this.paint.buffer);
     this.prints = new Uint8Array(FN * FN);
+    this.surf = new Uint8Array(PN * PN); this.hasSurf = false;   // urban surface classes (SURF)
+    this.sTex = new THREE.DataTexture(this.surf, PN, PN, THREE.RedFormat, THREE.UnsignedByteType); this.sTex.minFilter = this.sTex.magFilter = THREE.NearestFilter;
     this.hTex = new THREE.DataTexture(this.h, W, W, THREE.RedFormat, THREE.FloatType);
     this.hTex.minFilter = this.hTex.magFilter = THREE.NearestFilter;
     this.pTex = new THREE.DataTexture(this.paint, PN, PN, THREE.RGBAFormat, THREE.UnsignedByteType);
     this.pTex.minFilter = this.pTex.magFilter = THREE.LinearFilter;
     this.fTex = new THREE.DataTexture(this.prints, FN, FN, THREE.RedFormat, THREE.UnsignedByteType);
     this.fTex.minFilter = this.fTex.magFilter = THREE.LinearFilter;
-    this.uniforms = { uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uN: { value: N }, uS: { value: S }, uSandH: { value: new THREE.DataTexture(new Float32Array(1), 1, 1, THREE.RedFormat, THREE.FloatType) }, uSandOn: { value: 0 } };
+    this.uniforms = { uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uSurf: { value: this.sTex }, uN: { value: N }, uS: { value: S }, uSandH: { value: new THREE.DataTexture(new Float32Array(1), 1, 1, THREE.RedFormat, THREE.FloatType) }, uSandOn: { value: 0 } };
     // grid geometry: vertex positions only, height is displaced in the shader from uHeight
     const pos = new Float32Array(W * W * 3); let k = 0;
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { pos[k++] = (i / N - 0.5) * S; pos[k++] = 0; pos[k++] = (j / N - 0.5) * S; }
@@ -108,13 +136,14 @@ export class Terrain {
          vec3 transformed = vec3(position.x, texelFetch(uHeight, clamp(ti, ivec2(0), ivec2(int(uN))), 0).r, position.z);`); };
     dm.customProgramCacheKey = () => 'n0_terrain_depth';
     this.mesh.customDepthMaterial = dm;
-    this.stroke = null; this.dirtyH = false; this.dirtyP = false; this.dirtyF = false; this.rev = 0;
+    this.stroke = null; this.dirtyH = false; this.dirtyP = false; this.dirtyF = false; this.dirtyS = true; this.rev = 0;
     this.generate(101, 'coast');
   }
 
   // ---- generation: island with a west-facing cove, sandy beach, dunes, hills and rocky flanks ----
   // preset 'coast': the COAST_001 island. preset 'blank': a round flat island at BLANK_H with a shore all round, so sculpting down reaches the sea.
   generate(seed, preset = 'coast') {
+    this.clearSurf();
     this.seed = seed; this.preset = BIOMES.includes(preset) ? preset : preset === 'blank' ? 'blank' : 'coast';
     if (rust.generateTerrain(seed, this.preset, this.h, this.paint)) { this.base.set(this.h); this.prints.fill(0); this.dirtyH = this.dirtyP = this.dirtyF = true; this.rev++; return; }   // Rust: same seeds, same world (tools/engine/parity.mjs)
     const nz = makeNoise(seed), nz2 = makeNoise(seed + 99);
@@ -168,6 +197,33 @@ export class Terrain {
       else P[o + 1] = 150;
     }
     this.dirtyH = this.dirtyP = this.dirtyF = true; this.rev++;
+  }
+
+  // ---- urban surface layer ----
+  clearSurf() { this.surf.fill(0); this.hasSurf = false; this.dirtyS = true; }
+  surfAt(x, z) { const i = Math.floor((x / S + 0.5) * PN), j = Math.floor((z / S + 0.5) * PN); return i < 0 || j < 0 || i >= PN || j >= PN ? 0 : this.surf[j * PN + i]; }
+  /** Classify an axis-aligned rectangle (world metres). `over` = only replace cells whose class is in this set (undefined = replace all). */
+  paintSurf(cls, x0, z0, x1, z1, over) {
+    const i0 = Math.max(0, Math.floor((Math.min(x0, x1) / S + 0.5) * PN)), i1 = Math.min(PN - 1, Math.ceil((Math.max(x0, x1) / S + 0.5) * PN) - 1);
+    const j0 = Math.max(0, Math.floor((Math.min(z0, z1) / S + 0.5) * PN)), j1 = Math.min(PN - 1, Math.ceil((Math.max(z0, z1) / S + 0.5) * PN) - 1);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const o = j * PN + i; if (!over || over.has(this.surf[o])) this.surf[o] = cls; }
+    this.hasSurf = this.hasSurf || cls !== 0; this.dirtyS = true;
+  }
+  /** Level the ground inside a rectangle to height `y`, blending into the existing terrain over `blend` metres. Used under developed areas so nothing floats or sinks. */
+  levelRect(x0, z0, x1, z1, y, blend = 10) {
+    const xa = Math.min(x0, x1), xb = Math.max(x0, x1), za = Math.min(z0, z1), zb = Math.max(z0, z1);
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      const x = (i / N - 0.5) * S, z = (j / N - 0.5) * S, d = Math.max(xa - x, x - xb, za - z, z - zb, 0), t = 1 - smooth(0, blend, d);
+      if (t > 0) { const o = j * W + i; this.h[o] = lerp(this.h[o], y, t); }
+    }
+    this.dirtyH = true; this.rev++;
+  }
+  /** Paint copy the grass scatter reads: developed ground grows no grass except parks, lawns and landscaping, which grow plenty. */
+  paintForScatter() {
+    if (!this.hasSurf) return this.paint;
+    const P = this.paint.slice(), sf = this.surf;
+    for (let k = 0; k < sf.length; k++) { const c = sf[k]; if (!c || c === SURF.BEACH) continue; const o = k * 4; if (SURF_GREEN.has(c)) { P[o] = 0; P[o + 1] = 255; P[o + 2] = 0; } else { P[o] = 0; P[o + 1] = 0; P[o + 2] = 255; } }
+    return P;
   }
 
   // ---- CPU queries (used by physics, placement, camera, brush) ----
@@ -268,6 +324,7 @@ export class Terrain {
     if (this.dirtyH) { this.hTex.needsUpdate = true; this.dirtyH = false; }
     if (this.dirtyP) { this.pTex.needsUpdate = true; this.dirtyP = false; }
     if (this.dirtyF) { this.fTex.needsUpdate = true; this.dirtyF = false; }
+    if (this.dirtyS) { this.sTex.needsUpdate = true; this.dirtyS = false; }
   }
   // ---- persistence: only the delta from the seeded base, compressed ----
   async pack() {
@@ -278,7 +335,7 @@ export class Terrain {
       merged = new Uint8Array(4 + iu.byteLength + vu.byteLength); new DataView(merged.buffer).setUint32(0, idx.length, true);
       merged.set(new Uint8Array(iu.buffer), 4); merged.set(new Uint8Array(vu.buffer), 4 + iu.byteLength);
     }
-    return { seed: this.seed, preset: this.preset, h: await zip(merged), paint: await zip(this.paint) };
+    return { seed: this.seed, preset: this.preset, h: await zip(merged), paint: await zip(this.paint), surf: this.hasSurf ? await zip(this.surf) : undefined };
   }
   async unpack(o) {
     this.generate(o.seed, o.preset || 'coast');
@@ -288,6 +345,7 @@ export class Terrain {
       const iu = new Uint32Array(m.slice(4, 4 + n * 4).buffer), vu = new Float32Array(m.slice(4 + n * 4, 4 + n * 8).buffer);
       iu.forEach((id, k) => { this.h[id] = vu[k]; });
     }
-    this.paint.set(await unzip(o.paint)); this.dirtyH = this.dirtyP = true; this.rev++;
+    this.paint.set(await unzip(o.paint)); if (o.surf) { this.surf.set(await unzip(o.surf)); this.hasSurf = true; this.dirtyS = true; }   // older saves have no surface layer: natural ground
+    this.dirtyH = this.dirtyP = true; this.rev++;
   }
 }

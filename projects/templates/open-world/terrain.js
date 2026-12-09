@@ -10,6 +10,8 @@ export class HeightField {
   constructor(tile) {
     this.n = tile.grid + 1; this.size = tile.size; this.step = tile.size / tile.grid;
     const raw = decodeHM(tile.hm); this.h = new Float32Array(raw.length); for (let i = 0; i < raw.length; i++) this.h[i] = raw[i] / 10;
+    // `hc`: roads baked into the ground region-wide (tools/world/bake_roads.mjs), centimetre offsets from the raw DEM. Baked tiles are never carved at runtime.
+    this.baked = !!tile.hc; if (tile.hc) { const c = decodeHM(tile.hc); for (let i = 0; i < c.length && i < this.h.length; i++) this.h[i] += c[i] / 100; }
   }
   /* local metres inside the tile (0..size). Clamped, so samples on the shared edge match the neighbour exactly. */
   at(x, z) {

@@ -21,7 +21,7 @@ const D2R = Math.PI / 180;
 
 // ---------- the empty space: a 248 m grid floor, a dark void under it, no island, water, palms or grass ----------
 export function levelArena(app) {
-  const t = app.terrain, env = app.env, tide0 = env.p.tide; t.h.fill(0); t.paint.fill(0); t.dirtyH = t.dirtyP = true; t.rev++; t.flush();
+  const t = app.terrain, env = app.env, tide0 = env.p.tide; t.h.fill(0); t.paint.fill(0); t.clearSurf(); t.dirtyH = t.dirtyP = true; t.rev++; t.flush();
   const tex = gridTexture().clone(); tex.needsUpdate = true; tex.repeat.set(248, 248);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(248, 248).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8b9199, map: tex, roughness: 0.95, metalness: 0 })); floor.position.y = 0.004; floor.receiveShadow = true; floor.name = 'level-floor';
   const void_ = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0a0b0d })); void_.position.y = -0.4; void_.name = 'level-void';
@@ -41,7 +41,7 @@ export class Runtime {
       if (r.prefab.startsWith('prop.')) { o.visible = false; this.hidden.push(o); const rad = k === 'boulder' ? +r.parameters.r || 1.1 : k === 'crate' ? 0.5 : 0.45, b = app.boulders.add(x, y + rad * (k === 'boulder' ? 1 : 1.05) + 0.02, z, rad, undefined, k);
         const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r.transform.rotation[0], yaw, r.transform.rotation[2], 'YXZ')); if (b.body) b.body.setRotation(q, true); b.cq.copy(q); b.pq.copy(q); b.q.copy(q); b.fromEntity = r.id; const prt = E.rt.get(r.id); if (prt) { prt.liveObject = b.mesh; prt.liveBody = b; } this.props.push(b); }   // the interaction runtime moves the live body, not the hidden authored object
       else if (r.prefab.startsWith('actor.')) { o.visible = false; this.hidden.push(o); const e = app.combat.add(k, x, z, yaw, { y }); e.pos.y = y; e.prev.copy(e.pos); app.phys.teleport(e); e.fromEntity = r.id; this.actors.push(e); if (r.parameters.assetId && app.assets.has(r.parameters.assetId)) app.models.applyToActor(e, r.parameters.assetId).catch(err => console.warn('character model', err.message)); }
-      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id, detailDistance: app.terrain.preset === 'city' ? 36 : 0 }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
+      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id, detailDistance: app.terrain.preset === 'city' ? 36 : 0, fuel: r.state && r.state.fuel }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
       else if (r.prefab.startsWith('pickup.')) this.pick.push({ r, o, k: r.prefab === 'pickup.weapon' ? r.parameters.def : k, on: true, back: 0 });
       else if (r.prefab === 'build.platform' && app.phys.ready && r.components.collider?.type !== 'none') {
         const { size, travel, period } = r.parameters;

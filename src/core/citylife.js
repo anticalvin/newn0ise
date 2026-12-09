@@ -30,7 +30,7 @@ export class Civilian {
     if (!this.goal) { if ((this.idleT -= dt) > 0) { it.mx = it.mz = 0; return; } this.goal = this.walk[(RND() * this.walk.length) | 0]; this.jog = this.runner && RND() < 0.6; }
     const dx = this.goal[0] - a.pos.x, dz = this.goal[1] - a.pos.z, d = Math.hypot(dx, dz);
     if (d < 1.5) { this.goal = null; this.idleT = R(1.5, 7); it.mx = it.mz = 0; return; }
-    const m = this.jog ? 1 : 0.55; it.mx = dx / d * m; it.mz = dz / d * m; it.run = !!this.jog; it.analog = true;
+    const m = this.jog ? 0.8 : 0.4; it.mx = dx / d * m; it.mz = dz / d * m; it.run = !!this.jog; it.analog = true;
   }
 }
 

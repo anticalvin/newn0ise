@@ -251,7 +251,7 @@ export class GeoWorld {
     this.provider.tile(this.regionKey, t.key, rec.abort.signal).then(data => { if (!data || this.tiles.get(t.key) !== rec) return; this.initTile(rec, data); }).catch(e => { if (this.tiles.get(t.key) === rec) { this.tiles.delete(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); } });
   }
   initTile(t, data) {
-    t.data = data; t.hf = new HeightField(data); carveRoads(t.hf, data); this.heightGen++; t.mask = landMask(data); this.surface.T = this.T; this.surface.addTile(t.key, data, t.ox, t.oz); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
+    t.data = data; t.hf = new HeightField(data); if (!t.hf.baked) carveRoads(t.hf, data); this.heightGen++; t.mask = landMask(data); this.surface.T = this.T; this.surface.addTile(t.key, data, t.ox, t.oz); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz); this.bi.addTile(t.key, data, t.ox, t.oz);
     t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU }); t.mRoad = tileMaterial({ polygonOffset: 2, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85 }); t.mats = [t.mTerrain, t.mRoad, t.mBld];

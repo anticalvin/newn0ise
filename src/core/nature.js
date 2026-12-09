@@ -121,16 +121,17 @@ export class Grass {
   }
   scatter(seed, T) {
     // Rust kernel writes the instance matrices and colours; same random sequence as the JS loop below (the fallback)
-    const rn = rust.scatterGrass(seed, T.preset === 'blank', T.h, T.paint, this.max, this.mesh.instanceMatrix.array, this.mesh.instanceColor.array);
+    const PP = T.paintForScatter ? T.paintForScatter() : T.paint;
+    const rn = rust.scatterGrass(seed, T.preset === 'blank', T.h, PP, this.max, this.mesh.instanceMatrix.array, this.mesh.instanceColor.array);
     if (rn >= 0) { this.mesh.count = this.cull(rn, T); this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true; return; }
     const rnd = mulberry32(seed + 5), nz = makeNoise(seed + 3), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
     let n = 0; const n3 = new THREE.Vector3();
     for (let z = -124; z < 124 && n < this.max; z += 2) for (let x = -124; x < 124 && n < this.max; x += 2) {
       const px = x + rnd() * 2, pz = z + rnd() * 2, h = T.hAt(px, pz); T.nAt(px, pz, n3);
       const pi = ((px / 256 + 0.5) * 512) | 0, pj = ((pz / 256 + 0.5) * 512) | 0, o = (pj * 512 + pi) * 4;
-      const green = smooth(1.3, 2.6, h + nz.fbm(px * 0.03, pz * 0.03, 2) * 1.4) * (1 - smooth(0.2, 0.34, 1 - n3.y)) + T.paint[o + 1] / 255;
+      const green = smooth(1.3, 2.6, h + nz.fbm(px * 0.03, pz * 0.03, 2) * 1.4) * (1 - smooth(0.2, 0.34, 1 - n3.y)) + PP[o + 1] / 255;
       const tuft = T.preset === 'blank' ? 0 : smooth(0.95, 1.5, h) * smooth(0.3, 0.8, nz.fbm(px * 0.06, pz * 0.06, 2) + 0.55);   // dune grass clumps on dry sand
-      const dens = Math.max(green, tuft * 0.8) * (1 - T.paint[o + 2] / 255) * (1 - T.paint[o] / 255);
+      const dens = Math.max(green, tuft * 0.8) * (1 - PP[o + 2] / 255) * (1 - PP[o] / 255);
       if (rnd() > dens * 0.9 || n3.y < 0.7 || h < 0.9) continue;
       if (this.mask && !this.mask.vegetationOk(px, pz, h)) continue;   // same rule as cull(): roads, pavements, slabs, building footprints
       const s = 0.8 + rnd() * 1.0; q.setFromEuler(e.set(0, rnd() * 6.28, 0));

@@ -82,7 +82,7 @@ export function initLab(app, { arena }) {
 
 // A flat 220 m grid arena for tuning. Returns a function that puts the scene back (water, grass and palms visible again, grid removed).
 export function flatArena(app) {
-  const t = app.terrain; t.h.fill(2.2); t.paint.fill(0); t.dirtyH = t.dirtyP = true; t.rev++; t.flush();
+  const t = app.terrain; t.h.fill(2.2); t.paint.fill(0); t.clearSurf(); t.dirtyH = t.dirtyP = true; t.rev++; t.flush();
   const grid = new THREE.GridHelper(220, 220, 0xb9c2cf, 0x59616d); grid.position.y = 2.22; grid.material.transparent = true; grid.material.opacity = 0.45; grid.material.depthWrite = false; app.scene.add(grid);
   const ax = new THREE.GridHelper(220, 22, 0xffc78a, 0xffc78a); ax.position.y = 2.225; ax.material.transparent = true; ax.material.opacity = 0.25; ax.material.depthWrite = false; app.scene.add(ax);
   const fl = new THREE.Mesh(new THREE.CircleGeometry(124, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x34393f, roughness: 1, metalness: 0 })); fl.position.y = 2.212; fl.receiveShadow = true; app.scene.add(fl);

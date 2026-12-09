@@ -40,11 +40,34 @@ Load radius 1.7 km, unload 2.3 km, max 26 tiles resident, 3 concurrent fetches, 
 pip install osmium numpy pillow
 python3 tools/world/import.py --pbf south-africa-latest.osm.pbf --out data/world/za [--region capetown]
 node tools/world/check_geo.mjs      # JS and Python projections agree
+node tools/world/bake_roads.mjs     # roads into the ground, whole region at once (see below); rerun after every import
+node tools/world/road_quality.mjs --check   # the gate: grade, sideways tilt, seams, roughness
 ```
 
 The raw PBF and the DEM downloads are **not** in git (`*.pbf`, `tmp/world-cache/` are ignored). The importer reads the PBF once (about 3.5 minutes for the whole country), keeps roads, buildings, land use, water, POIs for each configured region, and a national index (simplified coastline, motorway/trunk/primary roads, cities and towns). Elevation comes from AWS Terrain Tiles (Terrarium), not OSM. Output: `data/world/za/manifest.json` (counts, sha256 of every file, source versions), `national.json`, `national_dem.bin` (0.025° grid), and 1 km tiles `capetown/t_<x>_<z>.json` (40×40 height grid, roads cut exactly at tile edges, buildings, areas, POIs). Cape Town pilot: about 8 km × 10 km, 16,225 road ways, 22,540 buildings, 6.8 MB.
 
 Every building carries its OSM id; heights have a source (`hs`): `tag` (mapped), `levels` (levels × 3.2 m) or `inferred` (deterministic guess from building type and id). Inferred heights, roofs and lane counts are labelled as such by `world.building.inspect` and `world.road.inspect` and are never presented as survey data.
+
+## Roads on real ground (`tools/world/bake_roads.mjs`)
+
+Roads used to be carved into each tile on its own at load time. A tile cannot see its neighbour, so a road crossing a tile edge met itself at a kink, the border samples were never carved, each way chose its own height at a junction, and two roads close together fought over the same 10 m grid cells. The carve now happens **offline, over the whole region**, and is stored in each tile as `hc` (int16 centimetre offsets added to the untouched DEM `hm`). `HeightField` adds it; baked tiles skip the runtime carve (`roads.js carveRoads` stays as the fallback for a region that has not been baked).
+
+1. Every way is joined across tile edges into one chain, resampled to 4 m.
+2. Its elevation is the DEM along the road, smoothed along the road (odd reflection at the ends so a real hill slope survives and only DEM noise goes) and limited to 20% grade.
+3. Every junction (an OSM vertex shared by two chains) gets one elevation, weighted to the wider road; each chain is bent to meet it.
+4. The network is levelled: stations of different roads (or far apart on one road) that are within 24 m may differ by at most `0.05 m + 3% of the distance`. Without this, nearby roads on a slope end up as a tilted blend in a cell.
+5. Each road is flattened across its width (a level shelf), blended into the land, on the global grid, so shared tile borders get the identical value in both tiles.
+
+Measured on the 120 Cape Town tiles (888 km of road), on the surface as rendered (`tools/world/road_quality.mjs`), per-tile runtime carve then the bake:
+
+| | before | after |
+|---|---|---|
+| road steeper than 12% | 10.8% | 6.9% |
+| samples tilted more than 6% sideways | 12.6% | 5.2% |
+| grade break where a road crosses a tile edge (median / p95) | 4.1% / 17.5% | 1.35% / 7.7% |
+| surface roughness (RMS of the second difference at 4 m) | 17 cm | 9.9 cm |
+
+**Not solved, said plainly:** the ground is a 10.4 m grid, so a road is still a shelf in a grid cell and not a surface of its own. Roads alone on a slope are clean (under 1% tilted); the remaining tilt is where roads lie within about 25 m of each other, and a few hundred samples sit on real cliffs in the DEM (worst grade 83%). Pavements and ribbons still follow the terrain heights, not an exact profile. The decoupled design (road surface at its exact profile, terrain cut beneath it, a ground query that returns the road surface) is Planned. Coarse terrain LODs are not baked specially. The bake is deterministic, takes under 2 s for Cape Town, and never touches `hm`.
 
 ### Licence
 OpenStreetMap data is ODbL 1.0: © OpenStreetMap contributors. The HUD and the map show the attribution. The committed `data/world/za` files are a Produced/Derived database from OSM; if you redistribute them, keep the attribution and make the derived database available under ODbL (see https://opendatacommons.org/licenses/odbl/). Elevation: AWS Terrain Tiles, see https://github.com/tilezen/joerd/blob/master/docs/attribution.md . Review before any public release.

@@ -64,6 +64,8 @@ import { Intro } from './intro.js';
 import { GameSave } from './gamesave.js';
 import { createPhone } from './phone.js';
 import { Events, InteractWorld } from './interact.js';
+import { Economy } from './economy.js';
+import { createShop } from './shop.js';
 import './interactx.js';
 import { stream, entropy } from './rng.js';
 const RND = stream('core/main');
@@ -128,8 +130,8 @@ const app = {
   surface() { return this._surf || (this._surf = new SurfaceMask(this.entities ? this.entities.recs.values() : [])); },
   /** An entity was created, edited, removed or loaded: drop the mask and rebuild the vegetation it governs (debounced, deterministic seed). */
   surfaceChanged() { this._surf = null; if (this.grass) { clearTimeout(this.grassT); this.grassT = setTimeout(() => { grass.mask = this.surface(); grass.scatter(terrain.seed, terrain); }, 150); } },
-  snapshotTerrain() { return { h: terrain.h.slice(), p: terrain.paint.slice(), seed: terrain.seed, preset: terrain.preset }; },
-  restoreTerrain(s) { if (s.preset && s.preset !== terrain.preset) { terrain.preset = s.preset; this.setPreset(s.preset); } terrain.seed = s.seed; terrain.h.set(s.h); terrain.paint.set(s.p); terrain.dirtyH = terrain.dirtyP = true; terrain.rev++; this.afterTerrain(true); },
+  snapshotTerrain() { return { h: terrain.h.slice(), p: terrain.paint.slice(), s: terrain.surf.slice(), seed: terrain.seed, preset: terrain.preset }; },
+  restoreTerrain(s) { if (s.preset && s.preset !== terrain.preset) { terrain.preset = s.preset; this.setPreset(s.preset); } terrain.seed = s.seed; terrain.h.set(s.h); terrain.paint.set(s.p); if (s.s) { terrain.surf.set(s.s); terrain.hasSurf = terrain.surf.some(v => v); } else terrain.clearSurf(); terrain.dirtyS = true; terrain.dirtyH = terrain.dirtyP = true; terrain.rev++; this.afterTerrain(true); },
   // ---- whole-scene snapshots (used by scene.new and its undo) ----
   snapshot() {
     return { t: this.snapshotTerrain(), base: terrain.base.slice(), env: { ...env.p }, name: this.name, spawn: [...this.spawn], palms: palms.items.map(p => ({ ...p })), boulders: boulders.items.filter(b => b.kind !== 'model').map(b => [b.p.x, b.p.y, b.p.z, b.r, b.seed, b.kind]), actors: this.combat.enemies().map(e => [e.kind, e.home[0], e.home[1], e.home[2]]),
@@ -163,7 +165,8 @@ const app = {
     if (lo < water.level + 0.3) return null; return { x, z, y: hi + 0.02, spread: hi - lo };
   },
   // E/F/RB/Use: open the door or pick up the nearest product
-  interact() { if (this.lv && this.mode === 'explore' && this.lv.interact()) return { ok: true, msg: '' }; if (this.geo && this.geo.active) { const r = this.geo.interact(); ui.toast(r.msg); return r; } if (this.mode === 'explore' && player.alive && !this.driving && this.entities && this.entities.size) { const r = this.worldInteract().use(player); if (r.ok) { ui.toast(r.msg); return r; } } const r = core.exec({ cmd: 'interact.use' }); ui.toast(r.msg); ui.updHist(); return r; },
+  drop() { const r = this.lv && this.lv.rt; if (r && r.interact && this.player) { const x = r.interact.place(this.player); if (!x.ok) ui.toast(x.msg); return x; } return { ok: false }; },
+  interact() { if (this.shop && this.mode === 'explore' && this.shop.pay()) return { ok: true, msg: '' }; if (this.lv && this.mode === 'explore' && this.lv.interact()) return { ok: true, msg: '' }; if (this.geo && this.geo.active) { const r = this.geo.interact(); ui.toast(r.msg); return r; } if (this.mode === 'explore' && player.alive && !this.driving && this.entities && this.entities.size) { const r = this.worldInteract().use(player); if (r.ok) { ui.toast(r.msg); return r; } } const r = core.exec({ cmd: 'interact.use' }); ui.toast(r.msg); ui.updHist(); return r; },
   inventory() { const out = []; entities.rt.forEach((rt, id) => { if (rt.rec && rt.rec.state && rt.rec.state.removed) rt.rec.state.removed.forEach(k => { const s = rt.index.get(k); out.push({ store: id, key: k, name: s ? rt.lib.product[s.type].name : 'Item' }); }); }); return out; },
   defaultSpawn() {
     if (terrain.preset !== 'coast') return [0, 0, 0];
@@ -172,6 +175,7 @@ const app = {
   },
   // preset 'blank' | 'coast': same engine, same tools, same commands
   newScene(preset, seed = 101) {
+    this.economy = new Economy(); this.cityPlan = null;   // a new world starts with its own wallet; a city build sets cityPlan
     const island = preset === 'island'; if (island) preset = 'blank';   // 'island' is the old flat island (kept for tests and the Combat lab); 'blank' is the empty level space
     core.muted = true;
     try {
@@ -363,6 +367,7 @@ createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system rig
 app.worldModes = createWorldModes(app);
 app.sandw = new SandWorld(app);
 app.biomes = createBiomes(app);
+app.events = app.events || new Events(); app.economy = new Economy(); app.shop = createShop(app);   // one wallet and one shop runtime for every world (economy.js, shop.js)
 app.editor = createEditor(app);
 app.post = createPost(app);
 app.shooter = createShooter(app); app.aimv = createAimView(app); app.handling = HANDLING; app.handlingProfiles = HANDLING_PROFILES;  app.StreamedCar = StreamedCar; app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);
@@ -406,7 +411,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
       if (car) { car.input.thr = I.mv.y; car.input.str = -I.mv.x; car.input.hb = I.jumpHeld ? 1 : 0; P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.take('jump'); I.take('punch'); I.take('kick'); I.take('dodge'); }
       else {
         const y = app.cam.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y), m = I.mv;
-        P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.analog = m.analog;
+        P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.walk = !!m.walk; P.intent.analog = m.analog;
         P.tryJump(I.take('jump'), I.jumpHeld);
         if (owner === 'play') { const pu = I.take('punch'), ki = I.take('kick'); if (G.cur) { if (pu) G.fireEdge = true; } else { if (pu) P.tryAttack('p'); if (ki) P.tryAttack('k'); } if (I.take('dodge')) P.tryDodge(P.intent.mx, P.intent.mz); P.setBlock(I.blockHeld && !G.cur); }
         else { I.take('punch'); I.take('kick'); I.take('dodge'); P.setBlock(false); }

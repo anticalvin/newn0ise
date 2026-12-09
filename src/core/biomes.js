@@ -19,7 +19,8 @@ const SPAWN = {
 const CAR_COLORS = ['#c0392b', '#2f7fb8', '#d6a52c', '#e8e4dc', '#1d1f22', '#5fa86a'];
 
 import * as THREE from 'three';
-import { addBirds } from './citylife.js';
+import { Civilian, addBirds } from './citylife.js';
+import { planCity, surfaceOps } from './citygen.js';
 import { KINDS, wallFor } from './buildingkinds.js';
 import { stream } from './rng.js';
 const RND = stream('core/biomes');
@@ -34,21 +35,15 @@ export function createBiomes(app) {
   // towers in the core, houses at the edge, and one each of corner shop, park, petrol station, police station and car park.
   // An elevated highway runs along one side on real pillars. Civilians walk the sidewalks (citylife.js), police idle at the station.
   function city(o = {}) {
-    const n = 3, P = 48, half = (n * P) / 2, L = n * P + 8, roads = [];
-    for (let i = 0; i <= n; i++) roads.push(-half + i * P);
-    // CONNECTED network: a kerbed crossroads cell at every intersection (12.8 m = carriageway + both pavements) and road segments that run from cell edge to cell edge,
-    // plus short stubs past the outer cells. No overlapping roads, no z-fighting offsets, no pavement running through a junction.
-    const CELL = 12.8, seg = P - CELL;
-    for (const x of roads) for (const z of roads) ent('district.junction', x, z, 0, { size: CELL, corners: true, road: 8.4 });
-    for (const z of roads) {
-      for (let i = 0; i < roads.length - 1; i++) ent('district.road', (roads[i] + roads[i + 1]) / 2, z, 0, { length: seg, dashed: true });
-      for (const sgn of [-1, 1]) ent('district.road', sgn * (half + CELL / 2 + 5), z, 0, { length: 10, dashed: false });
-    }
-    for (const x of roads) {
-      for (let i = 0; i < roads.length - 1; i++) ent('district.road', x, (roads[i] + roads[i + 1]) / 2, Math.PI / 2, { length: seg, dashed: true });
-      for (const sgn of [-1, 1]) ent('district.road', x, sgn * (half + CELL / 2 + 5), Math.PI / 2, { length: 10, dashed: false });
-    }
-    // ---- the seeded lot generator: every block is subdivided into frontage lots whose kind, size, facade, roof and enterability come from the seed ----
+    const plan = planCity({ size: o.size, seed: o.seed || 7 }), T = app.terrain, walk = [], cops = [], n = plan.n; city.plan = app.cityPlan = plan;
+    // 1. ground: level the whole developed area (nothing floats, nothing sinks), then classify every cell: pavement, kerb, asphalt, then each block's own ground
+    T.levelRect(-plan.plateau, -plan.plateau, plan.plateau, plan.plateau, 1.6, 12);
+    for (const op of surfaceOps(plan)) T.paintSurf(...op);
+    app.afterTerrain && app.afterTerrain(true);
+    const bld = (x, z, yaw, w, h, d, wall, seed) => ent('district.building', x, z, yaw, { size: [w, h, d], wall, sky: Math.floor(h / 9), seed: seed ?? Math.floor(rnd() * 9999) });
+    const box = (x, z, boxes, label) => ent('district.cluster', x, z, 0, { boxes: JSON.stringify(boxes), label });
+    const streetProp = (kind, x, z, yaw, lift = 0) => ent('district.street-prop', x, z, yaw, { kind }, lift, { components: { collider: { type: 'dynamic', material: kind === 'bin' ? 'plastic' : 'wood', ccd: false } }, tags: ['world', 'street-prop'] });
+    // building kinds, doors and street furniture come from the shared lot system (buildingkinds.js); the plan decides WHERE, this decides WHAT and whether you can walk in
     const KW = {   // kind weights by zone
       core:  [['office', .26], ['shop', .18], ['restaurant', .16], ['cafe', .14], ['salon', .1], ['flats', .16]],
       mid:   [['shop', .2], ['cafe', .14], ['restaurant', .14], ['salon', .11], ['home', .13], ['flats', .15], ['office', .06], ['warehouse', .07]],
@@ -56,24 +51,11 @@ export function createBiomes(app) {
     };
     const roll = list => { let r = rnd(), k = list[0][0]; for (const [n, w] of list) { if ((r -= w) <= 0) { k = n; break; } } return k; };
     const stats = city.stats = { kinds: {}, enterable: {}, buildings: 0, closed: 0 }, firstEnt = {};
-    const doors = [], must = ['shop', 'salon', 'restaurant', 'cafe', 'home'].sort(() => rnd() - 0.5);   // every city has at least one of each street kind
-    // street furniture on every road segment, kept clear of every door (positions collected while the lots were built)
-    const furnAll = () => {
-      const near = (x, z, yaw, length) => { const a = []; for (const [dx, dz] of doors) { const lx = yaw === 0 ? dx - x : dz - z, off = yaw === 0 ? dz - z : dx - x; if (Math.abs(off) < 10 && Math.abs(lx) < length / 2 + 3) a.push(+(yaw === 0 ? lx : -lx).toFixed(2)); } return a.join(','); };
-      const furn = (x, z, yaw, length) => {
-        const record = ent('district.furniture', x, z, yaw, { length, width: 8.4, seed: Math.floor(rnd() * 99999), density: 0.8 + rnd() * 0.8, avoid: near(x, z, yaw, length), loose: true });
-        if (!record.ok) return;
-        const { looseProps } = app.entities.rt.get(record.id);
-        const co = Math.cos(yaw), si = Math.sin(yaw);
-        for (const prop of looseProps) streetProp(prop.kind, x + prop.x * co + prop.z * si, z - prop.x * si + prop.z * co, yaw + prop.yaw, prop.y);
-      };
-      for (const z of roads) for (let i = 0; i < roads.length - 1; i++) furn((roads[i] + roads[i + 1]) / 2, z, 0, seg - 1);
-      for (const x of roads) for (let i = 0; i < roads.length - 1; i++) furn(x, (roads[i] + roads[i + 1]) / 2, Math.PI / 2, seg - 1);
-    };
     const door = (x, z, yaw, size) => { doors.push([x + (size[2] / 2) * Math.sin(yaw), z + (size[2] / 2) * Math.cos(yaw)]); const dz = size[2] / 2 - 0.15; ent('interact.door', x + dz * Math.sin(yaw), z + dz * Math.cos(yaw), yaw, { width: 1.4, height: 2.3 }); };
-    const lot = (x, z, yaw, w, d, zone, wantKind) => {
+    const lot = (x, z, yaw, w, d, zone, wantKind, hFix) => {
       const kind = wantKind || (must.length && rnd() < 0.6 ? must.shift() : roll(KW[zone])), K = KINDS[kind], core = zone === 'core', bs = Math.floor(rnd() * 99999);
       let h = K.commercial ? 6.6 + Math.floor(rnd() * (core ? 5 : 3)) * 3.3 : kind === 'home' ? 6.6 + Math.floor(rnd() * 2) * 3.3 : kind === 'warehouse' ? 5 + rnd() * 3 : kind === 'office' ? 14 + Math.floor(rnd() * (core ? 7 : 3)) * 3.3 : 9.9 + Math.floor(rnd() * (core ? 6 : 3)) * 3.3;
+      if (hFix) h = hFix;
       const fit = K.enterable && w >= 8.5 && d >= 11.5, want = fit && (!firstEnt[kind] || rnd() < (K.commercial ? 0.5 : 0.38));
       if (want) { firstEnt[kind] = 1; h = Math.max(6.6, Math.round(h / 3.3) * 3.3); }
       const wall = wallFor(rnd, kind);
@@ -83,67 +65,52 @@ export function createBiomes(app) {
       return r;
     };
     // one block: two opposite sides lined with lots (rows run along x or z by the seed), a courtyard strip between, planting in it
-    const block = (bx, bz, zone) => {
-      const horiz = rnd() < 0.5, E = 17.2, along = 35.2 - 0.8;
-      for (const sgn of [-1, 1]) {
-        let pos = -along / 2, used = 0; const maxD = 11.5 + Math.floor(rnd() * 4);   // depth of this row
-        while (along - used >= 8.5) {
-          let w = 8.5 + rnd() * 7.5; if (along - used - w < 8.5) w = along - used; const c = pos + w / 2, d = Math.min(maxD, 11.5 + rnd() * 4.5);
-          // rows along x: sgn=+1 is the +z side (faces +z, yaw 0), -1 the -z side (faces -z); rows along z: +x side faces +x
-          if (horiz) lot(bx + c, bz + sgn * (E - d / 2), sgn > 0 ? 0 : Math.PI, w, d, zone); else lot(bx + sgn * (E - d / 2), bz + c, sgn > 0 ? Math.PI / 2 : -Math.PI / 2, w, d, zone);
-          pos += w; used += w;
-        }
-      }
-      for (let i = 0, n = 2 + Math.floor(rnd() * 4); i < n; i++) { const u = (rnd() - 0.5) * 30, v = (rnd() - 0.5) * 3.4; app.palms.add(bx + (horiz ? u : v), bz + (horiz ? v : u), 0.6 + rnd() * 0.5, rnd() * 6.28); }
-    };
-    const walls = ['stucco1', 'stucco2', 'stucco3', 'brick'], bld = (x, z, yaw, w, h, d, wall) => ent('district.building', x, z, yaw, { size: [w, h, d], wall: wall || walls[Math.floor(rnd() * 4)], sky: Math.floor(h / 8), seed: Math.floor(rnd() * 99999) });
-    const blocks = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = -half + P / 2 + i * P, z = -half + P / 2 + j * P; if (Math.abs(x) < 1 && Math.abs(z) < 1) continue; blocks.push([x, z]); }
-    blocks.sort(() => rnd() - 0.5); const roles = ['petrol', 'police', 'parking', 'park'], walk = [], cops = [];
-    blocks.forEach(([bx, bz], k) => {
-      const dist = Math.hypot(bx, bz) / P, role = roles[k] || (dist < 1.2 ? 'core' : dist < 2.1 ? 'mid' : 'outer'); for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) walk.push([bx + sx * 21, bz + sz * 21]);
-      if (role === 'core' || role === 'mid' || role === 'outer') block(bx, bz, role);
-      else if (role === 'park') { for (let i = 0; i < 16; i++) { const x = bx + (rnd() - 0.5) * 34, z = bz + (rnd() - 0.5) * 34; app.palms.add(x, z, 0.7 + rnd() * 0.6, rnd() * 6.28); } for (let i = 0; i < 4; i++) ent('prop.boulder', bx + (rnd() - 0.5) * 26, bz + (rnd() - 0.5) * 26, rnd() * 6, { r: 0.6 + rnd() * 0.6 }); }
-      else if (role === 'petrol') { bld(bx + 10, bz + 10, Math.PI, 9, 4, 7, 'stucco3'); for (const [px, pz] of [[-6, -4], [6, -4], [-6, 4], [6, 4]]) bld(bx + px, bz + pz, 0, 0.6, 5, 0.6, 'stucco2'); ent('district.building', bx, bz, 0, { size: [15, 0.7, 11], wall: 'stucco1', sky: 0, seed: 1 }, 5); for (const px of [-3, 3]) ent('prop.barrel', bx + px, bz, 0); cars([[bx - 3, bz + 1.5]]); }
-      else if (role === 'police') { bld(bx, bz - 6, 0, 22, 9, 16, 'brick'); [[bx - 6, bz + 10], [bx, bz + 10], [bx + 6, bz + 10]].forEach(([x, z]) => ent('vehicle.car', x, z, Math.PI / 2, { color: ['#1d1f22', '#e8e4dc'][cops.length % 2], model: 'coupe' }) && cops.push([x + 2, z - 3])); }
-      else if (role === 'parking') { for (let r = -1; r <= 1; r += 2) for (let c = -3; c <= 3; c++) if (rnd() < 0.7) ent('vehicle.car', bx + c * 4, bz + r * 6, r > 0 ? 0 : Math.PI, { color: CAR_COLORS[Math.floor(rnd() * 6)], model: ['coupe', 'compact', 'utility'][Math.floor(rnd() * 3)] }); }
-    });
-    furnAll();
-    // elevated highway on pillars along the north edge
-    const hz = -half - 14; ent('district.road', 0, hz, 0, { length: L + 20, dashed: true }, 7); for (let x = -half - 8; x <= half + 8; x += 16) bld(x, hz, 0, 1.6, 7, 1.6, 'stucco2');
-    // Stable entity identities and routes are saved with the city.
-    for (let i = 0; i < 6 + n * 3; i++) {
-      const w = walk[Math.floor(rnd() * walk.length)];
-      const nearby = walk.filter(p => Math.hypot(p[0] - w[0], p[1] - w[1]) <= 50);
-      ent('actor.brawler', w[0] + rnd() * 2, w[1] + rnd() * 2, rnd() * 6.28, {}, .13, { tags: ['world', 'civilian'], state: { patrol: nearby } });
+    const doors = [], must = ['shop', 'salon', 'restaurant', 'cafe', 'home'].sort(() => rnd() - 0.5);   // every city has at least one of each street kind
+    const ZONE = { plaza: 'core', downtown: 'core', commercial: 'mid', industrial: 'mid', residential: 'outer', suburb: 'outer' };
+    const furnX = (() => {
+      const near = (x, z, yaw, length) => { const a = []; for (const [dx, dz] of doors) { const lx = yaw === 0 ? dx - x : dz - z, off = yaw === 0 ? dz - z : dx - x; if (Math.abs(off) < 10 && Math.abs(lx) < length / 2 + 3) a.push(+(yaw === 0 ? lx : -lx).toFixed(2)); } return a.join(','); };
+      const furn = (x, z, yaw, length, wd) => {
+        const record = ent('district.furniture', x, z, yaw, { length, width: wd, seed: Math.floor(rnd() * 99999), density: 0.8 + rnd() * 0.8, avoid: near(x, z, yaw, length), loose: true });
+        if (!record.ok) return;
+        const { looseProps } = app.entities.rt.get(record.id);
+        const co = Math.cos(yaw), si = Math.sin(yaw);
+        for (const prop of looseProps) streetProp(prop.kind, x + prop.x * co + prop.z * si, z - prop.x * si + prop.z * co, yaw + prop.yaw, prop.y);
+      };
+      return furn;
+    })();
+    // 2. roads: one entity per segment between junctions, so kerbs and pavements stop at the crossing road instead of cutting through it
+    for (const r of plan.roads) for (const s of r.segs) {
+      const mid = (s.a + s.b) / 2, len = s.b - s.a; if (len < 6) continue;
+      if (r.axis === 'x') ent('district.road', mid, r.pos, 0, { length: len, width: r.width, dashed: r.kind !== 'secondary' }); else ent('district.road', r.pos, mid, Math.PI / 2, { length: len, width: r.width, dashed: r.kind !== 'secondary' });
+      if (r.kind !== 'arterial' || true) { const off = r.hw + 1.6; if (r.axis === 'x') ent('district.streetline', mid, r.pos + off, 0, { length: len, spacing: r.kind === 'arterial' ? 16 : 24, palms: r.kind === 'arterial', lamps: true, seed: Math.floor(mid) & 255 }); else ent('district.streetline', r.pos + off, mid, Math.PI / 2, { length: len, spacing: r.kind === 'arterial' ? 16 : 24, palms: r.kind === 'arterial', lamps: true, seed: Math.floor(mid) & 255 }); }
     }
-    cops.forEach(([x, z]) => ent('actor.heavy', x, z, Math.PI, {}, 0, { tags: ['world', 'police'], state: { patrol: [[x, z], [x + 2, z + 1]] } }));
-    enemies([[blocks[0][0] + 20, blocks[0][1] + 20], [blocks[1][0] - 20, blocks[1][1] + 20]]);
-    cars([[-half, 10], [half, -14], [10, -half], [-14, half]]);
-    plaza();
-
-  }
-  const streetProp = (kind, x, z, yaw, lift = 0) => ent('district.street-prop', x, z, yaw, { kind }, lift, {
-    components: { collider: { type: 'dynamic', material: kind === 'bin' ? 'plastic' : 'wood', ccd: false } },
-    tags: ['world', 'street-prop'],
-  });
-  function plaza() {
-    // A playable central forecourt puts vehicles, street props and foot traffic on one route.
-    ent('district.slab', 0, 0, 0, { size: [33, .11, 32], mat: 'paving', solid: true });
-    ent('district.slab', -5.15, 0, 0, { size: [6.8, .02, 30], mat: 'asphalt', solid: false }, .11);
-    for (const z of [-11, -7, -3, 1, 5, 9, 13]) ent('district.slab', -5.15, z, 0, { size: [.11, .02, 1.5], mat: 'paint' }, .132);
-    ent('district.streetline', 12, 0, Math.PI / 2, { length: 29, spacing: 8, palms: false, lamps: true }, .11);
-    ent('district.streetline', -12, 0, Math.PI / 2, { length: 29, spacing: 8, palms: true, lamps: true }, .11);
-    for (const [kind, x, z] of [['bin', -1.5, -5], ['bench', 2, -6.5], ['crate', -1.8, -8], ['bin', -8.7, 3], ['bench', 7, -5]]) streetProp(kind, x, z, Math.PI, .12);
-    ent('vehicle.car', -4.1, 2.8, Math.PI, { model: 'compact', color: '#4c9599' }, .12);
-    ent('vehicle.car', -9, 7.3, Math.PI, { model: 'utility', color: '#dc9256' }, .12);
-    for (const [i, x, z] of [[0, 2, -8], [1, 7, -9], [2, -9, -7], [3, 8, 6]]) ent('actor.brawler', x, z, i, {}, .13, {
-      tags: ['world', 'civilian'],
-      state: { patrol: [[x, z], [x, 9], [x + 1, 9], [x + 1, -9]] },
-    });
-    ent('build.breakable', -11, -12, 0, { size: [1.5, 1.1, .2], kind: 'wood', pieces: 10 }, .12);
-    ent('pickup.weapon', 1.75, -2.8, 0, { def: 'pistol' }, .65);
-    ent('pickup.ammo', 4, -4.8, 0, {}, .65);
-    ent('district.road', 0, -24, 0, { length: 33, dashed: true }, .01);
+    // 3. blocks: parcels, buildings, props, parked cars
+    for (const b of plan.blocks) {
+      const [x0, z0, x1, z1] = b.rect; for (const [sx, sz] of [[x0 - 1.2, z0 - 1.2], [x1 + 1.2, z0 - 1.2], [x0 - 1.2, z1 + 1.2], [x1 + 1.2, z1 + 1.2]]) walk.push([sx, sz]);
+      for (const p of b.parcels) {
+        if (p.kind === 'building') lot(p.cx, p.cz, p.yaw, p.w, p.d, ZONE[b.role] || 'mid', b.role === 'industrial' ? 'warehouse' : undefined, p.h);
+        else if (p.kind === 'store') ent('retail.convenience', p.cx, p.cz, p.yaw, { width: p.w, depth: p.d, height: 3.4, seed: plan.seed + b.i * 7 + b.j });
+        else if (p.kind === 'canopy') { const hw = p.w / 2, hd = p.d / 2, bx = [[0, p.y, 0, p.w, 0.7, p.d, 'concrete', true], [0, p.y + 0.7, 0, p.w - 0.6, 0.12, p.d - 0.6, 'dark', false], [0, p.y - 0.08, 0, p.w - 1.2, 0.08, p.d - 1.2, 'lamp', false]]; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx.push([sx * (hw - 1.2), 0, sz * (hd - 1.2), 0.5, p.y, 0.5, 'metal', true]); box(p.cx, p.cz, bx, 'canopy'); }
+      }
+      for (const p of b.props) {
+        if (p.t === 'palm') app.palms.add(p.x, p.z, 0.7 + rnd() * 0.6, rnd() * 6.28);
+        else if (p.t === 'crate') ent('prop.crate', p.x, p.z, rnd()); else if (p.t === 'barrel') ent('prop.barrel', p.x, p.z, 0);
+        else if (p.t === 'boulder') ent('prop.boulder', p.x, p.z, rnd() * 6, { r: 0.6 + rnd() * 0.6 });
+        else if (p.t === 'pump') ent('interact.pump', p.x, p.z, p.yaw || 0, { fuel: 'petrol', price: 23.5 });
+      }
+      for (const c of b.cars) { const r = ent('vehicle.car', c.x, c.z, c.yaw, { color: CAR_COLORS[Math.floor(rnd() * 6)], model: c.model }); if (b.role === 'police') cops.push([c.x + 2, c.z - 3]); }
+    }
+    for (const r of plan.roads) for (const s of r.segs) { const len = s.b - s.a; if (len < 10) continue; const mid = (s.a + s.b) / 2; if (r.axis === 'x') furnX(mid, r.pos, 0, len - 1, r.width); else furnX(r.pos, mid, Math.PI / 2, len - 1, r.width); }
+    // curbside parking on streets
+    for (const r of plan.roads) if (r.kind === 'street') for (const s of r.segs) if (rnd() < 0.7) { const t = s.a + 8 + rnd() * (s.b - s.a - 16), side = rnd() < 0.5 ? -1 : 1, off = side * (r.hw - 1.5); if (r.axis === 'x') ent('vehicle.car', t, r.pos + off, side > 0 ? Math.PI / 2 : -Math.PI / 2, { color: CAR_COLORS[Math.floor(rnd() * 6)], model: ['coupe', 'compact', 'utility'][Math.floor(rnd() * 3)] }); else ent('vehicle.car', r.pos + off, t, side > 0 ? Math.PI : 0, { color: CAR_COLORS[Math.floor(rnd() * 6)], model: ['coupe', 'compact', 'utility'][Math.floor(rnd() * 3)] }); }
+    // elevated highway on pillars along the north edge, when it fits on the terrain
+    const hz = -plan.half - 14; if (Math.abs(hz) + 6 < 124) { ent('district.road', 0, hz, 0, { length: plan.half * 2 + 20, dashed: true }, 7); for (let x = -plan.half - 8; x <= plan.half + 8; x += 16) bld(x, hz, 0, 1.6, 7, 1.6, 'stucco2', 1); }
+    // people: civilians on the sidewalks, police at the station, a few street toughs
+    const before = new Set(app.combat.actors); const civ = []; for (let i = 0; i < 6 + n * 3; i++) { const w = walk[Math.floor(rnd() * walk.length)]; ent('actor.brawler', w[0] + rnd() * 2, w[1] + rnd() * 2, rnd() * 6.28); civ.push('civilian'); }
+    cops.forEach(([x, z]) => { ent('actor.heavy', x, z, Math.PI); civ.push('police'); });
+    const far = plan.blocks.filter(b => b.ring === Math.max(...plan.blocks.map(q => q.ring)))[0] || plan.blocks[0]; enemies([[far.cx + 6, far.cz + 6], [far.cx - 8, far.cz + 4]]);
+    city.pending = { before, civ, walk };
+    cars([[-plan.half + 3, 10], [plan.half - 3, -14]]); loot([[4, 4], [-6, -8]]);
   }
   function island() { cars([[6, 0], [10, 4]]); enemies([[14, -10], [20, 6], [-6, 18]]); loot([[3, 3], [5, -4]]); }
   function desert() {

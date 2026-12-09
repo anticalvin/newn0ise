@@ -49,17 +49,20 @@ export const TYPES = {
     verb: () => 'Pick up',
     can: ({ st, e, aff }) => st.carrying ? 'Your hands are full.' : st.seat ? 'Stand up first.' : e.by ? 'Someone has that.' : null,
     run({ w, actor, st, e, aff }) {
+      { const it = w.a.economy && w.a.economy.items.get(e.id); if (it) it.pickUp(actor.id); }   // the Item follows the entity: held again, same contents, same owner
       const p = aff.profile || {}; st.carrying = { id: e.id, aff, profile: { mass: 1, hands: 1, upright: true, ...p }, pos: new THREE.Vector3() }; e.by = actor.id;
       actor.carryPose = st.carrying.profile.hands >= 2 ? 'carry2' : 'carry1'; st.speed0 = actor.speedMul; actor.speedMul = st.speed0 * (1 - Math.min(0.4, st.carrying.profile.mass * 0.05));   // heavier things slow you down, up to 40%
       e.obj.getWorldPosition(st.carrying.pos); const pb = e.rt.liveBody; /* held in the hands: sensors, so it cannot shove the player's own controller */ if (pb && pb.body) { pb.held = true; pb.body.setBodyType(w.a.phys.R.RigidBodyType.KinematicPositionBased, true); for (let i = 0; i < pb.body.numColliders(); i++) pb.body.collider(i).setSensor(true); pb.v && pb.v.set(0, 0, 0); } w.emit('picked', { entity: e.id, actor: actor.id, mass: st.carrying.profile.mass }); return null;
     },
   },
   consume: {
-    verb: () => 'Drink',
+    verb: ({ aff }) => aff.verb || 'Drink',
     needsHeld: true,
-    can: ({ e }) => e.st.left <= 0 ? 'It is empty.' : null,
-    run({ w, actor, e, aff }) { e.st.left = e.st.left - 1 / (aff.sips || 3); if (e.st.left < 1e-6) e.st.left = 0;   // snap float dust so the last sip really empties it
-      w.emit('consumed', { entity: e.id, actor: actor.id, left: +e.st.left.toFixed(3) }); return null; },
+    can: ({ w, e, aff }) => { const it = w.a.economy && w.a.economy.items.get(e.id); return it && !it.paid ? 'Pay for it first.' : e.st.left <= 0 ? (aff.verb === 'Eat' ? 'Nothing left to eat.' : 'It is empty.') : null; },
+    run({ w, actor, e, aff }) {
+      const it = w.a.economy && w.a.economy.items.get(e.id);
+      if (it) { const r = it.use(); if (!r.ok) return r.reason; e.st.left = it.left; } else { e.st.left = e.st.left - 1 / (aff.sips || 3); if (e.st.left < 1e-6) e.st.left = 0; }   // snap float dust so the last sip really empties it
+      w.emit('consumed', { entity: e.id, actor: actor.id, left: +e.st.left.toFixed(3) }); if (e.st.left <= 0) w.emit('emptied', { entity: e.id, actor: actor.id }); return null; },
   },
 };
 
@@ -94,9 +97,9 @@ export class InteractWorld {
       const T = TYPES[aff.type]; if (!T) return;
       const held = st.carrying && st.carrying.id === e.id; if (T.needsHeld ? !held : held) return;
       const a = this.world(e, aff.anchor || [0, 0.5, 0], aff.of), dx = a.x - actor.pos.x, dz = a.z - actor.pos.z, dist = Math.hypot(dx, dz), dy = Math.abs(a.y - (actor.pos.y + 0.9));
-      if (!wide && (dist > aff.reach || dy > 1.8)) return;
+      if (!wide && !held && (dist > aff.reach || dy > 1.8)) return;   // what is in your hand is always in reach
       const facing = dist < 0.01 ? 1 : (dx * fx + dz * fz) / dist;   // 1 = straight ahead; things beside you still count, things behind you do not
-      if (!wide && facing < -0.1 && dist > 0.8) return;
+      if (!wide && !held && facing < -0.1 && dist > 0.8) return;
       const reason = e.locked || T.can({ w: this, actor, st, e, aff });
       out.push({ entity: e.id, type: aff.type, verb: T.verb({ e, aff }), dist: +(dist - facing * 0.3).toFixed(3), available: !reason, reason, aff });
     };
@@ -119,8 +122,13 @@ export class InteractWorld {
     if (err) { this.emit('failed', { entity: entityId, actor: actor.id, type, reason: err }); return { ok: false, code: 'interact.failed', msg: err }; }
     return { ok: true, msg: d.verb };
   }
-  // the best thing the Use key should do right now
-  use(actor) { const d = this.discover(actor).find(x => x.available) || null; return d ? this.perform(actor, d.entity, d.type) : { ok: false, code: 'interact.none', msg: 'Nothing to use here.' }; }
+  // What the Use key does right now. Things in the world (a door, a seat, a pump) come first, then using what is in your hand (drink, eat), then putting it down.
+  best(actor) {
+    const all = this.discover(actor), ok = all.filter(x => x.available);
+    return ok.find(x => x.type !== 'place' && x.type !== 'consume') || ok.find(x => x.type === 'consume') || ok.find(x => x.type === 'place') || all.find(x => x.type !== 'place') || all[0] || null;
+  }
+  use(actor) { const d = this.best(actor); return d && d.available ? this.perform(actor, d.entity, d.type) : { ok: false, code: 'interact.none', msg: d && d.reason || 'Nothing to use here.' }; }
+  drop(actor) { return this.place(actor); }
 
   stand(actor) {
     const st = this.state(actor), s = st.seat; if (!s) return { ok: false, code: 'interact.none', msg: 'Not sitting.' };
@@ -131,7 +139,7 @@ export class InteractWorld {
   place(actor) {
     const st = this.state(actor), c = st.carrying; if (!c) return { ok: false, code: 'interact.none', msg: 'Not carrying anything.' };
     const e = this.entries.get(c.id), [fx, fz] = fwd(actor.yaw), x = actor.pos.x + fx * 0.75, z = actor.pos.z + fz * 0.75, y = this.surfaceY(x, z, actor.pos.y + 1.5, actor.pos.y, e.rt.liveBody && e.rt.liveBody.body);
-    this.setWorld(e, x, y + (e.rt.liveBody ? e.rt.liveBody.r * 1.05 + 0.02 : 0), z, e.obj.rotation.y); this.dropBody(e, actor); actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.refresh();
+    this.setWorld(e, x, y + (e.rt.liveBody ? e.rt.liveBody.r * 1.05 + 0.02 : 0), z, e.obj.rotation.y); this.dropBody(e, actor); actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.refresh(); { const it = this.a.economy && this.a.economy.items.get(e.id); if (it) it.drop(); }
     this.emit('placed', { entity: c.id, actor: actor.id, at: [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)] }); return { ok: true, msg: 'Put down' };
   }
   // top of whatever is under (x,z), found with a Rapier ray from `from`; falls back to `floor`
@@ -149,7 +157,12 @@ export class InteractWorld {
   // throw: the carried thing leaves the hands forward and up (speed falls with mass)
   throwHeld(actor) {
     const st = this.state(actor), c = st.carrying; if (!c) return { ok: false, code: 'interact.none', msg: 'Not carrying anything.' };
-    const e = this.entries.get(c.id), P = c.profile; if (!e.rt.liveBody) return this.place(actor);
+    const e = this.entries.get(c.id), P = c.profile;
+    if (!e.rt.liveBody) {   // small items without a rigid body fly ballistically, then land as world objects (the Item flips from held to world)
+      const [fx, fz] = fwd(actor.yaw), sp = Math.max(4, 11 - P.mass * 0.9), v = actor.vel || { x: 0, y: 0, z: 0 }; (this.flying || (this.flying = new Map())).set(e.id, { e, v: new THREE.Vector3(v.x + fx * sp, sp * 0.35 + 1.5, v.z + fz * sp), spin: (Math.random() - 0.5) * 12, t: 0 });
+      actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; const it = this.a.economy && this.a.economy.items.get(e.id); if (it) it.throw();
+      this.emit('thrown', { entity: c.id, actor: actor.id }); return { ok: true, msg: 'Thrown' };
+    }
     this.dropBody(e, actor, Math.max(4, 11 - P.mass * 0.9)); actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.refresh();
     this.emit('thrown', { entity: c.id, actor: actor.id }); return { ok: true, msg: 'Thrown' };
   }
@@ -166,8 +179,13 @@ export class InteractWorld {
       c.pos.x += (tx - c.pos.x) * k; c.pos.y += (ty - c.pos.y) * k; c.pos.z += (tz - c.pos.z) * k;
       this.setWorld(e, c.pos.x, c.pos.y, c.pos.z, actor.yaw);   // the profile's `upright` flag is for tilt under physics (later); today every carried thing stays level
     }
+    if (this.flying && this.flying.size) for (const [id, f] of this.flying) {
+      f.t += dt; f.v.y -= 20 * dt; const o = f.e.obj, p = o.position; V.copy(p).addScaledVector(f.v, dt); const floor = this.surfaceY(V.x, V.z, V.y + 1.2, this.a.terrain.hAt(V.x, V.z), null) + 0.04;
+      if (V.y <= floor) { if (f.v.y < -3 && f.t < 3) { V.y = floor; f.v.y *= -0.32; f.v.x *= 0.6; f.v.z *= 0.6; f.spin *= 0.5; } else { V.y = floor; this.setWorld(f.e, V.x, V.y, V.z, o.rotation.y); this.flying.delete(id); this.emit('landed', { entity: id, at: [+V.x.toFixed(2), +V.y.toFixed(2), +V.z.toFixed(2)] }); continue; } }
+      this.setWorld(f.e, V.x, V.y, V.z, o.rotation.y + f.spin * dt);
+    }
     // the on-screen prompt for the player
-    const pl = this.a.player; if (pl && (this.a.driving || this.a.cinematic || (this.a.phone && this.a.phone.open) || (this.a.seats && this.a.seats.busy()))) { this.hint = null; this.showHint(null); } else if (pl) { const d = this.discover(pl).find(x => x.available) || this.discover(pl)[0]; this.hint = d || null; this.showHint(d); }
+    const pl = this.a.player; if (pl && (this.a.driving || this.a.cinematic || (this.a.phone && this.a.phone.open) || (this.a.seats && this.a.seats.busy()))) { this.hint = null; this.showHint(null); } else if (pl) { const d = this.best(pl); this.hint = d || null; this.showHint(d); }
   }
   showHint(d) {
     if (!this.el) { const el = this.el = document.createElement('div'); el.className = 'ix-hint'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 16px;border-radius:999px;font:600 13px/1 system-ui,sans-serif;color:#f4efe6;background:rgba(18,18,20,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);pointer-events:none;transition:opacity .15s;opacity:0;z-index:30;white-space:nowrap'; document.body.appendChild(el); }
