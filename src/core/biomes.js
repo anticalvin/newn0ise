@@ -13,7 +13,7 @@ const BIOMES = [
 const SPAWN = {
   Enemies: [['brawler', 'Brawler'], ['heavy', 'Heavy'], ['dummy', 'Dummy']],
   Vehicles: [['coupe', 'Coupe'], ['compact', 'Compact'], ['utility', 'Utility']],
-  Weapons: [['pistol', 'Pistol'], ['rifle', 'Rifle'], ['shotgun', 'Shotgun'], ['repeater', 'Repeater']],
+  Weapons: [['pistol', 'Pistol'], ['rifle', 'Rifle'], ['shotgun', 'Shotgun'], ['repeater', 'Repeater'], ['revolver', 'Magnum'], ['smg', 'SMG']],
   Props: [['crate', 'Crate'], ['barrel', 'Barrel'], ['boulder', 'Boulder'], ['health', 'Health'], ['ammo', 'Ammo']],
 };
 const CAR_COLORS = ['#c0392b', '#2f7fb8', '#d6a52c', '#e8e4dc', '#1d1f22', '#5fa86a'];
@@ -35,7 +35,7 @@ export function createBiomes(app) {
   // towers in the core, houses at the edge, and one each of corner shop, park, petrol station, police station and car park.
   // An elevated highway runs along one side on real pillars. Civilians walk the sidewalks (citylife.js), police idle at the station.
   function city(o = {}) {
-    const plan = planCity({ size: o.size, seed: o.seed || 7 }), T = app.terrain, walk = [], cops = [], n = plan.n; city.plan = app.cityPlan = plan;
+    const plan = planCity({ size: o.size || 5, seed: o.seed || 7 }), T = app.terrain, walk = [], cops = [], n = plan.n; city.plan = app.cityPlan = plan;
     // 1. ground: level the whole developed area (nothing floats, nothing sinks), then classify every cell: pavement, kerb, asphalt, then each block's own ground
     T.levelRect(-plan.plateau, -plan.plateau, plan.plateau, plan.plateau, 1.6, 12);
     for (const op of surfaceOps(plan)) T.paintSurf(...op);
@@ -91,6 +91,8 @@ export function createBiomes(app) {
       if (r.axis === 'x') ent('district.road', mid, r.pos, 0, { length: len, width: r.width, dashed: r.kind !== 'secondary' }); else ent('district.road', r.pos, mid, Math.PI / 2, { length: len, width: r.width, dashed: r.kind !== 'secondary' });
       if (r.kind !== 'arterial' || true) { const off = r.hw + 1.6; if (r.axis === 'x') ent('district.streetline', mid, r.pos + off, 0, { length: len, spacing: r.kind === 'arterial' ? 16 : 24, palms: r.kind === 'arterial', lamps: true, seed: Math.floor(mid) & 255 }); else ent('district.streetline', r.pos + off, mid, Math.PI / 2, { length: len, spacing: r.kind === 'arterial' ? 16 : 24, palms: r.kind === 'arterial', lamps: true, seed: Math.floor(mid) & 255 }); }
     }
+    // petrol stations announce themselves: a tall pylon sign (brand panel over a price board) at the street corner, visible from the next junction
+    for (const b of plan.blocks) if (b.role === 'petrol') { const px = b.rect[0] + 1.6, pz = b.rect[3] - 1.6; box(px, pz, [[0, 0, 0, 0.45, 9.5, 0.45, 'metal', true], [0, 9.5, 0, 3.4, 1.7, 0.4, 'signRed', false], [0, 7.6, 0, 3.0, 1.7, 0.36, 'signCream', false], [0, 7.6, 0.2, 2.6, 0.18, 0.05, 'signGreen', false], [0, 8.05, 0.2, 2.6, 0.18, 0.05, 'signAmber', false], [0, 8.5, 0.2, 2.6, 0.18, 0.05, 'signBlack', false], [0, 9.5, 0.22, 2.4, 0.5, 0.05, 'signCream', false]], 'petrol sign'); }
     // 2b. junction detail: zebra crossings on every arm and signal heads on the arterial and secondary crossings (one cluster per junction keeps the entity count down)
     for (let i = 0; i < plan.lines.length; i++) for (let j = 0; j < plan.lines.length; j++) {
       const LX = plan.lines[i], LZ = plan.lines[j], bx = [], last = plan.lines.length - 1;
@@ -162,7 +164,7 @@ export function createBiomes(app) {
     const b = BIOMES.find(x => x[0] === kind); if (!b) return { ok: false, code: 'world.biome', msg: 'Pick one of: ' + BIOMES.map(x => x[0]).join(', '), path: 'biome' };
     // every world gets a random seed unless one is given; the same seed rebuilds the same world (kept in app.worldGen and saved with the project)
     const given = opts.seed != null && opts.seed !== '' && Number.isFinite(+opts.seed), sd = given ? Math.max(1, Math.abs(Math.floor(+opts.seed)) % 2147483646) : 1 + Math.floor(Math.random() * 2147483645);
-    seed = sd; app.worldGen = { kind, seed: sd, size: 3 }; app.setMode && app.mode === 'explore' && app.setMode('edit');
+    seed = sd; app.worldGen = { kind, seed: sd, size: opts.size || 5 }; app.setMode && app.mode === 'explore' && app.setMode('edit');
     app.newScene(kind === 'island' ? 'coast' : kind); if (kind === 'desert' && app.sandw) app.sandw.buildDesert();   // dunes are poured sand relaxed to its angle of repose
     app.name = b[1];
     if (kind !== 'blank') { core.muted = true; try { ({ city, island, desert, highlands })[kind](opts); } finally { core.muted = false; } }

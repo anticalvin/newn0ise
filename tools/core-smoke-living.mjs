@@ -124,3 +124,12 @@ const T=a.terrain,L=W.level;let sx=null;for(let x=-100;x<100&&!sx;x+=4)for(let z
 P.pos.set(sx[0],0.5,sx[1]);P.vel.set(0,0,0);step(120);if(!P.swimming)return 'not swimming in '+(L-T.hAt(sx[0],sx[1])).toFixed(1)+' m of water';if(Math.abs(P.pos.y-(L-1.05))>0.25)return 'did not float at the surface: y='+P.pos.y;
 const x0=P.pos.x;mv(1,0,false);step(120);const d1=(P.pos.x-x0)/2;if(d1<0.8||d1>2.2)return 'stroke speed '+d1.toFixed(2);mv(0,0);P.vel.set(0,0,0);P.intent.mx=P.intent.mz=0;step(30);
 P.pos.set(sx[0],0.5,sx[1]);step(10);const j=P.vel.y;P.jumpBuf=0.14;step(20);if(P.pos.y>L-0.2)return 'jumped out of the water';return true}`);
+
+t('living: city traffic drives the real roads, stays inside the city, and stops behind the player standing in the lane','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);const tr=a.lv&&a.lv.rt&&a.lv.rt.traffic;if(!tr||tr.list.length<4)return 'no traffic spawned';const pl=a.cityPlan;const p0=tr.list.map(x=>[x.car.cp.x,x.car.cp.z]);step(900);
+let moved=0;tr.list.forEach((x,i)=>{if(Math.hypot(x.car.cp.x-p0[i][0],x.car.cp.z-p0[i][1])>25)moved++});if(moved<Math.ceil(tr.list.length/2))return 'only '+moved+' of '+tr.list.length+' cars travelled 25 m';
+for(const x of tr.list){if(Math.abs(x.car.cp.x)>pl.half+16||Math.abs(x.car.cp.z)>pl.half+16)return 'a car left the city';}
+// a car heading straight at the player standing in its lane must stop short of them
+const x=tr.list.find(q=>q.car.speed>5&&!q.car.driven)||tr.list[0],c=x.car,h=[Math.sin(c.yaw()),Math.cos(c.yaw())];let mg=99;
+for(let i=0;i<14;i++){const sx=c.cp.x+h[0]*24,sz=c.cp.z+h[1]*24;P.pos.set(sx,c.cp.y,sz);P.vel.set(0,0,0);step(40);mg=Math.min(mg,Math.hypot(c.cp.x-P.pos.x,c.cp.z-P.pos.z));if(c.speed<0.6)break}
+if(mg<1.6)return 'car came within '+mg.toFixed(2)+' m of the player';return true}`);

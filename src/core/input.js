@@ -28,7 +28,7 @@ export class Input {
       app.fx && app.fx.unlock();
       const play = app.session.owner() === 'play';   // one owner at a time: the top of the session's input stack
       if (play && e.key === 'Escape' && app.mode === 'explore' && app.level) { e.preventDefault(); app.setMode('edit'); return; }
-      if (play && app.guns && !app.geo.active && !e.repeat && app.mode === 'explore' && (k === 'x' || k === 'r' || k === '1' || k === '2' || k === '3')) { const G = app.guns; if (k === 'x') G.equip(null); else if (k === 'r') G.reload(); else G.equip(['pistol', 'rifle', 'shotgun'][+k - 1]); return; }
+      if (play && app.guns && !app.geo.active && !e.repeat && app.mode === 'explore' && (k === 'x' || k === 'r' || k === '1' || k === '2' || k === '3' || k === '4' || k === '5' || k === '6')) { const G = app.guns; if (k === 'x') G.equip(null); else if (k === 'r') G.reload(); else G.equip(['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater'][+k - 1]); return; }
       if (play && e.key === 'Tab') { e.preventDefault(); app.combat.toggleLock(); return; }
       this.keys.add(k);
       if (play && !app.geo.active && (k === 'j' || k === 'k' || k === 'c')) { if (k === 'j') this.edge.punch = true; else if (k === 'k') this.edge.kick = true; else this.edge.dodge = true; return; }
