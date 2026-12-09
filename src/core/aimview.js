@@ -15,15 +15,18 @@ export const DOUBLE_TAP_MS = 320;
 const KEY = 'n0.keys.sight';
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), dir = new THREE.Vector3();
 
-export function reticleSvg(kind, spread = 0, ads = 0) {
+export function reticleSvg(kind, spread = 0, ads = 0, tp = false) {
   const g = 5 + spread;
   if (kind === 'circle') return `<svg viewBox="-40 -40 80 80" width="80" height="80"><circle r="${(10 + spread * 2.2).toFixed(1)}" fill="none" stroke="#fff" stroke-width="2" opacity=".92"/><circle r="${(10 + spread * 2.2).toFixed(1)}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="3.6" opacity=".6"/><circle r="1.6" fill="#fff"/></svg>`;
   if (kind === 'scope') return `<svg viewBox="-40 -40 80 80" width="80" height="80"><path d="M0 ${-g - 12}V${-g} M${-g - 12} 0H${-g} M${g} 0H${g + 12} M0 ${g}V${g + 12}" stroke="#fff" stroke-width="2" opacity=".92"/><circle r="1.5" fill="#fff"/></svg>`;
-  return `<svg viewBox="-40 -40 80 80" width="80" height="80"><path d="M${-g - 9} 0H${-g} M${g} 0H${g + 9} M0 ${g}V${g + 9}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".92"/>${spread < 2 ? '<circle r="1.2" fill="#fff"/>' : ''}</svg>`;
+  if (!tp) return `<svg viewBox="-40 -40 80 80" width="80" height="80"><path d="M${-g - 9} 0H${-g} M${g} 0H${g + 9} M0 ${g}V${g + 9}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".92"/><circle r="1.5" fill="#fff"/></svg>`;   // first person: the spread-driven mark (weapons.js)
+  // third person, the compact three-mark: a tick left, a tick right and one below. Relaxed at the hip (wide gap, long ticks, no dot); aiming tightens it to a small precise mark with a dot.
+  const k = Math.max(0, Math.min(1, ads)), gap = 17 - 13.5 * k + spread * (1 - 0.5 * k), len = 12 - 6 * k, sw = 2.6 - 0.5 * k, dot = k > 0.35 ? `<circle r="${(1.1 + 0.7 * k).toFixed(2)}" fill="#fff" opacity="${Math.min(1, (k - 0.35) * 2).toFixed(2)}"/>` : '';
+  return `<svg viewBox="-40 -40 80 80" width="80" height="80"><path d="M${(-gap - len).toFixed(1)} 0H${(-gap).toFixed(1)} M${gap.toFixed(1)} 0H${(gap + len).toFixed(1)} M0 ${gap.toFixed(1)}V${(gap + len).toFixed(1)}" stroke="#000" stroke-opacity=".35" stroke-width="${(sw + 1.4).toFixed(1)}" stroke-linecap="round"/><path d="M${(-gap - len).toFixed(1)} 0H${(-gap).toFixed(1)} M${gap.toFixed(1)} 0H${(gap + len).toFixed(1)} M0 ${gap.toFixed(1)}V${(gap + len).toFixed(1)}" stroke="#fff" stroke-width="${sw.toFixed(1)}" stroke-linecap="round" opacity=".95"/>${dot}</svg>`;
 }
 
 export function createAimView(app) {
-  const V = { state: 'hip', sh: 0, sg: 0, aimHeld: false, sight: false, sightFromTp: false, obstruct: 0, blocked: false, lastDown: -1e9, key: 'KeyZ', listen: false, locked: false, spread: 0, _f: -1, _s: null };
+  const V = { state: 'hip', sh: 0, sg: 0, aimHeld: false, sight: false, sightFromTp: false, obstruct: 0, blocked: false, lastDown: -1e9, key: 'KeyZ', listen: false, locked: false, spread: 0, pendX: 0, pendY: 0, _f: -1, _s: null };
   try { V.key = localStorage.getItem(KEY) || 'KeyZ'; } catch (e) { /* storage may be unavailable */ }
   const S = () => app.shooter, G = () => app.guns;
   V.setKey = code => { V.key = code; try { localStorage.setItem(KEY, code); } catch (e) { /* ignore */ } return code; };
@@ -54,7 +57,9 @@ export function createAimView(app) {
   V.centered = () => V.view === 'tp' && V.armed() && V.owner() && (V.locked || app.padMode || V.touch);
   V.steer = e => {   // pointermove while locked: returns true when the event was used to turn the view
     if (!V.locked || V.view !== 'tp' || !V.owner()) return false;
-    const k = BASE_SENS * SENS[V.state]; app.rig.look(e.movementX * k, e.movementY * k); return true;
+    const k = BASE_SENS * SENS[V.state], mx = clamp(e.movementX, -160, 160) * k, my = clamp(e.movementY, -160, 160) * k;   // a dropped frame or a lock-time spike never whips the view
+    if (V.state === 'hip') app.rig.look(mx, my); else { V.pendX += mx; V.pendY += my; }   // aimed: the movement is eased in (V.update) so the sight glides and stops where the hand stops
+    return true;
   };
   document.addEventListener('pointerlockchange', () => { V.locked = document.pointerLockElement === app.renderer.domElement; });
   addEventListener('keydown', e => {
@@ -85,6 +90,7 @@ export function createAimView(app) {
 
   // ---- per-frame ----
   V.update = dt => {
+    if (V.pendX || V.pendY) { const f = 1 - Math.exp(-dt / 0.035), dx = V.pendX * f, dy = V.pendY * f; V.pendX -= dx; V.pendY -= dy; if (Math.abs(V.pendX) < 1e-6) V.pendX = 0; if (Math.abs(V.pendY) < 1e-6) V.pendY = 0; app.rig.look(dx, dy); }
     const armed = V.armed(); if (!armed && V.sight) V.setSight(false);
     if (V.sight && !V.owner()) V.setSight(false);
     V.state = V.sight ? 'sight' : (V.aimHeld && armed && V.owner() ? 'shoulder' : 'hip');
@@ -103,12 +109,12 @@ export function createAimView(app) {
   V.updateTpReticle = dt => {
     const show = V.view === 'tp' && V.armed() && V.owner() && !app.geo.active;
     if (!show) { ret.style.opacity = 0; return; }
-    const spread = (V.spread = Math.max(0, V.spread - dt * 14)) + (V.state === 'hip' ? 7 : 0);
-    const kind = V.reticle(), k = kind + ':' + spread.toFixed(0); if (k !== retKey) { retKey = k; ret.innerHTML = reticleSvg(kind, spread); }
+    const spread = (V.spread = Math.max(0, V.spread - dt * 14)), ads = Math.max(V.sh, V.sg);   // blend 0 = hip, 1 = aimed: the mark tightens and sharpens as the shoulder comes up
+    const kind = V.reticle(), k = kind + ':' + spread.toFixed(0) + ':' + ads.toFixed(2); if (k !== retKey) { retKey = k; ret.innerHTML = reticleSvg(kind, spread, ads, true); }
     // placement: pad / lock / touch = centre of the screen (the camera ray); legacy unlocked mouse = the cursor the shot already follows
     const n = app.input.cursorNdc(new THREE.Vector2()); let x = (n.x * 0.5 + 0.5) * innerWidth, y = (-n.y * 0.5 + 0.5) * innerHeight;
     if (V.centered()) { x = innerWidth / 2; y = innerHeight / 2; }
-    ret.style.transform = `translate(${x}px,${y}px) scale(${V.state === 'hip' ? 1 : 0.5})`; ret.style.opacity = V.blocked ? 0.28 : V.state === 'hip' ? 0.6 : 0.95;
+    ret.style.transform = `translate(${x}px,${y}px)`; ret.style.opacity = V.blocked ? 0.28 : 0.72 + 0.23 * ads;
     if (app.guns && app.guns.cross) app.guns.cross.style.opacity = 0;   // the legacy ring is replaced
   };
   const btn = document.createElement('button'); btn.id = 'aimbtn'; btn.textContent = 'Aim'; btn.setAttribute('aria-label', 'Aim');
