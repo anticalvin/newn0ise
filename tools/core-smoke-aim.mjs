@@ -32,3 +32,35 @@ t('aim: reticle profiles differ per equipment and the touch button, pad aim and 
 const R=V.constructor&&null;const m=await import('/src/core/aimview.js');const k=new Set(['pistol','rifle','shotgun'].map(w=>m.RETICLES[w]));if(k.size!==3)return 'profiles not distinct '+[...k];
 if(!(m.SENS.sight<m.SENS.shoulder&&m.SENS.shoulder<m.SENS.hip))return 'sensitivity not ordered';for(const kind of k)if(!m.reticleSvg(kind,3).includes('<svg'))return 'no svg for '+kind;
 if(!document.getElementById('aimbtn'))return 'no touch aim button';void R;return true}`);
+
+// ---- regression: aim-hold + fire together, repeatedly (owner bug: clicking to aim did not shoot, and after releasing Aim and Fire were dead) ----
+const MOUSE="const cv=a.renderer.domElement;const ev=(type,buttons,button=0,tgt=cv)=>tgt.dispatchEvent(new PointerEvent(type,{pointerType:'mouse',pointerId:1,buttons,button,bubbles:true,cancelable:true}));G.inv.pistol.reserve=999;";
+t('aim: hold right (aim), left (fire) chorded, release, re-aim and fire again, five rounds in third person; a lost pointerup heals','/core.html?start=island',`async()=>{${H}${ARM}${MOUSE}
+for(let round=0;round<5;round++){
+ let m0=G.inv.pistol.mag;V.lastDown=-1e9;   // rounds are spaced like a human's, so none counts as a double-tap
+ ev('pointerdown',2,2);if(!V.aimHeld)return 'round '+round+': the right button did not start Aim';
+ ev('pointermove',3);if(!G.firing)return 'round '+round+': left pressed while aiming did not fire (a chorded button sends no pointerdown, only pointermove)';
+ G.cd=0;step(3);upd(20);if(G.inv.pistol.mag!==m0-1)return 'round '+round+': aimed shot did not leave the gun, mag '+m0+' -> '+G.inv.pistol.mag;
+ ev('pointermove',2);if(G.firing)return 'round '+round+': trigger stuck after releasing the left button';if(!V.aimHeld)return 'round '+round+': Aim dropped when only Fire was released';
+ // the release of the right button never reaches the canvas (pointer lock): the next event shows buttons=0 and Aim must end
+ ev('pointermove',0);if(V.aimHeld)return 'round '+round+': Aim stuck on after the right button was released';
+ // the other order: left first, then right, then both up through a normal pointerup
+ m0=G.inv.pistol.mag;V.lastDown=-1e9;ev('pointerdown',1,0);G.cd=0;step(3);if(G.inv.pistol.mag!==m0-1)return 'round '+round+': hip shot did not fire';ev('pointermove',3);if(!V.aimHeld)return 'round '+round+': right while firing did not aim';ev('pointerup',0,2);if(V.aimHeld||G.firing)return 'round '+round+': both released but aim='+V.aimHeld+' firing='+G.firing;
+}
+// leaving the window releases everything
+ev('pointerdown',3,0);dispatchEvent(new Event('blur'));if(V.aimHeld||G.firing)return 'blur left aim or fire held';
+return true}`);
+t('aim: an idle gamepad never cancels mouse aim or fire','/core.html?start=island',`async()=>{${H}${ARM}${MOUSE}
+navigator.getGamepads=()=>[{connected:true,id:'test',index:0,buttons:Array.from({length:17},()=>({pressed:false,value:0})),axes:[0,0,0,0],mapping:'standard'}];
+ev('pointerdown',2,2);ev('pointermove',3);for(let i=0;i<30;i++)a.input.poll(1/60);if(!V.aimHeld)return 'an idle pad cancelled Aim';if(!G.firing)return 'an idle pad cancelled Fire';
+ev('pointermove',0);for(let i=0;i<5;i++)a.input.poll(1/60);if(V.aimHeld||G.firing)return 'release did not stick';return true}`);
+t('aim: first person keeps aim-hold plus fire working over repeated rounds','/core.html?start=island',`async()=>{${H}${ARM}${MOUSE}
+await S.enter({keep:true});if(!S.active||!S.armed)return 'no armed first person';Object.defineProperty(document,'pointerLockElement',{configurable:true,get:()=>cv});
+for(let round=0;round<4;round++){ev('pointermove',2);if(!S.adsHold)return 'round '+round+': right did not aim in first person';ev('pointermove',3);if(!S.trigger)return 'round '+round+': left while aiming did not pull the trigger';ev('pointermove',0);if(S.adsHold||S.trigger)return 'round '+round+': release left aim='+S.adsHold+' trigger='+S.trigger;}
+return true}`);
+t('aim: third-person reticle is wide and relaxed at the hip and tight and precise when aimed','/core.html?start=island',`async()=>{${H}${ARM}
+const m=await import('/src/core/aimview.js');const w=s=>{const g=[...s.matchAll(/M(-?[\\d.]+) 0H(-?[\\d.]+) M([\\d.]+) 0H([\\d.]+)/g)][0];return {inner:+g[3],outer:+g[4]}};
+const hip=m.reticleSvg('three',0,0,true),aim=m.reticleSvg('three',0,1,true);const h=w(hip),q=w(aim);
+if(!(h.inner>14))return 'hip mark not wide: gap '+h.inner;if(!(q.inner<5))return 'aimed mark not tight: gap '+q.inner;if(!(h.outer-h.inner>q.outer-q.inner))return 'aimed ticks should be shorter';
+if((hip.match(/<circle/g)||[]).length)return 'hip mark should have no dot';if(!aim.includes('<circle'))return 'aimed mark has no dot';
+upd(30);const r=document.getElementById('aimret');if(!r||!r.innerHTML.includes('<svg'))return 'no reticle element';const g0=w(r.innerHTML).inner;V.press(true);upd(60);const g1=w(r.innerHTML).inner;if(!(g1<g0-8))return 'live reticle did not tighten on Aim: '+g0+' -> '+g1;V.press(false);upd(80);if(Math.abs(w(r.innerHTML).inner-g0)>1.5)return 'live reticle did not relax on release';return true}`);
