@@ -123,7 +123,7 @@ export class Character {
     if (!(dt > 0)) dt = 0; else if (dt > 0.25) dt = 0.25;
     for (const k of ['speed', 'vf', 'vs', 'vy', 'depth', 'leanF', 'leanR', 'stance', 'landT', 'actT']) if (!Number.isFinite(s[k])) s = { ...s, [k]: 0 };
     this.t += dt; const L = this.loco, set = (b, x = 0, y = 0, z = 0) => { const i = BI[b] * 3; L[i] = x; L[i + 1] = y; L[i + 2] = z; };
-    const sp = s.speed, k = Math.min(1, sp / 2.4), rn = sstep((sp - 2.6) / 3.2), stepLen = 0.6 + 0.3 * rn;
+    const sp = s.speed, k = Math.min(1, sp / 1.7), rn = sstep((sp - 1.9) / 3.6), stepLen = 0.46 + 0.19 * Math.min(sp, 6.4);   // stride grows with speed: ~0.75 m at a walk, ~1.15 m jogging, ~1.6 m sprinting, so feet do not skate
     const prevPh = this.ph; if (s.onGround && sp > 0.15) this.ph += sp * dt / stepLen * Math.PI;
     const sn = Math.sin(this.ph), cs = Math.cos(this.ph), fw = sp > 0.1 ? s.vf / sp : 1, sd = sp > 0.1 ? s.vs / sp : 0;
     const sdir = Math.sign(fw) || 1, amp = (0.5 + 0.38 * rn) * k;

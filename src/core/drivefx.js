@@ -2,6 +2,7 @@
 // skid marks that are baked into one fading ribbon mesh, wet-road spray, headlight beams you can see in rain, and the driver HUD (real speed, gear, time).
 // Everything reads the Car's own numbers (speed, rpm, gear, slip, wheel contact); nothing here changes the physics. No audio files.
 import * as THREE from 'three';
+import { fmtMoney } from './economy.js';
 import { clamp } from './util.js';
 import { stream } from './rng.js';
 const RND = stream('core/drivefx');
@@ -30,10 +31,12 @@ export class DriveFx {
 #dh-speed b{display:block;font-size:44px;line-height:1;font-weight:300;font-variant-numeric:tabular-nums}#dh-speed small{opacity:.6;font-size:11px;text-transform:uppercase;letter-spacing:.16em}
 #dh-speed .r{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:10px}#dh-gear{font-size:20px;font-weight:700}
 #dh-rpm{height:4px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:8px;overflow:hidden}#dh-rpm i{display:block;height:100%;width:0;background:#e9dfc8;transform-origin:left}#dh-rpm.hot i{background:#f08a5d}
+#dh-fuel{height:4px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:8px;overflow:hidden}#dh-fuel i{display:block;height:100%;width:100%;background:#cfe0c8;transform-origin:left}#dh-fuel.low i{background:#f08a5d}#dh-fuel.low~.r span,.dh-low{color:#f08a5d}
+#dh-wallet{right:max(16px,env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));padding:8px 13px;font-variant-numeric:tabular-nums;letter-spacing:.1em}
 #dh-clock{left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);padding:9px 14px;font-variant-numeric:tabular-nums;letter-spacing:.14em}
 @media (max-width:520px){#dh-speed{bottom:calc(150px + env(safe-area-inset-bottom));padding:9px 12px}#dh-speed b{font-size:34px}}`; document.head.appendChild(st); }
     const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.className = 'dh g'; d.innerHTML = html; (document.getElementById('ui') || document.body).appendChild(d); return d; };
-    this.hud = { speed: mk('dh-speed', '<small>km/h</small><b>0</b><div class="r"><small>Gear</small><span id="dh-gear">N</span></div><div id="dh-rpm"><i></i></div>'), clock: mk('dh-clock', '--:--') };
+    this.hud = { speed: mk('dh-speed', '<small>km/h</small><b>0</b><div class="r"><small>Gear</small><span id="dh-gear">N</span></div><div id="dh-rpm"><i></i></div><div class="r"><small>Fuel</small><span id="dh-fl">--</span></div><div id="dh-fuel"><i></i></div>'), clock: mk('dh-clock', '--:--'), wallet: mk('dh-wallet', 'R0') };
     this.hud.speed.classList.remove('g'); this.hud.speed.classList.add('g'); this.hud.speed.classList.remove('on'); this.hud.clock.classList.remove('on');
     this.els = { n: this.hud.speed.querySelector('b'), gear: this.hud.speed.querySelector('#dh-gear'), rpm: this.hud.speed.querySelector('#dh-rpm'), bar: this.hud.speed.querySelector('#dh-rpm i') };
   }
@@ -91,6 +94,8 @@ export class DriveFx {
     const H = this.els; if (H) {
       const drv = car && car.driven; this.hud.speed.classList.toggle('on', !!drv); this.hud.clock.classList.toggle('on', !!(A.env && A.mode === 'explore'));
       if (drv) { const kmh = Math.round(car.speed * KMH), rev = car.input.thr < 0 && car.fwd < 0.8; if (H.n.textContent !== String(kmh)) H.n.textContent = kmh; const g = rev ? 'R' : car.speed < 0.6 && !car.input.thr ? 'N' : String(car.gear); if (H.gear.textContent !== g) H.gear.textContent = g; H.bar.style.transform = `scaleX(${clamp(car.rpm / 7000, 0, 1)})`; H.rpm.classList.toggle('hot', car.rpm > 6200); }
+      if (drv && car.fuel) { const f = car.fuel, fl = H.fl || (H.fl = document.getElementById('dh-fl')), fb = H.fb || (H.fb = document.querySelector('#dh-fuel')), t = f.enabled ? Math.round(f.level) + ' L' : '∞'; if (fl.textContent !== t) fl.textContent = t; fb.firstElementChild.style.transform = `scaleX(${f.enabled ? clamp(f.frac, 0, 1) : 1})`; fb.classList.toggle('low', f.low || f.empty); fl.classList.toggle('dh-low', f.low || f.empty); }
+      const eco = A.economy; if (eco) { const w = this.hud.wallet, bal = eco.wallet.balance; if (this.walletBal !== bal) { if (this.walletBal !== undefined) this.walletUntil = this.t + 5; this.walletBal = bal; w.textContent = fmtMoney(bal); } w.classList.toggle('on', A.mode === 'explore' && (this.t < (this.walletUntil || 0) || !!(A.shop && A.player && A.shop.nearestStore(A.player.pos, 14)))); }
       const tm = A.env ? A.env.p.time : 0, hh = Math.floor(tm) % 24, mm = Math.floor((tm % 1) * 60), s = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); if (this.hud.clock.textContent !== s) this.hud.clock.textContent = s;
     }
   }

@@ -14,11 +14,11 @@ return true}`);
 
 t('living: walk, run and jump with analog speed and variable height','/core.html?start=island',`async()=>{${H}
 mv(0,1,false);step(120);const walk=P.speed;mv(0,1,true);step(120);const run=P.speed;
-if(Math.abs(walk-2.5)>0.3)return 'walk '+walk;if(Math.abs(run-5.7)>0.4)return 'run '+run;
+if(Math.abs(walk-3.6)>0.3)return 'jog (keyboard default) '+walk;if(Math.abs(run-6.2)>0.4)return 'sprint '+run;a.input.mv.walk=true;mv(0,1,false);a.input.mv.walk=true;step(120);const slowWalk=P.speed;a.input.mv.walk=false;if(Math.abs(slowWalk-1.7)>0.25)return 'walk (Z) '+slowWalk;
 mv(0,0);step(60);let y0=P.pos.y;a.input.edge.jump=true;a.input.jumpHeld=true;let top=y0;for(let i=0;i<70;i++){a.fixedStep({},false);top=Math.max(top,P.pos.y)}const full=top-y0;
 step(90);y0=P.pos.y;a.input.edge.jump=true;a.input.jumpHeld=false;let top2=y0;for(let i=0;i<70;i++){a.fixedStep({},false);top2=Math.max(top2,P.pos.y)}const tap=top2-y0;
 if(!(full>1.0))return 'jump too low '+full;if(!(tap<full*0.8))return 'tap jump is not shorter: '+tap+' vs '+full;
-mv(0,0.5,false,true);step(120);if(!(P.speed<TUNE_WALK()+0.2&&P.speed>0.6))return 'analog half stick '+P.speed;return true;function TUNE_WALK(){return 2.5}}`);
+mv(0,0.5,false,true);step(120);if(!(P.speed<TUNE_WALK()+0.2&&P.speed>0.6))return 'analog half stick '+P.speed;return true;function TUNE_WALK(){return 1.7}}`);
 
 t('living: camera and render motion stay smooth at 30, 60 and 144 fps','/core.html?start=island',`async()=>{${H}
 const out=[];for(const fps of [30,60,144]){P.respawn(0,0,0);P.inv=0;a.rig.snap();step(60);mv(0,1,true);a.cam.yaw=0;a.rig.tYaw=0;a.rig.yaw=0;
@@ -86,7 +86,7 @@ const f=C.enemies().find(e=>e.kind==='brawler');P.pos.set(f.pos.x-4,f.pos.y,f.po
 const tp=document.querySelector('.tune');if(!tp)return 'no tune panel';const was=tp.hidden;key('t',{code:'KeyT'});await wait(50);if(tp.hidden===was)return 'T did not toggle tune';return true}`);
 
 t('living: Tune values act immediately and the Labs entry exists','/core.html',`async()=>{${H}
-const TUNE=a.tune;const keep=TUNE.walk;TUNE.walk=1.2;P.respawn(0,0,0);mv(0,1,false);step(120);const slow=P.speed;TUNE.walk=keep;if(slow>1.5)return 'TUNE.walk ignored: '+slow;
+const TUNE=a.tune;const keep=TUNE.jog;TUNE.jog=1.2;P.respawn(0,0,0);mv(0,1,false);step(120);const slow=P.speed;TUNE.jog=keep;if(slow>1.5)return 'TUNE.jog ignored: '+slow;
 if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}if(!n0.xmb.state.cats.find(c=>c.id==='create').items.some(i=>/Combat lab/.test(i.label)))return 'no Combat lab entry';return true}`);
 
 t('living: lab never overwrites the autosave and leaving it restores the scene','/core.html?start=island',`async()=>{${H}

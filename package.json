@@ -18,6 +18,7 @@
     "docs:gamedev": "node tools/docs-gamedev.mjs",
     "test:sim": "node tools/sim-test.mjs",
     "test:character": "node tools/core-smoke.mjs character:",
+    "test:city": "node --test tools/citygen-test.mjs tools/vehicle-door-test.mjs tools/locomotion-test.mjs tools/economy-test.mjs",
     "test:world": "node tools/world/check_geo.mjs && node tools/world/road_quality.mjs --check && node tools/core-smoke.mjs world:",
     "bake:roads": "node tools/world/bake_roads.mjs",
     "test:ui": "node tools/ui-check.mjs",

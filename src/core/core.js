@@ -5,6 +5,8 @@ import { clamp } from './util.js';
 
 import { EntityError } from './entities.js';
 import { helpText } from './schema.js';
+import { Economy } from './economy.js';
+import { planCity, CITY_GEN_VERSION } from './citygen.js';
 import { checkRules, parseRules } from './rules.js';
 import { isDataComponent, describeComponents } from './components.js';
 import { weapons as WDEF, FIELDS as WFIELDS, BUILTIN as WBUILTIN } from './weapondef.js';
@@ -400,7 +402,8 @@ export class Core {
   takeKey(id, key) {
     const E = this.a.entities, st = E.get(id).state, run = E.rt.get(id); if (!run.index.has(key)) return { ok: false, code: 'product.unknown', msg: `No product "${key}" in ${id}.`, path: 'key' };
     if (st.removed.includes(key)) return { ok: false, code: 'product.gone', msg: 'That product is already taken.', path: 'key' };
-    const s = run.index.get(key), name = run.lib.product[s.type].name, r = this.stateChange(id, x => ({ ...x, removed: [...x.removed, key] }), 'product.take', 'Picked up: ' + name); if (r.ok) { r.key = key; r.name = name; } return r;
+    if (this.a.shop && this.a.shop.handsFull()) return { ok: false, code: 'product.hands', msg: 'Your hands are full. Put that down first (G).' };
+    const s = run.index.get(key), name = run.lib.product[s.type].name, r = this.stateChange(id, x => ({ ...x, removed: [...x.removed, key] }), 'product.take', 'Picked up: ' + name); if (r.ok) { r.key = key; r.name = name; if (this.a.shop && this.a.lv && this.a.lv.rt && this.a.mode === 'explore') this.a.shop.afterTake(id, s.type); } return r;
   }
   // a state-only change is applied in place (no rebuild) and journalled once
   stateChange(id, fn, label, msg) {
@@ -449,6 +452,7 @@ export class Core {
       level: !!a.level, boulders: a.boulders.items.filter(b => b.kind !== 'model').map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
       actors: a.combat.enemies().map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
       worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.entities.serialize(), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
+      economy: a.economy ? a.economy.toJSON() : undefined, city: a.cityPlan ? { seed: a.cityPlan.seed, size: a.cityPlan.n, version: a.cityPlan.version } : undefined,
       weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
   }
   async load(d) {
@@ -466,6 +470,8 @@ export class Core {
       a.spawn = Array.isArray(d.spawn) ? d.spawn.map(Number) : d.player ? [+d.player[0], +d.player[1], +d.player[2]] : a.defaultSpawn();
       if (d.player) { a.player.pos.set(+d.player[0], 0, +d.player[1]); a.player.yaw = +d.player[2]; } else a.player.pos.set(a.spawn[0], 0, a.spawn[1]);
       a.player.pos.y = a.player.groundAt(a.player.pos.x, a.player.pos.z); a.player.vel.set(0, 0, 0); a.phys && a.phys.teleport(a.player);
+      // living-world state: wallet, owned items, and which generator made the city. An older generator version keeps its built entities untouched (they ARE the city); only the plan is not rebuilt.
+      a.economy = new Economy(d.economy || {}); a.cityPlan = d.city ? (d.city.version === CITY_GEN_VERSION ? planCity({ size: d.city.size, seed: d.city.seed }) : { seed: d.city.seed, n: d.city.size, version: d.city.version, stale: true }) : null;
       a.afterTerrain(true); this.hist = []; this.ptr = 0;
     } catch (e) { try { a.restoreScene(before); } catch (e2) { /* keep the original error */ } this.muted = false; throw e; }
     finally { this.muted = false; }

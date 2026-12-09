@@ -49,13 +49,47 @@ function splitHood(g, p) {
   return { rest: mk(rp, rn, ru), hood: mk(hp, hn, hu), hinge: [z0, hy > -1e8 ? hy - 0.02 : GROUND + p.belt - 0.1] };
 }
 
+
+// ---- door openings ----
+// ONE authoritative door per side: the lower body used to be a solid block across the whole cabin, with a door panel buried inside its flank. Opening the door swung the
+// panel away and left the body's own flank behind it (a second, closed door) that the occupant then clipped through. Now the flank has a real opening and the panel fills it.
+// doorRect is the single source for both the opening in the body and the panel that closes it (car frame, before GROUND).
+export function doorRect(p) {
+  const [z0, z1] = p.cabin, rearArchEnd = -p.wb / 2 + (p.wr + 0.1) + 0.03;   // the opening starts after the rear wheel arch, so it never meets the arch cut-out
+  return { z0: Math.max(z0 + 0.12, rearArchEnd), z1: z1 - 0.28, y0: 0.36, y1: p.belt - 0.12 };
+}
+// clip a triangle's polygon (vertex = array of numbers: x y z nx ny nz u v) to the half-plane keep(v) >= 0 (Sutherland-Hodgman, attributes interpolated)
+function clipPoly(poly, f) {
+  const out = []; for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], fa = f(a), fb = f(b);
+    if (fa >= 0) out.push(a);
+    if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); out.push(a.map((v, k) => v + (b[k] - v) * t)); }
+  } return out;
+}
+// remove the rectangle (z in [r.z0,r.z1], y in [r.y0,r.y1]) from the flat flank triangles on both sides of a non-indexed geometry
+export function cutDoorOpenings(g, p, rect) {
+  const ng = g.index ? g.toNonIndexed() : g, pos = ng.attributes.position, nor = ng.attributes.normal, uv = ng.attributes.uv, P = [], hole = { z0: rect.z0, z1: rect.z1, y0: rect.y0 + GROUND, y1: rect.y1 + GROUND };
+  const V = i => [pos.getX(i), pos.getY(i), pos.getZ(i), nor.getX(i), nor.getY(i), nor.getZ(i), uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0];
+  const emit = poly => { for (let k = 1; k + 1 < poly.length; k++) P.push(poly[0], poly[k], poly[k + 1]); };
+  for (let i = 0; i < pos.count; i += 3) {
+    const tri = [V(i), V(i + 1), V(i + 2)], flank = tri.every(v => Math.abs(v[3]) > 0.98 && Math.abs(Math.abs(v[0]) - p.W / 2) < 0.02);
+    if (!flank) { emit(tri); continue; }
+    // outside the opening = four convex pieces: behind it, ahead of it, below it, above it (within its z span)
+    const pieces = [clipPoly(tri, v => hole.z0 - v[2]), clipPoly(tri, v => v[2] - hole.z1),
+      clipPoly(clipPoly(clipPoly(tri, v => v[2] - hole.z0), v => hole.z1 - v[2]), v => hole.y0 - v[1]), clipPoly(clipPoly(clipPoly(tri, v => v[2] - hole.z0), v => hole.z1 - v[2]), v => v[1] - hole.y1)];
+    for (const q of pieces) if (q.length >= 3) emit(q);
+  }
+  const arr = k => new Float32Array(P.flatMap(v => v.slice(k, k + (k === 6 ? 2 : 3)))), b = new THREE.BufferGeometry();
+  b.setAttribute('position', new THREE.BufferAttribute(arr(0), 3)); b.setAttribute('normal', new THREE.BufferAttribute(arr(3), 3)); if (uv) b.setAttribute('uv', new THREE.BufferAttribute(arr(6), 2)); return b;
+}
+
 export function buildCarModel(profile = 'coupe', color) {
   const p = VEHICLES[profile] || VEHICLES.coupe, root = new THREE.Group(), body = new THREE.Group(); root.add(body); root.name = 'car:' + profile;
   const paint = carPaint(color || p.color), glass = new THREE.MeshPhysicalMaterial({ color: 0x0e1a20, roughness: 0.04, metalness: 0.7, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 });
   const black = mat(0x15181a, 0.8), chrome = mat(0xb3b8b6, 0.22, 0.9), trim = mat(0x232628, 0.6, 0.2);
   const grp = (name, kind, parent = body) => { const g = new THREE.Group(); g.name = name; g.userData.part = kind; parent.add(g); return g; };
   const parts = [], dentMeshes = [], lowG = lowerBody(p), { rest: restG, hood: hoodG, hinge: hoodHinge } = splitHood(lowG, p);
-  const lo = new THREE.Mesh(restG, paint); lo.castShadow = lo.receiveShadow = true; body.add(lo); dentMeshes.push(lo);
+  const lo = new THREE.Mesh(cutDoorOpenings(restG, p, doorRect(p)), paint); lo.castShadow = lo.receiveShadow = true; body.add(lo); dentMeshes.push(lo);
   const hoodPiv = grp('hood', 'hood'), hoodMesh = new THREE.Mesh(hoodG, paint); hoodMesh.castShadow = true; hoodPiv.position.set(0, hoodHinge[1], hoodHinge[0]); hoodMesh.position.set(0, -hoodHinge[1], -hoodHinge[0]); hoodPiv.add(hoodMesh); dentMeshes.push(hoodMesh);
   // under the bonnet: a dark tray and an engine block, so a missing bonnet shows something instead of the ground
   { const ebl = mat(0x0c0d0e, 0.95), blk = mat(0x3a3f42, 0.5, 0.6); box(p.W * 0.8, 0.04, p.L * 0.3, ebl, 0, hoodHinge[1] - 0.2, hoodHinge[0] + p.L * 0.15, body); box(0.62, 0.3, 0.7, blk, 0, hoodHinge[1] - 0.34, hoodHinge[0] + p.L * 0.17, body); }
@@ -93,9 +127,10 @@ export function buildCarModel(profile = 'coupe', color) {
   for (const sx of [-1, 1]) { const mg = grp('mirror ' + (sx < 0 ? 'right' : 'left'), 'mirror'); box(0.16, 0.025, 0.03, black, sx * (p.W / 2 - 0.02), Y(p.belt + 0.07), z1 - 0.42, mg); box(0.05, 0.1, 0.2, paint, sx * (p.W / 2 + 0.1), Y(p.belt + 0.09), z1 - 0.42, mg); box(0.012, 0.075, 0.15, chrome, sx * (p.W / 2 + 0.1) , Y(p.belt + 0.09), z1 - 0.52, mg); }   // door mirrors on stalks
   // doors: a paint panel on each side that swings on its front edge. Right-hand drive like Cape Town: the driver sits on the -x side (the car's right when facing +z).
   const doors = [];
+  { const dr = doorRect(p); for (const sx of [-1, 1]) box(0.04, dr.y1 - dr.y0, dr.z1 - dr.z0, black, sx * (p.W / 2 - 0.2), Y((dr.y0 + dr.y1) / 2), (dr.z0 + dr.z1) / 2, body); }
   for (const sx of [-1, 1]) {
-    const piv = new THREE.Group(), dz0 = z0 + 0.12, dz1 = z1 - 0.28, dl = dz1 - dz0; piv.position.set(sx * (p.W / 2 - 0.04), 0, dz1);
-    const panel = box(0.07, p.belt - 0.12 - 0.36, dl, paint, 0, Y((p.belt + 0.36) / 2 - 0.02 + 0.06), -dl / 2, piv); panel.scale.x = 1; dentMeshes.push(panel); piv.name = 'door ' + (sx < 0 ? 'right' : 'left'); piv.userData.part = 'door'; box(0.075, 0.04, dl - 0.1, black, 0, Y(0.4), -dl / 2, piv); box(0.08, 0.025, 0.16, chrome, 0, Y(p.belt - 0.08), -dl * 0.82, piv);
+    const piv = new THREE.Group(), dz0 = doorRect(p).z0, dz1 = doorRect(p).z1, dl = dz1 - dz0; piv.position.set(sx * (p.W / 2 - 0.04), 0, dz1);
+    const dr = doorRect(p), panel = box(0.07, dr.y1 - dr.y0 + 0.02, dl, paint, 0, Y((dr.y0 + dr.y1) / 2), -dl / 2, piv); panel.scale.x = 1; dentMeshes.push(panel); piv.name = 'door ' + (sx < 0 ? 'right' : 'left'); piv.userData.part = 'door'; box(0.075, 0.04, dl - 0.1, black, 0, Y(0.4), -dl / 2, piv); box(0.08, 0.025, 0.16, chrome, 0, Y(p.belt - 0.08), -dl * 0.82, piv);
     body.add(piv); doors.push({ pivot: piv, side: sx, open: 0, target: 0, len: dl, hang: 0 });
   }
   // wheels (front pair first, left then right), each a steering pivot holding [tyre, rim group, disc]: a pivot's children are [0]=tyre [1]=rim, as geo/vehicle.js expects

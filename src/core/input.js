@@ -37,6 +37,7 @@ export class Input {
       if (k === ' ') { e.preventDefault(); this.jumpEdge = true; this.edge.jump = true; this.jumpHeld = true; }
       else if (k === 'e') app.toggleMode();
       else if (k === 'b') app.boulderAtCursor();
+      else if (k === 'g' && app.mode === 'explore') { app.drop(); }
       else if (k === 'f') { if (app.mode === 'edit' && app.editor && app.editor.focus) app.editor.focus(); else app.interact(); }
       else if (k === 'home' && app.mode === 'edit') app.resetCam();
       else if (k === '/') { e.preventDefault(); app.ui.toggleConsole(true); }
@@ -143,7 +144,7 @@ export class Input {
     }
     // grab with the pad reticle (RT); mouse and touch grabs start on pointer events
     if (gp && a.mode === 'explore' && !a.geo.active && !a.ui.modalOpen()) { if (grabHeld && !this.padGrab) { this.padGrab = true; a.grab.start(this.cursorNdc(new a.ndcClass())); } else if (!grabHeld && this.padGrab) { this.padGrab = false; a.grab.release(); } }
-    const ml = Math.hypot(mx, mz); this.mv.x = ml > 1 ? mx / ml : mx; this.mv.y = ml > 1 ? mz / ml : mz; this.mv.run = run; this.mv.analog = analog && !k.size; this.blockHeld = block;
+    const ml = Math.hypot(mx, mz); this.mv.x = ml > 1 ? mx / ml : mx; this.mv.y = ml > 1 ? mz / ml : mz; this.mv.run = run; this.mv.walk = !run && k.has('z'); this.mv.analog = analog && !k.size; this.blockHeld = block;
     if (a.padMode && gp && this.pad.active && !this.pointers.size) { a.padBrush(padApply, padInv); } else if (this.brushDown === false) a.padBrush(false, false);
     return { mx, mz, lx, ly, run, jump };
   }

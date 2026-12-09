@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Character } from './character.js';
 import { clamp } from './util.js';
 import { TUNE } from './tune.js';
+import { gaitSpeed } from './locomotion.js';
 import { stream } from './rng.js';
 const RND = stream('core/actor');
 
@@ -145,7 +146,7 @@ export class Actor {
     const it = this.intent, st = this.state, free = st === 'free', mag = Math.min(1, Math.hypot(it.mx, it.mz)), dirx = mag > 0.01 ? it.mx / Math.hypot(it.mx, it.mz) : 0, dirz = mag > 0.01 ? it.mz / Math.hypot(it.mx, it.mz) : 0;
     this.depth = clamp(level - this.pos.y, 0, 3);
     let tgtSpeed = 0;
-    if (mag > 0.04) tgtSpeed = it.analog ? (mag < 0.6 ? TUNE.walk * mag / 0.6 : TUNE.walk + (TUNE.run - TUNE.walk) * sstep((mag - 0.6) / 0.35)) : (it.run ? TUNE.run : TUNE.walk);
+    if (mag > 0.04) tgtSpeed = gaitSpeed(it, mag, this.isPlayer, TUNE);
     let mul = this.speedMul * (1 - clamp((this.depth - 0.25) / 1.4, 0, 0.62));
     if (this.blocking) mul *= 0.45; if (this.stance > 0.5 && free) mul *= (this.isPlayer ? 0.78 : 1); if (st === 'attack') mul *= 0.12;
     const canMove = free || st === 'attack';

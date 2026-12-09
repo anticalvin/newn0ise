@@ -12,6 +12,7 @@ import { TUNE } from './tune.js';
 import { buildCarModel, carMesh, VEHICLES, GROUND } from './carmodel.js';
 import { createCrash } from './vcrash.js';
 import { stream } from './rng.js';
+import { Fuel } from './economy.js';
 const RND = stream('core/vehicle');
 
 export { carMesh, VEHICLES };
@@ -37,6 +38,9 @@ export class Car {
     this.wheelDef = this.model.wheels.map(wh => ({ pos: [wh.rest[0], GROUND + p.wr + SREST, wh.rest[2]], front: wh.front, driven: p.drive === 'awd' || (p.drive === 'fwd' ? wh.front : !wh.front) }));
     this.wheelState = this.wheelDef.map(() => ({ lost: false, flat: 0, grip: 1, omega: 0, comp: 0, s: SREST, sPrev: SREST, fz: 0, kappa: 0, alpha: 0, sliding: 0 }));
     this.steerBend = 0; this.trim = 1; this.engineHealth = 1;
+    // fuel: capacity and efficiency follow the car's mass unless the profile says otherwise; a parked car starts part full, a saved one keeps its level (rec.state.fuel)
+    { const cap = p.fuelCap ?? Math.round(30 + p.mass / 50), eco = app.economy; this.fuel = new Fuel({ type: p.fuelType || 'petrol', capacity: cap, l100: p.l100 ?? 5.6 + p.mass / 480, idle: 0.8 + p.mass / 3000, enabled: !eco || eco.cfg.fuel });
+      this.fuel.level = opts.fuel != null ? Math.min(cap, Math.max(0, +opts.fuel)) : cap * (0.45 + 0.4 * RND()); this.fuelSave = 0; this.fuelWarn = 0; this.fuelPort = p.fuelPort ?? [-(p.W / 2 + 0.05), GROUND + 0.7, -p.L * 0.32]; }
     this.steer = 0; this.speed = 0; this.fwd = 0; this.lat = 0; this.rpm = IDLE; this.gear = 1; this.shiftT = 0; this.slip = 0; this.driven = false; this.driver = null; this.fromEntity = null; this.odometer = 0; this.headOn = false; this.braking = false; this.reversing = false; this.abs = 0; this.skid = 0;
     this.pos = new THREE.Vector3(x, y + 1, z); this.vel = new THREE.Vector3(); this.pp = this.pos.clone(); this.pq = new THREE.Quaternion(); this.cq = new THREE.Quaternion(); this.cp = this.pos.clone();
     this.wp = this.wheelDef.map(() => ({ s: SREST, r: 0, st: 0, c: false })); this.cd = new Map(); this.input = { thr: 0, str: 0, brk: 0, hb: 0 }; this.lastV = new THREE.Vector3(); this.ai = null; this.onGround = 4; this.upDot = 1; this.dragK = 0; this.mass = p.mass;
@@ -58,7 +62,11 @@ export class Car {
     const sMax = p.steer * TUNE.carSteer / (1 + Math.pow(spf / 17, 2) * 1.1), asst = TUNE.carAssist, counter = clamp(-this.lat / Math.max(7, spf) * 0.9 * asst * 2.4, -0.3, 0.3) * (spf > 6 ? 1 : 0) * (Math.abs(I.str) < 0.05 ? 1 : 0.35), want = clamp(I.str * sMax + counter, -p.steer, p.steer);
     this.steer += (want - this.steer) * Math.min(1, dt * clamp(10 - spf * 0.13, 3.6, 10) * (Math.abs(want) < Math.abs(this.steer) ? 1.5 : 1));
     // ---- drivetrain ----
-    const thr = clamp(I.thr, -1, 1), throttle = Math.abs(thr), reverse = thr < 0 && this.fwd < 1.0, brakingInput = thr < 0 && this.fwd >= 1.0, drivenIdx = []; wd.forEach((d, i) => { if (d.driven && !ws[i].lost) drivenIdx.push(i); });
+    let thr = clamp(I.thr, -1, 1); if (this.fuel.empty) thr = 0;   // no fuel, no propulsion: the engine dies and the car coasts
+    { const f = this.fuel, spd = Math.hypot(v.x, v.z); f.burn(dt, { speed: spd, throttle: Math.abs(thr), accel: Math.max(0, (this.fwd - (this._pf || 0)) / Math.max(dt, 1e-3)), engineOn: this.driven && !f.empty }); this._pf = this.fwd;
+      if (this.driven) { const fr = f.frac; if (f.enabled && !this.fuelWarn && f.low && !f.empty) { this.fuelWarn = 1; A.ui && A.ui.toast('Low fuel. Find a petrol station.'); A.hap && A.hap('warn'); } if (f.empty && this.fuelWarn < 2) { this.fuelWarn = 2; A.ui && A.ui.toast('Out of fuel.'); A.hap && A.hap('fail'); } if (fr > 0.2) this.fuelWarn = 0; }
+      if (this.fromEntity && ((this.fuelSave += dt) > 2)) { this.fuelSave = 0; const rec = A.entities.recs.get(this.fromEntity); if (rec) rec.state = { ...(rec.state || {}), fuel: +f.level.toFixed(2) }; } }
+    const throttle = Math.abs(thr), reverse = thr < 0 && this.fwd < 1.0, brakingInput = thr < 0 && this.fwd >= 1.0, drivenIdx = []; wd.forEach((d, i) => { if (d.driven && !ws[i].lost) drivenIdx.push(i); });
     const ratioF = GEARS[this.gear - 1] * FINAL, ratio = reverse ? -GEARS[0] * FINAL * 0.85 : ratioF; let wAvg = 0; for (const i of drivenIdx) wAvg += ws[i].omega; wAvg = drivenIdx.length ? wAvg / drivenIdx.length : 0;
     let rpm = Math.max(IDLE, Math.abs(wAvg) * Math.abs(ratio) * 60 / (2 * Math.PI)); if (throttle > 0.05 && this.gear === 1) rpm = Math.max(rpm, 1500 + 1800 * throttle); rpm = Math.min(rpm, REDLINE); this.rpm += (rpm - this.rpm) * Math.min(1, dt * 14); this.shiftT = Math.max(0, this.shiftT - dt);
     if (this.shiftT === 0 && !reverse && thr >= 0) { if (rpm > (thr > 0.6 ? UP : UP - 1400) && this.gear < GEARS.length) { this.gear++; this.shiftT = 0.16; } else if (rpm < DOWN && this.gear > 1) { this.gear--; this.shiftT = 0.1; } }

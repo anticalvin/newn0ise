@@ -2,13 +2,21 @@
 // Constant-acceleration toward a target velocity (not an exponential lerp), 1.5x acceleration when reversing, weak air control,
 // coyote time + jump buffer + variable jump height (gravity differs while the button is held, released early, and falling), turn rate that eases off with speed,
 // and auto-step: ledges up to `step` metres are walked onto, not blocked by.
-export const LOCO = { walk: 2.5, run: 5.7, accel: 34, decel: 42, airAccel: 7, rev: 1.5, jump: 7.4, gUp: 20, gCut: 36, gDown: 32, coyote: 0.12, jbuf: 0.14, step: 0.38, fall: 34, radius: 0.36, height: 1.7 };
+// Gaits (m/s): walk is an ordinary human walk, jog the default pace, run is a deliberate sprint. foeWalk/foeRun keep hostile AI on its combat pacing.
+export const LOCO = { walk: 1.7, jog: 3.6, run: 6.2, foeWalk: 2.5, foeRun: 5.7, accel: 34, decel: 42, airAccel: 7, rev: 1.5, jump: 7.4, gUp: 20, gCut: 36, gDown: 32, coyote: 0.12, jbuf: 0.14, step: 0.38, fall: 34, radius: 0.36, height: 1.7 };
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const sstep = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-// target speed for an intent {mag 0..1, run, analog}
-export function targetSpeed(mag, run, analog, L = LOCO) { if (mag <= 0.04) return 0; return analog ? (mag < 0.6 ? L.walk * mag / 0.6 : L.walk + (L.run - L.walk) * sstep((mag - 0.6) / 0.35)) : (run ? L.run : L.walk); }
+// Target speed for an intent {mx, mz, run, walk, analog}. Keyboard: jog by default, Shift sprints, Z (it.walk) walks. Analog stick or touch joystick: magnitude picks the gait
+// (up to half tilt walks, then blends to jog, then to sprint at the rim). Hostile AI that is not steered by an analog value keeps its tuned combat pace.
+export function gaitSpeed(it, mag, player = true, L = LOCO) {
+  if (mag <= 0.04) return 0;
+  if (it.analog) return mag < 0.5 ? L.walk * mag / 0.5 : mag < 0.8 ? L.walk + (L.jog - L.walk) * sstep((mag - 0.5) / 0.3) : L.jog + (L.run - L.jog) * sstep((mag - 0.8) / 0.2);
+  if (!player) return it.run ? L.foeRun : L.foeWalk;
+  return it.run ? L.run : it.walk ? L.walk : L.jog;
+}
+export function targetSpeed(mag, run, analog, L = LOCO, walk = false) { return gaitSpeed({ run, analog, walk }, mag, true, L); }
 
 // horizontal velocity update. v = {vx, vz}; want = target velocity in world space. Mutates v.
 export function accelerate(v, wantX, wantZ, moving, grounded, dt, L = LOCO) {
