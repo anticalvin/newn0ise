@@ -1,6 +1,7 @@
 // FIRST LIGHT, living block: the shipped people, reaction profiles, activities and progression tuning (all authored data), the shared sets the editors and agents write to,
 // and the hosts that let the pure runtimes (src/core/people.js, src/core/activities.js) see this world. No rule of any person or activity lives here, only data.
 import { DefSet, localStore } from '../../../src/core/defset.js';
+import { Access } from '../../../src/core/access.js';
 import { PeopleRuntime, checkProfile, checkPerson, blankProfile, blankPerson } from '../../../src/core/people.js';
 import { ActivityRuntime, Progression, RULESETS, rulesetDefaults, checkActivity, blankActivity, checkProgression, DEFAULT_PROGRESSION } from '../../../src/core/activities.js';
 import { BOUNDS } from './encounters.js';
@@ -51,6 +52,8 @@ export function makeLiving(isolated = false) {
   L2.progression = new DefSet({ kind: 'progression', plural: 'progressions', format: 'n0ise.progression', defaults: DEFAULT_PROGRESSION, store: st('progression'), check: checkProgression });
   return L2;
 }
+let sharedA = null;
+export const sharedAccess = () => sharedA || (sharedA = new Access(localStore('n0ise.access.v1')));
 let shared = null;
 export const sharedLiving = () => shared || (shared = makeLiving());
 const ALL = l => [l.profiles, l.people, l.activities, l.progression];
@@ -70,7 +73,7 @@ export function attachLiving(session, living) {
     busy: () => (session.encounters.dialogue ? 'in a conversation' : session.activities.capturing ? 'doing an activity' : null), reserved: id => session.encounters.reserved.get(id) || null,
   };
   const people = new PeopleRuntime(living.people, living.profiles, phost); session.bus.on(e => people.onEvent(e));
-  const ahost = { facts, emit, busy: () => (session.encounters.dialogue ? 'finish the conversation first' : null) };
+  const ahost = { facts, emit, assist: () => (session.access ? session.access.value.assist : 0), busy: () => (session.encounters.dialogue ? 'finish the conversation first' : null) };
   const activities = new ActivityRuntime(living.activities, new Progression(living.progression), ahost);
   return { people, activities };
 }
