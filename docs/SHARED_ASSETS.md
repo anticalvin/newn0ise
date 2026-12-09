@@ -30,3 +30,8 @@ Both are fast at panel size; the worker's win is the stall on dense meshes (3.7 
 
 ## Not supported / follow-ups
 Other asset kinds; editing height in Core or Studio; textures other than the colour map; skinned meshes; a 3D project save for the panel (the 3D object is not written to a 3D project file, the registry holds the source); a registry shared across browsers or devices. The proof runs headless on software GL, so frame rates are not quoted. Studio logs an existing `OrbitControls.dispose` null error from its vendored three when a project is opened into the spatial runtime (seen in the proof, not caused by this change, not checked on `main`).
+
+## Test results on this branch (2026-12-09)
+- `node tools/assetlink-proof.cjs`: 37 of 37.
+- `npm run test:ui`: ok. `npm run check:cycles`, `npm run docs:gamedev`: clean.
+- Full `node tools/core-smoke.mjs`: 287 ok, 9 failed. Seven are the known failures that also fail on `origin/main` (world Escape, Studio shortcuts, graph and sizing, character rest-world axes, home-page 3D door, GLB weapon import). Two (`living: grab lifts a crate`, `mmaloop: home ... car stays`) failed only while test:ui ran at the same time; each passes on its own on this branch (`mmaloop: home` twice) and on `origin/main`.
