@@ -875,6 +875,8 @@ body.mma-active #c{touch-action:none;position:fixed;inset:0}
 .fl-widget-off{display:none!important}
 .fl-hud [style*="--fl-widget-opacity"],#ammo[style*="--fl-widget-opacity"],#aimret[style*="--fl-widget-opacity"]{filter:opacity(var(--fl-widget-opacity,1))}
 .fl-core-hud{z-index:5}
+/* the HUD layer covers the whole screen and lives inside #ui, whose `#ui>*{pointer-events:auto}` rule (higher specificity) used to win: the invisible layer swallowed every click, so the world never saw them. Only its buttons take the pointer. */
+#ui>.fl-hud,#ui.hide>.fl-hud{pointer-events:none}
 .fl-core-hud[hidden]{display:none!important}
 .fl-core-hud .fl-status{top:calc(112px + env(safe-area-inset-top));width:min(172px,42vw)}
 .fl-core-hud [data-bar="health"]>span{color:var(--teal);font-size:19px;line-height:1}
