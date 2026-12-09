@@ -205,7 +205,7 @@ export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1, k
       S.add(xa, base + ya, zU(uF - (k + .5) * run), 1.15, ta - ya, run, 'concrete');
       S.add(xb, base + yb, zU(LD + (k + .5) * run), 1.15, tb - yb, run, 'concrete');
     }
-    S.add(xb + .62, base, zU(uF / 2), .05, 1.0, uF, 'rail', true);   // guard on the open side of the well
+    S.add(xb + .66, base, zU(uF / 2), .1, fh - .26, uF, 'plaster', true);   // the stair is walled off from the rooms on its open side (full storey height; it opens at the front end only), so you cannot see into other rooms from the flights
   }
   S.add(xb + .62, H, zU(uF / 2), .05, 1.0, uF, 'rail', true);   // guard round the roof hatch
   // furnishings by kind (ground floor) and by room (every floor): see buildingkinds.js. The lane between the door and the stair foot stays clear on every floor.

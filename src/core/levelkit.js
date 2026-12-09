@@ -53,7 +53,7 @@ export const LEVEL_ITEMS = [
   ['build.breakable', 'Breakable', 'Build', { size: [4, 2.4, 0.4], kind: 'concrete', pieces: 24 }],
   ...DISTRICT_ITEMS,
   ['prop.crate', 'Crate', 'Physics props', {}], ['prop.barrel', 'Barrel', 'Physics props', {}], ['prop.boulder', 'Boulder', 'Physics props', { r: 1.1 }],
-  ['pickup.weapon', 'Weapon', 'Pickups', { def: 'repeater' }], ['pickup.pistol', 'Pistol', 'Pickups', {}], ['pickup.rifle', 'Rifle', 'Pickups', {}], ['pickup.shotgun', 'Shotgun', 'Pickups', {}], ['pickup.health', 'Health', 'Pickups', {}], ['pickup.ammo', 'Ammo', 'Pickups', {}],
+  ['pickup.weapon', 'Weapon', 'Pickups', { def: 'repeater' }], ['pickup.pistol', 'Pistol', 'Pickups', {}], ['pickup.rifle', 'Rifle', 'Pickups', {}], ['pickup.shotgun', 'Shotgun', 'Pickups', {}], ['pickup.weapon', 'Magnum', 'Pickups', { def: 'revolver' }], ['pickup.weapon', 'SMG', 'Pickups', { def: 'smg' }], ['pickup.health', 'Health', 'Pickups', {}], ['pickup.ammo', 'Ammo', 'Pickups', {}],
   ['actor.brawler', 'Brawler', 'Characters', {}], ['actor.heavy', 'Heavy', 'Characters', {}], ['actor.dummy', 'Training dummy', 'Characters', {}],
   ...HOME_ITEMS, ...RACE_ITEMS, ...NEON_ITEMS, ['interact.door', 'Door', 'Interactive', {}], ['interact.chair', 'Chair', 'Interactive', {}], ['interact.drink', 'Drink', 'Interactive', {}], ['interact.parcel', 'Parcel', 'Interactive', {}],
   ['spawn.player', 'Player start', 'Gameplay', {}], ['logic.zone', 'Trigger zone', 'Gameplay', {}], ['logic.mission', 'Mission', 'Gameplay', {}], ['vehicle.car', 'Car', 'Gameplay', { color: '#c0392b' }], ['light.point', 'Point light', 'Gameplay', { color: '#ffd9a0', intensity: 24 }],

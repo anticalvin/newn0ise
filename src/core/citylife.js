@@ -21,7 +21,10 @@ export class Civilian {
     // reactions: hurt → anger; nearby gunfire or a hit makes people scatter
     if (a.hp < this.hp0 - 0.5) { this.anger += (this.hp0 - a.hp) / 25; this.hp0 = a.hp; this.fleeT = 6; }
     const shots = this.a.guns?.arsenal.shots || 0; if (shots !== this.shots0) { if (this.shots0 != null && P && a.pos.distanceTo(P.pos) < 30) this.fleeT = Math.max(this.fleeT, this.role === 'police' ? 0 : 5); this.shots0 = shots; }
+    // squatters are territorial and spoiling for it: anyone who comes close gets attacked, no warning; they calm down again once the intruder is well away
+    if (this.role === 'homeless' && P && P.alive) { const dd = Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z); if (dd < 12) { this.mood = 'hostile'; this.fleeT = 0; } else if (dd > 26 && this.mood === 'hostile') { this.mood = 'calm'; this.anger = 0; } }
     if (this.role === 'police' && this.fleeT > 0) { this.mood = 'hostile'; this.fleeT = 0; }
+    if (this.role === 'homeless' && this.fleeT > 0) this.fleeT = 0;   // they never run from a fight
     if (this.anger > 1 && this.role !== 'civilian') this.mood = 'hostile'; else if (this.anger > 1.6) this.mood = 'hostile';
     if (this.hostile) return;
     if (this.fleeT > 0 && P) { this.fleeT -= dt; const point = this.threat || P.pos; const dx = a.pos.x - point.x, dz = a.pos.z - point.z, d = Math.hypot(dx, dz) || 1; it.mx = dx / d; it.mz = dz / d; it.run = true; return; }

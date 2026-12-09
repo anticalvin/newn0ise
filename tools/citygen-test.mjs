@@ -31,3 +31,14 @@ test('buildings never overlap each other', () => {
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j]; assert.ok(Math.abs(a.cx - b.cx) >= (a.w + b.w) / 2 - 0.01 || Math.abs(a.cz - b.cz) >= (a.d + b.d) / 2 - 0.01, 'overlap ' + i + ' ' + j); }
 });
 test('the plan fits the 256 m terrain', () => { const p = planCity({ size: 5, seed: 7 }); assert.ok(p.plateau <= 128 + 4 && p.half + p.lines[0].hw + PAVE <= 128); });
+
+test('alleys: commercial and residential blocks have a service alley inside the block, with dumpsters, and some a camp on the alley line', () => {
+  const plan = planCity({ size: 5, seed: 7 }); assert.ok(plan.alleys.length >= 4, 'expected alleys');
+  for (const al of plan.alleys) {
+    const b = plan.blocks.find(q => q.i * 100 + q.j === al.block); assert.ok(b && b.alley === al);
+    assert.ok(al.x0 >= b.rect[0] && al.x1 <= b.rect[2] && al.z > b.rect[1] && al.z < b.rect[3], 'alley inside its block');
+    assert.ok(b.props.some(p => p.t === 'dumpster'), 'dumpster in every alley');
+    if (al.camp) { assert.ok(Math.abs(al.camp.z - al.z) < 1e-6 && al.camp.x > al.x0 && al.camp.x < al.x1); assert.ok(b.props.some(p => p.t === 'camp')); }
+  }
+  assert.ok(plan.alleys.some(a => a.camp), 'at least one camp');
+});

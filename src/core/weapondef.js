@@ -2,19 +2,21 @@
 // A def: {id, name, asset, stats:{dmg,range,pellets,spread}, fire:{mode,rate,spread,recoil,bloom,kick}, ammo:{mag,reserve,reload}, grip:{fp:{pos,rot,scale},tp:{hand,pos,rot,scale}},
 //         muzzle:[x,y,z], sight:[x,y,z], ads:{amount,fov}, len, sounds:{fire,synth}, fx:{}}. The built-in four are defs too; `weapon.create` adds more from any catalog asset.
 // WEAPONS (first-person view) and GUNS (third-person view) are derived from the defs and kept in sync when a def changes. Defs live in the project (project.weapons) and are plain JSON.
-import { WEAPON_STATS } from './weapondata.js';
+import { WEAPON_STATS, EXTRA_WEAPON_STATS } from './weapondata.js';
 import { GUNS } from './guns.js';
-const SH = k => { const { name, dmg, mag, reserve, reload, auto, pellets, spread, range } = WEAPON_STATS[k]; return { name, dmg, mag, reserve, reload, auto, pellets, spread, range }; };
+const SH = k => { const { name, dmg, mag, reserve, reload, auto, pellets, spread, range } = WEAPON_STATS[k] || EXTRA_WEAPON_STATS[k]; return { name, dmg, mag, reserve, reload, auto, pellets, spread, range }; };
 const K = 'assets/core/kenney/';
 const LEGACY = {
   pistol: { name: 'Blaster', asset: 'kenney.blaster', sound: 'snd-blaster.ogg', auto: false, rate: 4.8, dmg: 34, mag: 12, reserve: 84, reload: 1.25, spread: 0.0035, grow: 0.01, recoil: 0.026, kick: 0.07, range: 220, len: 0.5, ads: 0.5, fov: 54, pos: [0.14, -0.12, -0.3], rot: [0, Math.PI, 0], scale: 0.16, sight: [0, 0.074, 0.0], muz: [0, 0.015, -0.2] },
   rifle: { ...SH('rifle'), asset: 'kenney.repeater', sound: 'snd-blaster_repeater.ogg', synth: 'rifle', rate: WEAPON_STATS.rifle.rps, grow: 0.012, recoil: 0.014, kick: 0.04, len: 0.7, ads: 0.6, fov: 42, pos: [0.14, -0.12, -0.32], rot: [0, Math.PI, 0], scale: 0.16, sight: [0, 0.07, -0.01], muz: [0, 0.015, -0.24] },
   shotgun: { ...SH('shotgun'), asset: 'kenney.blaster', sound: 'snd-blaster.ogg', synth: 'shotgun', rate: WEAPON_STATS.shotgun.rps, grow: 0.0, recoil: 0.05, kick: 0.12, len: 0.55, ads: 0.5, fov: 52, pos: [0.14, -0.13, -0.3], rot: [0, Math.PI, 0], scale: 0.16, sight: [0, 0.074, 0.0], muz: [0, 0.015, -0.2] },
   repeater: { name: 'Repeater', asset: 'kenney.repeater', sound: 'snd-blaster_repeater.ogg', auto: true, rate: 11, dmg: 15, mag: 32, reserve: 192, reload: 1.8, spread: 0.006, grow: 0.026, recoil: 0.011, kick: 0.035, range: 220, len: 0.6, ads: 0.55, fov: 50, pos: [0.14, -0.12, -0.3], rot: [0, Math.PI, 0], scale: 0.16, sight: [0, 0.07, -0.01], muz: [0, 0.015, -0.24] },
+  revolver: { ...SH('revolver'), asset: 'kenney.blaster', sound: 'snd-blaster.ogg', rate: EXTRA_WEAPON_STATS.revolver.rps, grow: 0.012, recoil: 0.05, kick: 0.16, len: 0.5, ads: 0.5, fov: 50, pos: [0.14, -0.12, -0.3], rot: [0, Math.PI, 0], scale: 0.17, sight: [0, 0.074, 0.0], muz: [0, 0.015, -0.2] },
+  smg: { ...SH('smg'), asset: 'kenney.repeater', sound: 'snd-blaster_repeater.ogg', synth: 'rifle', rate: EXTRA_WEAPON_STATS.smg.rps, grow: 0.02, recoil: 0.009, kick: 0.03, len: 0.5, ads: 0.55, fov: 48, pos: [0.14, -0.12, -0.3], rot: [0, Math.PI, 0], scale: 0.14, sight: [0, 0.07, -0.01], muz: [0, 0.015, -0.2] },
 };
 
 const clone = o => JSON.parse(JSON.stringify(o));
-const TPV = { pistol: { kick: 0.1, imp: 14 }, rifle: { kick: 0.07, imp: 10 }, shotgun: { kick: 0.35, imp: 8 } };
+const TPV = { revolver: { kick: 0.2, imp: 20 }, smg: { kick: 0.05, imp: 7 }, pistol: { kick: 0.1, imp: 14 }, rifle: { kick: 0.07, imp: 10 }, shotgun: { kick: 0.35, imp: 8 } };
 export const fromLegacy = (id, w) => ({ id, name: w.name, asset: w.asset, stats: { dmg: w.dmg, range: w.range, pellets: w.pellets || 1, spread: w.spread },
   fire: { mode: w.auto ? 'auto' : 'semi', rate: w.rate, spread: w.spread, recoil: w.recoil, bloom: w.grow, kick: w.kick }, ammo: { mag: w.mag, reserve: w.reserve, reload: w.reload },
   grip: { fp: { pos: w.pos, rot: w.rot, scale: w.scale }, tp: { hand: 'hand.R', pos: [0, 0, 0], rot: [0, 0, 0], scale: 1 } }, muzzle: w.muz, sight: w.sight, ads: { amount: w.ads, fov: w.fov }, len: w.len, sounds: { fire: w.sound, synth: w.synth || null }, fx: {} });

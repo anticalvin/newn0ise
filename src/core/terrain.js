@@ -20,7 +20,7 @@ float n0l = n0H(n0i + ivec2(-1,0)), n0r = n0H(n0i + ivec2(1,0)), n0d = n0H(n0i +
 vec3 objectNormal = normalize(vec3(n0l - n0r, 2.0 * uS / uN, n0d - n0u));`;
 const VBEGIN = `vec3 transformed = vec3(position.x, n0c, position.z); vWP = transformed; vONorm = objectNormal;`;
 
-const FHEAD = `uniform sampler2D uSandH; uniform float uSandOn; uniform sampler2D uPaint; uniform sampler2D uSurf; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
+const FHEAD = `uniform sampler2D uSandH; uniform float uSandOn; uniform sampler2D uPaint; uniform sampler2D uSurf; uniform float uSurfOn; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
 varying vec3 vWP; varying vec3 vONorm;`;
 const FCOLOR = `
 vec3 n0N = normalize(vONorm);
@@ -62,7 +62,7 @@ diffuseColor.rgb = n0col;
 float n0rough = mix(mix(0.97, 0.38, n0wet), 0.9, n0rockW);
 n0rough = mix(n0rough, 0.95, n0grassW);
 // ---- developed ground: one classified surface per cell (nearest sampled, so class edges stay crisp) ----
-float n0s = floor(texture2D(uSurf, n0uv).r * 255.0 + 0.5);
+float n0s = uSurfOn > 0.5 ? floor(texture2D(uSurf, n0uv).r * 255.0 + 0.5) : 0.0;
 if (n0s > 0.5 && n0s < 14.5) {
   vec2 q = vWP.xz;
   float fine = n0hash(floor(q * 40.0)) - 0.5, mid = n0fbm(q * 0.8) - 0.5;
@@ -118,7 +118,7 @@ export class Terrain {
     this.pTex.minFilter = this.pTex.magFilter = THREE.LinearFilter;
     this.fTex = new THREE.DataTexture(this.prints, FN, FN, THREE.RedFormat, THREE.UnsignedByteType);
     this.fTex.minFilter = this.fTex.magFilter = THREE.LinearFilter;
-    this.uniforms = { uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uSurf: { value: this.sTex }, uN: { value: N }, uS: { value: S }, uSandH: { value: new THREE.DataTexture(new Float32Array(1), 1, 1, THREE.RedFormat, THREE.FloatType) }, uSandOn: { value: 0 } };
+    this.uniforms = { uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uSurf: { value: this.sTex }, uSurfOn: { value: 0 }, uN: { value: N }, uS: { value: S }, uSandH: { value: new THREE.DataTexture(new Float32Array(1), 1, 1, THREE.RedFormat, THREE.FloatType) }, uSandOn: { value: 0 } };
     // grid geometry: vertex positions only, height is displaced in the shader from uHeight
     const pos = new Float32Array(W * W * 3); let k = 0;
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { pos[k++] = (i / N - 0.5) * S; pos[k++] = 0; pos[k++] = (j / N - 0.5) * S; }
@@ -142,7 +142,23 @@ export class Terrain {
 
   // ---- generation: island with a west-facing cove, sandy beach, dunes, hills and rocky flanks ----
   // preset 'coast': the COAST_001 island. preset 'blank': a round flat island at BLANK_H with a shore all round, so sculpting down reaches the sea.
-  generate(seed, preset = 'coast') {
+  /** Every island gets a proper beach: the shore profile is eased (slopes inside +-3.2 m of the waterline roughly halve, so the wet-to-dry run is 2x wider), a band of
+   *  sand is painted from just under the surface to a little above the swash line, with a wobbling edge so it does not read as a ring, and the grass is cleared off it. */
+  beachify(level = 0) {
+    const h = this.h, nzb = makeNoise(this.seed + 4242);
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      const x = (i / N - 0.5) * S, z = (j / N - 0.5) * S, d = h[j * W + i] - level, f = 0.5 + 0.5 * smooth(2.4, 4.8, Math.abs(d));
+      if (Math.hypot(x, z) < 110) h[j * W + i] = level + d * f;
+    }
+    this.base.set(h); const P = this.paint, n = new THREE.Vector3();
+    for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) {
+      const x = (i / PN - 0.5) * S, z = (j / PN - 0.5) * S, y = this.hAt(x, z) - level, o = (j * PN + i) * 4, edge = 1.25 + 0.55 * nzb.fbm(x * 0.05, z * 0.05, 2) + 0.25 * nzb.fbm(x * 0.3, z * 0.3, 2);
+      if (y < edge) { const k = y < edge - 0.5 ? 1 : (edge - y) / 0.5; P[o + 2] = Math.max(P[o + 2], 255 * k); P[o + 1] = Math.min(P[o + 1], 255 * (1 - k)); P[o] = Math.min(P[o], 255 * (1 - k)); }
+    }
+    this.dirtyH = this.dirtyP = this.dirtyF = true; this.rev++;
+  }
+  generate(seed, preset = 'coast') { this._generate(seed, preset); if (this.preset === 'blank') this.beachify(0); }
+  _generate(seed, preset = 'coast') {
     this.clearSurf();
     this.seed = seed; this.preset = BIOMES.includes(preset) ? preset : preset === 'blank' ? 'blank' : 'coast';
     if (rust.generateTerrain(seed, this.preset, this.h, this.paint)) { this.base.set(this.h); this.prints.fill(0); this.dirtyH = this.dirtyP = this.dirtyF = true; this.rev++; return; }   // Rust: same seeds, same world (tools/engine/parity.mjs)
@@ -221,8 +237,8 @@ export class Terrain {
   /** Paint copy the grass scatter reads: developed ground grows no grass except parks, lawns and landscaping, which grow plenty. */
   paintForScatter() {
     if (!this.hasSurf) return this.paint;
-    const P = this.paint.slice(), sf = this.surf;
-    for (let k = 0; k < sf.length; k++) { const c = sf[k]; if (!c || c === SURF.BEACH) continue; const o = k * 4; if (SURF_GREEN.has(c)) { P[o] = 0; P[o + 1] = 255; P[o + 2] = 0; } else { P[o] = 0; P[o + 1] = 0; P[o + 2] = 255; } }
+    const P = this.paint.slice(), sf = this.surf, city = this.preset === 'city';   // in a city only parks grow blades: no tufts between blocks, on verges or at the edges
+    for (let k = 0; k < sf.length; k++) { const c = sf[k], o = k * 4; if (city && (!c || c === SURF.BEACH)) { P[o + 1] = 0; continue; } if (!c || c === SURF.BEACH) continue; if (city && SURF_GREEN.has(c) && c !== SURF.PARK) { P[o] = 0; P[o + 1] = 0; P[o + 2] = 0; continue; } if (SURF_GREEN.has(c)) { P[o] = 0; P[o + 1] = 255; P[o + 2] = 0; } else { P[o] = 0; P[o + 1] = 0; P[o + 2] = 255; } }
     return P;
   }
 
@@ -324,7 +340,7 @@ export class Terrain {
     if (this.dirtyH) { this.hTex.needsUpdate = true; this.dirtyH = false; }
     if (this.dirtyP) { this.pTex.needsUpdate = true; this.dirtyP = false; }
     if (this.dirtyF) { this.fTex.needsUpdate = true; this.dirtyF = false; }
-    if (this.dirtyS) { this.sTex.needsUpdate = true; this.dirtyS = false; }
+    if (this.dirtyS) { this.sTex.needsUpdate = true; this.uniforms.uSurfOn.value = this.hasSurf ? 1 : 0; this.dirtyS = false; }
   }
   // ---- persistence: only the delta from the seeded base, compressed ----
   async pack() {

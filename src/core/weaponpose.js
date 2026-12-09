@@ -24,7 +24,7 @@ function solveArm(arm, target, pole, amount) {
   arm.lo.quaternion.slerp(qLower, amount);
 }
 
-const longGrip = new Set(['rifle', 'shotgun', 'repeater']);
+const longGrip = new Set(['rifle', 'shotgun', 'repeater', 'smg']);
 const direction = new THREE.Vector3(), main = new THREE.Vector3(), support = new THREE.Vector3();
 const pole = new THREE.Vector3(), orientation = new THREE.Quaternion(), inverse = new THREE.Quaternion();
 export const isLongGrip = kind => longGrip.has(kind);

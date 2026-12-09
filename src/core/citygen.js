@@ -8,7 +8,7 @@
 import { mulberry32 } from './util.js';
 import { SURF } from './surf.js';
 
-export const CITY_GEN_VERSION = 2;
+export const CITY_GEN_VERSION = 3;
 export const PAVE = 2.3;          // kerb + pavement strip beyond the carriageway edge (0.5 + 1.8), matches genRoad
 const WALLS = ['stucco1', 'stucco2', 'stucco3', 'brick'];
 
@@ -42,6 +42,13 @@ export function planCity({ size = 3, seed = 7, P = 48 } = {}) {
   const DISTRICT = { plaza: 'civic', downtown: 'downtown', commercial: 'commercial', residential: 'residential', suburb: 'suburb', industrial: 'industrial', park: 'parks', petrol: 'commercial', police: 'civic', parking: 'commercial', construction: 'industrial' };
   const building = (b, cx, cz, w, d, h, o = {}) => { const front = o.front ?? (cz >= b.cz ? 1 : -1); b.parcels.push({ kind: 'building', cx, cz, w, d, h, yaw: front > 0 ? 0 : Math.PI, wall: o.wall || pick(WALLS), seed: Math.floor(rnd() * 9999), use: o.use || b.role }); b.surf.push([SURF.FOUNDATION, cx - w / 2 - 0.4, cz - d / 2 - 0.4, cx + w / 2 + 0.4, cz + d / 2 + 0.4]); return front; };
   const fill = (b, cls) => b.surf.push([cls, ...b.rect]);
+  // service alley down the middle of a block: dumpsters and bins along one wall, and usually a squatters' camp (tent, fire barrel, bedding) at a dead-end-feeling stretch. The camp's people are generated in biomes.js.
+  const alleys = [], alley = (b, x0, x1, hz, w) => {
+    const al = { block: b.i * 100 + b.j, x0: x0 + 1, x1: x1 - 1, z: hz, w, camp: null }; alleys.push(al); b.alley = al;
+    for (let k = 0, n = 2 + Math.floor(rnd() * 2); k < n; k++) b.props.push({ t: 'dumpster', x: x0 + 5 + k * ((x1 - x0 - 10) / Math.max(1, n - 1)) * 0.9 + rnd() * 2, z: hz - w / 2 + 0.9, yaw: 0 });
+    for (let k = 0; k < 3; k++) b.props.push({ t: 'bin', x: x0 + 3 + rnd() * (x1 - x0 - 6), z: hz + w / 2 - 0.5 });
+    if (rnd() < 0.75) { const cx = x0 + 8 + rnd() * (x1 - x0 - 16); al.camp = { x: cx, z: hz }; b.props.push({ t: 'camp', x: cx, z: hz }); }
+  };
   const car = (b, x, z, yaw, model) => b.cars.push({ x, z, yaw, model: model || pick(['coupe', 'compact', 'utility']) });
   const split = (a, z, k, gap) => { const out = [], cuts = [a]; for (let q = 1; q < k; q++) cuts.push(a + (z - a) * (q / k) + (rnd() - 0.5) * 3); cuts.push(z); for (let q = 0; q < k; q++) out.push([cuts[q] + (q ? gap / 2 : 0), cuts[q + 1] - (q < k - 1 ? gap / 2 : 0)]); return out; };
 
@@ -57,7 +64,7 @@ export function planCity({ size = 3, seed = 7, P = 48 } = {}) {
       case 'commercial': {
         fill(b, SURF.COURTYARD); b.surf.push([SURF.DRIVEWAY, x0, hz - 1.75, x1, hz + 1.75]);   // service alley down the middle of the block
         for (const row of [-1, 1]) for (const [xa, xb] of split(x0 + 1, x1 - 1, 2 + (rnd() < 0.4 ? 1 : 0), 1.2)) { const d = D / 2 - 2.6 - 1.5, cz = hz + row * (1.75 + 1.5 + d / 2) + 0; building(b, (xa + xb) / 2, cz, xb - xa, d, 7 + Math.floor(rnd() * 3) * 3.2, { use: 'shop' }); }
-        for (let k = 0; k < 3; k++) b.props.push({ t: 'crate', x: x0 + 4 + k * 8, z: hz + (k & 1 ? 0.8 : -0.8) }); break;
+        for (let k = 0; k < 3; k++) b.props.push({ t: 'crate', x: x0 + 4 + k * 8, z: hz + (k & 1 ? 0.8 : -0.8) }); alley(b, x0, x1, hz, 3.5); break;
       }
       case 'residential': {
         fill(b, SURF.LAWN); b.surf.push([SURF.DRIVEWAY, x0, hz - 1.6, x1, hz + 1.6]);
@@ -66,7 +73,7 @@ export function planCity({ size = 3, seed = 7, P = 48 } = {}) {
           const edge = row > 0 ? z1 : z0; b.surf.push([SURF.PATH, cx - 1, Math.min(edge, cz + row * d / 2), cx + 1, Math.max(edge, cz + row * d / 2)]);   // pavement to the front door
           if (rnd() < 0.7) b.props.push({ t: 'palm', x: cx + w / 2 - 1, z: edge - row * 2.2 });
         }
-        break;
+        alley(b, x0, x1, hz, 3.2); break;
       }
       case 'suburb': {
         fill(b, SURF.LAWN);
@@ -101,7 +108,7 @@ export function planCity({ size = 3, seed = 7, P = 48 } = {}) {
       }
     }
   }
-  const city = { version: CITY_GEN_VERSION, seed, n, P, half, plateau: half + PAVE + 2, roads, blocks, lines, specials };
+  const city = { version: CITY_GEN_VERSION, seed, n, P, half, plateau: half + PAVE + 2, roads, blocks, lines, specials, alleys };
   return city;
 }
 

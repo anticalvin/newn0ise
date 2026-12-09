@@ -84,7 +84,7 @@ export function roofTop(S, { w, d, y0, kind, roof, rand, minX = null }) {
 export function facadeExtras(S, { w, h, d, style, floors, fh, door = false }) {
   const z = d / 2 + .05, ok = x => !door || Math.abs(x) > 1.5;   // nothing stands in front of a doorway
   if (style.facade === 'pilasters') { const n = Math.max(2, Math.floor(w / 3.4)); for (let i = 0; i <= n; i++) { const x = -w / 2 + .25 + i * (w - .5) / n; if (ok(x)) S.add(x, 0, z, .42, h, .12, style.trim); } }
-  else if (style.facade === 'banded') { for (let f = 1; f < floors; f++) S.add(0, f * fh - .12, z, w + .1, .3, .16, style.accent); S.add(0, .0, z, w + .1, .9, .12, style.accent); }
+  else if (style.facade === 'banded') { for (let f = 1; f < floors; f++) S.add(0, f * fh - .12, z, w + .1, .3, .16, style.accent); if (door) { const L = w / 2 + .05 - 1.5; if (L > .2) { S.add(-(1.5 + L / 2), .0, z, L, .9, .12, style.accent); S.add(1.5 + L / 2, .0, z, L, .9, .12, style.accent); } } else S.add(0, .0, z, w + .1, .9, .12, style.accent); }   // the plinth band stops at the doorway
   else if (style.facade === 'arcade') { const n = Math.max(2, Math.floor(w / 3)); for (let i = 0; i <= n; i++) { const x = -w / 2 + .3 + i * (w - .6) / n; if (ok(x)) S.add(x, 0, z + .22, .38, 3.2, .38, style.trim, true); } S.add(0, 3.2, z + .22, w - .2, .3, .45, style.accent); }
 }
 

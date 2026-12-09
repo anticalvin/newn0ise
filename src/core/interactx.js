@@ -40,6 +40,16 @@ Object.assign(TYPES, {
       else if (s.phase === 'in' && s.t > 1.0) { e.st.sleep = null; e.moving = false; e.by = null; s.actor.frozen = false; w.emit('slept', { entity: e.id, actor: s.actor.id, hours: +s.hours.toFixed(1) }); }
     },
   },
+  play: {   // the console: turns the nearest television on and starts the game; the character stands still until it is closed
+    verb: ({ aff }) => 'Play ' + (aff.what || 'console'),
+    can: () => null,
+    run({ w, actor, e }) {
+      if (e.st.playing) return null; e.st.playing = true; let tv = null, bd = 9; w.entries.forEach(x => { if (x.rec.prefab === 'home.tv') { const d = Math.hypot(x.obj.position.x - e.obj.position.x, x.obj.position.z - e.obj.position.z); if (d < bd) { bd = d; tv = x; } } });
+      const was = tv && tv.st.on; if (tv && !tv.st.on) { tv.st.on = true; tv.rt.setOn && tv.rt.setOn(true); }
+      import('./console.js').then(m => { e.st.game = m.playConsole(w.a, { onClose: () => { e.st.playing = false; e.st.game = null; if (tv && !was) { tv.st.on = false; tv.rt.setOn && tv.rt.setOn(false); } w.emit('played', { entity: e.id, actor: actor.id }); } }); });
+      return null;
+    },
+  },
   toggle: {
     verb: ({ e, aff }) => (e.st.on ? 'Turn off' : 'Turn on') + (aff.what ? ' ' + aff.what : ''),
     can: () => null,
@@ -93,7 +103,7 @@ Object.assign(TYPES, {
 });
 function T_end(w, e, actor, charged) {
   const p = e.st.pump; if (!p) return; const car = p.car; e.st.pump = null; e.moving = e.rt.moving = false; hoseTo(e, car, false); panel(null);
-  const rec = w.a.entities.recs.get(car.fromEntity); if (rec) rec.state = { ...(rec.state || {}), fuel: +car.fuel.level.toFixed(2) };   // the saved car keeps what you put in
+  if (w.a.economy) w.a.economy.fuelLevels.set(car.fromEntity, +car.fuel.level.toFixed(2));   // the saved car keeps what you put in
   const c = charged || { litres: 0, cost: 0, why: 'Stopped' }; w.a.ui && w.a.ui.toast(c.litres > 0 ? `Fuelled ${c.litres.toFixed(1)} L · ${fmtMoney(c.cost)} (${c.why.toLowerCase()})` : 'No fuel taken'); w.a.hap && w.a.hap('ok');
   w.emit('refuelled', { entity: e.id, actor: actor.id, litres: c.litres, cost: c.cost, why: c.why });
 }

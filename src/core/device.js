@@ -69,10 +69,11 @@ export class Device {
   // after the rig has placed the camera: blend to a close shoulder view so the screen fills the picture
   cameraApply(camera) {
     if (this.full) { this.lens(camera); return; }
-    if (this.amt < 0.003) return; const P = this.a.player, k = ease(Math.min(1, this.amt)), back = new THREE.Vector3(Math.sin(P.ryaw + 0.5), 0, Math.cos(P.ryaw + 0.5)).multiplyScalar(-1), p = this.root.position;
-    const to = new THREE.Vector3().copy(p).addScaledVector(new THREE.Vector3(Math.sin(P.ryaw), 0, Math.cos(P.ryaw)), -0.32).addScaledVector(new THREE.Vector3(Math.cos(P.ryaw), 0, -Math.sin(P.ryaw)), -0.06); to.y = p.y + 0.02; void back;
-    camera.position.lerp(to, k); const look = this.v.copy(p); const m = new THREE.Matrix4().lookAt(camera.position, look, new THREE.Vector3(0, 1, 0)), qq = new THREE.Quaternion().setFromRotationMatrix(m); camera.quaternion.slerp(qq, k);
-    const f = 62 + (36 - 62) * k; if (Math.abs(camera.fov - f) > 0.05) { camera.fov = f; camera.updateProjectionMatrix(); }
+    if (this.amt < 0.003) return;
+    // the phone rides in the lower right of the picture, held up in front of the lens, and the world camera does not move: you can still see (and, with a gun out, keep aiming at) what is going on
+    const k = ease(Math.min(1, this.amt)), d = 0.5, hh = Math.tan(camera.fov * Math.PI / 360) * d, hw = hh * camera.aspect;
+    camera.updateMatrixWorld(); this.v.set(Math.min(hw * 0.62, hh * 0.9 + 0.02) , -hh * 0.2 - (1 - k) * hh * 1.3, -d); camera.localToWorld(this.v); this.root.position.copy(this.v);
+    this.root.quaternion.copy(camera.quaternion); this.root.rotateX(-0.1); this.root.scale.setScalar(Math.max(0.01, 1.15 * k));
   }
   // the camera app sees what the PHONE sees: the lens sits on the back of the handset, the body turns with your aim, Selfie flips it round to face you
   lens(camera) {

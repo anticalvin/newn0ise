@@ -13,7 +13,7 @@ const BIOMES = [
 const SPAWN = {
   Enemies: [['brawler', 'Brawler'], ['heavy', 'Heavy'], ['dummy', 'Dummy']],
   Vehicles: [['coupe', 'Coupe'], ['compact', 'Compact'], ['utility', 'Utility']],
-  Weapons: [['pistol', 'Pistol'], ['rifle', 'Rifle'], ['shotgun', 'Shotgun'], ['repeater', 'Repeater']],
+  Weapons: [['pistol', 'Pistol'], ['rifle', 'Rifle'], ['shotgun', 'Shotgun'], ['repeater', 'Repeater'], ['revolver', 'Magnum'], ['smg', 'SMG']],
   Props: [['crate', 'Crate'], ['barrel', 'Barrel'], ['boulder', 'Boulder'], ['health', 'Health'], ['ammo', 'Ammo']],
 };
 const CAR_COLORS = ['#c0392b', '#2f7fb8', '#d6a52c', '#e8e4dc', '#1d1f22', '#5fa86a'];
@@ -35,7 +35,7 @@ export function createBiomes(app) {
   // towers in the core, houses at the edge, and one each of corner shop, park, petrol station, police station and car park.
   // An elevated highway runs along one side on real pillars. Civilians walk the sidewalks (citylife.js), police idle at the station.
   function city(o = {}) {
-    const plan = planCity({ size: o.size, seed: o.seed || 7 }), T = app.terrain, walk = [], cops = [], n = plan.n; city.plan = app.cityPlan = plan;
+    const plan = planCity({ size: o.size || 5, seed: o.seed || 7 }), T = app.terrain, walk = [], cops = [], n = plan.n; city.plan = app.cityPlan = plan;
     // 1. ground: level the whole developed area (nothing floats, nothing sinks), then classify every cell: pavement, kerb, asphalt, then each block's own ground
     T.levelRect(-plan.plateau, -plan.plateau, plan.plateau, plan.plateau, 1.6, 12);
     for (const op of surfaceOps(plan)) T.paintSurf(...op);
@@ -60,6 +60,13 @@ export function createBiomes(app) {
       if (want) { firstEnt[kind] = 1; h = Math.max(6.6, Math.round(h / 3.3) * 3.3); }
       const wall = wallFor(rnd, kind);
       const r = ent('district.building', x, z, yaw, { size: [w, h, d], wall, seed: bs, kind, enterable: !!want, sky: 0 });
+      if (r && r.ok && want && kind === 'home' && !city.apartment) {
+        // the player's apartment: the first enterable home. Television and console in the living room against the east wall, both facing into the room.
+        const co = Math.cos(yaw), si = Math.sin(yaw), wp = (lx, lz) => [x + lx * co + lz * si, z - lx * si + lz * co], rx1 = w / 2 - 0.45;
+        const [tx, tz] = wp(rx1 - 0.35, d / 5), [cx2, cz2] = wp(rx1 - 0.55, d / 5 + 2.2);
+        ent('home.tv', tx, tz, yaw - Math.PI / 2, {}, 0.03); ent('home.console', cx2, cz2, yaw - Math.PI / 2, {}, 0.03);
+        city.apartment = { x, z, yaw, w, d, h }; if (app.economy) app.economy.home.apartment = { x: +x.toFixed(1), z: +z.toFixed(1) };
+      }
       if (r && r.ok) { stats.buildings++; stats.kinds[kind] = (stats.kinds[kind] || 0) + 1; if (want) { door(x, z, yaw, [w, h, d]); stats.enterable[kind] = (stats.enterable[kind] || 0) + 1; } else stats.closed++; }
       if (r && !r.ok) (stats.errors = stats.errors || []).push(r.msg || r.code);
       return r;
@@ -84,6 +91,23 @@ export function createBiomes(app) {
       if (r.axis === 'x') ent('district.road', mid, r.pos, 0, { length: len, width: r.width, dashed: r.kind !== 'secondary' }); else ent('district.road', r.pos, mid, Math.PI / 2, { length: len, width: r.width, dashed: r.kind !== 'secondary' });
       if (r.kind !== 'arterial' || true) { const off = r.hw + 1.6; if (r.axis === 'x') ent('district.streetline', mid, r.pos + off, 0, { length: len, spacing: r.kind === 'arterial' ? 16 : 24, palms: r.kind === 'arterial', lamps: true, seed: Math.floor(mid) & 255 }); else ent('district.streetline', r.pos + off, mid, Math.PI / 2, { length: len, spacing: r.kind === 'arterial' ? 16 : 24, palms: r.kind === 'arterial', lamps: true, seed: Math.floor(mid) & 255 }); }
     }
+    // petrol stations announce themselves: a tall pylon sign (brand panel over a price board) at the street corner, visible from the next junction
+    for (const b of plan.blocks) if (b.role === 'petrol') { const px = b.rect[0] + 1.6, pz = b.rect[3] - 1.6; box(px, pz, [[0, 0, 0, 0.45, 9.5, 0.45, 'metal', true], [0, 9.5, 0, 3.4, 1.7, 0.4, 'signRed', false], [0, 7.6, 0, 3.0, 1.7, 0.36, 'signCream', false], [0, 7.6, 0.2, 2.6, 0.18, 0.05, 'signGreen', false], [0, 8.05, 0.2, 2.6, 0.18, 0.05, 'signAmber', false], [0, 8.5, 0.2, 2.6, 0.18, 0.05, 'signBlack', false], [0, 9.5, 0.22, 2.4, 0.5, 0.05, 'signCream', false]], 'petrol sign'); }
+    // 2b. junction detail: zebra crossings on every arm and signal heads on the arterial and secondary crossings (one cluster per junction keeps the entity count down)
+    for (let i = 0; i < plan.lines.length; i++) for (let j = 0; j < plan.lines.length; j++) {
+      const LX = plan.lines[i], LZ = plan.lines[j], bx = [], last = plan.lines.length - 1;
+      const arm = (sx, sz) => { // a crossing on the arm leaving the junction towards (sx, sz); bars run along the walking-across axis' perpendicular, as painted
+        if (sx) { const x = sx * (LX.hw + 1.8); for (let k = -Math.floor((LZ.hw - 0.5) / 0.95); k <= Math.floor((LZ.hw - 0.5) / 0.95); k++) bx.push([x, 0.058, k * 0.95, 2.6, 0.012, 0.5, 'paint', false]); }
+        else { const z = sz * (LZ.hw + 1.8); for (let k = -Math.floor((LX.hw - 0.5) / 0.95); k <= Math.floor((LX.hw - 0.5) / 0.95); k++) bx.push([k * 0.95, 0.058, z, 0.5, 0.012, 2.6, 'paint', false]); }
+      };
+      if (i > 0) arm(-1, 0); if (i < last) arm(1, 0); if (j > 0) arm(0, -1); if (j < last) arm(0, 1);
+      if (LX.kind !== 'street' && LZ.kind !== 'street') for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const px = sx * (LX.hw + 1.0), pz = sz * (LZ.hw + 1.0), fx = -sx;   // pole on the pavement corner, head turned along the nearer road
+        bx.push([px, 0, pz, 0.14, 4.4, 0.14, 'metal', true], [px, 3.5, pz, 0.34, 0.95, 0.34, 'dark', false]);
+        for (const [m, dy] of [['signRed', 0.3], ['signAmber', 0], ['signGreen', -0.3]]) bx.push([px + fx * 0.19, 3.5 + dy, pz, 0.04, 0.2, 0.2, m, false]);
+      }
+      if (bx.length) box(LX.pos, LZ.pos, bx, 'junction ' + i + ',' + j);
+    }
     // 3. blocks: parcels, buildings, props, parked cars
     for (const b of plan.blocks) {
       const [x0, z0, x1, z1] = b.rect; for (const [sx, sz] of [[x0 - 1.2, z0 - 1.2], [x1 + 1.2, z0 - 1.2], [x0 - 1.2, z1 + 1.2], [x1 + 1.2, z1 + 1.2]]) walk.push([sx, sz]);
@@ -96,6 +120,14 @@ export function createBiomes(app) {
         if (p.t === 'palm') app.palms.add(p.x, p.z, 0.7 + rnd() * 0.6, rnd() * 6.28);
         else if (p.t === 'crate') ent('prop.crate', p.x, p.z, rnd()); else if (p.t === 'barrel') ent('prop.barrel', p.x, p.z, 0);
         else if (p.t === 'boulder') ent('prop.boulder', p.x, p.z, rnd() * 6, { r: 0.6 + rnd() * 0.6 });
+        else if (p.t === 'dumpster') { box(p.x, p.z, [[0, 0, 0, 2.0, 1.15, 1.05, 'metal', true], [0, 1.15, 0, 2.05, 0.1, 1.1, 'dark', false]], 'dumpster'); }
+        else if (p.t === 'bin') streetProp('bin', p.x, p.z, rnd() * 6, 0);
+        else if (p.t === 'camp') {
+          // a squatters' camp: two tents, a bedroll, a fire barrel and crates, with three people who do not want you there
+          box(p.x, p.z, [[-1.6, 0, 0.2, 1.7, 0.2, 1.1, 'fabric', false], [-1.6, 0.2, 0.2, 1.3, 0.55, 0.9, 'fabric', false], [1.6, 0, -0.3, 1.5, 0.18, 1.0, 'linen', false], [1.6, 0.18, -0.3, 1.1, 0.5, 0.8, 'fabric', false], [0, 0, 0.9, 1.3, 0.06, 0.6, 'duvet', false]], 'camp');
+          ent('prop.barrel', p.x + 0.2, p.z - 0.8, 0); ent('prop.crate', p.x - 0.4, p.z + 1.0, 0.4);
+          for (let k = 0; k < 3; k++) ent('actor.brawler', p.x + (k - 1) * 1.8, p.z + (rnd() - 0.5) * 1.6, rnd() * 6.28, {}, 0.13, { tags: ['world', 'homeless'], state: { patrol: [[p.x - 3, p.z], [p.x + 3, p.z], [p.x, p.z + 1.2]] } });
+        }
         else if (p.t === 'pump') ent('interact.pump', p.x, p.z, p.yaw || 0, { fuel: 'petrol', price: 23.5 });
       }
       for (const c of b.cars) { const r = ent('vehicle.car', c.x, c.z, c.yaw, { color: CAR_COLORS[Math.floor(rnd() * 6)], model: c.model }); if (b.role === 'police') cops.push([c.x + 2, c.z - 3]); }
@@ -106,10 +138,13 @@ export function createBiomes(app) {
     // elevated highway on pillars along the north edge, when it fits on the terrain
     const hz = -plan.half - 14; if (Math.abs(hz) + 6 < 124) { ent('district.road', 0, hz, 0, { length: plan.half * 2 + 20, dashed: true }, 7); for (let x = -plan.half - 8; x <= plan.half + 8; x += 16) bld(x, hz, 0, 1.6, 7, 1.6, 'stucco2', 1); }
     // people: civilians on the sidewalks, police at the station, a few street toughs
-    const before = new Set(app.combat.actors); const civ = []; for (let i = 0; i < 6 + n * 3; i++) { const w = walk[Math.floor(rnd() * walk.length)]; ent('actor.brawler', w[0] + rnd() * 2, w[1] + rnd() * 2, rnd() * 6.28); civ.push('civilian'); }
-    cops.forEach(([x, z]) => { ent('actor.heavy', x, z, Math.PI); civ.push('police'); });
+    // people: civilians with a sidewalk route (tag + patrol state; Play turns them into Civilian brains), police at the station, a few street toughs
+    for (let i = 0; i < 6 + n * 3; i++) {
+      const w = walk[Math.floor(rnd() * walk.length)], nearby = walk.filter(q => Math.hypot(q[0] - w[0], q[1] - w[1]) <= 60);
+      ent('actor.brawler', w[0] + rnd() * 2, w[1] + rnd() * 2, rnd() * 6.28, {}, 0.13, { tags: ['world', 'civilian'], state: { patrol: nearby } });
+    }
+    cops.forEach(([x, z]) => ent('actor.heavy', x, z, Math.PI, {}, 0, { tags: ['world', 'police'], state: { patrol: [[x, z], [x + 2, z + 1]] } }));
     const far = plan.blocks.filter(b => b.ring === Math.max(...plan.blocks.map(q => q.ring)))[0] || plan.blocks[0]; enemies([[far.cx + 6, far.cz + 6], [far.cx - 8, far.cz + 4]]);
-    city.pending = { before, civ, walk };
     cars([[-plan.half + 3, 10], [plan.half - 3, -14]]); loot([[4, 4], [-6, -8]]);
   }
   function island() { cars([[6, 0], [10, 4]]); enemies([[14, -10], [20, 6], [-6, 18]]); loot([[3, 3], [5, -4]]); }
@@ -129,7 +164,7 @@ export function createBiomes(app) {
     const b = BIOMES.find(x => x[0] === kind); if (!b) return { ok: false, code: 'world.biome', msg: 'Pick one of: ' + BIOMES.map(x => x[0]).join(', '), path: 'biome' };
     // every world gets a random seed unless one is given; the same seed rebuilds the same world (kept in app.worldGen and saved with the project)
     const given = opts.seed != null && opts.seed !== '' && Number.isFinite(+opts.seed), sd = given ? Math.max(1, Math.abs(Math.floor(+opts.seed)) % 2147483646) : 1 + Math.floor(Math.random() * 2147483645);
-    seed = sd; app.worldGen = { kind, seed: sd, size: 3 }; app.setMode && app.mode === 'explore' && app.setMode('edit');
+    seed = sd; app.worldGen = { kind, seed: sd, size: opts.size || 5 }; app.setMode && app.mode === 'explore' && app.setMode('edit');
     app.newScene(kind === 'island' ? 'coast' : kind); if (kind === 'desert' && app.sandw) app.sandw.buildDesert();   // dunes are poured sand relaxed to its angle of repose
     app.name = b[1];
     if (kind !== 'blank') { core.muted = true; try { ({ city, island, desert, highlands })[kind](opts); } finally { core.muted = false; } }
