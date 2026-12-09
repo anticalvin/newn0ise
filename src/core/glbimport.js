@@ -37,6 +37,13 @@ export function createImporter(app) {
     let id = (meta.id + '-' + h.slice(0, 8)).slice(0, 41), n = 1; for (;;) { const e = I.items.get(id); if (!app.assets.has(id)) break; if (e && await hashOf(e) === h) return { id, remapped: true }; id = (meta.id.slice(0, 30) + '-' + h.slice(0, 8) + '-' + (++n)).slice(0, 41); }
     const m2 = { ...meta, id, name: meta.name }; I.add(m2, bytes); I.items.get(id).hash = h; await kvPut('asset:' + id, { meta: m2, bytes }).catch(() => {}); return { id, remapped: true, was: meta.id };
   };
+  // swap the bytes and record of one imported asset in place (same catalog id): used by a linked asset's refresh and undo. Placed entities keep their ids; the caller rebuilds them.
+  I.replace = async (id, meta, bytes) => {
+    const old = I.items.get(id); if (!old) throw err('asset.unknown', `asset "${id}" was not imported here`, 'assetId');
+    const prevUrl = app.assets.items.get(id) && app.assets.items.get(id).url; app.assets.cache.delete(id);
+    app.assets.items.set(id, { tags: [], collider: 'none', gpu: {}, ...meta, url: url(bytes), format: 'glb' }); I.items.set(id, { meta, bytes }); if (prevUrl && /^blob:/.test(prevUrl)) setTimeout(() => URL.revokeObjectURL(prevUrl), 4000);
+    await kvPut('asset:' + id, { meta, bytes }).catch(e => console.warn('could not persist asset', e.message));
+  };
   // an imported model's content hash (cached)
   I.hash = async id => { const x = I.items.get(id); return x ? hashOf(x) : null; };
   I.list = () => [...I.items.values()].map(x => x.meta);

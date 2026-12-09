@@ -114,6 +114,7 @@ export class FX {
       case 'barrel': T('sine', 130, 70, 0.3, 0.5); T('triangle', 260, 150, 0.2, 0.2); N(0.14, 1800, 500, 1.2, 0.3); break;
       case 'rock': T('sine', 70, 28, 0.3, 0.7); N(0.2, 700, 120, 0.5, 0.5); break;
       case 'step': N(0.06, 1500, 500, 0.8, 0.14, { pow: 3 }); T('sine', 110, 60, 0.06, 0.12); break;
+      case 'stepHard': N(0.045, 3200, 1400, 1.4, 0.16, { pow: 4 }); T('triangle', 240, 150, 0.035, 0.1); break;   // sole on asphalt, paving or a floor: short, bright, no body
       case 'stepSand': N(0.1, 2600, 900, 0.6, 0.12, { pow: 1.6, atk: 0.01 }); break;
       case 'jump': N(0.1, 500, 1100, 0.9, 0.12, { atk: 0.03 }); break;
       case 'land': T('sine', 100, 40, 0.14, 0.4); N(0.1, 900, 250, 0.6, 0.25); break;

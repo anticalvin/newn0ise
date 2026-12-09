@@ -63,6 +63,8 @@ import {createN0} from './studio-adapter.js';
 import {createSceneKit} from './scenekit.js';
 import {createMapSheet} from './geomap-ui.js';
 import {startLaunch3D} from './launch3d.js';
+import {createShared} from './assetlink/shared3d.js';
+import * as ASSETREG from './assetlink/registry.js';
 const N0=createN0();
 
 /* =====================================================================
@@ -190,7 +192,7 @@ const SKY={id:'sky',name:'Sky',kind:'sky',vis:true,holder:{visible:true},meta:{}
 const LIGHTO={id:'light',name:'Lighting',kind:'light',vis:true,holder:{visible:true},meta:{}},GROUNDO={id:'ground',name:'Ground',kind:'ground',vis:true,holder:{visible:true},meta:{}};
 const PSEUDO=[SKY,LIGHTO,GROUNDO];
 const objById=id=>id==='sky'?SKY:id==='light'?LIGHTO:id==='ground'?GROUNDO:S.objs.find(o=>o.id===id);
-let NW=null,FORM=null,SDFO=null,MECH=null,CAR=null,SIG=null,RAG=null,GARM=null; // the .n0world builder, created once the scene API exists
+let NW=null,FORM=null,SDFO=null,SHARED=null,MECH=null,CAR=null,SIG=null,RAG=null,GARM=null; // the .n0world builder, created once the scene API exists
 const SAFE_MODE=/[?&]safe=1/.test(location.search),WORLD_ON=!/[?&]n0world=0/.test(location.search);
 const anyLook=()=>PSEUDO.some(x=>x.look)||S.objs.some(x=>x.look);
 const claymat=new THREE.MeshStandardMaterial({color:0xd8d4cc,roughness:.92,metalness:0});
@@ -2255,6 +2257,7 @@ function refreshInspector(soft){
   if(CAR&&CAR.eligible(o))CAR.panel(inspEl,o);
   if(window.__physUI&&S.tab!=='world')window.__physUI.body(inspEl,o);
   if(FORM&&o.meta&&o.meta.form)FORM.panel(inspEl,o);
+  if(SHARED&&o.meta&&o.meta.shared)SHARED.panel(inspEl,o);
   if(SIG&&o.meta&&o.meta.sigil){const d=sec(inspEl,'Drawing',o.meta.sigil.strokes.length+' strokes');d.appendChild(btn('Keep drawing','pri',()=>setTab('draw')));d.appendChild(el('div','note','This is a drawing of real 3D strokes. Looks, effects and physics work on it like any object.'));}
   if(o.kind==='relief'){
     const m=o.meta,rb=()=>{clearTimeout(reliefT);reliefT=setTimeout(()=>rebuildRelief(o),60);};
@@ -2722,6 +2725,11 @@ function studioMeshOf(o){
     material:mat,transform:{rotation:[0,0,0]},camera:{azimuth:22,elevation:12,zoom:1}},parts:parts.length,tris:ia.length/3,mapped:!!mat.map,posed:skinned,decimated};
 }
 async function sendToStudio(o){
+  if(SHARED&&o.meta&&o.meta.shared){ // a shared asset goes with its link: id, revision and the snapshot of that revision
+    const rec=await SHARED.record(o);
+    await handoffPut(new Blob([JSON.stringify(rec.snapshot)],{type:'application/json'}),{from:'3d',name:o.name,link:ASSETREG.linkOf(rec)},'mesh3d');
+    return {asset:rec.snapshot,tris:rec.snapshot.mesh.triangleCount};
+  }
   const r=studioMeshOf(o);
   await handoffPut(new Blob([JSON.stringify(r.asset)],{type:'application/json'}),{from:'3d',name:o.name},'mesh3d');
   return r;
@@ -3010,6 +3018,7 @@ async function exportWorldFile(){
 /* ---- FORM: generated objects that keep their recipe ---- */
 FORM=createForms({THREE,S,addGroup,toast,bump,renderObjList:()=>renderObjList&&renderObjList(),setShadowFlags,applyView,DOC,SURF,MAT,uPush:()=>uPush&&uPush(),sliderRow,chipRow,btn,el,sec,selectObj,frameAll,autoPlace,deliver,matPresets:MATPRESETS,labPull});
 SDFO=createSdfObjects({F:FORM,el,btn,sec,sliderRow,chipRow,toast,selectObj,getS:()=>S,parts:createPartEditor({THREE,TransformControls,camera,canvas,overlay,tc,controls,bump,gizmoMode:()=>S.gizmo})});FORM.sdfPanel=SDFO.panel;window.__sdfo=SDFO;window.__sdfParts=SDFO.parts;
+SHARED=createShared({THREE,registerObject,el,btn,sec,sliderRow,toast,bump,selectObj,refreshInspector:(...a)=>refreshInspector(...a),objById,getS:()=>S,sendToStudio});window.__shared=SHARED;{const b=document.getElementById('eStone');if(b)b.addEventListener('click',()=>SHARED.add().catch(e=>toast('Could not make the stone panel: '+e.message,5000)));}SHARED.boot().catch(e=>console.warn('shared asset',e));
 RAG=createRagdoll({THREE,scene,walk,S,bump,toast});window.__rag=RAG;
 if(NW){NW.ragdoll=RAG;}
 if(NW){MECH=createMechanics({THREE,S,walk,camera,canvas,scene,W:NW,toast,bump,objById});NW.mech=MECH;}
@@ -3486,7 +3495,7 @@ setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
-window.__studio={rust:RUST,initRust:initRustCore,roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
+window.__studio={camera,controls,rust:RUST,initRust:initRustCore,roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
 
 /* ---------- button icons ----------
    One stroke icon set (24px grid, 1.7 stroke, round caps, currentColor) for the text buttons and chips on this page, matched by label.
