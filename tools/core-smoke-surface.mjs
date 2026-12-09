@@ -93,6 +93,10 @@ t('urban: a person can walk in the door, climb every storey on the stair and rea
  for(let f=0;f<floors;f++){
   const steps=[[st.xa,U(LD+LF+0.7)],[st.xa,U(LD+LF-1)],[st.xa,U(LD+0.5)],[st.xa+0.4,U(LD*0.5)],[st.xb,U(LD*0.5)],[st.xb,U(LD+0.6)],[st.xb,U(LD+LF-0.5)],[st.xb,U(LD+LF+0.8)]];
   for(const [lx,lz] of steps)if(!to(lx,lz,0.4,500))return 'storey '+f+': stuck going to local '+lx.toFixed(1)+','+lz.toFixed(1)+' at '+JSON.stringify([P.pos.x.toFixed(1),(P.pos.y-gy).toFixed(2),P.pos.z.toFixed(1)])+' trace '+trace.join(' | ');
+  if(f===0){// feet-on-stairs: grounding reads the stair under the foot, not the terrain far below
+   to(st.xa,U(LD+LF*0.5),0.3,300);for(let i=0;i<6;i++){a.fixedStep({},false);P.render(1,0.1);}
+   if(Math.abs(P.slopeF||0)<0.12)return 'standing on a stair flight but the foot slope is '+(P.slopeF||0).toFixed(3)+' (terrain sampled, not the stairs)';
+   to(st.xa,U(LD+LF+0.7),0.4,300);}
   const want=gy+(f+1)*fh;if(Math.abs(P.pos.y-want)>0.45)return 'storey '+f+': expected floor at '+want.toFixed(2)+' got '+P.pos.y.toFixed(2);
  }
  // 4. walk across the roof away from the hatch: roof is a real surface
