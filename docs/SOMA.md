@@ -9,6 +9,9 @@ It is a prototype that is **not wired into Core's character, camera or any scene
 - `Balance`: centre of mass, capture point, support rectangle from the feet, an ankle strategy (each stance foot places its centre of pressure inside its own sole, load split by where the total lies between the feet), and a recovery step planner with two-bone leg IK and a swing arc.
 - Measured: it stands 5 s with no drift, and it recovers from a 5 N·s torso push (about 0.07 m/s) in all 8 directions; with the controller off, every push topples it (a stiff body on free ankles is an inverted pendulum). At 10 N·s it recovers 4 of 8 directions, at 15 and 20 N·s 1 of 8, at 30 N·s none.
 
+## Assisted mode (added after review; NOT physical)
+`new Balance(rig, { assist: 0.25 })` adds a bounded outside horizontal force on pelvis and torso that pulls the capture point back toward the support, capped at 0.25 body weight (the virtual-force helper common in game ragdolls). Measured: 20 N·s recovers 8/8 directions, 40 N·s 5/8, 60 N·s 4/8, 80 N·s 3/8. It is off by default and the tests report it separately; **unassisted recovery is unchanged and still fails the gate**. Raising joint torque limits made the unassisted result worse (tried).
+
 ## Honest limits and fudges
 - **The gate "responds physically to disturbances and recovers" is NOT met.** Only very light pushes are absorbed. Recovery steps are triggered and the swing foot follows its target, but the stance leg then buckles and the step does not catch the fall. Falling is uncontrolled; there is no get-up.
 - Stabilisers that a reader should know about: every part has a rotational inertia floor (0.25 kg m^2 scaled by body size, extra inertia only) and strong angular damping, because explicit torque control of real foot and shin inertias is unstable at a useful stiffness. The solver runs at 480 Hz. These make the limbs sluggish compared with real ones.

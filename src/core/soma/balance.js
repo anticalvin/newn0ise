@@ -3,13 +3,14 @@
 import * as THREE from 'three';
 
 const SGN = -1;   // torque on the shin; the foot takes the reverse
+const toLocalV = (v, inv) => new THREE.Vector3(v.x, 0, v.z).applyQuaternion(inv);
 const UP = new THREE.Vector3(0, 1, 0), G = 9.81;
 const yawQ = y => new THREE.Quaternion().setFromAxisAngle(UP, y);
 const arc = (a, b) => new THREE.Quaternion().setFromUnitVectors(a.clone().normalize(), b.clone().normalize());
 
 export class Balance {
   constructor(rig, opt = {}) {
-    this.rig = rig; this.on = true; this.heading = rig.yaw; this.cfg = { ankleGain: 1.0, stepMargin: 0.03, stepTime: 0.2, reach: 0.65, ...opt };
+    this.rig = rig; this.on = true; this.heading = rig.yaw; this.cfg = { ankleGain: 1.0, assist: 0, stepMargin: 0.03, stepTime: 0.2, reach: 0.65, ...opt };
     this.swing = null;   // {n:'L'|'R', t, from, to}
     this.stats = { steps: 0, ankleSat: 0, fell: false, strategy: 'stand' };
     this.home = { L: null, R: null };
@@ -56,6 +57,13 @@ export class Balance {
       T['thigh' + n] = qT; T['shin' + n] = qT.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), theta));
       this.last.tgt = tgt.toArray().map(v => +v.toFixed(2)); this.last.act = r.anklePos(n).toArray().map(v => +v.toFixed(2)); this.last.hipy = +hip.y.toFixed(2);
       if (u >= 1) { this.swing = null; this.stats.strategy = 'stand'; }
+    }
+    // ---- optional bounded assist (NOT physical muscle: an outside horizontal force on the pelvis and torso, like the virtual-force helpers in game ragdolls). Off by default. It pulls the capture point
+    // back toward the middle of the support, capped at cfg.assist * body weight. Reported separately in the tests so it never passes for the unassisted result. ----
+    if (this.cfg.assist > 0) {
+      const mx = (S.x0 + S.x1) / 2, mz = (S.z0 + S.z1) / 2, e = new THREE.Vector3(loc.x - mx, 0, loc.z - mz), cv = toLocalV(c.v, S.inv);
+      const f = new THREE.Vector3(-(e.x * 9 + cv.x * 1.5), 0, -(e.z * 9 + cv.z * 1.5)).multiplyScalar(c.mass); const cap = this.cfg.assist * c.mass * G; if (f.length() > cap) f.setLength(cap);
+      const w = f.applyQuaternion(S.q); r.parts.torso.applyImpulse({ x: w.x * dt * .6, y: 0, z: w.z * dt * .6 }, true); r.parts.pelvis.applyImpulse({ x: w.x * dt * .4, y: 0, z: w.z * dt * .4 }, true);
     }
     // ---- ankle strategy: each stance foot places its centre of pressure (CoP) inside its own sole. Desired total CoP P = ankle midpoint + k1 (com - mid) + velocity term (LIPM with k1 > 1 pushes the
     // CoP past the com so the com is brought back). The load splits between the feet by where P lies between them; each foot's CoP is clamped to its sole; the torque is load * M g * (CoP offset),
