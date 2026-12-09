@@ -1,7 +1,10 @@
+import { clearPhysicalFall, renderPhysicalFall, tickPhysicalFall } from './soma/fall.js';
 // Actor: one body for the player and every fighter. Movement uses constant-acceleration toward a target velocity (not exponential lerps),
 // coyote time + jump buffering + variable jump height, lean into turns, and a data-driven combat state machine
 // (free / attack / hit / down / getup / dodge / dead). Everything runs on the fixed 60 Hz step; render() interpolates.
 import * as THREE from 'three';
+import { HANDLING } from './handling.js';
+import { CharacterMotion } from './charmotion.js';
 import { Character } from './character.js';
 import { clamp } from './util.js';
 import { TUNE } from './tune.js';
@@ -27,6 +30,7 @@ export class Actor {
     this.pos = new THREE.Vector3(o.x || 0, o.y || 0, o.z || 0); this.prev = this.pos.clone(); this.vel = new THREE.Vector3(); this.yaw = o.yaw || 0; this.prevYaw = this.yaw;
     this.onGround = true; this.wasGround = true; this.depth = 0; this.speed = 0; this.vf = 0; this.vs = 0;
     this.maxHp = o.hp || 100; this.hp = this.maxHp; this.power = o.power || 1; this.speedMul = o.speedMul || 1; this.armor = !!o.armor; this.dummy = !!o.dummy;
+    this.cm = new CharacterMotion(this, { seed: o && o.motionSeed });   // traversal and contacts: mantle, roll, jump ceiling, prop/vehicle reactions (charmotion.js)
     this.state = 'free'; this.stateT = 0; this.act = null; this.actT = 0; this.atk = null; this.atkName = null; this.atkT = 0; this.hitSet = new Set(); this.queued = null; this.queuedT = 0;
     this.lastAtk = null; this.lastEnd = -9; this.lastDodge = -9; this.comboN = 0; this.comboT = 0; this.blocking = false; this.wantBlock = false; this.blockT = 0; this.flinchT = 0; this.inv = 0; this.freeze = 0;
     this.leanF = 0; this.leanR = 0; this.landT = 0; this.coyote = 0; this.jumpBuf = 0; this.jumpHeld = false; this.combatT = 0; this.stance = 0; this.hurtT = 0; this.deadT = 0; this.downDur = 1; this.hitAnim = 'hitF';
@@ -40,10 +44,13 @@ export class Actor {
   groundAt(x, z) { const vg = this.app.voxelGround; let g = vg && vg.active ? vg.service.heightAt(x, z) : this.app.terrain.hAt(x, z); for (const d of this.decks) if (Math.abs(x - d.x) < d.hx && Math.abs(z - d.z) < d.hz && this.pos.y > d.y - 0.9) g = Math.max(g, d.y); return g; }
   footstep(side, sp) {
     const a = this.app, x = this.pos.x + Math.cos(this.yaw) * 0.12 * -side, z = this.pos.z - Math.sin(this.yaw) * 0.12 * -side;
-    if (this.depth < 0.15 && this.pos.y < 2.4 && this.pos.y > a.water.level + 0.02) a.terrain.stamp(x, z, 0.16 * this.scale, 0.9);
+    // shared surface mask: asphalt, paving, slabs and building footprints are not sand, and anything standing well above the terrain is on a built floor, stair or roof
+    const gy = a.ground.heightAt(x, z), hard = !!a.surface && !(a.geo && a.geo.active) && (this.pos.y - gy > 0.9 || !a.surface().vegetationOk(x, z, gy));
+    if (!hard && this.depth < 0.15 && this.pos.y < 2.4 && this.pos.y > a.water.level + 0.02) a.terrain.stamp(x, z, 0.16 * this.scale, 0.9);
+    if (a.sandw && !hard) a.sandw.foot(x, z, this.ryaw ?? this.yaw ?? 0, this.scale || 1, sp);
     if (a.stepFx) a.stepFx(this, x, z, sp);
-    if (a.fx && (this.isPlayer || a.player && Math.hypot(this.pos.x - a.player.pos.x, this.pos.z - a.player.pos.z) < 30)) a.fx.play(a.ground.materialAt(this.pos.x, this.pos.z) === 'sand' ? 'stepSand' : 'step', (this.isPlayer ? 0.7 : 0.5) * Math.min(1.3, 0.5 + sp * 0.12), this.isPlayer ? null : this.pos);
-    if (sp > 4.2 && this.depth < 0.2) a.fx.dustPuff(x, this.pos.y, z, 1, 0.35, [0.78, 0.66, 0.5], 0.8);
+    if (a.fx && (this.isPlayer || a.player && Math.hypot(this.pos.x - a.player.pos.x, this.pos.z - a.player.pos.z) < 30)) a.fx.play(hard ? 'stepHard' : a.ground.materialAt(this.pos.x, this.pos.z) === 'sand' ? 'stepSand' : 'step', (this.isPlayer ? 0.7 : 0.5) * Math.min(1.3, 0.5 + sp * 0.12), this.isPlayer ? null : this.pos);
+    if (!hard && sp > 4.2 && this.depth < 0.2) a.fx.dustPuff(x, this.pos.y, z, 1, 0.35, [0.78, 0.66, 0.5], 0.8);
     if (this.depth > 0.2 && sp > 1) a.water.splash(x, z, 0.35 * this.scale);
   }
   // ----- commands -----
@@ -73,6 +80,7 @@ export class Actor {
   }
   tryDodge(dx, dz) {
     if (!this.alive || !(this.state === 'free' || (this.state === 'attack' && this.atkT > this.atk.dur * 0.7) || (this.state === 'dodge' && false))) return false;
+    if (this.state === 'free' && this.intent.run && this.cm.tryRoll(Math.hypot(dx, dz) > 0.1 ? { x: dx, z: dz } : { x: Math.sin(this.yaw), z: Math.cos(this.yaw) })) { this.app.fx.play('whoosh', this.isPlayer ? 1 : 0.5); return true; }   // dodge while running = roll
     if (this.app.combat.t - this.lastDodge < 0.45) return false; this.lastDodge = this.app.combat.t;
     let l = Math.hypot(dx, dz); if (l < 0.1) { dx = -Math.sin(this.yaw); dz = -Math.cos(this.yaw); l = 1; } this.dodgeDir.set(dx / l, 0, dz / l);
     this.state = 'dodge'; this.stateT = 0; this.inv = 0.3; this.blocking = false; this.queued = null; this.yaw = Math.atan2(this.dodgeDir.x, this.dodgeDir.z); this.combatT = 3; this.app.fx.play('whoosh', 0.7); this.app.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 4, 0.7); return true;
@@ -105,14 +113,14 @@ export class Actor {
   cancelAttack() { this.atk = null; this.queued = null; this.state = 'free'; }
   startDown(dir, kb, ko) {
     dir = safeDir(dir, this.yaw); if (!fin(kb)) kb = 3;
-    this.state = ko ? 'dead' : 'down'; this.stateT = 0; this.downDur = 1.05; this.deadT = 0; this.blocking = false;
+    this.state = ko ? 'dead' : 'down'; this.stateT = 0; this.downDur = 1.05; this.recoveryPose = null; this.deadT = 0; this.blocking = false;
     this.vel.x = dir.x * kb; this.vel.z = dir.z * kb; this.vel.y = 3.2; this.onGround = false; this.yaw = Math.atan2(-dir.x, -dir.z);
     this.app.fx.play(ko ? 'ko' : 'thud', 0.9); this.app.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 7, 1.1, [0.78, 0.66, 0.5], 2.2);
     if (ko) { this.app.combat.onKO(this); this.app.slowmo(0.28, 0.45); }
   }
   checkDeath(dir) { if (this.hp <= 0 && this.alive && !this.dummy) { this.hp = 0; this.startDown(dir || { x: 0, z: 1 }, 5, true); } }
   heal(v) { this.hp = Math.min(this.maxHp, this.hp + v); }
-  respawn(x, z, yaw = 0, y) { this.hp = this.maxHp; this.state = 'free'; this.stateT = 0; this.pos.set(x, y ?? this.app.terrain.hAt(x, z), z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = this.prevYaw = yaw; this.inv = 1.2; this.act = null; this.app.phys.teleport(this); this.flash = 0; }
+  respawn(x, z, yaw = 0, y) { clearPhysicalFall(this); this.hp = this.maxHp; this.state = 'free'; this.stateT = 0; this.pos.set(x, y ?? this.app.terrain.hAt(x, z), z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = this.prevYaw = yaw; this.inv = 1.2; this.act = null; this.cm && this.cm.reset(); this.app.phys.teleport(this); this.flash = 0; }
 
   // a non-finite position, velocity or yaw (a bad physics result, a zero-length direction) is repaired instead of being carried into the render pose
   repair() { const ok = fin(this.prev.x + this.prev.y + this.prev.z); if (ok) this.pos.copy(this.prev); else this.pos.set(this.app.spawn ? this.app.spawn[0] : 0, 0, this.app.spawn ? this.app.spawn[1] : 0); this.vel.set(0, 0, 0); if (!fin(this.yaw)) this.yaw = fin(this.prevYaw) ? this.prevYaw : 0; this.character.reset(); this.app.phys.teleport && this.app.phys.teleport(this); console.warn('actor ' + this.name + ': non-finite state repaired'); }
@@ -121,6 +129,7 @@ export class Actor {
     if (!(fin(this.pos.x + this.pos.y + this.pos.z) && fin(this.vel.x + this.vel.y + this.vel.z) && fin(this.yaw))) this.repair();
     this.prev.copy(this.pos); this.prevYaw = this.yaw; const A = this.app, T = A.terrain;
     this.inv = Math.max(0, this.inv - dt); this.flinchT = Math.max(0, this.flinchT - dt); this.hurtT = Math.max(0, this.hurtT - dt); this.combatT = Math.max(0, this.combatT - dt);
+    if (this.fall) { tickPhysicalFall(this, dt); return; }
     this.queuedT -= dt; if (this.queuedT <= 0) this.queued = null;
     if (this.freeze > 0) { this.freeze -= dt; return; }
     this.stateT += dt; this.blockT += this.blocking ? dt : 0; if (this.state !== 'attack') this.comboT += dt; if (this.comboT > 1.4) this.comboN = 0;
@@ -142,6 +151,7 @@ export class Actor {
       case 'dodge': { const k = 1 - this.stateT / 0.5; const sp = TUNE.dodgeSpeed * Math.max(0, k) ** 1.2; this.vel.x = this.dodgeDir.x * sp; this.vel.z = this.dodgeDir.z * sp; if (this.stateT >= 0.5) { this.state = 'free'; if (this.queued) { const q = this.queued; this.queued = null; this.tryAttack(q); } } break; }
       case 'dead': this.deadT += dt; break;
     }
+    if (this.cm.step(dt)) { this.speed = 0; this.vf = this.vs = 0; return; }   // a mantle owns the body this step
     // ---- locomotion ----
     const it = this.intent, st = this.state, free = st === 'free', mag = Math.min(1, Math.hypot(it.mx, it.mz)), dirx = mag > 0.01 ? it.mx / Math.hypot(it.mx, it.mz) : 0, dirz = mag > 0.01 ? it.mz / Math.hypot(it.mx, it.mz) : 0;
     this.depth = clamp(level - this.pos.y, 0, 3);
@@ -165,9 +175,11 @@ export class Actor {
     if (Math.abs(nx) > 124 || Math.abs(nz) > 124) { this.vel.x = this.vel.z = 0; }
     // jump: coyote + buffer + variable height
     this.coyote = this.onGround ? TUNE.coyote : this.coyote - dt; this.jumpBuf -= dt;
-    if (this.jumpBuf > 0 && this.coyote > 0 && free && this.depth < 1.0) { this.vel.y = TUNE.jump; this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.landT = 0; A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 3, 0.5); A.fx.play('jump', this.isPlayer ? 0.7 : 0.3, this.isPlayer ? null : this.pos); }
+    if (this.jumpBuf > 0 && free && mag > 0.1 && this.depth < 0.6 && this.cm.tryMantle({ x: dirx, z: dirz })) return;   // jump into a wall in reach: mantle it if the ledge checks out
+    if (this.jumpBuf > 0 && this.coyote > 0 && free && this.depth < 1.0) { this.vel.y = this.cm.jumpSpeed(TUNE.jump); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.landT = 0; A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 3, 0.5); A.fx.play('jump', this.isPlayer ? 0.7 : 0.3, this.isPlayer ? null : this.pos); }
     if (this.onGround && this.vel.y <= 0) this.vel.y = -2; else this.vel.y -= (this.vel.y > 0 ? (this.jumpHeld ? TUNE.gUp : TUNE.gCut) : TUNE.gDown) * dt; this.vel.y = Math.max(this.vel.y, -34);
     const vyBefore = this.vel.y; A.phys.moveActor(this, dt);
+    if (this.onGround && !this.wasGround && vyBefore < -this.cm.P.roll.hardFall * HANDLING.forObject('contact.default', this.id).values.landing && mag > 0.3 && free) this.cm.tryRoll({ x: dirx, z: dirz });   // a hard landing while moving rolls out of it
     if (this.onGround && !this.wasGround && vyBefore < -3) { this.landT = clamp(-vyBefore / 14, 0.15, 1); if (vyBefore < -3.5) A.fx.play('land', Math.min(1, -vyBefore / 12) * (this.isPlayer ? 0.8 : 0.4), this.isPlayer ? null : this.pos); if (vyBefore < -6) { A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 5, 0.8); A.fx.play('thud', clamp(-vyBefore / 20, 0.2, 0.8)); if (this.isPlayer) A.rig.addTrauma(clamp(-vyBefore / 40, 0, 0.3)); } }
     this.landT *= Math.exp(-7 * dt);
     // ---- facing ----
@@ -182,13 +194,14 @@ export class Actor {
     const accF = ((this.vf - (this.lastVf || 0)) / Math.max(dt, 1e-4)); this.lastVf = this.vf;
     this.leanF += (clamp(accF / 22, -1, 1) - this.leanF) * Math.min(1, dt * 9); this.leanR += (clamp(-yawRate * spd / 32, -0.8, 0.8) - this.leanR) * Math.min(1, dt * 8);
     // stance: fighting posture while in a fight
-    const want = (this.combatT > 0 || this.blocking || st !== 'free') ? 1 : 0; this.stance += (want - this.stance) * Math.min(1, dt * 6);
+    const want = (this.combatT > 0 || this.blocking || (st !== 'free' && st !== 'mantle' && st !== 'roll')) ? 1 : 0; this.stance += (want - this.stance) * Math.min(1, dt * 6);
     if (this.dummy && this.hp < this.maxHp) { this.hp = Math.min(this.maxHp, this.hp + 14 * dt * (this.hurtT > 0 ? 0 : 1)); }
     if (this.isPlayer && this.hurtT <= 0 && this.combatT <= 0 && this.hp < this.maxHp && this.alive) this.hp = Math.min(this.maxHp, this.hp + 4 * dt);
   }
   // ----- render (variable rate) -----
   render(alpha, dt) {
     this.rpos.lerpVectors(this.prev, this.pos, alpha); let dy = wrap(this.yaw - this.prevYaw); this.ryaw = this.prevYaw + dy * alpha;
+    if (this.fall) { renderPhysicalFall(this); return; }
     // look-at: glance at the nearest other person in view (re-picked a few times a second, not every frame)
     if ((this.lookT = (this.lookT || 0) - dt) <= 0) { this.lookT = 0.25 + RND() * 0.2; let best = null, bd = 9; const tg = this.target && this.target.alive ? this.target : null;
       for (const t of tg ? [tg] : this.app.combat.actors) { if (t === this || !t.alive) continue; const dx = t.pos.x - this.pos.x, dz = t.pos.z - this.pos.z, d = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - this.yaw); if (d < bd && Math.abs(a) < 1.9) { bd = d; best = a; } }
@@ -196,14 +209,17 @@ export class Actor {
     if (this.lookA != null) this.lookA = wrap(this.lookA - wrap(this.yaw - (this.lookY ?? this.yaw))); this.lookY = this.yaw;
     // ground shape under the feet (slope along facing and across), sampled from the terrain service, eased so steps don't pop
     { const T = this.app.terrain, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); let sf = 0, sr = 0;
-      if (T && T.hAt && this.onGround) { const h = (a, b) => T.hAt(this.pos.x + a, this.pos.z + b); sf = Math.atan2(h(fx * 0.35, fz * 0.35) - h(-fx * 0.35, -fz * 0.35), 0.7); sr = Math.atan2(h(fz * 0.15, -fx * 0.15) - h(-fz * 0.15, fx * 0.15), 0.3); }
+      if (T && T.hAt && this.onGround) { const P = this.app.phys, y0 = this.pos.y + 0.55, px = this.pos.x, pz = this.pos.z;
+        // the ground the feet really meet: stairs, floors, roofs and paving from the physics world, the heightfield only where nothing solid is there (sampled ~20x/s, eased below)
+        const h = (a, b) => { const g = P && P.groundAt ? P.groundAt(px + a, pz + b, y0, 1.4) : null; return g != null ? g : T.hAt(px + a, pz + b); };
+        sf = Math.atan2(h(fx * 0.35, fz * 0.35) - h(-fx * 0.35, -fz * 0.35), 0.7); sr = Math.atan2(h(fz * 0.15, -fx * 0.15) - h(-fz * 0.15, fx * 0.15), 0.3); }
       const e = Math.min(1, dt * 10); this.slopeF = (this.slopeF || 0) + (clamp(sf, -0.6, 0.6) - (this.slopeF || 0)) * e; this.slopeR = (this.slopeR || 0) + (clamp(sr, -0.5, 0.5) - (this.slopeR || 0)) * e; }
     const c = this.character; let act = null, t = 0, hold = false;
     switch (this.state) {
       case 'attack': act = this.atk.anim; t = this.atkT; break;
       case 'hit': act = this.hitAnim; t = this.stateT; break;
       case 'down': case 'dead': act = 'down'; t = this.stateT; hold = true; break;
-      case 'getup': act = 'getup'; t = this.stateT; break;
+      case 'getup': act = this.recoveryPose || 'getup'; t = this.stateT; break;
       case 'dodge': act = 'dodge'; t = this.stateT; break;
       default: if (this.flinchT > 0) { act = 'blockHit'; t = 0.2 - this.flinchT; } else if (this.flinchT <= 0 && this.armorFlinch) act = null;
     }
@@ -211,8 +227,24 @@ export class Actor {
     if (this.poseOverride) { act = this.poseOverride.act; t = this.poseOverride.t; hold = !!this.poseOverride.hold; }
     this.root.position.copy(this.rpos); this.root.position.y -= clamp(this.depth - 0.45, 0, 0.5) * 0.12 * this.scale; this.root.rotation.y = this.ryaw;
     const adt = this.freeze > 0 ? dt * 0.03 : dt;
-    c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, aim: this.aim && this.state === 'free' });
+    c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : null });
+    this.applyMotionPose(c, dt);
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 5); c.setFlash(this.flash); }
   }
-  dispose() { this.app.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.app.phys.removeActor(this); }
+  // rig overlay for the traversal service: arms loosen after a contact and recover, rise on a mantle, the body tumbles through a roll. Rigs without these limbs skip it.
+  applyMotionPose(c, dt) {
+    const P = this.cm.pose(performance.now() / 1000); if (!c.body || !(P.loose > 0.001 || P.arms > 0.001 || P.tumble > 0.001)) return;
+    if (P.tumble > 0.001) c.body.rotation.x += P.tumble;
+    for (const arm of [c.armR, c.armL]) { if (!arm || !arm.up) continue; const l = P.loose * Math.min(1, P.loose * 2.2), up = arm.up, lo = arm.lo;
+      if (l > 0.001) { up.rotation.x += (0.12 + P.sway * 0.18 - up.rotation.x) * l; if (lo) lo.rotation.x += (0.2 + P.sway * 0.1 - lo.rotation.x) * l * 0.8; up.rotation.z += (arm === c.armR ? -0.25 : 0.25) * l; }
+      if (P.arms > 0.001) { up.rotation.x += (-2.6 - up.rotation.x) * P.arms; if (lo) lo.rotation.x += (-0.35 - lo.rotation.x) * P.arms; } }
+  }
+  clearFall() {
+    if (!this.fall) return;
+    clearPhysicalFall(this);
+    this.state = 'free';
+    this.vel.set(0, 0, 0);
+    this.app.phys.teleport(this);
+  }
+  dispose() { clearPhysicalFall(this); this.app.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.app.phys.removeActor(this); }
 }

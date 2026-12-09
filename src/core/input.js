@@ -54,14 +54,28 @@ export class Input {
     addEventListener('gamepaddisconnected', () => { this.pad.connected = false; this.pad.active = false; });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('wheel', e => { if (app.engine?.capturing()) return; e.preventDefault(); if (app.grab && app.grab.held) app.grab.adjust(e.deltaY); else { const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1) * (e.ctrlKey ? 0.009 : 0.0011); app.zoom(Math.exp(clampZ(dy)), this.cursorNdc(new app.ndcClass())); } }, { passive: false });
+    // Mouse buttons are chorded: while one is held the browser sends NO pointerdown/pointerup for the others, only pointermove with a new `buttons` mask.
+    // So armed third person reads aim (right) and fire (left) from the mask on every pointer event, which keeps hold-aim + click-fire repeatable.
+    this.mouseMask = 0;
+    this.syncMouse = e => {
+      if (e.pointerType !== 'mouse') return; const a = app, m = e.buttons | 0, was = this.mouseMask; this.mouseMask = m; if (m === was) return;
+      const armed = a.mode === 'explore' && a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && !a.geo.active && !(a.shooter && a.shooter.active) && a.session.owner() === 'play';
+      if (!armed) { if (was & 3 && a.aimv.aimHeld) a.aimv.press(false); if (a.guns) a.guns.firing = false; return; }
+      const aim = !!(m & 2), fire = !!(m & 1);
+      if (aim !== !!(was & 2)) { if (aim) a.aimv.capture(); a.aimv.press(aim); }
+      if (fire !== !!(was & 1)) { if (fire) { a.aimv.capture(); this.edge.punch = true; } a.guns.firing = fire; }
+    };
+    const releaseAll = () => { this.mouseMask = 0; if (app.aimv && app.aimv.aimHeld) app.aimv.press(false); if (app.guns) app.guns.firing = false; };
+    addEventListener('blur', releaseAll); document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas) releaseAll(); });
     canvas.addEventListener('pointerdown', e => {
       if (app.engine?.capturing()) return;
-      canvas.setPointerCapture(e.pointerId); this.pad.active = false;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ } this.pad.active = false;
       app.fx && app.fx.unlock(); this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, type: e.pointerType, shift: e.shiftKey, t: 0, moved: 0 });
-      this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.in = true; this.decide(e);
+      this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.in = true; this.decide(e); this.syncMouse(e);
     });
     canvas.addEventListener('pointermove', e => {
       if (app.engine?.capturing()) return;
+      this.syncMouse(e);
       if (app.aimv && app.aimv.steer(e)) return;   // armed third person with the mouse captured: the mouse turns the view, there is no cursor
       this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.in = true; if (app.editor) app.editor.hover(e);
       const p = this.pointers.get(e.pointerId); if (!p) return;
@@ -74,16 +88,32 @@ export class Input {
       if (p.mode === 'editor') { app.editor.pointerMove(e); return; }
       if (p.mode === 'orbit') app.orbit(dx, dy); else if (p.mode === 'pan') app.pan(dx, dy);
     });
-    const up = e => { const p = this.pointers.get(e.pointerId); this.pointers.delete(e.pointerId); if (p && p.mode === 'fire' && app.guns) app.guns.firing = false; if (p && p.mode === 'aim' && app.aimv) app.aimv.press(false); this.pinch = 0; if (p && p.mode === 'brush') this.endBrush(); if (p && p.mode === 'editor') app.editor.pointerUp(e); if (p && p.deselect && p.moved < 5 && app.editor) app.editor.select([]); if (p && p.mode === 'grab') app.grab.release(); if (this.pointers.size === 0 && e.pointerType !== 'mouse') this.ptr.in = false; };
+    const up = e => { this.syncMouse(e); const p = this.pointers.get(e.pointerId); this.pointers.delete(e.pointerId); if (p && p.mode === 'fire' && app.guns) app.guns.firing = false; if (p && p.mode === 'aim' && app.aimv) app.aimv.press(false); this.pinch = 0; if (p && p.mode === 'brush') this.endBrush(); if (p && p.mode === 'editor') app.editor.pointerUp(e); if (p && p.deselect && p.moved < 5 && app.editor) app.editor.select([]); if (p && p.mode === 'grab') app.grab.release(); if (this.pointers.size === 0 && e.pointerType !== 'mouse') this.ptr.in = false; };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    // ---- armed mouse: Aim (right) and Fire (left) come from the `buttons` bitmask, never from which pointerdown arrived ----
+    // Holding the right button and then pressing the left sends NO pointerdown (only a pointermove), and once the pointer is locked the pointerup may never reach the canvas,
+    // so a per-pointer state machine loses the shot and then leaves Aim stuck on. The bitmask is truth: every pointer or mouse event re-reads it, so aim-hold plus fire
+    // work together, repeatedly, and a missed release heals on the next event (or on blur).
+    this.mb = { l: false, r: false };
+    const armedTp = () => app.mode === 'explore' && app.guns && app.guns.cur && app.player && app.player.alive && !app.driving && !app.geo.active && !(app.shooter && app.shooter.active) && app.aimv && app.aimv.owner();
+    const syncMouse = e => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      const on = armedTp(), cv = app.renderer && app.renderer.domElement, here = !!cv && (e.target === cv || document.pointerLockElement === cv);
+      const wr = !!(on && here && (e.buttons & 2)) || !!(on && this.mb.r && (e.buttons & 2)), wl = !!(on && here && (e.buttons & 1)) || !!(on && this.mb.l && (e.buttons & 1));
+      if (wr !== this.mb.r) { this.mb.r = wr; if (wr) app.aimv.capture(); app.aimv.press(wr); }
+      if (wl !== this.mb.l) { this.mb.l = wl; app.guns.firing = wl; if (wl) { app.aimv.capture(); this.edge.punch = true; } }
+    };
+    this.releaseMouse = () => { syncMouse({ pointerType: 'mouse', buttons: 0, target: null }); };
+    for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'mousemove']) window.addEventListener(ev, syncMouse, true);
+    window.addEventListener('blur', () => this.releaseMouse()); document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) this.releaseMouse(); });
   }
   decide(e) {
     const a = this.app, p = this.pointers.get(e.pointerId);
     if (a.shooter && a.shooter.active) { p.mode = 'shooter'; return; }
     // an armed player: the right mouse button is Aim (hold = over the shoulder, double-tap = sight view)
-    if (a.mode === 'explore' && a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && !a.geo.active && e.button === 2 && e.pointerType === 'mouse' && a.session.owner() === 'play') { p.mode = 'aim'; a.aimv.capture(); a.aimv.press(true); return; }
+    if (a.mode === 'explore' && a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && !a.geo.active && e.button === 2 && e.pointerType === 'mouse' && a.session.owner() === 'play') { p.mode = 'aim'; return; }   // state: syncMouse
     // an armed player: the left mouse button fires instead of punching or grabbing (holster with X to punch and grab again)
-    if (a.mode === 'explore' && a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && !a.geo.active && e.button === 0 && e.pointerType === 'mouse' && a.session.owner() === 'play') { p.mode = 'fire'; a.aimv.capture(); a.guns.firing = true; this.edge.punch = true; return; }
+    if (a.mode === 'explore' && a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && !a.geo.active && e.button === 0 && e.pointerType === 'mouse' && a.session.owner() === 'play') { p.mode = 'fire'; return; }   // state: syncMouse
     if (this.pointers.size < 2 && a.editor) { const r = a.editor.pointerDown(e); if (r === 'empty') { p.mode = e.shiftKey ? 'pan' : 'orbit'; p.deselect = !e.shiftKey; return; } if (r) { p.mode = 'editor'; return; } }   // empty space in the editor orbits like the regular 3D page (left orbit, right or shift pan, wheel zoom); a click without a drag deselects
     if (this.pointers.size >= 2) { if (a.editor) a.editor.cancel(); for (const q of this.pointers.values()) { if (q.mode === 'brush') this.endBrush(); q.mode = 'orbit'; } return; }
     const ndc = this.cursorNdc(new a.ndcClass());
@@ -125,7 +155,7 @@ export class Input {
       mx += lsx; mz -= lsy; lx += rsx * 2.6 * dt * 60 * 0.02 * 60 / 60; ly += rsy * 1.8 * dt;
       if (combatPad) {   // A jump, X punch, Y kick, B dodge, LT block, RT grab, RB lock-on, LB use, L3 run, R3 recentre, Select edit
         run = run || cur[10]; if (edge(0)) { jump = true; this.edge.jump = true; } this.jumpHeld = this.jumpHeld || cur[0]; if (!cur[0] && !k.has(' ')) this.jumpHeld = false;
-        if (edge(2)) this.edge.punch = true; if (edge(3)) this.edge.kick = true; if (edge(1)) this.edge.dodge = true; const armedTp = a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && a.session.owner() === 'play'; if (armedTp) { a.aimv.press(!!cur[6]); a.guns.firing = !!cur[7]; if (edge(7)) this.edge.punch = true; } else { block = block || cur[6]; grabHeld = cur[7]; }   // armed: LT aims (hold shoulder, double-tap sight), RT fires
+        if (edge(2)) this.edge.punch = true; if (edge(3)) this.edge.kick = true; if (edge(1)) this.edge.dodge = true; const armedTp = a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && a.session.owner() === 'play'; if (armedTp) { if (cur[6] !== !!was[6]) a.aimv.press(!!cur[6]); if (cur[7] !== !!was[7]) a.guns.firing = !!cur[7]; if (edge(7)) this.edge.punch = true; } else { block = block || cur[6]; grabHeld = cur[7]; }   // armed: LT aims (hold shoulder, double-tap sight), RT fires
         if (edge(5)) a.combat.toggleLock(); if (edge(4)) a.interact(); if (edge(11)) a.resetCam(); if (edge(8)) a.toggleMode(); if (edge(9)) (a.ui.openMenu ? a.ui.openMenu() : a.ui.showGuide());
       } else {
         run = run || cur[6] && a.mode === 'explore' || cur[10];

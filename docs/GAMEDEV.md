@@ -68,7 +68,7 @@ await n0.exec({cmd:'project.exportPlayer'});                    // one HTML that
 - **`.n0save`** is one save slot as JSON: the scene document (so picked-up items stay picked up), the player (position, facing, health), game progress (wallet, vehicles, race), mission state, camera and a thumbnail. Slots live in IndexedDB next to their project, travel inside its `.n0project`, and export alone from the slot's menu. A `.n0save` opened without its project creates a project from the scene it carries.
 - **`.n0scene`** is the single-scene document (`Save`/`Export scene`); **`.n0world`** is a world placed onto the land. Both import through the same validator as before.
 - Where it lives: Projects category in the menu. Open file, Save (writes back to the linked file when the browser has the File System Access API, otherwise the browser store), Save as / Download (save picker, Web Share to Files on iOS, plain download elsewhere), Duplicate, Rename, Delete (confirmed), Info. Drop a file on the page, or double-click one after installing the PWA, to open it. Autosave runs on every edit, every 2.5 minutes for crash recovery, and when the page is hidden; after a crash Core offers "Restore unsaved work?".
-- Honest limits: moving physics props and fighters in mid-air are not snapshotted (they restart from the scene document); mission state is stored but not re-injected; the Export player embeds imported models and every `assets/` file a scene names, but a Poly Haven or Sketchfab model only travels if it was imported (they are packed into the GLB at import).
+- Honest limits: dynamic model props save their current transforms. Fighter ragdolls and moving platforms restart from the authored scene; mission state is stored but not re-injected; the Export player embeds imported models and every `assets/` file a scene names, but a Poly Haven or Sketchfab model only travels if it was imported (they are packed into the GLB at import).
 
 ## Modules: writing a game on the engine (`n0/engine`)
 The engine (`src/core/engine/`) has no game in it. A game, template or tool is a **Module**, registered with `engine.use(module)`; the shipped ones live in `projects/templates/` (`open-world`, `first-light`, `horde`, `arcade` (range, arena, coins), `platformer`, `topdown`, `sandbox`/builder). Signature:
@@ -86,13 +86,28 @@ export default defineModule({
   expose: 'mygame',                    // app.mygame = host (older callers)
   setup(engine, app) { return host; }, // build once; host.active (getter) says if it runs
   start(host, route, opts) {},         exec(host, cmd, core) {},
-  frame: { phase: 'pre', run(host, dt, ctx) { host.update(dt); return true; } },   // own the frame while active ('pre' = before input, 'input' = after)
+  presentation: {
+    context: 'mygame',                 // use the session input stack to select the active scene
+    phase: 'pre',
+    update(host, dt) { host.update(dt); },
+    render(host) { host.render(); },
+  },
   tick(host, dt) {},                   // always-on layer, every editor frame
 });
 ```
 Small self-owned games use `createStandalone(app, { name, build(ctx) -> { update(dt, input), hud?(), dispose? } })`: it borrows the renderer, owns a scene and camera, reads keys and a touch stick, draws a HUD line and an Exit button. `platformer.js`, `topdown.js` and `sandbox.js` are about 40 lines of game code each. Edits that should be undoable call `app.core.push({label, undo, redo})` (the one undo stack), see `sandbox.js`.
-Engine API: `engine.use / start / exec / frame / tick / capturing / components.register / world.store(name, {col:'f32'}) / world.query(...names) / session / events / assets / save() / load()`. `Store` is a dense typed-column store (swap-remove) for per-step state; authored data stays in plain-JSON `rec.components`.
+Engine API: `engine.use / start / exec / present / tick / capturing / components.register / world.store(name, {col:'f32'}) / world.query(...names) / session / events / assets / save() / load()`. `Store` is a dense typed-column store (swap-remove) for per-step state; authored data stays in plain-JSON `rec.components`.
 Test: `node tools/core-smoke.mjs modules:` and `node --test tools/engine-ecs-test.mjs`.
+
+## Generated City and Proving ground
+
+Open `core.html?start=city&seed=7` for the repeatable city used in the simulation tests. Open `core.html?start=proving` for the moving platform, stairs, accessible building, drivable car, and destructible panel.
+
+- Use `view.shoulder {hand:"left"}` for a left-handed grip and default shoulder. Press **X** or tap **Swap** when armed to move the camera to the other shoulder. Aim and equipment carry over the normal view controls.
+- `district.street-prop` provides a bin, bench, and crate. Use an explicit `components.collider` such as `{type:"dynamic",material:"plastic",ccd:false}` when placing it. The city generator does this automatically.
+- `build.platform` takes `size`, local `travel`, and the round-trip `period` in seconds. At runtime it is a kinematic platform in the live Core physics world.
+- `hud.configure` accepts scene-wide `scale`, `opacity`, and per-widget `visible`, `corner`, `scale`, and `opacity`. Optional `touch` settings override the defaults on coarse-pointer devices. Available widgets depend on which gameplay state the scene supplies.
+- For individual GLB imports, `asset.import` accepts `physics:{type:"dynamic",material:"wood",mass:12,ccd:true}`. Authored collider choices override asset defaults. The default classification only identifies a few unambiguous loose props from names and tags.
 
 ## Encounters
 Authored, saved, undoable events (a delayed delivery, a shopkeeper who remembers): see [ENCOUNTERS.md](ENCOUNTERS.md). `encounter.*` commands, one runtime, no code per encounter.
@@ -109,12 +124,16 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 
 ## Vocabulary (generated)
 <!-- GENERATED by node tools/docs-gamedev.mjs: do not edit between the markers -->
-### Commands (97)
+### Commands (113)
 | cmd | arguments and result |
 |---|---|
 | scene.new | {preset:"blank"\|"coast"\|"city"\|"desert"\|"highlands", seed?:1..99999} → replace the whole scene. blank = the empty level space: a grid floor, a sky and one sun, nothing else (build a level, then Play). coast = the COAST_001 island. |
 | terrain.stroke | {tool:"${TOOLS.join('\|')}", center:[x,z], radius:1..${LIMITS.radius}, strength:0.05..1, duration:0.05..${LIMITS.strokeSeconds}, invert?} → one brush stroke. |
+| rng.seed | {seed?:uint32} → reset every seeded random stream (combat, fx, npc, weapons...) from one seed; returns the stream states. No seed: just read them. |
 | terrain.reset | {seed?, preset?:"blank"\|"coast"} → regenerate the terrain only; scenery stays. |
+| sand.pour | {at?:[x,z] (default: in front of the player), volume?:0.01..400 m3 (4), rate?:0.05..25 m3/s (1.2), height?:0.3..12 m (2.5), radius?:0.15..3 m (0.35)} → pour loose sand. It falls, piles into a heap at its angle of repose (34 deg), slumps and avalanches. Wheels and feet rut it. Not undoable. |
+| sand.dig | {at:[x,z], volume?:0.01..50 m3, radius?:0.2..3} → scoop sand out (never below bedrock); the banks slump into the hole. |
+| sand.state | {} → loose sand volume, active tiles, passes and per-frame milliseconds of the granular sim. |
 | terrain.erode | {iterations?:1..400, talus?:0.05..3, engine?:"auto"\|"cpu"\|"gpu"} → thermal erosion: material slides off slopes steeper than talus (metres per cell). cpu = Rust/WASM kernel, gpu = WGSL compute when WebGPU is available (auto picks gpu from 200 iterations). Undoable. |
 | renderer.preview | {on?:boolean} → show or hide the Rust WebGPU view (terrain, sea, grass drawn by the Rust engine, 3 draw calls) in a corner canvas. Approximated look; needs WebGPU. Returns adapter, draw calls and GPU time. |
 | environment.set | {time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9} → any subset. water.set is the same command. |
@@ -123,8 +142,15 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | boulder.drop | {x, z, kind?:"boulder"\|"crate"\|"barrel", radius?:0.3..3, height?:1..60} → drop a physics prop (max ${LIMITS.boulders}). Crates and barrels are lighter and can be grabbed, thrown and punched. |
 | entity.physics | {id, mode:"dynamic"\|"static", mass?:0.5..5000} → make one placed model (asset or primitive) a real rigid body you can shove, punch, shoot, grab and throw, or fix it in place again. Saves with the scene. |
 | physics.models | {mode?:"dynamic"\|"static"} → do that for every placed model at once. "dynamic" is the default. |
+| hud.configure | {config:{scale?,opacity?,widgets?,touch?}} → configure First Light-style gameplay widgets and save the settings with the scene. |
+| hud.state | Read the gameplay HUD configuration. |
+| view.shoulder | {hand?:"left"\|"right", swap?:true} → set the dominant hand or switch the camera shoulder. |
 | session.set | {mode:"fps"\|"default", loadout?:["pistol","rifle","shotgun","repeater"]} → how Play starts. "fps" puts Play in first person with fighters as shootable targets and weapon pickups going to the loadout (start empty-handed with loadout []). A project declares this once; a new scene resets it. |
-| asset.import | {id, name?, data?:base64 .glb \| url?, license:"CC0"\|"own"\|..., licenseEvidence (required unless license is "own"), source?, height?:metres, collider?:"box"\|"none", use?:"weapon"\|"prop", at?} → Promise: a catalog asset from your own .glb. Persists in the browser and is embedded when you export. No licence, no import. |
+| assetlink.use | {id (the shared asset id from 3D), place?:true, at?:[x,z], entityId?} → Promise: use an asset made in 3D (the stone panel) here and place it. The asset keeps a link (id, revision) and a snapshot, so it still renders when the source is gone. |
+| assetlink.status | {assetId?} → Promise: for each shared asset (or one), state "current" \| "update" \| "pinned" \| "missing" with a message that says why. |
+| assetlink.refresh | {assetId} → Promise: take the latest revision from 3D. Placed copies keep their entity id, transform and collision. Undoable. |
+| assetlink.pin | {assetId, pin?:true} → Promise: stay on this revision (pin:false to follow updates again). Undoable. |
+| asset.import | {id, name?, data?:base64 .glb \| url?, license:"CC0"\|"own"\|..., licenseEvidence (required unless license is "own"), source?, height?:metres, collider?:"bbox"\|"mesh"\|"none", physics?:{type,material?,mass?,ccd?}, use?:"weapon"\|"prop", at?} → Promise: a catalog asset from your own .glb. Persists in the browser and is embedded when you export. No licence, no import. |
 | weapon.list | {} → every weapon.def (built-in and created). |
 | weapon.create | {id, asset, name?, from?:"pistol"\|"rifle"\|"shotgun"\|"repeater", stats?:{dmg,range,pellets,spread,rate,recoil,bloom,kick,mag,reserve,reload}} → a weapon from any catalog asset (asset.catalog), defaults copied from `from`. Undoable. |
 | weapon.set | {id, field, value} → change one field of a weapon.def (fields: ' + WFIELDS.join(', ') + '). Undoable. |
@@ -182,7 +208,7 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | store.door | {id?, open?:boolean} → open, close or toggle the store door. |
 | product.take | {id?, key?} → pick up a product (by key, or the nearest to the player). Saved with the scene. |
 | product.return | {id?, key?} → put a product back (the last one taken by default). |
-| interact.discover | {actor?:"player"\|actorId} → what that actor can do right now (Play only): [{entity, type, verb, available, reason}]. |
+| interact.discover | {actor?:"player"\|actorId} → what that actor can do right now (any scene with interactive entities, not only Level Play): [{entity, type, verb, available, reason}]. |
 | interact.perform | {entity, type:"open"\|"sit"\|"stand"\|"carry"\|"place"\|"consume", actor?} → run an affordance for the player or any fighter. Same path the Use key takes. Fails with interact.range / interact.busy and says why. |
 | interact.use | {} → what the Use button does: take the nearest product, or toggle the nearest door. |
 | mission.list | {} → the state of every mission in the running scene (Play only): status, flags, counters, objectives, seconds. |
@@ -198,7 +224,12 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | save.get | {path?} → read the game save (wallet, vehicles, phone, race.best, stats). Separate from the project; Stop never changes it. |
 | save.set | {path, value} → write the game save, e.g. phone.volume. |
 | save.reset | {} → wipe the game save for this project. |
-| biome.build | {biome:"city"\|"island"\|"desert"\|"highlands"\|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play. |
+| mechanics.get | {profile?:"drive.default"} → shared mechanics: handling profiles with versions and pins, project and object overrides, the resolved values for `profile` with the layer each came from (engine\|profile\|project\|object), and live cars (suspension travel, speed, input owner). |
+| mechanics.set | {scope:"project"\|"object", field:"braking"\|"accel"\|"grip"\|"steering"\|"topSpeed", value:number\|null, profile?:"drive.default", id?:carId (object scope)} → set (or with null clear) one override. Undoable. Reaches every route that reads the profile, no scene file is edited. |
+| mechanics.panel | {} → open or close the Mechanics & Physics workspace (F8): every shared setting with the layer it came from, edits undoable, Play tweaks temporary until applied. |
+| mechanics.pin | {profile:"drive.default", version:number\|null} → pin this project to a shared profile version (null unpins). A newer shared version then never changes this project. Undoable. |
+| biome.build | {biome:"city"\|"island"\|"desert"\|"highlands"\|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play. {size?:3\|5 (city blocks per side), seed?:int}: a random seed is chosen unless given and returned; the same seed rebuilds the same world. Saved with the project. |
+| biome.reroll | {} → rebuild the current world with a new random seed (returns it). |
 | spawn.quick | {what:"brawler"\|"heavy"\|"dummy"\|"coupe"\|"compact"\|"utility"\|"pistol"\|"rifle"\|"shotgun"\|"repeater"\|"crate"\|"barrel"\|"boulder"\|"health"\|"ammo", dist?} → place it in front of the player; live at once while playing. |
 | phone.open | {app?: messages\|map\|music\|weather\|wallet\|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only. |
 | phone.close | {} → put the phone away. |
@@ -210,7 +241,7 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | npc.insult | {} → the player insults the nearest NPC in front. They turn hostile at once. Key V. |
 | npc.state | {} → every NPC: mood, current goal, needs, what it is carrying or sitting on (Play only). |
 
-### Prefabs (46)
+### Prefabs (48)
 | prefab | palette category |
 |---|---|
 | actor.brawler | - |
@@ -218,8 +249,10 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | actor.heavy | - |
 | asset | - |
 | build.breakable | Build |
+| build.platform | Build |
 | district.building | District |
 | district.cluster | Interiors |
+| district.furniture | District |
 | district.junction | District |
 | district.neon | District |
 | district.promenade | District |

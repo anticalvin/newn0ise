@@ -8,5 +8,5 @@ export default defineModule({
   start: (host, route, opts) => host.start(opts || {}),
   exec: (host, c) => host.exec(c),
   tick: (host, dt) => host.tickTown(dt),
-  frame: { phase: 'pre', run: (host, dt) => { host.update(dt); return true; } },
+  presentation: { context: 'mma', phase: 'pre', update: (host, dt) => host.update(dt), render: host => host.render() },
 });

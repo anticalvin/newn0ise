@@ -2,6 +2,7 @@
 // acceleration, fight stance, air and landing poses; (2) action overlays (punches, kicks, hits, block, dodge roll, knockdown, get-up) authored as
 // keyframes; (3) every bone is critically damped, so motion never pops. Bone convention: character faces +z, its RIGHT side is -x.
 // Limb rotation.x: negative swings a hanging limb FORWARD. Right arm abducts with -z, left with +z. Torso +y twist turns toward the left.
+import { isLongGrip, poseWeapon } from './weaponpose.js';
 import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
 import { NaturalMotion } from './motion.js';
@@ -51,6 +52,12 @@ export const ACTIONS = {
   sit: mk(0.3, [[0, {}], [0.3, { bpos: [0, -0.4, 0.03], hips: [0, 0, 0], spine: [0.05, 0, 0], head: [-0.03, 0, 0], thR: [-1.5, 0, -0.06], thL: [-1.5, 0, 0.06], shR: [1.5, 0, 0], shL: [1.5, 0, 0], ftR: [0.05, 0, 0], ftL: [0.05, 0, 0], uaR: [-0.45, 0, -0.1], laR: [-1.25, 0, 0], uaL: [-0.45, 0, 0.1], laL: [-1.25, 0, 0] }]], { hold: true, snap: 0.07, fadeIn: 0.1 }),
   phone: mk(0.25, [[0, {}], [0.25, { uaR: [-1.15, 0, -0.28], laR: [-1.55, 0.18, 0], spine: [0.03, 0, 0], head: [0.12, 0, 0] }]], { hold: true, fadeIn: 0.15 }),   // right arm raised, holding a phone in front of the chest
   carry1: mk(0.2, [[0, {}], [0.2, { uaR: [-0.55, 0, -0.14], laR: [-1.45, 0, 0], spine: [0.02, 0, 0] }]], { hold: true, fadeIn: 0.12 }),
+  getupFront: mk(.75, [
+    [0, { body: [1.43, 0, 0], bpos: [0, -.72, 0], uaR: [-2.3, 0, -.2], uaL: [-2.3, 0, .2], laR: [-1.25, 0, 0], laL: [-1.25, 0, 0] }],
+    [.25, { body: [.72, 0, 0], bpos: [0, -.55, 0], thR: [-1.18, 0, 0], thL: [-1.18, 0, 0], shR: [1.78, 0, 0], shL: [1.78, 0, 0], uaR: [-.8, 0, -.27], uaL: [-.8, 0, .27] }],
+    [.52, { body: [.22, 0, 0], bpos: [0, -.19, 0], thR: [-.36, 0, 0], thL: [-.42, 0, 0], shR: [.56, 0, 0], shL: [.56, 0, 0] }],
+    [.75, {}],
+  ], { snap: .06, fadeIn: .045 }),
   carry2: mk(0.2, [[0, {}], [0.2, { uaR: [-0.95, 0, -0.1], laR: [-1.2, 0.35, 0], uaL: [-0.95, 0, 0.1], laL: [-1.2, -0.35, 0], spine: [-0.04, 0, 0] }]], { hold: true, fadeIn: 0.12 }),
   dodge: mk(0.5, [[0, {}], [0.07, { body: [0, 0, 0], bpos: [0, -0.3, 0.08], spine: [0.7, 0, 0], head: [0.4, 0, 0], thR: [-1.35, 0, 0], shR: [2.0, 0, 0], thL: [-1.3, 0, 0], shL: [2.0, 0, 0], uaR: [-1.2, 0, -0.3], uaL: [-1.2, 0, 0.3], laR: [-2.4, 0, 0], laL: [-2.4, 0, 0] }],
     [0.4, { body: [TAU, 0, 0], bpos: [0, -0.32, 0.1], spine: [0.7, 0, 0], head: [0.4, 0, 0], thR: [-1.35, 0, 0], shR: [2.0, 0, 0], thL: [-1.3, 0, 0], shL: [2.0, 0, 0] }], [0.5, { body: [TAU, 0, 0], bpos: [0, -0.12, 0.05] }]], { snap: 0.03, fadeIn: 0.02, fadeOut: 0.1 }),
@@ -62,6 +69,7 @@ export class Character {
   constructor(shared, o = {}) {
     const mat = (hex, r = 0.7) => patchStandard(new THREE.MeshStandardMaterial({ color: hex, roughness: r }), shared, {}, 'char');
     const jacket = mat(o.jacket ?? 0xd9d2c6, 0.8), pants = mat(o.pants ?? 0x232427, 0.85), skin = mat(o.skin ?? 0x9a6a50, 0.7), hair = mat(o.hair ?? 0x14110f, 0.9), shoe = mat(o.shoe ?? 0x0d0d0f, 0.6), trim = mat(o.trim ?? 0x3a3a3c, 0.7);
+    this.handedness = o.handedness === 'left' ? 'left' : 'right';
     this.mats = [jacket, pants, skin, hair, shoe, trim]; this.flash = 0;
     const cap = (r, l, m, sx = 1, sz = 1) => { const x = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 4, 12), m); x.castShadow = true; x.scale.set(sx, 1, sz); return x; };
     const grp = (parent, x, y, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
@@ -92,7 +100,7 @@ export class Character {
   // an imported model (rigimport.js) replaces the block figure's look: the blocks are hidden but keep animating, and the model's bones copy them every frame
   useModel(drv) {
     this.clearModel(); const imported = o => { for (let p = o; p; p = p.parent) if (p.userData && p.userData.imported) return true; return false; };
-    this.model = drv; this.root.traverse(o => { if (o.isMesh && !imported(o)) { o.userData.hiddenByModel = o.visible; o.visible = false; } });
+    this.model = drv; this.root.traverse(o => { if (o.isMesh && !imported(o) && !this.gun?.getObjectById(o.id)) { o.userData.hiddenByModel = o.visible; o.visible = false; } });
     if (drv.group.parent !== this.root) this.root.add(drv.group); this.modelFlash = drv.flash || []; drv.sync();
   }
   clearModel() { if (!this.model) return; this.model.dispose(); this.model = null; this.modelFlash = []; this.root.traverse(o => { if (o.isMesh && o.userData.hiddenByModel !== undefined) { o.visible = o.userData.hiddenByModel; delete o.userData.hiddenByModel; } }); }
@@ -101,17 +109,34 @@ export class Character {
   // hit flash: a short red tint. (It used to be a white emissive, which turned the figure into a white silhouette that vanished against the light level floor.)
   setFlash(f) { this.flash = f; f = Math.min(0.55, f); for (const m of this.mats) { m.emissive.setRGB(f * 0.8, f * 0.07, f * 0.04); } for (const x of this.modelFlash || []) x.m.emissive.copy(x.e).add(new THREE.Color(f * 0.8, f * 0.07, f * 0.04)); }
   setGun(kind) {
-    if (this.gun) { this.armR.end.remove(this.gun); this.gun = null; } if (!kind) return;
-    const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.5, metalness: 0.6 }), L = kind === 'rifle' ? 0.62 : kind === 'shotgun' ? 0.7 : 0.26;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.055, L, 0.075), m); body.position.y = -L / 2 + 0.05; g.add(body);
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.06), m); grip.position.set(0, 0.0, 0.06); grip.rotation.x = 0.25; g.add(grip);
-    g.rotation.x = 0; g.position.set(0, -0.02, 0.0); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.armR.end.add(g); this.gun = g;
+    if (this.gun && this.gunKind === kind) return;
+    if (this.gun) {
+      this.gun.removeFromParent();
+      for (const child of this.gun.children) if (child.userData.standin) child.geometry.dispose();
+      this.gunMaterial.dispose();
+      this.gun = null;
+    }
+    this.gunKind = kind;
+    this.aimW = 0;
+    if (!kind) return;
+    const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.5, metalness: 0.6 }), L = kind === 'shotgun' ? .7 : isLongGrip(kind) ? .62 : .26;
+    this.gunMaterial = m;
+    this.muzzle = new THREE.Vector3(0, -L + 0.05, 0);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.055, L, 0.075), m); body.position.y = -L / 2 + 0.05; g.add(body); body.userData.standin = true;
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.06), m); grip.position.set(0, 0.0, 0.06); grip.rotation.x = 0.25; g.add(grip); grip.userData.standin = true;
+    g.rotation.x = 0; g.position.set(0, -0.02, 0.0); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.weaponHand().end.add(g); this.gun = g;
   }
+  weaponHand() { return this.handedness === 'left' ? this.armL : this.armR; }
+  setHandedness(hand) {
+    this.handedness = hand === 'left' ? 'left' : 'right';
+    if (this.gun) this.weaponHand().end.add(this.gun);
+  }
+  muzzleWorld(out) { return this.gun.localToWorld(out.copy(this.muzzle)); }
   // Replace the primitive stand-in with a catalog model (the same asset the first-person view uses). `o` is an instantiated model, forward = +z natively; `len` is the target length in metres.
   setGunModel(o, len, flip = 1) {
-    if (!this.gun) return; for (const c of [...this.gun.children]) this.gun.remove(c);
+    if (!this.gun) return; for (const c of [...this.gun.children]) { if (c.userData.standin) c.geometry.dispose(); this.gun.remove(c); }
     const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = len / Math.max(sz.x, sz.y, sz.z, 1e-3), m = new THREE.Group();
-    o.position.sub(c); m.add(o); m.scale.setScalar(k); m.rotation.x = flip * Math.PI / 2; m.position.y = -len * 0.42; m.traverse(n => { if (n.isMesh) n.castShadow = true; }); this.gun.add(m); this.gunModel = m;
+    o.position.sub(c); m.add(o); m.scale.setScalar(k); m.rotation.x = flip * Math.PI / 2; m.position.y = -len * 0.42; m.traverse(n => { if (n.isMesh) n.castShadow = true; }); this.gun.add(m); this.muzzle.set(0, m.position.y - sz.z * k / 2, 0);
   }
   // shared hit/contact response. lx: toward the character's left(+), lz: forward(+), both in its body frame
   push(lx, lz, str, part) { if (this.motion) this.motion.kick(this.vel, BI, lx, lz, str, part); }
@@ -154,7 +179,7 @@ export class Character {
     set('ftR', gR[2] * 0.8, 0, 0); set('ftL', gL[2] * 0.8, 0, 0);
     // ---- arms: loose, like they hang. A damped spring per joint follows a small swing, so the arm lags the stride, overshoots a little and settles; the shoulder is free,
     //      the elbow folds a touch as the arm comes forward, and nothing is held. They only go rigid (the old fixed pose) while carrying a gun, aiming, blocking or in a fight stance. ----
-    const AS = this.as || (this.as = new Float32Array(12)), armAmp = amp * 0.85 * (0.4 + 0.6 * Math.abs(fw)), hold = [this.gun || s.aim || s.blocking || s.stance > 0.2 ? 1 : 0, s.aim || s.blocking || s.stance > 0.2 ? 1 : 0];
+    const AS = this.as || (this.as = new Float32Array(12)), armAmp = amp * 0.85 * (0.4 + 0.6 * Math.abs(fw)), hold = [this.handedness === 'right' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0, this.handedness === 'left' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0];
     this.rig = this.rig || [0, 0]; for (let i = 0; i < 2; i++) this.rig[i] += (hold[i] - this.rig[i]) * Math.min(1, dt * 9);
     for (let i = 0; i < 2; i++) {
       const sg = i === 0 ? 1 : -1, o = i * 6, fwdSwing = sn * sg * dirS;                         // R arm swings with the left leg
@@ -163,6 +188,12 @@ export class Character {
       for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = j === 2 ? 14 : 9, zeta = j === 2 ? 0.45 : 0.32; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
       const rw = this.rig[i], rx = -sn * Math.min(0.5, amp * 0.95 * (0.4 + 0.6 * Math.abs(fw))) * sg * dirS * 0.5 + 0.04, re = -(0.28 + 0.6 * rn) * k - 0.12;   // rigid pose: small swing, fixed elbow
       const nm = i === 0 ? 'R' : 'L';
+      if (this.gun && (this.handedness === 'right') === (i === 0)) {
+        const long = isLongGrip(this.gunKind);
+        set('ua' + nm, rx - (long ? .24 : .05), 0, sg * -.11);
+        set('la' + nm, re - (long ? .35 : .04), 0, 0);
+        continue;
+      }
       set('ua' + nm, lerp(AS[o], rx, rw), 0, lerp(AS[o + 2], sg * -0.07, rw)); set('la' + nm, lerp(AS[o + 4], re, rw), 0, 0);
     }
     // fight stance (arms up, knees soft, bouncing) blends over the walk
@@ -182,9 +213,6 @@ export class Character {
     }
     // block (smooth hold)
     this.blW += ((s.blocking ? 1 : 0) - this.blW) * Math.min(1, dt * 18);
-    // aim (arms raised along the sights) for armed play
-    this.aimW = (this.aimW || 0) + ((s.aim ? 1 : 0) - (this.aimW || 0)) * Math.min(1, dt * 14);
-    if (this.aimW > 0.001) { const w = this.aimW; for (const [b, v] of [['uaR', [-1.5, 0, -0.04]], ['laR', [-0.1, 0, 0]], ['uaL', [-1.3, 0, 0.42]], ['laL', [-0.75, 0, 0]], ['chest', [0, -0.22, 0]], ['spine', [0.02, 0, 0]]]) { const i = BI[b] * 3; for (let q = 0; q < 3; q++) L[i + q] = lerp(L[i + q], v[q], w); } }
     // ---- action overlay ----
     const A = s.act ? ACTIONS[s.act] : null; let wEnv = 0; const T = this.tgt; T.set(L);
     if (A) {
@@ -208,6 +236,7 @@ export class Character {
     }
     for (let i = 0; i < T.length; i++) if (!(Number.isFinite(cur[i]) && Number.isFinite(vel[i]))) { this.reset(); break; }   // never keep a NaN pose: it would stay NaN forever (bones, matrices, culling) and the figure would vanish
     const N = this.nodes; for (let b = 0; b < B.length; b++) { const i = b * 3; if (b === 0) this.body.rotation.set(cur[i], cur[i + 1], cur[i + 2]); else if (b === 1) this.body.position.set(cur[i + 0], 0.96 + cur[i + 1], cur[i + 2]); else N[b].rotation.set(cur[i], cur[i + 1], cur[i + 2]); }
+    poseWeapon(this, dt, s);
     void prevPh;
     if (this.model) this.model.sync();
   }

@@ -1,3 +1,5 @@
+import { MATERIALS } from './physmaterials.js';
+import { Impacts } from './impacts.js';
 // Rapier physics for Core: a heightfield collider that mirrors the sculpted terrain, a kinematic character controller,
 // dynamic boulders (balls) and static props. Rapier is the same lazy, pinned build the Studio simulation uses (src/sim.js),
 // so it is only fetched when Core opens. Until it is ready (or if it cannot load) simlite.js keeps things walkable.
@@ -5,6 +7,7 @@ import RAPIER from '@dimforge/rapier3d-compat';   // vendored: bundled by tools/
 import { W, S, N } from './terrain.js';
 import { clamp } from './util.js';
 
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const HALF = 0.5, RAD = 0.35, FOOT = HALF + RAD;      // capsule: half-segment .5 + radius .35 = 1.7 m tall, centre .85 above the feet
 const WATER_DRAG = 2.4, BUOY = 6.0;
 
@@ -16,12 +19,13 @@ export function loadRapier() {
 export class Phys {
   constructor(app) {
     this.a = app; this.ready = false; this.failed = false; this.R = null; this.world = null; this.hf = null; this.hfRev = -1; this.hfAt = 0;
-    this.static = []; this.actors = []; this.pre = []; this.post = []; this.afterStep = []; this.eq = null; this.splash = null; this.onImpact = null; this.stats = { bodies: 0 };
+    this.static = []; this.actors = []; this.pre = []; this.post = []; this.afterStep = []; this.eq = null; this.falls = new Set(); this.impacts = new Impacts(this); this.splash = null; this.onImpact = null; this.stats = { bodies: 0 };
   }
   async init() {
     try {
       const R = this.R = await loadRapier(), a = this.a;
-      this.world = new R.World({ x: 0, y: -9.81, z: 0 }); this.eq = new R.EventQueue(true);   // contact-force events feed vcrash.js (vehicle crashes)
+      this.world = new R.World({ x: 0, y: -9.81, z: 0 }); this.eq = new R.EventQueue(true);
+      this.cameraProbe = new R.Ball(.15);
       this.buildHeightfield();
       this.cc = this.world.createCharacterController(0.02);
       this.cc.setUp({ x: 0, y: 1, z: 0 }); this.cc.enableAutostep(0.38, 0.18, true); this.cc.enableSnapToGround(0.4);
@@ -42,7 +46,7 @@ export class Phys {
     for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) h[z + x * W] = T.h[z * W + x];      // Rapier wants column-major: rows run along z, columns along x
     if (this.hf) this.world.removeCollider(this.hf, false);
     this.hf = this.world.createCollider(R.ColliderDesc.heightfield(N, N, h, { x: S, y: 1, z: S }).setFriction(0.9).setRestitution(0.1));
-    this.hfRev = T.rev; this.hfAt = 0; if (this.ready) this.refreshQueries();
+    T.hb.set(T.h); this.hfRev = T.rev; this.hfAt = 0; if (this.ready) this.refreshQueries();
   }
   // called every frame: rebuilds the collider shortly after sculpting stops (a rebuild is ~66k heights, so not once per brush tick)
   syncTerrain(stroking) {
@@ -75,17 +79,29 @@ export class Phys {
   addStatic(desc) { return this.world.createCollider(desc); }
   removeStatic(c) { try { this.world.removeCollider(c, false); } catch (e) { /* already gone */ } }
   // camera boom: distance to the first fixed (non-dynamic, non-kinematic) collider along a ray, or null
+  /** Height of the fixed surface under (x,z), looking down from `fromY` for at most `drop` metres: stairs, floors, roofs, paving, terrain colliders. null when nothing is there (callers fall back to the heightfield). */
+  groundAt(x, z, fromY, drop = 1.6) { if (!this.ready) return null; const R = this.R, h = this.world.castRay(new R.Ray({ x, y: fromY, z }, { x: 0, y: -1, z: 0 }), drop, true, R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_KINEMATIC | R.QueryFilterFlags.EXCLUDE_SENSORS); return h ? fromY - h.timeOfImpact : null; }
   castBoom(o, dx, dy, dz, max) { if (!this.ready) return null; const R = this.R, h = this.world.castRay(new R.Ray({ x: o.x, y: o.y, z: o.z }, { x: dx, y: dy, z: dz }), max, true, R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_KINEMATIC); return h ? h.timeOfImpact : null; }
+  cameraClearance(origin, offset) {
+    const flags = this.R.QueryFilterFlags.EXCLUDE_DYNAMIC | this.R.QueryFilterFlags.EXCLUDE_KINEMATIC | this.R.QueryFilterFlags.EXCLUDE_SENSORS;
+    const hit = this.world.castShape(origin, IDENTITY, offset, this.cameraProbe, 0, 1, false, flags);
+    return hit ? Math.max(0, hit.time_of_impact - .025) : 1;
+  }
   // ---- dynamic props: boulder (ball), crate (cuboid), barrel (cylinder), all with explicit masses and CCD ----
   addBoulder(b) {
     const R = this.R, boul = b.kind === 'boulder' || !b.kind, body = this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(b.p.x, b.p.y, b.p.z).setRotation({ x: b.q.x, y: b.q.y, z: b.q.z, w: b.q.w })
-      .setLinearDamping(boul ? 0.05 : 0.12).setAngularDamping(boul ? 0.35 : 0.5).setCcdEnabled(true));
+      .setLinearDamping(boul ? 0.05 : 0.12).setAngularDamping(boul ? 0.35 : 0.5).setCcdEnabled(b.ccd ?? true));
     let desc; const mass = b.mass || 45 * b.r ** 3;
     if (b.kind === 'model') desc = R.ColliderDesc.cuboid(b.h[0], b.h[1], b.h[2]).setFriction(0.8).setRestitution(0.1);
     else if (b.kind === 'crate') desc = R.ColliderDesc.cuboid(b.r, b.r, b.r).setFriction(0.8).setRestitution(0.12);
     else if (b.kind === 'barrel') desc = R.ColliderDesc.cylinder(b.r * 1.05, b.r * 0.78).setFriction(0.7).setRestitution(0.18);
     else desc = R.ColliderDesc.ball(b.r * 0.92).setFriction(0.9).setRestitution(0.16);
-    desc.setMass(mass); b.col = this.world.createCollider(desc, body); b.body = body; b.mass = mass; b.wasWet = false; b.lastSp = 0;
+    const material = MATERIALS[b.material];
+    if (material) desc.setFriction(material.friction).setRestitution(material.bounce)
+      .setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(1000);
+    desc.setMass(mass);
+    b.col = this.world.createCollider(desc, body);
+    b.col.userData = { prop: b, material: b.material }; b.body = body; b.mass = mass; b.wasWet = false; b.lastSp = 0;
     if (b.cp) { b.cp.copy(b.p); b.pp.copy(b.p); b.cq.copy(b.q); b.pq.copy(b.q); }
   }
   removeBoulder(b) { if (b.body) { this.world.removeRigidBody(b.body); b.body = null; } }
@@ -93,11 +109,22 @@ export class Phys {
   // ---- actors: the player and every fighter share one kinematic capsule + the one CharacterController ----
   addActor(a, scale = 1) { a.footY = FOOT * scale; a.fscale = scale; if (!this.actors.includes(a)) this.actors.push(a); if (this.ready) this.makeActorBody(a); }
   makeActorBody(a) {
-    if (a.body) return; const R = this.R, sc = a.fscale || 1;
+    if (!this.ready || a.body) return; const R = this.R, sc = a.fscale || 1;
     a.body = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(a.pos.x, a.pos.y + FOOT * sc, a.pos.z));
-    a.col = this.world.createCollider(R.ColliderDesc.capsule(HALF * sc, RAD * sc).setFriction(0), a.body);
+    const desc = R.ColliderDesc.capsule(HALF * sc, RAD * sc).setFriction(0)
+      .setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(700);
+    a.col = this.world.createCollider(desc, a.body);
+    a.col.userData = { actor: a, material: 'fabric' };
   }
-  removeActor(a) { const i = this.actors.indexOf(a); if (i >= 0) this.actors.splice(i, 1); if (a.body && this.world) { this.world.removeRigidBody(a.body); } a.body = null; a.col = null; }
+  suspendActor(a) {
+    if (a.body && this.world) this.world.removeRigidBody(a.body);
+    a.body = a.col = null;
+  }
+  removeActor(a) {
+    const i = this.actors.indexOf(a);
+    if (i >= 0) this.actors.splice(i, 1);
+    this.suspendActor(a);
+  }
   // a.vel is a full velocity (gravity included). Updates a.pos and ground contact. Without Rapier it falls back to the sculpted ground plus decks (no solid props).
   moveActor(a, dt) {
     if (a.frozen) return;   // riding in a car: no controller movement, so the capsule never shoves the chassis
@@ -137,8 +164,9 @@ export class Phys {
     }
     // vehicles are stiff (springs, tyres): run them at 2 sub-steps per frame; everything else keeps one world step per frame
     const subs = this.subs = this.pre.length ? 2 : 1, h = dt / subs;
-    for (this.sub = 0; this.sub < subs; this.sub++) { for (const f of this.pre) f(h); this.world.timestep = h; this.world.step(this.eq); for (const f of this.afterStep) f(h); for (const f of this.post) f(h); }
+    for (this.sub = 0; this.sub < subs; this.sub++) { for (const f of this.pre) f(h); this.world.timestep = h; this.world.step(this.eq); this.impacts.collect(h); for (const f of this.afterStep) f(h); for (const f of this.post) f(h); }
     this.sub = 0;
+    this.impacts.dispatch(dt);
     for (const b of items) {
       if (!b.body) continue; if (b.pp) { b.pp.copy(b.cp); b.pq.copy(b.cq); }
       let t = b.body.translation(); const q = b.body.rotation(), v = b.body.linvel(), sp = Math.hypot(v.x, v.y, v.z);

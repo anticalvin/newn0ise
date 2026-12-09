@@ -10,7 +10,7 @@ const run=(c,a,o={})=>execFileSync(c,a,{stdio:'inherit',env,...o});
 const skipOpt=process.argv.includes('--no-opt');
 for(const [name,features,dir] of [['n0engine',[],out],['n0engine_gpu',['--features','gpu'],path.join(out,'gpu')]]){
   run('cargo',['build','--release','--locked','--target','wasm32-unknown-unknown','-p','n0-wasm',...features],{cwd:eng});
-  const keep=['voxelworker.js'].map(f=>[f,path.join(dir,f)]).filter(([,p])=>fs.existsSync(p)).map(([f,p])=>[f,fs.readFileSync(p)]);   // hand-written files that live beside the generated ones
+  const keep=['voxelworker.js','displaceworker.js'].map(f=>[f,path.join(dir,f)]).filter(([,p])=>fs.existsSync(p)).map(([f,p])=>[f,fs.readFileSync(p)]);   // hand-written files that live beside the generated ones
   fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});for(const [f,b] of keep)fs.writeFileSync(path.join(dir,f),b);
   run('wasm-bindgen',['--target','web','--no-typescript','--out-name',name,'--out-dir',dir,path.join(eng,'target/wasm32-unknown-unknown/release/n0_wasm.wasm')]);
   const wasm=path.join(dir,name+'_bg.wasm');const before=fs.statSync(wasm).size;

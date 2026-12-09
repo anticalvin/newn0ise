@@ -11,6 +11,8 @@ import { checkRules, parseRules } from './rules.js';
 import { isDataComponent, describeComponents } from './components.js';
 import { weapons as WDEF, FIELDS as WFIELDS, BUILTIN as WBUILTIN } from './weapondef.js';
 import { putAutosave, getAutosave } from './projectstore.js';
+import { DIRECTION, DIRECTION_DOC, runDirection } from './direction.js';
+import { HANDLING, FIELDS as HFIELDS, PROFILES as HPROFILES } from './handling.js';
 
 export const FORMAT = 'n0ise.core.scene', VERSION = 4;
 const KEY = 'n0ise.core.scene', OLD_KEY = 'n0ise.core.coast001';
@@ -28,6 +30,9 @@ export const COMMANDS = {
   'terrain.stroke': `{tool:"${TOOLS.join('|')}", center:[x,z], radius:1..${LIMITS.radius}, strength:0.05..1, duration:0.05..${LIMITS.strokeSeconds}, invert?} → one brush stroke.`,
   'rng.seed': '{seed?:uint32} → reset every seeded random stream (combat, fx, npc, weapons...) from one seed; returns the stream states. No seed: just read them.',
   'terrain.reset': '{seed?, preset?:"blank"|"coast"} → regenerate the terrain only; scenery stays.',
+  'sand.pour': '{at?:[x,z] (default: in front of the player), volume?:0.01..400 m3 (4), rate?:0.05..25 m3/s (1.2), height?:0.3..12 m (2.5), radius?:0.15..3 m (0.35)} → pour loose sand. It falls, piles into a heap at its angle of repose (34 deg), slumps and avalanches. Wheels and feet rut it. Not undoable.',
+  'sand.dig': '{at:[x,z], volume?:0.01..50 m3, radius?:0.2..3} → scoop sand out (never below bedrock); the banks slump into the hole.',
+  'sand.state': '{} → loose sand volume, active tiles, passes and per-frame milliseconds of the granular sim.',
   'terrain.erode': '{iterations?:1..400, talus?:0.05..3, engine?:"auto"|"cpu"|"gpu"} → thermal erosion: material slides off slopes steeper than talus (metres per cell). cpu = Rust/WASM kernel, gpu = WGSL compute when WebGPU is available (auto picks gpu from 200 iterations). Undoable.',
   'renderer.preview': '{on?:boolean} → show or hide the Rust WebGPU view (terrain, sea, grass drawn by the Rust engine, 3 draw calls) in a corner canvas. Approximated look; needs WebGPU. Returns adapter, draw calls and GPU time.',
   'environment.set': '{time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9} → any subset. water.set is the same command.',
@@ -36,8 +41,15 @@ export const COMMANDS = {
   'boulder.drop': `{x, z, kind?:"boulder"|"crate"|"barrel", radius?:0.3..3, height?:1..60} → drop a physics prop (max ${LIMITS.boulders}). Crates and barrels are lighter and can be grabbed, thrown and punched.`,
   'entity.physics': '{id, mode:"dynamic"|"static", mass?:0.5..5000} → make one placed model (asset or primitive) a real rigid body you can shove, punch, shoot, grab and throw, or fix it in place again. Saves with the scene.',
   'physics.models': '{mode?:"dynamic"|"static"} → do that for every placed model at once. "dynamic" is the default.',
+  'hud.configure': '{config:{scale?,opacity?,widgets?,touch?}} → configure First Light-style gameplay widgets and save the settings with the scene.',
+  'hud.state': 'Read the gameplay HUD configuration.',
+  'view.shoulder': '{hand?:"left"|"right", swap?:true} → set the dominant hand or switch the camera shoulder.',
   'session.set': '{mode:"fps"|"default", loadout?:["pistol","rifle","shotgun","repeater"]} → how Play starts. "fps" puts Play in first person with fighters as shootable targets and weapon pickups going to the loadout (start empty-handed with loadout []). A project declares this once; a new scene resets it.',
-  'asset.import': '{id, name?, data?:base64 .glb | url?, license:"CC0"|"own"|..., licenseEvidence (required unless license is "own"), source?, height?:metres, collider?:"box"|"none", use?:"weapon"|"prop", at?} → Promise: a catalog asset from your own .glb. Persists in the browser and is embedded when you export. No licence, no import.',
+  'assetlink.use': '{id (the shared asset id from 3D), place?:true, at?:[x,z], entityId?} → Promise: use an asset made in 3D (the stone panel) here and place it. The asset keeps a link (id, revision) and a snapshot, so it still renders when the source is gone.',
+  'assetlink.status': '{assetId?} → Promise: for each shared asset (or one), state "current" | "update" | "pinned" | "missing" with a message that says why.',
+  'assetlink.refresh': '{assetId} → Promise: take the latest revision from 3D. Placed copies keep their entity id, transform and collision. Undoable.',
+  'assetlink.pin': '{assetId, pin?:true} → Promise: stay on this revision (pin:false to follow updates again). Undoable.',
+  'asset.import': '{id, name?, data?:base64 .glb | url?, license:"CC0"|"own"|..., licenseEvidence (required unless license is "own"), source?, height?:metres, collider?:"bbox"|"mesh"|"none", physics?:{type,material?,mass?,ccd?}, use?:"weapon"|"prop", at?} → Promise: a catalog asset from your own .glb. Persists in the browser and is embedded when you export. No licence, no import.',
   'weapon.list': '{} → every weapon.def (built-in and created).',
   'weapon.create': '{id, asset, name?, from?:"pistol"|"rifle"|"shotgun"|"repeater", stats?:{dmg,range,pellets,spread,rate,recoil,bloom,kick,mag,reserve,reload}} → a weapon from any catalog asset (asset.catalog), defaults copied from `from`. Undoable.',
   'weapon.set': '{id, field, value} → change one field of a weapon.def (fields: ' + WFIELDS.join(', ') + '). Undoable.',
@@ -96,7 +108,7 @@ export const COMMANDS = {
   'store.door': '{id?, open?:boolean} → open, close or toggle the store door.',
   'product.take': '{id?, key?} → pick up a product (by key, or the nearest to the player). Saved with the scene.',
   'product.return': '{id?, key?} → put a product back (the last one taken by default).',
-  'interact.discover': '{actor?:"player"|actorId} → what that actor can do right now (Play only): [{entity, type, verb, available, reason}].',
+  'interact.discover': '{actor?:"player"|actorId} → what that actor can do right now (any scene with interactive entities, not only Level Play): [{entity, type, verb, available, reason}].',
   'interact.perform': '{entity, type:"open"|"sit"|"stand"|"carry"|"place"|"consume", actor?} → run an affordance for the player or any fighter. Same path the Use key takes. Fails with interact.range / interact.busy and says why.',
   'interact.use': '{} → what the Use button does: take the nearest product, or toggle the nearest door.',
   'mission.list': '{} → the state of every mission in the running scene (Play only): status, flags, counters, objectives, seconds.',
@@ -112,7 +124,13 @@ export const COMMANDS = {
   'save.get': '{path?} → read the game save (wallet, vehicles, phone, race.best, stats). Separate from the project; Stop never changes it.',
   'save.set': '{path, value} → write the game save, e.g. phone.volume.',
   'save.reset': '{} → wipe the game save for this project.',
-  'biome.build': '{biome:"city"|"island"|"desert"|"highlands"|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play.',
+  'mechanics.get': '{profile?:"drive.default"} → shared mechanics: handling profiles with versions and pins, project and object overrides, the resolved values for `profile` with the layer each came from (engine|profile|project|object), and live cars (suspension travel, speed, input owner).',
+  'mechanics.set': '{scope:"project"|"object", field:"braking"|"accel"|"grip"|"steering"|"topSpeed", value:number|null, profile?:"drive.default", id?:carId (object scope)} → set (or with null clear) one override. Undoable. Reaches every route that reads the profile, no scene file is edited.',
+  'mechanics.panel': '{} → open or close the Mechanics & Physics workspace (F8): every shared setting with the layer it came from, edits undoable, Play tweaks temporary until applied.',
+  'mechanics.pin': '{profile:"drive.default", version:number|null} → pin this project to a shared profile version (null unpins). A newer shared version then never changes this project. Undoable.',
+  ...DIRECTION_DOC,
+  'biome.build': '{biome:"city"|"island"|"desert"|"highlands"|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play. {size?:3|5 (city blocks per side), seed?:int}: a random seed is chosen unless given and returned; the same seed rebuilds the same world. Saved with the project.',
+  'biome.reroll': '{} → rebuild the current world with a new random seed (returns it).',
   'spawn.quick': '{what:"brawler"|"heavy"|"dummy"|"coupe"|"compact"|"utility"|"pistol"|"rifle"|"shotgun"|"repeater"|"crate"|"barrel"|"boulder"|"health"|"ammo", dist?} → place it in front of the player; live at once while playing.',
   'phone.open': '{app?: messages|map|music|weather|wallet|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only.',
   'phone.close': '{} → put the phone away.',
@@ -181,6 +199,14 @@ export class Core {
           if (!on) { rust.stopView(); return { ok: true, msg: 'Rust view off' }; }
           return rust.startView().then(ok => ok ? { ok: true, msg: 'Rust WebGPU view on', ...rust.viewInfo() } : { ok: false, msg: 'Rust view unavailable: ' + (rust.viewError || 'no WebGPU') });
         }
+        case 'sand.pour': case 'sand.dig': case 'sand.state': {
+          const sw = a.sandw; if (!sw) return { ok: false, msg: 'Sand sim not available' }; if (!sw.ready || sw.stale) sw.rebuild();
+          if (c.cmd === 'sand.state') return { ok: true, volume: +sw.sim.volume().toFixed(3), tiles: sw.activeTiles, sources: sw.sources.length, msPerFrame: sw.frames ? +(sw.ms / sw.frames).toFixed(3) : 0, msg: 'sand' };
+          let [x, z] = c.at || [c.x, c.z]; if (!Number.isFinite(+x) || !Number.isFinite(+z)) { const P = a.player, yaw = P ? (P.ryaw ?? P.yaw ?? 0) : 0; if (!P) return { ok: false, msg: 'at [x,z] required' }; x = P.pos.x + Math.sin(yaw) * 4; z = P.pos.z + Math.cos(yaw) * 4; }
+          x = +x; z = +z;
+          if (c.cmd === 'sand.dig') { const got = sw.sim.scoop(x, z, num(c.volume, 1, 0.01, 50), num(c.radius, 0.6, 0.2, 3)); return { ok: true, removed: +got.toFixed(3), msg: `dug ${got.toFixed(2)} m3` }; }
+          const r = sw.pour(x, z, { volume: c.volume, rate: c.rate, height: c.height, radius: c.radius }); return { ok: true, ...r, at: [+x.toFixed(2), +z.toFixed(2)], msg: `pouring ${r.volume} m3 over ${r.seconds.toFixed(1)} s` };
+        }
         case 'terrain.erode': {
           const it = num(c.iterations, 30, 1, 400), talus = num(c.talus, 0.35, 0.05, 3), eng = ['cpu', 'gpu', 'auto'].includes(c.engine) ? c.engine : 'auto';
           const before = a.snapshotTerrain();
@@ -202,10 +228,10 @@ export class Core {
           const [x, z] = c.center || [0, 0], R = num(c.radius, 12, 2, 60), n = num(c.count, 8, 1, 60), rnd = Math.random, made = [];
           for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
             const r = Math.sqrt(rnd()) * R, th = rnd() * 6.283, px = x + Math.cos(th) * r, pz = z + Math.sin(th) * r, h = a.terrain.hAt(px, pz);
-            if (h < a.env.p.tide + 0.6 || a.terrain.nAt(px, pz).y < 0.72 || a.palms.items.some(p => Math.hypot(p.x - px, p.z - pz) < 3.2)) continue;
+            if (h < a.env.p.tide + 0.6 || a.terrain.nAt(px, pz).y < 0.72 || (a.surface && !a.surface().vegetationOk(px, pz, h)) || a.palms.items.some(p => Math.hypot(p.x - px, p.z - pz) < 3.2)) continue;
             const it = a.palms.add(px, pz, 0.75 + rnd() * 0.55, rnd() * 6.28); if (it) { made.push(it); i++; }
           }
-          if (!made.length) return { ok: false, msg: 'No valid ground in range (palms need dry land, not too steep)' };
+          if (!made.length) return { ok: false, msg: 'No valid ground in range (palms need dry land, not too steep, and not on roads, paving or building footprints)' };
           this.push({ label: 'scatter.add palm x' + made.length, undo: () => made.forEach(p => a.palms.remove(p)), redo: () => made.forEach(p => { a.palms.items.push(p); a.palms.rebuild(); }) });
           return { ok: true, msg: made.length + ' palms' };
         }
@@ -232,7 +258,7 @@ export class Core {
           const mode = c.mode === 'static' ? 'static' : 'dynamic', n = a.dyn.setAll(mode); return { ok: true, msg: n + ' model' + (n === 1 ? '' : 's') + ' ' + (mode === 'dynamic' ? 'now physical' : 'fixed in place') };
         }
         case 'interact.discover': case 'interact.perform': {
-          const w = a.lv.rt && a.lv.rt.interact; if (!w) return { ok: false, code: 'interact.idle', msg: 'Interactions run in Play. Start Play first (level.play).' };
+          const w = a.lv.rt ? a.lv.rt.interact : a.entities && a.entities.size ? a.worldInteract() : null; if (!w) return { ok: false, code: 'interact.idle', msg: 'Nothing interactive in the scene. Place a door, chair or drink first.' };
           const who = c.actor == null || c.actor === 'player' ? a.player : a.combat.actors.find(x => x.id === c.actor); if (!who) return { ok: false, code: 'interact.actor', msg: `No actor "${c.actor}".`, path: 'actor' };
           if (c.cmd === 'interact.discover') return { ok: true, msg: '', list: w.discover(who).map(({ aff, ...d }) => d) };
           if (!c.type) return { ok: false, code: 'interact.invalid', msg: 'type is required', path: 'type' };
@@ -241,9 +267,10 @@ export class Core {
         case 'npc.greet': case 'npc.insult': case 'npc.state': {
           const rt = a.lv.rt; if (!rt) return { ok: false, code: 'npc.idle', msg: 'NPCs live in Play. Start Play first (level.play).' };
           if (c.cmd !== 'npc.state') return a.lv.speak(c.cmd === 'npc.greet' ? 'greet' : 'insult');
-          return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? s.goal.type + ' ' + s.goal.entity : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
+          return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? (Array.isArray(s.goal) ? 'patrol' : s.goal.type + ' ' + s.goal.entity) : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
         case 'look.set': return a.nightlook.set(c);
         case 'biome.build': return a.biomes.create(String(c.biome || ''), { size: c.size, seed: c.seed });
+        case 'biome.reroll': return a.biomes.reroll();
         case 'spawn.quick': return a.biomes.spawn(String(c.what || ''), c.dist);
         case 'phone.open': return a.phone.show(c.app);
         case 'phone.close': return a.phone.close();
@@ -265,8 +292,40 @@ export class Core {
           m.flags = {}; m.counts = {}; m.obj.clear(); m.fired.clear(); m.timers = []; w.start(m); return { ok: true, msg: 'Started ' + m.title };
         }
         case 'rules.check': { let rules = c.rules; if (typeof rules === 'string') { try { rules = parseRules(rules); } catch (e) { return { ok: false, code: 'rules.invalid', msg: e.message, path: 'rules' }; } } const problems = checkRules(rules); return { ok: !problems.length, msg: problems.length ? problems[0] : 'Rules are valid', problems }; }
+        case 'hud.configure': { const config = a.hud.configure(c.config); this.dirty(); return { ok: true, config }; }
+        case 'hud.state': return { ok: true, config: structuredClone(a.hud.gameplay.config) };
+        case 'view.shoulder': {
+          if (c.hand != null && c.hand !== 'left' && c.hand !== 'right') return { ok: false, code: 'view.hand', msg: 'Choose left or right.' };
+          if (c.hand) a.aimv.setHandedness(c.hand);
+          if (c.swap) a.aimv.swapShoulder();
+          return { ok: true, hand: a.player.character.handedness, shoulder: a.aimv.shoulder > 0 ? 'right' : 'left' };
+        }
         case 'session.set': { const m = c.mode === 'fps' ? 'fps' : c.mode === 'default' || c.mode == null ? null : undefined; if (m === undefined) return { ok: false, code: 'session.mode', msg: 'mode must be "fps" or "default"', path: 'mode' }; a.lv.plan = m ? { mode: m, loadout: Array.isArray(c.loadout) ? c.loadout.map(String) : [] } : null; return { ok: true, msg: m ? 'Play will start in first person' : 'Play starts as usual' }; }
+        case 'assetlink.use': return a.assetlink.use(String(c.id), { place: c.place !== false, at: c.at, id: c.entityId }).catch(e => ({ ok: false, code: e.code || 'assetlink.invalid', msg: e.message }));
+        case 'assetlink.status': return (c.assetId ? a.assetlink.status(String(c.assetId)).then(r => ({ ...r, assets: [r] })) : Promise.all(a.assetlink.linked().map(l => a.assetlink.status(l.assetId))).then(assets => ({ ok: true, assets }))).catch(e => ({ ok: false, code: 'assetlink.invalid', msg: e.message }));
+        case 'assetlink.refresh': return a.assetlink.refresh(String(c.assetId)).catch(e => ({ ok: false, code: e.code || 'assetlink.invalid', msg: e.message }));
+        case 'assetlink.pin': return a.assetlink.pin(String(c.assetId), c.pin !== false).catch(e => ({ ok: false, code: e.code || 'assetlink.invalid', msg: e.message }));
         case 'asset.import': return a.importer.import(c).catch(e => ({ ok: false, code: e.code || 'asset.invalid', msg: e.message, path: e.path }));
+        case 'mechanics.get': {
+          const ref = String(c.profile || 'drive.default'), res = HANDLING.resolve(ref), cars = [...((a.lv && a.lv.rt && a.lv.rt.cars) || []), ...(a.driving && !(a.lv && a.lv.rt && a.lv.rt.cars.includes(a.driving)) ? [a.driving] : [])];
+          return { ok: true, msg: '', fields: HFIELDS, profiles: Object.keys(HPROFILES).map(id => ({ id, versions: Object.keys(HPROFILES[id]).map(Number), pin: HANDLING.state.pins[id] || null })), project: HANDLING.state.project, objects: HANDLING.state.objects,
+            resolved: { profile: res.profile, version: res.version, values: res.values, source: res.source }, inputOwner: a.session.owner(),
+            cars: cars.map(k => ({ id: k.id || null, profile: k.profile, handling: k.hInfo ? { values: k.hInfo.values, source: k.hInfo.source } : null, speed: +(k.speed || 0).toFixed(2), suspensionTravel: (k.wp || []).map(w => +(w.s || 0).toFixed(3)), contact: (k.wp || []).map(w => !!w.c) })) };
+        }
+        case 'mechanics.set': {
+          const scope = c.scope, field = String(c.field || ''), val = c.value == null ? null : c.value, id = String(c.profile || 'drive.default'); let old;
+          if (scope !== 'project' && scope !== 'object') return { ok: false, code: 'mechanics.scope', msg: 'scope is "project" or "object"', path: 'scope' };
+          if (scope === 'object' && !c.id) return { ok: false, code: 'mechanics.id', msg: 'object scope needs the vehicle id', path: 'id' };
+          try { old = scope === 'project' ? HANDLING.setProject(id, field, val) : HANDLING.setObject(String(c.id), field, val); } catch (e) { return { ok: false, code: 'mechanics.invalid', msg: e.message, path: 'value' }; }
+          const set = v => scope === 'project' ? HANDLING.setProject(id, field, v) : HANDLING.setObject(String(c.id), field, v);
+          this.push({ label: 'mechanics.set ' + scope + ' ' + field, undo: () => set(old), redo: () => set(val) }); return { ok: true, msg: scope + ' ' + field + ' = ' + (val == null ? 'cleared' : val) };
+        }
+        case 'direction.state': case 'direction.role': case 'direction.swap': case 'direction.anchor': case 'direction.shot': case 'direction.remove': case 'direction.key': case 'direction.take': case 'direction.frame': case 'direction.handoff': case 'direction.export': case 'direction.batch': return runDirection(this, c, DIRECTION, this.a);
+        case 'mechanics.panel': { if (a.mech) a.mech.toggle(); return { ok: !!a.mech, msg: a.mech ? 'Mechanics panel toggled (F8)' : 'Panel unavailable' }; }
+        case 'mechanics.pin': {
+          const id = String(c.profile || 'drive.default'), ver = c.version == null ? null : +c.version; let old; try { old = HANDLING.pin(id, ver); } catch (e) { return { ok: false, code: 'mechanics.invalid', msg: e.message, path: 'version' }; }
+          this.push({ label: 'mechanics.pin ' + id, undo: () => HANDLING.pin(id, old), redo: () => HANDLING.pin(id, ver) }); return { ok: true, msg: id + (ver == null ? ' unpinned' : ' pinned at v' + ver) };
+        }
         case 'weapon.list': return { ok: true, msg: '', weapons: WDEF.list() };
         case 'weapon.create': { let d; try { if (!c.asset || !a.assets.has(c.asset)) throw new Error('asset "' + (c.asset || '') + '" is not in the catalog. Run {"cmd":"asset.catalog","query":"blaster"}.'); if (WDEF.get(c.id)) throw new Error('weapon "' + c.id + '" already exists; use weapon.set.'); d = WDEF.create(c); } catch (e) { return { ok: false, code: 'weapon.invalid', msg: e.message, path: 'id' }; } this.push({ label: 'weapon.create ' + d.id, undo: () => WDEF.remove(d.id), redo: () => WDEF.put(d) }); return { ok: true, msg: 'Created weapon ' + d.id, weapon: d }; }
         case 'weapon.set': { let old; try { old = WDEF.set(c.id, c.field, c.value); } catch (e) { return { ok: false, code: 'weapon.invalid', msg: e.message, path: 'field' }; } this.push({ label: 'weapon.set ' + c.id + '.' + c.field, undo: () => WDEF.set(c.id, c.field, old), redo: () => WDEF.set(c.id, c.field, c.value) }); return { ok: true, msg: c.id + '.' + c.field + ' set' }; }
@@ -290,7 +349,7 @@ export class Core {
           this.push({ label: 'actor.spawn ' + kind, undo: () => { a.combat.remove(ac); }, redo: () => { ac = a.combat.add(kind, x, z, yaw); } }); return { ok: true, msg: kind + ' spawned' };
         }
         case 'actor.clear': {
-          const list = a.combat.enemies().map(e => [e.kind, e.home[0], e.home[1], e.home[2]]); if (!list.length) return { ok: false, msg: 'No fighters' };
+          const list = a.combat.enemies().filter(e => !e.fromEntity).map(e => [e.kind, e.home[0], e.home[1], e.home[2]]); if (!list.length) return { ok: false, msg: 'No fighters' };
           a.combat.clearEnemies(); this.push({ label: 'actor.clear', undo: () => list.forEach(([k, x, z, y]) => a.combat.add(k, x, z, y)), redo: () => a.combat.clearEnemies() }); return { ok: true, msg: list.length + ' removed' };
         }
         case 'player.teleport': { a.teleport(num(c.x, 0, -120, 120), num(c.z, 0, -120, 120)); return { ok: true, msg: 'teleported' }; }
@@ -449,18 +508,19 @@ export class Core {
     const a = this.a, r = n => +n.toFixed(2);
     return { format: FORMAT, version: VERSION, name: a.name, preset: a.terrain.preset, env: { ...a.env.p }, terrain: await a.terrain.pack(), spawn: a.spawn.map(r),
       palms: a.palms.items.map(p => [r(p.x), r(p.z), r(p.s), r(p.yaw)]),
-      level: !!a.level, boulders: a.boulders.items.filter(b => b.kind !== 'model').map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
-      actors: a.combat.enemies().map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
+      level: !!a.level, hud: a.hud.gameplay.config, ...(a.worldGen ? { worldGen: a.worldGen } : {}), boulders: a.boulders.items.filter(b => b.kind !== 'model' && !b.fromEntity).map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
+      actors: a.combat.enemies().filter(e => !e.fromEntity).map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
       worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.entities.serialize(), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
       economy: a.economy ? a.economy.toJSON() : undefined, city: a.cityPlan ? { seed: a.cityPlan.seed, size: a.cityPlan.n, version: a.cityPlan.version } : undefined,
-      weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
+      ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), ...(DIRECTION.export() ? { direction: DIRECTION.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
   }
   async load(d) {
     this.checkScene(d);
-    const a = this.a; for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
+    const a = this.a; HANDLING.import(d.mechanics); DIRECTION.import(d.direction);   // scenes saved before shared mechanics have none: defaults, nothing changes for them
+    for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
     a.exitArena && a.exitArena(); const before = a.snapshot(); this.muted = true;   // a failed load puts the current scene back
     try {
-      await a.terrain.unpack(d.terrain); a.env.set(d.env || {}); a.name = d.name || (a.terrain.preset === 'blank' ? 'Blank island' : 'COAST_001');
+      await a.terrain.unpack(d.terrain); a.env.set(d.env || {}); a.worldGen = d.worldGen && Number.isFinite(+d.worldGen.seed) ? { kind: String(d.worldGen.kind || ''), seed: +d.worldGen.seed, size: (d.worldGen.size | 0) || 3 } : null; a.name = d.name || (a.terrain.preset === 'blank' ? 'Blank island' : 'COAST_001');
       a.palms.items = (d.palms || []).map(([x, z, s, yaw]) => ({ x: +x, z: +z, s: +s, yaw: +yaw })); a.palms.rebuild();
       [...a.boulders.items].forEach(b => a.boulders.remove(b)); (d.boulders || []).forEach(([x, y, z, r, seed, kind]) => a.boulders.add(+x, +y, +z, +r, seed | 0, ['crate', 'barrel'].includes(kind) ? kind : 'boulder'));
       a.combat.clearEnemies(); (d.actors || []).slice(0, LIMITS.fighters).forEach(([k, x, z, yw]) => { if (['brawler', 'heavy', 'dummy'].includes(k) && Number.isFinite(+x) && Number.isFinite(+z)) a.combat.add(k, +x, +z, +yw || 0); });
@@ -469,9 +529,11 @@ export class Core {
       this.loadProblems = a.entities.load(d.entities || []); if (this.loadProblems.length) a.ui && a.ui.toast(this.loadProblems.length + ' saved object(s) could not be restored: ' + this.loadProblems[0].msg);
       a.spawn = Array.isArray(d.spawn) ? d.spawn.map(Number) : d.player ? [+d.player[0], +d.player[1], +d.player[2]] : a.defaultSpawn();
       if (d.player) { a.player.pos.set(+d.player[0], 0, +d.player[1]); a.player.yaw = +d.player[2]; } else a.player.pos.set(a.spawn[0], 0, a.spawn[1]);
-      a.player.pos.y = a.player.groundAt(a.player.pos.x, a.player.pos.z); a.player.vel.set(0, 0, 0); a.phys && a.phys.teleport(a.player);
+      a.player.pos.y = a.player.groundAt(a.player.pos.x, a.player.pos.z);
+      a.player.prev.copy(a.player.pos); a.player.vel.set(0, 0, 0); a.phys && a.phys.teleport(a.player);
       // living-world state: wallet, owned items, and which generator made the city. An older generator version keeps its built entities untouched (they ARE the city); only the plan is not rebuilt.
       a.economy = new Economy(d.economy || {}); a.cityPlan = d.city ? (d.city.version === CITY_GEN_VERSION ? planCity({ size: d.city.size, seed: d.city.seed }) : { seed: d.city.seed, n: d.city.size, version: d.city.version, stale: true }) : null;
+      a.hud.configure(d.hud);
       a.afterTerrain(true); this.hist = []; this.ptr = 0;
     } catch (e) { try { a.restoreScene(before); } catch (e2) { /* keep the original error */ } this.muted = false; throw e; }
     finally { this.muted = false; }

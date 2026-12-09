@@ -14,8 +14,8 @@ export class Boulders {
     mesh.userData.prop = b; this.items.push(b); if (this.phys && this.phys.ready) this.phys.addBoulder(b); return b;
   }
   // a placed model that has been made physical: `mesh` is a pivot at the body centre holding the entity's object; h = half extents
-  addModel(mesh, h, mass, entityId) {
-    const b = { mesh, kind: 'model', r: Math.max(h[0], h[1], h[2]), ext: h[1], h, mass, seed: 0, entityId, p: mesh.position, v: new THREE.Vector3(), q: mesh.quaternion, sleep: 0, wasWet: false, held: false, hitCd: 0, sp: 0, pp: new THREE.Vector3(), cp: new THREE.Vector3(), pq: new THREE.Quaternion(), cq: new THREE.Quaternion(), id: 'm_' + entityId };
+  addModel(mesh, h, mass, entityId, collider = {}) {
+    const b = { mesh, kind: 'model', r: Math.max(h[0], h[1], h[2]), ext: h[1], h, mass, material: collider.material, ccd: collider.ccd, seed: 0, entityId, p: mesh.position, v: new THREE.Vector3(), q: mesh.quaternion, sleep: 0, wasWet: false, held: false, hitCd: 0, sp: 0, pp: new THREE.Vector3(), cp: new THREE.Vector3(), pq: new THREE.Quaternion(), cq: new THREE.Quaternion(), id: 'm_' + entityId };
     this.items.push(b); if (this.phys && this.phys.ready) this.phys.addBoulder(b); return b;
   }
   readd(b, x, y, z) { this.items.push(b); this.scene.add(b.mesh); b.p.set(x, y, z); b.v.set(0, 0, 0); b.sleep = 0; if (this.phys && this.phys.ready) this.phys.addBoulder(b); }

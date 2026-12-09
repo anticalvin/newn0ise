@@ -2,6 +2,7 @@
 // the three.js objects and Rapier colliders are DERIVED from records and rebuilt on load, never saved. Every mutation is validated and returns
 // structured errors {ok:false, code, msg, path}; Core.exec wraps each one in a single undo entry.
 // Prefabs register {validate(params)->params|throws, build(rec, ctx)->runtime}. A runtime is {object, colliders(), instanceCount?(), dispose?()}.
+import { assetCollider, hasMaterial } from './physmaterials.js';
 import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
 import { registerBuildKit } from './buildkit.js';
@@ -33,7 +34,7 @@ export function toWorld(obj, boxes) {
 export class Entities {
   constructor(app) {
     this.a = app; this.recs = new Map(); this.rt = new Map(); this.prefabs = new Map(); this.group = new THREE.Group(); this.group.name = 'entities'; app.scene.add(this.group);
-    this.mats = {}; this._cols = false; this.nextId = 1;
+    this.mats = {}; this._cols = false; this.rev = 0; this.nextId = 1;
     this.register('prim.box', primPrefab('box')); this.register('prim.sphere', primPrefab('sphere')); this.register('prim.cylinder', primPrefab('cylinder'));
     this.register('asset', assetPrefab); registerBuildKit(this, { toWorld, bad, vec3, hexOk, isNum }); registerLevelKit(this, { vec3, bad }); registerInteractive(this, { toWorld }); registerHome(this, { toWorld }); registerRace(this); registerNeon(this); registerDistrict(this, { toWorld, bad }); registerSdf(this, { toWorld, bad }); registerLogic(this, { bad });
   }
@@ -46,7 +47,7 @@ export class Entities {
   describePrefabs() { const o = {}; this.prefabs.forEach((d, n) => { o[n] = describePrefab(n, d); }); return o; }
   instanceCount() { let n = 0; this.rt.forEach(r => { n += r.instanceCount ? r.instanceCount() : 0; }); return n; }
   ctx() { return { app: this.a, assets: this.a.assets, shared: this.a.shared, entities: this, material: (c, r = 0.7) => this.mats[c + r] || (this.mats[c + r] = patchStandard(new THREE.MeshStandardMaterial({ color: c, roughness: r }), this.a.shared, {}, 'ent')) }; }
-  changed() { if (this._cols) return; this._cols = true; queueMicrotask(() => { this._cols = false; this.a.refreshColliders && this.a.refreshColliders(); }); }
+  changed() { this.rev++; this.a.surfaceChanged && this.a.surfaceChanged(); if (this._cols) return; this._cols = true; queueMicrotask(() => { this._cols = false; this.a.refreshColliders && this.a.refreshColliders(); }); }
   colliders() { const out = []; this.rt.forEach((r, id) => { const rec = this.recs.get(id); if (rec.visible !== false && !(rec.components.collider && rec.components.collider.type === 'dynamic')) out.push(...r.colliders()); }); return out; }
 
   // ---- validation: turns a loose spec into a canonical record or throws EntityError ----
@@ -66,12 +67,16 @@ export class Entities {
     if (scl !== undefined) T.scale = isNum(scl) ? vec3([scl, scl, scl], 'transform.scale', 0.01, 100, [1, 1, 1]) : vec3(scl, 'transform.scale', 0.01, 100, [1, 1, 1]);
     const def = this.prefabs.get(r.prefab);
     if (spec.parameters !== undefined || !base) r.parameters = def.validate({ ...(base ? base.parameters : {}), ...(spec.parameters || {}) }, this.ctx());
-    if (spec.components !== undefined) {
-      const c = spec.components; if (!c || typeof c !== 'object') bad('entity.invalid', 'components must be an object', 'components');
+    const inferred = !base && !r.parent && r.prefab === 'asset' && spec.components?.collider === undefined
+      ? assetCollider(this.a.assets.meta(r.parameters.assetId)) : null;
+    if (spec.components !== undefined || inferred) {
+      const c = inferred ? { ...spec.components, collider: inferred } : spec.components; if (!c || typeof c !== 'object') bad('entity.invalid', 'components must be an object', 'components');
       const col = c.collider; if (col !== undefined && !(col && ['static', 'none', 'dynamic'].includes(col.type))) bad('entity.invalid', 'components.collider.type must be "static", "dynamic" or "none"', 'components.collider.type');
       if (col && col.mass !== undefined && !(isNum(col.mass) && col.mass >= 0.5 && col.mass <= 5000)) bad('entity.invalid', 'components.collider.mass must be 0.5 to 5000 (kg)', 'components.collider.mass');
+      if (col?.material !== undefined && !hasMaterial(col.material)) bad('entity.invalid', 'Unknown physical material "' + col.material + '"', 'components.collider.material');
+      if (col?.ccd !== undefined && typeof col.ccd !== 'boolean') bad('entity.invalid', 'CCD must be true or false', 'components.collider.ccd');
       if (c.render !== undefined && !(c.render && typeof c.render === 'object')) bad('entity.invalid', 'components.render must be an object', 'components.render');
-      r.components = { ...r.components, ...(col ? { collider: { type: col.type, ...(col.mass !== undefined ? { mass: col.mass } : {}) } } : {}), ...(c.render ? { render: { visible: c.render.visible !== false } } : {}), ...(c.interaction ? { interaction: { type: String(c.interaction.type || 'inspect').slice(0, 24) } } : {}) };
+      r.components = { ...r.components, ...(col ? { collider: { type: col.type, ...(col.mass !== undefined ? { mass: col.mass } : {}), ...(col.material ? { material: col.material } : {}), ...(col.ccd !== undefined ? { ccd: col.ccd } : {}) } } : {}), ...(c.render ? { render: { visible: c.render.visible !== false } } : {}), ...(c.interaction ? { interaction: { type: String(c.interaction.type || 'inspect').slice(0, 24) } } : {}) };
       // data components (health, trigger, pickup, spawner): validated against their schema; null removes one
       for (const k of Object.keys(c)) if (isDataComponent(k)) { if (c[k] === null) delete r.components[k]; else if (c[k] && typeof c[k] === 'object') r.components[k] = validateComponent(k, { ...(base && base.components[k] || {}), ...c[k] }, bad); else bad('entity.invalid', `components.${k} must be an object or null`, 'components.' + k); }
     }
@@ -91,14 +96,15 @@ export class Entities {
   }
   get(id) { const r = this.recs.get(id); if (!r) bad('entity.unknown', `No entity "${id}"`, 'id'); return r; }
   set(id, patch) {
-    this.get(id); this.a.dyn && this.a.dyn.detach(id);
+    this.a.dyn?.sync(id);
     const old = this.get(id), r = this.normalize(patch, old), prev = this.rt.get(id);
     if (patch.parent !== undefined && patch.parent !== old.parent) { let p = patch.parent; while (p) { if (p === id) bad('entity.parent', 'that would make a loop', 'parent'); p = this.recs.get(p).parent; } }
+    this.a.dyn?.detach(id);
     const rebuild = patch.parameters !== undefined || patch.state !== undefined;
     this.recs.set(id, r);
     if (rebuild) {
       const kids = [...prev.object.children].filter(c => c.userData.entityId && this.recs.has(c.userData.entityId));
-      let rt; try { rt = this.buildRT(r); } catch (e) { this.recs.set(id, old); throw e; }
+      let rt; try { rt = this.buildRT(r); } catch (e) { this.recs.set(id, old); this.a.dyn?.refresh(id); throw e; }
       kids.forEach(k => rt.object.add(k)); prev.object.removeFromParent(); prev.dispose && prev.dispose(); this.rt.set(id, rt);
     } else { this.apply(r, prev.object); if (patch.parent !== undefined) this.parentObject(r).add(prev.object); }
     this.a.dyn && this.a.dyn.refresh(id); this.changed(); return r;

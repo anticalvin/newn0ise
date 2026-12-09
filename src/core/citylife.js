@@ -6,17 +6,26 @@ const RND = stream('core/citylife');
 const R = (a, b) => a + RND() * (b - a);
 
 export class Civilian {
-  constructor(app, actor, walk, opt = {}) { this.a = app; this.actor = actor; this.walk = walk; this.goal = null; this.idleT = R(0, 3); this.fleeT = 0; this.anger = 0; this.hp0 = actor.hp; this.mood = 'calm'; this.role = opt.role || 'civilian'; this.runner = RND() < 0.15; }
+  constructor(app, actor, walk, opt = {}) { this.a = app; this.actor = actor; this.walk = walk; this.goal = null; this.need = {}; this.idleT = R(0, 3); this.fleeT = 0; this.anger = 0; this.hp0 = actor.hp; this.mood = 'calm'; this.role = opt.role || 'civilian'; this.runner = RND() < 0.15; }
   get hostile() { return this.mood === 'hostile'; }
+  addressed(kind) {
+    if (kind === 'insult') { this.anger += .5; return 'Keep moving.'; }
+    return this.mood === 'calm' ? 'Hey. Good to see you.' : 'Give me some space.';
+  }
+  startle(point) {
+    this.threat = point.clone();
+    this.fleeT = Math.max(this.fleeT, 4);
+  }
   update(dt, P) {
     const a = this.actor, it = a.intent; if (!a.alive) return;
     // reactions: hurt → anger; nearby gunfire or a hit makes people scatter
     if (a.hp < this.hp0 - 0.5) { this.anger += (this.hp0 - a.hp) / 25; this.hp0 = a.hp; this.fleeT = 6; }
-    const shots = this.a.weapons && this.a.weapons.S ? this.a.weapons.S.shots : 0; if (shots !== this.shots0) { if (this.shots0 != null && P && a.pos.distanceTo(P.pos) < 30) this.fleeT = Math.max(this.fleeT, this.role === 'police' ? 0 : 5); this.shots0 = shots; }
+    const shots = this.a.guns?.arsenal.shots || 0; if (shots !== this.shots0) { if (this.shots0 != null && P && a.pos.distanceTo(P.pos) < 30) this.fleeT = Math.max(this.fleeT, this.role === 'police' ? 0 : 5); this.shots0 = shots; }
     if (this.role === 'police' && this.fleeT > 0) { this.mood = 'hostile'; this.fleeT = 0; }
     if (this.anger > 1 && this.role !== 'civilian') this.mood = 'hostile'; else if (this.anger > 1.6) this.mood = 'hostile';
     if (this.hostile) return;
-    if (this.fleeT > 0 && P) { this.fleeT -= dt; const dx = a.pos.x - P.pos.x, dz = a.pos.z - P.pos.z, d = Math.hypot(dx, dz) || 1; it.mx = dx / d; it.mz = dz / d; it.run = true; return; }
+    if (this.fleeT > 0 && P) { this.fleeT -= dt; const point = this.threat || P.pos; const dx = a.pos.x - point.x, dz = a.pos.z - point.z, d = Math.hypot(dx, dz) || 1; it.mx = dx / d; it.mz = dz / d; it.run = true; return; }
+    this.threat = null;
     // routine: walk to a sidewalk point, linger, pick another
     if (!this.goal) { if ((this.idleT -= dt) > 0) { it.mx = it.mz = 0; return; } this.goal = this.walk[(RND() * this.walk.length) | 0]; this.jog = this.runner && RND() < 0.6; }
     const dx = this.goal[0] - a.pos.x, dz = this.goal[1] - a.pos.z, d = Math.hypot(dx, dz);
@@ -32,5 +41,5 @@ export function addBirds(app, THREE, n = 36) {
   const b = Array.from({ length: n }, (_, i) => ({ f: i % 4, r: R(18, 60), a: R(0, 6.28), h: R(22, 40), s: R(0.25, 0.45) * (RND() < 0.5 ? 1 : -1), ph: R(0, 6.28) })), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), E = new THREE.Euler();
   const centres = [[0, 0], [60, -40], [-50, 50], [30, 70]]; let t = 0;
   const tick = dt => { t += dt; for (let i = 0; i < n; i++) { const o = b[i], c = centres[o.f]; o.a += o.s * dt; const fl = Math.sin(t * 9 + o.ph); P.set(c[0] + Math.cos(o.a) * o.r + Math.cos(t * 0.05 + o.f) * 20, o.h + Math.sin(t * 0.7 + o.ph) * 2, c[1] + Math.sin(o.a) * o.r); E.set(0, -o.a - (o.s > 0 ? 0 : Math.PI), fl * 0.5); Q.setFromEuler(E); S.set(1, 1, 1); M.compose(P, Q, S); mesh.setMatrixAt(i, M); } mesh.instanceMatrix.needsUpdate = true; };
-  return { mesh, tick, dispose() { app.scene.remove(mesh); geo.dispose(); } };
+  return { mesh, tick, dispose() { app.scene.remove(mesh); geo.dispose(); mesh.material.dispose(); } };
 }

@@ -34,12 +34,13 @@ export function createStandalone(app, def) {
       return { ok: true };
     },
     update(dt) {
-      if (!state) return; const { input, camera, scene, game } = state, cv = app.renderer.domElement, a = cv.clientWidth / Math.max(1, cv.clientHeight);
+      if (!state) return; const { input, camera, game } = state, cv = app.renderer.domElement, a = cv.clientWidth / Math.max(1, cv.clientHeight);
       if (a !== camera.aspect) { camera.aspect = a; camera.updateProjectionMatrix(); }
       const k = input.keys, kx = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0), ky = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0);
       const live = { ...input, x: kx || input.x, y: ky || input.y }; game.update(Math.min(dt, 0.05), live); input.jump = input.act = false; input.tap = null;
-      if (game.hud) state.tEl.textContent = game.hud(); app.renderer.render(scene, camera);
+      if (game.hud) state.tEl.textContent = game.hud();
     },
+    render() { if (state) app.renderer.render(state.scene, state.camera); },
     close(silent) {
       if (!state) return; const s = state; state = null; try { s.game && s.game.dispose && s.game.dispose(); } catch (e) { console.warn(e); }
       removeEventListener('keydown', s.kd); removeEventListener('keyup', s.ku); s.cv.removeEventListener('pointerdown', s.pd); removeEventListener('pointermove', s.pm); removeEventListener('pointerup', s.pu); removeEventListener('pointercancel', s.pu);

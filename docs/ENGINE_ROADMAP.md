@@ -1,5 +1,7 @@
 # Core engine roadmap
 
+The [Unified Simulation migration report](UNIFIED_SIMULATION.md) tracks the current runtime rollout, browser evidence, and remaining release gates.
+
 Source: CORE_ENGINE_PLAN and the master prompt. One PR per phase step. Status words are literal: **Done**, **Partial**, **Planned**.
 
 | Phase | Outcome | Status |

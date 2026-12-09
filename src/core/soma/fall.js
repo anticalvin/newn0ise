@@ -1,0 +1,123 @@
+import * as THREE from 'three';
+import { SomaRig, bodyDef } from './rig.js';
+
+// Standing actors use the controller. A hard impact temporarily trades one capsule
+// for a bounded number of articulated bodies in the same Rapier world.
+const MAX_FALLS = 4;
+const PARTS = (4 << 16) | 0xfffb;
+const forward = new THREE.Vector3(0, 0, 1);
+const pos = new THREE.Vector3(), axis = new THREE.Vector3(), inv = new THREE.Quaternion();
+const STEP = [
+  ['pelvis', c => c.body], ['torso', c => c.chest], ['head', c => c.headG],
+  ['upperArmR', c => c.armR.up], ['forearmR', c => c.armR.lo],
+  ['upperArmL', c => c.armL.up], ['forearmL', c => c.armL.lo],
+  ['thighR', c => c.legR.up], ['shinR', c => c.legR.lo], ['footR', c => c.legR.end],
+  ['thighL', c => c.legL.up], ['shinL', c => c.legL.lo], ['footL', c => c.legL.end],
+];
+
+export function startPhysicalFall(actor, direction, speed) {
+  const ph = actor.app.phys;
+  if (!ph.ready || !actor.col || actor.fall || ph.falls.size >= MAX_FALLS) return false;
+  if (!actor.isPlayer && actor.pos.distanceToSquared(actor.app.player.pos) > 42 ** 2) return false;
+  const character = actor.character;
+  const facing = actor.yaw;
+  const d = bodyDef({ height: 1.65 * actor.scale, mass: 70 * actor.scale ** 3, arms: true });
+  const rig = new SomaRig(ph.R, ph.world, d, actor.pos.toArray(), facing, { collisionGroups: PARTS, damping: 1.1, sleep: true });
+  actor.col.setEnabled(false);
+  ph.falls.add(actor);
+  for (const body of Object.values(rig.parts)) body.setLinvel({
+    x: direction.x * speed + actor.vel.x * .3,
+    y: Math.min(2, speed * .18) + Math.max(0, actor.vel.y) * .35,
+    z: direction.z * speed + actor.vel.z * .3,
+  }, true);
+
+  const headroom = .58 * d.height;
+  rig.parts.torso.applyTorqueImpulse({ x: direction.z * speed * 1.9, y: 0, z: -direction.x * speed * 1.9 }, true);
+  const targets = rig.target;
+  for (const [name, bone] of STEP) {
+    if (name === 'pelvis') continue;
+    // Match the current pose briefly while momentum carries through the torso.
+    targets[name] = bone(character).getWorldQuaternion(new THREE.Quaternion());
+  }
+  const bracing = dt => { if (actor.stateT < .16) rig.drive(dt); };
+  ph.pre.push(bracing);
+  actor.fall = { rig, bracing, headroom, facing };
+  actor.state = 'down';
+  actor.stateT = 0;
+  actor.blocking = false;
+  actor.onGround = false;
+  actor.speed = actor.vf = actor.vs = 0;
+  return true;
+}
+
+export function tickPhysicalFall(actor, dt) {
+  const { rig, headroom } = actor.fall, ph = actor.app.phys;
+  actor.stateT += dt;
+  const center = rig.parts.pelvis.translation(), v = rig.parts.pelvis.linvel();
+  const floor = ph.groundAt(center.x, center.z, center.y + .12, 3);
+  actor.pos.set(center.x, Math.max(floor ?? -80, center.y - headroom), center.z);
+  actor.vel.set(v.x, v.y, v.z);
+  const still = Math.hypot(v.x, v.y, v.z) < .75;
+  if (floor != null && center.y - floor < .7 * actor.scale && actor.stateT >= .65 && (still || actor.stateT > 2.2)) {
+    const torso = rig.q('torso');
+    const front = axis.copy(forward).applyQuaternion(torso);
+    const faceDown = front.y < -.35;
+    const head = rig.p('head').sub(rig.p('pelvis'));
+    // Face-down landings rise toward the feet after bringing the knees under the body.
+    const yaw = Math.hypot(head.x, head.z) > .1 ? Math.atan2(head.x, head.z) + (faceDown ? 0 : Math.PI) : actor.fall.facing;
+    actor.pos.y = floor + .02;
+    actor.prev.copy(actor.pos);
+    actor.yaw = actor.prevYaw = yaw;
+    actor.state = 'getup';
+    actor.stateT = 0;
+    actor.recoveryPose = faceDown ? 'getupFront' : 'getup';
+    actor.onGround = true;
+    actor.vel.set(0, 0, 0);
+    clearPhysicalFall(actor);
+    ph.teleport(actor);
+    ph.refreshQueries();
+  } else if (actor.stateT > 5 || center.y < -70) {
+    clearPhysicalFall(actor);
+    if (actor.isPlayer) actor.respawn(...actor.app.spawn);
+    else {
+      actor.pos.set(actor.prev.x, actor.groundAt(actor.prev.x, actor.prev.z), actor.prev.z);
+      actor.vel.set(0, 0, 0);
+      actor.state = 'free';
+      ph.teleport(actor);
+    }
+  }
+}
+
+export function renderPhysicalFall(actor) {
+  const { rig } = actor.fall, c = actor.character;
+  c.root.position.copy(actor.rpos);
+  c.root.rotation.set(0, actor.ryaw, 0);
+  c.root.updateMatrixWorld(true);
+  c.body.position.copy(c.root.worldToLocal(pos.copy(rig.parts.pelvis.translation())));
+  for (const [name, bone] of STEP) {
+    const object = bone(c);
+    const parent = object.parent.getWorldQuaternion(inv).invert();
+    object.quaternion.copy(parent.multiply(rig.q(name)));
+    object.updateMatrixWorld();
+  }
+  c.model?.sync();
+}
+
+export function clearPhysicalFall(actor) {
+  if (!actor.fall) return;
+  const ph = actor.app.phys, { rig, bracing } = actor.fall;
+  const index = ph.pre.indexOf(bracing);
+  if (index >= 0) ph.pre.splice(index, 1);
+  rig.dispose();
+  ph.falls.delete(actor);
+  actor.fall = null;
+  actor.col?.setEnabled(true);
+  // The last physical pose is carried into the animation spring.
+  const c = actor.character, p = c.body.position;
+  c.cur.set([c.body.rotation.x, c.body.rotation.y, c.body.rotation.z, p.x, p.y - .96, p.z]);
+  for (let i = 2; i < c.nodes.length; i++) {
+    const r = c.nodes[i].rotation;
+    c.cur.set([r.x, r.y, r.z], i * 3);
+  }
+  c.vel.fill(0);
+}

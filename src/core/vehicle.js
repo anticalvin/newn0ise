@@ -1,3 +1,4 @@
+import { distantCar } from './vehicle-detail.js';
 // Drivable car: a dynamic Rapier chassis with our own per-wheel model (ray-cast suspension, spinning wheels, a slip-based tyre force with a friction circle, load transfer,
 // an engine torque curve with an automatic gearbox, ABS-limited brakes, a handbrake that locks the rear wheels, and speed-sensitive Ackermann steering).
 // Why not Rapier's built-in vehicle controller: it has no wheel spin state and no slip curve, so it cannot understeer, oversteer, lock up or drift believably. Here every wheel
@@ -13,6 +14,7 @@ import { buildCarModel, carMesh, VEHICLES, GROUND } from './carmodel.js';
 import { createCrash } from './vcrash.js';
 import { stream } from './rng.js';
 import { Fuel } from './economy.js';
+import { HANDLING } from './handling.js';
 const RND = stream('core/vehicle');
 
 export { carMesh, VEHICLES };
@@ -29,6 +31,12 @@ export class Car {
     this.a = app; this.id = opts.id || null; this.profile = opts.profile && VEHICLES[opts.profile] ? opts.profile : (opts.def ? 'custom' : 'coupe'); const p = this.p = opts.def || VEHICLES[this.profile];
     if (!app.vcrash) createCrash(app);
     const R = app.phys.R, w = app.phys.world; this.model = opts.model || buildCarModel(this.profile, opts.color || p.color); this.mesh = this.model.root; this.mesh.userData.car = this; app.scene.add(this.mesh);
+    this.detailDistance = opts.detailDistance;
+    if (this.detailDistance && !opts.model) {
+      this.distant = distantCar(p, opts.color);
+      this.distant.object.visible = false;
+      app.scene.add(this.distant.object);
+    }
     const rotQ = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
     this.body = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y + 1.0, z).setRotation(rotQ).setCanSleep(false).setLinearDamping(0).setAngularDamping(0.25).setCcdEnabled(true));
     const cy = (p.belt + p.H) / 2 + GROUND, ch = (p.H - p.belt) / 2 + 0.05, low = p.lowY ?? -0.33, cabM = p.cabinMass ?? 0.15;
@@ -43,7 +51,7 @@ export class Car {
       this.fuel.level = opts.fuel != null ? Math.min(cap, Math.max(0, +opts.fuel)) : cap * (0.45 + 0.4 * RND()); this.fuelSave = 0; this.fuelWarn = 0; this.fuelPort = p.fuelPort ?? [-(p.W / 2 + 0.05), GROUND + 0.7, -p.L * 0.32]; }
     this.steer = 0; this.speed = 0; this.fwd = 0; this.lat = 0; this.rpm = IDLE; this.gear = 1; this.shiftT = 0; this.slip = 0; this.driven = false; this.driver = null; this.fromEntity = null; this.odometer = 0; this.headOn = false; this.braking = false; this.reversing = false; this.abs = 0; this.skid = 0;
     this.pos = new THREE.Vector3(x, y + 1, z); this.vel = new THREE.Vector3(); this.pp = this.pos.clone(); this.pq = new THREE.Quaternion(); this.cq = new THREE.Quaternion(); this.cp = this.pos.clone();
-    this.wp = this.wheelDef.map(() => ({ s: SREST, r: 0, st: 0, c: false })); this.cd = new Map(); this.input = { thr: 0, str: 0, brk: 0, hb: 0 }; this.lastV = new THREE.Vector3(); this.ai = null; this.onGround = 4; this.upDot = 1; this.dragK = 0; this.mass = p.mass;
+    this.wp = this.wheelDef.map(() => ({ s: SREST, r: 0, st: 0, c: false })); this.input = { thr: 0, str: 0, brk: 0, hb: 0 }; this.lastV = new THREE.Vector3(); this.ai = null; this.onGround = 4; this.upDot = 1; this.dragK = 0; this.mass = p.mass;
     this.hook = dt => this.pre(dt); this.hookP = dt => this.post(dt); app.phys.pre.push(this.hook); app.phys.post.push(this.hookP);
     if (app.lightpool) app.lightpool.addCar(this);
     this.wheelBase = Math.abs(Math.max(...this.wheelDef.map(d => d.pos[2])) - Math.min(...this.wheelDef.map(d => d.pos[2]))) || p.wb || 2.6; this.trackW = Math.abs(Math.max(...this.wheelDef.map(d => d.pos[0])) - Math.min(...this.wheelDef.map(d => d.pos[0]))) || p.track || 1.5;
@@ -52,14 +60,17 @@ export class Car {
   }
   get brake() { return this.input.hb > 0; } set brake(v) { this.input.hb = v ? 1 : 0; }   // old name for the handbrake
   wet() { return this.a.weather ? this.a.weather.wet : 0; }
+  // handling layers (engine / shared profile / project / object): re-resolved only when something changed (handling.js)
+  handling() { if (this.hRev !== HANDLING.rev) { const r = HANDLING.forObject(this.p.handling || 'drive.default', this.id); this.hVals = r.values; this.hInfo = r; this.hRev = HANDLING.rev; } return this.hVals; }
   pre(dt) {
+    const hv = this.handling();
     const A = this.a, W = A.phys, I = this.input, body = this.body, v = body.linvel(), q = body.rotation(), av = body.angvel(), com = body.worldCom(), p = this.p, ws = this.wheelState, wd = this.wheelDef, n = wd.length;
     Q.set(q.x, q.y, q.z, q.w); F.set(0, 0, 1).applyQuaternion(Q); L.set(1, 0, 0).applyQuaternion(Q); U.set(0, 1, 0).applyQuaternion(Q); this.upDot = U.y;
     this.fwd = v.x * F.x + v.y * F.y + v.z * F.z; this.lat = v.x * L.x + v.y * L.y + v.z * L.z; const sp = Math.hypot(v.x, v.z), spf = Math.abs(this.fwd), wet = this.wet(), hb = clamp(I.hb, 0, 1), m = this.mass, fz0 = m * G / n,
-      grip = TUNE.carGrip * p.grip * (1 - 0.3 * wet) * (A.sandy ? 0.7 : 1), kS = (m * G / n / 0.12) * (p.stiff / 22) * TUNE.carStiff, cC = 2 * 0.42 * Math.sqrt(kS * m / n) * TUNE.carDamp, cR = 2 * 0.62 * Math.sqrt(kS * m / n) * TUNE.carDamp;
+      grip = TUNE.carGrip * hv.grip * p.grip * (1 - 0.3 * wet), kS = (m * G / n / 0.12) * (p.stiff / 22) * TUNE.carStiff, cC = 2 * 0.42 * Math.sqrt(kS * m / n) * TUNE.carDamp, cR = 2 * 0.62 * Math.sqrt(kS * m / n) * TUNE.carDamp;
     body.resetForces(false); body.resetTorques(false); { const t0 = body.translation(); Tr.set(t0.x, t0.y, t0.z); }
     // ---- steering: smaller at speed, eases back to centre faster than it turns in, gentle counter-steer when the tail steps out, damage can bend it ----
-    const sMax = p.steer * TUNE.carSteer / (1 + Math.pow(spf / 17, 2) * 1.1), asst = TUNE.carAssist, counter = clamp(-this.lat / Math.max(7, spf) * 0.9 * asst * 2.4, -0.3, 0.3) * (spf > 6 ? 1 : 0) * (Math.abs(I.str) < 0.05 ? 1 : 0.35), want = clamp(I.str * sMax + counter, -p.steer, p.steer);
+    const sMax = p.steer * TUNE.carSteer * hv.steering / (1 + Math.pow(spf / 17, 2) * 1.1), asst = TUNE.carAssist, counter = clamp(-this.lat / Math.max(7, spf) * 0.9 * asst * 2.4, -0.3, 0.3) * (spf > 6 ? 1 : 0) * (Math.abs(I.str) < 0.05 ? 1 : 0.35), want = clamp(I.str * sMax + counter, -p.steer, p.steer);
     this.steer += (want - this.steer) * Math.min(1, dt * clamp(10 - spf * 0.13, 3.6, 10) * (Math.abs(want) < Math.abs(this.steer) ? 1.5 : 1));
     // ---- drivetrain ----
     let thr = clamp(I.thr, -1, 1); if (this.fuel.empty) thr = 0;   // no fuel, no propulsion: the engine dies and the car coasts
@@ -70,7 +81,7 @@ export class Car {
     const ratioF = GEARS[this.gear - 1] * FINAL, ratio = reverse ? -GEARS[0] * FINAL * 0.85 : ratioF; let wAvg = 0; for (const i of drivenIdx) wAvg += ws[i].omega; wAvg = drivenIdx.length ? wAvg / drivenIdx.length : 0;
     let rpm = Math.max(IDLE, Math.abs(wAvg) * Math.abs(ratio) * 60 / (2 * Math.PI)); if (throttle > 0.05 && this.gear === 1) rpm = Math.max(rpm, 1500 + 1800 * throttle); rpm = Math.min(rpm, REDLINE); this.rpm += (rpm - this.rpm) * Math.min(1, dt * 14); this.shiftT = Math.max(0, this.shiftT - dt);
     if (this.shiftT === 0 && !reverse && thr >= 0) { if (rpm > (thr > 0.6 ? UP : UP - 1400) && this.gear < GEARS.length) { this.gear++; this.shiftT = 0.16; } else if (rpm < DOWN && this.gear > 1) { this.gear--; this.shiftT = 0.1; } }
-    let tqWheel = 0; const tq = this.peakT * curve(this.rpm / REDLINE) * TUNE.carPower * this.engineHealth;
+    let tqWheel = 0; const tq = this.peakT * curve(this.rpm / REDLINE) * TUNE.carPower * hv.accel * this.engineHealth;
     if (reverse) tqWheel = -throttle * tq * Math.abs(ratio) * 0.8 * (1 - clamp(spf / 11, 0, 1));
     else if (throttle > 0 && !brakingInput && !this.shiftT && rpm < REDLINE - 20) tqWheel = throttle * tq * ratioF * 0.88;
     else if (!brakingInput && throttle === 0) tqWheel = -this.peakT * 0.10 * clamp(this.rpm / 3000, 0.2, 1.4) * ratioF;   // engine braking
@@ -84,7 +95,14 @@ export class Car {
       if (!s.lost) hit = W.world.castRayAndGetNormal(new R.Ray({ x: C.x, y: C.y, z: C.z }, { x: -U.x, y: -U.y, z: -U.z }), mt, true, undefined, RAY_GROUPS, undefined, body);
       let fz = 0; s.contact = !!hit && hit.timeOfImpact > 0.0001;
       if (s.contact) {
-        const ss = clamp(hit.timeOfImpact - rad, SMIN, SMAX); s.s = ss; N.set(hit.normal.x, hit.normal.y, hit.normal.z); if (N.dot(U) < 0.6) N.copy(U);
+        let toi = hit.timeOfImpact; s.sand = null;
+        // granular sand: the wheel rests on the sim's surface less its own sinkage, not on the 1 m collider
+        if (A.sandw && A.sandw.ready && W.hf && hit.collider && hit.collider.handle === W.hf.handle) {
+          const k = (toi + 0.0) * 1; const px = C.x - U.x * k, pz = C.z - U.z * k, py = C.y - U.y * k, wst = s.sandSt || (s.sandSt = {}), vx0 = v.x + av.y * (pz - com.z) - av.z * (py - com.y), vz0 = v.z + av.x * (py - com.y) - av.y * (px - com.x);
+          const r = A.sandw.wheel(wst, px, pz, vx0, vz0, Math.max(s.fz || 0, m * G / n * 0.6), s.kappa || 0, p.wwidth || 0.24, dt);
+          if (r.active) { toi += (py - r.y) / Math.max(0.5, U.y); s.sand = { mu: r.mu, drag: r.drag, nx: r.nx, ny: r.ny, nz: r.nz, px, pz, py: r.y, sink: r.sink }; }
+        }
+        const ss = clamp(toi - rad, SMIN, SMAX); s.s = ss; if (s.sand) N.set(s.sand.nx, s.sand.ny, s.sand.nz); else N.set(hit.normal.x, hit.normal.y, hit.normal.z); if (N.dot(U) < 0.6) N.copy(U);
         const cs = (s.sPrev - ss) / dt;   // compression speed
         let f = kS * (SFREE - ss) + (cs > 0 ? cC : cR) * cs; if (ss < 0.07) f += kS * 9 * (0.07 - ss); fz = Math.max(0, f); s.comp = SFREE - ss; touching++;
       } else { s.s += (SMAX - s.s) * Math.min(1, dt * 9); s.comp = Math.max(0, SFREE - s.s); N.copy(U); }
@@ -100,7 +118,7 @@ export class Car {
       // torque on this wheel from the engine (equal split across the axle, small limited-slip bias toward the slower wheel)
       if (d.driven && !s.lost && drivenIdx.length) { const share = driveSplit[front ? 0 : 1], axle = drivenIdx.filter(j => wd[j].front === front), pair = axle.length === 2 ? axle[0] === i ? axle[1] : axle[0] : -1, bias = pair >= 0 ? clamp((ws[pair].omega - s.omega) / (Math.abs(wAvg) + 3), -1, 1) * 0.35 : 0; drvT = tqWheel * (p.drive === 'awd' ? share : 1) / (p.drive === 'awd' ? 2 : axle.length) * (1 + bias) * clamp(this.trim, 0, 1) * (1 - TUNE.carTc * clamp((Math.abs(s.kappa) - 0.2) / 0.25, 0, 1) * (hb > 0.05 && !front ? 0 : 1)); }
       let tb = 0; const lock = !front && hb > 0.05; const bias = front ? 0.6 : 0.4;
-      if (brkPedal > 0) tb += brkPedal * bias * 2 * m * G * 1.25 / 2 * rad * 0.5 * TUNE.carBrake;
+      if (brkPedal > 0) tb += brkPedal * bias * 2 * m * G * 1.25 / 2 * rad * 0.5 * TUNE.carBrake * hv.braking;
       if (!s.contact) {
         // airborne or lost wheel: spins freely with drive/brake torque, no ground force
         let net = drvT; const sg = Math.sign(s.omega); if (tb > 0 && Math.abs(s.omega) > 0.01) net -= sg * tb * 0.3; if (lock) { s.omega *= Math.max(0, 1 - 12 * dt); } else s.omega += net / IW * dt; s.omega *= 1 - 0.1 * dt; o.r += s.omega * dt; s.kappa = s.alpha = 0; continue;
@@ -108,7 +126,8 @@ export class Car {
       // contact patch kinematics
       P.copy(C).addScaledVector(U, -(s.s + rad)); R3.set(P.x - com.x, P.y - com.y, P.z - com.z); Vp.set(v.x + av.y * R3.z - av.z * R3.y, v.y + av.z * R3.x - av.x * R3.z, v.z + av.x * R3.y - av.y * R3.x);
       Fo.set(Math.sin(st), 0, Math.cos(st)).applyQuaternion(Q); Fo.addScaledVector(N, -Fo.dot(N)).normalize(); Lw.crossVectors(N, Fo).normalize(); Fw.copy(Fo);
-      const vx = Vp.dot(Fw), vy = Vp.dot(Lw), mu = clamp(grip * s.grip * (1 - 0.1 * (fz / fz0 - 1)) * (front ? 1 : TUNE.carRear), 0.25, 2.2) * (1 - 0.5 * s.flat), fmax = mu * Math.max(fz, 0);
+      // handling.braking also scales the tyre's braking grip: brake torque alone is already above the grip limit, so more torque would change nothing
+      const vx = Vp.dot(Fw), vy = Vp.dot(Lw), mu = clamp(grip * s.grip * (1 - 0.1 * (fz / fz0 - 1)) * (front ? 1 : TUNE.carRear), 0.25, 2.2) * (1 - 0.5 * s.flat) * (1 + (hv.braking - 1) * clamp(brkPedal, 0, 1)) * (s.sand ? s.sand.mu / 0.9 : 1), fmax = mu * Math.max(fz, 0);
       const vref = Math.max(Math.abs(vx), 1.0), omega0 = s.omega, kap0 = (omega0 * rad - vx) / vref, kS2 = (front ? 1 : 1.04), pk = KP * kS2, K = fmax * (Math.PI / 2) / pk;
       // longitudinal: implicit update of the wheel spin so a stiff tyre cannot oscillate the wheel
       const sx0 = kap0 / pk, sy = (vy / Math.max(Math.abs(vx), 3)) / (0.15 * kS2), s0 = Math.hypot(sx0, sy) + 1e-6, D0 = s0 < 1 ? Math.sin(Math.PI / 2 * s0) : 0.82 + 0.18 / Math.pow(s0, 1.5), F0 = fmax * D0 * sx0 / s0;
@@ -130,9 +149,10 @@ export class Car {
     this.onGround = touching; this.abs = absOn; this.skid = clamp(slideAcc / 3, 0, 1);
     // ---- aero (drag grows with v^2, downforce a little with speed) and a small yaw stabiliser that fades while the player is deliberately sliding ----
     const sp3 = Math.hypot(v.x, v.y, v.z), kd = this.dragK; body.addForce({ x: -v.x * sp3 * kd, y: -v.y * sp3 * kd * 0.5 - sp3 * sp3 * 0.12 * (m / 1480) * (touching ? 1 : 0), z: -v.z * sp3 * kd }, true);
-    // soft sand: tyres sink and plough. Drag grows with speed (bow wave of sand), the body settles lower, and the wheels throw grains.
-    if (A.sandy && touching >= 2) { const m2 = body.mass(), c = (0.55 + sp * 0.035) * dt; body.applyImpulse({ x: -v.x * m2 * c, y: -m2 * 1.2 * dt, z: -v.z * m2 * c }, true);
-      if (A.sand && sp > 2.5 && RND() < 0.6) { const t = body.translation(); A.sand.burst(t.x - F.x * 1.6, t.y - 0.4, t.z - F.z * 1.6, Math.round(2 + sp * 0.4), 1.2 + sp * 0.08, 1.4, 0.6); } }
+    // soft sand: rolling resistance is the work of compacting the sand under each tyre (Bekker); the sim holds the sinkage, ruts and bow-wave berms
+    for (let i = 0; i < n; i++) { const sd = ws[i].sand; if (!sd || !ws[i].contact || sd.drag < 1) continue; const sv = Math.hypot(v.x, v.z); if (sv < 0.05) continue; const k = sd.drag * Math.tanh(sv / 0.8) / sv;
+      body.addForceAtPoint({ x: -v.x * k, y: 0, z: -v.z * k }, { x: sd.px, y: sd.py + 0.12, z: sd.pz }, true);
+      if (A.sand && ws[i].kappa && Math.abs(ws[i].kappa) > 0.35 && RND() < 0.5) A.sand.burst(sd.px - F.x * 0.4, sd.py, sd.pz - F.z * 0.4, 4, 1.6 + sv * 0.1, 1.6, 0.25); }
     if (touching >= 3 && spf > 8 && hb < 0.2 && asst > 0) { const wb = this.wheelBase, tgt = this.fwd * Math.tan(this.steer) / wb, yawRate = av.x * U.x + av.y * U.y + av.z * U.z, excess = Math.abs(yawRate) - Math.abs(tgt) * 1.5 - 0.45; if (excess > 0 && Math.sign(yawRate) !== -Math.sign(tgt) || excess > 0.4) { const Iyy = m * (this.p.L * this.p.L + this.p.W * this.p.W) / 12; body.addTorque({ x: -U.x * Math.sign(yawRate) * excess * Iyy * asst * 1.6, y: -U.y * Math.sign(yawRate) * excess * Iyy * asst * 1.6, z: -U.z * Math.sign(yawRate) * excess * Iyy * asst * 1.6 }, true); } }
     // slip angle for effects and the AI, smoothed
     const slipAng = spf > 4 ? Math.abs(Math.atan2(this.lat, spf)) : 0; this.slip += (slipAng - this.slip) * Math.min(1, dt * 8);
@@ -143,14 +163,20 @@ export class Car {
   post(dt) {
     const first = !this.a.phys.sub; const t = this.body.translation(), q = this.body.rotation(), v = this.body.linvel();
     if (first) { this.pp.copy(this.cp); this.pq.copy(this.cq); } this.cp.set(t.x, t.y, t.z); this.cq.set(q.x, q.y, q.z, q.w); this.vel.set(v.x, v.y, v.z); this.speed = Math.hypot(v.x, v.z);
-    this.a.combat && this.runOver(t, v);
-  }
-  runOver(t, v) {
-    if (this.speed > 5.5) for (const t2 of this.a.combat.actors) { if (!t2.alive || t2.hidden || t2 === this.driver) continue; const dx = t2.pos.x - t.x, dz = t2.pos.z - t.z; if (Math.hypot(dx, dz) > 2.4 || t2.pos.y > t.y + 1.2 || t2.pos.y < t.y - 2) continue; const cd = this.cd.get(t2) || 0; if (this.a.combat.t < cd) continue; this.cd.set(t2, this.a.combat.t + 0.9);
-      const d = Math.hypot(v.x, v.z) || 1; const res = t2.receiveHit(null, { dmg: clamp(this.speed * 2.4, 8, 60), kb: clamp(this.speed * 0.9, 3, 14), stun: 0.8, hs: 0.08, knock: true }, { x: v.x / d, z: v.z / d }, { unblockable: true }); if (res !== 'ignore') { this.a.fx.play('heavy', 1); this.a.fx.spark(t2.pos.x, t2.pos.y + 1, t2.pos.z, v.x / d, v.z / d, 18, [1, 0.6, 0.3], 8); this.a.rig.addTrauma(0.3); } }
   }
   render(alpha, dt = 1 / 60) {
     this.pos.lerpVectors(this.pp, this.cp, alpha); this.mesh.quaternion.slerpQuaternions(this.pq, this.cq, alpha); this.mesh.position.copy(this.pos);
+    if (this.distant && this.a.player) {
+      const threshold = this.detailDistance + (this.distant.object.visible ? -5 : 5);
+      const far = this !== this.a.driving && this.pos.distanceToSquared(this.a.player.pos) > threshold ** 2;
+      this.mesh.visible = !far;
+      this.distant.object.visible = far;
+      if (far) {
+        this.distant.object.position.copy(this.pos);
+        this.distant.object.quaternion.copy(this.mesh.quaternion);
+        return;
+      }
+    }
     this.model.wheels.forEach((w, i) => { const o = this.wp[i], r = this.wheelDef[i].pos, s = this.wheelState[i]; if (s.lost) return; w.pivot.visible = true; w.pivot.position.set(r[0], r[1] - o.s, r[2]); w.pivot.rotation.set(0, o.st, 0); w.rim.rotation.x = w.tyre.rotation.x = -o.r; const f = 1 - 0.14 * s.flat; w.pivot.scale.set(1, f, f); w.pivot.position.y -= (1 - f) * this.p.wr; });
     this.model.setLamps(this.headOn, this.braking, this.reversing); this.model.update(dt);
   }
@@ -159,5 +185,5 @@ export class Car {
   // world pose of a named model anchor (seat, doors, exit points, lamps)
   anchor(name) { const a = this.model.anchors[name]; return new THREE.Vector3(...a).applyQuaternion(this.cq).add(this.cp); }
   yaw() { const q = this.cq; return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z)); }
-  dispose() { const p = this.a.phys; p.pre = p.pre.filter(f => f !== this.hook); p.post = p.post.filter(f => f !== this.hookP); p.world.removeRigidBody(this.body); if (this.a.lightpool) this.a.lightpool.removeCar(this); this.a.scene.remove(this.mesh); this.model.dispose(); }
+  dispose() { this.distant?.dispose(); const p = this.a.phys; p.pre = p.pre.filter(f => f !== this.hook); p.post = p.post.filter(f => f !== this.hookP); p.world.removeRigidBody(this.body); if (this.a.lightpool) this.a.lightpool.removeCar(this); this.a.scene.remove(this.mesh); this.model.dispose(); }
 }

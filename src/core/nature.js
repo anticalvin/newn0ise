@@ -106,11 +106,24 @@ export class Grass {
     this.mesh = new THREE.InstancedMesh(g, mat, max); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
     this.mesh.setColorAt(0, new THREE.Color(1, 1, 1));
   }
+  /** Drop instances the surface mask forbids (roads, pavements, slabs, building footprints). The Rust kernel knows nothing of entities, so its output
+   *  is compacted here with the very same query the JS loop uses; both paths therefore obey one rule. Returns the new count. */
+  cull(n, T) {
+    const mk = this.mask; if (!mk || !mk.size) return n;
+    const M = this.mesh.instanceMatrix.array, C = this.mesh.instanceColor.array; let o = 0;
+    for (let i = 0; i < n; i++) {
+      const x = M[i * 16 + 12], y = M[i * 16 + 13], z = M[i * 16 + 14];
+      if (!mk.vegetationOk(x, z, y)) continue;
+      if (o !== i) { M.copyWithin(o * 16, i * 16, i * 16 + 16); C.copyWithin(o * 3, i * 3, i * 3 + 3); }
+      o++;
+    }
+    return o;
+  }
   scatter(seed, T) {
     // Rust kernel writes the instance matrices and colours; same random sequence as the JS loop below (the fallback)
     const PP = T.paintForScatter ? T.paintForScatter() : T.paint;
     const rn = rust.scatterGrass(seed, T.preset === 'blank', T.h, PP, this.max, this.mesh.instanceMatrix.array, this.mesh.instanceColor.array);
-    if (rn >= 0) { this.mesh.count = rn; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true; return; }
+    if (rn >= 0) { this.mesh.count = this.cull(rn, T); this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true; return; }
     const rnd = mulberry32(seed + 5), nz = makeNoise(seed + 3), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
     let n = 0; const n3 = new THREE.Vector3();
     for (let z = -124; z < 124 && n < this.max; z += 2) for (let x = -124; x < 124 && n < this.max; x += 2) {
@@ -120,6 +133,7 @@ export class Grass {
       const tuft = T.preset === 'blank' ? 0 : smooth(0.95, 1.5, h) * smooth(0.3, 0.8, nz.fbm(px * 0.06, pz * 0.06, 2) + 0.55);   // dune grass clumps on dry sand
       const dens = Math.max(green, tuft * 0.8) * (1 - PP[o + 2] / 255) * (1 - PP[o] / 255);
       if (rnd() > dens * 0.9 || n3.y < 0.7 || h < 0.9) continue;
+      if (this.mask && !this.mask.vegetationOk(px, pz, h)) continue;   // same rule as cull(): roads, pavements, slabs, building footprints
       const s = 0.8 + rnd() * 1.0; q.setFromEuler(e.set(0, rnd() * 6.28, 0));
       m.compose(new THREE.Vector3(px, h - 0.03, pz), q, new THREE.Vector3(s * 0.55, s * (0.35 + rnd() * 0.35), s * 0.55)); this.mesh.setMatrixAt(n, m);
       const v = 0.7 + rnd() * 0.5; this.mesh.setColorAt(n, c.setRGB(v * 0.9, v, v * 0.7)); n++;

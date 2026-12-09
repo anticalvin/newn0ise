@@ -1,3 +1,5 @@
+import { MovingPlatform } from './platform.js';
+import { Civilian } from './citylife.js';
 // Level creator runtime for Core: the empty "Blank" arena, the Play runtime that turns entity records into live physics, fighters, pickups and cars (and takes
 // it all away again on Stop, leaving the records untouched), and .n0level.json import/export. Entities stay the single source of truth.
 import * as THREE from 'three';
@@ -32,21 +34,32 @@ export function levelArena(app) {
 // ---------- play runtime ----------
 export class Runtime {
   constructor(app) {
-    this.a = app; this.props = []; this.actors = []; this.cars = []; this.pick = []; this.hidden = []; this.t = 0; this.brk = null;
+    this.a = app; this.props = []; this.platforms = []; this.actors = []; this.cars = []; this.pick = []; this.hidden = []; this.t = 0; this.brk = null;
     const E = app.entities; let spawn = null;
     for (const r of E.recs.values()) {
       if (r.parent || !LEVEL_PREFABS.has(r.prefab)) continue; const o = E.rt.get(r.id).object, k = kindOf(r.prefab), [x, y, z] = r.transform.position, yaw = r.transform.rotation[1];
       if (r.prefab.startsWith('prop.')) { o.visible = false; this.hidden.push(o); const rad = k === 'boulder' ? +r.parameters.r || 1.1 : k === 'crate' ? 0.5 : 0.45, b = app.boulders.add(x, y + rad * (k === 'boulder' ? 1 : 1.05) + 0.02, z, rad, undefined, k);
         const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r.transform.rotation[0], yaw, r.transform.rotation[2], 'YXZ')); if (b.body) b.body.setRotation(q, true); b.cq.copy(q); b.pq.copy(q); b.q.copy(q); b.fromEntity = r.id; const prt = E.rt.get(r.id); if (prt) { prt.liveObject = b.mesh; prt.liveBody = b; } this.props.push(b); }   // the interaction runtime moves the live body, not the hidden authored object
       else if (r.prefab.startsWith('actor.')) { o.visible = false; this.hidden.push(o); const e = app.combat.add(k, x, z, yaw, { y }); e.pos.y = y; e.prev.copy(e.pos); app.phys.teleport(e); e.fromEntity = r.id; this.actors.push(e); if (r.parameters.assetId && app.assets.has(r.parameters.assetId)) app.models.applyToActor(e, r.parameters.assetId).catch(err => console.warn('character model', err.message)); }
-      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id, fuel: r.state && r.state.fuel }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
+      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id, detailDistance: app.terrain.preset === 'city' ? 36 : 0, fuel: r.state && r.state.fuel }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
       else if (r.prefab.startsWith('pickup.')) this.pick.push({ r, o, k: r.prefab === 'pickup.weapon' ? r.parameters.def : k, on: true, back: 0 });
+      else if (r.prefab === 'build.platform' && app.phys.ready && r.components.collider?.type !== 'none') {
+        const { size, travel, period } = r.parameters;
+        this.platforms.push(new MovingPlatform(app.phys, o, size, travel, period));
+      }
       else if (r.prefab === 'build.breakable') { o.visible = false; this.hidden.push(o); (this.brk ||= new Breakables(app)).add(r); }
       else if (r.prefab === 'spawn.player') { spawn = r; o.visible = false; this.hidden.push(o); }
     }
     app.refreshColliders && app.refreshColliders();   // Play must see every entity's solids even if they were created before physics finished loading
     this.interact = new InteractWorld(app);   // affordances of every interactive entity; runtime state only, records untouched
-    this.barks = new Barks(app); for (const e of this.actors) if (!e.dummy) e.social = new Social(app, e, this.interact, this.barks);   // fighters get needs, manners and moods (npc.js)
+    this.barks = new Barks(app); for (const e of this.actors) {
+      if (e.dummy) continue;
+      const rec = E.recs.get(e.fromEntity);
+      const role = rec.tags.find(tag => tag === 'civilian' || tag === 'police');
+      const patrol = Array.isArray(rec.state.patrol) ? rec.state.patrol.filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) : [];
+      if (role && patrol.length) e.cityLod = { actor: e, phase: this.actors.indexOf(e) };
+      e.social = role && patrol.length ? new Civilian(app, e, patrol, { role }) : new Social(app, e, this.interact, this.barks);
+    }   // fighters get needs, manners and moods (npc.js)
     this.rules = new RuleWorld(app, this.interact); this.race = new RaceWorld(app); this.comp = new ComponentWorld(app);
     this.fps = null; { const plan = app.lv && app.lv.plan; if (plan && plan.mode === 'fps') { app.shooter.loadout = (plan.loadout || []).slice(); app.shooter.enter({ loadout: app.shooter.loadout }).catch(e => console.warn('fps', e)); this.fps = createFpsBridge(app, this, plan); } }   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
     const P = app.player; this.before = { spawn: app.spawn.slice() };
@@ -67,11 +80,11 @@ export class Runtime {
       else { const fresh = A.guns.give(k.k); A.ui.toast(fresh ? GUNS[k.k].name + ' picked up' : GUNS[k.k].name + ' ammo'); k.back = 0; }
       A.fx.play('pickup', 1); k.on = false; k.o.visible = false; A.fx.ring(k.o.position.x, k.o.position.y + 0.7, k.o.position.z, 1.1, 0xffe9b0);
     }
-    this.brk && this.brk.step(dt, this);
+    this.brk && this.brk.step(dt);
     for (const b of this.props) if (b.body && b.p.y < -40) { b.body.setTranslation({ x: 0, y: 5, z: 0 }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   }
   dispose() {
-    const A = this.a; this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); A.grab.release(); A.seats.dispose(); A.driving = null; for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
+    const A = this.a; A.player.clearFall(); this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); A.grab.release(); A.seats.dispose(); A.driving = null; for (const p of this.platforms) p.dispose(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
     for (const e of this.actors) A.combat.remove(e); for (const o of this.hidden) o.visible = true;
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }
@@ -83,7 +96,7 @@ export function createLevel(app) {
   L.play = () => { if (app.mode !== 'explore') app.setMode('explore'); };
   L.stop = () => { if (app.mode !== 'edit') app.setMode('edit'); };
   L.wanted = false;
-  L.start = () => { if (L.rt) return; if (!app.phys.ready && !app.phys.failed) { L.wanted = true; return; } L.wanted = false; L.rt = new Runtime(app); };
+  L.start = () => { if (L.rt) return; if (!app.phys.ready && !app.phys.failed) { L.wanted = true; return; } L.wanted = false; L.rt = new Runtime(app); app.refreshColliders?.(); };
   L.end = () => { L.wanted = false; if (L.rt) { L.rt.dispose(); L.rt = null; } };
   L.nearCar = () => { const P = app.player; if (!L.rt || !P || !P.alive) return null; for (const c of L.rt.cars) if (Math.hypot(c.cp.x - P.pos.x, c.cp.z - P.pos.z) < 3.4 && Math.abs(c.cp.y - P.pos.y) < 3) return c; return null; };
   L.enterCar = car => app.seats.enter(app.player, car);
