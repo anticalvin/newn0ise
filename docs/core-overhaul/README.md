@@ -51,3 +51,17 @@ Footsteps use the shared mask (and "standing well above terrain = built floor/st
 
 ## Test status
 Surface/urban/world/level/interact/vehicles/afterhours/firstlight/components/save groups: all pass except `world: Play is the default, E asks before switching to Edit, Escape stays` (fails identically on main per PR #123's notes). A full-suite run (about 150 tests passed before the process died) also showed two Studio failures (`studio: shortcut reference...` and `studio graph: ... N0I-41`) in code this branch does not touch; not confirmed on main.
+
+## Increment 3: doors everywhere, camera through walls, feet on stairs
+
+- `app.worldInteract()` runs the affordance system (doors, chairs, drinks, carry) in ANY entity world, not only Level Play. Enterable city buildings now have a real front door: shut until used, blocks the player, opens by interaction (test: `urban:`).
+- The third-person boom collides with building walls and ceilings (min 0.6 m), so the camera cannot end up outside the room (test: `camera:` in `core-smoke-surface.mjs`).
+- `phys.groundAt()` gives the character's foot/slope adaptation the real ground (stairs, floors, roofs), not just the heightfield.
+
+### Not delivered / known limits (honest list)
+- No per-foot IK or motion-capture retargeting: grounding is still pose-level lean/leg-fold, now fed by physics ground.
+- No SOMA articulated prototype, no recorded third-person gameplay clips, no indoor NPC navigation, traffic or population changes, no weather/environment simulation, no audio work.
+- No shared rendering/lighting/material upgrade and no new production assets.
+- No performance numbers on named hardware: the smoke harness runs software GL (SwiftShader), so its frame rates are not performance data.
+- Robben Island is DEM-only (no OSM coastline/buildings; osmium unavailable locally).
+- `interact:` crate test failed twice under load in one session and passes in isolation and on the baseline; treated as load-sensitive, not root-caused.
