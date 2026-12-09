@@ -1,0 +1,23 @@
+// Environment-state test (node only). Run: node tools/env-test.mjs
+import { EnvState } from '../src/core/city/envstate.js';
+let fails = 0; const say = (n, ok, x = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}${x ? '  ' + x : ''}`); if (!ok) fails++; };
+let e = new EnvState({ budget: 100 });
+e.add('door', 5, 5, { open: 1 }, 'd12'); e.add('door', 5, 5, { open: 0 }, 'd12'); say('same door overwrites its own record', e.recs.size === 1 && e.recs.get('door:d12').data.open === 0);
+e.add('window', 1, 1, { broken: true }, 'w1'); for (let i = 0; i < 400; i++) e.add('track', i, 0);
+say('budget is never exceeded', e.recs.size <= 100, `${e.recs.size}/100, evicted ${e.evicted}`);
+say('important records survive eviction (door, broken window)', e.recs.has('door:d12') && e.recs.has('window:w1'));
+e = new EnvState({ budget: 100 }); e.add('track', 0, 0); e.step(200); e._evict(); say('tracks expire (ttl 180 s)', e.recs.size === 0);
+e = new EnvState(); e.add('door', 0, 0, null, 'a'); e.step(100000); e._evict(); say('doors persist until budget evicts them', e.recs.size === 1);
+e = new EnvState(); e.setWeather({ rain: 1 }); const cells = [[2, 2], [100, 100]]; for (let i = 0; i < 200; i++) e.step(1, { cells, covered: (x) => x > 50 });
+say('rain wets open ground, not covered ground', e.wetness(2, 2) === 1 && e.wetness(100, 100) === 0, `open ${e.wetness(2, 2)}, covered ${e.wetness(100, 100)}`);
+say('saturated ground forms puddles', e.puddles(2, 2) > 0, e.puddles(2, 2).toFixed(2));
+e.setWeather({ rain: 0 }); for (let i = 0; i < 300; i++) e.step(1, { cells }); const w300 = e.wetness(2, 2);
+say('ground dries slowly after rain, puddles outlast wetness', w300 < 1 && w300 > 0 && e.puddles(2, 2) > w300 * 0.5, `wet ${w300.toFixed(2)} puddle ${e.puddles(2, 2).toFixed(2)}`);
+e = new EnvState(); say('footsteps leave no tracks on dry hard ground', e.footstep(0, 0) === null && e.footstep(0, 0, true) !== null);
+e = new EnvState(); e.setWeather({ rain: 1 }); for (let i = 0; i < 200; i++) e.step(1, { cells: [[0, 0]] }); say('footsteps leave tracks on wet ground', e.footstep(0, 0) !== null);
+e = new EnvState(); e.add('window', 3, 4, { broken: true }, 'w9'); e.add('track', 50, 50); say('spatial query by radius and kind', e.near(3, 4, 2).length === 1 && e.near(0, 0, 100, 'track').length === 1);
+e.setWeather({ rain: 0.7 }); for (let i = 0; i < 40; i++) e.step(1, { cells: [[3, 4]] }); const j = e.serialize(), r = EnvState.restore(j);
+say('save/restore round-trips records and wetness', r.recs.size === e.recs.size && Math.abs(r.wetness(3, 4) - e.wetness(3, 4)) < 1e-9 && r.recs.get('window:w9').data.broken === true, `${j.length} bytes`);
+const big = new EnvState({ budget: 2000 }); for (let i = 0; i < 2000; i++) big.add(i % 3 ? 'track' : 'prop', i, i); say('2000 records serialize small enough for a save slot (< 250 kB)', big.serialize().length < 250000, big.serialize().length + ' bytes');
+console.log('NOT TESTED: wiring into the world (doors/windows/materials/wetness shaders), water bodies, sand/snow deformation, breakable physics, wind on vegetation, cross-tile persistence, performance on a phone.');
+console.log(fails ? `env-test: ${fails} failed` : 'env-test: ok'); process.exit(fails ? 1 : 0);
