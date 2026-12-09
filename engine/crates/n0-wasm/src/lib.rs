@@ -550,3 +550,24 @@ mod gpu_api {
     }
     thread_local! { static LAST_GPU_MS: std::cell::Cell<f64> = const { std::cell::Cell::new(-1.0) }; }
 }
+
+/// Height-map displacement of a mesh in one call (full buffers in, full buffers out; stateless, safe to run in a worker).
+/// Returns `[positions..., normals...]`, 3 floats per vertex each. See `n0_scene::displace`.
+#[allow(clippy::too_many_arguments)]
+#[wasm_bindgen]
+pub fn displace_mesh(
+    pos: &[f32],
+    dir: &[f32],
+    uv: &[f32],
+    idx: &[u32],
+    map: &[f32],
+    w: u32,
+    h: u32,
+    amount: f32,
+) -> Result<Vec<f32>, JsError> {
+    let mut out = vec![0.0f32; pos.len() * 2];
+    let (p, n) = out.split_at_mut(pos.len());
+    n0_scene::displace::displace(pos, dir, uv, idx, map, w as usize, h as usize, amount, p, n)
+        .map_err(|e| JsError::new(e.message()))?;
+    Ok(out)
+}
