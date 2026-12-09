@@ -4,6 +4,7 @@
 // derived here and drawn by boxbatch.js as instanced groups, so thousands of details never count against the entity limit and never get saved.
 import { mulberry32 } from './util.js';
 import { buildRoom, wallBoxes } from './prefabs/room.js';
+import { KINDS, styleFor, wallFor, awning, signage, closedFront, roofTop, facadeExtras, furnish } from './buildingkinds.js';
 
 export class BoxSet {
   constructor() { this.list = []; }
@@ -11,26 +12,36 @@ export class BoxSet {
   get length() { return this.list.length; }
 }
 export const rng = seed => mulberry32((seed | 0) + 0x9e3779b9 | 0);
-export const WALLS = ['stucco1', 'stucco2', 'stucco3', 'brick'];
+export const WALLS = ['stucco1', 'stucco2', 'stucco3', 'brick', 'brickDark', 'cream', 'ochre', 'sage', 'terracotta', 'concrete'];
 
 // ---- a street-front building: a wall block, cornice, rooftop box, window rhythm, sills, balconies, side windows and floor lines; optional skyline tower above ----
 // front = +1 faces +z, -1 faces -z. All coordinates are local to the building centre; y = 0 is the ground.
-export function genBuilding({ w, d, h, front = 1, wall = 'stucco1', sky = 0, seed = 1 }) {
-  const S = new BoxSet(), rand = rng(seed);
+export function genBuilding({ w, d, h, front = 1, wall = 'stucco1', sky = 0, seed = 1, kind = null, roof = null }) {
+  const S = new BoxSet(), rand = rng(seed), K = kind && KINDS[kind] ? KINDS[kind] : null, st = K ? styleFor(rng(seed + 77), kind) : null, pitch = st ? st.pitch : 2.8, ww = st ? st.winW : 1.65, shop = !!(K && (K.commercial || kind === 'warehouse'));
   S.add(0, 0, 0, w, h, d, wall, true);
   S.add(0, h, 0, w + .45, .27, d + .45, 'concrete'); S.add(0, h + .27, 0, w + .35, .14, d + .35, 'dark'); S.add(.18 * w, h + .41, -.12 * d, w * .29, .65, d * .25, 'concrete');
   const floors = Math.max(1, Math.round(h / 3.1)), fh = h / floors;
   for (let f = 0; f < floors; f++) {
     const fy = .8 + f * fh;
-    for (let j = 0; j < Math.floor(w / 2.8); j++) {
-      const x = -w / 2 + 1.45 + j * 2.8, z = front * (d / 2 + .055);
-      S.add(x, fy, z, 1.65, 1.45, .12, 'dark'); S.add(x, fy + .08, z + front * .075, 1.48, 1.28, .035, rand() < .17 ? 'windowlit' : 'window');
-      S.add(x, fy + .08, z + front * .09, .055, 1.28, .045, 'metal'); S.add(x, fy - .08, z + front * .1, 1.92, .1, .22, 'concrete');
-      if (f > 0 && j % 3 === 1 && rand() > .4) { S.add(x, fy - .28, z + front * .42, 2.0, .17, .82, 'concrete'); S.add(x, fy - .05, z + front * .82, 1.95, .72, .045, 'rail'); }
+    for (let j = 0; j < Math.floor(w / pitch); j++) {
+      if (f === 0 && shop) break;   // a shopfront replaces the first row of windows
+      const x = st ? -w / 2 + pitch / 2 + j * pitch + (w - Math.floor(w / pitch) * pitch) / 2 : -w / 2 + 1.45 + j * 2.8, z = front * (d / 2 + .055);
+      S.add(x, fy, z, ww, 1.45, .12, 'dark'); S.add(x, fy + .08, z + front * .075, ww - .17, 1.28, .035, rand() < (st ? st.lit : .17) ? 'windowlit' : 'window');
+      S.add(x, fy + .08, z + front * .09, .055, 1.28, .045, 'metal'); S.add(x, fy - .08, z + front * .1, ww + .27, .1, .22, st ? st.trim : 'concrete');
+      if (st && st.shutters && f > 0) for (const sx of [-1, 1]) S.add(x + sx * (ww / 2 + .2), fy, z + front * .08, .32, 1.45, .06, sx > 0 ? 'awnGreen' : 'awnGreen');
+      if (f > 0 && j % 3 === 1 && rand() > (st ? 1 - st.balcony : .4)) { S.add(x, fy - .28, z + front * .42, 2.0, .17, .82, 'concrete'); S.add(x, fy - .05, z + front * .82, 1.95, .72, .045, 'rail'); }
     }
     for (let j = 0; j < Math.floor(d / 3); j++) { const z = -d / 2 + 1.5 + j * 3; for (const s of [-1, 1]) { S.add(s * (w / 2 + .04), fy, z, .09, 1.35, 1.55, 'dark'); S.add(s * (w / 2 + .10), fy + .07, z, .025, 1.21, 1.41, 'window'); } }
   }
   for (let f = 0; f < floors; f++) S.add(0, f * fh + .05, 0, w + .12, .12, d + .1, 'concrete');
+  if (K) {   // kind: honest closed ground floor, signage, awning, facade rhythm and a roof from the seed (all drawn on the +z face, flipped below when front = -1)
+    const T = new BoxSet();
+    facadeExtras(T, { w, h, d, style: st, floors, fh }); closedFront(T, { w, d, kind, rand: rng(seed + 5), style: st });
+    if (K.sign) signage(T, { kind, x: 0, w: Math.min(w - 1.2, 7), y: 2.9, z: d / 2 + .06, rand, bladeX: Math.min(w / 2 - .5, Math.min(w - 1.2, 7) / 2 + .35) });
+    if (K.awning !== false && K.awn && rng(seed + 9)() < .8) awning(T, { x: 0, w: Math.min(w - 1.4, 8), y: 2.75, z: d / 2 + .1, mats: K.awn });
+    if (!sky) roofTop(T, { w, d, y0: h + .41, kind, roof: roof || st.roof, rand: rng(seed + 13) });
+    for (const b of T.list) S.add(b.x, b.y, front === 1 ? b.z : -b.z, b.w, b.h, b.d, b.mat, b.solid);
+  }
   if (sky > 0) {   // taller skyline block set back on the roof, lit windows on its long faces
     const tw = w * .76, td = d * .76, y0 = h + .45;
     S.add(0, y0, 0, tw, sky * 3.1, td, rand() < .5 ? 'stucco2' : 'concrete', true);
@@ -135,7 +146,8 @@ export function genTower({ w, d, h, shaft = null, sill = 6, seed = 3 }) {
 // furnished for its use (ground floor a shop, upper floors flats). Nothing here is decoration over a solid block: collision is the same boxes that are drawn.
 // Local frame like genBuilding: centre, y = 0 ground, front = +1 faces +z (-1 is the same building turned 180 degrees).
 // Returns {S, door:{x,z,w,h}, floors, fh} (door is where the interact.door entity belongs, in the front wall plane).
-export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1 }) {
+export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1, kind = 'shop', roof = null }) {
+  const K = KINDS[kind] || KINDS.shop, st = styleFor(rng(seed + 77), KINDS[kind] ? kind : 'shop');
   const S = new BoxSet(), rand = rng(seed), T = .3, floors = Math.max(2, Math.round(h / 3.3)), fh = h / floors, H = fh * floors;
   const DW = 1.5, DH = 2.35, ops = [];   // ops[f] = openings per wall for storey f, heights relative to that storey's floor (wallBoxes assumes openings do not overlap along x)
   const nz = Math.max(1, Math.floor((d - 2 * T - 2.4) / 3.2) + 1);
@@ -147,7 +159,7 @@ export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1 })
     for (let j = 0; j < nz; j++) for (const side of ['e', 'w']) op[side].push({ offset: (j - (nz - 1) / 2) * 3.2, width: 1.3, sill: .9, top: 2.3 });
     ops.push(op);
   }
-  S.add(0, -.1, 0, w, .1, d, 'floor');
+  S.add(0, -.3, 0, w, .32, d, 'floor');   // ground slab: top just above the ground so terrain never pokes through the floor
   for (let f = 0; f < floors; f++) {
     const op = ops[f], y0 = f * fh, put = (list, fn) => list.forEach(q => { const c = fn(q); S.add(c[0], y0 + q.c[1] - q.h[1], c[1], 2 * c[2], 2 * q.h[1], 2 * c[3], wall, true); });
     put(wallBoxes(w, fh, T, op.s), q => [q.c[0], d / 2 - T / 2, q.h[0], q.h[2]]); put(wallBoxes(w, fh, T, op.n), q => [q.c[0], -d / 2 + T / 2, q.h[0], q.h[2]]);
@@ -196,25 +208,43 @@ export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1 })
     S.add(xb + .62, base, zU(uF / 2), .05, 1.0, uF, 'rail', true);   // guard on the open side of the well
   }
   S.add(xb + .62, H, zU(uF / 2), .05, 1.0, uF, 'rail', true);   // guard round the roof hatch
-  // furnishings by storey use
-  const ux = xb + 1.2, rx0 = ux, rx1 = x1 - .15, cx = (rx0 + rx1) / 2, fz = u => zU(u), uFu = uF + .6;
-  for (let f = 0; f < floors; f++) {
-    const y = f * fh, lampY = y + fh - .25 - .12;
-    S.add(cx, lampY, fz(uFu + 2.5), .5, .12, .5, 'lamp'); S.add(xa, lampY, fz(uFu + 2.5), .5, .12, .5, 'lamp');
-    if (f === 0) {   // shop: counter, shelving with goods
-      S.add(cx, y, fz(uFu + 2.2), Math.min(4, rx1 - rx0 - 1), .95, .9, 'wood', true); S.add(cx, y + .95, fz(uFu + 2.2), Math.min(4, rx1 - rx0 - 1) + .1, .05, 1.0, 'dark');
-      for (let sx = rx0 + .6; sx < rx1 - .6; sx += 2.2) { S.add(sx, y, z0 + .3, 1.9, 2.0, .45, 'wood', true); for (let r = 0; r < 4; r++) S.add(sx + (rand() - .5) * .5, y + .25 + r * .45, z0 + .3, .5, .3, .35, 'package' + (1 + Math.floor(rand() * 4))); }
-    } else {          // flat: bed, rug, table with chairs, sofa
-      S.add(rx1 - 1.1, y, z0 + 1.05, 1.5, .45, 2.0, 'wood', true); S.add(rx1 - 1.1, y + .45, z0 + 1.05, 1.42, .22, 1.92, 'linen'); S.add(rx1 - 1.1, y + .67, z0 + .45, 1.3, .14, .5, 'duvet');
-      S.add(cx - .6, y, fz(uFu + 1.6), 3.2, .012, 2.4, 'rug'); S.add(cx - .6, y + .72, fz(uFu + 1.6), 1.5, .05, .9, 'wood', true);
-      for (const [lx, lz] of [[-.75, -.45], [.75, -.45], [-.75, .45], [.75, .45]]) S.add(cx - .6 + lx, y, fz(uFu + 1.6) + lz, .06, .72, .06, 'wood');
-      for (const lz of [-1.0, 1.0]) S.add(cx - .6, y, fz(uFu + 1.6) + lz, .5, .45, .5, 'fabric', true);
-      S.add(rx1 - .6, y, fz(uFu + 2.6), .9, .8, 2.0, 'fabric', true);
-    }
-  }
+  // furnishings by kind (ground floor) and by room (every floor): see buildingkinds.js. The lane between the door and the stair foot stays clear on every floor.
+  const rx0 = xb + 1.2, rx1 = x1 - .15;
+  for (let f = 0; f < floors; f++) furnish(S, { kind, f, rand, floors, room: { x0: rx0, x1: rx1, zb: z0 + .15, zf: z1 - .15, y: f * fh, fh, lane: 1.0 } });
+  // street face: sign, awning and roof of this kind (all in the +z frame, flipped with the rest below)
+  if (K.sign) signage(S, { kind, x: 0, w: Math.min(w - 1.2, 7), y: 2.9, z: d / 2 + .06, rand, bladeX: Math.min(w / 2 - .5, Math.min(w - 1.2, 7) / 2 + .35) });
+  if (K.awn && rng(seed + 9)() < .85) awning(S, { x: 0, w: Math.min(w - 1.4, 8), y: 2.75, z: d / 2 + .1, mats: K.awn });
+  if (kind === 'home') { S.add(0, 2.55, d / 2 + .02, DW + .9, .08, .5, 'concrete'); S.add(-DW / 2 - .75, 1.5, d / 2 + .06, .2, .2, .06, 'signCream'); S.add(DW / 2 + .75, 1.9, d / 2 + .1, .16, .16, .1, 'lamp'); }
+  facadeExtras(S, { w, h, d, style: { ...st, facade: st.facade === 'arcade' ? 'banded' : st.facade }, floors, fh, door: true });
+  { const rf = roof || st.roof; if (rf === 'tanks' || rf === 'units') roofTop(S, { w: w - .6, d: d - .6, y0: H + .05, kind, roof: rf, rand: rng(seed + 13), minX: 0.5 }); }   // the roof is a walkable terrace: only equipment that leaves the way from the hatch clear
   S.add(0, 0, d / 2 + .5, DW + 1.2, .08, 1.0, 'paving');   // doorstep slab
   const out = new BoxSet();
   for (const b of S.list) out.add(front === 1 ? b.x : -b.x, b.y, front === 1 ? b.z : -b.z, b.w, b.h, b.d, b.mat, b.solid);
   const hl = hulls.map(pts => pts.map((v, i) => (i % 3 === 1 ? v : front === 1 ? v : -v)));
   return { S: out, hulls: hl, door: { x: 0, z: front * (d / 2 - T / 2), w: 1.4, h: 2.3 }, floors, fh, stair: { xa, xb, uLen: LD + LF, zBack: front === 1 ? z0 : -z0 } };
+}
+
+// ---- street furniture along a road (local X): lamp posts, benches, bins, hydrants, bollards, planters, bike racks, post boxes, the odd bus shelter. Drawn from the seed,
+// kept off the doorway lines by a clear margin, on the kerb side of both pavements. Returns {S, lamps:[[x,y,z]]} (lamp positions light the street at night).
+export function genStreetFurniture({ length, width = 8.4, seed = 1, density = 1, avoid = [] }) {
+  const S = new BoxSet(), rand = rng(seed), lamps = [], hw = width / 2, py = .13;
+  for (const s of [-1, 1]) {
+    let x = -length / 2 + 2 + rand() * 3, k = 0;
+    while (x < length / 2 - 2) {
+      const kerb = s * (hw + .55), mid = s * (hw + 1.5), r = rand(), step = 3 + rand() * 5 / density;
+      if (avoid.some(a => Math.abs(x - a) < 2.6)) { x += step; k++; continue; }   // keep doorways and their approach clear
+      if (k % 3 === 0) {   // lamp post
+        S.add(x, py, kerb, .12, 5.2, .12, 'metal', true); S.add(x, py + 5.1, kerb - s * .5, .1, .1, 1.1, 'metal'); S.add(x, py + 5.0, kerb - s * 1.0, .5, .12, .3, 'lamp'); S.add(x, py, kerb, .3, .25, .3, 'dark', true); lamps.push([x, py + 4.95, kerb - s * 1.0]);
+      } else if (r < .22) { S.add(x, py + .42, mid, 1.6, .06, .5, 'wood', true); S.add(x, py + .75, mid + s * .22, 1.6, .4, .06, 'wood'); for (const a of [-.7, .7]) S.add(x + a, py, mid, .08, .42, .45, 'dark', true); }
+      else if (r < .36) { S.add(x, py, kerb, .5, .9, .5, 'dark', true); S.add(x, py + .9, kerb, .56, .06, .56, 'metal'); }
+      else if (r < .46) { S.add(x, py, kerb, .2, .6, .2, 'signRed', true); S.add(x, py + .6, kerb, .28, .08, .28, 'signRed'); S.add(x + .16, py + .38, kerb, .12, .06, .1, 'signRed'); }
+      else if (r < .6) { for (let b = 0; b < 3; b++) S.add(x + b * .9, py, kerb, .16, .75, .16, 'metal', true); }
+      else if (r < .76) { S.add(x, py, mid, 1.1, .55, 1.1, 'wood', true); S.add(x, py + .55, mid, 1.0, .25, 1.0, 'plant'); S.add(x, py + .8, mid, .12, 1.4, .12, 'wood'); S.add(x, py + 1.9, mid, 1.4, 1.2, 1.4, 'plant'); }
+      else if (r < .86) { for (let b = 0; b < 4; b++) S.add(x + b * .35, py, mid, .05, .5, .5, 'metal'); S.add(x + .5, py + .5, mid - .22, 1.1, .04, .04, 'metal'); }
+      else if (r < .93) { S.add(x, py, kerb, .55, 1.15, .45, 'signBlue', true); S.add(x, py + 1.15, kerb, .62, .12, .5, 'dark'); }
+      else if (length > 24) { S.add(x, py + 2.5, mid + s * .5, 3.6, .12, 1.6, 'glass'); for (const a of [-1.7, 1.7]) S.add(x + a, py, mid + s * .5, .1, 2.5, 1.5, 'metal', true); S.add(x, py, mid + s * 1.2, 3.4, 2.4, .05, 'glass'); S.add(x, py + .45, mid + s * .8, 2.4, .08, .5, 'wood', true); x += 3; }
+      x += step; k++;
+    }
+  }
+  return { S, lamps };
 }

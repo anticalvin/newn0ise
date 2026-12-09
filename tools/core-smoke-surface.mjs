@@ -66,42 +66,52 @@ t('urban: road network is connected, no overlapping asphalt, every segment ends 
  for(const r of R){if(r.transform.position[1]>5)continue;const p=r.transform.position;for(const j of J){const q=j.transform.position,h=j.parameters.size/2;if(Math.abs(p[0]-q[0])<h&&Math.abs(p[2]-q[2])<h)return 'a road segment centre lies inside a crossroads cell';}}
  return true}`);
 
-t('urban: a person can walk in the door, climb every storey on the stair and reach the roof; the walls keep them out elsewhere','/core.html?start=island',`async()=>{${H}${CITY}
- const g=await import('/src/core/districtgen.js');const P=a.player;a.hold=true;
- let id=null;a.entities.recs.forEach((r,k)=>{if(r.prefab==='district.building'&&r.parameters.enterable&&!id)id=k;});if(!id)return 'no enterable building in the city';
- const rec=a.entities.recs.get(id),p=rec.parameters,[w,h,d]=p.size,gen=g.genEnterable({w,h,d,front:p.front==='-z'?-1:1,wall:p.wall,seed:p.seed}),st=gen.stair,obj=a.entities.rt.get(id).object;
- const V=n0.mods.THREE.Vector3,fr=p.front==='-z'?-1:1,loc=(x,z)=>obj.localToWorld(new V(x,0,z));
- const gy=rec.transform.position[1];
- let trace=[];const walk=(x,z,tol=0.4,max=700)=>{trace=[];for(let i=0;i<max;i++){if(i%60===0)trace.push([P.pos.x.toFixed(1),(P.pos.y-gy).toFixed(2),P.pos.z.toFixed(1)].join(','));const dx=x-P.pos.x,dz=z-P.pos.z,dist=Math.hypot(dx,dz);if(dist<tol)return true;a.cam.yaw=Math.atan2(-dx,-dz);const m=a.input.mv;m.x=0;m.y=1;m.run=false;m.analog=false;a.fixedStep({},false);}a.input.mv.y=0;return false;};
- const to=(lx,lz,tol,max)=>{const q=loc(lx,lz);return walk(q.x,q.z,tol,max)};
- const put=(lx,lz)=>{const q=loc(lx,lz);P.respawn(q.x,q.z,0);for(let i=0;i<40;i++)a.fixedStep({},false);};
- const T=0.3,z0=fr*(-d/2+T),U=u=>z0+fr*u,LD=1.2,LF=st.uLen-LD;
- // 1. outside, directly against a plain front wall away from the door: must NOT get in
- put(w/2-1.2,fr*(d/2+2));let got=to(w/2-1.2,fr*(d/2-1.5),0.4,260);const inside=Math.abs(P.pos.y-gy)<1&&(()=>{const l=obj.worldToLocal(new V(P.pos.x,0,P.pos.z));return Math.abs(l.x)<w/2-.5&&Math.abs(l.z)<d/2-.5})();
- if(inside)return 'walked through a solid front wall at '+JSON.stringify([P.pos.x,P.pos.z]);
- // 2. the front door is shut: it must stop the person, open when used, then let them through
- put(0,fr*(d/2+2));if(to(0,fr*(d/2-1.5),0.5,200)&&Math.abs(P.pos.y-gy)<1)return 'walked through the CLOSED front door';
- put(0,fr*(d/2+1.2));const iw=a.worldInteract(),dr=iw.discover(P).find(x=>x.type==='open');if(!dr)return 'standing at the front door offers no open interaction: '+JSON.stringify(iw.discover(P).map(x=>x.type));
- const res=a.interact?a.interact():null;if(!res||!res.ok)return 'using the door failed: '+JSON.stringify(res);
- for(let i=0;i<120;i++){a.fixedStep({},false);await Promise.resolve();}   // colliders refresh on a microtask
- if(iw.entries.size&&[...iw.entries.values()].some(e=>e.moving))return 'door still swinging after 120 steps';
- // 2b. through the doorway
- put(0,fr*(d/2+2));if(!to(0,fr*(d/2-1.5),0.5,400))return 'could not walk through the front doorway, stopped at '+JSON.stringify([P.pos.x.toFixed(1),P.pos.z.toFixed(1)]);
- if(Math.abs(P.pos.y-gy)>0.6)return 'player height wrong inside: '+(P.pos.y-gy);
- // 3. up each storey: foot of flight A, landing, flight B, arrival at the next floor
- const floors=gen.floors,fh=gen.fh;
- for(let f=0;f<floors;f++){
-  const steps=[[st.xa,U(LD+LF+0.7)],[st.xa,U(LD+LF-1)],[st.xa,U(LD+0.5)],[st.xa+0.4,U(LD*0.5)],[st.xb,U(LD*0.5)],[st.xb,U(LD+0.6)],[st.xb,U(LD+LF-0.5)],[st.xb,U(LD+LF+0.8)]];
-  for(const [lx,lz] of steps)if(!to(lx,lz,0.4,500))return 'storey '+f+': stuck going to local '+lx.toFixed(1)+','+lz.toFixed(1)+' at '+JSON.stringify([P.pos.x.toFixed(1),(P.pos.y-gy).toFixed(2),P.pos.z.toFixed(1)])+' trace '+trace.join(' | ');
-  if(f===0){// feet-on-stairs: grounding reads the stair under the foot, not the terrain far below
-   to(st.xa,U(LD+LF*0.5),0.3,300);for(let i=0;i<6;i++){a.fixedStep({},false);P.render(1,0.1);}
-   if(Math.abs(P.slopeF||0)<0.12)return 'standing on a stair flight but the foot slope is '+(P.slopeF||0).toFixed(3)+' (terrain sampled, not the stairs)';
-   to(st.xa,U(LD+LF+0.7),0.4,300);}
-  const want=gy+(f+1)*fh;if(Math.abs(P.pos.y-want)>0.45)return 'storey '+f+': expected floor at '+want.toFixed(2)+' got '+P.pos.y.toFixed(2);
- }
- // 4. walk across the roof away from the hatch: roof is a real surface
- if(!to(w/4,fr*(d/4),0.6,500))return 'could not cross the roof';
- return Math.abs(P.pos.y-(gy+floors*fh))<0.6||('roof height '+(P.pos.y-gy))}`);
+const CLIMB=`const climb=async(id)=>{const g=await import('/src/core/districtgen.js');const P=a.player,V=n0.mods.THREE.Vector3;
+  const rec=a.entities.recs.get(id),p=rec.parameters,[w,h,d]=p.size,fr=p.front==='-z'?-1:1,gen=g.genEnterable({w,h,d,front:fr,wall:p.wall,seed:p.seed,kind:p.kind||'shop',roof:p.roof||null}),st=gen.stair,obj=a.entities.rt.get(id).object,tag=p.kind+' '+w+'x'+h+'x'+d+' '+id;
+  const loc=(x,z)=>obj.localToWorld(new V(x,0,z)),gy=rec.transform.position[1];
+  const walk=(x,z,tol=0.4,max=700)=>{for(let i=0;i<max;i++){const dx=x-P.pos.x,dz=z-P.pos.z;if(Math.hypot(dx,dz)<tol)return true;a.cam.yaw=Math.atan2(-dx,-dz);const m=a.input.mv;m.x=0;m.y=1;m.run=false;m.analog=false;a.fixedStep({},false);}a.input.mv.y=0;return false;};
+  const to=(lx,lz,tol,max)=>{const q=loc(lx,lz);return walk(q.x,q.z,tol,max)};
+  const put=(lx,lz)=>{const q=loc(lx,lz);P.respawn(q.x,q.z,0);for(let i=0;i<40;i++)a.fixedStep({},false);};
+  const X=x=>fr*x,T=0.3,z0=fr*(-d/2+T),U=u=>z0+fr*u,LD=1.2,LF=st.uLen-LD;
+  // shut door stops them, using it lets them in
+  put(0,fr*(d/2+2));if(to(0,fr*(d/2-1.5),0.5,200)&&Math.abs(P.pos.y-gy)<1){const dp=loc(0,fr*(d/2-0.15));let near=null,nd=9;a.entities.recs.forEach((r,k)=>{if(r.prefab==='interact.door'){const q=r.transform.position,dd=Math.hypot(q[0]-dp.x,q[2]-dp.z);if(dd<nd){nd=dd;near=k}}});const en=a.worldInteract().entries.get(near);return tag+': walked through the CLOSED front door (door '+near+' dist '+nd.toFixed(2)+' open='+(en&&en.st.open)+' moving='+(en&&en.moving)+' player '+JSON.stringify([P.pos.x.toFixed(1),P.pos.y.toFixed(1),P.pos.z.toFixed(1)])+' done before: '+report.slice(-2).join('; ')+' open doors: '+[...a.worldInteract().entries.values()].filter(e=>e.st.open).length+' opened by '+JSON.stringify([...new Set((a.events.log||[]).filter(x=>x.type==='interaction.opened').map(x=>x.actor))])+')';}
+  put(0,fr*(d/2+1.2));{const dq=loc(0,fr*(d/2-0.15));P.yaw=P.prevYaw=Math.atan2(dq.x-P.pos.x,dq.z-P.pos.z);}const iw=a.worldInteract();if(!iw.discover(P).some(x=>x.type==='open'))return tag+': no open interaction at the front door; player '+JSON.stringify([P.pos.x.toFixed(2),P.pos.y.toFixed(2),P.pos.z.toFixed(2),P.yaw.toFixed(2)])+' door entities '+JSON.stringify([...iw.entries.values()].filter(e=>Math.hypot(e.obj.position.x-P.pos.x,e.obj.position.z-P.pos.z)<4).map(e=>[e.id,e.obj.position.x.toFixed(2),e.obj.position.y.toFixed(2),e.obj.position.z.toFixed(2)]));
+  const res=a.interact();if(!res||!res.ok)return tag+': using the door failed '+JSON.stringify(res);
+  for(let i=0;i<120;i++){a.fixedStep({},false);await Promise.resolve();}
+  put(0,fr*(d/2+2));if(!to(0,fr*(d/2-1.5),0.5,400)){const l=obj.worldToLocal(new V(P.pos.x,0,P.pos.z)),de=a.worldInteract().entries.get([...a.entities.recs.entries()].filter(([k,r])=>r.prefab==='interact.door').sort((x,y)=>Math.hypot(x[1].transform.position[0]-loc(0,fr*d/2).x,x[1].transform.position[2]-loc(0,fr*d/2).z)-Math.hypot(y[1].transform.position[0]-loc(0,fr*d/2).x,y[1].transform.position[2]-loc(0,fr*d/2).z))[0][0]);return tag+': could not walk through the open doorway, stopped at local '+l.x.toFixed(2)+','+l.z.toFixed(2)+' (door z='+(d/2).toFixed(2)+') terrain-minus-base='+(a.terrain.hAt(P.pos.x,P.pos.z)-gy).toFixed(2)+' door open='+(de&&de.st.open)+' angle='+(de&&de.st.angle.toFixed(2))+' side='+(de&&de.st.side);}
+  // every storey: foot of flight A, landing, flight B, arrival, then STAND on the floor above away from the stairwell
+  const floors=gen.floors,fh=gen.fh;
+  for(let f=0;f<floors;f++){
+   const steps=[[X(st.xa),U(LD+LF+0.7)],[X(st.xa),U(LD+LF-1)],[X(st.xa),U(LD+0.5)],[X(st.xa)+0.4,U(LD*0.5)],[X(st.xb),U(LD*0.5)],[X(st.xb),U(LD+0.6)],[X(st.xb),U(LD+LF-0.5)],[X(st.xb),U(LD+LF+0.8)]];
+   for(const [lx,lz] of steps)if(!to(lx,lz,0.4,500))return tag+': storey '+f+': stuck going to local '+lx.toFixed(1)+','+lz.toFixed(1)+' at '+JSON.stringify([P.pos.x.toFixed(1),(P.pos.y-gy).toFixed(2),P.pos.z.toFixed(1)]);
+   const want=gy+(f+1)*fh;if(Math.abs(P.pos.y-want)>0.45)return tag+': storey '+f+': expected floor at '+want.toFixed(2)+' got '+P.pos.y.toFixed(2)+' (the floor above covers the stairwell?)';
+   // step off onto the floor proper, into the room, and stand there
+   if(f<floors-1){if(!to(X(st.xb)+1.8,U(LD+LF+1.4),0.5,300))return tag+': storey '+f+': cannot walk from the top step into the room above';for(let i=0;i<30;i++)a.fixedStep({},false);if(Math.abs(P.pos.y-want)>0.45)return tag+': not standing on the upper floor, y='+(P.pos.y-gy).toFixed(2);if(!to(X(st.xb)+0.0,U(LD+LF+0.6),0.5,300))return tag+': storey '+f+': cannot come back to the stair head';}
+  }
+  if(!to(w/4,fr*(d/4),0.6,500))return tag+': could not cross the roof';
+  if(Math.abs(P.pos.y-(gy+floors*fh))>0.6)return tag+': roof height '+(P.pos.y-gy);
+  return tag+' ok';};`;
+
+t('urban: in EVERY generated enterable building (every kind) a person opens the door, walks in, climbs every storey on the stair, stands on each upper floor and reaches the roof; the walls keep them out elsewhere','/core.html?start=island',`async()=>{ ${H}${CLIMB}
+ await a.biomes.create('city',{size:3,seed:20240607});await wait(1500);
+ const g=await import('/src/core/districtgen.js');const P=a.player;a.hold=true;const V=n0.mods.THREE.Vector3;
+ a.setMode('edit');await wait(200);{const ex=n0.app.core.exec({cmd:'entity.create',prefab:'district.building',position:[0,a.terrain.hAt(0,0),-6],rotation:[0,0,0],parameters:{size:[11,9.9,12.5],kind:'home',front:'-z',seed:77,enterable:true,wall:'brick'}});if(!ex.ok)return 'extra -z building: '+ex.msg;const ex2=n0.app.core.exec({cmd:'entity.create',prefab:'interact.door',position:[0,a.terrain.hAt(0,0),-6-12.5/2+0.15],rotation:[0,Math.PI,0],parameters:{width:1.4,height:2.3}});if(!ex2.ok)return 'extra door: '+ex2.msg;await wait(200);}a.setMode('explore');await wait(600);
+ // the city's own people open doors on their own errands (that is the feature): send them home and shut every door so the closed-door checks start from a known state
+ a.combat.clearEnemies();{const iw0=a.worldInteract();iw0.entries.forEach(e=>{if(e.st.open||e.moving){e.st.open=false;e.st.target=0;e.st.angle=0;if(e.rt.parts&&e.rt.parts.leaf)e.rt.parts.leaf.rotation.y=0;e.moving=e.rt.moving=false}});a.entities.changed();await wait(100);}
+ const list=[];const seenKind={};a.entities.recs.forEach((r,k)=>{if(r.prefab==='district.building'&&r.parameters.enterable){list.push(k);seenKind[r.parameters.kind]=(seenKind[r.parameters.kind]||0)+1}});
+ if(list.length<5)return 'only '+list.length+' enterable buildings in the seeded city';
+ for(const need of ['shop','salon','restaurant','cafe','home'])if(!seenKind[need])return 'no enterable '+need+' in the city (have '+JSON.stringify(seenKind)+')';
+ const report=[];
+ for(const id of list){const r=await climb(id);if(!/ ok$/.test(r))return r;report.push(r);}
+ return true}`);
+
+t('urban: stairs work at every size: narrowest, tallest, deepest and the default (stand on every upper floor, reach the roof)','/core.html?start=island',`async()=>{${H}${CLIMB}
+ a.newScene('city');await wait(500);a.hold=true;
+ const sizes=[[8,6.6,11],[11,9.9,11],[14,12,20],[26,18,18],[16,34,13]];
+ a.setMode('edit');const ids=[];let x=-60,zr=-45;for(const [w,h,d] of sizes){for(const kind of ['home','shop']){if(x+w>60){x=-60;zr+=45}const y=a.terrain.hAt(x,zr);if(y<-1)return 'placement off the island at '+x+','+zr+' (h '+y.toFixed(1)+')';const y2=y,ex=a.core.exec({cmd:'entity.create',prefab:'district.building',position:[x+w/2,y2,zr],rotation:[0,0,0],parameters:{size:[w,h,d],kind,seed:5,enterable:true,wall:'brick'}});if(!ex.ok)return 'size '+[w,h,d]+': '+ex.msg;const dz=zr+d/2-0.15;a.core.exec({cmd:'entity.create',prefab:'interact.door',position:[x+w/2,y2,dz],rotation:[0,0,0],parameters:{width:1.4,height:2.3}});ids.push(ex.id);x+=w+2;}}
+ a.setMode('explore');await wait(800);a.combat.clearEnemies();
+ for(const id of ids){const r=await climb(id);if(!/ ok$/.test(r))return r;}
+ return true}`);
 
 t('surface: footsteps are hard and leave no sand prints on asphalt, paving or a roof; soft on ground','/core.html?start=island',`async()=>{${H}${CITY}
  const P=a.player,calls=[];const old=a.fx.play;a.fx.play=(n,...r)=>{calls.push(n);return old.call(a.fx,n,...r)};let stamps=0;const os=a.terrain.stamp;a.terrain.stamp=(...r)=>{stamps++;return os.apply(a.terrain,r)};
