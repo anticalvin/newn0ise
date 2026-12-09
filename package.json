@@ -18,6 +18,7 @@
     "docs:gamedev": "node tools/docs-gamedev.mjs",
     "test:sim": "node tools/sim-test.mjs",
     "test:character": "node tools/core-smoke.mjs character:",
+    "test:soma": "node tools/soma-test.mjs",
     "test:world": "node tools/world/check_geo.mjs && node tools/core-smoke.mjs world:",
     "test:ui": "node tools/ui-check.mjs",
     "check:cycles": "node tools/check-cycles.mjs",
