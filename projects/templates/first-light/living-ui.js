@@ -20,7 +20,7 @@ export const LIVING_COMMANDS = {
 
 // ---------- events (barks, mirror) ----------
 export function livEvent(g, e) {
-  if (e.type === 'people.say') g.notify(e.name + ': ' + e.text, 4.5);
+  if (e.type === 'people.say') g.session.access.value.captions && g.notify(e.name + ': ' + e.text, 4.5);
   else if (e.type === 'living.progress') g.open('progress');
   else if (e.type === 'activity.resolved') g.audio.event?.({ type: 'activity.resolved' });
 }
@@ -30,7 +30,7 @@ const meterHtml = v => `<div class="fl-a-meter"><i class="band" style="left:${((
 export function paintActivity(g, dt) {
   const s = g.session, ar = s.activities, el = g.$('.fl-activity'), v = ar.view(); if (!el) return;
   // camera and body follow the activity state
-  const hint = ar.cameraHint(); if (hint) { if (!g.actCam) g.actCam = { zoom: g.input.zoom }; g.input.zoom += (hint.dist - g.input.zoom) * (1 - Math.exp(-3 * dt)); } else if (g.actCam) { g.input.zoom += (g.actCam.zoom - g.input.zoom) * (1 - Math.exp(-3 * dt)); if (Math.abs(g.input.zoom - g.actCam.zoom) < .03) { g.input.zoom = g.actCam.zoom; g.actCam = null; } }
+  const hint = ar.cameraHint(), k = g.accEff && g.accEff.reduce ? 1 : 1 - Math.exp(-3 * dt); if (hint) { if (!g.actCam) g.actCam = { zoom: g.input.zoom }; g.input.zoom += (hint.dist - g.input.zoom) * k; } else if (g.actCam) { g.input.zoom += (g.actCam.zoom - g.input.zoom) * k; if (Math.abs(g.input.zoom - g.actCam.zoom) < .03) { g.input.zoom = g.actCam.zoom; g.actCam = null; } }
   const root = g.visual && g.visual.player && g.visual.player.root; if (root) { const b = ar.pg.body(); root.scale.set(1 + (b.shoulders - 1) * .5, 1, 1 + (b.chest - 1) * .5); }
   if (!v) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; el.dataset.sig = ''; } g.actPhase = null; return; }
   if (v.phase === 'result' && g.actPhase !== 'result') g.actResultAt = performance.now(); g.actPhase = v.phase;

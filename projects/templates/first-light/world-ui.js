@@ -22,8 +22,8 @@ export const WORLD_COMMANDS = {
 };
 export function wldEvent(g, e) {
   if (e.type === 'garage.panel') g.open('garage');
-  else if (e.type === 'phone.message') g.notify('Message from ' + e.from + ': ' + e.text, 4.5);
-  else if (e.type === 'radio.ident') g.notify(e.text, 4);
+  else if (e.type === 'phone.message') g.session.access.value.captions && g.notify('Message from ' + e.from + ': ' + e.text, 4.5);
+  else if (e.type === 'radio.ident') g.session.access.value.captions && g.notify(e.text, 4);
 }
 
 // ---------- garage ----------

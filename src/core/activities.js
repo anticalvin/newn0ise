@@ -15,6 +15,7 @@ export const RULESETS = {};
 export function registerRuleset(name, def) { RULESETS[name] = { name, ...def }; return RULESETS[name]; }
 // strength: press on each beat. A rep counts when the press lands inside the window around the beat.
 registerRuleset('rhythm', {
+  assist: (p, a) => ({ ...p, window: Math.min(0.8, p.window * (1 + 2 * a)), interval: p.interval * (1 + 0.6 * a) }),
   label: 'Rhythm (reps on the beat)', params: [P('beats', 'Reps', 3, 40, 10), P('interval', 'Seconds between reps', 0.4, 3, 0.9), P('window', 'Hit window (s)', 0.08, 0.8, 0.3)], hint: 'Press on each beat',
   init: (p) => ({ t: 0, lead: 1.2, hits: 0, miss: 0, next: 0, marks: Array.from({ length: p.beats }, (_, i) => ({ at: 1.2 + i * p.interval, state: 'wait' })), p }),
   input(s) { const m = s.marks.find(x => x.state === 'wait' && Math.abs(x.at - s.t) <= s.p.window); if (!m) { s.miss++; s.flash = 'miss'; return { event: 'miss' }; } m.state = 'hit'; s.hits++; s.flash = 'hit'; return { event: 'hit' }; },
@@ -25,6 +26,7 @@ registerRuleset('rhythm', {
 });
 // cardio: keep a steady cadence for a set time. Each press is judged against the interval you are aiming for.
 registerRuleset('pace', {
+  assist: (p, a) => ({ ...p, tolerance: Math.min(0.8, p.tolerance + 0.3 * a) }),
   label: 'Pace (steady cadence)', params: [P('duration', 'Seconds', 6, 120, 20), P('hz', 'Presses per second', 0.8, 4, 1.6), P('tolerance', 'Tolerance (0 to 1)', 0.1, 0.8, 0.35)], hint: 'Keep a steady beat',
   init: p => ({ t: 0, last: null, good: 0, taps: 0, p }),
   input(s) { s.taps++; const iv = 1 / s.p.hz; let ok = false; if (s.last !== null) ok = Math.abs((s.t - s.last) - iv) <= iv * s.p.tolerance; s.last = s.t; if (ok) s.good++; s.flash = ok ? 'hit' : 'miss'; return { event: ok ? 'hit' : 'miss' }; },
@@ -34,6 +36,7 @@ registerRuleset('pace', {
 });
 // pool: a power meter sweeps up and down; stop it inside the band around the target to pot the ball.
 registerRuleset('meter', {
+  assist: (p, a) => ({ ...p, band: Math.min(0.6, p.band * (1 + 1.2 * a)), speed: p.speed * (1 - 0.5 * a) }),
   label: 'Meter (stop in the band)', params: [P('shots', 'Shots', 1, 15, 3), P('speed', 'Sweeps per second', 0.4, 4, 1.1), P('band', 'Band width (0 to 1)', 0.05, 0.6, 0.22)], hint: 'Stop the meter in the band',
   init: (p, rng) => { const s = { t: 0, shot: 0, potted: 0, p, rng, v: 0, target: 0.3 + rng() * 0.5, results: [] }; return s; },
   input(s) { const ok = Math.abs(s.v - s.target) <= s.p.band / 2; s.results.push(ok); if (ok) s.potted++; s.shot++; s.flash = ok ? 'hit' : 'miss'; s.target = 0.25 + s.rng() * 0.55; s.t += 0.25; return { event: ok ? 'hit' : 'miss' }; },
@@ -121,8 +124,8 @@ export class ActivityRuntime {
   available() { return this.offers; }
   enter(id) {
     const a = this.def(id); if (!a) return { ok: false, code: 'activity.unknown', msg: 'No activity "' + id + '".' }; const why = this.eligibility(a); if (why.length) return { ok: false, code: 'activity.blocked', msg: 'Not now: ' + why[0] + '.', reasons: why };
-    const n = (this.progress.runs[id] || 0) + 1; this.progress.runs[id] = n; const runId = id + '#' + n, rs = RULESETS[a.ruleset];
-    this.run = { id, def: clone(a), runId, state: rs.init(a.params, mulberry(this.seed * 7919 + n * 104729 + id.length)), t: 0 }; this.phase = 'running'; this.result = null; this.host.emit('activity.entered', { activity: id, run: runId }); return { ok: true, run: runId, msg: 'Started ' + a.name };
+    const n = (this.progress.runs[id] || 0) + 1; this.progress.runs[id] = n; const runId = id + '#' + n, rs = RULESETS[a.ruleset], assist = Math.max(0, Math.min(1, (this.host.assist ? this.host.assist() : 0) || 0)), params = assist && rs.assist ? rs.assist(clone(a.params), assist) : a.params;
+    this.run = { id, def: clone(a), runId, assist, state: rs.init(params, mulberry(this.seed * 7919 + n * 104729 + id.length)), t: 0 }; this.phase = 'running'; this.result = null; this.host.emit('activity.entered', { activity: id, run: runId }); return { ok: true, run: runId, msg: 'Started ' + a.name };
   }
   input(action) {
     if (action === 'cancel') return this.cancel(false, 'cancelled'); if (this.phase === 'result') { if (action === 'retry') return this.retry(); if (action === 'act') return this.exit(); return { ok: true }; }
@@ -133,7 +136,7 @@ export class ActivityRuntime {
     const run = this.run; if (!run || this.phase !== 'running') return; const r = RULESETS[run.def.ruleset], res = r.result(run.state);
     let gains = {}, granted = false; if (!this.progress.granted[run.runId]) { this.progress.granted[run.runId] = true; granted = true; gains = this.pg.apply(run.def, res); }   // a run id is paid out once, ever
     const c = this.progress.counts, b = this.progress.best; c[run.id] = (c[run.id] || 0) + 1; if (res.score > (b[run.id] || 0)) b[run.id] = res.score;
-    const day = this.pg.state.day, entry = { run: run.runId, activity: run.id, name: run.def.name, kind: run.def.kind, score: res.score, max: res.max, summary: res.summary, gains, day, at: +this.clock.toFixed(1) }; this.progress.history.push(entry); while (this.progress.history.length > 40) this.progress.history.shift();
+    const day = this.pg.state.day, entry = { run: run.runId, activity: run.id, name: run.def.name, kind: run.def.kind, score: res.score, max: res.max, summary: res.summary, assist: run.assist || 0, gains, day, at: +this.clock.toFixed(1) }; this.progress.history.push(entry); while (this.progress.history.length > 40) this.progress.history.shift();
     this.phase = 'result'; this.result = { ...entry, granted, energy: Math.round(this.pg.state.energy), conditioning: clone(this.pg.state.conditioning) }; this.host.emit('activity.resolved', { activity: run.id, run: run.runId, score: res.score, max: res.max, gains, granted });
   }
   retry() { const id = this.run.id; this.phase = 'idle'; this.run = null; const e = this.enter(id); if (!e.ok) { this.result = null; this.host.emit('activity.exited', { activity: id }); return e; } return e; }
