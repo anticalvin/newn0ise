@@ -129,7 +129,8 @@ export function createBiomes(app) {
     // every world gets a random seed unless one is given; the same seed rebuilds the same world (kept in app.worldGen and saved with the project)
     const given = opts.seed != null && opts.seed !== '' && Number.isFinite(+opts.seed), sd = given ? Math.max(1, Math.abs(Math.floor(+opts.seed)) % 2147483646) : 1 + Math.floor(Math.random() * 2147483645);
     seed = sd; app.worldGen = { kind, seed: sd, size: 3 }; app.setMode && app.mode === 'explore' && app.setMode('edit');
-    app.newScene(kind === 'island' ? 'coast' : kind); app.name = b[1];
+    app.newScene(kind === 'island' ? 'coast' : kind); if (kind === 'desert' && app.sandw) app.sandw.buildDesert();   // dunes are poured sand relaxed to its angle of repose
+    app.name = b[1];
     if (kind !== 'blank') { core.muted = true; try { ({ city, island, desert, highlands })[kind](opts); } finally { core.muted = false; } }
     app.sandy = kind === 'desert';
     if (kind === 'city' && city.pending) { const { before, civ, walk } = city.pending; city.pending = null; let k = 0; for (const a of app.combat.actors) { if (before.has(a) || a.isPlayer || k >= civ.length) continue; a.social = new Civilian(app, a, walk, { role: civ[k++] }); } }

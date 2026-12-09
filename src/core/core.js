@@ -28,6 +28,9 @@ export const COMMANDS = {
   'terrain.stroke': `{tool:"${TOOLS.join('|')}", center:[x,z], radius:1..${LIMITS.radius}, strength:0.05..1, duration:0.05..${LIMITS.strokeSeconds}, invert?} → one brush stroke.`,
   'rng.seed': '{seed?:uint32} → reset every seeded random stream (combat, fx, npc, weapons...) from one seed; returns the stream states. No seed: just read them.',
   'terrain.reset': '{seed?, preset?:"blank"|"coast"} → regenerate the terrain only; scenery stays.',
+  'sand.pour': '{at?:[x,z] (default: in front of the player), volume?:0.01..400 m3 (4), rate?:0.05..25 m3/s (1.2), height?:0.3..12 m (2.5), radius?:0.15..3 m (0.35)} → pour loose sand. It falls, piles into a heap at its angle of repose (34 deg), slumps and avalanches. Wheels and feet rut it. Not undoable.',
+  'sand.dig': '{at:[x,z], volume?:0.01..50 m3, radius?:0.2..3} → scoop sand out (never below bedrock); the banks slump into the hole.',
+  'sand.state': '{} → loose sand volume, active tiles, passes and per-frame milliseconds of the granular sim.',
   'terrain.erode': '{iterations?:1..400, talus?:0.05..3, engine?:"auto"|"cpu"|"gpu"} → thermal erosion: material slides off slopes steeper than talus (metres per cell). cpu = Rust/WASM kernel, gpu = WGSL compute when WebGPU is available (auto picks gpu from 200 iterations). Undoable.',
   'renderer.preview': '{on?:boolean} → show or hide the Rust WebGPU view (terrain, sea, grass drawn by the Rust engine, 3 draw calls) in a corner canvas. Approximated look; needs WebGPU. Returns adapter, draw calls and GPU time.',
   'environment.set': '{time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9} → any subset. water.set is the same command.',
@@ -190,6 +193,14 @@ export class Core {
           const on = c.on !== false;
           if (!on) { rust.stopView(); return { ok: true, msg: 'Rust view off' }; }
           return rust.startView().then(ok => ok ? { ok: true, msg: 'Rust WebGPU view on', ...rust.viewInfo() } : { ok: false, msg: 'Rust view unavailable: ' + (rust.viewError || 'no WebGPU') });
+        }
+        case 'sand.pour': case 'sand.dig': case 'sand.state': {
+          const sw = a.sandw; if (!sw) return { ok: false, msg: 'Sand sim not available' }; if (!sw.ready || sw.stale) sw.rebuild();
+          if (c.cmd === 'sand.state') return { ok: true, volume: +sw.sim.volume().toFixed(3), tiles: sw.activeTiles, sources: sw.sources.length, msPerFrame: sw.frames ? +(sw.ms / sw.frames).toFixed(3) : 0, msg: 'sand' };
+          let [x, z] = c.at || [c.x, c.z]; if (!Number.isFinite(+x) || !Number.isFinite(+z)) { const P = a.player, yaw = P ? (P.ryaw ?? P.yaw ?? 0) : 0; if (!P) return { ok: false, msg: 'at [x,z] required' }; x = P.pos.x + Math.sin(yaw) * 4; z = P.pos.z + Math.cos(yaw) * 4; }
+          x = +x; z = +z;
+          if (c.cmd === 'sand.dig') { const got = sw.sim.scoop(x, z, num(c.volume, 1, 0.01, 50), num(c.radius, 0.6, 0.2, 3)); return { ok: true, removed: +got.toFixed(3), msg: `dug ${got.toFixed(2)} m3` }; }
+          const r = sw.pour(x, z, { volume: c.volume, rate: c.rate, height: c.height, radius: c.radius }); return { ok: true, ...r, at: [+x.toFixed(2), +z.toFixed(2)], msg: `pouring ${r.volume} m3 over ${r.seconds.toFixed(1)} s` };
         }
         case 'terrain.erode': {
           const it = num(c.iterations, 30, 1, 400), talus = num(c.talus, 0.35, 0.05, 3), eng = ['cpu', 'gpu', 'auto'].includes(c.engine) ? c.engine : 'auto';
