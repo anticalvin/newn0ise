@@ -21,7 +21,7 @@ export class HeightField {
 
 const C = c => new THREE.Color(c);
 const DRYB = C(0xa3926a), LUSH = C(0x56703d), SEA = C(0x2c3a40), SAND = C(0xcdbb90), DRY = C(0x8f8d63), GREEN = C(0x6f8656), ROCK = C(0x8c8579), HIGH = C(0xa89c88), PARK = C(0x5f8148), WOOD = C(0x4a6a3c), CITY = C(0x77746c);
-const tmp = new THREE.Color();
+const tmp = new THREE.Color(), ROAD_GROUND = C(0x4d4e50);
 export function landColor(h, slope, kind, out = tmp) {
   if (h < -0.5) return out.copy(SEA).lerp(SAND, Math.min(1, (h + 40) / 60) * 0.4);
   if (kind === 'water') return out.copy(SEA);
@@ -50,7 +50,7 @@ export function landMask(tile) {
 }
 
 /* stride 1 = full grid, 2 and 4 = coarser. Skirts hang 40 m below the edge so tiles of different LOD never show a crack. */
-export function terrainGeometry(hf, mask, stride) {
+export function terrainGeometry(hf, mask, stride, paved = null) {
   const g = hf.n - 1, m = g / stride | 0, pos = [], col = [], idx = [], step = hf.step;
   const grid = (m + 1) * (m + 1);
   for (let j = 0; j <= m; j++) for (let i = 0; i <= m; i++) {
@@ -59,6 +59,7 @@ export function terrainGeometry(hf, mask, stride) {
     const dx = hf.at(x + step, z) - hf.at(Math.max(0, x - step), z), dz = hf.at(x, z + step) - hf.at(x, Math.max(0, z - step));
     const slope = Math.hypot(dx, dz) / (2 * step);
     landColor(h, slope, mask[j * stride * hf.n + i * stride], tmp);
+    if (paved) { const f = paved(x, z, stride * step * 0.5); if (f > 0) tmp.lerp(ROAD_GROUND, Math.min(0.9, f * 1.1)); }   // ground under and beside roads, pavements and buildings is never green: if it shows through, it shows grey
     pos.push(x, h, z); col.push(tmp.r, tmp.g, tmp.b);
   }
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
