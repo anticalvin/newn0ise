@@ -679,6 +679,52 @@ export class N0Voxel {
 if (Symbol.dispose) N0Voxel.prototype[Symbol.dispose] = N0Voxel.prototype.free;
 
 /**
+ * Height-map displacement of a mesh in one call (full buffers in, full buffers out; stateless, safe to run in a worker).
+ * Returns `[positions..., normals...]`, 3 floats per vertex each. See `n0_scene::displace`.
+ * @param {Float32Array | number[]} pos
+ * @param {Float32Array | number[]} dir
+ * @param {Float32Array | number[]} uv
+ * @param {Uint32Array | number[]} idx
+ * @param {Float32Array | number[]} map
+ * @param {number} w
+ * @param {number} h
+ * @param {number} amount
+ * @returns {Float32Array}
+ */
+export function displace_mesh(pos, dir, uv, idx, map, w, h, amount) {
+    const val6 = +w;
+    const val7 = +h;
+    const val8 = +amount;
+    let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
+    try {
+        ptr0 = passArrayF32ToWasm0(pos, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passArrayF32ToWasm0(dir, wasm.__wbindgen_malloc);
+        len1 = WASM_VECTOR_LEN;
+        ptr2 = passArrayF32ToWasm0(uv, wasm.__wbindgen_malloc);
+        len2 = WASM_VECTOR_LEN;
+        ptr3 = passArray32ToWasm0(idx, wasm.__wbindgen_malloc);
+        len3 = WASM_VECTOR_LEN;
+        ptr4 = passArrayF32ToWasm0(map, wasm.__wbindgen_malloc);
+        len4 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr4) { wasm.__wbindgen_free(ptr4, len4 * 4, 4); }
+        if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 4, 4); }
+        if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+        throw e;
+    }
+    const ret = wasm.displace_mesh(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, val6, val7, val8);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
+    var v9 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v9;
+}
+
+/**
  * Voronoi prefracture of a box (see n0-scene fracture.rs). Returns the flat encoding documented there.
  * @param {number} hx
  * @param {number} hy
