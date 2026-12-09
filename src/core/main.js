@@ -43,6 +43,7 @@ import { createFiles } from './files.js';
 import { clamp } from './util.js';
 import { connectBridge } from './api.js';
 import { Entities } from './entities.js';
+import { SurfaceMask } from './surfacemask.js';
 import { Assets } from './assets.js';
 import { retailPrefab } from './prefabs/retail.js';
 import { createTelemetry } from './debug.js';
@@ -103,9 +104,13 @@ const app = {
   focusPoint() { return this.mode === 'explore' ? player.pos.clone() : (this.hit ? this.hit.clone() : this.cam.target.clone()); },
   afterTerrain(force) {
     palms.rebuild(); boulders.wake(); if (this.combat) for (const a of this.combat.actors) { a.pos.y = Math.max(a.pos.y, a.groundAt(a.pos.x, a.pos.z)); phys.teleport(a); }
-    if (force) grass.scatter(terrain.seed, terrain); else { clearTimeout(this.grassT); this.grassT = setTimeout(() => grass.scatter(terrain.seed, terrain), 120); }
+    grass.mask = this.surface(); if (force) grass.scatter(terrain.seed, terrain); else { clearTimeout(this.grassT); this.grassT = setTimeout(() => { grass.mask = this.surface(); grass.scatter(terrain.seed, terrain); }, 120); }
     terrain.flush();
   },
+  /** Shared ground semantics for entity worlds (roads, paving, slabs, building footprints). Rebuilt lazily after any entity change. */
+  surface() { return this._surf || (this._surf = new SurfaceMask(this.entities ? this.entities.recs.values() : [])); },
+  /** An entity was created, edited, removed or loaded: drop the mask and rebuild the vegetation it governs (debounced, deterministic seed). */
+  surfaceChanged() { this._surf = null; if (this.grass) { clearTimeout(this.grassT); this.grassT = setTimeout(() => { grass.mask = this.surface(); grass.scatter(terrain.seed, terrain); }, 150); } },
   snapshotTerrain() { return { h: terrain.h.slice(), p: terrain.paint.slice(), seed: terrain.seed, preset: terrain.preset }; },
   restoreTerrain(s) { if (s.preset && s.preset !== terrain.preset) { terrain.preset = s.preset; this.setPreset(s.preset); } terrain.seed = s.seed; terrain.h.set(s.h); terrain.paint.set(s.p); terrain.dirtyH = terrain.dirtyP = true; terrain.rev++; this.afterTerrain(true); },
   // ---- whole-scene snapshots (used by scene.new and its undo) ----
