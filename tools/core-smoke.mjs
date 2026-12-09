@@ -78,6 +78,7 @@ try{const ml=await import('./core-smoke-mmaloop.mjs');extra=extra.concat(ml.test
 try{const mm=await import('./core-smoke-mma.mjs');extra=extra.concat(mm.tests||[]);}catch(e){console.error('mma tests failed to load:',e.message);}
 try{const ec=await import('./core-smoke-encounters.mjs');extra=extra.concat(ec.tests||[]);}catch(e){console.error('encounter tests failed to load:',e.message);}
 try{const pp=await import('./core-smoke-people.mjs');extra=extra.concat(pp.tests||[]);}catch(e){console.error('people tests failed to load:',e.message);}
+try{const ws=await import('./core-smoke-worldsvc.mjs');extra=extra.concat(ws.tests||[]);}catch(e){console.error('worldsvc tests failed to load:',e.message);}
 for(const [n,u,b] of extra)T.push([n,u,b]);
 let fail=0;const base0={};
 for(const [name,url,body] of T){

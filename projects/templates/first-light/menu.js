@@ -29,6 +29,9 @@ export function settingsRows(g){
   {label:'Encounter editor',value:()=>'',act:()=>g.open('encounters')},
   {label:'People and activities',value:()=>'',act:()=>g.open('living')},
   {label:'My progress',value:()=>'',act:()=>g.open('progress')},
+  {label:'Phone',value:()=>g.session.handset.unread?g.session.handset.unread+' new':'',act:()=>g.open('phone')},
+  {label:'Stations and world',value:()=>'',act:()=>g.open('stations')},
+  {label:'Garage',value:()=>'',act:()=>g.open('garage')},
   {label:'Save game',value:()=>'',act:()=>g.action('save')},
   {label:'Load save',value:()=>g.hasSave()?'':'No save yet',off:()=>!g.hasSave(),act:()=>g.action('load')},
   {label:'Restart',value:()=>'',act:()=>g.action('restart')}
