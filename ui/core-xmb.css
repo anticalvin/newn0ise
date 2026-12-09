@@ -348,7 +348,7 @@ body.n0-fullcam #ui{visibility:hidden}
 .ws-metrics>div{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#aab3a3}
 .ws-metrics b{color:#e0e7d8;font-weight:500;font-variant-numeric:tabular-nums}
 #ui[data-workspace][data-workspace-panel]:not([data-workspace-panel=World]):not([data-workspace-panel=Assets]):not([data-workspace-panel=Environment]) .dock{display:none}
-#ui[data-workspace][data-workspace-panel]:not([data-workspace-panel=World]):not([data-workspace-panel=Assets]):not([data-workspace-panel=Environment]) .ws-details{display:flex}
+#ui[data-workspace][data-workspace-panel]:not([data-workspace-panel=World]):not([data-workspace-panel=Assets]):not([data-workspace-panel=Environment]):not([data-workspace-panel=Sky]):not([data-workspace-panel=Build]) .ws-details{display:flex}
 #ui[data-workspace].ws-tools-closed .dock,#ui[data-workspace].ws-tools-closed .ws-details{display:none!important}
 #ui[data-workspace][data-mode=explore] .ws-sidebar,#ui[data-workspace][data-mode=explore] .ws-viewtag{display:none}
 #ui[data-workspace][data-mode=explore][data-workspace-panel=World] .dock{display:none}

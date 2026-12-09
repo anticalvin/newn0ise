@@ -69,7 +69,7 @@ export class Runtime {
     if (spawn || app.level) { P.respawn(app.spawn[0], app.spawn[1], app.spawn[2], app.spawn[3] ?? undefined); app.rig.setView(app.spawn[2] + Math.PI, 0.22, 5.2); app.rig.snap(); }
     P.lock = null; app.guns.reset();
     // a blank level is a proving ground: every weapon Horde has (pistol, rifle, shotgun, magnum, SMG) plus the repeater, in your hands from the start. Keys 1-6 draw them, X holsters.
-    if (app.terrain.preset === 'blank' && !(app.lv.plan && app.lv.plan.mode === 'fps')) { for (const id of ['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater']) app.guns.give(id); app.ui.toast('All weapons: keys 1 to 6 to draw, X to holster', 4500); }
+    if (app.terrain.preset === 'blank' && !(app.lv.plan && app.lv.plan.mode === 'fps')) { for (const id of ['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater']) app.guns.give(id); app.guns.cur && app.guns.equip(null); app.ui.toast('All weapons: keys 1 to 6 to draw, X to holster', 4500); }
   }
   step(dt) {
     this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.fps && this.fps.tick(); this.rules.tick(dt); this.comp.tick(dt); this.race.tick(dt); this.barks.update(dt); this.traffic && this.traffic.tick(dt);

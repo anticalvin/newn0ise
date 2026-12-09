@@ -133,3 +133,11 @@ for(const x of tr.list){if(Math.abs(x.car.cp.x)>pl.half+16||Math.abs(x.car.cp.z)
 const x=tr.list.find(q=>q.car.speed>5&&!q.car.driven)||tr.list[0],c=x.car,h=[Math.sin(c.yaw()),Math.cos(c.yaw())];let mg=99;
 for(let i=0;i<14;i++){const sx=c.cp.x+h[0]*24,sz=c.cp.z+h[1]*24;P.pos.set(sx,c.cp.y,sz);P.vel.set(0,0,0);step(40);mg=Math.min(mg,Math.hypot(c.cp.x-P.pos.x,c.cp.z-P.pos.z));if(c.speed<0.6)break}
 if(mg<1.6)return 'car came within '+mg.toFixed(2)+' m of the player';return true}`);
+
+t('living: blank level, every gun fires on click in third person, you start holstered, right-click gives no browser menu and right-drag orbits','/core.html?start=island',`async()=>{${H}
+const G=a.guns,c=a.renderer.domElement;for(let i=0;i<60&&!G.inv.pistol;i++){await wait(250);step(2)}if(G.cur)return 'starts armed with '+G.cur;
+for(const id of ['pistol','rifle','shotgun','revolver','smg','repeater'])if(!G.inv[id])return 'missing gun '+id;
+const pe=(ty,b,btn,x=400)=>c.dispatchEvent(new PointerEvent(ty,{pointerId:1,pointerType:'mouse',bubbles:true,cancelable:true,clientX:x,clientY:300,buttons:b,button:btn}));
+for(const id of ['pistol','rifle','shotgun','revolver','smg','repeater']){G.equip(null);G.equip(id);G.cd=0;G.reloadT=0;step(30);const m0=G.inv[id].mag;pe('pointerdown',1,0);for(let i=0;i<20&&G.inv[id].mag===m0;i++){await wait(150);step(6)}pe('pointerup',0,0);if(G.inv[id].mag>=m0)return id+' did not fire on click'}
+G.equip(null);const ev=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});document.body.dispatchEvent(ev);if(!ev.defaultPrevented)return 'right-click would open the browser menu';
+const y0=a.rig.tYaw;pe('pointerdown',2,2);for(let i=1;i<=10;i++)pe('pointermove',2,-1,400+i*15);pe('pointerup',0,2,550);if(Math.abs(a.rig.tYaw-y0)<0.2)return 'right-drag did not orbit';return true}`);
