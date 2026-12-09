@@ -32,3 +32,19 @@ const doc=await n0.app.core.serialize();if(!doc.direction||Object.keys(doc.direc
 const before=JSON.stringify(ex({cmd:'direction.export'}).project);const d2=JSON.parse(JSON.stringify(doc));n0.exec({cmd:'undo'});n0.exec({cmd:'undo'});
 await n0.app.core.load(d2);const after=JSON.stringify(ex({cmd:'direction.export'}).project);if(before!==after)return 'project changed across save and reopen';
 await n0.app.core.load(JSON.parse(JSON.stringify({...d2,direction:undefined})));if(Object.keys(ex({cmd:'direction.state'}).roles).length)return 'a scene without direction should open with none';return true}`);
+// Agent authoring end to end: one validated batch authors a 15 s driveway-to-venue shot with three cuts, a manual swap, then a playable drive from the handoff pose, save, reopen, export.
+t('direction: agent authors a 15 s three-cut driveway-to-venue shot, swaps the car by hand, drives from the handoff pose, saves, reopens and exports','/core.html?start=vehicles',`async()=>{${H}
+for(let i=0;i<120&&!(a.vlab&&a.vlab.cars.length);i++)await wait(200);const L=a.vlab;if(!L.cars.length)return 'lab did not start';
+const batch=ex({cmd:'direction.batch',label:'agent: driveway to venue',commands:[
+{cmd:'direction.role',id:'car',kind:'vehicle',bind:'coupe'},{cmd:'direction.role',id:'hero',kind:'actor',bind:'player'},
+{cmd:'direction.anchor',id:'driveway',pos:[80,2,-110],yaw:0},{cmd:'direction.anchor',id:'road',pos:[84,3,-95]},{cmd:'direction.anchor',id:'venue',pos:[80,2,-60],yaw:0.4},
+{cmd:'direction.shot',id:'wide',dur:5,from:'driveway',to:'road',look:'car'},{cmd:'direction.shot',id:'follow',dur:6,from:'road',to:'venue',look:'car',fov:40},{cmd:'direction.shot',id:'arrive',dur:4,from:'venue',look:'car'},
+{cmd:'direction.key',role:'car',t:0,pos:[80,0,-110]},{cmd:'direction.key',role:'car',t:15,pos:[80,0,-60]}]});if(!batch.ok)return batch.msg;
+const s=ex({cmd:'direction.state'});if(s.duration!==15||s.cuts.length!==2||s.shots.length!==3)return 'shape '+s.duration+' '+JSON.stringify(s.cuts);
+// "three cuts" = three shots, two cut points inside the piece plus the opening cut in.
+if(!ex({cmd:'direction.swap',id:'car',bind:'utility'}).ok)return 'manual swap failed';if(ex({cmd:'direction.state'}).problems.length)return 'swap broke the shot';
+const h=ex({cmd:'direction.handoff',t:10,apply:false});if(!h.ok||Math.abs(h.roles.car.pos[2]+76.67)>0.1)return 'handoff pose '+JSON.stringify(h.roles.car);
+const car=L.cur;car.reset(h.roles.car.pos[0],0,h.roles.car.pos[2],h.roles.car.yaw);for(let i=0;i<60;i++)a.fixedStep({},false);const z0=car.cp.z,C=L.ctl={thr:1,str:0,brk:0,hb:0};for(let i=0;i<180;i++)a.fixedStep({},false);if(!(Math.abs(car.cp.z-z0)>3))return 'car is not drivable after handoff: '+z0+' -> '+car.cp.z;L.ctl=null;
+const before=JSON.stringify(ex({cmd:'direction.export'}).project),doc=JSON.parse(JSON.stringify(await a.core.serialize()));if(!doc.direction)return 'not saved';
+await a.core.load(JSON.parse(JSON.stringify({...doc,direction:undefined})));if(Object.keys(ex({cmd:'direction.state'}).roles).length)return 'did not clear';await a.core.load(doc);
+const e=ex({cmd:'direction.export',fps:30});if(JSON.stringify(e.project)!==before)return 'reopened project differs';if(e.camera.keys.length!==451||e.frames.count!==451)return 'export size '+e.camera.keys.length;return true}`);
