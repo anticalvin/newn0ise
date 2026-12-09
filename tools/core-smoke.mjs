@@ -50,6 +50,7 @@ const only=process.argv.slice(2).filter(a=>!a.startsWith('--'));
 const fs=await import('node:fs');let extra=[];
 try{const ex=await import('./core-smoke-extra.mjs');extra=ex.tests||[];}catch(e){}
 try{const wx=await import('./core-smoke-world.mjs');extra=extra.concat(wx.tests||[]);}catch(e){}
+try{const sf=await import('./core-smoke-surface.mjs');extra=extra.concat(sf.tests||[]);}catch(e){console.error('surface tests failed to load:',e.message);}
 try{const lv=await import('./core-smoke-living.mjs');extra=extra.concat(lv.tests||[]);}catch(e){}
 try{const lv2=await import('./core-smoke-level.mjs');extra=extra.concat(lv2.tests||[]);}catch(e){}
 try{const fx=await import('./core-smoke-files.mjs');extra=extra.concat(fx.tests||[]);}catch(e){console.error('files tests failed to load:',e.message);}
@@ -69,6 +70,9 @@ try{const hd=await import('./core-smoke-horde.mjs');extra=extra.concat(hd.tests|
 try{const en=await import('./core-smoke-engine.mjs');extra=extra.concat(en.tests||[]);}catch(e){console.error('engine tests failed to load:',e.message);}
 try{const mo=await import('./core-smoke-modules.mjs');extra=extra.concat(mo.tests||[]);}catch(e){console.error('module tests failed to load:',e.message);}
 try{const vx=await import('./core-smoke-voxel.mjs');extra=extra.concat(vx.tests||[]);}catch(e){console.error('voxel tests failed to load:',e.message);}
+try{const mo2=await import('./core-smoke-motion.mjs');extra=extra.concat(mo2.tests||[]);}catch(e){console.error('motion tests failed to load:',e.message);}
+try{const me=await import('./core-smoke-mechanics.mjs');extra=extra.concat(me.tests||[]);}catch(e){console.error('mechanics tests failed to load:',e.message);}
+try{const de=await import("./core-smoke-direction.mjs");extra=extra.concat(de.tests||[]);}catch(e){console.error("direction tests failed to load:",e.message);}
 try{const am=await import('./core-smoke-aim.mjs');extra=extra.concat(am.tests||[]);}catch(e){console.error('aim tests failed to load:',e.message);}
 try{const ml=await import('./core-smoke-mmaloop.mjs');extra=extra.concat(ml.tests||[]);}catch(e){console.error('mma loop tests failed to load:',e.message);}
 try{const mm=await import('./core-smoke-mma.mjs');extra=extra.concat(mm.tests||[]);}catch(e){console.error('mma tests failed to load:',e.message);}
@@ -94,6 +98,25 @@ if(process.argv.includes('--shots')){
   await ev(`(async()=>{const a=n0.app;a.cam.dist=7;a.cam.pitch=0.9;a.cam.target.set(-3,0.8,-0.5);await new Promise(r=>setTimeout(r,2500));return 1})()`);
   shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(root,'ui-shots','core-store-inside.png'),Buffer.from(shot.data,'base64'));
   console.log('  shots written to ui-shots/core-store-*.png');
+}
+if(process.argv.includes('--shots-surface')){
+  const wsx=await import('./core-smoke-world.mjs');await mkdir(join(root,'docs','city'),{recursive:true});
+  for(const [nm,q] of [['before','&surface=0'],['after','']]){
+    for(const [vp,w,h,mob] of [['phone',390,844,true],['desktop',1280,800,false]]){
+      await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:mob});
+      await open('/core.html?start=world'+q);const m=await ev('('+wsx.SURFACE_FRAME+')()');
+      const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(root,'docs','city','surface-'+nm+'-'+vp+'.png'),Buffer.from(shot.data,'base64'));
+      console.log('  surface frame',nm,vp,JSON.stringify(m));
+    }
+  }
+}
+if(process.argv.includes('--shots-junction')){
+  await mkdir(join(root,'docs','city'),{recursive:true});await send('Emulation.setDeviceMetricsOverride',{width:1000,height:700,deviceScaleFactor:1,mobile:false});
+  await open('/core.html?start=world');
+  const r=await ev(`(async()=>{const g=n0.geo,a=n0.app;const t0=performance.now();while(performance.now()-t0<60000){if(g.ready&&[...g.tiles.values()].filter(x=>x.state==='ready').length>=6)break;await new Promise(r=>setTimeout(r,250));}
+   const rm=await import('/projects/templates/open-world/roads.js');let best=null;for(const t of g.tiles.values()){if(t.state!=='ready')continue;for(const n of rm.junctionNodes(t.data)){if(n.deg>=4&&n.w>=8&&(!best||n.w>best.w))best={x:t.ox+n.x,z:t.oz+n.z,w:n.w,deg:n.deg};}}
+   if(!best)return 'no junction';g.god={x:best.x,z:best.z,yaw:0,speed:0,dist:34,high:false};a.cam.dist=34;a.cam.pitch=1.35;a.cam.yaw=0.3;const f0=a.renderer.info.render.frame;while(a.renderer.info.render.frame<f0+40)await new Promise(r=>setTimeout(r,100));return best})()`);
+  const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(root,'docs','city','junction-after.png'),Buffer.from(shot.data,'base64'));console.log('  junction frame',JSON.stringify(r));
 }
 if(process.argv.includes('--shots-models')){
   await mkdir(join(root,'ui-shots'),{recursive:true});

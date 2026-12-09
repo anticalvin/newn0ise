@@ -75,6 +75,8 @@ export class Phys {
   addStatic(desc) { return this.world.createCollider(desc); }
   removeStatic(c) { try { this.world.removeCollider(c, false); } catch (e) { /* already gone */ } }
   // camera boom: distance to the first fixed (non-dynamic, non-kinematic) collider along a ray, or null
+  /** Height of the fixed surface under (x,z), looking down from `fromY` for at most `drop` metres: stairs, floors, roofs, paving, terrain colliders. null when nothing is there (callers fall back to the heightfield). */
+  groundAt(x, z, fromY, drop = 1.6) { if (!this.ready) return null; const R = this.R, h = this.world.castRay(new R.Ray({ x, y: fromY, z }, { x: 0, y: -1, z: 0 }), drop, true, R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_KINEMATIC | R.QueryFilterFlags.EXCLUDE_SENSORS); return h ? fromY - h.timeOfImpact : null; }
   castBoom(o, dx, dy, dz, max) { if (!this.ready) return null; const R = this.R, h = this.world.castRay(new R.Ray({ x: o.x, y: o.y, z: o.z }, { x: dx, y: dy, z: dz }), max, true, R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_KINEMATIC); return h ? h.timeOfImpact : null; }
   // ---- dynamic props: boulder (ball), crate (cuboid), barrel (cylinder), all with explicit masses and CCD ----
   addBoulder(b) {
