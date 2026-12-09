@@ -25,3 +25,19 @@ The two dynamics models stay separate; only the numbers are shared.
 - Streamed-route collision/dynamics migration remains Planned.
 - The MMA cage-to-home fixture does not exist in this checkout, so only older level (vehicles) and streamed car have baselines.
 - Headless swiftshader only: no 60 FPS numbers on named hardware, nothing on a real controller or phone, no clips.
+
+## Follow-up: workspace, contact fields, measurements
+- **Workspace panel** (`src/core/mechpanel.js`, F8 or `mechanics.panel`): sections Vehicles and Character and contact; each row shows value, source badge (engine/profile/project/object/tweak), reset, and pin/unpin of the profile version. Edits go through `mechanics.set`, so they undo. **Play tweak** rows sit on top of every layer, are never saved or undoable, and stay until Apply (moves them to the project) or Discard. Screenshot: `docs/mechanics/panel.png`.
+- **Landing and contact** are now shared fields in `contact.default`: `landing` scales the hard-landing roll threshold (actor), `contactSpeed` scales the prop-hit damage speed (combat). The test covers resolve/source/range/undo and that combat reads the shared value; it does not assert a changed in-game roll or hit.
+- **Frame times** (`node tools/bench.mjs`, 12 s flythrough, headless Chrome 158 with the real GPU on a MacBook Pro M2, 8 GB, 1280x720, vsync-capped at 60 Hz). This branch against origin/main:
+
+  | scene | build | p50 ms | p95 | p99 | longest stall |
+  |---|---|---|---|---|---|
+  | open-world | this | 16.7 | 18.3 | 18.6 | 32.4 |
+  | open-world | main | 16.7 | 18.3 | 18.7 | 52.6 |
+  | horde | this | 16.6 | 18.2 | 18.5 | 18.8 |
+  | horde | main | 16.7 | 18.2 | 18.6 | 26.4 |
+
+  Numbers in `docs/bench/engine-update-m2` and `docs/bench/main-m2`. Both are capped at 60 Hz, so they show no regression, not headroom. These scenes are not driving or direction scenes.
+- **Clips**: `node tools/clips.mjs` records the same scripted run (3 s throttle then full brake) with braking 1 and braking 2: `docs/clips/brake-1.gif`, `brake-2.gif` (about 12 fps screenshots, 480x270). ffmpeg on this Mac is broken (missing libx265), so they are GIFs, not mp4.
+- Still not done: nothing on a real controller or phone; cage scoring is not a profile field; streamed-route collision migration Planned; the MMA cage-to-home fixture is missing here.

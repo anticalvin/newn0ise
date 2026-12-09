@@ -54,6 +54,7 @@ import { Weather } from './weather.js';
 import { LightPool } from './lightpool.js';
 import { Seats } from './vehicleseat.js';
 import { createVehicleLab } from './vlab.js';
+import { createMechPanel } from './mechpanel.js';
 import { DriveFx } from './drivefx.js';
 import { NightLook } from './nightlook.js';
 import { Intro } from './intro.js';
@@ -325,6 +326,7 @@ async function start(choice) {
   ui.render(); ui.updHist(); ui.brand(); ui.say('Drag to look · WASD to walk · E to edit the land', 9000);
 }
 for (const t of [templates.firstLight, templates.horde, templates.encounters, templates.mma]) app.engine.use(t);
+app.mech = createMechPanel(app, c => n0.exec(c));   // Mechanics & Physics workspace (F8)
 createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system right after 'control' when it starts
 app.worldModes = createWorldModes(app);
 app.biomes = createBiomes(app);
