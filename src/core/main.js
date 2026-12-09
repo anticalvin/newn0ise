@@ -56,7 +56,7 @@ import { NightLook } from './nightlook.js';
 import { Intro } from './intro.js';
 import { GameSave } from './gamesave.js';
 import { createPhone } from './phone.js';
-import { Events } from './interact.js';
+import { Events, InteractWorld } from './interact.js';
 import './interactx.js';
 import { stream, entropy } from './rng.js';
 const RND = stream('core/main');
@@ -108,6 +108,16 @@ const app = {
     terrain.flush();
   },
   /** Shared ground semantics for entity worlds (roads, paving, slabs, building footprints). Rebuilt lazily after any entity change. */
+  /** The affordance runtime for ANY entity world (city, coast, imported scene), not only Level Play: doors, chairs, drinks, lifts work wherever they stand. Level Play keeps its own
+   *  instance; outside it this one is created on first use, brought in step with the entity records on every call (new interactive entities join, removed ones leave, open/closed
+   *  state of the rest is kept) and animated by the fixed step. */
+  worldInteract() {
+    if (this.lv && this.lv.rt) return this.lv.rt.interact;
+    const E = this.entities, iw = this._iw || (this._iw = new InteractWorld(this));
+    iw.entries.forEach((e, id) => { if (E.recs.get(id) !== e.rec || E.rt.get(id) !== e.rt) iw.entries.delete(id); });
+    E.recs.forEach((r, id) => { if (iw.entries.has(id)) return; const def = E.prefabs.get(r.prefab); if (!def || !def.affordances) return; const rt = E.rt.get(id); if (rt) iw.add(r, def, rt); });
+    return iw;
+  },
   surface() { return this._surf || (this._surf = new SurfaceMask(this.entities ? this.entities.recs.values() : [])); },
   /** An entity was created, edited, removed or loaded: drop the mask and rebuild the vegetation it governs (debounced, deterministic seed). */
   surfaceChanged() { this._surf = null; if (this.grass) { clearTimeout(this.grassT); this.grassT = setTimeout(() => { grass.mask = this.surface(); grass.scatter(terrain.seed, terrain); }, 150); } },
@@ -146,7 +156,7 @@ const app = {
     if (lo < water.level + 0.3) return null; return { x, z, y: hi + 0.02, spread: hi - lo };
   },
   // E/F/RB/Use: open the door or pick up the nearest product
-  interact() { if (this.lv && this.mode === 'explore' && this.lv.interact()) return { ok: true, msg: '' }; if (this.geo && this.geo.active) { const r = this.geo.interact(); ui.toast(r.msg); return r; } const r = core.exec({ cmd: 'interact.use' }); ui.toast(r.msg); ui.updHist(); return r; },
+  interact() { if (this.lv && this.mode === 'explore' && this.lv.interact()) return { ok: true, msg: '' }; if (this.geo && this.geo.active) { const r = this.geo.interact(); ui.toast(r.msg); return r; } if (this.mode === 'explore' && player.alive && !this.driving && this.entities && this.entities.size) { const r = this.worldInteract().use(player); if (r.ok) { ui.toast(r.msg); return r; } } const r = core.exec({ cmd: 'interact.use' }); ui.toast(r.msg); ui.updHist(); return r; },
   inventory() { const out = []; entities.rt.forEach((rt, id) => { if (rt.rec && rt.rec.state && rt.rec.state.removed) rt.rec.state.removed.forEach(k => { const s = rt.index.get(k); out.push({ store: id, key: k, name: s ? rt.lib.product[s.type].name : 'Item' }); }); }); return out; },
   defaultSpawn() {
     if (terrain.preset !== 'coast') return [0, 0, 0];
@@ -369,6 +379,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
   S.add('rules', dt => { if (app.lv.rt) app.lv.rt.step(dt); });    // level runtime: pickups, cars, spawn
   S.add('physics', dt => { if (phys.ready) phys.step(dt, water.level); else boulders.step(dt, player, water.level, shared.uTime.value); });
   S.add('aim', dt => { app.guns.faceAim(dt); }, { when: k => k.explore });
+  S.add('worldInteract', dt => { if (app._iw && !(app.lv && app.lv.rt)) app._iw.tick(dt); });   // doors etc. animate in any entity world (Level Play ticks its own)
   S.add('vehicle', dt => { app.seats.tick(dt); });   // enter / exit phases; while driving the player rides the seat anchor (vehicleseat.js)
 }
 function frame(now) {

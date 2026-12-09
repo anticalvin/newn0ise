@@ -49,6 +49,9 @@ Every building carries its OSM id; heights have a source (`hs`): `tag` (mapped),
 ### Licence
 OpenStreetMap data is ODbL 1.0: © OpenStreetMap contributors. The HUD and the map show the attribution. The committed `data/world/za` files are a Produced/Derived database from OSM; if you redistribute them, keep the attribution and make the derived database available under ODbL (see https://opendatacommons.org/licenses/odbl/). Elevation: AWS Terrain Tiles, see https://github.com/tilezen/joerd/blob/master/docs/attribution.md . Review before any public release.
 
+## Robben Island (DEM-only region)
+`core.html?start=world&lat=-33.80&lon=18.37` opens Robben Island: a real island at true scale with real elevation (peak about 31 m) and a sea-level coast. It is built with `python3 tools/world/import.py --dem-only --region robben` (no OSM pass, no pbf needed), so it has **no roads, buildings or land use**, and its coast is only as detailed as the DEM (AWS Terrarium zoom 14 resampled from about 30 m SRTM; offshore depth is coarse, down to about -6 m in this window). The manifest records `source: dem-only`, the DEM name, licence and native resolution. Roads, buildings and a surveyed coastline need an OSM pass (`--pbf`, Robben Island is already a region key).
+
 ## Commands (`Core.exec`)
 
 `world.open`, `world.close`, `world.goto`, `world.region.describe`, `world.region.load`, `world.region.generate` (explains the offline step), `world.road.inspect`, `world.road.edit` (closed, speed, name; `dryRun`; undoable), `world.building.inspect`, `world.building.populate` (`dryRun`; undoable), `world.assets.place` (`dryRun`; undoable), `world.simulation.inspect`, `world.performance.report`, `world.save`, `world.mode` (play|edit), `world.view.god` (Edit only). Errors are `{ok:false, code, msg, path}`. `describe` lists them with the limits.

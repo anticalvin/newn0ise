@@ -3,7 +3,7 @@
 // An editable entity (district.building, district.road, ...) stores only the few parameters; its facade, windows, sills, balconies and roof equipment are
 // derived here and drawn by boxbatch.js as instanced groups, so thousands of details never count against the entity limit and never get saved.
 import { mulberry32 } from './util.js';
-import { buildRoom } from './prefabs/room.js';
+import { buildRoom, wallBoxes } from './prefabs/room.js';
 
 export class BoxSet {
   constructor() { this.list = []; }
@@ -48,10 +48,24 @@ export function genRoad({ length, width = 8.4, dashed = true, pavement = true, g
   if (dashed) for (let x = -L / 2 + 5; x < L / 2 - 1; x += 9) if (!gaps.some(g => Math.abs(x - g) < 6)) S.add(x, .064, 0, 3.7, .012, .10, 'paint');
   return S;
 }
-// a 12 m junction patch with zebra crossings on the two sides across the through road
-export function genJunction({ size = 12 }) {
-  const S = new BoxSet(); S.add(0, .015, 0, size, .15, size, 'asphalt');
-  for (const side of [-1, 1]) for (let k = -3; k <= 3; k++) S.add(k * .95, .178, side * (size / 2 - .5), .52, .012, 2.3, 'paint');
+// a 12 m junction patch with zebra crossings on the two sides across the through road (the original, kept for old scenes)
+// `corners` builds a CONNECTED crossroads: `size` is the whole cell (carriageway + both pavements, 12.8 m for the default road). The cell is an asphalt cross
+// (the two carriageways) with a paving block and kerbs in each of the four corners and a zebra crossing on all four arms, so road segments that end at the
+// cell edge continue into it with no overlap, no gap and no z-fighting. Road segments end at +-size/2 from the crossing centre.
+export function genJunction({ size = 12, corners = false, road = 8.4 }) {
+  const S = new BoxSet();
+  if (!corners) {
+    S.add(0, .015, 0, size, .15, size, 'asphalt');
+    for (const side of [-1, 1]) for (let k = -3; k <= 3; k++) S.add(k * .95, .178, side * (size / 2 - .5), .52, .012, 2.3, 'paint');
+    return S;
+  }
+  const hw = road / 2, arm = (size - road) / 2;
+  S.add(0, 0, 0, size, .055, road, 'asphalt'); S.add(0, 0, 0, road, .055, size, 'asphalt');
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    S.add(sx * (hw + arm / 2), 0, sz * (hw + arm / 2), arm, .13, arm, 'paving');
+    S.add(sx * (hw + .05), 0, sz * (hw + arm / 2), .15, .17, arm, 'curb'); S.add(sx * (hw + arm / 2), 0, sz * (hw + .05), arm, .17, .15, 'curb');
+  }
+  for (let k = -3; k <= 3; k++) for (const sgn of [-1, 1]) { const o = hw + arm / 2 - .15; S.add(sgn * o, .056, k * 1.05, arm - .5, .012, .5, 'paint'); S.add(k * 1.05, .056, sgn * o, .5, .012, arm - .5, 'paint'); }
   return S;
 }
 // a flat slab of any material (pavement, deck, lawn edge, plinth)
@@ -114,4 +128,92 @@ export function genTower({ w, d, h, shaft = null, sill = 6, seed = 3 }) {
     S.add(0, y - .22, 0, w + .6, .19, d + .6, 'metal');
   }
   return S;
+}
+
+// ---- an ENTERABLE building: a hollow shell you can walk into. Walls are built from wall pieces with real openings (a front door, shop windows, upper-floor
+// windows), floors are slabs, floors are joined by a dog-leg stair (landing at half height, headroom = one storey) up to a walkable roof, and each storey is
+// furnished for its use (ground floor a shop, upper floors flats). Nothing here is decoration over a solid block: collision is the same boxes that are drawn.
+// Local frame like genBuilding: centre, y = 0 ground, front = +1 faces +z (-1 is the same building turned 180 degrees).
+// Returns {S, door:{x,z,w,h}, floors, fh} (door is where the interact.door entity belongs, in the front wall plane).
+export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1 }) {
+  const S = new BoxSet(), rand = rng(seed), T = .3, floors = Math.max(2, Math.round(h / 3.3)), fh = h / floors, H = fh * floors;
+  const DW = 1.5, DH = 2.35, ops = [];   // ops[f] = openings per wall for storey f, heights relative to that storey's floor (wallBoxes assumes openings do not overlap along x)
+  const nz = Math.max(1, Math.floor((d - 2 * T - 2.4) / 3.2) + 1);
+  for (let f = 0; f < floors; f++) {
+    const op = { s: [], n: [], e: [], w: [] };
+    if (f === 0) { op.s.push({ offset: 0, width: DW, sill: 0, top: DH }); if (w >= 12) for (const o of [-w / 4 - .4, w / 4 + .4]) op.s.push({ offset: o, width: 2.2, sill: .9, top: 2.4 }); }
+    else for (let x = -w / 2 + 1.9; x < w / 2 - 1.2; x += 2.8) op.s.push({ offset: x, width: 1.4, sill: .9, top: 2.3 });
+    for (let x = -w / 2 + 1.9; x < w / 2 - 1.2; x += 2.8) op.n.push({ offset: x, width: 1.4, sill: .9, top: 2.3 });
+    for (let j = 0; j < nz; j++) for (const side of ['e', 'w']) op[side].push({ offset: (j - (nz - 1) / 2) * 3.2, width: 1.3, sill: .9, top: 2.3 });
+    ops.push(op);
+  }
+  S.add(0, -.1, 0, w, .1, d, 'floor');
+  for (let f = 0; f < floors; f++) {
+    const op = ops[f], y0 = f * fh, put = (list, fn) => list.forEach(q => { const c = fn(q); S.add(c[0], y0 + q.c[1] - q.h[1], c[1], 2 * c[2], 2 * q.h[1], 2 * c[3], wall, true); });
+    put(wallBoxes(w, fh, T, op.s), q => [q.c[0], d / 2 - T / 2, q.h[0], q.h[2]]); put(wallBoxes(w, fh, T, op.n), q => [q.c[0], -d / 2 + T / 2, q.h[0], q.h[2]]);
+    put(wallBoxes(d - 2 * T, fh, T, op.e), q => [w / 2 - T / 2, q.c[0], q.h[2], q.h[0]]); put(wallBoxes(d - 2 * T, fh, T, op.w), q => [-w / 2 + T / 2, q.c[0], q.h[2], q.h[0]]);
+    // glass and frames in every window opening
+    for (const [side, list] of Object.entries(op)) for (const o of list) {
+      if (!(o.sill > .2)) continue; const hh = o.top - o.sill, ax = side === 'n' || side === 's', sy = y0 + o.sill;
+      const pos = side === 'n' ? -d / 2 + T / 2 : side === 's' ? d / 2 - T / 2 : side === 'w' ? -w / 2 + T / 2 : w / 2 - T / 2;
+      const g = (off, y, ww, h2, th, mat, solid) => ax ? S.add(off, y, pos, ww, h2, th, mat, solid) : S.add(pos, y, off, th, h2, ww, mat, solid);
+      g(o.offset, sy, o.width, hh, .07, 'glass', true);
+      for (const t of [-1, 1]) { g(o.offset + t * o.width / 2, sy, .1, hh, .12, 'dark'); g(o.offset, sy + (t + 1) * hh / 2 - .025, o.width, .05, .12, 'dark'); }
+      g(o.offset, sy - .06, o.width + .3, .08, .34, 'concrete');   // outer sill
+    }
+  }
+  // door jamb lining so the opening reads as a doorway
+  S.add(0, DH, d / 2 - T / 2, DW + .3, .12, T + .06, 'dark');
+  // floor slabs (the stair void is cut out of every slab above the ground floor and the roof), exterior bands, cornice and parapet
+  const x0 = -w / 2 + T, x1 = w / 2 - T, z0 = -d / 2 + T, z1 = d / 2 - T;
+  const xa = x0 + .1 + .6, xb = xa + 1.25, LD = 1.2, per = Math.max(2, Math.round(fh / .17 / 2)), run = .55,   /* run >= capsule radius*1.2 so the character controller's autostep can climb */ rise = fh / (per * 2), LF = per * run;
+  const hole = [xa - .6, z0, xb + .6, z0 + LD + LF];   // x0, z0, x1, z1 of the void
+  const slab = (y, th, mat) => {
+    const [a, b, c, e] = hole, add = (X0, Z0, X1, Z1) => { if (X1 - X0 > 1e-3 && Z1 - Z0 > 1e-3) S.add((X0 + X1) / 2, y, (Z0 + Z1) / 2, X1 - X0, th, Z1 - Z0, mat, true); };
+    add(x0, z0, a, z1); add(c, z0, x1, z1); add(a, e, c, z1); // left strip, right strip, front strip (the back is the void)
+  };
+  for (let f = 1; f <= floors; f++) {
+    const y = f * fh - .25; slab(y, .25, f === floors ? 'concrete' : 'floor');   // roof slab is flush with the top stair tread (no lip to trip on)
+    if (f < floors) S.add(0, f * fh - .12, 0, w + .1, .24, d + .1, 'concrete');
+  }
+  S.add(0, H + .05, 0, w + .45, .22, d + .45, 'concrete');
+  for (const [px, pz, pw, pd] of [[0, d / 2 + .1, w + .4, .22], [0, -d / 2 - .1, w + .4, .22], [w / 2 + .1, 0, .22, d], [-w / 2 - .1, 0, .22, d]]) S.add(px, H + .27, pz, pw, .75, pd, 'concrete', true);
+  // dog-leg stair per storey: flight A (left) climbs from the front foot to the landing at half height, flight B (right) from the landing to the next floor.
+  // COLLISION is a thin sloped slab (convex hull) per flight, not the individual treads: a capsule controller snags on narrow treads, and a slab matches the
+  // drawn treads to within half a rise. The treads are drawn as non-solid blocks over the slab. Clearance above any flight is one full storey minus the slab.
+  const zU = u => z0 + u, uF = LD + LF, TH = .35, hulls = [];
+  const ramp = (x, uA, yA, uB, yB, base) => { const p = []; for (const xx of [x - .575, x + .575]) for (const [u, y] of [[uA, yA], [uB, yB]]) p.push(xx, base + y, zU(u), xx, base + y - TH, zU(u)); hulls.push(p); };
+  for (let f = 0; f <= floors - 1; f++) {
+    const base = f * fh;
+    S.add((xa + xb) / 2, base + fh / 2 - .2, zU(LD / 2), xb - xa + 1.15, .2, LD, 'floor', true);   // landing slab
+    ramp(xa, uF, 0, LD, fh / 2, base); ramp(xb, LD, fh / 2, uF, fh, base);
+    for (let k = 0; k < per; k++) {
+      const ta = (k + 1) * rise, tb = fh / 2 + (k + 1) * rise, ya = Math.max(f ? -TH : 0, ta - TH - rise), yb = tb - TH - rise;
+      S.add(xa, base + ya, zU(uF - (k + .5) * run), 1.15, ta - ya, run, 'concrete');
+      S.add(xb, base + yb, zU(LD + (k + .5) * run), 1.15, tb - yb, run, 'concrete');
+    }
+    S.add(xb + .62, base, zU(uF / 2), .05, 1.0, uF, 'rail', true);   // guard on the open side of the well
+  }
+  S.add(xb + .62, H, zU(uF / 2), .05, 1.0, uF, 'rail', true);   // guard round the roof hatch
+  // furnishings by storey use
+  const ux = xb + 1.2, rx0 = ux, rx1 = x1 - .15, cx = (rx0 + rx1) / 2, fz = u => zU(u), uFu = uF + .6;
+  for (let f = 0; f < floors; f++) {
+    const y = f * fh, lampY = y + fh - .25 - .12;
+    S.add(cx, lampY, fz(uFu + 2.5), .5, .12, .5, 'lamp'); S.add(xa, lampY, fz(uFu + 2.5), .5, .12, .5, 'lamp');
+    if (f === 0) {   // shop: counter, shelving with goods
+      S.add(cx, y, fz(uFu + 2.2), Math.min(4, rx1 - rx0 - 1), .95, .9, 'wood', true); S.add(cx, y + .95, fz(uFu + 2.2), Math.min(4, rx1 - rx0 - 1) + .1, .05, 1.0, 'dark');
+      for (let sx = rx0 + .6; sx < rx1 - .6; sx += 2.2) { S.add(sx, y, z0 + .3, 1.9, 2.0, .45, 'wood', true); for (let r = 0; r < 4; r++) S.add(sx + (rand() - .5) * .5, y + .25 + r * .45, z0 + .3, .5, .3, .35, 'package' + (1 + Math.floor(rand() * 4))); }
+    } else {          // flat: bed, rug, table with chairs, sofa
+      S.add(rx1 - 1.1, y, z0 + 1.05, 1.5, .45, 2.0, 'wood', true); S.add(rx1 - 1.1, y + .45, z0 + 1.05, 1.42, .22, 1.92, 'linen'); S.add(rx1 - 1.1, y + .67, z0 + .45, 1.3, .14, .5, 'duvet');
+      S.add(cx - .6, y, fz(uFu + 1.6), 3.2, .012, 2.4, 'rug'); S.add(cx - .6, y + .72, fz(uFu + 1.6), 1.5, .05, .9, 'wood', true);
+      for (const [lx, lz] of [[-.75, -.45], [.75, -.45], [-.75, .45], [.75, .45]]) S.add(cx - .6 + lx, y, fz(uFu + 1.6) + lz, .06, .72, .06, 'wood');
+      for (const lz of [-1.0, 1.0]) S.add(cx - .6, y, fz(uFu + 1.6) + lz, .5, .45, .5, 'fabric', true);
+      S.add(rx1 - .6, y, fz(uFu + 2.6), .9, .8, 2.0, 'fabric', true);
+    }
+  }
+  S.add(0, 0, d / 2 + .5, DW + 1.2, .08, 1.0, 'paving');   // doorstep slab
+  const out = new BoxSet();
+  for (const b of S.list) out.add(front === 1 ? b.x : -b.x, b.y, front === 1 ? b.z : -b.z, b.w, b.h, b.d, b.mat, b.solid);
+  const hl = hulls.map(pts => pts.map((v, i) => (i % 3 === 1 ? v : front === 1 ? v : -v)));
+  return { S: out, hulls: hl, door: { x: 0, z: front * (d / 2 - T / 2), w: 1.4, h: 2.3 }, floors, fh, stair: { xa, xb, uLen: LD + LF, zBack: front === 1 ? z0 : -z0 } };
 }
