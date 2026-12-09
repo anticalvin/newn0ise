@@ -12,6 +12,7 @@ import { TUNE } from './tune.js';
 import { buildCarModel, carMesh, VEHICLES, GROUND } from './carmodel.js';
 import { createCrash } from './vcrash.js';
 import { stream } from './rng.js';
+import { HANDLING } from './handling.js';
 const RND = stream('core/vehicle');
 
 export { carMesh, VEHICLES };
@@ -48,21 +49,24 @@ export class Car {
   }
   get brake() { return this.input.hb > 0; } set brake(v) { this.input.hb = v ? 1 : 0; }   // old name for the handbrake
   wet() { return this.a.weather ? this.a.weather.wet : 0; }
+  // handling layers (engine / shared profile / project / object): re-resolved only when something changed (handling.js)
+  handling() { if (this.hRev !== HANDLING.rev) { const r = HANDLING.forObject(this.p.handling || 'drive.default', this.id); this.hVals = r.values; this.hInfo = r; this.hRev = HANDLING.rev; } return this.hVals; }
   pre(dt) {
+    const hv = this.handling();
     const A = this.a, W = A.phys, I = this.input, body = this.body, v = body.linvel(), q = body.rotation(), av = body.angvel(), com = body.worldCom(), p = this.p, ws = this.wheelState, wd = this.wheelDef, n = wd.length;
     Q.set(q.x, q.y, q.z, q.w); F.set(0, 0, 1).applyQuaternion(Q); L.set(1, 0, 0).applyQuaternion(Q); U.set(0, 1, 0).applyQuaternion(Q); this.upDot = U.y;
     this.fwd = v.x * F.x + v.y * F.y + v.z * F.z; this.lat = v.x * L.x + v.y * L.y + v.z * L.z; const sp = Math.hypot(v.x, v.z), spf = Math.abs(this.fwd), wet = this.wet(), hb = clamp(I.hb, 0, 1), m = this.mass, fz0 = m * G / n,
-      grip = TUNE.carGrip * p.grip * (1 - 0.3 * wet) * (A.sandy ? 0.7 : 1), kS = (m * G / n / 0.12) * (p.stiff / 22) * TUNE.carStiff, cC = 2 * 0.42 * Math.sqrt(kS * m / n) * TUNE.carDamp, cR = 2 * 0.62 * Math.sqrt(kS * m / n) * TUNE.carDamp;
+      grip = TUNE.carGrip * hv.grip * p.grip * (1 - 0.3 * wet) * (A.sandy ? 0.7 : 1), kS = (m * G / n / 0.12) * (p.stiff / 22) * TUNE.carStiff, cC = 2 * 0.42 * Math.sqrt(kS * m / n) * TUNE.carDamp, cR = 2 * 0.62 * Math.sqrt(kS * m / n) * TUNE.carDamp;
     body.resetForces(false); body.resetTorques(false); { const t0 = body.translation(); Tr.set(t0.x, t0.y, t0.z); }
     // ---- steering: smaller at speed, eases back to centre faster than it turns in, gentle counter-steer when the tail steps out, damage can bend it ----
-    const sMax = p.steer * TUNE.carSteer / (1 + Math.pow(spf / 17, 2) * 1.1), asst = TUNE.carAssist, counter = clamp(-this.lat / Math.max(7, spf) * 0.9 * asst * 2.4, -0.3, 0.3) * (spf > 6 ? 1 : 0) * (Math.abs(I.str) < 0.05 ? 1 : 0.35), want = clamp(I.str * sMax + counter, -p.steer, p.steer);
+    const sMax = p.steer * TUNE.carSteer * hv.steering / (1 + Math.pow(spf / 17, 2) * 1.1), asst = TUNE.carAssist, counter = clamp(-this.lat / Math.max(7, spf) * 0.9 * asst * 2.4, -0.3, 0.3) * (spf > 6 ? 1 : 0) * (Math.abs(I.str) < 0.05 ? 1 : 0.35), want = clamp(I.str * sMax + counter, -p.steer, p.steer);
     this.steer += (want - this.steer) * Math.min(1, dt * clamp(10 - spf * 0.13, 3.6, 10) * (Math.abs(want) < Math.abs(this.steer) ? 1.5 : 1));
     // ---- drivetrain ----
     const thr = clamp(I.thr, -1, 1), throttle = Math.abs(thr), reverse = thr < 0 && this.fwd < 1.0, brakingInput = thr < 0 && this.fwd >= 1.0, drivenIdx = []; wd.forEach((d, i) => { if (d.driven && !ws[i].lost) drivenIdx.push(i); });
     const ratioF = GEARS[this.gear - 1] * FINAL, ratio = reverse ? -GEARS[0] * FINAL * 0.85 : ratioF; let wAvg = 0; for (const i of drivenIdx) wAvg += ws[i].omega; wAvg = drivenIdx.length ? wAvg / drivenIdx.length : 0;
     let rpm = Math.max(IDLE, Math.abs(wAvg) * Math.abs(ratio) * 60 / (2 * Math.PI)); if (throttle > 0.05 && this.gear === 1) rpm = Math.max(rpm, 1500 + 1800 * throttle); rpm = Math.min(rpm, REDLINE); this.rpm += (rpm - this.rpm) * Math.min(1, dt * 14); this.shiftT = Math.max(0, this.shiftT - dt);
     if (this.shiftT === 0 && !reverse && thr >= 0) { if (rpm > (thr > 0.6 ? UP : UP - 1400) && this.gear < GEARS.length) { this.gear++; this.shiftT = 0.16; } else if (rpm < DOWN && this.gear > 1) { this.gear--; this.shiftT = 0.1; } }
-    let tqWheel = 0; const tq = this.peakT * curve(this.rpm / REDLINE) * TUNE.carPower * this.engineHealth;
+    let tqWheel = 0; const tq = this.peakT * curve(this.rpm / REDLINE) * TUNE.carPower * hv.accel * this.engineHealth;
     if (reverse) tqWheel = -throttle * tq * Math.abs(ratio) * 0.8 * (1 - clamp(spf / 11, 0, 1));
     else if (throttle > 0 && !brakingInput && !this.shiftT && rpm < REDLINE - 20) tqWheel = throttle * tq * ratioF * 0.88;
     else if (!brakingInput && throttle === 0) tqWheel = -this.peakT * 0.10 * clamp(this.rpm / 3000, 0.2, 1.4) * ratioF;   // engine braking
@@ -92,7 +96,7 @@ export class Car {
       // torque on this wheel from the engine (equal split across the axle, small limited-slip bias toward the slower wheel)
       if (d.driven && !s.lost && drivenIdx.length) { const share = driveSplit[front ? 0 : 1], axle = drivenIdx.filter(j => wd[j].front === front), pair = axle.length === 2 ? axle[0] === i ? axle[1] : axle[0] : -1, bias = pair >= 0 ? clamp((ws[pair].omega - s.omega) / (Math.abs(wAvg) + 3), -1, 1) * 0.35 : 0; drvT = tqWheel * (p.drive === 'awd' ? share : 1) / (p.drive === 'awd' ? 2 : axle.length) * (1 + bias) * clamp(this.trim, 0, 1) * (1 - TUNE.carTc * clamp((Math.abs(s.kappa) - 0.2) / 0.25, 0, 1) * (hb > 0.05 && !front ? 0 : 1)); }
       let tb = 0; const lock = !front && hb > 0.05; const bias = front ? 0.6 : 0.4;
-      if (brkPedal > 0) tb += brkPedal * bias * 2 * m * G * 1.25 / 2 * rad * 0.5 * TUNE.carBrake;
+      if (brkPedal > 0) tb += brkPedal * bias * 2 * m * G * 1.25 / 2 * rad * 0.5 * TUNE.carBrake * hv.braking;
       if (!s.contact) {
         // airborne or lost wheel: spins freely with drive/brake torque, no ground force
         let net = drvT; const sg = Math.sign(s.omega); if (tb > 0 && Math.abs(s.omega) > 0.01) net -= sg * tb * 0.3; if (lock) { s.omega *= Math.max(0, 1 - 12 * dt); } else s.omega += net / IW * dt; s.omega *= 1 - 0.1 * dt; o.r += s.omega * dt; s.kappa = s.alpha = 0; continue;
@@ -100,7 +104,8 @@ export class Car {
       // contact patch kinematics
       P.copy(C).addScaledVector(U, -(s.s + rad)); R3.set(P.x - com.x, P.y - com.y, P.z - com.z); Vp.set(v.x + av.y * R3.z - av.z * R3.y, v.y + av.z * R3.x - av.x * R3.z, v.z + av.x * R3.y - av.y * R3.x);
       Fo.set(Math.sin(st), 0, Math.cos(st)).applyQuaternion(Q); Fo.addScaledVector(N, -Fo.dot(N)).normalize(); Lw.crossVectors(N, Fo).normalize(); Fw.copy(Fo);
-      const vx = Vp.dot(Fw), vy = Vp.dot(Lw), mu = clamp(grip * s.grip * (1 - 0.1 * (fz / fz0 - 1)) * (front ? 1 : TUNE.carRear), 0.25, 2.2) * (1 - 0.5 * s.flat), fmax = mu * Math.max(fz, 0);
+      // handling.braking also scales the tyre's braking grip: brake torque alone is already above the grip limit, so more torque would change nothing
+      const vx = Vp.dot(Fw), vy = Vp.dot(Lw), mu = clamp(grip * s.grip * (1 - 0.1 * (fz / fz0 - 1)) * (front ? 1 : TUNE.carRear), 0.25, 2.2) * (1 - 0.5 * s.flat) * (1 + (hv.braking - 1) * clamp(brkPedal, 0, 1)), fmax = mu * Math.max(fz, 0);
       const vref = Math.max(Math.abs(vx), 1.0), omega0 = s.omega, kap0 = (omega0 * rad - vx) / vref, kS2 = (front ? 1 : 1.04), pk = KP * kS2, K = fmax * (Math.PI / 2) / pk;
       // longitudinal: implicit update of the wheel spin so a stiff tyre cannot oscillate the wheel
       const sx0 = kap0 / pk, sy = (vy / Math.max(Math.abs(vx), 3)) / (0.15 * kS2), s0 = Math.hypot(sx0, sy) + 1e-6, D0 = s0 < 1 ? Math.sin(Math.PI / 2 * s0) : 0.82 + 0.18 / Math.pow(s0, 1.5), F0 = fmax * D0 * sx0 / s0;

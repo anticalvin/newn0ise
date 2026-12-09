@@ -46,7 +46,7 @@ export class Entities {
   describePrefabs() { const o = {}; this.prefabs.forEach((d, n) => { o[n] = describePrefab(n, d); }); return o; }
   instanceCount() { let n = 0; this.rt.forEach(r => { n += r.instanceCount ? r.instanceCount() : 0; }); return n; }
   ctx() { return { app: this.a, assets: this.a.assets, shared: this.a.shared, entities: this, material: (c, r = 0.7) => this.mats[c + r] || (this.mats[c + r] = patchStandard(new THREE.MeshStandardMaterial({ color: c, roughness: r }), this.a.shared, {}, 'ent')) }; }
-  changed() { if (this._cols) return; this._cols = true; queueMicrotask(() => { this._cols = false; this.a.refreshColliders && this.a.refreshColliders(); }); }
+  changed() { this.a.surfaceChanged && this.a.surfaceChanged(); if (this._cols) return; this._cols = true; queueMicrotask(() => { this._cols = false; this.a.refreshColliders && this.a.refreshColliders(); }); }
   colliders() { const out = []; this.rt.forEach((r, id) => { const rec = this.recs.get(id); if (rec.visible !== false && !(rec.components.collider && rec.components.collider.type === 'dynamic')) out.push(...r.colliders()); }); return out; }
 
   // ---- validation: turns a loose spec into a canonical record or throws EntityError ----
