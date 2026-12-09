@@ -18,6 +18,8 @@ import geo
 REGIONS = {
     # south, west, north, east
     'capetown': dict(name='Cape Town', bbox=(-33.990, 18.380, -33.900, 18.470), zone=34, tile=1000, grid=96, dem_zoom=14),
+    # Robben Island: a real island with real elevation and bathymetry. Built with --dem-only (no OSM pass): the coast IS the elevation sea-level crossing of the DEM.
+    'robben': dict(name='Robben Island', bbox=(-33.825, 18.350, -33.775, 18.395), zone=34, tile=1000, grid=96, dem_zoom=14),
 }
 BTAGS = ('building', 'height', 'building:levels', 'roof:shape', 'roof:levels', 'roof:height', 'roof:direction', 'roof:orientation', 'min_height', 'building:min_level', 'name', 'shop', 'amenity', 'addr:housenumber', 'addr:street',
          'building:colour', 'roof:colour', 'building:material', 'roof:material', 'start_date', 'tourism', 'historic')
@@ -328,6 +330,19 @@ def build_region(key, r, d, out, cache):
     return dict(name=r['name'], bbox=r['bbox'], zone=zone, south=True, e0=E0, n0=N0, tile=T, grid=G, terrain=terrain_meta(dem, T, G), tiles=files,
                 counts=dict(roads=len(d['roads']), buildings=nb, parts=npart, areas=len(d['areas']), pois=len(d['pois'])))
 
+def dem_only(a):
+    """Add or refresh regions from the DEM alone (no OSM): terrain tiles with empty roads/buildings/areas, provenance in the manifest. Used for islands and wilderness.
+    The coastline of such a region is the DEM's sea-level crossing, so it is only as detailed as the DEM (SRTM ~30 m native), and the manifest says so."""
+    mp = os.path.join(a.out, 'manifest.json'); man = json.load(open(mp)); np_ = os.path.join(a.out, 'national.json')
+    for key in a.region or []:
+        r = REGIONS[key]; empty = dict(roads=[], buildings=[], areas=[], pois=[], parts=[])
+        ent = build_region(key, r, empty, a.out, a.cache); ent['source'] = 'dem-only'; ent['note'] = 'No OSM data: no roads, buildings or land use. Coast = elevation sea-level crossing.'
+        man['regions'][key] = ent
+        nat = json.load(open(np_)); nat['regions'][key] = dict(name=r['name'], bbox=list(r['bbox']))
+        with open(np_, 'w') as f: json.dump(nat, f, separators=(',', ':'))
+        man['national'].update(bytes=os.path.getsize(np_), sha256=sha(np_)); print('dem-only region', key, len(ent['tiles']), 'tiles', file=sys.stderr)
+    man['generated'] = time.strftime('%Y-%m-%d'); json.dump(man, open(mp, 'w'), indent=1)
+
 def national_dem(out, cache):
     """Coarse relief for the whole country: 0.025 degree grid, int16 metres."""
     s, w, n, e = -35.2, 16.2, -21.9, 33.1; step = .025
@@ -340,10 +355,11 @@ def national_dem(out, cache):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--pbf'); ap.add_argument('--out', default='data/world/za'); ap.add_argument('--region', action='append'); ap.add_argument('--cache', default='tmp/world-cache')
-    ap.add_argument('--dem', help='optional local GeoTIFF DEM/DTM (not redistributed)'); ap.add_argument('--dem-license', default='unspecified (local R&D input)'); ap.add_argument('--terrain-only', action='store_true', help='rewrite elevation only, keep existing OSM data')
+    ap.add_argument('--dem', help='optional local GeoTIFF DEM/DTM (not redistributed)'); ap.add_argument('--dem-license', default='unspecified (local R&D input)'); ap.add_argument('--dem-only', action='store_true', help='add --region(s) from the DEM alone, no OSM'); ap.add_argument('--terrain-only', action='store_true', help='rewrite elevation only, keep existing OSM data')
     a = ap.parse_args(); global DEMSRC
-    if not a.pbf and not a.terrain_only: ap.error('--pbf is required')
+    if not a.pbf and not a.terrain_only and not a.dem_only: ap.error('--pbf is required')
     if a.dem: DEMSRC = GeoTiffDem(a.dem, a.dem_license)
+    if a.dem_only: os.makedirs(a.cache, exist_ok=True); return dem_only(a)
     if a.terrain_only: os.makedirs(a.cache, exist_ok=True); return terrain_only(a)
     os.makedirs(a.out, exist_ok=True); os.makedirs(a.cache, exist_ok=True)
     keys = a.region or list(REGIONS); regs = {k: REGIONS[k] for k in keys}
