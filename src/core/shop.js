@@ -13,7 +13,7 @@ export function createShop(app) {
   const nearestStore = (pos, within = 16) => { let best = null, bd = within; for (const s of stores()) { const d = s.rt.object.position.distanceTo(pos); if (d < bd) { bd = d; best = s; } } return best; };
   const nearCounter = (s, pos, reach = 2.6) => { const c = counterWorld(s.rt); return Math.hypot(c.x - pos.x, c.z - pos.z) < reach; };
   // keep the saved record's state in step with the Item, so a save taken now remembers what is left in the can and whether it is paid for
-  const sync = id => { const it = app.economy.items.get(id), rec = app.entities.recs.get(id); if (it && rec) rec.state = { ...(rec.state || {}), left: it.left, paid: it.paid }; };
+  const sync = () => {};   // runtime only: the economy holds item state; the authored record is never written (interact.js state split)
   const S = {
     heldItem, nearestStore,
     handsFull() { const w = ix(); return !!(w && app.player && w.state(app.player).carrying); },

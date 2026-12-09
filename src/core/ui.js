@@ -91,7 +91,7 @@ export class UI {
     this.el('report').classList.add('on');
   }
   // any sheet that should take the keyboard and the pointer away from the world
-  modalOpen() { return !!(this.startOpen || this.xmbOpen || this.el('guide').classList.contains('on') || this.el('report').classList.contains('on') || this.root.querySelector('.ws-confirm.on')); }
+  modalOpen() { return !!(this.startOpen || this.xmbOpen || this.el('guide').classList.contains('on') || !!document.querySelector('.n0-game.on') || this.el('report').classList.contains('on') || this.root.querySelector('.ws-confirm.on')); }
   flash(t) { const e = this.el('flash'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(this.flashT); this.flashT = setTimeout(() => e.classList.remove('on'), 900); }
   toggleHidden() { this.hidden = !this.hidden; this.root.classList.toggle('hide', this.hidden); }
   setMode(m) { this.root.dataset.mode = m; for (const b of this.el('mode').children) b.classList.toggle('on', b.dataset.m === m);

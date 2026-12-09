@@ -20,7 +20,7 @@ float n0l = n0H(n0i + ivec2(-1,0)), n0r = n0H(n0i + ivec2(1,0)), n0d = n0H(n0i +
 vec3 objectNormal = normalize(vec3(n0l - n0r, 2.0 * uS / uN, n0d - n0u));`;
 const VBEGIN = `vec3 transformed = vec3(position.x, n0c, position.z); vWP = transformed; vONorm = objectNormal;`;
 
-const FHEAD = `uniform sampler2D uSandH; uniform float uSandOn; uniform sampler2D uPaint; uniform sampler2D uSurf; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
+const FHEAD = `uniform sampler2D uSandH; uniform float uSandOn; uniform sampler2D uPaint; uniform sampler2D uSurf; uniform float uSurfOn; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
 varying vec3 vWP; varying vec3 vONorm;`;
 const FCOLOR = `
 vec3 n0N = normalize(vONorm);
@@ -62,7 +62,7 @@ diffuseColor.rgb = n0col;
 float n0rough = mix(mix(0.97, 0.38, n0wet), 0.9, n0rockW);
 n0rough = mix(n0rough, 0.95, n0grassW);
 // ---- developed ground: one classified surface per cell (nearest sampled, so class edges stay crisp) ----
-float n0s = floor(texture2D(uSurf, n0uv).r * 255.0 + 0.5);
+float n0s = uSurfOn > 0.5 ? floor(texture2D(uSurf, n0uv).r * 255.0 + 0.5) : 0.0;
 if (n0s > 0.5 && n0s < 14.5) {
   vec2 q = vWP.xz;
   float fine = n0hash(floor(q * 40.0)) - 0.5, mid = n0fbm(q * 0.8) - 0.5;
@@ -118,7 +118,7 @@ export class Terrain {
     this.pTex.minFilter = this.pTex.magFilter = THREE.LinearFilter;
     this.fTex = new THREE.DataTexture(this.prints, FN, FN, THREE.RedFormat, THREE.UnsignedByteType);
     this.fTex.minFilter = this.fTex.magFilter = THREE.LinearFilter;
-    this.uniforms = { uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uSurf: { value: this.sTex }, uN: { value: N }, uS: { value: S }, uSandH: { value: new THREE.DataTexture(new Float32Array(1), 1, 1, THREE.RedFormat, THREE.FloatType) }, uSandOn: { value: 0 } };
+    this.uniforms = { uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uSurf: { value: this.sTex }, uSurfOn: { value: 0 }, uN: { value: N }, uS: { value: S }, uSandH: { value: new THREE.DataTexture(new Float32Array(1), 1, 1, THREE.RedFormat, THREE.FloatType) }, uSandOn: { value: 0 } };
     // grid geometry: vertex positions only, height is displaced in the shader from uHeight
     const pos = new Float32Array(W * W * 3); let k = 0;
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { pos[k++] = (i / N - 0.5) * S; pos[k++] = 0; pos[k++] = (j / N - 0.5) * S; }
@@ -324,7 +324,7 @@ export class Terrain {
     if (this.dirtyH) { this.hTex.needsUpdate = true; this.dirtyH = false; }
     if (this.dirtyP) { this.pTex.needsUpdate = true; this.dirtyP = false; }
     if (this.dirtyF) { this.fTex.needsUpdate = true; this.dirtyF = false; }
-    if (this.dirtyS) { this.sTex.needsUpdate = true; this.dirtyS = false; }
+    if (this.dirtyS) { this.sTex.needsUpdate = true; this.uniforms.uSurfOn.value = this.hasSurf ? 1 : 0; this.dirtyS = false; }
   }
   // ---- persistence: only the delta from the seeded base, compressed ----
   async pack() {

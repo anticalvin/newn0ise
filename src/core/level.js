@@ -41,7 +41,7 @@ export class Runtime {
       if (r.prefab.startsWith('prop.')) { o.visible = false; this.hidden.push(o); const rad = k === 'boulder' ? +r.parameters.r || 1.1 : k === 'crate' ? 0.5 : 0.45, b = app.boulders.add(x, y + rad * (k === 'boulder' ? 1 : 1.05) + 0.02, z, rad, undefined, k);
         const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r.transform.rotation[0], yaw, r.transform.rotation[2], 'YXZ')); if (b.body) b.body.setRotation(q, true); b.cq.copy(q); b.pq.copy(q); b.q.copy(q); b.fromEntity = r.id; const prt = E.rt.get(r.id); if (prt) { prt.liveObject = b.mesh; prt.liveBody = b; } this.props.push(b); }   // the interaction runtime moves the live body, not the hidden authored object
       else if (r.prefab.startsWith('actor.')) { o.visible = false; this.hidden.push(o); const e = app.combat.add(k, x, z, yaw, { y }); e.pos.y = y; e.prev.copy(e.pos); app.phys.teleport(e); e.fromEntity = r.id; this.actors.push(e); if (r.parameters.assetId && app.assets.has(r.parameters.assetId)) app.models.applyToActor(e, r.parameters.assetId).catch(err => console.warn('character model', err.message)); }
-      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id, detailDistance: app.terrain.preset === 'city' ? 36 : 0, fuel: r.state && r.state.fuel }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
+      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id, detailDistance: app.terrain.preset === 'city' ? 36 : 0, fuel: app.economy && app.economy.fuelLevels.get(r.id) }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
       else if (r.prefab.startsWith('pickup.')) this.pick.push({ r, o, k: r.prefab === 'pickup.weapon' ? r.parameters.def : k, on: true, back: 0 });
       else if (r.prefab === 'build.platform' && app.phys.ready && r.components.collider?.type !== 'none') {
         const { size, travel, period } = r.parameters;
@@ -55,7 +55,7 @@ export class Runtime {
     this.barks = new Barks(app); for (const e of this.actors) {
       if (e.dummy) continue;
       const rec = E.recs.get(e.fromEntity);
-      const role = rec.tags.find(tag => tag === 'civilian' || tag === 'police');
+      const role = rec.tags.find(tag => tag === 'civilian' || tag === 'police' || tag === 'homeless');
       const patrol = Array.isArray(rec.state.patrol) ? rec.state.patrol.filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) : [];
       if (role && patrol.length) e.cityLod = { actor: e, phase: this.actors.indexOf(e) };
       e.social = role && patrol.length ? new Civilian(app, e, patrol, { role }) : new Social(app, e, this.interact, this.barks);

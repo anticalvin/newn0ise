@@ -104,6 +104,7 @@ export class PumpSession {
 
 // the one object a world carries: wallet + config, serialised into saves
 export class Economy {
-  constructor(o = {}) { this.wallet = Wallet.from(o.wallet || { balance: o.start ?? 250 }); this.cfg = { fuel: o.fuel !== false, shops: o.shops !== false, ...(o.cfg || {}) }; this.items = new Map(); (o.items || []).forEach(i => { const it = Item.from(i); this.items.set(it.id, it); }); }
-  toJSON() { return { wallet: this.wallet.toJSON(), cfg: this.cfg, items: [...this.items.values()].filter(i => i.where !== 'shelf').map(i => i.toJSON()) }; }
+  constructor(o = {}) { this.wallet = Wallet.from(o.wallet || { balance: o.start ?? 250 }); this.cfg = { fuel: o.fuel !== false, shops: o.shops !== false, ...(o.cfg || {}) }; this.items = new Map(); this.home = { ...(o.home || {}) }; this.fuelLevels = new Map(Object.entries(o.fuelLevels || {}));   // litres per car entity id: runtime state of the world, never written into the authored record
+    (o.items || []).forEach(i => { const it = Item.from(i); this.items.set(it.id, it); }); }
+  toJSON() { return { home: this.home, fuelLevels: Object.fromEntries(this.fuelLevels), wallet: this.wallet.toJSON(), cfg: this.cfg, items: [...this.items.values()].filter(i => i.where !== 'shelf').map(i => i.toJSON()) }; }
 }

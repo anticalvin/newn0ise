@@ -67,6 +67,18 @@ export function registerHome(E, { toWorld }) {
       return { object: g, colliders: () => toWorld(g, [{ c: [0, 0.3, 0], h: [1.05, 0.3, 0.45] }, { c: [0, 0.65, -0.38], h: [1.0, 0.35, 0.11] }]), dispose: free(g) };
     },
   });
+  // ---- games console on a low table: play it (console.js) and the nearest television comes on
+  E.register('home.console', {
+    label: 'Games console', category: cat, components: ['model', 'collider', 'interaction'],
+    schema: [field('color', 'color', { default: '#e9ecef', label: 'Console' })],
+    affordances: () => [{ type: 'play', anchor: [0, 0.6, 0], reach: 2.2, what: 'console' }],
+    build(r) {
+      const g = new THREE.Group(), body = mat(r.parameters.color, 0.4), dark = mat('#17191c', 0.5), wood = mat('#6a5a48', 0.8);
+      box(0.9, 0.04, 0.5, wood, 0, 0.42, 0, g); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.04, 0.4, 0.04, dark, sx * 0.4, 0.2, sz * 0.2, g);
+      box(0.34, 0.07, 0.26, body, -0.15, 0.485, 0, g); box(0.05, 0.02, 0.2, dark, -0.15, 0.525, 0.02, g); box(0.12, 0.035, 0.08, dark, 0.22, 0.46, 0.08, g); box(0.1, 0.03, 0.08, body, 0.34, 0.455, -0.1, g);
+      return { object: g, colliders: () => toWorld(g, [{ c: [0, 0.22, 0], h: [0.45, 0.22, 0.25] }]), dispose: free(g) };
+    },
+  });
   // ---- garage shutter (roller door): rises into the lintel; the collider rides the leaf
   E.register('home.shutter', {
     label: 'Garage shutter', category: cat, components: ['model', 'collider', 'interaction'],
@@ -113,4 +125,4 @@ export function registerHome(E, { toWorld }) {
     },
   });
 }
-export const HOME_ITEMS = [['home.bed', 'Bed', 'Home', {}], ['home.tv', 'Television', 'Home', {}], ['home.wardrobe', 'Wardrobe', 'Home', {}], ['home.sofa', 'Sofa', 'Home', {}], ['home.shutter', 'Garage shutter', 'Home', {}], ['home.lift', 'Lift (two stops)', 'Home', {}]];
+export const HOME_ITEMS = [['home.bed', 'Bed', 'Home', {}], ['home.tv', 'Television', 'Home', {}], ['home.wardrobe', 'Wardrobe', 'Home', {}], ['home.sofa', 'Sofa', 'Home', {}], ['home.console', 'Games console', 'Home', {}], ['home.shutter', 'Garage shutter', 'Home', {}], ['home.lift', 'Lift (two stops)', 'Home', {}]];

@@ -28,14 +28,14 @@ export class Actor {
   constructor(app, o) {
     this.app = app; this.kind = o.kind || 'brawler'; this.name = o.name || this.kind; this.isPlayer = !!o.player; this.team = o.player ? 'p' : 'e'; this.scale = o.scale || 1;
     this.pos = new THREE.Vector3(o.x || 0, o.y || 0, o.z || 0); this.prev = this.pos.clone(); this.vel = new THREE.Vector3(); this.yaw = o.yaw || 0; this.prevYaw = this.yaw;
-    this.onGround = true; this.wasGround = true; this.depth = 0; this.speed = 0; this.vf = 0; this.vs = 0;
+    this.onGround = true; this.wasGround = true; this.depth = 0; this.swim = 0; this.swimming = false; this.speed = 0; this.vf = 0; this.vs = 0;
     this.maxHp = o.hp || 100; this.hp = this.maxHp; this.power = o.power || 1; this.speedMul = o.speedMul || 1; this.armor = !!o.armor; this.dummy = !!o.dummy;
     this.cm = new CharacterMotion(this, { seed: o && o.motionSeed });   // traversal and contacts: mantle, roll, jump ceiling, prop/vehicle reactions (charmotion.js)
     this.state = 'free'; this.stateT = 0; this.act = null; this.actT = 0; this.atk = null; this.atkName = null; this.atkT = 0; this.hitSet = new Set(); this.queued = null; this.queuedT = 0;
     this.lastAtk = null; this.lastEnd = -9; this.lastDodge = -9; this.comboN = 0; this.comboT = 0; this.blocking = false; this.wantBlock = false; this.blockT = 0; this.flinchT = 0; this.inv = 0; this.freeze = 0;
     this.leanF = 0; this.leanR = 0; this.landT = 0; this.coyote = 0; this.jumpBuf = 0; this.jumpHeld = false; this.combatT = 0; this.stance = 0; this.hurtT = 0; this.deadT = 0; this.downDur = 1; this.hitAnim = 'hitF';
     this.intent = { mx: 0, mz: 0, run: false, analog: false }; this.target = null; this.faceTarget = false; this.aimYaw = 0; this.aimDist = 0; this.dodgeDir = new THREE.Vector3(); this.brain = null; this.lastYawStep = this.yaw;
-    this.character = new Character(app.shared, { ...o.palette, scale: this.scale }); this.root = this.character.root; app.scene.add(this.root);
+    this.character = new Character(app.shared, { ...o.palette, scale: this.scale }); this.root = this.character.root; this.root.rotation.order = 'YXZ'; app.scene.add(this.root);
     this.character.onStep = (side, sp) => this.footstep(side, sp);
     this.decks = []; this.circles = []; this.rpos = this.pos.clone(); this.ryaw = this.yaw; this.id = 'a' + (Actor.n = (Actor.n || 0) + 1);
   }
@@ -155,9 +155,14 @@ export class Actor {
     // ---- locomotion ----
     const it = this.intent, st = this.state, free = st === 'free', mag = Math.min(1, Math.hypot(it.mx, it.mz)), dirx = mag > 0.01 ? it.mx / Math.hypot(it.mx, it.mz) : 0, dirz = mag > 0.01 ? it.mz / Math.hypot(it.mx, it.mz) : 0;
     this.depth = clamp(level - this.pos.y, 0, 3);
+    // swimming: when the water over the bed is deeper than a wading depth, the body floats chest-deep at the surface and strokes through it (hysteresis stops flicker at the edge)
+    const bed = level - T.hAt(this.pos.x, this.pos.z);
+    this.swimming = (st === 'free' || st === 'attack' || st === 'hit') && this.alive !== false && (this.swimming ? bed > 1.1 : bed > 1.45);
+    this.swim += ((this.swimming ? 1 : 0) - this.swim) * Math.min(1, dt * 5);
     let tgtSpeed = 0;
     if (mag > 0.04) tgtSpeed = gaitSpeed(it, mag, this.isPlayer, TUNE);
     let mul = this.speedMul * (1 - clamp((this.depth - 0.25) / 1.4, 0, 0.62));
+    if (this.swimming) { tgtSpeed = mag > 0.04 ? (it.run ? 2.6 : it.walk ? 0.9 : 1.6) : 0; mul = this.speedMul; }   // breaststroke 1.6, crawl 2.6, tread 0.9 m/s
     if (this.blocking) mul *= 0.45; if (this.stance > 0.5 && free) mul *= (this.isPlayer ? 0.78 : 1); if (st === 'attack') mul *= 0.12;
     const canMove = free || st === 'attack';
     const wx = canMove ? dirx * tgtSpeed * mul : 0, wz = canMove ? dirz * tgtSpeed * mul : 0;
@@ -171,13 +176,14 @@ export class Actor {
     }
     // deep water / world edge limits
     const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt, gN = T.hAt(nx, nz), g = T.hAt(this.pos.x, this.pos.z);
-    if (this.pos.y < level + 0.4 && level - gN > 1.9 && level - gN > level - g) { this.vel.x *= 0.05; this.vel.z *= 0.05; }
+    if (!this.swimming && this.pos.y < level + 0.4 && level - gN > 1.9 && level - gN > level - g || this.swimming && level - gN > 9 && level - gN > level - g) { this.vel.x *= 0.05; this.vel.z *= 0.05; }
     if (Math.abs(nx) > 124 || Math.abs(nz) > 124) { this.vel.x = this.vel.z = 0; }
     // jump: coyote + buffer + variable height
     this.coyote = this.onGround ? TUNE.coyote : this.coyote - dt; this.jumpBuf -= dt;
     if (this.jumpBuf > 0 && free && mag > 0.1 && this.depth < 0.6 && this.cm.tryMantle({ x: dirx, z: dirz })) return;   // jump into a wall in reach: mantle it if the ledge checks out
-    if (this.jumpBuf > 0 && this.coyote > 0 && free && this.depth < 1.0) { this.vel.y = this.cm.jumpSpeed(TUNE.jump); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.landT = 0; A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 3, 0.5); A.fx.play('jump', this.isPlayer ? 0.7 : 0.3, this.isPlayer ? null : this.pos); }
-    if (this.onGround && this.vel.y <= 0) this.vel.y = -2; else this.vel.y -= (this.vel.y > 0 ? (this.jumpHeld ? TUNE.gUp : TUNE.gCut) : TUNE.gDown) * dt; this.vel.y = Math.max(this.vel.y, -34);
+    if (this.jumpBuf > 0 && this.coyote > 0 && free && this.depth < 1.0 && !this.swimming) { this.vel.y = this.cm.jumpSpeed(TUNE.jump); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.landT = 0; A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 3, 0.5); A.fx.play('jump', this.isPlayer ? 0.7 : 0.3, this.isPlayer ? null : this.pos); }
+    if (this.swimming) { this.onGround = false; this.vel.y += ((level - 1.05 - this.pos.y) * 5 - this.vel.y) * Math.min(1, dt * 6); }   // buoyant: settles chest-deep, bobbing on the swell
+    else if (this.onGround && this.vel.y <= 0) this.vel.y = -2; else this.vel.y -= (this.vel.y > 0 ? (this.jumpHeld ? TUNE.gUp : TUNE.gCut) : TUNE.gDown) * dt; this.vel.y = Math.max(this.vel.y, -34);
     const vyBefore = this.vel.y; A.phys.moveActor(this, dt);
     if (this.onGround && !this.wasGround && vyBefore < -this.cm.P.roll.hardFall * HANDLING.forObject('contact.default', this.id).values.landing && mag > 0.3 && free) this.cm.tryRoll({ x: dirx, z: dirz });   // a hard landing while moving rolls out of it
     if (this.onGround && !this.wasGround && vyBefore < -3) { this.landT = clamp(-vyBefore / 14, 0.15, 1); if (vyBefore < -3.5) A.fx.play('land', Math.min(1, -vyBefore / 12) * (this.isPlayer ? 0.8 : 0.4), this.isPlayer ? null : this.pos); if (vyBefore < -6) { A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 5, 0.8); A.fx.play('thud', clamp(-vyBefore / 20, 0.2, 0.8)); if (this.isPlayer) A.rig.addTrauma(clamp(-vyBefore / 40, 0, 0.3)); } }
@@ -225,7 +231,7 @@ export class Actor {
     }
     if (!act && this.carryPose) { act = this.carryPose; t = 1; hold = true; }   // carrying something: arms held out (interact.js)
     if (this.poseOverride) { act = this.poseOverride.act; t = this.poseOverride.t; hold = !!this.poseOverride.hold; }
-    this.root.position.copy(this.rpos); this.root.position.y -= clamp(this.depth - 0.45, 0, 0.5) * 0.12 * this.scale; this.root.rotation.y = this.ryaw;
+    this.root.position.copy(this.rpos); this.root.position.y -= clamp(this.depth - 0.45, 0, 0.5) * 0.12 * this.scale; this.root.rotation.y = this.ryaw; this.root.rotation.x = this.swim * 1.25; this.root.position.y += this.swim * 0.85 * this.scale;
     const adt = this.freeze > 0 ? dt * 0.03 : dt;
     c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : null });
     this.applyMotionPose(c, dt);
