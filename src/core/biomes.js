@@ -35,16 +35,29 @@ export function createBiomes(app) {
   function city(o = {}) {
     const n = Math.max(3, Math.min(5, (o.size | 0) || 3)) | 1, P = 48, half = (n * P) / 2, L = n * P + 8, roads = [];
     for (let i = 0; i <= n; i++) roads.push(-half + i * P);
-    for (const z of roads) ent('district.road', 0, z, 0, { length: L, dashed: true });
-    for (const x of roads) ent('district.road', x, 0, Math.PI / 2, { length: L, dashed: false }, 0.012);
+    // CONNECTED network: a kerbed crossroads cell at every intersection (12.8 m = carriageway + both pavements) and road segments that run from cell edge to cell edge,
+    // plus short stubs past the outer cells. No overlapping roads, no z-fighting offsets, no pavement running through a junction.
+    const CELL = 12.8, seg = P - CELL;
+    for (const x of roads) for (const z of roads) ent('district.junction', x, z, 0, { size: CELL, corners: true, road: 8.4 });
+    for (const z of roads) {
+      for (let i = 0; i < roads.length - 1; i++) ent('district.road', (roads[i] + roads[i + 1]) / 2, z, 0, { length: seg, dashed: true });
+      for (const sgn of [-1, 1]) ent('district.road', sgn * (half + CELL / 2 + 5), z, 0, { length: 10, dashed: false });
+    }
+    for (const x of roads) {
+      for (let i = 0; i < roads.length - 1; i++) ent('district.road', x, (roads[i] + roads[i + 1]) / 2, Math.PI / 2, { length: seg, dashed: true });
+      for (const sgn of [-1, 1]) ent('district.road', x, sgn * (half + CELL / 2 + 5), Math.PI / 2, { length: 10, dashed: false });
+    }
+    // enterable buildings have an OPEN doorway (no leaf): interact.door only runs inside a Level Play world (interact.js), not in the city preset, and a visible leaf
+    // you cannot open would make the building inaccessible. Level worlds can add an interact.door at the doorway (genEnterable returns its position).
+    const enter = (x, z, yaw, size, wall) => ent('district.building', x, z, yaw, { size, wall, seed: Math.floor(rnd() * 9999), enterable: true }); let homes = 4;
     const walls = ['stucco1', 'stucco2', 'stucco3', 'brick'], bld = (x, z, yaw, w, h, d, wall) => ent('district.building', x, z, yaw, { size: [w, h, d], wall: wall || walls[Math.floor(rnd() * 4)], sky: Math.floor(h / 8), seed: Math.floor(rnd() * 9999) });
     const blocks = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = -half + P / 2 + i * P, z = -half + P / 2 + j * P; if (Math.abs(x) < 1 && Math.abs(z) < 1) continue; blocks.push([x, z]); }
     blocks.sort(() => rnd() - 0.5); const roles = ['shop', 'park', 'petrol', 'police', 'parking'], walk = [], cops = [];
     blocks.forEach(([bx, bz], k) => {
       const role = roles[k] || (Math.hypot(bx, bz) < P * 1.6 ? 'towers' : 'houses'); for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) walk.push([bx + sx * 21, bz + sz * 21]);
       if (role === 'towers') for (const s of [-1, 1]) { const h = 14 + Math.floor(rnd() * 6) * 7; bld(bx + s * 8.5, bz, s > 0 ? 0 : Math.PI, 15, h, 26); }
-      else if (role === 'houses') for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bld(bx + sx * 9, bz + sz * 9, sx > 0 ? 0 : Math.PI, 11, 6 + Math.floor(rnd() * 2) * 3.2, 11);
-      else if (role === 'shop') { bld(bx - 9, bz - 9, 0, 13, 4.6, 11, 'brick'); bld(bx + 8, bz + 6, Math.PI, 14, 12, 20); for (let i = 0; i < 4; i++) ent('prop.crate', bx - 2 + i * 0.9, bz - 2.5, rnd()); }
+      else if (role === 'houses') for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const hh = 6.6 + Math.floor(rnd() * 2) * 3.3; if (homes-- > 0) enter(bx + sx * 9, bz + sz * 9, sx > 0 ? 0 : Math.PI, [11, hh, 11]); else bld(bx + sx * 9, bz + sz * 9, sx > 0 ? 0 : Math.PI, 11, hh, 11); }
+      else if (role === 'shop') { bld(bx - 9, bz - 9, 0, 13, 4.6, 11, 'brick'); enter(bx + 8, bz + 6, Math.PI, [14, 12, 20]); for (let i = 0; i < 4; i++) ent('prop.crate', bx - 2 + i * 0.9, bz - 2.5, rnd()); }
       else if (role === 'park') { for (let i = 0; i < 16; i++) { const x = bx + (rnd() - 0.5) * 34, z = bz + (rnd() - 0.5) * 34; app.palms.add(x, z, 0.7 + rnd() * 0.6, rnd() * 6.28); } for (let i = 0; i < 4; i++) ent('prop.boulder', bx + (rnd() - 0.5) * 26, bz + (rnd() - 0.5) * 26, rnd() * 6, { r: 0.6 + rnd() * 0.6 }); }
       else if (role === 'petrol') { bld(bx + 10, bz + 10, Math.PI, 9, 4, 7, 'stucco3'); for (const [px, pz] of [[-6, -4], [6, -4], [-6, 4], [6, 4]]) bld(bx + px, bz + pz, 0, 0.6, 5, 0.6, 'stucco2'); ent('district.building', bx, bz, 0, { size: [15, 0.7, 11], wall: 'stucco1', sky: 0, seed: 1 }, 5); for (const px of [-3, 3]) ent('prop.barrel', bx + px, bz, 0); cars([[bx - 3, bz + 1.5]]); }
       else if (role === 'police') { bld(bx, bz - 6, 0, 22, 9, 16, 'brick'); [[bx - 6, bz + 10], [bx, bz + 10], [bx + 6, bz + 10]].forEach(([x, z]) => ent('vehicle.car', x, z, Math.PI / 2, { color: ['#1d1f22', '#e8e4dc'][cops.length % 2], model: 'coupe' }) && cops.push([x + 2, z - 3])); }

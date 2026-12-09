@@ -115,3 +115,18 @@ t('world: WorldTruth provenance, parts, min height and roof forms', '/core.html?
  const ymax=g=>{const a=g.geometry.attributes.position.array;let hi=-1e9;for(let i=1;i<a.length;i+=3)hi=Math.max(hi,a[i]);return hi};
  if(withParts.parts!==2||Math.abs(ymax(withParts)-30)>0.01)return 'parts do not drive massing';
  return m.buildGeometry({buildings:[tag]},H,b=>false)===null?true:'filter ignored'}`);
+
+// ---- Robben Island: a DEM-only region (real elevation and sea-level coast, no OSM). Benchmark B of the CORE overhaul. ----
+t('world: Robben Island is a real DEM island with recorded provenance', '/core.html?start=world&lat=-33.80&lon=18.37', `async()=>{${UP}
+ const g=n0.geo;const t0=performance.now();while(performance.now()-t0<60000&&!(g.ready&&g.regionKey==='robben'))await new Promise(r=>setTimeout(r,250));
+ if(g.regionKey!=='robben')return 'region '+g.regionKey+' (expected robben)';
+ const man=g.manifest.regions.robben;if(man.source!=='dem-only')return 'region must declare source dem-only, got '+man.source;
+ if(!man.terrain||!/Terrarium/.test(man.terrain.name)||!man.terrain.license||!man.terrain.native)return 'terrain provenance (name, licence, native resolution) missing';
+ if(!/No OSM/.test(man.note||''))return 'region does not say it has no OSM data';
+ // sample a 2.8 km window round the player (streamed tiles only) on a 40 m lattice through the same heightAt the walker and car use
+ for(let i=0;i<120&&[...g.tiles.values()].filter(x=>x.state==='ready').length<9;i++)await new Promise(r=>setTimeout(r,250));
+ const cx=g.walker.x,cz=g.walker.z;let land=0,tot=0,hi=-1e9,lo=1e9;
+ for(let x=cx-1400;x<=cx+1400;x+=40)for(let z=cz-1400;z<=cz+1400;z+=40){const h=g.heightAt(x,z);tot++;if(h>0.3)land++;hi=Math.max(hi,h);lo=Math.min(lo,h);}
+ const frac=land/tot;if(frac<0.2||frac>0.85)return 'land fraction '+frac.toFixed(2)+' is not an island in this window';
+ if(hi<15||hi>45)return 'highest point '+hi.toFixed(1)+' m (Robben Island peaks near 30 m)';if(lo>0.3)return 'no water in the window: lowest '+lo.toFixed(1);
+ const ll=g.latLon();if(Math.abs(ll.lat+33.80)>0.01)return 'player not at the island: '+JSON.stringify(ll);return true}`);
