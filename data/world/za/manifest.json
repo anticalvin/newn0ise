@@ -2,7 +2,7 @@
  "format": "n0ise.world.manifest",
  "version": 1,
  "country": "South Africa",
- "generated": "2026-11-23",
+ "generated": "2026-12-09",
  "source": {
   "osm": "south-africa-261121.osm.pbf",
   "osmSha256": "004c0f0cc35e638b13148d73609e53af28bc26062994562cd89b15f3c6ebe159",
@@ -892,12 +892,266 @@
     "areas": 1237,
     "pois": 1285
    }
+  },
+  "robben": {
+   "name": "Robben Island",
+   "bbox": [
+    -33.825,
+    18.35,
+    -33.775,
+    18.395
+   ],
+   "zone": 34,
+   "south": true,
+   "e0": 257000,
+   "n0": 6257000,
+   "tile": 1000,
+   "grid": 96,
+   "terrain": {
+    "name": "AWS Terrain Tiles (Terrarium)",
+    "kind": "terrarium",
+    "zoom": 14,
+    "native": "SRTM ~30 m (NED/GEBCO elsewhere); zoom-14 grid is resampled",
+    "interpolation": "catmull-rom",
+    "license": "Public/open sources, see https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+    "redistributable": true,
+    "version": "live tiles fetched 2026-12-09",
+    "grid": 96,
+    "spacingM": 10.42,
+    "lods": [
+     1,
+     3,
+     8
+    ],
+    "heightUnit": "decimetres int16"
+   },
+   "tiles": {
+    "-3_-3": {
+     "file": "robben/t_-3_-3.json",
+     "bytes": 25192,
+     "sha256": "864e278cacd5290af46d03ff413cf53b0a7b9dd3cf644374094d32fbc2ecb40b",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-3_-2": {
+     "file": "robben/t_-3_-2.json",
+     "bytes": 25192,
+     "sha256": "ddb238a3483df02d498e73f4105302c5e842cc45697b9fe1098d40e0ebb73757",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-3_-1": {
+     "file": "robben/t_-3_-1.json",
+     "bytes": 25192,
+     "sha256": "08493945ee41271222a9bb75a04cbaa5539c2498cd37f8f08f0dd29046375eeb",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-3_0": {
+     "file": "robben/t_-3_0.json",
+     "bytes": 25191,
+     "sha256": "3bed6939b9d8d46983eae2cb2e193350252b5a188b179c17de0ce7e9a126d2c4",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-3_1": {
+     "file": "robben/t_-3_1.json",
+     "bytes": 25191,
+     "sha256": "87eec616300d460e9e5c785edbb121285c583fc1dc7d74200b0e15d365bb8e24",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-3_2": {
+     "file": "robben/t_-3_2.json",
+     "bytes": 25191,
+     "sha256": "992043e9796a18db36dca3fec1bd619fb5bba8e17a8283c2f2a9ea41718595be",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_-3": {
+     "file": "robben/t_-2_-3.json",
+     "bytes": 25192,
+     "sha256": "b6e0e2d2249f8f06cb498b6f0acb4a7f3c3b0b0ba1fa551aedd2df0d78306691",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_-2": {
+     "file": "robben/t_-2_-2.json",
+     "bytes": 25192,
+     "sha256": "4b68b4875eb0fdc8bec595150a9098b929f16426a0dd6b14f88fa7212b71527b",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_-1": {
+     "file": "robben/t_-2_-1.json",
+     "bytes": 25192,
+     "sha256": "6144b39efb53f39dd1eb709ca71a47a04fe821c5eaf1d0677a2e88c792beb637",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_0": {
+     "file": "robben/t_-2_0.json",
+     "bytes": 25191,
+     "sha256": "88bfa88ce0fb7947138acb402b4cc715ccd7cbd0ac60b5d9279096e75be02c42",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_1": {
+     "file": "robben/t_-2_1.json",
+     "bytes": 25191,
+     "sha256": "b71a34cb0b75363bf43d09ae95c2a118635977b42152d5876066b2394c11e75d",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_2": {
+     "file": "robben/t_-2_2.json",
+     "bytes": 25191,
+     "sha256": "a222d544485e105ef6b86c14e6fe97354f65cf1d84f38d151c663b4aeb65a425",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_-3": {
+     "file": "robben/t_-1_-3.json",
+     "bytes": 25192,
+     "sha256": "823d578918ea2972841923b9cd3b7ed8248bc967843cba1a828bc9e680584e77",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_-2": {
+     "file": "robben/t_-1_-2.json",
+     "bytes": 25192,
+     "sha256": "c1d17db502846deab28257d80860f0bff9cc0e7320f245a01335e465f2c0eab4",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_-1": {
+     "file": "robben/t_-1_-1.json",
+     "bytes": 25192,
+     "sha256": "4879ea9e22dd8cb0ee061e3de1aca61f8cd69e72f715c9cf06c9bf289affdd8e",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_0": {
+     "file": "robben/t_-1_0.json",
+     "bytes": 25191,
+     "sha256": "22ec622e01c2c403b66dc50de704d3a347a66b5bfaa57f880508cb9ef5646705",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_1": {
+     "file": "robben/t_-1_1.json",
+     "bytes": 25191,
+     "sha256": "b06692e098c39dd68ad0ef9f3c901373220855f442b10bd9435314fd5a8b03fe",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_2": {
+     "file": "robben/t_-1_2.json",
+     "bytes": 25191,
+     "sha256": "ff07820e2907dd2b0d9b71d60c02fde8b44edf35ef43743735f8373b1b174e8e",
+     "roads": 0,
+     "buildings": 0
+    },
+    "0_-3": {
+     "file": "robben/t_0_-3.json",
+     "bytes": 25191,
+     "sha256": "e195f77e29484e5eb2c6f4deefec3eb06938836ea011981ff995ec7d2f76577c",
+     "roads": 0,
+     "buildings": 0
+    },
+    "0_-2": {
+     "file": "robben/t_0_-2.json",
+     "bytes": 25191,
+     "sha256": "8b7300ddfa3f44f03767ecf22818e43477c4b48691bd25543215e53147c50aef",
+     "roads": 0,
+     "buildings": 0
+    },
+    "0_-1": {
+     "file": "robben/t_0_-1.json",
+     "bytes": 25191,
+     "sha256": "d9744649f11d680d974c8c968b012e1fe5c6c9b7479d11438274870327650136",
+     "roads": 0,
+     "buildings": 0
+    },
+    "0_0": {
+     "file": "robben/t_0_0.json",
+     "bytes": 25190,
+     "sha256": "f1706efc2088cea76829be4e843d119fb55153390618f970a5561926c18cd1a0",
+     "roads": 0,
+     "buildings": 0
+    },
+    "0_1": {
+     "file": "robben/t_0_1.json",
+     "bytes": 25190,
+     "sha256": "54ca1f1e7246c1140f4e50daf49cec52e962e5ffa3ed30b0bd94565e173b54fb",
+     "roads": 0,
+     "buildings": 0
+    },
+    "0_2": {
+     "file": "robben/t_0_2.json",
+     "bytes": 25190,
+     "sha256": "89105f655dcab5a5f5d0e44b6c049e762ed88442e23f9bf3b05f4306083d16c4",
+     "roads": 0,
+     "buildings": 0
+    },
+    "1_-3": {
+     "file": "robben/t_1_-3.json",
+     "bytes": 25191,
+     "sha256": "7ac2e672ba9d6f0eaf27465d5cd48842fc6490fb0abd61a35ef955b6a172948c",
+     "roads": 0,
+     "buildings": 0
+    },
+    "1_-2": {
+     "file": "robben/t_1_-2.json",
+     "bytes": 25191,
+     "sha256": "17152c40edf9f2a5b74e63cd70889d40a1fedbf5c0e97a39687381ccc684c368",
+     "roads": 0,
+     "buildings": 0
+    },
+    "1_-1": {
+     "file": "robben/t_1_-1.json",
+     "bytes": 25191,
+     "sha256": "2e3d4d34bab508792119925d0f415f6882113772983ff122a39dff5a18e7ce09",
+     "roads": 0,
+     "buildings": 0
+    },
+    "1_0": {
+     "file": "robben/t_1_0.json",
+     "bytes": 25190,
+     "sha256": "4aa50b153de6db04546ab25e4dfebd94485d27fd6c4549746f478d0c6ec55c99",
+     "roads": 0,
+     "buildings": 0
+    },
+    "1_1": {
+     "file": "robben/t_1_1.json",
+     "bytes": 25190,
+     "sha256": "e3d8a6f95215997b9a677c202f8d95b0c5d3227011e36555a63562a2a93b4bdc",
+     "roads": 0,
+     "buildings": 0
+    },
+    "1_2": {
+     "file": "robben/t_1_2.json",
+     "bytes": 25190,
+     "sha256": "a5ad29202b519eedf97a95d261a4b6760aafc4c9bfdad64346b8bfcadf2619d1",
+     "roads": 0,
+     "buildings": 0
+    }
+   },
+   "counts": {
+    "roads": 0,
+    "buildings": 0,
+    "parts": 0,
+    "areas": 0,
+    "pois": 0
+   },
+   "source": "dem-only",
+   "note": "No OSM data: no roads, buildings or land use. Coast = elevation sea-level crossing."
   }
  },
  "national": {
   "file": "national.json",
-  "bytes": 2861316,
-  "sha256": "cd7bf6e836ec3515711ebceeb7731c7ed1b4cc23e8f0baf704fb6f5a35e2fc83",
+  "bytes": 2861388,
+  "sha256": "5b0deca46654fefad8c74048631febf3823861235b2e0973c5d1fe92b4c694fa",
   "dem": {
    "file": "national_dem.bin",
    "west": 16.2,

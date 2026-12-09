@@ -1,0 +1,22 @@
+// Accessibility browser tests: the real settings panel, real keys, and the settings surviving a reload. Run: node tools/core-smoke.mjs access:
+export const tests = [];
+const t = (name, url, body) => tests.push([name, url, body]);
+const BOOT = `const wait=ms=>new Promise(r=>setTimeout(r,ms));const boot=async()=>{for(let i=0;i<80&&!document.querySelector('[data-act="begin"]');i++)await wait(150);const b=document.querySelector('[data-act="begin"]');if(!b)return false;b.click();await wait(900);return !!window.__fl};const key=(k)=>window.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));const q=s=>document.querySelector(s);const at=(x,z)=>{const p=window.__fl.session.player;Object.assign(p,{x,z,vx:0,vz:0,vy:0});};const clear=()=>{for(const k of Object.keys(localStorage))if(/first-light|n0ise.access/.test(k))localStorage.removeItem(k);};const adv=sec=>{const s=window.__fl.session;for(let i=0;i<Math.round(sec*60);i++)s.step(1/60,{});};const until=async(f,ms=20000)=>{const t0=performance.now();while(performance.now()-t0<ms){if(f())return true;await wait(120);}return false;};const play=()=>{const s=window.__fl.session,r=s.activities.run;for(const m of r.state.marks){while(r.state.t<m.at-0.02)s.step(1/60,{});key(' ');}};`;
+const M=`const rows=()=>[...document.querySelectorAll('.fl-row')];const menu=async(label)=>{key('Escape');await until(()=>q('.fl-row'));rows().find(r=>new RegExp(label).test(r.textContent)).click();};const set=async(sel,val,type)=>{const el=q(sel);if(type==='check'){el.checked=val;}else el.value=val;el.dispatchEvent(new Event('change',{bubbles:true}));await wait(120);};`;
+
+t('access: the panel sets text size, contrast and reduced motion on the real HUD, and a bad key is refused in plain words', '/core.html?start=first-light&fldebug', `async()=>{${BOOT}${M}clear();if(!(await boot()))return 'did not start';
+ await menu('Accessibility');if(!(await until(()=>q('.fl-acc'))))return 'panel did not open';
+ await set('[data-acc=highContrast]',true,'check');await until(()=>window.__fl.hud.classList.contains('fl-hc'),6000);if(!window.__fl.hud.classList.contains('fl-hc'))return 'high contrast class missing';
+ await set('[data-acc=textScale]','1.5');await until(()=>window.__fl.hud.style.getPropertyValue('--fl-text')==='1.5',6000);if(window.__fl.hud.style.getPropertyValue('--fl-text')!=='1.5')return 'text scale not applied: '+window.__fl.hud.style.getPropertyValue('--fl-text');
+ await set('[data-acc=reduceMotion]','on');await until(()=>window.__fl.hud.classList.contains('fl-reduce'),6000);if(!window.__fl.hud.classList.contains('fl-reduce'))return 'reduce motion class missing';
+ await set('[data-acc=actKey]','f');if(!/already do something/.test(q('.fl-enc-msg').textContent))return 'no plain error: '+q('.fl-enc-msg').textContent;
+ await wait(500);const cs=getComputedStyle(q('.fl-acc'));if(cs.backgroundColor!=='rgb(0, 0, 0)')return 'high contrast panel is not solid black: '+cs.backgroundColor;
+ await set('[data-acc=actKey]','k');await set('[data-acc=assist]','1');await wait(200);if(window.__fl.session.access.value.assist!==1)return 'assist not set';return true}`);
+
+t('access: the extra key and timing help work in a real activity, and the settings are still there after a reload', '/core.html?start=first-light&fldebug', `async()=>{${BOOT}${M}if(!(await boot()))return 'did not start';
+ const s=window.__fl.session,a=s.access.value;if(!a.highContrast||a.textScale!==1.5||a.assist!==1||a.actKey!=='k'||a.reduceMotion!==true)return 'settings lost after reload: '+JSON.stringify(a);
+ if(!window.__fl.hud.classList.contains('fl-hc'))return 'class not reapplied after reload';
+ s.time=12;at(12,29.4);adv(1);key('f');if(!(await until(()=>!q('.fl-activity').hidden)))return 'F did not start';const r=s.activities.run;if(!(r.state.p.window>.6))return 'timing help did not widen the window: '+r.state.p.window;
+ for(const m of r.state.marks){while(r.state.t<m.at+.5&&s.activities.phase==='running')s.step(1/60,{});if(s.activities.phase!=='running')break;key('k');}
+ if(!(await until(()=>/clean/.test(q('.fl-activity').textContent))))return 'no result: '+q('.fl-activity').textContent;if(!/10 of 10/.test(q('.fl-activity').textContent))return 'the extra key with timing help should score every rep: '+q('.fl-activity').textContent;
+ const ex=n0.exec({cmd:'access.get'});if(!ex.ok||ex.access.actKey!=='k')return 'agent view: '+JSON.stringify(ex);n0.exec({cmd:'access.reset'});return true}`);
