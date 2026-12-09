@@ -45,3 +45,16 @@ The updated city reported 25 active rigid bodies in both snapshots. The before c
 - The existing FPS starter passed four gameplay checks. The First Light, MMA, and engine unit selection passed 21 tests. The standing SOMA prototype test, dependency-cycle check, and project registry check passed.
 
 The complete repository-wide suite and physical-device profiles remain outstanding.
+
+### Apple M2 hardware run
+
+A separate paired run used Chrome's ANGLE Metal renderer on the Apple M2, 42 frames per viewport, with the same city seed. The 390 × 844 result is still an emulated viewport running on the Mac.
+
+| Viewport | Frame p50 before → after | Frame p95 before → after | Draw calls before → after | Physics system ms before → after | JS heap MB before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Desktop 1280 × 720 | 33.3 → 16.7 ms | 50.0 → 16.8 ms | 3422 → 1911 | 2.43 → 5.55 | 99.6 → 107.7 |
+| Phone viewport 390 × 844 | 16.7 → 16.7 ms | 33.2 → 16.7 ms | 2368 → 1404 | 2.32 → 4.85 | 174.3 → 149.3 |
+
+The after snapshots had 103 total and 92 active rigid bodies. The baseline snapshots had 47 total bodies. This is a short render-throughput sample, not a sustained driving benchmark.
+
+On macOS, use `node tools/core-smoke.mjs --city-gpu --city-capture=tools/out/city-gpu-after`. For the baseline, extract the upstream bundle with `git show 704fda4:assets/core.js > tools/out/baseline-core.js` and use `N0_CITY_BASELINE_BUNDLE=tools/out/baseline-core.js node tools/core-smoke.mjs --city-gpu --city-capture=tools/out/city-gpu-before`. Confirm the renderer in each JSON file before comparing.

@@ -9,13 +9,15 @@ import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 const root=fileURLToPath(new URL('..',import.meta.url));
+const metal = process.argv.includes('--city-gpu');
+const baselineBundle = process.env.N0_CITY_BASELINE_BUNDLE;
 const MIME={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.glb':'model/gltf-binary','.n0world':'application/json','.wasm':'application/wasm'};
 const chrome=[process.env.CHROME,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Chromium.app/Contents/MacOS/Chromium','/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>p&&existsSync(p));
 if(!chrome){console.error('core-smoke: no Chrome found. Set CHROME=/path/to/chrome.');process.exit(1);}
-const srv=createServer(async(q,r)=>{try{const p=normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^(\.\.[/\\])+/,'');const b=await readFile(join(root,p.endsWith('/')?p+'index.html':p));r.writeHead(200,{'content-type':MIME[extname(p)]||'application/octet-stream'});r.end(b);}catch(e){r.writeHead(404);r.end('nf');}});
+const srv=createServer(async(q,r)=>{try{const p=normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^(\.\.[/\\])+/,'');const b=await readFile(p==='/assets/core.js' && baselineBundle ? baselineBundle : join(root,p.endsWith('/')?p+'index.html':p));r.writeHead(200,{'content-type':MIME[extname(p)]||'application/octet-stream'});r.end(b);}catch(e){r.writeHead(404);r.end('nf');}});
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const base='http://127.0.0.1:'+srv.address().port;
 const prof=mkdtempSync(join(tmpdir(),'n0core-'));
-const proc=spawn(chrome,['--headless=new','--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--remote-debugging-port=0','--user-data-dir='+prof,'--hide-scrollbars','--mute-audio','about:blank'],{stdio:'ignore'});
+const proc=spawn(chrome,['--headless=new','--no-sandbox',...(metal ? ['--enable-gpu','--use-angle=metal'] : ['--use-angle=swiftshader','--enable-unsafe-swiftshader']),'--ignore-gpu-blocklist','--remote-debugging-port=0','--user-data-dir='+prof,'--hide-scrollbars','--mute-audio','about:blank'],{stdio:'ignore'});
 let port=0;for(let i=0;i<240&&!port;i++){await new Promise(r=>setTimeout(r,250));try{port=+readFileSync(join(prof,'DevToolsActivePort'),'utf8').split('\n')[0];}catch(e){}}
 if(!port){console.error('core-smoke: Chrome did not start.');proc.kill();process.exit(1);}
 const tab=await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();
@@ -63,14 +65,17 @@ if (capture) {
       if (stills) await ev('(async()=>{for(let i=0;i<8;i++)await new Promise(requestAnimationFrame);return true})()');
       const sample = stills ? null : await ev(`(async () => {
         const a = n0.app, times = [];
+        const gl = a.renderer.getContext(), debug = gl.getExtension('WEBGL_debug_renderer_info');
+        const gpuName = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unavailable';
+        const count = ${metal ? 42 : 75};
         let last = await new Promise(requestAnimationFrame);
-        for (let i = 0; i < 75; i++) {
+        for (let i = 0; i < count; i++) {
           const now = await new Promise(requestAnimationFrame);
           times.push(now - last);
           last = now;
         }
         times.sort((a, b) => a - b);
-        return { p50: times[37], p95: times[71], ...n0.telemetry(),
+        return { gpuName, p50: times[Math.floor(count * .5)], p95: times[Math.floor(count * .95)], ...n0.telemetry(),
           corePhysicsMs: a.session.systems.timing.physics,
           heapBytes: performance.memory?.usedJSHeapSize };
       })()`);
