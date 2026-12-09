@@ -200,10 +200,10 @@ export class Core {
           const [x, z] = c.center || [0, 0], R = num(c.radius, 12, 2, 60), n = num(c.count, 8, 1, 60), rnd = Math.random, made = [];
           for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
             const r = Math.sqrt(rnd()) * R, th = rnd() * 6.283, px = x + Math.cos(th) * r, pz = z + Math.sin(th) * r, h = a.terrain.hAt(px, pz);
-            if (h < a.env.p.tide + 0.6 || a.terrain.nAt(px, pz).y < 0.72 || a.palms.items.some(p => Math.hypot(p.x - px, p.z - pz) < 3.2)) continue;
+            if (h < a.env.p.tide + 0.6 || a.terrain.nAt(px, pz).y < 0.72 || (a.surface && !a.surface().vegetationOk(px, pz, h)) || a.palms.items.some(p => Math.hypot(p.x - px, p.z - pz) < 3.2)) continue;
             const it = a.palms.add(px, pz, 0.75 + rnd() * 0.55, rnd() * 6.28); if (it) { made.push(it); i++; }
           }
-          if (!made.length) return { ok: false, msg: 'No valid ground in range (palms need dry land, not too steep)' };
+          if (!made.length) return { ok: false, msg: 'No valid ground in range (palms need dry land, not too steep, and not on roads, paving or building footprints)' };
           this.push({ label: 'scatter.add palm x' + made.length, undo: () => made.forEach(p => a.palms.remove(p)), redo: () => made.forEach(p => { a.palms.items.push(p); a.palms.rebuild(); }) });
           return { ok: true, msg: made.length + ' palms' };
         }
