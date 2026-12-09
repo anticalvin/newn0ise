@@ -90,7 +90,7 @@ export function createBiomes(app) {
   function create(kind, opts = {}) {
     const b = BIOMES.find(x => x[0] === kind); if (!b) return { ok: false, code: 'world.biome', msg: 'Pick one of: ' + BIOMES.map(x => x[0]).join(', '), path: 'biome' };
     seed = 7; app.setMode && app.mode === 'explore' && app.setMode('edit');
-    app.newScene(kind === 'island' ? 'coast' : kind); app.name = b[1];
+    app.newScene(kind === 'island' ? 'coast' : kind); if (kind === 'desert' && app.sandw) app.sandw.buildDesert();   // dunes are poured sand relaxed to its angle of repose app.name = b[1];
     if (kind !== 'blank') { core.muted = true; try { ({ city, island, desert, highlands })[kind](opts); } finally { core.muted = false; } }
     app.sandy = kind === 'desert';
     if (kind === 'city' && city.pending) { const { before, civ, walk } = city.pending; city.pending = null; let k = 0; for (const a of app.combat.actors) { if (before.has(a) || a.isPlayer || k >= civ.length) continue; a.social = new Civilian(app, a, walk, { role: civ[k++] }); } }

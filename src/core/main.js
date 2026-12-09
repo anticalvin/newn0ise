@@ -25,6 +25,7 @@ import { Palms, Grass } from './nature.js';
 import { Boulders } from './simlite.js';
 import { Phys } from './phys.js';
 import { Sand } from './sand.js';
+import { SandWorld } from './sandworld.js';
 import { buildProps } from './props.js';
 import { readWorld, buildWorld, flatSpot, collidersFor } from './world.js';
 import { Core, LIMITS } from './core.js';
@@ -329,6 +330,7 @@ for (const t of [templates.firstLight, templates.horde, templates.encounters, te
 app.mech = createMechPanel(app, c => n0.exec(c));   // Mechanics & Physics workspace (F8)
 createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system right after 'control' when it starts
 app.worldModes = createWorldModes(app);
+app.sandw = new SandWorld(app);
 app.biomes = createBiomes(app);
 app.editor = createEditor(app);
 app.post = createPost(app);
@@ -424,9 +426,10 @@ function frame(now) {
   app.phone.cameraApply(camera);
   // edit cursor + stroke
   if (!explore) {
-    app.updateHit(); const h = app.hit, t = app.tool, paintTool = ['raise', 'lower', 'smooth', 'flatten', 'sand', 'rock', 'grass'].includes(t);
+    app.updateHit(); const h = app.hit, t = app.tool, paintTool = ['raise', 'lower', 'smooth', 'flatten', 'sand', 'rock', 'grass', 'pour', 'dig'].includes(t);
     ring.visible = !!h && !ui.hidden && !startOpen && !app.editor.active() && t !== 'grab'; if (h) { const a = ring.geometry.attributes.position, R = paintTool || t === 'palm' || t === 'erase' ? app.R : 1.1; for (let i = 0; i <= 96; i++) { const th = i / 96 * 6.2832, x = h.x + Math.cos(th) * R, z = h.z + Math.sin(th) * R; a.setXYZ(i, x, Math.max(terrain.hAt(x, z), water.level) + 0.2, z); } a.needsUpdate = true; }
     if (app.stroking && h && (input.brushDown || app.padDown)) {
+      if (t === 'pour') app.sandw.pourNow(h.x, h.z, dt, 0.6 + app.strength * 2); else if (t === 'dig') app.sandw.dig(h.x, h.z, dt, 0.6 + app.strength * 2); else
       if (app.voxelGround && app.voxelGround.active && (t === 'raise' || t === 'lower')) app.voxelGround.strokeTick(t, h, !!input.invert, dt); else { terrain.brush(t, h.x, h.z, app.R, app.strength, dt, !!input.invert); terrain.flush(); }
       if (paintTool && t !== 'rock' && t !== 'grass' && h.y > water.level + 0.1) sand.burst(h.x + (RND() - 0.5) * app.R * 0.7, h.y, h.z + (RND() - 0.5) * app.R * 0.7, Math.round(2 + app.R * 0.4), 1.2, 1.4, 0.4);
     }
@@ -435,7 +438,7 @@ function frame(now) {
   app.shooter.update(dt); app.engine.tick(dt); app.guns.render(dt);
   app.grab.setHover(input.cursorNdc(v3), (explore || app.tool === 'grab') && !input.pointers.size && !startOpen && !app.shooter.active && !app.driving && !app.guns.cur); app.grab.render(now);
   app.hud.update(dt); fx.update(dt, renderer); app.lab.update(alpha);
-  entities.tick(dt); app.weather.update(dt, camera); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
+  entities.tick(dt); app.weather.update(dt, camera); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); app.sandw.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
   sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
   if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); } if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }

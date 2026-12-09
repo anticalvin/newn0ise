@@ -15,7 +15,7 @@ export function coreTerrainService(app) {
     name: 'core',
     heightAt: (x, z) => T.hAt(x, z),
     normalAt: (x, z) => normalFrom((a, b) => T.hAt(a, b), x, z),
-    materialAt: (x, z) => { if (app.level) return 'floor'; const h = T.hAt(x, z); return h < app.water.level + 0.3 ? 'water' : h < 2.4 ? 'sand' : normalFrom((a, b) => T.hAt(a, b), x, z)[1] < 0.8 ? 'rock' : 'grass'; },
+    materialAt: (x, z) => { if (app.level) return 'floor'; if (app.sandw && app.sandw.isSand(x, z)) return 'sand'; const h = T.hAt(x, z); return h < app.water.level + 0.3 ? 'water' : h < 2.4 ? 'sand' : normalFrom((a, b) => T.hAt(a, b), x, z)[1] < 0.8 ? 'rock' : 'grass'; },
   };
 }
 export function geoTerrainService(geo) {

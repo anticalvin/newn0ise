@@ -1,7 +1,7 @@
 // UI: warm graphite glass. Bottom dock (Land / Surface / Nature / Sky), mode switch, one-line hint, console, guide with honest status table.
 const GROUPS = [
   { id: 'land', name: 'Land', tools: [['raise', 'Raise'], ['lower', 'Lower'], ['smooth', 'Smooth'], ['flatten', 'Flatten']] },
-  { id: 'surface', name: 'Surface', tools: [['sand', 'Sand'], ['rock', 'Rock'], ['grass', 'Grass']] },
+  { id: 'surface', name: 'Surface', tools: [['sand', 'Sand'], ['rock', 'Rock'], ['grass', 'Grass'], ['pour', 'Pour sand'], ['dig', 'Dig sand']] },
   { id: 'nature', name: 'Props', tools: [['palm', 'Palms'], ['erase', 'Erase'], ['boulder', 'Boulder'], ['crate', 'Crate'], ['barrel', 'Barrel']] },
   { id: 'place', name: 'Place', tools: [] },
   { id: 'build', name: 'Build', tools: [] },

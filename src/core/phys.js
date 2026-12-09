@@ -42,7 +42,7 @@ export class Phys {
     for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) h[z + x * W] = T.h[z * W + x];      // Rapier wants column-major: rows run along z, columns along x
     if (this.hf) this.world.removeCollider(this.hf, false);
     this.hf = this.world.createCollider(R.ColliderDesc.heightfield(N, N, h, { x: S, y: 1, z: S }).setFriction(0.9).setRestitution(0.1));
-    this.hfRev = T.rev; this.hfAt = 0; if (this.ready) this.refreshQueries();
+    T.hb.set(T.h); this.hfRev = T.rev; this.hfAt = 0; if (this.ready) this.refreshQueries();
   }
   // called every frame: rebuilds the collider shortly after sculpting stops (a rebuild is ~66k heights, so not once per brush tick)
   syncTerrain(stroking) {

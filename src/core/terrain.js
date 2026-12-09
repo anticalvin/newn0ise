@@ -17,7 +17,7 @@ float n0l = n0H(n0i + ivec2(-1,0)), n0r = n0H(n0i + ivec2(1,0)), n0d = n0H(n0i +
 vec3 objectNormal = normalize(vec3(n0l - n0r, 2.0 * uS / uN, n0d - n0u));`;
 const VBEGIN = `vec3 transformed = vec3(position.x, n0c, position.z); vWP = transformed; vONorm = objectNormal;`;
 
-const FHEAD = `uniform sampler2D uPaint; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
+const FHEAD = `uniform sampler2D uSandH; uniform float uSandOn; uniform sampler2D uPaint; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
 varying vec3 vWP; varying vec3 vONorm;`;
 const FCOLOR = `
 vec3 n0N = normalize(vONorm);
@@ -61,6 +61,13 @@ n0rough = mix(n0rough, 0.95, n0grassW);`;
 const FROUGH = `float roughnessFactor = n0rough;`;
 const FNORMAL = `{
   vec3 dn = vec3(0.0);
+  if (uSandOn > 0.5) {   // granular sand sim: light the 0.25 m surface (ruts, footprints, heap faces), not the 1 m mesh
+    float se = 1.0 / 1024.0; vec2 sg = n0uv;
+    float sc = texture2D(uSandH, sg).r, sl = texture2D(uSandH, sg - vec2(se, 0.0)).r, sr = texture2D(uSandH, sg + vec2(se, 0.0)).r, sd = texture2D(uSandH, sg - vec2(0.0, se)).r, su = texture2D(uSandH, sg + vec2(0.0, se)).r;
+    vec3 sn = normalize(vec3(sl - sr, 0.5, sd - su)); normal = normalize((viewMatrix * vec4(sn, 0.0)).xyz);
+    float lap = sl + sr + sd + su - 4.0 * sc;   // concave rut floors darken, berm crests catch light
+    diffuseColor.rgb *= 1.0 - clamp(lap * 4.5, 0.0, 0.42) * (1.0 - n0wet) + clamp(-lap * 1.6, 0.0, 0.12) * (1.0 - n0wet);
+  }
   float sandOnly = (1.0 - n0wet) * (1.0 - n0rockW) * (1.0 - n0grassW);
   dn += vec3(0.9, 0.0, 0.35) * cos(n0ph) * 3.0 * 0.04 * sandOnly * n0near;
   dn += vec3(n0noise(vWP.xz * 14.0) - 0.5, 0.0, n0noise(vWP.xz * 14.0 + 31.0) - 0.5) * 0.22 * n0near;
@@ -74,7 +81,7 @@ const FNORMAL = `{
 export class Terrain {
   constructor(shared) {
     this.shared = shared;
-    this.h = new Float32Array(W * W); this.base = new Float32Array(W * W);
+    this.h = new Float32Array(W * W); this.base = new Float32Array(W * W); this.hb = new Float32Array(W * W);   // hb: heights the physics collider was last built from
     this.paint = new Uint8Array(PN * PN * 4); this.p32 = new Uint32Array(this.paint.buffer);
     this.prints = new Uint8Array(FN * FN);
     this.hTex = new THREE.DataTexture(this.h, W, W, THREE.RedFormat, THREE.FloatType);
@@ -83,7 +90,7 @@ export class Terrain {
     this.pTex.minFilter = this.pTex.magFilter = THREE.LinearFilter;
     this.fTex = new THREE.DataTexture(this.prints, FN, FN, THREE.RedFormat, THREE.UnsignedByteType);
     this.fTex.minFilter = this.fTex.magFilter = THREE.LinearFilter;
-    this.uniforms = { uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uN: { value: N }, uS: { value: S } };
+    this.uniforms = { uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uN: { value: N }, uS: { value: S }, uSandH: { value: new THREE.DataTexture(new Float32Array(1), 1, 1, THREE.RedFormat, THREE.FloatType) }, uSandOn: { value: 0 } };
     // grid geometry: vertex positions only, height is displaced in the shader from uHeight
     const pos = new Float32Array(W * W * 3); let k = 0;
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { pos[k++] = (i / N - 0.5) * S; pos[k++] = 0; pos[k++] = (j / N - 0.5) * S; }

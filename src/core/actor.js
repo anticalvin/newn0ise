@@ -45,6 +45,7 @@ export class Actor {
     // shared surface mask: asphalt, paving, slabs and building footprints are not sand, and anything standing well above the terrain is on a built floor, stair or roof
     const gy = a.ground.heightAt(x, z), hard = !!a.surface && !(a.geo && a.geo.active) && (this.pos.y - gy > 0.9 || !a.surface().vegetationOk(x, z, gy));
     if (!hard && this.depth < 0.15 && this.pos.y < 2.4 && this.pos.y > a.water.level + 0.02) a.terrain.stamp(x, z, 0.16 * this.scale, 0.9);
+    if (a.sandw && !hard) a.sandw.foot(x, z, this.ryaw ?? this.yaw ?? 0, this.scale || 1, sp);
     if (a.stepFx) a.stepFx(this, x, z, sp);
     if (a.fx && (this.isPlayer || a.player && Math.hypot(this.pos.x - a.player.pos.x, this.pos.z - a.player.pos.z) < 30)) a.fx.play(hard ? 'stepHard' : a.ground.materialAt(this.pos.x, this.pos.z) === 'sand' ? 'stepSand' : 'step', (this.isPlayer ? 0.7 : 0.5) * Math.min(1.3, 0.5 + sp * 0.12), this.isPlayer ? null : this.pos);
     if (!hard && sp > 4.2 && this.depth < 0.2) a.fx.dustPuff(x, this.pos.y, z, 1, 0.35, [0.78, 0.66, 0.5], 0.8);

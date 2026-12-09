@@ -56,7 +56,7 @@ export class Car {
     const A = this.a, W = A.phys, I = this.input, body = this.body, v = body.linvel(), q = body.rotation(), av = body.angvel(), com = body.worldCom(), p = this.p, ws = this.wheelState, wd = this.wheelDef, n = wd.length;
     Q.set(q.x, q.y, q.z, q.w); F.set(0, 0, 1).applyQuaternion(Q); L.set(1, 0, 0).applyQuaternion(Q); U.set(0, 1, 0).applyQuaternion(Q); this.upDot = U.y;
     this.fwd = v.x * F.x + v.y * F.y + v.z * F.z; this.lat = v.x * L.x + v.y * L.y + v.z * L.z; const sp = Math.hypot(v.x, v.z), spf = Math.abs(this.fwd), wet = this.wet(), hb = clamp(I.hb, 0, 1), m = this.mass, fz0 = m * G / n,
-      grip = TUNE.carGrip * hv.grip * p.grip * (1 - 0.3 * wet) * (A.sandy ? 0.7 : 1), kS = (m * G / n / 0.12) * (p.stiff / 22) * TUNE.carStiff, cC = 2 * 0.42 * Math.sqrt(kS * m / n) * TUNE.carDamp, cR = 2 * 0.62 * Math.sqrt(kS * m / n) * TUNE.carDamp;
+      grip = TUNE.carGrip * hv.grip * p.grip * (1 - 0.3 * wet), kS = (m * G / n / 0.12) * (p.stiff / 22) * TUNE.carStiff, cC = 2 * 0.42 * Math.sqrt(kS * m / n) * TUNE.carDamp, cR = 2 * 0.62 * Math.sqrt(kS * m / n) * TUNE.carDamp;
     body.resetForces(false); body.resetTorques(false); { const t0 = body.translation(); Tr.set(t0.x, t0.y, t0.z); }
     // ---- steering: smaller at speed, eases back to centre faster than it turns in, gentle counter-steer when the tail steps out, damage can bend it ----
     const sMax = p.steer * TUNE.carSteer * hv.steering / (1 + Math.pow(spf / 17, 2) * 1.1), asst = TUNE.carAssist, counter = clamp(-this.lat / Math.max(7, spf) * 0.9 * asst * 2.4, -0.3, 0.3) * (spf > 6 ? 1 : 0) * (Math.abs(I.str) < 0.05 ? 1 : 0.35), want = clamp(I.str * sMax + counter, -p.steer, p.steer);
@@ -80,7 +80,14 @@ export class Car {
       if (!s.lost) hit = W.world.castRayAndGetNormal(new R.Ray({ x: C.x, y: C.y, z: C.z }, { x: -U.x, y: -U.y, z: -U.z }), mt, true, undefined, RAY_GROUPS, undefined, body);
       let fz = 0; s.contact = !!hit && hit.timeOfImpact > 0.0001;
       if (s.contact) {
-        const ss = clamp(hit.timeOfImpact - rad, SMIN, SMAX); s.s = ss; N.set(hit.normal.x, hit.normal.y, hit.normal.z); if (N.dot(U) < 0.6) N.copy(U);
+        let toi = hit.timeOfImpact; s.sand = null;
+        // granular sand: the wheel rests on the sim's surface less its own sinkage, not on the 1 m collider
+        if (A.sandw && A.sandw.ready && W.hf && hit.collider && hit.collider.handle === W.hf.handle) {
+          const k = (toi + 0.0) * 1; const px = C.x - U.x * k, pz = C.z - U.z * k, py = C.y - U.y * k, wst = s.sandSt || (s.sandSt = {}), vx0 = v.x + av.y * (pz - com.z) - av.z * (py - com.y), vz0 = v.z + av.x * (py - com.y) - av.y * (px - com.x);
+          const r = A.sandw.wheel(wst, px, pz, vx0, vz0, Math.max(s.fz || 0, m * G / n * 0.6), s.kappa || 0, p.wwidth || 0.24, dt);
+          if (r.active) { toi += (py - r.y) / Math.max(0.5, U.y); s.sand = { mu: r.mu, drag: r.drag, nx: r.nx, ny: r.ny, nz: r.nz, px, pz, py: r.y, sink: r.sink }; }
+        }
+        const ss = clamp(toi - rad, SMIN, SMAX); s.s = ss; if (s.sand) N.set(s.sand.nx, s.sand.ny, s.sand.nz); else N.set(hit.normal.x, hit.normal.y, hit.normal.z); if (N.dot(U) < 0.6) N.copy(U);
         const cs = (s.sPrev - ss) / dt;   // compression speed
         let f = kS * (SFREE - ss) + (cs > 0 ? cC : cR) * cs; if (ss < 0.07) f += kS * 9 * (0.07 - ss); fz = Math.max(0, f); s.comp = SFREE - ss; touching++;
       } else { s.s += (SMAX - s.s) * Math.min(1, dt * 9); s.comp = Math.max(0, SFREE - s.s); N.copy(U); }
@@ -105,7 +112,7 @@ export class Car {
       P.copy(C).addScaledVector(U, -(s.s + rad)); R3.set(P.x - com.x, P.y - com.y, P.z - com.z); Vp.set(v.x + av.y * R3.z - av.z * R3.y, v.y + av.z * R3.x - av.x * R3.z, v.z + av.x * R3.y - av.y * R3.x);
       Fo.set(Math.sin(st), 0, Math.cos(st)).applyQuaternion(Q); Fo.addScaledVector(N, -Fo.dot(N)).normalize(); Lw.crossVectors(N, Fo).normalize(); Fw.copy(Fo);
       // handling.braking also scales the tyre's braking grip: brake torque alone is already above the grip limit, so more torque would change nothing
-      const vx = Vp.dot(Fw), vy = Vp.dot(Lw), mu = clamp(grip * s.grip * (1 - 0.1 * (fz / fz0 - 1)) * (front ? 1 : TUNE.carRear), 0.25, 2.2) * (1 - 0.5 * s.flat) * (1 + (hv.braking - 1) * clamp(brkPedal, 0, 1)), fmax = mu * Math.max(fz, 0);
+      const vx = Vp.dot(Fw), vy = Vp.dot(Lw), mu = clamp(grip * s.grip * (1 - 0.1 * (fz / fz0 - 1)) * (front ? 1 : TUNE.carRear), 0.25, 2.2) * (1 - 0.5 * s.flat) * (1 + (hv.braking - 1) * clamp(brkPedal, 0, 1)) * (s.sand ? s.sand.mu / 0.9 : 1), fmax = mu * Math.max(fz, 0);
       const vref = Math.max(Math.abs(vx), 1.0), omega0 = s.omega, kap0 = (omega0 * rad - vx) / vref, kS2 = (front ? 1 : 1.04), pk = KP * kS2, K = fmax * (Math.PI / 2) / pk;
       // longitudinal: implicit update of the wheel spin so a stiff tyre cannot oscillate the wheel
       const sx0 = kap0 / pk, sy = (vy / Math.max(Math.abs(vx), 3)) / (0.15 * kS2), s0 = Math.hypot(sx0, sy) + 1e-6, D0 = s0 < 1 ? Math.sin(Math.PI / 2 * s0) : 0.82 + 0.18 / Math.pow(s0, 1.5), F0 = fmax * D0 * sx0 / s0;
@@ -127,9 +134,10 @@ export class Car {
     this.onGround = touching; this.abs = absOn; this.skid = clamp(slideAcc / 3, 0, 1);
     // ---- aero (drag grows with v^2, downforce a little with speed) and a small yaw stabiliser that fades while the player is deliberately sliding ----
     const sp3 = Math.hypot(v.x, v.y, v.z), kd = this.dragK; body.addForce({ x: -v.x * sp3 * kd, y: -v.y * sp3 * kd * 0.5 - sp3 * sp3 * 0.12 * (m / 1480) * (touching ? 1 : 0), z: -v.z * sp3 * kd }, true);
-    // soft sand: tyres sink and plough. Drag grows with speed (bow wave of sand), the body settles lower, and the wheels throw grains.
-    if (A.sandy && touching >= 2) { const m2 = body.mass(), c = (0.55 + sp * 0.035) * dt; body.applyImpulse({ x: -v.x * m2 * c, y: -m2 * 1.2 * dt, z: -v.z * m2 * c }, true);
-      if (A.sand && sp > 2.5 && RND() < 0.6) { const t = body.translation(); A.sand.burst(t.x - F.x * 1.6, t.y - 0.4, t.z - F.z * 1.6, Math.round(2 + sp * 0.4), 1.2 + sp * 0.08, 1.4, 0.6); } }
+    // soft sand: rolling resistance is the work of compacting the sand under each tyre (Bekker); the sim holds the sinkage, ruts and bow-wave berms
+    for (let i = 0; i < n; i++) { const sd = ws[i].sand; if (!sd || !ws[i].contact || sd.drag < 1) continue; const sv = Math.hypot(v.x, v.z); if (sv < 0.05) continue; const k = sd.drag * Math.tanh(sv / 0.8) / sv;
+      body.addForceAtPoint({ x: -v.x * k, y: 0, z: -v.z * k }, { x: sd.px, y: sd.py + 0.12, z: sd.pz }, true);
+      if (A.sand && ws[i].kappa && Math.abs(ws[i].kappa) > 0.35 && RND() < 0.5) A.sand.burst(sd.px - F.x * 0.4, sd.py, sd.pz - F.z * 0.4, 4, 1.6 + sv * 0.1, 1.6, 0.25); }
     if (touching >= 3 && spf > 8 && hb < 0.2 && asst > 0) { const wb = this.wheelBase, tgt = this.fwd * Math.tan(this.steer) / wb, yawRate = av.x * U.x + av.y * U.y + av.z * U.z, excess = Math.abs(yawRate) - Math.abs(tgt) * 1.5 - 0.45; if (excess > 0 && Math.sign(yawRate) !== -Math.sign(tgt) || excess > 0.4) { const Iyy = m * (this.p.L * this.p.L + this.p.W * this.p.W) / 12; body.addTorque({ x: -U.x * Math.sign(yawRate) * excess * Iyy * asst * 1.6, y: -U.y * Math.sign(yawRate) * excess * Iyy * asst * 1.6, z: -U.z * Math.sign(yawRate) * excess * Iyy * asst * 1.6 }, true); } }
     // slip angle for effects and the AI, smoothed
     const slipAng = spf > 4 ? Math.abs(Math.atan2(this.lat, spf)) : 0; this.slip += (slipAng - this.slip) * Math.min(1, dt * 8);
