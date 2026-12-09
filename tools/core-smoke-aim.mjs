@@ -64,3 +64,17 @@ const hip=m.reticleSvg('three',0,0,true),aim=m.reticleSvg('three',0,1,true);cons
 if(!(h.inner>14))return 'hip mark not wide: gap '+h.inner;if(!(q.inner<5))return 'aimed mark not tight: gap '+q.inner;if(!(h.outer-h.inner>q.outer-q.inner))return 'aimed ticks should be shorter';
 if((hip.match(/<circle/g)||[]).length)return 'hip mark should have no dot';if(!aim.includes('<circle'))return 'aimed mark has no dot';
 upd(30);const r=document.getElementById('aimret');if(!r||!r.innerHTML.includes('<svg'))return 'no reticle element';const g0=w(r.innerHTML).inner;V.press(true);upd(60);const g1=w(r.innerHTML).inner;if(!(g1<g0-8))return 'live reticle did not tighten on Aim: '+g0+' -> '+g1;V.press(false);upd(80);if(Math.abs(w(r.innerHTML).inner-g0)>1.5)return 'live reticle did not relax on release';return true}`);
+t('aim: hold Aim + click Fire works repeatedly with a chorded mouse, an idle gamepad poll does not cancel it, and releasing lets you aim again','/core.html?start=island',`async()=>{${H}${ARM}
+const cv=a.renderer.domElement;cv.setPointerCapture=()=>{};cv.requestPointerLock=()=>{};const ev=(type,button,buttons)=>cv.dispatchEvent(new PointerEvent(type,{pointerId:1,pointerType:'mouse',button,buttons,bubbles:true,clientX:200,clientY:200}));
+upd(10);const m0=G.inv.pistol.mag;
+for(let round=0;round<5;round++){V.lastDown=-1e9;G.inv.pistol.mag=Math.max(G.inv.pistol.mag,6);
+ ev('pointerdown',2,2);if(!V.aimHeld)return 'round '+round+': right button did not start aim';upd(40);if(V.state!=='shoulder')return 'round '+round+': state '+V.state;
+ // the left click arrives as a pointermove with buttons=3 (browsers send no pointerdown for a second button)
+ G.cd=0;const before=G.inv.pistol.mag;ev('pointermove',0,3);step(2);if(G.inv.pistol.mag!==before-1)return 'round '+round+': clicking while aiming did not fire ('+before+' -> '+G.inv.pistol.mag+')';
+ ev('pointermove',-1,2);step(1);if(!V.aimHeld)return 'round '+round+': releasing the click dropped the aim';
+ G.cd=0;ev('pointermove',0,3);step(2);if(G.inv.pistol.mag!==before-2)return 'round '+round+': second click while still aiming did not fire';ev('pointermove',-1,2);
+ ev('pointerup',2,0);upd(40);if(V.aimHeld||V.state!=='hip')return 'round '+round+': release left aim stuck '+V.state;
+ // plain click from the hip still fires
+ G.cd=0;const b2=G.inv.pistol.mag;ev('pointerdown',0,1);step(2);ev('pointerup',0,0);if(G.inv.pistol.mag!==b2-1)return 'round '+round+': hip click did not fire';
+}
+if(G.inv.pistol.mag>=m0)return 'nothing was fired';return true}`);

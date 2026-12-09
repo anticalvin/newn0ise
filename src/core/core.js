@@ -28,6 +28,9 @@ export const COMMANDS = {
   'terrain.stroke': `{tool:"${TOOLS.join('|')}", center:[x,z], radius:1..${LIMITS.radius}, strength:0.05..1, duration:0.05..${LIMITS.strokeSeconds}, invert?} → one brush stroke.`,
   'rng.seed': '{seed?:uint32} → reset every seeded random stream (combat, fx, npc, weapons...) from one seed; returns the stream states. No seed: just read them.',
   'terrain.reset': '{seed?, preset?:"blank"|"coast"} → regenerate the terrain only; scenery stays.',
+  'sand.pour': '{at?:[x,z] (default: in front of the player), volume?:0.01..400 m3 (4), rate?:0.05..25 m3/s (1.2), height?:0.3..12 m (2.5), radius?:0.15..3 m (0.35)} → pour loose sand. It falls, piles into a heap at its angle of repose (34 deg), slumps and avalanches. Wheels and feet rut it. Not undoable.',
+  'sand.dig': '{at:[x,z], volume?:0.01..50 m3, radius?:0.2..3} → scoop sand out (never below bedrock); the banks slump into the hole.',
+  'sand.state': '{} → loose sand volume, active tiles, passes and per-frame milliseconds of the granular sim.',
   'terrain.erode': '{iterations?:1..400, talus?:0.05..3, engine?:"auto"|"cpu"|"gpu"} → thermal erosion: material slides off slopes steeper than talus (metres per cell). cpu = Rust/WASM kernel, gpu = WGSL compute when WebGPU is available (auto picks gpu from 200 iterations). Undoable.',
   'renderer.preview': '{on?:boolean} → show or hide the Rust WebGPU view (terrain, sea, grass drawn by the Rust engine, 3 draw calls) in a corner canvas. Approximated look; needs WebGPU. Returns adapter, draw calls and GPU time.',
   'environment.set': '{time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9} → any subset. water.set is the same command.',
@@ -121,7 +124,8 @@ export const COMMANDS = {
   'mechanics.panel': '{} → open or close the Mechanics & Physics workspace (F8): every shared setting with the layer it came from, edits undoable, Play tweaks temporary until applied.',
   'mechanics.pin': '{profile:"drive.default", version:number|null} → pin this project to a shared profile version (null unpins). A newer shared version then never changes this project. Undoable.',
   ...DIRECTION_DOC,
-  'biome.build': '{biome:"city"|"island"|"desert"|"highlands"|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play.',
+  'biome.build': '{biome:"city"|"island"|"desert"|"highlands"|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play. {size?:3|5 (city blocks per side), seed?:int}: a random seed is chosen unless given and returned; the same seed rebuilds the same world. Saved with the project.',
+  'biome.reroll': '{} → rebuild the current world with a new random seed (returns it).',
   'spawn.quick': '{what:"brawler"|"heavy"|"dummy"|"coupe"|"compact"|"utility"|"pistol"|"rifle"|"shotgun"|"repeater"|"crate"|"barrel"|"boulder"|"health"|"ammo", dist?} → place it in front of the player; live at once while playing.',
   'phone.open': '{app?: messages|map|music|weather|wallet|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only.',
   'phone.close': '{} → put the phone away.',
@@ -190,6 +194,14 @@ export class Core {
           if (!on) { rust.stopView(); return { ok: true, msg: 'Rust view off' }; }
           return rust.startView().then(ok => ok ? { ok: true, msg: 'Rust WebGPU view on', ...rust.viewInfo() } : { ok: false, msg: 'Rust view unavailable: ' + (rust.viewError || 'no WebGPU') });
         }
+        case 'sand.pour': case 'sand.dig': case 'sand.state': {
+          const sw = a.sandw; if (!sw) return { ok: false, msg: 'Sand sim not available' }; if (!sw.ready || sw.stale) sw.rebuild();
+          if (c.cmd === 'sand.state') return { ok: true, volume: +sw.sim.volume().toFixed(3), tiles: sw.activeTiles, sources: sw.sources.length, msPerFrame: sw.frames ? +(sw.ms / sw.frames).toFixed(3) : 0, msg: 'sand' };
+          let [x, z] = c.at || [c.x, c.z]; if (!Number.isFinite(+x) || !Number.isFinite(+z)) { const P = a.player, yaw = P ? (P.ryaw ?? P.yaw ?? 0) : 0; if (!P) return { ok: false, msg: 'at [x,z] required' }; x = P.pos.x + Math.sin(yaw) * 4; z = P.pos.z + Math.cos(yaw) * 4; }
+          x = +x; z = +z;
+          if (c.cmd === 'sand.dig') { const got = sw.sim.scoop(x, z, num(c.volume, 1, 0.01, 50), num(c.radius, 0.6, 0.2, 3)); return { ok: true, removed: +got.toFixed(3), msg: `dug ${got.toFixed(2)} m3` }; }
+          const r = sw.pour(x, z, { volume: c.volume, rate: c.rate, height: c.height, radius: c.radius }); return { ok: true, ...r, at: [+x.toFixed(2), +z.toFixed(2)], msg: `pouring ${r.volume} m3 over ${r.seconds.toFixed(1)} s` };
+        }
         case 'terrain.erode': {
           const it = num(c.iterations, 30, 1, 400), talus = num(c.talus, 0.35, 0.05, 3), eng = ['cpu', 'gpu', 'auto'].includes(c.engine) ? c.engine : 'auto';
           const before = a.snapshotTerrain();
@@ -253,6 +265,7 @@ export class Core {
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? s.goal.type + ' ' + s.goal.entity : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
         case 'look.set': return a.nightlook.set(c);
         case 'biome.build': return a.biomes.create(String(c.biome || ''), { size: c.size, seed: c.seed });
+        case 'biome.reroll': return a.biomes.reroll();
         case 'spawn.quick': return a.biomes.spawn(String(c.what || ''), c.dist);
         case 'phone.open': return a.phone.show(c.app);
         case 'phone.close': return a.phone.close();
@@ -481,7 +494,7 @@ export class Core {
     const a = this.a, r = n => +n.toFixed(2);
     return { format: FORMAT, version: VERSION, name: a.name, preset: a.terrain.preset, env: { ...a.env.p }, terrain: await a.terrain.pack(), spawn: a.spawn.map(r),
       palms: a.palms.items.map(p => [r(p.x), r(p.z), r(p.s), r(p.yaw)]),
-      level: !!a.level, boulders: a.boulders.items.filter(b => b.kind !== 'model').map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
+      level: !!a.level, ...(a.worldGen ? { worldGen: a.worldGen } : {}), boulders: a.boulders.items.filter(b => b.kind !== 'model').map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
       actors: a.combat.enemies().map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
       worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.entities.serialize(), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
       ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), ...(DIRECTION.export() ? { direction: DIRECTION.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
@@ -492,7 +505,7 @@ export class Core {
     for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
     a.exitArena && a.exitArena(); const before = a.snapshot(); this.muted = true;   // a failed load puts the current scene back
     try {
-      await a.terrain.unpack(d.terrain); a.env.set(d.env || {}); a.name = d.name || (a.terrain.preset === 'blank' ? 'Blank island' : 'COAST_001');
+      await a.terrain.unpack(d.terrain); a.env.set(d.env || {}); a.worldGen = d.worldGen && Number.isFinite(+d.worldGen.seed) ? { kind: String(d.worldGen.kind || ''), seed: +d.worldGen.seed, size: (d.worldGen.size | 0) || 3 } : null; a.name = d.name || (a.terrain.preset === 'blank' ? 'Blank island' : 'COAST_001');
       a.palms.items = (d.palms || []).map(([x, z, s, yaw]) => ({ x: +x, z: +z, s: +s, yaw: +yaw })); a.palms.rebuild();
       [...a.boulders.items].forEach(b => a.boulders.remove(b)); (d.boulders || []).forEach(([x, y, z, r, seed, kind]) => a.boulders.add(+x, +y, +z, +r, seed | 0, ['crate', 'barrel'].includes(kind) ? kind : 'boulder'));
       a.combat.clearEnemies(); (d.actors || []).slice(0, LIMITS.fighters).forEach(([k, x, z, yw]) => { if (['brawler', 'heavy', 'dummy'].includes(k) && Number.isFinite(+x) && Number.isFinite(+z)) a.combat.add(k, +x, +z, +yw || 0); });
