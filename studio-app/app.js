@@ -579,6 +579,46 @@
     return button;
   }
 
+  /* A layer made from a shared 3D asset keeps its own snapshot (l.asset) and a link {id, rev, pinned}. The source lives in the registry (src/assetlink/registry.js);
+     if it is missing the snapshot still renders. Refresh swaps only the mesh and material: the layer keeps its id, camera, rotation, masks, looks, layout and the type around it. */
+  const assetLinks = {reg:null,status:new Map(),stop:null};
+  const linkReg = async () => assetLinks.reg ||= await import('../src/assetlink/registry.js');
+  async function linkStatusFor(l) {
+    const reg = await linkReg(), src = await reg.read(l.link.id), st = reg.statusOf(l.link,src,'layer');
+    const key = [st.state,st.latest,st.rev].join(':'), prev = assetLinks.status.get(l.id);
+    assetLinks.status.set(l.id,{...st,key,src:!!src});
+    if (prev?.key !== key) { contextKey = ''; syncInspector(); }
+  }
+  function refreshLinks() { for (const l of doc.layers) if (l.type === 'scene' && l.link) linkStatusFor(l).catch(() => {}); }
+  async function refreshLayerLink(id) {
+    const reg = await linkReg(), t = doc.layers.find(x => x.id === id); if (!t?.link) return;
+    const src = await reg.read(t.link.id);
+    if (!src) { notice(reg.statusOf(t.link,null,'layer').msg); return; }
+    const next = StudioDocument.normalize({format:'n0ise-studio',version:2,ratio:'square',layers:[{id:'probe',type:'scene',asset:src.snapshot}]},vector.validateDefinition).layers[0].asset;
+    change(() => {
+      const live = doc.layers.find(x => x.id === id);
+      live.asset = {...next,camera:{...live.asset.camera},transform:{...next.transform,rotation:[...live.asset.transform.rotation]}};
+      live.link = {...reg.linkOf(src),pinned:false};
+    });
+    refreshLinks();
+    notice('Updated to revision '+src.rev+'. Camera, masks, layout and type are as you left them.');
+  }
+  function assetLinkBlock(l) {
+    const st = assetLinks.status.get(l.id) || {state:'checking',msg:'Checking the source…'}, make = (tag,text,cls) => Object.assign(document.createElement(tag),{textContent:text,className:cls || ''});
+    const head = make('div',({update:'Update available',pinned:'Pinned',missing:'Source missing',current:'Up to date',checking:'Checking'})[st.state]+' · '+(l.link.name || l.link.id)+' · revision '+l.link.rev,'muted compact');
+    head.dataset.linkState = st.state; head.style.fontWeight = '600';
+    const out = [head,make('div',st.msg || '','muted compact')];
+    const refresh = action('Refresh',() => refreshLayerLink(l.id)); refresh.disabled = !(st.state === 'update' || (st.state === 'pinned' && st.latest > l.link.rev)); refresh.dataset.link = 'refresh';
+    const pin = action(l.link.pinned ? 'Unpin' : 'Pin this revision',() => change(() => { const t = doc.layers.find(x => x.id === l.id); t.link = {...t.link,pinned:!t.link.pinned}; })); pin.dataset.link = 'pin';
+    const open = action('Open source',() => { location.href = 'studio.html#asset='+encodeURIComponent(l.link.id); }); open.dataset.link = 'open';
+    out.push(refresh,pin,open);
+    for (const n of l.link.notes || []) out.push(make('div','Not carried over: '+n,'muted compact'));
+    return out;
+  }
+  addEventListener('focus',() => refreshLinks());
+  document.addEventListener('visibilitychange',() => { if (!document.hidden) refreshLinks(); });
+  import('../src/assetlink/registry.js').then(r => { assetLinks.reg = r; assetLinks.stop = r.onPublish(() => refreshLinks()); }).catch(() => {});
+
   function syncInspector() {
     renderModeControls();
     window.n0iseMotionRefresh?.();
@@ -606,7 +646,7 @@
     syncHeader(values,effect,edge);
     applySections(!values.length && !effect && !edge);
     const key = view+':'+(node ? node.id+':'+JSON.stringify(node.params) : edge ? 'edge:'+edge.to :
-      l ? [l.id,l.locked,l.asset?.transform?.rotation,l.chain?.nodes.map(n => n.id),editAnchors,anchorSel,l.points?.length,l.closed,l.points?.[anchorSel] ? StudioPath.isSmooth(l.points[anchorSel]) : ''].join(':') : selection.join(','));
+      l ? [l.id,l.locked,l.link ? [l.link.rev,l.link.pinned,assetLinks.status.get(l.id)?.key].join('/') : '',l.asset?.transform?.rotation,l.chain?.nodes.map(n => n.id),editAnchors,anchorSel,l.points?.length,l.closed,l.points?.[anchorSel] ? StudioPath.isSmooth(l.points[anchorSel]) : ''].join(':') : selection.join(','));
     if (contextKey === key) return;
     contextKey = key;
     inspectorBuilds++;
@@ -681,6 +721,7 @@
         field('Camera zoom','number',round(l.asset.camera.zoom*100)/100,v => gpu.setCamera(l,'zoom',v),{min:.3,max:3,step:.05}),
         action('Reset camera',() => { gpu.resetCamera(l); contextKey = ''; }));
     }
+    if (l.type === 'scene' && l.link) context.append(...assetLinkBlock(l));
     if (l.type === 'scene' && gpu?.supportedAsset(l.asset)) {
       if (view !== 'spatial') context.append(action('Edit in Spatial',() => setView('spatial')));
       else {
@@ -2758,6 +2799,7 @@
     restore({doc:next,selection:[]});
     setView('canvas');
     graph.fit();
+    refreshLinks();
     const gone = StudioPlugins.missing(next);
     const notes = [...(next.notices || []),...(gone.length ? [`This project uses ${gone.length === 1 ? 'a plugin' : gone.length+' plugins'} that ${gone.length === 1 ? 'is' : 'are'} not active (${gone.map(m => m.id).join(', ')}). Layers show the picture unchanged and keep their settings. Open File, Plugins to fix it.`] : [])];
     if (notes.length) setTimeout(() => notice(notes[0]+(notes.length > 1 ? ` (+${notes.length-1} more)` : '')),400);
@@ -3799,12 +3841,13 @@
     if (record?.meta?.from !== '3d' || !record.blob) throw Error('No model arrived from 3D. Send it again from the 3D page.');
     let asset;
     try { asset = JSON.parse(await record.blob.text()); } catch { throw Error('The model from 3D could not be read.'); }
-    const probe = StudioDocument.normalize({format:'n0ise-studio',version:2,ratio:'square',layers:[{id:'probe',type:'scene',asset}]},vector.validateDefinition);
+    const probe = StudioDocument.normalize({format:'n0ise-studio',version:2,ratio:'square',layers:[{id:'probe',type:'scene',asset,link:record.meta.link}]},vector.validateDefinition);
     const next = create('custom',false,[1080,1350]);
     const name = (asset.source?.name || 'Model').slice(0,60);
     next.name = name;
     /* top of the list is the front: the model sits over a line of editable type, which can be moved, warped or put in front */
     const model = layer('scene',{name,asset:probe.layers[0].asset,chain:StudioGraph.create('scene'),y:60});
+    if (probe.layers[0].link) model.link = probe.layers[0].link;
     /* a layout, not one word: a big arced headline behind the model, a line that wraps under it in front, and a small caption. All three are live text. */
     const word = name.toUpperCase().slice(0,24);
     const behind = layer('text',{name:'Type behind',text:word,font:'sans-serif',fontWeight:800,fontSize:300,fill:'#e9e5db',x:0,y:-150,warp:{style:'arc',bend:28}});
@@ -3835,6 +3878,9 @@
     notice('Lab still opened.');
   }
 
+  /* a narrow window for the browser tests (tools/assetlink-proof.cjs): read and open a project and edit a layer through the same undo stack the UI uses */
+  window.__studioDoc = {get doc() { return doc; },serialize: () => JSON.stringify(doc),open: json => useDocument(normalize(JSON.parse(json))),select: id => { selection = [id]; contextKey = ''; sync(); },
+    patch: (id,fn) => change(() => fn(doc.layers.find(l => l.id === id))),refreshLinks,get linkStatus() { return Object.fromEntries(assetLinks.status); }};
   setTool('select');
   setSheet('canvas');
   setView('canvas');

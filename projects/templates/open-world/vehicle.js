@@ -2,6 +2,7 @@
 // store colliders, and carry on across tile edges because they live in region metres, not in a tile. (A Rapier raycast vehicle was not benchmarked; see docs/WORLD.md.)
 import * as THREE from 'three';
 import { carMesh } from '../../../src/core/vehicle.js';
+import { HANDLING } from '../../../src/core/handling.js';   // the same shared handling layers the Rapier car reads (src/core/handling.js)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Walker {
@@ -31,19 +32,21 @@ export class Car {
     const g = new THREE.Group(), car = carMesh('#2d5fa8'); car.position.y = 0.9; g.add(car); this.bodyMat = car.userData.paint; this.wheels = car.userData.wheels;
     this.root = new THREE.Group(); this.root.add(g); this.model = g; this.root.visible = false;
   }
+  // shared handling (profile 'drive.default', object id 'open-world.car'): the same layers as the level car
+  handling() { if (this.hRev !== HANDLING.rev) { this.hInfo = HANDLING.forObject('drive.default', 'open-world.car'); this.hVals = this.hInfo.values; this.hRev = HANDLING.rev; } return this.hVals; }
   setHue(h) { this.hue = h; this.bodyMat.color.setHSL(h, 0.55, 0.38); }
   update(dt, throttle, steerIn, brake, w) {
     const road = w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
-    const bo = w.boost || 1, top = (onRoad ? Math.min(40, Math.max(14, road.edge.cls.speed * 1.5)) : 14) * bo;
+    const hv = this.handling(), bo = w.boost || 1, top = (onRoad ? Math.min(40, Math.max(14, road.edge.cls.speed * 1.5)) : 14) * bo * hv.topSpeed;
     let a;
-    if (throttle > 0) a = 7.5 * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / top);
-    else if (throttle < 0) a = (this.speed > 0.5 ? -13 : -4.5) * -throttle;
+    if (throttle > 0) a = 7.5 * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / top);
+    else if (throttle < 0) a = (this.speed > 0.5 ? -13 * hv.braking : -4.5) * -throttle;
     else a = -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 2.6);
     this.speed += a * dt;
-    if (brake) this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), 20 * dt);
+    if (brake) this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), 20 * hv.braking * dt);
     if (!onRoad) this.speed -= this.speed * 0.6 * dt;
     this.speed = clamp(this.speed, -7, top);
-    const maxSteer = 0.55 / (1 + Math.abs(this.speed) * 0.09), k = 1 - Math.exp(-7 * dt); this.steer += (steerIn * maxSteer - this.steer) * k;
+    const maxSteer = 0.55 * hv.steering / (1 + Math.abs(this.speed) * 0.09), k = 1 - Math.exp(-7 * dt); this.steer += (steerIn * maxSteer - this.steer) * k;
     this.yaw += this.speed / 2.7 * Math.tan(this.steer) * dt;
     const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw);
     let nx = this.x + hx * this.speed * dt, nz = this.z + hz * this.speed * dt, hit = false;
