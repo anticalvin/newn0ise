@@ -79,7 +79,13 @@ t('urban: a person can walk in the door, climb every storey on the stair and rea
  // 1. outside, directly against a plain front wall away from the door: must NOT get in
  put(w/2-1.2,fr*(d/2+2));let got=to(w/2-1.2,fr*(d/2-1.5),0.4,260);const inside=Math.abs(P.pos.y-gy)<1&&(()=>{const l=obj.worldToLocal(new V(P.pos.x,0,P.pos.z));return Math.abs(l.x)<w/2-.5&&Math.abs(l.z)<d/2-.5})();
  if(inside)return 'walked through a solid front wall at '+JSON.stringify([P.pos.x,P.pos.z]);
- // 2. through the doorway
+ // 2. the front door is shut: it must stop the person, open when used, then let them through
+ put(0,fr*(d/2+2));if(to(0,fr*(d/2-1.5),0.5,200)&&Math.abs(P.pos.y-gy)<1)return 'walked through the CLOSED front door';
+ put(0,fr*(d/2+1.2));const iw=a.worldInteract(),dr=iw.discover(P).find(x=>x.type==='open');if(!dr)return 'standing at the front door offers no open interaction: '+JSON.stringify(iw.discover(P).map(x=>x.type));
+ const res=a.interact?a.interact():null;if(!res||!res.ok)return 'using the door failed: '+JSON.stringify(res);
+ for(let i=0;i<120;i++){a.fixedStep({},false);await Promise.resolve();}   // colliders refresh on a microtask
+ if(iw.entries.size&&[...iw.entries.values()].some(e=>e.moving))return 'door still swinging after 120 steps';
+ // 2b. through the doorway
  put(0,fr*(d/2+2));if(!to(0,fr*(d/2-1.5),0.5,400))return 'could not walk through the front doorway, stopped at '+JSON.stringify([P.pos.x.toFixed(1),P.pos.z.toFixed(1)]);
  if(Math.abs(P.pos.y-gy)>0.6)return 'player height wrong inside: '+(P.pos.y-gy);
  // 3. up each storey: foot of flight A, landing, flight B, arrival at the next floor
@@ -103,3 +109,13 @@ t('surface: footsteps are hard and leave no sand prints on asphalt, paving or a 
  const r2=at(grass[0],grass[1],a.terrain.hAt(grass[0],grass[1]));if(r2.c.includes('stepHard'))return 'grass step sounded hard';
  const r3=at(grass[0],grass[1],a.terrain.hAt(grass[0],grass[1])+3);if(!r3.c.includes('stepHard')||r3.s)return 'a floor 3 m above the ground should be hard with no print: '+JSON.stringify(r3);
  a.fx.play=old;a.terrain.stamp=os;return true}`);
+
+t('camera: the third-person boom is pushed in by building walls and ceilings (never ends outside the room it started in)','/core.html?start=island',`async()=>{${H}${CITY}
+ const P=a.player;let id=null;a.entities.recs.forEach((r,k)=>{if(r.prefab==='district.building'&&r.parameters.enterable&&!id)id=k});const rec=a.entities.recs.get(id),[w,h,d]=rec.parameters.size,obj=a.entities.rt.get(id).object,V=n0.mods.THREE.Vector3,gy=rec.transform.position[1];
+ a.setMode('explore');a.hold=false;await wait(300);
+ // stand one metre from the east wall (local +x), in the shop, and aim the boom straight through that wall
+ const q=obj.localToWorld(new V(w/2-1.2,0,3)),e=obj.localToWorld(new V(w/2+5,0,3));
+ P.pos.set(q.x,gy+0.2,q.z);P.prev.copy(P.pos);P.vel.set(0,0,0);a.phys.teleport(P);
+ const yaw=Math.atan2(e.x-q.x,e.z-q.z);a.cam.target.set(q.x,gy+1.4,q.z);a.rig.setView(yaw,0.12,6);a.rig.snap();
+ let worst=-1e9;for(let i=0;i<50;i++){await wait(80);a.rig.tYaw=yaw;a.rig.yaw=yaw;a.rig.tPitch=0.12;a.rig.pitch=0.12;a.rig.tDist=6;const l=obj.worldToLocal(a.camera.position.clone());if(i>=15)worst=Math.max(worst,l.x-(w/2-0.3));}
+ return worst<0.05||('camera ended '+worst.toFixed(2)+' m outside the east wall (local x beyond '+(w/2-0.3).toFixed(1)+')')}`);

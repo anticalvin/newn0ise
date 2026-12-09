@@ -47,9 +47,11 @@ export function createBiomes(app) {
       for (let i = 0; i < roads.length - 1; i++) ent('district.road', x, (roads[i] + roads[i + 1]) / 2, Math.PI / 2, { length: seg, dashed: true });
       for (const sgn of [-1, 1]) ent('district.road', x, sgn * (half + CELL / 2 + 5), Math.PI / 2, { length: 10, dashed: false });
     }
-    // enterable buildings have an OPEN doorway (no leaf): interact.door only runs inside a Level Play world (interact.js), not in the city preset, and a visible leaf
-    // you cannot open would make the building inaccessible. Level worlds can add an interact.door at the doorway (genEnterable returns its position).
-    const enter = (x, z, yaw, size, wall) => ent('district.building', x, z, yaw, { size, wall, seed: Math.floor(rnd() * 9999), enterable: true }); let homes = 4;
+    // an enterable building gets its front door: an interact.door entity in the doorway, closed to start with (interactions run in every entity world via app.worldInteract())
+    const enter = (x, z, yaw, size, wall) => {
+      const r = ent('district.building', x, z, yaw, { size, wall, seed: Math.floor(rnd() * 9999), enterable: true }); if (!r || !r.ok) return r;
+      const dz = size[2] / 2 - 0.15; ent('interact.door', x + dz * Math.sin(yaw), z + dz * Math.cos(yaw), yaw, { width: 1.4, height: 2.3 }); return r;
+    }; let homes = 4;
     const walls = ['stucco1', 'stucco2', 'stucco3', 'brick'], bld = (x, z, yaw, w, h, d, wall) => ent('district.building', x, z, yaw, { size: [w, h, d], wall: wall || walls[Math.floor(rnd() * 4)], sky: Math.floor(h / 8), seed: Math.floor(rnd() * 9999) });
     const blocks = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = -half + P / 2 + i * P, z = -half + P / 2 + j * P; if (Math.abs(x) < 1 && Math.abs(z) < 1) continue; blocks.push([x, z]); }
     blocks.sort(() => rnd() - 0.5); const roles = ['shop', 'park', 'petrol', 'police', 'parking'], walk = [], cops = [];
