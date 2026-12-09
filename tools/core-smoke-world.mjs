@@ -97,8 +97,9 @@ t('world: terrain is multiresolution, provenance recorded, heightAt independent 
 
 t('world: ocean reuses Core water, follows wind and the same terrain height', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,o=g.ocean;if(!o||!o.water)return 'no ocean';
  for(let i=0;i<40&&!o.ready;i++)await new Promise(r=>setTimeout(r,200));if(!o.ready)return 'ocean height window never built';
- const x=g.walker.x,z=g.walker.z,a=n0.app;a.env.set({sea:0.9,windAng:0});const y0=o.heightAt(x+500,z-300,3);a.env.set({windAng:1.2});await new Promise(r=>setTimeout(r,300));const y1=o.heightAt(x+500,z-300,3);
+ const x=g.walker.x,z=g.walker.z,a=n0.app;a.env.set({sea:0.9,windAng:0});const y0=o.heightAt(x+500,z-300,3);a.env.set({windAng:1.2});for(let i=0;i<25&&!(o.water.u.uSea.value>=0.89&&o.water.u.uWindAng.value>=1.1);i++)await new Promise(r=>setTimeout(r,200));const y1=o.heightAt(x+500,z-300,3);
  if(o.water.u.uSea.value<0.89)return 'sea state not driven by environment';if(o.water.u.uWindAng.value<1.1)return 'wind direction not driven by environment';
+ const g0=g.heightGen,r0=o.stats.rebuilds;for(let i=0;i<60&&!(g.heightGen!==g0&&o.stats.rebuilds>r0)&&o.gen!==g.heightGen;i++)await new Promise(r=>setTimeout(r,200));if(o.gen!==g.heightGen&&o.stats.rebuilds===r0)return 'ocean window not rebuilt after streamed terrain changed heights '+JSON.stringify({gen:o.gen,hg:g.heightGen,g0,r0,rb:o.stats.rebuilds,job:!!o.job,genT:o.genT,ready:o.ready});o.start(o.cx,o.cz);while(o.job)o.step();
  const i=Math.round((x-(o.cx-4000))/(8000/384)),j=Math.round((z-(o.cz-4000))/(8000/384));const tex=o.h[j*385+i],real=g.heightAt(o.cx-4000+i*8000/384,o.cz-4000+j*8000/384);
  return Math.abs(tex-real)<1e-3?true:'ocean height window disagrees with GeoWorld.heightAt '+tex+' vs '+real}`);
 

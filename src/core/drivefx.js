@@ -3,6 +3,8 @@
 // Everything reads the Car's own numbers (speed, rpm, gear, slip, wheel contact); nothing here changes the physics. No audio files.
 import * as THREE from 'three';
 import { clamp } from './util.js';
+import { stream } from './rng.js';
+const RND = stream('core/drivefx');
 
 const MARKS = 900, SPRAY = 260, KMH = 3.6;
 
@@ -40,7 +42,7 @@ export class DriveFx {
     const c = this.a.fx && this.a.fx.audio; if (!c || c.state !== 'running') return null;
     if (!this.audio) {
       const out = c.createGain(); out.gain.value = 0; out.connect(this.a.fx.out || c.destination);
-      const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = RND() * 2 - 1;
       const mkNoise = (type, f, q) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(out); s.start(); return { fl, g }; };
       this.audio = { c, out, squeal: mkNoise('bandpass', 1900, 7), roll: mkNoise('lowpass', 420, 0.7), wind: mkNoise('highpass', 900, 0.4) };
     }
@@ -72,9 +74,9 @@ export class DriveFx {
     this.born[i] = this.t; this.str[i] = clamp(strength, 0.3, 1) * (1 - wet * 0.45); this.marks.geometry.attributes.position.needsUpdate = true;
   }
   puff(q, car, wet) {
-    const sp = car.speed, k = this.sprayI++ % SPRAY, i = k * 3, v = car.vel, side = (Math.random() - 0.5) * 2;
-    this.sp[i] = q.x + side * 0.25; this.sp[i + 1] = q.y + 0.1; this.sp[i + 2] = q.z; this.sv[i] = -v.x * 0.12 + side * 1.4; this.sv[i + 1] = 1.2 + Math.random() * 1.6 * clamp(sp / 25, 0.3, 1.5); this.sv[i + 2] = -v.z * 0.12 + (Math.random() - 0.5);
-    this.sl[k] = 0.7 + Math.random() * 0.5;
+    const sp = car.speed, k = this.sprayI++ % SPRAY, i = k * 3, v = car.vel, side = (RND() - 0.5) * 2;
+    this.sp[i] = q.x + side * 0.25; this.sp[i + 1] = q.y + 0.1; this.sp[i + 2] = q.z; this.sv[i] = -v.x * 0.12 + side * 1.4; this.sv[i + 1] = 1.2 + RND() * 1.6 * clamp(sp / 25, 0.3, 1.5); this.sv[i + 2] = -v.z * 0.12 + (RND() - 0.5);
+    this.sl[k] = 0.7 + RND() * 0.5;
   }
   update(dt, camera) {
     const A = this.a; this.t += dt; this.frame++; const car = A.driving, cars = A.lv && A.lv.rt ? A.lv.rt.cars : [];

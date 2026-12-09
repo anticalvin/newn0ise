@@ -1,0 +1,26 @@
+{
+ "rain": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 319
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 388,
+    "triangles": 780362,
+    "gpuMs": 6.454,
+    "frames": 334,
+    "meshes": 292,
+    "vertices": 964357,
+    "instances": 4341,
+    "lights": 0,
+    "error": null
+   },
+   "three": 4
+  }
+ }
+}

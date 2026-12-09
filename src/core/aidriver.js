@@ -1,8 +1,10 @@
+import { stream } from './rng.js';
+const RND = stream('core/aidriver');
 // AI driver: issues the SAME intent a player does ({thr, str, brk, hb}) to the SAME physics Car, so there is one vehicle model for everybody. Pure pursuit toward the
 // next gate, a speed target from how sharply the route turns after it, braking before the corner, and a short reverse-and-retry when stuck. `skill` scales pace.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export class AiDriver {
-  constructor(car, { skill = 0.85, wobble = 0.04 } = {}) { this.car = car; this.skill = skill; this.stuck = 0; this.rev = 0; this.ph = Math.random() * 6.28; this.wobble = wobble; }
+  constructor(car, { skill = 0.85, wobble = 0.04 } = {}) { this.car = car; this.skill = skill; this.stuck = 0; this.rev = 0; this.ph = RND() * 6.28; this.wobble = wobble; }
   // gates: [{x,z,fx,fz}] route; next: index of the gate to reach; returns nothing, writes car.input
   drive(gates, next, dt) {
     const c = this.car, I = c.input, g = gates[next % gates.length], g2 = gates[(next + 1) % gates.length], p = c.cp, yaw = c.yaw(), sp = c.speed;

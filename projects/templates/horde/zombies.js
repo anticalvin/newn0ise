@@ -2,6 +2,8 @@
 // bullets (head, torso, arms, legs) with limb damage that turns a walker into a crawler, and the flow-field steering that gets them to the player.
 // Rendering is Crowd (instanced). Everything here is plain data plus update functions, so the smoke tests drive it without a renderer.
 import { neutralPose } from '../../../src/core/crowd.js';
+import { stream } from '../../../src/core/rng.js';
+const RND = stream('horde/zombies');
 
 export const SPEED = [0.9, 1.5, 2.6, 3.8], CRAWL_SPEED = 0.8, REACH = 1.05, R = 0.36;
 export const ZONE_MUL = { head: 2.5, torso: 1, arm: 0.6, leg: 0.8 };
@@ -46,7 +48,7 @@ export class Zombie {
     if (this.dead) return { dmg: 0, killed: false };
     const mul = ZONE_MUL[zone] || 1; let d = instaKill ? this.hp : dmg * mul; d = Math.min(d, this.hp + 1e-6); this.hp -= d; this.lastHit = 0.25; this.look.blood = Math.min(1, this.look.blood + d / this.maxHp * 0.6 + 0.02);
     let limb = null;
-    if (zone === 'leg' || zone === 'arm') { const side = Math.random() < 0.5 ? 'L' : 'R', k = zone + side; this.limb[k] += d; if (!this.gone[k] && this.limb[k] >= this.maxHp * (zone === 'leg' ? 0.4 : 0.3) && this.hp > 0) { this.gone[k] = true; limb = k; if (zone === 'leg') this.crawl = true; } }
+    if (zone === 'leg' || zone === 'arm') { const side = RND() < 0.5 ? 'L' : 'R', k = zone + side; this.limb[k] += d; if (!this.gone[k] && this.limb[k] >= this.maxHp * (zone === 'leg' ? 0.4 : 0.3) && this.hp > 0) { this.gone[k] = true; limb = k; if (zone === 'leg') this.crawl = true; } }
     if (this.hp <= 0.0001) { this.hp = 0; this.die(zone === 'head'); return { dmg: d, killed: true, headshot: zone === 'head', limb }; }
     if (zone === 'head' || d > this.maxHp * 0.12 || this.sc < 2) this.stagger = Math.max(this.stagger, zone === 'head' ? 0.35 : 0.18);
     return { dmg: d, killed: false, headshot: zone === 'head', limb };

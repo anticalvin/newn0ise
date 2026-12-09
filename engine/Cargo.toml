@@ -31,3 +31,13 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = "debuginfo"
+
+# CI gate: `cargo fmt --check` and `cargo clippy -- -D warnings` (tools/engine/lint.mjs). Allowed on purpose:
+# kernels index several parallel arrays by one loop variable, take many scalar params across the wasm boundary,
+# use `!(a < b)` so NaN takes the safe branch, and keep JS's literal constants for bit-compatibility.
+[workspace.lints.clippy]
+needless_range_loop = "allow"
+too_many_arguments = "allow"
+neg_cmp_op_on_partial_ord = "allow"
+approx_constant = "allow"
+should_implement_trait = "allow"

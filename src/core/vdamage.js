@@ -10,6 +10,8 @@
 import * as THREE from 'three';
 import { clamp } from './util.js';
 import { GRP_DEBRIS } from './vehicle.js';
+import { stream } from './rng.js';
+const RND = stream('core/vdamage');
 
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), Bx = new THREE.Box3();
 const hash = i => { const s = Math.sin(i * 12.9898 + 4.1414) * 43758.5453; return s - Math.floor(s); };
@@ -159,12 +161,12 @@ export class CarDamage {
     }
     for (const part of this.parts) { if (part.detached) continue; const dist = part.center.distanceTo(p), reach = part.r + 0.15 + dv * 0.03; if (dist > reach) continue; part.hp -= dv * (1 - (dist / reach) * 0.7) * 1.1; part.hang = clamp(1 - part.hp / part.hpMax, 0, 1); if (part.hp <= 0) this.detach(part, rec); }
     this.s.sparks(rec.worldPoint, rec.worldDir, clamp(Math.round(dv * 1.6), 6, 42));
-    if (dv > 9) for (let i = 0; i < (tier === 'low' ? 2 : 5); i++) this.s.parts.emit(1, rec.worldPoint.x, rec.worldPoint.y + 0.2, rec.worldPoint.z, (Math.random() - 0.5) * 2, 0.8 + Math.random(), (Math.random() - 0.5) * 2, 1.6 + Math.random(), 0.7 + Math.random() * 0.5, 0.45, 0.43, 0.41, 0.6);
+    if (dv > 9) for (let i = 0; i < (tier === 'low' ? 2 : 5); i++) this.s.parts.emit(1, rec.worldPoint.x, rec.worldPoint.y + 0.2, rec.worldPoint.z, (RND() - 0.5) * 2, 0.8 + RND(), (RND() - 0.5) * 2, 1.6 + RND(), 0.7 + RND() * 0.5, 0.45, 0.43, 0.41, 0.6);
     this.health = this.healthNow(); this.s.onChange && this.s.onChange(car);
   }
   shatter(p, tier) {
     const car = this.car, w = new THREE.Vector3(p.x, p.y, p.z).applyQuaternion(car.cq).add(car.cp), n = tier === 'low' ? 0 : 26;
-    for (let i = 0; i < n; i++) this.s.parts.emit(2, w.x, w.y, w.z, car.vel.x * 0.4 + (Math.random() - 0.5) * 4, car.vel.y * 0.2 + 1 + Math.random() * 3, car.vel.z * 0.4 + (Math.random() - 0.5) * 4, 3 + Math.random() * 3, 0.035 + Math.random() * 0.04, 0.8, 0.9, 0.95, 1);
+    for (let i = 0; i < n; i++) this.s.parts.emit(2, w.x, w.y, w.z, car.vel.x * 0.4 + (RND() - 0.5) * 4, car.vel.y * 0.2 + 1 + RND() * 3, car.vel.z * 0.4 + (RND() - 0.5) * 4, 3 + RND() * 3, 0.035 + RND() * 0.04, 0.8, 0.9, 0.95, 1);
   }
   loseWheel(i, rec) {
     const car = this.car, s = car.wheelState[i]; if (s.lost) return; const piv = car.model.wheels[i].pivot; s.lost = true; s.flat = 0; piv.scale.set(1, 1, 1); piv.rotation.set(0, car.wp[i].st, 0);
@@ -184,8 +186,8 @@ export class CarDamage {
       else if (p.kind === 'bumper') { p.obj.rotation.z = p.side * hh * 0.35 + rattle; p.obj.rotation.x = (p.center.z > 0 ? -1 : 1) * hh * 0.12; p.obj.position.y = p.pos.y - hh * 0.07; }
       else { p.obj.rotation.z = p.side * hh + rattle; p.obj.rotation.x = -hh * 0.3; }
     }
-    if (this.smoke > 0) { this.fx += dt * (4 + this.smoke * (this.s.tier === 'low' ? 10 : 24)); while (this.fx > 1) { this.fx--; V.set(0, car.p.belt - 0.85, car.p.L / 2 - 0.9).applyQuaternion(car.cq).add(car.cp); this.s.parts.emit(1, V.x + (Math.random() - 0.5) * 0.4, V.y, V.z + (Math.random() - 0.5) * 0.4, car.vel.x * 0.25, 1.3 + Math.random(), car.vel.z * 0.25, 1.8 + Math.random() * 1.2, 0.5 + Math.random() * 0.4, 0.2, 0.2, 0.21, 0.65); } }
-    if (car.upDot < 0.5 && car.speed > 3.5 && Math.random() < dt * 22) this.s.sparks(car.cp, V.set(-car.vel.x, 0, -car.vel.z).normalize(), 4);   // a wreck grinding along on its roof or side
+    if (this.smoke > 0) { this.fx += dt * (4 + this.smoke * (this.s.tier === 'low' ? 10 : 24)); while (this.fx > 1) { this.fx--; V.set(0, car.p.belt - 0.85, car.p.L / 2 - 0.9).applyQuaternion(car.cq).add(car.cp); this.s.parts.emit(1, V.x + (RND() - 0.5) * 0.4, V.y, V.z + (RND() - 0.5) * 0.4, car.vel.x * 0.25, 1.3 + RND(), car.vel.z * 0.25, 1.8 + RND() * 1.2, 0.5 + RND() * 0.4, 0.2, 0.2, 0.21, 0.65); } }
+    if (car.upDot < 0.5 && car.speed > 3.5 && RND() < dt * 22) this.s.sparks(car.cp, V.set(-car.vel.x, 0, -car.vel.z).normalize(), 4);   // a wreck grinding along on its roof or side
   }
   repair() {
     this.def.reset(); for (const p of this.parts) { if (p.detached) this.s.removeDebris(d => d.owner && d.owner.part === p); p.detached = false; p.hp = p.hpMax; p.hang = p.hangT = 0; p.parent.add(p.obj); p.obj.position.copy(p.pos); p.obj.quaternion.copy(p.quat); p.obj.scale.copy(p.scale); }
@@ -199,13 +201,13 @@ export function createDamage(app, lab) {
   const S = { app, lab, tier: lab ? lab.tier : 'high', mult: 1, debris: [], cars: new Set(), rt: null, onChange: null };
   S.parts = new Particles(app, S.tier === 'low' ? 220 : 700); S.cap = S.tier === 'low' ? 24 : 60;
   S.attach = car => { if (car.dmg) return car.dmg; const d = car.dmg = new CarDamage(S, car); S.cars.add(car); const r = car.render.bind(car); car.render = (a, dt) => { r(a, dt); d.update(dt); }; return d; };
-  S.sparks = (wp, wd, n) => { const k = S.tier === 'low' ? 0.4 : 1; for (let i = 0; i < Math.round(n * k); i++) { const sp = 2 + Math.random() * 7; S.parts.emit(0, wp.x, wp.y, wp.z, wd.x * sp * 0.4 + (Math.random() - 0.5) * sp, 1 + Math.random() * sp * 0.5, wd.z * sp * 0.4 + (Math.random() - 0.5) * sp, 0.35 + Math.random() * 0.5, 0.05 + Math.random() * 0.04, 1, 0.72 + Math.random() * 0.2, 0.35, 1); } };
+  S.sparks = (wp, wd, n) => { const k = S.tier === 'low' ? 0.4 : 1; for (let i = 0; i < Math.round(n * k); i++) { const sp = 2 + RND() * 7; S.parts.emit(0, wp.x, wp.y, wp.z, wd.x * sp * 0.4 + (RND() - 0.5) * sp, 1 + RND() * sp * 0.5, wd.z * sp * 0.4 + (RND() - 0.5) * sp, 0.35 + RND() * 0.5, 0.05 + RND() * 0.04, 1, 0.72 + RND() * 0.2, 0.35, 1); } };
   S.makeDebris = ({ obj, mass, car, owner, kind, radius, speed, dir, spin }) => {
     const R = app.phys.R, w = app.phys.world; obj.updateWorldMatrix(true, true); const wp = new THREE.Vector3(), wq = new THREE.Quaternion(), ws = new THREE.Vector3(); obj.matrixWorld.decompose(wp, wq, ws);
     const box = localBox(obj), c = box.getCenter(new THREE.Vector3()), h = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
     app.scene.attach(obj); obj.position.copy(wp); obj.quaternion.copy(wq);
-    const v = car.body.linvel(), av = car.body.angvel(), r = new THREE.Vector3().subVectors(wp, car.cp), kick = speed * (0.7 + Math.random() * 0.6), dx = dir ? dir.x : 0, dy = dir ? dir.y : 0, dz = dir ? dir.z : 0;
-    const body = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(wp.x, wp.y, wp.z).setRotation({ x: wq.x, y: wq.y, z: wq.z, w: wq.w }).setLinvel(v.x + av.y * r.z - av.z * r.y + dx * kick, v.y + 1.5 + Math.random() * 2 + dy * kick, v.z + av.x * r.y - av.y * r.x + dz * kick).setAngvel({ x: av.x + (Math.random() - 0.5) * 6 * spin, y: av.y + (Math.random() - 0.5) * 6 * spin, z: av.z + (Math.random() - 0.5) * 6 * spin }).setLinearDamping(0.04).setAngularDamping(0.35).setCcdEnabled(true));
+    const v = car.body.linvel(), av = car.body.angvel(), r = new THREE.Vector3().subVectors(wp, car.cp), kick = speed * (0.7 + RND() * 0.6), dx = dir ? dir.x : 0, dy = dir ? dir.y : 0, dz = dir ? dir.z : 0;
+    const body = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(wp.x, wp.y, wp.z).setRotation({ x: wq.x, y: wq.y, z: wq.z, w: wq.w }).setLinvel(v.x + av.y * r.z - av.z * r.y + dx * kick, v.y + 1.5 + RND() * 2 + dy * kick, v.z + av.x * r.y - av.y * r.x + dz * kick).setAngvel({ x: av.x + (RND() - 0.5) * 6 * spin, y: av.y + (RND() - 0.5) * 6 * spin, z: av.z + (RND() - 0.5) * 6 * spin }).setLinearDamping(0.04).setAngularDamping(0.35).setCcdEnabled(true));
     let desc; if (kind === 'wheel') desc = R.ColliderDesc.cylinder(0.12, radius).setRotation({ x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 }).setRestitution(0.45).setFriction(0.8); else desc = R.ColliderDesc.cuboid(Math.max(0.04, h.x * ws.x), Math.max(0.03, h.y * ws.y), Math.max(0.04, h.z * ws.z)).setTranslation(c.x * ws.x, c.y * ws.y, c.z * ws.z).setRestitution(0.25).setFriction(0.6);
     desc.setMass(mass).setCollisionGroups(GRP_DEBRIS); w.createCollider(desc, body);
     S.debris.push({ obj, body, owner, born: performance.now() }); while (S.debris.length > S.cap) { const o = S.debris.find(d => !d.owner || d.owner.wheel === undefined) || S.debris[0]; S.removeDebris(d => d === o, true); }

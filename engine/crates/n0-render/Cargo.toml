@@ -7,8 +7,12 @@ publish.workspace = true
 [dependencies]
 wgpu.workspace = true
 bytemuck.workspace = true
+glam.workspace = true
 n0-scene.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 [dev-dependencies]
 pollster.workspace = true
+
+[lints]
+workspace = true

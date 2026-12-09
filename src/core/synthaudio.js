@@ -1,3 +1,5 @@
+import { stream } from './rng.js';
+const RND = stream('core/synthaudio');
 // Synthesised game audio with spatial falloff. Every sound is generated into an AudioBuffer once (noise bursts, resonators, partials): nothing is downloaded,
 // so there is no asset licence to carry. Positional sounds go through a PannerNode (inverse distance), the listener follows the camera.
 // Honest status: a procedural palette, not recorded Foley. It is good for guns, clicks, steps and groans, and plain for everything else.
@@ -71,7 +73,7 @@ export class SynthAudio {
     this.log.push({ name, gain, t: Date.now() }); if (this.log.length > 40) this.log.shift();
     if (!this.ctx || this.muted || this.ctx.state !== 'running' || this.voices >= this.max || gain < 0.02) return gain;
     const b = this.get(name); if (!b) return gain;
-    const src = this.ctx.createBufferSource(), vg = this.ctx.createGain(); src.buffer = b; src.playbackRate.value = (o.rate || 1) * (1 + (Math.random() - 0.5) * (o.jitter ?? 0.06)); vg.gain.value = g;
+    const src = this.ctx.createBufferSource(), vg = this.ctx.createGain(); src.buffer = b; src.playbackRate.value = (o.rate || 1) * (1 + (RND() - 0.5) * (o.jitter ?? 0.06)); vg.gain.value = g;
     let tail = vg; src.connect(vg);
     if (o.pos) { const p = this.ctx.createPanner(); p.panningModel = this.q === 'low' ? 'equalpower' : 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = this.ref; p.rolloffFactor = this.roll; p.maxDistance = this.maxD; if (p.positionX) { p.positionX.value = o.pos.x; p.positionY.value = o.pos.y; p.positionZ.value = o.pos.z; } else p.setPosition(o.pos.x, o.pos.y, o.pos.z); vg.connect(p); tail = p; }
     tail.connect(this.master); this.voices++; src.onended = () => { this.voices--; try { src.disconnect(); tail.disconnect(); if (tail !== vg) vg.disconnect(); } catch (e) { /* already gone */ } }; src.start();

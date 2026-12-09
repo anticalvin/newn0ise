@@ -8,7 +8,7 @@ const N = 384, S = 8000, W = N + 1, REBUILD = 1500, ROWS = 48;   // 20.8 m texel
 
 export class GeoOcean {
   constructor(geo) {
-    this.geo = geo; this.cx = 0; this.cz = 0; this.job = null; this.ready = false;
+    this.geo = geo; this.cx = 0; this.cz = 0; this.job = null; this.ready = false; this.gen = -1; this.genT = 0;
     this.h = new Float32Array(W * W).fill(-50);
     this.tex = new THREE.DataTexture(this.h, W, W, THREE.RedFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
     this.src = { uniforms: { uHeight: { value: this.tex }, uN: { value: N }, uS: { value: S }, uTC: { value: new THREE.Vector2() } }, hAt: (x, z) => this.hAt(x, z) };
@@ -19,16 +19,18 @@ export class GeoOcean {
   hAt(x, z) { return this.geo.heightAt(x + this.geo.origin.x, z + this.geo.origin.z); }
   /* CPU wave height at world metres, for buoyancy/physics: the same query the shader mirrors */
   heightAt(x, z, t = this.geo.a.shared.uTime.value) { return this.water.heightAt(x - this.geo.origin.x, z - this.geo.origin.z, t); }
-  start(wx, wz) { this.job = { cx: Math.round(wx / 20.8) * 20.8, cz: Math.round(wz / 20.8) * 20.8, row: 0, h: new Float32Array(W * W) }; }
+  start(wx, wz) { this.job = { gen: this.geo.heightGen, cx: Math.round(wx / 20.8) * 20.8, cz: Math.round(wz / 20.8) * 20.8, row: 0, h: new Float32Array(W * W) }; }
   step() {
     const j = this.job, g = this.geo, cell = S / N, x0 = j.cx - S / 2, z0 = j.cz - S / 2, end = Math.min(W, j.row + ROWS);
     for (let r = j.row; r < end; r++) for (let c = 0; c < W; c++) j.h[r * W + c] = g.heightAt(x0 + c * cell, z0 + r * cell);
     j.row = end;
-    if (end >= W) { this.h.set(j.h); this.tex.needsUpdate = true; this.cx = j.cx; this.cz = j.cz; this.job = null; this.ready = true; this.stats.rebuilds++; }
+    if (end >= W) { this.h.set(j.h); this.tex.needsUpdate = true; this.cx = j.cx; this.cz = j.cz; this.gen = j.gen; this.job = null; this.ready = true; this.stats.rebuilds++; }
   }
   update(dt, cam) {
     const g = this.geo, o = g.origin, wx = cam.position.x + o.x, wz = cam.position.z + o.z;
-    if (!this.job && (!this.ready || Math.hypot(wx - this.cx, wz - this.cz) > REBUILD)) this.start(wx, wz);
+    // rebuild after 1.5 km of travel, or when streamed terrain changed what heightAt returns (tiles load after the first window); stale rebuilds are rate-limited to one per second
+    const now = performance.now(), stale = this.gen !== g.heightGen && now >= this.genT;
+    if (!this.job && (!this.ready || stale || Math.hypot(wx - this.cx, wz - this.cz) > REBUILD)) { if (stale) this.genT = now + 1000; this.start(this.ready && stale ? this.cx : wx, this.ready && stale ? this.cz : wz); }
     if (this.job) this.step();
     this.src.uniforms.uTC.value.set(this.cx - o.x, this.cz - o.z);
     this.water.u.uTC.value.copy(this.src.uniforms.uTC.value);

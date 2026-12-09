@@ -8,9 +8,10 @@ import { DT, TUNING, MOVES, AI, IDS } from './data.js';
 import { buildArena } from './arena.js';
 import { CageCamera } from './camera.js';
 import { MMA_SOUNDS } from './audio.js';
+import { LOOK } from './loop.js';
 
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0;
-const LOOKS = [{ skin: 0xb98363, jacket: 0xb98363, pants: 0xd9d2c6, trim: 0x15161a, hair: 0x15110e, shoe: 0x0d0d0f }, { skin: 0x7a4e38, jacket: 0x7a4e38, pants: 0x2b3a5c, trim: 0x101216, hair: 0x0c0b0b, shoe: 0x0d0d0f }];
+const LOOKS = [{ skin: LOOK.skin, jacket: LOOK.skin, pants: LOOK.shorts, trim: 0x15161a, hair: LOOK.hair, shoe: LOOK.shoe }, { skin: 0x7a4e38, jacket: 0x7a4e38, pants: 0x2b3a5c, trim: 0x101216, hair: 0x0c0b0b, shoe: 0x0d0d0f }];
 
 export class MmaGame {
   constructor(o) {
@@ -67,14 +68,14 @@ export class MmaGame {
       case 'break': this.hud && this.hud.toast('Guard broken'); break;
       case 'gassed': this.tag('miss', 'gassed', byId(e.who)); this.sound('mma_gassed', 0.5); break;
       case 'ko': this.hud && this.hud.say('KO', '', 0); this.cam.hit(1.3); break;
-      case 'end': if (this.mode !== 'replay') { this.mode = 'over'; this.endT = 0; this.lastRec = this.rec.slice(); this.lastRec.seed = this.seed; } break;
+      case 'end': if (this.mode !== 'replay') { this.payout = this.o.onRound ? this.o.onRound(this.seed, e.over) : null; this.mode = 'over'; this.endT = 0; this.lastRec = this.rec.slice(); this.lastRec.seed = this.seed; } break;
     }
   }
   endReplay() { this.mode = 'over'; this.ended = false; this.endT = 99; this.hud && this.hud.hideBanner(); this.finish(); }
   finish() {
     const s = this.sim, o = s.over; if (!o || this.ended) return; this.ended = true; const A = s.a, B = s.b, win = o.winner === A.id ? 'You win' : o.winner === B.id ? 'You lose' : 'Draw';
     const acc = f => f.stats.thrown ? Math.round(100 * (f.stats.clean + f.stats.guarded) / f.stats.thrown) + '%' : '0%', dmg = f => Math.round(f.stats.dmg);
-    this.hud.showResult(win + ' · ' + o.method, 'Round ' + Math.floor(s.time / 60) + ':' + String(Math.floor(s.time % 60)).padStart(2, '0'), [['Clean hits', A.stats.clean, B.stats.clean], ['Guarded', A.stats.guarded, B.stats.guarded], ['Missed', A.stats.missed, B.stats.missed], ['Damage dealt', dmg(A), dmg(B)], ['Accuracy', acc(A), acc(B)], ['Health left', Math.round(A.hp), Math.round(B.hp)]]);
+    this.hud.showResult(win + ' · ' + o.method, 'Round ' + Math.floor(s.time / 60) + ':' + String(Math.floor(s.time % 60)).padStart(2, '0'), [['Clean hits', A.stats.clean, B.stats.clean], ['Guarded', A.stats.guarded, B.stats.guarded], ['Missed', A.stats.missed, B.stats.missed], ['Damage dealt', dmg(A), dmg(B)], ['Accuracy', acc(A), acc(B)], ['Health left', Math.round(A.hp), Math.round(B.hp)], ...(this.payout && this.payout.amount ? [['Purse paid', this.payout.amount]] : [])]);
   }
   // ---------- per frame ----------
   frame(dt) {

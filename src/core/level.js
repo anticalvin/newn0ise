@@ -12,6 +12,8 @@ import { ComponentWorld } from './components.js';
 import { createFpsBridge } from './fpsplay.js';
 import { Social, Barks, LINES } from './npc.js';
 import { Breakables } from './breakables.js';
+import { stream } from './rng.js';
+const RND = stream('core/level');
 
 const D2R = Math.PI / 180;
 
@@ -92,7 +94,7 @@ export function createLevel(app) {
     const P = app.player, rt = L.rt; if (!rt || !P || !P.alive) return { ok: false, code: 'npc.idle', msg: 'Start Play first (level.play).' };
     const [fx, fz] = [Math.sin(P.yaw), Math.cos(P.yaw)]; let best = null, bs = 1e9;
     for (const a of rt.actors) { if (!a.social || !a.alive) continue; const dx = a.pos.x - P.pos.x, dz = a.pos.z - P.pos.z, d = Math.hypot(dx, dz); if (d > 6 || Math.abs(a.pos.y - P.pos.y) > 2) continue; const f = d < 0.01 ? 1 : (dx * fx + dz * fz) / d; if (f < 0.2 && d > 1.8) continue; if (d - f < bs) { bs = d - f; best = a; } }
-    const L2 = LINES.you[kind]; rt.barks.say(P, L2[Math.floor(Math.random() * L2.length)], 2);
+    const L2 = LINES.you[kind]; rt.barks.say(P, L2[Math.floor(RND() * L2.length)], 2);
     if (!best) return { ok: false, code: 'npc.none', msg: 'Nobody close enough to hear you. Face someone within a few steps.' };
     const line = best.social.addressed(kind); return { ok: true, msg: line, npc: best.id, mood: best.social.mood };
   };

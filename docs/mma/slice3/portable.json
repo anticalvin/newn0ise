@@ -1,0 +1,97 @@
+{
+ "date": "2026-12-08",
+ "steps": [
+  {
+   "step": "A: round won, paid once, street choice made, slept to day 2",
+   "ok": true,
+   "detail": {
+    "day": 2,
+    "facts": {
+     "delivery": "helped"
+    },
+    "payouts": [
+     "bout.1.1"
+    ],
+    "wallet": 700,
+    "w0": 700
+   }
+  },
+  {
+   "step": "A: portable package written with a save slot",
+   "ok": true,
+   "detail": {
+    "bytes": 228984
+   }
+  },
+  {
+   "step": "A: Export player HTML carries the town scene",
+   "ok": true,
+   "detail": {
+    "len": 6099561,
+    "town": true
+   }
+  },
+  {
+   "step": "B: fresh profile is empty",
+   "ok": true,
+   "detail": {
+    "save": null,
+    "proj": 0
+   }
+  },
+  {
+   "step": "B: opened the file and loaded the slot",
+   "ok": true,
+   "detail": {
+    "open": true
+   }
+  },
+  {
+   "step": "B: day, bout result, payout and encounter choice survive",
+   "ok": true,
+   "detail": {
+    "day": 2,
+    "facts": {
+     "delivery": "helped"
+    },
+    "payouts": [
+     "bout.1.1"
+    ]
+   }
+  },
+  {
+   "step": "B: same character and outfit",
+   "ok": true,
+   "detail": {
+    "skin": 12157795,
+    "shorts": 14275270
+   }
+  },
+  {
+   "step": "B: wallet matches and reopening cannot pay twice",
+   "ok": true,
+   "detail": {
+    "wallet": 700,
+    "after": 700
+   }
+  },
+  {
+   "step": "B: car is where it was left (x about 70)",
+   "ok": true,
+   "detail": {
+    "car": {
+     "x": 70,
+     "z": 20.5,
+     "yaw": 1.571
+    },
+    "saved": {
+     "owned": "mma.car.1",
+     "x": 70,
+     "z": 20.5,
+     "yaw": 1.571,
+     "scene": "town"
+    }
+   }
+  }
+ ]
+}

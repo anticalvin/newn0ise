@@ -1,0 +1,19 @@
+# Rust engine gate: fmt, clippy -D warnings (native + wasm32), native tests, wasm size budget.
+name: engine
+on:
+  pull_request:
+    paths: ['engine/**', 'assets/engine/**', 'tools/engine/**', '.github/workflows/engine.yml']
+  push:
+    branches: [main]
+    paths: ['engine/**', 'assets/engine/**', 'tools/engine/**']
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - run: rustup toolchain install stable --profile minimal -c rustfmt,clippy -t wasm32-unknown-unknown && rustup default stable
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: node tools/engine/lint.mjs
+      - run: cd engine && cargo test --locked -p n0-math -p n0-assets -p n0-scene -p n0-engine
+      - run: node tools/engine/size.mjs

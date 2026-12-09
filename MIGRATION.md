@@ -1,5 +1,38 @@
 # Rust engine migration
 
+## Decision (2026-12-09): Core goes all-in on Rust
+The Rust workspace in `engine/` becomes the engine: renderer, scene, physics, animation, navigation, streaming and audio DSP. JavaScript becomes a thin host: boot, DOM/UI, editor panels, gameplay scripting through `n0.exec`, and the entity JSON (entities stay plain JSON).
+- **North star:** a dense, living open world whose lighting, animation, physics feel and sound read as current-gen (benchmark shot: a city street at dusk in the rain). Every phase must show a screenshot-provable improvement and keep every template booting (open-world, first-light, horde, mma, arcade, platformer, topdown, sandbox, voxel).
+- **Strangler pattern:** each system gets a Rust path behind `?rs=render,phys,anim,...` and a Settings toggle. The JS path stays until the Rust path passes a same-camera screenshot comparison, every template's gameplay test, and equal or better p95 frame time (`npm run bench`); then the default flips and the JS path is marked *Legacy fallback*.
+- **Boundary:** no per-object JS↔WASM calls in hot loops. Shared typed-array views over WASM memory (n0-scene transforms SoA, instance buffers, input state) plus the batched command/event buffers in n0-engine: JS writes commands once per frame, Rust returns events once per frame.
+- **Fallback tier:** three.js WebGL is **frozen** (bug fixes only) and used only when WebGPU is missing (Low preset, older phones). New visual features go in Rust/WGSL only.
+- **Native target:** every crate keeps building natively (`cargo test`, and a small winit viewer `n0-view`, Planned) so rendering and physics can be debugged and benchmarked outside the browser.
+- **Order:** Phase 0 baseline/hygiene → 1 threads + thin host → 2 n0-render (full-scene renderer) → 3 assets/streaming → 4 n0-physics (rapier3d) → 5 n0-anim → 6 n0-nav + living world → 7 audio → 8 weather/time/editor. One PR per phase step, with bench numbers and same-camera screenshots before/after.
+- The phase table below is the earlier migration track (Rust kernels under three.js); its finished work is kept and becomes the base of the new phases.
+
+## All-in phase status
+| Phase | Status |
+|---|---|
+| 0 Baseline, tooling, hygiene | **Partial**: `?bench=1` + `npm run bench` (baseline in `docs/bench/baseline/`), seeded RNG streams (`src/core/rng.js`, 0 `Math.random()` left in src/core and templates), ocean height test fixed, `npm run lint:engine` (fmt + clippy -D warnings, native and wasm32) clean, `npm run size:engine` budget. Not done: Playwright runner, prettier pass over src/core, CI wiring, lazy wasm splits (not needed: 120 KB / 167 KB gz) |
+| 1 Threads + host spine | Planned |
+| 2 n0-render | **Partial, opt-in `?rs=render`**: step 1 landed (see below) |
+| 3-8 | Planned |
+
+### Phase 2 step 1: the Rust renderer draws the whole page (`?rs=render`)
+`engine/crates/n0-render/src/frame.rs` + `frame.wgsl` + `post.wgsl`, wasm `N0Frame`, host bridge `src/core/rsrender.js`. three.js stays the scene graph and the frozen fallback (no WebGPU, or the flag off).
+- **Working:** one mesh arena (one vertex + one index buffer, geometry copied once, updated in place when its vertices change), one instance buffer, a light list; the host sends instances, draws and lights in ONE call per frame, then one `render` call. HDR (rgba16float) with 4x MSAA, reversed infinite Z (no z-fighting at 140 km far planes), physical sky (single-scattering Rayleigh + Mie into a 256x128 sky-view LUT every frame, so time of day just works; sun disk, moon, stars), sun shadow map (2048, texel-snapped, 3x3 PCF; the moon casts at night), GGX metal/rough PBR, image-based light from the live sky LUT, point + spot light list (up to 256, windowed inverse square), exponential height fog with sun in-scatter, wet surfaces (darkening, lower roughness) with puddles and animated rain ripples on flat ground, Gerstner-style water with Fresnel sky reflection and sun glint, 5-mip physically based bloom (13-tap down, tent up), GPU auto exposure (log-average luminance), Hill ACES, night tint, vignette, grain. Core terrain (shader-displaced) is displaced on the CPU for the arena.
+- **Measured** (same Mac, headless Chrome 158, real GPU, 1280x720, GPU timestamps for the whole frame): island 3.3 ms, open world (Cape Town, 4.3k instances, 780k triangles) 5.7-6.5 ms, horde 3.3 ms. The three.js baseline in the same open-world scene is 6.4 ms GPU without MSAA, bloom, sky or auto exposure. Screenshots: `docs/bench/rs-render/*-three.png` vs `*-rust.png` (`node tools/engine/rs-shots.mjs`).
+- **Approximated / not yet:** no textures (material colour x vertex colour only: building window maps and the horde wall textures are missing), custom three ShaderMaterials are skipped (Rust draws its own sky and water), grass cards not drawn, skinned meshes in bind pose, transparent glass skipped, the first-person weapon overlay not drawn, one shadow cascade (CSM, PCSS, contact shadows Planned), unclustered light loop, no GTAO/SSR/TAA/volumetric froxels/DOF/motion blur yet, one draw per mesh (GPU culling + multi-draw-indirect Planned), the arena never compacts. JS still builds the instance list by traversing three's scene each frame. **Not the default** until it passes every template's gameplay test and the screenshot comparison.
+
+### Phase 0 baseline (Apple Silicon Mac, headless Chrome 158 with the real GPU, 1280x720, `npm run bench baseline -- --seconds 15`)
+| Scene | p50 / p95 / p99 / max ms | draw calls p50 | triangles p50 | GPU ms p50 / p95 (WebGL timer) | JS heap | WASM mem |
+|---|---|---|---|---|---|---|
+| open-world (Cape Town, 600 m walker run) | 16.7 / 17.6 / 20.6 / 39.2 | 255 | 808k | 6.37 / 7.12 | 149 MB | 4.9 MB |
+| horde (q=med) | 16.7 / 17.4 / 17.6 / 21.8 | 23* | 368* | 2.28 / 2.35 | 43 MB | 4.9 MB |
+
+Honest notes: both scenes are vsync-bound at 60 Hz, so CPU frame percentiles hide headroom; GPU ms is the useful number. *Horde renders through its own post pass, so `renderer.info` reports only the last pass: its draw-call and triangle counts are undercounted (fix with the Rust renderer's own counters). The open-world path drives the walker in a straight line, so the camera passes through buildings (`docs/bench/baseline/open-world.png`); a street-following path is Planned. The adaptive pixel ratio in `main.js` stayed at 1 in both runs. Not phone numbers.
+
+
 Goal: a Rust / WebAssembly / WebGPU engine under NEWN0ISE, phase by phase, three.js WebGL kept as the fallback. One PR per phase against `main`. Status words are literal.
 
 ## Phase status

@@ -8,14 +8,17 @@ import { MmaHud } from './hud.js';
 import { MmaInput } from './input.js';
 import { SynthAudio } from '../../../src/core/synthaudio.js';
 import { BTN, TUNING, AI } from './data.js';
+import { TownPlay } from './townplay.js';
+import { memoryLine } from './loop.js';
 
 const QUALITY = { low: { pr: 1, shadows: false }, med: { pr: 1.5, shadows: true }, high: { pr: 2, shadows: true } };
 const detect = () => (innerWidth * innerHeight > 2e6 && !matchMedia('(pointer:coarse)').matches ? 'high' : 'med');
 
 export function createMmaHost(app) {
-  let game = null, hud = null, input = null, saved = null, audio = null, quality = 'med';
+  let game = null, hud = null, input = null, saved = null, audio = null, quality = 'med', town = null;
+  const townFor = () => town || (town = new TownPlay(app, { onVenue: () => host.start({ muted: false }) }));
   const host = {
-    get active() { return !!game; }, get game() { return game; }, get hud() { return hud; }, get input() { return input; },
+    get active() { return !!game; }, get town() { return town; }, get townActive() { return !!(town && town.active); }, tickTown(dt) { if (town && town.active) town.update(dt); }, get game() { return game; }, get hud() { return hud; }, get input() { return input; },
     start(o = {}) {
       if (game) return { ok: true, msg: 'already running' };
       const r = app.renderer; saved = { pr: r.getPixelRatio(), tm: r.toneMapping, ex: r.toneMappingExposure, sh: r.shadowMap.enabled, st: r.shadowMap.type, ac: r.autoClear };
@@ -28,14 +31,15 @@ export function createMmaHost(app) {
         hud = new MmaHud({ ...cb, touch: o.touch || /[?&]touch\b/.test(location.search), names: ['You', 'Rival'] });
         input = new MmaInput(r.domElement, { onPause: () => game && game.togglePause(), onRematch: () => game && game.mode === 'over' && game.rematch() }); input.mountTouch(hud.root.querySelector('.m-touch'));
         const tuning = {}; if (o.round) tuning.round = o.round; if (o.buffer != null) tuning.buffer = o.buffer;
-        game = new MmaGame({ app, renderer: r, canvas: r.domElement, quality, input, hud, audio, level: AI[o.level] ? o.level : 'normal', seed: o.seed || 1, tuning, manual: !!o.manual, aspect: r.domElement.clientWidth / Math.max(1, r.domElement.clientHeight) });
-        addEventListener('resize', host.resize); host.resize(); if (/[?&]mmadebug\b/.test(location.search) || o.debug) window.__mma = game;
+        game = new MmaGame({ app, renderer: r, canvas: r.domElement, quality, input, hud, audio, level: AI[o.level] ? o.level : 'normal', seed: o.seed || 1, tuning, manual: !!o.manual, onRound: (seed, over) => { const t = townFor(), id = t.recordRound(seed, over); return { id, ...t.payout(id) }; }, aspect: r.domElement.clientWidth / Math.max(1, r.domElement.clientHeight) });
+        addEventListener('resize', host.resize); host.resize(); { const ls = town && town.state; const m = ls && ls.day > 1 && ls.facts.delivery ? memoryLine(ls) : null; if (m) hud.toast(m, 8000); } if (/[?&]mmadebug\b/.test(location.search) || o.debug) window.__mma = game;
         return { ok: true, quality };
       } catch (e) { console.error(e); host.close(true); app.ui.toast('MMA: ' + e.message); return { ok: false, msg: e.message }; }
     },
     action(a) {
-      if (!game) return; if (a === 'rematch') game.rematch(); else if (a === 'replay') game.startReplay(); else if (a === 'exit') host.close(); else if (a === 'pause') game.togglePause(); else if (a === 'resume') game.togglePause(false); else if (a === 'reset-keys') { input.resetBindings(); game.showPause(); }
+      if (!game) return; if (a === 'rematch') game.rematch(); else if (a === 'replay') game.startReplay(); else if (a === 'door') host.openDoor(); else if (a === 'exit') host.close(); else if (a === 'pause') game.togglePause(); else if (a === 'resume') game.togglePause(false); else if (a === 'reset-keys') { input.resetBindings(); game.showPause(); }
     },
+    async openDoor() { if (!game) return { ok: false }; host.close(true); await townFor().enter('venue'); return { ok: true }; },
     resize() { if (!game) return; const r = app.renderer; r.setSize(innerWidth, innerHeight, false); game.aspect = innerWidth / Math.max(1, innerHeight); game.camera.aspect = game.aspect; game.camera.updateProjectionMatrix(); },
     update(dt) {
       if (!game) return; const cv = app.renderer.domElement; game.aspect = cv.clientWidth / Math.max(1, cv.clientHeight); if (game.camera.aspect !== game.aspect) { game.camera.aspect = game.aspect; game.camera.updateProjectionMatrix(); }
@@ -53,7 +57,15 @@ export function createMmaHost(app) {
     exec(c) {
       const cmd = c.cmd;
       if (cmd === 'mma.start') return host.start(c);
+      if (cmd === 'mma.town') return townFor().enter(c.at === 'home' ? 'home' : 'venue');
+      if (cmd === 'mma.loop') { const t = townFor(); return { ok: true, loop: t.load(), wallet: app.save.get('wallet'), enc: t.rt.snapshot() }; }
+      if (cmd === 'mma.town.act') { const t = townFor(); return t.act(c.act).then(() => ({ ok: true })); }
+      if (cmd === 'mma.town.state') { const t = townFor(); return { ok: true, active: t.active, zone: t.zone && t.zone.id, place: t.state && t.state.place, car: t.carNow(), dialogue: t.rt.dialogue, wallet: app.save.get('wallet') }; }
+      if (cmd === 'mma.town.choose') { townFor().choose(c.choice); return { ok: true }; }
+      if (cmd === 'mma.town.use') { townFor().use(); return { ok: true }; }
+      if (cmd === 'mma.town.exit') { const t = townFor(); return t.leave('exit').then(() => { t.dispose(); town = null; return { ok: true }; }); }
       if (!game) return { ok: false, msg: 'MMA is not running. Start it with {"cmd":"mma.start"}.' };
+      if (cmd === 'mma.loop') { const t = townFor(); return { ok: true, loop: t.load(), wallet: app.save.get('wallet'), enc: t.rt.snapshot() }; }
       if (cmd === 'mma.state') return { ok: true, state: game.snapshot() };
       if (cmd === 'mma.rematch') return game.rematch();
       if (cmd === 'mma.level') return game.setLevel(c.level);

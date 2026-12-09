@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { rust } from './rustcore.js';
 import { GRP_DEBRIS } from './vehicle.js';
+import { stream } from './rng.js';
+const RND = stream('core/fracture');
 
 export const PROP_KINDS = {   // colour of the outer faces, density (kg/m3), pieces by default
   concrete: { color: 0xb9bcc0, density: 600, count: 22 }, brick: { color: 0xa86a52, density: 450, count: 30 }, wood: { color: 0xb8925f, density: 250, count: 16 }, glass: { color: 0xa9d4e6, density: 300, count: 36 },
@@ -40,7 +42,7 @@ export class Props {
       const hull = enc.slice(o, o + nh * 3); o += nh * 3; const verts = enc.slice(o, o + nv * 7); o += nv * 7; const idx = new Uint32Array(ni); for (let i = 0; i < ni; i++) idx[i] = enc[o + i]; o += ni;
       const wp = new THREE.Vector3(cx, cy, cz).applyQuaternion(it.q).add(it.pos), d = this.piece(wp, it.q, hull, verts, idx, vol * k.density, mat, it.kind); if (!d) continue;
       const out = new THREE.Vector3().copy(wp).sub(at); const dist = Math.max(0.3, out.length()); out.normalize().multiplyScalar(power * 0.45 / (1 + dist * 0.4)).addScaledVector(dir, power * 0.55 * Math.max(0.2, 1 - dist / (Math.max(...it.size) * 1.2)));
-      d.body.setLinvel({ x: out.x, y: out.y + power * 0.12, z: out.z }, true); d.body.setAngvel({ x: (Math.random() - 0.5) * power * 0.6, y: (Math.random() - 0.5) * power * 0.6, z: (Math.random() - 0.5) * power * 0.6 }, true); d.item = it.id; made.push(d);
+      d.body.setLinvel({ x: out.x, y: out.y + power * 0.12, z: out.z }, true); d.body.setAngvel({ x: (RND() - 0.5) * power * 0.6, y: (RND() - 0.5) * power * 0.6, z: (RND() - 0.5) * power * 0.6 }, true); d.item = it.id; made.push(d);
     }
     if (!made.length) return 0;
     it.broken = true; it.pieces = made; it.mesh.visible = false; this.world.removeCollider(it.col, true); it.col = null; this.stats.broken++; this.stats.pieces += made.length; this.trim(); return made.length;
