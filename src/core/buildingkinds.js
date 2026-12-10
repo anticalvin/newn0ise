@@ -60,6 +60,8 @@ const K_SIGN = { cafe: 'signGreen' };
 // a closed building's ground floor, honestly closed: rolled shutters, or display windows behind glass, with NO door drawn
 export function closedFront(S, { w, d, kind, rand, style, DH = 2.35 }) {
   const z = d / 2 + .06, K = KINDS[kind];
+  // every building has a front door, even the ones you cannot walk into: frame, leaf, handle, step and a lamp over it that glows at night
+  { const dx = Math.min(w / 2 - 1.1, Math.max(-(w / 2 - 1.1), rand() < .5 ? -w * .22 : w * .22)); S.add(dx, 0, z + .08, 1.4, 2.35, .1, 'dark'); S.add(dx, 0, z + .14, 1.1, 2.2, .06, rand() < .5 ? 'wood' : 'signRed'); S.add(dx + .4, 1.0, z + .2, .06, .06, .06, 'metal'); S.add(dx, 0, z + .5, 1.7, .1, .9, 'concrete'); S.add(dx, 2.55, z + .2, .3, .14, .2, 'lamp'); }
   if (!K.commercial) { if (kind === 'warehouse') { for (let i = 0; i < 3; i++) S.add(-w / 4 + i * w / 4, .1, z, w / 4.5, 3.4, .1, 'shutter'); for (let i = 0; i < 3; i++) for (let j = 0; j < 18; j++) S.add(-w / 4 + i * w / 4, .1 + j * .19, z + .06, w / 4.5, .03, .04, 'dark'); } return; }
   const shuttered = rand() < .5, bays = Math.max(1, Math.floor((w - 1.2) / 3.4)), bw = (w - 1.2) / bays;
   for (let i = 0; i < bays; i++) {

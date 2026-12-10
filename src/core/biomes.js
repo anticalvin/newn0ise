@@ -35,7 +35,7 @@ export function createBiomes(app) {
   // towers in the core, houses at the edge, and one each of corner shop, park, petrol station, police station and car park.
   // An elevated highway runs along one side on real pillars. Civilians walk the sidewalks (citylife.js), police idle at the station.
   function city(o = {}) {
-    const plan = planCity({ size: o.size || 5, seed: o.seed || 7 }), T = app.terrain, walk = [], cops = [], n = plan.n; city.plan = app.cityPlan = plan;
+    const plan = planCity({ size: o.size || 5, seed: o.seed || 7 }), T = app.terrain, walk = [], cops = [], n = plan.n; city.plan = app.cityPlan = plan; city.apartment = null; city.flat = null;
     // 1. ground: level the whole developed area (nothing floats, nothing sinks), then classify every cell: pavement, kerb, asphalt, then each block's own ground
     T.levelRect(-plan.plateau, -plan.plateau, plan.plateau, plan.plateau, 1.6, 12);
     for (const op of surfaceOps(plan)) T.paintSurf(...op);
@@ -65,6 +65,10 @@ export function createBiomes(app) {
         const co = Math.cos(yaw), si = Math.sin(yaw), wp = (lx, lz) => [x + lx * co + lz * si, z - lx * si + lz * co], rx1 = w / 2 - 0.45;
         const [tx, tz] = wp(rx1 - 0.35, d / 5), [cx2, cz2] = wp(rx1 - 0.55, d / 5 + 2.2);
         ent('home.tv', tx, tz, yaw - Math.PI / 2, {}, 0.03); ent('home.console', cx2, cz2, yaw - Math.PI / 2, {}, 0.03);
+        // a lived-in flat: a sofa facing the television, a bed against the back wall (sleep to pass the night), a wardrobe; sofa, bed and wardrobe can all be picked up and moved (T)
+        const [sx, sz] = wp(rx1 - 3.4, d / 5), [bx, bz] = wp(rx1 - 1.2, -(d / 2 - 1.8)), [wx, wz] = wp(rx1 - 3.9, -(d / 2 - 1.1));
+        for (const q of [ent('home.sofa', sx, sz, yaw + Math.PI / 2, { color: '#6b4f3a' }, 0.03), ent('home.bed', bx, bz, yaw, {}, 0.03), ent('home.wardrobe', wx, wz, yaw, {}, 0.03)]) if (!q.ok) console.warn('flat furniture', q.code, q.msg);
+        city.flat = { x: x, z: z, spawn: wp(rx1 - 4.6, d / 5 + 1.2), face: yaw + Math.PI / 2 };
         city.apartment = { x, z, yaw, w, d, h }; if (app.economy) app.economy.home.apartment = { x: +x.toFixed(1), z: +z.toFixed(1) };
       }
       if (r && r.ok) { stats.buildings++; stats.kinds[kind] = (stats.kinds[kind] || 0) + 1; if (want) { door(x, z, yaw, [w, h, d]); stats.enterable[kind] = (stats.enterable[kind] || 0) + 1; } else stats.closed++; }
@@ -176,11 +180,12 @@ export function createBiomes(app) {
     app.sandy = kind === 'desert';
     if (kind !== 'blank') app._birds = addBirds(app, THREE);
     core.hist = []; core.ptr = 0; app.spawn = [0, 0, Math.PI, kind === 'city' ? g(0, 0) + .12 : 0]; if (kind === 'island') app.spawn = app.defaultSpawn();
+    if (kind === 'city' && city.flat) { const f = city.flat; app.spawn = [f.spawn[0], f.spawn[1], f.face, g(f.x, f.z) + .45]; }   // you start in your own flat
     app.player.respawn(...app.spawn);
     if (kind === 'city') {
       app.cam.target.copy(app.player.pos);
       app.cam.target.y += 1.5 * app.player.scale;
-      app.rig.setView(app.spawn[2] + Math.PI, .19, 5.2);
+      app.rig.setView(app.spawn[2] + Math.PI, city.flat ? .22 : .19, city.flat ? 2.6 : 5.2);
     }
     app.rig.snap();
     ui.render(); ui.updHist(); ui.brand(); dock.sync();

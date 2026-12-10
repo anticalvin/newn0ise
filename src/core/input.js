@@ -38,6 +38,7 @@ export class Input {
       else if (k === 'e') app.toggleMode();
       else if (k === 'b') app.boulderAtCursor();
       else if (k === 'g' && app.mode === 'explore') { app.drop(); }
+      else if (k === 't') { const I = app.lv && app.lv.rt && app.lv.rt.interact; if (I && app.mode === 'explore') { const r = I.useMove(app.player); if (r && r.msg && !r.ok) app.ui.toast(r.msg); } }
       else if (k === 'f') { if (app.mode === 'edit' && app.editor && app.editor.focus) app.editor.focus(); else app.interact(); }
       else if (k === 'home' && app.mode === 'edit') app.resetCam();
       else if (k === '/') { e.preventDefault(); app.ui.toggleConsole(true); }
