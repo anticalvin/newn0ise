@@ -159,11 +159,11 @@ const sofa=find('home.sofa'),bed=find('home.bed');if(!sofa||!bed)return 'flat ha
 const wp=id=>{const v=new n0.mods.THREE.Vector3();E.rt.get(id).object.getWorldPosition(v);return v};
 const s0=wp(sofa);if(Math.hypot(s0.x-P.pos.x,s0.z-P.pos.z)>8)return 'did not spawn in the flat (sofa '+Math.hypot(s0.x-P.pos.x,s0.z-P.pos.z).toFixed(1)+' m away)';
 // move the sofa
-P.pos.set(s0.x,P.pos.y,s0.z+1.4);a.phys.teleport(P);step(10);const r=I.useMove(P);if(!r.ok)return 'could not pick up sofa: '+r.msg;
-const cols0=E.colliders().length;step(30);P.yaw+=1.0;step(60);const r2=I.useMove(P);if(!r2.ok)return 'could not put sofa down: '+r2.msg;const s1=wp(sofa);if(Math.hypot(s1.x-s0.x,s1.z-s0.z)<0.5)return 'sofa did not move';
+{const pp=E.rt.get(sofa).object.localToWorld(new n0.mods.THREE.Vector3(0,0,1.5));P.pos.set(pp.x,P.pos.y,pp.z);P.yaw=Math.atan2(s0.x-pp.x,s0.z-pp.z);}a.phys.teleport(P);step(10);const r=I.useMove(P);if(!r.ok)return 'could not pick up sofa: '+r.msg;
+const mvId=I.state(P).carrying.id,m0=wp(mvId),cols0=E.colliders().length;step(30);P.pos.x+=2.5;P.pos.z+=2.5;a.phys.teleport(P);step(90);const r2=I.useMove(P);if(!r2.ok)return 'could not put sofa down: '+r2.msg;const s1=wp(mvId);if(Math.hypot(s1.x-m0.x,s1.z-m0.z)<0.5)return 'furniture did not move: s0 '+[s0.x,s0.z].map(n=>n.toFixed(1))+' s1 '+[s1.x,s1.z].map(n=>n.toFixed(1))+' player '+[P.pos.x,P.pos.z].map(n=>n.toFixed(1))+' carrying '+JSON.stringify(!!I.state(P).carrying)+' held '+E.rt.get(sofa).held;
 if(E.colliders().length<cols0)return 'sofa collider lost';
 // sleep
-const b0=wp(bed);P.pos.set(b0.x,P.pos.y,b0.z+1.5);a.phys.teleport(P);step(10);const t0=a.env.p.time;const d=I.discover(P).find(x=>x.type==='sleep');if(!d||!d.available)return 'bed offers no sleep';I.perform(P,bed,'sleep');step(60*5);await wait(200);
+const b0=wp(bed),pp=E.rt.get(bed).object.localToWorld(new n0.mods.THREE.Vector3(0,0,1.7));P.pos.set(pp.x,P.pos.y,pp.z);P.yaw=Math.atan2(b0.x-pp.x,b0.z-pp.z);a.phys.teleport(P);step(10);const t0=a.env.p.time;const d=I.discover(P).find(x=>x.type==='sleep');if(!d||!d.available)return 'bed offers no sleep';I.perform(P,bed,'sleep');step(60*5);await wait(200);
 const dt=(a.env.p.time-t0+24)%24;if(dt<1)return 'sleeping did not advance time ('+t0+' -> '+a.env.p.time+')';return true}`);
 
 t('living: shops, cafes and restaurants have staff who answer when spoken to','/core.html?start=island',`async()=>{${H}
@@ -192,3 +192,13 @@ if(a.guns.cur!==want.id)return 'released on '+want.name+' but holding '+a.guns.c
 const h0=a.hold;a.hold=false;key('Escape');if(!GM.paused||a.mode!=='explore')return 'Esc did not pause (paused '+GM.paused+', mode '+a.mode+')';if(!a.hold)return 'game kept running while paused';
 const cv=GM.cv,r=cv.getBoundingClientRect();cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+r.width*0.6,clientY:r.top+r.height*0.4,bubbles:true}));if(!a.waypoint||!GM.beam)return 'clicking the map set no waypoint';
 GM.pause(false);if(a.hold)return 'resume left the game held';a.hold=h0;GM.exit();if(document.body.dataset.game)return 'exit left game mode on';return true}`);
+
+t('living: the flat is furnished; sit on the sofa and turn the television on from it','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);step(30);
+const I=a.lv.rt.interact,E=a.entities,ids=[...E.recs.keys()],find=p=>ids.find(i=>E.recs.get(i).prefab===p);
+for(const p of ['home.sofa','home.bed','home.tv','home.rug','home.table','home.lamp','home.plant','home.shelf','home.print','home.wardrobe'])if(!find(p))return 'flat is missing '+p;
+const sofa=find('home.sofa'),tv=find('home.tv');const v=new n0.mods.THREE.Vector3();E.rt.get(sofa).object.getWorldPosition(v);{const pp=E.rt.get(sofa).object.localToWorld(new n0.mods.THREE.Vector3(0,0,1.0));P.pos.set(pp.x,P.pos.y,pp.z);P.yaw=Math.atan2(v.x-pp.x,v.z-pp.z);}a.phys.teleport(P);step(10);
+const sit=I.discover(P).find(x=>x.type==='sit'&&x.entity===sofa&&x.available);if(!sit)return 'sofa offers no seat';const r=I.perform(P,sofa,'sit');if(!r.ok)return 'sit failed '+r.msg;step(10);
+const d=I.discover(P);if(!d.some(x=>x.type==='toggle'&&x.entity===tv))return 'no television option while seated: '+d.map(x=>x.type);
+const best=I.best(P);if(best.type!=='toggle')return 'F while seated should switch the TV on, not '+best.type;I.use(P);if(!I.entries.get(tv).st.on)return 'television did not turn on';
+if(I.best(P).type!=='stand')return 'after the TV is on, F should stand you up';return true}`);
