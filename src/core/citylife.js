@@ -14,10 +14,19 @@ export function styleCivilian(actor, look, kind) {
   m[1].color.setHex(sport ? 0x14161a : PANTS[r(PANTS.length)]); m[2].color.setHex(SKINS[r(SKINS.length)]); m[3].color.setHex(HAIRS[r(HAIRS.length)]);
   const s = kind === 'kid' ? 0.72 : 0.92 + r(14) / 100; actor.root.scale.setScalar(s); actor.scaleVis = s;
 }
+// people who work in a building stand at their counter, turn to face you when you come in, and answer when you speak to them (G)
+const STAFF = {
+  shop: ['Hi there. Let me know if you need anything.', 'Everything on the shelves is priced. Pay at the till.', 'We close when it gets quiet.'],
+  restaurant: ['Welcome in. Sit anywhere you like.', 'Today the snapper is good. The coffee is better.', 'Kitchen is open late tonight.'],
+  cafe: ['Morning. What can I get started for you?', 'Flat white is the usual. Sit by the window.', 'We have fresh pastries until they run out.'],
+  salon: ['Welcome. Do you have an appointment?', 'Take a seat on the sofa, we will be with you shortly.', 'A trim, a cut or a full change?'],
+  office: ['Reception. Who are you here to see?', 'Third floor is empty at the moment, to be honest.', 'Please sign in at the desk.'],
+};
 export class Civilian {
-  constructor(app, actor, walk, opt = {}) { this.a = app; this.actor = actor; this.walk = walk; this.goal = null; this.need = {}; this.idleT = R(0, 3); this.fleeT = 0; this.anger = 0; this.hp0 = actor.hp; this.mood = 'calm'; this.role = opt.role || 'civilian'; this.kind = opt.kind || 'walker'; this.runner = this.kind === 'jogger'; this.idleMul = this.kind === 'loiterer' ? 6 : this.kind === 'jogger' ? 0.2 : 1; this.pace = this.kind === 'hurried' ? 0.62 : this.kind === 'loiterer' ? 0.3 : 0.4; this.runner = RND() < 0.15; }
+  constructor(app, actor, walk, opt = {}) { this.a = app; this.actor = actor; this.walk = walk; this.goal = null; this.need = {}; this.idleT = R(0, 3); this.fleeT = 0; this.anger = 0; this.hp0 = actor.hp; this.mood = 'calm'; this.role = opt.role || 'civilian'; this.place = opt.place; this.kind = opt.kind || 'walker'; this.runner = this.kind === 'jogger'; this.idleMul = this.kind === 'loiterer' ? 6 : this.kind === 'jogger' ? 0.2 : 1; this.pace = this.kind === 'hurried' ? 0.62 : this.kind === 'loiterer' ? 0.3 : 0.4; this.runner = RND() < 0.15; }
   get hostile() { return this.mood === 'hostile'; }
   addressed(kind) {
+    if (this.kind === 'staff') { if (kind === 'insult') { this.anger += .3; return 'Please. Not in here.'; } const L = STAFF[this.place] || STAFF.shop; this.said = ((this.said ?? -1) + 1) % L.length; return L[this.said]; }
     if (kind === 'insult') { this.anger += .5; return 'Keep moving.'; }
     return this.mood === 'calm' ? 'Hey. Good to see you.' : 'Give me some space.';
   }
@@ -38,6 +47,7 @@ export class Civilian {
     if (this.hostile) return;
     if (this.fleeT > 0 && P) { this.fleeT -= dt; const point = this.threat || P.pos; const dx = a.pos.x - point.x, dz = a.pos.z - point.z, d = Math.hypot(dx, dz) || 1; it.mx = dx / d; it.mz = dz / d; it.run = true; return; }
     this.threat = null;
+    if (this.kind === 'staff') { it.mx = it.mz = 0; if (P && P.alive) { const px = P.pos.x - a.pos.x, pz = P.pos.z - a.pos.z; if (px * px + pz * pz < 49) { const want = Math.atan2(px, pz); let dy = want - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw += dy * Math.min(1, dt * 5); } } return; }
     // routine: walk to a sidewalk point, linger, pick another
     if (!this.goal) { if ((this.idleT -= dt) > 0) { it.mx = it.mz = 0; return; } this.goal = this.walk[(RND() * this.walk.length) | 0]; this.jog = this.runner; }
     const dx = this.goal[0] - a.pos.x, dz = this.goal[1] - a.pos.z, d = Math.hypot(dx, dz);

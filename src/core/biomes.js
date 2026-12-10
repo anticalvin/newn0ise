@@ -71,6 +71,13 @@ export function createBiomes(app) {
         city.flat = { x: x, z: z, spawn: wp(rx1 - 4.6, d / 5 + 1.2), face: yaw + Math.PI / 2 };
         city.apartment = { x, z, yaw, w, d, h }; if (app.economy) app.economy.home.apartment = { x: +x.toFixed(1), z: +z.toFixed(1) };
       }
+      if (r && r.ok && want && ['shop', 'restaurant', 'cafe', 'salon', 'office'].includes(kind)) {
+        // staff behind the counter: positions follow the room layout in districtgen/buildingkinds (stair on the west, room east of it)
+        const T0 = 0.3, x1e = w / 2 - T0 - 0.15, x0e = Math.max(-w / 2 + T0 + 3.15, 1), cx = (x0e + x1e) / 2, zb = -d / 2 + T0 + 0.15, zf = d / 2 - T0 - 0.15;
+        const [lx, lz] = kind === 'restaurant' ? [cx, zb + 1.95] : kind === 'cafe' ? [cx + 1, zb + 2.0] : kind === 'shop' ? [cx, zf - 3.3] : kind === 'salon' ? [cx - 1.2, zf - 2.8] : [cx, zf - 2.6];
+        const co = Math.cos(yaw), si = Math.sin(yaw), px = x + lx * co + lz * si, pz = z - lx * si + lz * co;
+        ent('actor.brawler', px, pz, yaw + Math.PI, {}, 0.13, { tags: ['world', 'civilian'], state: { patrol: [[px, pz]], kind: 'staff', place: kind, look: Math.floor(rnd() * 1e6) } });
+      }
       if (r && r.ok) { stats.buildings++; stats.kinds[kind] = (stats.kinds[kind] || 0) + 1; if (want) { door(x, z, yaw, [w, h, d]); stats.enterable[kind] = (stats.enterable[kind] || 0) + 1; } else stats.closed++; }
       if (r && !r.ok) (stats.errors = stats.errors || []).push(r.msg || r.code);
       return r;

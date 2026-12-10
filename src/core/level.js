@@ -61,7 +61,7 @@ export class Runtime {
       const patrol = Array.isArray(rec.state.patrol) ? rec.state.patrol.filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) : [];
       if (role === 'civilian' && Number.isFinite(rec.state.look)) styleCivilian(e, rec.state.look, rec.state.kind);
       if (role && patrol.length) e.cityLod = { actor: e, phase: this.actors.indexOf(e) };
-      e.social = role && patrol.length ? new Civilian(app, e, patrol, { role, kind: rec.state.kind }) : new Social(app, e, this.interact, this.barks);
+      e.social = role && patrol.length ? new Civilian(app, e, patrol, { role, kind: rec.state.kind, place: rec.state.place }) : new Social(app, e, this.interact, this.barks);
     }   // fighters get needs, manners and moods (npc.js)
     this.rules = new RuleWorld(app, this.interact); this.race = new RaceWorld(app); this.comp = new ComponentWorld(app);
     this.fps = null; { const plan = app.lv && app.lv.plan; if (plan && plan.mode === 'fps') { app.shooter.loadout = (plan.loadout || []).slice(); app.shooter.enter({ loadout: app.shooter.loadout }).catch(e => console.warn('fps', e)); this.fps = createFpsBridge(app, this, plan); } }   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
