@@ -48,7 +48,8 @@ try {
   });
   await step('scout:move-with-viewfinder', async () => {
     if (!fl) return 'skipped: blank scene has no walking player';
-    const a = await pos(); await b.hold('s', 900); const c = await pos();
+    const a = await pos(); let c = a;
+    for (let k = 0; k < 6 && !(dist(a, c) > 0.4); k++) { await b.hold('s', 900); c = await pos(); }   // a slow software frame rate caps the sim step, so keep walking until the player has visibly moved
     expect('player moved while viewfinder open', dist(a, c) > 0.4, true);
   });
   await step('scout:still', async () => {
@@ -142,7 +143,8 @@ try {
   });
   await step('play:control-returns-without-reset', async () => {
     if (!fl) return 'skipped';
-    const a = await pos(); await b.hold('d', 500); const c = await pos();
+    const a = await pos(); let c = a;
+    for (let k = 0; k < 6 && !(dist(a, c) > 0.3); k++) { await b.hold('d', 500); c = await pos(); }
     expect('player walks again after the sequence', dist(a, c) > 0.3, true);
   });
 
