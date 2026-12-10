@@ -63,7 +63,7 @@ export function createBiomes(app) {
          want = fit && (!firstEnt[kind] || rnd() < (K.commercial ? 0.5 : 0.38));
       if (want) { firstEnt[kind] = 1; h = Math.max(6.6, Math.round(h / 3.3) * 3.3); }
       const wall = wallFor(rnd, kind);
-      const r = ent('district.building', x, z, yaw, { size: [w, h, d], wall, seed: bs, kind, enterable: !!want, sky: 0 });
+      const r = ent('district.building', x, z, yaw, { size: [w, h, d], wall, seed: bs, kind, enterable: !!want, sky: 0, models: useModels });
       if (r && r.ok && want && kind === 'home' && !city.apartment) {
         // the player's apartment: the first enterable home. Television and console in the living room against the east wall, both facing into the room.
         const co = Math.cos(yaw), si = Math.sin(yaw), wp = (lx, lz) => [x + lx * co + lz * si, z - lx * si + lz * co], rx1 = w / 2 - 0.45;
@@ -195,6 +195,7 @@ export function createBiomes(app) {
     seed = sd; app.worldGen = { kind, seed: sd, size: opts.size || 5 }; app.setMode && app.mode === 'explore' && app.setMode('edit');
     app.newScene(kind === 'island' ? 'coast' : kind); if (kind === 'desert' && app.sandw) app.sandw.buildDesert();   // dunes are poured sand relaxed to its angle of repose
     app.name = b[1];
+    if (app.env) { app.env.grade = kind === 'city' ? { hemi: 0.62, env: 0.7, sun: 1.12 } : null; app.env.set({}); }
     if (kind !== 'blank') { core.muted = true; try { ({ city, island, desert, highlands })[kind](opts); } finally { core.muted = false; } }
     app.sandy = kind === 'desert';
     if (kind !== 'blank') app._birds = addBirds(app, THREE);

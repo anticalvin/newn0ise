@@ -21,7 +21,7 @@ function modelMeshes(app, list) {
   const by = new Map(); for (const m of list) { let l = by.get(m.kind); if (!l) by.set(m.kind, l = []); l.push(m); }
   for (const [kind, items] of by) for (const [i, part] of (pm.kinds.get(kind) || []).entries()) {
     const im = new THREE.InstancedMesh(part.geometry, part.material, items.length);
-    items.forEach((m, k) => { MQ.setFromAxisAngle(MY, m.yaw || 0); im.setMatrixAt(k, MM.compose(MP.set(m.x, m.y, m.z), MQ, MS)); });
+    items.forEach((m, k) => { MQ.setFromAxisAngle(MY, m.yaw || 0); MS.setScalar(m.s || 1); im.setMatrixAt(k, MM.compose(MP.set(m.x, m.y, m.z), MQ, MS)); });
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); im.castShadow = true; im.receiveShadow = true; im.name = 'boxes:m:' + kind + i; out.push(im);
   }
   return out;
@@ -44,9 +44,9 @@ export function registerDistrict(E, { toWorld, bad }) {
   const buildingSchema = [field('size', 'vec3', { min: 3, max: 80, default: [26, 18, 18], label: 'Width, height, depth', step: 0.5 }), field('front', 'enum', { options: ['+z', '-z'], default: '+z', label: 'Faces' }),
     field('wall', 'enum', { options: WALLS, default: 'stucco1', label: 'Wall' }), field('sky', 'int', { min: 0, max: 12, default: 0, label: 'Skyline floors above' }), field('seed', 'int', { min: 0, max: 99999, default: 1, label: 'Seed (windows, balconies)' }),
     field('kind', 'enum', { options: ['', ...KIND_IDS], default: '', label: 'Kind (shop, hair salon, restaurant, cafe, home, flats, office, warehouse; empty = generic)' }), field('roof', 'enum', { options: ['', ...ROOFS], default: '', label: 'Roof (empty = from seed)' }),
-    field('enterable', 'bool', { default: false, label: 'Enterable (hollow, door, stairs, furnished; skyline floors ignored)' })];
+    field('enterable', 'bool', { default: false, label: 'Enterable (hollow, door, stairs, furnished; skyline floors ignored)' }), field('models', 'bool', { default: false, label: 'Real furniture models inside (falls back to boxes)' })];
   reg('district.building', 'Building', buildingSchema,
-    (r, c, p) => { if (p.enterable) { const g = genEnterable({ w: p.size[0], h: p.size[1], d: p.size[2], front: p.front === '-z' ? -1 : 1, wall: p.wall, seed: p.seed, kind: p.kind || 'shop', roof: p.roof || null }); return rt(r, c, g.S.list, { hulls: g.hulls }); } return rt(r, c, genBuilding({ w: p.size[0], h: p.size[1], d: p.size[2], front: p.front === '-z' ? -1 : 1, wall: p.wall, sky: p.sky, seed: p.seed, kind: p.kind || null, roof: p.roof || null }).list.map(b => ({ ...b, y: b.y }))); }, 'District',
+    (r, c, p) => { if (p.enterable) { const g = genEnterable({ w: p.size[0], h: p.size[1], d: p.size[2], front: p.front === '-z' ? -1 : 1, wall: p.wall, seed: p.seed, kind: p.kind || 'shop', roof: p.roof || null, models: !!(p.models && propModels(c.app).ready) }); return rt(r, c, g.S.list, { hulls: g.hulls, models: g.S.models || [] }); } return rt(r, c, genBuilding({ w: p.size[0], h: p.size[1], d: p.size[2], front: p.front === '-z' ? -1 : 1, wall: p.wall, sky: p.sky, seed: p.seed, kind: p.kind || null, roof: p.roof || null }).list.map(b => ({ ...b, y: b.y }))); }, 'District',
     p => { const o = validateParams(buildingSchema, p, bad); if (o.enterable && (o.size[0] < 8 || o.size[2] < 11 || o.size[1] < 6.5)) bad('entity.invalid', 'An enterable building needs width >= 8, depth >= 11 and height >= 6.5 m so the stair and a room fit. Make it larger or turn Enterable off.', 'parameters.size'); return o; });
   reg('district.road', 'Road', [field('length', 'number', { min: 6, max: 400, default: 100, step: 1, label: 'Length' }), field('width', 'number', { min: 4, max: 20, default: 8.4, step: 0.2, label: 'Carriageway width' }), field('dashed', 'bool', { default: true, label: 'Centre dashes' }), field('pavement', 'bool', { default: true, label: 'Pavements and kerbs' }), field('gaps', 'string', { default: '', label: 'Dash gaps at (m along road, comma list)' })],
     (r, c, p) => rt(r, c, genRoad({ length: p.length, width: p.width, dashed: p.dashed, pavement: p.pavement, gaps: nums(p.gaps) }).list), 'District');

@@ -108,12 +108,13 @@ t('urban: CC0 PBR detail maps and street prop models are in use (instanced), ass
  await build(7,5);
  const kinds={};for(let i=0;i<60&&!kinds.hydrant;i++){await wait(250);a.scene.traverse(o=>{if(o.isInstancedMesh&&/^chunk:boxes:m:/.test(o.name)){const k=o.name.slice(14).replace(/[0-9]+$/,'');kinds[k]=1}})}
  for(const k of ['hydrant'])if(!kinds[k])return 'no real '+k+' instances in the city (have '+JSON.stringify(kinds)+')';
+ {let inside=0;a.scene.traverse(o=>{if(o.isInstancedMesh&&/boxes:m:(chair|table)0$/.test(o.name))inside+=o.count});if(!inside)return 'no real chairs or tables inside the enterable buildings'}
  let loose=0;a.scene.traverse(o=>{if(o.isInstancedMesh&&/^boxes:m:(bench|bin)/.test(o.name))loose++});if(!loose)return 'loose benches and bins are not using the real models';
  // PBR: the shared materials switched to the real packed maps and the terrain shader has them
  const fm=a.flMats;for(const id of ['concrete','plaster','brick','asphalt'])if(!fm[id].userData.real)return id+' did not switch to the real PBR map';
  const tu=a.terrain.uniforms;if(tu.uDetOn.value!==1||!tu.uDetA.value||!tu.uDetC.value)return 'terrain detail maps are not active';
  // sizes stay modest
- const sz=async f=>(await fetch(f)).headers.get('content-length')|0;let total=0;for(const f of ['asphalt','concrete','brick','plaster'])total+=await sz('/assets/core/tex/'+f+'.webp');for(const f of ['painted_wooden_bench','metal_trash_can','fire_hydrant'])total+=await sz('/assets/core/props/'+f+'.glb');
+ const sz=async f=>(await fetch(f)).headers.get('content-length')|0;let total=0;for(const f of ['asphalt','concrete','brick','plaster'])total+=await sz('/assets/core/tex/'+f+'.webp');for(const f of ['painted_wooden_bench','metal_trash_can','fire_hydrant','sofa','chair','table'])total+=await sz('/assets/core/props/'+f+'.glb');
  if(total>2.5e6)return 'new assets are '+(total/1e6).toFixed(1)+' MB; the budget is 2.5 MB';
  // fallback: without models the very same entities build box props
  pm.ready=false;await build(7,5);let boxy=0,real=0;for(let i=0;i<60&&!boxy;i++){await wait(250);real=0;a.scene.traverse(o=>{if(!o.isInstancedMesh)return;if(/^chunk:boxes:m:/.test(o.name))real++;else if(/^chunk:boxes:/.test(o.name))boxy++})}pm.ready=true;

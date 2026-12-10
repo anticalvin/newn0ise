@@ -7,6 +7,9 @@ export const PROP_FILES = {
   bench: { file: 'painted_wooden_bench', height: 0.86, yaw: 0 },
   bin: { file: 'metal_trash_can', height: 0.98, yaw: 0 },
   hydrant: { file: 'fire_hydrant', height: 0.8, yaw: 0 },
+  sofa: { file: 'sofa', height: 0.71, yaw: 0 },
+  chair: { file: 'chair', height: 0.96, yaw: 0 },
+  table: { file: 'table', height: 0.96, yaw: 0 },
 };
 export function propModels(app) {
   if (app.propModels) return app.propModels;

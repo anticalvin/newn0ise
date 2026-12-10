@@ -7,7 +7,8 @@ import { buildRoom, wallBoxes } from './prefabs/room.js';
 import { KINDS, styleFor, wallFor, awning, signage, closedFront, roofTop, facadeExtras, furnish } from './buildingkinds.js';
 
 export class BoxSet {
-  constructor() { this.list = []; }
+  constructor(models = false) { this.list = []; this.models = models ? [] : null; }   // models: real furniture standing in for box furniture (propmodels.js); collision stays box-shaped and hidden
+  mdl(kind, x, y, z, yaw = 0, s = 1) { this.models.push({ kind, x, y, z, yaw, s }); return this; }
   add(x, y, z, w, h, d, mat, solid = false) { this.list.push({ x, y, z, w, h, d, mat, solid }); return this; }
   get length() { return this.list.length; }
 }
@@ -147,9 +148,9 @@ export function genTower({ w, d, h, shaft = null, sill = 6, seed = 3 }) {
 // furnished for its use (ground floor a shop, upper floors flats). Nothing here is decoration over a solid block: collision is the same boxes that are drawn.
 // Local frame like genBuilding: centre, y = 0 ground, front = +1 faces +z (-1 is the same building turned 180 degrees).
 // Returns {S, door:{x,z,w,h}, floors, fh} (door is where the interact.door entity belongs, in the front wall plane).
-export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1, kind = 'shop', roof = null }) {
+export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1, kind = 'shop', roof = null, models = false }) {
   const K = KINDS[kind] || KINDS.shop, st = styleFor(rng(seed + 77), KINDS[kind] ? kind : 'shop');
-  const S = new BoxSet(), rand = rng(seed), T = .3, floors = Math.max(2, Math.round(h / 3.3)), fh = h / floors, H = fh * floors;
+  const S = new BoxSet(models), rand = rng(seed), T = .3, floors = Math.max(2, Math.round(h / 3.3)), fh = h / floors, H = fh * floors;
   const DW = 1.5, DH = 2.35, ops = [];   // ops[f] = openings per wall for storey f, heights relative to that storey's floor (wallBoxes assumes openings do not overlap along x)
   const nz = Math.max(1, Math.floor((d - 2 * T - 2.4) / 3.2) + 1);
   for (let f = 0; f < floors; f++) {
@@ -222,7 +223,8 @@ export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1, k
   facadeExtras(S, { w, h, d, style: { ...st, facade: st.facade === 'arcade' ? 'banded' : st.facade }, floors, fh, door: true });
   { const rf = roof || st.roof; if (rf === 'tanks' || rf === 'units') roofTop(S, { w: w - .6, d: d - .6, y0: H + .05, kind, roof: rf, rand: rng(seed + 13), minX: 0.5 }); }   // the roof is a walkable terrace: only equipment that leaves the way from the hatch clear
   S.add(0, 0, d / 2 + .5, DW + 1.2, .08, 1.0, 'paving');   // doorstep slab
-  const out = new BoxSet();
+  const out = new BoxSet(models);
+  if (S.models) for (const m of S.models) out.mdl(m.kind, front === 1 ? m.x : -m.x, m.y, front === 1 ? m.z : -m.z, front === 1 ? m.yaw : m.yaw + Math.PI, m.s);
   for (const b of S.list) out.add(front === 1 ? b.x : -b.x, b.y, front === 1 ? b.z : -b.z, b.w, b.h, b.d, b.mat, b.solid);
   const hl = hulls.map(pts => pts.map((v, i) => (i % 3 === 1 ? v : front === 1 ? v : -v)));
   return { S: out, hulls: hl, door: { x: 0, z: front * (d / 2 - T / 2), w: 1.4, h: 2.3 }, floors, fh, stair: { xa, xb, uLen: LD + LF, zBack: front === 1 ? z0 : -z0 }, front, furniture: [f0, f1], doorways: doorways.map(q => ({ ...q, x: front === 1 ? q.x : -q.x, z: front === 1 ? q.z : -q.z })), T };

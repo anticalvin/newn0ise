@@ -123,10 +123,14 @@ Downloaded from ambientCG (https://ambientcg.com, all assets CC0 1.0) on 2026-12
 Looked at and rejected: PavingStones070 and PavingStones131 (moss in the joints, which would put green on pavement), RoofingTiles014A (flat, no usable relief at city distances).
 
 ## Core city: CC0 street props (assets/core/props/*.glb)
-Poly Haven models (https://polyhaven.com, all assets CC0 1.0), downloaded as 1K glTF on 2026-12-10, decimated to a few thousand triangles in Blender 4.2 (Decimate collapse), textures resized to 512 px, exported as plain GLB with JPEG textures (no extensions, no Draco). Total about 0.8 MB. If they fail to load the city draws its box props instead.
+Poly Haven models (https://polyhaven.com, all assets CC0 1.0), downloaded as 1K glTF on 2026-12-10, decimated to a few thousand triangles in Blender 4.2 (Decimate collapse), textures resized to 512 px, exported as plain GLB with JPEG textures (no extensions, no Draco). Total about 1.2 MB. If they fail to load the city draws its box props instead.
 | file | Poly Haven asset | author | triangles (source -> shipped) |
 | --- | --- | --- | --- |
 | `painted_wooden_bench.glb` | Painted Wooden Bench | Kirill Sannikov | 630 -> 630 |
 | `metal_trash_can.glb` | Metal Trash Can | GurJas Studios | 13 960 -> 2 494 |
 | `fire_hydrant.glb` | Fire Hydrant | Gonçalo Felício | 86 316 -> 2 488 |
-Also conditioned but not shipped (not wired in yet): street_lamp_02 (Josh Dean), sofa_02, painted_wooden_chair_01, painted_wooden_table, painted_wooden_nightstand, painted_wooden_cabinet (Kirill Sannikov / Kuutti Siitonen), potted_plant_04 and planter_box_01 (James Ray Cock; the planter reads as an empty crate, so it was dropped).
+| `sofa.glb` (Sofa 02) | https://polyhaven.com/a/sofa_02 | Kirill Sannikov | 2 728 as shipped |
+| `chair.glb` (Painted Wooden Chair 01) | https://polyhaven.com/a/painted_wooden_chair_01 | Kuutti Siitonen | 724 as shipped |
+| `table.glb` (Painted Wooden Table) | https://polyhaven.com/a/painted_wooden_table | Kirill Sannikov | 600 as shipped |
+Also conditioned but not shipped (not wired in): street_lamp_02 (Josh Dean), painted_wooden_nightstand and painted_wooden_cabinet (Kirill Sannikov), potted_plant_04 and planter_box_01 (James Ray Cock; the planter reads as an empty crate, so it was dropped).
+The three interior pieces replace the box sofa, wooden chairs and uncloth tables inside generated enterable buildings; their collision stays the old box shapes. Poly Haven has no vehicle models, and its trees are 1.7 to 17 million triangles each (decimating them destroys the foliage), so no vehicle or tree model is shipped.

@@ -92,22 +92,24 @@ export function facadeExtras(S, { w, h, d, style, floors, fh, door = false }) {
 
 // ---------- interiors: ground floor by kind, upper floors by use ----------
 // room = {x0, x1, zb, zf, y, fh}: the open floor right of the stairwell. The door is at x = 0 on the front wall (zf), so the strip in front of it stays clear.
-const chair = (S, x, y, z, dir, m = 'wood') => S.group(() => { const bx = dir === 'x+' ? -.22 : dir === 'x-' ? .22 : 0, bz = dir === 'z+' ? -.22 : dir === 'z-' ? .22 : 0;
+const YAW = { 'z+': 0, 'z-': Math.PI, 'x+': Math.PI / 2, 'x-': -Math.PI / 2 };   // the models face +z
+const chair = (S, x, y, z, dir, m = 'wood') => S.group(() => { if (S.models && m === 'wood') { S.add(x, y, z, .44, .46, .44, 'hidden', true); S.mdl('chair', x, y, z, YAW[dir] || 0, .92); return; } const bx = dir === 'x+' ? -.22 : dir === 'x-' ? .22 : 0, bz = dir === 'z+' ? -.22 : dir === 'z-' ? .22 : 0;
   S.add(x, y, z, .44, .46, .44, m, true); S.add(x + bx, y + .46, z + bz, bx ? .05 : .44, .42, bz ? .05 : .44, m); });
-const table = (S, x, y, z, w, d, cloth) => S.group(() => { S.add(x, y + .72, z, w, .05, d, cloth ? 'tableCloth' : 'wood', true); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) S.add(x + a * (w / 2 - .06), y, z + b * (d / 2 - .06), .06, .72, .06, 'wood', true); });
+const table = (S, x, y, z, w, d, cloth) => S.group(() => { if (S.models && !cloth) { S.add(x, y + .72, z, w, .05, d, 'hidden', true); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) S.add(x + a * (w / 2 - .06), y, z + b * (d / 2 - .06), .06, .72, .06, 'hidden', true); S.mdl('table', x, y, z, 0, Math.max(.6, Math.min(.8, w / 2.41 * 1.2))); return; } S.add(x, y + .72, z, w, .05, d, cloth ? 'tableCloth' : 'wood', true); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) S.add(x + a * (w / 2 - .06), y, z + b * (d / 2 - .06), .06, .72, .06, 'wood', true); });
 const mirror = (S, x, y, z, w, dir) => S.group(() => { const th = .05; if (dir === 'x-') { S.add(x, y + .95, z, th + .04, 1.15, w + .1, 'dark'); S.add(x + .03, y + 1.0, z, th, 1.05, w, 'mirror'); } else { S.add(x, y + .95, z, w + .1, 1.15, th + .04, 'dark'); S.add(x, y + 1.0, z + (dir === 'z+' ? -.03 : .03), w, 1.05, th, 'mirror'); } });
 // partition wall along x at z = zp with a doorway (offset from the wall centre); height up to the ceiling
 const partition = (S, { y, fh, x0, x1, zp, gap = 1.0, c, report }) => { const H = fh - .3; if (report) report.push({ f: Math.round(y / fh), x: c, z: zp, w: gap }); S.add((x0 + c - gap / 2) / 2, y, zp, c - gap / 2 - x0, H, .12, 'plaster', true); S.add((x1 + c + gap / 2) / 2, y, zp, x1 - c - gap / 2, H, .12, 'plaster', true); S.add(c, y + 2.15, zp, gap, H - 2.15, .12, 'plaster', true); };
 const bed = (S, x, y, z, rot) => S.group(() => { S.add(x, y, z, 1.5, .45, 2.0, 'wood', true); S.add(x, y + .45, z, 1.42, .22, 1.92, 'linen'); S.add(x, y + .67, z - .75, 1.3, .14, .5, 'duvet'); S.add(x, y, z - 1.05, 1.6, 1.0, .08, 'wood', true); });
-const sofa = (S, x, y, z, w) => S.group(() => { S.add(x, y, z, w, .45, .9, 'fabric', true); S.add(x, y + .45, z - .38, w, .45, .14, 'fabric', true); for (const s of [-1, 1]) S.add(x + s * (w / 2 - .1), y + .45, z, .2, .25, .9, 'fabric', true); });
+const sofa = (S, x, y, z, w) => S.group(() => { if (S.models) { S.add(x, y, z, w, .45, .9, 'hidden', true); S.add(x, y + .45, z - .38, w, .45, .14, 'hidden', true); for (const s of [-1, 1]) S.add(x + s * (w / 2 - .1), y + .45, z, .2, .25, .9, 'hidden', true); S.mdl('sofa', x, y, z, 0, w / 1.81); return; } S.add(x, y, z, w, .45, .9, 'fabric', true); S.add(x, y + .45, z - .38, w, .45, .14, 'fabric', true); for (const s of [-1, 1]) S.add(x + s * (w / 2 - .1), y + .45, z, .2, .25, .9, 'fabric', true); });
 
 /** Wraps a BoxSet so furniture keeps out of the reserved clearance rects {x0,z0,x1,z1}: a SOLID box that would stand in one is dropped, and `group(fn)` is atomic (an object whose
  *  collider would touch a zone is left out whole, never half-drawn). Boxes below step height or above head height never block a walker. */
 export function guarded(S, zones, y) {
   let rec = null;
-  const hit = a => { const [x, by, z, w, h, d, , solid] = a; if (!solid || by + h <= y + 0.3 || by >= y + 1.8) return false; return zones.some(q => x + w / 2 > q.x0 && x - w / 2 < q.x1 && z + d / 2 > q.z0 && z - d / 2 < q.z1); };
-  return { zones, add(...a) { if (rec) rec.push(a); else if (!hit(a)) S.add(...a); return this; },
-    group(fn) { const prev = rec; rec = []; fn(); const g = rec; rec = prev; if (prev) prev.push(...g); else if (!g.some(hit)) for (const a of g) S.add(...a); return this; }, get list() { return S.list; } };
+  const hit = a => { if (a[0] === 'M') return false; const [x, by, z, w, h, d, , solid] = a; if (!solid || by + h <= y + 0.3 || by >= y + 1.8) return false; return zones.some(q => x + w / 2 > q.x0 && x - w / 2 < q.x1 && z + d / 2 > q.z0 && z - d / 2 < q.z1); };
+  const put = a => a[0] === 'M' ? S.mdl(...a.slice(1)) : S.add(...a);
+  return { zones, get models() { return S.models; }, mdl(...a) { if (rec) rec.push(['M', ...a]); else S.mdl(...a); return this; }, add(...a) { if (rec) rec.push(a); else if (!hit(a)) S.add(...a); return this; },
+    group(fn) { const prev = rec; rec = []; fn(); const g = rec; rec = prev; if (prev) prev.push(...g); else if (!g.some(hit)) for (const a of g) put(a); return this; }, get list() { return S.list; } };
 }
 
 export function furnish(S0, { kind, f, rand, room, floors }) {
