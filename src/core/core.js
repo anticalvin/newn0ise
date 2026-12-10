@@ -12,6 +12,9 @@ import { isDataComponent, describeComponents } from './components.js';
 import { weapons as WDEF, FIELDS as WFIELDS, BUILTIN as WBUILTIN } from './weapondef.js';
 import { putAutosave, getAutosave } from './projectstore.js';
 import { DIRECTION, DIRECTION_DOC, runDirection } from './direction.js';
+import { runDraft } from './directdraft.js';
+// what Direction may ask the running app: entity transforms, whether an asset or entity exists, the entities a find can return, and the current route (so a sequence authored elsewhere warns)
+const directionCtx = a => ({ player: a.player, entities: a.entities && { get: id => { try { return a.entities.get(id); } catch (e) { return null; } }, set: (id, o) => a.entities.set(id, o) }, route: a.sequence && a.sequence.route ? a.sequence.route() : (a.firstLight && a.firstLight.active ? 'first-light' : (a.lv && a.lv.rt ? 'core' : 'core')), resolveBind: id => { try { return id === 'player' || !!(a.entities && a.entities.recs && a.entities.recs.has(id)) || !!(a.assets && a.assets.has(id)) || !!(a.sequence && a.sequence.canBind && a.sequence.canBind(id)); } catch (e) { return false; } }, listEntities: () => { try { return a.entities.list().map(e => ({ id: e.id, prefab: e.prefab, pos: e.position })); } catch (e) { return []; } }, renderFrame: a.sequence && a.sequence.renderFrame ? (f, copy) => a.sequence.renderFrame(f, copy) : null });
 import { HANDLING, FIELDS as HFIELDS, PROFILES as HPROFILES } from './handling.js';
 
 export const FORMAT = 'n0ise.core.scene', VERSION = 4;
@@ -320,7 +323,8 @@ export class Core {
           const set = v => scope === 'project' ? HANDLING.setProject(id, field, v) : HANDLING.setObject(String(c.id), field, v);
           this.push({ label: 'mechanics.set ' + scope + ' ' + field, undo: () => set(old), redo: () => set(val) }); return { ok: true, msg: scope + ' ' + field + ' = ' + (val == null ? 'cleared' : val) };
         }
-        case 'direction.state': case 'direction.role': case 'direction.swap': case 'direction.anchor': case 'direction.shot': case 'direction.remove': case 'direction.key': case 'direction.take': case 'direction.frame': case 'direction.handoff': case 'direction.export': case 'direction.batch': return runDirection(this, c, DIRECTION, this.a);
+        case 'direction.state': case 'direction.role': case 'direction.swap': case 'direction.anchor': case 'direction.shot': case 'direction.remove': case 'direction.key': case 'direction.take': case 'direction.frame': case 'direction.handoff': case 'direction.export': case 'direction.batch': case 'direction.patch': case 'direction.reorder': case 'direction.takeadd': case 'direction.mark': case 'direction.stillput': case 'direction.shotfrom': case 'direction.scene': case 'direction.end': case 'direction.deps': case 'direction.find': case 'direction.read': return runDirection(this, c, DIRECTION, directionCtx(this.a));
+        case 'direction.propose': case 'direction.drafts': case 'direction.preview': case 'direction.apply': case 'direction.rebase': case 'direction.discard': return runDraft(this, c, DIRECTION, directionCtx(this.a));
         case 'mechanics.panel': { if (a.mech) a.mech.toggle(); return { ok: !!a.mech, msg: a.mech ? 'Mechanics panel toggled (F8)' : 'Panel unavailable' }; }
         case 'mechanics.pin': {
           const id = String(c.profile || 'drive.default'), ver = c.version == null ? null : +c.version; let old; try { old = HANDLING.pin(id, ver); } catch (e) { return { ok: false, code: 'mechanics.invalid', msg: e.message, path: 'version' }; }
