@@ -1,4 +1,5 @@
 import { distantCar } from './vehicle-detail.js';
+import { skipSubtree } from './subtreeskip.js';
 // Drivable car: a dynamic Rapier chassis with our own per-wheel model (ray-cast suspension, spinning wheels, a slip-based tyre force with a friction circle, load transfer,
 // an engine torque curve with an automatic gearbox, ABS-limited brakes, a handbrake that locks the rear wheels, and speed-sensitive Ackermann steering).
 // Why not Rapier's built-in vehicle controller: it has no wheel spin state and no slip curve, so it cannot understeer, oversteer, lock up or drift believably. Here every wheel
@@ -172,7 +173,7 @@ export class Car {
     if (this.distant && this.a.player) {
       const threshold = this.detailDistance + (this.distant.object.visible ? -5 : 5);
       const far = this !== this.a.driving && this.pos.distanceToSquared(this.a.player.pos) > threshold ** 2;
-      this.mesh.visible = !far; this.mesh.matrixWorldAutoUpdate = !far;   // a far car's detailed model (~110 nodes) is hidden: skip it in three's matrix pass until it is near again
+      this.mesh.visible = !far; skipSubtree(this.mesh, far);   // a far car's detailed model (~110 nodes) is hidden: skip it in three's matrix pass until it is near again
       this.distant.object.visible = far;
       if (far) {
         this.distant.object.position.copy(this.pos);

@@ -34,7 +34,9 @@
     "test:design": "node studio-app/test/design-e2e.mjs",
     "lint:engine": "node tools/engine/lint.mjs",
     "bench": "node tools/bench.mjs",
-    "size:engine": "node tools/engine/size.mjs"
+    "size:engine": "node tools/engine/size.mjs",
+    "bench:city": "node tools/city-bench.mjs",
+    "test:city-perf": "node tools/city-bench.mjs --seeds=7,23 --seconds=4 --check"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "6.20.4",

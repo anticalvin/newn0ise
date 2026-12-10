@@ -115,7 +115,7 @@ export class Combat {
   step(dt, level) {
     this.t += dt; const P = this.player; if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) this.combo.n = 0; }
     const live = this.a.mode === 'explore' && !this.a.ui.modalOpen();   // fighters hold still while you edit or a sheet is open
-    if (P && this.a.terrain.preset === 'city') this.cityActors.tick(this.actors, P, dt);
+    if (P && this.a.terrain.preset === 'city') this.cityActors.tick(this.actors, P, dt); else this.cityActors.clear();
     for (const a of this.actors) {
       const lod = a.cityLod;
       if (lod && lod.tier > 1) {
