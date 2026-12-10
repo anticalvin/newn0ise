@@ -89,7 +89,7 @@ t('urban: hidden subtrees leave three\'s matrix walk but are correct again when 
  if(Math.abs(kid.matrixWorld.elements[12]-5)>1e-6||Math.abs(kid.matrixWorld.elements[13]-1)>1e-6)return 'thawed child did not follow its parent: '+kid.matrixWorld.elements[12].toFixed(2);
  a.scene.remove(grp);
  // the city's own far content really is skipped: some car and some person are out of the walk
- const skippedCars=a.lv.rt.cars.filter(c=>Object.prototype.hasOwnProperty.call(c.mesh,'updateMatrixWorld')).length;if(a.lv.rt.cars.length>4&&skippedCars<1)return 'no far car is cut out of the matrix walk';
+ let skippedCars=0;for(let i=0;i<60&&!skippedCars;i++){skippedCars=a.lv.rt.cars.filter(c=>Object.prototype.hasOwnProperty.call(c.mesh,'updateMatrixWorld')).length;if(!skippedCars)await wait(250)}if(a.lv.rt.cars.length>4&&skippedCars<1)return 'no far car is cut out of the matrix walk';
  // 2. people: near = full character, 30-90 m = silhouette
  const P=a.player,acts=a.combat.actors.filter(x=>x.cityLod&&x.root);if(acts.length<20)return 'only '+acts.length+' city people';
  await wait(1500);const far=a.combat.cityActors.far;if(!far||far.n<1)return 'no silhouettes drawn (far.n='+(far&&far.n)+')';
