@@ -1,0 +1,705 @@
+{
+ "v": 2,
+ "scene": null,
+ "roles": {
+  "shopkeeper": {
+   "label": "shopkeeper",
+   "kind": "actor",
+   "bind": "ped.shopkeeper"
+  },
+  "player": {
+   "label": "player",
+   "kind": "actor",
+   "bind": "player"
+  }
+ },
+ "anchors": {
+  "counter": {
+   "pos": [
+    26,
+    2.8,
+    21
+   ],
+   "yaw": 0
+  },
+  "doorside": {
+   "pos": [
+    23.4,
+    1.2,
+    27.4
+   ],
+   "yaw": 0
+  },
+  "door": {
+   "pos": [
+    25,
+    2.8,
+    26
+   ],
+   "yaw": 0
+  },
+  "outside": {
+   "pos": [
+    25,
+    1.2,
+    30.4
+   ],
+   "yaw": 0
+  },
+  "street": {
+   "pos": [
+    25,
+    3,
+    36
+   ],
+   "yaw": 0
+  }
+ },
+ "shots": [
+  {
+   "id": "s1",
+   "dur": 0.7,
+   "from": null,
+   "to": null,
+   "look": "shopkeeper",
+   "fov": null,
+   "ease": "smooth",
+   "take": "t1",
+   "trim": [
+    0,
+    0.7
+   ],
+   "dialogue": {
+    "role": "shopkeeper",
+    "text": "Closing up.",
+    "at": 0
+   },
+   "action": {
+    "role": "shopkeeper",
+    "do": "door.close",
+    "target": "store.door",
+    "at": 0
+   }
+  },
+  {
+   "id": "s2",
+   "dur": 0.68,
+   "from": null,
+   "to": null,
+   "look": "shopkeeper",
+   "fov": null,
+   "ease": "smooth",
+   "take": "t1",
+   "trim": [
+    0.7,
+    1.38
+   ],
+   "action": {
+    "role": "shopkeeper",
+    "do": "walk",
+    "to": "doorside",
+    "at": 0
+   }
+  },
+  {
+   "id": "s3",
+   "dur": 0.42,
+   "from": null,
+   "to": null,
+   "look": "shopkeeper",
+   "fov": null,
+   "ease": "smooth",
+   "take": "t1",
+   "trim": [
+    1.38,
+    1.8
+   ],
+   "audio": {
+    "id": "street",
+    "at": 0.1,
+    "vol": 1,
+    "mode": "ambience"
+   },
+   "action": {
+    "role": "shopkeeper",
+    "do": "door.open",
+    "target": "store.door",
+    "at": 0.1
+   }
+  }
+ ],
+ "tracks": {},
+ "takes": {
+  "t1": {
+   "id": "t1",
+   "label": "Walk 1",
+   "src": "phone",
+   "fps": 30,
+   "dur": 2.068,
+   "keys": [
+    [
+     0,
+     -36.5,
+     2.82,
+     11.486,
+     0,
+     -0.275,
+     57
+    ],
+    [
+     0.047,
+     -36.5,
+     2.819,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.08,
+     -36.5,
+     2.819,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.113,
+     -36.5,
+     2.819,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.146,
+     -36.5,
+     2.819,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.182,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.229,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.262,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.298,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.33,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.363,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.396,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.433,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.48,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.513,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.546,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.58,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.614,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.663,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.697,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.73,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.763,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.797,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.832,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.882,
+     -36.5,
+     2.818,
+     11.486,
+     0,
+     -0.274,
+     57
+    ],
+    [
+     0.93,
+     -36.414,
+     2.825,
+     11.482,
+     -0.127,
+     -0.279,
+     57
+    ],
+    [
+     0.967,
+     -36.306,
+     2.833,
+     11.477,
+     -0.288,
+     -0.28,
+     57
+    ],
+    [
+     1.014,
+     -36.253,
+     2.836,
+     11.473,
+     -0.43,
+     -0.278,
+     57
+    ],
+    [
+     1.064,
+     -36.293,
+     2.83,
+     11.471,
+     -0.53,
+     -0.275,
+     57
+    ],
+    [
+     1.1,
+     -36.355,
+     2.822,
+     11.471,
+     -0.576,
+     -0.273,
+     57
+    ],
+    [
+     1.149,
+     -36.487,
+     2.805,
+     11.47,
+     -0.654,
+     -0.269,
+     57
+    ],
+    [
+     1.198,
+     -36.647,
+     2.786,
+     11.47,
+     -0.702,
+     -0.266,
+     57
+    ],
+    [
+     1.231,
+     -36.763,
+     2.772,
+     11.47,
+     -0.74,
+     -0.263,
+     57
+    ],
+    [
+     1.264,
+     -36.883,
+     2.757,
+     11.47,
+     -0.784,
+     -0.259,
+     57
+    ],
+    [
+     1.297,
+     -37.011,
+     2.741,
+     11.47,
+     -0.855,
+     -0.253,
+     57
+    ],
+    [
+     1.33,
+     -37.141,
+     2.725,
+     11.47,
+     -0.906,
+     -0.247,
+     57
+    ],
+    [
+     1.364,
+     -37.266,
+     2.712,
+     11.467,
+     -0.948,
+     -0.236,
+     57
+    ],
+    [
+     1.397,
+     -37.383,
+     2.704,
+     11.453,
+     -0.963,
+     -0.226,
+     57
+    ],
+    [
+     1.43,
+     -37.496,
+     2.7,
+     11.435,
+     -0.958,
+     -0.217,
+     57
+    ],
+    [
+     1.463,
+     -37.603,
+     2.698,
+     11.42,
+     -0.933,
+     -0.213,
+     57
+    ],
+    [
+     1.496,
+     -37.698,
+     2.696,
+     11.407,
+     -0.883,
+     -0.218,
+     57
+    ],
+    [
+     1.53,
+     -37.776,
+     2.696,
+     11.397,
+     -0.811,
+     -0.228,
+     57
+    ],
+    [
+     1.563,
+     -37.835,
+     2.695,
+     11.39,
+     -0.733,
+     -0.24,
+     57
+    ],
+    [
+     1.596,
+     -37.879,
+     2.695,
+     11.385,
+     -0.662,
+     -0.25,
+     57
+    ],
+    [
+     1.631,
+     -37.909,
+     2.695,
+     11.382,
+     -0.604,
+     -0.257,
+     57
+    ],
+    [
+     1.679,
+     -37.938,
+     2.695,
+     11.378,
+     -0.541,
+     -0.265,
+     57
+    ],
+    [
+     1.713,
+     -37.95,
+     2.695,
+     11.377,
+     -0.512,
+     -0.268,
+     57
+    ],
+    [
+     1.748,
+     -37.958,
+     2.695,
+     11.376,
+     -0.492,
+     -0.27,
+     57
+    ],
+    [
+     1.782,
+     -37.964,
+     2.695,
+     11.375,
+     -0.478,
+     -0.271,
+     57
+    ],
+    [
+     1.831,
+     -37.969,
+     2.695,
+     11.375,
+     -0.465,
+     -0.272,
+     57
+    ],
+    [
+     1.863,
+     -37.971,
+     2.695,
+     11.375,
+     -0.46,
+     -0.273,
+     57
+    ],
+    [
+     1.896,
+     -37.972,
+     2.695,
+     11.375,
+     -0.457,
+     -0.273,
+     57
+    ],
+    [
+     1.93,
+     -37.973,
+     2.695,
+     11.375,
+     -0.454,
+     -0.273,
+     57
+    ],
+    [
+     1.963,
+     -37.973,
+     2.695,
+     11.374,
+     -0.453,
+     -0.274,
+     57
+    ],
+    [
+     1.996,
+     -37.974,
+     2.695,
+     11.374,
+     -0.452,
+     -0.274,
+     57
+    ],
+    [
+     2.032,
+     -37.974,
+     2.695,
+     11.374,
+     -0.451,
+     -0.274,
+     57
+    ],
+    [
+     2.065,
+     -37.974,
+     2.695,
+     11.374,
+     -0.451,
+     -0.274,
+     57
+    ],
+    [
+     2.068,
+     -37.974,
+     2.695,
+     11.374,
+     -0.451,
+     -0.274,
+     57
+    ]
+   ],
+   "markers": [
+    {
+     "t": 1.449,
+     "label": "mark 1"
+    }
+   ],
+   "actions": [],
+   "stab": null
+  }
+ },
+ "stills": {
+  "k1": {
+   "id": "k1",
+   "label": "Still 1",
+   "thumb": "data:image/jpeg;base64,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",
+   "mark": {
+    "pos": [
+     -36.5,
+     2.942,
+     11.486
+    ],
+    "yaw": 0,
+    "pitch": -0.318,
+    "fov": 57
+   }
+  }
+ },
+ "end": {
+  "anchor": "outside",
+  "role": "player"
+ },
+ "trigger": {
+  "label": "Play",
+  "at": [
+   26,
+   24.5
+  ],
+  "radius": 3,
+  "key": "k",
+  "once": true
+ },
+ "rev": 20
+}
