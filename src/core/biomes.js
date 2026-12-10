@@ -56,7 +56,8 @@ export function createBiomes(app) {
       const kind = wantKind || (must.length && rnd() < 0.6 ? must.shift() : roll(KW[zone])), K = KINDS[kind], core = zone === 'core', bs = Math.floor(rnd() * 99999);
       let h = K.commercial ? 6.6 + Math.floor(rnd() * (core ? 5 : 3)) * 3.3 : kind === 'home' ? 6.6 + Math.floor(rnd() * 2) * 3.3 : kind === 'warehouse' ? 5 + rnd() * 3 : kind === 'office' ? 14 + Math.floor(rnd() * (core ? 7 : 3)) * 3.3 : 9.9 + Math.floor(rnd() * (core ? 6 : 3)) * 3.3;
       if (hFix) h = hFix;
-      const fit = K.enterable && w >= 8.5 && d >= 11.5, want = fit && (!firstEnt[kind] || rnd() < (K.commercial ? 0.5 : 0.38));
+      const fit = K.enterable && w >= 8.5 && (d >= 11.5 || (kind === 'home' && !city.apartment && d >= 10.5)),   // the first home always gets to be yours, even on a slightly shallow lot
+         want = fit && (!firstEnt[kind] || rnd() < (K.commercial ? 0.5 : 0.38));
       if (want) { firstEnt[kind] = 1; h = Math.max(6.6, Math.round(h / 3.3) * 3.3); }
       const wall = wallFor(rnd, kind);
       const r = ent('district.building', x, z, yaw, { size: [w, h, d], wall, seed: bs, kind, enterable: !!want, sky: 0 });
@@ -68,6 +69,9 @@ export function createBiomes(app) {
         // a lived-in flat: a sofa facing the television, a bed against the back wall (sleep to pass the night), a wardrobe; sofa, bed and wardrobe can all be picked up and moved (T)
         const [sx, sz] = wp(rx1 - 3.4, d / 5), [bx, bz] = wp(rx1 - 1.2, -(d / 2 - 1.8)), [wx, wz] = wp(rx1 - 3.9, -(d / 2 - 1.1));
         for (const q of [ent('home.sofa', sx, sz, yaw + Math.PI / 2, { color: '#6b4f3a' }, 0.03), ent('home.bed', bx, bz, yaw, {}, 0.03), ent('home.wardrobe', wx, wz, yaw, {}, 0.03)]) if (!q.ok) console.warn('flat furniture', q.code, q.msg);
+        // dressing: rug under a coffee table in front of the sofa, a floor lamp and plant by the window wall, a bookshelf and a framed print on the back wall
+        const [ux, uz] = wp(rx1 - 2.2, d / 5), [tbx, tbz] = wp(rx1 - 2.1, d / 5), [lx, lz] = wp(rx1 - 0.4, d / 5 - 2.4), [px, pz] = wp(rx1 - 0.4, d / 5 + 3.4), [shx, shz] = wp(rx1 - 3.0, -(d / 2 - 0.5)), [prx, prz] = wp(rx1 - 0.05, d / 5);
+        ent('home.rug', ux, uz, yaw + Math.PI / 2, {}, 0.03); ent('home.table', tbx, tbz, yaw + Math.PI / 2, {}, 0.03); ent('home.lamp', lx, lz, yaw, {}, 0.03); ent('home.plant', px, pz, yaw, {}, 0.03); ent('home.shelf', shx, shz, yaw, {}, 0.03); ent('home.print', prx, prz, yaw - Math.PI / 2, {}, 0.03);
         city.flat = { x: x, z: z, spawn: wp(rx1 - 4.6, d / 5 + 1.2), face: yaw + Math.PI / 2 };
         city.apartment = { x, z, yaw, w, d, h }; if (app.economy) app.economy.home.apartment = { x: +x.toFixed(1), z: +z.toFixed(1) };
       }

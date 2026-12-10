@@ -100,7 +100,10 @@ export class InteractWorld {
   // `wide`: ignore reach, height and facing, so an NPC can plan (which free chair is nearest?) before it walks there
   discover(actor, wide = false) {
     const st = this.state(actor), out = [], [fx, fz] = fwd(actor.yaw);
-    if (st.seat) return [{ entity: st.seat.id, type: 'stand', verb: 'Stand', dist: 0, available: true, reason: null }];
+    if (st.seat) {   // seated: switch the television on from the sofa (F), then F again stands you up
+      const stand = { entity: st.seat.id, type: 'stand', verb: 'Stand', dist: 0, available: true, reason: null }, tv = [...this.entries.values()].find(e => e.affs.some(a => a.type === 'toggle' && a.what === 'television') && !e.st.on && Math.hypot(e.obj.position.x - actor.pos.x, e.obj.position.z - actor.pos.z) < 7);
+      return tv ? [{ entity: tv.id, type: 'toggle', verb: 'Turn on the television', dist: -1, available: true, reason: null, aff: tv.affs.find(a => a.type === 'toggle') }, stand] : [stand];
+    }
     const consider = (e, aff) => {
       const T = TYPES[aff.type]; if (!T) return;
       const held = st.carrying && st.carrying.id === e.id; if (T.needsHeld ? !held : held) return;
