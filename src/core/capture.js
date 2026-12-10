@@ -28,7 +28,7 @@ export function createCapture(app) {
       host.appendChild(row); bars.add(row); return row; },
     release(row) { bars.delete(row); },
     // First Light (and any scene without its own camera app): a plain viewfinder with the same controls
-    viewfinder() { if (pending) return pending; const el = document.createElement('div'); el.id = 'cap-viewfinder'; el.style.cssText = 'position:fixed;inset:0;z-index:55;pointer-events:none;font:600 13px system-ui';
+    viewfinder() { if (pending) return pending; const el = document.createElement('div'); el.id = 'cap-viewfinder'; el.style.cssText = 'position:fixed;inset:0;z-index:10001;pointer-events:none;font:600 13px system-ui';
       el.innerHTML = '<div style="position:absolute;inset:max(14px,env(safe-area-inset-top)) 14px 14px 14px;border:2px solid rgba(255,255,255,.55);border-radius:22px"></div><button id="vf-shot" aria-label="Take still" style="pointer-events:auto;position:absolute;left:50%;bottom:calc(36px + env(safe-area-inset-bottom));width:72px;height:72px;margin-left:-36px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.85);cursor:pointer"></button><button id="vf-done" style="' + css + ';position:absolute;right:20px;bottom:calc(52px + env(safe-area-inset-bottom))">Done</button>';
       document.body.appendChild(el); C.controls(el); app.session.enter('viewfinder'); pending = el; el.querySelector('#vf-shot').onclick = () => { C.still(); }; el.querySelector('#vf-done').onclick = () => C.closeViewfinder();
       el.__esc = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); C.closeViewfinder(); } }; addEventListener('keydown', el.__esc, true); paint(); return el; },

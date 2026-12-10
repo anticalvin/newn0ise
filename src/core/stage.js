@@ -44,9 +44,9 @@ export function createSequenceService(app) {
   const stages = new Map(), ui = { bars: null, skip: null, cap: null, t: 0 }; let player = null, last = null;
   const el = (tag, css, html) => { const n = document.createElement(tag); n.style.cssText = css; if (html) n.innerHTML = html; return n; };
   const mount = () => {
-    ui.bars = el('div', 'position:fixed;inset:0;z-index:58;pointer-events:none;background:linear-gradient(#000 0 7%,transparent 7% 93%,#000 93% 100%)');
-    ui.cap = el('div', 'position:fixed;left:50%;bottom:calc(10% + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:59;max-width:min(560px,86vw);text-align:center;color:#fff;font:500 17px/1.35 system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none');
-    ui.skip = el('button', 'position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;min-width:88px;min-height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(18,18,20,.62);backdrop-filter:blur(12px);color:#f4efe6;font:600 14px system-ui;cursor:pointer', 'Skip'); ui.skip.id = 'seq-skip'; ui.skip.setAttribute('aria-label', 'Skip sequence'); ui.skip.onclick = () => S.skip();
+    ui.bars = el('div', 'position:fixed;inset:0;z-index:10003;pointer-events:none;background:linear-gradient(#000 0 7%,transparent 7% 93%,#000 93% 100%)');
+    ui.cap = el('div', 'position:fixed;left:50%;bottom:calc(10% + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10004;max-width:min(560px,86vw);text-align:center;color:#fff;font:500 17px/1.35 system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none');
+    ui.skip = el('button', 'position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:10005;min-width:88px;min-height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(18,18,20,.62);backdrop-filter:blur(12px);color:#f4efe6;font:600 14px system-ui;cursor:pointer', 'Skip'); ui.skip.id = 'seq-skip'; ui.skip.setAttribute('aria-label', 'Skip sequence'); ui.skip.onclick = () => S.skip();
     document.body.append(ui.bars, ui.cap, ui.skip); ui.skip.focus({ preventScroll: true });
   };
   const unmount = () => { for (const k of ['bars', 'skip', 'cap']) if (ui[k]) { ui[k].remove(); ui[k] = null; } };
@@ -54,7 +54,7 @@ export function createSequenceService(app) {
   let prompt = null, fired = false;
   const hidePrompt = () => { if (prompt) { prompt.remove(); prompt = null; } };
   const watch = () => { const T = DIRECTION.trigger, st = S.stage(); if (S.active || !T || !st || !st.playerPos || (T.once && fired) || !DIRECTION.shots.length || DIRECTION.check().length || !st.idle()) return hidePrompt(); const p = st.playerPos(); if (!p || Math.hypot(p[0] - T.at[0], p[1] - T.at[1]) > T.radius) return hidePrompt();
-    if (!prompt) { prompt = el('button', 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:56;min-height:44px;min-width:120px;padding:0 18px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(18,18,20,.66);backdrop-filter:blur(12px);color:#f4efe6;font:600 15px system-ui;cursor:pointer', ''); prompt.id = 'seq-prompt'; prompt.onclick = () => S.trigger(); document.body.appendChild(prompt); } prompt.textContent = T.label + ' · ' + T.key.toUpperCase(); };
+    if (!prompt) { prompt = el('button', 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10001;min-height:44px;min-width:120px;padding:0 18px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(18,18,20,.66);backdrop-filter:blur(12px);color:#f4efe6;font:600 15px system-ui;cursor:pointer', ''); prompt.id = 'seq-prompt'; prompt.onclick = () => S.trigger(); document.body.appendChild(prompt); } prompt.textContent = T.label + ' · ' + T.key.toUpperCase(); };
   setInterval(watch, 200);
   const key2 = e => { const T = DIRECTION.trigger; if (!prompt || !T || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) return; if (e.key.toLowerCase() === T.key) { e.preventDefault(); e.stopImmediatePropagation(); S.trigger(); } };
   addEventListener('keydown', key2, true);
