@@ -54,7 +54,7 @@ try {
   });
   await step('scout:still', async () => {
     if (await b.eval(`!!document.querySelector('#vf-shot')`)) await clickEl('#vf-shot'); else await X({ cmd: 'capture.still' });
-    await b.sleep(400); const st = await X({ cmd: 'direction.state' });
+    let st = { stills: [] }; for (let k = 0; k < 40 && !(st.stills || []).length; k++) { await b.sleep(400); st = await X({ cmd: 'direction.state' }); }   // the capture renders a frame first, which is slow in software
     expect('a still with a thumbnail is stored', (st.stills || []).length >= 1, true);
   });
   await step('scout:walk-take', async () => {
