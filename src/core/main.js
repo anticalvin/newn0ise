@@ -41,6 +41,7 @@ import { CamRig } from './camera.js';
 import { Grab } from './grab.js';
 import { Combat } from './combat.js';
 import { Hud } from './hud.js';
+import { GameMode } from './gamemode.js';
 import { TUNE } from './tune.js';
 import { initLab, flatArena } from './lab.js';
 import { UI, mountWorkspace } from './ui.js';
@@ -315,7 +316,7 @@ phys.a = app;
 // ---- the living-world layer: FX, camera rig, grab, combat, HUD. The player is an Actor, the same body every fighter has. ----
 const fx = new FX(scene, camera); app.fx = fx;
 app.weather = new Weather(app); app.lightpool = new LightPool(app); app.seats = new Seats(app); app.drivefx = new DriveFx(app); app.nightlook = new NightLook(app); app.intro = new Intro(app); app.save = new GameSave(app); app.events = app.events || new Events(); app.phone = createPhone(app);
-app.rig = new CamRig(app); app.grab = new Grab(app); app.combat = new Combat(app); app.hud = new Hud(app, document.getElementById('ui'));
+app.rig = new CamRig(app); app.grab = new Grab(app); app.combat = new Combat(app); app.hud = new Hud(app, document.getElementById('ui')); app.gamemode = new GameMode(app);
 player = app.combat.addPlayer(0, 0, 0); app.player = player; app.character = player.character; app.tune = TUNE; player.lock = null; app.lab = initLab(app, { arena: false });
 app.cam.target.set(player.pos.x, player.pos.y + 1.45, player.pos.z);
 
@@ -479,7 +480,7 @@ function frame(now) {
   app._birds?.tick(dt);
   app.shooter.update(dt); app.engine.tick(dt); app.guns.render(dt);
   app.grab.setHover(input.cursorNdc(v3), (explore || app.tool === 'grab') && !input.pointers.size && !startOpen && !app.shooter.active && !app.driving && !app.guns.cur); app.grab.render(now);
-  app.hud.update(dt); fx.update(dt, renderer); app.lab.update(alpha);
+  app.hud.update(dt); app.gamemode.tick(); fx.update(dt, renderer); app.lab.update(alpha);
   entities.tick(dt); app.weather.update(dt, camera); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); app.sandw.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
   sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
   if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); } if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);

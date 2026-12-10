@@ -165,3 +165,30 @@ if(E.colliders().length<cols0)return 'sofa collider lost';
 // sleep
 const b0=wp(bed);P.pos.set(b0.x,P.pos.y,b0.z+1.5);a.phys.teleport(P);step(10);const t0=a.env.p.time;const d=I.discover(P).find(x=>x.type==='sleep');if(!d||!d.available)return 'bed offers no sleep';I.perform(P,bed,'sleep');step(60*5);await wait(200);
 const dt=(a.env.p.time-t0+24)%24;if(dt<1)return 'sleeping did not advance time ('+t0+' -> '+a.env.p.time+')';return true}`);
+
+t('living: shops, cafes and restaurants have staff who answer when spoken to','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);step(30);
+const st=a.combat.actors.filter(x=>x.social&&x.social.kind==='staff');if(st.length<2)return 'only '+st.length+' staff';
+const w=st[0];P.pos.set(w.pos.x,w.pos.y,w.pos.z+1.6);a.phys.teleport(P);P.yaw=Math.PI;step(20);const r=a.lv.speak('greet');if(!r.ok||!r.msg||/Good to see you/.test(r.msg))return 'staff did not answer in their own words: '+JSON.stringify(r);
+const m0=w.pos.clone();step(120);if(Math.hypot(w.pos.x-m0.x,w.pos.z-m0.z)>0.6)return 'staff wandered off their post';return true}`);
+
+t('living: walking on the road kicks up sand and sounds like sand; pavement stays hard','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);step(30);
+a.phys.buildHeightfield();step(20);const pl=a.cityPlan,R=pl.roads.find(r=>r.axis==='z'&&r.kind==='street'),sg=R.segs.reduce((b,s)=>s.b-s.a>b.b-b.a?s:b),mid=(sg.a+sg.b)/2;let puffs=0,sounds=[];const dp=a.fx.dustPuff.bind(a.fx),pf=a.fx.play.bind(a.fx);a.fx.dustPuff=(...r)=>{puffs++;return dp(...r)};a.fx.play=(k,...r)=>{sounds.push(k);return pf(k,...r)};
+const walk=(x,z)=>{P.pos.set(x,2,z);a.phys.teleport(P);step(40);sounds=[];puffs=0;for(let k=0;k<6;k++)P.footstep(k%2?1:-1,5.5)};   // the character's animation calls footstep() on every foot plant; that call is the unit under test
+walk(R.pos,mid);const road={puffs,sand:sounds.filter(k=>k==='stepSand').length,hard:sounds.filter(k=>k==='stepHard').length};
+if(!(road.puffs>0&&road.sand>0&&road.hard===0))return 'road: '+JSON.stringify(road);
+walk(R.pos+R.hw+1.6,mid);const side={hard:sounds.filter(k=>k==='stepHard').length,sand:sounds.filter(k=>k==='stepSand').length};if(!(side.hard>0&&side.sand===0))return 'pavement should stay hard: '+JSON.stringify(side);return true}`);
+
+t('living: full screen play hides the editor, Esc pauses with a free cursor and a clickable map, Q opens the weapon wheel','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'blank'});n0.exec({cmd:'level.play'});await wait(1200);a.ui.startOpen=false;a.session.modal(false);step(30);
+const GM=a.gamemode;GM.enter();if(document.body.dataset.game!=='1')return 'game mode did not start';
+const top=document.querySelector('#ui .top');if(top&&getComputedStyle(top).display!=='none')return 'editor top bar still visible';
+const key=(k,t='keydown')=>window.dispatchEvent(new KeyboardEvent(t,{key:k,bubbles:true,cancelable:true}));
+if(!(a.guns&&Object.keys(a.guns.inv).length>=2))return 'blank level carries no guns';
+key('q');if(!GM.wheelOn)return 'wheel did not open on Q';const n=document.querySelectorAll('.gm-slot').length;if(n!==7)return 'wheel has '+n+' slots';
+window.dispatchEvent(new PointerEvent('pointermove',{clientX:innerWidth/2+Math.sin(Math.PI*2/7*3)*150,clientY:innerHeight/2-Math.cos(Math.PI*2/7*3)*150,bubbles:true}));const want=GM.S[GM.sel];if(!want||!want.id)return 'pointing at a slot selected nothing';key('q','keyup');
+if(a.guns.cur!==want.id)return 'released on '+want.name+' but holding '+a.guns.cur;
+const h0=a.hold;a.hold=false;key('Escape');if(!GM.paused||a.mode!=='explore')return 'Esc did not pause (paused '+GM.paused+', mode '+a.mode+')';if(!a.hold)return 'game kept running while paused';
+const cv=GM.cv,r=cv.getBoundingClientRect();cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+r.width*0.6,clientY:r.top+r.height*0.4,bubbles:true}));if(!a.waypoint||!GM.beam)return 'clicking the map set no waypoint';
+GM.pause(false);if(a.hold)return 'resume left the game held';a.hold=h0;GM.exit();if(document.body.dataset.game)return 'exit left game mode on';return true}`);
