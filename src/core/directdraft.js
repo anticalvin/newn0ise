@@ -2,6 +2,7 @@
 // The agent and the person edit the same project through the same gateway; a draft never changes anything until it is applied, and a draft made before someone else edited
 // stops for review instead of overwriting (it names the ids both sides touched). Rebase is allowed only when those sets do not overlap, and it still needs a second apply.
 import { DIRECTION, Direction, runOne, runDirection, BATCHABLE, diffIds, diffLines } from './direction.js';
+import { compile } from './sequence.js';
 
 export const MAX_COMMANDS = 40, MAX_OPEN = 12;
 const drafts = new Map(); let seq = 0;
@@ -21,7 +22,7 @@ function trial(D, commands, a) {
   return { ok: true, copy };
 }
 const view = (D, d) => ({ id: d.id, label: d.label, by: d.by, base: d.baseRev, changed: d.ids, diff: d.diff, stale: stale(D, d), commands: d.commands.length });
-function frames(copy, times) { return times.map(t => { const f = copy.frame(t); return { t, shot: f.camera && f.camera.shot, camera: f.camera && { pos: f.camera.pos.map(v => Math.round(v * 1000) / 1000), yaw: Math.round(f.camera.yaw * 1000) / 1000, pitch: Math.round((f.camera.pitch || 0) * 1000) / 1000, fov: f.camera.fov }, roles: Object.fromEntries(Object.entries(f.roles).map(([k, p]) => [k, { pos: p.pos.map(v => Math.round(v * 1000) / 1000), yaw: Math.round(p.yaw * 1000) / 1000 }])) }; }); }
+function frames(copy, times, a) { const plan = compile(copy, a && a.initPoses ? a.initPoses(copy) : {}); return times.map(t => { const f = plan.frame(t); return { t, shot: f.camera && f.camera.shot, camera: f.camera && { pos: f.camera.pos.map(v => Math.round(v * 1000) / 1000), yaw: Math.round(f.camera.yaw * 1000) / 1000, pitch: Math.round((f.camera.pitch || 0) * 1000) / 1000, fov: f.camera.fov }, roles: Object.fromEntries(Object.entries(f.roles).map(([k, p]) => [k, { pos: p.pos.map(v => Math.round(v * 1000) / 1000), yaw: Math.round(p.yaw * 1000) / 1000 }])) }; }); }
 
 export function runDraft(core, c, D = DIRECTION, a = null) {
   switch (c.cmd) {
@@ -39,7 +40,7 @@ export function runDraft(core, c, D = DIRECTION, a = null) {
       let copy = D, label = 'project'; if (c.draft) { const d = drafts.get(c.draft); if (!d) return bad('No open draft "' + c.draft + '".', 'draft', 'direction.nodraft'); copy = new Direction(); copy.import({ ...JSON.parse(d.after), rev: D.rev }); label = 'draft ' + d.id; }
       let times = Array.isArray(c.times) ? c.times.map(Number).filter(Number.isFinite) : null;
       if (!times) { if (c.shot) { let st = 0, s = null; for (const x of copy.shots) { if (x.id === c.shot) { s = x; break; } st += x.dur; } if (!s) return bad('No shot "' + c.shot + '".', 'shot'); times = [0.05, 0.5, 0.95].map(k => Math.round((st + s.dur * k) * 1000) / 1000); } else times = [0, 0.25, 0.5, 0.75, 1].map(k => Math.round(copy.duration * k * 1000) / 1000); }
-      times = times.slice(0, 12); const out = { ok: true, msg: 'Preview of ' + label + ' at ' + times.length + ' times.', of: label, duration: copy.duration, frames: frames(copy, times) };
+      times = times.slice(0, 12); const out = { ok: true, msg: 'Preview of ' + label + ' at ' + times.length + ' times.', of: label, duration: copy.duration, frames: frames(copy, times, a) };
       if (c.render && a && a.renderFrame) return Promise.all(out.frames.map(f => a.renderFrame(f, copy).catch(() => null))).then(imgs => { out.frames.forEach((f, i) => { if (imgs[i]) f.image = imgs[i]; }); out.rendered = imgs.filter(Boolean).length; return out; });
       return out;
     }

@@ -9,17 +9,17 @@ const need = (ok, msg, path) => { if (!ok) { const e = new Error(msg); e.path = 
 const angLerp = (a, b, k) => { let d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * k; };
 export class Direction {
   constructor() { this.reset(); }
-  reset() { this.roles = {}; this.anchors = {}; this.shots = []; this.tracks = {}; this.takes = {}; this.stills = {}; this.scene = null; this.end = null; this.take = null; this.rev = 0; this.epoch = (this.epoch || 0) + 1; this.log = []; this.hand = null; }
+  reset() { this.roles = {}; this.anchors = {}; this.shots = []; this.tracks = {}; this.takes = {}; this.stills = {}; this.scene = null; this.end = null; this.trigger = null; this.take = null; this.rev = 0; this.epoch = (this.epoch || 0) + 1; this.log = []; this.hand = null; }
   bump(ids) { this.rev++; this.log.push({ rev: this.rev, ids: ids || [] }); if (this.log.length > 400) this.log.shift(); }
   // content = everything a person or agent edits (no revision, no live recording). Snapshots of it are how undo, drafts and diffs work.
-  content() { return { v: 2, scene: this.scene, roles: this.roles, anchors: this.anchors, shots: this.shots, tracks: this.tracks, takes: this.takes, stills: this.stills, end: this.end }; }
+  content() { return { v: 2, scene: this.scene, roles: this.roles, anchors: this.anchors, shots: this.shots, tracks: this.tracks, takes: this.takes, stills: this.stills, end: this.end, trigger: this.trigger }; }
   snap() { return JSON.stringify(this.content()); }
   mark() { return { c: this.snap(), rev: this.rev, n: this.log.length }; }
   rollback(m) { this.load(JSON.parse(m.c)); this.rev = m.rev; this.log.length = m.n; }
   tag(rev0, ids) { for (const e of this.log) if (e.rev > rev0 && !e.ids.length) e.ids = ids; }
   restore(c, ids) { this.load(typeof c === 'string' ? JSON.parse(c) : c); this.bump(ids || []); }
   changedSince(rev) { const s = new Set(); for (const e of this.log) if (e.rev > rev) e.ids.forEach(i => s.add(i)); return [...s]; }
-  load(d) { this.roles = d.roles || {}; this.anchors = d.anchors || {}; this.shots = d.shots || []; this.tracks = d.tracks || {}; this.takes = d.takes || {}; this.stills = d.stills || {}; this.scene = d.scene || null; this.end = d.end || null; }
+  load(d) { this.roles = d.roles || {}; this.anchors = d.anchors || {}; this.shots = d.shots || []; this.tracks = d.tracks || {}; this.takes = d.takes || {}; this.stills = d.stills || {}; this.scene = d.scene || null; this.end = d.end || null; this.trigger = d.trigger || null; }
   // ---- roles: the id never changes, only the binding does ----
   role(id, o = {}) { need(ID.test(id), 'Role id "' + id + '" must be lowercase letters, digits, . _ - and start with a letter.', 'id'); const old = this.roles[id] ? { ...this.roles[id] } : null; this.roles[id] = { label: o.label || (old && old.label) || id, kind: o.kind || (old && old.kind) || 'prop', bind: o.bind !== undefined ? o.bind : old ? old.bind : null }; this.bump(); return old; }
   unrole(id, restore) { const old = this.roles[id]; if (restore) this.roles[id] = restore; else { need(old, 'No role "' + id + '".', 'id'); delete this.roles[id]; } this.bump(); return old; }
@@ -87,7 +87,7 @@ export function diffIds(a, b) {
   const ids = []; for (const kind of ['roles', 'anchors', 'tracks', 'takes', 'stills']) { const A = a[kind] || {}, B = b[kind] || {}; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (!same(A[k], B[k])) ids.push((kind === 'roles' ? 'role' : kind === 'anchors' ? 'anchor' : kind === 'tracks' ? 'track' : kind === 'takes' ? 'take' : 'still') + ':' + k); }
   const A = new Map((a.shots || []).map(s => [s.id, s])), B = new Map((b.shots || []).map(s => [s.id, s])); for (const k of new Set([...A.keys(), ...B.keys()])) if (!same(A.get(k), B.get(k))) ids.push('shot:' + k);
   if (!same((a.shots || []).map(s => s.id), (b.shots || []).map(s => s.id)) && ![...A.keys()].some(k => !B.has(k)) && ![...B.keys()].some(k => !A.has(k))) ids.push('shots:order');
-  if (!same(a.scene, b.scene)) ids.push('scene'); if (!same(a.end, b.end)) ids.push('end'); return ids;
+  if (!same(a.scene, b.scene)) ids.push('scene'); if (!same(a.end, b.end)) ids.push('end'); if (!same(a.trigger, b.trigger)) ids.push('trigger'); return ids;
 }
 const short = v => { const t = v === undefined ? 'none' : typeof v === 'string' ? '"' + v + '"' : JSON.stringify(v); return t.length > 70 ? t.slice(0, 67) + '...' : t; };
 export function diffLines(a, b, cap = 14) {
@@ -98,7 +98,7 @@ export function diffLines(a, b, cap = 14) {
   for (const [k, s] of B) { if (!A.has(k)) add('+ shot ' + k + ' (' + s.dur + 's)'); else if (!same(A.get(k), s)) { const o = A.get(k), f = [...new Set([...Object.keys(o), ...Object.keys(s)])].filter(x => !same(o[x], s[x])); for (const x of f) add('~ shot ' + k + ' ' + x + ': ' + short(o[x]) + ' → ' + short(s[x])); } }
   for (const k of A.keys()) if (!B.has(k)) add('- shot ' + k);
   if (diffIds(a, b).includes('shots:order')) add('~ shot order: ' + (a.shots || []).map(s => s.id).join(',') + ' → ' + (b.shots || []).map(s => s.id).join(','));
-  if (!same(a.scene, b.scene)) add('~ scene: ' + short(a.scene) + ' → ' + short(b.scene)); if (!same(a.end, b.end)) add('~ end: ' + short(a.end) + ' → ' + short(b.end));
+  if (!same(a.scene, b.scene)) add('~ scene: ' + short(a.scene) + ' → ' + short(b.scene)); if (!same(a.end, b.end)) add('~ end: ' + short(a.end) + ' → ' + short(b.end)); if (!same(a.trigger, b.trigger)) add('~ trigger: ' + short(a.trigger) + ' → ' + short(b.trigger));
   return L.length > cap ? [...L.slice(0, cap), '... and ' + (L.length - cap) + ' more'] : L;
 }
 // Reduce a dense recording to the fewest keys that stay within eps metres of the path (Ramer-Douglas-Peucker on position over time).
@@ -128,6 +128,7 @@ export const DIRECTION_DOC = {
   'direction.scene': '{ref?, route?, fixture?, name?} → what location this sequence belongs to. A scene is the location and its entities; a sequence is timing and actions in it. Undoable.',
   'direction.load': '{project} → replace the sequence with a project file (what direction.export returns), after checking its references. One undo step.',
   'direction.end': '{anchor?, role?} → where control returns when the sequence ends or is skipped. Undoable.',
+  'direction.trigger': '{label?, at?:[x,z], radius?, key?, once?} or {clear:true} → where and how a player starts this sequence in Play: stand within radius of the point and press the key (or tap the prompt). Undoable.',
   'direction.deps': '{} → what this sequence needs: scene, assets, takes, stills, anchors, plus problems and warnings.',
   'direction.find': '{q?, kind?:"role"|"anchor"|"shot"|"take"|"still"|"marker"|"entity"} → compact matches by id or label, including scene entities. Read-only.',
   'direction.read': '{shot?:id, from?, to?, step?} → one shot, or the shots, markers and camera samples between two times. Read-only.',
@@ -189,6 +190,7 @@ function mutate(c, D, a) {
       const an = 'a.' + id; D.anchor(an, mk.pos, mk.yaw); D.shot({ id, dur: c.dur || 3, from: an, to: an, fov: mk.fov || 50, ...(c.look ? { look: c.look } : {}) }, c.index); return { msg: 'shot ' + id + ' from here', id }; }
     case 'direction.scene': { const n = { ...(D.scene || {}) }; for (const k of ['ref', 'route', 'fixture', 'name']) if (c[k] !== undefined) { if (c[k] === null) delete n[k]; else n[k] = String(c[k]).slice(0, 80); } D.scene = Object.keys(n).length ? n : null; D.bump(); return { msg: 'scene ' + JSON.stringify(D.scene) }; }
     case 'direction.load': { const p = c.project; if (!p || typeof p !== 'object' || Array.isArray(p)) fail('project is the object direction.export returns.', 'project'); const t = new Direction(); t.import(p); const bad = t.check(); if (bad.length) fail('The project has a broken reference: ' + bad[0], 'project'); D.load(JSON.parse(JSON.stringify(t.content()))); D.bump(); return { msg: 'loaded ' + t.shots.length + ' shots, ' + Object.keys(t.takes).length + ' takes' }; }
+    case 'direction.trigger': { if (c.clear) { D.trigger = null; D.bump(); return { msg: 'trigger cleared' }; } const o = { ...(D.trigger || {}) }; if (c.label !== undefined) o.label = String(c.label).slice(0, 40); if (c.at !== undefined) { if (!Array.isArray(c.at) || c.at.length !== 2 || !c.at.every(Number.isFinite)) fail('at is [x, z] in metres.', 'at'); o.at = c.at.map(r3); } if (c.radius !== undefined) { if (!(c.radius > 0 && c.radius <= 60)) fail('radius is metres, more than 0 and at most 60.', 'radius'); o.radius = r3(c.radius); } if (c.key !== undefined) { if (!/^[a-z0-9]$/.test(String(c.key))) fail('key is one lowercase letter or digit.', 'key'); o.key = String(c.key); } if (c.once !== undefined) o.once = !!c.once; if (!o.at) fail('A trigger needs at:[x,z].', 'at'); D.trigger = { label: o.label || 'Play', at: o.at, radius: o.radius || 3, key: o.key || 'k', once: o.once !== false }; D.bump(); return { msg: 'trigger at ' + D.trigger.at.join(',') }; }
     case 'direction.end': { if (c.anchor != null && !D.anchors[c.anchor]) fail('End anchor "' + c.anchor + '" does not exist.', 'anchor'); if (c.role != null && !D.roles[c.role]) fail('End role "' + c.role + '" does not exist.', 'role'); const n = { ...(D.end || {}) }; if (c.anchor !== undefined) c.anchor === null ? delete n.anchor : n.anchor = c.anchor; if (c.role !== undefined) c.role === null ? delete n.role : n.role = c.role; D.end = Object.keys(n).length ? n : null; D.bump(); return { msg: 'control returns at ' + (D.end && D.end.anchor || 'the end pose') }; }
     default: return null;
   }
@@ -197,7 +199,7 @@ const q = (D, c, a) => {
   const need_ = (v, m, p) => { if (!v) fail(m, p); };
   switch (c.cmd) {
     case 'direction.state': return { ok: true, msg: '', rev: D.rev, scene: D.scene, roles: D.roles, anchors: D.anchors, shots: D.shots, cuts: D.cuts(), duration: D.duration, end: D.end, tracks: Object.fromEntries(Object.entries(D.tracks).map(([k, v]) => [k, v.length])), takes: Object.values(D.takes).map(t => ({ id: t.id, label: t.label, dur: t.dur, keys: t.keys.length, markers: t.markers.length, kind: t.actions && t.actions.length ? 'camera+actions' : 'camera', stab: t.stab })), stills: Object.values(D.stills).map(s => ({ id: s.id, label: s.label, mark: s.mark, thumb: !!s.thumb })), problems: D.check(), warnings: D.warnings(a && a.resolveBind, a && a.route) };
-    case 'direction.frame': return { ok: true, msg: '', ...D.frame(+c.t || 0) };
+    case 'direction.frame': return { ok: true, msg: '', ...(a && a.initPoses && a.compile ? a.compile(D, a.initPoses(D)).frame(+c.t || 0) : D.frame(+c.t || 0)) };
     case 'direction.export': return { ok: true, msg: '', ...D.exportParts(c.fps ? +c.fps : 30) };
     case 'direction.deps': return { ok: true, msg: '', ...D.deps(), problems: D.check(), warnings: D.warnings(a && a.resolveBind, a && a.route) };
     case 'direction.find': { const s = String(c.q || '').toLowerCase(), want = c.kind, out = [], hit = (kind, id, label, extra) => { if ((!want || want === kind) && (!s || id.toLowerCase().includes(s) || String(label || '').toLowerCase().includes(s))) out.push({ kind, id, label, ...extra }); };

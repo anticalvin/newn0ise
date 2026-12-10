@@ -95,8 +95,9 @@ export function genStreetline({ length, spacing = 17, palms = true, lamps = true
   const S = new BoxSet(), rand = rng(seed), palmAt = [], lampAt = [];
   for (let x = -length / 2 + spacing / 2; x < length / 2; x += spacing) {
     if (skip.some(g => Math.abs(x - g) < 7)) continue;
-    if (palms) palmAt.push({ x, z: 0, s: .78 + rand() * .38, r: rand() * 6.28 });
-    if (lamps) lampAt.push(genLamp(S, x + 4, 0));
+    const lim = length / 2 - 3.4;   // nothing stands in a junction or on a crossing: the run is trimmed to the pavement between the cross roads
+    if (palms && Math.abs(x) < lim) palmAt.push({ x, z: 0, s: .78 + rand() * .38, r: rand() * 6.28 });
+    if (lamps) { const lx = Math.abs(x + 4) < lim ? x + 4 : Math.abs(x - 4) < lim ? x - 4 : null; if (lx !== null) lampAt.push(genLamp(S, lx, 0)); }
   }
   return { S, palms: palmAt, lamps: lampAt };
 }

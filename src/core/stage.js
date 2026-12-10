@@ -20,6 +20,8 @@ export function coreStage(app) {
     poses(binds) { const out = {}; for (const [r, b] of Object.entries(binds)) { if (b === 'player' && app.player) out[r] = { pos: [app.player.pos.x, app.player.pos.y, app.player.pos.z], yaw: app.player.yaw || 0 }; else if (b) { try { const e = app.entities.get(b); out[r] = { pos: e.transform.position.slice(), yaw: (e.transform.rotation || [0, 0, 0])[1] || 0 }; } catch (e) { /* not placed here */ } } } return out; },
     place(role, bind, pos, yaw) { if (bind === 'player' && app.player) { const g = app.player.groundAt ? app.player.groundAt(pos[0], pos[2]) : pos[1]; app.player.pos.set(pos[0], Math.max(g, pos[1] - 1.6 > g ? pos[1] - 1.6 : g), pos[2]); app.player.yaw = yaw; app.player.vel && app.player.vel.set(0, 0, 0); app.phys && app.phys.teleport && app.phys.teleport(app.player); } else if (bind) { try { app.entities.set(bind, { position: [pos[0], pos[1], pos[2]], rotation: [0, yaw, 0] }); } catch (e) { if (!st.unsupported.includes(bind)) st.unsupported.push(bind); } } },
     camera(c) { st.cam = c; },
+    entities: () => { try { return [{ id: 'player', prefab: 'player', pos: app.player ? [app.player.pos.x, app.player.pos.y, app.player.pos.z] : null }, ...app.entities.list().map(e => ({ id: e.id, prefab: e.prefab, pos: e.position }))]; } catch (e) { return []; } },
+    playerPos: () => app.player ? [app.player.pos.x, app.player.pos.z] : null, idle: () => app.mode === 'explore' && app.session.owner() === 'play' && !app.cinematic,
     effect(e, o) {
       if (e.kind === 'door') { st.doors[e.target] = e.open; const r = window.n0 && window.n0.exec({ cmd: 'store.door', id: e.target, open: e.open }); if (r && !r.ok && !st.unsupported.includes(e.target)) st.unsupported.push(e.target); }
       else if (e.kind === 'audio') { if (e.mode === 'ambience') { st.ambience = e.audio; st.setAmbience(e.audio, e.vol); } else if (o.live) st.cue(e.audio, e.vol); }
@@ -49,6 +51,13 @@ export function createSequenceService(app) {
   };
   const unmount = () => { for (const k of ['bars', 'skip', 'cap']) if (ui[k]) { ui[k].remove(); ui[k] = null; } };
   const key = e => { if (!S.active) return; if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) S.skip(); } };
+  let prompt = null, fired = false;
+  const hidePrompt = () => { if (prompt) { prompt.remove(); prompt = null; } };
+  const watch = () => { const T = DIRECTION.trigger, st = S.stage(); if (S.active || !T || !st || !st.playerPos || (T.once && fired) || !DIRECTION.shots.length || DIRECTION.check().length || !st.idle()) return hidePrompt(); const p = st.playerPos(); if (!p || Math.hypot(p[0] - T.at[0], p[1] - T.at[1]) > T.radius) return hidePrompt();
+    if (!prompt) { prompt = el('button', 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:56;min-height:44px;min-width:120px;padding:0 18px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(18,18,20,.66);backdrop-filter:blur(12px);color:#f4efe6;font:600 15px system-ui;cursor:pointer', ''); prompt.id = 'seq-prompt'; prompt.onclick = () => S.trigger(); document.body.appendChild(prompt); } prompt.textContent = T.label + ' · ' + T.key.toUpperCase(); };
+  setInterval(watch, 200);
+  const key2 = e => { const T = DIRECTION.trigger; if (!prompt || !T || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) return; if (e.key.toLowerCase() === T.key) { e.preventDefault(); e.stopImmediatePropagation(); S.trigger(); } };
+  addEventListener('keydown', key2, true);
   addEventListener('keydown', key, true);
   const S = {
     stages, get active() { return !!player && player.active; }, get player() { return player; },
@@ -62,6 +71,7 @@ export function createSequenceService(app) {
       if (app.mode !== 'explore' && st.route === 'core') return { ok: false, code: 'sequence.idle', msg: 'Press Play first: a sequence plays in the running world.' };
       player = new SequencePlayer(DIRECTION, st, { onEnd: how => { unmount(); app.session.leave('sequence'); last = { how, dropped: player.dropped, log: player.log, outcome: st.outcome() }; app.events && app.events.emit('sequence.end', { how }); } });
       const r = player.start(); if (!r.ok) { player = null; return r; } S._last = 0; app.session.enter('sequence'); mount(); app.events && app.events.emit('sequence.start', {}); return r; },
+    trigger() { hidePrompt(); fired = true; return S.play(); },
     skip() { if (!S.active) return { ok: false, code: 'sequence.idle', msg: 'Nothing is playing.' }; return player.skip(); },
     stop() { if (!S.active) return { ok: true, msg: 'Nothing is playing.' }; player.stop(); unmount(); app.session.leave('sequence'); return { ok: true, msg: 'Stopped.' }; },
     // time is the frame time, but never less than the wall clock up to a quarter second, so a slow machine (or software GL) still plays the sequence in about its real length
@@ -71,7 +81,7 @@ export function createSequenceService(app) {
     state() { const st = S.stage(); return { ok: true, msg: '', active: S.active, t: player ? Math.round(player.t * 100) / 100 : 0, duration: player && player.plan ? player.plan.duration : 0, route: S.route(), last, outcome: st ? st.outcome() : null }; },
     // a small rendered still of a frame (for previews): moves the camera for one render, then puts it back
     async renderFrame(f) { const st = S.stage(); if (!st || !f.camera || !app.renderer) return null; const cam = st.camera3 ? st.camera3() : app.camera, keep = poseOfCamera(cam), fov = cam.fov; aimCamera(cam, f.camera); app.renderer.render(st.scene3 ? st.scene3() : app.scene, cam); const url = thumbOf(app.renderer, 320); aimCamera(cam, keep); cam.fov = fov; cam.updateProjectionMatrix(); return url; },
-    dispose() { removeEventListener('keydown', key, true); unmount(); },
+    dispose() { removeEventListener('keydown', key, true); removeEventListener('keydown', key2, true); hidePrompt(); unmount(); },
   };
   S.useStage('core', coreStage(app));
   return S;
