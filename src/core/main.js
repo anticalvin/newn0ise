@@ -64,6 +64,7 @@ import { Intro } from './intro.js';
 import { GameSave } from './gamesave.js';
 import { createPhone } from './phone.js';
 import { createSequenceService } from './stage.js';
+import { mountDirect } from './directui.js';
 import { createCapture } from './capture.js';
 import { Events, InteractWorld } from './interact.js';
 import { Economy } from './economy.js';
@@ -493,5 +494,6 @@ requestAnimationFrame(frame);
 initGpu();   // WebGPU module loads in the background; erosion falls back to the CPU kernel until it is ready
 window.n0 = { rust, mods: { THREE, GLTFExporter, GLTFLoader }, app, core, geo: app.geo, telemetry: () => tele.read(), run: l => core.run(l), exec: c => core.exec(c), get fps() { return app.fps; }, get pr() { return app.pr; } };
 mountWorkspace(window.n0);
+mountDirect(window.n0);
 app.files = createFiles(app); mountXmb(window.n0); app.files.boot();   // the XMB shell replaces the old start sheet; files.js is the file system (open, save, drop, recover)
 window.Core = { exec: c => core.exec(c), describe: () => core.exec({ cmd: 'describe' }), state: () => core.exec({ cmd: 'state' }) };

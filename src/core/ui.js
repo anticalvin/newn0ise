@@ -312,6 +312,7 @@ export function mountWorkspace(n0) {
           body += `<div class="ws-detail-section"><h4>Components</h4><div class="ws-spawn-grid">${types.map(n => has[n] ? `<button data-comp-rm="${n}" aria-label="Remove ${n}">− ${n}</button>` : `<button data-comp-add="${n}" aria-label="Add ${n}">+ ${n}</button>`).join('')}</div></div>`; }
         else selectedEntity = null;
       }
+      { const ds = a.core.exec({ cmd: 'direction.state' }); body += `<div class="ws-detail-section"><h4>Direct</h4><p>${ds.shots.length} shots, ${ds.takes.length} takes, ${ds.stills.length} stills. A scene is the location; a sequence is the timing and actions in it.</p><button data-action="direct" id="ws-open-direct" class="ws-detail-action">${ico('camera', 17)} ${n0.direct && n0.direct.isOpen ? 'Close Direct' : 'Open Direct'} ${ico('arrow', 15)}</button></div>`; }
       body += sharedList();
       body += `<div class="ws-detail-section"><h4>Authoring</h4><button data-go="Assets" class="ws-detail-action">${ico('folder', 17)} Browse existing assets ${ico('arrow', 15)}</button></div>`;
     } else if (workspace === 'Diagnostics') {
@@ -348,6 +349,7 @@ export function mountWorkspace(n0) {
     switch (b.dataset.action) {
       case 'close': root.classList.add('ws-tools-closed'); break;
       case 'console': ui.toggleConsole(); break;
+      case 'direct': n0.direct && n0.direct.toggle(); renderDetails(); break;
       case 'snap': a.snap(); break;
       case 'describe': ui.toggleConsole(true); ui.log(JSON.stringify(a.core.exec({ cmd: 'describe' }), null, 2), 'ok'); break;
       case 'geo': ui.showStart(a.core.hasSave()); break;

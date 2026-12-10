@@ -54,6 +54,8 @@ export function createSequenceService(app) {
     stages, get active() { return !!player && player.active; }, get player() { return player; },
     useStage(name, st) { stages.set(name, st); }, dropStage(name) { if (stages.get(name) && S.active) S.stop(); stages.delete(name); },
     stage() { return stages.get('first-light') || stages.get('core'); }, route() { const s = S.stage(); return s ? s.route : 'core' }, canBind(id) { const s = S.stage(); return !!(s && s.canBind && s.canBind(id)); },
+    // return to a still's bookmark: the player stands where the camera was, facing the same way
+    goto(m) { const st = S.stage(); if (!st) return { ok: false, msg: 'No scene is running.' }; if (S.active) return { ok: false, msg: 'A sequence is playing.' }; st.control({ role: 'player', bind: 'player', pos: [m.pos[0], m.pos[1] - 1.5, m.pos[2]], yaw: m.yaw }); return { ok: true, msg: 'Standing at the bookmark.' }; },
     capabilities() { return Object.fromEntries([...stages.entries()].map(([k, s]) => [k, s.caps])); },
     caption(role, text) { if (!ui.cap) return; const who = DIRECTION.roles[role] ? DIRECTION.roles[role].label : role; ui.cap.textContent = who + ': ' + text; clearTimeout(ui.t); ui.t = setTimeout(() => { if (ui.cap) ui.cap.textContent = ''; }, 2800); },
     play() { if (S.active) return { ok: false, code: 'sequence.busy', msg: 'A sequence is already playing.' }; const st = S.stage(); if (!st) return { ok: false, code: 'sequence.nostage', msg: 'No location is running. Start a scene first.' };
