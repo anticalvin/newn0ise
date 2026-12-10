@@ -252,7 +252,7 @@ export function genStreetFurniture({ length, width = 8.4, seed = 1, density = 1,
       const kerb = s * (hw + .55), mid = s * (hw + 1.5), r = rand(), step = 3 + rand() * 5 / density;
       if (avoid.some(a => Math.abs(x - a) < 2.6)) { x += step; k++; continue; }   // keep doorways and their approach clear
       if (k % 3 === 0) {   // lamp post
-        S.add(x, py, kerb, .12, 5.2, .12, 'metal', true); S.add(x, py + 5.1, kerb - s * .5, .1, .1, 1.1, 'metal'); S.add(x, py + 5.0, kerb - s * 1.0, .5, .12, .3, 'lamp'); S.add(x, py, kerb, .3, .25, .3, 'dark', true); lamps.push([x, py + 4.95, kerb - s * 1.0]);
+        S.add(x, py, kerb, .12, 5.2, .12, 'metal', true); S.add(x, py + 5.1, kerb - s * .22, .1, .1, .5, 'metal'); S.add(x, py + 5.0, kerb - s * .45, .5, .12, .3, 'lamp'); S.add(x, py, kerb, .3, .25, .3, 'dark', true); lamps.push([x, py + 4.95, kerb - s * .45]);
       } else if (loose && r < .36) { props.push({ kind: r < .22 ? 'bench' : 'bin', x, y: py, z: r < .22 ? mid : kerb, yaw: s < 0 ? Math.PI : 0 }); }
       else if (r < .22) { S.add(x, py + .42, mid, 1.6, .06, .5, 'wood', true); S.add(x, py + .75, mid + s * .22, 1.6, .4, .06, 'wood'); for (const a of [-.7, .7]) S.add(x + a, py, mid, .08, .42, .45, 'dark', true); }
       else if (r < .36) { S.add(x, py, kerb, .5, .9, .5, 'dark', true); S.add(x, py + .9, kerb, .56, .06, .56, 'metal'); }
