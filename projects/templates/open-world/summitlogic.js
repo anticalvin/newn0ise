@@ -91,14 +91,14 @@ export function findScrambles(trail, heightAt, n = 3, len = 36, minGrade = 0.38)
 }
 
 /* ---------- stamina ---------- */
-export const STAM = { max: 100, walkUp: 7, runBase: 5, runUp: 11, restore: 9, restoreMove: 2.5, exhaustAt: 0, recoverAt: 25, scramble: 6, waterRefill: 60, waterCooldown: 90 };
+export const STAM = { max: 100, walkUp: 0.18, runBase: 3.5, runUp: 9, restore: 9, restoreMove: 0.5, exhaustAt: 0, recoverAt: 25, scramble: 0.5, waterRefill: 60, waterCooldown: 90 };
 export class Stamina {
   constructor() { this.v = STAM.max; this.exhausted = false; this.refilled = new Map(); }
   /* grade = rise/run in the direction of travel; speed m/s; env from weatherAt (wind 0..1, cold 0..1) */
   tick(dt, { speed = 0, grade = 0, run = false, scrambling = false, env = null } = {}) {
     const wind = env ? env.wind : 0, cold = env ? env.cold : 0; let d = 0;
     if (scrambling) d -= STAM.scramble;
-    else if (speed > 0.3) { const up = Math.max(0, grade); d -= (run ? STAM.runBase + up * STAM.runUp * 3 : up * STAM.walkUp * 3); if (!run && grade < -0.1) d += STAM.restoreMove; else if (!run && grade <= 0.05) d += STAM.restoreMove * 0.6; }
+    else if (speed > 0.3) { const up = Math.max(0, grade); d -= (run ? STAM.runBase + up * STAM.runUp : up * STAM.walkUp); if (!run && grade < 0.12) d += STAM.restoreMove; }
     else d += STAM.restore * (1 - cold * 0.5);
     if (d < 0) d *= 1 + wind * 0.35 + cold * 0.15;
     this.v = clamp(this.v + d * dt, 0, STAM.max);

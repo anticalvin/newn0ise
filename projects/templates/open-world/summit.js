@@ -9,6 +9,8 @@ import { mountainDetail } from './terrain.js';
 import { Trail, STATIONS, SUMMIT as SUMMIT_INFO, resolveViewpoints, photoHit, findScrambles, Stamina, WeatherCycle, Dassie, Baboon, birdPos, Run, blankProgress, titlesFor, fmtTime, medalFor, MEDALS, plantAllowed, compassDeg, compassName, clamp, sm, WEATHER } from './summitlogic.js';
 
 const KEY = 'n0ise.summit.v1';
+/* quality tier: phones and small laptops get a shorter plant ring, no mesh subdivision and fewer cloud sprites. ?q=low or ?q=high overrides. */
+export function tierOf() { try { const q = new URLSearchParams(location.search).get('q'); if (q === 'low' || q === 'high') return q; return (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900) || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 ? 'low' : 'high'; } catch { return 'high'; } }
 const h2 = (x, z, s = 0) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(s, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const blob = (() => { let tex = null; return () => { if (tex) return tex; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,0.95)'); r.addColorStop(0.45, 'rgba(255,255,255,0.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); tex = new THREE.CanvasTexture(c); return tex; }; })();
 function label(text, sub) {
@@ -22,7 +24,7 @@ export class Summit {
     this.w = world; this.a = world.app || world.a; this.group = new THREE.Group(); this.group.name = 'summit'; world.group.add(this.group);
     this.trail = null; this.data = null; this.active = false; this.cells = null; this.progress = this.loadProgress(); this.stamina = new Stamina(); this.weather = new WeatherCycle(2026, 'clear');
     this.run = null; this.chunks = new Map(); this.built = new Set(); this.vp = []; this.scrambles = []; this.dassies = []; this.baboons = []; this.birds = []; this.clouds = null;
-    this.t = 0; this.tAcc = { build: 0, veg: 0, env: 0, hud: 0 }; this.mode = 'idle'; this.mantle = null; this.toastT = 0; this.flash = 0; this.fogMul = 1; this.cable = null; this.keyP = false; this.keyF = false;
+    this.tier = tierOf(); this.t = 0; this.tAcc = { build: 0, veg: 0, env: 0, hud: 0 }; this.mode = 'idle'; this.mantle = null; this.toastT = 0; this.flash = 0; this.fogMul = 1; this.cable = null; this.keyP = false; this.keyF = false;
     this.detail = mountainDetail((x, z) => this.calm(x, z));
     this.env = this.weather.at(0); this.vegCenter = null; this.vegGen = -1; this.climbing = null; this.stagger = 0;
   }
@@ -84,7 +86,7 @@ export class Summit {
   }
   buildClouds() {
     const g = new THREE.Group(), mat = new THREE.SpriteMaterial({ map: blob(), transparent: true, depthWrite: false, opacity: 0, color: 0xffffff, fog: false });
-    this.cloudSprites = []; for (let i = 0; i < 70; i++) { const s = new THREE.Sprite(mat.clone()); const a = h2(i, 7), b = h2(i, 8); s.userData = { u: a, v: b, sz: 160 + h2(i, 9) * 240, sp: 4 + h2(i, 10) * 6 }; s.scale.set(s.userData.sz, s.userData.sz * 0.35, 1); g.add(s); this.cloudSprites.push(s); }
+    this.cloudSprites = []; for (let i = 0; i < (this.tier === 'low' ? 28 : 70); i++) { const s = new THREE.Sprite(mat.clone()); const a = h2(i, 7), b = h2(i, 8); s.userData = { u: a, v: b, sz: 160 + h2(i, 9) * 240, sp: 4 + h2(i, 10) * 6 }; s.scale.set(s.userData.sz, s.userData.sz * 0.35, 1); g.add(s); this.cloudSprites.push(s); }
     this.clouds = g; this.group.add(g);
   }
 
@@ -146,14 +148,14 @@ export class Summit {
     }
   }
   buildVeg(px, pz) {
-    this.ensureVeg(); const w = this.w, V = this.vegMeshes, R = 105, C = 6, M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Euler(), col = new THREE.Color(); const n = { shrub: 0, tuft: 0, flower: 0, rock: 0 };
+    this.ensureVeg(); const w = this.w, V = this.vegMeshes, R = this.tier === 'low' ? 62 : 105, C = 6, M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Euler(), col = new THREE.Color(); const n = { shrub: 0, tuft: 0, flower: 0, rock: 0 };
     const x0 = Math.floor((px - R) / C), x1 = Math.floor((px + R) / C), z0 = Math.floor((pz - R) / C), z1 = Math.floor((pz + R) / C);
     for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) {
       const x = (cx + h2(cx, cz, 1)) * C, z = (cz + h2(cx, cz, 2)) * C, d = Math.hypot(x - px, z - pz); if (d > R) continue;
       const t = w.tileAt(x, z); if (!t || !t.hf) continue; const h = w.heightAt(x, z); if (h < 130) continue;
       const hx = w.heightAt(x + 2, z) - w.heightAt(x - 2, z), hz = w.heightAt(x, z + 2) - w.heightAt(x, z - 2), slope = Math.hypot(hx, hz) / 4, asp = Math.atan2(-hx, -hz);   // downhill direction
       const road = w.surfaceOn && w.surface && !w.surface.vegetationOk(x, z, 1); if (road) continue;
-      if (this.trail && !plantAllowed(this.trail, x, z, slope)) { if (slope < 0.9 && this.trail.nearest(x, z).d > 2.4) void 0; else if (slope >= 0.9) { /* rock on cliffs below */ } else continue; }
+      if (this.trail && !plantAllowed(this.trail, x, z, 0, 4.2)) continue;   // nothing grows within 4 m of the tread (jitter below moves a plant by up to 1.5 m)
       const plateau = h > 940 && slope < 0.25, south = Math.cos(asp - Math.PI / 2) * 0.5 + 0.5;   // south- and east-facing ravines are wetter
       const fy = (1 - sm(0.5, 0.85, slope)) * sm(130, 260, h) * (plateau ? 0.55 : 1) * (0.55 + 0.45 * south), r = h2(cx, cz, 3);
       const place = (k, y, s, rot, c, sy = 1) => { const m = V[k]; if (n[k] >= m.instanceMatrix.count) return; e.set(0, rot, 0); q.setFromEuler(e); m.setMatrixAt(n[k], M.compose(p.set(x + (h2(cx, cz, 9) - 0.5) * 3, y, z + (h2(cx, cz, 10) - 0.5) * 3), q, sc.set(s, s * sy, s))); if (c !== undefined) m.setColorAt(n[k], col.setHex(c)); n[k]++; };
@@ -191,9 +193,10 @@ export class Summit {
   }
   nearMountain(x, z) { const b = this.bbox; return !!b && x > b.x0 - 1400 && x < b.x1 + 1400 && z > b.z0 - 1600 && z < b.z1 + 900 || this.w.groundAt(x, z) > 140; }
   ownsWay(id) { return this.active && this.data.source.osmWays.includes(id); }
-  climbAllowed(x, z) { if (!this.active || !this.scrambles.length) return false; const n = this.trail.nearest(x, z); return n.d < 4.5 && this.scrambles.some(c => n.s >= c.s0 - 3 && n.s <= c.s1 + 3); }
+  climbAllowed(x, z) { if (!this.active) return false; const n = this.trail.nearest(x, z); return n.d < 3.2; }   // the mapped path is always walkable; off it, steep rock blocks
+  inScramble(x, z) { if (!this.active || !this.scrambles.length) return false; const n = this.trail.nearest(x, z); return n.d < 4.5 && this.scrambles.some(c => n.s >= c.s0 - 3 && n.s <= c.s1 + 3); }
   /* what the walker reads: speed multiplier and whether running is allowed */
-  walkMul() { if (!this.active) return 1; let m = this.stamina.speedMul(); if (this.climbing) m *= 0.4; if (this.env && this.env.inCloud && this.env.state === 'tablecloth') m *= 0.92; if (this.stagger > 0) m *= 0.6; return m; }
+  walkMul() { if (!this.active) return 1; let m = this.stamina.speedMul(); if (this.climbing) m *= 0.6; if (this.env && this.env.inCloud && this.env.state === 'tablecloth') m *= 0.92; if (this.stagger > 0) m *= 0.6; return m; }
   canRun() { return !this.active || (this.stamina.canRun() && !this.climbing && !this.cable); }
   wind(dt, wk) {
     this.stagger = Math.max(0, this.stagger - dt); const e = this.env, exposed = wk.y > 900;
@@ -235,7 +238,7 @@ export class Summit {
   start() { if (!this.active) return { ok: false, msg: 'Table Mountain hike is only in Cape Town.' }; this.run.start(); this.result = null; this.cable = null; this.stamina = new Stamina(); this.mode = 'ascent'; this.toast('Timer running. Follow the marked route to the top of the gorge, then cross the table to Maclear\'s Beacon.', 5000); return { ok: true, msg: 'Ascent started' }; }
   /* walk-up start: crossing the trailhead begins the timer */
   autoStart(wk) { if (this.run.phase === 'idle' || this.run.phase === 'summit') { const t = this.trail.nearest(wk.x, wk.z); if (t.d < 25 && t.s < 40 && wk.vx * wk.vx + wk.vz * wk.vz > 0.5 && this.t - (this.lastAuto || -99) > 1) { this.lastAuto = this.t; if (this.run.phase === 'idle') this.start(); } } }
-  gotoStation(id) { const st = STATIONS.find(s => s.id === id); if (!st) return { ok: false, code: 'summit.station', msg: 'Unknown station. One of ' + STATIONS.map(s => s.id).join(', ') + ', beacon.', path: 'station' }; const wk = this.w.walker; let x, z; if (id === 'beacon') { x = this.data.summit.x; z = this.data.summit.z; } else { const q = this.trail.at(st.s === 'end' ? this.trail.length : st.s); x = q.x - Math.sin(q.yaw) * 0 + Math.cos(q.yaw) * 1.5; z = q.z - Math.sin(q.yaw) * 1.5; } wk.x = x; wk.z = z; wk.vx = wk.vz = 0; wk.y = this.w.groundAt(x, z); this.w.heightGen++; return { ok: true, msg: 'At ' + st.name }; }
+  gotoStation(id) { if (id === 'beacon') return this.gotoBeacon(); const st = STATIONS.find(s => s.id === id); if (!st) return { ok: false, code: 'summit.station', msg: 'Unknown station. One of ' + STATIONS.map(s => s.id).join(', ') + ', beacon.', path: 'station' }; const wk = this.w.walker; let x, z; if (id === 'beacon') { x = this.data.summit.x; z = this.data.summit.z; } else { const q = this.trail.at(st.s === 'end' ? this.trail.length : st.s); x = q.x - Math.sin(q.yaw) * 0 + Math.cos(q.yaw) * 1.5; z = q.z - Math.sin(q.yaw) * 1.5; } wk.x = x; wk.z = z; wk.vx = wk.vz = 0; wk.y = this.w.groundAt(x, z); this.w.heightGen++; return { ok: true, msg: 'At ' + st.name }; }
   gotoBeacon() { const d = this.data.summit, wk = this.w.walker; wk.x = d.x - 3; wk.z = d.z + 3; wk.vx = wk.vz = 0; wk.y = this.w.groundAt(wk.x, wk.z); return { ok: true, msg: "At Maclear's Beacon" }; }
   /* cableway: ride between the two stations. Disqualifies the foot medal. */
   nearCable() { const wk = this.w.walker, c = this.cab; if (!c || !c.live) return null; for (const [i, p] of c.pts.entries()) if (Math.hypot(wk.x - p.x, wk.z - p.z) < 14) return i; return null; }
@@ -287,13 +290,14 @@ export class Summit {
 .summit-hud .cmp{display:flex;justify-content:space-between;margin-top:6px;opacity:.9}.summit-hud .btns{display:flex;gap:6px;margin-top:6px;pointer-events:auto;flex-wrap:wrap}
 .summit-hud button{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.12);color:#fff;font:600 13px system-ui;cursor:pointer}.summit-hud button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .summit-hud .toast{margin-top:6px;padding:8px 12px;border-radius:12px;background:rgba(20,24,28,.7);opacity:0;transition:opacity .25s;pointer-events:none}.summit-hud .toast[data-on="1"]{opacity:1}
-.summit-hud .flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.summit-hud .cr{margin-top:6px;font-size:10px;opacity:.7}.summit-hud .flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 @media (max-width:640px){.summit-hud{top:60px}.summit-hud .hint{display:none}}
 </style><div class="sp"><div class="r1"><span><b id="smt-title">Platteklip Gorge</b> · <span id="smt-wx"></span></span><span class="big" id="smt-time">0:00</span></div>
 <div class="trk"><div class="fil" id="smt-fil"></div><div id="smt-ticks"></div><div class="me" id="smt-me"></div></div>
 <div class="r1"><span id="smt-obj"></span><span id="smt-elev"></span></div><div class="st" aria-label="Stamina"><i id="smt-st"></i></div>
 <div class="cmp"><span id="smt-cmp"></span><span id="smt-cnt"></span></div>
 <div class="btns"><button id="smt-start">Start timed ascent</button><button id="smt-photo" aria-label="Take a photo">Photo</button><button id="smt-cable">Cableway</button><button id="smt-tp">To trailhead</button></div></div>
+<div class="cr">Route: © OpenStreetMap contributors (ODbL) · elevation: AWS Terrain Tiles (SRTM) · rock detail, plants, treads and stations are generated or designed, not surveyed</div>
 <div class="toast" id="smt-toast" role="status" aria-live="polite"></div><div class="flash" id="smt-flash"></div>`;
     document.body.appendChild(el); this.hud = el; this.toastEl = el.querySelector('#smt-toast');
     const ticks = el.querySelector('#smt-ticks'); for (const st of STATIONS) { const t = document.createElement('div'); t.className = 'tick'; t.style.left = ((st.s === 'end' ? 1 : st.s / this.trail.length) * 100) + '%'; ticks.appendChild(t); }
@@ -336,7 +340,7 @@ export class Summit {
       case 'world.summit.cable': return this.startCable(c.up === false ? 1 : c.up === true ? 0 : undefined);
       case 'world.summit.weather': { if (!WEATHER[c.state]) return { ok: false, code: 'summit.weather', msg: 'state must be one of ' + Object.keys(WEATHER).join(', '), path: 'state' }; this.weather.force(c.state); this.weather.blend = 1; return { ok: true, msg: 'Weather: ' + c.state }; }
       case 'world.summit.reset': { this.progress = blankProgress(); this.saveProgress(); this.run = new Run(this.trail, STATIONS, this.progress); this.vp.forEach(v => { v.taken = false; }); return { ok: true, msg: 'Progress cleared' }; }
-      case 'world.summit.stamina': { this.stamina.v = clamp(+c.value, 0, 100); if (this.stamina.v > 25) this.stamina.exhausted = false; return { ok: true, stamina: this.stamina.v }; }
+      case 'world.summit.stamina': { this.stamina.v = clamp(+c.value, 0, 100); if (this.stamina.v > 25) this.stamina.exhausted = false; else if (this.stamina.v <= 0) this.stamina.exhausted = true; return { ok: true, stamina: this.stamina.v }; }
     }
     return { ok: false, code: 'summit.unknown', msg: 'Unknown summit command' };
   }
