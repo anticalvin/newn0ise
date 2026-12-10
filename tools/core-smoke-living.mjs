@@ -151,3 +151,17 @@ step(40);if(!rt.cull||!rt.cull.batch||rt.cull.batch.chunks.length<20)return 'bui
 const far=a.combat.actors.filter(x=>x.cityLod&&Math.hypot(x.pos.x-P.pos.x,x.pos.z-P.pos.z)>90);if(far.length&&far.some(x=>x.root.visible))return 'a person 90 m away is still being drawn';
 const t0=a.env.p.time;step(240);const dt=(a.env.p.time-t0+24)%24;if(!(dt>0.005))return 'the day clock did not move ('+t0+' -> '+a.env.p.time+')';
 n0.exec({cmd:'level.stop'});await wait(300);if(Math.abs(a.env.p.time-t0)>0.5&&a.env.p.time!==rt.time0)return 'time of day not restored on stop';return true}`);
+
+t('living: you start in your own flat; furniture can be moved and the bed passes the night','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);step(30);
+const I=a.lv.rt.interact,E=a.entities,fl=(id,rt)=>E.recs.get(id).prefab;const ids=[...E.recs.keys()],find=p=>ids.find(i=>E.recs.get(i).prefab===p);
+const sofa=find('home.sofa'),bed=find('home.bed');if(!sofa||!bed)return 'flat has no sofa/bed';
+const wp=id=>{const v=new n0.mods.THREE.Vector3();E.rt.get(id).object.getWorldPosition(v);return v};
+const s0=wp(sofa);if(Math.hypot(s0.x-P.pos.x,s0.z-P.pos.z)>8)return 'did not spawn in the flat (sofa '+Math.hypot(s0.x-P.pos.x,s0.z-P.pos.z).toFixed(1)+' m away)';
+// move the sofa
+P.pos.set(s0.x,P.pos.y,s0.z+1.4);a.phys.teleport(P);step(10);const r=I.useMove(P);if(!r.ok)return 'could not pick up sofa: '+r.msg;
+const cols0=E.colliders().length;step(30);P.yaw+=1.0;step(60);const r2=I.useMove(P);if(!r2.ok)return 'could not put sofa down: '+r2.msg;const s1=wp(sofa);if(Math.hypot(s1.x-s0.x,s1.z-s0.z)<0.5)return 'sofa did not move';
+if(E.colliders().length<cols0)return 'sofa collider lost';
+// sleep
+const b0=wp(bed);P.pos.set(b0.x,P.pos.y,b0.z+1.5);a.phys.teleport(P);step(10);const t0=a.env.p.time;const d=I.discover(P).find(x=>x.type==='sleep');if(!d||!d.available)return 'bed offers no sleep';I.perform(P,bed,'sleep');step(60*5);await wait(200);
+const dt=(a.env.p.time-t0+24)%24;if(dt<1)return 'sleeping did not advance time ('+t0+' -> '+a.env.p.time+')';return true}`);

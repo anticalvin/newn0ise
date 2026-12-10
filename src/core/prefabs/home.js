@@ -20,7 +20,7 @@ export function registerHome(E, { toWorld }) {
   E.register('home.bed', {
     label: 'Bed', category: cat, components: ['model', 'collider', 'interaction'],
     schema: [field('color', 'color', { default: '#cfd6dd', label: 'Linen' }), field('wake', 'number', { min: 4, max: 11, step: 0.5, default: 7, label: 'Wake at (hour)' })],
-    affordances: r => [{ type: 'sleep', anchor: [0, 0.6, 0], reach: 2.0, wake: r.parameters.wake, label: 'Sleep until morning' }],
+    affordances: r => [{ type: 'sleep', anchor: [0, 0.6, 0], reach: 2.0, wake: r.parameters.wake, label: 'Sleep until morning' }, { type: 'move', anchor: [0, 0.3, 0], reach: 2.2, out: 2.3 }],
     build(r) {
       const g = new THREE.Group(), frame = mat('#3a2f27', 0.7), lin = mat(r.parameters.color, 0.95), duv = mat('#5b6b7a', 0.95), pil = mat('#eef0f2', 0.95);
       box(1.7, 0.28, 2.15, frame, 0, 0.2, 0, g); box(1.62, 0.2, 2.05, lin, 0, 0.44, 0, g); box(1.64, 0.1, 1.35, duv, 0, 0.58, 0.32, g); box(1.8, 1.0, 0.1, frame, 0, 0.62, -1.1, g);
@@ -60,7 +60,7 @@ export function registerHome(E, { toWorld }) {
   E.register('home.sofa', {
     label: 'Sofa', category: cat, components: ['model', 'collider', 'interaction'],
     schema: [field('color', 'color', { default: '#4f5f70', label: 'Fabric' })],
-    affordances: () => [{ type: 'sit', anchor: [0, 0.45, 0.05], reach: 1.8, facing: 0, exit: [0, 0, 1.0] }],
+    affordances: () => [{ type: 'sit', anchor: [0, 0.45, 0.05], reach: 1.8, facing: 0, exit: [0, 0, 1.0] }, { type: 'move', anchor: [0, 0.3, 0], reach: 2.2 }],
     build(r) {
       const g = new THREE.Group(), f = mat(r.parameters.color, 0.95), legs = mat('#1c1c1e', 0.5);
       box(2.0, 0.28, 0.9, f, 0, 0.32, 0, g); box(2.0, 0.55, 0.22, f, 0, 0.62, -0.38, g); for (const sx of [-1, 1]) box(0.2, 0.5, 0.9, f, sx * 1.0, 0.45, 0, g); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.05, 0.12, 0.05, legs, sx * 0.9, 0.06, sz * 0.38, g);
