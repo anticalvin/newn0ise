@@ -27,7 +27,8 @@ export class Input {
       if (e.repeat) { if (k === ' ' || k === 'tab') e.preventDefault(); return; }
       app.fx && app.fx.unlock();
       const play = app.session.owner() === 'play';   // one owner at a time: the top of the session's input stack
-      if (play && e.key === 'Escape' && app.mode === 'explore' && app.level) { e.preventDefault(); app.setMode('edit'); return; }
+      if (app.gamemode && app.gamemode.wheelOn && e.key === 'Escape') { e.preventDefault(); app.gamemode.closeWheel(false); return; }
+      if (play && e.key === 'Escape' && app.mode === 'explore' && app.level) { e.preventDefault(); if (app.gamemode && app.gamemode.on) app.gamemode.pause(!app.gamemode.paused); else app.setMode('edit'); return; }   // full screen play: Esc is the pause menu, not the editor
       if (play && app.guns && !app.geo.active && !e.repeat && app.mode === 'explore' && (k === 'x' || k === 'r' || k === '1' || k === '2' || k === '3' || k === '4' || k === '5' || k === '6')) { const G = app.guns; if (k === 'x') G.equip(null); else if (k === 'r') G.reload(); else G.equip(['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater'][+k - 1]); return; }
       if (play && e.key === 'Tab') { e.preventDefault(); app.combat.toggleLock(); return; }
       this.keys.add(k);
@@ -38,6 +39,7 @@ export class Input {
       else if (k === 'e') app.toggleMode();
       else if (k === 'b') app.boulderAtCursor();
       else if (k === 'g' && app.mode === 'explore') { app.drop(); }
+      else if (k === 't') { const I = app.lv && app.lv.rt && app.lv.rt.interact; if (I && app.mode === 'explore') { const r = I.useMove(app.player); if (r && r.msg && !r.ok) app.ui.toast(r.msg); } }
       else if (k === 'f') { if (app.mode === 'edit' && app.editor && app.editor.focus) app.editor.focus(); else app.interact(); }
       else if (k === 'home' && app.mode === 'edit') app.resetCam();
       else if (k === '/') { e.preventDefault(); app.ui.toggleConsole(true); }

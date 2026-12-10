@@ -20,7 +20,7 @@ export function registerHome(E, { toWorld }) {
   E.register('home.bed', {
     label: 'Bed', category: cat, components: ['model', 'collider', 'interaction'],
     schema: [field('color', 'color', { default: '#cfd6dd', label: 'Linen' }), field('wake', 'number', { min: 4, max: 11, step: 0.5, default: 7, label: 'Wake at (hour)' })],
-    affordances: r => [{ type: 'sleep', anchor: [0, 0.6, 0], reach: 2.0, wake: r.parameters.wake, label: 'Sleep until morning' }],
+    affordances: r => [{ type: 'sleep', anchor: [0, 0.6, 0], reach: 2.0, wake: r.parameters.wake, label: 'Sleep until morning' }, { type: 'move', anchor: [0, 0.3, 0], reach: 2.2, out: 2.3 }],
     build(r) {
       const g = new THREE.Group(), frame = mat('#3a2f27', 0.7), lin = mat(r.parameters.color, 0.95), duv = mat('#5b6b7a', 0.95), pil = mat('#eef0f2', 0.95);
       box(1.7, 0.28, 2.15, frame, 0, 0.2, 0, g); box(1.62, 0.2, 2.05, lin, 0, 0.44, 0, g); box(1.64, 0.1, 1.35, duv, 0, 0.58, 0.32, g); box(1.8, 1.0, 0.1, frame, 0, 0.62, -1.1, g);
@@ -33,7 +33,7 @@ export function registerHome(E, { toWorld }) {
     label: 'Television', category: cat, components: ['model', 'collider', 'interaction'],
     schema: [field('color', 'color', { default: '#26292d', label: 'Unit' })],
     validateState: s => ({ on: !!s.on }), initState: () => ({ on: false }),
-    affordances: () => [{ type: 'toggle', anchor: [0, 1.0, 0.4], reach: 3.0, what: 'television' }],
+    affordances: () => [{ type: 'toggle', anchor: [0, 1.0, 0.4], reach: 7.0, what: 'television' }, { type: 'move', anchor: [0, 0.3, 0.2], reach: 2.0 }],
     build(r) {
       const g = new THREE.Group(), unit = mat(r.parameters.color, 0.6), bezel = mat('#0b0c0d', 0.4), scr = new THREE.MeshStandardMaterial({ color: 0x07090b, roughness: 0.2, metalness: 0.2, emissive: 0x6fa9ff, emissiveIntensity: 0 });
       box(1.8, 0.45, 0.45, unit, 0, 0.225, 0, g); box(1.5, 0.86, 0.05, bezel, 0, 1.0, -0.05, g); const screen = box(1.42, 0.78, 0.01, scr, 0, 1.0, -0.02, g); box(0.1, 0.16, 0.08, bezel, 0, 0.53, -0.05, g);
@@ -60,7 +60,7 @@ export function registerHome(E, { toWorld }) {
   E.register('home.sofa', {
     label: 'Sofa', category: cat, components: ['model', 'collider', 'interaction'],
     schema: [field('color', 'color', { default: '#4f5f70', label: 'Fabric' })],
-    affordances: () => [{ type: 'sit', anchor: [0, 0.45, 0.05], reach: 1.8, facing: 0, exit: [0, 0, 1.0] }],
+    affordances: () => [{ type: 'sit', anchor: [0, 0.45, 0.05], reach: 1.8, facing: 0, exit: [0, 0, 1.0] }, { type: 'move', anchor: [0, 0.3, 0], reach: 2.2 }],
     build(r) {
       const g = new THREE.Group(), f = mat(r.parameters.color, 0.95), legs = mat('#1c1c1e', 0.5);
       box(2.0, 0.28, 0.9, f, 0, 0.32, 0, g); box(2.0, 0.55, 0.22, f, 0, 0.62, -0.38, g); for (const sx of [-1, 1]) box(0.2, 0.5, 0.9, f, sx * 1.0, 0.45, 0, g); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.05, 0.12, 0.05, legs, sx * 0.9, 0.06, sz * 0.38, g);
@@ -124,5 +124,14 @@ export function registerHome(E, { toWorld }) {
       return rt;
     },
   });
+  // ---- dressing: floor lamp, rug, coffee table, plant, bookshelf, framed print. Decorative pieces (collider only where you could trip on them); all can be moved with T
+  const deco = (id, label, build, cols, extra = {}) => E.register(id, { label, category: cat, components: ['model', 'collider', 'interaction'], schema: [field('color', 'color', { default: extra.color || '#8a6f4e', label: 'Colour' })], affordances: () => [{ type: 'move', anchor: [0, 0.4, 0], reach: 2.2 }],
+    build(r) { const g = new THREE.Group(); build(g, r.parameters.color); return { object: g, colliders: () => cols ? toWorld(g, cols) : [], dispose: free(g) }; } });
+  deco('home.lamp', 'Floor lamp', (g, c) => { const m = mat('#222427', 0.5, 0.4), sh = new THREE.MeshStandardMaterial({ color: 0xffe2b0, emissive: 0xffb866, emissiveIntensity: 1.5, roughness: 0.8 }); box(0.32, 0.04, 0.32, m, 0, 0.02, 0, g); box(0.04, 1.45, 0.04, m, 0, 0.75, 0, g); box(0.34, 0.3, 0.34, sh, 0, 1.6, 0, g); void c; }, [{ c: [0, 0.8, 0], h: [0.17, 0.8, 0.17] }]);
+  deco('home.rug', 'Rug', (g, c) => { const a = mat(c, 0.95), b = mat('#e8dfcf', 0.95); box(2.8, 0.025, 1.9, a, 0, 0.0125, 0, g); box(2.5, 0.03, 1.6, b, 0, 0.0135, 0, g); box(2.2, 0.035, 1.3, a, 0, 0.0145, 0, g); }, null, { color: '#3c4f66' });
+  deco('home.table', 'Coffee table', (g, c) => { const w = mat(c, 0.55), l = mat('#1c1c1e', 0.5); box(1.1, 0.05, 0.6, w, 0, 0.42, 0, g); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.05, 0.4, 0.05, l, sx * 0.5, 0.2, sz * 0.25, g); box(0.18, 0.1, 0.12, mat('#d8d2c4', 0.8), -0.25, 0.5, 0.05, g); const cup = mat('#e9e4da', 0.6); box(0.07, 0.08, 0.07, cup, 0.3, 0.49, -0.1, g); }, [{ c: [0, 0.22, 0], h: [0.56, 0.22, 0.31] }]);
+  deco('home.plant', 'Plant', (g) => { box(0.34, 0.34, 0.34, mat('#9a5b3c', 0.8), 0, 0.17, 0, g); const lf = mat('#3f7a4a', 0.8); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, m = box(0.14, 0.7 + (i % 3) * 0.12, 0.05, lf, Math.sin(a) * 0.16, 0.7, Math.cos(a) * 0.16, g); m.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35); } }, [{ c: [0, 0.4, 0], h: [0.2, 0.4, 0.2] }]);
+  deco('home.shelf', 'Bookshelf', (g, c) => { const w = mat(c, 0.7); box(1.2, 1.9, 0.34, w, 0, 0.95, 0, g); const cols = ['#a33b2f', '#2d5f8a', '#d0a43a', '#3f7a57', '#7b5aa0', '#e8e0d0']; for (let r = 0; r < 4; r++) { box(1.1, 0.03, 0.32, mat('#2a2018', 0.8), 0, 0.3 + r * 0.45, 0.01, g); for (let i = 0; i < 9; i++) box(0.07 + (i % 3) * 0.02, 0.28 + (i % 4) * 0.03, 0.22, mat(cols[(i + r) % 6], 0.8), -0.48 + i * 0.12, 0.46 + r * 0.45, 0.03, g); } }, [{ c: [0, 0.95, 0], h: [0.6, 0.95, 0.17] }], { color: '#5a4332' });
+  deco('home.print', 'Framed print', (g, c) => { box(0.9, 0.62, 0.04, mat('#17181a', 0.5), 0, 1.5, 0, g); box(0.78, 0.5, 0.045, mat(c, 0.9), 0, 1.5, 0.003, g); box(0.5, 0.18, 0.05, mat('#f0e6d2', 0.9), 0, 1.45, 0.006, g); }, null, { color: '#c0623b' });
 }
-export const HOME_ITEMS = [['home.bed', 'Bed', 'Home', {}], ['home.tv', 'Television', 'Home', {}], ['home.wardrobe', 'Wardrobe', 'Home', {}], ['home.sofa', 'Sofa', 'Home', {}], ['home.console', 'Games console', 'Home', {}], ['home.shutter', 'Garage shutter', 'Home', {}], ['home.lift', 'Lift (two stops)', 'Home', {}]];
+export const HOME_ITEMS = [['home.bed', 'Bed', 'Home', {}], ['home.tv', 'Television', 'Home', {}], ['home.wardrobe', 'Wardrobe', 'Home', {}], ['home.sofa', 'Sofa', 'Home', {}], ['home.console', 'Games console', 'Home', {}], ['home.lamp', 'Floor lamp', 'Home', {}], ['home.rug', 'Rug', 'Home', {}], ['home.table', 'Coffee table', 'Home', {}], ['home.plant', 'Plant', 'Home', {}], ['home.shelf', 'Bookshelf', 'Home', {}], ['home.print', 'Framed print', 'Home', {}], ['home.shutter', 'Garage shutter', 'Home', {}], ['home.lift', 'Lift (two stops)', 'Home', {}]];

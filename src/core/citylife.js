@@ -5,10 +5,28 @@ const RND = stream('core/citylife');
 // `actor.social` (combat skips fighting while `hostile` is false and calls update(dt, player) every frame), so no second AI loop exists.
 const R = (a, b) => a + RND() * (b - a);
 
+// People in a city are not all alike: some commute, some jog, some stand about, some hurry. `kind` shapes the routine; `look` seeds clothes, skin, hair and build.
+const JACKETS = [0x2b3445, 0x7a2e2e, 0xd9d2c6, 0x3f5d4a, 0xc9a24a, 0x5b4a7a, 0x1f1f23, 0xe08a3c, 0x7f9bb3, 0xb85a7a, 0x4a4036, 0xf0e8d8], PANTS = [0x1c1e22, 0x2b3445, 0x4a4036, 0x6b7a8f, 0x232b22, 0x8a8478], SKINS = [0xf1c9a5, 0xd9a47c, 0xb5805f, 0x8a5a3c, 0x6b4430, 0x4a2f20], HAIRS = [0x14110f, 0x3a2a1c, 0x6b4a2a, 0xb8923a, 0x8a8a8a, 0x5a1f1a];
+export function styleCivilian(actor, look, kind) {
+  const m = actor.character && actor.character.mats; if (!m) return; const r = n => { look = (look * 1103515245 + 12345) >>> 0; return (look >>> 8) % n; };
+  const work = kind === 'worker', sport = kind === 'jogger';
+  m[0].color.setHex(work ? 0xe8a21a : sport ? [0xe84a3a, 0x2f7ad9, 0x38b36a, 0xf2f2f2][r(4)] : JACKETS[r(JACKETS.length)]);
+  m[1].color.setHex(sport ? 0x14161a : PANTS[r(PANTS.length)]); m[2].color.setHex(SKINS[r(SKINS.length)]); m[3].color.setHex(HAIRS[r(HAIRS.length)]);
+  const s = kind === 'kid' ? 0.72 : 0.92 + r(14) / 100; actor.root.scale.setScalar(s); actor.scaleVis = s;
+}
+// people who work in a building stand at their counter, turn to face you when you come in, and answer when you speak to them (G)
+const STAFF = {
+  shop: ['Hi there. Let me know if you need anything.', 'Everything on the shelves is priced. Pay at the till.', 'We close when it gets quiet.'],
+  restaurant: ['Welcome in. Sit anywhere you like.', 'Today the snapper is good. The coffee is better.', 'Kitchen is open late tonight.'],
+  cafe: ['Morning. What can I get started for you?', 'Flat white is the usual. Sit by the window.', 'We have fresh pastries until they run out.'],
+  salon: ['Welcome. Do you have an appointment?', 'Take a seat on the sofa, we will be with you shortly.', 'A trim, a cut or a full change?'],
+  office: ['Reception. Who are you here to see?', 'Third floor is empty at the moment, to be honest.', 'Please sign in at the desk.'],
+};
 export class Civilian {
-  constructor(app, actor, walk, opt = {}) { this.a = app; this.actor = actor; this.walk = walk; this.goal = null; this.need = {}; this.idleT = R(0, 3); this.fleeT = 0; this.anger = 0; this.hp0 = actor.hp; this.mood = 'calm'; this.role = opt.role || 'civilian'; this.runner = RND() < 0.15; }
+  constructor(app, actor, walk, opt = {}) { this.a = app; this.actor = actor; this.walk = walk; this.goal = null; this.need = {}; this.idleT = R(0, 3); this.fleeT = 0; this.anger = 0; this.hp0 = actor.hp; this.mood = 'calm'; this.role = opt.role || 'civilian'; this.place = opt.place; this.kind = opt.kind || 'walker'; this.runner = this.kind === 'jogger'; this.idleMul = this.kind === 'loiterer' ? 6 : this.kind === 'jogger' ? 0.2 : 1; this.pace = this.kind === 'hurried' ? 0.62 : this.kind === 'loiterer' ? 0.3 : 0.4; this.runner = RND() < 0.15; }
   get hostile() { return this.mood === 'hostile'; }
   addressed(kind) {
+    if (this.kind === 'staff') { if (kind === 'insult') { this.anger += .3; return 'Please. Not in here.'; } const L = STAFF[this.place] || STAFF.shop; this.said = ((this.said ?? -1) + 1) % L.length; return L[this.said]; }
     if (kind === 'insult') { this.anger += .5; return 'Keep moving.'; }
     return this.mood === 'calm' ? 'Hey. Good to see you.' : 'Give me some space.';
   }
@@ -29,11 +47,12 @@ export class Civilian {
     if (this.hostile) return;
     if (this.fleeT > 0 && P) { this.fleeT -= dt; const point = this.threat || P.pos; const dx = a.pos.x - point.x, dz = a.pos.z - point.z, d = Math.hypot(dx, dz) || 1; it.mx = dx / d; it.mz = dz / d; it.run = true; return; }
     this.threat = null;
+    if (this.kind === 'staff') { it.mx = it.mz = 0; if (P && P.alive) { const px = P.pos.x - a.pos.x, pz = P.pos.z - a.pos.z; if (px * px + pz * pz < 49) { const want = Math.atan2(px, pz); let dy = want - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw += dy * Math.min(1, dt * 5); } } return; }
     // routine: walk to a sidewalk point, linger, pick another
-    if (!this.goal) { if ((this.idleT -= dt) > 0) { it.mx = it.mz = 0; return; } this.goal = this.walk[(RND() * this.walk.length) | 0]; this.jog = this.runner && RND() < 0.6; }
+    if (!this.goal) { if ((this.idleT -= dt) > 0) { it.mx = it.mz = 0; return; } this.goal = this.walk[(RND() * this.walk.length) | 0]; this.jog = this.runner; }
     const dx = this.goal[0] - a.pos.x, dz = this.goal[1] - a.pos.z, d = Math.hypot(dx, dz);
-    if (d < 1.5) { this.goal = null; this.idleT = R(1.5, 7); it.mx = it.mz = 0; return; }
-    const m = this.jog ? 0.8 : 0.4; it.mx = dx / d * m; it.mz = dz / d * m; it.run = !!this.jog; it.analog = true;
+    if (d < 1.5) { this.goal = null; this.idleT = R(1.5, 7) * this.idleMul; it.mx = it.mz = 0; return; }
+    const m = this.jog ? 0.8 : this.pace; it.mx = dx / d * m; it.mz = dz / d * m; it.run = !!this.jog; it.analog = true;
   }
 }
 

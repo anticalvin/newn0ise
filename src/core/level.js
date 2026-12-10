@@ -1,5 +1,5 @@
 import { MovingPlatform } from './platform.js';
-import { Civilian } from './citylife.js';
+import { Civilian, styleCivilian } from './citylife.js';
 // Level creator runtime for Core: the empty "Blank" arena, the Play runtime that turns entity records into live physics, fighters, pickups and cars (and takes
 // it all away again on Stop, leaving the records untouched), and .n0level.json import/export. Entities stay the single source of truth.
 import * as THREE from 'three';
@@ -59,8 +59,9 @@ export class Runtime {
       const rec = E.recs.get(e.fromEntity);
       const role = rec.tags.find(tag => tag === 'civilian' || tag === 'police' || tag === 'homeless');
       const patrol = Array.isArray(rec.state.patrol) ? rec.state.patrol.filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) : [];
+      if (role === 'civilian' && Number.isFinite(rec.state.look)) styleCivilian(e, rec.state.look, rec.state.kind);
       if (role && patrol.length) e.cityLod = { actor: e, phase: this.actors.indexOf(e) };
-      e.social = role && patrol.length ? new Civilian(app, e, patrol, { role }) : new Social(app, e, this.interact, this.barks);
+      e.social = role && patrol.length ? new Civilian(app, e, patrol, { role, kind: rec.state.kind, place: rec.state.place }) : new Social(app, e, this.interact, this.barks);
     }   // fighters get needs, manners and moods (npc.js)
     this.rules = new RuleWorld(app, this.interact); this.race = new RaceWorld(app); this.comp = new ComponentWorld(app);
     this.fps = null; { const plan = app.lv && app.lv.plan; if (plan && plan.mode === 'fps') { app.shooter.loadout = (plan.loadout || []).slice(); app.shooter.enter({ loadout: app.shooter.loadout }).catch(e => console.warn('fps', e)); this.fps = createFpsBridge(app, this, plan); } }   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
@@ -74,6 +75,8 @@ export class Runtime {
   }
   step(dt) {
     this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.fps && this.fps.tick(); this.rules.tick(dt); this.comp.tick(dt); this.race.tick(dt); this.barks.update(dt); this.traffic && this.traffic.tick(dt); this.cull && this.cull.tick();
+    // day and night: while a level plays the clock runs (a full day in 8 real minutes); the authored time of day is put back on stop
+    if (A.env && !A.noCycle && A.session.owner() === 'play') { if (this.time0 === undefined) this.time0 = A.env.p.time; this.dayAcc = (this.dayAcc || 0) + dt; if (this.dayAcc >= 0.5) { A.env.set({ time: (A.env.p.time + this.dayAcc * 0.05) % 24 }); this.dayAcc = 0; } }
     for (const k of this.pick) {
       const s = k.o.userData.spin; if (s) { s.rotation.y += dt * 1.6; s.position.y = 0.7 + Math.sin(this.t * 2.2) * 0.08; }
       if (!k.on) { if (k.back && this.t > k.back) { k.on = true; k.o.visible = true; } continue; }
@@ -88,7 +91,7 @@ export class Runtime {
     for (const b of this.props) if (b.body && b.p.y < -40) { b.body.setTranslation({ x: 0, y: 5, z: 0 }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   }
   dispose() {
-    const A = this.a; A.player.clearFall(); this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); this.traffic && this.traffic.dispose(); this.traffic = null; this.cull && this.cull.dispose(); this.cull = null; A.grab.release(); A.seats.dispose(); A.driving = null; for (const p of this.platforms) p.dispose(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
+    const A = this.a; A.player.clearFall(); this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); if (this.time0 !== undefined && A.env) A.env.set({ time: this.time0 }); this.traffic && this.traffic.dispose(); this.traffic = null; this.cull && this.cull.dispose(); this.cull = null; A.grab.release(); A.seats.dispose(); A.driving = null; for (const p of this.platforms) p.dispose(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
     for (const e of this.actors) A.combat.remove(e); for (const o of this.hidden) o.visible = true;
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }

@@ -26,7 +26,7 @@ export class UI {
     <div class="top">
       <div class="brand"><b>n0ise</b><span id="bname">CORE</span></div>
       <div class="seg" id="mode"><button data-m="explore" class="on">Explore</button><button data-m="edit">Edit</button></div>
-      <div class="tr"><button class="ib" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="ib" id="bRedo" title="Redo" aria-label="Redo">↷</button><button class="ib" id="bSnap" title="Screenshot (P)" aria-label="Screenshot">◉</button><button class="ib" id="bCon" title="Console (/)" aria-label="Console">&gt;_</button><button class="ib" id="bHelp" title="Guide (?)" aria-label="Guide">?</button></div>
+      <div class="tr"><button class="ib" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="ib" id="bRedo" title="Redo" aria-label="Redo">↷</button><button class="ib" id="bSnap" title="Screenshot (P)" aria-label="Screenshot">◉</button><button class="ib" id="bCon" title="Console (/)" aria-label="Console">&gt;_</button><button class="ib" id="bGame" title="Play full screen, no editor" aria-label="Play full screen">⛶</button><button class="ib" id="bHelp" title="Guide (?)" aria-label="Guide">?</button></div>
     </div>
     <div class="chips" id="chips"><button data-k="brawler">+ Brawler</button><button data-k="heavy">+ Heavy</button><button data-k="dummy">+ Dummy</button><button data-k="clear">Clear</button><button data-k="fps">First person</button></div>
     <div class="hint" id="hint"></div>
@@ -243,6 +243,7 @@ export function mountWorkspace(n0) {
   brand.classList.add('ws-brand'); brand.insertAdjacentHTML('afterbegin', `<button id="ws-project" title="Project workspace" aria-label="Open project workspace">${ico('menu', 19)}</button>`);
   brand.insertAdjacentHTML('beforeend', '<span class="ws-brand-divider"></span><span class="ws-context">WORKSPACE</span>');
   const brandKids = [...brand.querySelectorAll('#ws-project,.ws-brand-divider,.ws-context')];
+  ui.el('bGame').onclick = () => a.gamemode.toggle();
   ui.el('ws-project').onclick = () => ui.showStart(a.core.hasSave());
   const modeText = [...mode.children].map(b => b.textContent); mode.querySelector('[data-m="explore"]').textContent = 'Play'; mode.querySelector('[data-m="edit"]').textContent = 'Edit';
   mode.setAttribute('aria-label', 'Runtime mode');

@@ -141,3 +141,64 @@ const pe=(ty,b,btn,x=400)=>c.dispatchEvent(new PointerEvent(ty,{pointerId:1,poin
 for(const id of ['pistol','rifle','shotgun','revolver','smg','repeater']){G.equip(null);G.equip(id);G.cd=0;G.reloadT=0;step(30);const m0=G.inv[id].mag;pe('pointerdown',1,0);for(let i=0;i<20&&G.inv[id].mag===m0;i++){await wait(150);step(6)}pe('pointerup',0,0);if(G.inv[id].mag>=m0)return id+' did not fire on click'}
 G.equip(null);const ev=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});document.body.dispatchEvent(ev);if(!ev.defaultPrevented)return 'right-click would open the browser menu';
 const y0=a.rig.tYaw;pe('pointerdown',2,2);for(let i=1;i<=10;i++)pe('pointermove',2,-1,400+i*15);pe('pointerup',0,2,550);if(Math.abs(a.rig.tYaw-y0)<0.2)return 'right-drag did not orbit';return true}`);
+
+t('living: city has a varied population, merged streaming batches, hidden far people and a running day clock','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);const rt=a.lv.rt;
+const kinds=new Set(a.combat.actors.map(x=>x.social&&x.social.kind).filter(Boolean));if(kinds.size<5)return 'only '+kinds.size+' kinds of civilian: '+[...kinds];
+const civ=a.combat.actors.filter(x=>x.social&&x.social.role==='civilian').length;if(civ<40)return 'only '+civ+' civilians';
+const looks=new Set(a.combat.actors.filter(x=>x.social&&x.social.role==='civilian').map(x=>x.character.mats[0].color.getHex()+'/'+x.character.mats[2].color.getHex()));if(looks.size<12)return 'only '+looks.size+' distinct outfits';
+step(40);if(!rt.cull||!rt.cull.batch||rt.cull.batch.chunks.length<20)return 'buildings were not batched';
+const far=a.combat.actors.filter(x=>x.cityLod&&Math.hypot(x.pos.x-P.pos.x,x.pos.z-P.pos.z)>90);if(far.length&&far.some(x=>x.root.visible))return 'a person 90 m away is still being drawn';
+const t0=a.env.p.time;step(240);const dt=(a.env.p.time-t0+24)%24;if(!(dt>0.005))return 'the day clock did not move ('+t0+' -> '+a.env.p.time+')';
+n0.exec({cmd:'level.stop'});await wait(300);if(Math.abs(a.env.p.time-t0)>0.5&&a.env.p.time!==rt.time0)return 'time of day not restored on stop';return true}`);
+
+t('living: you start in your own flat; furniture can be moved and the bed passes the night','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);step(30);
+const I=a.lv.rt.interact,E=a.entities,fl=(id,rt)=>E.recs.get(id).prefab;const ids=[...E.recs.keys()],find=p=>ids.find(i=>E.recs.get(i).prefab===p);
+const sofa=find('home.sofa'),bed=find('home.bed');if(!sofa||!bed)return 'flat has no sofa/bed';
+const wp=id=>{const v=new n0.mods.THREE.Vector3();E.rt.get(id).object.getWorldPosition(v);return v};
+const s0=wp(sofa);if(Math.hypot(s0.x-P.pos.x,s0.z-P.pos.z)>8)return 'did not spawn in the flat (sofa '+Math.hypot(s0.x-P.pos.x,s0.z-P.pos.z).toFixed(1)+' m away)';
+// move the sofa
+{const pp=E.rt.get(sofa).object.localToWorld(new n0.mods.THREE.Vector3(0,0,1.5));P.pos.set(pp.x,P.pos.y,pp.z);P.yaw=Math.atan2(s0.x-pp.x,s0.z-pp.z);}a.phys.teleport(P);step(10);const r=I.useMove(P);if(!r.ok)return 'could not pick up sofa: '+r.msg;
+const mvId=I.state(P).carrying.id,m0=wp(mvId),cols0=E.colliders().length;step(30);P.pos.x+=2.5;P.pos.z+=2.5;a.phys.teleport(P);step(90);const r2=I.useMove(P);if(!r2.ok)return 'could not put sofa down: '+r2.msg;const s1=wp(mvId);if(Math.hypot(s1.x-m0.x,s1.z-m0.z)<0.5)return 'furniture did not move: s0 '+[s0.x,s0.z].map(n=>n.toFixed(1))+' s1 '+[s1.x,s1.z].map(n=>n.toFixed(1))+' player '+[P.pos.x,P.pos.z].map(n=>n.toFixed(1))+' carrying '+JSON.stringify(!!I.state(P).carrying)+' held '+E.rt.get(sofa).held;
+if(E.colliders().length<cols0)return 'sofa collider lost';
+// sleep
+const b0=wp(bed),pp=E.rt.get(bed).object.localToWorld(new n0.mods.THREE.Vector3(0,0,1.7));P.pos.set(pp.x,P.pos.y,pp.z);P.yaw=Math.atan2(b0.x-pp.x,b0.z-pp.z);a.phys.teleport(P);step(10);const t0=a.env.p.time;const d=I.discover(P).find(x=>x.type==='sleep');if(!d||!d.available)return 'bed offers no sleep';I.perform(P,bed,'sleep');step(60*5);await wait(200);
+const dt=(a.env.p.time-t0+24)%24;if(dt<1)return 'sleeping did not advance time ('+t0+' -> '+a.env.p.time+')';return true}`);
+
+t('living: shops, cafes and restaurants have staff who answer when spoken to','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);step(30);
+const st=a.combat.actors.filter(x=>x.social&&x.social.kind==='staff');if(st.length<2)return 'only '+st.length+' staff';
+const w=st[0];P.pos.set(w.pos.x,w.pos.y,w.pos.z+1.6);a.phys.teleport(P);P.yaw=Math.PI;step(20);const r=a.lv.speak('greet');if(!r.ok||!r.msg||/Good to see you/.test(r.msg))return 'staff did not answer in their own words: '+JSON.stringify(r);
+const m0=w.pos.clone();step(120);if(Math.hypot(w.pos.x-m0.x,w.pos.z-m0.z)>0.6)return 'staff wandered off their post';return true}`);
+
+t('living: walking on the road kicks up sand and sounds like sand; pavement stays hard','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);step(30);
+a.phys.buildHeightfield();step(20);const pl=a.cityPlan,R=pl.roads.find(r=>r.axis==='z'&&r.kind==='street'),sg=R.segs.reduce((b,s)=>s.b-s.a>b.b-b.a?s:b),mid=(sg.a+sg.b)/2;let puffs=0,sounds=[];const dp=a.fx.dustPuff.bind(a.fx),pf=a.fx.play.bind(a.fx);a.fx.dustPuff=(...r)=>{puffs++;return dp(...r)};a.fx.play=(k,...r)=>{sounds.push(k);return pf(k,...r)};
+const walk=(x,z)=>{P.pos.set(x,2,z);a.phys.teleport(P);step(40);sounds=[];puffs=0;for(let k=0;k<6;k++)P.footstep(k%2?1:-1,5.5)};   // the character's animation calls footstep() on every foot plant; that call is the unit under test
+walk(R.pos,mid);const road={puffs,sand:sounds.filter(k=>k==='stepSand').length,hard:sounds.filter(k=>k==='stepHard').length};
+if(!(road.puffs>0&&road.sand>0&&road.hard===0))return 'road: '+JSON.stringify(road);
+walk(R.pos+R.hw+1.6,mid);const side={hard:sounds.filter(k=>k==='stepHard').length,sand:sounds.filter(k=>k==='stepSand').length};if(!(side.hard>0&&side.sand===0))return 'pavement should stay hard: '+JSON.stringify(side);return true}`);
+
+t('living: full screen play hides the editor, Esc pauses with a free cursor and a clickable map, Q opens the weapon wheel','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'blank'});n0.exec({cmd:'level.play'});await wait(1200);a.ui.startOpen=false;a.session.modal(false);step(30);
+const GM=a.gamemode;GM.enter();if(document.body.dataset.game!=='1')return 'game mode did not start';
+const top=document.querySelector('#ui .top');if(top&&getComputedStyle(top).display!=='none')return 'editor top bar still visible';
+const key=(k,t='keydown')=>window.dispatchEvent(new KeyboardEvent(t,{key:k,bubbles:true,cancelable:true}));
+if(!(a.guns&&Object.keys(a.guns.inv).length>=2))return 'blank level carries no guns';
+key('q');if(!GM.wheelOn)return 'wheel did not open on Q';const n=document.querySelectorAll('.gm-slot').length;if(n!==7)return 'wheel has '+n+' slots';
+window.dispatchEvent(new PointerEvent('pointermove',{clientX:innerWidth/2+Math.sin(Math.PI*2/7*3)*150,clientY:innerHeight/2-Math.cos(Math.PI*2/7*3)*150,bubbles:true}));const want=GM.S[GM.sel];if(!want||!want.id)return 'pointing at a slot selected nothing';key('q','keyup');
+if(a.guns.cur!==want.id)return 'released on '+want.name+' but holding '+a.guns.cur;
+const h0=a.hold;a.hold=false;key('Escape');if(!GM.paused||a.mode!=='explore')return 'Esc did not pause (paused '+GM.paused+', mode '+a.mode+')';if(!a.hold)return 'game kept running while paused';
+const cv=GM.cv,r=cv.getBoundingClientRect();cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+r.width*0.6,clientY:r.top+r.height*0.4,bubbles:true}));if(!a.waypoint||!GM.beam)return 'clicking the map set no waypoint';
+GM.pause(false);if(a.hold)return 'resume left the game held';a.hold=h0;GM.exit();if(document.body.dataset.game)return 'exit left game mode on';return true}`);
+
+t('living: the flat is furnished; sit on the sofa and turn the television on from it','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);step(30);
+const I=a.lv.rt.interact,E=a.entities,ids=[...E.recs.keys()],find=p=>ids.find(i=>E.recs.get(i).prefab===p);
+for(const p of ['home.sofa','home.bed','home.tv','home.rug','home.table','home.lamp','home.plant','home.shelf','home.print','home.wardrobe'])if(!find(p))return 'flat is missing '+p;
+const sofa=find('home.sofa'),tv=find('home.tv');const v=new n0.mods.THREE.Vector3();E.rt.get(sofa).object.getWorldPosition(v);{const pp=E.rt.get(sofa).object.localToWorld(new n0.mods.THREE.Vector3(0,0,1.0));P.pos.set(pp.x,P.pos.y,pp.z);P.yaw=Math.atan2(v.x-pp.x,v.z-pp.z);}a.phys.teleport(P);step(10);
+const sit=I.discover(P).find(x=>x.type==='sit'&&x.entity===sofa&&x.available);if(!sit)return 'sofa offers no seat';const r=I.perform(P,sofa,'sit');if(!r.ok)return 'sit failed '+r.msg;step(10);
+const d=I.discover(P);if(!d.some(x=>x.type==='toggle'&&x.entity===tv))return 'no television option while seated: '+d.map(x=>x.type);
+const best=I.best(P);if(best.type!=='toggle')return 'F while seated should switch the TV on, not '+best.type;I.use(P);if(!I.entries.get(tv).st.on)return 'television did not turn on';
+if(I.best(P).type!=='stand')return 'after the TV is on, F should stand you up';return true}`);

@@ -55,6 +55,14 @@ export const TYPES = {
       e.obj.getWorldPosition(st.carrying.pos); const pb = e.rt.liveBody; /* held in the hands: sensors, so it cannot shove the player's own controller */ if (pb && pb.body) { pb.held = true; pb.body.setBodyType(w.a.phys.R.RigidBodyType.KinematicPositionBased, true); for (let i = 0; i < pb.body.numColliders(); i++) pb.body.collider(i).setSensor(true); pb.v && pb.v.set(0, 0, 0); } w.emit('picked', { entity: e.id, actor: actor.id, mass: st.carrying.profile.mass }); return null;
     },
   },
+  move: {   // furniture: T picks the whole piece up, it follows in front of you (turn to turn it), T or F sets it down; its collider is released while you hold it and rebuilt where it lands
+    verb: () => 'Move',
+    can: ({ st, e }) => st.carrying ? 'Your hands are full.' : st.seat ? 'Stand up first.' : e.by ? 'Someone is using that.' : null,
+    run({ w, actor, st, e, aff }) {
+      st.carrying = { id: e.id, aff, furniture: true, profile: { mass: 0, hands: 2, upright: true, out: aff.out ?? 1.9, height: 1.12 }, pos: new THREE.Vector3() }; e.by = actor.id; e.rt.held = true; e.obj.getWorldPosition(st.carrying.pos); st.carrying.off = e.obj.rotation.y - actor.yaw;
+      actor.carryPose = 'carry2'; st.speed0 = actor.speedMul; actor.speedMul = st.speed0 * 0.7; w.a.refreshColliders(); w.emit('picked', { entity: e.id, actor: actor.id }); return null;
+    },
+  },
   consume: {
     verb: ({ aff }) => aff.verb || 'Drink',
     needsHeld: true,
@@ -92,7 +100,10 @@ export class InteractWorld {
   // `wide`: ignore reach, height and facing, so an NPC can plan (which free chair is nearest?) before it walks there
   discover(actor, wide = false) {
     const st = this.state(actor), out = [], [fx, fz] = fwd(actor.yaw);
-    if (st.seat) return [{ entity: st.seat.id, type: 'stand', verb: 'Stand', dist: 0, available: true, reason: null }];
+    if (st.seat) {   // seated: switch the television on from the sofa (F), then F again stands you up
+      const stand = { entity: st.seat.id, type: 'stand', verb: 'Stand', dist: 0, available: true, reason: null }, tv = [...this.entries.values()].find(e => e.affs.some(a => a.type === 'toggle' && a.what === 'television') && !e.st.on && Math.hypot(e.obj.position.x - actor.pos.x, e.obj.position.z - actor.pos.z) < 7);
+      return tv ? [{ entity: tv.id, type: 'toggle', verb: 'Turn on the television', dist: -1, available: true, reason: null, aff: tv.affs.find(a => a.type === 'toggle') }, stand] : [stand];
+    }
     const consider = (e, aff) => {
       const T = TYPES[aff.type]; if (!T) return;
       const held = st.carrying && st.carrying.id === e.id; if (T.needsHeld ? !held : held) return;
@@ -125,8 +136,10 @@ export class InteractWorld {
   // What the Use key does right now. Things in the world (a door, a seat, a pump) come first, then using what is in your hand (drink, eat), then putting it down.
   best(actor) {
     const all = this.discover(actor), ok = all.filter(x => x.available);
-    return ok.find(x => x.type !== 'place' && x.type !== 'consume') || ok.find(x => x.type === 'consume') || ok.find(x => x.type === 'place') || all.find(x => x.type !== 'place') || all[0] || null;
+    return ok.find(x => x.type !== 'place' && x.type !== 'consume' && x.type !== 'move') || ok.find(x => x.type === 'consume') || ok.find(x => x.type === 'place') || all.find(x => x.type !== 'place' && x.type !== 'move') || all[0] || null;
   }
+  // T: pick up (or put down) the piece of furniture in front of you
+  useMove(actor) { const st = this.state(actor); if (st.carrying) return st.carrying.furniture ? this.place(actor) : { ok: false, msg: 'Your hands are full.' }; const d = this.discover(actor).find(x => x.type === 'move' && x.available); return d ? this.perform(actor, d.entity, 'move') : { ok: false, msg: 'Nothing to move here.' }; }
   use(actor) { const d = this.best(actor); return d && d.available ? this.perform(actor, d.entity, d.type) : { ok: false, code: 'interact.none', msg: d && d.reason || 'Nothing to use here.' }; }
   drop(actor) { return this.place(actor); }
 
@@ -138,6 +151,7 @@ export class InteractWorld {
   }
   place(actor) {
     const st = this.state(actor), c = st.carrying; if (!c) return { ok: false, code: 'interact.none', msg: 'Not carrying anything.' };
+    if (c.furniture) { const e = this.entries.get(c.id), p = e.obj.position; this.setWorld(e, c.pos.x, actor.pos.y, c.pos.z, e.obj.rotation.y); e.rt.held = false; actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.a.refreshColliders(); this.refresh(); this.emit('placed', { entity: c.id, actor: actor.id, at: [+c.pos.x.toFixed(2), +actor.pos.y.toFixed(2), +c.pos.z.toFixed(2)] }); void p; return { ok: true, msg: 'Put down' }; }
     const e = this.entries.get(c.id), [fx, fz] = fwd(actor.yaw), x = actor.pos.x + fx * 0.75, z = actor.pos.z + fz * 0.75, y = this.surfaceY(x, z, actor.pos.y + 1.5, actor.pos.y, e.rt.liveBody && e.rt.liveBody.body);
     this.setWorld(e, x, y + (e.rt.liveBody ? e.rt.liveBody.r * 1.05 + 0.02 : 0), z, e.obj.rotation.y); this.dropBody(e, actor); actor.speedMul = st.speed0; actor.carryPose = null; st.carrying = null; e.by = null; this.refresh(); { const it = this.a.economy && this.a.economy.items.get(e.id); if (it) it.drop(); }
     this.emit('placed', { entity: c.id, actor: actor.id, at: [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)] }); return { ok: true, msg: 'Put down' };
@@ -177,7 +191,7 @@ export class InteractWorld {
       const side = P.hands === 1 ? -0.26 : 0, up = P.hands === 1 ? 1.0 : 1.12, out = P.out ?? (P.hands === 1 ? 0.28 : 0.5), rx = Math.cos(actor.yaw), rz = -Math.sin(actor.yaw);   // one hand: beside the hip; two hands: hugged at the chest
       const tx = actor.pos.x + fx * out + rx * side, ty = actor.pos.y + up - (P.height || 0.1), tz = actor.pos.z + fz * out + rz * side, k = 1 - Math.exp(-18 * dt);
       c.pos.x += (tx - c.pos.x) * k; c.pos.y += (ty - c.pos.y) * k; c.pos.z += (tz - c.pos.z) * k;
-      this.setWorld(e, c.pos.x, c.pos.y, c.pos.z, actor.yaw);   // the profile's `upright` flag is for tilt under physics (later); today every carried thing stays level
+      this.setWorld(e, c.pos.x, c.furniture ? actor.pos.y : c.pos.y, c.pos.z, c.furniture ? actor.yaw + c.off : actor.yaw);   // the profile's `upright` flag is for tilt under physics (later); today every carried thing stays level
     }
     if (this.flying && this.flying.size) for (const [id, f] of this.flying) {
       f.t += dt; f.v.y -= 20 * dt; const o = f.e.obj, p = o.position; V.copy(p).addScaledVector(f.v, dt); const floor = this.surfaceY(V.x, V.z, V.y + 1.2, this.a.terrain.hAt(V.x, V.z), null) + 0.04;
@@ -189,7 +203,7 @@ export class InteractWorld {
   }
   showHint(d) {
     if (!this.el) { const el = this.el = document.createElement('div'); el.className = 'ix-hint'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 16px;border-radius:999px;font:600 13px/1 system-ui,sans-serif;color:#f4efe6;background:rgba(18,18,20,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);pointer-events:none;transition:opacity .15s;opacity:0;z-index:30;white-space:nowrap'; document.body.appendChild(el); }
-    const txt = d ? (d.available ? `F  ${d.verb}${d.type === 'place' ? '' : ' · ' + d.entity.replace(/_\d+$/, '').replace(/^(interact|prop|pickup)[._]/, '').replace(/_/g, ' ')}` : d.reason) : ''; if (txt !== this.lastTxt) { this.el.textContent = txt; this.lastTxt = txt; } this.el.style.opacity = txt ? 1 : 0;
+    const mv = d && d.type !== 'place' && this.entries.get(d.entity) && this.entries.get(d.entity).affs.some(a => a.type === 'move'); const txt = d ? (d.available ? (mv ? 'T  Move · ' : '') + `F  ${d.verb}${d.type === 'place' ? '' : ' · ' + d.entity.replace(/_\d+$/, '').replace(/^(interact|prop|pickup)[._]/, '').replace(/_/g, ' ')}` : d.reason) : ''; if (txt !== this.lastTxt) { this.el.textContent = txt; this.lastTxt = txt; } this.el.style.opacity = txt ? 1 : 0;
   }
   // Stop: give everything back exactly as authored
   dispose() {

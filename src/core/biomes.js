@@ -35,7 +35,7 @@ export function createBiomes(app) {
   // towers in the core, houses at the edge, and one each of corner shop, park, petrol station, police station and car park.
   // An elevated highway runs along one side on real pillars. Civilians walk the sidewalks (citylife.js), police idle at the station.
   function city(o = {}) {
-    const plan = planCity({ size: o.size || 5, seed: o.seed || 7 }), T = app.terrain, walk = [], cops = [], n = plan.n; city.plan = app.cityPlan = plan;
+    const plan = planCity({ size: o.size || 5, seed: o.seed || 7 }), T = app.terrain, walk = [], cops = [], n = plan.n; city.plan = app.cityPlan = plan; city.apartment = null; city.flat = null;
     // 1. ground: level the whole developed area (nothing floats, nothing sinks), then classify every cell: pavement, kerb, asphalt, then each block's own ground
     T.levelRect(-plan.plateau, -plan.plateau, plan.plateau, plan.plateau, 1.6, 12);
     for (const op of surfaceOps(plan)) T.paintSurf(...op);
@@ -56,7 +56,8 @@ export function createBiomes(app) {
       const kind = wantKind || (must.length && rnd() < 0.6 ? must.shift() : roll(KW[zone])), K = KINDS[kind], core = zone === 'core', bs = Math.floor(rnd() * 99999);
       let h = K.commercial ? 6.6 + Math.floor(rnd() * (core ? 5 : 3)) * 3.3 : kind === 'home' ? 6.6 + Math.floor(rnd() * 2) * 3.3 : kind === 'warehouse' ? 5 + rnd() * 3 : kind === 'office' ? 14 + Math.floor(rnd() * (core ? 7 : 3)) * 3.3 : 9.9 + Math.floor(rnd() * (core ? 6 : 3)) * 3.3;
       if (hFix) h = hFix;
-      const fit = K.enterable && w >= 8.5 && d >= 11.5, want = fit && (!firstEnt[kind] || rnd() < (K.commercial ? 0.5 : 0.38));
+      const fit = K.enterable && w >= 8.5 && (d >= 11.5 || (kind === 'home' && !city.apartment && d >= 10.5)),   // the first home always gets to be yours, even on a slightly shallow lot
+         want = fit && (!firstEnt[kind] || rnd() < (K.commercial ? 0.5 : 0.38));
       if (want) { firstEnt[kind] = 1; h = Math.max(6.6, Math.round(h / 3.3) * 3.3); }
       const wall = wallFor(rnd, kind);
       const r = ent('district.building', x, z, yaw, { size: [w, h, d], wall, seed: bs, kind, enterable: !!want, sky: 0 });
@@ -65,7 +66,21 @@ export function createBiomes(app) {
         const co = Math.cos(yaw), si = Math.sin(yaw), wp = (lx, lz) => [x + lx * co + lz * si, z - lx * si + lz * co], rx1 = w / 2 - 0.45;
         const [tx, tz] = wp(rx1 - 0.35, d / 5), [cx2, cz2] = wp(rx1 - 0.55, d / 5 + 2.2);
         ent('home.tv', tx, tz, yaw - Math.PI / 2, {}, 0.03); ent('home.console', cx2, cz2, yaw - Math.PI / 2, {}, 0.03);
+        // a lived-in flat: a sofa facing the television, a bed against the back wall (sleep to pass the night), a wardrobe; sofa, bed and wardrobe can all be picked up and moved (T)
+        const [sx, sz] = wp(rx1 - 3.4, d / 5), [bx, bz] = wp(rx1 - 1.2, -(d / 2 - 1.8)), [wx, wz] = wp(rx1 - 3.9, -(d / 2 - 1.1));
+        for (const q of [ent('home.sofa', sx, sz, yaw + Math.PI / 2, { color: '#6b4f3a' }, 0.03), ent('home.bed', bx, bz, yaw, {}, 0.03), ent('home.wardrobe', wx, wz, yaw, {}, 0.03)]) if (!q.ok) console.warn('flat furniture', q.code, q.msg);
+        // dressing: rug under a coffee table in front of the sofa, a floor lamp and plant by the window wall, a bookshelf and a framed print on the back wall
+        const [ux, uz] = wp(rx1 - 2.2, d / 5), [tbx, tbz] = wp(rx1 - 2.1, d / 5), [lx, lz] = wp(rx1 - 0.4, d / 5 - 2.4), [px, pz] = wp(rx1 - 0.4, d / 5 + 3.4), [shx, shz] = wp(rx1 - 3.0, -(d / 2 - 0.5)), [prx, prz] = wp(rx1 - 0.05, d / 5);
+        ent('home.rug', ux, uz, yaw + Math.PI / 2, {}, 0.03); ent('home.table', tbx, tbz, yaw + Math.PI / 2, {}, 0.03); ent('home.lamp', lx, lz, yaw, {}, 0.03); ent('home.plant', px, pz, yaw, {}, 0.03); ent('home.shelf', shx, shz, yaw, {}, 0.03); ent('home.print', prx, prz, yaw - Math.PI / 2, {}, 0.03);
+        city.flat = { x: x, z: z, spawn: wp(rx1 - 4.6, d / 5 + 1.2), face: yaw + Math.PI / 2 };
         city.apartment = { x, z, yaw, w, d, h }; if (app.economy) app.economy.home.apartment = { x: +x.toFixed(1), z: +z.toFixed(1) };
+      }
+      if (r && r.ok && want && ['shop', 'restaurant', 'cafe', 'salon', 'office'].includes(kind)) {
+        // staff behind the counter: positions follow the room layout in districtgen/buildingkinds (stair on the west, room east of it)
+        const T0 = 0.3, x1e = w / 2 - T0 - 0.15, x0e = Math.max(-w / 2 + T0 + 3.15, 1), cx = (x0e + x1e) / 2, zb = -d / 2 + T0 + 0.15, zf = d / 2 - T0 - 0.15;
+        const [lx, lz] = kind === 'restaurant' ? [cx, zb + 1.95] : kind === 'cafe' ? [cx + 1, zb + 2.0] : kind === 'shop' ? [cx, zf - 3.3] : kind === 'salon' ? [cx - 1.2, zf - 2.8] : [cx, zf - 2.6];
+        const co = Math.cos(yaw), si = Math.sin(yaw), px = x + lx * co + lz * si, pz = z - lx * si + lz * co;
+        ent('actor.brawler', px, pz, yaw + Math.PI, {}, 0.13, { tags: ['world', 'civilian'], state: { patrol: [[px, pz]], kind: 'staff', place: kind, look: Math.floor(rnd() * 1e6) } });
       }
       if (r && r.ok) { stats.buildings++; stats.kinds[kind] = (stats.kinds[kind] || 0) + 1; if (want) { door(x, z, yaw, [w, h, d]); stats.enterable[kind] = (stats.enterable[kind] || 0) + 1; } else stats.closed++; }
       if (r && !r.ok) (stats.errors = stats.errors || []).push(r.msg || r.code);
@@ -139,9 +154,14 @@ export function createBiomes(app) {
     const hz = -plan.half - 14; if (Math.abs(hz) + 6 < 124) { ent('district.road', 0, hz, 0, { length: plan.half * 2 + 20, dashed: true }, 7); for (let x = -plan.half - 8; x <= plan.half + 8; x += 16) bld(x, hz, 0, 1.6, 7, 1.6, 'stucco2', 1); }
     // people: civilians on the sidewalks, police at the station, a few street toughs
     // people: civilians with a sidewalk route (tag + patrol state; Play turns them into Civilian brains), police at the station, a few street toughs
-    for (let i = 0; i < 6 + n * 3; i++) {
-      const w = walk[Math.floor(rnd() * walk.length)], nearby = walk.filter(q => Math.hypot(q[0] - w[0], q[1] - w[1]) <= 60);
-      ent('actor.brawler', w[0] + rnd() * 2, w[1] + rnd() * 2, rnd() * 6.28, {}, 0.13, { tags: ['world', 'civilian'], state: { patrol: nearby } });
+    // a living street: commuters, joggers on long routes, people standing about (often in pairs, talking), hurried office workers, road crews and the odd kid
+    const PKINDS = [['walker', 40], ['hurried', 14], ['jogger', 8], ['loiterer', 18], ['worker', 6], ['kid', 4], ['talker', 10]], KT = PKINDS.reduce((t, k) => t + k[1], 0), pickKind = () => { let r = rnd() * KT; for (const [k, w] of PKINDS) { if ((r -= w) < 0) return k; } return 'walker'; };
+    for (let i = 0; i < 16 + n * 11; i++) {
+      const w = walk[Math.floor(rnd() * walk.length)]; let kind = pickKind();
+      const nearby = walk.filter(q => Math.hypot(q[0] - w[0], q[1] - w[1]) <= (kind === 'jogger' ? 140 : kind === 'loiterer' || kind === 'talker' ? 8 : 60));
+      const mk = (kx, kk, px, pz) => ent('actor.brawler', px, pz, rnd() * 6.28, {}, 0.13, { tags: ['world', 'civilian'], state: { patrol: nearby.length ? nearby : [w], kind: kx, look: Math.floor(rnd() * 1e6) } });
+      if (kind === 'talker') { mk('loiterer', 0, w[0], w[1]); mk('loiterer', 0, w[0] + 1.1, w[1] + 0.4); continue; }
+      mk(kind, 0, w[0] + rnd() * 2, w[1] + rnd() * 2);
     }
     cops.forEach(([x, z]) => ent('actor.heavy', x, z, Math.PI, {}, 0, { tags: ['world', 'police'], state: { patrol: [[x, z], [x + 2, z + 1]] } }));
     const far = plan.blocks.filter(b => b.ring === Math.max(...plan.blocks.map(q => q.ring)))[0] || plan.blocks[0]; enemies([[far.cx + 6, far.cz + 6], [far.cx - 8, far.cz + 4]]);
@@ -171,11 +191,12 @@ export function createBiomes(app) {
     app.sandy = kind === 'desert';
     if (kind !== 'blank') app._birds = addBirds(app, THREE);
     core.hist = []; core.ptr = 0; app.spawn = [0, 0, Math.PI, kind === 'city' ? g(0, 0) + .12 : 0]; if (kind === 'island') app.spawn = app.defaultSpawn();
+    if (kind === 'city' && city.flat) { const f = city.flat; app.spawn = [f.spawn[0], f.spawn[1], f.face, g(f.x, f.z) + .45]; }   // you start in your own flat
     app.player.respawn(...app.spawn);
     if (kind === 'city') {
       app.cam.target.copy(app.player.pos);
       app.cam.target.y += 1.5 * app.player.scale;
-      app.rig.setView(app.spawn[2] + Math.PI, .19, 5.2);
+      app.rig.setView(app.spawn[2] + Math.PI, city.flat ? .22 : .19, city.flat ? 2.6 : 5.2);
     }
     app.rig.snap();
     ui.render(); ui.updHist(); ui.brand(); dock.sync();

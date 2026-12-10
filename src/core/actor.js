@@ -49,7 +49,10 @@ export class Actor {
     if (!hard && this.depth < 0.15 && this.pos.y < 2.4 && this.pos.y > a.water.level + 0.02) a.terrain.stamp(x, z, 0.16 * this.scale, 0.9);
     if (a.sandw && !hard) a.sandw.foot(x, z, this.ryaw ?? this.yaw ?? 0, this.scale || 1, sp);
     if (a.stepFx) a.stepFx(this, x, z, sp);
-    if (a.fx && (this.isPlayer || a.player && Math.hypot(this.pos.x - a.player.pos.x, this.pos.z - a.player.pos.z) < 30)) a.fx.play(hard ? 'stepHard' : a.ground.materialAt(this.pos.x, this.pos.z) === 'sand' ? 'stepSand' : 'step', (this.isPlayer ? 0.7 : 0.5) * Math.min(1.3, 0.5 + sp * 0.12), this.isPlayer ? null : this.pos);
+    // the street is gritty with blown sand: asphalt sounds like sand underfoot and kicks up a little grit with each step (paving, indoor floors and stairs stay hard)
+    const pl = a.cityPlan, edge = pl ? pl.lines[pl.lines.length - 1].pos + 5 : 0, road = hard && !!pl && this.pos.y - gy < 0.5 && Math.abs(x) < edge && Math.abs(z) < edge && pl.lines.some(L => Math.abs(x - L.pos) < L.hw - 0.1 || Math.abs(z - L.pos) < L.hw - 0.1);
+    if (road && a.fx && (this.isPlayer || a.player && Math.hypot(this.pos.x - a.player.pos.x, this.pos.z - a.player.pos.z) < 18)) { a.fx.play('stepSand', (this.isPlayer ? 0.8 : 0.5) * Math.min(1.3, 0.5 + sp * 0.12), this.isPlayer ? null : this.pos); if (sp > 1.2 && (this.isPlayer || a.player && Math.hypot(this.pos.x - a.player.pos.x, this.pos.z - a.player.pos.z) < 24)) a.fx.dustPuff(x, this.pos.y, z, sp > 4.2 ? 4 : 2, 0.3, [0.82, 0.72, 0.55], 0.6); }
+    else if (a.fx && (this.isPlayer || a.player && Math.hypot(this.pos.x - a.player.pos.x, this.pos.z - a.player.pos.z) < 30)) a.fx.play(hard ? 'stepHard' : a.ground.materialAt(this.pos.x, this.pos.z) === 'sand' ? 'stepSand' : 'step', (this.isPlayer ? 0.7 : 0.5) * Math.min(1.3, 0.5 + sp * 0.12), this.isPlayer ? null : this.pos);
     if (!hard && sp > 4.2 && this.depth < 0.2) a.fx.dustPuff(x, this.pos.y, z, 1, 0.35, [0.78, 0.66, 0.5], 0.8);
     if (this.depth > 0.2 && sp > 1) a.water.splash(x, z, 0.35 * this.scale);
   }
