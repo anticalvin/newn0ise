@@ -12,6 +12,11 @@ import { isDataComponent, describeComponents } from './components.js';
 import { weapons as WDEF, FIELDS as WFIELDS, BUILTIN as WBUILTIN } from './weapondef.js';
 import { putAutosave, getAutosave } from './projectstore.js';
 import { DIRECTION, DIRECTION_DOC, runDirection } from './direction.js';
+import { runDraft } from './directdraft.js';
+import { compile } from './sequence.js';
+import { capabilities } from './capabilities.js';
+// what Direction may ask the running app: entity transforms, whether an asset or entity exists, the entities a find can return, and the current route (so a sequence authored elsewhere warns)
+const directionCtx = a => ({ compile, player: a.player, entities: a.entities && { get: id => { try { return a.entities.get(id); } catch (e) { return null; } }, set: (id, o) => a.entities.set(id, o) }, route: a.sequence && a.sequence.route ? a.sequence.route() : (a.firstLight && a.firstLight.active ? 'first-light' : (a.lv && a.lv.rt ? 'core' : 'core')), resolveBind: id => { try { return id === 'player' || !!(a.entities && a.entities.recs && a.entities.recs.has(id)) || !!(a.assets && a.assets.has(id)) || !!(a.sequence && a.sequence.canBind && a.sequence.canBind(id)); } catch (e) { return false; } }, listEntities: () => { try { const st = a.sequence && a.sequence.stage(); return st && st.entities ? st.entities() : a.entities.list().map(e => ({ id: e.id, prefab: e.prefab, pos: e.position })); } catch (e) { return []; } }, initPoses: D => { try { const st = a.sequence && a.sequence.stage(); return st ? st.poses(Object.fromEntries(Object.entries(D.roles).map(([k, r]) => [k, r.bind]))) : {}; } catch (e) { return {}; } }, renderFrame: a.sequence && a.sequence.renderFrame ? (f, copy) => a.sequence.renderFrame(f, copy) : null });
 import { HANDLING, FIELDS as HFIELDS, PROFILES as HPROFILES } from './handling.js';
 
 export const FORMAT = 'n0ise.core.scene', VERSION = 4;
@@ -66,7 +71,7 @@ export const COMMANDS = {
   'project.open': '{id, scene?} → Promise: open a saved or seed project (at its start scene, or the named scene). Save writes back only the scene that was opened.',
   'project.delete': '{id} → Promise: delete a saved project.',
   'project.export': '{id} → Promise: download a saved project as .n0project (zip).',
-  'project.exportPlayer': '{name?} → Promise: download the current scene as one self-contained HTML game that runs offline with no editor.',
+  'project.exportPlayer': '{name?, route?} → Promise: download the current scene as one self-contained HTML game that runs offline with no editor.',
   'level.save': '{} → the level as a .n0level.json document (n0ise.level v2: the entity records).',
   'level.load': '{doc} → replace the entities with a .n0level.json document (v1 prototype files and v2). Fails with a list of what could not be placed.',
   'actor.spawn': `{kind?:"brawler"|"heavy"|"dummy", x, z, yaw?} → a melee fighter (max ${LIMITS.fighters}). Fighters use the same body, controller and attacks as the player.`,
@@ -132,6 +137,13 @@ export const COMMANDS = {
   'biome.build': '{biome:"city"|"island"|"desert"|"highlands"|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play. {size?:3|5 (city blocks per side), seed?:int}: a random seed is chosen unless given and returned; the same seed rebuilds the same world. Saved with the project.',
   'biome.reroll': '{} → rebuild the current world with a new random seed (returns it).',
   'spawn.quick': '{what:"brawler"|"heavy"|"dummy"|"coupe"|"compact"|"utility"|"pistol"|"rifle"|"shotgun"|"repeater"|"crate"|"barrel"|"boulder"|"health"|"ammo", dist?} → place it in front of the player; live at once while playing.',
+  'sequence.play': '{} → play the Direction sequence in the running world: camera, performers, doors and sound follow the shots, and control returns at direction.end. Needs Play (or First Light).',
+  'sequence.skip': '{} → skip to the end: the same outcome as playing it (doors, positions, ambience, where control returns), one-shot sounds dropped, no effect twice.',
+  'sequence.stop': '{} → stop where it is and give input back, without applying the rest.',
+  'sequence.state': '{} → is it playing, time, route, the last result (how it ended, what was dropped) and the world outcome it left.',
+  'capture.still': '{label?} → take a still from the running camera: a thumbnail plus a camera bookmark, saved to the sequence.',
+  'capture.take': '{action:"start"|"mark"|"stop"|"state", label?} → record the resolved game camera as a walk take. Mark adds a moment. Stop saves it as camera path only.',
+  'capabilities': '{route?} → what Scout and Direct support per route (core.blank, core.city, core.streamed, first-light): supported, experimental or unsupported, with the scenario step that proves it.',
   'phone.open': '{app?: messages|map|music|weather|wallet|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only.',
   'phone.close': '{} → put the phone away.',
   'phone.state': '{} → open?, current app, wallet, messages, vehicles owned, odometers, photo count.',
@@ -272,6 +284,13 @@ export class Core {
         case 'biome.build': return a.biomes.create(String(c.biome || ''), { size: c.size, seed: c.seed });
         case 'biome.reroll': return a.biomes.reroll();
         case 'spawn.quick': return a.biomes.spawn(String(c.what || ''), c.dist);
+        case 'sequence.play': return a.sequence.play();
+        case 'sequence.skip': return a.sequence.skip();
+        case 'sequence.stop': return a.sequence.stop();
+        case 'sequence.state': return a.sequence.state();
+        case 'capture.still': return a.capture.still(c.label);
+        case 'capture.take': { const C = a.capture; if (c.action === 'start') return C.start(); if (c.action === 'mark') return C.mark(c.label); if (c.action === 'stop') return C.stop(c.label); if (c.action === 'state' || !c.action) return { ok: true, msg: '', recording: C.recording, elapsed: Math.round(C.elapsed * 100) / 100, marks: C.marks, viewfinder: C.viewfinderOpen }; return { ok: false, code: 'capture.action', msg: 'action is start, mark, stop or state.', path: 'action' }; }
+        case 'capabilities': return capabilities(a, c.route);
         case 'phone.open': return a.phone.show(c.app);
         case 'phone.close': return a.phone.close();
         case 'phone.state': { const S = a.save; return { ok: true, open: a.phone.open, app: a.phone.app, wallet: S.get('wallet'), owned: S.get('vehicles.owned'), odometer: S.get('vehicles.odo'), messages: S.get('phone.messages'), photos: S.get('phone.photos') || 0, music: a.phone.music.on ? a.phone.music.name : null }; }
@@ -320,7 +339,8 @@ export class Core {
           const set = v => scope === 'project' ? HANDLING.setProject(id, field, v) : HANDLING.setObject(String(c.id), field, v);
           this.push({ label: 'mechanics.set ' + scope + ' ' + field, undo: () => set(old), redo: () => set(val) }); return { ok: true, msg: scope + ' ' + field + ' = ' + (val == null ? 'cleared' : val) };
         }
-        case 'direction.state': case 'direction.role': case 'direction.swap': case 'direction.anchor': case 'direction.shot': case 'direction.remove': case 'direction.key': case 'direction.take': case 'direction.frame': case 'direction.handoff': case 'direction.export': case 'direction.batch': return runDirection(this, c, DIRECTION, this.a);
+        case 'direction.state': case 'direction.role': case 'direction.swap': case 'direction.anchor': case 'direction.shot': case 'direction.remove': case 'direction.key': case 'direction.take': case 'direction.frame': case 'direction.handoff': case 'direction.export': case 'direction.batch': case 'direction.patch': case 'direction.reorder': case 'direction.takeadd': case 'direction.mark': case 'direction.stillput': case 'direction.shotfrom': case 'direction.scene': case 'direction.end': case 'direction.trigger': case 'direction.load': case 'direction.deps': case 'direction.find': case 'direction.read': return runDirection(this, c, DIRECTION, directionCtx(this.a));
+        case 'direction.propose': case 'direction.drafts': case 'direction.preview': case 'direction.apply': case 'direction.rebase': case 'direction.discard': return runDraft(this, c, DIRECTION, directionCtx(this.a));
         case 'mechanics.panel': { if (a.mech) a.mech.toggle(); return { ok: !!a.mech, msg: a.mech ? 'Mechanics panel toggled (F8)' : 'Panel unavailable' }; }
         case 'mechanics.pin': {
           const id = String(c.profile || 'drive.default'), ver = c.version == null ? null : +c.version; let old; try { old = HANDLING.pin(id, ver); } catch (e) { return { ok: false, code: 'mechanics.invalid', msg: e.message, path: 'version' }; }
@@ -339,7 +359,7 @@ export class Core {
         case 'level.sample': { const n = a.sampleLevel(); return { ok: true, msg: n + ' objects placed' }; }
         case 'project.list': case 'project.save': case 'project.open': case 'project.delete': case 'project.export': case 'project.exportPlayer': {
           const P = a.projects, run = c.cmd === 'project.list' ? P.list() : c.cmd === 'project.save' ? P.save(c.name, c.id) : c.cmd === 'project.open' ? P.open(String(c.id || ''), { scene: c.scene ? String(c.scene) : undefined }) : c.cmd === 'project.delete' ? P.remove(String(c.id || ''))
-            : c.cmd === 'project.export' ? P.exportZip(String(c.id || '')) : this.serialize().then(doc => P.exportPlayer({ name: c.name, scene: doc, download: c.download, returnHtml: c.returnHtml }));
+            : c.cmd === 'project.export' ? P.exportZip(String(c.id || '')) : c.route ? P.exportPlayer({ name: c.name, route: String(c.route), commands: DIRECTION.export() ? [{ cmd: 'direction.load', project: DIRECTION.export() }] : [], download: c.download, returnHtml: c.returnHtml }) : this.serialize().then(doc => P.exportPlayer({ name: c.name, scene: doc, download: c.download, returnHtml: c.returnHtml }));
           return run.catch(e => ({ ok: false, msg: String(e.message || e) })); }
         case 'level.save': return { ok: true, doc: a.lv.exportDoc(), msg: 'Level exported' };
         case 'level.load': { const r = a.lv.importDoc(c.doc); if (!r.ok) return r; a.lv.end(); a.entities.clear(); const bad = [...r.probs]; for (const sp of r.specs) { try { a.entities.create(sp); } catch (e) { bad.push((sp.id || sp.prefab) + ': ' + e.message); } } if (r.ground) { const g = this.exec({ cmd: 'ground.load', data: r.ground }); if (!g.ok) bad.push('ground: ' + g.msg); } this.hist = []; this.ptr = 0; this.emit('Level loaded'); a.ui.render(); if (a.mode === 'explore') a.lv.start(); return { ok: true, msg: a.entities.size + ' placed' + (bad.length ? ', ' + bad.length + ' skipped: ' + bad.slice(0, 3).join('; ') : ''), skipped: bad }; }

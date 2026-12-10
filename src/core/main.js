@@ -64,6 +64,9 @@ import { NightLook } from './nightlook.js';
 import { Intro } from './intro.js';
 import { GameSave } from './gamesave.js';
 import { createPhone } from './phone.js';
+import { createSequenceService } from './stage.js';
+import { mountDirect } from './directui.js';
+import { createCapture } from './capture.js';
 import { Events, InteractWorld } from './interact.js';
 import { Economy } from './economy.js';
 import { createShop } from './shop.js';
@@ -315,7 +318,7 @@ app.engine = new Engine(app); app.engine.use(templates.openWorld);   // app.geo,
 phys.a = app;
 // ---- the living-world layer: FX, camera rig, grab, combat, HUD. The player is an Actor, the same body every fighter has. ----
 const fx = new FX(scene, camera); app.fx = fx;
-app.weather = new Weather(app); app.lightpool = new LightPool(app); app.seats = new Seats(app); app.drivefx = new DriveFx(app); app.nightlook = new NightLook(app); app.intro = new Intro(app); app.save = new GameSave(app); app.events = app.events || new Events(); app.phone = createPhone(app);
+app.weather = new Weather(app); app.lightpool = new LightPool(app); app.seats = new Seats(app); app.drivefx = new DriveFx(app); app.nightlook = new NightLook(app); app.intro = new Intro(app); app.save = new GameSave(app); app.events = app.events || new Events(); app.sequence = createSequenceService(app); app.capture = createCapture(app); app.phone = createPhone(app);
 app.rig = new CamRig(app); app.grab = new Grab(app); app.combat = new Combat(app); app.hud = new Hud(app, document.getElementById('ui')); app.gamemode = new GameMode(app);
 player = app.combat.addPlayer(0, 0, 0); app.player = player; app.character = player.character; app.tune = TUNE; player.lock = null; app.lab = initLab(app, { arena: false });
 app.cam.target.set(player.pos.x, player.pos.y + 1.45, player.pos.z);
@@ -398,7 +401,7 @@ new MutationObserver(() => setQuality(document.documentElement.dataset.quality))
 const tele = createTelemetry(app); app.tele = tele;
 const v3 = new THREE.Vector2();
 let last = performance.now(), tsc = 1, fixedInput, fixedModal;
-const stepper = new FixedStepper(() => fixedStep(fixedInput, fixedModal), { maxFrame: .12 });
+const stepper = new FixedStepper(() => fixedStep(fixedInput, fixedModal), { maxFrame: .05, maxSteps: 2 });   // at most 2 catch-up steps: a slow frame drops time instead of spiralling (more steps per frame = longer frames = more steps)
 // one fixed step: intent -> actors and fighters -> grab -> physics. Intents come from the latched input edges, so no tap is lost between frames.
 app.fixedStep = (inp, modal) => fixedStep(inp, modal);
 // The fixed step is an ordered list of systems (session.systems); each can be switched off and is timed under ?debug=1.
@@ -471,6 +474,7 @@ function frame(now) {
   app.rig.update(dt, { explore, player: player.pos, vel: player.vel, speed: player.speed, lock: player.lock && player.lock.alive ? player.lock.rpos : null, combat: player.combatT > 0, dodge: player.state === 'dodge' }); }
   if (app.shooter.active) app.shooter.cameraUpdate();
   if (app.intro.active) app.intro.apply(camera, dt);
+  if (app.sequence.active) app.sequence.apply(camera, dt);   // a playing sequence owns the camera for its length; Direction decides what is on screen
   app.phone.cameraApply(camera);
   // edit cursor + stroke
   if (!explore) {
@@ -489,7 +493,7 @@ function frame(now) {
   app.hud.update(dt); app.gamemode.tick(); fx.update(dt, renderer); app.lab.update(alpha);
   entities.tick(dt); app.weather.update(dt, camera); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); app.sandw.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
   sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
-  if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); } if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
+  if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); app.capture.afterRender(); } if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }
 requestAnimationFrame(frame);
 { const bq = new URLSearchParams(location.search).get('bench'); if (bq) import('./bench.js').then(m => { app.bench = new m.Bench(app, rust, { seconds: +bq > 1 ? +bq : 20 }); }); }
@@ -497,5 +501,6 @@ requestAnimationFrame(frame);
 initGpu();   // WebGPU module loads in the background; erosion falls back to the CPU kernel until it is ready
 window.n0 = { rust, mods: { THREE, GLTFExporter, GLTFLoader }, app, core, geo: app.geo, telemetry: () => tele.read(), run: l => core.run(l), exec: c => core.exec(c), get fps() { return app.fps; }, get pr() { return app.pr; } };
 mountWorkspace(window.n0);
+mountDirect(window.n0);
 app.files = createFiles(app); mountXmb(window.n0); app.files.boot();   // the XMB shell replaces the old start sheet; files.js is the file system (open, save, drop, recover)
 window.Core = { exec: c => core.exec(c), describe: () => core.exec({ cmd: 'describe' }), state: () => core.exec({ cmd: 'state' }) };

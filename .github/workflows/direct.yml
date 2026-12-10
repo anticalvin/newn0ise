@@ -1,0 +1,21 @@
+# Scout, Direct, Play: the unit tests plus the browser scenario (real key and mouse input, software rendering).
+name: direct
+on:
+  pull_request:
+    paths: ['src/core/**', 'projects/**', 'tools/direct-scenario.mjs', 'tools/direction-test.mjs', 'tools/cdp.mjs', '.github/workflows/direct.yml']
+  push:
+    branches: [main]
+    paths: ['src/core/**', 'projects/**', 'tools/direct-scenario.mjs']
+jobs:
+  scenario:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: node --test tools/direction-test.mjs
+      - run: node tools/direct-scenario.mjs --scene=blank
+      - run: node tools/direct-scenario.mjs
+      - uses: actions/upload-artifact@v4.6.2
+        if: failure()
+        with: { name: direct-failure, path: tools/out/direct }

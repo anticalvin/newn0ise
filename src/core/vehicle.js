@@ -172,7 +172,7 @@ export class Car {
     if (this.distant && this.a.player) {
       const threshold = this.detailDistance + (this.distant.object.visible ? -5 : 5);
       const far = this !== this.a.driving && this.pos.distanceToSquared(this.a.player.pos) > threshold ** 2;
-      this.mesh.visible = !far;
+      this.mesh.visible = !far; this.mesh.matrixWorldAutoUpdate = !far;   // a far car's detailed model (~110 nodes) is hidden: skip it in three's matrix pass until it is near again
       this.distant.object.visible = far;
       if (far) {
         this.distant.object.position.copy(this.pos);

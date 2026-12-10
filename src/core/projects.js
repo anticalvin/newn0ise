@@ -1,6 +1,7 @@
 // Project manager: registry (projects/index.json, shipped seed projects), the IndexedDB store, .n0project import/export, and the Export player.
 // app.projects is the API; Core.exec exposes it as project.* commands (they return a Promise).
 import * as store from './projectstore.js';
+import { DIRECTION } from './direction.js';
 
 // kept for the HTML export; project and save files go through app.files.deliver (save picker, share sheet or download)
 const download = (name, bytes, type) => { const u = URL.createObjectURL(new Blob([bytes], { type })), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
@@ -28,6 +29,8 @@ export function createProjects(app) {
       const sceneId = String(opt.scene || (cur && cur.scene) || (prev && prev.manifest.startScene && prev.manifest.startScene.scene) || 'main');
       const manifest = prev ? { ...prev.manifest, name } : store.newManifest(name, app.level ? 'level' : 'sandbox');
       const scenes = { ...(prev ? prev.scenes : {}), [sceneId]: doc }; manifest.scenes = Object.keys(scenes);
+      // the sequence lives in the scene document (doc.direction); the manifest lists it so tools can see what a project holds and needs without opening every scene
+      if (DIRECTION.export()) manifest.sequences = [{ id: 'main', scene: sceneId, shots: DIRECTION.shots.length, duration: DIRECTION.duration, roles: Object.fromEntries(Object.entries(DIRECTION.roles).map(([k, r]) => [k, r.bind])), takes: Object.keys(DIRECTION.takes), dependencies: DIRECTION.deps() }]; else delete manifest.sequences;
       if (!prev) manifest.startScene = { scene: sceneId };
       store.validatePackage(manifest, scenes, prev);
       const thumb = app.files ? app.files.captureThumb() : null, { models } = gather(Object.values(scenes)), bytes = Object.values(scenes).reduce((n, d) => n + JSON.stringify(d).length, 0) + models.reduce((n, x) => n + x.bytes.length, 0);
