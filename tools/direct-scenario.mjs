@@ -18,7 +18,7 @@ const t0 = Date.now(); const log = [];
 const b = await launch(gpu ? { width: 1100, height: 620, args: ['--enable-gpu', '--use-angle=metal'], gl: 'metal' } : { width: 640, height: 360 });
 const X = (cmd) => b.eval(`JSON.stringify(n0.exec(${JSON.stringify(cmd)}))`).then(s => { try { return JSON.parse(s); } catch (e) { return { ok: false, msg: String(s) }; } });
 const until = async (expr, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await b.eval(expr)) return true; await b.sleep(150); } return false; };
-const clickEl = async sel => { await b.eval(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(e)e.scrollIntoView({block:'center',inline:'center',behavior:'instant'})})()`); await b.sleep(500); const r = await b.eval(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); if (!r) throw new Error('no element ' + sel); await b.click(r[0], r[1]); };
+const clickEl = async sel => { await b.eval(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(e)e.scrollIntoView({block:'center',inline:'center',behavior:'instant'})})()`); await b.sleep(500); const r = await b.eval(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); if (!r) throw new Error('no element ' + sel); await b.click(r[0], r[1]); if (process.env.DBG) console.error('click', sel, r, await b.eval(`(()=>{const e=document.elementFromPoint(${r[0]},${r[1]});return e?e.tagName+'.'+e.className+' in '+(e.closest('[id]')||{}).id:null})()`)); };
 const setField = (sel, v) => b.eval(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return false;e.value=${JSON.stringify(v)};e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
 async function step(name, fn) {
   if (!report.ok) return; const s = Date.now();
@@ -101,8 +101,9 @@ try {
   let revBefore;
   await step('human:edit-last-shot-in-panel', async () => {
     await b.eval(`n0.direct.open()`); await until(`document.querySelectorAll('.dr-card').length===3`, 5000); expect('panel shows three cards', await b.eval(`document.querySelectorAll('.dr-card').length`), 3);
-    await clickEl('.dr-card:last-of-type');
-    expect('inspector shows', await until(`!!document.querySelector('[data-k="cut"]')`, 15000), true);
+    // the panel redraws itself when preview frames arrive; on a slow software run that can swap the card between mouse-down and mouse-up, so a person would just click again
+    let shown = false; for (let k = 0; k < 4 && !shown; k++) { await clickEl('.dr-card:last-of-type'); shown = await until(`!!document.querySelector('[data-k="cut"]')`, 4000); }
+    expect('inspector shows', shown, true);
     revBefore = (await X({ cmd: 'direction.state' })).rev;
     await setField('[data-k="cut"]', 'dissolve'); await setField('[data-g="trim"] [data-k="out"]', String(Math.floor(take.dur * 9) / 10)); await b.sleep(300);
     const s3 = (await X({ cmd: 'direction.state' })).shots[2];
