@@ -42,7 +42,7 @@ export class Session {
     this.systems.measure = /[?&]debug=1/.test(location.search);
   }
   // who owns input right now: 'modal' | 'firstlight' | 'fps' | 'geo' | 'editor' | 'play'. Driving a car stays 'play' (the vehicle context only changes the bindings).
-  owner() { const t = this.input.top(); return t === 'edit' ? 'editor' : t === 'vehicle' ? 'play' : t; }
+  owner() { const it = this.input.items; let i = it.length - 1; while (i > 0 && it[i] === 'viewfinder') i--; const t = it[i]; return t === 'edit' ? 'editor' : t === 'vehicle' ? 'play' : t; }   // the viewfinder is transparent: whoever owned input before it still does
   is(c) { return this.input.top() === c; }
   // is this context on the stack (anywhere, under a modal too)? `shooter.active`, `geo.active` and `firstLight.active` are views of this, not flags of their own
   has(c) { return this.input.has(c); }

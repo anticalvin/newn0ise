@@ -126,6 +126,7 @@ export const DIRECTION_DOC = {
   'direction.stillput': '{id, label?, thumb?:dataUrl, mark:{pos,yaw,pitch?,fov?}} → store a still: a small thumbnail plus a camera bookmark you can return to. Undoable.',
   'direction.shotfrom': '{id, still?:id | take?:id,in?,out? | pose?:{pos,yaw,pitch?,fov?}, dur?, look?, index?} → Add Shot From Here: a shot from a still or a take segment or the current camera pose. Undoable.',
   'direction.scene': '{ref?, route?, fixture?, name?} → what location this sequence belongs to. A scene is the location and its entities; a sequence is timing and actions in it. Undoable.',
+  'direction.load': '{project} → replace the sequence with a project file (what direction.export returns), after checking its references. One undo step.',
   'direction.end': '{anchor?, role?} → where control returns when the sequence ends or is skipped. Undoable.',
   'direction.deps': '{} → what this sequence needs: scene, assets, takes, stills, anchors, plus problems and warnings.',
   'direction.find': '{q?, kind?:"role"|"anchor"|"shot"|"take"|"still"|"marker"|"entity"} → compact matches by id or label, including scene entities. Read-only.',
@@ -187,6 +188,7 @@ function mutate(c, D, a) {
       const mk = c.still ? (D.stills[c.still] || fail('No still "' + c.still + '".', 'still')).mark : c.pose; if (!mk || !Array.isArray(mk.pos)) fail('Give still, take or pose.', 'still');
       const an = 'a.' + id; D.anchor(an, mk.pos, mk.yaw); D.shot({ id, dur: c.dur || 3, from: an, to: an, fov: mk.fov || 50, ...(c.look ? { look: c.look } : {}) }, c.index); return { msg: 'shot ' + id + ' from here', id }; }
     case 'direction.scene': { const n = { ...(D.scene || {}) }; for (const k of ['ref', 'route', 'fixture', 'name']) if (c[k] !== undefined) { if (c[k] === null) delete n[k]; else n[k] = String(c[k]).slice(0, 80); } D.scene = Object.keys(n).length ? n : null; D.bump(); return { msg: 'scene ' + JSON.stringify(D.scene) }; }
+    case 'direction.load': { const p = c.project; if (!p || typeof p !== 'object' || Array.isArray(p)) fail('project is the object direction.export returns.', 'project'); const t = new Direction(); t.import(p); const bad = t.check(); if (bad.length) fail('The project has a broken reference: ' + bad[0], 'project'); D.load(JSON.parse(JSON.stringify(t.content()))); D.bump(); return { msg: 'loaded ' + t.shots.length + ' shots, ' + Object.keys(t.takes).length + ' takes' }; }
     case 'direction.end': { if (c.anchor != null && !D.anchors[c.anchor]) fail('End anchor "' + c.anchor + '" does not exist.', 'anchor'); if (c.role != null && !D.roles[c.role]) fail('End role "' + c.role + '" does not exist.', 'role'); const n = { ...(D.end || {}) }; if (c.anchor !== undefined) c.anchor === null ? delete n.anchor : n.anchor = c.anchor; if (c.role !== undefined) c.role === null ? delete n.role : n.role = c.role; D.end = Object.keys(n).length ? n : null; D.bump(); return { msg: 'control returns at ' + (D.end && D.end.anchor || 'the end pose') }; }
     default: return null;
   }

@@ -59,11 +59,13 @@ export function createSequenceService(app) {
     play() { if (S.active) return { ok: false, code: 'sequence.busy', msg: 'A sequence is already playing.' }; const st = S.stage(); if (!st) return { ok: false, code: 'sequence.nostage', msg: 'No location is running. Start a scene first.' };
       if (app.mode !== 'explore' && st.route === 'core') return { ok: false, code: 'sequence.idle', msg: 'Press Play first: a sequence plays in the running world.' };
       player = new SequencePlayer(DIRECTION, st, { onEnd: how => { unmount(); app.session.leave('sequence'); last = { how, dropped: player.dropped, log: player.log, outcome: st.outcome() }; app.events && app.events.emit('sequence.end', { how }); } });
-      const r = player.start(); if (!r.ok) { player = null; return r; } app.session.enter('sequence'); mount(); app.events && app.events.emit('sequence.start', {}); return r; },
+      const r = player.start(); if (!r.ok) { player = null; return r; } S._last = 0; app.session.enter('sequence'); mount(); app.events && app.events.emit('sequence.start', {}); return r; },
     skip() { if (!S.active) return { ok: false, code: 'sequence.idle', msg: 'Nothing is playing.' }; return player.skip(); },
     stop() { if (!S.active) return { ok: true, msg: 'Nothing is playing.' }; player.stop(); unmount(); app.session.leave('sequence'); return { ok: true, msg: 'Stopped.' }; },
-    update(dt) { if (S.active) player.update(dt); },
-    apply(camera, dt) { if (!S.active) return; player.update(dt); const st = S.stage(); if (st && st.applyCamera) st.applyCamera(camera); },
+    // time is the frame time, but never less than the wall clock up to a quarter second, so a slow machine (or software GL) still plays the sequence in about its real length
+    tick(dt) { const now = performance.now(), real = Math.min(0.25, (now - (S._last || now)) / 1000); S._last = now; return Math.max(dt, real); },
+    update(dt) { if (S.active) player.update(S.tick(dt)); else S._last = 0; },
+    apply(camera, dt) { if (!S.active) return; player.update(S.tick(dt)); const st = S.stage(); if (st && st.applyCamera) st.applyCamera(camera); },
     state() { const st = S.stage(); return { ok: true, msg: '', active: S.active, t: player ? Math.round(player.t * 100) / 100 : 0, duration: player && player.plan ? player.plan.duration : 0, route: S.route(), last, outcome: st ? st.outcome() : null }; },
     // a small rendered still of a frame (for previews): moves the camera for one render, then puts it back
     async renderFrame(f) { const st = S.stage(); if (!st || !f.camera || !app.renderer) return null; const cam = st.camera3 ? st.camera3() : app.camera, keep = poseOfCamera(cam), fov = cam.fov; aimCamera(cam, f.camera); app.renderer.render(st.scene3 ? st.scene3() : app.scene, cam); const url = thumbOf(app.renderer, 320); aimCamera(cam, keep); cam.fov = fov; cam.updateProjectionMatrix(); return url; },

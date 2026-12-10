@@ -42,8 +42,8 @@ export class Device {
   tap(x, y) { for (let i = this.hits.length - 1; i >= 0; i--) { const h = this.hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { this.a.fx && this.a.fx.play('pickup', 0.25); h.f(); this.dirty = true; return true; } } return false; }
   hit(x, y, w, h, f) { this.hits.push({ x, y, w, h, f }); }
   // a full-screen app (the camera) hides the phone and returns the normal camera with a DOM overlay: used where the app needs to SEE the world
-  beginFull(el) { this.full = el; this.root.visible = false; document.body.appendChild(el); document.body.classList.add('n0-fullcam'); }
-  endFull() { document.body.classList.remove('n0-fullcam'); if (this.full) { this.full.remove(); this.full = null; } if (this.open) this.root.visible = true; if (this.lensFov) { const c = this.a.camera; c.fov = this.lensFov; c.updateProjectionMatrix(); this.lensFov = 0; } }
+  beginFull(el) { this.a.session.leave('phone'); this.a.session.enter('viewfinder'); this.full = el; this.root.visible = false; document.body.appendChild(el); document.body.classList.add('n0-fullcam'); }
+  endFull() { this.a.session.leave('viewfinder'); if (this.open) this.a.session.enter('phone'); document.body.classList.remove('n0-fullcam'); if (this.full) { this.full.remove(); this.full = null; } if (this.open) this.root.visible = true; if (this.lensFov) { const c = this.a.camera; c.fov = this.lensFov; c.updateProjectionMatrix(); this.lensFov = 0; } }
   // ---- drawing ----
   draw() {
     const g = this.g, ap = this.apps.find(x => x.id === this.app); this.hits = []; g.save(); g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, W, H);
