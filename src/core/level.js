@@ -75,8 +75,8 @@ export class Runtime {
   }
   step(dt) {
     this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.fps && this.fps.tick(); this.rules.tick(dt); this.comp.tick(dt); this.race.tick(dt); this.barks.update(dt); this.traffic && this.traffic.tick(dt); this.cull && this.cull.tick();
-    // day and night: while a level plays the clock runs (a full day in 20 real minutes); the authored time of day is put back on stop
-    if (A.env && !A.noCycle && A.session.owner() === 'play') { if (this.time0 === undefined) this.time0 = A.env.p.time; this.dayAcc = (this.dayAcc || 0) + dt; if (this.dayAcc >= 0.5) { A.env.set({ time: (A.env.p.time + this.dayAcc * 0.02) % 24 }); this.dayAcc = 0; } }
+    // day and night: while a level plays the clock runs (a full day in 8 real minutes); the authored time of day is put back on stop
+    if (A.env && !A.noCycle && A.session.owner() === 'play') { if (this.time0 === undefined) this.time0 = A.env.p.time; this.dayAcc = (this.dayAcc || 0) + dt; if (this.dayAcc >= 0.5) { A.env.set({ time: (A.env.p.time + this.dayAcc * 0.05) % 24 }); this.dayAcc = 0; } }
     for (const k of this.pick) {
       const s = k.o.userData.spin; if (s) { s.rotation.y += dt * 1.6; s.position.y = 0.7 + Math.sin(this.t * 2.2) * 0.08; }
       if (!k.on) { if (k.back && this.t > k.back) { k.on = true; k.o.visible = true; } continue; }
