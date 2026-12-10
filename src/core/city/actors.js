@@ -27,7 +27,7 @@ export class CityActors {
       const actor = entry.actor;
       // a character is a dozen separate meshes, so far people are not drawn at all and mid-distance people cast no shadow (this was most of the city's draw calls)
       const d = Math.hypot(actor.pos.x - player.pos.x, actor.pos.z - player.pos.z), show = d < 72;
-      if (actor.root.visible !== show) actor.root.visible = show;
+      if (actor.root.visible !== show) { actor.root.visible = show; actor.root.matrixWorldAutoUpdate = show; }   // hidden people are not walked by three's matrix pass (a figure is ~37 nodes); shown again, the next frame refreshes them
       const sh = d < 26; if (actor._sh !== sh) { actor._sh = sh; actor.root.traverse(o => { if (o.isMesh) o.castShadow = sh; }); }
       if (entry.tier > 1) {
         actor.rpos.copy(actor.pos);

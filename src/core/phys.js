@@ -129,11 +129,15 @@ export class Phys {
   moveActor(a, dt) {
     if (a.frozen) return;   // riding in a car: no controller movement, so the capsule never shoves the chassis
     const T = this.a.terrain;
-    if (!this.ready || !a.body) {
+    // Walking city pedestrians more than 9 m from the player (and all of sim tier 1+) follow the ground analytically: the character controller costs ~0.3 ms per actor per step and nobody can see the difference at 24 m+. They keep their collider so shots still hit.
+    let cheap = false;
+    if (a.cityLod && !a.isPlayer) { if (a.cityLod.tier >= 1) cheap = true; else if (a.state === 'free' && !a.fall) { const P = this.a.player; cheap = !!P && Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) > 9; } }
+    if (!this.ready || !a.body || cheap) {
       a.wasGround = a.onGround; const nx = a.pos.x + a.vel.x * dt, nz = a.pos.z + a.vel.z * dt; a.pos.x = nx; a.pos.z = nz; a.pos.y += a.vel.y * dt;
       const g = a.groundAt ? a.groundAt(a.pos.x, a.pos.z) : T.hAt(a.pos.x, a.pos.z);   // (the no-Rapier fallback: flat ground only, even with voxel ground on)
       if (a.pos.y <= g + 0.01 || (a.onGround && g - a.pos.y < 0.75 && a.vel.y <= 0)) { a.pos.y = g; a.vel.y = 0; a.onGround = true; } else a.onGround = false;
       for (const c of a.circles || []) { const dx = a.pos.x - c.x, dz = a.pos.z - c.z, L = Math.hypot(dx, dz), m = c.r + 0.4; if (L < m && L > 1e-4) { a.pos.x = c.x + dx / L * m; a.pos.z = c.z + dz / L * m; } }
+      if (cheap && a.body) a.body.setNextKinematicTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z });
       return;
     }
     const want = { x: a.vel.x * dt, y: a.vel.y * dt, z: a.vel.z * dt };
@@ -147,6 +151,15 @@ export class Phys {
     a.body.setNextKinematicTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z });
   }
   teleport(a) { if (a && a.body) a.body.setTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z }, true); }
+  // Vehicles are stiff, so they want 2 sub-steps; but only while one is awake near the player or being driven. Far traffic and parked cars do fine on one (checked every 15 steps).
+  needSubsteps() {
+    if (!this.pre.length) return false;
+    if ((this._subChk = (this._subChk || 0) - 1) > 0) return this._subOn;
+    this._subChk = 15; const p = this.a.player, cars = this.a.lv && this.a.lv.rt && this.a.lv.rt.cars; if (!cars || !p) return this._subOn = true;
+    if (this.a.driving) return this._subOn = true;
+    for (const c of cars) { if (!c.body || c.body.isSleeping()) continue; if (c.driven || Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 45) return this._subOn = true; }
+    return this._subOn = this.pre.length > 0 && !cars.length;   // platforms and other hooks outside the car list keep the finer step
+  }
   // ---- step ----
   step(dt, level) {
     if (!this.ready) return;
@@ -163,7 +176,7 @@ export class Phys {
       b.wasWet = sub > 0;
     }
     // vehicles are stiff (springs, tyres): run them at 2 sub-steps per frame; everything else keeps one world step per frame
-    const subs = this.subs = this.pre.length ? 2 : 1, h = dt / subs;
+    const subs = this.subs = this.needSubsteps() ? 2 : 1, h = dt / subs;
     for (this.sub = 0; this.sub < subs; this.sub++) { for (const f of this.pre) f(h); this.world.timestep = h; this.world.step(this.eq); this.impacts.collect(h); for (const f of this.afterStep) f(h); for (const f of this.post) f(h); }
     this.sub = 0;
     this.impacts.dispatch(dt);

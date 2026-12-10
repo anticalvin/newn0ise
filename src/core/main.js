@@ -401,7 +401,7 @@ new MutationObserver(() => setQuality(document.documentElement.dataset.quality))
 const tele = createTelemetry(app); app.tele = tele;
 const v3 = new THREE.Vector2();
 let last = performance.now(), tsc = 1, fixedInput, fixedModal;
-const stepper = new FixedStepper(() => fixedStep(fixedInput, fixedModal), { maxFrame: .12 });
+const stepper = new FixedStepper(() => fixedStep(fixedInput, fixedModal), { maxFrame: .05, maxSteps: 2 });   // at most 2 catch-up steps: a slow frame drops time instead of spiralling (more steps per frame = longer frames = more steps)
 // one fixed step: intent -> actors and fighters -> grab -> physics. Intents come from the latched input edges, so no tap is lost between frames.
 app.fixedStep = (inp, modal) => fixedStep(inp, modal);
 // The fixed step is an ordered list of systems (session.systems); each can be switched off and is timed under ?debug=1.
