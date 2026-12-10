@@ -139,9 +139,14 @@ export function createBiomes(app) {
     const hz = -plan.half - 14; if (Math.abs(hz) + 6 < 124) { ent('district.road', 0, hz, 0, { length: plan.half * 2 + 20, dashed: true }, 7); for (let x = -plan.half - 8; x <= plan.half + 8; x += 16) bld(x, hz, 0, 1.6, 7, 1.6, 'stucco2', 1); }
     // people: civilians on the sidewalks, police at the station, a few street toughs
     // people: civilians with a sidewalk route (tag + patrol state; Play turns them into Civilian brains), police at the station, a few street toughs
-    for (let i = 0; i < 6 + n * 3; i++) {
-      const w = walk[Math.floor(rnd() * walk.length)], nearby = walk.filter(q => Math.hypot(q[0] - w[0], q[1] - w[1]) <= 60);
-      ent('actor.brawler', w[0] + rnd() * 2, w[1] + rnd() * 2, rnd() * 6.28, {}, 0.13, { tags: ['world', 'civilian'], state: { patrol: nearby } });
+    // a living street: commuters, joggers on long routes, people standing about (often in pairs, talking), hurried office workers, road crews and the odd kid
+    const PKINDS = [['walker', 40], ['hurried', 14], ['jogger', 8], ['loiterer', 18], ['worker', 6], ['kid', 4], ['talker', 10]], KT = PKINDS.reduce((t, k) => t + k[1], 0), pickKind = () => { let r = rnd() * KT; for (const [k, w] of PKINDS) { if ((r -= w) < 0) return k; } return 'walker'; };
+    for (let i = 0; i < 16 + n * 11; i++) {
+      const w = walk[Math.floor(rnd() * walk.length)]; let kind = pickKind();
+      const nearby = walk.filter(q => Math.hypot(q[0] - w[0], q[1] - w[1]) <= (kind === 'jogger' ? 140 : kind === 'loiterer' || kind === 'talker' ? 8 : 60));
+      const mk = (kx, kk, px, pz) => ent('actor.brawler', px, pz, rnd() * 6.28, {}, 0.13, { tags: ['world', 'civilian'], state: { patrol: nearby.length ? nearby : [w], kind: kx, look: Math.floor(rnd() * 1e6) } });
+      if (kind === 'talker') { mk('loiterer', 0, w[0], w[1]); mk('loiterer', 0, w[0] + 1.1, w[1] + 0.4); continue; }
+      mk(kind, 0, w[0] + rnd() * 2, w[1] + rnd() * 2);
     }
     cops.forEach(([x, z]) => ent('actor.heavy', x, z, Math.PI, {}, 0, { tags: ['world', 'police'], state: { patrol: [[x, z], [x + 2, z + 1]] } }));
     const far = plan.blocks.filter(b => b.ring === Math.max(...plan.blocks.map(q => q.ring)))[0] || plan.blocks[0]; enemies([[far.cx + 6, far.cz + 6], [far.cx - 8, far.cz + 4]]);

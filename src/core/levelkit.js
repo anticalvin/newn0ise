@@ -60,11 +60,12 @@ export const LEVEL_ITEMS = [
 ];
 export const kindOf = id => id.split('.')[1];
 export const LEVEL_PREFABS = new Set(LEVEL_ITEMS.map(i => i[0]));
+import { buildGun } from '../../projects/templates/horde/gunmodel.js';
 export const isDynamicPrefab = id => id.startsWith('prop.') || id.startsWith('actor.') || id === 'vehicle.car' || id.startsWith('pickup.') || id === 'spawn.player';
 const PAL = { brawler: { jacket: 0x8a3b32, pants: 0x1c1e22, skin: 0xb5805f, hair: 0x1a120d }, heavy: { jacket: 0x2d3b4a, pants: 0x14161a, skin: 0x7c5440, hair: 0x0c0a09 }, dummy: { jacket: 0xcaa86a, pants: 0xcaa86a, skin: 0xcaa86a, hair: 0xb89556 } };
 export function gunMesh(kind) {
-  const m = new THREE.MeshStandardMaterial({ color: 0x23272c, roughness: 0.45, metalness: 0.7 }), g = new THREE.Group(), L = kind === 'rifle' ? 0.9 : kind === 'shotgun' ? 1.0 : 0.4;
-  const b = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, L), m); const gr = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.22, 0.12), m); gr.position.set(0, -0.16, -L * 0.25); gr.rotation.x = 0.2; g.add(b, gr); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+  // Horde's own procedural guns, scaled up to read as a pickup; the barrel points along -Z and the group spins
+  const m = buildGun(kind === 'repeater' ? 'rifle' : kind), g = new THREE.Group(); m.group.scale.setScalar(kind === 'pistol' || kind === 'revolver' ? 2.4 : 1.5); g.add(m.group); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
 }
 
 const hexOk = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);

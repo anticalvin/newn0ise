@@ -141,3 +141,13 @@ const pe=(ty,b,btn,x=400)=>c.dispatchEvent(new PointerEvent(ty,{pointerId:1,poin
 for(const id of ['pistol','rifle','shotgun','revolver','smg','repeater']){G.equip(null);G.equip(id);G.cd=0;G.reloadT=0;step(30);const m0=G.inv[id].mag;pe('pointerdown',1,0);for(let i=0;i<20&&G.inv[id].mag===m0;i++){await wait(150);step(6)}pe('pointerup',0,0);if(G.inv[id].mag>=m0)return id+' did not fire on click'}
 G.equip(null);const ev=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});document.body.dispatchEvent(ev);if(!ev.defaultPrevented)return 'right-click would open the browser menu';
 const y0=a.rig.tYaw;pe('pointerdown',2,2);for(let i=1;i<=10;i++)pe('pointermove',2,-1,400+i*15);pe('pointerup',0,2,550);if(Math.abs(a.rig.tYaw-y0)<0.2)return 'right-drag did not orbit';return true}`);
+
+t('living: city has a varied population, merged streaming batches, hidden far people and a running day clock','/core.html?start=island',`async()=>{${H}
+n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);const rt=a.lv.rt;
+const kinds=new Set(a.combat.actors.map(x=>x.social&&x.social.kind).filter(Boolean));if(kinds.size<5)return 'only '+kinds.size+' kinds of civilian: '+[...kinds];
+const civ=a.combat.actors.filter(x=>x.social&&x.social.role==='civilian').length;if(civ<40)return 'only '+civ+' civilians';
+const looks=new Set(a.combat.actors.filter(x=>x.social&&x.social.role==='civilian').map(x=>x.character.mats[0].color.getHex()+'/'+x.character.mats[2].color.getHex()));if(looks.size<12)return 'only '+looks.size+' distinct outfits';
+step(40);if(!rt.cull||!rt.cull.batch||rt.cull.batch.chunks.length<20)return 'buildings were not batched';
+const far=a.combat.actors.filter(x=>x.cityLod&&Math.hypot(x.pos.x-P.pos.x,x.pos.z-P.pos.z)>90);if(far.length&&far.some(x=>x.root.visible))return 'a person 90 m away is still being drawn';
+const t0=a.env.p.time;step(240);const dt=(a.env.p.time-t0+24)%24;if(!(dt>0.005))return 'the day clock did not move ('+t0+' -> '+a.env.p.time+')';
+n0.exec({cmd:'level.stop'});await wait(300);if(Math.abs(a.env.p.time-t0)>0.5&&a.env.p.time!==rt.time0)return 'time of day not restored on stop';return true}`);

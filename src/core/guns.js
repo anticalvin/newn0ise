@@ -12,6 +12,8 @@ const VIEW = { pistol: { kick: 0.1, imp: 14 }, rifle: { kick: 0.07, imp: 10 }, s
 export const GUNS = Object.fromEntries(Object.entries(WEAPON_STATS).map(([k, w]) => [k, { ...w, ...VIEW[k], rate: 1 / w.rps }]));
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 
+import { buildGun } from '../../projects/templates/horde/gunmodel.js';
+const HORDE_MODEL = { repeater: 'rifle' };
 export class Guns {
   constructor(app) {
     this.a = app; this.arsenal = new Arsenal(k => GUNS[k] ? { mag: GUNS[k].mag, reserve: GUNS[k].reserve, reload: GUNS[k].reload, cooldown: GUNS[k].rate, auto: GUNS[k].auto, name: GUNS[k].name } : null, (t, d) => app.events && app.events.emit(t, d)); this.firing = false; this.fireEdge = false; this.tracers = []; this.recoil = 0;
@@ -31,12 +33,9 @@ export class Guns {
   equip(kind) { if (kind && !this.inv[kind]) return; if (kind === this.cur) kind = null; this.arsenal.equip(kind); this.sync(); this.hud(); this.a.fx.play('click', 0.8); }
   sync() {
     const P = this.a.player; if (P) { P.character.setGun(this.cur); if (!this.cur) P.aim = false; }
-    // swap the primitive for the catalog prop (Kenney Starter Kit FPS blaster, MIT, see docs/CORE_ASSETS.md and THIRD_PARTY.md) once it is loaded; the primitive is the fallback while it loads or if the asset is missing
-    const kind = this.cur, W = kind && this.a.shooter && this.a.shooter.WEAPONS[kind]; if (!P || !W || !W.asset || !this.a.assets) return;
-    const gun = P.character.gun;
-    if (gun.userData.asset === W.asset) return;
-    gun.userData.asset = W.asset;
-    this.a.assets.ensure(W.asset).then(() => { if (P.character.gun !== gun) return; P.character.setGunModel(this.a.assets.instantiate(W.asset), 0.2 + (W.len || 0.5) * 0.5, 1); }).catch(() => {});
+    // the held weapon is the same procedural model Horde draws (projects/templates/horde/gunmodel.js): real proportions, not the alien blaster props
+    const kind = this.cur; if (!P || !kind) return; const gun = P.character.gun; if (!gun) return; const id = HORDE_MODEL[kind] || kind; if (gun.userData.model === id) return; gun.userData.model = id;
+    try { const m = buildGun(id); P.character.setGunModel(m.group, Math.max(0.26, (m.len || 0.3) * 1.1), -1); } catch (e) { /* the stand-in stays */ }
   }
   reload() { if (this.arsenal.reload()) this.a.fx.play('reload', 0.9); }
   hud() { const s = this.cur && this.inv[this.cur]; this.el.style.opacity = this.cur ? 1 : 0; if (s) { this.el.children[0].textContent = this.reloadT > 0 ? 'RELOADING' : s.mag; this.el.children[1].textContent = '/ ' + s.reserve; this.el.children[2].textContent = GUNS[this.cur].name; } }
