@@ -228,9 +228,11 @@ export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1, k
   return { S: out, hulls: hl, door: { x: 0, z: front * (d / 2 - T / 2), w: 1.4, h: 2.3 }, floors, fh, stair: { xa, xb, uLen: LD + LF, zBack: front === 1 ? z0 : -z0 }, front, furniture: [f0, f1], doorways: doorways.map(q => ({ ...q, x: front === 1 ? q.x : -q.x, z: front === 1 ? q.z : -q.z })), T };
 }
 
-export function streetPropBoxes(kind) {
+export function streetPropBoxes(kind, models = false) {
   const s = new BoxSet();
-  if (kind === 'bin') {
+  if (models && (kind === 'bin' || kind === 'bench')) {   // collision only; propmodels.js draws the real thing
+    if (kind === 'bin') s.add(0, 0, 0, .5, .9, .5, 'hidden', true); else { s.add(0, .42, 0, 1.6, .06, .5, 'hidden', true); for (const x of [-.7, .7]) s.add(x, 0, 0, .08, .42, .45, 'hidden', true); }
+  } else if (kind === 'bin') {
     s.add(0, 0, 0, .5, .9, .5, 'signGreen', true);
     s.add(0, .9, 0, .56, .06, .56, 'dark');
     s.add(0, .84, .275, .24, .035, .04, 'metal');
@@ -247,8 +249,8 @@ export function streetPropBoxes(kind) {
 
 // ---- street furniture along a road (local X): lamp posts, benches, bins, hydrants, bollards, planters, bike racks, post boxes, the odd bus shelter. Drawn from the seed,
 // kept off the doorway lines by a clear margin, on the kerb side of both pavements. Returns {S, lamps:[[x,y,z]]} (lamp positions light the street at night).
-export function genStreetFurniture({ length, width = 8.4, seed = 1, density = 1, avoid = [], loose = false }) {
-  const S = new BoxSet(), rand = rng(seed), lamps = [], props = [], hw = width / 2, py = .13;
+export function genStreetFurniture({ length, width = 8.4, seed = 1, density = 1, avoid = [], loose = false, models = false }) {
+  const S = new BoxSet(), rand = rng(seed), lamps = [], props = [], hw = width / 2, py = .13, M = [];   // M: real models standing in for the box props (collision boxes stay, drawn hidden)
   for (const s of [-1, 1]) {
     let x = -length / 2 + 2 + rand() * 3, k = 0;
     while (x < length / 2 - 2) {
@@ -257,9 +259,9 @@ export function genStreetFurniture({ length, width = 8.4, seed = 1, density = 1,
       if (k % 3 === 0) {   // lamp post
         S.add(x, py, kerb, .12, 5.2, .12, 'metal', true); S.add(x, py + 5.1, kerb - s * .22, .1, .1, .5, 'metal'); S.add(x, py + 5.0, kerb - s * .45, .5, .12, .3, 'lamp'); S.add(x, py, kerb, .3, .25, .3, 'dark', true); lamps.push([x, py + 4.95, kerb - s * .45]);
       } else if (loose && r < .36) { props.push({ kind: r < .22 ? 'bench' : 'bin', x, y: py, z: r < .22 ? mid : kerb, yaw: s < 0 ? Math.PI : 0 }); }
-      else if (r < .22) { S.add(x, py + .42, mid, 1.6, .06, .5, 'wood', true); S.add(x, py + .75, mid + s * .22, 1.6, .4, .06, 'wood'); for (const a of [-.7, .7]) S.add(x + a, py, mid, .08, .42, .45, 'dark', true); }
-      else if (r < .36) { S.add(x, py, kerb, .5, .9, .5, 'dark', true); S.add(x, py + .9, kerb, .56, .06, .56, 'metal'); }
-      else if (r < .46) { S.add(x, py, kerb, .2, .6, .2, 'signRed', true); S.add(x, py + .6, kerb, .28, .08, .28, 'signRed'); S.add(x + .16, py + .38, kerb, .12, .06, .1, 'signRed'); }
+      else if (r < .22) { if (models) { S.add(x, py + .42, mid, 1.6, .06, .5, 'hidden', true); for (const a of [-.7, .7]) S.add(x + a, py, mid, .08, .42, .45, 'hidden', true); M.push({ kind: 'bench', x, y: py, z: mid, yaw: s < 0 ? Math.PI : 0 }); } else { S.add(x, py + .42, mid, 1.6, .06, .5, 'wood', true); S.add(x, py + .75, mid + s * .22, 1.6, .4, .06, 'wood'); for (const a of [-.7, .7]) S.add(x + a, py, mid, .08, .42, .45, 'dark', true); } }
+      else if (r < .36) { if (models) { S.add(x, py, kerb, .5, .9, .5, 'hidden', true); M.push({ kind: 'bin', x, y: py, z: kerb, yaw: 0 }); } else { S.add(x, py, kerb, .5, .9, .5, 'dark', true); S.add(x, py + .9, kerb, .56, .06, .56, 'metal'); } }
+      else if (r < .46) { if (models) { S.add(x, py, kerb, .2, .6, .2, 'hidden', true); M.push({ kind: 'hydrant', x, y: py, z: kerb, yaw: 0 }); } else { S.add(x, py, kerb, .2, .6, .2, 'signRed', true); S.add(x, py + .6, kerb, .28, .08, .28, 'signRed'); S.add(x + .16, py + .38, kerb, .12, .06, .1, 'signRed'); } }
       else if (r < .6) { for (let b = 0; b < 3; b++) S.add(x + b * .9, py, kerb, .16, .75, .16, 'metal', true); }
       else if (r < .76) { S.add(x, py, mid, 1.1, .55, 1.1, 'wood', true); S.add(x, py + .55, mid, 1.0, .25, 1.0, 'plant'); S.add(x, py + .8, mid, .12, 1.4, .12, 'wood'); S.add(x, py + 1.9, mid, 1.4, 1.2, 1.4, 'plant'); }
       else if (r < .86) { for (let b = 0; b < 4; b++) S.add(x + b * .35, py, mid, .05, .5, .5, 'metal'); S.add(x + .5, py + .5, mid - .22, 1.1, .04, .04, 'metal'); }
@@ -268,5 +270,5 @@ export function genStreetFurniture({ length, width = 8.4, seed = 1, density = 1,
       x += step; k++;
     }
   }
-  return { S, lamps, props };
+  return { S, lamps, props, models: M };
 }

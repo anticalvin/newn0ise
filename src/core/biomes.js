@@ -1,6 +1,7 @@
 // World builder: one call makes a whole, playable world (city, island, desert, highlands, blank), and the spawn dock drops enemies, vehicles,
 // weapons and props in front of the player. Everything goes through core.exec / entity records, so it saves, undoes and plays like hand-built levels.
 // While playing, a spawn is also made live at once (fighter, car, pickup) so you never have to stop to try it.
+import { propModels } from './propmodels.js';
 import { Car } from './vehicle.js';
 
 const BIOMES = [
@@ -36,6 +37,7 @@ export function createBiomes(app) {
   // towers in the core, houses at the edge, and one each of corner shop, park, petrol station, police station and car park.
   // An elevated highway runs along one side on real pillars. Civilians walk the sidewalks (citylife.js), police idle at the station.
   function city(o = {}) {
+    const useModels = !!(propModels(app).ready && app.quality !== 'low');   // real street props when they have loaded (started at boot); box props otherwise
     const plan = planCity({ size: o.size || 5, seed: o.seed || 7 }), T = app.terrain, walk = [], cops = [], n = plan.n; city.plan = app.cityPlan = plan; city.apartment = null; city.flat = null;
     // 1. ground: level the whole developed area (nothing floats, nothing sinks), then classify every cell: pavement, kerb, asphalt, then each block's own ground
     T.levelRect(-plan.plateau, -plan.plateau, plan.plateau, plan.plateau, 1.6, 12);
@@ -43,7 +45,7 @@ export function createBiomes(app) {
     app.afterTerrain && app.afterTerrain(true);
     const bld = (x, z, yaw, w, h, d, wall, seed) => ent('district.building', x, z, yaw, { size: [w, h, d], wall, sky: Math.floor(h / 9), seed: seed ?? Math.floor(rnd() * 9999) });
     const box = (x, z, boxes, label) => ent('district.cluster', x, z, 0, { boxes: JSON.stringify(boxes), label });
-    const streetProp = (kind, x, z, yaw, lift = 0) => ent('district.street-prop', x, z, yaw, { kind }, lift, { components: { collider: { type: 'dynamic', material: kind === 'bin' ? 'plastic' : 'wood', ccd: false } }, tags: ['world', 'street-prop'] });
+    const streetProp = (kind, x, z, yaw, lift = 0) => ent('district.street-prop', x, z, yaw, { kind, models: useModels }, lift, { components: { collider: { type: 'dynamic', material: kind === 'bin' ? 'plastic' : 'wood', ccd: false } }, tags: ['world', 'street-prop'] });
     // building kinds, doors and street furniture come from the shared lot system (buildingkinds.js); the plan decides WHERE, this decides WHAT and whether you can walk in
     const KW = {   // kind weights by zone
       core:  [['office', .26], ['shop', .18], ['restaurant', .16], ['cafe', .14], ['salon', .1], ['flats', .16]],
@@ -93,7 +95,7 @@ export function createBiomes(app) {
     const furnX = (() => {
       const near = (x, z, yaw, length) => { const a = []; for (const [dx, dz] of doors) { const lx = yaw === 0 ? dx - x : dz - z, off = yaw === 0 ? dz - z : dx - x; if (Math.abs(off) < 10 && Math.abs(lx) < length / 2 + 3) a.push(+(yaw === 0 ? lx : -lx).toFixed(2)); } return a.join(','); };
       const furn = (x, z, yaw, length, wd) => {
-        const record = ent('district.furniture', x, z, yaw, { length, width: wd, seed: Math.floor(rnd() * 99999), density: 0.8 + rnd() * 0.8, avoid: near(x, z, yaw, length), loose: true });
+        const record = ent('district.furniture', x, z, yaw, { length, width: wd, seed: Math.floor(rnd() * 99999), density: 0.8 + rnd() * 0.8, avoid: near(x, z, yaw, length), loose: true, models: useModels });
         if (!record.ok) return;
         const { looseProps } = app.entities.rt.get(record.id);
         const co = Math.cos(yaw), si = Math.sin(yaw);

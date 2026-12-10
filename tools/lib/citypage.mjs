@@ -42,7 +42,7 @@ export async function withPage({url = '/core.html?start=island&debug=1', gpu = '
 /** Boot a seeded generated city. */
 export async function withCity({seed = 7, blocks = 5, ...opt} = {}, fn) {
   return withPage(opt, async h => {
-    const ok = await h.ev(`(async()=>{const r=n0.exec({cmd:'biome.build',biome:'city',seed:${seed},size:${blocks}});if(!r.ok)return JSON.stringify(r);const a=n0.app;for(let i=0;i<200&&!a.lv.rt;i++)await new Promise(r=>setTimeout(r,50));a.ui.hideStart();a.cam.target.copy(a.player.pos);a.rig.snap();await new Promise(r=>setTimeout(r,1200));return true})()`);
+    const ok = await h.ev(`(async()=>{await (n0.app.propModels&&n0.app.propModels.load);const r=n0.exec({cmd:'biome.build',biome:'city',seed:${seed},size:${blocks}});if(!r.ok)return JSON.stringify(r);const a=n0.app;for(let i=0;i<200&&!a.lv.rt;i++)await new Promise(r=>setTimeout(r,50));a.ui.hideStart();a.cam.target.copy(a.player.pos);a.rig.snap();await new Promise(r=>setTimeout(r,1200));return true})()`);
     if (ok !== true) throw new Error('city setup failed: ' + ok);
     const view = (x, z, yaw, pitch, dist, y) => h.ev(`(async()=>{const a=n0.app;a.player.respawn(${x},${z},0,${y ?? 'a.terrain.hAt(' + x + ',' + z + ')+.2'});a.cam.target.set(${x},${y ?? 'a.terrain.hAt(' + x + ',' + z + ')'}+1.5,${z});a.rig.setView(${yaw},${pitch},${dist});a.rig.snap();await new Promise(r=>setTimeout(r,900));return true})()`);
     return fn({...h, view});

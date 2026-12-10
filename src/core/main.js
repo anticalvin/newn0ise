@@ -71,6 +71,7 @@ import { Events, InteractWorld } from './interact.js';
 import { Economy } from './economy.js';
 import { createShop } from './shop.js';
 import './interactx.js';
+import { propModels } from './propmodels.js';
 import { stream, entropy } from './rng.js';
 const RND = stream('core/main');
 
@@ -396,6 +397,7 @@ const maxPr = () => Math.min(devicePixelRatio, QUAL[qual].pr);
 let pr = maxPr(), frames = 0, acc = 0; renderer.shadowMap.type = QUAL[qual].shadow; renderer.setPixelRatio(pr); resize(); addEventListener('resize', resize);
 function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); pr = Math.min(Math.max(pr, 0.7), maxPr()); renderer.setPixelRatio(pr); resize(); }
 app.quality = qual; app.setQuality = setQuality;
+setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
 new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
 
 const tele = createTelemetry(app); app.tele = tele;
