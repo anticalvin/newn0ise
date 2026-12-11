@@ -198,6 +198,7 @@ export function instantiate(T, ch) {
   const depth = b => { let d = 0; for (let p = b.parent; p; p = p.parent) d++; return d; };
   roles.sort((a, b) => depth(a.bone) - depth(b.bone));
   const rinv = new M().copy(ch.root.matrixWorld).invert(), at = (b, out) => out.setFromMatrixPosition(b.matrixWorld).applyMatrix4(rinv);
+  drv.boneOf = r => { const x = roles.find(z => z.role === r); return x ? x.bone : null; };   // for marks that must follow the skin (hitphys.js)
   const rest = new Map(); const bonePos = r => { const x = roles.find(z => z.role === r); return x ? at(x.bone, new V()) : null; };
   for (const x of roles) { const m4 = new M().multiplyMatrices(rinv, x.bone.matrixWorld), q = new Q().setFromRotationMatrix(new M().extractRotation(m4)); let dir = null; if (AIM[x.role]) { let c = bonePos(AIM[x.role][0]); if (!c) { const k = x.bone.children.find(z => z.isBone); if (k) c = at(k, new V()); } if (c) dir = c.sub(at(x.bone, new V())).normalize(); } rest.set(x.role, { q, dir, local: x.bone.position.clone() }); drv.bones[x.role] = x.bone.name; }
   const hipsRest = at(roles.find(r => r.role === 'hips').bone, new V()), procHipsRestY = 0.96, hs = Math.max(0.2, hipsRest.y / procHipsRestY);

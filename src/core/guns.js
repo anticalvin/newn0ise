@@ -53,15 +53,17 @@ export class Guns {
   }
   shoot(o, d, g, muzzle, P) {
     const A = this.a, ph = A.phys; let tw = g.range, kind = null, who = null, n = null, zn = 0.95;
+    if (A.glass) A.glass.shoot(o, d, g.range, g.pellets > 1 ? 0.12 : 0.22);   // panes along the ray break first (glass.js)
     const hit = ph.world.castRayAndGetNormal(new ph.R.Ray({ x: o.x, y: o.y, z: o.z }, { x: d.x, y: d.y, z: d.z }), g.range, true, ph.R.QueryFilterFlags.EXCLUDE_KINEMATIC, undefined, P.col);
     if (hit) { tw = hit.timeOfImpact; kind = 'world'; n = hit.normal; }
     for (const t of A.combat.actors) { if (t === P || !t.alive || t.hidden) continue; for (const [hy, r] of [[0.4, 0.34], [0.95, 0.38], [1.5, 0.3]]) { v1.set(t.rpos.x, t.rpos.y + hy * t.scale, t.rpos.z).sub(o); const b = v1.dot(d), c = v1.lengthSq() - (r * t.scale) ** 2, disc = b * b - c; if (disc < 0 || b < 0) continue; const tt = b - Math.sqrt(disc); if (tt > 0 && tt < tw) { tw = tt; zn = hy; kind = 'actor'; who = t; } } }
     const p = v2.copy(o).addScaledVector(d, tw).clone(); let end = p;
-    if (kind === 'actor') { const dx = who.pos.x - P.pos.x, dz = who.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1; const head = zn > 1.2, legs = zn < 0.6; const res = who.receiveHit(P, { dmg: g.dmg * (head ? 2.5 : legs ? 0.7 : 1), kb: head ? 3 : 2.2, stun: 0.26, hs: 0.03, trauma: 0.1 }, { x: dx / l, z: dz / l }, { unblockable: true });
+    if (kind === 'actor') { const dx = who.pos.x - P.pos.x, dz = who.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1; const head = zn > 1.2, legs = zn < 0.6; const res = who.receiveHit(P, { dmg: g.dmg * (head ? 2.5 : legs ? 0.7 : 1), kb: head ? 3 : 2.2, stun: 0.26, hs: 0.03, trauma: 0.1 }, { x: dx / l, z: dz / l }, { unblockable: true, kind: 'bullet', point: p, dir3: d, zone: head ? 'head' : legs ? (zn < 0.3 ? 'shinL' : 'legL') : 'chest', impulse: 8 + g.dmg * 2.2 });
       // location-aware reaction through the shared motion layer: head snaps back, torso jolts, a leg hit takes the footing away
       if (res !== 'ignore' && who.character) { const fy = Math.sin(who.yaw), fx = Math.cos(who.yaw), lx = d.x * fx - d.z * fy, lz = d.x * fy + d.z * fx; who.character.push(lx, lz, head ? 1.4 : legs ? 0.5 : 0.9, head ? 'head' : 'chest'); if (legs && who.character.motion) { who.character.motion.vx += lx * 1.6; who.character.motion.vz += lz * 1.6; } if (head) A.fx.ring(p.x, p.y, p.z, 0.5, 0xffffff); }
       if (res !== 'ignore') { A.fx.spark(p.x, p.y, p.z, d.x, d.z, 10, [1, 0.35, 0.3], 6); P.comboN = (P.comboN || 0) + 1; if (A.combat.combo) { A.combat.combo.n = P.comboN; A.combat.combo.t = 1.6; } if (who.hp <= 0 || res === 'knock') A.fx.ring(p.x, p.y, p.z, 1.2, 0xff8a6a); } }
-    else if (kind === 'world') { A.fx.spark(p.x, p.y, p.z, n.x, n.z, 7, [1, 0.8, 0.5], 4); A.fx.dustPuff(p.x, p.y, p.z, 1, 0.3, [0.7, 0.7, 0.7], 0.6);
+    else if (kind === 'world') { const car = hit.collider.userData && hit.collider.userData.car; if (car && A.glass && car.model && car.model.glassMeshes) { const gm = car.model.glassMeshes[0]; if (gm) { gm.updateWorldMatrix(true, false); gm.geometry.boundingBox || gm.geometry.computeBoundingBox(); if (gm.geometry.boundingBox.clone().applyMatrix4(gm.matrixWorld).expandByScalar(0.12).containsPoint(p)) A.glass.car(car, p, d, 0.6); } }
+      A.fx.spark(p.x, p.y, p.z, n.x, n.z, 7, [1, 0.8, 0.5], 4); A.fx.dustPuff(p.x, p.y, p.z, 1, 0.3, [0.7, 0.7, 0.7], 0.6);
       const body = hit.collider.parent(); if (body && body.isDynamic()) body.applyImpulseAtPoint({ x: d.x * g.imp, y: d.y * g.imp, z: d.z * g.imp }, { x: p.x, y: p.y, z: p.z }, true); }
     const tr = this.tracers.find(x => x.t <= 0) || this.tracers[0]; tr.t = 0.07; const pos = tr.l.geometry.attributes.position; pos.setXYZ(0, muzzle.x, muzzle.y, muzzle.z); pos.setXYZ(1, end.x, end.y, end.z); pos.needsUpdate = true; tr.l.visible = true; tr.l.material.opacity = 0.9;
   }

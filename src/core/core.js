@@ -135,6 +135,10 @@ export const COMMANDS = {
   'mechanics.pin': '{profile:"drive.default", version:number|null} → pin this project to a shared profile version (null unpins). A newer shared version then never changes this project. Undoable.',
   ...DIRECTION_DOC,
   'biome.build': '{biome:"city"|"island"|"desert"|"highlands"|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play. {size?:3|5 (city blocks per side), seed?:int}: a random seed is chosen unless given and returned; the same seed rebuilds the same world. Saved with the project.',
+  'stream.status': '{} → streaming report: sectors (full, impostor), queue, memory estimate, pools, outrun guard.',
+  'stream.overlay': '{on?:boolean} → show or hide the streaming debug overlay (sector map, pools, memory, queue).',
+  'stream.profile': '{name:"phone"|"laptop"|"desktop"} → streaming radii and per-frame budget for a hardware class (chosen automatically by default).',
+  'stream.testworld': '{eager?:boolean, extent?:256..4096, profile?} → a synthetic 1.5 km streamed city to try and measure streaming; eager builds everything at once (the naive baseline).',
   'biome.reroll': '{} → rebuild the current world with a new random seed (returns it).',
   'spawn.quick': '{what:"brawler"|"heavy"|"dummy"|"coupe"|"compact"|"utility"|"pistol"|"rifle"|"shotgun"|"repeater"|"crate"|"barrel"|"boulder"|"health"|"ammo", dist?} → place it in front of the player; live at once while playing.',
   'sequence.play': '{} → play the Direction sequence in the running world: camera, performers, doors and sound follow the shots, and control returns at direction.end. Needs Play (or First Light).',
@@ -282,6 +286,10 @@ export class Core {
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? (Array.isArray(s.goal) ? 'patrol' : s.goal.type + ' ' + s.goal.entity) : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
         case 'look.set': return a.nightlook.set(c);
         case 'biome.build': return a.biomes.create(String(c.biome || ''), { size: c.size, seed: c.seed });
+        case 'stream.status': return { ok: true, msg: '', ...a.streaming.report() };
+        case 'stream.overlay': { const on = c.on === undefined ? !a.streaming.overlay.on : !!c.on; a.streaming.overlay.show(on); return { ok: true, msg: on ? 'Streaming overlay on' : 'Streaming overlay off', on }; }
+        case 'stream.profile': return a.streaming.setProfile(String(c.name || '')) ? { ok: true, msg: 'Streaming profile ' + c.name } : { ok: false, code: 'stream.profile', msg: 'Use phone, laptop or desktop.' };
+        case 'stream.testworld': return a.streaming.startTestWorld({ eager: !!c.eager, extent: Math.max(256, Math.min(4096, +c.extent || 1536)), profile: c.profile });
         case 'biome.reroll': return a.biomes.reroll();
         case 'spawn.quick': return a.biomes.spawn(String(c.what || ''), c.dist);
         case 'sequence.play': return a.sequence.play();

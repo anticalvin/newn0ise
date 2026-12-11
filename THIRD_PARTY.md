@@ -111,3 +111,33 @@ No new dependency. Hero characters reuse the MakeHuman CC0 assets already in the
 
 ## Rust engine (engine/, built to assets/engine/*.wasm by tools/engine/build.mjs)
 Direct crates, all pinned exactly in `engine/Cargo.toml` and locked in `engine/Cargo.lock` (79 packages in the wasm build, all MIT and/or Apache-2.0 or Zlib); licence texts for the direct crates are copied to `engine/licenses/`. Each has one job: **glam** 0.29.2 (vectors, matrices, quaternions for the scene store), **bytemuck** 1.21.0 (safe slice-to-byte casts for GPU uploads), **serde** 1.0.217 and **serde_json** 1.0.138 (scene serialization and GPU capability reports), **wasm-bindgen** 0.2.130 and **wasm-bindgen-futures** 0.4.80 (JS/WASM interop; the CLI is pinned to the same version), **wgpu** 24.0.5 (WebGPU: device, compute pipelines; WGSL is passed to the browser, no shader translator is linked into the wasm), **web-sys** 0.3.107 (canvas handle for the WebGPU surface; already a dependency of wgpu), **pollster** 0.4.0 (dev only: blocks on wgpu futures in native tests). Not used yet: Rapier in Rust (Rapier 0.14.0 for JS stays the physics engine) and Rayon (threads need cross-origin isolation, which GitHub Pages cannot send).
+
+## Table Mountain hike (Core open world, Cape Town)
+| Item | Source | Licence | Use |
+|---|---|---|---|
+| Platteklip Gorge route: 334 vertices, 2054 m, OSM ways 23750040, 221908338, 479583040, 221908339 | OpenStreetMap, © OpenStreetMap contributors, https://www.openstreetmap.org/copyright | ODbL 1.0 | `data/world/za/capetown/summit.json`, decoded from the SUMMIT field-lab preview by `tools/world/summit_import.mjs`. Derived database: keep the attribution when you share it. |
+| Elevation under the mountain | AWS Terrain Tiles / Terrarium (SRTM about 30 m, resampled to 10.4 m in the Cape Town tiles); attribution https://github.com/tilezen/joerd/blob/master/docs/attribution.md | public and open sources, see the link | Real heights. Rock relief, sandstone terraces, plants, rocks, tread and steps are synthesised on top (`mountainDetail` in `terrain.js`); see `docs/SUMMIT.md`. |
+| Cableway stations, summit point, photo spots, scrambles, wildlife | designed for this game | MIT with the repository | Placed by hand against the DEM. Positions are approximate and labelled inferred, not surveyed. |
+
+## Core city: CC0 PBR textures (assets/core/tex/*.webp)
+Downloaded from ambientCG (https://ambientcg.com, all assets CC0 1.0) on 2026-12-10 at 1K JPG, then reduced offline with ImageMagick/cwebp to ONE packed RGB webp per set: R = albedo luminance (normalised to a mean of 0.8, so each material's own base colour still tints it), G = roughness, B = displacement (used as a height field for the normal perturbation in the shader). Total 640 KB. The packed files are derived data, not the originals; the originals were not kept in the repo.
+| file | source asset | author / licence |
+| --- | --- | --- |
+| `asphalt.webp` (1024x1024) | Asphalt031 https://ambientcg.com/a/Asphalt031 | ambientCG, CC0 1.0 |
+| `concrete.webp` (1024x512) | Concrete034 https://ambientcg.com/a/Concrete034 | ambientCG, CC0 1.0 |
+| `brick.webp` (1024x512) | Bricks105 https://ambientcg.com/a/Bricks105 | ambientCG, CC0 1.0 |
+| `plaster.webp` (1024x512) | PaintedPlaster017 https://ambientcg.com/a/PaintedPlaster017 | ambientCG, CC0 1.0 |
+Looked at and rejected: PavingStones070 and PavingStones131 (moss in the joints, which would put green on pavement), RoofingTiles014A (flat, no usable relief at city distances).
+
+## Core city: CC0 street props (assets/core/props/*.glb)
+Poly Haven models (https://polyhaven.com, all assets CC0 1.0), downloaded as 1K glTF on 2026-12-10, decimated to a few thousand triangles in Blender 4.2 (Decimate collapse), textures resized to 512 px, exported as plain GLB with JPEG textures (no extensions, no Draco). Total about 1.2 MB. If they fail to load the city draws its box props instead.
+| file | Poly Haven asset | author | triangles (source -> shipped) |
+| --- | --- | --- | --- |
+| `painted_wooden_bench.glb` | Painted Wooden Bench | Kirill Sannikov | 630 -> 630 |
+| `metal_trash_can.glb` | Metal Trash Can | GurJas Studios | 13 960 -> 2 494 |
+| `fire_hydrant.glb` | Fire Hydrant | Gonçalo Felício | 86 316 -> 2 488 |
+| `sofa.glb` (Sofa 02) | https://polyhaven.com/a/sofa_02 | Kirill Sannikov | 2 728 as shipped |
+| `chair.glb` (Painted Wooden Chair 01) | https://polyhaven.com/a/painted_wooden_chair_01 | Kuutti Siitonen | 724 as shipped |
+| `table.glb` (Painted Wooden Table) | https://polyhaven.com/a/painted_wooden_table | Kirill Sannikov | 600 as shipped |
+Also conditioned but not shipped (not wired in): street_lamp_02 (Josh Dean), painted_wooden_nightstand and painted_wooden_cabinet (Kirill Sannikov), potted_plant_04 and planter_box_01 (James Ray Cock; the planter reads as an empty crate, so it was dropped).
+The three interior pieces replace the box sofa, wooden chairs and uncloth tables inside generated enterable buildings; their collision stays the old box shapes. Poly Haven has no vehicle models, and its trees are 1.7 to 17 million triangles each (decimating them destroys the foliage), so no vehicle or tree model is shipped.

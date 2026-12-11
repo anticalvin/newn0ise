@@ -42,3 +42,32 @@ test('alleys: commercial and residential blocks have a service alley inside the 
   }
   assert.ok(plan.alleys.some(a => a.camp), 'at least one camp');
 });
+
+// ---- hard ground only: no sand, lawn, soil or bare natural ground between roads, pavements and buildings; soft ground only where designed (plan.green) ----
+test('no natural, lawn or soil cell anywhere in the developed area; park / landscaped cells only inside a designed rectangle (60 seeds)', () => {
+  const SOFT_BAD = new Set([SURF.NATURAL, SURF.LAWN, SURF.SOIL, SURF.BEACH]);
+  for (let seed = 1; seed <= 60; seed++) for (const size of [3, 5]) {
+    const plan = planCity({ size, seed }), R = rasterize(plan), H = plan.half + plan.lines[0].hw + PAVE; let bad = 0, undesigned = 0, soft = 0, first = null;
+    for (let x = -H + 0.25; x < H; x += 0.5) for (let z = -H + 0.25; z < H; z += 0.5) {
+      const c = R.at(x, z); if (SOFT_BAD.has(c)) { bad++; first = first || [x, z, c]; }
+      if (c === SURF.PARK || c === SURF.LANDSCAPED) { soft++; if (!plan.green.some(r => x >= r.x0 - 0.5 && x <= r.x1 + 0.5 && z >= r.z0 - 0.5 && z <= r.z1 + 0.5)) { undesigned++; first = first || [x, z, c]; } }
+    }
+    assert.equal(bad, 0, `seed ${seed} size ${size}: ${bad} natural/lawn/soil cells, first ${JSON.stringify(first)}`);
+    assert.equal(undesigned, 0, `seed ${seed} size ${size}: ${undesigned} of ${soft} planted cells outside any designed bed, first ${JSON.stringify(first)}`);
+    assert.ok(soft > 0, 'parks and planters exist (the test is not vacuous)');
+  }
+});
+test('every palm of the plan stands inside a park, the plaza bed, a planter or a tree pit', () => {
+  for (let seed = 1; seed <= 60; seed++) { const plan = planCity({ size: 5, seed });
+    const inGreen = (x, z) => plan.green.some(r => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
+    const palms = [...plan.trees, ...plan.blocks.flatMap(b => b.props.filter(p => p.t === 'palm'))];
+    assert.ok(palms.length > 20, 'palms exist');
+    for (const p of palms) assert.ok(inGreen(p.x, p.z), `seed ${seed}: palm at ${p.x.toFixed(1)},${p.z.toFixed(1)} is outside every designed bed`); }
+});
+test('planter beds never touch a building footprint or a road', () => {
+  for (let seed = 1; seed <= 40; seed++) { const plan = planCity({ size: 5, seed }), R = rasterize(plan);
+    const parcels = plan.blocks.flatMap(b => b.parcels.filter(p => p.kind !== 'canopy'));
+    for (const g of plan.green) { if (g.kind !== 'planter' && g.kind !== 'pit') continue;
+      for (const p of parcels) assert.ok(g.x1 <= p.cx - p.w / 2 + 1e-6 || g.x0 >= p.cx + p.w / 2 - 1e-6 || g.z1 <= p.cz - p.d / 2 + 1e-6 || g.z0 >= p.cz + p.d / 2 - 1e-6, `seed ${seed}: ${g.kind} overlaps a building`);
+      for (const [x, z] of [[g.x0, g.z0], [g.x1, g.z0], [g.x0, g.z1], [g.x1, g.z1]]) assert.notEqual(R.at(x * 0.999 + (g.x0 + g.x1) / 2 * 0.001, z * 0.999 + (g.z0 + g.z1) / 2 * 0.001), SURF.ASPHALT, `seed ${seed}: ${g.kind} corner on asphalt`); } }
+});
