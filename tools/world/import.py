@@ -17,7 +17,7 @@ import geo
 
 REGIONS = {
     # south, west, north, east
-    'capetown': dict(name='Cape Town', bbox=(-33.990, 18.380, -33.900, 18.470), zone=34, tile=1000, grid=96, dem_zoom=14),
+    'capetown': dict(name='Cape Town', bbox=(-33.990, 18.380, -33.770, 18.500), zone=34, tile=1000, grid=96, dem_zoom=14),
     # Robben Island: a real island with real elevation and bathymetry. Built with --dem-only (no OSM pass): the coast IS the elevation sea-level crossing of the DEM.
     'robben': dict(name='Robben Island', bbox=(-33.825, 18.350, -33.775, 18.395), zone=34, tile=1000, grid=96, dem_zoom=14),
 }
@@ -54,7 +54,7 @@ class Pass:
         t = {x.k: x.v for x in o.tags}
         if 'place' in t and t['place'] in PLACES and 'name' in t and o.location.valid():
             self.places.append(dict(id=o.id, n=t['name'], k=t['place'], lat=round(o.location.lat, 5), lon=round(o.location.lon, 5), pop=int(t['population']) if t.get('population', '').isdigit() else 0))
-        if ('shop' in t or t.get('amenity') in ('restaurant', 'cafe', 'bar', 'fuel', 'pharmacy', 'bank', 'marketplace', 'fast_food', 'hospital', 'school', 'police')) and o.location.valid():
+        if ('shop' in t or t.get('amenity') in ('restaurant', 'cafe', 'bar', 'fuel', 'pharmacy', 'bank', 'marketplace', 'fast_food', 'hospital', 'school', 'police', 'pub', 'nightclub', 'cinema', 'theatre', 'library', 'place_of_worship', 'post_office', 'university', 'college', 'fire_station', 'clinic', 'dentist', 'doctors', 'bus_station', 'ice_cream', 'car_wash', 'parking', 'community_centre', 'townhall', 'courthouse', 'kindergarten', 'gym')) and o.location.valid():
             lo, la = o.location.lon, o.location.lat
             for k, r in self.R.items():
                 s, w, n, e = r['bbox']
@@ -77,7 +77,7 @@ class Pass:
             if not self.inside(r['bbox'], pts): continue
             d = self.data[k]; tags = dict(t)
             if hw and hw in ROAD_ORDER:
-                d['roads'].append(dict(id=o.id, c=hw, p=pts, tags={q: tags[q] for q in ('name', 'oneway', 'lanes', 'maxspeed', 'surface', 'bridge', 'tunnel', 'sidewalk', 'cycleway', 'lit', 'ref', 'layer') if q in tags}))
+                d['roads'].append(dict(id=o.id, c=hw, p=pts, tags={q: tags[q] for q in ('name', 'oneway', 'lanes', 'maxspeed', 'surface', 'bridge', 'tunnel', 'sidewalk', 'cycleway', 'lit', 'ref', 'layer', 'footway', 'service', 'crossing') if q in tags}))
             elif bd and o.is_closed():
                 d['buildings'].append(dict(id=o.id, p=pts, tags={q: tags[q] for q in BTAGS if q in tags}))
             elif bp and o.is_closed():

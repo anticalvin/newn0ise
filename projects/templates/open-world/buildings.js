@@ -1,5 +1,6 @@
 // Building pipeline: OSM footprint -> extruded mesh with a roof form, merged per tile. The facade (windows, doors, lit windows at night) is a shader on the wall normals,
 // so near detail costs no extra geometry. Heights come from tags where mapped; the rest are inferred by the importer and flagged hs:"inferred" (never shown as verified).
+import { roadIndex, carriageWidth } from './roads.js';
 import * as THREE from 'three';
 
 const WALL = { house: [0xe8e1d2, 0xdcd0bb, 0xf0ece4, 0xd7c3a3], apartments: [0xd9cdb8, 0xc9bfae, 0xe0d6c4], commercial: [0xa9acaf, 0xb8bcc0, 0x9a9da0], office: [0x8f979d, 0xa3abb2, 0x7f878d], industrial: [0xa9a79f, 0x9b9a93], retail: [0xd0c7b6, 0xc2b8a6], yes: [0xe2d9c8, 0xd2c8b4, 0xc4bba9, 0xeae5db] };
@@ -227,14 +228,15 @@ export class BuildingIndex {
 
 /* Street furniture and trees for the near ring: lamp posts along roads with a pavement, trees in parks. Deterministic from OSM ids. */
 export function streetProps(tile, height, roadsOk, vegOk = null) {
-  const lamps = [], trees = [];
+  const lamps = [], trees = [], ix = roadIndex(tile);
   for (const r of tile.roads) {
     if (!roadsOk(r) || r.p.length < 4) continue;
     let acc = hash(r.id) * 30; const side = hash(r.id * 3) > 0.5 ? 1 : -1;
     for (let i = 0; i < r.p.length - 2; i += 2) {
       const ax = r.p[i] / 10, az = r.p[i + 1] / 10, bx = r.p[i + 2] / 10, bz = r.p[i + 3] / 10, L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
       const nx = -(bz - az) / L, nz = (bx - ax) / L;
-      for (let d = acc; d < L; d += 38) { const x = ax + (bx - ax) * d / L + nx * 4.6 * side, z = az + (bz - az) * d / L + nz * 4.6 * side; lamps.push([x, height(x, z), z]); acc = d + 38 - L; }
+      const off = carriageWidth(r) / 2 + 1.9;     // beside the pavement, never on the carriageway, whatever the road's width
+      for (let d = acc; d < L; d += 38) { const x = ax + (bx - ax) * d / L + nx * off * side, z = az + (bz - az) * d / L + nz * off * side; if (!ix.cover(x, z, 1.1) && (!vegOk || vegOk(x, z, 0.4))) lamps.push([x, height(x, z), z]); acc = d + 38 - L; }
       acc = Math.max(0, acc - 0);
     }
   }

@@ -115,9 +115,30 @@ export function carveRoads(hf, tile) {
   for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i; if (bestW[k] > 0) hf.h[k] = src.h[k] + (bestY[k] - src.h[k]) * bestW[k]; }
 }
 
+
+/* Where is carriageway? One index per tile, used to keep pavements and street lamps off every road except their own. cover(x, z, margin, skipId) is true when (x, z) lies within
+   half a carriageway (plus margin) of any drivable road segment that is not `skipId`. Cells are 24 m. */
+export const carriageWidth = r => { const cls = CLASSES[r.c]; if (!cls) return 0; const info = laneInfo(r); return info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w; };
+export function roadIndex(tile) {
+  const cells = new Map(), C = 24;
+  for (const r of tile.roads) {
+    const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 4 || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
+    const hw = carriageWidth(r) / 2, bridge = r.bridge && r.bridge !== 'no';
+    for (let i = 0; i + 3 < r.p.length; i += 2) {
+      const sg = { ax: r.p[i] / 10, az: r.p[i + 1] / 10, bx: r.p[i + 2] / 10, bz: r.p[i + 3] / 10, hw, id: r.id, bridge };
+      for (let cx = Math.floor((Math.min(sg.ax, sg.bx) - hw - 3) / C); cx <= Math.floor((Math.max(sg.ax, sg.bx) + hw + 3) / C); cx++) for (let cz = Math.floor((Math.min(sg.az, sg.bz) - hw - 3) / C); cz <= Math.floor((Math.max(sg.az, sg.bz) + hw + 3) / C); cz++) { const k = cx + ',' + cz; (cells.get(k) || cells.set(k, []).get(k)).push(sg); }
+    }
+  }
+  return { cover(x, z, margin = 0, skipId = null) {
+    const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return false;
+    for (const g of l) { if (g.id === skipId || g.bridge) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / L2)); if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; }
+    return false;
+  } };
+}
+
 /* Road, sidewalk and centre-line ribbons for one tile, draped on `height(x,z)` (tile-local metres), which already contains the carved roads: ribbons just lie on it. */
 export function roadGeometries(tile, height, closed) {
-  const out = { major: acc(), minor: acc() };
+  const out = { major: acc(), minor: acc() }, ix = roadIndex(tile);
   for (const r of tile.roads) {
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
@@ -133,10 +154,25 @@ export function roadGeometries(tile, height, closed) {
     const H = carved ? height : null;   // carved roads follow the ground exactly, edge by edge; bridges and tiny paths use the centre profile
     const col = new THREE.Color(closed.has(r.id) ? 0x7a2e2a : cls.col);
     const floor = bridge || !carved ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // a deck or a path edge is never below the ground beside it
-    ribbon(a, sub, ys, width, 0, col, 0, H, floor);
+    const up = MAJOR.has(r.c) ? 0.02 : 0;   // where two roads lie on top of each other the bigger one wins, instead of both flickering
+    if (!cls.car && !bridge) {
+      // paths, footways and cycleways: never laid over a carriageway (OSM maps crossings and pavements as separate ways that run across and along the asphalt), so only the runs on open ground are drawn
+      if (r.footway === 'crossing' || r.crossing) continue;
+      const ok = sub.map(q => !ix.cover(q[0], q[1], 0.3, null));
+      for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, sub.slice(i, j + 1), ys.slice(i, j + 1), width, 0, col, 0.06, H, floor); i = j + 1; }
+      continue;
+    }
+    ribbon(a, sub, ys, width, 0, col, 0.04 + up, H, floor);
     if (cls.car && cls.w >= 4) {
-      if (info.sidewalk !== 'none' && !bridge) { const sc = new THREE.Color(0x8e8a80); ribbon(a, sub, ys, 1.6, width / 2 + 0.9, sc, 0.07, H); ribbon(a, sub, ys, 1.6, -width / 2 - 0.9, sc, 0.07, H); }
-      if (cls.w >= 6 && !info.oneway) dashed(a, sub, ys, 0.16, new THREE.Color(0xd9d3c0), 0.03, H);
+      // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
+      if (info.sidewalk !== 'none' && !bridge) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
+        for (const side of [1, -1]) {
+          const ok = sub.map((q, i) => { const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+            return [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side + (-dz) * 0 + dx * 0, z = q[1] + dx * off * side; return !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); });
+          for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; if (j > i) ribbon(a, sub.slice(i, j + 1), ys.slice(i, j + 1), 1.6, off * side, sc, 0.1 + up, H); i = j + 1; }
+        }
+      }
+      if (cls.w >= 6 && !info.oneway) dashed(a, sub, ys, 0.16, new THREE.Color(0xd9d3c0), 0.07 + up, H);
     }
   }
   junctionPatches(tile, height, out, closed);
@@ -155,9 +191,9 @@ export function junctionNodes(tile) {
 }
 function junctionPatches(tile, height, out, closed) {
   for (const n of junctionNodes(tile)) {
-    const a = n.major ? out.major : out.minor, base = a.p.length / 3, R = n.w * 0.5 * 1.05, col = new THREE.Color(n.major ? 0x3c3d3f : 0x464749), y = height(n.x, n.z) + 0.036;
+    const a = n.major ? out.major : out.minor, base = a.p.length / 3, R = n.w * 0.5 * 1.05, col = new THREE.Color(n.major ? 0x3c3d3f : 0x464749), y = height(n.x, n.z) + 0.07;
     a.p.push(n.x, y, n.z); a.c.push(col.r, col.g, col.b);
-    for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2, x = n.x + Math.cos(t) * R, z = n.z + Math.sin(t) * R; a.p.push(x, Math.max(height(x, z) + 0.036, y - 0.4), z); a.c.push(col.r, col.g, col.b); }
+    for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2, x = n.x + Math.cos(t) * R, z = n.z + Math.sin(t) * R; a.p.push(x, Math.max(height(x, z) + 0.07, y - 0.4), z); a.c.push(col.r, col.g, col.b); }
     for (let k = 0; k < 16; k++) a.i.push(base, base + 1 + (k + 1) % 16, base + 1 + k);
   }
   void closed;
