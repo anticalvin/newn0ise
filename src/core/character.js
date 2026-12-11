@@ -116,7 +116,7 @@ export class Character {
       this.gunMaterial.dispose();
       this.gun = null;
     }
-    this.gunKind = kind;
+    this.gunKind = kind; this.gunRig = null; this.gunMount = null;
     this.aimW = 0;
     if (!kind) return;
     const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.5, metalness: 0.6 }), L = kind === 'shotgun' ? .7 : isLongGrip(kind) ? .62 : .26;
@@ -132,6 +132,13 @@ export class Character {
     if (this.gun) this.weaponHand().end.add(this.gun);
   }
   muzzleWorld(out) { return this.gun.localToWorld(out.copy(this.muzzle)); }
+  // Hold a real weapon model (gunmodels.js): normalised with the barrel on -Z, up +Y and the grip at the origin. The hand mount points down local -Y, so the model is turned
+  // -90 degrees about X (barrel -> -Y, up -> -Z, the same frame the stand-in used) and its grip sits in the palm. `gunRig` keeps the anchors for the support hand.
+  setGunRig(rig) {
+    if (!this.gun || !rig) return; for (const c of [...this.gun.children]) { if (c.userData.standin) c.geometry.dispose(); this.gun.remove(c); }
+    const mount = new THREE.Group(); mount.rotation.x = -Math.PI / 2; mount.position.set(0, -0.028, 0.004); mount.add(rig.group); mount.traverse(n => { if (n.isMesh) n.castShadow = true; }); this.gun.add(mount);
+    const m = rig.parts.muzzle.position; this.muzzle.set(m.x, m.z + mount.position.y, -m.y + mount.position.z); this.gunRig = rig; this.gunMount = mount;
+  }
   // Replace the primitive stand-in with a catalog model (the same asset the first-person view uses). `o` is an instantiated model, forward = +z natively; `len` is the target length in metres.
   setGunModel(o, len, flip = 1) {
     if (!this.gun) return; for (const c of [...this.gun.children]) { if (c.userData.standin) c.geometry.dispose(); this.gun.remove(c); }
