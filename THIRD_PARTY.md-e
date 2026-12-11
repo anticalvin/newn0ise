@@ -1,0 +1,145 @@
+# Third-party components (studio.html)
+
+Everything loads in the visitor's browser from a CDN or model host and runs locally; no image is uploaded.
+Nothing here is vendored except the Lab code editor, which is bundled into `assets/labeditor.js` so there is a single copy of its core. Versions are pinned and each is more than two weeks old. Licences were checked on the model cards / package metadata on 2026-11-13.
+
+## Runtime libraries
+| Component | Version | Licence | Source |
+|---|---|---|---|
+| three.js | 0.187.0 | MIT | jsDelivr |
+| @sparkjsdev/spark | 2.4.0 | MIT | jsDelivr |
+| @huggingface/transformers | 4.3.2 | Apache-2.0 | jsDelivr (`dist/transformers.min.js`) |
+| CodeMirror 6 (`codemirror` 6.0.2, `@codemirror/view` 6.43.15, `@codemirror/state` 6.7.6, `lang-javascript` 6.2.5, `theme-one-dark` 6.1.3) | see left | MIT | bundled by esbuild into `assets/labeditor.js` (Lab code editor; the one vendored piece) |
+| onnxruntime-web | 1.22.0 (released 2025-05-09) | MIT | jsDelivr |
+| pdf.js (`pdfjs-dist`) | 4.10.38 | Apache-2.0 | jsDelivr, loaded on first PDF import only (Studio). Licence: https://github.com/mozilla/pdf.js/blob/master/LICENSE |
+
+## Models (downloaded on first use, then cached by the browser)
+| Model | Used for | Licence | Revision | Size |
+|---|---|---|---|---|
+| U-2-Netp (`BritishWerewolf/U-2-Netp`) | Default subject cut-out (general objects) | Apache-2.0 | `7112208d…dc8` | 4.6 MB |
+| U-2-Net (`BritishWerewolf/U-2-Net`) | "Accurate" cut-out | Apache-2.0 | `c08042b4…c5c` | 176 MB |
+| MODNet (`Xenova/modnet`) | "People" cut-out (portrait matting) | Apache-2.0 | `fa2fa546…333fca12` | ~26 MB q8 |
+| BiRefNet-lite (`onnx-community/BiRefNet_lite-ONNX`) | Optional, needs WebGPU with enough storage buffers | MIT | `de15b22b…e3ac1` | 115 MB fp16 |
+| Depth Anything V2 Small (`onnx-community/depth-anything-v2-small`) | AI depth, runs automatically after the cut-out, result cached per photo in IndexedDB | Apache-2.0 | `4472b736…ca1b` (code loads `main`) | ~25 MB |
+
+## Deliberately not used
+- RMBG-1.4 / RMBG-2.0: non-commercial licence.
+- @imgly/background-removal: AGPL.
+- ISNet ONNX conversions on the Hub: tagged AGPL-3.0.
+- Depth Anything V2 Base/Large: CC-BY-NC.
+
+## Notes
+- MODNet scored poorly on non-person subjects in our check (IoU 0.43 to 0.54), so it is not the default.
+- BiRefNet-lite failed on the test machine's WebGPU (storage-buffer limit) and ran out of memory on WASM, so it is opt-in only and never the default.
+- SlimSAM (`Xenova/slimsam-77-uniform`, Apache-2.0) and MediaPipe Image Segmenter are verified permissive but not wired in yet; tap-to-pick uses colour region growing for now.
+
+## Build tooling (not shipped to users)
+
+| Tool | Version | Licence | Use |
+|---|---|---|---|
+| esbuild | 0.25.5 | MIT (verified in the package's LICENSE.md) | bundles `src/` into `assets/index.js` and `assets/studio.js`. Dev dependency only; three.js and Spark stay on their pinned CDN URLs via the import map. |
+
+## Subject matte (Step 1)
+
+| Item | Version | Licence | Use |
+|---|---|---|---|
+| @mediapipe/tasks-vision | 1.2.0 (published 2026-10-27), from jsDelivr | Apache-2.0 (`license` field of the package's package.json, read from the pinned version) | Image Segmenter for live person matting, in `seg.worker.js` (module worker, GPU delegate with CPU fallback). WASM files from the same pinned package (about 14 MB, cached by the browser). |
+| selfie_segmenter.tflite (float16, folder `1`) | `https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite` | Apache-2.0 per Google's MediaPipe model documentation. **The model card PDF could not be machine-read here, so confirm the licence text before launch.** | Default person model, 256 px input, about 0.25 MB |
+| selfie_multiclass_256x256.tflite (float32, folder `1`) | `https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite` | same as above, same caveat | Optional "Detailed" model, about 16 MB |
+
+Model files are fetched once, kept with the Cache API (`n0ise-models-v1`) with visible progress, and are never uploaded anywhere: frames stay on the device. On mobile data (Save-Data, cellular, 2G/3G) the page asks before downloading.
+
+## Added with the world editor and simulation
+
+| Component | Version | Licence | Where it is used |
+|---|---|---|---|
+| Rapier (`@dimforge/rapier3d-compat`) | 0.14.0 (jsDelivr, pinned) | Apache-2.0 | Rigid-body physics in `src/sim.js`, loaded at runtime when Play is first pressed |
+| `@modelcontextprotocol/sdk`, `ws`, `zod` | 1.12.1, 8.18.2, 3.25.30 | MIT | `tools/mcp` bridge only; not shipped to the browser |
+| Kenney Starter Kits (FPS, City Builder, 3D Platformer): `assets/core/kenney/*.glb`, `*.ogg` | repo `main`, checked 2026-11-27 | MIT, (c) Kenney; copy at `assets/core/kenney/LICENSE.md` (from `KenneyNL/Starter-Kit-FPS`; the other two repos carry the same text) | Core weapons: first-person viewmodel (`src/core/weapons.js`) and the third-person hand prop (`src/core/guns.js`), plus levels and sounds. Stylised low-poly, redistribution permitted with the licence notice. |
+| `assets/models/human.glb` | n/a | **Not stated. Supplied by the project owner; confirm the licence before launch.** | The "Human" object in the World tab |
+| Poly Haven textures, HDRIs and models (`api.polyhaven.com`, `dl.polyhaven.org`) | n/a, fetched on demand, nothing bundled | CC0 1.0 | Material tab in 3D: photographed PBR texture sets and environment lighting; Build tab: furniture and props (`src/phmodels.js`); the home-page room (`src/room/world.js`) lazily fetches a few CC0 props (boombox, plant, bin, basket, clock, radio, pillows, spray cans, stool); authors are shown in the panel |
+| Poly Haven HDRI `studio_small_09` (1k .hdr, by Sergej Majboroda) via `api.polyhaven.com` | n/a, fetched on demand by the Character editor's Cinematic quality tier only, never bundled; offline it falls back to the built-in room environment | CC0 1.0 | Image-based lighting for the portrait rig (`src/figure.js`). Skin pore detail, eye textures and the subsurface approximation are generated in code (`src/portrait.js`), no scan data or third-party textures. |
+| `RGBELoader`, `RoomEnvironment` (three.js examples) | 0.187.0 (jsDelivr, pinned) | MIT | Material tab environments |
+| `three-gpu-pathtracer` | 0.0.27 (jsDelivr, pinned) | MIT | Path-traced preview in the Material tab, loaded only when switched on |
+| `KTX2Loader` and the Basis Universal transcoder (`examples/jsm/libs/basis`, three.js examples) | 0.187.0 (jsDelivr, pinned, same URL scheme as the Draco decoder) | MIT (three.js); Basis Universal transcoder Apache-2.0 | Reads KTX2 (Basis) textures in imported glTF models in 3D, loaded only when a model uses them (`src/gltfplus.js`) |
+| `three-mesh-bvh` | 0.9.17 (jsDelivr, pinned) | MIT | Needed by the path tracer, same lazy loading |
+
+## Character, Sculpt and pen (this batch)
+No new dependencies. The Character page and Sculpt are our own code on three.js (MIT) with GLTFExporter from the same pinned three examples. We looked at M3-org Character Studio (MIT, VRM and trait packs) and chose not to bundle it: it needs large downloaded asset packs.
+
+## MakeHuman core assets (Character creator 2.0)
+- Source: https://github.com/makehumancommunity/makehuman at commit a8bc2d54ff0ac92e78ff71431b1023eda42bf482 (`makehuman/data`).
+- Used: base mesh, skeleton, skin weights, modifier list, morph targets. Licence: **CC0 1.0** for assets (their LICENSE.md, section C).
+- Not used: any MakeHuman program code (AGPL-3.0). `jontechlabs/makehuman-web` (AGPL-3.0) and `kblood/CharacterCreator` (GPL-3.0) were studied only.
+- Packed by our own `tools/pack-human.mjs` into `assets/human/`.
+
+## MakeHuman CC0 asset packs (hair, clothes, skins, brows, lashes)
+- Packs: `makehuman_system_assets_cc0.zip` and `suits05_cc0.zip` from https://static.makehumancommunity.org/assets/assetpacks.html (each `.mhclo` header states: released as CC0 in September 2020).
+- Not included: CC-BY packs (they would need attribution per author) such as suits03 and suits04.
+- Packed by our `tools/pack-assets.py` (textures resized, hair and brows greyscaled so a tint colours them) into `assets/human/a/`.
+- Balaclava, beanie, mask, headband, scarf and glasses are our own procedural shapes.
+
+## Manifold, glTF Transform, three-mesh-bvh (modelling and assets)
+- manifold-3d 3.5.5, Apache-2.0, https://github.com/elalish/manifold , loaded on demand from jsDelivr (Combine shapes).
+- @gltf-transform/core and /functions 4.5.1, MIT, https://github.com/donmccurdy/glTF-Transform , loaded on demand (smaller GLB export).
+- three-mesh-bvh 0.9.17, MIT, already used by the path tracer; now also accelerates picking on heavy meshes.
+
+## Sketchfab (model browser)
+The 3D model browser calls the Sketchfab Data API v3 from the visitor's browser. Models belong to their authors and carry their own Creative Commons licences, shown in the browser and in the import message. Nothing is bundled; the visitor supplies their own API token.
+
+## Core runtime (vendored, bundled by esbuild; no CDN at runtime)
+Checked 2026-11-28 against each package's own LICENSE and package.json.
+- three 0.187.0, MIT, https://github.com/mrdoob/three.js : renderer, addons (GLTFLoader, TransformControls, post passes). Bundled into `assets/core.js`.
+- @dimforge/rapier3d-compat 0.14.0, Apache-2.0, https://github.com/dimforge/rapier.js : physics; wasm embedded in the package, bundled into `assets/core.js`. (0.21.0 exists; kept at 0.14.0 so physics behaviour is unchanged. Upgrading is a separate, tested step.)
+- fflate 0.8.2, MIT, https://github.com/101arrowz/fflate : `.n0project` zip import and export. Checked 2026-11-28.
+
+`studio-app/vendor/three.mjs` is rebuilt from the pinned three.js 0.187.0 (MIT, licence copied beside it) by `node tools/build-studio-three.mjs`: only the pieces Studio's Spatial renderer needs, tree-shaken.
+
+## Design server (tools/design, optional, runs on your machine or host)
+No npm dependencies: MCP (JSON-RPC over HTTP and stdio), REST and the link routes are plain Node. The headless preview uses Playwright (Apache-2.0), resolved from `PLAYWRIGHT_MODULE` or `node_modules`; it is a tool for the server, not a dependency of the site. Image generation calls the OpenAI Images API (`gpt-image-1`, transparent PNG) with a server-side `OPENAI_API_KEY`, only when asked.
+
+## SDF modelling (src/sdf, original code)
+No dependency. The distance formulas for the primitives and the polynomial smooth minimum are public formulas by Inigo Quilez (https://iquilezles.org/articles/distfunctions/, https://iquilezles.org/articles/smin/); the code is written for n0ise. The surface-nets mesher follows the published algorithm (Gibson 1998; Mikola Lysenko's 0fps write-up). Credit only, nothing is copied.
+
+## Map (src/geomap.js, src/geomap-ui.js, src/core/mapimport.js, original code)
+No dependency and no code copied. The idea (pick a place, pull open data in the browser, build a 3D city) follows **OpenGeoWorld** by Urban Geo Analytics, MIT licence, https://github.com/perezjoan/opengeoworld (itself based on awe by oncyber, MIT). We read its README and approach; the projection, parsing and geometry here are our own, smaller reimplementation.
+Data at run time, fetched by the user's browser, no key: **OpenStreetMap** map data © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright) through the Overpass API and Nominatim search, plus OSM raster tiles for the small picker map; **Terrarium elevation tiles** (Mapzen, hosted as AWS open data, https://registry.opendata.aws/terrain-tiles/). Generated geometry is a derived database: keep the attribution when you share it. `data/geomap-sample.json` is synthetic and not OSM data.
+
+## Horde (projects/templates/horde, original code)
+No new dependency. Hero characters reuse the MakeHuman CC0 assets already in the repo (`src/human.js`). Guns are built procedurally from primitives, all sounds are synthesised at runtime, textures are generated on canvas. Nothing was downloaded.
+- Procedural hair cards, skin layers and tattoos (src/hairgen.js, src/skinlayers.js): our own code, no new third-party assets.
+
+## Rust engine (engine/, built to assets/engine/*.wasm by tools/engine/build.mjs)
+Direct crates, all pinned exactly in `engine/Cargo.toml` and locked in `engine/Cargo.lock` (79 packages in the wasm build, all MIT and/or Apache-2.0 or Zlib); licence texts for the direct crates are copied to `engine/licenses/`. Each has one job: **glam** 0.29.2 (vectors, matrices, quaternions for the scene store), **bytemuck** 1.21.0 (safe slice-to-byte casts for GPU uploads), **serde** 1.0.217 and **serde_json** 1.0.138 (scene serialization and GPU capability reports), **wasm-bindgen** 0.2.130 and **wasm-bindgen-futures** 0.4.80 (JS/WASM interop; the CLI is pinned to the same version), **wgpu** 24.0.5 (WebGPU: device, compute pipelines; WGSL is passed to the browser, no shader translator is linked into the wasm), **web-sys** 0.3.107 (canvas handle for the WebGPU surface; already a dependency of wgpu), **pollster** 0.4.0 (dev only: blocks on wgpu futures in native tests). Not used yet: Rapier in Rust (Rapier 0.14.0 for JS stays the physics engine) and Rayon (threads need cross-origin isolation, which GitHub Pages cannot send).
+
+<<<<<<< HEAD
+## Table Mountain hike (Core open world, Cape Town)
+| Item | Source | Licence | Use |
+|---|---|---|---|
+| Platteklip Gorge route: 334 vertices, 2054 m, OSM ways 23750040, 221908338, 479583040, 221908339 | OpenStreetMap, © OpenStreetMap contributors, https://www.openstreetmap.org/copyright | ODbL 1.0 | `data/world/za/capetown/summit.json`, decoded from the SUMMIT field-lab preview by `tools/world/summit_import.mjs`. Derived database: keep the attribution when you share it. |
+| Elevation under the mountain | AWS Terrain Tiles / Terrarium (SRTM about 30 m, resampled to 10.4 m in the Cape Town tiles); attribution https://github.com/tilezen/joerd/blob/master/docs/attribution.md | public and open sources, see the link | Real heights. Rock relief, sandstone terraces, plants, rocks, tread and steps are synthesised on top (`mountainDetail` in `terrain.js`); see `docs/SUMMIT.md`. |
+| Cableway stations, summit point, photo spots, scrambles, wildlife | designed for this game | MIT with the repository | Placed by hand against the DEM. Positions are approximate and labelled inferred, not surveyed. |
+=======
+## Core city: CC0 PBR textures (assets/core/tex/*.webp)
+Downloaded from ambientCG (https://ambientcg.com, all assets CC0 1.0) on 2026-12-10 at 1K JPG, then reduced offline with ImageMagick/cwebp to ONE packed RGB webp per set: R = albedo luminance (normalised to a mean of 0.8, so each material's own base colour still tints it), G = roughness, B = displacement (used as a height field for the normal perturbation in the shader). Total 640 KB. The packed files are derived data, not the originals; the originals were not kept in the repo.
+| file | source asset | author / licence |
+| --- | --- | --- |
+| `asphalt.webp` (1024x1024) | Asphalt031 https://ambientcg.com/a/Asphalt031 | ambientCG, CC0 1.0 |
+| `concrete.webp` (1024x512) | Concrete034 https://ambientcg.com/a/Concrete034 | ambientCG, CC0 1.0 |
+| `brick.webp` (1024x512) | Bricks105 https://ambientcg.com/a/Bricks105 | ambientCG, CC0 1.0 |
+| `plaster.webp` (1024x512) | PaintedPlaster017 https://ambientcg.com/a/PaintedPlaster017 | ambientCG, CC0 1.0 |
+Looked at and rejected: PavingStones070 and PavingStones131 (moss in the joints, which would put green on pavement), RoofingTiles014A (flat, no usable relief at city distances).
+
+## Core city: CC0 street props (assets/core/props/*.glb)
+Poly Haven models (https://polyhaven.com, all assets CC0 1.0), downloaded as 1K glTF on 2026-12-10, decimated to a few thousand triangles in Blender 4.2 (Decimate collapse), textures resized to 512 px, exported as plain GLB with JPEG textures (no extensions, no Draco). Total about 1.2 MB. If they fail to load the city draws its box props instead.
+| file | Poly Haven asset | author | triangles (source -> shipped) |
+| --- | --- | --- | --- |
+| `painted_wooden_bench.glb` | Painted Wooden Bench | Kirill Sannikov | 630 -> 630 |
+| `metal_trash_can.glb` | Metal Trash Can | GurJas Studios | 13 960 -> 2 494 |
+| `fire_hydrant.glb` | Fire Hydrant | Gonçalo Felício | 86 316 -> 2 488 |
+| `sofa.glb` (Sofa 02) | https://polyhaven.com/a/sofa_02 | Kirill Sannikov | 2 728 as shipped |
+| `chair.glb` (Painted Wooden Chair 01) | https://polyhaven.com/a/painted_wooden_chair_01 | Kuutti Siitonen | 724 as shipped |
+| `table.glb` (Painted Wooden Table) | https://polyhaven.com/a/painted_wooden_table | Kirill Sannikov | 600 as shipped |
+Also conditioned but not shipped (not wired in): street_lamp_02 (Josh Dean), painted_wooden_nightstand and painted_wooden_cabinet (Kirill Sannikov), potted_plant_04 and planter_box_01 (James Ray Cock; the planter reads as an empty crate, so it was dropped).
+The three interior pieces replace the box sofa, wooden chairs and uncloth tables inside generated enterable buildings; their collision stays the old box shapes. Poly Haven has no vehicle models, and its trees are 1.7 to 17 million triangles each (decimating them destroys the foliage), so no vehicle or tree model is shipped.
+>>>>>>> origin/main
