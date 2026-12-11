@@ -88,3 +88,16 @@ test('surface exclusion: nothing grows on the tread, verge or cliff', () => {
 test('compass and time formatting', () => {
   assert.equal(Math.round(compassDeg(Math.PI)), 0); assert.equal(Math.round(compassDeg(Math.PI / 2)), 90); assert.equal(compassName(compassDeg(0)), 'S'); assert.equal(compassName(compassDeg(-Math.PI / 2)), 'W'); assert.equal(fmtTime(125), '2:05');
 });
+
+import { planPeak, routeTo, peakMedal, peakPar, nextHit } from '../projects/templates/open-world/peaklogic.js';
+test('peak challenge: finds a summit, routes to it, checkpoints reachable in order, medals scale', () => {
+  const hill = (x, z) => 600 + 400 * Math.exp(-((x - 1500) ** 2 + (z + 800) ** 2) / 1e6);
+  const p = planPeak(hill, 0, 0); assert.ok(p, 'peak found'); assert.ok(p.gain > 100, 'gain ' + p.gain); assert.ok(Math.hypot(p.x - 1500, p.z + 800) < 700, 'near the hill');
+  const r = routeTo(p.start, p, 20); assert.equal(r.stations.length, 4); assert.ok(r.length > 300);
+  const T = new Trail(r.pts); assert.ok(T.maxGap() <= 20.5); assert.ok(Math.abs(T.length - r.length) < 1);
+  const reached = new Set(); for (let s = 0; s <= r.length; s += 10) { const q = T.at(s), h = nextHit(r.stations, T.at.bind(T), reached, q.x, q.z); if (h) reached.add(h.id); }
+  assert.deepEqual([...reached], ['c1', 'c2', 'c3', 'top']);
+  assert.equal(nextHit(r.stations, T.at.bind(T), new Set(), p.x, p.z), null, 'cannot skip to the top');
+  assert.equal(peakMedal(2000, 300, peakPar(2000, 300) * 0.5), 'gold'); assert.equal(peakMedal(2000, 300, peakPar(2000, 300) * 3), 'finisher');
+  assert.equal(planPeak(() => 20, 0, 0), null, 'flat ground has no peak'); assert.equal(planPeak(() => -5, 0, 0), null, 'sea has no peak');
+});
