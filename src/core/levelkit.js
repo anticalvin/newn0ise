@@ -66,7 +66,8 @@ export const isDynamicPrefab = id => id.startsWith('prop.') || id.startsWith('ac
 const PAL = { brawler: { jacket: 0x8a3b32, pants: 0x1c1e22, skin: 0xb5805f, hair: 0x1a120d }, heavy: { jacket: 0x2d3b4a, pants: 0x14161a, skin: 0x7c5440, hair: 0x0c0a09 }, dummy: { jacket: 0xcaa86a, pants: 0xcaa86a, skin: 0xcaa86a, hair: 0xb89556 } };
 export function gunMesh(kind) {
   // Horde's own procedural guns, scaled up to read as a pickup; the barrel points along -Z and the group spins
-  const m = buildGun(kind === 'repeater' ? 'rifle' : kind), g = new THREE.Group(); m.group.scale.setScalar(kind === 'pistol' || kind === 'revolver' ? 2.4 : 1.5); g.add(m.group); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+  let m; try { m = buildGun(kind); } catch (e) { m = { group: new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.4), new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.5, metalness: 0.4 })) }; }   // a custom weapon with no model of its own gets a plain block
+  const g = new THREE.Group(); m.group.scale.setScalar(kind === 'pistol' || kind === 'revolver' ? 2.4 : 1.5); g.add(m.group); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
 }
 
 const hexOk = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);

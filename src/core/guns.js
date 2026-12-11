@@ -2,25 +2,27 @@
 // tested against fighters (stacked spheres) and the Rapier world (blocks, props, cars). Fighters take real hit reactions; dynamic bodies get an impulse.
 import * as THREE from 'three';
 import { clamp } from './util.js';
-import { WEAPON_STATS } from './weapondata.js';
+import { WEAPON_STATS, ALL_WEAPON_STATS } from './weapondata.js';
 import { Arsenal } from './arsenal.js';
 import { stream } from './rng.js';
 const RND = stream('core/guns');
 
 // view-specific tuning only (camera kick, physics impulse); the shared stats come from weapondata.js
-const VIEW = { pistol: { kick: 0.1, imp: 14 }, rifle: { kick: 0.07, imp: 10 }, shotgun: { kick: 0.35, imp: 8 } };
+const VIEW = { pistol: { kick: 0.1, imp: 14 }, rifle: { kick: 0.07, imp: 10 }, shotgun: { kick: 0.35, imp: 8 }, machete: { kick: 0.05, imp: 18 } };
 export const GUNS = Object.fromEntries(Object.entries(WEAPON_STATS).map(([k, w]) => [k, { ...w, ...VIEW[k], rate: 1 / w.rps }]));
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 
 import { buildGun } from '../../projects/templates/horde/gunmodel.js';
+import { loadGun, makeGun, preloadGuns, SPECS, MODEL_OF } from './gunmodels.js';
+import { sample as reloadSample } from './weaponanim.js';
 const HORDE_MODEL = { repeater: 'rifle' };
 export class Guns {
   constructor(app) {
-    this.a = app; this.arsenal = new Arsenal(k => GUNS[k] ? { mag: GUNS[k].mag, reserve: GUNS[k].reserve, reload: GUNS[k].reload, cooldown: GUNS[k].rate, auto: GUNS[k].auto, name: GUNS[k].name } : null, (t, d) => app.events && app.events.emit(t, d)); this.firing = false; this.fireEdge = false; this.tracers = []; this.recoil = 0;
+    this.a = app; this.arsenal = new Arsenal(k => GUNS[k] ? { mag: GUNS[k].mag, reserve: GUNS[k].reserve, reload: GUNS[k].reload, cooldown: GUNS[k].rate, auto: GUNS[k].auto, name: GUNS[k].name, perShell: !!(ALL_WEAPON_STATS[k] && ALL_WEAPON_STATS[k].perShell), melee: !!(ALL_WEAPON_STATS[k] && ALL_WEAPON_STATS[k].melee), shellFrom: k === 'revolver' ? 0.36 : undefined, shellTo: k === 'revolver' ? 0.76 : undefined } : null, (t, d) => app.events && app.events.emit(t, d)); this.firing = false; this.fireEdge = false; this.tracers = []; this.recoil = 0;
     const el = this.el = document.createElement('div'); el.id = 'ammo'; el.innerHTML = '<b></b><span></span><i></i>'; document.getElementById('ui').appendChild(el);
     const ch = this.cross = document.createElement('div'); ch.id = 'cross'; document.getElementById('ui').appendChild(ch);
     for (let i = 0; i < 10; i++) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]), new THREE.LineBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0, depthWrite: false, fog: false })); l.frustumCulled = false; l.visible = false; app.scene.add(l); this.tracers.push({ l, t: 0 }); }
-    this.hud();
+    this.hud(); preloadGuns();   // seven small glTFs (about 0.5 MB); Horde and the pickups read the same cache
   }
   // the weapon state lives in the Arsenal; these keep the old names for callers
   get inv() { return this.arsenal.ammo; } set inv(v) { this.arsenal.ammo = v; }
@@ -33,14 +35,19 @@ export class Guns {
   equip(kind) { if (kind && !this.inv[kind]) return; if (kind === this.cur) kind = null; this.arsenal.equip(kind); this.sync(); this.hud(); this.a.fx.play('click', 0.8); }
   sync() {
     const P = this.a.player; if (P) { P.character.setGun(this.cur); if (!this.cur) P.aim = false; }
-    // the held weapon is the same procedural model Horde draws (projects/templates/horde/gunmodel.js): real proportions, not the alien blaster props
-    const kind = this.cur; if (!P || !kind) return; const gun = P.character.gun; if (!gun) return; const id = HORDE_MODEL[kind] || kind; if (gun.userData.model === id) return; gun.userData.model = id;
-    try { const m = buildGun(id); P.character.setGunModel(m.group, Math.max(0.26, (m.len || 0.3) * 1.1), -1); } catch (e) { /* the stand-in stays */ }
+    // the held weapon is a real model (gunmodels.js, CC0 glTF), the same one the first-person view holds; the procedural Horde model is the fallback if it cannot load
+    const kind = this.cur; if (!P || !kind) return; const gun = P.character.gun; if (!gun) return; if (gun.userData.model === kind) return; gun.userData.model = kind;
+    loadGun(kind).then(() => { if (this.cur !== kind || !P.character.gun || P.character.gun !== gun) return; const rig = makeGun(kind); if (rig) { P.character.setGunRig(rig); return; }
+      try { const id = HORDE_MODEL[kind] || kind, m = buildGun(id); P.character.setGunModel(m.group, Math.max(0.26, (m.len || 0.3) * 1.1), -1); } catch (e) { /* the stand-in stays */ } });
   }
-  reload() { if (this.arsenal.reload()) this.a.fx.play('reload', 0.9); }
+  reload() { if (this.arsenal.reload()) { this._rp = 0; this.hud(); } }
+  // style of the held weapon's reload choreography (weaponanim.js) and the support-hand sample for the pose
+  reloadStyle() { const s = SPECS[MODEL_OF[this.cur] || this.cur]; return s ? s.style : 'mag'; }
+  reloadSample() { const s = this.state, d = this.cur && GUNS[this.cur]; if (!s || !d) return null; const need = Math.min(d.mag - s.mag, s.reserve); return reloadSample(this.reloadStyle(), this.arsenal.reloadProgress, { need: need || 4 }); }
   hud() { const s = this.cur && this.inv[this.cur]; this.el.style.opacity = this.cur ? 1 : 0; if (s) { this.el.children[0].textContent = this.reloadT > 0 ? 'RELOADING' : s.mag; this.el.children[1].textContent = '/ ' + s.reserve; this.el.children[2].textContent = GUNS[this.cur].name; } }
   fire() {
-    const A = this.a, P = A.player, s = this.cur && this.inv[this.cur], g = this.cur && GUNS[this.cur]; if (!A.phys.ready || !s || this.cd > 0 || this.reloadT > 0 || !P.alive || P.state !== 'free' || (A.aimv && A.aimv.blocked)) return;   // a wall in front of the item: refuse and show it (aimview.js)
+    const A = this.a, P = A.player, s = this.cur && this.inv[this.cur], g = this.cur && GUNS[this.cur]; if (this.reloadT > 0 && s && ALL_WEAPON_STATS[this.cur] && ALL_WEAPON_STATS[this.cur].perShell && this.arsenal.shellsIn() > 0) { this.arsenal.cancelReload(); this._rp = 0; this.hud(); }   // the trigger interrupts a part-loaded per-shell reload and keeps the shells already in
+    if (!A.phys.ready || !s || this.cd > 0 || this.reloadT > 0 || !P.alive || P.state !== 'free' || (A.aimv && A.aimv.blocked)) return;   // a wall in front of the item: refuse and show it (aimview.js)
     const r = this.arsenal.fire(); if (r === 'empty') { A.fx.play('empty', 1); this.hud(); return; } if (r !== 'fired') return;
     A.fx.play(this.cur, 1, P.pos); A.rig.addTrauma(g.kick); if (A.aimv) A.aimv.spread = Math.min(12, A.aimv.spread + 5); this.hud();
     this.recoil = 1;
@@ -69,6 +76,8 @@ export class Guns {
   }
   step(dt) {
     const A = this.a, P = A.player; if (this.arsenal.step(dt)) this.hud();
+    // reload cues: one sound per beat of the choreography (mag out, grab, mag in, slap, rack / shell, pump), played from the player
+    if (this.reloadT > 0) { const rl = this.arsenal.reloadProgress, s = this.state, d = GUNS[this.cur], need = s && d ? Math.min(d.mag - s.mag, s.reserve) : 4; const rs = reloadSample(this.reloadStyle(), rl, { prev: this._rp || 0, need: need || 4 }); for (const ev of rs.events) A.fx.play(ev, 0.8, P.pos); this._rp = rl; } else this._rp = 0;
     this.recoil = Math.max(0, this.recoil - dt * 8);
     if (this.cur && P && P.alive && !A.driving) { const g = GUNS[this.cur]; if ((this.firing && g.auto) || this.fireEdge) this.fire(); }
     this.fireEdge = false;
