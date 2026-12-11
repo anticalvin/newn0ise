@@ -57,8 +57,10 @@ export class Car {
     // suspension: four wheel samples give ride height, pitch and roll, smoothed so kerbs and hills feel like springs
     const fx = hx * 1.35, fz = hz * 1.35, rx = hz * 0.95, rz = -hx * 0.95;
     const hf = (w.groundAt(this.x + fx, this.z + fz, this.y) + 0), hb = w.groundAt(this.x - fx, this.z - fz, this.y), hl = w.groundAt(this.x - rx, this.z - rz, this.y), hr = w.groundAt(this.x + rx, this.z + rz, this.y), hc = w.groundAt(this.x, this.z, this.y);
-    const ty = (hf + hb + hl + hr + hc) / 5, sk = 1 - Math.exp(-14 * dt);
-    this.y += (ty - this.y) * sk; this.pitch += (Math.atan2(hb - hf, 2.7) - this.pitch) * sk; this.roll += (Math.atan2(hr - hl, 1.9) - this.roll) * sk;
+    // ride height never sinks into the road: the body follows the highest of the centre and the axle averages at once going up (a stiff spring), and settles
+    // down smoothly (no jumping off crests into the ground). The old 5-sample average lagged behind on climbs and dipped below crests, so the car sank through.
+    const ty = Math.max(hc, (hf + hb) / 2, (hl + hr) / 2), sk = 1 - Math.exp(-14 * dt);
+    if (ty > this.y) this.y = Math.max(ty - 0.02, this.y + (ty - this.y) * (1 - Math.exp(-45 * dt))); else this.y += (ty - this.y) * sk; this.pitch += (Math.atan2(hb - hf, 2.7) - this.pitch) * sk; this.roll += (Math.atan2(hr - hl, 1.9) - this.roll) * sk;
     this.wheelSpin += this.speed * dt / 0.34;
   }
   apply(ox, oz) {

@@ -7,6 +7,9 @@ import { HeightField, landMask, terrainGeometry, landColor, lodStride } from './
 import { GeoOcean } from './ocean.js';
 import { RoadGraph, carveRoads, roadGeometries, toGeometry, laneInfo, CLASSES } from './roads.js';
 import { SurfaceMap, roadWidth } from './surface.js';
+import { Flora } from './flora.js';
+import { Places } from './places.js';
+import { Brawl } from './brawl.js';
 import { buildGeometry, tileMaterial, fadeIn, BuildingIndex, streetProps, truthOf } from './buildings.js';
 import { Sim } from './sim.js';
 import { Walker, Car } from './vehicle.js';
@@ -42,7 +45,7 @@ export class GeoWorld {
   constructor(app) {
     this.a = app; this.loading = false; this.ready = false; this.provider = new DataProvider(); this.group = new THREE.Group(); this.group.name = 'geo'; this.group.visible = false; app.scene.add(this.group);
     this.mode = 'play'; this.god = null; this.boost = 1; this.graph = new RoadGraph(); this.surface = new SurfaceMap(1000); this.surfaceOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('surface') !== '0';  /* ?surface=0 turns the shared surface rules off (A/B frames only) */ this.bi = new BuildingIndex(); this.sim = new Sim(this.graph); this.group.add(this.sim.group);
-    this.walker = new Walker(); this.car = new Car(); this.group.add(this.car.root); this.driving = false; this.heightGen = 0; this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
+    this.walker = new Walker(); this.car = new Car(); this.group.add(this.car.root); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.places = new Places(); this.brawl = new Brawl(this); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
@@ -73,6 +76,7 @@ export class GeoWorld {
   /* walkable ground: terrain, never below the shallows, the floor of the store when inside it */
   groundAt(x, z) {
     let h = Math.max(this.heightAt(x, z), -1.2); const f = this.storeFrame;
+    if (!this.tileAt(x, z)) { const rs = this.wilds.surface(x, z); if (rs !== undefined && rs > h - 1.5) h = rs; }   // on a national road: the ribbon's own profile, so wheels sit on the asphalt
     if (f && this.storeActive) { const dx = x - f.cx, dz = z - f.cz, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < f.w / 2 && Math.abs(lz) < f.d / 2 && f.y > h) h = f.y; }
     return h;
   }
@@ -107,7 +111,7 @@ export class GeoWorld {
     } catch (e) { this.say('Could not open the world: ' + e.message, 8000); this.ready = false; this.loading = false; this.leave(); return { ok: false, msg: e.message }; }
     this.loading = false; return { ok: true, msg: 'World open' };
   }
-  enter() {
+  enter() { this.brawl.attach(this.a.scene);
     const a = this.a, s = a.scene; a.session && a.session.enter('geo'); this.group.visible = true; this.hidden = [];
     const keep = new Set([...(a.envChildren || []), this.group, a.character.root, a.entities.group]);
     for (const c of s.children) if (!keep.has(c)) { this.hidden.push([c, c.visible]); c.visible = false; }
@@ -120,7 +124,7 @@ export class GeoWorld {
     a.env.set({ time: 15.2, cloud: 0.22, wind: 0.4 }); a.character.root.visible = true; a.cam.dist = 5.4; a.cam.pitch = 0.22;
     this.mode = 'play'; this.god = null; this.buildHud(); document.getElementById('ui').dataset.geo = '1'; this.hud.hidden = false; this.setMode('play', true);
   }
-  leave() {
+  leave() { this.brawl.holster();
     const a = this.a; this.save(); this.exitGod(true); this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     if (this.saved) { a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
@@ -297,6 +301,10 @@ export class GeoWorld {
     for (const m of t.bld || []) m.visible = next !== 'far';
     if (t.sky) t.sky.visible = next === 'far';
     if (next === 'near' && !t.props) this.addProps(t); else if (next !== 'near' && t.props) this.dropProps(t);
+    // ground clutter (flora.js): full density near, trees and rocks only in the mid ring, nothing far away
+    const fd = next === 'near' ? 1 : next === 'mid' ? 0.5 : 0;
+    if (fd !== (t.floraD || 0)) { this.flora.drop(t.flora); t.flora = null; t.floraD = fd;
+      if (fd && t.data && this.floraOn !== false) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); t.flora = this.flora.build(t, H, this.surfaceOn ? (x, z, r) => this.surface.vegetationOk(t.ox + x, t.oz + z, r) : null, fd); if (t.flora) t.group.add(t.flora); } }
   }
   addProps(t) {
     const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), p = streetProps(t.data, H, r => !!CLASSES[r.c] && CLASSES[r.c].car && r.c !== 'service' && r.c !== 'track', this.surfaceOn ? (x, z, rad) => this.surface.vegetationOk(t.ox + x, t.oz + z, rad) : null);
@@ -305,12 +313,15 @@ export class GeoWorld {
     if (p.lamps.length) { const geo = lampGeo(), m = new THREE.InstancedMesh(geo, lampMat, p.lamps.length), M = new THREE.Matrix4(); p.lamps.forEach(([x, y, z], i) => m.setMatrixAt(i, M.makeTranslation(x, y, z))); m.castShadow = true; g.add(m); }
     if (p.trees.length) { const geo = treeGeo(), m = new THREE.InstancedMesh(geo, treeMat, p.trees.length), M = new THREE.Matrix4(), s = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3(); p.trees.forEach(([x, y, z, k], i) => { m.setMatrixAt(i, M.compose(pp.set(x, y, z), q, s.set(k, k, k))); }); m.castShadow = true; g.add(m); }
     t.propCount = p.lamps.length + p.trees.length;
+    // real places: named storefronts and fuel forecourts from the tile's OSM POIs (places.js)
+    if (this.placesOn !== false) { const ox = t.ox, oz = t.oz, roadNear = (x, z) => { const r = this.graph.nearest(x + ox, z + oz, 70, true); return r ? { x: r.x - ox, z: r.z - oz, yaw: Math.atan2(r.edge.b.x - r.edge.a.x, r.edge.b.z - r.edge.a.z) } : null; };
+      t.places = this.places.build(t, H, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz)); if (t.places) g.add(t.places); }
   }
-  dropProps(t) { if (!t.props) return; t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); o.geometry.dispose(); } }); t.props = null; }
+  dropProps(t) { if (!t.props) return; if (t.places) { this.places.drop(t.places); t.places = null; } t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); o.geometry.dispose(); } }); t.props = null; }
   unloadTile(k) {
     const t = this.tiles.get(k); if (!t) return; this.tiles.delete(k); if (t.hf) this.heightGen++;
     if (t.abort && t.state === 'loading') { t.abort.abort(); return; }
-    this.graph.removeTile(k); this.surface.removeTile(k); this.bi.removeTile(k); this.dropProps(t);
+    this.graph.removeTile(k); this.surface.removeTile(k); this.bi.removeTile(k); this.dropProps(t); this.flora.drop(t.flora); t.flora = null;
     if (t.group) { this.group.remove(t.group); for (const m of t.meshes) m.geometry && m.geometry.dispose(); Object.values(t.terr).forEach(g => g.dispose()); t.mats.forEach(m => m.dispose()); }
     this.stats.unloaded++;
   }
@@ -346,7 +357,7 @@ export class GeoWorld {
     }
     // character, Core's player mirror (so the store's door and shelves keep working), camera
     const px = w.x - this.origin.x, pz = w.z - this.origin.z;
-    a.character.root.visible = !this.driving && !this.god; a.character.root.position.set(px, w.y, pz); a.character.root.rotation.y = w.yaw; a.character.update(dt, w.speed, w.onGround, 0, w.vy);
+    a.character.root.visible = !this.driving && !this.god; a.character.root.position.set(px, w.y, pz); a.character.root.rotation.y = w.yaw; const cst = this.ready && !this.driving ? this.brawl.charState(w) : w.speed; a.character.update(dt, cst, w.onGround, 0, w.vy); this.brawl.poseAfter(dt, cst);
     a.player.pos.set(px, w.y, pz); a.player.yaw = w.yaw; a.player.vel.set(0, 0, 0);
     const target = this.driving ? new THREE.Vector3(px, w.y + 1.3, pz) : new THREE.Vector3(px, w.y + 1.45, pz); if (this.god) c.target.set(this.god.x - this.origin.x, Math.max(0, this.heightAt(this.god.x, this.god.z)), this.god.z - this.origin.z); else c.target.lerp(target, 1 - Math.exp(-14 * dt));
     if (this.driving && !this.god && Math.abs(c.yaw - this.lastYaw) < 1e-4 && Math.abs(this.car.speed) > 2) { const want = this.car.yaw + Math.PI; let d = ((want - c.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; c.yaw += d * (1 - Math.exp(-2.2 * dt)); }
@@ -354,6 +365,7 @@ export class GeoWorld {
     const cp = Math.cos(c.pitch), cam = a.camera; cam.position.set(c.target.x + Math.sin(c.yaw) * cp * dist, c.target.y + Math.sin(c.pitch) * dist, c.target.z + Math.cos(c.yaw) * cp * dist);
     const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + 0.9; if (cam.position.y < fl) cam.position.y = fl; cam.lookAt(c.target); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
     this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.ocean.update(dt, cam);
+    if (this.ready && !this.god) this.brawl.update(dt);
     a.env.update(dt, cam, c.target); a.entities.tick(dt);
     this.t.hud += dt; if (this.t.hud > 0.3) { this.t.hud = 0; this.updateHud(); }
     this.t.save += dt; if (this.t.save > 12) { this.t.save = 0; this.save(); }
@@ -369,7 +381,7 @@ export class GeoWorld {
   interact() {
     if (this.god) { this.dropFromGod(); return { ok: true, msg: 'Dropping in' }; }
     if (this.driving) { this.driving = false; const c = this.car; this.walker.x = c.x - Math.cos(c.yaw) * 2.4; this.walker.z = c.z + Math.sin(c.yaw) * 2.4; this.walker.y = this.groundAt(this.walker.x, this.walker.z); this.walker.yaw = c.yaw; return { ok: true, msg: 'Out of the car' }; }
-    if (this.region && Math.hypot(this.walker.x - this.car.x, this.walker.z - this.car.z) < 5) { this.driving = true; this.a.cam.dist = Math.max(this.a.cam.dist, 8); return { ok: true, msg: 'In the car · W throttle, S brake, A D steer, Space handbrake, F to get out' }; }
+    if (this.region && Math.hypot(this.walker.x - this.car.x, this.walker.z - this.car.z) < 5) { this.driving = true; this.brawl.holster(); this.a.cam.dist = Math.max(this.a.cam.dist, 8); return { ok: true, msg: 'In the car · W throttle, S brake, A D steer, Space handbrake, F to get out' }; }
     if (this.storeActive) return this.a.core.exec({ cmd: 'interact.use' });
     return { ok: false, msg: 'Nothing to use here. Walk up to your car (F) or a shop door.' };
   }
@@ -527,7 +539,7 @@ export class GeoWorld {
     this.hud.querySelector('#gstat').textContent = this.god ? `${where.lat.toFixed(3)}, ${where.lon.toFixed(3)} · view from ${this.god.dist >= 10000 ? Math.round(this.god.dist / 1000) + ' km' : Math.round(this.god.dist) + ' m'} · ${this.god.high ? 'whole country' : 'streaming ground'}`
       : `${ll.lat.toFixed(4)}, ${ll.lon.toFixed(4)} · ${Math.round(w.y)} m · ${kmh} km/h${this.driving ? ' · driving' : ''} · ${inReg ? this.tiles.size + ' tiles · ' + (S.near + S.medium) + ' actors' : 'generated ground'}`;
     this.hud.querySelector('#ghint').textContent = this.god ? 'WASD fly · Shift faster · Space up · C down · wheel zoom · Enter drops you in · G leaves'
-      : this.mode === 'edit' ? 'Edit · G god view · F car · M map · E back to Play' : (this.driving ? 'W throttle · S brake · A D steer · Space handbrake · F get out · E edit' : 'WASD move · Shift run · F car or door · M map · E edit');
+      : this.mode === 'edit' ? 'Edit · G god view · F car · M map · E back to Play' : (this.driving ? 'W throttle · S brake · A D steer · Space handbrake · F get out · E edit' : this.brawl.hud() + ' · click/J ' + (this.brawl.weapon === 'pistol' ? 'fire · right-drag aim · R reload' : 'punch') + ' · 1 fists 2 pistol · F car · M map');
     const t = this.hud.querySelector('#gtime'); if (t && document.activeElement !== t) t.value = this.a.env.p.time;
   }
 
