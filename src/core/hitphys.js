@@ -76,7 +76,7 @@ export class HitPhysics {
       if (ok) { if (dead) { A.combat.onKO(actor); A.slowmo(0.3, 0.5); } this.stats.last = { level: 'landing-ragdoll', speed: +speed.toFixed(1), dmg: +dmg.toFixed(0) }; return 'ragdoll'; }
       if (dead) actor.startDown(dir, 4, true); else actor.startDown(dir, 3, false); return 'down';
     }
-    actor.stun && actor.stun(0.55); this.stats.last = { level: 'landing-hurt', speed: +speed.toFixed(1), dmg: +dmg.toFixed(0) }; void vKill; return 'hurt';
+    if (actor.state !== 'roll') actor.stun && actor.stun(0.55);   // a roll carries the landing, it is not cut short this.stats.last = { level: 'landing-hurt', speed: +speed.toFixed(1), dmg: +dmg.toFixed(0) }; void vKill; return 'hurt';
   }
   /** Decal on the bone that was hit (world point and direction in; the decal faces back along the blow). */
   mark(actor, zone, point, dir, kind, r) {
