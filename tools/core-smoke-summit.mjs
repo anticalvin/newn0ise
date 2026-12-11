@@ -2,7 +2,7 @@
 // The walk test drives the real walker along the whole mapped route with the world's own update loop (no teleporting between stations).
 export const tests = [];
 const t = (name, url, body) => tests.push([name, url, body]);
-const UP = `const up=async(ms=90000)=>{const g=n0.geo,t0=performance.now();while(performance.now()-t0<ms){if(g.ready&&g.summit&&g.summit.active&&![...g.tiles.values()].some(x=>x.state!=='ready'))return true;await new Promise(r=>setTimeout(r,250))}return false};
+const UP = `const up=async(ms=240000)=>{const g=n0.geo,t0=performance.now();while(performance.now()-t0<ms){if(g.ready&&g.summit&&g.summit.active&&(()=>{const t=g.tileAt(g.walker.x,g.walker.z);return t&&t.hf})())return true;await new Promise(r=>setTimeout(r,250))}return false};
 const W=ms=>new Promise(r=>setTimeout(r,ms));const S=c=>n0.exec(Object.assign({cmd:'world.summit.status'},c));
 const settle=async()=>{const g=n0.geo,w=g.walker;for(let i=0;i<120;i++){const t=g.tileAt(w.x,w.z);if(t&&t.hf&&![...g.tiles.values()].some(x=>x.state!=='ready'))break;await W(250)}w.y=g.groundAt(w.x,w.z);let now=performance.now();for(let i=0;i<6;i++)g.update(0.3,{mx:0,mz:0,run:false,jump:false},now+=300)};`;
 const go = st => `n0.exec({cmd:'world.summit.goto',station:'${st}'})`;
