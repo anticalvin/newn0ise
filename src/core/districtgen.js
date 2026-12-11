@@ -211,7 +211,10 @@ export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1, k
   S.add(xb + .62, H, zU(uF / 2), .05, 1.0, uF, 'rail', true);   // guard round the roof hatch
   // furnishings by kind (ground floor) and by room (every floor): see buildingkinds.js. The lane between the door and the stair foot stays clear on every floor.
   const rx0 = xb + 1.2, rx1 = x1 - .15;
-  for (let f = 0; f < floors; f++) furnish(S, { kind, f, rand, floors, room: { x0: rx0, x1: rx1, zb: z0 + .15, zf: z1 - .15, y: f * fh, fh, lane: 1.0 } });
+  const doorways = [], f0 = S.list.length;   // furnish reports every partition doorway it cuts; [f0, f1) is the furniture, so tests can tell it from the structure
+  const zFoot = z0 + LD + LF;   // front end of the stair flights: the landing strip in front of them is reserved on every storey, and the street door's swing and approach on the ground floor
+  for (let f = 0; f < floors; f++) furnish(S, { kind, f, rand, floors, room: { x0: rx0, x1: rx1, zb: z0 + .15, zf: z1 - .15, y: f * fh, fh, lane: 1.0, doorways, reserve: [{ x0: xa - .575 - .3, x1: xb + .575 + .3, z0: zFoot, z1: zFoot + 1.3 }, ...(f === 0 ? [{ x0: -(DW / 2 + .35 + .3), x1: DW / 2 + .35 + .3, z0: z1 - 1.8, z1: z1 + .01 }] : [])] } });
+  const f1 = S.list.length;
   // street face: sign, awning and roof of this kind (all in the +z frame, flipped with the rest below)
   if (K.sign) signage(S, { kind, x: 0, w: Math.min(w - 1.2, 7), y: 2.9, z: d / 2 + .06, rand, bladeX: Math.min(w / 2 - .5, Math.min(w - 1.2, 7) / 2 + .35) });
   if (K.awn && rng(seed + 9)() < .85) awning(S, { x: 0, w: Math.min(w - 1.4, 8), y: 2.75, z: d / 2 + .1, mats: K.awn });
@@ -222,7 +225,7 @@ export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1, k
   const out = new BoxSet();
   for (const b of S.list) out.add(front === 1 ? b.x : -b.x, b.y, front === 1 ? b.z : -b.z, b.w, b.h, b.d, b.mat, b.solid);
   const hl = hulls.map(pts => pts.map((v, i) => (i % 3 === 1 ? v : front === 1 ? v : -v)));
-  return { S: out, hulls: hl, door: { x: 0, z: front * (d / 2 - T / 2), w: 1.4, h: 2.3 }, floors, fh, stair: { xa, xb, uLen: LD + LF, zBack: front === 1 ? z0 : -z0 } };
+  return { S: out, hulls: hl, door: { x: 0, z: front * (d / 2 - T / 2), w: 1.4, h: 2.3 }, floors, fh, stair: { xa, xb, uLen: LD + LF, zBack: front === 1 ? z0 : -z0 }, front, furniture: [f0, f1], doorways: doorways.map(q => ({ ...q, x: front === 1 ? q.x : -q.x, z: front === 1 ? q.z : -q.z })), T };
 }
 
 export function streetPropBoxes(kind) {

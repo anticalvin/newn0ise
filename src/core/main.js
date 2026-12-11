@@ -131,7 +131,7 @@ const app = {
     E.recs.forEach((r, id) => { if (iw.entries.has(id)) return; const def = E.prefabs.get(r.prefab); if (!def || !def.affordances) return; const rt = E.rt.get(id); if (rt) iw.add(r, def, rt); });
     return iw;
   },
-  surface() { return this._surf || (this._surf = new SurfaceMask(this.entities ? this.entities.recs.values() : [])); },
+  surface() { return this._surf || (this._surf = new SurfaceMask(this.entities ? this.entities.recs.values() : [], terrain)); },
   /** An entity was created, edited, removed or loaded: drop the mask and rebuild the vegetation it governs (debounced, deterministic seed). */
   surfaceChanged() { this._surf = null; if (this.grass) { clearTimeout(this.grassT); this.grassT = setTimeout(() => { grass.mask = this.surface(); grass.scatter(terrain.seed, terrain); }, 150); } },
   snapshotTerrain() { return { h: terrain.h.slice(), p: terrain.paint.slice(), s: terrain.surf.slice(), seed: terrain.seed, preset: terrain.preset }; },

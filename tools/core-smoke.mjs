@@ -133,6 +133,7 @@ const fs=await import('node:fs');let extra=[];
 try{const ex=await import('./core-smoke-extra.mjs');extra=ex.tests||[];}catch(e){}
 try{const wx=await import('./core-smoke-world.mjs');extra=extra.concat(wx.tests||[]);}catch(e){}
 try{const sd=await import('./core-smoke-sand.mjs');extra=extra.concat(sd.tests||[]);}catch(e){console.error('sand tests failed to load:',e.message);}
+try{const ct=await import('./core-smoke-city.mjs');extra=extra.concat(ct.tests||[]);}catch(e){console.error('city tests failed to load:',e.message);}
 try{const sf=await import('./core-smoke-surface.mjs');extra=extra.concat(sf.tests||[]);}catch(e){console.error('surface tests failed to load:',e.message);}
 try{const lv=await import('./core-smoke-living.mjs');extra=extra.concat(lv.tests||[]);}catch(e){}
 try{const lv2=await import('./core-smoke-level.mjs');extra=extra.concat(lv2.tests||[]);}catch(e){}

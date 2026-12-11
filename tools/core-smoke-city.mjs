@@ -1,0 +1,75 @@
+// City world tests (browser): what is actually drawn and simulated in a generated city must obey the plan. Same format as core-smoke.mjs; groups are named "urban:".
+// Vegetation and sand are sampled from the LIVE objects (palm list, the grass instance buffer on the GPU, every vegetation InstancedMesh in the scene, the sand sim's thickness),
+// then compared with the plan's designed beds (plan.green). Accepted number of plants or sand cells on pavement, road, plot or building surround: zero.
+export const tests = [];
+const t = (name, url, body) => tests.push([name, url, body]);
+const H = "const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(900);const a=n0.app;const build=async(seed,size)=>{const r=n0.exec({cmd:'biome.build',biome:'city',seed,size});if(!r.ok)throw new Error(r.msg);for(let i=0;i<200&&!(a.lv&&a.lv.rt);i++)await wait(50);await wait(700);};";
+
+t('urban: no sand, grass, palm or shrub grows on pavement, road, plot or building surround (live objects, 6 seeds)', '/core.html?start=island', `async()=>{${H}
+ let total={palms:0,grass:0,veg:0,sandCells:0,soft:0},bad=[];
+ for(const [seed,size] of [[7,5],[11,5],[23,3],[42,5],[5,3],[99,5]]){
+  await build(seed,size);const plan=a.cityPlan;if(!plan||!plan.green)return 'no plan.green on the city';
+  const ok=(x,z,tol=0.6)=>plan.green.some(r=>x>=r.x0-tol&&x<=r.x1+tol&&z>=r.z0-tol&&z<=r.z1+tol);
+  const note=(k,x,z)=>{if(bad.length<6)bad.push(seed+':'+k+'@'+x.toFixed(1)+','+z.toFixed(1)+' surf='+a.terrain.surfAt(x,z));};
+  // 1. palms
+  for(const p of a.palms.items){total.palms++;if(!ok(p.x,p.z))note('palm',p.x,p.z);}
+  // 2. blades of grass: the GPU instance buffer itself
+  const M=a.grass.mesh.instanceMatrix.array;for(let i=0;i<a.grass.mesh.count;i++){const x=M[i*16+12],z=M[i*16+14];total.grass++;if(!ok(x,z))note('grass',x,z);}
+  // 3. every vegetation InstancedMesh (street trees, shrubs, scatter) in world space
+  const THREE=n0.mods.THREE,m4=new THREE.Matrix4(),v=new THREE.Vector3();
+  a.scene.traverse(o=>{if(o.isInstancedMesh&&/^veg:/.test(o.name)){o.updateMatrixWorld(true);for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);m4.premultiply(o.matrixWorld);v.setFromMatrixPosition(m4);total.veg++;if(!ok(v.x,v.z))note(o.name,v.x,v.z);}}});
+  // 4. loose sand from the granular sim, sampled on a 1 m grid over the whole terrain: none under any painted urban class
+  const sw=a.sandw;sw.rebuild();let sand=0;for(let x=-127.5;x<128;x+=1)for(let z=-127.5;z<128;z+=1){const c=a.terrain.surfAt(x,z);if(c>0&&c<15&&sw.isSand(x,z)){sand++;note('sand',x,z);}}total.sandCells+=sand;
+  // 5. soft painted ground (park, lawn, soil, landscaped, bare natural) only inside designed beds, anywhere on the land
+  for(let x=-127.75;x<128;x+=0.5)for(let z=-127.75;z<128;z+=0.5){const c=a.terrain.surfAt(x,z);if(c===0||c===12||c===13||c===15){if(a.terrain.hAt(x,z)>1.2){total.soft++;note('natural-ground c'+c,x,z);}}else if((c===10||c===11)&&!ok(x,z,0.55))note('undesigned-soft c'+c,x,z);}
+ }
+ if(total.palms<30||total.grass<100)return 'vacuous: '+JSON.stringify(total);
+ // control: the check must be able to fail. A palm planted on the pavement of the last city, and a grass-less planter-free sidewalk cell, are both seen as violations.
+ {const plan=a.cityPlan,r=plan.roads.find(q=>q.axis==='x'),px=0.5,pz=r.pos+r.hw+1.2;const inside=plan.green.some(g=>px>=g.x0-0.6&&px<=g.x1+0.6&&pz>=g.z0-0.6&&pz<=g.z1+0.6);if(inside)return 'control point is not on bare pavement';
+  if(!(a.terrain.surfAt(px,pz)===3))return 'control point class '+a.terrain.surfAt(px,pz)+' is not sidewalk';}
+ return bad.length?'violations '+JSON.stringify(total)+' '+bad.join(' | '):true}`);
+
+t('urban: the sand system does not bleed into a city (zero loose sand on the plateau, desert still has sand)', '/core.html?start=island', `async()=>{${H}
+ await build(7,5);a.sandw.rebuild();let n=0;for(let x=-120;x<=120;x+=1)for(let z=-120;z<=120;z+=1)if(a.sandw.isSand(x,z))n++;
+ if(n)return n+' sand cells inside the city plateau';
+ // control: a desert world must still have sand, otherwise "zero" proves nothing
+ n0.exec({cmd:'biome.build',biome:'desert',seed:7});await wait(1500);a.sandw.rebuild();let d=0;for(let x=-90;x<=90;x+=2)for(let z=-90;z<=90;z+=2)if(a.sandw.isSand(x,z))d++;
+ return d>200||('control failed: desert has only '+d+' sand cells')}`);
+
+t('urban: no vehicle (parked, traffic, player cars, summoned from the dock) overlaps a building footprint, interior, planter or another car (live world, 5 seeds)', '/core.html?start=island', `async()=>{${H}
+ const m=await import('/src/core/carspawn.js');let seen={entity:0,live:0,dock:0},bad=[];
+ for(const [seed,size] of [[7,5],[11,5],[23,3],[42,5],[5,3]]){
+  await build(seed,size);const plan=a.cityPlan,fps=m.footprints(plan),surf=(x,z)=>a.terrain.surfAt(x,z);
+  // 1. every vehicle.car entity record
+  for(const r of a.entities.recs.values()){if(r.prefab!=='vehicle.car')continue;seen.entity++;const[x,,z]=r.transform.position,yaw=r.transform.rotation[1];
+   const hit=fps.find(f=>m.carHitsRect(x,z,yaw,f,0));if(hit&&bad.length<6)bad.push(seed+':entity '+x.toFixed(1)+','+z.toFixed(1)+' overlaps '+hit.kind);}
+  // 2. every live Car (parked cars made from entities + the NPC traffic) as the physics sees it
+  const cars=(a.lv.rt.cars||[]);for(const c of cars){const p=c.cp||c.pos;if(!p)continue;seen.live++;const yaw=c.cq?2*Math.atan2(c.cq.y,c.cq.w):0;const hit=fps.find(f=>m.carHitsRect(p.x,p.z,yaw,f,0));if(hit&&bad.length<6)bad.push(seed+':live car '+p.x.toFixed(1)+','+p.z.toFixed(1)+' overlaps '+hit.kind);}
+  // 3. summon every vehicle model from the player's own flat (inside a building) and from the middle of the street
+  const P=a.player;for(const [label,pos] of [['flat',[P.pos.x,P.pos.z]],['street',[0,-24]]]){P.pos.set(pos[0],a.terrain.hAt(pos[0],pos[1])+0.2,pos[1]);
+   for(const what of ['coupe','utility','compact']){const r=a.biomes.spawn(what,6);if(!r||!r.ok){bad.push(seed+':'+label+' spawn '+what+' failed '+(r&&r.msg));continue;}seen.dock++;
+    const rec=a.entities.recs.get(r.id),[x,,z]=rec.transform.position,yaw=rec.transform.rotation[1],hit=fps.find(f=>m.carHitsRect(x,z,yaw,f,0));
+    if(hit&&bad.length<6)bad.push(seed+':'+label+' summoned '+what+' at '+x.toFixed(1)+','+z.toFixed(1)+' overlaps '+hit.kind);
+    if(!m.carSpotOk(plan,fps,surf,x,z,yaw)&&bad.length<6)bad.push(seed+':'+label+' summoned '+what+' not on a legal lane/bay at '+x.toFixed(1)+','+z.toFixed(1));}}
+ }
+ if(seen.entity<60||seen.live<20||seen.dock<20)return 'vacuous '+JSON.stringify(seen);
+ return bad.length?bad.join(' | ')+' '+JSON.stringify(seen):true}`);
+
+t('urban: your own flat (generated building plus its placed furniture) keeps the street door, the room doorway and the stair landing clear and walkable (6 seeds)', '/core.html?start=island', `async()=>{${H}
+ const gen=await import('/src/core/districtgen.js'),cl=await import('/src/core/city/clearance.js'),T3=n0.mods.THREE;let checked=0,bad=[];
+ for(const seed of [7,11,23,42,5,99]){
+  await build(seed,5);const ap=a.economy&&a.economy.home&&a.economy.home.apartment;if(!ap){bad.push(seed+': no apartment');continue;}
+  let rec=null;a.entities.recs.forEach(r=>{if(r.prefab==='district.building'&&r.parameters.enterable&&Math.hypot(r.transform.position[0]-ap.x,r.transform.position[2]-ap.z)<0.5)rec=r;});if(!rec){bad.push(seed+': flat building not found');continue;}
+  const p=rec.parameters,[w,h,d]=p.size,front=p.front==='-z'?-1:1,yaw=rec.transform.rotation[1],co=Math.cos(yaw),si=Math.sin(yaw),X=rec.transform.position[0],Z=rec.transform.position[2],Y=rec.transform.position[1];
+  const g=gen.genEnterable({w,h,d,front,wall:p.wall,seed:p.seed,kind:p.kind||'shop',roof:p.roof||null});
+  // every placed home.* furniture entity: its rendered bounds in the building's local frame, solid between knee and head height
+  const extra=[];a.entities.rt.forEach((rt,id)=>{const r=a.entities.recs.get(id);if(!r||!/^home\\./.test(r.prefab)||!rt.object)return;rt.object.updateMatrixWorld(true);const b=new T3.Box3().setFromObject(rt.object);
+   if(b.isEmpty()||b.max.y-b.min.y<0.25||b.min.y>Y+1.8)return;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+   for(const px of [b.min.x,b.max.x])for(const pz of [b.min.z,b.max.z]){const dx=px-X,dz=pz-Z,lx=dx*co-dz*si,lz=dx*si+dz*co;x0=Math.min(x0,lx);x1=Math.max(x1,lx);z0=Math.min(z0,lz);z1=Math.max(z1,lz);}
+   if(x1<-w/2||x0>w/2||z1<-d/2||z0>d/2)return;if(r.prefab==='home.rug'||r.prefab==='home.print')return;
+   extra.push({x:(x0+x1)/2*front,y:Math.max(0,b.min.y-Y),z:(z0+z1)/2*front,w:x1-x0,h:b.max.y-Math.max(b.min.y,Y),d:z1-z0,mat:r.prefab,solid:true});});
+  const list=[...g.S.list.slice(0,g.furniture[1]),...extra,...g.S.list.slice(g.furniture[1])],g2={...g,S:{list},furniture:[g.furniture[0],g.furniture[1]+extra.length]};
+  const problems=cl.checkBuilding(g2,w,d);checked++;if(extra.length<4)bad.push(seed+': only '+extra.length+' furniture entities seen, test is vacuous');
+  if(problems.length)bad.push(seed+' '+w.toFixed(1)+'x'+d.toFixed(1)+': '+problems.slice(0,3).join('; '));
+ }
+ return bad.length?bad.join(' | '):(checked>=5||'only '+checked+' flats checked')}`);
