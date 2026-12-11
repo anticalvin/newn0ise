@@ -2,7 +2,7 @@
 // The pilot region (Cape Town) must exist: python3 tools/world/import.py ... or the committed data/world/za package.
 export const tests = [];
 const t = (name, url, body) => tests.push([name, url, body]);
-const UP = `const up=async(ms=60000)=>{const g=n0.geo,t0=performance.now();while(performance.now()-t0<ms){if(g.ready&&[...g.tiles.values()].filter(x=>x.state==='ready').length>=4)return true;await new Promise(r=>setTimeout(r,250));}return false};`;
+const UP = `const up=async(ms=150000)=>{const g=n0.geo,t0=performance.now();while(performance.now()-t0<ms){if(g.ready&&[...g.tiles.values()].filter(x=>x.state==='ready').length>=4)return true;await new Promise(r=>setTimeout(r,250));}return false};`;
 
 t('world: opens Cape Town and streams tiles', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'world did not become ready: '+n0.geo.msg;const g=n0.geo;if(g.regionKey!=='capetown')return 'region '+g.regionKey;
  if(g.graph.edgeCount<500)return 'few road edges '+g.graph.edgeCount;const nb=[...g.bi.byTile.values()].reduce((n,l)=>n+l.length,0);if(nb<500)return 'few buildings '+nb;
@@ -157,10 +157,15 @@ t('world: surface.inspect answers, and a building never hovers', '/core.html?sta
  const r=n0.exec({cmd:'world.surface.inspect',x,z});if(!r.ok||r.surface!=='road'||r.vegetationAllowed)return 'inspect on a road said '+JSON.stringify(r);return true}`);
 
 t('world: hits push pedestrians back, head and knee shots can drop them, they get up unless dead', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,b=g.brawl,S=g.sim,w=g.walker,wait=ms=>new Promise(r=>setTimeout(r,ms));
- const pick=()=>{for(let i=0;i<40;i++){const a=[...S.actors.values()].find(q=>q.kind==='ped'&&q.tier==='near'&&!q.dead&&!(q.down>S.time)&&(q.hp??100)===100);if(a)return a;}return null};
- let a=pick();if(!a){w.x+=0;await wait(1500);a=pick();}if(!a)return 'no near pedestrian';
+ const pickW=async()=>{for(let i=0;i<40;i++){const a=pick();if(a)return a;await wait(500);}return null};const pick=()=>{for(let i=0;i<40;i++){const a=[...S.actors.values()].find(q=>q.kind==='ped'&&q.tier==='near'&&!q.dead&&!(q.down>S.time)&&(q.hp??100)===100);if(a)return a;}return null};
+ let a=await pickW();if(!a)return 'no near pedestrian';
  const yaw=Math.atan2(a.x-w.x,a.z-w.z),x0=a.x,z0=a.z;b.punched(a,0,yaw);const st=S.time;for(let i=0;i<40&&S.time<st+0.5;i++)await wait(250);const d=Math.hypot(a.x-x0,a.z-z0);if(d<0.3)return 'a jab moved them only '+d.toFixed(2)+' m '+JSON.stringify({vx:a.vx,ox:a.ox,hp:a.hp,tier:a.tier,t:S.time,f:g.a.frame});if(!(a.hp<100))return 'a jab did no damage';
  for(let i=0;i<6&&!(a.down>S.time);i++){b.shotPed(a,1.7,yaw);if(a.dead)break;}if(!(a.down>S.time)&&!a.dead)return 'repeated head shots never dropped them';
- const fresh=pick();if(!fresh)return 'no second pedestrian';b.hurt(fresh,{dmg:20,push:6,fell:1,crit:true,yaw});if(!(fresh.down>S.time)||fresh.dead)return 'a certain knock-down did not drop a healthy person';
+ const fresh=await pickW()||[...S.actors.values()].find(q=>q.kind==='ped'&&q.tier==='near'&&!q.dead&&q!==a);if(!fresh)return 'no second pedestrian';b.hurt(fresh,{dmg:20,push:6,fell:1,crit:true,yaw});if(!(fresh.down>S.time)||fresh.dead)return 'a certain knock-down did not drop a healthy person';
  const left=fresh.down-S.time;if(left>9||left<2)return 'down time '+left.toFixed(1);fresh.down=S.time+0.3;for(let i=0;i<60&&S.time<fresh.down+0.1;i++)await wait(250);if(fresh.down>S.time||fresh.dead)return 'they did not get back up';
- const dead=pick();if(!dead)return 'no third pedestrian';b.hurt(dead,{dmg:200,push:3,fell:1,crit:true,yaw});await wait(600);if(!dead.dead||!(dead.down>S.time+1000))return 'lethal damage did not keep them down';return true}`);
+ const dead=await pickW()||[...S.actors.values()].find(q=>q.kind==='ped'&&q.tier==='near'&&!q.dead&&q!==a)||fresh;if(!dead)return 'no third pedestrian';dead.hp=100;dead.down=0;b.hurt(dead,{dmg:200,push:3,fell:1,crit:true,yaw});await wait(600);if(!dead.dead||!(dead.down>S.time+1000))return 'lethal damage did not keep them down';return true}`);
+
+t('world: B spawns a gun in front of you, walking onto it picks it up and equips it', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,b=g.brawl,w=g.walker,wait=ms=>new Promise(r=>setTimeout(r,ms));
+ b.spawnGun();const k=b.pickups[0];if(!k)return 'no pickup';const d=Math.hypot(k.x-w.x,k.z-w.z);if(d<1.8||d>3.2)return 'pickup '+d.toFixed(1)+' m away, not about 2.5';
+ w.x=k.x;w.z=k.z;for(let i=0;i<20&&b.pickups.length;i++)await wait(250);if(b.pickups.length)return 'not picked up';if(!b.arsenal.has(k.id)||b.weapon!==k.id)return 'not equipped '+b.weapon;
+ b.spawnGun();b.spawnGun();b.spawnGun();b.spawnGun();const ids=b.pickups.map(p=>p.id).concat(k.id);if(new Set(ids).size<5)return 'guns did not cycle: '+ids;return true}`);

@@ -286,7 +286,7 @@ export class GeoWorld {
     t.data = data; t.hf = new HeightField(data); if (!t.hf.baked) carveRoads(t.hf, data); t.hf.enableDetail(t.ox, t.oz, this.summit.detail); this.heightGen++; t.mask = landMask(data); this.surface.T = this.T; this.surface.addTile(t.key, data, t.ox, t.oz); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz); this.bi.addTile(t.key, data, t.ox, t.oz);
-    t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU, grain: this.grainU }); t.mRoad = tileMaterial({ polygonOffset: 2, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85 }); t.mats = [t.mTerrain, t.mRoad, t.mBld];
+    t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU, grain: this.grainU }); t.mRoad = tileMaterial({ polygonOffset: 4, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85 }); t.mats = [t.mTerrain, t.mRoad, t.mBld];
     for (const m of t.mats) m.userData.u.uFade.value = 0;
     t.jobs = this.tileJobs(t); this.sim.populate(t.key, 1);
   }
@@ -436,7 +436,7 @@ export class GeoWorld {
     if (this.hud) return; const h = document.createElement('div'); h.id = 'geohud'; h.className = 'glass'; h.dataset.mode = 'play';
     const places = (this.provider.national && this.provider.national.places || []).filter(p => p.k === 'city').slice(0, 24).map(p => `<option value="${p.lat},${p.lon}">${p.n}</option>`).join('');
     h.innerHTML = `<div class="gtop"><div class="gwho"><div class="gl" id="gloc"></div><div class="gs" id="gstat"></div></div><div class="gseg" role="tablist" aria-label="Mode"><button data-m="play" role="tab">Play</button><button data-m="edit" role="tab" title="Edit tools (E)">Edit</button></div></div>
-<div class="gb"><button id="gmap" title="Map (M)">Map</button><button id="gcar" title="Go to your car, or put it back on the road (R)">Car</button><button id="gexit" title="Back to the island">Island</button></div>
+<div class="gb"><button id="gmap" title="Map (M)">Map</button><button id="gcar" title="Go to your car, or put it back on the road (R)">Car</button><button id="ggun" title="Spawn a gun in front of you (B)">Gun</button><button id="gexit" title="Back to the island">Island</button></div>
 <div class="ged" id="gedit">
  <div class="gr"><button id="ggod" class="pri" title="Fly over the whole country (G)">God view</button><button id="gdrop" class="gdo" title="Stand here (Enter)">Drop here</button></div>
  <label class="gr"><span>Time</span><input type="range" id="gtime" min="0" max="24" step="0.05" aria-label="Time of day"><button id="gday" title="Let the day run">Cycle</button></label>
@@ -448,7 +448,7 @@ export class GeoWorld {
 <div class="gh2" id="ghint"></div><div class="ga">© OpenStreetMap contributors · terrain: AWS Terrain Tiles</div>`;
     document.getElementById('ui').appendChild(h); this.hud = h;
     const $ = q => h.querySelector(q), core = this.a.core, ex = c => { const r = core.exec(c); this.say(r.msg || (r.ok ? 'Done' : 'Could not do that'), 3000); return r; };
-    $('#gmap').onclick = () => this.a.map && this.a.map.toggle(); $('#gexit').onclick = () => this.close();
+    $('#gmap').onclick = () => this.a.map && this.a.map.toggle(); $('#gexit').onclick = () => this.close(); $('#ggun').onclick = () => { if (this.ready && !this.driving) this.brawl.spawnGun(); };
     $('#gcar').onclick = () => { if (this.driving) this.recoverCar(); else if (this.region || this.car.root.visible) { this.walker.x = this.car.x + 3; this.walker.z = this.car.z + 3; this.walker.y = this.groundAt(this.walker.x, this.walker.z); } };
     h.querySelectorAll('.gseg button').forEach(b => b.onclick = () => { if (b.dataset.m !== this.mode) this.swapMode(); });
     $('#ggod').onclick = () => this.god ? this.exitGod() : this.enterGod(); $('#gdrop').onclick = () => this.dropFromGod();
@@ -577,7 +577,7 @@ export class GeoWorld {
     this.hud.querySelector('#gstat').textContent = this.god ? `${where.lat.toFixed(3)}, ${where.lon.toFixed(3)} · view from ${this.god.dist >= 10000 ? Math.round(this.god.dist / 1000) + ' km' : Math.round(this.god.dist) + ' m'} · ${this.god.high ? 'whole country' : 'streaming ground'}`
       : `${ll.lat.toFixed(4)}, ${ll.lon.toFixed(4)} · ${Math.round(w.y)} m · ${kmh} km/h${this.driving ? ' · driving' : ''} · ${inReg ? this.tiles.size + ' tiles · ' + (S.near + S.medium) + ' actors' : 'generated ground'}`;
     this.hud.querySelector('#ghint').textContent = this.god ? 'WASD fly · Shift faster · Space up · C down · wheel zoom · Enter drops you in · G leaves'
-      : this.mode === 'edit' ? 'Edit · G god view · F car · M map · E back to Play' : (this.driving ? 'W throttle · S brake · A D steer · Space handbrake · F get out · E edit' : this.brawl.hud() + ' · click/J ' + (this.brawl.weapon === 'pistol' ? 'fire · right-drag aim · R reload' : 'punch') + ' · 1 fists 2 pistol · F car · M map');
+      : this.mode === 'edit' ? 'Edit · G god view · F car · M map · E back to Play' : (this.driving ? 'W throttle · S brake · A D steer · Space handbrake · F get out · E edit' : this.brawl.hud() + ' · click/J ' + (this.brawl.weapon !== 'fists' ? 'fire · right-drag aim · R reload' : 'punch') + ' · B spawn a gun · 1 fists 2-6 guns · F car · M map');
     const t = this.hud.querySelector('#gtime'); if (t && document.activeElement !== t) t.value = this.a.env.p.time;
   }
 
