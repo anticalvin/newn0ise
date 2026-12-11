@@ -7,6 +7,7 @@ import { rust } from './rustcore.js';   // Rust kernels (engine/); every use bel
 
 export const BIOMES = ['city', 'desert', 'highlands'];
 import { SURF, SURF_NAMES } from './surf.js';
+import { realTexture } from './flmaterials.js';
 export { SURF, SURF_NAMES };
 const SURF_GREEN = new Set([SURF.LANDSCAPED, SURF.PARK, SURF.LAWN]);
 export const N = 256, S = 256, PN = 512, FN = 1024, W = N + 1, BLANK_H = 1.2;
@@ -20,7 +21,8 @@ float n0l = n0H(n0i + ivec2(-1,0)), n0r = n0H(n0i + ivec2(1,0)), n0d = n0H(n0i +
 vec3 objectNormal = normalize(vec3(n0l - n0r, 2.0 * uS / uN, n0d - n0u));`;
 const VBEGIN = `vec3 transformed = vec3(position.x, n0c, position.z); vWP = transformed; vONorm = objectNormal;`;
 
-const FHEAD = `uniform sampler2D uSandH; uniform float uSandOn; uniform sampler2D uPaint; uniform sampler2D uSurf; uniform float uSurfOn; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
+const FHEAD = `vec2 n0bump(sampler2D t, vec2 uv, vec2 gx, vec2 gy, vec2 e) { return vec2(textureGrad(t, uv + vec2(e.x, 0.0), gx, gy).b - textureGrad(t, uv - vec2(e.x, 0.0), gx, gy).b, textureGrad(t, uv + vec2(0.0, e.y), gx, gy).b - textureGrad(t, uv - vec2(0.0, e.y), gx, gy).b); }
+uniform sampler2D uSandH; uniform float uSandOn; uniform sampler2D uPaint; uniform sampler2D uSurf; uniform float uSurfOn; uniform sampler2D uDetA; uniform sampler2D uDetC; uniform float uDetOn; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
 varying vec3 vWP; varying vec3 vONorm;`;
 const FCOLOR = `
 vec3 n0N = normalize(vONorm);
@@ -62,14 +64,18 @@ diffuseColor.rgb = n0col;
 float n0rough = mix(mix(0.97, 0.38, n0wet), 0.9, n0rockW);
 n0rough = mix(n0rough, 0.95, n0grassW);
 // ---- developed ground: one classified surface per cell (nearest sampled, so class edges stay crisp) ----
+float n0hk = 0.0; vec2 n0hd = vec2(0.0);
+vec2 n0gx = dFdx(vWP.xz), n0gy = dFdy(vWP.xz);   // taken outside the class branches so the detail textures keep their mip level
 float n0s = uSurfOn > 0.5 ? floor(texture2D(uSurf, n0uv).r * 255.0 + 0.5) : 0.0;
 if (n0s > 0.5 && n0s < 14.5) {
   vec2 q = vWP.xz;
   float fine = n0hash(floor(q * 40.0)) - 0.5, mid = n0fbm(q * 0.8) - 0.5;
   vec3 uc = vec3(0.4); float ur = 0.92;
-  if (n0s < 1.5) { uc = vec3(0.052, 0.054, 0.058) * (1.0 + fine * 0.35 + mid * 0.5); ur = 0.86; }
-  else if (n0s < 2.5) { uc = vec3(0.56, 0.55, 0.52) * (1.0 + fine * 0.12); }
-  else if (n0s < 3.5) { vec2 g = abs(fract(q / 1.5) - 0.5); float joint = smoothstep(0.47, 0.5, max(g.x, g.y)); uc = vec3(0.43, 0.425, 0.405) * (1.0 + fine * 0.1 + mid * 0.18) * (1.0 - 0.28 * joint); }
+  vec4 dA = vec4(0.8, 0.8, 0.5, 0.0), dC = dA; if (uDetOn > 0.5 && n0near > 0.0) { if (n0s < 1.5 || (n0s > 5.5 && n0s < 6.5)) dA = textureGrad(uDetA, q / 1.5, n0gx / 1.5, n0gy / 1.5); else if (n0s < 8.5 && n0s != 5.0) dC = textureGrad(uDetC, q / 3.0 * vec2(1.0, 2.0), n0gx / 3.0 * vec2(1.0, 2.0), n0gy / 3.0 * vec2(1.0, 2.0)); }
+  float dmac = 0.85 + 0.3 * n0fbm(q * 0.09);
+  if (n0s < 1.5) { uc = vec3(0.052, 0.054, 0.058) * (1.0 + mid * 0.35) * mix(1.0 + fine * 0.35, pow(dA.r, 2.2) * 1.64 * dmac, n0near * uDetOn); ur = mix(0.86, clamp(0.86 + (dA.g - 0.8) * 0.5, 0.5, 1.0), n0near * uDetOn); n0hd = n0bump(uDetA, q / 1.5, n0gx / 1.5, n0gy / 1.5, vec2(1.0 / 1024.0)); n0hk = 5.0 * n0near * uDetOn; }
+  else if (n0s < 2.5) { uc = vec3(0.56, 0.55, 0.52) * mix(1.0 + fine * 0.12, pow(dC.r, 2.2) * 1.64 * dmac, n0near * uDetOn); n0hd = n0bump(uDetC, q / 3.0 * vec2(1.0, 2.0), n0gx / 3.0 * vec2(1.0, 2.0), n0gy / 3.0 * vec2(1.0, 2.0), vec2(1.0 / 1024.0, 1.0 / 512.0)); n0hk = 2.5 * n0near * uDetOn; }
+  else if (n0s < 3.5) { vec2 g = abs(fract(q / 1.5) - 0.5); float joint = smoothstep(0.47, 0.5, max(g.x, g.y)); uc = vec3(0.43, 0.425, 0.405) * (1.0 + mid * 0.18) * mix(1.0 + fine * 0.1, pow(dC.r, 2.2) * 1.64 * dmac, n0near * uDetOn) * (1.0 - 0.28 * joint); n0hd = n0bump(uDetC, q / 3.0 * vec2(1.0, 2.0), n0gx / 3.0 * vec2(1.0, 2.0), n0gy / 3.0 * vec2(1.0, 2.0), vec2(1.0 / 1024.0, 1.0 / 512.0)); n0hk = 2.5 * n0near * uDetOn; }
   else if (n0s < 4.5) { uc = vec3(0.33, 0.325, 0.31) * (1.0 + fine * 0.1 + mid * 0.2); }
   else if (n0s < 5.5) { vec2 g = abs(fract(q / 0.9) - 0.5); float joint = smoothstep(0.46, 0.5, max(g.x, g.y)); uc = vec3(0.40, 0.37, 0.33) * (1.0 + fine * 0.1 + mid * 0.25) * (1.0 - 0.3 * joint); }
   else if (n0s < 6.5) { uc = vec3(0.075, 0.076, 0.08) * (1.0 + fine * 0.3 + mid * 0.4); ur = 0.88;
@@ -101,6 +107,7 @@ const FNORMAL = `{
   vec2 pe = vec2(1.0 / 1024.0, 0.0);
   float fa = texture2D(uPrints, n0uv - pe.xy).r, fb = texture2D(uPrints, n0uv + pe.xy).r, fc = texture2D(uPrints, n0uv - pe.yx).r, fd = texture2D(uPrints, n0uv + pe.yx).r;
   dn += vec3(fa - fb, 0.0, fc - fd) * 3.0;
+  dn += vec3(-n0hd.x, 0.0, -n0hd.y) * n0hk;   // detail relief: tilt against the height gradient (taps in the colour block, mip-filtered, so it fades with distance)
   normal = normalize(normal + (viewMatrix * vec4(dn, 0.0)).xyz);
 }`;
 
@@ -118,7 +125,8 @@ export class Terrain {
     this.pTex.minFilter = this.pTex.magFilter = THREE.LinearFilter;
     this.fTex = new THREE.DataTexture(this.prints, FN, FN, THREE.RedFormat, THREE.UnsignedByteType);
     this.fTex.minFilter = this.fTex.magFilter = THREE.LinearFilter;
-    this.uniforms = { uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uSurf: { value: this.sTex }, uSurfOn: { value: 0 }, uN: { value: N }, uS: { value: S }, uSandH: { value: new THREE.DataTexture(new Float32Array(1), 1, 1, THREE.RedFormat, THREE.FloatType) }, uSandOn: { value: 0 } };
+    this.uniforms = { uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uSurf: { value: this.sTex }, uSurfOn: { value: 0 }, uN: { value: N }, uS: { value: S }, uSandH: { value: new THREE.DataTexture(new Float32Array(1), 1, 1, THREE.RedFormat, THREE.FloatType) }, uSandOn: { value: 0 }, uDetA: { value: null }, uDetC: { value: null }, uDetOn: { value: 0 } };
+    if (typeof document !== 'undefined' && document.documentElement.dataset.quality !== 'low') { const ta = realTexture('asphalt'), tc = realTexture('concrete'); this.uniforms.uDetA.value = ta; this.uniforms.uDetC.value = tc; Promise.all([ta.userData.ready, tc.userData.ready]).then(([a, c]) => { if (a && c) this.uniforms.uDetOn.value = 1; }); }
     // grid geometry: vertex positions only, height is displaced in the shader from uHeight
     const pos = new Float32Array(W * W * 3); let k = 0;
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { pos[k++] = (i / N - 0.5) * S; pos[k++] = 0; pos[k++] = (j / N - 0.5) * S; }

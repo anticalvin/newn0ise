@@ -21,6 +21,7 @@ export function compileBoxes(boxes, mats, { cast = true, receive = true } = {}) 
   for (const b of boxes) { let l = by.get(b.mat); if (!l) by.set(b.mat, l = []); l.push(b); if (b.solid) solids.push({ c: [b.x, b.y + b.h / 2, b.z], h: [b.w / 2, b.h / 2, b.d / 2] }); }
   const g = new THREE.Group(); let draws = 0;
   for (const [name, list] of by) {
+    if (name === 'hidden') continue;   // collision only: a real model is drawn in its place (propmodels.js)
     const mat = mats[name] || mats.concrete, im = new THREE.InstancedMesh(UNIT, mat, list.length);
     for (let i = 0; i < list.length; i++) { const b = list[i]; P.set(b.x, b.y + b.h / 2, b.z); S.set(b.w, b.h, b.d); im.setMatrixAt(i, M.compose(P, Q.identity(), S)); }
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox();

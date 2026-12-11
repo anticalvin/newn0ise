@@ -33,3 +33,15 @@ Not changed: physics (about 1.6 ms of step time per frame with 31 of 318 dynamic
 ## Regression budget
 
 `npm run test:city-perf` (seeds 7 and 23, 4 s per view) fails when draw calls, triangles, geometries, textures or heap exceed `tools/fixtures/city-perf-budget.json`. Frame-time limits in the same file are checked only with `--frames` on a real GPU, because they depend on what else the machine is doing. A software-GL run (`--gpu=sw`) is labelled as such in its JSON and never checked against frame times.
+
+## Cost of the CC0 assets (PR assets on top of the perf work)
+
+Measured on the same Apple M2 / Metal, 8 s seeded walk, perf-only build against the assets build, alternating, machine load 3 to 20 (not idle, so treat as indicative):
+
+| view | draw calls p50 | frame p50 ms | frame p95 ms | frame p99 ms |
+| --- | --- | --- | --- | --- |
+| seed 7 street, perf | about 1010 | 5.8 to 11 (bimodal across runs) | 13.5 to 15.6 | 18 to 23 |
+| seed 7 street, assets | about 1145 | 10.2 to 10.9 | 14.0 to 16.1 | 18 to 30 |
+| 6 views, 3 runs, medians | +5 to +14 % | within noise except seed 7 street | within about 2 ms | within about 6 ms |
+
+The extra draw calls come from the instanced model parts (the hydrant alone is ten materials) and the interior furniture. The terrain detail shader was switched off in the page and made no measurable difference to frame time, so the PBR texture cost is in the noise at this resolution. The structural budget was raised to 1.4 M triangles and 76 textures for the models.

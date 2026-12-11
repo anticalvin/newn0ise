@@ -100,3 +100,23 @@ t('urban: hidden subtrees leave three\'s matrix walk but are correct again when 
  const lp=a.lightpool;if(!lp)return 'no light pool';const vis=()=>[...lp.points,...lp.spots].filter(l=>l.visible).length;const c0=vis();
  for(const day of [0.9,0.2,0.05,0.9]){if(a.env)a.env.day=day;for(let i=0;i<80;i++){lp.update(1/30,a.camera)}if(vis()!==c0)return 'visible light count changed '+c0+' -> '+vis()+' at day='+day;}
  return true}`);
+
+// ---- real assets: CC0 PBR detail and street props load, are used, and the city still works without them ----
+t('urban: CC0 PBR detail maps and street prop models are in use (instanced), assets stay under 2.5 MB, box props are the fallback when models are absent', '/core.html?start=island', `async()=>{${H}
+ const pm=a.propModels;if(!pm)return 'props are not started at boot';await pm.load;if(!pm.ready)return 'prop models did not load: '+pm.error;
+ for(const k of ['bench','bin','hydrant'])if(!pm.kinds.get(k)||!pm.kinds.get(k).length)return 'no parts for '+k;
+ await build(7,5);
+ const kinds={};for(let i=0;i<60&&!kinds.hydrant;i++){await wait(250);a.scene.traverse(o=>{if(o.isInstancedMesh&&/^chunk:boxes:m:/.test(o.name)){const k=o.name.slice(14).replace(/[0-9]+$/,'');kinds[k]=1}})}
+ for(const k of ['hydrant'])if(!kinds[k])return 'no real '+k+' instances in the city (have '+JSON.stringify(kinds)+')';
+ {let inside=0;a.scene.traverse(o=>{if(o.isInstancedMesh&&/boxes:m:(chair|table)0$/.test(o.name))inside+=o.count});if(!inside)return 'no real chairs or tables inside the enterable buildings'}
+ let loose=0;a.scene.traverse(o=>{if(o.isInstancedMesh&&/^boxes:m:(bench|bin)/.test(o.name))loose++});if(!loose)return 'loose benches and bins are not using the real models';
+ // PBR: the shared materials switched to the real packed maps and the terrain shader has them
+ const fm=a.flMats;for(const id of ['concrete','plaster','brick','asphalt'])if(!fm[id].userData.real)return id+' did not switch to the real PBR map';
+ const tu=a.terrain.uniforms;if(tu.uDetOn.value!==1||!tu.uDetA.value||!tu.uDetC.value)return 'terrain detail maps are not active';
+ // sizes stay modest
+ const sz=async f=>(await fetch(f)).headers.get('content-length')|0;let total=0;for(const f of ['asphalt','concrete','brick','plaster'])total+=await sz('/assets/core/tex/'+f+'.webp');for(const f of ['painted_wooden_bench','metal_trash_can','fire_hydrant','sofa','chair','table'])total+=await sz('/assets/core/props/'+f+'.glb');
+ if(total>2.5e6)return 'new assets are '+(total/1e6).toFixed(1)+' MB; the budget is 2.5 MB';
+ // fallback: without models the very same entities build box props
+ pm.ready=false;await build(7,5);let boxy=0,real=0;for(let i=0;i<60&&!boxy;i++){await wait(250);real=0;a.scene.traverse(o=>{if(!o.isInstancedMesh)return;if(/^chunk:boxes:m:/.test(o.name))real++;else if(/^chunk:boxes:/.test(o.name))boxy++})}pm.ready=true;
+ if(real>0)return 'models were drawn although they were marked not ready';if(!boxy)return 'no box fallback props drawn';
+ return true}`);

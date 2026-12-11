@@ -13,5 +13,53 @@ awnRed:['#9c3a32',.9,0,'fabric',.8],awnGreen:['#3d6a4c',.9,0,'fabric',.8],awnBlu
 barberRed:['#b02a2a',.4,0],barberBlue:['#2a4a9a',.4,0],tileWhite:['#dfe2de',.3,0],tileBlack:['#262a29',.35,0],mirror:['#a9bcc0',.04,.95],leather:['#3b2f2a',.5,0],chrome:['#c9d0d0',.2,.9],
 plant:['#4f7a4a',.9,0],brickDark:['#6f5448',.94,0,'brick',1.2],tileRoof:['#8a4a38',.85,0],slate:['#4a5058',.8,0],shutter:['#7d8582',.45,.6],cream:['#e4dcc6',.92,0,'concrete',3],ochre:['#c4a265',.94,0,'concrete',3],sage:['#98a68e',.94,0,'concrete',3],terracotta:['#b5694c',.94,0,'concrete',3],
 tableCloth:['#e8e2d0',.9,0,'fabric',.8],menu:['#22282a',.5,0]};
-export function makeMaterials(){const mats={};for(const [id,[base,rough,metal,pattern,tile]] of Object.entries(materialDefs)){const m=new THREE.MeshStandardMaterial({color:base,roughness:rough,metalness:metal});if(pattern){m.color.set(0xffffff);m.map=texture(pattern,base,id.length*557);m.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 flWorld; varying vec3 flNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 flPos=vec4(position,1.0);\n#ifdef USE_INSTANCING\n flPos=instanceMatrix*flPos;\n#endif\nflWorld=(modelMatrix*flPos).xyz; flNormal=normal;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 flWorld; varying vec3 flNormal;').replace('#include <map_fragment>',`#ifdef USE_MAP\nvec3 flN=abs(flNormal); vec2 flUV=flN.y>0.5?flWorld.xz:(flN.x>0.5?flWorld.zy:flWorld.xy);\nvec4 sampledDiffuseColor=texture2D(map,flUV/${tile.toFixed(2)});\ndiffuseColor*=sampledDiffuseColor;\n#endif`);};m.customProgramCacheKey=()=>`fl-world-uv-${tile}`;}if(id==='glass'){m.transparent=true;m.opacity=.32;m.depthWrite=false;m.side=THREE.DoubleSide;}if(id==='windowlit'){m.emissive.set('#b68a57');m.emissiveIntensity=.18;}if(id==='lamp'){m.emissive.set('#ffe1b1');m.emissiveIntensity=.6;}mats[id]=m;}return mats;}
+// Real CC0 PBR detail (ambientCG, see THIRD_PARTY.md), packed offline into one RGB webp per set: R = albedo luminance (mean 0.8, sRGB), G = roughness, B = height.
+// The material's own base colour still tints it, so every stucco / brick / concrete variant keeps its palette but gets real grain, relief and roughness variation.
+const REAL = { concrete: ['concrete', 3], plaster: ['plaster', 3], brick: ['brick', 1.8], asphalt: ['asphalt', 1.5] };
+const BUMP = { concrete: 2.5, plaster: 2.0, brick: 4.0, asphalt: 4.0 };   // normal tilt per texel of height difference (tuned by eye at street level)
+const REAL_OF = { concrete: 'concrete', curb: 'concrete', roof: 'concrete', stone: 'concrete', plaster: 'plaster', stucco1: 'plaster', stucco2: 'plaster', stucco3: 'plaster', cream: 'plaster', ochre: 'plaster', sage: 'plaster', terracotta: 'plaster', brick: 'brick', brickDark: 'brick', asphalt: 'asphalt' };
+const realTex = {};
+export function realTexture(name) {
+  if (realTex[name]) return realTex[name];
+  const t = realTex[name] = new THREE.Texture(); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.userData.ready = new Promise(res => { const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; t.userData.aspect = im.width / im.height; res(t); }; im.onerror = () => res(null); im.src = 'assets/core/tex/' + name + '.webp'; });
+  return t;
+}
+const GLSL_NOISE = 'float flH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat flV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(flH(i),flH(i+vec2(1,0)),f.x),mix(flH(i+vec2(0,1)),flH(i+vec2(1,1)),f.x),f.y);}\n';
+export function makeMaterials({ real = true } = {}) {
+  const mats = {};
+  for (const [id, [base, rough, metal, pattern, tile]] of Object.entries(materialDefs)) {
+    const m = new THREE.MeshStandardMaterial({ color: base, roughness: rough, metalness: metal });
+    if (pattern) {
+      m.color.set(0xffffff); m.map = texture(pattern, base, id.length * 557);
+      const rk = real && REAL_OF[id], tl = rk ? REAL[rk][1] : tile;
+      m.onBeforeCompile = shader => {
+        const R = m.userData.real;
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 flWorld; varying vec3 flNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 flPos=vec4(position,1.0);\n#ifdef USE_INSTANCING\n flPos=instanceMatrix*flPos;\n#endif\nflWorld=(modelMatrix*flPos).xyz; flNormal=normal;');
+        let f = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 flWorld; varying vec3 flNormal;' + (R ? '\n' + GLSL_NOISE : ''));
+        if (!R) f = f.replace('#include <map_fragment>', `#ifdef USE_MAP\nvec3 flN=abs(flNormal); vec2 flUV=flN.y>0.5?flWorld.xz:(flN.x>0.5?flWorld.zy:flWorld.xy);\nvec4 sampledDiffuseColor=texture2D(map,flUV/${tl.toFixed(2)});\ndiffuseColor*=sampledDiffuseColor;\n#endif`);
+        else {
+          const asp = (m.map.userData.aspect || 1).toFixed(3), bt = new THREE.Color(base);
+          f = f.replace('#include <map_fragment>', `vec3 flN=abs(flNormal); vec2 flUV=flN.y>0.5?flWorld.xz:(flN.x>0.5?flWorld.zy:flWorld.xy);\nvec2 flT=flUV/${tl.toFixed(2)}*vec2(1.0,${asp});\nvec4 flS=texture2D(map,flT);\nfloat flMac=0.82+0.36*flV(flUV*0.11)*0.6+0.36*flV(flUV*0.037+7.0)*0.4;\ndiffuseColor.rgb*=pow(flS.r,2.2)*1.64*flMac;`)
+            .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(roughness+(flS.g-0.8)*0.55,0.05,1.0);')
+            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec2 flE = vec2(1.0 / ${(m.map.image && m.map.image.width) || 1024}.0, 1.0 / ${(m.map.image && m.map.image.height) || 1024}.0);
+  float flHu = texture2D(map, flT + vec2(flE.x, 0.0)).b - texture2D(map, flT - vec2(flE.x, 0.0)).b, flHv = texture2D(map, flT + vec2(0.0, flE.y)).b - texture2D(map, flT - vec2(0.0, flE.y)).b;
+  vec3 flU = flN.y > 0.5 ? vec3(1.0, 0.0, 0.0) : (flN.x > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)), flVv = flN.y > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+  vec3 flW = inverseTransformDirection(normal, viewMatrix); flW = normalize(flW - ${BUMP[rk].toFixed(2)} * (flHu * flU + flHv * flVv)); normal = normalize((viewMatrix * vec4(flW, 0.0)).xyz); }`);
+        }
+        shader.fragmentShader = f;
+      };
+      m.customProgramCacheKey = () => `fl-world-uv-${tl}-${m.userData.real ? 'real' : 'proc'}`;
+      if (rk && typeof document !== 'undefined' && document.documentElement.dataset.quality !== 'low') {
+        const t = realTexture(REAL[rk][0]); t.userData.ready.then(ok => { if (!ok) return; m.userData.real = true; m.color.set(base); m.map = t; m.needsUpdate = true; });
+      }
+    }
+    if (id === 'glass') { m.transparent = true; m.opacity = .32; m.depthWrite = false; m.side = THREE.DoubleSide; }
+    if (id === 'windowlit') { m.emissive.set('#b68a57'); m.emissiveIntensity = .18; }
+    if (id === 'lamp') { m.emissive.set('#ffe1b1'); m.emissiveIntensity = .6; }
+    mats[id] = m;
+  }
+  return mats;
+}
 export { materialDefs as FL_MATERIAL_DEFS, makeMaterials as makeFLMaterials };
