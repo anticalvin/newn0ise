@@ -36,10 +36,11 @@ engine/crates/n0-math     Mulberry32 + gradient noise (bit-compatible with util.
               n0-assets   generational handles (Slots), content-addressed ByteStore, height-delta codec
               n0-scene    terrain generation / paint / queries / thermal erosion, grass scatter, entity transform store (SoA, hierarchy, frustum cull, JSON)
               n0-engine   Clock (fixed step), FrameStats (p50/p95/p99 ring), batched command + event buffers, errors, the Engine that owns the reusable buffers
-              (n0-scene also holds voxel.rs, the sparse SDF world: see WORLD_VOXEL.md)
+              (n0-scene also holds voxel.rs, the sparse SDF world: see WORLD_VOXEL.md, and ambient.rs: room dust motes and ray-vs-box picking)
               n0-render   wgpu: frame.rs, the full-scene renderer (sky LUT, shadows, PBR, wet surfaces, fog, water, bloom, auto exposure, ACES); device init, capability report, WGSL thermal-erosion compute (ping-pong, one submit, one readback), View (terrain + sea + grass on a canvas)
               n0-wasm     wasm-bindgen facade: N0Engine (CPU module) and N0Gpu (gpu feature)
 src/core/rustcore.js      loader and typed-array bridge; `rust.ok` false means every caller keeps its JS path
+src/room/rust.js          the same idea for the home room: loads the engine by URL (not bundled), `N0Ambient` (dust + hit-test broad phase), WebGPU feature test, opt-in `N0Frame` renderer; see LAUNCH_PERF.md
 ```
 Wired into Core: `Terrain.generate` (all presets and biome paint), `Grass.scatter`, `Terrain.pack/unpack`, `terrain.erode` (new command), `main.js` frame loop (`rust.frame`), `?debug=1` telemetry. Everything else in Core is unchanged. Build: `npm run build:engine` (needs Rust; outputs are committed). Off switches: `?rust=0`, `?gpu=0`.
 
