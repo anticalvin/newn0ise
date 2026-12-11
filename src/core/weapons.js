@@ -213,7 +213,7 @@ export function createShooter(app) {
     S.bob += dt * (player.onGround ? player.speed * 1.6 : 0);
     // ---- the viewmodel: draw, aim, sway, bob, recoil, reload, wall pull-back, all on one holder, all springs ----
     root.position.copy(camera.position); root.quaternion.copy(camera.quaternion); vm.environment = scene.environment || null; vm.environmentIntensity = scene.environmentIntensity != null ? scene.environmentIntensity : 1; recoilStep(rec, dt); S.slideT = (S.slideT == null ? 9 : S.slideT) + dt;
-    const a = S.ads, ob = app.aimv ? app.aimv.obstruct : 0, ww = Math.min(1, player.speed / 5), hipP = rig && S.hip ? S.hip : W.pos, dl = S.dotLocal || new THREE.Vector3(0, 0, -0.3);
+    const a = S.ads, ob = app.aimv ? app.aimv.obstruct : 0, ww = Math.min(1, player.speed / 5), hipP = rig && S.hip ? [S.hip[0] * Math.min(1, 0.35 + camera.aspect * 0.55), S.hip[1], S.hip[2]] : W.pos, dl = S.dotLocal || new THREE.Vector3(0, 0, -0.3);
     // look sway: the item lags the turn of the view, then settles (a damped spring on the look delta)
     { const k = 1 - a * 0.6, ix = clamp(-lookDX * 0.0032, -0.09, 0.09) * k, iy = clamp(lookDY * 0.0032, -0.07, 0.07) * k; lookDX = lookDY = 0; swayVX += (ix - swayX) * 60 * dt * 0.5; swayVY += (iy - swayY) * 60 * dt * 0.5; swayVX *= Math.exp(-11 * dt); swayVY *= Math.exp(-11 * dt); swayX = clamp(swayX + swayVX * dt * 8, -0.1, 0.1); swayY = clamp(swayY + swayVY * dt * 8, -0.08, 0.08); swayX *= Math.exp(-6 * dt); swayY *= Math.exp(-6 * dt); }
     const bobx = Math.cos(S.bob * 0.5) * 0.009 * (1 - a * 0.85), boby = Math.abs(Math.sin(S.bob)) * 0.009 * (1 - a * 0.85), breathe = Math.sin(hands.t * 1.7) * 0.0016 * (1 - a * 0.8);
