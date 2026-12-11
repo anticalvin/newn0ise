@@ -37,7 +37,8 @@
     "bench": "node tools/bench.mjs",
     "size:engine": "node tools/engine/size.mjs",
     "bench:city": "node tools/city-bench.mjs",
-    "test:city-perf": "node tools/city-bench.mjs --seeds=7,23 --seconds=4 --check"
+    "test:city-perf": "node tools/city-bench.mjs --seeds=7,23 --seconds=4 --check",
+    "test:clips": "node --test tools/clipanim-test.mjs && node tools/core-smoke.mjs clips:"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "6.20.4",

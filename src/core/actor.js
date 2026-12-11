@@ -171,6 +171,7 @@ export class Actor {
     if (mag > 0.04) tgtSpeed = gaitSpeed(it, mag, this.isPlayer, TUNE);
     let mul = this.speedMul * (1 - clamp((this.depth - 0.25) / 1.4, 0, 0.62));
     if (this.swimming) { tgtSpeed = mag > 0.04 ? (it.run ? 2.6 : it.walk ? 0.9 : 1.6) : 0; mul = this.speedMul; }   // breaststroke 1.6, crawl 2.6, tread 0.9 m/s
+    this.crouching = !!it.crouch && free && this.onGround && !this.swimming && !this.blocking; if (this.crouching) { mul *= 0.5; tgtSpeed = Math.min(tgtSpeed, 1.4); }
     if (this.blocking) mul *= 0.45; if (this.stance > 0.5 && free) mul *= (this.isPlayer ? 0.78 : 1); if (st === 'attack') mul *= 0.12;
     const canMove = free || st === 'attack';
     const wx = canMove ? dirx * tgtSpeed * mul : 0, wz = canMove ? dirz * tgtSpeed * mul : 0;
@@ -243,7 +244,7 @@ export class Actor {
     if (this.poseOverride) { act = this.poseOverride.act; t = this.poseOverride.t; hold = !!this.poseOverride.hold; }
     this.root.position.copy(this.rpos); this.root.position.y -= clamp(this.depth - 0.45, 0, 0.5) * 0.12 * this.scale; this.root.rotation.y = this.ryaw; this.root.rotation.x = this.swim * 1.25; this.root.position.y += this.swim * 0.85 * this.scale;
     const adt = this.freeze > 0 ? dt * 0.03 : dt;
-    c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : null });
+    c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : null });
     this.applyMotionPose(c, dt);
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 5); c.setFlash(this.flash); }
   }

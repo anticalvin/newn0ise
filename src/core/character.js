@@ -7,6 +7,10 @@ import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
 import { NaturalMotion } from './motion.js';
 import { stream } from './rng.js';
+import { ClipLoco } from './clipanim.js';
+// the shared clip library (clipanim.js), loaded once by main.js; until it arrives, or when a character turns clips off, the procedural gait below runs unchanged
+let CLIPS = null; export const setClipLib = l => { CLIPS = l; }; export const clipLib = () => CLIPS;
+let PROC = false; export const setProceduralGait = on => { PROC = !!on; }; export const proceduralGait = () => PROC;   // A/B switch: the old procedural gait for every character
 const RND = stream('core/character');
 
 const B = ['body', 'bpos', 'hips', 'spine', 'chest', 'head', 'uaR', 'laR', 'uaL', 'laL', 'thR', 'shR', 'ftR', 'thL', 'shL', 'ftL'];
@@ -95,6 +99,7 @@ export class Character {
     this.nodes = [this.body, this.body, this.hips, this.spine, this.chest, this.headG, this.armR.up, this.armR.lo, this.armL.up, this.armL.lo, this.legR.up, this.legR.lo, this.legR.end, this.legL.up, this.legL.lo, this.legL.end];
     const n = B.length * 3; this.cur = new Float32Array(n); this.vel = new Float32Array(n); this.tgt = new Float32Array(n); this.loco = new Float32Array(n);
     this.ph = 0; this.t = RND() * 10; this.stepN = 0; this.airW = 0; this.stW = 0; this.blW = 0; this.lastAct = null; this.onStep = null; this.actW = 0;
+    this.useClips = o.clips !== false; this.cl = null;
     this.motion = o.motion === false ? null : new NaturalMotion(o.motion || (this.scale > 1.1 ? 'heavy' : 'default'));
   }
   // an imported model (rigimport.js) replaces the block figure's look: the blocks are hidden but keep animating, and the model's bones copy them every frame
@@ -148,12 +153,14 @@ export class Character {
     if (!(dt > 0)) dt = 0; else if (dt > 0.25) dt = 0.25;
     for (const k of ['speed', 'vf', 'vs', 'vy', 'depth', 'leanF', 'leanR', 'stance', 'landT', 'actT']) if (!Number.isFinite(s[k])) s = { ...s, [k]: 0 };
     this.t += dt; const L = this.loco, set = (b, x = 0, y = 0, z = 0) => { const i = BI[b] * 3; L[i] = x; L[i + 1] = y; L[i + 2] = z; };
+    const clipOn = !!(CLIPS && !PROC && this.useClips && CLIPS.has('Walk_Loop')); let cev = null;
+    if (clipOn) { const cl = this.cl || (this.cl = new ClipLoco(CLIPS, { phase: RND() })); cev = cl.update(dt, { speed: s.speed, vf: s.vf, onGround: s.onGround, depth: s.depth, crouch: s.crouch }); }
     const sp = s.speed, k = Math.min(1, sp / 1.7), rn = sstep((sp - 1.9) / 3.6), stepLen = 0.46 + 0.19 * Math.min(sp, 6.4);   // stride grows with speed: ~0.75 m at a walk, ~1.15 m jogging, ~1.6 m sprinting, so feet do not skate
-    const prevPh = this.ph; if (s.onGround && sp > 0.15) this.ph += sp * dt / stepLen * Math.PI;
+    const prevPh = this.ph; if (clipOn) this.ph = this.cl.p * Math.PI * 2; else if (s.onGround && sp > 0.15) this.ph += sp * dt / stepLen * Math.PI;
     const sn = Math.sin(this.ph), cs = Math.cos(this.ph), fw = sp > 0.1 ? s.vf / sp : 1, sd = sp > 0.1 ? s.vs / sp : 0;
     const sdir = Math.sign(fw) || 1, amp = (0.5 + 0.38 * rn) * k;
     this.airW += ((s.onGround ? 0 : 1) - this.airW) * Math.min(1, dt * 14); this.stW += (s.stance - this.stW) * Math.min(1, dt * 8);
-    const nowStep = Math.floor(this.ph / Math.PI); if (nowStep !== this.stepN) { const side = nowStep % 2 === 0 ? -1 : 1; this.stepN = nowStep; if (s.onGround && this.onStep) this.onStep(side, sp); }
+    if (clipOn) { for (const e of cev) if (s.onGround && this.onStep) this.onStep(e.side, sp); } else { const nowStep = Math.floor(this.ph / Math.PI); if (nowStep !== this.stepN) { const side = nowStep % 2 === 0 ? -1 : 1; this.stepN = nowStep; if (s.onGround && this.onStep) this.onStep(side, sp); } }
     // ---- locomotion ----
     const idle = 1 - k, br = Math.sin(this.t * 1.7), sway = Math.sin(this.t * 0.6);
     const bob = -(0.5 - 0.5 * Math.cos(this.ph * 2)) * 0.05 * k * (1 + rn);
@@ -196,6 +203,16 @@ export class Character {
       }
       set('ua' + nm, lerp(AS[o], rx, rw), 0, lerp(AS[o + 2], sg * -0.07, rw)); set('la' + nm, lerp(AS[o + 4], re, rw), 0, 0);
     }
+    // ---- clips: the real animation replaces the procedural gait pose; the procedural arms stay only where a hand is busy (gun, guard) ----
+    if (clipOn) {
+      const C = this.cl.pose, w = this.cl.w; this.clipState = w;
+      for (let b = 1; b < B.length; b++) {
+        const i = b * 3, arm = b >= 6 && b <= 9, hand = arm ? (b <= 7 ? this.rig[0] : this.rig[1]) : 0, kw = 1 - hand;
+        for (let q = 0; q < 3; q++) L[i + q] = lerp(L[i + q], C[i + q], kw);
+      }
+      const bp = BI.bpos * 3; L[bp + 1] = C[bp + 1] - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06);
+      L[BI.spine * 3] += s.leanF * 0.22 + s.landT * 0.3 * (1 - w.land);
+    }
     // fight stance (arms up, knees soft, bouncing) blends over the walk
     const st = this.stW;
     if (st > 0.001) {
@@ -205,7 +222,7 @@ export class Character {
       mix('uaR', ...GUARD.uaR, st); mix('laR', ...GUARD.laR, st); mix('uaL', ...GUARD.uaL, st); mix('laL', ...GUARD.laL, st);
     }
     // air
-    if (this.airW > 0.001) {
+    if (this.airW > 0.001 && !clipOn) {
       const w = this.airW, up = s.vy > 0 ? 1 : 0, mix = (b, x, y, z) => { const i = BI[b] * 3; L[i] = lerp(L[i], x, w); L[i + 1] = lerp(L[i + 1], y, w); L[i + 2] = lerp(L[i + 2], z, w); };
       mix('thR', up ? -0.7 : -0.25, 0, -0.18); mix('shR', up ? 1.1 : 0.4, 0, 0); mix('thL', up ? 0.15 : -0.45, 0, 0.12); mix('shL', up ? 0.5 : 0.35, 0, 0);
       mix('uaR', -0.35, 0, -0.75); mix('uaL', -0.35, 0, 0.75); mix('laR', -0.6, 0, 0); mix('laL', -0.6, 0, 0); mix('spine', up ? 0.1 : 0.04, 0, 0);
