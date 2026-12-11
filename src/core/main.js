@@ -77,6 +77,7 @@ import { createShop } from './shop.js';
 import './interactx.js';
 import { propModels } from './propmodels.js';
 import { stream, entropy } from './rng.js';
+import { NavService } from './navmesh.js';
 const RND = stream('core/main');
 
 const rustReady = initRust();   // starts fetching and compiling the engine wasm now, in parallel with the rest of boot
@@ -376,6 +377,7 @@ createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system rig
 app.worldModes = createWorldModes(app);
 app.sandw = new SandWorld(app);
 app.biomes = createBiomes(app);
+app.nav = new NavService(app);   // Recast navigation (lazy wasm), walkers and the nav.* commands (navmesh.js, navwalk.js)
 app.events = app.events || new Events(); app.economy = new Economy(); app.shop = createShop(app);   // one wallet and one shop runtime for every world (economy.js, shop.js)
 app.editor = createEditor(app);
 app.post = createPost(app);
@@ -430,6 +432,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
   });
   S.add('grab', dt => { if (app.grab.held) app.grab.control(dt, input.cursorNdc(v3b)); });
   S.add('weapons', dt => { app.guns.step(dt); }, { when: k => k.explore });
+  S.add('nav', dt => { if (app.nav.walkers.size || app.nav.crowd) app.nav.tick(dt); });   // crowd agents advance before the people who follow them are stepped
   S.add('combat', dt => { app.combat.step(dt, water.level); });   // actors, fighter brains, hits
   S.add('rules', dt => { if (app.lv.rt) app.lv.rt.step(dt); });    // level runtime: pickups, cars, spawn
   S.add('glass', dt => { app.glass.step(dt); app.hitphys.step(); app.bchars.step(dt); });   // shards and broken panes (glass.js)

@@ -26,9 +26,11 @@ const TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'sand', 'rock', 'grass'];
 
 export const LIMITS = { fighters: 8, boulders: 60, palms: 1600, radius: 40, strokeSeconds: 3, worldInstances: 500, worlds: 8, undo: 80 };
 import { rust } from './rustcore.js';
+import { navCommand, NAV_COMMANDS } from './navcmd.js';
 import { stream, reseed, snapshot as rngSnapshot } from './rng.js';
 const RND = stream('core/core');
 export const COMMANDS = {
+  ...NAV_COMMANDS,
   undo: '{} → undo the last change.',
   redo: '{} → redo.',
   'scene.new': `{preset:"blank"|"coast"|"city"|"desert"|"highlands", seed?:1..99999} → replace the whole scene. blank = the empty level space: a grid floor, a sky and one sun, nothing else (build a level, then Play). coast = the COAST_001 island.`,
@@ -284,6 +286,7 @@ export class Core {
           const rt = a.lv.rt; if (!rt) return { ok: false, code: 'npc.idle', msg: 'NPCs live in Play. Start Play first (level.play).' };
           if (c.cmd !== 'npc.state') return a.lv.speak(c.cmd === 'npc.greet' ? 'greet' : 'insult');
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? (Array.isArray(s.goal) ? 'patrol' : s.goal.type + ' ' + s.goal.entity) : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
+        case 'nav.build': case 'nav.status': case 'nav.path': case 'nav.debug': case 'nav.link': case 'nav.assign': case 'nav.walkers': case 'nav.pedestrians': return navCommand(a, this, c);
         case 'look.set': return a.nightlook.set(c);
         case 'biome.build': return a.biomes.create(String(c.biome || ''), { size: c.size, seed: c.seed });
         case 'stream.status': return { ok: true, msg: '', ...a.streaming.report() };

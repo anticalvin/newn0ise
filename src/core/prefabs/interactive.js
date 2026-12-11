@@ -31,7 +31,7 @@ export function registerInteractive(E, { toWorld }) {
       const rt = { object: g, parts: { leaf }, moving: false, dispose: () => { if (panes && ctx.app.glass) ctx.app.glass.unregister(leaf); geos.forEach(x => x.dispose()); m.dispose(); frame.dispose(); } };
       // a glass door blocks everywhere except through its pane once the pane is broken: the collider is the frame and kick plate, plus the pane while it is whole
       const cols = () => !glass ? [{ c: [w / 2, h / 2, 0], h: [w / 2, h / 2, 0.04] }] : [{ c: [0.07, h / 2, 0], h: [0.07, h / 2, 0.04] }, { c: [w - 0.07, h / 2, 0], h: [0.07, h / 2, 0.04] }, { c: [w / 2, 0.31, 0], h: [w / 2, 0.31, 0.04] }, { c: [w / 2, h - 0.07, 0], h: [w / 2, 0.07, 0.04] }, ...(rt.glassBroken ? [] : [{ c: [(pane.x0 + pane.x1) / 2, (pane.y0 + pane.y1) / 2, 0], h: [(pane.x1 - pane.x0) / 2, (pane.y1 - pane.y0) / 2, 0.02] }])];
-      rt.colliders = () => (rt.moving || (r.components.collider && r.components.collider.type === 'none')) ? [] : toWorld(leaf, cols());
+      rt.colliders = () => { if (rt.moving || (r.components.collider && r.components.collider.type === 'none')) return []; leaf.updateWorldMatrix(true, false); return toWorld(leaf, cols()); };   // the leaf's world matrix is brought up to date here: the swing ends inside a fixed step, before the next render would do it
       if (panes && ctx.app.glass) { const src = ctx.app.glass.register(leaf, panes); if (src) src.onBreak = () => { rt.glassBroken = true; ctx.app.refreshColliders && ctx.app.refreshColliders(); }; }
       return rt;
     },

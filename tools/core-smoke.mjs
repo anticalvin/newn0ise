@@ -166,6 +166,7 @@ try{const ec=await import('./core-smoke-encounters.mjs');extra=extra.concat(ec.t
 try{const pp=await import('./core-smoke-people.mjs');extra=extra.concat(pp.tests||[]);}catch(e){console.error('people tests failed to load:',e.message);}
 try{const ws=await import('./core-smoke-worldsvc.mjs');extra=extra.concat(ws.tests||[]);}catch(e){console.error('worldsvc tests failed to load:',e.message);}
 try{const ac=await import('./core-smoke-access.mjs');extra=extra.concat(ac.tests||[]);}catch(e){console.error('access tests failed to load:',e.message);}
+try{const nv=await import('./core-smoke-nav.mjs');extra=extra.concat(nv.tests||[]);}catch(e){console.error('nav tests failed to load:',e.message);}
 try{const rl=await import('./core-smoke-realism.mjs');extra=extra.concat(rl.tests||[]);}catch(e){console.error('realism tests failed to load:',e.message);}
 extra=extra.concat((await import('./core-smoke-unified.mjs')).tests);
 for(const [n,u,b] of extra)T.push([n,u,b]);
