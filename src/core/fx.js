@@ -101,12 +101,26 @@ export class FX {
       case 'heavy': N(0.22, 1000, 140, 0.6, 0.75); T('sine', 95, 28, 0.38, 0.95); T('sawtooth', 60, 30, 0.2, 0.25); N(0.3, 300, 80, 0.4, 0.4, { type: 'lowpass' }); break;
       case 'block': T('square', 700, 420, 0.06, 0.14); N(0.06, 3400, 1600, 2.2, 0.32); T('sine', 220, 120, 0.1, 0.3); break;
       case 'parry': T('triangle', 1500, 2000, 0.2, 0.26); T('sine', 2200, 2600, 0.3, 0.14); N(0.08, 5000, 3000, 3, 0.2); T('sine', 3300, 3300, 0.4, 0.06, { delay: 0.03 }); break;
+      case 'melee': N(0.2, 500, 2600, 1.0, 0.3, { atk: 0.05, pow: 1.3 }); N(0.05, 3200, 1800, 2.4, 0.2, { delay: 0.1 }); T('sine', 150, 60, 0.12, 0.26, { delay: 0.11 }); break;
       case 'whoosh': N(0.2, 300, 1800, 1.0, 0.18, { atk: 0.05, pow: 1.4 }); break;
       case 'shot': case 'pistol': N(0.1, 3200, 400, 0.6, 0.8); T('sine', 190, 48, 0.16, 0.85); N(0.5, 900, 120, 0.4, 0.28, { type: 'lowpass', pow: 3, delay: 0.015 }); break;
       case 'rifle': N(0.09, 3600, 500, 0.6, 0.85); T('sine', 160, 42, 0.14, 0.8); T('sawtooth', 240, 70, 0.07, 0.2); N(0.55, 1100, 140, 0.4, 0.3, { type: 'lowpass', pow: 3, delay: 0.012 }); break;
       case 'shotgun': N(0.16, 2400, 250, 0.5, 1.0); T('sine', 120, 30, 0.28, 1.0); T('sawtooth', 90, 35, 0.15, 0.35); N(0.8, 700, 90, 0.35, 0.45, { type: 'lowpass', pow: 2.6, delay: 0.02 }); break;
       case 'empty': T('square', 1100, 800, 0.025, 0.12); break;
       case 'reload': T('square', 800, 500, 0.03, 0.12); N(0.04, 4000, 2000, 3, 0.2); T('square', 520, 380, 0.04, 0.12, { delay: 0.14 }); N(0.05, 2500, 1200, 3, 0.2, { delay: 0.14 }); T('square', 1000, 700, 0.03, 0.16, { delay: 0.28 }); break;
+      // weapon handling: heavy, dry, mechanical (no samples): release catch, magazine out/in, palm slap, bolt rack, pump, shell, draw
+      case 'magout': T('square', 420, 300, 0.03, 0.16); N(0.05, 2600, 900, 2.5, 0.28); N(0.09, 700, 200, 0.7, 0.3, { delay: 0.05, type: 'lowpass' }); T('sine', 120, 60, 0.08, 0.22, { delay: 0.06 }); break;
+      case 'grab': N(0.06, 1200, 500, 0.8, 0.16, { type: 'lowpass' }); T('sine', 180, 120, 0.05, 0.1); break;
+      case 'magin': N(0.04, 3000, 1500, 2.5, 0.3); T('square', 330, 240, 0.03, 0.2); N(0.1, 500, 160, 0.6, 0.45, { delay: 0.04, type: 'lowpass' }); T('sine', 100, 52, 0.12, 0.4, { delay: 0.04 }); break;
+      case 'slap': N(0.06, 900, 300, 0.7, 0.35, { type: 'lowpass' }); T('sine', 140, 70, 0.07, 0.25); break;
+      case 'rack': N(0.05, 3400, 1800, 2.6, 0.32); T('sawtooth', 300, 200, 0.06, 0.12); N(0.04, 2800, 1400, 2.8, 0.34, { delay: 0.1 }); T('square', 520, 340, 0.04, 0.22, { delay: 0.1 }); N(0.09, 600, 180, 0.6, 0.4, { delay: 0.11, type: 'lowpass' }); break;
+      case 'pump': N(0.07, 2200, 900, 1.6, 0.3); T('sawtooth', 220, 150, 0.08, 0.14); N(0.06, 2600, 1100, 2.4, 0.36, { delay: 0.13 }); T('square', 380, 260, 0.05, 0.22, { delay: 0.13 }); N(0.1, 500, 140, 0.6, 0.4, { delay: 0.14, type: 'lowpass' }); break;
+      case 'shell': T('triangle', 1700, 1250, 0.035, 0.12); N(0.03, 4200, 2400, 3, 0.2); T('sine', 140, 90, 0.05, 0.16, { delay: 0.02 }); break;
+      case 'cylopen': N(0.05, 3000, 1400, 2.6, 0.3); T('square', 600, 400, 0.04, 0.16); N(0.08, 800, 250, 0.7, 0.26, { delay: 0.05, type: 'lowpass' }); break;
+      case 'cylclose': N(0.05, 3600, 1800, 2.8, 0.34); T('square', 420, 300, 0.04, 0.22); N(0.1, 600, 160, 0.6, 0.42, { delay: 0.03, type: 'lowpass' }); T('sine', 110, 55, 0.1, 0.32, { delay: 0.03 }); break;
+      case 'eject': for (let i = 0; i < 4; i++) T('triangle', 1900 - i * 120, 1500 - i * 100, 0.04, 0.09, { delay: 0.06 + i * 0.07 + (i % 2) * 0.02 }); N(0.05, 1500, 600, 1.4, 0.14); break;
+      case 'draw': N(0.14, 500, 1500, 1, 0.14, { atk: 0.05, pow: 1.4 }); T('square', 300, 220, 0.03, 0.12, { delay: 0.12 }); N(0.06, 2200, 900, 2, 0.22, { delay: 0.12 }); break;
+      case 'holster': N(0.12, 1500, 500, 1, 0.12, { atk: 0.04, pow: 1.4 }); N(0.05, 900, 300, 0.8, 0.22, { delay: 0.1, type: 'lowpass' }); break;
       case 'click': T('square', 950, 720, 0.03, 0.12); break;
       case 'pickup': T('triangle', 520, 900, 0.12, 0.22); T('sine', 900, 1350, 0.18, 0.14); T('sine', 1350, 1800, 0.22, 0.08, { delay: 0.07 }); break;
       case 'thud': T('sine', 84, 32, 0.22, 0.6); N(0.12, 520, 150, 0.6, 0.35); break;

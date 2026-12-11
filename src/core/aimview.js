@@ -12,6 +12,8 @@ export const SENS = { hip: 1, shoulder: 0.8, sight: 0.55 };                 // m
 export const BASE_SENS = 0.0022;
 export const RETICLES = { pistol: 'three', repeater: 'three', revolver: 'three', rifle: 'scope', shotgun: 'circle', smg: 'circle' };   // fictional equipment profiles: compact three-mark, spread circle, scoped optical overlay
 export const DOUBLE_TAP_MS = 320;
+export const RETICLE_X = 0.13, RETICLE_Y = 0.02;   // third-person over-the-shoulder offset of the reticle (and the aim ray) from screen centre, in NDC: the character is never under the mark
+
 const KEY = 'n0.keys.sight', HAND_KEY = 'n0.game.handedness';
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), dir = new THREE.Vector3();
 
@@ -63,6 +65,8 @@ export function createAimView(app) {
   // ---- pointer lock: armed third person steers the view with the mouse (no floating cursor); menus always get the cursor back ----
   V.canLock = () => V.owner() && V.armed() && V.view === 'tp';
   V.capture = () => { const cv = app.renderer.domElement; if (V.canLock() && document.pointerLockElement !== cv && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* denied */ } } };
+  // where the third-person reticle AND the aim ray sit: a little to the side opposite the character (the shoulder camera puts the character on the screen side away from the shoulder it sits on), a hair above centre
+  V.centerNdc = out => out.set(RETICLE_X * V.shoulder * Math.min(1, app.camera.aspect / 0.8), RETICLE_Y);
   V.centered = () => V.view === 'tp' && V.armed() && V.owner() && (V.locked || app.padMode || V.touch);
   V.steer = e => {   // pointermove while locked: returns true when the event was used to turn the view
     if (!V.locked || V.view !== 'tp' || !V.owner()) return false;
@@ -85,7 +89,7 @@ export function createAimView(app) {
   V.solve = (range = 220, followReticle = false) => {
     const cam = app.camera, ph = app.phys;
     cam.updateMatrixWorld();
-    if (followReticle && V.view === 'tp') app.input.cursorNdc(ndc);
+    if (V.view === 'tp' && (followReticle || (V.armed() && V.owner()))) app.input.cursorNdc(ndc);   // the aim solution IS the reticle (offset included)
     else ndc.set(0, 0);
     ray.setFromCamera(ndc, cam);
     const o = ray.ray.origin.clone(), d = ray.ray.direction.clone();
@@ -127,8 +131,9 @@ export function createAimView(app) {
     const direction = solution.point.sub(chest);
     if (direction.lengthSq() < 1) direction.copy(solution.d);
     const duration = guns.arsenal.def(guns.cur)?.reload || 1;
+    const rs = mode === 'reload' ? guns.reloadSample() : null;   // the choreography (weaponanim.js): the gun cants and the support hand fetches the magazine
     return { mode, direction: direction.normalize(), obstruction: V.obstruct, recoil: guns.recoil,
-      reload: Math.sin(Math.PI * clamp(1 - guns.reloadT / duration, 0, 1)) };
+      reload: rs ? rs.tilt : Math.sin(Math.PI * clamp(1 - guns.reloadT / duration, 0, 1)), support: rs ? rs.anchor : null };
   };
 
   // ---- third-person reticle and the touch aim button ----
@@ -142,7 +147,7 @@ export function createAimView(app) {
     const kind = V.reticle(), k = kind + ':' + spread.toFixed(0) + ':' + ads.toFixed(2); if (k !== retKey) { retKey = k; ret.innerHTML = reticleSvg(kind, spread, ads, true); }
     // placement: pad / lock / touch = centre of the screen (the camera ray); legacy unlocked mouse = the cursor the shot already follows
     const n = app.input.cursorNdc(new THREE.Vector2()); let x = (n.x * 0.5 + 0.5) * innerWidth, y = (-n.y * 0.5 + 0.5) * innerHeight;
-    if (V.centered()) { x = innerWidth / 2; y = innerHeight / 2; }
+    if (V.centered()) { V.centerNdc(n); x = (n.x * 0.5 + 0.5) * innerWidth; y = (-n.y * 0.5 + 0.5) * innerHeight; }
     ret.style.transform = `translate(${x}px,${y}px) scale(var(--fl-widget-scale, 1))`; ret.style.opacity = V.blocked ? 0.28 : 0.72 + 0.23 * ads;
     if (app.guns && app.guns.cross) app.guns.cross.style.opacity = 0;   // the legacy ring is replaced
   };

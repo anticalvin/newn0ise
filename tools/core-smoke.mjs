@@ -137,6 +137,7 @@ try{const pk=await import('./core-smoke-peaks.mjs');extra=extra.concat(pk.tests|
 try{const sd=await import('./core-smoke-sand.mjs');extra=extra.concat(sd.tests||[]);}catch(e){console.error('sand tests failed to load:',e.message);}
 try{const ct=await import('./core-smoke-city.mjs');extra=extra.concat(ct.tests||[]);}catch(e){console.error('city tests failed to load:',e.message);}
 try{const sf=await import('./core-smoke-surface.mjs');extra=extra.concat(sf.tests||[]);}catch(e){console.error('surface tests failed to load:',e.message);}
+try{const wp=await import('./core-smoke-weapons.mjs');extra=extra.concat(wp.tests||[]);}catch(e){console.error('weapon tests failed to load:',e.message);}
 try{const lv=await import('./core-smoke-living.mjs');extra=extra.concat(lv.tests||[]);}catch(e){}
 try{const lv2=await import('./core-smoke-level.mjs');extra=extra.concat(lv2.tests||[]);}catch(e){}
 try{const fx=await import('./core-smoke-files.mjs');extra=extra.concat(fx.tests||[]);}catch(e){console.error('files tests failed to load:',e.message);}
@@ -216,6 +217,7 @@ if(process.argv.includes('--shots-models')){
   }
   console.log('  shots written to ui-shots/core-models-*.png');
 }
+{const sw=process.argv.find(a=>a.startsWith('--shots-weapons'));if(sw){const m=await import('./weapon-shots.mjs');await m.shots(sw.split('=')[1]||'game',{ev,send,open,sleep,writeFile,mkdir,join,root});}}
 /* performance baseline */
 for(const [label,url] of [['blank','/core.html?start=island'],['coast','/core.html?start=coast']]){
   await open(url);await sleep(2500);const tl=await ev('n0.telemetry()');base0[label]=tl;console.log('  base',label.padEnd(6),JSON.stringify(tl));

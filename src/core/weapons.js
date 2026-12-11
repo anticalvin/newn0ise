@@ -4,10 +4,12 @@
 // so a different weapon is a different entry in WEAPONS and nothing else.
 import * as THREE from 'three';
 
-import { WEAPON_STATS } from './weapondata.js';
+import { WEAPON_STATS, ALL_WEAPON_STATS } from './weapondata.js';
 import { Arsenal } from './arsenal.js';
 import { createHands } from './fphands.js';
 import { RETICLES, reticleSvg } from './aimview.js';
+import { loadGun, makeGun, MODEL_OF } from './gunmodels.js';
+import { sample as reloadSample, drawPose, recoilState, recoilKick, recoilStep, DRAW_TIME, HOLSTER_TIME } from './weaponanim.js';
 const SH = k => { const { name, dmg, mag, reserve, reload, auto, pellets, spread, range } = WEAPON_STATS[k]; return { name, dmg, mag, reserve, reload, auto, pellets, spread, range }; };   // shared stats, one table (weapondata.js)
 const K = 'assets/core/kenney/';
 export { WEAPONS } from './weapondef.js';
@@ -19,14 +21,16 @@ const el = (t, c, h) => { const e = document.createElement(t); if (c) e.classNam
 
 export function createShooter(app) {
   const { renderer, scene, camera, player } = app;
-  const S = { armed: false, wid: 'pistol', loadout: ['pistol', 'repeater', 'rifle', 'shotgun', 'revolver', 'smg'], ads: 0, adsHold: false, spread: 0, rp: 0, rpv: 0, kick: 0, lp: 0, locked: false, trigger: false, shots: 0, hits: 0, fov0: 55, hitT: 0, targets: new Set(), flashT: 0, bob: 0 };
+  const S = { armed: false, wid: 'pistol', loadout: ['pistol', 'repeater', 'rifle', 'shotgun', 'revolver', 'smg', 'machete'], ads: 0, adsHold: false, spread: 0, rp: 0, rpv: 0, kick: 0, lp: 0, locked: false, trigger: false, shots: 0, hits: 0, fov0: 55, hitT: 0, targets: new Set(), flashT: 0, bob: 0 };
   // weapon state is the shared Arsenal (arsenal.js); S.ammo, S.reloading and S.fireCd are views of it
-  const arsenal = new Arsenal(k => WEAPONS[k] ? { mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve, reload: WEAPONS[k].reload, cooldown: 1 / WEAPONS[k].rate, auto: WEAPONS[k].auto, name: WEAPONS[k].name } : null, (t, d) => app.events && app.events.emit(t, d), 'player');
+  const arsenal = new Arsenal(k => WEAPONS[k] ? { mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve, reload: WEAPONS[k].reload, cooldown: 1 / WEAPONS[k].rate, auto: WEAPONS[k].auto, name: WEAPONS[k].name, perShell: !!(ALL_WEAPON_STATS[k] && ALL_WEAPON_STATS[k].perShell), melee: !!(ALL_WEAPON_STATS[k] && ALL_WEAPON_STATS[k].melee), shellFrom: k === 'revolver' ? 0.36 : undefined, shellTo: k === 'revolver' ? 0.76 : undefined } : null, (t, d) => app.events && app.events.emit(t, d), 'player');
   Object.defineProperty(S, 'active', { get: () => app.session.has('fps'), enumerable: true });   // the session owns it: enter('fps') / leave('fps')
   S.arsenal = arsenal; Object.defineProperties(S, { ammo: { get: () => arsenal.ammo, set: v => { arsenal.ammo = v; } }, reloading: { get: () => arsenal.reloadT, set: v => { arsenal.reloadT = v; } }, fireCd: { get: () => arsenal.cd, set: v => { arsenal.cd = v; } } });
   const vm = new THREE.Scene(); const hemi = new THREE.HemisphereLight(0xffffff, 0x6a6258, 1.9), key = new THREE.DirectionalLight(0xfff0dd, 2.6); key.position.set(1, 2, 1); vm.add(hemi, key);
   const root = new THREE.Group(); vm.add(root); const holder = new THREE.Group(); root.add(holder); let model = null, muzzle = new THREE.Object3D(), dot = null;
   const flashLight = new THREE.PointLight(0xffc27a, 0, 3); root.add(flashLight);
+  // the viewmodel has its own camera: a fixed field of view (zooming the world for aim never distorts the gun) and a near plane of 1 cm so the arms and the stock never clip
+  const vmCam = new THREE.PerspectiveCamera(62, 1, 0.01, 8); S.vmCam = vmCam; const rec = recoilState(); S.recoil = rec; let rig = null, eqTok = 0, rprev = 0, holsterT = 0, drawU = 1, swayX = 0, swayY = 0, swayVX = 0, swayVY = 0, lookDX = 0, lookDY = 0, shellN = 0;
   const hands = createHands(app); root.add(hands.group); S.hands = hands;   // animated hands and forearms: idle, move, interact, mantle, equip, grips
   S.vm = vm;
 
@@ -55,11 +59,20 @@ export function createShooter(app) {
   const worldLight = new THREE.PointLight(0xffc27a, 0, 14, 2); scene.add(worldLight);
 
   // ---- weapon model + reflex sight ----
+  const cuePlay = name => { if (app.fx && app.fx.play) app.fx.play(name, 0.9); };
   async function equip(id) {
-    const W = WEAPONS[id]; S.wid = id; S.armed = true; holder.visible = true; hands.equipKick(-1); if (!S.ammo[id]) S.ammo[id] = { mag: W.mag, reserve: W.reserve }; arsenal.cur = id;
+    const W = WEAPONS[id], tok = ++eqTok; if (arsenal.reloadT > 0) arsenal.cancelReload(); S.wid = id; S.armed = true; holder.visible = true; hands.equipKick(-1); if (!S.ammo[id]) S.ammo[id] = { mag: W.mag, reserve: W.reserve }; arsenal.cur = id; arsenal.cd = Math.max(arsenal.cd, DRAW_TIME); drawU = 0; holsterT = 0; rprev = 0; cuePlay('draw');
+    let g = null; if (MODEL_OF[id]) { try { await loadGun(id); g = makeGun(id); } catch (e) { g = null; } } if (tok !== eqTok) return;
+    if (model) holder.remove(model); if (S.sight) holder.remove(S.sight); rig = g;
+    if (g) {   // a real model (gunmodels.js): the grip is the origin, the sight line and the hands come from its anchors
+      model = g.group; model.traverse(n => { if (n.isMesh) { n.frustumCulled = false; n.castShadow = false; } }); holder.add(model); muzzle = g.parts.muzzle; const bx = new THREE.Box3().setFromObject(model); S.modelSize = bx.getSize(new THREE.Vector3()).toArray();
+      S.sight = new THREE.Group(); S.sight.position.fromArray(g.sight); holder.add(S.sight); holder.rotation.set(0, 0, 0); holder.position.set(0, 0, 0); root.position.set(0, 0, 0); root.quaternion.identity(); root.updateMatrixWorld(true); S.dotLocal = new THREE.Vector3().fromArray(g.sight);
+      const rear = Math.max(0, -(bx.min.z * -1) + bx.max.z); const rr = bx.max.z; S.hip = [g.melee ? 0.2 : 0.1, g.melee ? -0.19 : -0.125, -(0.34 + Math.max(0, rr) * 0.5)];
+      S.reloading = 0; refreshHud(); void rear; return;
+    }
     await app.assets.ensure(W.asset); const o = app.assets.instantiate(W.asset); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3());
-    if (model) holder.remove(model); if (S.sight) holder.remove(S.sight); model = new THREE.Group(); o.position.sub(c); model.add(o); model.scale.setScalar(W.scale); model.rotation.set(...W.rot); model.traverse(n => { if (n.isMesh) { n.frustumCulled = false; n.castShadow = false; } });
-    const sz = b.getSize(new THREE.Vector3()); S.modelSize = sz.toArray(); holder.add(model);
+    model = new THREE.Group(); o.position.sub(c); model.add(o); model.scale.setScalar(W.scale); model.rotation.set(...W.rot); model.traverse(n => { if (n.isMesh) { n.frustumCulled = false; n.castShadow = false; } });
+    const sz = b.getSize(new THREE.Vector3()); S.modelSize = sz.toArray(); holder.add(model); S.hip = null;
     muzzle.position.set(...W.muz); holder.add(muzzle);
     // reflex sight: dark frame, faint glass, and a red dot that is brighter than 1 so bloom picks it up
     const sight = new THREE.Group(); const dark = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.5, metalness: 0.6 });
@@ -69,8 +82,11 @@ export function createShooter(app) {
     sight.position.set(...W.sight); holder.add(sight); S.sight = sight; holder.rotation.set(0, 0, 0); holder.position.set(0, 0, 0); root.position.set(0, 0, 0); root.quaternion.identity(); root.updateMatrixWorld(true); S.dotLocal = dot.getWorldPosition(new THREE.Vector3());
     S.reloading = 0; refreshHud();
   }
-  // holster: the hands stay, the item goes (view switches never call this; only the player's own unequip does)
-  function unequip() { if (!S.armed) return; S.armed = false; S.trigger = false; S.adsHold = false; if (model) { holder.remove(model); model = null; } if (S.sight) { holder.remove(S.sight); S.sight = null; } arsenal.cur = null; hands.equipKick(1); if (app.aimv && app.aimv.sight) app.aimv.setSight(false); refreshHud(); }
+  // holster: the item drops out of the hands, then goes (view switches never call this; only the player's own unequip does)
+  function unequip() {   // the state changes at once (view switches and saves read it); the model drops away over HOLSTER_TIME in update()
+    if (!S.armed) return; if (arsenal.reloadT > 0) arsenal.cancelReload(); S.armed = false; S.trigger = false; S.adsHold = false; arsenal.cur = null; cuePlay('holster'); holsterT = HOLSTER_TIME; hands.equipKick(1); if (app.aimv && app.aimv.sight) app.aimv.setSight(false); refreshHud();
+  }
+  function clearModel() { holsterT = 0; ++eqTok; if (model) { holder.remove(model); model = null; } if (S.sight) { holder.remove(S.sight); S.sight = null; } rig = null; }
   S.equip = equip; S.unequip = unequip; S.WEAPONS = WEAPONS;
   S.give = id => { if (!WEAPONS[id]) return false; const fresh = !S.loadout.includes(id); if (fresh) S.loadout.push(id); const A = S.ammo[id] = S.ammo[id] || { mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve }; if (!fresh) A.reserve += WEAPONS[id].mag * 2; if (fresh && (!model || S.loadout.length === 1)) equip(id); else refreshHud(); return fresh; };
 
@@ -88,8 +104,11 @@ export function createShooter(app) {
   S.trace = trace;
   const fwd = () => { const c = app.cam; return d3.set(-Math.sin(c.yaw) * Math.cos(S.lp), Math.sin(S.lp), -Math.cos(c.yaw) * Math.cos(S.lp)).normalize(); };
   function fire() {
-    const W = WEAPONS[S.wid], A = S.ammo[S.wid]; if (!S.active || !S.armed || S.fireCd > 0 || S.reloading > 0 || !model || (app.aimv && app.aimv.blocked)) return false;
-    const fr = arsenal.fire(); if (fr === 'empty') { play('snd-weapon_change.ogg', 0.25, 1.6); refreshHud(); return false; } if (fr !== 'fired') return false;
+    const W = WEAPONS[S.wid], A = S.ammo[S.wid]; if (!S.active || !S.armed || !model || (app.aimv && app.aimv.blocked)) return false;
+    // a per-shell reload (shotgun, revolver) that already has a round in is interrupted by the trigger: that round is kept and fires
+    if (S.reloading > 0) { if (ALL_WEAPON_STATS[S.wid] && ALL_WEAPON_STATS[S.wid].perShell && arsenal.shellsIn() > 0) { arsenal.cancelReload(); rprev = 0; } else return false; }
+    if (S.fireCd > 0) return false;
+    const fr = arsenal.fire(); if (fr === 'empty') { cuePlay('empty'); refreshHud(); return false; } if (fr !== 'fired') return false;
     S.shots++;
     let res = null; for (let n = 0; n < (W.pellets || 1); n++) res = pellet(W, n === 0);
     refreshHud(); return res;
@@ -102,7 +121,7 @@ export function createShooter(app) {
     { const ps = app.boulders.items.filter(b => b.body && !b.held).map(b => b.mesh); if (ps.length) { rc.set(origin, dir); rc.far = hit.t; const ph = rc.intersectObjects(ps, true)[0]; if (ph) { let o = ph.object, pr = null; while (o && !(pr = o.userData.prop)) o = o.parent; if (pr && pr.body) hit = { t: ph.distance, kind: 'prop', prop: pr, point: ph.point.clone(), normal: ph.face ? ph.face.normal.clone().transformDirection(ph.object.matrixWorld) : new THREE.Vector3(0, 1, 0) }; } } } const end = origin.clone().addScaledVector(dir, hit.t); const mp = muzzle.getWorldPosition(new THREE.Vector3());
     // tracer starts at the muzzle (as seen through the viewmodel camera, which is the main camera), drawn in the world
     const tr = tracers.find(x => !x.m.visible) || tracers[0]; const from = mp.clone(); tr.t = 0.09; tr.m.visible = true; const len = from.distanceTo(end); tr.m.position.copy(from).add(end).multiplyScalar(0.5); tr.m.scale.set(0.012, 0.012, len); tr.m.lookAt(end);
-    if (first) S.rpv += W.recoil * (1 - S.ads * 0.35); S.kick = Math.min(1, S.kick + 1); S.spread = Math.min(W.grow * 6, S.spread + W.grow); S.flashT = 0.05; flash.visible = true; flash.rotation.z = RND() * 6; flash.scale.setScalar(0.8 + RND() * 0.6); flashLight.intensity = 5; worldLight.position.copy(mp); worldLight.intensity = 30;
+    if (first) { S.rpv += W.recoil * (1 - S.ads * 0.35); recoilKick(rec, Math.min(1.6, 0.35 + W.kick * 7) * (1 - S.ads * 0.3), rig && rig.len > 0.6 ? 1.1 : 1); S.slideT = 0; } S.kick = Math.min(1, S.kick + 1); S.spread = Math.min(W.grow * 6, S.spread + W.grow); S.flashT = 0.05; flash.visible = true; flash.rotation.z = RND() * 6; flash.scale.setScalar(0.8 + RND() * 0.6); flashLight.intensity = 5; worldLight.position.copy(mp); worldLight.intensity = 30;
     if (first) { if (W.synth && app.fx && app.fx.audio) app.fx.play(W.synth, 0.9); else play(W.sound, 0.6, 1); }
     if (hit.kind === 'target') { S.hits++; S.hitT = 0.18; burst(hit.point, 14, 4, [3, 0.9, 0.5], hit.normal); const info = { dmg: W.dmg * (hit.head ? 2 : 1), head: hit.head, point: hit.point, dist: hit.t, weapon: S.wid }; const was = hit.target.alive; hit.target.onHit(info); if (was && !hit.target.alive) { S.killT = 0.3; } hud.hm.classList.toggle('kill', !hit.target.alive); hud.hm.classList.add('on'); play(hit.target.alive ? 'snd-enemy_hurt.ogg' : 'snd-enemy_destroy.ogg', 0.5, 1); }
     else if (hit.kind === 'prop') { const pr = hit.prop, k = Math.min(60, W.dmg * 0.9 * (hit.t > 60 ? 0.6 : 1)); pr.body.applyImpulseAtPoint({ x: dir.x * k, y: dir.y * k + k * 0.08, z: dir.z * k }, { x: hit.point.x, y: hit.point.y, z: hit.point.z }, true); burst(hit.point, 10, 3, [3, 2.4, 1.2], hit.normal); play('snd-enemy_hurt.ogg', 0.2, 1.8); }
@@ -113,7 +132,8 @@ export function createShooter(app) {
     return hit;
   }
   S.fire = fire;
-  function reload() { if (!S.armed || !arsenal.reload()) return false; play('snd-weapon_change.ogg', 0.5, 0.8); refreshHud(); return true; }
+  function reload() { if (!S.armed || holsterT > 0 || !arsenal.reload()) return false; rprev = 0; shellN = 0; refreshHud(); return true; }
+  S.cancelReload = () => { const r = arsenal.cancelReload(); if (r) { rprev = 0; refreshHud(); } return r; }
   S.reload = reload;
   function finishReload() { refreshHud(); }
   S.giveAmmo = n => { for (const id of S.loadout) { S.ammo[id] = S.ammo[id] || { mag: WEAPONS[id].mag, reserve: 0 }; S.ammo[id].reserve += Math.round(n * WEAPONS[id].mag / 12); } refreshHud(); };
@@ -130,7 +150,7 @@ export function createShooter(app) {
 .sw .hm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0;transform:rotate(45deg) scale(.7);transition:opacity .12s,transform .12s}.sw .hm.on{opacity:1;transform:rotate(45deg) scale(1)}
 .sw .hm:before,.sw .hm:after{content:"";position:absolute;background:#fff;left:12px;top:0;width:2px;height:26px}.sw .hm:after{left:0;top:12px;width:26px;height:2px}.sw .hm.kill:before,.sw .hm.kill:after{background:#ff4a3d}
 .sw .amm{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(62px,calc(env(safe-area-inset-bottom) + 56px));text-align:right;text-shadow:0 1px 6px #000}.sw .amm b{font-size:34px;letter-spacing:-.02em;display:block;line-height:1}.sw .amm span{opacity:.75;font-size:12px}
-.sw .rl{position:absolute;left:50%;top:58%;width:120px;margin-left:-60px;height:3px;background:#fff3;border-radius:2px;overflow:hidden;opacity:0}.sw .rl i{display:block;height:100%;width:0;background:#fff}
+.sw .rl{position:absolute;left:50%;top:58%;width:140px;margin-left:-70px;height:3px;background:#fff3;border-radius:2px;opacity:0;transition:opacity .12s}.sw .rl i{display:block;height:100%;width:0;background:#fff;border-radius:2px}.sw .rl em{position:absolute;left:0;right:0;bottom:9px;text-align:center;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;font-style:normal;text-shadow:0 1px 6px #000}
 .sw .tip{position:absolute;left:50%;top:70%;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(20,20,22,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #fff3;font-size:12px;white-space:nowrap}
 .sw .tb{position:absolute;display:none;pointer-events:auto;border-radius:50%;width:76px;height:76px;border:1px solid #fff4;background:rgba(20,20,22,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font:600 12px ui-monospace,Menlo,monospace;touch-action:none}
 .sw .tb.fire{right:max(24px,env(safe-area-inset-right));bottom:120px;width:88px;height:88px;background:rgba(255,80,60,.5)}.sw .tb.aim{right:120px;bottom:150px;width:64px;height:64px}.sw .tb.rel{right:130px;bottom:84px;width:56px;height:56px}.sw .tb.sw2{right:24px;bottom:222px;width:56px;height:56px}
@@ -138,19 +158,19 @@ export function createShooter(app) {
 .sw .dmg{position:absolute;inset:0;background:radial-gradient(circle,transparent 45%,rgba(255,30,20,.55));opacity:0;transition:opacity .25s}
 @media (prefers-reduced-motion:reduce){.sw .vig,.sw .hm,.sw .dmg{transition:none}}
 </style><div class="vig"></div><div class="scope"></div><div class="dmg"></div><div class="ch"></div><div class="hm"></div>
-<div class="rl"><i></i></div><div class="amm"><b></b><span></span></div><div class="tip">Click to capture the mouse · Left fires · Hold right to aim, double-tap for sight · R reload · X holster · F interact · Esc frees the mouse</div>
+<div class="rl"><em></em><i></i></div><div class="amm"><b></b><span></span></div><div class="tip">Click to capture the mouse · Left fires · Hold right to aim, double-tap for sight · R reload · X holster · F interact · Esc frees the mouse</div>
 <button class="tb fire" aria-label="Fire">Fire</button><button class="tb aim" aria-label="Aim">Aim</button><button class="tb rel" aria-label="Reload">R</button><button class="tb sw2" aria-label="Switch weapon">⇄</button>`);
     document.body.appendChild(r); hud.root = r; hud.vig = r.querySelector('.vig'); hud.ch = r.querySelector('.ch'); hud.scope = r.querySelector('.scope'); hud.hm = r.querySelector('.hm'); hud.amm = r.querySelector('.amm'); hud.rl = r.querySelector('.rl'); hud.tip = r.querySelector('.tip'); hud.dmg = r.querySelector('.dmg');
     const hold = (b, on, off) => { b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(); }); const up = () => off && off(); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); };
     hold(r.querySelector('.fire'), () => { S.trigger = true; }, () => { S.trigger = false; }); hold(r.querySelector('.aim'), () => { S.adsHold = !S.adsHold; }); hold(r.querySelector('.rel'), () => reload()); hold(r.querySelector('.sw2'), () => cycle());
   }
-  function refreshHud() { if (!hud.root) return; hud.amm.style.display = S.armed ? '' : 'none'; if (!S.armed) return; const W = WEAPONS[S.wid], A = S.ammo[S.wid] || { mag: 0, reserve: 0 }; hud.amm.querySelector('b').textContent = A.mag + ' / ' + W.mag; hud.amm.querySelector('span').textContent = W.name + ' · ' + A.reserve + ' in reserve'; }
+  function refreshHud() { if (!hud.root) return; hud.amm.style.display = S.armed ? '' : 'none'; if (!S.armed) return; const W = WEAPONS[S.wid], A = S.ammo[S.wid] || { mag: 0, reserve: 0 }; const melee = !!(ALL_WEAPON_STATS[S.wid] && ALL_WEAPON_STATS[S.wid].melee); hud.amm.querySelector('b').textContent = melee ? '' : A.mag + ' / ' + W.mag; hud.amm.querySelector('span').textContent = melee ? W.name : W.name + ' · ' + A.reserve + ' in reserve'; }
   S.hurt = () => { if (!hud.dmg) return; hud.dmg.style.opacity = 1; setTimeout(() => { hud.dmg.style.opacity = 0; }, 160); };
   function cycle() { if (!S.loadout.length) return; const i = S.loadout.indexOf(S.wid); equip(S.loadout[(i + 1) % S.loadout.length]); play('snd-weapon_change.ogg', 0.4, 1); }
 
   // ---- input ----
   const sens = 0.0022;
-  S.look = (dx, dy) => { const c = app.cam; c.yaw -= dx * sens * (1 - S.ads * 0.45); S.lp = clamp(S.lp - dy * sens * (1 - S.ads * 0.45), -1.45, 1.45); };
+  S.look = (dx, dy) => { lookDX += dx; lookDY += dy; const c = app.cam; c.yaw -= dx * sens * (1 - S.ads * 0.45); S.lp = clamp(S.lp - dy * sens * (1 - S.ads * 0.45), -1.45, 1.45); };
   const onMove = e => { if (!S.active || document.pointerLockElement !== app.renderer.domElement) return; S.look(e.movementX, e.movementY); if (e.buttons !== undefined) { S.trigger = !!(e.buttons & 1); S.adsHold = !!(e.buttons & 2); } };
   // Mouse buttons are read from the `buttons` bitmask: holding right-click (aim) and then pressing left-click sends NO pointerdown (only a pointermove), so reading e.button alone made it impossible to fire while aiming.
   const syncMouse = e => { if (!S.active || e.pointerType === 'touch') return; S.trigger = !!(e.buttons & 1); S.adsHold = !!(e.buttons & 2); if (app.aimv) app.aimv.press(S.adsHold); };
@@ -168,12 +188,12 @@ export function createShooter(app) {
     const start = opts.equip || (opts.loadout && opts.loadout.length ? opts.loadout[0] : carried);
     app.session.enter('fps'); S.fov0 = camera.fov; S.lp = 0; S.ammo = {}; S.shots = S.hits = 0; S.armed = false; holder.visible = false; app.mode !== 'explore' && app.setMode('explore'); if (!hud.root) buildHud(); hud.root.classList.add('on'); app.character.root.visible = false;
     if (start && carried === start && G.inv[start]) S.ammo[start] = { mag: G.inv[start].mag, reserve: G.inv[start].reserve };   // continue the magazine you had
-    hands.syncAppearance(); app.post.set({ on: true }); app.post.overlay = vm; S.pending = start || null; try { if (start) await equip(start); } finally { S.pending = null; } if (!opts.keep) app.ui.say('First person: WASD move · mouse look · F interact · hold right mouse to aim · X holsters', 5000);
+    hands.syncAppearance(); app.post.set({ on: true }); app.post.overlay = vm; app.post.overlayCamera = vmCam; S.pending = start || null; try { if (start) await equip(start); } finally { S.pending = null; } if (!opts.keep) app.ui.say('First person: WASD move · mouse look · F interact · hold right mouse to aim · X holsters', 5000);
   };
   function exit() {
     if (!S.active) return; const G = app.guns, was = S.armed ? S.wid : null;
     if (app.aimv) { app.aimv.sight = false; app.aimv.sightFromTp = false; app.aimv.aimHeld = false; }
-    app.session.leave('fps'); S.trigger = false; S.adsHold = false; S.ads = 0; if (document.pointerLockElement) document.exitPointerLock(); hud.root && hud.root.classList.remove('on'); app.character.root.visible = true; camera.fov = S.fov0; camera.updateProjectionMatrix(); app.post.set({ on: false }); app.post.overlay = null; if (app.game && app.game.active) app.game.stop();
+    app.session.leave('fps'); S.trigger = false; S.adsHold = false; S.ads = 0; if (document.pointerLockElement) document.exitPointerLock(); hud.root && hud.root.classList.remove('on'); app.character.root.visible = true; camera.fov = S.fov0; camera.updateProjectionMatrix(); app.post.set({ on: false }); app.post.overlay = null; app.post.overlayCamera = null; if (app.game && app.game.active) app.game.stop();
     // hand the equip state back to third person unchanged: same item (or none), same magazine
     if (G) { const have = G.cur || null; if (was !== have) { if (was && G.inv[was]) { G.arsenal.equip(was); } else if (!was) G.arsenal.equip(null); G.sync(); G.hud(); } else if (was && S.ammo[was] && G.inv[was]) { G.inv[was].mag = S.ammo[was].mag; G.inv[was].reserve = S.ammo[was].reserve; G.hud(); } }
   }
@@ -181,7 +201,8 @@ export function createShooter(app) {
   S.cameraUpdate = () => {
     const W = WEAPONS[S.wid], c = app.cam; const eye = camera.position.set(player.pos.x, player.pos.y + 1.62 + Math.sin(S.bob) * 0.012 * Math.min(1, player.speed / 5), player.pos.z);
     const pitch = S.lp + S.rp; camera.up.set(0, 1, 0); camera.lookAt(eye.x - Math.sin(c.yaw) * Math.cos(pitch), eye.y + Math.sin(pitch), eye.z - Math.cos(c.yaw) * Math.cos(pitch));
-    const f = lerp(S.fov0 + 12, W.fov, S.ads);   // (eye height and heading are shared with third person: app.cam.yaw) if (Math.abs(camera.fov - f) > 0.02) { camera.fov = f; camera.updateProjectionMatrix(); }
+    const f = lerp(S.fov0 + 6, W.fov, S.ads); if (Math.abs(camera.fov - f) > 0.02) { camera.fov = f; camera.updateProjectionMatrix(); }   // the world zooms for aim; the viewmodel camera (vmCam) never does
+    vmCam.position.copy(camera.position); vmCam.quaternion.copy(camera.quaternion); vmCam.aspect = camera.aspect; vmCam.updateProjectionMatrix();
   };
   S.update = dt => {
     if (!S.active) return; if (app.mode !== 'explore') { exit(); return; }
@@ -190,22 +211,56 @@ export function createShooter(app) {
     if (S.trigger && (W.auto || !S.fired)) { if (fire()) S.fired = true; } if (!S.trigger) S.fired = false;
     S.rpv -= S.rpv * Math.min(1, dt * 9) * 0.5; S.rp += S.rpv * dt * 40; S.rpv *= Math.max(0, 1 - dt * 8); S.rp -= S.rp * Math.min(1, dt * 7); S.kick = Math.max(0, S.kick - dt * 9);
     S.bob += dt * (player.onGround ? player.speed * 1.6 : 0);
-    // viewmodel follows the camera, with kick back, sway and the aim offset
-    root.position.copy(camera.position); root.quaternion.copy(camera.quaternion);
-    const a = S.ads, off = W.pos, bobx = Math.cos(S.bob * 0.5) * 0.006 * (1 - a), boby = Math.abs(Math.sin(S.bob)) * 0.006 * (1 - a), rl = S.reloading > 0 ? Math.sin(Math.min(1, 1 - S.reloading / W.reload) * Math.PI) : 0;
-    const dl = S.dotLocal || new THREE.Vector3(0, 0, -0.3), sx = lerp(off[0], -dl.x, a), sy = lerp(off[1], -dl.y, a), sz = lerp(off[2], -0.3 - dl.z, a);
-    holder.position.set(sx + bobx, sy + boby - rl * 0.16, sz + S.kick * 0.05 * (1 - a * 0.5)); holder.rotation.set(S.kick * 0.09 + rl * 0.6, 0, rl * -0.35);
-    const ob = app.aimv ? app.aimv.obstruct : 0; if (ob > 0.001) { holder.position.z += ob * 0.07; holder.position.y -= ob * 0.09; holder.rotation.x += ob * 0.6; }   // a wall in front: the item lowers and pulls in
-    holder.visible = S.armed;
-    { holder.updateMatrix(); const lz = 0.1 + (W.len || 0.5) * 0.28, gR = new THREE.Vector3(0.012, -0.05, 0.05).applyMatrix4(holder.matrix), gL = new THREE.Vector3(-0.015, -0.04, -lz).applyMatrix4(holder.matrix);
-      hands.setMantle(player.state === 'mantle'); hands.update(dt, { armed: S.armed, wp: { R: gR.toArray(), L: gL.toArray() }, speed: player.speed, onGround: player.onGround, bob: S.bob, reload: rl, obstruct: ob, ads: S.ads, aspect: innerWidth / innerHeight }); }
+    // ---- the viewmodel: draw, aim, sway, bob, recoil, reload, wall pull-back, all on one holder, all springs ----
+    root.position.copy(camera.position); root.quaternion.copy(camera.quaternion); vm.environment = scene.environment || null; vm.environmentIntensity = scene.environmentIntensity != null ? scene.environmentIntensity : 1; recoilStep(rec, dt); S.slideT = (S.slideT == null ? 9 : S.slideT) + dt;
+    const a = S.ads, ob = app.aimv ? app.aimv.obstruct : 0, ww = Math.min(1, player.speed / 5), hipP = rig && S.hip ? [S.hip[0] * Math.min(1, 0.35 + camera.aspect * 0.55), S.hip[1], S.hip[2]] : W.pos, dl = S.dotLocal || new THREE.Vector3(0, 0, -0.3);
+    // look sway: the item lags the turn of the view, then settles (a damped spring on the look delta)
+    { const k = 1 - a * 0.6, ix = clamp(-lookDX * 0.0032, -0.09, 0.09) * k, iy = clamp(lookDY * 0.0032, -0.07, 0.07) * k; lookDX = lookDY = 0; swayVX += (ix - swayX) * 60 * dt * 0.5; swayVY += (iy - swayY) * 60 * dt * 0.5; swayVX *= Math.exp(-11 * dt); swayVY *= Math.exp(-11 * dt); swayX = clamp(swayX + swayVX * dt * 8, -0.1, 0.1); swayY = clamp(swayY + swayVY * dt * 8, -0.08, 0.08); swayX *= Math.exp(-6 * dt); swayY *= Math.exp(-6 * dt); }
+    const bobx = Math.cos(S.bob * 0.5) * 0.009 * (1 - a * 0.85), boby = Math.abs(Math.sin(S.bob)) * 0.009 * (1 - a * 0.85), breathe = Math.sin(hands.t * 1.7) * 0.0016 * (1 - a * 0.8);
+    // draw and holster
+    if (S.armed) drawU = Math.min(1, drawU + dt / DRAW_TIME); let dp = drawPose(S.armed ? drawU : 1); if (!S.armed && holsterT > 0) { holsterT -= dt; dp = drawPose(Math.max(0, holsterT / HOLSTER_TIME)); if (holsterT <= 0) clearModel(); }
+    // reload choreography (weaponanim.js): the same table the third person reads
+    const style = rig ? rig.style : 'mag', reloading = S.reloading > 0 && S.armed, rl = reloading ? 1 - S.reloading / W.reload : 0, need = Math.min(W.mag - (S.ammo[S.wid] ? S.ammo[S.wid].mag : 0), S.ammo[S.wid] ? S.ammo[S.wid].reserve : 0);
+    const rs = reloading ? reloadSample(style, rl, { prev: rprev, need: need || (style === 'revolver' ? 6 : 4) }) : null; if (reloading) { for (const ev of rs.events) { cuePlay(ev); if (ev === 'magin' || ev === 'rack' || ev === 'pump' || ev === 'cylclose') S.rpv += 0.004; } rprev = rl; } else rprev = 0;
+    const tilt = rs ? rs.tilt : 0, rpitch = rs ? rs.pitch : 0, rlift = rs ? rs.lift : 0, sprint = 0;
+    const vs = rig ? (rig.len > 0.6 ? 0.78 : rig.len > 0.35 ? 0.84 : 0.9) : 1;   // the item is drawn a little under real size: real size crowds the screen at this field of view
+    holder.scale.setScalar(vs); const sx = lerp(hipP[0], -dl.x * vs, a), sy = lerp(hipP[1], -dl.y * vs - 0.012, a), sz = lerp(hipP[2], -0.3 - dl.z * vs, a);
+    holder.position.set(sx + bobx + swayX * 0.5 + dp.yaw * 0.04 - tilt * 0.05, sy + boby + breathe + swayY * 0.4 + dp.y + rlift - tilt * 0.035, sz + rec.z * 0.45 * (1 - a * 0.4) + dp.z + tilt * 0.02);
+    holder.rotation.set(rec.p * 0.09 + rpitch + dp.pitch - swayY * 0.5, -swayX * 0.8 + dp.yaw + tilt * 0.3 + 0.04 * (1 - a), rec.r * 0.05 + dp.roll + tilt * -0.52 + swayX * 0.3);
+    if (ob > 0.001) { holder.position.z += ob * 0.07; holder.position.y -= ob * 0.09; holder.rotation.x += ob * 0.6; }   // a wall in front: the item lowers and pulls in
+    holder.visible = S.armed || holsterT > 0; S.kick = Math.max(S.kick, 0);
+    // ---- moving parts ----
+    if (rig) {
+      const P = rig.parts, kick = Math.max(0, 1 - (S.slideT || 0) * 12);
+      if (P.slide) P.slide.position.z = 0.04 * kick + (rs ? 0.045 * rs.rack : 0);
+      if (P.pump) P.pump.position.z = (rs ? 0.1 * rs.rack : 0) + (!rs && rig.style === 'pump' ? 0.1 * Math.sin(Math.PI * Math.min(1, Math.max(0, ((S.slideT || 0) - 0.18) / 0.3))) * (S.slideT > 0.18 && S.slideT < 0.48 ? 1 : 0) : 0);
+      if (P.cylinder) { const c = rs ? rs.cyl : 0; P.cylinder.position.set(-0.045 * c, 0, 0); P.cylinder.rotation.set(0, 1.1 * c, 0); if (P.cylinderPivot) P.cylinderPivot.rotation.z = 0; }
+      if (P.mag) { P.mag.position.set(0, 0, 0); P.mag.visible = true; if (rs && (style === 'mag' || style === 'pistol')) { P.mag.position.y = rs.mag.y; P.mag.visible = rs.mag.show; if (rs.mag.carry > 0) { const lp = anchorAt('pouch'); P.mag.position.set(lp.x * rs.mag.carry, rs.mag.carry * (lp.y + 0.12) , lp.z * rs.mag.carry + 0.0); } if (P.proxyMag) P.mag.visible = rs.mag.show && (rs.mag.y < -0.001 || rs.mag.carry > 0.01 || (rl > 0.1 && rl < 0.66)); } }
+    }
+    // ---- hands ----
+    holder.updateMatrix(); holder.updateMatrixWorld(true); const hm = holder.matrix;
+    function anchorAt(name) { const g = rig; if (!g) return new THREE.Vector3(); if (name === 'fore') return new THREE.Vector3().fromArray(g.lhand); if (name === 'mag') return new THREE.Vector3().fromArray(g.lmag).setY(Math.min(g.lmag[1] + 0.05, -0.02)); if (name === 'pouch') return new THREE.Vector3(-0.13, -0.34, 0.12); if (name === 'slide') return new THREE.Vector3(0.012, g.sight[1] * 0.85, g.sight[2] + 0.035); if (name === 'port') return new THREE.Vector3(0.0, -0.075, g.len * -0.08); if (name === 'cyl') return new THREE.Vector3(-0.03, 0.01, -0.05); return new THREE.Vector3(); }
+    let lhold = null;
+    if (rig) {
+      const lp = anchorAt(rs ? rs.anchor[0] : 'fore').lerp(anchorAt(rs ? rs.anchor[1] : 'fore'), rs ? rs.anchor[2] : 0), isFore = !rs || (rs.anchor[0] === 'fore' && rs.anchor[1] === 'fore');
+      if (rig.melee) lp.set(0.02, -0.03, 0.02);
+      lp.y -= 0.022; const qs = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0), new THREE.Vector3(-1, 0, 0))), qr = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1)));
+      const gq = new THREE.Quaternion().setFromRotationMatrix(hm), rp = new THREE.Vector3(0.027, 0, 0.022).applyMatrix4(hm);
+      const R = { p: rp.toArray(), q: gq.clone().multiply(qr).toArray() };
+      // the support hand leaves the weapon in a reload: free orientation blend (a little roll) while it fetches
+      const lq = gq.clone().multiply(qs); if (rs && !isFore) lq.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0, 0.3)));
+      lhold = { R, L: { p: lp.applyMatrix4(hm).toArray(), q: lq.toArray() }, curlR: 0.9, curlL: rig.melee ? 0.1 : 0.85 };
+      if (rig.melee) { R.p = new THREE.Vector3(0.0, 0, 0.0).applyMatrix4(hm).toArray(); lhold.noL = true; }
+    }
+    hands.setMantle(player.state === 'mantle'); hands.update(dt, { armed: S.armed || holsterT > 0, hold: lhold, speed: player.speed, onGround: player.onGround, bob: S.bob, reload: rl, obstruct: ob, ads: S.ads, aspect: innerWidth / innerHeight, snap: false, hidden: false });
+    void ww; void sprint;
     if (S.flashT > 0) { S.flashT -= dt; if (S.flashT <= 0) { flash.visible = false; flashLight.intensity = 0; worldLight.intensity = 0; } }
     flash.position.copy(root.worldToLocal(muzzle.getWorldPosition(new THREE.Vector3()))); flash.quaternion.identity();
     tracers.forEach(t => { if (t.m.visible) { t.t -= dt; t.m.material.opacity = Math.max(0, t.t / 0.09); if (t.t <= 0) t.m.visible = false; } });
     for (let i = 0; i < NS; i++) { if (sp.life[i] > 0) { sp.life[i] -= dt; sp.vel[i * 3 + 1] -= 9 * dt; sp.pos[i * 3] += sp.vel[i * 3] * dt; sp.pos[i * 3 + 1] += sp.vel[i * 3 + 1] * dt; sp.pos[i * 3 + 2] += sp.vel[i * 3 + 2] * dt; if (sp.life[i] <= 0) sp.pos[i * 3 + 1] = -999; } }
     sg.attributes.position.needsUpdate = true;
     if (hud.root) { const kind = RETICLES[S.wid] || 'three', gap = Math.round(((W.spread + S.spread) * 700 * (1 - S.ads)) / 2), rk = S.armed ? kind + ':' + gap : 'dot'; if (hud.rk !== rk) { hud.rk = rk; hud.ch.innerHTML = S.armed ? reticleSvg(kind, gap) : '<svg viewBox="-40 -40 80 80" width="80" height="80"><circle r="1.8" fill="#fff"/></svg>'; }
-    const scoped = S.armed && kind === 'scope' ? Math.max(0, (S.ads - 0.6) / 0.4) : 0; hud.scope.style.opacity = String(scoped); hud.vig.style.opacity = String(S.ads * (scoped ? 0.3 : 0.9)); hud.ch.style.opacity = String(!S.armed ? 0.5 : app.aimv && app.aimv.blocked ? 0.25 : Math.max(0.55, 1 - S.ads * (scoped ? 0.2 : 1))); hud.rl.style.opacity = S.reloading > 0 ? 1 : 0; hud.rl.firstChild.style.width = (S.reloading > 0 ? (1 - S.reloading / W.reload) * 100 : 0) + '%'; if (S.hitT > 0) { S.hitT -= dt; if (S.hitT <= 0) hud.hm.classList.remove('on'); } }
+    const scoped = S.armed && kind === 'scope' ? Math.max(0, (S.ads - 0.6) / 0.4) : 0; hud.scope.style.opacity = String(scoped); hud.vig.style.opacity = String(S.ads * (scoped ? 0.3 : 0.9)); hud.ch.style.opacity = String(!S.armed ? 0.5 : app.aimv && app.aimv.blocked ? 0.25 : Math.max(0.55, 1 - S.ads * (scoped ? 0.2 : 1))); hud.rl.style.opacity = S.reloading > 0 ? 1 : 0; { const bar = hud.rl.querySelector('i'), lab = hud.rl.querySelector('em'); bar.style.width = (S.reloading > 0 ? (1 - S.reloading / W.reload) * 100 : 0) + '%'; const sh = arsenal.shellsIn(), pr = ALL_WEAPON_STATS[S.wid] && ALL_WEAPON_STATS[S.wid].perShell, txt = S.reloading > 0 ? (pr ? 'Reloading ' + ((S.ammo[S.wid] ? S.ammo[S.wid].mag : 0) + sh) + '/' + W.mag : 'Reloading') : ''; if (lab.textContent !== txt) lab.textContent = txt; } if (S.hitT > 0) { S.hitT -= dt; if (S.hitT <= 0) hud.hm.classList.remove('on'); } }
   };
   S.render = () => { if (!S.active) return false; app.post.render(); return true; };
   // turn the view to look at a world point (used by the game layer, tests and the pad)

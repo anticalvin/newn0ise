@@ -135,7 +135,7 @@ export class Input {
     else if (a.tool === 'look') p.mode = 'orbit';
     else { p.mode = 'brush'; this.startBrush(false); }
   }
-  cursorNdc(out) { if (this.app.aimv && this.app.aimv.centered()) return out.set(0, 0); if (this.app.padMode && !this.pointers.size) return out.set(0, -0.05); return this.ptr.in ? out.set(this.ptr.x / innerWidth * 2 - 1, -(this.ptr.y / innerHeight) * 2 + 1) : out.set(0, -0.05); }
+  cursorNdc(out) { if (this.app.aimv && this.app.aimv.centered()) return this.app.aimv.centerNdc(out); if (this.app.padMode && !this.pointers.size) return out.set(0, -0.05); return this.ptr.in ? out.set(this.ptr.x / innerWidth * 2 - 1, -(this.ptr.y / innerHeight) * 2 + 1) : out.set(0, -0.05); }
   take(k) { const v = this.edge[k]; this.edge[k] = false; return v; }
   clearEdges() { for (const k in this.edge) this.edge[k] = false; }
   startBrush(inv) { this.brushDown = true; this.invert = inv; this.app.brushStart(); }

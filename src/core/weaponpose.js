@@ -53,10 +53,21 @@ export function poseWeapon(character, dt, state) {
   main.set(sign * .085, .29, 0).addScaledVector(direction, reach);
   solveArm(primary, main, pole.set(sign * .8, -1, -.3), blend);
 
-  const gap = isLongGrip(character.gunKind) ? .2 : .035;
-  support.copy(main).addScaledVector(direction, gap);
-  support.x -= sign * (.05 + reload * .07);
-  support.y -= .035 + reload * .19;
+  // support hand: on the model's fore-end anchor, or following the reload choreography's path (weaponanim.js: fore -> magazine -> pouch -> slide ...)
+  const rig = character.gunRig, anchor = name => {   // [metres along the barrel from the grip, metres down, metres toward the body]
+    const f = rig ? rig.lhand : null;
+    if (name === 'fore') return f ? [-f[2], -f[1] + .02, 0] : [isLongGrip(character.gunKind) ? .2 : .035, .035, 0];
+    if (name === 'mag') return rig ? [-rig.lmag[2], -rig.lmag[1] - .05, 0] : [.02, .15, 0];
+    if (name === 'pouch') return [-.05, .36, .12];
+    if (name === 'slide') return rig ? [-rig.sight[2] - .03, -rig.sight[1] * .8, 0] : [-.02, -.05, 0];
+    if (name === 'port') return [.1, .08, 0];
+    if (name === 'cyl') return [.06, .02, 0];
+    return [0, 0, 0];
+  };
+  const sp = input?.support, a0 = anchor(sp ? sp[0] : 'fore'), a1 = anchor(sp ? sp[1] : 'fore'), kk = sp ? sp[2] : 0, along = a0[0] + (a1[0] - a0[0]) * kk, drop = a0[1] + (a1[1] - a0[1]) * kk, body = a0[2] + (a1[2] - a0[2]) * kk;
+  support.copy(main).addScaledVector(direction, along);
+  support.x -= sign * (.05 + reload * .03 + body);
+  support.y -= drop;
   solveArm(secondary, support, pole.set(-sign, -.85, -.15), blend);
 
   // The mount points down local -Y. Counter-rotate the posed hand so the item
