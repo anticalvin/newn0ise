@@ -23,7 +23,7 @@
     "test:sim": "node tools/sim-test.mjs",
     "test:sand": "node --test tools/sand-test.mjs && node tools/core-smoke.mjs sand:",
     "test:character": "node tools/core-smoke.mjs character:",
-    "test:city": "node --test tools/citygen-test.mjs tools/vehicle-door-test.mjs tools/locomotion-test.mjs tools/economy-test.mjs",
+    "test:city": "node --test tools/citygen-test.mjs tools/vehicle-spawn-test.mjs tools/clearance-test.mjs tools/vehicle-door-test.mjs tools/locomotion-test.mjs tools/economy-test.mjs",
     "test:soma": "node tools/soma-test.mjs",
     "test:world": "node tools/world/check_geo.mjs && node tools/world/road_quality.mjs --check && node tools/core-smoke.mjs world:",
     "bake:roads": "node tools/world/bake_roads.mjs",
@@ -34,7 +34,9 @@
     "test:design": "node studio-app/test/design-e2e.mjs",
     "lint:engine": "node tools/engine/lint.mjs",
     "bench": "node tools/bench.mjs",
-    "size:engine": "node tools/engine/size.mjs"
+    "size:engine": "node tools/engine/size.mjs",
+    "bench:city": "node tools/city-bench.mjs",
+    "test:city-perf": "node tools/city-bench.mjs --seeds=7,23 --seconds=4 --check"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "6.20.4",

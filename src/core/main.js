@@ -71,6 +71,7 @@ import { Events, InteractWorld } from './interact.js';
 import { Economy } from './economy.js';
 import { createShop } from './shop.js';
 import './interactx.js';
+import { propModels } from './propmodels.js';
 import { stream, entropy } from './rng.js';
 const RND = stream('core/main');
 
@@ -131,7 +132,7 @@ const app = {
     E.recs.forEach((r, id) => { if (iw.entries.has(id)) return; const def = E.prefabs.get(r.prefab); if (!def || !def.affordances) return; const rt = E.rt.get(id); if (rt) iw.add(r, def, rt); });
     return iw;
   },
-  surface() { return this._surf || (this._surf = new SurfaceMask(this.entities ? this.entities.recs.values() : [])); },
+  surface() { return this._surf || (this._surf = new SurfaceMask(this.entities ? this.entities.recs.values() : [], terrain)); },
   /** An entity was created, edited, removed or loaded: drop the mask and rebuild the vegetation it governs (debounced, deterministic seed). */
   surfaceChanged() { this._surf = null; if (this.grass) { clearTimeout(this.grassT); this.grassT = setTimeout(() => { grass.mask = this.surface(); grass.scatter(terrain.seed, terrain); }, 150); } },
   snapshotTerrain() { return { h: terrain.h.slice(), p: terrain.paint.slice(), s: terrain.surf.slice(), seed: terrain.seed, preset: terrain.preset }; },
@@ -396,6 +397,7 @@ const maxPr = () => Math.min(devicePixelRatio, QUAL[qual].pr);
 let pr = maxPr(), frames = 0, acc = 0; renderer.shadowMap.type = QUAL[qual].shadow; renderer.setPixelRatio(pr); resize(); addEventListener('resize', resize);
 function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); pr = Math.min(Math.max(pr, 0.7), maxPr()); renderer.setPixelRatio(pr); resize(); }
 app.quality = qual; app.setQuality = setQuality;
+setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
 new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
 
 const tele = createTelemetry(app); app.tele = tele;

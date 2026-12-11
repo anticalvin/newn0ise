@@ -1,6 +1,7 @@
 // World builder: one call makes a whole, playable world (city, island, desert, highlands, blank), and the spawn dock drops enemies, vehicles,
 // weapons and props in front of the player. Everything goes through core.exec / entity records, so it saves, undoes and plays like hand-built levels.
 // While playing, a spawn is also made live at once (fighter, car, pickup) so you never have to stop to try it.
+import { propModels } from './propmodels.js';
 import { Car } from './vehicle.js';
 
 const BIOMES = [
@@ -21,6 +22,7 @@ const CAR_COLORS = ['#c0392b', '#2f7fb8', '#d6a52c', '#e8e4dc', '#1d1f22', '#5fa
 import * as THREE from 'three';
 import { Civilian, addBirds } from './citylife.js';
 import { planCity, surfaceOps } from './citygen.js';
+import { footprints, findCarSpot } from './carspawn.js';
 import { KINDS, wallFor } from './buildingkinds.js';
 import { stream } from './rng.js';
 const RND = stream('core/biomes');
@@ -35,6 +37,7 @@ export function createBiomes(app) {
   // towers in the core, houses at the edge, and one each of corner shop, park, petrol station, police station and car park.
   // An elevated highway runs along one side on real pillars. Civilians walk the sidewalks (citylife.js), police idle at the station.
   function city(o = {}) {
+    const useModels = !!(propModels(app).ready && app.quality !== 'low');   // real street props when they have loaded (started at boot); box props otherwise
     const plan = planCity({ size: o.size || 5, seed: o.seed || 7 }), T = app.terrain, walk = [], cops = [], n = plan.n; city.plan = app.cityPlan = plan; city.apartment = null; city.flat = null;
     // 1. ground: level the whole developed area (nothing floats, nothing sinks), then classify every cell: pavement, kerb, asphalt, then each block's own ground
     T.levelRect(-plan.plateau, -plan.plateau, plan.plateau, plan.plateau, 1.6, 12);
@@ -42,7 +45,7 @@ export function createBiomes(app) {
     app.afterTerrain && app.afterTerrain(true);
     const bld = (x, z, yaw, w, h, d, wall, seed) => ent('district.building', x, z, yaw, { size: [w, h, d], wall, sky: Math.floor(h / 9), seed: seed ?? Math.floor(rnd() * 9999) });
     const box = (x, z, boxes, label) => ent('district.cluster', x, z, 0, { boxes: JSON.stringify(boxes), label });
-    const streetProp = (kind, x, z, yaw, lift = 0) => ent('district.street-prop', x, z, yaw, { kind }, lift, { components: { collider: { type: 'dynamic', material: kind === 'bin' ? 'plastic' : 'wood', ccd: false } }, tags: ['world', 'street-prop'] });
+    const streetProp = (kind, x, z, yaw, lift = 0) => ent('district.street-prop', x, z, yaw, { kind, models: useModels }, lift, { components: { collider: { type: 'dynamic', material: kind === 'bin' ? 'plastic' : 'wood', ccd: false } }, tags: ['world', 'street-prop'] });
     // building kinds, doors and street furniture come from the shared lot system (buildingkinds.js); the plan decides WHERE, this decides WHAT and whether you can walk in
     const KW = {   // kind weights by zone
       core:  [['office', .26], ['shop', .18], ['restaurant', .16], ['cafe', .14], ['salon', .1], ['flats', .16]],
@@ -60,7 +63,7 @@ export function createBiomes(app) {
          want = fit && (!firstEnt[kind] || rnd() < (K.commercial ? 0.5 : 0.38));
       if (want) { firstEnt[kind] = 1; h = Math.max(6.6, Math.round(h / 3.3) * 3.3); }
       const wall = wallFor(rnd, kind);
-      const r = ent('district.building', x, z, yaw, { size: [w, h, d], wall, seed: bs, kind, enterable: !!want, sky: 0 });
+      const r = ent('district.building', x, z, yaw, { size: [w, h, d], wall, seed: bs, kind, enterable: !!want, sky: 0, models: useModels });
       if (r && r.ok && want && kind === 'home' && !city.apartment) {
         // the player's apartment: the first enterable home. Television and console in the living room against the east wall, both facing into the room.
         const co = Math.cos(yaw), si = Math.sin(yaw), wp = (lx, lz) => [x + lx * co + lz * si, z - lx * si + lz * co], rx1 = w / 2 - 0.45;
@@ -92,7 +95,7 @@ export function createBiomes(app) {
     const furnX = (() => {
       const near = (x, z, yaw, length) => { const a = []; for (const [dx, dz] of doors) { const lx = yaw === 0 ? dx - x : dz - z, off = yaw === 0 ? dz - z : dx - x; if (Math.abs(off) < 10 && Math.abs(lx) < length / 2 + 3) a.push(+(yaw === 0 ? lx : -lx).toFixed(2)); } return a.join(','); };
       const furn = (x, z, yaw, length, wd) => {
-        const record = ent('district.furniture', x, z, yaw, { length, width: wd, seed: Math.floor(rnd() * 99999), density: 0.8 + rnd() * 0.8, avoid: near(x, z, yaw, length), loose: true });
+        const record = ent('district.furniture', x, z, yaw, { length, width: wd, seed: Math.floor(rnd() * 99999), density: 0.8 + rnd() * 0.8, avoid: near(x, z, yaw, length), loose: true, models: useModels });
         if (!record.ok) return;
         const { looseProps } = app.entities.rt.get(record.id);
         const co = Math.cos(yaw), si = Math.sin(yaw);
@@ -104,7 +107,7 @@ export function createBiomes(app) {
     for (const r of plan.roads) for (const s of r.segs) {
       const mid = (s.a + s.b) / 2, len = s.b - s.a; if (len < 6) continue;
       if (r.axis === 'x') ent('district.road', mid, r.pos, 0, { length: len, width: r.width, dashed: r.kind !== 'secondary' }); else ent('district.road', r.pos, mid, Math.PI / 2, { length: len, width: r.width, dashed: r.kind !== 'secondary' });
-      if (r.kind !== 'arterial' || true) { const off = r.hw + 1.6; if (r.axis === 'x') ent('district.streetline', mid, r.pos + off, 0, { length: len, spacing: r.kind === 'arterial' ? 16 : 24, palms: r.kind === 'arterial', lamps: true, seed: Math.floor(mid) & 255 }); else ent('district.streetline', r.pos + off, mid, Math.PI / 2, { length: len, spacing: r.kind === 'arterial' ? 16 : 24, palms: r.kind === 'arterial', lamps: true, seed: Math.floor(mid) & 255 }); }
+      if (r.kind !== 'arterial' || true) { const off = r.hw + 1.6; if (r.axis === 'x') ent('district.streetline', mid, r.pos + off, 0, { length: len, spacing: r.kind === 'arterial' ? 16 : 24, palms: false, lamps: true, seed: Math.floor(mid) & 255 }); else ent('district.streetline', r.pos + off, mid, Math.PI / 2, { length: len, spacing: r.kind === 'arterial' ? 16 : 24, palms: false, lamps: true, seed: Math.floor(mid) & 255 }); }
     }
     // petrol stations announce themselves: a tall pylon sign (brand panel over a price board) at the street corner, visible from the next junction
     for (const b of plan.blocks) if (b.role === 'petrol') { const px = b.rect[0] + 1.6, pz = b.rect[3] - 1.6; box(px, pz, [[0, 0, 0, 0.45, 9.5, 0.45, 'metal', true], [0, 9.5, 0, 3.4, 1.7, 0.4, 'signRed', false], [0, 7.6, 0, 3.0, 1.7, 0.36, 'signCream', false], [0, 7.6, 0.2, 2.6, 0.18, 0.05, 'signGreen', false], [0, 8.05, 0.2, 2.6, 0.18, 0.05, 'signAmber', false], [0, 8.5, 0.2, 2.6, 0.18, 0.05, 'signBlack', false], [0, 9.5, 0.22, 2.4, 0.5, 0.05, 'signCream', false]], 'petrol sign'); }
@@ -123,6 +126,11 @@ export function createBiomes(app) {
       }
       if (bx.length) box(LX.pos, LZ.pos, bx, 'junction ' + i + ',' + j);
     }
+    // 2c. planting is designed: every street tree stands in a kerbed pit, every other palm in a planter bed or a park (plan.green); each bed gets a low concrete kerb and a soil top
+    { const kerb = (rc, bx) => { const w = rc.x1 - rc.x0, d = rc.z1 - rc.z0, cx = (rc.x0 + rc.x1) / 2, cz = (rc.z0 + rc.z1) / 2, t = 0.14; bx.push([cx, 0, rc.z0 + t / 2, w, 0.32, t, 'concrete', false], [cx, 0, rc.z1 - t / 2, w, 0.32, t, 'concrete', false], [rc.x0 + t / 2, 0, cz, t, 0.32, d - 2 * t, 'concrete', false], [rc.x1 - t / 2, 0, cz, t, 0.32, d - 2 * t, 'concrete', false], [cx, 0, cz, w - 2 * t, 0.12, d - 2 * t, 'plant', false]); };
+      for (const b of plan.blocks) if (b.planters && b.planters.length) { const bx = []; for (const rc of b.planters) kerb({ x0: rc.x0 - b.cx, z0: rc.z0 - b.cz, x1: rc.x1 - b.cx, z1: rc.z1 - b.cz }, bx); box(b.cx, b.cz, bx, 'planters'); }
+      if (plan.pits.length) { const bx = []; for (const rc of plan.pits) kerb(rc, bx); box(0, 0, bx, 'tree pits'); }
+      for (const t of plan.trees) if (t.pit) app.palms.add(t.x, t.z, t.s, rnd() * 6.28); }
     // 3. blocks: parcels, buildings, props, parked cars
     for (const b of plan.blocks) {
       const [x0, z0, x1, z1] = b.rect; for (const [sx, sz] of [[x0 - 1.2, z0 - 1.2], [x1 + 1.2, z0 - 1.2], [x0 - 1.2, z1 + 1.2], [x1 + 1.2, z1 + 1.2]]) walk.push([sx, sz]);
@@ -132,7 +140,7 @@ export function createBiomes(app) {
         else if (p.kind === 'canopy') { const hw = p.w / 2, hd = p.d / 2, bx = [[0, p.y, 0, p.w, 0.7, p.d, 'concrete', true], [0, p.y + 0.7, 0, p.w - 0.6, 0.12, p.d - 0.6, 'dark', false], [0, p.y - 0.08, 0, p.w - 1.2, 0.08, p.d - 1.2, 'lamp', false]]; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx.push([sx * (hw - 1.2), 0, sz * (hd - 1.2), 0.5, p.y, 0.5, 'metal', true]); box(p.cx, p.cz, bx, 'canopy'); }
       }
       for (const p of b.props) {
-        if (p.t === 'palm') app.palms.add(p.x, p.z, 0.7 + rnd() * 0.6, rnd() * 6.28);
+        if (p.t === 'palm') app.palms.add(p.x, p.z, p.planter ? p.s : 0.7 + rnd() * 0.6, rnd() * 6.28);
         else if (p.t === 'crate') ent('prop.crate', p.x, p.z, rnd()); else if (p.t === 'barrel') ent('prop.barrel', p.x, p.z, 0);
         else if (p.t === 'boulder') ent('prop.boulder', p.x, p.z, rnd() * 6, { r: 0.6 + rnd() * 0.6 });
         else if (p.t === 'dumpster') { box(p.x, p.z, [[0, 0, 0, 2.0, 1.15, 1.05, 'metal', true], [0, 1.15, 0, 2.05, 0.1, 1.1, 'dark', false]], 'dumpster'); }
@@ -148,8 +156,8 @@ export function createBiomes(app) {
       for (const c of b.cars) { const r = ent('vehicle.car', c.x, c.z, c.yaw, { color: CAR_COLORS[Math.floor(rnd() * 6)], model: c.model }); if (b.role === 'police') cops.push([c.x + 2, c.z - 3]); }
     }
     for (const r of plan.roads) for (const s of r.segs) { const len = s.b - s.a; if (len < 10) continue; const mid = (s.a + s.b) / 2; if (r.axis === 'x') furnX(mid, r.pos, 0, len - 1, r.width); else furnX(r.pos, mid, Math.PI / 2, len - 1, r.width); }
-    // curbside parking on streets
-    for (const r of plan.roads) if (r.kind === 'street') for (const s of r.segs) if (rnd() < 0.7) { const t = s.a + 8 + rnd() * (s.b - s.a - 16), side = rnd() < 0.5 ? -1 : 1, off = side * (r.hw - 1.5); if (r.axis === 'x') ent('vehicle.car', t, r.pos + off, side > 0 ? Math.PI / 2 : -Math.PI / 2, { color: CAR_COLORS[Math.floor(rnd() * 6)], model: ['coupe', 'compact', 'utility'][Math.floor(rnd() * 3)] }); else ent('vehicle.car', r.pos + off, t, side > 0 ? Math.PI : 0, { color: CAR_COLORS[Math.floor(rnd() * 6)], model: ['coupe', 'compact', 'utility'][Math.floor(rnd() * 3)] }); }
+    // curbside parking on streets: spots come from the plan, already checked against every building, interior and planter (carspawn.js)
+    for (const c of plan.curbCars) ent('vehicle.car', c.x, c.z, c.yaw, { color: CAR_COLORS[Math.floor(rnd() * 6)], model: c.model });
     // elevated highway on pillars along the north edge, when it fits on the terrain
     const hz = -plan.half - 14; if (Math.abs(hz) + 6 < 124) { ent('district.road', 0, hz, 0, { length: plan.half * 2 + 20, dashed: true }, 7); for (let x = -plan.half - 8; x <= plan.half + 8; x += 16) bld(x, hz, 0, 1.6, 7, 1.6, 'stucco2', 1); }
     // people: civilians on the sidewalks, police at the station, a few street toughs
@@ -165,7 +173,7 @@ export function createBiomes(app) {
     }
     cops.forEach(([x, z]) => ent('actor.heavy', x, z, Math.PI, {}, 0, { tags: ['world', 'police'], state: { patrol: [[x, z], [x + 2, z + 1]] } }));
     const far = plan.blocks.filter(b => b.ring === Math.max(...plan.blocks.map(q => q.ring)))[0] || plan.blocks[0]; enemies([[far.cx + 6, far.cz + 6], [far.cx - 8, far.cz + 4]]);
-    cars([[-plan.half + 3, 10], [plan.half - 3, -14]]); loot([[4, 4], [-6, -8]]);
+    plan.fixedCars.forEach((c, i) => ent('vehicle.car', c.x, c.z, c.yaw, { color: CAR_COLORS[i % 6], model: ['coupe', 'utility'][i % 2] })); loot([[4, 4], [-6, -8]]);
   }
   function island() { cars([[6, 0], [10, 4]]); enemies([[14, -10], [20, 6], [-6, 18]]); loot([[3, 3], [5, -4]]); }
   function desert() {
@@ -187,6 +195,7 @@ export function createBiomes(app) {
     seed = sd; app.worldGen = { kind, seed: sd, size: opts.size || 5 }; app.setMode && app.mode === 'explore' && app.setMode('edit');
     app.newScene(kind === 'island' ? 'coast' : kind); if (kind === 'desert' && app.sandw) app.sandw.buildDesert();   // dunes are poured sand relaxed to its angle of repose
     app.name = b[1];
+    if (app.env) { app.env.grade = kind === 'city' ? { hemi: 0.62, env: 0.7, sun: 1.12 } : null; app.env.set({}); }
     if (kind !== 'blank') { core.muted = true; try { ({ city, island, desert, highlands })[kind](opts); } finally { core.muted = false; } }
     app.sandy = kind === 'desert';
     if (kind !== 'blank') app._birds = addBirds(app, THREE);
@@ -211,11 +220,18 @@ export function createBiomes(app) {
     const P = app.player; if (!P) return { ok: false, msg: 'No player yet' };
     const yaw = P.ryaw ?? P.yaw ?? 0, d = Math.max(2, Math.min(40, +dist || 6)), x = P.pos.x + Math.sin(yaw) * d, z = P.pos.z + Math.cos(yaw) * d, face = yaw + Math.PI;
     const live = app.lv && app.lv.rt, E = app.entities;
+    let sx = x, sz = z, sface = face;
+    if (app.cityPlan && app.terrain.preset === 'city' && SPAWN.Vehicles.some(i => i[0] === what)) {   // a summoned car never appears inside a building, planter or on a footprint: the nearest legal lane, bay or driveway
+      const fps = footprints(app.cityPlan), others = [...E.recs.values()].filter(q => q.prefab === 'vehicle.car').map(q => ({ x: q.transform.position[0], z: q.transform.position[2], yaw: q.transform.rotation[1] - Math.PI / 2 }));
+      const spot = findCarSpot(app.cityPlan, fps, (px, pz) => app.terrain.surfAt(px, pz), P.pos.x, P.pos.z, yaw, others, d);
+      if (!spot) return { ok: false, code: 'spawn.nospot', msg: 'No free road or bay near you for a car. Walk to a street and try again.' };
+      sx = spot.x; sz = spot.z; sface = spot.yaw;
+    }
     const hide = id => { const rt = E.rt.get(id); if (live && rt && rt.object) { rt.object.visible = false; live.hidden.push(rt.object); } return rt; };
     const kind = Object.entries(SPAWN).find(([, l]) => l.some(i => i[0] === what)); if (!kind) return { ok: false, code: 'spawn.unknown', msg: 'Unknown "' + what + '"', path: 'what' };
     let r;
     if (kind[0] === 'Enemies') { r = ent('actor.' + what, x, z, face); if (r.ok && live) { hide(r.id); const e = app.combat.add(what, x, z, face); e.fromEntity = r.id; live.actors.push(e); } }
-    else if (kind[0] === 'Vehicles') { const color = CAR_COLORS[Math.floor(RND() * 6)]; r = ent('vehicle.car', x, z, yaw + Math.PI / 2, { color, model: what }); if (r.ok && live) { const rt = hide(r.id); const car = new Car(app, x, g(x, z), z, yaw + Math.PI / 2, { color, profile: what, id: r.id }); car.fromEntity = r.id; if (rt) rt.liveObject = car.mesh; live.cars.push(car); } }
+    else if (kind[0] === 'Vehicles') { const color = CAR_COLORS[Math.floor(RND() * 6)]; r = ent('vehicle.car', sx, sz, sface + (sx === x && sz === z ? Math.PI / 2 : 0), { color, model: what }); if (r.ok && live) { const rt = hide(r.id); const car = new Car(app, sx, g(sx, sz), sz, sface + (sx === x && sz === z ? Math.PI / 2 : 0), { color, profile: what, id: r.id }); car.fromEntity = r.id; if (rt) rt.liveObject = car.mesh; live.cars.push(car); } }
     else if (kind[0] === 'Weapons') { r = ent('pickup.weapon', x, z, 0, { def: what }, 0.6); if (r.ok && live) live.pick.push({ r: E.get(r.id), o: E.rt.get(r.id).object, k: what, on: true, back: 0 }); }
     else if (what === 'health' || what === 'ammo') { r = ent('pickup.' + what, x, z, 0, {}, 0.6); if (r.ok && live) live.pick.push({ r: E.get(r.id), o: E.rt.get(r.id).object, k: what, on: true, back: 0 }); }
     else { const rad = what === 'boulder' ? 1.1 : what === 'crate' ? 0.5 : 0.45; r = ent('prop.' + what, x, z, 0, what === 'boulder' ? { r: rad } : {}); if (r.ok && live) { hide(r.id); const b = app.boulders.add(x, g(x, z) + rad * 1.05 + 0.4, z, rad, undefined, what); b.fromEntity = r.id; live.props && live.props.push(b); } }
