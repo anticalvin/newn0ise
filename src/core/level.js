@@ -60,6 +60,7 @@ export class Runtime {
       const rec = E.recs.get(e.fromEntity);
       const role = rec.tags.find(tag => tag === 'civilian' || tag === 'police' || tag === 'homeless');
       const patrol = Array.isArray(rec.state.patrol) ? rec.state.patrol.filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) : [];
+      if (rec.state.nav && app.nav) { const n = rec.state.nav; if (Number.isFinite(rec.state.look)) styleCivilian(e, rec.state.look, rec.state.kind); e.social = app.nav.walker(e, { ...n, seed: n.seed ?? this.actors.indexOf(e) + 1 }); continue; }   // navmesh walker (navwalk.js)
       if (role === 'civilian' && Number.isFinite(rec.state.look)) styleCivilian(e, rec.state.look, rec.state.kind);
       if (role && patrol.length) e.cityLod = { actor: e, phase: this.actors.indexOf(e) };
       e.social = role && patrol.length ? new Civilian(app, e, patrol, { role, kind: rec.state.kind, place: rec.state.place }) : new Social(app, e, this.interact, this.barks);
@@ -93,7 +94,7 @@ export class Runtime {
   }
   dispose() {
     const A = this.a; A.player.clearFall(); this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); if (this.time0 !== undefined && A.env) A.env.set({ time: this.time0 }); this.traffic && this.traffic.dispose(); this.traffic = null; this.cull && this.cull.dispose(); this.cull = null; A.grab.release(); A.seats.dispose(); A.driving = null; for (const p of this.platforms) p.dispose(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
-    for (const e of this.actors) A.combat.remove(e); for (const o of this.hidden) { o.visible = true; skipSubtree(o, false); }
+    for (const e of this.actors) { e.social && e.social.dispose && e.social.dispose(); A.combat.remove(e); } for (const o of this.hidden) { o.visible = true; skipSubtree(o, false); }
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }
 }

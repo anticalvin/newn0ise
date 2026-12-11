@@ -24,6 +24,7 @@
     "test:sand": "node --test tools/sand-test.mjs && node tools/core-smoke.mjs sand:",
     "test:character": "node tools/core-smoke.mjs character:",
     "test:city": "node --test tools/citygen-test.mjs tools/vehicle-spawn-test.mjs tools/clearance-test.mjs tools/vehicle-door-test.mjs tools/locomotion-test.mjs tools/economy-test.mjs",
+    "test:nav": "node --test tools/nav-test.mjs && node tools/core-smoke.mjs nav:",
     "test:soma": "node tools/soma-test.mjs",
     "test:world": "node tools/world/check_geo.mjs && node tools/world/road_quality.mjs --check && node tools/core-smoke.mjs world:",
     "bake:roads": "node tools/world/bake_roads.mjs",
@@ -49,6 +50,7 @@
     "codemirror": "6.0.2",
     "esbuild": "0.25.5",
     "fflate": "0.8.2",
+    "recast-navigation": "0.44.0",
     "three": "0.187.0"
   }
 }

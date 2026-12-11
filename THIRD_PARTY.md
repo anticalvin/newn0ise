@@ -93,6 +93,7 @@ Checked 2026-11-28 against each package's own LICENSE and package.json.
 - three 0.187.0, MIT, https://github.com/mrdoob/three.js : renderer, addons (GLTFLoader, TransformControls, post passes). Bundled into `assets/core.js`.
 - @dimforge/rapier3d-compat 0.14.0, Apache-2.0, https://github.com/dimforge/rapier.js : physics; wasm embedded in the package, bundled into `assets/core.js`. (0.21.0 exists; kept at 0.14.0 so physics behaviour is unchanged. Upgrading is a separate, tested step.)
 - fflate 0.8.2, MIT, https://github.com/101arrowz/fflate : `.n0project` zip import and export. Checked 2026-11-28.
+- recast-navigation 0.44.0 (`@recast-navigation/core`, `generators`, `wasm`), MIT, https://github.com/isaac-mason/recast-navigation-js : navigation mesh, path queries and crowd steering (Recast and Detour by Mikko Mononen compiled to wasm; the upstream C++ is zlib licensed). Wasm inlined and bundled to `assets/nav.js`, loaded lazily on the first `nav.*` command (about 767 KB, 233 KB gzip, not part of the core bundle). Licence copied to `licenses/recast-navigation/LICENSE`. Checked 2026-12-12; published 2026-10-30.
 
 `studio-app/vendor/three.mjs` is rebuilt from the pinned three.js 0.187.0 (MIT, licence copied beside it) by `node tools/build-studio-three.mjs`: only the pieces Studio's Spatial renderer needs, tree-shaken.
 
