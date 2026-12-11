@@ -1,6 +1,7 @@
 // Procedural gun models: real proportions (metres), separate moving parts (slide, bolt, pump, mag, cylinder, hammer), muzzle and ejection-port anchors,
 // and hand grip anchors. Built from boxes and cylinders; there is no gun asset in the repo and nothing here is downloaded. The barrel points down -Z.
 import * as THREE from 'three';
+import { makeGun, gunReady } from '../../../src/core/gunmodels.js';
 
 const mats = () => ({
   steel: new THREE.MeshStandardMaterial({ color: 0x2a2d31, metalness: 0.85, roughness: 0.36 }),
@@ -17,6 +18,7 @@ const anchor = (parent, x, y, z) => { const o = new THREE.Object3D(); o.position
 // Each builder returns { group, parts, hip:[x,y,z], ads:[x,y,z], rhand, lhand, lmag, len, sightY, name }
 // Positions are relative to the group origin (centre of the receiver); hip/ads are where the group sits in front of the camera.
 export function buildGun(id) {
+  if (gunReady(id)) { const real = makeGun(id); if (real) return real; }   // the real CC0 models (src/core/gunmodels.js) once loaded; the procedural ones below are the fallback
   const M = mats(), g = new THREE.Group(), p = {}; g.name = 'gun.' + id; const out = { group: g, parts: p, id };
   if (id === 'pistol') {
     const frame = add(g, B(0.03, 0.034, 0.17), M.dark, 0, -0.008, -0.01); add(g, B(0.026, 0.1, 0.045), M.poly, 0, -0.07, 0.045, 0.2); add(g, B(0.03, 0.006, 0.07), M.dark, 0, -0.03, -0.03);
@@ -65,10 +67,10 @@ export function animateGun(m, t, rt, commit = 0.62, perShell = false) {
   // reload: mag drops out 0.15-0.4, new mag rises 0.45-commit, charge at the end
   if (rt > 0 && p.mag && !perShell) {
     const out = Math.min(1, Math.max(0, (rt - 0.15) / 0.2)), inn = Math.min(1, Math.max(0, (rt - 0.42) / (commit - 0.42)));
-    p.mag.position.y = rt < 0.42 ? -0.22 * out * out : -0.22 * (1 - inn * inn * (3 - 2 * inn)); p.mag.visible = !(rt > 0.33 && rt < 0.42);
+    p.mag.position.y = rt < 0.42 ? -0.22 * out * out : -0.22 * (1 - inn * inn * (3 - 2 * inn)); p.mag.visible = !(rt > 0.33 && rt < 0.42) || m.proxyMag === true;
     if (p.slide && rt > 0.78 && rt < 0.95) p.slide.position.z = 0.045 * Math.sin((rt - 0.78) / 0.17 * Math.PI);
     if (p.bolt && p.bolt !== p.pump && rt > 0.78 && rt < 0.95) p.bolt.position.z = (m.id === 'rifle' ? 0.12 : 0.02) + 0.05 * Math.sin((rt - 0.78) / 0.17 * Math.PI);
-  } else if (p.mag) { p.mag.position.y = 0; p.mag.visible = true; }
+  } else if (p.mag) { p.mag.position.y = 0; p.mag.visible = !m.proxyMag; }
   if (p.cylinder) { p.cylinder.rotation.z = rt > 0 ? -1.6 * Math.sin(Math.min(1, rt * 1.4) * Math.PI) * 0 : 0; }
   if (perShell && p.pump && rt > 0) p.pump.position.z = 0.04;
 }
