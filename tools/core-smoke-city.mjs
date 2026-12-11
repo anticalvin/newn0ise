@@ -73,3 +73,30 @@ t('urban: your own flat (generated building plus its placed furniture) keeps the
   if(problems.length)bad.push(seed+' '+w.toFixed(1)+'x'+d.toFixed(1)+': '+problems.slice(0,3).join('; '));
  }
  return bad.length?bad.join(' | '):(checked>=5||'only '+checked+' flats checked')}`);
+
+// ---- city performance structure: cheap far content must still be correct when it comes back ----
+t('urban: hidden subtrees leave three\'s matrix walk but are correct again when they return; far people are one silhouette draw, near people the full character; lights never change count', '/core.html?start=island', `async()=>{${H}
+ await build(7,5);const THREE=n0.mods.THREE;await wait(800);
+ // 1. subtree skip: a skipped subtree is not walked, and thawing refreshes every descendant
+ const {skipSubtree,isSkipped}=await import('/src/core/subtreeskip.js');
+ const grp=new THREE.Group(),mid=new THREE.Group(),kid=new THREE.Mesh(new THREE.BoxGeometry(1,1,1));kid.position.set(0,1,0);mid.add(kid);grp.add(mid);a.scene.add(grp);
+ let walked=0;const orig=kid.updateMatrixWorld;kid.updateMatrixWorld=function(f){walked++;return orig.call(this,f)};
+ a.scene.updateMatrixWorld();const base=walked;if(!(base>0))return 'control: an ordinary subtree is not walked';
+ skipSubtree(grp,true);if(!isSkipped(grp))return 'skipSubtree did not mark the root';
+ walked=0;grp.position.x+=5;a.scene.updateMatrixWorld();if(walked!==0)return 'a skipped subtree was still walked ('+walked+' calls)';
+ if(Math.abs(grp.matrixWorld.elements[12]-5)>1e-6)return 'the skipped root did not keep its own world matrix current';
+ skipSubtree(grp,false);a.scene.updateMatrixWorld();if(!(walked>0))return 'thawed subtree was not walked';
+ if(Math.abs(kid.matrixWorld.elements[12]-5)>1e-6||Math.abs(kid.matrixWorld.elements[13]-1)>1e-6)return 'thawed child did not follow its parent: '+kid.matrixWorld.elements[12].toFixed(2);
+ a.scene.remove(grp);
+ // the city's own far content really is skipped: some car and some person are out of the walk
+ let skippedCars=0;for(let i=0;i<60&&!skippedCars;i++){skippedCars=a.lv.rt.cars.filter(c=>Object.prototype.hasOwnProperty.call(c.mesh,'updateMatrixWorld')).length;if(!skippedCars)await wait(250)}if(a.lv.rt.cars.length>4&&skippedCars<1)return 'no far car is cut out of the matrix walk';
+ // 2. people: near = full character, 30-90 m = silhouette
+ const P=a.player,acts=a.combat.actors.filter(x=>x.cityLod&&x.root);if(acts.length<20)return 'only '+acts.length+' city people';
+ await wait(1500);const far=a.combat.cityActors.far;if(!far||far.n<1)return 'no silhouettes drawn (far.n='+(far&&far.n)+')';
+ let nearFull=0,farFull=0,farProxy=0;for(const x of acts){const d=Math.hypot(x.pos.x-P.pos.x,x.pos.z-P.pos.z);if(d<26&&x.root.visible)nearFull++;if(d>36&&d<86&&x.root.visible&&x.alive!==false&&x.state==='free')farFull++;}
+ if(farFull>0)return farFull+' people between 36 and 86 m are still drawn as the full 20-mesh character';
+ if(far.parts.length!==3)return 'silhouette is not 3 parts';
+ // 3. lights never change count (that recompiles every material)
+ const lp=a.lightpool;if(!lp)return 'no light pool';const vis=()=>[...lp.points,...lp.spots].filter(l=>l.visible).length;const c0=vis();
+ for(const day of [0.9,0.2,0.05,0.9]){if(a.env)a.env.day=day;for(let i=0;i<80;i++){lp.update(1/30,a.camera)}if(vis()!==c0)return 'visible light count changed '+c0+' -> '+vis()+' at day='+day;}
+ return true}`);

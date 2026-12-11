@@ -19,7 +19,7 @@ export class Traffic {
         if (Math.hypot(T.x - P.pos.x, T.z - P.pos.z) < 28 || this.list.some(o => Math.hypot(o.car.cp.x - T.x, o.car.cp.z - T.z) < 16)) continue;
         // not inside a junction box at spawn
         if (this.inJunction(T.x, T.z, 3)) continue;
-        const car = new Car(app, T.x, T.y, T.z, T.yaw, { color: COLORS[Math.floor(RND() * COLORS.length)], profile: MODELS[Math.floor(RND() * 3)], id: 'traffic' + k, detailDistance: 36 });
+        const car = new Car(app, T.x, T.y, T.z, T.yaw, { color: COLORS[Math.floor(RND() * COLORS.length)], profile: MODELS[Math.floor(RND() * 3)], id: 'traffic' + k, detailDistance: 30 });
         car.autoLights = true; car.traffic = true; car.ai = new AiDriver(car, { skill: 0.3 + RND() * 0.08, wobble: 0.01 }); R.cars.push(car);
         this.list.push({ car, axis, li, dir, blockT: 0, honkCd: RND() * 3, panic: 0, ov: 0, turn: null, lastJ: null, id: k, anger: 0 });
         break;
