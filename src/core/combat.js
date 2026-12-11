@@ -84,6 +84,8 @@ export class Combat {
       A.fx.play(def.snd, 1); att.freeze = def.hs; this.shakeFor(att, t, def.trauma * (res === 'knock' ? 1.3 : 1));
       if (att.isPlayer) { att.comboN++; att.comboT = 0; this.combo.n = att.comboN; this.combo.t = 1.6; } if (res === 'knock' && (att.isPlayer || t.isPlayer)) A.slowmo(0.35, 0.2);
     }
+    // glass breaks when punched or kicked (glass.js): one pane per swing
+    if (A.glass && !att.hitSet.has('glass')) { const hp = att.character.limb(def.limb, new THREE.Vector3()); if (A.glass.melee(att, def, hp)) { att.hitSet.add('glass'); any = true; att.freeze = Math.max(att.freeze, 0.05); this.shakeFor(att, null, 0.12); } }
     // props get punched / kicked too
     for (const p of A.boulders.items) {
       if (!p.body || att.hitSet.has(p.id)) continue; const dx = (p.cp || p.p).x - att.pos.x, dz = (p.cp || p.p).z - att.pos.z, d = Math.hypot(dx, dz), dy = (p.cp || p.p).y - att.pos.y;

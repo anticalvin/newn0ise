@@ -28,7 +28,7 @@ const vec3 = (v, path, lo, hi, d) => { if (v == null) return d.slice(); if (!Arr
 // local-space boxes {c,h} on an object -> world-space {c,h,q} for Rapier
 export function toWorld(obj, boxes) {
   obj.updateMatrixWorld(true); const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); obj.matrixWorld.decompose(p, q, s);
-  return boxes.map(b => { const c = new THREE.Vector3(...b.c).applyMatrix4(obj.matrixWorld); return { c: [c.x, c.y, c.z], h: [Math.max(0.01, b.h[0] * Math.abs(s.x)), Math.max(0.01, b.h[1] * Math.abs(s.y)), Math.max(0.01, b.h[2] * Math.abs(s.z))], q: [q.x, q.y, q.z, q.w] }; });
+  return boxes.map(b => { const c = new THREE.Vector3(...b.c).applyMatrix4(obj.matrixWorld); return { c: [c.x, c.y, c.z], h: [Math.max(0.01, b.h[0] * Math.abs(s.x)), Math.max(0.01, b.h[1] * Math.abs(s.y)), Math.max(0.01, b.h[2] * Math.abs(s.z))], q: [q.x, q.y, q.z, q.w], ...(b.glass ? { glass: b.glass } : {}) }; });
 }
 
 export class Entities {

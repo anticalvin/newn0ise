@@ -3,7 +3,7 @@ import { SomaRig, bodyDef } from './rig.js';
 
 // Standing actors use the controller. A hard impact temporarily trades one capsule
 // for a bounded number of articulated bodies in the same Rapier world.
-const MAX_FALLS = 4;
+const MAX_FALLS = 5;
 const PARTS = (4 << 16) | 0xfffb;
 const forward = new THREE.Vector3(0, 0, 1);
 const pos = new THREE.Vector3(), axis = new THREE.Vector3(), inv = new THREE.Quaternion();
@@ -15,9 +15,13 @@ const STEP = [
   ['thighL', c => c.legL.up], ['shinL', c => c.legL.lo], ['footL', c => c.legL.end],
 ];
 
-export function startPhysicalFall(actor, direction, speed) {
+export function startPhysicalFall(actor, direction, speed, opts = {}) {
   const ph = actor.app.phys;
-  if (!ph.ready || !actor.col || actor.fall || ph.falls.size >= MAX_FALLS) return false;
+  if (!ph.ready || !actor.col || actor.fall) return false;
+  if (ph.falls.size >= MAX_FALLS) {   // the oldest body that is not the player's gives way: it lies down the scripted way
+    const old = [...ph.falls].filter(x => !x.isPlayer && x !== actor).sort((a, b) => b.stateT - a.stateT)[0];
+    if (!old) return false; const was = old.state; old.clearFall(); if (was === 'dead') old.state = 'dead'; else old.state = 'down';
+  }
   if (!actor.isPlayer && actor.pos.distanceToSquared(actor.app.player.pos) > 42 ** 2) return false;
   const character = actor.character;
   const facing = actor.yaw;
@@ -39,10 +43,11 @@ export function startPhysicalFall(actor, direction, speed) {
     // Match the current pose briefly while momentum carries through the torso.
     targets[name] = bone(character).getWorldQuaternion(new THREE.Quaternion());
   }
+  if (opts.point && opts.impulse) pushRagdoll(actor, opts.point, opts.dir || direction, opts.impulse, rig);
   const bracing = dt => { if (actor.stateT < .16) rig.drive(dt); };
   ph.pre.push(bracing);
-  actor.fall = { rig, bracing, headroom, facing };
-  actor.state = 'down';
+  actor.fall = { rig, bracing, headroom, facing, dead: !!opts.dead };
+  actor.state = opts.dead ? 'dead' : 'down';
   actor.stateT = 0;
   actor.blocking = false;
   actor.onGround = false;
@@ -50,15 +55,26 @@ export function startPhysicalFall(actor, direction, speed) {
   return true;
 }
 
+// the blow itself: an impulse at the contact point, on the body part nearest to it (a punch to the head turns the head, a shot to the leg takes the leg)
+export function pushRagdoll(actor, point, dir, impulse, rig = actor.fall && actor.fall.rig) {
+  if (!rig) return false; let best = null, bd = 9;
+  for (const b of Object.values(rig.parts)) { const t = b.translation(), d = Math.hypot(t.x - point.x, t.y - point.y, t.z - point.z); if (d < bd) { bd = d; best = b; } }
+  const k = Math.min(impulse, 70 * actor.scale ** 3 * 9) * .5; if (!best) return false;
+  best.applyImpulseAtPoint({ x: dir.x * k, y: (dir.y || 0) * k + k * .12, z: dir.z * k }, { x: point.x, y: point.y, z: point.z }, true); return true;
+}
+
 export function tickPhysicalFall(actor, dt) {
   const { rig, headroom } = actor.fall, ph = actor.app.phys;
   actor.stateT += dt;
   const center = rig.parts.pelvis.translation(), v = rig.parts.pelvis.linvel();
   const floor = ph.groundAt(center.x, center.z, center.y + .12, 3);
+  // safety net: a body that got below the ground (a huge frame step, a world that was rebuilt under it) is lifted back onto it instead of falling forever
+  if (floor == null) { const vg = actor.app.voxelGround, th = vg && vg.active ? null : actor.app.terrain.hAt(center.x, center.z); if (th != null && center.y < th - 1.2) { const up = th + .4 - center.y; for (const b of Object.values(rig.parts)) { const t = b.translation(); b.setTranslation({ x: t.x, y: t.y + up, z: t.z }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); } } }
   actor.pos.set(center.x, Math.max(floor ?? -80, center.y - headroom), center.z);
   actor.vel.set(v.x, v.y, v.z);
   const still = Math.hypot(v.x, v.y, v.z) < .75;
-  if (floor != null && center.y - floor < .7 * actor.scale && actor.stateT >= .65 && (still || actor.stateT > 2.2)) {
+  if (actor.fall.dead) { if (actor.stateT > 40 || center.y < -70) { clearPhysicalFall(actor); if (!actor.isPlayer) actor.state = 'dead'; } }   // a body stays a body until it respawns
+  else if (floor != null && center.y - floor < .7 * actor.scale && actor.stateT >= .65 && (still || actor.stateT > 2.2)) {
     const torso = rig.q('torso');
     const front = axis.copy(forward).applyQuaternion(torso);
     const faceDown = front.y < -.35;
