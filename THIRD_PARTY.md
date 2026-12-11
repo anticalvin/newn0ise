@@ -118,7 +118,7 @@ Direct crates, all pinned exactly in `engine/Cargo.toml` and locked in `engine/C
 | Platteklip Gorge route: 334 vertices, 2054 m, OSM ways 23750040, 221908338, 479583040, 221908339 | OpenStreetMap, © OpenStreetMap contributors, https://www.openstreetmap.org/copyright | ODbL 1.0 | `data/world/za/capetown/summit.json`, decoded from the SUMMIT field-lab preview by `tools/world/summit_import.mjs`. Derived database: keep the attribution when you share it. |
 | Elevation under the mountain | AWS Terrain Tiles / Terrarium (SRTM about 30 m, resampled to 10.4 m in the Cape Town tiles); attribution https://github.com/tilezen/joerd/blob/master/docs/attribution.md | public and open sources, see the link | Real heights. Rock relief, sandstone terraces, plants, rocks, tread and steps are synthesised on top (`mountainDetail` in `terrain.js`); see `docs/SUMMIT.md`. |
 | Cableway stations, summit point, photo spots, scrambles, wildlife | designed for this game | MIT with the repository | Placed by hand against the DEM. Positions are approximate and labelled inferred, not surveyed. |
-=======
+
 ## Core city: CC0 PBR textures (assets/core/tex/*.webp)
 Downloaded from ambientCG (https://ambientcg.com, all assets CC0 1.0) on 2026-12-10 at 1K JPG, then reduced offline with ImageMagick/cwebp to ONE packed RGB webp per set: R = albedo luminance (normalised to a mean of 0.8, so each material's own base colour still tints it), G = roughness, B = displacement (used as a height field for the normal perturbation in the shader). Total 640 KB. The packed files are derived data, not the originals; the originals were not kept in the repo.
 | file | source asset | author / licence |
@@ -141,4 +141,3 @@ Poly Haven models (https://polyhaven.com, all assets CC0 1.0), downloaded as 1K 
 | `table.glb` (Painted Wooden Table) | https://polyhaven.com/a/painted_wooden_table | Kirill Sannikov | 600 as shipped |
 Also conditioned but not shipped (not wired in): street_lamp_02 (Josh Dean), painted_wooden_nightstand and painted_wooden_cabinet (Kirill Sannikov), potted_plant_04 and planter_box_01 (James Ray Cock; the planter reads as an empty crate, so it was dropped).
 The three interior pieces replace the box sofa, wooden chairs and uncloth tables inside generated enterable buildings; their collision stays the old box shapes. Poly Haven has no vehicle models, and its trees are 1.7 to 17 million triangles each (decimating them destroys the foliage), so no vehicle or tree model is shipped.
->>>>>>> origin/main
