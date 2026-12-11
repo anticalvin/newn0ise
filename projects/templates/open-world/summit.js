@@ -290,7 +290,7 @@ export class Summit {
 .summit-hud .cmp{display:flex;justify-content:space-between;margin-top:6px;opacity:.9}.summit-hud .btns{display:flex;gap:6px;margin-top:6px;pointer-events:auto;flex-wrap:wrap}
 .summit-hud button{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.12);color:#fff;font:600 13px system-ui;cursor:pointer}.summit-hud button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .summit-hud .toast{margin-top:6px;padding:8px 12px;border-radius:12px;background:rgba(20,24,28,.7);opacity:0;transition:opacity .25s;pointer-events:none}.summit-hud .toast[data-on="1"]{opacity:1}
-.summit-hud .cr{margin-top:6px;font-size:10px;opacity:.7}.summit-hud .flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.summit-hud .cr{margin-top:6px;font-size:11px;opacity:.75}.summit-hud .flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 @media (max-width:640px){.summit-hud{top:60px}.summit-hud .hint{display:none}}
 </style><div class="sp"><div class="r1"><span><b id="smt-title">Platteklip Gorge</b> · <span id="smt-wx"></span></span><span class="big" id="smt-time">0:00</span></div>
 <div class="trk"><div class="fil" id="smt-fil"></div><div id="smt-ticks"></div><div class="me" id="smt-me"></div></div>

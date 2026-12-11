@@ -55,7 +55,7 @@ export class GeoWorld {
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
-    this.pitU = { uPit: { value: new THREE.Vector4(0, 0, 0, 0) }, uPitYaw: { value: 0 } }; this.msg = ''; this.dayRate = 1 / 2880;   /* a day lasts 48 minutes (it was 90 seconds: dusk arrived mid-walk). The Edit toggle still fast-forwards. */ this.lastYaw = 0; this.props = new THREE.Group(); this.group.add(this.props); this.propMeshes = new Map();
+    this.grainU = { uOrg: { value: new THREE.Vector2() } }; this.pitU = { uPit: { value: new THREE.Vector4(0, 0, 0, 0) }, uPitYaw: { value: 0 } }; this.msg = ''; this.dayRate = 1 / 2880;   /* a day lasts 48 minutes (it was 90 seconds: dusk arrived mid-walk). The Edit toggle still fast-forwards. */ this.lastYaw = 0; this.props = new THREE.Group(); this.group.add(this.props); this.propMeshes = new Map();
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(240000, 240000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b4552, roughness: 0.06, metalness: 0.25 }));
     sea.position.y = -0.4; sea.receiveShadow = false; this.sea = sea; this.group.add(sea);   // cheap far water, under the Gerstner ocean
     this.ocean = new GeoOcean(this); this.summit = new Summit(this); this.landmarks = new Set();   // OSM building ids replaced by authored assets (T4); the footprint and coordinates stay untouched
@@ -64,7 +64,7 @@ export class GeoWorld {
   get sx() { return this.walker.x - this.origin.x; } get sz() { return this.walker.z - this.origin.z; }
   focus() { return this.god || (this.driving ? this.car : this.walker); }
   rebase(x, z) {                                   // the floating origin: everything global is double metres, everything on the GPU is relative to this
-    this.origin.x = x; this.origin.z = z; this.stats.rebases++;
+    this.origin.x = x; this.origin.z = z; this.grainU.uOrg.value.set(x, z); this.stats.rebases++;
     for (const t of this.tiles.values()) if (t.group) t.group.position.set(t.ox - x, 0, t.oz - z);
     this.placeFar(); this.props.position.set(-x, 0, -z); this.wilds.rebase(); this.placeCountry();
   }
@@ -265,7 +265,7 @@ export class GeoWorld {
     t.data = data; t.hf = new HeightField(data); if (!t.hf.baked) carveRoads(t.hf, data); t.hf.enableDetail(t.ox, t.oz, this.summit.detail); this.heightGen++; t.mask = landMask(data); this.surface.T = this.T; this.surface.addTile(t.key, data, t.ox, t.oz); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz); this.bi.addTile(t.key, data, t.ox, t.oz);
-    t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU }); t.mRoad = tileMaterial({ polygonOffset: 2, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85 }); t.mats = [t.mTerrain, t.mRoad, t.mBld];
+    t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU, grain: this.grainU }); t.mRoad = tileMaterial({ polygonOffset: 2, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85 }); t.mats = [t.mTerrain, t.mRoad, t.mBld];
     for (const m of t.mats) m.userData.u.uFade.value = 0;
     t.jobs = this.tileJobs(t); this.sim.populate(t.key, 1);
   }
