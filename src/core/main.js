@@ -78,6 +78,8 @@ import './interactx.js';
 import { propModels } from './propmodels.js';
 import { stream, entropy } from './rng.js';
 import { NavService } from './navmesh.js';
+import { ClipLib } from './clipanim.js';
+import { setClipLib } from './character.js';
 const RND = stream('core/main');
 
 const rustReady = initRust();   // starts fetching and compiling the engine wasm now, in parallel with the rest of boot
@@ -377,6 +379,7 @@ createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system rig
 app.worldModes = createWorldModes(app);
 app.sandw = new SandWorld(app);
 app.biomes = createBiomes(app);
+ClipLib.load(new URL('./core/clips/ual.json', import.meta.url).href).then(l => { setClipLib(l); app.clips = l; }).catch(e => console.warn('clips: procedural gait stays', e && e.message));   // CC0 clips baked onto the rig (tools/clips/bake-ual.mjs)
 app.nav = new NavService(app);   // Recast navigation (lazy wasm), walkers and the nav.* commands (navmesh.js, navwalk.js)
 app.events = app.events || new Events(); app.economy = new Economy(); app.shop = createShop(app);   // one wallet and one shop runtime for every world (economy.js, shop.js)
 app.editor = createEditor(app);
@@ -423,7 +426,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
       if (car) { car.input.thr = I.mv.y; car.input.str = -I.mv.x; car.input.hb = I.jumpHeld ? 1 : 0; P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.take('jump'); I.take('punch'); I.take('kick'); I.take('dodge'); }
       else {
         const y = app.cam.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y), m = I.mv;
-        P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.walk = !!m.walk; P.intent.analog = m.analog;
+        P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.walk = !!m.walk; P.intent.analog = m.analog; P.intent.crouch = I.keys.has('control');
         P.tryJump(I.take('jump'), I.jumpHeld);
         if (owner === 'play') { const pu = I.take('punch'), ki = I.take('kick'); if (G.cur) { if (pu) G.fireEdge = true; } else { if (pu) P.tryAttack('p'); if (ki) P.tryAttack('k'); } if (I.take('dodge')) P.tryDodge(P.intent.mx, P.intent.mz); P.setBlock(I.blockHeld && !G.cur); }
         else { I.take('punch'); I.take('kick'); I.take('dodge'); P.setBlock(false); }
