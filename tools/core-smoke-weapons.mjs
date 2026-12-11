@@ -26,7 +26,7 @@ for(const id of ['pistol','rifle','shotgun','smg']){if(S.active)S.exit();await S
 if(!(S.vmCam&&S.vmCam.near<=0.011&&S.vmCam.near>0))return 'viewmodel camera near plane is '+(S.vmCam&&S.vmCam.near);
 if(a.post.overlayCamera!==S.vmCam)return 'the overlay does not use the viewmodel camera';S.exit();if(a.post.overlayCamera)return 'overlay camera not released';return true}`);
 t('weapons: reload state: a magazine reload fills the magazine and spends reserve once; a swap or holster mid-reload loses nothing; draw time gates the first shot','/core.html?start=island',`async()=>{${H}
-G.reset();G.give('rifle');G.equip('rifle');const A=G.arsenal;const s=G.inv.rifle;if(A.cd<=0.2)return 'no draw time after equip: '+A.cd;A.cd=0;
+G.reset();G.give('rifle');if(G.cur!=='rifle')G.equip('rifle');const A=G.arsenal;const s=G.inv.rifle;if(A.cd<=0.2)return 'no draw time after equip: '+A.cd;A.cd=0;
 s.mag=5;s.reserve=60;if(!G.reloadT&&!A.reload())return 'reload did not start';A.step(0.4);const mid=A.reloadProgress;if(!(mid>0.1&&mid<0.9))return 'progress '+mid;if(s.mag!==5||s.reserve!==60)return 'a magazine reload changed ammo before it finished';
 const r=A.cancelReload();if(!r||A.reloadT!==0)return 'cancel did not stop the reload';if(s.mag!==5||s.reserve!==60)return 'cancelling a magazine reload lost ammo: '+s.mag+'/'+s.reserve;
 A.reload();for(let i=0;i<200;i++)A.step(0.02);if(s.mag!==30||s.reserve!==35)return 'full reload gave '+s.mag+'/'+s.reserve;

@@ -38,11 +38,11 @@ export async function shots(mode, { ev, send, open, sleep, writeFile, mkdir, joi
   if (mode === 'game') {
     const VPS = [['desktop', 1280, 720, false], ['phone', 390, 844, true]];
     const only = (process.env.SHOTS || '').split(',').filter(Boolean);
-    for (const [vp, w, h, mob] of VPS) {
+    for (const [vp, w, h, mob] of VPS.filter(v => !process.env.VP || v[0] === process.env.VP)) {
       await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: mob });
       await open('/core.html?start=blank'); await sleep(2500);
       await ev(`(async()=>{const a=n0.app;for(let i=0;i<60&&!a.phys.ready;i++)await new Promise(r=>setTimeout(r,250));a.ui.hideStart&&a.ui.hideStart();window.__n=a;const P=a.player;P.pos.set(0,P.groundAt(0,0),0);P.prev.copy(P.pos);a.phys.teleport(P);a.fx.unlock&&a.fx.unlock();return 1})()`);
-      const shot = async (name, code, wait = 900) => { if (only.length && !only.some(o => name.includes(o))) return; const r = await ev(`(async()=>{const a=n0.app,P=a.player,G=a.guns,S=a.shooter,V=a.aimv;${code}})()`); await sleep(wait); await snap(name + '-' + vp);
+      const shot = async (name, code, wait = 900) => { if (only.length && !only.some(o => o.endsWith('!') ? name === o.slice(0, -1) : name.includes(o))) return; const r = await ev(`(async()=>{const a=n0.app,P=a.player,G=a.guns,S=a.shooter,V=a.aimv;${code}})()`); await sleep(wait); await snap(name + '-' + vp);
         if (/^tps?-/.test(name) && process.env.ZOOM !== '0') { const c = await ev(`(()=>{const a=n0.app,P=a.player;const v=P.character.chest.getWorldPosition(new (P.pos.constructor)()).project(a.camera);return {x:(v.x*.5+.5)*innerWidth,y:(-v.y*.5+.5)*innerHeight}})()`); if (c && c.x) { const cl = { x: Math.max(0, c.x - 130), y: Math.max(0, c.y - 110), width: 260, height: 220, scale: 3 }; const z = await send('Page.captureScreenshot', { format: 'png', clip: cl }); await writeFile(join(out, name + '-' + vp + '-zoom.png'), Buffer.from(z.data, 'base64')); } } if (r !== true && r !== undefined) console.log('   ', name, JSON.stringify(r)); };
       const tp = (id, aim) => `a.mode!=='explore'&&a.setMode('explore');if(S.active)S.exit();G.reset();G.give('${id}');if(G.cur!=='${id}')G.equip('${id}');V.locked=${aim};a.cam.yaw=0.5;if(${aim})V.press(true);else V.press(false);for(let i=0;i<30;i++)await new Promise(r=>requestAnimationFrame(r));return {cur:G.cur}`;
       for (const id of ['pistol', 'rifle', 'shotgun', 'machete']) {

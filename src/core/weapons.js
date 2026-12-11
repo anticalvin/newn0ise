@@ -67,7 +67,7 @@ export function createShooter(app) {
     if (g) {   // a real model (gunmodels.js): the grip is the origin, the sight line and the hands come from its anchors
       model = g.group; model.traverse(n => { if (n.isMesh) { n.frustumCulled = false; n.castShadow = false; } }); holder.add(model); muzzle = g.parts.muzzle; const bx = new THREE.Box3().setFromObject(model); S.modelSize = bx.getSize(new THREE.Vector3()).toArray();
       S.sight = new THREE.Group(); S.sight.position.fromArray(g.sight); holder.add(S.sight); holder.rotation.set(0, 0, 0); holder.position.set(0, 0, 0); root.position.set(0, 0, 0); root.quaternion.identity(); root.updateMatrixWorld(true); S.dotLocal = new THREE.Vector3().fromArray(g.sight);
-      const rear = Math.max(0, -(bx.min.z * -1) + bx.max.z); const rr = bx.max.z; S.hip = [g.melee ? 0.2 : 0.115, g.melee ? -0.2 : -0.15, -(0.36 + Math.max(0, rr) * 0.6)];
+      const rear = Math.max(0, -(bx.min.z * -1) + bx.max.z); const rr = bx.max.z; S.hip = [g.melee ? 0.2 : 0.1, g.melee ? -0.19 : -0.125, -(0.34 + Math.max(0, rr) * 0.5)];
       S.reloading = 0; refreshHud(); void rear; return;
     }
     await app.assets.ensure(W.asset); const o = app.assets.instantiate(W.asset); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3());
@@ -223,7 +223,8 @@ export function createShooter(app) {
     const style = rig ? rig.style : 'mag', reloading = S.reloading > 0 && S.armed, rl = reloading ? 1 - S.reloading / W.reload : 0, need = Math.min(W.mag - (S.ammo[S.wid] ? S.ammo[S.wid].mag : 0), S.ammo[S.wid] ? S.ammo[S.wid].reserve : 0);
     const rs = reloading ? reloadSample(style, rl, { prev: rprev, need: need || (style === 'revolver' ? 6 : 4) }) : null; if (reloading) { for (const ev of rs.events) { cuePlay(ev); if (ev === 'magin' || ev === 'rack' || ev === 'pump' || ev === 'cylclose') S.rpv += 0.004; } rprev = rl; } else rprev = 0;
     const tilt = rs ? rs.tilt : 0, rpitch = rs ? rs.pitch : 0, rlift = rs ? rs.lift : 0, sprint = 0;
-    const sx = lerp(hipP[0], -dl.x, a), sy = lerp(hipP[1], -dl.y - 0.012, a), sz = lerp(hipP[2], -0.3 - dl.z, a);
+    const vs = rig ? (rig.len > 0.6 ? 0.78 : rig.len > 0.35 ? 0.84 : 0.9) : 1;   // the item is drawn a little under real size: real size crowds the screen at this field of view
+    holder.scale.setScalar(vs); const sx = lerp(hipP[0], -dl.x * vs, a), sy = lerp(hipP[1], -dl.y * vs - 0.012, a), sz = lerp(hipP[2], -0.3 - dl.z * vs, a);
     holder.position.set(sx + bobx + swayX * 0.5 + dp.yaw * 0.04 - tilt * 0.05, sy + boby + breathe + swayY * 0.4 + dp.y + rlift - tilt * 0.035, sz + rec.z * 0.45 * (1 - a * 0.4) + dp.z + tilt * 0.02);
     holder.rotation.set(rec.p * 0.09 + rpitch + dp.pitch - swayY * 0.5, -swayX * 0.8 + dp.yaw + tilt * 0.3 + 0.04 * (1 - a), rec.r * 0.05 + dp.roll + tilt * -0.52 + swayX * 0.3);
     if (ob > 0.001) { holder.position.z += ob * 0.07; holder.position.y -= ob * 0.09; holder.rotation.x += ob * 0.6; }   // a wall in front: the item lowers and pulls in

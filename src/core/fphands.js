@@ -13,7 +13,7 @@ export const ARM = { upper: 0.3, fore: 0.28 };
 function limb(sleeve, r0, r1) { const g = new THREE.CylinderGeometry(r1, r0, 1, 14, 1); const m = new THREE.Mesh(g, sleeve); m.frustumCulled = false; return m; }
 // a hand: the palm lies in XZ, fingers extend toward -Z and curl toward -Y (the palm side); the thumb sits on +X
 function makeHand(skin) {
-  const g = new THREE.Group(), palm = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.026, 0.085), skin); g.add(palm); palm.position.z = -0.002;
+  const g = new THREE.Group(), palm = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, 0.03, 4, 12), skin); palm.rotation.z = Math.PI / 2; palm.scale.set(0.5, 1, 1.35); g.add(palm); palm.position.z = -0.002;   // a rounded, flattened palm
   const fingers = [];
   for (let i = 0; i < 4; i++) {
     const x = -0.031 + i * 0.0205, L = [0.036, 0.026, 0.02].map(l => l * (i === 0 || i === 3 ? 0.92 : 1)), root = new THREE.Group(); root.position.set(x, 0, -0.042); g.add(root);
