@@ -1,0 +1,185 @@
+{
+ "date": "2026-12-11T03:01:50.803Z",
+ "mode": "eager",
+ "speed": 60,
+ "seconds": 14,
+ "profile": "eager",
+ "guard": true,
+ "gpu": "sw",
+ "extent": 1536,
+ "note": "SOFTWARE GL: frame times are a CPU-rasterised floor, only comparable run to run; the machine was shared.",
+ "boot": {
+  "loadMs": 7346,
+  "sectors": {
+   "full": 576,
+   "proxy": 0,
+   "none": 0,
+   "total": 576
+  },
+  "memoryMB": 584.27,
+  "geometries": 608,
+  "textures": 303,
+  "heapStartMB": 43,
+  "wallMs": 94325
+ },
+ "fly": {
+  "frames": 20,
+  "p50": 669.4,
+  "p95": 3672.8,
+  "p99": 3672.8,
+  "max": 3673,
+  "over33": 15,
+  "over50": 15,
+  "over100": 15,
+  "over250": 15,
+  "longTasks": 14,
+  "calls": {
+   "p50": 1044,
+   "max": 1485
+  },
+  "geometries": {
+   "max": 714,
+   "last": 714
+  },
+  "textures": {
+   "max": 356,
+   "last": 356
+  },
+  "streamMemMB": {
+   "max": 584.3,
+   "last": 584.3
+  },
+  "heapMB": {
+   "max": 628,
+   "min": 596
+  },
+  "queue": {
+   "max": 0
+  },
+  "voidFallFrames": 0,
+  "stallFalls": 0,
+  "minClearance": 0,
+  "rescues": 0,
+  "floorFrames": 0,
+  "dragFrames": 0,
+  "report": {
+   "world": "testworld-eager",
+   "profile": "eager",
+   "sectors": {
+    "full": 576,
+    "proxy": 0,
+    "none": 0,
+    "total": 576
+   },
+   "queue": 0,
+   "queueDone": 576,
+   "queueCancelled": 0,
+   "maxStepMs": 7.6,
+   "memoryMB": 584.27,
+   "geometries": 714,
+   "textures": 356,
+   "calls": 987,
+   "triangles": 1611362,
+   "pools": {
+    "cars": {
+     "resident": 4,
+     "slots": 4,
+     "loads": 4,
+     "evictions": 0,
+     "misses": 867
+    },
+    "peds": {
+     "resident": 0,
+     "slots": 6,
+     "loads": 0,
+     "evictions": 0,
+     "misses": 0
+    },
+    "props": {
+     "resident": 0,
+     "slots": 8,
+     "loads": 0,
+     "evictions": 0,
+     "misses": 0
+    }
+   },
+   "guard": {
+    "rescues": 0,
+    "floorFrames": 0,
+    "drag": 0
+   },
+   "stats": {
+    "loadedFull": 576,
+    "loadedProxy": 0,
+    "unloaded": 0,
+    "built": 576,
+    "voidRescues": 0,
+    "floorFrames": 0,
+    "dragFrames": 0,
+    "maxFrameMs": 712.8999999910593,
+    "builtMs": 708.4999999552965,
+    "popIns": 0
+   },
+   "avgMsPerFrame": 20.797
+  },
+  "pools": {
+   "created": 4323,
+   "reused": 0
+  }
+ },
+ "leak": {
+  "a1": {
+   "geo": 714,
+   "tex": 356,
+   "mem": 584.27,
+   "sectors": {
+    "full": 576,
+    "proxy": 0,
+    "none": 0,
+    "total": 576
+   },
+   "created": 4323,
+   "reused": 0
+  },
+  "b": {
+   "geo": 843,
+   "tex": 415,
+   "mem": 584.27,
+   "sectors": {
+    "full": 576,
+    "proxy": 0,
+    "none": 0,
+    "total": 576
+   },
+   "created": 4323,
+   "reused": 0
+  },
+  "a2": {
+   "geo": 853,
+   "tex": 420,
+   "mem": 584.27,
+   "sectors": {
+    "full": 576,
+    "proxy": 0,
+    "none": 0,
+    "total": 576
+   },
+   "created": 4323,
+   "reused": 0
+  },
+  "b2": {
+   "geo": 854,
+   "tex": 421,
+   "mem": 584.27,
+   "sectors": {
+    "full": 576,
+    "proxy": 0,
+    "none": 0,
+    "total": 576
+   },
+   "created": 4323,
+   "reused": 0
+  }
+ },
+ "errors": []
+}
