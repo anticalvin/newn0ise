@@ -54,7 +54,11 @@ pub fn displace(
     out_nor: &mut [f32],
 ) -> Result<(), DisplaceError> {
     let n = pos.len() / 3;
-    if !pos.len().is_multiple_of(3) || dir.len() != pos.len() || uv.len() != n * 2 || !idx.len().is_multiple_of(3) {
+    if !pos.len().is_multiple_of(3)
+        || dir.len() != pos.len()
+        || uv.len() != n * 2
+        || !idx.len().is_multiple_of(3)
+    {
         return Err(DisplaceError::Shape("mesh buffers have mismatched lengths"));
     }
     if out_pos.len() != pos.len() || out_nor.len() != pos.len() {
