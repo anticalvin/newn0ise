@@ -2,13 +2,15 @@
 // store colliders, and carry on across tile edges because they live in region metres, not in a tile. (A Rapier raycast vehicle was not benchmarked; see docs/WORLD.md.)
 import * as THREE from 'three';
 import { carMesh } from '../../../src/core/vehicle.js';
-import { HANDLING } from '../../../src/core/handling.js';   // the same shared handling layers the Rapier car reads (src/core/handling.js)
+import { HANDLING } from '../../../src/core/handling.js';
+import { MOTION } from '../../../src/core/charmotion.js';   // mantle heights and durations come from the shared traversal profile   // the same shared handling layers the Rapier car reads (src/core/handling.js)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Walker {
   constructor() { this.x = 0; this.z = 0; this.y = 0; this.vy = 0; this.yaw = 0; this.speed = 0; this.onGround = true; this.vx = 0; this.vz = 0; }
   update(dt, mx, mz, run, jump, w) {
-    const want = Math.hypot(mx, mz), top = run ? 5.2 : 1.9;
+    if (this.m) { this.stepMantle(dt); return; }
+    const want = Math.hypot(mx, mz), top = (run ? 5.2 : 1.9) * (this.mul || 1); this.running = !!run && want > 0.1;
     const tx = want ? mx / want * top : 0, tz = want ? mz / want * top : 0, k = 1 - Math.exp(-10 * dt);
     this.vx += (tx - this.vx) * k; this.vz += (tz - this.vz) * k; this.speed = Math.hypot(this.vx, this.vz);
     if (this.speed > 0.2) this.yaw = Math.atan2(this.vx, this.vz);
@@ -16,12 +18,26 @@ export class Walker {
     const r = w.resolve(nx, nz, 0.38, null); nx = r.x; nz = r.z;
     const g0 = w.groundAt(this.x, this.z, this.y), g1 = w.groundAt(nx, nz, this.y), run1 = Math.hypot(nx - this.x, nz - this.z);
     if (g1 < -1.1 || (this.onGround && run1 > 1e-4 && (g1 - g0) / run1 > 1.1 && g1 - g0 > 0.5)) { this.vx = this.vz = 0; this.speed = 0; }   // deep sea or a cliff: stop
+    else if (this.cliffs && this.onGround && this.speed > 0.3 && this.probe(g0, w)) { /* a mantle began, or the rock is too steep to walk */ if (!this.m) { this.vx *= 0.2; this.vz *= 0.2; this.speed = 0; } }
     else { this.x = nx; this.z = nz; }
     const ground = w.groundAt(this.x, this.z, this.y);
     if (jump && this.onGround) { this.vy = 5.2; this.onGround = false; }
     this.vy -= 18 * dt; this.y += this.vy * dt;
     if (this.y <= ground) { this.y = ground; this.vy = 0; this.onGround = true; } else if (this.y > ground + 0.05) this.onGround = false;
     if (this.onGround && ground - this.y < 0.6) this.y = ground;
+  }
+  /* Mountain rock: ground steeper than about 45 degrees ahead stops you, unless the ledge is a mantle (shared traversal limits: vault up to 1.05 m, climb up to 1.75 m) or a marked scramble. True if blocked or mantling. */
+  probe(g0, w) {
+    const d = Math.hypot(this.vx, this.vz) || 1, ux = this.vx / d, uz = this.vz / d, reach = 0.9, gp = w.groundAt(this.x + ux * reach, this.z + uz * reach, this.y) - g0;
+    if (gp / reach <= 1.0) return false; if (w.summit && w.summit.climbAllowed(this.x, this.z)) return false;
+    const P = MOTION.mantle, top = w.groundAt(this.x + ux * (reach + 0.9), this.z + uz * (reach + 0.9), this.y) - g0;
+    if (gp >= P.minLow && gp <= P.high && top >= gp - 0.35 && !this.mCool) { const type = gp <= P.vault ? 'vault' : 'high'; this.m = { t: 0, dur: P.dur[type], type, from: { x: this.x, y: this.y, z: this.z }, to: { x: this.x + ux * (reach + 0.5), z: this.z + uz * (reach + 0.5) }, h: gp }; this.vx = this.vz = 0; this.speed = 0; if (this.onMantle) this.onMantle(type, gp); return true; }
+    return true;
+  }
+  stepMantle(dt) {
+    const m = this.m; m.t += dt; const k = Math.min(1, m.t / m.dur), e = k * k * (3 - 2 * k); this.x = m.from.x + (m.to.x - m.from.x) * e; this.z = m.from.z + (m.to.z - m.from.z) * e;
+    this.y = m.from.y + m.h * Math.min(1, k * 1.6) + Math.sin(Math.min(1, k) * Math.PI) * 0.25; this.vy = 0; this.onGround = false; this.speed = 0;
+    if (k >= 1) { this.m = null; this.mCool = true; setTimeout(() => { this.mCool = false; }, MOTION.mantle.cooldown * 1000); this.onGround = true; }
   }
 }
 

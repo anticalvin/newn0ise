@@ -27,6 +27,9 @@ import { Water } from './water.js';
 import { Palms, Grass } from './nature.js';
 import { Boulders } from './simlite.js';
 import { Phys } from './phys.js';
+import { GlassField } from './glass.js';
+import { HitPhysics } from './hitphys.js';
+import { BuilderChars } from './builderchars.js';
 import { Sand } from './sand.js';
 import { SandWorld } from './sandworld.js';
 import { buildProps } from './props.js';
@@ -321,7 +324,7 @@ phys.a = app;
 // ---- the living-world layer: FX, camera rig, grab, combat, HUD. The player is an Actor, the same body every fighter has. ----
 const fx = new FX(scene, camera); app.fx = fx;
 app.weather = new Weather(app); app.streaming = new Streaming(app); app.lightpool = new LightPool(app); app.seats = new Seats(app); app.drivefx = new DriveFx(app); app.nightlook = new NightLook(app); app.intro = new Intro(app); app.save = new GameSave(app); app.events = app.events || new Events(); app.sequence = createSequenceService(app); app.capture = createCapture(app); app.phone = createPhone(app);
-app.rig = new CamRig(app); app.grab = new Grab(app); app.combat = new Combat(app); app.hud = new Hud(app, document.getElementById('ui')); app.gamemode = new GameMode(app);
+app.glass = new GlassField(app); app.hitphys = new HitPhysics(app); app.bchars = new BuilderChars(app); app.rig = new CamRig(app); app.grab = new Grab(app); app.combat = new Combat(app); app.hud = new Hud(app, document.getElementById('ui')); app.gamemode = new GameMode(app);
 player = app.combat.addPlayer(0, 0, 0); app.player = player; app.character = player.character; app.tune = TUNE; player.lock = null; app.lab = initLab(app, { arena: false });
 app.cam.target.set(player.pos.x, player.pos.y + 1.45, player.pos.z);
 
@@ -429,6 +432,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
   S.add('weapons', dt => { app.guns.step(dt); }, { when: k => k.explore });
   S.add('combat', dt => { app.combat.step(dt, water.level); });   // actors, fighter brains, hits
   S.add('rules', dt => { if (app.lv.rt) app.lv.rt.step(dt); });    // level runtime: pickups, cars, spawn
+  S.add('glass', dt => { app.glass.step(dt); app.hitphys.step(); app.bchars.step(dt); });   // shards and broken panes (glass.js)
   S.add('physics', dt => { if (phys.ready) phys.step(dt, water.level); else boulders.step(dt, player, water.level, shared.uTime.value); });
   S.add('aim', dt => { app.guns.faceAim(dt); }, { when: k => k.explore });
   S.add('worldInteract', dt => { if (app._iw && !(app.lv && app.lv.rt)) app._iw.tick(dt); });   // doors etc. animate in any entity world (Level Play ticks its own)

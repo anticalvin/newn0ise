@@ -1,0 +1,84 @@
+// Builder characters in Core. The Character page (src/human.js, MakeHuman mesh, 163-bone rig) is the one body system: the player is the character the user sent from the
+// Character page (localStorage "n0.core.character"), and every pedestrian, enemy and fighter gets one of a set of looks made by that same builder (sex, build, age, skin, hair,
+// clothes), picked by a stable hash of the actor so the same person keeps the same face.
+// Cost control: a skinned body is ~19 k vertices, so looks are baked once into templates (geometry and materials cloned, built a few at a time while the game runs), actors share
+// templates, and only the nearest `max` actors within `range` wear one (12 and 34 m on desktop, 6 and 24 m on phones). The rest keep the block figure and, further out, the city's
+// silhouette proxies. The block figure always animates underneath: the model's bones copy it (rigimport.js).
+import * as THREE from 'three';
+import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
+import { createHuman, DEFAULT } from '../human.js';
+import { prepareTemplate, instantiate } from './rigimport.js';
+import { stream } from './rng.js';
+const RND = stream('core/builderchars');
+
+const MALE = ['male_casualsuit01', 'male_casualsuit02', 'male_casualsuit03', 'male_casualsuit04', 'male_casualsuit05', 'male_casualsuit06', 'male_worksuit01'];
+const FEMALE = ['female_casualsuit01', 'female_casualsuit02', 'female_elegantsuit01', 'female_sportsuit01'];
+const HAIR = { male: ['short01', 'short02', 'short04', 'afro01'], female: ['bob01', 'bob02', 'long01', 'ponytail01', 'braid01', 'short03'] };
+const SKIN = ['young_caucasian', 'young_african', 'young_asian', 'middleage_caucasian', 'middleage_african'];
+const HAIRC = ['#2b1d14', '#3b2417', '#1a1410', '#6b4a2a', '#8a6a3c', '#4a4a4a', '#b3a58c'], CLOTH = ['#d9d2c6', '#2f3b4a', '#7d2f2a', '#3d5a45', '#5a4a6a', '#b89a5e', '#2b2b2f', '#8a8f94', '#c2410c', '#39556b'];
+const pick = (a, r) => a[Math.floor(r() * a.length) % a.length];
+
+/** The look of the n-th NPC template: deterministic, varied. */
+export function makeLook(n, seed = 11) {
+  let s = (n * 2654435761 + seed * 40503) >>> 0; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296), female = n % 2 === 1, sex = female ? 'female' : 'male';
+  const skin = pick(SKIN, r), race = skin.includes('african') ? { african: 1, asian: 0, caucasian: 0 } : skin.includes('asian') ? { african: 0, asian: 1, caucasian: 0 } : { african: 0, asian: 0, caucasian: 1 };
+  return {
+    ...structuredClone(DEFAULT), base: sex, gender: female ? 0 : 1, stature: Math.round((female ? 152 : 164) + r() * (female ? 24 : 26)), statureUser: true, age: 0.38 + r() * 0.4, muscle: 0.3 + r() * 0.5, weight: 0.3 + r() * 0.45, race,
+    skinTex: skin + '_' + sex, tone: 0.85 + r() * 0.15, hair: { style: pick(HAIR[sex], r), color: pick(HAIRC, r) }, brows: { style: 'eyebrow00' + (1 + Math.floor(r() * 9)), color: pick(HAIRC, r) },
+    suit: { style: pick(female ? FEMALE : MALE, r), color: pick(CLOTH, r) }, shoes: { style: 'shoes0' + (1 + Math.floor(r() * 6)), color: pick(CLOTH, r) }, top: { style: 'none', color: '#555555' }, bottom: { style: 'none', color: '#444444' },
+  };
+}
+
+const lowTier = () => typeof matchMedia === 'function' && (matchMedia('(pointer:coarse)').matches || innerWidth < 700);
+
+export class BuilderChars {
+  constructor(app, o = {}) {
+    this.a = app; this.templates = []; this.want = o.looks || (lowTier() ? 6 : 10); this.max = o.max || (lowTier() ? 6 : 12); this.range = o.range || (lowTier() ? 24 : 34);
+    this.h = null; this.busy = false; this.failed = null; this.t = 0; this.userT = null; this.stats = { built: 0, worn: 0, swapped: 0, buildMs: [] }; this.on = o.on !== false; this.started = false; this.actorsDone = new WeakSet();
+  }
+  /** Clone the human's current geometry and materials into a standalone object that survives the next look being applied to the same builder. */
+  bake(look, name) {
+    const h = this.h, root = skClone(h.root); root.name = 'builder:' + name;
+    root.traverse(m => { if (m.isMesh || m.isSkinnedMesh) { m.geometry = m.geometry.clone(); m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); m.frustumCulled = false; m.castShadow = true; } });
+    return root;
+  }
+  async makeTemplate(look, name) {
+    const h = this.h, t0 = performance.now(); h.load(look); await h.apply(); await h.outfit(); const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
+    h.pose('Relaxed'); h.root.updateMatrixWorld(true); const root = this.bake(look, name), T = await prepareTemplate({ root, gltf: null, warnings: [], name }, { height: (look.stature || 171) / 100, solve: false });
+    if (!T.rigged) throw new Error('builder skeleton did not map to the humanoid roles (' + (T.warnings[0] || T.how) + ')'); T.look = look; this.stats.buildMs.push(Math.round(performance.now() - t0)); return T;
+  }
+  async init() {
+    if (this.h || this.busy) return; this.busy = true;
+    try { this.h = await createHuman({ THREE, base: 'assets/human/', onTex: () => {} }); this.h.setTier && this.h.setTier('low'); } catch (e) { this.failed = String(e.message || e); this.busy = false; return; }
+    this.busy = false; await this.buildUser();
+  }
+  userLook() { try { const o = JSON.parse(localStorage.getItem('n0.core.character') || 'null'); if (o && !this.h.validateCharacter(o).length) return o.look; } catch (e) { /* none */ } return null; }
+  async buildUser() {
+    const look = this.userLook(); this.userSent = !!look; const l = look || makeLook(0, 3); try { this.userT = await this.makeTemplate(l, look ? 'you' : 'reference'); this.stats.built++; } catch (e) { this.failed = String(e.message || e); }
+    this.userT && this.attach(this.a.player, this.userT, true);
+  }
+  attach(actor, T, user = false) {
+    if (!actor || !actor.character || actor.modelAsset === 'builder') return false;
+    const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; const flash = [];
+    drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => x.clone()) : n.material.clone(); n.castShadow = true; for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
+    drv.flash = flash; actor.character.useModel(drv); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; return true;
+  }
+  detach(actor) { if (actor.modelAsset !== 'builder') return; const m = actor.character.model; actor.character.clearModel(); m && m.group && m.group.traverse(n => { if (n.isMesh) { for (const mt of [].concat(n.material)) mt.dispose(); } }); actor.modelAsset = null; this.stats.swapped++; }
+  templateFor(actor) { const k = [...String(actor.id || actor.name || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) >>> 0, ready = this.templates.filter(Boolean); return ready.length ? ready[k % ready.length] : null; }
+  /** Called from the fixed step. Builds looks in the background, then dresses the nearest actors. */
+  step(dt) {
+    if (!this.on) return; this.t += dt; const A = this.a, P = A.player; if (!P) return;
+    if (!this.started) { if (this.t > 1.5) { this.started = true; this.init(); } return; }
+    if (!this.h || this.busy) return;
+    if (this.templates.length < this.want && !this.building && this.t > 3) { this.building = true; const n = this.templates.length + 1; this.makeTemplate(makeLook(n), 'npc' + n).then(T => { this.templates.push(T); this.stats.built++; }).catch(e => { this.templates.push(null); this.failed = String(e.message || e); }).finally(() => { this.building = false; }); }
+    if (this.userT && P.modelAsset !== 'builder') this.attach(P, this.userT, true);
+    this.tick = (this.tick || 0) - dt; if (this.tick > 0) return; this.tick = 0.4;
+    const near = []; for (const ac of A.combat.actors) { if (ac.isPlayer || !ac.character) continue; if (ac.modelAsset && ac.modelAsset !== 'builder') continue; const d = Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z); if (d < this.range + 4) near.push([d, ac]); }
+    near.sort((a, b) => a[0] - b[0]); const keep = new Set(near.slice(0, this.max).filter(x => x[0] < (x[1].modelAsset === 'builder' ? this.range + 4 : this.range)).map(x => x[1]));
+    for (const ac of A.combat.actors) if (!ac.isPlayer && ac.modelAsset === 'builder' && !keep.has(ac)) this.detach(ac);
+    for (const ac of keep) if (ac.modelAsset !== 'builder' && ac.root.visible !== false) { const T = this.templateFor(ac); if (T) this.attach(ac, T); }
+  }
+  worn() { return this.a.combat.actors.filter(a => a.modelAsset === 'builder').length; }
+  state() { return { ready: this.templates.filter(Boolean).length, want: this.want, user: this.userSent ? 'sent' : this.userT ? 'reference' : null, worn: this.worn(), max: this.max, range: this.range, failed: this.failed, buildMs: this.stats.buildMs, swapped: this.stats.swapped }; }
+}
+void RND;

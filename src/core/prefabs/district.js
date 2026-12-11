@@ -30,14 +30,14 @@ function modelMeshes(app, list) {
 export function registerDistrict(E, { toWorld, bad }) {
   // shared plumbing: boxes -> runtime with colliders in world space, light list and an instance counter
   const rt = (r, ctx, boxes, extra = {}) => {
-    const c = compileBoxes(boxes, materialsFor(ctx.app)), o = new THREE.Group(); o.add(c.object); let veg = [];
+    const c = compileBoxes(boxes, materialsFor(ctx.app)), o = new THREE.Group(); o.add(c.object); let veg = []; if (ctx.app.glass && c.panes.length) ctx.app.glass.register(o, c.panes);
     for (const v of extra.veg || []) { const m = vegetationMesh(v.kind, v.list); o.add(m); veg.push(m); }
     for (const m of modelMeshes(ctx.app, extra.models || [])) o.add(m);
     const off = () => r.components.collider && r.components.collider.type === 'none', hulls = extra.hulls || [];
     // sloped stair slabs: convex hulls given in the entity's local frame, handed to Rapier in world space
     const hullsWorld = () => { o.updateMatrixWorld(true); return hulls.map(h => { const pts = []; const v = new THREE.Vector3(); for (let i = 0; i < h.length; i += 3) { v.set(h[i], h[i + 1], h[i + 2]).applyMatrix4(o.matrixWorld); pts.push(v.x, v.y, v.z); } return { type: 'hull', c: [0, 0, 0], h: [0, 0, 0], pts }; }); };
     return { object: o, physicalSize: extra.physicalSize, looseProps: extra.looseProps, colliders: () => off() ? [] : [...toWorld(o, c.solids), ...hullsWorld()], instanceCount: () => c.instances + veg.reduce((n, m) => n + m.count, 0), info: () => ({ boxes: c.instances, draws: c.draws + veg.length, solids: c.solids.length }),
-      lights: () => (extra.lamps || []).map(([x, y, z]) => { const v = new THREE.Vector3(x, y, z); o.updateMatrixWorld(true); return v.applyMatrix4(o.matrixWorld); }), dispose: () => { c.dispose(); veg.forEach(m => m.dispose()); } };
+      lights: () => (extra.lamps || []).map(([x, y, z]) => { const v = new THREE.Vector3(x, y, z); o.updateMatrixWorld(true); return v.applyMatrix4(o.matrixWorld); }), dispose: () => { if (ctx.app.glass) ctx.app.glass.unregister(o); c.dispose(); veg.forEach(m => m.dispose()); } };
   };
   const reg = (name, label, schema, make, cat = 'District', validate) => E.register(name, { label, category: cat, components: ['model', 'collider'], schema, ...(validate ? { validate } : {}), build: (r, ctx) => make(r, ctx, r.parameters) });
 

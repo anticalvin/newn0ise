@@ -132,6 +132,8 @@ const only=process.argv.slice(2).filter(a=>!a.startsWith('--'));
 const fs=await import('node:fs');let extra=[];
 try{const ex=await import('./core-smoke-extra.mjs');extra=ex.tests||[];}catch(e){}
 try{const wx=await import('./core-smoke-world.mjs');extra=extra.concat(wx.tests||[]);}catch(e){}
+try{const sm=await import('./core-smoke-summit.mjs');extra=extra.concat(sm.tests||[]);}catch(e){console.error('summit tests failed to load:',e.message);}
+try{const pk=await import('./core-smoke-peaks.mjs');extra=extra.concat(pk.tests||[]);}catch(e){console.error('peaks tests failed to load:',e.message);}
 try{const sd=await import('./core-smoke-sand.mjs');extra=extra.concat(sd.tests||[]);}catch(e){console.error('sand tests failed to load:',e.message);}
 try{const ct=await import('./core-smoke-city.mjs');extra=extra.concat(ct.tests||[]);}catch(e){console.error('city tests failed to load:',e.message);}
 try{const sf=await import('./core-smoke-surface.mjs');extra=extra.concat(sf.tests||[]);}catch(e){console.error('surface tests failed to load:',e.message);}
@@ -164,6 +166,7 @@ try{const ec=await import('./core-smoke-encounters.mjs');extra=extra.concat(ec.t
 try{const pp=await import('./core-smoke-people.mjs');extra=extra.concat(pp.tests||[]);}catch(e){console.error('people tests failed to load:',e.message);}
 try{const ws=await import('./core-smoke-worldsvc.mjs');extra=extra.concat(ws.tests||[]);}catch(e){console.error('worldsvc tests failed to load:',e.message);}
 try{const ac=await import('./core-smoke-access.mjs');extra=extra.concat(ac.tests||[]);}catch(e){console.error('access tests failed to load:',e.message);}
+try{const rl=await import('./core-smoke-realism.mjs');extra=extra.concat(rl.tests||[]);}catch(e){console.error('realism tests failed to load:',e.message);}
 extra=extra.concat((await import('./core-smoke-unified.mjs')).tests);
 for(const [n,u,b] of extra)T.push([n,u,b]);
 let fail=0;const base0={};

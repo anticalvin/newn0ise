@@ -17,14 +17,54 @@ export class HeightField {
   at(x, z) {
     const n = this.n, fx = Math.min(n - 1.0001, Math.max(0, x / this.step)), fz = Math.min(n - 1.0001, Math.max(0, z / this.step));
     const i = fx | 0, j = fz | 0, tx = fx - i, tz = fz - j, h = this.h;
-    return (h[j * n + i] * (1 - tx) + h[j * n + i + 1] * tx) * (1 - tz) + (h[(j + 1) * n + i] * (1 - tx) + h[(j + 1) * n + i + 1] * tx) * tz;
+    const b = (h[j * n + i] * (1 - tx) + h[j * n + i + 1] * tx) * (1 - tz) + (h[(j + 1) * n + i] * (1 - tx) + h[(j + 1) * n + i + 1] * tx) * tz;
+    if (this.det) { const e = Math.min(x, z, this.size - x, this.size - z); if (e <= 0) return b; const sl = Math.hypot(h[j * n + i + 1] - h[j * n + i], h[(j + 1) * n + i] - h[j * n + i]) / this.step; return b + this.det(this.ox + x, this.oz + z, b, sl) * (e >= 8 ? 1 : e / 8); }   // fades to zero at the tile edge so neighbouring tiles still agree exactly   // synthesised rock detail: see mountainDetail
+    return b;
   }
+  /* turn on detail synthesis for a tile that has high ground (set ox, oz = the tile origin in region metres). Returns whether it applies. */
+  enableDetail(ox, oz, det) { let mx = -1e9; for (let i = 0; i < this.h.length; i += 7) if (this.h[i] > mx) mx = this.h[i]; if (mx < 150) return false; this.ox = ox; this.oz = oz; this.det = det; this.detailed = true; return true; }
+  baseAt(x, z) { const d = this.det; this.det = null; const v = this.at(x, z); this.det = d; return v; }
 }
 
 const C = c => new THREE.Color(c);
 const DRYB = C(0xa3926a), LUSH = C(0x56703d), SEA = C(0x2c3a40), SAND = C(0xcdbb90), DRY = C(0x8f8d63), GREEN = C(0x6f8656), ROCK = C(0x8c8579), HIGH = C(0xa89c88), PARK = C(0x5f8148), WOOD = C(0x4a6a3c), CITY = C(0x77746c);
+/* ---- mountains: sandstone strata, fynbos, forest in the kloofs. Deterministic in region metres, so tiles and LODs agree. ---- */
+const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const vn = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz); const a = h2(xi, zi), b = h2(xi + 1, zi), c = h2(xi, zi + 1), d = h2(xi + 1, zi + 1); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; };
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/* Detail synthesis on top of the surveyed grid (about 10 m spacing): ridged rock relief and sandstone terraces, strongest on steep ground above 150 m.
+   Amplitude is a few metres against ~1000 m of relief, so the identifiable shape stays the surveyed one; the added part is labelled as synthesised in docs/SUMMIT.md.
+   `calm(x, z)` (optional) returns 0..1: how much to suppress detail, used to keep the hiking trail's tread smooth. */
+export function mountainDetail(calm = null) {
+  return (x, z, h, slope) => {
+    const gate = smooth(110, 380, h); if (gate <= 0) return 0;
+    const steep = smooth(0.14, 0.7, slope), amp = gate * (0.3 + 0.7 * steep);
+    const r1 = 1 - Math.abs(2 * vn(x / 41, z / 41 + 7) - 1), r2 = 1 - Math.abs(2 * vn(x / 17 + 3, z / 17) - 1);
+    let d = (r1 - 0.55) * 3.4 + (r2 - 0.55) * 1.5 + (vn(x / 6.3, z / 6.3) - 0.5) * 0.9 + (vn(x / 2.3 + 9, z / 2.3) - 0.5) * 0.35;
+    const t = h / 6.5, band = (t - Math.floor(t) - 0.5);   // sandstone beds: horizontal terraces that show on steep faces
+    d += band * 1.1 * smooth(0.45, 1.0, slope);
+    d *= amp; if (calm) d *= 1 - calm(x, z);
+    return d;
+  };
+}
+const SS_PALE = C(0xa8977c), SS_WARM = C(0x9a6e48), SS_DARK = C(0x4e483d), LICHEN = C(0x7a7d58), FYNBOS = C(0x6f7340), FYNBOS2 = C(0x8a8650), FOREST = C(0x3b5a34), SCRUB = C(0x55663a), PLATEAU = C(0xc2b295);
+const tmp2 = new THREE.Color();
+function mountainTint(out, h, slope, x, z) {
+  const k = smooth(110, 300, h); if (k <= 0) return;
+  const n1 = vn(x / 23, z / 23), n2 = vn(x / 7 + 5, z / 7), n3 = vn(x / 90, z / 90 + 3);
+  const strata = Math.sin(h / 6.5 * 6.283 + n1 * 2) * 0.5 + 0.5;
+  tmp2.copy(SS_PALE).lerp(SS_WARM, 0.25 + strata * 0.5 * smooth(0.3, 0.8, slope)).lerp(SS_DARK, n2 * 0.25 + smooth(0.8, 1.4, slope) * 0.3);   // bare sandstone
+  const veg = (1 - smooth(0.42, 0.78, slope)) * (0.45 + n3 * 0.55), plateau = smooth(900, 1000, h) * (1 - smooth(0.12, 0.3, slope));
+  const lowForest = (1 - smooth(450, 700, h)) * smooth(0.12, 0.35, slope) * (1 - smooth(0.55, 0.75, slope)) * smooth(0.5, 0.7, n3 + n1 * 0.3);
+  let v = veg * (1 - plateau * 0.65);
+  tmp2.lerp(n2 > 0.5 ? FYNBOS : FYNBOS2, clamp01(v * 0.78)).lerp(LICHEN, n1 * 0.12 * v);
+  if (lowForest > 0.01) tmp2.lerp(FOREST, clamp01(lowForest * 1.4));
+  if (plateau > 0) { tmp2.lerp(PLATEAU, plateau * 0.35); if (n2 > 0.62 && slope < 0.3) tmp2.lerp(SCRUB, 0.55 * plateau); }
+  out.lerp(tmp2, 0.92 * k);
+}
+const clamp01 = v => Math.max(0, Math.min(1, v));
 const tmp = new THREE.Color(), ROAD_GROUND = C(0x4d4e50);
-export function landColor(h, slope, kind, out = tmp) {
+export function landColor(h, slope, kind, out = tmp, wx = NaN, wz = NaN) {
   if (h < -0.5) return out.copy(SEA).lerp(SAND, Math.min(1, (h + 40) / 60) * 0.4);
   if (kind === 'water') return out.copy(SEA);
   if (h < 3.5) out.copy(SAND).lerp(DRY, Math.max(0, (h - 1.5) / 2));
@@ -34,6 +74,7 @@ export function landColor(h, slope, kind, out = tmp) {
   const alt = Math.min(1, Math.max(0, (h - 250) / 500));
   out.lerp(HIGH, alt * 0.7);
   if (slope > 0.5) out.lerp(ROCK, Math.min(1, (slope - 0.5) * 2.2));
+  if (wx === wx && h > 110 && kind !== 'residential' && kind !== 'commercial' && kind !== 'industrial' && kind !== 'park') mountainTint(out, h, slope, wx, wz);
   return out;
 }
 
@@ -52,15 +93,15 @@ export function landMask(tile) {
 }
 
 /* stride 1 = full grid, 2 and 4 = coarser. Skirts hang 40 m below the edge so tiles of different LOD never show a crack. */
-export function terrainGeometry(hf, mask, stride, paved = null) {
-  const g = hf.n - 1, m = g / stride | 0, pos = [], col = [], idx = [], step = hf.step;
+export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
+  const f = sub | 0 || 1, g = (hf.n - 1) * f, m = g / stride | 0, pos = [], col = [], idx = [], step = hf.step / f, hstep = hf.step;
   const grid = (m + 1) * (m + 1);
   for (let j = 0; j <= m; j++) for (let i = 0; i <= m; i++) {
     const x = i * stride * step, z = j * stride * step; let h = hf.at(x, z);
     if (stride > 1) { const q = stride * step / 2; h = Math.min(h, hf.at(x - q, z), hf.at(x + q, z), hf.at(x, z - q), hf.at(x, z + q)); }   // coarse ground sits low so roads and buildings are never buried
-    const dx = hf.at(x + step, z) - hf.at(Math.max(0, x - step), z), dz = hf.at(x, z + step) - hf.at(x, Math.max(0, z - step));
-    const slope = Math.hypot(dx, dz) / (2 * step);
-    landColor(h, slope, mask[j * stride * hf.n + i * stride], tmp);
+    const dx = hf.at(x + hstep, z) - hf.at(Math.max(0, x - hstep), z), dz = hf.at(x, z + hstep) - hf.at(x, Math.max(0, z - hstep));
+    const slope = Math.hypot(dx, dz) / (2 * hstep);
+    landColor(h, slope, mask[Math.round(j * stride / f) * hf.n + Math.round(i * stride / f)], tmp, hf.det ? hf.ox + x : NaN, hf.det ? hf.oz + z : NaN);
     if (paved) { const f = paved(x, z, stride * step * 0.5); if (f > 0) tmp.lerp(ROAD_GROUND, Math.min(0.9, f * 1.1)); }   // ground under and beside roads, pavements and buildings is never green: if it shows through, it shows grey
     pos.push(x, h, z); col.push(tmp.r, tmp.g, tmp.b);
   }
