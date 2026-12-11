@@ -102,8 +102,15 @@ export class Actor {
     const armored = this.armor && !knock && dmgBase < 14 * (from && from.power || 1);
     { const fy = Math.sin(this.yaw), fx = Math.cos(this.yaw); this.character.push(dir.x * fx - dir.z * fy, dir.x * fy + dir.z * fx, clamp(atk.kb * (knock ? 1.4 : armored ? 0.4 : 1), 0, 12) * 0.12, atk.limb === 'handL' || atk.limb === 'handR' ? 'head' : 'chest'); }
     if (this.state === 'attack' && !armored) this.cancelAttack();
-    if (knock) { this.startDown(dir, atk.kb * TUNE.kb * 1.15, this.hp <= 0); }
+    // the blow as physics: contact point, direction and impulse go to hitphys.js (flinch / stagger / articulated knockdown, bruise or blood mark)
+    const hp3 = A.hitphys, ho = hp3 && { from, dir: extra.dir3 || dir, impulse: extra.impulse ?? atk.kb * TUNE.kb * 0.35 * 70 * this.scale ** 3, point: extra.point, zone: extra.zone, limb: atk.limb, kind: extra.kind || (atk.snd === 'kick' || atk.snd === 'heavy' && /foot/.test(atk.limb || '') ? 'kick' : 'fist'), lethal: this.hp <= 0, armored };
+    if (knock) {
+      const r = hp3 ? hp3.hit(this, { ...ho, knock: true }) : null;
+      if (r === 'knock') { A.fx.play(this.hp <= 0 ? 'ko' : 'thud', 0.9); A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 5, 0.9, [0.78, 0.66, 0.5], 1.6); if (this.hp <= 0) { A.combat.onKO(this); A.slowmo(0.28, 0.45); } }
+      else this.startDown(dir, atk.kb * TUNE.kb * 1.15, this.hp <= 0);
+    }
     else if (!armored) {
+      hp3 && hp3.hit(this, { ...ho, soft: true });
       this.state = 'hit'; this.stateT = 0; this.stunT = atk.stun; const d = dir.x * f[0] + dir.z * f[1], l = dir.x * Math.cos(this.yaw) - dir.z * Math.sin(this.yaw);
       this.hitAnim = atk.dmg >= 11 ? 'hitHeavy' : d < -0.45 ? 'hitF' : d > 0.45 ? 'hitB' : l < 0 ? 'hitL' : 'hitR'; this.vel.x = dir.x * atk.kb * TUNE.kb; this.vel.z = dir.z * atk.kb * TUNE.kb;
       this.yaw += wrap(Math.atan2(-dir.x, -dir.z) - this.yaw) * 0.35;
@@ -173,6 +180,7 @@ export class Actor {
       let acc = this.onGround ? ((mag > 0.04 && canMove) ? TUNE.accel : TUNE.decel) * rev : TUNE.airAccel;
       if (st === 'hit' || st === 'down' || st === 'dead') acc = this.onGround ? 11 : 1.5;   // slide: knockback carries
       if (st === 'attack' && this.atkT < 0.12) acc = 0;
+      if (!this.onGround && this.vel.y < -8) acc *= 0.35;   // falling fast: little steering left
       const m = Math.min(al, acc * dt); if (al > 1e-5) { this.vel.x += ax / al * m; this.vel.z += az / al * m; }
     }
     // deep water / world edge limits
@@ -186,8 +194,9 @@ export class Actor {
     if (this.swimming) { this.onGround = false; this.vel.y += ((level - 1.05 - this.pos.y) * 5 - this.vel.y) * Math.min(1, dt * 6); }   // buoyant: settles chest-deep, bobbing on the swell
     else if (this.onGround && this.vel.y <= 0) this.vel.y = -2; else this.vel.y -= (this.vel.y > 0 ? (this.jumpHeld ? TUNE.gUp : TUNE.gCut) : TUNE.gDown) * dt; this.vel.y = Math.max(this.vel.y, -34);
     const vyBefore = this.vel.y; A.phys.moveActor(this, dt);
-    if (this.onGround && !this.wasGround && vyBefore < -this.cm.P.roll.hardFall * HANDLING.forObject('contact.default', this.id).values.landing && mag > 0.3 && free) this.cm.tryRoll({ x: dirx, z: dirz });   // a hard landing while moving rolls out of it
+    if (this.onGround && !this.wasGround && vyBefore < -this.cm.P.roll.hardFall * HANDLING.forObject('contact.default', this.id).values.landing && vyBefore > -30.5 && mag > 0.3 && free) this.cm.tryRoll({ x: dirx, z: dirz });   // a roll absorbs a hard landing, not a 10 m drop   // a hard landing while moving rolls out of it
     if (this.onGround && !this.wasGround && vyBefore < -3) { this.landT = clamp(-vyBefore / 14, 0.15, 1); if (vyBefore < -3.5) A.fx.play('land', Math.min(1, -vyBefore / 12) * (this.isPlayer ? 0.8 : 0.4), this.isPlayer ? null : this.pos); if (vyBefore < -6) { A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 5, 0.8); A.fx.play('thud', clamp(-vyBefore / 20, 0.2, 0.8)); if (this.isPlayer) A.rig.addTrauma(clamp(-vyBefore / 40, 0, 0.3)); } }
+    if (this.onGround && !this.wasGround && A.hitphys) A.hitphys.land(this, -vyBefore * (this.state === 'roll' ? 0.7 : 1));   // a long fall hurts, a longer one is a ragdoll (hitphys.js)
     this.landT *= Math.exp(-7 * dt);
     // ---- facing ----
     const spd = Math.hypot(this.vel.x, this.vel.z), lastYaw = this.yaw;

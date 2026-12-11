@@ -54,7 +54,7 @@ export function createBiomes(app) {
     };
     const roll = list => { let r = rnd(), k = list[0][0]; for (const [n, w] of list) { if ((r -= w) <= 0) { k = n; break; } } return k; };
     const stats = city.stats = { kinds: {}, enterable: {}, buildings: 0, closed: 0 }, firstEnt = {};
-    const door = (x, z, yaw, size) => { doors.push([x + (size[2] / 2) * Math.sin(yaw), z + (size[2] / 2) * Math.cos(yaw)]); const dz = size[2] / 2 - 0.15; ent('interact.door', x + dz * Math.sin(yaw), z + dz * Math.cos(yaw), yaw, { width: 1.4, height: 2.3 }); };
+    const door = (x, z, yaw, size) => { doors.push([x + (size[2] / 2) * Math.sin(yaw), z + (size[2] / 2) * Math.cos(yaw)]); const dz = size[2] / 2 - 0.15; ent('interact.door', x + dz * Math.sin(yaw), z + dz * Math.cos(yaw), yaw, { width: 1.4, height: 2.3, glass: ((Math.round(x * 3) ^ Math.round(z * 5)) & 1) === 0 }); };
     const lot = (x, z, yaw, w, d, zone, wantKind, hFix) => {
       const kind = wantKind || (must.length && rnd() < 0.6 ? must.shift() : roll(KW[zone])), K = KINDS[kind], core = zone === 'core', bs = Math.floor(rnd() * 99999);
       let h = K.commercial ? 6.6 + Math.floor(rnd() * (core ? 5 : 3)) * 3.3 : kind === 'home' ? 6.6 + Math.floor(rnd() * 2) * 3.3 : kind === 'warehouse' ? 5 + rnd() * 3 : kind === 'office' ? 14 + Math.floor(rnd() * (core ? 7 : 3)) * 3.3 : 9.9 + Math.floor(rnd() * (core ? 6 : 3)) * 3.3;
