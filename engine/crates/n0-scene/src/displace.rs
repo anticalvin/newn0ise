@@ -58,13 +58,19 @@ pub fn displace(
         return Err(DisplaceError::Shape("mesh buffers have mismatched lengths"));
     }
     if out_pos.len() != pos.len() || out_nor.len() != pos.len() {
-        return Err(DisplaceError::Shape("output buffers must match the vertex count"));
+        return Err(DisplaceError::Shape(
+            "output buffers must match the vertex count",
+        ));
     }
     if w < 2 || h < 2 || map.len() != w * h {
-        return Err(DisplaceError::Shape("height map needs at least 2x2 samples and w*h values"));
+        return Err(DisplaceError::Shape(
+            "height map needs at least 2x2 samples and w*h values",
+        ));
     }
     if n > MAX_VERTS || idx.len() / 3 > MAX_TRIS {
-        return Err(DisplaceError::TooBig("mesh is over the displacement limit (1M vertices, 2M triangles)"));
+        return Err(DisplaceError::TooBig(
+            "mesh is over the displacement limit (1M vertices, 2M triangles)",
+        ));
     }
     if map.len() > MAX_SAMPLES {
         return Err(DisplaceError::TooBig("height map is over 4M samples"));
@@ -128,9 +134,32 @@ mod tests {
     fn rejects_bad_input() {
         let (mut p, mut n) = ([0.0; 3], [0.0; 3]);
         assert_eq!(
-            displace(&[0.; 3], &[0.; 3], &[0.; 2], &[0, 0, 5], &[0.; 4], 2, 2, 1.0, &mut p, &mut n),
+            displace(
+                &[0.; 3],
+                &[0.; 3],
+                &[0.; 2],
+                &[0, 0, 5],
+                &[0.; 4],
+                2,
+                2,
+                1.0,
+                &mut p,
+                &mut n
+            ),
             Err(DisplaceError::BadIndex)
         );
-        assert!(displace(&[0.; 3], &[0.; 3], &[0.; 2], &[], &[0.; 3], 2, 2, 1.0, &mut p, &mut n).is_err());
+        assert!(displace(
+            &[0.; 3],
+            &[0.; 3],
+            &[0.; 2],
+            &[],
+            &[0.; 3],
+            2,
+            2,
+            1.0,
+            &mut p,
+            &mut n
+        )
+        .is_err());
     }
 }
