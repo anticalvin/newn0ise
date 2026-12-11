@@ -54,7 +54,7 @@ pub fn displace(
     out_nor: &mut [f32],
 ) -> Result<(), DisplaceError> {
     let n = pos.len() / 3;
-    if pos.len() % 3 != 0 || dir.len() != pos.len() || uv.len() != n * 2 || idx.len() % 3 != 0 {
+    if !pos.len().is_multiple_of(3) || dir.len() != pos.len() || uv.len() != n * 2 || !idx.len().is_multiple_of(3) {
         return Err(DisplaceError::Shape("mesh buffers have mismatched lengths"));
     }
     if out_pos.len() != pos.len() || out_nor.len() != pos.len() {
@@ -85,7 +85,7 @@ pub fn displace(
         }
     }
     out_nor.fill(0.0);
-    for t in idx.chunks_exact(3) {
+    for t in idx.as_chunks::<3>().0 {
         let (a, b, c) = (t[0] as usize * 3, t[1] as usize * 3, t[2] as usize * 3);
         let ux = out_pos[b] - out_pos[a];
         let uy = out_pos[b + 1] - out_pos[a + 1];
