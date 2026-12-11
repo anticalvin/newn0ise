@@ -145,6 +145,28 @@ export async function prepareTemplate(loaded, o = {}) {
   const flat = []; root.traverse(o => flat.push(o)); const idx = {}; for (const k of Object.keys(m.map)) idx[k] = flat.indexOf(m.map[k]);
   return { root, map: m.map, idx, how: m.how, rigged, facing, height, warnings, clip, gltf: loaded.gltf, name: loaded.name };
 }
+
+// Loose parts: eyes, teeth, hair cards or whole arms exported as plain meshes that hang off the scene root (or an unrelated node) instead of a bone. They are not skinned, so when the bones
+// move they stay behind and float outside the body. Each one is re-parented (world transform kept) to the humanoid bone it belongs to: eyes, lashes, teeth and hair to the head, anything else to
+// the nearest limb segment. Meshes that are skinned, already under a bone, or about as big as the whole figure (a rigid one-piece model) are left alone.
+const HEADISH = /eye|iris|pupil|cornea|sclera|lash|brow|teeth|tooth|tongue|gum|hair|bang|beard|mustache|moustache|hat|cap\b|helmet|glasses|ear/i;
+export function adoptLooseParts(scene, bones, figureH) {
+  scene.updateMatrixWorld(true); const segs = [], A = new V(), B = new V(), box = new THREE.Box3(), c = new V(), sz = new V();
+  const pos = (b, o) => b.getWorldPosition(o), kids = { 'upArm.L': 'lowArm.L', 'lowArm.L': 'hand.L', 'upArm.R': 'lowArm.R', 'lowArm.R': 'hand.R', 'upLeg.L': 'lowLeg.L', 'lowLeg.L': 'foot.L', 'upLeg.R': 'lowLeg.R', 'lowLeg.R': 'foot.R', hips: 'spine', spine: 'chest', chest: 'head' };
+  for (const [r, b] of Object.entries(bones)) { const k = bones[kids[r]]; pos(b, A); if (k) pos(k, B); else B.copy(A).add(new V(0, r === 'head' ? 0.12 : 0, 0)); segs.push({ r, b, a: A.clone(), z: B.clone() }); }
+  const bonesIn = o => { for (let p = o.parent; p; p = p.parent) if (p.isBone) return true; return false; };
+  const loose = []; scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !bonesIn(o)) loose.push(o); });
+  const res = [], hb = bones.head; let big = 0; const fy = Math.min(...['foot.L', 'foot.R'].filter(k => bones[k]).map(k => pos(bones[k], A).y)), hgt = hb && Number.isFinite(fy) ? pos(hb, B).y - fy : figureH;
+  for (const m of loose) {
+    box.setFromObject(m); if (box.isEmpty()) continue; box.getSize(sz); box.getCenter(c);
+    if (Math.max(sz.x, sz.y, sz.z) > 0.6 * hgt) { big++; continue; }
+    let target = null;
+    if (hb && HEADISH.test(m.name || '') ) target = hb;
+    else { let best = 1e9; for (const g of segs) { const ab = B.copy(g.z).sub(g.a), t = Math.max(0, Math.min(1, A.copy(c).sub(g.a).dot(ab) / (ab.lengthSq() || 1))), d = A.copy(c).sub(g.a).addScaledVector(ab, -t).length(); if (d < best) { best = d; target = g.b; } } }
+    if (target) { target.attach(m); res.push(m.name + ' -> ' + target.name); }
+  }
+  void big; return res;
+}
 // a driver for one Character. `ch` is the procedural Character the actor owns (its nodes are the animation source).
 export function instantiate(T, ch) {
   const scene = skClone(T.root), wrapper = new THREE.Group(), fit = new THREE.Group(); fit.add(scene); wrapper.add(fit); wrapper.name = 'importedCharacter'; wrapper.userData.imported = true;
@@ -158,6 +180,7 @@ export function instantiate(T, ch) {
   wrapper.scale.setScalar(1 / VIS); ch.root.add(wrapper); ch.root.updateMatrixWorld(true);
   const drv = { group: wrapper, rigged: T.rigged, how: T.how, scale: s, height: T.height, warnings: T.warnings, clip: T.clip, name: T.name, bones: {} };
   const flat = []; scene.traverse(o => flat.push(o));
+  if (T.rigged) drv.attached = adoptLooseParts(scene, Object.fromEntries(Object.entries(T.idx).map(([r, i]) => [r, flat[i]]).filter(([, b]) => b)), T.height / VIS);
   // materials that can flash
   drv.flash = []; scene.traverse(n => { if (n.isMesh) for (const mt of (Array.isArray(n.material) ? n.material : [n.material])) if (mt && mt.emissive && !drv.flash.some(f => f.m === mt)) drv.flash.push({ m: mt, e: mt.emissive.clone() }); });
   const rootInv = new M(), tmp = new V(), q1 = new Q(), q2 = new Q(), q3 = new Q();

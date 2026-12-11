@@ -155,3 +155,12 @@ t('world: green never shows on roads (rendered frame)', '/core.html?start=world'
 t('world: surface.inspect answers, and a building never hovers', '/core.html?start=world', `async()=>{const g=n0.geo;const t0=performance.now();while(performance.now()-t0<60000){if(g.ready&&[...g.tiles.values()].filter(x=>x.state==='ready').length>=4)break;await new Promise(r=>setTimeout(r,250));}
  let e=null;for(const l of g.graph.byTile.values()){e=l.find(q=>q.cls.car&&q.cls.w>=6&&q.len>20);if(e)break;}if(!e)return 'no road';const x=(e.a.x+e.b.x)/2,z=(e.a.z+e.b.z)/2;
  const r=n0.exec({cmd:'world.surface.inspect',x,z});if(!r.ok||r.surface!=='road'||r.vegetationAllowed)return 'inspect on a road said '+JSON.stringify(r);return true}`);
+
+t('world: hits push pedestrians back, head and knee shots can drop them, they get up unless dead', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,b=g.brawl,S=g.sim,w=g.walker,wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const pick=()=>{for(let i=0;i<40;i++){const a=[...S.actors.values()].find(q=>q.kind==='ped'&&q.tier==='near'&&!q.dead&&!(q.down>S.time)&&(q.hp??100)===100);if(a)return a;}return null};
+ let a=pick();if(!a){w.x+=0;await wait(1500);a=pick();}if(!a)return 'no near pedestrian';
+ const yaw=Math.atan2(a.x-w.x,a.z-w.z),x0=a.x,z0=a.z;b.punched(a,0,yaw);const st=S.time;for(let i=0;i<40&&S.time<st+0.5;i++)await wait(250);const d=Math.hypot(a.x-x0,a.z-z0);if(d<0.3)return 'a jab moved them only '+d.toFixed(2)+' m '+JSON.stringify({vx:a.vx,ox:a.ox,hp:a.hp,tier:a.tier,t:S.time,f:g.a.frame});if(!(a.hp<100))return 'a jab did no damage';
+ for(let i=0;i<6&&!(a.down>S.time);i++){b.shotPed(a,1.7,yaw);if(a.dead)break;}if(!(a.down>S.time)&&!a.dead)return 'repeated head shots never dropped them';
+ const fresh=pick();if(!fresh)return 'no second pedestrian';b.hurt(fresh,{dmg:20,push:6,fell:1,crit:true,yaw});if(!(fresh.down>S.time)||fresh.dead)return 'a certain knock-down did not drop a healthy person';
+ const left=fresh.down-S.time;if(left>9||left<2)return 'down time '+left.toFixed(1);fresh.down=S.time+0.3;for(let i=0;i<60&&S.time<fresh.down+0.1;i++)await wait(250);if(fresh.down>S.time||fresh.dead)return 'they did not get back up';
+ const dead=pick();if(!dead)return 'no third pedestrian';b.hurt(dead,{dmg:200,push:3,fell:1,crit:true,yaw});await wait(600);if(!dead.dead||!(dead.down>S.time+1000))return 'lethal damage did not keep them down';return true}`);

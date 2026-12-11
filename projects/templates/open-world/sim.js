@@ -31,7 +31,7 @@ export class Sim {
     // people are small articulated figures: head, hair, torso, two arms and two legs, each its own instanced mesh so limbs can swing. Skin, hair, shirt and trousers vary per person.
     const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), std = () => new THREE.MeshStandardMaterial({ roughness: 0.78 });
     const P = this.parts = {
-      head: mk(new THREE.SphereGeometry(0.118, 10, 8).translate(0, 1.64, 0), std()), hair: mk(new THREE.SphereGeometry(0.128, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 1.67, -0.005), std()),
+      head: mk(new THREE.SphereGeometry(0.118, 10, 8).translate(0, 1.6, 0), std()), hair: mk(new THREE.SphereGeometry(0.128, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 1.63, -0.005), std()),
       torso: mk(box(0.42, 0.6, 0.23, 0, 1.17, 0), std()), armL: mk(box(0.1, 0.58, 0.11, 0, -0.29, 0), std()), armR: mk(box(0.1, 0.58, 0.11, 0, -0.29, 0), std()),
       legL: mk(box(0.175, 0.86, 0.2, 0, -0.43, 0), std()), legR: mk(box(0.175, 0.86, 0.2, 0, -0.43, 0), std())
     };
@@ -60,7 +60,7 @@ export class Sim {
   /* advance along the graph by dt seconds; false if the actor's edge is not loaded (it stays frozen) */
   advance(a, dt) {
     let e = this.edgeOf(a); if (!e) return false;
-    const cls = e.cls, v = (a.kind === 'car' ? Math.min(cls.speed, 14) * a.speed : a.speed) * (a.slow ? 0.0 : 1);
+    const cls = e.cls, T = this.time, react = (a.down > T || a.stopT > T) ? 0 : a.panic > T ? (a.kind === 'car' ? 1.6 : 2.7) : 1, v = (a.kind === 'car' ? Math.min(cls.speed * react, 24) * a.speed : a.speed * react) * (a.slow ? 0.0 : 1);   // knocked down or a car stopped by a shot: still; panic: run or speed off
     let dist = v * dt;
     for (let guard = 0; dist > 0 && guard < 8; guard++) {
       const L = e.len, fwd = a.ak === e.a.k ? 1 : -1;            // t grows from ak toward bk
@@ -82,8 +82,15 @@ export class Sim {
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
     const side = a.kind === 'car' ? (e.cls.w / 4) : (e.cls.car ? e.cls.w / 2 + 0.9 : 0.3);   // drive on the left, as in South Africa; walk on the pavement
     const lx = hz, lz = -hx;                                                                  // left of the heading (x east, z south)
-    a.x = A.x + dx * a.t + lx * side * (a.kind === 'car' ? 1 : -1); a.z = A.z + dz * a.t + lz * side * (a.kind === 'car' ? 1 : -1);
+    a.x = A.x + dx * a.t + lx * side * (a.kind === 'car' ? 1 : -1) + (a.ox || 0); a.z = A.z + dz * a.t + lz * side * (a.kind === 'car' ? 1 : -1) + (a.oz || 0);   // ox / oz: knock-back from brawl.js
     a.yaw = Math.atan2(hx, hz); return true;
+  }
+  /* knock-back: velocity slides the person off their path, drag stops it, and once they are up the offset eases back so they rejoin the pavement */
+  shove(a, dt) {
+    const k = Math.exp(-6 * dt); a.ox = (a.ox || 0) + (a.vx || 0) * dt; a.oz = (a.oz || 0) + (a.vz || 0) * dt; a.vx = (a.vx || 0) * k; a.vz = (a.vz || 0) * k;
+    if (Math.abs(a.vx) < 0.05 && Math.abs(a.vz) < 0.05) a.vx = a.vz = 0;
+    if (!(a.down > this.time) && !a.vx && !a.vz) { const r = Math.exp(-0.9 * dt); a.ox *= r; a.oz *= r; if (Math.abs(a.ox) < 0.01) a.ox = 0; if (Math.abs(a.oz) < 0.01) a.oz = 0; }
+    const m = Math.hypot(a.ox, a.oz); if (m > 7) { a.ox *= 7 / m; a.oz *= 7 / m; }
   }
   update(dt, fx, fz) {
     this.time += dt; const S = this.stats; S.near = S.medium = S.far = S.cars = S.peds = 0;
@@ -96,6 +103,7 @@ export class Sim {
       if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, 2); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
       a.tier = tier;
       if (tier === 'near') { a.slow = false; if (a.kind === 'car') { const k = Math.floor(a.x / 14) + ',' + Math.floor(a.z / 14); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
+        if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.acc = 0; S.near++; }
       else { a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
       if (a.kind === 'car') S.cars++; else S.peds++;
@@ -123,6 +131,7 @@ export class Sim {
   person(i, x, y, z, a, M, q, p, s, up, c) {
     const P = this.parts, ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = Math.sin(ph) * 0.62, bob = Math.abs(Math.cos(ph)) * 0.025, h = (n) => hash(a.id + n);
     const base = new THREE.Matrix4().compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.set(1, 1, 1)), tmp = new THREE.Matrix4(), rot = new THREE.Matrix4();
+    if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up
     const limb = (m, ox, oy, ang) => { tmp.makeTranslation(ox, oy, 0); rot.makeRotationX(ang); m.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
     for (const k of ['head', 'hair', 'torso']) P[k].setMatrixAt(i, base);
     limb(P.legL, -0.1, 0.86, sw); limb(P.legR, 0.1, 0.86, -sw); limb(P.armL, -0.27, 1.46, -sw * 0.9); limb(P.armR, 0.27, 1.46, sw * 0.9);
