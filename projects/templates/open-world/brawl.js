@@ -100,25 +100,28 @@ export class Brawl {
       if (hit) { this.stats.hits++; if (hit.kind === 'ped') (hurt.get(hit) || hurt.set(hit, []).get(hit)).push([hp[1] - W.heightAt(hit.x, hit.z), Math.atan2(d.x, d.z)]); else { hit.stopT = W.sim.time + 2.5; hit.panic = W.sim.time + 14; } }
     }
     for (const [a, list] of hurt) for (const [h, yaw] of list) this.shotPed(a, h, yaw, D.dmg);
-    this.flash.position.copy(mz); this.flash.intensity = 6; this.panic(p.x, p.z, 45);
+    this.flash.position.copy(mz); this.flash.intensity = 6; this.panic(p.x, p.z, 45); this.report('shot', p.x, p.z, 0.8, 60, 10);
     W.a.camera.userData.shake = (W.a.camera.userData.shake || 0) + 0.15 + (D.pellets > 1 ? 0.15 : 0);
   }
   /* Hit points, knock-back and knock-downs for pedestrians. Everyone starts with 100. Every hit shoves the person back along the line of the blow (a.vx / a.vz, applied and decayed in sim.js);
      a critical spot (head, or the legs below the knee) usually drops them, a body hit rarely does, and a person who is already hurt drops more easily. A person with life left gets up after a few
      seconds (sim.js eases the get-up over the last 0.6 s); at 0 they stay down. */
+  /* crimes the player commits are world events: people react to them, and the police (police.js) count them */
+  report(kind, x, z, strength = 0.6, radius = 40, ttl = 15) { this.w.sim.events.emit(kind, x, z, { strength, radius, ttl, by: 'player' }); }
   /* a person in the rigged crowd (rig.js): the same blow becomes a real impulse on a real body, through Core's hit physics */
   rigHit(a, o) {
-    const ac = a.rig, W = this.w, T = W.sim.time; if (!ac || a.dead) return; const nx = Math.sin(o.yaw), nz = Math.cos(o.yaw);
-    ac.hp -= o.dmg; const dead = ac.hp <= 0; if (dead) { ac.hp = 0; a.dead = true; this.stats.kills = (this.stats.kills || 0) + 1; }
+    const ac = a.rig, W = this.w, T = W.sim.time; if (!ac || a.dead) return; this.report(o.kind === 'prop' ? 'hazard' : 'fight', a.x, a.z, 0.6, 35, 12); const nx = Math.sin(o.yaw), nz = Math.cos(o.yaw);
+    ac.hp -= o.dmg; const dead = ac.hp <= 0; if (dead) { ac.hp = 0; a.dead = true; this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); }
     a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6); a.hitAt = T; this.stats.knockdowns += o.fell >= 1 || dead ? 1 : 0;
     W.a.hitphys.hit(ac, { from: { x: ac.pos.x - nx * 2, z: ac.pos.z - nz * 2 }, dir: { x: nx, z: nz }, impulse: o.push * 45 + o.dmg * 6, kind: o.kind || 'fist', knock: dead || Math.random() < o.fell, lethal: dead });
   }
   hurt(a, o) {
     if (a.rig) { this.rigHit(a, { ...o, kind: o.bullet ? 'bullet' : 'fist' }); return; }
+    this.report('fight', a.x, a.z, 0.6, 35, 12);
     const S = this.w.sim, T = S.time; if (a.dead) return; a.hp = (a.hp ?? 100) - o.dmg;
     const nx = Math.sin(o.yaw), nz = Math.cos(o.yaw); a.vx = (a.vx || 0) + nx * o.push; a.vz = (a.vz || 0) + nz * o.push; a.hitAt = T;
     a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6);
-    if (a.hp <= 0) { a.hp = 0; a.dead = true; this.fall(a, o.yaw, 1e9); this.stats.kills = (this.stats.kills || 0) + 1; if (o.crit) this.w.say('Down for good', 1500); return; }
+    if (a.hp <= 0) { a.hp = 0; a.dead = true; this.fall(a, o.yaw, 1e9); this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); if (o.crit) this.w.say('Down for good', 1500); return; }
     const weak = a.hp < 30 ? 0.35 : 0;                                    // badly hurt people go down easier
     if (a.down > T) { a.down = Math.max(a.down, T + 2.5 + Math.random() * 2); return; }   // already on the ground: the blow keeps them there a little longer
     if (Math.random() < Math.min(1, o.fell + weak)) { this.fall(a, o.yaw, 3.5 + Math.random() * 3 + (o.crit ? 1.5 : 0)); if (o.crit) this.w.say('Critical hit', 1000); }

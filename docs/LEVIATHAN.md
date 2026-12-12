@@ -120,3 +120,12 @@ What changed, from play-testing feedback:
 | Ground for ragdolls on slopes | limited | the physics floor is flat at your height; on steep ground (Table Mountain) bodies can hover or sink |
 | Population of the rigged crowd | limited | capped at 10 near you; Salt River at dusk had 7 sim pedestrians within 160 m, so the street is thin; sim density is the next lever |
 | Fall damage, bullets on the rigged crowd, car vs rigged crowd at speed | unverified in the browser | code path exists (`brawl.rigHit`), covered by node tests with a spy |
+
+## Slice 9: police at the real stations (`leviathan/world-actors`)
+Stations come from the OpenStreetMap SAPS buildings in the shipped tiles (`data/world/za/police.json`, built by `tools/build-police.mjs`): Woodstock (280 m from the spawn), Mowbray, Maitland, Rondebosch, Claremont, Sea Point, Table Bay Harbour. Crimes you commit (hit people with a car or fists, shoot, kill) are world events that raise heat, shown as stars. At 1+ stars patrol cars leave the nearest station, drive the real road graph to you (flashing lights), and two rigged officers per car get out and fight you. Heat cools slowly while they are coming and quickly once they reached you and you got away.
+| Capability | Status | Evidence |
+|---|---|---|
+| Real station data, heat, stars, dispatch choice, waypoint following | working and tested | node tests (5), data file contains the stations |
+| Patrol car leaves Woodstock, drives 460 m of road to the player, officers spawn | working (seen, with the sim stepped by hand because the browser pane was hidden) | live: unit arrived at 15 m, 2 officers created |
+| Officers arresting you, roadblocks, helicopters, sirens, stations you can enter, car chases with the police ramming | planned, not built | officers just fight; there is no arrest or fine |
+| Police cars are simple boxes with flashing bars, not a model | limited | |
