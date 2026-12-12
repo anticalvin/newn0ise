@@ -26,6 +26,7 @@ const ASSETS = { tree: [0x4d6b3a, 3.2], lamp: [0x3a3a3c, 4.6], bench: [0x8a6a4a,
 export const COMMANDS = {
   'world.open': '{lat?, lon?, region?:"capetown", resume?:true} → enter the streamed South Africa world. Asynchronous: poll world.region.describe until ready is true.',
   'world.close': '{} → leave the world and return to the island.',
+  'world.vehicle.class': '{id:"sedan"|"sports"|"taxi"|"bakkie"|"van"|"truck"} → change what your vehicle is (body, mass, driven axle, handling profile). V cycles.',
   'world.goto': '{lat, lon} or {x, z} (region metres) or {place:"Johannesburg"} → move the player anywhere in South Africa. Detailed regions stream real streets and buildings; elsewhere the ground is generated from national relief with the OSM trunk roads.',
   'world.region.describe': '{} → region, coverage, loaded tiles, counts, data sources and attribution.',
   'world.region.load': '{tiles?:[[tx,tz]...], radius?:100..3000} → prefetch tile data (no meshes). Max 40 tiles.',
@@ -152,6 +153,11 @@ export class GeoWorld {
     if (this.far) { this.group.remove(this.far); this.far.geometry.dispose(); this.far.material.dispose(); this.far = null; }
     this.driving = false; this.car.root.visible = false;
   }
+  /* V cycles what your vehicle is (sedan, sports, minibus taxi, bakkie, van, truck): same Car, different class, so handling and weight are the real differences you feel. */
+  cycleClass(id) {
+    const order = ['sedan', 'sports', 'taxi', 'bakkie', 'van', 'truck'], next = id || order[(order.indexOf(this.car.clsId) + 1) % order.length];
+    if (!this.car.setClass(next)) return false; this.say(this.car.cls.name + ' · ' + this.car.cls.drive.toUpperCase() + ' · ' + Math.round(this.car.cls.mass) + ' kg', 3500); return true;
+  }
   close() { if (!this.active) return { ok: true, msg: 'Not in the world' }; this.leave(); this.a.ui.toast('Back on the island'); this.a.ui.brand(); return { ok: true, msg: 'Left the world' }; }
 
   /* choose the region for a coordinate (or none: coarse relief), build its frame, place the player and wait for the ground under them */
@@ -182,8 +188,11 @@ export class GeoWorld {
       this.stream(true); const t0 = performance.now();
       while (performance.now() - t0 < 25000) { const t = this.tileAt(p.x, p.z); if (t && t.hf && !t.jobs) break; await new Promise(r => setTimeout(r, 50)); this.runJobs(30); this.stream(false); if (!this.tileAt(p.x, p.z) && performance.now() - t0 > 8000) break; }
       // stand on the nearest street, with the car parked beside
-      const r = this.graph.nearest(p.x, p.z, 400, true);
-      if (r) { const e = r.edge, dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, half = e.cls.w / 2;
+      const sp = this.profile ? this.streetSpawn(p) : null, r = sp || this.graph.nearest(p.x, p.z, 400, true);
+      if (sp) { const e = sp.edge, half = e.cls.w / 2, hx = sp.hx, hz = sp.hz, lx = hz, lz = -hx;   // face the junction, car on the left lane (South Africa drives on the left), you on the pavement
+        this.car.x = sp.x + lx * half * 0.5; this.car.z = sp.z + lz * half * 0.5; this.car.yaw = Math.atan2(hx, hz); this.car.setHue(0.58);
+        this.walker.x = sp.x + lx * (half + 2.5); this.walker.z = sp.z + lz * (half + 2.5); this.walker.yaw = this.car.yaw; }
+      else if (r) { const e = r.edge, dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, half = e.cls.w / 2;
         this.car.x = r.x + nx * half * 0.5; this.car.z = r.z + nz * half * 0.5; this.car.yaw = Math.atan2(dx, dz); this.car.setHue(0.58);
         this.walker.x = r.x - nx * (half + 3); this.walker.z = r.z - nz * (half + 3); this.walker.yaw = this.car.yaw; }
       else { this.car.x = p.x + 4; this.car.z = p.z + 4; }
@@ -196,6 +205,16 @@ export class GeoWorld {
       this.car.setHue(0.58); this.car.root.visible = true; this.car.y = this.groundAt(this.car.x, this.car.z);
     }
     this.rebase(Math.round(this.walker.x / 1000) * 1000, Math.round(this.walker.z / 1000) * 1000);
+  }
+  /* LEVIATHAN: start in a street, 28 m short of the nearest signalised junction, facing it, so lights, queues and cross traffic are the first thing you see. */
+  streetSpawn(p) {
+    let best = null; const S = this.sim.signals;
+    for (const n of this.graph.nodes.values()) { if (n.edges.size < 3 || Math.abs(n.x - p.x) > 700 || Math.abs(n.z - p.z) > 700) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if ((!best || d < best.d) && S.info(n).on) best = { n, d }; }
+    if (!best) return null;
+    const rank = c => ({ primary: 3, secondary: 2, tertiary: 1 }[c] || 0), n = best.n;
+    const e = [...n.edges].filter(e => e.cls.car && e.len > 12).sort((a, b) => rank(b.c) - rank(a.c) || b.len - a.len)[0]; if (!e) return null;   // OSM segments are short: use the longest of the biggest road
+    const o = e.a === n ? e.b : e.a, L = Math.hypot(o.x - n.x, o.z - n.z), ux = (o.x - n.x) / L, uz = (o.z - n.z) / L;
+    const d = Math.min(28, L * 0.85); return { edge: e, x: n.x + ux * d, z: n.z + uz * d, hx: -ux, hz: -uz };
   }
   unloadAll() { for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
 
@@ -474,6 +493,7 @@ export class GeoWorld {
       if (this.prompting) { if (k === 'e' || k === 'enter') { e.preventDefault(); e.stopImmediatePropagation(); this.answerPrompt(true); } else if (k === 'escape' || k === 'n') { e.preventDefault(); e.stopImmediatePropagation(); this.answerPrompt(false); } return; }
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (k === 'g' && this.mode === 'edit') { e.preventDefault(); this.god ? this.exitGod() : this.enterGod(); }
+      else if (k === 'v' && this.mode === 'play' && !this.prompting) { e.preventDefault(); this.cycleClass(); }
       else if (k === 'enter' && this.god) { e.preventDefault(); this.dropFromGod(); }
     }, true);
     this.paintHud();
@@ -587,6 +607,7 @@ export class GeoWorld {
   exec(c, core) {
     const bad = (code, msg, path) => ({ ok: false, code, msg, path });
     const num = (v, lo, hi, d) => Number.isFinite(+v) ? clamp(+v, lo, hi) : d;
+    if (c.cmd === 'world.vehicle.class') { if (!this.active) return bad('world.inactive', 'Open the world first.'); return this.cycleClass(c.id) ? { ok: true, msg: this.car.cls.name, data: { id: this.car.clsId, mass: this.car.cls.mass, drive: this.car.cls.drive, profile: this.car.cls.profile } } : bad('world.vehicle.class', 'Unknown class. Use sedan, sports, taxi, bakkie, van or truck.'); }
     if (c.cmd === 'world.open') { if (this.loading) return bad('world.busy', 'The world is still loading.'); this.open({ lat: c.lat, lon: c.lon, region: c.region, resume: !!c.resume }).then(() => this.a.ui.brand()); return { ok: true, msg: 'Opening the world. Poll world.region.describe until "ready" is true.', pending: true }; }
     if (c.cmd === 'world.performance.report') return { ok: true, ...this.perf() };
     if (!this.active) return bad('world.closed', 'The world is not open. Run {"cmd":"world.open"} first.');

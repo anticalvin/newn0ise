@@ -13,6 +13,13 @@ export const PROFILES = {
   'drive.default': { 1: { braking: 1, accel: 1, grip: 1, steering: 1, topSpeed: 1, landing: 1, contactSpeed: 1 } },
   'contact.default': { 1: { braking: 1, accel: 1, grip: 1, steering: 1, topSpeed: 1, landing: 1, contactSpeed: 1 } },
   'drive.arcade': { 1: { braking: 1.3, accel: 1.15, grip: 1.25, steering: 1.1, topSpeed: 1 } },
+  // vehicle classes (LEVIATHAN): multipliers on the same baselines, so sports, sedan, taxi, bakkie, van and truck differ in a way you can feel (see src/core/vehclasses.js)
+  'drive.sports': { 1: { braking: 1.25, accel: 1.4, grip: 1.25, steering: 1.1, topSpeed: 1.3 } },
+  'drive.sedan': { 1: { braking: 1, accel: 1, grip: 1, steering: 1, topSpeed: 1 } },
+  'drive.taxi': { 1: { braking: 0.8, accel: 0.62, grip: 0.82, steering: 0.78, topSpeed: 0.88 } },
+  'drive.bakkie': { 1: { braking: 0.92, accel: 0.85, grip: 0.9, steering: 0.9, topSpeed: 0.92 } },
+  'drive.van': { 1: { braking: 0.82, accel: 0.7, grip: 0.86, steering: 0.8, topSpeed: 0.85 } },
+  'drive.truck': { 1: { braking: 0.65, accel: 0.42, grip: 0.8, steering: 0.62, topSpeed: 0.72 } },
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 export const latest = id => { const v = Object.keys(PROFILES[id] || {}).map(Number); return v.length ? Math.max(...v) : 0; };

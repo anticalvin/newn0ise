@@ -39,3 +39,32 @@ Shared code, so South Africa and every streamed world get it: `src/core/city/sig
 | Frame time with the new code | unverified | pane reports 25-60 FPS under host load; no valid benchmark |
 
 Known pre-existing failure, reproduced on a clean `origin/main`: smoke `peaks:` "Robben Island and the Cape Town flats...: hike not active in Cape Town".
+
+## Slice 4: vehicle classes, tyre slip, South African traffic mix, street spawn (`leviathan/vehicles-spawn`)
+Coordination: core-ascension had no vehicle PR open when this was written (only #166 gunplay), so nothing here duplicates theirs. The handling numbers stay in the shared `src/core/handling.js` (six new versioned profiles), and `src/core/vehclasses.js` names the bodies. If Ascension's vehicles 2.0 lands first, the class table is the merge point.
+- **Classes** (`V` cycles, or `world.vehicle.class`): sedan, sports, Quantum-style minibus taxi, bakkie, van, heavy truck. A class is body + wheelbase + mass + driven axle + handling profile. A project-level handling change (`mechanics.set`) still reaches every class: class multipliers are applied on top of `drive.default`.
+- **Physics** (streamed-world `Car`): velocity now has a lateral component. Steering gives a yaw rate from the wheelbase; the front tyres cap it (understeer at the limit), the rear tyres pull sideways velocity back within a grip budget reduced by throttle on the driven axle (rwd power oversteer, fwd front-grip loss) and by the handbrake (drift). Off-road grip is lower. Pitch squats under power and dives under braking.
+- **Traffic mix**: a pure function of the actor id (no save change): 50% sedan, 20% minibus taxi (white), 14% bakkie, 8% van, 3% sports, 5% truck, drawn at class-specific scale, pace and acceleration. A design mix, not a census.
+- **Street spawn**: LEVIATHAN starts 28 m short of the nearest signalised junction, facing it, car in the left lane, you on the pavement.
+
+Measured on the live page by driving each class through the same scripted inputs on a flat road (browser pane, Apple M2):
+| Class | 0 to 60 km/h | stop from ~86 km/h | handbrake slip (0.13-0.48) |
+|---|---|---|---|
+| sports | 2.1 s | 17.6 m | 0.48 |
+| sedan | 3.3 s | 22.0 m | 0.46 |
+| bakkie | 4.1 s | 23.9 m | 0.35 |
+| van | 5.4 s | 26.8 m | 0.27 |
+| taxi | 5.9 s | 27.5 m | 0.26 |
+| truck | 10.9 s | 24.7 m (from 74 km/h) | 0.13 |
+Stops are short because braking decel is the pre-existing arcade value (about 1.3 g); I did not change it. `slip` is lateral speed over forward speed.
+
+| Capability | Status | Evidence |
+|---|---|---|
+| Six classes that accelerate, brake and slide differently | working and tested | table above; `mechanics:` and `worldsvc:` smoke pass |
+| Tyre slip, understeer, handbrake drift | working, feel unverified | numbers differ by class; no human drive-test of how it feels |
+| Weight transfer | limited | pitch only; no roll, no per-wheel load |
+| Taxi, van, truck bodies | limited | the 'utility' body scaled, not real Quantum/truck models; a licensed model is a planned upgrade |
+| SA traffic mix | working (seen) | 96 taxis, 61 bakkies, 33 vans, 19 trucks, 6 sports, 205 sedans among 420 traffic actors in the loaded area |
+| Street spawn at a junction | working (seen) | screenshot: on a street, buildings and a white taxi beside the player. The road chosen was a service road, not Main Rd |
+| Surface-dependent grip (wet roads), drive-train sounds, skid marks, entry/exit animation, camera collision, first-person driving view | planned | |
+| Vehicles hit pedestrians and street furniture through the shared physics | limited | pedestrians and cars yes (slice 3); street furniture no |
