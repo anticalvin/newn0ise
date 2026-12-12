@@ -38,6 +38,8 @@ export class CityAudio {
     const L = c.listener, f = this._f || (this._f = new cam.position.constructor()), u = this._u || (this._u = new cam.position.constructor()); f.set(0, 0, -1).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
     if (L.positionX) { L.positionX.value = cam.position.x; L.positionY.value = cam.position.y; L.positionZ.value = cam.position.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
     else { L.setPosition(cam.position.x, cam.position.y, cam.position.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
+    // inside the streamed shop's footprint: muffle the street (the same frame the store collision uses)
+    { const F = geo.storeFrame; let inside = 0; if (geo.storeActive && F && !geo.driving) { const dx = geo.walker.x - F.cx, dz = geo.walker.z - F.cz, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw), lx = dx * cy - dz * sy, lz = dx * sy + dz * cy; inside = Math.abs(lx) < F.w / 2 && Math.abs(lz) < F.d / 2 ? 1 : 0; } this.indoorTarget = inside; }
     // indoor filter
     this.indoor += (this.indoorTarget - this.indoor) * (1 - Math.exp(-dt * 6)); const inf = indoorFilter(this.indoor); this.lp.frequency.setTargetAtTime(inf.cutoff, t, 0.05); this.out.gain.setTargetAtTime(inf.gain, t, 0.05); this.stats.indoor = +this.indoor.toFixed(2);
     // voices on the nearest cars

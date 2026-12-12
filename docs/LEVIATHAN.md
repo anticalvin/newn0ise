@@ -86,3 +86,11 @@ Stops are short because braking decel is the pre-existing arcade value (about 1.
 | Tyre squeal level | unverified | gain mapping reviewed, not observed (the slip value is rewritten by the car each frame) |
 | How it sounds | unverified | nobody listened; all verification is of parameters and graph state |
 | Licensed recordings, pedestrian chatter, footsteps, clothing, rain-on-surface, interior ambience | planned | synthesis only; chatter needs licensed recordings |
+
+## Slice 6: interior acoustics on the existing shop (`leviathan/interior-audio`)
+CORE already streams one real shop interior (the nearest OSM convenience/supermarket/bakery within about 9 tiles, `pickStore` and `activateStore`): shelves, a door, collision, state that saves. LEVIATHAN's nearest is "Bonjour", about 380 m from the spawn. This slice connects it to audio: inside the shop's footprint the street is muffled by the master low-pass (cutoff 900 Hz, level down 35%), eased over about 0.4 s.
+| Capability | Status | Evidence |
+|---|---|---|
+| Walk into the streamed shop; street audio muffles inside | working and tested | live: shop streamed in, player placed inside, `indoor` 0.99, low-pass cutoff 900 Hz; screenshot of the shelves |
+| A set of several enterable buildings, apartments, stairs between floors, rooftops, garages, NPCs inside | **planned, not built** | only one interior exists; building a reusable interior kit with a handful of detailed places is the largest remaining gap against the brief |
+| Walls hiding the outside, streamed interiors | working for the one shop | existing code |
