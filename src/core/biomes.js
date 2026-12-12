@@ -217,6 +217,7 @@ export function createBiomes(app) {
   function reroll() { const g = app.worldGen; if (!g) return { ok: false, code: 'world.noseed', msg: 'Build a world first (biome.build), then re-roll it.' }; return create(g.kind, { size: g.size }); }
   // ---- quick spawn in front of the player ----
   function spawn(what, dist = 6) {
+    if (app.geo && app.geo.active && app.geo.spawnItem) return app.geo.spawnItem(what, dist);   // the streamed world places things on its own street (open-world/manager.js)
     const P = app.player; if (!P) return { ok: false, msg: 'No player yet' };
     const yaw = P.ryaw ?? P.yaw ?? 0, d = Math.max(2, Math.min(40, +dist || 6)), x = P.pos.x + Math.sin(yaw) * d, z = P.pos.z + Math.cos(yaw) * d, face = yaw + Math.PI;
     const live = app.lv && app.lv.rt, E = app.entities;

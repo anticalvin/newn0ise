@@ -105,3 +105,18 @@ CORE already streams one real shop interior (the nearest OSM convenience/superma
 | Controller and mobile controls for K and V | unverified | keyboard only; Core's existing touch and gamepad mapping was not extended |
 | Mission-style activities, deliveries, races against traffic, police pursuits, hidden locations, shops with purchases | planned | |
 | Settings: graphics quality and input configuration | existing CORE settings apply; nothing LEVIATHAN-specific | |
+
+## Slice 8: rigged crowd, traffic that hits you, the + menu on the street (`leviathan/world-actors`)
+What changed, from play-testing feedback:
+- **The + menu works in the world.** Core's island is a few hundred metres across, so everything the menu spawned landed under the street (the island ground was 17 m below it). While LEVIATHAN is open `terrain.hAt` now answers with the street's height and the physics world has a flat floor that follows you (`open-world/rig.js`). Guns drop in front of you to walk onto, cars appear ahead and can be entered, fighters stand on the street, crates and barrels fall onto it. Measured live: fighter 5.0 m away and 0.0 m off the ground, gun 4.0 m, crate on the road.
+- **Rigged crowd.** Up to 10 pedestrians within 26 m are real Core `Actor`s (the same SOMA characters, controller and hit reactions as Blank), steered by the living-world sim and drawn instead of the instanced figures; beyond 40 m they go back to the cheap version. While one is down the sim follows the body, so nobody teleports or vanishes. A punch or a shot is a real impulse through `hitphys` (flinch, stagger or articulated knockdown, then they get up); at 0 HP they stay down.
+- **Traffic hits people, including you.** A moving car (over 2.5 m/s) that reaches a pedestrian knocks them down (ragdoll for the rigged crowd), stops for a moment and raises a crash event the rest of the world reacts to. A car that reaches you on foot ragdolls your character and costs HP. Your own car does the same through the same path.
+- Core's fixed step (combat, physics, hit reactions) does not run while the world owns the frame, so the world now runs it itself at 60 Hz.
+| Capability | Status | Evidence |
+|---|---|---|
+| + menu spawns near the player (gun, car, fighter, crate) | working (seen) | live checks above; screenshot with the crate on the street |
+| Rigged pedestrians follow the sim, ragdoll when punched, get up, stay down at 0 HP | working (seen) | live: rig followed its path at 0.27 m lag, hook punch put it in `down` with an articulated fall, it was standing again within seconds |
+| Traffic hits pedestrians and the on-foot player | tested (node, 5 tests) and the player ragdoll seen live by calling the hit path | not yet seen with a real taxi driving into a real pedestrian in the browser |
+| Ground for ragdolls on slopes | limited | the physics floor is flat at your height; on steep ground (Table Mountain) bodies can hover or sink |
+| Population of the rigged crowd | limited | capped at 10 near you; Salt River at dusk had 7 sim pedestrians within 160 m, so the street is thin; sim density is the next lever |
+| Fall damage, bullets on the rigged crowd, car vs rigged crowd at speed | unverified in the browser | code path exists (`brawl.rigHit`), covered by node tests with a spy |

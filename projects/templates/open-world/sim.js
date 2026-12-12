@@ -112,6 +112,25 @@ export class Sim {
     if (ev.e.kind === 'crash') { if (ev.d < 35) { a.gawk = T + 4 + this.rng(a) * 7; a.face = Math.atan2(ev.e.x - a.x, ev.e.z - a.z); } }
     else { a.panic = Math.max(a.panic || 0, T + 8 + this.rng(a) * 6); if (this.rng(a) < 0.5) a.dir = -a.dir; }
   }
+  /* Traffic hits people: a moving car (over 2.5 m/s) strikes anyone inside its box (4.2 m long, 1.9 wide, 0.4 m of reach ahead). Pedestrians go down through the brawl system (a rigged
+     person ragdolls, an instanced one falls over), the car stops for a moment and the crash is an event the world can react to. Returns {car, sp} when the on-foot player `me` was struck. */
+  trafficHits(me, brawl) {
+    const T = this.time; let out = null, peds = null;
+    for (const c of this.actors.values()) {
+      if (c.kind !== 'car' || c.tier !== 'near' || !(c.v > 2.5) || c.wreck > T || c.stopT > T) continue;
+      const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw);
+      const test = (x, z) => { const rx = x - c.x, rz = z - c.z, f = rx * hx + rz * hz, l = rx * hz - rz * hx; return f > -2.1 && f < 2.6 && Math.abs(l) < 1.3; };
+      if (me && test(me.x, me.z) && !out) { out = { car: c, sp: c.v }; c.stopT = T + 1.6; c.v = 0; this.events.emit('hazard', c.x, c.z, { strength: 0.8, radius: 35, ttl: 12 }); }
+      if (!peds) peds = [...this.actors.values()].filter(p => p.kind === 'ped' && p.tier === 'near' && !p.dead);
+      for (const p of peds) {
+        if ((p.hitT || 0) > T || Math.abs(p.x - c.x) > 6 || Math.abs(p.z - c.z) > 6 || !test(p.x, p.z)) continue;
+        p.hitT = T + 1.6; c.stopT = T + 1.2; const sp = c.v; c.v = 0;
+        if (brawl) { if (p.rig) brawl.rigHit(p, { dmg: sp * 2.4, push: sp * 1.1, fell: 1, yaw: c.yaw, kind: 'prop' }); else { brawl.fall(p, c.yaw, 2.5 + sp / 6); p.vx = hx * sp * 0.5; p.vz = hz * sp * 0.5; } }
+        this.events.emit('crash', p.x, p.z, { strength: Math.min(1, 0.4 + sp / 20), radius: 45, ttl: 30, by: 'traffic' });
+      }
+    }
+    return out;
+  }
   /* The player's vehicle hits traffic and pedestrians. Returns what it hit so the caller can add noise or damage. A struck car stays where it is as a wreck for 30 s (and emits a hazard); a struck person goes down. */
   hitByVehicle(car, brawl) {
     const T = this.time, sp = Math.abs(car.speed), out = { cars: 0, peds: 0 }; if (sp < 2.5) return out;
@@ -122,7 +141,7 @@ export class Sim {
       if (d > r + 0.6 || (rx * hx + rz * hz) * Math.sign(car.speed) < -1) continue;
       a.hitT = T + 1.5;
       if (a.kind === 'car') { a.wreck = T + 30; a.v = 0; a.vx = hx * sp * 0.35 * Math.sign(car.speed); a.vz = hz * sp * 0.35 * Math.sign(car.speed); this.events.emit('crash', a.x, a.z, { strength: Math.min(1, sp / 15), radius: 55, ttl: 40, by: 'player' }); this.events.emit('hazard', a.x, a.z, { strength: 1, radius: 40, ttl: 30 }); out.cars++; }
-      else { if (brawl) brawl.fall(a, car.yaw, 2.5 + sp / 6); a.vx = hx * sp * 0.5 * Math.sign(car.speed); a.vz = hz * sp * 0.5 * Math.sign(car.speed); this.events.emit('crash', a.x, a.z, { strength: Math.min(1, 0.4 + sp / 20), radius: 45, ttl: 30, by: 'player' }); out.peds++; }
+      else { if (brawl) { if (a.rig) brawl.rigHit(a, { dmg: sp * 2.4, push: sp * 1.1, fell: 1, yaw: car.yaw * 1 + (car.speed < 0 ? Math.PI : 0), kind: 'prop' }); else brawl.fall(a, car.yaw, 2.5 + sp / 6); } a.vx = hx * sp * 0.5 * Math.sign(car.speed); a.vz = hz * sp * 0.5 * Math.sign(car.speed); this.events.emit('crash', a.x, a.z, { strength: Math.min(1, 0.4 + sp / 20), radius: 45, ttl: 30, by: 'player' }); out.peds++; }
       car.speed *= a.kind === 'car' ? (car.cls ? car.cls.mass / (car.cls.mass + 840) : 0.6) : 0.85;   // a heavier vehicle keeps more of its speed
     }
     return out;
@@ -176,7 +195,7 @@ export class Sim {
       let x = a.x, z = a.z; if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
       p.set(x - ox, height(x, z) + (a.kind === 'car' ? 0.02 : 0), z - oz); q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; if (LK) s.set(LK.s[2], LK.s[1], LK.s[0]); M.compose(p, q, s); s.set(1, 1, 1);
       if (a.kind === 'car') { if (nc >= 320) continue; this.cars.setMatrixAt(nc, M); this.cars.setColorAt(nc++, LK.color ? c.setHSL(...LK.color) : c.setHSL(a.hue, a.hue > 0.6 ? 0.05 : 0.45, a.hue > 0.6 ? 0.55 : 0.4)); }
-      else { if (np >= 320) continue; this.person(np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c); }
+      else { if (a.rig || np >= 320) continue; this.person(np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c); }
     }
     this.cars.count = nc; for (const m of Object.values(this.parts)) m.count = np; this.renderLamps(ox, oz, height);
     for (const m of [this.cars, ...Object.values(this.parts)]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
