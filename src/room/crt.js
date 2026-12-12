@@ -9,6 +9,7 @@ export function createScreen({$,getRect,onExit,sfx}){
   try{crtOn=localStorage.getItem(KEY)!=='0'}catch(e){}
   const VW=1024,VH=768;
   launch.innerHTML=`<div class="lh"><b>n0ise</b><span>signal · static · art</span></div><div class="lg">${APPS.map(([n,u,i])=>`<button type="button" class="ic" data-u="${u}" data-n="${n}"><i>${i}</i><span>${n}</span></button>`).join('')}</div><div class="lf"><span id="clk"></span><span>click an icon · esc returns to the room</span></div>`;
+  for(const ev of['pointerover','focusin','touchstart'])launch.addEventListener(ev,e=>{const b=e.target.closest&&e.target.closest('.ic');if(b&&window.n0Prefetch)window.n0Prefetch(b.dataset.u)},{passive:true});
   const clk=launch.querySelector('#clk');const tickClock=()=>{const d=new Date();clk.textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};tickClock();setInterval(tickClock,15000);
   function layout(){
     if(!open)return;const vw=innerWidth,vh=innerHeight;let r;

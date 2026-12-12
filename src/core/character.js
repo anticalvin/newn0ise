@@ -9,12 +9,22 @@ import { NaturalMotion } from './motion.js';
 import { stream } from './rng.js';
 import { ClipLoco } from './clipanim.js';
 // the shared clip library (clipanim.js), loaded once by main.js; until it arrives, or when a character turns clips off, the procedural gait below runs unchanged
+// Actions that a real clip plays instead of the hand-keyed pose (clip names from the baked Quaternius library). Combat strikes stay hand-keyed: their timing is the hit window.
+//   sit: the enter clip, then the seated idle loop. hitF: the chest hit reaction, stretched to the action's length.
+const ACTION_CLIPS = { sit: { enter: 'Sitting_Enter', loop: 'Sitting_Idle_Loop' }, hitF: { once: 'Hit_Chest', len: 0.4 } };
+function actionClip(act, t, lib, out) {
+  const d = ACTION_CLIPS[act]; if (!d || !lib) return null; out.fill(0);
+  if (d.loop) { const en = d.enter && lib.clips[d.enter]; if (en && t < en.dur) lib.add(d.enter, t, 1, out); else if (lib.has(d.loop)) lib.add(d.loop, t - (en ? en.dur : 0), 1, out); else return null; return out; }
+  if (d.once && lib.has(d.once)) { lib.add(d.once, t * lib.clips[d.once].dur / d.len, 1, out); return out; }
+  return null;
+}
 let CLIPS = null; export const setClipLib = l => { CLIPS = l; }; export const clipLib = () => CLIPS;
 let PROC = false; export const setProceduralGait = on => { PROC = !!on; }; export const proceduralGait = () => PROC;   // A/B switch: the old procedural gait for every character
 const RND = stream('core/character');
 
 const B = ['body', 'bpos', 'hips', 'spine', 'chest', 'head', 'uaR', 'laR', 'uaL', 'laL', 'thR', 'shR', 'ftR', 'thL', 'shL', 'ftL'];
 const BI = Object.fromEntries(B.map((n, i) => [n, i]));
+const HIDDEN_MAT = new THREE.MeshBasicMaterial({ visible: false });
 export const CHAR_HEIGHT = 1.7, VIS = CHAR_HEIGHT / 1.951;
 const TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU);
 const sstep = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -105,10 +115,17 @@ export class Character {
   // an imported model (rigimport.js) replaces the block figure's look: the blocks are hidden but keep animating, and the model's bones copy them every frame
   useModel(drv) {
     this.clearModel(); const imported = o => { for (let p = o; p; p = p.parent) if (p.userData && p.userData.imported) return true; return false; };
-    this.model = drv; this.root.traverse(o => { if (o.isMesh && !imported(o) && !this.gun?.getObjectById(o.id)) { o.userData.hiddenByModel = o.visible; o.visible = false; } });
+    this.model = drv; this.root.traverse(o => {
+      if (!o.isMesh || imported(o) || this.gun?.getObjectById(o.id)) return;
+      // the weapon hand is itself a mesh and the gun hangs off it: hiding it would hide the gun, so it only stops drawing (an invisible material) and keeps its children
+      if (this.gun && o.getObjectById(this.gun.id)) { o.userData.hiddenMat = o.material; o.material = HIDDEN_MAT; return; }
+      o.userData.hiddenByModel = o.visible; o.visible = false;
+    });
     if (drv.group.parent !== this.root) this.root.add(drv.group); this.modelFlash = drv.flash || []; drv.sync();
   }
-  clearModel() { if (!this.model) return; this.model.dispose(); this.model = null; this.modelFlash = []; this.root.traverse(o => { if (o.isMesh && o.userData.hiddenByModel !== undefined) { o.visible = o.userData.hiddenByModel; delete o.userData.hiddenByModel; } }); }
+  // the weapon hand (a mesh) must keep its gun visible while a skinned model is worn: it only stops drawing
+  keepGunHandVisible() { if (!this.model) return; const e = this.weaponHand().end; if (e.isMesh && e.userData.hiddenByModel !== undefined) { e.visible = e.userData.hiddenByModel; delete e.userData.hiddenByModel; e.userData.hiddenMat = e.material; e.material = HIDDEN_MAT; } }
+  clearModel() { if (!this.model) return; this.model.dispose(); this.model = null; this.modelFlash = []; this.root.traverse(o => { if (o.isMesh && o.userData.hiddenByModel !== undefined) { o.visible = o.userData.hiddenByModel; delete o.userData.hiddenByModel; } if (o.isMesh && o.userData.hiddenMat) { o.material = o.userData.hiddenMat; delete o.userData.hiddenMat; } }); }
   // drop the smoothed pose and restart from the current target (used when a non-finite value got in)
   reset() { this.cur.set(this.tgt.some(v => !Number.isFinite(v)) ? this.loco.map(v => Number.isFinite(v) ? v : 0) : this.tgt); this.vel.fill(0); this.ph = Number.isFinite(this.ph) ? this.ph : 0; this.airW = this.stW = this.blW = this.actW = 0; this.t = Number.isFinite(this.t) ? this.t : 0; }
   // hit flash: a short red tint. (It used to be a white emissive, which turned the figure into a white silhouette that vanished against the light level floor.)
@@ -129,12 +146,12 @@ export class Character {
     this.muzzle = new THREE.Vector3(0, -L + 0.05, 0);
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.055, L, 0.075), m); body.position.y = -L / 2 + 0.05; g.add(body); body.userData.standin = true;
     const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.06), m); grip.position.set(0, 0.0, 0.06); grip.rotation.x = 0.25; g.add(grip); grip.userData.standin = true;
-    g.rotation.x = 0; g.position.set(0, -0.02, 0.0); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.weaponHand().end.add(g); this.gun = g;
+    g.rotation.x = 0; g.position.set(0, -0.02, 0.0); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.weaponHand().end.add(g); this.gun = g; this.keepGunHandVisible();
   }
   weaponHand() { return this.handedness === 'left' ? this.armL : this.armR; }
   setHandedness(hand) {
     this.handedness = hand === 'left' ? 'left' : 'right';
-    if (this.gun) this.weaponHand().end.add(this.gun);
+    if (this.gun) { this.weaponHand().end.add(this.gun); this.keepGunHandVisible(); }
   }
   muzzleWorld(out) { return this.gun.localToWorld(out.copy(this.muzzle)); }
   // Hold a real weapon model (gunmodels.js): normalised with the barrel on -Z, up +Y and the grip at the origin. The hand mount points down local -Y, so the model is turned
@@ -238,13 +255,15 @@ export class Character {
     // block (smooth hold)
     this.blW += ((s.blocking ? 1 : 0) - this.blW) * Math.min(1, dt * 18);
     // ---- action overlay ----
-    const A = s.act ? ACTIONS[s.act] : null; let wEnv = 0; const T = this.tgt; T.set(L);
+    const A = s.act ? ACTIONS[s.act] : null; let wEnv = 0; this.actClip = null; const T = this.tgt; T.set(L);
     if (A) {
       const t = s.actT, hold = A.hold || s.actHold; const tt = hold ? Math.min(t, A.keys[A.keys.length - 1][0]) : Math.min(t, A.dur);
       wEnv = sstep(t / A.fadeIn); if (!hold) wEnv *= 1 - sstep((t - (A.dur - A.fadeOut)) / A.fadeOut);
       let i = 0; const ks = A.keys; while (i < ks.length - 2 && tt > ks[i + 1][0]) i++;
       const t0 = ks[i][0], t1 = ks[i + 1][0], u = t1 > t0 ? sstep((tt - t0) / (t1 - t0)) : 1;
-      for (const b in A.tracks) { const tr = A.tracks[b], bi = BI[b] * 3, c = tr[i], d = tr[i + 1], n = b === 'bpos' ? 3 : 3;
+      const AC = clipOn ? actionClip(s.act, t, CLIPS, this.clp || (this.clp = new Float32Array(48))) : null;
+      if (AC) { this.actClip = s.act; for (let k = 0; k < 48; k++) T[k] = lerp(L[k], AC[k], wEnv); }   // a real clip drives the whole body for this action (sit, front hit reaction)
+      else for (const b in A.tracks) { const tr = A.tracks[b], bi = BI[b] * 3, c = tr[i], d = tr[i + 1], n = b === 'bpos' ? 3 : 3;
         for (let q = 0; q < n; q++) { const lv = L[bi + q], v0 = c ? c[q] : lv, v1 = d ? d[q] : lv, v = lerp(v0, v1, u); T[bi + q] = lerp(lv, v, wEnv); } }
       this.actW = wEnv;
     } else this.actW += (0 - this.actW) * Math.min(1, dt * 12);
