@@ -399,12 +399,26 @@ pub struct N0Ambient {
 #[wasm_bindgen]
 impl N0Ambient {
     #[wasm_bindgen(constructor)]
-    pub fn new(count: u32, seed: i32, min: &[f32], max: &[f32], floor_y: f32, respawn_y: f32) -> Result<N0Ambient, JsError> {
+    pub fn new(
+        count: u32,
+        seed: i32,
+        min: &[f32],
+        max: &[f32],
+        floor_y: f32,
+        respawn_y: f32,
+    ) -> Result<N0Ambient, JsError> {
         if min.len() < 3 || max.len() < 3 {
             return Err(JsError::new("n0[ambient] min and max need 3 numbers each"));
         }
         Ok(N0Ambient {
-            dust: n0_scene::ambient::Dust::new(count.min(20000) as usize, seed, [min[0], min[1], min[2]], [max[0], max[1], max[2]], floor_y, respawn_y),
+            dust: n0_scene::ambient::Dust::new(
+                count.min(20000) as usize,
+                seed,
+                [min[0], min[1], min[2]],
+                [max[0], max[1], max[2]],
+                floor_y,
+                respawn_y,
+            ),
             hits: Vec::new(),
         })
     }
@@ -421,7 +435,16 @@ impl N0Ambient {
         self.dust.step(dt)
     }
     /// Ray against world-space boxes (min xyz, max xyz per box). Returns how many were hit; `hits_ptr()` holds their indices nearest first.
-    pub fn pick(&mut self, ox: f32, oy: f32, oz: f32, dx: f32, dy: f32, dz: f32, boxes: &[f32]) -> u32 {
+    pub fn pick(
+        &mut self,
+        ox: f32,
+        oy: f32,
+        oz: f32,
+        dx: f32,
+        dy: f32,
+        dz: f32,
+        boxes: &[f32],
+    ) -> u32 {
         n0_scene::ambient::pick_boxes([ox, oy, oz], [dx, dy, dz], boxes, &mut self.hits) as u32
     }
     pub fn hits_ptr(&self) -> *const u32 {

@@ -14,7 +14,14 @@ pub struct Dust {
 }
 
 impl Dust {
-    pub fn new(count: usize, seed: i32, min: [f32; 3], max: [f32; 3], floor_y: f32, respawn_y: f32) -> Dust {
+    pub fn new(
+        count: usize,
+        seed: i32,
+        min: [f32; 3],
+        max: [f32; 3],
+        floor_y: f32,
+        respawn_y: f32,
+    ) -> Dust {
         let mut r = Mulberry32::new(seed);
         let mut pos = Vec::with_capacity(count * 3);
         let mut phase = Vec::with_capacity(count);
@@ -24,7 +31,14 @@ impl Dust {
             }
             phase.push((r.next() as f32) * std::f32::consts::TAU);
         }
-        Dust { pos, phase, min, max, respawn_y, floor_y }
+        Dust {
+            pos,
+            phase,
+            min,
+            max,
+            respawn_y,
+            floor_y,
+        }
     }
     pub fn len(&self) -> usize {
         self.phase.len()
@@ -101,13 +115,18 @@ mod tests {
     use super::*;
     #[test]
     fn ray_hits_and_misses() {
-        assert!(ray_aabb([0.0, 0.0, -5.0], [0.0, 0.0, 1.0], [-1.0; 3], [1.0; 3]).unwrap() - 4.0 < 1e-5);
+        assert!(
+            ray_aabb([0.0, 0.0, -5.0], [0.0, 0.0, 1.0], [-1.0; 3], [1.0; 3]).unwrap() - 4.0 < 1e-5
+        );
         assert!(ray_aabb([3.0, 0.0, -5.0], [0.0, 0.0, 1.0], [-1.0; 3], [1.0; 3]).is_none());
         assert!(ray_aabb([0.0, 0.0, -5.0], [0.0, 0.0, -1.0], [-1.0; 3], [1.0; 3]).is_none());
     }
     #[test]
     fn pick_orders_by_distance() {
-        let boxes = [-1.0, -1.0, 4.0, 1.0, 1.0, 6.0, -1.0, -1.0, 1.0, 1.0, 1.0, 2.0, 9.0, 9.0, 9.0, 10.0, 10.0, 10.0];
+        let boxes = [
+            -1.0, -1.0, 4.0, 1.0, 1.0, 6.0, -1.0, -1.0, 1.0, 1.0, 1.0, 2.0, 9.0, 9.0, 9.0, 10.0,
+            10.0, 10.0,
+        ];
         let mut out = Vec::new();
         assert_eq!(pick_boxes([0.0; 3], [0.0, 0.0, 1.0], &boxes, &mut out), 2);
         assert_eq!(out, vec![1, 0]);
