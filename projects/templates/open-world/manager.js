@@ -12,6 +12,7 @@ import { Places } from './places.js';
 import { Brawl } from './brawl.js';
 import { buildGeometry, tileMaterial, fadeIn, BuildingIndex, streetProps, truthOf } from './buildings.js';
 import { Sim } from './sim.js';
+import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { Walker, Car } from './vehicle.js';
 import { Wilds } from './wilds.js';
 import { Summit } from './summit.js';
@@ -108,7 +109,7 @@ export class GeoWorld {
   // ---------- lifecycle ----------
   async open(o = {}) {
     if (this.loading) return { ok: false, msg: 'Already loading' };
-    this.loading = true; this.ready = false; this.say('Loading South Africa…');
+    this.loading = true; this.ready = false; this.profile = o.profile === 'leviathan' ? LEVIATHAN : null; this.say(this.profile ? 'Loading LEVIATHAN…' : 'Loading South Africa…');
     try {
       const a = this.a, saved = o.resume ? Storage.load() : null;
       const man = await this.provider.getManifest(); await this.provider.getNational(); await this.wilds.ensureRoads();
@@ -118,13 +119,14 @@ export class GeoWorld {
       if (!this.active) this.enter();
       if (saved) { this.edits = saved.edits || this.edits; this.storeState = saved.storeState || null; }
       await this.setFrame(lat, lon, o.region);
+      if (this.profile) { a.name = this.profile.name; a.env.set({ time: this.profile.time }); a.ui.brand(); }
       if (saved && saved.actors && saved.actors[this.regionKey]) this.sim.load(saved.actors[this.regionKey]);
       this.drawEdits();
       if (saved && saved.time != null) a.env.set({ time: saved.time });
       if (saved && saved.car && this.region) { Object.assign(this.car, { x: saved.car.x, z: saved.car.z, yaw: saved.car.yaw }); this.car.setHue(saved.car.hue ?? 0.58); }
       if (saved && saved.yaw != null) this.walker.yaw = saved.yaw;
       this.driving = !!(saved && saved.car && saved.car.driving && this.region);
-      this.ready = true; this.say((this.region ? this.region.name : 'South Africa') + ' · F drives your car · E for Edit · M for the map');
+      this.ready = true; this.say(this.profile ? this.profile.hint : (this.region ? this.region.name : 'South Africa') + ' · F drives your car · E for Edit · M for the map');
     } catch (e) { this.say('Could not open the world: ' + e.message, 8000); this.ready = false; this.loading = false; this.leave(); return { ok: false, msg: e.message }; }
     this.loading = false; return { ok: true, msg: 'World open' };
   }
@@ -172,7 +174,7 @@ export class GeoWorld {
     else { const z = zoneOf(lon), p = fromLatLon(lat, lon, z); this.frame = new RegionFrame(z, Math.round(p.e / 1000) * 1000, Math.round(p.n / 1000) * 1000); this.T = 1000; this.tileList = []; }
     await this.summit.setRegion(this.regionKey); this.walker.cliffs = this.summit.active; this.ranger.reset(this.regionKey);
     const p = this.frame.toLocal(lat, lon); this.walker.x = p.x; this.walker.z = p.z; this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
-    this.buildFar(); this.sim = new Sim(this.graph); this.group.add(this.sim.group);
+    this.buildFar(); this.sim = new Sim(this.graph); if (this.profile) { this.sim.maxActors = this.profile.population.maxActors; this.sim.caps = { car: this.profile.population.maxCarsPerTile, ped: this.profile.population.maxPedsPerTile }; } this.group.add(this.sim.group);
     for (const id of Object.keys(this.edits.roads)) if (this.edits.roads[id].closed) this.graph.closed.add(+id);
     if (this.region) {
       this.say('Streaming ' + this.region.name + '…');
@@ -288,7 +290,7 @@ export class GeoWorld {
     this.graph.addTile(t.key, data, t.ox, t.oz); this.bi.addTile(t.key, data, t.ox, t.oz);
     t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU, grain: this.grainU }); t.mRoad = tileMaterial({ polygonOffset: 4, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85 }); t.mats = [t.mTerrain, t.mRoad, t.mBld];
     for (const m of t.mats) m.userData.u.uFade.value = 0;
-    t.jobs = this.tileJobs(t); this.sim.populate(t.key, 1);
+    t.jobs = this.tileJobs(t); this.sim.populate(t.key, this.profile ? this.profile.population.density : 1);
   }
   *tileJobs(t) {
     const d = t.data, T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T));

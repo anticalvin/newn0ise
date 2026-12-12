@@ -1,0 +1,23 @@
+[
+ {"id":1,"name":"Groot Theft Bakkie","repo":"MichaelBernhardt/GTB6","cat":"open-world","focus":"SA architecture, Johannesburg, taxis, interiors, traffic, streaming, asset generation"},
+ {"id":2,"name":"HILLBOMB SF","repo":"Aarymanv/hillbomb-sf","cat":"geography","focus":"real-city reconstruction methodology, tiles, elevation, Blender automation"},
+ {"id":3,"name":"LEONIDA","repo":"bridge-mind/leonida","cat":"open-world","focus":"civilian AI, police/wanted, vehicle theft, systems architecture, GTA VI research docs"},
+ {"id":4,"name":"San Verde","repo":"ryanfitzpatrickio/san_verde","cat":"vehicles","focus":"vehicle dynamics, suspension, transmission, tyre traction, engine audio, traffic"},
+ {"id":5,"name":"City (Luxembourg)","repo":"donmutti/city","cat":"geography","focus":"road generation, intersections, traffic logic, destructible street furniture"},
+ {"id":6,"name":"Vibe Engine","repo":"BrandeisPatrick/web-engine","cat":"physics","focus":"constraints, soft bodies, cloth, ropes, buoyancy, destruction"},
+ {"id":7,"name":"Kickback","repo":"blugart-dev/kickback","cat":"animation","focus":"active ragdolls, procedural physical animation, balance, impact reactions"},
+ {"id":8,"name":"Recast Navigation JS","repo":"isaac-mason/recast-navigation-js","cat":"navigation","focus":"navmesh, crowds, dynamic obstacles"},
+ {"id":9,"name":"Sketchbook","repo":"swift502/Sketchbook","cat":"animation","focus":"character controller, animation blending, vehicle entry, cameras"},
+ {"id":10,"name":"OpenSA","repo":"Avatarchik/opensa","cat":"open-world","focus":"browser open-world streaming, entity loading, collision management"},
+ {"id":11,"name":"Delirium Physics","repo":"PVCPC/delirium-physics","cat":"physics","focus":"principles only after provenance and licence review"},
+ {"id":12,"name":"SUMO","repo":"eclipse-sumo/sumo","cat":"simulation","focus":"microscopic traffic, car following, lane change, signals, junctions"},
+ {"id":13,"name":"CARLA","repo":"carla-simulator/carla","cat":"simulation","focus":"urban sim, road networks, traffic manager, pedestrian navigation"},
+ {"id":14,"name":"Solmar Heist","repo":"oktamind/gta6","cat":"open-world","focus":"GTA-inspired comparison"},
+ {"id":15,"name":"Solara","repo":"Razerjrs/solara-3d","cat":"open-world","focus":"GTA-inspired comparison"},
+ {"id":16,"name":"Neon Harbor","repo":"banglento/neon-harbor","cat":"open-world","focus":"GTA-inspired comparison"},
+ {"id":17,"name":"Vesper Bay","repo":"Iky969/gta6-open-world","cat":"open-world","focus":"GTA-inspired comparison"},
+ {"id":18,"name":"GTA VI Web Multiplayer","repo":"yi-here/Grand-Theft-Auto-VI-WEB","cat":"multiplayer","focus":"multiplayer comparison"},
+ {"id":19,"name":"Mini GTA 6","repo":"imNauman/mini-gta6","cat":"open-world","focus":"GTA-inspired comparison"},
+ {"id":20,"name":"Neon Bay","repo":"L1vsun/NEONBAY","cat":"open-world","focus":"GTA-inspired comparison"},
+ {"id":21,"name":"OpenWorld","repo":"AneeshaRama/openworld","cat":"open-world","focus":"GTA-inspired comparison"}
+]
