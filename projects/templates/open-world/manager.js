@@ -14,6 +14,7 @@ import { buildGeometry, tileMaterial, fadeIn, BuildingIndex, streetProps, truthO
 import { Sim } from './sim.js';
 import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { CityAudio } from '../../../src/core/cityaudio.js';
+import { LeviathanUI } from '../../../src/core/leviathanui.js';
 import { Walker, Car } from './vehicle.js';
 import { Wilds } from './wilds.js';
 import { Summit } from './summit.js';
@@ -145,7 +146,7 @@ export class GeoWorld {
     a.env.set({ time: 15.2, cloud: 0.22, wind: 0.4 }); a.character.root.visible = true; a.cam.dist = 5.4; a.cam.pitch = 0.22;
     this.mode = 'play'; this.god = null; this.buildHud(); document.getElementById('ui').dataset.geo = '1'; this.hud.hidden = false; this.setMode('play', true);
   }
-  leave() { this.brawl.holster(); if (this.audio) this.audio.stop();
+  leave() { this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; this.save(); this.exitGod(true); this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     if (this.saved) { a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
@@ -413,6 +414,7 @@ export class GeoWorld {
       this.summit.update(dt, inp); this.ranger.update(dt, inp);
       this.sim.obs = this.driving ? this.car : null; this.sim.update(dt, w.x, w.z); if (this.driving) { const h = this.sim.hitByVehicle(this.car, this.brawl); if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x, z) => this.heightAt(x, z));
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
+      if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);
       this.car.apply(this.origin.x, this.origin.z);
     }
     // character, Core's player mirror (so the store's door and shelves keep working), camera

@@ -94,3 +94,14 @@ CORE already streams one real shop interior (the nearest OSM convenience/superma
 | Walk into the streamed shop; street audio muffles inside | working and tested | live: shop streamed in, player placed inside, `indoor` 0.99, low-pass cutoff 900 Hz; screenshot of the shelves |
 | A set of several enterable buildings, apartments, stairs between floors, rooftops, garages, NPCs inside | **planned, not built** | only one interior exists; building a reusable interior kit with a handful of detailed places is the largest remaining gap against the brief |
 | Walls hiding the outside, streamed interiors | working for the one shop | existing code |
+
+## Slice 7: minimap and the optional street run (`leviathan/run-ui`)
+- **Minimap** (`src/core/leviathanui.js`): heading-up, drawn with Core's own `drawMap` (the one the race HUD and phone use), refreshed 10 times a second: nearby drivable roads, traffic (taxis in amber), the shop (gold), you, the run route and next checkpoint. Shared glass styling, smaller on phones. The geographic map is the existing national map on M.
+- **Street run** (`K` starts or stops): a route over the real loaded road graph 0.8-1.5 km away (A*, deterministic per seed), a checkpoint every ~110 m, a pale beam at the next one, a clock, splits, par time, best time kept on this device. No fail state, no tutorial popup, nothing forces it on you.
+| Capability | Status | Evidence |
+|---|---|---|
+| Run planning, checkpoints in order, finish, cancel, determinism | working and tested | `npm run test:leviathan` (4 node tests on a synthetic street grid) |
+| Minimap and run on the live page | working (seen) | screenshot: minimap with roads and route, clock panel, "Street run 1.3 km par 1:50"; 12 checkpoints completed in the page, best time stored (the test teleported, so that time is not meaningful) |
+| Controller and mobile controls for K and V | unverified | keyboard only; Core's existing touch and gamepad mapping was not extended |
+| Mission-style activities, deliveries, races against traffic, police pursuits, hidden locations, shops with purchases | planned | |
+| Settings: graphics quality and input configuration | existing CORE settings apply; nothing LEVIATHAN-specific | |
