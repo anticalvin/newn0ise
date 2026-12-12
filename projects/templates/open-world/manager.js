@@ -15,6 +15,8 @@ import { Sim } from './sim.js';
 import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { CityAudio } from '../../../src/core/cityaudio.js';
 import { LeviathanUI } from '../../../src/core/leviathanui.js';
+import { WorldRig } from './rig.js';
+import { Police } from './police.js';
 import { Walker, Car } from './vehicle.js';
 import { Wilds } from './wilds.js';
 import { Summit } from './summit.js';
@@ -66,7 +68,7 @@ export class GeoWorld {
   constructor(app) {
     this.a = app; this.loading = false; this.ready = false; this.provider = new DataProvider(); this.group = new THREE.Group(); this.group.name = 'geo'; this.group.visible = false; app.scene.add(this.group);
     this.mode = 'play'; this.god = null; this.boost = 1; this.graph = new RoadGraph(); this.surface = new SurfaceMap(1000); this.surfaceOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('surface') !== '0';  /* ?surface=0 turns the shared surface rules off (A/B frames only) */ this.bi = new BuildingIndex(); this.sim = new Sim(this.graph); this.group.add(this.sim.group);
-    this.walker = new Walker(); this.car = new Car(); this.group.add(this.car.root); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.places = new Places(); this.brawl = new Brawl(this); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
+    this.walker = new Walker(); this.car = new Car(); this.group.add(this.car.root); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.places = new Places(); this.brawl = new Brawl(this); this.rig = new WorldRig(this); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
@@ -79,6 +81,7 @@ export class GeoWorld {
   get sx() { return this.walker.x - this.origin.x; } get sz() { return this.walker.z - this.origin.z; }
   focus() { return this.god || (this.driving ? this.car : this.walker); }
   rebase(x, z) {                                   // the floating origin: everything global is double metres, everything on the GPU is relative to this
+    if (this.rig && this.rig.on) this.rig.rebase(this.origin.x - x, this.origin.z - z);
     this.origin.x = x; this.origin.z = z; this.grainU.uOrg.value.set(x, z); this.stats.rebases++;
     for (const t of this.tiles.values()) if (t.group) t.group.position.set(t.ox - x, 0, t.oz - z);
     this.placeFar(); this.props.position.set(-x, 0, -z); this.wilds.rebase(); this.placeCountry();
@@ -144,9 +147,9 @@ export class GeoWorld {
     a.camera.far = 140000; a.camera.near = 0.4; a.camera.updateProjectionMatrix();
     const sc = a.env.sun.shadow.camera; sc.left = -120; sc.right = 120; sc.top = 120; sc.bottom = -120; sc.updateProjectionMatrix();
     a.env.set({ time: 15.2, cloud: 0.22, wind: 0.4 }); a.character.root.visible = true; a.cam.dist = 5.4; a.cam.pitch = 0.22;
-    this.mode = 'play'; this.god = null; this.buildHud(); document.getElementById('ui').dataset.geo = '1'; this.hud.hidden = false; this.setMode('play', true);
+    this.rig.enter(); this.mode = 'play'; this.god = null; this.buildHud(); document.getElementById('ui').dataset.geo = '1'; this.hud.hidden = false; this.setMode('play', true);
   }
-  leave() { this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
+  leave() { if (this.police) { this.police.dispose(); this.police = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; this.save(); this.exitGod(true); this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     if (this.saved) { a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
@@ -385,6 +388,30 @@ export class GeoWorld {
       if (rec && y < this.groundAt(x + ox, z + oz) + (rec.b.h || 10)) { const g = Math.max(0.1, (k - 1.6) / N); pos.set(target.x + (pos.x - target.x) * g, target.y + (pos.y - target.y) * g, target.z + (pos.z - target.z) * g); this.stats.boomHits = (this.stats.boomHits || 0) + 1; return; }
     }
   }
+  /* The + menu in the world: everything lands on the street in front of you, not on Core's island. */
+  spawnItem(what, dist = 6) {
+    if (!this.ready || this.god) return { ok: false, msg: 'Walk somewhere first. The world is still loading.' };
+    const w = this.walker, a = this.a, d = Math.max(2, Math.min(30, +dist || 6)), yaw = this.brawl.camYaw(), x = w.x + Math.sin(yaw) * d, z = w.z + Math.cos(yaw) * d, ox = this.origin.x, oz = this.origin.z;
+    const CARS = { coupe: 'sports', compact: 'sedan', utility: 'bakkie' };
+    if (['brawler', 'heavy', 'dummy'].includes(what)) { const e = a.combat.add(what, x - ox, z - oz, yaw + Math.PI, { y: this.groundAt(x, z) }); e.noRespawn = false; this.say(what[0].toUpperCase() + what.slice(1) + ' ahead', 1800); return { ok: true, msg: what }; }
+    if (CARS[what]) { if (this.driving) return { ok: false, msg: 'Get out of the car first (F).' }; const c = this.car; c.x = x; c.z = z; c.yaw = w.yaw + Math.PI / 2; c.speed = 0; c.y = this.groundAt(x, z); c.root.visible = true; c.setClass(CARS[what]); this.say(c.cls.name + ' ahead · F to get in', 2400); return { ok: true, msg: what }; }
+    if (what === 'health') { a.player.hp = a.player.maxHp || 120; this.say('Health restored', 1500); return { ok: true, msg: what }; }
+    if (what === 'ammo') { this.brawl.arsenal.reload && this.brawl.arsenal.reload(); this.say('Ammo topped up', 1500); return { ok: true, msg: what }; }
+    if (what === 'crate' || what === 'barrel' || what === 'boulder') { const rad = what === 'boulder' ? 1.1 : what === 'crate' ? 0.5 : 0.45, g = this.groundAt(x, z); a.boulders.add(x - ox, g + rad * 1.05 + 0.4, z - oz, rad, undefined, what); return { ok: true, msg: what }; }
+    this.brawl.spawnGun(what, d); return { ok: true, msg: what };
+  }
+  /* Traffic hits people. A moving car that reaches a pedestrian knocks them down (a real ragdoll when they are in the rigged crowd), and one that reaches YOU on foot sends you flying. */
+  trafficHits() {
+    if (this.driving || this.god) { this.sim.trafficHits(null, this.brawl); return; }
+    const hit = this.sim.trafficHits({ x: this.walker.x, z: this.walker.z }, this.brawl); if (hit) this.hitPlayer(hit.car, hit.sp);
+  }
+  hitPlayer(car, sp) {
+    const a = this.a, P = a.player, T = this.sim.time; if ((this.hurtT || 0) > T || this.knocked) return; this.hurtT = T + 2;
+    const nx = Math.sin(car.yaw), nz = Math.cos(car.yaw), imp = 70 * Math.min(10, 2.5 + sp * 0.75);
+    a.hitphys.hit(P, { from: { x: P.pos.x - nx * 2, z: P.pos.z - nz * 2 }, dir: { x: nx, z: nz }, impulse: imp, kind: 'prop', knock: true });
+    P.hp = Math.max(1, (P.hp || 120) - Math.round(sp * 3.2)); this.sim.events.emit('crash', this.walker.x, this.walker.z, { strength: Math.min(1, 0.4 + sp / 18), radius: 45, ttl: 25, by: 'traffic' });
+    this.say('Hit by a car · ' + Math.round(P.hp) + ' HP left', 2600); try { a.hap && a.hap(); } catch (e) { void e; }
+  }
   // ---------- per frame ----------
   update(dt, inp, now) {
     const a = this.a, c = a.cam, w = this.walker; this.sim.time += 0;
@@ -405,22 +432,25 @@ export class GeoWorld {
         if (this.stuck > 2 && !this.hinted) { this.hinted = true; this.say('Stuck? Press R to put the car back on the road.', 4000); } else if (this.stuck === 0) this.hinted = false;
         if (k.has('r') && !this.rDown) { this.rDown = true; this.recoverCar(); } else if (!k.has('r')) this.rDown = false;
         w.x = this.car.x; w.z = this.car.z; w.y = this.car.y; w.yaw = this.car.yaw; w.vx = w.vz = 0;
-      } else if (!this.ui_blocked) { w.mul = this.summit.active ? this.summit.walkMul() : this.ranger.walkMul(); w.update(dtc, mvx, mvz, inp.run && (this.summit.active ? this.summit.canRun() : this.ranger.canRun()), inp.jump, this); inp.jump = false; this.car.update(dtc, 0, 0, true, this); }
+      } else if (this.knocked) { w.vx = w.vz = 0; w.speed = 0; } else if (!this.ui_blocked) { w.mul = this.summit.active ? this.summit.walkMul() : this.ranger.walkMul(); w.update(dtc, mvx, mvz, inp.run && (this.summit.active ? this.summit.canRun() : this.ranger.canRun()), inp.jump, this); inp.jump = false; this.car.update(dtc, 0, 0, true, this); }
       if (!this.driving) this.car.speed *= Math.exp(-3 * dtc);
       // origin rebasing keeps every GPU coordinate small, no matter how far the player has travelled
       { const fo = this.focus(); if (!this.storeActive && Math.hypot(fo.x - this.origin.x, fo.z - this.origin.z) > 1500) this.rebase(Math.round(fo.x / 1000) * 1000, Math.round(fo.z / 1000) * 1000); }
       this.t.frame = (this.t.frame || 0) + dt; if (this.t.frame > 1) { this.t.frame = 0; this.frameCheck(); }
       this.placeFar();
       this.summit.update(dt, inp); this.ranger.update(dt, inp);
-      this.sim.obs = this.driving ? this.car : null; this.sim.update(dt, w.x, w.z); if (this.driving) { const h = this.sim.hitByVehicle(this.car, this.brawl); if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x, z) => this.heightAt(x, z));
+      this.sim.obs = this.driving ? this.car : null; this.sim.update(dt, w.x, w.z); this.rig.update(dt); this.trafficHits(); if (this.driving) { const h = this.sim.hitByVehicle(this.car, this.brawl); if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x, z) => this.heightAt(x, z));
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
-      if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);
+      if (this.profile) { (this.lev || (this.lev = new LeviathanUI(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); }
       this.car.apply(this.origin.x, this.origin.z);
     }
     // character, Core's player mirror (so the store's door and shelves keep working), camera
+    { const P0 = a.player, dn = !this.driving && !this.god && !!(P0.fall || P0.state === 'down'); if (dn) { w.x = P0.pos.x + this.origin.x; w.z = P0.pos.z + this.origin.z; w.y = P0.pos.y; a.character.root.visible = true; } this.knocked = dn; }   // run over: the player's own body is a ragdoll now, the walker follows it until you are up
     const px = w.x - this.origin.x, pz = w.z - this.origin.z;
+    if (!this.knocked) {
     a.character.root.visible = !this.driving && !this.god; a.character.root.position.set(px, w.y, pz); a.character.root.rotation.y = w.yaw; const cst = this.ready && !this.driving ? this.brawl.charState(w) : w.speed; a.character.update(dt, cst, w.onGround, 0, w.vy); this.brawl.poseAfter(dt, cst);
     a.player.pos.set(px, w.y, pz); a.player.yaw = w.yaw; a.player.vel.set(0, 0, 0);
+    }
     const target = this.driving ? new THREE.Vector3(px, w.y + 1.3, pz) : new THREE.Vector3(px, w.y + 1.45, pz); if (this.god) c.target.set(this.god.x - this.origin.x, Math.max(0, this.heightAt(this.god.x, this.god.z)), this.god.z - this.origin.z); else c.target.lerp(target, 1 - Math.exp(-14 * dt));
     if (this.driving && !this.god && Math.abs(c.yaw - this.lastYaw) < 1e-4 && Math.abs(this.car.speed) > 2) { const want = this.car.yaw + Math.PI; let d = ((want - c.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; c.yaw += d * (1 - Math.exp(-2.2 * dt)); }
     this.lastYaw = c.yaw; const dist = this.driving ? Math.max(c.dist, 8) : c.dist; if (this.driving && c.dist < 8) c.dist = 8; if (!this.driving && !this.god && c.dist > 14) c.dist = 14;
