@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Signals } from '../../../src/core/city/signals.js';
 import { WorldEvents } from '../../../src/core/city/events.js';
+import { pickClass, TRAFFIC_LOOK } from '../../../src/core/vehclasses.js';
 
 export const NEAR = 160, MEDIUM = 650;
 /* Traffic car: a tapered cabin on a chamfered body with glass bands and four wheels, one merged geometry with vertex colours (white body takes the instance tint, glass and tyres are dark). About 300 triangles. */
@@ -86,7 +87,7 @@ export class Sim {
   carSpeed(a, e, dt) {
     const T = this.time;
     if (a.down > T || a.stopT > T || a.wreck > T) { a.v = 0; return 0; }
-    const panic = a.panic > T, base = Math.min(e.cls.speed * (panic ? 1.6 : 1), 24) * a.speed;
+    const panic = a.panic > T, L = this.look(a), base = Math.min(e.cls.speed * (panic ? 1.6 : 1), 24) * a.speed * L.speed;
     if (a.v === undefined) a.v = base;
     let vt = base; const B = 3.2;
     const node = this.graph.nodes.get(a.dir > 0 ? a.bk : a.ak);
@@ -99,9 +100,11 @@ export class Sim {
     }
     if (a.gap !== undefined) { const des = 2 + a.v * 1.3; if (a.gap < des) vt = Math.min(vt, Math.max(0, (a.vl || 0) + (a.gap - 2) / 1.3)); }
     const ev = this.events.near(a.x, a.z, ['crash', 'hazard']); if (ev && ev.d > 3) vt = Math.min(vt, Math.max(2, base * (1 - 0.85 * ev.level)));
-    const dv = vt - a.v; a.v = Math.max(0, a.v + (dv > 0 ? Math.min(dv, 2 * dt) : Math.max(dv, -6 * dt)));
+    const dv = vt - a.v; a.v = Math.max(0, a.v + (dv > 0 ? Math.min(dv, 2 * L.acc * dt) : Math.max(dv, -6 * dt)));
     return a.v;
   }
+  /* the class of a traffic car is a pure function of its id, so it survives saves and streaming without being stored */
+  look(a) { return TRAFFIC_LOOK[a.vc || (a.vc = pickClass(hash(a.id + 'v')))]; }
   /* A pedestrian notices an event once, and remembers which one (a.mem), so it reacts a single time and then resumes: shots and fights send people running, a crash makes them stop and look. */
   notice(a, T) {
     const ev = this.events.near(a.x, a.z, ['crash', 'shot', 'fight']); if (!ev || a.mem === ev.e.id) return; a.mem = ev.e.id;
@@ -119,7 +122,7 @@ export class Sim {
       a.hitT = T + 1.5;
       if (a.kind === 'car') { a.wreck = T + 30; a.v = 0; a.vx = hx * sp * 0.35 * Math.sign(car.speed); a.vz = hz * sp * 0.35 * Math.sign(car.speed); this.events.emit('crash', a.x, a.z, { strength: Math.min(1, sp / 15), radius: 55, ttl: 40, by: 'player' }); this.events.emit('hazard', a.x, a.z, { strength: 1, radius: 40, ttl: 30 }); out.cars++; }
       else { if (brawl) brawl.fall(a, car.yaw, 2.5 + sp / 6); a.vx = hx * sp * 0.5 * Math.sign(car.speed); a.vz = hz * sp * 0.5 * Math.sign(car.speed); this.events.emit('crash', a.x, a.z, { strength: Math.min(1, 0.4 + sp / 20), radius: 45, ttl: 30, by: 'player' }); out.peds++; }
-      car.speed *= a.kind === 'car' ? 0.55 : 0.85;
+      car.speed *= a.kind === 'car' ? (car.cls ? car.cls.mass / (car.cls.mass + 840) : 0.6) : 0.85;   // a heavier vehicle keeps more of its speed
     }
     return out;
   }
@@ -170,8 +173,8 @@ export class Sim {
     for (const a of this.actors.values()) {
       if (a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)) continue;
       let x = a.x, z = a.z; if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
-      p.set(x - ox, height(x, z) + (a.kind === 'car' ? 0.02 : 0), z - oz); q.setFromAxisAngle(up, a.yaw); M.compose(p, q, s);
-      if (a.kind === 'car') { if (nc >= 320) continue; this.cars.setMatrixAt(nc, M); this.cars.setColorAt(nc++, c.setHSL(a.hue, a.hue > 0.6 ? 0.05 : 0.45, a.hue > 0.6 ? 0.55 : 0.4)); }
+      p.set(x - ox, height(x, z) + (a.kind === 'car' ? 0.02 : 0), z - oz); q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; if (LK) s.set(LK.s[2], LK.s[1], LK.s[0]); M.compose(p, q, s); s.set(1, 1, 1);
+      if (a.kind === 'car') { if (nc >= 320) continue; this.cars.setMatrixAt(nc, M); this.cars.setColorAt(nc++, LK.color ? c.setHSL(...LK.color) : c.setHSL(a.hue, a.hue > 0.6 ? 0.05 : 0.45, a.hue > 0.6 ? 0.55 : 0.4)); }
       else { if (np >= 320) continue; this.person(np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c); }
     }
     this.cars.count = nc; for (const m of Object.values(this.parts)) m.count = np; this.renderLamps(ox, oz, height);
