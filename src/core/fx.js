@@ -143,11 +143,11 @@ export class FX {
     }
   }
   // looping engine for the car: rpm 0..1; call every frame while driving, engine(false) to stop
-  engine(on, rpm = 0, load = 0) {
+  engine(on, rpm = 0, load = 0, pitch = 1) {
     const c = this.audio; if (!c || !this.sound) on = false;
     if (!on) { if (this.eng) { const t = c.currentTime; this.eng.g.gain.setTargetAtTime(0, t, 0.08); const e = this.eng; this.eng = null; setTimeout(() => { try { e.o1.stop(); e.o2.stop(); } catch (er) { /* done */ } }, 400); } return; }
     if (c.state !== 'running') return;
     if (!this.eng) { const g = c.createGain(), f = c.createBiquadFilter(), o1 = c.createOscillator(), o2 = c.createOscillator(); f.type = 'lowpass'; o1.type = 'sawtooth'; o2.type = 'square'; g.gain.value = 0; o1.connect(f); o2.connect(f); f.connect(g); g.connect(this.out); o1.start(); o2.start(); this.eng = { g, f, o1, o2 }; }
-    const e = this.eng, t = c.currentTime, fr = 38 + rpm * 90; e.o1.frequency.setTargetAtTime(fr, t, 0.05); e.o2.frequency.setTargetAtTime(fr * 0.5, t, 0.05); e.f.frequency.setTargetAtTime(240 + rpm * 700 + load * 500, t, 0.05); e.g.gain.setTargetAtTime(0.06 + rpm * 0.07 + load * 0.04, t, 0.06);
+    const e = this.eng, t = c.currentTime, fr = (38 + rpm * 90) * pitch; e.o1.frequency.setTargetAtTime(fr, t, 0.05); e.o2.frequency.setTargetAtTime(fr * 0.5, t, 0.05); e.f.frequency.setTargetAtTime(240 + rpm * 700 + load * 500, t, 0.05); e.g.gain.setTargetAtTime(0.06 + rpm * 0.07 + load * 0.04, t, 0.06);
   }
 }

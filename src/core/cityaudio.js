@@ -1,0 +1,72 @@
+// The sound of a living street, on Core's existing audio context and bus (FX): up to 8 positional engine voices on the nearest traffic (class-specific pitch, Doppler, distance),
+// a distant-traffic / wind / birds-by-day / crickets-by-night bed that follows the hour, the weather and how many cars are around, honks from cars stuck in a queue, crash sounds from
+// world events, the player's own engine and tyre squeal, and an indoor low-pass for interiors. Everything is synthesised (no files), pooled, and prioritised by distance.
+// What the numbers should be lives in city/audiomap.js (tested in node); this file only wires them to Web Audio. Needs a user gesture to start, like all browser audio.
+import { assignVoices, engineHz, voiceGain, ambience, indoorFilter, gearRpm, IDLE_HZ } from './city/audiomap.js';
+import { HANDLING } from './handling.js';
+
+export class CityAudio {
+  constructor(app, geo) { this.a = app; this.geo = geo; this.v = []; this.held = new Map(); this.stats = { voices: 0, active: 0, honks: 0, crashes: 0, bed: null, indoor: 0 }; this.built = false; this.indoorTarget = 0; this.indoor = 0; this.hornT = 0; this.chirpT = 0; this.bound = null; this.off = null; }
+  get ctx() { const fx = this.a.fx; return fx && fx.sound && fx.audio && fx.audio.state === 'running' ? fx.audio : null; }
+  noise(c) { if (this._nb) return this._nb; const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = l * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = (Math.random() * 2 - 1) * 0.5 + l * 6; } return (this._nb = b); }
+  layer(c, type, f, q) { const s = c.createBufferSource(); s.buffer = this.noise(c); s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.out); s.start(); return { s, fl, g }; }
+  build(c) {
+    this.out = c.createGain(); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.out.connect(this.lp); this.lp.connect(this.a.fx.out);
+    this.bed = { traffic: this.layer(c, 'lowpass', 420, 0.5), wind: this.layer(c, 'bandpass', 650, 0.6) };
+    this.squeal = this.layer(c, 'bandpass', 1800, 6); this.squeal.g.disconnect(); this.squeal.g.connect(this.a.fx.out);
+    const cr = c.createOscillator(), cg = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(); cr.frequency.value = 4300; lfo.frequency.value = 17; lg.gain.value = 0.5; lfo.connect(lg); cg.gain.value = 0; lg.connect(cg.gain); cr.connect(cg); cg.connect(this.out); cr.start(); lfo.start(); this.crickets = cg; this.crickLfo = lg;
+    for (let i = 0; i < 8; i++) {
+      const o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createPanner();
+      o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0; p.panningModel = 'equalpower'; p.distanceModel = 'linear'; p.refDistance = 1; p.maxDistance = 1e4; p.rolloffFactor = 0;   // distance handled by voiceGain, so the numbers stay testable
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(p); p.connect(this.out); o1.start(); o2.start(); this.v.push({ o1, o2, f, g, p, id: null });
+    }
+    this.stats.voices = this.v.length; this.built = true;
+  }
+  /* the interiors slice calls this: 0 outdoors .. 1 inside, eased over about 0.4 s */
+  setIndoor(x) { this.indoorTarget = Math.max(0, Math.min(1, x)); }
+  bind() {
+    const ev = this.geo.sim.events; if (this.bound === ev) return; if (this.off) this.off(); this.bound = ev;
+    this.off = ev.on(e => { const c = this.ctx; if (!c || (e.kind !== 'crash' && e.kind !== 'shot')) return; const g = this.geo, pos = { x: e.x - g.origin.x, y: g.heightAt(e.x, e.z) + 1, z: e.z - g.origin.z };
+      this.a.fx.play(e.kind === 'shot' ? 'rock' : e.strength > 0.55 ? 'rock' : 'thud', Math.min(1, 0.4 + e.strength), pos); this.stats.crashes++; });
+  }
+  honk(c, pos, t) { const g = this.a.fx.dest(pos, 0.12); if (!g) return; const o1 = c.createOscillator(), o2 = c.createOscillator(), gn = c.createGain(); o1.type = o2.type = 'square'; o1.frequency.value = 410; o2.frequency.value = 515; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(g.vol, t + 0.02); gn.gain.setValueAtTime(g.vol, t + 0.32); gn.gain.linearRampToValueAtTime(0, t + 0.4); o1.connect(gn); o2.connect(gn); gn.connect(g.node); o1.start(t); o2.start(t); o1.stop(t + 0.45); o2.stop(t + 0.45); this.stats.honks++; }
+  chirp(c, t) { const o = c.createOscillator(), g = c.createGain(), f0 = 2200 + Math.random() * 1500; o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.45, t + 0.07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.018, t + 0.01); g.gain.linearRampToValueAtTime(0, t + 0.11); const p = c.createStereoPanner ? c.createStereoPanner() : null; o.connect(g); if (p) { p.pan.value = Math.random() * 2 - 1; g.connect(p); p.connect(this.out); } else g.connect(this.out); o.start(t); o.stop(t + 0.14); }
+  update(dt) {
+    const c = this.ctx, geo = this.geo; if (!c || !geo.ready) { if (this.a.fx && this.a.fx.eng && !geo.driving) this.a.fx.engine(false); return; }
+    if (!this.built) this.build(c); this.bind(); const t = c.currentTime, cam = this.a.camera, ox = geo.origin.x, oz = geo.origin.z;
+    // listener at the camera
+    const L = c.listener, f = this._f || (this._f = new cam.position.constructor()), u = this._u || (this._u = new cam.position.constructor()); f.set(0, 0, -1).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
+    if (L.positionX) { L.positionX.value = cam.position.x; L.positionY.value = cam.position.y; L.positionZ.value = cam.position.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
+    else { L.setPosition(cam.position.x, cam.position.y, cam.position.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
+    // indoor filter
+    this.indoor += (this.indoorTarget - this.indoor) * (1 - Math.exp(-dt * 6)); const inf = indoorFilter(this.indoor); this.lp.frequency.setTargetAtTime(inf.cutoff, t, 0.05); this.out.gain.setTargetAtTime(inf.gain, t, 0.05); this.stats.indoor = +this.indoor.toFixed(2);
+    // voices on the nearest cars
+    const cars = [], cx = cam.position.x + ox, cz = cam.position.z + oz;
+    for (const a of geo.sim.actors.values()) { if (a.kind !== 'car' || (a.tier !== 'near' && a.tier !== 'medium')) continue; const d = Math.hypot(a.x - cx, a.z - cz); if (d < 95) cars.push({ a, id: a.id, d }); }
+    const pick = assignVoices(cars, this.held, this.v.length), picked = new Set(pick), free = this.v.filter(v => !picked.has(v.id));
+    this.held = new Map(); let active = 0;
+    for (const id of pick) {
+      const rec = cars.find(c => c.id === id), a = rec.a; let vo = this.v.find(v => v.id === id); if (!vo) { vo = free.pop(); if (!vo) continue; vo.id = id; vo.o1.frequency.cancelScheduledValues(t); }
+      this.held.set(id, vo);
+      const cls = geo.sim.look(a) ? a.vc : 'sedan', vx = Math.sin(a.yaw) * (a.v || 0), vz = Math.cos(a.yaw) * (a.v || 0), dx = a.x - cx, dz = a.z - cz, d = rec.d || 1, rv = (vx * dx + vz * dz) / d;   // + when moving away from you
+      const hz = engineHz(cls, a.v || 0, rv), gain = voiceGain(cls, a.v || 0, rec.d);
+      vo.o1.frequency.setTargetAtTime(hz, t, 0.06); vo.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.06); vo.f.frequency.setTargetAtTime(280 + (a.v || 0) * 40, t, 0.08); vo.g.gain.setTargetAtTime(gain, t, 0.08);
+      vo.p.positionX.setTargetAtTime(a.x - ox, t, 0.05); vo.p.positionY.setTargetAtTime(geo.heightAt(a.x, a.z) + 0.8, t, 0.05); vo.p.positionZ.setTargetAtTime(a.z - oz, t, 0.05); active++;
+      if (a.stuck > 5 && this.hornT < t - 2.5 && rec.d < 70) { this.honk(c, { x: a.x - ox, y: geo.heightAt(a.x, a.z) + 1, z: a.z - oz }, t + 0.02); this.hornT = t; a.stuck = -6; }
+    }
+    for (const vo of this.v) if (!this.held.has(vo.id)) { vo.id = null; vo.g.gain.setTargetAtTime(0, t, 0.1); }
+    this.stats.active = active;
+    // bed
+    const S = geo.sim.stats, hour = this.a.env.p.time, wind = this.a.env.p.wind != null ? this.a.env.p.wind : 0.3, am = ambience(hour, S.cars, wind); this.stats.bed = am;
+    this.bed.traffic.g.gain.setTargetAtTime(am.traffic, t, 0.5); this.bed.wind.g.gain.setTargetAtTime(am.wind, t, 0.5); this.crickets.gain.setTargetAtTime(am.crickets * 0.012, t, 1);
+    this.chirpT -= dt; if (am.birds > 0.12 && this.chirpT <= 0) { this.chirp(c, t + 0.01); this.chirpT = 0.4 + Math.random() * 2.2 / am.birds; }
+    // the player's own engine and tyres
+    const car = geo.car, fx = this.a.fx;
+    if (geo.driving) {
+      const hv = car.handling(), top = 36 * hv.topSpeed, gr = gearRpm(car.speed, top), cls = car.clsId; this.stats.gear = gr.gear;
+      fx.engine(true, gr.rpm, Math.max(0, Math.min(1, car.aLong / 6)), (IDLE_HZ[cls] || 26) / 26);
+      const sq = Math.min(0.5, Math.max(0, car.slip - 0.1) * 1.4) * (Math.abs(car.speed) > 3 ? 1 : 0); this.squeal.g.gain.setTargetAtTime(sq * 0.16, t, 0.05); this.squeal.fl.frequency.setTargetAtTime(1500 + Math.abs(car.speed) * 18, t, 0.1);
+    } else { fx.engine(false); this.squeal.g.gain.setTargetAtTime(0, t, 0.1); }
+  }
+  stop() { if (this.off) this.off(); this.off = null; this.bound = null; const c = this.ctx; if (c && this.built) { const t = c.currentTime; this.out.gain.setTargetAtTime(0, t, 0.1); this.squeal.g.gain.setTargetAtTime(0, t, 0.1); this.a.fx.engine(false); } }
+}
