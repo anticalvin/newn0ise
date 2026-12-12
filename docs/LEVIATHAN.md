@@ -68,3 +68,21 @@ Stops are short because braking decel is the pre-existing arcade value (about 1.
 | Street spawn at a junction | working (seen) | screenshot: on a street, buildings and a white taxi beside the player. The road chosen was a service road, not Main Rd |
 | Surface-dependent grip (wet roads), drive-train sounds, skid marks, entry/exit animation, camera collision, first-person driving view | planned | |
 | Vehicles hit pedestrians and street furniture through the shared physics | limited | pedestrians and cars yes (slice 3); street furniture no |
+
+## Slice 5: spatial city audio (`leviathan/audio`)
+`src/core/cityaudio.js` (Web Audio on Core's existing `FX` context and bus, no files) with all the rules in the pure `src/core/city/audiomap.js`. Runs in every streamed world, not only LEVIATHAN.
+- Up to 8 pooled engine voices on the nearest traffic: class-specific idle pitch (truck low, sports high), pitch rising with speed, Doppler from radial speed, distance falloff to silence at 95 m, a held voice is kept (no voice jumping between cars), equal-power panning and a 3D listener at the camera.
+- Ambience bed: distant traffic wash (follows number of cars and the hour, with rush-hour peaks), wind (follows the weather wind), birds by day and crickets at night.
+- Honk from a car that has been stuck in a queue (not at a red) for 5 s; crash sounds from `WorldEvents`.
+- The player's engine reuses `fx.engine`, now with a class pitch and a gearbox rpm model, plus tyre squeal from the slip of the slip model.
+- `setIndoor(0..1)` is a master low-pass and level drop for interiors (used by the interiors slice).
+| Capability | Status | Evidence |
+|---|---|---|
+| Mapping rules (pitch order, Doppler, distance, voice assignment, hour-based ambience, indoor filter, gearbox) | working and tested | `npm run test:leviathan`, 6 node tests |
+| Web Audio graph builds and runs on the live page | working and tested | AudioContext `running`, 8 voices built, 1 assigned (one car within 95 m), bed gains computed from hour 17.3, no console errors beyond a pre-existing 404 |
+| Crash sound from a world event | working and tested (event fires, sound routed) | live: `crashes` counter incremented. Not heard by a human |
+| Player engine node and gear | working and tested (node exists, gear 2 at 14 m/s) | live |
+| Honk and bird chirp synthesis | working (runs without error); the honk trigger from a real queue is unverified live | called directly |
+| Tyre squeal level | unverified | gain mapping reviewed, not observed (the slip value is rewritten by the car each frame) |
+| How it sounds | unverified | nobody listened; all verification is of parameters and graph state |
+| Licensed recordings, pedestrian chatter, footsteps, clothing, rain-on-surface, interior ambience | planned | synthesis only; chatter needs licensed recordings |
