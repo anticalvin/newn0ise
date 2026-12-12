@@ -9,3 +9,7 @@ tmp/*.log
 tmp/cdn-cache/
 tmp/designs/
 node_modules
+
+# LEVIATHAN reference clones (untrusted, large): reproduce with tools/acquire-references.mjs
+references/repositories/
+references/assets/
