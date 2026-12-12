@@ -5,6 +5,8 @@
 // So nothing teleports, nothing duplicates, and the cost scales with what you can see.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Signals } from '../../../src/core/city/signals.js';
+import { WorldEvents } from '../../../src/core/city/events.js';
 
 export const NEAR = 160, MEDIUM = 650;
 /* Traffic car: a tapered cabin on a chamfered body with glass bands and four wheels, one merged geometry with vertex colours (white body takes the instance tint, glass and tyres are dark). About 300 triangles. */
@@ -25,7 +27,7 @@ const SKIN = [0xf1c8a5, 0xd9a67e, 0xb97a57, 0x8d5a3c, 0x6a4129, 0x4a2c1c].map(rg
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
 
 export class Sim {
-  constructor(graph) { this.graph = graph; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
+  constructor(graph) { this.graph = graph; this.signals = new Signals(); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, 320); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
     this.cars = mk(trafficCar(), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.35, vertexColors: true }));   // body colour comes from the instance colour, glass and tyres stay dark
     // people are small articulated figures: head, hair, torso, two arms and two legs, each its own instanced mesh so limbs can swing. Skin, hair, shirt and trousers vary per person.
@@ -37,7 +39,11 @@ export class Sim {
     };
     for (const m of Object.values(P)) m.castShadow = false; P.torso.castShadow = true;
     this.peds = P.torso;
-    this.group = new THREE.Group(); this.group.add(this.cars, ...Object.values(P));
+    // signal lamps: a pole and a lit head per approach at signalised junctions near the player (colour = the live state)
+    this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 3.6, 6).translate(0, 1.8, 0), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.7, metalness: 0.4 }), 220);
+    this.heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.86, 0.3).translate(0, 3.75, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220);
+    for (const m of [this.poles, this.heads]) { m.count = 0; m.frustumCulled = false; }
+    this.group = new THREE.Group(); this.group.add(this.cars, this.poles, this.heads, ...Object.values(P));
   }
   /* deterministic population for a freshly loaded tile; ids like "3_-2#c4", so reloading never duplicates */
   populate(tk, density = 1) {
@@ -60,7 +66,7 @@ export class Sim {
   /* advance along the graph by dt seconds; false if the actor's edge is not loaded (it stays frozen) */
   advance(a, dt) {
     let e = this.edgeOf(a); if (!e) return false;
-    const cls = e.cls, T = this.time, react = (a.down > T || a.stopT > T) ? 0 : a.panic > T ? (a.kind === 'car' ? 1.6 : 2.7) : 1, v = (a.kind === 'car' ? Math.min(cls.speed * react, 24) * a.speed : a.speed * react) * (a.slow ? 0.0 : 1);   // knocked down or a car stopped by a shot: still; panic: run or speed off
+    const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * react * (a.slow ? 0.0 : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
     let dist = v * dt;
     for (let guard = 0; dist > 0 && guard < 8; guard++) {
       const L = e.len, fwd = a.ak === e.a.k ? 1 : -1;            // t grows from ak toward bk
@@ -76,6 +82,47 @@ export class Sim {
     }
     return true;
   }
+  /* Car speed with momentum. Target = the slowest of: the road's pace, the car ahead (IDM-style safe speed from the measured gap), a red or late-amber signal (the speed from which it can still stop at the line), and an active crash or hazard nearby (crawl past). Then accelerate at 2 m/s2 or brake at up to 6. */
+  carSpeed(a, e, dt) {
+    const T = this.time;
+    if (a.down > T || a.stopT > T || a.wreck > T) { a.v = 0; return 0; }
+    const panic = a.panic > T, base = Math.min(e.cls.speed * (panic ? 1.6 : 1), 24) * a.speed;
+    if (a.v === undefined) a.v = base;
+    let vt = base; const B = 3.2;
+    const node = this.graph.nodes.get(a.dir > 0 ? a.bk : a.ak);
+    if (node && !panic) {
+      const st = this.signals.state(node, e, T);
+      if (st && st !== 'green') {
+        const dn = (a.dir > 0 ? 1 - a.t : a.t) * e.len, ds = dn - this.signals.info(node).half - 2, canStop = a.v * a.v / (2 * B) < ds;
+        if (ds > -0.5 && (st === 'red' || canStop)) vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, ds)));
+      }
+    }
+    if (a.gap !== undefined) { const des = 2 + a.v * 1.3; if (a.gap < des) vt = Math.min(vt, Math.max(0, (a.vl || 0) + (a.gap - 2) / 1.3)); }
+    const ev = this.events.near(a.x, a.z, ['crash', 'hazard']); if (ev && ev.d > 3) vt = Math.min(vt, Math.max(2, base * (1 - 0.85 * ev.level)));
+    const dv = vt - a.v; a.v = Math.max(0, a.v + (dv > 0 ? Math.min(dv, 2 * dt) : Math.max(dv, -6 * dt)));
+    return a.v;
+  }
+  /* A pedestrian notices an event once, and remembers which one (a.mem), so it reacts a single time and then resumes: shots and fights send people running, a crash makes them stop and look. */
+  notice(a, T) {
+    const ev = this.events.near(a.x, a.z, ['crash', 'shot', 'fight']); if (!ev || a.mem === ev.e.id) return; a.mem = ev.e.id;
+    if (ev.e.kind === 'crash') { if (ev.d < 35) { a.gawk = T + 4 + this.rng(a) * 7; a.face = Math.atan2(ev.e.x - a.x, ev.e.z - a.z); } }
+    else { a.panic = Math.max(a.panic || 0, T + 8 + this.rng(a) * 6); if (this.rng(a) < 0.5) a.dir = -a.dir; }
+  }
+  /* The player's vehicle hits traffic and pedestrians. Returns what it hit so the caller can add noise or damage. A struck car stays where it is as a wreck for 30 s (and emits a hazard); a struck person goes down. */
+  hitByVehicle(car, brawl) {
+    const T = this.time, sp = Math.abs(car.speed), out = { cars: 0, peds: 0 }; if (sp < 2.5) return out;
+    const hx = Math.sin(car.yaw), hz = Math.cos(car.yaw);
+    for (const a of this.actors.values()) {
+      if (a.tier !== 'near' || a.dead || (a.hitT || 0) > T) continue;
+      const rx = a.x - car.x, rz = a.z - car.z, d = Math.hypot(rx, rz), r = a.kind === 'car' ? 2.6 : 1.5;
+      if (d > r + 0.6 || (rx * hx + rz * hz) * Math.sign(car.speed) < -1) continue;
+      a.hitT = T + 1.5;
+      if (a.kind === 'car') { a.wreck = T + 30; a.v = 0; a.vx = hx * sp * 0.35 * Math.sign(car.speed); a.vz = hz * sp * 0.35 * Math.sign(car.speed); this.events.emit('crash', a.x, a.z, { strength: Math.min(1, sp / 15), radius: 55, ttl: 40, by: 'player' }); this.events.emit('hazard', a.x, a.z, { strength: 1, radius: 40, ttl: 30 }); out.cars++; }
+      else { if (brawl) brawl.fall(a, car.yaw, 2.5 + sp / 6); a.vx = hx * sp * 0.5 * Math.sign(car.speed); a.vz = hz * sp * 0.5 * Math.sign(car.speed); this.events.emit('crash', a.x, a.z, { strength: Math.min(1, 0.4 + sp / 20), radius: 45, ttl: 30, by: 'player' }); out.peds++; }
+      car.speed *= a.kind === 'car' ? 0.55 : 0.85;
+    }
+    return out;
+  }
   place(a) {
     const e = this.edgeOf(a); if (!e) return false;
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
@@ -83,7 +130,7 @@ export class Sim {
     const side = a.kind === 'car' ? (e.cls.w / 4) : (e.cls.car ? e.cls.w / 2 + 0.9 : 0.3);   // drive on the left, as in South Africa; walk on the pavement
     const lx = hz, lz = -hx;                                                                  // left of the heading (x east, z south)
     a.x = A.x + dx * a.t + lx * side * (a.kind === 'car' ? 1 : -1) + (a.ox || 0); a.z = A.z + dz * a.t + lz * side * (a.kind === 'car' ? 1 : -1) + (a.oz || 0);   // ox / oz: knock-back from brawl.js
-    a.yaw = Math.atan2(hx, hz); return true;
+    a.yaw = Math.atan2(hx, hz); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true;
   }
   /* knock-back: velocity slides the person off their path, drag stops it, and once they are up the offset eases back so they rejoin the pavement */
   shove(a, dt) {
@@ -93,7 +140,7 @@ export class Sim {
     const m = Math.hypot(a.ox, a.oz); if (m > 7) { a.ox *= 7 / m; a.oz *= 7 / m; }
   }
   update(dt, fx, fz) {
-    this.time += dt; const S = this.stats; S.near = S.medium = S.far = S.cars = S.peds = 0;
+    this.fx = fx; this.fz = fz; this.time += dt; this.events.tick(dt); const S = this.stats; S.near = S.medium = S.far = S.cars = S.peds = 0;
     const cells = new Map();
     for (const a of this.actors.values()) {
       const d = Math.hypot(a.x - fx, a.z - fz), live = a.x !== 0 || a.z !== 0;
@@ -102,16 +149,18 @@ export class Sim {
       if (tier === 'far') { a.tier = 'far'; a.last = this.time; a.frozenAt = this.time; this.place(a); S.far++; continue; }
       if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, 2); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
       a.tier = tier;
+      if (a.kind === 'ped' && (tier === 'near' || tier === 'medium') && this.events.list.length) this.notice(a, this.time);
       if (tier === 'near') { a.slow = false; if (a.kind === 'car') { const k = Math.floor(a.x / 14) + ',' + Math.floor(a.z / 14); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
         if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.acc = 0; S.near++; }
-      else { a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
+      else { a.gap = undefined; a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
       if (a.kind === 'car') S.cars++; else S.peds++;
     }
-    // keep distance: a near car stops if another car is within 7 m in front of it
+    // keep distance (exactly stacked cars, e.g. a merge at a junction, are separated by letting the larger id yield): a near car stops if another car is within 7 m in front of it
     for (const list of cells.values()) for (const a of list) {
-      const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw);
-      for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) { const o = cells.get((Math.floor(a.x / 14) + dx) + ',' + (Math.floor(a.z / 14) + dz)); if (o) for (const b of o) { if (b === a) continue; const rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz); if (d < 7 && (rx * hx + rz * hz) / (d || 1) > 0.8) a.slow = true; } }
+      const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw); a.gap = undefined;
+      if (this.obs) { const b = this.obs, rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz; if (fwd > 0 && Math.abs(rx * hz - rz * hx) < 2.4 && fwd / (d || 1) > 0.8 && d < 30) { a.gap = d - 4.4; a.vl = Math.max(0, b.speed || 0); } }   // the player's vehicle is a leader too
+      for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) { const o = cells.get((Math.floor(a.x / 14) + dx) + ',' + (Math.floor(a.z / 14) + dz)); if (o) for (const b of o) { if (b === a) continue; const rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz, lat = Math.abs(rx * hz - rz * hx); if ((d < 1 ? a.id > b.id : fwd > 0 && lat < 2.4 && fwd / d > 0.8) && d < 30) { const gap = d - 4.4; if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = b.v || 0; } } } }
     }
   }
   /* write instances in scene space (origin subtracted). height(x,z) -> metres. */
@@ -125,8 +174,23 @@ export class Sim {
       if (a.kind === 'car') { if (nc >= 320) continue; this.cars.setMatrixAt(nc, M); this.cars.setColorAt(nc++, c.setHSL(a.hue, a.hue > 0.6 ? 0.05 : 0.45, a.hue > 0.6 ? 0.55 : 0.4)); }
       else { if (np >= 320) continue; this.person(np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c); }
     }
-    this.cars.count = nc; for (const m of Object.values(this.parts)) m.count = np;
+    this.cars.count = nc; for (const m of Object.values(this.parts)) m.count = np; this.renderLamps(ox, oz, height);
     for (const m of [this.cars, ...Object.values(this.parts)]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  }
+  renderLamps(ox, oz, height) {
+    const T = this.time; if (this.lampT === undefined || T - this.lampT > 2 || this.lampN !== this.graph.nodes.size) {
+      this.lampT = T; this.lampN = this.graph.nodes.size; this.lampList = [];
+      for (const n of this.graph.nodes.values()) { if (n.edges.size < 3 || Math.abs(n.x - this.fx) > 230 || Math.abs(n.z - this.fz) > 230) continue; if (this.signals.info(n).on) this.lampList.push(n); }
+    }
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    let n = 0;
+    for (const node of this.lampList) for (const ap of this.signals.approaches(node)) {
+      if (n >= 220) break; const e = ap.edge, o = e.a === node ? e.b : e.a, L = Math.hypot(o.x - node.x, o.z - node.z) || 1, ux = (o.x - node.x) / L, uz = (o.z - node.z) / L;
+      const lx = -uz, lz = ux, off = e.cls.w / 2 + 0.6, x = node.x + ux * (ap.half + 1.5) + lx * off, z = node.z + uz * (ap.half + 1.5) + lz * off;   // left of the driver, who faces the node (heading = -u)
+      p.set(x - ox, height(x, z), z - oz); q.setFromAxisAngle(up, Math.atan2(ux, uz)); M.compose(p, q, s); this.poles.setMatrixAt(n, M); this.heads.setMatrixAt(n, M);
+      const st = this.signals.state(node, e, T); this.heads.setColorAt(n, c.set(st === 'green' ? 0x39d46a : st === 'amber' ? 0xffb020 : 0xff3b30)); n++;
+    }
+    this.poles.count = this.heads.count = n; this.poles.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true; if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true;
   }
   person(i, x, y, z, a, M, q, p, s, up, c) {
     const P = this.parts, ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = Math.sin(ph) * 0.62, bob = Math.abs(Math.cos(ph)) * 0.025, h = (n) => hash(a.id + n);
@@ -143,7 +207,7 @@ export class Sim {
   serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
-  dispose() { this.cars.geometry.dispose(); this.cars.material.dispose(); for (const m of Object.values(this.parts)) { m.geometry.dispose(); m.material.dispose(); } }
+  dispose() { for (const m of [this.poles, this.heads]) { m.geometry.dispose(); m.material.dispose(); } this.cars.geometry.dispose(); this.cars.material.dispose(); for (const m of Object.values(this.parts)) { m.geometry.dispose(); m.material.dispose(); } }
 }
 function mergeTwo(a, b) {
   const g = new THREE.BufferGeometry(), pa = a.attributes.position, pb = b.attributes.position, na = a.attributes.normal, nb = b.attributes.normal;

@@ -391,7 +391,7 @@ export class GeoWorld {
       this.t.frame = (this.t.frame || 0) + dt; if (this.t.frame > 1) { this.t.frame = 0; this.frameCheck(); }
       this.placeFar();
       this.summit.update(dt, inp); this.ranger.update(dt, inp);
-      this.sim.update(dt, w.x, w.z); this.sim.render(this.origin.x, this.origin.z, (x, z) => this.heightAt(x, z));
+      this.sim.obs = this.driving ? this.car : null; this.sim.update(dt, w.x, w.z); if (this.driving) { const h = this.sim.hitByVehicle(this.car, this.brawl); if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x, z) => this.heightAt(x, z));
       this.car.apply(this.origin.x, this.origin.z);
     }
     // character, Core's player mirror (so the store's door and shelves keep working), camera
