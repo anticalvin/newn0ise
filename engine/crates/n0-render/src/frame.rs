@@ -18,6 +18,9 @@ const MAX_LIGHTS: usize = 256;
 pub const VF: usize = 10;
 /// floats per instance: matrix 16, colour 4, material 4 (roughness, metalness, emissive, kind)
 pub const IF: usize = 24;
+/// Albedo texture atlas: `ATLAS_LAYERS` layers of `ATLAS_SIZE` x `ATLAS_SIZE` RGBA8 (sRGB). A mesh instance picks a layer with `kind = 2 + layer` (instance float 23).
+pub const ATLAS_SIZE: u32 = 512;
+pub const ATLAS_LAYERS: u32 = 16;
 /// floats per light: position 3 + range, colour 3 + type, direction 3 + cos(outer cone)
 pub const LF: usize = 12;
 /// floats in the `render` parameter block (layout documented on `render`)
@@ -99,6 +102,10 @@ pub struct Renderer {
     idx: Vec<u32>,
     meshes: Vec<MeshRec>,
     vbuf: wgpu::Buffer,
+    uvs: Vec<f32>,
+    uvbuf: wgpu::Buffer,
+    uvdirty: bool,
+    atlas: wgpu::Texture,
     ibuf: wgpu::Buffer,
     vdirty: (usize, usize),
     idirty: (usize, usize),
@@ -319,7 +326,33 @@ impl Renderer {
                         min_binding_size: None,
                     },
                 ),
+                entry(
+                    6,
+                    wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2Array,
+                        multisampled: false,
+                    },
+                ),
             ],
+        });
+        let atlas = d.create_texture(&wgpu::TextureDescriptor {
+            label: Some("atlas"),
+            size: wgpu::Extent3d {
+                width: ATLAS_SIZE,
+                height: ATLAS_SIZE,
+                depth_or_array_layers: ATLAS_LAYERS,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let atlas_view = atlas.create_view(&wgpu::TextureViewDescriptor {
+            dimension: Some(wgpu::TextureViewDimension::D2Array),
+            ..Default::default()
         });
         let mk_main = |lutv: &wgpu::TextureView, shv: &wgpu::TextureView| {
             d.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -350,6 +383,10 @@ impl Renderer {
                         binding: 5,
                         resource: lbuf.as_entire_binding(),
                     },
+                    wgpu::BindGroupEntry {
+                        binding: 6,
+                        resource: wgpu::BindingResource::TextureView(&atlas_view),
+                    },
                 ],
             })
         };
@@ -362,6 +399,7 @@ impl Renderer {
         });
         let vattrs = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x4];
         let iattrs = wgpu::vertex_attr_array![3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4, 8 => Float32x4];
+        let uattrs = wgpu::vertex_attr_array![9 => Float32x2];
         let vlayouts = [
             wgpu::VertexBufferLayout {
                 array_stride: (VF * 4) as u64,
@@ -372,6 +410,11 @@ impl Renderer {
                 array_stride: (IF * 4) as u64,
                 step_mode: wgpu::VertexStepMode::Instance,
                 attributes: &iattrs,
+            },
+            wgpu::VertexBufferLayout {
+                array_stride: 8,
+                step_mode: wgpu::VertexStepMode::Vertex,
+                attributes: &uattrs,
             },
         ];
         let sattrs_v = wgpu::vertex_attr_array![0 => Float32x3];
@@ -595,6 +638,7 @@ impl Renderer {
         });
         let info = adapter.get_info();
         let vbuf = buf(d, "arena-v", 1 << 20, B::VERTEX | B::COPY_DST);
+        let uvbuf = buf(d, "arena-uv", 1 << 19, B::VERTEX | B::COPY_DST);
         let ibuf = buf(d, "arena-i", 1 << 20, B::INDEX | B::COPY_DST);
         let inst = buf(
             d,
@@ -626,6 +670,10 @@ impl Renderer {
             idx: Vec::new(),
             meshes: Vec::new(),
             vbuf,
+            uvs: Vec::new(),
+            uvbuf,
+            uvdirty: false,
+            atlas,
             ibuf,
             vdirty: (usize::MAX, 0),
             idirty: (usize::MAX, 0),
@@ -813,6 +861,8 @@ impl Renderer {
         };
         let (v0, i0) = (self.verts.len(), self.idx.len());
         self.verts.extend_from_slice(verts);
+        self.uvs.resize(self.verts.len() / VF * 2, 0.0);
+        self.uvdirty = true;
         self.idx.extend_from_slice(idx);
         self.mark(v0, self.verts.len(), i0, self.idx.len());
         self.meshes.push(rec);
@@ -827,6 +877,50 @@ impl Renderer {
         let v0 = m.base_vertex as usize * VF;
         self.verts[v0..v0 + verts.len()].copy_from_slice(verts);
         self.mark(v0, v0 + verts.len(), usize::MAX, 0);
+        Ok(())
+    }
+    /// Texture coordinates for a mesh (2 floats per vertex, same vertex count). Meshes without them sample (0, 0).
+    pub fn mesh_set_uv(&mut self, id: u32, uv: &[f32]) -> Result<(), String> {
+        let m = *self.meshes.get(id as usize).ok_or("unknown mesh")?;
+        if uv.len() != m.vcount as usize * 2 {
+            return Err("uv needs 2 floats per vertex".into());
+        }
+        let u0 = m.base_vertex as usize * 2;
+        self.uvs[u0..u0 + uv.len()].copy_from_slice(uv);
+        self.uvdirty = true;
+        Ok(())
+    }
+    /// Upload one atlas layer: `rgba` is ATLAS_SIZE x ATLAS_SIZE x 4 bytes (sRGB). Takes effect on the next frame.
+    pub fn tex_set(&mut self, layer: u32, rgba: &[u8]) -> Result<(), String> {
+        if layer >= ATLAS_LAYERS {
+            return Err(format!("layer {layer} out of range ({ATLAS_LAYERS})"));
+        }
+        if rgba.len() != (ATLAS_SIZE * ATLAS_SIZE * 4) as usize {
+            return Err(format!("layer needs {ATLAS_SIZE}x{ATLAS_SIZE} RGBA bytes"));
+        }
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.atlas,
+                mip_level: 0,
+                origin: wgpu::Origin3d {
+                    x: 0,
+                    y: 0,
+                    z: layer,
+                },
+                aspect: wgpu::TextureAspect::All,
+            },
+            rgba,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(ATLAS_SIZE * 4),
+                rows_per_image: Some(ATLAS_SIZE),
+            },
+            wgpu::Extent3d {
+                width: ATLAS_SIZE,
+                height: ATLAS_SIZE,
+                depth_or_array_layers: 1,
+            },
+        );
         Ok(())
     }
     /// Drop a mesh. Its arena space is not reused yet (compaction is Planned); draws that name it are skipped.
@@ -854,6 +948,20 @@ impl Renderer {
                 B::VERTEX | B::COPY_DST,
             );
             self.vdirty = (0, self.verts.len());
+        }
+        if self.uvdirty {
+            let ub = (self.uvs.len() * 4) as u64;
+            if ub > self.uvbuf.size() {
+                self.uvbuf = buf(
+                    &self.device,
+                    "arena-uv",
+                    ub.next_power_of_two(),
+                    B::VERTEX | B::COPY_DST,
+                );
+            }
+            self.queue
+                .write_buffer(&self.uvbuf, 0, bytemuck::cast_slice(&self.uvs));
+            self.uvdirty = false;
         }
         let ibytes = (self.idx.len() * 4) as u64;
         if ibytes > self.ibuf.size() {
@@ -1099,6 +1207,7 @@ impl Renderer {
             r.set_pipeline(&self.p_mesh);
             r.set_vertex_buffer(0, self.vbuf.slice(..));
             r.set_vertex_buffer(1, self.inst.slice(..));
+            r.set_vertex_buffer(2, self.uvbuf.slice(..));
             r.set_index_buffer(self.ibuf.slice(..), wgpu::IndexFormat::Uint32);
             for d in &draws {
                 let m = self.meshes[d[0] as usize];

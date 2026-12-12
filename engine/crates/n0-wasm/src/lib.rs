@@ -451,6 +451,100 @@ impl N0Ambient {
         self.hits.as_ptr()
     }
 }
+
+/// Launcher kernels (n0-scene `launcher`): prefetch routing, URL cache class, springs for icon and door motion, the room's small animations.
+#[wasm_bindgen]
+pub struct N0Launcher {
+    router: n0_scene::launcher::Router,
+    plan: Vec<u32>,
+}
+#[wasm_bindgen]
+impl N0Launcher {
+    #[wasm_bindgen(constructor)]
+    pub fn new(apps: u32) -> N0Launcher {
+        N0Launcher {
+            router: n0_scene::launcher::Router::new(apps as usize),
+            plan: Vec::new(),
+        }
+    }
+    /// event 0 = idle, 1 = intent. Returns the number of (app, depth) pairs; read them with `plan_ptr()` as u32 pairs (depth 1 = deep).
+    pub fn plan(&mut self, event: u8, app: i32, last: i32, save: bool) -> u32 {
+        let ev = if event == 1 {
+            n0_scene::launcher::Event::Intent
+        } else {
+            n0_scene::launcher::Event::Idle
+        };
+        self.plan.clear();
+        for (a, d) in self.router.plan(ev, app, last, save) {
+            self.plan.push(a);
+            self.plan.push(d as u32);
+        }
+        (self.plan.len() / 2) as u32
+    }
+    pub fn plan_ptr(&self) -> *const u32 {
+        self.plan.as_ptr()
+    }
+    pub fn cache_class(path: &str, query: &str) -> u8 {
+        n0_scene::launcher::cache_class(path, query)
+    }
+}
+#[wasm_bindgen]
+pub struct N0Springs {
+    s: n0_scene::launcher::Springs,
+}
+#[wasm_bindgen]
+impl N0Springs {
+    #[wasm_bindgen(constructor)]
+    pub fn new(n: u32, response: f32) -> N0Springs {
+        N0Springs {
+            s: n0_scene::launcher::Springs::new(n.min(256) as usize, response),
+        }
+    }
+    pub fn set_target(&mut self, i: u32, t: f32) {
+        self.s.set_target(i as usize, t)
+    }
+    pub fn snap(&mut self, i: u32, t: f32) {
+        self.s.snap(i as usize, t)
+    }
+    /// Returns true while anything is still moving.
+    pub fn step(&mut self, dt: f32) -> bool {
+        self.s.step(dt)
+    }
+    pub fn values_ptr(&self) -> *const f32 {
+        self.s.values().as_ptr()
+    }
+    pub fn len(&self) -> u32 {
+        self.s.len() as u32
+    }
+    pub fn is_empty(&self) -> bool {
+        self.s.is_empty()
+    }
+}
+#[wasm_bindgen]
+pub struct N0RoomAnim {
+    a: n0_scene::launcher::RoomAnim,
+}
+#[wasm_bindgen]
+impl N0RoomAnim {
+    #[wasm_bindgen(constructor)]
+    pub fn new(phase: &[f32], speed: &[f32]) -> N0RoomAnim {
+        N0RoomAnim {
+            a: n0_scene::launcher::RoomAnim::new(phase, speed),
+        }
+    }
+    pub fn set_targets(&mut self, blinds_up: bool, drawer_open: bool, kb_up: bool) {
+        self.a.set_targets(blinds_up, drawer_open, kb_up)
+    }
+    pub fn step(&mut self, t: f32, dt: f32) {
+        self.a.step(t, dt)
+    }
+    pub fn out_ptr(&self) -> *const f32 {
+        self.a.out().as_ptr()
+    }
+    pub fn out_len(&self) -> u32 {
+        self.a.out().len() as u32
+    }
+}
 impl Default for N0Engine {
     fn default() -> Self {
         Self::new()
@@ -577,6 +671,17 @@ mod gpu_api {
         }
         pub fn mesh_update(&mut self, id: u32, verts: &[f32]) -> Result<(), JsError> {
             self.r.mesh_update(id, verts).map_err(|e| JsError::new(&e))
+        }
+        /// Texture coordinates (2 floats per vertex) for a mesh.
+        pub fn mesh_set_uv(&mut self, id: u32, uv: &[f32]) -> Result<(), JsError> {
+            self.r.mesh_set_uv(id, uv).map_err(|e| JsError::new(&e))
+        }
+        /// Upload one 512x512 RGBA8 (sRGB) atlas layer; an instance with kind = 2 + layer samples it.
+        pub fn tex_set(&mut self, layer: u32, rgba: &[u8]) -> Result<(), JsError> {
+            self.r.tex_set(layer, rgba).map_err(|e| JsError::new(&e))
+        }
+        pub fn atlas_layers() -> u32 {
+            n0_render::frame::ATLAS_LAYERS
         }
         pub fn mesh_free(&mut self, id: u32) {
             self.r.mesh_free(id)

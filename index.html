@@ -70,7 +70,7 @@ let pref=null;try{pref=localStorage.getItem('n0ise-entry')}catch(e){}
 const direct=/[?&](room|skip)/.test(location.search);
 if(self!==top||pref==='apps'&&!direct)location.replace('hub.html');
 else{
- const ROOM='./assets/room.js?v=acd69ee2';
+ const ROOM='./assets/room.js?v=f6b51a1c';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
  const load=()=>B.p||(B.p=import('./assets/room.js?v=3ee3b7e0').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
  sp.classList.add('ready');$('load').textContent='';

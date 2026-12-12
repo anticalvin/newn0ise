@@ -25,9 +25,31 @@ export async function prefetchApp(file, deep = true) {
     for (const w of EXTRA[file] || []) add('prefetch', w, 'fetch', 'anonymous');
   } catch (e) { /* offline or blocked: the link still works */ }
 }
+/* The decisions (what to prefetch, at which depth, once) and the door springs run in the Rust engine once it has loaded (idle, after first paint);
+   until then, and if it never loads, the JavaScript below makes the same decisions. */
+let MOD = null, mem = null, rt = null;
+async function engine() {
+  if (rt || /[?&]rust=0/.test(location.search) || typeof WebAssembly !== 'object') return;
+  try {
+    const m = await import(/* @vite-ignore */ new URL('../assets/engine/n0engine.js', import.meta.url).href);
+    const o = await m.default({module_or_path: new URL('../assets/engine/n0engine_bg.wasm', import.meta.url)});
+    if (!m.N0Launcher) return;
+    MOD = m; mem = o.memory; rt = new m.N0Launcher(APPS.length);
+  } catch (e) { /* stays on the JavaScript path */ }
+}
+const jsSeen = new Set();
+function plan(event, app, lastIdx) {
+  if (rt) { const n = rt.plan(event, app, lastIdx, SAVE), a = new Uint32Array(mem.buffer, rt.plan_ptr(), n * 2); return Array.from({length: n}, (_, i) => [a[i * 2], a[i * 2 + 1]]); }
+  const out = [], take = (a, d) => { const k = a + ':' + d; if (!jsSeen.has(k)) { jsSeen.add(k); out.push([a, d]); } };
+  if (event === 1) { if (app >= 0 && app < APPS.length) take(app, 1); }
+  else if (!SAVE) { if (lastIdx >= 0) take(lastIdx, 1); APPS.forEach((_, i) => take(i, 0)); }
+  return out;
+}
+export const engineState = () => rt ? 'rust' : 'js';
 const last = () => { try { return localStorage.getItem('n0ise-last-app'); } catch (e) { return null; } };
+export function intent(file) { const i = APPS.indexOf(file); if (i < 0) return; for (const [a, d] of plan(1, i, -1)) prefetchApp(APPS[a], d === 1); }
 export function wire(root = document) {
-  const on = e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const f = page(a.getAttribute('href')); if (f) prefetchApp(f, true); };
+  const on = e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const f = page(a.getAttribute('href')); if (f) intent(f); };
   root.addEventListener('pointerover', on, {passive: true});
   root.addEventListener('focusin', on, {passive: true});
   root.addEventListener('touchstart', on, {passive: true});
@@ -35,9 +57,28 @@ export function wire(root = document) {
 }
 export function idle() {
   if (SAVE) return;
-  const go = () => { const l = last(); if (l) prefetchApp(l, true); APPS.forEach(a => prefetchApp(a, false)); };
+  const go = async () => { await engine(); for (const [a, d] of plan(0, -1, APPS.indexOf(last()))) prefetchApp(APPS[a], d === 1); };
   (window.requestIdleCallback || (f => setTimeout(f, 1800)))(go, {timeout: 6000});
 }
 if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.n0Prefetch = f => prefetchApp(String(f).split(/[?#]/)[0], true);   // the room's monitor icons use this
+window.n0Prefetch = f => intent(String(f).split(/[?#]/)[0]);   // the room's monitor icons use this
 wire(); addEventListener('load', () => setTimeout(idle, 800), {once: true});
+
+/* Door and icon motion: spring-smoothed parallax. `n0Door(el, x, y)` sets a door's target offset in px; with the engine it eases there
+   (critically damped, frame-rate independent), without it, or with reduced motion, the offset applies at once. */
+const doors = new WeakMap(); let sp = null, raf = 0, last_t = 0; const els = [];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const put = (el, x, y) => { el.style.setProperty('--tx', x.toFixed(1) + 'px'); el.style.setProperty('--ty', y.toFixed(1) + 'px'); };
+const loop = now => {
+  raf = 0; if (!sp) return; const dt = last_t ? (now - last_t) / 1000 : 1 / 60; last_t = now;
+  const moving = sp.step(dt), v = new Float32Array(mem.buffer, sp.values_ptr(), sp.len());
+  els.forEach((el, i) => put(el, v[i * 2], v[i * 2 + 1]));
+  if (moving) raf = requestAnimationFrame(loop); else last_t = 0;
+};
+window.n0Door = (el, x, y) => {
+  if (!rt || reduce) { put(el, x, y); return; }
+  let i = doors.get(el); if (i === undefined) { if (els.length >= 32) { put(el, x, y); return; } i = els.length; els.push(el); doors.set(el, i); }
+  if (!sp) sp = new MOD.N0Springs(64, 5);   // 32 doors or icons, x and y each
+  sp.set_target(i * 2, x); sp.set_target(i * 2 + 1, y);
+  if (!raf) raf = requestAnimationFrame(loop);
+};

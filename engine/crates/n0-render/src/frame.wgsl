@@ -17,6 +17,7 @@ struct Light { pos_range: vec4<f32>, col: vec4<f32>, dir_cone: vec4<f32> }   // 
 @group(0) @binding(3) var shadow_map: texture_depth_2d;
 @group(0) @binding(4) var shadow_cmp: sampler_comparison;
 @group(0) @binding(5) var<storage, read> lights: array<Light>;
+@group(0) @binding(6) var atlas: texture_2d_array<f32>;   // albedo layers; an instance with kind = 2 + layer samples one
 
 const PI: f32 = 3.14159265;
 
@@ -146,21 +147,23 @@ fn terrain_albedo(wp: vec3<f32>, n: vec3<f32>, vc: vec3<f32>) -> vec3<f32> {
 }
 
 // ---------- meshes ----------
-struct MV { @builtin(position) pos: vec4<f32>, @location(0) wp: vec3<f32>, @location(1) n: vec3<f32>, @location(2) vc: vec4<f32>, @location(3) col: vec4<f32>, @location(4) mat: vec4<f32> }
+struct MV { @builtin(position) pos: vec4<f32>, @location(0) wp: vec3<f32>, @location(1) n: vec3<f32>, @location(2) vc: vec4<f32>, @location(3) col: vec4<f32>, @location(4) mat: vec4<f32>, @location(5) uv: vec2<f32> }
 fn cam_clip(wp: vec3<f32>) -> vec4<f32> {
   var c = u.proj * (u.view * vec4<f32>(wp, 1.0));
   if (u.misc.y < 0.5) { c.z = u.sun_col.w; } else { c.z = (1.0 - (c.z / c.w * 0.5 + 0.5)) * c.w; }   // reversed infinite Z: depth = near / w
   return c;
 }
 @vertex fn vs_mesh(@location(0) p: vec3<f32>, @location(1) n: vec3<f32>, @location(2) vc: vec4<f32>,
-  @location(3) m0: vec4<f32>, @location(4) m1: vec4<f32>, @location(5) m2: vec4<f32>, @location(6) m3: vec4<f32>, @location(7) col: vec4<f32>, @location(8) mat: vec4<f32>) -> MV {
+  @location(3) m0: vec4<f32>, @location(4) m1: vec4<f32>, @location(5) m2: vec4<f32>, @location(6) m3: vec4<f32>, @location(7) col: vec4<f32>, @location(8) mat: vec4<f32>, @location(9) uv: vec2<f32>) -> MV {
   let m = mat4x4<f32>(m0, m1, m2, m3); let w = m * vec4<f32>(p, 1.0);
-  var o: MV; o.pos = cam_clip(w.xyz); o.wp = w.xyz; o.n = normalize((m * vec4<f32>(n, 0.0)).xyz); o.vc = vc; o.col = col; o.mat = mat; return o;
+  var o: MV; o.pos = cam_clip(w.xyz); o.wp = w.xyz; o.n = normalize((m * vec4<f32>(n, 0.0)).xyz); o.vc = vc; o.col = col; o.mat = mat; o.uv = uv; return o;
 }
 @fragment fn fs_mesh(v: MV, @builtin(front_facing) ff: bool) -> @location(0) vec4<f32> {
   var n = normalize(v.n); if (!ff) { n = -n; }
   let kind = v.mat.w; var s: Surf; s.n = n; s.rough = clamp(v.mat.x, 0.03, 1.0); s.metal = v.mat.y; s.alb = v.col.rgb * v.vc.rgb; s.emis = v.col.rgb * v.mat.z;
+  let tx = textureSampleLevel(atlas, lin, v.uv, max(i32(kind - 1.5), 0), 0.0);   // sampled for every pixel (uniform control flow); only used when kind >= 2
   if (kind > 0.5 && kind < 1.5) { s.alb = terrain_albedo(v.wp, n, v.vc.rgb); s.rough = 0.9; }
+  if (kind >= 1.5) { s.alb = v.col.rgb * v.vc.rgb * tx.rgb; s.emis = tx.rgb * v.col.rgb * v.mat.z; }
   s = wet(s, v.wp, n);
   return vec4<f32>(apply_fog(shade(v.wp, s), v.wp), 1.0);
 }

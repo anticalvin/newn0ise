@@ -18,7 +18,7 @@ export class RsRender {
   }
   constructor(app, canvas) {
     this.a = app; this.c = canvas; this.f = null; this.geo = new Map(); this.inst = new Float32Array(IF * 4096); this.draw = new Uint32Array(4 * 1024); this.lights = new Float32Array(LF * 256);
-    this.p = new Float32Array(PF); this.statsBuf = new Float64Array(8); this.error = null; this.lastFrame = -1; this.skipped = 0; this.drawn = 0;
+    this.p = new Float32Array(PF); this.layers = new Map(); this.nextLayer = 0; this.atlasMax = 0; this.maps = 0; this.noTex = new URLSearchParams(location.search).get('rstex') === '0'; this.statsBuf = new Float64Array(8); this.error = null; this.lastFrame = -1; this.skipped = 0; this.drawn = 0;
   }
   size(force) {
     const dpr = Math.min(devicePixelRatio || 1, this.a.pr || 1.5), w = Math.max(2, Math.round(innerWidth * dpr)), h = Math.max(2, Math.round(innerHeight * dpr));
@@ -38,7 +38,7 @@ export class RsRender {
   mesh(g, hu) {
     const pos = g.attributes.position; if (!pos) return -1;
     const ver = (hu ? hu.uHeight.value.version * 1e12 : 0) + pos.version + (g.attributes.normal ? g.attributes.normal.version : 0) * 1e6 + (g.index ? g.index.version * 1e9 : 0);
-    let rec = this.geo.get(g); if (rec && rec.ver === ver) return rec.id;
+    let rec = this.geo.get(g); if (rec && rec.ver === ver) return rec.id;   // uv are attached by uvs(), once a material with a map uses this geometry
     if (!g.attributes.normal) g.computeVertexNormals();
     const n = pos.count, nr = g.attributes.normal, col = g.attributes.color, v = new Float32Array(n * VF);
     // heightfield terrain displaced in its vertex shader (terrain.js): displace on the CPU the same way, normals by central differences
@@ -55,7 +55,7 @@ export class RsRender {
     if (rec) this.f.mesh_free(rec.id);
     let idx; if (g.index) idx = g.index.array instanceof Uint32Array ? g.index.array : Uint32Array.from(g.index.array); else { idx = new Uint32Array(n - n % 3); for (let i = 0; i < idx.length; i++) idx[i] = i; }
     if (g.drawRange && g.drawRange.count !== Infinity && g.index) idx = idx.subarray(g.drawRange.start, g.drawRange.start + g.drawRange.count);
-    const id = this.f.mesh_add(v, idx); this.geo.set(g, { id, ver, n, idxVer: g.index ? g.index.version : 0 }); return id;
+    const id = this.f.mesh_add(v, idx); this.geo.set(g, { id, ver, n, idxVer: g.index ? g.index.version : 0, uvOK: false }); return id;
   }
   material(m, o) {   // -> [r, g, b, a, rough, metal, emissive, kind] or null to skip
     if (Array.isArray(m)) m = m[0]; if (!m || m.visible === false) return null;
@@ -67,8 +67,31 @@ export class RsRender {
     out[4] = m.roughness ?? 0.7; out[5] = m.metalness ?? 0;
     const e = m.emissive ? (m.emissive.r + m.emissive.g + m.emissive.b) / 3 * (m.emissiveIntensity ?? 1) : 0;
     out[6] = m.isMeshBasicMaterial ? 1.2 : e * 3; out[7] = 0;
+    const map = m.map && m.map.image ? m.map : null; if (map && !this.noTex) { const L = this.layer(map); if (L >= 0) { out[7] = 2 + L; out.tex = map; } else out.tex = null; } else out.tex = null;
     if (m.clearcoat > 0) { out[4] = Math.min(out[4], 0.25); }   // car paint: clearcoat layer is Planned, approximate with a glossier base
     return out;
+  }
+  /* Textures: a material's `map` (canvas, image or bitmap) is copied into one layer of the Rust atlas (512 x 512, sRGB, at most
+     ATLAS layers) and re-copied when its version changes. The mesh's uv are sent once, flipped to WebGPU's top-left origin when the map has flipY.
+     Honest limits (Approximated): no repeat/offset (the sampler clamps), no mips, no normal/roughness maps, maps past the layer limit stay flat colour. */
+  layer(map) {
+    const img = map && map.image; if (!img || !(img.width > 0) || !this.f.tex_set) return -1;
+    let r = this.layers.get(map);
+    if (!r) { if (this.nextLayer >= (this.atlasMax ||= (this.f.constructor.atlas_layers ? this.f.constructor.atlas_layers() : 16))) return -1; r = { layer: this.nextLayer++, ver: -1 }; this.layers.set(map, r); this.maps = this.layers.size; }
+    if (r.ver !== map.version || (map.isVideoTexture)) {
+      try {
+        const c = this._tc || (this._tc = document.createElement('canvas')); c.width = c.height = 512;
+        const g = this._tg || (this._tg = c.getContext('2d', { willReadFrequently: true })); g.clearRect(0, 0, 512, 512); g.drawImage(img, 0, 0, 512, 512);
+        this.f.tex_set(r.layer, new Uint8Array(g.getImageData(0, 0, 512, 512).data.buffer)); r.ver = map.version;
+      } catch (e) { r.ver = map.version; return -1; }
+    }
+    return r.layer;
+  }
+  uvs(g, id, flip) {
+    const rec = this.geo.get(g); if (!rec || (rec.uvOK && rec.uvFlip === flip) || !this.f.mesh_set_uv) return;
+    const uv = g.attributes.uv; if (!uv) return; const n = uv.count, a = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { a[i * 2] = uv.getX(i); a[i * 2 + 1] = flip ? 1 - uv.getY(i) : uv.getY(i); }
+    try { this.f.mesh_set_uv(id, a); rec.uvOK = true; rec.uvFlip = flip; } catch (e) { rec.uvOK = true; }
   }
   grow(name, need, per) { const a = this[name]; if (a.length >= need) return a; const b = new a.constructor(Math.max(need, a.length * 2) + per * 64); b.set(a); return (this[name] = b); }
   render(scene, camera) {
@@ -83,7 +106,7 @@ export class RsRender {
       if ((o.isPointLight || o.isSpotLight) && o.intensity > 0) { lights.push(o); return; }
       if (!o.isMesh || o.isSprite || (this.a.grass && o === this.a.grass.mesh)) return;   // grass cards need alpha-tested blades: Planned
       const mt = this.material(o.material, o); if (!mt) return; const T = this.a.terrain, isT = T && o === T.mesh && T.uniforms;
-      if (isT) mt[7] = 1; const id = this.mesh(o.geometry, isT ? T.uniforms : null); if (id < 0) return; const sh = o.castShadow !== false;
+      if (isT) mt[7] = 1; const id = this.mesh(o.geometry, isT ? T.uniforms : null); if (id < 0) return; if (mt.tex) this.uvs(o.geometry, id, mt.tex.flipY !== false); const sh = o.castShadow !== false;
       if (o.isInstancedMesh) {
         const ic = o.instanceColor;
         for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _im); _m.multiplyMatrices(o.matrixWorld, _im); if (ic) { o.getColorAt(i, _c); put(id, _m, mt, _c.r * mt[0], _c.g * mt[1], _c.b * mt[2], sh); } else put(id, _m, mt, mt[0], mt[1], mt[2], sh); }
