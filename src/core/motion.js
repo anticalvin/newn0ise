@@ -39,14 +39,15 @@ export class NaturalMotion {
     const add = (b, x, y, z) => { const i = BI[b] * 3; T[i] += x * w; T[i + 1] += y * w; T[i + 2] += z * w; };
     const cz = this.cz * P.tilt, cx = this.cx * P.tilt, B = this.bal, st = this.stumble;
     // torso follows the COM, hips counter-shift, head counter-rotates to keep the gaze level
-    add('spine', cz * 0.9, 0, 0); add('chest', cz * 0.45, 0, -cx * 0.5); add('body', 0, 0, -cx * 0.55);
-    add('hips', -cz * 0.25, 0, cx * 0.3); add('head', -cz * 1.0, 0, cx * 0.6);
+    const tz = clamp(cz, -0.16, 0.16);   // the torso answers acceleration with a small tip, never a fold
+    add('spine', tz * 0.7, 0, 0); add('chest', tz * 0.35, 0, -cx * 0.4); add('body', 0, 0, -cx * 0.4);
+    add('hips', -tz * 0.2, 0, cx * 0.25); add('head', -tz * 0.9, 0, cx * 0.5);
     // look-at: head leads, chest and spine follow, like a person turning to see someone (clamped, eased, fades when nothing is there)
     const lw = s.look == null ? 0 : 1; this.lookW += (lw - this.lookW) * Math.min(1, dt * 4); if (s.look != null) this.look += (clamp(s.look, -1.4, 1.4) - this.look) * Math.min(1, dt * 7);
     const la = this.look * this.lookW * (1 - actW); if (Math.abs(la) > 1e-3) { add('head', 0, la * 0.55, 0); add('chest', 0, la * 0.25, 0); add('spine', 0, la * 0.1, 0); }
     // terrain: lean into hills, feet match the ground, the uphill leg folds and the pelvis drops so both feet stay planted
     const sF = s.slopeF || 0, sR = s.slopeR || 0;
-    if (Math.abs(sF) + Math.abs(sR) > 0.01) { add('spine', sF * 0.45, 0, 0); add('head', -sF * 0.3, 0, 0); add('ftR', -sF * 0.8, 0, 0); add('ftL', -sF * 0.8, 0, 0);
+    if (Math.abs(sF) + Math.abs(sR) > 0.01) { add('spine', clamp(sF * 0.3, -0.12, 0.12), 0, 0); add('head', -clamp(sF * 0.3, -0.12, 0.12), 0, 0); add('ftR', -sF * 0.8, 0, 0); add('ftL', -sF * 0.8, 0, 0);
       const up = Math.abs(sR), L = sR > 0 ? 1 : 0, R = 1 - L; add('thL', -up * 1.1 * L, 0, 0); add('shL', up * 1.9 * L, 0, 0); add('thR', -up * 1.1 * R, 0, 0); add('shR', up * 1.9 * R, 0, 0);
       add('ftL', -up * 0.8 * L, 0, sR * 0.6); add('ftR', -up * 0.8 * R, 0, sR * 0.6); add('bpos', 0, -up * 0.16 - Math.abs(sF) * 0.04, 0); add('body', 0, 0, sR * 0.15); }
     // arms: abduct for balance (both sides), reach toward the fall, windmill a little in a stumble

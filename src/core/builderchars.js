@@ -39,6 +39,9 @@ export class BuilderChars {
   /** Clone the human's current geometry and materials into a standalone object that survives the next look being applied to the same builder. */
   bake(look, name) {
     const h = this.h, root = skClone(h.root); root.name = 'builder:' + name;
+    // Skeleton.clone() shares the boneInverses ARRAY with its source, and the builder rewrites that array in place (calculateInverses) for the next look: every earlier template silently took the newest look's
+    // inverse binds, so shorter figures were skinned against a taller rest pose (the skin shrank under rigid eyes, which then floated above the head). Give each baked skeleton its own copies.
+    root.traverse(m => { if (m.isSkinnedMesh && m.skeleton) m.skeleton.boneInverses = m.skeleton.boneInverses.map(x => x.clone()); });
     root.traverse(m => { if (m.isMesh || m.isSkinnedMesh) { m.geometry = m.geometry.clone(); m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); m.frustumCulled = false; m.castShadow = true; } });
     return root;
   }

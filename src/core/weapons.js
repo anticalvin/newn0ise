@@ -103,7 +103,7 @@ export function createShooter(app) {
     return best;
   }
   S.trace = trace;
-  const fwd = () => { const c = app.cam; return d3.set(-Math.sin(c.yaw) * Math.cos(S.lp), Math.sin(S.lp), -Math.cos(c.yaw) * Math.cos(S.lp)).normalize(); };
+  const fwd = () => { const c = app.cam, p = clamp(S.lp + S.rp, -1.5, 1.5); return d3.set(-Math.sin(c.yaw) * Math.cos(p), Math.sin(p), -Math.cos(c.yaw) * Math.cos(p)).normalize(); };   // along the VIEW (look pitch plus the recoil the camera is showing): the shot leaves where the centre mark is
   function fire() {
     const W = WEAPONS[S.wid], A = S.ammo[S.wid]; if (!S.active || !S.armed || !model || (app.aimv && app.aimv.blocked)) return false;
     // a per-shell reload (shotgun, revolver) that already has a round in is interrupted by the trigger: that round is kept and fires
@@ -122,7 +122,7 @@ export function createShooter(app) {
     { const ps = app.boulders.items.filter(b => b.body && !b.held).map(b => b.mesh); if (ps.length) { rc.set(origin, dir); rc.far = hit.t; const ph = rc.intersectObjects(ps, true)[0]; if (ph) { let o = ph.object, pr = null; while (o && !(pr = o.userData.prop)) o = o.parent; if (pr && pr.body) hit = { t: ph.distance, kind: 'prop', prop: pr, point: ph.point.clone(), normal: ph.face ? ph.face.normal.clone().transformDirection(ph.object.matrixWorld) : new THREE.Vector3(0, 1, 0) }; } } } const end = origin.clone().addScaledVector(dir, hit.t); const mp = muzzle.getWorldPosition(new THREE.Vector3());
     // tracer starts at the muzzle (as seen through the viewmodel camera, which is the main camera), drawn in the world
     const tr = tracers.find(x => !x.m.visible) || tracers[0]; const from = mp.clone(); tr.t = 0.09; tr.m.visible = true; const len = from.distanceTo(end); tr.m.position.copy(from).add(end).multiplyScalar(0.5); tr.m.scale.set(0.012, 0.012, len); tr.m.lookAt(end);
-    if (first) { S.rpv += W.recoil * (1 - S.ads * 0.35); recoilKick(rec, Math.min(1.6, 0.35 + W.kick * 7) * (1 - S.ads * 0.3), rig && rig.len > 0.6 ? 1.1 : 1); S.slideT = 0; } S.kick = Math.min(1, S.kick + 1); S.spread = Math.min(W.grow * 6, S.spread + W.grow); S.flashT = 0.05; flash.visible = true; flash.rotation.z = RND() * 6; flash.scale.setScalar(0.8 + RND() * 0.6); flashLight.intensity = 5; worldLight.position.copy(mp); worldLight.intensity = 30;
+    if (first) { S.rpv += W.recoil * 50 * (1 - S.ads * 0.35); recoilKick(rec, Math.min(1.6, 0.35 + W.kick * 7) * (1 - S.ads * 0.3), rig && rig.len > 0.6 ? 1.1 : 1); S.slideT = 0; } S.kick = Math.min(1, S.kick + 1); S.spread = Math.min(W.grow * 6, S.spread + W.grow); S.flashT = 0.05; flash.visible = true; flash.rotation.z = RND() * 6; flash.scale.setScalar(0.8 + RND() * 0.6); flashLight.intensity = 5; worldLight.position.copy(mp); worldLight.intensity = 30;
     if (first) { if (W.synth && app.fx && app.fx.audio) app.fx.play(W.synth, 0.9); else play(W.sound, 0.6, 1); }
     if (hit.kind === 'target') { S.hits++; S.hitT = 0.18; burst(hit.point, 14, 4, [3, 0.9, 0.5], hit.normal); const info = { dmg: W.dmg * (hit.head ? 2 : 1), head: hit.head, point: hit.point, dist: hit.t, weapon: S.wid }; const was = hit.target.alive; hit.target.onHit(info); if (was && !hit.target.alive) { S.killT = 0.3; } hud.hm.classList.toggle('kill', !hit.target.alive); hud.hm.classList.add('on'); play(hit.target.alive ? 'snd-enemy_hurt.ogg' : 'snd-enemy_destroy.ogg', 0.5, 1); }
     else if (hit.kind === 'prop') { const pr = hit.prop, k = Math.min(60, W.dmg * 0.9 * (hit.t > 60 ? 0.6 : 1)); pr.body.applyImpulseAtPoint({ x: dir.x * k, y: dir.y * k + k * 0.08, z: dir.z * k }, { x: hit.point.x, y: hit.point.y, z: hit.point.z }, true); burst(hit.point, 10, 3, [3, 2.4, 1.2], hit.normal); play('snd-enemy_hurt.ogg', 0.2, 1.8); }
@@ -210,7 +210,7 @@ export function createShooter(app) {
     const W = WEAPONS[S.wid]; const wantAds = S.armed && !(app.aimv && app.aimv.blocked) && (S.adsHold || (app.aimv && app.aimv.sight)); S.ads = lerp(S.ads, wantAds ? 1 : 0, 1 - Math.exp(-16 * dt)); S.spread = Math.max(0, S.spread - dt * W.grow * 6);
     if (arsenal.step(dt)) finishReload();
     if (S.trigger && (W.auto || !S.fired)) { if (fire()) S.fired = true; } if (!S.trigger) S.fired = false;
-    S.rpv -= S.rpv * Math.min(1, dt * 9) * 0.5; S.rp += S.rpv * dt * 40; S.rpv *= Math.max(0, 1 - dt * 8); S.rp -= S.rp * Math.min(1, dt * 7); S.kick = Math.max(0, S.kick - dt * 9);
+    { const h = Math.min(dt, 0.05), w = 10; S.rpv += (-w * w * S.rp - 2 * w * S.rpv) * h; S.rp += S.rpv * h; } S.kick = Math.max(0, S.kick - dt * 9);   // view recoil: a critically damped spring (impulse in, settles in ~0.4 s) that does not depend on the frame rate
     S.bob += dt * (player.onGround ? player.speed * 1.6 : 0);
     // ---- the viewmodel: draw, aim, sway, bob, recoil, reload, wall pull-back, all on one holder, all springs ----
     root.position.copy(camera.position); root.quaternion.copy(camera.quaternion); vm.environment = scene.environment || null; vm.environmentIntensity = scene.environmentIntensity != null ? scene.environmentIntensity : 1; recoilStep(rec, dt); S.slideT = (S.slideT == null ? 9 : S.slideT) + dt;
@@ -222,7 +222,7 @@ export function createShooter(app) {
     if (S.armed) drawU = Math.min(1, drawU + dt / DRAW_TIME); let dp = drawPose(S.armed ? drawU : 1); if (!S.armed && holsterT > 0) { holsterT -= dt; dp = drawPose(Math.max(0, holsterT / HOLSTER_TIME)); if (holsterT <= 0) clearModel(); }
     // reload choreography (weaponanim.js): the same table the third person reads
     const style = rig ? rig.style : 'mag', reloading = S.reloading > 0 && S.armed, rl = reloading ? 1 - S.reloading / W.reload : 0, need = Math.min(W.mag - (S.ammo[S.wid] ? S.ammo[S.wid].mag : 0), S.ammo[S.wid] ? S.ammo[S.wid].reserve : 0);
-    const rs = reloading ? reloadSample(style, rl, { prev: rprev, need: need || (style === 'revolver' ? 6 : 4) }) : null; if (reloading) { for (const ev of rs.events) { cuePlay(ev); if (ev === 'magin' || ev === 'rack' || ev === 'pump' || ev === 'cylclose') S.rpv += 0.004; } rprev = rl; } else rprev = 0;
+    const rs = reloading ? reloadSample(style, rl, { prev: rprev, need: need || (style === 'revolver' ? 6 : 4) }) : null; if (reloading) { for (const ev of rs.events) { cuePlay(ev); if (ev === 'magin' || ev === 'rack' || ev === 'pump' || ev === 'cylclose') S.rpv += 0.2; } rprev = rl; } else rprev = 0;
     const tilt = rs ? rs.tilt : 0, rpitch = rs ? rs.pitch : 0, rlift = rs ? rs.lift : 0, sprint = 0;
     const vs = rig ? (rig.len > 0.6 ? 0.78 : rig.len > 0.35 ? 0.84 : 0.9) : 1;   // the item is drawn a little under real size: real size crowds the screen at this field of view
     holder.scale.setScalar(vs); const sx = lerp(hipP[0], -dl.x * vs, a), sy = lerp(hipP[1], -dl.y * vs - 0.012, a), sz = lerp(hipP[2], -0.3 - dl.z * vs, a);

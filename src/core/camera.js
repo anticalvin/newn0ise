@@ -12,7 +12,7 @@ export class CamRig {
   constructor(app) {
     this.a = app; this.c = app.cam; this.tYaw = this.c.yaw; this.tPitch = this.c.pitch; this.tDist = this.c.dist; this.f = new THREE.Vector3(); this.f.copy(this.c.target); this.vx = { v: 0 }; this.vy = { v: 0 }; this.vz = { v: 0 };
     this.shoulderOffset = 0; this.boom = new THREE.Vector3();
-    this.trauma = 0; this.t = 0; this.fov = TUNE.fov; this.eff = this.c.dist; this.lookIdle = 9; this.ahead = new THREE.Vector3(); this.w = { yaw: this.c.yaw, pitch: this.c.pitch, dist: this.c.dist };
+    this.trauma = 0; this.kp = 0; this.kv = 0; this.t = 0; this.fov = TUNE.fov; this.eff = this.c.dist; this.lookIdle = 9; this.ahead = new THREE.Vector3(); this.w = { yaw: this.c.yaw, pitch: this.c.pitch, dist: this.c.dist };
   }
   get yaw() { return this.c.yaw; } set yaw(v) { this.c.yaw = v; } get pitch() { return this.c.pitch; } set pitch(v) { this.c.pitch = v; } get dist() { return this.c.dist; } set dist(v) { this.c.dist = v; } get target() { return this.c.target; }
   adopt() { const c = this.c, w = this.w; if (c.yaw !== w.yaw) { this.tYaw = c.yaw; } if (c.pitch !== w.pitch) { this.tPitch = c.pitch; } if (c.dist !== w.dist) { this.tDist = c.dist; this.eff = Math.min(this.eff, c.dist); } }
@@ -21,6 +21,8 @@ export class CamRig {
   orbit(dx, dy) { this.tYaw -= dx * 0.005; this.tPitch = clamp(this.tPitch + dy * 0.005, this.pLo(), 1.45); this.lookIdle = 0; }
   look(dyaw, dpitch) { this.tYaw -= dyaw; this.tPitch = clamp(this.tPitch + dpitch, this.pLo(), 1.45); this.lookIdle = 0; }
   zoom(f, lo, hi) { this.tDist = clamp(this.tDist * f, lo, hi); }
+  // gun kick: a small pitch impulse on a critically damped spring (about 1 degree for a shotgun, then it settles in ~0.25 s): the view answers a shot without shaking or rolling
+  kickView(rad) { this.kv += Math.min(0.03, rad) * 49; }
   addTrauma(v) { this.trauma = Math.min(1, this.trauma + v); }
   setView(yaw, pitch, dist) { this.yaw = this.tYaw = yaw; this.tPitch = this.pitch = pitch; this.tDist = this.dist = this.eff = dist; this.commit(); }
   snap() { this.f.copy(this.target); this.vx.v = this.vy.v = this.vz.v = 0; }
@@ -43,10 +45,10 @@ export class CamRig {
     const aim = A.aimv;
     const armed = c.explore && aim?.view === 'tp' && aim.armed() && aim.owner();
     const portrait = Math.min(1, cam.aspect / .8);
-    const side = armed ? aim.shoulder * (.31 + aw * .24) * portrait : 0;
+    const side = armed ? aim.shoulder * (.31 * (1 - aw) + .02 * aw) * portrait : 0;   // walking: character off to one side; aiming: character and reticle in the middle
     this.shoulderOffset += (side - this.shoulderOffset) * (1 - Math.exp(-12 * dt));
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
-    const sx = rx * this.shoulderOffset, sz = rz * this.shoulderOffset, sy = .12 * aw;
+    const sx = rx * this.shoulderOffset, sz = rz * this.shoulderOffset, sy = .22 * aw;
     this.boom.set(dx * dd + sx, sp * dd + sy, dz * dd + sz);
     if (c.explore && A.phys?.ready && dd > 0) allow = Math.min(allow, dd * A.phys.cameraClearance(this.f, this.boom));
     this.eff = allow < this.eff ? allow : this.eff + (allow - this.eff) * (1 - Math.exp(-5 * dt));
@@ -64,6 +66,7 @@ export class CamRig {
     cam.up.set(0, 1, 0);
     cam.lookAt(this.f.x + sx * clear - dx * .15, this.f.y + sy * clear - sp * .15, this.f.z + sz * clear - dz * .15);
     if (s > .0005) cam.rotateZ(Math.sin(t * 39) * s * .04);
+    { const w = 18, h = Math.min(dt, 0.05); this.kv += (-w * w * this.kp - 2 * w * this.kv) * h; this.kp = clamp(this.kp + this.kv * h, -0.06, 0.06); if (Math.abs(this.kp) + Math.abs(this.kv) < 1e-5) this.kp = this.kv = 0; if (this.kp) cam.rotateX(this.kp); }
     // FOV: wider when fast / dodging, tighter on heavy impacts
     const tf = TUNE.fov + 6 * sstep((c.speed - 3) / 3) + (c.dodge ? 5 : 0) - this.trauma * 2.5 - 7 * aw; this.fov += (tf - this.fov) * (1 - Math.exp(-6 * dt)); if (!(A.shooter && A.shooter.active) && Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
     this.commit();
