@@ -192,7 +192,7 @@ export function instantiate(T, ch) {
   // rigged: rest data in character-root space
   wrapper.updateMatrixWorld(true);
   const proc = { hips: ch.hips, spine: ch.spine, chest: ch.chest, head: ch.headG, 'upArm.L': ch.armL.up, 'lowArm.L': ch.armL.lo, 'hand.L': ch.armL.end, 'upArm.R': ch.armR.up, 'lowArm.R': ch.armR.lo, 'hand.R': ch.armR.end, 'upLeg.L': ch.legL.up, 'lowLeg.L': ch.legL.lo, 'foot.L': ch.legL.end, 'upLeg.R': ch.legR.up, 'lowLeg.R': ch.legR.lo, 'foot.R': ch.legR.end };
-  const FULL = new Set(['hips', 'chest', 'head', 'foot.L', 'foot.R']), AIM = { 'upArm.L': ['lowArm.L'], 'lowArm.L': ['hand.L'], 'upArm.R': ['lowArm.R'], 'lowArm.R': ['hand.R'], 'upLeg.L': ['lowLeg.L'], 'lowLeg.L': ['foot.L'], 'upLeg.R': ['lowLeg.R'], 'lowLeg.R': ['foot.R'] };
+  const FULL = new Set(['hips', 'chest', 'head', 'foot.L', 'foot.R', 'hand.L', 'hand.R']), AIM = { 'upArm.L': ['lowArm.L'], 'lowArm.L': ['hand.L'], 'upArm.R': ['lowArm.R'], 'lowArm.R': ['hand.R'], 'upLeg.L': ['lowLeg.L'], 'lowLeg.L': ['foot.L'], 'upLeg.R': ['lowLeg.R'], 'lowLeg.R': ['foot.R'] };
   const procChild = { 'upArm.L': ch.armL.lo, 'lowArm.L': ch.armL.end, 'upArm.R': ch.armR.lo, 'lowArm.R': ch.armR.end, 'upLeg.L': ch.legL.lo, 'lowLeg.L': ch.legL.end, 'upLeg.R': ch.legR.lo, 'lowLeg.R': ch.legR.end };
   const roles = Object.keys(T.idx).map(r => ({ role: r, bone: flat[T.idx[r]] })).filter(x => x.bone);
   const depth = b => { let d = 0; for (let p = b.parent; p; p = p.parent) d++; return d; };
@@ -201,6 +201,23 @@ export function instantiate(T, ch) {
   drv.boneOf = r => { const x = roles.find(z => z.role === r); return x ? x.bone : null; };   // for marks that must follow the skin (hitphys.js)
   const rest = new Map(); const bonePos = r => { const x = roles.find(z => z.role === r); return x ? at(x.bone, new V()) : null; };
   for (const x of roles) { const m4 = new M().multiplyMatrices(rinv, x.bone.matrixWorld), q = new Q().setFromRotationMatrix(new M().extractRotation(m4)); let dir = null; if (AIM[x.role]) { let c = bonePos(AIM[x.role][0]); if (!c) { const k = x.bone.children.find(z => z.isBone); if (k) c = at(k, new V()); } if (c) dir = c.sub(at(x.bone, new V())).normalize(); } rest.set(x.role, { q, dir, local: x.bone.position.clone() }); drv.bones[x.role] = x.bone.name; }
+  // fingers (MakeHuman-style finger1-1.L ... finger5-3.R): curl about the hand's across axis so a held gun or a guard closes the hand. Rigs without these bones keep their authored fingers.
+  const fing = { L: [], R: [] }, fingAxis = { L: null, R: null };
+  scene.traverse(n => { if (!n.isBone) return; const m = /^finger([1-5])-([1-3])\.?([LR])$/i.exec(String(n.name).replace(/\s/g, '')); if (m) fing[m[3].toUpperCase()].push({ b: n, f: +m[1], j: +m[2], q: n.quaternion.clone(), ax: null }); });
+  for (const sd of ['L', 'R']) {
+    const F = fing[sd], pick = (f, j) => { const x = F.find(z => z.f === f && z.j === j); return x ? x.b : null; }, wr = bonePos('hand.' + sd), m1 = pick(3, 1) && at(pick(3, 1), new V()), th = pick(1, 1) && at(pick(1, 1), new V());
+    if (!wr || !m1 || !th) { fing[sd] = []; continue; }
+    const f = m1.clone().sub(wr).normalize(), t = th.clone().sub(m1); t.addScaledVector(f, -t.dot(f)).normalize();
+    const n = sd === 'R' ? new V().crossVectors(t, f) : new V().crossVectors(f, t), axW = new V().crossVectors(f, n).normalize();   // a right hand pointing forward with the thumb toward the body has its palm facing down: n = t x f
+    for (const z of F) { const m4 = new M().multiplyMatrices(rinv, z.b.matrixWorld), q = new Q().setFromRotationMatrix(new M().extractRotation(m4)); z.ax = axW.clone().applyQuaternion(q.invert()); }
+    fingAxis[sd] = axW;
+  }
+  const CURLJ = [[0.55, 0.6, 0.5], [0.95, 1.25, 0.8], [1.0, 1.3, 0.85], [1.0, 1.3, 0.85], [1.05, 1.3, 0.8]], qc = new Q();
+  drv.fingers = { L: fing.L.length, R: fing.R.length };
+  const armIK = {}, clav = {};   // clav: the shoulder/clavicle bone above each upper arm; it follows part of the arm's swing so the sleeve does not collapse when the arm lifts
+  for (const sd of ['L', 'R']) { const ub = roles.find(r => r.role === 'upArm.' + sd); const pb = ub && ub.bone.parent; if (pb && pb.isBone && /shoulder|clavic/i.test(pb.name)) { const m4 = new M().multiplyMatrices(rinv, pb.matrixWorld); clav[sd] = { b: pb, q: new Q().setFromRotationMatrix(new M().extractRotation(m4)), local: pb.quaternion.clone() }; } }
+  const qs = new Q(), qw2 = new Q(), qp2 = new Q();
+  for (const sd of ['L', 'R']) { const u = bonePos('upArm.' + sd), l = bonePos('lowArm.' + sd), h = bonePos('hand.' + sd); if (u && l && h) armIK[sd] = { a: u.distanceTo(l), c: l.distanceTo(h), S: new V(), E: new V(), E0: new V(), W: new V(), L: new V(), pole: new V() }; }
   const hipsRest = at(roles.find(r => r.role === 'hips').bone, new V()), procHipsRestY = 0.96, hs = Math.max(0.2, hipsRest.y / procHipsRestY);
   const rootQ = new Q(), pq = new Q(), d1 = new V(), d2 = new V(), pp = new V(), cp = new V();
   const procQ = (node, out) => { const m4 = new M().multiplyMatrices(rinv, node.matrixWorld); return out.setFromRotationMatrix(new M().extractRotation(m4)); };
@@ -209,7 +226,22 @@ export function instantiate(T, ch) {
     for (const { role, bone } of roles) {
       const r = rest.get(role); let want;
       if (AIM[role] && !r.dir) continue;
-      if (AIM[role]) { at(proc[role], pp); at(procChild[role], cp); d2.subVectors(cp, pp).normalize(); want = q1.setFromUnitVectors(r.dir, d2).multiply(r.q); }
+      if (AIM[role]) {
+        at(proc[role], pp); at(procChild[role], cp); d2.subVectors(cp, pp).normalize();
+        // arms: reach the procedural hand (where the gun and the guard are) with this skeleton's own bone lengths instead of copying the block figure's segment directions, which
+        // leaves a hand short of its gun when the arms differ in length. Two-bone IK from the real shoulder, elbow toward the block figure's elbow side.
+        const ak = role.startsWith('upArm.') ? role.slice(6) : role.startsWith('lowArm.') ? role.slice(7) : null;
+        if (ak && armIK[ak]) { const I = armIK[ak], hd = ch['arm' + ak].end;
+          if (role.startsWith('upArm.')) {
+            if (clav[ak]) { const C = clav[ak]; qs.setFromUnitVectors(r.dir, d2); qw2.identity().slerp(qs, 0.3).multiply(C.q); C.b.parent.updateWorldMatrix(true, false); C.b.parent.matrixWorld.decompose(tmp, pq, d1); qw2.premultiply(rootQ); C.b.quaternion.copy(qp2.copy(pq).invert().multiply(qw2)); C.b.updateMatrixWorld(true); }
+            bone.getWorldPosition(tmp); I.S.copy(tmp).applyMatrix4(rinv); at(hd, I.W); at(ch['arm' + ak].lo, I.E0);
+            const dv = tmp.copy(I.W).sub(I.S), len = Math.min(dv.length(), I.a + I.c - 0.002); dv.normalize();
+            I.pole.copy(I.E0).sub(I.S); I.pole.addScaledVector(dv, -I.pole.dot(dv)); if (I.pole.lengthSq() < 1e-8) I.pole.set(0, -1, 0); I.pole.normalize();
+            const along = (I.a * I.a + len * len - I.c * I.c) / (2 * len), h = Math.sqrt(Math.max(0, I.a * I.a - along * along));
+            I.E.copy(I.S).addScaledVector(dv, along).addScaledVector(I.pole, h); d2.copy(I.E).sub(I.S).normalize();
+          } else { bone.getWorldPosition(tmp); I.L.copy(tmp).applyMatrix4(rinv); d2.copy(I.W).sub(I.L); if (d2.lengthSq() < 1e-10) d2.set(0, -1, 0); d2.normalize(); } }
+        want = q1.setFromUnitVectors(r.dir, d2).multiply(r.q);
+      }
       else if (FULL.has(role)) { want = procQ(proc[role] || proc.chest, q1).multiply(r.q); }
       else if (role === 'spine') want = q1.copy(procQ(proc.spine, q2)).slerp(procQ(proc.chest, q3), rest.has('chest') ? 0 : 0.7).multiply(r.q);
       else if (role === 'neck') want = q1.copy(procQ(proc.head, q2)).slerp(q3.identity(), 0.5).multiply(r.q);
@@ -218,6 +250,8 @@ export function instantiate(T, ch) {
       bone.parent.updateWorldMatrix(true, false); bone.parent.matrixWorld.decompose(tmp, pq, d1);
       const worldWant = new Q().multiplyQuaternions(rootQ, want); bone.quaternion.copy(pq.invert().multiply(worldWant));
     }
+    // fingers: relaxed by default, closed around a grip or in a guard (ch.rig[i] is 1 while that hand holds a gun or guards; index 0 is the right hand)
+    if (ch.rig) for (const [sd, i] of [['R', 0], ['L', 1]]) { const F = fing[sd]; if (!F.length) continue; const hold = Math.max(0, Math.min(1, ch.rig[i] || 0)), amt = 0.3 + 0.62 * hold; for (const z of F) { z.b.parent.updateWorldMatrix(true, false); qc.setFromAxisAngle(z.ax, CURLJ[z.f - 1][z.j - 1] * amt * (z.f === 1 ? 0.8 : 1)); z.b.quaternion.copy(z.q).multiply(qc); } }
     // hips height: follow the procedural pelvis (crouch, bob, knockdown) in proportion
     const hb = roles.find(r => r.role === 'hips').bone; at(proc.hips, pp); const dy = (pp.y - 0.96) * hs, dxz = new V(pp.x, 0, pp.z); const par = hb.parent; par.updateWorldMatrix(true, false);
     const target = new V(0, dy, 0).add(dxz).multiplyScalar(ch.root.scale.x).applyQuaternion(rootQ); hb.position.copy(par.worldToLocal(par.localToWorld(rest.get('hips').local.clone()).add(target)));
