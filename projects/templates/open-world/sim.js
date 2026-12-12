@@ -43,7 +43,7 @@ export class Sim {
   populate(tk, density = 1) {
     const edges = this.graph.byTile.get(tk) || [], drive = edges.filter(e => e.cls.car && e.len > 12 && e.c !== 'service'), walk = edges.filter(e => e.len > 8 && (!e.cls.car || e.c === 'residential' || e.c === 'tertiary' || e.c === 'secondary' || e.c === 'primary' || e.c === 'pedestrian'));
     let km = 0; for (const e of drive) km += e.len;
-    const nc = Math.min(14, Math.floor(km / 260 * density)), np = Math.min(18, Math.floor(walk.length / 14 * density));
+    const cap = this.caps || { car: 14, ped: 18 }, nc = Math.min(cap.car, Math.floor(km / 260 * density)), np = Math.min(cap.ped, Math.floor(walk.length / 14 * density));
     const put = (kind, i, pool) => {
       const id = tk + '#' + kind + i; if (this.actors.has(id) || this.actors.size >= this.maxActors || !pool.length) return;
       const r = hash(id), e = pool[Math.floor(r * pool.length) % pool.length];

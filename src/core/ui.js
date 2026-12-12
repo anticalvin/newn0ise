@@ -198,9 +198,11 @@ export function mountWorkspace(n0) {
   // ---- project lifecycle: every launcher route goes through here ----
   patch(a, 'start', base => async choice => {
     if (busy()) { ui.toast('South Africa is still loading. Try again in a moment.'); return { ok: false, msg: 'busy' }; }
-    if (choice === 'world') {
-      if (a.geo.active) return { ok: true };
-      const r = await a.geo.open({ resume: true }); ui.brand();
+    if (choice === 'world' || choice === 'leviathan') {
+      const lev = choice === 'leviathan';
+      if (a.geo.active && !(lev && a.geo.profile == null)) return { ok: true };
+      if (a.geo.active) a.geo.close();                          // LEVIATHAN from inside plain South Africa: reopen with the flagship configuration
+      const r = await a.geo.open(lev ? (await import('./leviathan.js')).leviathanOpts() : { resume: true }); ui.brand();
       if (!r.ok) { lastErr = 'South Africa could not open: ' + r.msg; if (!ui.startOpen) ui.showStart(a.core.hasSave()); }
       return r;
     }
@@ -212,7 +214,7 @@ export function mountWorkspace(n0) {
     if (busy()) { ui.toast('South Africa is still loading. Try again in a moment.'); return; }
     lastErr = '';
     if (choice === 'import') { if (a.files) a.files.openFile(); else picker.click(); return; }
-    if (choice === 'world') { if (a.geo.active) { ui.hideStart(); return; } ui.hideStart(); a.start('world'); return; }
+    if (choice === 'world' || choice === 'leviathan') { if (a.geo.active && (choice === 'world' || a.geo.profile)) { ui.hideStart(); return; } ui.hideStart(); a.start(choice); return; }
     if (a.engine && a.engine.hasRoute(choice) && choice !== 'world' && !a.engine.keepsMode(choice)) { ui.hideStart(); await a.start(choice); return; }
     if (choice === 'continue' && !a.core.hasSave()) { ui.toast('There is no autosaved scene yet'); return; }
     if (opened && !a.geo?.active && !(await okToReplace(choice === 'continue' ? 'Continuing the autosave' : 'A new scene'))) return;

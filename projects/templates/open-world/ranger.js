@@ -17,7 +17,7 @@ export class Ranger {
   load() { try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); return p && p.v === 1 ? { ...blankPeaks(), ...p } : blankPeaks(); } catch { return blankPeaks(); } }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.progress)); } catch { /* storage full or blocked */ } }
   /* the hike module owns the Cape Town mountain; this one owns everywhere else */
-  get active() { return !this.w.summit.active && this.w.ready; }
+  get active() { return !this.w.summit.active && this.w.ready && !this.w.profile; }   // LEVIATHAN has its own activities, no peak-challenge panel
   reset(regionKey) { this.regionKey = regionKey; this.clear(); this.route = null; this.trail = null; this.phase = 'idle'; this.t = 0; this.reached = new Set(); this.result = null; this.stamina = new Stamina(); this.planAt = null; this.acc.plan = 9; }
   clear() { for (const o of [...this.group.children]) { this.group.remove(o); o.traverse(n => { if (n.geometry) n.geometry.dispose(); }); } this.dassies = []; this.birds = []; this.markersObjs = []; if (this.hud) this.hud.hidden = true; }
 
