@@ -99,7 +99,7 @@ pub fn ray_aabb(o: [f32; 3], d: [f32; 3], min: [f32; 3], max: [f32; 3]) -> Optio
 /// into `out`, nearest first, and returns how many. JS then runs the precise triangle test only on those few objects.
 pub fn pick_boxes(o: [f32; 3], d: [f32; 3], boxes: &[f32], out: &mut Vec<u32>) -> usize {
     let mut hits: Vec<(f32, u32)> = Vec::new();
-    for (i, b) in boxes.chunks_exact(6).enumerate() {
+    for (i, b) in boxes.as_chunks::<6>().0.iter().enumerate() {
         if let Some(t) = ray_aabb(o, d, [b[0], b[1], b[2]], [b[3], b[4], b[5]]) {
             hits.push((t, i as u32));
         }
