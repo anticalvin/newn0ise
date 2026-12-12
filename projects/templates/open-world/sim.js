@@ -95,11 +95,12 @@ export class Sim {
       const st = this.signals.state(node, e, T);
       if (st && st !== 'green') {
         const dn = (a.dir > 0 ? 1 - a.t : a.t) * e.len, ds = dn - this.signals.info(node).half - 2, canStop = a.v * a.v / (2 * B) < ds;
-        if (ds > -0.5 && (st === 'red' || canStop)) vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, ds)));
+        if (ds > -0.5 && (st === 'red' || canStop)) { vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, ds))); a.redHold = T; }
       }
     }
     if (a.gap !== undefined) { const des = 2 + a.v * 1.3; if (a.gap < des) vt = Math.min(vt, Math.max(0, (a.vl || 0) + (a.gap - 2) / 1.3)); }
     const ev = this.events.near(a.x, a.z, ['crash', 'hazard']); if (ev && ev.d > 3) vt = Math.min(vt, Math.max(2, base * (1 - 0.85 * ev.level)));
+    a.stuck = (a.v < 0.3 && vt < 0.3 && a.gap !== undefined && a.gap < 4 && !(a.redHold > T - 0.5)) ? (a.stuck || 0) + dt : Math.min(0, a.stuck || 0);   // queued behind someone (not at a red): audio honks after a few seconds
     const dv = vt - a.v; a.v = Math.max(0, a.v + (dv > 0 ? Math.min(dv, 2 * L.acc * dt) : Math.max(dv, -6 * dt)));
     return a.v;
   }
