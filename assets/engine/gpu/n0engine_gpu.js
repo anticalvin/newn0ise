@@ -1,3 +1,110 @@
+/**
+ * Room and launcher ambient kernels (n0-scene `ambient`): drifting dust and ray-vs-box picking. Positions stay in WASM
+ * memory; JS reads them through a Float32Array view (`ptr()` + `memory.buffer`).
+ */
+export class N0Ambient {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        N0AmbientFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_n0ambient_free(ptr, 0);
+    }
+    /**
+     * @returns {number}
+     */
+    dust_ptr() {
+        const ret = wasm.n0ambient_dust_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    hits_ptr() {
+        const ret = wasm.n0ambient_hits_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {boolean}
+     */
+    is_empty() {
+        const ret = wasm.n0ambient_is_empty(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @returns {number}
+     */
+    len() {
+        const ret = wasm.n0ambient_len(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @param {number} count
+     * @param {number} seed
+     * @param {Float32Array | number[]} min
+     * @param {Float32Array | number[]} max
+     * @param {number} floor_y
+     * @param {number} respawn_y
+     */
+    constructor(count, seed, min, max, floor_y, respawn_y) {
+        const val3 = +count;
+        const val4 = +seed;
+        const val5 = +floor_y;
+        const val6 = +respawn_y;
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passArrayF32ToWasm0(min, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArrayF32ToWasm0(max, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+            throw e;
+        }
+        const ret = wasm.n0ambient_new(val3, val4, ptr0, len0, ptr1, len1, val5, val6);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        N0AmbientFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Ray against world-space boxes (min xyz, max xyz per box). Returns how many were hit; `hits_ptr()` holds their indices nearest first.
+     * @param {number} ox
+     * @param {number} oy
+     * @param {number} oz
+     * @param {number} dx
+     * @param {number} dy
+     * @param {number} dz
+     * @param {Float32Array | number[]} boxes
+     * @returns {number}
+     */
+    pick(ox, oy, oz, dx, dy, dz, boxes) {
+        const val2 = +ox;
+        const val3 = +oy;
+        const val4 = +oz;
+        const val5 = +dx;
+        const val6 = +dy;
+        const val7 = +dz;
+        const ptr0 = passArrayF32ToWasm0(boxes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.n0ambient_pick(this.__wbg_ptr, val2, val3, val4, val5, val6, val7, ptr0, len0);
+        return ret >>> 0;
+    }
+    /**
+     * @param {number} dt
+     */
+    step(dt) {
+        wasm.n0ambient_step(this.__wbg_ptr, dt);
+    }
+}
+if (Symbol.dispose) N0Ambient.prototype[Symbol.dispose] = N0Ambient.prototype.free;
+
 export class N0Engine {
     __destroy_into_raw() {
         const ptr = this.__wbg_ptr;
@@ -1004,6 +1111,52 @@ export class N0Voxel {
     }
 }
 if (Symbol.dispose) N0Voxel.prototype[Symbol.dispose] = N0Voxel.prototype.free;
+
+/**
+ * Height-map displacement of a mesh in one call (full buffers in, full buffers out; stateless, safe to run in a worker).
+ * Returns `[positions..., normals...]`, 3 floats per vertex each. See `n0_scene::displace`.
+ * @param {Float32Array | number[]} pos
+ * @param {Float32Array | number[]} dir
+ * @param {Float32Array | number[]} uv
+ * @param {Uint32Array | number[]} idx
+ * @param {Float32Array | number[]} map
+ * @param {number} w
+ * @param {number} h
+ * @param {number} amount
+ * @returns {Float32Array}
+ */
+export function displace_mesh(pos, dir, uv, idx, map, w, h, amount) {
+    const val6 = +w;
+    const val7 = +h;
+    const val8 = +amount;
+    let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
+    try {
+        ptr0 = passArrayF32ToWasm0(pos, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passArrayF32ToWasm0(dir, wasm.__wbindgen_malloc);
+        len1 = WASM_VECTOR_LEN;
+        ptr2 = passArrayF32ToWasm0(uv, wasm.__wbindgen_malloc);
+        len2 = WASM_VECTOR_LEN;
+        ptr3 = passArray32ToWasm0(idx, wasm.__wbindgen_malloc);
+        len3 = WASM_VECTOR_LEN;
+        ptr4 = passArrayF32ToWasm0(map, wasm.__wbindgen_malloc);
+        len4 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr4) { wasm.__wbindgen_free(ptr4, len4 * 4, 4); }
+        if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 4, 4); }
+        if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+        throw e;
+    }
+    const ret = wasm.displace_mesh(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, val6, val7, val8);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
+    var v9 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v9;
+}
 
 /**
  * Voronoi prefracture of a box (see n0-scene fracture.rs). Returns the flat encoding documented there.
@@ -2216,6 +2369,9 @@ const __wbindgen_enum_GpuVertexFormat = ["uint8", "uint8x2", "uint8x4", "sint8",
 
 
 const __wbindgen_enum_GpuVertexStepMode = ["vertex", "instance"];
+const N0AmbientFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_n0ambient_free(ptr, 1));
 const N0EngineFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_n0engine_free(ptr, 1));

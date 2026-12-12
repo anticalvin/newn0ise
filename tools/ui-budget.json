@@ -1,125 +1,17 @@
 {
- "effects/phone390": {
+ "home/phone390": {
   "small": 0,
   "text": 0,
   "hscroll": false,
   "errors": 0
  },
- "effects/phone360": {
+ "home/phone360": {
   "small": 0,
   "text": 0,
   "hscroll": false,
   "errors": 0
  },
- "effects/desktop": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "camera/phone390": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "camera/phone360": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "camera/desktop": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "studio/phone390": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "studio/phone360": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "studio/desktop": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "lab/phone390": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "lab/phone360": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "lab/desktop": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "core-start/phone390": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "core-start/phone360": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "core-start/desktop": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "core-blank/phone390": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "core-blank/phone360": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "core-blank/desktop": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "core-coast/phone390": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "core-coast/phone360": {
-  "small": 0,
-  "text": 0,
-  "hscroll": false,
-  "errors": 0
- },
- "core-coast/desktop": {
+ "home/desktop": {
   "small": 0,
   "text": 0,
   "hscroll": false,

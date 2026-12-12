@@ -21,3 +21,12 @@ t('clips: every locomotion state gives a finite, bounded pose', '/core.html?star
 t('clips: foot slip is measured at walking, jogging and running speeds and is lower than the procedural gait', '/core.html?start=blank', `async()=>{${H}
  const ch=a.player.character,res={};for(const sp of [0.9,1.4,1.7,2.2,3.0,3.6,4.5,6.2]){ex({cmd:'character.clips',on:true});const c=slip(ch,sp);ex({cmd:'character.clips',on:false});const p=slip(ch,sp);res[sp]=[+c.mean.toFixed(3),+p.mean.toFixed(3)];}ex({cmd:'character.clips',on:true});
  window.__slip=res;const worst=Math.max(...Object.values(res).map(v=>v[0]));for(const [sp,v] of Object.entries(res))if(v[0]>Math.max(0.35,0.25*sp)+0.0)return 'clip slip '+v[0]+' m/s at '+sp+' m/s: '+JSON.stringify(res);console.log('SLIP clip/procedural m/s '+JSON.stringify(res));return true}`);
+t('clips: sit and the front hit reaction are played by real clips, with a seated pelvis drop and a clean return','/core.html?start=blank',`async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(700);const a=n0.app;a.hold=true;for(let i=0;i<60&&!a.clips;i++)await wait(250);
+ const C=a.player.character.constructor;const ch=new C(a.shared,{});const base={speed:0,vf:0,vs:0,onGround:true,vy:0,depth:0,leanF:0,leanR:0,stance:0,act:null,actT:0,actHold:false,blocking:false,landT:0};
+ for(let f=0;f<60;f++)ch.update(1/60,base);const stand=ch.rig&&0;const y0=ch.body.position.y;
+ let dropAt=null,usedClip=null;for(let f=0;f<150;f++){ch.update(1/60,{...base,act:'sit',actT:f/60,actHold:true});if(f===140){dropAt=y0-(ch.body.position.y);usedClip=ch.actClip}}
+ if(usedClip!=='sit')return 'sit did not use a clip: '+usedClip;if(!(dropAt>0.2&&dropAt<0.75))return 'seated pelvis drop '+dropAt;
+ for(let f=0;f<90;f++)ch.update(1/60,base);const back=Math.abs((ch.body.position.y)-y0);if(back>0.08)return 'did not stand back up: '+back;
+ let hit=null;for(let f=0;f<24;f++){ch.update(1/60,{...base,act:'hitF',actT:f/60});if(f===8)hit=ch.actClip}if(hit!=='hitF')return 'hitF did not use a clip: '+hit;
+ a.player.character.useClips=false;const c2=new C(a.shared,{});c2.useClips=false;for(let f=0;f<20;f++)c2.update(1/60,{...base,act:'sit',actT:f/60,actHold:true});if(c2.actClip)return 'clips off still used a clip';
+ for(const v of ch.tgt)if(!Number.isFinite(v))return 'non finite pose';return true}`);

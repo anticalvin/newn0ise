@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { WEAPON_STATS, ALL_WEAPON_STATS } from './weapondata.js';
 import { Arsenal } from './arsenal.js';
 import { createHands } from './fphands.js';
+import { createSkinArms } from './fparms.js';
 import { RETICLES, reticleSvg } from './aimview.js';
 import { loadGun, makeGun, MODEL_OF } from './gunmodels.js';
 import { sample as reloadSample, drawPose, recoilState, recoilKick, recoilStep, DRAW_TIME, HOLSTER_TIME } from './weaponanim.js';
@@ -31,7 +32,7 @@ export function createShooter(app) {
   const flashLight = new THREE.PointLight(0xffc27a, 0, 3); root.add(flashLight);
   // the viewmodel has its own camera: a fixed field of view (zooming the world for aim never distorts the gun) and a near plane of 1 cm so the arms and the stock never clip
   const vmCam = new THREE.PerspectiveCamera(62, 1, 0.01, 8); S.vmCam = vmCam; const rec = recoilState(); S.recoil = rec; let rig = null, eqTok = 0, rprev = 0, holsterT = 0, drawU = 1, swayX = 0, swayY = 0, swayVX = 0, swayVY = 0, lookDX = 0, lookDY = 0, shellN = 0;
-  const hands = createHands(app); root.add(hands.group); S.hands = hands;   // animated hands and forearms: idle, move, interact, mantle, equip, grips
+  const hands = createHands(app); root.add(hands.group); S.hands = hands; const skinArms = createSkinArms(app, hands); hands.group.add(skinArms.group); S.skinArms = skinArms; let skinTry = 0;   // animated hands and forearms: idle, move, interact, mantle, equip, grips
   S.vm = vm;
 
   // ---- audio ----
@@ -252,7 +253,9 @@ export function createShooter(app) {
       lhold = { R, L: { p: lp.applyMatrix4(hm).toArray(), q: lq.toArray() }, curlR: 0.9, curlL: rig.melee ? 0.1 : 0.85 };
       if (rig.melee) { R.p = new THREE.Vector3(0.0, 0, 0.0).applyMatrix4(hm).toArray(); lhold.noL = true; }
     }
-    hands.setMantle(player.state === 'mantle'); hands.update(dt, { armed: S.armed || holsterT > 0, hold: lhold, speed: player.speed, onGround: player.onGround, bob: S.bob, reload: rl, obstruct: ob, ads: S.ads, aspect: innerWidth / innerHeight, snap: false, hidden: false });
+    hands.setMantle(player.state === 'mantle');
+    // the player's own skinned arms (Character page body) replace the capsule arms once the template is built; the capsules stay as the fallback
+    if (!skinArms.ready && app.bchars && app.bchars.userT && app.bchars.userT !== skinArms.T && skinTry < 3) { skinTry++; skinArms.build(app.bchars.userT); } skinArms.update(hands, false); hands.L.g.visible = hands.R.g.visible = !skinArms.ready; hands.update(dt, { armed: S.armed || holsterT > 0, hold: lhold, speed: player.speed, onGround: player.onGround, bob: S.bob, reload: rl, obstruct: ob, ads: S.ads, aspect: innerWidth / innerHeight, snap: false, hidden: false });
     void ww; void sprint;
     if (S.flashT > 0) { S.flashT -= dt; if (S.flashT <= 0) { flash.visible = false; flashLight.intensity = 0; worldLight.intensity = 0; } }
     flash.position.copy(root.worldToLocal(muzzle.getWorldPosition(new THREE.Vector3()))); flash.quaternion.identity();

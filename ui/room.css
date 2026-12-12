@@ -93,7 +93,7 @@ body[data-s=site] #grain{display:none}
 .s-opts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:4px;font-size:13px;color:#9a9aa6}
 .s-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
 .s-seg span{padding:0 10px 0 12px}.s-seg button,.s-tog{font:500 13px "Inter","Helvetica Neue",sans-serif;min-height:36px;padding:0 14px;border-radius:999px;border:0;background:none;color:#b4b4bc;cursor:pointer}
-.s-seg button[aria-pressed=true]{background:#f4f4f2;color:#0a0a0c}
+.s-seg button{min-height:44px}.s-seg button[aria-pressed=true]{background:#f4f4f2;color:#0a0a0c}
 .s-tog{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);min-height:44px}.s-tog[aria-pressed=false]{color:#6a6a74}
 .s-chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.s-chk input{accent-color:#f4f4f2;width:16px;height:16px}
 .s-foot{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:12px;color:#77777f}

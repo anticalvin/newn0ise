@@ -1,6 +1,7 @@
 // Things you can pick up, open, switch and find: the hold-and-inspect system, extra props, light switch,
 // ceiling light, blacklight with a hidden message, dust in the window light, and the secrets counter.
 import * as THREE from 'three';
+import {makeAmbient,view} from './rust.js';
 import {mkCanvas,tex,DESK_Y} from './world.js';
 const SKEY='n0ise-room-secrets';
 export const SECRETS={tape:'The tape in the drawer',polaroid:'Under the keyboard',uv:'Writing in the dark',lava:'Lava lamp, three times',coffee:'Finish the coffee',ghost:'Caught N0BODY three times',zine:'Read the zine to the end',bside:'The B-side',letters:'N 0 I S E',tabletop:'Floor to tabletop',bowl:'Round the bowl'};
@@ -126,7 +127,7 @@ export function createExtras({scene,camera,dom,W,sfx,toast,onUse}){
   const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dp,3));
   const dustT=(()=>{const c=mkCanvas(32,32),g=c.getContext('2d'),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);return tex(c)})();
   const dm=new THREE.PointsMaterial({map:dustT,size:.009,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending,color:0xfff2dd});
-  const dust=new THREE.Points(dg,dm);dust.frustumCulled=false;scene.add(dust);
+  let amb=null;const dust=new THREE.Points(dg,dm);dust.frustumCulled=false;scene.add(dust);
   /* ---------- lava lamp clicks ---------- */
   let lavaN=0,lavaHue=0;const lavaCols=[0xff5a2a,0x2aff9a,0x3a7aff,0xff2bd6,0xffe02a];
   /* ---------- hold & inspect ---------- */
@@ -146,7 +147,7 @@ export function createExtras({scene,camera,dom,W,sfx,toast,onUse}){
     drawerX+=((drawerOpen?.34:0)-drawerX)*Math.min(1,dt*8);W.drawer.position.z=-2.1+.365+drawerX;
     kbLift+=((kbUp?1:0)-kbLift)*Math.min(1,dt*7);W.kb.position.set(0,DESK_Y+kbLift*.06,-1.84+kbLift*.12);W.kb.rotation.x=-kbLift*.5;
     // dust drifts
-    for(let i=0;i<DN;i++){ds[i]+=dt*.3;dp[i*3]+=Math.sin(ds[i]*1.3)*.0004;dp[i*3+1]+=Math.sin(ds[i])*.0003-.00008;dp[i*3+2]+=Math.cos(ds[i]*.9)*.0004;if(dp[i*3+1]<.2)dp[i*3+1]=2.7}dg.attributes.position.needsUpdate=true;
+    if(amb){amb.step(dt);dp.set(view(amb.dust_ptr(),DN*3))}else for(let i=0;i<DN;i++){ds[i]+=dt*.3;dp[i*3]+=Math.sin(ds[i]*1.3)*.0004;dp[i*3+1]+=Math.sin(ds[i])*.0003-.00008;dp[i*3+2]+=Math.cos(ds[i]*.9)*.0004;if(dp[i*3+1]<.2)dp[i*3+1]=2.7}dg.attributes.position.needsUpdate=true;
     ballStep(dt);
     msg.material.opacity+=((msg.userData.target||0)-msg.material.opacity)*Math.min(1,dt*3);
     if(!held)return;const h=held;h.t+=dt/.55;const k=ease(h.t);
@@ -165,7 +166,9 @@ export function createExtras({scene,camera,dom,W,sfx,toast,onUse}){
     toggleUV(){setUV(!uvOn);return uvOn},checkUV,
     lavaClick(){lavaN++;sfx.click();if(lavaN%3===0){lavaHue=(lavaHue+1)%lavaCols.length;W.blobs[0].material.color.set(lavaCols[lavaHue]).multiplyScalar(1.8);W.lavaL.color.set(lavaCols[lavaHue]);secret('lava');return true}return false},
     secret,found:()=>Object.keys(found).length,total:Object.keys(SECRETS).length,
-    setDust(day){dm.opacity=.15+.55*day}};
+    setDust(day){dm.opacity=.15+.55*day},
+    /* the Rust engine owns the dust drift once it has loaded; JS keeps drifting until then and if it never does */
+    useRust(){if(amb)return true;amb=makeAmbient(DN,7,[-2.9,.3,-2.4],[-.5,2.7,.2],.2,2.7);if(amb)dp.set(view(amb.dust_ptr(),DN*3));return !!amb}};
   /* ---------- personal desk things (saved locally) ---------- */
   const DKEY='n0ise-desk';let mine={};try{mine=JSON.parse(localStorage.getItem(DKEY)||'{}')}catch(e){}
   const saveMine=()=>{try{localStorage.setItem(DKEY,JSON.stringify(mine))}catch(e){toast('That photo is too big to save. Try a smaller one.')}};

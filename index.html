@@ -55,13 +55,38 @@
   <div class="s-opts">
    <div class="s-seg" id="sQual" role="group" aria-label="Graphics"><span>Graphics</span><button type="button" data-q="low">Fast</button><button type="button" data-q="high">High</button></div>
    <button type="button" id="sSound" class="s-tog" aria-pressed="true">Sound on</button>
+   <button type="button" id="sGpu" class="s-tog" aria-pressed="false" hidden title="Draw the room with the Rust WebGPU renderer (experimental: no textures yet)">Rust GPU (beta)</button>
    <label class="s-chk"><input type="checkbox" id="sRemember"> Remember my choice</label>
   </div>
  </div>
  <div class="s-foot"><div id="bar"><i></i></div><p id="load">loading room…</p><p class="s-keys">Headphones recommended · Esc goes back · everything is clickable</p></div>
 </div>
 <noscript><p style="position:fixed;inset:0;background:#000;color:#fff;padding:2rem;z-index:99">n0ise needs JavaScript. <a href="hub.html" style="color:#c6ff00">Open the hub</a>.</p></noscript>
-<script type="module" src="assets/room.js?v=3ee3b7e0"></script>
+<script type="module">
+/* Boot: the page is already painted (static splash). The room (Three.js, ~250 KB gzip) is NOT on the critical path:
+   it is preloaded when the page is idle or the visitor shows intent, and evaluated when they press Enter (or arrive by a deep link). */
+const $=i=>document.getElementById(i),sp=$('splash'),B=window.__n0boot={enter:false,p:null};
+let pref=null;try{pref=localStorage.getItem('n0ise-entry')}catch(e){}
+const direct=/[?&](room|skip)/.test(location.search);
+if(self!==top||pref==='apps'&&!direct)location.replace('hub.html');
+else{
+ const ROOM='./assets/room.js?v=acd69ee2';
+ const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
+ const load=()=>B.p||(B.p=import('./assets/room.js?v=3ee3b7e0').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
+ sp.classList.add('ready');$('load').textContent='';
+ $('sApps').onclick=()=>{try{$('sRemember').checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='hub.html'};
+ $('sEnter').onclick=()=>{if(B.enter)return;B.enter=true;$('sEnter').textContent='Entering…';$('load').textContent='loading the room…';requestAnimationFrame(()=>requestAnimationFrame(load))};
+ /* the option buttons work before the room has loaded; the room reads the saved choices when it starts */
+ {let q=null;try{q=localStorage.getItem('n0ise-quality')}catch(e){}q=q||(matchMedia('(pointer:coarse)').matches||innerWidth<700?'low':'high');
+  const mark=v=>document.querySelectorAll('#sQual button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===v));mark(q);
+  $('sQual').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{localStorage.setItem('n0ise-quality',b.dataset.q)}catch(x){}mark(b.dataset.q)});
+  $('sSound').onclick=()=>{B.muted=!B.muted;$('sSound').setAttribute('aria-pressed',!B.muted);$('sSound').textContent=B.muted?'Sound off':'Sound on'}}
+ for(const ev of['pointerover','focus','touchstart'])$('sEnter').addEventListener(ev,hint,{once:true,passive:true});
+ if(direct||pref==='room'&&direct){B.enter=true;load()}
+ else{const c=navigator.connection||{};if(!(c.saveData||/^(slow-2g|2g)$/.test(c.effectiveType||'')))addEventListener('load',()=>(window.requestIdleCallback||setTimeout)(hint,{timeout:4000}),{once:true})}
+}
+</script>
+<script type="module" src="ui/launch.js"></script>
 <script type="module" src="ui/sound.js"></script>
 <script type="module" src="ui/kit.js"></script>
 </body>
