@@ -1,6 +1,6 @@
 {
  "label": "street-rust",
- "date": "2026-12-13T02:48:04.094Z",
+ "date": "2026-12-13T02:55:03.285Z",
  "seconds": 20,
  "scenes": {
   "long-street": {
@@ -9,30 +9,30 @@
    "seconds": 20,
    "frames": 1193,
    "p50": 16.7,
-   "p95": 17.6,
-   "p99": 21.1,
-   "max": 137.3,
+   "p95": 17.2,
+   "p99": 22,
+   "max": 92.2,
    "drawCalls": {
-    "p50": 458,
+    "p50": 459,
     "max": 568
    },
    "triangles": {
-    "p50": 1290402,
-    "max": 2094703
+    "p50": 1290186,
+    "max": 2094631
    },
    "gpuMs": {
-    "p50": 7.84,
-    "p95": 11.8,
+    "p50": 8.96,
+    "p95": 12.24,
     "n": 1193
    },
-   "heapMB": 221.1,
+   "heapMB": 248.1,
    "wasmMemKB": 4992,
    "engine": {
     "rust": true,
     "gpu": "ready",
     "rustFrame": {
      "p50": 16.7,
-     "p95": 16.7,
+     "p95": 16.8,
      "p99": 16.8
     }
    },
@@ -41,11 +41,11 @@
     "on": true,
     "adapter": "BrowserWebGpu ",
     "drawCalls": 568,
-    "triangles": 2094703,
-    "gpuMs": 8.001,
-    "frames": 1531,
-    "meshes": 594,
-    "vertices": 1884642,
+    "triangles": 2094631,
+    "gpuMs": 7.099,
+    "frames": 1533,
+    "meshes": 591,
+    "vertices": 2053203,
     "instances": 15711,
     "lights": 0,
     "error": null

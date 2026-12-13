@@ -4,19 +4,19 @@
    "rs": {
     "error": "not started"
    },
-   "three": 356
+   "three": 355
   },
   "rust": {
    "rs": {
     "on": true,
     "adapter": "BrowserWebGpu ",
-    "drawCalls": 449,
-    "triangles": 1128511,
-    "gpuMs": 9.4,
-    "frames": 1007,
-    "meshes": 528,
-    "vertices": 2274397,
-    "instances": 5441,
+    "drawCalls": 447,
+    "triangles": 1126519,
+    "gpuMs": 6.607,
+    "frames": 1016,
+    "meshes": 529,
+    "vertices": 2297313,
+    "instances": 5439,
     "lights": 0,
     "error": null
    },
