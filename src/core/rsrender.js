@@ -34,6 +34,19 @@ export class RsRender {
     };
   }
   stop() { if (this.orig) { this.a.renderer.render = this.orig; this.a.renderer.domElement.style.opacity = ''; } this.c.remove(); try { this.f && this.f.free(); } catch (_) { /* ignore */ } this.f = null; }
+  /* The streamed world's far terrain (one 192 km mesh) is cut by a fragment-shader hole where detailed tiles exist; the Rust renderer has no such
+     discard, so it would paint over the street. Here the triangles whose centre lies inside the hole are dropped from a derived geometry (shares the
+     attributes, own index), rebuilt only when the hole moves by more than 200 m. Border triangles still draw (coarse, under the tiles). */
+  farGeometry(o) {
+    const h = o.userData.hole, key = [h.x, h.y, h.z, h.w].map(v => Math.round(v / 200)).join(','), g = o.geometry, c = o.userData._rsFar;
+    if (c && c.key === key && c.src === g) return c.g;
+    const pos = g.attributes.position, ix = g.index.array, m = o.matrixWorld.elements, out = [];
+    const wx = i => m[0] * pos.getX(i) + m[4] * pos.getY(i) + m[8] * pos.getZ(i) + m[12], wz = i => m[2] * pos.getX(i) + m[6] * pos.getY(i) + m[10] * pos.getZ(i) + m[14];
+    for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], d = ix[t + 2], x = (wx(a) + wx(b) + wx(d)) / 3, z = (wz(a) + wz(b) + wz(d)) / 3; if (x > h.x && z > h.y && x < h.z && z < h.w) continue; out.push(a, b, d); }
+    if (c && c.g) { const rec = this.geo.get(c.g); if (rec) { this.f.mesh_free(rec.id); this.geo.delete(c.g); } c.g.dispose(); }
+    const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]); ng.setIndex(out);
+    o.userData._rsFar = { key, src: g, g: ng }; return ng;
+  }
   /* copy one geometry into the arena (or update it in place); returns the arena id or -1 if it cannot be drawn */
   mesh(g, hu) {
     const pos = g.attributes.position; if (!pos) return -1;
@@ -105,8 +118,8 @@ export class RsRender {
       if (o.isDirectionalLight) { if (o.intensity > sunI) { sunI = o.intensity; sun = o; } return; }
       if ((o.isPointLight || o.isSpotLight) && o.intensity > 0) { lights.push(o); return; }
       if (!o.isMesh || o.isSprite || (this.a.grass && o === this.a.grass.mesh)) return;   // grass cards need alpha-tested blades: Planned
-      const mt = this.material(o.material, o); if (!mt) return; const T = this.a.terrain, isT = T && o === T.mesh && T.uniforms;
-      if (isT) mt[7] = 1; const id = this.mesh(o.geometry, isT ? T.uniforms : null); if (id < 0) return; if (mt.tex) this.uvs(o.geometry, id, mt.tex.flipY !== false); const sh = o.castShadow !== false;
+      const mt = this.material(o.material, o); if (!mt) return; const farG = o.userData.hole ? this.farGeometry(o) : null; const T = this.a.terrain, isT = T && o === T.mesh && T.uniforms;
+      if (isT) mt[7] = 1; const id = this.mesh(farG || o.geometry, isT ? T.uniforms : null); if (id < 0) return; if (mt.tex) this.uvs(o.geometry, id, mt.tex.flipY !== false); const sh = o.castShadow !== false;
       if (o.isInstancedMesh) {
         const ic = o.instanceColor;
         for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _im); _m.multiplyMatrices(o.matrixWorld, _im); if (ic) { o.getColorAt(i, _c); put(id, _m, mt, _c.r * mt[0], _c.g * mt[1], _c.b * mt[2], sh); } else put(id, _m, mt, mt[0], mt[1], mt[2], sh); }
