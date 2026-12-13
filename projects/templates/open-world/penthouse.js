@@ -10,8 +10,8 @@ export function suite(world) {
   const part=tower?.parts?.find(b=>b.id===1420022504);
   if(!part || !t.hf) return null;
   const x=-1365,z=4007, angle=-.72, c=Math.cos(angle), s=Math.sin(angle);
-  let ground=Infinity;
-  for(let i=0;i<part.p.length;i+=2) ground=Math.min(ground,t.hf.at(part.p[i]/10,part.p[i+1]/10));
+  let ground=-Infinity;
+  for(let i=0;i<part.p.length;i+=2) ground=Math.max(ground,t.hf.at(part.p[i]/10,part.p[i+1]/10));
   const y=ground+part.h+.4;
   const group=new THREE.Group(), solid=[], batches=[[],[],[]];
   group.name='16 on Bree'; group.rotation.y=angle;

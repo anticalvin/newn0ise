@@ -5,13 +5,13 @@ export const BASE = new URL('data/world/za/', document.baseURI).href;
 export class DataProvider {
   constructor(base = BASE) { this.base = base; this.manifest = null; this.national = null; this.dem = null; this.lru = new Map(); this.inflight = new Map(); this.stats = { fetches: 0, bytes: 0, cancelled: 0, ms: [] }; }
   async getManifest() {
-    if (!this.manifest) { const r = await fetch(this.base + 'manifest.json'); if (!r.ok) throw new Error('World data not found at ' + this.base + ' (run tools/world/import.py).'); this.manifest = await r.json(); }
+    if (!this.manifest) { const r = await fetch(this.base + 'manifest.json?v=cape2'); if (!r.ok) throw new Error('World data not found at ' + this.base + ' (run tools/world/import.py).'); this.manifest = await r.json(); }
     return this.manifest;
   }
   async getNational() {
     if (this.national) return this.national;
     const m = await this.getManifest(), d = m.national.dem;
-    const [j, buf] = await Promise.all([fetch(this.base + m.national.file).then(r => r.json()), fetch(this.base + d.file).then(r => r.arrayBuffer())]);
+    const [j, buf] = await Promise.all([fetch(this.base + m.national.file + '?v=' + m.national.sha256.slice(0,10)).then(r => r.json()), fetch(this.base + d.file).then(r => r.arrayBuffer())]);
     this.national = j; this.dem = { ...d, data: new Int16Array(buf) };
     return j;
   }
@@ -31,7 +31,7 @@ export class DataProvider {
     if (!ent) return null;
     const t0 = performance.now();
     try {
-      const r = await fetch(this.base + ent.file, { signal }); if (!r.ok) throw new Error('tile ' + id + ' ' + r.status);
+      const r = await fetch(this.base + ent.file + (ent.sha256 ? "?v="+ent.sha256.slice(0,10) : ""), { signal }); if (!r.ok) throw new Error('tile ' + id + ' ' + r.status);
       const txt = await r.text(); this.stats.fetches++; this.stats.bytes += txt.length;
       const j = JSON.parse(txt); this.stats.ms.push(performance.now() - t0); if (this.stats.ms.length > 40) this.stats.ms.shift();
       this.lru.set(id, j); while (this.lru.size > 14) this.lru.delete(this.lru.keys().next().value);

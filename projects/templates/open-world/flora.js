@@ -102,6 +102,12 @@ export class Flora {
       else if (kind === KIND.park) { if (r3 < 0.06) pick = r1 < 0.55 ? 'oak' : r1 < 0.85 ? 'pine' : 'palm'; else if (r3 < 0.1) pick = 'shrub'; rad = 2.5; }
       else if (kind === KIND.residential) { if (r3 < 0.035) pick = r1 < 0.5 ? 'oak' : r1 < 0.7 ? 'palm' : 'pine'; else if (r3 < 0.08) pick = 'shrub'; rad = 1.8; }
       else { if (r3 < 0.025) pick = h > 60 ? 'pine' : r1 < 0.7 ? 'oak' : r1 < 0.85 ? 'pine' : 'palm'; else if (r3 < 0.09) pick = 'shrub'; else if (r3 < 0.13) pick = 'tuft'; else if (r3 < 0.145 && sl > 0.25) pick = 'rock'; rad = 1.8; }
+      if(!pick && dense>=1 && !coast && sl<.48 && h>3 && (kind===KIND.park || kind===KIND.open || kind===KIND.scrub) && r1<.26){
+        for(let j=0;j<3;j++){
+          const u=x+j*.48,v=z+j*(r2-.5);
+          if(u<T && v>=0 && v<T && (!ok||ok(u,v,.55)))push('tuft',u,H(u,v)-.035,v,.5+r3*.46,yaw+j,.77+r1*.55);
+        }
+      }
       if (!pick) continue;
       const small = pick === 'shrub' || pick === 'tuft' || pick === 'protea'; if (dense < 1 && small) continue;
       if (pick === 'rock' || pick === 'granite') rad = 1.4;

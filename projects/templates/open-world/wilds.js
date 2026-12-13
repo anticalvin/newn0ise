@@ -156,7 +156,7 @@ export class Wilds {
     const w = this.w, tx0 = Math.floor(fx / S), tz0 = Math.floor(fz / S), R = Math.ceil(LOAD / S), want = [];
     for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
       const tx = tx0 + i, tz = tz0 + j, d = Math.hypot(Math.max(tx * S - fx, 0, fx - (tx + 1) * S), Math.max(tz * S - fz, 0, fz - (tz + 1) * S)); if (d > LOAD) continue;
-      if (w.tiles.has(tx + '_' + tz)) continue;          // a real region tile is loaded or loading here
+      if (w.tiles.has(tx + '_' + tz) || w.horizon?.fields.has(tx+'_'+tz)) continue;          // a real region tile is loaded or loading here
       want.push({ tx, tz, d });
     }
     want.sort((a, b) => a.d - b.d); let built = 0;

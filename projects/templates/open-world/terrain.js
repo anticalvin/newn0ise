@@ -110,7 +110,7 @@ export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
     const dx = hf.at(x + hstep, z) - hf.at(Math.max(0, x - hstep), z), dz = hf.at(x, z + hstep) - hf.at(x, Math.max(0, z - hstep));
     const slope = Math.hypot(dx, dz) / (2 * hstep);
     landColor(h, slope, mask[Math.round(j * stride / f) * hf.n + Math.round(i * stride / f)], tmp, hf.det ? hf.ox + x : NaN, hf.det ? hf.oz + z : NaN);
-    if (paved) { const f = paved(x, z, stride * step * 0.5); if (f > 0) tmp.lerp(ROAD_GROUND, Math.min(0.95, f * 1.8)); }   // ground under and beside roads, pavements and buildings is never green: if it shows through, it shows grey
+    if (paved) { const f = paved(x, z, stride * step * 0.5); if (f > 0) { tmp.lerp(ROAD_GROUND, Math.min(0.95, f * 1.8)); if(stride===1)h-=Math.min(.17,f*.42); } }   // ground under and beside roads, pavements and buildings is never green: if it shows through, it shows grey
     pos.push(x, h, z); col.push(tmp.r, tmp.g, tmp.b);
   }
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; idx.push(a, c, b, b, c, d); }

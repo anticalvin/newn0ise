@@ -28,3 +28,16 @@ def inv(e, n, zone, south=True):
     phi = chi + sum(DE[j] * math.sin(2 * (j + 1) * chi) for j in range(3))
     lam = math.atan2(math.sinh(ep), math.cos(xp))
     return math.degrees(phi), cm_of(zone) + math.degrees(lam)
+
+
+# Vectorised inverse for tile grids.
+def inv_grid(e, n, zone, south=True):
+    import numpy as np
+    n0 = n - 10000000 if south else n
+    xi = n0 / (K0 * AA); eta = (e - 500000) / (K0 * AA)
+    xp = xi - sum(BE[j] * np.sin(2 * (j + 1) * xi) * np.cosh(2 * (j + 1) * eta) for j in range(3))
+    ep = eta - sum(BE[j] * np.cos(2 * (j + 1) * xi) * np.sinh(2 * (j + 1) * eta) for j in range(3))
+    chi = np.arcsin(np.sin(xp) / np.cosh(ep))
+    phi = chi + sum(DE[j] * np.sin(2 * (j + 1) * chi) for j in range(3))
+    lam = np.arctan2(np.sinh(ep), np.cos(xp))
+    return np.degrees(phi), cm_of(zone) + np.degrees(lam)
