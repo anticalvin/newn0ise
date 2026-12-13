@@ -686,6 +686,14 @@ mod gpu_api {
                 .tex_set_data(layer, rgba)
                 .map_err(|e| JsError::new(&e))
         }
+        /// Skin data for a mesh: 8 floats per vertex (4 joint indices, 4 weights).
+        pub fn mesh_set_skin(&mut self, id: u32, skin: &[f32]) -> Result<(), JsError> {
+            self.r.mesh_set_skin(id, skin).map_err(|e| JsError::new(&e))
+        }
+        /// Joint palette for this frame: 16 floats per joint, instances index it with their tex1.w.
+        pub fn set_palette(&mut self, mats: &[f32]) -> Result<(), JsError> {
+            self.r.set_palette(mats).map_err(|e| JsError::new(&e))
+        }
         pub fn atlas_layers() -> u32 {
             n0_render::frame::ATLAS_LAYERS
         }

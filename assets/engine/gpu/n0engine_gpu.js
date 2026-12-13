@@ -641,6 +641,20 @@ export class N0Frame {
         wasm.n0frame_mesh_free(this.__wbg_ptr, id);
     }
     /**
+     * Skin data for a mesh: 8 floats per vertex (4 joint indices, 4 weights).
+     * @param {number} id
+     * @param {Float32Array | number[]} skin
+     */
+    mesh_set_skin(id, skin) {
+        const val2 = +id;
+        const ptr0 = passArrayF32ToWasm0(skin, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.n0frame_mesh_set_skin(this.__wbg_ptr, val2, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Texture coordinates (2 floats per vertex) for a mesh.
      * @param {number} id
      * @param {Float32Array | number[]} uv
@@ -706,6 +720,18 @@ export class N0Frame {
             throw e;
         }
         const ret = wasm.n0frame_set_frame(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Joint palette for this frame: 16 floats per joint, instances index it with their tex1.w.
+     * @param {Float32Array | number[]} mats
+     */
+    set_palette(mats) {
+        const ptr0 = passArrayF32ToWasm0(mats, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.n0frame_set_palette(this.__wbg_ptr, ptr0, len0);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
