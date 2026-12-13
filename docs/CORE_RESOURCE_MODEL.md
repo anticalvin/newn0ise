@@ -50,6 +50,10 @@ A scene record has `deps`; a `missing: true` flag appears when a registered reso
 
 `Levels/`, `Assets/Models/`, `Assets/Files/`, `Assets/Catalog/` today. The brief's fuller layout (`Worlds/`, `Prefabs/`, `Systems/`, `Gameplay/`, `Sequences/`, `Generated/`, `Builds/`) is reserved: each is added as its resource kind lands, with a migration that moves existing records only if a creator accepts it.
 
+## Prefabs
+
+A prefab is a resource of kind `prefab` at `Prefabs/<name>.n0prefab`. Its definition (`{ref, name, rev, entities[], base?, overrides?}`) lives in the scene document as `prefabs`. Instances are ordinary entity records: a root `prefab.instance` with `parameters.source = ref`, and children with ids `<root>.<local>` carrying `link:{inst, local}`. Overrides are never stored: they are the diff between a part and its definition, computed when asked. A scene depends on every prefab it instances; a variant depends on its base, and a prefab that is used cannot be deleted.
+
 ## Not covered yet
 
 Revision history (only `rev` and `hash` exist), cross-project asset sharing, per-resource thumbnails, rename of the underlying `ref` string (a `resource.replace` is the supported way to point things elsewhere), dependency tracking for rules, DefSets and Direction sequences (they are scenes' content, not references to resources, so no edge is recorded yet).

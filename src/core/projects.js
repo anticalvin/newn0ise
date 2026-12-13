@@ -2,6 +2,7 @@
 // app.projects is the API; Core.exec exposes it as project.* commands (they return a Promise).
 import * as store from './projectstore.js';
 import { DIRECTION } from './direction.js';
+import { syncFromApp } from './resourcecmd.js';
 
 // kept for the HTML export; project and save files go through app.files.deliver (save picker, share sheet or download)
 const download = (name, bytes, type) => { const u = URL.createObjectURL(new Blob([bytes], { type })), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
@@ -15,8 +16,10 @@ export function createProjects(app) {
   P.starters = async () => { try { const r = await fetch('projects/starters.json'); return r.ok ? (await r.json()).starters || [] : []; } catch (e) { return []; } };
   P.list = async () => ({ ok: true, registry: await P.registry(), stored: await store.listProjects().catch(() => []) });
   // every asset a set of scene documents needs: imported models from the importer, plus files under assets/ the scenes name (sounds, images)
-  const gather = (docs) => {
-    const ids = store.assetIds(docs), models = app.importer.bundle(ids), extra = [], paths = new Set();
+  // `own`: model ids the project's registry holds even when no scene uses them yet (imported, not placed), so an export carries the whole project
+  const ownedModels = m => ((m && m.resources) || []).filter(r => r.kind === 'model' && !r.missing).map(r => r.ref);
+  const gather = (docs, own) => {
+    const ids = store.assetIds(docs); (own || []).forEach(i => ids.add(i)); const models = app.importer.bundle(ids), extra = [], paths = new Set();
     const walk = o => { if (!o || typeof o !== 'object') return; for (const v of Object.values(o)) { if (typeof v === 'string' && /^assets\/[^?]+\.(ogg|mp3|wav|png|jpe?g|webp)$/i.test(v)) paths.add(v); else if (typeof v === 'object') walk(v); } };
     docs.forEach(walk); return { models, paths: [...paths] };
   };
@@ -28,6 +31,8 @@ export function createProjects(app) {
       const doc = await core.serialize(), prev = id ? await store.loadProject(id) : null, cur = P.current && P.current.id === id ? P.current : null;
       const sceneId = String(opt.scene || (cur && cur.scene) || (prev && prev.manifest.startScene && prev.manifest.startScene.scene) || 'main');
       const manifest = prev ? { ...prev.manifest, name } : store.newManifest(name, app.level ? 'level' : 'sandbox');
+      // the registry is saved with the project: guids, paths and dependencies. Sync first so what is stored matches what the scenes and importer really hold.
+      if (app.resources) { if (prev && prev.manifest.resources && prev.manifest.resources.length && !app.resources.size) app.resources.load(prev.manifest.resources); P.current = P.current && P.current.id === id ? P.current : { id, name, scene: sceneId }; try { await syncFromApp(app); manifest.resources = app.resources.toJSON({ skipGenerated: true }); } catch (e) { /* the project still saves; the registry is rebuilt on the next open */ } }
       const scenes = { ...(prev ? prev.scenes : {}), [sceneId]: doc }; manifest.scenes = Object.keys(scenes);
       // the sequence lives in the scene document (doc.direction); the manifest lists it so tools can see what a project holds and needs without opening every scene
       if (DIRECTION.export()) manifest.sequences = [{ id: 'main', scene: sceneId, shots: DIRECTION.shots.length, duration: DIRECTION.duration, roles: Object.fromEntries(Object.entries(DIRECTION.roles).map(([k, r]) => [k, r.bind])), takes: Object.keys(DIRECTION.takes), dependencies: DIRECTION.deps() }]; else delete manifest.sequences;
@@ -43,9 +48,9 @@ export function createProjects(app) {
   // open a stored project at its start scene, or at opt.scene
   P.open = async (id, opt = {}) => {
     const p = await store.loadProject(id);
-    if (p) { const sid = opt.scene || (p.manifest.startScene && p.manifest.startScene.scene) || Object.keys(p.scenes)[0], doc = p.scenes[sid] || (opt.scene ? null : Object.values(p.scenes)[0]); if (!doc) return { ok: false, msg: opt.scene ? 'The project has no scene "' + opt.scene + '". It has: ' + Object.keys(p.scenes).join(', ') + '.' : 'The project has no scenes.' }; app.ui.hideStart(); try { await core.load(doc); } catch (e) { return { ok: false, msg: 'Could not open "' + p.manifest.name + '": ' + e.message + ' Nothing was changed.' }; } app.name = p.manifest.name; P.current = { id: p.id, name: p.manifest.name, file: p.file || null, scene: p.scenes[sid] ? sid : Object.keys(p.scenes)[0] }; app.ui.brand(); app.files && app.files.markClean(); app.files && app.files.thumbSoon(p.id); return { ok: true, scene: P.current.scene, msg: 'Opened ' + p.manifest.name }; }
+    if (p) { const sid = opt.scene || (p.manifest.startScene && p.manifest.startScene.scene) || Object.keys(p.scenes)[0], doc = p.scenes[sid] || (opt.scene ? null : Object.values(p.scenes)[0]); if (!doc) return { ok: false, msg: opt.scene ? 'The project has no scene "' + opt.scene + '". It has: ' + Object.keys(p.scenes).join(', ') + '.' : 'The project has no scenes.' }; app.ui.hideStart(); try { await core.load(doc); } catch (e) { return { ok: false, msg: 'Could not open "' + p.manifest.name + '": ' + e.message + ' Nothing was changed.' }; } app.name = p.manifest.name; P.current = { id: p.id, name: p.manifest.name, file: p.file || null, scene: p.scenes[sid] ? sid : Object.keys(p.scenes)[0] }; app.ui.brand(); app.resources.load(p.manifest.resources); syncFromApp(app).catch(() => { }); app.files && app.files.markClean(); app.files && app.files.thumbSoon(p.id); return { ok: true, scene: P.current.scene, msg: 'Opened ' + p.manifest.name }; }
     const seed = (await P.registry()).find(x => x.id === id); if (!seed) return { ok: false, msg: 'No project "' + id + '". Run {"cmd":"project.list"}.' };
-    app.ui.hideStart(); P.current = null; await app.start(seed.route); for (const c of seed.commands || []) core.exec(c); app.files && app.files.markClean(); app.files && app.files.thumbSoon(id); return { ok: true, msg: 'Opened seed project ' + seed.name };
+    app.ui.hideStart(); P.current = null; app.resources.load([]); await app.start(seed.route); for (const c of seed.commands || []) core.exec(c); app.files && app.files.markClean(); app.files && app.files.thumbSoon(id); return { ok: true, msg: 'Opened seed project ' + seed.name };
   };
   P.remove = async id => { await store.deleteProject(id); if (P.current && P.current.id === id) P.current = null; app.files && app.files.dropThumb(id); return { ok: true, msg: 'Deleted ' + id }; };
   P.rename = async (id, name) => { const p = await store.loadProject(id); if (!p) return { ok: false, msg: 'No saved project "' + id + '".' }; name = String(name || '').trim().slice(0, 60); if (!name) return { ok: false, msg: 'A project needs a name.' }; p.manifest.name = name; await store.saveProject({ id, manifest: p.manifest, scenes: p.scenes, thumb: p.thumb, bytes: p.bytes, file: p.file }); if (P.current && P.current.id === id) { P.current.name = name; app.name = name; app.ui.brand(); } return { ok: true, msg: 'Renamed to "' + name + '"' }; };
@@ -60,7 +65,7 @@ export function createProjects(app) {
   // pack a stored project into one .n0project: manifest, every scene, every asset in use (hashed names), thumbnail, save slots
   P.pack = async (id, onProgress) => {
     const p = await store.loadProject(id); if (!p) throw new Error('No saved project "' + id + '".');
-    const { models, paths } = gather(Object.values(p.scenes)), extra = []; let n = 0;
+    const { models, paths } = gather(Object.values(p.scenes), ownedModels(p.manifest)), extra = []; let n = 0;
     for (const u of paths) { try { const r = await fetch(u); if (r.ok) extra.push({ path: u, bytes: new Uint8Array(await r.arrayBuffer()) }); } catch (e) { /* optional file: the project still works without it */ } onProgress && onProgress(0.1 * (++n / Math.max(1, paths.length)), 'Reading ' + u.split('/').pop()); }
     const slots = []; for (const s of await store.listSlots(id)) { const f = await store.getSlot(id, s.slot); if (f) slots.push(f); }
     const bytes = await store.exportZip({ manifest: p.manifest, scenes: p.scenes, thumb: p.thumb, slots }, models, { extra, onProgress: onProgress ? (f, t) => onProgress(0.1 + f * 0.9, t) : null });

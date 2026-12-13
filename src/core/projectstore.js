@@ -1,16 +1,16 @@
 // Projects: manifest format, IndexedDB store (autosave, named projects, save slots), and the .n0project / .n0save zips.
 // A project is {format:'n0ise.project', version, name, template, startScene, scenes[], assets[], saves[], rules, tests}. Scenes are n0ise.core.scene documents (same as Save).
-// .n0project (version 2) is one zip holding everything: the manifest, every scene, every asset actually used (GLB/OBJ/VRM packed to GLB, with their textures inside; sounds and images the scene references),
+// .n0project (version 2 and 3; 3 adds manifest.resources, the registry of stable ids and dependencies) is one zip holding everything: the manifest, every scene, every asset actually used (GLB/OBJ/VRM packed to GLB, with their textures inside; sounds and images the scene references),
 // stored under content-hashed names (assets/<sha256-prefix>.<ext>) with an index that maps asset ids to hashes and carries each asset's licence record, plus the thumbnail and every save slot.
 // .n0save is a single slot as JSON. Honest status: `rules`/`tests` are stored but not yet executed by the editor; manifests of version 1 still open (migrateManifest).
 import { zipSync, unzipSync, strToU8, strFromU8, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 
-export const FORMAT = 'n0ise.project', VERSION = 2, SAVE_FORMAT = 'n0ise.save', SAVE_VERSION = 1;
+export const FORMAT = 'n0ise.project', VERSION = 3, SAVE_FORMAT = 'n0ise.save', SAVE_VERSION = 1;
 export const MAX_IMPORT_MB = 512;
 const DB = 'n0ise-core', STORE = 'kv';
 
 // ---- manifest ----
-export function newManifest(name, template = 'sandbox') { const now = Date.now(); return { format: FORMAT, version: VERSION, name, template, startScene: { scene: 'main' }, scenes: ['main'], assets: [], saves: [], thumb: null, created: now, updated: now, engine: 'n0ise-core', rules: {}, tests: { checks: ['boots'] } }; }
+export function newManifest(name, template = 'sandbox') { const now = Date.now(); return { format: FORMAT, version: VERSION, name, template, startScene: { scene: 'main' }, scenes: ['main'], assets: [], saves: [], thumb: null, created: now, updated: now, engine: 'n0ise-core', rules: {}, tests: { checks: ['boots'] }, resources: [] }; }
 // versioned migrations: add a step here when VERSION grows; old manifests must keep loading
 export function migrateManifest(m) {
   if (!m || typeof m !== 'object' || Array.isArray(m)) throw new Error('Not a project: the file is empty or not JSON.');
@@ -25,6 +25,8 @@ export function migrateManifest(m) {
   m.startScene = m.startScene && typeof m.startScene === 'object' ? m.startScene : { scene: m.scenes[0] || 'main' };
   m.thumb = typeof m.thumb === 'string' ? m.thumb : null; m.created = +m.created || Date.now(); m.updated = +m.updated || m.created; m.engine = m.engine || 'n0ise-core';
   if (!m.name || typeof m.name !== 'string') throw new Error('The project has no name.');
+  // v2 -> v3: the resource registry. Old projects open with an empty list; the first sync registers everything with deterministic guids, so nothing is lost or renamed.
+  m.resources = Array.isArray(m.resources) ? m.resources.filter(r => r && typeof r === 'object' && typeof r.guid === 'string') : [];
   m.name = m.name.slice(0, 80); m.version = VERSION; return m;
 }
 
