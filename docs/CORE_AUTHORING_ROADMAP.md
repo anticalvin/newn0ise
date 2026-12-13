@@ -1,0 +1,78 @@
+# CORE authoring roadmap
+
+Phase order follows the PROJECT CORE brief (section 21). One PR per slice, each shippable, each ending with an automated test and a real-browser check. Nothing here replaces working tech; the Rust renderer track in [CORE_OVERHAUL.md](CORE_OVERHAUL.md) and [ENGINE_ROADMAP.md](ENGINE_ROADMAP.md) continues independently and `engine/` and `src/core/rsrender.js` are not touched by this programme. Evidence behind the order is in [CORE_ARCHITECTURE.md](CORE_ARCHITECTURE.md) and [CORE_CAPABILITY_LEDGER.md](CORE_CAPABILITY_LEDGER.md). Status words are literal: **Done**, **Partial**, **Planned**.
+
+Target: the Cape Town acceptance test (brief section 19), then the secondary tests (section 20).
+
+## Phase 1: audit and contracts. Done (this PR series)
+
+Five documents (architecture, ledger, resource model, this roadmap, technology assessment). Method: source read, not docs. Highest-leverage bottlenecks named in CORE_ARCHITECTURE.md.
+
+## Phase 2: project filesystem, registry, content browser, persistence
+
+| Slice | What | Status |
+|---|---|---|
+| 2a | Resource registry with GUIDs, dependencies, rename/move/replace/delete safety, manifest v3, Content workspace in Blank, `.n0project` round trip | **Done** (milestone 1). Node tests (14) and browser smoke group `resources:` (5). |
+| 2b | OPFS blob store for large binaries (worker `createSyncAccessHandle`, IndexedDB fallback), so a save rewrites only changed blobs | Planned. Trigger: first project over about 50 MB. |
+| 2c | File System Access directory projects (Chromium): registry written as real files, "Open folder" and "Save to folder" | Planned. Needs a directory handle store and a conflict rule (file newer than registry). |
+| 2d | Revision snapshots (named checkpoints in the project, restore) | Planned. |
+| 2e | Resource thumbnails and previews in the browser (models render a turntable still) | Planned. |
+
+## Phase 3: universal authoring, prefabs, inspectors
+
+| Slice | What | Status |
+|---|---|---|
+| 3a | Schema inspector (transform, prefab parameters, component fields) on `entity.set`, field type `asset` | **Done** (milestone 1). Verified in Chrome. Component add/remove buttons stay. |
+| 3b | Prefab as data: a prefab resource (`kind: prefab`) holds a record tree (entities with parents), instances store `{prefab: guid, overrides}`; "Make prefab" from a selection | Planned. Biggest unlock; needs the registry (done) and a record format for overrides (path-keyed patches, like Unity's property modifications). |
+| 3c | Variants and propagation: edit a prefab, instances update, overrides survive. Dependency graph already tells which scenes are affected | Planned. |
+| 3d | Multi-select and multi-edit, groups, snapping presets | Planned. |
+| 3e | Edit and Play separation made generic: Play builds from records into a runtime scene, Stop disposes and restores selection and camera, "apply to project" for chosen runtime changes. `level.js` already does this for levels; generalise and test with repeated Play/Stop leak checks | Planned. |
+
+## Phase 4: geo world integration (the Cape Town path)
+
+| Slice | What | Status |
+|---|---|---|
+| 4a | Region as a project resource: `Worlds/` kind, the open-world module reads its region and edits from the project instead of its own `Storage`; `.n0project` carries the edits (roads, props) | Planned. Edits already keyed by OSM way id. |
+| 4b | Persistent geographic feature ids and an override layer per feature (building, road, tree) that survives a re-import; selection by clicking in the world; inspector for a feature | Planned. |
+| 4c | Replace a generated building with an authored prefab (needs 3b) | Planned. |
+| 4d | Import workflow UI: pick a region and layers, preview coverage, use prepared tiles. The offline pipeline (`tools/world/import.py`) stays; the UI imports its output and says plainly what needs the tool | Planned. Pipeline needs the 400 MB+ PBF and python, so a "prepared dataset" import is the supported route. |
+| 4e | Hierarchical, virtualised outliner for streamed cells (never millions of entities) | Planned. |
+
+## Phase 5: buildings and interiors
+
+Floor-plan drawing, multi-storey, openings, stairs, roofs, rooms and portals, furniture, collision and nav generation, save as prefab, place in a geo world. Starts from `buildkit.js`, `prefabs/room.js`, `furniture.js`, `navmesh.js`. Needs 3b. Planned.
+
+## Phase 6: shared gameplay contracts
+
+Vehicle, character and population definitions as resources with adapters over the existing simulations (`vehicle.js` and the geo car, block figure, imported rig and MakeHuman, city and geo pedestrians). `handling.js` (four-layer profiles) and `defset.js` are the patterns. Planned.
+
+## Phase 7: visual gameplay logic and demo migrations
+
+A visual editor over `rules.js` (triggers, conditions, actions, objectives) and `logic.*` prefabs, templates for common patterns; migrate demos (After Hours first, it is a command list) into authored projects. Planned.
+
+## Phase 8: optimisation, packaging, publishing
+
+Benchmarks for authored scenes and geo cells; export with dependency report, engine-version pin and asset validation; Room games catalogue publish. Mobile performance is measured on devices, not emulated viewports. Planned.
+
+## Acceptance tracking
+
+| Brief step | Needs | Status |
+|---|---|---|
+| 1 import a Cape Town neighbourhood | 4a, 4d | Planned (prepared Cape Town tiles exist; no in-editor import) |
+| 2 generate terrain, roads, buildings | 4a | Works in the open-world module, not as a project |
+| 3 inspect geo features | 4b | Partly: `world.road.inspect`, `world.building.inspect` commands, no UI |
+| 4 modify a building | 4b, 4c | Planned |
+| 5 create a building | Phase 5 | Planned (room tool exists) |
+| 6 furnish an enterable interior | Phase 5 | Planned (furniture and store interior exist) |
+| 7 playable character | Phase 6 | Works in Blank |
+| 8 drivable vehicle | Phase 6 | Works (vehicle.js), placeable from Spawn |
+| 9 traffic and pedestrians | Phase 6 | Commands only |
+| 10 lighting, weather, time | exists | Sky panel (Done) |
+| 11 interactive objective | Phase 7 | Rules as JSON only |
+| 12 to 14 Play, explore, Stop | 3e | Works for levels |
+| 15 to 16 save, reopen in a clean browser | 2a | **Done** for registry, scenes, models |
+| 17 export a working game | Phase 8 | `project.exportPlayer` works; no dependency report |
+
+## Next after this PR
+
+3b (prefab resources) is the highest-leverage next slice: buildings, interiors, vehicles and characters all become prefabs. 2b/2c are valuable but not blocking. A decision for the user: whether the project directory format (2c) should come before 3b.
