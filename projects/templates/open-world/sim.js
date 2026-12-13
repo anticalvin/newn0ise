@@ -3,6 +3,7 @@
 //  medium (< 650 m)  stepped at 4 Hz and interpolated between steps
 //  far    (beyond / tile unloaded)  not stepped at all; when they come back into range they are fast-forwarded along the graph with their own seeded turns
 // So nothing teleports, nothing duplicates, and the cost scales with what you can see.
+import { trafficModel } from './traffic-models.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Signals } from '../../../src/core/city/signals.js';
@@ -10,19 +11,6 @@ import { WorldEvents } from '../../../src/core/city/events.js';
 import { pickClass, TRAFFIC_LOOK } from '../../../src/core/vehclasses.js';
 
 export const NEAR = 160, MEDIUM = 650;
-/* Traffic car: a tapered cabin on a chamfered body with glass bands and four wheels, one merged geometry with vertex colours (white body takes the instance tint, glass and tyres are dark). About 300 triangles. */
-function trafficCar() {
-  const part = (geo, r, g, b, fn) => { if (fn) fn(geo); const n = geo.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = r; c[i * 3 + 1] = g; c[i * 3 + 2] = b; } geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo.index ? geo.toNonIndexed() : geo; };
-  const taper = (kx, kz, front = 1) => geo => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * kx); p.setZ(i, p.getZ(i) * kz + (p.getZ(i) > 0 ? -0.0 : 0)); } p.needsUpdate = true; };
-  const parts = [
-    part(new THREE.BoxGeometry(1.82, 0.5, 4.3).translate(0, 0.5, 0), 1, 1, 1, taper(0.96, 0.93)),
-    part(new THREE.BoxGeometry(1.64, 0.5, 2.3).translate(0, 1.0, -0.25), 1, 1, 1, taper(0.84, 0.74)),
-    part(new THREE.BoxGeometry(1.66, 0.3, 2.34).translate(0, 1.02, -0.25), 0.06, 0.08, 0.1, taper(0.84, 0.74)),
-    part(new THREE.BoxGeometry(1.5, 0.04, 2.0).translate(0, 1.27, -0.25), 1, 1, 1),
-  ];
-  for (const [x, z] of [[-0.88, 1.38], [0.88, 1.38], [-0.88, -1.38], [0.88, -1.38]]) parts.push(part(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 10).rotateZ(Math.PI / 2).translate(x, 0.34, z), 0.03, 0.03, 0.035));
-  const g = mergeGeometries(parts.map(p => { p.deleteAttribute('uv'); return p; }), false); g.computeVertexNormals(); return g;
-}
 const rgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 const SKIN = [0xf1c8a5, 0xd9a67e, 0xb97a57, 0x8d5a3c, 0x6a4129, 0x4a2c1c].map(rgb), HAIR = [0x171210, 0x2a1b10, 0x5a3a1f, 0xb9a070, 0x8a8a8a, 0x0e0c0b].map(rgb), TROUSERS = [0x23303f, 0x2c2c30, 0x6a5d44, 0x3a4a5e, 0x1c1c1e, 0x57616b].map(rgb);
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
@@ -30,7 +18,9 @@ const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 export class Sim {
   constructor(graph) { this.graph = graph; this.signals = new Signals(); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, 320); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
-    this.cars = mk(trafficCar(), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.35, vertexColors: true }));   // body colour comes from the instance colour, glass and tyres stay dark
+    const car=trafficModel(false), bus=trafficModel(true);
+    this.cars=mk(car.geometry,car.material);
+    this.taxis=mk(bus.geometry,bus.material);
     // people are small articulated figures: head, hair, torso, two arms and two legs, each its own instanced mesh so limbs can swing. Skin, hair, shirt and trousers vary per person.
     const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), std = () => new THREE.MeshStandardMaterial({ roughness: 0.78 });
     const P = this.parts = {
@@ -44,7 +34,7 @@ export class Sim {
     this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 3.6, 6).translate(0, 1.8, 0), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.7, metalness: 0.4 }), 220);
     this.heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.86, 0.3).translate(0, 3.75, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220);
     for (const m of [this.poles, this.heads]) { m.count = 0; m.frustumCulled = false; }
-    this.group = new THREE.Group(); this.group.add(this.cars, this.poles, this.heads, ...Object.values(P));
+    this.group = new THREE.Group(); this.group.add(this.cars, this.taxis, this.poles, this.heads, ...Object.values(P));
   }
   /* deterministic population for a freshly loaded tile; ids like "3_-2#c4", so reloading never duplicates */
   populate(tk, density = 1) {
@@ -189,16 +179,20 @@ export class Sim {
   /* write instances in scene space (origin subtracted). height(x,z) -> metres. */
   render(ox, oz, height, camLimit = 650) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    let nc = 0, np = 0;
+    let nc = 0, nt = 0, np = 0;
     for (const a of this.actors.values()) {
       if (a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)) continue;
       let x = a.x, z = a.z; if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
-      p.set(x - ox, height(x, z) + (a.kind === 'car' ? 0.02 : 0), z - oz); q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; if (LK) s.set(LK.s[2], LK.s[1], LK.s[0]); M.compose(p, q, s); s.set(1, 1, 1);
-      if (a.kind === 'car') { if (nc >= 320) continue; this.cars.setMatrixAt(nc, M); this.cars.setColorAt(nc++, LK.color ? c.setHSL(...LK.color) : c.setHSL(a.hue, a.hue > 0.6 ? 0.05 : 0.45, a.hue > 0.6 ? 0.55 : 0.4)); }
+      p.set(x - ox, height(x, z) + (a.kind === 'car' ? 0.02 : 0), z - oz); q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; const taxi = !!LK && a.vc === 'taxi'; if (LK) s.set(taxi ? 1 : LK.s[2], taxi ? 1 : LK.s[1], taxi ? 1 : LK.s[0]); M.compose(p, q, s); s.set(1, 1, 1);
+      if (a.kind === 'car') {   // minibus taxis use the bus silhouette, every other class the car silhouette scaled by its look
+        if (nc + nt >= 320) continue;
+        if (taxi) { this.taxis.setMatrixAt(nt, M); this.taxis.setColorAt(nt++, c.setHex(0xf3eee1)); }
+        else { this.cars.setMatrixAt(nc, M); this.cars.setColorAt(nc++, LK.color ? c.setHSL(...LK.color) : c.setHSL(a.hue, a.hue > 0.6 ? 0.05 : 0.45, a.hue > 0.6 ? 0.55 : 0.4)); }
+      }
       else { if (a.rig || np >= 320) continue; this.person(np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c); }
     }
-    this.cars.count = nc; for (const m of Object.values(this.parts)) m.count = np; this.renderLamps(ox, oz, height);
-    for (const m of [this.cars, ...Object.values(this.parts)]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    this.taxis.count = nt; this.cars.count = nc; for (const m of Object.values(this.parts)) m.count = np; this.renderLamps(ox, oz, height);
+    for (const m of [this.cars, this.taxis, ...Object.values(this.parts)]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   renderLamps(ox, oz, height) {
     const T = this.time; if (this.lampT === undefined || T - this.lampT > 2 || this.lampN !== this.graph.nodes.size) {
@@ -230,7 +224,7 @@ export class Sim {
   serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
-  dispose() { for (const m of [this.poles, this.heads]) { m.geometry.dispose(); m.material.dispose(); } this.cars.geometry.dispose(); this.cars.material.dispose(); for (const m of Object.values(this.parts)) { m.geometry.dispose(); m.material.dispose(); } }
+  dispose() { for (const m of [this.poles, this.heads]) { m.geometry.dispose(); m.material.dispose(); } this.taxis.geometry.dispose(); this.taxis.material.dispose(); this.cars.geometry.dispose(); this.cars.material.dispose(); for (const m of Object.values(this.parts)) { m.geometry.dispose(); m.material.dispose(); } }
 }
 function mergeTwo(a, b) {
   const g = new THREE.BufferGeometry(), pa = a.attributes.position, pb = b.attributes.position, na = a.attributes.normal, nb = b.attributes.normal;

@@ -162,17 +162,32 @@ export function roadGeometries(tile, height, closed) {
       for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, sub.slice(i, j + 1), ys.slice(i, j + 1), width, 0, col, 0.06, H, floor); i = j + 1; }
       continue;
     }
+    const start = a.p.length;
     ribbon(a, sub, ys, width, 0, col, 0.04 + up, H, floor);
+    const cobble = ['sett','cobblestone','paving_stones'].includes(r.surface);
+    (a.bands ||= []).push([start,a.p.length,Math.max(1,info.lanes),Number(cobble)]);
     if (cls.car && cls.w >= 4) {
       // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
       if (info.sidewalk !== 'none' && !bridge) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
         for (const side of [1, -1]) {
           const ok = sub.map((q, i) => { const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
             return [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side + (-dz) * 0 + dx * 0, z = q[1] + dx * off * side; return !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); });
-          for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; if (j > i) ribbon(a, sub.slice(i, j + 1), ys.slice(i, j + 1), 1.6, off * side, sc, 0.1 + up, H); i = j + 1; }
+          for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; if (j > i) {
+            const run=sub.slice(i,j+1), levels=ys.slice(i,j+1);
+            ribbon(a,run,levels,1.6,off*side,sc,.1+up,H);
+            ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xd5c6ae),.118+up,H);
+          } i = j + 1; }
         }
       }
-      if (cls.w >= 6 && !info.oneway) dashed(a, sub, ys, 0.16, new THREE.Color(0xd9d3c0), 0.07 + up, H);
+      if (/^(motorway|trunk)(_link)?$/.test(r.c)) {
+        for (const side of [-1,1]) ribbon(a,sub,ys,.15,side*(width/2-.37),
+          new THREE.Color(side===-1 || !info.oneway ? 0xe7b937 : 0xe9e4d5),.072+up,H,floor);
+        if (bridge || r.c==='motorway') {
+          for(const side of [-1,1]) barrier(a,sub,ys,side*width/2,H,floor);
+        }
+        for(let lane=1;lane<Math.min(info.lanes,7);lane++)
+          dashed(a,sub,ys,.14,new THREE.Color(0xe7e2d6),.075+up,H,width*(lane/info.lanes-.5),floor);
+      } else if (cls.w>=6 && !info.oneway && !cobble) dashed(a,sub,ys,.13,new THREE.Color(0xd9d3c0),.07+up,H,0,floor);
     }
   }
   junctionPatches(tile, height, out, closed);
@@ -225,16 +240,48 @@ export function bank(a, pts, ys, half, col) {
     for (let i = 0; i < pts.length - 1; i++) { const q = base + i * 2; if (side > 0) a.i.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); else a.i.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
   }
 }
-function dashed(a, pts, ys, w, col, lift, H) {
-  let acc2 = 0;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const seg = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
-    if (Math.floor(acc2 / 4.5) % 2 === 0) ribbon(a, [pts[i], pts[i + 1]], [ys[i], ys[i + 1]], w, 0, col, lift, H);
-    acc2 += seg;
+// Fold a roadside strip down on both sides. Use the same offset normals as the deck.
+function barrier(a,pts,ys,offset,H,floor){
+  const top=a.p.length/3;
+  ribbon(a,pts,ys,.22,offset,new THREE.Color(0xbbb5a9),.78,H,floor);
+  for(let i=0;i<pts.length;i++){
+    for(let s=0;s<2;s++){
+      const q=top+i*2+s, b=a.p.length/3;
+      a.p.push(a.p[3*q],a.p[3*q+1]-.75,a.p[3*q+2]);
+      a.c.push(.13,.115,.10);
+      if(i){
+        if(s) a.i.push(q-2,b-2,q,b-2,b,q);
+        else a.i.push(q-2,q,b-2,b-2,q,b);
+      }
+    }
+  }
+}
+
+// Split on metric dash boundaries instead of rounding to the next vertex.
+function dashed(a,pts,ys,w,col,lift,H,offset,floor) {
+  let distance=0;
+  for(let i=1;i<pts.length;i++) {
+    const [x,z]=pts[i-1], dx=pts[i][0]-x, dz=pts[i][1]-z;
+    const len=Math.hypot(dx,dz);
+    for(let k=Math.floor(distance/9)*9;k<distance+len;k+=9) {
+      const lo=Math.max(0,k-distance), hi=Math.min(len,k+3.5-distance);
+      if(hi<=lo) continue;
+      const f=[lo/len,hi/len];
+      ribbon(a,f.map(t=>[x+t*dx,z+t*dz]),f.map(t=>ys[i-1]+t*(ys[i]-ys[i-1])),w,offset,col,lift,H,floor);
+    }
+    distance+=len;
   }
 }
 export function toGeometry(a) {
   if (!a.i.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(a.c, 3)); g.setIndex(a.i);
+  const bands = new Float32Array(a.p.length);
+  for (const [start,end,lanes,cobble] of a.bands || []) {
+    for (let i=start;i<end;i+=3) {
+      bands[i]=(i-start)%6 ? .5 : -.5;
+      bands[i+1]=lanes; bands[i+2]=cobble;
+    }
+  }
+  g.setAttribute('aRoad',new THREE.BufferAttribute(bands,3));
   const n = new Float32Array(a.p.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return g;
 }

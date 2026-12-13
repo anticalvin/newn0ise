@@ -1,9 +1,12 @@
 // Building pipeline: OSM footprint -> extruded mesh with a roof form, merged per tile. The facade (windows, doors, lit windows at night) is a shader on the wall normals,
 // so near detail costs no extra geometry. Heights come from tags where mapped; the rest are inferred by the importer and flagged hs:"inferred" (never shown as verified).
+import { grain, groundFinish, facadeFinish } from './finish.js';
 import { roadIndex, carriageWidth } from './roads.js';
 import * as THREE from 'three';
 
 const WALL = { house: [0xe8e1d2, 0xdcd0bb, 0xf0ece4, 0xd7c3a3], apartments: [0xd9cdb8, 0xc9bfae, 0xe0d6c4], commercial: [0xa9acaf, 0xb8bcc0, 0x9a9da0], office: [0x8f979d, 0xa3abb2, 0x7f878d], industrial: [0xa9a79f, 0x9b9a93], retail: [0xd0c7b6, 0xc2b8a6], yes: [0xe2d9c8, 0xd2c8b4, 0xc4bba9, 0xeae5db] };
+// Approximate Bo-Kaap low-rise precinct in Cape Town region metres.
+const PLASTER = [0xed6570,0x23b7a5,0xf3b52c,0xb4c855,0xb16bac,0xf29f72,0x67bada,0xf7d66c];
 const ROOF = [0x9a5a45, 0x6b6560, 0x7a4a3c, 0x555a5e, 0x8a6a52];
 const PITCHED = new Set(['house', 'detached', 'residential', 'yes', 'semidetached_house', 'terrace', 'bungalow', 'villa']);
 const hash = id => ((id * 2654435761) >>> 0) / 4294967296;
@@ -50,9 +53,17 @@ function roofForm(b, area, n, top, xs, zs, cx, cz, hTotal) {
 
 function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign) {
   const n = xs.length;
+  let longest=0, entrance=-1;
+  for(let i=0;i<n;i++){
+    const j=(i+1)%n, length=Math.hypot(xs[i]-xs[j],zs[i]-zs[j]);
+    if(length>longest){ longest=length; entrance=i; }
+  }
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n, dx = xs[j] - xs[i], dz = zs[j] - zs[i], L = Math.hypot(dx, dz); if (L < 0.05) continue;
     const nx = sign * dz / L, nz = -sign * dx / L, q = S.pos.length / 3;
+    const bays = L<1.7 ? 0 : Math.max(1,Math.round(L/2.95));
+    const h = top-gmin, flag = i===entrance ? bays : -bays;
+    S.facade.push(0,bottom-gmin,h,flag, bays,bottom-gmin,h,flag, bays,h,h,flag, 0,h,h,flag);
     S.pos.push(xs[i], bottom, zs[i], xs[j], bottom, zs[j], xs[j], top, zs[j], xs[i], top, zs[i]);
     for (let k = 0; k < 4; k++) { S.nor.push(nx, 0, nz); S.col.push(wc.r, wc.g, wc.b); S.base.push(gmin); }
     S.idx.push(q, q + 1, q + 2, q, q + 2, q + 3);
@@ -122,7 +133,7 @@ export function footprintGroundMin(xs, zs, height, seed = 1e9) {
 /* Geometry for the buildings of one tile. filter(b) can drop some (skyline LOD, the interactive store, authored landmarks).
    Parts replace the outline when present. mid=true builds massing only (no roof forms), for the mid LOD ring. Returns {geometry, count, triangles, parts} or null. */
 export function buildGeometry(tile, height, filter, opt = {}) {
-  const S = { pos: [], nor: [], col: [], base: [], idx: [] }; let count = 0, parts = 0;
+  const S = { pos: [], nor: [], col: [], base: [], facade: [], idx: [] }; let count = 0, parts = 0;
   const emit = (b, p, owner, isPart) => {
     const n = p.length / 2; if (n < 3) return;
     const xs = [], zs = []; for (let i = 0; i < n; i++) { xs.push(p[i * 2] / 10); zs.push(p[i * 2 + 1] / 10); }
@@ -132,9 +143,14 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     const mh = b.mh || 0, bottom = mh > 0 ? gmin + mh : gdense - 0.6, top = gmin + b.h, sign = A > 0 ? 1 : -1;
     if (top - bottom < 0.8) return;
     const wc = parseCol(owner.col, wallColor(owner)), rc = parseCol(owner.rc, new THREE.Color(ROOF[Math.floor(hash(owner.id * 13) * ROOF.length)]));
+    const east = tile.tx*tile.size+cx, south = tile.tz*tile.size+cz;
+    if (!owner.col && PITCHED.has(owner.k) && owner.h<=12 && Math.abs(A)<650 &&
+        east>-2460 && east<-1700 && south>3840 && south<4780 && east+.52*(south-4300)<-1710)
+      wc.set(PLASTER[Math.floor(hash(owner.id)*PLASTER.length)]);
     pushWalls(S, xs, zs, bottom, top, wc, gmin, sign);
     const form = opt.mid ? { shape: 'flat' } : roofForm(b, Math.abs(A), n, top, xs, zs, cx, cz, b.h);
     pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz);
+    while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);
     if (isPart) parts++;
   };
   for (const b of tile.buildings) {
@@ -145,45 +161,41 @@ export function buildGeometry(tile, height, filter, opt = {}) {
   if (!count) return null;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(S.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.nor, 3));
+  g.setAttribute('aFacade',new THREE.Float32BufferAttribute(S.facade,4));
   g.setAttribute('color', new THREE.Float32BufferAttribute(S.col, 3)); g.setAttribute('aBase', new THREE.Float32BufferAttribute(S.base, 1)); g.setIndex(S.idx);
   return { geometry: g, count, parts, triangles: S.idx.length / 3 };
 }
 
 const GRAIN_GLSL = '\nuniform vec2 uOrg;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gh(i),gh(i+vec2(1.0,0.0)),f.x),mix(gh(i+vec2(0.0,1.0)),gh(i+vec2(1.0,1.0)),f.x),f.y);}';
 /* One material recipe for terrain, roads and buildings: vertex colours, a dithered fade-in (no popping when a tile streams in), and for buildings the facade shader. */
-export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 0.92, polygonOffset = 0, pit = null, grain = null } = {}) {
+export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 0.92, polygonOffset = 0, pit = null, org = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: 0.02, side });
   if (polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = -polygonOffset; m.polygonOffsetUnits = -polygonOffset; }
-  const u = { uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 } }; m.userData.u = u;
+  const road = !!polygonOffset;
+  if (road) m.defines = { CAPE_ROAD: 1 };
+  const u = { uGrain:{ value:grain() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 } }; m.userData.u = u;
   if (pit) Object.assign(u, pit);
-  if (grain) Object.assign(u, grain);   // terrain only: shared uOrg (floating origin) so the grain stays put when the world rebases
-  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows' : 'geo-tile') + (pit ? '-pit' : '') + (grain ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
+  if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
+  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows' : road ? 'geo-road' : 'geo-tile') + (pit ? '-pit' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBase;\nvarying vec3 vWP;\nvarying vec3 vWN;\nvarying float vBase;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.0)).xyz; vWN=normalize(mat3(modelMatrix)*normal); vBase=aBase;');
     const pitCode = pit ? 'vec2 pd=vWP.xz-uPit.xy; float pc=cos(uPitYaw), ps=sin(uPitYaw); vec2 pl=vec2(pd.x*pc-pd.y*ps, pd.x*ps+pd.y*pc); if(abs(pl.x)<uPit.z && abs(pl.y)<uPit.w) discard;\n' : '';
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uFade; uniform float uDetail; uniform float uNight;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (grain ? GRAIN_GLSL : '') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
+      .replace('#include <common>', '#include <common>\nuniform float uFade; uniform float uDetail; uniform float uNight;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (org ? GRAIN_GLSL : '') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat winLit=0.0;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*vec3(1.0,0.78,0.45)*1.7;');
-    if (grain) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    const extra = windows ? 'varying vec4 vFacade;' : road ? 'varying vec3 vRoad;' : '';
+    const attr = windows ? 'attribute vec4 aFacade;' : road ? 'attribute vec3 aRoad;' : '';
+    const assign = windows ? 'vFacade=aFacade;' : road ? 'vRoad=aRoad;' : '';
+    const vary = 'varying vec3 vLocal;'+extra+'\n';
+    sh.vertexShader = attr+vary+sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal=position;'+assign);
+    sh.fragmentShader = 'uniform sampler2D uGrain;'+vary+sh.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n'+(org ? '' : windows ? facadeFinish : groundFinish));
+    if (org) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { vec2 gp = vWP.xz + uOrg; float n = gn(gp * 1.7) * 0.45 + gn(gp * 0.43) * 0.35 + gn(gp * 0.11) * 0.45; diffuseColor.rgb *= 0.84 + 0.3 * n;
         float steep = 1.0 - smoothstep(0.55, 0.95, vWN.y); float band = 0.5 + 0.5 * sin(vWP.y * 0.967 + gn(gp * 0.2) * 3.0); diffuseColor.rgb *= 1.0 - 0.2 * steep * band * (0.5 + 0.5 * gn(gp * 0.9)); }`);
-    if (windows) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      if (abs(vWN.y) < 0.35) diffuseColor.rgb *= mix(0.7, 1.0, smoothstep(0.0, 9.0, vWP.y - vBase));
-      if (uDetail > 0.5 && abs(vWN.y) < 0.35) {
-        vec2 t = normalize(vec2(-vWN.z, vWN.x)); float u = dot(vWP.xz, t); float v = vWP.y - vBase;
-        float cu = u / 3.1, cv = v / 3.3; float fu = fract(cu), fv = fract(cv); float row = floor(cv), colm = floor(cu);
-        float ground = step(row, 0.5);
-        float win = step(0.2,fu)*step(fu,0.8)*step(0.3,fv)*step(fv,0.82);
-        float h = fract(sin(dot(vec2(colm,row)+floor(vBase),vec2(12.9898,78.233)))*43758.5453);
-        float door = ground*step(0.72,h)*step(0.22,fu)*step(fu,0.78)*step(fv,0.8);
-        float m = max(win*(1.0-ground*0.5), door);
-        vec3 glass = vec3(0.13,0.17,0.21);
-        diffuseColor.rgb = mix(diffuseColor.rgb, glass, m*0.9);
-        winLit = m*step(0.55,h)*uNight;
-      }`);
   };
   return m;
 }

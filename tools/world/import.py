@@ -105,7 +105,9 @@ def fetch_terrarium(z, x, y, cache):
                 time.sleep(2)
     from PIL import Image
     a = np.array(Image.open(p).convert('RGB'), dtype=np.float64)
-    return a[:, :, 0] * 256 + a[:, :, 1] + a[:, :, 2] / 256 - 32768
+    h = a[:, :, 0] * 256 + a[:, :, 1] + a[:, :, 2] / 256 - 32768
+    # Missing coastal pixels must not ring into neighbouring land during cubic sampling.
+    return np.where(h < -11000, -1.5, h)
 
 class Dem:
     """Mosaic of Terrarium tiles at one zoom, sampled bilinearly by lat/lon."""
@@ -307,9 +309,15 @@ def build_region(key, r, d, out, cache):
         pts = [loc(la, lo) for lo, la in a['p'][:-1]]
         if len(pts) < 3: continue
         cx, cz = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts); tk = (math.floor(cx / T), math.floor(cz / T))
-        if tk not in tiles: continue
-        ox, oz = tk[0] * T, tk[1] * T
-        tdata[tk]['areas'].append(dict(id=a['id'], k=a['k'], p=[v for x, z in pts for v in (dm(x - ox), dm(z - oz))]))
+        targets = [tk]
+        if a['k'] == 'beach':
+            xs, zs = zip(*pts)
+            targets = [(i,j) for i in range(math.floor(min(xs)/T),math.floor(max(xs)/T)+1)
+                       for j in range(math.floor(min(zs)/T),math.floor(max(zs)/T)+1)]
+        for key_ in targets:
+            if key_ not in tiles: continue
+            ox, oz = key_[0] * T, key_[1] * T
+            tdata[key_]['areas'].append(dict(id=a['id'], k=a['k'], p=[v for x, z in pts for v in (dm(x - ox), dm(z - oz))]))
     for poi in d['pois']:
         x, z = loc(poi['lat'], poi['lon']); tk = (math.floor(x / T), math.floor(z / T))
         if tk in tiles: tdata[tk]['pois'].append(dict(id=poi['id'], x=dm(x - tk[0] * T), z=dm(z - tk[1] * T), k=poi['k'], n=poi['n']))

@@ -19,7 +19,7 @@ function fillPoly(g, n, p, v) {   // p: flat metres [x,z,...] tile-local
     const z = (j + 0.5) * CELL, xs = [];
     for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) { const za = p[a + 1], zb = p[b + 1]; if ((za > z) !== (zb > z)) xs.push((p[b] - p[a]) * (z - za) / (zb - za) + p[a]); }
     xs.sort((a, b) => a - b);
-    for (let k = 0; k + 1 < xs.length; k += 2) { const a = Math.max(i0, Math.ceil(xs[k] / CELL - 0.5)), b = Math.min(i1, Math.floor(xs[k + 1] / CELL - 0.5)); for (let i = a; i <= b; i++) g[j * n + i] = v; }
+    for (let k = 0; k + 1 < xs.length; k += 2) { const a = Math.max(i0, Math.ceil(xs[k] / CELL - 0.5)), b = Math.min(i1, Math.floor(xs[k + 1] / CELL - 0.5)); for (let i = a; i <= b; i++) g[j * n + i] = Math.max(g[j * n + i], v); }
   }
 }
 /* paint cells whose centre is between `d0` and `d1` of the polyline (a band), never lowering a class already painted that beats `v` */
@@ -30,7 +30,7 @@ function paintBand(g, n, pts, d0, d1, v, over) {
     const j0 = Math.max(0, Math.floor((Math.min(az, bz) - d1) / CELL)), j1 = Math.min(n - 1, Math.floor((Math.max(az, bz) + d1) / CELL));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
-      if (d >= d0 && d <= d1 && over(g[j * n + i], v)) g[j * n + i] = v;
+      if (d >= d0 && d <= d1 && over(g[j * n + i], v)) g[j * n + i] = Math.max(g[j * n + i], v);
     }
   }
 }
@@ -40,7 +40,7 @@ const stronger = (cur, v) => cur < v;                   // classes are ordered b
 export function rasterizeTile(data, size) {
   const n = Math.ceil(size / CELL), g = new Uint8Array(n * n), counts = new Uint32Array(8);
   for (const a of data.areas || []) {
-    const v = GREEN_KINDS.has(a.k) ? SURF.GREEN : a.k === 'water' ? SURF.WATER : a.k === 'beach' ? SURF.BEACH : 0; if (!v) continue;
+    const v = GREEN_KINDS.has(a.k) ? SURF.GREEN : a.k === 'water' ? SURF.WATER : a.k === 'beach' || a.k === 'sand' ? SURF.BEACH : 0; if (!v) continue;
     fillPoly(g, n, a.p.map(q => q / 10), v);
   }
   const roads = [];
