@@ -1,7 +1,7 @@
 /* n0ise desktop. Look ported from the Rotten Orchard demo (glossy aqua chrome, traffic-light windows, dock). Everything is scoped under #desk. */
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111926;font:13px 'Lucida Grande',Verdana,'Segoe UI',system-ui,sans-serif;color:#252934;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-#desk{--blue:#3474c5;--bar:28px;--dockh:70px;position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#567ba9;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#desk{--blue:#3474c5;--bar:32px;--dockh:70px;position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#567ba9;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 #desk button,#desk input,#desk textarea,#desk select{font:inherit}
 #desk input,#desk textarea{user-select:text;-webkit-user-select:text}
 #desk button{color:inherit;border:1px solid #a2a8b4;border-radius:5px;background:linear-gradient(#fff,#e0e4eb);padding:5px 10px;box-shadow:0 1px 1px #0001;white-space:nowrap;cursor:pointer;min-height:26px}
