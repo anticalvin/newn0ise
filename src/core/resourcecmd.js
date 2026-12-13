@@ -9,6 +9,8 @@ import { weapons as WDEF, BUILTIN as WBUILTIN } from './weapondef.js';
 import * as store from './projectstore.js';
 
 export const RESOURCE_COMMANDS = {
+  'storage.status': '{} → Promise: where model files are kept (opfs or indexeddb), how much space this site uses of its quota, and whether the browser promised not to evict it.',
+  'storage.prune': '{} → Promise: delete stored model files that no saved model record points at.',
   'resource.list': '{kind?:"scene"|"model"|"file"|"catalog", query?, folder?, missing?:boolean} → Promise: what the project holds, each with a stable guid, a path, how many things use it, and its size. Also the folder tree and counts.',
   'resource.inspect': '{id (guid, asset id, scene name or path)} → Promise: the record, what it depends on and what uses it.',
   'resource.rename': '{id, name} → Promise: change the name shown in the Content browser. References are not touched, so nothing breaks. Undoable.',
@@ -46,6 +48,8 @@ const row = (R, r) => ({ ...r, usedBy: R.usedBy(r.guid).length, name: r.path.sli
 export function resourceCommand(app, core, c) {
   const R = app.resources;
   switch (c.cmd) {
+    case 'storage.status': return (async () => { const B = await import('./blobstore.js'); return { ok: true, backend: await B.Blobs.backend(), blobs: (await B.Blobs.list()).length, ...(await B.Blobs.usage()), folders: typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function' }; })();
+    case 'storage.prune': return (async () => { const B = await import('./blobstore.js'); const n = await B.Blobs.prune(); return { ok: true, pruned: n, msg: `Removed ${n} unused file${n === 1 ? '' : 's'}.` }; })();
     case 'resource.list': return (async () => { try { await syncFromApp(app); const list = R.list({ kind: c.kind, query: c.query, folder: c.folder, missing: c.missing }).map(r => row(R, r)); const counts = {}; for (const r of R.recs.values()) counts[r.kind] = (counts[r.kind] || 0) + 1; return { ok: true, resources: list, folders: R.folders(), counts, total: R.size }; } catch (e) { return wrap(e); } })();
     case 'resource.inspect': return (async () => { try { await syncFromApp(app); const r = R.get(c.id); return { ok: true, resource: row(R, r), dependencies: R.dependencies(r.guid).map(x => row(R, x)), usedBy: R.usedBy(r.guid).map(x => row(R, x)) }; } catch (e) { return wrap(e); } })();
     case 'resource.sync': return (async () => { try { const r = await syncFromApp(app); return { ok: true, total: R.size, unresolved: r.unresolved }; } catch (e) { return wrap(e); } })();

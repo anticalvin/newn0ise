@@ -1,6 +1,7 @@
 // Project manager: registry (projects/index.json, shipped seed projects), the IndexedDB store, .n0project import/export, and the Export player.
 // app.projects is the API; Core.exec exposes it as project.* commands (they return a Promise).
 import * as store from './projectstore.js';
+import * as folder from './dirproject.js';
 import { DIRECTION } from './direction.js';
 import { syncFromApp } from './resourcecmd.js';
 
@@ -73,18 +74,42 @@ export function createProjects(app) {
   };
   P.exportZip = async (id, onProgress) => { try { const r = await P.pack(id, onProgress); await app.files.deliver(r.name, r.bytes, 'application/zip', 'n0ise project'); return { ok: true, bytes: r.bytes.length, msg: 'Exported ' + r.name + ' (' + (r.bytes.length / 1048576).toFixed(r.bytes.length < 1048576 ? 2 : 1) + ' MB, ' + r.assets + ' asset' + (r.assets === 1 ? '' : 's') + ', ' + r.slots + ' save' + (r.slots === 1 ? '' : 's') + ')' }; } catch (e) { return { ok: false, msg: e.message || String(e) }; } };
   // open a .n0project: validate the whole file first, then adopt assets, store the project and its slots, remember the file, and (optionally) open it
-  P.importFile = async (file, opt = {}) => {
-    const p = store.importZip(new Uint8Array(await file.arrayBuffer()));
+  P.importFile = async (file, opt = {}) => P.adopt(store.importZip(new Uint8Array(await file.arrayBuffer())), file.size, opt);
+  // store a parsed package (from a zip or a folder): adopt its models, remap ids on a clash, save the project and its slots
+  P.adopt = async (p, size, opt = {}) => {
     // embedded models are never dropped: when an id is already taken by different bytes the archive's model gets a new id and every reference (scenes, save slots, manifest) is rewritten with it
     const remap = {}; for (const x of p.assets || []) { const r = await app.importer.adoptSafe(x.meta, x.bytes); if (r.remapped && r.id !== x.meta.id) remap[x.meta.id] = r.id; }
     if (Object.keys(remap).length) { for (const d of Object.values(p.scenes)) store.remapAssetIds(d, remap); for (const s of p.slots || []) store.remapAssetIds(s.scene, remap); p.manifest.assets = (p.manifest.assets || []).map(a => remap[a.id] ? { ...a, id: remap[a.id] } : a); }
     let id = store.slug(p.manifest.name); if (opt.keepId !== false && await store.loadProject(id)) { if (opt.replace) { /* same project: overwrite */ } else id = id + '-' + Date.now().toString(36).slice(-4); }
-    const bytes = file.size || JSON.stringify(p.scenes).length;
+    const bytes = size || JSON.stringify(p.scenes).length;
     id = await store.saveProject({ id, manifest: p.manifest, scenes: p.scenes, thumb: p.thumb, bytes, file: opt.fileName || null });
     for (const s of p.slots || []) { s.project = id; s.projectName = p.manifest.name; await store.putSlot(s); }
     app.files && app.files.cacheThumb(id, p.thumb);
     return { ok: true, id, remapped: remap, slots: (p.slots || []).length, assets: (p.assets || []).length + (p.extra || []).length, msg: 'Imported ' + p.manifest.name + ((p.slots || []).length ? ' with ' + p.slots.length + ' save' + (p.slots.length === 1 ? '' : 's') : '') };
   };
+
+  // ---- folder projects (2c): the same files as a .n0project, in a directory ----
+  P.saveToFolder = async (dir, id, opt = {}) => {
+    try {
+      id = id || (P.current && P.current.id); if (!id) { const r = await P.save(app.name); if (!r.ok) return r; id = r.id; } else if (opt.saveFirst !== false) { const r = await P.save(P.current && P.current.name || app.name, id); if (!r.ok) return r; }
+      const p = await store.loadProject(id); if (!p) return { ok: false, msg: 'No saved project "' + id + '".' };
+      const { models, paths } = gather(Object.values(p.scenes), ownedModels(p.manifest)), extra = [];
+      for (const u of paths) { try { const r = await fetch(u); if (r.ok) extra.push({ path: u, bytes: new Uint8Array(await r.arrayBuffer()) }); } catch (e) { /* optional file */ } }
+      const slots = []; for (const s of await store.listSlots(id)) { const f = await store.getSlot(id, s.slot); if (f) slots.push(f); }
+      const { entries } = await store.buildEntries({ manifest: p.manifest, scenes: p.scenes, thumb: p.thumb, slots }, models, { extra });
+      const out = await folder.writeFolder(dir, entries, { onProgress: opt.onProgress }), pruned = opt.prune ? await folder.pruneAssets(dir, new Set(entries.map(e => e[0]))) : 0;
+      await store.kvPut('folder:' + id, dir).catch(() => { }); if (P.current && P.current.id === id) P.current.folder = dir.name;
+      return { ok: true, id, folder: dir.name, written: out.written, unchanged: out.skipped, pruned, msg: `Saved to folder "${dir.name}": ${out.written} file${out.written === 1 ? '' : 's'} written, ${out.skipped} unchanged.` };
+    } catch (e) { return { ok: false, msg: 'Could not save to the folder: ' + (e.message || e) }; }
+  };
+  P.openFromFolder = async (dir, opt = {}) => {
+    try {
+      const files = await folder.readFolder(dir), pkg = store.projectFromFiles(files), r = await P.adopt(pkg, Object.values(files).reduce((n, b) => n + b.length, 0), { ...opt, replace: true });
+      await store.kvPut('folder:' + r.id, dir).catch(() => { }); if (opt.open !== false) { const o = await P.open(r.id); if (!o.ok) return o; if (P.current) P.current.folder = dir.name; }
+      return { ...r, folder: dir.name, msg: `Opened folder "${dir.name}" as ${r.id}.` };
+    } catch (e) { return { ok: false, msg: String(e.message || e) }; }
+  };
+  P.folderOf = id => store.kvGet('folder:' + id).catch(() => null);
 
   // ---- Export player: one self-contained HTML (runtime, wasm, scene, assets inlined) that runs offline with no editor ----
   P.exportPlayer = async (opt = {}) => {

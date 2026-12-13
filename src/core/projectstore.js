@@ -67,7 +67,7 @@ export async function saveProject(p) {
   await kvPut('project:' + id, { id, manifest: m, scenes: p.scenes || {}, updated: m.updated, bytes, thumb: p.thumb || null, file: p.file || null }); return id;
 }
 export const loadProject = id => kvGet('project:' + id);
-export async function deleteProject(id) { await kvDel('project:' + id); for (const k of await kvKeysWith('save:' + id + ':')) await kvDel(k); for (const k of await kvKeysWith('savemeta:' + id + ':')) await kvDel(k); await kvDel('handle:' + id).catch(() => {}); await kvDel('thumb:' + id).catch(() => {}); }
+export async function deleteProject(id) { await kvDel('project:' + id); for (const k of await kvKeysWith('save:' + id + ':')) await kvDel(k); for (const k of await kvKeysWith('savemeta:' + id + ':')) await kvDel(k); await kvDel('handle:' + id).catch(() => {}); await kvDel('thumb:' + id).catch(() => {}); await kvDel('folder:' + id).catch(() => {}); }
 export async function listProjects() { const ks = (await keys()).filter(k => String(k).startsWith('project:')), out = []; for (const k of ks) { const p = await kvGet(k); if (p) out.push({ id: p.id, name: p.manifest.name, template: p.manifest.template, scenes: Object.keys(p.scenes).length, updated: p.updated, bytes: p.bytes || 0, thumb: p.thumb || null, file: p.file || null }); } return out.sort((a, b) => b.updated - a.updated); }
 
 // save slots: "save:<project>:<n>" holds the whole state, "savemeta:<project>:<n>" a light record for lists (so a list never loads scenes)
@@ -109,7 +109,8 @@ const extOf = p => { const m = /\.([a-z0-9]{2,5})(?:\?|$)/i.exec(p); return m ? 
 
 // ---- .n0project (zip) ----
 // p: {manifest, scenes, thumb(dataURL), slots:[slotRecord]}  assets: [{meta, bytes}]  extra: [{path, bytes}] (other referenced files)  opt.onProgress(fraction, text)
-export async function exportZip(p, assets = [], opt = {}) {
+// the files of a project, as [path, bytes, store?]: shared by the zip writer and the folder writer so a folder is exactly an unzipped .n0project
+export async function buildEntries(p, assets = [], opt = {}) {
   const prog = opt.onProgress || (() => { });
   const manifest = { ...p.manifest, version: VERSION, format: FORMAT, assets: [], saves: [], updated: Date.now() };
   const entries = [];   // [path, bytes, store?]
@@ -134,6 +135,10 @@ export async function exportZip(p, assets = [], opt = {}) {
   if (p.thumb && /^data:image\/jpeg;base64,/.test(p.thumb)) { const b = Uint8Array.from(atob(p.thumb.split(',')[1]), c => c.charCodeAt(0)); entries.push(['thumb.jpg', b, true]); manifest.thumb = 'thumb.jpg'; } else manifest.thumb = null;
   entries.unshift(['assets/index.json', strToU8(JSON.stringify(index)), false]);
   entries.unshift(['project.n0project.json', strToU8(JSON.stringify(manifest, null, 1)), false]);
+  return { entries, prog, total, done };
+}
+export async function exportZip(p, assets = [], opt = {}) {
+  const { entries, prog, total, done } = await buildEntries(p, assets, opt);
   // stream file by file so the progress bar is real and the UI thread gets air between files
   const chunks = []; let size = 0, finish, fail; const finished = new Promise((ok, no) => { finish = ok; fail = no; });
   const z = new Zip((err, data, final) => { if (err) return fail(err); chunks.push(data); size += data.length; if (final) finish(); });
@@ -150,6 +155,10 @@ export function importZip(bytes) {
   if (bytes.length > MAX_IMPORT_MB * 1048576) throw new Error('That file is over ' + MAX_IMPORT_MB + ' MB. It is too large to open in a browser.');
   if (!(bytes[0] === 0x50 && bytes[1] === 0x4b)) throw new Error('This is not a .n0project file. It is not a zip archive (it may be a scene, a world, or a different program’s file).');
   let files; try { files = unzipSync(bytes); } catch (e) { throw new Error('This .n0project file is damaged: it could not be unzipped. Try downloading or copying it again.'); }
+  return projectFromFiles(files);
+}
+// the same project read from {path: bytes}: a zip's contents or a folder's
+export function projectFromFiles(files) {
   const mf = files['project.n0project.json']; if (!mf) throw new Error('This zip is not an n0ise project: it has no project.n0project.json.');
   let raw; try { raw = JSON.parse(strFromU8(mf)); } catch (e) { throw new Error('The project manifest is damaged (it is not valid JSON).'); }
   const manifest = migrateManifest(raw), scenes = {};

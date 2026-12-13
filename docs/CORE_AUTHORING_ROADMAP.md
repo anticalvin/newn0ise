@@ -13,8 +13,8 @@ Five documents (architecture, ledger, resource model, this roadmap, technology a
 | Slice | What | Status |
 |---|---|---|
 | 2a | Resource registry with GUIDs, dependencies, rename/move/replace/delete safety, manifest v3, Content workspace in Blank, `.n0project` round trip | **Done** (milestone 1). Node tests (14) and browser smoke group `resources:` (5). |
-| 2b | OPFS blob store for large binaries (worker `createSyncAccessHandle`, IndexedDB fallback), so a save rewrites only changed blobs | Planned. Trigger: first project over about 50 MB. |
-| 2c | File System Access directory projects (Chromium): registry written as real files, "Open folder" and "Save to folder" | Planned. Needs a directory handle store and a conflict rule (file newer than registry). |
+| 2b | OPFS content-addressed blob store for model files (IndexedDB fallback per blob), asset records hold `{meta, hash}`, old inline records migrate on restore, `storage.status` / `storage.prune` | **Done** (this slice). Chrome smoke `storage:`. Limit: Safari writes OPFS from the main thread through `createWritable`, which can fail; the store then falls back to IndexedDB for that blob. A sync-access-handle worker is the next hardening step. |
+| 2c | Folder projects: save to / open from a directory (the exact layout of an unzipped `.n0project`), content-addressed assets so unchanged files are skipped, handle remembered per project | **Done** for Chromium (`showDirectoryPicker`; Content panel buttons appear only where supported) and tested against OPFS directory handles. Other browsers keep `.n0project` zip export. No auto-save to the folder yet. |
 | 2d | Revision snapshots (named checkpoints in the project, restore) | Planned. |
 | 2e | Resource thumbnails and previews in the browser (models render a turntable still) | Planned. |
 
