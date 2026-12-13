@@ -1,16 +1,16 @@
 // Projects: manifest format, IndexedDB store (autosave, named projects, save slots), and the .n0project / .n0save zips.
 // A project is {format:'n0ise.project', version, name, template, startScene, scenes[], assets[], saves[], rules, tests}. Scenes are n0ise.core.scene documents (same as Save).
-// .n0project (version 2) is one zip holding everything: the manifest, every scene, every asset actually used (GLB/OBJ/VRM packed to GLB, with their textures inside; sounds and images the scene references),
+// .n0project (version 2 and 3; 3 adds manifest.resources, the registry of stable ids and dependencies) is one zip holding everything: the manifest, every scene, every asset actually used (GLB/OBJ/VRM packed to GLB, with their textures inside; sounds and images the scene references),
 // stored under content-hashed names (assets/<sha256-prefix>.<ext>) with an index that maps asset ids to hashes and carries each asset's licence record, plus the thumbnail and every save slot.
 // .n0save is a single slot as JSON. Honest status: `rules`/`tests` are stored but not yet executed by the editor; manifests of version 1 still open (migrateManifest).
 import { zipSync, unzipSync, strToU8, strFromU8, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 
-export const FORMAT = 'n0ise.project', VERSION = 2, SAVE_FORMAT = 'n0ise.save', SAVE_VERSION = 1;
+export const FORMAT = 'n0ise.project', VERSION = 3, SAVE_FORMAT = 'n0ise.save', SAVE_VERSION = 1;
 export const MAX_IMPORT_MB = 512;
 const DB = 'n0ise-core', STORE = 'kv';
 
 // ---- manifest ----
-export function newManifest(name, template = 'sandbox') { const now = Date.now(); return { format: FORMAT, version: VERSION, name, template, startScene: { scene: 'main' }, scenes: ['main'], assets: [], saves: [], thumb: null, created: now, updated: now, engine: 'n0ise-core', rules: {}, tests: { checks: ['boots'] } }; }
+export function newManifest(name, template = 'sandbox') { const now = Date.now(); return { format: FORMAT, version: VERSION, name, template, startScene: { scene: 'main' }, scenes: ['main'], assets: [], saves: [], thumb: null, created: now, updated: now, engine: 'n0ise-core', rules: {}, tests: { checks: ['boots'] }, resources: [] }; }
 // versioned migrations: add a step here when VERSION grows; old manifests must keep loading
 export function migrateManifest(m) {
   if (!m || typeof m !== 'object' || Array.isArray(m)) throw new Error('Not a project: the file is empty or not JSON.');
@@ -25,6 +25,8 @@ export function migrateManifest(m) {
   m.startScene = m.startScene && typeof m.startScene === 'object' ? m.startScene : { scene: m.scenes[0] || 'main' };
   m.thumb = typeof m.thumb === 'string' ? m.thumb : null; m.created = +m.created || Date.now(); m.updated = +m.updated || m.created; m.engine = m.engine || 'n0ise-core';
   if (!m.name || typeof m.name !== 'string') throw new Error('The project has no name.');
+  // v2 -> v3: the resource registry. Old projects open with an empty list; the first sync registers everything with deterministic guids, so nothing is lost or renamed.
+  m.resources = Array.isArray(m.resources) ? m.resources.filter(r => r && typeof r === 'object' && typeof r.guid === 'string') : [];
   m.name = m.name.slice(0, 80); m.version = VERSION; return m;
 }
 
@@ -65,7 +67,7 @@ export async function saveProject(p) {
   await kvPut('project:' + id, { id, manifest: m, scenes: p.scenes || {}, updated: m.updated, bytes, thumb: p.thumb || null, file: p.file || null }); return id;
 }
 export const loadProject = id => kvGet('project:' + id);
-export async function deleteProject(id) { await kvDel('project:' + id); for (const k of await kvKeysWith('save:' + id + ':')) await kvDel(k); for (const k of await kvKeysWith('savemeta:' + id + ':')) await kvDel(k); await kvDel('handle:' + id).catch(() => {}); await kvDel('thumb:' + id).catch(() => {}); }
+export async function deleteProject(id) { await kvDel('project:' + id); for (const k of await kvKeysWith('save:' + id + ':')) await kvDel(k); for (const k of await kvKeysWith('savemeta:' + id + ':')) await kvDel(k); await kvDel('handle:' + id).catch(() => {}); await kvDel('thumb:' + id).catch(() => {}); await kvDel('folder:' + id).catch(() => {}); }
 export async function listProjects() { const ks = (await keys()).filter(k => String(k).startsWith('project:')), out = []; for (const k of ks) { const p = await kvGet(k); if (p) out.push({ id: p.id, name: p.manifest.name, template: p.manifest.template, scenes: Object.keys(p.scenes).length, updated: p.updated, bytes: p.bytes || 0, thumb: p.thumb || null, file: p.file || null }); } return out.sort((a, b) => b.updated - a.updated); }
 
 // save slots: "save:<project>:<n>" holds the whole state, "savemeta:<project>:<n>" a light record for lists (so a list never loads scenes)
@@ -107,7 +109,8 @@ const extOf = p => { const m = /\.([a-z0-9]{2,5})(?:\?|$)/i.exec(p); return m ? 
 
 // ---- .n0project (zip) ----
 // p: {manifest, scenes, thumb(dataURL), slots:[slotRecord]}  assets: [{meta, bytes}]  extra: [{path, bytes}] (other referenced files)  opt.onProgress(fraction, text)
-export async function exportZip(p, assets = [], opt = {}) {
+// the files of a project, as [path, bytes, store?]: shared by the zip writer and the folder writer so a folder is exactly an unzipped .n0project
+export async function buildEntries(p, assets = [], opt = {}) {
   const prog = opt.onProgress || (() => { });
   const manifest = { ...p.manifest, version: VERSION, format: FORMAT, assets: [], saves: [], updated: Date.now() };
   const entries = [];   // [path, bytes, store?]
@@ -132,6 +135,10 @@ export async function exportZip(p, assets = [], opt = {}) {
   if (p.thumb && /^data:image\/jpeg;base64,/.test(p.thumb)) { const b = Uint8Array.from(atob(p.thumb.split(',')[1]), c => c.charCodeAt(0)); entries.push(['thumb.jpg', b, true]); manifest.thumb = 'thumb.jpg'; } else manifest.thumb = null;
   entries.unshift(['assets/index.json', strToU8(JSON.stringify(index)), false]);
   entries.unshift(['project.n0project.json', strToU8(JSON.stringify(manifest, null, 1)), false]);
+  return { entries, prog, total, done };
+}
+export async function exportZip(p, assets = [], opt = {}) {
+  const { entries, prog, total, done } = await buildEntries(p, assets, opt);
   // stream file by file so the progress bar is real and the UI thread gets air between files
   const chunks = []; let size = 0, finish, fail; const finished = new Promise((ok, no) => { finish = ok; fail = no; });
   const z = new Zip((err, data, final) => { if (err) return fail(err); chunks.push(data); size += data.length; if (final) finish(); });
@@ -148,6 +155,10 @@ export function importZip(bytes) {
   if (bytes.length > MAX_IMPORT_MB * 1048576) throw new Error('That file is over ' + MAX_IMPORT_MB + ' MB. It is too large to open in a browser.');
   if (!(bytes[0] === 0x50 && bytes[1] === 0x4b)) throw new Error('This is not a .n0project file. It is not a zip archive (it may be a scene, a world, or a different program’s file).');
   let files; try { files = unzipSync(bytes); } catch (e) { throw new Error('This .n0project file is damaged: it could not be unzipped. Try downloading or copying it again.'); }
+  return projectFromFiles(files);
+}
+// the same project read from {path: bytes}: a zip's contents or a folder's
+export function projectFromFiles(files) {
   const mf = files['project.n0project.json']; if (!mf) throw new Error('This zip is not an n0ise project: it has no project.n0project.json.');
   let raw; try { raw = JSON.parse(strFromU8(mf)); } catch (e) { throw new Error('The project manifest is damaged (it is not valid JSON).'); }
   const manifest = migrateManifest(raw), scenes = {};

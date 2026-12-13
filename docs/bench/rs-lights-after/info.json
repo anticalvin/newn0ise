@@ -1,0 +1,52 @@
+{
+ "longstreettwilight": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 356
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 691,
+    "triangles": 1128439,
+    "gpuMs": 7.371,
+    "frames": 976,
+    "meshes": 524,
+    "vertices": 2255070,
+    "instances": 5441,
+    "lights": 3,
+    "skinned": 0,
+    "error": null
+   },
+   "three": 21
+  }
+ },
+ "longstreet": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 356
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 693,
+    "triangles": 1130359,
+    "gpuMs": 5.934,
+    "frames": 973,
+    "meshes": 530,
+    "vertices": 2312821,
+    "instances": 5443,
+    "lights": 3,
+    "skinned": 0,
+    "error": null
+   },
+   "three": 21
+  }
+ }
+}

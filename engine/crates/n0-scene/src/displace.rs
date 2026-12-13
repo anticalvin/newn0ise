@@ -54,17 +54,27 @@ pub fn displace(
     out_nor: &mut [f32],
 ) -> Result<(), DisplaceError> {
     let n = pos.len() / 3;
-    if pos.len() % 3 != 0 || dir.len() != pos.len() || uv.len() != n * 2 || idx.len() % 3 != 0 {
+    if !pos.len().is_multiple_of(3)
+        || dir.len() != pos.len()
+        || uv.len() != n * 2
+        || !idx.len().is_multiple_of(3)
+    {
         return Err(DisplaceError::Shape("mesh buffers have mismatched lengths"));
     }
     if out_pos.len() != pos.len() || out_nor.len() != pos.len() {
-        return Err(DisplaceError::Shape("output buffers must match the vertex count"));
+        return Err(DisplaceError::Shape(
+            "output buffers must match the vertex count",
+        ));
     }
     if w < 2 || h < 2 || map.len() != w * h {
-        return Err(DisplaceError::Shape("height map needs at least 2x2 samples and w*h values"));
+        return Err(DisplaceError::Shape(
+            "height map needs at least 2x2 samples and w*h values",
+        ));
     }
     if n > MAX_VERTS || idx.len() / 3 > MAX_TRIS {
-        return Err(DisplaceError::TooBig("mesh is over the displacement limit (1M vertices, 2M triangles)"));
+        return Err(DisplaceError::TooBig(
+            "mesh is over the displacement limit (1M vertices, 2M triangles)",
+        ));
     }
     if map.len() > MAX_SAMPLES {
         return Err(DisplaceError::TooBig("height map is over 4M samples"));
@@ -79,7 +89,7 @@ pub fn displace(
         }
     }
     out_nor.fill(0.0);
-    for t in idx.chunks_exact(3) {
+    for t in idx.as_chunks::<3>().0 {
         let (a, b, c) = (t[0] as usize * 3, t[1] as usize * 3, t[2] as usize * 3);
         let ux = out_pos[b] - out_pos[a];
         let uy = out_pos[b + 1] - out_pos[a + 1];
@@ -128,9 +138,32 @@ mod tests {
     fn rejects_bad_input() {
         let (mut p, mut n) = ([0.0; 3], [0.0; 3]);
         assert_eq!(
-            displace(&[0.; 3], &[0.; 3], &[0.; 2], &[0, 0, 5], &[0.; 4], 2, 2, 1.0, &mut p, &mut n),
+            displace(
+                &[0.; 3],
+                &[0.; 3],
+                &[0.; 2],
+                &[0, 0, 5],
+                &[0.; 4],
+                2,
+                2,
+                1.0,
+                &mut p,
+                &mut n
+            ),
             Err(DisplaceError::BadIndex)
         );
-        assert!(displace(&[0.; 3], &[0.; 3], &[0.; 2], &[], &[0.; 3], 2, 2, 1.0, &mut p, &mut n).is_err());
+        assert!(displace(
+            &[0.; 3],
+            &[0.; 3],
+            &[0.; 2],
+            &[],
+            &[0.; 3],
+            2,
+            2,
+            1.0,
+            &mut p,
+            &mut n
+        )
+        .is_err());
     }
 }

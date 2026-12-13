@@ -1,0 +1,76 @@
+// A police response in the streamed world, at the places police really are. Stations are the SAPS buildings tagged amenity=police in the shipped OpenStreetMap tiles
+// (data/world/za/police.json, built by tools/build-police.mjs). Crimes the player commits (hitting people with a car or fists, shooting, wrecking cars) raise heat; heat is shown as
+// stars; at 1+ stars patrol cars leave the nearest station, drive the real road graph to you, and their officers (rigged Core fighters in navy) get out and chase you. Leave them behind and
+// the heat cools off. The pure parts (heat, stars, station choice, waypoint following) are exported and tested in node; the cars and officers are the thin three.js and Actor layer.
+import * as THREE from 'three';
+
+export const STARS = [0.5, 1.6, 3.2, 5.5];              // heat needed for 1, 2, 3, 4 stars
+export const CRIME = { crash: 0.9, fight: 0.5, hazard: 0.4, shot: 0.35, kill: 1.2 };
+export const starsOf = h => STARS.reduce((n, t) => n + (h >= t ? 1 : 0), 0);
+export const unitsFor = stars => Math.min(4, stars);
+export function nearestStation(list, x, z, maxD = 4000) { let best = null, bd = maxD; for (const s of list) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } } return best ? { station: best, d: bd } : null; }
+export const cool = (heat, dt, hidden) => Math.max(0, heat - dt * (hidden ? 0.09 : 0.012));   // heat fades quickly once nobody is near, slowly while they are on you
+/* steer a point toward the next waypoint: returns the new heading and the speed for this step (slower for sharp turns), consuming reached waypoints */
+export function follow(u, path, dt, vmax = 19) {
+  while (path.length > 1 && Math.hypot(path[0].x - u.x, path[0].z - u.z) < 7) path.shift();
+  const w = path[0]; if (!w) return false; const want = Math.atan2(w.x - u.x, w.z - u.z); let d = ((want - u.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  u.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 3.2) * Math.min(1, 0.4 + u.v / 8);
+  const tv = vmax * Math.max(0.28, 1 - Math.abs(d) / 1.4); u.v += Math.max(-9 * dt, Math.min(5 * dt, tv - u.v)); u.x += Math.sin(u.yaw) * u.v * dt; u.z += Math.cos(u.yaw) * u.v * dt; return true;
+}
+
+export class Police {
+  constructor(world) { this.w = world; this.heat = 0; this.stars = 0; this.units = []; this.stations = []; this.loaded = false; this.g = new THREE.Group(); this.g.name = 'police'; world.group.add(this.g); this.t = 0; this.flash = 0; this.msgT = 0; this.officers = []; this.stats = { dispatched: 0, officers: 0, maxStars: 0 };
+    this.mat = { body: new THREE.MeshStandardMaterial({ color: 0xf1f3f5, roughness: 0.5 }), band: new THREE.MeshStandardMaterial({ color: 0x14284b, roughness: 0.6 }), red: new THREE.MeshBasicMaterial({ color: 0x551111 }), blue: new THREE.MeshBasicMaterial({ color: 0x111155 }), glass: new THREE.MeshStandardMaterial({ color: 0x1a222b, roughness: 0.2 }) };
+    this.geo = { body: new THREE.BoxGeometry(1.9, 0.75, 4.7), cab: new THREE.BoxGeometry(1.7, 0.6, 2.2), band: new THREE.BoxGeometry(1.92, 0.3, 4.72), bar: new THREE.BoxGeometry(0.5, 0.14, 0.3) };
+    this.off = world.sim.events.on(e => this.crime(e));
+  }
+  async load() {
+    if (this.loaded) return; this.loaded = true; try { const r = await fetch(new URL('data/world/za/police.json', document.baseURI)); const j = await r.json(); const reg = this.w.regionKey; this.stations = j.stations.filter(s => s.region === reg); } catch (e) { this.stations = []; }
+  }
+  crime(e) { if (e.by !== 'player') return; const k = CRIME[e.kind]; if (!k) return; this.add(k * Math.max(0.5, e.strength || 1)); }
+  add(h) { this.heat = Math.min(8, this.heat + h); }
+  mesh() {
+    const g = new THREE.Group(), b = new THREE.Mesh(this.geo.body, this.mat.body), band = new THREE.Mesh(this.geo.band, this.mat.band), cab = new THREE.Mesh(this.geo.cab, this.mat.glass), r = new THREE.Mesh(this.geo.bar, this.mat.red.clone()), bl = new THREE.Mesh(this.geo.bar, this.mat.blue.clone());
+    b.position.y = 0.75; band.position.y = 0.52; band.scale.set(1, 0.6, 1); cab.position.set(0, 1.3, -0.2); r.position.set(-0.28, 1.68, -0.2); bl.position.set(0.28, 1.68, -0.2); g.add(b, band, cab, r, bl); g.userData = { r, bl }; g.traverse(o => { if (o.isMesh) o.castShadow = false; }); return g;
+  }
+  dispatch(st) {
+    const w = this.w, u = { id: ++this.stats.dispatched, x: st.x, z: st.z, yaw: 0, v: 0, path: [], plan: -9, state: 'respond', st, m: this.mesh(), officers: [], arrived: 0 }; u.yaw = Math.atan2(w.walker.x - st.x, w.walker.z - st.z);
+    // start on the road next to the station
+    const n = w.graph.nearest(st.x, st.z, 120, true); if (n) { const E = n.edge, A = E.a, B = E.b; u.x = A.x + (B.x - A.x) * n.t; u.z = A.z + (B.z - A.z) * n.t; }
+    this.g.add(u.m); this.units.push(u); return u;
+  }
+  plan(u) { const w = this.w, to = { x: w.driving ? w.car.x : w.walker.x, z: w.driving ? w.car.z : w.walker.z }, r = w.graph.route({ x: u.x, z: u.z }, to, { maxNodes: 4000 }); u.path = r ? r.map(p => ({ x: p.x, z: p.z })) : [to]; u.path.push(to); u.plan = this.t; }
+  update(dt) {
+    const w = this.w; this.t += dt; this.flash += dt; if (!this.loaded) this.load();
+    const me = w.driving ? { x: w.car.x, z: w.car.z } : { x: w.walker.x, z: w.walker.z }, near = nearestStation(this.stations, me.x, me.z);
+    const prev = this.stars; this.stars = starsOf(this.heat); this.stats.maxStars = Math.max(this.stats.maxStars, this.stars);
+    if (this.stars > prev) { w.say(this.stars + (this.stars === 1 ? ' star' : ' stars') + ' · ' + (near ? (near.station.name + ' is sending units') : 'no police station within 4 km, nobody comes'), 4200); }
+    if (this.stars === 0 && prev > 0) w.say('Police have lost you', 2600);
+    // dispatch up to the star count from the nearest station
+    if (this.stars > 0 && near && this.units.filter(u => u.state !== 'leave').length < unitsFor(this.stars) && (this.t - (this.lastDispatch || -9)) > 6) { this.dispatch(near.station); this.lastDispatch = this.t; }
+    let closest = 1e9;
+    for (const u of [...this.units]) {
+      const d = Math.hypot(u.x - me.x, u.z - me.z); closest = Math.min(closest, d);
+      if (this.stars === 0 && u.state !== 'leave') { u.state = 'leave'; u.path = []; }
+      if (u.state === 'respond') {
+        if (this.t - u.plan > 2.5 || !u.path.length) this.plan(u);
+        if (d < 16) { u.v = Math.max(0, u.v - 14 * dt); if (u.v < 1 && !u.arrived) { u.arrived = this.t; this.spawnOfficers(u); } } else follow(u, u.path, dt, d < 60 ? 15 : 21);
+      } else if (u.state === 'leave') { if (!u.path.length || this.t - u.plan > 4) { const to = { x: u.st.x, z: u.st.z }, r = w.graph.route({ x: u.x, z: u.z }, to, { maxNodes: 4000 }); u.path = r ? r.map(p => ({ x: p.x, z: p.z })) : [to]; u.plan = this.t; } follow(u, u.path, dt, 14); if (Math.hypot(u.x - u.st.x, u.z - u.st.z) < 25 || d > 260) this.remove(u); }
+      const y = w.heightAt(u.x, u.z); u.m.position.set(u.x - w.origin.x, y, u.z - w.origin.z); u.m.rotation.y = u.yaw; const on = Math.floor(this.flash * 6) % 2 === 0; u.m.userData.r.material.color.setHex(on ? 0xff2a2a : 0x551111); u.m.userData.bl.material.color.setHex(on ? 0x111155 : 0x3a6bff);
+    }
+    // heat cools faster once no unit is near, and officers stand down
+    this.heat = cool(this.heat, dt, closest > 120 && this.units.some(u => u.arrived)); if (this.heat < 0.05) this.heat = 0;   // cools quickly only after they reached you and you got away; while they are still on the way it barely moves
+    if (this.stars === 0) for (const o of [...this.officers]) this.dismiss(o);
+  }
+  spawnOfficers(u) {
+    const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z; if (this.officers.length >= 4) return;
+    for (let i = 0; i < 2 && this.officers.length < 4; i++) {
+      const x = u.x + Math.cos(u.yaw) * (i ? -2.2 : 2.2) - ox, z = u.z - Math.sin(u.yaw) * (i ? -2.2 : 2.2) - oz;
+      const ac = a.combat.add('brawler', x, z, u.yaw, { palette: { jacket: 0x14284b, pants: 0x0f1623, skin: i ? 0x8d5a3c : 0xb98363, hair: 0x15110d, trim: 0x0a0e18 } }); ac.noRespawn = true; ac.officer = true; ac.name = 'officer'; if (ac.brain) { ac.brain.aggro = true; ac.brain.mode = 'chase'; }
+      this.officers.push({ ac, alive: true }); this.stats.officers++;
+    }
+  }
+  dismiss(o) { this.w.a.combat.remove(o.ac); this.officers.splice(this.officers.indexOf(o), 1); }
+  remove(u) { this.g.remove(u.m); this.units.splice(this.units.indexOf(u), 1); }
+  dispose() { if (this.off) this.off(); for (const o of [...this.officers]) this.dismiss(o); for (const u of [...this.units]) this.remove(u); this.w.group.remove(this.g); }
+}

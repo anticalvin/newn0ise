@@ -1,6 +1,10 @@
 import { MATERIALS } from './physmaterials.js';
 import { FIXED as FIX, FixedStepper } from './engine/clock.js';
 import { createImporter } from './glbimport.js';
+import { Registry } from './resources.js';
+import { PlaySession } from './playsession.js';
+import { GeoLib } from './geocmd.js';
+import { PrefabLib } from './prefabcmd.js';
 import { createAssetLink } from './assetlink.js';
 import { createModels } from './modellib.js';
 import { createWorldModes } from './world-modes.js';
@@ -21,11 +25,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeShared } from './glsl.js';
 import { Environment } from './env.js';
 import { rust, initRust, initGpu } from './rustcore.js';
+import { Streaming } from './stream/runtime.js';
 import { Terrain } from './terrain.js';
 import { Water } from './water.js';
 import { Palms, Grass } from './nature.js';
 import { Boulders } from './simlite.js';
 import { Phys } from './phys.js';
+import { GlassField } from './glass.js';
+import { HitPhysics } from './hitphys.js';
+import { BuilderChars } from './builderchars.js';
 import { Sand } from './sand.js';
 import { SandWorld } from './sandworld.js';
 import { buildProps } from './props.js';
@@ -71,12 +79,17 @@ import { Events, InteractWorld } from './interact.js';
 import { Economy } from './economy.js';
 import { createShop } from './shop.js';
 import './interactx.js';
+import { propModels } from './propmodels.js';
 import { stream, entropy } from './rng.js';
+import { NavService } from './navmesh.js';
+import { ClipLib } from './clipanim.js';
+import { setClipLib } from './character.js';
 const RND = stream('core/main');
 
 const rustReady = initRust();   // starts fetching and compiling the engine wasm now, in parallel with the rest of boot
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.debug.checkShaderErrors = /[?&]debug=1/.test(location.search);   // reading the program log blocks the frame until the driver has linked it (10 to 30% of CPU and 0.5 s hitches when new materials appear); only ask for it when debugging
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
@@ -131,7 +144,7 @@ const app = {
     E.recs.forEach((r, id) => { if (iw.entries.has(id)) return; const def = E.prefabs.get(r.prefab); if (!def || !def.affordances) return; const rt = E.rt.get(id); if (rt) iw.add(r, def, rt); });
     return iw;
   },
-  surface() { return this._surf || (this._surf = new SurfaceMask(this.entities ? this.entities.recs.values() : [])); },
+  surface() { return this._surf || (this._surf = new SurfaceMask(this.entities ? this.entities.recs.values() : [], terrain)); },
   /** An entity was created, edited, removed or loaded: drop the mask and rebuild the vegetation it governs (debounced, deterministic seed). */
   surfaceChanged() { this._surf = null; if (this.grass) { clearTimeout(this.grassT); this.grassT = setTimeout(() => { grass.mask = this.surface(); grass.scatter(terrain.seed, terrain); }, 150); } },
   snapshotTerrain() { return { h: terrain.h.slice(), p: terrain.paint.slice(), s: terrain.surf.slice(), seed: terrain.seed, preset: terrain.preset }; },
@@ -179,6 +192,7 @@ const app = {
   },
   // preset 'blank' | 'coast': same engine, same tools, same commands
   newScene(preset, seed = 101) {
+    this.resources && this.resources.load([]); this.prefabs && this.prefabs.load([]); this.geoSets && this.geoSets.load([]);   // a new scene is a new project as far as stable ids go; saved projects bring their registry back on open
     this.economy = new Economy(); this.cityPlan = null;   // a new world starts with its own wallet; a city build sets cityPlan
     const island = preset === 'island'; if (island) preset = 'blank';   // 'island' is the old flat island (kept for tests and the Combat lab); 'blank' is the empty level space
     core.muted = true;
@@ -238,9 +252,9 @@ const app = {
   // ---- editing ----
   undo() { const r = core.undo(); ui.toast(r.msg || 'Undo'); ui.updHist(); },
   redo() { const r = core.redo(); ui.toast(r.msg || 'Redo'); ui.updHist(); },
-  setTool(t) { this.tool = t; if (t !== 'grab' && this.grab) this.grab.release(); }, setMode(m) { if (m === this.mode) return; this.mode = m; this.session.mode(m); ui.setMode(m); this.grab && this.grab.release(); if (this.lv) { if (m === 'explore') this.lv.start(); else this.lv.end(); }
+  setTool(t) { this.tool = t; if (t !== 'grab' && this.grab) this.grab.release(); }, setMode(m) { if (m === this.mode) return; const was = this.mode; if (m === 'explore' && this.play) this.play.begin(); this.mode = m; this.session.mode(m); ui.setMode(m); this.grab && this.grab.release(); if (this.lv) { if (m === 'explore') this.lv.start(); else this.lv.end(); }
     if (m === 'edit') { this.rig.tDist = 46; this.rig.tPitch = 0.78; this.cam.target.set(player.pos.x, terrain.hAt(player.pos.x, player.pos.z), player.pos.z); }
-    else { this.rig.tDist = 5.2; this.rig.tPitch = 0.28; this.input.endBrush(); } ui.pad(this.padMode); },
+    else { this.rig.tDist = 5.2; this.rig.tPitch = 0.28; this.input.endBrush(); } ui.pad(this.padMode); if (this.play && was === 'explore' && m === 'edit') this.play.end(); },
   toggleMode() { if (this.geo && this.geo.active) return this.geo.swapMode(); this.setMode(this.mode === 'explore' ? 'edit' : 'explore'); },
   radius(d) { this.R = clamp(this.R + d * 2, 2, 40); ui.syncRadius(); ui.toast('Radius ' + this.R); },
   panLim() { return this.level ? 400 : 124; },
@@ -318,8 +332,8 @@ app.engine = new Engine(app); app.engine.use(templates.openWorld);   // app.geo,
 phys.a = app;
 // ---- the living-world layer: FX, camera rig, grab, combat, HUD. The player is an Actor, the same body every fighter has. ----
 const fx = new FX(scene, camera); app.fx = fx;
-app.weather = new Weather(app); app.lightpool = new LightPool(app); app.seats = new Seats(app); app.drivefx = new DriveFx(app); app.nightlook = new NightLook(app); app.intro = new Intro(app); app.save = new GameSave(app); app.events = app.events || new Events(); app.sequence = createSequenceService(app); app.capture = createCapture(app); app.phone = createPhone(app);
-app.rig = new CamRig(app); app.grab = new Grab(app); app.combat = new Combat(app); app.hud = new Hud(app, document.getElementById('ui')); app.gamemode = new GameMode(app);
+app.weather = new Weather(app); app.streaming = new Streaming(app); app.lightpool = new LightPool(app); app.seats = new Seats(app); app.drivefx = new DriveFx(app); app.nightlook = new NightLook(app); app.intro = new Intro(app); app.save = new GameSave(app); app.events = app.events || new Events(); app.sequence = createSequenceService(app); app.capture = createCapture(app); app.phone = createPhone(app);
+app.glass = new GlassField(app); app.hitphys = new HitPhysics(app); app.bchars = new BuilderChars(app); app.rig = new CamRig(app); app.grab = new Grab(app); app.combat = new Combat(app); app.hud = new Hud(app, document.getElementById('ui')); app.gamemode = new GameMode(app);
 player = app.combat.addPlayer(0, 0, 0); app.player = player; app.character = player.character; app.tune = TUNE; player.lock = null; app.lab = initLab(app, { arena: false });
 app.cam.target.set(player.pos.x, player.pos.y + 1.45, player.pos.z);
 
@@ -338,6 +352,13 @@ app.physicsYard = (cx = 0, cz = 8) => {
   return n;
 };
 async function start(choice) {
+  if (choice === 'soma') {
+    const result = await app.projects.open('soma-03');
+    if (!result.ok) return ui.toast(result.msg);
+    app.name = 'SOMA / 03';
+    app.lv.play();
+    return;
+  }
   if (app.lv) app.lv.plan = null;
   if (choice !== 'world' && !app.engine.keepsMode(choice) && app.engine.hasRoute(choice)) return app.engine.start(choice);   // first-light, horde, platformer, topdown, sandbox (engine modules)
   if (app.worldModes && app.worldModes[choice] && ['starter', 'sandbox', 'proving', 'photowalk'].includes(choice)) { app.worldModes[choice](); return; }
@@ -357,7 +378,7 @@ async function start(choice) {
     const drop = (x, z, r, kind) => boulders.add(x, terrain.hAt(x, z) + (kind === 'boulder' ? r : r * 1.1) + 0.05, z, r, undefined, kind); drop(4, 0, 0.5, 'crate'); drop(4, 1.1, 0.5, 'crate'); drop(5.2, -3, 0.45, 'barrel'); drop(-5, 3, 1.1, 'boulder');
     app.rig.setView(Math.PI / 2 + 0.35, 0.2, 5.4); app.rig.snap(); app.lab.show(true); ui.brand(); ui.say('Combat lab: a flat arena with the Tune panel. Nothing here is autosaved.', 7000); return; }
   if (choice === 'physics') { app.newScene('island'); core.noSave = true; app.arenaOff = flatArena(app); app.spawn = [0, 0, 0]; player.respawn(0, 0, 0); player.inv = 0; app.name = 'PHYSICS TEST'; terrain.flush();
-    const n = app.physicsYard(); app.rig.setView(Math.PI / 2 + 0.35, 0.28, 8); app.rig.snap(); app.lab.show(true); ui.brand(); ui.say(n + ' models are real rigid bodies here. Walk into them, punch, kick, shoot (Shooting range) or grab them. Nothing is autosaved.', 9000); return; }
+    const n = app.physicsYard(); app.rig.setView(Math.PI / 2 + 0.35, 0.28, 8); app.rig.snap(); app.lab.show(false); ui.brand(); ui.say(n + ' models are real rigid bodies here. Walk into them, punch, kick, shoot (Shooting range) or grab them. Nothing is autosaved.', 9000); return; }
   if (choice === 'world') { app.engine.start('world'); return; }
   if (choice === 'continue') { const ok = await core.restore(); if (!ok) { app.newScene('coast'); ui.toast('No saved scene, started the coast'); } else ui.toast('Restored your last scene'); }
   else app.newScene(choice === 'blank' ? 'blank' : choice === 'island' ? 'island' : 'coast');
@@ -371,20 +392,22 @@ createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system rig
 app.worldModes = createWorldModes(app);
 app.sandw = new SandWorld(app);
 app.biomes = createBiomes(app);
+ClipLib.load(new URL('./core/clips/ual.json', import.meta.url).href).then(l => { setClipLib(l); app.clips = l; }).catch(e => console.warn('clips: procedural gait stays', e && e.message));   // CC0 clips baked onto the rig (tools/clips/bake-ual.mjs)
+app.nav = new NavService(app);   // Recast navigation (lazy wasm), walkers and the nav.* commands (navmesh.js, navwalk.js)
 app.events = app.events || new Events(); app.economy = new Economy(); app.shop = createShop(app);   // one wallet and one shop runtime for every world (economy.js, shop.js)
 app.editor = createEditor(app);
 app.post = createPost(app);
 app.shooter = createShooter(app); app.aimv = createAimView(app); app.handling = HANDLING; app.handlingProfiles = HANDLING_PROFILES;  app.StreamedCar = StreamedCar; app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);
 for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel, templates.ground]) app.engine.use(t);
 app.start = start;
-app.projects = createProjects(app);
+app.resources = new Registry(); app.prefabs = new PrefabLib(); app.play = new PlaySession(app); app.geoSets = new GeoLib(); app.projects = createProjects(app);
 app.importer = createImporter(app); app.importer.restore(); app.models = createModels(app); app.assetlink = createAssetLink(app);
 { const q = new URLSearchParams(location.search).get('mcp'); if (q) setTimeout(() => connectBridge(app, q.startsWith('ws') ? q : undefined), 800); }
 // Export player: a published HTML sets window.__N0_PLAYER__ ({scene | route, commands}); run it with no editor chrome and no autosave
 if (window.__N0_PLAYER__) {
   const P = window.__N0_PLAYER__; document.body.dataset.player = '1'; app.save.use('player:' + (P.name || 'default')); addEventListener('pagehide', () => app.save.commit()); core.noSave = true; ui.hideStart();
   (async () => { try { for (const m of P.assets || []) { try { app.assets.register({ ...m, url: 'imported/' + m.id + '.glb' }); } catch (e) { console.warn(e.message); } } if (P.scene) await core.load(P.scene); else await start(P.route || 'blank'); for (const c of P.commands || []) core.exec(c); if (!app.engine.keepsMode(P.route)) app.setMode('explore'); document.title = P.name || document.title; app.playerReady = true; } catch (e) { ui.toast('Could not start: ' + (e.message || e)); app.playerError = String(e.message || e); } })();
-} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || app.engine.hasRoute(q) || ['city', 'starter', 'sandbox', 'proving', 'photowalk'].includes(q)) { ui.hideStart(); start(q); if (q === 'blank' && sp.get('from') === 'map') import('./mapimport.js').then(m => m.importMap(app)).then(r => { ui.say(r.msg, 9000); window.__mapImport = r; ui.render(); ui.updHist(); }).catch(e => ui.say('Map import failed: ' + e.message, 9000)); } else ui.showStart(core.hasSave()); }
+} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'soma') { ui.hideStart(); start(q); } else if (q === 'leviathan') { ui.hideStart(); import('./leviathan.js').then(m => app.geo.open(m.leviathanOpts())).then(() => ui.brand()); } else if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || app.engine.hasRoute(q) || ['city', 'starter', 'sandbox', 'proving', 'photowalk'].includes(q)) { ui.hideStart(); start(q); if (q === 'blank' && sp.get('from') === 'map') import('./mapimport.js').then(m => m.importMap(app)).then(r => { ui.say(r.msg, 9000); window.__mapImport = r; ui.render(); ui.updHist(); }).catch(e => ui.say('Map import failed: ' + e.message, 9000)); } else ui.showStart(core.hasSave()); }
 
 // core.html?start=blank#asset=<id>: 3D's "Use in Core" lands here; place the shared asset once the scene is up
 { const m = /[#&]asset=([\w-]+)/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); let n = 0; const go = () => { if (!(app.phys && (app.phys.ready || app.phys.failed)) && n++ < 120) return setTimeout(go, 250); app.assetlink.use(m[1], { at: [0, 0] }).then(r => ui.say(r.msg, 7000)).catch(e => ui.say(e.message, 7000)); }; go(); } }
@@ -396,6 +419,7 @@ const maxPr = () => Math.min(devicePixelRatio, QUAL[qual].pr);
 let pr = maxPr(), frames = 0, acc = 0; renderer.shadowMap.type = QUAL[qual].shadow; renderer.setPixelRatio(pr); resize(); addEventListener('resize', resize);
 function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); pr = Math.min(Math.max(pr, 0.7), maxPr()); renderer.setPixelRatio(pr); resize(); }
 app.quality = qual; app.setQuality = setQuality;
+setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
 new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
 
 const tele = createTelemetry(app); app.tele = tele;
@@ -410,12 +434,20 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
   const S = app.session.systems, v3b = v3;
   // control: turns the latched input into intent for the player, or throttle and steering for the car
   S.add('control', (dt, k) => {
-    const { modal, explore, owner } = k, P = player, I = input, G = app.guns, car = app.driving;
+    const { modal, explore, owner } = k, I = input, G = app.guns, car = app.driving;
+    const lab = app.lv.rt?.soma;
+    const P = lab?.controlled || player;
+    if (P !== player) {
+      player.intent.mx = player.intent.mz = 0;
+      player.setBlock(false); player.tryJump(false, false);
+    }
     if (explore && !modal && P.alive) {
-      if (car) { car.input.thr = I.mv.y; car.input.str = -I.mv.x; car.input.hb = I.jumpHeld ? 1 : 0; P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.take('jump'); I.take('punch'); I.take('kick'); I.take('dodge'); }
+      if (lab && lab.mode !== 'player') {
+        P.intent.mx = P.intent.mz = 0; P.tryJump(false,false); P.setBlock(false); I.clearEdges();
+      } else if (car) { car.input.thr = I.mv.y; car.input.str = -I.mv.x; car.input.hb = I.jumpHeld ? 1 : 0; P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.take('jump'); I.take('punch'); I.take('kick'); I.take('dodge'); }
       else {
         const y = app.cam.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y), m = I.mv;
-        P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.walk = !!m.walk; P.intent.analog = m.analog;
+        P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.walk = !!m.walk; P.intent.analog = m.analog; P.intent.crouch = I.keys.has('control');
         P.tryJump(I.take('jump'), I.jumpHeld);
         if (owner === 'play') { const pu = I.take('punch'), ki = I.take('kick'); if (G.cur) { if (pu) G.fireEdge = true; } else { if (pu) P.tryAttack('p'); if (ki) P.tryAttack('k'); } if (I.take('dodge')) P.tryDodge(P.intent.mx, P.intent.mz); P.setBlock(I.blockHeld && !G.cur); }
         else { I.take('punch'); I.take('kick'); I.take('dodge'); P.setBlock(false); }
@@ -424,8 +456,10 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
   });
   S.add('grab', dt => { if (app.grab.held) app.grab.control(dt, input.cursorNdc(v3b)); });
   S.add('weapons', dt => { app.guns.step(dt); }, { when: k => k.explore });
+  S.add('nav', dt => { if (app.nav.walkers.size || app.nav.crowd) app.nav.tick(dt); });   // crowd agents advance before the people who follow them are stepped
   S.add('combat', dt => { app.combat.step(dt, water.level); });   // actors, fighter brains, hits
   S.add('rules', dt => { if (app.lv.rt) app.lv.rt.step(dt); });    // level runtime: pickups, cars, spawn
+  S.add('glass', dt => { app.glass.step(dt); app.hitphys.step(); app.bchars.step(dt); });   // shards and broken panes (glass.js)
   S.add('physics', dt => { if (phys.ready) phys.step(dt, water.level); else boulders.step(dt, player, water.level, shared.uTime.value); });
   S.add('aim', dt => { app.guns.faceAim(dt); }, { when: k => k.explore });
   S.add('worldInteract', dt => { if (app._iw && !(app.lv && app.lv.rt)) app._iw.tick(dt); });   // doors etc. animate in any entity world (Level Play ticks its own)
@@ -448,6 +482,7 @@ function frame(now) {
   if (app.hold) { renderer.render(scene, camera); return; }   // tests drive the fixed step by hand
   const inp = input.poll(dt), c = app.cam;
   if (ui.modalOpen()) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; }
+  if (app.gamemode && app.gamemode.wheelOn) { inp.lx = inp.ly = 0; inp.mx = inp.mz = 0; inp.jump = false; }   // the open weapon wheel owns the stick and the mouse: nothing aims or walks behind it
   if (inp.lx || inp.ly) { const ks = app.aimv.armed() && app.aimv.view === 'tp' ? AIM_SENS[app.aimv.state] : 1; app.orbit(inp.lx * 200 * ks, inp.ly * 200 * ks); }
   const layer = { inp, now, input, render: () => renderer.render(scene, camera), after: () => tele.tick(now) };
   if (app.engine.present('input', dt, layer)) { app.hud.gameplay.hide(); tele.tick(now); return; }
@@ -458,7 +493,9 @@ function frame(now) {
   if (!explore && !startOpen) { const k = Math.max(3, c.dist) * 0.6 * dt * (input.keys.has('shift') ? 3 : 1), mvx = fx0 * inp.mz + rx0 * inp.mx, mvz = fz0 * inp.mz + rz0 * inp.mx, L = app.panLim(), up = (input.keys.has(' ') ? 1 : 0) - (input.keys.has('c') ? 1 : 0); c.target.x = clamp(c.target.x + mvx * k, -L, L); c.target.z = clamp(c.target.z + mvz * k, -L, L); if (up) c.target.y = clamp(c.target.y + up * k, -10, 300); }
   // slow-mo eases back to real time (and the XMB overlay freezes the simulation: sdt is 0 while it is open); the simulation then runs on fixed 60 Hz steps and rendering interpolates between the last two
   const nowMs = performance.now(), slowOn = nowMs < app.slow.until; tsc += ((slowOn ? app.slow.s : 1) - tsc) * Math.min(1, dt * (slowOn ? 20 : 6));
-  const sdt = ui.xmbPause ? 0 : dt * tsc * TUNE.timeScale;
+  // the weapon wheel stops the world, GTA style: time eases to zero while it is open and back to one when it closes (the wheel itself keeps running in real time)
+  { const wOn = !!(app.gamemode && app.gamemode.wheelOn); app.wheelTs = (app.wheelTs ?? 1) + ((wOn ? 0 : 1) - (app.wheelTs ?? 1)) * Math.min(1, dt * (wOn ? 9 : 7)); if (app.wheelTs < 0.004) app.wheelTs = 0; }
+  const sdt = ui.xmbPause ? 0 : dt * tsc * TUNE.timeScale * (app.lv.rt?.soma?.rate ?? 1) * (app.wheelTs ?? 1);
   fixedInput = inp;
   fixedModal = startOpen;
   const { alpha } = stepper.advance(sdt);
@@ -472,6 +509,7 @@ function frame(now) {
   if (drv) { c.target.set(drv.pos.x, drv.pos.y + 1.1, drv.pos.z); app.rig.update(dt, { explore, player: drv.pos, vel: drv.vel, speed: drv.speed, lock: null, combat: false, dodge: false }); }
   else { if (explore) c.target.set(player.rpos.x, player.rpos.y + 1.5 * player.scale, player.rpos.z);
   app.rig.update(dt, { explore, player: player.pos, vel: player.vel, speed: player.speed, lock: player.lock && player.lock.alive ? player.lock.rpos : null, combat: player.combatT > 0, dodge: player.state === 'dodge' }); }
+  app.lv.rt?.soma?.present(camera, dt);
   if (app.shooter.active) app.shooter.cameraUpdate();
   if (app.intro.active) app.intro.apply(camera, dt);
   if (app.sequence.active) app.sequence.apply(camera, dt);   // a playing sequence owns the camera for its length; Direction decides what is on screen
@@ -491,7 +529,7 @@ function frame(now) {
   app.shooter.update(dt); app.engine.tick(dt); app.guns.render(dt);
   app.grab.setHover(input.cursorNdc(v3), (explore || app.tool === 'grab') && !input.pointers.size && !startOpen && !app.shooter.active && !app.driving && !app.guns.cur); app.grab.render(now);
   app.hud.update(dt); app.gamemode.tick(); fx.update(dt, renderer); app.lab.update(alpha);
-  entities.tick(dt); app.weather.update(dt, camera); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); app.sandw.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
+  entities.tick(dt); app.streaming.tick(dt); app.weather.update(dt, camera); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); app.sandw.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
   sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
   if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); app.capture.afterRender(); } if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }

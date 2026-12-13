@@ -1,0 +1,184 @@
+{
+ "when": "2026-12-11T23:12:11.980Z",
+ "chrome": "headless, swiftshader (software GL), shared loaded machine",
+ "results": [
+  {
+   "page": "index",
+   "view": "desktop",
+   "cache": "cold",
+   "fcp": null,
+   "lcp": null,
+   "dcl": 110893,
+   "load": 0,
+   "interactiveMs": 110923,
+   "wireKB": 17095,
+   "jsKB": 265,
+   "wasmKB": 0,
+   "requests": 47,
+   "scriptMs": 109767,
+   "taskMs": 120266,
+   "longTaskOverMs": 109666,
+   "heapMB": 14.2,
+   "frame": {
+    "p50": 2666.5,
+    "p95": 2766.5999999999913,
+    "n": 3
+   }
+  },
+  {
+   "page": "index",
+   "view": "desktop",
+   "cache": "warm",
+   "fcp": null,
+   "lcp": null,
+   "dcl": 44279,
+   "load": 0,
+   "interactiveMs": 44294,
+   "wireKB": 41,
+   "jsKB": 24,
+   "wasmKB": 0,
+   "requests": 82,
+   "scriptMs": 44066,
+   "taskMs": 56481,
+   "longTaskOverMs": 43990,
+   "heapMB": 14.9,
+   "frame": {
+    "n": 0
+   }
+  },
+  {
+   "page": "index",
+   "view": "phone",
+   "cache": "cold",
+   "fcp": null,
+   "lcp": null,
+   "dcl": 60198,
+   "load": 0,
+   "interactiveMs": 60225,
+   "wireKB": 369,
+   "jsKB": 265,
+   "wasmKB": 0,
+   "requests": 21,
+   "scriptMs": 58403,
+   "taskMs": 67093,
+   "longTaskOverMs": 58801,
+   "heapMB": 14.7,
+   "frame": {
+    "n": 0
+   }
+  },
+  {
+   "page": "index",
+   "view": "phone",
+   "cache": "warm",
+   "fcp": null,
+   "lcp": null,
+   "dcl": 61215,
+   "load": 0,
+   "interactiveMs": 61258,
+   "wireKB": 41,
+   "jsKB": 24,
+   "wasmKB": 0,
+   "requests": 82,
+   "scriptMs": 60075,
+   "taskMs": 70552,
+   "longTaskOverMs": 60128,
+   "heapMB": 13,
+   "frame": {
+    "n": 0
+   }
+  },
+  {
+   "page": "hub",
+   "view": "desktop",
+   "cache": "cold",
+   "fcp": null,
+   "lcp": null,
+   "dcl": 685,
+   "load": 690,
+   "interactiveMs": 687,
+   "wireKB": 88,
+   "jsKB": 31,
+   "wasmKB": 0,
+   "requests": 13,
+   "scriptMs": 38,
+   "taskMs": 1650,
+   "longTaskOverMs": 118,
+   "heapMB": 2,
+   "frame": {
+    "p50": 33.30000000000018,
+    "p95": 83.40000000000055,
+    "n": 78
+   }
+  },
+  {
+   "page": "hub",
+   "view": "desktop",
+   "cache": "warm",
+   "fcp": 508,
+   "lcp": 508,
+   "dcl": 118,
+   "load": 121,
+   "interactiveMs": 118,
+   "wireKB": 0,
+   "jsKB": 0,
+   "wasmKB": 0,
+   "requests": 13,
+   "scriptMs": 74,
+   "taskMs": 395,
+   "longTaskOverMs": 0,
+   "heapMB": 2,
+   "frame": {
+    "p50": 33.30000000000018,
+    "p95": 66.69999999999982,
+    "n": 81
+   }
+  },
+  {
+   "page": "hub",
+   "view": "phone",
+   "cache": "cold",
+   "fcp": 476,
+   "lcp": 476,
+   "dcl": 430,
+   "load": 469,
+   "interactiveMs": 395,
+   "wireKB": 0,
+   "jsKB": 0,
+   "wasmKB": 0,
+   "requests": 13,
+   "scriptMs": 391,
+   "taskMs": 956,
+   "longTaskOverMs": 210,
+   "heapMB": 1.8,
+   "frame": {
+    "p50": 16.699999999999818,
+    "p95": 33.399999999999864,
+    "n": 138
+   }
+  },
+  {
+   "page": "hub",
+   "view": "phone",
+   "cache": "warm",
+   "fcp": 1428,
+   "lcp": 1428,
+   "dcl": 1161,
+   "load": 1531,
+   "interactiveMs": 1118,
+   "wireKB": 0,
+   "jsKB": 0,
+   "wasmKB": 0,
+   "requests": 13,
+   "scriptMs": 235,
+   "taskMs": 1766,
+   "longTaskOverMs": 866,
+   "heapMB": 1.2,
+   "frame": {
+    "p50": 66.70000000000027,
+    "p95": 149.89999999999964,
+    "n": 36
+   }
+  }
+ ]
+}

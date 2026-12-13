@@ -61,6 +61,7 @@ export class Environment {
       this.sun.intensity += golden*.8;
     }
     this.scene.fog.density = 0.0009 + 0.0007 * p.cloud + 0.0009 * Math.max(0, p.sea - 0.9);
+    const gr = this.grade; if (gr) { this.hemi.intensity *= gr.hemi; this.scene.environmentIntensity *= gr.env; this.sun.intensity *= gr.sun; }   // per-world grade: a city is lit with a little less fill so façades and ground keep their shadows
     this.envDirty = true; this.envAt = performance.now() + 200;
   }
   update(dt, cam, focus) {

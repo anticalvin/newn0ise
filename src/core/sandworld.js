@@ -28,6 +28,7 @@ export class SandWorld {
     const a = this.a, T = a.terrain, P = T.paint, wl = a.water.level, biome = ['city', 'desert', 'highlands'].includes(T.preset), S = TS;
     this.sim.load((x, z) => T.hAt(x, z), (x, z) => {
       const h = T.hAt(x, z); if (h < wl + 0.04) return 0;
+      { const sc = T.hasSurf ? T.surfAt(x, z) : 0; if (sc > 0 && sc < 15) return 0; }   // developed ground (roads, pavements, plots, planters) is never loose sand: the granular system stays out of city worlds
       const pi = clamp(((x / S + 0.5) * PN) | 0, 0, PN - 1), pj = clamp(((z / S + 0.5) * PN) | 0, 0, PN - 1), o = (pj * PN + pi) * 4;
       let w = P[o + 2] / 255; if (!biome) w = Math.max(w, smooth(2.6, 2.1, h)); w -= P[o] / 255 + P[o + 1] / 255; if (w <= 0.25) return 0;
       const e = 1.0, ny = 2 * e / Math.hypot(T.hAt(x - e, z) - T.hAt(x + e, z), 2 * e, T.hAt(x, z - e) - T.hAt(x, z + e)); if (ny < 0.87) return 0;   // steeper than ~29 deg is rock or hard-pack, not loose sand

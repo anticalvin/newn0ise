@@ -6,6 +6,7 @@
 import { hasMaterial } from './physmaterials.js';
 import * as THREE from 'three';
 import { kvPut, kvGet, kvDel, kvKeys, hashBytes } from './projectstore.js';
+import { putAsset, readAsset } from './blobstore.js';
 import { loadFiles, toFiles, tidy, stats } from './modelfiles.js';
 import { vrmNames } from './rigimport.js';
 import { kindOf, check, guessUnit, KINDS } from './scalekit.js';
@@ -25,25 +26,25 @@ export async function toGlb(root) {
 export function createImporter(app) {
   const I = { items: new Map() };   // id -> {meta (no url), bytes}
   const url = bytes => URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
-  I.restore = async () => { let n = 0; try { for (const k of (await kvKeys()).filter(k => String(k).startsWith('asset:'))) { const r = await kvGet(k); if (r && !app.assets.has(r.meta.id)) { I.add(r.meta, r.bytes); n++; } } } catch (e) { console.warn('imported assets not restored', e.message); } return n; };
+  I.restore = async () => { let n = 0; try { for (const k of (await kvKeys()).filter(k => String(k).startsWith('asset:'))) { const raw = await kvGet(k), r = await readAsset(raw); if (r && !app.assets.has(r.meta.id)) { I.add(r.meta, r.bytes); n++; if (r.legacy) putAsset(r.meta.id, r.meta, r.bytes).catch(() => { }); } } } catch (e) { console.warn('imported assets not restored', e.message); } return n; };
   I.add = (meta, bytes) => { app.assets.register({ ...meta, url: url(bytes) }); I.items.set(meta.id, { meta, bytes }); };
   // an asset that arrives inside a .n0project: keep it (and its licence record) unless one with that id exists
-  I.adopt = async (meta, bytes) => { if (app.assets.has(meta.id)) return false; I.add(meta, bytes); await kvPut('asset:' + meta.id, { meta, bytes }).catch(() => {}); return true; };
+  I.adopt = async (meta, bytes) => { if (app.assets.has(meta.id)) return false; I.add(meta, bytes); await putAsset(meta.id, meta, bytes).catch(() => {}); return true; };
   // like adopt, but never loses bytes: if the id is taken by DIFFERENT bytes, the archive's model gets a new id (id-<hash>) and the caller remaps its references. Returns {id, remapped}.
   const hashOf = async x => x.hash || (x.hash = await hashBytes(x.bytes));
   I.adoptSafe = async (meta, bytes) => {
     const h = await hashBytes(bytes), have = I.items.get(meta.id);
-    if (!app.assets.has(meta.id)) { I.add(meta, bytes); I.items.get(meta.id).hash = h; await kvPut('asset:' + meta.id, { meta, bytes }).catch(() => {}); return { id: meta.id, remapped: false }; }
+    if (!app.assets.has(meta.id)) { I.add(meta, bytes); I.items.get(meta.id).hash = h; await putAsset(meta.id, meta, bytes).catch(() => {}); return { id: meta.id, remapped: false }; }
     if (have && await hashOf(have) === h) return { id: meta.id, remapped: false };
     let id = (meta.id + '-' + h.slice(0, 8)).slice(0, 41), n = 1; for (;;) { const e = I.items.get(id); if (!app.assets.has(id)) break; if (e && await hashOf(e) === h) return { id, remapped: true }; id = (meta.id.slice(0, 30) + '-' + h.slice(0, 8) + '-' + (++n)).slice(0, 41); }
-    const m2 = { ...meta, id, name: meta.name }; I.add(m2, bytes); I.items.get(id).hash = h; await kvPut('asset:' + id, { meta: m2, bytes }).catch(() => {}); return { id, remapped: true, was: meta.id };
+    const m2 = { ...meta, id, name: meta.name }; I.add(m2, bytes); I.items.get(id).hash = h; await putAsset(id, m2, bytes).catch(() => {}); return { id, remapped: true, was: meta.id };
   };
   // swap the bytes and record of one imported asset in place (same catalog id): used by a linked asset's refresh and undo. Placed entities keep their ids; the caller rebuilds them.
   I.replace = async (id, meta, bytes) => {
     const old = I.items.get(id); if (!old) throw err('asset.unknown', `asset "${id}" was not imported here`, 'assetId');
     const prevUrl = app.assets.items.get(id) && app.assets.items.get(id).url; app.assets.cache.delete(id);
     app.assets.items.set(id, { tags: [], collider: 'none', gpu: {}, ...meta, url: url(bytes), format: 'glb' }); I.items.set(id, { meta, bytes }); if (prevUrl && /^blob:/.test(prevUrl)) setTimeout(() => URL.revokeObjectURL(prevUrl), 4000);
-    await kvPut('asset:' + id, { meta, bytes }).catch(e => console.warn('could not persist asset', e.message));
+    await putAsset(id, meta, bytes).catch(e => console.warn('could not persist asset', e.message));
   };
   // an imported model's content hash (cached)
   I.hash = async id => { const x = I.items.get(id); return x ? hashOf(x) : null; };
@@ -84,7 +85,8 @@ export function createImporter(app) {
       throw err('asset.physics', 'Use physics {type, material?, mass?, ccd?} with a valid collider type and physical material.', 'physics');
     }
     const meta = { humanMap: humanMap || undefined, physics: physics && { type: physics.type, material: physics.material, mass: physics.mass, ccd: physics.ccd }, id, name: String(o.name || (L.name && L.name !== 'model' ? L.name : id)).slice(0, 60), category: o.category || 'Imported', kind: kind || undefined, source: o.source || (own ? 'user' : 'import'), license, licenseEvidence: evidence, tags: ['imported', ...tags0, ...(st.skinned ? ['skinned'] : [])], collider: ['none', 'bbox', 'mesh'].includes(o.collider) ? o.collider : 'mesh', scale, size, tris: Math.round(tris), imported: true, rig };
-    I.add(meta, bytes); await kvPut('asset:' + id, { meta, bytes }).catch(e => console.warn('could not persist asset', e.message));
+    I.add(meta, bytes); await putAsset(id, meta, bytes).catch(e => console.warn('could not persist asset', e.message));
+    app.resources && app.resources.pending.add(id);   // belongs to the project that is open now: the registry adopts it at the next sync
     const warn = [...notes, ...(bytes.length > SOFT_MB * 1048576 ? [`${(bytes.length / 1048576).toFixed(1)} MB is large for a phone. Consider compressing it.`] : [])];
     const out = { ok: true, id, size, scale, kind: kind || null, rig, textures: st.textures, tris: meta.tris, MB: +(bytes.length / 1048576).toFixed(2), warning: warn.length ? warn.join(' ') : undefined, msg: `Imported ${meta.name} (${size.join(' x ')} m, ${meta.tris} triangles${st.skinned ? ', has a skeleton: use character.import to make it a playable character' : ''})` };
     if (o.use === 'weapon') { const r = app.core.exec({ cmd: 'weapon.create', id: o.weaponId || id, asset: id, name: meta.name }); out.weapon = r.ok ? r.weapon.id : undefined; if (!r.ok) out.warning = r.msg; }

@@ -11,7 +11,11 @@ export const SURFACES = {
   concrete: { veg: false, friction: 0.85, nav: true,  sound: 'hard' },
   building: { veg: false, friction: 0.8,  nav: false, sound: 'hard' },
   grass:    { veg: true,  friction: 0.6,  nav: true,  sound: 'soft' },
+  soil:     { veg: false, friction: 0.65, nav: true,  sound: 'soft' },
 };
+// the terrain's painted urban classes (surf.js), so ground that has no entity of its own (courtyards, pavement between lots, car parks) is still classed correctly.
+// Only the classes below are SOFT ground: park, lawn and landscaped beds. Everything else a city paints is hard.
+const SURF_CLASS = { 1: 'asphalt', 2: 'paving', 3: 'paving', 4: 'concrete', 5: 'paving', 6: 'asphalt', 7: 'concrete', 8: 'paving', 9: 'paving', 10: 'grass', 11: 'grass', 12: 'grass', 13: 'soil', 14: 'concrete' };
 const MAT_CLASS = { asphalt: 'asphalt', paving: 'paving', curb: 'paving', concrete: 'concrete', paint: 'asphalt' };
 
 const CELL = 16;
@@ -48,8 +52,8 @@ function footprintsOf(rec, out) {
 
 export class SurfaceMask {
   /** @param {Iterable<object>} records entity records ({prefab, transform, parameters}) */
-  constructor(records = []) {
-    this.items = []; this.grid = new Map();
+  constructor(records = [], terrain = null) {
+    this.items = []; this.grid = new Map(); this.terrain = terrain;
     for (const r of records) footprintsOf(r, this.items);
     this.items.forEach((f, i) => {
       const ext = Math.abs(f.c * f.hw) + Math.abs(f.s * f.hd), exz = Math.abs(f.s * f.hw) + Math.abs(f.c * f.hd);   // world AABB of the rotated rectangle
@@ -62,14 +66,15 @@ export class SurfaceMask {
   get size() { return this.items.length; }
   /** Semantic class of the ground at (x, z) with terrain height gy. Layers: a footprint counts only when its base is within 1.5 m of the ground. */
   classify(x, z, gy = 0) {
-    const l = this.grid.get(Math.floor(x / CELL) * 73856093 ^ Math.floor(z / CELL) * 19349663); if (!l) return 'grass';
+    const l = this.grid.get(Math.floor(x / CELL) * 73856093 ^ Math.floor(z / CELL) * 19349663), T = this.terrain, base = T && T.hasSurf ? SURF_CLASS[T.surfAt(x, z)] || 'grass' : 'grass';   // painted urban ground is the floor under every footprint
+    if (!l) return base;
     let hit = null;
     for (const i of l) {
       const f = this.items[i]; if (f.y - gy > 1.5 || gy - f.y > 6) continue;   // elevated deck above the ground, or a footprint far below it
       const dx = x - f.cx, dz = z - f.cz, lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
       if (Math.abs(lx) <= f.hw && Math.abs(lz) <= f.hd) { if (f.cls === 'building') return 'building'; hit = hit || f.cls; }
     }
-    return hit || 'grass';
+    return hit || base;
   }
   /** May vegetation grow here? */
   vegetationOk(x, z, gy = 0) { return SURFACES[this.classify(x, z, gy)].veg; }

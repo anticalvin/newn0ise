@@ -1,0 +1,55 @@
+{
+ "v": 1,
+ "source": "OpenStreetMap contributors, amenity=police buildings in the shipped tiles",
+ "stations": [
+  {
+   "region": "capetown",
+   "name": "Table Bay Harbour Police Station",
+   "street": null,
+   "x": -1116.1,
+   "z": 3165.7
+  },
+  {
+   "region": "capetown",
+   "name": "Sea Point Police Station",
+   "street": null,
+   "x": -3444.9,
+   "z": 2731
+  },
+  {
+   "region": "capetown",
+   "name": "SAPS Woodstock Police Station",
+   "street": "93 Victoria Road",
+   "x": 1117.1,
+   "z": 5214.2
+  },
+  {
+   "region": "capetown",
+   "name": "Claremont Police Station",
+   "street": null,
+   "x": 3556.1,
+   "z": 11293.4
+  },
+  {
+   "region": "capetown",
+   "name": "Mowbray Police Station",
+   "street": "Main Road",
+   "x": 3394.2,
+   "z": 7511.7
+  },
+  {
+   "region": "capetown",
+   "name": "Rondebosch Police Station",
+   "street": null,
+   "x": 3094.7,
+   "z": 8899.1
+  },
+  {
+   "region": "capetown",
+   "name": "Maitland Police Station",
+   "street": null,
+   "x": 4346.1,
+   "z": 4550.7
+  }
+ ]
+}

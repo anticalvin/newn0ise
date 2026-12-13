@@ -17,9 +17,10 @@ import {createSky,localHour} from './sky.js';
 import {createSpray} from './spray.js';
 import {createSkate} from './skate.js';
 import {createScreen} from './crt.js';
+import {loadRust,makeAmbient,makeAnim,view,webgpuUsable,wantsGpu,rr} from './rust.js';
 let entryPref=null;try{entryPref=localStorage.getItem('n0ise-entry')}catch(e){}
 if(self!==top){location.replace('hub.html')}
-else if(entryPref==='apps'&&!/[?&](room|skip)/.test(location.search)){location.replace('hub.html')}
+else if(entryPref==='apps'&&!/[?&](room|skip)/.test(location.search)){location.replace('desktop.html')}
 else{
 const $=id=>document.getElementById(id);
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<700;
@@ -93,6 +94,7 @@ function screenRect(){camera.position.copy(camPos);camera.lookAt(camLook);camera
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const sx of[-1,1])for(const sy of[-1,1]){tmpV.set(SC.x+sx*W.SW/2,SC.y+sy*W.SH/2,SC.z).project(camera);const px=(tmpV.x+1)/2*innerWidth,py=(1-tmpV.y)/2*innerHeight;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
  return {x:x0,y:y0,w:x1-x0,h:y1-y0}}
 const screenUI=createScreen({$,getRect:screenRect,onExit:()=>leaveSite(),sfx});
+setTimeout(()=>(window.requestIdleCallback||(f=>setTimeout(f,300)))(()=>screenUI.preload(),{timeout:3000}),2500);
 $('crt').classList.toggle('mob',mobile);
 /* ---------- camera / state ---------- */
 const camPos=new THREE.Vector3(.5,1.75,1.85),camLook=new THREE.Vector3(0,1,-2.3);
@@ -121,10 +123,10 @@ const hint=()=>{$('hint').innerHTML=HINTS[state]||''};
 let power=false,powerT=0;
 let fromSeat=false;
 function enterMonitor(){if(state!=='room'&&state!=='seat')return;fromSeat=state==='seat';
- const go=()=>{setState('zoom');tween(VIEWS.site(),1.5,showSite)};
- if(!power){power=true;powerT=0;setState('booting');degauss();W.ledMat.color.set(0x4dff7a).multiplyScalar(2);
-  const z=VIEWS.site();tween({pos:z.pos.clone().add(new THREE.Vector3(.02,.1,.8)),look:z.look,fov:50},1.6);setTimeout(go,2000)}
- else{sfx.click();go()}}
+ /* one click does everything: feedback now (click, degauss, LED, hint), then the camera glides in while the desktop (already preloaded) powers on under it */
+ sfx.click();screenUI.preload();
+ if(!power){power=true;powerT=0;degauss();W.ledMat.color.set(0x4dff7a).multiplyScalar(2)}
+ setState('zoom');$('hint').innerHTML='powering on…';tween(VIEWS.site(),1.05,showSite)}
 function showSite(){setState('site');screenUI.show();tw=null}
 function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>{const v=fromSeat?'seat':'room';tween(VIEWS[v](),1.5,()=>{setState(v);hint()})})}
 /* skate mode */
@@ -173,7 +175,18 @@ const touch={on:false,x:0,y:0,manual:false,jump:false,grab:false,flip:false,push
  hold('aOllie','jump');hold('aShove','grab');hold('aMan','manual');hold('aPush','push');$('aFlip').addEventListener('pointerdown',()=>touch.flip=true)}
 /* ---------- picking ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),tip=$('tip'),file=$('file');let hover=null,downAt=null,posterIdx=0,lampOn=true;
-function pick(e){ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);const h=ray.intersectObjects(W.interactive,true)[0];return h?h.object.userData:null}
+/* hit testing: the Rust engine does the broad phase (ray against every interactive object's box, nearest first); Three.js only runs the
+   exact triangle test on the few that were hit. Without the engine it tests everything, as before. */
+let pickAmb=null,pickF=0,boxF=new Float32Array(6*256);const _bx=new THREE.Box3();
+function candidates(){
+ const L=W.interactive,n=L.length;if(!pickAmb||!n)return L;
+ if(boxF.length<n*6)boxF=new Float32Array(n*12);
+ for(let i=0;i<n;i++){_bx.setFromObject(L[i]);const o=i*6;
+  if(_bx.isEmpty()){boxF[o]=boxF[o+1]=boxF[o+2]=1e9;boxF[o+3]=boxF[o+4]=boxF[o+5]=1e9+1}
+  else{boxF[o]=_bx.min.x-.002;boxF[o+1]=_bx.min.y-.002;boxF[o+2]=_bx.min.z-.002;boxF[o+3]=_bx.max.x+.002;boxF[o+4]=_bx.max.y+.002;boxF[o+5]=_bx.max.z+.002}}
+ const r=ray.ray,k=pickAmb.pick(r.origin.x,r.origin.y,r.origin.z,r.direction.x,r.direction.y,r.direction.z,boxF.subarray(0,n*6));
+ const ix=view(pickAmb.hits_ptr(),k,Uint32Array),out=[];for(let i=0;i<k;i++)out.push(L[ix[i]]);return out}
+function pick(e){ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);const h=ray.intersectObjects(candidates(),true)[0];return h?h.object.userData:null}
 const LABEL={chair:()=>state==='seat'?'stand up':'sit at the desk',monitor:()=>power?'enter n0ise':'power on',lamp:()=>lampOn?'lamp off':'lamp on',poster:()=>'swap poster art',wall:()=>'spray the wall',park:()=>'skate park',
  item:u=>'pick up · '+(ex.info(u.item)||{}).name,drawer:()=>'open drawer',keyboard:()=>'lift keyboard',switch:()=>ex.ceilOn?'ceiling light off':'ceiling light on',uv:()=>'blacklight',blinds:()=>blindsUp?'lower blinds':'raise blinds',
  window:()=>state==='window'?'back to the room':'look outside',ghost:()=>'N0BODY',ball:()=>'throw',fairy:()=>'fairy lights',clamp:()=>'park lamp',tv:()=>'TV',radio:()=>'boombox',lava:()=>'lava lamp'};
@@ -285,7 +298,7 @@ slider.oninput=()=>{manualHour=+slider.value;applyHour(manualHour)};live.onclick
 applyHour(manualHour??localHour());let hourT=0;
 /* ---------- props loading + splash ---------- */
 const bar=$('bar').firstElementChild,brand=$('brandsub');
-W.props.start((n,t)=>{envDirty=true;bar.style.width=Math.round(n/t*100)+'%';brand.textContent=n<t?`dressing the room ${n}/${t}`:(W.props.failed?`room ready · ${W.props.failed} props offline, stand-ins used`:'room ready')});
+let propsOn=false;const startProps=()=>{if(propsOn)return;propsOn=true;W.props.start((n,t)=>{envDirty=true;bar.style.width=Math.round(n/t*100)+'%';brand.textContent=n<t?`dressing the room ${n}/${t}`:(W.props.failed?`room ready · ${W.props.failed} props offline, stand-ins used`:'room ready')})};
 const splash=$('splash');$('load').textContent='room ready';$('splash').classList.add('ready');
 const remember=$('sRemember');remember.checked=!!entryPref;
 let shF=0,shL=[];function shadowTick(){shF++;if(shF%90===1){shL=[];renderer.shadowMap.autoUpdate=false;scene.traverse(o=>{if(o.isLight&&o.castShadow){o.shadow.autoUpdate=false;shL.push(o)}})}
@@ -294,18 +307,22 @@ const setQ=q=>{quality=q;try{localStorage.setItem('n0ise-quality',q)}catch(e){}g
  document.querySelectorAll('#sQual button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===q))};setQ(quality);
 $('sQual').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setQ(b.dataset.q)});
 $('sSound').onclick=()=>{setMute(!muted);$('sSound').setAttribute('aria-pressed',!muted);$('sSound').textContent=muted?'Sound off':'Sound on'};
+if(window.__n0boot&&window.__n0boot.muted){setMute(true);$('sSound').setAttribute('aria-pressed','false');$('sSound').textContent='Sound off'}
 const clockS=()=>{const h=localHour();$('sTime').textContent=`${fmt(h)} · ${h>=20||h<6?'night':h<8?'dawn':h<17?'day':'dusk'} outside`};clockS();
-function enterRoom(){initAudio();setMute(muted);if(remember.checked)try{localStorage.setItem('n0ise-entry','room')}catch(e){}else try{localStorage.removeItem('n0ise-entry')}catch(e){}
+function enterRoom(){startProps();initAudio();setMute(muted);if(remember.checked)try{localStorage.setItem('n0ise-entry','room')}catch(e){}else try{localStorage.removeItem('n0ise-entry')}catch(e){}
  splash.classList.add('out');setTimeout(()=>splash.remove(),1100);tween(VIEWS.room(),2.6,()=>{});setState('room');hint()}
 $('sEnter').onclick=enterRoom;
-$('sApps').onclick=()=>{try{remember.checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='hub.html'};
-if(qs.has('skip')||entryPref==='room'&&qs.has('room'))enterRoom();
+$('sApps').onclick=()=>{try{remember.checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='desktop.html'};
+if(qs.has('skip')||entryPref==='room'&&qs.has('room')||window.__n0boot&&window.__n0boot.enter)enterRoom();
+/* props (the 1k Poly Haven models, a few MB) are not needed to see the splash: they load on Enter, or when the page has been idle for a while on a good connection */
+{const c=navigator.connection||{},slow=c.saveData||/^(slow-2g|2g|3g)$/.test(c.effectiveType||'');if(!slow)(window.requestIdleCallback||setTimeout)(()=>setTimeout(startProps,2500),{timeout:8000})}
 /* ---------- loop ---------- */
 let _l=performance.now(),_t=0;const clock={getDelta(){const n=performance.now(),d=(n-_l)/1000;_l=n;_t+=Math.min(d,.05);return d},get elapsedTime(){return _t}};let lastScr=0,lastRender=0;const tmpTo=new THREE.Vector3();
 $('crt').addEventListener('transitionend',()=>{});
 function drawScreen(g,w,h,t){if(t<.4){g.fillStyle='#000';g.fillRect(0,0,w,h);const k=t/.4,lh=Math.max(2,h*Math.pow(k,3));g.fillStyle='#e8f4ff';g.fillRect(w*(.5-.5*Math.min(1,k*2.5)),h/2-lh/2,w*Math.min(1,k*2.5),lh)}
  else{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#b8c4ff';g.font='18px monospace';const L=['n0ise BIOS v2.0.03  (c) 2003','','Memory test: 262144K OK','Mounting /static .......... ok','Loading n0ise.exe'],n=Math.floor((t-.4)/.3);L.slice(0,n).forEach((l,i)=>g.fillText(l,24,40+i*26));if(t>2.2){g.fillStyle='#c6ff00';g.fillText('[ desktop ]',24,200)}}
  g.fillStyle='rgba(0,0,0,.22)';for(let y=0;y<h;y+=3)g.fillRect(0,y,w,1);W.scrTex.needsUpdate=true}
+let rs=null,rsBusy=false,rsFrame=0,anim=null,ao=null;const rsApp={renderer,pr:1.5,frameId:0};
 function frame(){
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  if(tw){tw.t+=dt/tw.dur;const k=ease(Math.min(1,tw.t));camPos.lerpVectors(tw.fp,tw.to.pos,k);camLook.lerpVectors(tw.fl,tw.to.look,k);camera.fov=tw.ff+((tw.to.fov||50)-tw.ff)*k;camera.updateProjectionMatrix();if(tw.t>=1){const d=tw.done;tw=null;d&&d()}}
@@ -314,21 +331,45 @@ function frame(){
   tmpTo.copy(v.look).add(new THREE.Vector3(nx*1.9*lk,-ny*.7*lk,0));camLook.lerp(tmpTo,r);if(Math.abs(camera.fov-v.fov)>.05){camera.fov+=(v.fov-camera.fov)*r;camera.updateProjectionMatrix()}}
  else if(state==='skate'){readInput(dt);skate.update(dt,SKI);skateCamUpdate(dt);if(Math.abs(camera.fov-fovT)>.05){camera.fov+=(fovT-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}}
  camera.position.copy(camPos);camera.lookAt(camLook);
- W.blobs.forEach(b=>{const u=b.userData;b.position.set(Math.sin(t*.6+u.ph)*.012,.12+(Math.sin(t*u.sp+u.ph)*.5+.5)*.13,Math.cos(t*.5+u.ph)*.01);b.scale.y=1+Math.sin(t*1.3+u.ph)*.25});W.lavaL.intensity=.8+Math.sin(t*1.7)*.15;
+ if(anim){anim.set_targets(blindsUp,ex.drawerOpen,ex.kbUp);anim.step(t,dt);ao=view(anim.out_ptr(),anim.out_len());W.blobs.forEach((b,i)=>{const o=5+i*4;b.position.set(ao[o],ao[o+1],ao[o+2]);b.scale.y=ao[o+3]});W.lavaL.intensity=ao[3]}
+ else{W.blobs.forEach(b=>{const u=b.userData;b.position.set(Math.sin(t*.6+u.ph)*.012,.12+(Math.sin(t*u.sp+u.ph)*.5+.5)*.13,Math.cos(t*.5+u.ph)*.01);b.scale.y=1+Math.sin(t*1.3+u.ph)*.25});W.lavaL.intensity=.8+Math.sin(t*1.7)*.15}
  if(power){powerT+=dt;if(t-lastScr>1/20){drawScreen(W.scrC.getContext('2d'),640,480,powerT);lastScr=t}W.glow.intensity=(powerT<.4?powerT*.2:state==='site'?.03:.12)+Math.sin(t*90)*.004}
  hourT+=dt;if(hourT>1&&manualHour==null){hourT=0;applyHour(localHour())}
  sky.tick(t,dt);spray.tick(dt);ex.tick(dt,t);ghost.tick(dt,t,{night:(sky.nightk||0)>.5,state});grade.uniforms.t.value=t%10;
- blindsK+=((blindsUp?1:0)-blindsK)*Math.min(1,dt*3);W.blinds.scale.y=1-blindsK*.88;W.blinds.children.forEach((c,i)=>{c.rotation.x=.25+blindsK*.6});room.update({blinds:.3+.7*blindsK,power:power&&state!=='site'});
+ blindsK=anim?ao[0]:blindsK+((blindsUp?1:0)-blindsK)*Math.min(1,dt*3);W.blinds.scale.y=1-blindsK*.88;W.blinds.children.forEach((c,i)=>{c.rotation.x=.25+blindsK*.6});room.update({blinds:.3+.7*blindsK,power:power&&state!=='site'});
  if(partyT>0){partyT-=dt;const k=Math.sin(t*14)>0;W.spot.intensity=k?14:0;W.lavaL.color.setHSL((t*.5)%1,1,.5);if(partyT<=0){W.spot.intensity=lampOn?9:0}}
  envT+=dt;if(envDirty&&envT>1.2&&state!=='site'){envT=0;refreshEnv()}
  const lv=room.level;if(lv&&W.blobs)boomLight.intensity=.12+lv*.3;
  if(scoreT>0){scoreT-=dt;if(scoreT<.5)score.style.opacity=Math.max(0,scoreT*2)}
  // when the DOM screen covers the view, render the 3D bezel at a lower rate
  if(state==='site'&&t-lastRender<1/24){requestAnimationFrame(frame);return}lastRender=t;
- bloom.strength=state==='site'?.12:.38;bloom.threshold=.9+.6*sky.day;shadowTick();composer.render();if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
+ bloom.strength=state==='site'?.12:.38;bloom.threshold=.9+.6*sky.day;shadowTick();rsApp.frameId=++rsFrame;if(rs&&rs.f)renderer.render(scene,camera);else composer.render();if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
 frame();
 function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);tv&&tv.resize();
  if(state==='site'){const z=zoomPose();camPos.copy(z.pos);camLook.copy(z.look)}screenUI.layout()}
 addEventListener('resize',onResize);
-window.N0ISE_ROOM={ex,tv,room,inspect,putDown,setBlinds,setPoster:(i,u)=>setPoster(i,u,true),resetPosters,setHour:h=>{manualHour=h;applyHour(h)},state:()=>state,scene,camera,skate,spray,screenUI,goView,enterMonitor,enterSkate,props:W.props};
+window.N0ISE_ROOM={monitorXY:()=>{camera.updateMatrixWorld(true);tmpV.copy(SC).project(camera);return [(tmpV.x+1)/2*innerWidth,(1-tmpV.y)/2*innerHeight]},ex,tv,room,inspect,putDown,setBlinds,setPoster:(i,u)=>setPoster(i,u,true),resetPosters,setHour:h=>{manualHour=h;applyHour(h)},state:()=>state,scene,camera,skate,spray,screenUI,goView,enterMonitor,enterSkate,props:W.props};
+/* ---------- Rust engine: ambient kernels (once idle) and the wgpu renderer (opt in, beta) ---------- */
+{
+const g=$('sGpu');
+async function startGpu(){
+ if(rs||rsBusy)return;rsBusy=true;
+ try{await loadRust(true);if(rr.gpu!=='ready')throw new Error(rr.gpuError||'WebGPU module not ready');
+  const {RsRender}=await import('../core/rsrender.js');rsApp.pr=renderer.getPixelRatio();
+  rs=await RsRender.start(rsApp,{gpuState:'ready',mod:rr.gpuMod,gpuError:rr.gpuError});if(g)g.setAttribute('aria-pressed','true');
+ }catch(e){rr.gpuError=String(e&&e.message||e);rs=null;if(g)g.setAttribute('aria-pressed','false');try{localStorage.removeItem('n0ise-gpu')}catch(_){}toast('Rust GPU renderer unavailable here, staying on WebGL')}
+ rsBusy=false}
+function stopGpu(){if(rs){rs.stop();rs=null}if(g)g.setAttribute('aria-pressed','false')}
+if(g)g.onclick=()=>{const on=!rs;try{on?localStorage.setItem('n0ise-gpu','1'):localStorage.removeItem('n0ise-gpu')}catch(e){}on?startGpu():stopGpu()};
+(window.requestIdleCallback||setTimeout)(async()=>{
+ await loadRust(false);
+ if(rr.state==='ready'){pickAmb=makeAmbient(1,1,[0,0,0],[1,1,1],0,1);ex.useRust();
+  const a=makeAnim(W.blobs.map(b=>b.userData.ph),W.blobs.map(b=>b.userData.sp));
+  if(a){a.set_targets(blindsUp,ex.drawerOpen,ex.kbUp);a.step(0,0);anim=a;ex.setRustAnim(()=>{const o=view(a.out_ptr(),3);return [o[1],o[2]]})}}
+ webgpuUsable(wantsGpu()?40000:8000).then(ok=>{if(!ok){rr.gpu='unavailable';return}if(g)g.hidden=false;if(wantsGpu())startGpu()});
+},{timeout:3000});
+/* test hook: the same hit test with and without the Rust broad phase must agree */
+window.N0ISE_ROOM.pickCheck=(x,y)=>{const e={clientX:x,clientY:y},a=pick(e),keep=pickAmb;pickAmb=null;const b=pick(e);pickAmb=keep;return [a&&a.action||null,b&&b.action||null]};
+window.N0ISE_ROOM.rust=()=>({engine:rr.state,engineMs:Math.round(rr.ms),ambient:!!pickAmb,anim:!!anim,gpu:rr.gpu,gpuRender:!!(rs&&rs.f),gpuError:rr.gpuError,error:rr.error});
+}
 }

@@ -1,0 +1,27 @@
+{
+ "island": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 32
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 59,
+    "triangles": 185210,
+    "gpuMs": 5.818,
+    "frames": 300,
+    "meshes": 34,
+    "vertices": 107418,
+    "instances": 232,
+    "lights": 0,
+    "skinned": 6,
+    "error": null
+   },
+   "three": 29
+  }
+ }
+}

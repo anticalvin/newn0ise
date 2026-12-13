@@ -10,6 +10,7 @@
     "test:models": "node --test studio-app/test/model.test.cjs studio-app/test/procedural-vector.test.mjs studio-app/test/sketchfab.test.mjs studio-app/test/viewport.test.cjs studio-app/test/lab-canvas.test.mjs studio-app/test/pathedit.test.cjs studio-app/test/grid.test.cjs studio-app/test/timeline-view.test.cjs studio-app/test/procgraph.test.cjs studio-app/test/poster.test.cjs studio-app/test/adjust.test.cjs studio-app/test/groups.test.cjs studio-app/test/plugins.test.mjs studio-app/test/palette.test.cjs studio-app/test/chroma.test.cjs studio-app/test/trace.test.cjs studio-app/test/layout.test.cjs studio-app/test/design.test.mjs studio-app/test/sdf.test.mjs studio-app/test/sdf-form.test.mjs studio-app/test/geomap.test.mjs",
     "test:3d": "node studio-app/test/studio3d-save.cjs && node studio-app/test/studio-3d-bridge.cjs && node studio-app/test/lab-path-tube.cjs && node studio-app/test/3d-material-flow.cjs && node studio-app/test/3d-lights.cjs && node studio-app/test/garments.cjs && node studio-app/test/cloth.cjs && node studio-app/test/3d-garments.cjs && node studio-app/test/3d-garments-cloth.cjs && node studio-app/test/3d-scene-kit.cjs && node studio-app/test/geomap.cjs",
     "test:core": "node tools/core-smoke.mjs",
+    "test:leviathan": "node --test tools/leviathan-traffic-test.mjs tools/leviathan-audio-test.mjs tools/leviathan-run-test.mjs tools/leviathan-hits-test.mjs tools/leviathan-police-test.mjs",
     "test:direct": "node tools/docs-core.mjs --check && node --test tools/direction-test.mjs && node tools/direct-scenario.mjs && node tools/direct-scenario.mjs --scene=blank && node tools/direct-mcp-check.mjs",
     "test:encounters": "node --test tools/encounters-test.mjs && node tools/core-smoke.mjs encounters:",
     "test:access": "node --test tools/access-test.mjs && node tools/core-smoke.mjs access:",
@@ -23,18 +24,24 @@
     "test:sim": "node tools/sim-test.mjs",
     "test:sand": "node --test tools/sand-test.mjs && node tools/core-smoke.mjs sand:",
     "test:character": "node tools/core-smoke.mjs character:",
-    "test:city": "node --test tools/citygen-test.mjs tools/vehicle-door-test.mjs tools/locomotion-test.mjs tools/economy-test.mjs",
+    "test:city": "node --test tools/citygen-test.mjs tools/vehicle-spawn-test.mjs tools/clearance-test.mjs tools/vehicle-door-test.mjs tools/locomotion-test.mjs tools/economy-test.mjs",
+    "test:nav": "node --test tools/nav-test.mjs && node tools/core-smoke.mjs nav:",
     "test:soma": "node tools/soma-test.mjs",
     "test:world": "node tools/world/check_geo.mjs && node tools/world/road_quality.mjs --check && node tools/core-smoke.mjs world:",
     "bake:roads": "node tools/world/bake_roads.mjs",
-    "test:ui": "node tools/ui-check.mjs",
+    "test:ui": "node tools/ui-check.mjs && node --test tools/launcher-test.mjs",
+    "test:launch": "node --test tools/launcher-test.mjs",
+    "bench:launch": "node tools/launch-bench.mjs",
     "check:cycles": "node tools/check-cycles.mjs",
     "check:projects": "node tools/projects-index.mjs --check",
     "design:server": "node tools/design/server.mjs",
     "test:design": "node studio-app/test/design-e2e.mjs",
     "lint:engine": "node tools/engine/lint.mjs",
     "bench": "node tools/bench.mjs",
-    "size:engine": "node tools/engine/size.mjs"
+    "size:engine": "node tools/engine/size.mjs",
+    "bench:city": "node tools/city-bench.mjs",
+    "test:city-perf": "node tools/city-bench.mjs --seeds=7,23 --seconds=4 --check",
+    "test:clips": "node --test tools/clipanim-test.mjs && node tools/core-smoke.mjs clips:"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "6.20.4",
@@ -47,6 +54,7 @@
     "codemirror": "6.0.2",
     "esbuild": "0.25.5",
     "fflate": "0.8.2",
+    "recast-navigation": "0.44.0",
     "three": "0.187.0"
   }
 }

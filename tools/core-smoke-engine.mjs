@@ -43,7 +43,7 @@ const before=T.h.slice();const r=await n0.exec({cmd:'terrain.erode',iterations:3
 T.h.set(before);R.erodeCpu(T.h,30,0.3);const d=same(g,T.h);if(d.m>1e-3)return 'GPU vs CPU differ by '+d.m;if(!R.gpuCaps||!R.gpuCaps.max_compute_invocations_per_workgroup)return 'no capabilities';return true}`);
 
 t('engine: frame statistics come from the Rust ring and reach telemetry','/core.html?start=island&debug=1',`async()=>{${PRE}
-for(let i=0;i<40&&(R.summary()?.samples||0)<6;i++)await wait(250);const s=R.summary();if(!s||s.samples<6)return 'too few samples '+JSON.stringify(s);if(!(s.p95Ms>=s.medianMs&&s.p99Ms>=s.p95Ms&&s.maxMs>=s.p99Ms))return 'percentiles out of order '+JSON.stringify(s);
+for(let i=0;i<160&&(R.summary()?.samples||0)<6;i++)await wait(250);   // software GL under load can run at 1 fps, so allow 40 s for six framesconst s=R.summary();if(!s||s.samples<6)return 'too few samples '+JSON.stringify(s);if(!(s.p95Ms>=s.medianMs&&s.p99Ms>=s.p95Ms&&s.maxMs>=s.p99Ms))return 'percentiles out of order '+JSON.stringify(s);
 const tl=n0.telemetry();if(!tl.engine||tl.engine.rust!==true||!tl.engine.version)return 'telemetry has no engine block';for(let i=0;i<20;i++)n0.app.tele.tick(performance.now());if(!/rust on/.test(document.getElementById('dbg').textContent))return 'debug overlay lacks the engine line';return true}`);
 
 t('engine: batched scene commands, events, culling and JSON round trip','/core.html?start=island',`async()=>{${PRE}

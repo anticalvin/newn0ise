@@ -28,7 +28,7 @@ const vec3 = (v, path, lo, hi, d) => { if (v == null) return d.slice(); if (!Arr
 // local-space boxes {c,h} on an object -> world-space {c,h,q} for Rapier
 export function toWorld(obj, boxes) {
   obj.updateMatrixWorld(true); const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); obj.matrixWorld.decompose(p, q, s);
-  return boxes.map(b => { const c = new THREE.Vector3(...b.c).applyMatrix4(obj.matrixWorld); return { c: [c.x, c.y, c.z], h: [Math.max(0.01, b.h[0] * Math.abs(s.x)), Math.max(0.01, b.h[1] * Math.abs(s.y)), Math.max(0.01, b.h[2] * Math.abs(s.z))], q: [q.x, q.y, q.z, q.w] }; });
+  return boxes.map(b => { const c = new THREE.Vector3(...b.c).applyMatrix4(obj.matrixWorld); return { c: [c.x, c.y, c.z], h: [Math.max(0.01, b.h[0] * Math.abs(s.x)), Math.max(0.01, b.h[1] * Math.abs(s.y)), Math.max(0.01, b.h[2] * Math.abs(s.z))], q: [q.x, q.y, q.z, q.w], ...(b.glass ? { glass: b.glass } : {}) }; });
 }
 
 export class Entities {
@@ -36,7 +36,7 @@ export class Entities {
     this.a = app; this.recs = new Map(); this.rt = new Map(); this.prefabs = new Map(); this.group = new THREE.Group(); this.group.name = 'entities'; app.scene.add(this.group);
     this.mats = {}; this._cols = false; this.rev = 0; this.nextId = 1;
     this.register('prim.box', primPrefab('box')); this.register('prim.sphere', primPrefab('sphere')); this.register('prim.cylinder', primPrefab('cylinder'));
-    this.register('asset', assetPrefab); registerBuildKit(this, { toWorld, bad, vec3, hexOk, isNum }); registerLevelKit(this, { vec3, bad }); registerInteractive(this, { toWorld }); registerHome(this, { toWorld }); registerRace(this); registerNeon(this); registerDistrict(this, { toWorld, bad }); registerSdf(this, { toWorld, bad }); registerLogic(this, { bad });
+    this.register('asset', assetPrefab); registerBuildKit(this, { toWorld, bad, vec3, hexOk, isNum }); registerLevelKit(this, { vec3, bad }); registerInteractive(this, { toWorld }); registerHome(this, { toWorld }); registerRace(this); registerNeon(this); registerDistrict(this, { toWorld, bad }); registerSdf(this, { toWorld, bad }); registerLogic(this, { bad }); this.register('prefab.group', groupPrefab); this.register('prefab.instance', instancePrefab);
   }
   get size() { return this.recs.size; }
   // A prefab may declare {schema, components, label, category}; when it has a schema and no validate of its own, validation is derived from it.
@@ -47,7 +47,7 @@ export class Entities {
   describePrefabs() { const o = {}; this.prefabs.forEach((d, n) => { o[n] = describePrefab(n, d); }); return o; }
   instanceCount() { let n = 0; this.rt.forEach(r => { n += r.instanceCount ? r.instanceCount() : 0; }); return n; }
   ctx() { return { app: this.a, assets: this.a.assets, shared: this.a.shared, entities: this, material: (c, r = 0.7) => this.mats[c + r] || (this.mats[c + r] = patchStandard(new THREE.MeshStandardMaterial({ color: c, roughness: r }), this.a.shared, {}, 'ent')) }; }
-  changed() { this.rev++; this.a.surfaceChanged && this.a.surfaceChanged(); if (this._cols) return; this._cols = true; queueMicrotask(() => { this._cols = false; this.a.refreshColliders && this.a.refreshColliders(); }); }
+  changed() { this.rev++; this.a.nav && this.a.nav.dirty(); this.a.surfaceChanged && this.a.surfaceChanged(); if (this._cols) return; this._cols = true; queueMicrotask(() => { this._cols = false; this.a.refreshColliders && this.a.refreshColliders(); }); }
   colliders() { const out = []; this.rt.forEach((r, id) => { const rec = this.recs.get(id); if (rec.visible !== false && !r.held && !(rec.components.collider && rec.components.collider.type === 'dynamic')) out.push(...r.colliders()); }); return out; }
 
   // ---- validation: turns a loose spec into a canonical record or throws EntityError ----
@@ -82,6 +82,7 @@ export class Entities {
     }
     if (spec.state !== undefined) { if (!spec.state || typeof spec.state !== 'object') bad('entity.invalid', 'state must be an object', 'state'); r.state = def.validateState ? def.validateState(spec.state, r) : spec.state; }
     else if (!base && def.initState) r.state = def.initState(r);
+    if (spec.link !== undefined) { if (spec.link === null) delete r.link; else if (spec.link && typeof spec.link.inst === 'string' && typeof spec.link.local === 'string') r.link = { inst: spec.link.inst, local: spec.link.local }; else bad('entity.invalid', 'link must be {inst, local}', 'link'); }   // prefab instance children point at their root and definition entity
     if (spec.tags !== undefined) { if (!Array.isArray(spec.tags) || spec.tags.length > 16) bad('entity.invalid', 'tags must be a list of up to 16 strings', 'tags'); r.tags = spec.tags.map(s => String(s).slice(0, 24)); }
     return r;
   }
@@ -124,7 +125,7 @@ export class Entities {
   load(list) {
     this.clear(); const probs = [], todo = (list || []).map(r => structuredClone(r)), done = new Set(); let guard = todo.length + 1;
     while (todo.length && guard--) for (let i = 0; i < todo.length;) { const r = todo[i]; if (r.parent && !done.has(r.parent) && todo.some(o => o.id === r.parent)) { i++; continue; } todo.splice(i, 1);
-      try { const spec = { prefab: r.prefab, id: r.id, parent: r.parent, transform: r.transform, parameters: r.parameters, components: r.components, state: r.state, tags: r.tags }; this.create(spec); done.add(r.id); } catch (e) { probs.push({ id: r.id, code: e.code || 'entity.load', msg: e.message }); } }
+      try { const spec = { prefab: r.prefab, id: r.id, parent: r.parent, transform: r.transform, parameters: r.parameters, components: r.components, state: r.state, tags: r.tags, link: r.link }; this.create(spec); done.add(r.id); } catch (e) { probs.push({ id: r.id, code: e.code || 'entity.load', msg: e.message }); } }
     todo.forEach(r => probs.push({ id: r.id, code: 'entity.parent', msg: 'parent missing' })); return probs;
   }
   tick(dt, t) { this.rt.forEach(r => r.tick && r.tick(dt, t)); }
@@ -152,4 +153,12 @@ const assetPrefab = {
     const m = a.meta(id), size = a.size(id);
     void size; return { object: o, colliders: () => { if (r.components.collider && r.components.collider.type === 'none') return []; const b = a.colliderBoxes(id); return b && b.length ? toWorld(o, b) : []; } };
   },
+};
+
+// ---- prefab instances (see prefabdata.js, prefabcmd.js): the root is an empty transform that holds the link to the definition; its children are ordinary records ----
+const groupPrefab = { label: 'Group', category: 'Structure', components: [], validate: () => ({}), build: () => ({ object: new THREE.Group(), colliders: () => [] }) };
+const instancePrefab = {
+  label: 'Prefab instance', category: 'Structure', components: [],
+  validate(p) { const source = String(p && p.source || ''); if (!/^[A-Za-z0-9_.-]{1,48}$/.test(source)) bad('entity.invalid', 'parameters.source must be the ref of a prefab', 'parameters.source'); return { source }; },
+  build: () => ({ object: new THREE.Group(), colliders: () => [] }),
 };

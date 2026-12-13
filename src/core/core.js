@@ -1,3 +1,4 @@
+import { setBoard } from './soma/board.js';
 // SceneDocument + command boundary. EVERY mutation (UI, gamepad, console, agent) goes through exec(), which validates input, applies it
 // within the stated limits, and records ONE reversible history entry. The same exec() is exposed to AI clients through src/studio-api.js
 // (cmd:"core") and the MCP bridge (n0_core). Command list: COMMANDS below, documented in docs/CORE.md.
@@ -26,9 +27,23 @@ const TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'sand', 'rock', 'grass'];
 
 export const LIMITS = { fighters: 8, boulders: 60, palms: 1600, radius: 40, strokeSeconds: 3, worldInstances: 500, worlds: 8, undo: 80 };
 import { rust } from './rustcore.js';
+import { navCommand, NAV_COMMANDS } from './navcmd.js';
+import { resourceCommand, RESOURCE_COMMANDS } from './resourcecmd.js';
+import { prefabCommand, PREFAB_COMMANDS } from './prefabcmd.js';
+import { playCommand, PLAY_COMMANDS } from './playsession.js';
+import { buildingCommand, BUILDING_COMMANDS } from './buildcmd.js';
+import { geoCommand, GEO_COMMANDS } from './geocmd.js';
+import { setProceduralGait, proceduralGait, clipLib } from './character.js';
 import { stream, reseed, snapshot as rngSnapshot } from './rng.js';
 const RND = stream('core/core');
 export const COMMANDS = {
+  'character.clips': '{on?:true|false} → switch every character between the animation clips (default, CC0 Universal Animation Library baked onto the rig) and the old procedural gait; no argument reports which is active.',
+  ...NAV_COMMANDS,
+  ...RESOURCE_COMMANDS,
+  ...PREFAB_COMMANDS,
+  ...PLAY_COMMANDS,
+  ...BUILDING_COMMANDS,
+  ...GEO_COMMANDS,
   undo: '{} → undo the last change.',
   redo: '{} → redo.',
   'scene.new': `{preset:"blank"|"coast"|"city"|"desert"|"highlands", seed?:1..99999} → replace the whole scene. blank = the empty level space: a grid floor, a sky and one sun, nothing else (build a level, then Play). coast = the COAST_001 island.`,
@@ -62,6 +77,9 @@ export const COMMANDS = {
   'weapon.place': '{id, at:[x,y,z]} → place a pickup.weapon for this def (entity.create under the hood).',
   'breakable.hit': 'Play only: {id: entity id of a build.breakable, at?:[x,y,z], dir?:[x,y,z], power?:1..30} shatter it into Voronoi pieces (Rapier debris that sleeps and fades). Stop restores it.',
   'breakable.state': 'Play only: the breakable pieces, whether each is broken, live and sleeping debris.',
+  'soma.skate': 'Blank Play: {enabled:true|false} toggles riding a skateboard.',
+  'soma.state': 'SOMA Play telemetry for all subjects. Subject 0 is the player.',
+  'soma.control': 'SOMA Play action: mode, select, deck, push, fall, brace, profile, intent, rate, step, reset or debug. See docs/SOMA.md.',
   'level.play': 'Start Play: a runtime is built from the placed entities (static pieces, dynamic props, fighters, pickups, cars, the player at spawn.player). Stop restores the editor untouched.',
   'level.stop': 'Stop Play and return to the editor. Runtime state never reaches the saved entities.',
   'level.new': '{} → an empty Blank level (grid floor, sky, nothing else).',
@@ -135,6 +153,10 @@ export const COMMANDS = {
   'mechanics.pin': '{profile:"drive.default", version:number|null} → pin this project to a shared profile version (null unpins). A newer shared version then never changes this project. Undoable.',
   ...DIRECTION_DOC,
   'biome.build': '{biome:"city"|"island"|"desert"|"highlands"|"blank"} → a new, populated world: terrain, sky, scenery, cars, enemies and weapons ready for Play. {size?:3|5 (city blocks per side), seed?:int}: a random seed is chosen unless given and returned; the same seed rebuilds the same world. Saved with the project.',
+  'stream.status': '{} → streaming report: sectors (full, impostor), queue, memory estimate, pools, outrun guard.',
+  'stream.overlay': '{on?:boolean} → show or hide the streaming debug overlay (sector map, pools, memory, queue).',
+  'stream.profile': '{name:"phone"|"laptop"|"desktop"} → streaming radii and per-frame budget for a hardware class (chosen automatically by default).',
+  'stream.testworld': '{eager?:boolean, extent?:256..4096, profile?} → a synthetic 1.5 km streamed city to try and measure streaming; eager builds everything at once (the naive baseline).',
   'biome.reroll': '{} → rebuild the current world with a new random seed (returns it).',
   'spawn.quick': '{what:"brawler"|"heavy"|"dummy"|"coupe"|"compact"|"utility"|"pistol"|"rifle"|"shotgun"|"repeater"|"crate"|"barrel"|"boulder"|"health"|"ammo", dist?} → place it in front of the player; live at once while playing.',
   'sequence.play': '{} → play the Direction sequence in the running world: camera, performers, doors and sound follow the shots, and control returns at direction.end. Needs Play (or First Light).',
@@ -147,6 +169,7 @@ export const COMMANDS = {
   'phone.open': '{app?: messages|map|music|weather|wallet|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only.',
   'phone.close': '{} → put the phone away.',
   'phone.state': '{} → open?, current app, wallet, messages, vehicles owned, odometers, photo count.',
+  'phone.call': '{from} → ring the phone: an incoming call from that contact (banner, ringtone, answer or decline). Play only.',
   'phone.message': '{from, text} → deliver a message to the phone (stored in the game save).',
   'rules.emit': '{event, data?} → publish an event on the bus (like a trigger would) so rules react to it. Play only.',
   'rules.check': '{rules:[...]|string} → check a rule list without running it. Returns the problems in plain words.',
@@ -157,6 +180,9 @@ export const COMMANDS = {
   state: '{} → a summary of the scene (preset, counts, environment, player, imported worlds).',
 };
 
+// history labels are commands ("terrain.stroke raise"); people see what they did ("raise terrain")
+const HIST = [[/^terrain\.stroke (\w+)/, (m) => m[1] + ' terrain'], [/^terrain\.reset/, () => 'terrain reset'], [/^terrain\.erode/, () => 'erosion'], [/^scatter\.add (\w+) x(\d+)/, m => m[2] + ' ' + m[1] + 's added'], [/^scatter\.erase x(\d+)/, m => m[1] + ' scattered items removed'], [/^prop\.drop (\w+)/, m => m[1] + ' dropped'], [/^actor\.spawn (\w+)/, m => m[1] + ' added'], [/^actor\.clear/, () => 'fighters cleared'], [/^spawn\.set/, () => 'spawn point'], [/^world\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.physics (.+)/, m => 'physics on ' + m[1]], [/^entity\.set (.+)/, m => 'edit to ' + m[1]], [/^mechanics\.(set|pin) /, () => 'tuning change'], [/^environment\.set/, () => 'sky and sea']];
+export const niceLabel = l => { l = String(l || ''); for (const [re, f] of HIST) { const m = re.exec(l); if (m) return f(m); } return l.replace(/[._]/g, ' '); };
 export class Core {
   constructor(app) { this.a = app; this.hist = []; this.ptr = 0; this.listeners = new Set(); this.saveT = 0; this.limits = LIMITS; this.muted = false; }
   on(fn) { this.listeners.add(fn); }
@@ -165,8 +191,8 @@ export class Core {
   // merge the last n history entries into one undo step (a room is a floor, four walls and a roof, and undoes as one)
   group(n, label) { if (n < 2 || this.ptr < n) return; const es = this.hist.splice(this.ptr - n, n); this.ptr -= n; this.push({ label, undo: () => es.slice().reverse().forEach(e => e.undo()), redo: () => es.forEach(e => e.redo()) }); }
   canUndo() { return this.ptr > 0; } canRedo() { return this.ptr < this.hist.length; }
-  undo() { if (!this.canUndo()) return { ok: false, msg: 'Nothing to undo' }; const e = this.hist[--this.ptr]; e.undo(); this.emit('Undo ' + e.label); return { ok: true, msg: 'Undid ' + e.label }; }
-  redo() { if (!this.canRedo()) return { ok: false, msg: 'Nothing to redo' }; const e = this.hist[this.ptr++]; e.redo(); this.emit('Redo ' + e.label); return { ok: true, msg: 'Redid ' + e.label }; }
+  undo() { if (!this.canUndo()) return { ok: false, msg: 'Nothing to undo' }; const e = this.hist[--this.ptr]; e.undo(); this.emit('Undo ' + niceLabel(e.label)); return { ok: true, msg: 'Undid: ' + niceLabel(e.label) }; }
+  redo() { if (!this.canRedo()) return { ok: false, msg: 'Nothing to redo' }; const e = this.hist[this.ptr++]; e.redo(); this.emit('Redo ' + niceLabel(e.label)); return { ok: true, msg: 'Redid: ' + niceLabel(e.label) }; }
 
   // called by the live brush: commit a finished stroke as one undo entry
   commitStroke(tool, patch) {
@@ -280,8 +306,19 @@ export class Core {
           const rt = a.lv.rt; if (!rt) return { ok: false, code: 'npc.idle', msg: 'NPCs live in Play. Start Play first (level.play).' };
           if (c.cmd !== 'npc.state') return a.lv.speak(c.cmd === 'npc.greet' ? 'greet' : 'insult');
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? (Array.isArray(s.goal) ? 'patrol' : s.goal.type + ' ' + s.goal.entity) : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
+        case 'prefab.create': case 'prefab.variant': case 'prefab.place': case 'prefab.apply': case 'prefab.revert': case 'prefab.unpack': case 'prefab.list': case 'prefab.inspect': case 'prefab.delete': case 'prefab.export': case 'prefab.import': return prefabCommand(a, this, c);
+        case 'geo.import': case 'geo.reimport': case 'geo.list': case 'geo.inspect': case 'geo.override': case 'geo.build': case 'geo.delete': return geoCommand(a, this, c);
+        case 'building.create': case 'building.furnish': case 'building.inspect': case 'building.list': return buildingCommand(a, this, c);
+        case 'play.status': case 'play.apply': return playCommand(a, this, c);
+        case 'storage.status': case 'storage.prune': case 'resource.list': case 'resource.inspect': case 'resource.rename': case 'resource.move': case 'resource.replace': case 'resource.delete': case 'resource.check': case 'resource.sync': return resourceCommand(a, this, c);
+        case 'nav.build': case 'nav.status': case 'nav.path': case 'nav.debug': case 'nav.link': case 'nav.assign': case 'nav.walkers': case 'nav.pedestrians': return navCommand(a, this, c);
+        case 'character.clips': { if (c.on !== undefined) setProceduralGait(!c.on); return { ok: true, msg: proceduralGait() ? 'Procedural gait' : clipLib() ? 'Animation clips: ' + Object.keys(clipLib().clips).length + ' clips (' + clipLib().source.split(',')[0] + ')' : 'Clips not loaded yet; procedural gait', on: !proceduralGait() && !!clipLib() }; }
         case 'look.set': return a.nightlook.set(c);
         case 'biome.build': return a.biomes.create(String(c.biome || ''), { size: c.size, seed: c.seed });
+        case 'stream.status': return { ok: true, msg: '', ...a.streaming.report() };
+        case 'stream.overlay': { const on = c.on === undefined ? !a.streaming.overlay.on : !!c.on; a.streaming.overlay.show(on); return { ok: true, msg: on ? 'Streaming overlay on' : 'Streaming overlay off', on }; }
+        case 'stream.profile': return a.streaming.setProfile(String(c.name || '')) ? { ok: true, msg: 'Streaming profile ' + c.name } : { ok: false, code: 'stream.profile', msg: 'Use phone, laptop or desktop.' };
+        case 'stream.testworld': return a.streaming.startTestWorld({ eager: !!c.eager, extent: Math.max(256, Math.min(4096, +c.extent || 1536)), profile: c.profile });
         case 'biome.reroll': return a.biomes.reroll();
         case 'spawn.quick': return a.biomes.spawn(String(c.what || ''), c.dist);
         case 'sequence.play': return a.sequence.play();
@@ -293,7 +330,8 @@ export class Core {
         case 'capabilities': return capabilities(a, c.route);
         case 'phone.open': return a.phone.show(c.app);
         case 'phone.close': return a.phone.close();
-        case 'phone.state': { const S = a.save; return { ok: true, open: a.phone.open, app: a.phone.app, wallet: S.get('wallet'), owned: S.get('vehicles.owned'), odometer: S.get('vehicles.odo'), messages: S.get('phone.messages'), photos: S.get('phone.photos') || 0, music: a.phone.music.on ? a.phone.music.name : null }; }
+        case 'phone.state': { const S = a.save; return { ok: true, open: a.phone.open, locked: a.phone.os.locked, battery: Math.round(a.phone.host.battery()), unread: a.phone.store.unread(), photoCount: a.phone.store.photos().length, app: a.phone.app, wallet: S.get('wallet'), owned: S.get('vehicles.owned'), odometer: S.get('vehicles.odo'), messages: S.get('phone.messages'), photos: S.get('phone.photos') || 0, music: a.phone.music.on ? a.phone.music.name : null }; }
+        case 'phone.call': { if (!c.from) return { ok: false, code: 'phone.invalid', msg: 'from is required' }; return a.phone.incoming(String(c.from)) ? { ok: true, msg: 'Ringing' } : { ok: false, code: 'phone.busy', msg: 'A call is already active' }; }
         case 'phone.message': if (!c.from || !c.text) return { ok: false, code: 'phone.invalid', msg: 'from and text are required' }; a.phone.say(String(c.from), String(c.text)); return { ok: true, msg: 'Delivered' };
         case 'race.state': case 'race.start': case 'race.reset': case 'race.respawn': { const w = a.lv && a.lv.rt && a.lv.rt.race; if (!w) return { ok: false, code: 'race.idle', msg: 'Press Play first; races only run in Play.' }; if (c.cmd === 'race.state') return { ok: true, ...w.describe() }; return w[c.cmd.slice(5)](); }
         case 'save.get': return { ok: true, value: c.path ? a.save.get(String(c.path)) : a.save.d };
@@ -353,6 +391,12 @@ export class Core {
         case 'weapon.place': { if (!WDEF.get(String(c.id || ''))) return { ok: false, code: 'weapon.unknown', msg: 'No weapon "' + c.id + '". Run {"cmd":"weapon.list"}.', path: 'id' }; if (!Array.isArray(c.at) || c.at.length !== 3) return { ok: false, code: 'weapon.at', msg: 'at must be [x, y, z]', path: 'at' }; return this.createEntity({ prefab: 'pickup.weapon', position: c.at, parameters: { def: c.id }, tags: ['weapon'] }, 'weapon.place'); }
         case 'breakable.hit': { const b = a.lv.rt && a.lv.rt.brk; if (!b) return { ok: false, msg: 'Start Play first (level.play) with at least one Breakable piece placed.' }; return b.hit(String(c.id || ''), Array.isArray(c.at) && c.at.length === 3 ? c.at.map(Number) : null, Array.isArray(c.dir) && c.dir.length === 3 ? c.dir.map(Number) : null, +c.power || 8); }
         case 'breakable.state': { const b = a.lv.rt && a.lv.rt.brk; if (!b) return { ok: false, msg: 'Start Play first (level.play) with at least one Breakable piece placed.' }; return { ok: true, ...b.state() }; }
+        case 'soma.skate': {
+          if (!a.player?.soma || !a.lv.rt || typeof c.enabled !== 'boolean') return {ok:false,msg:'Use enabled true or false in Blank Play.'};
+          setBoard(a.player,c.enabled); return {ok:true,enabled:c.enabled};
+        }
+        case 'soma.state':
+        case 'soma.control': return a.lv.rt?.soma?.exec(c) ?? { ok:false, msg:'Start Play in SOMA / 03 first.' };
         case 'level.play': a.lv.play(); return { ok: true, msg: 'Playing' };
         case 'level.stop': a.lv.stop(); return { ok: true, msg: 'Stopped' };
         case 'level.new': return this.exec({ cmd: 'scene.new', preset: 'blank' });
@@ -530,7 +574,7 @@ export class Core {
       palms: a.palms.items.map(p => [r(p.x), r(p.z), r(p.s), r(p.yaw)]),
       level: !!a.level, hud: a.hud.gameplay.config, ...(a.worldGen ? { worldGen: a.worldGen } : {}), boulders: a.boulders.items.filter(b => b.kind !== 'model' && !b.fromEntity).map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
       actors: a.combat.enemies().filter(e => !e.fromEntity).map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
-      worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.entities.serialize(), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
+      worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.play && a.play.snap ? structuredClone(a.play.snap.ents) : a.entities.serialize(), ...(a.prefabs && a.prefabs.defs.size ? { prefabs: a.play && a.play.snap ? a.play.snap.prefabs : a.prefabs.toJSON() } : {}), ...(a.geoSets && a.geoSets.sets.size ? { geo: a.geoSets.toJSON() } : {}), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
       economy: a.economy ? a.economy.toJSON() : undefined, city: a.cityPlan ? { seed: a.cityPlan.seed, size: a.cityPlan.n, version: a.cityPlan.version } : undefined,
       ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), ...(DIRECTION.export() ? { direction: DIRECTION.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
   }
@@ -546,6 +590,7 @@ export class Core {
       a.combat.clearEnemies(); (d.actors || []).slice(0, LIMITS.fighters).forEach(([k, x, z, yw]) => { if (['brawler', 'heavy', 'dummy'].includes(k) && Number.isFinite(+x) && Number.isFinite(+z)) a.combat.add(k, +x, +z, +yw || 0); });
       a.lv.end(); a.entities.clear(); a.clearWorlds(); a.setPreset(a.terrain.preset); if (d.level && !a.level) a.enterLevel(); else if (!d.level) a.exitArena();
       for (const w of (d.worlds || []).slice(0, LIMITS.worlds)) { const r = a.readWorld(w.doc); if (r.ok) a.placeWorld(r.doc, w.at, w.name); }
+      a.geoSets && a.geoSets.load(d.geo || []); a.prefabs && a.prefabs.load(d.prefabs || []);   // definitions first: instances are plain records, but Apply and Place need the library
       this.loadProblems = a.entities.load(d.entities || []); if (this.loadProblems.length) a.ui && a.ui.toast(this.loadProblems.length + ' saved object(s) could not be restored: ' + this.loadProblems[0].msg);
       a.spawn = Array.isArray(d.spawn) ? d.spawn.map(Number) : d.player ? [+d.player[0], +d.player[1], +d.player[2]] : a.defaultSpawn();
       if (d.player) { a.player.pos.set(+d.player[0], 0, +d.player[1]); a.player.yaw = +d.player[2]; } else a.player.pos.set(a.spawn[0], 0, a.spawn[1]);

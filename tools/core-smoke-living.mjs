@@ -172,12 +172,12 @@ const st=a.combat.actors.filter(x=>x.social&&x.social.kind==='staff');if(st.leng
 const w=st[0];P.pos.set(w.pos.x,w.pos.y,w.pos.z+1.6);a.phys.teleport(P);P.yaw=Math.PI;step(20);const r=a.lv.speak('greet');if(!r.ok||!r.msg||/Good to see you/.test(r.msg))return 'staff did not answer in their own words: '+JSON.stringify(r);
 const m0=w.pos.clone();step(120);if(Math.hypot(w.pos.x-m0.x,w.pos.z-m0.z)>0.6)return 'staff wandered off their post';return true}`);
 
-t('living: walking on the road kicks up sand and sounds like sand; pavement stays hard','/core.html?start=island',`async()=>{${H}
+t('living: walking on a city road or its pavement sounds hard and kicks up no sand','/core.html?start=island',`async()=>{${H}
 n0.exec({cmd:'biome.build',biome:'city'});n0.exec({cmd:'level.play'});await wait(1500);a.ui.startOpen=false;a.session.modal(false);step(30);
 a.phys.buildHeightfield();step(20);const pl=a.cityPlan,R=pl.roads.find(r=>r.axis==='z'&&r.kind==='street'),sg=R.segs.reduce((b,s)=>s.b-s.a>b.b-b.a?s:b),mid=(sg.a+sg.b)/2;let puffs=0,sounds=[];const dp=a.fx.dustPuff.bind(a.fx),pf=a.fx.play.bind(a.fx);a.fx.dustPuff=(...r)=>{puffs++;return dp(...r)};a.fx.play=(k,...r)=>{sounds.push(k);return pf(k,...r)};
 const walk=(x,z)=>{P.pos.set(x,2,z);a.phys.teleport(P);step(40);sounds=[];puffs=0;for(let k=0;k<6;k++)P.footstep(k%2?1:-1,5.5)};   // the character's animation calls footstep() on every foot plant; that call is the unit under test
 walk(R.pos,mid);const road={puffs,sand:sounds.filter(k=>k==='stepSand').length,hard:sounds.filter(k=>k==='stepHard').length};
-if(!(road.puffs>0&&road.sand>0&&road.hard===0))return 'road: '+JSON.stringify(road);
+if(!(road.puffs===0&&road.sand===0&&road.hard>0))return 'asphalt should be hard, no sand: '+JSON.stringify(road);   // sand on asphalt contradicted the surface system (hard ground stays hard)
 walk(R.pos+R.hw+1.6,mid);const side={hard:sounds.filter(k=>k==='stepHard').length,sand:sounds.filter(k=>k==='stepSand').length};if(!(side.hard>0&&side.sand===0))return 'pavement should stay hard: '+JSON.stringify(side);return true}`);
 
 t('living: full screen play hides the editor, Esc pauses with a free cursor and a clickable map, Q opens the weapon wheel','/core.html?start=island',`async()=>{${H}

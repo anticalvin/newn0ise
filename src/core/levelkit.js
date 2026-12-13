@@ -56,6 +56,7 @@ export const LEVEL_ITEMS = [
   ['pickup.weapon', 'Weapon', 'Pickups', { def: 'repeater' }], ['pickup.pistol', 'Pistol', 'Pickups', {}], ['pickup.rifle', 'Rifle', 'Pickups', {}], ['pickup.shotgun', 'Shotgun', 'Pickups', {}], ['pickup.weapon', 'Magnum', 'Pickups', { def: 'revolver' }], ['pickup.weapon', 'SMG', 'Pickups', { def: 'smg' }], ['pickup.health', 'Health', 'Pickups', {}], ['pickup.ammo', 'Ammo', 'Pickups', {}],
   ['actor.brawler', 'Brawler', 'Characters', {}], ['actor.heavy', 'Heavy', 'Characters', {}], ['actor.dummy', 'Training dummy', 'Characters', {}],
   ...HOME_ITEMS, ...RACE_ITEMS, ...NEON_ITEMS, ['interact.door', 'Door', 'Interactive', {}], ['interact.chair', 'Chair', 'Interactive', {}], ['interact.drink', 'Drink', 'Interactive', {}], ['interact.parcel', 'Parcel', 'Interactive', {}],
+  ['nav.link', 'Navigation link', 'Navigation', { delta: [0, 0, 3], kind: 'jump' }],
   ['spawn.player', 'Player start', 'Gameplay', {}], ['logic.zone', 'Trigger zone', 'Gameplay', {}], ['logic.mission', 'Mission', 'Gameplay', {}], ['vehicle.car', 'Car', 'Gameplay', { color: '#c0392b' }], ['light.point', 'Point light', 'Gameplay', { color: '#ffd9a0', intensity: 24 }],
 ];
 export const kindOf = id => id.split('.')[1];
@@ -65,7 +66,8 @@ export const isDynamicPrefab = id => id.startsWith('prop.') || id.startsWith('ac
 const PAL = { brawler: { jacket: 0x8a3b32, pants: 0x1c1e22, skin: 0xb5805f, hair: 0x1a120d }, heavy: { jacket: 0x2d3b4a, pants: 0x14161a, skin: 0x7c5440, hair: 0x0c0a09 }, dummy: { jacket: 0xcaa86a, pants: 0xcaa86a, skin: 0xcaa86a, hair: 0xb89556 } };
 export function gunMesh(kind) {
   // Horde's own procedural guns, scaled up to read as a pickup; the barrel points along -Z and the group spins
-  const m = buildGun(kind === 'repeater' ? 'rifle' : kind), g = new THREE.Group(); m.group.scale.setScalar(kind === 'pistol' || kind === 'revolver' ? 2.4 : 1.5); g.add(m.group); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+  let m; try { m = buildGun(kind); } catch (e) { m = { group: new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.4), new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.5, metalness: 0.4 })) }; }   // a custom weapon with no model of its own gets a plain block
+  const g = new THREE.Group(); m.group.scale.setScalar(kind === 'pistol' || kind === 'revolver' ? 2.4 : 1.5); g.add(m.group); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
 }
 
 const hexOk = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
@@ -135,6 +137,8 @@ export function registerLevelKit(E, { vec3, bad }) {
   for (const k of ['pistol', 'rifle', 'shotgun', 'health', 'ammo']) simple('pickup.' + k, () => pickupVisual(k), { label: k[0].toUpperCase() + k.slice(1), category: 'Pickups', components: GUNS[k] ? ['model', 'pickup', 'weapon'] : ['model', 'pickup'] });
   simple('pickup.weapon', r => pickupVisual(r.parameters.def), { label: 'Weapon', category: 'Pickups', components: ['model', 'pickup', 'weapon'], schema: [field('def', 'string', { default: 'repeater', label: 'Weapon id' })] });
   for (const k of ['brawler', 'heavy', 'dummy']) simple('actor.' + k, (r, c) => actorVisual(k, c.app.shared), { label: k[0].toUpperCase() + k.slice(1), category: 'Characters', components: ['model', 'character', 'health', 'ai'], schema: [field('assetId', 'string', { default: '', label: 'Character model (imported id, shown in Play)' })] });
+  simple('nav.link', r => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xff7ad9, transparent: true, opacity: 0.8 }), d = r.parameters.delta || [0, 0, 3]; const a = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.04, 6, 24).rotateX(Math.PI / 2), m), b = a.clone(); a.position.y = 0.05; b.position.set(d[0], d[1] + 0.05, d[2]); const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.05, 0), new THREE.Vector3(d[0], d[1] + 0.05, d[2])]), new THREE.LineBasicMaterial({ color: 0xff7ad9 })); g.add(a, b, ln); return g; },
+    { label: 'Navigation link', category: 'Navigation', components: ['navlink'], schema: [field('delta', 'vec3', { min: -12, max: 12, default: [0, 0, 3], label: 'To (offset)' }), field('kind', 'enum', { options: ['jump', 'climb', 'drop'], default: 'jump', label: 'Kind' }), field('bidirectional', 'bool', { default: true, label: 'Both ways' })] });
   simple('spawn.player', () => { const m = new THREE.MeshBasicMaterial({ color: 0x7fe0c8, transparent: true, opacity: 0.55 }), g = new THREE.Group(), c = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.7, 20, 1, true), m), a = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 4).rotateX(Math.PI / 2), m); c.position.y = 0.85; a.position.set(0, 0.2, 0.9); g.add(c, a); return g; }, { label: 'Player start', category: 'Gameplay', components: ['spawner'] });
   simple('vehicle.car', (r, c) => { const m = carMesh(r.parameters.color, r.parameters.model); m.position.y = 0.8; return m; }, { label: 'Car', category: 'Gameplay', components: ['model', 'vehicle', 'rigidbody'],
     schema: [field('color', 'color', { default: '#c0392b', label: 'Colour' }), field('model', 'enum', { default: 'coupe', options: ['coupe', 'compact', 'utility'], label: 'Model' })],

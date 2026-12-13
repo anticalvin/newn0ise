@@ -36,7 +36,7 @@ export class Input {
       if (play && !app.geo.active && app.mode === 'explore' && app.lv && (k === 'g' || k === 'v')) { const r = app.lv.speak(k === 'g' ? 'greet' : 'insult'); if (!r.ok && r.code === 'npc.none') app.ui.toast(r.msg); return; }
       if (k === 'm' && !app.geo.active && app.fx) { app.fx.sound = !app.fx.sound; app.ui.toast(app.fx.sound ? 'Sound on' : 'Sound off'); return; }
       if (k === ' ') { e.preventDefault(); this.jumpEdge = true; this.edge.jump = true; this.jumpHeld = true; }
-      else if (k === 'e') app.toggleMode();
+      else if (k === 'e' && !app.lv.rt?.soma) app.toggleMode();
       else if (k === 'b') app.boulderAtCursor();
       else if (k === 'g' && app.mode === 'explore') { app.drop(); }
       else if (k === 't') { const I = app.lv && app.lv.rt && app.lv.rt.interact; if (I && app.mode === 'explore') { const r = I.useMove(app.player); if (r && r.msg && !r.ok) app.ui.toast(r.msg); } }
@@ -57,7 +57,7 @@ export class Input {
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     // right-drag is the camera: no browser menu (Save image...) anywhere over the game, whichever overlay is on top, except in text fields and links
     window.addEventListener('contextmenu', e => { const t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable],a')) return; e.preventDefault(); }, true);
-    canvas.addEventListener('wheel', e => { if (app.engine?.capturing()) return; e.preventDefault(); if (app.grab && app.grab.held) app.grab.adjust(e.deltaY); else { const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1) * (e.ctrlKey ? 0.009 : 0.0011); app.zoom(Math.exp(clampZ(dy)), this.cursorNdc(new app.ndcClass())); } }, { passive: false });
+    canvas.addEventListener('wheel', e => { if (app.engine?.capturing() || (app.gamemode && app.gamemode.wheelOn)) return; e.preventDefault(); if (app.grab && app.grab.held) app.grab.adjust(e.deltaY); else { const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1) * (e.ctrlKey ? 0.009 : 0.0011); app.zoom(Math.exp(clampZ(dy)), this.cursorNdc(new app.ndcClass())); } }, { passive: false });
     // Mouse buttons are chorded: while one is held the browser sends NO pointerdown/pointerup for the others, only pointermove with a new `buttons` mask.
     // So armed third person reads aim (right) and fire (left) from the mask on every pointer event, which keeps hold-aim + click-fire repeatable.
     this.mouseMask = 0;
@@ -73,13 +73,13 @@ export class Input {
     const releaseAll = () => { this.mouseMask = 0; if (app.aimv && app.aimv.aimHeld) app.aimv.press(false); if (app.guns) app.guns.firing = false; };
     addEventListener('blur', releaseAll); document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas) releaseAll(); });
     canvas.addEventListener('pointerdown', e => {
-      if (app.engine?.capturing()) return;
+      if (app.engine?.capturing() || (app.gamemode && app.gamemode.wheelOn)) return;   // the weapon wheel owns the pointer while it is open
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ } this.pad.active = false;
       app.fx && app.fx.unlock(); this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, type: e.pointerType, shift: e.shiftKey, t: 0, moved: 0 });
       this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.in = true; this.decide(e); this.syncMouse(e);
     });
     canvas.addEventListener('pointermove', e => {
-      if (app.engine?.capturing()) return;
+      if (app.engine?.capturing() || (app.gamemode && app.gamemode.wheelOn)) return;
       this.syncMouse(e);
       if (app.aimv && app.aimv.steer(e)) return;   // armed third person with the mouse captured: the mouse turns the view, there is no cursor
       this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.in = true; if (app.editor) app.editor.hover(e);
@@ -100,7 +100,7 @@ export class Input {
     // so a per-pointer state machine loses the shot and then leaves Aim stuck on. The bitmask is truth: every pointer or mouse event re-reads it, so aim-hold plus fire
     // work together, repeatedly, and a missed release heals on the next event (or on blur).
     this.mb = { l: false, r: false };
-    const armedTp = () => app.mode === 'explore' && app.guns && app.guns.cur && app.player && app.player.alive && !app.driving && !app.geo.active && !(app.shooter && app.shooter.active) && app.aimv && app.aimv.owner();
+    const armedTp = () => !(app.gamemode && app.gamemode.wheelOn) && app.mode === 'explore' && app.guns && app.guns.cur && app.player && app.player.alive && !app.driving && !app.geo.active && !(app.shooter && app.shooter.active) && app.aimv && app.aimv.owner();
     const syncMouse = e => {
       if (e.pointerType && e.pointerType !== 'mouse') return;
       const on = armedTp(), cv = app.renderer && app.renderer.domElement, here = !!cv && (e.target === cv || document.pointerLockElement === cv);
@@ -135,7 +135,7 @@ export class Input {
     else if (a.tool === 'look') p.mode = 'orbit';
     else { p.mode = 'brush'; this.startBrush(false); }
   }
-  cursorNdc(out) { if (this.app.aimv && this.app.aimv.centered()) return out.set(0, 0); if (this.app.padMode && !this.pointers.size) return out.set(0, -0.05); return this.ptr.in ? out.set(this.ptr.x / innerWidth * 2 - 1, -(this.ptr.y / innerHeight) * 2 + 1) : out.set(0, -0.05); }
+  cursorNdc(out) { if (this.app.aimv && this.app.aimv.centered()) return this.app.aimv.centerNdc(out); if (this.app.padMode && !this.pointers.size) return out.set(0, -0.05); return this.ptr.in ? out.set(this.ptr.x / innerWidth * 2 - 1, -(this.ptr.y / innerHeight) * 2 + 1) : out.set(0, -0.05); }
   take(k) { const v = this.edge[k]; this.edge[k] = false; return v; }
   clearEdges() { for (const k in this.edge) this.edge[k] = false; }
   startBrush(inv) { this.brushDown = true; this.invert = inv; this.app.brushStart(); }

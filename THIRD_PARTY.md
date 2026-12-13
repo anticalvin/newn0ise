@@ -22,6 +22,9 @@ Nothing here is vendored except the Lab code editor, which is bundled into `asse
 | BiRefNet-lite (`onnx-community/BiRefNet_lite-ONNX`) | Optional, needs WebGPU with enough storage buffers | MIT | `de15b22b…e3ac1` | 115 MB fp16 |
 | Depth Anything V2 Small (`onnx-community/depth-anything-v2-small`) | AI depth, runs automatically after the cut-out, result cached per photo in IndexedDB | Apache-2.0 | `4472b736…ca1b` (code loads `main`) | ~25 MB |
 
+## The n0ise desktop (`desktop.html`)
+Adds no third-party code, fonts, images or downloads. The window look is ported from the Rotten Orchard demo supplied by the project owner; icons and wallpapers are original SVG drawn in `src/desktop/icons.js`; sound is synthesised with Web Audio. Every app it hosts is a first-party page, and those pages keep the entries above.
+
 ## Deliberately not used
 - RMBG-1.4 / RMBG-2.0: non-commercial licence.
 - @imgly/background-removal: AGPL.
@@ -56,6 +59,7 @@ Model files are fetched once, kept with the Cache API (`n0ise-models-v1`) with v
 | Rapier (`@dimforge/rapier3d-compat`) | 0.14.0 (jsDelivr, pinned) | Apache-2.0 | Rigid-body physics in `src/sim.js`, loaded at runtime when Play is first pressed |
 | `@modelcontextprotocol/sdk`, `ws`, `zod` | 1.12.1, 8.18.2, 3.25.30 | MIT | `tools/mcp` bridge only; not shipped to the browser |
 | Kenney Starter Kits (FPS, City Builder, 3D Platformer): `assets/core/kenney/*.glb`, `*.ogg` | repo `main`, checked 2026-11-27 | MIT, (c) Kenney; copy at `assets/core/kenney/LICENSE.md` (from `KenneyNL/Starter-Kit-FPS`; the other two repos carry the same text) | Core weapons: first-person viewmodel (`src/core/weapons.js`) and the third-person hand prop (`src/core/guns.js`), plus levels and sounds. Stylised low-poly, redistribution permitted with the licence notice. |
+| Weapon models `assets/core/weapons/*.glb` (pistol, revolver, SMG, rifle, repeater, shotgun, machete) | downloaded 2026-12-11 | CC0 1.0 (Quaternius; Pichuliru for the machete) | Core first-person and third-person weapons. Per-file sources in `docs/CORE_THIRD_PARTY.md`. |
 | `assets/models/human.glb` | n/a | **Not stated. Supplied by the project owner; confirm the licence before launch.** | The "Human" object in the World tab |
 | Poly Haven textures, HDRIs and models (`api.polyhaven.com`, `dl.polyhaven.org`) | n/a, fetched on demand, nothing bundled | CC0 1.0 | Material tab in 3D: photographed PBR texture sets and environment lighting; Build tab: furniture and props (`src/phmodels.js`); the home-page room (`src/room/world.js`) lazily fetches a few CC0 props (boombox, plant, bin, basket, clock, radio, pillows, spray cans, stool); authors are shown in the panel |
 | Poly Haven HDRI `studio_small_09` (1k .hdr, by Sergej Majboroda) via `api.polyhaven.com` | n/a, fetched on demand by the Character editor's Cinematic quality tier only, never bundled; offline it falls back to the built-in room environment | CC0 1.0 | Image-based lighting for the portrait rig (`src/figure.js`). Skin pore detail, eye textures and the subsurface approximation are generated in code (`src/portrait.js`), no scan data or third-party textures. |
@@ -92,6 +96,7 @@ Checked 2026-11-28 against each package's own LICENSE and package.json.
 - three 0.187.0, MIT, https://github.com/mrdoob/three.js : renderer, addons (GLTFLoader, TransformControls, post passes). Bundled into `assets/core.js`.
 - @dimforge/rapier3d-compat 0.14.0, Apache-2.0, https://github.com/dimforge/rapier.js : physics; wasm embedded in the package, bundled into `assets/core.js`. (0.21.0 exists; kept at 0.14.0 so physics behaviour is unchanged. Upgrading is a separate, tested step.)
 - fflate 0.8.2, MIT, https://github.com/101arrowz/fflate : `.n0project` zip import and export. Checked 2026-11-28.
+- recast-navigation 0.44.0 (`@recast-navigation/core`, `generators`, `wasm`), MIT, https://github.com/isaac-mason/recast-navigation-js : navigation mesh, path queries and crowd steering (Recast and Detour by Mikko Mononen compiled to wasm; the upstream C++ is zlib licensed). Wasm inlined and bundled to `assets/nav.js`, loaded lazily on the first `nav.*` command (about 767 KB, 233 KB gzip, not part of the core bundle). Licence copied to `licenses/recast-navigation/LICENSE`. Checked 2026-12-12; published 2026-10-30.
 
 `studio-app/vendor/three.mjs` is rebuilt from the pinned three.js 0.187.0 (MIT, licence copied beside it) by `node tools/build-studio-three.mjs`: only the pieces Studio's Spatial renderer needs, tree-shaken.
 
@@ -111,3 +116,34 @@ No new dependency. Hero characters reuse the MakeHuman CC0 assets already in the
 
 ## Rust engine (engine/, built to assets/engine/*.wasm by tools/engine/build.mjs)
 Direct crates, all pinned exactly in `engine/Cargo.toml` and locked in `engine/Cargo.lock` (79 packages in the wasm build, all MIT and/or Apache-2.0 or Zlib); licence texts for the direct crates are copied to `engine/licenses/`. Each has one job: **glam** 0.29.2 (vectors, matrices, quaternions for the scene store), **bytemuck** 1.21.0 (safe slice-to-byte casts for GPU uploads), **serde** 1.0.217 and **serde_json** 1.0.138 (scene serialization and GPU capability reports), **wasm-bindgen** 0.2.130 and **wasm-bindgen-futures** 0.4.80 (JS/WASM interop; the CLI is pinned to the same version), **wgpu** 24.0.5 (WebGPU: device, compute pipelines; WGSL is passed to the browser, no shader translator is linked into the wasm), **web-sys** 0.3.107 (canvas handle for the WebGPU surface; already a dependency of wgpu), **pollster** 0.4.0 (dev only: blocks on wgpu futures in native tests). Not used yet: Rapier in Rust (Rapier 0.14.0 for JS stays the physics engine) and Rayon (threads need cross-origin isolation, which GitHub Pages cannot send).
+
+## Table Mountain hike (Core open world, Cape Town)
+| Item | Source | Licence | Use |
+|---|---|---|---|
+| Platteklip Gorge route: 334 vertices, 2054 m, OSM ways 23750040, 221908338, 479583040, 221908339 | OpenStreetMap, © OpenStreetMap contributors, https://www.openstreetmap.org/copyright | ODbL 1.0 | `data/world/za/capetown/summit.json`, decoded from the SUMMIT field-lab preview by `tools/world/summit_import.mjs`. Derived database: keep the attribution when you share it. |
+| Elevation under the mountain | AWS Terrain Tiles / Terrarium (SRTM about 30 m, resampled to 10.4 m in the Cape Town tiles); attribution https://github.com/tilezen/joerd/blob/master/docs/attribution.md | public and open sources, see the link | Real heights. Rock relief, sandstone terraces, plants, rocks, tread and steps are synthesised on top (`mountainDetail` in `terrain.js`); see `docs/SUMMIT.md`. |
+| Cableway stations, summit point, photo spots, scrambles, wildlife | designed for this game | MIT with the repository | Placed by hand against the DEM. Positions are approximate and labelled inferred, not surveyed. |
+
+## Core city: CC0 PBR textures (assets/core/tex/*.webp)
+Downloaded from ambientCG (https://ambientcg.com, all assets CC0 1.0) on 2026-12-10 at 1K JPG, then reduced offline with ImageMagick/cwebp to ONE packed RGB webp per set: R = albedo luminance (normalised to a mean of 0.8, so each material's own base colour still tints it), G = roughness, B = displacement (used as a height field for the normal perturbation in the shader). Total 640 KB. The packed files are derived data, not the originals; the originals were not kept in the repo.
+| file | source asset | author / licence |
+| --- | --- | --- |
+| `asphalt.webp` (1024x1024) | Asphalt031 https://ambientcg.com/a/Asphalt031 | ambientCG, CC0 1.0 |
+| `concrete.webp` (1024x512) | Concrete034 https://ambientcg.com/a/Concrete034 | ambientCG, CC0 1.0 |
+| `brick.webp` (1024x512) | Bricks105 https://ambientcg.com/a/Bricks105 | ambientCG, CC0 1.0 |
+| `plaster.webp` (1024x512) | PaintedPlaster017 https://ambientcg.com/a/PaintedPlaster017 | ambientCG, CC0 1.0 |
+Looked at and rejected: PavingStones070 and PavingStones131 (moss in the joints, which would put green on pavement), RoofingTiles014A (flat, no usable relief at city distances).
+
+## Core city: CC0 street props (assets/core/props/*.glb)
+Poly Haven models (https://polyhaven.com, all assets CC0 1.0), downloaded as 1K glTF on 2026-12-10, decimated to a few thousand triangles in Blender 4.2 (Decimate collapse), textures resized to 512 px, exported as plain GLB with JPEG textures (no extensions, no Draco). Total about 1.2 MB. If they fail to load the city draws its box props instead.
+| file | Poly Haven asset | author | triangles (source -> shipped) |
+| --- | --- | --- | --- |
+| `painted_wooden_bench.glb` | Painted Wooden Bench | Kirill Sannikov | 630 -> 630 |
+| `metal_trash_can.glb` | Metal Trash Can | GurJas Studios | 13 960 -> 2 494 |
+| `fire_hydrant.glb` | Fire Hydrant | Gonçalo Felício | 86 316 -> 2 488 |
+| `sofa.glb` (Sofa 02) | https://polyhaven.com/a/sofa_02 | Kirill Sannikov | 2 728 as shipped |
+| `chair.glb` (Painted Wooden Chair 01) | https://polyhaven.com/a/painted_wooden_chair_01 | Kuutti Siitonen | 724 as shipped |
+| `table.glb` (Painted Wooden Table) | https://polyhaven.com/a/painted_wooden_table | Kirill Sannikov | 600 as shipped |
+Also conditioned but not shipped (not wired in): street_lamp_02 (Josh Dean), painted_wooden_nightstand and painted_wooden_cabinet (Kirill Sannikov), potted_plant_04 and planter_box_01 (James Ray Cock; the planter reads as an empty crate, so it was dropped).
+The three interior pieces replace the box sofa, wooden chairs and uncloth tables inside generated enterable buildings; their collision stays the old box shapes. Poly Haven has no vehicle models, and its trees are 1.7 to 17 million triangles each (decimating them destroys the foliage), so no vehicle or tree model is shipped.
+- Quaternius Universal Animation Library (standard, free), CC0 1.0, https://quaternius.itch.io/universal-animation-library, taken from https://github.com/J-Ponzo/gltf-universal-animation-library at commit e24c23c (CC0): 27 humanoid clips (idle, walk, jog, sprint, crouch, jump, swim and others) baked offline by `tools/clips/bake-ual.mjs` into `assets/core/clips/ual.json` (Euler tracks for n0ise Core's own 16-bone rig, root motion removed). Licence copy in `licenses/quaternius-ual/LICENSE`. The source gltf is not bundled.

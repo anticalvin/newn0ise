@@ -101,12 +101,26 @@ export class FX {
       case 'heavy': N(0.22, 1000, 140, 0.6, 0.75); T('sine', 95, 28, 0.38, 0.95); T('sawtooth', 60, 30, 0.2, 0.25); N(0.3, 300, 80, 0.4, 0.4, { type: 'lowpass' }); break;
       case 'block': T('square', 700, 420, 0.06, 0.14); N(0.06, 3400, 1600, 2.2, 0.32); T('sine', 220, 120, 0.1, 0.3); break;
       case 'parry': T('triangle', 1500, 2000, 0.2, 0.26); T('sine', 2200, 2600, 0.3, 0.14); N(0.08, 5000, 3000, 3, 0.2); T('sine', 3300, 3300, 0.4, 0.06, { delay: 0.03 }); break;
+      case 'melee': N(0.2, 500, 2600, 1.0, 0.3, { atk: 0.05, pow: 1.3 }); N(0.05, 3200, 1800, 2.4, 0.2, { delay: 0.1 }); T('sine', 150, 60, 0.12, 0.26, { delay: 0.11 }); break;
       case 'whoosh': N(0.2, 300, 1800, 1.0, 0.18, { atk: 0.05, pow: 1.4 }); break;
       case 'shot': case 'pistol': N(0.1, 3200, 400, 0.6, 0.8); T('sine', 190, 48, 0.16, 0.85); N(0.5, 900, 120, 0.4, 0.28, { type: 'lowpass', pow: 3, delay: 0.015 }); break;
       case 'rifle': N(0.09, 3600, 500, 0.6, 0.85); T('sine', 160, 42, 0.14, 0.8); T('sawtooth', 240, 70, 0.07, 0.2); N(0.55, 1100, 140, 0.4, 0.3, { type: 'lowpass', pow: 3, delay: 0.012 }); break;
       case 'shotgun': N(0.16, 2400, 250, 0.5, 1.0); T('sine', 120, 30, 0.28, 1.0); T('sawtooth', 90, 35, 0.15, 0.35); N(0.8, 700, 90, 0.35, 0.45, { type: 'lowpass', pow: 2.6, delay: 0.02 }); break;
       case 'empty': T('square', 1100, 800, 0.025, 0.12); break;
       case 'reload': T('square', 800, 500, 0.03, 0.12); N(0.04, 4000, 2000, 3, 0.2); T('square', 520, 380, 0.04, 0.12, { delay: 0.14 }); N(0.05, 2500, 1200, 3, 0.2, { delay: 0.14 }); T('square', 1000, 700, 0.03, 0.16, { delay: 0.28 }); break;
+      // weapon handling: heavy, dry, mechanical (no samples): release catch, magazine out/in, palm slap, bolt rack, pump, shell, draw
+      case 'magout': T('square', 420, 300, 0.03, 0.16); N(0.05, 2600, 900, 2.5, 0.28); N(0.09, 700, 200, 0.7, 0.3, { delay: 0.05, type: 'lowpass' }); T('sine', 120, 60, 0.08, 0.22, { delay: 0.06 }); break;
+      case 'grab': N(0.06, 1200, 500, 0.8, 0.16, { type: 'lowpass' }); T('sine', 180, 120, 0.05, 0.1); break;
+      case 'magin': N(0.04, 3000, 1500, 2.5, 0.3); T('square', 330, 240, 0.03, 0.2); N(0.1, 500, 160, 0.6, 0.45, { delay: 0.04, type: 'lowpass' }); T('sine', 100, 52, 0.12, 0.4, { delay: 0.04 }); break;
+      case 'slap': N(0.06, 900, 300, 0.7, 0.35, { type: 'lowpass' }); T('sine', 140, 70, 0.07, 0.25); break;
+      case 'rack': N(0.05, 3400, 1800, 2.6, 0.32); T('sawtooth', 300, 200, 0.06, 0.12); N(0.04, 2800, 1400, 2.8, 0.34, { delay: 0.1 }); T('square', 520, 340, 0.04, 0.22, { delay: 0.1 }); N(0.09, 600, 180, 0.6, 0.4, { delay: 0.11, type: 'lowpass' }); break;
+      case 'pump': N(0.07, 2200, 900, 1.6, 0.3); T('sawtooth', 220, 150, 0.08, 0.14); N(0.06, 2600, 1100, 2.4, 0.36, { delay: 0.13 }); T('square', 380, 260, 0.05, 0.22, { delay: 0.13 }); N(0.1, 500, 140, 0.6, 0.4, { delay: 0.14, type: 'lowpass' }); break;
+      case 'shell': T('triangle', 1700, 1250, 0.035, 0.12); N(0.03, 4200, 2400, 3, 0.2); T('sine', 140, 90, 0.05, 0.16, { delay: 0.02 }); break;
+      case 'cylopen': N(0.05, 3000, 1400, 2.6, 0.3); T('square', 600, 400, 0.04, 0.16); N(0.08, 800, 250, 0.7, 0.26, { delay: 0.05, type: 'lowpass' }); break;
+      case 'cylclose': N(0.05, 3600, 1800, 2.8, 0.34); T('square', 420, 300, 0.04, 0.22); N(0.1, 600, 160, 0.6, 0.42, { delay: 0.03, type: 'lowpass' }); T('sine', 110, 55, 0.1, 0.32, { delay: 0.03 }); break;
+      case 'eject': for (let i = 0; i < 4; i++) T('triangle', 1900 - i * 120, 1500 - i * 100, 0.04, 0.09, { delay: 0.06 + i * 0.07 + (i % 2) * 0.02 }); N(0.05, 1500, 600, 1.4, 0.14); break;
+      case 'draw': N(0.14, 500, 1500, 1, 0.14, { atk: 0.05, pow: 1.4 }); T('square', 300, 220, 0.03, 0.12, { delay: 0.12 }); N(0.06, 2200, 900, 2, 0.22, { delay: 0.12 }); break;
+      case 'holster': N(0.12, 1500, 500, 1, 0.12, { atk: 0.04, pow: 1.4 }); N(0.05, 900, 300, 0.8, 0.22, { delay: 0.1, type: 'lowpass' }); break;
       case 'click': T('square', 950, 720, 0.03, 0.12); break;
       case 'pickup': T('triangle', 520, 900, 0.12, 0.22); T('sine', 900, 1350, 0.18, 0.14); T('sine', 1350, 1800, 0.22, 0.08, { delay: 0.07 }); break;
       case 'thud': T('sine', 84, 32, 0.22, 0.6); N(0.12, 520, 150, 0.6, 0.35); break;
@@ -123,15 +137,17 @@ export class FX {
       case 'grab': T('triangle', 300, 520, 0.08, 0.1); break;
       case 'ko': T('sine', 140, 26, 0.7, 0.85); N(0.5, 800, 90, 0.6, 0.55); T('sawtooth', 90, 30, 0.4, 0.2); break;
       case 'horn': T('square', 330, 330, 0.35, 0.15); T('square', 415, 415, 0.35, 0.12); break;
+      case 'glass': N(0.22, 6500, 2200, 0.8, 0.7, { atk: 0.001 }); N(0.5, 4200, 1500, 1.6, 0.35, { pow: 1.8, delay: 0.02 }); T('sine', 3100, 2800, 0.25, 0.1); T('sine', 4700, 4300, 0.3, 0.07, { delay: 0.03 }); break;
+      case 'glass2': for (let i = 0; i < 5; i++) T('triangle', 2400 + i * 610, 2200 + i * 560, 0.09, 0.12, { delay: 0.05 + i * 0.045 + (i % 2) * 0.02 }); N(0.08, 7000, 3500, 2, 0.12, { delay: 0.12 }); break;
       case 'crash': N(0.35, 1800, 200, 0.5, 0.8); T('sine', 90, 30, 0.4, 0.8); N(0.2, 5000, 2000, 2, 0.2); break;
     }
   }
   // looping engine for the car: rpm 0..1; call every frame while driving, engine(false) to stop
-  engine(on, rpm = 0, load = 0) {
+  engine(on, rpm = 0, load = 0, pitch = 1) {
     const c = this.audio; if (!c || !this.sound) on = false;
     if (!on) { if (this.eng) { const t = c.currentTime; this.eng.g.gain.setTargetAtTime(0, t, 0.08); const e = this.eng; this.eng = null; setTimeout(() => { try { e.o1.stop(); e.o2.stop(); } catch (er) { /* done */ } }, 400); } return; }
     if (c.state !== 'running') return;
     if (!this.eng) { const g = c.createGain(), f = c.createBiquadFilter(), o1 = c.createOscillator(), o2 = c.createOscillator(); f.type = 'lowpass'; o1.type = 'sawtooth'; o2.type = 'square'; g.gain.value = 0; o1.connect(f); o2.connect(f); f.connect(g); g.connect(this.out); o1.start(); o2.start(); this.eng = { g, f, o1, o2 }; }
-    const e = this.eng, t = c.currentTime, fr = 38 + rpm * 90; e.o1.frequency.setTargetAtTime(fr, t, 0.05); e.o2.frequency.setTargetAtTime(fr * 0.5, t, 0.05); e.f.frequency.setTargetAtTime(240 + rpm * 700 + load * 500, t, 0.05); e.g.gain.setTargetAtTime(0.06 + rpm * 0.07 + load * 0.04, t, 0.06);
+    const e = this.eng, t = c.currentTime, fr = (38 + rpm * 90) * pitch; e.o1.frequency.setTargetAtTime(fr, t, 0.05); e.o2.frequency.setTargetAtTime(fr * 0.5, t, 0.05); e.f.frequency.setTargetAtTime(240 + rpm * 700 + load * 500, t, 0.05); e.g.gain.setTargetAtTime(0.06 + rpm * 0.07 + load * 0.04, t, 0.06);
   }
 }

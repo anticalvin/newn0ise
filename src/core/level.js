@@ -1,4 +1,8 @@
+import { setBoard } from './soma/board.js';
+import { Response } from './soma/response.js';
+import { ProvingGround } from './soma/ground.js';
 import { MovingPlatform } from './platform.js';
+import { skipSubtree } from './subtreeskip.js';
 import { Civilian, styleCivilian } from './citylife.js';
 // Level creator runtime for Core: the empty "Blank" arena, the Play runtime that turns entity records into live physics, fighters, pickups and cars (and takes
 // it all away again on Stop, leaving the records untouched), and .n0level.json import/export. Entities stay the single source of truth.
@@ -43,11 +47,13 @@ export class Runtime {
       if (r.prefab.startsWith('prop.')) { o.visible = false; this.hidden.push(o); const rad = k === 'boulder' ? +r.parameters.r || 1.1 : k === 'crate' ? 0.5 : 0.45, b = app.boulders.add(x, y + rad * (k === 'boulder' ? 1 : 1.05) + 0.02, z, rad, undefined, k);
         const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r.transform.rotation[0], yaw, r.transform.rotation[2], 'YXZ')); if (b.body) b.body.setRotation(q, true); b.cq.copy(q); b.pq.copy(q); b.q.copy(q); b.fromEntity = r.id; const prt = E.rt.get(r.id); if (prt) { prt.liveObject = b.mesh; prt.liveBody = b; } this.props.push(b); }   // the interaction runtime moves the live body, not the hidden authored object
       else if (r.prefab.startsWith('actor.')) { o.visible = false; this.hidden.push(o); const e = app.combat.add(k, x, z, yaw, { y }); e.pos.y = y; e.prev.copy(e.pos); app.phys.teleport(e); e.fromEntity = r.id; this.actors.push(e); if (r.parameters.assetId && app.assets.has(r.parameters.assetId)) app.models.applyToActor(e, r.parameters.assetId).catch(err => console.warn('character model', err.message)); }
-      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id, canSleep: true, detailDistance: app.terrain.preset === 'city' ? 36 : 0, fuel: app.economy && app.economy.fuelLevels.get(r.id) }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
+      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id, canSleep: true, detailDistance: app.terrain.preset === 'city' ? 30 : 0, fuel: app.economy && app.economy.fuelLevels.get(r.id) }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
       else if (r.prefab.startsWith('pickup.')) this.pick.push({ r, o, k: r.prefab === 'pickup.weapon' ? r.parameters.def : k, on: true, back: 0 });
       else if (r.prefab === 'build.platform' && app.phys.ready && r.components.collider?.type !== 'none') {
         const { size, travel, period } = r.parameters;
-        this.platforms.push(new MovingPlatform(app.phys, o, size, travel, period));
+        const platform = new MovingPlatform(app.phys, o, size, travel, period);
+        this.platforms.push(platform);
+        if (r.tags.includes('soma-deck')) this.deck = platform;
       }
       else if (r.prefab === 'build.breakable') { o.visible = false; this.hidden.push(o); (this.brk ||= new Breakables(app)).add(r); }
       else if (r.prefab === 'spawn.player') { spawn = r; o.visible = false; this.hidden.push(o); }
@@ -59,6 +65,7 @@ export class Runtime {
       const rec = E.recs.get(e.fromEntity);
       const role = rec.tags.find(tag => tag === 'civilian' || tag === 'police' || tag === 'homeless');
       const patrol = Array.isArray(rec.state.patrol) ? rec.state.patrol.filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) : [];
+      if (rec.state.nav && app.nav) { const n = rec.state.nav; if (Number.isFinite(rec.state.look)) styleCivilian(e, rec.state.look, rec.state.kind); e.social = app.nav.walker(e, { ...n, seed: n.seed ?? this.actors.indexOf(e) + 1 }); continue; }   // navmesh walker (navwalk.js)
       if (role === 'civilian' && Number.isFinite(rec.state.look)) styleCivilian(e, rec.state.look, rec.state.kind);
       if (role && patrol.length) e.cityLod = { actor: e, phase: this.actors.indexOf(e) };
       e.social = role && patrol.length ? new Civilian(app, e, patrol, { role, kind: rec.state.kind, place: rec.state.place }) : new Social(app, e, this.interact, this.barks);
@@ -70,8 +77,13 @@ export class Runtime {
     else if (app.level) app.spawn = [0, 0, Math.PI, 0];
     if (spawn || app.level) { P.respawn(app.spawn[0], app.spawn[1], app.spawn[2], app.spawn[3] ?? undefined); app.rig.setView(app.spawn[2] + Math.PI, 0.22, 5.2); app.rig.snap(); }
     P.lock = null; app.guns.reset();
+    if (spawn?.tags.includes('soma-03') && app.phys.ready) this.soma = new ProvingGround(this);
+    else if (app.level && app.phys.ready && !this.fps) {
+      this.responders = [P, ...this.actors];
+      for (const actor of this.responders) actor.soma = new Response(actor, actor.scale > 1.1 ? 'heavy' : 'regular');
+    }
     // a blank level is a proving ground: every weapon Horde has (pistol, rifle, shotgun, magnum, SMG) plus the repeater, in your hands from the start. Keys 1-6 draw them, X holsters.
-    if (app.terrain.preset === 'blank' && !(app.lv.plan && app.lv.plan.mode === 'fps')) { for (const id of ['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater']) app.guns.give(id); app.guns.cur && app.guns.equip(null); app.ui.toast('All weapons: keys 1 to 6 to draw, X to holster', 4500); }
+    if (!this.soma && app.terrain.preset === 'blank' && !(app.lv.plan && app.lv.plan.mode === 'fps')) { for (const id of ['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater']) app.guns.give(id); app.guns.cur && app.guns.equip(null); app.ui.toast('All weapons: keys 1 to 6 to draw, X to holster', 4500); }
   }
   step(dt) {
     this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.fps && this.fps.tick(); this.rules.tick(dt); this.comp.tick(dt); this.race.tick(dt); this.barks.update(dt); this.traffic && this.traffic.tick(dt); this.cull && this.cull.tick();
@@ -91,8 +103,12 @@ export class Runtime {
     for (const b of this.props) if (b.body && b.p.y < -40) { b.body.setTranslation({ x: 0, y: 5, z: 0 }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   }
   dispose() {
+    this.a.player.character.setInspection(false);
+    if (this.a.player.board) setBoard(this.a.player,false);
+    this.soma?.dispose();
+    if (this.responders) for (const actor of this.responders) delete actor.soma;
     const A = this.a; A.player.clearFall(); this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); if (this.time0 !== undefined && A.env) A.env.set({ time: this.time0 }); this.traffic && this.traffic.dispose(); this.traffic = null; this.cull && this.cull.dispose(); this.cull = null; A.grab.release(); A.seats.dispose(); A.driving = null; for (const p of this.platforms) p.dispose(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
-    for (const e of this.actors) A.combat.remove(e); for (const o of this.hidden) { o.visible = true; o.matrixWorldAutoUpdate = true; }
+    for (const e of this.actors) { e.social && e.social.dispose && e.social.dispose(); A.combat.remove(e); } for (const o of this.hidden) { o.visible = true; skipSubtree(o, false); }
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }
 }
@@ -103,9 +119,9 @@ export function createLevel(app) {
   L.play = () => { if (app.mode !== 'explore') app.setMode('explore'); };
   L.stop = () => { if (app.mode !== 'edit') app.setMode('edit'); };
   L.wanted = false;
-  L.start = () => { if (L.rt) return; if (!app.phys.ready && !app.phys.failed) { L.wanted = true; return; } L.wanted = false; L.rt = new Runtime(app); for (const o of L.rt.hidden) o.matrixWorldAutoUpdate = false; app.refreshColliders?.(); /* the editor's placeholder objects (cars, people, props) are hidden once their live twins exist: keep them out of three's per-frame matrix pass (thousands of nodes) */ if (app.terrain.preset === 'city' && app.cityPlan) { L.rt.cull = new CityCull(app); for (const b of app.boulders.items) if (b.body && !b.held) b.body.sleep(); }   // street props are placed on the ground: start them asleep, otherwise a few hundred awake bodies cost ~10 s of frame time while they "settle" (any contact wakes them)
+  L.start = () => { if (L.rt) return; if (!app.phys.ready && !app.phys.failed) { L.wanted = true; return; } L.wanted = false; L.rt = new Runtime(app); if (app.streaming && !app.streaming.world) app.streaming.attachGeneric(app.terrain.preset || 'world'); for (const o of L.rt.hidden) skipSubtree(o, true); app.refreshColliders?.(); /* the editor's placeholder objects (cars, people, props) are hidden once their live twins exist: keep them out of three's per-frame matrix pass (thousands of nodes) */ if (app.terrain.preset === 'city' && app.cityPlan) { L.rt.cull = new CityCull(app); for (const b of app.boulders.items) if (b.body && !b.held) b.body.sleep(); }   // street props are placed on the ground: start them asleep, otherwise a few hundred awake bodies cost ~10 s of frame time while they "settle" (any contact wakes them)
     if (app.terrain.preset === 'city' && app.cityPlan && !app.noTraffic) { const pl = app.cityPlan; L.rt.traffic = new Traffic(app, pl, Math.min(16, 4 + 2 * pl.n)); app.events.on && app.events.on('vehicle.impact', e => { const t = L.rt && L.rt.traffic, c = e && L.rt ? L.rt.cars.find(k => k.id === e.car) : null; if (t && c) t.alarm(c.cp.x, c.cp.z); }); } };
-  L.end = () => { L.wanted = false; if (L.rt) { L.rt.dispose(); L.rt = null; } };
+  L.end = () => { L.wanted = false; if (L.rt) { L.rt.dispose(); L.rt = null; } if (app.streaming && app.streaming.world && app.streaming.world.id !== 'testworld') app.streaming.detach(); };
   L.nearCar = () => { const P = app.player; if (!L.rt || !P || !P.alive) return null; for (const c of L.rt.cars) if (Math.hypot(c.cp.x - P.pos.x, c.cp.z - P.pos.z) < 3.4 && Math.abs(c.cp.y - P.pos.y) < 3) return c; return null; };
   L.enterCar = car => app.seats.enter(app.player, car);
   L.exitCar = () => app.seats.exit(app.player);

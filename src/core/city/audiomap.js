@@ -1,0 +1,37 @@
+// Pure audio mapping for the living city: which cars get a voice, what pitch/level they have, Doppler, and the ambience bed. No Web Audio here, so it is testable in node;
+// src/core/cityaudio.js turns these numbers into oscillators, filters and panners.
+export const IDLE_HZ = { sedan: 26, sports: 31, taxi: 23, bakkie: 24, van: 22, truck: 17 };       // engine firing fundamental at idle; trucks sit lower, sports cars higher
+export const REV_HZ = { sedan: 1.5, sports: 2.0, taxi: 1.3, bakkie: 1.4, van: 1.3, truck: 0.9 };    // Hz gained per m/s of road speed (a stand-in for gearing)
+export const SPEED_OF_SOUND = 343;
+
+/* engine fundamental for a traffic car, with Doppler for relative radial speed `rv` (m/s, positive = moving away from the listener) */
+export function engineHz(cls, v, rv = 0) {
+  const base = (IDLE_HZ[cls] || 26) + (REV_HZ[cls] || 1.5) * v, k = SPEED_OF_SOUND / (SPEED_OF_SOUND + Math.max(-120, Math.min(120, rv)));
+  return base * k;
+}
+/* level 0..1 of one voice: idle is quiet, speed and class loudness add, and distance falls off (inverse with a 6 m reference, silent past `max`) */
+export function voiceGain(cls, v, d, max = 95) {
+  if (d >= max) return 0;
+  const loud = { sedan: 1, sports: 1.25, taxi: 1.2, bakkie: 1.1, van: 1.15, truck: 1.6 }[cls] || 1, src = (0.05 + Math.min(1, v / 18) * 0.12) * loud;
+  const att = 6 / (6 + Math.max(0, d - 6) * 1.1), edge = Math.min(1, (max - d) / 20);
+  return src * att * edge;
+}
+/* choose up to `n` cars for voices, nearest first, keeping a car's voice while it stays in range (hysteresis) so a voice never jumps between cars */
+export function assignVoices(cars, held, n = 8, max = 95) {
+  const ranked = cars.filter(c => c.d < max).sort((a, b) => (a.d - (held.has(a.id) ? 12 : 0)) - (b.d - (held.has(b.id) ? 12 : 0))).slice(0, n);
+  return ranked.map(c => c.id);
+}
+/* ambience bed: distant traffic wash follows how many cars are within 650 m and the hour; wind follows the weather; birds by day, crickets at night.
+   hour 0..24, cars count, wind 0..1. Returns gains 0..1 for each layer. */
+export function ambience(hour, cars, wind) {
+  const day = Math.max(0, Math.min(1, Math.sin((hour - 6) / 12 * Math.PI)));            // 0 at night, 1 at midday
+  const rush = Math.exp(-((hour - 8) ** 2) / 4) + Math.exp(-((hour - 17.5) ** 2) / 5), traffic = Math.min(1, cars / 120) * (0.45 + 0.35 * day + 0.2 * Math.min(1, rush));
+  return { traffic: 0.07 * traffic, wind: 0.02 + 0.07 * wind, birds: 0.5 * day * (1 - Math.min(1, cars / 160) * 0.6), crickets: 0.4 * (1 - day) };
+}
+/* acoustic transition: 0 = outdoors, 1 = fully inside a building. Cutoff of the master low-pass (Hz) and reverb send. */
+export function indoorFilter(indoor) { return { cutoff: 900 + 19100 * (1 - indoor) ** 3, gain: 1 - 0.35 * indoor }; }
+/* player engine as rpm 0..1 from road speed with a simple automatic gearbox sized to the class's top speed */
+export function gearRpm(speed, top, gears = 5) {
+  const v = Math.abs(speed), size = Math.max(4, top / gears), g = Math.min(gears - 1, Math.floor(v / size)), inGear = (v - g * size) / size;
+  return { gear: g + 1, rpm: Math.min(1, 0.18 + inGear * 0.72 + (g === 0 ? 0 : 0.08)) };
+}

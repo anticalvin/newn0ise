@@ -168,7 +168,7 @@ export function roadGeometries(tile, height, closed) {
     (a.bands ||= []).push([start,a.p.length,Math.max(1,info.lanes),Number(cobble)]);
     if (cls.car && cls.w >= 4) {
       // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
-      if (info.sidewalk !== 'none' && !bridge) { const sc = new THREE.Color(0xb8a48e), off = width / 2 + 0.9;
+      if (info.sidewalk !== 'none' && !bridge) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
         for (const side of [1, -1]) {
           const ok = sub.map((q, i) => { const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
             return [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side + (-dz) * 0 + dx * 0, z = q[1] + dx * off * side; return !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); });

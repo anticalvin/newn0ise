@@ -6,10 +6,11 @@ import * as THREE from 'three';
 import { clamp } from './util.js';
 
 export class LightPool {
+  // lights stay visible at intensity 0: three compiles a new program for EVERY material each time the number of visible lights changes (a 100-250 ms hitch at dusk)
   constructor(app, { points = 6, spots = 2 } = {}) {
     this.a = app; this.cars = new Set(); this.points = []; this.spots = []; this.src = []; this.t = 0; this.scan = 0; this.night = 0;
-    for (let i = 0; i < points; i++) { const l = new THREE.PointLight(0xffc27d, 0, 26, 1.6); l.visible = false; app.scene.add(l); this.points.push(l); }
-    for (let i = 0; i < spots; i++) { const l = new THREE.SpotLight(0xdfeaff, 0, 55, 0.5, 0.75, 1.3); l.visible = false; l.target = new THREE.Object3D(); app.scene.add(l, l.target); if (i === 0) { l.shadow.mapSize.set(512, 512); l.shadow.camera.near = 0.6; l.shadow.camera.far = 40; l.shadow.bias = -0.0004; } this.spots.push(l); }
+    for (let i = 0; i < points; i++) { const l = new THREE.PointLight(0xffc27d, 0, 26, 1.6); l.visible = true; app.scene.add(l); this.points.push(l); }
+    for (let i = 0; i < spots; i++) { const l = new THREE.SpotLight(0xdfeaff, 0, 55, 0.5, 0.75, 1.3); l.visible = true; l.target = new THREE.Object3D(); app.scene.add(l, l.target); if (i === 0) { l.shadow.mapSize.set(512, 512); l.shadow.camera.near = 0.6; l.shadow.camera.far = 40; l.shadow.bias = -0.0004; } this.spots.push(l); }
   }
   addCar(c) { this.cars.add(c); } removeCar(c) { this.cars.delete(c); }
   // collect lamp positions from entity runtimes (cheap enough once a second)
@@ -30,9 +31,9 @@ export class LightPool {
     this.fade(night);
   }
   fade(night) {
-    for (const l of this.points) { const want = l.userData.on ? 60 * night : 0; l.intensity += (want - l.intensity) * 0.2; if (l.intensity < 0.5 && !l.userData.on) l.visible = false; }
+    for (const l of this.points) { const want = l.userData.on ? 60 * night : 0; l.intensity += (want - l.intensity) * 0.2; if (l.intensity < 0.5 && !l.userData.on) l.intensity = 0; }
     for (const l of this.spots) {
-      const c = l.userData.car, want = l.userData.on && c ? 650 : 0; l.intensity += (want - l.intensity) * 0.2; if (l.intensity < 1 && !l.userData.on) l.visible = false;
+      const c = l.userData.car, want = l.userData.on && c ? 650 : 0; l.intensity += (want - l.intensity) * 0.2; if (l.intensity < 1 && !l.userData.on) { l.intensity = 0; l.castShadow = false; }   // an idle spot must not keep rendering its shadow map
       if (c) { const p = c.anchor('headL').add(c.anchor('headR')).multiplyScalar(0.5); l.position.copy(p); const f = new THREE.Vector3(0, -0.04, 1).applyQuaternion(c.cq); l.target.position.copy(p).addScaledVector(f, 14); l.target.updateMatrixWorld(); }
     }
   }

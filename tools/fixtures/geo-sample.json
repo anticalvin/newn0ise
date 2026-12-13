@@ -1,0 +1,9 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","id":"way/1001","properties":{"building":"yes","name":"Corner shop","building:levels":"2"},"geometry":{"type":"Polygon","coordinates":[[[18.4240,-33.9250],[18.4244,-33.9250],[18.4244,-33.9253],[18.4240,-33.9253],[18.4240,-33.9250]]]}},
+{"type":"Feature","id":"way/1002","properties":{"building":"house","height":"9"},"geometry":{"type":"Polygon","coordinates":[[[18.4247,-33.9250],[18.4250,-33.9250],[18.4250,-33.9252],[18.4247,-33.9252],[18.4247,-33.9250]]]}},
+{"type":"Feature","id":"way/2001","properties":{"highway":"residential","name":"Long Street"},"geometry":{"type":"LineString","coordinates":[[18.4235,-33.9255],[18.4245,-33.9255],[18.4255,-33.9255]]}},
+{"type":"Feature","id":"way/2002","properties":{"highway":"service"},"geometry":{"type":"LineString","coordinates":[[18.4245,-33.9255],[18.4245,-33.9262]]}},
+{"type":"Feature","id":"way/3001","properties":{"leisure":"park","name":"Green"},"geometry":{"type":"Polygon","coordinates":[[[18.4255,-33.9250],[18.4260,-33.9250],[18.4260,-33.9254],[18.4255,-33.9250]]]}},
+{"type":"Feature","properties":{"building":"yes"},"geometry":{"type":"Polygon","coordinates":[[[18.4252,-33.9256],[18.4254,-33.9256],[18.4254,-33.9258],[18.4252,-33.9256]]]}},
+{"type":"Feature","properties":{"note":"no kind"},"geometry":{"type":"Point","coordinates":[18.4,-33.9]}}
+]}

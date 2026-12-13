@@ -54,6 +54,10 @@ export class CharacterMotion {
     const a = this.a; if (this.cool > 0 || this.busy || !a.alive || a.state !== 'free') return false;
     const r = this.last.mantle = this.probeLedge(dir); if (!r.ok) { this.emit('mantle.reject', { reason: r.reason }); return false; }
     this.m = { ...r, t: 0, dur: this.P.mantle.dur[r.type] * this.v.dur, from: { x: a.pos.x, y: a.pos.y, z: a.pos.z }, dir: { x: dir.x, z: dir.z } };
+    if (a.soma) {
+      const approach = Math.max(0,a.vel.x*dir.x+a.vel.z*dir.z);
+      this.m.dur *= clamp(1 + .12*(r.height-1) - .025*approach, .82, 1.16);
+    }
     a.state = 'mantle'; a.stateT = 0; a.vel.set(0, 0, 0); a.blocking = false; a.yaw = Math.atan2(dir.x, dir.z); a.jumpBuf = 0;
     this.emit('mantle.start', { type: r.type, height: +r.height.toFixed(2) }); return true;
   }

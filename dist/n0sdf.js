@@ -655,6 +655,112 @@ function colliderBoxes(recipe, max = 48) {
 }
 
 // assets/engine/n0engine.js
+var N0Ambient = class {
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    N0AmbientFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_n0ambient_free(ptr, 0);
+  }
+  /**
+   * @returns {number}
+   */
+  dust_ptr() {
+    const ret = wasm.n0ambient_dust_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  hits_ptr() {
+    const ret = wasm.n0ambient_hits_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {boolean}
+   */
+  is_empty() {
+    const ret = wasm.n0ambient_is_empty(this.__wbg_ptr);
+    return ret !== 0;
+  }
+  /**
+   * @returns {number}
+   */
+  len() {
+    const ret = wasm.n0ambient_len(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @param {number} count
+   * @param {number} seed
+   * @param {Float32Array | number[]} min
+   * @param {Float32Array | number[]} max
+   * @param {number} floor_y
+   * @param {number} respawn_y
+   */
+  constructor(count, seed, min, max, floor_y, respawn_y) {
+    const val3 = +count;
+    const val4 = +seed;
+    const val5 = +floor_y;
+    const val6 = +respawn_y;
+    let ptr0, len0, ptr1, len1;
+    try {
+      ptr0 = passArrayF32ToWasm0(min, wasm.__wbindgen_malloc);
+      len0 = WASM_VECTOR_LEN;
+      ptr1 = passArrayF32ToWasm0(max, wasm.__wbindgen_malloc);
+      len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+      if (ptr1) {
+        wasm.__wbindgen_free(ptr1, len1 * 4, 4);
+      }
+      if (ptr0) {
+        wasm.__wbindgen_free(ptr0, len0 * 4, 4);
+      }
+      throw e;
+    }
+    const ret = wasm.n0ambient_new(val3, val4, ptr0, len0, ptr1, len1, val5, val6);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    this.__wbg_ptr = ret[0];
+    N0AmbientFinalization.register(this, this.__wbg_ptr, this);
+    return this;
+  }
+  /**
+   * Ray against world-space boxes (min xyz, max xyz per box). Returns how many were hit; `hits_ptr()` holds their indices nearest first.
+   * @param {number} ox
+   * @param {number} oy
+   * @param {number} oz
+   * @param {number} dx
+   * @param {number} dy
+   * @param {number} dz
+   * @param {Float32Array | number[]} boxes
+   * @returns {number}
+   */
+  pick(ox, oy, oz, dx, dy, dz, boxes) {
+    const val2 = +ox;
+    const val3 = +oy;
+    const val4 = +oz;
+    const val5 = +dx;
+    const val6 = +dy;
+    const val7 = +dz;
+    const ptr0 = passArrayF32ToWasm0(boxes, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.n0ambient_pick(this.__wbg_ptr, val2, val3, val4, val5, val6, val7, ptr0, len0);
+    return ret >>> 0;
+  }
+  /**
+   * @param {number} dt
+   */
+  step(dt) {
+    wasm.n0ambient_step(this.__wbg_ptr, dt);
+  }
+};
+if (Symbol.dispose) N0Ambient.prototype[Symbol.dispose] = N0Ambient.prototype.free;
 var N0Engine = class {
   __destroy_into_raw() {
     const ptr = this.__wbg_ptr;
@@ -1128,6 +1234,205 @@ var N0Engine = class {
   }
 };
 if (Symbol.dispose) N0Engine.prototype[Symbol.dispose] = N0Engine.prototype.free;
+var N0Launcher = class {
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    N0LauncherFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_n0launcher_free(ptr, 0);
+  }
+  /**
+   * @param {string} path
+   * @param {string} query
+   * @returns {number}
+   */
+  static cache_class(path, query) {
+    let ptr0, len0, ptr1, len1;
+    try {
+      ptr0 = passStringToWasm0(path, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      len0 = WASM_VECTOR_LEN;
+      ptr1 = passStringToWasm0(query, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+      if (ptr1) {
+        wasm.__wbindgen_free(ptr1, len1 * 1, 1);
+      }
+      if (ptr0) {
+        wasm.__wbindgen_free(ptr0, len0 * 1, 1);
+      }
+      throw e;
+    }
+    const ret = wasm.n0launcher_cache_class(ptr0, len0, ptr1, len1);
+    return ret;
+  }
+  /**
+   * @param {number} apps
+   */
+  constructor(apps) {
+    const ret = wasm.n0launcher_new(apps);
+    this.__wbg_ptr = ret;
+    N0LauncherFinalization.register(this, this.__wbg_ptr, this);
+    return this;
+  }
+  /**
+   * event 0 = idle, 1 = intent. Returns the number of (app, depth) pairs; read them with `plan_ptr()` as u32 pairs (depth 1 = deep).
+   * @param {number} event
+   * @param {number} app
+   * @param {number} last
+   * @param {boolean} save
+   * @returns {number}
+   */
+  plan(event, app, last, save) {
+    const ret = wasm.n0launcher_plan(this.__wbg_ptr, event, app, last, save);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  plan_ptr() {
+    const ret = wasm.n0launcher_plan_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+};
+if (Symbol.dispose) N0Launcher.prototype[Symbol.dispose] = N0Launcher.prototype.free;
+var N0RoomAnim = class {
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    N0RoomAnimFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_n0roomanim_free(ptr, 0);
+  }
+  /**
+   * @param {Float32Array | number[]} phase
+   * @param {Float32Array | number[]} speed
+   */
+  constructor(phase, speed) {
+    let ptr0, len0, ptr1, len1;
+    try {
+      ptr0 = passArrayF32ToWasm0(phase, wasm.__wbindgen_malloc);
+      len0 = WASM_VECTOR_LEN;
+      ptr1 = passArrayF32ToWasm0(speed, wasm.__wbindgen_malloc);
+      len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+      if (ptr1) {
+        wasm.__wbindgen_free(ptr1, len1 * 4, 4);
+      }
+      if (ptr0) {
+        wasm.__wbindgen_free(ptr0, len0 * 4, 4);
+      }
+      throw e;
+    }
+    const ret = wasm.n0roomanim_new(ptr0, len0, ptr1, len1);
+    this.__wbg_ptr = ret;
+    N0RoomAnimFinalization.register(this, this.__wbg_ptr, this);
+    return this;
+  }
+  /**
+   * @returns {number}
+   */
+  out_len() {
+    const ret = wasm.n0roomanim_out_len(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @returns {number}
+   */
+  out_ptr() {
+    const ret = wasm.n0roomanim_out_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @param {boolean} blinds_up
+   * @param {boolean} drawer_open
+   * @param {boolean} kb_up
+   */
+  set_targets(blinds_up, drawer_open, kb_up) {
+    wasm.n0roomanim_set_targets(this.__wbg_ptr, blinds_up, drawer_open, kb_up);
+  }
+  /**
+   * @param {number} t
+   * @param {number} dt
+   */
+  step(t, dt) {
+    wasm.n0roomanim_step(this.__wbg_ptr, t, dt);
+  }
+};
+if (Symbol.dispose) N0RoomAnim.prototype[Symbol.dispose] = N0RoomAnim.prototype.free;
+var N0Springs = class {
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    N0SpringsFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_n0springs_free(ptr, 0);
+  }
+  /**
+   * @returns {boolean}
+   */
+  is_empty() {
+    const ret = wasm.n0springs_is_empty(this.__wbg_ptr);
+    return ret !== 0;
+  }
+  /**
+   * @returns {number}
+   */
+  len() {
+    const ret = wasm.n0springs_len(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+  /**
+   * @param {number} n
+   * @param {number} response
+   */
+  constructor(n, response) {
+    const ret = wasm.n0springs_new(n, response);
+    this.__wbg_ptr = ret;
+    N0SpringsFinalization.register(this, this.__wbg_ptr, this);
+    return this;
+  }
+  /**
+   * @param {number} i
+   * @param {number} t
+   */
+  set_target(i, t) {
+    wasm.n0springs_set_target(this.__wbg_ptr, i, t);
+  }
+  /**
+   * @param {number} i
+   * @param {number} t
+   */
+  snap(i, t) {
+    wasm.n0springs_snap(this.__wbg_ptr, i, t);
+  }
+  /**
+   * Returns true while anything is still moving.
+   * @param {number} dt
+   * @returns {boolean}
+   */
+  step(dt) {
+    const ret = wasm.n0springs_step(this.__wbg_ptr, dt);
+    return ret !== 0;
+  }
+  /**
+   * @returns {number}
+   */
+  values_ptr() {
+    const ret = wasm.n0springs_values_ptr(this.__wbg_ptr);
+    return ret >>> 0;
+  }
+};
+if (Symbol.dispose) N0Springs.prototype[Symbol.dispose] = N0Springs.prototype.free;
 var N0Voxel = class {
   __destroy_into_raw() {
     const ptr = this.__wbg_ptr;
@@ -1356,9 +1661,21 @@ var N0Voxel = class {
   }
 };
 if (Symbol.dispose) N0Voxel.prototype[Symbol.dispose] = N0Voxel.prototype.free;
+var N0AmbientFinalization = typeof FinalizationRegistry === "undefined" ? { register: () => {
+}, unregister: () => {
+} } : new FinalizationRegistry((ptr) => wasm.__wbg_n0ambient_free(ptr, 1));
 var N0EngineFinalization = typeof FinalizationRegistry === "undefined" ? { register: () => {
 }, unregister: () => {
 } } : new FinalizationRegistry((ptr) => wasm.__wbg_n0engine_free(ptr, 1));
+var N0LauncherFinalization = typeof FinalizationRegistry === "undefined" ? { register: () => {
+}, unregister: () => {
+} } : new FinalizationRegistry((ptr) => wasm.__wbg_n0launcher_free(ptr, 1));
+var N0RoomAnimFinalization = typeof FinalizationRegistry === "undefined" ? { register: () => {
+}, unregister: () => {
+} } : new FinalizationRegistry((ptr) => wasm.__wbg_n0roomanim_free(ptr, 1));
+var N0SpringsFinalization = typeof FinalizationRegistry === "undefined" ? { register: () => {
+}, unregister: () => {
+} } : new FinalizationRegistry((ptr) => wasm.__wbg_n0springs_free(ptr, 1));
 var N0VoxelFinalization = typeof FinalizationRegistry === "undefined" ? { register: () => {
 }, unregister: () => {
 } } : new FinalizationRegistry((ptr) => wasm.__wbg_n0voxel_free(ptr, 1));

@@ -12,11 +12,12 @@ const LEGACY = {
   shotgun: { ...SH('shotgun'), asset: 'kenney.blaster', sound: 'snd-blaster.ogg', synth: 'shotgun', rate: WEAPON_STATS.shotgun.rps, grow: 0.0, recoil: 0.05, kick: 0.12, len: 0.55, ads: 0.5, fov: 52, pos: [0.14, -0.13, -0.3], rot: [0, Math.PI, 0], scale: 0.16, sight: [0, 0.074, 0.0], muz: [0, 0.015, -0.2] },
   repeater: { name: 'Repeater', asset: 'kenney.repeater', sound: 'snd-blaster_repeater.ogg', auto: true, rate: 11, dmg: 15, mag: 32, reserve: 192, reload: 1.8, spread: 0.006, grow: 0.026, recoil: 0.011, kick: 0.035, range: 220, len: 0.6, ads: 0.55, fov: 50, pos: [0.14, -0.12, -0.3], rot: [0, Math.PI, 0], scale: 0.16, sight: [0, 0.07, -0.01], muz: [0, 0.015, -0.24] },
   revolver: { ...SH('revolver'), asset: 'kenney.blaster', sound: 'snd-blaster.ogg', rate: EXTRA_WEAPON_STATS.revolver.rps, grow: 0.012, recoil: 0.05, kick: 0.16, len: 0.5, ads: 0.5, fov: 50, pos: [0.14, -0.12, -0.3], rot: [0, Math.PI, 0], scale: 0.17, sight: [0, 0.074, 0.0], muz: [0, 0.015, -0.2] },
+  machete: { ...SH('machete'), asset: 'kenney.blaster', sound: 'snd-blaster.ogg', synth: 'melee', rate: EXTRA_WEAPON_STATS.machete.rps, grow: 0, recoil: 0, kick: 0.05, len: 0.5, ads: 0, fov: 58, pos: [0.2, -0.2, -0.4], rot: [0, Math.PI, 0], scale: 0.16, sight: [0, 0.074, 0], muz: [0, 0, -0.5] },
   smg: { ...SH('smg'), asset: 'kenney.repeater', sound: 'snd-blaster_repeater.ogg', synth: 'rifle', rate: EXTRA_WEAPON_STATS.smg.rps, grow: 0.02, recoil: 0.009, kick: 0.03, len: 0.5, ads: 0.55, fov: 48, pos: [0.14, -0.12, -0.3], rot: [0, Math.PI, 0], scale: 0.14, sight: [0, 0.07, -0.01], muz: [0, 0.015, -0.2] },
 };
 
 const clone = o => JSON.parse(JSON.stringify(o));
-const TPV = { revolver: { kick: 0.2, imp: 20 }, smg: { kick: 0.05, imp: 7 }, pistol: { kick: 0.1, imp: 14 }, rifle: { kick: 0.07, imp: 10 }, shotgun: { kick: 0.35, imp: 8 } };
+const TPV = { machete: { kick: 0.05, imp: 18 }, revolver: { kick: 0.2, imp: 20 }, smg: { kick: 0.05, imp: 7 }, pistol: { kick: 0.1, imp: 14 }, rifle: { kick: 0.07, imp: 10 }, shotgun: { kick: 0.35, imp: 8 } };
 export const fromLegacy = (id, w) => ({ id, name: w.name, asset: w.asset, stats: { dmg: w.dmg, range: w.range, pellets: w.pellets || 1, spread: w.spread },
   fire: { mode: w.auto ? 'auto' : 'semi', rate: w.rate, spread: w.spread, recoil: w.recoil, bloom: w.grow, kick: w.kick }, ammo: { mag: w.mag, reserve: w.reserve, reload: w.reload },
   grip: { fp: { pos: w.pos, rot: w.rot, scale: w.scale }, tp: { hand: 'hand.R', pos: [0, 0, 0], rot: [0, 0, 0], scale: 1 } }, muzzle: w.muz, sight: w.sight, ads: { amount: w.ads, fov: w.fov }, len: w.len, sounds: { fire: w.sound, synth: w.synth || null }, fx: {} });

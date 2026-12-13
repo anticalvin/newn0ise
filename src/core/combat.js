@@ -13,6 +13,7 @@ const TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU);
 const KINDS = {
   brawler: { hp: 90, power: 1, speedMul: 1, scale: 1, palette: { jacket: 0x7d2f2a, pants: 0x1e2024, skin: 0xb98363, hair: 0x2a1d14, trim: 0x111 }, skill: 0.55 },
   heavy:   { hp: 170, power: 1.5, speedMul: 0.82, scale: 1.2, armor: true, palette: { jacket: 0x2d3b4a, pants: 0x14161a, skin: 0x7c5440, hair: 0x0c0a09, trim: 0x888 }, skill: 0.4 },
+  civilian:{ hp: 70, power: 0.5, speedMul: 0.85, scale: 1, palette: { jacket: 0x5b6f86, pants: 0x1e2024, skin: 0xb98363, hair: 0x2a1d14, trim: 0x111 }, skill: 0 },   // a street pedestrian (open-world/rig.js): no brain, the living-world sim steers it
   dummy:   { hp: 120, power: 0, speedMul: 1, scale: 1, dummy: true, palette: { jacket: 0xb89a5e, pants: 0x9b8450, skin: 0xb89a5e, hair: 0x7a6238, shoe: 0x5a4a2a, trim: 0x6a5530 }, skill: 0 },
 };
 
@@ -84,6 +85,8 @@ export class Combat {
       A.fx.play(def.snd, 1); att.freeze = def.hs; this.shakeFor(att, t, def.trauma * (res === 'knock' ? 1.3 : 1));
       if (att.isPlayer) { att.comboN++; att.comboT = 0; this.combo.n = att.comboN; this.combo.t = 1.6; } if (res === 'knock' && (att.isPlayer || t.isPlayer)) A.slowmo(0.35, 0.2);
     }
+    // glass breaks when punched or kicked (glass.js): one pane per swing
+    if (A.glass && !att.hitSet.has('glass')) { const hp = att.character.limb(def.limb, new THREE.Vector3()); if (A.glass.melee(att, def, hp)) { att.hitSet.add('glass'); any = true; att.freeze = Math.max(att.freeze, 0.05); this.shakeFor(att, null, 0.12); } }
     // props get punched / kicked too
     for (const p of A.boulders.items) {
       if (!p.body || att.hitSet.has(p.id)) continue; const dx = (p.cp || p.p).x - att.pos.x, dz = (p.cp || p.p).z - att.pos.z, d = Math.hypot(dx, dz), dy = (p.cp || p.p).y - att.pos.y;
@@ -115,24 +118,26 @@ export class Combat {
   step(dt, level) {
     this.t += dt; const P = this.player; if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) this.combo.n = 0; }
     const live = this.a.mode === 'explore' && !this.a.ui.modalOpen();   // fighters hold still while you edit or a sheet is open
-    if (P && this.a.terrain.preset === 'city') this.cityActors.tick(this.actors, P, dt);
+    if (P && this.a.terrain.preset === 'city') this.cityActors.tick(this.actors, P, dt); else this.cityActors.clear();
     for (const a of this.actors) {
       const lod = a.cityLod;
       if (lod && lod.tier > 1) {
         if (live && lod.due) a.social.update(dt * 6, P);
         continue;
       }
-      if (a.brain && P && live) {
+      const controlled = a.soma && this.a.lv.rt?.soma?.controlled === a;
+      if (a.brain && P && live && !controlled) {
         if (!lod || lod.due) {
           const thinkDt = lod?.tier === 1 ? dt * 2 : dt;
           a.brain.update(thinkDt, P);
           a.social?.update(thinkDt, P);
         }
-      } else if (a.brain) {
+      } else if (a.brain && !controlled) {
         a.intent.mx = a.intent.mz = 0;
         a.wantBlock = false;
       }
-      if (a.brain) a.setBlock(a.wantBlock);
+      if (a.brain && !controlled) a.setBlock(a.wantBlock);
+      a.soma?.plan(dt);
       a.step(dt, level);
     }
     for (const e of this.enemies()) { if (e.state === 'dead' && !e.noRespawn && this.t - (e.koAt || 0) > 5) { const h = e.home; e.respawn(h[0], h[1], h[2], h[3]); e.brain && (e.brain.aggro = false, e.brain.mode = 'idle'); } }

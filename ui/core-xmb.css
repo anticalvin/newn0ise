@@ -101,6 +101,7 @@ h4{margin:14px 0 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercas
 .prow.small{color:var(--dim);font-size:12px;justify-content:space-between}
 .prow input[type=search]{flex:1;min-width:0;min-height:44px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.06);color:var(--ink);padding:0 14px;font:inherit}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+#ui[data-mode=explore] #chips{display:none}   /* spawn and view shortcuts are authoring tools: Edit only; First person lives in the phone's Settings */
 .chips button{border-radius:999px;background:rgba(255,255,255,.06);padding:0 14px;color:var(--dim);font-size:13px}
 .chips button[aria-pressed=true]{background:var(--on);color:#161412}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
@@ -364,7 +365,12 @@ body.n0-fullcam #ui{visibility:hidden}
 .ws-status button{display:flex;align-items:center;gap:6px;color:#c4cfba;font-size:11px;min-height:32px!important;border-left:1px solid #424c3b;padding-left:12px}
 .ws-mobile-nav{display:none}
 .ws-status .ws-led{width:6px;height:6px;flex:none}
-#ui[data-workspace] .hint{top:72px;max-width:calc(100vw - 530px);border-radius:7px;background:#20251fc7}
+#ui[data-workspace] .hint{top:auto;bottom:62px;max-width:calc(100vw - 40px);border-radius:7px;background:#20251fc7}   /* bottom centre: the top edge belongs to the view tags and panels */
+#ui.ws-rail .ws-sidebar{width:62px;padding:12px 6px}
+#ui.ws-rail .ws-sidebar nav button{justify-content:center;padding:0}
+#ui.ws-rail .ws-sidebar nav button span,#ui.ws-rail .ws-sidebar nav button i,#ui.ws-rail .ws-side-bottom,#ui.ws-rail .ws-sidebar .ws-panel-heading>span:last-child{display:none}
+#ui.ws-rail .ws-sidebar>.ws-panel-heading{justify-content:center}
+#ui.ws-rail .ws-viewtag{left:84px}
 #ui[data-workspace] .toast{top:110px;z-index:6;border-radius:7px;background:#272e24ee}
 #ui[data-workspace] .con{bottom:46px;border-radius:10px;z-index:8;background:#1d231c;border-color:#495542}
 #ui[data-workspace] .sheet .card{border-radius:11px;background:#222820;box-shadow:0 14px 60px #0007}
@@ -376,7 +382,7 @@ body.n0-fullcam #ui{visibility:hidden}
 .ws-sidebar{width:178px}
 .ws-viewtag{left:198px}
 .ws-details,#ui[data-workspace] .dock{width:265px}
-#ui[data-workspace] .hint{max-width:calc(100vw - 465px)}}
+#ui[data-workspace] .hint{max-width:calc(100vw - 40px)}}
 @media (max-width:760px){.ws-build{font-size:11px;letter-spacing:.06em}
 .ws-intro{padding:26px 0 19px}
 .ws-intro-note{display:none}
@@ -890,3 +896,74 @@ body.mma-active #c{touch-action:none;position:fixed;inset:0}
   .fl-core-hud .fl-objective b{font-size:13px}
   .fl-core-hud .fl-vehicle{top:calc(92px + env(safe-area-inset-top));bottom:auto;min-width:92px}
 }
+
+/* The handset owns input while reading. Restore the same HUD on dismissal. */
+body.reading-phone #ui{visibility:hidden!important}
+body.reading-phone #ui *{pointer-events:none!important}
+@media(pointer:coarse){
+  #pads .act{width:52px;height:52px;min-height:52px;font-size:11px}
+  #pads #bJump{position:absolute;right:14px;bottom:0}
+  #pads #bUse{right:72px;bottom:0}
+  #pads #bRock{right:130px;bottom:0}
+  #pads [data-a=punch]{right:72px;bottom:58px}
+  #pads [data-a=kick]{right:14px;bottom:58px}
+  #pads [data-a=block]{right:14px;bottom:116px}
+  #pads [data-a=dodge]{right:130px;bottom:58px}
+}
+@media(pointer:coarse){
+  #hud .hp{bottom:calc(54px + env(safe-area-inset-bottom));width:min(240px,58vw)}
+}
+#ui #phone-btn{top:calc(134px + env(safe-area-inset-top))!important}
+/* PROJECT CORE: content browser and schema inspector (monochrome, same glass tokens as the rest of the workspace) */
+.ws-content-head{display:flex;flex-direction:column;gap:9px}
+.ws-search,.ws-inline input,.ws-inline select,.ws-field input,.ws-field select{width:100%;min-height:44px;color:var(--x-ink,#e8eddf);background:rgba(0,0,0,.28);border:1px solid var(--x-edge,#465340);border-radius:10px;font:13px inherit;padding:0 10px}
+.ws-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ws-chips button,.ws-folder,.ws-res,.ws-link,.ws-inline button,.ws-field-bool button{min-height:44px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--x-dim,#a8b0a2);font-size:12px;text-align:left;padding:0 10px}
+.ws-chips button{border-color:var(--x-edge,#414d3d);text-align:center}
+.ws-chips button[aria-pressed=true],.ws-res[aria-pressed=true]{color:var(--x-ink,#e8eddf);background:rgba(255,255,255,.1);border-color:var(--x-edge,#5b6b51)}
+.ws-content-list{display:flex;flex-direction:column;gap:2px;max-height:34vh;overflow:auto}
+.ws-folder{display:flex;gap:8px;align-items:center;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
+.ws-folder i,.ws-res i{margin-left:auto;font-style:normal;color:var(--x-dim,#a8b0a2);font-size:11px}
+.ws-res{display:flex;gap:8px;align-items:center;width:100%}
+.ws-res .k{flex:none;width:58px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.ws-res .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-res i.warn,.ws-res-detail .warn{color:#e0b36a}
+.ws-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0;font-size:11px}
+.ws-kv span{color:var(--x-dim,#a8b0a2)}.ws-kv b{font-weight:500;overflow-wrap:anywhere}
+.ws-link{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--x-ink,#e8eddf)}
+.ws-inline{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:10px}
+.ws-inline label{flex:1 1 100%;display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--x-dim,#a8b0a2)}
+.ws-inline button{border-color:var(--x-edge,#414d3d);text-align:center}
+.ws-form{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
+.ws-form h5{margin:8px 0 0;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--x-dim,#a8b0a2);font-weight:500}
+.ws-field{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--x-dim,#aeb9a7)}
+.ws-field input[type=color]{padding:2px;width:64px}
+.ws-field-missing select{border-color:#e0b36a}
+.ws-vec{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ws-field-bool button{border-color:var(--x-edge,#414d3d);text-align:center;width:100%}
+.ws-field-bool button[aria-pressed=true]{background:rgba(255,255,255,.12);color:var(--x-ink,#e8eddf)}
+.ws-err{color:#e0b36a}
+
+/* building panel */
+.ws-room { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.ws-room span { font-size: 12px; }
+.ws-hint { font-size: 11px; opacity: 0.6; margin: 8px 0 0; }
+
+/* Confirmed contact stays centred on the rendered aim point. */
+#aimret[data-contact]::after{
+  content:"";position:absolute;inset:26px;transform:rotate(45deg);
+  background:linear-gradient(currentColor,currentColor) center/2px 100% no-repeat,
+    linear-gradient(currentColor,currentColor) center/100% 2px no-repeat;
+  mask-image:radial-gradient(circle,transparent 5px,black 6px);
+  color:#fff;pointer-events:none
+}
+#aimret[data-contact=down]::after{color:#ffc36c;inset:23px}
+@media(max-width:600px){
+  body #dh-clock{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;top:calc(9px + env(safe-area-inset-top))}
+  #ui .brand #bname{max-width:26vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #ui #phone-btn{top:calc(174px + env(safe-area-inset-top))!important}
+}
+
+/* the world clock sits under the top bar in Core (it used to cover the Play / Edit switch); games, which hide the bar, keep it at the top */
+body:not([data-game]) #dh-clock{top:calc(60px + env(safe-area-inset-top))}
+@media (max-width:760px){body:not([data-game]) #dh-clock{top:calc(9px + env(safe-area-inset-top))}}

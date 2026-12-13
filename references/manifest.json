@@ -1,0 +1,644 @@
+{
+  "generated": "2026-12-11T23:31:58.574Z",
+  "note": "Cloned trees are untrusted data, gitignored. Nothing from them was executed.",
+  "repositories": [
+    {
+      "id": 1,
+      "name": "Groot Theft Bakkie",
+      "upstream": "https://github.com/MichaelBernhardt/GTB6",
+      "category": "open-world",
+      "focus": "SA architecture, Johannesburg, taxis, interiors, traffic, streaming, asset generation",
+      "path": "references/repositories/open-world/GTB6",
+      "status": "cloned",
+      "commit": "9effec43ce0ac6c8056243535812f80e820a4458",
+      "commitDate": "2026-10-12T15:55:23+02:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": null,
+        "detected": null,
+        "packageJson": null,
+        "reusable": false
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 807,
+      "bytesOnDisk": 293982208,
+      "installScripts": [],
+      "audit": {
+        "licence": "NONE FOUND (no LICENSE file; package.json has no licence field; ATTRIBUTIONS.md lists third-party deps and ODbL map data only)",
+        "verdict": "architectural reference only",
+        "reuse": "No code or assets reused. Public ideas (district data, interior feature module, taxi/bakkie vehicle set) inform our own implementation.",
+        "reason": "No licence grant: all rights reserved by default."
+      }
+    },
+    {
+      "id": 2,
+      "name": "HILLBOMB SF",
+      "upstream": "https://github.com/Aarymanv/hillbomb-sf",
+      "category": "geography",
+      "focus": "real-city reconstruction methodology, tiles, elevation, Blender automation",
+      "path": "references/repositories/geography/hillbomb-sf",
+      "status": "cloned",
+      "commit": "937d362243a56fd7aed001e36dc5051e1959a04d",
+      "commitDate": "2026-10-04T22:31:53-04:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": null,
+        "detected": null,
+        "packageJson": null,
+        "reusable": false
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 2260,
+      "bytesOnDisk": 2785374208,
+      "installScripts": [],
+      "audit": {
+        "licence": "NONE FOUND for code. README: OSM data ODbL; Poly Haven/ambientCG CC0 assets; Freesound CC0 sounds",
+        "verdict": "architectural reference only (methodology)",
+        "reuse": "Pipeline methodology only (OSM + DEM bake, tiles). CC0 asset sources are named in its README and may be fetched from the original CC0 providers directly.",
+        "reason": "Code unlicensed; 2.6 GB tree, mostly baked assets."
+      }
+    },
+    {
+      "id": 3,
+      "name": "LEONIDA",
+      "upstream": "https://github.com/bridge-mind/leonida",
+      "category": "open-world",
+      "focus": "civilian AI, police/wanted, vehicle theft, systems architecture, GTA VI research docs",
+      "path": "references/repositories/open-world/leonida",
+      "status": "cloned",
+      "commit": "c09af18f0a19145930cfb7654498c3ae5e9cba91",
+      "commitDate": "2026-09-02T15:38:16-04:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "MIT",
+        "packageJson": null,
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 344,
+      "bytesOnDisk": 10711040,
+      "installScripts": [],
+      "audit": {
+        "licence": "MIT",
+        "verdict": "architectural reference; independently implemented techniques",
+        "reuse": "Event bus, spatial hash, pooling, police/wanted structure read as design reference. README calls it a non-commercial fan project; MIT file governs, but no code is copied.",
+        "reason": "TypeScript + Rapier stack, different from CORE; CORE already has equivalents (stream/pools.js, soma)."
+      }
+    },
+    {
+      "id": 4,
+      "name": "San Verde",
+      "upstream": "https://github.com/ryanfitzpatrickio/san_verde",
+      "category": "vehicles",
+      "focus": "vehicle dynamics, suspension, transmission, tyre traction, engine audio, traffic",
+      "path": "references/repositories/vehicles/san_verde",
+      "status": "cloned",
+      "commit": "16bdbf8b82f41d0ced5e9bfe8289898c25584357",
+      "commitDate": "2026-03-26T22:30:27-05:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": null,
+        "detected": null,
+        "packageJson": null,
+        "reusable": false
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 387,
+      "bytesOnDisk": 127533056,
+      "installScripts": [
+        "postinstall"
+      ],
+      "audit": {
+        "licence": "NONE FOUND (no LICENSE; package.json has no licence; has a postinstall script, not run)",
+        "verdict": "architectural reference only",
+        "reuse": "Drivetrain/suspension/tyre ideas studied; implemented independently (public physics: Pacejka-style tyre curve, weight transfer).",
+        "reason": "No licence grant. WebGPU-only (Chrome/Edge) conflicts with CORE's WebGL2 baseline."
+      }
+    },
+    {
+      "id": 5,
+      "name": "City (Luxembourg)",
+      "upstream": "https://github.com/donmutti/city",
+      "category": "geography",
+      "focus": "road generation, intersections, traffic logic, destructible street furniture",
+      "path": "references/repositories/geography/city",
+      "status": "cloned",
+      "commit": "6a58ad431259671ea0b68daf375de29ea337bd49",
+      "commitDate": "2026-10-25T16:22:04+01:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": null,
+        "detected": null,
+        "packageJson": "ISC",
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 85,
+      "bytesOnDisk": 8257536,
+      "installScripts": [],
+      "audit": {
+        "licence": "ISC (package.json field; no LICENSE file)",
+        "verdict": "architectural reference; adapted ideas",
+        "reuse": "Permissive. Road generation and vegetation-exclusion ideas; any copied code must keep an ISC notice. None copied yet.",
+        "reason": "Vite/ES project over OSM Luxembourg; CORE already imports OSM tiles."
+      }
+    },
+    {
+      "id": 6,
+      "name": "Vibe Engine",
+      "upstream": "https://github.com/BrandeisPatrick/web-engine",
+      "category": "physics",
+      "focus": "constraints, soft bodies, cloth, ropes, buoyancy, destruction",
+      "path": "references/repositories/physics/web-engine",
+      "status": "cloned",
+      "commit": "7275d186dbcba9829fcf87f246c09ebfb4eb1295",
+      "commitDate": "2026-11-23T11:36:34-05:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "MIT",
+        "packageJson": "MIT",
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 855,
+      "bytesOnDisk": 188698624,
+      "installScripts": [],
+      "audit": {
+        "licence": "MIT",
+        "verdict": "architectural reference; benchmark candidate",
+        "reuse": "Constraint, rope, buoyancy and destruction ideas. None copied.",
+        "reason": "CORE already runs Rapier; a second physics world is forbidden by the brief."
+      }
+    },
+    {
+      "id": 7,
+      "name": "Kickback",
+      "upstream": "https://github.com/blugart-dev/kickback",
+      "category": "animation",
+      "focus": "active ragdolls, procedural physical animation, balance, impact reactions",
+      "path": "references/repositories/animation/kickback",
+      "status": "cloned",
+      "commit": "1d2c5ae3617eb676dc86368a30eb31f80ab52419",
+      "commitDate": "2026-09-12T23:59:27+02:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "MIT",
+        "packageJson": null,
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 441,
+      "bytesOnDisk": 29118464,
+      "installScripts": [],
+      "audit": {
+        "licence": "MIT",
+        "verdict": "architectural reference; independently implemented techniques",
+        "reuse": "Godot/GDScript, not usable as a dependency. Its docs (EUPHORIA_COMPARISON, FOOT_IK, SELF_PRESERVATION) guide upgrades to src/core/soma.",
+        "reason": "Language/engine mismatch."
+      }
+    },
+    {
+      "id": 8,
+      "name": "Recast Navigation JS",
+      "upstream": "https://github.com/isaac-mason/recast-navigation-js",
+      "category": "navigation",
+      "focus": "navmesh, crowds, dynamic obstacles",
+      "path": "references/repositories/navigation/recast-navigation-js",
+      "status": "cloned",
+      "commit": "8a2ece9f8b4947fcb328e17c7ac76c41744021b3",
+      "commitDate": "2026-10-30T16:16:42+10:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "MIT",
+        "packageJson": null,
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 342,
+      "bytesOnDisk": 11759616,
+      "installScripts": [],
+      "audit": {
+        "licence": "MIT",
+        "verdict": "direct dependency (already merged in CORE via the navmesh work, PR #164)",
+        "reuse": "Extend: dynamic obstacles/crowd for LEVIATHAN pedestrians.",
+        "reason": "Already integrated; do not duplicate."
+      }
+    },
+    {
+      "id": 9,
+      "name": "Sketchbook",
+      "upstream": "https://github.com/swift502/Sketchbook",
+      "category": "animation",
+      "focus": "character controller, animation blending, vehicle entry, cameras",
+      "path": "references/repositories/animation/Sketchbook",
+      "status": "cloned",
+      "commit": "62f4b7986fd1ce1e4f91daba89ef032c20a6ce55",
+      "commitDate": "2024-10-10T20:31:20+02:00",
+      "defaultBranch": "master",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "MIT",
+        "packageJson": "MIT",
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 219,
+      "bytesOnDisk": 134729728,
+      "installScripts": [],
+      "audit": {
+        "licence": "MIT",
+        "verdict": "architectural reference; independently implemented techniques",
+        "reuse": "Character state machine, VehicleEntryInstance (seat entry), camera ideas. Uses cannon-es, which CORE does not.",
+        "reason": "Physics engine mismatch; CORE uses Rapier."
+      }
+    },
+    {
+      "id": 10,
+      "name": "OpenSA",
+      "upstream": "https://github.com/Avatarchik/opensa",
+      "category": "open-world",
+      "focus": "browser open-world streaming, entity loading, collision management",
+      "path": "references/repositories/open-world/opensa",
+      "status": "cloned",
+      "commit": "d30f4e8ad2d41a9c7965c1416d7e857b5ef5f7e6",
+      "commitDate": "2026-06-25T21:11:27+02:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "AGPL-3.0",
+        "packageJson": "AGPL-3.0-only",
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 734,
+      "bytesOnDisk": 73023488,
+      "installScripts": [
+        "prepare"
+      ],
+      "audit": {
+        "licence": "AGPL-3.0",
+        "verdict": "rejected for code reuse (licence); architectural reference only",
+        "reuse": "None. AGPL would impose network copyleft on CORE. It also requires the user's own GTA IV copy to run.",
+        "reason": "Licence and proprietary-asset dependency."
+      }
+    },
+    {
+      "id": 11,
+      "name": "Delirium Physics",
+      "upstream": "https://github.com/PVCPC/delirium-physics",
+      "category": "physics",
+      "focus": "principles only after provenance and licence review",
+      "path": "references/repositories/physics/delirium-physics",
+      "status": "cloned",
+      "commit": "23aea85bc761c11b6d3798725ef42364e31ffeb4",
+      "commitDate": "2026-11-22T22:52:07-05:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "GPL",
+        "packageJson": null,
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 1782,
+      "bytesOnDisk": 160194560,
+      "installScripts": [],
+      "audit": {
+        "licence": "GPL-3.0-only",
+        "verdict": "rejected (licence and provenance)",
+        "reuse": "None, no principles used.",
+        "reason": "README states it is a reverse-engineered port of Euphoria 'rewritten from the game's own program code' and needs a purchased GTA IV copy. That is improperly derived from proprietary code, and GPL-3.0 is incompatible with CORE. Not read for algorithms."
+      }
+    },
+    {
+      "id": 12,
+      "name": "SUMO",
+      "upstream": "https://github.com/eclipse-sumo/sumo",
+      "category": "simulation",
+      "focus": "microscopic traffic, car following, lane change, signals, junctions",
+      "path": "references/repositories/simulation/sumo",
+      "status": "cloned",
+      "commit": "d89c409c9e733de2e6075370eacd558c47f29656",
+      "commitDate": "2026-12-12T00:15:52+01:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "EPL-2.0",
+        "packageJson": null,
+        "reusable": true
+      },
+      "submodules": [
+        "https://github.com/pipeacosta/traci4matlab",
+        "https://github.com/lcodeca/SUMOActivityGen"
+      ],
+      "lfs": false,
+      "files": 229372,
+      "bytesOnDisk": 2157309952,
+      "installScripts": [],
+      "audit": {
+        "licence": "EPL-2.0 (with GPL secondary licence clause; the first-pass detector wrongly said GPL)",
+        "verdict": "architectural reference; independently implemented techniques",
+        "reuse": "Public models only: IDM/Krauss car-following, junction priority, signal phases. C++ code not copied.",
+        "reason": "C++ native sim; CORE already has an IDM implementation (src/core/city/traffic.js)."
+      }
+    },
+    {
+      "id": 13,
+      "name": "CARLA",
+      "upstream": "https://github.com/carla-simulator/carla",
+      "category": "simulation",
+      "focus": "urban sim, road networks, traffic manager, pedestrian navigation",
+      "path": "references/repositories/simulation/carla",
+      "status": "cloned",
+      "commit": "a8523c65b7ee4a1d4f5d3f3cc337ec60eae1d62d",
+      "commitDate": "2026-12-10T09:02:09+01:00",
+      "defaultBranch": "ue58-dev",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "MIT",
+        "packageJson": null,
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 3532,
+      "bytesOnDisk": 674082816,
+      "installScripts": [],
+      "audit": {
+        "licence": "MIT (code); CARLA assets/maps carry separate licences, not used",
+        "verdict": "architectural reference; benchmark comparison",
+        "reuse": "Traffic Manager behaviours (lane change, junction wait) and pedestrian crossing logic as design reference. Not embedded.",
+        "reason": "Native Unreal sim."
+      }
+    },
+    {
+      "id": 14,
+      "name": "Solmar Heist",
+      "upstream": "https://github.com/oktamind/gta6",
+      "category": "open-world",
+      "focus": "GTA-inspired comparison",
+      "path": "references/repositories/open-world/gta6",
+      "status": "cloned",
+      "commit": "87b7fe2f6e08e7981d6d68250181b550ab317bd2",
+      "commitDate": "2026-11-18T18:34:14Z",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "MIT",
+        "packageJson": null,
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 28,
+      "bytesOnDisk": 3600384,
+      "installScripts": [],
+      "audit": {
+        "licence": "MIT",
+        "verdict": "benchmark comparison",
+        "reuse": "Comparison only.",
+        "reason": "Small TypeScript game; seeded procedural city."
+      }
+    },
+    {
+      "id": 15,
+      "name": "Solara",
+      "upstream": "https://github.com/Razerjrs/solara-3d",
+      "category": "open-world",
+      "focus": "GTA-inspired comparison",
+      "path": "references/repositories/open-world/solara-3d",
+      "status": "cloned",
+      "commit": "fbc2db8e402b849dcd6589623f76faede11fa3c7",
+      "commitDate": "2026-11-18T03:32:47+07:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "MIT",
+        "packageJson": null,
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 30,
+      "bytesOnDisk": 2011136,
+      "installScripts": [],
+      "audit": {
+        "licence": "MIT",
+        "verdict": "benchmark comparison",
+        "reuse": "Comparison only.",
+        "reason": "Same bounty template as #14."
+      }
+    },
+    {
+      "id": 16,
+      "name": "Neon Harbor",
+      "upstream": "https://github.com/banglento/neon-harbor",
+      "category": "open-world",
+      "focus": "GTA-inspired comparison",
+      "path": "references/repositories/open-world/neon-harbor",
+      "status": "cloned",
+      "commit": "b040d6765f421cab048372d0e923be92620556da",
+      "commitDate": "2026-11-19T11:05:15Z",
+      "defaultBranch": "master",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "MIT",
+        "packageJson": null,
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 29,
+      "bytesOnDisk": 2277376,
+      "installScripts": [],
+      "audit": {
+        "licence": "MIT",
+        "verdict": "benchmark comparison",
+        "reuse": "Comparison only.",
+        "reason": "Same bounty template as #14."
+      }
+    },
+    {
+      "id": 17,
+      "name": "Vesper Bay",
+      "upstream": "https://github.com/Iky969/gta6-open-world",
+      "category": "open-world",
+      "focus": "GTA-inspired comparison",
+      "path": "references/repositories/open-world/gta6-open-world",
+      "status": "cloned",
+      "commit": "5d8ec3dba4036a96dbc970fc01960d5726316a6e",
+      "commitDate": "2026-11-19T01:36:31Z",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "MIT",
+        "packageJson": null,
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 41,
+      "bytesOnDisk": 2080768,
+      "installScripts": [],
+      "audit": {
+        "licence": "MIT",
+        "verdict": "benchmark comparison",
+        "reuse": "Comparison only.",
+        "reason": "Same bounty template as #14."
+      }
+    },
+    {
+      "id": 18,
+      "name": "GTA VI Web Multiplayer",
+      "upstream": "https://github.com/yi-here/Grand-Theft-Auto-VI-WEB",
+      "category": "multiplayer",
+      "focus": "multiplayer comparison",
+      "path": "references/repositories/multiplayer/Grand-Theft-Auto-VI-WEB",
+      "status": "cloned",
+      "commit": "03bacc7bd4e754a3e5c171c59a18e48cb0a3291c",
+      "commitDate": "2026-07-03T05:48:36Z",
+      "defaultBranch": "claude/gta-vi-web-multiplayer-6jxakc",
+      "shallow": true,
+      "licence": {
+        "file": null,
+        "detected": null,
+        "packageJson": null,
+        "reusable": false
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 59,
+      "bytesOnDisk": 3018752,
+      "installScripts": [],
+      "audit": {
+        "licence": "NONE FOUND",
+        "verdict": "architectural reference only (multiplayer)",
+        "reuse": "None.",
+        "reason": "No licence grant; CORE has no multiplayer scope in this brief."
+      }
+    },
+    {
+      "id": 19,
+      "name": "Mini GTA 6",
+      "upstream": "https://github.com/imNauman/mini-gta6",
+      "category": "open-world",
+      "focus": "GTA-inspired comparison",
+      "path": "references/repositories/open-world/mini-gta6",
+      "status": "cloned",
+      "commit": "75c21f7a0904e89e3d17aa103442b8c642e9d6a4",
+      "commitDate": "2026-07-16T20:25:02+05:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": null,
+        "detected": null,
+        "packageJson": null,
+        "reusable": false
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 31,
+      "bytesOnDisk": 372736,
+      "installScripts": [],
+      "audit": {
+        "licence": "NONE FOUND",
+        "verdict": "architectural reference only",
+        "reuse": "None.",
+        "reason": "No licence grant."
+      }
+    },
+    {
+      "id": 20,
+      "name": "Neon Bay",
+      "upstream": "https://github.com/L1vsun/NEONBAY",
+      "category": "open-world",
+      "focus": "GTA-inspired comparison",
+      "path": "references/repositories/open-world/NEONBAY",
+      "status": "cloned",
+      "commit": "baac38fecd1698c67dcf75ccffb1a82592798e9c",
+      "commitDate": "2026-09-30T20:37:48+09:00",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": "LICENSE",
+        "detected": "MIT",
+        "packageJson": null,
+        "reusable": true
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 26,
+      "bytesOnDisk": 4014080,
+      "installScripts": [],
+      "audit": {
+        "licence": "MIT",
+        "verdict": "benchmark comparison; vehicle physics reference",
+        "reuse": "README claims Pacejka tyres, drivetrain, ABS; to be compared with our handling in the vehicles slice.",
+        "reason": "Plain JS + three.js, no build step, so closest in form to CORE."
+      }
+    },
+    {
+      "id": 21,
+      "name": "OpenWorld",
+      "upstream": "https://github.com/AneeshaRama/openworld",
+      "category": "open-world",
+      "focus": "GTA-inspired comparison",
+      "path": "references/repositories/open-world/openworld",
+      "status": "cloned",
+      "commit": "77c0845cf58861ee96e75e49061cf1194f6cbc6b",
+      "commitDate": "2026-06-16T18:28:10+05:30",
+      "defaultBranch": "main",
+      "shallow": true,
+      "licence": {
+        "file": null,
+        "detected": null,
+        "packageJson": null,
+        "reusable": false
+      },
+      "submodules": [],
+      "lfs": false,
+      "files": 26,
+      "bytesOnDisk": 9019392,
+      "installScripts": [],
+      "audit": {
+        "licence": "NONE FOUND",
+        "verdict": "architectural reference only",
+        "reuse": "None.",
+        "reason": "No licence grant."
+      }
+    }
+  ],
+  "audited": true
+}

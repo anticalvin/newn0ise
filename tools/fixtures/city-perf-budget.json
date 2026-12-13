@@ -1,0 +1,5 @@
+{
+ "note": "Regression budget for tools/city-bench.mjs --check. Structural limits are hardware independent (about 20% above what seeds 7, 11, 23 on a 5x5 city measure after the perf work: 1778 draw calls, 1.06M triangles, 1287 geometries, 53 textures, 251 MB heap). Frame limits only apply with --frames on a real GPU on an idle machine (Apple M2, Metal, 1280x720 at the adaptive pixel ratio).",
+ "structural": { "drawCallsP50": 2150, "trianglesP50": 1400000, "geometries": 1600, "textures": 76, "heapMaxMB": 320 },
+ "frameMs": { "p50": 30, "p95": 50, "p99": 70, "max": 200 }
+}

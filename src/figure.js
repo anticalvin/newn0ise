@@ -1,3 +1,4 @@
+import {motionPreview} from './figure-motion.js';
 /* Character creator 2.0. A real rigged human (MakeHuman core assets, CC0) with body and face morphs, expressions, hair, outfits, poses and GLB export.
    Mobile-first: full-screen viewport and a compact bottom sheet. Everything is serialisable (one JSON state), undoable and deterministic when randomised.
    "Open in 3D" hands the rigged GLB to the 3D page. See docs/CHARACTER_AUDIT.md. */
@@ -412,7 +413,7 @@ $('#freset').addEventListener('click',()=>setState(structuredClone(DEFAULT)));
 $('#fundo').addEventListener('click',undo);$('#fredo').addEventListener('click',redo);
 $('#ftheme').addEventListener('click',()=>{bgName=bgName==='Light'?'Dark':'Light';theme();bump();});
 $('#fface').addEventListener('click',()=>frame(cam&&cam.d<1.3?'body':'face'));
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}});
+addEventListener('keydown',e=>{if(motion)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}});
 
 /* ---- export ---- */
 /* export: the rig is rebuilt from the rest pose by default (neutral, with baked morphology); a posed portrait is an explicit choice */
@@ -420,6 +421,55 @@ async function glb(neutral=true){const keep=H.S.pose,was=animOn;stopAnim();const
   try{const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:1024}));return await (ST?ST.asCards(run):run());}finally{H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}if(was)startAnim();}}
 async function dl(neutral){try{const b=await glb(neutral),u=URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'})),a=el('a');a.href=u;a.download='character.glb';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved character.glb ('+(b.byteLength/1048576).toFixed(1)+' MB, '+(neutral?'rest pose':'current pose')+').',3600);}catch(e){toast('Could not export: '+(e.message||e),4200);}}
 /* animation preview: a short walk cycle driven through the same rest-world-axis convention FIRST LIGHT uses */
+let motion=null;
+const motionBar=$('#motionBar');
+function endMotion(){
+  if(!motion)return;
+  motion.dispose();motion=null;
+  document.body.classList.remove('testing-motion');
+  motionBar.hidden=true;size();
+  frame('front');bump();
+}
+$('#motionOpen').onclick=async e=>{
+  if(!H||motion)return;
+  if(FS?.on || BS?.on){toast('Finish sculpting before testing motion.');return;}
+  stopAnim();
+  const btn=e.currentTarget;btn.disabled=true;
+  try {
+    motion=await motionPreview(H,scene);
+    document.body.classList.add('testing-motion');
+    motionBar.hidden=false;size();
+    $('#motionRate').value='1';
+    $('#motionMode').value='Walk';
+    $('#motionSurface').setAttribute('aria-pressed','false');
+    $('#motionRig').setAttribute('aria-pressed','false');
+    const height=(H.S.stature||171)/100;
+    cam={t:new THREE.Vector3(0,height*.51,0),d:height*Math.max(2.55,1.12/camera.aspect),dir:new THREE.Vector3(.35,.06,1).normalize()};
+    bump();
+  }catch(err){toast(err.message,5000);}
+  finally{btn.disabled=false;}
+};
+$('#motionMode').onchange=e=>motion?.select(e.target.value);
+$('#motionSurface').onclick=e=>{
+  const ch=motion.ch;
+  e.currentTarget.setAttribute('aria-pressed',String(ch.setInspection(!ch.restoreSurface)));bump();
+};
+$('#motionRig').onclick=e=>{
+  motion.helper.visible=!motion.helper.visible;
+  e.currentTarget.setAttribute('aria-pressed',String(motion.helper.visible));bump();
+};
+$('#motionDone').onclick=endMotion;
+$('#motionBlank').onclick=$('#motionLaunch').onclick=e=>{
+  const v=H.validate();
+  if(!v.ok){toast(v.errs[0]);return;}
+  try{
+    localStorage.setItem('n0.core.character',JSON.stringify(H.exportCharacter()));
+    localStorage.setItem(AUTO,'1');
+    location.href=e.currentTarget.id==='motionBlank'?'core.html?start=blank':'core.html?start=soma';
+  }catch(err){toast(err.message);}
+};
+addEventListener('keydown',e=>{if(motion&&e.key==='Escape')endMotion();});
+
 let animOn=false,animT=0,animLast=0;
 function startAnim(){animOn=true;animLast=performance.now();}
 function stopAnim(){if(!animOn)return;animOn=false;H.pose(H.S.pose);bump();}
@@ -440,7 +490,7 @@ $('#f3d').addEventListener('click',async()=>{
   apply();}
 
 function size(){const w=innerWidth,h=innerHeight,desk=w>=860;canvas.style.width=w+'px';canvas.style.height=h+'px';renderer.setSize(w,h,false);camera.aspect=w/h;camera.clearViewOffset();
-  if(desk)camera.setViewOffset(w,h,w*.13,0,w,h);else{const p=$('#panel').getBoundingClientRect();camera.setViewOffset(w,h,0,Math.max(0,(h-p.top)*.5),w,h);}camera.updateProjectionMatrix();bump();}
+  if(document.body.classList.contains('testing-motion'))camera.setViewOffset(w,h,0,(h-$('#motionBar').getBoundingClientRect().top)/2,w,h);else if(desk)camera.setViewOffset(w,h,w*.13,0,w,h);else{const p=$('#panel').getBoundingClientRect();camera.setViewOffset(w,h,0,Math.max(0,(h-p.top)*.5),w,h);}camera.updateProjectionMatrix();bump();}
 addEventListener('resize',size);
 new ResizeObserver(()=>size()).observe($('#panel'));
 
@@ -458,4 +508,4 @@ try{
 }catch(e){console.error(e);loading.textContent='Couldn’t load the character data: '+(e.message||e)+'. Check your connection and reload.';}
 initPen({canvas,toast});
 window.__gp=createGamepad({THREE,camera,controls,S:{},toast,sheet:null,bump,canvas,cycle:d=>{if(!H)return;const k=Object.keys(POSES),i=(k.indexOf(H.S.pose)+d+k.length)%k.length;H.pose(k[i]);toast(k[i],900);bump();if(tab===4)show(4,true);},vert:()=>false});
-(function loop(now){requestAnimationFrame(loop);animTick(now);rigHead();pupilTick();stepCam();if(FS)FS.tick();controls.update();if(dirty>0){renderer.render(scene,camera);dirty--;}})();
+(function loop(now){requestAnimationFrame(loop);if(motion){motion.update(now,+$("#motionRate").value);bump();}else animTick(now);rigHead();pupilTick();stepCam();if(FS)FS.tick();controls.update();if(dirty>0){renderer.render(scene,camera);dirty--;}})();

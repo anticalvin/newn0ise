@@ -3,14 +3,32 @@
 // keyframes; (3) every bone is critically damped, so motion never pops. Bone convention: character faces +z, its RIGHT side is -x.
 // Limb rotation.x: negative swings a hanging limb FORWARD. Right arm abducts with -z, left with +z. Torso +y twist turns toward the left.
 import { isLongGrip, poseWeapon } from './weaponpose.js';
+import { mannequin } from './soma/mannequin.js';
+import { armsAvoidTorso } from './soma/limbs.js';
+import { Gait, solveBlock, setBlockPelvis, BLOCK_LEG } from './soma/gait.js';
 import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
 import { NaturalMotion } from './motion.js';
 import { stream } from './rng.js';
+import { ClipLoco } from './clipanim.js';
+// the shared clip library (clipanim.js), loaded once by main.js; until it arrives, or when a character turns clips off, the procedural gait below runs unchanged
+// Actions that a real clip plays instead of the hand-keyed pose (clip names from the baked Quaternius library). Combat strikes stay hand-keyed: their timing is the hit window.
+//   sit: the enter clip, then the seated idle loop. hitF: the chest hit reaction, stretched to the action's length.
+const ACTION_CLIPS = { sit: { enter: 'Sitting_Enter', loop: 'Sitting_Idle_Loop' }, hitF: { once: 'Hit_Chest', len: 0.4 } };
+function actionClip(act, t, lib, out) {
+  const d = ACTION_CLIPS[act]; if (!d || !lib) return null; out.fill(0);
+  if (d.loop) { const en = d.enter && lib.clips[d.enter]; if (en && t < en.dur) lib.add(d.enter, t, 1, out); else if (lib.has(d.loop)) lib.add(d.loop, t - (en ? en.dur : 0), 1, out); else return null; return out; }
+  if (d.once && lib.has(d.once)) { lib.add(d.once, t * lib.clips[d.once].dur / d.len, 1, out); return out; }
+  return null;
+}
+let CLIPS = null; export const setClipLib = l => { CLIPS = l; }; export const clipLib = () => CLIPS;
+let PROC = false; export const setProceduralGait = on => { PROC = !!on; }; export const proceduralGait = () => PROC;   // A/B switch: the old procedural gait for every character
 const RND = stream('core/character');
+let PROC_GAIT_OFF = false; export const setPlannerGait = on => { PROC_GAIT_OFF = !on; };   // A/B switch for the foot planner (soma/gait.js)
 
 const B = ['body', 'bpos', 'hips', 'spine', 'chest', 'head', 'uaR', 'laR', 'uaL', 'laL', 'thR', 'shR', 'ftR', 'thL', 'shL', 'ftL'];
 const BI = Object.fromEntries(B.map((n, i) => [n, i]));
+const HIDDEN_MAT = new THREE.MeshBasicMaterial({ visible: false });
 export const CHAR_HEIGHT = 1.7, VIS = CHAR_HEIGHT / 1.951;
 const TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU);
 const sstep = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -95,15 +113,29 @@ export class Character {
     this.nodes = [this.body, this.body, this.hips, this.spine, this.chest, this.headG, this.armR.up, this.armR.lo, this.armL.up, this.armL.lo, this.legR.up, this.legR.lo, this.legR.end, this.legL.up, this.legL.lo, this.legL.end];
     const n = B.length * 3; this.cur = new Float32Array(n); this.vel = new Float32Array(n); this.tgt = new Float32Array(n); this.loco = new Float32Array(n);
     this.ph = 0; this.t = RND() * 10; this.stepN = 0; this.airW = 0; this.stW = 0; this.blW = 0; this.lastAct = null; this.onStep = null; this.actW = 0;
+    this.useClips = o.clips !== false; this.cl = null;
+    this.gait = null; this.gaitW = 0; this.gaitLegW = 0; this.legGeom = BLOCK_LEG;
     this.motion = o.motion === false ? null : new NaturalMotion(o.motion || (this.scale > 1.1 ? 'heavy' : 'default'));
   }
   // an imported model (rigimport.js) replaces the block figure's look: the blocks are hidden but keep animating, and the model's bones copy them every frame
   useModel(drv) {
     this.clearModel(); const imported = o => { for (let p = o; p; p = p.parent) if (p.userData && p.userData.imported) return true; return false; };
-    this.model = drv; this.root.traverse(o => { if (o.isMesh && !imported(o) && !this.gun?.getObjectById(o.id)) { o.userData.hiddenByModel = o.visible; o.visible = false; } });
+    this.model = drv; this.legGeom = drv.legGeom || BLOCK_LEG; if (this.gait) this.gait.reset(); this.root.traverse(o => {
+      if (!o.isMesh || o.parent?.userData.equipment || imported(o) || this.gun?.getObjectById(o.id)) return;
+      // the weapon hand is itself a mesh and the gun hangs off it: hiding it would hide the gun, so it only stops drawing (an invisible material) and keeps its children
+      if (this.gun && o.getObjectById(this.gun.id)) { o.userData.hiddenMat = o.material; o.material = HIDDEN_MAT; return; }
+      o.userData.hiddenByModel = o.visible; o.visible = false;
+    });
     if (drv.group.parent !== this.root) this.root.add(drv.group); this.modelFlash = drv.flash || []; drv.sync();
   }
-  clearModel() { if (!this.model) return; this.model.dispose(); this.model = null; this.modelFlash = []; this.root.traverse(o => { if (o.isMesh && o.userData.hiddenByModel !== undefined) { o.visible = o.userData.hiddenByModel; delete o.userData.hiddenByModel; } }); }
+  // the weapon hand (a mesh) must keep its gun visible while a skinned model is worn: it only stops drawing
+  keepGunHandVisible() { if (!this.model) return; const e = this.weaponHand().end; if (e.isMesh && e.userData.hiddenByModel !== undefined) { e.visible = e.userData.hiddenByModel; delete e.userData.hiddenByModel; e.userData.hiddenMat = e.material; e.material = HIDDEN_MAT; } }
+  setInspection(on) {
+    this.restoreSurface?.();
+    this.restoreSurface = on ? mannequin(this.model) : null;
+    return !!this.restoreSurface;
+  }
+  clearModel() { this.setInspection(false); if (!this.model) return; this.model.dispose(); this.model = null; this.legGeom = BLOCK_LEG; if (this.gait) this.gait.reset(); this.modelFlash = []; this.root.traverse(o => { if (o.isMesh && o.userData.hiddenByModel !== undefined) { o.visible = o.userData.hiddenByModel; delete o.userData.hiddenByModel; } if (o.isMesh && o.userData.hiddenMat) { o.material = o.userData.hiddenMat; delete o.userData.hiddenMat; } }); }
   // drop the smoothed pose and restart from the current target (used when a non-finite value got in)
   reset() { this.cur.set(this.tgt.some(v => !Number.isFinite(v)) ? this.loco.map(v => Number.isFinite(v) ? v : 0) : this.tgt); this.vel.fill(0); this.ph = Number.isFinite(this.ph) ? this.ph : 0; this.airW = this.stW = this.blW = this.actW = 0; this.t = Number.isFinite(this.t) ? this.t : 0; }
   // hit flash: a short red tint. (It used to be a white emissive, which turned the figure into a white silhouette that vanished against the light level floor.)
@@ -116,7 +148,7 @@ export class Character {
       this.gunMaterial.dispose();
       this.gun = null;
     }
-    this.gunKind = kind;
+    this.gunKind = kind; this.gunRig = null; this.gunMount = null;
     this.aimW = 0;
     if (!kind) return;
     const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.5, metalness: 0.6 }), L = kind === 'shotgun' ? .7 : isLongGrip(kind) ? .62 : .26;
@@ -124,14 +156,21 @@ export class Character {
     this.muzzle = new THREE.Vector3(0, -L + 0.05, 0);
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.055, L, 0.075), m); body.position.y = -L / 2 + 0.05; g.add(body); body.userData.standin = true;
     const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.06), m); grip.position.set(0, 0.0, 0.06); grip.rotation.x = 0.25; g.add(grip); grip.userData.standin = true;
-    g.rotation.x = 0; g.position.set(0, -0.02, 0.0); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.weaponHand().end.add(g); this.gun = g;
+    g.rotation.x = 0; g.position.set(0, -0.02, 0.0); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.weaponHand().end.add(g); this.gun = g; this.keepGunHandVisible();
   }
   weaponHand() { return this.handedness === 'left' ? this.armL : this.armR; }
   setHandedness(hand) {
     this.handedness = hand === 'left' ? 'left' : 'right';
-    if (this.gun) this.weaponHand().end.add(this.gun);
+    if (this.gun) { this.weaponHand().end.add(this.gun); this.keepGunHandVisible(); }
   }
   muzzleWorld(out) { return this.gun.localToWorld(out.copy(this.muzzle)); }
+  // Hold a real weapon model (gunmodels.js): normalised with the barrel on -Z, up +Y and the grip at the origin. The hand mount points down local -Y, so the model is turned
+  // -90 degrees about X (barrel -> -Y, up -> -Z, the same frame the stand-in used) and its grip sits in the palm. `gunRig` keeps the anchors for the support hand.
+  setGunRig(rig) {
+    if (!this.gun || !rig) return; for (const c of [...this.gun.children]) { if (c.userData.standin) c.geometry.dispose(); this.gun.remove(c); }
+    const mount = new THREE.Group(); mount.rotation.x = -Math.PI / 2; mount.position.set(0, -0.028, 0.004); mount.add(rig.group); mount.traverse(n => { if (n.isMesh) n.castShadow = true; }); this.gun.add(mount);
+    const m = rig.parts.muzzle.position; this.muzzle.set(m.x, m.z + mount.position.y, -m.y + mount.position.z); this.gunRig = rig; this.gunMount = mount;
+  }
   // Replace the primitive stand-in with a catalog model (the same asset the first-person view uses). `o` is an instantiated model, forward = +z natively; `len` is the target length in metres.
   setGunModel(o, len, flip = 1) {
     if (!this.gun) return; for (const c of [...this.gun.children]) { if (c.userData.standin) c.geometry.dispose(); this.gun.remove(c); }
@@ -147,23 +186,30 @@ export class Character {
     if (typeof s === 'number') s = { speed: s, vf: s, vs: 0, onGround: onGround !== false, vy: vy || 0, depth: depth || 0, leanF: 0, leanR: 0, stance: 0, act: null, actT: 0, actHold: false, blocking: false, landT: 0 };
     if (!(dt > 0)) dt = 0; else if (dt > 0.25) dt = 0.25;
     for (const k of ['speed', 'vf', 'vs', 'vy', 'depth', 'leanF', 'leanR', 'stance', 'landT', 'actT']) if (!Number.isFinite(s[k])) s = { ...s, [k]: 0 };
-    this.t += dt; const L = this.loco, set = (b, x = 0, y = 0, z = 0) => { const i = BI[b] * 3; L[i] = x; L[i + 1] = y; L[i + 2] = z; };
+    const gaitOn = !!(s.ground && !PROC_GAIT_OFF && s.onGround && !s.riding && s.depth < 1.3 && !s.swim && this.gaitEnabled !== false);
+    this.gaitW += ((gaitOn ? 1 : 0) - this.gaitW) * Math.min(1, dt * 12); if (!gaitOn && this.gait) this.gait.reset();
+    const gl = this.gaitLegW;   // 1 while the planner owns the legs: clip legs, bob and big torso twist step aside
+    this.dtLast = dt; this.t += dt; const L = this.loco, set = (b, x = 0, y = 0, z = 0) => { const i = BI[b] * 3; L[i] = x; L[i + 1] = y; L[i + 2] = z; };
+    const clipOn = !!(CLIPS && !PROC && this.useClips && CLIPS.has('Walk_Loop')); let cev = null;
+    if (clipOn) { const cl = this.cl || (this.cl = new ClipLoco(CLIPS, { phase: RND() })); cev = cl.update(dt, { speed: s.speed, vf: s.vf, onGround: s.onGround, depth: s.depth, crouch: s.crouch }); }
     const sp = s.speed, k = Math.min(1, sp / 1.7), rn = sstep((sp - 1.9) / 3.6), stepLen = 0.46 + 0.19 * Math.min(sp, 6.4);   // stride grows with speed: ~0.75 m at a walk, ~1.15 m jogging, ~1.6 m sprinting, so feet do not skate
-    const prevPh = this.ph; if (s.onGround && sp > 0.15) this.ph += sp * dt / stepLen * Math.PI;
+    const prevPh = this.ph; if (clipOn) this.ph = this.cl.p * Math.PI * 2; else if (s.onGround && sp > 0.15) this.ph += sp * dt / stepLen * Math.PI;
     const sn = Math.sin(this.ph), cs = Math.cos(this.ph), fw = sp > 0.1 ? s.vf / sp : 1, sd = sp > 0.1 ? s.vs / sp : 0;
     const sdir = Math.sign(fw) || 1, amp = (0.5 + 0.38 * rn) * k;
     this.airW += ((s.onGround ? 0 : 1) - this.airW) * Math.min(1, dt * 14); this.stW += (s.stance - this.stW) * Math.min(1, dt * 8);
-    const nowStep = Math.floor(this.ph / Math.PI); if (nowStep !== this.stepN) { const side = nowStep % 2 === 0 ? -1 : 1; this.stepN = nowStep; if (s.onGround && this.onStep) this.onStep(side, sp); }
+    if (clipOn) { for (const e of cev) if (s.onGround && this.onStep && !gaitOn) this.onStep(e.side, sp); } else { const nowStep = Math.floor(this.ph / Math.PI); if (nowStep !== this.stepN && !gaitOn) { const side = nowStep % 2 === 0 ? -1 : 1; this.stepN = nowStep; if (s.onGround && this.onStep) this.onStep(side, sp); } }
     // ---- locomotion ----
     const idle = 1 - k, br = Math.sin(this.t * 1.7), sway = Math.sin(this.t * 0.6);
-    const bob = -(0.5 - 0.5 * Math.cos(this.ph * 2)) * 0.05 * k * (1 + rn);
-    const lean = 0.05 * k + rn * 0.15 + s.leanF * 0.22 - (s.depth > 0.6 ? 0.1 : 0);
+    const bob = -(0.5 - 0.5 * Math.cos(this.ph * 2)) * 0.05 * k * (1 + rn) * (1 - gl);
+    const lean = Math.max(-0.1, Math.min(0.13, 0.015 * k + rn * 0.05 + s.leanF * 0.08)) - (s.depth > 0.6 ? 0.05 : 0);   // a slight, capped forward lean: upright at a walk, a hint of drive at a sprint
     set('bpos', 0, bob - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06) + br * 0.004 * idle, 0);
-    set('body', 0, 0, s.leanR * 0.35 + sway * 0.015 * idle);
-    set('hips', 0.0, sn * 0.12 * k * fw + sway * 0.05 * idle, sn * 0.03 * k);
-    set('spine', lean + s.landT * 0.3 + br * 0.012 * idle, -sn * 0.06 * k, 0);
-    set('chest', br * 0.018 * idle, -sn * 0.14 * k * fw, 0);
-    set('head', -lean * 0.6 + Math.sin(this.t * 0.9) * 0.02 * idle, sn * 0.05 * k + Math.sin(this.t * 0.45) * 0.08 * idle, 0);
+    set('body', 0, 0, s.leanR * 0.3 + sway * 0.008 * idle);
+    // torso counter-motion is small: the pelvis turns a few degrees with the stride and the shoulders answer the other way, the head stays calm
+    const snT = gl > 0.01 && this.gait ? this.gait.sn * fw : sn * fw;
+    set('hips', 0.0, snT * 0.05 * k + sway * 0.03 * idle, snT * 0.012 * k);
+    set('spine', lean + s.landT * 0.12 + br * 0.008 * idle, -snT * 0.025 * k, 0);
+    set('chest', br * 0.018 * idle, -snT * 0.06 * k, 0);
+    set('head', -lean * 0.9 + Math.sin(this.t * 0.9) * 0.02 * idle, snT * 0.02 * k + Math.sin(this.t * 0.45) * 0.08 * idle, 0);
     // ---- legs: hip swings the thigh, the knee folds only while the leg swings forward (that is what lifts the foot off the ground), the ankle keeps the foot level ----
     const swing = sn * amp * (Math.abs(fw) > 0.2 ? Math.sign(fw) : 1) * Math.max(0.35, Math.abs(fw)), side = sn * amp * 0.9 * sd, dirS = Math.sign(fw || 1);
     const gait = (c, sg) => {   // c: this leg's cos(phase) already signed for travel direction; sg: +1 right leg, -1 left
@@ -179,14 +225,15 @@ export class Character {
     set('ftR', gR[2] * 0.8, 0, 0); set('ftL', gL[2] * 0.8, 0, 0);
     // ---- arms: loose, like they hang. A damped spring per joint follows a small swing, so the arm lags the stride, overshoots a little and settles; the shoulder is free,
     //      the elbow folds a touch as the arm comes forward, and nothing is held. They only go rigid (the old fixed pose) while carrying a gun, aiming, blocking or in a fight stance. ----
-    const AS = this.as || (this.as = new Float32Array(12)), armAmp = amp * 0.85 * (0.4 + 0.6 * Math.abs(fw)), hold = [this.handedness === 'right' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0, this.handedness === 'left' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0];
+    const snA = gl > 0.01 && this.gait ? this.gait.sn : sn, dA = gl > 0.01 && this.gait ? 1 : dirS;
+    const AS = this.as || (this.as = new Float32Array(12)), armAmp = amp * (0.85 - 0.25 * gl) * (0.4 + 0.6 * Math.abs(fw)), hold = [this.handedness === 'right' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0, this.handedness === 'left' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0];
     this.rig = this.rig || [0, 0]; for (let i = 0; i < 2; i++) this.rig[i] += (hold[i] - this.rig[i]) * Math.min(1, dt * 9);
     for (let i = 0; i < 2; i++) {
-      const sg = i === 0 ? 1 : -1, o = i * 6, fwdSwing = sn * sg * dirS;                         // R arm swings with the left leg
-      const tx = -sn * armAmp * sg * dirS * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 - 0.03 * Math.abs(sn) * k) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.45 * Math.max(0, fwdSwing) * k + 0.3 * rn * k) + br * 0.01;
+      const sg = i === 0 ? 1 : -1, o = i * 6, fwdSwing = snA * sg * dA;                         // R arm swings with the left leg
+      const tx = -snA * armAmp * sg * dA * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 - 0.03 * Math.abs(sn) * k) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.45 * Math.max(0, fwdSwing) * k + 0.3 * rn * k) + br * 0.01;
       const sub = Math.max(1, Math.ceil(dt / 0.016)), h = Math.min(dt, 0.1) / sub;
       for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = j === 2 ? 14 : 9, zeta = j === 2 ? 0.45 : 0.32; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
-      const rw = this.rig[i], rx = -sn * Math.min(0.5, amp * 0.95 * (0.4 + 0.6 * Math.abs(fw))) * sg * dirS * 0.5 + 0.04, re = -(0.28 + 0.6 * rn) * k - 0.12;   // rigid pose: small swing, fixed elbow
+      const rw = this.rig[i], rx = -snA * Math.min(0.5, amp * 0.95 * (0.4 + 0.6 * Math.abs(fw))) * sg * dA * 0.5 + 0.04, re = -(0.28 + 0.6 * rn) * k - 0.12;   // rigid pose: small swing, fixed elbow
       const nm = i === 0 ? 'R' : 'L';
       if (this.gun && (this.handedness === 'right') === (i === 0)) {
         const long = isLongGrip(this.gunKind);
@@ -196,38 +243,84 @@ export class Character {
       }
       set('ua' + nm, lerp(AS[o], rx, rw), 0, lerp(AS[o + 2], sg * -0.07, rw)); set('la' + nm, lerp(AS[o + 4], re, rw), 0, 0);
     }
+    // ---- clips: the real animation replaces the procedural gait pose; the procedural arms stay only where a hand is busy (gun, guard) ----
+    if (clipOn) {
+      const C = this.cl.pose, w = this.cl.w; this.clipState = w;
+      for (let b = 1; b < B.length; b++) {
+        const i = b * 3, arm = b >= 6 && b <= 9, hand = arm ? (b <= 7 ? this.rig[0] : this.rig[1]) : 0, kw = 1 - hand;
+        // Builder limbs have different bind axes. Keep procedural sagittal
+        // swing dominant and attenuate imported sideways rotations in gait.
+        const gait = this.model && s.onGround && !s.crouch && !s.act && b >= 6 ? k : 0;
+        for (let q = 0; q < 3; q++) {
+          const blend = kw * (1 - gait * (q ? .9 : arm ? .8 : .55)) * (b >= 10 ? 1 - gl : 1 - 0.65 * gl);
+          L[i + q] = lerp(L[i + q], C[i + q], blend);
+        }
+      }
+      const bp = BI.bpos * 3; L[bp + 1] = (C[bp + 1] * (s.crouch ? 1 : 1 - gl)) - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06);
+      L[BI.spine * 3] += s.leanF * 0.07 + s.landT * 0.12 * (1 - w.land);
+    }
     // fight stance (arms up, knees soft, bouncing) blends over the walk
     const st = this.stW;
     if (st > 0.001) {
       const bn = Math.sin(this.t * 7.5) * 0.012, add = (b, ax, ay, az, w = st) => { const i = BI[b] * 3; L[i] += ax * w; L[i + 1] += ay * w; L[i + 2] += az * w; }, mix = (b, x, y, z, w = st) => { const i = BI[b] * 3; L[i] = lerp(L[i], x, w); L[i + 1] = lerp(L[i + 1], y, w); L[i + 2] = lerp(L[i + 2], z, w); };
-      add('bpos', 0, -0.09 + bn * (1 - k), 0); add('spine', 0.12, 0, 0); add('hips', 0, 0.25, 0); add('chest', 0, -0.18, 0); add('head', 0.1, 0, 0);
-      add('thL', -0.32 * (1 - k * 0.6), 0, 0.08); add('thR', 0.2 * (1 - k * 0.6), 0, -0.08); add('shL', 0.45, 0, 0); add('shR', 0.5, 0, 0);
+      add('bpos', 0, -0.09 + bn * (1 - k), 0); add('spine', 0.04, 0, 0); add('hips', 0, 0.25, 0); add('chest', 0, -0.18, 0); add('head', 0.03, 0, 0);
+      if (gl < 0.5) { add('thL', -0.32 * (1 - k * 0.6), 0, 0.08); add('thR', 0.2 * (1 - k * 0.6), 0, -0.08); add('shL', 0.45, 0, 0); add('shR', 0.5, 0, 0); }
       mix('uaR', ...GUARD.uaR, st); mix('laR', ...GUARD.laR, st); mix('uaL', ...GUARD.uaL, st); mix('laL', ...GUARD.laL, st);
     }
     // air
-    if (this.airW > 0.001) {
+    if (this.airW > 0.001 && !clipOn) {
       const w = this.airW, up = s.vy > 0 ? 1 : 0, mix = (b, x, y, z) => { const i = BI[b] * 3; L[i] = lerp(L[i], x, w); L[i + 1] = lerp(L[i + 1], y, w); L[i + 2] = lerp(L[i + 2], z, w); };
       mix('thR', up ? -0.7 : -0.25, 0, -0.18); mix('shR', up ? 1.1 : 0.4, 0, 0); mix('thL', up ? 0.15 : -0.45, 0, 0.12); mix('shL', up ? 0.5 : 0.35, 0, 0);
       mix('uaR', -0.35, 0, -0.75); mix('uaL', -0.35, 0, 0.75); mix('laR', -0.6, 0, 0); mix('laL', -0.6, 0, 0); mix('spine', up ? 0.1 : 0.04, 0, 0);
       L[BI.bpos * 3 + 1] += (up ? 0.0 : 0.02) * w;
     }
+    if (s.riding) {
+      const bend=.38+.32*s.landT+(s.crouch ? .38 : 0);
+      set('hips',0,1.18,0); set('chest',.09,-.78,s.leanR*.25);
+      for (const side of ['L','R']) {
+        const sign=side==='L'?1:-1;
+        set('th'+side,-bend/2+sign*.09,0,sign*.08);
+        set('sh'+side,bend,0,0);
+        set('ft'+side,-bend/2-sign*.09,0,-sign*.08);
+        set('ua'+side,-.14,0,sign*(.48+.4*Math.abs(s.leanR)));
+      }
+    }
     // block (smooth hold)
     this.blW += ((s.blocking ? 1 : 0) - this.blW) * Math.min(1, dt * 18);
     // ---- action overlay ----
-    const A = s.act ? ACTIONS[s.act] : null; let wEnv = 0; const T = this.tgt; T.set(L);
+    const A = s.act ? ACTIONS[s.act] : null; let wEnv = 0; this.actClip = null; const T = this.tgt; T.set(L);
     if (A) {
       const t = s.actT, hold = A.hold || s.actHold; const tt = hold ? Math.min(t, A.keys[A.keys.length - 1][0]) : Math.min(t, A.dur);
       wEnv = sstep(t / A.fadeIn); if (!hold) wEnv *= 1 - sstep((t - (A.dur - A.fadeOut)) / A.fadeOut);
       let i = 0; const ks = A.keys; while (i < ks.length - 2 && tt > ks[i + 1][0]) i++;
       const t0 = ks[i][0], t1 = ks[i + 1][0], u = t1 > t0 ? sstep((tt - t0) / (t1 - t0)) : 1;
-      for (const b in A.tracks) { const tr = A.tracks[b], bi = BI[b] * 3, c = tr[i], d = tr[i + 1], n = b === 'bpos' ? 3 : 3;
+      const AC = clipOn ? actionClip(s.act, t, CLIPS, this.clp || (this.clp = new Float32Array(48))) : null;
+      if (AC) { this.actClip = s.act; for (let k = 0; k < 48; k++) T[k] = lerp(L[k], AC[k], wEnv); }   // a real clip drives the whole body for this action (sit, front hit reaction)
+      else for (const b in A.tracks) { const tr = A.tracks[b], bi = BI[b] * 3, c = tr[i], d = tr[i + 1], n = b === 'bpos' ? 3 : 3;
         for (let q = 0; q < n; q++) { const lv = L[bi + q], v0 = c ? c[q] : lv, v1 = d ? d[q] : lv, v = lerp(v0, v1, u); T[bi + q] = lerp(lv, v, wEnv); } }
       this.actW = wEnv;
     } else this.actW += (0 - this.actW) * Math.min(1, dt * 12);
     // block pose over everything except strong actions
     if (this.blW > 0.001) { const bw = this.blW * (1 - wEnv * 0.9), BL = ACTIONS.block.keys[1][1]; for (const b in BL) { const bi = BI[b] * 3; for (let q = 0; q < 3; q++) T[bi + q] = lerp(T[bi + q], BL[b][q], bw); } }
+    if (this.reach != null && ['jab','cross','hook'].includes(s.act)) {
+      const side = s.act === 'cross' ? 'R' : 'L';
+      const load = wEnv * Math.sin(Math.PI * Math.min(1, s.actT / A.dur));
+      const elbow = BI['la' + side] * 3;
+      T[elbow] = Math.min(0, T[elbow] + load * (.23 * this.reach + .07 * this.plant));
+      T[BI.chest * 3 + 1] += load * (.10 * this.plant + (side === 'R' ? -.09 : .09) * this.reach);
+      T[BI.spine * 3] += load * .07 * this.reach;
+    }
+    if (this.pickup && this.pickup.age < .42 && (s.act === 'carry1' || s.act === 'carry2')) {
+      const w=Math.sin(this.pickup.age/.42*Math.PI);
+      T[BI.chest*3+1]+=this.pickup.side*.32*w;
+      T[BI.spine*3]+=Math.min(.32,Math.max(0,1-this.pickup.height)*.32)*w;
+      T[BI.laR*3]+=.35*w;
+    }
     // ---- natural motion: balance, inertia, stumble (shared by player and NPCs) ----
     if (this.motion) { if (s.prof) this.motion.profile(s.prof); this.motion.apply(dt, s, T, BI, this.vel, this.actW); }
+    // ---- upright posture: whatever the layers above summed up, the trunk never folds past a natural range outside an authored action (strike, fall, get-up, sit) ----
+    { const free = 1 - wEnv, cap = (b, lo, hi) => { const i = BI[b] * 3, v = T[i]; T[i] = lerp(Math.max(lo, Math.min(hi, v)), v, 1 - free); };
+      if (free > 0.001) { cap('spine', -0.14, 0.16); cap('chest', -0.12, 0.12); cap('hips', -0.12, 0.12); cap('head', -0.3, 0.3); } }
     // ---- critically damped smoothing, then pose the bones ----
     const stT = A ? lerp(0.085, A.snap, wEnv) : lerp(0.085, 0.06, this.blW);
     const om = 2 / stT, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), cur = this.cur, vel = this.vel;
@@ -236,7 +329,21 @@ export class Character {
     }
     for (let i = 0; i < T.length; i++) if (!(Number.isFinite(cur[i]) && Number.isFinite(vel[i]))) { this.reset(); break; }   // never keep a NaN pose: it would stay NaN forever (bones, matrices, culling) and the figure would vanish
     const N = this.nodes; for (let b = 0; b < B.length; b++) { const i = b * 3; if (b === 0) this.body.rotation.set(cur[i], cur[i + 1], cur[i + 2]); else if (b === 1) this.body.position.set(cur[i + 0], 0.96 + cur[i + 1], cur[i + 2]); else N[b].rotation.set(cur[i], cur[i + 1], cur[i + 2]); }
+    // ---- procedural gait: the planner owns the legs while the character walks, stands or turns on the ground (soma/gait.js) ----
+    this.gaitLegW = 0;
+    if (gaitOn) {
+      const rs = this.root.scale.x, GM = this.legGeom, G = { L1: GM.L1 * rs, L2: GM.L2 * rs, ankle: GM.ankle * rs, hipX: GM.hipX * rs, hipY: GM.hipY * rs }, gt = this.gait || (this.gait = new Gait());
+      if (!gt.onStep) gt.onStep = (side, sp) => { if (this.onStep) this.onStep(side, sp); };
+      const legAct = A && (A.tracks.thL || A.tracks.thR || A.tracks.shL || A.tracks.shR) ? wEnv : 0, wLeg = this.gaitW * (1 - legAct);
+      this.root.updateMatrixWorld(true);
+      const hsE = GM.hipY / BLOCK_LEG.hipY, extra = Math.max(0, -cur[BI.bpos * 3 + 1] + (this.model ? 0 : 0)) * hsE * rs;
+      if (legAct > 0.4) gt.reset();
+      gt.update(this, dt, s, G, s.ground, this.root.position.y + GM.hipY * rs, extra);
+      setBlockPelvis(this, gt.hipY); solveBlock(this, gt, G, wLeg); this.gaitLegW = wLeg;
+      for (let b = 10; b < 16; b++) { const n = N[b], i = b * 3; cur[i] = n.rotation.x; cur[i + 1] = n.rotation.y; cur[i + 2] = n.rotation.z; vel[i] = vel[i + 1] = vel[i + 2] = 0; }
+    } else if (this.gait) this.gait.live = false;
     poseWeapon(this, dt, s);
+    if (!this.gun || (this.aimW || 0) < 0.002) armsAvoidTorso(this);   // an arm never passes through the trunk (soma/limbs.js); with a gun the pose solver calls it before the item is oriented
     void prevPh;
     if (this.model) this.model.sync();
   }

@@ -1,0 +1,74 @@
+{
+ "island": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 32
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 59,
+    "triangles": 185210,
+    "gpuMs": 5.57,
+    "frames": 299,
+    "meshes": 34,
+    "vertices": 107418,
+    "instances": 232,
+    "lights": 0,
+    "error": null
+   },
+   "three": 29
+  }
+ },
+ "world": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 363
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 636,
+    "triangles": 1164313,
+    "gpuMs": 8.494,
+    "frames": 340,
+    "meshes": 291,
+    "vertices": 1083729,
+    "instances": 6717,
+    "lights": 0,
+    "error": null
+   },
+   "three": 21
+  }
+ },
+ "horde": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 23
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 98,
+    "triangles": 9064,
+    "gpuMs": 4.019,
+    "frames": 408,
+    "meshes": 73,
+    "vertices": 3777,
+    "instances": 447,
+    "lights": 4,
+    "error": null
+   },
+   "three": 23
+  }
+ }
+}

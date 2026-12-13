@@ -124,5 +124,5 @@ tw('save: a version 1 project (old manifest, bare asset ids) still opens and sav
   const z = zipSync({ 'project.n0project.json': strToU8(JSON.stringify({ format: 'n0ise.project', version: 1, name: 'Old zip', scenes: ['main'], assets: [] })), 'scenes/main.json': strToU8(JSON.stringify(doc)) });
   const r = await a.files.handle(new File([z], 'old.n0project'), null); if (r && r.ok === false) return 'old project did not open: ' + r.msg; await wait(1000);
   const cur = a.projects.current; if (!cur || cur.scene !== 'main') return 'scene id not set: ' + JSON.stringify(cur);
-  const s = await a.projects.save(); if (!s.ok) return s.msg; const p = await store.loadProject(cur.id); if (!p.scenes.main || p.manifest.version !== 2) return 'not saved as v2'; return true;
+  const s = await a.projects.save(); if (!s.ok) return s.msg; const p = await store.loadProject(cur.id); if (!p.scenes.main || p.manifest.version !== 3) return 'not saved as v3'; return true;
 });
