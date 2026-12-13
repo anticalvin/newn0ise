@@ -1,0 +1,26 @@
+{
+ "longstreet": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 356
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 691,
+    "triangles": 1128439,
+    "gpuMs": 9.291,
+    "frames": 992,
+    "meshes": 528,
+    "vertices": 2311951,
+    "instances": 5441,
+    "lights": 0,
+    "error": null
+   },
+   "three": 21
+  }
+ }
+}

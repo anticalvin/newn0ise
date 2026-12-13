@@ -605,6 +605,13 @@ export class N0Frame {
         return ret;
     }
     /**
+     * @returns {number}
+     */
+    static data_layers() {
+        const ret = wasm.n0frame_data_layers();
+        return ret >>> 0;
+    }
+    /**
      * @param {Float32Array | number[]} verts
      * @param {Uint32Array | number[]} idx
      * @returns {number}
@@ -713,7 +720,7 @@ export class N0Frame {
         wasm.n0frame_stats_into(this.__wbg_ptr, ptr0, len0, out);
     }
     /**
-     * Upload one 512x512 RGBA8 (sRGB) atlas layer; an instance with kind = 2 + layer samples it.
+     * Upload one 512x512 RGBA8 (sRGB) atlas layer; an instance with kind = 4 + layer samples it.
      * @param {number} layer
      * @param {Uint8Array | number[]} rgba
      */
@@ -722,6 +729,20 @@ export class N0Frame {
         const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_malloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.n0frame_tex_set(this.__wbg_ptr, val2, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Upload one 512x512 RGBA8 (linear) data layer: tangent-space normal map, ORM, or a packed detail set (R albedo luminance, G roughness, B height).
+     * @param {number} layer
+     * @param {Uint8Array | number[]} rgba
+     */
+    tex_set_data(layer, rgba) {
+        const val2 = +layer;
+        const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.n0frame_tex_set_data(this.__wbg_ptr, val2, ptr0, len0);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }

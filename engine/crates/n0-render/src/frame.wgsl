@@ -18,7 +18,9 @@ struct Light { pos_range: vec4<f32>, col: vec4<f32>, dir_cone: vec4<f32> }   // 
 @group(0) @binding(3) var shadow_map: texture_depth_2d_array;
 @group(0) @binding(4) var shadow_cmp: sampler_comparison;
 @group(0) @binding(5) var<storage, read> lights: array<Light>;
-@group(0) @binding(6) var atlas: texture_2d_array<f32>;   // albedo layers; an instance with kind = 2 + layer samples one
+@group(0) @binding(6) var atlas: texture_2d_array<f32>;   // albedo + emissive layers (sRGB, mipmapped); an instance with kind = 4 + layer samples one (0 plain, 1 terrain, 2 streamed-world facade)
+@group(0) @binding(7) var data_atlas: texture_2d_array<f32>;   // linear: normal maps, ORM maps, packed detail sets (R albedo luminance, G roughness, B height)
+@group(0) @binding(8) var tex_smp: sampler;   // repeat, trilinear, anisotropic
 
 const PI: f32 = 3.14159265;
 
@@ -109,7 +111,7 @@ fn brdf(n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, alb: vec3<f32>, rough: f32, me
   let spec = d_ggx(max(dot(n, h), 0.0), a) * v_smith(nv, nl, a) * f; let diff = (1.0 - f) * (1.0 - metal) * alb / PI;
   return (diff + spec) * nl;
 }
-struct Surf { alb: vec3<f32>, rough: f32, metal: f32, n: vec3<f32>, emis: vec3<f32> }
+struct Surf { alb: vec3<f32>, rough: f32, metal: f32, n: vec3<f32>, emis: vec3<f32>, ao: f32 }
 fn shade(wp: vec3<f32>, s: Surf) -> vec3<f32> {
   let v = normalize(u.cam.xyz - wp); let n = s.n; let l = normalize(u.sun.xyz);
   var c = brdf(n, v, l, s.alb, s.rough, s.metal) * u.sun_col.rgb * u.sun.w * shadow(wp, n);
@@ -127,20 +129,23 @@ fn shade(wp: vec3<f32>, s: Surf) -> vec3<f32> {
   let f0 = mix(vec3<f32>(0.04), s.alb, s.metal); let nv = max(dot(n, v), 1e-3);
   let fr = f0 + (max(vec3<f32>(1.0 - s.rough), f0) - f0) * pow(1.0 - nv, 5.0);
   let r = reflect(-v, n); let spec_env = mix(sky(normalize(vec3<f32>(r.x, max(r.y, 0.02), r.z))), irr / PI, s.rough * s.rough);
-  let ao = mix(0.55, 1.0, n.y * 0.5 + 0.5);   // until GTAO lands: cheap orientation occlusion
+  let ao = mix(0.55, 1.0, n.y * 0.5 + 0.5) * s.ao;   // until GTAO lands: cheap orientation occlusion
   c += ((1.0 - fr) * (1.0 - s.metal) * s.alb / PI * irr + fr * spec_env * (1.0 - s.rough * 0.7)) * ao;
   return c + s.emis;
 }
 // rain: wet darkening and lower roughness everywhere, puddles with ripples on flat ground
-fn wet(s: Surf, wp: vec3<f32>, flat_n: vec3<f32>) -> Surf {
+fn wet(s: Surf, wp: vec3<f32>, flat_n: vec3<f32>, hgt: f32, px: f32) -> Surf {   // px: metres per pixel here (ripples fade out when they are finer than a pixel)
   var o = s; let w = u.env.x; if (w <= 0.0) { return o; }
-  let porous = 1.0 - o.metal; o.alb = o.alb * mix(1.0, 0.55, w * porous * (1.0 - o.rough * 0.2)); o.rough = mix(o.rough, o.rough * 0.35, w);
-  let flatness = smoothstep(0.92, 0.99, flat_n.y); let pud = smoothstep(0.62 - 0.22 * w, 0.78 - 0.22 * w, vnoise(wp.xz * 0.35) * 0.7 + vnoise(wp.xz * 1.7) * 0.3) * flatness * w;
+  let flatness = smoothstep(0.92, 0.99, flat_n.y);
+  // wet film: porous surfaces darken; flat dull ones (asphalt, paving) turn glossy so the sky and lamps reflect in them
+  let porous = 1.0 - o.metal; o.alb = o.alb * mix(1.0, 0.45, w * porous * (1.0 - o.rough * 0.2)); o.rough = mix(o.rough, min(o.rough * 0.35, mix(0.35, 0.16, flatness)), w);
+  // puddles gather in the low parts of a surface's own relief (hgt, 0.5 when it has none) and in large-scale hollows
+  let pud = smoothstep(0.62 - 0.22 * w, 0.78 - 0.22 * w, vnoise(wp.xz * 0.35) * 0.7 + vnoise(wp.xz * 1.7) * 0.3 + (0.5 - hgt) * 0.5 * w) * flatness * w;
   if (pud > 0.01) {
     var rn = vec2<f32>(0.0); let t = u.cam.w;
     for (var k = 0; k < 3; k++) {   // three layers of expanding rings in hashed cells
       let cs = 0.28 + f32(k) * 0.11; let g = wp.xz / cs + f32(k) * 7.3; let id = floor(g); let fp = fract(g) - 0.5 - (vec2<f32>(hash2(id), hash2(id + 3.1)) - 0.5) * 0.6;
-      let ph = fract(t * 0.9 + hash2(id + 9.7)); let d = length(fp); let ring = sin((d - ph * 0.5) * 60.0) * smoothstep(0.5 * ph + 0.05, 0.5 * ph, d) * (1.0 - ph) * u.misc.w;
+      let ph = fract(t * 0.9 + hash2(id + 9.7)); let d = length(fp); let ring = sin((d - ph * 0.5) * 60.0) * smoothstep(0.5 * ph + 0.05, 0.5 * ph, d) * (1.0 - ph) * u.misc.w * (1.0 - smoothstep(0.02, 0.1, px));
       rn += fp / max(d, 1e-3) * ring;
     }
     o.n = normalize(mix(o.n, normalize(vec3<f32>(rn.x * 0.1, 1.0, rn.y * 0.1)), pud)); o.rough = mix(o.rough, 0.02, pud); o.alb = mix(o.alb, o.alb * 0.4, pud); o.metal = mix(o.metal, 0.0, pud);
@@ -157,24 +162,74 @@ fn terrain_albedo(wp: vec3<f32>, n: vec3<f32>, vc: vec3<f32>) -> vec3<f32> {
 }
 
 // ---------- meshes ----------
-struct MV { @builtin(position) pos: vec4<f32>, @location(0) wp: vec3<f32>, @location(1) n: vec3<f32>, @location(2) vc: vec4<f32>, @location(3) col: vec4<f32>, @location(4) mat: vec4<f32>, @location(5) uv: vec2<f32> }
+struct MV { @builtin(position) pos: vec4<f32>, @location(0) wp: vec3<f32>, @location(1) n: vec3<f32>, @location(2) vc: vec4<f32>, @location(3) col: vec4<f32>, @location(4) mat: vec4<f32>, @location(5) uv: vec2<f32>, @location(6) @interpolate(flat) t0: vec4<f32>, @location(7) @interpolate(flat) t1: vec4<f32> }
 fn cam_clip(wp: vec3<f32>) -> vec4<f32> {
   var c = u.proj * (u.view * vec4<f32>(wp, 1.0));
   if (u.misc.y < 0.5) { c.z = u.sun_col.w; } else { c.z = (1.0 - (c.z / c.w * 0.5 + 0.5)) * c.w; }   // reversed infinite Z: depth = near / w
   return c;
 }
 @vertex fn vs_mesh(@location(0) p: vec3<f32>, @location(1) n: vec3<f32>, @location(2) vc: vec4<f32>,
-  @location(3) m0: vec4<f32>, @location(4) m1: vec4<f32>, @location(5) m2: vec4<f32>, @location(6) m3: vec4<f32>, @location(7) col: vec4<f32>, @location(8) mat: vec4<f32>, @location(9) uv: vec2<f32>) -> MV {
+  @location(3) m0: vec4<f32>, @location(4) m1: vec4<f32>, @location(5) m2: vec4<f32>, @location(6) m3: vec4<f32>, @location(7) col: vec4<f32>, @location(8) mat: vec4<f32>, @location(9) uv: vec2<f32>, @location(10) t0: vec4<f32>, @location(11) t1: vec4<f32>) -> MV {
   let m = mat4x4<f32>(m0, m1, m2, m3); let w = m * vec4<f32>(p, 1.0);
-  var o: MV; o.pos = cam_clip(w.xyz); o.wp = w.xyz; o.n = normalize((m * vec4<f32>(n, 0.0)).xyz); o.vc = vc; o.col = col; o.mat = mat; o.uv = uv; return o;
+  var o: MV; o.pos = cam_clip(w.xyz); o.wp = w.xyz; o.n = normalize((m * vec4<f32>(n, 0.0)).xyz); o.vc = vc; o.col = col; o.mat = mat; o.uv = uv; o.t0 = t0; o.t1 = t1; return o;
 }
+// world-space box projection used by the world materials (same face choice as flmaterials.js): which axis pair of the position becomes the uv
+fn box_axis(gn: vec3<f32>) -> i32 { let an = abs(gn); if (an.y > 0.5) { return 2; } if (an.x > 0.5) { return 1; } return 0; }
+fn box_uv(p: vec3<f32>, axis: i32) -> vec2<f32> { if (axis == 2) { return p.xz; } if (axis == 1) { return p.zy; } return p.xy; }
 @fragment fn fs_mesh(v: MV, @builtin(front_facing) ff: bool) -> @location(0) vec4<f32> {
   var n = normalize(v.n); if (!ff) { n = -n; }
-  let kind = v.mat.w; var s: Surf; s.n = n; s.rough = clamp(v.mat.x, 0.03, 1.0); s.metal = v.mat.y; s.alb = v.col.rgb * v.vc.rgb; s.emis = v.col.rgb * v.mat.z;
-  let tx = textureSampleLevel(atlas, lin, v.uv, max(i32(kind - 1.5), 0), 0.0);   // sampled for every pixel (uniform control flow); only used when kind >= 2
+  let gn = normalize(v.n);
+  let kind = v.mat.w; var s: Surf; s.n = n; s.ao = 1.0; s.rough = clamp(v.mat.x, 0.03, 1.0); s.metal = v.mat.y; s.alb = v.col.rgb * v.vc.rgb; s.emis = v.col.rgb * v.mat.z;
+  // derivatives are taken here, in uniform control flow, and handed to the gradient samplers below
+  let dpx = dpdx(v.wp); let dpy = dpdy(v.wp);
+  let duvx = dpdx(v.uv); let duvy = dpdy(v.uv); var uv = v.uv; var gx = duvx; var gy = duvy;
+  let tile = v.t0.x; var axis = 3; var puv = vec2<f32>(0.0);
+  if (tile > 0.0) {
+    axis = box_axis(gn); let sc = vec2<f32>(1.0, v.t0.y) / tile;
+    puv = box_uv(v.wp, axis) / tile; uv = box_uv(v.wp, axis) * sc; gx = box_uv(dpx, axis) * sc; gy = box_uv(dpy, axis) * sc;
+  }
   if (kind > 0.5 && kind < 1.5) { s.alb = terrain_albedo(v.wp, n, v.vc.rgb); s.rough = 0.9; }
-  if (kind >= 1.5) { s.alb = v.col.rgb * v.vc.rgb * tx.rgb; s.emis = tx.rgb * v.col.rgb * v.mat.z; }
-  s = wet(s, v.wp, n);
+  // streamed-world buildings (kind 2): vertex-coloured walls get a procedural window grid like the three.js tile material; vc.w carries the footprint's base height
+  if (kind > 1.5 && kind < 3.5 && abs(gn.y) < 0.35) {
+    let base = v.vc.w; s.alb = s.alb * mix(0.7, 1.0, smoothstep(0.0, 9.0, v.wp.y - base));
+    let t = normalize(vec2<f32>(-gn.z, gn.x)); let cu = dot(v.wp.xz, t) / 3.1; let cv = (v.wp.y - base) / 3.3; let fu = fract(cu); let fv = fract(cv); let row = floor(cv); let colm = floor(cu);
+    let ground = step(row, 0.5);
+    let win = step(0.2, fu) * step(fu, 0.8) * step(0.3, fv) * step(fv, 0.82);
+    let h = fract(sin(dot(vec2<f32>(colm, row) + floor(base), vec2<f32>(12.9898, 78.233))) * 43758.5453);
+    let door = ground * step(0.72, h) * step(0.22, fu) * step(fu, 0.78) * step(fv, 0.8);
+    var m = max(win * (1.0 - ground * 0.5), door);
+    m = mix(m, 0.31, smoothstep(0.1, 0.4, max(length(dpx), length(dpy)) / 3.1));   // far away the grid would shimmer: fade to its average coverage
+    let night = 1.0 - smoothstep(-0.14, 0.04, normalize(u.sky_sun.xyz).y);
+    s.alb = mix(s.alb, vec3<f32>(0.13, 0.17, 0.21), m * 0.9); s.rough = mix(s.rough, 0.1, m * 0.8);
+    s.emis = s.emis + vec3<f32>(1.0, 0.78, 0.45) * 1.7 * m * step(0.55, h) * night;
+  }
+  if (kind >= 3.5) { let tx = textureSampleGrad(atlas, tex_smp, uv, max(i32(kind - 3.5), 0), gx, gy); s.alb = v.col.rgb * v.vc.rgb * tx.rgb; s.emis = tx.rgb * v.col.rgb * v.mat.z; }
+  var hgt = 0.5;
+  // packed detail set (concrete, plaster, brick, asphalt): R albedo luminance, G roughness, B height -> grain, roughness variation and relief
+  if (v.t0.z > 0.0) {
+    let pl = i32(v.t0.w); let d = textureSampleGrad(data_atlas, tex_smp, uv, pl, gx, gy);
+    let mac = 0.82 + 0.36 * vnoise(puv * 0.11) * 0.6 + 0.36 * vnoise(puv * 0.037 + 7.0) * 0.4;
+    s.alb = v.col.rgb * v.vc.rgb * pow(d.r, 2.2) * 1.64 * mac; s.rough = clamp(s.rough + (d.g - 0.8) * 0.55, 0.05, 1.0); hgt = d.b;
+    let e = 1.0 / 512.0;
+    let hu = textureSampleGrad(data_atlas, tex_smp, uv + vec2<f32>(e, 0.0), pl, gx, gy).b - textureSampleGrad(data_atlas, tex_smp, uv - vec2<f32>(e, 0.0), pl, gx, gy).b;
+    let hv = textureSampleGrad(data_atlas, tex_smp, uv + vec2<f32>(0.0, e), pl, gx, gy).b - textureSampleGrad(data_atlas, tex_smp, uv - vec2<f32>(0.0, e), pl, gx, gy).b;
+    var tu = vec3<f32>(1.0, 0.0, 0.0); var tv = vec3<f32>(0.0, 1.0, 0.0);
+    if (axis == 2) { tv = vec3<f32>(0.0, 0.0, 1.0); } else if (axis == 1) { tu = vec3<f32>(0.0, 0.0, 1.0); }
+    s.n = normalize(s.n - v.t0.z * (hu * tu + hv * tv));
+  }
+  // tangent-space normal map: the tangent frame comes from the projection axis, or from screen-space derivatives of the mesh uv
+  if (v.t1.x >= 0.0) {
+    let nm = textureSampleGrad(data_atlas, tex_smp, uv, i32(v.t1.x), gx, gy).xyz * 2.0 - 1.0; let tn = vec3<f32>(nm.x, -nm.y, nm.z);   // green flipped: uv are top-left origin
+    var T = vec3<f32>(1.0, 0.0, 0.0); var B = vec3<f32>(0.0, 1.0, 0.0);
+    if (axis == 3) {
+      let dp2perp = cross(dpy, gn); let dp1perp = cross(gn, dpx);
+      T = dp2perp * duvx.x + dp1perp * duvy.x; B = dp2perp * duvx.y + dp1perp * duvy.y; let im = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); T = T * im; B = B * im;
+    } else if (axis == 2) { B = vec3<f32>(0.0, 0.0, 1.0); } else if (axis == 1) { T = vec3<f32>(0.0, 0.0, 1.0); }
+    let mn = normalize(T * tn.x + B * tn.y + n * tn.z); s.n = normalize(mix(s.n, mn, 1.0));
+  }
+  if (v.t1.y >= 0.0) { let o = textureSampleGrad(data_atlas, tex_smp, uv, i32(v.t1.y), gx, gy); s.ao = mix(1.0, o.r, 0.9); s.rough = clamp(s.rough * o.g, 0.03, 1.0); s.metal = clamp(s.metal * o.b, 0.0, 1.0); }
+  if (v.t1.z >= 0.0) { s.emis = textureSampleGrad(atlas, tex_smp, uv, i32(v.t1.z), gx, gy).rgb * v.mat.z; }
+  s = wet(s, v.wp, n, hgt, max(length(dpx), length(dpy)));
   return vec4<f32>(apply_fog(shade(v.wp, s), v.wp), 1.0);
 }
 @vertex fn vs_shadow(@location(0) p: vec3<f32>, @location(3) m0: vec4<f32>, @location(4) m1: vec4<f32>, @location(5) m2: vec4<f32>, @location(6) m3: vec4<f32>) -> @builtin(position) vec4<f32> {
