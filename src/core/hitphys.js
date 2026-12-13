@@ -56,6 +56,14 @@ export class HitPhysics {
     if (level !== 'flinch' && !o.noMark) this.mark(actor, zone, pt, dir, o.kind === 'bullet' ? 'blood' : 'bruise', Math.min(0.14, 0.04 + dv * 0.02));
     if (o.kind === 'bullet' && !o.noMark) this.mark(actor, zone, pt, dir, 'blood', 0.025);
     if (actor.fall) { pushRagdoll(actor, pt, dir, o.impulse); s.knock++; s.last = { level: 'knock', zone, dv: +dv.toFixed(2), kind: o.kind, again: true }; return 'knock'; }   // already a body: the blow moves it
+    // Retain the direction of the disturbance through hit stun. The existing
+    // capsule receives the shove, the balance planner requests the catch step.
+    if (actor.soma && !o.armored && level !== 'knock') {
+      const drift = Math.min(1.4, dv * .65);
+      actor.soma.slip.x += dir.x * drift;
+      actor.soma.slip.z += dir.z * drift;
+      if (!o.soft && level === 'flinch') { actor.vel.x += dir.x * dv * .42; actor.vel.z += dir.z * dv * .42; }
+    }
     if (level === 'stagger' && !o.soft) { actor.vel.x += dir.x * dv * 0.55; actor.vel.z += dir.z * dv * 0.55; s.stagger++; }
     else if (level === 'flinch') s.flinch++;
     else {

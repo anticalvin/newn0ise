@@ -1,3 +1,5 @@
+import { setBoard } from './soma/board.js';
+import { Response } from './soma/response.js';
 import { ProvingGround } from './soma/ground.js';
 import { MovingPlatform } from './platform.js';
 import { skipSubtree } from './subtreeskip.js';
@@ -76,6 +78,10 @@ export class Runtime {
     if (spawn || app.level) { P.respawn(app.spawn[0], app.spawn[1], app.spawn[2], app.spawn[3] ?? undefined); app.rig.setView(app.spawn[2] + Math.PI, 0.22, 5.2); app.rig.snap(); }
     P.lock = null; app.guns.reset();
     if (spawn?.tags.includes('soma-03') && app.phys.ready) this.soma = new ProvingGround(this);
+    else if (app.level && app.phys.ready && !this.fps) {
+      this.responders = [P, ...this.actors];
+      for (const actor of this.responders) actor.soma = new Response(actor, actor.scale > 1.1 ? 'heavy' : 'regular');
+    }
     // a blank level is a proving ground: every weapon Horde has (pistol, rifle, shotgun, magnum, SMG) plus the repeater, in your hands from the start. Keys 1-6 draw them, X holsters.
     if (!this.soma && app.terrain.preset === 'blank' && !(app.lv.plan && app.lv.plan.mode === 'fps')) { for (const id of ['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater']) app.guns.give(id); app.guns.cur && app.guns.equip(null); app.ui.toast('All weapons: keys 1 to 6 to draw, X to holster', 4500); }
   }
@@ -97,7 +103,9 @@ export class Runtime {
     for (const b of this.props) if (b.body && b.p.y < -40) { b.body.setTranslation({ x: 0, y: 5, z: 0 }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   }
   dispose() {
+    if (this.a.player.board) setBoard(this.a.player,false);
     this.soma?.dispose();
+    if (this.responders) for (const actor of this.responders) delete actor.soma;
     const A = this.a; A.player.clearFall(); this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); if (this.time0 !== undefined && A.env) A.env.set({ time: this.time0 }); this.traffic && this.traffic.dispose(); this.traffic = null; this.cull && this.cull.dispose(); this.cull = null; A.grab.release(); A.seats.dispose(); A.driving = null; for (const p of this.platforms) p.dispose(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
     for (const e of this.actors) { e.social && e.social.dispose && e.social.dispose(); A.combat.remove(e); } for (const o of this.hidden) { o.visible = true; skipSubtree(o, false); }
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;

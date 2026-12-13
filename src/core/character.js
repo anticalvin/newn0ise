@@ -116,7 +116,7 @@ export class Character {
   useModel(drv) {
     this.clearModel(); const imported = o => { for (let p = o; p; p = p.parent) if (p.userData && p.userData.imported) return true; return false; };
     this.model = drv; this.root.traverse(o => {
-      if (!o.isMesh || imported(o) || this.gun?.getObjectById(o.id)) return;
+      if (!o.isMesh || o.parent?.userData.equipment || imported(o) || this.gun?.getObjectById(o.id)) return;
       // the weapon hand is itself a mesh and the gun hangs off it: hiding it would hide the gun, so it only stops drawing (an invisible material) and keeps its children
       if (this.gun && o.getObjectById(this.gun.id)) { o.userData.hiddenMat = o.material; o.material = HIDDEN_MAT; return; }
       o.userData.hiddenByModel = o.visible; o.visible = false;
@@ -232,7 +232,13 @@ export class Character {
       const C = this.cl.pose, w = this.cl.w; this.clipState = w;
       for (let b = 1; b < B.length; b++) {
         const i = b * 3, arm = b >= 6 && b <= 9, hand = arm ? (b <= 7 ? this.rig[0] : this.rig[1]) : 0, kw = 1 - hand;
-        for (let q = 0; q < 3; q++) L[i + q] = lerp(L[i + q], C[i + q], kw);
+        // Builder limbs have different bind axes. Keep procedural sagittal
+        // swing dominant and attenuate imported sideways rotations in gait.
+        const gait = this.model && s.onGround && !s.crouch && !s.act && b >= 6 ? k : 0;
+        for (let q = 0; q < 3; q++) {
+          const blend = kw * (1 - gait * (q ? .9 : arm ? .8 : .55));
+          L[i + q] = lerp(L[i + q], C[i + q], blend);
+        }
       }
       const bp = BI.bpos * 3; L[bp + 1] = C[bp + 1] - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06);
       L[BI.spine * 3] += s.leanF * 0.07 + s.landT * 0.12 * (1 - w.land);
@@ -252,6 +258,17 @@ export class Character {
       mix('uaR', -0.35, 0, -0.75); mix('uaL', -0.35, 0, 0.75); mix('laR', -0.6, 0, 0); mix('laL', -0.6, 0, 0); mix('spine', up ? 0.1 : 0.04, 0, 0);
       L[BI.bpos * 3 + 1] += (up ? 0.0 : 0.02) * w;
     }
+    if (s.riding) {
+      const bend=.38+.32*s.landT+(s.crouch ? .38 : 0);
+      set('hips',0,1.18,0); set('chest',.09,-.78,s.leanR*.25);
+      for (const side of ['L','R']) {
+        const sign=side==='L'?1:-1;
+        set('th'+side,-bend/2+sign*.09,0,sign*.08);
+        set('sh'+side,bend,0,0);
+        set('ft'+side,-bend/2-sign*.09,0,-sign*.08);
+        set('ua'+side,-.14,0,sign*(.48+.4*Math.abs(s.leanR)));
+      }
+    }
     // block (smooth hold)
     this.blW += ((s.blocking ? 1 : 0) - this.blW) * Math.min(1, dt * 18);
     // ---- action overlay ----
@@ -269,6 +286,20 @@ export class Character {
     } else this.actW += (0 - this.actW) * Math.min(1, dt * 12);
     // block pose over everything except strong actions
     if (this.blW > 0.001) { const bw = this.blW * (1 - wEnv * 0.9), BL = ACTIONS.block.keys[1][1]; for (const b in BL) { const bi = BI[b] * 3; for (let q = 0; q < 3; q++) T[bi + q] = lerp(T[bi + q], BL[b][q], bw); } }
+    if (this.reach != null && ['jab','cross','hook'].includes(s.act)) {
+      const side = s.act === 'cross' ? 'R' : 'L';
+      const load = wEnv * Math.sin(Math.PI * Math.min(1, s.actT / A.dur));
+      const elbow = BI['la' + side] * 3;
+      T[elbow] = Math.min(0, T[elbow] + load * (.23 * this.reach + .07 * this.plant));
+      T[BI.chest * 3 + 1] += load * (.10 * this.plant + (side === 'R' ? -.09 : .09) * this.reach);
+      T[BI.spine * 3] += load * .07 * this.reach;
+    }
+    if (this.pickup && this.pickup.age < .42 && (s.act === 'carry1' || s.act === 'carry2')) {
+      const w=Math.sin(this.pickup.age/.42*Math.PI);
+      T[BI.chest*3+1]+=this.pickup.side*.32*w;
+      T[BI.spine*3]+=Math.min(.32,Math.max(0,1-this.pickup.height)*.32)*w;
+      T[BI.laR*3]+=.35*w;
+    }
     // ---- natural motion: balance, inertia, stumble (shared by player and NPCs) ----
     if (this.motion) { if (s.prof) this.motion.profile(s.prof); this.motion.apply(dt, s, T, BI, this.vel, this.actW); }
     // ---- upright posture: whatever the layers above summed up, the trunk never folds past a natural range outside an authored action (strike, fall, get-up, sit) ----

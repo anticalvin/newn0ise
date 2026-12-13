@@ -52,7 +52,12 @@ export const TYPES = {
       { const it = w.a.economy && w.a.economy.items.get(e.id); if (it) it.pickUp(actor.id); }   // the Item follows the entity: held again, same contents, same owner
       const p = aff.profile || {}; st.carrying = { id: e.id, aff, profile: { mass: 1, hands: 1, upright: true, ...p }, pos: new THREE.Vector3() }; e.by = actor.id;
       actor.carryPose = st.carrying.profile.hands >= 2 ? 'carry2' : 'carry1'; st.speed0 = actor.speedMul; actor.speedMul = st.speed0 * (1 - Math.min(0.4, st.carrying.profile.mass * 0.05));   // heavier things slow you down, up to 40%
-      e.obj.getWorldPosition(st.carrying.pos); const pb = e.rt.liveBody; /* held in the hands: sensors, so it cannot shove the player's own controller */ if (pb && pb.body) { pb.held = true; pb.body.setBodyType(w.a.phys.R.RigidBodyType.KinematicPositionBased, true); for (let i = 0; i < pb.body.numColliders(); i++) pb.body.collider(i).setSensor(true); pb.v && pb.v.set(0, 0, 0); } w.emit('picked', { entity: e.id, actor: actor.id, mass: st.carrying.profile.mass }); return null;
+      e.obj.getWorldPosition(st.carrying.pos);
+      if (actor.soma && actor.character) {
+        const offset=st.carrying.pos.clone().sub(actor.pos);
+        actor.character.pickup={time:actor.soma.time,side:Math.max(-1,Math.min(1,offset.x*Math.cos(actor.yaw)-offset.z*Math.sin(actor.yaw))),height:offset.y};
+      }
+      const pb = e.rt.liveBody; /* held in the hands: sensors, so it cannot shove the player's own controller */ if (pb && pb.body) { pb.held = true; pb.body.setBodyType(w.a.phys.R.RigidBodyType.KinematicPositionBased, true); for (let i = 0; i < pb.body.numColliders(); i++) pb.body.collider(i).setSensor(true); pb.v && pb.v.set(0, 0, 0); } w.emit('picked', { entity: e.id, actor: actor.id, mass: st.carrying.profile.mass }); return null;
     },
   },
   move: {   // furniture: T picks the whole piece up, it follows in front of you (turn to turn it), T or F sets it down; its collider is released while you hold it and rebuilt where it lands

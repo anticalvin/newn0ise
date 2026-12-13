@@ -1,4 +1,4 @@
-// The smartphone: one Device (device.js) with six apps that read REAL game state, plus the progress that lives in the game save (gamesave.js), never in the project:
+// The smartphone: one Device (device.js) with nine apps that read REAL game state, plus the progress that lives in the game save (gamesave.js), never in the project:
 //   Messages  race results, rewards, a good-morning after sleep           Map      route, checkpoints, your position and every car, heading-up
 //   Music     three generated tracks (WebAudio, no files), volume          Weather  rain, wet roads, wind, cloud and the clock from the world's own state
 //   Wallet    balance, transactions, vehicles owned with their odometers  Camera   a full-screen viewfinder that saves a still of the world
@@ -37,6 +37,18 @@ export function createPhone(app) {
   const card = (g, x, y, w, h, fill = 'rgba(255,255,255,.07)') => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, 22); g.fill(); };
   const button = (d, g, label, x, y, w, h, f, hot) => { g.fillStyle = hot ? '#e9dfc8' : 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(x, y, w, h, 18); g.fill(); txt(g, label, x + w / 2, y + h / 2 + 8, 24, hot ? '#14110c' : '#f4efe6', 'center', 600); d.hit(x, y, w, h, f); };
   const rainWord = r => r < 0.05 ? 'Dry' : r < 0.3 ? 'Light rain' : r < 0.65 ? 'Rain' : 'Heavy rain';
+  const tones = { Ripple:[523,659,784], Orbit:[880,660,440], Silent:[] };
+  function ring() {
+    const notes=tones[S.get('phone.tone')] || tones.Ripple;
+    if (!notes.length || !app.fx.sound) return;
+    const ctx=music.ctx(); if (!ctx) return;
+    notes.forEach((hz,i)=>{
+      const t=ctx.currentTime+i*.15, osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.frequency.value=hz; gain.gain.setValueAtTime(.08,t);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.32);
+      osc.connect(gain); gain.connect(music.out); osc.start(t); osc.stop(t+.34);
+    });
+  }
   const apps = [
     { id: 'messages', name: 'Messages', glyph: '✉', color: '#2d6b53', badge: () => Math.max(0, msgs().length - (S.get('phone.seen') || 0)),
       onOpen: () => S.set('phone.seen', msgs().length),
@@ -57,6 +69,62 @@ export function createPhone(app) {
     { id: 'camera', name: 'Camera', glyph: '◎', color: '#555a62', badge: () => 0,
       onOpen: d => { d.camOpen(); },
       draw(d, g) { title(g, 'Camera'); txt(g, (S.get('phone.photos') || 0) + ' photos saved', W / 2, 300, 28, '#e8e4dc', 'center'); txt(g, 'Opening the viewfinder…', W / 2, 360, 22, '#8f959a', 'center'); } },
+    { id:'calls', name:'Calls',glyph:'☎',color:'#298461',
+      onOpen(d){ d.call=null; },
+      draw(d,g){
+        title(g,'Calls');
+        if(d.call){
+          const {person,start}=d.call;
+          const seconds=Math.floor(d.t-start);
+          txt(g,person.name,256,315,42,'white','center');
+          txt(g,!person.alive?'Unavailable':seconds<2?'Calling…':'Connected · '+(seconds-2)+' s',256,388,26,'#95dac4','center');
+          if(person.alive && seconds>=2 && !d.call.answered){
+            d.call.answered=true;
+            const metres=Math.round(person.pos.distanceTo(app.player.pos));
+            say(person.name,'I’m '+metres+' m away. '+(person.fall?'Give me a second.':'See you here.'));
+            app.events.emit('phone.call',{actor:person.id,distance:metres});
+          }
+          button(d,g,'End call',116,760,280,90,()=>{d.call=null;},true);
+          return;
+        }
+        const people=app.combat.actors.filter(p=>p!==app.player && p.alive).slice(0,7);
+        if(!people.length) txt(g,'No other characters in play',32,210,26);
+        people.forEach((p,i)=>button(d,g,p.name+'  ·  '+Math.round(p.pos.distanceTo(app.player.pos))+' m',32,160+i*108,448,90,()=>{
+          d.call={person:p,start:d.t};ring();
+        }));
+      }},
+    { id:'gallery',name:'Gallery',glyph:'▧',color:'#a74f60',
+      onOpen(d){ d.photoIndex=d.photos.length-1; },
+      draw(d,g){
+        title(g,'Gallery');
+        const url=d.photos[d.photoIndex];
+        if(!url){ txt(g,'Take a photo with Camera',32,210,26); return; }
+        if(d.preview?.src!==url){
+          const image=d.preview=new Image(); image.onload=()=>{d.dirty=true;}; image.src=url;
+        }
+        const im=d.preview;
+        if(im.naturalWidth){
+          const scale=Math.min(464/im.naturalWidth,640/im.naturalHeight);
+          const w=im.naturalWidth*scale,h=im.naturalHeight*scale;
+          g.drawImage(im,(W-w)/2,470-h/2,w,h);
+        }
+        for(const sign of [-1,1]) button(d,g,sign<0?'‹':'›',sign<0?30:368,835,114,88,()=>{
+          d.photoIndex=(d.photoIndex+sign+d.photos.length)%d.photos.length;
+        });
+        txt(g,(d.photoIndex+1)+' / '+d.photos.length,256,886,28,'white','center');
+      }},
+    { id:'settings',name:'Settings',glyph:'⚙',color:'#536787',
+      draw(d,g){
+        if(app.player?.soma) button(d,g,app.player.board?'Skateboard · On':'Skateboard · Off',32,844,448,84,
+          ()=>app.core.exec({cmd:'soma.skate',enabled:!app.player.board}),!!app.player.board);
+        title(g,'Settings');txt(g,'Ringtone',32,204,28);
+        Object.keys(tones).forEach((name,i)=>button(d,g,name,32,244+112*i,448,90,()=>{
+          S.set('phone.tone',name);ring();
+        },name===(S.get('phone.tone')||'Ripple')));
+        txt(g,'Music and ringtone volume',32,682,26);
+        for(const sign of [-1,1]) button(d,g,sign<0?'−':'+',sign<0?32:366,725,114,88,()=>music.vol((S.get('phone.volume')??.5)+sign*.1));
+        txt(g,Math.round((S.get('phone.volume')??.5)*100)+'%',256,780,26,'white','center');
+      }},
   ];
   function wrap(g, text, maxW, size) { g.font = '500 ' + size + 'px system-ui,sans-serif'; const out = []; let line = ''; for (const w of String(text).split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
   function buy(id) { const owned = S.get('vehicles.owned') || [], price = PRICES[id]; if (owned.includes(id)) return; if (S.get('wallet') < price) { app.ui && app.ui.toast('Not enough money for ' + VEHICLES[id].name); return; } S.add('wallet', -price); S.push('vehicles.owned', id, 20); tx(VEHICLES[id].name, -price); say('Dealer', 'Your ' + VEHICLES[id].name + ' is registered to you.'); app.events.emit('vehicle.bought', { model: id, price }); }

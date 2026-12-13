@@ -890,3 +890,21 @@ body.mma-active #c{touch-action:none;position:fixed;inset:0}
   .fl-core-hud .fl-objective b{font-size:13px}
   .fl-core-hud .fl-vehicle{top:calc(92px + env(safe-area-inset-top));bottom:auto;min-width:92px}
 }
+
+/* The handset owns input while reading. Restore the same HUD on dismissal. */
+body.reading-phone #ui{visibility:hidden!important}
+body.reading-phone #ui *{pointer-events:none!important}
+@media(pointer:coarse){
+  #pads .act{width:52px;height:52px;min-height:52px;font-size:11px}
+  #pads #bJump{position:absolute;right:14px;bottom:0}
+  #pads #bUse{right:72px;bottom:0}
+  #pads #bRock{right:130px;bottom:0}
+  #pads [data-a=punch]{right:72px;bottom:58px}
+  #pads [data-a=kick]{right:14px;bottom:58px}
+  #pads [data-a=block]{right:14px;bottom:116px}
+  #pads [data-a=dodge]{right:130px;bottom:58px}
+}
+@media(pointer:coarse){
+  #hud .hp{bottom:calc(54px + env(safe-area-inset-bottom));width:min(240px,58vw)}
+}
+#ui #phone-btn{top:calc(134px + env(safe-area-inset-top))!important}
