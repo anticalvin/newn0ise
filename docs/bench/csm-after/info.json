@@ -12,15 +12,15 @@
     "adapter": "BrowserWebGpu ",
     "drawCalls": 59,
     "triangles": 185210,
-    "gpuMs": 4.399,
-    "frames": 266,
+    "gpuMs": 4.622,
+    "frames": 288,
     "meshes": 34,
     "vertices": 107418,
     "instances": 232,
     "lights": 0,
     "error": null
    },
-   "three": 29
+   "three": 49
   }
  },
  "world": {
@@ -28,19 +28,19 @@
    "rs": {
     "error": "not started"
    },
-   "three": 363
+   "three": 361
   },
   "rust": {
    "rs": {
     "on": true,
     "adapter": "BrowserWebGpu ",
-    "drawCalls": 636,
-    "triangles": 1164385,
-    "gpuMs": 11.413,
-    "frames": 347,
-    "meshes": 293,
-    "vertices": 1086309,
-    "instances": 6717,
+    "drawCalls": 634,
+    "triangles": 1162393,
+    "gpuMs": 4.905,
+    "frames": 334,
+    "meshes": 289,
+    "vertices": 1083303,
+    "instances": 6715,
     "lights": 0,
     "error": null
    },
@@ -49,10 +49,26 @@
  },
  "longstreet": {
   "three": {
-   "error": "ReferenceError: n0 is not defined\n    at <anonymous>:1:20\n    at <anonymous>:4:141"
+   "rs": {
+    "error": "not started"
+   },
+   "three": 356
   },
   "rust": {
-   "error": "ReferenceError: n0 is not defined\n    at <anonymous>:1:20\n    at <anonymous>:4:141"
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 689,
+    "triangles": 1126519,
+    "gpuMs": 5.739,
+    "frames": 990,
+    "meshes": 524,
+    "vertices": 2289486,
+    "instances": 5439,
+    "lights": 0,
+    "error": null
+   },
+   "three": 21
   }
  }
 }

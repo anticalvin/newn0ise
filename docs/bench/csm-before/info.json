@@ -1,0 +1,74 @@
+{
+ "island": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 32
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 37,
+    "triangles": 185210,
+    "gpuMs": 5.119,
+    "frames": 303,
+    "meshes": 34,
+    "vertices": 107418,
+    "instances": 232,
+    "lights": 0,
+    "error": null
+   },
+   "three": 29
+  }
+ },
+ "world": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 363
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 390,
+    "triangles": 1162393,
+    "gpuMs": 3.405,
+    "frames": 328,
+    "meshes": 290,
+    "vertices": 1091834,
+    "instances": 6715,
+    "lights": 0,
+    "error": null
+   },
+   "three": 21
+  }
+ },
+ "longstreet": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 355
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 447,
+    "triangles": 1126519,
+    "gpuMs": 3.783,
+    "frames": 979,
+    "meshes": 524,
+    "vertices": 2282553,
+    "instances": 5439,
+    "lights": 0,
+    "error": null
+   },
+   "three": 21
+  }
+ }
+}
