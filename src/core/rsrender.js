@@ -3,7 +3,7 @@
 // every frame the visible meshes, instances and lights are packed into three typed arrays and sent in ONE call, then one
 // `render` call draws the frame. Materials (?rsmat=0..3, default from the quality tier): 1 albedo maps with mips + repeat/offset, 2 adds normal, ORM and
 // emissive maps and the streamed city's procedural windows, 3 adds the packed concrete/plaster/brick/asphalt detail sets on world-space tiling. Honest limits
-// (Approximated): skinned meshes animate on the GPU (joint palette), transparent glass is skipped, the first-person weapon overlay is not drawn.
+// (Approximated): skinned meshes animate on the GPU (joint palette), transparent glass is alpha-blended and sorted per mesh group (not per pane), the first-person weapon overlay is not drawn.
 import * as THREE from 'three';
 
 const VF = 10, IF = 32, LF = 12, PF = 64, MF = 16;   // MF: floats a material hands to put(): 8 as before, then the two texture vec4s
@@ -78,11 +78,11 @@ export class RsRender {
   }
   material(m, o) {   // -> Float32Array(MF): [r, g, b, a, rough, metal, emissive, kind, tile, aspect, packed bump, packed layer, normal layer, ORM layer, emissive layer, 0] or null to skip
     if (Array.isArray(m)) m = m[0]; if (!m || m.visible === false) return null;
-    if (m.side === THREE.BackSide) return null; if (m.transparent && m.opacity < 0.6) return null;
+    if (m.side === THREE.BackSide) return null; if (m.transparent && (m.blending === THREE.AdditiveBlending || m.opacity < 0.02)) return null;   // additive halos and cones are Planned
     if (m.isShaderMaterial || m.isRawShaderMaterial) return null;   // custom three shaders (sky domes, far planes, water) are not translated: Rust draws its own sky and water
     if (WATER.test(o.name || '') || WATER.test(m.name || '')) return null;
     const out = this._mo || (this._mo = new Float32Array(MF)), Q = this.matQ;
-    const c = m.color || _c.setRGB(0.6, 0.6, 0.58); out[0] = c.r; out[1] = c.g; out[2] = c.b; out[3] = 1;
+    const c = m.color || _c.setRGB(0.6, 0.6, 0.58); out[0] = c.r; out[1] = c.g; out[2] = c.b; out[3] = m.transparent ? m.opacity : 1;
     out[4] = m.roughness ?? 0.7; out[5] = m.metalness ?? 0;
     const e = m.emissive ? (m.emissive.r + m.emissive.g + m.emissive.b) / 3 * (m.emissiveIntensity ?? 1) : 0;
     out[6] = m.isMeshBasicMaterial ? 1.2 : e * 3; out[7] = 0; out[8] = 0; out[9] = 1; out[10] = 0; out[11] = 0; out[12] = out[13] = out[14] = out[15] = -1; out.tex = null;
@@ -151,8 +151,8 @@ export class RsRender {
     this.size(); scene.updateMatrixWorld(); if (camera.parent === null) camera.updateMatrixWorld();
     this.palN = 0; this.skinned = 0; const groups = new Map(); let ni = 0, nl = 0, sun = null, sunI = -1; const cam = camera.getWorldPosition(_t), lights = [];
     const put = (id, m, mt, cr, cg, cb, shadow) => {
-      let list = groups.get(id); if (!list) groups.set(id, list = { at: [], shadow: 0 }); list.shadow |= shadow ? 1 : 0;
-      const I = this.grow('inst', (ni + 1) * IF, IF), o = ni * IF; I.set(m.elements, o); I[o + 16] = cr; I[o + 17] = cg; I[o + 18] = cb; I[o + 19] = 1; I[o + 20] = mt[4]; I[o + 21] = mt[5]; I[o + 22] = mt[6]; I[o + 23] = mt[7]; for (let k = 0; k < 8; k++) I[o + 24 + k] = mt[8 + k]; list.at.push(ni); ni++;
+      const gl = mt[3] < 1, key = gl ? -id - 1 : id; let list = groups.get(key); if (!list) groups.set(key, list = { at: [], shadow: 0, gl, id, dist: 0 }); list.shadow |= shadow && !gl ? 1 : 0; if (gl) list.dist += (m.elements[12] - cam.x) ** 2 + (m.elements[13] - cam.y) ** 2 + (m.elements[14] - cam.z) ** 2;
+      const I = this.grow('inst', (ni + 1) * IF, IF), o = ni * IF; I.set(m.elements, o); I[o + 16] = cr; I[o + 17] = cg; I[o + 18] = cb; I[o + 19] = mt[3]; I[o + 20] = mt[4]; I[o + 21] = mt[5]; I[o + 22] = mt[6]; I[o + 23] = mt[7]; for (let k = 0; k < 8; k++) I[o + 24 + k] = mt[8 + k]; list.at.push(ni); ni++;
     };
     scene.traverseVisible(o => {
       if (o.isDirectionalLight) { if (o.intensity > sunI) { sunI = o.intensity; sun = o; } return; }
@@ -167,7 +167,8 @@ export class RsRender {
     });
     // reorder so each mesh's instances are contiguous, then one draw per mesh
     const src = this.inst.slice(0, ni * IF); let k = 0, nd = 0;
-    for (const [id, g] of groups) { const D = this.grow('draw', (nd + 1) * 4, 4); D[nd * 4] = id; D[nd * 4 + 1] = k; D[nd * 4 + 2] = g.at.length; D[nd * 4 + 3] = g.shadow; nd++; for (const i of g.at) this.inst.set(src.subarray(i * IF, i * IF + IF), (k++) * IF); }
+    const order = [...groups.values()].sort((a, b) => (a.gl - b.gl) || (a.gl ? b.dist / b.at.length - a.dist / a.at.length : 0));   // opaque first, then blended groups far to near
+    for (const g of order) { const D = this.grow('draw', (nd + 1) * 4, 4); D[nd * 4] = g.id; D[nd * 4 + 1] = k; D[nd * 4 + 2] = g.at.length; D[nd * 4 + 3] = g.shadow | (g.gl ? 2 : 0); nd++; for (const i of g.at) this.inst.set(src.subarray(i * IF, i * IF + IF), (k++) * IF); }
     lights.sort((a, b) => a.getWorldPosition(_v).distanceToSquared(cam) - b.getWorldPosition(_v).distanceToSquared(cam));
     for (const l of lights.slice(0, 256)) {
       const L = this.lights, o = nl * LF, p = l.getWorldPosition(_v), s = l.intensity * (l.isSpotLight ? 1 : 1);
