@@ -58,7 +58,7 @@ export function createAssetLink(app) {
   /** Pin the revision this project has (stops the "update available" prompt); pin:false unpins. Undoable. */
   A.pin = async (assetId, pin = true) => {
     const old = I().items.get(assetId), link = old && old.meta.link; if (!link) return { ok: false, code: 'assetlink.none', msg: `"${assetId}" is not a shared asset.`, path: 'assetId' };
-    const was = !!link.pinned, set = async v => { const x = I().items.get(assetId); x.meta.link.pinned = v; app.assets.items.get(assetId).link = { ...x.meta.link }; notify(); const { kvPut } = await import('./projectstore.js'); await kvPut('asset:' + assetId, { meta: x.meta, bytes: x.bytes }).catch(() => { }); };
+    const was = !!link.pinned, set = async v => { const x = I().items.get(assetId); x.meta.link.pinned = v; app.assets.items.get(assetId).link = { ...x.meta.link }; notify(); const { putAsset } = await import('./blobstore.js'); await putAsset(assetId, x.meta, x.bytes).catch(() => { }); };
     await set(!!pin); app.core.push({ label: (pin ? 'assetlink.pin ' : 'assetlink.unpin ') + assetId, undo: () => { set(was); }, redo: () => { set(!!pin); } });
     return { ok: true, assetId, pinned: !!pin, rev: link.rev, msg: pin ? `Pinned to revision ${link.rev}.` : 'Unpinned.' };
   };

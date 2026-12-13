@@ -84,7 +84,7 @@ The in-app guide (`?`) shows the same table; keep both in step.
 
 ## Phase 2 additions
 
-Entities, assets and the convenience store: see [core-architecture.md](core-architecture.md) and [CORE_ASSETS.md](CORE_ASSETS.md). Use the Place tab to search assets or build a store; F, RB or the Use button opens the door and picks up the nearest product. Telemetry: `core.html?debug=1`.
+Entities, assets and the convenience store: see [CORE_ARCHITECTURE.md](CORE_ARCHITECTURE.md) and [CORE_ASSETS.md](CORE_ASSETS.md). Use the Place tab to search assets or build a store; F, RB or the Use button opens the door and picks up the nearest product. Telemetry: `core.html?debug=1`.
 
 ## XMB shell (`src/core/xmb/`, `ui/core-xmb.css`)
 

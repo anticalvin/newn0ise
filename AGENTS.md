@@ -5,6 +5,7 @@ n0ise Core is a no-build web game engine (three + Rapier, bundled by `node tools
 - Scene API: [AI.md](AI.md). Overhaul programme order and status: `docs/CORE_OVERHAUL.md`. Engine map and status: `docs/ENGINE_MAP.md`, `docs/ENGINE_ROADMAP.md`, `docs/INTERACTION.md`.
 - Rebuild after editing `src/`: `node tools/build.mjs` (commit the bundle and cache-bust hashes).
 - Tests: `npm run test:project <id>` (gameplay of one starter), `node tools/core-smoke.mjs <prefix>:` (one group), `npm run check:cycles`, `npm run check:projects`, `npm run docs:gamedev` (regenerates the vocabulary tables).
+- Authoring programme (PROJECT CORE): [docs/CORE_ARCHITECTURE.md](docs/CORE_ARCHITECTURE.md), [capability ledger](docs/CORE_CAPABILITY_LEDGER.md), [resource model](docs/CORE_RESOURCE_MODEL.md), [roadmap](docs/CORE_AUTHORING_ROADMAP.md), [technology assessment](docs/CORE_TECHNOLOGY_ASSESSMENT.md). Rule: if CORE can do it, a creator can author, save and publish it from the editor. Resources have guids (`resource.*` commands); prefab parameters of type `asset` are tracked as dependencies; tests: `node --test tools/resources-test.mjs`, `node tools/core-smoke.mjs resources:`.
 - Rules: never delete Studio, Effects, Lab, Nodes or Character pages; entities stay plain JSON; no new dependency without a pinned version, copied LICENSE and a `THIRD_PARTY.md` line; keep Working / Approximated / Planned tables honest.
 
 ## Core: Scout, Direct, Play

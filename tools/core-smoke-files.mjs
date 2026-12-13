@@ -29,7 +29,7 @@ tw('files: round trip, part 1: imported model, save mid-play, export .n0project'
   const { unzipSync } = await import('fflate'); const names = Object.keys(unzipSync(pk.bytes));
   for (const need of ['project.n0project.json', 'assets/index.json', 'scenes/main.json', 'saves/2.n0save']) if (!names.includes(need)) return 'zip is missing ' + need + ' (has ' + names.join(', ') + ')';
   if (!names.some(n => /^assets\/[0-9a-f]{16,}\.glb$/.test(n))) return 'asset is not stored under a hashed name: ' + names.join(', ');
-  const mf = JSON.parse(new TextDecoder().decode(unzipSync(pk.bytes)['project.n0project.json'])); if (mf.version !== 2 || !mf.assets.length || !mf.saves.length) return 'manifest incomplete';
+  const mf = JSON.parse(new TextDecoder().decode(unzipSync(pk.bytes)['project.n0project.json'])); if (mf.version !== 3 || !Array.isArray(mf.resources) || !mf.assets.length || !mf.saves.length) return 'manifest incomplete';
   const ents = a.entities.serialize().length;
   sessionStorage.setItem('rt.file', b64(pk.bytes));
   sessionStorage.setItem('rt.expect', JSON.stringify({ x: a.player.pos.x, z: a.player.pos.z, yaw: a.player.yaw, hp: a.player.hp, ents, time: a.env.p.time, wallet: 777, name: cur.name, assets: pk.assets }));
@@ -70,12 +70,12 @@ tw('files: broken, empty and foreign files are refused and change nothing', '/co
 
 tw('files: version 1 manifests migrate, version 2 fields are filled in', '/core.html?start=island', async () => {
   const m = store.migrateManifest({ format: 'n0ise.project', version: 1, name: 'Old', scenes: ['main'], assets: ['a', 'b'] });
-  if (m.version !== 2 || m.assets.length !== 2 || m.assets[0].id !== 'a' || !Array.isArray(m.saves) || m.engine !== 'n0ise-core') return 'migration result ' + JSON.stringify(m);
+  if (m.version !== 3 || !Array.isArray(m.resources) || m.assets.length !== 2 || m.assets[0].id !== 'a' || !Array.isArray(m.saves) || m.engine !== 'n0ise-core') return 'migration result ' + JSON.stringify(m);
   let err = ''; try { store.migrateManifest({ format: 'other', name: 'x' }); } catch (e) { err = e.message; } if (!/Not an n0ise project/.test(err)) return 'foreign format message: ' + err;
   // a version 1 zip (assets as <id>.glb + <id>.json, no index) still opens
   const { zipSync, strToU8 } = await import('fflate'); const meta = { id: 'oldasset', name: 'Old asset', license: 'own' };
   const z = zipSync({ 'project.n0project.json': strToU8(JSON.stringify({ format: 'n0ise.project', version: 1, name: 'Old zip', scenes: ['main'], assets: ['oldasset'] })), 'scenes/main.json': strToU8(JSON.stringify({ format: 'n0ise.core.scene' })), 'assets/oldasset.glb': new Uint8Array([103, 108, 84, 70]), 'assets/oldasset.json': strToU8(JSON.stringify(meta)) });
-  const p = store.importZip(z); return (p.assets.length === 1 && p.assets[0].meta.id === 'oldasset' && p.manifest.version === 2) || 'v1 zip: ' + JSON.stringify(p.assets.length);
+  const p = store.importZip(z); return (p.assets.length === 1 && p.assets[0].meta.id === 'oldasset' && p.manifest.version === 3) || 'v1 zip: ' + JSON.stringify(p.assets.length);
 });
 
 tw('files: save slots list, overwrite, export alone as .n0save and import again', '/core.html?start=blank', async () => {
