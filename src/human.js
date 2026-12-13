@@ -663,7 +663,7 @@ export async function createHuman(c){
   function portraitSkin(){
     const N=PL.tier==='Cinematic'?1024:512;if(PL.on&&!PL.tex[N])PL.tex[N]=skinDetailTex(THREE,N);
     const U=PL.uniforms;
-    if(PL.on){U.uDet.value=PL.tex[N];U.uTexN.value=N;U.uSp.value=N/(TILE_M*1000/PORE_SPACING_MM);U.uDetail.value=1;U.uSss.value=1;skin.roughness=.6;skin.sheen=.35;skin.clearcoat=.025;
+    if(PL.on){U.uDet.value=PL.tex[N];U.uTexN.value=N;U.uSp.value=N/(TILE_M*1000/PORE_SPACING_MM);U.uDetail.value=1;U.uSss.value=1;skin.roughness=.54;skin.sheen=.12;skin.clearcoat=.035;
       const L=boneByName('eye.L'),R=boneByName('eye.R');if(L&&R)skinZones(THREE,geo,Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]);
       /* the skin under hair is tinted with the hair colour so gaps in the cards show a dark scalp, not bare skin */
       U.uScalp.value=S.hair&&S.hair.style&&S.hair.style!=='none'?1:0;const hc=new THREE.Color(S.hair&&S.hair.color&&S.hair.color!=='#ffffff'?S.hair.color:'#3b2417');hc.multiplyScalar(PL.scalpK);U.uScalpCol.value.copy(hc);}

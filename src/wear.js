@@ -52,9 +52,9 @@ export function createWear({THREE,H,bump,toast,onState}){
     for(const g of neckIdx){const q=[0,0,0];g.forEach(v=>{q[0]+=P[v*3];q[1]+=P[v*3+1];q[2]+=P[v*3+2];});pts.push(q.map(z=>z/g.length));}
     for(let it=0;it<2;it++){const c=pts.map(p=>p.slice());for(let i=0;i<n;i++){const a=c[(i+n-1)%n],b=c[(i+1)%n];for(let k=0;k<3;k++)pts[i][k]=.5*c[i][k]+.25*(a[k]+b[k]);}}
     const ctr=[0,0,0];pts.forEach(p=>{ctr[0]+=p[0]/n;ctr[1]+=p[1]/n;ctr[2]+=p[2]/n;});
-    const M=8,pos=new Float32Array(n*M*3),uv=new Float32Array(n*M*2),si=new Uint16Array(n*M*4),sw=new Float32Array(n*M*4),idx=[];
+    const crew=W().crewNeck,M=8,pos=new Float32Array(n*M*3),uv=new Float32Array(n*M*2),si=new Uint16Array(n*M*4),sw=new Float32Array(n*M*4),idx=[];
     for(let i=0;i<n;i++){const p=pts[i],nx=p[0]-ctr[0],nz=p[2]-ctr[2],l=Math.hypot(nx,nz)||1,ox=nx/l,oz=nz/l,v0=neckIdx[i][0];
-      for(let j=0;j<M;j++){const a=j/M*Math.PI*2,hw=.0032,hh=.0105,cy=.0045;
+      for(let j=0;j<M;j++){const a=j/M*Math.PI*2,hw=.0032,hh=crew?.006:.0105,cy=crew?.001:.0045;
         const h=Math.cos(a)*hw,v=Math.sin(a)*hh+cy,o=(i*M+j)*3;
         pos[o]=p[0]+ox*h;pos[o+1]=p[1]+v;pos[o+2]=p[2]+oz*h;
         uv[(i*M+j)*2]=i/n;uv[(i*M+j)*2+1]=j/M;for(let k=0;k<4;k++){si[(i*M+j)*4+k]=SI[v0*4+k];sw[(i*M+j)*4+k]=SW[v0*4+k];}
@@ -104,8 +104,8 @@ export function createWear({THREE,H,bump,toast,onState}){
     const my=++seq,w=W();hideOld();
     if(!w.on){stop();if(mesh)mesh.visible=false;if(collar)collar.visible=false;info={state:'off'};onState&&onState(info);bump();return;}
     const prof=bodyProfile(THREE,H),chest=Math.round(prof.chestPerim()/2*100*EASE[w.ease]*10)/10;
-    draftOf=draftTee({...TEE_DEFAULT,chest,length:w.length||Math.round((H.S.stature||171)*.37),shoulder:Math.round(Math.max(38,Math.min(60,chest*.88))),sleeve:20,neck:15,neckDrop:7});
-    const f=fitTee(THREE,H,draftOf,{profile:prof});if(my!==seq)return;fit=f;layoutOf=f.layout;neckIdx=null;
+    draftOf=draftTee({...TEE_DEFAULT,chest,length:w.length||Math.round((H.S.stature||171)*.37),shoulder:Math.round(Math.max(38,Math.min(60,chest*.88))),sleeve:20,neck:w.crewNeck?14:15,neckDrop:w.crewNeck?5:7});
+    const f=fitTee(THREE,H,draftOf,{profile:prof,crewNeck:w.crewNeck});if(my!==seq)return;fit=f;layoutOf=f.layout;neckIdx=null;
     if(!fm)fm=createFabricMaterial(THREE);
     if(!mesh){mesh=new THREE.SkinnedMesh(f.geometry,fm.mat);mesh.name='ClothTee';mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.garment='tee';mesh.bind(H.skeleton,new THREE.Matrix4());H.root.add(mesh);}
     else{stop();const old=mesh.geometry;mesh.geometry=f.geometry;old.dispose();mesh.visible=true;}
@@ -113,6 +113,11 @@ export function createWear({THREE,H,bump,toast,onState}){
   }
   const later=(ms=350)=>{clearTimeout(timer);timer=setTimeout(()=>build().catch(e=>{console.error(e);toast&&toast('The cloth tee could not be fitted: '+(e.message||e),4800);}),ms);};
   return {
+    async fitNow(){
+      clearTimeout(timer);
+      await build();
+      return this.drapeNow();
+    },
     state:W,get info(){return info;},get mesh(){return mesh;},
     set(patch){H.S.wear={...W(),...patch};later(60);},
     /* hooks from human.js: outfit rebuilt (old top reappears), body reshaped (refit), pose changed (re-drape in the pose) */
