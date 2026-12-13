@@ -22,6 +22,9 @@ Nothing here is vendored except the Lab code editor, which is bundled into `asse
 | BiRefNet-lite (`onnx-community/BiRefNet_lite-ONNX`) | Optional, needs WebGPU with enough storage buffers | MIT | `de15b22b…e3ac1` | 115 MB fp16 |
 | Depth Anything V2 Small (`onnx-community/depth-anything-v2-small`) | AI depth, runs automatically after the cut-out, result cached per photo in IndexedDB | Apache-2.0 | `4472b736…ca1b` (code loads `main`) | ~25 MB |
 
+## The n0ise desktop (`desktop.html`)
+Adds no third-party code, fonts, images or downloads. The window look is ported from the Rotten Orchard demo supplied by the project owner; icons and wallpapers are original SVG drawn in `src/desktop/icons.js`; sound is synthesised with Web Audio. Every app it hosts is a first-party page, and those pages keep the entries above.
+
 ## Deliberately not used
 - RMBG-1.4 / RMBG-2.0: non-commercial licence.
 - @imgly/background-removal: AGPL.

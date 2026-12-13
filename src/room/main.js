@@ -20,7 +20,7 @@ import {createScreen} from './crt.js';
 import {loadRust,makeAmbient,makeAnim,view,webgpuUsable,wantsGpu,rr} from './rust.js';
 let entryPref=null;try{entryPref=localStorage.getItem('n0ise-entry')}catch(e){}
 if(self!==top){location.replace('hub.html')}
-else if(entryPref==='apps'&&!/[?&](room|skip)/.test(location.search)){location.replace('hub.html')}
+else if(entryPref==='apps'&&!/[?&](room|skip)/.test(location.search)){location.replace('desktop.html')}
 else{
 const $=id=>document.getElementById(id);
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<700;
@@ -94,6 +94,7 @@ function screenRect(){camera.position.copy(camPos);camera.lookAt(camLook);camera
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const sx of[-1,1])for(const sy of[-1,1]){tmpV.set(SC.x+sx*W.SW/2,SC.y+sy*W.SH/2,SC.z).project(camera);const px=(tmpV.x+1)/2*innerWidth,py=(1-tmpV.y)/2*innerHeight;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
  return {x:x0,y:y0,w:x1-x0,h:y1-y0}}
 const screenUI=createScreen({$,getRect:screenRect,onExit:()=>leaveSite(),sfx});
+setTimeout(()=>(window.requestIdleCallback||(f=>setTimeout(f,300)))(()=>screenUI.preload(),{timeout:3000}),2500);
 $('crt').classList.toggle('mob',mobile);
 /* ---------- camera / state ---------- */
 const camPos=new THREE.Vector3(.5,1.75,1.85),camLook=new THREE.Vector3(0,1,-2.3);
@@ -122,10 +123,10 @@ const hint=()=>{$('hint').innerHTML=HINTS[state]||''};
 let power=false,powerT=0;
 let fromSeat=false;
 function enterMonitor(){if(state!=='room'&&state!=='seat')return;fromSeat=state==='seat';
- const go=()=>{setState('zoom');tween(VIEWS.site(),1.5,showSite)};
- if(!power){power=true;powerT=0;setState('booting');degauss();W.ledMat.color.set(0x4dff7a).multiplyScalar(2);
-  const z=VIEWS.site();tween({pos:z.pos.clone().add(new THREE.Vector3(.02,.1,.8)),look:z.look,fov:50},1.6);setTimeout(go,2000)}
- else{sfx.click();go()}}
+ /* one click does everything: feedback now (click, degauss, LED, hint), then the camera glides in while the desktop (already preloaded) powers on under it */
+ sfx.click();screenUI.preload();
+ if(!power){power=true;powerT=0;degauss();W.ledMat.color.set(0x4dff7a).multiplyScalar(2)}
+ setState('zoom');$('hint').innerHTML='powering on…';tween(VIEWS.site(),1.05,showSite)}
 function showSite(){setState('site');screenUI.show();tw=null}
 function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>{const v=fromSeat?'seat':'room';tween(VIEWS[v](),1.5,()=>{setState(v);hint()})})}
 /* skate mode */
@@ -311,7 +312,7 @@ const clockS=()=>{const h=localHour();$('sTime').textContent=`${fmt(h)} · ${h>=
 function enterRoom(){startProps();initAudio();setMute(muted);if(remember.checked)try{localStorage.setItem('n0ise-entry','room')}catch(e){}else try{localStorage.removeItem('n0ise-entry')}catch(e){}
  splash.classList.add('out');setTimeout(()=>splash.remove(),1100);tween(VIEWS.room(),2.6,()=>{});setState('room');hint()}
 $('sEnter').onclick=enterRoom;
-$('sApps').onclick=()=>{try{remember.checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='hub.html'};
+$('sApps').onclick=()=>{try{remember.checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='desktop.html'};
 if(qs.has('skip')||entryPref==='room'&&qs.has('room')||window.__n0boot&&window.__n0boot.enter)enterRoom();
 /* props (the 1k Poly Haven models, a few MB) are not needed to see the splash: they load on Enter, or when the page has been idle for a while on a good connection */
 {const c=navigator.connection||{},slow=c.saveData||/^(slow-2g|2g|3g)$/.test(c.effectiveType||'');if(!slow)(window.requestIdleCallback||setTimeout)(()=>setTimeout(startProps,2500),{timeout:8000})}
@@ -347,7 +348,7 @@ frame();
 function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);tv&&tv.resize();
  if(state==='site'){const z=zoomPose();camPos.copy(z.pos);camLook.copy(z.look)}screenUI.layout()}
 addEventListener('resize',onResize);
-window.N0ISE_ROOM={ex,tv,room,inspect,putDown,setBlinds,setPoster:(i,u)=>setPoster(i,u,true),resetPosters,setHour:h=>{manualHour=h;applyHour(h)},state:()=>state,scene,camera,skate,spray,screenUI,goView,enterMonitor,enterSkate,props:W.props};
+window.N0ISE_ROOM={monitorXY:()=>{camera.updateMatrixWorld(true);tmpV.copy(SC).project(camera);return [(tmpV.x+1)/2*innerWidth,(1-tmpV.y)/2*innerHeight]},ex,tv,room,inspect,putDown,setBlinds,setPoster:(i,u)=>setPoster(i,u,true),resetPosters,setHour:h=>{manualHour=h;applyHour(h)},state:()=>state,scene,camera,skate,spray,screenUI,goView,enterMonitor,enterSkate,props:W.props};
 /* ---------- Rust engine: ambient kernels (once idle) and the wgpu renderer (opt in, beta) ---------- */
 {
 const g=$('sGpu');
