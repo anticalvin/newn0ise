@@ -144,8 +144,12 @@ export class Phys {
       return;
     }
     const want = { x: a.vel.x * dt, y: a.vel.y * dt, z: a.vel.z * dt };
-    this.cc.computeColliderMovement(a.col, want);
-    const m = this.cc.computedMovement(), grounded = this.cc.computedGrounded();
+    const carried = a.soma?.move(this.cc, want, dt);
+    if (!carried) {
+      this.cc.computeColliderMovement(a.col, want);
+      a.soma?.contacts(this.cc);
+    }
+    const m = carried || this.cc.computedMovement(), grounded = !!carried || this.cc.computedGrounded();
     a.pos.x += m.x; a.pos.y += m.y; a.pos.z += m.z; a.wasGround = a.onGround;
     if (grounded && a.vel.y <= 0) { a.vel.y = 0; a.onGround = true; } else if (!grounded) a.onGround = false;
     if (a.vel.y > 0 && m.y < want.y - 1e-3) a.vel.y = 0;                       // bumped a ceiling

@@ -25,7 +25,7 @@ const EXAMPLES = [['coast', 'COAST_001', 'island', 'A sculptable island with sea
   ['starter', 'Starter island', 'game', 'Platforms, crates and a gold goal. Ready to play.'], ['sandbox', 'Physics sandbox', 'cube', 'A wall of crates and boulders to knock about.'], ['proving', 'Proving ground', 'game', 'Stairs, a moving platform, a drivable car and physical props.'],
   ['range', 'Shooting range', 'target', 'First-person target practice with two weapons.'], ['arena', 'Drone arena', 'drone', 'Survive three waves of flying drones.'], ['coins', 'Coin run', 'coin', 'Platform across floating blocks and plant the flag.']];
 const BIOMES = [['city', 'City', 'city', 'Streets, towers, cars'], ['island', 'Island', 'island', 'Beach, palms, pier'], ['desert', 'Desert', 'desert', 'Dunes and mesas'], ['highlands', 'Highlands', 'highlands', 'Hills and peaks']];
-const LABS = [['lab', 'Combat lab', 'game', 'A flat arena with the Tune panel for movement, camera and combat feel.'], ['vehicles', 'Vehicle lab', 'car', 'Drive, crash and tune cars live.'], ['physics', 'Physics yard', 'cube', 'Every catalog model dropped as a real rigid body.']];
+const LABS = [['soma', 'SOMA / 03', 'game', 'Character physics lab. Drive a moving deck, disturb riders and inspect their recovery.'], ['lab', 'Combat lab', 'game', 'A flat arena with the Tune panel for movement, camera and combat feel.'], ['vehicles', 'Vehicle lab', 'car', 'Drive, crash and tune cars live.'], ['physics', 'Physics yard', 'cube', 'Every catalog model dropped as a real rigid body.']];
 
 export function mountXmb(n0) {
   const a = n0.app, ui = a.ui; if (!ui || n0.xmb) return n0.xmb;
