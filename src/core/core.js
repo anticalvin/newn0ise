@@ -169,6 +169,7 @@ export const COMMANDS = {
   'phone.open': '{app?: messages|map|music|weather|wallet|camera} → raise the phone (it is a mesh in the character hand with a close camera). Play only.',
   'phone.close': '{} → put the phone away.',
   'phone.state': '{} → open?, current app, wallet, messages, vehicles owned, odometers, photo count.',
+  'phone.call': '{from} → ring the phone: an incoming call from that contact (banner, ringtone, answer or decline). Play only.',
   'phone.message': '{from, text} → deliver a message to the phone (stored in the game save).',
   'rules.emit': '{event, data?} → publish an event on the bus (like a trigger would) so rules react to it. Play only.',
   'rules.check': '{rules:[...]|string} → check a rule list without running it. Returns the problems in plain words.',
@@ -326,7 +327,8 @@ export class Core {
         case 'capabilities': return capabilities(a, c.route);
         case 'phone.open': return a.phone.show(c.app);
         case 'phone.close': return a.phone.close();
-        case 'phone.state': { const S = a.save; return { ok: true, open: a.phone.open, app: a.phone.app, wallet: S.get('wallet'), owned: S.get('vehicles.owned'), odometer: S.get('vehicles.odo'), messages: S.get('phone.messages'), photos: S.get('phone.photos') || 0, music: a.phone.music.on ? a.phone.music.name : null }; }
+        case 'phone.state': { const S = a.save; return { ok: true, open: a.phone.open, locked: a.phone.os.locked, battery: Math.round(a.phone.host.battery()), unread: a.phone.store.unread(), photoCount: a.phone.store.photos().length, app: a.phone.app, wallet: S.get('wallet'), owned: S.get('vehicles.owned'), odometer: S.get('vehicles.odo'), messages: S.get('phone.messages'), photos: S.get('phone.photos') || 0, music: a.phone.music.on ? a.phone.music.name : null }; }
+        case 'phone.call': { if (!c.from) return { ok: false, code: 'phone.invalid', msg: 'from is required' }; return a.phone.incoming(String(c.from)) ? { ok: true, msg: 'Ringing' } : { ok: false, code: 'phone.busy', msg: 'A call is already active' }; }
         case 'phone.message': if (!c.from || !c.text) return { ok: false, code: 'phone.invalid', msg: 'from and text are required' }; a.phone.say(String(c.from), String(c.text)); return { ok: true, msg: 'Delivered' };
         case 'race.state': case 'race.start': case 'race.reset': case 'race.respawn': { const w = a.lv && a.lv.rt && a.lv.rt.race; if (!w) return { ok: false, code: 'race.idle', msg: 'Press Play first; races only run in Play.' }; if (c.cmd === 'race.state') return { ok: true, ...w.describe() }; return w[c.cmd.slice(5)](); }
         case 'save.get': return { ok: true, value: c.path ? a.save.get(String(c.path)) : a.save.d };

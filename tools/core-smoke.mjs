@@ -158,6 +158,7 @@ try{const cp=await import('./core-smoke-components.mjs');extra=extra.concat(cp.t
 try{const sd=await import('./core-smoke-sdf.mjs');extra=extra.concat(sd.tests||[]);}catch(e){console.error('sdf tests failed to load:',e.message);}
 try{const md=await import('./core-smoke-models.mjs');extra=extra.concat(md.tests||[]);}catch(e){console.error('model tests failed to load:',e.message);}
 try{const vh=await import('./core-smoke-vehicles.mjs');extra=extra.concat(vh.tests||[]);}catch(e){console.error('vehicle tests failed to load:',e.message);}
+try{const ph=await import('./core-smoke-phone.mjs');extra=extra.concat(ph.tests||[]);}catch(e){console.error('phone tests failed to load:',e.message);}
 try{const ah=await import('./core-smoke-afterhours.mjs');extra=extra.concat(ah.tests||[]);}catch(e){console.error('after hours tests failed to load:',e.message);}
 try{const hd=await import('./core-smoke-horde.mjs');extra=extra.concat(hd.tests||[]);}catch(e){console.error('horde tests failed to load:',e.message);}
 try{const en=await import('./core-smoke-engine.mjs');extra=extra.concat(en.tests||[]);}catch(e){console.error('engine tests failed to load:',e.message);}
