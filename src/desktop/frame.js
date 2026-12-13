@@ -31,12 +31,14 @@ export function mountPage(body, app, { onState } = {}) {
     const my = ++gen; set('loading'); clearTimeout(timer);
     timer = setTimeout(() => { if (my === gen && state === 'loading') fail('It is taking too long. Check your connection, then try again.'); }, TIMEOUT);
     frame.onload = () => {
-      if (my !== gen || dead) return; clearTimeout(timer);
+      if (my !== gen || dead || state === 'error') return; clearTimeout(timer);
       // a same-origin 404 page still fires load: look at what came back
       try { const d = frame.contentDocument; if (d && (/^(404|not found)/i.test(d.title || '') || (d.body && !d.body.children.length && !d.body.textContent.trim()))) return fail('The page is missing or came back empty. Try again, or open it in a new tab.'); } catch (e) { /* no access: leave it */ }
       set('ready');
     };
     frame.onerror = () => fail('The page could not be loaded.');
+    // a sandboxed frame without allow-same-origin cannot be inspected, so ask the server directly
+    if (typeof fetch === 'function') fetch(url.href, { method: 'HEAD', cache: 'no-cache' }).then(r => { if (my === gen && !dead && r.status >= 400) fail('The page is missing (' + r.status + '). Try again, or open it in a new tab.'); }, () => { /* offline: the frame load decides */ });
     if (force && frame.src) { try { frame.contentWindow.location.replace(url.href); } catch (e) { frame.src = url.href; } } else frame.src = url.href;
   }
   return {
