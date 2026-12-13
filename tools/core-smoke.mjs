@@ -175,6 +175,7 @@ try{const ac=await import('./core-smoke-access.mjs');extra=extra.concat(ac.tests
 try{const cl=await import('./core-smoke-clips.mjs');extra=extra.concat(cl.tests||[]);}catch(e){console.error('clips tests failed to load:',e.message);}
 try{const nv=await import('./core-smoke-nav.mjs');extra=extra.concat(nv.tests||[]);}catch(e){console.error('nav tests failed to load:',e.message);}
 try{const rl=await import('./core-smoke-realism.mjs');extra=extra.concat(rl.tests||[]);}catch(e){console.error('realism tests failed to load:',e.message);}
+extra=extra.concat((await import('./core-smoke-soma.mjs')).tests);
 extra=extra.concat((await import('./core-smoke-unified.mjs')).tests);
 for(const [n,u,b] of extra)T.push([n,u,b]);
 let fail=0;const base0={};
@@ -182,6 +183,7 @@ for(const [name,url,body] of T){
   if(only.length&&!only.some(o=>name.includes(o)))continue;
   await open(url);
   let r=await ev('('+body+')()');
+  if(r===true && name.startsWith('soma-03:')) console.log('  SOMA',JSON.stringify(await ev('window.somaBench')));
   if(r===true&&errors.length)r='console errors: '+errors[0];
   console.log((r===true?'  ok   ':'  FAIL ')+name+(r===true?'':'  → '+r)+(r!==true&&errors.length?'  [page error: '+errors[0]+']':''));if(r!==true)fail++;
 }

@@ -350,6 +350,13 @@ app.physicsYard = (cx = 0, cz = 8) => {
   return n;
 };
 async function start(choice) {
+  if (choice === 'soma') {
+    const result = await app.projects.open('soma-03');
+    if (!result.ok) return ui.toast(result.msg);
+    app.name = 'SOMA / 03';
+    app.lv.play();
+    return;
+  }
   if (app.lv) app.lv.plan = null;
   if (choice !== 'world' && !app.engine.keepsMode(choice) && app.engine.hasRoute(choice)) return app.engine.start(choice);   // first-light, horde, platformer, topdown, sandbox (engine modules)
   if (app.worldModes && app.worldModes[choice] && ['starter', 'sandbox', 'proving', 'photowalk'].includes(choice)) { app.worldModes[choice](); return; }
@@ -398,7 +405,7 @@ app.importer = createImporter(app); app.importer.restore(); app.models = createM
 if (window.__N0_PLAYER__) {
   const P = window.__N0_PLAYER__; document.body.dataset.player = '1'; app.save.use('player:' + (P.name || 'default')); addEventListener('pagehide', () => app.save.commit()); core.noSave = true; ui.hideStart();
   (async () => { try { for (const m of P.assets || []) { try { app.assets.register({ ...m, url: 'imported/' + m.id + '.glb' }); } catch (e) { console.warn(e.message); } } if (P.scene) await core.load(P.scene); else await start(P.route || 'blank'); for (const c of P.commands || []) core.exec(c); if (!app.engine.keepsMode(P.route)) app.setMode('explore'); document.title = P.name || document.title; app.playerReady = true; } catch (e) { ui.toast('Could not start: ' + (e.message || e)); app.playerError = String(e.message || e); } })();
-} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'leviathan') { ui.hideStart(); import('./leviathan.js').then(m => app.geo.open(m.leviathanOpts())).then(() => ui.brand()); } else if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || app.engine.hasRoute(q) || ['city', 'starter', 'sandbox', 'proving', 'photowalk'].includes(q)) { ui.hideStart(); start(q); if (q === 'blank' && sp.get('from') === 'map') import('./mapimport.js').then(m => m.importMap(app)).then(r => { ui.say(r.msg, 9000); window.__mapImport = r; ui.render(); ui.updHist(); }).catch(e => ui.say('Map import failed: ' + e.message, 9000)); } else ui.showStart(core.hasSave()); }
+} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'soma') { ui.hideStart(); start(q); } else if (q === 'leviathan') { ui.hideStart(); import('./leviathan.js').then(m => app.geo.open(m.leviathanOpts())).then(() => ui.brand()); } else if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || app.engine.hasRoute(q) || ['city', 'starter', 'sandbox', 'proving', 'photowalk'].includes(q)) { ui.hideStart(); start(q); if (q === 'blank' && sp.get('from') === 'map') import('./mapimport.js').then(m => m.importMap(app)).then(r => { ui.say(r.msg, 9000); window.__mapImport = r; ui.render(); ui.updHist(); }).catch(e => ui.say('Map import failed: ' + e.message, 9000)); } else ui.showStart(core.hasSave()); }
 
 // core.html?start=blank#asset=<id>: 3D's "Use in Core" lands here; place the shared asset once the scene is up
 { const m = /[#&]asset=([\w-]+)/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); let n = 0; const go = () => { if (!(app.phys && (app.phys.ready || app.phys.failed)) && n++ < 120) return setTimeout(go, 250); app.assetlink.use(m[1], { at: [0, 0] }).then(r => ui.say(r.msg, 7000)).catch(e => ui.say(e.message, 7000)); }; go(); } }
@@ -425,9 +432,17 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
   const S = app.session.systems, v3b = v3;
   // control: turns the latched input into intent for the player, or throttle and steering for the car
   S.add('control', (dt, k) => {
-    const { modal, explore, owner } = k, P = player, I = input, G = app.guns, car = app.driving;
+    const { modal, explore, owner } = k, I = input, G = app.guns, car = app.driving;
+    const lab = app.lv.rt?.soma;
+    const P = lab?.controlled || player;
+    if (P !== player) {
+      player.intent.mx = player.intent.mz = 0;
+      player.setBlock(false); player.tryJump(false, false);
+    }
     if (explore && !modal && P.alive) {
-      if (car) { car.input.thr = I.mv.y; car.input.str = -I.mv.x; car.input.hb = I.jumpHeld ? 1 : 0; P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.take('jump'); I.take('punch'); I.take('kick'); I.take('dodge'); }
+      if (lab && lab.mode !== 'player') {
+        P.intent.mx = P.intent.mz = 0; P.tryJump(false,false); P.setBlock(false); I.clearEdges();
+      } else if (car) { car.input.thr = I.mv.y; car.input.str = -I.mv.x; car.input.hb = I.jumpHeld ? 1 : 0; P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.take('jump'); I.take('punch'); I.take('kick'); I.take('dodge'); }
       else {
         const y = app.cam.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y), m = I.mv;
         P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.walk = !!m.walk; P.intent.analog = m.analog; P.intent.crouch = I.keys.has('control');
@@ -475,7 +490,7 @@ function frame(now) {
   if (!explore && !startOpen) { const k = Math.max(3, c.dist) * 0.6 * dt * (input.keys.has('shift') ? 3 : 1), mvx = fx0 * inp.mz + rx0 * inp.mx, mvz = fz0 * inp.mz + rz0 * inp.mx, L = app.panLim(), up = (input.keys.has(' ') ? 1 : 0) - (input.keys.has('c') ? 1 : 0); c.target.x = clamp(c.target.x + mvx * k, -L, L); c.target.z = clamp(c.target.z + mvz * k, -L, L); if (up) c.target.y = clamp(c.target.y + up * k, -10, 300); }
   // slow-mo eases back to real time (and the XMB overlay freezes the simulation: sdt is 0 while it is open); the simulation then runs on fixed 60 Hz steps and rendering interpolates between the last two
   const nowMs = performance.now(), slowOn = nowMs < app.slow.until; tsc += ((slowOn ? app.slow.s : 1) - tsc) * Math.min(1, dt * (slowOn ? 20 : 6));
-  const sdt = ui.xmbPause ? 0 : dt * tsc * TUNE.timeScale;
+  const sdt = ui.xmbPause ? 0 : dt * tsc * TUNE.timeScale * (app.lv.rt?.soma?.rate ?? 1);
   fixedInput = inp;
   fixedModal = startOpen;
   const { alpha } = stepper.advance(sdt);
@@ -489,6 +504,7 @@ function frame(now) {
   if (drv) { c.target.set(drv.pos.x, drv.pos.y + 1.1, drv.pos.z); app.rig.update(dt, { explore, player: drv.pos, vel: drv.vel, speed: drv.speed, lock: null, combat: false, dodge: false }); }
   else { if (explore) c.target.set(player.rpos.x, player.rpos.y + 1.5 * player.scale, player.rpos.z);
   app.rig.update(dt, { explore, player: player.pos, vel: player.vel, speed: player.speed, lock: player.lock && player.lock.alive ? player.lock.rpos : null, combat: player.combatT > 0, dodge: player.state === 'dodge' }); }
+  app.lv.rt?.soma?.present(camera, dt);
   if (app.shooter.active) app.shooter.cameraUpdate();
   if (app.intro.active) app.intro.apply(camera, dt);
   if (app.sequence.active) app.sequence.apply(camera, dt);   // a playing sequence owns the camera for its length; Direction decides what is on screen
