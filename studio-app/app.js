@@ -2023,7 +2023,7 @@
     if (e.target !== inlineText || e.isComposing) return;
     if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || e.ctrlKey))) {
       e.preventDefault();
-      finishTextEdit(e.key === 'Escape');
+      finishTextEdit();
       stage.focus({preventScroll:true});
     }
   });
