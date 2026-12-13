@@ -2,7 +2,9 @@
 // Run: node tools/projects-index.mjs   (committed output; `node tools/projects-index.mjs --check` fails if it is stale)
 import fs from 'node:fs';
 const car = [{ cmd: 'entity.create', prefab: 'build.ramp', position: [0, 0, -14], parameters: { size: [6, 2, 10] } }, { cmd: 'entity.create', prefab: 'build.block', position: [12, 0, -8], parameters: { size: [4, 1, 4] } }, { cmd: 'entity.create', prefab: 'build.cylinder', position: [-10, 0, -6] }, { cmd: 'entity.create', prefab: 'vehicle.car', position: [0, 0, 6] }, { cmd: 'entity.create', prefab: 'spawn.player', position: [4, 0, 8] }];
+import { course } from './soma-course.mjs';
 const SEEDS = [
+  ['soma-03', 'SOMA / 03', 'level', 'blank', 'experimental', ['physics', 'character'], 'Moving support, contact and recovery trials.', course()],
   ['blank-level', 'Blank level', 'level', 'blank', 'ready', ['physics', 'character', 'combat', 'weapons', 'vehicle', 'rules'], 'Empty grid floor: build a level and Play it.'],
   ['coast-demo', 'Coast demo', 'third-person', 'coast', 'ready', ['physics', 'character', 'combat'], 'Sculptable island with beach props, crates, a dummy and a brawler.'],
   ['physics-sandbox', 'Physics sandbox', 'sandbox', 'physics', 'ready', ['physics'], 'Flat yard: every catalog model as a rigid body.'],
