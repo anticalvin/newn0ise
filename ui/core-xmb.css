@@ -920,3 +920,8 @@ body.mma-active #c{touch-action:none;position:fixed;inset:0}
 .ws-field-bool button{border-color:var(--x-edge,#414d3d);text-align:center;width:100%}
 .ws-field-bool button[aria-pressed=true]{background:rgba(255,255,255,.12);color:var(--x-ink,#e8eddf)}
 .ws-err{color:#e0b36a}
+
+/* building panel */
+.ws-room { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.ws-room span { font-size: 12px; }
+.ws-hint { font-size: 11px; opacity: 0.6; margin: 8px 0 0; }
