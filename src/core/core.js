@@ -180,6 +180,9 @@ export const COMMANDS = {
   state: '{} → a summary of the scene (preset, counts, environment, player, imported worlds).',
 };
 
+// history labels are commands ("terrain.stroke raise"); people see what they did ("raise terrain")
+const HIST = [[/^terrain\.stroke (\w+)/, (m) => m[1] + ' terrain'], [/^terrain\.reset/, () => 'terrain reset'], [/^terrain\.erode/, () => 'erosion'], [/^scatter\.add (\w+) x(\d+)/, m => m[2] + ' ' + m[1] + 's added'], [/^scatter\.erase x(\d+)/, m => m[1] + ' scattered items removed'], [/^prop\.drop (\w+)/, m => m[1] + ' dropped'], [/^actor\.spawn (\w+)/, m => m[1] + ' added'], [/^actor\.clear/, () => 'fighters cleared'], [/^spawn\.set/, () => 'spawn point'], [/^world\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.physics (.+)/, m => 'physics on ' + m[1]], [/^entity\.set (.+)/, m => 'edit to ' + m[1]], [/^mechanics\.(set|pin) /, () => 'tuning change'], [/^environment\.set/, () => 'sky and sea']];
+export const niceLabel = l => { l = String(l || ''); for (const [re, f] of HIST) { const m = re.exec(l); if (m) return f(m); } return l.replace(/[._]/g, ' '); };
 export class Core {
   constructor(app) { this.a = app; this.hist = []; this.ptr = 0; this.listeners = new Set(); this.saveT = 0; this.limits = LIMITS; this.muted = false; }
   on(fn) { this.listeners.add(fn); }
@@ -188,8 +191,8 @@ export class Core {
   // merge the last n history entries into one undo step (a room is a floor, four walls and a roof, and undoes as one)
   group(n, label) { if (n < 2 || this.ptr < n) return; const es = this.hist.splice(this.ptr - n, n); this.ptr -= n; this.push({ label, undo: () => es.slice().reverse().forEach(e => e.undo()), redo: () => es.forEach(e => e.redo()) }); }
   canUndo() { return this.ptr > 0; } canRedo() { return this.ptr < this.hist.length; }
-  undo() { if (!this.canUndo()) return { ok: false, msg: 'Nothing to undo' }; const e = this.hist[--this.ptr]; e.undo(); this.emit('Undo ' + e.label); return { ok: true, msg: 'Undid ' + e.label }; }
-  redo() { if (!this.canRedo()) return { ok: false, msg: 'Nothing to redo' }; const e = this.hist[this.ptr++]; e.redo(); this.emit('Redo ' + e.label); return { ok: true, msg: 'Redid ' + e.label }; }
+  undo() { if (!this.canUndo()) return { ok: false, msg: 'Nothing to undo' }; const e = this.hist[--this.ptr]; e.undo(); this.emit('Undo ' + niceLabel(e.label)); return { ok: true, msg: 'Undid: ' + niceLabel(e.label) }; }
+  redo() { if (!this.canRedo()) return { ok: false, msg: 'Nothing to redo' }; const e = this.hist[this.ptr++]; e.redo(); this.emit('Redo ' + niceLabel(e.label)); return { ok: true, msg: 'Redid: ' + niceLabel(e.label) }; }
 
   // called by the live brush: commit a finished stroke as one undo entry
   commitStroke(tool, patch) {
