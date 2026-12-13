@@ -34,14 +34,15 @@ test('home: the hash on the room import matches the built bundle', () => {
 });
 function await_import_crypto() { return globalThis.__crypto || (globalThis.__crypto = process.getBuiltinModule('node:crypto')); }
 
-test('every destination is still reachable from the hub and the room', () => {
-  const hub = read('hub.html'), home = read('index.html'), crt = read('src/room/crt.js');
+test('every destination is still reachable from the hub and the desktop', () => {
+  const hub = read('hub.html'), home = read('index.html'), desk = read('src/desktop/apps.js');
   for (const a of ['effects.html', 'studio-app.html', 'lab.html', 'studio.html']) {
     assert.ok(hub.includes(a), `hub links ${a}`);
     assert.ok(fs.existsSync(path.join(root, a)), `${a} exists`);
+    assert.ok(desk.includes(a), `the desktop (room monitor) lists ${a}`);
   }
   assert.ok(home.includes('hub.html'), 'home links the hub');
-  for (const a of ['studio.html', 'effects.html', 'lab.html', 'studio-app.html']) assert.ok(crt.includes(a.replace('.html', '')) || crt.includes(a), `room monitor lists ${a}`);
+  assert.ok(home.includes('desktop.html'), 'home links the desktop');
   for (const a of APPS) assert.ok(fs.existsSync(path.join(root, a)), `${a} exists`);
   assert.ok(hub.includes('index.html?room'), 'deep link back to the room');
 });

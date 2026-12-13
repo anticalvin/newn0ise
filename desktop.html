@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#567ba9">
+<title>n0ise desktop</title>
+<meta name="description" content="The n0ise desktop: Studio, Effects, Lab, 3D, Character, Nodes, Core and After Hours in windows.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="ui/desktop.css">
+</head>
+<body>
+<main id="desk">
+ <img id="wall" alt="">
+ <div id="menubar" role="menubar" aria-label="Desktop menu">
+  <button class="menu" id="brand" type="button" aria-label="n0ise menu" aria-haspopup="menu" aria-expanded="false"></button>
+  <button class="menu" id="activeMenu" type="button" aria-haspopup="menu" aria-expanded="false">n0ise</button>
+  <button class="menu optional" data-menu="file" type="button" aria-haspopup="menu" aria-expanded="false">File</button>
+  <button class="menu optional" data-menu="window" type="button" aria-haspopup="menu" aria-expanded="false">Window</button>
+  <button class="menu optional" data-menu="help" type="button" aria-haspopup="menu" aria-expanded="false">Help</button>
+  <div class="stretch"></div><span id="clock"></span>
+ </div>
+ <div id="icons" class="desktop-icons"></div>
+ <div id="wins"></div>
+ <div class="dockwrap"><div class="dock" id="dock" role="toolbar" aria-label="Apps"></div></div>
+ <div class="notice" id="notice" role="status" aria-live="polite"></div>
+ <div id="boot"><div class="inner"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M31 15C19 8 8 17 8 31c0 13 8 23 19 21 4-1 6-1 10 0 9 2 17-7 18-20-5 2-10-3-6-7l5-2C49 13 39 10 31 15Z" fill="currentColor"/><path d="M31 12Q31 1 47 2 45 12 31 12Z" fill="currentColor"/></svg><b>n0ise</b><p class="msg">Starting your desktop…</p><div class="progress"><i></i></div></div></div>
+</main>
+<noscript><p style="position:fixed;inset:0;background:#111926;color:#fff;padding:2rem;z-index:99">The n0ise desktop needs JavaScript.</p></noscript>
+<script type="module" src="assets/desktop.js?v=dd880416"></script>
+<script type="module" src="ui/launch.js"></script>
+</body>
+</html>

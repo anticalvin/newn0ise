@@ -78,7 +78,7 @@
 <div id="grain"></div>
 <div class="hud" id="brand">n0ise<small id="brandsub">loading room…</small><small id="secrets"></small></div>
 <div class="hud" id="hint"></div>
-<div id="top"><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button><a class="btn" href="hub.html" style="display:inline-flex;align-items:center;text-decoration:none">hub</a></div>
+<div id="top"><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button><a class="btn" href="desktop.html" style="display:inline-flex;align-items:center;text-decoration:none">desktop</a></div>
 <div id="dock" role="toolbar" aria-label="Views">
  <button type="button" data-v="room">Room</button><button type="button" data-v="window">Window</button><button type="button" data-v="wall">Spray</button><button type="button" data-v="tv">TV</button><button type="button" id="bRadio">Radio</button><button type="button" data-v="park">Park</button><button type="button" id="bPlay">Skate</button><button type="button" id="bFree">Free skate</button><button type="button" id="bTime">Time</button>
 </div>
@@ -99,12 +99,12 @@
 <button class="btn" id="parkGo" type="button">Skate</button>
 <div id="tip"></div>
 <input type="file" id="file" accept="image/*" hidden>
-<!-- the monitor glass: launcher + the real n0ise apps in an iframe, with CRT layers -->
+<!-- the monitor glass: the n0ise desktop (desktop.html) in an iframe, with CRT layers. Its apps run in sandboxed frames of their own. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="chroma" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/><feOffset in="r" dx="-.8" result="r2"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/><feOffset in="b" dx=".8" result="b2"/><feBlend in="r2" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b2" mode="screen"/></filter></svg>
 <div id="crt">
- <div id="tube"><div id="vp"><div id="launcher"></div><iframe id="site" title="n0ise app" allow="camera; microphone; fullscreen; clipboard-write; autoplay; gamepad" referrerpolicy="same-origin"></iframe></div>
+ <div id="tube"><div id="vp"><iframe id="site" title="n0ise desktop" allow="camera; microphone; fullscreen; clipboard-write; clipboard-read; autoplay; gamepad" referrerpolicy="same-origin"></iframe></div>
   <div class="fx scan"></div><div class="fx mask"></div><div class="fx roll"></div><div class="fx flk"></div><div class="fx vig"></div><div class="fx fxglass glass"></div></div>
- <div id="sitebar"><div class="g"><button class="btn" id="btnRoom" type="button">⏻ room</button><button class="btn" id="btnHome" type="button">⌂ desktop</button><span id="apptitle" class="t">desktop</span></div>
+ <div id="sitebar"><div class="g"><button class="btn" id="btnRoom" type="button">⏻ room</button><span id="apptitle" class="t">desktop</span></div>
   <div class="g"><button class="btn" id="btnTab" type="button" title="Open in a new tab">↗</button><button class="btn" id="btnFull" type="button" aria-pressed="false">fit</button><button class="btn" id="btnCrt" type="button" aria-pressed="true">CRT on</button></div></div>
 </div>
 <div id="splash" class="n0-entrance ready">
@@ -201,13 +201,13 @@ const $=i=>document.getElementById(i),sp=$('splash'),B=window.__n0boot={enter:fa
 const clock=()=>{const t=$('sTime');if(t&&document.body.contains(sp))t.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' / LOCAL'};clock();const clk=setInterval(()=>{if(!document.body.contains(sp))clearInterval(clk);else clock()},30000);
 let pref=null;try{pref=localStorage.getItem('n0ise-entry')}catch(e){}
 const direct=/[?&](room|skip)/.test(location.search);
-if(self!==top||pref==='apps'&&!direct)location.replace('hub.html');
+if(self!==top)location.replace('hub.html');else if(pref==='apps'&&!direct)location.replace('desktop.html');
 else{
- const ROOM='./assets/room.js?v=f98b3fb0';
+ const ROOM='./assets/room.js?v=1e897c89';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
  const load=()=>B.p||(B.p=import('./assets/room.js?v=3ee3b7e0').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
  sp.classList.add('ready');$('load').textContent='';
- $('sApps').onclick=()=>{try{$('sRemember').checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='hub.html'};
+ $('sApps').onclick=()=>{try{$('sRemember').checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='desktop.html'};
  $('sEnter').onclick=()=>{if(B.enter)return;B.enter=true;$('sEnter').textContent='Entering…';$('load').textContent='loading the room…';requestAnimationFrame(()=>requestAnimationFrame(load))};
  /* the option buttons work before the room has loaded; the room reads the saved choices when it starts */
  {let q=null;try{q=localStorage.getItem('n0ise-quality')}catch(e){}q=q||(matchMedia('(pointer:coarse)').matches||innerWidth<700?'low':'high');
