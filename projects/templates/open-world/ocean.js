@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { Water } from '../../../src/core/water.js';
 
-const N = 384, S = 8000, W = N + 1, REBUILD = 1500, ROWS = 48;   // 20.8 m texels over an 8 km window; rebuilt after 1.5 km of travel, 48 rows per frame
+const N = 384, S = 4000, W = N + 1, REBUILD = 720, ROWS = 48;   // 10.4 m texels over a 4 km window; rebuilt after 720 m of travel, 48 rows per frame
 
 export class GeoOcean {
   constructor(geo) {
@@ -19,7 +19,7 @@ export class GeoOcean {
   hAt(x, z) { return this.geo.heightAt(x + this.geo.origin.x, z + this.geo.origin.z); }
   /* CPU wave height at world metres, for buoyancy/physics: the same query the shader mirrors */
   heightAt(x, z, t = this.geo.a.shared.uTime.value) { return this.water.heightAt(x - this.geo.origin.x, z - this.geo.origin.z, t); }
-  start(wx, wz) { this.job = { gen: this.geo.heightGen, cx: Math.round(wx / 20.8) * 20.8, cz: Math.round(wz / 20.8) * 20.8, row: 0, h: new Float32Array(W * W) }; }
+  start(wx, wz) { this.job = { gen: this.geo.heightGen, cx: Math.round(wx / (S/N)) * (S/N), cz: Math.round(wz / (S/N)) * (S/N), row: 0, h: new Float32Array(W * W) }; }
   step() {
     const j = this.job, g = this.geo, cell = S / N, x0 = j.cx - S / 2, z0 = j.cz - S / 2, end = Math.min(W, j.row + ROWS);
     for (let r = j.row; r < end; r++) for (let c = 0; c < W; c++) j.h[r * W + c] = g.heightAt(x0 + c * cell, z0 + r * cell);
@@ -28,7 +28,7 @@ export class GeoOcean {
   }
   update(dt, cam) {
     const g = this.geo, o = g.origin, wx = cam.position.x + o.x, wz = cam.position.z + o.z;
-    // rebuild after 1.5 km of travel, or when streamed terrain changed what heightAt returns (tiles load after the first window); stale rebuilds are rate-limited to one per second
+    // rebuild after 720 m of travel, or when streamed terrain changed what heightAt returns (tiles load after the first window); stale rebuilds are rate-limited to one per second
     const now = performance.now(), stale = this.gen !== g.heightGen && now >= this.genT;
     if (!this.job && (!this.ready || stale || Math.hypot(wx - this.cx, wz - this.cz) > REBUILD)) { if (stale) this.genT = now + 1000; this.start(this.ready && stale ? this.cx : wx, this.ready && stale ? this.cz : wz); }
     if (this.job) this.step();

@@ -3,6 +3,7 @@
 //  medium (< 650 m)  stepped at 4 Hz and interpolated between steps
 //  far    (beyond / tile unloaded)  not stepped at all; when they come back into range they are fast-forwarded along the graph with their own seeded turns
 // So nothing teleports, nothing duplicates, and the cost scales with what you can see.
+import { trafficModel } from './traffic-models.js';
 import * as THREE from 'three';
 
 export const NEAR = 160, MEDIUM = 650;
@@ -13,9 +14,9 @@ const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 export class Sim {
   constructor(graph) { this.graph = graph; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, 320); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
-    const body = new THREE.BoxGeometry(1.8, 0.7, 4.1); body.translate(0, 0.55, 0); const cab = new THREE.BoxGeometry(1.6, 0.55, 2.0); cab.translate(0, 1.15, -0.2);
-    const car = mergeTwo(body, cab);
-    this.cars = mk(car, new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.3 }));
+    const car=trafficModel(false), bus=trafficModel(true);
+    this.cars=mk(car.geometry,car.material);
+    this.taxis=mk(bus.geometry,bus.material);
     // people are small articulated figures: head, hair, torso, two arms and two legs, each its own instanced mesh so limbs can swing. Skin, hair, shirt and trousers vary per person.
     const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), std = () => new THREE.MeshStandardMaterial({ roughness: 0.78 });
     const P = this.parts = {
@@ -25,7 +26,7 @@ export class Sim {
     };
     for (const m of Object.values(P)) m.castShadow = false; P.torso.castShadow = true;
     this.peds = P.torso;
-    this.group = new THREE.Group(); this.group.add(this.cars, ...Object.values(P));
+    this.group = new THREE.Group(); this.group.add(this.cars,this.taxis, ...Object.values(P));
   }
   /* deterministic population for a freshly loaded tile; ids like "3_-2#c4", so reloading never duplicates */
   populate(tk, density = 1) {
@@ -105,16 +106,25 @@ export class Sim {
   /* write instances in scene space (origin subtracted). height(x,z) -> metres. */
   render(ox, oz, height, camLimit = 650) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    let nc = 0, np = 0;
+    let nc = 0, nt = 0, np = 0;
     for (const a of this.actors.values()) {
       if (a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)) continue;
       let x = a.x, z = a.z; if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
       p.set(x - ox, height(x, z) + (a.kind === 'car' ? 0.02 : 0), z - oz); q.setFromAxisAngle(up, a.yaw); M.compose(p, q, s);
-      if (a.kind === 'car') { if (nc >= 320) continue; this.cars.setMatrixAt(nc, M); this.cars.setColorAt(nc++, c.setHSL(a.hue, a.hue > 0.6 ? 0.05 : 0.45, a.hue > 0.6 ? 0.55 : 0.4)); }
+      if (a.kind === 'car') {
+        if(nc+nt>=320) continue;
+        if(hash(a.id+'taxi')<.2){
+          this.taxis.setMatrixAt(nt,M);
+          this.taxis.setColorAt(nt++,c.setHex(0xf3eee1));
+        } else {
+          this.cars.setMatrixAt(nc,M);
+          this.cars.setColorAt(nc++,c.setHSL(a.hue,a.hue>.6?.05:.5,a.hue>.6?.52:.23));
+        }
+      }
       else { if (np >= 320) continue; this.person(np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c); }
     }
-    this.cars.count = nc; for (const m of Object.values(this.parts)) m.count = np;
-    for (const m of [this.cars, ...Object.values(this.parts)]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    this.taxis.count=nt; this.cars.count = nc; for (const m of Object.values(this.parts)) m.count = np;
+    for (const m of [this.cars,this.taxis, ...Object.values(this.parts)]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   person(i, x, y, z, a, M, q, p, s, up, c) {
     const P = this.parts, ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = Math.sin(ph) * 0.62, bob = Math.abs(Math.cos(ph)) * 0.025, h = (n) => hash(a.id + n);
@@ -131,11 +141,5 @@ export class Sim {
   serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
-  dispose() { this.cars.geometry.dispose(); this.cars.material.dispose(); for (const m of Object.values(this.parts)) { m.geometry.dispose(); m.material.dispose(); } }
-}
-function mergeTwo(a, b) {
-  const g = new THREE.BufferGeometry(), pa = a.attributes.position, pb = b.attributes.position, na = a.attributes.normal, nb = b.attributes.normal;
-  const pos = new Float32Array((pa.count + pb.count) * 3), nor = new Float32Array((pa.count + pb.count) * 3); pos.set(pa.array); pos.set(pb.array, pa.count * 3); nor.set(na.array); nor.set(nb.array, pa.count * 3);
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  const ia = a.index.array, ib = b.index.array, idx = new Uint32Array(ia.length + ib.length); idx.set(ia); for (let i = 0; i < ib.length; i++) idx[ia.length + i] = ib[i] + pa.count; g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
+  dispose() { this.taxis.geometry.dispose(); this.taxis.material.dispose(); this.cars.geometry.dispose(); this.cars.material.dispose(); for (const m of Object.values(this.parts)) { m.geometry.dispose(); m.material.dispose(); } }
 }

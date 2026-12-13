@@ -22,7 +22,22 @@ function species() {
   // oak / plane: broad garden tree (Company's Garden, the avenues)
   S.oak = { geo: M(paint(new THREE.CylinderGeometry(0.25, 0.45, 3.6, 6).translate(0, 1.8, 0), 0x4e3a2a), paint(lumpy(new THREE.IcosahedronGeometry(1, 1), 0.4, 7).scale(3.9, 3.2, 3.9).translate(0, 5.4, 0), 0x4c6b34), paint(lumpy(new THREE.IcosahedronGeometry(1, 1), 0.4, 8).scale(2.6, 2.2, 2.6).translate(1.6, 4.4, 0.8), 0x56763b)), shadow: true };
   // palm: Canary / Washingtonia, coast and suburbs
-  const fronds = []; for (let i = 0; i < 7; i++) { const f = new THREE.ConeGeometry(0.55, 3.6, 4).rotateZ(-Math.PI / 2 + 0.55).translate(1.7, 9.0, 0).rotateY(i / 7 * Math.PI * 2 + 0.3); fronds.push(paint(f, i % 2 ? 0x4f7a37 : 0x5d8a3e)); }
+  const fronds = [];
+  for (let i=0;i<12;i++) {
+    const leaf=new THREE.PlaneGeometry(1,1,2,6), pos=leaf.attributes.position;
+    for(let j=0;j<pos.count;j++){
+      const t=.5-pos.getY(j), side=pos.getX(j);
+      const width=Math.sin(Math.PI*t)*(.9+.24*Math.cos(6*Math.PI*t));
+      pos.setXYZ(j,t*(3.4-i%3*.36),9.15+t*(3.9-i%4*.52)-4.6*t*t-Math.abs(side)*width*.44,side*width);
+    }
+    leaf.rotateY(i*2.4);
+    const indices=[...leaf.index.array];
+    leaf.setIndex(indices.concat([...indices].reverse()));
+    leaf.computeVertexNormals();
+    // Explicit up normals avoid cancellation from the two-sided triangles.
+    for(let j=0;j<pos.count;j++) leaf.attributes.normal.setXYZ(j,0,1,0);
+    fronds.push(paint(leaf,[0x47652e,0x698439,0x829847][i%3]));
+  }
   S.palm = { geo: M(paint(new THREE.CylinderGeometry(0.2, 0.32, 9.4, 6).translate(0, 4.7, 0), 0x7a6650), ...fronds), shadow: true };
   // fynbos shrub (ericas, renosterbos): low irregular clump
   S.shrub = { geo: M(paint(lumpy(new THREE.IcosahedronGeometry(1, 0), 0.45, 11).scale(0.9, 0.6, 0.9).translate(0, 0.45, 0), 0x6f7a4a), paint(lumpy(new THREE.IcosahedronGeometry(1, 0), 0.45, 12).scale(0.6, 0.45, 0.6).translate(0.55, 0.32, 0.3), 0x7c8552)), shadow: false };
@@ -55,7 +70,7 @@ function landRaster(data, size) {
       const z = (j + 0.5) * CELL, cuts = [];
       for (let i = 0, m = xs.length; i < m; i++) { const i2 = (i + 1) % m, za = zs[i], zb = zs[i2]; if ((za <= z) !== (zb <= z)) cuts.push(xs[i] + (z - za) / (zb - za) * (xs[i2] - xs[i])); }
       cuts.sort((p, q) => p - q);
-      for (let c = 0; c + 1 < cuts.length; c += 2) { const i0 = Math.max(0, Math.ceil(cuts[c] / CELL - 0.5)), i1 = Math.min(n - 1, Math.floor(cuts[c + 1] / CELL - 0.5)); for (let i = i0; i <= i1; i++) if (k !== KIND.park || g[j * n + i] === 0) g[j * n + i] = k; }
+      for (let c = 0; c + 1 < cuts.length; c += 2) { const i0 = Math.max(0, Math.ceil(cuts[c] / CELL - 0.5)), i1 = Math.min(n - 1, Math.floor(cuts[c + 1] / CELL - 0.5)); for (let i = i0; i <= i1; i++) if (g[j*n+i]!==KIND.beach && (k !== KIND.park || g[j * n + i] === 0)) g[j * n + i] = k; }
     }
   }
   return { n, g };
@@ -79,6 +94,7 @@ export class Flora {
       const mountain = h > 110 && kind !== KIND.residential && kind !== KIND.park, yaw = r3 * 6.283, s = 0.7 + r2 * 0.6;
       let pick = null, rad = 0.6;
       if (kind === KIND.beach) { if (r3 < 0.05) pick = 'granite'; else if (r3 < 0.16) pick = 'tuft'; }
+      else if (coast && h<4.5 && kind!==KIND.rock) continue;
       else if (coast && kind === KIND.open) { if (r3 < 0.3) pick = 'tuft'; else if (r3 < 0.42) pick = 'shrub'; else if (r3 < 0.47) pick = h < 5 ? 'granite' : 'palm'; }
       else if (kind === KIND.rock || sl > 1.1) { if (r3 < 0.32) pick = 'rock'; else if (r3 < 0.44) pick = 'shrub'; else if (r3 < 0.5) pick = 'tuft'; }
       else if (kind === KIND.wood) { if (r3 < 0.42) pick = h > 300 ? 'pine' : r1 < 0.5 ? 'pine' : r1 < 0.8 ? 'gum' : 'oak'; else if (r3 < 0.47) pick = 'snag'; else if (r3 < 0.6) pick = 'shrub'; rad = 2.4; }

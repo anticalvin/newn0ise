@@ -1,0 +1,54 @@
+// One instanced batch per silhouette. Paint is instance-tinted, trim stays fixed.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+export function trafficModel(bus) {
+  const pieces = [];
+  const add = (geo,colour) => {
+    const n=geo.attributes.position.count, rgb=new THREE.Color(colour ?? 0xffffff);
+    const colors=new Float32Array(n*3);
+    for(let i=0;i<n;i++) rgb.toArray(colors,i*3);
+    geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    geo.setAttribute('paintMask',new THREE.BufferAttribute(new Float32Array(n).fill(colour==null?1:0),1));
+    pieces.push(geo);
+  };
+  const box=(w,h,d,x,y,z,c)=>add(new THREE.BoxGeometry(w,h,d).translate(x,y,z),c);
+  const glass=0x263645, rubber=0x242226, alloy=0xbbafa0;
+  const length=bus?4.85:4.1, end=length/2, roof=bus?2.12:1.47;
+  box(1.8,.68,length,0,.65,0);
+  const cabin=new THREE.BoxGeometry(1.69,roof-1,bus?4.62:2.75);
+  const pos=cabin.attributes.position;
+  for(let i=0;i<pos.count;i++) if(pos.getY(i)>0){
+    pos.setX(i,pos.getX(i)*(bus?.96:.85));
+    pos.setZ(i,pos.getZ(i)*(bus?.97:.73));
+  }
+  cabin.computeVertexNormals();
+  add(cabin.translate(0,(1+roof)/2-.02,bus?0:-.21),glass);
+  box(bus?1.68:1.49,.105,bus?4.55:2.12,0,roof,bus?0:-.21);
+  for(const side of [-1,1]){
+    for(const z of (bus?[-2.19,-1.2,-.22,.8,2.19]:[-1.29,-.24,.83]))
+      box(.112,roof-.96,.086,side*(bus?.82:.78),(.96+roof)/2,z);
+    box(1.83,.14,.14,0,.4,end*side,rubber);
+    box(.46,.14,.03,0,.56,(end+.019)*side,0xeee6cb);
+    box(.17,.12,.22,side*.95,1.06,bus?1.82:1.01,rubber);
+    box(.37,.17,.05,.65*side,.78,end,0xffefbb);
+    box(.32,.18,.05,.68*side,.8,-end,0xc53523);
+    if(bus){
+      box(.03,.12,4.82,.906*side,.78,0,0xd89b19);
+      box(.03,.045,4.82,.906*side,.88,0x306754);
+    }
+    for(const z of [-1,1]){
+      const wheel=(r,w,x,c)=>add(new THREE.CylinderGeometry(r,r,w,10).rotateZ(Math.PI/2).translate(x*side,.35,z*(end-.73)),c);
+      wheel(.33,.24,.835,rubber);
+      wheel(.18,.025,.96,alloy);
+    }
+  }
+  box(.84,.21,.045,0,.79,end,rubber);
+  const geometry=mergeGeometries(pieces);
+  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.56,metalness:.14});
+  material.onBeforeCompile=sh=>{
+    sh.vertexShader='attribute float paintMask;\n'+sh.vertexShader.replace('#include <color_vertex>',
+      '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb=mix(color.rgb,vColor.rgb,paintMask);\n#endif');
+  };
+  return {geometry,material};
+}

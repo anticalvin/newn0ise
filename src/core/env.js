@@ -5,11 +5,18 @@ import { clamp, smooth, lerp } from './util.js';
 
 function skyMaterial(shared, disc) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, uDisc: { value: disc } },
+    uniforms: { ...shared, uCape: { value: 0 }, uDisc: { value: disc } },
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
-    fragmentShader: NOISE_GLSL + SKY_GLSL + `varying vec3 vDir; uniform float uDisc;
+    fragmentShader: NOISE_GLSL + SKY_GLSL + `varying vec3 vDir; uniform float uDisc, uCape;
       void main(){ gl_FragColor = vec4(n0Sky(normalize(vDir), uDisc, 1.0), 1.0);
+      if(uCape>0. && uSun.y>-.12) {
+        float y=clamp(normalize(vDir).y,0.,1.);
+        float glow=exp(-pow(abs(uSun.y)/.27,2.))*smoothstep(-.12,.035,uSun.y);
+        vec3 amber=mix(vec3(1.65,.46,.087),vec3(.24,.20,.52),smoothstep(.0,.67,y));
+        gl_FragColor.rgb *= mix(vec3(1.),vec3(.56,.93,1.5),smoothstep(.08,.6,uSun.y));
+        gl_FragColor.rgb=gl_FragColor.rgb*(1.-.56*glow)+amber*.85*glow;
+      }
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`,
@@ -47,6 +54,12 @@ export class Environment {
     if (moon) { this.lightDir.copy(sun).negate(); this.sun.color.setRGB(0.55, 0.65, 1.0); this.sun.intensity = 0.5 * smooth(0.06, -0.25, e); }
     else { this.lightDir.copy(sun); this.sun.color.copy(this.sunCol); this.sun.intensity = 3.4 * smooth(-0.02, 0.2, e) + 0.0; }
     this.hemi.intensity = 0.3 + 0.55 * this.day; this.hemi.color.setRGB(0.62 + 0.1 * this.day, 0.74 + 0.06 * this.day, 1.0); this.scene.environmentIntensity = 0.12 + 0.7 * this.day * (1 - 0.4 * p.cloud);
+    if (this.sky.material.uniforms.uCape.value) {
+      const golden = Math.exp(-((e/.26)**2))*smooth(-.1,.1,e);
+      this.hemi.intensity += .56*golden;
+      this.hemi.color.lerp(new THREE.Color(0xffb16f),golden*.78);
+      this.sun.intensity += golden*.8;
+    }
     this.scene.fog.density = 0.0009 + 0.0007 * p.cloud + 0.0009 * Math.max(0, p.sea - 0.9);
     this.envDirty = true; this.envAt = performance.now() + 200;
   }

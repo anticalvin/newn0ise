@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cape Town • Core field notes</title>
+<style>
+body{background:#171717;color:#fff7e7;font:16px/1.45 system-ui;margin:5vw auto;width:min(92%,960px)}
+header,section{margin-bottom:52px}h1{font-size:clamp(36px,7vw,76px);line-height:1;letter-spacing:-.055em;margin:18px 0}
+small,a{color:#ffc489;letter-spacing:.1em}h2{margin-bottom:6px}p{max-width:62ch;color:#d3ccc3}
+figure{position:relative;margin:0;overflow:hidden;border-radius:10px}img{display:block;width:100%}
+.top{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut))}
+figure:after{content:"";position:absolute;top:0;bottom:0;left:var(--cut);border-left:2px solid white}
+input{width:100%;accent-color:#ffb578;margin:10px 0;min-height:36px}
+label{display:flex;align-items:center;gap:1em}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:10px}
+</style>
+<header><small>N0ISE CORE &nbsp; / &nbsp; SOUTH AFRICA</small><h1>Cape Town</h1>
+<p>Drag each slider to compare in-game captures at the same location and time of day. Traffic and streaming can differ between runs.</p></header>
+<main></main>
+<section><h2>16 on Bree</h2><p>Choose Home in South Africa to visit the fictional rooftop suite. Walk through the central opening to the terrace. Choose Street to return.</p>
+<article><img src="lasthome.jpg" alt="Living room and terrace"><img src="suite2.jpg" alt="Kitchen and city view"></article></section>
+<script>
+for(const [name,before,after,caption] of [
+['Bo-Kaap','beforestreet','finalstreet','Coloured plaster, fitted windows and textured asphalt.'],
+['Atlantic coast','beforecoast','finalcoast','The spikes came from missing elevation data. The seabed in those areas is estimated.'],
+['City centre','beforetown','finaltown','Office glazing, pavement edges and evening light.'],
+['Table Bay','pass3beach','finalbeach','Intermediate pass versus revised seabed. Some false sandbars remain.']
+]){
+ const section=document.createElement('section');
+ section.innerHTML='<h2>'+name+'</h2><p>'+caption+'</p><figure style="--cut:40%"><img src="'+before+'.jpg" alt="Earlier '+name+'"><img class="top" src="'+after+'.jpg" alt="Updated '+name+'"></figure><label>Earlier<input type="range" aria-label="'+name+' comparison" value="40">Updated</label>';
+ section.querySelector('input').oninput=e=>section.querySelector('figure').style.setProperty('--cut',e.target.value+'%');
+ document.querySelector('main').append(section);
+}
+</script></html>

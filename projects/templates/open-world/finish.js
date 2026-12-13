@@ -1,0 +1,96 @@
+// Shared, mipmapped surface grain. Periodic octaves keep tile borders continuous.
+import * as THREE from 'three';
+let texture;
+export function grain() {
+  if (texture) return texture;
+  const size = 256, pixels = new Uint8Array(size*size);
+  let state = 733;
+  const random = () => ((state = Math.imul(state,1664525)+1013904223 >>> 0) / 4294967296 - .5);
+  const values = new Float32Array(pixels.length);
+  for (const [n,weight] of [[4,36],[16,42],[64,52],[256,118]]) {
+    const field = Float32Array.from({length:n*n},random);
+    const sample = (x,y) => field[(y%n)*n+x%n];
+    for(let i=0;i<values.length;i++) {
+      const x=i%size*n/size, y=Math.floor(i/size)*n/size, a=Math.floor(x), b=Math.floor(y);
+      const line = j => THREE.MathUtils.lerp(sample(a,j),sample(a+1,j),x-a);
+      values[i]+=weight*THREE.MathUtils.lerp(line(b),line(b+1),y-b);
+    }
+  }
+  pixels.set(values.map(v=>Math.max(0,Math.min(255,128+v))));
+  texture=new THREE.DataTexture(pixels,size,size,THREE.RedFormat);
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.generateMipmaps=true;
+  texture.minFilter=THREE.LinearMipmapLinearFilter;
+  texture.magFilter=THREE.LinearFilter;
+  texture.needsUpdate=true;
+  return texture;
+}
+
+export const groundFinish = `
+  vec2 st = vLocal.xz;
+  float grit = texture2D(uGrain,st*.25).r-.5;
+  float wear = texture2D(uGrain,st*.025).r-.5;
+  diffuseColor.rgb *= 1.0 + grit*.68 + wear*.46;
+  #ifdef CAPE_ROAD
+    if (vRoad.y>0.0) {
+      float edge = abs(vRoad.x);
+      float track = abs(fract((vRoad.x+.5)*vRoad.y)-.5);
+      diffuseColor.rgb *= 1.0-.16*smoothstep(.42,.5,edge)-.12*(1.0-smoothstep(.04,.13,abs(track-.27)));
+      if(vRoad.z>0.5) {
+        vec2 stone=st*vec2(3.,5.);
+        stone.x+=.5*mod(floor(stone.y),2.);
+        vec2 d=abs(fract(stone)-.5);
+        float mortar=smoothstep(.39,.49,max(d.x,d.y));
+        diffuseColor.rgb *= vec3(1.6,1.26,1.02)*(.76+.5*texture2D(uGrain,floor(stone)/256.).r-.45*mortar);
+      }
+    }
+  #else
+    diffuseColor.rgb *= 1.0+.34*(texture2D(uGrain,st*.005).r-.5);
+  #endif
+`;
+
+export const facadeFinish = `
+  vec2 uv = vFacade.xy;
+  float grain = texture2D(uGrain,uv*.25).r-.5;
+  diffuseColor.rgb *= 1.0+.34*grain;
+  if(vFacade.z>0.0) {
+    float height = vWP.y-vBase;
+    float top = vFacade.z-height;
+    float rows = max(1.,floor(vFacade.z/3.25+.5));
+    vec2 cell = vec2(uv.x,height*rows/vFacade.z);
+    vec2 f = fract(cell);
+    vec2 id = floor(cell);
+    float seed = fract(sin(dot(id+floor(vBase),vec2(12.9898,78.233)))*43758.5453);
+    vec3 trim=vec3(.84,.765,.62);
+    diffuseColor.rgb *= mix(.53,1.,smoothstep(0.,1.65,height));
+    if(top<.25) diffuseColor.rgb = top<.17 ? trim : diffuseColor.rgb*.48;
+    if(uDetail>.5 && height>=0. && top>.3 && abs(vFacade.w)>.5){
+      bool door = vFacade.w>0. && id.y==0. && id.x==floor(vFacade.w*.5);
+      bool tower = rows>=5.;
+      float bottom = door ? 0. : tower ? .16 : .27;
+      if(tower && f.y<.09) diffuseColor.rgb*=.58;
+      vec2 d = vec2(abs(f.x-.5)-(tower && !door ? .404 : .246),max(bottom-f.y,f.y-.81));
+      float edge = max(d.x,d.y);
+      if(edge<.043) {
+        vec3 frame = mix(trim,vec3(.19,.134,.09),step(.68,seed));
+        if(edge> .024) diffuseColor.rgb *= .54;
+        else if(edge>0.) diffuseColor.rgb = frame;
+        else if(door) {
+          vec2 panel=abs(fract(f*vec2(4.,3.7))-.5);
+          diffuseColor.rgb = vec3(.205,.081,.029)*(.58+seed*.7+grain*.46);
+          if(max(panel.x,panel.y)>.42) diffuseColor.rgb *= .58;
+          if(distance(f,vec2(.68,.38))<.017) diffuseColor.rgb=vec3(.95,.64,.22);
+        } else {
+          vec3 glass=mix(vec3(.025,.043,.058),vec3(.19,.29,.37),f.y*seed);
+          if(seed>.55 && abs(f.x-.5)>.153) glass=mix(glass,trim,.4);
+          float bar = min(abs(f.x-.5),abs(f.y-.54));
+          diffuseColor.rgb = bar<.011 ? frame*.76 : glass;
+          winLit = bar<.011 ? 0. : step(.72,seed)*uNight*(.15+.31*seed);
+        }
+      }
+      if(!door && d.x<.057 && abs(f.y-bottom+.032)<.022) diffuseColor.rgb=trim;
+    }
+  } else {
+    diffuseColor.rgb *= .86+.14*step(.12,fract(vLocal.y*3.5))+.28*grain;
+  }
+`;

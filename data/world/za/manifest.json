@@ -2,7 +2,7 @@
  "format": "n0ise.world.manifest",
  "version": 1,
  "country": "South Africa",
- "generated": "2026-12-09",
+ "generated": "2026-12-11",
  "source": {
   "osm": "south-africa-261121.osm.pbf",
   "osmSha256": "004c0f0cc35e638b13148d73609e53af28bc26062994562cd89b15f3c6ebe159",
@@ -16,13 +16,13 @@
    "bbox": [
     -33.99,
     18.38,
-    -33.9,
-    18.47
+    -33.77,
+    18.5
    ],
    "zone": 34,
    "south": true,
-   "e0": 262000,
-   "n0": 6241000,
+   "e0": 263000,
+   "n0": 6248000,
    "tile": 1000,
    "grid": 96,
    "terrain": {
@@ -33,7 +33,7 @@
     "interpolation": "catmull-rom",
     "license": "Public/open sources, see https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
     "redistributable": true,
-    "version": "live tiles fetched 2026-11-23",
+    "version": "live tiles fetched 2026-12-11",
     "grid": 96,
     "spacingM": 10.42,
     "lods": [
@@ -48,856 +48,2384 @@
      "field": "hc",
      "unit": "centimetres, added to hm/10",
      "note": "roads carved into the ground across tile edges; hm is the untouched DEM"
-    }
+    },
+    "coastalRepair": "2026 Cape import: estimated -1.5 m for missing coastal samples and two-cell interpolation halo before road bake. See tools/world/repair-cape.mjs.",
+    "seaDepth": "Estimated seabed in decimetres below sea level, uint8. Zero preserves DEM. Regenerate with tools/world/cape-shore.mjs after baking roads."
    },
    "tiles": {
+    "-6_-13": {
+     "file": "capetown/t_-6_-13.json",
+     "bytes": 62863,
+     "sha256": "e864b9fca781bddb7844d6883b381944d04fb63627b81651773da0fdf1e17dfb",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_-12": {
+     "file": "capetown/t_-6_-12.json",
+     "bytes": 62863,
+     "sha256": "f13c1085b85066deb3ce15d46d0a04693ba28c4862e1119b7329c32cec0c2eaa",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_-11": {
+     "file": "capetown/t_-6_-11.json",
+     "bytes": 62863,
+     "sha256": "08c03a74a03785886d526195ce2701ca1956fefb68bfc4bb609117f510c1d82b",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_-10": {
+     "file": "capetown/t_-6_-10.json",
+     "bytes": 62863,
+     "sha256": "84d7302113db6485ee85584878d0a463cc2778e80036c495efc7724dd570b887",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_-9": {
+     "file": "capetown/t_-6_-9.json",
+     "bytes": 63226,
+     "sha256": "0fea91be5817ba4474fd0a425298bffc689e5ea9f8883d2c1f2bcb4cc588123f",
+     "roads": 2,
+     "buildings": 1
+    },
+    "-6_-8": {
+     "file": "capetown/t_-6_-8.json",
+     "bytes": 69972,
+     "sha256": "93f067facacd55fd8925cad8006c9ec4b38103c179192b0422a67b0b90adbd46",
+     "roads": 29,
+     "buildings": 18
+    },
+    "-6_-7": {
+     "file": "capetown/t_-6_-7.json",
+     "bytes": 62862,
+     "sha256": "6c96fa801557c01201339a66832f0fb277325982b610c8d004e8839a0a5fc2b8",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_-6": {
+     "file": "capetown/t_-6_-6.json",
+     "bytes": 62862,
+     "sha256": "02b0a781d06f6e03c8a7ef221e9773409df7001b6295326f90e290d85013a965",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_-5": {
+     "file": "capetown/t_-6_-5.json",
+     "bytes": 62862,
+     "sha256": "f5f27247d0ccd1c22b8332f50bb0dd294b1b7856195da8982cf8de5af451339d",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_-4": {
+     "file": "capetown/t_-6_-4.json",
+     "bytes": 62862,
+     "sha256": "e022f1e951b0d534a4147f2872aaa2c02c1f54f4e5860281259419701c930229",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_-3": {
+     "file": "capetown/t_-6_-3.json",
+     "bytes": 62862,
+     "sha256": "64a03811524de8b021d391d3c0f0aad8ae3912e65d0166d00e3e37f6f4b90809",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_-2": {
+     "file": "capetown/t_-6_-2.json",
+     "bytes": 62862,
+     "sha256": "87105ec38e939b5ea3ef1aa92e01e0c854bf1093f5f0fb0567d6d73c4eadedf2",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_-1": {
+     "file": "capetown/t_-6_-1.json",
+     "bytes": 62862,
+     "sha256": "f31459d41fa64f9bb4b6fdcb5fd4c4f668c2700c9fe025e3ee2b5182fb1a1426",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_0": {
+     "file": "capetown/t_-6_0.json",
+     "bytes": 62861,
+     "sha256": "7c93d6c1b74b05b52953ef4288b60169f621121e2880629f30ffa829ffa9b2f8",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_1": {
+     "file": "capetown/t_-6_1.json",
+     "bytes": 62861,
+     "sha256": "3d763777e304d66e7de255c32d8cd2c57be780be86940f8631db01974801578b",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_2": {
+     "file": "capetown/t_-6_2.json",
+     "bytes": 62861,
+     "sha256": "3d9030e36b7c6f107d1db62059b77fb19e76e403cb4f68801d78d79d1b783cb8",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_3": {
+     "file": "capetown/t_-6_3.json",
+     "bytes": 62861,
+     "sha256": "197633d48ed3df454d13c205fe8a184ee509064be471a0bbc0a41eb8c4a185ca",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-6_4": {
+     "file": "capetown/t_-6_4.json",
+     "bytes": 122618,
+     "sha256": "0a98ecfdbe4e0a8b85903e3d556fae23ff1b06ce7147810d1c871f60d5dbcf79",
+     "roads": 164,
+     "buildings": 166
+    },
+    "-6_5": {
+     "file": "capetown/t_-6_5.json",
+     "bytes": 116414,
+     "sha256": "0a23e600e8399854e9bf4674f0feb36cb43101788d1084632b2394b6a31bbfd6",
+     "roads": 48,
+     "buildings": 174
+    },
+    "-6_6": {
+     "file": "capetown/t_-6_6.json",
+     "bytes": 70623,
+     "sha256": "5ad473ecdcacdffa160d420b1b3c31ac061bd3bd676c6e963984a1a8ffaa7c64",
+     "roads": 8,
+     "buildings": 14
+    },
+    "-6_7": {
+     "file": "capetown/t_-6_7.json",
+     "bytes": 73234,
+     "sha256": "cbfb8737f6cb09ae5e44bbd7ee3f1b53675685731efad97fee4f6528ab4a8acd",
+     "roads": 48,
+     "buildings": 107
+    },
+    "-6_8": {
+     "file": "capetown/t_-6_8.json",
+     "bytes": 66165,
+     "sha256": "f7bc4b9d20ed17be4de3102b38f13e1bf044a418955e8630eda865ba16004344",
+     "roads": 38,
+     "buildings": 64
+    },
+    "-6_9": {
+     "file": "capetown/t_-6_9.json",
+     "bytes": 70170,
+     "sha256": "76722c4f6a1b72f626930d25f31f99ef83fd1efb9eccd843dc8443810175f7d5",
+     "roads": 14,
+     "buildings": 61
+    },
+    "-6_10": {
+     "file": "capetown/t_-6_10.json",
+     "bytes": 51994,
+     "sha256": "5e858edfff6022a4ce3a4980486996bfe4343b43a9b8c3f5090135a1ac35b84d",
+     "roads": 2,
+     "buildings": 0
+    },
+    "-6_11": {
+     "file": "capetown/t_-6_11.json",
+     "bytes": 51810,
+     "sha256": "b23018cb632aee4a7edab5c8e4926d645156661f7ce0624e77cd0d945c9b4a8e",
+     "roads": 4,
+     "buildings": 0
+    },
+    "-6_12": {
+     "file": "capetown/t_-6_12.json",
+     "bytes": 50377,
+     "sha256": "0a6361bc4c0b75462b6d8020da9a3ac5e386995bb1a22254caec9f48b046a30b",
+     "roads": 1,
+     "buildings": 0
+    },
+    "-5_-13": {
+     "file": "capetown/t_-5_-13.json",
+     "bytes": 62863,
+     "sha256": "ddc4734d29a938c3c0fa25dfa7faa80dbfd7339a877a724f267ee6ac62114435",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-5_-12": {
+     "file": "capetown/t_-5_-12.json",
+     "bytes": 62863,
+     "sha256": "9919745aadb998da2e47a077639213d0f03738e4afd5a73bdfa68c323cade7b5",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-5_-11": {
+     "file": "capetown/t_-5_-11.json",
+     "bytes": 62863,
+     "sha256": "c35adc490633bd84f9647bcf12ee09fc8d0dbcaa2ee38866d37c7d8746a074f7",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-5_-10": {
+     "file": "capetown/t_-5_-10.json",
+     "bytes": 62863,
+     "sha256": "eaa4b2985fdeb84a68cef5141048721d309b00b29c1b6d3838794dbd64477a59",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-5_-9": {
+     "file": "capetown/t_-5_-9.json",
+     "bytes": 62862,
+     "sha256": "a95b086a6bd20c72ac0c16a8e73d80a4701055b76909baf32e0ce16184df0729",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-5_-8": {
+     "file": "capetown/t_-5_-8.json",
+     "bytes": 62862,
+     "sha256": "cd3f50005dde395c99b96ff276030e2989b9b3f527d8cc44074b911ad9e435d5",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-5_-7": {
+     "file": "capetown/t_-5_-7.json",
+     "bytes": 62862,
+     "sha256": "9ee3083d523a90f32841eecb6d9f5d3843e3152b5e0c9fe9f5def2301030d297",
+     "roads": 0,
+     "buildings": 0
+    },
     "-5_-6": {
      "file": "capetown/t_-5_-6.json",
-     "bytes": 50300,
-     "sha256": "55736724b8c3346f50c7f637833f4ff9e60f2769479fb73ad9b71586fa1beacf",
+     "bytes": 62862,
+     "sha256": "7d27cfe51637afa468fccc7555800ffc03a27734742d436d85e370a1a0cf62b6",
      "roads": 0,
      "buildings": 0
     },
     "-5_-5": {
      "file": "capetown/t_-5_-5.json",
-     "bytes": 50300,
-     "sha256": "d784a43d856cd8d9ccf9425c6e832fc1333f2b562819b965bcbfdd059e22f12a",
+     "bytes": 62862,
+     "sha256": "efa14f7aee47cbf5a003dbefbdbbad72f125e0290428a7e1b741b34c55af645f",
      "roads": 0,
      "buildings": 0
     },
     "-5_-4": {
      "file": "capetown/t_-5_-4.json",
-     "bytes": 50300,
-     "sha256": "2ac777ad5c303fac5ee751cb4c7726369223cfb0acb50979e12df95253c3fcdf",
+     "bytes": 62862,
+     "sha256": "3acb5e4bcdf9a2c46f32c1dcd821d7a2ac5ea2d334c00662067c32c9c23760f1",
      "roads": 0,
      "buildings": 0
     },
     "-5_-3": {
      "file": "capetown/t_-5_-3.json",
-     "bytes": 107445,
-     "sha256": "5a8fffe74e794600fdc9d099aae255c9e84a5a0c579bdeb720fdceb8da9d0fe7",
-     "roads": 164,
-     "buildings": 166
+     "bytes": 62862,
+     "sha256": "8c7d8b7d6c343425dccf824b7672e7f7613eaed5712cb047511f4532711e2ebe",
+     "roads": 0,
+     "buildings": 0
     },
     "-5_-2": {
      "file": "capetown/t_-5_-2.json",
-     "bytes": 103391,
-     "sha256": "1dc82ac7f9174e5ffb35460abefdda86cbc8d61d1f633ffca185e7d80cd5c784",
-     "roads": 48,
-     "buildings": 174
+     "bytes": 62862,
+     "sha256": "6dbfe246487289c685bb1b6b048a94bd0793b5f30eac243c7e402e55724bfd9c",
+     "roads": 0,
+     "buildings": 0
     },
     "-5_-1": {
      "file": "capetown/t_-5_-1.json",
-     "bytes": 58062,
-     "sha256": "19b6f07abaecaf3a040466c7ed6e7aeece14465c360897bd426524d11e231958",
-     "roads": 8,
-     "buildings": 14
+     "bytes": 62862,
+     "sha256": "5ff349b1e22d0db86d25bc184d1ce450ac9d294feaf3d46ff3b5cfb8b026a6ce",
+     "roads": 0,
+     "buildings": 0
     },
     "-5_0": {
      "file": "capetown/t_-5_0.json",
-     "bytes": 73182,
-     "sha256": "0aee82ec20516c2d860589fd1d82fe7e93cb2cf0bb686976e89014e89fece45e",
-     "roads": 48,
-     "buildings": 107
+     "bytes": 62861,
+     "sha256": "8068fd65bef702a7fbefe4c4f89e1413fc6bf84426023e968a16c982d1715cc1",
+     "roads": 0,
+     "buildings": 0
     },
     "-5_1": {
      "file": "capetown/t_-5_1.json",
-     "bytes": 66165,
-     "sha256": "18d2110b5f42f8346a6572f7532be98cc4a5ed288261c2baaa4858d8668a67e7",
-     "roads": 38,
-     "buildings": 64
+     "bytes": 62861,
+     "sha256": "15c2a913061102e4ee6cc0a96dd22cde2be7122ba6b25ddb8b4647a4f1bf3cfd",
+     "roads": 0,
+     "buildings": 0
     },
     "-5_2": {
      "file": "capetown/t_-5_2.json",
-     "bytes": 70170,
-     "sha256": "04be576926e187862fa64bfdb3fe099f6c32271801d8e67dafbbe5b9c7a11853",
-     "roads": 14,
-     "buildings": 61
+     "bytes": 62861,
+     "sha256": "50ef6c20d7ee1059e18006640d00270a766264ed0e81cce35212e5f385bef35a",
+     "roads": 0,
+     "buildings": 0
     },
     "-5_3": {
      "file": "capetown/t_-5_3.json",
-     "bytes": 51993,
-     "sha256": "0a4a680be7e74e0b9dd293ca6b13d3a0f38bf0c368bb07ab86f73c2cd7ca88e8",
-     "roads": 2,
-     "buildings": 0
+     "bytes": 178799,
+     "sha256": "6d0333313db12bcf66d76eff650eacf95e1a8abe471aa806486dd38e84f0891b",
+     "roads": 336,
+     "buildings": 408
     },
     "-5_4": {
      "file": "capetown/t_-5_4.json",
-     "bytes": 51809,
-     "sha256": "24da6a153c602f41943bc8a37e5e39409ba714d197dad0caf9f6380bcba2e38c",
-     "roads": 4,
-     "buildings": 0
+     "bytes": 386071,
+     "sha256": "90affffaa582e61aadc931443598d9491ff637bcc1bc86167f0fa99a8efe3067",
+     "roads": 755,
+     "buildings": 1383
     },
     "-5_5": {
      "file": "capetown/t_-5_5.json",
-     "bytes": 50376,
-     "sha256": "27c2a5082e5b6005a42a9bb7d59fb7a132d4f33fb5e82e8c167695749e43fb4e",
-     "roads": 1,
+     "bytes": 146662,
+     "sha256": "d03ad0795d76b259bc9fbd1b99297b63f072e92ac8975a50bacd1532d1bb165b",
+     "roads": 135,
+     "buildings": 377
+    },
+    "-5_6": {
+     "file": "capetown/t_-5_6.json",
+     "bytes": 66820,
+     "sha256": "96c6d1086d569f9363ff0a87a4f9f18973de706b7a761056625b164001d0ff11",
+     "roads": 23,
+     "buildings": 1
+    },
+    "-5_7": {
+     "file": "capetown/t_-5_7.json",
+     "bytes": 138476,
+     "sha256": "038607a4448918eae37854905c90cd7e8a5e0721fd0ce692da37167caa24677d",
+     "roads": 127,
+     "buildings": 377
+    },
+    "-5_8": {
+     "file": "capetown/t_-5_8.json",
+     "bytes": 132709,
+     "sha256": "08b17e4ebd1656493efd2d45ea5b070ee07f4391ecb60c5df9aec1ec1da4f515",
+     "roads": 111,
+     "buildings": 371
+    },
+    "-5_9": {
+     "file": "capetown/t_-5_9.json",
+     "bytes": 101115,
+     "sha256": "2b86c0e574d4e8458ee96844da6716d214e45e8c36082166e536f852b2d916a9",
+     "roads": 45,
+     "buildings": 186
+    },
+    "-5_10": {
+     "file": "capetown/t_-5_10.json",
+     "bytes": 59670,
+     "sha256": "ace22468fe1bb8b6081ca8fa183e130b9643f7f4c821c3995f425bea24d776c3",
+     "roads": 15,
+     "buildings": 1
+    },
+    "-5_11": {
+     "file": "capetown/t_-5_11.json",
+     "bytes": 58902,
+     "sha256": "39088806259a1c8d862d8be35b2f607153e9ef720091fd01abfc1323d6434e63",
+     "roads": 23,
+     "buildings": 0
+    },
+    "-5_12": {
+     "file": "capetown/t_-5_12.json",
+     "bytes": 53705,
+     "sha256": "f5704801a8558ea3f6872aae66edb8adc51c35fc45240006414e5c505857c6ab",
+     "roads": 4,
+     "buildings": 0
+    },
+    "-4_-13": {
+     "file": "capetown/t_-4_-13.json",
+     "bytes": 62863,
+     "sha256": "fbedcc393d4e7e3b524bf01c2c4714e8294848aae0b1f78e074ce46018610e0a",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-4_-12": {
+     "file": "capetown/t_-4_-12.json",
+     "bytes": 62863,
+     "sha256": "a13fe35438c2c12d61e882cde7c8dd229e7f08519a7f604cd705f7ac08473f8e",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-4_-11": {
+     "file": "capetown/t_-4_-11.json",
+     "bytes": 62863,
+     "sha256": "1d09fb4e7bea4b40168f82139960e84507e188106bf3bae1a820b07da17a33d9",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-4_-10": {
+     "file": "capetown/t_-4_-10.json",
+     "bytes": 62863,
+     "sha256": "c32f540f219384c6fc816cb9cf078e70960ed0f1c2a9e7018fd18dd2d7503038",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-4_-9": {
+     "file": "capetown/t_-4_-9.json",
+     "bytes": 62862,
+     "sha256": "ecbef3be80db16fe8d25c5f933b219c88e3b88d6051077c806099ba14afa897a",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-4_-8": {
+     "file": "capetown/t_-4_-8.json",
+     "bytes": 62862,
+     "sha256": "42f6a1b0d76a41cc92eafbc88095e69cdd7c45812ecc4ebb0d044f5aa87d347f",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-4_-7": {
+     "file": "capetown/t_-4_-7.json",
+     "bytes": 62862,
+     "sha256": "1c352773f130e5bcd56cfcff6ec964044b47af8542419e71fd37cdb60cb03b6f",
+     "roads": 0,
      "buildings": 0
     },
     "-4_-6": {
      "file": "capetown/t_-4_-6.json",
-     "bytes": 50300,
-     "sha256": "644e3922d8832705cf023239fd7c1f3be2fc31d0dc6fab5f07cc69329f476d20",
+     "bytes": 62862,
+     "sha256": "362c9b101dacc42cf824104e4957481aedd25fe321b85d776b41932b260fee79",
      "roads": 0,
      "buildings": 0
     },
     "-4_-5": {
      "file": "capetown/t_-4_-5.json",
-     "bytes": 50300,
-     "sha256": "3a98d9fec711b0799cb01241f5033b2822b477b0866157e9f7d2cd6744c24a07",
+     "bytes": 62862,
+     "sha256": "39c7da2cefda9eb92fb6c6f683fa3adfca556fc8c47811d3186e072ced372bcb",
      "roads": 0,
      "buildings": 0
     },
     "-4_-4": {
      "file": "capetown/t_-4_-4.json",
-     "bytes": 162061,
-     "sha256": "5693e98e72e8047fe5f513622a16f53288a88685cd1db756d5b8769552e05362",
-     "roads": 336,
-     "buildings": 408
+     "bytes": 62862,
+     "sha256": "2473d74fef1d4b21f3f4e7fa1fbfde56379ccac4d167e4751397881259f706a5",
+     "roads": 0,
+     "buildings": 0
     },
     "-4_-3": {
      "file": "capetown/t_-4_-3.json",
-     "bytes": 363313,
-     "sha256": "ef930a6985f9e89574c65eae3e356376f4c4856c8cbbc031951a8601aee0a1e2",
-     "roads": 755,
-     "buildings": 1383
+     "bytes": 62862,
+     "sha256": "ca1ffd00efe9a45b3144011d5acc2d3f0c8bfdfec92ab087ff5b2b914b07e4e0",
+     "roads": 0,
+     "buildings": 0
     },
     "-4_-2": {
      "file": "capetown/t_-4_-2.json",
-     "bytes": 144857,
-     "sha256": "5a5180ef7ed8c16764303f1ec57a16ae36ee050f77ebb13431ec2fa06af45e2f",
-     "roads": 135,
-     "buildings": 377
+     "bytes": 62862,
+     "sha256": "36565f456b47034c9622ffaac1c26103619033365c844674a455a58f2deb9044",
+     "roads": 0,
+     "buildings": 0
     },
     "-4_-1": {
      "file": "capetown/t_-4_-1.json",
-     "bytes": 66731,
-     "sha256": "004129549a312419f09bbc21a29cd4f1c5ac4f96d459706308672eb6008e7da8",
-     "roads": 23,
-     "buildings": 1
+     "bytes": 62862,
+     "sha256": "221074f6b64ed627dd1475b8a9fae0e9f33af72ac4697512a31dcb2b089f75a4",
+     "roads": 0,
+     "buildings": 0
     },
     "-4_0": {
      "file": "capetown/t_-4_0.json",
-     "bytes": 138339,
-     "sha256": "9ffa42fda80f08a49b1ce34568470a6819b9f1ddff7e090bb4398451725508b7",
-     "roads": 127,
-     "buildings": 377
+     "bytes": 62861,
+     "sha256": "973992ee7d80dc71516f3b16070fb5d55b0875299bbf6423f0e5a232e86e833a",
+     "roads": 0,
+     "buildings": 0
     },
     "-4_1": {
      "file": "capetown/t_-4_1.json",
-     "bytes": 132688,
-     "sha256": "5d2806f6a746a7b25f61f10f04f2b5d7fd530dec07a9cbfc3241ca54b0b0eca0",
-     "roads": 111,
-     "buildings": 371
+     "bytes": 63462,
+     "sha256": "eea7d548f697a4ec633ceedacba5f84e51d43cef0fdc717df2c63c6a3b6545f7",
+     "roads": 0,
+     "buildings": 0
     },
     "-4_2": {
      "file": "capetown/t_-4_2.json",
-     "bytes": 101115,
-     "sha256": "ff2e369b930cbf7e671c28e80b4eca4a76f3c7b02fe67d68e28c9f9a7e6e0841",
-     "roads": 45,
-     "buildings": 186
+     "bytes": 135138,
+     "sha256": "7c5f2c9584de80de75d0ead3349a28185b011d2a5f6d27b230e5465622a7c82a",
+     "roads": 237,
+     "buildings": 94
     },
     "-4_3": {
      "file": "capetown/t_-4_3.json",
-     "bytes": 59669,
-     "sha256": "ccf24c462cb3f39bf1f885f137f43198de4fabd174b647590c8e05688f540e0f",
-     "roads": 15,
-     "buildings": 1
+     "bytes": 320479,
+     "sha256": "c16c6c10ce0b3aa6bb05fe85cda29de63c99e286fd0acbf3d0139c0e7f4e7565",
+     "roads": 608,
+     "buildings": 1098
     },
     "-4_4": {
      "file": "capetown/t_-4_4.json",
-     "bytes": 58901,
-     "sha256": "3dc4c3556de763a2cf7623dc045f5d9aaf0552967fc98f4a15f8d24248b79d70",
-     "roads": 23,
-     "buildings": 0
+     "bytes": 95091,
+     "sha256": "87292b61ab5d00bc20f579c8eaa6c95ca66cae3de42c94d1223c143657dc48b1",
+     "roads": 89,
+     "buildings": 101
     },
     "-4_5": {
      "file": "capetown/t_-4_5.json",
-     "bytes": 53704,
-     "sha256": "6a4c57ceec3aa5d6bb0c9d052d0480b1ce4c90ce7ed9a3c04691f6dfed159323",
+     "bytes": 152360,
+     "sha256": "9e3ce5709253a3d335e73bff5d7afa92060df22d29d09d02717886c2e21b0b76",
+     "roads": 104,
+     "buildings": 446
+    },
+    "-4_6": {
+     "file": "capetown/t_-4_6.json",
+     "bytes": 164983,
+     "sha256": "964beba80a14e986724c05352af1463df91f511526b0cc931b748cd027d1988e",
+     "roads": 120,
+     "buildings": 474
+    },
+    "-4_7": {
+     "file": "capetown/t_-4_7.json",
+     "bytes": 72167,
+     "sha256": "6db479ac0a9c2ef61e6d8fa8f99cf3dd3bc74ca0c41a18f32fe716022f8cb7bf",
+     "roads": 50,
+     "buildings": 12
+    },
+    "-4_8": {
+     "file": "capetown/t_-4_8.json",
+     "bytes": 59523,
+     "sha256": "e9c8d0652ebe375209f7d39cce109f87f84091241ea17dd82c041798223785ca",
+     "roads": 25,
+     "buildings": 0
+    },
+    "-4_9": {
+     "file": "capetown/t_-4_9.json",
+     "bytes": 64711,
+     "sha256": "d26f10b1ec4fdb566cb18cb9dac44b49699edeec4682113d20f6424b62c266c9",
+     "roads": 22,
+     "buildings": 0
+    },
+    "-4_10": {
+     "file": "capetown/t_-4_10.json",
+     "bytes": 59200,
+     "sha256": "7fb2a7c95bb6c2776cf8ac8b9ea07a069bd627731cf08ac537b15eb227ad8169",
+     "roads": 32,
+     "buildings": 6
+    },
+    "-4_11": {
+     "file": "capetown/t_-4_11.json",
+     "bytes": 54981,
+     "sha256": "527b593c2f6d53d8db485efc0e490b1d7f4e3120f3f009e1d6526edf5013fef6",
+     "roads": 11,
+     "buildings": 0
+    },
+    "-4_12": {
+     "file": "capetown/t_-4_12.json",
+     "bytes": 53687,
+     "sha256": "95c429bb73e43b46aa762f87758068183901d834751e6b055453d7129fbb92fd",
      "roads": 4,
+     "buildings": 0
+    },
+    "-3_-13": {
+     "file": "capetown/t_-3_-13.json",
+     "bytes": 62863,
+     "sha256": "f303c3213dc8d445eb4c2343d8c934db6963e8a50b3106d47314cba9457e0749",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-3_-12": {
+     "file": "capetown/t_-3_-12.json",
+     "bytes": 62863,
+     "sha256": "9c34bbb55be5a8844e81b8392942387103f80bda4c885fe7bbd38e0b41fe0da0",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-3_-11": {
+     "file": "capetown/t_-3_-11.json",
+     "bytes": 62863,
+     "sha256": "88a9d33741e3eb376e7bac291b3935e9edd4a4ae2df41194a8aace814f2e4c7f",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-3_-10": {
+     "file": "capetown/t_-3_-10.json",
+     "bytes": 62863,
+     "sha256": "4563756e093aed08713f71ebe7e6de24dbc6384a03ad067b8f7e8eaff0a3a90a",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-3_-9": {
+     "file": "capetown/t_-3_-9.json",
+     "bytes": 62862,
+     "sha256": "6517d7794ca643f1d6f0619b9f1efc662f96b653174222e3e19d71b39c85b785",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-3_-8": {
+     "file": "capetown/t_-3_-8.json",
+     "bytes": 62862,
+     "sha256": "dc5402255dbde668ffc17eb0376c146efae225df050ddd28031c982d863780c7",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-3_-7": {
+     "file": "capetown/t_-3_-7.json",
+     "bytes": 62862,
+     "sha256": "77e85213eb1f0bef10316658d164ba7134e03cb7fd7eb1594c6a9b4e391f954f",
+     "roads": 0,
      "buildings": 0
     },
     "-3_-6": {
      "file": "capetown/t_-3_-6.json",
-     "bytes": 50300,
-     "sha256": "e2148a0a30c9689e5aa5c6168a25ae0272b89ffb4740870b3c4fdba044d306fe",
+     "bytes": 62862,
+     "sha256": "d966494523aa5e6db43087767168e63af820fff80f98ba5d12197a6c77860e40",
      "roads": 0,
      "buildings": 0
     },
     "-3_-5": {
      "file": "capetown/t_-3_-5.json",
-     "bytes": 120120,
-     "sha256": "92e77cc4e0f6a112d1f7d62b56c486557714891cb938206e6880a7965fdf4a89",
-     "roads": 237,
-     "buildings": 94
+     "bytes": 62862,
+     "sha256": "95f9bf36843a716403029c14c88861c3a4be827216c17bfd3536aeb2ba0687db",
+     "roads": 0,
+     "buildings": 0
     },
     "-3_-4": {
      "file": "capetown/t_-3_-4.json",
-     "bytes": 312176,
-     "sha256": "b763e05ba6dfcd1f673565d3d0bf85ea1b781a62a4cd8a2a9f97d34139f054d6",
-     "roads": 608,
-     "buildings": 1098
+     "bytes": 62862,
+     "sha256": "c983f9a257450b3bd6aa2b4bce438c9fa035c3a09fed186229b51e3d5b894d03",
+     "roads": 0,
+     "buildings": 0
     },
     "-3_-3": {
      "file": "capetown/t_-3_-3.json",
-     "bytes": 94438,
-     "sha256": "700bd145cd948cf3abc9d8a1107bb81fb7b3a75425d9f46dcabd3e986d752b29",
-     "roads": 89,
-     "buildings": 101
+     "bytes": 62862,
+     "sha256": "32a216255382e2aa262c520f23051ccebb9499e64ed6dfe84c3a4e552f47f0b6",
+     "roads": 0,
+     "buildings": 0
     },
     "-3_-2": {
      "file": "capetown/t_-3_-2.json",
-     "bytes": 152185,
-     "sha256": "a8471baf708803523ba5fe84659fda0d177c2b82785b274ae20e1b8937856d76",
-     "roads": 104,
-     "buildings": 446
+     "bytes": 62862,
+     "sha256": "c3c2eb4c62b28ee988c0ee8e788469460f13936835a132ea3d5d4b4338cd1e5a",
+     "roads": 0,
+     "buildings": 0
     },
     "-3_-1": {
      "file": "capetown/t_-3_-1.json",
-     "bytes": 164690,
-     "sha256": "4fe5d715293ecef80fb63feb07d06c1fa33a612b47b8d081c6d732465b3b581d",
-     "roads": 120,
-     "buildings": 474
+     "bytes": 62862,
+     "sha256": "82819963bc5696050217a5d8a5976e3c859211f598f094305fbff8186c18638d",
+     "roads": 0,
+     "buildings": 0
     },
     "-3_0": {
      "file": "capetown/t_-3_0.json",
-     "bytes": 72005,
-     "sha256": "9d1c515460141b79f3ea5e38ec679d7732be01447615e65181ff25539ed07e6d",
-     "roads": 50,
-     "buildings": 12
+     "bytes": 62861,
+     "sha256": "720be624b63050e463d3c704b96fcf99e7f7714b9bb9e2b10db5df9b0d4b14f2",
+     "roads": 0,
+     "buildings": 0
     },
     "-3_1": {
      "file": "capetown/t_-3_1.json",
-     "bytes": 59523,
-     "sha256": "f0f07debaae1865887a0ba0b1b74b292f16bfd3bb50aaa38e555f3ee3012ff99",
-     "roads": 25,
+     "bytes": 64051,
+     "sha256": "52cc7a7b83cd47980d02bc704a3f7113f0b4909d10eafcd35f706fb44c9c7cee",
+     "roads": 6,
      "buildings": 0
     },
     "-3_2": {
      "file": "capetown/t_-3_2.json",
-     "bytes": 64711,
-     "sha256": "40c63313f8eb99e5b414526219baa05991a5ea8d5d6cec9eef1a5a6a3dfe3284",
-     "roads": 22,
-     "buildings": 0
+     "bytes": 151946,
+     "sha256": "4094ff5e7eabb3e2b5703dc5d42ee04a43efaf8adcae78bbd0e8a9c22c5d2630",
+     "roads": 428,
+     "buildings": 103
     },
     "-3_3": {
      "file": "capetown/t_-3_3.json",
-     "bytes": 59199,
-     "sha256": "febebbf13cc5e7962c025ee5eec303d5d2950a4d9505765d585d329f2930c5f4",
-     "roads": 32,
-     "buildings": 6
+     "bytes": 302172,
+     "sha256": "920e26c331e9f139bf52e9e02ca0b335814644f22546bc85db8930f6f7e1b31a",
+     "roads": 401,
+     "buildings": 1005
     },
     "-3_4": {
      "file": "capetown/t_-3_4.json",
-     "bytes": 54980,
-     "sha256": "d952d2f6f88bf9f1d83e55afaa1cdf9ea421f513cf1a7f22f16bc55a2c4247f0",
-     "roads": 11,
-     "buildings": 0
+     "bytes": 227191,
+     "sha256": "5e6948339aa8eebb5247d417241e2688fdbf58e6eba90afb37ee62b1350b8945",
+     "roads": 265,
+     "buildings": 889
     },
     "-3_5": {
      "file": "capetown/t_-3_5.json",
-     "bytes": 53686,
-     "sha256": "8d4595fb7b1f1f2863a7684728b9ce3bdfe790d2d81479087dcf2d9b2151494f",
+     "bytes": 329231,
+     "sha256": "e7fb2bcd4a73ec4a644d67e8fdc1c25e3b18aad14580da6ce58903be690a09f1",
+     "roads": 364,
+     "buildings": 1199
+    },
+    "-3_6": {
+     "file": "capetown/t_-3_6.json",
+     "bytes": 219240,
+     "sha256": "5962977d12ee04c2e7fee5e82d4dd7f07676ffd841990081c07e2a14bd0dc4df",
+     "roads": 203,
+     "buildings": 808
+    },
+    "-3_7": {
+     "file": "capetown/t_-3_7.json",
+     "bytes": 70089,
+     "sha256": "9978fd37b269e763657fe69d00dcef91179c546f1853f15b017c7b1adf2fa913",
+     "roads": 54,
+     "buildings": 65
+    },
+    "-3_8": {
+     "file": "capetown/t_-3_8.json",
+     "bytes": 105900,
+     "sha256": "a984b909fea0559b93aedd890b1aab747b690e573c89e979c4388cd763944ae4",
+     "roads": 160,
+     "buildings": 5
+    },
+    "-3_9": {
+     "file": "capetown/t_-3_9.json",
+     "bytes": 65693,
+     "sha256": "725478607ff097990c4506b3395232f9e097fbaf22b9de09262d96bf0fb6a9dc",
+     "roads": 23,
+     "buildings": 0
+    },
+    "-3_10": {
+     "file": "capetown/t_-3_10.json",
+     "bytes": 60346,
+     "sha256": "5a1da0e36a787b7a7d43e8b9c60b5e8bc89acf27775fa47c8322a256d256cc7c",
+     "roads": 21,
+     "buildings": 2
+    },
+    "-3_11": {
+     "file": "capetown/t_-3_11.json",
+     "bytes": 58290,
+     "sha256": "c2870d962c3d9ab1e1b328a611c98bdec521a54bcd2c48a0b580b8f5cfae596a",
+     "roads": 18,
+     "buildings": 2
+    },
+    "-3_12": {
+     "file": "capetown/t_-3_12.json",
+     "bytes": 51726,
+     "sha256": "0c189f0b8e540fd41e7c2484e1187c262746b6efc2521c8c13451f779ebc4dce",
      "roads": 4,
+     "buildings": 0
+    },
+    "-2_-13": {
+     "file": "capetown/t_-2_-13.json",
+     "bytes": 62863,
+     "sha256": "ea4acf084e96a321d8dc8e0bda786f500a64a3f7334d45a10a5b3af4cfc1221e",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_-12": {
+     "file": "capetown/t_-2_-12.json",
+     "bytes": 62863,
+     "sha256": "a6bfcea2f676ede664c5e60533c879a4014dacd0dfa7d4fd7af2b0a3ef1a7989",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_-11": {
+     "file": "capetown/t_-2_-11.json",
+     "bytes": 62863,
+     "sha256": "b1c1feb1f0dacc5a3b2015721c337face7ab3de34ad9d65a594ac55aeb85a3a7",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_-10": {
+     "file": "capetown/t_-2_-10.json",
+     "bytes": 62863,
+     "sha256": "fb7686415e73e58e244cbcd8357c7d0837c72b32d0a6f7edd16c043a5af575b7",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_-9": {
+     "file": "capetown/t_-2_-9.json",
+     "bytes": 62862,
+     "sha256": "0cf908ed5b716a617646007780ae180555d79cade678379d076b5ba55d704a57",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_-8": {
+     "file": "capetown/t_-2_-8.json",
+     "bytes": 62862,
+     "sha256": "0d03505a982be786c5bbe32ac365850e3b3482e0b4b306a647851026e97fba37",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-2_-7": {
+     "file": "capetown/t_-2_-7.json",
+     "bytes": 62862,
+     "sha256": "57eb69342d3df1db496751a9f590ada39d640d7f7d4655039156ee8b94c0bcde",
+     "roads": 0,
      "buildings": 0
     },
     "-2_-6": {
      "file": "capetown/t_-2_-6.json",
-     "bytes": 50300,
-     "sha256": "87498893471264c65d6b9441e2250d25fb38fdc76fcbaebeb71d2fa59ca4b7a8",
+     "bytes": 62862,
+     "sha256": "4571edbd3ade97f8f160a897e8db3dfefbe5bf704be19a19eb53a452a2da61bf",
      "roads": 0,
      "buildings": 0
     },
     "-2_-5": {
      "file": "capetown/t_-2_-5.json",
-     "bytes": 132594,
-     "sha256": "d05fa663a7172ed92535880ef1b20a370bc77244c855b255aa46ef6946412828",
-     "roads": 394,
-     "buildings": 101
+     "bytes": 62862,
+     "sha256": "87448e53ae981670e68fd76454b997c7b196f9664a6ff932a12bb8d4328035be",
+     "roads": 0,
+     "buildings": 0
     },
     "-2_-4": {
      "file": "capetown/t_-2_-4.json",
-     "bytes": 297758,
-     "sha256": "14f3b2046ab588a76ac9f4a7591b1d33269c1d00af37e8607220ff9b59912c4f",
-     "roads": 401,
-     "buildings": 1005
+     "bytes": 62862,
+     "sha256": "15c2b97eff751f9d4e7bb079defc33f842c4a2d588f9ef267043b23490b8a662",
+     "roads": 0,
+     "buildings": 0
     },
     "-2_-3": {
      "file": "capetown/t_-2_-3.json",
-     "bytes": 226558,
-     "sha256": "678ded6597776f53456ccea6afb487e67f60dbecde1e6211cc684e468abcfff0",
-     "roads": 265,
-     "buildings": 889
+     "bytes": 62862,
+     "sha256": "2e2659f241b7b76411e299a88de88345ecdb0c1ef75324716e994d456cacd262",
+     "roads": 0,
+     "buildings": 0
     },
     "-2_-2": {
      "file": "capetown/t_-2_-2.json",
-     "bytes": 325908,
-     "sha256": "7b6bfd9bbdca41160f8c56eda1e0d4a66b63477b9ba3ccc0a4220632f8f359da",
-     "roads": 364,
-     "buildings": 1199
+     "bytes": 62862,
+     "sha256": "8fd551a9cb13c1cd5e3bcc97975813546514e4ffd291727443a5cb591fb9d233",
+     "roads": 0,
+     "buildings": 0
     },
     "-2_-1": {
      "file": "capetown/t_-2_-1.json",
-     "bytes": 218231,
-     "sha256": "cb8e512fc4473f34f744d8b6fb7434bb082900b8bc21cf6d0417eadabef90ea1",
-     "roads": 203,
-     "buildings": 808
+     "bytes": 62862,
+     "sha256": "d58086e0c3ef56eb9367c82debf1bedde37c4bf06da52f58268b8cfba6d93a11",
+     "roads": 0,
+     "buildings": 0
     },
     "-2_0": {
      "file": "capetown/t_-2_0.json",
-     "bytes": 69896,
-     "sha256": "76e26e630c697948bdead2db87b8ba5d2ea1fd69d5d005ff395edf5ac1cc5552",
-     "roads": 54,
-     "buildings": 65
+     "bytes": 62861,
+     "sha256": "93b1686c56dbc95218fac1c4e61f6d934945493d472d906751dbaf41286f9a35",
+     "roads": 0,
+     "buildings": 0
     },
     "-2_1": {
      "file": "capetown/t_-2_1.json",
-     "bytes": 105900,
-     "sha256": "f7f5143b9e0bceba2cdae029d65126dc80fe38adfde1599449192d1b6bc61d11",
-     "roads": 160,
-     "buildings": 5
+     "bytes": 62861,
+     "sha256": "e5abd9c5b8460a9d8c20b8163d8c1625bad6e23503253394e307f9d476214b8f",
+     "roads": 0,
+     "buildings": 0
     },
     "-2_2": {
      "file": "capetown/t_-2_2.json",
-     "bytes": 65693,
-     "sha256": "e6ce5d13685dfb2375f2a546cce4cc5ed18cfb9f0fb99b4ebad92f3e0c561d69",
-     "roads": 23,
-     "buildings": 0
+     "bytes": 190081,
+     "sha256": "3bc56815c1e7037792da094342d3772b7799787658c8391037bde981b78b6e77",
+     "roads": 553,
+     "buildings": 159
     },
     "-2_3": {
      "file": "capetown/t_-2_3.json",
-     "bytes": 60345,
-     "sha256": "cfb5badca241d1a2fb7ded360572eb28a35f238e545cbada25e5c8d4c2baefa3",
-     "roads": 21,
-     "buildings": 2
+     "bytes": 272316,
+     "sha256": "7e84bead4fa6b534f562df03460616961c28bbfcbb2373d2b3a9fd9bb71ecf97",
+     "roads": 744,
+     "buildings": 511
     },
     "-2_4": {
      "file": "capetown/t_-2_4.json",
-     "bytes": 58289,
-     "sha256": "0ac178f0dc5490e4f4ae16b8be00129ea52507acf5406c0d1958346f0f922d4c",
-     "roads": 18,
-     "buildings": 2
+     "bytes": 449203,
+     "sha256": "33040ca3395951a1a96539203f4a94da27c4ac3a80fb1f2fae050faa676af413",
+     "roads": 1046,
+     "buildings": 834
     },
     "-2_5": {
      "file": "capetown/t_-2_5.json",
-     "bytes": 51725,
-     "sha256": "74533e8d3c83dbbf5e03df19994b8e8e71e4dc2d188e8d5305417a0d12da3578",
+     "bytes": 252848,
+     "sha256": "ddd96e57a465dc90119ff1938c7a3703bb632fe7fb2db7c849cf2032a7b7944c",
+     "roads": 552,
+     "buildings": 638
+    },
+    "-2_6": {
+     "file": "capetown/t_-2_6.json",
+     "bytes": 195588,
+     "sha256": "e12df61dc42642d464df6cf66fc9abd9a15915f81e898303eb15674bd1a4b67d",
+     "roads": 255,
+     "buildings": 677
+    },
+    "-2_7": {
+     "file": "capetown/t_-2_7.json",
+     "bytes": 85749,
+     "sha256": "ae97651fd078cd0c6643701a3566172915c155ca2510716c4b3bf8985ed83fcb",
+     "roads": 87,
+     "buildings": 148
+    },
+    "-2_8": {
+     "file": "capetown/t_-2_8.json",
+     "bytes": 59117,
+     "sha256": "e3469f3a53db0f43af8c373556514c4d22d6dc6d4745777fab913b59da7c4285",
+     "roads": 29,
+     "buildings": 1
+    },
+    "-2_9": {
+     "file": "capetown/t_-2_9.json",
+     "bytes": 58163,
+     "sha256": "48838f07e804e8276c73a3c110dcd40b541107c1151686553bc2eb32c2fc0e0d",
+     "roads": 11,
+     "buildings": 0
+    },
+    "-2_10": {
+     "file": "capetown/t_-2_10.json",
+     "bytes": 57038,
+     "sha256": "7abf35c96af3e2c0ee08624949135ecf0bad848b3b8b0315150b2888139348e4",
+     "roads": 17,
+     "buildings": 0
+    },
+    "-2_11": {
+     "file": "capetown/t_-2_11.json",
+     "bytes": 60514,
+     "sha256": "e45d1f6ca45f7b8128226db5669fa56738976e9268ad2b89c72d3976226ba4cc",
+     "roads": 18,
+     "buildings": 0
+    },
+    "-2_12": {
+     "file": "capetown/t_-2_12.json",
+     "bytes": 51683,
+     "sha256": "8c2d6764c0bf267deaa2cce6f42ae00e9e4fc8d50376776697497732a584ba0a",
      "roads": 4,
+     "buildings": 0
+    },
+    "-1_-13": {
+     "file": "capetown/t_-1_-13.json",
+     "bytes": 64161,
+     "sha256": "5345fb47da33b8af5e634fb82c566f494a3b2dfa83bd042fe49d6ef923427c53",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_-12": {
+     "file": "capetown/t_-1_-12.json",
+     "bytes": 64223,
+     "sha256": "0e336e077362dee9e98dbe00a29ffdbc8305398acdadd3eaf09ab8c3227a8c0b",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_-11": {
+     "file": "capetown/t_-1_-11.json",
+     "bytes": 62863,
+     "sha256": "57280031c1b3ec033c7bd9cfee81d95d060ce69939ed5aa574dda9db8da151dc",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_-10": {
+     "file": "capetown/t_-1_-10.json",
+     "bytes": 62863,
+     "sha256": "78812454cd7da4698b0a3bfb146ba50cc4570801d15e0232c6b32b93b27a7862",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_-9": {
+     "file": "capetown/t_-1_-9.json",
+     "bytes": 62862,
+     "sha256": "12f8e7e9b3b83ce5ef03b01d75f08bd93206d79489fbf1e60ee3a6d66d788ad0",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_-8": {
+     "file": "capetown/t_-1_-8.json",
+     "bytes": 62862,
+     "sha256": "ecccdd83546e664a93b3f3c34e294166987fcfc324a709ea0525c049d263ed72",
+     "roads": 0,
+     "buildings": 0
+    },
+    "-1_-7": {
+     "file": "capetown/t_-1_-7.json",
+     "bytes": 62862,
+     "sha256": "b8247c146b806c2a2935b35b51455e439074f2271a4edfefe130b93b28559a53",
+     "roads": 0,
      "buildings": 0
     },
     "-1_-6": {
      "file": "capetown/t_-1_-6.json",
-     "bytes": 50300,
-     "sha256": "25d0961c558014eb335024fa4e9a10d8474d786cb7be75f23da7bbf741b31c36",
+     "bytes": 62862,
+     "sha256": "dcc74cd25fcdee4093b5053022e12e17d4d392ccb5e747cd96d84197d0a031ad",
      "roads": 0,
      "buildings": 0
     },
     "-1_-5": {
      "file": "capetown/t_-1_-5.json",
-     "bytes": 172815,
-     "sha256": "f0628ac6127defec6ff62fd22f655b2c0c480c035304e1569d2bf82b587901c0",
-     "roads": 553,
-     "buildings": 159
+     "bytes": 62862,
+     "sha256": "c7968e96da02bb9a6f5bc1d8e87d21fd8786e84b0f782555e934678dd23a3502",
+     "roads": 0,
+     "buildings": 0
     },
     "-1_-4": {
      "file": "capetown/t_-1_-4.json",
-     "bytes": 264297,
-     "sha256": "714d99a1a9f2e04ca02a56e3d33562e34687547292a9083f31d90975eea3464f",
-     "roads": 744,
-     "buildings": 511
+     "bytes": 62862,
+     "sha256": "7b08b3e2f6a7ac31ed57b6d75b914cb2beadd7c17c67e1b3562c6c049f5ff5d8",
+     "roads": 0,
+     "buildings": 0
     },
     "-1_-3": {
      "file": "capetown/t_-1_-3.json",
-     "bytes": 436787,
-     "sha256": "758628ea885ddfb77ed87de210c075558fd1438a06aea12e11be8569065a49c6",
-     "roads": 1046,
-     "buildings": 834
+     "bytes": 62862,
+     "sha256": "fa4a9f2728c18d6880ae4619ff1be4dec055a16f14f1104a6b1f21e2972561fb",
+     "roads": 0,
+     "buildings": 0
     },
     "-1_-2": {
      "file": "capetown/t_-1_-2.json",
-     "bytes": 247621,
-     "sha256": "e73c8fde66dc3b474924fc341994ce6b3ddac3e3184e1d07c93421064f2655f3",
-     "roads": 552,
-     "buildings": 638
+     "bytes": 62862,
+     "sha256": "63ca4f89f24b1aefaa5c65fff05d3f463f8d6851d7566100de54f4bac3082a81",
+     "roads": 0,
+     "buildings": 0
     },
     "-1_-1": {
      "file": "capetown/t_-1_-1.json",
-     "bytes": 193766,
-     "sha256": "a0b18c4a2510b7b8ab5cbf9bee92ceeba8cf4d2f522b242d8287fd62667ef8f1",
-     "roads": 255,
-     "buildings": 677
+     "bytes": 62862,
+     "sha256": "37fc9c8e49668364cd68363fff1dbb35d36b24d42cad167685ee42855f7d5687",
+     "roads": 0,
+     "buildings": 0
     },
     "-1_0": {
      "file": "capetown/t_-1_0.json",
-     "bytes": 85749,
-     "sha256": "c9b0e9b6288d447428aa744ddb826d992d87e54b28c95147d5313b4c72a83ff1",
-     "roads": 87,
-     "buildings": 148
+     "bytes": 62861,
+     "sha256": "ce09cc0e53ddd538ba22bf8e695d7c73078d716c9670ccfa8092042d275bd793",
+     "roads": 0,
+     "buildings": 0
     },
     "-1_1": {
      "file": "capetown/t_-1_1.json",
-     "bytes": 59117,
-     "sha256": "eddc87696ff2ccb18783966df59e6183cab5f239908c89d8e5daf4a47bd1edaf",
-     "roads": 29,
-     "buildings": 1
+     "bytes": 62939,
+     "sha256": "18dc04f172f39350a5d86747c5216eb57cf8caa070d18cc8a35605737ea2715a",
+     "roads": 1,
+     "buildings": 0
     },
     "-1_2": {
      "file": "capetown/t_-1_2.json",
-     "bytes": 58163,
-     "sha256": "6df0ba8ed6131b73a533637f913d4064357c2a7727bd02f53b0d9b367b659f94",
-     "roads": 11,
-     "buildings": 0
+     "bytes": 84121,
+     "sha256": "a630c3f29ea030fca2f8edbac55cc5c525f20b4dbdb1b7dd54f7aba539f56702",
+     "roads": 49,
+     "buildings": 103
     },
     "-1_3": {
      "file": "capetown/t_-1_3.json",
-     "bytes": 57037,
-     "sha256": "24a46e97c327e69e184c885d4ff2bb10776491c8e051e05587bd5ebda050d4f9",
-     "roads": 17,
-     "buildings": 0
+     "bytes": 133078,
+     "sha256": "07c0eaf61190bbbf8adba0350307fc2d41124ed925fd1217d5cae9321d9cc08c",
+     "roads": 317,
+     "buildings": 68
     },
     "-1_4": {
      "file": "capetown/t_-1_4.json",
-     "bytes": 60513,
-     "sha256": "8d0c08cda751198ec1b3fecf7d1062ba935f469c6a1b3ca5440b90938090bb3a",
-     "roads": 18,
-     "buildings": 0
+     "bytes": 248076,
+     "sha256": "817254cce5711ff8a9d9ede7b5def8368a91cc1be8c4dd040b7f080ee67851c6",
+     "roads": 831,
+     "buildings": 117
     },
     "-1_5": {
      "file": "capetown/t_-1_5.json",
-     "bytes": 51682,
-     "sha256": "cce9a3bc8368675b12990b767b71982f881ca0da065a076deb76057d2d215824",
-     "roads": 4,
+     "bytes": 195720,
+     "sha256": "862120765e94f098c8d48b1c3af53f461f512c4c2ff96155c64f9cf5819ff860",
+     "roads": 616,
+     "buildings": 270
+    },
+    "-1_6": {
+     "file": "capetown/t_-1_6.json",
+     "bytes": 161952,
+     "sha256": "732d6939e5b79602513218527bdf12c463c8b5c22e724e8f9f09155b944096cf",
+     "roads": 192,
+     "buildings": 543
+    },
+    "-1_7": {
+     "file": "capetown/t_-1_7.json",
+     "bytes": 59408,
+     "sha256": "e1561ce2b3b2e220da1801585edd473a1809691084718d05e08ce39f5109d567",
+     "roads": 25,
+     "buildings": 1
+    },
+    "-1_8": {
+     "file": "capetown/t_-1_8.json",
+     "bytes": 62820,
+     "sha256": "53fc52a058d3fe5be55c231f716f45b760523039737becd8a51699fd53982941",
+     "roads": 39,
+     "buildings": 0
+    },
+    "-1_9": {
+     "file": "capetown/t_-1_9.json",
+     "bytes": 60836,
+     "sha256": "08355d1b52baace78cb378dc29f5548335fd3c7aa67d58479ff686dbf8ef6c5b",
+     "roads": 24,
+     "buildings": 0
+    },
+    "-1_10": {
+     "file": "capetown/t_-1_10.json",
+     "bytes": 57073,
+     "sha256": "5b7abc58cf43e25774e0678ab83c0b62c8c3d0557bfa48c0bc61c7b57a000233",
+     "roads": 13,
+     "buildings": 0
+    },
+    "-1_11": {
+     "file": "capetown/t_-1_11.json",
+     "bytes": 85235,
+     "sha256": "aea4cfdb098054edf7d86abde3ccf87b5f74432850fddea02da54879aaa23bcd",
+     "roads": 228,
+     "buildings": 24
+    },
+    "-1_12": {
+     "file": "capetown/t_-1_12.json",
+     "bytes": 54959,
+     "sha256": "db2cbcd8169249703d6f53e0c5a861c1f8eac4b167903fa3347b52e27e820827",
+     "roads": 38,
+     "buildings": 2
+    },
+    "0_-13": {
+     "file": "capetown/t_0_-13.json",
+     "bytes": 65510,
+     "sha256": "484e09bb5199b25f00e4fcf1b9872e8c44669745c93fe8043f967f0fd4f25c33",
+     "roads": 3,
+     "buildings": 0
+    },
+    "0_-12": {
+     "file": "capetown/t_0_-12.json",
+     "bytes": 68155,
+     "sha256": "3ceec43c13b284d6ea1785db0e12a604ff21f57771693bd149605a5261e4179d",
+     "roads": 12,
+     "buildings": 6
+    },
+    "0_-11": {
+     "file": "capetown/t_0_-11.json",
+     "bytes": 63235,
+     "sha256": "7404f664439ca5f556dbb2dffa20279e88689cc00399e88157d08944e4961a80",
+     "roads": 0,
+     "buildings": 0
+    },
+    "0_-10": {
+     "file": "capetown/t_0_-10.json",
+     "bytes": 62862,
+     "sha256": "cf6ffeb0ac351c0e3087968ecb1b2f04e8c2aaa68d951443e434e774dacfb287",
+     "roads": 0,
+     "buildings": 0
+    },
+    "0_-9": {
+     "file": "capetown/t_0_-9.json",
+     "bytes": 62861,
+     "sha256": "3a12ab9feeb2c66b22c78b179e2d2d3d2ebef02c7a5bf9c5e8a6d091cfa870af",
+     "roads": 0,
+     "buildings": 0
+    },
+    "0_-8": {
+     "file": "capetown/t_0_-8.json",
+     "bytes": 62861,
+     "sha256": "67ef2e9a57e4b21cf2dc8fb1fe94114e50410c28d713350692883e24ba38b59a",
+     "roads": 0,
+     "buildings": 0
+    },
+    "0_-7": {
+     "file": "capetown/t_0_-7.json",
+     "bytes": 62861,
+     "sha256": "86a716dc2b5a67b3dc811b054c54767e4e7c8cea1679ccb6776539f447722e49",
+     "roads": 0,
      "buildings": 0
     },
     "0_-6": {
      "file": "capetown/t_0_-6.json",
-     "bytes": 50377,
-     "sha256": "d8ecb9b303bb6dc7d34c1b865816b42373f62d6cee1a02f92fd7ff9ec165c2ea",
-     "roads": 1,
+     "bytes": 62861,
+     "sha256": "97b10c610f2dfefd86fc56c7d22500e24b7d1b375e907dcfe17c1ad119e2e5dc",
+     "roads": 0,
      "buildings": 0
     },
     "0_-5": {
      "file": "capetown/t_0_-5.json",
-     "bytes": 71059,
-     "sha256": "01ef36673903cad701612d81b95a2f9e788325c9a729740f720ea1e41eb4fc5d",
-     "roads": 48,
-     "buildings": 103
+     "bytes": 62861,
+     "sha256": "5d6821558b48183c05c83970ca7679f37ad6abab1506e0e0d74c23c7816a40ec",
+     "roads": 0,
+     "buildings": 0
     },
     "0_-4": {
      "file": "capetown/t_0_-4.json",
-     "bytes": 117745,
-     "sha256": "fd964bd080569c9d4bcc024ed4738ccd2eeaf76e489c714276d7c8bf084c58cf",
-     "roads": 317,
-     "buildings": 68
+     "bytes": 62861,
+     "sha256": "9d5278695f9d4c8ab91bd871e41196c754730236deedbf62bd5fee302df0d195",
+     "roads": 0,
+     "buildings": 0
     },
     "0_-3": {
      "file": "capetown/t_0_-3.json",
-     "bytes": 239841,
-     "sha256": "3fa30836798b9ccbd68ed434b15637edc032817820a078dd6f602e25d1682b66",
-     "roads": 831,
-     "buildings": 117
+     "bytes": 62861,
+     "sha256": "3327a4cb107531ca46a7eb7080db29554000978495870edb94eb831f63da6e1c",
+     "roads": 0,
+     "buildings": 0
     },
     "0_-2": {
      "file": "capetown/t_0_-2.json",
-     "bytes": 189557,
-     "sha256": "325fe677a1d1502e6aa714ed2d94eb4eeee3e24d8a2effce4587c8377d64b273",
-     "roads": 616,
-     "buildings": 270
+     "bytes": 62861,
+     "sha256": "1326976785dd7f531a0c239d63bddda676d7077c49087a3968c561ca0bc4a6f5",
+     "roads": 0,
+     "buildings": 0
     },
     "0_-1": {
      "file": "capetown/t_0_-1.json",
-     "bytes": 161760,
-     "sha256": "35069222781a1a7e4e1480064c564570097eea7d0bac6c8bd8e04466c836886f",
-     "roads": 192,
-     "buildings": 543
+     "bytes": 62861,
+     "sha256": "9b0faa53779e27843016feba967d89c923e255de95d49dbe3f88b70c6dfa3b9e",
+     "roads": 0,
+     "buildings": 0
     },
     "0_0": {
      "file": "capetown/t_0_0.json",
-     "bytes": 59407,
-     "sha256": "eabf701821bd5f667a4dc2212f7356a4813b421ae8ce89ab9b3750ea9a26b00b",
-     "roads": 25,
-     "buildings": 1
+     "bytes": 62860,
+     "sha256": "a5bb6012b50bf0e5bab538d656e83509297566cbab39889be853f26a9a0cb2cb",
+     "roads": 0,
+     "buildings": 0
     },
     "0_1": {
      "file": "capetown/t_0_1.json",
-     "bytes": 62819,
-     "sha256": "ba8d34aff53347a72b0be71c9f9343c23bef7afd065d31afde58da97b466deed",
-     "roads": 39,
+     "bytes": 62860,
+     "sha256": "211bfd5ac498d67f02a13795faa498c838ea3ad5d34649ea703bdaa7f3e8e21a",
+     "roads": 0,
      "buildings": 0
     },
     "0_2": {
      "file": "capetown/t_0_2.json",
-     "bytes": 60835,
-     "sha256": "b572374ceb62b0cfd1a710f57401e1a87d52462476a2b42c76789ee796752985",
-     "roads": 24,
+     "bytes": 64590,
+     "sha256": "e35883d38f8863eae443ae68db040d836004b1d686bfc8c72de74f19fdc0fc77",
+     "roads": 11,
      "buildings": 0
     },
     "0_3": {
      "file": "capetown/t_0_3.json",
-     "bytes": 57071,
-     "sha256": "fe036c75c4b7fe675fefa0815c4492b39683be7fa6689d1e1d61e28760786b34",
-     "roads": 13,
-     "buildings": 0
+     "bytes": 93957,
+     "sha256": "21f4b414749f7d3e4403ef4d135eb19bd867699045563e70a6cca146c70cd1a4",
+     "roads": 41,
+     "buildings": 90
     },
     "0_4": {
      "file": "capetown/t_0_4.json",
-     "bytes": 85077,
-     "sha256": "f6f6f49f44c7d3a27d27d1e09f8453f2f0a417daeceacf4b55bd0476da08a6a0",
-     "roads": 228,
-     "buildings": 24
+     "bytes": 93499,
+     "sha256": "3e047ea0bdf4eb6295148391fdef525d677e5f12dccc843800e17ea6541ea41d",
+     "roads": 173,
+     "buildings": 120
     },
     "0_5": {
      "file": "capetown/t_0_5.json",
-     "bytes": 54957,
-     "sha256": "0439b523b0f15e90522353c300400626986096817370db8abbf01bbf129ba5ab",
-     "roads": 38,
+     "bytes": 334369,
+     "sha256": "2cd6aba8400b17b8957637fa1901dd563254f9f20bdebd0c2f06fe7c165c194c",
+     "roads": 472,
+     "buildings": 1226
+    },
+    "0_6": {
+     "file": "capetown/t_0_6.json",
+     "bytes": 96101,
+     "sha256": "4c2a9bf901572a88f564c324ed98673fc3769affd7a6ddfaafb5978455bed7c2",
+     "roads": 66,
+     "buildings": 190
+    },
+    "0_7": {
+     "file": "capetown/t_0_7.json",
+     "bytes": 62465,
+     "sha256": "65615e7eb1d5d4439d5a250b6414b5a18062b8c9cfb0c9c97259a84466d6bc56",
+     "roads": 40,
+     "buildings": 0
+    },
+    "0_8": {
+     "file": "capetown/t_0_8.json",
+     "bytes": 57421,
+     "sha256": "bdf8cea61a0113156132fc99d1db8d73b9dce68f78dd4faf54ec28d06c4fb5f2",
+     "roads": 31,
+     "buildings": 0
+    },
+    "0_9": {
+     "file": "capetown/t_0_9.json",
+     "bytes": 58621,
+     "sha256": "5c3f57f6d267f4eaf555e4991e5c3ac993913480915d0d975b302de529accb22",
+     "roads": 45,
+     "buildings": 0
+    },
+    "0_10": {
+     "file": "capetown/t_0_10.json",
+     "bytes": 63215,
+     "sha256": "ace4a8aae41efe68f284e3d3191397ae9b52b08f990749e402ed9c52da5566d1",
+     "roads": 73,
      "buildings": 2
+    },
+    "0_11": {
+     "file": "capetown/t_0_11.json",
+     "bytes": 75657,
+     "sha256": "f5838cbc74595aa75a3150233c8b236543e72f741d354f99df945df66ee27624",
+     "roads": 107,
+     "buildings": 56
+    },
+    "0_12": {
+     "file": "capetown/t_0_12.json",
+     "bytes": 51977,
+     "sha256": "1c19356c9d2764b2bc5bafc698edcf32cc88f29e64fc60b00aecbd5afd7b5d75",
+     "roads": 7,
+     "buildings": 0
+    },
+    "1_-13": {
+     "file": "capetown/t_1_-13.json",
+     "bytes": 52132,
+     "sha256": "f841231c8acdb8132fed4b070506a816154318e953f0d4500b7fa81d04d55ce5",
+     "roads": 3,
+     "buildings": 0
+    },
+    "1_-12": {
+     "file": "capetown/t_1_-12.json",
+     "bytes": 56866,
+     "sha256": "59e0aa3c657cf3642d42631121d12c95fbcd30250d41d4f777e20347c54062e4",
+     "roads": 35,
+     "buildings": 2
+    },
+    "1_-11": {
+     "file": "capetown/t_1_-11.json",
+     "bytes": 98844,
+     "sha256": "045d8704c2d96237259dee22d0a00fe7ece64d7463070d772dfafdbfcc6ee1e0",
+     "roads": 165,
+     "buildings": 20
+    },
+    "1_-10": {
+     "file": "capetown/t_1_-10.json",
+     "bytes": 112053,
+     "sha256": "09315f24fe810949ba8ff8d594766b281bf9dfb2ab4fa737f4d07f9de070e897",
+     "roads": 212,
+     "buildings": 66
+    },
+    "1_-9": {
+     "file": "capetown/t_1_-9.json",
+     "bytes": 77885,
+     "sha256": "541cb5148c0168c40aec12ff85d72405bc9eb25907c9fb66d018cb74b3492d1f",
+     "roads": 45,
+     "buildings": 46
+    },
+    "1_-8": {
+     "file": "capetown/t_1_-8.json",
+     "bytes": 62861,
+     "sha256": "4a10652e55162ac60463ef89820f44a3becf24d609532bd14e2ed53f078f65b7",
+     "roads": 0,
+     "buildings": 0
+    },
+    "1_-7": {
+     "file": "capetown/t_1_-7.json",
+     "bytes": 62861,
+     "sha256": "d76e0493ad6e1357a52d17fbadd9ff067775879793270fb3ad6ac9e39fb53674",
+     "roads": 0,
+     "buildings": 0
     },
     "1_-6": {
      "file": "capetown/t_1_-6.json",
-     "bytes": 50299,
-     "sha256": "5154f69c135426dbc9825f73944a365cd8ffea1551e06b5e8d1262cac8250af9",
+     "bytes": 62861,
+     "sha256": "099e5786bab2ef18e60a8d99fd75d0056c579a22db3aad06007f1ebdcce2fd51",
      "roads": 0,
      "buildings": 0
     },
     "1_-5": {
      "file": "capetown/t_1_-5.json",
-     "bytes": 51945,
-     "sha256": "429cbacb75b073831ef4cec579fb4b69a513f14c595a33ee9664284868bf6302",
-     "roads": 11,
+     "bytes": 62861,
+     "sha256": "a38383ae93b535516e10d0da44b5a8553327350895d04c8be92a5634150fb44d",
+     "roads": 0,
      "buildings": 0
     },
     "1_-4": {
      "file": "capetown/t_1_-4.json",
-     "bytes": 80677,
-     "sha256": "2f60b7d195af2d0b53a4641b5a2ab07b940cc939ea6d9101224b190bbfb476a0",
-     "roads": 41,
-     "buildings": 90
+     "bytes": 62861,
+     "sha256": "a4816bcda5a2b780e292209442725b8645ee4b4cc82e0e037c970a79544dc3e7",
+     "roads": 0,
+     "buildings": 0
     },
     "1_-3": {
      "file": "capetown/t_1_-3.json",
-     "bytes": 92739,
-     "sha256": "2bd0d765a545d5b93060b2d80f51d0a9f59cff3d9b42f19d24c9490e66a51122",
-     "roads": 173,
-     "buildings": 120
+     "bytes": 62861,
+     "sha256": "2f3ea3c408d37483c02c32f6f62d2d21705c4f776fea0ee30b3c8221eae4929a",
+     "roads": 0,
+     "buildings": 0
     },
     "1_-2": {
      "file": "capetown/t_1_-2.json",
-     "bytes": 330704,
-     "sha256": "e745c2c4c58df704e4d15e856a41b2709ff8c1dc6c80aa6859b0ee8b31e37a69",
-     "roads": 472,
-     "buildings": 1226
+     "bytes": 62861,
+     "sha256": "42cdeb7cd47f758aabe6e0f152f0ab30b30319e6754d456ffed20a925f6b4044",
+     "roads": 0,
+     "buildings": 0
     },
     "1_-1": {
      "file": "capetown/t_1_-1.json",
-     "bytes": 96055,
-     "sha256": "12cce69d7561b91a6869a0fcbe4fce9f3a97009dbb1a6cd446a36c0f557e8cbc",
-     "roads": 66,
-     "buildings": 190
+     "bytes": 62861,
+     "sha256": "2aca8fb5bf25b184b59f50357cd2d1c4597122a2e308cce22f38a9c61a7edb60",
+     "roads": 0,
+     "buildings": 0
     },
     "1_0": {
      "file": "capetown/t_1_0.json",
-     "bytes": 62465,
-     "sha256": "ac508422a1a8e1aeabab56723b60aa29e123da150db149d931f520913852995e",
-     "roads": 40,
+     "bytes": 62860,
+     "sha256": "a3a19aef8dd81f88059572fd4812be8cc6e2df1a129128145ef882c7907711e7",
+     "roads": 0,
      "buildings": 0
     },
     "1_1": {
      "file": "capetown/t_1_1.json",
-     "bytes": 57421,
-     "sha256": "5c37b34a7bd4b79ae5e35b0d2af5c37db02e3c14a91ecde10cbc70aa75c4e230",
-     "roads": 31,
+     "bytes": 62860,
+     "sha256": "cacdd9055f366e53cc0b6b378e94fff94cb32f082e649083db3a6c7ff854911f",
+     "roads": 0,
      "buildings": 0
     },
     "1_2": {
      "file": "capetown/t_1_2.json",
-     "bytes": 58621,
-     "sha256": "45abd7419d20d345274b156d58d23e2fba2b19a893d111b2b815eb519dabc93f",
-     "roads": 45,
+     "bytes": 63426,
+     "sha256": "435561e6411238bf0fb94bb95bbca806fcca4a5a9f9a0814d4f403b3f9bc0148",
+     "roads": 5,
      "buildings": 0
     },
     "1_3": {
      "file": "capetown/t_1_3.json",
-     "bytes": 63193,
-     "sha256": "f00962b30409430ecb8b93440730cdcf2414a08cb132aca86ac435f0a1e1ae36",
-     "roads": 73,
-     "buildings": 2
+     "bytes": 81036,
+     "sha256": "c43d5d19711b404a6ff449820155b4b1976e0da476ed7aba1bd4e0591325c9be",
+     "roads": 78,
+     "buildings": 25
     },
     "1_4": {
      "file": "capetown/t_1_4.json",
-     "bytes": 75505,
-     "sha256": "3be1a169fb886dd017ad99bfee43c8bc993991796a13976a5ab97b1b09ad81c5",
-     "roads": 107,
-     "buildings": 56
+     "bytes": 122885,
+     "sha256": "1f38434cb4a3e48f6299d8d202051c6bb4d40cd3fbdfdb3d5a634eae4492fddc",
+     "roads": 264,
+     "buildings": 192
     },
     "1_5": {
      "file": "capetown/t_1_5.json",
-     "bytes": 51976,
-     "sha256": "a5e36c3537bb156aa504a631a907460177313d2bb7979642701b09f9aacfb7e8",
-     "roads": 7,
+     "bytes": 512772,
+     "sha256": "f9cd0767047061e70a9d851859d7d0950bf49d76541337c4346815e0bb817f21",
+     "roads": 488,
+     "buildings": 2169
+    },
+    "1_6": {
+     "file": "capetown/t_1_6.json",
+     "bytes": 154720,
+     "sha256": "8ed075b8df78956b120ef77d9418fd2daac5c7b933e611400370b906b323435f",
+     "roads": 181,
+     "buildings": 430
+    },
+    "1_7": {
+     "file": "capetown/t_1_7.json",
+     "bytes": 62785,
+     "sha256": "2ff2ea4e7ab405d70b8bf1d00bc872136f3ec072224d0ff7088174ea6a1ccd2a",
+     "roads": 33,
+     "buildings": 2
+    },
+    "1_8": {
+     "file": "capetown/t_1_8.json",
+     "bytes": 61033,
+     "sha256": "e8b240ddb8c354a5a42fe28fec25f7dab96e82c688123c62152452ff0d55aad4",
+     "roads": 38,
+     "buildings": 9
+    },
+    "1_9": {
+     "file": "capetown/t_1_9.json",
+     "bytes": 79410,
+     "sha256": "144fb729ae006b94a16b028d12c7218e71ce0f777afc6d7ce5701c71dca18830",
+     "roads": 143,
+     "buildings": 50
+    },
+    "1_10": {
+     "file": "capetown/t_1_10.json",
+     "bytes": 87396,
+     "sha256": "d0569c1e9a6567baa83daa87793321352f4dc8624f19573c8d89b54e4cce098e",
+     "roads": 215,
+     "buildings": 26
+    },
+    "1_11": {
+     "file": "capetown/t_1_11.json",
+     "bytes": 84880,
+     "sha256": "3bdb6e4edab1f664ff0af7ee09894ad87ed681b96b80505cc0ab41ee231776e0",
+     "roads": 193,
+     "buildings": 33
+    },
+    "1_12": {
+     "file": "capetown/t_1_12.json",
+     "bytes": 50931,
+     "sha256": "d37a9662f7c74d5febed0ab1c11fde24284ec51912b63586e3ceb6a094d93485",
+     "roads": 5,
+     "buildings": 0
+    },
+    "2_-13": {
+     "file": "capetown/t_2_-13.json",
+     "bytes": 50462,
+     "sha256": "c68484fb836bdf0f3df6d4e8f7c4a4d279df0a52c0e9795e25234aaf857bc837",
+     "roads": 1,
+     "buildings": 0
+    },
+    "2_-12": {
+     "file": "capetown/t_2_-12.json",
+     "bytes": 50650,
+     "sha256": "997428c5b098031aa18af64f1862bd51713fba4cae9424f7ab77d5dd53d5da61",
+     "roads": 2,
+     "buildings": 0
+    },
+    "2_-11": {
+     "file": "capetown/t_2_-11.json",
+     "bytes": 69202,
+     "sha256": "e70f67a321cd4a89c6497d20d7ca97ab71dc0df7b5718ae375c4301db83363fc",
+     "roads": 88,
+     "buildings": 0
+    },
+    "2_-10": {
+     "file": "capetown/t_2_-10.json",
+     "bytes": 82022,
+     "sha256": "693b4914b97fa2fb4323cc0008d8eb43f77ef4184437c550023768c6ef4768b8",
+     "roads": 117,
+     "buildings": 36
+    },
+    "2_-9": {
+     "file": "capetown/t_2_-9.json",
+     "bytes": 192974,
+     "sha256": "1ab42e2cc89e7f37e75fd884df054ad1d1cab3dbf5f484c60c41b3aa9513f233",
+     "roads": 237,
+     "buildings": 434
+    },
+    "2_-8": {
+     "file": "capetown/t_2_-8.json",
+     "bytes": 68291,
+     "sha256": "05e6a56ffc832ba7d4d29217533ebcff886e8ccfd09d1b8be4ab5fdb65b26af5",
+     "roads": 38,
+     "buildings": 0
+    },
+    "2_-7": {
+     "file": "capetown/t_2_-7.json",
+     "bytes": 63557,
+     "sha256": "2d547f2c3e5647a75de0e17495e32d28d8d7f43e3e7561b5b3719e2fa1bd31b0",
+     "roads": 0,
      "buildings": 0
     },
     "2_-6": {
      "file": "capetown/t_2_-6.json",
-     "bytes": 50299,
-     "sha256": "362ca3c42c78ff2d8c422472d4f8a53ff34a8214892b20c58c8aafa703b7e434",
+     "bytes": 62861,
+     "sha256": "2667c36c946f290e0a67d0cc221349b7401d29f0327bc58ab57095fb440f2e9d",
      "roads": 0,
      "buildings": 0
     },
     "2_-5": {
      "file": "capetown/t_2_-5.json",
-     "bytes": 50865,
-     "sha256": "a098a1333962409299c80156e7d6c924132f1fb441afbe1930ba3eeb1ab15dba",
-     "roads": 5,
+     "bytes": 62861,
+     "sha256": "af1908876a87d592c2a4e7eb1be72b760e5d5a8b61191eea65dcc3aa2188e4cb",
+     "roads": 0,
      "buildings": 0
     },
     "2_-4": {
      "file": "capetown/t_2_-4.json",
-     "bytes": 68029,
-     "sha256": "6377552b5cc7d3d2df3b0a0e35f60a72641631f560fd461251780fe8785a204f",
-     "roads": 78,
-     "buildings": 25
+     "bytes": 62861,
+     "sha256": "b720cd085d3a8cf43d50f0e7a7553fa77aff702a2fe03f6b09359f82e8e4d003",
+     "roads": 0,
+     "buildings": 0
     },
     "2_-3": {
      "file": "capetown/t_2_-3.json",
-     "bytes": 121561,
-     "sha256": "d286838e882a53c1548b7affad9ef76fc54813274a613b69bf063695eff3f481",
-     "roads": 264,
-     "buildings": 192
+     "bytes": 62861,
+     "sha256": "fb651c810c38e42ef2522d8fa7f88641f6c9ef02ae0f7a17731d2d3a4dfc115a",
+     "roads": 0,
+     "buildings": 0
     },
     "2_-2": {
      "file": "capetown/t_2_-2.json",
-     "bytes": 507844,
-     "sha256": "bd956c8ee27816187c563c971dae847875af76226c4075f6dadf02cebe45f25f",
-     "roads": 488,
-     "buildings": 2169
+     "bytes": 62861,
+     "sha256": "a645d9cb7c9800cf00ff1148623267ec35465025fe0a35bfd6733df5ee60c491",
+     "roads": 0,
+     "buildings": 0
     },
     "2_-1": {
      "file": "capetown/t_2_-1.json",
-     "bytes": 153970,
-     "sha256": "e92a7fb4d939ffb4dcbc7f8246ce63b4f6af4612ffe3936e0f6b174f632cc452",
-     "roads": 181,
-     "buildings": 430
+     "bytes": 62861,
+     "sha256": "241f0cd517bb17a0e20a1384d1a4853f9f37a901a30be9ddc92a7077a7c3f355",
+     "roads": 0,
+     "buildings": 0
     },
     "2_0": {
      "file": "capetown/t_2_0.json",
-     "bytes": 62785,
-     "sha256": "39e8b3a5074c70f18aeca812d80570882646c4bd83acce8f2d0158691cb3146d",
-     "roads": 33,
-     "buildings": 2
+     "bytes": 62860,
+     "sha256": "0b41ed206b5ddd97fa6828f73f7bbd069d63f080d6d10b5ade4845731f74c3d3",
+     "roads": 0,
+     "buildings": 0
     },
     "2_1": {
      "file": "capetown/t_2_1.json",
-     "bytes": 61033,
-     "sha256": "87cc0b3d6da0c45b31db34e34c224d6179da64a182dd6a18753c47eacc17ab5d",
-     "roads": 38,
-     "buildings": 9
+     "bytes": 62860,
+     "sha256": "2de18d57c621b3837af4b33310d691811e186f1024e4655d5d9720abc5f5e730",
+     "roads": 0,
+     "buildings": 0
     },
     "2_2": {
      "file": "capetown/t_2_2.json",
-     "bytes": 79143,
-     "sha256": "5d1844108bfa164585079d8f231124064dca237c39a9034070288d0791370cd7",
-     "roads": 143,
-     "buildings": 50
+     "bytes": 62949,
+     "sha256": "9448b1f4a0d8d8e426cc1d37aa64e2084f93b4e554b815c2a1e9b4e20cd545af",
+     "roads": 0,
+     "buildings": 0
     },
     "2_3": {
      "file": "capetown/t_2_3.json",
-     "bytes": 86298,
-     "sha256": "cb1ad33301e228acb039c85495a6d7286b07d7acd3358d77c1eadc83563b33de",
-     "roads": 215,
-     "buildings": 26
+     "bytes": 100341,
+     "sha256": "5e2104fdecdc29725c27544de7a863d90dd8cca80cf2e28966c8fe68ffc6da53",
+     "roads": 179,
+     "buildings": 75
     },
     "2_4": {
      "file": "capetown/t_2_4.json",
-     "bytes": 83349,
-     "sha256": "00e9c3ed21810449590246b401f34eac4c25c32a3cee7c112928667ae0c56a16",
-     "roads": 193,
-     "buildings": 33
+     "bytes": 89472,
+     "sha256": "60f3ee8d56a2030b3a2fc55a119299f6c35d3ec5a8184c8d90f49eb758203517",
+     "roads": 135,
+     "buildings": 137
     },
     "2_5": {
      "file": "capetown/t_2_5.json",
-     "bytes": 50930,
-     "sha256": "aa8a490896c3b00045bc2925d3ab9503ac8484cedf34afa4df8ecf0bf3c6574d",
-     "roads": 5,
+     "bytes": 470236,
+     "sha256": "5f3378f0be929891c173dac708f15b6eedd27c35c61d3a1cf9709e0d3250e7ea",
+     "roads": 542,
+     "buildings": 1935
+    },
+    "2_6": {
+     "file": "capetown/t_2_6.json",
+     "bytes": 208932,
+     "sha256": "610a571c093446365bda5b82cc3a8339f685c1878983cff22f6f2e709dbf80ad",
+     "roads": 447,
+     "buildings": 520
+    },
+    "2_7": {
+     "file": "capetown/t_2_7.json",
+     "bytes": 82121,
+     "sha256": "c101973dd89a3ad9bd852da1d33f032de354de75858fc856e8012fd5c0cee268",
+     "roads": 153,
+     "buildings": 27
+    },
+    "2_8": {
+     "file": "capetown/t_2_8.json",
+     "bytes": 147819,
+     "sha256": "feda5135a53bcc7794a13e8b6a02b1c3ee1b4d8b3efc80449ad6f3079b462df0",
+     "roads": 561,
+     "buildings": 111
+    },
+    "2_9": {
+     "file": "capetown/t_2_9.json",
+     "bytes": 119130,
+     "sha256": "958b0cc80427a01303a05ba27bbe2a241e2f6e920e3b10e9f9274a6ed3572e40",
+     "roads": 345,
+     "buildings": 76
+    },
+    "2_10": {
+     "file": "capetown/t_2_10.json",
+     "bytes": 167279,
+     "sha256": "17fb711d67c29fe6595240c23d1e1cb234e8128f31d390dba4ba3ea4c1128cdf",
+     "roads": 627,
+     "buildings": 129
+    },
+    "2_11": {
+     "file": "capetown/t_2_11.json",
+     "bytes": 174689,
+     "sha256": "9487cf3b353c4ecbd05aa614fe0ffa45753fac0bd215fc7c8a10069971c6649e",
+     "roads": 660,
+     "buildings": 152
+    },
+    "2_12": {
+     "file": "capetown/t_2_12.json",
+     "bytes": 50846,
+     "sha256": "84c86b56f748ee9ae316f7df68ec39e911a7cb9dfb9dc4656637cfb1417ecee3",
+     "roads": 4,
      "buildings": 0
+    },
+    "3_-13": {
+     "file": "capetown/t_3_-13.json",
+     "bytes": 50843,
+     "sha256": "4f5332e0aa4193b743ee3db1aec8eb10a9206d58cf84714ea6200fe224e39ee7",
+     "roads": 1,
+     "buildings": 0
+    },
+    "3_-12": {
+     "file": "capetown/t_3_-12.json",
+     "bytes": 108317,
+     "sha256": "7d01c2b96df653b76cb473c7764366f5b02c3a87d3afbc31422f20de952330de",
+     "roads": 82,
+     "buildings": 267
+    },
+    "3_-11": {
+     "file": "capetown/t_3_-11.json",
+     "bytes": 210018,
+     "sha256": "c6765b56f8e9a00120afc86f850a3ad185253d49fadaac967afdf6a7d261cd78",
+     "roads": 312,
+     "buildings": 644
+    },
+    "3_-10": {
+     "file": "capetown/t_3_-10.json",
+     "bytes": 164073,
+     "sha256": "858eb6d917f34b6b82321aab6635cfa69ad72d95803407350bc4196b75fda804",
+     "roads": 243,
+     "buildings": 438
+    },
+    "3_-9": {
+     "file": "capetown/t_3_-9.json",
+     "bytes": 104134,
+     "sha256": "3af480649928bceae9bd786eac33efc297fbb20ebe9d9316f67e9a7e6429bc04",
+     "roads": 238,
+     "buildings": 40
+    },
+    "3_-8": {
+     "file": "capetown/t_3_-8.json",
+     "bytes": 99885,
+     "sha256": "e30f37f1f59911bb57610f9b2f3964372069ddb887ed5fddcdac002ed32d6906",
+     "roads": 165,
+     "buildings": 52
+    },
+    "3_-7": {
+     "file": "capetown/t_3_-7.json",
+     "bytes": 109907,
+     "sha256": "f71c4d0b0e1115a132be4b14c7cf6c9ff8f20c6cbd3a356963cf0ca4052e9206",
+     "roads": 254,
+     "buildings": 43
     },
     "3_-6": {
      "file": "capetown/t_3_-6.json",
-     "bytes": 50299,
-     "sha256": "611a5cf2cb3ac9759e13059647e41b8757e9eaada554473f2edb6c45b89d6dba",
-     "roads": 0,
+     "bytes": 65765,
+     "sha256": "5fc15e8e3f969ea4eeff14da0c8226c8f1622c07f4742b02f849fb7f3e69d703",
+     "roads": 16,
      "buildings": 0
     },
     "3_-5": {
      "file": "capetown/t_3_-5.json",
-     "bytes": 50299,
-     "sha256": "734f5990bef34eb85e8177ba1e436659cf43d25c5a5ee749f0c424f405e3cb5f",
+     "bytes": 62861,
+     "sha256": "d3a2b3f61fc0d4c059bf60eed05c3d28ef3f94b47c91c3866f21676643d52eda",
      "roads": 0,
      "buildings": 0
     },
     "3_-4": {
      "file": "capetown/t_3_-4.json",
-     "bytes": 86730,
-     "sha256": "9d8bc3a51dccf1bdce0872076fd85b4f9b4adb2159fbeaec925c4b7f336f28e0",
-     "roads": 179,
-     "buildings": 75
-    },
-    "3_-3": {
-     "file": "capetown/t_3_-3.json",
-     "bytes": 88725,
-     "sha256": "12f38b38633b34b9dc8255e7d31f89d8dc2463e2ab66ef264742763f1d8e29e2",
-     "roads": 135,
-     "buildings": 137
-    },
-    "3_-2": {
-     "file": "capetown/t_3_-2.json",
-     "bytes": 466482,
-     "sha256": "edfa3f698aaf0c327b413c8a3046793e72c6525bcddd1b579ceaabc5b16f3b3d",
-     "roads": 542,
-     "buildings": 1935
-    },
-    "3_-1": {
-     "file": "capetown/t_3_-1.json",
-     "bytes": 205238,
-     "sha256": "6f5a1b6c13ca160c3dc5900ebff80a97422108315c28eac86660782043f8ecad",
-     "roads": 447,
-     "buildings": 520
-    },
-    "3_0": {
-     "file": "capetown/t_3_0.json",
-     "bytes": 81834,
-     "sha256": "b9e85448223f62cf6dc030a1f7e15e69f5e535f480e909a815e9b4837fa33a81",
-     "roads": 153,
-     "buildings": 27
-    },
-    "3_1": {
-     "file": "capetown/t_3_1.json",
-     "bytes": 146483,
-     "sha256": "44932794e23ef20cf64a9fc1d5dfe3309f385a87f2bf458de9ddfaa4daeb9413",
-     "roads": 561,
-     "buildings": 111
-    },
-    "3_2": {
-     "file": "capetown/t_3_2.json",
-     "bytes": 117438,
-     "sha256": "411234bd198c8e14d50d8c9d1154618eebf51ed305385c6d37f3fbe354a93770",
-     "roads": 345,
-     "buildings": 76
-    },
-    "3_3": {
-     "file": "capetown/t_3_3.json",
-     "bytes": 161155,
-     "sha256": "d9358f92a3d37945cba9d9ae5cffaa9f5a03cf4cd072590744882491c82443c8",
-     "roads": 627,
-     "buildings": 129
-    },
-    "3_4": {
-     "file": "capetown/t_3_4.json",
-     "bytes": 166802,
-     "sha256": "79a09b56749e7ebf4a2b1bbdfdf2e09827ca56c367c614f83ffbb1f378278180",
-     "roads": 660,
-     "buildings": 152
-    },
-    "3_5": {
-     "file": "capetown/t_3_5.json",
-     "bytes": 50845,
-     "sha256": "aa48825a7ebeaaaa2b10eb4bd7d8704b47a94be27f3d0383bac642508e1b29cc",
-     "roads": 4,
-     "buildings": 0
-    },
-    "4_-6": {
-     "file": "capetown/t_4_-6.json",
-     "bytes": 50299,
-     "sha256": "e9d772f842d487bb18b00baf663fcbb78059b69f1c7fdc77a5806a5e65ed8e95",
+     "bytes": 62861,
+     "sha256": "f259438b08ba28244df46f6f7f0f3bf58c178e58eaf1bf3a787abbe031c39d6c",
      "roads": 0,
      "buildings": 0
     },
+    "3_-3": {
+     "file": "capetown/t_3_-3.json",
+     "bytes": 62861,
+     "sha256": "627b7c336221821e3c983951e2d325755e615599f745e3ce1f7525a58ddf463e",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_-2": {
+     "file": "capetown/t_3_-2.json",
+     "bytes": 62861,
+     "sha256": "67ae020a4f88b095cc47dee04e8a84fcdbe49fd172390217a0ee35b706f6e9d5",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_-1": {
+     "file": "capetown/t_3_-1.json",
+     "bytes": 62861,
+     "sha256": "c0788e1356937ecb8d45acf3f6fe28c14e4399fc87debcb0b6d73d68a0186001",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_0": {
+     "file": "capetown/t_3_0.json",
+     "bytes": 63630,
+     "sha256": "bb43d3126d033f9ce2239f8ae92c671f0e754356120c8c0708df765f36fa45bd",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_1": {
+     "file": "capetown/t_3_1.json",
+     "bytes": 70110,
+     "sha256": "2e787024772e064e3f937cd56b36e50a661bbcde4e113b1e261b6fbd6691bf84",
+     "roads": 41,
+     "buildings": 2
+    },
+    "3_2": {
+     "file": "capetown/t_3_2.json",
+     "bytes": 100031,
+     "sha256": "7907b7debbf108de52ac4c8735d03b8c13aaca93825c700fdea3c9f1ade91964",
+     "roads": 73,
+     "buildings": 137
+    },
+    "3_3": {
+     "file": "capetown/t_3_3.json",
+     "bytes": 117638,
+     "sha256": "4776f4dec4842018a85331a28ad2b747f0ba09d272a310dfc30e6338622aa13e",
+     "roads": 204,
+     "buildings": 239
+    },
+    "3_4": {
+     "file": "capetown/t_3_4.json",
+     "bytes": 77976,
+     "sha256": "e4b2490d293720a274a2bc8acbd8681e905f43080d4bff61a509c296678bccdc",
+     "roads": 132,
+     "buildings": 55
+    },
+    "3_5": {
+     "file": "capetown/t_3_5.json",
+     "bytes": 124703,
+     "sha256": "872990e6c0b011fb310cb9f5756d819dc531f1cbc9eb57ea4caedd12f3accfb6",
+     "roads": 238,
+     "buildings": 206
+    },
+    "3_6": {
+     "file": "capetown/t_3_6.json",
+     "bytes": 301161,
+     "sha256": "16d9e60e03f3aa318ff83fa75e6694205841106f4713a6259b57d0cbb8936110",
+     "roads": 515,
+     "buildings": 1042
+    },
+    "3_7": {
+     "file": "capetown/t_3_7.json",
+     "bytes": 232520,
+     "sha256": "8efa07671ac066ee753890be437309c4abfab639f5b1fae65be8535c191970b5",
+     "roads": 604,
+     "buildings": 650
+    },
+    "3_8": {
+     "file": "capetown/t_3_8.json",
+     "bytes": 195432,
+     "sha256": "4349a52db0787ece7cd8a7d75bf886c241a8114c93ec5571c892f0399c807d90",
+     "roads": 675,
+     "buildings": 297
+    },
+    "3_9": {
+     "file": "capetown/t_3_9.json",
+     "bytes": 128864,
+     "sha256": "6cbc997a1d2e2e51a1ab76a174b0e85558d15a9379b2d267ee0b97e2dac775fc",
+     "roads": 436,
+     "buildings": 103
+    },
+    "3_10": {
+     "file": "capetown/t_3_10.json",
+     "bytes": 133441,
+     "sha256": "862ed51f0280aa5489850ebca6230c333877db9d307ae855491b491a49b3e0d6",
+     "roads": 481,
+     "buildings": 105
+    },
+    "3_11": {
+     "file": "capetown/t_3_11.json",
+     "bytes": 165250,
+     "sha256": "64a9c550ab25e2ea07764a940eea697c8713af746792334f64de04be5e28dac1",
+     "roads": 644,
+     "buildings": 163
+    },
+    "3_12": {
+     "file": "capetown/t_3_12.json",
+     "bytes": 51511,
+     "sha256": "282be8726d1541980e679a18231c8df5da864b672d0a94646105fbbc5d21843e",
+     "roads": 6,
+     "buildings": 0
+    },
+    "4_-13": {
+     "file": "capetown/t_4_-13.json",
+     "bytes": 50377,
+     "sha256": "1177fc8842d9c7095ddc48d33ea9e6c6b4d7406e3013cb2a150e826cf18cda28",
+     "roads": 1,
+     "buildings": 0
+    },
+    "4_-12": {
+     "file": "capetown/t_4_-12.json",
+     "bytes": 62590,
+     "sha256": "96612bfed6ca35c6c93b06838271fe9692905f155ce0e9df1561a5ab81dc3178",
+     "roads": 67,
+     "buildings": 0
+    },
+    "4_-11": {
+     "file": "capetown/t_4_-11.json",
+     "bytes": 159136,
+     "sha256": "65117d7f02476b336249e6bb54e0b03b398908bdd5e9186ddbf1995ee7b944bd",
+     "roads": 205,
+     "buildings": 441
+    },
+    "4_-10": {
+     "file": "capetown/t_4_-10.json",
+     "bytes": 238943,
+     "sha256": "11c6d4bb3bcdeafff0bbab970724f173047f00994830ac324ad8ac763b94dbd3",
+     "roads": 332,
+     "buildings": 743
+    },
+    "4_-9": {
+     "file": "capetown/t_4_-9.json",
+     "bytes": 183453,
+     "sha256": "b507c686484f77da6b51d344f03a5f996ca0924815da760716701b050be8abab",
+     "roads": 402,
+     "buildings": 467
+    },
+    "4_-8": {
+     "file": "capetown/t_4_-8.json",
+     "bytes": 113997,
+     "sha256": "cd1fbdbed620d9fedbbaef6eaa9b95345a4357e05a8dafed2b203d57507f6e7c",
+     "roads": 212,
+     "buildings": 188
+    },
+    "4_-7": {
+     "file": "capetown/t_4_-7.json",
+     "bytes": 122432,
+     "sha256": "749a97affac36108579bbef913e97b5c24115a86a2ce617beaa5a60c0c2ed0fd",
+     "roads": 440,
+     "buildings": 60
+    },
+    "4_-6": {
+     "file": "capetown/t_4_-6.json",
+     "bytes": 79012,
+     "sha256": "9c81884a6150f72f244340991943533d954208d3491fe24dc4d52b9b57efadce",
+     "roads": 53,
+     "buildings": 18
+    },
     "4_-5": {
      "file": "capetown/t_4_-5.json",
-     "bytes": 51269,
-     "sha256": "2daf7c3ddd76bdc142338439c7a239bef24063c3dbea7da771f581b289ac8edb",
-     "roads": 5,
+     "bytes": 67293,
+     "sha256": "0ee79f9fd7fb6122fdfc0cb134d8ea2774c809a65c88b042dc32bd77e64ffda5",
+     "roads": 10,
      "buildings": 0
     },
     "4_-4": {
      "file": "capetown/t_4_-4.json",
-     "bytes": 56255,
-     "sha256": "a14cc7ddcf04356c38817a6f80e9f5dc682be8f33d8f8e9916d74e5bbec0fcd6",
-     "roads": 25,
-     "buildings": 7
+     "bytes": 77604,
+     "sha256": "8d72cf51886b6559655d5b6a031a31146e3562986e6b94b2260f87eee3206ab4",
+     "roads": 59,
+     "buildings": 5
     },
     "4_-3": {
      "file": "capetown/t_4_-3.json",
-     "bytes": 54967,
-     "sha256": "2423f90b59f7399828872101407b38a3977f480bc960a74fb6edf9a76637d8cd",
-     "roads": 22,
-     "buildings": 5
+     "bytes": 75623,
+     "sha256": "1e438d4aa42d26509cf18d4069859ec8b895702a5376565ae5a8a2181e9c713f",
+     "roads": 52,
+     "buildings": 11
     },
     "4_-2": {
      "file": "capetown/t_4_-2.json",
-     "bytes": 71303,
-     "sha256": "1d65ce0f0fcd4284137fed563487ab8d36445cf1b7b1b0ad3c1e19e3544a8d32",
-     "roads": 57,
-     "buildings": 83
+     "bytes": 74128,
+     "sha256": "3b1001f1c10cd3c55ba5519bed5af06da0a7027eaa0577a2d782bef672939184",
+     "roads": 19,
+     "buildings": 0
     },
     "4_-1": {
      "file": "capetown/t_4_-1.json",
-     "bytes": 130812,
-     "sha256": "56bcfcf56f4faa904d361f8bad3764f7d3a701afc26be5360344c389cee76f60",
-     "roads": 200,
-     "buildings": 291
+     "bytes": 81584,
+     "sha256": "1788a89fa725bfeaa1898acedc77fc4fa365c35b8d22a4100a06cd6e9a399c8d",
+     "roads": 80,
+     "buildings": 1
     },
     "4_0": {
      "file": "capetown/t_4_0.json",
-     "bytes": 74919,
-     "sha256": "82847cea63a5f74952ef42398408a63e01615ade434ea942f1408c65cc2086d9",
-     "roads": 114,
-     "buildings": 77
+     "bytes": 89564,
+     "sha256": "8baf16c9ba7d6b1a2d0115bf660296092647bcf16eb43ee25b339242bd7a1d10",
+     "roads": 149,
+     "buildings": 8
     },
     "4_1": {
      "file": "capetown/t_4_1.json",
-     "bytes": 85428,
-     "sha256": "37b63a99b7853d83329e457e14eafbd88b2fbf4c5add7868169e2f0af67ff06d",
-     "roads": 186,
-     "buildings": 68
+     "bytes": 100250,
+     "sha256": "7863edf8b5ca6be40d381d2f91cd30604c0ce5f5cbdaf9483db9b22396f4cef0",
+     "roads": 235,
+     "buildings": 24
     },
     "4_2": {
      "file": "capetown/t_4_2.json",
-     "bytes": 68648,
-     "sha256": "021bb8319903510f2ee362383c4f6403faf4e9349fede42c4a501bffab52f5e6",
-     "roads": 120,
-     "buildings": 19
+     "bytes": 120132,
+     "sha256": "7c0f79245bf6a95021525451f74f57e3d1e0d8f91f237ee9bbd1d31e535ff3fe",
+     "roads": 225,
+     "buildings": 283
     },
     "4_3": {
      "file": "capetown/t_4_3.json",
-     "bytes": 76999,
-     "sha256": "21a1c14138813909c60bc23658fba4698cd7c29a478d2bb62e1ec7fbb574a9d7",
-     "roads": 147,
-     "buildings": 43
+     "bytes": 126971,
+     "sha256": "549f92bba50aaa2d32043f3ec6308f0244ad98b943cfc4c91c009f868e703f1e",
+     "roads": 354,
+     "buildings": 140
     },
     "4_4": {
      "file": "capetown/t_4_4.json",
-     "bytes": 87124,
-     "sha256": "61d21c043f503c03e7ba75d6cd0cc6633e43e808eb37d45e135e225458d5f273",
-     "roads": 187,
-     "buildings": 72
+     "bytes": 143900,
+     "sha256": "94de44fe88103d0adbaf8c389005df3aebd2f289301ad92cdf129b53a12882e0",
+     "roads": 384,
+     "buildings": 331
     },
     "4_5": {
      "file": "capetown/t_4_5.json",
-     "bytes": 50843,
-     "sha256": "86aa3707790ae0eb28a8dd8f238c761d1e9fb83f987c002d5e583ddd7ded6ed0",
+     "bytes": 107222,
+     "sha256": "7297f01ba7c6628d171e255c14ad6cfc6d642f2cf72cc4f3a487f20463fb166a",
+     "roads": 251,
+     "buildings": 149
+    },
+    "4_6": {
+     "file": "capetown/t_4_6.json",
+     "bytes": 97822,
+     "sha256": "0898be78c3bf2148b48596f783b14806cbb43fde82fd5cb0a1033d94b02cf283",
+     "roads": 160,
+     "buildings": 114
+    },
+    "4_7": {
+     "file": "capetown/t_4_7.json",
+     "bytes": 218299,
+     "sha256": "ac9fcf5640def4a1a204a3c54565bc01d45874ef3619b262982567fdaa53f5ec",
+     "roads": 458,
+     "buildings": 647
+    },
+    "4_8": {
+     "file": "capetown/t_4_8.json",
+     "bytes": 126548,
+     "sha256": "5c11808057439e377774302dbd805f05f49b75f644d8c0137d507f54c4e7dea7",
+     "roads": 358,
+     "buildings": 120
+    },
+    "4_9": {
+     "file": "capetown/t_4_9.json",
+     "bytes": 100917,
+     "sha256": "793491bd6b47ab0543aabe1b0482ead014c11eee1ce81d89f26417deae80bbd7",
+     "roads": 237,
+     "buildings": 85
+    },
+    "4_10": {
+     "file": "capetown/t_4_10.json",
+     "bytes": 125013,
+     "sha256": "436b7800b1515939af7d74065222914c9b814c27c4d6bb1d9ec59a780ed9dda2",
+     "roads": 407,
+     "buildings": 87
+    },
+    "4_11": {
+     "file": "capetown/t_4_11.json",
+     "bytes": 176723,
+     "sha256": "e75db1c96604c441ef83fd37ef75ca6fce8eb1cdc209e5c3f2252bc50e0bd7d2",
+     "roads": 599,
+     "buildings": 291
+    },
+    "4_12": {
+     "file": "capetown/t_4_12.json",
+     "bytes": 50925,
+     "sha256": "61feefe2772fb40490c1d84d70ce135bade1eddfd777d1f0d96a758ea46c160a",
+     "roads": 5,
+     "buildings": 0
+    },
+    "5_-13": {
+     "file": "capetown/t_5_-13.json",
+     "bytes": 50603,
+     "sha256": "ef85f22648dce0734bc83a0f8f9852c253e7d75460336b04e97bbf929bf2cf81",
+     "roads": 2,
+     "buildings": 0
+    },
+    "5_-12": {
+     "file": "capetown/t_5_-12.json",
+     "bytes": 50984,
+     "sha256": "12b4df762cb6147e65794c6119881b841b25fbe9c2469e4d448d2013c5313159",
+     "roads": 2,
+     "buildings": 0
+    },
+    "5_-11": {
+     "file": "capetown/t_5_-11.json",
+     "bytes": 67178,
+     "sha256": "d14c192f0530a64259282076fd834f5a850af154a2ebbe3e0752ab87e6264718",
+     "roads": 109,
+     "buildings": 0
+    },
+    "5_-10": {
+     "file": "capetown/t_5_-10.json",
+     "bytes": 97804,
+     "sha256": "dfa4887c1b4b907bdafa1a4d61e0244d276e554768f87033b1ff1da46b7a570b",
+     "roads": 222,
+     "buildings": 29
+    },
+    "5_-9": {
+     "file": "capetown/t_5_-9.json",
+     "bytes": 96270,
+     "sha256": "a71078d47100b792826927690fb383c57046ba6ad4eb51823c7ba946e51e44a0",
+     "roads": 233,
+     "buildings": 34
+    },
+    "5_-8": {
+     "file": "capetown/t_5_-8.json",
+     "bytes": 117048,
+     "sha256": "c846c856986b7af6815e12cd4ce3fd51d1b50469d2ff7253255213abe20d620a",
+     "roads": 346,
+     "buildings": 69
+    },
+    "5_-7": {
+     "file": "capetown/t_5_-7.json",
+     "bytes": 73838,
+     "sha256": "62cdec7e360edff44adbde1841205ca7fb2a83c9f3e6ce5f0eb103e29ffdfa68",
+     "roads": 122,
+     "buildings": 23
+    },
+    "5_-6": {
+     "file": "capetown/t_5_-6.json",
+     "bytes": 74318,
+     "sha256": "c8632b5aef7b6e93c67cbf8139d1e9fdd6443b69edbc375db6977d1e359a8d1e",
+     "roads": 108,
+     "buildings": 23
+    },
+    "5_-5": {
+     "file": "capetown/t_5_-5.json",
+     "bytes": 53469,
+     "sha256": "6053bcfa75e8c0653ca5f81a7e432f09a156fffe451cadc2b3c451cb59cb6b8a",
+     "roads": 9,
+     "buildings": 0
+    },
+    "5_-4": {
+     "file": "capetown/t_5_-4.json",
+     "bytes": 65432,
+     "sha256": "52ca8f5ee3fb4357c20ec8a340ec71bed96c13afc1553f07d0b84ebbb1d5adbf",
+     "roads": 71,
+     "buildings": 10
+    },
+    "5_-3": {
+     "file": "capetown/t_5_-3.json",
+     "bytes": 62094,
+     "sha256": "bfcd95113a1cac5c7cd8b9836d157399112bfd03783380e54590fa9eabf20dbd",
+     "roads": 49,
+     "buildings": 2
+    },
+    "5_-2": {
+     "file": "capetown/t_5_-2.json",
+     "bytes": 78327,
+     "sha256": "fee071ab1eab331732375d4f94cf8dbd7899779df8200563fefc9196381af573",
+     "roads": 107,
+     "buildings": 19
+    },
+    "5_-1": {
+     "file": "capetown/t_5_-1.json",
+     "bytes": 126434,
+     "sha256": "ec5a2f55db70424d8fcb3e512ad0318fdfdb5e459df5e708f161ea1bb23dd6fa",
+     "roads": 303,
+     "buildings": 218
+    },
+    "5_0": {
+     "file": "capetown/t_5_0.json",
+     "bytes": 87649,
+     "sha256": "66ed94e087d023641f1439c29de0352a8b63cbd813c9ffa2271e753e7616582a",
+     "roads": 238,
+     "buildings": 29
+    },
+    "5_1": {
+     "file": "capetown/t_5_1.json",
+     "bytes": 70657,
+     "sha256": "4757f5a1557e14ac1af8ce728735919278c92d2b2396fd6014c2e9515358abff",
+     "roads": 150,
+     "buildings": 3
+    },
+    "5_2": {
+     "file": "capetown/t_5_2.json",
+     "bytes": 58270,
+     "sha256": "47ac74d8f12ccdff2badb77889042ef339e2325a417e354d6afa3e58427b9323",
+     "roads": 49,
+     "buildings": 13
+    },
+    "5_3": {
+     "file": "capetown/t_5_3.json",
+     "bytes": 62840,
+     "sha256": "168dfe4b534759214a8c5ad510f7aff2954335e6a51d538df2f5dd7a550387c6",
+     "roads": 86,
+     "buildings": 10
+    },
+    "5_4": {
+     "file": "capetown/t_5_4.json",
+     "bytes": 104551,
+     "sha256": "626f75c08299d9a571e7e95a16ba083b7235adffad7a04390b845e5a052656a7",
+     "roads": 226,
+     "buildings": 128
+    },
+    "5_5": {
+     "file": "capetown/t_5_5.json",
+     "bytes": 133621,
+     "sha256": "d35da176c2a81b5b8a24295629863e2a20c8dce3039590587e838674777ef5b8",
+     "roads": 155,
+     "buildings": 309
+    },
+    "5_6": {
+     "file": "capetown/t_5_6.json",
+     "bytes": 174163,
+     "sha256": "ad67ceb54c5a4dca922f5c0a0534c8e427ebaf15d20aed138abf42499d0a3339",
+     "roads": 356,
+     "buildings": 357
+    },
+    "5_7": {
+     "file": "capetown/t_5_7.json",
+     "bytes": 74426,
+     "sha256": "88e8e84b94d42b47785d4c28c27f74d866d51cd020fe0c545e4e0077c11d13ca",
+     "roads": 102,
+     "buildings": 17
+    },
+    "5_8": {
+     "file": "capetown/t_5_8.json",
+     "bytes": 99689,
+     "sha256": "a8f0da4f54017d0b5c92bb215155b6e9f3ac6fb4ee427e6a9aee415400abf3dd",
+     "roads": 276,
+     "buildings": 19
+    },
+    "5_9": {
+     "file": "capetown/t_5_9.json",
+     "bytes": 89847,
+     "sha256": "219243b5cee4e483c2f40535857d55d386f62830f8e622a08285d0b00025e2bf",
+     "roads": 215,
+     "buildings": 63
+    },
+    "5_10": {
+     "file": "capetown/t_5_10.json",
+     "bytes": 80508,
+     "sha256": "428aee4dd503e8dbd1bf147e6ae5940d9339c393e8f6f632b0b073e108f27e29",
+     "roads": 161,
+     "buildings": 29
+    },
+    "5_11": {
+     "file": "capetown/t_5_11.json",
+     "bytes": 109861,
+     "sha256": "c6244b037a4342a17a8899758bc25148f1b8dd2094fade0b61d69177f8114d60",
+     "roads": 277,
+     "buildings": 129
+    },
+    "5_12": {
+     "file": "capetown/t_5_12.json",
+     "bytes": 52471,
+     "sha256": "f0d93f569eb1515ae9954717a8b0a6d148e5a96a32257e6222c67601c89d6c7e",
+     "roads": 9,
+     "buildings": 0
+    },
+    "6_-13": {
+     "file": "capetown/t_6_-13.json",
+     "bytes": 50300,
+     "sha256": "1a3cd2f053f60630af0fb43622c500e963dc73b50225b0cc1a20a5812ef8c8d0",
+     "roads": 0,
+     "buildings": 0
+    },
+    "6_-12": {
+     "file": "capetown/t_6_-12.json",
+     "bytes": 50300,
+     "sha256": "ce2911f49f09dc66ab6c9721d9481b7cec67a8ca99cb96718add9682b77f1f5f",
+     "roads": 0,
+     "buildings": 0
+    },
+    "6_-11": {
+     "file": "capetown/t_6_-11.json",
+     "bytes": 50437,
+     "sha256": "221730d668b25165bfef9af109d00a43ecf460ef043a140de9b5917b0290efa6",
+     "roads": 1,
+     "buildings": 0
+    },
+    "6_-10": {
+     "file": "capetown/t_6_-10.json",
+     "bytes": 50300,
+     "sha256": "e5497f7addd53f2f342ba1461accb8228dcc4c0e5799041fdc3be933d74d1ac1",
+     "roads": 0,
+     "buildings": 0
+    },
+    "6_-9": {
+     "file": "capetown/t_6_-9.json",
+     "bytes": 50299,
+     "sha256": "4a558c81fd181acd1021e01c7e6b05ea1b50e28a4b9766f9ccaa4b4eb580f5ae",
+     "roads": 0,
+     "buildings": 0
+    },
+    "6_-8": {
+     "file": "capetown/t_6_-8.json",
+     "bytes": 50299,
+     "sha256": "b80c8bb2125be4cb8c7a866fcf2d6b4dc2ee0b8bfef182ea74af319401a27bfc",
+     "roads": 0,
+     "buildings": 0
+    },
+    "6_-7": {
+     "file": "capetown/t_6_-7.json",
+     "bytes": 50994,
+     "sha256": "0bde2b34adc37c62721e31e3820a096715b9448a13edd1015d3f77a5afb19298",
      "roads": 3,
+     "buildings": 0
+    },
+    "6_-6": {
+     "file": "capetown/t_6_-6.json",
+     "bytes": 52489,
+     "sha256": "8f40129051ef0a5ef8081bb8cdadc6da518d90528187749966b2bf806090334a",
+     "roads": 9,
+     "buildings": 0
+    },
+    "6_-5": {
+     "file": "capetown/t_6_-5.json",
+     "bytes": 51944,
+     "sha256": "2c9ffd29dd619781a9ecd0df91867ed763427daa0bc6e0ac21baae07c133c33b",
+     "roads": 4,
+     "buildings": 0
+    },
+    "6_-4": {
+     "file": "capetown/t_6_-4.json",
+     "bytes": 50299,
+     "sha256": "58161ccd9fbf7948decf35108c789e18f098c77d5e23bc58a0d83a516a4ab9a1",
+     "roads": 0,
+     "buildings": 0
+    },
+    "6_-3": {
+     "file": "capetown/t_6_-3.json",
+     "bytes": 50299,
+     "sha256": "3292fa4c2e688667b4aec7fff8f95b3e73688e2d87375b0320749973611acfd7",
+     "roads": 0,
+     "buildings": 0
+    },
+    "6_-2": {
+     "file": "capetown/t_6_-2.json",
+     "bytes": 50636,
+     "sha256": "2c40964800ec391712251b7723f46bae40f82ff6ddf396616509aaad67709144",
+     "roads": 3,
+     "buildings": 0
+    },
+    "6_-1": {
+     "file": "capetown/t_6_-1.json",
+     "bytes": 50634,
+     "sha256": "9ede8fabc659d5130fc45de8e29144c43d1469437bfb3ce25b9e4943d527aa2e",
+     "roads": 2,
+     "buildings": 0
+    },
+    "6_0": {
+     "file": "capetown/t_6_0.json",
+     "bytes": 50298,
+     "sha256": "815c018c212e36917f570f6058d8d23d12782c3b3248e6e6b26bcefbcfca79ba",
+     "roads": 0,
+     "buildings": 0
+    },
+    "6_1": {
+     "file": "capetown/t_6_1.json",
+     "bytes": 50793,
+     "sha256": "9c9523a771ee022e2e85fca70d6172730f184041dd4238f91f3299ff99d988b3",
+     "roads": 3,
+     "buildings": 0
+    },
+    "6_2": {
+     "file": "capetown/t_6_2.json",
+     "bytes": 50948,
+     "sha256": "ad1fc5ba361f0669378ffdca0b75281094b194989e9808e1fae288e7ecf9aba0",
+     "roads": 3,
+     "buildings": 0
+    },
+    "6_3": {
+     "file": "capetown/t_6_3.json",
+     "bytes": 51723,
+     "sha256": "15343aea4416b414ac59767a0bba9d1bf133fd5852e22d023e49e46a9fdfe22c",
+     "roads": 11,
+     "buildings": 0
+    },
+    "6_4": {
+     "file": "capetown/t_6_4.json",
+     "bytes": 50587,
+     "sha256": "732dcee1f343a7f9a753a1987b9d11743f7103840b63377a485db721fe4cf327",
+     "roads": 2,
+     "buildings": 0
+    },
+    "6_5": {
+     "file": "capetown/t_6_5.json",
+     "bytes": 51594,
+     "sha256": "c5dacab87c1421330bb504f548786ffaac51f5dfc99752bac3bfc390490c16f1",
+     "roads": 8,
+     "buildings": 0
+    },
+    "6_6": {
+     "file": "capetown/t_6_6.json",
+     "bytes": 51231,
+     "sha256": "4fd37a3dcb22c8fc4641e78471307e7b0cc7ea388fc19226e98575267e1a3831",
+     "roads": 8,
+     "buildings": 0
+    },
+    "6_7": {
+     "file": "capetown/t_6_7.json",
+     "bytes": 50756,
+     "sha256": "97b8685f00c60bce2b918a076c16117299d0d0fdec980319663d09c47c969476",
+     "roads": 3,
+     "buildings": 0
+    },
+    "6_8": {
+     "file": "capetown/t_6_8.json",
+     "bytes": 52722,
+     "sha256": "93c6625b5b782e58a9ad64a9fb41ed3c6f279c08ff014d4cece34f4ab20962a3",
+     "roads": 16,
+     "buildings": 0
+    },
+    "6_9": {
+     "file": "capetown/t_6_9.json",
+     "bytes": 52138,
+     "sha256": "0c2e6c165ae4c992ac18d0d3542ec02172001c1638604d8d050b567bcc88a1e3",
+     "roads": 16,
+     "buildings": 0
+    },
+    "6_10": {
+     "file": "capetown/t_6_10.json",
+     "bytes": 53105,
+     "sha256": "92e9e9e9c3d9c4755ecdea47cc0bd0c1d195a7ca80ee95f49d1a4e2594eb972d",
+     "roads": 23,
+     "buildings": 1
+    },
+    "6_11": {
+     "file": "capetown/t_6_11.json",
+     "bytes": 54333,
+     "sha256": "273819a773707d9784efa9ccfcaa4692d9a34a1dddb893a9f31195966f070b68",
+     "roads": 20,
+     "buildings": 10
+    },
+    "6_12": {
+     "file": "capetown/t_6_12.json",
+     "bytes": 50456,
+     "sha256": "121a2859dc965f7d8233ce47b63b71cb767fd2414df93c70e2f494066c343633",
+     "roads": 1,
      "buildings": 0
     }
    },
    "counts": {
-    "roads": 16225,
-    "buildings": 22540,
-    "parts": 1007,
-    "areas": 1237,
-    "pois": 1285
+    "roads": 29726,
+    "buildings": 32746,
+    "parts": 1024,
+    "areas": 2128,
+    "pois": 1801
    }
   },
   "robben": {
@@ -1158,7 +2686,7 @@
  "national": {
   "file": "national.json",
   "bytes": 2861388,
-  "sha256": "5b0deca46654fefad8c74048631febf3823861235b2e0973c5d1fe92b4c694fa",
+  "sha256": "af8b810ca2772cbb1cd7623f4616aa1103891634d49dc9f32af070f7f3b5bfcf",
   "dem": {
    "file": "national_dem.bin",
    "west": 16.2,
