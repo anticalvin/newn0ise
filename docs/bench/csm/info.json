@@ -1,0 +1,58 @@
+{
+ "island": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 32
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 59,
+    "triangles": 185210,
+    "gpuMs": 4.399,
+    "frames": 266,
+    "meshes": 34,
+    "vertices": 107418,
+    "instances": 232,
+    "lights": 0,
+    "error": null
+   },
+   "three": 29
+  }
+ },
+ "world": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 363
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 636,
+    "triangles": 1164385,
+    "gpuMs": 11.413,
+    "frames": 347,
+    "meshes": 293,
+    "vertices": 1086309,
+    "instances": 6717,
+    "lights": 0,
+    "error": null
+   },
+   "three": 21
+  }
+ },
+ "longstreet": {
+  "three": {
+   "error": "ReferenceError: n0 is not defined\n    at <anonymous>:1:20\n    at <anonymous>:4:141"
+  },
+  "rust": {
+   "error": "ReferenceError: n0 is not defined\n    at <anonymous>:1:20\n    at <anonymous>:4:141"
+  }
+ }
+}

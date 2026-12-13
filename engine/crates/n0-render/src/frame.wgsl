@@ -1,7 +1,7 @@
 // n0-render full-scene frame: HDR, reversed-Z, physical sky LUT, sun/moon shadows, PBR (GGX), wet surfaces and puddles,
 // a light list (point + spot), height fog with sun in-scatter, water, bloom chain and an ACES grade.
 struct U {
-  view: mat4x4<f32>, proj: mat4x4<f32>, ivp: mat4x4<f32>, lvp: mat4x4<f32>,
+  view: mat4x4<f32>, proj: mat4x4<f32>, ivp: mat4x4<f32>, lvp: array<mat4x4<f32>, 3>,   // lvp: one light matrix per shadow cascade
   cam: vec4<f32>,      // xyz, time
   sun: vec4<f32>,      // direction to the light (sun or moon), illuminance
   sun_col: vec4<f32>,  // rgb, near plane
@@ -9,12 +9,13 @@ struct U {
   misc: vec4<f32>,     // light count, ortho camera, shadow texel (m), rain 0..1
   screen: vec4<f32>,   // w, h, 1/w, 1/h
   sky_sun: vec4<f32>,  // true sun direction (for the sky; may be below the horizon), sun disk intensity
+  casc: vec4<f32>,     // shadow cascade radii (m), cascade 0..2
 }
 struct Light { pos_range: vec4<f32>, col: vec4<f32>, dir_cone: vec4<f32> }   // col.w: 0 point, 1 spot; dir_cone.w: cos(outer)
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var sky_lut: texture_2d<f32>;
 @group(0) @binding(2) var lin: sampler;
-@group(0) @binding(3) var shadow_map: texture_depth_2d;
+@group(0) @binding(3) var shadow_map: texture_depth_2d_array;
 @group(0) @binding(4) var shadow_cmp: sampler_comparison;
 @group(0) @binding(5) var<storage, read> lights: array<Light>;
 @group(0) @binding(6) var atlas: texture_2d_array<f32>;   // albedo layers; an instance with kind = 2 + layer samples one
@@ -82,13 +83,22 @@ fn apply_fog(c: vec3<f32>, wp: vec3<f32>) -> vec3<f32> {
   var od = base * dist; if (abs(r.y) > 0.01) { od = base * (1.0 - exp(-b * r.y)) / (b * r.y) * dist; }
   let f = 1.0 - exp(-od); return mix(c, fog_col(d), clamp(f, 0.0, 1.0));
 }
-fn shadow(wp: vec3<f32>, n: vec3<f32>) -> f32 {
-  let p = u.lvp * vec4<f32>(wp + n * u.misc.z * 1.5, 1.0); let q = p.xyz / p.w; let uv = vec2<f32>(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5);
-  if (any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0)) || q.z > 1.0) { return 1.0; }
+// one cascade: (pcf, edge weight): edge is 0 outside the map and 1 away from its border
+fn shadow_cascade(wp: vec3<f32>, n: vec3<f32>, i: i32) -> vec2<f32> {
+  let texel = 2.0 * u.casc[i] / f32(textureDimensions(shadow_map).x);
+  let p = u.lvp[i] * vec4<f32>(wp + n * texel * 1.5, 1.0); let q = p.xyz / p.w; let uv = vec2<f32>(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5);
+  if (any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0)) || q.z > 1.0) { return vec2<f32>(1.0, 0.0); }
   let t = 1.0 / f32(textureDimensions(shadow_map).x); var s = 0.0;
-  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { s += textureSampleCompareLevel(shadow_map, shadow_cmp, uv + vec2<f32>(f32(x), f32(y)) * t * 1.2, q.z); } }
-  let edge = smoothstep(0.0, 0.08, min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)));
-  return mix(1.0, s / 9.0, edge);
+  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { s += textureSampleCompareLevel(shadow_map, shadow_cmp, uv + vec2<f32>(f32(x), f32(y)) * t * 1.2, i, q.z); } }
+  let edge = smoothstep(0.0, 0.1, min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)));
+  return vec2<f32>(s / 9.0, edge);
+}
+// 3 nested cascades, blended across each cascade's border; later cascades are only sampled inside the blend band
+fn shadow(wp: vec3<f32>, n: vec3<f32>) -> f32 {
+  let a = shadow_cascade(wp, n, 0); if (a.y >= 1.0) { return a.x; }
+  let b = shadow_cascade(wp, n, 1); var r = mix(1.0, b.x, b.y);
+  if (b.y < 1.0) { let c = shadow_cascade(wp, n, 2); r = mix(mix(1.0, c.x, c.y), b.x, b.y); }
+  return mix(r, a.x, a.y);
 }
 fn d_ggx(nh: f32, a: f32) -> f32 { let a2 = a * a; let d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (PI * d * d); }
 fn v_smith(nv: f32, nl: f32, a: f32) -> f32 { let k = a * 0.5; return 0.25 / ((nv * (1.0 - k) + k) * (nl * (1.0 - k) + k)); }
@@ -168,7 +178,7 @@ fn cam_clip(wp: vec3<f32>) -> vec4<f32> {
   return vec4<f32>(apply_fog(shade(v.wp, s), v.wp), 1.0);
 }
 @vertex fn vs_shadow(@location(0) p: vec3<f32>, @location(3) m0: vec4<f32>, @location(4) m1: vec4<f32>, @location(5) m2: vec4<f32>, @location(6) m3: vec4<f32>) -> @builtin(position) vec4<f32> {
-  let m = mat4x4<f32>(m0, m1, m2, m3); return u.lvp * (m * vec4<f32>(p, 1.0));
+  let m = mat4x4<f32>(m0, m1, m2, m3); return u.lvp[0] * (m * vec4<f32>(p, 1.0));
 }
 
 // ---------- water ----------

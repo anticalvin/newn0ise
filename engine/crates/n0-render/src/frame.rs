@@ -11,6 +11,9 @@ const HDR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 const MSAA: u32 = 4;
 const SHADOW: u32 = 2048;
+/// Cascaded sun shadows: CASCADES nested, camera-centred, texel-snapped orthographic maps of radius range * CASCADE_SCALE[i], one layer each.
+const CASCADES: usize = 3;
+const CASCADE_SCALE: [f32; CASCADES] = [0.3, 1.0, 3.5];
 const MIPS: u32 = 5;
 const LUT: (u32, u32) = (256, 128);
 const MAX_LIGHTS: usize = 256;
@@ -32,7 +35,7 @@ struct Uni {
     view: [f32; 16],
     proj: [f32; 16],
     ivp: [f32; 16],
-    lvp: [f32; 16],
+    lvp: [[f32; 16]; CASCADES],
     cam: [f32; 4],
     sun: [f32; 4],
     sun_col: [f32; 4],
@@ -40,6 +43,7 @@ struct Uni {
     misc: [f32; 4],
     screen: [f32; 4],
     sky_sun: [f32; 4],
+    casc: [f32; 4],
 }
 
 #[derive(Clone, Copy)]
@@ -83,7 +87,9 @@ pub struct Renderer {
     main_bind: wgpu::BindGroup,
     bare_bind: wgpu::BindGroup,
     lut_view: wgpu::TextureView,
-    shadow_view: wgpu::TextureView,
+    shadow_layers: Vec<wgpu::TextureView>,
+    shadow_ubufs: Vec<wgpu::Buffer>,
+    shadow_binds: Vec<wgpu::BindGroup>,
     p_lut: wgpu::RenderPipeline,
     p_sky: wgpu::RenderPipeline,
     p_mesh: wgpu::RenderPipeline,
@@ -265,20 +271,41 @@ impl Renderer {
             wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
         );
         let lut_view = lut.create_view(&Default::default());
-        let shadow = tex(
-            d,
-            SHADOW,
-            SHADOW,
-            DEPTH,
-            1,
-            1,
-            wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
-        );
-        let shadow_view = shadow.create_view(&Default::default());
+        let shadow = d.create_texture(&wgpu::TextureDescriptor {
+            label: Some("shadow-cascades"),
+            size: wgpu::Extent3d {
+                width: SHADOW,
+                height: SHADOW,
+                depth_or_array_layers: CASCADES as u32,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: DEPTH,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let shadow_view = shadow.create_view(&wgpu::TextureViewDescriptor {
+            dimension: Some(wgpu::TextureViewDimension::D2Array),
+            ..Default::default()
+        });
+        let shadow_layers: Vec<wgpu::TextureView> = (0..CASCADES as u32)
+            .map(|i| {
+                shadow.create_view(&wgpu::TextureViewDescriptor {
+                    dimension: Some(wgpu::TextureViewDimension::D2),
+                    base_array_layer: i,
+                    array_layer_count: Some(1),
+                    ..Default::default()
+                })
+            })
+            .collect();
         let dummy = tex(d, 1, 1, HDR, 1, 1, wgpu::TextureUsages::TEXTURE_BINDING)
             .create_view(&Default::default());
         let dummy_depth = tex(d, 1, 1, DEPTH, 1, 1, wgpu::TextureUsages::TEXTURE_BINDING)
-            .create_view(&Default::default());
+            .create_view(&wgpu::TextureViewDescriptor {
+                dimension: Some(wgpu::TextureViewDimension::D2Array),
+                ..Default::default()
+            });
         let lin = d.create_sampler(&wgpu::SamplerDescriptor {
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
@@ -310,7 +337,7 @@ impl Renderer {
                     3,
                     wgpu::BindingType::Texture {
                         sample_type: wgpu::TextureSampleType::Depth,
-                        view_dimension: wgpu::TextureViewDimension::D2,
+                        view_dimension: wgpu::TextureViewDimension::D2Array,
                         multisampled: false,
                     },
                 ),
@@ -354,14 +381,14 @@ impl Renderer {
             dimension: Some(wgpu::TextureViewDimension::D2Array),
             ..Default::default()
         });
-        let mk_main = |lutv: &wgpu::TextureView, shv: &wgpu::TextureView| {
+        let mk_main = |ub: &wgpu::Buffer, lutv: &wgpu::TextureView, shv: &wgpu::TextureView| {
             d.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: None,
                 layout: &main_layout,
                 entries: &[
                     wgpu::BindGroupEntry {
                         binding: 0,
-                        resource: ubuf.as_entire_binding(),
+                        resource: ub.as_entire_binding(),
                     },
                     wgpu::BindGroupEntry {
                         binding: 1,
@@ -390,8 +417,22 @@ impl Renderer {
                 ],
             })
         };
-        let main_bind = mk_main(&lut_view, &shadow_view);
-        let bare_bind = mk_main(&dummy, &dummy_depth);
+        let main_bind = mk_main(&ubuf, &lut_view, &shadow_view);
+        let bare_bind = mk_main(&ubuf, &dummy, &dummy_depth);
+        let shadow_ubufs: Vec<wgpu::Buffer> = (0..CASCADES)
+            .map(|_| {
+                buf(
+                    d,
+                    "shadow-uniforms",
+                    std::mem::size_of::<Uni>() as u64,
+                    B::UNIFORM | B::COPY_DST,
+                )
+            })
+            .collect();
+        let shadow_binds: Vec<wgpu::BindGroup> = shadow_ubufs
+            .iter()
+            .map(|b| mk_main(b, &dummy, &dummy_depth))
+            .collect();
         let main_pl = d.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: None,
             bind_group_layouts: &[&main_layout],
@@ -665,7 +706,9 @@ impl Renderer {
             main_bind,
             bare_bind,
             lut_view,
-            shadow_view,
+            shadow_layers,
+            shadow_ubufs,
+            shadow_binds,
             verts: Vec::new(),
             idx: Vec::new(),
             meshes: Vec::new(),
@@ -1068,22 +1111,29 @@ impl Renderer {
         };
         let lv = Mat4::look_at_rh(ldir * 1000.0, Vec3::ZERO, up);
         let c = lv.transform_point3(cam);
+        let mut lvps = [[0.0f32; 16]; CASCADES];
+        let mut casc = [0.0f32; 4];
+        for (i, k) in CASCADE_SCALE.iter().enumerate() {
+            let rg = range * k;
+            casc[i] = rg;
+            let texel = 2.0 * rg / SHADOW as f32;
+            let (cx, cy) = ((c.x / texel).round() * texel, (c.y / texel).round() * texel);
+            let lp = Mat4::orthographic_rh(
+                cx - rg,
+                cx + rg,
+                cy - rg,
+                cy + rg,
+                -c.z - 800.0,
+                -c.z + 800.0,
+            );
+            lvps[i] = (lp * lv).to_cols_array();
+        }
         let texel = 2.0 * range / SHADOW as f32;
-        let (cx, cy) = ((c.x / texel).round() * texel, (c.y / texel).round() * texel);
-        let lp = Mat4::orthographic_rh(
-            cx - range,
-            cx + range,
-            cy - range,
-            cy + range,
-            -c.z - 800.0,
-            -c.z + 800.0,
-        );
-        let lvp = lp * lv;
         let mut u = Uni {
             view: [0.0; 16],
             proj: [0.0; 16],
             ivp: [0.0; 16],
-            lvp: lvp.to_cols_array(),
+            lvp: lvps,
             cam: [cam.x, cam.y, cam.z, p[51]],
             sun: [ldir.x, ldir.y, ldir.z, lint],
             sun_col: [lcol.x, lcol.y, lcol.z, p[55].max(1e-4)],
@@ -1096,6 +1146,7 @@ impl Renderer {
                 1.0 / self.config.height as f32,
             ],
             sky_sun: [s.x, s.y, s.z, day],
+            casc,
         };
         u.view.copy_from_slice(&p[0..16]);
         u.proj.copy_from_slice(&p[16..32]);
@@ -1123,39 +1174,45 @@ impl Renderer {
         let draws = std::mem::take(&mut self.draws);
         let mut calls = 0u32;
         let mut tris = 0u64;
-        // 1. shadow map
-        {
-            let mut r = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("shadow"),
-                color_attachments: &[],
-                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: &self.shadow_view,
-                    depth_ops: Some(wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(1.0),
-                        store: wgpu::StoreOp::Store,
+        // 1. shadow cascades (one depth layer each; each pass reads its own copy of the uniforms whose lvp[0] is that cascade)
+        for ci in 0..CASCADES {
+            let mut uc = u;
+            uc.lvp[0] = u.lvp[ci];
+            self.queue
+                .write_buffer(&self.shadow_ubufs[ci], 0, bytemuck::bytes_of(&uc));
+            {
+                let mut r = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("shadow"),
+                    color_attachments: &[],
+                    depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                        view: &self.shadow_layers[ci],
+                        depth_ops: Some(wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(1.0),
+                            store: wgpu::StoreOp::Store,
+                        }),
+                        stencil_ops: None,
                     }),
-                    stencil_ops: None,
-                }),
-                timestamp_writes: tw(true),
-                occlusion_query_set: None,
-            });
-            if lint > 0.0 {
-                r.set_pipeline(&self.p_shadow);
-                r.set_bind_group(0, &self.bare_bind, &[]);
-                r.set_vertex_buffer(0, self.vbuf.slice(..));
-                r.set_vertex_buffer(1, self.inst.slice(..));
-                r.set_index_buffer(self.ibuf.slice(..), wgpu::IndexFormat::Uint32);
-                for d in draws.iter().filter(|d| d[3] & 1 != 0) {
-                    let m = self.meshes[d[0] as usize];
-                    if !m.live {
-                        continue;
+                    timestamp_writes: if ci == 0 { tw(true) } else { None },
+                    occlusion_query_set: None,
+                });
+                if lint > 0.0 {
+                    r.set_pipeline(&self.p_shadow);
+                    r.set_bind_group(0, &self.shadow_binds[ci], &[]);
+                    r.set_vertex_buffer(0, self.vbuf.slice(..));
+                    r.set_vertex_buffer(1, self.inst.slice(..));
+                    r.set_index_buffer(self.ibuf.slice(..), wgpu::IndexFormat::Uint32);
+                    for d in draws.iter().filter(|d| d[3] & 1 != 0) {
+                        let m = self.meshes[d[0] as usize];
+                        if !m.live {
+                            continue;
+                        }
+                        r.draw_indexed(
+                            m.first_index..m.first_index + m.index_count,
+                            m.base_vertex,
+                            d[1]..d[1] + d[2],
+                        );
+                        calls += 1;
                     }
-                    r.draw_indexed(
-                        m.first_index..m.first_index + m.index_count,
-                        m.base_vertex,
-                        d[1]..d[1] + d[2],
-                    );
-                    calls += 1;
                 }
             }
         }
