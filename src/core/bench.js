@@ -10,7 +10,8 @@ export class Bench {
   /* called every frame just before render: drives the camera along the fixed path, then measures */
   drive(dt, cam) {
     if (this.done) return; this.t += dt; const now = performance.now(), u = Math.max(0, this.t - this.warm) / this.seconds, g = this.a.geo;
-    if (g && g.active && g.walker) { if (this.x0 === undefined) { this.x0 = g.walker.x; this.z0 = g.walker.z; } g.walker.x = this.x0 + u * 600; g.walker.z = this.z0 + Math.sin(u * 6.283) * 120; }   // 600 m street run with a weave
+    if (g && g.active && g.walker && this.routeStep(g, dt)) { /* street route drove the walker */ }
+    else if (g && g.active && g.walker) { if (this.x0 === undefined) { this.x0 = g.walker.x; this.z0 = g.walker.z; } g.walker.x = this.x0 + u * 600; g.walker.z = this.z0 + Math.sin(u * 6.283) * 120; }   // 600 m street run with a weave
     else if (this.a.cam) { this.a.cam.yaw = 1.2 + u * 6.283; this.a.cam.pitch = 0.28 + Math.sin(u * 12.57) * 0.12; }   // one full orbit with a pitch bob
     if (this.t > this.warm) {
       if (this.last) this.frames.push(now - this.last);
@@ -19,6 +20,19 @@ export class Bench {
     }
     this.last = now;
     if (this.t > this.warm + this.seconds) this.finish();
+  }
+  /* Street-following walk: ?bench=N&route=long-street follows data/world/za/capetown/bench-route.json (tools/world/bench_route.mjs, the OSM
+     "Long Street" ways stitched into one polyline) at constant speed, facing along it. The clock starts when the world has arrived at the start. */
+  routeStep(g, dt) {
+    if (new URLSearchParams(location.search).get('route') !== 'long-street') return false;
+    if (this.rs === undefined) { this.rs = 0; fetch('data/world/za/capetown/bench-route.json').then(r => r.json()).then(j => { this.route = j; this.rs = 1; }).catch(() => { this.rs = -1; }); }
+    if (this.rs === -1) return false;
+    if (this.rs === 0) { this.t = 0; return true; }
+    const R = this.route.pts;
+    if (this.rs === 1) { if (!g.ready) { this.t = 0; return true; } g.exec({ cmd: 'world.goto', x: R[0][0], z: R[0][1] }, this.a.core); this.rs = 2; this.t = 0; this.settle = 0; return true; }
+    if (this.rs === 2) { this.t = 0; if (!g.ready) { this.settle = 0; return true; } if (++this.settle < 90) return true; this.rs = 3; this.t = 0; return true; }   // arrived: let tiles and ground settle for 90 frames
+    const u = Math.min(0.9999, Math.max(0, this.t - this.warm) / this.seconds), f = u * (R.length - 1), i = Math.floor(f), k = f - i, a = R[i], b = R[i + 1];
+    g.walker.x = a[0] + (b[0] - a[0]) * k; g.walker.z = a[1] + (b[1] - a[1]) * k; g.walker.vx = g.walker.vz = 0; g.walker.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); return true;
   }
   timer() {
     const gl = this.gl, ext = this.tq; if (!ext) return;

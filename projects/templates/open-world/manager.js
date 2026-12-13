@@ -277,7 +277,7 @@ export class GeoWorld {
     const m = tileMaterial({ side: THREE.DoubleSide, rough: 1 }); m.userData.u.uFade.value = 1; this.farHole = new THREE.Vector4(1e9, 1e9, -1e9, -1e9);
     const prev = m.onBeforeCompile; m.onBeforeCompile = sh => { prev(sh); sh.uniforms.uHole = { value: this.farHole }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uHole;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vWP.x>uHole.x&&vWP.z>uHole.y&&vWP.x<uHole.z&&vWP.z<uHole.w) discard;'); };
     m.customProgramCacheKey = () => 'geo-far';
-    this.far = new THREE.Mesh(g, m); this.far.frustumCulled = false; this.far.position.set(-this.origin.x + fx - fx, -4, -this.origin.z); this.far.userData.cx = fx; this.far.userData.cz = fz;
+    this.far = new THREE.Mesh(g, m); this.far.frustumCulled = false; this.far.position.set(-this.origin.x + fx - fx, -4, -this.origin.z); this.far.userData.cx = fx; this.far.userData.cz = fz; this.far.userData.hole = this.farHole;   // the fragment shader discards inside farHole (world x0,z0,x1,z1); the Rust renderer cuts those triangles instead (rsrender.js farGeometry)
     // vertices are relative to the player's start; keep the mesh anchored there
     this.far.position.set(fx - this.origin.x, -4, fz - this.origin.z); this.far.userData.anchor = { x: fx, z: fz };
     this.group.add(this.far);

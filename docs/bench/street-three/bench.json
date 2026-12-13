@@ -1,0 +1,49 @@
+{
+ "label": "street-three",
+ "date": "2026-12-13T02:47:24.484Z",
+ "seconds": 20,
+ "scenes": {
+  "long-street": {
+   "running": false,
+   "scene": "world",
+   "seconds": 20,
+   "frames": 1198,
+   "p50": 16.7,
+   "p95": 17.5,
+   "p99": 19.6,
+   "max": 230.5,
+   "drawCalls": {
+    "p50": 228,
+    "max": 364
+   },
+   "triangles": {
+    "p50": 1078088,
+    "max": 2099822
+   },
+   "gpuMs": {
+    "p50": 7.14,
+    "p95": 10.92,
+    "n": 1196
+   },
+   "heapMB": 198.5,
+   "wasmMemKB": 4992,
+   "engine": {
+    "rust": true,
+    "gpu": "ready",
+    "rustFrame": {
+     "p50": 16.7,
+     "p95": 16.7,
+     "p99": 16.8
+    }
+   },
+   "renderer": "three-webgl",
+   "rs": null,
+   "pixelRatio": 1,
+   "size": [
+    1280,
+    720
+   ],
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+  }
+ }
+}
