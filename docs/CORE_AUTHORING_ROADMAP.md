@@ -32,9 +32,9 @@ Five documents (architecture, ledger, resource model, this roadmap, technology a
 
 | Slice | What | Status |
 |---|---|---|
-| 4a | Region as a project resource: `Worlds/` kind, the open-world module reads its region and edits from the project instead of its own `Storage`; `.n0project` carries the edits (roads, props) | Planned. Edits already keyed by OSM way id. |
-| 4b | Persistent geographic feature ids and an override layer per feature (building, road, tree) that survives a re-import; selection by clicking in the world; inspector for a feature | Planned. |
-| 4c | Replace a generated building with an authored prefab (needs 3b) | Planned. |
+| 4a | Region as a project resource: `Worlds/` kind, the open-world module reads its region and edits from the project instead of its own `Storage`; `.n0project` carries the edits (roads, props) | Planned. Edits already keyed by OSM way id. |  **Partly done:** a geo set is a project resource (`Worlds/<name>.n0geo`, kind `geo`) that rides in the scene document, so it round-trips in `.n0project`. The streamed GeoWorld still reads its own storage.
+| 4b | Persistent geographic feature ids and an override layer per feature that survives a re-import | **Done at the scene level** (`geo.import/reimport/inspect/override/build/delete`): OpenStreetMap ids (`osm:way/123`) or a geometry hash become the feature id, overrides (hide, rename, levels, height, move, rotate, colour, replace) are keyed by it, `geo.reimport` keeps overrides on surviving features and reports added, removed, changed and orphaned. Node tests (7), Chrome smoke `geo:` (2). Limits: GeoJSON only, buildings and roads only are built (as footprint boxes and strips, max about 400 at a time), local equirectangular frame; trees, areas and places are imported and listed but not built; the streamed GeoWorld does not read these overrides yet. |
+| 4c | Replace a generated building with an authored prefab | **Done** for geo sets: override `replace:"<prefab ref>"` makes `geo.build` place that prefab instance at the footprint (tested). Not wired into the streamed GeoWorld. |
 | 4d | Import workflow UI: pick a region and layers, preview coverage, use prepared tiles. The offline pipeline (`tools/world/import.py`) stays; the UI imports its output and says plainly what needs the tool | Planned. Pipeline needs the 400 MB+ PBF and python, so a "prepared dataset" import is the supported route. |
 | 4e | Hierarchical, virtualised outliner for streamed cells (never millions of entities) | Planned. |
 

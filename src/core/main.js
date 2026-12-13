@@ -3,6 +3,7 @@ import { FIXED as FIX, FixedStepper } from './engine/clock.js';
 import { createImporter } from './glbimport.js';
 import { Registry } from './resources.js';
 import { PlaySession } from './playsession.js';
+import { GeoLib } from './geocmd.js';
 import { PrefabLib } from './prefabcmd.js';
 import { createAssetLink } from './assetlink.js';
 import { createModels } from './modellib.js';
@@ -190,7 +191,7 @@ const app = {
   },
   // preset 'blank' | 'coast': same engine, same tools, same commands
   newScene(preset, seed = 101) {
-    this.resources && this.resources.load([]); this.prefabs && this.prefabs.load([]);   // a new scene is a new project as far as stable ids go; saved projects bring their registry back on open
+    this.resources && this.resources.load([]); this.prefabs && this.prefabs.load([]); this.geoSets && this.geoSets.load([]);   // a new scene is a new project as far as stable ids go; saved projects bring their registry back on open
     this.economy = new Economy(); this.cityPlan = null;   // a new world starts with its own wallet; a city build sets cityPlan
     const island = preset === 'island'; if (island) preset = 'blank';   // 'island' is the old flat island (kept for tests and the Combat lab); 'blank' is the empty level space
     core.muted = true;
@@ -391,7 +392,7 @@ app.post = createPost(app);
 app.shooter = createShooter(app); app.aimv = createAimView(app); app.handling = HANDLING; app.handlingProfiles = HANDLING_PROFILES;  app.StreamedCar = StreamedCar; app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);
 for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel, templates.ground]) app.engine.use(t);
 app.start = start;
-app.resources = new Registry(); app.prefabs = new PrefabLib(); app.play = new PlaySession(app); app.projects = createProjects(app);
+app.resources = new Registry(); app.prefabs = new PrefabLib(); app.play = new PlaySession(app); app.geoSets = new GeoLib(); app.projects = createProjects(app);
 app.importer = createImporter(app); app.importer.restore(); app.models = createModels(app); app.assetlink = createAssetLink(app);
 { const q = new URLSearchParams(location.search).get('mcp'); if (q) setTimeout(() => connectBridge(app, q.startsWith('ws') ? q : undefined), 800); }
 // Export player: a published HTML sets window.__N0_PLAYER__ ({scene | route, commands}); run it with no editor chrome and no autosave

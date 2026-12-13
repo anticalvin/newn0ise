@@ -39,7 +39,7 @@ export async function syncFromApp(app) {
   imp.forEach(m => R.pending.delete(m.id));
   const refFields = prefab => { const d = E.prefabs.get(prefab); return d && d.schema ? d.schema.filter(f => f.type === 'asset').map(f => f.name) : []; };
   const catalog = id => app.assets && app.assets.has(id) && !imported.has(id) ? { name: (() => { try { return app.assets.meta(id).name || id; } catch (e) { return id; } })() } : false;
-  const r = R.sync({ scenes, models, refFields, catalog, prefabs: app.prefabs ? app.prefabs.toJSON() : [] });
+  const r = R.sync({ scenes, models, refFields, catalog, prefabs: app.prefabs ? app.prefabs.toJSON() : [], geo: app.geoSets ? app.geoSets.toJSON() : [] });
   return { sceneId, ...r };
 }
 
@@ -108,6 +108,7 @@ export function resourceCommand(app, core, c) {
           core.push({ label: 'resource.delete ' + r.path, undo: async () => { const q = await store.loadProject(cur.id); if (q) { q.scenes[r.ref] = keep; q.manifest.scenes = Object.keys(q.scenes); await store.saveProject({ ...q, id: cur.id }); } R.load(before); }, redo: async () => { const q = await store.loadProject(cur.id); if (q) { delete q.scenes[r.ref]; q.manifest.scenes = Object.keys(q.scenes); await store.saveProject({ ...q, id: cur.id }); } R.remove(r.guid); } });
           return { ok: true, deleted: r.path, msg: `Deleted ${r.path}. Undo brings it back.` };
         }
+        if (r.kind === 'geo') { const d = await core.exec({ cmd: 'geo.delete', set: r.ref }); if (d.ok) { await syncFromApp(app); return { ok: true, deleted: r.path, msg: d.msg }; } return d; }
         if (r.kind === 'prefab') { const d = await core.exec({ cmd: 'prefab.delete', source: r.ref }); if (d.ok) { await syncFromApp(app); return { ok: true, deleted: r.path, msg: d.msg }; } return d; }
         return fail('resource.kind', 'Only imported models and saved scenes can be deleted here.');
       } catch (e) { return wrap(e); }

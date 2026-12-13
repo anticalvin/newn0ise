@@ -12,9 +12,9 @@
 
 import { entropy } from './rng.js';
 
-export const KINDS = ['scene', 'model', 'file', 'catalog', 'prefab'];
+export const KINDS = ['scene', 'model', 'file', 'catalog', 'prefab', 'geo'];
 export const ORIGINS = ['authored', 'imported', 'builtin', 'generated'];
-export const FOLDERS = { scene: 'Levels', model: 'Assets/Models', file: 'Assets/Files', catalog: 'Assets/Catalog', prefab: 'Prefabs' };
+export const FOLDERS = { scene: 'Levels', model: 'Assets/Models', file: 'Assets/Files', catalog: 'Assets/Catalog', prefab: 'Prefabs', geo: 'Worlds' };
 export class ResourceError extends Error { constructor(code, msg, extra) { super(msg); this.code = code; Object.assign(this, extra || {}); } }
 const bad = (code, msg, extra) => { throw new ResourceError(code, msg, extra); };
 
@@ -165,6 +165,7 @@ export class Registry {
       const r = touch(this.add({ kind: 'model', ref: m.id, origin: 'imported', ext: m.ext || 'glb', path: m.path || (m.name ? FOLDERS.model + '/' + safeName(m.name) + '.glb' : undefined) })); upd(r, m);
     }
     for (const f of snap.files || []) { const r = touch(this.add({ kind: 'file', ref: f.path, origin: 'imported', ext: (/\.([a-z0-9]+)$/i.exec(f.path) || [])[1] })); upd(r, f); }
+    for (const g of snap.geo || []) { const r = touch(this.add({ kind: 'geo', ref: g.ref, path: FOLDERS.geo + '/' + safeName(g.name || g.ref) + '.n0geo' })); upd(r, { hash: hash64(g.ref + ':' + g.rev + ':' + Object.keys(g.features).length + ':' + JSON.stringify(g.overrides || {})), bytes: Object.keys(g.features).length * 200 }); }
     for (const p of snap.prefabs || []) {
       const r = touch(this.add({ kind: 'prefab', ref: p.ref, path: FOLDERS.prefab + '/' + safeName(p.name || p.ref) + '.n0prefab' })); upd(r, { hash: hash64(JSON.stringify(p)), bytes: JSON.stringify(p).length });
       const deps = new Set(), { models } = scanDoc({ entities: p.entities || [] }, snap.refFields);

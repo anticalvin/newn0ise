@@ -3,7 +3,7 @@
 import { esc } from './inspector.js';
 import { entropy } from './rng.js';
 
-const KIND = { scene: 'Scene', model: 'Model', file: 'File', catalog: 'Built-in', prefab: 'Prefab' };
+const KIND = { scene: 'Scene', model: 'Model', file: 'File', catalog: 'Built-in', prefab: 'Prefab', geo: 'Geo set' };
 const size = b => b == null ? '' : b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
 const dirOf = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
 
@@ -25,7 +25,7 @@ export function createContentBrowser(app, { toast, confirmDialog, onPlace } = {}
   function draw(host, sel) {
     const d = S.data, byFolder = new Map();
     for (const r of d.resources) { const f = dirOf(r.path) || '(top)'; if (!byFolder.has(f)) byFolder.set(f, []); byFolder.get(f).push(r); }
-    const kinds = [['', 'All'], ['scene', 'Scenes'], ['prefab', 'Prefabs'], ['model', 'Models'], ['file', 'Files'], ['catalog', 'Built-in']];
+    const kinds = [['', 'All'], ['scene', 'Scenes'], ['prefab', 'Prefabs'], ['geo', 'Geo'], ['model', 'Models'], ['file', 'Files'], ['catalog', 'Built-in']];
     let h = `<div class="ws-detail-section ws-content-head"><input type="search" class="ws-search" placeholder="Search the project" aria-label="Search resources" value="${esc(S.q)}">`
       + `<div class="ws-chips" role="group" aria-label="Filter by kind">${kinds.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${S.kind === k}">${n}${k ? ' ' + (d.counts[k] || 0) : ' ' + d.total}</button>`).join('')}</div>`
       + `<div class="ws-spawn-grid"><button type="button" data-act="import">Import model</button><button type="button" data-act="save">Save project</button><button type="button" data-act="export">Export .n0project</button><button type="button" data-act="check">Check</button>${typeof window.showDirectoryPicker === 'function' ? '<button type="button" data-act="savefolder">Save to folder</button><button type="button" data-act="openfolder">Open folder</button>' : ''}</div><p class="ws-hint" data-storage></p>`
@@ -48,7 +48,7 @@ export function createContentBrowser(app, { toast, confirmDialog, onPlace } = {}
       if (S.mode === 'rename') h += `<form class="ws-inline" data-form="rename"><label>Name<input name="v" value="${esc(r.name)}" maxlength="64" aria-label="New name"></label><button type="submit">Rename</button><button type="button" data-act="cancel">Cancel</button></form>`;
       else if (S.mode === 'move') h += `<form class="ws-inline" data-form="move"><label>Folder<input name="v" list="ws-folders" value="${esc(dirOf(r.path))}" maxlength="200" aria-label="Folder"></label><datalist id="ws-folders">${d.folders.map(f => `<option value="${esc(f.path)}">`).join('')}</datalist><button type="submit">Move</button><button type="button" data-act="cancel">Cancel</button></form>`;
       else if (S.mode === 'replace') { const opts = d.resources.filter(o => ['model', 'catalog'].includes(o.kind) && o.guid !== r.guid); h += `<form class="ws-inline" data-form="replace"><label>Use this instead<select name="v" aria-label="Replacement">${opts.map(o => `<option value="${esc(o.guid)}">${esc(o.path)}</option>`).join('')}</select></label><button type="submit" ${opts.length ? '' : 'disabled'}>Replace</button><button type="button" data-act="cancel">Cancel</button></form>`; }
-      else h += `<div class="ws-spawn-grid">${builtin ? '' : '<button type="button" data-act="rename">Rename</button><button type="button" data-act="move">Move</button>'}${['model', 'catalog', 'prefab'].includes(r.kind) ? '<button type="button" data-act="place">Place in scene</button>' : ''}${['model', 'catalog'].includes(r.kind) && sel.usedBy.length ? '<button type="button" data-act="replace">Replace uses</button>' : ''}${!builtin && ['model', 'scene', 'prefab'].includes(r.kind) ? '<button type="button" data-act="delete">Delete</button>' : ''}</div>`;
+      else h += `<div class="ws-spawn-grid">${builtin ? '' : '<button type="button" data-act="rename">Rename</button><button type="button" data-act="move">Move</button>'}${['model', 'catalog', 'prefab', 'geo'].includes(r.kind) ? '<button type="button" data-act="place">' + (r.kind === 'geo' ? 'Build in scene' : 'Place in scene') + '</button>' : ''}${['model', 'catalog'].includes(r.kind) && sel.usedBy.length ? '<button type="button" data-act="replace">Replace uses</button>' : ''}${!builtin && ['model', 'scene', 'prefab', 'geo'].includes(r.kind) ? '<button type="button" data-act="delete">Delete</button>' : ''}</div>`;
       h += '</div>';
     }
     host.innerHTML = h; bind(host, sel);
@@ -78,7 +78,7 @@ export function createContentBrowser(app, { toast, confirmDialog, onPlace } = {}
       }
       if (a === 'check') { const c = await x({ cmd: 'resource.check' }); toast && toast(c.ok ? (c.clean ? 'The project is consistent: no missing files, no broken references.' : c.problems.map(p => p.msg).slice(0, 3).join(' ')) : c.msg, 7000); return refresh(); }
       if (!r) return;
-      if (a === 'place') { const p = onPlace ? await onPlace(r) : r.kind === 'prefab' ? await x({ cmd: 'prefab.place', source: r.ref, at: [0, 0] }) : await x({ cmd: 'asset.place', assetId: r.ref, at: [0, 0] }); say(p); return refresh(); }
+      if (a === 'place') { const p = onPlace ? await onPlace(r) : r.kind === 'geo' ? await x({ cmd: 'geo.build', set: r.ref }) : r.kind === 'prefab' ? await x({ cmd: 'prefab.place', source: r.ref, at: [0, 0] }) : await x({ cmd: 'asset.place', assetId: r.ref, at: [0, 0] }); say(p); return refresh(); }
       if (a === 'delete') {
         const ok = await confirmDialog({ title: 'Delete ' + r.name + '?', body: r.kind === 'scene' ? 'The scene is removed from the saved project. Undo brings it back.' : 'The model is removed from this browser. Undo brings it back.', ok: 'Delete', cancel: 'Keep' }); if (!ok) return;
         const res = await x({ cmd: 'resource.delete', id: r.guid }); say(res); if (res.ok) S.sel = null; return refresh();
