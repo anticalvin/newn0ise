@@ -28,7 +28,7 @@ export function reticleSvg(kind, spread = 0, ads = 0, tp = false) {
 }
 
 export function createAimView(app) {
-  const V = { state: 'hip', sh: 0, sg: 0, aimHeld: false, sight: false, sightFromTp: false, obstruct: 0, blocked: false, lastDown: -1e9, key: 'KeyZ', listen: false, locked: false, spread: 0, pendX: 0, pendY: 0, _f: -1, _s: null };
+  const V = { state: 'hip', sh: 0, sg: 0, aimHeld: false, sight: false, sightFromTp: false, obstruct: 0, blocked: false, lastDown: -1e9, key: 'KeyZ', listen: false, locked: false, spread: 0, rt: 0, rv: 0, pendX: 0, pendY: 0, _f: -1, _s: null };
   try { V.key = localStorage.getItem(KEY) || 'KeyZ'; } catch (e) { /* storage may be unavailable */ }
   V.shoulder = 1;
   V.setHandedness = hand => {
@@ -67,10 +67,11 @@ export function createAimView(app) {
   V.capture = () => { const cv = app.renderer.domElement; if (V.canLock() && document.pointerLockElement !== cv && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* denied */ } } };
   // where the third-person reticle AND the aim ray sit: a little to the side opposite the character (the shoulder camera puts the character on the screen side away from the shoulder it sits on), a hair above centre
   // Walking: offset to the shoulder side so the mark never covers the character. Aiming (shoulder up): blends to the dead centre of the screen, where the camera now frames the character, so the mark sits on the real aim point.
-  V.centerNdc = out => { const k = clamp(V.sh, 0, 1), e = 1 - k * k * (3 - 2 * k); return out.set(RETICLE_X * V.shoulder * Math.min(1, app.camera.aspect / 0.8) * e, RETICLE_Y * e); };
+  V.centerNdc = out => { const k = clamp(V.rt, 0, 1), e = 1 - k * k * (3 - 2 * k); return out.set(RETICLE_X * V.shoulder * Math.min(1, app.camera.aspect / 0.8) * e, RETICLE_Y * e); };
   V.centered = () => V.view === 'tp' && V.armed() && V.owner() && (V.locked || app.padMode || V.touch);
   V.steer = e => {   // pointermove while locked: returns true when the event was used to turn the view
     if (!V.locked || V.view !== 'tp' || !V.owner()) return false;
+    if (app.gamemode && app.gamemode.wheelOn) return true;   // the weapon wheel is open: the mouse only moves the wheel
     const k = BASE_SENS * SENS[V.state], mx = clamp(e.movementX, -160, 160) * k, my = clamp(e.movementY, -160, 160) * k;   // a dropped frame or a lock-time spike never whips the view
     if (V.state === 'hip') app.rig.look(mx, my); else { V.pendX += mx; V.pendY += my; }   // aimed: the movement is eased in (V.update) so the sight glides and stops where the hand stops
     return true;
@@ -115,6 +116,8 @@ export function createAimView(app) {
     if (V.sight && !V.owner()) V.setSight(false);
     V.state = V.sight ? 'sight' : (V.aimHeld && armed && V.owner() ? 'shoulder' : 'hip');
     V.sh += ((V.state === 'shoulder' ? 1 : 0) - V.sh) * (1 - Math.exp(-12 * dt)); V.sg += ((V.state === 'sight' ? 1 : 0) - V.sg) * (1 - Math.exp(-14 * dt));
+    // the reticle closes in and glides to its aim position on its own damped spring (a hair of overshoot, no snap): the mark and its placement both read V.rt
+    { const tgt = Math.max(V.sh, V.sg), om = 15, ze = 0.82, h = Math.min(dt, 0.05); V.rv += (om * om * (tgt - V.rt) - 2 * ze * om * V.rv) * h; V.rt += V.rv * h; if (Math.abs(tgt - V.rt) < 1e-4 && Math.abs(V.rv) < 1e-3) { V.rt = tgt; V.rv = 0; } V.rt = clamp(V.rt, -0.02, 1.06); }
     const want = armed && V.owner() ? V.probeWall() : 0; V.obstruct += (want - V.obstruct) * (1 - Math.exp(-(want > V.obstruct ? 18 : 8) * dt)); V.blocked = V.obstruct > 0.6;
     if (app.player) app.player.aim = V.view === 'tp' && V.state === 'shoulder' && !V.blocked;
     if (app.ui && app.ui.modalOpen() && document.pointerLockElement) document.exitPointerLock();
@@ -151,8 +154,8 @@ export function createAimView(app) {
     if (ret.dataset.contact && performance.now()>=V.contactUntil) delete ret.dataset.contact;
     const show = V.view === 'tp' && V.armed() && V.owner() && !app.geo.active;
     if (!show) { ret.style.opacity = 0; return; }
-    const spread = (V.spread = Math.max(0, V.spread - dt * 14)), ads = Math.max(V.sh, V.sg);   // blend 0 = hip, 1 = aimed: the mark tightens and sharpens as the shoulder comes up
-    const kind = V.reticle(), k = kind + ':' + spread.toFixed(0) + ':' + ads.toFixed(2); if (k !== retKey) { retKey = k; ret.innerHTML = reticleSvg(kind, spread, ads, true); }
+    const spread = (V.spread = Math.max(0, V.spread - dt * 14)), ads = clamp(V.rt, 0, 1);   // blend 0 = hip, 1 = aimed: the mark tightens and sharpens as the shoulder comes up
+    const kind = V.reticle(), k = kind + ':' + spread.toFixed(1) + ':' + ads.toFixed(3); if (k !== retKey) { retKey = k; ret.innerHTML = reticleSvg(kind, spread, ads, true); }
     // placement: pad / lock / touch = centre of the screen (the camera ray); legacy unlocked mouse = the cursor the shot already follows
     const n = app.input.cursorNdc(new THREE.Vector2()); let x = (n.x * 0.5 + 0.5) * innerWidth, y = (-n.y * 0.5 + 0.5) * innerHeight;
     if (V.centered()) { V.centerNdc(n); x = (n.x * 0.5 + 0.5) * innerWidth; y = (-n.y * 0.5 + 0.5) * innerHeight; }
