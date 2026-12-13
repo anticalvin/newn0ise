@@ -3,12 +3,12 @@
 // every frame the visible meshes, instances and lights are packed into three typed arrays and sent in ONE call, then one
 // `render` call draws the frame. Materials (?rsmat=0..3, default from the quality tier): 1 albedo maps with mips + repeat/offset, 2 adds normal, ORM and
 // emissive maps and the streamed city's procedural windows, 3 adds the packed concrete/plaster/brick/asphalt detail sets on world-space tiling. Honest limits
-// (Approximated): skinned meshes are drawn in bind pose, transparent glass is skipped, the first-person weapon overlay is not drawn.
+// (Approximated): skinned meshes animate on the GPU (joint palette), transparent glass is skipped, the first-person weapon overlay is not drawn.
 import * as THREE from 'three';
 
 const VF = 10, IF = 32, LF = 12, PF = 64, MF = 16;   // MF: floats a material hands to put(): 8 as before, then the two texture vec4s
 const WATER = /water|ocean|sea\b|sky/i;
-const _m = new THREE.Matrix4(), _im = new THREE.Matrix4(), _c = new THREE.Color(), _v = new THREE.Vector3(), _t = new THREE.Vector3(), _pv = new THREE.Matrix4();
+const _m = new THREE.Matrix4(), _im = new THREE.Matrix4(), _c = new THREE.Color(), _v = new THREE.Vector3(), _t = new THREE.Vector3(), _pv = new THREE.Matrix4(), _pm = new THREE.Matrix4();
 
 export class RsRender {
   static async start(app, rust) {
@@ -19,7 +19,7 @@ export class RsRender {
   }
   constructor(app, canvas) {
     this.a = app; this.c = canvas; this.f = null; this.geo = new Map(); this.inst = new Float32Array(IF * 4096); this.draw = new Uint32Array(4 * 1024); this.lights = new Float32Array(LF * 256);
-    this.p = new Float32Array(PF); this.layers = new Map(); this.nextLayer = 0; this.atlasMax = 0; this.maps = 0; this.dlayers = new Map(); this.nextData = 0; this.dataMax = 0; this.matQ = RsRender.matLevel(); this.statsBuf = new Float64Array(8); this.error = null; this.lastFrame = -1; this.skipped = 0; this.drawn = 0;
+    this.p = new Float32Array(PF); this.layers = new Map(); this.nextLayer = 0; this.atlasMax = 0; this.maps = 0; this.pal = new Float32Array(16 * 256); this.palN = 0; this.skinned = 0; this.dlayers = new Map(); this.nextData = 0; this.dataMax = 0; this.matQ = RsRender.matLevel(); this.statsBuf = new Float64Array(8); this.error = null; this.lastFrame = -1; this.skipped = 0; this.drawn = 0;
   }
   // texture budget: ?rsmat=0..3 wins; else Low 1, Medium 2, High/Ultra 3. (?rstex=0 is the old switch for 0.)
   static matLevel() {
@@ -85,7 +85,7 @@ export class RsRender {
     const c = m.color || _c.setRGB(0.6, 0.6, 0.58); out[0] = c.r; out[1] = c.g; out[2] = c.b; out[3] = 1;
     out[4] = m.roughness ?? 0.7; out[5] = m.metalness ?? 0;
     const e = m.emissive ? (m.emissive.r + m.emissive.g + m.emissive.b) / 3 * (m.emissiveIntensity ?? 1) : 0;
-    out[6] = m.isMeshBasicMaterial ? 1.2 : e * 3; out[7] = 0; out[8] = 0; out[9] = 1; out[10] = 0; out[11] = 0; out[12] = out[13] = out[14] = -1; out[15] = 0; out.tex = null;
+    out[6] = m.isMeshBasicMaterial ? 1.2 : e * 3; out[7] = 0; out[8] = 0; out[9] = 1; out[10] = 0; out[11] = 0; out[12] = out[13] = out[14] = out[15] = -1; out.tex = null;
     if (Q >= 2 && m.userData && m.userData.u && /windows/.test(m.customProgramCacheKey ? m.customProgramCacheKey() : '')) out[7] = 2;   // streamed-city building: procedural windows in the shader
     const fl = m.userData && m.userData.fl;   // world materials (flmaterials.js): textures tile in world space, `tile` metres per repeat
     const map = m.map && m.map.image ? m.map : null;
@@ -131,10 +131,25 @@ export class RsRender {
     for (let i = 0; i < n; i++) { const u = uv.getX(i) * rx + ox, w = uv.getY(i) * ry + oy; a[i * 2] = u; a[i * 2 + 1] = flip ? 1 - w : w; }
     try { this.f.mesh_set_uv(id, a); rec.uvOK = true; rec.uvKey = key; } catch (e) { rec.uvOK = true; }
   }
+  /* GPU skinning: joint indices and weights go to Rust once per geometry; every frame each skinned mesh writes its joint matrices into one palette
+     (bindMatrixInverse * bone.matrixWorld * boneInverse * bindMatrix, the same product three.js feeds its own skinning shader), and the instance
+     carries the palette offset. Up to 8192 joints a frame; past that a mesh stays in bind pose. */
+  skinData(g, id) {
+    const rec = this.geo.get(g); if (!rec || rec.skinOK || !this.f.mesh_set_skin) return; rec.skinOK = true;
+    const si = g.attributes.skinIndex, sw = g.attributes.skinWeight; if (!si || !sw) return; const n = si.count, a = new Float32Array(n * 8);
+    for (let i = 0; i < n; i++) { a[i * 8] = si.getX(i); a[i * 8 + 1] = si.getY(i); a[i * 8 + 2] = si.getZ(i); a[i * 8 + 3] = si.getW(i); a[i * 8 + 4] = sw.getX(i); a[i * 8 + 5] = sw.getY(i); a[i * 8 + 6] = sw.getZ(i); a[i * 8 + 7] = sw.getW(i); }
+    try { this.f.mesh_set_skin(id, a); } catch (e) { /* vertex count mismatch: stays in bind pose */ }
+  }
+  palette(o) {   // -> first palette matrix of this skinned mesh, or -1
+    const sk = o.skeleton; if (!sk || !sk.bones.length || !this.f.set_palette) return -1; const J = sk.bones.length;
+    if (this.palN + J > 8192) return -1; this.pal = this.grow('pal', (this.palN + J) * 16, 16);
+    for (let j = 0; j < J; j++) { _pm.multiplyMatrices(sk.bones[j].matrixWorld, sk.boneInverses[j]); _pm.premultiply(o.bindMatrixInverse); _pm.multiply(o.bindMatrix); this.pal.set(_pm.elements, (this.palN + j) * 16); }
+    const base = this.palN; this.palN += J; this.skinned++; return base;
+  }
   grow(name, need, per) { const a = this[name]; if (a.length >= need) return a; const b = new a.constructor(Math.max(need, a.length * 2) + per * 64); b.set(a); return (this[name] = b); }
   render(scene, camera) {
     this.size(); scene.updateMatrixWorld(); if (camera.parent === null) camera.updateMatrixWorld();
-    const groups = new Map(); let ni = 0, nl = 0, sun = null, sunI = -1; const cam = camera.getWorldPosition(_t), lights = [];
+    this.palN = 0; this.skinned = 0; const groups = new Map(); let ni = 0, nl = 0, sun = null, sunI = -1; const cam = camera.getWorldPosition(_t), lights = [];
     const put = (id, m, mt, cr, cg, cb, shadow) => {
       let list = groups.get(id); if (!list) groups.set(id, list = { at: [], shadow: 0 }); list.shadow |= shadow ? 1 : 0;
       const I = this.grow('inst', (ni + 1) * IF, IF), o = ni * IF; I.set(m.elements, o); I[o + 16] = cr; I[o + 17] = cg; I[o + 18] = cb; I[o + 19] = 1; I[o + 20] = mt[4]; I[o + 21] = mt[5]; I[o + 22] = mt[6]; I[o + 23] = mt[7]; for (let k = 0; k < 8; k++) I[o + 24 + k] = mt[8 + k]; list.at.push(ni); ni++;
@@ -144,7 +159,7 @@ export class RsRender {
       if ((o.isPointLight || o.isSpotLight) && o.intensity > 0) { lights.push(o); return; }
       if (!o.isMesh || o.isSprite || (this.a.grass && o === this.a.grass.mesh)) return;   // grass cards need alpha-tested blades: Planned
       const mt = this.material(o.material, o); if (!mt) return; const farG = o.userData.hole ? this.farGeometry(o) : null; const T = this.a.terrain, isT = T && o === T.mesh && T.uniforms;
-      if (isT) mt[7] = 1; const id = this.mesh(farG || o.geometry, isT ? T.uniforms : null); if (id < 0) return; if (mt.tex) this.uvs(o.geometry, id, mt.tex); const sh = o.castShadow !== false;
+      if (isT) mt[7] = 1; const id = this.mesh(farG || o.geometry, isT ? T.uniforms : null); if (id < 0) return; if (mt.tex) this.uvs(o.geometry, id, mt.tex); if (o.isSkinnedMesh) { this.skinData(o.geometry, id); mt[15] = this.palette(o); } const sh = o.castShadow !== false;
       if (o.isInstancedMesh) {
         const ic = o.instanceColor;
         for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _im); _m.multiplyMatrices(o.matrixWorld, _im); if (ic) { o.getColorAt(i, _c); put(id, _m, mt, _c.r * mt[0], _c.g * mt[1], _c.b * mt[2], sh); } else put(id, _m, mt, mt[0], mt[1], mt[2], sh); }
@@ -160,6 +175,7 @@ export class RsRender {
       if (l.isSpotLight) { const d = l.target.getWorldPosition(new THREE.Vector3()).sub(p).normalize(); L[o + 8] = d.x; L[o + 9] = d.y; L[o + 10] = d.z; L[o + 11] = Math.cos(l.angle); } else { L[o + 8] = 0; L[o + 9] = -1; L[o + 10] = 0; L[o + 11] = -1; }
       nl++;
     }
+    if (this.palN) this.f.set_palette(this.pal.subarray(0, this.palN * 16));
     this.f.set_frame(this.inst.subarray(0, ni * IF), this.draw.subarray(0, nd * 4), this.lights.subarray(0, nl * LF));
     const P = this.p; P.set(camera.matrixWorldInverse.elements, 0); P.set(camera.projectionMatrix.elements, 16);
     _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert(); P.set(_pv.elements, 32);
@@ -174,5 +190,5 @@ export class RsRender {
     P[59] = this.exposure ?? 1; P[60] = camera.isOrthographicCamera ? 1 : 0; P[62] = this.shadowRange ?? 90;
     this.f.render(P); this.drawn++;
   }
-  info() { if (!this.f) return { on: false, error: this.error }; this.f.stats_into(this.statsBuf); const s = this.statsBuf; return { on: true, adapter: this.f.adapter(), drawCalls: s[0], triangles: s[1], gpuMs: s[2] < 0 ? null : +s[2].toFixed(3), frames: s[3], meshes: s[4], vertices: s[5], instances: s[6], lights: s[7], error: this.error }; }
+  info() { if (!this.f) return { on: false, error: this.error }; this.f.stats_into(this.statsBuf); const s = this.statsBuf; return { on: true, adapter: this.f.adapter(), drawCalls: s[0], triangles: s[1], gpuMs: s[2] < 0 ? null : +s[2].toFixed(3), frames: s[3], meshes: s[4], vertices: s[5], instances: s[6], lights: s[7], skinned: this.skinned, error: this.error }; }
 }

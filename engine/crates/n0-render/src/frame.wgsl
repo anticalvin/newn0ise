@@ -20,7 +20,8 @@ struct Light { pos_range: vec4<f32>, col: vec4<f32>, dir_cone: vec4<f32> }   // 
 @group(0) @binding(5) var<storage, read> lights: array<Light>;
 @group(0) @binding(6) var atlas: texture_2d_array<f32>;   // albedo + emissive layers (sRGB, mipmapped); an instance with kind = 4 + layer samples one (0 plain, 1 terrain, 2 streamed-world facade)
 @group(0) @binding(7) var data_atlas: texture_2d_array<f32>;   // linear: normal maps, ORM maps, packed detail sets (R albedo luminance, G roughness, B height)
-@group(0) @binding(8) var tex_smp: sampler;   // repeat, trilinear, anisotropic
+@group(0) @binding(8) var tex_smp: sampler;
+@group(0) @binding(9) var<storage, read> palette: array<mat4x4<f32>>;   // this frame's joint matrices; an instance's t1.w is its first one (-1 = not skinned)   // repeat, trilinear, anisotropic
 
 const PI: f32 = 3.14159265;
 
@@ -162,6 +163,11 @@ fn terrain_albedo(wp: vec3<f32>, n: vec3<f32>, vc: vec3<f32>) -> vec3<f32> {
 }
 
 // ---------- meshes ----------
+// linear blend skinning: palette[base + joint] already includes the bind matrices, so the result is in the mesh's own space
+fn skin_mat(base: f32, j: vec4<f32>, w: vec4<f32>) -> mat4x4<f32> {
+  let b = u32(base);
+  return palette[b + u32(j.x)] * w.x + palette[b + u32(j.y)] * w.y + palette[b + u32(j.z)] * w.z + palette[b + u32(j.w)] * w.w;
+}
 struct MV { @builtin(position) pos: vec4<f32>, @location(0) wp: vec3<f32>, @location(1) n: vec3<f32>, @location(2) vc: vec4<f32>, @location(3) col: vec4<f32>, @location(4) mat: vec4<f32>, @location(5) uv: vec2<f32>, @location(6) @interpolate(flat) t0: vec4<f32>, @location(7) @interpolate(flat) t1: vec4<f32> }
 fn cam_clip(wp: vec3<f32>) -> vec4<f32> {
   var c = u.proj * (u.view * vec4<f32>(wp, 1.0));
@@ -169,9 +175,11 @@ fn cam_clip(wp: vec3<f32>) -> vec4<f32> {
   return c;
 }
 @vertex fn vs_mesh(@location(0) p: vec3<f32>, @location(1) n: vec3<f32>, @location(2) vc: vec4<f32>,
-  @location(3) m0: vec4<f32>, @location(4) m1: vec4<f32>, @location(5) m2: vec4<f32>, @location(6) m3: vec4<f32>, @location(7) col: vec4<f32>, @location(8) mat: vec4<f32>, @location(9) uv: vec2<f32>, @location(10) t0: vec4<f32>, @location(11) t1: vec4<f32>) -> MV {
-  let m = mat4x4<f32>(m0, m1, m2, m3); let w = m * vec4<f32>(p, 1.0);
-  var o: MV; o.pos = cam_clip(w.xyz); o.wp = w.xyz; o.n = normalize((m * vec4<f32>(n, 0.0)).xyz); o.vc = vc; o.col = col; o.mat = mat; o.uv = uv; o.t0 = t0; o.t1 = t1; return o;
+  @location(3) m0: vec4<f32>, @location(4) m1: vec4<f32>, @location(5) m2: vec4<f32>, @location(6) m3: vec4<f32>, @location(7) col: vec4<f32>, @location(8) mat: vec4<f32>, @location(9) uv: vec2<f32>, @location(10) t0: vec4<f32>, @location(11) t1: vec4<f32>, @location(12) sj: vec4<f32>, @location(13) sw: vec4<f32>) -> MV {
+  let m = mat4x4<f32>(m0, m1, m2, m3); var lp = p; var ln = n;
+  if (t1.w >= 0.0 && dot(sw, vec4<f32>(1.0)) > 0.0) { let sm = skin_mat(t1.w, sj, sw); lp = (sm * vec4<f32>(p, 1.0)).xyz; ln = (sm * vec4<f32>(n, 0.0)).xyz; }
+  let w = m * vec4<f32>(lp, 1.0);
+  var o: MV; o.pos = cam_clip(w.xyz); o.wp = w.xyz; o.n = normalize((m * vec4<f32>(ln, 0.0)).xyz); o.vc = vc; o.col = col; o.mat = mat; o.uv = uv; o.t0 = t0; o.t1 = t1; return o;
 }
 // world-space box projection used by the world materials (same face choice as flmaterials.js): which axis pair of the position becomes the uv
 fn box_axis(gn: vec3<f32>) -> i32 { let an = abs(gn); if (an.y > 0.5) { return 2; } if (an.x > 0.5) { return 1; } return 0; }
@@ -232,8 +240,10 @@ fn box_uv(p: vec3<f32>, axis: i32) -> vec2<f32> { if (axis == 2) { return p.xz; 
   s = wet(s, v.wp, n, hgt, max(length(dpx), length(dpy)));
   return vec4<f32>(apply_fog(shade(v.wp, s), v.wp), 1.0);
 }
-@vertex fn vs_shadow(@location(0) p: vec3<f32>, @location(3) m0: vec4<f32>, @location(4) m1: vec4<f32>, @location(5) m2: vec4<f32>, @location(6) m3: vec4<f32>) -> @builtin(position) vec4<f32> {
-  let m = mat4x4<f32>(m0, m1, m2, m3); return u.lvp[0] * (m * vec4<f32>(p, 1.0));
+@vertex fn vs_shadow(@location(0) p: vec3<f32>, @location(3) m0: vec4<f32>, @location(4) m1: vec4<f32>, @location(5) m2: vec4<f32>, @location(6) m3: vec4<f32>, @location(11) t1: vec4<f32>, @location(12) sj: vec4<f32>, @location(13) sw: vec4<f32>) -> @builtin(position) vec4<f32> {
+  let m = mat4x4<f32>(m0, m1, m2, m3); var lp = p;
+  if (t1.w >= 0.0 && dot(sw, vec4<f32>(1.0)) > 0.0) { lp = (skin_mat(t1.w, sj, sw) * vec4<f32>(p, 1.0)).xyz; }
+  return u.lvp[0] * (m * vec4<f32>(lp, 1.0));
 }
 
 // ---------- water ----------

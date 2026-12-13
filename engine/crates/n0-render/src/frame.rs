@@ -31,6 +31,8 @@ pub const ATLAS_LAYERS: u32 = 16;
 pub const DATA_LAYERS: u32 = 12;
 /// Mip levels of one atlas layer (512 down to 1).
 pub const ATLAS_MIPS: u32 = 10;
+/// Joint palette capacity in 4x4 matrices (all skinned instances of a frame share it; an instance's `tex1.w` is its first matrix, -1 = not skinned).
+pub const PALETTE_MATS: usize = 8192;
 /// floats per light: position 3 + range, colour 3 + type, direction 3 + cos(outer cone)
 pub const LF: usize = 12;
 /// floats in the `render` parameter block (layout documented on `render`)
@@ -118,6 +120,10 @@ pub struct Renderer {
     uvs: Vec<f32>,
     uvbuf: wgpu::Buffer,
     uvdirty: bool,
+    skins: Vec<f32>,
+    skinbuf: wgpu::Buffer,
+    skindirty: bool,
+    palette: wgpu::Buffer,
     atlas: wgpu::Texture,
     data_atlas: wgpu::Texture,
     ibuf: wgpu::Buffer,
@@ -381,6 +387,14 @@ impl Renderer {
                     8,
                     wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
                 ),
+                entry(
+                    9,
+                    wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: true },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                ),
             ],
         });
         let atlas = d.create_texture(&wgpu::TextureDescriptor {
@@ -429,6 +443,14 @@ impl Renderer {
             anisotropy_clamp: 4,
             ..Default::default()
         });
+        // skinning: per-vertex joint indices + weights (8 floats), and the frame's joint palette
+        let skinbuf = buf(d, "arena-skin", 1 << 20, B::VERTEX | B::COPY_DST);
+        let palette = buf(
+            d,
+            "palette",
+            (PALETTE_MATS * 64) as u64,
+            B::STORAGE | B::COPY_DST,
+        );
         let mk_main = |ub: &wgpu::Buffer, lutv: &wgpu::TextureView, shv: &wgpu::TextureView| {
             d.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: None,
@@ -470,6 +492,10 @@ impl Renderer {
                         binding: 8,
                         resource: wgpu::BindingResource::Sampler(&tex_smp),
                     },
+                    wgpu::BindGroupEntry {
+                        binding: 9,
+                        resource: palette.as_entire_binding(),
+                    },
                 ],
             })
         };
@@ -497,6 +523,7 @@ impl Renderer {
         let vattrs = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x4];
         let iattrs = wgpu::vertex_attr_array![3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4, 8 => Float32x4, 10 => Float32x4, 11 => Float32x4];
         let uattrs = wgpu::vertex_attr_array![9 => Float32x2];
+        let kattrs = wgpu::vertex_attr_array![12 => Float32x4, 13 => Float32x4];
         let vlayouts = [
             wgpu::VertexBufferLayout {
                 array_stride: (VF * 4) as u64,
@@ -513,9 +540,14 @@ impl Renderer {
                 step_mode: wgpu::VertexStepMode::Vertex,
                 attributes: &uattrs,
             },
+            wgpu::VertexBufferLayout {
+                array_stride: 32,
+                step_mode: wgpu::VertexStepMode::Vertex,
+                attributes: &kattrs,
+            },
         ];
         let sattrs_v = wgpu::vertex_attr_array![0 => Float32x3];
-        let sattrs_i = wgpu::vertex_attr_array![3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4];
+        let sattrs_i = wgpu::vertex_attr_array![3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 11 => Float32x4];
         let slayouts = [
             wgpu::VertexBufferLayout {
                 array_stride: (VF * 4) as u64,
@@ -526,6 +558,11 @@ impl Renderer {
                 array_stride: (IF * 4) as u64,
                 step_mode: wgpu::VertexStepMode::Instance,
                 attributes: &sattrs_i,
+            },
+            wgpu::VertexBufferLayout {
+                array_stride: 32,
+                step_mode: wgpu::VertexStepMode::Vertex,
+                attributes: &kattrs,
             },
         ];
         let ms = wgpu::MultisampleState {
@@ -772,6 +809,10 @@ impl Renderer {
             uvs: Vec::new(),
             uvbuf,
             uvdirty: false,
+            skins: Vec::new(),
+            skinbuf,
+            skindirty: false,
+            palette,
             atlas,
             data_atlas,
             ibuf,
@@ -963,6 +1004,8 @@ impl Renderer {
         self.verts.extend_from_slice(verts);
         self.uvs.resize(self.verts.len() / VF * 2, 0.0);
         self.uvdirty = true;
+        self.skins.resize(self.verts.len() / VF * 8, 0.0);
+        self.skindirty = true;
         self.idx.extend_from_slice(idx);
         self.mark(v0, self.verts.len(), i0, self.idx.len());
         self.meshes.push(rec);
@@ -988,6 +1031,28 @@ impl Renderer {
         let u0 = m.base_vertex as usize * 2;
         self.uvs[u0..u0 + uv.len()].copy_from_slice(uv);
         self.uvdirty = true;
+        Ok(())
+    }
+    /// Skin data for a mesh: 8 floats per vertex (4 joint indices, 4 weights). Meshes without it (weights 0) are not skinned.
+    pub fn mesh_set_skin(&mut self, id: u32, skin: &[f32]) -> Result<(), String> {
+        let m = *self.meshes.get(id as usize).ok_or("unknown mesh")?;
+        if skin.len() != m.vcount as usize * 8 {
+            return Err("skin needs 8 floats per vertex".into());
+        }
+        let k0 = m.base_vertex as usize * 8;
+        self.skins[k0..k0 + skin.len()].copy_from_slice(skin);
+        self.skindirty = true;
+        Ok(())
+    }
+    /// This frame's joint palette: 16 floats (column-major) per joint, at most PALETTE_MATS joints. Instances index it with `tex1.w`.
+    pub fn set_palette(&mut self, mats: &[f32]) -> Result<(), String> {
+        if mats.len() > PALETTE_MATS * 16 || !mats.len().is_multiple_of(16) {
+            return Err(format!("palette holds at most {PALETTE_MATS} matrices"));
+        }
+        if !mats.is_empty() {
+            self.queue
+                .write_buffer(&self.palette, 0, bytemuck::cast_slice(mats));
+        }
         Ok(())
     }
     /// Upload one albedo atlas layer: `rgba` is ATLAS_SIZE x ATLAS_SIZE x 4 bytes (sRGB). The mip chain is built here (averaged in linear light). Takes effect on the next frame.
@@ -1073,6 +1138,20 @@ impl Renderer {
             self.queue
                 .write_buffer(&self.uvbuf, 0, bytemuck::cast_slice(&self.uvs));
             self.uvdirty = false;
+        }
+        if self.skindirty {
+            let kb = (self.skins.len() * 4) as u64;
+            if kb > self.skinbuf.size() {
+                self.skinbuf = buf(
+                    &self.device,
+                    "arena-skin",
+                    kb.next_power_of_two(),
+                    B::VERTEX | B::COPY_DST,
+                );
+            }
+            self.queue
+                .write_buffer(&self.skinbuf, 0, bytemuck::cast_slice(&self.skins));
+            self.skindirty = false;
         }
         let ibytes = (self.idx.len() * 4) as u64;
         if ibytes > self.ibuf.size() {
@@ -1268,6 +1347,7 @@ impl Renderer {
                     r.set_bind_group(0, &self.shadow_binds[ci], &[]);
                     r.set_vertex_buffer(0, self.vbuf.slice(..));
                     r.set_vertex_buffer(1, self.inst.slice(..));
+                    r.set_vertex_buffer(2, self.skinbuf.slice(..));
                     r.set_index_buffer(self.ibuf.slice(..), wgpu::IndexFormat::Uint32);
                     for d in draws.iter().filter(|d| d[3] & 1 != 0) {
                         let m = self.meshes[d[0] as usize];
@@ -1333,6 +1413,7 @@ impl Renderer {
             r.set_vertex_buffer(0, self.vbuf.slice(..));
             r.set_vertex_buffer(1, self.inst.slice(..));
             r.set_vertex_buffer(2, self.uvbuf.slice(..));
+            r.set_vertex_buffer(3, self.skinbuf.slice(..));
             r.set_index_buffer(self.ibuf.slice(..), wgpu::IndexFormat::Uint32);
             for d in &draws {
                 let m = self.meshes[d[0] as usize];
