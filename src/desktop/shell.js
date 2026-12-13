@@ -1,7 +1,7 @@
 // The desktop shell: menu bar, desktop icons, dock, launcher/search, menus, dialogs, toasts, keyboard routing, the host protocol with the room, and persistence of the layout.
 import { el, btn, clamp, typing, flags, reducedMotion } from './util.js';
 import { icon, wallpaper, WALLS } from './icons.js';
-import { APPS, byId } from './apps.js';
+import { APPS, byId, isMobile } from './apps.js';
 import { createStore } from './store.js';
 import { createWM } from './wm.js';
 import { mountPage, resolveAppUrl } from './frame.js';
@@ -156,7 +156,7 @@ export function start({ storage = localStorage } = {}) {
   for (const a of APPS.filter(x => x.dock)) { const b = launchButton(a, 'dockbtn'); b.dataset.app = a.id; dock.append(b); }
   for (const ev of ['pointerover', 'focusin', 'touchstart']) dock.addEventListener(ev, e => { const b = e.target.closest && e.target.closest('[data-app]'); const a = b && byId(b.dataset.app); if (a && a.url && window.n0Prefetch) window.n0Prefetch(a.url); }, { passive: true });
   const icons = $('#icons');
-  for (const [ic, label, fn] of [['disk', 'n0ise HD', () => openApp('files', 'recent')], ['core', 'Projects', () => openApp('files', 'projects')], ['photo', 'Creations', () => openApp('files', 'creations')], ['note', 'Notes', () => openApp('files', 'notes')]]) icons.append(launchButton({ icon: ic, name: label }, 'desktop-icon', label, fn));
+  for (const [ic, label, fn] of [['disk', 'n0ise HD', () => openApp('files', 'recent')], ...(isMobile() ? [] : [['core', 'Projects', () => openApp('files', 'projects')]]), ['photo', 'Creations', () => openApp('files', 'creations')], ['note', 'Notes', () => openApp('files', 'notes')]]) icons.append(launchButton({ icon: ic, name: label }, 'desktop-icon', label, fn));
 
   /* ---------- clock ---------- */
   const clock = () => { $('#clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };

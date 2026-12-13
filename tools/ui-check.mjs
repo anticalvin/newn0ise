@@ -50,7 +50,7 @@ for(const [pn,path] of PAGES)for(const [vn,w,h,mobile] of VIEWS){
   await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:mobile?2:1,mobile});
   await send('Emulation.setTouchEmulationEnabled',{enabled:mobile});
   await send('Emulation.setEmulatedMedia',{features:[{name:'pointer',value:mobile?'coarse':'fine'}]}).catch(()=>{});
-  await send('Page.navigate',{url:base+path});await sleep(4500);
+  await send('Page.navigate',{url:base+path+(path.includes('?')?'&':'?')+'desktop=1'}); /* phone views of Core and the room are desktop only (ui/device.js); the flag keeps checking those pages */await sleep(4500);
   const r=(await send('Runtime.evaluate',{expression:SCAN,returnByValue:true})).result.value;
   const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(root,'ui-shots',`${pn}-${vn}.png`),Buffer.from(shot.data,'base64'));
   const key=pn+'/'+vn;results[key]={small:r.smallN,text:r.textN,hscroll:r.hscroll,errors:errors.length};

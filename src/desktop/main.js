@@ -9,3 +9,4 @@ const quick = embedded || qs.get('boot') === '0' || matchMedia('(prefers-reduced
 const hide = () => { if (!boot) return; boot.classList.add('off'); setTimeout(() => boot.remove(), quick ? 160 : 320); };
 if (quick) requestAnimationFrame(hide); else setTimeout(hide, 420);
 if (embedded) parent.postMessage({ type: 'n0.desktop.ready', version: VERSION }, location.origin);
+if (qs.get('notice') === 'core') { const n = document.getElementById('notice'); if (n) { n.textContent = 'Core is desktop only. Open n0ise on a computer to play it.'; n.classList.add('show'); setTimeout(() => n.classList.remove('show'), 5000); } history.replaceState(null, '', location.pathname); }

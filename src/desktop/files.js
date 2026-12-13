@@ -61,6 +61,7 @@ export const starters = () => guard(async () => {
   return (j.starters || []).slice(0, 24).map(s => ({ kind: 'template', id: text(s.id, 40), name: text(s.name, 80), sub: text(s.meta, 80), blurb: text(s.about, 300), at: 0, thumb: null, app: 'core', start: SAFE_START.has(s.id) ? s.id : null }));
 }, []);
 export async function everything() {
+  if (typeof window !== 'undefined' && window.n0Device && window.n0Device.mobile) return { projects: [], saves: [], creations: await creations(), templates: [] }; // Core is desktop only on phones
   const [projects, saves, game, made, templates] = await Promise.all([coreProjects(), coreSaves(), gameSaves(), creations(), starters()]);
   return { projects, saves: [...saves, ...game], creations: made, templates };
 }
