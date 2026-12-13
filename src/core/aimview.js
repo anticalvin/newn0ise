@@ -142,7 +142,13 @@ export function createAimView(app) {
   const ret = document.createElement('div'); ret.id = 'aimret'; ret.setAttribute('aria-hidden', 'true');
   ret.style.cssText = 'position:fixed;left:0;top:0;width:80px;height:80px;margin:-40px 0 0 -40px;pointer-events:none;z-index:6;opacity:0;transition:opacity .12s;filter:drop-shadow(0 0 1.5px #000a)';
   document.body.appendChild(ret); let retKey = '';
+  V.confirmContact = knock => {
+    ret.dataset.contact = knock ? 'down' : 'hit';
+    const until=performance.now()+160;
+    V.contactUntil=until;
+  };
   V.updateTpReticle = dt => {
+    if (ret.dataset.contact && performance.now()>=V.contactUntil) delete ret.dataset.contact;
     const show = V.view === 'tp' && V.armed() && V.owner() && !app.geo.active;
     if (!show) { ret.style.opacity = 0; return; }
     const spread = (V.spread = Math.max(0, V.spread - dt * 14)), ads = Math.max(V.sh, V.sg);   // blend 0 = hip, 1 = aimed: the mark tightens and sharpens as the shoulder comes up

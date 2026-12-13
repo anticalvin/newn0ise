@@ -8,6 +8,10 @@ export const tests = [['soma-03: shared runtime, support and recovery','/soma.ht
   const reset=()=>{run('reset');run('rate',0);step(45)};
   run('rate',0);
   const start=step(60);
+  const subject=a.lv.rt.actors[0];
+  const result=a.hitphys.hit(subject,{soft:true,kind:'punch',impulse:105,dir:{x:1,z:0}});
+  check(result==='stagger' && !subject.fall,'a non-knockdown contact must keep the capsule');
+  reset();
   check(start.length===3 && start.every(s=>s.deck && s.grounded),'three grounded riders');
   run('mode','operator');run('deck','shuttle');
   const sample=run('step',180);

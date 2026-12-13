@@ -84,3 +84,13 @@ Third-person Blank Play now attaches the same response planner to its player and
 Press O or tap the handset in Play. Calls lists up to seven living scene actors. A connected call emits phone.call and leaves a proximity reply in Messages. This is a scripted game interaction without voice or network service. Gallery browses the last eight session photos. Settings previews and stores a ringtone and volume. Tap the home bar to switch apps.
 
 Settings also toggles skating for the original player in Blank and SOMA. The command is `n0.exec({cmd:'soma.skate',enabled:true})`. Steer with the stick or WASD, use Shift for a stronger push, release to coast, hold Block or Control to brake and use Jump to pop. This is a riding prototype with a visual deck and capsule collision. It has no independent wheel physics, grinds or trick scoring. Feet can slip on uneven ground and nonstandard rigs.
+
+## Character motion preview and inspection
+
+Open `character.html` and choose **Test motion**. Orbit the preview and try Walk, Jog, Sprint, Guard and Box. Pause or slow the controller and toggle Skeleton or Mannequin independently. Done or Escape returns to the editable character. **Open Blank** and **Play in SOMA** validate and publish the underlying look, including when the inspection surface is visible. Blank opens in Edit. Press Play to spawn.
+
+The preview runs Core's procedural Character controller on a cloned MakeHuman rig. It does not simulate contacts, move through a scene or load gameplay animation clips. The inspection finish uses the existing fitted skin, clothes and bone transforms. It substitutes ceramic materials and marks the major limb joints. It is neither a separate exported asset nor a change to collision geometry. In Blank or SOMA, use phone Settings → Mannequin once the player model has loaded. Restore outfit or Stop to remove it. Oversized clothing can obscure the joints.
+
+Free arms follow joint directions. When a hand takes a task, the controller blends toward the reach solver using the imported limb lengths. First-person unarmed attacks in Blank use the shared combo and a hand extension envelope over the same contact window. Third-person confirmed hits briefly mark the reticle. Non-knockdown staggers keep their capsule.
+
+Run `node tools/core-smoke.mjs "motion lab:" "character: posture" "chars: the player" "hit: a light" "soma-03:"` to exercise the preview, unarmed strike, builder templates, contact classification, recovery and Play cleanup.

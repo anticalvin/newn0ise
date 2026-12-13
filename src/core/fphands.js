@@ -81,6 +81,17 @@ export function createHands(app) {
     fR.p.lerp(V().set(0.1, -0.12, -0.62), H.reach); fL.p.lerp(V().set(-0.16, -0.02, -0.58), H.mantle); fR.p.lerp(V().set(0.16, -0.02, -0.58), H.mantle);
     for (const f of [fL, fR]) f.p.y += H.equipT * 0.3;
     let R = fR, Lh = fL, curlR = 0.35 + 0.3 * H.reach, curlL = 0.35, thR = 0.3, thL = 0.3;
+    // Match the actual combo contact window and recovery, including hit stop.
+    if (!st.armed && st.strike?.limb?.startsWith('hand')) {
+      const left=st.strike.limb==='handL', f=left?fL:fR, side=left?-1:1;
+      const [start,end]=st.strike.hit, time=st.strikeTime;
+      const u=Math.max(0,Math.min(1,time/start,(st.strike.dur-time)/(st.strike.dur-end)));
+      const weight=u*u*(3-2*u);
+      f.p.lerp(V().set(side*.035,.012+st.plant*.023,-.64),weight);
+      const other=left?fR:fL;
+      other.p.y+=.075*weight;
+      curlL=curlR=.94;thL=thR=.85;
+    }
     if (st.hold && H.grip > 0.01) {
       const g = H.grip, hr = { p: V().fromArray(st.hold.R.p), q: new THREE.Quaternion().fromArray(st.hold.R.q) }, hl = { p: V().fromArray(st.hold.L.p), q: new THREE.Quaternion().fromArray(st.hold.L.q) };
       R = { p: fR.p.lerp(hr.p, g), q: fR.q.clone().slerp(hr.q, g) }; if (!st.hold.noL) Lh = { p: fL.p.lerp(hl.p, g * (1 - H.mantle)), q: fL.q.clone().slerp(hl.q, g * (1 - H.mantle)) };

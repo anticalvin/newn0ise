@@ -942,3 +942,18 @@ body.reading-phone #ui *{pointer-events:none!important}
 .ws-room { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 .ws-room span { font-size: 12px; }
 .ws-hint { font-size: 11px; opacity: 0.6; margin: 8px 0 0; }
+
+/* Confirmed contact stays centred on the rendered aim point. */
+#aimret[data-contact]::after{
+  content:"";position:absolute;inset:26px;transform:rotate(45deg);
+  background:linear-gradient(currentColor,currentColor) center/2px 100% no-repeat,
+    linear-gradient(currentColor,currentColor) center/100% 2px no-repeat;
+  mask-image:radial-gradient(circle,transparent 5px,black 6px);
+  color:#fff;pointer-events:none
+}
+#aimret[data-contact=down]::after{color:#ffc36c;inset:23px}
+@media(max-width:600px){
+  body #dh-clock{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;top:calc(9px + env(safe-area-inset-top))}
+  #ui .brand #bname{max-width:26vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #ui #phone-btn{top:calc(174px + env(safe-area-inset-top))!important}
+}

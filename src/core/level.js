@@ -103,6 +103,7 @@ export class Runtime {
     for (const b of this.props) if (b.body && b.p.y < -40) { b.body.setTranslation({ x: 0, y: 5, z: 0 }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   }
   dispose() {
+    this.a.player.character.setInspection(false);
     if (this.a.player.board) setBoard(this.a.player,false);
     this.soma?.dispose();
     if (this.responders) for (const actor of this.responders) delete actor.soma;

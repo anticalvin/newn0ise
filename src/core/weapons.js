@@ -209,7 +209,11 @@ export function createShooter(app) {
     if (!S.active) return; if (app.mode !== 'explore') { exit(); return; }
     const W = WEAPONS[S.wid]; const wantAds = S.armed && !(app.aimv && app.aimv.blocked) && (S.adsHold || (app.aimv && app.aimv.sight)); S.ads = lerp(S.ads, wantAds ? 1 : 0, 1 - Math.exp(-16 * dt)); S.spread = Math.max(0, S.spread - dt * W.grow * 6);
     if (arsenal.step(dt)) finishReload();
-    if (S.trigger && (W.auto || !S.fired)) { if (fire()) S.fired = true; } if (!S.trigger) S.fired = false;
+    if (!S.trigger) S.fired=false;
+    else if (!S.armed && !S.fired && holsterT<=0 && app.level && app.session.owner()==='fps') {
+      S.fired=true;
+      player.tryAttack('p');
+    } else if (S.armed && (W.auto || !S.fired) && fire()) S.fired=true;
     { const h = Math.min(dt, 0.05), w = 10; S.rpv += (-w * w * S.rp - 2 * w * S.rpv) * h; S.rp += S.rpv * h; } S.kick = Math.max(0, S.kick - dt * 9);   // view recoil: a critically damped spring (impulse in, settles in ~0.4 s) that does not depend on the frame rate
     S.bob += dt * (player.onGround ? player.speed * 1.6 : 0);
     // ---- the viewmodel: draw, aim, sway, bob, recoil, reload, wall pull-back, all on one holder, all springs ----
@@ -255,7 +259,9 @@ export function createShooter(app) {
     }
     hands.setMantle(player.state === 'mantle');
     // the player's own skinned arms (Character page body) replace the capsule arms once the template is built; the capsules stay as the fallback
-    if (!skinArms.ready && app.bchars && app.bchars.userT && app.bchars.userT !== skinArms.T && skinTry < 3) { skinTry++; skinArms.build(app.bchars.userT); } skinArms.update(hands, false); hands.L.g.visible = hands.R.g.visible = !skinArms.ready; hands.update(dt, { armed: S.armed || holsterT > 0, hold: lhold, speed: player.speed, onGround: player.onGround, bob: S.bob, reload: rl, obstruct: ob, ads: S.ads, aspect: innerWidth / innerHeight, snap: false, hidden: false });
+    if (!skinArms.ready && app.bchars && app.bchars.userT && app.bchars.userT !== skinArms.T && skinTry < 3) { skinTry++; skinArms.build(app.bchars.userT); } hands.L.g.visible = hands.R.g.visible = !skinArms.ready; hands.update(dt, { armed: S.armed || holsterT > 0, hold: lhold, speed: player.speed, onGround: player.onGround, bob: S.bob, reload: rl, obstruct: ob, ads: S.ads, aspect: innerWidth / innerHeight, snap: false, hidden: false,
+      strike: player.state==='attack' ? player.atk : null, strikeTime: player.atkT, plant: player.character.plant || 0 });
+    skinArms.update(hands,false);
     void ww; void sprint;
     if (S.flashT > 0) { S.flashT -= dt; if (S.flashT <= 0) { flash.visible = false; flashLight.intensity = 0; worldLight.intensity = 0; } }
     flash.position.copy(root.worldToLocal(muzzle.getWorldPosition(new THREE.Vector3()))); flash.quaternion.identity();

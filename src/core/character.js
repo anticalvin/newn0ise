@@ -3,6 +3,7 @@
 // keyframes; (3) every bone is critically damped, so motion never pops. Bone convention: character faces +z, its RIGHT side is -x.
 // Limb rotation.x: negative swings a hanging limb FORWARD. Right arm abducts with -z, left with +z. Torso +y twist turns toward the left.
 import { isLongGrip, poseWeapon } from './weaponpose.js';
+import { mannequin } from './soma/mannequin.js';
 import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
 import { NaturalMotion } from './motion.js';
@@ -125,7 +126,12 @@ export class Character {
   }
   // the weapon hand (a mesh) must keep its gun visible while a skinned model is worn: it only stops drawing
   keepGunHandVisible() { if (!this.model) return; const e = this.weaponHand().end; if (e.isMesh && e.userData.hiddenByModel !== undefined) { e.visible = e.userData.hiddenByModel; delete e.userData.hiddenByModel; e.userData.hiddenMat = e.material; e.material = HIDDEN_MAT; } }
-  clearModel() { if (!this.model) return; this.model.dispose(); this.model = null; this.modelFlash = []; this.root.traverse(o => { if (o.isMesh && o.userData.hiddenByModel !== undefined) { o.visible = o.userData.hiddenByModel; delete o.userData.hiddenByModel; } if (o.isMesh && o.userData.hiddenMat) { o.material = o.userData.hiddenMat; delete o.userData.hiddenMat; } }); }
+  setInspection(on) {
+    this.restoreSurface?.();
+    this.restoreSurface = on ? mannequin(this.model) : null;
+    return !!this.restoreSurface;
+  }
+  clearModel() { this.setInspection(false); if (!this.model) return; this.model.dispose(); this.model = null; this.modelFlash = []; this.root.traverse(o => { if (o.isMesh && o.userData.hiddenByModel !== undefined) { o.visible = o.userData.hiddenByModel; delete o.userData.hiddenByModel; } if (o.isMesh && o.userData.hiddenMat) { o.material = o.userData.hiddenMat; delete o.userData.hiddenMat; } }); }
   // drop the smoothed pose and restart from the current target (used when a non-finite value got in)
   reset() { this.cur.set(this.tgt.some(v => !Number.isFinite(v)) ? this.loco.map(v => Number.isFinite(v) ? v : 0) : this.tgt); this.vel.fill(0); this.ph = Number.isFinite(this.ph) ? this.ph : 0; this.airW = this.stW = this.blW = this.actW = 0; this.t = Number.isFinite(this.t) ? this.t : 0; }
   // hit flash: a short red tint. (It used to be a white emissive, which turned the figure into a white silhouette that vanished against the light level floor.)

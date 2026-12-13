@@ -127,3 +127,12 @@ for(let i=0;i<400&&!(a.bchars&&a.bchars.templates.filter(Boolean).length>=3);i++
 const inv=T.map(x=>{let m=null;x.root.traverse(o=>{if(o.isSkinnedMesh&&!m)m=o.skeleton.boneInverses});return m});
 for(let i=0;i<inv.length;i++)for(let j=i+1;j<inv.length;j++)if(inv[i]===inv[j])return 'looks '+i+' and '+j+' share one boneInverses array (the newest look rewrites the older skins)';
 return true}`);
+
+t('motion lab: first person unarmed strike follows the gameplay window','/core.html?start=blank',`async()=>{${H}
+ n0.exec({cmd:'level.play'}); step(40);await S.enter({});
+ S.trigger=true;S.update(1/60);S.trigger=false;
+ if(P.state!=='attack'||P.atkName!=='jab')return 'no jab '+P.state+' '+a.session.owner();
+ for(let i=0;i<9;i++){step();S.update(1/60);}
+ const curl=S.hands.L.curl;S.exit();
+ return curl>.7 || 'open hand '+curl;
+}`);

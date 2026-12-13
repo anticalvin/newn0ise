@@ -115,6 +115,13 @@ export function createPhone(app) {
       }},
     { id:'settings',name:'Settings',glyph:'⚙',color:'#536787',
       draw(d,g){
+        if(app.player?.soma) {
+          const ch=app.player.character;
+          button(d,g,ch.restoreSurface?'Restore outfit':'Mannequin',32,580,448,70,()=>{
+            if(ch.model) ch.setInspection(!ch.restoreSurface);
+            else app.ui.toast('Character is still loading.');
+          },!!ch.restoreSurface);
+        }
         if(app.player?.soma) button(d,g,app.player.board?'Skateboard · On':'Skateboard · Off',32,844,448,84,
           ()=>app.core.exec({cmd:'soma.skate',enabled:!app.player.board}),!!app.player.board);
         title(g,'Settings');txt(g,'Ringtone',32,204,28);

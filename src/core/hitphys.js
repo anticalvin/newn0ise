@@ -64,7 +64,12 @@ export class HitPhysics {
       actor.soma.slip.z += dir.z * drift;
       if (!o.soft && level === 'flinch') { actor.vel.x += dir.x * dv * .42; actor.vel.z += dir.z * dv * .42; }
     }
-    if (level === 'stagger' && !o.soft) { actor.vel.x += dir.x * dv * 0.55; actor.vel.z += dir.z * dv * 0.55; s.stagger++; }
+    if (level === 'stagger') {
+      // Actor.receiveHit owns the velocity for a soft contact. A soft stagger
+      // must never fall through into articulated knockdown.
+      if (!o.soft) { actor.vel.x += dir.x * dv * .55; actor.vel.z += dir.z * dv * .55; }
+      s.stagger++;
+    }
     else if (level === 'flinch') s.flinch++;
     else {
       s.knock++; const speed = Math.max(2.2, Math.min(9, dv * 0.9)), ok = startPhysicalFall(actor, { x: dir.x, z: dir.z }, speed, { point: pt, dir, impulse: o.impulse, dead: !!o.lethal });
