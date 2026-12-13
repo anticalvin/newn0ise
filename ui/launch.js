@@ -5,7 +5,8 @@
    - registers the service worker (hashed bundles are cache-first there)
    Nothing here is required for a link to work: every app is a plain <a href>. */
 const SAVE = (() => { const c = navigator.connection || {}; return !!c.saveData || /^(slow-2g|2g|3g)$/.test(c.effectiveType || ''); })();
-export const APPS = ['effects.html', 'studio-app.html', 'lab.html', 'studio.html', 'character.html', 'nodes.html', 'core.html'];
+const MOBILE = !!(window.n0Device && window.n0Device.mobile); // phones: launcher only, nothing of Core is fetched (ui/device.js)
+export const APPS = ['effects.html', 'studio-app.html', 'lab.html', 'studio.html', 'character.html', 'nodes.html'].concat(MOBILE ? [] : ['core.html']);
 const EXTRA = {'core.html': ['assets/engine/n0engine_bg.wasm']};
 const seen = new Set();
 const page = href => { try { const u = new URL(href, location.href); return u.origin === location.origin ? u.pathname.split('/').pop() : ''; } catch (e) { return ''; } };
@@ -29,7 +30,7 @@ export async function prefetchApp(file, deep = true) {
    until then, and if it never loads, the JavaScript below makes the same decisions. */
 let MOD = null, mem = null, rt = null;
 async function engine() {
-  if (rt || /[?&]rust=0/.test(location.search) || typeof WebAssembly !== 'object') return;
+  if (rt || MOBILE || /[?&]rust=0/.test(location.search) || typeof WebAssembly !== 'object') return;
   try {
     const m = await import(/* @vite-ignore */ new URL('../assets/engine/n0engine.js', import.meta.url).href);
     const o = await m.default({module_or_path: new URL('../assets/engine/n0engine_bg.wasm', import.meta.url)});

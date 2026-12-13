@@ -8,6 +8,12 @@ n0ise Core is a no-build web game engine (three + Rapier, bundled by `node tools
 - Authoring programme (PROJECT CORE): [docs/CORE_ARCHITECTURE.md](docs/CORE_ARCHITECTURE.md), [capability ledger](docs/CORE_CAPABILITY_LEDGER.md), [resource model](docs/CORE_RESOURCE_MODEL.md), [roadmap](docs/CORE_AUTHORING_ROADMAP.md), [technology assessment](docs/CORE_TECHNOLOGY_ASSESSMENT.md). Rule: if CORE can do it, a creator can author, save and publish it from the editor. Resources have guids (`resource.*` commands); prefab parameters of type `asset` are tracked as dependencies; tests: `node --test tools/resources-test.mjs`, `node tools/core-smoke.mjs resources:`.
 - Rules: never delete Studio, Effects, Lab, Nodes or Character pages; entities stay plain JSON; no new dependency without a pinned version, copied LICENSE and a `THIRD_PARTY.md` line; keep Working / Approximated / Planned tables honest.
 
+## Parked features
+Parked features are hidden and frozen: **do not update, refactor or fix them, and skip them in audits and tests unless the user asks.** List, locations and how to re-enable: [docs/PARKED.md](docs/PARKED.md) (flags in `ui/parked.js`). Currently parked: Build a game.
+
+## Mobile
+Phones and narrow screens get only the launcher (`desktop.html`); the room, intro and Core (and After Hours, Physics, SOMA) are desktop only and redirect there. Shared check: `ui/device.js` (`window.n0Device.mobile`; `?desktop=1` / `?mobile=1` to force). New pages that need WebGL, Core or the room add `<script src="ui/device.js" data-gate></script>` in `<head>`; do not load room, Core or three.js bundles on mobile.
+
 ## Core: Scout, Direct, Play
 Authoring (scenes, sequences) and engine work are separate: change a project through `direction.*` commands, change the engine in `src/core`. Details: [docs/DIRECT.md](docs/DIRECT.md), routes: [docs/CORE_CAPABILITIES.md](docs/CORE_CAPABILITIES.md) (generated; ask the app with `capabilities`).
 - Ownership: input and session `src/core/engine/session.js` (owner stack; `viewfinder` is transparent, `sequence` and `direct` are pushed) · runtime `sequence.js`, `stage.js`, `projects/templates/first-light/stage.js` · authoring `direction.js`, `directdraft.js`, `directui.js` · capture `capture.js`, `phone.js` · routes `capabilities.js` · saves `projects.js` (`manifest.sequences`) · export `project.exportPlayer`.

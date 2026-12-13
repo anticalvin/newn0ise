@@ -1,7 +1,7 @@
 // The desktop's own apps, drawn natively (no iframe): Files, Notes, Settings and About. Each builder gets (body, win, ctx) and returns {destroy?, focus?, show?, hide?}.
 import { el, btn, ago, bytes, typing } from './util.js';
 import { icon, WALLS, wallpaper } from './icons.js';
-import { APPS, byId, sandboxFor, allowFor } from './apps.js';
+import { APPS, isMobile, byId, sandboxFor, allowFor } from './apps.js';
 import { everything, openUrl } from './files.js';
 
 export function buildFiles(body, win, ctx) {
@@ -9,7 +9,7 @@ export function buildFiles(body, win, ctx) {
   const search = el('input'); search.type = 'search'; search.placeholder = 'Search'; search.setAttribute('aria-label', 'Search files'); search.className = 'stretch';
   body.append(wrap); wrap.append(bar, split, foot); split.append(side, main);
   let place = ctx.arg || 'recent', sel = null, data = null, dead = false;
-  const places = [['recent', 'Recent', 'clock'], ['projects', 'Projects', 'core'], ['templates', 'Templates', 'folder'], ['creations', 'Creations', 'photo'], ['saves', 'Saves', 'disk'], ['notes', 'Notes', 'note'], ['apps', 'Apps', 'finder']];
+  const places = [['recent', 'Recent', 'clock'], ['projects', 'Projects', 'core'], ['templates', 'Templates', 'folder'], ['creations', 'Creations', 'photo'], ['saves', 'Saves', 'disk'], ['notes', 'Notes', 'note'], ['apps', 'Apps', 'finder']].filter(([id]) => !(isMobile() && (id === 'projects' || id === 'templates' || id === 'saves'))); // Core projects, templates and saves are desktop only
   const openBtn = btn('Open', () => activate(sel), 'primary'), tab = btn('Open in n0ise', () => sel && ctx.openExternal(urlFor(sel)), '');
   bar.append(openBtn, tab, search); openBtn.disabled = tab.disabled = true;
   function urlFor(it) { const a = byId(it.app); return a && a.url ? openUrl(it, a.url) : null; }

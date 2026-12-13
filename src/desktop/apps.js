@@ -20,7 +20,7 @@ export function sandboxFor(app) {
 export const allowFor = app => (app.perms || []).map(p => PERMISSIONS[p]).filter(Boolean).join('; ');
 
 // `cat`: make (creative tools), play (worlds and games), system (desktop's own). `heavy`: GPU/WASM pages, restored suspended instead of auto-starting.
-export const APPS = [
+const ALL_APPS = [
   { id: 'files', kind: 'native', name: 'Files', cat: 'system', icon: 'finder', size: [620, 420], blurb: 'Your projects, creations, saves and notes.', dock: true, single: true },
   { id: 'studio', kind: 'page', name: 'Studio', cat: 'make', icon: 'studio', url: 'studio-app.html', size: [980, 640], needs: ['storage', 'downloads', 'modals', 'popups'], perms: ['clipboard', 'fullscreen'], blurb: 'Layers, type, shapes and posters.', dock: true },
   { id: 'effects', kind: 'page', name: 'Effects', cat: 'make', icon: 'effects', url: 'effects.html', size: [940, 620], needs: ['storage', 'downloads', 'modals'], perms: ['camera', 'mic', 'clipboard'], blurb: 'Live effect stack for photo, video and camera.', dock: true },
@@ -29,11 +29,14 @@ export const APPS = [
   { id: '3d', kind: 'page', name: '3D', cat: 'make', icon: 'cube', url: 'studio.html', size: [980, 640], needs: ['storage', 'downloads', 'modals'], perms: ['camera', 'clipboard', 'fullscreen'], blurb: 'Models, materials, scenes and renders.', dock: true },
   { id: 'character', kind: 'page', name: 'Character', cat: 'make', icon: 'person', url: 'character.html', size: [940, 620], needs: ['storage', 'downloads', 'modals'], perms: ['clipboard'], blurb: 'Build, dress and pose a figure.', dock: true, heavy: true },
   { id: 'nodes', kind: 'page', name: 'Nodes', cat: 'make', icon: 'nodes', url: 'nodes.html', size: [900, 600], needs: ['storage'], blurb: 'Where your work flows between tools.', dock: true },
-  { id: 'core', kind: 'page', name: 'Core', cat: 'play', icon: 'core', url: 'core.html', size: [1040, 660], needs: ['storage', 'downloads', 'modals', 'popups'], perms: ['gamepad', 'fullscreen', 'autoplay', 'clipboard'], blurb: 'The n0ise game engine: build and play.', dock: true, heavy: true },
-  { id: 'afterhours', kind: 'page', name: 'After Hours', cat: 'play', icon: 'moon', url: 'after-hours.html', size: [1040, 660], needs: ['storage', 'downloads', 'modals'], perms: ['gamepad', 'fullscreen', 'autoplay'], blurb: 'Drive a rainy coastal district at night.', dock: true, heavy: true },
+  { id: 'core', kind: 'page', name: 'Core', desktopOnly: true, cat: 'play', icon: 'core', url: 'core.html', size: [1040, 660], needs: ['storage', 'downloads', 'modals', 'popups'], perms: ['gamepad', 'fullscreen', 'autoplay', 'clipboard'], blurb: 'The n0ise game engine: build and play.', dock: true, heavy: true },
+  { id: 'afterhours', kind: 'page', name: 'After Hours', desktopOnly: true, cat: 'play', icon: 'moon', url: 'after-hours.html', size: [1040, 660], needs: ['storage', 'downloads', 'modals'], perms: ['gamepad', 'fullscreen', 'autoplay'], blurb: 'Drive a rainy coastal district at night.', dock: true, heavy: true },
   { id: 'notes', kind: 'native', name: 'Notes', cat: 'system', icon: 'note', size: [480, 380], blurb: 'Plain text notes, saved in this browser.', dock: true },
   { id: 'settings', kind: 'native', name: 'Settings', cat: 'system', icon: 'settings', size: [520, 420], blurb: 'Wallpaper, sound and appearance.', dock: true, single: true },
   { id: 'about', kind: 'native', name: 'About', cat: 'system', icon: 'brand', size: [360, 320], single: true, hidden: true },
 ];
+/** Phones and narrow screens get the launcher only: apps marked desktopOnly (Core, After Hours) are not listed or opened. The check is ui/device.js (window.n0Device). */
+export const isMobile = () => typeof window !== 'undefined' && !!(window.n0Device && window.n0Device.mobile);
+export const APPS = isMobile() ? ALL_APPS.filter(a => !a.desktopOnly) : ALL_APPS;
 export const byId = id => APPS.find(a => a.id === id) || null;
 export const pages = () => APPS.filter(a => a.kind === 'page');

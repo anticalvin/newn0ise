@@ -122,3 +122,15 @@ test('launcher, room and doors are wired to the Rust kernels with JS fallbacks',
   assert.match(h, /moveDoor/); assert.match(m, /makeAnim/); assert.match(m, /else\{W\.blobs\.forEach/, 'JS lava loop kept'); assert.match(e, /rustAnim/);
   assert.match(read('src/core/rsrender.js'), /mesh_set_uv/); assert.match(read('src/core/rsrender.js'), /rstex/);
 });
+
+test('mobile: phones get the launcher only (ui/device.js)', () => {
+  for (const f of ['core.html', 'after-hours.html', 'physics.html', 'soma.html']) assert.match(read(f), /<script src="ui\/device\.js" data-gate><\/script>/, f + ' must gate phones to the launcher');
+  assert.match(read('index.html'), /n0Device\.mobile&&self===top\)location\.replace\("desktop\.html/, 'home sends phones to the launcher before anything heavy loads');
+  assert.match(read('src/desktop/apps.js'), /desktopOnly: true/, 'Core is marked desktopOnly in the launcher');
+  assert.ok(size('ui/device.js') < 3000, 'device.js stays tiny');
+});
+test('parked: Build a game is hidden behind one flag', () => {
+  assert.match(read('ui/parked.js'), /buildAGame: true/);
+  assert.match(read('studio.html'), /data-parked="buildAGame"/);
+  assert.ok(fs.existsSync(path.join(root, 'docs/PARKED.md')));
+});

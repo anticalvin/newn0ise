@@ -17,7 +17,9 @@ const snap=()=>{const st=window.__studio,o=st.S.objs[0];let skinned=0,bones=0;o.
   {const ctx=await b.newContext({viewport:{width:430,height:900}}),p=await ctx.newPage();p.on('pageerror',e=>console.log('PE',e.message.slice(0,160)));
     await p.goto(URL);await p.waitForSelector('#launch:not([hidden]) .card');await p.waitForTimeout(1500);
     ok(await p.evaluate(()=>document.querySelector('#launch .card').dataset.go)==='scene','first launch card is New scene');
-    ok(await p.evaluate(()=>document.querySelector('#launch [data-go=world] b').textContent)==='Build a game','World is now "Build a game"');
+    /* parked feature (docs/PARKED.md): the card is hidden while PARKED.buildAGame; the check still runs under ?parked=1 */
+    if(await p.evaluate(()=>window.PARKED&&window.PARKED.buildAGame))ok(await p.evaluate(()=>!document.querySelector('#launch [data-go=world]').offsetParent),'Build a game card is parked (hidden)');
+    else ok(await p.evaluate(()=>document.querySelector('#launch [data-go=world] b').textContent)==='Build a game','World is now "Build a game"');
     ok(await p.evaluate(()=>document.querySelector('#resumecard').hidden),'Resume hidden on a fresh profile');
     await p.click('#launch .skip');await p.waitForTimeout(600);
     ok(await p.evaluate(()=>window.__studio.S.objs.length)===0,'Skip opens an empty scene (no knot)');
