@@ -17,9 +17,9 @@ import geo
 
 REGIONS = {
     # south, west, north, east
-    'capetown': dict(name='Cape Town', bbox=(-33.990, 18.380, -33.770, 18.500), zone=34, tile=1000, grid=96, dem_zoom=14),
+    'capetown': dict(name='Cape Town', bbox=(-34.075, 18.318, -33.737, 18.595), zone=34, tile=1000, grid=96, dem_zoom=12, origin=(263000,6248000)),
     # Robben Island: a real island with real elevation and bathymetry. Built with --dem-only (no OSM pass): the coast IS the elevation sea-level crossing of the DEM.
-    'robben': dict(name='Robben Island', bbox=(-33.825, 18.350, -33.775, 18.395), zone=34, tile=1000, grid=96, dem_zoom=14),
+    'robben': dict(name='Robben Island', bbox=(-33.825, 18.350, -33.775, 18.395), zone=34, tile=1000, grid=96, dem_zoom=12, origin=(263000,6248000)),
 }
 BTAGS = ('building', 'height', 'building:levels', 'roof:shape', 'roof:levels', 'roof:height', 'roof:direction', 'roof:orientation', 'min_height', 'building:min_level', 'name', 'shop', 'amenity', 'addr:housenumber', 'addr:street',
          'building:colour', 'roof:colour', 'building:material', 'roof:material', 'start_date', 'tourism', 'historic')
@@ -252,6 +252,7 @@ def build_region(key, r, d, out, cache):
     s, w, n, e = r['bbox']; zone = r['zone']; T = r['tile']; G = r['grid']
     # origin: projected centre, rounded to a whole kilometre so tile edges sit on round numbers
     ce, cn = geo.fwd((s + n) / 2, (w + e) / 2, zone); E0, N0 = round(ce / 1000) * 1000, round(cn / 1000) * 1000
+    E0, N0 = r.get('origin', (E0, N0))
     def loc(lat, lon): E, N = geo.fwd(lat, lon, zone); return (E - E0, -(N - N0))
     corners = [loc(s, w), loc(s, e), loc(n, w), loc(n, e)]
     tx0, tx1 = math.floor(min(c[0] for c in corners) / T), math.floor(max(c[0] for c in corners) / T)
@@ -260,6 +261,8 @@ def build_region(key, r, d, out, cache):
     print(f'[{key}] origin UTM{zone}S E{E0} N{N0}; tiles x {tx0}..{tx1} z {tz0}..{tz1} = {len(tiles)}', file=sys.stderr)
     # elevation
     pad = .02; dem = DEMSRC or Dem(r.get('dem_zoom', 13), (s - pad, w - pad, n + pad, e + pad), cache, cubic=True)
+    # Retain the central zoom-14 source, feathering to the larger regional DEM.
+    inner = Dem(14, (-33.98,18.365,-33.88,18.49),cache,cubic=True) if key=='capetown' and not DEMSRC else None
     tdata = {k: dict(roads=[], buildings=[], areas=[], pois=[]) for k in tiles}; npart = 0
     for road in d['roads']:
         pts = [loc(la, lo) for lo, la in road['p']]
@@ -326,16 +329,19 @@ def build_region(key, r, d, out, cache):
     xs = np.arange(G + 1) * (T / G)
     for (i, j), rec in sorted(tdata.items()):
         gx, gz = np.meshgrid(i * T + xs, j * T + xs)             # rows are z, columns are x
-        lat = np.zeros_like(gx); lon = np.zeros_like(gx)
-        for a in range(gx.shape[0]):
-            for b in range(gx.shape[1]):
-                lat[a, b], lon[a, b] = geo.inv(E0 + gx[a, b], N0 - gz[a, b], zone)
-        hm = np.clip(np.round(dem.sample(lat, lon) * 10), -3000, 32000).astype('<i2')
+        lat, lon = geo.inv_grid(E0 + gx, N0 - gz, zone)
+        heights = dem.sample(lat,lon)
+        if inner:
+            xx=(lon+180)/360*16384
+            yy=(1-np.arcsinh(np.tan(np.radians(lat)))/np.pi)*8192
+            weight=np.clip(np.minimum.reduce([xx-inner.tx0,inner.tx1+1-xx,yy-inner.ty0,inner.ty1+1-yy])*4-.15,0,1)
+            if weight.any(): heights+=weight*(inner.sample(lat,lon)-heights)
+        hm = np.clip(np.round(heights * 10), -3000, 32000).astype('<i2')
         rec.update(v=1, tx=i, tz=j, size=T, grid=G, hm=base64.b64encode(hm.tobytes()).decode())
         p = os.path.join(out, key, f't_{i}_{j}.json')
         with open(p, 'w') as f: json.dump(rec, f, separators=(',', ':'))
         files[f'{i}_{j}'] = dict(file=f'{key}/t_{i}_{j}.json', bytes=os.path.getsize(p), sha256=sha(p), roads=len(rec['roads']), buildings=len(rec['buildings']))
-    return dict(name=r['name'], bbox=r['bbox'], zone=zone, south=True, e0=E0, n0=N0, tile=T, grid=G, terrain=terrain_meta(dem, T, G), tiles=files,
+    return dict(name=r['name'], bbox=r['bbox'], zone=zone, south=True, e0=E0, n0=N0, tile=T, grid=G, terrain=dict(terrain_meta(dem, T, G), **({'centralZoom':14} if inner else {})), tiles=files,
                 counts=dict(roads=len(d['roads']), buildings=nb, parts=npart, areas=len(d['areas']), pois=len(d['pois'])))
 
 def dem_only(a):

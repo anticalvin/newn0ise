@@ -7,11 +7,13 @@ import {HeightField} from '../../projects/templates/open-world/terrain.js';
 import {rasterizeTile,CELL,SURF} from '../../projects/templates/open-world/surface.js';
 const root=new URL('../../data/world/za/',import.meta.url), path=new URL('manifest.json',root);
 const manifest=JSON.parse(fs.readFileSync(path)), region=manifest.regions.capetown;
-const grid=region.grid, W=13*grid+1, H=26*grid+1, N=W*H;
+const coords=Object.keys(region.tiles).map(k=>k.split('_').map(Number));
+const xs=coords.map(c=>c[0]), zs=coords.map(c=>c[1]), x0=Math.min(...xs), z0=Math.min(...zs);
+const grid=region.grid, W=(Math.max(...xs)-x0+1)*grid+1, H=(Math.max(...zs)-z0+1)*grid+1, N=W*H;
 const field=new Uint8Array(N), queue=new Int32Array(N), tiles=[];
 function each(t,fn){
   for(let j=0;j<=grid;j++) for(let i=0;i<=grid;i++)
-    fn((j+(t.tz+13)*grid)*W+i+(t.tx+6)*grid,j*(grid+1)+i,i,j);
+    fn((j+(t.tz-z0)*grid)*W+i+(t.tx-x0)*grid,j*(grid+1)+i,i,j);
 }
 for(const [key,entry] of Object.entries(region.tiles)){
   const file=new URL('capetown/t_'+key+'.json',root);

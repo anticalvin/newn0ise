@@ -137,23 +137,25 @@ export function roadIndex(tile) {
 }
 
 /* Road, sidewalk and centre-line ribbons for one tile, draped on `height(x,z)` (tile-local metres), which already contains the carved roads: ribbons just lie on it. */
-export function roadGeometries(tile, height, closed) {
+export function roadGeometries(tile, height, closed, decks) {
   const out = { major: acc(), minor: acc() }, ix = roadIndex(tile);
   for (const r of tile.roads) {
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
     const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]);
-    const sub = resample(pts, 5); if (sub.length < 2) continue;
-    const bridge = r.bridge && r.bridge !== 'no', carved = !bridge && cls.w >= 3;
+    const sub = resample(pts, r.deck || !cls.car ? 5 : 3); if (sub.length < 2) continue;
+    const deck = r.deck?.length===sub.length;
+    const bridge = r.bridge && r.bridge !== 'no', carved = !bridge && !deck && cls.w >= 3;
     const h0 = height(sub[0][0], sub[0][1]), h1 = height(sub.at(-1)[0], sub.at(-1)[1]);
     const ys = sub.map((p, i) => {
+      if (deck) return r.deck[i]/100+.03;
       if (bridge) { let g = height(p[0], p[1]); return Math.max(h0 + (h1 - h0) * (i / (sub.length - 1)) + 0.4, g + 0.3); }   // a bridge spans low ground but never dives into a rise
       return height(p[0], p[1]) + (carved ? 0.03 : 0.12);
     });
-    for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] - (carved ? 9 : 0.5));
+    if(!deck) for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] - (carved ? 9 : 0.5));
     const H = carved ? height : null;   // carved roads follow the ground exactly, edge by edge; bridges and tiny paths use the centre profile
     const col = new THREE.Color(closed.has(r.id) ? 0x7a2e2a : cls.col);
-    const floor = bridge || !carved ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // a deck or a path edge is never below the ground beside it
+    const floor = !deck && (bridge || !carved) ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // a deck or a path edge is never below the ground beside it
     const up = MAJOR.has(r.c) ? 0.02 : 0;   // where two roads lie on top of each other the bigger one wins, instead of both flickering
     if (!cls.car && !bridge) {
       // paths, footways and cycleways: never laid over a carriageway (OSM maps crossings and pavements as separate ways that run across and along the asphalt), so only the runs on open ground are drawn
@@ -162,20 +164,35 @@ export function roadGeometries(tile, height, closed) {
       for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, sub.slice(i, j + 1), ys.slice(i, j + 1), width, 0, col, 0.06, H, floor); i = j + 1; }
       continue;
     }
-    const start = a.p.length;
-    ribbon(a, sub, ys, width, 0, col, 0.04 + up, H, floor);
+    const start = a.p.length, firstIndex=a.i.length;
+    // Narrower strips follow the crossfall instead of cutting through a crown.
+    const strips=H&&cls.car ? Math.ceil(width/4.5) : 1;
+    for(let i=0;i<strips;i++) ribbon(a,sub,ys,width/strips,width*((i+.5)/strips-.5),col,.04+up,H,floor);
     const cobble = ['sett','cobblestone','paving_stones'].includes(r.surface);
-    (a.bands ||= []).push([start,a.p.length,Math.max(1,info.lanes),Number(cobble)]);
+    (a.bands ||= []).push([start,a.p.length,Math.max(1,info.lanes),Number(cobble),strips]);
+    if(deck) {
+      decks?.add(a,firstIndex,r);
+      if(bridge) {
+        const base=start/3, bottom=a.p.length/3;
+        for(let j=0;j<sub.length*2;j++){
+          const v=start+j*3;
+          a.p.push(a.p[v],a.p[v+1]-.54,a.p[v+2]);a.c.push(.13,.12,.105);
+          if(j%2 || j<2)continue;
+          const l=base+j,b=bottom+j;
+          a.i.push(b-2,b,b-1,b-1,b,b+1,l-2,l,b-2,b-2,l,b,l-1,b-1,l+1,b-1,b+1,l+1);
+        }
+      }
+    }
     if (cls.car && cls.w >= 4) {
       // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
-      if (info.sidewalk !== 'none' && !bridge) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
+      if (info.sidewalk !== 'none' && !bridge && !deck) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
         for (const side of [1, -1]) {
           const ok = sub.map((q, i) => { const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
             return [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side + (-dz) * 0 + dx * 0, z = q[1] + dx * off * side; return !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); });
           for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; if (j > i) {
             const run=sub.slice(i,j+1), levels=ys.slice(i,j+1);
             ribbon(a,run,levels,1.6,off*side,sc,.1+up,H);
-            ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xd5c6ae),.118+up,H);
+            ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xd1d0c9),.118+up,H);
           } i = j + 1; }
         }
       }
@@ -276,9 +293,9 @@ export function toGeometry(a) {
   if (!a.i.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(a.c, 3)); g.setIndex(a.i);
   const bands = new Float32Array(a.p.length);
-  for (const [start,end,lanes,cobble] of a.bands || []) {
+  for (const [start,end,lanes,cobble,strips] of a.bands || []) {
     for (let i=start;i<end;i+=3) {
-      bands[i]=(i-start)%6 ? .5 : -.5;
+      bands[i]=(Math.floor((i-start)*strips/(end-start))+((i-start)%6?1:0))/strips-.5;
       bands[i+1]=lanes; bands[i+2]=cobble;
     }
   }

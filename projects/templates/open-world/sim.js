@@ -10,7 +10,8 @@ import { Signals } from '../../../src/core/city/signals.js';
 import { WorldEvents } from '../../../src/core/city/events.js';
 import { pickClass, TRAFFIC_LOOK } from '../../../src/core/vehclasses.js';
 
-export const NEAR = 160, MEDIUM = 650;
+export const NEAR = 155, MEDIUM = 820;
+const direction=r=>r.oneway==='-1' ? -1 : r.oneway==='yes'||(r.oneway!=='no'&&/^motorway/.test(r.c)) ? 1 : 0;
 const rgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 const SKIN = [0xf1c8a5, 0xd9a67e, 0xb97a57, 0x8d5a3c, 0x6a4129, 0x4a2c1c].map(rgb), HAIR = [0x171210, 0x2a1b10, 0x5a3a1f, 0xb9a070, 0x8a8a8a, 0x0e0c0b].map(rgb), TROUSERS = [0x23303f, 0x2c2c30, 0x6a5d44, 0x3a4a5e, 0x1c1c1e, 0x57616b].map(rgb);
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
@@ -44,7 +45,7 @@ export class Sim {
     const put = (kind, i, pool) => {
       const id = tk + '#' + kind + i; if (this.actors.has(id) || this.actors.size >= this.maxActors || !pool.length) return;
       const r = hash(id), e = pool[Math.floor(r * pool.length) % pool.length];
-      this.actors.set(id, { id, kind: kind === 'c' ? 'car' : 'ped', ak: e.a.k, bk: e.b.k, t: hash(id + 't'), dir: hash(id + 'd') > 0.5 ? 1 : -1, speed: kind === 'car' ? 0.75 + hash(id + 's') * 0.5 : 1.1 + hash(id + 's') * 0.5, seed: Math.floor(r * 2 ** 31), x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: this.time, acc: 0, hue: hash(id + 'c'), tile: tk, fresh: true });
+      this.actors.set(id, { id, kind: kind === 'c' ? 'car' : 'ped', ak: e.a.k, bk: e.b.k, t: hash(id + 't'), dir: (kind==='c'&&direction(e.r)) || (hash(id+'d')>.5 ? 1 : -1), speed: kind === 'car' ? 0.75 + hash(id + 's') * 0.5 : 1.1 + hash(id + 's') * 0.5, seed: Math.floor(r * 2 ** 31), x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: this.time, acc: 0, hue: hash(id + 'c'), tile: tk, fresh: true });
     };
     for (let i = 0; i < nc; i++) put('c', i, drive); for (let i = 0; i < np; i++) put('p', i, walk);
   }
@@ -66,8 +67,11 @@ export class Sim {
       dist -= room;
       const node = a.dir > 0 ? this.graph.nodes.get(a.bk) : this.graph.nodes.get(a.ak);
       if (!node) return false;
-      const here = a.dir > 0 ? a.bk : a.ak, opts = [...node.edges].filter(o => o !== e && (a.kind === 'ped' || o.cls.car) && !this.graph.closed.has(o.way) && (a.kind === 'ped' || !(o.r.oneway === 'yes' && o.b.k === here)));
-      const pick = opts.length ? opts[Math.floor(this.rng(a) * opts.length)] : e;
+      const here = a.dir > 0 ? a.bk : a.ak, opts = [...node.edges].filter(o => o !== e && (a.kind === 'ped' || o.cls.car) && !this.graph.closed.has(o.way) && (a.kind === 'ped' || (!direction(o.r)||direction(o.r)===(o.a.k===here?1:-1))));
+      // Prefer the continuation of a numbered route at exits.
+      const continuation=a.kind==='car'&&opts.find(o=>o.way===e.way || (e.r.ref && o.r.ref===e.r.ref && o.c===e.c));
+      const pick=continuation && this.rng(a)<.84 ? continuation : opts.length ? opts[Math.floor(this.rng(a)*opts.length)] : e;
+      if(pick===e && a.kind==='car' && direction(e.r)){a.t=a.dir>0?1:0;a.v=0;break;}
       if (pick === e) { a.dir = -a.dir; a.t = a.dir > 0 ? 0 : 1; continue; }
       a.ak = pick.a.k === here ? pick.a.k : pick.b.k; a.bk = a.ak === pick.a.k ? pick.b.k : pick.a.k; a.dir = 1; a.t = 0; e = pick; void fwd;
     }
@@ -129,6 +133,7 @@ export class Sim {
       if (a.tier !== 'near' || a.dead || (a.hitT || 0) > T) continue;
       const rx = a.x - car.x, rz = a.z - car.z, d = Math.hypot(rx, rz), r = a.kind === 'car' ? 2.6 : 1.5;
       if (d > r + 0.6 || (rx * hx + rz * hz) * Math.sign(car.speed) < -1) continue;
+      if(this.actorFloor && Math.abs(this.actorFloor(a)-car.y)>2.5)continue;
       a.hitT = T + 1.5;
       if (a.kind === 'car') { a.wreck = T + 30; a.v = 0; a.vx = hx * sp * 0.35 * Math.sign(car.speed); a.vz = hz * sp * 0.35 * Math.sign(car.speed); this.events.emit('crash', a.x, a.z, { strength: Math.min(1, sp / 15), radius: 55, ttl: 40, by: 'player' }); this.events.emit('hazard', a.x, a.z, { strength: 1, radius: 40, ttl: 30 }); out.cars++; }
       else { if (brawl) { if (a.rig) brawl.rigHit(a, { dmg: sp * 2.4, push: sp * 1.1, fell: 1, yaw: car.yaw * 1 + (car.speed < 0 ? Math.PI : 0), kind: 'prop' }); else brawl.fall(a, car.yaw, 2.5 + sp / 6); } a.vx = hx * sp * 0.5 * Math.sign(car.speed); a.vz = hz * sp * 0.5 * Math.sign(car.speed); this.events.emit('crash', a.x, a.z, { strength: Math.min(1, 0.4 + sp / 20), radius: 45, ttl: 30, by: 'player' }); out.peds++; }
@@ -159,8 +164,8 @@ export class Sim {
       const d = Math.hypot(a.x - fx, a.z - fz), live = a.x !== 0 || a.z !== 0;
       let tier = !live ? 'unknown' : d < NEAR ? 'near' : d < MEDIUM ? 'medium' : 'far';
       if (!live) { if (this.place(a)) { tier = 'far'; a.last = this.time; } else { S.far++; continue; } }
-      if (tier === 'far') { a.tier = 'far'; a.last = this.time; a.frozenAt = this.time; this.place(a); S.far++; continue; }
-      if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, 2); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
+      if (tier === 'far') { if(a.tier!=='far'||!a.frozenAt)a.frozenAt=this.time; a.tier='far';a.last=this.time; S.far++; continue; }
+      if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, Math.min(2,skip-s)); this.place(a); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
       a.tier = tier;
       if (a.kind === 'ped' && (tier === 'near' || tier === 'medium') && this.events.list.length) this.notice(a, this.time);
       if (tier === 'near') { a.slow = false; if (a.kind === 'car') { const k = Math.floor(a.x / 14) + ',' + Math.floor(a.z / 14); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
@@ -183,7 +188,7 @@ export class Sim {
     for (const a of this.actors.values()) {
       if (a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)) continue;
       let x = a.x, z = a.z; if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
-      p.set(x - ox, height(x, z) + (a.kind === 'car' ? 0.02 : 0), z - oz); q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; const taxi = !!LK && a.vc === 'taxi'; if (LK) s.set(taxi ? 1 : LK.s[2], taxi ? 1 : LK.s[1], taxi ? 1 : LK.s[0]); M.compose(p, q, s); s.set(1, 1, 1);
+      p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; const taxi = !!LK && a.vc === 'taxi'; if (LK) s.set(taxi ? 1 : LK.s[2], taxi ? 1 : LK.s[1], taxi ? 1 : LK.s[0]); M.compose(p, q, s); s.set(1, 1, 1);
       if (a.kind === 'car') {   // minibus taxis use the bus silhouette, every other class the car silhouette scaled by its look
         if (nc + nt >= 320) continue;
         if (taxi) { this.taxis.setMatrixAt(nt, M); this.taxis.setColorAt(nt++, c.setHex(0xf3eee1)); }

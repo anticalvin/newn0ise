@@ -140,6 +140,11 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     const A = ringArea(xs, zs); if (Math.abs(A) < (isPart ? 1.5 : 4)) return;
     let cx = 0, cz = 0, gmin = 1e9; for (let i = 0; i < n; i++) { cx += xs[i]; cz += zs[i]; gmin = Math.min(gmin, height(xs[i], zs[i])); } cx /= n; cz /= n;
     const gdense = footprintGroundMin(xs, zs, height, gmin);   // the foundation reaches the lowest ground under the whole footprint, so a building on a slope never hovers over its downhill side
+    // Occupied floors sit uphill. Retaining walls reach the downhill edge.
+    for(let i=0;i<n;i++) {
+      const j=(i+1)%n, steps=Math.ceil(Math.hypot(xs[j]-xs[i],zs[j]-zs[i])/4);
+      for(let k=0;k<steps;k++) gmin=Math.max(gmin,height(xs[i]+(xs[j]-xs[i])*k/steps,zs[i]+(zs[j]-zs[i])*k/steps));
+    }
     const mh = b.mh || 0, bottom = mh > 0 ? gmin + mh : gdense - 0.6, top = gmin + b.h, sign = A > 0 ? 1 : -1;
     if (top - bottom < 0.8) return;
     const wc = parseCol(owner.col, wallColor(owner)), rc = parseCol(owner.rc, new THREE.Color(ROOF[Math.floor(hash(owner.id * 13) * ROOF.length)]));
