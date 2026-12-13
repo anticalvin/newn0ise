@@ -30,6 +30,7 @@ import { navCommand, NAV_COMMANDS } from './navcmd.js';
 import { resourceCommand, RESOURCE_COMMANDS } from './resourcecmd.js';
 import { prefabCommand, PREFAB_COMMANDS } from './prefabcmd.js';
 import { playCommand, PLAY_COMMANDS } from './playsession.js';
+import { buildingCommand, BUILDING_COMMANDS } from './buildcmd.js';
 import { setProceduralGait, proceduralGait, clipLib } from './character.js';
 import { stream, reseed, snapshot as rngSnapshot } from './rng.js';
 const RND = stream('core/core');
@@ -39,6 +40,7 @@ export const COMMANDS = {
   ...RESOURCE_COMMANDS,
   ...PREFAB_COMMANDS,
   ...PLAY_COMMANDS,
+  ...BUILDING_COMMANDS,
   undo: '{} → undo the last change.',
   redo: '{} → redo.',
   'scene.new': `{preset:"blank"|"coast"|"city"|"desert"|"highlands", seed?:1..99999} → replace the whole scene. blank = the empty level space: a grid floor, a sky and one sun, nothing else (build a level, then Play). coast = the COAST_001 island.`,
@@ -295,6 +297,7 @@ export class Core {
           if (c.cmd !== 'npc.state') return a.lv.speak(c.cmd === 'npc.greet' ? 'greet' : 'insult');
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? (Array.isArray(s.goal) ? 'patrol' : s.goal.type + ' ' + s.goal.entity) : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
         case 'prefab.create': case 'prefab.variant': case 'prefab.place': case 'prefab.apply': case 'prefab.revert': case 'prefab.unpack': case 'prefab.list': case 'prefab.inspect': case 'prefab.delete': case 'prefab.export': case 'prefab.import': return prefabCommand(a, this, c);
+        case 'building.create': case 'building.furnish': case 'building.inspect': case 'building.list': return buildingCommand(a, this, c);
         case 'play.status': case 'play.apply': return playCommand(a, this, c);
         case 'resource.list': case 'resource.inspect': case 'resource.rename': case 'resource.move': case 'resource.replace': case 'resource.delete': case 'resource.check': case 'resource.sync': return resourceCommand(a, this, c);
         case 'nav.build': case 'nav.status': case 'nav.path': case 'nav.debug': case 'nav.link': case 'nav.assign': case 'nav.walkers': case 'nav.pedestrians': return navCommand(a, this, c);

@@ -62,7 +62,7 @@ Benchmarks for authored scenes and geo cells; export with dependency report, eng
 | 2 generate terrain, roads, buildings | 4a | Works in the open-world module, not as a project |
 | 3 inspect geo features | 4b | Partly: `world.road.inspect`, `world.building.inspect` commands, no UI |
 | 4 modify a building | 4b, 4c | Planned |
-| 5 create a building | Phase 5 | Planned (room tool exists) |
+| 5 create a building | Phase 5 | **Done for rectangular plans** (`building.create/furnish/inspect/list`, Build panel): rooms with shared walls, door/window/gate openings, floor slabs, a stairwell cut in the upper slab, stairs, gable/flat roof, furniture per room type, one undo step each, then `prefab.create` saves it. Limits: rectangular rooms only, every floor uses the same room layout, one stair stack, no per-room materials yet. |
 | 6 furnish an enterable interior | Phase 5 | Planned (furniture and store interior exist) |
 | 7 playable character | Phase 6 | Works in Blank |
 | 8 drivable vehicle | Phase 6 | Works (vehicle.js), placeable from Spawn |

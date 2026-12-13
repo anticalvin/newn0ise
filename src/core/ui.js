@@ -1,5 +1,6 @@
 // UI: warm graphite glass. Bottom dock (Land / Surface / Nature / Sky), mode switch, one-line hint, console, guide with honest status table.
 import { schemaForm, TRANSFORM_FIELDS, transformValues } from './inspector.js';
+import { createBuildPanel } from './buildpanel.js';
 import { createContentBrowser } from './contentbrowser.js';
 const GROUPS = [
   { id: 'land', name: 'Land', tools: [['raise', 'Raise'], ['lower', 'Lower'], ['smooth', 'Smooth'], ['flatten', 'Flatten']] },
@@ -329,8 +330,10 @@ export function mountWorkspace(n0) {
     for (const [cn, cdef] of Object.entries(cd)) { const have = rec.components && rec.components[cn]; if (!have || !cdef.parameters || !cdef.parameters.length) continue; host.appendChild(el('h4', '', esc(cdef.label || cn).toUpperCase())); host.appendChild(schemaForm(cdef.parameters.map(f => ({ ...f, label: f.label || f.name[0].toUpperCase() + f.name.slice(1) })), have, { idPrefix: 'c-' + cn, assets: models, onCommit: (n, v) => send({ components: { [cn]: { [n]: v } } }) })); }
     host.querySelectorAll('input,select').forEach(i => { i.addEventListener('keydown', e => e.stopPropagation()); });
   }
+  const buildPanel = createBuildPanel(a, { toast: (m, t) => ui.toast(m, t), select: id => { selectedEntity = id; setWorkspace('Scene'); } });
   function renderDetails() {
-    if (['World', 'Assets', 'Sky', 'Build'].includes(workspace)) { details.innerHTML = ''; return; }
+    if (workspace === 'Build') { details.innerHTML = ''; buildPanel.mount(details.appendChild(document.createElement('div'))); return; }
+    if (['World', 'Assets', 'Sky'].includes(workspace)) { details.innerHTML = ''; return; }
     let body = ''; const desc = nav.find(x => x[0] === workspace)?.[3] || '';
     if (workspace === 'Scene') {
       const items = entities();

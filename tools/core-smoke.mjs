@@ -145,6 +145,7 @@ try{const sv=await import('./core-smoke-save.mjs');extra=extra.concat(sv.tests||
 try{const rs=await import('./core-smoke-resources.mjs');extra=extra.concat(rs.tests||[]);}catch(e){console.error('resources tests failed to load:',e.message);}
 try{const pf=await import('./core-smoke-prefabs.mjs');extra=extra.concat(pf.tests||[]);}catch(e){console.error('prefabs tests failed to load:',e.message);}
 try{const pl=await import('./core-smoke-play.mjs');extra=extra.concat(pl.tests||[]);}catch(e){console.error('play tests failed to load:',e.message);}
+try{const bl=await import('./core-smoke-building.mjs');extra=extra.concat(bl.tests||[]);}catch(e){console.error('building tests failed to load:',e.message);}
 try{const ww=await import('./core-smoke-workspace.mjs');extra=extra.concat(ww.tests||[]);}catch(e){}
 try{const sx=await import('./core-smoke-studio.mjs');extra=extra.concat(sx.tests||[]);}catch(e){}
 try{const fl=await import('./core-smoke-firstlight.mjs');extra=extra.concat(fl.tests||[]);}catch(e){}
