@@ -364,7 +364,7 @@ export class GeoWorld {
     const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), p = streetProps(t.data, H, r => !!CLASSES[r.c] && CLASSES[r.c].car && r.c !== 'service' && r.c !== 'track', this.surfaceOn ? (x, z, rad) => this.surface.vegetationOk(t.ox + x, t.oz + z, rad) : null);
     t.propTrees = p.trees;
     const g = new THREE.Group(); t.props = g; t.group.add(g);
-    if (p.lamps.length) { const geo = lampGeo(), m = new THREE.InstancedMesh(geo, lampMat, p.lamps.length), M = new THREE.Matrix4(); p.lamps.forEach(([x, y, z], i) => m.setMatrixAt(i, M.makeTranslation(x, y, z))); m.castShadow = true; g.add(m); }
+    if (p.lamps.length) { const geo = lampGeo(), m = new THREE.InstancedMesh(geo, lampMat, p.lamps.length), M = new THREE.Matrix4(); p.lamps.forEach(([x, y, z], i) => m.setMatrixAt(i, M.makeTranslation(x, y, z))); m.castShadow = true; m.userData.lamp = 4.8; g.add(m); }
     if (p.trees.length) { const geo = treeGeo(), m = new THREE.InstancedMesh(geo, treeMat, p.trees.length), M = new THREE.Matrix4(), s = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3(); p.trees.forEach(([x, y, z, k], i) => { m.setMatrixAt(i, M.compose(pp.set(x, y, z), q, s.set(k, k, k))); }); m.castShadow = true; g.add(m); }
     t.propCount = p.lamps.length + p.trees.length;
     // real places: named storefronts and fuel forecourts from the tile's OSM POIs (places.js)
