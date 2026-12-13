@@ -19,11 +19,18 @@ const LUT: (u32, u32) = (256, 128);
 const MAX_LIGHTS: usize = 256;
 /// floats per vertex: position 3, normal 3, colour 4
 pub const VF: usize = 10;
-/// floats per instance: matrix 16, colour 4, material 4 (roughness, metalness, emissive, kind)
-pub const IF: usize = 24;
-/// Albedo texture atlas: `ATLAS_LAYERS` layers of `ATLAS_SIZE` x `ATLAS_SIZE` RGBA8 (sRGB). A mesh instance picks a layer with `kind = 2 + layer` (instance float 23).
+/// floats per instance: matrix 16, colour 4, material 4 (roughness, metalness, emissive, kind),
+/// tex0 4 (world tile length in metres or 0 = mesh uv, aspect, packed-detail mode + bump / 16, unused),
+/// tex1 4 (normal layer, ORM layer, emissive layer, unused; -1 = none)
+pub const IF: usize = 32;
+/// Albedo texture atlas: `ATLAS_LAYERS` layers of `ATLAS_SIZE` x `ATLAS_SIZE` RGBA8 (sRGB, full mip chain). A mesh instance picks a layer with `kind = 4 + layer` (instance float 23; kind 0 plain, 1 terrain, 2 streamed-world facade).
 pub const ATLAS_SIZE: u32 = 512;
 pub const ATLAS_LAYERS: u32 = 16;
+/// Data atlas (linear RGBA8, full mip chain): tangent-space normal maps, ORM maps (R occlusion, G roughness, B metalness) and packed detail sets
+/// (R albedo luminance, G roughness, B height). Emissive maps are colour and live in the albedo atlas.
+pub const DATA_LAYERS: u32 = 12;
+/// Mip levels of one atlas layer (512 down to 1).
+pub const ATLAS_MIPS: u32 = 10;
 /// floats per light: position 3 + range, colour 3 + type, direction 3 + cos(outer cone)
 pub const LF: usize = 12;
 /// floats in the `render` parameter block (layout documented on `render`)
@@ -112,6 +119,7 @@ pub struct Renderer {
     uvbuf: wgpu::Buffer,
     uvdirty: bool,
     atlas: wgpu::Texture,
+    data_atlas: wgpu::Texture,
     ibuf: wgpu::Buffer,
     vdirty: (usize, usize),
     idirty: (usize, usize),
@@ -361,6 +369,18 @@ impl Renderer {
                         multisampled: false,
                     },
                 ),
+                entry(
+                    7,
+                    wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2Array,
+                        multisampled: false,
+                    },
+                ),
+                entry(
+                    8,
+                    wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                ),
             ],
         });
         let atlas = d.create_texture(&wgpu::TextureDescriptor {
@@ -370,7 +390,7 @@ impl Renderer {
                 height: ATLAS_SIZE,
                 depth_or_array_layers: ATLAS_LAYERS,
             },
-            mip_level_count: 1,
+            mip_level_count: ATLAS_MIPS,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8UnormSrgb,
@@ -379,6 +399,34 @@ impl Renderer {
         });
         let atlas_view = atlas.create_view(&wgpu::TextureViewDescriptor {
             dimension: Some(wgpu::TextureViewDimension::D2Array),
+            ..Default::default()
+        });
+        let data_atlas = d.create_texture(&wgpu::TextureDescriptor {
+            label: Some("data-atlas"),
+            size: wgpu::Extent3d {
+                width: ATLAS_SIZE,
+                height: ATLAS_SIZE,
+                depth_or_array_layers: DATA_LAYERS,
+            },
+            mip_level_count: ATLAS_MIPS,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let data_view = data_atlas.create_view(&wgpu::TextureViewDescriptor {
+            dimension: Some(wgpu::TextureViewDimension::D2Array),
+            ..Default::default()
+        });
+        // material textures repeat on both axes, filter trilinearly and take 4x anisotropy (street surfaces seen at a grazing angle)
+        let tex_smp = d.create_sampler(&wgpu::SamplerDescriptor {
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::FilterMode::Linear,
+            address_mode_u: wgpu::AddressMode::Repeat,
+            address_mode_v: wgpu::AddressMode::Repeat,
+            anisotropy_clamp: 4,
             ..Default::default()
         });
         let mk_main = |ub: &wgpu::Buffer, lutv: &wgpu::TextureView, shv: &wgpu::TextureView| {
@@ -414,6 +462,14 @@ impl Renderer {
                         binding: 6,
                         resource: wgpu::BindingResource::TextureView(&atlas_view),
                     },
+                    wgpu::BindGroupEntry {
+                        binding: 7,
+                        resource: wgpu::BindingResource::TextureView(&data_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 8,
+                        resource: wgpu::BindingResource::Sampler(&tex_smp),
+                    },
                 ],
             })
         };
@@ -439,7 +495,7 @@ impl Renderer {
             push_constant_ranges: &[],
         });
         let vattrs = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x4];
-        let iattrs = wgpu::vertex_attr_array![3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4, 8 => Float32x4];
+        let iattrs = wgpu::vertex_attr_array![3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4, 8 => Float32x4, 10 => Float32x4, 11 => Float32x4];
         let uattrs = wgpu::vertex_attr_array![9 => Float32x2];
         let vlayouts = [
             wgpu::VertexBufferLayout {
@@ -717,6 +773,7 @@ impl Renderer {
             uvbuf,
             uvdirty: false,
             atlas,
+            data_atlas,
             ibuf,
             vdirty: (usize::MAX, 0),
             idirty: (usize::MAX, 0),
@@ -933,37 +990,48 @@ impl Renderer {
         self.uvdirty = true;
         Ok(())
     }
-    /// Upload one atlas layer: `rgba` is ATLAS_SIZE x ATLAS_SIZE x 4 bytes (sRGB). Takes effect on the next frame.
+    /// Upload one albedo atlas layer: `rgba` is ATLAS_SIZE x ATLAS_SIZE x 4 bytes (sRGB). The mip chain is built here (averaged in linear light). Takes effect on the next frame.
     pub fn tex_set(&mut self, layer: u32, rgba: &[u8]) -> Result<(), String> {
-        if layer >= ATLAS_LAYERS {
-            return Err(format!("layer {layer} out of range ({ATLAS_LAYERS})"));
+        self.upload_layer(false, layer, rgba)
+    }
+    /// Upload one data atlas layer (normal map, ORM or packed detail): same size as an albedo layer, linear RGBA8, mips averaged per channel.
+    pub fn tex_set_data(&mut self, layer: u32, rgba: &[u8]) -> Result<(), String> {
+        self.upload_layer(true, layer, rgba)
+    }
+    fn upload_layer(&mut self, data: bool, layer: u32, rgba: &[u8]) -> Result<(), String> {
+        let max = if data { DATA_LAYERS } else { ATLAS_LAYERS };
+        if layer >= max {
+            return Err(format!("layer {layer} out of range ({max})"));
         }
         if rgba.len() != (ATLAS_SIZE * ATLAS_SIZE * 4) as usize {
             return Err(format!("layer needs {ATLAS_SIZE}x{ATLAS_SIZE} RGBA bytes"));
         }
-        self.queue.write_texture(
-            wgpu::TexelCopyTextureInfo {
-                texture: &self.atlas,
-                mip_level: 0,
-                origin: wgpu::Origin3d {
-                    x: 0,
-                    y: 0,
-                    z: layer,
+        let tex = if data { &self.data_atlas } else { &self.atlas };
+        for (mip, (size, px)) in build_mips(rgba, ATLAS_SIZE, !data).iter().enumerate() {
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: tex,
+                    mip_level: mip as u32,
+                    origin: wgpu::Origin3d {
+                        x: 0,
+                        y: 0,
+                        z: layer,
+                    },
+                    aspect: wgpu::TextureAspect::All,
                 },
-                aspect: wgpu::TextureAspect::All,
-            },
-            rgba,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(ATLAS_SIZE * 4),
-                rows_per_image: Some(ATLAS_SIZE),
-            },
-            wgpu::Extent3d {
-                width: ATLAS_SIZE,
-                height: ATLAS_SIZE,
-                depth_or_array_layers: 1,
-            },
-        );
+                px,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(size * 4),
+                    rows_per_image: Some(*size),
+                },
+                wgpu::Extent3d {
+                    width: *size,
+                    height: *size,
+                    depth_or_array_layers: 1,
+                },
+            );
+        }
         Ok(())
     }
     /// Drop a mesh. Its arena space is not reused yet (compaction is Planned); draws that name it are skipped.
@@ -1386,4 +1454,93 @@ impl Renderer {
 fn smooth(a: f32, b: f32, x: f32) -> f32 {
     let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
+}
+
+/// Full mip chain of a square RGBA8 image, level 0 first: `(side, bytes)` per level. 2x2 box filter; sRGB images are averaged in linear light
+/// (alpha is always linear) so far-away brick does not go darker than the brick up close.
+pub fn build_mips(base: &[u8], size: u32, srgb: bool) -> Vec<(u32, Vec<u8>)> {
+    let to_lin: Vec<f32> = (0..256)
+        .map(|i| {
+            let c = i as f32 / 255.0;
+            if srgb {
+                if c <= 0.04045 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            } else {
+                c
+            }
+        })
+        .collect();
+    let enc = |l: f32| -> u8 {
+        let c = l.clamp(0.0, 1.0);
+        let v = if srgb {
+            if c <= 0.0031308 {
+                c * 12.92
+            } else {
+                1.055 * c.powf(1.0 / 2.4) - 0.055
+            }
+        } else {
+            c
+        };
+        (v * 255.0 + 0.5) as u8
+    };
+    let mut out = vec![(size, base.to_vec())];
+    let mut s = size;
+    while s > 1 {
+        let n = s / 2;
+        let src = &out.last().unwrap().1;
+        let mut dst = vec![0u8; (n * n * 4) as usize];
+        for y in 0..n {
+            for x in 0..n {
+                for c in 0..4usize {
+                    let at = |dx: u32, dy: u32| {
+                        src[((((y * 2 + dy) * s) + x * 2 + dx) * 4) as usize + c]
+                    };
+                    let v = [at(0, 0), at(1, 0), at(0, 1), at(1, 1)];
+                    dst[((y * n + x) * 4) as usize + c] = if c == 3 {
+                        ((v[0] as u32 + v[1] as u32 + v[2] as u32 + v[3] as u32 + 2) / 4) as u8
+                    } else {
+                        enc((to_lin[v[0] as usize]
+                            + to_lin[v[1] as usize]
+                            + to_lin[v[2] as usize]
+                            + to_lin[v[3] as usize])
+                            * 0.25)
+                    };
+                }
+            }
+        }
+        out.push((n, dst));
+        s = n;
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn mip_chain_has_every_level_down_to_one_texel() {
+        let base = vec![128u8; (ATLAS_SIZE * ATLAS_SIZE * 4) as usize];
+        let m = build_mips(&base, ATLAS_SIZE, true);
+        assert_eq!(m.len() as u32, ATLAS_MIPS);
+        assert_eq!(m.last().unwrap().0, 1);
+        assert_eq!(m[3].1.len(), 64 * 64 * 4);
+    }
+    #[test]
+    fn srgb_mips_average_in_linear_light() {
+        // a black/white checker averages to linear 0.5, which is sRGB ~188, not 128
+        let mut base = vec![0u8; 2 * 2 * 4];
+        for (i, px) in base.chunks_mut(4).enumerate() {
+            let v = if i == 0 || i == 3 { 255 } else { 0 };
+            px.copy_from_slice(&[v, v, v, 255]);
+        }
+        let m = build_mips(&base, 2, true);
+        let g = m[1].1[0];
+        assert!((186..=190).contains(&g), "got {g}");
+        let lin = build_mips(&base, 2, false);
+        assert!((127..=129).contains(&lin[1].1[0]));
+        assert_eq!(m[1].1[3], 255);
+    }
 }

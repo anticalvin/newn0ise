@@ -32,7 +32,7 @@ Current renderer (`frame.rs` 1332 lines + `frame.wgsl`, `post.wgsl`): one mesh a
 
 | Step | Today | Cheapest slice | Status |
 |---|---|---|---|
-| B1 Materials and textures | albedo atlas only (above) | mips + repeat/offset, then normal and ORM maps in a second atlas, then building window maps and decals; KTX2/Basis transcoding later (new dependency, LICENSE) | Partial |
+| B1 Materials and textures | mipped albedo + linear data atlas (normal, ORM, packed detail), emissive, world-space tiling, city windows, wet-road look, true-sun fix (`?rsmat=0..3`, MIGRATION.md B1 slice) | decals, KTX2/Basis (new dependency, LICENSE), triplanar terrain splat, lazy atlas allocation | Partial |
 | B2 GPU skinning | skinned meshes draw in bind pose | joint palette storage buffer, skin weights in the vertex format | Planned |
 | B3 Shadows | one sun map | 4-cascade CSM with texel snapping first; PCSS, contact shadows, local atlases after | Planned |
 | B4 Lighting | unclustered light loop | clustered forward+ compute, then GTAO, then SSR/IBL, probes | Planned |

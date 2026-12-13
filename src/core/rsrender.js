@@ -1,11 +1,12 @@
 // ?rs=render: the Rust renderer (n0-render::frame) draws the whole page on WebGPU; three.js stays the scene graph and the
 // frozen WebGL fallback. Geometry is copied into the Rust mesh arena once per geometry (re-sent when its vertices change);
 // every frame the visible meshes, instances and lights are packed into three typed arrays and sent in ONE call, then one
-// `render` call draws the frame. Honest limits (Approximated): no textures yet (material colour + vertex colour only),
-// skinned meshes are drawn in bind pose, transparent glass is skipped, the first-person weapon overlay is not drawn.
+// `render` call draws the frame. Materials (?rsmat=0..3, default from the quality tier): 1 albedo maps with mips + repeat/offset, 2 adds normal, ORM and
+// emissive maps and the streamed city's procedural windows, 3 adds the packed concrete/plaster/brick/asphalt detail sets on world-space tiling. Honest limits
+// (Approximated): skinned meshes are drawn in bind pose, transparent glass is skipped, the first-person weapon overlay is not drawn.
 import * as THREE from 'three';
 
-const VF = 10, IF = 24, LF = 12, PF = 64;
+const VF = 10, IF = 32, LF = 12, PF = 64, MF = 16;   // MF: floats a material hands to put(): 8 as before, then the two texture vec4s
 const WATER = /water|ocean|sea\b|sky/i;
 const _m = new THREE.Matrix4(), _im = new THREE.Matrix4(), _c = new THREE.Color(), _v = new THREE.Vector3(), _t = new THREE.Vector3(), _pv = new THREE.Matrix4();
 
@@ -18,7 +19,12 @@ export class RsRender {
   }
   constructor(app, canvas) {
     this.a = app; this.c = canvas; this.f = null; this.geo = new Map(); this.inst = new Float32Array(IF * 4096); this.draw = new Uint32Array(4 * 1024); this.lights = new Float32Array(LF * 256);
-    this.p = new Float32Array(PF); this.layers = new Map(); this.nextLayer = 0; this.atlasMax = 0; this.maps = 0; this.noTex = new URLSearchParams(location.search).get('rstex') === '0'; this.statsBuf = new Float64Array(8); this.error = null; this.lastFrame = -1; this.skipped = 0; this.drawn = 0;
+    this.p = new Float32Array(PF); this.layers = new Map(); this.nextLayer = 0; this.atlasMax = 0; this.maps = 0; this.dlayers = new Map(); this.nextData = 0; this.dataMax = 0; this.matQ = RsRender.matLevel(); this.statsBuf = new Float64Array(8); this.error = null; this.lastFrame = -1; this.skipped = 0; this.drawn = 0;
+  }
+  // texture budget: ?rsmat=0..3 wins; else Low 1, Medium 2, High/Ultra 3. (?rstex=0 is the old switch for 0.)
+  static matLevel() {
+    const q = new URLSearchParams(location.search), o = q.get('rsmat'); if (q.get('rstex') === '0') return 0; if (o != null && o !== '') return Math.max(0, Math.min(3, +o | 0));
+    const t = document.documentElement.dataset.quality || 'high'; return t === 'low' ? 1 : t === 'med' || t === 'medium' ? 2 : 3;
   }
   size(force) {
     const dpr = Math.min(devicePixelRatio || 1, this.a.pr || 1.5), w = Math.max(2, Math.round(innerWidth * dpr)), h = Math.max(2, Math.round(innerHeight * dpr));
@@ -53,7 +59,7 @@ export class RsRender {
     const ver = (hu ? hu.uHeight.value.version * 1e12 : 0) + pos.version + (g.attributes.normal ? g.attributes.normal.version : 0) * 1e6 + (g.index ? g.index.version * 1e9 : 0);
     let rec = this.geo.get(g); if (rec && rec.ver === ver) return rec.id;   // uv are attached by uvs(), once a material with a map uses this geometry
     if (!g.attributes.normal) g.computeVertexNormals();
-    const n = pos.count, nr = g.attributes.normal, col = g.attributes.color, v = new Float32Array(n * VF);
+    const n = pos.count, nr = g.attributes.normal, col = g.attributes.color, ab = g.attributes.aBase, v = new Float32Array(n * VF);
     // heightfield terrain displaced in its vertex shader (terrain.js): displace on the CPU the same way, normals by central differences
     const H = hu && hu.uHeight.value.image.data, HN = hu && hu.uN.value, HS = hu && hu.uS.value, hw = HN + 1;
     const hAt = (i, j) => H[Math.min(HN, Math.max(0, j)) * hw + Math.min(HN, Math.max(0, i))];
@@ -62,7 +68,7 @@ export class RsRender {
       v[o + 3] = nr.getX(i); v[o + 4] = nr.getY(i); v[o + 5] = nr.getZ(i);
       if (H) { const ti = Math.floor((v[o] / HS + 0.5) * HN + 0.5), tj = Math.floor((v[o + 2] / HS + 0.5) * HN + 0.5), cell = HS / HN;
         v[o + 1] = hAt(ti, tj); const nx = hAt(ti - 1, tj) - hAt(ti + 1, tj), nz = hAt(ti, tj - 1) - hAt(ti, tj + 1), ny = 2 * cell, l = Math.hypot(nx, ny, nz); v[o + 3] = nx / l; v[o + 4] = ny / l; v[o + 5] = nz / l; }
-      if (col) { v[o + 6] = col.getX(i); v[o + 7] = col.getY(i); v[o + 8] = col.getZ(i); v[o + 9] = col.itemSize > 3 ? col.getW(i) : 1; } else { v[o + 6] = v[o + 7] = v[o + 8] = v[o + 9] = 1; }
+      if (col) { v[o + 6] = col.getX(i); v[o + 7] = col.getY(i); v[o + 8] = col.getZ(i); v[o + 9] = ab ? ab.getX(i) : col.itemSize > 3 ? col.getW(i) : 1; } else { v[o + 6] = v[o + 7] = v[o + 8] = v[o + 9] = 1; }
     }
     if (rec && rec.n === n && rec.idxVer === (g.index ? g.index.version : 0)) { this.f.mesh_update(rec.id, v); rec.ver = ver; return rec.id; }
     if (rec) this.f.mesh_free(rec.id);
@@ -70,41 +76,60 @@ export class RsRender {
     if (g.drawRange && g.drawRange.count !== Infinity && g.index) idx = idx.subarray(g.drawRange.start, g.drawRange.start + g.drawRange.count);
     const id = this.f.mesh_add(v, idx); this.geo.set(g, { id, ver, n, idxVer: g.index ? g.index.version : 0, uvOK: false }); return id;
   }
-  material(m, o) {   // -> [r, g, b, a, rough, metal, emissive, kind] or null to skip
+  material(m, o) {   // -> Float32Array(MF): [r, g, b, a, rough, metal, emissive, kind, tile, aspect, packed bump, packed layer, normal layer, ORM layer, emissive layer, 0] or null to skip
     if (Array.isArray(m)) m = m[0]; if (!m || m.visible === false) return null;
     if (m.side === THREE.BackSide) return null; if (m.transparent && m.opacity < 0.6) return null;
     if (m.isShaderMaterial || m.isRawShaderMaterial) return null;   // custom three shaders (sky domes, far planes, water) are not translated: Rust draws its own sky and water
     if (WATER.test(o.name || '') || WATER.test(m.name || '')) return null;
-    const out = this._mo || (this._mo = new Float32Array(8));
+    const out = this._mo || (this._mo = new Float32Array(MF)), Q = this.matQ;
     const c = m.color || _c.setRGB(0.6, 0.6, 0.58); out[0] = c.r; out[1] = c.g; out[2] = c.b; out[3] = 1;
     out[4] = m.roughness ?? 0.7; out[5] = m.metalness ?? 0;
     const e = m.emissive ? (m.emissive.r + m.emissive.g + m.emissive.b) / 3 * (m.emissiveIntensity ?? 1) : 0;
-    out[6] = m.isMeshBasicMaterial ? 1.2 : e * 3; out[7] = 0;
-    const map = m.map && m.map.image ? m.map : null; if (map && !this.noTex) { const L = this.layer(map); if (L >= 0) { out[7] = 2 + L; out.tex = map; } else out.tex = null; } else out.tex = null;
+    out[6] = m.isMeshBasicMaterial ? 1.2 : e * 3; out[7] = 0; out[8] = 0; out[9] = 1; out[10] = 0; out[11] = 0; out[12] = out[13] = out[14] = -1; out[15] = 0; out.tex = null;
+    if (Q >= 2 && m.userData && m.userData.u && /windows/.test(m.customProgramCacheKey ? m.customProgramCacheKey() : '')) out[7] = 2;   // streamed-city building: procedural windows in the shader
+    const fl = m.userData && m.userData.fl;   // world materials (flmaterials.js): textures tile in world space, `tile` metres per repeat
+    const map = m.map && m.map.image ? m.map : null;
+    if (map && Q >= 1) {
+      if (fl) { out[8] = fl.tile; out[9] = m.userData.real ? (map.userData.aspect || 1) : 1; }
+      if (fl && m.userData.real) { if (Q >= 3 && fl.bump) { const L = this.layer(map, true); if (L >= 0) { out[10] = fl.bump; out[11] = L; } } else out[8] = 0; }   // packed set: R albedo luminance, G roughness, B height
+      else { const L = this.layer(map); if (L >= 0) { out[7] = 4 + L; out.tex = map; } else out[8] = 0; }
+    }
+    if (Q >= 2) {
+      const nm = m.normalMap && m.normalMap.image ? m.normalMap : null; if (nm) { const L = this.layer(nm, true); if (L >= 0) { out[12] = L; if (!out.tex && !out[8]) out.tex = nm; } }
+      const rm = m.metalnessMap && m.metalnessMap.image ? m.metalnessMap : m.roughnessMap && m.roughnessMap.image ? m.roughnessMap : null;   // glTF packs occlusion, roughness, metalness in one image
+      if (rm && (!m.roughnessMap || !m.metalnessMap || m.roughnessMap === m.metalnessMap)) { const L = this.layer(rm, true); if (L >= 0) { out[13] = L; if (!out.tex && !out[8]) out.tex = rm; } }
+      const em = m.emissiveMap && m.emissiveMap.image ? m.emissiveMap : null; if (em) { const L = this.layer(em); if (L >= 0) { out[14] = L; if (!out.tex && !out[8]) out.tex = em; if (out[6] <= 0) out[6] = 3; } }
+    }
     if (m.clearcoat > 0) { out[4] = Math.min(out[4], 0.25); }   // car paint: clearcoat layer is Planned, approximate with a glossier base
     return out;
   }
-  /* Textures: a material's `map` (canvas, image or bitmap) is copied into one layer of the Rust atlas (512 x 512, sRGB, at most
-     ATLAS layers) and re-copied when its version changes. The mesh's uv are sent once, flipped to WebGPU's top-left origin when the map has flipY.
-     Honest limits (Approximated): no repeat/offset (the sampler clamps), no mips, no normal/roughness maps, maps past the layer limit stay flat colour. */
-  layer(map) {
-    const img = map && map.image; if (!img || !(img.width > 0) || !this.f.tex_set) return -1;
-    let r = this.layers.get(map);
-    if (!r) { if (this.nextLayer >= (this.atlasMax ||= (this.f.constructor.atlas_layers ? this.f.constructor.atlas_layers() : 16))) return -1; r = { layer: this.nextLayer++, ver: -1 }; this.layers.set(map, r); this.maps = this.layers.size; }
+  /* Textures: a map (canvas, image or bitmap) is copied into one layer of a Rust atlas (512 x 512, mips built in Rust) and re-copied when its version
+     changes. Albedo and emissive go to the sRGB atlas (16 layers), normal / ORM / packed detail to the linear data atlas (12 layers). The mesh's uv are
+     sent once, with the map's repeat and offset baked in and flipped to WebGPU's top-left origin when the map has flipY.
+     Honest limits (Approximated): repeat/offset is per geometry (a geometry shared by two materials with different repeats keeps the first), maps past the layer limits
+     stay flat colour, KTX2/Basis block compression is Planned (layers are plain RGBA8). */
+  layer(map, data) {
+    const img = map && map.image, set = data ? this.f.tex_set_data : this.f.tex_set; if (!img || !(img.width > 0) || !set) return -1;
+    const L = data ? this.dlayers : this.layers; let r = L.get(map);
+    if (!r) {
+      const max = data ? (this.dataMax ||= (this.f.constructor.data_layers ? this.f.constructor.data_layers() : 12)) : (this.atlasMax ||= (this.f.constructor.atlas_layers ? this.f.constructor.atlas_layers() : 16));
+      if ((data ? this.nextData : this.nextLayer) >= max) return -1; r = { layer: data ? this.nextData++ : this.nextLayer++, ver: -1 }; L.set(map, r); this.maps = this.layers.size + this.dlayers.size;
+    }
     if (r.ver !== map.version || (map.isVideoTexture)) {
       try {
         const c = this._tc || (this._tc = document.createElement('canvas')); c.width = c.height = 512;
         const g = this._tg || (this._tg = c.getContext('2d', { willReadFrequently: true })); g.clearRect(0, 0, 512, 512); g.drawImage(img, 0, 0, 512, 512);
-        this.f.tex_set(r.layer, new Uint8Array(g.getImageData(0, 0, 512, 512).data.buffer)); r.ver = map.version;
+        const px = new Uint8Array(g.getImageData(0, 0, 512, 512).data.buffer); if (data) this.f.tex_set_data(r.layer, px); else this.f.tex_set(r.layer, px); r.ver = map.version;
       } catch (e) { r.ver = map.version; return -1; }
     }
     return r.layer;
   }
-  uvs(g, id, flip) {
-    const rec = this.geo.get(g); if (!rec || (rec.uvOK && rec.uvFlip === flip) || !this.f.mesh_set_uv) return;
-    const uv = g.attributes.uv; if (!uv) return; const n = uv.count, a = new Float32Array(n * 2);
-    for (let i = 0; i < n; i++) { a[i * 2] = uv.getX(i); a[i * 2 + 1] = flip ? 1 - uv.getY(i) : uv.getY(i); }
-    try { this.f.mesh_set_uv(id, a); rec.uvOK = true; rec.uvFlip = flip; } catch (e) { rec.uvOK = true; }
+  uvs(g, id, map) {
+    const flip = map.flipY !== false, rp = map.repeat, of = map.offset, key = (flip ? 'f' : 'n') + (rp ? rp.x + ',' + rp.y : '') + (of ? ':' + of.x + ',' + of.y : '');
+    const rec = this.geo.get(g); if (!rec || (rec.uvOK && rec.uvKey === key) || !this.f.mesh_set_uv) return;
+    const uv = g.attributes.uv; if (!uv) return; const n = uv.count, a = new Float32Array(n * 2), rx = rp ? rp.x : 1, ry = rp ? rp.y : 1, ox = of ? of.x : 0, oy = of ? of.y : 0;
+    for (let i = 0; i < n; i++) { const u = uv.getX(i) * rx + ox, w = uv.getY(i) * ry + oy; a[i * 2] = u; a[i * 2 + 1] = flip ? 1 - w : w; }
+    try { this.f.mesh_set_uv(id, a); rec.uvOK = true; rec.uvKey = key; } catch (e) { rec.uvOK = true; }
   }
   grow(name, need, per) { const a = this[name]; if (a.length >= need) return a; const b = new a.constructor(Math.max(need, a.length * 2) + per * 64); b.set(a); return (this[name] = b); }
   render(scene, camera) {
@@ -112,14 +137,14 @@ export class RsRender {
     const groups = new Map(); let ni = 0, nl = 0, sun = null, sunI = -1; const cam = camera.getWorldPosition(_t), lights = [];
     const put = (id, m, mt, cr, cg, cb, shadow) => {
       let list = groups.get(id); if (!list) groups.set(id, list = { at: [], shadow: 0 }); list.shadow |= shadow ? 1 : 0;
-      const I = this.grow('inst', (ni + 1) * IF, IF), o = ni * IF; I.set(m.elements, o); I[o + 16] = cr; I[o + 17] = cg; I[o + 18] = cb; I[o + 19] = 1; I[o + 20] = mt[4]; I[o + 21] = mt[5]; I[o + 22] = mt[6]; I[o + 23] = mt[7]; list.at.push(ni); ni++;
+      const I = this.grow('inst', (ni + 1) * IF, IF), o = ni * IF; I.set(m.elements, o); I[o + 16] = cr; I[o + 17] = cg; I[o + 18] = cb; I[o + 19] = 1; I[o + 20] = mt[4]; I[o + 21] = mt[5]; I[o + 22] = mt[6]; I[o + 23] = mt[7]; for (let k = 0; k < 8; k++) I[o + 24 + k] = mt[8 + k]; list.at.push(ni); ni++;
     };
     scene.traverseVisible(o => {
       if (o.isDirectionalLight) { if (o.intensity > sunI) { sunI = o.intensity; sun = o; } return; }
       if ((o.isPointLight || o.isSpotLight) && o.intensity > 0) { lights.push(o); return; }
       if (!o.isMesh || o.isSprite || (this.a.grass && o === this.a.grass.mesh)) return;   // grass cards need alpha-tested blades: Planned
       const mt = this.material(o.material, o); if (!mt) return; const farG = o.userData.hole ? this.farGeometry(o) : null; const T = this.a.terrain, isT = T && o === T.mesh && T.uniforms;
-      if (isT) mt[7] = 1; const id = this.mesh(farG || o.geometry, isT ? T.uniforms : null); if (id < 0) return; if (mt.tex) this.uvs(o.geometry, id, mt.tex.flipY !== false); const sh = o.castShadow !== false;
+      if (isT) mt[7] = 1; const id = this.mesh(farG || o.geometry, isT ? T.uniforms : null); if (id < 0) return; if (mt.tex) this.uvs(o.geometry, id, mt.tex); const sh = o.castShadow !== false;
       if (o.isInstancedMesh) {
         const ic = o.instanceColor;
         for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _im); _m.multiplyMatrices(o.matrixWorld, _im); if (ic) { o.getColorAt(i, _c); put(id, _m, mt, _c.r * mt[0], _c.g * mt[1], _c.b * mt[2], sh); } else put(id, _m, mt, mt[0], mt[1], mt[2], sh); }
@@ -141,6 +166,7 @@ export class RsRender {
     P[48] = cam.x; P[49] = cam.y; P[50] = cam.z; P[51] = performance.now() / 1000;
     let sd = _v.set(0.4, 0.8, 0.3); if (sun) { sun.getWorldPosition(sd); sd.sub(sun.target.getWorldPosition(new THREE.Vector3())); }
     const env = this.a.env && this.a.env.p; if (env && env.time != null && !sun) { const t = (env.time - 6) / 12 * Math.PI; sd.set(Math.cos(t), Math.sin(t), 0.3); }
+    const us = this.a.env && this.a.env.shared && this.a.env.shared.uSun; if (us) sd.copy(us.value);   // the TRUE sun: env.js points its light at the moon after sunset, and Rust derives the moon itself
     sd.normalize(); P[52] = sd.x; P[53] = sd.y; P[54] = sd.z; P[55] = camera.near || 0.1;
     const w = this.a.weather || {}; P[56] = w.wet || 0; P[61] = w.rain || 0;
     const geo = this.a.geo; P[57] = geo && geo.active ? -0.4 : (this.a.water && this.a.water.mesh && this.a.water.mesh.visible ? this.a.water.level : -1e9);

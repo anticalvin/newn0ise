@@ -676,12 +676,21 @@ mod gpu_api {
         pub fn mesh_set_uv(&mut self, id: u32, uv: &[f32]) -> Result<(), JsError> {
             self.r.mesh_set_uv(id, uv).map_err(|e| JsError::new(&e))
         }
-        /// Upload one 512x512 RGBA8 (sRGB) atlas layer; an instance with kind = 2 + layer samples it.
+        /// Upload one 512x512 RGBA8 (sRGB) atlas layer; an instance with kind = 4 + layer samples it.
         pub fn tex_set(&mut self, layer: u32, rgba: &[u8]) -> Result<(), JsError> {
             self.r.tex_set(layer, rgba).map_err(|e| JsError::new(&e))
         }
+        /// Upload one 512x512 RGBA8 (linear) data layer: tangent-space normal map, ORM, or a packed detail set (R albedo luminance, G roughness, B height).
+        pub fn tex_set_data(&mut self, layer: u32, rgba: &[u8]) -> Result<(), JsError> {
+            self.r
+                .tex_set_data(layer, rgba)
+                .map_err(|e| JsError::new(&e))
+        }
         pub fn atlas_layers() -> u32 {
             n0_render::frame::ATLAS_LAYERS
+        }
+        pub fn data_layers() -> u32 {
+            n0_render::frame::DATA_LAYERS
         }
         pub fn mesh_free(&mut self, id: u32) {
             self.r.mesh_free(id)

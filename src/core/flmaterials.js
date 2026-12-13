@@ -51,6 +51,7 @@ export function makeMaterials({ real = true } = {}) {
         shader.fragmentShader = f;
       };
       m.customProgramCacheKey = () => `fl-world-uv-${tl}-${m.userData.real ? 'real' : 'proc'}`;
+      m.userData.fl = { tile: tl, bump: rk ? BUMP[rk] : 0 };   // read by rsrender.js: the same world-space tiling in WGSL
       if (rk && typeof document !== 'undefined' && document.documentElement.dataset.quality !== 'low') {
         const t = realTexture(REAL[rk][0]); t.userData.ready.then(ok => { if (!ok) return; m.userData.real = true; m.color.set(base); m.map = t; m.needsUpdate = true; });
       }
