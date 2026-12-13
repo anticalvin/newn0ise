@@ -503,6 +503,7 @@ export class GeoWorld {
   }
   // ---------- per frame ----------
   update(dt, inp, now) {
+    if (!this.frame) return; // The coastal spawn tile can still be loading.
     const a = this.a, c = a.cam, w = this.walker; this.sim.time += 0;
     if (!this.ready && !this.active) return;
     // sky time and night windows
