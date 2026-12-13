@@ -221,6 +221,9 @@ export class Actor {
     if (this.dummy && this.hp < this.maxHp) { this.hp = Math.min(this.maxHp, this.hp + 14 * dt * (this.hurtT > 0 ? 0 : 1)); }
     if (this.isPlayer && this.hurtT <= 0 && this.combatT <= 0 && this.hp < this.maxHp && this.alive) this.hp = Math.min(this.maxHp, this.hp + 4 * dt);
   }
+  // the foot planner (soma/gait.js) samples the real floor under each foot; only for characters near the camera
+  gaitOn() { if (this.fall || this.state === 'dead' || this.state === 'down' || this.state === 'mantle') return false; if (this.isPlayer) return true; const c = this.app.camera; return !!c && Math.hypot(this.pos.x - c.position.x, this.pos.z - c.position.z) < 28 && !(this.cityLod && this.cityLod.tier > 0); }
+  groundFn() { return this._gf || (this._gf = (x, z) => { const P = this.app.phys, T = this.app.terrain, g = P && P.groundAt ? P.groundAt(x, z, this.pos.y + 0.55, 1.4) : null; return g != null ? g : T.hAt(x, z); }); }
   // ----- render (variable rate) -----
   render(alpha, dt) {
     this.rpos.lerpVectors(this.prev, this.pos, alpha); let dy = wrap(this.yaw - this.prevYaw); this.ryaw = this.prevYaw + dy * alpha;
@@ -258,7 +261,7 @@ export class Actor {
       this.board.position.y=-.02;
       this.board.rotation.set(this.onGround ? this.slopeF : -.035*this.vel.y,0,.18*this.leanR);
     }
-    c.update(adt, { riding, speed: riding ? 0 : this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : null });
+    c.update(adt, { riding, speed: riding ? 0 : this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : null, ground: this.gaitOn() ? this.groundFn() : null });
     this.applyMotionPose(c, dt);
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 5); c.setFlash(this.flash); }
   }
