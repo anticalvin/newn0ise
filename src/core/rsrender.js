@@ -131,6 +131,13 @@ export class RsRender {
     for (let i = 0; i < n; i++) { const u = uv.getX(i) * rx + ox, w = uv.getY(i) * ry + oy; a[i * 2] = u; a[i * 2 + 1] = flip ? 1 - w : w; }
     try { this.f.mesh_set_uv(id, a); rec.uvOK = true; rec.uvKey = key; } catch (e) { rec.uvOK = true; }
   }
+  // street lamps (instanced meshes tagged userData.lamp = head height): one warm point light per lamp within 150 m, only after dusk
+  lampLights(o, cam, night, out) {
+    const hh = o.userData.lamp; for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, _im); _m.multiplyMatrices(o.matrixWorld, _im); const x = _m.elements[12], y = _m.elements[13] + hh, z = _m.elements[14], d = (x - cam.x) ** 2 + (z - cam.z) ** 2;
+      if (d < 22500) out.push({ x, y, z, d });
+    }
+  }
   /* GPU skinning: joint indices and weights go to Rust once per geometry; every frame each skinned mesh writes its joint matrices into one palette
      (bindMatrixInverse * bone.matrixWorld * boneInverse * bindMatrix, the same product three.js feeds its own skinning shader), and the instance
      carries the palette offset. Up to 8192 joints a frame; past that a mesh stays in bind pose. */
@@ -149,7 +156,7 @@ export class RsRender {
   grow(name, need, per) { const a = this[name]; if (a.length >= need) return a; const b = new a.constructor(Math.max(need, a.length * 2) + per * 64); b.set(a); return (this[name] = b); }
   render(scene, camera) {
     this.size(); scene.updateMatrixWorld(); if (camera.parent === null) camera.updateMatrixWorld();
-    this.palN = 0; this.skinned = 0; const groups = new Map(); let ni = 0, nl = 0, sun = null, sunI = -1; const cam = camera.getWorldPosition(_t), lights = [];
+    this.palN = 0; this.skinned = 0; const dayK = this.a.env ? this.a.env.day : 1, night = Math.max(0, Math.min(1, (0.4 - dayK) / 0.25)), lamps = []; /* lamps come on as the day factor drops (lightpool.night does not tick in the streamed world) */ const groups = new Map(); let ni = 0, nl = 0, sun = null, sunI = -1; const cam = camera.getWorldPosition(_t), lights = [];
     const put = (id, m, mt, cr, cg, cb, shadow) => {
       const gl = mt[3] < 1, key = gl ? -id - 1 : id; let list = groups.get(key); if (!list) groups.set(key, list = { at: [], shadow: 0, gl, id, dist: 0 }); list.shadow |= shadow && !gl ? 1 : 0; if (gl) list.dist += (m.elements[12] - cam.x) ** 2 + (m.elements[13] - cam.y) ** 2 + (m.elements[14] - cam.z) ** 2;
       const I = this.grow('inst', (ni + 1) * IF, IF), o = ni * IF; I.set(m.elements, o); I[o + 16] = cr; I[o + 17] = cg; I[o + 18] = cb; I[o + 19] = mt[3]; I[o + 20] = mt[4]; I[o + 21] = mt[5]; I[o + 22] = mt[6]; I[o + 23] = mt[7]; for (let k = 0; k < 8; k++) I[o + 24 + k] = mt[8 + k]; list.at.push(ni); ni++;
@@ -157,6 +164,7 @@ export class RsRender {
     scene.traverseVisible(o => {
       if (o.isDirectionalLight) { if (o.intensity > sunI) { sunI = o.intensity; sun = o; } return; }
       if ((o.isPointLight || o.isSpotLight) && o.intensity > 0) { lights.push(o); return; }
+      if (o.isInstancedMesh && o.userData.lamp && night > 0.02) { this.lampLights(o, cam, night, lamps); }
       if (!o.isMesh || o.isSprite || (this.a.grass && o === this.a.grass.mesh)) return;   // grass cards need alpha-tested blades: Planned
       const mt = this.material(o.material, o); if (!mt) return; const farG = o.userData.hole ? this.farGeometry(o) : null; const T = this.a.terrain, isT = T && o === T.mesh && T.uniforms;
       if (isT) mt[7] = 1; const id = this.mesh(farG || o.geometry, isT ? T.uniforms : null); if (id < 0) return; if (mt.tex) this.uvs(o.geometry, id, mt.tex); if (o.isSkinnedMesh) { this.skinData(o.geometry, id); mt[15] = this.palette(o); } const sh = o.castShadow !== false;
@@ -170,11 +178,17 @@ export class RsRender {
     const order = [...groups.values()].sort((a, b) => (a.gl - b.gl) || (a.gl ? b.dist / b.at.length - a.dist / a.at.length : 0));   // opaque first, then blended groups far to near
     for (const g of order) { const D = this.grow('draw', (nd + 1) * 4, 4); D[nd * 4] = g.id; D[nd * 4 + 1] = k; D[nd * 4 + 2] = g.at.length; D[nd * 4 + 3] = g.shadow | (g.gl ? 2 : 0); nd++; for (const i of g.at) this.inst.set(src.subarray(i * IF, i * IF + IF), (k++) * IF); }
     lights.sort((a, b) => a.getWorldPosition(_v).distanceToSquared(cam) - b.getWorldPosition(_v).distanceToSquared(cam));
-    for (const l of lights.slice(0, 256)) {
+    const nThree = Math.min(lights.length, 256);
+    for (const l of lights.slice(0, nThree)) {
       const L = this.lights, o = nl * LF, p = l.getWorldPosition(_v), s = l.intensity * (l.isSpotLight ? 1 : 1);
       L[o] = p.x; L[o + 1] = p.y; L[o + 2] = p.z; L[o + 3] = l.distance > 0 ? l.distance : 40; L[o + 4] = l.color.r * s; L[o + 5] = l.color.g * s; L[o + 6] = l.color.b * s; L[o + 7] = l.isSpotLight ? 1 : 0;
       if (l.isSpotLight) { const d = l.target.getWorldPosition(new THREE.Vector3()).sub(p).normalize(); L[o + 8] = d.x; L[o + 9] = d.y; L[o + 10] = d.z; L[o + 11] = Math.cos(l.angle); } else { L[o + 8] = 0; L[o + 9] = -1; L[o + 10] = 0; L[o + 11] = -1; }
       nl++;
+    }
+    if (this.extra && this.extra.length) for (const e of this.extra) lamps.push({ x: e[0], y: e[1], z: e[2], d: (e[0] - cam.x) ** 2 + (e[2] - cam.z) ** 2, e });   // debug/bench lights: rs.extra = [[x, y, z, range, r, g, b], ...]
+    if (lamps.length) {   // street lamps: real point lights for the cluster grid, nearest first, up to the 1024 the renderer holds
+      lamps.sort((a, b) => a.d - b.d); const L = this.grow('lights', (nl + Math.min(lamps.length, 1024 - nl)) * LF, LF);
+      for (let i = 0; i < lamps.length && nl < 1024; i++, nl++) { const a = lamps[i], o = nl * LF; L[o] = a.x; L[o + 1] = a.y; L[o + 2] = a.z; if (a.e) { L[o + 3] = a.e[3]; L[o + 4] = a.e[4]; L[o + 5] = a.e[5]; L[o + 6] = a.e[6]; } else { L[o + 3] = 24; L[o + 4] = 22 * night; L[o + 5] = 14 * night; L[o + 6] = 6.5 * night; } L[o + 7] = 0; L[o + 8] = 0; L[o + 9] = -1; L[o + 10] = 0; L[o + 11] = -1; }
     }
     if (this.palN) this.f.set_palette(this.pal.subarray(0, this.palN * 16));
     this.f.set_frame(this.inst.subarray(0, ni * IF), this.draw.subarray(0, nd * 4), this.lights.subarray(0, nl * LF));

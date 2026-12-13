@@ -10,6 +10,7 @@ struct U {
   screen: vec4<f32>,   // w, h, 1/w, 1/h
   sky_sun: vec4<f32>,  // true sun direction (for the sky; may be below the horizon), sun disk intensity
   casc: vec4<f32>,     // shadow cascade radii (m), cascade 0..2
+  clus: vec4<f32>,     // light cluster near, far, slices / ln(far / near)
 }
 struct Light { pos_range: vec4<f32>, col: vec4<f32>, dir_cone: vec4<f32> }   // col.w: 0 point, 1 spot; dir_cone.w: cos(outer)
 @group(0) @binding(0) var<uniform> u: U;
@@ -21,6 +22,9 @@ struct Light { pos_range: vec4<f32>, col: vec4<f32>, dir_cone: vec4<f32> }   // 
 @group(0) @binding(6) var atlas: texture_2d_array<f32>;   // albedo + emissive layers (sRGB, mipmapped); an instance with kind = 4 + layer samples one (0 plain, 1 terrain, 2 streamed-world facade)
 @group(0) @binding(7) var data_atlas: texture_2d_array<f32>;   // linear: normal maps, ORM maps, packed detail sets (R albedo luminance, G roughness, B height)
 @group(0) @binding(8) var tex_smp: sampler;
+@group(0) @binding(10) var<storage, read> cl_ranges: array<vec2<u32>>;   // per light cluster: first index, count
+@group(0) @binding(11) var<storage, read> cl_index: array<u32>;
+const CX: u32 = 16u; const CY: u32 = 9u; const CZ: u32 = 24u;
 @group(0) @binding(9) var<storage, read> palette: array<mat4x4<f32>>;   // this frame's joint matrices; an instance's t1.w is its first one (-1 = not skinned)   // repeat, trilinear, anisotropic
 
 const PI: f32 = 3.14159265;
@@ -113,12 +117,15 @@ fn brdf(n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, alb: vec3<f32>, rough: f32, me
   return (diff + spec) * nl;
 }
 struct Surf { alb: vec3<f32>, rough: f32, metal: f32, n: vec3<f32>, emis: vec3<f32>, ao: f32 }
-fn shade(wp: vec3<f32>, s: Surf) -> vec3<f32> {
+fn shade(wp: vec3<f32>, s: Surf, fp: vec2<f32>) -> vec3<f32> {
   let v = normalize(u.cam.xyz - wp); let n = s.n; let l = normalize(u.sun.xyz);
   var c = brdf(n, v, l, s.alb, s.rough, s.metal) * u.sun_col.rgb * u.sun.w * shadow(wp, n);
-  let nl = i32(u.misc.x);
-  for (var i = 0; i < nl; i++) {
-    let L = lights[i]; let dv = L.pos_range.xyz - wp; let d2 = dot(dv, dv); let r = L.pos_range.w; if (d2 > r * r) { continue; }
+  // clustered lights: this pixel's screen tile and depth slice name the short list of lights that can reach it
+  let vz = -(u.view * vec4<f32>(wp, 1.0)).z; let sl = u32(clamp(floor(log(max(vz, u.clus.x) / u.clus.x) * u.clus.z), 0.0, f32(CZ) - 1.0));
+  let cx = min(u32(fp.x * u.screen.z * f32(CX)), CX - 1u); let cy = min(u32(fp.y * u.screen.w * f32(CY)), CY - 1u);
+  let cr = cl_ranges[cx + CX * (cy + CY * sl)];
+  for (var k = 0u; k < cr.y; k++) {
+    let L = lights[cl_index[cr.x + k]]; let dv = L.pos_range.xyz - wp; let d2 = dot(dv, dv); let r = L.pos_range.w; if (d2 > r * r) { continue; }
     let ld = dv * inverseSqrt(d2); var att = 1.0 / max(d2, 0.01); let win = clamp(1.0 - pow(d2 / (r * r), 2.0), 0.0, 1.0); att *= win * win;
     if (L.col.w > 0.5) { let cd = dot(-ld, L.dir_cone.xyz); att *= smoothstep(L.dir_cone.w, mix(L.dir_cone.w, 1.0, 0.25), cd); }
     c += brdf(n, v, ld, s.alb, s.rough, s.metal) * L.col.rgb * att;
@@ -238,7 +245,7 @@ fn surface(v: MV, ff: bool) -> vec4<f32> {
   if (v.t1.y >= 0.0) { let o = textureSampleGrad(data_atlas, tex_smp, uv, i32(v.t1.y), gx, gy); s.ao = mix(1.0, o.r, 0.9); s.rough = clamp(s.rough * o.g, 0.03, 1.0); s.metal = clamp(s.metal * o.b, 0.0, 1.0); }
   if (v.t1.z >= 0.0) { s.emis = textureSampleGrad(atlas, tex_smp, uv, i32(v.t1.z), gx, gy).rgb * v.mat.z; }
   s = wet(s, v.wp, n, hgt, max(length(dpx), length(dpy)));
-  return vec4<f32>(apply_fog(shade(v.wp, s), v.wp), v.col.a);
+  return vec4<f32>(apply_fog(shade(v.wp, s, v.pos.xy), v.wp), v.col.a);
 }
 @fragment fn fs_mesh(v: MV, @builtin(front_facing) ff: bool) -> @location(0) vec4<f32> { return vec4<f32>(surface(v, ff).rgb, 1.0); }
 // glass: the lit colour (including its sky reflection) blended by the surface's opacity, raised toward 1 at grazing angles (Fresnel) so reflections read on shopfronts and car windows
@@ -271,7 +278,7 @@ fn wave_n(p: vec2<f32>, t: f32) -> vec3<f32> {
   let body = s.alb * (sky(vec3<f32>(0.0, 1.0, 0.0)) * 2.0 + u.sun_col.rgb * u.sun.w * max(u.sun.y, 0.0) * 0.2);
   let l = normalize(u.sun.xyz); let h = normalize(vdir + l); let spec = d_ggx(max(dot(n, h), 0.0), 0.02) * 0.25 * u.sun_col.rgb * u.sun.w * shadow(v.wp, n) * fr;
   var c = mix(body, refl, fr) + spec;
-  let nlc = i32(u.misc.x);
+  let nlc = min(i32(u.misc.x), 64);
   for (var i = 0; i < nlc; i++) { let L = lights[i]; let dv = L.pos_range.xyz - v.wp; let d2 = dot(dv, dv); if (d2 > L.pos_range.w * L.pos_range.w * 4.0) { continue; } let ld = dv * inverseSqrt(d2); let hh = normalize(vdir + ld); c += d_ggx(max(dot(n, hh), 0.0), 0.05) * 0.1 * L.col.rgb / max(d2, 1.0) * 20.0; }
   return vec4<f32>(apply_fog(c, v.wp), 1.0);
 }

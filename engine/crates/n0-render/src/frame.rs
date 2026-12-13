@@ -16,7 +16,15 @@ const CASCADES: usize = 3;
 const CASCADE_SCALE: [f32; CASCADES] = [0.3, 1.0, 3.5];
 const MIPS: u32 = 5;
 const LUT: (u32, u32) = (256, 128);
-const MAX_LIGHTS: usize = 256;
+const MAX_LIGHTS: usize = 1024;
+/// Clustered lights: the view frustum is cut into CLUSTER_X x CLUSTER_Y screen tiles and CLUSTER_Z exponential depth slices between `CLUSTER_NEAR` and `CLUSTER_FAR`;
+/// each cluster lists the lights that can touch it (built on the CPU every frame, see `cluster_lights`), so a pixel loops over a handful instead of every light.
+pub const CLUSTER_X: usize = 16;
+pub const CLUSTER_Y: usize = 9;
+pub const CLUSTER_Z: usize = 24;
+pub const CLUSTER_NEAR: f32 = 0.3;
+pub const CLUSTER_FAR: f32 = 300.0;
+const CLUSTER_INDEX_CAP: usize = 1 << 17;
 /// floats per vertex: position 3, normal 3, colour 4
 pub const VF: usize = 10;
 /// floats per instance: matrix 16, colour 4, material 4 (roughness, metalness, emissive, kind),
@@ -53,6 +61,7 @@ struct Uni {
     screen: [f32; 4],
     sky_sun: [f32; 4],
     casc: [f32; 4],
+    clus: [f32; 4], // cluster near, far, slices / ln(far / near), 0
 }
 
 #[derive(Clone, Copy)]
@@ -93,6 +102,9 @@ pub struct Renderer {
     config: wgpu::SurfaceConfiguration,
     ubuf: wgpu::Buffer,
     lbuf: wgpu::Buffer,
+    lights_cpu: Vec<f32>,
+    cl_ranges: wgpu::Buffer,
+    cl_index: wgpu::Buffer,
     main_bind: wgpu::BindGroup,
     bare_bind: wgpu::BindGroup,
     lut_view: wgpu::TextureView,
@@ -396,6 +408,22 @@ impl Renderer {
                         min_binding_size: None,
                     },
                 ),
+                entry(
+                    10,
+                    wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: true },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                ),
+                entry(
+                    11,
+                    wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: true },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                ),
             ],
         });
         let atlas = d.create_texture(&wgpu::TextureDescriptor {
@@ -452,6 +480,18 @@ impl Renderer {
             (PALETTE_MATS * 64) as u64,
             B::STORAGE | B::COPY_DST,
         );
+        let cl_ranges = buf(
+            d,
+            "cluster-ranges",
+            (CLUSTER_X * CLUSTER_Y * CLUSTER_Z * 8) as u64,
+            B::STORAGE | B::COPY_DST,
+        );
+        let cl_index = buf(
+            d,
+            "cluster-index",
+            (CLUSTER_INDEX_CAP * 4) as u64,
+            B::STORAGE | B::COPY_DST,
+        );
         let mk_main = |ub: &wgpu::Buffer, lutv: &wgpu::TextureView, shv: &wgpu::TextureView| {
             d.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: None,
@@ -496,6 +536,14 @@ impl Renderer {
                     wgpu::BindGroupEntry {
                         binding: 9,
                         resource: palette.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 10,
+                        resource: cl_ranges.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 11,
+                        resource: cl_index.as_entire_binding(),
                     },
                 ],
             })
@@ -811,6 +859,9 @@ impl Renderer {
             t,
             ubuf,
             lbuf,
+            lights_cpu: Vec::new(),
+            cl_ranges,
+            cl_index,
             main_bind,
             bare_bind,
             lut_view,
@@ -1234,6 +1285,8 @@ impl Renderer {
                 .write_buffer(&self.lbuf, 0, bytemuck::cast_slice(&lights[..nl * LF]));
         }
         self.nlights = nl as u32;
+        self.lights_cpu.clear();
+        self.lights_cpu.extend_from_slice(&lights[..nl * LF]);
         self.stats.instances = n as u32;
         Ok(())
     }
@@ -1290,6 +1343,16 @@ impl Renderer {
             );
             lvps[i] = (lp * lv).to_cols_array();
         }
+        {
+            let (ranges, index) =
+                cluster_lights(&p[0..16], p[16], p[21], &self.lights_cpu, p[60] > 0.5);
+            self.queue
+                .write_buffer(&self.cl_ranges, 0, bytemuck::cast_slice(&ranges));
+            if !index.is_empty() {
+                self.queue
+                    .write_buffer(&self.cl_index, 0, bytemuck::cast_slice(&index));
+            }
+        }
         let texel = 2.0 * range / SHADOW as f32;
         let mut u = Uni {
             view: [0.0; 16],
@@ -1309,6 +1372,12 @@ impl Renderer {
             ],
             sky_sun: [s.x, s.y, s.z, day],
             casc,
+            clus: [
+                CLUSTER_NEAR,
+                CLUSTER_FAR,
+                CLUSTER_Z as f32 / (CLUSTER_FAR / CLUSTER_NEAR).ln(),
+                0.0,
+            ],
         };
         u.view.copy_from_slice(&p[0..16]);
         u.proj.copy_from_slice(&p[16..32]);
@@ -1573,6 +1642,106 @@ fn smooth(a: f32, b: f32, x: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// Depth slice of a view-space distance (exponential between CLUSTER_NEAR and CLUSTER_FAR); the shader uses the same formula.
+fn cluster_slice(d: f32) -> usize {
+    let k = CLUSTER_Z as f32 / (CLUSTER_FAR / CLUSTER_NEAR).ln();
+    ((d.max(CLUSTER_NEAR) / CLUSTER_NEAR).ln() * k)
+        .floor()
+        .clamp(0.0, (CLUSTER_Z - 1) as f32) as usize
+}
+
+/// Bin lights into view clusters. `view` is the column-major view matrix, `p00` / `p11` the projection's x and y scale, `lights` LF floats each
+/// (position + range first). Returns per-cluster `[offset, count]` (index = x + CLUSTER_X * (y + CLUSTER_Y * slice), y from the top of the screen) and the
+/// flat light index list. An orthographic camera gets the same first 64 lights in every cluster. Lights past CLUSTER_FAR land in the last slice.
+pub fn cluster_lights(
+    view: &[f32],
+    p00: f32,
+    p11: f32,
+    lights: &[f32],
+    ortho: bool,
+) -> (Vec<[u32; 2]>, Vec<u32>) {
+    let nc = CLUSTER_X * CLUSTER_Y * CLUSTER_Z;
+    let nl = lights.len() / LF;
+    if ortho || nl == 0 {
+        let n = if ortho { nl.min(64) } else { 0 };
+        return (vec![[0, n as u32]; nc], (0..n as u32).collect());
+    }
+    // (x range, y range, slice range) per light, or None when it cannot touch the frustum
+    let mut spans: Vec<Option<[usize; 6]>> = Vec::with_capacity(nl);
+    let mut counts = vec![0u32; nc];
+    for l in lights.as_chunks::<LF>().0 {
+        let (px, py, pz, r) = (l[0], l[1], l[2], l[3]);
+        let cx = view[0] * px + view[4] * py + view[8] * pz + view[12];
+        let cy = view[1] * px + view[5] * py + view[9] * pz + view[13];
+        let cz = view[2] * px + view[6] * py + view[10] * pz + view[14];
+        let (zmin, zmax) = (-cz - r, -cz + r);
+        if zmax < CLUSTER_NEAR || zmin > CLUSTER_FAR {
+            spans.push(None);
+            continue;
+        }
+        let (z0, z1) = (cluster_slice(zmin), cluster_slice(zmax));
+        let (mut x0, mut x1, mut y0, mut y1) = (0usize, CLUSTER_X - 1, 0usize, CLUSTER_Y - 1);
+        if zmin > CLUSTER_NEAR {
+            // extreme of x / depth over the sphere's box: the near face for the side facing the axis, the far face otherwise
+            let ext = |lo: f32, hi: f32| {
+                let a = if lo < 0.0 { lo / zmin } else { lo / zmax };
+                let b = if hi > 0.0 { hi / zmin } else { hi / zmax };
+                (a, b)
+            };
+            let (ax, bx) = ext(cx - r, cx + r);
+            let (ay, by) = ext(cy - r, cy + r);
+            let to = |v: f32, n: usize| {
+                ((v * 0.5 + 0.5) * n as f32)
+                    .floor()
+                    .clamp(0.0, (n - 1) as f32) as usize
+            };
+            x0 = to(ax * p00, CLUSTER_X);
+            x1 = to(bx * p00, CLUSTER_X);
+            y0 = CLUSTER_Y - 1 - to(by * p11, CLUSTER_Y);
+            y1 = CLUSTER_Y - 1 - to(ay * p11, CLUSTER_Y);
+        }
+        for z in z0..=z1 {
+            for y in y0..=y1 {
+                for x in x0..=x1 {
+                    counts[x + CLUSTER_X * (y + CLUSTER_Y * z)] += 1;
+                }
+            }
+        }
+        spans.push(Some([x0, x1, y0, y1, z0, z1]));
+    }
+    let mut ranges = vec![[0u32; 2]; nc];
+    let mut total = 0u32;
+    for (r, c) in ranges.iter_mut().zip(&counts) {
+        let c = (*c).min(CLUSTER_INDEX_CAP.saturating_sub(total as usize) as u32);
+        *r = [total, 0];
+        total += c;
+    }
+    let mut index = vec![0u32; total as usize];
+    for (li, sp) in spans.iter().enumerate() {
+        let Some([x0, x1, y0, y1, z0, z1]) = sp else {
+            continue;
+        };
+        for z in *z0..=*z1 {
+            for y in *y0..=*y1 {
+                for x in *x0..=*x1 {
+                    let ci = x + CLUSTER_X * (y + CLUSTER_Y * z);
+                    let cap = if ci + 1 < nc {
+                        ranges[ci + 1][0]
+                    } else {
+                        total
+                    };
+                    let r = &mut ranges[ci];
+                    if r[0] + r[1] < cap {
+                        index[(r[0] + r[1]) as usize] = li as u32;
+                        r[1] += 1;
+                    }
+                }
+            }
+        }
+    }
+    (ranges, index)
+}
+
 /// Full mip chain of a square RGBA8 image, level 0 first: `(side, bytes)` per level. 2x2 box filter; sRGB images are averaged in linear light
 /// (alpha is always linear) so far-away brick does not go darker than the brick up close.
 pub fn build_mips(base: &[u8], size: u32, srgb: bool) -> Vec<(u32, Vec<u8>)> {
@@ -1637,6 +1806,66 @@ pub fn build_mips(base: &[u8], size: u32, srgb: bool) -> Vec<(u32, Vec<u8>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn identity_view() -> [f32; 16] {
+        let mut v = [0.0; 16];
+        v[0] = 1.0;
+        v[5] = 1.0;
+        v[10] = 1.0;
+        v[15] = 1.0;
+        v
+    }
+    fn light(x: f32, y: f32, z: f32, r: f32) -> Vec<f32> {
+        let mut l = vec![0.0; LF];
+        l[..4].copy_from_slice(&[x, y, z, r]);
+        l
+    }
+    #[test]
+    fn a_light_lands_only_in_clusters_it_can_touch() {
+        // camera at the origin looking down -z, 90 degree fov (p00 = p11 = 1); a small light 20 m ahead and 8 m to the right
+        let (ranges, index) = cluster_lights(
+            &identity_view(),
+            1.0,
+            1.0,
+            &light(8.0, 0.0, -20.0, 3.0),
+            false,
+        );
+        let hit: usize = ranges.iter().filter(|r| r[1] > 0).count();
+        assert!(hit > 0 && hit < 60, "hit {hit}");
+        assert!(index.iter().all(|&i| i == 0));
+        // the cluster straight ahead on the left does not list it; the one on the right at its depth does
+        let z = cluster_slice(20.0);
+        let right = CLUSTER_X - 3 + CLUSTER_X * (CLUSTER_Y / 2 + CLUSTER_Y * z);
+        let left = 1 + CLUSTER_X * (CLUSTER_Y / 2 + CLUSTER_Y * z);
+        assert_eq!(ranges[right][1], 1);
+        assert_eq!(ranges[left][1], 0);
+    }
+    #[test]
+    fn lights_behind_the_camera_or_past_the_far_plane_are_dropped() {
+        let mut l = light(0.0, 0.0, 30.0, 5.0);
+        l.extend(light(0.0, 0.0, -2000.0, 5.0));
+        let (ranges, index) = cluster_lights(&identity_view(), 1.0, 1.0, &l, false);
+        assert!(index.is_empty() && ranges.iter().all(|r| r[1] == 0));
+    }
+    #[test]
+    fn a_light_around_the_camera_is_in_every_screen_tile_of_the_near_slices() {
+        let (ranges, _) = cluster_lights(
+            &identity_view(),
+            1.0,
+            1.0,
+            &light(0.0, 0.0, 0.0, 4.0),
+            false,
+        );
+        assert_eq!(ranges[0][1], 1);
+        assert_eq!(ranges[CLUSTER_X * CLUSTER_Y - 1][1], 1);
+    }
+    #[test]
+    fn orthographic_cameras_share_one_list() {
+        let mut l = light(0.0, 0.0, 0.0, 5.0);
+        l.extend(light(1.0, 0.0, 0.0, 5.0));
+        let (ranges, index) = cluster_lights(&identity_view(), 1.0, 1.0, &l, true);
+        assert_eq!(index, vec![0, 1]);
+        assert!(ranges.iter().all(|r| *r == [0, 2]));
+    }
     #[test]
     fn mip_chain_has_every_level_down_to_one_texel() {
         let base = vec![128u8; (ATLAS_SIZE * ATLAS_SIZE * 4) as usize];

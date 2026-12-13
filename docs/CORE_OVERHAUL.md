@@ -35,7 +35,7 @@ Current renderer (`frame.rs` 1332 lines + `frame.wgsl`, `post.wgsl`): one mesh a
 | B1 Materials and textures | mipped albedo + linear data atlas (normal, ORM, packed detail), emissive, world-space tiling, city windows, wet-road look, true-sun fix (`?rsmat=0..3`, MIGRATION.md B1 slice) | decals, KTX2/Basis (new dependency, LICENSE), triplanar terrain splat, lazy atlas allocation | Partial |
 | B2 GPU skinning | joint palette storage buffer + skin buffer, characters animate in `?rs=render` (MIGRATION.md B2 slice) | morph targets, Rust-owned skeletons | Partial |
 | B3 Shadows | one sun map | 4-cascade CSM with texel snapping first; PCSS, contact shadows, local atlases after | Planned |
-| B4 Lighting | unclustered light loop | clustered forward+ compute, then GTAO, then SSR/IBL, probes | Planned |
+| B4 Lighting | CPU-clustered forward lights, 1024 lights, lamp posts emit (MIGRATION.md B4 slice) | GTAO, SSR/IBL, probes, lamp placement in the streamed street | Partial |
 | B5 Atmosphere | sky LUT, fog | froxel fog, lit rain streaks, clouds, wetness tied to weather | Planned |
 | B6 Temporal | none | TAA with jitter and motion vectors first; upscale, motion blur, DOF after | Planned |
 | B7 Transparency | sorted alpha blending per mesh group, Fresnel alpha (MIGRATION.md B7 slice) | weighted blended OIT, particles, water edges | Partial |
