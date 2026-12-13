@@ -13,6 +13,7 @@ export class MovingPlatform {
     this.displacement = new THREE.Vector3(...travel).applyQuaternion(this.rotation);
     this.target = this.origin.clone();
     this.time = 0;
+    this.period = period;
     const scale = object.getWorldScale(new THREE.Vector3());
     const { world, R } = phys;
     this.body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()
@@ -21,6 +22,11 @@ export class MovingPlatform {
       .setFriction(.9), this.body);
     this.collider.userData = { platform: this };
     this.pre = dt => {
+      if (this.drive) {
+        this.drive(dt, this.target);
+        this.body.setNextKinematicTranslation(this.target);
+        return;
+      }
       this.time += dt;
       const t = (1 - Math.cos(this.time * Math.PI * 2 / period)) * .5;
       this.target.copy(this.origin).addScaledVector(this.displacement, t);
@@ -28,7 +34,8 @@ export class MovingPlatform {
     };
     this.post = () => {
       this.target.copy(this.body.translation());
-      this.mesh.position.copy(object.worldToLocal(this.target));
+      this.mesh.position.copy(this.target);
+      object.worldToLocal(this.mesh.position);
     };
     phys.pre.push(this.pre);
     phys.post.push(this.post);
