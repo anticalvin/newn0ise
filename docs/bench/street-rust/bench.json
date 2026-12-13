@@ -1,0 +1,61 @@
+{
+ "label": "street-rust",
+ "date": "2026-12-13T02:48:04.094Z",
+ "seconds": 20,
+ "scenes": {
+  "long-street": {
+   "running": false,
+   "scene": "world",
+   "seconds": 20,
+   "frames": 1193,
+   "p50": 16.7,
+   "p95": 17.6,
+   "p99": 21.1,
+   "max": 137.3,
+   "drawCalls": {
+    "p50": 458,
+    "max": 568
+   },
+   "triangles": {
+    "p50": 1290402,
+    "max": 2094703
+   },
+   "gpuMs": {
+    "p50": 7.84,
+    "p95": 11.8,
+    "n": 1193
+   },
+   "heapMB": 221.1,
+   "wasmMemKB": 4992,
+   "engine": {
+    "rust": true,
+    "gpu": "ready",
+    "rustFrame": {
+     "p50": 16.7,
+     "p95": 16.7,
+     "p99": 16.8
+    }
+   },
+   "renderer": "rust-webgpu",
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 568,
+    "triangles": 2094703,
+    "gpuMs": 8.001,
+    "frames": 1531,
+    "meshes": 594,
+    "vertices": 1884642,
+    "instances": 15711,
+    "lights": 0,
+    "error": null
+   },
+   "pixelRatio": 1,
+   "size": [
+    1280,
+    720
+   ],
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+  }
+ }
+}

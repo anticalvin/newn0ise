@@ -1,0 +1,26 @@
+{
+ "/core.html?start=world&dusk=1&shot=longstreet": {
+  "three": {
+   "rs": {
+    "error": "not started"
+   },
+   "three": 356
+  },
+  "rust": {
+   "rs": {
+    "on": true,
+    "adapter": "BrowserWebGpu ",
+    "drawCalls": 449,
+    "triangles": 1128511,
+    "gpuMs": 8.695,
+    "frames": 1010,
+    "meshes": 532,
+    "vertices": 2289390,
+    "instances": 5441,
+    "lights": 0,
+    "error": null
+   },
+   "three": 21
+  }
+ }
+}
