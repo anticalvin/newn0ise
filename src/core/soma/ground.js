@@ -114,7 +114,7 @@ export class ProvingGround {
     return {ok:true};
   }
   present(camera,dt) {
-    this.ui.host.hidden = this.app.ui.modalOpen();
+    this.ui.host.hidden = this.app.ui.modalOpen() || this.app.phone.open;
     const s = this.subjects[this.selected], a=s.actor;
     if(this.mode!=='player' || this.selected!==0) {
       const c=this.app.cam;

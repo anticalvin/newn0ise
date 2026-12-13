@@ -891,6 +891,23 @@ body.mma-active #c{touch-action:none;position:fixed;inset:0}
   .fl-core-hud .fl-vehicle{top:calc(92px + env(safe-area-inset-top));bottom:auto;min-width:92px}
 }
 
+/* The handset owns input while reading. Restore the same HUD on dismissal. */
+body.reading-phone #ui{visibility:hidden!important}
+body.reading-phone #ui *{pointer-events:none!important}
+@media(pointer:coarse){
+  #pads .act{width:52px;height:52px;min-height:52px;font-size:11px}
+  #pads #bJump{position:absolute;right:14px;bottom:0}
+  #pads #bUse{right:72px;bottom:0}
+  #pads #bRock{right:130px;bottom:0}
+  #pads [data-a=punch]{right:72px;bottom:58px}
+  #pads [data-a=kick]{right:14px;bottom:58px}
+  #pads [data-a=block]{right:14px;bottom:116px}
+  #pads [data-a=dodge]{right:130px;bottom:58px}
+}
+@media(pointer:coarse){
+  #hud .hp{bottom:calc(54px + env(safe-area-inset-bottom));width:min(240px,58vw)}
+}
+#ui #phone-btn{top:calc(134px + env(safe-area-inset-top))!important}
 /* PROJECT CORE: content browser and schema inspector (monochrome, same glass tokens as the rest of the workspace) */
 .ws-content-head{display:flex;flex-direction:column;gap:9px}
 .ws-search,.ws-inline input,.ws-inline select,.ws-field input,.ws-field select{width:100%;min-height:44px;color:var(--x-ink,#e8eddf);background:rgba(0,0,0,.28);border:1px solid var(--x-edge,#465340);border-radius:10px;font:13px inherit;padding:0 10px}
@@ -925,3 +942,18 @@ body.mma-active #c{touch-action:none;position:fixed;inset:0}
 .ws-room { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 .ws-room span { font-size: 12px; }
 .ws-hint { font-size: 11px; opacity: 0.6; margin: 8px 0 0; }
+
+/* Confirmed contact stays centred on the rendered aim point. */
+#aimret[data-contact]::after{
+  content:"";position:absolute;inset:26px;transform:rotate(45deg);
+  background:linear-gradient(currentColor,currentColor) center/2px 100% no-repeat,
+    linear-gradient(currentColor,currentColor) center/100% 2px no-repeat;
+  mask-image:radial-gradient(circle,transparent 5px,black 6px);
+  color:#fff;pointer-events:none
+}
+#aimret[data-contact=down]::after{color:#ffc36c;inset:23px}
+@media(max-width:600px){
+  body #dh-clock{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;top:calc(9px + env(safe-area-inset-top))}
+  #ui .brand #bname{max-width:26vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #ui #phone-btn{top:calc(174px + env(safe-area-inset-top))!important}
+}

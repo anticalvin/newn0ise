@@ -231,16 +231,30 @@ export function instantiate(T, ch) {
         // arms: reach the procedural hand (where the gun and the guard are) with this skeleton's own bone lengths instead of copying the block figure's segment directions, which
         // leaves a hand short of its gun when the arms differ in length. Two-bone IK from the real shoulder, elbow toward the block figure's elbow side.
         const ak = role.startsWith('upArm.') ? role.slice(6) : role.startsWith('lowArm.') ? role.slice(7) : null;
-        if (ak && armIK[ak]) { const I = armIK[ak], hd = ch['arm' + ak].end;
+        // Free gait follows the segment directions with the fitted limb lengths.
+        // Reach IK is only needed when the hand has a task.
+        const reach = ak && Math.max(ch.rig?.[ak==='R'?0:1] || 0,ch.actW || 0);
+        if (ak && armIK[ak] && reach>.01) { const natural = d2.clone(), I = armIK[ak], hd = ch['arm' + ak].end;
           if (role.startsWith('upArm.')) {
             if (clav[ak]) { const C = clav[ak]; qs.setFromUnitVectors(r.dir, d2); qw2.identity().slerp(qs, 0.3).multiply(C.q); C.b.parent.updateWorldMatrix(true, false); C.b.parent.matrixWorld.decompose(tmp, pq, d1); qw2.premultiply(rootQ); C.b.quaternion.copy(qp2.copy(pq).invert().multiply(qw2)); C.b.updateMatrixWorld(true); }
             bone.getWorldPosition(tmp); I.S.copy(tmp).applyMatrix4(rinv); at(hd, I.W); at(ch['arm' + ak].lo, I.E0);
-            const dv = tmp.copy(I.W).sub(I.S), len = Math.min(dv.length(), I.a + I.c - 0.002); dv.normalize();
+            const dv = tmp.copy(I.W).sub(I.S), len = Math.max(Math.abs(I.a-I.c)+.001,Math.min(dv.length(), I.a + I.c - .002)); dv.normalize();
             I.pole.copy(I.E0).sub(I.S); I.pole.addScaledVector(dv, -I.pole.dot(dv)); if (I.pole.lengthSq() < 1e-8) I.pole.set(0, -1, 0); I.pole.normalize();
             const along = (I.a * I.a + len * len - I.c * I.c) / (2 * len), h = Math.sqrt(Math.max(0, I.a * I.a - along * along));
             I.E.copy(I.S).addScaledVector(dv, along).addScaledVector(I.pole, h); d2.copy(I.E).sub(I.S).normalize();
-          } else { bone.getWorldPosition(tmp); I.L.copy(tmp).applyMatrix4(rinv); d2.copy(I.W).sub(I.L); if (d2.lengthSq() < 1e-10) d2.set(0, -1, 0); d2.normalize(); } }
+          } else { bone.getWorldPosition(tmp); I.L.copy(tmp).applyMatrix4(rinv); d2.copy(I.W).sub(I.L); if (d2.lengthSq() < 1e-10) d2.set(0, -1, 0); d2.normalize(); }
+          d2.lerp(natural, 1-Math.min(1,reach)).normalize();
+        }
         want = q1.setFromUnitVectors(r.dir, d2).multiply(r.q);
+      }
+      else if (role.startsWith('hand.')) {
+        // Keep the wrist in the forearm frame rather than applying the
+        // relaxed hand's world rotation a second time at a bent elbow.
+        const fore=rest.get('lowArm.'+role.slice(-1));
+        if (!fore) continue;
+        const parent=roles.find(x=>x.role==='lowArm.'+role.slice(-1)).bone;
+        parent.getWorldQuaternion(q2);
+        want=q1.copy(rootQ).invert().multiply(q2).multiply(q3.copy(fore.q).invert()).multiply(r.q);
       }
       else if (FULL.has(role)) { want = procQ(proc[role] || proc.chest, q1).multiply(r.q); }
       else if (role === 'spine') want = q1.copy(procQ(proc.spine, q2)).slerp(procQ(proc.chest, q3), rest.has('chest') ? 0 : 0.7).multiply(r.q);

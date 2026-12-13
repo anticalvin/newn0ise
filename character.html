@@ -59,7 +59,13 @@ h3{margin:10px 0 2px;font:800 12px var(--lab);letter-spacing:.1em;text-transform
 #fsring{position:fixed;left:0;top:0;width:56px;height:56px;border-radius:50%;border:2px solid var(--ac);box-shadow:0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.2);pointer-events:none;z-index:4}
 @media (prefers-reduced-motion:reduce){:root *{transition:none}}
 </style>
-<script src="touch-guard.js"></script><style>#n-launch{right:auto;left:max(10px,env(safe-area-inset-left))}</style></head>
+<script src="touch-guard.js"></script><style>#n-launch{right:auto;left:max(10px,env(safe-area-inset-left))}</style><style>
+#facts #motionOpen{order:-2;flex:none}
+.testing-motion #panel,.testing-motion #top{visibility:hidden}
+#motionBar:not([hidden]){position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;box-sizing:border-box;padding:9px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;border-radius:18px;z-index:60}
+#motionBar .b{min-height:40px;padding:0 12px}
+#motionBar [aria-pressed=true]{background:#85e4ca;color:#102221}
+</style></head>
 <body>
 <canvas id="fc" tabindex="0" aria-label="Character preview. Drag to turn, pinch or scroll to zoom."></canvas>
 <div id="top">
@@ -75,13 +81,21 @@ h3{margin:10px 0 2px;font:800 12px var(--lab);letter-spacing:.1em;text-transform
   <div class="tabs" id="ftabs" role="tablist" aria-label="Character sections"></div>
   <div id="fp"></div>
   <div id="facts">
+    <button class="b glass" id="motionOpen" type="button">Test motion</button>
     <button class="b glass" id="fpre" type="button">Preset</button><button class="b glass" id="frand" type="button">Random</button><button class="b glass" id="freset" type="button">Reset</button>
     <button class="b glass" id="fjson" type="button" title="Download the editable character (sliders and choices) as a small file">Save look</button><button class="b glass" id="fdl" type="button" title="Download the rigged model as a .glb file">Export .glb</button><button class="b go" id="f3d" type="button" title="Send this character to the 3D editor, rigged and posed">Open in 3D</button>
   </div>
 </div>
+<div id="motionBar" class="glass" hidden>
+<select class="b glass" id="motionMode" aria-label="Movement"><option>Walk</option><option>Jog</option><option>Sprint</option><option>Guard</option><option>Box</option></select>
+<select class="b glass" id="motionRate" aria-label="Playback speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option><option value="0">Pause</option></select>
+<button class="b glass" id="motionSurface" aria-pressed="false">Mannequin</button>
+<button class="b glass" id="motionRig" aria-pressed="false">Skeleton</button>
+<button class="b glass" id="motionBlank">Open Blank</button><button class="b go" id="motionLaunch">Play in SOMA</button><button class="b glass" id="motionDone">Done</button>
+</div>
 <div id="fload" class="glass" role="status">Loading the character…</div>
 <div id="ft" class="glass" role="status" hidden></div>
-<script type="module" src="assets/figure.js?v=cbf14f6b"></script>
+<script type="module" src="assets/figure.js?v=e178fd1d"></script>
 <script type="module" src="ui/kit.js"></script>
 </body>
 </html>

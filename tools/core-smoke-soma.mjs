@@ -8,6 +8,10 @@ export const tests = [['soma-03: shared runtime, support and recovery','/soma.ht
   const reset=()=>{run('reset');run('rate',0);step(45)};
   run('rate',0);
   const start=step(60);
+  const subject=a.lv.rt.actors[0];
+  const result=a.hitphys.hit(subject,{soft:true,kind:'punch',impulse:105,dir:{x:1,z:0}});
+  check(result==='stagger' && !subject.fall,'a non-knockdown contact must keep the capsule');
+  reset();
   check(start.length===3 && start.every(s=>s.deck && s.grounded),'three grounded riders');
   run('mode','operator');run('deck','shuttle');
   const sample=run('step',180);
@@ -69,5 +73,16 @@ export const tests = [['soma-03: shared runtime, support and recovery','/soma.ht
   n0.exec({cmd:'level.stop'});
   await n0.exec({cmd:'project.delete',id:save.id});
   await a.start('blank');n0.exec({cmd:'level.play'});
-  return !a.lv.rt?.soma && !a.player.soma || 'blank inherited lab';
+  check(!a.lv.rt?.soma && a.player.soma && !document.querySelector('#soma-panel'),'Blank needs response without lab UI');
+  n0.exec({cmd:'level.stop'});
+  check(!a.player.soma,'Blank leaked response');
+  n0.exec({cmd:'level.play'});
+  check(n0.exec({cmd:'soma.skate',enabled:true}).ok && a.player.board,'board');
+  a.input.mv.y=1;
+  for(let i=0;i<70;i++)a.fixedStep({},false);
+  a.input.mv.y=0;
+  for(let i=0;i<15;i++)a.fixedStep({},false);
+  check(a.player.speed>1,'coasting');
+  n0.exec({cmd:'level.stop'});
+  return !a.player.board || 'board leaked';
 }`]];

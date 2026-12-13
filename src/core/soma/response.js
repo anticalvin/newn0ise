@@ -125,7 +125,7 @@ export class Response {
       this.standSeconds = this.time - this.downAt;
       this.downAt = null;
     }
-    if (a.dummy && this.deck && a.app.lv.rt?.soma?.controlled !== a) a.intent.mx=a.intent.mz=0;
+    if (a.dummy && this.deck && a.app.lv.rt?.soma && a.app.lv.rt.soma.controlled !== a) a.intent.mx=a.intent.mz=0;
     if (this.intent) Object.assign(a.intent,this.intent);
     if (this.brace) a.setBlock(true);
     if (this.deck && a.onGround && a.vel.y<=0) {
@@ -161,7 +161,7 @@ export class Response {
     }
     this.phase = a.state !== 'free' ? a.state : !a.onGround ? 'air' : this.cool ? 'step' :
       braced ? 'brace' : a.landT > .18 ? 'land' : a.speed > .2 ? 'move' : 'stand';
-    if (a.onGround) this.slip.setLength(Math.max(0,speed-9.81*p.grip*dt*(braced?1.4:1)));
+    if (a.onGround && a.state !== 'hit') this.slip.setLength(Math.max(0,speed-9.81*p.grip*dt*(braced?1.4:1)));
   }
   snapshot() {
     const a = this.actor, rig = a.fall?.rig;

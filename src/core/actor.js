@@ -1,3 +1,4 @@
+import { ride } from './soma/board.js';
 import { clearPhysicalFall, renderPhysicalFall, tickPhysicalFall } from './soma/fall.js';
 // Actor: one body for the player and every fighter. Movement uses constant-acceleration toward a target velocity (not exponential lerps),
 // coyote time + jump buffering + variable jump height, lean into turns, and a data-driven combat state machine
@@ -77,6 +78,9 @@ export class Actor {
     const tg = this.faceTarget && this.target && this.target.alive ? this.target : this.pickTarget(3.9, 1.2);
     if (tg) { this.aimYaw = Math.atan2(tg.pos.x - this.pos.x, tg.pos.z - this.pos.z); this.aimDist = Math.hypot(tg.pos.x - this.pos.x, tg.pos.z - this.pos.z); }
     else if (this.intent.mx * this.intent.mx + this.intent.mz * this.intent.mz > 0.05) { this.aimYaw = Math.atan2(this.intent.mx, this.intent.mz); this.aimDist = 99; } else { this.aimYaw = this.yaw; this.aimDist = 99; }
+    // Sample once at commitment so the arm never jitters while extending.
+    this.character.reach = Math.max(-1, Math.min(1, (this.aimDist - 1.1) * 2));
+    this.character.plant = Math.sin(this.character.ph || 0);
     this.app.fx.play('whoosh', this.isPlayer ? 1 : 0.5);
   }
   tryDodge(dx, dz) {
@@ -175,7 +179,9 @@ export class Actor {
     if (this.blocking) mul *= 0.45; if (this.stance > 0.5 && free) mul *= (this.isPlayer ? 0.78 : 1); if (st === 'attack') mul *= 0.12;
     const canMove = free || st === 'attack';
     const wx = canMove ? dirx * tgtSpeed * mul : 0, wz = canMove ? dirz * tgtSpeed * mul : 0;
-    if (st === 'free' || st === 'attack' || st === 'hit' || st === 'down' || st === 'getup' || st === 'dead') {
+    const riding = this.board && free && !this.swimming && !this.frozen;
+    const boardYaw = riding ? ride(this,dt,it.mx,it.mz,it.run,it.crouch || this.blocking) : null;
+    if (!riding && (st === 'free' || st === 'attack' || st === 'hit' || st === 'down' || st === 'getup' || st === 'dead')) {
       const ax = wx - this.vel.x, az = wz - this.vel.z, al = Math.hypot(ax, az);
       const rev = (this.vel.x * wx + this.vel.z * wz) < 0 ? 1.5 : 1;
       let acc = this.onGround ? ((mag > 0.04 && canMove) ? TUNE.accel : TUNE.decel) * rev : TUNE.airAccel;
@@ -205,7 +211,7 @@ export class Actor {
       if (this.faceTarget && this.target && this.target.alive && (this.stance > 0.4 || this.isPlayer === false)) { const ty = Math.atan2(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z); this.yaw += wrap(ty - this.yaw) * (1 - Math.exp(-14 * dt)); }
       else if (free && mag > 0.1 && spd > 0.25) { const ty = Math.atan2(dirx, dirz), rate = 17 - 7 * Math.min(1, spd / TUNE.run); this.yaw += wrap(ty - this.yaw) * (1 - Math.exp(-rate * dt)); }
     }
-    this.yaw = wrap(this.yaw);
+    this.yaw = wrap(riding ? boardYaw : this.yaw);
     const yawRate = wrap(this.yaw - lastYaw) / Math.max(dt, 1e-4), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);
     this.speed = spd; this.vf = this.vel.x * fx + this.vel.z * fz; this.vs = this.vel.x * lx + this.vel.z * lz;
     const accF = ((this.vf - (this.lastVf || 0)) / Math.max(dt, 1e-4)); this.lastVf = this.vf;
@@ -218,7 +224,10 @@ export class Actor {
   // ----- render (variable rate) -----
   render(alpha, dt) {
     this.rpos.lerpVectors(this.prev, this.pos, alpha); let dy = wrap(this.yaw - this.prevYaw); this.ryaw = this.prevYaw + dy * alpha;
+    const riding=!!this.board && this.state==='free' && !this.swimming && !this.frozen;
+    if (this.board) this.board.visible=riding;
     if (this.fall) { renderPhysicalFall(this); return; }
+    if (this.character.pickup) this.character.pickup.age = this.soma ? this.soma.time-this.character.pickup.time : 1;
     // look-at: glance at the nearest other person in view (re-picked a few times a second, not every frame)
     if ((this.lookT = (this.lookT || 0) - dt) <= 0) { this.lookT = 0.25 + RND() * 0.2; let best = null, bd = 9; const tg = this.target && this.target.alive ? this.target : null;
       for (const t of tg ? [tg] : this.app.combat.actors) { if (t === this || !t.alive) continue; const dx = t.pos.x - this.pos.x, dz = t.pos.z - this.pos.z, d = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - this.yaw); if (d < bd && Math.abs(a) < 1.9) { bd = d; best = a; } }
@@ -244,7 +253,12 @@ export class Actor {
     if (this.poseOverride) { act = this.poseOverride.act; t = this.poseOverride.t; hold = !!this.poseOverride.hold; }
     this.root.position.copy(this.rpos); this.root.position.y -= clamp(this.depth - 0.45, 0, 0.5) * 0.12 * this.scale; this.root.rotation.y = this.ryaw; this.root.rotation.x = this.swim * 1.25; this.root.position.y += this.swim * 0.85 * this.scale;
     const adt = this.freeze > 0 ? dt * 0.03 : dt;
-    c.update(adt, { speed: this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : null });
+    if (riding) {
+      this.root.position.y+=.115*this.scale;
+      this.board.position.y=-.02;
+      this.board.rotation.set(this.onGround ? this.slopeF : -.035*this.vel.y,0,.18*this.leanR);
+    }
+    c.update(adt, { riding, speed: riding ? 0 : this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : null });
     this.applyMotionPose(c, dt);
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 5); c.setFlash(this.flash); }
   }

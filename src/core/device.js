@@ -16,6 +16,10 @@ export class Device {
     const body = new THREE.Mesh(new THREE.ExtrudeGeometry(rr(BW, BH, 0.011), { depth: BD, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0012, bevelSegments: 2, curveSegments: 6 }), new THREE.MeshStandardMaterial({ color: 0x2b2d31, roughness: 0.32, metalness: 0.85 })); body.position.z = -BD;
     this.screen = new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.006, BH - 0.01), new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: false })); this.screen.position.z = 0.0013;
     const bump = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.003, 18), new THREE.MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.2, metalness: 0.6 })); bump.rotation.x = Math.PI / 2; bump.position.set(-BW * 0.25, BH * 0.38, -BD - 0.0022);
+    const glass=new THREE.Mesh(new THREE.ShapeGeometry(rr(BW-.002,BH-.002,.009)),
+      new THREE.MeshPhysicalMaterial({color:0xcceaff,transparent:true,opacity:.055,roughness:.12,clearcoat:1,depthWrite:false}));
+    glass.position.z=.0016;
+    this.screen.add(glass);
     this.root = new THREE.Group(); this.root.add(body, this.screen, bump); this.root.visible = false; app.scene.add(this.root); this.anchors = { grip: new THREE.Object3D(), thumb: new THREE.Object3D(), screen: new THREE.Object3D(), lens: new THREE.Object3D() };
     this.anchors.grip.position.set(0.0, -BH * 0.18, -BD); this.anchors.thumb.position.set(BW * 0.34, -BH * 0.1, 0.001); this.anchors.lens.position.copy(bump.position); for (const k in this.anchors) this.root.add(this.anchors[k]);
     this.ray = new THREE.Raycaster(); this.v = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.m = new THREE.Matrix4();
@@ -29,12 +33,23 @@ export class Device {
   show(id) {
     if (this.open) { if (id) this.go(id); return { ok: true, msg: 'Already open' }; } const A = this.a, P = A.player; if (!P || !P.alive || A.mode !== 'explore') return { ok: false, code: 'device.idle', msg: 'Press Play first; the phone is part of the running game.' };
     if (A.driving && A.driving.speed > 4) return { ok: false, code: 'device.busy', msg: 'Slow down before using the phone.' }; if (A.cinematic) return { ok: false, code: 'device.busy', msg: 'Wait for the intro to end.' };
-    this.open = true; this.root.visible = true; this.prev = { carry: P.carryPose, fov: A.camera.fov }; if (!P.carryPose) P.carryPose = 'phone'; A.session.enter('phone'); this.go(id || 'home'); A.events.emit('device.opened', { device: this.name }); return { ok: true, msg: 'Phone raised' };
+    document.body.classList.add("reading-phone"); this.open = true; this.root.visible = true; this.prev = { carry: P.carryPose, fov: A.camera.fov }; if (!P.carryPose) P.carryPose = 'phone'; A.session.enter('phone'); this.go(id || 'home'); A.events.emit('device.opened', { device: this.name }); return { ok: true, msg: 'Phone raised' };
   }
-  close() { if (!this.open) return { ok: true, msg: 'Closed' }; const A = this.a, P = A.player; this.open = false; if (P && P.carryPose === 'phone') P.carryPose = null; A.session.leave('phone'); if (this.full) this.endFull(); this.drag = null; A.events.emit('device.closed', { device: this.name }); return { ok: true, msg: 'Phone away' }; }
+  close() { if (!this.open) return { ok: true, msg: 'Closed' }; const A = this.a, P = A.player; document.body.classList.remove("reading-phone"); this.open = false; if (P && P.carryPose === 'phone') P.carryPose = null; A.session.leave('phone'); if (this.full) this.endFull(); this.drag = null; A.events.emit('device.closed', { device: this.name }); return { ok: true, msg: 'Phone away' }; }
   toggle() { return this.open ? this.close() : this.show(); }
   // ---- input on the screen ----
-  hitUv(e) { const A = this.a, r = A.canvas.getBoundingClientRect(); this.ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), A.camera); const h = this.ray.intersectObject(this.screen, false)[0]; return h && h.uv ? { x: h.uv.x * W, y: (1 - h.uv.y) * H } : null; }
+  hitUv(e) {
+    const A=this.a, r=A.canvas.getBoundingClientRect();
+    A.camera.updateMatrixWorld();
+    this.screen.updateWorldMatrix(true,false);
+    this.ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),A.camera);
+    // Intersect in display space, including touches on the diagonal shared by the two triangles.
+    const ray=this.ray.ray.clone().applyMatrix4(this.m.copy(this.screen.matrixWorld).invert());
+    if(ray.direction.z>=0 || ray.origin.z<0) return null;
+    const p=ray.at(-ray.origin.z/ray.direction.z,this.v);
+    const x=p.x/(BW-.006)+.5, y=.5-p.y/(BH-.01);
+    return x>=0 && x<=1 && y>=0 && y<=1 ? {x:x*W,y:y*H} : null;
+  }
   pdown(e) { if (!this.open || this.full) return; e.stopImmediatePropagation(); e.preventDefault(); const p = this.hitUv(e); if (!p) { if (this.amt > 0.9) this.close(); return; } this.drag = { x: p.x, y: p.y, sy: this.scroll, moved: 0, id: e.pointerId }; }
   pmove(e) { if (!this.open || this.full) return; e.stopImmediatePropagation(); const d = this.drag; if (!d) return; const p = this.hitUv(e); if (!p) return; d.moved += Math.abs(p.y - d.y) + Math.abs(p.x - d.x) * 0.2; if (d.moved > 14) { this.scroll = clamp(d.sy + (d.y - p.y), 0, this.maxScroll || 0); this.dirty = true; } }
   pup(e) { if (!this.open || this.full) return; e.stopImmediatePropagation(); const d = this.drag; this.drag = null; if (!d) return; if (d.moved < 14) this.tap(d.x, d.y); }
@@ -71,10 +86,23 @@ export class Device {
   cameraApply(camera) {
     if (this.full) { this.lens(camera); return; }
     if (this.amt < 0.003) return;
-    // the phone rides in the lower right of the picture, held up in front of the lens, and the world camera does not move: you can still see (and, with a gun out, keep aiming at) what is going on
-    const k = ease(Math.min(1, this.amt)), d = 0.5, hh = Math.tan(camera.fov * Math.PI / 360) * d, hw = hh * camera.aspect;
-    camera.updateMatrixWorld(); this.v.set(Math.min(hw * 0.62, hh * 0.9 + 0.02) , -hh * 0.2 - (1 - k) * hh * 1.3, -d); camera.localToWorld(this.v); this.root.position.copy(this.v);
-    this.root.quaternion.copy(camera.quaternion); this.root.rotateX(-0.1); this.root.scale.setScalar(Math.max(0.01, 1.15 * k));
+    const P=this.a.player, yaw=P.ryaw, k=ease(Math.min(1,this.amt));
+    // Place the eye just ahead of the face. Both camera passes derive the
+    // same absolute transform so the second pass cannot accumulate pitch.
+    camera.position.copy(P.rpos).addScaledVector(this.v.set(Math.sin(yaw),0,Math.cos(yaw)),.27*P.scale);
+    camera.position.y+=1.54*P.scale;
+    camera.rotation.set(-.48,yaw+Math.PI,0,'YXZ');
+    const distance=.32;
+    // Use the active projection, including any viewport zoom, for a positive
+    // physical size even when the rig is transitioning from an editor view.
+    const height=2*distance/Math.max(.1,Math.abs(camera.projectionMatrix.elements[5]));
+    camera.updateMatrixWorld();
+    this.root.position.set(0,-height*(1-k),-distance);
+    camera.localToWorld(this.root.position);
+    this.root.quaternion.copy(camera.quaternion);
+    this.root.rotateX(-.045);
+    this.root.scale.setScalar(Math.min(height*.77/BH,height*Math.abs(camera.aspect)*.76/BW));
+
   }
   // the camera app sees what the PHONE sees: the lens sits on the back of the handset, the body turns with your aim, Selfie flips it round to face you
   lens(camera) {

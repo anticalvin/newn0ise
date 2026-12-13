@@ -108,10 +108,31 @@ export async function createHuman(c){
   const lib=await (await fetch(base+'library.json')).json();
   const S=structuredClone(DEFAULT),SS=S;
   const cache=new Map(),inflight=new Map();
+  // Avoid saturating local preview servers with simultaneous morph requests.
+  const queue=[];
+  let activeMorphs=0;
+  async function targetBytes(url){
+    if(activeMorphs>=4) await new Promise(resolve=>queue.push(resolve));
+    else activeMorphs++;
+    try{
+      for(let attempt=0;;attempt++){
+        try {
+          const r=await fetch(url);
+          if(!r.ok) throw Error('Morph '+url+' returned '+r.status);
+          return await r.arrayBuffer();
+        } catch(e){
+          if(attempt===2 || !(e instanceof TypeError)) throw e;
+          await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));
+        }
+      }
+    } finally {
+      if(queue.length) queue.shift()(); else activeMorphs--;
+    }
+  }
   const tfile=n=>base+'t/'+n.replace(/\//g,'~')+'.bin';
   async function load(n){
     if(cache.has(n))return cache.get(n);if(!man.targets[n])return null;
-    if(!inflight.has(n))inflight.set(n,fetch(tfile(n)).then(r=>r.arrayBuffer()).then(b=>{const k=man.targets[n].k,k2=k+(k%2);const t={k,ia:new Uint16Array(b,0,k),da:new Int16Array(b,k2*2,k*3)};cache.set(n,t);return t;}));
+    if(!inflight.has(n))inflight.set(n,targetBytes(tfile(n)).then(b=>{const k=man.targets[n].k,k2=k+(k%2);const t={k,ia:new Uint16Array(b,0,k),da:new Int16Array(b,k2*2,k*3)};cache.set(n,t);return t;}).finally(()=>inflight.delete(n)));
     return inflight.get(n);
   }
   /* ---- which targets are active, and how strongly, for the current sliders ---- */

@@ -1,3 +1,4 @@
+import { setBoard } from './soma/board.js';
 // SceneDocument + command boundary. EVERY mutation (UI, gamepad, console, agent) goes through exec(), which validates input, applies it
 // within the stated limits, and records ONE reversible history entry. The same exec() is exposed to AI clients through src/studio-api.js
 // (cmd:"core") and the MCP bridge (n0_core). Command list: COMMANDS below, documented in docs/CORE.md.
@@ -76,6 +77,7 @@ export const COMMANDS = {
   'weapon.place': '{id, at:[x,y,z]} → place a pickup.weapon for this def (entity.create under the hood).',
   'breakable.hit': 'Play only: {id: entity id of a build.breakable, at?:[x,y,z], dir?:[x,y,z], power?:1..30} shatter it into Voronoi pieces (Rapier debris that sleeps and fades). Stop restores it.',
   'breakable.state': 'Play only: the breakable pieces, whether each is broken, live and sleeping debris.',
+  'soma.skate': 'Blank Play: {enabled:true|false} toggles riding a skateboard.',
   'soma.state': 'SOMA Play telemetry for all subjects. Subject 0 is the player.',
   'soma.control': 'SOMA Play action: mode, select, deck, push, fall, brace, profile, intent, rate, step, reset or debug. See docs/SOMA.md.',
   'level.play': 'Start Play: a runtime is built from the placed entities (static pieces, dynamic props, fighters, pickups, cars, the player at spawn.player). Stop restores the editor untouched.',
@@ -384,6 +386,10 @@ export class Core {
         case 'weapon.place': { if (!WDEF.get(String(c.id || ''))) return { ok: false, code: 'weapon.unknown', msg: 'No weapon "' + c.id + '". Run {"cmd":"weapon.list"}.', path: 'id' }; if (!Array.isArray(c.at) || c.at.length !== 3) return { ok: false, code: 'weapon.at', msg: 'at must be [x, y, z]', path: 'at' }; return this.createEntity({ prefab: 'pickup.weapon', position: c.at, parameters: { def: c.id }, tags: ['weapon'] }, 'weapon.place'); }
         case 'breakable.hit': { const b = a.lv.rt && a.lv.rt.brk; if (!b) return { ok: false, msg: 'Start Play first (level.play) with at least one Breakable piece placed.' }; return b.hit(String(c.id || ''), Array.isArray(c.at) && c.at.length === 3 ? c.at.map(Number) : null, Array.isArray(c.dir) && c.dir.length === 3 ? c.dir.map(Number) : null, +c.power || 8); }
         case 'breakable.state': { const b = a.lv.rt && a.lv.rt.brk; if (!b) return { ok: false, msg: 'Start Play first (level.play) with at least one Breakable piece placed.' }; return { ok: true, ...b.state() }; }
+        case 'soma.skate': {
+          if (!a.player?.soma || !a.lv.rt || typeof c.enabled !== 'boolean') return {ok:false,msg:'Use enabled true or false in Blank Play.'};
+          setBoard(a.player,c.enabled); return {ok:true,enabled:c.enabled};
+        }
         case 'soma.state':
         case 'soma.control': return a.lv.rt?.soma?.exec(c) ?? { ok:false, msg:'Start Play in SOMA / 03 first.' };
         case 'level.play': a.lv.play(); return { ok: true, msg: 'Playing' };

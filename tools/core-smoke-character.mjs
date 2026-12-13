@@ -214,3 +214,17 @@ t('core games: coin run platforms, collects and finishes at the flag', '/core.ht
  const g=G.goalPos();P.pos.set(g.x,g.y,g.z);G.update(0.05);const s2=G.state();if(!s2.over||!/Flag/.test(G.result.title))return 'flag did not finish the game: '+JSON.stringify(s2);
  return true}`);
 
+
+t('motion lab: preview, inspect and restore the editable look','/character.html',`async()=>{
+ const h=window.__hum, before=JSON.stringify(h.exportCharacter());
+ const el=id=>document.getElementById(id);
+ el('motionOpen').click();
+ for(let i=0;i<60&&el('motionBar').hidden;i++)await new Promise(r=>setTimeout(r,100));
+ if(el('motionBar').hidden || h.root.visible)return 'preview did not mount';
+ el('motionMode').value='Box';el('motionMode').dispatchEvent(new Event('change'));
+ el('motionSurface').click();el('motionRig').click();
+ await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ if(el('motionSurface').getAttribute('aria-pressed')!=='true')return 'no mannequin';
+ el('motionDone').click();
+ return h.root.visible && el('motionBar').hidden && before===JSON.stringify(h.exportCharacter()) || 'look changed';
+}`);
