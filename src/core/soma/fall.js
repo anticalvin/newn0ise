@@ -25,7 +25,7 @@ export function startPhysicalFall(actor, direction, speed, opts = {}) {
   if (!actor.isPlayer && actor.pos.distanceToSquared(actor.app.player.pos) > 42 ** 2) return false;
   const character = actor.character;
   const facing = actor.yaw;
-  const d = bodyDef({ height: 1.65 * actor.scale, mass: 70 * actor.scale ** 3, arms: true });
+  const d = bodyDef({ height: 1.65 * actor.scale, mass: (actor.soma?.profile.mass ?? 70) * actor.scale ** 3, arms: true });
   const rig = new SomaRig(ph.R, ph.world, d, actor.pos.toArray(), facing, { collisionGroups: PARTS, damping: 1.1, sleep: true });
   actor.col.setEnabled(false);
   ph.falls.add(actor);
@@ -44,7 +44,10 @@ export function startPhysicalFall(actor, direction, speed, opts = {}) {
     targets[name] = bone(character).getWorldQuaternion(new THREE.Quaternion());
   }
   if (opts.point && opts.impulse) pushRagdoll(actor, opts.point, opts.dir || direction, opts.impulse, rig);
-  const bracing = dt => { if (actor.stateT < .16) rig.drive(dt); };
+  const bracing = dt => {
+    if (actor.stateT < .16) rig.drive(dt);
+    else if (actor.soma && !opts.dead && actor.stateT < .42) actor.soma.protect(rig,dt);
+  };
   ph.pre.push(bracing);
   actor.fall = { rig, bracing, headroom, facing, dead: !!opts.dead };
   actor.state = opts.dead ? 'dead' : 'down';
@@ -67,7 +70,7 @@ export function tickPhysicalFall(actor, dt) {
   const { rig, headroom } = actor.fall, ph = actor.app.phys;
   actor.stateT += dt;
   const center = rig.parts.pelvis.translation(), v = rig.parts.pelvis.linvel();
-  const floor = ph.groundAt(center.x, center.z, center.y + .12, 3);
+  const floor = actor.soma?.floor(center) ?? ph.groundAt(center.x, center.z, center.y + .12, 3);
   // safety net: a body that got below the ground (a huge frame step, a world that was rebuilt under it) is lifted back onto it instead of falling forever
   if (floor == null) { const vg = actor.app.voxelGround, th = vg && vg.active ? null : actor.app.terrain.hAt(center.x, center.z); if (th != null && center.y < th - 1.2) { const up = th + .4 - center.y; for (const b of Object.values(rig.parts)) { const t = b.translation(); b.setTranslation({ x: t.x, y: t.y + up, z: t.z }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); } } }
   actor.pos.set(center.x, Math.max(floor ?? -80, center.y - headroom), center.z);
