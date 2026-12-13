@@ -101,6 +101,7 @@ h4{margin:14px 0 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercas
 .prow.small{color:var(--dim);font-size:12px;justify-content:space-between}
 .prow input[type=search]{flex:1;min-width:0;min-height:44px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.06);color:var(--ink);padding:0 14px;font:inherit}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+#ui[data-mode=explore] #chips{display:none}   /* spawn and view shortcuts are authoring tools: Edit only; First person lives in the phone's Settings */
 .chips button{border-radius:999px;background:rgba(255,255,255,.06);padding:0 14px;color:var(--dim);font-size:13px}
 .chips button[aria-pressed=true]{background:var(--on);color:#161412}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
@@ -364,7 +365,12 @@ body.n0-fullcam #ui{visibility:hidden}
 .ws-status button{display:flex;align-items:center;gap:6px;color:#c4cfba;font-size:11px;min-height:32px!important;border-left:1px solid #424c3b;padding-left:12px}
 .ws-mobile-nav{display:none}
 .ws-status .ws-led{width:6px;height:6px;flex:none}
-#ui[data-workspace] .hint{top:72px;max-width:calc(100vw - 530px);border-radius:7px;background:#20251fc7}
+#ui[data-workspace] .hint{top:auto;bottom:62px;max-width:calc(100vw - 40px);border-radius:7px;background:#20251fc7}   /* bottom centre: the top edge belongs to the view tags and panels */
+#ui.ws-rail .ws-sidebar{width:62px;padding:12px 6px}
+#ui.ws-rail .ws-sidebar nav button{justify-content:center;padding:0}
+#ui.ws-rail .ws-sidebar nav button span,#ui.ws-rail .ws-sidebar nav button i,#ui.ws-rail .ws-side-bottom,#ui.ws-rail .ws-sidebar .ws-panel-heading>span:last-child{display:none}
+#ui.ws-rail .ws-sidebar>.ws-panel-heading{justify-content:center}
+#ui.ws-rail .ws-viewtag{left:84px}
 #ui[data-workspace] .toast{top:110px;z-index:6;border-radius:7px;background:#272e24ee}
 #ui[data-workspace] .con{bottom:46px;border-radius:10px;z-index:8;background:#1d231c;border-color:#495542}
 #ui[data-workspace] .sheet .card{border-radius:11px;background:#222820;box-shadow:0 14px 60px #0007}
@@ -376,7 +382,7 @@ body.n0-fullcam #ui{visibility:hidden}
 .ws-sidebar{width:178px}
 .ws-viewtag{left:198px}
 .ws-details,#ui[data-workspace] .dock{width:265px}
-#ui[data-workspace] .hint{max-width:calc(100vw - 465px)}}
+#ui[data-workspace] .hint{max-width:calc(100vw - 40px)}}
 @media (max-width:760px){.ws-build{font-size:11px;letter-spacing:.06em}
 .ws-intro{padding:26px 0 19px}
 .ws-intro-note{display:none}
@@ -957,3 +963,7 @@ body.reading-phone #ui *{pointer-events:none!important}
   #ui .brand #bname{max-width:26vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   #ui #phone-btn{top:calc(174px + env(safe-area-inset-top))!important}
 }
+
+/* the world clock sits under the top bar in Core (it used to cover the Play / Edit switch); games, which hide the bar, keep it at the top */
+body:not([data-game]) #dh-clock{top:calc(60px + env(safe-area-inset-top))}
+@media (max-width:760px){body:not([data-game]) #dh-clock{top:calc(9px + env(safe-area-inset-top))}}

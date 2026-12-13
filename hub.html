@@ -51,6 +51,11 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
 @media (prefers-reduced-motion:reduce){.door,.door .go{transition:none}.door.rec .tick{animation:none}}
 #recent{flex:none;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 16px;border-top:1px solid #ffffff16;overflow-x:auto;scrollbar-width:none;min-height:72px}
 #recent[hidden]{display:none}
+#more{flex:none;display:flex;align-items:center;gap:6px;padding:8px 16px;border-top:1px solid #ffffff16;overflow-x:auto;scrollbar-width:none}
+#more::-webkit-scrollbar{display:none}
+#more>b{flex:none;font:600 10.5px/1 var(--f-mono);letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--mute);margin-right:6px}
+#more a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border:1px solid #ffffff22;border-radius:999px;color:var(--ink);text-decoration:none;font-size:13px;letter-spacing:.02em;transition:background .12s,color .12s}
+#more a:hover,#more a:focus-visible{background:var(--acc);color:var(--bg);outline:0}
 #recent>b{flex:none;font:600 10.5px/1 var(--f-mono);letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--n-dim);margin-right:4px}
 .rc{flex:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 14px 4px 4px;border-radius:14px;border:1px solid var(--n-line);background:var(--g-fill-2);color:var(--n-ink);text-decoration:none;font:600 var(--t-sm)/1.2 var(--f-ui);transition:background var(--d-fast),transform var(--d-fast) var(--ease-spring)}
 .rc:hover{background:rgba(255,255,255,.09)}.rc:active{transform:scale(.97)}
@@ -69,6 +74,7 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
   <a class="door" href="lab.html" id="d5"><canvas></canvas><span class="n">04</span><span class="d">Write a p5 sketch. Tune it live, then send it to Effects.</span><div class="t"><h2>Lab</h2><span class="go">→</span></div></a>
   <a class="door" href="studio.html" id="d3"><canvas></canvas><span class="n">05</span><span class="d">Build, sculpt, paint materials, draw in 3D, scan, or open a world in Core.</span><div class="t"><h2>3D</h2><span class="go">→</span></div></a>
 </main>
+<nav id="more" aria-label="Worlds and games"><b>Worlds</b><a href="core.html">Core</a><a href="after-hours.html">After Hours</a><a href="physics.html">Physics</a><a href="character.html">Character</a><a href="human.html">Human</a></nav>
 <section id="recent" aria-label="Recent work" hidden><b>Recent</b></section>
 <footer><span>Runs in your browser</span><span>Nothing is uploaded</span></footer>
 <script>
