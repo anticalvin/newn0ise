@@ -12,6 +12,8 @@
 import * as THREE from 'three';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { VIS } from './character.js';
+import { twoBone, ankleLift } from './soma/gait.js';
+import { fingerStep } from './soma/fingers.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, M = THREE.Matrix4;
 export const ROLES = ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'upArm.L', 'lowArm.L', 'hand.L', 'upArm.R', 'lowArm.R', 'hand.R', 'upLeg.L', 'lowLeg.L', 'foot.L', 'upLeg.R', 'lowLeg.R', 'foot.R'];
@@ -168,6 +170,7 @@ export function adoptLooseParts(scene, bones, figureH) {
   void big; return res;
 }
 // a driver for one Character. `ch` is the procedural Character the actor owns (its nodes are the animation source).
+const lerp0 = (a, b, t) => a + (b - a) * t;
 export function instantiate(T, ch) {
   const scene = skClone(T.root), wrapper = new THREE.Group(), fit = new THREE.Group(); fit.add(scene); wrapper.add(fit); wrapper.name = 'importedCharacter'; wrapper.userData.imported = true;
   scene.traverse(n => { if (n.isMesh) { n.castShadow = true; n.frustumCulled = false; } });
@@ -209,7 +212,7 @@ export function instantiate(T, ch) {
     if (!wr || !m1 || !th) { fing[sd] = []; continue; }
     const f = m1.clone().sub(wr).normalize(), t = th.clone().sub(m1); t.addScaledVector(f, -t.dot(f)).normalize();
     const n = sd === 'R' ? new V().crossVectors(t, f) : new V().crossVectors(f, t), axW = new V().crossVectors(f, n).normalize();   // a right hand pointing forward with the thumb toward the body has its palm facing down: n = t x f
-    for (const z of F) { const m4 = new M().multiplyMatrices(rinv, z.b.matrixWorld), q = new Q().setFromRotationMatrix(new M().extractRotation(m4)); z.ax = axW.clone().applyQuaternion(q.invert()); }
+    for (const z of F) { const m4 = new M().multiplyMatrices(rinv, z.b.matrixWorld), q = new Q().setFromRotationMatrix(new M().extractRotation(m4)), qi = q.clone().invert(); z.ax = axW.clone().applyQuaternion(qi); z.sx = n.clone().normalize().applyQuaternion(qi); }
     fingAxis[sd] = axW;
   }
   const CURLJ = [[0.55, 0.6, 0.5], [0.95, 1.25, 0.8], [1.0, 1.3, 0.85], [1.0, 1.3, 0.85], [1.05, 1.3, 0.8]], qc = new Q();
@@ -218,16 +221,36 @@ export function instantiate(T, ch) {
   for (const sd of ['L', 'R']) { const ub = roles.find(r => r.role === 'upArm.' + sd); const pb = ub && ub.bone.parent; if (pb && pb.isBone && /shoulder|clavic/i.test(pb.name)) { const m4 = new M().multiplyMatrices(rinv, pb.matrixWorld); clav[sd] = { b: pb, q: new Q().setFromRotationMatrix(new M().extractRotation(m4)), local: pb.quaternion.clone() }; } }
   const qs = new Q(), qw2 = new Q(), qp2 = new Q();
   for (const sd of ['L', 'R']) { const u = bonePos('upArm.' + sd), l = bonePos('lowArm.' + sd), h = bonePos('hand.' + sd); if (u && l && h) armIK[sd] = { a: u.distanceTo(l), c: l.distanceTo(h), S: new V(), E: new V(), E0: new V(), W: new V(), L: new V(), pole: new V() }; }
+  // the legs' real geometry for the foot planner (soma/gait.js): thigh and shin length, ankle height above the sole, hip half width and hip-joint height, all in root units
+  { const uL = bonePos('upLeg.L'), uR = bonePos('upLeg.R'), kL = bonePos('lowLeg.L'), fL = bonePos('foot.L'), kR = bonePos('lowLeg.R'), fR = bonePos('foot.R');
+    if (uL && kL && fL && uR && kR && fR) drv.legGeom = { L1: (uL.distanceTo(kL) + uR.distanceTo(kR)) / 2, L2: (kL.distanceTo(fL) + kR.distanceTo(fR)) / 2, ankle: Math.max(0.02, (fL.y + fR.y) / 2), hipX: Math.abs(uL.x - uR.x) / 2, hipY: (uL.y + uR.y) / 2 }; }
+  const legIK = { L: { K: new V(), A: new V(), on: false }, R: { K: new V(), A: new V(), on: false } }, gHip = new V(), gTg = new V(), gPole = new V(), gAnk = new V(), gKnee = new V();
   const hipsRest = at(roles.find(r => r.role === 'hips').bone, new V()), procHipsRestY = 0.96, hs = Math.max(0.2, hipsRest.y / procHipsRestY);
   const rootQ = new Q(), pq = new Q(), d1 = new V(), d2 = new V(), pp = new V(), cp = new V();
   const procQ = (node, out) => { const m4 = new M().multiplyMatrices(rinv, node.matrixWorld); return out.setFromRotationMatrix(new M().extractRotation(m4)); };
   drv.sync = () => {
     ch.root.updateMatrixWorld(true); rinv.copy(ch.root.matrixWorld).invert(); ch.root.matrixWorld.decompose(tmp, rootQ, d1);
+    // hips height: follow the procedural pelvis (crouch, bob, knockdown) in proportion
+    const hb = roles.find(r => r.role === 'hips').bone; at(proc.hips, pp); const dy = ch.gait && ch.gait.live && (ch.gaitLegW || 0) > 0.01 ? lerp0((pp.y - 0.96) * hs, ch.gait.dropW / ch.root.scale.x, ch.gaitLegW) : (pp.y - 0.96) * hs, dxz = new V(pp.x, 0, pp.z); const par = hb.parent; par.updateWorldMatrix(true, false);
+    const target = new V(0, dy, 0).add(dxz).multiplyScalar(ch.root.scale.x).applyQuaternion(rootQ); hb.position.copy(par.worldToLocal(par.localToWorld(rest.get('hips').local.clone()).add(target)));
     for (const { role, bone } of roles) {
       const r = rest.get(role); let want;
       if (AIM[role] && !r.dir) continue;
       if (AIM[role]) {
         at(proc[role], pp); at(procChild[role], cp); d2.subVectors(cp, pp).normalize();
+        // legs: while the foot planner owns them, aim the real bones at its two-bone solution for THIS skeleton's lengths and the planner's world ankle target
+        const lk = role.startsWith('upLeg.') ? role.slice(6) : role.startsWith('lowLeg.') ? role.slice(7) : null, gw = ch.gaitLegW || 0;
+        if (lk && ch.gait && ch.gait.live && gw > 0.01 && drv.legGeom) {
+          const I = legIK[lk], G = drv.legGeom, f = ch.gait.f[lk === 'R' ? 0 : 1], rs = ch.root.scale.x;
+          if (role.startsWith('upLeg.')) {
+            bone.parent.updateWorldMatrix(true, false); gHip.copy(bone.position).applyMatrix4(bone.parent.matrixWorld).applyMatrix4(rinv);
+            gTg.set(f.p.x, f.p.y + ankleLift(f.pitch, G.ankle * rs), f.p.z).applyMatrix4(rinv);
+            const ry = ch.root.rotation.y, sgn = lk === 'R' ? -1 : 1; gPole.set(sgn * 0.12, 0, 1);
+            const rr = rest.get(role), la = G.L1, lb = G.L2; void ry; void rr;
+            twoBone(gHip, gTg, la, lb, gPole, I.K.set(0, 0, 0), I.A); I.on = true;
+            d2.lerp(tmp.copy(I.K).sub(gHip).normalize(), gw).normalize();
+          } else if (I.on) { d2.lerp(tmp.copy(I.A).sub(I.K).normalize(), gw).normalize(); }
+        }
         // arms: reach the procedural hand (where the gun and the guard are) with this skeleton's own bone lengths instead of copying the block figure's segment directions, which
         // leaves a hand short of its gun when the arms differ in length. Two-bone IK from the real shoulder, elbow toward the block figure's elbow side.
         const ak = role.startsWith('upArm.') ? role.slice(6) : role.startsWith('lowArm.') ? role.slice(7) : null;
@@ -264,11 +287,9 @@ export function instantiate(T, ch) {
       bone.parent.updateWorldMatrix(true, false); bone.parent.matrixWorld.decompose(tmp, pq, d1);
       const worldWant = new Q().multiplyQuaternions(rootQ, want); bone.quaternion.copy(pq.invert().multiply(worldWant));
     }
-    // fingers: relaxed by default, closed around a grip or in a guard (ch.rig[i] is 1 while that hand holds a gun or guards; index 0 is the right hand)
-    if (ch.rig) for (const [sd, i] of [['R', 0], ['L', 1]]) { const F = fing[sd]; if (!F.length) continue; const hold = Math.max(0, Math.min(1, ch.rig[i] || 0)), amt = 0.3 + 0.62 * hold; for (const z of F) { z.b.parent.updateWorldMatrix(true, false); qc.setFromAxisAngle(z.ax, CURLJ[z.f - 1][z.j - 1] * amt * (z.f === 1 ? 0.8 : 1)); z.b.quaternion.copy(z.q).multiply(qc); } }
-    // hips height: follow the procedural pelvis (crouch, bob, knockdown) in proportion
-    const hb = roles.find(r => r.role === 'hips').bone; at(proc.hips, pp); const dy = (pp.y - 0.96) * hs, dxz = new V(pp.x, 0, pp.z); const par = hb.parent; par.updateWorldMatrix(true, false);
-    const target = new V(0, dy, 0).add(dxz).multiplyScalar(ch.root.scale.x).applyQuaternion(rootQ); hb.position.copy(par.worldToLocal(par.localToWorld(rest.get('hips').local.clone()).add(target)));
+    // fingers: each finger has its own curl and spread (soma/fingers.js): relaxed, fist in a guard, wrapped round a grip with the index on the trigger
+    for (const sd of ['R', 'L']) { const F = fing[sd]; if (!F.length) continue; const st = fingerStep(ch, sd, Math.min(0.1, ch.dtLast || 0.016));
+      for (const z of F) { z.b.parent.updateWorldMatrix(true, false); const f = z.f - 1, j = z.j - 1; qc.setFromAxisAngle(z.ax, st.curl[f * 3 + j] * (z.f === 1 ? 0.8 : 1)); z.b.quaternion.copy(z.q).multiply(qc); if (j === 0 && z.sx) { qc.setFromAxisAngle(z.sx, st.spread[f] * (sd === 'R' ? -1 : 1)); z.b.quaternion.multiply(qc); } } }
     wrapper.updateMatrixWorld(true);
   };
   drv.dispose = () => { wrapper.removeFromParent(); }; return drv;

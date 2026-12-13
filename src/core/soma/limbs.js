@@ -1,0 +1,37 @@
+// Limb constraints for the block rig (the imported skeleton copies these poses): an arm may never pass through the trunk.
+// The torso is an elliptical column around the chest's local axis (wider than deep); elbow and hand are tested in chest space and pushed out to its surface,
+// then the arm is re-solved with a two-bone solution to the (possibly moved) hand, bending toward the push so the elbow clears the body.
+import * as THREE from 'three';
+import { twoBone } from './gait.js';
+
+const V = THREE.Vector3, Q = THREE.Quaternion, E = THREE.Euler, clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const S = new V(), El = new V(), H = new V(), H2 = new V(), pole = new V(), K = new V(), A = new V(), inv = new THREE.Matrix4(), qP = new Q(), qT = new Q(), qd = new Q(), v = new V(), eu = new E(0, 0, 0, 'XYZ');
+export const TORSO = { y0: -0.3, y1: 0.43, ax: 0.2, az: 0.15, hx: 0.19, hz: 0.145 };   // chest-space column: elbow margin, then hand margin
+
+// pushes a chest-space point out of the column; returns the penetration depth (0 when outside)
+function pushOut(p, ax, az) {
+  if (p.y < TORSO.y0 || p.y > TORSO.y1) return 0;
+  const q = (p.x / ax) ** 2 + (p.z / az) ** 2; if (q >= 1) return 0;
+  const k = 1 / Math.sqrt(Math.max(q, 1e-4)), x = p.x * k, z = p.z * k, d = Math.hypot(x - p.x, z - p.z); p.x = x * 1.01; p.z = z * 1.01; return d;
+}
+const angles = (dir, out) => { out.x = Math.atan2(-dir.z, -dir.y); out.z = Math.asin(clamp(dir.x, -1, 1)); return out; };
+const AN = new V();
+
+export function armsAvoidTorso(ch) {
+  const chest = ch.chest; let moved = false;
+  for (const arm of [ch.armR, ch.armL]) {
+    chest.updateWorldMatrix(true, false); inv.copy(chest.matrixWorld).invert();
+    arm.up.getWorldPosition(S).applyMatrix4(inv); arm.lo.getWorldPosition(El).applyMatrix4(inv); arm.end.getWorldPosition(H).applyMatrix4(inv);
+    const e2 = El.clone(), h2 = H2.copy(H), d1 = pushOut(e2, TORSO.ax, TORSO.az), d2 = pushOut(h2, TORSO.hx, TORSO.hz);
+    if (d1 + d2 < 1e-4) continue;
+    // chest space -> world for the solve
+    const toW = p => p.clone().applyMatrix4(chest.matrixWorld);
+    const Sw = toW(S), Ew = toW(e2), Hw = toW(h2), a = S.distanceTo(El), b = El.distanceTo(H);
+    pole.copy(Ew).sub(Sw); twoBone(Sw, Hw, a, b, pole, K, A);
+    const up = arm.up, lo = arm.lo; up.parent.getWorldQuaternion(qP);
+    v.copy(K).sub(Sw).normalize().applyQuaternion(qd.copy(qP).invert()); angles(v, AN); up.rotation.set(AN.x, up.rotation.y, AN.z); qT.copy(qP).multiply(qd.setFromEuler(up.rotation));
+    v.copy(A).sub(K).normalize().applyQuaternion(qd.copy(qT).invert()); angles(v, AN); lo.rotation.set(AN.x, lo.rotation.y, AN.z); moved = true;
+  }
+  if (moved) ch.chest.updateMatrixWorld(true);
+  void eu; return moved;
+}

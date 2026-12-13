@@ -482,6 +482,7 @@ function frame(now) {
   if (app.hold) { renderer.render(scene, camera); return; }   // tests drive the fixed step by hand
   const inp = input.poll(dt), c = app.cam;
   if (ui.modalOpen()) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; }
+  if (app.gamemode && app.gamemode.wheelOn) { inp.lx = inp.ly = 0; inp.mx = inp.mz = 0; inp.jump = false; }   // the open weapon wheel owns the stick and the mouse: nothing aims or walks behind it
   if (inp.lx || inp.ly) { const ks = app.aimv.armed() && app.aimv.view === 'tp' ? AIM_SENS[app.aimv.state] : 1; app.orbit(inp.lx * 200 * ks, inp.ly * 200 * ks); }
   const layer = { inp, now, input, render: () => renderer.render(scene, camera), after: () => tele.tick(now) };
   if (app.engine.present('input', dt, layer)) { app.hud.gameplay.hide(); tele.tick(now); return; }
@@ -492,7 +493,9 @@ function frame(now) {
   if (!explore && !startOpen) { const k = Math.max(3, c.dist) * 0.6 * dt * (input.keys.has('shift') ? 3 : 1), mvx = fx0 * inp.mz + rx0 * inp.mx, mvz = fz0 * inp.mz + rz0 * inp.mx, L = app.panLim(), up = (input.keys.has(' ') ? 1 : 0) - (input.keys.has('c') ? 1 : 0); c.target.x = clamp(c.target.x + mvx * k, -L, L); c.target.z = clamp(c.target.z + mvz * k, -L, L); if (up) c.target.y = clamp(c.target.y + up * k, -10, 300); }
   // slow-mo eases back to real time (and the XMB overlay freezes the simulation: sdt is 0 while it is open); the simulation then runs on fixed 60 Hz steps and rendering interpolates between the last two
   const nowMs = performance.now(), slowOn = nowMs < app.slow.until; tsc += ((slowOn ? app.slow.s : 1) - tsc) * Math.min(1, dt * (slowOn ? 20 : 6));
-  const sdt = ui.xmbPause ? 0 : dt * tsc * TUNE.timeScale * (app.lv.rt?.soma?.rate ?? 1);
+  // the weapon wheel stops the world, GTA style: time eases to zero while it is open and back to one when it closes (the wheel itself keeps running in real time)
+  { const wOn = !!(app.gamemode && app.gamemode.wheelOn); app.wheelTs = (app.wheelTs ?? 1) + ((wOn ? 0 : 1) - (app.wheelTs ?? 1)) * Math.min(1, dt * (wOn ? 9 : 7)); if (app.wheelTs < 0.004) app.wheelTs = 0; }
+  const sdt = ui.xmbPause ? 0 : dt * tsc * TUNE.timeScale * (app.lv.rt?.soma?.rate ?? 1) * (app.wheelTs ?? 1);
   fixedInput = inp;
   fixedModal = startOpen;
   const { alpha } = stepper.advance(sdt);
