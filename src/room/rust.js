@@ -60,3 +60,8 @@ export function makeAmbient(count, seed, min, max, floorY, respawnY) {
   try { return new rr.mod.N0Ambient(count, seed, new Float32Array(min), new Float32Array(max), floorY, respawnY); } catch (e) { rr.error = String(e && e.message || e); return null; }
 }
 export const view = (ptr, n, T = Float32Array) => new T(rr.mem.buffer, ptr, n);
+/** Room animation kernel (lava lamp, blinds, drawer, keyboard). Returns null when the engine is missing. */
+export function makeAnim(phase, speed) {
+  if (rr.state !== 'ready' || !rr.mod || !rr.mod.N0RoomAnim) return null;
+  try { return new rr.mod.N0RoomAnim(new Float32Array(phase), new Float32Array(speed)); } catch (e) { rr.error = String(e && e.message || e); return null; }
+}

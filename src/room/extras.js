@@ -141,11 +141,11 @@ export function createExtras({scene,camera,dom,W,sfx,toast,onUse}){
   function putDown(){if(!held||held.back)return;held.back=true;held.t=0;held.fp=held.obj.position.clone();held.fq=held.obj.quaternion.clone();held.fs=held.obj.scale.clone();sfx.drop&&sfx.drop()}
   function rotateBy(dx,dy){if(!held)return;const qy=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),dx*.01),qx=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),dy*.01);rot.premultiply(qy).premultiply(qx)}
   const ease=t=>1-Math.pow(1-Math.min(1,t),3);
-  let drawerOpen=false,drawerX=0,kbLift=0,kbUp=false;
+  let drawerOpen=false,drawerX=0,kbLift=0,kbUp=false,rustAnim=null;
   function tick(dt,t){
     // drawer and keyboard
-    drawerX+=((drawerOpen?.34:0)-drawerX)*Math.min(1,dt*8);W.drawer.position.z=-2.1+.365+drawerX;
-    kbLift+=((kbUp?1:0)-kbLift)*Math.min(1,dt*7);W.kb.position.set(0,DESK_Y+kbLift*.06,-1.84+kbLift*.12);W.kb.rotation.x=-kbLift*.5;
+    if(rustAnim){const a=rustAnim();drawerX=a[0];kbLift=a[1]}else{drawerX+=((drawerOpen?.34:0)-drawerX)*Math.min(1,dt*8);kbLift+=((kbUp?1:0)-kbLift)*Math.min(1,dt*7)}
+    W.drawer.position.z=-2.1+.365+drawerX;W.kb.position.set(0,DESK_Y+kbLift*.06,-1.84+kbLift*.12);W.kb.rotation.x=-kbLift*.5;
     // dust drifts
     if(amb){amb.step(dt);dp.set(view(amb.dust_ptr(),DN*3))}else for(let i=0;i<DN;i++){ds[i]+=dt*.3;dp[i*3]+=Math.sin(ds[i]*1.3)*.0004;dp[i*3+1]+=Math.sin(ds[i])*.0003-.00008;dp[i*3+2]+=Math.cos(ds[i]*.9)*.0004;if(dp[i*3+1]<.2)dp[i*3+1]=2.7}dg.attributes.position.needsUpdate=true;
     ballStep(dt);
@@ -168,6 +168,7 @@ export function createExtras({scene,camera,dom,W,sfx,toast,onUse}){
     secret,found:()=>Object.keys(found).length,total:Object.keys(SECRETS).length,
     setDust(day){dm.opacity=.15+.55*day},
     /* the Rust engine owns the dust drift once it has loaded; JS keeps drifting until then and if it never does */
+    get drawerOpen(){return drawerOpen},get kbUp(){return kbUp},setRustAnim(f){rustAnim=f},
     useRust(){if(amb)return true;amb=makeAmbient(DN,7,[-2.9,.3,-2.4],[-.5,2.7,.2],.2,2.7);if(amb)dp.set(view(amb.dust_ptr(),DN*3));return !!amb}};
   /* ---------- personal desk things (saved locally) ---------- */
   const DKEY='n0ise-desk';let mine={};try{mine=JSON.parse(localStorage.getItem(DKEY)||'{}')}catch(e){}

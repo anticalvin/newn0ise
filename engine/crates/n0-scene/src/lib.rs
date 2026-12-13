@@ -4,6 +4,7 @@ pub mod ambient;
 pub mod displace;
 pub mod erosion;
 pub mod fracture;
+pub mod launcher;
 pub mod scatter;
 pub mod scene;
 pub mod sdfgrid;

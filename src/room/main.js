@@ -17,7 +17,7 @@ import {createSky,localHour} from './sky.js';
 import {createSpray} from './spray.js';
 import {createSkate} from './skate.js';
 import {createScreen} from './crt.js';
-import {loadRust,makeAmbient,view,webgpuUsable,wantsGpu,rr} from './rust.js';
+import {loadRust,makeAmbient,makeAnim,view,webgpuUsable,wantsGpu,rr} from './rust.js';
 let entryPref=null;try{entryPref=localStorage.getItem('n0ise-entry')}catch(e){}
 if(self!==top){location.replace('hub.html')}
 else if(entryPref==='apps'&&!/[?&](room|skip)/.test(location.search)){location.replace('hub.html')}
@@ -321,7 +321,7 @@ $('crt').addEventListener('transitionend',()=>{});
 function drawScreen(g,w,h,t){if(t<.4){g.fillStyle='#000';g.fillRect(0,0,w,h);const k=t/.4,lh=Math.max(2,h*Math.pow(k,3));g.fillStyle='#e8f4ff';g.fillRect(w*(.5-.5*Math.min(1,k*2.5)),h/2-lh/2,w*Math.min(1,k*2.5),lh)}
  else{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#b8c4ff';g.font='18px monospace';const L=['n0ise BIOS v2.0.03  (c) 2003','','Memory test: 262144K OK','Mounting /static .......... ok','Loading n0ise.exe'],n=Math.floor((t-.4)/.3);L.slice(0,n).forEach((l,i)=>g.fillText(l,24,40+i*26));if(t>2.2){g.fillStyle='#c6ff00';g.fillText('[ desktop ]',24,200)}}
  g.fillStyle='rgba(0,0,0,.22)';for(let y=0;y<h;y+=3)g.fillRect(0,y,w,1);W.scrTex.needsUpdate=true}
-let rs=null,rsBusy=false,rsFrame=0;const rsApp={renderer,pr:1.5,frameId:0};
+let rs=null,rsBusy=false,rsFrame=0,anim=null,ao=null;const rsApp={renderer,pr:1.5,frameId:0};
 function frame(){
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  if(tw){tw.t+=dt/tw.dur;const k=ease(Math.min(1,tw.t));camPos.lerpVectors(tw.fp,tw.to.pos,k);camLook.lerpVectors(tw.fl,tw.to.look,k);camera.fov=tw.ff+((tw.to.fov||50)-tw.ff)*k;camera.updateProjectionMatrix();if(tw.t>=1){const d=tw.done;tw=null;d&&d()}}
@@ -330,11 +330,12 @@ function frame(){
   tmpTo.copy(v.look).add(new THREE.Vector3(nx*1.9*lk,-ny*.7*lk,0));camLook.lerp(tmpTo,r);if(Math.abs(camera.fov-v.fov)>.05){camera.fov+=(v.fov-camera.fov)*r;camera.updateProjectionMatrix()}}
  else if(state==='skate'){readInput(dt);skate.update(dt,SKI);skateCamUpdate(dt);if(Math.abs(camera.fov-fovT)>.05){camera.fov+=(fovT-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}}
  camera.position.copy(camPos);camera.lookAt(camLook);
- W.blobs.forEach(b=>{const u=b.userData;b.position.set(Math.sin(t*.6+u.ph)*.012,.12+(Math.sin(t*u.sp+u.ph)*.5+.5)*.13,Math.cos(t*.5+u.ph)*.01);b.scale.y=1+Math.sin(t*1.3+u.ph)*.25});W.lavaL.intensity=.8+Math.sin(t*1.7)*.15;
+ if(anim){anim.set_targets(blindsUp,ex.drawerOpen,ex.kbUp);anim.step(t,dt);ao=view(anim.out_ptr(),anim.out_len());W.blobs.forEach((b,i)=>{const o=5+i*4;b.position.set(ao[o],ao[o+1],ao[o+2]);b.scale.y=ao[o+3]});W.lavaL.intensity=ao[3]}
+ else{W.blobs.forEach(b=>{const u=b.userData;b.position.set(Math.sin(t*.6+u.ph)*.012,.12+(Math.sin(t*u.sp+u.ph)*.5+.5)*.13,Math.cos(t*.5+u.ph)*.01);b.scale.y=1+Math.sin(t*1.3+u.ph)*.25});W.lavaL.intensity=.8+Math.sin(t*1.7)*.15}
  if(power){powerT+=dt;if(t-lastScr>1/20){drawScreen(W.scrC.getContext('2d'),640,480,powerT);lastScr=t}W.glow.intensity=(powerT<.4?powerT*.2:state==='site'?.03:.12)+Math.sin(t*90)*.004}
  hourT+=dt;if(hourT>1&&manualHour==null){hourT=0;applyHour(localHour())}
  sky.tick(t,dt);spray.tick(dt);ex.tick(dt,t);ghost.tick(dt,t,{night:(sky.nightk||0)>.5,state});grade.uniforms.t.value=t%10;
- blindsK+=((blindsUp?1:0)-blindsK)*Math.min(1,dt*3);W.blinds.scale.y=1-blindsK*.88;W.blinds.children.forEach((c,i)=>{c.rotation.x=.25+blindsK*.6});room.update({blinds:.3+.7*blindsK,power:power&&state!=='site'});
+ blindsK=anim?ao[0]:blindsK+((blindsUp?1:0)-blindsK)*Math.min(1,dt*3);W.blinds.scale.y=1-blindsK*.88;W.blinds.children.forEach((c,i)=>{c.rotation.x=.25+blindsK*.6});room.update({blinds:.3+.7*blindsK,power:power&&state!=='site'});
  if(partyT>0){partyT-=dt;const k=Math.sin(t*14)>0;W.spot.intensity=k?14:0;W.lavaL.color.setHSL((t*.5)%1,1,.5);if(partyT<=0){W.spot.intensity=lampOn?9:0}}
  envT+=dt;if(envDirty&&envT>1.2&&state!=='site'){envT=0;refreshEnv()}
  const lv=room.level;if(lv&&W.blobs)boomLight.intensity=.12+lv*.3;
@@ -361,11 +362,13 @@ function stopGpu(){if(rs){rs.stop();rs=null}if(g)g.setAttribute('aria-pressed','
 if(g)g.onclick=()=>{const on=!rs;try{on?localStorage.setItem('n0ise-gpu','1'):localStorage.removeItem('n0ise-gpu')}catch(e){}on?startGpu():stopGpu()};
 (window.requestIdleCallback||setTimeout)(async()=>{
  await loadRust(false);
- if(rr.state==='ready'){pickAmb=makeAmbient(1,1,[0,0,0],[1,1,1],0,1);ex.useRust()}
+ if(rr.state==='ready'){pickAmb=makeAmbient(1,1,[0,0,0],[1,1,1],0,1);ex.useRust();
+  const a=makeAnim(W.blobs.map(b=>b.userData.ph),W.blobs.map(b=>b.userData.sp));
+  if(a){a.set_targets(blindsUp,ex.drawerOpen,ex.kbUp);a.step(0,0);anim=a;ex.setRustAnim(()=>{const o=view(a.out_ptr(),3);return [o[1],o[2]]})}}
  webgpuUsable(wantsGpu()?40000:8000).then(ok=>{if(!ok){rr.gpu='unavailable';return}if(g)g.hidden=false;if(wantsGpu())startGpu()});
 },{timeout:3000});
 /* test hook: the same hit test with and without the Rust broad phase must agree */
 window.N0ISE_ROOM.pickCheck=(x,y)=>{const e={clientX:x,clientY:y},a=pick(e),keep=pickAmb;pickAmb=null;const b=pick(e);pickAmb=keep;return [a&&a.action||null,b&&b.action||null]};
-window.N0ISE_ROOM.rust=()=>({engine:rr.state,engineMs:Math.round(rr.ms),ambient:!!pickAmb,gpu:rr.gpu,gpuRender:!!(rs&&rs.f),gpuError:rr.gpuError,error:rr.error});
+window.N0ISE_ROOM.rust=()=>({engine:rr.state,engineMs:Math.round(rr.ms),ambient:!!pickAmb,anim:!!anim,gpu:rr.gpu,gpuRender:!!(rs&&rs.f),gpuError:rr.gpuError,error:rr.error});
 }
 }

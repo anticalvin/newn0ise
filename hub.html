@@ -133,11 +133,12 @@ setup(d5,({W,H,t,px,py,hot,put,col})=>{
     for(let k=0;k<5;k++)put(Math.round(p[0]*W-Math.cos(a)*k),Math.round(p[1]*H-Math.sin(a)*k),255-k*45,col);
   }
 });}
+const moveDoor=(d,x,y)=>window.n0Door?window.n0Door(d,x,y):(d.style.setProperty('--tx',x.toFixed(1)+'px'),d.style.setProperty('--ty',y.toFixed(1)+'px'));
 /* parallax: the art drifts with the pointer; focus (keyboard or controller) lifts it the same way */
 document.querySelectorAll('.door').forEach(d=>{
   d.addEventListener('pointermove',e=>{if(reduce)return;const r=d.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-    d.style.setProperty('--tx',((x-.5)*-14).toFixed(1)+'px');d.style.setProperty('--ty',((y-.5)*-10).toFixed(1)+'px');d.style.setProperty('--gx',(x*100).toFixed(0)+'%');d.style.setProperty('--gy',(y*100).toFixed(0)+'%');});
-  d.addEventListener('pointerleave',()=>{d.style.removeProperty('--tx');d.style.removeProperty('--ty');});
+    moveDoor(d,(x-.5)*-14,(y-.5)*-10);d.style.setProperty('--gx',(x*100).toFixed(0)+'%');d.style.setProperty('--gy',(y*100).toFixed(0)+'%');});
+  d.addEventListener('pointerleave',()=>moveDoor(d,0,0));
 });
 /* arrow keys and the d-pad step between doors (and into the recent row) */
 const doors=()=>[...document.querySelectorAll('.door,#recent a')];
