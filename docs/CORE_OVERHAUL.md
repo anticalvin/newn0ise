@@ -38,7 +38,7 @@ Current renderer (`frame.rs` 1332 lines + `frame.wgsl`, `post.wgsl`): one mesh a
 | B4 Lighting | unclustered light loop | clustered forward+ compute, then GTAO, then SSR/IBL, probes | Planned |
 | B5 Atmosphere | sky LUT, fog | froxel fog, lit rain streaks, clouds, wetness tied to weather | Planned |
 | B6 Temporal | none | TAA with jitter and motion vectors first; upscale, motion blur, DOF after | Planned |
-| B7 Transparency | glass skipped | weighted blended OIT | Planned |
+| B7 Transparency | sorted alpha blending per mesh group, Fresnel alpha (MIGRATION.md B7 slice) | weighted blended OIT, particles, water edges | Partial |
 | B8 Scale | one draw per mesh, arena never compacts | GPU culling, indirect draws, LOD, arena compaction | Planned |
 | B9 Weapon overlay, custom materials | skipped | first-person overlay pass; sky/water/grass ported | Planned |
 | B10 Default flip | opt-in `?rs=render` | only when all three gates pass | Planned |

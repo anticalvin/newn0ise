@@ -103,6 +103,7 @@ pub struct Renderer {
     p_sky: wgpu::RenderPipeline,
     p_mesh: wgpu::RenderPipeline,
     p_water: wgpu::RenderPipeline,
+    p_glass: wgpu::RenderPipeline,
     p_shadow: wgpu::RenderPipeline,
     p_down: wgpu::RenderPipeline,
     p_up: wgpu::RenderPipeline,
@@ -651,6 +652,19 @@ impl Renderer {
             ms,
             None,
         );
+        // blended surfaces (glass, shopfronts): depth-tested against the opaque scene, no depth write, drawn after the sky, groups sorted far to near by the host
+        let p_glass = pipe(
+            "glass",
+            &main_pl,
+            &frame_mod,
+            "vs_mesh",
+            "fs_glass",
+            &vlayouts,
+            HDR,
+            depth_state(wgpu::CompareFunction::Greater, false),
+            ms,
+            Some(wgpu::BlendState::ALPHA_BLENDING),
+        );
         let p_water = pipe(
             "water",
             &main_pl,
@@ -785,6 +799,7 @@ impl Renderer {
             p_sky,
             p_mesh,
             p_water,
+            p_glass,
             p_shadow,
             p_down,
             p_up,
@@ -1183,7 +1198,7 @@ impl Renderer {
         self.idirty = (usize::MAX, 0);
     }
 
-    /// Per-frame scene: `inst` IF floats per instance, `draws` 4 u32 each (mesh, first instance, count, flags: 1 = casts shadow),
+    /// Per-frame scene: `inst` IF floats per instance, `draws` 4 u32 each (mesh, first instance, count, flags: 1 = casts shadow, 2 = blended),
     /// `lights` LF floats each (at most 256). One call per frame.
     pub fn set_frame(&mut self, inst: &[f32], draws: &[u32], lights: &[f32]) -> Result<(), String> {
         if !inst.len().is_multiple_of(IF)
@@ -1415,7 +1430,7 @@ impl Renderer {
             r.set_vertex_buffer(2, self.uvbuf.slice(..));
             r.set_vertex_buffer(3, self.skinbuf.slice(..));
             r.set_index_buffer(self.ibuf.slice(..), wgpu::IndexFormat::Uint32);
-            for d in &draws {
+            for d in draws.iter().filter(|d| d[3] & 2 == 0) {
                 let m = self.meshes[d[0] as usize];
                 if !m.live {
                     continue;
@@ -1436,6 +1451,27 @@ impl Renderer {
             r.set_pipeline(&self.p_sky);
             r.draw(0..3, 0..1);
             calls += 1;
+            if draws.iter().any(|d| d[3] & 2 != 0) {
+                r.set_pipeline(&self.p_glass);
+                r.set_vertex_buffer(0, self.vbuf.slice(..));
+                r.set_vertex_buffer(1, self.inst.slice(..));
+                r.set_vertex_buffer(2, self.uvbuf.slice(..));
+                r.set_vertex_buffer(3, self.skinbuf.slice(..));
+                r.set_index_buffer(self.ibuf.slice(..), wgpu::IndexFormat::Uint32);
+                for d in draws.iter().filter(|d| d[3] & 2 != 0) {
+                    let m = self.meshes[d[0] as usize];
+                    if !m.live {
+                        continue;
+                    }
+                    r.draw_indexed(
+                        m.first_index..m.first_index + m.index_count,
+                        m.base_vertex,
+                        d[1]..d[1] + d[2],
+                    );
+                    calls += 1;
+                    tris += (m.index_count / 3) as u64 * d[2] as u64;
+                }
+            }
         }
         // 4. bloom: down the mip chain, then tent-upsample back up additively
         let pass = |enc: &mut wgpu::CommandEncoder,

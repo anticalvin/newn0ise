@@ -184,7 +184,7 @@ fn cam_clip(wp: vec3<f32>) -> vec4<f32> {
 // world-space box projection used by the world materials (same face choice as flmaterials.js): which axis pair of the position becomes the uv
 fn box_axis(gn: vec3<f32>) -> i32 { let an = abs(gn); if (an.y > 0.5) { return 2; } if (an.x > 0.5) { return 1; } return 0; }
 fn box_uv(p: vec3<f32>, axis: i32) -> vec2<f32> { if (axis == 2) { return p.xz; } if (axis == 1) { return p.zy; } return p.xy; }
-@fragment fn fs_mesh(v: MV, @builtin(front_facing) ff: bool) -> @location(0) vec4<f32> {
+fn surface(v: MV, ff: bool) -> vec4<f32> {
   var n = normalize(v.n); if (!ff) { n = -n; }
   let gn = normalize(v.n);
   let kind = v.mat.w; var s: Surf; s.n = n; s.ao = 1.0; s.rough = clamp(v.mat.x, 0.03, 1.0); s.metal = v.mat.y; s.alb = v.col.rgb * v.vc.rgb; s.emis = v.col.rgb * v.mat.z;
@@ -238,7 +238,13 @@ fn box_uv(p: vec3<f32>, axis: i32) -> vec2<f32> { if (axis == 2) { return p.xz; 
   if (v.t1.y >= 0.0) { let o = textureSampleGrad(data_atlas, tex_smp, uv, i32(v.t1.y), gx, gy); s.ao = mix(1.0, o.r, 0.9); s.rough = clamp(s.rough * o.g, 0.03, 1.0); s.metal = clamp(s.metal * o.b, 0.0, 1.0); }
   if (v.t1.z >= 0.0) { s.emis = textureSampleGrad(atlas, tex_smp, uv, i32(v.t1.z), gx, gy).rgb * v.mat.z; }
   s = wet(s, v.wp, n, hgt, max(length(dpx), length(dpy)));
-  return vec4<f32>(apply_fog(shade(v.wp, s), v.wp), 1.0);
+  return vec4<f32>(apply_fog(shade(v.wp, s), v.wp), v.col.a);
+}
+@fragment fn fs_mesh(v: MV, @builtin(front_facing) ff: bool) -> @location(0) vec4<f32> { return vec4<f32>(surface(v, ff).rgb, 1.0); }
+// glass: the lit colour (including its sky reflection) blended by the surface's opacity, raised toward 1 at grazing angles (Fresnel) so reflections read on shopfronts and car windows
+@fragment fn fs_glass(v: MV, @builtin(front_facing) ff: bool) -> @location(0) vec4<f32> {
+  let c = surface(v, ff); let vd = normalize(u.cam.xyz - v.wp); let fr = 0.04 + 0.96 * pow(1.0 - clamp(abs(dot(normalize(v.n), vd)), 0.0, 1.0), 5.0);
+  return vec4<f32>(c.rgb, clamp(c.a + (1.0 - c.a) * fr, 0.0, 1.0));
 }
 @vertex fn vs_shadow(@location(0) p: vec3<f32>, @location(3) m0: vec4<f32>, @location(4) m1: vec4<f32>, @location(5) m2: vec4<f32>, @location(6) m3: vec4<f32>, @location(11) t1: vec4<f32>, @location(12) sj: vec4<f32>, @location(13) sw: vec4<f32>) -> @builtin(position) vec4<f32> {
   let m = mat4x4<f32>(m0, m1, m2, m3); var lp = p;
