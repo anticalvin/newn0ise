@@ -13,6 +13,7 @@ const TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU);
 const KINDS = {
   brawler: { hp: 90, power: 1, speedMul: 1, scale: 1, palette: { jacket: 0x7d2f2a, pants: 0x1e2024, skin: 0xb98363, hair: 0x2a1d14, trim: 0x111 }, skill: 0.55 },
   heavy:   { hp: 170, power: 1.5, speedMul: 0.82, scale: 1.2, armor: true, palette: { jacket: 0x2d3b4a, pants: 0x14161a, skin: 0x7c5440, hair: 0x0c0a09, trim: 0x888 }, skill: 0.4 },
+  civilian:{ hp: 70, power: 0.5, speedMul: 0.85, scale: 1, palette: { jacket: 0x5b6f86, pants: 0x1e2024, skin: 0xb98363, hair: 0x2a1d14, trim: 0x111 }, skill: 0 },   // a street pedestrian (open-world/rig.js): no brain, the living-world sim steers it
   dummy:   { hp: 120, power: 0, speedMul: 1, scale: 1, dummy: true, palette: { jacket: 0xb89a5e, pants: 0x9b8450, skin: 0xb89a5e, hair: 0x7a6238, shoe: 0x5a4a2a, trim: 0x6a5530 }, skill: 0 },
 };
 

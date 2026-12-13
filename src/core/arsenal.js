@@ -37,11 +37,11 @@ export class Arsenal {
     const s = this.state; if (!s) return 'none'; if (this.reloadT > 0) return 'reloading'; if (this.cd > 0) return 'wait';
     const d0 = this.def(this.cur); if (d0 && d0.melee) { this.shots++; this.cd = d0.cooldown; this.emit('weapon.fired', { weapon: this.cur, mag: s.mag }); return 'fired'; }   // melee spends nothing
     if (s.mag <= 0) { this.cd = 0.25; this.emit('weapon.empty', { weapon: this.cur }); if (s.reserve > 0) this.reload(); return 'empty'; }
-    const d = this.def(this.cur); s.mag--; this.shots++; this.cd = d.cooldown; this.emit('weapon.fired', { weapon: this.cur, mag: s.mag }); return 'fired';
+    const d = this.def(this.cur); s.mag--; this.shots++; this.cd = d.cooldown + Math.min(0, this.cd); this.emit('weapon.fired', { weapon: this.cur, mag: s.mag }); return 'fired';
   }
   reload() { const s = this.state, d = this.cur && this.def(this.cur); if (!s || this.reloadT > 0 || s.mag >= d.mag || s.reserve <= 0) return false; this.reloadT = d.reload; this.emit('weapon.reload.start', { weapon: this.cur }); return true; }
   step(dt) {
-    this.cd = Math.max(0, this.cd - dt);
+    this.cd = this.cd > 0 ? Math.max(-0.05, this.cd - dt) : 0;   // the overshoot is kept for the next shot (fire adds the cooldown to it), so the cadence does not round up to the step size
     if (this.reloadT > 0) { this.reloadT -= dt; if (this.reloadT <= 0) { this.reloadT = 0; const s = this.state, d = this.cur && this.def(this.cur); if (s) { const take = Math.min(d.mag - s.mag, s.reserve); s.mag += take; s.reserve -= take; this.emit('weapon.reloaded', { weapon: this.cur, mag: s.mag, reserve: s.reserve }); return 'reloaded'; } } }
     return null;
   }

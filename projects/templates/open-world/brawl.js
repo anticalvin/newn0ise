@@ -50,8 +50,8 @@ export class Brawl {
   }
   equipGun(id) { if (!this.arsenal.has(id)) { this.w.say('No ' + def(id).name + ' yet · press B to spawn one in front of you', 2200); return; } this.equip(id); }
   /* B: drop the next gun on the ground two and a half metres ahead (the way the camera faces). Walk onto it to pick it up. */
-  spawnGun() {
-    const W = this.w, id = GUNS[this.spawnN++ % GUNS.length], yaw = this.camYaw(), p = W.walker, x = p.x + Math.sin(yaw) * 2.5, z = p.z + Math.cos(yaw) * 2.5;
+  spawnGun(want, dist = 2.5) {
+    const W = this.w, id = want && def(want) ? want : GUNS[this.spawnN++ % GUNS.length], yaw = this.camYaw(), p = W.walker, x = p.x + Math.sin(yaw) * dist, z = p.z + Math.cos(yaw) * dist;
     const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.45, metalness: 0.6 }), L = id === 'pistol' || id === 'revolver' ? 0.26 : id === 'shotgun' ? 0.8 : 0.6;
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, L), m), grip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.07), m); grip.position.set(0, -0.1, -L * 0.3); grip.rotation.x = 0.2; g.add(body, grip);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.015, 6, 28), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.55 })); ring.rotation.x = Math.PI / 2; ring.position.y = -0.3; g.add(ring);
@@ -66,7 +66,7 @@ export class Brawl {
   /* nearest pedestrian (sim actor) within r metres, inside a cone of `cos` around yaw */
   target(r, cos, yaw) {
     const p = this.w.walker, fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bd = 1e9;
-    for (const a of this.w.sim.actors.values()) { if (a.kind !== 'ped' || a.tier !== 'near' || a.down > this.w.sim.time) continue; const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); if (d > r || d < 1e-3) continue; if ((dx * fx + dz * fz) / d < cos) continue; if (d < bd) { bd = d; best = a; } }
+    for (const a of this.w.sim.actors.values()) { if (a.kind !== 'ped' || a.tier !== 'near' || a.down > this.w.sim.time || (a.rig && (a.rig.fall || a.rig.state !== 'free')) || a.dead) continue; const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); if (d > r || d < 1e-3) continue; if ((dx * fx + dz * fz) / d < cos) continue; if (d < bd) { bd = d; best = a; } }
     return best;
   }
   camYaw() { const c = this.w.a.camera; c.getWorldDirection(this.dir); return Math.atan2(this.dir.x, this.dir.z); }
@@ -100,17 +100,28 @@ export class Brawl {
       if (hit) { this.stats.hits++; if (hit.kind === 'ped') (hurt.get(hit) || hurt.set(hit, []).get(hit)).push([hp[1] - W.heightAt(hit.x, hit.z), Math.atan2(d.x, d.z)]); else { hit.stopT = W.sim.time + 2.5; hit.panic = W.sim.time + 14; } }
     }
     for (const [a, list] of hurt) for (const [h, yaw] of list) this.shotPed(a, h, yaw, D.dmg);
-    this.flash.position.copy(mz); this.flash.intensity = 6; this.panic(p.x, p.z, 45);
+    this.flash.position.copy(mz); this.flash.intensity = 6; this.panic(p.x, p.z, 45); this.report('shot', p.x, p.z, 0.8, 60, 10);
     W.a.camera.userData.shake = (W.a.camera.userData.shake || 0) + 0.15 + (D.pellets > 1 ? 0.15 : 0);
   }
   /* Hit points, knock-back and knock-downs for pedestrians. Everyone starts with 100. Every hit shoves the person back along the line of the blow (a.vx / a.vz, applied and decayed in sim.js);
      a critical spot (head, or the legs below the knee) usually drops them, a body hit rarely does, and a person who is already hurt drops more easily. A person with life left gets up after a few
      seconds (sim.js eases the get-up over the last 0.6 s); at 0 they stay down. */
+  /* crimes the player commits are world events: people react to them, and the police (police.js) count them */
+  report(kind, x, z, strength = 0.6, radius = 40, ttl = 15) { this.w.sim.events.emit(kind, x, z, { strength, radius, ttl, by: 'player' }); }
+  /* a person in the rigged crowd (rig.js): the same blow becomes a real impulse on a real body, through Core's hit physics */
+  rigHit(a, o) {
+    const ac = a.rig, W = this.w, T = W.sim.time; if (!ac || a.dead) return; this.report(o.kind === 'prop' ? 'hazard' : 'fight', a.x, a.z, 0.6, 35, 12); const nx = Math.sin(o.yaw), nz = Math.cos(o.yaw);
+    ac.hp -= o.dmg; const dead = ac.hp <= 0; if (dead) { ac.hp = 0; a.dead = true; this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); }
+    a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6); a.hitAt = T; this.stats.knockdowns += o.fell >= 1 || dead ? 1 : 0;
+    W.a.hitphys.hit(ac, { from: { x: ac.pos.x - nx * 2, z: ac.pos.z - nz * 2 }, dir: { x: nx, z: nz }, impulse: o.push * 45 + o.dmg * 6, kind: o.kind || 'fist', knock: dead || Math.random() < o.fell, lethal: dead });
+  }
   hurt(a, o) {
+    if (a.rig) { this.rigHit(a, { ...o, kind: o.bullet ? 'bullet' : 'fist' }); return; }
+    this.report('fight', a.x, a.z, 0.6, 35, 12);
     const S = this.w.sim, T = S.time; if (a.dead) return; a.hp = (a.hp ?? 100) - o.dmg;
     const nx = Math.sin(o.yaw), nz = Math.cos(o.yaw); a.vx = (a.vx || 0) + nx * o.push; a.vz = (a.vz || 0) + nz * o.push; a.hitAt = T;
     a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6);
-    if (a.hp <= 0) { a.hp = 0; a.dead = true; this.fall(a, o.yaw, 1e9); this.stats.kills = (this.stats.kills || 0) + 1; if (o.crit) this.w.say('Down for good', 1500); return; }
+    if (a.hp <= 0) { a.hp = 0; a.dead = true; this.fall(a, o.yaw, 1e9); this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); if (o.crit) this.w.say('Down for good', 1500); return; }
     const weak = a.hp < 30 ? 0.35 : 0;                                    // badly hurt people go down easier
     if (a.down > T) { a.down = Math.max(a.down, T + 2.5 + Math.random() * 2); return; }   // already on the ground: the blow keeps them there a little longer
     if (Math.random() < Math.min(1, o.fell + weak)) { this.fall(a, o.yaw, 3.5 + Math.random() * 3 + (o.crit ? 1.5 : 0)); if (o.crit) this.w.say('Critical hit', 1000); }
@@ -120,7 +131,7 @@ export class Brawl {
   /* a bullet at height h (metres above the ground): head and knees are the critical spots */
   shotPed(a, h, yaw, base = 20) {
     const head = h >= 1.48, leg = h < 0.5, crit = head || leg, k = head ? 3.25 : leg ? 0.8 : 1.3;      // a pistol round (20): head 65, body 26, knee 16
-    this.hurt(a, { dmg: base * k, push: (head ? 9 : 6) * Math.min(2.2, 0.6 + base / 25), fell: head ? 0.9 : leg ? 0.75 : 0.12 + base / 300, crit, yaw });
+    this.hurt(a, { bullet: true, dmg: base * k, push: (head ? 9 : 6) * Math.min(2.2, 0.6 + base / 25), fell: head ? 0.9 : leg ? 0.75 : 0.12 + base / 300, crit, yaw });
   }
   /* fists: jab, cross, hook. The hook is the heavy one. */
   punched(a, combo, yaw) {

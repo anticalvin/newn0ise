@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { carMesh } from '../../../src/core/vehicle.js';
 import { HANDLING } from '../../../src/core/handling.js';
+import { VEHICLE_CLASSES } from '../../../src/core/vehclasses.js';
 import { MOTION } from '../../../src/core/charmotion.js';   // mantle heights and durations come from the shared traversal profile   // the same shared handling layers the Rapier car reads (src/core/handling.js)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -43,32 +44,50 @@ export class Walker {
 
 export class Car {
   constructor() {
-    this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.steer = 0; this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.hue = 0.58; this.onRoad = true;
+    this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.lat = 0; this.aLong = 0; this.slip = 0; this.cls = VEHICLE_CLASSES.sedan; this.clsId = 'sedan'; this.steer = 0; this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.hue = 0.58; this.onRoad = true;
     // one car model for the whole engine: the same carMesh the level car uses (the old hand-built box car here was a duplicate)
-    const g = new THREE.Group(), car = carMesh('#2d5fa8'); car.position.y = 0.9; g.add(car); this.bodyMat = car.userData.paint; this.wheels = car.userData.wheels;
+    const g = new THREE.Group(), car = carMesh('#2d5fa8', this.cls.model); car.position.y = 0.9; g.add(car); this.mesh = car; this.bodyMat = car.userData.paint; this.wheels = car.userData.wheels;
     this.root = new THREE.Group(); this.root.add(g); this.model = g; this.root.visible = false;
   }
   // shared handling (profile 'drive.default', object id 'open-world.car'): the same layers as the level car
-  handling() { if (this.hRev !== HANDLING.rev) { this.hInfo = HANDLING.forObject('drive.default', 'open-world.car'); this.hVals = this.hInfo.values; this.hRev = HANDLING.rev; } return this.hVals; }
+  /* switch what kind of vehicle this is: body, wheelbase, mass, driven axle and handling profile. The same Car, so every improvement below applies to every class. */
+  setClass(id) {
+    const C = VEHICLE_CLASSES[id]; if (!C) return false; this.cls = C; this.clsId = id; this.hRev = -1; this.mass = C.mass;
+    const g = this.model; g.remove(this.mesh); this.mesh.traverse(n => { if (n.geometry) n.geometry.dispose(); });
+    const m = carMesh(C.color, C.model); m.scale.set(...C.scale); m.position.y = 0.9 * C.scale[1]; g.add(m); this.mesh = m; this.bodyMat = m.userData.paint; this.wheels = m.userData.wheels; this.root.userData.cls = id; return true;
+  }
+  /* The project's own handling (drive.default plus project and object overrides, so a braking change in mechanics.set still reaches this car) times the class profile's multipliers. */
+  handling() { if (this.hRev !== HANDLING.rev) { this.hInfo = HANDLING.forObject('drive.default', 'open-world.car'); const cm = HANDLING.resolve(this.cls.profile).values, b = this.hInfo.values; this.hVals = Object.fromEntries(Object.keys(b).map(k => [k, b[k] * (cm[k] ?? 1)])); this.hRev = HANDLING.rev; } return this.hVals; }
   setHue(h) { this.hue = h; this.bodyMat.color.setHSL(h, 0.55, 0.38); }
   update(dt, throttle, steerIn, brake, w) {
     const road = w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
     const hv = this.handling(), bo = w.boost || 1, top = (onRoad ? Math.min(40, Math.max(14, road.edge.cls.speed * 1.5)) : 14) * bo * hv.topSpeed;
+    // Longitudinal: throttle, brake, coast, then the handbrake (which also takes the rear grip, below).
     let a;
     if (throttle > 0) a = 7.5 * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / top);
     else if (throttle < 0) a = (this.speed > 0.5 ? -13 * hv.braking : -4.5) * -throttle;
     else a = -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 2.6);
-    this.speed += a * dt;
-    if (brake) this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), 20 * hv.braking * dt);
-    if (!onRoad) this.speed -= this.speed * 0.6 * dt;
-    this.speed = clamp(this.speed, -7, top);
+    if (brake) a += -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 12 * hv.braking);
+    if (!onRoad) a -= this.speed * 0.6;
+    this.speed = clamp(this.speed + a * dt, -7, top); this.aLong += (a - this.aLong) * (1 - Math.exp(-10 * dt));
+    // Lateral. Steering sets a yaw rate from the wheelbase (bicycle model); the front tyres can only deliver so much sideways acceleration (grip x surface x friction circle), the
+    // rear likewise, minus whatever the driven axle is spending on acceleration (rwd loses rear grip under power, fwd loses front grip), and the handbrake takes most of the rear grip.
+    // Velocity keeps its direction while the body turns, then the rear tyres pull it back: where the pull is too weak the car slides. Understeer at the front limit, power oversteer, handbrake drifts.
+    const C = this.cls, muG = 9.8 * 1.05 * hv.grip * (onRoad ? 1 : 0.62) * (w.gripMul || 1), load = Math.min(1, Math.abs(this.aLong) / (muG * 1.1)), circ = Math.sqrt(1 - load * load * 0.8);
+    const driven = C.drive === 'rwd' ? [1, circ] : C.drive === 'fwd' ? [circ, 1] : [(1 + circ) / 2, (1 + circ) / 2], braking = this.aLong < -2 ? 0.9 : 1;
+    const frontCap = muG * driven[0] * braking, rearCap = muG * driven[1] * braking * (brake ? 0.28 : 1);
     const maxSteer = 0.55 * hv.steering / (1 + Math.abs(this.speed) * 0.09), k = 1 - Math.exp(-7 * dt); this.steer += (steerIn * maxSteer - this.steer) * k;
-    this.yaw += this.speed / 2.7 * Math.tan(this.steer) * dt;
-    const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw);
-    let nx = this.x + hx * this.speed * dt, nz = this.z + hz * this.speed * dt, hit = false;
+    let yawRate = this.speed / C.wb * Math.tan(this.steer);
+    const lim = frontCap * 1.05 / Math.max(Math.abs(this.speed), 2); if (!brake) yawRate = clamp(yawRate, -lim, lim); else yawRate *= 1.2;   // front tyres saturate: understeer. Handbrake: the tail swings
+    const dy = yawRate * dt, cd = Math.cos(dy), sd = Math.sin(dy); this.yaw += dy;
+    const f2 = this.speed * cd + this.lat * sd, l2 = this.lat * cd - this.speed * sd; this.speed = f2; this.lat = l2;
+    const pull = rearCap * dt + Math.abs(this.lat) * (1 - Math.exp(-2.5 * dt)); this.lat -= Math.sign(this.lat) * Math.min(Math.abs(this.lat), pull);
+    this.slip = Math.abs(this.lat) / Math.max(3, Math.abs(this.speed));   // 0 = gripping, >0.15 is visibly sideways; read by audio and effects
+    const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw), lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);
+    let nx = this.x + (hx * this.speed + lx * this.lat) * dt, nz = this.z + (hz * this.speed + lz * this.lat) * dt, hit = false;
     for (const off of [1.5, -1.5]) { const r = w.resolve(nx + hx * off, nz + hz * off, 1.0, null); if (r.moved) { hit = true; nx += r.x - (nx + hx * off); nz += r.z - (nz + hz * off); } }
     if (w.groundAt(nx, nz, this.y) < -0.9) { hit = true; nx = this.x; nz = this.z; }
-    if (hit) { this.speed *= -0.25; w.onImpact?.(); }
+    if (hit) { this.speed *= -0.25; this.lat *= 0.4; w.onImpact?.(); }
     this.x = nx; this.z = nz;
     // suspension: four wheel samples give ride height, pitch and roll, smoothed so kerbs and hills feel like springs
     const fx = hx * 1.35, fz = hz * 1.35, rx = hz * 0.95, rz = -hx * 0.95;
@@ -76,7 +95,7 @@ export class Car {
     // ride height never sinks into the road: the body follows the highest of the centre and the axle averages at once going up (a stiff spring), and settles
     // down smoothly (no jumping off crests into the ground). The old 5-sample average lagged behind on climbs and dipped below crests, so the car sank through.
     const ty = Math.max(hc, (hf + hb) / 2, (hl + hr) / 2), sk = 1 - Math.exp(-14 * dt);
-    if (ty > this.y) this.y = Math.max(ty - 0.02, this.y + (ty - this.y) * (1 - Math.exp(-45 * dt))); else this.y += (ty - this.y) * sk; this.pitch += (Math.atan2(hb - hf, 2.7) - this.pitch) * sk; this.roll += (Math.atan2(hr - hl, 1.9) - this.roll) * sk;
+    if (ty > this.y) this.y = Math.max(ty - 0.02, this.y + (ty - this.y) * (1 - Math.exp(-45 * dt))); else this.y += (ty - this.y) * sk; this.pitch += (Math.atan2(hb - hf, 2.7) - this.aLong * 0.0032 * (C.mass / 1500) ** 0.5 - this.pitch) * sk;   // squat under power, dive under braking this.roll += (Math.atan2(hr - hl, 1.9) - this.roll) * sk;
     this.wheelSpin += this.speed * dt / 0.34;
   }
   apply(ox, oz) {

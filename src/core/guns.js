@@ -49,14 +49,15 @@ export class Guns {
     const A = this.a, P = A.player, s = this.cur && this.inv[this.cur], g = this.cur && GUNS[this.cur]; if (this.reloadT > 0 && s && ALL_WEAPON_STATS[this.cur] && ALL_WEAPON_STATS[this.cur].perShell && this.arsenal.shellsIn() > 0) { this.arsenal.cancelReload(); this._rp = 0; this.hud(); }   // the trigger interrupts a part-loaded per-shell reload and keeps the shells already in
     if (!A.phys.ready || !s || this.cd > 0 || this.reloadT > 0 || !P.alive || P.state !== 'free' || (A.aimv && A.aimv.blocked)) return;   // a wall in front of the item: refuse and show it (aimview.js)
     const r = this.arsenal.fire(); if (r === 'empty') { A.fx.play('empty', 1); this.hud(); return; } if (r !== 'fired') return;
-    A.fx.play(this.cur, 1, P.pos); A.rig.addTrauma(g.kick); if (A.aimv) A.aimv.spread = Math.min(12, A.aimv.spread + 5); this.hud();
-    this.recoil = 1;
+    A.fx.play(this.cur, 1, P.pos); if (A.aimv) A.aimv.spread = Math.min(12, A.aimv.spread + 5); this.hud();
+    this.recoil = 1; this.up = 0.9;   // the arms stay up a moment after a shot: no drop and re-raise between shots
     const { o, d: d0 } = A.aimv.solve(g.range, true);
     const muzzle = P.character.muzzleWorld(new THREE.Vector3());
     A.fx.spark(muzzle.x, muzzle.y, muzzle.z, Math.sin(P.ryaw), Math.cos(P.ryaw), 6, [1, 0.85, 0.45], 5); A.fx.ring(muzzle.x, muzzle.y, muzzle.z, 0.45, 0xffd890);
     for (let i = 0; i < g.pellets; i++) {
       const d = d0.clone().add(new THREE.Vector3((RND() - 0.5) * 2, (RND() - 0.5) * 2, (RND() - 0.5) * 2).multiplyScalar(g.spread)).normalize(); this.shoot(o, d, g, muzzle, P);
     }
+    A.rig.kickView(g.kick * 0.05);   // after the rays: the shot leaves exactly along the reticle, then the view answers it
   }
   shoot(o, d, g, muzzle, P) {
     const A = this.a, ph = A.phys; let tw = g.range, kind = null, who = null, n = null, zn = 0.95;
@@ -78,7 +79,7 @@ export class Guns {
     const A = this.a, P = A.player; if (this.arsenal.step(dt)) this.hud();
     // reload cues: one sound per beat of the choreography (mag out, grab, mag in, slap, rack / shell, pump), played from the player
     if (this.reloadT > 0) { const rl = this.arsenal.reloadProgress, s = this.state, d = GUNS[this.cur], need = s && d ? Math.min(d.mag - s.mag, s.reserve) : 4; const rs = reloadSample(this.reloadStyle(), rl, { prev: this._rp || 0, need: need || 4 }); for (const ev of rs.events) A.fx.play(ev, 0.8, P.pos); this._rp = rl; } else this._rp = 0;
-    this.recoil = Math.max(0, this.recoil - dt * 8);
+    this.recoil = Math.max(0, this.recoil - dt * 8); this.up = Math.max(0, (this.up || 0) - dt);
     if (this.cur && P && P.alive && !A.driving) { const g = GUNS[this.cur]; if ((this.firing && g.auto) || this.fireEdge) this.fire(); }
     this.fireEdge = false;
   }

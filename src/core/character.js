@@ -188,13 +188,13 @@ export class Character {
     // ---- locomotion ----
     const idle = 1 - k, br = Math.sin(this.t * 1.7), sway = Math.sin(this.t * 0.6);
     const bob = -(0.5 - 0.5 * Math.cos(this.ph * 2)) * 0.05 * k * (1 + rn);
-    const lean = 0.05 * k + rn * 0.15 + s.leanF * 0.22 - (s.depth > 0.6 ? 0.1 : 0);
+    const lean = Math.max(-0.1, Math.min(0.13, 0.015 * k + rn * 0.05 + s.leanF * 0.08)) - (s.depth > 0.6 ? 0.05 : 0);   // a slight, capped forward lean: upright at a walk, a hint of drive at a sprint
     set('bpos', 0, bob - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06) + br * 0.004 * idle, 0);
     set('body', 0, 0, s.leanR * 0.35 + sway * 0.015 * idle);
     set('hips', 0.0, sn * 0.12 * k * fw + sway * 0.05 * idle, sn * 0.03 * k);
-    set('spine', lean + s.landT * 0.3 + br * 0.012 * idle, -sn * 0.06 * k, 0);
+    set('spine', lean + s.landT * 0.12 + br * 0.008 * idle, -sn * 0.06 * k, 0);
     set('chest', br * 0.018 * idle, -sn * 0.14 * k * fw, 0);
-    set('head', -lean * 0.6 + Math.sin(this.t * 0.9) * 0.02 * idle, sn * 0.05 * k + Math.sin(this.t * 0.45) * 0.08 * idle, 0);
+    set('head', -lean * 0.9 + Math.sin(this.t * 0.9) * 0.02 * idle, sn * 0.05 * k + Math.sin(this.t * 0.45) * 0.08 * idle, 0);
     // ---- legs: hip swings the thigh, the knee folds only while the leg swings forward (that is what lifts the foot off the ground), the ankle keeps the foot level ----
     const swing = sn * amp * (Math.abs(fw) > 0.2 ? Math.sign(fw) : 1) * Math.max(0.35, Math.abs(fw)), side = sn * amp * 0.9 * sd, dirS = Math.sign(fw || 1);
     const gait = (c, sg) => {   // c: this leg's cos(phase) already signed for travel direction; sg: +1 right leg, -1 left
@@ -235,13 +235,13 @@ export class Character {
         for (let q = 0; q < 3; q++) L[i + q] = lerp(L[i + q], C[i + q], kw);
       }
       const bp = BI.bpos * 3; L[bp + 1] = C[bp + 1] - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06);
-      L[BI.spine * 3] += s.leanF * 0.22 + s.landT * 0.3 * (1 - w.land);
+      L[BI.spine * 3] += s.leanF * 0.07 + s.landT * 0.12 * (1 - w.land);
     }
     // fight stance (arms up, knees soft, bouncing) blends over the walk
     const st = this.stW;
     if (st > 0.001) {
       const bn = Math.sin(this.t * 7.5) * 0.012, add = (b, ax, ay, az, w = st) => { const i = BI[b] * 3; L[i] += ax * w; L[i + 1] += ay * w; L[i + 2] += az * w; }, mix = (b, x, y, z, w = st) => { const i = BI[b] * 3; L[i] = lerp(L[i], x, w); L[i + 1] = lerp(L[i + 1], y, w); L[i + 2] = lerp(L[i + 2], z, w); };
-      add('bpos', 0, -0.09 + bn * (1 - k), 0); add('spine', 0.12, 0, 0); add('hips', 0, 0.25, 0); add('chest', 0, -0.18, 0); add('head', 0.1, 0, 0);
+      add('bpos', 0, -0.09 + bn * (1 - k), 0); add('spine', 0.04, 0, 0); add('hips', 0, 0.25, 0); add('chest', 0, -0.18, 0); add('head', 0.03, 0, 0);
       add('thL', -0.32 * (1 - k * 0.6), 0, 0.08); add('thR', 0.2 * (1 - k * 0.6), 0, -0.08); add('shL', 0.45, 0, 0); add('shR', 0.5, 0, 0);
       mix('uaR', ...GUARD.uaR, st); mix('laR', ...GUARD.laR, st); mix('uaL', ...GUARD.uaL, st); mix('laL', ...GUARD.laL, st);
     }
@@ -271,6 +271,9 @@ export class Character {
     if (this.blW > 0.001) { const bw = this.blW * (1 - wEnv * 0.9), BL = ACTIONS.block.keys[1][1]; for (const b in BL) { const bi = BI[b] * 3; for (let q = 0; q < 3; q++) T[bi + q] = lerp(T[bi + q], BL[b][q], bw); } }
     // ---- natural motion: balance, inertia, stumble (shared by player and NPCs) ----
     if (this.motion) { if (s.prof) this.motion.profile(s.prof); this.motion.apply(dt, s, T, BI, this.vel, this.actW); }
+    // ---- upright posture: whatever the layers above summed up, the trunk never folds past a natural range outside an authored action (strike, fall, get-up, sit) ----
+    { const free = 1 - wEnv, cap = (b, lo, hi) => { const i = BI[b] * 3, v = T[i]; T[i] = lerp(Math.max(lo, Math.min(hi, v)), v, 1 - free); };
+      if (free > 0.001) { cap('spine', -0.14, 0.16); cap('chest', -0.12, 0.12); cap('hips', -0.12, 0.12); cap('head', -0.3, 0.3); } }
     // ---- critically damped smoothing, then pose the bones ----
     const stT = A ? lerp(0.085, A.snap, wEnv) : lerp(0.085, 0.06, this.blW);
     const om = 2 / stT, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), cur = this.cur, vel = this.vel;

@@ -8,7 +8,7 @@ export const LEVIATHAN = {
   spawn: { lat: -33.9272, lon: 18.4466, region: 'capetown' },
   time: 17.3,                                   // late afternoon light
   population: { density: 2.6, maxCarsPerTile: 30, maxPedsPerTile: 40, maxActors: 1100 },   // vs 1.0, 14, 18, 700 for plain South Africa
-  hint: 'LEVIATHAN · Salt River, Cape Town · F drives a car · M for the map',
+  hint: 'LEVIATHAN · Salt River, Cape Town · F drives a car · V changes vehicle · K street run · M for the map',
 };
 
 export function leviathanOpts() { return { ...LEVIATHAN.spawn, profile: 'leviathan' }; }
