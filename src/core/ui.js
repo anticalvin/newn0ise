@@ -1,4 +1,6 @@
 // UI: warm graphite glass. Bottom dock (Land / Surface / Nature / Sky), mode switch, one-line hint, console, guide with honest status table.
+import { schemaForm, TRANSFORM_FIELDS, transformValues } from './inspector.js';
+import { createContentBrowser } from './contentbrowser.js';
 const GROUPS = [
   { id: 'land', name: 'Land', tools: [['raise', 'Raise'], ['lower', 'Lower'], ['smooth', 'Smooth'], ['flatten', 'Flatten']] },
   { id: 'surface', name: 'Surface', tools: [['sand', 'Sand'], ['rock', 'Rock'], ['grass', 'Grass'], ['pour', 'Pour sand'], ['dig', 'Dig sand']] },
@@ -158,7 +160,7 @@ for (const m of HOOKED) { const orig = UI.prototype[m]; UI.prototype[m] = functi
 const icons = { box: 'M4 7 12 3l8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4M12 11v10', view: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', person: 'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7 9 7-2 7 2M12 10v6m0 0-5 5m5-5 5 5', car: 'M3 16v-5l3-6h12l3 6v5H3Zm2 0v3m14-3v3M3 11h18M7 13h2m6 0h2', earth: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c-6 5-6 15 0 20m0-20c6 5 6 15 0 20', house: 'M3 11 12 3l9 8M5 10v11h14V10m-10 11v-7h6v7', layers: 'm3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4m-18 5 9 4 9-4', mountain: 'm2 20 7-12 4 6 4-9 5 15H2Z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-6v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2', game: 'M5 7h14l3 9-3 3-4-4H9l-4 4-3-3 3-9Zm2 3v4m-2-2h4m7-1h.01m3 2h.01', camera: 'M3 6h12v12H3zM15 10l6-4v12l-6-4', chart: 'M3 3v18h18M7 16l4-6 4 3 5-7', folder: 'M3 6h7l2 3h9v11H3z', arrow: 'M5 12h14m-6-6 6 6-6 6', check: 'm5 12 4 4 10-10', settings: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6', close: 'm6 6 12 12M18 6 6 18', menu: 'M4 6h16M4 12h16M4 18h16', terminal: 'm4 6 6 6-6 6m9 0h7' };
 const ico = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name] || icons.box}"/></svg>`;
 // [name, icon, dock group it opens (null = inspector only), description]
-const nav = [['World', 'mountain', 0, 'Sculpt and paint the land'], ['Build', 'box', 4, 'Blocks, ramps, buildings, pickups, cars'], ['Assets', 'folder', 3, 'Models and prefabs'], ['Spawn', 'person', null, 'Enemies, vehicles, weapons, props'], ['Scene', 'layers', null, 'Everything placed in this scene'], ['Sky', 'sun', 6, 'Time, weather, sea'], ['Diagnostics', 'chart', null, 'Frame rate, draw calls, memory']];
+const nav = [['World', 'mountain', 0, 'Sculpt and paint the land'], ['Build', 'box', 4, 'Blocks, ramps, buildings, pickups, cars'], ['Assets', 'folder', 3, 'Models and prefabs'], ['Content', 'folder', null, 'Everything this project holds: scenes, models, files'], ['Spawn', 'person', null, 'Enemies, vehicles, weapons, props'], ['Scene', 'layers', null, 'Everything placed in this scene'], ['Sky', 'sun', 6, 'Time, weather, sea'], ['Diagnostics', 'chart', null, 'Frame rate, draw calls, memory']];
 const future = { Characters: [['Locomotion', 'Existing player controller'], ['Skeleton and rig', 'Studio technology; integration planned'], ['Animation graph', 'Planned'], ['Inverse kinematics', 'Planned'], ['Active ragdoll', 'Research; integration planned'], ['Character profiles', 'Planned']], Vehicles: [['Vehicle controller', 'Existing in South Africa'], ['Suspension and drivetrain', 'Shared runtime planned'], ['Seat and entry anchors', 'Planned'], ['Damage and destruction', 'Planned'], ['Traffic and routing', 'Existing in South Africa']], Gameplay: [['Interactions', 'Store door and products are existing'], ['Inventory and equipment', 'General framework planned'], ['Mission graph', 'Studio rules; Core integration planned'], ['Triggers and objectives', 'Planned'], ['Spatial audio and media', 'Planned'], ['Checkpoints', 'Planned']], Cinematics: [['Camera manipulation', 'Existing through Core API'], ['Capture screenshot', 'Existing'], ['Camera paths', 'Planned'], ['Sequence editor', 'Planned'], ['Animation timeline', 'Planned']] };
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -193,6 +195,7 @@ export function mountWorkspace(n0) {
     dlg.querySelector('[data-r="0"]').textContent = cancel; dlg.querySelector('[data-r="1"]').textContent = ok;
     dlgDone = res; dlg.classList.add('on'); dlg.querySelector('[data-r="0"]').focus();
   });
+  const content = createContentBrowser(a, { toast: m => ui.toast(m, 6000), confirmDialog });
   const okToReplace = (what) => dirty() ? confirmDialog({ title: 'Discard unsaved changes?', body: `You have edits in this scene that are not exported. ${what} replaces the scene. Export first if you want to keep it.`, ok: 'Replace scene', cancel: 'Keep editing' }) : Promise.resolve(true);
 
   // ---- project lifecycle: every launcher route goes through here ----
@@ -301,6 +304,30 @@ export function mountWorkspace(n0) {
     if (!a.assetlink) return ''; if (!sourcesAsked) { sourcesAsked = true; a.assetlink.sources().then(l => { sourcesCache = l; renderDetails(); }); }
     const l = sourcesCache || []; return `<div class="ws-detail-section"><h4>Shared from 3D</h4>${l.length ? l.map(x => `<button class="ws-detail-action" data-link="place" data-source="${esc(x.id)}">Place ${esc(x.name)} · revision ${x.rev}</button>`).join('') : '<p>Nothing published yet. In 3D, add a Stone panel and choose Publish update.</p>'}</div>`;
   }
+  // schema-driven fields for the selected entity: transform, the prefab's parameters and every data component it carries. Each edit is one entity.set (validated, undoable).
+  function mountInspector() {
+    const rec = a.entities.recs.get(selectedEntity); if (!rec) return; const host = details.appendChild(el('div', 'ws-detail-section ws-inspector'));
+    const E = a.entities, def = E.prefabs.get(rec.prefab), models = () => a.assets.query({ limit: 500 }).map(m => ({ ref: m.id, label: m.name || m.id }));
+    const send = patch => { const r = a.core.exec({ cmd: 'entity.set', id: selectedEntity, ...patch }); if (!r.ok) ui.toast(r.msg, 5000); ui.updHist(); renderDetails(); };
+    // prefab link: Apply, Revert and Unpack for an instance or one of its parts; Make prefab for anything else
+    const pf0 = el('div', 'ws-prefab'); host.appendChild(el('h4', '', 'PREFAB')); host.appendChild(pf0);
+    const run = (cmd, extra = {}) => { const r = a.core.exec({ cmd, ...extra }); ui.toast(r.msg || (r.ok ? 'Done' : 'That did not work'), 6000); ui.updHist(); if (r.id) selectedEntity = r.id; if (r.instance) selectedEntity = r.instance; if (cmd === 'prefab.unpack') selectedEntity = null; renderDetails(); };
+    if (rec.link || rec.prefab === 'prefab.instance') {
+      const r = a.core.exec({ cmd: 'prefab.inspect', id: rec.id }), root = rec.link ? rec.link.inst : rec.id;
+      pf0.innerHTML = r.ok ? `<p><b>${esc(r.name)}</b> · revision ${r.rev}</p><p>${r.overrides ? r.overrides + ' part' + (r.overrides === 1 ? '' : 's') + ' differ from the prefab' : 'Matches the prefab'}${r.missing.length ? ' · ' + r.missing.length + ' part(s) deleted' : ''}</p>` : `<p class="ws-err">${esc(r.msg)}</p>`;
+      const g = el('div', 'ws-spawn-grid'); g.innerHTML = '<button type="button" data-p="apply">Apply to prefab</button><button type="button" data-p="revert">Revert instance</button>' + (rec.link ? '<button type="button" data-p="part">Revert this part</button><button type="button" data-p="root">Select instance</button>' : '') + '<button type="button" data-p="unpack">Unpack</button>'; pf0.appendChild(g);
+      g.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.p; if (k === 'apply') run('prefab.apply', { id: rec.id }); else if (k === 'revert') run('prefab.revert', { id: rec.id }); else if (k === 'part') run('prefab.revert', { id: rec.id, local: rec.link.local }); else if (k === 'unpack') run('prefab.unpack', { id: rec.id }); else if (k === 'root') { selectedEntity = root; renderDetails(); } };
+    } else {
+      pf0.innerHTML = '<label class="ws-field"><span>Name</span><input type="text" data-p-name maxlength="40" value="" placeholder="Name the prefab" aria-label="Prefab name"></label><div class="ws-spawn-grid"><button type="button" data-p="make">Make prefab</button></div>';
+      pf0.onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.p !== 'make') return; const n = pf0.querySelector('[data-p-name]').value.trim(); if (!n) { ui.toast('Give the prefab a name first.'); return; } run('prefab.create', { from: [rec.id], name: n }); };
+    }
+    host.appendChild(el('h4', '', 'INSPECTOR'));
+    host.appendChild(schemaForm(TRANSFORM_FIELDS, transformValues(rec), { idPrefix: 'tf', onCommit: (n, v) => send({ [n]: v }) }));
+    const pf = def && def.schema || []; if (pf.length) { host.appendChild(el('h4', '', esc(def.label || rec.prefab).toUpperCase())); host.appendChild(schemaForm(pf, rec.parameters, { idPrefix: 'pp', assets: models, onCommit: (n, v) => send({ parameters: { [n]: v } }) })); }
+    const cd = a.core.exec({ cmd: 'component.list' }).components || {};
+    for (const [cn, cdef] of Object.entries(cd)) { const have = rec.components && rec.components[cn]; if (!have || !cdef.parameters || !cdef.parameters.length) continue; host.appendChild(el('h4', '', esc(cdef.label || cn).toUpperCase())); host.appendChild(schemaForm(cdef.parameters.map(f => ({ ...f, label: f.label || f.name[0].toUpperCase() + f.name.slice(1) })), have, { idPrefix: 'c-' + cn, assets: models, onCommit: (n, v) => send({ components: { [cn]: { [n]: v } } }) })); }
+    host.querySelectorAll('input,select').forEach(i => { i.addEventListener('keydown', e => e.stopPropagation()); });
+  }
   function renderDetails() {
     if (['World', 'Assets', 'Sky', 'Build'].includes(workspace)) { details.innerHTML = ''; return; }
     let body = ''; const desc = nav.find(x => x[0] === workspace)?.[3] || '';
@@ -318,6 +345,8 @@ export function mountWorkspace(n0) {
       { const ds = a.core.exec({ cmd: 'direction.state' }); body += `<div class="ws-detail-section"><h4>Direct</h4><p>${ds.shots.length} shots, ${ds.takes.length} takes, ${ds.stills.length} stills. A scene is the location; a sequence is the timing and actions in it.</p><button data-action="direct" id="ws-open-direct" class="ws-detail-action">${ico('camera', 17)} ${n0.direct && n0.direct.isOpen ? 'Close Direct' : 'Open Direct'} ${ico('arrow', 15)}</button></div>`; }
       body += sharedList();
       body += `<div class="ws-detail-section"><h4>Authoring</h4><button data-go="Assets" class="ws-detail-action">${ico('folder', 17)} Browse existing assets ${ico('arrow', 15)}</button></div>`;
+    } else if (workspace === 'Content') {
+      body = '<div id="ws-content" class="ws-content"></div>';
     } else if (workspace === 'Diagnostics') {
       body = `<div class="ws-detail-section"><h4>Live telemetry</h4><div id="ws-metrics" class="ws-metrics"></div></div><div class="ws-detail-section"><button data-action="console" class="ws-detail-action">${ico('terminal', 17)} Command console ${ico('arrow', 15)}</button><button data-action="snap" class="ws-detail-action">${ico('camera', 17)} Capture screenshot ${ico('arrow', 15)}</button><button data-action="describe" class="ws-detail-action">${ico('layers', 17)} Discover engine commands ${ico('arrow', 15)}</button></div>`;
     } else if (workspace === 'Spawn' && a.biomes) {
@@ -328,6 +357,8 @@ export function mountWorkspace(n0) {
       if (workspace === 'Vehicles') body += `<div class="ws-detail-section"><button data-action="geo" class="ws-detail-action">${ico('earth', 17)} Open South Africa from Examples ${ico('arrow', 15)}</button></div>`;
     }
     details.innerHTML = `<div class="ws-panel-heading"><span>${workspace.toUpperCase()}</span><button data-action="close" aria-label="Close inspector">${ico('close', 16)}</button></div><div class="ws-detail-intro"><b>${workspace}</b><p>${desc}</p></div>${body}`; updateMetrics();
+    if (workspace === 'Content') content.mount(details.querySelector('#ws-content'));
+    if (workspace === 'Scene' && selectedEntity) mountInspector();
   }
   on(details, 'click', e => {
     const b = e.target.closest('button'); if (!b) return;

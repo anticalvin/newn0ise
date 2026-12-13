@@ -1,10 +1,10 @@
 // Prefab parameter schemas. A prefab declares its components and a schema of fields {name, type, min, max, step, default, label, group, options};
 // validation, the details panel, `describe` and the console's `prefab <name>` help are all derived from that one declaration.
-// Types: number, int, bool, color, vec3, enum, string. Records stay plain JSON; schemas never get saved.
+// Types: number, int, bool, color, vec3, enum, string, asset (a string naming a project resource). Records stay plain JSON; schemas never get saved.
 // Components are a declaration of what a prefab IS made of (model, collider, rigidbody, character, health, weapon, pickup, vehicle, ai, trigger, spawner, light, audio, emitter, script).
 // Honest status: today they describe the prefab (for describe, the panel and docs); systems do not yet read them to decide what to run.
 export const COMPONENTS = ['model', 'collider', 'rigidbody', 'character', 'health', 'weapon', 'pickup', 'vehicle', 'ai', 'trigger', 'spawner', 'light', 'audio', 'emitter', 'script', 'interaction'];
-export const TYPES = ['number', 'int', 'bool', 'color', 'vec3', 'enum', 'string'];
+export const TYPES = ['number', 'int', 'bool', 'color', 'vec3', 'enum', 'string', 'asset'];   // asset: a string that names a model or file in the project; the resource registry scans these for dependencies
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const hexOk = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
 
@@ -39,6 +39,7 @@ export function validateParams(schema, p, bad, extra = false) {
         v = v.map(n => Math.min(f.max ?? Infinity, Math.max(f.min ?? -Infinity, n))); break; }
       case 'enum': if (!f.options.includes(v)) bad('entity.invalid', `${path} must be one of ${f.options.join(', ')}`, path); break;
       case 'string': v = String(v); break;
+      case 'asset': v = String(v); if (v.length > 200) bad('entity.invalid', `${path} is too long`, path); break;
     }
     out[f.name] = v;
   }
