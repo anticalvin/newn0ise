@@ -177,6 +177,7 @@ export function mountWorkspace(n0) {
   const add = (parent, node, before) => { parent.insertBefore(node, before || null); added.push(node); return node; };
 
   let opened = !ui.startOpen, workspace = 'World', selectedEntity = null, lastErr = '', wasBusy = false;
+  if (a.play) a.play.selection = { get: () => selectedEntity, set: id => { selectedEntity = id; if (typeof renderDetails === 'function') renderDetails(); } };
   // "unsaved" = commands run since the scene was started, loaded or exported. The autosave slot is overwritten when a new scene starts, so that is when we ask.
   const sig = () => a.core.hist.length + ':' + a.core.ptr;
   let clean = sig();
@@ -333,7 +334,8 @@ export function mountWorkspace(n0) {
     let body = ''; const desc = nav.find(x => x[0] === workspace)?.[3] || '';
     if (workspace === 'Scene') {
       const items = entities();
-      body = `<div class="ws-detail-section"><h4>Scene hierarchy</h4><div class="ws-entity-list">${items.length ? items.map(x => `<button data-entity="${esc(x.id)}" aria-pressed="${selectedEntity === x.id}">${ico('box', 16)}<span>${esc(x.id)}</span></button>`).join('') : '<p>No placed entities. Use Assets to place a prefab.</p>'}</div></div>`;
+      const pl = a.play && a.play.last; const keepBox = pl ? `<div class="ws-detail-section" data-play-last><h4>Last Play</h4><p>Changed ${pl.changed.length}, added ${pl.added.length}, removed ${pl.removed.length}. The scene is as you left it.</p><button class="ws-detail-action" data-play-keep>Keep these changes</button></div>` : '';
+      body = keepBox + `<div class="ws-detail-section"><h4>Scene hierarchy</h4><div class="ws-entity-list">${items.length ? items.map(x => `<button data-entity="${esc(x.id)}" aria-pressed="${selectedEntity === x.id}">${ico('box', 16)}<span>${esc(x.id)}</span></button>`).join('') : '<p>No placed entities. Use Assets to place a prefab.</p>'}</div></div>`;
       if (selectedEntity) {
         const r = a.core.exec({ cmd: 'entity.inspect', id: selectedEntity }), x = r.ok ? r.entity : null;
         if (x) { const rec = x.record || x, pos = rec.transform?.position || rec.position || []; body += `<div class="ws-detail-section"><h4>Selected entity</h4><b>${esc(rec.id)}</b><p>${esc(rec.prefab)}</p><div class="ws-inspect-values">${pos.map((v, i) => `<label>${'XYZ'[i]} <input aria-label="Position ${'XYZ'[i]}" data-position="${i}" type="number" step="0.1" value="${Number(v).toFixed(3)}"></label>`).join('')}</div><button data-inspect="apply" class="ws-secondary">Apply position</button> <button data-inspect="refresh" class="ws-secondary">Refresh</button></div>`;
@@ -363,6 +365,7 @@ export function mountWorkspace(n0) {
   on(details, 'click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.entity) { selectedEntity = b.dataset.entity; renderDetails(); }
+    if (b.hasAttribute('data-play-keep')) { const r = a.play.apply(null); ui.toast(r.msg, 5000); ui.updHist(); renderDetails(); }
     if (b.dataset.inspect === 'apply') {
       const pos = [...details.querySelectorAll('[data-position]')].map(f => f.value.trim() === '' ? NaN : Number(f.value));
       if (pos.length !== 3 || !pos.every(Number.isFinite)) { ui.toast('Enter three valid position values'); return; }
