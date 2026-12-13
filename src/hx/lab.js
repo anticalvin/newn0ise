@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {createStrands} from '../strands.js';
 import {createHuman} from '../human.js';
 import {defaultHairIdentity,headFrameOf,buildFollicles,createGroom,applyCut,HAIRCUTS,BEARDS,grow,restCurve,HAIR_TYPES,pigmentRGB,serializeGroom,deserializeGroom} from './groom.js';
 import {createStrandSim,setGuides,stepStrands,bindFollowers,followerPoints} from './strands.js';
@@ -16,17 +17,23 @@ import {createDeformer} from './deform.js';
 
 const $=s=>document.querySelector(s),canvas=$('#c'),mobile=matchMedia('(max-width:700px)').matches||/Android|iPhone/.test(navigator.userAgent);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(mobile?1.6:2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;
-const scene=new THREE.Scene(),BG=new THREE.Color('#1d1c15');scene.background=BG;
-const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.4;
+renderer.setPixelRatio(Math.min(mobile?1.6:2,Math.max(devicePixelRatio,mobile||innerWidth*innerHeight>1200000?1:1.5)));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1.02;renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();// Soft out-of-focus studio backdrop, generated once in sRGB.
+const backdrop=document.createElement('canvas');
+backdrop.width=backdrop.height=512;
+const ctx=backdrop.getContext('2d'),halo=ctx.createRadialGradient(135,300,10,210,280,360);
+halo.addColorStop(0,'#946038');halo.addColorStop(.56,'#50371f');halo.addColorStop(1,'#191613');
+ctx.fillStyle=halo;ctx.fillRect(0,0,512,512);
+scene.background=new THREE.CanvasTexture(backdrop);scene.background.colorSpace=THREE.SRGBColorSpace;
+const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.26;
 const camera=new THREE.PerspectiveCamera(24,1,.02,50);
 const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=.25;controls.maxDistance=6;
 
 /* lighting: warm soft key (camera left, high), warm-orange bounce from below (the shirt), cool-neutral rim behind, dim fill. No grading or bloom. */
-const key=new THREE.SpotLight('#fff1e2',22,0,.5,.95,2);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.00008;key.shadow.normalBias=.012;key.shadow.radius=6;
-const rim=new THREE.DirectionalLight('#ffe0bd',1.6),fill=new THREE.DirectionalLight('#dfe6ef',.45),bounce=new THREE.PointLight('#ffb48a',.18,1.6,2);
-scene.add(key,key.target,rim,fill,bounce);
+const key=new THREE.SpotLight('#ffe6cb',13,0,.5,.95,2);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.00022;key.shadow.normalBias=.0055;key.shadow.radius=3;
+const rim=new THREE.DirectionalLight('#ffe0bd',2.35),fill=new THREE.DirectionalLight('#dfe6ef',.28),bounce=new THREE.PointLight('#ffb48a',.18,1.6,2);
+scene.add(key,key.target,rim,rim.target,fill,fill.target,bounce);
 const ground=new THREE.Mesh(new THREE.CircleGeometry(3,48).rotateX(-Math.PI/2),new THREE.ShadowMaterial({opacity:.35}));ground.receiveShadow=true;scene.add(ground);
 
 const state=JSON.parse(localStorage.getItem('n0.human')||'null')||{base:'female',cut:'ponytail',type:'wavy',beard:'clean',wind:0,gravity:1,wet:0,view:'portrait'};
@@ -36,18 +43,33 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 
 /* ---------------- hair material: Kajiya-Kay diffuse + Marschner-style R (white, shifted to the root), TRT (tinted, shifted to the tip, sparkly),
    TT transmission when backlit, root occlusion. Ribbons are expanded on the GPU to face the camera and taper to the tip. ---------------- */
-const extraMats=[];const hairMat=new THREE.ShaderMaterial({side:THREE.DoubleSide,
-  uniforms:{uL1:{value:new THREE.Vector3()},uC1:{value:new THREE.Color()},uL2:{value:new THREE.Vector3()},uC2:{value:new THREE.Color()},uAmb:{value:new THREE.Color('#3a3328')},uWet:{value:0},uW:{value:1},uOff:{value:0}},
-  vertexShader:`attribute vec3 aTan;attribute float aSide;attribute float aT;attribute vec3 aCol;attribute float aW;varying vec3 vT;varying vec3 vP;varying float vt;varying vec3 vCol;varying float vId;uniform float uW;uniform float uOff;
-  void main(){vec3 V=normalize(cameraPosition-position);vec3 T=normalize(aTan+1e-6);vec3 S=normalize(cross(T,V)+1e-6);float w=aW*uW*mix(1.,.25,aT);
-    vec3 Nn=normalize(cross(S,T));float j=fract(sin(aW*43758.5+uOff*17.)*9631.7)-.5;vec3 p=position+S*(aSide*w+uOff*(.003+.004*j)*smoothstep(0.,.25,aT))+Nn*uOff*.0015*j;vT=T;vP=p;vt=aT;vCol=aCol;vId=fract(aW*91731.13);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+const hairMat=new THREE.ShaderMaterial({side:THREE.DoubleSide,
+  uniforms:{uL1:{value:new THREE.Vector3()},uC1:{value:new THREE.Color()},uL2:{value:new THREE.Vector3()},uC2:{value:new THREE.Color()},uAmb:{value:new THREE.Color('#3a3328')},uWet:{value:0},uW:{value:1}},
+  vertexShader:`uniform float uWet;attribute vec3 aTan;attribute float aSide;attribute float aT;attribute vec3 aCol;attribute float aW;varying vec3 vT;varying vec3 vP;varying float vt;varying vec3 vCol;varying float vId;uniform float uW;
+  void main(){vec3 V=normalize(cameraPosition-position);vec3 T=normalize(aTan+1e-6);vec3 S=normalize(cross(T,V)+1e-6);// Expand each simulated lock into a stable cross-section of individual fibres.
+    float id=float(gl_InstanceID);
+    float seed=fract(aW*918273.0+id*.618034);
+    float phase=seed*6.283185;
+    float stray=step(.94,seed);
+    vec3 axis=normalize(cross(T,vec3(.35,.2,.91))+1e-6);
+    vec3 binormal=cross(T,axis);
+    float angle=phase+(.56+stray*1.3)*sin(aT*8.+phase);
+    float spread=(.00035+.0027*fract(seed*13.17))*(1.-uWet*.55);
+    spread+=stray*.014*sin(aT*3.14159);
+    vec3 p=position+(axis*cos(angle)+binormal*sin(angle))*spread;
+    // Fan the fine edge fibres a little farther over the forehead.
+    p-=T*(.004*seed*seed*(1.-smoothstep(0.,.23,aT)));
+    float taper=smoothstep(0.,.16,aT)*(.95-.65*smoothstep(.56,1.,aT));
+    float w=aW*(.14+taper)*mix(.78,1.2,seed)*(1.-stray*.55);
+    p+=S*aSide*w;
+    vT=T;vP=p;vt=aT;vCol=aCol*(.52+seed*.85);vId=seed;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`uniform vec3 uL1;uniform vec3 uC1;uniform vec3 uL2;uniform vec3 uC2;uniform vec3 uAmb;uniform float uWet;varying vec3 vT;varying vec3 vP;varying float vt;varying vec3 vCol;varying float vId;
   float spec(vec3 T,vec3 H,float e){float d=dot(T,H);return pow(max(0.,sqrt(max(0.,1.-d*d))),e);}
   vec3 lite(vec3 T,vec3 V,vec3 L,vec3 C,vec3 col){vec3 H=normalize(L+V);vec3 N=normalize(cross(cross(T,V),T));
-    float d=sqrt(max(0.,1.-pow(dot(T,L),2.)));float wrap=clamp(dot(N,L)*.5+.5,0.,1.);
+    float d=sqrt(max(0.,1.-dot(T,L)*dot(T,L)));float wrap=clamp(dot(N,L)*.5+.5,0.,1.);
     vec3 T1=normalize(T+N*(-.08)),T2=normalize(T+N*(.12));float g=mix(1.,3.,uWet);
-    vec3 R=vec3(.9)*spec(T1,H,mix(140.,360.,uWet))*.07*g;vec3 TRT=col*spec(T2,H,30.)*.2*(.5+vId);vec3 TT=col*col*pow(max(0.,dot(-L,V)),6.)*.6;
-    return C*(col*d*wrap*.9+R+TRT)+C*TT;}
+    vec3 R=vec3(.95,.85,.72)*spec(T1,H,mix(140.,360.,uWet))*.16*g;vec3 TRT=col*spec(T2,H,30.)*.2*(.5+vId);vec3 TT=col*col*pow(max(0.,dot(-L,V)),6.)*.6;
+    return C*(col*d*wrap*.52+R+TRT)+C*TT;}
   void main(){vec3 T=normalize(vT),V=normalize(cameraPosition-vP);vec3 col=vCol*mix(.42,1.,smoothstep(0.,.35,vt))*mix(1.,.55,uWet);
     vec3 c=lite(T,V,normalize(uL1),uC1,col)+lite(T,V,normalize(uL2),uC2,col)+uAmb*col*mix(.35,1.,vt);
     gl_FragColor=vec4(c,1.);
@@ -56,20 +78,19 @@ const extraMats=[];const hairMat=new THREE.ShaderMaterial({side:THREE.DoubleSide
   }`});
 
 function buildHairGeometry(K,m){
-  const g=new THREE.BufferGeometry(),nv=K*m*2;
+  const g=new THREE.InstancedBufferGeometry(),nv=K*m*2;
   const pos=new Float32Array(nv*3),tan=new Float32Array(nv*3),side=new Float32Array(nv),tt=new Float32Array(nv),col=new Float32Array(nv*3),w=new Float32Array(nv);
   for(let s=0;s<K;s++)for(let k=0;k<m;k++)for(let q=0;q<2;q++){const v=(s*m+k)*2+q;side[v]=q?1:-1;tt[v]=k/(m-1);}
   const ix=new Uint32Array(K*(m-1)*6);let o=0;for(let s=0;s<K;s++)for(let k=0;k<m-1;k++){const a=(s*m+k)*2;ix[o++]=a;ix[o++]=a+1;ix[o++]=a+2;ix[o++]=a+1;ix[o++]=a+3;ix[o++]=a+2;}
   g.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('aTan',new THREE.BufferAttribute(tan,3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('aSide',new THREE.BufferAttribute(side,1));g.setAttribute('aT',new THREE.BufferAttribute(tt,1));g.setAttribute('aCol',new THREE.BufferAttribute(col,3));g.setAttribute('aW',new THREE.BufferAttribute(w,1));
   g.setIndex(new THREE.BufferAttribute(ix,1));const mesh=new THREE.Mesh(g,hairMat);mesh.frustumCulled=false;mesh.renderOrder=2;
-  /* density: the same strands drawn again, offset sideways on the GPU (no extra simulation or CPU work) */
-  for(const off of mobile?[1]:[1,-1]){const mm=hairMat.clone();mm.uniforms=THREE.UniformsUtils.clone(hairMat.uniforms);mm.uniforms.uOff.value=off;const c=new THREE.Mesh(g,mm);c.frustumCulled=false;c.renderOrder=2;mesh.add(c);extraMats.push(mm);}
+  g.instanceCount=m===6?3:mobile?6:12;
   return mesh;
 }
 /* per-follicle colour: pigment, natural variation, grey selection, slightly lighter sun-bleached tips. Static until the identity changes. */
 function paint(mesh,F,id,m,map,pig){const c=mesh.geometry.getAttribute('aCol').array,w=mesh.geometry.getAttribute('aW').array,b0=pigmentRGB(pig.eu,pig.pheo),lum=b0[0]*.3+b0[1]*.59+b0[2]*.11,base=b0.map(x=>(lum+(x-lum)*.5)*.9);
-  for(let s=0;s<map.length;s++){const i=map[s],v=F.trait[i*4+1],grey=F.trait[i*4+2]<pig.grey;const cc=grey?[.62,.6,.56]:base.map(x=>x*(.8+.4*v));const th=(F.kind==='beard'?.0009:.0016)*v*(.55+.45*F.edge[i]);
+  for(let s=0;s<map.length;s++){const i=map[s],v=F.trait[i*4+1],grey=F.trait[i*4+2]<pig.grey;const cc=grey?[.62,.6,.56]:base.map(x=>x*(.8+.4*v));const th=(F.kind==='beard'?.00032:(mobile?.00057:.00031))*v*(.28+.72*F.edge[i]);
     for(let k=0;k<m;k++){const tip=k/(m-1);for(let q=0;q<2;q++){const o=(s*m+k)*2+q;for(let ch=0;ch<3;ch++)c[o*3+ch]=cc[ch]*(1+tip*.12);w[o]=th;}}}
   mesh.geometry.getAttribute('aCol').needsUpdate=true;mesh.geometry.getAttribute('aW').needsUpdate=true;}
 
@@ -80,7 +101,7 @@ function headT(){Mh.multiplyMatrices(H.bones[hi].matrixWorld,H.skeleton.boneInve
 function guideList(){const out=[];for(let i=0;i<GUIDES;i++){const rest=new Float32Array(M*3),r=restCurve(F,i,hid,groom,M,rest);out.push({rest,pinned:r.pinned,length:r.length});}return out;}
 function setupHair(){
   const g=H.body.geometry,pos=g.attributes.position.array,ref={pos,idx:g.index.array};headFrame=headFrameOf(pos);
-  hid=defaultHairIdentity({seed:H.S.seed||4,type:state.type,eu:state.base==='male'?6.5:5.2,pheo:state.base==='male'?.4:.7,grey:0,temple:state.base==='male'?.55:.2,recession:state.base==='male'?.12:0});
+  hid=defaultHairIdentity({seed:H.S.seed||4,type:state.type,eu:state.base==='male'?7.3:6.3,pheo:state.base==='male'?.35:.48,grey:0,temple:state.base==='male'?.55:.2,recession:state.base==='male'?.12:0});
   F=buildFollicles(ref,headFrame,hid,'scalp',FOLL);Fb=state.base==='male'?buildFollicles(ref,headFrame,hid,'beard',BEARD_N):null;
   const saved=state.groom&&state.groom.n===F.N?deserializeGroom(state.groom):null;
   groom=saved||createGroom(hid,F,{length:.05});if(!saved)applyCut(groom,F,hid,HAIRCUTS[state.cut]||HAIRCUTS.bun);
@@ -145,10 +166,11 @@ function stance(dt,gz){t+=dt;if(window.__nostance)return;const br=physio.breath,
 /* ---------------- boot ---------------- */
 async function boot(){
   H=await createHuman({THREE,onTex:()=>{}});hi=H.bones.findIndex(b=>b.name==='head');
-  const S=H.S;H.setBase(state.base);S.ident=state.base==='male'?'Strong':'Defined';S.identK=.9;S.asym=.7;S.age=.52;S.seed=4;
-  S.hair={style:'none',color:'#2a1a10'};S.brows={style:S.brows.style,color:state.base==='male'?'#1c140e':'#2a1a10'};S.skin=state.base==='male'?'#a9785c':'#b98b70';S.eye='#4a2c18';
-  S.top={style:'none',color:'#e0581e'};S.bottom={style:'none',color:'#2b2a26'};S.suit={style:state.base==='male'?'male_casualsuit02':'female_casualsuit01',color:'#ffffff'};S.shoes={style:H.lib&&H.lib.shoes?'shoes05':'none',color:'#1a1a1a'};S.pose='A-pose';
-  await H.apply();await H.outfit();H.setTier('High');scene.add(H.root);H.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  const S=H.S;H.setBase(state.base);S.ident=state.base==='male'?'Strong':'Defined';S.identK=.58;S.asym=.22;S.race={african:.23,asian:.30,caucasian:.47};S.tone=.56;S.age=.46;S.iris=1.11;S.seed=4;
+  S.hair={style:'none',color:'#2a1a10'};S.brows={style:'eyebrow007',color:state.base==='male'?'#1c140e':'#2a1a10'};S.skin=state.base==='male'?'#a9785c':'#b98b70';S.eye='#4a2c18';
+  S.top={style:'polo',color:'#97351d'};S.bottom={style:'trousers',color:'#2b2a26'};S.suit={style:'none',color:'#ffffff'};S.shoes={style:H.lib&&H.lib.shoes?'shoes05':'none',color:'#1a1a1a'};S.pose='A-pose';
+  await H.apply();await H.outfit();H.setTier(mobile?'High':'Cinematic');scene.add(H.root);H.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  createStrands({THREE,H,bump:()=>{}}).refresh();
   physio=createPhysiology(3);gaze=createGaze(5);face=createFaceDriver({H});face.setAU('AU25',.18);face.setAU('AU12',.06);
   try{deform=createDeformer({THREE,H});H.root.traverse(o=>{if(o.isSkinnedMesh&&o!==H.body&&o.material&&!o.material.isShaderMaterial)deform.patch(o.material);});}catch(e){console.warn('deformer',e);}
   H.root.updateMatrixWorld(true);setupHair();ui();setView(state.view,true);$('#load').classList.add('off');loop();
@@ -156,14 +178,14 @@ async function boot(){
 /* ---------------- camera views ---------------- */
 function headPos(o=new THREE.Vector3()){H.bones[hi].getWorldPosition(o);return o.add(new THREE.Vector3(0,.07,.02));}
 function setView(v,snap){state.view=v;const h=headPos();let tgt,pos;
-  if(v==='portrait'){tgt=h.clone().add(new THREE.Vector3(0,-.075,0));pos=tgt.clone().add(new THREE.Vector3(-.16,.03,.78));}
+  if(v==='portrait'){tgt=h.clone().add(new THREE.Vector3(0,-.043,0));pos=tgt.clone().add(new THREE.Vector3(-.17,.012,.82));}
   else if(v==='profile'){tgt=h.clone();pos=tgt.clone().add(new THREE.Vector3(.62,0,.05));}
   else{tgt=new THREE.Vector3(0,h.y*.53,0);pos=new THREE.Vector3(-.7,h.y*.62,4.6);}
   if(snap){camera.position.copy(pos);controls.target.copy(tgt);}camAnim={from:camera.position.clone(),to:pos,tf:controls.target.clone(),tt:tgt,k:snap?1:0};$$('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));save();}
 let camAnim=null;const $$=s=>document.querySelectorAll(s);
-function lights(){const h=headPos();key.position.set(h.x-.9,h.y+.75,h.z+1.25);key.target.position.copy(h);key.target.updateMatrixWorld();
+function lights(){const h=headPos();key.position.set(h.x-1.36,h.y+.56,h.z+.86);key.target.position.copy(h);key.target.updateMatrixWorld();
   key.shadow.camera.near=.3;key.shadow.camera.far=6;rim.position.set(h.x+1.6,h.y+.5,h.z-1.4);rim.target.position.copy(h);fill.position.set(h.x+1,h.y-.2,h.z+1.5);fill.target.position.copy(h);bounce.position.set(h.x,h.y-.42,h.z+.35);
-  hairMat.uniforms.uL1.value.copy(key.position).sub(h).normalize();hairMat.uniforms.uC1.value.copy(key.color).multiplyScalar(1.15);hairMat.uniforms.uL2.value.copy(rim.position).sub(h).normalize();hairMat.uniforms.uC2.value.copy(rim.color).multiplyScalar(.9);hairMat.uniforms.uWet.value=state.wet;for(const m of extraMats)for(const k of ['uL1','uC1','uL2','uC2','uWet'])m.uniforms[k].value=hairMat.uniforms[k].value;}
+  hairMat.uniforms.uL1.value.copy(key.position).sub(h).normalize();hairMat.uniforms.uC1.value.copy(key.color).multiplyScalar(1.15);hairMat.uniforms.uL2.value.copy(rim.position).sub(h).normalize();hairMat.uniforms.uC2.value.copy(rim.color).multiplyScalar(.9);hairMat.uniforms.uWet.value=state.wet;}
 
 /* ---------------- frame loop ---------------- */
 let last=performance.now(),fps=60,frameMs=0;const eL=new THREE.Vector3(),eR=new THREE.Vector3(),hf=new THREE.Vector3();
