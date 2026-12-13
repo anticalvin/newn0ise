@@ -1,0 +1,18 @@
+# Cheap static checks for Core: no circular imports, project registry in sync, bundles rebuilt and committed.
+name: checks
+on:
+  pull_request:
+    paths: ['src/**', 'projects/**', 'assets/**', 'tools/**', '*.html', 'package.json', '.github/workflows/checks.yml']
+  push:
+    branches: [main]
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run check:cycles
+      - run: npm run check:projects
+      - run: npm run check:bundles
