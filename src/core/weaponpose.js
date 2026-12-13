@@ -26,6 +26,7 @@ function solveArm(arm, target, pole, amount) {
 
 const longGrip = new Set(['rifle', 'shotgun', 'repeater', 'smg']);
 const direction = new THREE.Vector3(), main = new THREE.Vector3(), support = new THREE.Vector3();
+const rollX = new THREE.Vector3(), rollY = new THREE.Vector3(), rollZ = new THREE.Vector3(), rollU = new THREE.Vector3(), rollM = new THREE.Matrix4();
 const pole = new THREE.Vector3(), orientation = new THREE.Quaternion(), inverse = new THREE.Quaternion();
 export const isLongGrip = kind => longGrip.has(kind);
 
@@ -45,6 +46,10 @@ export function poseWeapon(character, dt, state) {
   chest.getWorldQuaternion(inverse).invert();
   if (aim) direction.copy(aim).applyQuaternion(inverse);
   else direction.set(0, 0, 1);
+  // The aim point swings with the mouse, often faster and wider than a real arm can follow. Keep the arms inside a cone in front of the chest
+  // (so a fast flick or a point behind the shoulder never flips them) and chase the target with a critically damped follow instead of snapping.
+  { direction.normalize(); const cz = direction.z, lim = 1.15; if (Math.acos(THREE.MathUtils.clamp(cz, -1, 1)) > lim) { const k = Math.sin(lim) / Math.max(1e-4, Math.hypot(direction.x, direction.y)); direction.set(direction.x * k, direction.y * k, Math.cos(lim)); }
+    const sm = character._aimDir || (character._aimDir = direction.clone()); if (blend < .05) sm.copy(direction); else { const f = 1 - Math.exp(-dt * 22); sm.lerp(direction, f).normalize(); } direction.copy(sm); }
   const obstruction = input?.obstruction || 0, reload = input?.mode === 'reload' ? input.reload : 0;
   const recoil = input?.recoil || 0;
   direction.y = THREE.MathUtils.clamp(direction.y + recoil * .12 - obstruction * .54 + reload * .38, -.9, .85);
@@ -72,7 +77,9 @@ export function poseWeapon(character, dt, state) {
 
   // The mount points down local -Y. Counter-rotate the posed hand so the item
   // follows the aim direction while the elbow can bend naturally.
-  orientation.setFromUnitVectors(down, direction);
+  // Roll is pinned: the barrel (-Y) follows the aim and the item's up (-Z) stays toward the chest's up, so a rifle never ends up upside down.
+  { const yb = rollY.copy(direction).negate(), up0 = rollU.set(0, 1, 0); up0.addScaledVector(direction, -up0.dot(direction)); if (up0.lengthSq() < 1e-4) up0.set(0, 0, -1).addScaledVector(direction, direction.z); up0.normalize();
+    const zb = rollZ.copy(up0).negate(), xb = rollX.crossVectors(yb, zb); orientation.setFromRotationMatrix(rollM.makeBasis(xb, yb, zb)); }
   inverse.copy(primary.up.quaternion).multiply(primary.lo.quaternion).invert();
   gun.quaternion.identity().slerp(inverse.multiply(orientation), blend);
 }

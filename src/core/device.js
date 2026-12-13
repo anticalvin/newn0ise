@@ -64,6 +64,7 @@ export class Device {
     // hold in the right hand: palm anchor on the hand bone, screen turned toward the camera (upright, tipped back a little)
     const hand = P.character.limb('handR', this.v.set(0, 0, 0)), cam = A.camera.position, up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(P.ryaw), 0, Math.cos(P.ryaw));
     this.root.position.copy(hand).addScaledVector(fwd, 0.16).addScaledVector(up, 0.13); this.m.lookAt(cam, this.root.position, up); this.q.setFromRotationMatrix(this.m); this.root.quaternion.copy(this.q); this.root.rotateX(-0.28);
+    if (this.amt > 0.003 && !this.full) this.cameraApply(A.camera);   // update() runs after the camera pass: put the handset back in front of the lens, or the screen stays at the hand, out of view
     if (this.dirty || (this.open && this.t % 0.5 < dt) || (this.open && this.app === 'map')) this.draw();
   }
   // after the rig has placed the camera: blend to a close shoulder view so the screen fills the picture

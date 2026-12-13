@@ -66,7 +66,8 @@ export function createAimView(app) {
   V.canLock = () => V.owner() && V.armed() && V.view === 'tp';
   V.capture = () => { const cv = app.renderer.domElement; if (V.canLock() && document.pointerLockElement !== cv && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* denied */ } } };
   // where the third-person reticle AND the aim ray sit: a little to the side opposite the character (the shoulder camera puts the character on the screen side away from the shoulder it sits on), a hair above centre
-  V.centerNdc = out => out.set(RETICLE_X * V.shoulder * Math.min(1, app.camera.aspect / 0.8), RETICLE_Y);
+  // Walking: offset to the shoulder side so the mark never covers the character. Aiming (shoulder up): blends to the dead centre of the screen, where the camera now frames the character, so the mark sits on the real aim point.
+  V.centerNdc = out => { const k = clamp(V.sh, 0, 1), e = 1 - k * k * (3 - 2 * k); return out.set(RETICLE_X * V.shoulder * Math.min(1, app.camera.aspect / 0.8) * e, RETICLE_Y * e); };
   V.centered = () => V.view === 'tp' && V.armed() && V.owner() && (V.locked || app.padMode || V.touch);
   V.steer = e => {   // pointermove while locked: returns true when the event was used to turn the view
     if (!V.locked || V.view !== 'tp' || !V.owner()) return false;
@@ -123,8 +124,9 @@ export function createAimView(app) {
   V.weaponPose = actor => {
     const guns = G();
     if (!guns?.cur || V.view !== 'tp' || !V.owner() || actor.state !== 'free') return null;
-    const mode = V.blocked ? 'obstructed' : guns.reloadT > 0 ? 'reload' : guns.recoil > 0 ? 'fire'
-      : actor.aim ? 'aim' : actor.speed > 3.5 ? 'run' : actor.speed > .35 ? 'walk' : 'carry';
+    const raised = actor.aim || guns.up > 0;   // aiming, or just fired: the arms stay up (they only come down once the shooting has stopped)
+    const mode = V.blocked ? 'obstructed' : guns.reloadT > 0 ? 'reload' : raised ? (guns.recoil > 0 ? 'fire' : 'aim')
+      : actor.speed > 3.5 ? 'run' : actor.speed > .35 ? 'walk' : 'carry';
     if (mode === 'carry' || mode === 'walk' || mode === 'run') return { mode };
     const solution = V.solve(220, true);
     const chest = actor.character.chest.getWorldPosition(new THREE.Vector3());
@@ -133,7 +135,7 @@ export function createAimView(app) {
     const duration = guns.arsenal.def(guns.cur)?.reload || 1;
     const rs = mode === 'reload' ? guns.reloadSample() : null;   // the choreography (weaponanim.js): the gun cants and the support hand fetches the magazine
     return { mode, direction: direction.normalize(), obstruction: V.obstruct, recoil: guns.recoil,
-      reload: rs ? rs.tilt : Math.sin(Math.PI * clamp(1 - guns.reloadT / duration, 0, 1)), support: rs ? rs.anchor : null };
+      reload: (rs ? rs.tilt : Math.sin(Math.PI * clamp(1 - guns.reloadT / duration, 0, 1))) * (actor.aim ? 0.35 : 1), support: rs ? rs.anchor : null };   // aiming while reloading: the gun keeps pointing where you aim, only the support hand fetches the magazine
   };
 
   // ---- third-person reticle and the touch aim button ----
