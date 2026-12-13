@@ -125,17 +125,19 @@ export class Combat {
         if (live && lod.due) a.social.update(dt * 6, P);
         continue;
       }
-      if (a.brain && P && live) {
+      const controlled = a.soma && this.a.lv.rt?.soma?.controlled === a;
+      if (a.brain && P && live && !controlled) {
         if (!lod || lod.due) {
           const thinkDt = lod?.tier === 1 ? dt * 2 : dt;
           a.brain.update(thinkDt, P);
           a.social?.update(thinkDt, P);
         }
-      } else if (a.brain) {
+      } else if (a.brain && !controlled) {
         a.intent.mx = a.intent.mz = 0;
         a.wantBlock = false;
       }
-      if (a.brain) a.setBlock(a.wantBlock);
+      if (a.brain && !controlled) a.setBlock(a.wantBlock);
+      a.soma?.plan(dt);
       a.step(dt, level);
     }
     for (const e of this.enemies()) { if (e.state === 'dead' && !e.noRespawn && this.t - (e.koAt || 0) > 5) { const h = e.home; e.respawn(h[0], h[1], h[2], h[3]); e.brain && (e.brain.aggro = false, e.brain.mode = 'idle'); } }
