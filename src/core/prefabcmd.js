@@ -148,3 +148,11 @@ export function prefabCommand(app, core, c) {
     default: return fail('prefab.unknown', 'Unknown prefab command ' + c.cmd);
   }
 }
+
+// place an instance of a prefab straight on the entity registry, with no history entry: for callers that run their own transaction (geo.build)
+export function placeInstance(app, ref, o = {}) {
+  const E = app.entities, d = app.prefabs.get(ref); if (!d) throw new PrefabError('prefab.missing', `No prefab "${ref}". Make it first, or clear the replace override.`);
+  const ents = resolve(d, r => app.prefabs.get(r)); if (!ents.length) throw new PrefabError('prefab.empty', 'That prefab has no parts.');
+  const root = E.create({ prefab: 'prefab.instance', ...(o.id ? { id: o.id } : {}), ...(o.parent ? { parent: o.parent } : {}), position: o.position || [0, 0, 0], ...(o.rotationDeg ? { rotationDeg: o.rotationDeg } : {}), state: o.state || {}, parameters: { source: d.ref } });
+  for (const s of instanceSpecs(ents, root.id)) E.create(s); return root;
+}
