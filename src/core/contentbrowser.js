@@ -28,7 +28,7 @@ export function createContentBrowser(app, { toast, confirmDialog, onPlace } = {}
     const kinds = [['', 'All'], ['scene', 'Scenes'], ['prefab', 'Prefabs'], ['model', 'Models'], ['file', 'Files'], ['catalog', 'Built-in']];
     let h = `<div class="ws-detail-section ws-content-head"><input type="search" class="ws-search" placeholder="Search the project" aria-label="Search resources" value="${esc(S.q)}">`
       + `<div class="ws-chips" role="group" aria-label="Filter by kind">${kinds.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${S.kind === k}">${n}${k ? ' ' + (d.counts[k] || 0) : ' ' + d.total}</button>`).join('')}</div>`
-      + `<div class="ws-spawn-grid"><button type="button" data-act="import">Import model</button><button type="button" data-act="save">Save project</button><button type="button" data-act="export">Export .n0project</button><button type="button" data-act="check">Check</button></div>`
+      + `<div class="ws-spawn-grid"><button type="button" data-act="import">Import model</button><button type="button" data-act="save">Save project</button><button type="button" data-act="export">Export .n0project</button><button type="button" data-act="check">Check</button>${typeof window.showDirectoryPicker === 'function' ? '<button type="button" data-act="savefolder">Save to folder</button><button type="button" data-act="openfolder">Open folder</button>' : ''}</div><p class="ws-hint" data-storage></p>`
       + `<input type="file" data-import hidden multiple accept=".glb,.gltf,.vrm,.zip,.bin,image/*"></div>`;
     h += `<div class="ws-detail-section ws-content-list" role="list" aria-label="Resources">`;
     if (!d.resources.length) h += '<p>Nothing here yet. Import a model, or place something in the scene and it will appear.</p>';
@@ -52,6 +52,7 @@ export function createContentBrowser(app, { toast, confirmDialog, onPlace } = {}
       h += '</div>';
     }
     host.innerHTML = h; bind(host, sel);
+    x({ cmd: 'storage.status' }).then(st => { const el = host.querySelector('[data-storage]'); if (el && st && st.ok) el.textContent = 'Models are kept in ' + (st.backend === 'opfs' ? 'the private file system' : 'browser storage') + (st.used != null ? ', ' + (st.used / 1048576).toFixed(0) + ' MB used' : '') + (st.persisted ? ', protected from clean-up' : '') + '.'; }).catch(() => { });
   }
 
   function bind(host, sel) {
@@ -71,6 +72,10 @@ export function createContentBrowser(app, { toast, confirmDialog, onPlace } = {}
       if (a === 'import') return host.querySelector('[data-import]').click();
       if (a === 'save') { const r2 = await x({ cmd: 'project.save', name: app.name || 'Project' }); say(r2); return refresh(); }
       if (a === 'export') { const pr = app.projects.current; let id = pr && pr.id; if (!id) { const s = await x({ cmd: 'project.save', name: app.name || 'Project' }); if (!s.ok) return say(s); id = s.id; } say(await x({ cmd: 'project.export', id })); return; }
+      if (a === 'savefolder' || a === 'openfolder') {
+        let dir; try { dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'n0project' }); } catch (e) { if (e && e.name === 'AbortError') return; return toast && toast('Could not open the folder picker: ' + e.message, 6000); }
+        const r2 = a === 'savefolder' ? await app.projects.saveToFolder(dir, undefined, { prune: false }) : await app.projects.openFromFolder(dir); say(r2); return refresh();
+      }
       if (a === 'check') { const c = await x({ cmd: 'resource.check' }); toast && toast(c.ok ? (c.clean ? 'The project is consistent: no missing files, no broken references.' : c.problems.map(p => p.msg).slice(0, 3).join(' ')) : c.msg, 7000); return refresh(); }
       if (!r) return;
       if (a === 'place') { const p = onPlace ? await onPlace(r) : r.kind === 'prefab' ? await x({ cmd: 'prefab.place', source: r.ref, at: [0, 0] }) : await x({ cmd: 'asset.place', assetId: r.ref, at: [0, 0] }); say(p); return refresh(); }
