@@ -5,8 +5,14 @@
    - content-hashed files (URL has ?v=<hash>), models, fonts and the pinned CDN libraries: cache first (they never change under the same URL)
    - the engine's .wasm and glue (assets/engine, not hashed yet): network first with a conditional request (304 when unchanged), so a rebuilt wasm never pairs with stale glue
    - the launcher pages (home, hub): stale-while-revalidate, so they paint from cache at once and refresh in the background
-   - every other page and file: network first (updates arrive), cache fallback when offline, offline.html for navigations */
-const V='n0ise-v23',SHELL=['./','index.html','hub.html','offline.html','ui/tokens.css','ui/kit.css','ui/kit.js','ui/room.css','ui/ui.css','ui/launch.js','touch-guard.js','manifest.webmanifest','icon.svg'];
+   - every other page and file: network first (updates arrive), cache fallback when offline, offline.html for navigations
+   Cross-origin isolation: GitHub Pages cannot send headers, so documents and workers are re-served with COOP same-origin and COEP credentialless
+   (SharedArrayBuffer for the Rust engine's threads, Phase A1). The page that registers the worker is not isolated until the next load; Safari has no
+   `credentialless`, so it is left alone (COEP require-corp would break the CDN fonts and libraries). `crossOriginIsolated` is in n0.telemetry().engine. */
+const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(self.navigator.userAgent);
+const iso=r=>{try{if(SAFARI||!r||r.type==='opaque'||r.type==='opaqueredirect'||r.status===0)return r;const h=new Headers(r.headers);h.set('Cross-Origin-Opener-Policy','same-origin');h.set('Cross-Origin-Embedder-Policy','credentialless');return new Response(r.body,{status:r.status,statusText:r.statusText,headers:h});}catch(_){return r;}};
+const needsIso=r=>r.mode==='navigate'||r.destination==='worker'||r.destination==='sharedworker';
+const V='n0ise-v24',SHELL=['./','index.html','hub.html','offline.html','ui/tokens.css','ui/kit.css','ui/kit.js','ui/room.css','ui/ui.css','ui/launch.js','touch-guard.js','manifest.webmanifest','icon.svg'];
 const LAUNCHER=/(^|\/)(index\.html|hub\.html)?$/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u)))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
@@ -17,9 +23,10 @@ const netFirst=r=>fetch(r,{cache:'no-cache'}).then(res=>put(r,res)).catch(()=>ca
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(u.origin===location.origin){
-    if(/[?&]v=\w+/.test(u.search)||/\.(glb|ktx2|woff2?)$/.test(u.pathname))e.respondWith(cacheFirst(r).catch(()=>netFirst(r)));
-    else if(r.mode==='navigate'&&LAUNCHER.test(u.pathname))e.respondWith(swr(r));
-    else e.respondWith(netFirst(r));
+    const w=needsIso(r)?p=>p.then(iso):p=>p;
+    if(/[?&]v=\w+/.test(u.search)||/\.(glb|ktx2|woff2?)$/.test(u.pathname))e.respondWith(w(cacheFirst(r).catch(()=>netFirst(r))));
+    else if(r.mode==='navigate'&&LAUNCHER.test(u.pathname))e.respondWith(w(swr(r)));
+    else e.respondWith(w(netFirst(r)));
   }else if(/(^|\.)(gstatic|googleapis)\.com$|^cdn\.jsdelivr\.net$|^cdnjs\.cloudflare\.com$/.test(u.hostname)){
     e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>put(r,res))));
   }

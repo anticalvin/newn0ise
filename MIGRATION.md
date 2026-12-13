@@ -14,7 +14,7 @@ The Rust workspace in `engine/` becomes the engine: renderer, scene, physics, an
 | Phase | Status |
 |---|---|
 | 0 Baseline, tooling, hygiene | **Partial**: `?bench=1` + `npm run bench` (baseline in `docs/bench/baseline/`), seeded RNG streams (`src/core/rng.js`, 0 `Math.random()` left in src/core and templates), ocean height test fixed, `npm run lint:engine` (fmt + clippy -D warnings, native and wasm32) clean, `npm run size:engine` budget. Not done: Playwright runner, prettier pass over src/core, CI wiring, lazy wasm splits (not needed: 120 KB / 167 KB gz) |
-| 1 Threads + host spine | Planned |
+| 1 Threads + host spine | **Partial**: step A1a landed (COOP/COEP from `sw.js`, `crossOriginIsolated` in `n0.telemetry().engine`); the worker sim and the WASM thread pool are Planned (wasm atomics need nightly `build-std`, which the stable-only CI does not have) |
 | 2 n0-render | **Partial, opt-in `?rs=render`**: step 1 landed (see below) |
 | 3-8 | Planned |
 
