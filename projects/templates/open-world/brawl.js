@@ -163,7 +163,11 @@ export class Brawl {
   }
   /* the character state: a plain speed number when idle (the old call), otherwise the action / stance / aim state */
   charState(w) {
-    if (!this.act && !this.stance && this.weapon === 'fists') return w.speed;
+    if (!this.act && !this.stance && this.weapon === 'fists') {
+      const world=this.w;
+      return {speed:w.speed,vf:w.speed,vs:0,depth:0,leanR:0,leanF:0,stance:0,landT:0,actT:0,onGround:w.onGround,vy:w.vy,swim:w.swim||0,
+        ground:world.home ? null : (x,z)=>world.groundAt(x+world.origin.x,z+world.origin.z,w.y)};
+    }
     return { speed: w.speed, vf: w.speed, vs: 0, onGround: w.onGround, vy: w.vy || 0, depth: 0, leanF: 0, leanR: 0, stance: this.weapon === 'fists' && this.stance > 0 ? 1 : 0, act: this.act, actT: this.actT, actHold: false, blocking: false, landT: 0,
       weaponPose: this.weapon !== 'fists' && (this.aiming || this.stance > 0) ? { mode: this.recoil > 0.2 ? 'fire' : this.arsenal.reloading ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(new THREE.Vector3()), recoil: this.recoil, reload: this.arsenal.reloading ? 1 : 0 } : null };
   }

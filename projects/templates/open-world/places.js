@@ -55,7 +55,7 @@ export class Places {
   }
   /* storefronts for one tile: one atlas texture, one merged sign mesh, one merged awning mesh, instanced tables; fuel forecourts as a few boxes.
      H(x,z) tile-local ground. roadNear(x,z) -> {x,z,yaw} nearest drivable road in tile-local metres, or null. */
-  build(t, H, roadNear, free = null) {
+  build(t, H, roadNear, free = null, pavement = null) {
     const g = new THREE.Group(); g.name = 'places'; const disp = []; g.userData.disp = disp; let n = 0;
     const add = (geo, mat, x, y, z, sx, sy, sz, yaw = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
     const data = t.data, cent = data._cent || (data._cent = data.buildings.map(b => { let cx = 0, cz = 0; const p = b.p; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } return [cx / (p.length / 2) / 10, cz / (p.length / 2) / 10]; }));
@@ -78,13 +78,14 @@ export class Places {
         ap.push(X - ux * hw, y0 + 3.0, Z - uz * hw, X + ux * hw, y0 + 3.0, Z + uz * hw, X + ux * hw + f.nx * out, y0 + 2.55, Z + uz * hw + f.nz * out, X - ux * hw + f.nx * out, y0 + 2.55, Z - uz * hw + f.nz * out,
           X - ux * hw + f.nx * out, y0 + 2.25, Z - uz * hw + f.nz * out, X + ux * hw + f.nx * out, y0 + 2.25, Z + uz * hw + f.nz * out);
         for (let q = 0; q < 6; q++) ac.push(c.r * (q > 3 ? 0.8 : 1), c.g * (q > 3 ? 0.8 : 1), c.b * (q > 3 ? 0.8 : 1)); ai.push(b, b + 1, b + 2, b, b + 2, b + 3, b + 3, b + 2, b + 5, b + 3, b + 5, b + 4); }
-      for (let i = 0; i < (st.tables || 0); i++) { const ox = (i - ((st.tables || 0) - 1) / 2) * 2.2, tx = f.px + f.nx * 2.7 + ux * ox, tz = f.pz + f.nz * 2.7 + uz * ox; tables.push([tx, H(tx, tz), tz]); }
+      for (let i = 0; i < (st.tables || 0); i++) { const ox = (i - ((st.tables || 0) - 1) / 2) * 2.2, tx = f.px + f.nx * 2.7 + ux * ox, tz = f.pz + f.nz * 2.7 + uz * ox; if(pavement && [-.96,0,.96].every(a=>[-.4,.4].every(b=>pavement(tx+ux*a+f.nx*b,tz+uz*a+f.nz*b))))
+          tables.push([tx,H(tx,tz)+.13,tz,Math.atan2(-uz,ux)]); }
       n++; this.stats.signs++;
     }
     if (si.length) { const tex = new THREE.CanvasTexture(atlas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2)); geo.setIndex(si); geo.computeVertexNormals();
       const m = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35, roughness: 0.6, side: THREE.DoubleSide }); const mesh = new THREE.Mesh(geo, m); mesh.name = 'signs'; g.add(mesh); disp.push(tex, m, geo); }
     if (ai.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(ap, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(ac, 3)); geo.setIndex(ai); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, this.mats.awning); m.castShadow = true; m.material.side = THREE.DoubleSide; g.add(m); disp.push(geo); }
-    if (tables.length) { const geo = tableGeo(), im = new THREE.InstancedMesh(geo, this.mats.table, tables.length), M = new THREE.Matrix4(); tables.forEach(([x, y, z], i) => im.setMatrixAt(i, M.makeTranslation(x, y, z))); im.castShadow = true; g.add(im); disp.push(im); }
+    if (tables.length) { const geo = tableGeo(), im = new THREE.InstancedMesh(geo, this.mats.table, tables.length), M = new THREE.Matrix4(); tables.forEach(([x,y,z,yaw],i)=>im.setMatrixAt(i,M.makeRotationY(yaw).setPosition(x,y,z))); im.castShadow = true; g.add(im); disp.push(im); }
     g.userData.count = n; return n ? g : null;
   }
   awnMat(col) { // kept for callers outside build

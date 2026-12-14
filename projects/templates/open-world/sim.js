@@ -33,9 +33,10 @@ export class Sim {
     this.peds = P.torso;
     // signal lamps: a pole and a lit head per approach at signalised junctions near the player (colour = the live state)
     this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 3.6, 6).translate(0, 1.8, 0), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.7, metalness: 0.4 }), 220);
-    this.heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.86, 0.3).translate(0, 3.75, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220);
-    for (const m of [this.poles, this.heads]) { m.count = 0; m.frustumCulled = false; }
-    this.group = new THREE.Group(); this.group.add(this.cars, this.taxis, this.poles, this.heads, ...Object.values(P));
+    this.cases = new THREE.InstancedMesh(new THREE.BoxGeometry(.42,1.1,.28).translate(0,3.75,0),new THREE.MeshStandardMaterial({color:0x23242a}),220);
+    this.heads = new THREE.InstancedMesh(new THREE.CircleGeometry(.135,10).translate(0,0,.15), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220);
+    for (const m of [this.poles, this.cases, this.heads]) { m.count = 0; m.frustumCulled = false; }
+    this.group = new THREE.Group(); this.group.add(this.cars, this.taxis, this.poles, this.cases, this.heads, ...Object.values(P));
   }
   /* deterministic population for a freshly loaded tile; ids like "3_-2#c4", so reloading never duplicates */
   populate(tk, density = 1) {
@@ -201,18 +202,33 @@ export class Sim {
   }
   renderLamps(ox, oz, height) {
     const T = this.time; if (this.lampT === undefined || T - this.lampT > 2 || this.lampN !== this.graph.nodes.size) {
-      this.lampT = T; this.lampN = this.graph.nodes.size; this.lampList = [];
+      this.lampT = T; this.lampN = this.graph.nodes.size; this.lampList = []; this.sites=new Map();
       for (const n of this.graph.nodes.values()) { if (n.edges.size < 3 || Math.abs(n.x - this.fx) > 230 || Math.abs(n.z - this.fz) > 230) continue; if (this.signals.info(n).on) this.lampList.push(n); }
     }
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let n = 0;
     for (const node of this.lampList) for (const ap of this.signals.approaches(node)) {
       if (n >= 220) break; const e = ap.edge, o = e.a === node ? e.b : e.a, L = Math.hypot(o.x - node.x, o.z - node.z) || 1, ux = (o.x - node.x) / L, uz = (o.z - node.z) / L;
-      const lx = -uz, lz = ux, off = e.cls.w / 2 + 0.6, x = node.x + ux * (ap.half + 1.5) + lx * off, z = node.z + uz * (ap.half + 1.5) + lz * off;   // left of the driver, who faces the node (heading = -u)
-      p.set(x - ox, height(x, z), z - oz); q.setFromAxisAngle(up, Math.atan2(ux, uz)); M.compose(p, q, s); this.poles.setMatrixAt(n, M); this.heads.setMatrixAt(n, M);
-      const st = this.signals.state(node, e, T); this.heads.setColorAt(n, c.set(st === 'green' ? 0x39d46a : st === 'amber' ? 0xffb020 : 0xff3b30)); n++;
+      const key=node.k+'|'+o.k;
+      if(!this.sites.has(key)){
+        let site=null;
+        for(const extra of [0,1,2,4]){
+          const off=e.cls.w/2+.68+Math.min(1,extra),along=ap.half+1.5+extra;
+          const x=node.x+ux*along-uz*off,z=node.z+uz*along+ux*off;
+          if(this.graph.clearOfRoads(x,z,.35)){site={x,z};break;}
+        }
+        this.sites.set(key,site);
+      }
+      const site=this.sites.get(key);if(!site)continue;
+      const {x,z}=site;
+      p.set(x-ox,height(x,z),z-oz);q.setFromAxisAngle(up,Math.atan2(ux,uz));
+      M.compose(p,q,s);this.poles.setMatrixAt(n,M);this.cases.setMatrixAt(n,M);
+      const st=this.signals.state(node,e,T);
+      p.y+=st==='green'?3.41:st==='amber'?3.75:4.09;
+      this.heads.setMatrixAt(n,M.compose(p,q,s));
+      this.heads.setColorAt(n, c.set(st === 'green' ? 0x39d46a : st === 'amber' ? 0xffb020 : 0xff3b30)); n++;
     }
-    this.poles.count = this.heads.count = n; this.poles.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true; if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true;
+    this.cases.instanceMatrix.needsUpdate=true; this.cases.count=this.poles.count = this.heads.count = n; this.poles.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true; if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true;
   }
   person(i, x, y, z, a, M, q, p, s, up, c) {
     const P = this.parts, ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = Math.sin(ph) * 0.62, bob = Math.abs(Math.cos(ph)) * 0.025, h = (n) => hash(a.id + n);
@@ -229,7 +245,7 @@ export class Sim {
   serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
-  dispose() { for (const m of [this.poles, this.heads]) { m.geometry.dispose(); m.material.dispose(); } this.taxis.geometry.dispose(); this.taxis.material.dispose(); this.cars.geometry.dispose(); this.cars.material.dispose(); for (const m of Object.values(this.parts)) { m.geometry.dispose(); m.material.dispose(); } }
+  dispose() { for (const m of [this.poles, this.cases, this.heads]) { m.geometry.dispose(); m.material.dispose(); } this.taxis.geometry.dispose(); this.taxis.material.dispose(); this.cars.geometry.dispose(); this.cars.material.dispose(); for (const m of Object.values(this.parts)) { m.geometry.dispose(); m.material.dispose(); } }
 }
 function mergeTwo(a, b) {
   const g = new THREE.BufferGeometry(), pa = a.attributes.position, pb = b.attributes.position, na = a.attributes.normal, nb = b.attributes.normal;

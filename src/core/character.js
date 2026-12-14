@@ -225,14 +225,14 @@ export class Character {
     set('ftR', gR[2] * 0.8, 0, 0); set('ftL', gL[2] * 0.8, 0, 0);
     // ---- arms: loose, like they hang. A damped spring per joint follows a small swing, so the arm lags the stride, overshoots a little and settles; the shoulder is free,
     //      the elbow folds a touch as the arm comes forward, and nothing is held. They only go rigid (the old fixed pose) while carrying a gun, aiming, blocking or in a fight stance. ----
-    const snA = gl > 0.01 && this.gait ? this.gait.sn : sn, dA = gl > 0.01 && this.gait ? 1 : dirS;
-    const AS = this.as || (this.as = new Float32Array(12)), armAmp = amp * (0.85 - 0.25 * gl) * (0.4 + 0.6 * Math.abs(fw)), hold = [this.handedness === 'right' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0, this.handedness === 'left' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0];
+    const snA = gl > 0.01 && this.gait ? (this.gait.armDrive ?? this.gait.sn) : sn, dA = gl > 0.01 && this.gait ? 1 : dirS;
+    const AS = this.as || (this.as = new Float32Array(12)), armAmp = amp * (0.86 + 0.12 * gl) * (0.4 + 0.6 * Math.abs(fw)), hold = [this.handedness === 'right' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0, this.handedness === 'left' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0];
     this.rig = this.rig || [0, 0]; for (let i = 0; i < 2; i++) this.rig[i] += (hold[i] - this.rig[i]) * Math.min(1, dt * 9);
     for (let i = 0; i < 2; i++) {
       const sg = i === 0 ? 1 : -1, o = i * 6, fwdSwing = snA * sg * dA;                         // R arm swings with the left leg
-      const tx = -snA * armAmp * sg * dA * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 - 0.03 * Math.abs(sn) * k) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.45 * Math.max(0, fwdSwing) * k + 0.3 * rn * k) + br * 0.01;
+      const tx = -snA * armAmp * sg * dA * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 - 0.03 * Math.abs(sn) * k) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.26 * Math.max(0, fwdSwing + .12) * k + 0.3 * rn * k) + br * 0.01;
       const sub = Math.max(1, Math.ceil(dt / 0.016)), h = Math.min(dt, 0.1) / sub;
-      for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = j === 2 ? 14 : 9, zeta = j === 2 ? 0.45 : 0.32; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
+      for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = (j === 2 ? 14 : 19) + rn * 6, zeta = j === 2 ? .68 : .72; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
       const rw = this.rig[i], rx = -snA * Math.min(0.5, amp * 0.95 * (0.4 + 0.6 * Math.abs(fw))) * sg * dA * 0.5 + 0.04, re = -(0.28 + 0.6 * rn) * k - 0.12;   // rigid pose: small swing, fixed elbow
       const nm = i === 0 ? 'R' : 'L';
       if (this.gun && (this.handedness === 'right') === (i === 0)) {
@@ -252,7 +252,7 @@ export class Character {
         // swing dominant and attenuate imported sideways rotations in gait.
         const gait = this.model && s.onGround && !s.crouch && !s.act && b >= 6 ? k : 0;
         for (let q = 0; q < 3; q++) {
-          const blend = kw * (1 - gait * (q ? .9 : arm ? .8 : .55)) * (b >= 10 ? 1 - gl : 1 - 0.65 * gl);
+          const blend = kw * (arm && s.onGround ? 1 - .55*k : 1) * (1 - gait * (q ? .9 : arm ? .8 : .55)) * (b >= 10 ? 1 - gl : 1 - 0.65 * gl);
           L[i + q] = lerp(L[i + q], C[i + q], blend);
         }
       }
@@ -315,6 +315,24 @@ export class Character {
       T[BI.chest*3+1]+=this.pickup.side*.32*w;
       T[BI.spine*3]+=Math.min(.32,Math.max(0,1-this.pickup.height)*.32)*w;
       T[BI.laR*3]+=.35*w;
+    }
+    if (s.onGround && !s.act && !s.riding) {
+      const roll = 1 - .48 * k * (1 - rn);
+      T[3] *= roll;
+      for (const name of ['body','hips','spine','chest']) T[BI[name]*3+2] *= roll;
+    }
+    if (s.swim) {
+      const stroke = this.t * (sp > 2 ? 5 : 3.4), reach = Math.min(1, sp / 1.5);
+      for (const [suffix,sign] of [['R',1],['L',-1]]) {
+        const phase = stroke + (sign < 0 ? Math.PI : 0);
+        const swing = (bone,axis,v) => { const i=BI[bone+suffix]*3+axis; T[i]=lerp(T[i],v,s.swim); };
+        swing('ua',0,-.55-reach*(.85+1.24*Math.sin(phase)));
+        swing('ua',2,-sign*(.74+.42*Math.cos(phase)));
+        swing('la',0,-.35-.65*Math.max(0,Math.cos(phase)));
+        swing('th',0,.28*Math.sin(phase*3));
+        swing('sh',0,.24+.22*Math.cos(phase*3));
+      }
+      T[BI.head*3] -= .7*s.swim;
     }
     // ---- natural motion: balance, inertia, stumble (shared by player and NPCs) ----
     if (this.motion) { if (s.prof) this.motion.profile(s.prof); this.motion.apply(dt, s, T, BI, this.vel, this.actW); }

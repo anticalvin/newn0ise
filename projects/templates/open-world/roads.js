@@ -49,6 +49,19 @@ export class RoadGraph {
   }
   get edgeCount() { let n = 0; for (const e of this.byTile.values()) n += e.length; return n; }
   /* nearest drivable-or-not edge within radius; returns {edge, t, x, z, d} */
+  clearOfRoads(x,z,pad){
+    const cx=Math.floor(x/128),cz=Math.floor(z/128);
+    for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){
+      for(const e of this.cells.get(i+','+j)||[]){
+        if(!e.cls.car)continue;
+        const dx=e.b.x-e.a.x,dz=e.b.z-e.a.z;
+        const t=Math.max(0,Math.min(1,((x-e.a.x)*dx+(z-e.a.z)*dz)/(e.len*e.len)));
+        const width=e.cls.w+(laneInfo(e.r).lanes>=4&&e.cls.w<11?2:0);
+        if((x-e.a.x-t*dx)**2+(z-e.a.z-t*dz)**2<(width/2+pad)**2)return false;
+      }
+    }
+    return true;
+  }
   nearest(x, z, radius = 40, carOnly = false) {
     let best = null; const r = Math.ceil(radius / 128);
     const cx = Math.floor(x / 128), cz = Math.floor(z / 128);

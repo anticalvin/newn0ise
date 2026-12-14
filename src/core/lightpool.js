@@ -26,7 +26,7 @@ export class LightPool {
     const cam = camera.position, near = this.src.map(v => [v.distanceToSquared(cam), v]).sort((a, b) => a[0] - b[0]);
     this.points.forEach((l, i) => { const s = near[i]; if (s && s[0] < 80 * 80 && night > 0.05) { l.position.copy(s[1]); l.visible = true; l.userData.on = true; } else l.userData.on = false; });
     // headlights: player's car first, then the nearest cars with their lights on
-    const cars = [...this.cars].filter(c => c.headOn).map(c => [c.driven ? -1 : c.pos.distanceToSquared(cam), c]).sort((a, b) => a[0] - b[0]);
+    const cars = [...this.cars].filter(c => c.headOn || (c.driven && day < .36)).map(c => [c.driven ? -1 : c.pos.distanceToSquared(cam), c]).sort((a, b) => a[0] - b[0]);
     this.spots.forEach((l, i) => { const s = cars[i]; if (s && s[0] < 120 * 120) { l.userData.car = s[1]; l.visible = true; l.userData.on = true; l.castShadow = i === 0 && night > 0.3; } else { l.userData.on = false; l.userData.car = null; } });
     this.fade(night);
   }
