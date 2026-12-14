@@ -19,5 +19,5 @@ import fs from 'node:fs';import crypto from 'node:crypto';
 for(const [html,js] of [['effects.html','assets/index.js'],['studio.html','assets/studio.js'],['character.html','assets/figure.js'],['hub.html','assets/gp.js'],['index.html','assets/room.js'],['desktop.html','assets/desktop.js'],['lab.html','assets/gp.js'],['core.html','assets/core.js'],['after-hours.html','assets/core.js'],['physics.html','assets/core.js']]){
   if(!fs.existsSync(js)||!fs.existsSync(html))continue;
   const h=crypto.createHash('sha1').update(fs.readFileSync(js)).digest('hex').slice(0,8);
-  fs.writeFileSync(html,fs.readFileSync(html,'utf8').replace(new RegExp(js.replace('.','\\.')+'\\?v=\\w+'),js+'?v='+h));
+  fs.writeFileSync(html,fs.readFileSync(html,'utf8').replace(new RegExp(js.replace('.','\\.')+'\\?v=\\w+','g'),js+'?v='+h));
 }
