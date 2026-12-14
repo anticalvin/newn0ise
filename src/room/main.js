@@ -126,9 +126,9 @@ function enterMonitor(){if(state!=='room'&&state!=='seat')return;fromSeat=state=
  /* one click does everything: feedback now (click, degauss, LED, hint), then the camera glides in while the desktop (already preloaded) powers on under it */
  sfx.click();screenUI.preload();
  if(!power){power=true;powerT=0;degauss();W.ledMat.color.set(0x4dff7a).multiplyScalar(2)}
- setState('zoom');$('hint').innerHTML='powering on…';tween(VIEWS.site(),1.05,showSite)}
+ setState('zoom');$('hint').innerHTML='powering on…';tween(VIEWS.site(),.45,showSite)}
 function showSite(){setState('site');screenUI.show();tw=null}
-function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>{const v=fromSeat?'seat':'room';tween(VIEWS[v](),1.5,()=>{setState(v);hint()})})}
+function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>{const v=fromSeat?'seat':'room';tween(VIEWS[v](),.5,()=>{setState(v);hint()})})}
 /* skate mode */
 const SKI={steer:0,push:0,jump:false,flip:false,grab:false,manual:false,dir:'none',spin:0,balance:0};const keys=new Set();let flipEdge=false,gpPrev=[];
 function enterSkate(mode='park'){if(state==='skate')return;if(mode==='park'&&state!=='park'){if(FREE[state]||state==='wall'){goView('park',1);onTw(()=>enterSkate())}return}if(mode==='free'&&!FREE[state]&&state!=='park'&&state!=='wall')return;keys.clear();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();skate.reset(mode);skateMode=mode;ghost.follow(skate.sk);ghost.nudge('skate');$('letters').textContent=mode==='free'?skate.letters().join(' '):'';closePanels();spray.active=false;setState('skate');camera.near=.008;camera.updateProjectionMatrix();$('touch').classList.toggle('on',mobile||matchMedia('(pointer:coarse)').matches);$('skx').style.display='block';$('hint').innerHTML=mobile?'':'<b>W</b> push · <b>A/D</b> steer · hold <b>Space</b>, release to ollie · <b>J</b>+arrow flip · hold <b>K</b>+arrow grab · hold <b>Shift</b> manual · <b>Q/E</b> spin · land on rails to grind · <b>R</b> reset · controller works too';
@@ -309,8 +309,8 @@ $('sQual').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 $('sSound').onclick=()=>{setMute(!muted);$('sSound').setAttribute('aria-pressed',!muted);$('sSound').textContent=muted?'Sound off':'Sound on'};
 if(window.__n0boot&&window.__n0boot.muted){setMute(true);$('sSound').setAttribute('aria-pressed','false');$('sSound').textContent='Sound off'}
 const clockS=()=>{const h=localHour();$('sTime').textContent=`${fmt(h)} · ${h>=20||h<6?'night':h<8?'dawn':h<17?'day':'dusk'} outside`};clockS();
-function enterRoom(){startProps();initAudio();setMute(muted);if(remember.checked)try{localStorage.setItem('n0ise-entry','room')}catch(e){}else try{localStorage.removeItem('n0ise-entry')}catch(e){}
- splash.classList.add('out');setTimeout(()=>splash.remove(),1100);tween(VIEWS.room(),2.6,()=>{});setState('room');hint()}
+function enterRoom(){startProps();initAudio();setMute(muted);if(!qs.has("skip"))if(remember.checked)try{localStorage.setItem('n0ise-entry','room')}catch(e){}else try{localStorage.removeItem('n0ise-entry')}catch(e){}
+ splash.classList.add('out');setTimeout(()=>splash.remove(),1100);tween(VIEWS.room(),qs.has('skip') ? .15 : .85,()=>{});setState('room');hint()}
 $('sEnter').onclick=enterRoom;
 $('sApps').onclick=()=>{try{remember.checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='desktop.html'};
 if(qs.has('skip')||entryPref==='room'&&qs.has('room')||window.__n0boot&&window.__n0boot.enter)enterRoom();
@@ -333,7 +333,7 @@ function frame(){
  camera.position.copy(camPos);camera.lookAt(camLook);
  if(anim){anim.set_targets(blindsUp,ex.drawerOpen,ex.kbUp);anim.step(t,dt);ao=view(anim.out_ptr(),anim.out_len());W.blobs.forEach((b,i)=>{const o=5+i*4;b.position.set(ao[o],ao[o+1],ao[o+2]);b.scale.y=ao[o+3]});W.lavaL.intensity=ao[3]}
  else{W.blobs.forEach(b=>{const u=b.userData;b.position.set(Math.sin(t*.6+u.ph)*.012,.12+(Math.sin(t*u.sp+u.ph)*.5+.5)*.13,Math.cos(t*.5+u.ph)*.01);b.scale.y=1+Math.sin(t*1.3+u.ph)*.25});W.lavaL.intensity=.8+Math.sin(t*1.7)*.15}
- if(power){powerT+=dt;if(t-lastScr>1/20){drawScreen(W.scrC.getContext('2d'),640,480,powerT);lastScr=t}W.glow.intensity=(powerT<.4?powerT*.2:state==='site'?.03:.12)+Math.sin(t*90)*.004}
+ if(power){powerT+=dt;if(powerT<2.4&&t-lastScr>1/20){drawScreen(W.scrC.getContext('2d'),640,480,powerT);lastScr=t}W.glow.intensity=(powerT<.4?powerT*.2:state==='site'?.03:.12)+Math.sin(t*90)*.004}
  hourT+=dt;if(hourT>1&&manualHour==null){hourT=0;applyHour(localHour())}
  sky.tick(t,dt);spray.tick(dt);ex.tick(dt,t);ghost.tick(dt,t,{night:(sky.nightk||0)>.5,state});grade.uniforms.t.value=t%10;
  blindsK=anim?ao[0]:blindsK+((blindsUp?1:0)-blindsK)*Math.min(1,dt*3);W.blinds.scale.y=1-blindsK*.88;W.blinds.children.forEach((c,i)=>{c.rotation.x=.25+blindsK*.6});room.update({blinds:.3+.7*blindsK,power:power&&state!=='site'});
@@ -342,7 +342,7 @@ function frame(){
  const lv=room.level;if(lv&&W.blobs)boomLight.intensity=.12+lv*.3;
  if(scoreT>0){scoreT-=dt;if(scoreT<.5)score.style.opacity=Math.max(0,scoreT*2)}
  // when the DOM screen covers the view, render the 3D bezel at a lower rate
- if(state==='site'&&t-lastRender<1/24){requestAnimationFrame(frame);return}lastRender=t;
+ if(state==='site'&&t-lastRender<(screenUI.covered?1:1/10)){requestAnimationFrame(frame);return}lastRender=t;
  bloom.strength=state==='site'?.12:.38;bloom.threshold=.9+.6*sky.day;shadowTick();rsApp.frameId=++rsFrame;if(rs&&rs.f)renderer.render(scene,camera);else composer.render();if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
 frame();
 function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);tv&&tv.resize();

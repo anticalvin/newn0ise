@@ -510,3 +510,32 @@ svg.bic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-wi
 .gm-err{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-3);border-radius:12px;border:1px solid var(--n-line);font:500 var(--t-md)/1.4 var(--f-ui)}.gm-err span{flex:1 1 200px}
 .gm-done{display:flex;flex-direction:column;gap:var(--sp-2)}
 @media (prefers-reduced-motion:reduce){.gm-bar{transition:none}}
+
+/* Camera navigation stays above the scene. Object tools stay below it. */
+.camera-strip{display:none}
+#cameraHelp{font:400 13px/1.5 var(--lab);color:var(--mute);margin:8px 0 14px}
+@media(max-width:899px){
+ .camera-strip{position:absolute;display:flex;top:8px;left:50%;transform:translateX(-50%);padding:2px;border:1px solid #ffffff20;background:#171615ed;border-radius:28px;z-index:4}
+ .camera-strip button{background:none;border:none;font:600 12px var(--lab);color:var(--ink);min-height:44px;min-width:44px;padding:0 clamp(8px,2.6vw,16px);border-radius:22px}
+ .camera-strip [aria-pressed=true]{color:var(--n-on-acc);background:var(--n-acc)}
+ #stage #bTools,#stage #expand{background:#171615ed;border:1px solid #ffffff20;color:var(--ink);top:11px;height:44px;min-width:44px;border-radius:22px;padding:0 10px;font-size:12px}
+ #stage #expand{right:8px;width:44px;padding:0}
+ #stage.expanded #expand svg{transform:rotate(180deg)}
+ body:is([data-walk],[data-sgs]) :is(.camera-strip,#bTools,#expand){display:none}
+ .tabs.dock{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;touch-action:pan-y}
+ .tabs.dock .tab{font-size:clamp(11px,2.85vw,12px);min-width:0}
+ .tabs.dock .tab[aria-selected=true],#objbar .round[aria-pressed=true]::before{background:var(--n-acc);color:var(--n-on-acc)}
+ #objbar .round[aria-pressed=true]{color:var(--n-on-acc)}
+ #stage #objbar{max-width:calc(100% - 8px);gap:4px;overflow-x:auto;scrollbar-width:none}
+ body:has(#stage.expanded){overflow:hidden}
+}
+@media(max-width:359px){.camera-strip{left:52%}.camera-strip button{padding:0 6px}.tabs.dock{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#dialog.view-only .dialog-body>:not(.camera-angles,#viewslot,#viewh){display:none}
+#dialog .camera-angles .segment{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#dialog .camera-angles .pill{justify-content:center}
+#dialog.view-only #viewslot{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#dialog.view-only #viewslot .hud{grid-column:1/-1}
+#dialog.view-only #viewslot .hud:empty{display:none}
+#sceneStatus{font:500 12px var(--lab);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.widebar .actions{flex:none}
+#insstate:empty{display:none}
