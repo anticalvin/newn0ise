@@ -1,6 +1,7 @@
 // UI: warm graphite glass. Bottom dock (Land / Surface / Nature / Sky), mode switch, one-line hint, console, guide with honest status table.
 import { schemaForm, TRANSFORM_FIELDS, transformValues } from './inspector.js';
 import { createBuildPanel } from './buildpanel.js';
+import { createCoreModelPanel } from './modelpanel.js';
 import { createContentBrowser } from './contentbrowser.js';
 const GROUPS = [
   { id: 'land', name: 'Land', tools: [['raise', 'Raise'], ['lower', 'Lower'], ['smooth', 'Smooth'], ['flatten', 'Flatten']] },
@@ -334,8 +335,9 @@ export function mountWorkspace(n0) {
     host.querySelectorAll('input,select').forEach(i => { i.addEventListener('keydown', e => e.stopPropagation()); });
   }
   const buildPanel = createBuildPanel(a, { toast: (m, t) => ui.toast(m, t), select: id => { selectedEntity = id; setWorkspace('Scene'); } });
+  const modelPanel = createCoreModelPanel(a, { toast: (m, t) => ui.toast(m, t) });
   function renderDetails() {
-    if (workspace === 'Build') { details.innerHTML = ''; buildPanel.mount(details.appendChild(document.createElement('div'))); return; }
+    if (workspace === 'Build') { details.innerHTML = ''; buildPanel.mount(details.appendChild(document.createElement('div'))); modelPanel.mount(details.appendChild(document.createElement('div'))); return; }
     if (['World', 'Assets', 'Sky'].includes(workspace)) { details.innerHTML = ''; return; }
     let body = ''; const desc = nav.find(x => x[0] === workspace)?.[3] || '';
     if (workspace === 'Scene') {

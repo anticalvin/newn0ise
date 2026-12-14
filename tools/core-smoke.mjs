@@ -147,6 +147,7 @@ try{const pf=await import('./core-smoke-prefabs.mjs');extra=extra.concat(pf.test
 try{const pl=await import('./core-smoke-play.mjs');extra=extra.concat(pl.tests||[]);}catch(e){console.error('play tests failed to load:',e.message);}
 try{const bl=await import('./core-smoke-building.mjs');extra=extra.concat(bl.tests||[]);}catch(e){console.error('building tests failed to load:',e.message);}
 try{const sg=await import('./core-smoke-storage.mjs');extra=extra.concat(sg.tests||[]);}catch(e){console.error('storage tests failed to load:',e.message);}
+try{const ms=await import('./core-smoke-modelscript.mjs');extra=extra.concat(ms.tests||[]);}catch(e){console.error('modelscript tests failed to load:',e.message);}
 try{const gg=await import('./core-smoke-geo.mjs');extra=extra.concat(gg.tests||[]);}catch(e){console.error('geo tests failed to load:',e.message);}
 try{const ww=await import('./core-smoke-workspace.mjs');extra=extra.concat(ww.tests||[]);}catch(e){}
 try{const sx=await import('./core-smoke-studio.mjs');extra=extra.concat(sx.tests||[]);}catch(e){}
