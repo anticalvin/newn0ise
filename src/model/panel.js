@@ -139,6 +139,7 @@ export function createModelPanel(host, h) {
   return {
     root, run, get src() { return S.src; }, get result() { return S.result; }, get name() { return S.name; },
     setSource(src, name) { if (name) { S.name = name; nameIn.value = name; } setSrc(src, true); run(); },
+    place() { placeNow(false); },
     show() { sync(); if (!S.result) run(); else if (h.preview) { try { h.preview(buildGroup(THREE, S.result, { name: S.name })); } catch (e) {} } },
   };
 }

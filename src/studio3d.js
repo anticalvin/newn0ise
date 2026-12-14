@@ -64,6 +64,7 @@ import {createSceneKit} from './scenekit.js';
 import {createModelPanel} from './model/panel.js';
 import {buildGroup as buildModelGroup} from './model/three.js';
 import {evaluate as evaluateModel} from './model/eval.js';
+import {installN0Model} from './model/global.js';
 import {createMapSheet} from './geomap-ui.js';
 import {startLaunch3D} from './launch3d.js';
 import {createShared} from './assetlink/shared3d.js';
@@ -251,7 +252,7 @@ function buildModelKit(){
       const o=placeModelScript(name||'Model',g,src);selectObj(o.id);try{uPush();}catch(e){}toast('Added '+o.name+'. It is a real object now: move, scale and paint it.',3200);
     }});
   P.setPreviewVisible=v=>{if(prev)prev.visible=v;};
-  window.__model=P;
+  window.__model=P;installN0Model();
   return P;
 }
 function registerObject(name,root,kind,{fit=true,size=1.8,meta={},box=null}={}){

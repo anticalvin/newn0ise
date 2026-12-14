@@ -1,0 +1,13 @@
+# n0ise
+> Browser creative suite and game engine (no build step). Agents: start with AGENTS.md.
+
+## Make 3D models from text (agents)
+- [Agent guide + cheat sheet](docs/MODELING_AGENT.md): one call, strict errors with fixes, four-view PNG, ten rules, common mistakes
+- [Language reference + 10 worked examples](docs/MODELING.md): generated from the code
+- [Gallery of 23 models with renders](docs/model-gallery/index.html)
+- CLI: `node tools/model.mjs script.pipe --out x.glb --render x.png --svg x.svg --report` · `--parts` lists reusable parts · `--part stairs` prints one · `--functions` lists every function
+- Node/ES: `import { model, check } from './src/model/agent.js'` · browser console (3D page, Core): `N0Model.check(script)`, `N0Model.place(script, {name})`
+- Core: `{"cmd":"modelscript.build","id":"crate","script":"...","place":[0,0]}` makes a model resource that keeps its script
+
+## Game engine (Core)
+- [Making a game](docs/GAMEDEV.md) · [Scene API](AI.md) · `{"cmd":"describe"}` lists every command

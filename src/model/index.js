@@ -8,3 +8,6 @@ export { toGLB, toSTL, toOBJ, renderGeometry } from './export.js';
 export { EXAMPLES } from './examples.js';
 export { analyze, bbox, volume, area } from './geom.js';
 export { selectFaces, selectEdges, FACE_SELECTORS, EDGE_SELECTORS } from './select.js';
+export { model, check } from './agent.js';
+export { renderSheet, blueprintSVG, encodePNG } from './render.js';
+export { PARTS, SCENES, REGISTRY } from './parts.js';

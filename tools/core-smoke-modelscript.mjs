@@ -2,6 +2,7 @@
 export const tests=[];const t=(name,url,body)=>tests.push([name,url,body]);
 t('modelscript: a script builds a model resource, keeps its script, and errors carry line numbers','/core.html?start=island',`async()=>{
 const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(600);
+if(!window.N0Model)return 'window.N0Model missing';const nc=N0Model.check('a = bx(1)',{render:false});if(nc.ok||!nc.errors[0].suggestion)return 'N0Model.check should explain errors';const np=await N0Model.place('box(1, 1, 1)',{name:'N0 box',at:[4,4]});if(!np.ok)return 'N0Model.place failed: '+JSON.stringify(np);
 const bad=await n0.exec({cmd:'modelscript.build',id:'bad',script:'a = box(1, 1, 1\\nb = 2'});if(bad.ok||bad.code!=='modelscript.error'||!(bad.line>=1))return 'bad script should fail with a line: '+JSON.stringify(bad);
 const empty=await n0.exec({cmd:'modelscript.build',id:'nothing',script:'x = 3'});if(empty.ok||empty.code!=='modelscript.empty')return 'no shapes should say so: '+JSON.stringify(empty);
 const ex=await n0.exec({cmd:'modelscript.examples',id:'bracket'});if(!ex.ok||!ex.script)return 'examples missing';

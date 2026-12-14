@@ -10,6 +10,10 @@ The ideas (pipe syntax, semantic selectors, strict booleans, a lint report) were
 
 - **3D page, Model tab**: a code editor with line numbers, live build (about half a second after you stop typing), plain-language errors you can click to jump to the line, Undo and Redo, ten example scripts, the Checks report, and GLB, STL and OBJ export. **Add to scene** makes a real object (move, scale, paint). With a scripted object selected, **Update selected** rebuilds it in place. The script is saved with the scene and the object is rebuilt on load. Ctrl or Cmd plus Enter builds at once.
 
+## For agents
+
+Start with [MODELING_AGENT.md](MODELING_AGENT.md) (the loop, cheat sheet, rules, common mistakes). CLI: `node tools/model.mjs script.pipe --out x.glb --render x.png --svg x.svg --report`. Entry points: `model()` and `check()` in `src/model/agent.js`, `window.N0Model` in the 3D page and Core, `modelscript.build` in Core. 23 ready scripts with renders: [model-gallery/index.html](model-gallery/index.html).
+
 ## Using it from code (agents, tests, tools)
 
 ```js

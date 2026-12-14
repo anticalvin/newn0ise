@@ -8,6 +8,9 @@ import { evaluate } from '../model/eval.js';
 import { formatReport } from '../model/lint.js';
 import { toGLB } from '../model/export.js';
 import { EXAMPLES } from '../model/examples.js';
+import { installN0Model } from '../model/global.js';
+
+if (typeof window !== 'undefined') installN0Model();   // window.N0Model for agents in the console
 
 export const MODELSCRIPT_COMMANDS = {
   'modelscript.build': '{id?, name?, script, place?:[x,z], collider?:"mesh"|"bbox"|"none"} → Promise: evaluate the script (see docs/MODELING.md), make a model resource from it and keep the script. Errors come back with line and col. Rebuilds the model if the id was built before.',

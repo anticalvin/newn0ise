@@ -2,7 +2,7 @@
 //   node --test tools/model-test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, functionTable, toGLB, toSTL, toOBJ, formatReport, EXAMPLES, analyze, bbox, volume, selectFaces, selectEdges, parse } from '../src/model/index.js';
+import { evaluate, functionTable, model, check, renderSheet, blueprintSVG, REGISTRY, toGLB, toSTL, toOBJ, formatReport, EXAMPLES, analyze, bbox, volume, selectFaces, selectEdges, parse } from '../src/model/index.js';
 import * as S from '../src/model/shapes.js';
 import * as O from '../src/model/ops.js';
 import { boolean } from '../src/model/csg.js';
@@ -152,4 +152,31 @@ test('agent api: pure, deterministic, documented', () => {
   assert.equal(JSON.stringify([...a.parts[0].mesh.pos]), JSON.stringify([...b.parts[0].mesh.pos]));
   const t = functionTable(); for (const n of ['box', 'cyl', 'sphere', 'cut', 'union', 'intersect', 'bevel', 'shell', 'mirror', 'pattern_linear', 'pattern_radial', 'extrude', 'loft', 'sweep', 'revolve', 'on', 'align', 'mat']) assert.ok(t.find(f => f.name === n), n);
   const e = evaluate('x = nothing_here'); assert.equal(e.ok, false); assert.equal(typeof e.errors[0].line, 'number'); assert.ok(e.errors[0].text.includes('nothing_here'));
+});
+
+test('agent entry point: model() returns plain data, check() gives findings with fixes', () => {
+  const m = model('a = box(1, 2, 3)'); assert.equal(m.ok, true); assert.equal(m.meshes[0].name, 'a'); assert.deepEqual(m.meshes[0].bbox.size, [1, 2, 3]); assert.equal(m.meshes[0].triangles, 12);
+  const bad = check('base = bx(2, 1, 1)'); assert.equal(bad.ok, false); const e = bad.errors[0]; assert.equal(e.line, 1); assert.deepEqual(e.suggestion, { replace: 'bx', with: 'box' }); assert.match(e.snippet, /\^/); assert.match(bad.findings[0].fix, /Replace "bx" with "box"/);
+  const t = check('a = box(1, 1, 1) | cut(3)'); assert.match(t.errors[0].signature, /^solid \| cut\(/);
+  const f = check('a = box(1, 1, 1)\nb = box(1, 1, 1) | move(5, 0, 0)', { render: false }); assert.equal(f.ok, true); assert.ok(f.findings.some(x => x.code === 'FLOATING' && x.fix.length > 10)); assert.equal(f.sheet, undefined);
+  assert.equal(check('a = box(1, 1, 1)', {}).clean, true);
+});
+test('zero-GPU renderer: valid PNG sheet, deterministic, blueprint has dimensions', () => {
+  const r = evaluate(EXAMPLES.find(x => x.id === 'table').script), s = renderSheet(r, { size: 200 }), s2 = renderSheet(r, { size: 200 });
+  assert.deepEqual([...s.png.slice(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]); assert.equal(s.width, 400); assert.equal(s.height, 400); assert.deepEqual(s.png, s2.png);
+  const dv = new DataView(s.png.buffer, s.png.byteOffset); assert.equal(dv.getUint32(16), 400); assert.equal(dv.getUint32(20), 400);
+  const dark = []; // the sheet must contain drawn pixels (not only background): decode the stored blocks
+  let o = 33 + 8 + 2, raw = []; const end = s.png.length - 12; while (o < end) { const n = s.png[o + 1] | (s.png[o + 2] << 8); raw.push(s.png.subarray(o + 5, o + 5 + n)); o += 5 + n; if (s.png[o - n - 5] === 1) break; }
+  assert.ok(raw[0].some(v => v < 100), 'some dark outline pixels'); dark.length;
+  const svg = blueprintSVG(r); assert.match(svg, /^<svg/); assert.match(svg, /1\.6 m/); assert.match(svg, /0\.77 m/); assert.match(svg, /FRONT/);
+  assert.equal(renderSheet({ parts: [], materials: [] }).width, 960);
+});
+test('registry: every part and scene builds clean, watertight, in budget', () => {
+  assert.ok(REGISTRY.length >= 13);
+  for (const e of REGISTRY) {
+    const t = Date.now(), r = evaluate(e.script); assert.ok(r.ok, `${e.id}: ${r.errors.map(x => x.message).join('; ')}`);
+    for (const p of r.parts) assert.ok(analyze(p.mesh).watertight, `${e.id}/${p.name}`);
+    assert.deepEqual(r.report.warnings.filter(w => w.level !== 'info'), [], e.id);
+    const tris = r.parts.reduce((s, p) => s + p.mesh.idx.length / 3, 0); assert.ok(tris < 5000, `${e.id} has ${tris} triangles`); assert.ok(Date.now() - t < 6000, `${e.id} took ${Date.now() - t} ms`);
+  }
 });
