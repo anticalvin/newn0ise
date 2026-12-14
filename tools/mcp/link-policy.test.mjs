@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {tools,forward} from './link-policy.mjs';
+test('nine unique annotated tools',()=>{assert.equal(tools.length,9);assert.equal(new Set(tools.map(t=>t.name)).size,9);assert.ok(tools.every(t=>typeof t.annotations.readOnlyHint==='boolean'));});
+test('inspection maps to fixed command',()=>assert.deepEqual(forward('n0_inspect_core',{view:'entity.inspect',id:'shop'}),{name:'n0_core',arguments:{command:{cmd:'entity.inspect',id:'shop'}}}));
+test('no raw execution, files or apply',()=>{for(const name of ['n0_core','n0_run','n0_batch','n0_export','n0_direct_apply','n0_clear','n0_vector'])assert.throws(()=>forward(name,{}));});
+test('reject substitution and extra arguments',()=>{assert.throws(()=>forward('n0_inspect_core',{view:'project.delete'}));assert.throws(()=>forward('n0_inspect_core',{view:'entity.list',cmd:'scene.new'}));assert.throws(()=>forward('n0_inspect_core',{view:'entity.inspect'}));});
+test('draft edit allowlist',()=>{assert.equal(forward('n0_direct_propose',{commands:[{cmd:'direction.patch',kind:'shot',id:'s3',set:{dur:2}}]}).name,'n0_direct_propose');for(const cmd of ['sequence.play','direction.apply','direction.load','direction.batch','direction.handoff'])assert.throws(()=>forward('n0_direct_propose',{commands:[{cmd}]}));});
+test('payload and render bounds',()=>{assert.throws(()=>forward('n0_direct_propose',{commands:Array.from({length:41},()=>({cmd:'direction.role'}))}));assert.throws(()=>forward('n0_direct_propose',{commands:[{cmd:'direction.patch',set:{a:'x'.repeat(65536)}}]}));assert.throws(()=>forward('n0_direct_read',{from:0,to:61}));assert.throws(()=>forward('n0_direct_preview',{times:[0,1,2,3,4]}));});
+test('validate route and draft id',()=>{assert.throws(()=>forward('n0_capabilities',{route:'fake'}));assert.throws(()=>forward('n0_direct_discard',{}));assert.deepEqual(forward('n0_status'),{name:'n0_status',arguments:{}});});
+test('reject nested reserved keys and excessive nesting',()=>{assert.throws(()=>forward('n0_direct_propose',JSON.parse('{"commands":[{"cmd":"direction.patch","set":{"__proto__":{"polluted":true}}}]}')));let x={};for(let i=0;i<35;i++)x={child:x};assert.throws(()=>forward('n0_direct_propose',{commands:[{cmd:'direction.patch',set:x}]}));});
