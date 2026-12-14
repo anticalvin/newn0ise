@@ -30,3 +30,9 @@ Each game is a small function that adds meshes and rules and exposes `targets` t
 - Online models need a network on first use and again when a scene is reopened on a new device.
 - No multiplayer, no AI navigation (drones fly straight at you), no save of game state mid-run.
 - The editor is not a full Unreal editor: no prefab hierarchy editing, no terrain splines, no blueprint scripting, no material graph.
+
+## Scripted models (Build workspace, desktop only)
+
+The Build workspace has a Model panel under the Building panel: write a short script in the modeling language (docs/MODELING.md), see a turnable preview and the Checks report, then **Save as model**. The result is an ordinary model resource (kind `model`, category Scripted, listed in the Models tab and the resource registry) and one is placed where the camera is looking. The script is kept in the model's metadata, so it travels with the project and **Edit** brings it back for another round. Saving again under the same name rebuilds the model; entities already in the scene keep the old shape until the scene reloads.
+
+Commands (all `core.exec`, so agents can do the same): `modelscript.build {id?, name?, script, place?:[x,z], collider?}`, `modelscript.get {id}`, `modelscript.list`, `modelscript.examples {id?}`. Errors come back as `modelscript.error` with `line`, `col` and a plain-language message. Test: `node tools/core-smoke.mjs modelscript:`.

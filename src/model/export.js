@@ -32,7 +32,8 @@ export function toGLB(result, opts = {}) {
   const addView = (arr, target) => { const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength), off = bins.reduce((s, b) => s + pad4(b.length), 0); bins.push(bytes); views.push({ buffer: 0, byteOffset: off, byteLength: bytes.length, ...(target ? { target } : {}) }); return views.length - 1; };
   const used = new Map();   // material index -> glTF material index
   const gm = [];
-  const matOf = (i) => { if (used.has(i)) return used.get(i); const m = mats[i] || mats[0]; const o = { name: m.name, pbrMetallicRoughness: { baseColorFactor: [...m.color, m.opacity], metallicFactor: m.metallic, roughnessFactor: m.roughness } }; if (m.emissive && m.emissive.some(v => v > 0)) o.emissiveFactor = m.emissive; if (m.opacity < 1) o.alphaMode = 'BLEND'; gm.push(o); used.set(i, gm.length - 1); return gm.length - 1; };
+  const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);   // material colours are sRGB; glTF wants linear
+  const matOf = (i) => { if (used.has(i)) return used.get(i); const m = mats[i] || mats[0]; const o = { name: m.name, pbrMetallicRoughness: { baseColorFactor: [...m.color.map(lin), m.opacity], metallicFactor: m.metallic, roughnessFactor: m.roughness } }; if (m.emissive && m.emissive.some(v => v > 0)) o.emissiveFactor = m.emissive.map(lin); if (m.opacity < 1) o.alphaMode = 'BLEND'; gm.push(o); used.set(i, gm.length - 1); return gm.length - 1; };
   for (const part of result.parts) {
     const g = renderGeometry(part.mesh), pos = new Float32Array(g.positions.length); for (let i = 0; i < pos.length; i++) pos[i] = g.positions[i] * scale;
     let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], pos[i + k]); mx[k] = Math.max(mx[k], pos[i + k]); }
