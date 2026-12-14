@@ -95,12 +95,16 @@ vec3 skPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp);ve
     const colorBlock=`#include <color_fragment>
 float skM=mix(.25,1.,smoothstep(.3,.7,skNoise(vSP*70.)*.65+skNoise(vSP*190.)*.35));float skStr=vZone.x*uDetail*skM,skCav=0.;vec3 skN=normalize(vSN);vec2 skCF=vSP.xy*uTile*vZone.y,skCS=vSP.zy*uTile*vZone.y;
 float skWF=pow(abs(skN.z),9.)+.0001,skWS=pow(abs(skN.x),9.)+.0001;float skWsum=skWF+skWS;skWF/=skWsum;skWS/=skWsum;
-if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);skCav=0.; /* pore cavity removed on purpose: skin reads smooth and real at portrait range */
- diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.82,.78),clamp(vZone.z,0.,1.)*.65);}
+if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);// Fade micro-relief before it aliases. Keep pigment anchored in bind space.
+ skCav=clamp(.5-(tF.g*skWF+tS.g*skWS),0.,.4)*skFade(skCF).y;
+ float pigment=skNoise(vSP*107.)-.5;
+ diffuseColor.rgb*=1.+vec3(.045,.082,.095)*pigment*skStr;
+ diffuseColor.rgb*=1.-.12*skCav*skStr;
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,.87,.83),clamp(vZone.z,0.,1.)*.65);}
 diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(vZone.w*uScalp,0.,1.)*.75);
 diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.64,.58),clamp(vCav*uCav,0.,1.));`;
     const rough=`#include <roughnessmap_fragment>
-roughnessFactor=clamp(roughnessFactor*(1.+skCav*skStr*.9)*(1.+uDetail*.3*(skNoise(vSP*38.)-.5)),0.,1.);`;
+roughnessFactor=clamp(roughnessFactor*(1.-.13*vZone.z*uDetail)*(1.+skCav*skStr*.9)*(1.+uDetail*.3*(skNoise(vSP*38.)-.5)),0.,1.);`;
     const nrm=`#include <normal_fragment_maps>
 if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))-hF,skH(skCF+dFdy(skCF))-hF),dS=vec2(skH(skCS+dFdx(skCS))-hS,skH(skCS+dFdy(skCS))-hS);
  vec2 dh=(dF*skWF+dS*skWS)*uDepth*1.6*skStr;normal=skPerturb(-vViewPosition,normal,dh,faceDirection);}`;
@@ -137,9 +141,17 @@ export function patchEyeShader(THREE,mat,U){
 #endif`;
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEC;uniform vec3 uEye;uniform float uPar;uniform vec2 uSz;').replace('#include <map_fragment>',map)
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\n\treflectedLight.indirectDiffuse*=eyOcc;reflectedLight.indirectSpecular*=eyOcc*eyOcc;reflectedLight.directSpecular*=eyOcc;')
+      // Camera-side bounce card reflected in the convex eye. Filter at a distance.
+      .replace('#include <opaque_fragment>',`
+        vec3 eyeReflection=reflect(-normalize(vViewPosition),normal);
+        float cardDist=length(eyeReflection.xy-vec2(-.32,.36));
+        float footprint=max(fwidth(cardDist),.015);
+        float catchlight=(1.-smoothstep(.045,.095+footprint*.5,cardDist))*min(1.,.12/footprint);
+        outgoingLight+=vec3(1.,.92,.83)*catchlight*smoothstep(.5,.8,eyeReflection.z)*eyOcc;
+        #include <opaque_fragment>`)
       .replace('varying vec3 vEP;varying vec3 vEC;uniform vec3 uEye','varying vec3 vEP;varying vec3 vEC;varying vec3 vEW;uniform vec3 uEye');
   };
-  mat.customProgramCacheKey=()=>'n0eye-p5';
+  mat.customProgramCacheKey=()=>'n0eye-p6';
 }
 
 /* tear line and wet edge for the cornea shell: a thin, very glossy, faintly bright band along the lower lid margin (v runs bottom to top on the sphere) */
