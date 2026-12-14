@@ -22,7 +22,7 @@ const box = (w, h, d, m, x, y, z, parent) => { const o = new THREE.Mesh(new THRE
 function lowerBody(p) {
   const { L, W, wb, wr, belt } = p, pts = [], hl = L / 2, y0 = 0.24, arch = r => { const a = []; for (let i = 0; i <= 14; i++) { const t = Math.PI * i / 14; a.push([Math.cos(t) * r, y0 + Math.sin(t) * (r * 0.98)]); } return a; };
   const r = wr + 0.1, f = wb / 2, hood = belt - 0.03, nose = belt * 0.62;
-  pts.push([hl - 0.08, y0], [hl, y0 + 0.16], [hl + 0.01, nose], [hl - 0.3, hood - 0.17], [hl - 0.95, hood - 0.08], [hl * 0.12, belt - 0.01], [-hl * 0.25, belt - 0.02], [-hl + 0.55, belt - 0.1], [-hl + 0.1, belt - 0.17], [-hl, belt - 0.34], [-hl, y0 + 0.2], [-hl + 0.1, y0]);   // sloped nose, flowing hood, lower tail
+  pts.push([hl - 0.08, y0], [hl, y0 + 0.16], [hl + 0.01, nose], [hl - 0.3, hood - 0.17], [hl - 0.95, hood - 0.08], [hl * 0.12, belt - 0.01], [-hl * 0.25, belt - 0.02], [p.cabin[0], belt - .055], [-hl + 0.55, belt - 0.1], [-hl + 0.1, belt - 0.17], [-hl, belt - 0.34], [-hl, y0 + 0.2], [-hl + 0.1, y0]);   // sloped nose, flowing hood, lower tail
   for (const [x, y] of arch(r).reverse()) pts.push([x - f, y]);   // rear arch (right to left traversal)
   for (const [x, y] of arch(r).reverse()) pts.push([x + f, y]);   // front arch
   const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
@@ -37,12 +37,12 @@ function greenhouse(p) {
 }
 
 // the bonnet is the upward-facing surface of the lower body between the windscreen base and the nose: cut it out so it can bend up and fly off
-function splitHood(g, p) {
+function splitHood(g, p, rear=false) {
   const ng = g.index ? g.toNonIndexed() : g, pos = ng.attributes.position, nor = ng.attributes.normal, uv = ng.attributes.uv, hl = p.L / 2, z0 = Math.max(0.25, hl * 0.12), z1 = hl - 0.28, yTop = GROUND + p.belt - 0.45;
   const rp = [], rn = [], ru = [], hp = [], hn = [], hu = []; let hy = -1e9;
   for (let i = 0; i < pos.count; i += 3) {
     const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3, cy = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3, cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3, ny = (nor.getY(i) + nor.getY(i + 1) + nor.getY(i + 2)) / 3;
-    const isHood = cz > z0 && cz < z1 && ny > 0.5 && cy > yTop && Math.abs(cx) < p.W / 2 - 0.12, A = isHood ? hp : rp, N = isHood ? hn : rn, U = isHood ? hu : ru; if (isHood) hy = Math.max(hy, cy);
+    const isHood = (rear ? cz < p.cabin[0] && cz > -hl+.09 : cz > z0 && cz < z1) && ny > 0.5 && cy > yTop && Math.abs(cx) < p.W / 2 - 0.12, A = isHood ? hp : rp, N = isHood ? hn : rn, U = isHood ? hu : ru; if (isHood) hy = Math.max(hy, cy);
     for (let k = 0; k < 3; k++) { A.push(pos.getX(i + k), pos.getY(i + k), pos.getZ(i + k)); N.push(nor.getX(i + k), nor.getY(i + k), nor.getZ(i + k)); if (uv) U.push(uv.getX(i + k), uv.getY(i + k)); }
   }
   const mk = (a, n, u) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); if (u.length) b.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); return b; };
@@ -89,7 +89,20 @@ export function buildCarModel(profile = 'coupe', color) {
   const black = mat(0x15181a, 0.8), chrome = mat(0xb3b8b6, 0.22, 0.9), trim = mat(0x232628, 0.6, 0.2);
   const grp = (name, kind, parent = body) => { const g = new THREE.Group(); g.name = name; g.userData.part = kind; parent.add(g); return g; };
   const parts = [], dentMeshes = [], lowG = lowerBody(p), { rest: restG, hood: hoodG, hinge: hoodHinge } = splitHood(lowG, p);
-  const lo = new THREE.Mesh(cutDoorOpenings(restG, p, doorRect(p)), paint); lo.castShadow = lo.receiveShadow = true; body.add(lo); dentMeshes.push(lo);
+  const boot = splitHood(restG,p,true), hinge = grp('boot','boot');
+  const lid = new THREE.Mesh(boot.hood,paint);
+  hinge.position.set(0,Y(p.belt-.055),p.cabin[0]);
+  lid.position.copy(hinge.position).negate(); hinge.add(lid);
+  const depth=p.L/2+p.cabin[0]-.1, width=p.W-.28;
+  const well=grp('luggage well','trim');
+  well.position.set(0,hinge.position.y-.34,p.cabin[0]-depth/2);
+  box(width,.04,depth,black,0,0,0,well);
+  for(const sign of [-1,1]){
+    box(.04,.29,depth,trim,sign*width/2,.14,0,well);
+    box(width,.23,.04,trim,0,.11,sign*depth/2,well);
+  }
+  for(let i=-3;i<=3;i++) box(.024,.014,depth*.91,trim,i*width/9,.026,0,well);
+  const lo = new THREE.Mesh(cutDoorOpenings(boot.rest, p, doorRect(p)), paint); lo.castShadow = lo.receiveShadow = true; body.add(lo); dentMeshes.push(lo);
   const hoodPiv = grp('hood', 'hood'), hoodMesh = new THREE.Mesh(hoodG, paint); hoodMesh.castShadow = true; hoodPiv.position.set(0, hoodHinge[1], hoodHinge[0]); hoodMesh.position.set(0, -hoodHinge[1], -hoodHinge[0]); hoodPiv.add(hoodMesh); dentMeshes.push(hoodMesh);
   // under the bonnet: a dark tray and an engine block, so a missing bonnet shows something instead of the ground
   { const ebl = mat(0x0c0d0e, 0.95), blk = mat(0x3a3f42, 0.5, 0.6); box(p.W * 0.8, 0.04, p.L * 0.3, ebl, 0, hoodHinge[1] - 0.2, hoodHinge[0] + p.L * 0.15, body); box(0.62, 0.3, 0.7, blk, 0, hoodHinge[1] - 0.34, hoodHinge[0] + p.L * 0.17, body); }
@@ -118,7 +131,7 @@ export function buildCarModel(profile = 'coupe', color) {
   box(p.W * 0.42, 0.15, 0.04, black, 0, Y(p.belt - 0.3), hl + 0.0, body); const bF = grp('bumper front', 'bumper'), bR = grp('bumper rear', 'bumper'); dentMeshes.push(box(p.W * 0.9, 0.12, 0.14, black, 0, Y(0.25), hl - 0.02, bF), box(p.W * 0.9, 0.12, 0.14, black, 0, Y(0.25), -hl + 0.02, bR));
   const plate = (z, s) => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#e8e6da'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#1b1d1e'; g.font = 'bold 30px monospace'; g.textAlign = 'center'; g.fillText('AH 0' + (profile.length * 17 % 90 + 10), 64, 42); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); m.position.set(0, Y(0.5), z + s * 0.012); if (s < 0) m.rotation.y = Math.PI; body.add(m); };
   plate(hl + 0.0, 1); plate(-hl - 0.0, -1);
-  if (p.spoiler) { const sp = grp('spoiler', 'spoiler'); dentMeshes.push(box(p.W * 0.74, 0.05, 0.3, paint, 0, Y(belt0(p) + 0.18), -hl + 0.28, sp)); for (const sx of [-1, 1]) box(0.05, 0.18, 0.12, black, sx * p.W * 0.28, Y(belt0(p) + 0.08), -hl + 0.28, sp); }
+  if (p.spoiler) { const sp = grp('spoiler', 'spoiler'); hinge.attach(sp); dentMeshes.push(box(p.W * 0.74, 0.05, 0.3, paint, 0, Y(belt0(p) + 0.18), -hl + 0.28, sp)); for (const sx of [-1, 1]) box(0.05, 0.18, 0.12, black, sx * p.W * 0.28, Y(belt0(p) + 0.08), -hl + 0.28, sp); }
   if (p.rack) for (const sx of [-1, 1]) box(0.04, 0.05, z1 - z0 - 0.9, chrome, sx * p.W * 0.33, Y(p.H + 0.06), (z0 + z1) / 2 - 0.2, body);
   // side skirts, door shut lines and handles: small things that make the flank read as a car
   for (const sx of [-1, 1]) { box(0.05, 0.1, p.wb - 0.5, black, sx * (p.W / 2 - 0.02), Y(0.27), 0, body); box(0.012, p.belt - 0.5, 0.012, black, sx * (p.W / 2 + 0.085), Y((p.belt + 0.4) / 2), z0 + 0.12, body); box(0.012, p.belt - 0.5, 0.012, black, sx * (p.W / 2 + 0.085), Y((p.belt + 0.4) / 2), z1 - 0.28, body); box(0.02, 0.025, 0.16, chrome, sx * (p.W / 2 + 0.09), Y(p.belt - 0.08), z0 + 0.34, body); }
@@ -146,8 +159,16 @@ export function buildCarModel(profile = 'coupe', color) {
     root, body, paint, glass, wheels, doors, dentMeshes, glassMeshes: [gh], hood: { pivot: hoodPiv, hang: 0 }, hoodHinge, lights: { heads, tails, hlM, tlM }, dims: p, seats,
     anchors: { seat: [-0.4, p.belt - 0.43 + 0.06 - 0.45 + GROUND, seatZ - 0.05], doorD: [-(p.W / 2 + 0.55), GROUND + 0.9, seatZ + 0.1], doorP: [p.W / 2 + 0.55, GROUND + 0.9, seatZ + 0.1], exitD: [-(p.W / 2 + 0.95), GROUND, seatZ + 0.1], exitP: [p.W / 2 + 0.95, GROUND, seatZ + 0.1], headL: [-p.W * 0.33, GROUND + p.belt - 0.18, hl], headR: [p.W * 0.33, GROUND + p.belt - 0.18, hl] },
     setLamps(head, brake, reverse) { hlM.emissiveIntensity = head ? 2.4 : 0.15; tlM.emissiveIntensity = brake ? 3.2 : head ? 0.9 : 0.25; },
+    trunk:{pivot:hinge,target:0},
+    togglePanel(index) {
+      const panel=index===2 ? this.trunk : doors[index];
+      panel.target=panel.target?0:1;
+      return panel.target;
+    },
     setDoor(i, open) { doors[i].target = open ? 1 : 0; },
-    update(dt) { for (const d of doors) { d.open += (d.target - d.open) * (1 - Math.exp(-9 * dt)); d.pivot.rotation.y = -d.side * (d.open + d.hang * 0.55); } },
+    update(dt) {
+      hinge.rotation.x+=(out.trunk.target*1.14-hinge.rotation.x)*(1-Math.exp(-7*dt));
+      for (const d of doors) { d.open += (d.target - d.open) * (1 - Math.exp(-9 * dt)); d.pivot.rotation.y = -d.side * (d.open + d.hang * 0.55); } },
     dispose() { root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); [paint, glass, black, chrome, trim].forEach(m => m.dispose()); },
   };
   return out;

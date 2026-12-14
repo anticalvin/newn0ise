@@ -11,17 +11,30 @@ export class Walker {
   constructor() { this.x = 0; this.z = 0; this.y = 0; this.vy = 0; this.yaw = 0; this.speed = 0; this.onGround = true; this.vx = 0; this.vz = 0; }
   update(dt, mx, mz, run, jump, w) {
     if (this.m) { this.stepMantle(dt); return; }
-    const want = Math.hypot(mx, mz), top = (run ? 5.2 : 1.9) * (this.mul || 1); this.running = !!run && want > 0.1;
+    const want = Math.hypot(mx, mz), top = this.swimming ? (run ? 2.8 : 1.65) : (run ? 5.2 : 1.9) * (this.mul || 1); this.running = !!run && want > 0.1;
     const tx = want ? mx / want * top : 0, tz = want ? mz / want * top : 0, k = 1 - Math.exp(-10 * dt);
     this.vx += (tx - this.vx) * k; this.vz += (tz - this.vz) * k; this.speed = Math.hypot(this.vx, this.vz);
-    if (this.speed > 0.2) this.yaw = Math.atan2(this.vx, this.vz);
+    if (this.speed > 0.2) {
+      const turn=Math.atan2(this.vx,this.vz)-this.yaw;
+      this.yaw += Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-15*dt));
+    }
     let nx = this.x + this.vx * dt, nz = this.z + this.vz * dt;
     const r = w.resolve(nx, nz, 0.38, null); nx = r.x; nz = r.z;
     const g0 = w.groundAt(this.x, this.z, this.y), g1 = w.groundAt(nx, nz, this.y), run1 = Math.hypot(nx - this.x, nz - this.z);
-    if (g1 < -1.1 || (this.onGround && run1 > 1e-4 && (g1 - g0) / run1 > 1.1 && g1 - g0 > 0.5)) { this.vx = this.vz = 0; this.speed = 0; }   // deep sea or a cliff: stop
+    if ((!w.ocean && g1 < -1.1) || (this.onGround && run1 > 1e-4 && (g1 - g0) / run1 > 1.1 && g1 - g0 > 0.5)) { this.vx = this.vz = 0; this.speed = 0; }   // deep sea or a cliff: stop
     else if (this.cliffs && this.onGround && this.speed > 0.3 && this.probe(g0, w)) { /* a mantle began, or the rock is too steep to walk */ if (!this.m) { this.vx *= 0.2; this.vz *= 0.2; this.speed = 0; } }
     else { this.x = nx; this.z = nz; }
     const ground = w.groundAt(this.x, this.z, this.y);
+    const sea = w.ocean && ground < 0 ? w.ocean.heightAt(this.x,this.z) : -Infinity;
+    this.swimming = ground < (this.swimming ? -.75 : -1.05) && this.y < sea+.12;
+    this.swim = (this.swim||0) + (Number(this.swimming)- (this.swim||0))*(1-Math.exp(-6*dt));
+    if(this.swim<.01)this.swim=0;
+    if(this.swimming){
+      this.onGround=false;
+      this.vy += ((sea-.95-this.y)*30-9*this.vy)*dt;
+      this.y=Math.max(ground,this.y+this.vy*dt);
+      return;
+    }
     if (jump && this.onGround) { this.vy = 5.2; this.onGround = false; }
     this.vy -= 18 * dt; this.y += this.vy * dt;
     if (this.y <= ground) { this.y = ground; this.vy = 0; this.onGround = true; } else if (this.y > ground + 0.05) this.onGround = false;

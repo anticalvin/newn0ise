@@ -182,7 +182,13 @@ export class Car {
       }
     }
     this.model.wheels.forEach((w, i) => { const o = this.wp[i], r = this.wheelDef[i].pos, s = this.wheelState[i]; if (s.lost) return; w.pivot.visible = true; w.pivot.position.set(r[0], r[1] - o.s, r[2]); w.pivot.rotation.set(0, o.st, 0); w.rim.rotation.x = w.tyre.rotation.x = -o.r; const f = 1 - 0.14 * s.flat; w.pivot.scale.set(1, f, f); w.pivot.position.y -= (1 - f) * this.p.wr; });
-    this.model.setLamps(this.headOn, this.braking, this.reversing); this.model.update(dt);
+    const key=this.a.input?.keys?.has('o');
+    if(key && !this.panelDown && !this.driver && this.model.togglePanel && this.a.player?.pos){
+      const at=this.mesh.worldToLocal(this.a.player.pos.clone());
+      if(at.length()<3.4) this.model.togglePanel(at.z < -1.35 ? 2 : at.x < 0 ? 0 : 1);
+    }
+    this.panelDown=key;
+    this.model.setLamps(this.headOn || (this.driven && this.a.env?.day < .36), this.braking, this.reversing); this.model.update(dt);
   }
   // put the car back on its wheels at a position and heading (race reset, falling out of the world)
   reset(x, y, z, yaw) { const b = this.body; b.setTranslation({ x, y: y + 1, z }, true); b.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true); this.steer = 0; this.gear = 1; this.wheelState.forEach(s => { s.omega = 0; s.s = s.sPrev = SREST; }); this.pp.set(x, y + 1, z); this.cp.copy(this.pp); this.pq.copy(this.cq.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2))); this.cq.copy(this.pq); }

@@ -40,7 +40,7 @@ export class Gait {
     const sg = i === 0 ? -1 : 1, w = G.hipX + 0.015 + 0.05 * stance, fw = stance * (i === 1 ? 0.2 : -0.1), c = Math.cos(yaw), s = Math.sin(yaw);
     return out.set(hc.x + c * sg * w + s * fw, 0, hc.z - s * sg * w + c * fw);
   }
-  reset() { this.init = false; }
+  reset() { this.init = false; this.armDrive = this.sn = 0; }
   /** Advance the plan. ch: Character, G: geometry in world metres {L1, L2, ankle, hipX, hipY}, s: update state, ground: (x,z)->y. Returns false when the planner is idle (feet follow the pose). */
   update(ch, dt, s, G, ground, restHip, extraDrop = 0) {
     const n = Math.min(8, Math.max(1, Math.ceil(dt / 0.017))), h = dt / n; for (let i = 0; i < n; i++) this.step(ch, h, s, G, ground, restHip, extraDrop); this.live = true; return true;
@@ -109,7 +109,10 @@ export class Gait {
     this.dropW = this.hipY - restHip;
     // arm / torso swing signal from where the feet really are: + when the left foot is ahead of the right
     const za = (this.f[1].p.x - this.f[0].p.x) * fx + (this.f[1].p.z - this.f[0].p.z) * fz, sg = clamp(za / Math.max(0.3, sl * 1.3 + 0.12), -1, 1);
-    this.sn += (sg - this.sn) * Math.min(1, dt * 18);
+    // Lead the shoulder slightly to compensate for elbow and pose damping.
+    const lag = sg - this.sn;
+    this.sn += lag * (1 - Math.exp(-18 * dt));
+    this.armDrive = clamp(this.sn + lag * .85, -1, 1);
     // which side carries the weight (for the lateral shift): -1 right, +1 left
     this.shift = (A.mode === 1 ? 1 : 0) - (B.mode === 1 ? 1 : 0);
     this.live = true;
