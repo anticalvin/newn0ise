@@ -2,13 +2,14 @@
 // Desktop only, like the rest of Core. Everything it does is a core.exec call, so a script or an agent can do the same.
 import * as THREE from 'three';
 import { createModelPanel } from '../model/panel.js';
+import { installN0Model } from '../model/global.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const btn = (label, cls, fn) => { const b = el('button', 'ws-detail-action' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; };
 const sec = (parent, title, right) => { const s = el('div', 'ws-detail-section'); if (title) { const h = el('h4', '', title); if (right) { const r = el('small', '', ' ' + right); r.style.opacity = '.6'; r.style.fontWeight = '400'; h.appendChild(r); } s.appendChild(h); } parent.appendChild(s); return s; };
 
 export function createCoreModelPanel(app, { toast }) {
-  let P = null, mine = null;
+  let P = null, mine = null; installN0Model();
   const exec = c => app.core.exec(c);
   function refreshList() {
     if (!mine) return; mine.innerHTML = '';

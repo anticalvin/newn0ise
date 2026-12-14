@@ -1,0 +1,253 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Model gallery</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:24px}main{max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px}article{background:#1b1b1b;border:1px solid #333;border-radius:14px;padding:16px}h1{max-width:1100px;margin:0 auto 16px}h2{margin:0;font-size:17px}small{opacity:.6;font-weight:400}img{width:100%;height:auto;border-radius:8px;background:#f6f6f6}.meta{opacity:.7;font-size:13px}pre{overflow:auto;font-size:12px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer}</style>
+<h1>Model gallery</h1><p style="max-width:1100px;margin:0 auto 20px;opacity:.75">Every example, part and scene, rendered headlessly by <code>node tools/model.mjs --render</code>. Layout of each sheet: front, side / top, iso. Regenerate with <code>node tools/model-gallery.mjs</code>.</p><main>
+<article><h2>Flange <small>example</small></h2><p>A plate with a centre bore and four bolt holes, edges eased.</p><img src="flange.png" width="480" alt="Front, side, top and isometric views of Flange"><p class="meta">1 part · 1000 triangles · 4 × 0.4 × 2 m</p><details><summary>Script</summary><pre># A round-cornered plate with a centre bore and four bolt holes.
+steel = material("brushed_steel", "#8da6c4", metallic=0.9, roughness=0.3)
+
+flange = box(4, 0.4, 2)
+  | cut(cyl(0.5, 1))
+  | cut(cyl(0.25, 1), at=[(-1.4, -0.5), (-1.4, 0.5), (1.4, -0.5), (1.4, 0.5)])
+  | bevel(0.03, top_rim)
+  | mat(steel)
+</pre></details></article>
+<article><h2>Bracket <small>example</small></h2><p>An L bracket with mounting holes on both legs.</p><img src="bracket.png" width="480" alt="Front, side, top and isometric views of Bracket"><p class="meta">1 part · 620 triangles · 2 × 1.4 × 1.2 m</p><details><summary>Script</summary><pre># An L bracket: a foot and an upright sharing one back edge.
+foot    = box(2, 0.2, 1.2) | ground()
+upright = box(2, 1.4, 0.2) | ground() | align("z", "min", -0.6)
+
+bracket = union(foot, upright)
+  | drill(0.12, at=[(-0.6, 0.2), (0.6, 0.2)])
+  | cut(cyl(0.12, 1) | rot(90, 0, 0), at=[(-0.5, 0.9, -0.5), (0.5, 0.9, -0.5)])
+  | bevel(0.04, vertical)
+  | mat("zinc", "#b7bcc2", metallic=0.8, roughness=0.4)
+</pre></details></article>
+<article><h2>Table <small>example</small></h2><p>A wooden table: a top and four legs, each its own part.</p><img src="table.png" width="480" alt="Front, side, top and isometric views of Table"><p class="meta">5 parts · 68 triangles · 1.6 × 0.77 × 0.9 m</p><details><summary>Script</summary><pre># A table. Legs rest under the top with on(top, bottom).
+oak = material("oak", "#a67c52", roughness=0.7)
+
+top = box(1.6, 0.05, 0.9) | bevel(0.01, top_rim) | mat(oak) | move(0, 0.72, 0)
+leg = box(0.07, 0.72, 0.07) | on(top, bottom) | mat(oak)
+
+leg_a = leg | move(-0.72, 0, -0.38)
+leg_b = leg | move( 0.72, 0, -0.38)
+leg_c = leg | move(-0.72, 0,  0.38)
+leg_d = leg | move( 0.72, 0,  0.38)
+</pre></details></article>
+<article><h2>Pendant lamp <small>example</small></h2><p>A hanging lamp: a hollow shade, a bulb inside, a cord and a ceiling rose.</p><img src="lamp.png" width="480" alt="Front, side, top and isometric views of Pendant lamp"><p class="meta">4 parts · 1076 triangles · 0.34 × 1.04 × 0.34 m</p><details><summary>Script</summary><pre># A pendant lamp. The shade is a frustum with a smaller frustum cut out of it.
+linen = material("linen", "#efe6d3", roughness=0.9)
+black = material("black_metal", "#1c1c1e", metallic=1, roughness=0.35)
+
+shade = cyl(0.17, 0.22, 48, r2=0.045)
+  | cut(cyl(0.16, 0.21, 48, r2=0.036) | move(0, -0.006, 0))
+  | mat(linen)
+bulb = sphere(0.04, 24) | mat("bulb", "#fff1c9", emit=1.5) | align("y", "max", 0.099)
+cord = cyl(0.004, 0.8, 12) | on(shade) | mat(black)
+rose = cyl(0.045, 0.02, 32) | on(cord) | mat(black)
+</pre></details></article>
+<article><h2>Crate <small>example</small></h2><p>A slatted shipping crate: corner posts and boards, joined into one part.</p><img src="crate.png" width="480" alt="Front, side, top and isometric views of Crate"><p class="meta">1 part · 240 triangles · 0.83 × 0.6 × 0.83 m</p><details><summary>Script</summary><pre># A slatted crate. join() keeps the boards as they are, no merging needed.
+pine = material("pine", "#b98b55", roughness=0.85)
+
+post = box(0.07, 0.6, 0.07) | move(0.365, 0.3, 0.365) | mat(pine)
+posts = pattern_radial(post, 4, "y")
+
+board_x = box(0.8, 0.1, 0.03) | mat(pine)
+front = pattern_linear(board_x | move(0, 0.1, 0.4), 4, [0, 0.14, 0])
+back  = mirror(front, "z", keep=false)
+board_z = box(0.03, 0.1, 0.8) | mat(pine)
+right = pattern_linear(board_z | move(0.4, 0.1, 0), 4, [0, 0.14, 0])
+left  = mirror(right, "x", keep=false)
+
+crate = join(posts, front, back, left, right)
+</pre></details></article>
+<article><h2>Door <small>example</small></h2><p>A panel door in a frame, with a knob.</p><img src="door.png" width="480" alt="Front, side, top and isometric views of Door"><p class="meta">3 parts · 384 triangles · 1.02 × 2.06 × 0.1465 m</p><details><summary>Script</summary><pre># A panel door in its frame. Panels are recessed from both faces.
+wood  = material("door_wood", "#6b4a2f", roughness=0.6)
+brass = material("brass", "#c9a24b", metallic=1, roughness=0.3)
+
+slab = box(0.9, 2.0, 0.045) | ground() | mat(wood)
+  | cut(box(0.58, 0.7, 0.04), at=[(0, 0.55, 0.0225), (0, 1.5, 0.0225), (0, 0.55, -0.0225), (0, 1.5, -0.0225)])
+door = slab | bevel(0.004, vertical)
+
+jamb  = box(0.06, 2.06, 0.12) | ground() | mat(wood)
+head  = box(1.02, 0.06, 0.12) | on(slab) | mat(wood)
+frame = join(jamb | move(-0.48, 0, 0), jamb | move(0.48, 0, 0), head)
+
+knob = sphere(0.032, 16) | move(0.33, 1.0, 0.0545) | mat(brass)
+</pre></details></article>
+<article><h2>Window <small>example</small></h2><p>A casement window: frame, glazing bars, glass and a sill.</p><img src="window.png" width="480" alt="Front, side, top and isometric views of Window"><p class="meta">4 parts · 80 triangles · 1.4 × 1.45 × 0.25 m</p><details><summary>Script</summary><pre># A window: frame with an opening, a cross of glazing bars, glass and a sill.
+paint_white = material("white_paint", "#ece9e2", roughness=0.5)
+
+frame = box(1.2, 1.4, 0.1) | cut(box(1.0, 1.2, 0.3)) | mat(paint_white)
+bars  = join(box(1.0, 0.04, 0.05), box(0.04, 1.2, 0.05)) | mat(paint_white)
+glass = box(1.0, 1.2, 0.012) | move(0, 0, 0.031) | mat("glass", "#bfe3ee", roughness=0.05, opacity=0.35)
+sill  = box(1.4, 0.05, 0.2) | on(frame, bottom) | align("z", "min", 0) | mat(paint_white)
+</pre></details></article>
+<article><h2>Pipe <small>example</small></h2><p>A hollow elbow pipe with a flange at each end.</p><img src="pipe.png" width="480" alt="Front, side, top and isometric views of Pipe"><p class="meta">3 parts · 1696 triangles · 1.4 × 1.24 × 1.24 m</p><details><summary>Script</summary><pre># A hollow pipe: sweep an outer and an inner tube along a path, cut one from the other.
+path_out = path([0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 1, 1], bend=0.35)
+path_in  = path([0, -0.2, 0], [0, 1, 0], [1, 1, 0], [1, 1, 1.2], bend=0.35)
+
+tube = sweep(circle(0.1, 20), path_out)
+  | cut(sweep(circle(0.08, 20), path_in))
+  | mat("copper", "#b87333", metallic=1, roughness=0.35)
+
+flange_a = cyl(0.2, 0.04, 32) | cut(cyl(0.08, 0.2, 20)) | move(0, -0.02, 0) | mat("copper")
+flange_b = cyl(0.2, 0.04, 32) | cut(cyl(0.08, 0.2, 20)) | rot(90, 0, 0) | move(1, 1, 1.02) | mat("copper")
+</pre></details></article>
+<article><h2>Gear <small>example</small></h2><p>A spur gear with a bore and a keyway.</p><img src="gear.png" width="480" alt="Front, side, top and isometric views of Gear"><p class="meta">1 part · 926 triangles · 2.1748 × 0.25 × 2.1748 m</p><details><summary>Script</summary><pre># A spur gear: tooth outline, extruded, bored, with a keyway.
+gear = gear(20, 1, 0.18)
+  | extrude(0.25)
+  | cut(cyl(0.25, 1, 40))
+  | cut(box(0.12, 1, 0.1) | move(0.28, 0, 0))
+  | bevel(0.012, top_rim)
+  | mat("steel", "#9aa7b4", metallic=1, roughness=0.35)
+</pre></details></article>
+<article><h2>Simple building <small>example</small></h2><p>A small house: hollow walls, door and window openings, a gable roof, a chimney.</p><img src="building.png" width="480" alt="Front, side, top and isometric views of Simple building"><p class="meta">2 parts · 124 triangles · 6.8 × 4.8 × 4.8 m</p><details><summary>Script</summary><pre># A small house, 6 m by 4 m. Walls are hollow, openings are cut through them.
+plaster = material("plaster", "#e8e2d6", roughness=0.9)
+tile    = material("roof_tile", "#8a3f2f", roughness=0.8)
+
+walls = box(6, 3, 4) | ground() | shell(0.2, open=bottom)
+  | cut(box(1.0, 2.1, 0.8) | move(0, 1.05, 2))
+  | cut(box(1.2, 1.0, 0.8), at=[(-1.9, 1.7, 2), (1.9, 1.7, 2)])
+  | cut(box(0.8, 0.9, 0.8) | move(0, 1.7, -2))
+  | mat(plaster)
+
+slope = poly([[-3.4, 0], [3.4, 0], [0, -1.7]]) | extrude(4.8) | rot(90, 0, 0) | on(walls) | mat(tile)
+chimney = box(0.5, 1.4, 0.5) | on(walls) | move(1.8, 0.4, -0.8) | mat("brick", "#a4523c", roughness=0.9)
+roof = join(slope, chimney)
+</pre></details></article>
+<article><h2>Stairs <small>part</small></h2><p>Six straight steps from one stepped outline. Change rise, run and width.</p><img src="stairs.png" width="480" alt="Front, side, top and isometric views of Stairs"><p class="meta">1 part · 52 triangles · 1.68 × 1.08 × 1 m</p><details><summary>Script</summary><pre># Six straight steps. Change rise (height of one step), run (depth of one step) and width.
+rise = 0.18
+run = 0.28
+width = 1.0
+r2 = rise * 2
+r3 = rise * 3
+r4 = rise * 4
+r5 = rise * 5
+r6 = rise * 6
+stairs = poly([(0, 0), (run * 6, 0), (run * 6, -r6), (run * 5, -r6), (run * 5, -r5), (run * 4, -r5), (run * 4, -r4), (run * 3, -r4), (run * 3, -r3), (run * 2, -r3), (run * 2, -r2), (run, -r2), (run, -rise), (0, -rise)])
+  | extrude(width) | rot(90, 0, 0) | center() | ground()
+</pre></details></article>
+<article><h2>Hex bolt <small>part</small></h2><p>Hex head with a bevel and a round shank in one solid.</p><img src="bolt.png" width="480" alt="Front, side, top and isometric views of Hex bolt"><p class="meta">1 part · 160 triangles · 0.18 × 0.365 × 0.1559 m</p><details><summary>Script</summary><pre># A hex bolt: head and shank in one piece, with a bevelled head. Change size (shank radius) and length.
+size = 0.05
+length = 0.3
+steel = material("bolt_steel", "#9aa3ad", metallic=1, roughness=0.35)
+head = ngon(size * 1.8, 6) | extrude(size * 1.3) | bevel(size * 0.12, top_rim)
+shank = cyl(size, length) | on(head, bottom)
+bolt = union(head, shank) | mat(steel)
+</pre></details></article>
+<article><h2>Vent grille <small>part</small></h2><p>A plate with evenly spaced slots cut in one batch.</p><img src="grille.png" width="480" alt="Front, side, top and isometric views of Vent grille"><p class="meta">1 part · 280 triangles · 0.6 × 0.4 × 0.03 m</p><details><summary>Script</summary><pre># A vent grille: a plate with evenly spaced slots. Change slots, slot_w, gap and the plate size.
+slots = 7
+slot_w = 0.03
+gap = 0.07
+plate_w = 0.6
+plate_h = 0.4
+plate = box(plate_w, plate_h, 0.03)
+  | cut(box(slot_w, plate_h * 0.7, 0.2), at=[(-3 * gap, 0, 0), (-2 * gap, 0, 0), (-gap, 0, 0), (0, 0, 0), (gap, 0, 0), (2 * gap, 0, 0), (3 * gap, 0, 0)])
+  | bevel(0.004, vertical)
+</pre></details></article>
+<article><h2>Railing <small>part</small></h2><p>Posts, top rail and mid rail merged into one solid.</p><img src="railing.png" width="480" alt="Front, side, top and isometric views of Railing"><p class="meta">1 part · 64 triangles · 2 × 0.95 × 0.07 m</p><details><summary>Script</summary><pre># A railing: top rail and bottom rail on four posts, all one solid. Change length and height.
+length = 2.0
+height = 0.9
+post = box(0.05, height, 0.05) | ground()
+top = box(length, 0.05, 0.07) | on(post, top, dx=0)
+rail = union(post | move(-length / 2 + 0.025, 0, 0), top | move(0, 0, 0))
+rail2 = union(rail, post | move(length / 2 - 0.025, 0, 0))
+mid = box(length, 0.03, 0.04) | move(0, height * 0.45, 0)
+railing = union(rail2, mid)
+</pre></details></article>
+<article><h2>Window frame <small>part</small></h2><p>Frame, glass pane and sill with materials. Glass is transparent.</p><img src="window_frame.png" width="480" alt="Front, side, top and isometric views of Window frame"><p class="meta">3 parts · 88 triangles · 1.36 × 1.45 × 0.2 m</p><details><summary>Script</summary><pre># A window frame with a sill and a glass pane. Change w, h and the frame thickness t.
+w = 1.2
+h = 1.4
+t = 0.08
+wood = material("frame_wood", "#d9d4c7", roughness=0.7)
+glass = material("glass", "#9fc4d6", roughness=0.05, opacity=0.35)
+frame = box(w, h, 0.12) | cut(box(w - t * 2, h - t * 2, 0.5)) | bevel(0.006, vertical) | mat(wood)
+pane = box(w - t * 2, h - t * 2, 0.012) | mat(glass)
+sill = box(w + 0.16, 0.05, 0.2) | on(frame, bottom, dz=0.04) | mat(wood)
+</pre></details></article>
+<article><h2>Pipe run <small>part</small></h2><p>A round pipe swept along a path with two rounded bends.</p><img src="pipe_run.png" width="480" alt="Front, side, top and isometric views of Pipe run"><p class="meta">1 part · 764 triangles · 1.12 × 1.26 × 0.86 m</p><details><summary>Script</summary><pre># A pipe run with two bends and a flange at each end. Change r (pipe radius) and the points.
+r = 0.06
+steel = material("pipe_steel", "#7b8794", metallic=0.9, roughness=0.4)
+route = path([0, 0, 0], [0, 1.2, 0], [1.0, 1.2, 0], [1.0, 1.2, 0.8], bend=0.25)
+tube = circle(r, 24) | sweep(route) | mat(steel)
+</pre></details></article>
+<article><h2>Crate on skids <small>part</small></h2><p>A hollow open crate with bevelled corners and two skids.</p><img src="crate_detail.png" width="480" alt="Front, side, top and isometric views of Crate on skids"><p class="meta">3 parts · 68 triangles · 0.8 × 0.88 × 0.8 m</p><details><summary>Script</summary><pre># A slatted crate on two skids. Change s (size).
+s = 0.8
+wood = material("crate_wood", "#a8814f", roughness=0.8)
+dark = material("crate_dark", "#6b4e2e", roughness=0.85)
+body = box(s, s, s) | shell(0.04, open=top) | bevel(0.01, vertical) | mat(wood)
+skid = box(0.1, 0.08, s) | on(body, bottom) | mat(dark)
+skid_b = skid | move(s * 0.3, 0, 0)
+skid_a = skid | move(-s * 0.3, 0, 0)
+</pre></details></article>
+<article><h2>Wall panel <small>part</small></h2><p>A recessed panel with eased edges, for walls and doors.</p><img src="panel.png" width="480" alt="Front, side, top and isometric views of Wall panel"><p class="meta">1 part · 100 triangles · 1 × 1.6 × 0.06 m</p><details><summary>Script</summary><pre># A raised wall panel with a recessed centre and a moulding. Change w, h, depth.
+w = 1.0
+h = 1.6
+depth = 0.06
+paint_c = material("panel_paint", "#e8e2d6", roughness=0.6)
+panel = box(w, h, depth) | cut(box(w - 0.2, h - 0.2, depth), at=[(0, 0, depth * 0.45)]) | bevel(0.006, sharp) | mat(paint_c)
+</pre></details></article>
+<article><h2>Hanging cable <small>part</small></h2><p>A thin round cable swept along a drooping path.</p><img src="cable.png" width="480" alt="Front, side, top and isometric views of Hanging cable"><p class="meta">1 part · 548 triangles · 2.0138 × 0.428 × 0.024 m</p><details><summary>Script</summary><pre># A hanging cable with a gentle droop: a round profile swept along a path.
+sag = 0.35
+rubber = material("cable_black", "#1a1a1a", roughness=0.5)
+route = path([0, 0, 0], [0.5, -sag, 0], [1.0, -sag * 1.2, 0], [1.5, -sag, 0], [2.0, 0, 0], bend=0.2)
+cable = circle(0.012, 12) | sweep(route) | mat(rubber)
+</pre></details></article>
+<article><h2>Gear train <small>part</small></h2><p>Two gears with bores, set so the teeth just touch.</p><img src="gear_train.png" width="480" alt="Front, side, top and isometric views of Gear train"><p class="meta">2 parts · 768 triangles · 1.7165 × 0.12 × 1.0575 m</p><details><summary>Script</summary><pre># Two meshing gears with bores. Change the teeth counts; keep radius matched to teeth.
+steel = material("gear_steel", "#8d99a6", metallic=0.9, roughness=0.35)
+a = gear(20, 0.5, 0.06) | extrude(0.12) | cut(cyl(0.1, 1)) | mat(steel)
+b = gear(12, 0.3, 0.06) | extrude(0.12) | cut(cyl(0.07, 1)) | move(0.86, 0, 0) | mat(steel)
+</pre></details></article>
+<article><h2>Small car <small>scene</small></h2><p>Body, cabin, glass, four wheels and lights. Wheels sit outside the body so nothing overlaps.</p><img src="car.png" width="480" alt="Front, side, top and isometric views of Small car"><p class="meta">5 parts · 1100 triangles · 4.24 × 1.51 × 2.35 m</p><details><summary>Script</summary><pre># A small car: body with a cabin, wheels with hubs, windows, lights. Y is up, the nose points +X.
+paint = material("car_paint", "#b3262e", metallic=0.6, roughness=0.3)
+glass = material("car_glass", "#10202b", roughness=0.05, opacity=0.7)
+rubber = material("tyre", "#1b1b1b", roughness=0.9)
+chrome = material("chrome", "#d8dde2", metallic=1, roughness=0.15)
+lamp = material("lamp", "#fff2c2", roughness=0.2, emit=1)
+
+body = box(4.2, 0.7, 1.8) | bevel(0.12, vertical) | bevel(0.06, top_rim) | mat(paint)
+cabin = box(2.1, 0.62, 1.6) | bevel(0.15, vertical) | move(-0.2, 0, 0) | on(body) | mat(paint)
+glassband = box(1.9, 0.36, 1.64) | move(-0.2, 0, 0) | on(body, top, dy=0.12) | mat(glass)
+wheel = cyl(0.36, 0.26, 40) | rot(90, 0, 0) | mat(rubber)
+hub = cyl(0.2, 0.27, 24) | rot(90, 0, 0) | mat(chrome)
+wheel_fl = join(wheel, hub) | move(1.35, -0.18, 1.04)
+wheel_fr = join(wheel, hub) | move(1.35, -0.18, -1.04)
+wheel_rl = join(wheel, hub) | move(-1.35, -0.18, 1.04)
+wheel_rr = join(wheel, hub) | move(-1.35, -0.18, -1.04)
+lights = join(box(0.06, 0.16, 0.42) | move(2.11, 0.1, 0.6), box(0.06, 0.16, 0.42) | move(2.11, 0.1, -0.6)) | mat(lamp)
+shell_car = join(body, cabin, glassband, lights)
+</pre></details></article>
+<article><h2>Pistol <small>scene</small></h2><p>Slide with serrations and a bore, frame, angled grip and trigger guard.</p><img src="pistol.png" width="480" alt="Front, side, top and isometric views of Pistol"><p class="meta">2 parts · 296 triangles · 0.2 × 0.1532 × 0.028 m</p><details><summary>Script</summary><pre># A pistol, barrel pointing +X, grip down. Slide with serrations and a muzzle bore, frame, grip, trigger guard.
+metal = material("gun_metal", "#2c2f33", metallic=0.9, roughness=0.35)
+poly_ = material("gun_grip", "#1b1d1f", roughness=0.7)
+
+slide = box(0.2, 0.035, 0.026) | cut(cyl(0.007, 0.3) | rot(0, 0, 90) | move(0.1, 0, 0)) | cut(box(0.006, 0.02, 0.04), at=[(-0.06, 0.012, 0), (-0.07, 0.012, 0), (-0.08, 0.012, 0), (-0.09, 0.012, 0)]) | bevel(0.002, top_rim) | mat(metal)
+_frame = box(0.17, 0.022, 0.024) | on(slide, bottom, dx=-0.01) | mat(metal)
+_grip = box(0.05, 0.1, 0.028) | rot(0, 0, 12) | on(_frame, bottom, dx=-0.055, dy=0.012) | bevel(0.004, vertical) | mat(poly_)
+_guard = box(0.05, 0.006, 0.02) | on(_frame, bottom, dx=0.035, dy=0.003) | mat(metal)
+lower = join(_frame, _grip, _guard)
+</pre></details></article>
+<article><h2>Furnished room <small>scene</small></h2><p>Floor, three walls with a window opening, table, chair, shelf and lamp, each its own named part.</p><img src="room.png" width="480" alt="Front, side, top and isometric views of Furnished room"><p class="meta">13 parts · 530 triangles · 5 × 2.7 × 4 m</p><details><summary>Script</summary><pre># A prop-filled room: floor, three walls with a window opening, table, two chairs, a shelf and a lamp. Metres.
+plaster = material("plaster", "#dcd6c9", roughness=0.9)
+floor_m = material("floor_wood", "#8a6a47", roughness=0.7)
+wood = material("furniture_wood", "#6e4d31", roughness=0.65)
+cloth = material("cloth", "#3d5a80", roughness=0.9)
+brass = material("brass", "#c9a24b", metallic=1, roughness=0.3)
+
+floor = box(5, 0.1, 4) | ground() | mat(floor_m)
+back = box(5, 2.6, 0.12) | on(floor, top, dz=-1.94) | cut(box(1.4, 1.1, 0.5) | move(0.9, 1.5, -1.94)) | mat(plaster)
+left = box(0.12, 2.6, 3.76) | on(floor, top, dx=-2.44) | mat(plaster)
+right = box(0.12, 2.6, 3.76) | on(floor, top, dx=2.44) | mat(plaster)
+
+table = box(1.2, 0.05, 0.7) | on(floor, top, dy=0.7) | bevel(0.01, top_rim) | mat(wood)
+leg = box(0.06, 0.7, 0.06) | on(floor, top)
+legs = join(leg | move(-0.55, 0, -0.3), leg | move(0.55, 0, -0.3), leg | move(-0.55, 0, 0.3), leg | move(0.55, 0, 0.3)) | mat(wood)
+
+seat = box(0.42, 0.05, 0.42) | on(floor, top, dx=-0.9, dz=0.1, dy=0.42) | mat(cloth)
+back_rest = box(0.42, 0.45, 0.05) | on(seat, top, dz=-0.185) | mat(cloth)
+chair_leg = box(0.04, 0.42, 0.04) | on(floor, top)
+chair_legs = join(chair_leg | move(-1.07, 0, -0.08), chair_leg | move(-0.73, 0, -0.08), chair_leg | move(-1.07, 0, 0.28), chair_leg | move(-0.73, 0, 0.28)) | mat(wood)
+
+shelf_a = box(1.0, 0.03, 0.3) | on(floor, top, dx=-0.9, dz=-1.72, dy=1.3) | mat(wood)
+lamp_base = cyl(0.07, 0.04) | on(table, top, dx=0.3) | mat(brass)
+lamp_stem = cyl(0.012, 0.3) | on(lamp_base, top) | mat(brass)
+lamp_shade = cone(0.13, 0.18) | on(lamp_stem, top) | mat(plaster)
+</pre></details></article>
+</main></html>
