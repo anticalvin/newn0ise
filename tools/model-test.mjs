@@ -141,6 +141,7 @@ test('export: GLB has named parts and PBR materials, STL and OBJ are well formed
   assert.equal(dv.getUint32(0, true), 0x46546c67); assert.equal(dv.getUint32(4, true), 2); assert.equal(dv.getUint32(8, true), glb.length);
   const jl = dv.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(glb.slice(20, 20 + jl)));
   assert.deepEqual(json.nodes.map(n => n.name), ['top', 'leg_a', 'leg_b', 'leg_c', 'leg_d']); assert.equal(json.materials[0].name, 'oak'); assert.ok(json.materials[0].pbrMetallicRoughness.roughnessFactor > 0.6);
+  near(json.materials[0].pbrMetallicRoughness.baseColorFactor[0], Math.pow((0xa6 / 255 + 0.055) / 1.055, 2.4), 1e-6);   // linear, not sRGB
   const stl = toSTL(r), n = new DataView(stl.buffer, stl.byteOffset).getUint32(80, true); assert.equal(stl.length, 84 + n * 50); assert.equal(n, r.parts.reduce((s, p) => s + p.mesh.idx.length / 3, 0));
   const { obj, mtl } = toOBJ(r); assert.match(obj, /^o top$/m); assert.match(obj, /^usemtl oak$/m); assert.match(mtl, /^newmtl oak$/m);
   const mm = ok('units("mm")\na = box(1000, 10, 10)'), g2 = toGLB(mm), j2 = JSON.parse(new TextDecoder().decode(g2.slice(20, 20 + new DataView(g2.buffer, g2.byteOffset).getUint32(12, true))));

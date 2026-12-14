@@ -32,6 +32,7 @@ import { resourceCommand, RESOURCE_COMMANDS } from './resourcecmd.js';
 import { prefabCommand, PREFAB_COMMANDS } from './prefabcmd.js';
 import { playCommand, PLAY_COMMANDS } from './playsession.js';
 import { buildingCommand, BUILDING_COMMANDS } from './buildcmd.js';
+import { modelScriptCommand, MODELSCRIPT_COMMANDS } from './modelscript.js';
 import { geoCommand, GEO_COMMANDS } from './geocmd.js';
 import { setProceduralGait, proceduralGait, clipLib } from './character.js';
 import { stream, reseed, snapshot as rngSnapshot } from './rng.js';
@@ -43,6 +44,7 @@ export const COMMANDS = {
   ...PREFAB_COMMANDS,
   ...PLAY_COMMANDS,
   ...BUILDING_COMMANDS,
+  ...MODELSCRIPT_COMMANDS,
   ...GEO_COMMANDS,
   undo: '{} → undo the last change.',
   redo: '{} → redo.',
@@ -308,6 +310,7 @@ export class Core {
           return { ok: true, msg: '', npcs: rt.actors.filter(x => x.social).map(x => { const s = x.social, st = rt.interact.state(x); return { npc: x.id, entity: x.fromEntity, kind: x.kind, mood: s.mood, goal: s.goal ? (Array.isArray(s.goal) ? 'patrol' : s.goal.type + ' ' + s.goal.entity) : null, needs: Object.fromEntries(Object.entries(s.need).map(([k, v]) => [k, +v.toFixed(2)])), sitting: st.seat ? st.seat.id : null, carrying: st.carrying ? st.carrying.id : null, hp: Math.round(x.hp) }; }) }; }
         case 'prefab.create': case 'prefab.variant': case 'prefab.place': case 'prefab.apply': case 'prefab.revert': case 'prefab.unpack': case 'prefab.list': case 'prefab.inspect': case 'prefab.delete': case 'prefab.export': case 'prefab.import': return prefabCommand(a, this, c);
         case 'geo.import': case 'geo.reimport': case 'geo.list': case 'geo.inspect': case 'geo.override': case 'geo.build': case 'geo.delete': return geoCommand(a, this, c);
+        case 'modelscript.build': case 'modelscript.get': case 'modelscript.list': case 'modelscript.examples': return modelScriptCommand(a, this, c).catch(e => ({ ok: false, code: e.code || 'modelscript.error', msg: e.message }));
         case 'building.create': case 'building.furnish': case 'building.inspect': case 'building.list': return buildingCommand(a, this, c);
         case 'play.status': case 'play.apply': return playCommand(a, this, c);
         case 'storage.status': case 'storage.prune': case 'resource.list': case 'resource.inspect': case 'resource.rename': case 'resource.move': case 'resource.replace': case 'resource.delete': case 'resource.check': case 'resource.sync': return resourceCommand(a, this, c);
