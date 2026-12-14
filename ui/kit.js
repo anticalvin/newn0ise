@@ -42,8 +42,8 @@ export const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||IC
 
 /* every tool, in switcher order */
 export const PAGES=[
-  {id:'room',label:'Room',href:'index.html',icon:'room',hint:'The start screen'},
-  {id:'hub',label:'Hub',href:'hub.html',icon:'hub',hint:'All tools'},
+  {id:'room',label:'Room',href:'index.html?skip',icon:'room',hint:'The start screen'},
+  {id:'hub',label:'Apps',href:'hub.html',icon:'hub',hint:'All tools'},
   {id:'camera',label:'Camera',href:'effects.html?cam=1',icon:'camera',hint:'Shoot through a camera body'},
   {id:'effects',label:'Effects',href:'effects.html',icon:'effects',hint:'CRT, dither, glitch, print'},
   {id:'studio',label:'Studio',href:'studio-app.html',icon:'studio',hint:'Layers, vectors and graphs'},
@@ -52,11 +52,18 @@ export const PAGES=[
   {id:'core',label:'Core',href:'core.html',icon:'core',hint:'Game engine and worlds'},
   {id:'nodes',label:'Nodes',href:'nodes.html',icon:'nodes',hint:'How your work is wired'},
   {id:'character',label:'Character',href:'character.html',icon:'character',hint:'Make a person'},
+  {id:'physics',label:'Physics',href:'physics.html',icon:'cube',hint:'Physics playground'},
+  {id:'after',label:'After Hours',href:'after-hours.html',icon:'core',hint:'Play After Hours'},
   {id:'human',label:'HUMAN',href:'human.html',icon:'character',hint:'Living digital human lab'}
 ];
+const mobileLauncher=window.n0Device?.mobile ?? (innerWidth<700||matchMedia('(pointer:coarse) and (max-width:1099px)').matches);
+if(mobileLauncher){
+  for(let i=PAGES.length-1;i>=0;i--)if(['room','core','after','physics'].includes(PAGES[i].id))PAGES.splice(i,1);
+  PAGES.push({id:'desktop',label:'Desktop',href:'desktop.html',icon:'hub',hint:'Windowed workspace'});
+}
 const here=(()=>{const p=location.pathname.split('/').pop()||'index.html',q=location.search;
   if(p==='effects.html')return /cam=1/.test(q)?'camera':'effects';
-  const m={'index.html':'room','hub.html':'hub','studio-app.html':'studio','lab.html':'lab','studio.html':'3d','core.html':'core','physics.html':'core','after-hours.html':'core','nodes.html':'nodes','character.html':'character','human.html':'human'};return m[p]||'';})();
+  const m={'index.html':'room','hub.html':'hub','studio-app.html':'studio','lab.html':'lab','studio.html':'3d','core.html':'core','physics.html':'physics','after-hours.html':'after','nodes.html':'nodes','character.html':'character','human.html':'human'};return m[p]||'';})();
 
 const el=(tag,attrs={},html='')=>{const e=D.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html)e.innerHTML=html;return e;};
 const reduced=()=>R.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -158,12 +165,25 @@ function show(layer){if(openLayer&&openLayer!==layer)hide();opener=D.activeEleme
 function hide(){if(!openLayer)return;const l=openLayer;openLayer=null;l.hidden=true;scrim.hidden=true;snd('close');if(opener&&opener.isConnected)try{opener.focus({preventScroll:true});}catch(e){}}
 scrim.addEventListener('click',hide);
 
-/* ---------- the switcher (XMB row) ---------- */
+/* ---------- workspace grid ---------- */
 const sw=el('nav',{id:'n-switch','aria-label':'Switch tool',hidden:''});
-sw.innerHTML=PAGES.map(p=>`<a href="${p.href}" ${p.id===here?'aria-current="page"':''} data-tip="${p.hint}">${icon(p.icon)}<span>${p.label}</span></a>`).join('');
-sw.addEventListener('keydown',e=>{const a=[...sw.querySelectorAll('a')],i=a.indexOf(D.activeElement);
-  if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();a[(i+1)%a.length].focus();}
-  else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();a[(i-1+a.length)%a.length].focus();}});
+sw.innerHTML='<div class="switch-head"><strong>Workspaces</strong><button type="button" aria-label="Close workspaces">×</button></div>'+PAGES.map(p=>`<a href="${p.href}" ${p.id===here?'aria-current="page"':''} data-tip="${p.hint}">${icon(p.icon)}<span>${p.label}</span><small>${p.hint}</small></a>`).join('');
+sw.querySelector('button').onclick=hide;
+sw.addEventListener('click',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&e.target.closest('[aria-current=page]')){e.preventDefault();hide();}});
+if(self!==top&&!mobileLauncher)sw.querySelector('a').target='_top';
+function moveWorkspace(key){
+  const links=[...sw.querySelectorAll('a')],i=links.indexOf(D.activeElement);
+  const columns=getComputedStyle(sw).gridTemplateColumns.split(' ').length;
+  const step={ArrowRight:1,ArrowLeft:-1,ArrowUp:-columns,ArrowDown:columns}[key];
+  if(!step)return false;
+  let next=i+step;
+  if(i<0)next=0;
+  else if(key==='ArrowUp'&&next<0)next=i+Math.floor((links.length-1-i)/columns)*columns;
+  else if(key==='ArrowDown'&&next>=links.length)next=i%columns;
+  links[(next+links.length)%links.length].focus();
+  return true;
+}
+sw.addEventListener('keydown',e=>{if(moveWorkspace(e.key)){e.preventDefault();e.stopPropagation();}});
 export function switcher(on=sw.hidden){if(!on)return hide();show(sw);(sw.querySelector('[aria-current]')||sw.querySelector('a')).focus();}
 
 /* ---------- command palette ---------- */
@@ -190,7 +210,7 @@ addEventListener('appinstalled',()=>{installEv=null;toast('n0ise installed',{kin
 export const canInstall=()=>!!installEv;
 export async function install(){if(!installEv){toast('Use Share, then Add to Home Screen, or your browser menu to install',{kind:'warn'});return;}const e=installEv;installEv=null;e.prompt();try{await e.userChoice;}catch(x){}}
 function allItems(){
-  const go=PAGES.filter(p=>p.id!==here).map(p=>({group:'Go to',label:p.label,hint:p.hint,icon:p.icon,run:()=>{location.href=p.href;}}));
+  const go=PAGES.filter(p=>p.id!==here).map(p=>({group:'Go to',label:p.label,hint:p.hint,icon:p.icon,run:()=>{if(p.id==='room'&&self!==top)top.location.href=p.href;else location.href=p.href;}}));
   const app=[
     {group:'App',label:'Settings',icon:'settings',keys:',',run:()=>settings()},
     {group:'App',label:'Keyboard shortcuts',icon:'keyboard',keys:'?',run:()=>shortcuts()},
@@ -326,7 +346,9 @@ function padPoll(){const p=navigator.getGamepads?[...navigator.getGamepads()].fi
     if(edge('b'))hide();
     else if(openLayer===pal&&(edge('d')||edge('u'))){sel=Math.max(0,Math.min(rows.length-1,sel+(now.d?1:-1)));mark();}
     else if(openLayer===pal&&edge('a'))runRow(sel);
-    else if(openLayer===sw&&(edge('l')||edge('r'))){const a=[...sw.querySelectorAll('a')],i=Math.max(0,a.indexOf(D.activeElement));a[(i+(now.r?1:-1)+a.length)%a.length].focus();snd('nav');}
+    else if(openLayer===sw&&(edge('l')||edge('r')||edge('u')||edge('d'))){
+      moveWorkspace(edge('l')?'ArrowLeft':edge('r')?'ArrowRight':edge('u')?'ArrowUp':'ArrowDown');snd('nav');
+    }
     else if(openLayer===sw&&edge('a')&&D.activeElement&&sw.contains(D.activeElement))D.activeElement.click();
   }
   padPrev=now;requestAnimationFrame(padPoll);}
@@ -335,11 +357,27 @@ if(navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean))requestAnim
 
 /* ---------- launcher: pages without a tool switcher of their own get one button ---------- */
 function launcher(){
+  const nav=D.querySelector('.header nav.nav');
+  if(nav){
+    const trigger=el('button',{type:'button',class:'workspace-picker','aria-label':'Switch workspace','aria-controls':'n-switch'},icon('hub')+'<span></span>');
+    const sync=()=>{trigger.lastChild.textContent=here==='camera'?'Camera':nav.querySelector('[aria-current=page]')?.textContent||'Apps'};
+    new MutationObserver(sync).observe(nav,{attributes:true,subtree:true,attributeFilter:['aria-current']});
+    sync();trigger.onclick=()=>switcher(true);nav.append(trigger);
+  }
   if(D.querySelector('nav.nav,[data-no-launch]')||here==='room'||here==='hub')return;
-  const host=D.querySelector('[data-n-launch]');
+  const host=D.querySelector('[data-n-launch]')||
+    (here==='character'?D.querySelector('#top'):null);
   const b=el('button',{type:'button',id:host?'n-launch-in':'n-launch','aria-label':'Switch tool','aria-keyshortcuts':'Control+. Meta+.','data-tip':'Switch tool',class:host?'n-icon-btn':''},icon('launch'));
   b.addEventListener('click',()=>switcher(true));
   if(host)host.append(b);else D.body.append(b);
+  if(here==='studio'){
+    const dock=D.querySelector('.mobilebar'),header=D.querySelector('.topright');
+    if(dock&&header){
+      const phone=matchMedia('(max-width:680px)');
+      const place=()=> (phone.matches?dock:header).append(b);
+      place();phone.addEventListener('change',place);
+    }
+  }
 }
 
 function mount(){D.body.append(ring,tip,scrim,sw,pal,keysOv,padOv,setOv);launcher();fillAll();

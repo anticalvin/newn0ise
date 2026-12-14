@@ -495,4 +495,4 @@ Promise.all([editorReady,import('./lab-vector.js')]).then(([editor,module])=>{
   }});
 }).catch(e=>{$('status').textContent='Vector Lab could not load: '+e.message});
 $('modeForm').addEventListener('click',async()=>{const b=$('modeForm');b.disabled=true;try{const m=await import('../assets/labform.js?v=1');await m.openFormLab();}catch(e){$('status').textContent='3D object mode couldn’t load: '+(e.message||e);}b.disabled=false;});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});}catch{}

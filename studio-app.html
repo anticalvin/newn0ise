@@ -8,6 +8,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css">
 <link rel="stylesheet" href="studio-app/style.css">
   <link rel="stylesheet" href="studio-app/motion.css">
+  <script>
+    // A partial editor can look usable when a required file failed to load.
+    function checkStudioFiles(event) {
+      const script = event.target;
+      if (!(script instanceof HTMLScriptElement) || !script.getAttribute('src')?.startsWith('studio-app/')) return;
+      document.documentElement.dataset.studioIncomplete = 'true';
+    }
+    window.addEventListener('error', checkStudioFiles, true);
+    function showStudioFailure() {
+      const failure = document.getElementById('studioFailure');
+      failure.addEventListener('cancel', event => event.preventDefault());
+      failure.querySelector('button').onclick = () => location.reload();
+      if (!failure.open) failure.showModal();
+    }
+    document.addEventListener('studio-startup-error', showStudioFailure, {once:true});
+    document.addEventListener('DOMContentLoaded', () => {
+      window.removeEventListener('error', checkStudioFiles, true);
+      if (document.documentElement.dataset.studioIncomplete) showStudioFailure();
+    }, {once:true});
+  </script>
   <script defer src="studio-app/vendor/fabric.js"></script>
   <script defer src="studio-app/graph-model.js"></script>
   <script defer src="studio-app/curves.js"></script>
@@ -53,7 +73,7 @@
     </nav>
     <span class="n0b-headslot" id="n0bodyHead"></span>
     <button class="softbtn compact wsbtn" id="wsBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M9.5 12h11"/></svg><span class="wsname">Studio Default</span><i class="wsdot" hidden aria-hidden="true"></i></button>
-    <div class="topright">
+    <div class="topright" data-n-launch>
       <button class="iconbtn" id="undo" aria-label="Undo" title="Undo (Ctrl/⌘ Z)">↶</button>
       <button class="iconbtn" id="redo" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)">↷</button>
       <button class="iconbtn" id="toggleLayers" aria-label="Toggle layers" title="Toggle layers">☷</button>
@@ -181,14 +201,21 @@
     </header>
     <h1 id="launchTitle">Make something.</h1>
     <form id="launchForm">
-      <label for="launchRatio" class="fieldlabel">Canvas size</label>
+      <div class="format-select"><label for="launchRatio" class="fieldlabel">Canvas size</label>
       <select class="field" id="launchRatio">
         <option value="workspace">Fill workspace</option>
         <option value="landscape">Landscape · 1920 × 1080</option>
         <option value="portrait">Portrait · 1080 × 1920</option>
         <option value="square">Square · 1440 × 1440</option>
         <option value="custom">Custom dimensions</option>
-      </select>
+      </select></div>
+      <div class="format-grid" role="group" aria-label="Canvas size">
+        <button type="button" data-format="workspace">Auto</button>
+        <button type="button" data-format="landscape">Wide</button>
+        <button type="button" data-format="portrait">Tall</button>
+        <button type="button" data-format="square">Square</button>
+        <button type="button" data-format="custom">Custom</button>
+      </div>
       <div class="fieldrow hidden" id="launchCustom">
         <label><span class="fieldlabel">Width</span><input class="field" id="launchWidth" type="number" value="1600" min="0" step="any" inputmode="decimal"></label>
         <label><span class="fieldlabel">Height</span><input class="field" id="launchHeight" type="number" value="1200" min="0" step="any" inputmode="decimal"></label>
@@ -196,14 +223,18 @@
         <label id="launchPpiBox" class="hidden"><span class="fieldlabel">PPI</span><input class="field" id="launchPpi" type="number" value="300" min="1" max="2400" step="1" inputmode="numeric"></label>
         <label class="wide"><span class="fieldlabel">Aspect ratio (optional)</span><input class="field" id="launchAspect" type="text" placeholder="Free, or type 4:5" autocomplete="off" inputmode="text"></label>
       </div>
-      <label for="launchFit" class="fieldlabel">When you drop a file</label>
+      <div class="file-options">
+      <label for="launchFit" class="fieldlabel">Image fit</label>
       <select class="field" id="launchFit">
         <option value="match">Match the file's shape</option>
         <option value="fit">Use the size above, fit the file inside</option>
         <option value="fill">Use the size above, fill it</option>
       </select>
+
+      </div>
+      <details class="profile-options"><summary>Colour profile · sRGB</summary><p id="launchProfile" class="muted compact">Colour profile: sRGB. Studio works in sRGB only. Nothing is converted, and exports are untagged sRGB with no embedded profile.</p>
+      </details>
       <p id="launchPixels" class="muted compact" role="status"></p>
-      <p id="launchProfile" class="muted compact">Colour profile: sRGB. Studio works in sRGB only. Nothing is converted, and exports are untagged sRGB with no embedded profile.</p>
       <p id="launchStatus" role="status"></p>
       <button class="primary launch-create" id="launchCreate">Blank canvas <span aria-hidden="true">↗</span></button>
       <div class="launch-drop" id="launchDrop" tabindex="-1">Drop an image, PDF or project here</div>
@@ -237,5 +268,10 @@
 <div class="toast hidden" id="toast" role="status"></div>
 <script type="module" src="ui/sound.js"></script>
 <script type="module" src="ui/kit.js"></script>
+<dialog id="studioFailure" aria-labelledby="failureTitle">
+  <h2 id="failureTitle">Studio couldn’t finish loading</h2>
+  <p>Some files didn’t arrive. Check your connection and try again.</p>
+  <a href="hub.html">Back to apps</a> <button type="button" class="primary">Try again</button>
+</dialog>
 </body>
 </html>

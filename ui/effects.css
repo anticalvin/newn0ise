@@ -702,3 +702,21 @@ body[data-cam] .artbar{display:none}
 .xp>#xg{margin-top:14px}
 .sheet>.xp>*{flex-shrink:0}
 .xp>#xc{display:none}
+
+/* Keep the shutter and the mode selector together within thumb reach. */
+html body .camui.ios .cammode{gap:2px;padding:0 4px}
+html body .camui.ios .cammode button{min-height:44px;letter-spacing:.02em;color:#c5c0b9;font-size:clamp(11px,3vw,13px);padding:0 2px}
+html body .camui.ios .cammode button[aria-pressed=true]{background:#ffffff14;color:var(--n-acc);border-radius:18px}
+html body .camui.ios .camfr .clens button{height:44px;min-width:44px;font-size:14px}
+html body .camui.ios .camfr .clens button[aria-pressed=true],.camui .camdt button[aria-selected=true]{background:var(--n-acc);color:var(--n-on-acc)}
+.camui .camdt button{min-height:44px}
+.camui.ios .camdrawer #camstr{height:44px;min-height:44px;touch-action:pan-y}
+.camui .camdrawer .camdm{min-height:44px}
+@media(max-width:360px){
+ .camui.ios .camdrawer .camdh{gap:3px}
+ .camui.ios .camdt button{min-width:44px;padding-inline:9px}
+ .camui.ios .camtop{padding-inline:0}
+}
+.camui.ios .camcats button{min-width:44px}
+body:has(#fxview):not([data-cam]) #n-toasts{bottom:auto;top:calc(66px + env(safe-area-inset-top))}
+@media(max-width:959px){body:has(#fxview):not([data-cam]) #n-toasts{top:calc(134px + env(safe-area-inset-top))}}

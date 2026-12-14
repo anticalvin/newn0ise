@@ -80,7 +80,7 @@
 <div id="grain"></div>
 <div class="hud" id="brand">n0ise<small id="brandsub">loading room…</small><small id="secrets"></small></div>
 <div class="hud" id="hint"></div>
-<div id="top"><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button><a class="btn" href="desktop.html" style="display:inline-flex;align-items:center;text-decoration:none">desktop</a></div>
+<div id="top"><details id="roomOptions"><summary class="btn">Settings</summary><div><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button></div></details><a class="btn" href="hub.html" style="display:inline-flex;align-items:center;text-decoration:none">Apps</a></div>
 <div id="dock" role="toolbar" aria-label="Views">
  <button type="button" data-v="room">Room</button><button type="button" data-v="window">Window</button><button type="button" data-v="wall">Spray</button><button type="button" data-v="tv">TV</button><button type="button" id="bRadio">Radio</button><button type="button" data-v="park">Park</button><button type="button" id="bPlay">Skate</button><button type="button" id="bFree">Free skate</button><button type="button" id="bTime">Time</button>
 </div>
@@ -199,15 +199,20 @@
 <script type="module">
 /* Boot: the page is already painted (static splash). The room (Three.js, ~250 KB gzip) is NOT on the critical path:
    it is preloaded when the page is idle or the visitor shows intent, and evaluated when they press Enter (or arrive by a deep link). */
+const options=document.getElementById('roomOptions');
+document.addEventListener('pointerdown',e=>{if(!options.contains(e.target))options.open=false;});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&options.open){options.open=false;options.querySelector('summary').focus();e.stopImmediatePropagation();}
+},true);
 const $=i=>document.getElementById(i),sp=$('splash'),B=window.__n0boot={enter:false,p:null};
 const clock=()=>{const t=$('sTime');if(t&&document.body.contains(sp))t.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' / LOCAL'};clock();const clk=setInterval(()=>{if(!document.body.contains(sp))clearInterval(clk);else clock()},30000);
 let pref=null;try{pref=localStorage.getItem('n0ise-entry')}catch(e){}
 const direct=/[?&](room|skip)/.test(location.search);
 if(self!==top)location.replace('hub.html');else if(pref==='apps'&&!direct)location.replace('desktop.html');
 else{
- const ROOM='./assets/room.js?v=1e897c89';
+ const ROOM='./assets/room.js?v=9ca61404';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
- const load=()=>B.p||(B.p=import('./assets/room.js?v=3ee3b7e0').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
+ const load=()=>B.p||(B.p=import('./assets/room.js?v=9ca61404').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
  sp.classList.add('ready');$('load').textContent='';
  $('sApps').onclick=()=>{try{$('sRemember').checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='desktop.html'};
  $('sEnter').onclick=()=>{if(B.enter)return;B.enter=true;$('sEnter').textContent='Entering…';$('load').textContent='loading the room…';requestAnimationFrame(()=>requestAnimationFrame(load))};
