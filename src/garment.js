@@ -241,6 +241,16 @@ export function fitTee(THREE,H,draft,opts={}){
   const mapPanel=(face,x,yf)=>{
     const r=rowInfo(face,yf),phi=(x/Math.max(r.xe,1e-6))*r.phiLim,sn=Math.sin(phi),cs=Math.cos(phi);
     const X=r.A*Math.sign(sn)*Math.pow(Math.abs(sn),EXP),Z=r.B*Math.sign(cs)*Math.pow(Math.abs(cs),EXP);
+    if(opts.crewNeck && yf>fr.yA){
+      // Preserve the drafted width at the neck. Fade into the original
+      // armhole mapping before reaching the sleeve seam.
+      const u=clamp((Math.abs(x)-fr.nw)/(fr.sw-fr.nw),0,1);
+      const v=clamp((yf-fr.yA)/(fr.yS-fr.yA),0,1);
+      const blend=(1-u*u*(3-2*u))*v*v*(3-2*v);
+      const px=x*.01,depth=Math.min(r.B,.074);
+      const pz=depth*Math.sqrt(Math.max(0,1-(x/fr.nw)**2));
+      return [r.cx+face*(X+(px-X)*blend),r.Y,r.cz+face*(Z+(pz-Z)*blend)];
+    }
     return face>0?[r.cx+X,r.Y,r.cz+Z]:[r.cx-X,r.Y,r.cz-Z];
   };
   const L=atlasLayout(draft,opts.atlas||2048);
