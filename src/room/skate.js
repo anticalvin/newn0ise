@@ -128,7 +128,7 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   const emit=(x,y,z,k=1)=>{const i=spN++%SP;spPos.set([x,y,z],i*3);spV.set([(Math.random()-.5)*4*k,Math.random()*3.5*k,(Math.random()-.5)*4*k],i*3);spL[i]=.3+Math.random()*.2};
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));shadow.rotation.x=-PI/2;shadow.scale.set(1.3,.5,1);root.add(shadow);
   /* ---------- state ---------- */
-  const P={x:0,y:0,z:0,h:0,vh:0,sp:0,vy:0,air:false,crouch:0,charge:0,jumpHeld:false,airT:0,flip:null,flipT:0,grab:null,grabT:0,spin:0,spinV:0,manual:null,grind:null,bail:0,fakie:false,pitch:0,roll:0,vert:false,slopeVy:0,landT:0,snap:0,bal:0,push:0,ground:0,mode:'park',coasting:0};
+  const P={x:0,y:0,z:0,h:0,vh:0,carve:0,push:0,kick:0,sp:0,vy:0,air:false,crouch:0,charge:0,jumpHeld:false,airT:0,flip:null,flipT:0,grab:null,grabT:0,spin:0,spinV:0,manual:null,grind:null,bail:0,fakie:false,pitch:0,roll:0,vert:false,slopeVy:0,landT:0,snap:0,bal:0,push:0,ground:0,mode:'park',coasting:0};
   const combo={list:[],base:0,mult:0,open:false,end:0};let score=0,best=0;
   const say=(text,big)=>onTrick&&onTrick(text,big);
   function add(name,pts){combo.open=true;const last=combo.list[combo.list.length-1];if(last&&last.n===name)last.k++;else combo.list.push({n:name,k:1});combo.base+=pts;combo.mult++;combo.end=0;pushCombo()}
@@ -170,10 +170,20 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   function groundStep(dt,i,steer,popNow){
     const [gx,gz]=grad(P.x,P.z,P.y),ch=Math.cos(P.h),shh=Math.sin(P.h),along=gx*ch+gz*shh,side=-gx*shh+gz*ch;
     // carving: turn rate falls off with speed, slight auto-straighten
-    const turn=steer*(2.9-Math.min(1.4,Math.abs(P.sp)*.09))*(P.manual?.6:1);P.h+=turn*dt;
-    if(i.push>0&&!P.manual){if(P.sp<MAXV){P.sp+=((MAXV-P.sp)*1.8+Math.max(0,along)*9)*dt*i.push;P.push+=dt*7}}
-    else if(i.push<0)P.sp=Math.max(0,P.sp-16*dt*-i.push);
-    else P.sp-=P.sp*.06*dt+Math.sign(P.sp)*.35*dt;
+    P.carve=smooth(P.carve,steer,steer?10:15,dt);
+    const speed=clamp(P.sp/MAXV,0,1);
+    P.h+=P.carve*(2.95-1.28*speed)*(P.manual?.6:1)*dt;
+    // Drive only during the contact stroke. Let the foot recover between pushes.
+    if(i.push>0&&!P.manual&&!P.jumpHeld&&P.sp<MAXV){
+      P.push=(P.push+dt*(1.55+.55*speed))%1;
+      const drive=Math.sin(PI*Math.min(1,P.push/.58));
+      P.sp+=((1-speed)*29+2+Math.max(0,along)*12)*drive*dt*i.push;
+    }else{
+      P.push=0;
+      if(i.push<0)P.sp=Math.max(0,P.sp-16*dt*-i.push);
+      else P.sp-=Math.sign(P.sp)*Math.min(Math.abs(P.sp),(.045*Math.abs(P.sp)+.27)*dt);
+    }
+    P.sp*=Math.exp(-.08*P.carve*P.carve*dt);
     const th=Math.atan(along);P.sp+=-G*.6*Math.sin(th)*dt;P.sp=clamp(P.sp,-MAXV*.7,MAXV*1.6);
     // rolling back down a ramp: switch to fakie
     if(P.sp<-.4){P.h=wrap(P.h+PI);P.sp=-P.sp;P.fakie=!P.fakie}
@@ -279,18 +289,25 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
     lean.rotation.set(P.roll*.9,0,P.pitch*.95,'YXZ');
     const c=P.crouch,air=P.air?1:0,t=performance.now()/1000;
     // legs bend with crouch, push kicks with the back foot
-    const pushing=!P.air&&!P.grind&&!P.manual&&P.sp<MAXV*.95&&P.push>0&&(P.lastPush=(P.lastPush||0)+dt)<.4;
+    const rolling=!air&&!P.grind&&!P.manual&&!P.bail;
+    const bank=rolling?P.carve*clamp(P.sp/MAXV,0,1):0;
+    P.kick=smooth(P.kick,rolling?Math.sin(P.push*PI):0,24,dt);
+    lean.rotation.x+=bank*.13;
     legs.forEach((L,k)=>{const bend=.15+c*1.1;L.th.rotation.z=bend*(k?1:-1)*.5;L.sh.rotation.z=-bend*(k?1:-1)*.9;L.th.rotation.x=0});
-    hips.position.y=.82-c*.28;body.rotation.y=PI/2*0;
-    torso.rotation.z=-c*.25+(P.manual?(P.manual.nose?.35:-.25)+P.bal*.3:0)+(P.grind?P.bal*.35:0);torso.rotation.x=P.grind?P.bal*.2:0;
-    arms.forEach((A,k)=>{const s=k?1:-1;A.u.rotation.x=s*(.35+air*.7+(P.grind||P.manual?1.1:0)+Math.abs(P.bal)*.6);A.u.rotation.z=.2;A.f.rotation.z=-.3});
+    legs[0].th.rotation.x=-P.kick*.58;
+    legs[0].th.rotation.z-=P.kick*.86;
+    legs[0].sh.rotation.z-=P.kick*.26;
+    hips.position.y=.82-c*.28-P.kick*.08;
+    body.rotation.y=-bank*.18;
+    torso.rotation.z=-c*.25-P.kick*.26+(P.manual?(P.manual.nose?.35:-.25)+P.bal*.3:0)+(P.grind?P.bal*.35:0);torso.rotation.x=P.grind?P.bal*.2:bank*.34;
+    arms.forEach((A,k)=>{const s=k?1:-1;A.u.rotation.x=s*(.35+air*.7+(P.grind||P.manual?1.1:0)+Math.abs(P.bal)*.6);A.u.rotation.z=.2+s*P.kick*.68;A.f.rotation.z=-.3});
     if(P.grab){const s=P.grab.name==='melon'||P.grab.name==='tailgrab'?-1:1;arms[1].u.rotation.z=-1.2*s;arms[1].u.rotation.x=.2;hips.position.y=.62;legs.forEach(L=>{L.th.rotation.z*=1.6;L.sh.rotation.z*=1.4})}
     body.position.y=.5+(P.air?.15:0);
     deck.rotation.set(0,0,0);deck.position.y=0;
     if(P.flip){const f=P.flip.t,ease=1-Math.pow(1-f,2);deck.rotation.x=P.flip.sx*ease*TAU;deck.rotation.y=P.flip.sy*ease*TAU;deck.position.y=Math.sin(f*PI)*.55;body.position.y+=Math.sin(f*PI)*.25}
     if(P.grind&&P.grind.slide)deck.rotation.y=PI/2;
     if(P.manual)lean.rotation.z+=P.manual.nose?-.22:.22;
-    if(P.bail>0){const k=1-P.bail/1.4;body.rotation.z=-Math.min(1.3,k*5);body.position.y=.5-Math.min(.6,k*2);deck.position.x=Math.min(2.5,k*6);deck.rotation.z=k*3}else{body.rotation.z=0;deck.position.x=0;deck.rotation.z=0}
+    if(P.bail>0){const k=1-P.bail/1.4;body.rotation.z=-Math.min(1.3,k*5);body.position.y=.5-Math.min(.6,k*2);deck.position.x=Math.min(2.5,k*6);deck.rotation.z=k*3}else{body.rotation.z=0;deck.position.x=0;if(P.air&&!P.flip&&!P.vert)deck.rotation.z=.28*Math.sin(PI*Math.min(1,P.airT/.32))}
     const g=groundAt(P.x,P.z,P.y+.1,.2);shadow.position.set(P.x,(g>-1e8?g:P.y)+.03,P.z);shadow.rotation.z=-P.h;const hgt=Math.max(0,P.y-g);shadow.material.opacity=.35/(1+hgt*.3);
     if(P.landT>0)P.landT-=dt}
   function fx(dt){for(let k=0;k<SP;k++){if(spL[k]>0){spL[k]-=dt;spV[k*3+1]-=12*dt;spPos[k*3]+=spV[k*3]*dt;spPos[k*3+1]+=spV[k*3+1]*dt;spPos[k*3+2]+=spV[k*3+2]*dt;if(spL[k]<=0)spPos[k*3+1]=-500}else spPos[k*3+1]=-500}spG.attributes.position.needsUpdate=true;
@@ -299,7 +316,7 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   /* ---------- api ---------- */
   const api={root,sk,P,park,
     get score(){return score},get best(){return best},
-    reset(mode){mode=mode||P.mode;P.mode=mode;Object.assign(P,{h:mode==='free'?-PI/2:0,vh:0,sp:0,vy:0,air:false,flip:null,grab:null,grind:null,manual:null,bail:0,spin:0,fakie:false,crouch:0,charge:0,jumpHeld:false,vert:false,pitch:0,roll:0});
+    reset(mode){mode=mode||P.mode;P.mode=mode;Object.assign(P,{h:mode==='free'?-PI/2:0,vh:0,carve:0,push:0,kick:0,sp:0,vy:0,air:false,flip:null,grab:null,grind:null,manual:null,bail:0,spin:0,fakie:false,crouch:0,charge:0,jumpHeld:false,vert:false,pitch:0,roll:0});
       if(mode==='free'){P.x=U(.2);P.z=U(-.4);P.y=0;P.h=0}else{P.x=T.x-6;P.z=T.z+1.5;P.y=T.y}prevJump=false;
       letters.forEach(L=>L.m.visible=mode==='free'&&!L.got);roomBits.forEach(o=>o.visible=true);combo.list=[];combo.base=0;combo.mult=0;combo.open=false;sfx&&sfx.grind&&sfx.grind(false);pose(0)},
     update,

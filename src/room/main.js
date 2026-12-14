@@ -101,7 +101,7 @@ const camPos=new THREE.Vector3(.5,1.75,1.85),camLook=new THREE.Vector3(0,1,-2.3)
 const asp=()=>camera.aspect,fitK=()=>asp()<1.3?1+(1.3-asp())*1.1:1;
 const seat={y:-.1,p:-.2,drag:null};
 const VIEWS={
- room(){const k=fitK();return {pos:new THREE.Vector3(.1,1.42,.25+(k-1)*1.4),look:new THREE.Vector3(0,1.05,-2.3),fov:50+(k-1)*14}},
+ room(){const k=fitK();return {pos:new THREE.Vector3(.1,1.42,.25+(k-1)*1.4),look:new THREE.Vector3(0,1.23,-2.3),fov:50+(k-1)*14}},
  wall(){const k=fitK(),d=Math.min(3.6,2.3*k+.2);return {pos:new THREE.Vector3(-3+d,1.5,-.25),look:new THREE.Vector3(-3,1.5,-.25),fov:50}},
  park(){if(asp()<.9)return {pos:new THREE.Vector3(.35,1.15,.1),look:new THREE.Vector3(2.15,.66,.1),fov:70};return {pos:new THREE.Vector3(2.15-1.2,1.35,Math.min(1.75,.1+1.15*fitK())),look:new THREE.Vector3(2.15,.66,.1),fov:50}},
  site(){const z=zoomPose();return {...z,fov:50}},
@@ -137,10 +137,10 @@ function exitSkate(){if(state!=='skate')return;keys.clear();Object.keys(touch).f
 const skateCam={pos:new THREE.Vector3(),look:new THREE.Vector3(),h:0,init:true},sp=new THREE.Vector3();
 let skateMode='park';
 function skateCamUpdate(dt){skate.cameraTarget(sp);const hh=skate.camHeading(),wr=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
- skateCam.h=skateCam.init?hh:skateCam.h+wr(hh-skateCam.h)*Math.min(1,dt*(skate.inAir?1.6:3.2));
- const v=Math.min(1,skate.speed/13),fx=Math.cos(skateCam.h),fz=Math.sin(skateCam.h),back=.24+v*.07,up=.1+(skate.inAir?.02:0);
- const tp=new THREE.Vector3(sp.x-fx*back,sp.y+up,sp.z-fz*back),tl=new THREE.Vector3(sp.x+fx*(.05+v*.05),sp.y+.03,sp.z+fz*(.05+v*.05));
- if(skateCam.init){camPos.copy(tp);camLook.copy(tl);skateCam.init=false}else{camPos.lerp(tp,1-Math.exp(-dt*7));camLook.lerp(tl,1-Math.exp(-dt*12))}
+ skateCam.h=skateCam.init?hh:skateCam.h+wr(hh-skateCam.h)*Math.min(1,dt*(skate.inAir?2.3:5.5));
+ const v=Math.min(1,skate.speed/13),fx=Math.cos(skateCam.h),fz=Math.sin(skateCam.h),back=.184+v*.04,up=.079+(skate.inAir?.024:0)-.014*skate.P.crouch;
+ const tp=new THREE.Vector3(sp.x-fx*back-fz*.034,sp.y+up,sp.z-fz*back+fx*.034),tl=new THREE.Vector3(sp.x+fx*(.05+v*.05),sp.y+.03,sp.z+fz*(.05+v*.05));
+ if(skateCam.init){camPos.copy(tp);camLook.copy(tl);skateCam.init=false}else{camPos.lerp(tp,1-Math.exp(-dt*11));camLook.lerp(tl,1-Math.exp(-dt*12))}
  camPos.y=Math.max(camPos.y,.02);camPos.x=Math.max(-2.9,Math.min(2.9,camPos.x));camPos.z=Math.max(-2.42,Math.min(1.9,camPos.z));fovT=58+v*12}
 function readInput(dt){
  const k=c=>keys.has(c);const L=k('KeyA')||k('ArrowLeft'),R=k('KeyD')||k('ArrowRight'),Up=k('KeyW')||k('ArrowUp'),Dn=k('KeyS')||k('ArrowDown');
@@ -292,13 +292,14 @@ const fmt=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*6
 function applyHour(h){sky.setHour(h);renderer.toneMappingExposure=sky.exposure;lab.textContent=fmt(h)+(manualHour==null?' (your time)':' (preview)');slider.value=h;
  scene.environmentIntensity=.45+.85*sky.day;ex.nightLights(sky.nightk||0);ex.setDust(sky.day);room.update({day:sky.day});W.glow.intensity=power?W.glow.intensity:0;envDirty=true}
 // image-based light captured from the room itself (so reflections and bounce match the time of day)
-let envDirty=true,envT=0,envRT=null;function refreshEnv(){envDirty=false;const was=[tv.group.visible];W.mon.visible=true;
- const rt=pmrem.fromScene(scene,.03,.05,1200,{position:new THREE.Vector3(0,1.35,-.8)});if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture;void was}
+let envDirty=true,envT=0,envRT=null;function refreshEnv(){envDirty=false;// Never feed the previous bounce back into the next capture.
+ scene.environment=null;
+ const rt=pmrem.fromScene(scene,.03,.05,1200,{position:new THREE.Vector3(0,1.35,-.8)});if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture}
 slider.oninput=()=>{manualHour=+slider.value;applyHour(manualHour)};live.onclick=()=>{manualHour=null;applyHour(localHour())};
 applyHour(manualHour??localHour());let hourT=0;
 /* ---------- props loading + splash ---------- */
 const bar=$('bar').firstElementChild,brand=$('brandsub');
-let propsOn=false;const startProps=()=>{if(propsOn)return;propsOn=true;W.props.start((n,t)=>{envDirty=true;bar.style.width=Math.round(n/t*100)+'%';brand.textContent=n<t?`dressing the room ${n}/${t}`:(W.props.failed?`room ready · ${W.props.failed} props offline, stand-ins used`:'room ready')})};
+let propsOn=false;const startProps=()=>{if(propsOn)return;propsOn=true;W.props.start((n,t)=>{if(n===t)envDirty=true;bar.style.width=Math.round(n/t*100)+'%';brand.textContent=n<t?`dressing the room ${n}/${t}`:(W.props.failed?`room ready · ${W.props.failed} props offline, stand-ins used`:'room ready')})};
 const splash=$('splash');$('load').textContent='room ready';$('splash').classList.add('ready');
 const remember=$('sRemember');remember.checked=!!entryPref;
 let shF=0,shL=[];function shadowTick(){shF++;if(shF%90===1){shL=[];renderer.shadowMap.autoUpdate=false;scene.traverse(o=>{if(o.isLight&&o.castShadow){o.shadow.autoUpdate=false;shL.push(o)}})}
@@ -343,7 +344,7 @@ function frame(){
  if(scoreT>0){scoreT-=dt;if(scoreT<.5)score.style.opacity=Math.max(0,scoreT*2)}
  // when the DOM screen covers the view, render the 3D bezel at a lower rate
  if(state==='site'&&t-lastRender<(screenUI.covered?1:1/10)){requestAnimationFrame(frame);return}lastRender=t;
- bloom.strength=state==='site'?.12:.38;bloom.threshold=.9+.6*sky.day;shadowTick();rsApp.frameId=++rsFrame;if(rs&&rs.f)renderer.render(scene,camera);else composer.render();if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
+ bloom.strength=state==='site'?.08:.12;bloom.threshold=.9+.6*sky.day;shadowTick();if(state==='room'||state==='tv')tv.preview(renderer,t,camLook);rsApp.frameId=++rsFrame;if(rs&&rs.f)renderer.render(scene,camera);else composer.render();if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
 frame();
 function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);tv&&tv.resize();
  if(state==='site'){const z=zoomPose();camPos.copy(z.pos);camLook.copy(z.look)}screenUI.layout()}

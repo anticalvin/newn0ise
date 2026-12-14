@@ -8,10 +8,10 @@
 | CRT look (scanlines, RGB mask, vignette, glass reflection, roll bar, flicker, chromatic fringe, power-on/off) and CRT on/off toggle (flat full-viewport view), saved in `localStorage` | Working (Approximated: curvature is a rounded mask plus a bulged glass overlay, because a cross-document iframe cannot be rendered to a texture or warped per pixel; chromatic fringe is an SVG filter, desktop only) |
 | "fit" expands the screen to the viewport (readable on phones) | Working |
 | Lighting: PBR materials with bump/roughness, soft shadows, environment light, baked-look contact AO decals, bloom, ACES | Working (AO is decals, not a bake) |
-| Props: Poly Haven CC0 models fetched lazily (boombox, plant, bin, basket, clock, radio, pillows, spray cans, stool), 1k textures, scaled to real metres, procedural stand-ins on failure | Working; props need network. Engine's Core catalogue is procedural, so Poly Haven (already used by 3D "Browse models") is the source |
+| Props from Poly Haven (CC0), including both plants, bin, analog gear and gamepad | Working. 21 local glTFs in `assets/room-props`, with reduced JPEG textures. Each folder name matches the [Poly Haven](https://polyhaven.com/models) asset ID. |
 | Day/night from local time, smooth dusk/dawn, sun/moon direction and colour, sky shader, stars, city lights, window spill, time scrubber (`time` button, `?hour=14`) | Working |
 | Poster swap (click a poster, saved locally) | Working |
-| Spray wall (colours, size, drips, undo, clear, saved as replayable strokes) | Working |
+| Spray wall (soft mist, fat cap, chisel, colours, size, drips, undo, redo, clear, saved as replayable strokes) | Working |
 | Start screen: enter the room or skip to the apps (hub), graphics Fast/High, sound, remember my choice (`n0ise-entry`, `?room` overrides) | Working |
 | Lighting v3: image-based light captured from the room itself (refreshed as the hour changes), GTAO ambient occlusion (High), soft shadows, blinds cast slat shadows, lens grade (vignette, edge fringe, grain) | Working |
 | Outside: physical sky with clouds (three Sky), stars and moon at night, a 3D street three floors down (road, cars driving, street lamps, trees, buildings with lit windows, skyline), Window view | Working |

@@ -1,7 +1,7 @@
-// The bedroom: procedural PBR furniture plus lazy Poly Haven props (CC0) with procedural fallbacks.
+// The bedroom: procedural PBR furniture plus locally bundled Poly Haven props (CC0) with procedural fallbacks.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadModel} from '../phmodels.js';
+
 export const R=(a,b)=>a+Math.random()*(b-a);
 export function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 export function tex(c,rep,srgb=true){const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
@@ -55,10 +55,10 @@ export function buildWorld(scene,{mobile}){
   interactive.push(blinds);
   // left wall: poster collage + a transparent spray layer on top
   const WALL={w:D,h:H,cw:mobile?1536:2048,ch:mobile?1024:1365};
-  const wc=mkCanvas(WALL.cw,WALL.ch),wb=mkCanvas(WALL.cw/2,WALL.ch/2);drawCollage(wc,wb);const wallTex=tex(wc);
-  const left=new THREE.Mesh(new THREE.PlaneGeometry(D,H),std({map:wallTex,roughness:.92,bumpMap:tex(wb,null,false),bumpScale:2.2}));left.rotation.y=Math.PI/2;left.position.set(-3,H/2,ZC);left.receiveShadow=true;left.userData.noCast=true;scene.add(left);
+  const wc=mkCanvas(WALL.cw,WALL.ch),wb=mkCanvas(WALL.cw/2,WALL.ch/2);drawCollage(wc,wb);const wallTex=tex(wc),relief=tex(wb,null,false);
+  const left=new THREE.Mesh(new THREE.PlaneGeometry(D,H),std({map:wallTex,roughness:.92,bumpMap:relief,bumpScale:1.15}));left.rotation.y=Math.PI/2;left.position.set(-3,H/2,ZC);left.receiveShadow=true;left.userData.noCast=true;scene.add(left);
   const paintCv=mkCanvas(WALL.cw,WALL.ch),paintTex=tex(paintCv);
-  const paint=new THREE.Mesh(new THREE.PlaneGeometry(D,H),new THREE.MeshPhysicalMaterial({map:paintTex,emissiveMap:paintTex,emissive:0xffffff,emissiveIntensity:.2,transparent:true,roughness:.38,clearcoat:.6,clearcoatRoughness:.25,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  const paint=new THREE.Mesh(new THREE.PlaneGeometry(D,H),new THREE.MeshPhysicalMaterial({map:paintTex,emissiveMap:paintTex,emissive:0xffffff,emissiveIntensity:.11,bumpMap:relief,bumpScale:1.05,transparent:true,roughness:.55,clearcoat:.28,clearcoatRoughness:.25,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
   paint.rotation.y=Math.PI/2;paint.position.set(-2.995,H/2,ZC);paint.receiveShadow=true;paint.userData={noCast:true,action:'wall'};scene.add(paint);
   const dY=DESK_Y,dZ=DESK_Z;
   box(1.9,.035,.8,mat.wood,0,dY-.0175,dZ);
@@ -151,7 +151,36 @@ export function buildWorld(scene,{mobile}){
    for(let y=0;y<512;y+=3){g.fillStyle=`rgba(0,0,0,${.04+Math.random()*.05})`;g.fillRect(0,y,512,1)}noise(g,512,512,26)}
   const rugT=tex(rugC);const rug=new THREE.Mesh(new THREE.CircleGeometry(1.1,64),std({map:rugT,bumpMap:rugT,bumpScale:1,roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.set(.3,.004,-.8);rug.receiveShadow=true;rug.userData.noCast=true;scene.add(rug);
   // posters
-  const POSTER_DEF=[{w:.6,h:.85,pos:[-1.32,1.9,-2.485],ry:0,rz:.03},{w:.62,h:.88,pos:[1.36,1.86,-2.485],ry:0,rz:-.025},{w:.7,h:1.0,pos:[2.985,1.72,.15],ry:-Math.PI/2,rz:.015},{w:.44,h:.3,pos:[.05,2.3,-2.485],ry:0,rz:-.04}];
+  // Record ledges with screen-printed sleeves and half-exposed vinyl.
+  for(const side of [-1,1]){
+    const x=side*.765;
+    box(.41,.022,.11,mat.wood,x,1.505,-2.445);
+    box(.41,.032,.012,mat.black,x,1.521,-2.394);
+    const ink=side<0?'#ff632e':'#89ced0',paper=side<0?'#241828':'#14282d';
+    const cv=mkCanvas(512,512),ctx=cv.getContext('2d');
+    ctx.fillStyle=paper;ctx.fillRect(0,0,512,512);
+    ctx.strokeStyle=ink;ctx.lineWidth=5;
+    for(let i=0;i<23;i++){
+      ctx.beginPath();ctx.ellipse(256+75*Math.sin(i*.24),205,185-i*5,145-i*4,i*.14,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.fillStyle='#fff3cf';ctx.font='bold 67px sans-serif';
+    ctx.fillText(side<0?'OFF AXIS':'RIPTIDE',23,453);
+    ctx.font='20px monospace';ctx.fillText('N0ISE RECORDS   /   33 RPM',28,486);noise(ctx,512,512,25);
+    const disc=cyl(.146,.146,.005,mat.black,x+side*.052,1.673,-2.463);
+    disc.rotation.x=Math.PI/2-.11;
+    const sleeve=box(.305,.305,.009,std({map:tex(cv),roughness:.68}),x-side*.034,1.67,-2.445);
+    sleeve.rotation.x=-.11;
+  }
+  for(const dx of [0,.023]){
+    const path=new THREE.CatmullRomCurve3([[.32,1.65],[.36,1.43],[.34,1.22],[.26,.81]].map(([x,y])=>new THREE.Vector3(x+dx,y,-2.476)));
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(path,20,.005,6),mat.black));
+  }
+  box(1.35,.036,.24,mat.wood,2.29,1.41,-2.38);
+  for(let i=0;i<18;i++){
+    const h=.21+.085*Math.abs(Math.sin(i*17));
+    box(.038,h,.16,std({color:[0x904734,0xc49b5b,0x282a30,0x416365,0xddd2ae][i%5]}),1.72+i*.04,1.428+h/2,-2.38);
+  }
+  const POSTER_DEF=[{w:.6,h:.85,pos:[-1.32,1.9,-2.485],ry:0,rz:.03},{w:.62,h:.88,pos:[1.36,1.86,-2.485],ry:0,rz:-.025},{w:.7,h:1.0,pos:[2.985,1.72,.15],ry:-Math.PI/2,rz:.015},{w:.44,h:.3,pos:[2.68,1.71,-2.485],ry:0,rz:-.04}];
   const posters=POSTER_DEF.map((d,i)=>{const cw=512,ch=Math.round(512*d.h/d.w),c=mkCanvas(cw,ch);drawPoster(i,c.getContext('2d'),cw,ch);
    const t=tex(c),m=new THREE.Mesh(new THREE.PlaneGeometry(d.w,d.h),std({map:t,roughness:.75}));
    m.position.set(...d.pos);m.rotation.set(0,d.ry,d.rz);m.receiveShadow=true;m.userData={action:'poster',idx:i,noCast:true};scene.add(m);
@@ -163,8 +192,20 @@ export function buildWorld(scene,{mobile}){
   box(1.45,.05,1.12,mat.wood,0,.62,0,table);[[-.66,-.5],[.66,-.5],[-.66,.5],[.66,.5]].forEach(([x,z])=>box(.06,.6,.06,mat.wood,x,.3,z,table));ao(2.15,.1,1.9,1.6);
   const boom=box(.4,.18,.12,std({color:0x2a2a30,roughness:.4,metalness:.4}),2.8,1.31+.09,-.9);boom.rotation.y=-.6;
   scene.traverse(o=>{if(o.isMesh){if(!o.userData.noCast)o.castShadow=true;o.receiveShadow=true}});
-  // lazy Poly Haven props [id, height m, x, y, z, rotY]
-  const PROPS=[['boombox',.2,2.8,1.3125,-.9,-.6],['potted_plant_01',.8,-1.75,0,-2.3,0],['metal_trash_can',.45,1.1,0,-2.2,0],['wicker_basket_01',.3,-1.28,0,-1.98,.3,.5],['alarm_clock_01',.09,.3,dY,-2.3,.3],['decorative_book_set_01',.22,2.85,1.7375,-.5,-.4],['vintage_radio_transceiver',.22,2.84,1.7375,-1.55,-1.2],['throw_pillows_01',.2,-1.0,0,-.5,.5],['spray_paint_bottles',.3,-2.6,0,-1.2,.8],['wooden_stool_01',.45,-2.6,0,-.1,.2]];
+  // locally bundled Poly Haven props [id, height m, x, y, z, rotY]
+  box(1.25,.03,.29,mat.wood,2.29,1.02,-2.355);
+  const PROPS=[['boombox',.2,2.8,1.3125,-.9,-.6],['potted_plant_01',.8,-1.75,0,-2.3,0],['metal_trash_can',.45,1.1,0,-2.2,0],['wicker_basket_01',.3,-1.28,0,-1.98,.3,.5],['alarm_clock_01',.09,.3,dY,-2.3,.3],['book_encyclopedia_set_01',.22,2.85,1.7325,-.79,-1.57,.38],['vintage_radio_transceiver',.22,2.86,1.7325,-1.13,-1.57,.26],['throw_pillows_01',.2,-1.0,0,-.5,.5],['spray_paint_bottles',.3,-2.6,0,-1.2,.8],['wooden_stool_01',.45,-2.6,0,-.1,.2],
+    ['potted_plant_02',.34,-2.04,.915,-2.36,.2,.26],
+    ['ceramic_vase_01',.2,-2.55,.915,-2.36,.3,.13],
+    ['gamepad',.055,-.51,dY,-1.83,.24,.17],
+    ['binder_notebook',.035,.76,dY,-1.89,-.08,.24],
+    ['portable_cassette_player',.08,-.5,dY,-2.066,-.25,.125],
+    ['cassette_player',.15,2.56,1.428,-2.37,-.2,.23],
+    ['filmstrip_projector_8mm',.28,2.63,1.035,-2.35,-.4,.31],
+    ['vintage_video_camera',.19,2.16,1.035,-2.35,-.4,.3],
+    ['security_camera_01',.23,-2.83,2.74,1.69,.9,.28],
+    ['american_football',.17,1.42,0,-2.18,.4,.27],
+    ['spray_paint_bottles_02',.25,-2.68,0,.5,.5,.33]];
   const loader=new GLTFLoader(),props={loaded:0,total:PROPS.length,failed:0};
   const fall=(id,h,x,y,z)=>{const m=new THREE.Group();
    if(id==='potted_plant_01'){m.add(new THREE.Mesh(new THREE.CylinderGeometry(h*.2,h*.15,h*.3,16),std({color:0x8a4b2f})));const l=new THREE.Mesh(new THREE.IcosahedronGeometry(h*.3,1),std({color:0x2f5a34,roughness:.9}));l.position.y=h*.55;m.add(l);m.position.set(x,y+h*.15,z)}
@@ -172,10 +213,10 @@ export function buildWorld(scene,{mobile}){
    m.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});scene.add(m)};
   props.start=async done=>{
     const run=async([id,h,x,y,z,ry,mw])=>{
-      try{const g=await Promise.race([loadModel(loader,id,'1k'),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),25000))]);
+      try{const g=await Promise.race([loader.loadAsync(`assets/room-props/${id}/model.gltf`).then(file=>file.scene),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),25000))]);
        const b=new THREE.Box3().setFromObject(g),s=Math.min(h/Math.max(.001,b.max.y-b.min.y),mw?mw/Math.max(.001,b.max.x-b.min.x,b.max.z-b.min.z):1e9);g.scale.setScalar(s);b.setFromObject(g);
        g.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);
-       const pv=new THREE.Group();pv.position.set(x,y,z);pv.rotation.y=ry;pv.add(g);scene.add(pv);
+       const pv=new THREE.Group();pv.name=id;pv.position.set(x,y,z);pv.rotation.y=ry;pv.add(g);scene.add(pv);
        g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});if(id==='boombox')boom.visible=false;
       }catch(e){props.failed++;if(['potted_plant_01','metal_trash_can','wicker_basket_01'].includes(id))fall(id,h,x,y,z)}
       props.loaded++;done&&done(props.loaded,props.total,id)};
@@ -207,10 +248,19 @@ export function drawPoster(i,g,w,h){
 }
 // left wall: painted-over brick with a cluster of wheat-paste posters on the right; the rest is open for paint
 function drawCollage(c,b){const g=c.getContext('2d'),w=c.width,h=c.height,q=b.getContext('2d'),k=b.width/w;let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647;
- g.fillStyle='#8a8478';g.fillRect(0,0,w,h);q.fillStyle='#000';q.fillRect(0,0,b.width,b.height);
+ g.fillStyle='#59534e';g.fillRect(0,0,w,h);q.fillStyle='#000';q.fillRect(0,0,b.width,b.height);
  const bh=h/3/(.075/.0105*1)/1, BH=h/(3/.075), BW=BH*215/65, M=BH*.16;
- for(let row=0,y=0;y<h;row++,y+=BH){const off=row%2?BW/2:0;for(let x=-off;x<w;x+=BW){const t=.85+r()*.3,base=[176*t,170*t,158*t];
+ for(let row=0,y=0;y<h;row++,y+=BH){const off=row%2?BW/2:0;for(let x=-off;x<w;x+=BW){const t=.85+r()*.3,base=[165*t,153*t,141*t];
    g.fillStyle=`rgb(${base[0]|0},${base[1]|0},${base[2]|0})`;g.fillRect(x+M/2,y+M/2,BW-M,BH-M);
+   // Chipped arrises and directional occlusion along the recessed joints.
+   const edge=g.createLinearGradient(0,y+M/2,0,y+BH-M/2);
+   edge.addColorStop(0,'#fff9e78a');edge.addColorStop(.09,'#fff9e700');
+   edge.addColorStop(.77,'#180e0a00');edge.addColorStop(1,'#180e0a73');
+   g.fillStyle=edge;g.fillRect(x+M/2,y+M/2,BW-M,BH-M);
+   for(let j=0;j<24;j++){
+     g.fillStyle=r()<.5?'#21171040':'#faf2db50';
+     g.fillRect(x+r()*BW,y+(r()<.5?M/2:BH-M),r()*7,r()*4);
+   }
    for(let i=0;i<14;i++){g.fillStyle=`rgba(${r()<.5?255:60},${r()<.5?250:55},${r()<.5?240:50},${r()*.08})`;g.fillRect(x+M/2+r()*(BW-M-6),y+M/2+r()*(BH-M-4),2+r()*8,1+r()*4)}
    q.fillStyle=`rgb(${200+r()*55|0},${200+r()*55|0},${200+r()*55|0})`;q.fillRect((x+M/2)*k,(y+M/2)*k,(BW-M)*k,(BH-M)*k);
    if(r()<.08){q.fillStyle='#777';q.fillRect((x+M+r()*BW*.6)*k,(y+M+r()*BH*.4)*k,6*k*3,3*k*3)}}}
@@ -227,4 +277,4 @@ function drawCollage(c,b){const g=c.getContext('2d'),w=c.width,h=c.height,q=b.ge
   g.globalCompositeOperation='multiply';g.globalAlpha=.25;g.drawImage(c,x,y,pw,ph,-pw/2,-ph/2,pw,ph);g.globalAlpha=1;g.globalCompositeOperation='source-over';
   if(r()<.5){g.fillStyle='#8a8478';g.beginPath();g.moveTo(pw/2,-ph/2);g.lineTo(pw/2-pw*r()*.3,-ph/2);g.lineTo(pw/2,-ph/2+ph*r()*.2);g.fill()}
   g.restore()}
- const d=g.getImageData(0,0,w,h),p=d.data;for(let i=0;i<p.length;i+=4){const n=(r()-.5)*14;p[i]+=n;p[i+1]+=n;p[i+2]+=n}g.putImageData(d,0,0)}
+ const d=g.getImageData(0,0,w,h),p=d.data;for(let i=0;i<p.length;i+=4){const n=(r()-.5)*32;p[i]+=n;p[i+1]+=n;p[i+2]+=n}g.putImageData(d,0,0)}
