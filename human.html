@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css">
+<script type="module" src="ui/kit.js"></script>
 <title>n0ise HUMAN</title><link rel="icon" href="icon.svg">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <style>
@@ -31,7 +33,7 @@ input[type=range]{width:100%;accent-color:#efe9dc;min-height:30px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <canvas id="c"></canvas><div class="vig"></div>
-<header><a class="brand glass" href="hub.html">n0ise <b>HUMAN</b></a>
+<header data-no-launch><a class="brand glass" href="hub.html">n0ise <b>HUMAN</b></a>
 <div class="views glass"><button data-view="portrait">Portrait</button><button data-view="profile">Profile</button><button data-view="body">Body</button></div></header>
 <div id="panel" class="glass"><button id="panelT"><span>Groom · wind · body</span><span>⌄</span></button>
  <div class="row"><span>BASE</span><div class="chips" id="base"></div></div>

@@ -11,13 +11,20 @@
 <body>
 <header class="bar">
   <a class="back" href="hub.html" aria-label="n0ise home">n0ise <small>/ nodes</small></a>
-  <div class="actions"><button id="fit" class="btn">Fit</button><button id="reset" class="btn">Clear</button></div>
+  <div class="actions"><span data-n-sound></span><span data-n-launch></span><button id="fit" class="btn">Fit</button><button id="reset" class="btn">Clear</button></div>
 </header>
 <main id="stage" aria-label="Project node editor">
   <svg id="svg" role="application" aria-label="Project graph" tabindex="0"></svg>
   <div id="empty" hidden>
-    <h1>Nothing here yet</h1>
-    <p>Make something in a tool and send it on. Studio, Effects, Lab and Camera appear here with every layer, wired to where they went.</p>
+    <svg class="flow-preview" viewBox="0 0 300 124" fill="none" aria-hidden="true">
+      <path d="M66 30C136 30 92 62 146 62M66 94C136 94 92 62 146 62M196 62H244" stroke="currentColor" stroke-width="2"/>
+      <g stroke="#ffffff42" fill="#272522"><rect x="12" y="6" width="54" height="48" rx="12"/><rect x="12" y="70" width="54" height="48" rx="12"/><rect x="142" y="38" width="54" height="48" rx="12"/></g>
+      <rect x="236" y="38" width="54" height="48" rx="12" fill="currentColor"/>
+      <g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M28 39V21H50V39ZM28 36L35 28L40 33L44 29L50 36M33 86L25 94L33 102M45 86L53 94L45 102M42 83L36 105M158 55H180M158 62H180M158 69H180"/><path stroke="#191715" d="M254 62H272M265 55L272 62L265 69"/></g>
+      <g fill="currentColor"><circle cx="66" cy="30" r="4"/><circle cx="66" cy="94" r="4"/><circle cx="142" cy="62" r="4"/><circle cx="196" cy="62" r="4"/></g>
+    </svg>
+    <h1>Start a project</h1>
+    <p>Create a layer or send work between tools. Your project graph will show how the pieces connect.</p>
     <div class="row"><a class="btn" href="studio-app.html">Studio</a><a class="btn" href="effects.html">Effects</a><a class="btn" href="lab.html">Lab</a></div>
   </div>
   <aside id="panel" hidden aria-label="Selected node"></aside>

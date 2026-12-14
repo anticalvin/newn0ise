@@ -9,7 +9,7 @@ export function createScreen({$,getRect,onExit,sfx}){
   const VW=1024;
   function layout(){
     if(!open)return;const vw=innerWidth,vh=innerHeight;let r;
-    if(!crtOn||full){const top=46;r={x:0,y:top,w:vw,h:vh-top}}else r=getRect();
+    if(!crtOn||full){const top=$('sitebar').getBoundingClientRect().bottom+6;r={x:0,y:top,w:vw,h:vh-top}}else r=getRect();
     tube.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
     // the desktop renders in a ~1024px wide viewport scaled to the glass; flat and expanded modes use the real viewport size
     if(!crtOn||full){vp.style.cssText=`width:${r.w}px;height:${r.h}px;transform:none`}
@@ -30,7 +30,7 @@ export function createScreen({$,getRect,onExit,sfx}){
   $('btnTab').onclick=()=>window.open(DESKTOP,'_blank','noopener');
   setCRT(crtOn,false);
   return {
-    get open(){return open},get crtOn(){return crtOn},get ready(){return ready},setCRT,layout,preload,
+    get covered(){return full||!crtOn},get open(){return open},get crtOn(){return crtOn},get ready(){return ready},setCRT,layout,preload,
     show(){preload();open=true;crt.style.display='block';crt.classList.add('app');layout();requestAnimationFrame(()=>crt.classList.add('vis'));tube.classList.remove('off');tube.classList.add('on');setTimeout(()=>tube.classList.remove('on'),420);post({type:'n0.desktop.active',active:true});frame.focus&&setTimeout(()=>{try{frame.focus()}catch(e){}},60)},
     hide(cb){if(!open)return cb&&cb();open=false;post({type:'n0.desktop.active',active:false});tube.classList.add('off');setTimeout(()=>{crt.classList.remove('vis');crt.style.display='none';tube.classList.remove('off');cb&&cb()},crtOn?300:100)}};
 }

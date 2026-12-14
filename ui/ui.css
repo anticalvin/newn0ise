@@ -430,3 +430,16 @@ select.pill option{background:#262421;color:var(--ink)}
 @media(max-width:959px){.header-end #studio-link{display:none}.header-end{gap:4px}.header>.header-end .round{--s:var(--ctl-md)}}
 @media(max-width:959px){.header-end #n0iseSound,.topright #n0iseSound{display:none}}
 @media(max-width:570px){.header .nav :is(button,a){padding:6px 4px;min-width:44px}.header{gap:3px}}
+
+.header .nav .workspace-picker{display:none}
+@media(max-width:620px){
+ .header nav.nav:has(.workspace-picker){justify-self:center;overflow:visible;background:none;border:0;padding:0}
+ .header nav.nav:has(.workspace-picker)>a{display:none}
+ .header nav.nav button.workspace-picker{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;background:var(--g-fill-2);border:1px solid var(--n-line);border-radius:25px;color:var(--n-ink);font:600 13px var(--f-ui)}
+ .workspace-picker svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7}
+}
+@media(max-width:340px){
+ .header:has(.workspace-picker){grid-template-columns:auto 1fr auto}
+ .header:has(.workspace-picker)>.wordmark{display:flex;font-size:17px}
+ .header nav.nav button.workspace-picker{padding-inline:8px}
+}

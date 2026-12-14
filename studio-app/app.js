@@ -1,6 +1,7 @@
 'use strict';
 
 (async () => {
+  if (document.documentElement.dataset.studioIncomplete) return;
   const $ = id => document.getElementById(id);
   const all = selector => [...document.querySelectorAll(selector)];
   const {sizes,dimensions,ratioName,validSize,create,layer,clamp,copy,history} = StudioDocument;
@@ -2844,6 +2845,7 @@
     $('launchPixels').classList.toggle('warn',!ok);
   }
   function launchLayout() {
+    for (const button of all('.format-grid [data-format]')) button.setAttribute('aria-pressed',button.dataset.format === $('launchRatio').value);
     const custom = $('launchRatio').value === 'custom';
     $('launchCustom').classList.toggle('hidden',!custom);
     $('launchPpiBox').classList.toggle('hidden',launchUnit === 'px');
@@ -2864,7 +2866,7 @@
   }
   function openLauncher(mode = 'new') {
     launchMode = mode;
-    $('launchTitle').textContent = mode === 'resize' ? 'Canvas dimensions' : 'Make something.';
+    $('launchTitle').textContent = mode === 'resize' ? 'Canvas dimensions' : 'New canvas';
     $('launchCreate').firstChild.textContent = mode === 'resize' ? 'Resize canvas ' : 'Blank canvas ';
     launcher.classList.toggle('resize-only',mode === 'resize');
     $('launchRatio').value = mode === 'resize' ? 'custom' : 'workspace';
@@ -2907,6 +2909,10 @@
     if (window.__wantGraph) { window.__wantGraph = false; setView('graph'); }
   }
   $('launchRatio').onchange = launchLayout;
+  for (const button of all('.format-grid [data-format]')) button.onclick = () => {
+    $('launchRatio').value = button.dataset.format;
+    launchLayout();
+  };
   $('launchUnit').onchange = launchUnitChange;
   $('launchWidth').oninput = () => launchEdit('w'); $('launchHeight').oninput = () => launchEdit('h');
   $('launchPpi').oninput = launchReadout; $('launchAspect').oninput = () => launchEdit('w');
@@ -3975,4 +3981,7 @@
     holdScale(v) { forceScale = v; if (!v) schedule(); }
   };
   R.media.onFrame = () => schedule();
-})();
+})().catch(error => {
+  console.error(error);
+  document.dispatchEvent(new Event('studio-startup-error'));
+});

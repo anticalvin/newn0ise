@@ -4434,7 +4434,7 @@ function wireTouch(){
   const lefty=lsGet('n0ise.lefty',false);if(lefty)document.body.dataset.lefty='1';
   /* first-run tip: one line, shown once as a toast, never over the artwork. The "?" in the menu shows it again. */
   if(!lsGet('n0ise.coach',false)&&(document.body.dataset.sheet!==undefined||innerWidth<700)&&!document.documentElement.dataset.boot){
-    setTimeout(()=>{if(!document.querySelector('.srcmenu:not([hidden])')){toast(GESTURE_TIP,5000);lsSet('n0ise.coach',true);}},1800);
+    setTimeout(()=>{if(!document.querySelector('.srcmenu:not([hidden]),#n-switch:not([hidden]),dialog[open]')){toast(GESTURE_TIP,5000);lsSet('n0ise.coach',true);}},1800);
   }
   try{phoneShell();}catch(e){console.warn('menu',e);}
 }
@@ -4683,9 +4683,9 @@ function wireSheet(){
       initGL();initLUT();
       setSource(demoCanvas(),'Demo');
       /* first visit: open on a finished look that is already moving, not on an empty editor */
-      if(!/[?&](cam|embed)=1/.test(location.search)&&!localStorage.getItem('n0ise.seen')&&!location.hash){
+      if(!/[?&](cam|embed)=1/.test(location.search)&&!lsGet('n0ise.seen',false)&&!location.hash){
         try{localStorage.setItem('n0ise.seen','1');}catch(e){}
-        const r=LOOKS.RECIPES.find(q=>q.name==='Sunday roll');if(r){setTimeout(()=>{loadLookRecipe(r);toast('Drag to change it.',4500);},600);}
+        const r=LOOKS.RECIPES.find(q=>q.name==='Sunday roll');if(r)loadLookRecipe(r);
       }
     }catch(e){console.error(e);noGL('Setup failed: '+String(e.message||e).slice(0,500));}
   }
