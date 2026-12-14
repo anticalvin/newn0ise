@@ -1,7 +1,7 @@
 // The monitor's real screen: a launcher plus an iframe of the live n0ise pages, wrapped in CRT optics (CSS/SVG layers) or shown flat.
 export const APPS=[
   ['Camera','effects.html?cam=1','◉'],['Studio','studio-app.html','✎'],['Effects','effects.html','▦'],['Lab','lab.html','ƒ'],
-  ['3D','studio.html','◇'],['Character','character.html','☺'],['Nodes','nodes.html','⌘'],['Core','core.html','▶'],['After Hours','after-hours.html','☾'],['Physics','physics.html','⚛'],['Hub','hub.html','⌂']];
+  ['3D','studio.html','◇'],['Character','character.html','☺'],['Nodes','nodes.html','⌘'],['Core','core.html','▶'],['After Hours','after-hours.html','☾'],['Physics','physics.html','⚛'],['HUMAN','human.html','◎'],['Apps','hub.html','⌂']];
 const KEY='n0ise-room-crt';
 export function createScreen({$,getRect,onExit,sfx}){
   const crt=$('crt'),tube=$('tube'),vp=$('vp'),frame=$('site'),launch=$('launcher'),title=$('apptitle');
@@ -12,7 +12,7 @@ export function createScreen({$,getRect,onExit,sfx}){
   const clk=launch.querySelector('#clk');const tickClock=()=>{const d=new Date();clk.textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};tickClock();setInterval(tickClock,15000);
   function layout(){
     if(!open)return;const vw=innerWidth,vh=innerHeight;let r;
-    if(!crtOn||full){const top=46;r={x:0,y:top,w:vw,h:vh-top}}else r=getRect();
+    if(!crtOn||full){const top=$('sitebar').getBoundingClientRect().bottom+6;r={x:0,y:top,w:vw,h:vh-top}}else r=getRect();
     tube.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
     // the page renders in a 1024x768 viewport scaled to the glass; flat/expanded modes use the real viewport size
     if(!crtOn||full){vp.style.cssText=`width:${r.w}px;height:${r.h}px;transform:none`}
@@ -27,8 +27,8 @@ export function createScreen({$,getRect,onExit,sfx}){
   $('btnTab').onclick=()=>{if(app)open_(app.u)};const open_=u=>window.open(u,'_blank','noopener');
   setCRT(crtOn,false);
   return {
-    get open(){return open},get crtOn(){return crtOn},setCRT,layout,
-    show(){open=true;crt.style.display='block';home();layout();requestAnimationFrame(()=>crt.classList.add('vis'));tube.classList.remove('off');tube.classList.add('on');setTimeout(()=>tube.classList.remove('on'),900)},
+    get covered(){return full||!crtOn},get open(){return open},get crtOn(){return crtOn},setCRT,layout,
+    show(){open=true;if(innerWidth<700)setFull(true);crt.style.display='block';home();layout();requestAnimationFrame(()=>crt.classList.add('vis'));tube.classList.remove('off');tube.classList.add('on');setTimeout(()=>tube.classList.remove('on'),900)},
     hide(cb){if(!open)return cb&&cb();open=false;tube.classList.add('off');setTimeout(()=>{crt.classList.remove('vis');crt.style.display='none';tube.classList.remove('off');frame.src='about:blank';cb&&cb()},crtOn?420:120)},
     home};
 }

@@ -99,7 +99,7 @@ const camPos=new THREE.Vector3(.5,1.75,1.85),camLook=new THREE.Vector3(0,1,-2.3)
 const asp=()=>camera.aspect,fitK=()=>asp()<1.3?1+(1.3-asp())*1.1:1;
 const seat={y:-.1,p:-.2,drag:null};
 const VIEWS={
- room(){const k=fitK();return {pos:new THREE.Vector3(.1,1.42,.25+(k-1)*1.4),look:new THREE.Vector3(0,1.05,-2.3),fov:50+(k-1)*14}},
+ room(){const k=fitK();return {pos:new THREE.Vector3(.1,1.42,.25+(k-1)*1.4),look:new THREE.Vector3(0,1.23,-2.3),fov:50+(k-1)*14}},
  wall(){const k=fitK(),d=Math.min(3.6,2.3*k+.2);return {pos:new THREE.Vector3(-3+d,1.5,-.25),look:new THREE.Vector3(-3,1.5,-.25),fov:50}},
  park(){if(asp()<.9)return {pos:new THREE.Vector3(.35,1.15,.1),look:new THREE.Vector3(2.15,.66,.1),fov:70};return {pos:new THREE.Vector3(2.15-1.2,1.35,Math.min(1.75,.1+1.15*fitK())),look:new THREE.Vector3(2.15,.66,.1),fov:50}},
  site(){const z=zoomPose();return {...z,fov:50}},
@@ -121,12 +121,12 @@ const hint=()=>{$('hint').innerHTML=HINTS[state]||''};
 let power=false,powerT=0;
 let fromSeat=false;
 function enterMonitor(){if(state!=='room'&&state!=='seat')return;fromSeat=state==='seat';
- const go=()=>{setState('zoom');tween(VIEWS.site(),1.5,showSite)};
+ const go=()=>{setState('zoom');tween(VIEWS.site(),.45,showSite)};
  if(!power){power=true;powerT=0;setState('booting');degauss();W.ledMat.color.set(0x4dff7a).multiplyScalar(2);
-  const z=VIEWS.site();tween({pos:z.pos.clone().add(new THREE.Vector3(.02,.1,.8)),look:z.look,fov:50},1.6);setTimeout(go,2000)}
+  const z=VIEWS.site();tween({pos:z.pos.clone().add(new THREE.Vector3(.02,.1,.8)),look:z.look,fov:50},.42);setTimeout(go,480)}
  else{sfx.click();go()}}
 function showSite(){setState('site');screenUI.show();tw=null}
-function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>{const v=fromSeat?'seat':'room';tween(VIEWS[v](),1.5,()=>{setState(v);hint()})})}
+function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>{const v=fromSeat?'seat':'room';tween(VIEWS[v](),.5,()=>{setState(v);hint()})})}
 /* skate mode */
 const SKI={steer:0,push:0,jump:false,flip:false,grab:false,manual:false,dir:'none',spin:0,balance:0};const keys=new Set();let flipEdge=false,gpPrev=[];
 function enterSkate(mode='park'){if(state==='skate')return;if(mode==='park'&&state!=='park'){if(FREE[state]||state==='wall'){goView('park',1);onTw(()=>enterSkate())}return}if(mode==='free'&&!FREE[state]&&state!=='park'&&state!=='wall')return;keys.clear();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();skate.reset(mode);skateMode=mode;ghost.follow(skate.sk);ghost.nudge('skate');$('letters').textContent=mode==='free'?skate.letters().join(' '):'';closePanels();spray.active=false;setState('skate');camera.near=.008;camera.updateProjectionMatrix();$('touch').classList.toggle('on',mobile||matchMedia('(pointer:coarse)').matches);$('skx').style.display='block';$('hint').innerHTML=mobile?'':'<b>W</b> push · <b>A/D</b> steer · hold <b>Space</b>, release to ollie · <b>J</b>+arrow flip · hold <b>K</b>+arrow grab · hold <b>Shift</b> manual · <b>Q/E</b> spin · land on rails to grind · <b>R</b> reset · controller works too';
@@ -135,10 +135,10 @@ function exitSkate(){if(state!=='skate')return;keys.clear();Object.keys(touch).f
 const skateCam={pos:new THREE.Vector3(),look:new THREE.Vector3(),h:0,init:true},sp=new THREE.Vector3();
 let skateMode='park';
 function skateCamUpdate(dt){skate.cameraTarget(sp);const hh=skate.camHeading(),wr=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
- skateCam.h=skateCam.init?hh:skateCam.h+wr(hh-skateCam.h)*Math.min(1,dt*(skate.inAir?1.6:3.2));
- const v=Math.min(1,skate.speed/13),fx=Math.cos(skateCam.h),fz=Math.sin(skateCam.h),back=.24+v*.07,up=.1+(skate.inAir?.02:0);
- const tp=new THREE.Vector3(sp.x-fx*back,sp.y+up,sp.z-fz*back),tl=new THREE.Vector3(sp.x+fx*(.05+v*.05),sp.y+.03,sp.z+fz*(.05+v*.05));
- if(skateCam.init){camPos.copy(tp);camLook.copy(tl);skateCam.init=false}else{camPos.lerp(tp,1-Math.exp(-dt*7));camLook.lerp(tl,1-Math.exp(-dt*12))}
+ skateCam.h=skateCam.init?hh:skateCam.h+wr(hh-skateCam.h)*Math.min(1,dt*(skate.inAir?2.3:5.5));
+ const v=Math.min(1,skate.speed/13),fx=Math.cos(skateCam.h),fz=Math.sin(skateCam.h),back=.184+v*.04,up=.079+(skate.inAir?.024:0)-.014*skate.P.crouch;
+ const tp=new THREE.Vector3(sp.x-fx*back-fz*.034,sp.y+up,sp.z-fz*back+fx*.034),tl=new THREE.Vector3(sp.x+fx*(.05+v*.05),sp.y+.03,sp.z+fz*(.05+v*.05));
+ if(skateCam.init){camPos.copy(tp);camLook.copy(tl);skateCam.init=false}else{camPos.lerp(tp,1-Math.exp(-dt*11));camLook.lerp(tl,1-Math.exp(-dt*12))}
  camPos.y=Math.max(camPos.y,.02);camPos.x=Math.max(-2.9,Math.min(2.9,camPos.x));camPos.z=Math.max(-2.42,Math.min(1.9,camPos.z));fovT=58+v*12}
 function readInput(dt){
  const k=c=>keys.has(c);const L=k('KeyA')||k('ArrowLeft'),R=k('KeyD')||k('ArrowRight'),Up=k('KeyW')||k('ArrowUp'),Dn=k('KeyS')||k('ArrowDown');
@@ -279,13 +279,14 @@ const fmt=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*6
 function applyHour(h){sky.setHour(h);renderer.toneMappingExposure=sky.exposure;lab.textContent=fmt(h)+(manualHour==null?' (your time)':' (preview)');slider.value=h;
  scene.environmentIntensity=.45+.85*sky.day;ex.nightLights(sky.nightk||0);ex.setDust(sky.day);room.update({day:sky.day});W.glow.intensity=power?W.glow.intensity:0;envDirty=true}
 // image-based light captured from the room itself (so reflections and bounce match the time of day)
-let envDirty=true,envT=0,envRT=null;function refreshEnv(){envDirty=false;const was=[tv.group.visible];W.mon.visible=true;
- const rt=pmrem.fromScene(scene,.03,.05,1200,{position:new THREE.Vector3(0,1.35,-.8)});if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture;void was}
+let envDirty=true,envT=0,envRT=null;function refreshEnv(){envDirty=false;// Never feed the previous bounce back into the next capture.
+ scene.environment=null;
+ const rt=pmrem.fromScene(scene,.03,.05,1200,{position:new THREE.Vector3(0,1.35,-.8)});if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture}
 slider.oninput=()=>{manualHour=+slider.value;applyHour(manualHour)};live.onclick=()=>{manualHour=null;applyHour(localHour())};
 applyHour(manualHour??localHour());let hourT=0;
 /* ---------- props loading + splash ---------- */
 const bar=$('bar').firstElementChild,brand=$('brandsub');
-W.props.start((n,t)=>{envDirty=true;bar.style.width=Math.round(n/t*100)+'%';brand.textContent=n<t?`dressing the room ${n}/${t}`:(W.props.failed?`room ready · ${W.props.failed} props offline, stand-ins used`:'room ready')});
+W.props.start((n,t)=>{if(n===t)envDirty=true;bar.style.width=Math.round(n/t*100)+'%';brand.textContent=n<t?`dressing the room ${n}/${t}`:(W.props.failed?`room ready · ${W.props.failed} props offline, stand-ins used`:'room ready')});
 const splash=$('splash');$('load').textContent='room ready';$('splash').classList.add('ready');
 const remember=$('sRemember');remember.checked=!!entryPref;
 let shF=0,shL=[];function shadowTick(){shF++;if(shF%90===1){shL=[];renderer.shadowMap.autoUpdate=false;scene.traverse(o=>{if(o.isLight&&o.castShadow){o.shadow.autoUpdate=false;shL.push(o)}})}
@@ -295,11 +296,10 @@ const setQ=q=>{quality=q;try{localStorage.setItem('n0ise-quality',q)}catch(e){}g
 $('sQual').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setQ(b.dataset.q)});
 $('sSound').onclick=()=>{setMute(!muted);$('sSound').setAttribute('aria-pressed',!muted);$('sSound').textContent=muted?'Sound off':'Sound on'};
 const clockS=()=>{const h=localHour();$('sTime').textContent=`${fmt(h)} · ${h>=20||h<6?'night':h<8?'dawn':h<17?'day':'dusk'} outside`};clockS();
-function enterRoom(){initAudio();setMute(muted);if(remember.checked)try{localStorage.setItem('n0ise-entry','room')}catch(e){}else try{localStorage.removeItem('n0ise-entry')}catch(e){}
- splash.classList.add('out');setTimeout(()=>splash.remove(),1100);tween(VIEWS.room(),2.6,()=>{});setState('room');hint()}
+function enterRoom(){initAudio();setMute(muted);if(!qs.has('skip')){if(remember.checked)try{localStorage.setItem('n0ise-entry','room')}catch(e){}else try{localStorage.removeItem('n0ise-entry')}catch(e){}}
+ splash.classList.add('out');setTimeout(()=>splash.remove(),1100);tween(VIEWS.room(),qs.has('skip') ? .15 : .85,()=>{});setState('room');hint()}
 $('sEnter').onclick=enterRoom;
-$('sApps').onclick=()=>{try{remember.checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='hub.html'};
-if(qs.has('skip')||entryPref==='room'&&qs.has('room'))enterRoom();
+if(qs.has('skip')||entryPref==='room')enterRoom();
 /* ---------- loop ---------- */
 let _l=performance.now(),_t=0;const clock={getDelta(){const n=performance.now(),d=(n-_l)/1000;_l=n;_t+=Math.min(d,.05);return d},get elapsedTime(){return _t}};let lastScr=0,lastRender=0;const tmpTo=new THREE.Vector3();
 $('crt').addEventListener('transitionend',()=>{});
@@ -315,7 +315,7 @@ function frame(){
  else if(state==='skate'){readInput(dt);skate.update(dt,SKI);skateCamUpdate(dt);if(Math.abs(camera.fov-fovT)>.05){camera.fov+=(fovT-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}}
  camera.position.copy(camPos);camera.lookAt(camLook);
  W.blobs.forEach(b=>{const u=b.userData;b.position.set(Math.sin(t*.6+u.ph)*.012,.12+(Math.sin(t*u.sp+u.ph)*.5+.5)*.13,Math.cos(t*.5+u.ph)*.01);b.scale.y=1+Math.sin(t*1.3+u.ph)*.25});W.lavaL.intensity=.8+Math.sin(t*1.7)*.15;
- if(power){powerT+=dt;if(t-lastScr>1/20){drawScreen(W.scrC.getContext('2d'),640,480,powerT);lastScr=t}W.glow.intensity=(powerT<.4?powerT*.2:state==='site'?.03:.12)+Math.sin(t*90)*.004}
+ if(power){powerT+=dt;if(powerT<2.4&&t-lastScr>1/20){drawScreen(W.scrC.getContext('2d'),640,480,powerT);lastScr=t}W.glow.intensity=(powerT<.4?powerT*.2:state==='site'?.03:.12)+Math.sin(t*90)*.004}
  hourT+=dt;if(hourT>1&&manualHour==null){hourT=0;applyHour(localHour())}
  sky.tick(t,dt);spray.tick(dt);ex.tick(dt,t);ghost.tick(dt,t,{night:(sky.nightk||0)>.5,state});grade.uniforms.t.value=t%10;
  blindsK+=((blindsUp?1:0)-blindsK)*Math.min(1,dt*3);W.blinds.scale.y=1-blindsK*.88;W.blinds.children.forEach((c,i)=>{c.rotation.x=.25+blindsK*.6});room.update({blinds:.3+.7*blindsK,power:power&&state!=='site'});
@@ -324,8 +324,10 @@ function frame(){
  const lv=room.level;if(lv&&W.blobs)boomLight.intensity=.12+lv*.3;
  if(scoreT>0){scoreT-=dt;if(scoreT<.5)score.style.opacity=Math.max(0,scoreT*2)}
  // when the DOM screen covers the view, render the 3D bezel at a lower rate
- if(state==='site'&&t-lastRender<1/24){requestAnimationFrame(frame);return}lastRender=t;
- bloom.strength=state==='site'?.12:.38;bloom.threshold=.9+.6*sky.day;shadowTick();composer.render();if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
+ if(state==='site'&&t-lastRender<(screenUI.covered?1:1/10)){requestAnimationFrame(frame);return}lastRender=t;
+ bloom.strength=state==='site'?.08:.12;bloom.threshold=.9+.6*sky.day;shadowTick();
+ if(state==='room'||state==='tv')tv.preview(renderer,t,camLook);
+ composer.render();if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
 frame();
 function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);tv&&tv.resize();
  if(state==='site'){const z=zoomPose();camPos.copy(z.pos);camLook.copy(z.look)}screenUI.layout()}

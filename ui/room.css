@@ -138,3 +138,44 @@ body:not([data-s=skate]) #combo,body:not([data-s=skate]) #bal,body:not([data-s=s
 
 #parkGo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;display:none;min-height:48px;padding:0 28px;font-size:15px;color:#111;background:var(--lime);border-color:transparent}
 body[data-s=park] #parkGo{display:block}
+@media(max-width:700px){
+ #launcher{padding:12px}
+ .lg{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .ic{padding:12px 1px;font-size:11px}
+ .lh span,.lf span:last-child{display:none}
+ #sitebar .btn{padding:0 6px;font-size:11px;min-height:40px}
+ #sitebar .g{gap:3px}
+}
+
+/* Keep enough of the live room visible to orient visitors before entering. */
+#splash{background:linear-gradient(100deg,#090807ed,#0b090887 57%,#0b090828);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow-y:auto;gap:18px}
+#splash .s-main{padding-block:10px}
+#splash .s-lede{color:var(--n-ink)!important;text-shadow:0 1px 6px #000}
+#splash .s-seg button,#splash .s-tog{min-height:44px}
+#splash .s-chk input{width:22px;height:22px}
+#splash .s-top,#splash .s-foot p{color:var(--n-mute)}
+#splash .s-pri{background:var(--n-acc)}
+#splash .s-sec,#splash .s-seg,#splash .s-tog{background:#171615bf}
+@media(max-width:700px){#splash{background:linear-gradient(#0a090865,#0a0908cf 54%,#0a0908f0)}.s-main{gap:14px}.s-opts{gap:8px}}
+@media(max-height:550px){#splash .s-main{gap:10px}.s-main .s-kicker{display:none}#splash h1{font-size:44px}}
+body[data-s=intro] :is(#top,#dock,#brand,#hint){visibility:hidden}
+#top .btn,#dock button{box-sizing:border-box;min-height:44px;flex:none;font:600 13px var(--f-ui);background:#181715df;border:1px solid #ffffff24;border-radius:16px;white-space:nowrap;color:var(--n-ink)}
+#roomOptions summary{display:flex;align-items:center;list-style:none}
+#roomOptions summary::-webkit-details-marker{display:none}
+#roomOptions>div{display:grid;position:absolute;top:50px;right:0;gap:5px;padding:6px;background:var(--n-panel);border:1px solid var(--n-line-2);border-radius:18px;min-width:174px}
+#roomOptions[open] summary,#top a.btn,#dock button[aria-pressed=true]{background:var(--n-acc);color:var(--n-on-acc);border-color:transparent}
+#roomOptions button{text-align:left}
+#dock{scrollbar-width:thin}
+@media(max-width:700px){
+ #brand{max-width:calc(100vw - 195px)}
+ #brand small{font:500 11px/1.4 var(--f-ui)}
+ #top{max-width:none}
+ #sitebar .btn{min-height:44px}
+ #dock button{font-size:12px;padding-inline:4px}
+}
+@media(max-width:700px) and (min-height:521px){
+ #dock{width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}
+ #dock button{grid-column:span 4}
+ #dock button:nth-child(n+6){grid-column:span 5}
+ .panel{bottom:calc(110px + env(safe-area-inset-bottom));max-height:calc(100dvh - 134px - env(safe-area-inset-bottom) - env(safe-area-inset-top));overflow:auto}
+}

@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#000000">
+<script>
+try{
+ if(self!==top || (localStorage.getItem('n0ise-entry')==='apps'&&!/[?&](room|skip)/.test(location.search)))location.replace('hub.html')
+}catch{}
+</script>
 <title>n0ise — the room</title>
 <meta name="description" content="n0ise lives in a late-night bedroom. Click the monitor to open Camera, Studio, Effects, Lab, 3D and Character.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +21,7 @@
 <div id="grain"></div>
 <div class="hud" id="brand">n0ise<small id="brandsub">loading room…</small><small id="secrets"></small></div>
 <div class="hud" id="hint"></div>
-<div id="top"><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button><a class="btn" href="hub.html" style="display:inline-flex;align-items:center;text-decoration:none">hub</a></div>
+<div id="top"><details id="roomOptions"><summary class="btn">Settings</summary><div><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button></div></details><a class="btn" href="hub.html" style="display:inline-flex;align-items:center;text-decoration:none">Apps</a></div>
 <div id="dock" role="toolbar" aria-label="Views">
  <button type="button" data-v="room">Room</button><button type="button" data-v="window">Window</button><button type="button" data-v="wall">Spray</button><button type="button" data-v="tv">TV</button><button type="button" id="bRadio">Radio</button><button type="button" data-v="park">Park</button><button type="button" id="bPlay">Skate</button><button type="button" id="bFree">Free skate</button><button type="button" id="bTime">Time</button>
 </div>
@@ -46,12 +51,12 @@
   <div class="g"><button class="btn" id="btnTab" type="button" title="Open in a new tab">↗</button><button class="btn" id="btnFull" type="button" aria-pressed="false">fit</button><button class="btn" id="btnCrt" type="button" aria-pressed="true">CRT on</button></div></div>
 </div>
 <div id="splash">
- <div class="s-top"><span class="s-mark">n0ise</span><span class="s-tag">home · v3</span><span class="s-time" id="sTime"></span></div>
+ <div class="s-top"><span class="s-mark">n0ise</span><span class="s-tag">home</span><span class="s-time" id="sTime"></span></div>
  <div class="s-main">
-  <p class="s-kicker">Chapter one</p>
+  <p class="s-kicker">3D workspace</p>
   <h1>The room</h1>
-  <p class="s-lede">A bedroom three floors above the street. The monitor opens every n0ise app. Paint the bricks, put a record on, pick things up, and look for what's hidden.</p>
-  <div class="s-cta"><button type="button" id="sEnter" class="s-pri">Enter the room</button><button type="button" id="sApps" class="s-sec">Skip to the apps <span aria-hidden="true">→</span></button></div>
+  <p class="s-lede">Explore the room or open a creative tool. Inside, select the monitor to switch apps.</p>
+  <div class="s-cta"><button type="button" id="sEnter" class="s-pri">Enter the room</button><button type="button" id="sApps" class="s-sec">Open apps <span aria-hidden="true">→</span></button></div>
   <div class="s-opts">
    <div class="s-seg" id="sQual" role="group" aria-label="Graphics"><span>Graphics</span><button type="button" data-q="low">Fast</button><button type="button" data-q="high">High</button></div>
    <button type="button" id="sSound" class="s-tog" aria-pressed="true">Sound on</button>
@@ -61,7 +66,18 @@
  <div class="s-foot"><div id="bar"><i></i></div><p id="load">loading room…</p><p class="s-keys">Headphones recommended · Esc goes back · everything is clickable</p></div>
 </div>
 <noscript><p style="position:fixed;inset:0;background:#000;color:#fff;padding:2rem;z-index:99">n0ise needs JavaScript. <a href="hub.html" style="color:#c6ff00">Open the hub</a>.</p></noscript>
-<script type="module" src="assets/room.js?v=3ee3b7e0"></script>
+<script>
+const options=document.getElementById('roomOptions');
+document.addEventListener('pointerdown',e=>{if(!options.contains(e.target))options.open=false;});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&options.open){options.open=false;options.querySelector('summary').focus();e.stopImmediatePropagation();}
+},true);
+document.getElementById('sApps').onclick=()=>{
+ try{document.getElementById('sRemember').checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch{}
+ location.href='hub.html'
+};
+</script>
+<script type="module" src="assets/room.js?v=14ec6743"></script>
 <script type="module" src="ui/sound.js"></script>
 <script type="module" src="ui/kit.js"></script>
 </body>
