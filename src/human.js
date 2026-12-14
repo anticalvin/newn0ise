@@ -367,7 +367,7 @@ export async function createHuman(c){
     g.setAttribute('uv',new THREE.BufferAttribute(A.uv.slice(),2));
     g.setAttribute('skinIndex',new THREE.BufferAttribute(d.gi.slice(),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(d.gw.slice(),4));g.setIndex(new THREE.BufferAttribute(A.idx.slice(),1));
     const hairy=pm.kind==='hair'||pm.kind==='eyebrows'||pm.kind==='eyelashes';
-    const mat=new THREE.MeshStandardMaterial({roughness:hairy?.55:.85,metalness:0,side:pm.cull&&!hairy?THREE.FrontSide:THREE.DoubleSide,alphaTest:pm.transparent?.4:0,alphaToCoverage:!!pm.transparent,transparent:false});
+    const mat=new THREE.MeshStandardMaterial({roughness:hairy?.55:.85,metalness:0,side:pm.cull&&!hairy?THREE.FrontSide:THREE.DoubleSide,alphaTest:pm.transparent?(pm.kind==='eyebrows'?.14:.4):0,alphaToCoverage:!!pm.transparent,transparent:false});
     if(pm.tex)mat.map=getTex(base+'a/'+pm.tex);
     const baseMap=mat.map;
     const m=new THREE.SkinnedMesh(g,mat);m.name=pm.name;m.userData.kind=pm.kind;m.frustumCulled=false;m.castShadow=pm.kind==='clothes'||pm.kind==='hair';m.receiveShadow=pm.kind==='clothes';m.bind(skeleton,new THREE.Matrix4());
@@ -684,7 +684,7 @@ export async function createHuman(c){
   function portraitSkin(){
     const N=PL.tier==='Cinematic'?1024:512;if(PL.on&&!PL.tex[N])PL.tex[N]=skinDetailTex(THREE,N);
     const U=PL.uniforms;
-    if(PL.on){U.uDet.value=PL.tex[N];U.uTexN.value=N;U.uSp.value=N/(TILE_M*1000/PORE_SPACING_MM);U.uDetail.value=1;U.uSss.value=1;skin.roughness=.6;skin.sheen=.35;skin.clearcoat=.025;
+    if(PL.on){U.uDet.value=PL.tex[N];U.uTexN.value=N;U.uSp.value=N/(TILE_M*1000/PORE_SPACING_MM);U.uDetail.value=1;U.uSss.value=1;skin.roughness=.54;skin.sheen=.12;skin.clearcoat=.035;
       const L=boneByName('eye.L'),R=boneByName('eye.R');if(L&&R)skinZones(THREE,geo,Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]);
       /* the skin under hair is tinted with the hair colour so gaps in the cards show a dark scalp, not bare skin */
       U.uScalp.value=S.hair&&S.hair.style&&S.hair.style!=='none'?1:0;const hc=new THREE.Color(S.hair&&S.hair.color&&S.hair.color!=='#ffffff'?S.hair.color:'#3b2417');hc.multiplyScalar(PL.scalpK);U.uScalpCol.value.copy(hc);}

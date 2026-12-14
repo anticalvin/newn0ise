@@ -1,3 +1,4 @@
+import {headFrameOf,buildFollicles,defaultHairIdentity} from './hx/groom.js';
 /* Strand hair and strand brows for the Character editor. Every hair is its own thin camera-facing ribbon, grown from a point on the scalp, bent along the library hairstyle,
    skinned to the same skeleton, and shaded with an anisotropic (Kajiya-Kay style) highlight. No card textures are drawn while strands are on.
 
@@ -68,7 +69,7 @@ gl_Position=projectionMatrix*mvPosition;`);
 	{ vec3 T = normalize( vTan ); vec3 Lh = directLight.direction; vec3 Hh = normalize( Lh + geometryViewDir ); float nl = dot( geometryNormal, Lh );
 	  float wrap = saturate( ( nl + 0.4 ) / 1.4 ); reflectedLight.directDiffuse += directLight.color * material.diffuseContribution * 0.318 * max( wrap - dotNL, 0.0 );
 	  vec3 T1 = normalize( T - geometryNormal * 0.12 ); vec3 T2 = normalize( T + geometryNormal * 0.28 );
-	  float s1 = sqrt( max( 0.0, 1.0 - pow( dot( T1, Hh ), 2.0 ) ) ); float s2 = sqrt( max( 0.0, 1.0 - pow( dot( T2, Hh ), 2.0 ) ) );
+	  float s1 = sqrt( max( 0.0, 1.0 - dot(T1,Hh)*dot(T1,Hh) ) ); float s2 = sqrt( max( 0.0, 1.0 - dot(T2,Hh)*dot(T2,Hh) ) );
 	  float lit = saturate( nl * 3.0 + 0.15 );
 	  reflectedLight.directSpecular += directLight.color * lit * ( vec3( 0.9 ) * pow( s1, 220.0 ) * 0.045 + material.diffuseContribution * 1.4 * pow( s2, 70.0 ) * 0.1 ); }`);
       /* colour is stored as sqrt in 8 bits (dark hair would band in linear 8 bit); squared here. Coverage noise decorrelates the MSAA masks of overlapping hairs. */
@@ -136,10 +137,55 @@ gl_Position=projectionMatrix*mvPosition;`);
 
   /* hairPass and buildMesh are generators: they yield when their time slice is used up, and build() runs them a few milliseconds at a time so input and rendering stay live */
   let deadline=1e18;const BUDGET=6;
+  // A swept style grown on Lab's actual follicle distribution. Follow the
+  // scalp around its sides to the tie, then fan into loose wavy locks.
+  function* sweptPass(hair,rnd){
+    const geo=H.body.geometry,pos=geo.attributes.position.array,frame=headFrameOf(pos);
+    const hid=defaultHairIdentity({seed:H.S.seed||4,temple:.2,recession:0});
+    const roots=buildFollicles({pos,idx:geo.index.array},frame,hid,'scalp',1200);
+    const [cx,cy,cz]=frame.hc,R=frame.R,rx=frame.width+.006;
+    const strands=[];let babies=0;
+    for(let i=0;i<roots.N;i++){
+      if((i&7)===0&&performance.now()>deadline)yield;
+      const x=roots.ref[i*3]-cx,y=roots.ref[i*3+1]-cy,z=roots.ref[i*3+2]-cz;
+      const edge=roots.edge[i];
+      if(edge<.01)continue;
+      const phase=roots.trait[i*4+3],count=Math.ceil((touch?8:24)*Math.sqrt(edge));
+      for(let j=0;j<count;j++){
+        const pts=[],nrm=[],baby=edge<.65&&rnd()<.6,fly=rnd()<.045;
+        if(baby)babies++;
+        const span=baby?.04+rnd()*.17:1;
+        const da=(rnd()-.5)*.12,dh=(rnd()-.5)*.10;
+        const phi=Math.atan2(y/R,x/rx)+da,theta=Math.acos(Math.max(-1,Math.min(1,-z/Math.hypot(x*R/rx,y,z))))+dh;
+        const reach=.14+.11*rnd(),th=phase+rnd()*.32,volume=.005+rnd()*.007;
+        let len=0;
+        function point(px,py,pz,nx,ny,nz){
+          const l=pts.length;
+          if(l)len+=Math.hypot(px-pts[l-3],py-pts[l-2],pz-pts[l-1]);
+          pts.push(px,py,pz);nrm.push(nx,ny,nz);
+        }
+        for(let k=0;k<=10;k++){
+          // Follow a meridian towards the tie, including over the crown.
+          const t=k*span/10,b=theta*(1-t),h=phi+.045*Math.sin(t*5+th);
+          const nx=Math.cos(h)*Math.sin(b),ny=Math.sin(h)*Math.sin(b),nz=-Math.cos(b);
+          const lift=volume+(fly?.009:.002)*Math.sin(t*6+th);
+          const f=Math.min(1,t*6);
+          point(cx+(x+da*.12)*(1-f)+nx*(rx+lift)*f,cy+(y+dh*.12)*(1-f)+ny*(R+lift)*f,cz+z*(1-f)+nz*(R+lift)*f,nx,ny,nz);
+        }
+        if(!baby)for(let k=1;k<=7;k++){
+          const t=k/7;
+          point(cx+(.008+t*.026)*Math.cos(th)+.008*Math.sin(t*7+th),cy-t*reach,cz-R-.012-.039*Math.sin(t*2)+.017*t*Math.sin(th),Math.cos(th),0,Math.sin(th));
+        }
+        strands.push({pts,nrm,len,rootCell:i,hw:baby?.33:Math.min(1,.22+edge*.8),tint:.8+rnd()*.4});
+      }
+    }
+    return {hair,strands,babies,inner:0,Lmax:.47,cur:{amp:.00065,per:.06},swept:true};
+  }
   function* hairPass(){
     const {hair}=cardMeshes();if(!hair||tier==='low'||!strandsOn()||H.S.hair.style==='none')return null;
     const A=alphaOf(hair.material.map);if(!A){return 'wait';}
     const rnd=mulberry((H.S.seed||1)*7919+13),j=headJoint(),centre=new V(j.x,j.y+.09,j.z),id=H.S.hair.style,Lmax=LEN[id]??1,N=COUNT(Lmax);
+    if(id==='ponytail01'&&H.S.hair.swept)return yield* sweptPass(hair,rnd);
     if(Lmax<.03)return buzzPass(hair,rnd,j,centre,N);
     const S=sampleShell(hair,tier==='cinematic'?11000:8000,rnd,centre,A),ns=S.x.length;if(ns<200)return null;
     const grid=new Grid(CELL);for(let i=0;i<ns;i++)grid.add(i,S.x[i],S.y[i],S.z[i]);
@@ -262,7 +308,7 @@ gl_Position=projectionMatrix*mvPosition;`);
       for(let i=0;i<S;i++){const u=i/(S-1),T0=tg[i],N0=Nr[i],nl=Math.hypot(N0[0],N0[1],N0[2])||1;
         const sc=opts.rootSkin?-1:nearestSkin(R[i][0],R[i][1],R[i][2]),src=sc>=0?sc:near; /* brows: one skin per hair (root), so a hair never stretches between two bones */
         /* taper: full width over the first 60%, then to a fine tip */
-        const half=wr*(u<.6?1-.25*u:Math.max(opts.tip,.85*(1-Math.pow((u-.6)/.4,1.25)))),tint=(.5+.5*Math.min(1,u*3.5))*(1+.1*u);maxHalf=Math.max(maxHalf,half);
+        const half=wr*(opts.rootSkin?1:.38+.62*ss(0,.18,u))*(u<.6?1-.25*u:Math.max(opts.tip,.85*(1-Math.pow((u-.6)/.4,1.25)))),tint=(.5+.5*Math.min(1,u*3.5))*(1+.1*u);maxHalf=Math.max(maxHalf,half);
         for(let sd=0;sd<2;sd++){const v=vo+i*2+sd,o=v*3;
           pos[o]=R[i][0];pos[o+1]=R[i][1];pos[o+2]=R[i][2];nor[o]=q8(N0[0]/nl);nor[o+1]=q8(N0[1]/nl);nor[o+2]=q8(N0[2]/nl);tan[o]=q8(T0[0]);tan[o+1]=q8(T0[1]);tan[o+2]=q8(T0[2]);
           col[o]=Math.min(255,Math.round(Math.sqrt(Math.min(1,lc.r*tint))*255));col[o+1]=Math.min(255,Math.round(Math.sqrt(Math.min(1,lc.g*tint))*255));col[o+2]=Math.min(255,Math.round(Math.sqrt(Math.min(1,lc.b*tint))*255));
@@ -333,7 +379,7 @@ gl_Position=projectionMatrix*mvPosition;`);
     stats.passMs=Math.round(performance.now()-tp);
     if(hp==='wait'||bp==='wait'){if(tries++<40)timer=setTimeout(build,300);return;}tries=0;
     if(hp&&hp.strands.length>100){const col=(H.S.hair.color&&H.S.hair.color!=='#ffffff')?H.S.hair.color:'#3b2417';
-      const tm=performance.now();const r=await drive(buildMesh(hp.strands,{mesh:hp.hair,color:col,width:.0002,tip:.12,seg:hp.Lmax<.2?.016:.05,maxS:hp.Lmax<.03?3:hp.Lmax<.2?8:10,curl:hp.cur,clump:.0028,salt:1,name:'StrandHair',covK:1.3}),tok);if(tok!==token||!r){deadline=1e18;return;}
+      const tm=performance.now();const r=await drive(buildMesh(hp.strands,{mesh:hp.hair,color:col,width:hp.swept?.00014:.00015,tip:.09,seg:hp.swept?.024:hp.Lmax<.2?.016:.05,maxS:hp.swept?18:hp.Lmax<.03?3:hp.Lmax<.2?8:10,curl:hp.cur,clump:.0028,salt:1,name:'StrandHair',covK:1.3}),tok);if(tok!==token||!r){deadline=1e18;return;}
       stats.meshMs=Math.round(performance.now()-tm);hairMesh=r.m;H.root.add(hairMesh);underlay(hp.hair);stats.strands=hp.strands.length;stats.tris+=r.tris;stats.babies=hp.babies;stats.inner=hp.inner;stats.tufts=hp.tufts||0;stats.maxWidthMm=+(r.maxHalf*2000).toFixed(3);
       if(H.portrait&&H.scalpDark)H.scalpDark(.3);}
     if(bp&&bp.strands.length>50){const col=H.S.brows.color&&H.S.brows.color!=='#ffffff'?H.S.brows.color:'#3b2417';

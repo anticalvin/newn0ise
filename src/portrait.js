@@ -55,9 +55,15 @@ const box=(lo,hi,x,e=.18)=>sstep(lo-e,lo+e,x)*(1-sstep(hi-e,hi+e,x));
 export function skinZones(THREE,geo,eyeL,eyeR){
   const P=geo.attributes.position.array,n=P.length/3;let Z=geo.attributes.skinZone;
   if(!Z||Z.count!==n){Z=new THREE.BufferAttribute(new Float32Array(n*4),4);Z.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('skinZone',Z);}
+  let face=geo.attributes.faceCoord;
+  if(!face||face.count!==n){
+    face=new THREE.BufferAttribute(new Float32Array(n*3),3);
+    geo.setAttribute('faceCoord',face);
+  }
   const mx=(eyeL.x+eyeR.x)/2,my=(eyeL.y+eyeR.y)/2,mz=(eyeL.z+eyeR.z)/2,ip=eyeL.distanceTo(eyeR)||.058,o=Z.array;
   for(let i=0;i<n;i++){
     const x=Math.abs(P[i*3]-mx)/ip,y=(P[i*3+1]-my)/ip,z=(P[i*3+2]-mz)/ip;
+    face.setXYZ(i,(P[i*3]-mx)/ip,y,z);
     let str=.5,sc=1,red=0,scalp=0;
     if(y>-3.7&&y<2.6){
       str=1;
@@ -76,7 +82,7 @@ export function skinZones(THREE,geo,eyeL,eyeR){
     if(y>=2.6){str=.8;scalp=1;}
     o[i*4]=str;o[i*4+1]=sc;o[i*4+2]=red;o[i*4+3]=scalp;
   }
-  Z.needsUpdate=true;
+  Z.needsUpdate=true;face.needsUpdate=true;
 }
 
 /* Subsurface approximation (wrapped diffuse, red shift, scaled by the skin's own colour; specular untouched) plus the detail layers above. Uniforms:
@@ -84,9 +90,9 @@ export function skinZones(THREE,geo,eyeL,eyeR){
 export function patchSkinShader(THREE,mat,U){
   mat.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 skinZone;attribute float skCav;varying float vCav;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvZone=skinZone;vSP=position;vSN=normal;vCav=skCav;');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 faceCoord;attribute vec4 skinZone;attribute float skCav;varying float vCav;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFaceCoord=faceCoord;vZone=skinZone;vSP=position;vSN=normal;vCav=skCav;');
     const pars=`#include <common>
-uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp;uniform vec3 uScalpCol;uniform sampler2D uDet;varying float vCav;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
+uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp;uniform vec3 uScalpCol;uniform sampler2D uDet;varying float vCav;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
 float skHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float skNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(skHash(i),skHash(i+vec3(1,0,0)),f.x),mix(skHash(i+vec3(0,1,0)),skHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(skHash(i+vec3(0,0,1)),skHash(i+vec3(1,0,1)),f.x),mix(skHash(i+vec3(0,1,1)),skHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
 vec3 skFade(vec2 c){float fp=max(length(dFdx(c)),length(dFdy(c)))*uTexN;return vec3(1.-smoothstep(.4*uSp,.95*uSp,fp),1.-smoothstep(.7,2.2,fp),1.-smoothstep(9.,36.,fp));}
@@ -95,12 +101,32 @@ vec3 skPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp);ve
     const colorBlock=`#include <color_fragment>
 float skM=mix(.25,1.,smoothstep(.3,.7,skNoise(vSP*70.)*.65+skNoise(vSP*190.)*.35));float skStr=vZone.x*uDetail*skM,skCav=0.;vec3 skN=normalize(vSN);vec2 skCF=vSP.xy*uTile*vZone.y,skCS=vSP.zy*uTile*vZone.y;
 float skWF=pow(abs(skN.z),9.)+.0001,skWS=pow(abs(skN.x),9.)+.0001;float skWsum=skWF+skWS;skWF/=skWsum;skWS/=skWsum;
-if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);skCav=0.; /* pore cavity removed on purpose: skin reads smooth and real at portrait range */
- diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.82,.78),clamp(vZone.z,0.,1.)*.65);}
-diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(vZone.w*uScalp,0.,1.)*.75);
+float skinOil=0.;
+if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);// Fade micro-relief before it aliases. Keep pigment anchored in bind space.
+ skCav=clamp(.5-(tF.g*skWF+tS.g*skWS),0.,.4)*skFade(skCF).y;
+ // Eye-relative pigment and oil masks stay attached during facial animation.
+ vec3 f=vec3(abs(vFaceCoord.x),vFaceCoord.yz);
+ float front=smoothstep(-.55,.05,f.z);
+ vec2 orbit=(f.xy-vec2(.5,.036))*vec2(2.35,3.5);
+ float socket=exp(-dot(orbit,orbit))*front;
+ float cheek=exp(-dot((f.xy-vec2(.68,-.44))*vec2(2.7,3.2),(f.xy-vec2(.68,-.44))*vec2(2.7,3.2)))*front;
+ float bridge=exp(-10.*f.x*f.x-2.8*(f.y+.35)*(f.y+.35))*front;
+ skinOil=clamp(bridge+.45*cheek+.3*socket,0.,1.);
+ diffuseColor.rgb*=1.-socket*vec3(.2,.31,.35);
+ diffuseColor.rgb*=1.+cheek*vec3(.07,-.08,-.065);
+ float pigment=skNoise(vSP*107.)-.5;
+ float pores=skNoise(vSP*640.);
+ float detailFade=1.-smoothstep(.00045,.0015,length(fwidth(vSP)));
+ float spots=smoothstep(.77,.92,pores)*detailFade*max(cheek,bridge);
+ diffuseColor.rgb*=1.-spots*vec3(.23,.34,.4);
+ diffuseColor.rgb*=1.+(pores-.5)*.13*detailFade*skStr;
+ diffuseColor.rgb*=1.+vec3(.045,.082,.095)*pigment*skStr;
+ diffuseColor.rgb*=1.-.12*skCav*skStr;
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,.87,.83),clamp(vZone.z,0.,1.)*.65);}
+diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(vZone.w*uScalp,0.,1.)*.91);
 diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.64,.58),clamp(vCav*uCav,0.,1.));`;
     const rough=`#include <roughnessmap_fragment>
-roughnessFactor=clamp(roughnessFactor*(1.+skCav*skStr*.9)*(1.+uDetail*.3*(skNoise(vSP*38.)-.5)),0.,1.);`;
+roughnessFactor=clamp(roughnessFactor*(1.-.14*skinOil)*(1.-.13*vZone.z*uDetail)*(1.+skCav*skStr*.9)*(1.+uDetail*.3*(skNoise(vSP*38.)-.5)),0.,1.);`;
     const nrm=`#include <normal_fragment_maps>
 if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))-hF,skH(skCF+dFdy(skCF))-hF),dS=vec2(skH(skCS+dFdx(skCS))-hS,skH(skCS+dFdy(skCS))-hS);
  vec2 dh=(dF*skWF+dS*skWS)*uDepth*1.6*skStr;normal=skPerturb(-vViewPosition,normal,dh,faceDirection);}`;
@@ -112,7 +138,7 @@ if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))
 	  reflectedLight.directDiffuse += directLight.color * scat * BRDF_Lambert( sc ) * uSss * ( 1.0 - F ); }`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=1.-skCav*skStr*.7;material.specularColor*=1.-skCav*skStr*.55;\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.);\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk).replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t{float cv=clamp(vCav*uCav,0.,1.);reflectedLight.indirectDiffuse*=1.-cv*.9;reflectedLight.indirectSpecular*=1.-cv*.9;reflectedLight.directDiffuse*=1.-cv*.5;reflectedLight.directSpecular*=1.-cv*.7;}');
   };
-  mat.customProgramCacheKey=()=>'n0skin-p5';
+  mat.customProgramCacheKey=()=>'n0skin-p6';
 }
 
 /* Eye shader: the iris is refracted through the cornea and sits behind it (parallax), the pupil follows uEye.z (the editor sets it from the light level). uEye = (iris radius px, base pupil radius px, pupil scale). */
@@ -137,9 +163,17 @@ export function patchEyeShader(THREE,mat,U){
 #endif`;
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEC;uniform vec3 uEye;uniform float uPar;uniform vec2 uSz;').replace('#include <map_fragment>',map)
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\n\treflectedLight.indirectDiffuse*=eyOcc;reflectedLight.indirectSpecular*=eyOcc*eyOcc;reflectedLight.directSpecular*=eyOcc;')
+      // Camera-side bounce card reflected in the convex eye. Filter at a distance.
+      .replace('#include <opaque_fragment>',`
+        vec3 eyeReflection=reflect(-normalize(vViewPosition),normal);
+        float cardDist=length(eyeReflection.xy-vec2(-.28,.26));
+        float footprint=max(fwidth(cardDist),.015);
+        float catchlight=(1.-smoothstep(.045,.095+footprint*.5,cardDist))*min(1.,.12/footprint);
+        outgoingLight+=vec3(1.6,1.45,1.28)*catchlight*smoothstep(.5,.8,eyeReflection.z)*eyOcc;
+        #include <opaque_fragment>`)
       .replace('varying vec3 vEP;varying vec3 vEC;uniform vec3 uEye','varying vec3 vEP;varying vec3 vEC;varying vec3 vEW;uniform vec3 uEye');
   };
-  mat.customProgramCacheKey=()=>'n0eye-p5';
+  mat.customProgramCacheKey=()=>'n0eye-p7';
 }
 
 /* tear line and wet edge for the cornea shell: a thin, very glossy, faintly bright band along the lower lid margin (v runs bottom to top on the sphere) */
