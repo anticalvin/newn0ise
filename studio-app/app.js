@@ -529,7 +529,7 @@
     box.append(bar);
     stops().forEach((s,i) => {
       const row = document.createElement('div'); row.className = 'gradstop';
-      const colour = colourControl('Stop '+(i+1),s.color,v => { const next = stops(); next[i] = {...next[i],color:v}; write(next); });
+      const colour = colourControl('Stop '+(i+1),s.color,v => { const next = stops(); next[i] = {...next[i],color:v}; write(next); bar.style.background = K.css(stops()); });
       const pos = document.createElement('input'); pos.type = 'number'; pos.className = 'field'; pos.min = 0; pos.max = 100; pos.step = 1; pos.value = Math.round(s.at*100);
       pos.setAttribute('aria-label','Stop '+(i+1)+' position, percent');
       pos.onchange = () => { const v = pos.valueAsNumber; if (!Number.isFinite(v)) { pos.value = Math.round(s.at*100); return; } contextKey = ''; change(() => { const next = stops(); next[i] = {...next[i],at:clamp(v,0,100)/100}; write(next); }); };
