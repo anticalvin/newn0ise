@@ -851,9 +851,29 @@
   $('phVis').onclick = () => { const ls = selected(); if (!ls.length) return; const show = !ls.every(l => l.visible); change(() => ls.forEach(l => { l.visible = show; })); };
   $('addEffectBtn').onclick = () => openEffects();
   $('linkProportion').onclick = () => { constrain = !constrain; hudKey = ''; syncHud(); syncInspector(); };
-  /* blend mode: one button showing the current mode; it opens the list (the hidden select stays the source of truth) */
-  { const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'blendbtn'; btn.setAttribute('aria-haspopup','dialog'); btn.setAttribute('aria-labelledby','blendLabel');
-    btn.onclick = () => { const cur = selected()[0]; if (!cur) return; menu('Blend mode',[...$('blend').options].map(o => [(o.value === cur.blend ? '✓ ' : '')+o.text,() => { $('blend').value = o.value; $('blend').dispatchEvent(new Event('change')); }])); };
+  /* All layer blend modes share one catalogue, including the hidden select used by the inspector. */
+  { const field = $('blend');
+    field.replaceChildren();
+    for (const [family,entries] of StudioBlend.groups) {
+      const group = document.createElement('optgroup'); group.label = family;
+      for (const [id,label] of entries) { const o = document.createElement('option'); o.value = id; o.textContent = label; group.append(o); }
+      field.append(group);
+    }
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'blendbtn'; btn.setAttribute('aria-haspopup','dialog'); btn.setAttribute('aria-labelledby','blendLabel');
+    btn.onclick = () => {
+      const cur = selected()[0]; if (!cur || cur.locked) return;
+      $('modaltitle').textContent = 'Blend mode'; $('modalcancel').textContent = 'Close';
+      const content = $('modalcontent'); content.className = 'modalmenu blendmenu'; content.replaceChildren();
+      for (const [family,entries] of StudioBlend.groups) {
+        const heading = document.createElement('h3'); heading.textContent = family; content.append(heading);
+        for (const [id,label] of entries) {
+          const b = action(label,() => { $('modal').close(); if (selected()[0]?.id !== cur.id) return; field.value = id; field.dispatchEvent(new Event('change')); });
+          b.setAttribute('aria-pressed',String(id === cur.blend)); content.append(b);
+        }
+      }
+      $('modal').showModal();
+      const active = content.querySelector('[aria-pressed="true"]'); active?.focus({preventScroll:true}); active?.scrollIntoView({block:'nearest'});
+    };
     $('blendSeg').removeAttribute('role'); $('blendSeg').classList.remove('ch-seg'); $('blendSeg').append(btn); }
   $('blend').setAttribute('aria-hidden','true'); $('blend').tabIndex = -1;
   /* X, Y, W, H, Scale, Rotation: drag the label to scrub (Shift ×10, Alt ×0.1), double-click it to type, or just type in the field */
@@ -2681,7 +2701,7 @@
     try {
       const markup = R.toSVG(doc,gpu,canvas);
       download(new Blob([markup],{type:'image/svg+xml'}),'svg');
-      notice(doc.layers.some(l => l.type === 'group') ? 'SVG downloaded. Groups export as one embedded image; use the project file to keep them editable.' : 'SVG downloaded.');
+      notice(doc.layers.some(l => l.type === 'group' || (l.visible && l.opacity && StudioBlend.isCustom(l.blend))) ? 'SVG downloaded as an embedded image to preserve the appearance. Save the project to keep layers editable.' : 'SVG downloaded.');
     } catch { notice('SVG export failed.'); }
   }
   /* tell the node editor what this design is made of (its layers) and where it went */
@@ -3674,7 +3694,7 @@
     opacityBefore = null;
     if (before) finish(before);
   };
-  $('blend').onchange = e => { const l = selected()[0]; if (!l) return; const v = e.target.value; if (l.blend !== v) change(() => { l.blend = v; }); };
+  $('blend').onchange = e => { const l = selected()[0]; if (!l || l.locked) return; const v = e.target.value; if (StudioBlend.ids.has(v) && l.blend !== v) change(() => { l.blend = v; }); };
   $('resetTransform').onclick = () => {
     const layers = selected();
     if (layers.some(l => l.x || l.y || l.rotation || l.scale !== 100)) {

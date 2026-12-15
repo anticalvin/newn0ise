@@ -300,7 +300,33 @@ function createStudioRender(vector) {
   const procPeek = (layerId,nodeId) => { const e = procEntries.get(layerId), r = e?.rt.peek(nodeId); return r && e.size ? {...r,size:e.size} : null; };
   const setExact = on => { exact = !!on; exactNote = ''; };
 
-  let groupCv = null, adjSnap = null, clipOut = null;
+  let groupCv = null, adjSnap = null, clipOut = null, blendScratch = null;
+  /* Isolate a layer before blending so overlapping strokes and warped slices
+     don't each blend separately into the backdrop. Reuse one surface. */
+  function compositeSurface(ctx,source,mode,opacity) {
+    if (!opacity) return;
+    if (StudioBlend.isCustom(mode)) {
+      const W=ctx.canvas.width,H=ctx.canvas.height;
+      const dst=ctx.getImageData(0,0,W,H), src=source.getContext('2d').getImageData(0,0,W,H);
+      StudioBlend.compositeRGBA(dst.data,src.data,mode,opacity/100,W);
+      ctx.putImageData(dst,0,0);
+      return;
+    }
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+    ctx.globalAlpha=opacity/100; ctx.globalCompositeOperation=mode;
+    ctx.drawImage(source,0,0); ctx.restore();
+  }
+  function blendLayer(ctx,l,drawSource) {
+    if (!blendScratch) blendScratch=document.createElement('canvas');
+    const W=ctx.canvas.width,H=ctx.canvas.height;
+    if(blendScratch.width!==W)blendScratch.width=W;
+    if(blendScratch.height!==H)blendScratch.height=H;
+    const g=blendScratch.getContext('2d');
+    g.save(); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H);
+    g.setTransform(ctx.getTransform()); g.globalAlpha=1; g.globalCompositeOperation='source-over';
+    try { drawSource(g); } finally { g.restore(); }
+    compositeSurface(ctx,blendScratch,l.blend,l.opacity);
+  }
   /* scale > 1 re-renders the vectors at screen resolution so shapes and text stay crisp when zoomed in */
   /* nested = drawing the members of a group into their own surface: no document-wide stages (mode, legacy CRT chain) and no GPU frame bookkeeping */
   function draw(canvas,doc,gpu,scale = 1,nested = false) {
@@ -322,7 +348,7 @@ function createStudioRender(vector) {
         const kids = doc.layers.filter(k => k.group === l.id); if (!kids.length) continue;
         if (!groupCv) groupCv = document.createElement('canvas');
         draw(groupCv,{...doc,layers:kids},gpu,scale,true);
-        ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = l.opacity/100; ctx.globalCompositeOperation = l.blend; ctx.drawImage(groupCv,0,0); ctx.restore();
+        compositeSurface(ctx,groupCv,l.blend,l.opacity);
         continue;
       }
       if (!l.visible || !l.opacity || !activeAt(l,doc.time ?? 0)) continue;
@@ -344,8 +370,7 @@ function createStudioRender(vector) {
         ctx.setTransform(1,0,0,1,0,0);
         ctx.clearRect(0,0,cw,ch);
         ctx.drawImage(adjSnap,0,0);
-        ctx.globalAlpha = l.opacity/100;
-        ctx.drawImage(out,0,0);
+        compositeSurface(ctx,out,l.blend,l.opacity);
         ctx.restore();
         continue;
       }
@@ -368,17 +393,15 @@ function createStudioRender(vector) {
       if (!frame && l.type === 'procedure' && (l.opacity !== 100 || l.blend !== 'source-over')) frame = makeRaster();
       if (l.look) { frame = StudioLooks.apply(frame || makeRaster(),l.look,w,h,doc.time ?? 0); }
       if (frame) {
-        ctx.save();
-        ctx.globalAlpha = l.opacity/100;
-        ctx.globalCompositeOperation = l.blend;
-        if (l.type === 'scene') {
-          const p = center(l,w,h);
-          ctx.translate(p.x,p.y);
-          ctx.rotate(radians(l.rotation));
-          ctx.scale(l.scale/100,l.scale/100);
-          ctx.drawImage(frame,-w/2,-h/2);
-        } else ctx.drawImage(frame,0,0);
-        ctx.restore();
+        const paint = g => {
+          if (l.type === 'scene') {
+            const p = center(l,w,h);
+            g.translate(p.x,p.y); g.rotate(radians(l.rotation)); g.scale(l.scale/100,l.scale/100);
+            g.drawImage(frame,-w/2,-h/2);
+          } else g.drawImage(frame,0,0);
+        };
+        if (l.blend !== 'source-over') blendLayer(ctx,l,paint);
+        else { ctx.save(); ctx.globalAlpha=l.opacity/100; ctx.globalCompositeOperation='source-over'; paint(ctx); ctx.restore(); }
       } else if (l.type === 'scene') {
         const p = center(l,w,h), size = Math.min(w,h)*.28;
         ctx.save();
@@ -389,7 +412,8 @@ function createStudioRender(vector) {
         ctx.textAlign = 'center';
         ctx.fillText('Scene unavailable',p.x,p.y);
         ctx.restore();
-      } else drawLayer(ctx,l,w,h);
+      } else if (l.blend !== 'source-over') blendLayer(ctx,l,g => drawLayer(g,l,w,h,false));
+      else drawLayer(ctx,l,w,h);
     }
     for (const node of nested ? [] : pipeline(doc.graph) ?? []) {
       ctx.save();
@@ -411,9 +435,8 @@ function createStudioRender(vector) {
     const image = surface => `<image width="${w}" height="${h}" href="${surface.toDataURL('image/png')}"/>`;
     // The legacy whole-composition CRT reads the finished stack.
     if (pipeline(doc.graph)?.some(node => node.amount > 0) ||
-      doc.layers.some(l => l.type === 'group' || (l.visible && (l.blend === 'destination-out' || (l.type === 'adjustment' && l.opacity))))) return root+image(preview)+'</svg>';
+      doc.layers.some(l => l.type === 'group' || (l.visible && (l.blend === 'destination-out' || (l.opacity && StudioBlend.isCustom(l.blend)) || (l.type === 'adjustment' && l.opacity))))) return root+image(preview)+'</svg>';
     const surface = document.createElement('canvas');
-    const blends = {screen:'screen',multiply:'multiply',lighter:'plus-lighter'};
     const fragments = [];
     for (const l of [...doc.layers].reverse()) {
       if (!l.visible || !l.opacity) continue;
@@ -429,7 +452,8 @@ function createStudioRender(vector) {
         draw(surface,{...doc,layers:[{...l,opacity:100,blend:'source-over'}],__sources:doc.layers},gpu);
         markup = image(surface);
       }
-      const style = Object.hasOwn(blends,l.blend) ? ` style="mix-blend-mode:${blends[l.blend]}"` : '';
+      const mode = StudioBlend.svgMode(l.blend);
+      const style = mode ? ` style="mix-blend-mode:${mode}"` : '';
       fragments.push(`<g opacity="${l.opacity/100}"${style}>${markup}</g>`);
     }
     return root+fragments.join('')+'</svg>';

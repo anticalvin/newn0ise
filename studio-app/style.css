@@ -196,6 +196,11 @@ button:disabled { opacity:.35; cursor:default; }
 .modal { max-height:100%; overflow:auto; }
 .modalmenu { display:grid; gap:6px; }
 .modalmenu button { text-align:left; }
+.blendmenu h3 { font-size:11px; font-weight:600; opacity:.68; margin:10px 0 2px; text-transform:uppercase; letter-spacing:.05em; }
+.blendmenu button { min-height:36px; }
+.blendmenu button[aria-pressed="true"] { outline:1px solid currentColor; outline-offset:-1px; }
+.blendmenu button[aria-pressed="true"]::after { content:'✓'; float:right; }
+@media(max-width:680px) { .blendmenu button { min-height:44px; } }
 .modal p { margin:0; line-height:1.5; }
 .pluginsheet { display:grid; gap:10px; min-width:min(520px,100%); }
 .pluginlist { display:grid; gap:8px; }
