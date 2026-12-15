@@ -95,3 +95,30 @@ test('several artboards, compound outlines and photo colours survive save and re
   const bad = plain(d); bad.artboards[1].id = 'a1'; assert.throws(() => D.normalize(bad),/invalid artboard/);
   const img = D.layer('image',{src:'data:image/png;base64,AAAA',width:10,height:10,palette:['#AA0000','nope','#00ff00']}); d.layers.push(img); const p2 = D.normalize(plain(d)).layers.find(l => l.type === 'image'); assert.deepEqual(plain(p2.palette),['#aa0000','#00ff00']);
 });
+
+test('colour selection matches solid fills and respects hidden, locked and grouped layers',() => {
+  const shape = (id,fill,extra = {}) => D.layer('shape',{id,fill,...extra});
+  const layers = [
+    shape('source','#000000'),shape('same','#000000'),shape('near','#101010'),
+    shape('red','#ff0000'),shape('hidden','#000000',{visible:false}),shape('locked','#000000',{locked:true}),
+    D.layer('group',{id:'locked-group',locked:true}),shape('locked-member','#000000',{group:'locked-group'}),
+    D.layer('group',{id:'hidden-group',visible:false}),shape('hidden-member','#000000',{group:'hidden-group'}),
+    D.layer('group',{id:'open-group'}),shape('member','#000000',{group:'open-group'}),
+    D.layer('path',{id:'open-path',fill:'#000000',closed:false}),
+    D.layer('path',{id:'closed-path',fill:'#000000',closed:true}),
+    D.layer('path',{id:'compound-path',fill:'#000000',breaks:[3]}),
+    D.layer('image',{id:'image',fill:'#000000'}),
+    shape('transparent','#000000',{opacity:0}),
+    D.layer('background',{id:'bg',fill:'#000000'}),D.layer('background',{id:'default-bg'})
+  ];
+  const before = plain(layers);
+  assert.deepEqual(plain(D.matchingFill(layers,'source')),['source','same','member','closed-path','compound-path','bg']);
+  assert.deepEqual(plain(D.matchingFill(layers,'source',16)),['source','same','near','member','closed-path','compound-path','bg']);
+  assert.deepEqual(plain(D.matchingFill(layers,'locked')),[]);
+  assert.deepEqual(plain(D.matchingFill(layers,'image')),[]);
+  assert.deepEqual(plain(D.matchingFill(layers,'open-path')),[]);
+  assert.deepEqual(plain(D.inverseSelection(layers,['source','open-group'])),['same','near','red','open-path','closed-path','compound-path','image','transparent','bg','default-bg']);
+  assert.deepEqual(plain(layers),before);
+  assert.equal(D.solidFill(shape('upper','#ABCDEF')),'#abcdef');
+  assert.equal(D.solidFill(D.layer('path',{closed:true,fill:null})),null);
+});
