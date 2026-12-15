@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>n0body / creator</title><style>
+*{box-sizing:border-box}body{margin:0;background:#171419;color:#f8f4e9;font:15px system-ui,sans-serif}main{max-width:960px;margin:auto;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:24px}header{grid-column:1/-1}h1{font-size:24px;margin:0}small{color:#aaa}canvas{width:100%;image-rendering:pixelated;background:repeating-conic-gradient(#28242a 0% 25%,#211e23 0% 50%) 0 0/24px 24px;border-radius:12px}section{min-width:0}label{display:block;margin:16px 0 5px}input[type=range],select,button{width:100%}select,button{background:#302b34;color:inherit;border:1px solid #514957;border-radius:8px;padding:12px;font:inherit}button{margin-top:10px;cursor:pointer}input{accent-color:#c7b5cc}output{float:right}@media(max-width:650px){main{grid-template-columns:1fr;padding:16px}}
+</style></head><body><main><header><h1>n0body / creator</h1><small>specimen 003 · procedural identity laboratory</small></header><section><canvas id="ghost" width="160" height="160" aria-label="Procedural three-eyed ghost"></canvas><small>160 × 160 · binary ink · no generated imagery</small></section><section>
+<label for="effect">Print process</label><select id="effect"><option value="DITHER">Original Bayer dithering</option><option value="HALFTONE">Halftone print</option><option value="STIPPLE">Organic stippling</option><option value="WOODCUT">Woodcut engraving</option><option value="SOLID">Minimal outline</option></select>
+<label for="depth">Relief <output id="depthValue"></output></label><input id="depth" type="range" min="0" max="100" value="65">
+<label for="grain">Grain <output id="grainValue"></output></label><input id="grain" type="range" min="0" max="100" value="45">
+<label for="pose">Silhouette phase <output id="poseValue"></output></label><input id="pose" type="range" min="0" max="100" value="0">
+<label for="frame">Logo enclosure</label><select id="frame"><option>None</option><option>Circle</option><option>Square</option></select>
+<label><input id="reverse" type="checkbox"> Reverse ink</label>
+<button id="reset">Restore original settings</button><button id="png">Export PNG (1280 × 1280)</button><button id="json">Export preset JSON</button>
+</section></main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+const c=$('ghost'),ctx=c.getContext('2d');
+const m=document.createElement('canvas');m.width=m.height=160;const mc=m.getContext('2d',{willReadFrequently:true});
+const B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const clamp=x=>Math.max(0,Math.min(1,x));
+const noise=(x,y,z=0)=>{let n=Math.imul(x+z*31,374761393)+Math.imul(y,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296};
+const defaults={effect:'DITHER',depth:65,grain:45,reverse:false,pose:0,frame:'None'};
+function settings(){return {effect:$('effect').value,depth:+$('depth').value,grain:+$('grain').value,reverse:$('reverse').checked,pose:+$('pose').value,frame:$('frame').value}}
+function render(o={}){
+const effect=o.effect||'DITHER',g=(o.grain??45)/100,d=(o.depth??65)/100,phase=(o.pose??0)/100*6.2831853;
+const ink=o.reverse?'#eae6da':'#302033',paper=o.reverse?'#171419':'#f8f4e9';
+const cx=80,cy=68+Math.sin(phase)*3,squash=1+.035*Math.sin(phase*1.2);
+const lower=u=>28+Math.sin(Math.PI*u)**.65*(11+9*Math.cos(u*7*Math.PI-phase*1.4)+5*Math.sin(u*3*Math.PI+phase));
+mc.clearRect(0,0,160,160);mc.save();mc.translate(cx,cy);mc.scale(squash,1/squash);mc.fillStyle='#fff';mc.beginPath();
+mc.moveTo(-42,22);mc.bezierCurveTo(-36,13,-39,-9,-32,-24);mc.bezierCurveTo(-23,-43,-6,-48,10,-45);mc.bezierCurveTo(32,-42,40,-24,40,-3);mc.bezierCurveTo(40,10,42,17,45,22);mc.quadraticCurveTo(48,28,43,28);
+for(let i=0;i<=90;i++){const u=i/90;mc.lineTo(43-86*u,lower(u))}
+mc.quadraticCurveTo(-48,28,-42,22);mc.closePath();mc.fill();mc.restore();
+const data=mc.getImageData(0,0,160,160).data;
+const inside=(x,y)=>x>=0&&y>=0&&x<160&&y<160&&data[(y*160+x)*4+3]>127;
+ctx.clearRect(0,0,160,160);ctx.save();
+ctx.fillStyle=paper;
+if(o.frame==='Circle'){ctx.beginPath();ctx.arc(80,80,77,0,Math.PI*2);ctx.clip();ctx.fillRect(0,0,160,160)}
+else if(o.frame==='Square')ctx.fillRect(0,0,160,160);
+else for(let y=0;y<160;y++)for(let x=0;x<160;x++)if(inside(x,y))ctx.fillRect(x,y,1,1);
+ctx.fillStyle=ink;
+for(let y=10;y<130;y++)for(let x=20;x<140;x++){
+if(!inside(x,y))continue;
+const edge=!inside(x-2,y)||!inside(x+2,y)||!inside(x,y-2)||!inside(x,y+2);
+const u=clamp((43-(x-cx)/squash)/86),hem=cy+lower(u)/squash,near=clamp(1-(hem-y)/30),side=clamp((Math.abs(x-cx)-25)/18);
+const shade=clamp(near**1.55*(.78+d*.2)+side**2*.32+g*.035);
+let threshold=(B[(y&3)*4+(x&3)]+.5)/16;
+if(effect==='HALFTONE'){const xx=((x+2*y)%5)-2,yy=((2*x-y+500)%5)-2;threshold=(xx*xx+yy*yy)/9+.025}
+else if(effect==='STIPPLE')threshold=noise(x,y);
+else if(effect==='WOODCUT')threshold=((x+y*2)%7)/7;
+else if(effect==='SOLID')threshold=2;
+if(edge||shade>threshold)ctx.fillRect(x,y,1,1);
+}
+function eye(x,y,rx,ry){x=Math.round(x);y=Math.round(y);ctx.fillStyle=ink;
+for(let j=-ry;j<=ry;j++)for(let i=-rx;i<=rx;i++)if((Math.abs(i)/rx)**3+(Math.abs(j)/ry)**3<=1)ctx.fillRect(x+i,y+j,1,1);
+ctx.fillStyle=paper;
+for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++)if(Math.abs(i)+Math.abs(j)*.85<=1.5||i===0||(j===0&&Math.abs(i)<=3))ctx.fillRect(x+i,y-1+j,1,1);
+}
+eye(cx-15,cy-8,7,11);eye(cx+15,cy-8,7,11);eye(cx,cy-27,6,8);
+ctx.fillStyle=ink;
+for(const side of [-1,1])for(let i=0;i<5;i++)ctx.fillRect(Math.round(cx+side*24+i-2),Math.round(cy+7+(i%2)*2),1,1);
+if(o.frame!=='None'){
+for(const [x,y,k] of [[36,32,3],[132,61,2],[29,107,2]]){ctx.fillRect(x-k,y,k*2+1,1);ctx.fillRect(x,y-k,1,k*2+1)}
+for(let y=15;y<144;y+=3)for(let x=15;x<145;x+=3){const r=((x-80)/63)**2+((y-71)/64)**2;if(!inside(x,y)&&r<1&&noise(x,y)<.15*(1-r))ctx.fillRect(x,y,1,1)}
+}
+ctx.restore();
+}
+function update(){const s=settings();for(const k of ['depth','grain','pose'])$(k+'Value').value=s[k]+'%';render(s)}
+for(const k of Object.keys(defaults))$(k).addEventListener('input',update);
+$('reset').onclick=()=>{for(const [k,v] of Object.entries(defaults)){if(k==='reverse')$(k).checked=v;else $(k).value=v}update()};
+function download(blob,name){if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('png').onclick=()=>{const out=document.createElement('canvas');out.width=out.height=1280;const x=out.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(c,0,0,1280,1280);out.toBlob(b=>download(b,'n0body.png'),'image/png')};
+$('json').onclick=()=>download(new Blob([JSON.stringify(settings(),null,2)],{type:'application/json'}),'n0body-preset.json');
+update();
+</script></body></html>
