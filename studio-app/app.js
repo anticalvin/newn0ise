@@ -518,6 +518,65 @@
     panel.append(inline.el,control);
     return panel;
   }
+  /* ---- layer styles and masks (model: layerfx.js, drawing: render.js). Sliders preview live and one drag is one undo step. ---- */
+  const FX_FIELDS = {shadow:[['color','Colour','color'],['opacity','Opacity','range',0,100],['x','Offset X','range',-100,100],['y','Offset Y','range',-100,100],['blur','Blur','range',0,100]],
+    glow:[['color','Colour','color'],['opacity','Opacity','range',0,100],['blur','Size','range',0,100]],
+    stroke:[['color','Colour','color'],['opacity','Opacity','range',0,100],['width','Width','range',0,40]],
+    overlay:[['color','Colour','color'],['opacity','Opacity','range',0,100]]};
+  function fxControls(l) {
+    const F = StudioLayerFx, out = [];
+    const sect = n => { n.dataset.sect = 'effects'; return n; };
+    const head = (text) => sect(Object.assign(document.createElement('span'),{className:'fieldlabel fxhead',textContent:text}));
+    out.push(head('Layer styles'));
+    const chips = document.createElement('div'); chips.className = 'chips'; sect(chips);
+    for (const kind of F.KEYS) {
+      const on = !!l.style?.[kind], b = action(F.LABEL[kind],() => { contextKey = ''; change(() => { const next = F.setEffect(l.style,kind,!on); if (next) l.style = next; else delete l.style; }); });
+      b.setAttribute('aria-pressed',String(on)); b.classList.add('fxchip'); b.classList.toggle('on',on); chips.append(b);
+    }
+    out.push(chips);
+    for (const kind of F.KEYS) {
+      if (!l.style?.[kind]) continue;
+      const box = document.createElement('div'); box.className = 'fxbox'; sect(box);
+      box.append(Object.assign(document.createElement('span'),{className:'muted compact',textContent:F.LABEL[kind]}));
+      for (const [key,title,type,min,max] of FX_FIELDS[kind]) {
+        const name = F.LABEL[kind]+' '+title.toLowerCase();
+        box.append(field(name,type,l.style[kind][key],v => { l.style = F.setParam(l.style,kind,key,v); },type === 'range' ? {min,max} : {}));
+      }
+      out.push(box);
+    }
+    out.push(head('Mask'));
+    const mk = document.createElement('div'); mk.className = 'chips'; sect(mk);
+    const [w,h] = dims(), cur = l.mask?.kind || 'none';
+    const setMask = m => { contextKey = ''; change(() => { if (m) l.mask = m; else delete l.mask; }); };
+    for (const [kind,label] of [['none','None'],['rect','Rectangle'],['ellipse','Ellipse'],['gradient','Fade'],['layer','From layer']]) {
+      const b = action(label,() => {
+        if (kind === 'none') setMask(null);
+        else if (kind === 'layer') { const other = doc.layers.find(x => x.id !== l.id && !['group','adjustment','crt'].includes(x.type)); if (!other) { notice('Add another layer to use as a mask.'); return; } setMask({kind:'layer',ref:other.id,channel:'alpha',invert:false}); }
+        else setMask(F.newMask(kind,w,h));
+      });
+      b.setAttribute('aria-pressed',String(cur === kind)); b.classList.add('fxchip'); b.classList.toggle('on',cur === kind); mk.append(b);
+    }
+    out.push(mk);
+    const m = l.mask;
+    if (m) {
+      const box = document.createElement('div'); box.className = 'fxbox'; sect(box);
+      const num = (title,get,set,min,max) => field(title,'number',Math.round(get()),v => set(v),{min,max});
+      box.append(field('Invert mask','select',m.invert ? '1' : '0',v => { m.invert = v === '1'; },{choices:[['0','Show inside'],['1','Show outside']]}));
+      if (m.kind === 'rect' || m.kind === 'ellipse') {
+        box.append(num('Mask X',() => m.x,v => { m.x = v; },-16384,16384),num('Mask Y',() => m.y,v => { m.y = v; },-16384,16384),
+          num('Mask width',() => m.w,v => { m.w = v; },1,16384),num('Mask height',() => m.h,v => { m.h = v; },1,16384),
+          field('Mask feather','range',m.feather,v => { m.feather = v; },{min:0,max:Math.round(Math.min(w,h)/4)}));
+      } else if (m.kind === 'gradient') {
+        box.append(num('Fade start X',() => m.from[0],v => { m.from[0] = v; },-16384,16384),num('Fade start Y',() => m.from[1],v => { m.from[1] = v; },-16384,16384),
+          num('Fade end X',() => m.to[0],v => { m.to[0] = v; },-16384,16384),num('Fade end Y',() => m.to[1],v => { m.to[1] = v; },-16384,16384));
+      } else if (m.kind === 'layer') {
+        box.append(field('Mask layer','select',m.ref,v => { m.ref = v; },{choices:doc.layers.filter(x => x.id !== l.id && !['group','adjustment','crt'].includes(x.type)).map(x => [x.id,x.name])}),
+          field('Mask reads','select',m.channel,v => { m.channel = v; },{choices:[['alpha','Opacity'],['luma','Brightness']]}));
+      }
+      out.push(box);
+    }
+    return out;
+  }
   /* multi-stop gradient: a live bar, one row per stop (colour, position, remove), add and reverse. Every edit keeps start/end in step so older readers still work. */
   function gradientEditor(l) {
     const K = StudioColourKit, box = document.createElement('div');
@@ -878,6 +937,7 @@
       else context.append(...lookControls(l));
       context.append(...clipControls(l));
     } else if (l.type !== 'crt' && l.type !== 'background') context.append(...lookControls(l));
+    if (!['crt','background','adjustment','group'].includes(l.type) && !l.locked) context.append(...fxControls(l));
     if (!['background','crt','adjustment','group'].includes(l.type)) { const g = action('Add grain',() => addGrain(l)); g.title = 'Adds a Grain layer above this one, clipped to it'; context.append(g); }
     for (const n of context.querySelectorAll(':scope > [data-look]')) n.dataset.sect = 'effects';
   }

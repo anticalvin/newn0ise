@@ -316,6 +316,70 @@ function createStudioRender(vector) {
     ctx.globalAlpha=opacity/100; ctx.globalCompositeOperation=mode;
     ctx.drawImage(source,0,0); ctx.restore();
   }
+  /* ---- layer styles and masks (data model: layerfx.js). Applied to the layer's own surface before it is blended into the picture. ---- */
+  const fxPost = l => (typeof StudioLayerFx !== 'undefined') && (!!l.mask || StudioLayerFx.hasStyle(l));
+  const fxSurf = {a:null,b:null,m:null};
+  const fxCanvas = (key,W,H) => { const c = fxSurf[key] ||= document.createElement('canvas'); if (c.width !== W) c.width = W; if (c.height !== H) c.height = H; return c; };
+  const rgba = (hex,opacity) => { const n = parseInt(hex.slice(1),16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${opacity/100})`; };
+  function maskSurface(m,W,H,k,t,doc) {
+    const c = fxCanvas('m',W,H), g = c.getContext('2d'), [dw,dh] = dimensions(doc);
+    g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.shadowColor = 'transparent'; g.clearRect(0,0,W,H);
+    const toPx = () => g.setTransform(k,0,0,k,0,0);
+    if (m.kind === 'rect' || m.kind === 'ellipse') {
+      toPx(); g.fillStyle = '#fff';
+      const path = () => { g.beginPath(); if (m.kind === 'rect') g.rect(m.x,m.y,m.w,m.h); else g.ellipse(m.x+m.w/2,m.y+m.h/2,m.w/2,m.h/2,0,0,Math.PI*2); };
+      if (m.feather > 0) { /* a feathered edge: draw the shape far off-canvas and keep only its blurred shadow */
+        const far = W+dw*2; g.setTransform(k,0,0,k,-far*k,0); g.shadowColor = '#fff'; g.shadowBlur = m.feather*k*.9; g.shadowOffsetX = far*k;
+        path(); g.fill(); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0;
+      } else { path(); g.fill(); }
+    } else if (m.kind === 'gradient') {
+      toPx(); const grad = g.createLinearGradient(m.from[0],m.from[1],m.to[0],m.to[1]);
+      grad.addColorStop(0,'rgba(255,255,255,1)'); grad.addColorStop(1,'rgba(255,255,255,0)');
+      g.fillStyle = grad; g.fillRect(0,0,dw,dh);
+    } else if (m.kind === 'layer') {
+      const src = (doc.layers || []).find(x => x.id === m.ref);
+      if (!src || src.id === t.id) return null;
+      const lc = layerCanvas(src,W,H); g.drawImage(lc,0,0);
+      if (m.channel === 'luma') { const px = g.getImageData(0,0,W,H), d = px.data; for (let i = 0; i < d.length; i += 4) { d[i+3] = d[i+3]*(.299*d[i]+.587*d[i+1]+.114*d[i+2])/255; } g.putImageData(px,0,0); }
+    } else if (m.kind === 'bitmap') {
+      const im = image(m.src).img; if (!im || !im.naturalWidth) return null;
+      toPx(); g.drawImage(im,0,0,dw,dh);
+    }
+    if (m.invert) { const px = g.getImageData(0,0,W,H), d = px.data; for (let i = 3; i < d.length; i += 4) d[i] = 255-d[i]; g.putImageData(px,0,0); }
+    return c;
+  }
+  function applyFx(g,l,W,H,k,doc) {
+    g.save(); g.setTransform(1,0,0,1,0,0); g.globalAlpha = 1;
+    if (l.mask) {
+      const mc = maskSurface(l.mask,W,H,k,l,doc);
+      if (mc) { g.globalCompositeOperation = 'destination-in'; g.drawImage(mc,0,0); g.globalCompositeOperation = 'source-over'; }
+      else if (l.mask.kind === 'layer' || l.mask.kind === 'bitmap') { /* source not ready or missing: show the layer unmasked rather than hide it */ }
+    }
+    const s = l.style;
+    if (s) {
+      if (s.overlay) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = rgba(s.overlay.color,s.overlay.opacity); g.fillRect(0,0,W,H); g.globalCompositeOperation = 'source-over'; }
+      const body = fxCanvas('a',W,H); { const b = body.getContext('2d'); b.setTransform(1,0,0,1,0,0); b.globalCompositeOperation = 'copy'; b.drawImage(g.canvas,0,0); b.globalCompositeOperation = 'source-over'; }
+      const under = (draw) => { g.globalCompositeOperation = 'destination-over'; draw(); g.globalCompositeOperation = 'source-over'; };
+      const halo = (x,y,blur,color,opacity,passes) => {
+        const far = W*2+Math.abs(x)+Math.abs(blur)*4, t = fxCanvas('b',W,H), tg = t.getContext('2d');
+        tg.setTransform(1,0,0,1,0,0); tg.clearRect(0,0,W,H);
+        tg.shadowColor = rgba(color,opacity); tg.shadowBlur = blur; tg.shadowOffsetX = far+x; tg.shadowOffsetY = y;
+        for (let i = 0; i < passes; i++) tg.drawImage(body,-far,0);
+        tg.shadowColor = 'transparent'; tg.shadowBlur = 0; tg.shadowOffsetX = 0; tg.shadowOffsetY = 0;
+        under(() => g.drawImage(t,0,0));
+      };
+      if (s.stroke && s.stroke.width > 0) {
+        const t = fxCanvas('b',W,H), tg = t.getContext('2d'), r = s.stroke.width*k, steps = Math.max(12,Math.min(48,Math.round(r*2)));
+        tg.setTransform(1,0,0,1,0,0); tg.globalCompositeOperation = 'source-over'; tg.clearRect(0,0,W,H);
+        for (let i = 0; i < steps; i++) { const a = i/steps*Math.PI*2; tg.drawImage(body,Math.cos(a)*r,Math.sin(a)*r); }
+        tg.globalCompositeOperation = 'source-in'; tg.fillStyle = rgba(s.stroke.color,100); tg.fillRect(0,0,W,H); tg.globalCompositeOperation = 'source-over';
+        g.globalAlpha = s.stroke.opacity/100; under(() => g.drawImage(t,0,0)); g.globalAlpha = 1;
+      }
+      if (s.glow) halo(0,0,s.glow.blur*k,s.glow.color,s.glow.opacity,2);
+      if (s.shadow) halo(s.shadow.x*k,s.shadow.y*k,s.shadow.blur*k,s.shadow.color,s.shadow.opacity,1);
+    }
+    g.restore();
+  }
   function blendLayer(ctx,l,drawSource) {
     if (!blendScratch) blendScratch=document.createElement('canvas');
     const W=ctx.canvas.width,H=ctx.canvas.height;
@@ -324,7 +388,9 @@ function createStudioRender(vector) {
     const g=blendScratch.getContext('2d');
     g.save(); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H);
     g.setTransform(ctx.getTransform()); g.globalAlpha=1; g.globalCompositeOperation='source-over';
+    const k = ctx.getTransform().a;
     try { drawSource(g); } finally { g.restore(); }
+    if (fxPost(l)) applyFx(g,l,W,H,k,liveDoc);
     compositeSurface(ctx,blendScratch,l.blend,l.opacity);
   }
   /* scale > 1 re-renders the vectors at screen resolution so shapes and text stay crisp when zoomed in */
@@ -400,7 +466,7 @@ function createStudioRender(vector) {
             g.drawImage(frame,-w/2,-h/2);
           } else g.drawImage(frame,0,0);
         };
-        if (l.blend !== 'source-over') blendLayer(ctx,l,paint);
+        if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,paint);
         else { ctx.save(); ctx.globalAlpha=l.opacity/100; ctx.globalCompositeOperation='source-over'; paint(ctx); ctx.restore(); }
       } else if (l.type === 'scene') {
         const p = center(l,w,h), size = Math.min(w,h)*.28;
@@ -412,7 +478,7 @@ function createStudioRender(vector) {
         ctx.textAlign = 'center';
         ctx.fillText('Scene unavailable',p.x,p.y);
         ctx.restore();
-      } else if (l.blend !== 'source-over') blendLayer(ctx,l,g => drawLayer(g,l,w,h,false));
+      } else if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,g => drawLayer(g,l,w,h,false));
       else drawLayer(ctx,l,w,h);
     }
     for (const node of nested ? [] : pipeline(doc.graph) ?? []) {
@@ -440,7 +506,7 @@ function createStudioRender(vector) {
     const fragments = [];
     for (const l of [...doc.layers].reverse()) {
       if (!l.visible || !l.opacity) continue;
-      const vector = ['shape','text','path','brush','procedure'].includes(l.type) && !l.look && !(l.type === 'text' && l.warp?.bend) &&
+      const vector = ['shape','text','path','brush','procedure'].includes(l.type) && !fxPost(l) && !l.look && !(l.type === 'text' && l.warp?.bend) &&
         !l.chain?.nodes.some(n => n.type === 'effect');
       let markup;
       if (vector) {
