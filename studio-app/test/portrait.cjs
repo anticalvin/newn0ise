@@ -23,7 +23,7 @@ const assert=require('node:assert/strict');
     });
     await p.goto((process.env.BASE||'http://127.0.0.1:8935/')+'human.html');
     await p.waitForFunction(()=>window.__frame===10,null,{timeout:100000});
-    assert(await p.evaluate(()=>subject.root.getObjectByName('ClothTee')?.visible));
+    assert(await p.evaluate(()=>subject.root.getObjectByName(subject.S.suit.style)?.visible&&!subject.S.wear?.on));
     assert.deepEqual(errors,[]);
     await p.addStyleTag({content:'body > *:not(canvas){visibility:hidden!important}'});
     await p.screenshot({path:process.env.OUT||'/tmp/n0-portrait.png'});
