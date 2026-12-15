@@ -6,6 +6,7 @@ import {anatomicalPose} from './hx/joints.js';
 import {applyShapers} from './shapers.js';
 import {identityBase} from './identity.js';
 import {createJewel} from './jewel.js';
+import {cachedPatternCanvas} from './wardrobe-kit.js';
 import {createHairGen,isGroom,isBeard} from './hairgen.js';
 import {createSkinLayers} from './skinlayers.js';
 import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
@@ -571,7 +572,10 @@ export async function createHuman(c){
      Every garment has its own material slot (top, bottom, suit, shoes, hat). A fabric preset sets roughness and a procedural normal map whose repeat is the UV scale.
      A decal is a local PNG, JPEG or WebP placed on the garment's chest UV panel; it is composited into the garment's colour texture (tint baked in, sRGB), so the preview
      and the exported GLB carry the same pixels. The original texture and UVs are never modified. */
-  const FABRICS={cotton:{rough:.9,ns:.35,rep:26,pat:'weave'},denim:{rough:.82,ns:.7,rep:34,pat:'twill'},knit:{rough:.95,ns:.8,rep:18,pat:'knit'},leather:{rough:.48,ns:.5,rep:10,pat:'grain'},satin:{rough:.28,ns:0,rep:1,pat:null}};
+  const FABRICS={cotton:{rough:.9,ns:.35,rep:26,pat:'weave'},denim:{rough:.82,ns:.7,rep:34,pat:'twill'},knit:{rough:.95,ns:.8,rep:18,pat:'knit'},leather:{rough:.48,ns:.5,rep:10,pat:'grain'},satin:{rough:.28,ns:0,rep:1,pat:null},
+    jersey:{rough:.88,ns:.3,rep:30,pat:'weave'},linen:{rough:.93,ns:.6,rep:20,pat:'linen'},rib:{rough:.94,ns:.85,rep:22,pat:'rib'},silk:{rough:.3,ns:.12,rep:8,pat:'weave'},fleece:{rough:.98,ns:.55,rep:14,pat:'terry'},
+    mesh:{rough:.7,ns:.8,rep:20,pat:'mesh'},wool:{rough:.96,ns:.55,rep:16,pat:'twill'},cord:{rough:.9,ns:.85,rep:14,pat:'rib'},canvas:{rough:.9,ns:.6,rep:22,pat:'linen'},nylon:{rough:.45,ns:.2,rep:28,pat:'weave'},
+    tweed:{rough:.97,ns:.75,rep:12,pat:'tweed'},suede:{rough:.85,ns:.35,rep:14,pat:'terry'},patent:{rough:.18,ns:0,rep:1,pat:null}};
   const normCache=new Map();
   function fabricNormal(pat){
     if(!pat)return null;if(normCache.has(pat))return normCache.get(pat);
@@ -579,6 +583,11 @@ export async function createHuman(c){
     const h=(x,y)=>{const u=x/N*Math.PI*2,v=y/N*Math.PI*2;
       if(pat==='weave')return Math.sin(u*8)*Math.sin(v*8)*.5+.5;
       if(pat==='twill')return Math.sin((u+v)*10)*.5+.5;
+      if(pat==='linen')return Math.sin(u*14+Math.sin(v*3)*.6)*Math.sin(v*12+Math.sin(u*3)*.6)*.4+.5;
+      if(pat==='rib')return Math.sin(u*10)*.5+.5;
+      if(pat==='terry')return (Math.sin(u*21)*Math.sin(v*23)+Math.sin(u*37+v*11))*.2+.5;
+      if(pat==='mesh')return Math.max(Math.abs(Math.sin(u*8)),Math.abs(Math.sin(v*8)))*.7+.1;
+      if(pat==='tweed')return (Math.sin(u*9+v*3)*Math.sin(v*9-u*3)*.5+Math.sin(u*31)*Math.sin(v*29)*.3)*.5+.5;
       if(pat==='knit')return Math.abs(Math.sin(u*6+Math.sin(v*6)*1.4))*.8+.2;
       return (Math.sin(u*13)*Math.sin(v*11)+Math.sin(u*29+v*7)*.6)*.25+.5;};
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=h(x+1,y)-h((x-1+N)%N,y),dy=h(x,y+1)-h(x,(y-1+N)%N),l=Math.hypot(dx*4,dy*4,1),o=(y*N+x)*4;
@@ -619,6 +628,11 @@ export async function createHuman(c){
           if(!m.userData.decalTex){const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;m.userData.decalTex=t;}
           m.userData.decalTex.needsUpdate=true;mat.map=m.userData.decalTex;mat.color.set('#ffffff');mat.needsUpdate=true;continue;
         }
+      }
+      if(cfg.pat&&cfg.pat.id&&cfg.pat.id!=='solid'){
+        const bi=base&&base.image&&base.image.width?base.image:null,cv=cachedPatternCanvas(slot,cfg.pat,col||'#ffffff',bi);
+        if(cv){if(!m.userData.patTex||m.userData.patTex.image!==cv){const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;m.userData.patTex=t;}
+          m.userData.patTex.needsUpdate=true;mat.map=m.userData.patTex;mat.color.set('#ffffff');mat.needsUpdate=true;continue;}
       }
       mat.map=base||(slot==='top'||slot==='bottom'?null:mat.map);if(m.userData.decalTex&&mat.map===m.userData.decalTex)mat.map=base;mat.color.set(col||'#ffffff');mat.needsUpdate=true;
     }
