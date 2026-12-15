@@ -18,6 +18,7 @@ import {createExperimental} from './experimental.js';
 import {createFaceSculpt} from './facesculpt.js';
 import {createWear,EASE} from './wear.js';
 import {createStrands} from './strands.js';
+import {COLOURWAYS,PATTERNS,PATTERN_IDS,SLOTS,SLOT_LABEL,buildCatalog,applyPiece,recolour,setPattern,randomOutfit} from './wardrobe-kit.js';
 import {STYLES as GROOMS,BEARDS} from './hairgen.js';
 import {PLACEMENTS,DESIGNS} from './skinlayers.js';
 import {EYE_LOOKS} from './portrait.js';
@@ -222,7 +223,7 @@ const libItems=(kind,filter)=>H.lib[kind].filter(x=>!filter||filter(x.id)).map(x
 
 const none={id:'none',label:'None',svg:ICONS.none};
 /* ---- outfit presets, shuffle and share codes. Every piece is plain JSON in the look, so a whole outfit is a small code. ---- */
-const OUTFIT_KEYS=['suit','top','bottom','outer','shoes','head','glasses','mat'];
+const OUTFIT_KEYS=['suit','top','bottom','outer','gloves','shoes','head','glasses','mat'];
 const OUTFIT_PRESETS={
   Street:{top:{style:'tee',color:'#f2efe8'},bottom:{style:'trousers',color:'#111111'},outer:{style:'bomber',color:'#0f766e'},shoes:{style:'shoes05',color:'#f2efe8'}},
   Smart:{top:{style:'polo',color:'#f2efe8'},bottom:{style:'trousers',color:'#111111'},outer:{style:'jacket',color:'#334155'},shoes:{style:'shoes01',color:'#111111'}},
@@ -233,7 +234,7 @@ const OUTFIT_PRESETS={
   Evening:{suit:{style:'male_elegantsuit01',color:'#ffffff'},shoes:{style:'shoes01',color:'#111111'}},
   Layered:{top:{style:'long',color:'#f2efe8'},bottom:{style:'highwaist',color:'#8b5a2b'},outer:{style:'vest',color:'#64748b'},shoes:{style:'shoes06',color:'#8b5a2b'}}
 };
-async function applyOutfit(o){touch();const S=H.S;for(const k of OUTFIT_KEYS){if(k==='mat')continue;S[k]=structuredClone(o[k]||(k==='suit'||k==='head'||k==='glasses'||k==='shoes'||k==='outer'?{style:'none',color:DEFAULT[k]?DEFAULT[k].color:'#ffffff'}:DEFAULT[k]));}
+async function applyOutfit(o){touch();const S=H.S;for(const k of OUTFIT_KEYS){if(k==='mat')continue;S[k]=structuredClone(o[k]||(k==='suit'||k==='head'||k==='glasses'||k==='shoes'||k==='outer'||k==='gloves'?{style:'none',color:DEFAULT[k]?DEFAULT[k].color:'#ffffff'}:DEFAULT[k]));}
   if(o.mat)S.mat=structuredClone(o.mat);if(o.suit&&o.suit.style==='male_elegantsuit01'&&S.base==='female')S.suit.style='female_elegantsuit01';
   await H.outfit();save();bump();show(3,true);}
 function shuffleOutfit(){const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],shoes=H.lib.clothes.map(x=>x.id).filter(x=>/^shoes/.test(x)),o={};
@@ -313,7 +314,55 @@ function fitted(p,slot,label){
     WR.refresh();refit().then(()=>show(tab,true));
   });
 }
+
+/* ---- Wardrobe kit: hundreds of modular pieces (cut or fitted mesh x silhouette x material x pattern), any colourway, any combination ---- */
+let WK=null;const wkState={slot:'top',q:'',cw:null,limit:48};
+const wkCatalog=()=>WK||(WK=buildCatalog({cuts:{top:TOP_DEFAULTS,bottom:BOTTOM_DEFAULTS,outer:OUTER_DEFAULTS},library:H.lib}));
+function wardrobeKit(p){
+  const cat=wkCatalog();head(p,'Wardrobe kit · '+cat.length+' pieces · '+COLOURWAYS.length+' colourways · '+(PATTERN_IDS.length-1)+' patterns');
+  p.appendChild(el('p','note','Every piece is its own slot, so any top works with any bottom, outerwear, shoes and headwear. Pick a piece, then a colourway or pattern. Shape, fit and material are part of the piece.'));
+  chips(p,'Part',SLOTS.map(s=>SLOT_LABEL[s]),()=>SLOT_LABEL[wkState.slot],n=>{wkState.slot=SLOTS.find(s=>SLOT_LABEL[s]===n);wkState.limit=48;show(tab,true);});
+  const qr=el('div','row sw');const q=el('input','');q.type='search';q.placeholder='Search '+SLOT_LABEL[wkState.slot].toLowerCase()+' (denim, hoodie, plaid)';q.value=wkState.q;q.setAttribute('aria-label','Search pieces');q.style.cssText='flex:1;min-height:44px;border-radius:12px;padding:0 12px;background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.18)';
+  qr.append(q);p.appendChild(qr);
+  const slot=wkState.slot,terms=wkState.q.toLowerCase().split(/\s+/).filter(Boolean),all=cat.filter(x=>x.slot===slot&&terms.every(t=>x.name.toLowerCase().includes(t)||x.tags.some(g=>g.includes(t))));
+  const cwNow=()=>wkState.cw?COLOURWAYS.find(c=>c.id===wkState.cw):null;
+  const apply=async fn=>{touch();fn();if(H.S.wear)H.S.wear.on=false;if(WR)WR.refresh();await refit();H.applyMaterials();show(tab,true);};
+  sw(p,'Colourway',COLOURWAYS.map(c=>c.main),()=>cwNow()&&cwNow().main,c=>{const cw=COLOURWAYS.find(x=>x.main===c)||{main:c,accent:'#222222'};wkState.cw=cw.id||null;if(H.S[slot]&&H.S[slot].style!=='none')recolour(H.S,slot,cw);H.applyMaterials();});
+  chips(p,'Pattern',PATTERN_IDS.map(i=>PATTERNS[i].name),()=>{const m=H.S.mat&&H.S.mat[slot==='head'?'hat':slot];return PATTERNS[m&&m.pat?m.pat.id:'solid'].name;},n=>{const id=PATTERN_IDS.find(i=>PATTERNS[i].name===n);if(setPattern(H.S,slot,id,cwNow()))H.applyMaterials();});
+  const act=(label,fn)=>{const b=el('button','chip',label);b.type='button';b.addEventListener('click',fn);return b;};
+  const ar=el('div','row sw');ar.append(act('Shuffle outfit',()=>apply(()=>randomOutfit(H.S,cat))),act('Clear '+SLOT_LABEL[slot].toLowerCase(),()=>apply(()=>{H.S[slot]={style:'none',color:H.S[slot].color};})));p.appendChild(ar);
+  const w=el('div','tiles wrap');
+  all.slice(0,wkState.limit).forEach(it=>{const b=el('button','tile');b.type='button';b.title=it.name;b.setAttribute('aria-label',it.name);
+    const on=H.S[slot]&&H.S[slot].style===it.style&&(it.kind==='mesh'||JSON.stringify(H.S[slot].opt||{})===JSON.stringify(it.opt));b.setAttribute('aria-pressed',String(!!on));
+    const i=el('b','sw');const cw=cwNow()||COLOURWAYS[0];i.style.background=it.pattern==='solid'?cw.main:'repeating-linear-gradient(45deg,'+cw.main+' 0 6px,'+cw.accent+' 6px 9px)';b.appendChild(i);b.appendChild(el('small','',it.name));
+    b.addEventListener('click',()=>apply(()=>applyPiece(H.S,it,cwNow())));w.appendChild(b);});
+  p.appendChild(w);
+  p.appendChild(el('p','note',all.length?('Showing '+Math.min(all.length,wkState.limit)+' of '+all.length):'Nothing matches. Try another word.'));
+  if(all.length>wkState.limit){const m=act('Show more',()=>{wkState.limit+=48;show(tab,true);});p.appendChild(m);}
+  let t;q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{wkState.q=q.value;wkState.limit=48;show(tab,true);},350);});
+}
+
+/* Hair model vs strands: the fitted hair model (cards) is the style; the strand pass is grown from it so the style is kept. Compare renders both from the current camera side by side. */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function compareHair(){
+  if(!ST)return;const prev=ST.mode,shots=[];toast('Rendering both…');
+  for(const m of ['cards','strands']){
+    ST.setMode(m);await sleep(m==='cards'?1300:300);
+    if(m==='strands')for(let i=0;i<60&&!(ST.stats.strands>0);i++)await sleep(150);
+    await sleep(250);renderer.render(scene,camera);shots.push(canvas.toDataURL('image/jpeg',.92));
+  }
+  ST.setMode(prev);
+  const box=el('div','glass');box.setAttribute('role','dialog');box.setAttribute('aria-label','Hair comparison');
+  box.style.cssText='position:fixed;inset:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:22px;overflow:auto';
+  const row=el('div','');row.style.cssText='display:flex;flex-wrap:wrap;gap:10px;flex:1;min-height:0';
+  [['Hair model',shots[0]],['Strands on the model',shots[1]]].forEach(([t,u])=>{const f=el('figure','');f.style.cssText='margin:0;flex:1 1 260px;display:flex;flex-direction:column;gap:6px;min-height:0';const im=el('img');im.src=u;im.alt=t;im.style.cssText='width:100%;flex:1;min-height:0;object-fit:contain;border-radius:14px';f.append(im,el('figcaption','',t));row.appendChild(f);});
+  const x=el('button','chip','Close');x.type='button';x.style.minHeight='44px';x.onclick=()=>box.remove();box.append(row,x);document.body.appendChild(box);
+}
 function hairPanel(p){
+  head(p,'Hair model and strands');p.appendChild(el('p','note','Real fitted hair models set the style. Strands are grown from the model so the style is kept. Compare shows both from the current view.'));
+  chips(p,'Render',['Strands','Model'],()=>ST&&ST.mode==='cards'?'Model':'Strands',n=>{ST.setMode(n==='Model'?'cards':'strands');});
+  {const r=el('div','row sw');const b=el('button','chip','Compare model and strands');b.type='button';b.style.minHeight='44px';b.onclick=compareHair;r.appendChild(b);p.appendChild(r);}
+
   head(p,'Living hair');const g=H.S.liveHair;
   const styles=Object.entries(HAIRCUTS).filter(([id])=>id!=='shaved');
   chips(p,'Cut',['Off',...styles.map(([,x])=>x.label)],()=>HAIRCUTS[g?.cut]?.label||'Off',name=>{
@@ -401,7 +450,7 @@ const TABS=[
     tiles(p,'Style',[{id:'off',label:'Off',svg:ICONS.strand_off},...styles],()=>st.hair?st.hair.style:'off',id=>{if(id==='off'){EXP.stopHair();}else if(!EXP.startHair(st.hair?st.hair.lod:'medium',id))toast('Could not find a scalp to grow hair from on this look.',3600);save();bump();});
     chips(p,'Quality',['low','medium','high'],()=>st.hair?st.hair.lod:'medium',n=>{if(st.hair)EXP.startHair(n,st.hair.style);});
     head(p,'Hair care');p.appendChild(el('p','note','Colour above also tints the strands.'));},
-  p=>{head(p,'Fitted wardrobe');catalog(p);fitted(p,'top','Shirts');fitted(p,'bottom','Pants');p.appendChild(el('p','note','Mix and match: top, bottom, outerwear, shoes, headwear and glasses are separate pieces. A full outfit replaces the top and bottom. Start from a preset or shuffle, then change any piece.'));outfitTools(p);
+  p=>{wardrobeKit(p);head(p,'Fitted wardrobe');catalog(p);fitted(p,'top','Shirts');fitted(p,'bottom','Pants');p.appendChild(el('p','note','Mix and match: top, bottom, outerwear, shoes, headwear and glasses are separate pieces. A full outfit replaces the top and bottom. Start from a preset or shuffle, then change any piece.'));outfitTools(p);
     tiles(p,'Full outfit',[none,...libItems('clothes',SUITS)],()=>H.S.suit.style,n=>{H.S.suit.style=n;refit().then(()=>show(3,true));});sw(p,'Tint',['#ffffff',...PAL],()=>H.S.suit.color,c=>{H.S.suit.color=c;refit();});
     head(p,'Basic cuts · compatibility');
     const lay=(slot,styles,defs,label,ordLabel)=>{const L=H.S[slot];
