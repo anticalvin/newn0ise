@@ -62,7 +62,7 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
 <body>
 <header><a class="mark" href="desktop.html" style="color:inherit;text-decoration:none" aria-label="Open n0ise desktop">n0ise</a>
 <div class="views" role="group" aria-label="Launcher view">
-<button data-view="app" aria-pressed="true">App</button><button data-view="desktop" aria-pressed="false">Desktop</button></div>
+<button data-view="app" aria-pressed="true">App</button><button data-view="grid" aria-pressed="false">Grid</button><a class="desktop-link" href="desktop.html" aria-label="Open windowed n0ise desktop">Desktop</a></div>
 <div data-n-sound></div></header>
 <div id="library">
 <main>
@@ -84,17 +84,14 @@ pages.sort((a,b)=>(featured.includes(a.href)?featured.indexOf(a.href):99)-(featu
 tools.innerHTML=pages.map(p=>`<a data-tool="${p.id}" href="${p.href}" class="${featured.includes(p.href)?'featured':''}">${icon(p.icon)}<strong>${p.label}</strong><small>${p.hint}</small></a>`).join('');
 if(!n0Device.mobile)tools.lastElementChild.target='_top';
 function view(mode){
-  document.body.classList.toggle('desktop',mode==='desktop');
+  document.body.classList.toggle('desktop',mode==='grid');
   buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===mode));
   document.querySelector('#library').scrollTop=0;
 }
-buttons.forEach(b=>b.onclick=()=>{
-  view(b.dataset.view);
-  try{localStorage.setItem('n0ise-launcher',b.dataset.view)}catch{}
-});
-let mode='app';
-try{mode=localStorage.getItem('n0ise-launcher')||mode}catch{}
-view(mode);
+buttons.forEach(b=>b.onclick=()=>view(b.dataset.view));
+// App view is the entry state on every visit; Grid is an explicit presentation choice.
+// Ignore the old persisted n0ise-launcher='desktop' value to prevent trapping users in Grid.
+view('app');
 </script>
 <script>
 /* fit every word to its door: widest size that stays inside, so nothing is clipped at any screen size */
