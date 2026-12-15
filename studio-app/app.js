@@ -2323,6 +2323,31 @@
   });
   new ResizeObserver(layout).observe(stage);
 
+  /* ---- snapshots: named restore points kept for the session; restoring is one undo step ---- */
+  const snapshots = StudioSnapshots.create();
+  function takeSnapshot() {
+    const r = snapshots.add(doc);
+    notice(r.dropped.length ? `Snapshot saved. Dropped the oldest (${r.dropped.join(', ')}) to stay within memory.` : 'Snapshot saved. It stays until you close Studio.');
+  }
+  function restoreSnapshot(id) {
+    const saved = snapshots.get(id);
+    if (!saved) { notice('That snapshot is gone.'); return; }
+    const before = capture();
+    doc = saved; selection = selection.filter(x => doc.layers.some(l => l.id === x)); contextKey = ''; pen = []; graph.clear();
+    finish(before);
+    notice('Snapshot restored. Undo brings back what you had.');
+  }
+  function openSnapshots() {
+    const list = snapshots.list();
+    menu('Snapshots',[
+      ['Save snapshot of this state',takeSnapshot],
+      ...list.map(s => [`${s.name} · ${StudioSnapshots.age(s.when)} · ${s.layers} layer${s.layers === 1 ? "" : "s"}`,() => menu(s.name,[
+        ['Restore this snapshot',() => restoreSnapshot(s.id)],
+        ['Delete this snapshot',() => { snapshots.remove(s.id); openSnapshots(); }]
+      ],'Back')]),
+      ...(list.length ? [] : [['No snapshots yet. Save one before a risky edit.',() => {}]])
+    ]);
+  }
   function menu(title,entries,closeLabel = 'Close') {
     $('modaltitle').textContent = title;
     $('modalcancel').textContent = closeLabel;
@@ -3600,6 +3625,7 @@
     Edit:[
       [`Undo  ${mod}Z`,() => traverse('undo')],
       [`Redo  ${mod}Shift+Z`,() => traverse('redo')],
+      ['Snapshots…',openSnapshots],
       [`Duplicate layers  ${mod}J`,duplicateLayers],
       [`Select all  ${mod}A`,() => select(doc.layers.filter(l => l.visible).map(l => l.id))],
       [`Deselect  ${mod}D`,() => select([])],
