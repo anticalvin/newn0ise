@@ -539,3 +539,62 @@ svg.bic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-wi
 #sceneStatus{font:500 12px var(--lab);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .widebar .actions{flex:none}
 #insstate:empty{display:none}
+
+/* ============ 3D layout v2 ============
+   Phones: the scene is pinned under the header and only the settings below it scroll, so the object is always in view while you change things.
+   A drag handle on the scene's lower edge snaps it between four heights (the same levels tools ask for through window.__sheet.setIdx).
+   Look and material share one tab (a switch at the top of its pane). Desktop keeps the side panel; the tab strip is sticky there too. */
+.lksw{display:flex;gap:6px;padding:8px 12px 4px}
+.lksw .chip{flex:1;justify-content:center;border-radius:18px}
+#pane_look>#pane_mat{padding-top:0}
+.tabs:not(.dock){position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--panel) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#sheet{overflow-y:auto;overscroll-behavior:contain}
+@media (min-width:900px){
+  #sheet{width:min(400px,34vw)}
+  .panes{overflow:visible;flex:none}
+  .stage-grip{display:none}
+}
+@media (max-width:899px){
+  html,body{overflow:hidden;height:100%}
+  .app{position:fixed;inset:0;height:auto;min-height:0;padding-bottom:0;overflow:hidden}
+  .app>.main{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;order:4}
+  #stage{order:0;flex:none;height:calc(var(--stage-fr,.4)*100dvh);min-height:150px;max-height:calc(100dvh - 250px);margin:0 9px;transition:height .45s var(--ease-spring)}
+  #stage.dragging{transition:none}
+  #sheet{display:block;order:1;flex:1 1 0;min-height:0;position:relative;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));background:none;backdrop-filter:none;border:0;box-shadow:none;transform:none;height:auto}
+  .tabs.dock{position:sticky;top:0;z-index:5;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:6px;margin:0;padding:8px 9px;background:color-mix(in srgb,var(--bg,#111) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .tabs.dock::-webkit-scrollbar{display:none}
+  .tabs.dock .tab{flex:none;display:inline-flex;grid-template-columns:none;flex-direction:row;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;white-space:nowrap}
+  .tabs.dock .tab svg{width:16px;height:16px}
+  .tabs.dock .tab[hidden]{display:none}
+  html body #bdtb{margin:8px 9px 0}
+  .inspector-head{margin:2px 9px 0;padding:8px 4px;border-top:0}
+  .panes{padding-bottom:0}
+  /* the sticky bits inside panes sit under the tab strip */
+  .ms-top{position:static}
+  .ms-prev{height:92px}
+  .inspector-head{display:none}
+  .stage-grip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:120px;height:28px;z-index:6;display:grid;place-items:center;touch-action:none;cursor:ns-resize;border:0;background:none;padding:0}
+  .stage-grip::after{content:"";width:44px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 55%,transparent);box-shadow:0 0 0 1px #0006}
+  .stage-grip:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:14px}
+  #stage.expanded .stage-grip{display:none}
+  #objbar{bottom:30px}
+}
+@media (max-width:899px) and (orientation:landscape) and (max-height:520px){
+  /* landscape phones: scene and settings side by side, both pinned */
+  .app>.main{flex-direction:row}
+  #stage{flex:1 1 0;height:auto;max-height:none;min-height:0;min-width:0}
+  #sheet{flex:0 0 min(46vw,360px);order:1}
+  .stage-grip{display:none}
+  #objbar{bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){#stage{transition:none!important}}
+/* bigger, more visual sliders on touch screens: a fat track, a thumb you can hit, the live value in bold */
+@media (pointer:coarse),(max-width:899px){
+  #sheet input[type=range]{height:44px}
+  #sheet input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px}
+  #sheet input[type=range]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-10px;border-radius:50%;box-shadow:0 0 0 3px var(--bg),0 2px 8px #0008}
+  #sheet .row output{font-weight:700;color:var(--ink);font-size:12px}
+}
+@media (min-width:900px){.tabs:not(.dock){gap:2px;padding:6px}.tabs:not(.dock) .tab{padding:0 9px}}
+/* keyboard up on a phone: the scene gets short, so the object tools step aside until the keyboard closes */
+@media (max-width:899px) and (orientation:portrait) and (max-height:560px){#stage #objbar{display:none}}
