@@ -46,6 +46,33 @@ const StudioDocument = (() => {
     }
     return out;
   }
+  /* Selection commands operate on the active artboard, not on hidden/locked
+     objects or group headers (which would implicitly select their members). */
+  function selectableLayers(layers) {
+    const blocked = new Set(layers.filter(l => l.type === 'group' && (l.visible === false || l.locked)).map(l => l.id));
+    return layers.filter(l => l.type !== 'group' && l.visible !== false && !l.locked && !blocked.has(l.group));
+  }
+  function solidFill(l) {
+    if (!l || !['shape','text','path','background'].includes(l.type) ||
+        (l.type === 'path' && !l.closed && !l.breaks?.length) ||
+        l.opacity === 0 || typeof l.fill !== 'string' || !/^#[0-9a-f]{6}$/i.test(l.fill)) return null;
+    return l.fill.toLowerCase();
+  }
+  function matchingFill(layers,sourceId,tolerance = 0) {
+    const candidates = selectableLayers(layers), source = solidFill(candidates.find(l => l.id === sourceId));
+    if (!source) return [];
+    const rgb = hex => [1,3,5].map(i => parseInt(hex.slice(i,i+2),16));
+    const target = rgb(source), limit = Number.isFinite(tolerance) ? clamp(tolerance,0,255) : 0;
+    return candidates.filter(l => {
+      const fill = solidFill(l);
+      return fill && rgb(fill).every((value,i) => Math.abs(value-target[i]) <= limit);
+    }).map(l => l.id);
+  }
+  function inverseSelection(layers,ids) {
+    const selected = new Set(ids);
+    for (const l of layers) if (l.group && selected.has(l.group)) selected.add(l.id);
+    return selectableLayers(layers).filter(l => !selected.has(l.id)).map(l => l.id);
+  }
   function create(ratio, demo = false, size) {
     if (ratio === 'custom' && !validSize(size)) throw Error('Choose supported canvas dimensions.');
     return {
@@ -318,5 +345,5 @@ const StudioDocument = (() => {
     if (!t.visible || !t.opacity || (g && (!g.visible || !g.opacity)) || (t.dur !== undefined && t.start !== undefined && !(time >= t.start && time < t.start+t.dur))) return 'hidden';
     return 'ok';
   }
-  return {clipRefusal,clipState,repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
+  return {selectableLayers,solidFill,matchingFill,inverseSelection,clipRefusal,clipState,repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
 })();
