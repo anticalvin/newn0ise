@@ -3680,7 +3680,7 @@
   };
 
   /* panels (Layers, Inspector) are mounted, docked, tabbed and resized by workspace.js; layout state is app-level and never touches the document */
-  StudioWorkspace.init({menu,notice});
+  StudioWorkspace.init({menu,notice,contextMenu:(x,y,actions) => contextMenu.show(x,y,actions)});
 
   const toolstrip = $('tools');
   const extendedTools = [
@@ -4082,6 +4082,7 @@
     get selection() { return selection; },
     setTime(t,now) { doc.time = Math.max(0,t); if (now) { if (frame) { cancelAnimationFrame(frame); frame = 0; } if (view !== 'spatial') renderComposition(); } else schedule(); },
     schedule, change, select, notice, dims,
+    menu:(x,y,actions) => contextMenu.show(x,y,actions),
     capture, finish,
     add(layers,extra) { change(() => { extra?.(); insert(layers); }); },
     remove() { $('removeLayer').click(); },

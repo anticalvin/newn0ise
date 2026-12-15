@@ -891,3 +891,4 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .gradrm { min-height:44px; min-width:44px; }
 .gradtools { display:flex; gap:8px; }
 .gradtools .softbtn { min-height:44px; }
+@media (pointer:coarse) { .context-menu button { min-height:44px; display:flex; align-items:center; } }
