@@ -1,6 +1,8 @@
 header{align-items:center;padding:6px max(12px,env(safe-area-inset-right));letter-spacing:normal}
 .views{display:flex;padding:3px;border-radius:24px;background:#ffffff0d;border:1px solid var(--n-line)}
-.views button{display:grid;place-items:center;height:44px;padding:0 14px;color:var(--n-ink);background:none;border:0;border-radius:22px;text-decoration:none;text-transform:none;font:600 13px var(--f-ui);cursor:pointer}
+.views button,.views .desktop-link{display:grid;place-items:center;height:44px;padding:0 14px;color:var(--n-ink);background:none;border:0;border-radius:22px;text-decoration:none;text-transform:none;font:600 13px var(--f-ui);cursor:pointer}
+.views .desktop-link{border-left:1px solid var(--n-line);border-radius:0 20px 20px 0}
+.views .desktop-link:hover,.views .desktop-link:focus-visible{background:var(--n-panel);outline:2px solid var(--n-acc);outline-offset:-2px}
 [data-n-sound] button{width:44px;height:44px}
 .views [aria-pressed=true]{background:var(--n-acc);color:var(--n-on-acc)}
 #library{flex:1;overflow:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
