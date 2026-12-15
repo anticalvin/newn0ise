@@ -573,11 +573,11 @@ svg.bic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-wi
   .ms-top{position:static}
   .ms-prev{height:92px}
   .inspector-head{display:none}
-  .stage-grip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:120px;height:28px;z-index:6;display:grid;place-items:center;touch-action:none;cursor:ns-resize;border:0;background:none;padding:0}
+  .stage-grip{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);width:120px;height:44px;z-index:6;display:grid;place-items:center;touch-action:none;cursor:ns-resize;border:0;background:none;padding:0}
   .stage-grip::after{content:"";width:44px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 55%,transparent);box-shadow:0 0 0 1px #0006}
   .stage-grip:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:14px}
   #stage.expanded .stage-grip{display:none}
-  #objbar{bottom:30px}
+  #objbar{bottom:38px}
 }
 @media (max-width:899px) and (orientation:landscape) and (max-height:520px){
   /* landscape phones: scene and settings side by side, both pinned */
