@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>n0body / Signature Series</title><style>
+*{box-sizing:border-box}body{margin:0;background:#171419;color:#f8f4e9;font:14px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}h1{font-size:24px;margin:0}h2{font-size:16px;margin:0 0 16px}small,.muted{color:#aaa}a{color:inherit} .workspace{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}.panel{border:1px solid #39343b;border-radius:16px;padding:16px;min-width:0}.stage{background:#201e22;border:1px solid #39343b;border-radius:16px;padding:28px;display:flex;align-items:center;justify-content:center;min-height:220px}canvas{display:block;image-rendering:pixelated;width:100%;height:auto;aspect-ratio:1}.stage canvas{max-width:290px}.section{font-size:10px;letter-spacing:1.8px;color:#aaa;margin:22px 0 10px}.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.tile{border:1px solid #81778255;padding:8px;border-radius:12px;min-width:0;background:transparent;color:inherit;text-align:left}.tile span{display:block;font-size:11px;margin:8px 2px 2px}.tile[aria-pressed=true],.swatch[aria-pressed=true]{outline:2px solid #f8f4e9}.sizes{display:flex;align-items:end;justify-content:space-around;gap:8px;background:#242126;border-radius:12px;padding:20px 8px;color:#e6e0d8}.sizes>div{text-align:center}.sizes span{display:block;font-size:10px;margin-top:10px;opacity:.65}.contexts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.context{height:100px;display:grid;place-items:center;border-radius:12px}.context canvas{width:64px}fieldset{border:0;border-top:1px solid #39343b;margin:20px 0 0;padding:16px 0 0}legend{font-weight:600;padding-right:12px}label.control{display:block;margin:14px 0 6px}output{float:right;color:#aaa}input[type=range],select{width:100%;accent-color:#c7b5cc}button,select{font:inherit;color:inherit;background:#302b34;border:1px solid #514957;border-radius:8px;padding:10px;cursor:pointer}select{color-scheme:dark}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f8f4e9;outline-offset:3px}.radios{display:grid;gap:8px}.radios label{display:flex;gap:8px;align-items:center}.moods{grid-template-columns:repeat(2,1fr)}.swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.swatch{padding:5px;font-size:11px}.swatch svg{width:36px;height:36px}.swatch div{display:grid;place-items:center;border-radius:5px;height:48px;margin-bottom:5px}.actions{display:grid;gap:8px;margin-top:18px}.actions button{width:100%}#status{min-height:1.3em;color:#aaa} @media(max-width:720px){main{padding:14px}.workspace{grid-template-columns:1fr}.panel{padding:12px}header{gap:10px;align-items:flex-start}.stage{padding:16px}}
+</style></head><body><main><header><div><h1>n0body / signature</h1><small>Specimen 003 · Identity exploration</small></div><div><a href="n0body-creator.html">Original creator</a><br><small id="dimensions">160 × 160</small></div></header><div class="workspace"><section class="panel"><div class="stage"><canvas id="nb-master" width="160" height="160" aria-label="Live n0body logo preview"></canvas></div><div class="section">01 / PRINT EDITIONS</div><div class="gallery" id="nb-styles"></div><div class="section">02 / STATES OF BEING</div><div class="gallery" id="nb-moods"></div><div class="section">03 / OPTICAL SIZE TEST</div><div class="sizes" id="nb-sizes"></div><div class="section">04 / SURFACE TEST</div><div class="contexts"><div class="context" style="background:#f8f4e9"><canvas id="nb-light" aria-label="Light surface"></canvas></div><div class="context" style="background:#100e12"><canvas id="nb-dark" aria-label="Dark surface"></canvas></div></div></section><section class="panel"><h2>Identity controls</h2><form id="controls"><label class="control">Rendering edition</label><div class="radios" id="style-options"></div><label class="control">Personality</label><div class="radios moods" id="mood-options"></div><fieldset><legend>Composition</legend><label class="control" for="frame">Frame geometry</label><select id="frame"><option value="rounded">Rounded</option><option value="circle">Circle</option><option value="square">Square</option><option value="none">Free</option></select><div id="roundness-row"><label class="control" for="roundness">Corner radius <output id="roundness-value"></output></label><input id="roundness" type="range" min="0" max="50" value="24"></div><label class="control" for="coverage">Character coverage <output id="coverage-value"></output></label><input id="coverage" type="range" min="50" max="94" value="78"><label class="control" for="resolution">Native rendering size</label><select id="resolution"></select></fieldset><fieldset><legend>Ink &amp; paper</legend><div class="swatches" id="palette-options"></div><label class="control" for="depth">Ink relief <output id="depth-value"></output></label><input id="depth" type="range" min="0" max="100" value="65"><label class="control" for="grain">Surface grain <output id="grain-value"></output></label><input id="grain" type="range" min="0" max="100" value="25"><label class="control"><input id="motion" type="checkbox"> Living logo · subtle floating animation</label></fieldset><div class="actions"><button type="button" id="reset">Restore signature edition</button><button type="button" id="copy">Copy logo configuration</button><button type="button" id="png">Export PNG</button><button type="button" id="json">Export configuration JSON</button></div><p id="status" role="status"></p></form></section></div></main><script>
+'use strict';
+(() => {
+const get=id=>document.getElementById(id);
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const hash=(x,y)=>{let n=Math.imul(x+31,374761393)+Math.imul(y,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;};
+const defaults={style:'signature',mood:'dream',frame:'rounded',palette:'original',resolution:'160',roundness:24,coverage:78,depth:65,grain:25,motion:false};
+const palettes={original:['#302033','#f8f4e9'],nocturne:['#f8f4e9','#171419'],mono:['#090909','#ffffff'],silver:['#dddcd8','#29292c'],moss:['#26372e','#e5e8d8'],cobalt:['#242c66','#e6e8fb']};
+const moods={dream:{eye:1,look:0,tilt:0,lift:0,spark:1},curious:{eye:1.12,look:1.5,tilt:-.035,lift:1,spark:1},calm:{eye:.82,look:0,tilt:0,lift:0,spark:1},sleep:{eye:.14,look:0,tilt:.02,lift:2,spark:0},focus:{eye:.76,look:0,tilt:0,lift:-1,spark:0},wonder:{eye:1.2,look:-1,tilt:.035,lift:0,spark:1}};
+function hex(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+function draw(c,o={},t=0){
+o={...defaults,...o};const N=Number(o.resolution)||160;c.width=c.height=N;
+const ctx=c.getContext('2d');const mask=document.createElement('canvas');mask.width=mask.height=N;const m=mask.getContext('2d',{willReadFrequently:true});
+const [inkHex,paperHex]=palettes[o.palette]||palettes.original;const ink=hex(inkHex),paper=hex(paperHex);const mood=moods[o.mood]||moods.dream;
+const tiny=N<=32,k=N/160,fit=o.coverage/100,scale=fit*(o.frame==='circle'?1.15:1.25),cx=80,cy=80+Math.sin(t*1.8)*1.7;
+m.setTransform(k*scale,0,0,k*scale,k*cx,k*cy);m.rotate(mood.tilt+Math.sin(t)*.009);m.fillStyle='#fff';m.beginPath();
+m.moveTo(-47,15);m.bezierCurveTo(-46,3,-48,-14,-39,-30);m.bezierCurveTo(-30,-46,-15,-54,0,-54);m.bezierCurveTo(20,-54,36,-44,43,-27);m.bezierCurveTo(50,-11,45,7,48,17);m.bezierCurveTo(50,25,54,29,48,35);m.bezierCurveTo(42,41,35,38,28,34);m.bezierCurveTo(23,31,19,34,14,42);m.bezierCurveTo(8,51,-1,51,-8,43);m.bezierCurveTo(-14,36,-17,35,-24,39);m.bezierCurveTo(-32,46,-39,43,-44,36);m.bezierCurveTo(-49,29,-52,25,-47,15);m.closePath();m.fill();
+const body=m.getImageData(0,0,N,N).data;
+const inside=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&body[(y*N+x)*4+3]>=128;
+const output=ctx.createImageData(N,N),out=output.data;
+const put=(x,y,col,a=255)=>{const p=(y*N+x)*4;out[p]=col[0];out[p+1]=col[1];out[p+2]=col[2];out[p+3]=a;};
+const radius=clamp(o.roundness/100,0,.5)*160;
+function inFrame(X,Y){if(o.frame==='none')return false;if(o.frame==='circle')return Math.hypot(X-80,Y-80)<=79;if(o.frame==='square')return true;const dx=Math.max(Math.abs(X-80)-(80-radius),0),dy=Math.max(Math.abs(Y-80)-(80-radius),0);return dx*dx+dy*dy<=radius*radius;}
+const eyeMask=document.createElement('canvas');eyeMask.width=eyeMask.height=N;const e=eyeMask.getContext('2d',{willReadFrequently:true});
+e.setTransform(k*scale,0,0,k*scale,k*cx,k*cy);e.rotate(mood.tilt+Math.sin(t)*.009);
+const eyes=[[-17,-12,8,11],[17,-12,8,11],[0,-33,6.2,8]];
+function superEllipse(x,y,rx,ry){e.beginPath();for(let j=0;j<=64;j++){const a=j/64*Math.PI*2,co=Math.cos(a),si=Math.sin(a);const X=x+rx*Math.sign(co)*Math.pow(Math.abs(co),.77),Y=y+ry*Math.sign(si)*Math.pow(Math.abs(si),.77);if(j===0)e.moveTo(X,Y);else e.lineTo(X,Y);}e.closePath();e.fill();}
+e.fillStyle='white';for(const [x,y,rx,ry] of eyes)superEllipse(x+mood.look,y+mood.lift,rx,Math.max(tiny?2.7:1.6,ry*mood.eye));
+if(!tiny&&mood.spark){e.globalCompositeOperation='destination-out';for(const [x,y,rx,ry] of eyes){const xx=x+mood.look,yy=y+mood.lift-1.5,a=rx*.43,b=ry*.43;e.fillRect(xx-.85,yy-b,1.7,2*b);e.fillRect(xx-a,yy-.85,2*a,1.7);}}
+const face=e.getImageData(0,0,N,N).data;
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+const X=(x+.5)/k,Y=(y+.5)/k,framed=inFrame(X,Y);if(!framed&&o.frame!=='none')continue;
+const b=inside(x,y),style=o.style,darkTile=style==='obsidian',field=darkTile?ink:paper,mark=darkTile?paper:ink;
+if(framed)put(x,y,field);if(!b)continue;
+const u=(X-cx)/scale,v=(Y-cy)/scale,edgeRadius=N<48?1:Math.max(1,Math.round(k*1.7));let edge=false;
+for(const [a,z] of [[edgeRadius,0],[-edgeRadius,0],[0,edgeRadius],[0,-edgeRadius]])if(!inside(x+a,y+z))edge=true;
+const belly=clamp((v+3)/53),side=clamp((Math.abs(u)-22)/27),rim=clamp((v+25)/74);
+let shade=clamp(Math.pow(belly,1.9)*(.45+o.depth*.007)+Math.pow(side,2.6)*rim*.32+(hash(x,y)-.5)*o.grain*.0018);
+let th=(B[(y&3)*4+(x&3)]+.5)/16;
+if(style==='stipple')th=hash(x,y);
+if(style==='halftone'){const a=(x+2*y)%5-2,z=(2*x-y+N*10)%5-2;th=(a*a+z*z)/8;}
+if(style==='woodcut')th=((x+y*2)%7+.5)/7;
+if(style==='etch')shade=clamp(shade*1.35);if(tiny)shade=0;
+const isEye=face[(y*N+x)*4+3]>=128;
+if(style==='glyph'||tiny){if(!isEye)put(x,y,mark);else if(framed)put(x,y,field);else put(x,y,field,0);}
+else if(style==='outline'){if(edge||isEye)put(x,y,mark);else put(x,y,field);}
+else{if(edge||isEye||shade>th)put(x,y,mark);else put(x,y,field);}
+}
+ctx.putImageData(output,0,0);
+}
+const styles=[['signature','01 / Signature','Signature · refined original dither'],['obsidian','02 / Obsidian','Obsidian · reversed composition'],['glyph','03 / Glyph','Glyph · solid minimal silhouette'],['etch','04 / Etched','Etched · deep ink relief'],['halftone','05 / Halftone','Halftone · vintage print'],['stipple','06 / Stipple','Stipple · organic grain'],['woodcut','07 / Woodcut','Woodcut · engraved texture'],['outline','08 / Outline','Outline · clean contour']];
+const emotions=[['dream','Dream'],['curious','Curious'],['calm','Calm'],['sleep','Sleep'],['focus','Focus'],['wonder','Wonder']];
+let current={...defaults},raf=0,last=0;
+function choose(key,value){current[key]=value;update();}
+function makeTiles(id,items,key){return items.map(([value,name])=>{const d=document.createElement('button');d.type='button';d.className='tile';const c=document.createElement('canvas'),s=document.createElement('span');s.textContent=name;c.setAttribute('aria-hidden','true');d.append(c,s);d.onclick=()=>choose(key,value);get(id).append(d);return {key:value,c,d};});}
+const gallery=makeTiles('nb-styles',styles,'style'),faces=makeTiles('nb-moods',emotions,'mood');
+const sizes=[16,24,32,64,128].map(n=>{const d=document.createElement('div'),c=document.createElement('canvas');c.style.width=Math.min(n,64)+'px';const l=document.createElement('span');l.textContent=n+' px';d.append(c,l);get('nb-sizes').append(d);return {n,c};});
+function radioOptions(id,key,items){for(const [value,name,desc] of items){const l=document.createElement('label'),input=document.createElement('input');input.type='radio';input.name=key;input.value=value;input.onchange=()=>choose(key,value);l.append(input,document.createTextNode(desc||name));get(id).append(l);}}
+radioOptions('style-options','style',styles);radioOptions('mood-options','mood',emotions);
+for(const n of [16,24,32,48,64,128,160,256,512]){const o=document.createElement('option');o.value=String(n);o.textContent=n+' × '+n+' px';get('resolution').append(o);}
+for(const [key,[fg,bg]] of Object.entries(palettes)){const b=document.createElement('button');b.type='button';b.className='swatch';b.dataset.palette=key;const d=document.createElement('div');d.style.background=bg;d.innerHTML='<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M5 25 C3 20 5 17 5 13 C5 -2 35 -2 35 13 C35 20 39 24 35 27 Q29 30 25 24 Q20 32 15 24 Q9 30 5 25" fill="'+fg+'"/><ellipse cx="14" cy="14" rx="2.5" ry="3.5" fill="'+bg+'"/><ellipse cx="26" cy="14" rx="2.5" ry="3.5" fill="'+bg+'"/><ellipse cx="20" cy="7" rx="2" ry="2.5" fill="'+bg+'"/></svg>';b.append(d,document.createTextNode(key[0].toUpperCase()+key.slice(1)));b.onclick=()=>choose('palette',key);get('palette-options').append(b);}
+function animate(time){if(!current.motion)return;if(time-last>42){draw(get('nb-master'),current,time/1000);last=time;}raf=requestAnimationFrame(animate);}
+function update(){
+cancelAnimationFrame(raf);draw(get('nb-master'),current);
+gallery.forEach(p=>{draw(p.c,{...current,style:p.key,resolution:'160'});p.d.setAttribute('aria-pressed',String(current.style===p.key));});
+faces.forEach(p=>{draw(p.c,{...current,mood:p.key,resolution:'160'});p.d.setAttribute('aria-pressed',String(current.mood===p.key));});
+sizes.forEach(p=>draw(p.c,{...current,resolution:String(p.n)}));
+draw(get('nb-light'),{...current,palette:'original',frame:'none',resolution:'64'});
+draw(get('nb-dark'),{...current,palette:'nocturne',frame:'none',resolution:'64'});
+for(const key of ['style','mood'])for(const input of document.querySelectorAll('input[name="'+key+'"]'))input.checked=input.value===current[key];
+for(const key of ['frame','resolution','roundness','coverage','depth','grain'])get(key).value=current[key];
+for(const key of ['roundness','coverage','depth','grain'])get(key+'-value').value=current[key]+'%';
+for(const b of get('palette-options').children)b.setAttribute('aria-pressed',String(b.dataset.palette===current.palette));
+get('motion').checked=current.motion;get('roundness-row').hidden=current.frame!=='rounded';get('dimensions').textContent=current.resolution+' × '+current.resolution;
+if(current.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)raf=requestAnimationFrame(animate);
+}
+for(const key of ['frame','resolution','roundness','coverage','depth','grain','motion'])get(key).addEventListener('input',()=>choose(key,key==='motion'?get(key).checked:typeof defaults[key]==='number'?Number(get(key).value):get(key).value));
+get('controls').onsubmit=e=>e.preventDefault();get('reset').onclick=()=>{current={...defaults};update();};
+function config(){return JSON.stringify({...current,resolution:Number(current.resolution)},null,2);}
+function download(blob,name){if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+get('copy').onclick=async()=>{try{await navigator.clipboard.writeText(config());get('status').textContent='Configuration copied.';}catch{get('status').textContent='Clipboard unavailable. Use Export configuration JSON.';}};
+get('png').onclick=()=>{const c=document.createElement('canvas');draw(c,current,0);c.toBlob(b=>download(b,'n0body-signature-'+current.resolution+'.png'),'image/png');};
+get('json').onclick=()=>download(new Blob([config()],{type:'application/json'}),'n0body-signature.json');
+update();
+})();
+</script></body></html>
