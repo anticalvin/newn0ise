@@ -5,6 +5,7 @@ import { Board, emptyDoc, validateDoc, migrateDoc, hitLeaf, bounds, LIMITS, FORM
 import { RTree } from '../src/board/rtree.js';
 import { buildArchive, readArchive, sha256, sniff, toBase64, ArchiveError, QUOTA } from '../src/board/archive.js';
 import { Library, MemoryKV } from '../src/board/store.js';
+import { buildDemo } from '../src/board/demo.js';
 
 const rect = (id, x, y, w = 100, h = 60, extra = {}) => ({ id, type: 'rect', x, y, w, h, fill: '#ffffff', ...extra });
 // 1x1 PNG
@@ -68,7 +69,7 @@ test('model: picking respects z-order, hollow shapes and locked objects', () => 
   assert.equal(b.pick(200, 200), null, 'inside a hollow rectangle hits nothing');
   assert.equal(b.pick(1, 200), 'big', 'its border is hit');
   assert.equal(b.pick(302, 302), null, 'the corner of an ellipse box is outside it'); assert.equal(b.pick(340, 340), 'e');
-  b.transact(() => b.set('small', { locked: true })); assert.equal(b.pick(120, 120), null);
+  b.transact(() => b.set('small', { locked: true })); assert.equal(b.pick(120, 120), 'small', 'locked objects stay selectable so they can always be unlocked');
 });
 test('geometry: rotated bounds and hit testing', () => {
   const o = { id: 'r', type: 'rect', x: 0, y: 0, w: 100, h: 20, r: Math.PI / 2, fill: '#fff', sw: 0 };
@@ -194,4 +195,50 @@ test('library: image intake refuses non-images and oversize files', async () => 
   const lib = new Library(new MemoryKV());
   await assert.rejects(lib.putAsset(new TextEncoder().encode('hello world, not an image')), /not a supported image/);
   await assert.rejects(lib.putAsset(new Uint8Array(QUOTA.asset + 1).fill(0).map((_, i) => i < 8 ? [0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0][i] : 0)), /too large/);
+});
+
+test('v2 locking: lock, unlock and unlock all are always possible', () => {
+  const b = new Board();
+  b.transact(() => { b.add(rect('a', 0, 0)); b.add(rect('b', 200, 0)); b.add(rect('c', 400, 0)); b.group(['a', 'b']); });
+  const g = b.order.map(i => b.get(i)).find(o => o.type === 'group').id;
+  b.transact(() => b.setLocked([g], true)); assert.deepEqual(b.lockedIds().sort(), ['a', 'b'].sort(), 'locking a group locks its members');
+  assert.equal(b.pick(10, 10), g, 'a locked group can still be picked');
+  b.transact(() => b.setLocked(b.lockedIds(), false)); assert.equal(b.lockedIds().length, 0);
+  b.undo(); assert.equal(b.lockedIds().length, 2, 'lock changes are undoable');
+});
+test('v2 connectors: attached ends follow their shapes and dangling ones detach', () => {
+  const b = new Board();
+  b.transact(() => { b.add(rect('a', 0, 0, 100, 60)); b.add(rect('b', 400, 0, 100, 60)); b.add({ id: 'l', type: 'line', x: 0, y: 0, x2: 10, y2: 10, w: 0, h: 0, arrow: true, ta: 'a', tb: 'b', stroke: '#fff', sw: 3 }); b.reroute(); });
+  const l0 = { ...b.get('l') }; assert.ok(l0.x > 90 && l0.x < 120, 'starts at the edge of a: ' + l0.x); assert.ok(l0.x2 > 380 && l0.x2 < 410, 'ends at the edge of b: ' + l0.x2);
+  b.transact(() => { b.set('b', { x: 400, y: 300 }); b.reroute(); }); assert.ok(b.get('l').y2 > 250, 'the end followed b down: ' + b.get('l').y2);
+  b.transact(() => { b.removeDeep(['b']); b.reroute(); }); assert.equal(b.get('l').tb, undefined, 'removing b detaches the end');
+});
+test('v2 align and distribute', () => {
+  const b = new Board();
+  b.transact(() => { b.add(rect('a', 0, 10, 50, 50)); b.add(rect('b', 100, 80, 50, 50)); b.add(rect('c', 400, 30, 50, 50)); });
+  b.transact(() => b.align(['a', 'b', 'c'], 'top')); assert.ok(['a', 'b', 'c'].every(i => b.get(i).y === 10));
+  b.transact(() => b.align(['a', 'b', 'c'], 'right')); assert.ok(['a', 'b', 'c'].every(i => b.get(i).x + b.get(i).w === 450));
+  b.transact(() => { b.set('a', { x: 0 }); b.set('b', { x: 100 }); b.set('c', { x: 400 }); b.distribute(['a', 'b', 'c'], 'h'); });
+  const gaps = [b.get('b').x - (b.get('a').x + 50), b.get('c').x - (b.get('b').x + 50)]; assert.ok(Math.abs(gaps[0] - gaps[1]) < 0.01, 'equal gaps ' + gaps);
+});
+test('v2 frames carry what is inside them; stickies and frame titles are searchable', () => {
+  const b = new Board();
+  b.transact(() => { b.add({ id: 'f', type: 'frame', x: 0, y: 0, w: 500, h: 400, title: 'Plans' }); b.add(rect('in', 50, 50, 100, 60)); b.add(rect('out', 800, 50, 100, 60)); b.add({ id: 's', type: 'sticky', x: 200, y: 200, w: 150, h: 150, text: 'remember the milk', fill: '#f0c46a' }); });
+  const inside = b.frameContents('f'); assert.ok(inside.includes('in') && inside.includes('s') && !inside.includes('out'), inside.join());
+  assert.match(b.searchText(), /remember the milk/); assert.match(b.searchText(), /Plans/);
+});
+test('v2 validation: new fields are clamped and bad links dropped', () => {
+  const d = emptyDoc('x'); d.objects = { t: { id: 't', type: 'text', x: 0, y: 0, w: 10, h: 10, text: 'hi', size: 20, weight: 999, lh: 99, ls: 50, list: 'weird', link: 'javascript:alert(1)', bg: '#f0c46a' }, l: { id: 'l', type: 'line', x: 0, y: 0, x2: 5, y2: 5, w: 0, h: 0, ta: 'ghost', tb: 'l' } }; d.order = ['t', 'l'];
+  const { doc } = validateDoc(d), t = doc.objects.t, l = doc.objects.l;
+  assert.ok([400, 500, 700].includes(t.weight)); assert.ok(t.lh <= 3 && t.ls <= 1); assert.notEqual(t.list, 'weird'); assert.ok(!t.link, 'javascript: links are dropped');
+  assert.ok(!l.ta && !l.tb, 'attachments to missing or own objects are dropped');
+});
+test('v2 demo: it is a valid document that shows every feature', () => {
+  const d = buildDemo({ image: 'a'.repeat(64) }), { doc, warnings } = validateDoc(d); assert.deepEqual(warnings, []);
+  const os = Object.values(doc.objects), types = new Set(os.map(o => o.type));
+  for (const t of ['text', 'rect', 'ellipse', 'triangle', 'diamond', 'line', 'image', 'ink', 'sticky', 'frame', 'group']) assert.ok(types.has(t), 'demo has ' + t);
+  assert.ok(os.some(o => o.type === 'line' && o.ta && o.tb), 'an attached connector'); assert.ok(os.some(o => o.locked), 'a locked item'); assert.ok(os.some(o => o.hl), 'a highlighter stroke');
+  assert.ok(os.some(o => o.font === 'serif') && os.some(o => o.font === 'mono') && os.some(o => o.italic) && os.some(o => o.list === 'bullet') && os.some(o => o.link) && os.some(o => o.bg && o.bg !== 'none'), 'text styles');
+  assert.ok(os.some(o => o.dash === 1) && os.some(o => o.dash === 2), 'dashed and dotted');
+  const lib = new Library(new MemoryKV()); return lib.createBoard({ name: 'Board demo', doc: d }).then(e => assert.equal(e.count, os.length));
 });

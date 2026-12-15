@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0f0e0d">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Board"><meta name="format-detection" content="telephone=no">
 <title>n0ise / board</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png"><meta name="theme-color" content="#050507"><script src="ui/update.js" defer></script>
 <link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css">
 <link rel="stylesheet" href="ui/board.css">
 <script src="ui/device.js"></script>
 <script src="touch-guard.js"></script>
-<link rel="manifest" href="manifest.webmanifest"></head>
+<link rel="manifest" href="board.webmanifest"></head>
 <body>
 <main id="lib" aria-label="Board library">
   <header class="lib-top">
@@ -28,6 +29,7 @@
     </div>
   </div>
   <nav id="crumbs" aria-label="Folder"></nav>
+  <button class="demo" id="demoBtn" type="button"><b>Try the demo</b><span>One canvas that uses every feature</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
   <div id="grid" role="list"></div>
   <div id="empty" hidden></div>
   <button class="fab" id="newBoard" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>New board</span></button>
@@ -47,6 +49,8 @@
   <div id="zoomPill" class="n-glass"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zfit" aria-label="Fit all">100%</button><button type="button" id="zin" aria-label="Zoom in">+</button></div>
   <div id="ctx" class="n-glass" hidden role="toolbar" aria-label="Selection"></div>
   <div id="style" class="n-glass" hidden role="dialog" aria-label="Style"></div>
+  <div id="multiPill" class="n-glass" hidden><span>Select several</span><button type="button" class="bbtn on">Done</button></div>
+  <div id="pop" class="n-glass" hidden role="menu"></div>
   <div id="shapes" class="n-glass" hidden role="menu" aria-label="Shapes"></div>
   <nav id="tools" class="n-glass" aria-label="Tools">
     <button type="button" data-tool="select" aria-label="Select" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m5 3 14 8-6 2-2 6z"/></svg></button>
