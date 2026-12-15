@@ -16,6 +16,7 @@ export const ICONS={
   lab:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M8 15h8"/>',
   cube:'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/>',
   core:'<path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v6.3M21 16.5l-6.2-3M3 16.5l6.2-3"/>',
+  board:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m7.5 15 3-4 2.5 2.5 3.5-5"/><circle cx="8" cy="8.6" r=".9" fill="currentColor"/>',
   nodes:'<circle cx="5" cy="6" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 6C13 6 11 12 16.8 12M7.2 18C13 18 11 12 16.8 12"/>',
   character:'<circle cx="12" cy="6" r="3"/><path d="M12 9v6m0 0-3 6m3-6 3 6M6 12h12"/>',
   search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
@@ -49,6 +50,7 @@ export const PAGES=[
   {id:'studio',label:'Studio',href:'studio-app.html',icon:'studio',hint:'Layers, vectors and graphs'},
   {id:'lab',label:'Lab',href:'lab.html',icon:'lab',hint:'p5 sketches, live'},
   {id:'3d',label:'3D',href:'studio.html',icon:'cube',hint:'Build, sculpt and paint'},
+  {id:'board',label:'Board',href:'board.html',icon:'board',hint:'Canvas for everything you make'},
   {id:'core',label:'Core',href:'core.html',icon:'core',hint:'Game engine and worlds'},
   {id:'nodes',label:'Nodes',href:'nodes.html',icon:'nodes',hint:'How your work is wired'},
   {id:'character',label:'Character',href:'character.html',icon:'character',hint:'Make a person'},
@@ -63,7 +65,7 @@ if(mobileLauncher){
 }
 const here=(()=>{const p=location.pathname.split('/').pop()||'index.html',q=location.search;
   if(p==='effects.html')return /cam=1/.test(q)?'camera':'effects';
-  const m={'index.html':'room','hub.html':'hub','studio-app.html':'studio','lab.html':'lab','studio.html':'3d','core.html':'core','physics.html':'physics','after-hours.html':'after','nodes.html':'nodes','character.html':'character','human.html':'human'};return m[p]||'';})();
+  const m={'index.html':'room','hub.html':'hub','studio-app.html':'studio','lab.html':'lab','studio.html':'3d','core.html':'core','physics.html':'physics','after-hours.html':'after','nodes.html':'nodes','board.html':'board','character.html':'character','human.html':'human'};return m[p]||'';})();
 
 const el=(tag,attrs={},html='')=>{const e=D.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html)e.innerHTML=html;return e;};
 const reduced=()=>R.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -380,7 +382,7 @@ function launcher(){
   }
 }
 
-function mount(){D.body.append(ring,tip,scrim,sw,pal,keysOv,padOv,setOv);launcher();fillAll();
+function mount(){D.body.append(ring,tip,scrim,sw,pal,keysOv,padOv,setOv);import('./board-entry.js').then(m=>m.boardEntry({here,el,icon})).catch(()=>{});launcher();fillAll();
   /* a page that ships a static #n-veil (painted before any script runs) has it lifted once the page has loaded and drawn a frame */
   const sv=D.getElementById('n-veil');
   if(sv){veil.el=sv;const lift=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{if(!R.dataset.veilHeld)veil.done();},120)));
