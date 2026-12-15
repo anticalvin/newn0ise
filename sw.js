@@ -12,7 +12,7 @@
 const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(self.navigator.userAgent);
 const iso=r=>{try{if(SAFARI||!r||r.type==='opaque'||r.type==='opaqueredirect'||r.status===0)return r;const h=new Headers(r.headers);h.set('Cross-Origin-Opener-Policy','same-origin');h.set('Cross-Origin-Embedder-Policy','credentialless');return new Response(r.body,{status:r.status,statusText:r.statusText,headers:h});}catch(_){return r;}};
 const needsIso=r=>r.mode==='navigate'||r.destination==='worker'||r.destination==='sharedworker';
-const V='n0ise-v29',SHELL=['ui/launcher.css','./','ui/device.js','ui/parked.js','index.html','hub.html','offline.html','ui/tokens.css','ui/kit.css','ui/kit.js','ui/room.css','ui/ui.css','ui/launch.js','desktop.html','ui/desktop.css','touch-guard.js','manifest.webmanifest','icon.svg'];
+const V='n0ise-v29',SHELL=['ui/launcher.css','./','ui/device.js','ui/parked.js','index.html','hub.html','offline.html','ui/tokens.css','ui/kit.css','ui/kit.js','ui/room.css','ui/ui.css','ui/launch.js','desktop.html','ui/desktop.css','touch-guard.js','manifest.webmanifest','icon.svg','favicon.ico','assets/brand/apple-touch-icon.png','assets/brand/n0ise-192.png','ui/update.js'];
 const LAUNCHER=/(^|\/)(index\.html|hub\.html)?$/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u)))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
