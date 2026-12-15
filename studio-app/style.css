@@ -548,6 +548,9 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .ch-contrast[data-grade=Low]{color:#e6cf93}.ch-contrast[hidden]{display:none}
 .ch-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .ch-fields[data-format=HEX]{grid-template-columns:1fr}
+.ch-fields[data-format=CMYK]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ch-fmt{flex-wrap:wrap;justify-content:center}.ch-fmt button{padding-inline:9px;min-height:36px}
+.ch-print{margin-top:2px}.ch-fix{min-height:36px}
 .ch-fields label{display:grid;gap:3px;min-width:0}.ch-fields .chroma-label{text-align:center}
 .ch-fields input{text-align:center;min-height:36px;padding:4px 2px;font-family:var(--f-mono);font-size:12px;appearance:textfield;-moz-appearance:textfield}
 .ch-fields input::-webkit-inner-spin-button{-webkit-appearance:none}
@@ -555,7 +558,7 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .ch-groups{display:grid;gap:4px}
 .ch-dots{display:flex;flex-wrap:wrap;gap:0}
 .ch-dots .swatch.active::before{box-shadow:inset 0 0 0 1px #ffffff55,0 0 0 2px var(--accent)}
-.ch-harmony{display:grid;grid-template-columns:repeat(3,auto);gap:4px 10px;justify-content:start}
+.ch-harmony{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;justify-content:start}
 .ch-hchip{display:grid;gap:0}.ch-hchip>span{font-size:10px;color:#8f9093}
 .chroma-empty{font-size:11px;color:#8f9093;padding:6px 0}
 .chroma-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
@@ -877,3 +880,14 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 #studioFailure p{line-height:1.5;color:var(--n-mute)}
 #studioFailure :is(a,button){display:inline-flex;align-items:center;min-height:44px;padding:0 12px}
 #studioFailure a{color:inherit}
+
+/* gradient stops editor */
+.gradedit { display:grid; gap:8px; }
+.gradbar { height:26px; border-radius:8px; box-shadow:inset 0 0 0 1px #ffffff26; }
+.gradstop { display:grid; grid-template-columns:minmax(0,1fr) 60px 44px; gap:8px; align-items:end; }
+.gradstop .swatchbar { display:none; }
+.gradstop .colourfield { min-width:0; }
+.gradstop .field { min-height:44px; }
+.gradrm { min-height:44px; min-width:44px; }
+.gradtools { display:flex; gap:8px; }
+.gradtools .softbtn { min-height:44px; }
