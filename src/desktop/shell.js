@@ -187,6 +187,11 @@ export function start({ storage = localStorage } = {}) {
   /* ---------- host protocol (room) ---------- */
   function leave() { closeOverlay(); hideMenu(); if (embedded) parent.postMessage({ type: 'n0.desktop.exit' }, location.origin); else toast('Open this from the room to go back to it.'); }
   function setActive(v) { hostActive = !!v; desk.classList.toggle('idle', !v); if (!v) { hideMenu(); closeOverlay(); clockStop(); } else { clockStart(); const w = wm.active; w && w.content && w.content.focus && w.content.focus(); } }
+  addEventListener('message', e => { // an app window asks for another app (the Board button in a tool's header): a known app id only, same origin only
+    const d = e.data; if (e.origin !== location.origin || e.source === window || !d || typeof d !== 'object' || d.type !== 'n0.app.open') return;
+    const own = [...document.querySelectorAll('iframe[data-app]')].some(f => f.contentWindow === e.source);
+    if (own && typeof d.app === 'string' && byId(d.app)) { openApp(d.app, null); try { e.source.postMessage({ type: 'n0.app.opened' }, location.origin); } catch (x) { /* window closed */ } }
+  });
   addEventListener('message', e => {
     if (!embedded || e.source !== parent || e.origin !== location.origin) return; const d = e.data; if (!d || typeof d !== 'object') return;
     if (d.type === 'n0.desktop.active') setActive(d.active);

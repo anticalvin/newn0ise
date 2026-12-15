@@ -16,7 +16,7 @@ function eager(html) {
   for (const m of html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)) if (!/^https?:/.test(m[1])) out.push(m[1]);
   return out;
 }
-const APPS = ['effects.html', 'studio-app.html', 'lab.html', 'studio.html', 'character.html', 'nodes.html', 'core.html'];
+const APPS = ['effects.html', 'studio-app.html', 'lab.html', 'studio.html', 'character.html', 'board.html', 'nodes.html', 'core.html'];
 
 test('home: the room bundle is not on the critical path', () => {
   const html = read('index.html');

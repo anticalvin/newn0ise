@@ -241,6 +241,8 @@ html[data-motion=reduce] *{animation-duration:0s!important;transition-duration:0
 #n-switch a[aria-current=page]{background:var(--n-acc);color:var(--n-on-acc);box-shadow:none}
 #n-switch a svg{width:24px;height:24px}
 #n-launch-in{width:44px;height:44px;flex:none}
+#n-board-host,#board-link.n-icon-btn{width:44px;height:44px;flex:none;text-decoration:none;color:inherit}
+#board-link.round svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:640px),(max-height:580px){
  #n-switch{top:auto;bottom:max(env(safe-area-inset-bottom),10px);padding:8px;grid-template-columns:repeat(3,minmax(0,1fr));max-height:calc(95dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
  #n-switch a{min-height:64px;padding:10px 2px;font-size:12px}
