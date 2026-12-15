@@ -334,6 +334,46 @@
     return removable.length;
   }
   function remove() { deleteLayers(selection); }
+
+  /* All colour commands use the same selection and history paths as ordinary edits. */
+  function colourSelect(sourceId,tolerance = 0) {
+    const ids = StudioDocument.matchingFill(doc.layers,sourceId,tolerance);
+    if (!ids.length) { notice('Choose a visible, unlocked layer with a solid fill.'); return; }
+    finishNudge(); setTool('select'); select(ids);
+    notice(ids.length+' layer'+(ids.length === 1 ? '' : 's')+' selected.');
+  }
+  function similarFill(sourceId) {
+    const raw = window.prompt('Colour tolerance (0–255 difference per RGB channel). 0 = exact match.','24');
+    if (raw === null) return;
+    const tolerance = Number(raw);
+    if (!raw.trim() || !Number.isFinite(tolerance) || tolerance < 0 || tolerance > 255) {
+      notice('Enter a tolerance from 0 to 255.'); return;
+    }
+    colourSelect(sourceId,tolerance);
+  }
+  function invertSelection() {
+    finishNudge(); setTool('select'); select(StudioDocument.inverseSelection(doc.layers,selection));
+  }
+  function removeFill(sourceId) {
+    const ids = StudioDocument.matchingFill(doc.layers,sourceId);
+    if (!ids.length) return;
+    finishNudge(); setTool('select'); select(ids);
+    const count = deleteLayers(ids);
+    if (count) notice(count+' matching layer'+(count === 1 ? '' : 's')+' removed. Undo to restore.');
+  }
+  function isolateFill(sourceId) {
+    const ids = StudioDocument.matchingFill(doc.layers,sourceId);
+    if (!ids.length) return;
+    const keep = new Set(ids);
+    const others = StudioDocument.selectableLayers(doc.layers).filter(l => !keep.has(l.id));
+    finishNudge(); setTool('select');
+    if (others.length) change(() => {
+      for (const l of others) l.visible = false;
+      selection = ids; editAnchors = false; anchorSel = -1; contextKey = '';
+    });
+    select(ids);
+    notice(others.length ? 'Other editable layers hidden. Undo to restore visibility.' : 'Matching fill already isolated among editable layers.');
+  }
   function toggleId(ids,id) { return ids.includes(id) ? ids.filter(x => x !== id) : [...ids,id]; }
 
   function insert(layers) {
@@ -2457,6 +2497,14 @@
         if (hit.type === 'text') actions.push(['Edit text',() => startTextEdit(hit)]);
         if (hit.type === 'path' && selection.length === 1) actions.push(['Edit anchors',toggleAnchors]);
         if (hit.type === 'shape' && selection.length === 1) actions.push(['Edit points',() => pathFromShape(hit)]);
+        if (StudioDocument.solidFill(hit) && StudioDocument.matchingFill(doc.layers,hit.id).length) {
+          actions.push(['Colour selection…',() => contextMenu.show(cx,cy,[
+            ['Select same fill',() => colourSelect(hit.id)],
+            ['Select similar fill…',() => similarFill(hit.id)],
+            ['Isolate fill (hide others)',() => isolateFill(hit.id)],
+            ['Remove matching fill layers',() => removeFill(hit.id)]
+          ])]);
+        }
       }
       if (!hit.locked) actions.push(['Bring forward',() => reorder(-1)],['Send backward',() => reorder(1)],
         [hit.visible ? 'Hide' : 'Show',() => change(() => { hit.visible = !hit.visible; })],['Lock layer',() => change(() => { hit.locked = true; })]);
@@ -2472,6 +2520,7 @@
         ['Rename artboard',() => { $('docname').focus(); $('docname').select(); }],['Export…',() => $('export').click()],
         ['Fit to screen',fit],[zoomLocked ? 'Unlock viewport' : 'Lock viewport',() => $('zoomLock').click()]);
     }
+    if (view === 'canvas' || view === 'split') actions.push(['Invert selection',invertSelection]);
     const rect = e.target.getBoundingClientRect();
     contextMenu.show(cx || rect.left,cy || rect.bottom,actions);
     return true;
@@ -3321,7 +3370,7 @@
   /* the shortcut reference: one list, used for the dialog and for the conflict test */
   const SHORTCUTS = [
     ['Tools',[['V','Select'],['A','Direct select (edit points of any vector)'],['L','Lasso'],['B','Freehand brush'],['E','Eraser'],['P','Pen'],['T','Text'],['R','Shape'],['C','Crop'],['G','Gradient'],['I','Eyedropper']]],
-    ['Edit',[['Ctrl/Cmd Z','Undo'],['Ctrl/Cmd Shift Z or Y','Redo'],['Ctrl/Cmd J','Duplicate layers'],['Ctrl/Cmd A','Select all'],['Ctrl/Cmd D','Deselect'],['Delete or Backspace','Delete selected layers, or the selected path point'],['Arrows','Nudge 1 px (Shift 10 px)'],['Esc','Cancel, close, or deselect']]],
+    ['Edit',[['Ctrl/Cmd Z','Undo'],['Ctrl/Cmd Shift Z or Y','Redo'],['Ctrl/Cmd J','Duplicate layers'],['Ctrl/Cmd A','Select all'],['Ctrl/Cmd Shift I','Invert selection'],['Ctrl/Cmd D','Deselect'],['Delete or Backspace','Delete selected layers, or the selected path point'],['Arrows','Nudge 1 px (Shift 10 px)'],['Esc','Cancel, close, or deselect']]],
     ['View',[['Space + drag','Pan temporarily'],['0 or Ctrl/Cmd 0','Fit to screen'],['F','Full screen canvas'],["'",'Show or hide the grid'],["Shift '",'Snap to grid on or off'],['Scroll or pinch','Zoom (frozen when the viewport is locked)'],['?','This list']]],
     ['File',[['Ctrl/Cmd S','Save project'],['Ctrl/Cmd O','Open project']]],
     ['Modifiers',[['Shift','Add to selection, or constrain rotation to 15°'],['Alt','Bypass snapping, or break a path handle'],['Double-click path','Add a point'],['Double-click point','Smooth or corner']]]
@@ -3718,6 +3767,7 @@
     }
     if (gesture && e.key !== 'Escape') return;
     const key = e.key.toLowerCase(), modifier = e.ctrlKey || e.metaKey;
+    if (modifier && e.shiftKey && key === 'i' && (view === 'canvas' || view === 'split')) { e.preventDefault(); invertSelection(); return; }
     if (modifier && key === 'd') { e.preventDefault(); select([]); return; }
     if (modifier && key === '0') { e.preventDefault(); (view === 'graph' ? graph.fit : fit)(); return; }
     if (modifier && ['z','y','s','o','a','j'].includes(key)) {
