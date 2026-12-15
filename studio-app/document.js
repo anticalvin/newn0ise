@@ -183,6 +183,10 @@ const StudioDocument = (() => {
         if (typeof item.clip === 'string' && item.clip && item.clip !== item.id) l.clip = item.clip.slice(0,80);
       } else
       { const look = l.type === 'crt' || l.type === 'background' ? null : StudioLooks.normalize(item.look); if (look) l.look = look; }
+      if (!['adjustment','group','crt','background'].includes(l.type) && typeof StudioLayerFx !== 'undefined') {
+        const style = StudioLayerFx.normalizeStyle(item.style); if (style) l.style = style;
+        const mask = StudioLayerFx.normalizeMask(item.mask); if (mask && mask.ref !== item.id) l.mask = mask;
+      }
       if (item.chain || l.type === 'scene') l.chain = StudioGraph.normalize(item.chain,l.type);
       if (l.type === 'image') {
         if (typeof item.src !== 'string' || !/^data:image\/(png|jpeg|webp|gif|avif|bmp|svg\+xml);base64,[a-z0-9+/=]+$/i.test(item.src)) {

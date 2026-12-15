@@ -892,3 +892,9 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .gradtools { display:flex; gap:8px; }
 .gradtools .softbtn { min-height:44px; }
 @media (pointer:coarse) { .context-menu button { min-height:44px; display:flex; align-items:center; } }
+
+/* layer styles and masks */
+.fxhead { margin-top:6px; }
+.fxbox { display:grid; gap:8px; padding:8px 10px; border-radius:10px; background:#ffffff0a; }
+.chips .softbtn.fxchip { min-height:44px; }
+.chips .softbtn.fxchip.on { background:#e7e1d6; color:#151515; }
