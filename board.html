@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f0e0d">
+<title>n0ise / board</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css">
+<link rel="stylesheet" href="ui/board.css">
+<script src="ui/device.js"></script>
+<script src="touch-guard.js"></script>
+</head>
+<body>
+<main id="lib" aria-label="Board library">
+  <header class="lib-top">
+    <a class="wordmark" href="hub.html" aria-label="n0ise home">n0ise <small>/ board</small></a>
+    <div class="lib-actions">
+      <button class="bbtn" id="importBtn" type="button" aria-label="Import a .n0board file"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
+      <button class="bbtn" id="newFolder" type="button" aria-label="New folder"><svg viewBox="0 0 24 24"><path d="M3 7.5a1.5 1.5 0 0 1 1.5-1.5H10l2 2.5h7.5A1.5 1.5 0 0 1 21 10v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="M12 12v5M9.5 14.5h5"/></svg></button>
+      <span data-n-sound></span><span data-n-launch></span>
+    </div>
+  </header>
+  <div class="lib-find">
+    <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" type="search" placeholder="Search boards and text" autocomplete="off" enterkeyhint="search" aria-label="Search boards"></label>
+    <div class="seg" id="views" role="tablist" aria-label="Library view">
+      <button role="tab" data-view="recent">Recent</button><button role="tab" data-view="library">Library</button><button role="tab" data-view="fav">Starred</button><button role="tab" data-view="trash">Trash</button>
+    </div>
+  </div>
+  <nav id="crumbs" aria-label="Folder"></nav>
+  <div id="grid" role="list"></div>
+  <div id="empty" hidden></div>
+  <button class="fab" id="newBoard" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>New board</span></button>
+</main>
+
+<section id="ed" hidden aria-label="Board">
+  <div id="stage"><canvas id="cv" aria-label="Board canvas" tabindex="0"></canvas><textarea id="texted" hidden aria-label="Edit text" spellcheck="false" autocapitalize="sentences"></textarea></div>
+  <header class="ed-top">
+    <button class="rbtn" id="back" type="button" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button>
+    <button class="title" id="title" type="button" aria-label="Rename board"><b id="titleText">Untitled</b><small id="saveState">Saved</small></button>
+    <span class="gap"></span>
+    <button class="rbtn" id="undo" type="button" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="rbtn" id="redo" type="button" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button class="rbtn" id="more" type="button" aria-label="Board menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+    <button class="bbtn on" id="doneEdit" type="button" hidden>Done</button>
+  </header>
+  <div id="zoomPill" class="n-glass"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zfit" aria-label="Fit all">100%</button><button type="button" id="zin" aria-label="Zoom in">+</button></div>
+  <div id="ctx" class="n-glass" hidden role="toolbar" aria-label="Selection"></div>
+  <div id="style" class="n-glass" hidden role="dialog" aria-label="Style"></div>
+  <div id="shapes" class="n-glass" hidden role="menu" aria-label="Shapes"></div>
+  <nav id="tools" class="n-glass" aria-label="Tools">
+    <button type="button" data-tool="select" aria-label="Select" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m5 3 14 8-6 2-2 6z"/></svg></button>
+    <button type="button" data-tool="hand" aria-label="Hand" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11m0-5.5V4.5a1.5 1.5 0 0 1 3 0V11m0-4a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-6 6h-.5A5.5 5.5 0 0 1 6 15.5L4.6 12.6a1.4 1.4 0 0 1 2.2-1.6L8 12.5"/></svg></button>
+    <button type="button" data-tool="pen" aria-label="Pen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m4 20 1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="m14.5 6.5 3 3"/></svg></button>
+    <button type="button" data-tool="text" aria-label="Text" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 6V4.5h14V6M12 4.5V20M9 20h6"/></svg></button>
+    <button type="button" data-tool="shape" aria-label="Shapes" aria-pressed="false" aria-haspopup="menu"><svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="10" height="10" rx="2"/><circle cx="15.5" cy="8.5" r="5"/></svg></button>
+    <button type="button" id="addImage" aria-label="Add image"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg></button>
+    <button type="button" id="styleBtn" aria-label="Style" aria-haspopup="dialog"><i id="swatch"></i></button>
+  </nav>
+</section>
+
+<div id="sheetRoot"></div>
+<div id="toasts" aria-live="polite"></div>
+<input type="file" id="fileBoard" accept=".n0board,application/json" hidden>
+<input type="file" id="fileImage" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/*" multiple hidden>
+<script type="module" src="src/board/main.js"></script>
+<script type="module" src="ui/sound.js"></script>
+<script type="module" src="ui/kit.js"></script>
+</body>
+</html>
