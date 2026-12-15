@@ -364,10 +364,17 @@ async function addPhModel(id,name,{res='1k',pos=null,rotY=0,noAuto=false}={}){
 }
 function togglePose(o){o=o||objById(S.sel);if(!o||!PR)return;if(PR.on&&PR.o===o)PR.exit();else{S.gizmo=null;S.pivot=false;tc.detach();if(PR.enter(o))toast('Drag a hand or foot to reach. Shift-drag turns a joint. [ and ] twist.',3200);}refreshInspector();}
 function addMannequin(pose,quiet){const root=buildMannequin(THREE);if(pose)mannequinPose(THREE,root,pose);const o=registerObject('Mannequin',root,'group',{fit:false,meta:{mannequin:true}});if(!quiet){selectObj(o.id);togglePose(o);}return o;}
+const editableCharacters=new WeakMap();
 function posePanel(o){
   const can=PR.canPose(o),on=can&&PR.on&&PR.o===o,p=sec(inspEl,'Pose · Free rig',on?(PR.sel?PR.sel.name:'Drag a joint'):'');
   if(!can){p.appendChild(el('div','note','Free rig poses any object that has a skeleton: your character, the mannequin or a rigged model. This one has none.'));const r0=el('div','chips');r0.append(btn('Add mannequin','',()=>addMannequin('Stand')),btn('My character','',()=>addMyCharacter()));p.appendChild(r0);return;}
   const r=el('div','chips');const fr=btn(on?'Done posing':'Free rig','pri',()=>togglePose(o));fr.id='freeRig';fr.title='Free rig: click and drag joints to pose (P)';fr.setAttribute('aria-pressed',on);r.appendChild(fr);
+  if(editableCharacters.has(o))r.append(btn('Edit source look','',()=>{
+    try{
+      sessionStorage.setItem('n0.editCharacter',JSON.stringify(editableCharacters.get(o)));
+      if(!window.open('character.html#edit','_blank'))toast('Allow a new tab to edit the source look.');
+    }catch{toast('Not enough storage to reopen this look.');}
+  }));
   if(!on)p.appendChild(el('div','note','Turn on Free rig, then drag a hand or foot to reach, a white joint to swing a limb, or the hips to move the body. Works on any skeleton.'));
   if(on)r.append(btn('Undo','',()=>PR.undo()),btn('Redo','',()=>PR.redo()),btn('Flip','',()=>PR.flip()),btn('Reset','',()=>PR.reset()),btn('Surprise me','',()=>PR.chaos()));
   p.appendChild(r);if(!on)return;
@@ -382,12 +389,13 @@ function posePanel(o){
 }
 function addGroup(name,group,meta){return registerObject(name,group,'group',{fit:false,meta});}
 async function addMyCharacter(){
-  try{const buf=await new Promise((ok,no)=>{const r=indexedDB.open('n0fig',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const g=r.result.transaction('f').objectStore('f').get('glb');g.onsuccess=()=>ok(g.result);g.onerror=()=>no(g.error);};r.onerror=()=>no(r.error);});
+  try{const [buf,recipe]=await new Promise((ok,no)=>{const r=indexedDB.open('n0fig',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const tx=r.result.transaction('f'),st=tx.objectStore('f'),g=st.get('glb'),recipe=st.get('editable');tx.oncomplete=()=>ok([g.result,recipe.result]);tx.onabort=()=>no(tx.error);};r.onerror=()=>no(r.error);});
     /* nothing made yet: the Character page builds the default person and sends it straight back here */
     if(!buf){toast('Making a character…',4000);location.href='character.html#send';return;}
     toast('Bringing your character in…',4000);
     await importFiles([new File([buf],'Character.glb',{type:'model/gltf-binary'})]);history.replaceState(null,'',location.pathname);
-    const o=objById(S.sel);if(o&&PR&&PR.canPose(o)&&!(PR.on&&PR.o===o)){togglePose(o);toast('Drag a hand, foot or the hips to pose. Pick a preset in the Pose panel.',4200);}}
+    const o=objById(S.sel);if(o&&recipe?.look)editableCharacters.set(o,recipe.look);
+    if(o&&PR&&PR.canPose(o)&&!(PR.on&&PR.o===o)){togglePose(o);toast('Drag a hand, foot or the hips to pose. Pick a preset in the Pose panel.',4200);}}
   catch(e){toast(String(e.message||e),5000);}
 }
 function addPrimitive(k){

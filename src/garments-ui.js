@@ -261,7 +261,7 @@ export function createGarments(c){
   }
   function buildUI(){
     const p=pane;if(!p)return;p.innerHTML='';ui={sync:[]};
-    const s0=sec(p,'Garments','tee');
+    const s0=sec(p,'Garments · Beta','tee');
     s0.appendChild(el('div','note','A tee drafted from the measurements of one you own, fitted to the character and printed with your artwork. Four measurements give a starting pattern, not an exact copy of the original. The garment is draped by a cloth solver: panels sewn at the seams, hung from the shoulders and settled by gravity and the body.'));
     if(!H){s0.appendChild(btn('Dress a character','pri',async()=>{try{toast('Loading the character…',1500);await ensureHuman();rebuild();buildUI();}catch(e){console.error(e);toast('The character could not be loaded: '+(e.message||e),5000);}}));return;}
     const bodyRow=el('div','chips');const bodyChips=chipRow(s0,Object.keys(BODIES).map(k=>[k,k]),v=>G.body===v,async v=>{G.body=v;G.bodyS=null;H.load({...BODIES[v],top:{style:'none',color:'#ffffff'},suit:{style:'none',color:'#ffffff'}});await H.apply();await H.outfit();H.pose(G.pose);profile=null;collider=null;rebuild();markDirty&&markDirty();});

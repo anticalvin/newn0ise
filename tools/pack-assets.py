@@ -89,33 +89,34 @@ def pack_proxy(kind,root,name,mhclo,size,grey=False,alpha=False):
         except Exception as ex:print('  no thumb',name,ex)
     open(os.path.join(OUT,name+'.bin'),'wb').write(b''.join(parts));json.dump(man,open(os.path.join(OUT,name+'.json'),'w'),separators=(',',':'))
     return {'id':name,'tags':re.findall(r'^tag\s+(.+)$',open(mc,errors='ignore').read(),re.M)}
+if __name__=="__main__":
 
-for root in SRC:
-    for kind,folder,size,grey in [('hair','hair',512,True),('clothes','clothes',768,False),('eyebrows','eyebrows',256,True),('eyelashes','eyelashes',256,True)]:
-        fp=os.path.join(root,folder)
+    for root in SRC:
+        for kind,folder,size,grey in [('hair','hair',512,True),('clothes','clothes',768,False),('eyebrows','eyebrows',256,True),('eyelashes','eyelashes',256,True)]:
+            fp=os.path.join(root,folder)
+            if not os.path.isdir(fp):continue
+            for name in sorted(os.listdir(fp)):
+                d=os.path.join(fp,name)
+                mh=[f for f in os.listdir(d) if f.endswith('.mhclo')]
+                if not mh:continue
+                try:
+                    e=pack_proxy(kind,fp,name,mh[0],size,grey=grey);e['kind']=kind;lib[kind].append(e);print('packed',kind,name)
+                except Exception as ex:print('SKIP',kind,name,ex)
+    # skins: a diverse set of CC0 textures at 1024 px
+    SK=['young_caucasian_male','young_caucasian_female','young_african_male','young_african_female','young_asian_male','young_asian_female','middleage_caucasian_male','middleage_caucasian_female','middleage_african_male','middleage_asian_female','old_caucasian_male','old_caucasian_female','old_african_female','toon01']
+    for root in SRC:
+        fp=os.path.join(root,'skins')
         if not os.path.isdir(fp):continue
-        for name in sorted(os.listdir(fp)):
-            d=os.path.join(fp,name)
-            mh=[f for f in os.listdir(d) if f.endswith('.mhclo')]
-            if not mh:continue
-            try:
-                e=pack_proxy(kind,fp,name,mh[0],size,grey=grey);e['kind']=kind;lib[kind].append(e);print('packed',kind,name)
-            except Exception as ex:print('SKIP',kind,name,ex)
-# skins: a diverse set of CC0 textures at 1024 px
-SK=['young_caucasian_male','young_caucasian_female','young_african_male','young_african_female','young_asian_male','young_asian_female','middleage_caucasian_male','middleage_caucasian_female','middleage_african_male','middleage_asian_female','old_caucasian_male','old_caucasian_female','old_african_female','toon01']
-for root in SRC:
-    fp=os.path.join(root,'skins')
-    if not os.path.isdir(fp):continue
-    for n in SK:
-        d=os.path.join(fp,n)
-        if not os.path.isdir(d):continue
-        png=[f for f in os.listdir(d) if f.endswith('.png')]
-        if not png:continue
-        th=[f for f in os.listdir(d) if f.endswith('.thumb')]
-        if th:
-            try:
-                im=Image.open(os.path.join(d,th[0])).convert('RGB');im.thumbnail((112,112),Image.LANCZOS);im.save(os.path.join(OUT,'skin_'+n+'_t.webp'),'WEBP',quality=72)
-            except Exception:pass
-        lib['skins'].append({'id':n,'tex':os.path.basename(tex(os.path.join(d,png[0]),os.path.join(OUT,'skin_'+n),1024,q=84))});print('skin',n)
-json.dump(lib,open('assets/human/library.json','w'),separators=(',',':'))
-print({k:len(v) for k,v in lib.items()})
+        for n in SK:
+            d=os.path.join(fp,n)
+            if not os.path.isdir(d):continue
+            png=[f for f in os.listdir(d) if f.endswith('.png')]
+            if not png:continue
+            th=[f for f in os.listdir(d) if f.endswith('.thumb')]
+            if th:
+                try:
+                    im=Image.open(os.path.join(d,th[0])).convert('RGB');im.thumbnail((112,112),Image.LANCZOS);im.save(os.path.join(OUT,'skin_'+n+'_t.webp'),'WEBP',quality=72)
+                except Exception:pass
+            lib['skins'].append({'id':n,'tex':os.path.basename(tex(os.path.join(d,png[0]),os.path.join(OUT,'skin_'+n),1024,q=84))});print('skin',n)
+    json.dump(lib,open('assets/human/library.json','w'),separators=(',',':'))
+    print({k:len(v) for k,v in lib.items()})

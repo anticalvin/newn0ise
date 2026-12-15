@@ -182,7 +182,7 @@ gl_Position=projectionMatrix*mvPosition;`);
     return {hair,strands,babies,inner:0,Lmax:.47,cur:{amp:.00065,per:.06},swept:true};
   }
   function* hairPass(){
-    const {hair}=cardMeshes();if(!hair||tier==='low'||!strandsOn()||H.S.hair.style==='none')return null;
+    const {hair}=cardMeshes();if(H.S.liveHair||H.S.hair.style.startsWith('elvs_'))return null;if(!hair||tier==='low'||!strandsOn()||H.S.hair.style==='none')return null;
     const A=alphaOf(hair.material.map);if(!A){return 'wait';}
     const rnd=mulberry((H.S.seed||1)*7919+13),j=headJoint(),centre=new V(j.x,j.y+.09,j.z),id=H.S.hair.style,Lmax=LEN[id]??1,N=COUNT(Lmax);
     if(id==='ponytail01'&&H.S.hair.swept)return yield* sweptPass(hair,rnd);
@@ -393,7 +393,7 @@ gl_Position=projectionMatrix*mvPosition;`);
     get active(){return strandsOn();},setMode(m){mode=m==='cards'?'cards':'strands';localStorage.setItem('n0.hairmode',mode);later(30);},
     setTier(t){tier=String(t).toLowerCase();later(30);},
     /* hooks: hairstyle or body rebuilt */
-    onOutfit(){if(strandsOn()&&tier!=='low'){const c=cardMeshes();{if(c.hair&&c.hair.visible)underlay(c.hair);if(c.brows&&c.brows.visible){c.brows.visible=false;hidden.push(c.brows);}}}later(160);},onBody(){later(600);},
+    onOutfit(){if(strandsOn()&&tier!=='low'){const c=cardMeshes();{if(c.hair&&c.hair.visible&&!H.S.liveHair&&!H.S.hair.style.startsWith('elvs_'))underlay(c.hair);if(c.brows&&c.brows.visible){c.brows.visible=false;hidden.push(c.brows);}}}later(160);},onBody(){later(600);},
     /* the cards must not come back for a moment after an outfit rebuild: hide them as soon as the hook fires */
     refresh(){later(30);},
     /* GLB export and Core hand-off use the cards (strands are a viewport look): run fn with cards visible and strands hidden */

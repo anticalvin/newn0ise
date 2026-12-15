@@ -77,4 +77,11 @@ t('strands: determinism and cost', ()=>{
   console.log(`        ${sim.n} guides x ${M} points: ${(sms/10).toFixed(2)} ms/frame; ${drawn} followers: ${fms.toFixed(2)} ms`);
   for(let i=0;i<drawn*M*3;i++)assert.ok(isFinite(out[i]));});
 
+t('strands: a collapsed segment at the tie stays finite',()=>{
+  const sim={M:3,seg:[.01],P:new Float32Array(9)};
+  const binding={n:1,nb:[0,0,0],w:[1,0,0]},out=new Float32Array(9);
+  followerPoints(sim,binding,{trait:[1,1,1,0]},[.02],[0,0,0],out,3,{type:HAIR_TYPES.wavy});
+  assert(out.every(Number.isFinite));
+});
+
 console.log('hx-hair: '+ok+' ok');
