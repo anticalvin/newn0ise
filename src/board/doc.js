@@ -4,7 +4,10 @@ import { RTree } from './rtree.js';
 
 export const FORMAT_VERSION = 1;
 export const LIMITS = { objects: 20000, inkPoints: 20000, text: 20000, name: 120, coord: 1e7, size: 1e7, group: 5000, assetId: 80 };
-export const TYPES = ['text', 'rect', 'ellipse', 'line', 'image', 'ink', 'group'];
+export const TYPES = ['text', 'rect', 'ellipse', 'triangle', 'diamond', 'line', 'image', 'ink', 'sticky', 'frame', 'group'];
+export const SHAPES = ['rect', 'ellipse', 'triangle', 'diamond'];
+const LIST = ['none', 'bullet', 'number'];
+const LINK = /^(https?:\/\/|mailto:)[^\s<>"']{1,500}$/i;
 export const FONTS = ['sans', 'serif', 'mono'];
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const COLOR = /^(#[0-9a-fA-F]{3,8}|none|transparent)$/;
@@ -53,18 +56,26 @@ export function cleanObject(o, warn = () => {}) {
     r.stroke = COLOR.test(o.stroke) ? o.stroke : '#ede8df';
     r.fill = COLOR.test(o.fill) ? o.fill : 'none';
     r.sw = clampNum(o.sw, 0, 200, 3);
+    if (o.dash === 1 || o.dash === 2) r.dash = o.dash;
   }
   switch (o.type) {
-    case 'text':
-      r.text = str(o.text, LIMITS.text); r.size = clampNum(o.size, 4, 2000, 28); r.font = FONTS.includes(o.font) ? o.font : 'sans';
-      r.align = ['left', 'center', 'right'].includes(o.align) ? o.align : 'left'; r.color = COLOR.test(o.color) ? o.color : r.stroke; break;
+    case 'text': case 'sticky':
+      r.text = str(o.text, LIMITS.text); r.size = clampNum(o.size, 4, 2000, o.type === 'sticky' ? 22 : 28); r.font = FONTS.includes(o.font) ? o.font : 'sans';
+      r.align = ['left', 'center', 'right'].includes(o.align) ? o.align : 'left'; r.color = COLOR.test(o.color) ? o.color : r.stroke;
+      r.weight = o.weight === 700 || o.weight === 500 ? o.weight : 400; if (o.italic) r.italic = true;
+      r.lh = clampNum(o.lh, 0.9, 3, 1.25); r.ls = clampNum(o.ls, -0.1, 1, 0); r.bg = COLOR.test(o.bg) ? o.bg : 'none';
+      r.list = LIST.includes(o.list) ? o.list : 'none'; if (typeof o.link === 'string' && LINK.test(o.link)) r.link = o.link;
+      if (o.type === 'sticky') r.rad = clampNum(o.rad, 0, S, 6);
+      break;
+    case 'frame': r.title = str(o.title, LIMITS.name, ''); r.rad = clampNum(o.rad, 0, S, 14); break;
+    case 'triangle': case 'diamond': break;
     case 'rect': r.rad = clampNum(o.rad, 0, S, 0); break;
-    case 'line': r.x2 = clampNum(o.x2, -C, C, 0); r.y2 = clampNum(o.y2, -C, C, 0); r.arrow = !!o.arrow; break;
+    case 'line': r.x2 = clampNum(o.x2, -C, C, 0); r.y2 = clampNum(o.y2, -C, C, 0); r.arrow = !!o.arrow; if (o.curve) r.curve = true; if (o.ta != null && ID.test(String(o.ta))) r.ta = o.ta; if (o.tb != null && ID.test(String(o.tb))) r.tb = o.tb; break;
     case 'image': r.asset = ASSET.test(o.asset) ? o.asset : ''; r.alt = str(o.alt, 200); break;
     case 'ink': {
       const p = Array.isArray(o.pts) ? o.pts.slice(0, LIMITS.inkPoints * 3) : [];
       r.pts = []; for (let i = 0; i + 2 < p.length + 0 && r.pts.length < LIMITS.inkPoints * 3; i += 3) r.pts.push(clampNum(p[i], -C, C, 0), clampNum(p[i + 1], -C, C, 0), clampNum(p[i + 2], 0, 1, 0.5));
-      r.iw = clampNum(o.iw, 0.001, S, r.w || 1); r.ih = clampNum(o.ih, 0.001, S, r.h || 1); break;
+      r.iw = clampNum(o.iw, 0.001, S, r.w || 1); r.ih = clampNum(o.ih, 0.001, S, r.h || 1); if (o.hl) r.hl = true; break;
     }
     case 'group': r.kids = Array.isArray(o.kids) ? o.kids.filter(k => ID.test(String(k))).slice(0, LIMITS.group) : []; break;
   }
@@ -89,6 +100,7 @@ export function validateDoc(raw) {
     if (!o) { warn('dropped an object that could not be read'); continue; }
     seen.add(id); doc.objects[id] = o; doc.order.push(id);
   }
+  for (const id of doc.order) { const o = doc.objects[id]; if (o.type === 'line') { if (o.ta && (!doc.objects[o.ta] || o.ta === id)) delete o.ta; if (o.tb && (!doc.objects[o.tb] || o.tb === id)) delete o.tb; } }
   // groups: keep only live kids, kids must point back, no cycles
   for (const id of doc.order) {
     const o = doc.objects[id];
@@ -111,17 +123,39 @@ export function validateDoc(raw) {
 }
 
 /* ---------- geometry ---------- */
+/** polyline of a line or connector (straight: two points; curved: a sampled quadratic bow) */
+export function linePts(o, n = 18) {
+  if (!o.curve) return [[o.x, o.y], [o.x2, o.y2]];
+  const dx = o.x2 - o.x, dy = o.y2 - o.y, cx = (o.x + o.x2) / 2 - dy * 0.25, cy = (o.y + o.y2) / 2 + dx * 0.25, out = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t; out.push([a * o.x + b * cx + c * o.x2, a * o.y + b * cy + c * o.y2]); }
+  return out;
+}
 export function bounds(o, doc) {
   if (o.type === 'group') return groupBounds(o, doc);
   if (o.type === 'line') {
-    const pad = (o.sw || 1) / 2 + (o.arrow ? (o.sw || 1) * 3 : 0);
-    return { minX: Math.min(o.x, o.x2) - pad, minY: Math.min(o.y, o.y2) - pad, maxX: Math.max(o.x, o.x2) + pad, maxY: Math.max(o.y, o.y2) + pad };
+    const pad = (o.sw || 1) / 2 + (o.arrow ? (o.sw || 1) * 3 + 6 : 0); let b = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    for (const [x, y] of linePts(o)) { b.minX = Math.min(b.minX, x); b.maxX = Math.max(b.maxX, x); b.minY = Math.min(b.minY, y); b.maxY = Math.max(b.maxY, y); }
+    return { minX: b.minX - pad, minY: b.minY - pad, maxX: b.maxX + pad, maxY: b.maxY + pad };
   }
-  const pad = (o.type === 'ink' || o.type === 'image' || o.type === 'text' ? 0 : 0) + ((o.sw || 0) / 2 + 1);
-  if (!o.r) return { minX: o.x - pad, minY: o.y - pad, maxX: o.x + o.w + pad, maxY: o.y + o.h + pad };
-  const cx = o.x + o.w / 2, cy = o.y + o.h / 2, c = Math.abs(Math.cos(o.r)), s = Math.abs(Math.sin(o.r));
+  const pad = (o.sw || 0) / 2 + 1, top = o.type === 'frame' ? 36 : 0;
+  if (!o.r) return { minX: o.x - pad, minY: o.y - pad - top, maxX: o.x + o.w + pad, maxY: o.y + o.h + pad };
+  const cx = o.x + o.w / 2, cy = o.y + o.h / 2, c = Math.abs(Math.cos(o.r)), s = Math.sin(o.r) < 0 ? -Math.sin(o.r) : Math.sin(o.r);
   const hw = (o.w * c + o.h * s) / 2 + pad, hh = (o.w * s + o.h * c) / 2 + pad;
   return { minX: cx - hw, minY: cy - hh, maxX: cx + hw, maxY: cy + hh };
+}
+/** the plain box of a leaf or group (no stroke padding): where connectors attach */
+export function box(o, doc) {
+  if (o.type === 'group') { const b = groupBounds(o, doc); return { x: b.minX, y: b.minY, w: b.maxX - b.minX, h: b.maxY - b.minY, ell: false }; }
+  if (o.type === 'line') { const b = bounds(o, doc); return { x: b.minX, y: b.minY, w: b.maxX - b.minX, h: b.maxY - b.minY, ell: false }; }
+  return { x: o.x, y: o.y, w: o.w, h: o.h, ell: o.type === 'ellipse' };
+}
+/** where a connector leaves box B on its way to (tx,ty): the border point on the line from the box centre, with a small gap */
+export function anchor(bx, tx, ty, gap = 6) {
+  const cx = bx.x + bx.w / 2, cy = bx.y + bx.h / 2, dx = tx - cx, dy = ty - cy, d = Math.hypot(dx, dy) || 1;
+  const hw = bx.w / 2 + gap, hh = bx.h / 2 + gap; let t;
+  if (bx.ell) t = 1 / Math.hypot(dx / hw || 0, dy / hh || 0) / d; else t = Math.min(dx ? hw / Math.abs(dx) : Infinity, dy ? hh / Math.abs(dy) : Infinity);
+  if (!Number.isFinite(t)) t = 0;
+  return [cx + dx * t, cy + dy * t];
 }
 function groupBounds(g, doc, depth = 0) {
   const b = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
@@ -148,7 +182,7 @@ function segDist(px, py, ax, ay, bx, by) {
 }
 /** does the point (px,py) hit the leaf object? tol is in world units (about 10 screen px) */
 export function hitLeaf(o, px, py, tol) {
-  if (o.type === 'line') return segDist(px, py, o.x, o.y, o.x2, o.y2) <= (o.sw || 1) / 2 + tol;
+  if (o.type === 'line') { const p = linePts(o); for (let i = 0; i + 1 < p.length; i++) if (segDist(px, py, p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]) <= (o.sw || 1) / 2 + tol) return true; return false; }
   const [lx, ly] = toLocal(o, px, py);
   if (o.type === 'ink') {
     const sx = o.iw ? o.w / o.iw : 1, sy = o.ih ? o.h / o.ih : 1, p = o.pts, rad = (o.sw || 1) / 2 + tol;
@@ -157,8 +191,9 @@ export function hitLeaf(o, px, py, tol) {
     for (let i = 0; i + 5 < p.length; i += 3) if (segDist(lx, ly, p[i] * sx, p[i + 1] * sy, p[i + 3] * sx, p[i + 4] * sy) <= rad) return true;
     return false;
   }
-  if (lx < -tol || ly < -tol || lx > o.w + tol || ly > o.h + tol) return false;
-  if (o.type === 'text' || o.type === 'image') return true;
+  if (o.type === 'frame') { if (lx < -tol || lx > o.w + tol || ly < -36 || ly > o.h + tol) return false; } else if (lx < -tol || ly < -tol || lx > o.w + tol || ly > o.h + tol) return false;
+  if (o.type === 'frame') { const e = tol + 2; if (lx >= -e && lx <= o.w + e && ly >= -36 && ly < 0) return true; return lx < e || ly < e || lx > o.w - e || ly > o.h - e; }
+  if (o.type === 'text' || o.type === 'image' || o.type === 'sticky') return true;
   const filled = o.fill && o.fill !== 'none' && o.fill !== 'transparent';
   if (o.type === 'ellipse') {
     const rx = o.w / 2 || 1, ry = o.h / 2 || 1, nx = (lx - rx) / rx, ny = (ly - ry) / ry, d = Math.hypot(nx, ny);
@@ -283,6 +318,52 @@ export class Board {
     for (const id of ids) for (const o of this.leavesOf(id)) { const p = { x: o.x + dx, y: o.y + dy }; if (o.type === 'line') { p.x2 = o.x2 + dx; p.y2 = o.y2 + dy; } this.set(o.id, p); }
   }
 
+  /* connectors: a line with ta / tb follows the objects it is attached to */
+  reroute() {
+    for (const id of this.order) {
+      const o = this.objects[id]; if (!o || o.type !== 'line' || (!o.ta && !o.tb)) continue;
+      const A = o.ta && this.objects[o.ta], B = o.tb && this.objects[o.tb];
+      if ((o.ta && !A) || (o.tb && !B)) { this.begin(); this._touch(id); if (o.ta && !A) delete o.ta; if (o.tb && !B) delete o.tb; this._bump(); continue; }
+      const ba = A && box(A, this), bb = B && box(B, this); let x = o.x, y = o.y, x2 = o.x2, y2 = o.y2;
+      if (ba && bb) { [x, y] = anchor(ba, bb.x + bb.w / 2, bb.y + bb.h / 2); [x2, y2] = anchor(bb, ba.x + ba.w / 2, ba.y + ba.h / 2); }
+      else if (ba) [x, y] = anchor(ba, x2, y2); else if (bb) [x2, y2] = anchor(bb, x, y);
+      if (Math.abs(x - o.x) + Math.abs(y - o.y) + Math.abs(x2 - o.x2) + Math.abs(y2 - o.y2) > 0.01) this.set(id, { x, y, x2, y2 });
+    }
+  }
+  /** object roots lying fully inside a frame (they travel with it) */
+  frameContents(frameId) {
+    const f = this.objects[frameId]; if (!f || f.type !== 'frame') return [];
+    const out = new Set(), x0 = f.x, y0 = f.y, x1 = f.x + f.w, y1 = f.y + f.h;
+    for (const id of this.query(x0, y0, x1, y1)) { const o = this.objects[id]; if (o.id === frameId || o.locked) continue; const b = bounds(o, this); if (b.minX >= x0 - 1 && b.maxX <= x1 + 1 && b.minY >= y0 - 1 && b.maxY <= y1 + 1) out.add(this.rootOf(id)); }
+    out.delete(frameId); return [...out];
+  }
+  /** align root objects: mode left|center|right|top|middle|bottom, to the box of the whole selection */
+  align(ids, mode) {
+    const roots = [...new Set(ids.map(i => this.rootOf(i)).filter(Boolean))]; if (roots.length < 2) return;
+    const all = this.boundsOf(roots); this.begin();
+    for (const r of roots) {
+      const b = this.boundsOf([r]); let dx = 0, dy = 0;
+      if (mode === 'left') dx = all.minX - b.minX; else if (mode === 'right') dx = all.maxX - b.maxX; else if (mode === 'center') dx = (all.minX + all.maxX) / 2 - (b.minX + b.maxX) / 2;
+      else if (mode === 'top') dy = all.minY - b.minY; else if (mode === 'bottom') dy = all.maxY - b.maxY; else if (mode === 'middle') dy = (all.minY + all.maxY) / 2 - (b.minY + b.maxY) / 2;
+      if (dx || dy) this.translate([r], dx, dy);
+    }
+    this.reroute();
+  }
+  /** spread root objects evenly along an axis ('h' or 'v'): equal gaps between neighbours */
+  distribute(ids, axis) {
+    const roots = [...new Set(ids.map(i => this.rootOf(i)).filter(Boolean))]; if (roots.length < 3) return;
+    const h = axis === 'h', items = roots.map(r => ({ r, b: this.boundsOf([r]) })).sort((a, b) => h ? a.b.minX - b.b.minX : a.b.minY - b.b.minY);
+    const lo = h ? items[0].b.minX : items[0].b.minY, hi = h ? items[items.length - 1].b.maxX : items[items.length - 1].b.maxY;
+    const total = items.reduce((n, i) => n + (h ? i.b.maxX - i.b.minX : i.b.maxY - i.b.minY), 0), gap = (hi - lo - total) / (items.length - 1);
+    this.begin(); let at = lo;
+    for (const it of items) { const size = h ? it.b.maxX - it.b.minX : it.b.maxY - it.b.minY, d = at - (h ? it.b.minX : it.b.minY); if (Math.abs(d) > 1e-6) this.translate([it.r], h ? d : 0, h ? 0 : d); at += size + gap; }
+    this.reroute();
+  }
+  /** attach (or detach with null) one end of a connector to an object */
+  setAttach(id, key, target) { const o = this.objects[id]; if (!o || o.type !== 'line') return; this.begin(); this._touch(id); if (target) o[key] = target; else delete o[key]; this._bump(); }
+  setLocked(ids, on) { this.begin(); for (const id of ids) for (const o of this.leavesOf(id)) this.set(o.id, { locked: on || undefined }); }
+  lockedIds() { return this.order.filter(i => this.objects[i].locked); }
+
   /* spatial index, rebuilt lazily when the document changed */
   index() {
     if (this._tree && this._treeV === this.version) return this._tree;
@@ -296,11 +377,11 @@ export class Board {
     return this.order.filter(id => set.has(id));
   }
   /** topmost selectable root under a world point (null if none) */
-  pick(px, py, tol = 6) {
+  pick(px, py, tol = 6, opts = {}) {
     const cand = new Set(this.index().at(px, py, tol));
     for (let i = this.order.length - 1; i >= 0; i--) {
       const id = this.order[i]; if (!cand.has(id)) continue;
-      const o = this.objects[id]; if (o.locked) continue;
+      const o = this.objects[id]; if (opts.skip && opts.skip.has(id)) continue; if (opts.only && !opts.only(o)) continue;
       if (hitLeaf(o, px, py, tol)) return this.rootOf(id);
     }
     return null;
@@ -309,5 +390,5 @@ export class Board {
   /** all asset hashes referenced by images */
   assetIds() { const s = new Set(); for (const o of Object.values(this.objects)) if (o.type === 'image' && o.asset) s.add(o.asset); return s; }
   /** plain text of the whole board for search */
-  searchText() { let t = ''; for (const o of Object.values(this.objects)) { if (o.type === 'text' && o.text) t += o.text + '\n'; if (o.type === 'image' && o.alt) t += o.alt + '\n'; if (t.length > 4000) break; } return t.slice(0, 4000); }
+  searchText() { let t = ''; for (const o of Object.values(this.objects)) { if ((o.type === 'text' || o.type === 'sticky') && o.text) t += o.text + '\n'; if (o.type === 'frame' && o.title) t += o.title + '\n'; if (o.type === 'image' && o.alt) t += o.alt + '\n'; if (t.length > 4000) break; } return t.slice(0, 4000); }
 }

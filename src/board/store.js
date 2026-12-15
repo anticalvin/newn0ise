@@ -118,7 +118,7 @@ export class Library {
     try {
       await this.kv.put('docs', id, doc);
       e.name = doc.name; e.updated = nowMs(); e.count = Object.keys(doc.objects).length;
-      e.text = Object.values(doc.objects).filter(o => o.type === 'text').map(o => o.text).join('\n').slice(0, 4000);
+      e.text = Object.values(doc.objects).map(o => o.type === 'text' || o.type === 'sticky' ? o.text : o.type === 'frame' ? o.title : '').filter(Boolean).join('\n').slice(0, 4000);
       if (thumb) e.thumb = thumb;
       await this.kv.put('meta', id, e); await this.kv.del('drafts', id);
       return { ok: true, entry: e };
