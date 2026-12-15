@@ -13,7 +13,7 @@ import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOK
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DEFAULT={living:false,base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
   iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
-  shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},outer:{style:'none',color:'#334155'},pose:'A-pose',seed:1};
+  shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},gloves:{style:'none',color:'#ffffff'},outer:{style:'none',color:'#334155'},pose:'A-pose',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
 export const STYLE={top:['none','tank','tube','croptank','tee','crop','polo','3/4','long','sweater'],bottom:['none','hotpants','bike','shorts','bermuda','capri','ankle','trousers','highwaist'],outer:['none','vest','cropjacket','bomber','jacket','hoodie'],glasses:['none','sunglasses','round','visor']};
 export const TOP_DEFAULTS={tank:{sleeve:1.75,hem:1,neck:5.3},tube:{sleeve:1.3,hem:1.2,neck:4.85},croptank:{sleeve:1.75,hem:2.7,neck:5.3},tee:{sleeve:2.75,hem:1,neck:5.75},crop:{sleeve:2.75,hem:2.7,neck:5.75},polo:{sleeve:2.5,hem:.9,neck:6.05},'3/4':{sleeve:3.5,hem:1,neck:5.75},long:{sleeve:4.15,hem:1,neck:5.75},sweater:{sleeve:4.15,hem:.65,neck:6.1}},
@@ -505,20 +505,20 @@ export async function createHuman(c){
     const covers=lib.clothes.some(x=>x.slot==='head'&&x.id===S0.head.style)||['fedora01','fedora_cocked'].includes(S0.head.style);
     const nude=isNude(S0),wantSuit=!nude&&isLib(S0.suit.style);
     const req={hair:covers||isGroom(S0.hair.style)?'none':lite(S0.hair.style),brows:lite(S0.brows.style),lashes:S0.lashes?'eyelashes02':'none',suit:wantSuit?S0.suit.style:'none',shoes:lite(S0.shoes.style),hat:lite(S0.head.style)};
-    for(const slot of ['top','bottom','glasses']){
+    for(const slot of ['top','bottom','glasses','outer','gloves']){
       const id=S0[slot].style;
-      req[slot]=(slot==='glasses'||(!wantSuit&&!nude))&&lib.clothes.some(x=>x.slot===slot&&x.id===id)?id:'none';
+      req[slot]=(S0[slot]&&(slot==='glasses'||slot==='gloves'||slot==='outer'||(!wantSuit&&!nude))&&lib.clothes.some(x=>x.slot===slot&&x.id===id))?id:'none';
     }
     const ds={};
     try{await Promise.all(Object.entries(req).map(async([slot,id])=>{ds[slot]=id==='none'?null:await proxyData(id);}));}catch(e){console.warn('outfit asset failed',e);}
     if(seq!==outfitSeq)return false;
-    const col={top:S0.top.color,bottom:S0.bottom.color,glasses:S0.glasses.color,hair:S0.hair.color,brows:S0.brows.color,lashes:'#101010',suit:S0.suit.color,shoes:S0.shoes.color,hat:S0.head.color};
+    const col={top:S0.top.color,bottom:S0.bottom.color,glasses:S0.glasses.color,hair:S0.hair.color,brows:S0.brows.color,lashes:'#101010',suit:S0.suit.color,shoes:S0.shoes.color,hat:S0.head.color,outer:S0.outer&&S0.outer.color,gloves:S0.gloves&&S0.gloves.color};
     for(const slot of Object.keys(req))setSlot(slot,ds[slot]||null,col[slot]);
     for(const k of ['top','bottom','outer'])clearG(k);
     /* body-cut basics are only a base layer under or instead of a library outfit; bare slots stay bare */
     if(!wantSuit&&!nude){const t=S0.top.style;if(REG[t]&&TOPS[t])gm.set('top',garment('Top',regionFor('top',t,S0.top.opt),S0.top.color,.0035+clampN(S0.top.fit??.05,0,1)*.02,.85));
       const b=S0.bottom.style;if(REG[b]&&BOTS[b])gm.set('bottom',garment('Bottom',regionFor('bottom',b,S0.bottom.opt),S0.bottom.color,.0035+clampN(S0.bottom.fit??.035,0,1)*.02,.85));}
-    {const o=S0.outer||{};if(!nude)if(REG['outer:'+o.style]&&OUTS[o.style])gm.set('outer',garment('Outer',regionFor('outer',o.style,o.opt),o.color,.022+clampN(o.fit??.35,0,1)*.02,.8));}
+    {const o=S0.outer||{};if(!nude)if(!req.outer||req.outer==='none')if(REG['outer:'+o.style]&&OUTS[o.style])gm.set('outer',garment('Outer',regionFor('outer',o.style,o.opt),o.color,.022+clampN(o.fit??.35,0,1)*.02,.8));}
     buildGlasses();
     bodyHide();rebuild();expr();applyMaterials();groomSoon(true);hooks.outfit&&hooks.outfit();return true;
   }
@@ -608,9 +608,9 @@ export async function createHuman(c){
     return n>8?{u0,u1,v0,v1}:null;
   }
   function applyMaterials(){
-    const sl=['top','bottom','outer','suit','shoes','hat'];
+    const sl=['top','bottom','outer','suit','shoes','hat','gloves'];
     for(const slot of sl){const m=slotMesh(slot);if(!m)continue;const mat=m.material,cfg=(S.mat&&S.mat[slot])||{},f=FABRICS[cfg.fabric]||null;
-      const col=slot==='outer'?S.outer.color:slot==='top'?S.top.color:slot==='bottom'?S.bottom.color:slot==='suit'?S.suit.color:slot==='shoes'?S.shoes.color:S.head.color;
+      const col=slot==='outer'?S.outer.color:slot==='top'?S.top.color:slot==='bottom'?S.bottom.color:slot==='suit'?S.suit.color:slot==='shoes'?S.shoes.color:slot==='gloves'?(S.gloves||{}).color:S.head.color;
       mat.roughness=cfg.rough!=null?cfg.rough:(f?f.rough:mat.roughness);
       const nm=f?fabricNormal(f.pat):null;if(nm!==mat.normalMap){mat.normalMap=nm;mat.needsUpdate=true;}
       if(nm){const r=(f.rep||1)*(cfg.uv||1);nm.repeat.set(r,r);mat.normalScale.set(f.ns,f.ns);}

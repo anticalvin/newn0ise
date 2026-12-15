@@ -107,21 +107,19 @@ export function buildCatalog({cuts,library}){
       });
     }
   }
-  /* Fitted meshes: each in 4 materials/patterns. */
-  const lib=library&&library.clothes||[];
+  /* Fitted meshes: real authored garments, kept with their own textures. One piece each; colourways tint, patterns are optional on top. */
+  const lib=library&&library.clothes||[],real=[];
   for(const it of lib){
     const slot=it.slot||(/^shoes/.test(it.id)?'shoes':/fedora/.test(it.id)?'head':null);
-    if(!slot||!FABRIC_SETS[slot])continue;
-    const fabrics=FABRIC_SETS[slot],n=slot==='glasses'?2:slot==='shoes'||slot==='head'?5:4;
-    for(let v=0;v<n;v++){
-      const f=fabrics[(hash(it.id)+v)%fabrics.length],pats=PAT_BY_FABRIC[f[0]]||['solid'],pat=slot==='glasses'||slot==='shoes'?'solid':pats[(hash(it.id+v))%pats.length];
-      add({id:`${slot}.${slug(it.id)}.${slug(f[1])}.${pat}`,slot,kind:'mesh',style:it.id,opt:null,fit:null,fabric:f[0],pattern:pat,
-        name:`${meshName(it.id)} · ${f[1]}`+(pat==='solid'?'':' · '+PATTERNS[pat].name),tags:[slot,'fitted',f[1].toLowerCase(),pat]});
-    }
+    if(!slot||!SLOT_LABEL[slot])continue;
+    real.push({id:`${slot}.${slug(it.id)}`,slot,kind:'mesh',real:true,style:it.id,opt:null,fit:null,fabric:null,pattern:'solid',
+      name:meshName(it.id),tags:[slot,'fitted','real',(it.author||'').toLowerCase(),...(it.tags||[]).map(t=>String(t).toLowerCase())]});
   }
+  /* real garments first, then the basic cuts */
+  const pieces=[...real,...out];out.length=0;for(const p of pieces)out.push(p);
   return out;
 }
-export const SLOT_LABEL={top:'Tops',bottom:'Bottoms',outer:'Outerwear',shoes:'Shoes',head:'Headwear',glasses:'Glasses'};
+export const SLOT_LABEL={top:'Tops',bottom:'Bottoms',outer:'Outerwear',suit:'Outfits',gloves:'Gloves',shoes:'Shoes',head:'Headwear',glasses:'Glasses'};
 export const SLOTS=Object.keys(SLOT_LABEL);
 export const countCombinations=cat=>cat.length*COLOURWAYS.length;
 
@@ -131,11 +129,12 @@ const matKey=slot=>slot==='head'?'hat':slot;
 export function applyPiece(S,piece,cw){
   const slot=piece.slot,main=cw?cw.main:(S[slot]&&S[slot].color)||'#ffffff';
   if(slot==='top'||slot==='bottom')S.suit={...S.suit,style:'none'};
+  if(slot==='suit'){S.top={...S.top,style:'none'};S.bottom={...S.bottom,style:'none'};}
   if(piece.kind==='cut')S[slot]={style:piece.style,color:main,opt:{...piece.opt},fit:piece.fit};
   else S[slot]=slot==='glasses'?{style:piece.style,color:'#ffffff'}:{style:piece.style,color:cw?main:'#ffffff'};
   S.mat=S.mat||{};
   const pat=patternOf(piece,cw);
-  if(slot==='glasses')delete S.mat.glasses;else S.mat[matKey(slot)]={fabric:piece.fabric,...(pat?{pat}:{})};
+  if(slot==='glasses'||!piece.fabric)delete S.mat[matKey(slot)];else S.mat[matKey(slot)]={fabric:piece.fabric,...(pat?{pat}:{})};
   return S[slot];
 }
 /* Recolour the piece already on a slot with another colourway without touching its shape or material */

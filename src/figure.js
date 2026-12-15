@@ -223,7 +223,7 @@ const libItems=(kind,filter)=>H.lib[kind].filter(x=>!filter||filter(x.id)).map(x
 
 const none={id:'none',label:'None',svg:ICONS.none};
 /* ---- outfit presets, shuffle and share codes. Every piece is plain JSON in the look, so a whole outfit is a small code. ---- */
-const OUTFIT_KEYS=['suit','top','bottom','outer','shoes','head','glasses','mat'];
+const OUTFIT_KEYS=['suit','top','bottom','outer','gloves','shoes','head','glasses','mat'];
 const OUTFIT_PRESETS={
   Street:{top:{style:'tee',color:'#f2efe8'},bottom:{style:'trousers',color:'#111111'},outer:{style:'bomber',color:'#0f766e'},shoes:{style:'shoes05',color:'#f2efe8'}},
   Smart:{top:{style:'polo',color:'#f2efe8'},bottom:{style:'trousers',color:'#111111'},outer:{style:'jacket',color:'#334155'},shoes:{style:'shoes01',color:'#111111'}},
@@ -234,7 +234,7 @@ const OUTFIT_PRESETS={
   Evening:{suit:{style:'male_elegantsuit01',color:'#ffffff'},shoes:{style:'shoes01',color:'#111111'}},
   Layered:{top:{style:'long',color:'#f2efe8'},bottom:{style:'highwaist',color:'#8b5a2b'},outer:{style:'vest',color:'#64748b'},shoes:{style:'shoes06',color:'#8b5a2b'}}
 };
-async function applyOutfit(o){touch();const S=H.S;for(const k of OUTFIT_KEYS){if(k==='mat')continue;S[k]=structuredClone(o[k]||(k==='suit'||k==='head'||k==='glasses'||k==='shoes'||k==='outer'?{style:'none',color:DEFAULT[k]?DEFAULT[k].color:'#ffffff'}:DEFAULT[k]));}
+async function applyOutfit(o){touch();const S=H.S;for(const k of OUTFIT_KEYS){if(k==='mat')continue;S[k]=structuredClone(o[k]||(k==='suit'||k==='head'||k==='glasses'||k==='shoes'||k==='outer'||k==='gloves'?{style:'none',color:DEFAULT[k]?DEFAULT[k].color:'#ffffff'}:DEFAULT[k]));}
   if(o.mat)S.mat=structuredClone(o.mat);if(o.suit&&o.suit.style==='male_elegantsuit01'&&S.base==='female')S.suit.style='female_elegantsuit01';
   await H.outfit();save();bump();show(3,true);}
 function shuffleOutfit(){const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],shoes=H.lib.clothes.map(x=>x.id).filter(x=>/^shoes/.test(x)),o={};
@@ -341,7 +341,28 @@ function wardrobeKit(p){
   if(all.length>wkState.limit){const m=act('Show more',()=>{wkState.limit+=48;show(tab,true);});p.appendChild(m);}
   let t;q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{wkState.q=q.value;wkState.limit=48;show(tab,true);},350);});
 }
+
+/* Hair model vs strands: the fitted hair model (cards) is the style; the strand pass is grown from it so the style is kept. Compare renders both from the current camera side by side. */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function compareHair(){
+  if(!ST)return;const prev=ST.mode,shots=[];toast('Rendering both…');
+  for(const m of ['cards','strands']){
+    ST.setMode(m);await sleep(m==='cards'?1300:300);
+    if(m==='strands')for(let i=0;i<60&&!(ST.stats.strands>0);i++)await sleep(150);
+    await sleep(250);renderer.render(scene,camera);shots.push(canvas.toDataURL('image/jpeg',.92));
+  }
+  ST.setMode(prev);
+  const box=el('div','glass');box.setAttribute('role','dialog');box.setAttribute('aria-label','Hair comparison');
+  box.style.cssText='position:fixed;inset:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:22px;overflow:auto';
+  const row=el('div','');row.style.cssText='display:flex;flex-wrap:wrap;gap:10px;flex:1;min-height:0';
+  [['Hair model',shots[0]],['Strands on the model',shots[1]]].forEach(([t,u])=>{const f=el('figure','');f.style.cssText='margin:0;flex:1 1 260px;display:flex;flex-direction:column;gap:6px;min-height:0';const im=el('img');im.src=u;im.alt=t;im.style.cssText='width:100%;flex:1;min-height:0;object-fit:contain;border-radius:14px';f.append(im,el('figcaption','',t));row.appendChild(f);});
+  const x=el('button','chip','Close');x.type='button';x.style.minHeight='44px';x.onclick=()=>box.remove();box.append(row,x);document.body.appendChild(box);
+}
 function hairPanel(p){
+  head(p,'Hair model and strands');p.appendChild(el('p','note','Real fitted hair models set the style. Strands are grown from the model so the style is kept. Compare shows both from the current view.'));
+  chips(p,'Render',['Strands','Model'],()=>ST&&ST.mode==='cards'?'Model':'Strands',n=>{ST.setMode(n==='Model'?'cards':'strands');});
+  {const r=el('div','row sw');const b=el('button','chip','Compare model and strands');b.type='button';b.style.minHeight='44px';b.onclick=compareHair;r.appendChild(b);p.appendChild(r);}
+
   head(p,'Living hair');const g=H.S.liveHair;
   const styles=Object.entries(HAIRCUTS).filter(([id])=>id!=='shaved');
   chips(p,'Cut',['Off',...styles.map(([,x])=>x.label)],()=>HAIRCUTS[g?.cut]?.label||'Off',name=>{
