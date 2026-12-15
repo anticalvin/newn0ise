@@ -57,7 +57,8 @@ const StudioChroma = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const NS = 'http://www.w3.org/2000/svg';
   let uid = 0, memory = null;      /* the last position, so a colour you just picked reopens exactly where you left it (greys and blacks lose their hue otherwise) */
-  const FORMATS = ['HEX', 'RGB', 'HSL', 'OKLCH'];
+  const FORMATS = ['HEX', 'RGB', 'HSB', 'HSL', 'LAB', 'CMYK', 'OKLCH'];
+  const KIT = () => (typeof StudioColourKit !== 'undefined' ? StudioColourKit : null);
 
   function mount(o) {
     let cfg = o;
@@ -149,7 +150,10 @@ const StudioChroma = (() => {
       else cfg.pick?.();
     };
     const chip = el('span', 'ch-contrast'); chip.setAttribute('role', 'status');
-    tools.append(split, eye, chip);
+    const readable = el('button', 'softbtn ch-fix', 'Make readable'); readable.type = 'button'; readable.hidden = true; readable.title = 'Nudge lightness until it reaches 4.5:1 against the background';
+    readable.onclick = () => { const bg = cfg.background?.(), kit = KIT(); if (bg && kit) setHex(kit.fixContrast(cur(), bg, 4.5)); };
+    tools.append(split, eye, chip, readable);
+    const printed = el('p', 'ch-note ch-print'); printed.setAttribute('role', 'status'); printed.hidden = true;
 
     /* ---- fields ---- */
     const fmt = el('div', 'seg ch-seg ch-fmt'); fmt.setAttribute('role', 'group'); fmt.setAttribute('aria-label', 'Colour format');
@@ -158,7 +162,10 @@ const StudioChroma = (() => {
     const SPEC = {
       HEX: [['Hex', 'text']],
       RGB: [['R', 255, 1], ['G', 255, 1], ['B', 255, 1]],
+      HSB: [['H', 360, 1], ['S', 100, 1], ['B', 100, 1]],
       HSL: [['H', 360, 1], ['S', 100, 1], ['L', 100, 1]],
+      LAB: [['L', 100, .1], ['a', 128, .1], ['b', 128, .1]],
+      CMYK: [['C', 100, 1], ['M', 100, 1], ['Y', 100, 1], ['K', 100, 1]],
       OKLCH: [['L', 100, .1], ['C', .4, .001], ['H', 360, .1]]
     };
     const fromFields = () => {
@@ -166,6 +173,9 @@ const StudioChroma = (() => {
       if (format === 'HEX') return fromHex(inputs[0].value);
       if (n.some(x => !Number.isFinite(x))) return null;
       if (format === 'RGB') return n.map(x => clamp(Math.round(x), 0, 255));
+      if (format === 'HSB') return KIT().hsbToRgb(clamp(n[0], 0, 360) % 360, clamp(n[1], 0, 100), clamp(n[2], 0, 100));
+      if (format === 'LAB') return KIT().labToRgb(clamp(n[0], 0, 100), clamp(n[1], -128, 128), clamp(n[2], -128, 128));
+      if (format === 'CMYK') return KIT().cmykToRgb(...n);
       if (format === 'HSL') return hslToRgb(clamp(n[0], 0, 360) % 360, clamp(n[1], 0, 100) / 100, clamp(n[2], 0, 100) / 100);
       return oklchToRgb(clamp(n[0], 0, 100) / 100, clamp(n[1], 0, .4), clamp(n[2], 0, 360) % 360);
     };
@@ -176,7 +186,7 @@ const StudioChroma = (() => {
       for (const [name, max, step] of SPEC[format]) {
         const lab = el('label'), t = el('span', 'chroma-label', max === 'text' ? 'Hex' : name), inp = document.createElement('input');
         if (max === 'text') { inp.type = 'text'; inp.maxLength = 7; inp.spellcheck = false; inp.autocapitalize = 'off'; }
-        else { inp.type = 'number'; inp.min = 0; inp.max = max; inp.step = step; inp.inputMode = 'decimal'; }
+        else { inp.type = 'number'; inp.min = format === 'LAB' && name !== 'L' ? -max : 0; inp.max = max; inp.step = step; inp.inputMode = 'decimal'; }
         inp.className = 'field'; inp.setAttribute('aria-label', (format === 'HEX' ? 'Hex' : format + ' ' + name));
         inp.onchange = () => { const rgb = fromFields(); if (!rgb) { paint(); return; } setHex(toHex(rgb)); };
         lab.append(t, inp); fields.append(lab); inputs.push(inp);
@@ -199,25 +209,33 @@ const StudioChroma = (() => {
       };
       group('RECENT', (cfg.recent?.() || []).slice(0, 8), 'Recent');
       group('PROJECT', cfg.saved?.() || [], 'Swatch', 'Save a colour with the button below');
+      group('LIBRARY', cfg.library?.() || [], 'Library');
       group('IN THIS DOCUMENT', cfg.used?.() || [], 'Used');
       group('PHOTO', cfg.photo?.() || [], 'Photo');
       const rgb = hsvToRgb(h, s, v), [L, C, H] = rgbToOklch(...rgb);
       const turn = d => toHex(oklchToRgb(L, C, (H + d + 360) % 360));
       groups.append(el('div', 'chroma-label', 'HARMONY'));
       const hr = el('div', 'ch-harmony');
-      for (const [name, offs] of [['Complement', [180]], ['Triad', [120, 240]], ['Analogous', [-30, 30]]]) {
+      void turn;
+      const kit = KIT(), here = cur();
+      for (const [name, kind] of [['Complement', 'complement'], ['Split', 'split'], ['Triad', 'triad'], ['Tetrad', 'tetrad'], ['Analogous', 'analogous'], ['Monochrome', 'monochrome']]) {
         const cell = el('div', 'ch-hchip'); cell.append(el('span', '', name));
-        const dots = el('div', 'ch-dots'); offs.forEach(d => dots.append(dot(turn(d), name, () => setHex(turn(d))))); cell.append(dots); hr.append(cell);
+        const dots = el('div', 'ch-dots'); (kit ? kit.harmony(here, kind) : []).forEach(c => dots.append(dot(c, name, () => setHex(c)))); cell.append(dots); hr.append(cell);
       }
       groups.append(hr);
       const row = el('div', 'chroma-actions');
       const save = el('button', 'softbtn compact', 'Save colour'); save.type = 'button'; save.onclick = () => { cfg.onSave?.(cur()); drawGroups(); };
       row.append(save);
+      if (cfg.onLibrary) {
+        const inLib = (cfg.library?.() || []).includes(cur());
+        const lib = el('button', 'softbtn compact', inLib ? 'Remove from library' : 'Add to library'); lib.type = 'button';
+        lib.title = 'The library follows you into every project'; lib.onclick = () => { cfg.onLibrary(cur(), !inLib); drawGroups(); }; row.append(lib);
+      }
       if ((cfg.saved?.() || []).includes(cur())) { const rm = el('button', 'softbtn compact', 'Remove'); rm.type = 'button'; rm.onclick = () => { cfg.onRemove?.(cur()); drawGroups(); }; row.append(rm); }
       groups.append(row);
     }
 
-    root.append(modes, views.square, views.wheel, tools, fmt, fields, groups);
+    root.append(modes, views.square, views.wheel, tools, fmt, fields, printed, groups);
     const showMode = () => {
       for (const b of modes.children) b.setAttribute('aria-selected', String(b.dataset.mode === mode));
       for (const k in views) views[k].hidden = k !== mode;
@@ -234,12 +252,17 @@ const StudioChroma = (() => {
       svPoint.setAttribute('cx', 64 + 112 * s); svPoint.setAttribute('cy', 64 + 112 * (1 - v)); svPointO.setAttribute('cx', 64 + 112 * s); svPointO.setAttribute('cy', 64 + 112 * (1 - v));
       huePoint.setAttribute('cx', 120 + 98 * Math.cos(a)); huePoint.setAttribute('cy', 120 + 98 * Math.sin(a));
       was.style.background = original || c; now.style.background = c;
-      const vals = format === 'HEX' ? [c] : format === 'RGB' ? rgb : format === 'HSL' ? (([H, S, L]) => [Math.round(H), Math.round(S * 100), Math.round(L * 100)])(rgbToHsl(...rgb)) :
+      const kit = KIT();
+      const vals = format === 'HEX' ? [c] : format === 'RGB' ? rgb : format === 'HSB' ? kit.rgbToHsb(...rgb).map(Math.round) : format === 'LAB' ? kit.rgbToLab(...rgb).map(n => Math.round(n * 10) / 10) : format === 'CMYK' ? kit.rgbToCmyk(...rgb).map(Math.round) : format === 'HSL' ? (([H, S, L]) => [Math.round(H), Math.round(S * 100), Math.round(L * 100)])(rgbToHsl(...rgb)) :
         (([L, C, H]) => [(L * 100).toFixed(1), C.toFixed(3), H.toFixed(1)])(rgbToOklch(...rgb));
       inputs.forEach((n, i) => { if (document.activeElement !== n) n.value = vals[i]; });
       const bg = cfg.background?.();
-      if (bg) { const r = contrast(c, bg); chip.textContent = r.toFixed(1) + ':1 · ' + grade(r); chip.title = 'Contrast against the background'; chip.setAttribute('aria-label', 'Contrast against the background ' + r.toFixed(1) + ' to 1, ' + grade(r)); chip.dataset.grade = grade(r); chip.hidden = false; }
-      else chip.hidden = true;
+      if (bg) { const r = contrast(c, bg); chip.textContent = r.toFixed(1) + ':1 · ' + grade(r); chip.title = 'Contrast against the background'; chip.setAttribute('aria-label', 'Contrast against the background ' + r.toFixed(1) + ' to 1, ' + grade(r)); chip.dataset.grade = grade(r); chip.hidden = false; readable.hidden = r >= 4.5 || !KIT(); }
+      else { chip.hidden = true; readable.hidden = true; }
+      if (format === 'CMYK' && KIT()) {
+        const p = KIT().printPreview(c);
+        printed.hidden = !p; if (p) { printed.textContent = 'Print preview ' + p.hex + (p.shift > 6 ? ' · shifts ' + Math.round(p.shift) + ' on paper' : ' · holds on paper'); printed.dataset.shift = String(Math.round(p.shift)); }
+      } else printed.hidden = true;
       memory = { hex: c, hsv: [h, s, v] };
       cfg.onPaint?.(c);
     }

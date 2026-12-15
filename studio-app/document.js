@@ -220,6 +220,11 @@ const StudioDocument = (() => {
           to:point(rawGradient.to,[dimensions(project)[0]/2,0]),
           start:color(rawGradient.start,'#e9e5db'),end:color(rawGradient.end,'#101112')
         };
+        if (Array.isArray(rawGradient.stops)) {
+          const stops = rawGradient.stops.filter(s => s && Number.isFinite(s.at) && /^#[0-9a-f]{6}$/i.test(s.color)).slice(0,16)
+            .map(s => ({at:clamp(s.at,0,1),color:s.color.toLowerCase()})).sort((a,b) => a.at-b.at);
+          if (stops.length >= 2) { l.gradient.stops = stops; l.gradient.start = stops[0].color; l.gradient.end = stops[stops.length-1].color; }
+        }
       }
       if (l.type === 'text') {
         l.text = String(item.text ?? 'Type here').slice(0,2000);

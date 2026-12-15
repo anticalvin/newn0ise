@@ -424,9 +424,15 @@
   /* colour fields live in the inspector; the instrument itself is one anchored popover that follows the selection (no layout shift) */
   const colourControls = new Map();   /* title -> control, rebuilt with the inspector */
   let cpop = null;                    /* {pop, chroma, ctl} while the instrument is open */
+  const libraryColours = () => { try { return JSON.parse(localStorage.getItem('n0ise.libraryColours') || '[]').filter(hexOf).slice(0,64); } catch { return []; } };
+  function setLibrary(c,on) {
+    const h = hexOf(c); if (!h) return;
+    const next = on ? [...new Set([...libraryColours(),h])].slice(0,64) : libraryColours().filter(x => x !== h);
+    try { localStorage.setItem('n0ise.libraryColours',JSON.stringify(next)); } catch { notice('Could not save to the library. Free some browser storage.'); }
+  }
   const usedColours = () => {
     const out = new Set(), add = c => { const h = hexOf(c); if (h) out.add(h); };
-    for (const l of doc.layers) { add(l.fill); add(l.stroke); add(l.gradient?.start); add(l.gradient?.end); }
+    for (const l of doc.layers) { add(l.fill); add(l.stroke); add(l.gradient?.start); add(l.gradient?.end); for (const s of l.gradient?.stops || []) add(s.color); }
     return [...out].slice(0,16);
   };
   const docBackground = () => hexOf(doc.layers.find(l => l.type === 'background' && l.visible && l.opacity)?.fill) || '#151617';
@@ -438,7 +444,7 @@
       onPreview(c) { ctl.apply(c); if (!ctl.direct) schedule(); },
       onCommit(c) { if (before) finish(before); before = null; rememberColor(c); ctl.paintBar(); n0react('colour', `Ooh, ${String(c).toLowerCase()}.`); },
       onPaint:c => ctl.showChip(c),
-      saved:() => doc.swatches || [], recent:recentColors, photo:photoColours, used:usedColours, background:docBackground,
+      saved:() => doc.swatches || [], library:libraryColours, onLibrary:setLibrary, recent:recentColors, photo:photoColours, used:usedColours, background:docBackground,
       onSave:c => ctl.saveSwatch(c),
       onRemove:c => { change(() => { doc.swatches = (doc.swatches || []).filter(x => x !== c); }); ctl.paintBar(); },
       pick:() => { closeColour(); setTool('picker'); notice('Click the canvas to pick a colour.'); }
@@ -485,6 +491,7 @@
       bar.replaceChildren();
       const dot = (c,label) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.style.setProperty('--c',c); b.title = label+' '+c; b.setAttribute('aria-label',label+' '+c); b.onclick = () => commitColour(c); return b; };
       for (const c of recentColors().slice(0,5)) bar.append(dot(c,'Recent'));
+      const lib = libraryColours(); if (lib.length) { const sep = document.createElement('i'); sep.className = 'sep'; bar.append(sep); for (const c of lib.slice(0,6)) bar.append(dot(c,'Library')); }
       const saved = doc.swatches || [];
       if (saved.length) { const sep = document.createElement('i'); sep.className = 'sep'; bar.append(sep); for (const c of saved.slice(0,12)) bar.append(dot(c,'Swatch')); }
     }
@@ -510,6 +517,37 @@
     inline.el.classList.add('chroma-inline');
     panel.append(inline.el,control);
     return panel;
+  }
+  /* multi-stop gradient: a live bar, one row per stop (colour, position, remove), add and reverse. Every edit keeps start/end in step so older readers still work. */
+  function gradientEditor(l) {
+    const K = StudioColourKit, box = document.createElement('div');
+    box.className = 'gradedit';
+    const stops = () => K.stopsOf(l.gradient);
+    const write = list => { const s = K.normalizeStops(list); l.gradient.stops = s; l.gradient.start = s[0].color; l.gradient.end = s[s.length-1].color; };
+    const bar = document.createElement('div'); bar.className = 'gradbar'; bar.setAttribute('role','img'); bar.setAttribute('aria-label','Gradient preview');
+    bar.style.background = K.css(stops());
+    box.append(bar);
+    stops().forEach((s,i) => {
+      const row = document.createElement('div'); row.className = 'gradstop';
+      const colour = colourControl('Stop '+(i+1),s.color,v => { const next = stops(); next[i] = {...next[i],color:v}; write(next); });
+      const pos = document.createElement('input'); pos.type = 'number'; pos.className = 'field'; pos.min = 0; pos.max = 100; pos.step = 1; pos.value = Math.round(s.at*100);
+      pos.setAttribute('aria-label','Stop '+(i+1)+' position, percent');
+      pos.onchange = () => { const v = pos.valueAsNumber; if (!Number.isFinite(v)) { pos.value = Math.round(s.at*100); return; } contextKey = ''; change(() => { const next = stops(); next[i] = {...next[i],at:clamp(v,0,100)/100}; write(next); }); };
+      const rm = action('−',() => { contextKey = ''; change(() => write(K.removeStop(stops(),i))); });
+      rm.title = 'Remove stop'; rm.setAttribute('aria-label','Remove stop '+(i+1)); rm.disabled = stops().length <= 2; rm.classList.add('gradrm');
+      row.append(colour,pos,rm);
+      box.append(row);
+    });
+    const tools = document.createElement('div'); tools.className = 'gradtools';
+    const add = action('Add stop',() => { contextKey = ''; change(() => {
+      const s = stops(); let at = .5, gap = 0;
+      for (let i = 1; i < s.length; i++) if (s[i].at-s[i-1].at > gap) { gap = s[i].at-s[i-1].at; at = (s[i].at+s[i-1].at)/2; }
+      write(K.addStop(s,at));
+    }); });
+    add.disabled = stops().length >= 16;
+    tools.append(add,action('Reverse',() => { contextKey = ''; change(() => write(K.reverseStops(stops()))); }));
+    box.append(tools);
+    return box;
   }
   function field(title,type,value,apply,options = {}) {
     if (type === 'color') return colourControl(title,value,apply);
@@ -780,8 +818,7 @@
     if (l.type === 'gradient') {
       context.append(field('Type','select',l.gradient.kind,v => { l.gradient.kind = v; },
         {choices:[['linear','Linear'],['radial','Radial']]}));
-      context.append(field('Start color','color',l.gradient.start,v => { l.gradient.start = v; }),
-        field('End color','color',l.gradient.end,v => { l.gradient.end = v; }));
+      context.append(gradientEditor(l));
     }
     if (view !== 'spatial' && l.chain) {
       for (const effect of l.chain.nodes.filter(n => n.type === 'effect')) {

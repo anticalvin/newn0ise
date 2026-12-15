@@ -877,3 +877,12 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 #studioFailure p{line-height:1.5;color:var(--n-mute)}
 #studioFailure :is(a,button){display:inline-flex;align-items:center;min-height:44px;padding:0 12px}
 #studioFailure a{color:inherit}
+
+/* gradient stops editor */
+.gradedit { display:grid; gap:8px; }
+.gradbar { height:26px; border-radius:8px; box-shadow:inset 0 0 0 1px #ffffff26; }
+.gradstop { display:grid; grid-template-columns:1fr 64px 44px; gap:8px; align-items:end; }
+.gradstop .field { min-height:44px; }
+.gradrm { min-height:44px; min-width:44px; }
+.gradtools { display:flex; gap:8px; }
+.gradtools .softbtn { min-height:44px; }
