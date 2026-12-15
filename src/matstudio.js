@@ -352,6 +352,21 @@ export function createMatStudio(c){
 .ms-col input{width:56px;height:36px;border:1px solid var(--line);background:none;border-radius:8px;padding:0}
 .ms-cr{font-size:10.5px;color:var(--mute);margin-top:6px}`;
   let curSec=(()=>{try{return localStorage.getItem('n0.matsec')||'quick';}catch(e){return 'quick';}})(),renderBody=null,SB=null,pv=null,shown=null,shape='Ball',lastKey='',pvLabel=null;
+  /* Generated materials are a small durable collection, not transient DOM state. The last four
+     batches stay available while switching tabs, picking an object or reopening the editor. */
+  const EVOLVE_KEY='n0.mat-evolve.v1',EVOLVE_MAX=4;
+  const readEvolve=()=>{
+    try{
+      const d=JSON.parse(lsGet(EVOLVE_KEY)||'{}');
+      if(d.v!==1||!Array.isArray(d.history))return {history:[],index:0,picked:-1};
+      const history=d.history.slice(0,EVOLVE_MAX).filter(g=>g&&Array.isArray(g.vars)&&g.vars.length===6)
+        .map(g=>({t:Number.isFinite(g.t)?g.t:0,mode:String(g.mode||'Evolve').slice(0,32),vars:g.vars.map(norm)}));
+      return {history,index:Math.min(Math.max(0,d.index|0),Math.max(0,history.length-1)),picked:Number.isInteger(d.picked)&&d.picked>=0&&d.picked<6?d.picked:-1};
+    }catch(e){return {history:[],index:0,picked:-1};}
+  };
+  const evolution=readEvolve();
+  const saveEvolve=()=>lsSet(EVOLVE_KEY,JSON.stringify({v:1,history:evolution.history,index:evolution.index,picked:evolution.picked}));
+
   /* path trace progress: samples so far, a "done" mark, and an honest hint when the device is too slow for it */
   let ptT0=0;
   setInterval(()=>{if(!(pv&&pvLabel&&pv.pt()&&!pane.hidden)){ptT0=0;return;}
@@ -472,12 +487,36 @@ export function createMatStudio(c){
       RECIPES.forEach(([n,d])=>r.appendChild(btn(n,'',()=>{const x=cur();if(!x){toast('Pick an object first, or add a shape.');return;}if(x.ptex)clearTex(x);if(x.nmat){ngClear(x);}put({...PB,...d});build2();})));
       r.appendChild(btn('Use on Sigil brush','pri',()=>{const x=cur(),d=x&&x.pbr?x.pbr:null;if(!d){toast('Pick a quick material or set the Surface sliders first.');return;}if(sigilUse){sigilUse({met:d.met,rou:d.rou,cc:d.cc,ccr:d.ccr,sh:d.sh,shc:d.shc,shr:d.shr,tr:d.tr,th:d.th,ior:d.ior,iri:d.iri,iriI:d.iriI,an:d.an,em:d.em,emc:d.emc,col:d.col});}}));
       s.appendChild(r);}
-    SEC.evolve=host=>{const s=sec(host,'Evolve');s.appendChild(el('div','note','Six variations of what you have. Tap one to keep it, then evolve again. Surprise mixes the quick materials.'));
-      const tiles=el('div','ms-tiles'),cvs=[];let vars=[];
-      for(let i=0;i<6;i++){const b=el('button');b.type='button';b.setAttribute('aria-label','Variation '+(i+1));const c2=document.createElement('canvas');c2.width=c2.height=112;b.appendChild(c2);cvs.push(c2);tiles.appendChild(b);b.addEventListener('click',()=>{if(vars[i]&&put(vars[i])){toast('Variation kept');build2();}});}
-      const gen=mode=>{vars=[];for(let i=0;i<6;i++)vars.push(mode==='s'?surprise():evolve(P(),i<3?.5:1));renderTiles(vars,cvs);};
-      const r=el('div','chips');r.append(btn('Evolve','pri',()=>gen('e')),btn('Gentle','',()=>{vars=[];for(let i=0;i<6;i++)vars.push(evolve(P(),.3));renderTiles(vars,cvs);}),btn('Surprise me','',()=>gen('s')));
-      s.append(tiles,r);s.appendChild(el('div','ms-cr','Tap Evolve to make six variations.'));}
+    SEC.evolve=host=>{const s=sec(host,'Evolve');s.appendChild(el('div','note','Six variations, retained across tabs and visits. Tap to apply. Browse up to four generations and save any variation directly to your library.'));
+      const tiles=el('div','ms-tiles'),cvs=[],buttons=[];
+      const batch=()=>evolution.history[evolution.index]||null;
+      for(let i=0;i<6;i++){
+        const b=el('button');b.type='button';b.setAttribute('aria-label','Apply variation '+(i+1));
+        const cv=document.createElement('canvas');cv.width=cv.height=112;b.appendChild(cv);cvs.push(cv);buttons.push(b);tiles.appendChild(b);
+        b.addEventListener('click',()=>{const g=batch();if(g&&g.vars[i]&&put(g.vars[i])){evolution.picked=i;saveEvolve();toast('Variation '+(i+1)+' applied');build2();}});
+      }
+      const info=el('div','ms-cr','');
+      const showBatch=()=>{
+        const g=batch();buttons.forEach((b,i)=>{b.hidden=!g;b.setAttribute('aria-pressed',!!g&&evolution.picked===i);});
+        if(g){renderTiles(g.vars,cvs);info.textContent='Generation '+(evolution.index+1)+' of '+evolution.history.length+' · '+g.mode+' · stored on this device';}
+        else info.textContent='No generations yet. Select an object and tap Evolve to create six variants.';
+      };
+      const gen=mode=>{
+        const vars=Array.from({length:6},(_,i)=>mode==='Surprise'?surprise():evolve(P(),mode==='Gentle'?.3:i<3?.5:1));
+        evolution.history.unshift({t:Date.now(),mode,vars});evolution.history.length=Math.min(evolution.history.length,EVOLVE_MAX);evolution.index=0;evolution.picked=-1;saveEvolve();showBatch();
+      };
+      const r=el('div','chips');r.append(btn('Evolve','pri',()=>gen('Evolve')),btn('Gentle','',()=>gen('Gentle')),btn('Surprise me','',()=>gen('Surprise')));
+      const hist=el('div','chips');
+      hist.append(btn('Older','',()=>{if(evolution.index<evolution.history.length-1){evolution.index++;evolution.picked=-1;saveEvolve();showBatch();}}),
+        btn('Newer','',()=>{if(evolution.index>0){evolution.index--;evolution.picked=-1;saveEvolve();showBatch();}}),
+        btn('Save chosen','',()=>{
+          const g=batch(),i=evolution.picked;if(!g||i<0||!g.vars[i]){toast('Tap a variation first.');return;}
+          const name=(prompt('Name this material','Evolution '+(i+1))||'').trim().slice(0,40);if(!name)return;
+          const all=lib.load();if(all.length>=LIBMAX){toast('My materials is full ('+LIBMAX+').');return;}
+          const r={v:1,id:newId(),name,t:Date.now(),pbr:clone(g.vars[i]),ptex:null,nmat:null,thumb:''};r.thumb=thumbFor(r);
+          if(lib.save([r,...all]))toast('Saved “'+name+'” to My materials');
+        }));
+      s.append(tiles,info,r,hist);showBatch();}
     SEC.tex=host=>{const s=sec(host,'Textures from Poly Haven','CC0');s.appendChild(el('div','note','Real photographed materials, free for any use. They load from Poly Haven when you tap one.'));
       const ctrl=el('div');
       library(s,'textures',async(x,b)=>{const o2=cur();if(!o2||!surfaceOk(o2)){toast('Pick an object first, or add a shape.');return;}b.style.opacity=.5;const ok=await applyTex(o2,{id:x.id,name:x.name,author:x.au});b.style.opacity='';if(ok){live();toast(x.name+' on '+o2.name);build2();}},id=>{const x=cur();return x&&x.ptex&&x.ptex.id===id;});
