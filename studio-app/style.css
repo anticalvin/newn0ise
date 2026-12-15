@@ -898,3 +898,10 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .fxbox { display:grid; gap:8px; padding:8px 10px; border-radius:10px; background:#ffffff0a; }
 .chips .softbtn.fxchip { min-height:44px; }
 .chips .softbtn.fxchip.on { background:#e7e1d6; color:#151515; }
+
+/* pixel selection outline: a dark line under a dashed light one, so it reads on any picture */
+#overlay .ants { fill:none; stroke:#fff; stroke-width:1; stroke-dasharray:5 4; vector-effect:non-scaling-stroke; pointer-events:none; animation:ants .9s linear infinite; }
+#overlay .ants.under { stroke:#000; stroke-dasharray:none; animation:none; opacity:.7; }
+@keyframes ants { to { stroke-dashoffset:-9; } }
+@media (prefers-reduced-motion:reduce) { #overlay .ants { animation:none; } }
+.stagebody[data-tool=marquee],.stagebody[data-tool=wand] { cursor:crosshair; }

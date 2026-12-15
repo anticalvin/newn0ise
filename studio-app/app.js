@@ -352,6 +352,7 @@
     colourSelect(sourceId,tolerance);
   }
   function invertSelection() {
+    if (psel && (tool === 'marquee' || tool === 'wand')) { pselInvert(); return; }
     finishNudge(); setTool('select'); select(StudioDocument.inverseSelection(doc.layers,selection));
   }
   function removeFill(sourceId) {
@@ -385,7 +386,7 @@
     editAnchors = false;
   }
   /* options for each tool, remembered between sessions (shown in the palette above the tool) */
-  const toolOpts = {pickSize:1,pickSource:'all',brushSize:12,smooth:58,taper:55,eraserSize:40,lineWidth:6,shapeStroke:0,penWidth:4,textFont:'sans-serif',textSize:0,gradKind:'linear',cropAspect:0,shapeAspect:0};
+  const toolOpts = {pickSize:1,pickSource:'all',brushSize:12,smooth:58,taper:55,eraserSize:40,lineWidth:6,shapeStroke:0,penWidth:4,textFont:'sans-serif',textSize:0,gradKind:'linear',cropAspect:0,shapeAspect:0,selShape:'rect',selMode:'replace',wandTol:24,wandContig:1};
   try { Object.assign(toolOpts,JSON.parse(localStorage.getItem('n0ise.toolopts') || '{}')); } catch {}
   const saveOpts = () => { try { localStorage.setItem('n0ise.toolopts',JSON.stringify(toolOpts)); } catch {} };
   function build(type,props = {}) {
@@ -1428,6 +1429,7 @@
       if (g.major) svg('path',{d:g.major,class:'grid',style:`opacity:${o.toFixed(3)}`});
     }
     for (const gd of gridCfg.guides) svg('line',gd.axis === 'x' ? {x1:gd.at,y1:0,x2:gd.at,y2:h,class:'userguide'} : {x1:0,y1:gd.at,x2:w,y2:gd.at,class:'userguide'});
+    if (psel && pselPath) { svg('path',{d:pselPath,class:'ants under'}); svg('path',{d:pselPath,class:'ants'}); }
     function line(x1,y1,x2,y2,cls) { svg('line',{x1,y1,x2,y2,class:cls}); }
     function handle(p,attrs,shape = 'rect') {
       const r = 3.4/zoom, hit = (coarse() ? 22 : 11)/zoom;
@@ -1897,6 +1899,13 @@
         to:[end.x-w/2,end.y-h/2],start:paintColor,end:'#101112'}});
       afterUse('gradient');
     }
+    if (g.kind === 'psel' && !cancelled) {
+      const made = tool === 'wand' ? (g.moved && Math.hypot(g.now.x-g.p.x,g.now.y-g.p.y)*zoom > 8 ? null : pselWand(g)) : (g.moved ? pselShapeFrom(g) : null);
+      if (made) setPsel(PS.combine(psel,made,g.mode),PS.isEmpty(made) ? undefined : (g.mode === 'subtract' ? 'Removed from the selection.' : g.mode === 'add' ? 'Added to the selection.' : 'Selection made.'));
+      else if (tool === 'marquee' && !g.moved && g.mode === 'replace') setPsel(null,'Selection cleared.');
+      afterUse('psel');
+      return;
+    }
     if (g.kind === 'lasso') {
       const [w,h] = dims();
       if (g.points.length >= 3) {
@@ -2044,6 +2053,9 @@
     } else if (!inside) return;
     else if (tool === 'lasso') {
       gesture = {...base,kind:'lasso',points:[p],base:multi ? [...selection] : []};
+    } else if (tool === 'marquee' || tool === 'wand') {
+      gesture = {...base,kind:'psel',now:p,mode:pselModeOf(e),touch:e.pointerType === 'touch'};
+      stage.dataset.drag = 'true';
     } else if (tool === 'picker') {
       gesture = {...base,kind:'picker',p,touch:e.pointerType === 'touch',was:paintColor};
       stage.dataset.drag = 'true'; updateLoupe(gesture);
@@ -2325,6 +2337,14 @@
           scale:round(item.scale*factor),rotation:round(item.rotation+angle)});
       }
       update();
+    } else if (g.kind === 'psel') {
+      g.now = p;
+      if (tool === 'marquee') {
+        const x0 = Math.min(g.p.x,p.x), x1 = Math.max(g.p.x,p.x), y0 = Math.min(g.p.y,p.y), y1 = Math.max(g.p.y,p.y);
+        if (toolOpts.selShape === 'ellipse') { const cx = (x0+x1)/2, cy = (y0+y1)/2, rx = (x1-x0)/2, ry = (y1-y0)/2; draft = {path:'M '+Array.from({length:49},(_,i) => { const a = i/48*Math.PI*2; return `${cx+Math.cos(a)*rx} ${cy+Math.sin(a)*ry}`; }).join(' L ')+' Z'}; }
+        else draft = {path:`M ${x0} ${y0} L ${x1} ${y0} L ${x1} ${y1} L ${x0} ${y1} Z`};
+        drawOverlay();
+      }
     } else if (g.kind === 'lasso') {
       const last = g.points.at(-1);
       if (Math.hypot(p.x-last.x,p.y-last.y)*zoom >= 2) g.points.push(p);
@@ -2383,6 +2403,66 @@
   });
   new ResizeObserver(layout).observe(stage);
 
+  /* ---- pixel selection (model: pixelsel.js). One selection per document view, held in memory; it is not saved with the project. ---- */
+  const PS = StudioPixelSel;
+  let psel = null, pselPath = '';
+  const planeOf = () => PS.planeSize(...dims());
+  function setPsel(next,note) {
+    psel = next && !PS.isEmpty(next) ? next : null;
+    pselPath = '';
+    if (psel) { const [w] = dims(), k = w/psel.w; pselPath = PS.outline(psel).map(([a,b,c,d]) => `M${a*k} ${b*k}L${c*k} ${d*k}`).join(''); }
+    if (note && psel) notice(note); else if (note === undefined && !psel) notice('Selection cleared.');
+    drawOverlay();
+  }
+  const pselHas = () => { if (!psel) { notice('Make a selection first with the marquee or the magic wand.'); return false; } return true; };
+  function pselInvert() { if (!psel) { setPsel(PS.fromRect(...planeOf(),0,0,1e6,1e6),'Everything selected.'); return; } setPsel(PS.invert(psel),'Selection inverted.'); }
+  function pselFeather(n) { if (pselHas()) setPsel(PS.feather(psel,n),'Feathered by '+n+' px.'); }
+  function pselGrow(n) { if (pselHas()) setPsel(PS.grow(psel,n),'Selection grown.'); }
+  function pselShrink(n) { if (pselHas()) { const next = PS.shrink(psel,n); if (PS.isEmpty(next)) notice('Shrinking removed the whole selection.'); setPsel(next,'Selection shrunk.'); } }
+  function pselPNG() {
+    const c = document.createElement('canvas'); c.width = psel.w; c.height = psel.h;
+    c.getContext('2d').putImageData(new ImageData(PS.toRGBA(psel),psel.w,psel.h),0,0);
+    return c.toDataURL('image/png');
+  }
+  function pselMakeMask() {
+    if (!pselHas()) return;
+    const l = activeLayer();
+    if (!l || ['adjustment','group','crt','background'].includes(l.type) || l.locked) { notice('Select a picture, shape or text layer to mask.'); return; }
+    contextKey = ''; const src = pselPNG(); change(() => { l.mask = {kind:'bitmap',invert:false,src}; });
+    notice('Selection is now the mask of '+l.name+'. Invert it in Layer styles if you need the other side.');
+  }
+  function pselFillLayer() {
+    if (!pselHas()) return;
+    const [w,h] = dims(), src = pselPNG();
+    change(() => insert([build('shape',{shape:'rectangle',width:w,height:h,x:0,y:0,fill:paintColor,stroke:paintColor,strokeWidth:0,name:'Selection fill',mask:{kind:'bitmap',invert:false,src}})]));
+    setTool('select'); notice('Filled the selection with '+paintColor+' on a new layer.');
+  }
+  function pselCopyLayer() {
+    if (!pselHas()) return;
+    const [w,h] = dims(), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'); g.drawImage(canvas,0,0,w,h);
+    const m = document.createElement('canvas'); m.width = w; m.height = h;
+    const mg = m.getContext('2d'); mg.imageSmoothingEnabled = true; mg.putImageData(new ImageData(PS.toRGBA(psel),psel.w,psel.h),0,0);
+    const big = document.createElement('canvas'); big.width = w; big.height = h; big.getContext('2d').drawImage(m,0,0,psel.w,psel.h,0,0,w,h);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(big,0,0); g.globalCompositeOperation = 'source-over';
+    const b = PS.bounds(psel), k = w/psel.w, x0 = Math.floor(b.x0*k), y0 = Math.floor(b.y0*k), cw = Math.max(1,Math.ceil(b.x1*k)-x0), ch = Math.max(1,Math.ceil(b.y1*k)-y0);
+    const out = document.createElement('canvas'); out.width = cw; out.height = ch; out.getContext('2d').drawImage(cv,x0,y0,cw,ch,0,0,cw,ch);
+    const src = out.toDataURL('image/png');
+    const l = StudioDocument.layer('image',{src,width:cw,height:ch,x:Math.round(x0+cw/2-w/2),y:Math.round(y0+ch/2-h/2),name:'Selection copy'});
+    change(() => insert([l])); setTool('select'); notice('Copied the selection to a new layer.');
+  }
+  function pselShapeFrom(g) {
+    const [pw,ph] = planeOf(), [w,h] = dims(), a = {x:g.p.x*pw/w,y:g.p.y*ph/h}, b = {x:g.now.x*pw/w,y:g.now.y*ph/h};
+    return toolOpts.selShape === 'ellipse' ? PS.fromEllipse(pw,ph,a.x,a.y,b.x,b.y) : PS.fromRect(pw,ph,a.x,a.y,b.x,b.y);
+  }
+  const pselModeOf = e => e.shiftKey && e.altKey ? 'intersect' : e.shiftKey ? 'add' : e.altKey ? 'subtract' : toolOpts.selMode;
+  function pselWand(g) {
+    const [pw,ph] = planeOf(), [w,h] = dims(), t = document.createElement('canvas'); t.width = pw; t.height = ph;
+    const tg = t.getContext('2d',{willReadFrequently:true}); tg.drawImage(canvas,0,0,pw,ph);
+    const px = tg.getImageData(0,0,pw,ph).data;
+    const sel = PS.wand(px,pw,ph,g.p.x*pw/w,g.p.y*ph/h,toolOpts.wandTol,!!toolOpts.wandContig);
+    return sel;
+  }
   /* ---- snapshots: named restore points kept for the session; restoring is one undo step ---- */
   const snapshots = StudioSnapshots.create();
   function takeSnapshot() {
@@ -2726,6 +2806,8 @@
     shape:[['choice','Ratio','shapeAspect',[[0,'Free'],[1,'1:1'],[4/3,'4:3'],[3/2,'3:2'],[16/9,'16:9'],[3/4,'3:4'],[2/3,'2:3'],[9/16,'9:16']]],['range','Outline','shapeStroke',0,40]],
     text:[['choice','Font','textFont',[['sans-serif','Sans'],['serif','Serif'],['monospace','Mono']]],['range','Size (0 is auto)','textSize',0,600]],
     gradient:[['choice','Type','gradKind',[['linear','Linear'],['radial','Radial']]]],
+    marquee:[['choice','Shape','selShape',[['rect','Rectangle'],['ellipse','Ellipse']]],['choice','Mode','selMode',[['replace','New'],['add','Add'],['subtract','Subtract'],['intersect','Intersect']]]],
+    wand:[['range','Tolerance','wandTol',0,100],['choice','Spread','wandContig',[[1,'Touching'],[0,'Everywhere']]],['choice','Mode','selMode',[['replace','New'],['add','Add'],['subtract','Subtract'],['intersect','Intersect']]]],
     crop:[['choice','Aspect','cropAspect',[[0,'Free'],[1,'1:1'],[4/3,'4:3'],[16/9,'16:9'],[9/16,'9:16']]]]
   };
   function toolPalette(name) {
@@ -2767,6 +2849,15 @@
         row.append(seg);
       }
       pal.append(row);
+    }
+    if (name === 'marquee' || name === 'wand') {
+      const row = document.createElement('div'); row.className = 'optrow seg';
+      for (const [text,run] of [['Select all',() => setPsel(PS.fromRect(...planeOf(),0,0,1e6,1e6),'Everything selected.')],['Deselect',() => setPsel(null)],['Invert',pselInvert]]) row.append(action(text,() => { run(); }));
+      const row2 = document.createElement('div'); row2.className = 'optrow seg';
+      for (const [text,run] of [['Feather',() => pselFeather(4)],['Grow',() => pselGrow(2)],['Shrink',() => pselShrink(2)]]) row2.append(action(text,run));
+      const row3 = document.createElement('div'); row3.className = 'optrow seg';
+      for (const [text,run] of [['Mask layer',pselMakeMask],['Fill layer',pselFillLayer],['Copy to layer',pselCopyLayer]]) row3.append(action(text,() => { closeShapePalette(false); run(); }));
+      pal.append(row,row2,row3);
     }
     if (name === 'lasso') {
       const row = document.createElement('div'); row.className = 'optrow seg';
@@ -3491,7 +3582,7 @@
   window.n0iseAssistant = openAssistant;
   /* the shortcut reference: one list, used for the dialog and for the conflict test */
   const SHORTCUTS = [
-    ['Tools',[['V','Select'],['A','Direct select (edit points of any vector)'],['L','Lasso'],['B','Freehand brush'],['E','Eraser'],['P','Pen'],['T','Text'],['R','Shape'],['C','Crop'],['G','Gradient'],['I','Eyedropper']]],
+    ['Tools',[['V','Select'],['A','Direct select (edit points of any vector)'],['L','Lasso'],['M','Pixel marquee (Shift adds, Alt subtracts)'],['W','Magic wand'],['B','Freehand brush'],['E','Eraser'],['P','Pen'],['T','Text'],['R','Shape'],['C','Crop'],['G','Gradient'],['I','Eyedropper']]],
     ['Edit',[['Ctrl/Cmd Z','Undo'],['Ctrl/Cmd Shift Z or Y','Redo'],['Ctrl/Cmd J','Duplicate layers'],['Ctrl/Cmd A','Select all'],['Ctrl/Cmd Shift I','Invert selection'],['Ctrl/Cmd D','Deselect'],['Delete or Backspace','Delete selected layers, or the selected path point'],['Arrows','Nudge 1 px (Shift 10 px)'],['Esc','Cancel, close, or deselect']]],
     ['View',[['Space + drag','Pan temporarily'],['0 or Ctrl/Cmd 0','Fit to screen'],['F','Full screen canvas'],["'",'Show or hide the grid'],["Shift '",'Snap to grid on or off'],['Scroll or pinch','Zoom (frozen when the viewport is locked)'],['?','This list']]],
     ['File',[['Ctrl/Cmd S','Save project'],['Ctrl/Cmd O','Open project']]],
@@ -3688,7 +3779,8 @@
       ['Snapshots…',openSnapshots],
       [`Duplicate layers  ${mod}J`,duplicateLayers],
       [`Select all  ${mod}A`,() => select(doc.layers.filter(l => l.visible).map(l => l.id))],
-      [`Deselect  ${mod}D`,() => select([])],
+      [`Deselect  ${mod}D`,() => { select([]); if (psel) setPsel(null); }],
+      ['Pixel selection…',() => menu('Pixel selection',[['Select all pixels',() => setPsel(PS.fromRect(...planeOf(),0,0,1e6,1e6),'Everything selected.')],['Invert selection',pselInvert],['Feather 4 px',() => pselFeather(4)],['Feather 12 px',() => pselFeather(12)],['Grow 2 px',() => pselGrow(2)],['Shrink 2 px',() => pselShrink(2)],['Use selection as layer mask',pselMakeMask],['Fill selection on a new layer',pselFillLayer],['Copy selection to a new layer',pselCopyLayer],['Deselect pixels',() => setPsel(null)]])],
       ['Delete selected layers',remove]
     ],
     Image:[
@@ -3771,6 +3863,8 @@
   const toolstrip = $('tools');
   const extendedTools = [
     ['lasso','⌁','Lasso selection (L)'],
+    ['marquee','▭','Pixel marquee (M)'],
+    ['wand','✦','Magic wand (W)'],
     ['eraser','⌫','Eraser (E)'],
     ['line','／','Line (U)'],
     ['gradient','◒','Gradient fill (G)'],
@@ -3797,6 +3891,8 @@
     text:'<path d="M5.500 7V5h13v2M12 5v14M9 19h6"/>',
     shape:'<rect x="4" y="4.500" width="10" height="10" rx="1.800"/><circle cx="15" cy="15" r="5"/>',
     crop:'<path d="M7 3v14h14M3 7h14v14"/>',
+    marquee:'<rect x="4.500" y="5.500" width="15" height="13" rx="1.500" stroke-dasharray="3 2.600"/>',
+    wand:'<path d="M5 19 15 9"/><path d="M15.500 4v3M14 5.500h3M19.500 9.500v3M18 11h3M10 4.500v2M9 5.500h2"/>',
     lasso:'<path d="M12 4.500c4.700 0 8 1.800 8 4.500s-3.300 4.500-8 4.500S4 11.700 4 9s3.300-4.500 8-4.500z" stroke-dasharray="3 2.600"/><path d="M8.500 13.200c-1.100 2.200-.2 5 2.800 6.300"/>',
     eraser:'<path d="M3.500 15.500 13.500 5.500a2 2 0 0 1 2.800 0l3.200 3.200a2 2 0 0 1 0 2.800L11.500 19.500H6.500z"/><path d="M9 10l6 6M11.500 19.500H20"/>',
     line:'<path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.400"/><circle cx="19" cy="5" r="1.400"/>',
@@ -3847,6 +3943,7 @@
       closeShapePalette(false);
       setTool(next);
       if (!wasOpen && (PALETTES[next] || next === 'lasso' || next === 'picker')) toolPalette(next);
+      if (next === 'marquee') notice('Drag to select pixels. Shift adds, Alt subtracts.'); else if (next === 'wand') notice('Tap a colour to select what matches it.');
       if (next === 'pen') notice('Tap points or drag handles. Enter or tap Pen to finish.');
       if (next === 'crop') notice('Select an image, then drag the area to keep.');
     }
@@ -3891,7 +3988,7 @@
     if (gesture && e.key !== 'Escape') return;
     const key = e.key.toLowerCase(), modifier = e.ctrlKey || e.metaKey;
     if (modifier && e.shiftKey && key === 'i' && (view === 'canvas' || view === 'split')) { e.preventDefault(); invertSelection(); return; }
-    if (modifier && key === 'd') { e.preventDefault(); select([]); return; }
+    if (modifier && key === 'd') { e.preventDefault(); select([]); if (psel) setPsel(null); return; }
     if (modifier && key === '0') { e.preventDefault(); (view === 'graph' ? graph.fit : fit)(); return; }
     if (modifier && ['z','y','s','o','a','j'].includes(key)) {
       e.preventDefault();
@@ -3940,7 +4037,7 @@
       syncInspector();
       schedule();
     } else if (view !== 'graph') {
-      const shortcut = {a:'direct',v:'select',l:'lasso',b:'brush',e:'eraser',p:'pen',t:'text',r:'shape',c:'crop',g:'gradient',i:'picker',u:'line'}[key];
+      const shortcut = {a:'direct',v:'select',l:'lasso',b:'brush',e:'eraser',p:'pen',t:'text',r:'shape',c:'crop',g:'gradient',i:'picker',u:'line',m:'marquee',w:'wand'}[key];
       if (shortcut) setTool(shortcut);
     }
   });
