@@ -8,9 +8,9 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 
 const input = name => readFileSync(join(__dirname,'..',name+'.js'),'utf8');
-const {G,D,S} = runInNewContext(
-  ['graph-model','curves','adjust','looks','document','snapping'].map(input).join('\n')+
-  '\n;({G:StudioGraph,D:StudioDocument,S:StudioSnap})',{crypto:webcrypto,structuredClone});
+const {G,D,S,B} = runInNewContext(
+  ['graph-model','curves','adjust','looks','blend','document','snapping'].map(input).join('\n')+
+  '\n;({G:StudioGraph,D:StudioDocument,S:StudioSnap,B:StudioBlend})',{crypto:webcrypto,structuredClone});
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test('scene assets, effect parameters and graph connections survive serialization',() => {
@@ -96,6 +96,43 @@ test('several artboards, compound outlines and photo colours survive save and re
   const img = D.layer('image',{src:'data:image/png;base64,AAAA',width:10,height:10,palette:['#AA0000','nope','#00ff00']}); d.layers.push(img); const p2 = D.normalize(plain(d)).layers.find(l => l.type === 'image'); assert.deepEqual(plain(p2.palette),['#aa0000','#00ff00']);
 });
 
+test('professional blend catalogue round-trips and keeps legacy layer ids',() => {
+  const d = D.create('square',false);
+  assert.equal(B.modes.length,28);
+  d.layers = B.modes.map(m => D.layer('shape',{shape:'rectangle',width:100,height:100,fill:'#123456',blend:m.id}));
+  d.layers.push(D.layer('shape',{blend:'invalid-blend'}));
+  const back = D.normalize(plain(d));
+  assert.deepEqual(plain(back.layers.map(l => l.blend)),[...B.modes.map(m => m.id),'source-over']);
+  assert.equal(B.svgMode('color'),'color'); assert.equal(B.svgMode('lighter'),'plus-lighter');
+  assert.equal(B.svgMode('linear-burn'),null);
+});
+test('extra blend modes use source-over alpha and preserve transparent regions',() => {
+  const mix = (b,s,mode,opacity=1) => Array.from(B.compositeRGBA(new Uint8ClampedArray(b),new Uint8ClampedArray(s),mode,opacity,1));
+  const b=[102,153,204,255], s=[51,204,102,255];
+  assert.deepEqual(mix(b,s,'subtract'),[51,0,102,255]);
+  assert.deepEqual(mix(b,s,'linear-burn'),[0,102,51,255]);
+  assert.deepEqual(mix(b,s,'linear-light'),[0,255,153,255]);
+  assert.deepEqual(mix(b,s,'pin-light'),[102,153,204,255]);
+  assert.deepEqual(mix(b,s,'divide'),[255,191,255,255]);
+  assert.deepEqual(mix(b,s,'hard-mix'),[0,255,255,255]);
+  assert.deepEqual(mix(b,s,'darker-color'),[51,204,102,255]);
+  assert.deepEqual(mix(b,s,'lighter-color'),[102,153,204,255]);
+  assert.deepEqual(mix(b,s,'vivid-light'),[0,255,191,255]);
+  assert.deepEqual(mix(b,[0,0,0,0],'subtract'),b);
+  assert.deepEqual(mix([0,0,0,0],[102,153,204,128],'linear-burn'),[102,153,204,128]);
+  assert.ok(mix(b,s,'subtract',.5).every((v,i)=>Math.abs(v-[77,76,153,255][i])<=1));
+  assert.deepEqual(mix(b,s,'dissolve',0),b);
+  assert.deepEqual(mix(b,s,'dissolve',1),s);
+});
+test('dissolve is reproducible and produces a mixture at partial opacity',() => {
+  const backdrop=new Uint8ClampedArray(64*64*4), source=new Uint8ClampedArray(backdrop.length);
+  for(let i=0;i<source.length;i+=4){source[i]=255;source[i+3]=255;}
+  const a=B.compositeRGBA(backdrop.slice(),source,'dissolve',.5,64);
+  const b=B.compositeRGBA(backdrop.slice(),source,'dissolve',.5,64);
+  assert.deepEqual(a,b);
+  const count=a.filter((v,i)=>i%4===3&&v===255).length;
+  assert.ok(count>1700&&count<2400);
+});
 test('colour selection matches solid fills and respects hidden, locked and grouped layers',() => {
   const shape = (id,fill,extra = {}) => D.layer('shape',{id,fill,...extra});
   const layers = [

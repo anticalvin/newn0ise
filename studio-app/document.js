@@ -5,7 +5,8 @@ const StudioDocument = (() => {
   const ratios = {landscape:'16:9', portrait:'9:16', square:'1:1'};
   const labels = {video:'Video',chrome:'Chrome form', crt:'CRT effect', background:'Background', shape:'Shape',
     brush:'Brush stroke', image:'Image', text:'Text', path:'Path', scene:'Metallic torus',gradient:'Gradient',procedure:'Procedural vector',adjustment:'Adjustment',procgraph:'Procedural graph',group:'Group'};
-  const blends = ['source-over','screen','multiply','lighter','destination-out'];
+  // Keep this model usable by headless consumers which load document.js alone.
+  const blends = new Set(["source-over","dissolve","darken","multiply","color-burn","linear-burn","darker-color","lighten","screen","color-dodge","lighter","lighter-color","overlay","soft-light","hard-light","vivid-light","linear-light","pin-light","hard-mix","difference","exclusion","subtract","divide","hue","saturation","color","luminosity","destination-out"]);
   const graph = () => ({
     nodes:[{id:'source',type:'source',x:35,y:55},{id:'output',type:'output',x:450,y:55}],
     edges:[{from:'source',to:'output'}]
@@ -148,7 +149,7 @@ const StudioDocument = (() => {
         ...(item.locked === true ? {locked:true} : {}),
         x:number(item.x,0,-1e6,1e6),y:number(item.y,0,-1e6,1e6),rotation:number(item.rotation,0,-36000,36000),
         opacity:number(item.opacity,100,0,100),scale:number(item.scale,100,1,2000),
-        blend:blends.includes(item.blend) ? item.blend : 'source-over'
+        blend:blends.has(item.blend) ? item.blend : 'source-over'
       });
       if (Number.isFinite(item.start) && Number.isFinite(item.dur) && item.dur > 0) { l.start = number(item.start,0,0,6000); l.dur = number(item.dur,1,.05,6000); }
       if (l.type === 'video') {

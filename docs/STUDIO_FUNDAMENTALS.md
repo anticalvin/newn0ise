@@ -61,3 +61,7 @@ Tests: `studio-app/test/plugins.test.mjs` (formula parser and evaluator, rejecte
 Other colour profiles and 1-bit indexed PNG export, and embedding PPI in PNGs. Dithered Bitmap. Plugin colour and curve parameters, neighbourhood filters, a plugin catalogue and signing.
 
 The Image menu's colour profile entry explains the sRGB-only limit rather than pretending.
+
+## Professional layer blend modes
+
+The Blend menu groups 27 layer modes plus Erase. The standard Canvas modes include Color, Hue, Saturation and Luminosity, preserving underlying texture when recolouring. Additional modes (Dissolve, Linear Burn, Darker/Lighter Color, Vivid/Linear/Pin Light, Hard Mix, Subtract and Divide) use a CPU RGBA compositor. Linear Dodge keeps the existing Add operation and legacy saved ID. The browser's sRGB compositing and deterministic dissolve are not an exact Photoshop or CMYK colour-management emulation. Group and adjustment layers use the same compositor. Native project files keep modes editable; SVG exports flatten custom-mode compositions to an embedded image to preserve their appearance. Profile CPU modes on physical mobile hardware before making performance claims.
