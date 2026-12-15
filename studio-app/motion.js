@@ -427,6 +427,49 @@
     M().notice(`Exported ${Math.round(blob.size / 1024)} KB`);
   }
 
+  /* ---- context menu: right-click, the menu key, or hold on touch (clip menu on a clip, transport menu on empty track) ---- */
+  function runClip(id, l) {
+    const t = time(), c = clipOf(l);
+    if (id === 'split') { M().select([l.id]); split(); return; }
+    if (id === 'delete') { M().select([l.id]); M().remove(); return; }
+    M().change(() => {
+      if (id === 'trimIn') { const r = TV.trimIn(c, t, l.trim || 0); if (r) { l.start = r.start; l.dur = r.dur; if (l.type === 'video') l.trim = r.trim; } }
+      else if (id === 'trimOut') { const r = TV.trimOut(c, t); if (r) { l.start = r.start; l.dur = r.dur; } }
+      else if (id === 'toPlayhead') { l.start = Math.round(t * 1000) / 1000; l.dur = c.dur; }
+      else if (id === 'visible') l.visible = !l.visible;
+      else if (id === 'lock') l.locked = !l.locked;
+      else if (id === 'duplicate') {
+        const b = JSON.parse(JSON.stringify(l)); b.id = StudioDocument.id(); b.name = (l.name + ' copy').slice(0, 120);
+        b.start = Math.round((c.start + c.dur) * 1000) / 1000; b.dur = c.dur; b.locked = false;
+        const d = doc(); d.layers.splice(d.layers.indexOf(l), 0, b);
+        const need = Math.ceil(b.start + b.dur); if (need > d.duration) d.duration = Math.min(600, need);
+      }
+    });
+  }
+  function timelineMenu(x, y, clipEl) {
+    const l = clipEl && doc().layers.find(a => a.id === clipEl.dataset.id);
+    let model, run;
+    if (l) {
+      if (!M().selection.includes(l.id)) M().select([l.id]);
+      model = TV.clipMenu({ clip: clipOf(l), time: time(), locked: !!l.locked, visible: l.visible !== false, duration: doc().duration });
+      run = id => runClip(id, l);
+    } else {
+      model = TV.trackMenu({ playing, hasSelection: M().selection.length > 0 });
+      run = id => { if (id === 'play') playing ? pause() : play(); else if (id === 'fit') fitSequence(); else if (id === 'fitSelection') fitSelection(); else if (id === 'import') document.getElementById('imageFile')?.click(); };
+    }
+    M().menu(x, y, model.map(m => [m.label, () => { if (m.enabled) run(m.id); else M().notice(m.reason || 'Not available right now.'); }]));
+  }
+  q('#nst-canvas').addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); clearTimeout(hold); drag = null; timelineMenu(e.clientX, e.clientY, e.target.closest('.nst-clip')); });
+  let hold = 0;
+  q('#nst-canvas').addEventListener('pointerdown', e => {
+    clearTimeout(hold);
+    if (e.pointerType !== 'touch' || e.target.closest('[data-scrub]')) return;
+    const x = e.clientX, y = e.clientY, clipEl = e.target.closest('.nst-clip');
+    hold = setTimeout(() => { if (drag && drag.moved) return; drag = null; navigator.vibrate?.(12); timelineMenu(x, y, clipEl); }, 480);
+    const cancel = ev => { if (ev && ev.type === 'pointermove' && Math.hypot(ev.clientX - x, ev.clientY - y) < 10) return; clearTimeout(hold); window.removeEventListener('pointermove', cancel); window.removeEventListener('pointerup', cancel); window.removeEventListener('pointercancel', cancel); };
+    window.addEventListener('pointermove', cancel); window.addEventListener('pointerup', cancel); window.addEventListener('pointercancel', cancel);
+  });
+
   panel.addEventListener('click', e => {
     const b = e.target.closest('[data-nst]'); if (!b) return;
     const k = b.dataset.nst;

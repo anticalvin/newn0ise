@@ -30,5 +30,34 @@ const StudioTimelineView = (() => {
     if (px > view.scrollLeft+width-margin || px < view.scrollLeft) return Math.max(0,px-margin);
     return view.scrollLeft;
   }
-  return {PAD,clamp,fitPps,limits,zoomAround,fitRange,fitSequence,pinch,followPlayhead};
+  /* ---- clip edits from the playhead, shared by the context menu: all return plain numbers, rounded to the millisecond ---- */
+  const MIN_CLIP = .1, ms = n => Math.round(n*1000)/1000;
+  const inside = (clip,t,edge = .05) => t > clip.start+edge && t < clip.start+clip.dur-edge;
+  /* cut the beginning off at t: the clip starts later and (for video) its media offset moves with it */
+  function trimIn(clip,t,trim = 0) {
+    if (!inside(clip,t,MIN_CLIP/2)) return null;
+    return {start:ms(t),dur:ms(clip.start+clip.dur-t),trim:ms(trim+(t-clip.start))};
+  }
+  function trimOut(clip,t) { return inside(clip,t,MIN_CLIP/2) ? {start:clip.start,dur:ms(t-clip.start)} : null; }
+  /* what the menu offers for one clip. enabled is false when it cannot apply right now; reason says why in plain words */
+  function clipMenu({clip,time,locked = false,visible = true,duration = 8}) {
+    const at = inside(clip,time), inClip = inside(clip,time,MIN_CLIP/2);
+    return [
+      {id:'split',label:'Split at playhead',enabled:!locked && at,reason:'Move the playhead inside the clip.'},
+      {id:'trimIn',label:'Trim start to playhead',enabled:!locked && inClip,reason:'Move the playhead inside the clip.'},
+      {id:'trimOut',label:'Trim end to playhead',enabled:!locked && inClip,reason:'Move the playhead inside the clip.'},
+      {id:'toPlayhead',label:'Move start to playhead',enabled:!locked && Math.abs(clip.start-time) > .001 && time+clip.dur <= duration+600,reason:'The clip already starts here.'},
+      {id:'duplicate',label:'Duplicate after clip',enabled:true},
+      {id:'visible',label:visible ? 'Hide' : 'Show',enabled:true},
+      {id:'lock',label:locked ? 'Unlock' : 'Lock',enabled:true},
+      {id:'delete',label:'Delete',enabled:!locked,reason:'Unlock the clip first.'}
+    ];
+  }
+  /* what the menu offers on empty timeline: playing, fitting, importing */
+  const trackMenu = ({playing,hasSelection}) => [
+    {id:'play',label:playing ? 'Pause' : 'Play',enabled:true},{id:'fit',label:'Fit sequence',enabled:true},
+    {id:'fitSelection',label:'Zoom to selection',enabled:!!hasSelection,reason:'Select a clip first.'},
+    {id:'import',label:'Import video…',enabled:true}
+  ];
+  return {PAD,MIN_CLIP,inside,trimIn,trimOut,clipMenu,trackMenu,clamp,fitPps,limits,zoomAround,fitRange,fitSequence,pinch,followPlayhead};
 })();

@@ -353,6 +353,19 @@ const StudioWorkspace = (() => {
     tb.grip.oncontextmenu = e => { e.preventDefault(); toolbarMenu(); };
     startOnDrag(tb.grip,'toolbar','toolbar');
     strip.prepend(tb.grip);
+    /* right-click, or hold on touch, on any tool: move or hide it, or open the toolbar commands */
+    let press = null;
+    const stopPress = () => { clearTimeout(press?.timer); press = null; };
+    strip.addEventListener('contextmenu',e => { const el = e.target.closest('.tool'); if (!el || el === tb.grip) return; e.preventDefault(); e.stopPropagation(); stopPress(); toolContextMenu(toolId(el),e.clientX,e.clientY); });
+    strip.addEventListener('pointerdown',e => {
+      stopPress();
+      const el = e.target.closest('.tool'); if (e.pointerType !== 'touch' || !el || el === tb.grip) return;
+      const x = e.clientX, y = e.clientY;
+      press = {x,y,timer:setTimeout(() => { press = null; suppress = Date.now()+700; navigator.vibrate?.(12); toolContextMenu(toolId(el),x,y); },480)};
+    });
+    strip.addEventListener('pointermove',e => { if (press && Math.hypot(e.clientX-press.x,e.clientY-press.y) > 10) stopPress(); });
+    for (const ev of ['pointerup','pointercancel']) strip.addEventListener(ev,stopPress);
+    strip.addEventListener('click',e => { if (Date.now() < suppress && e.target.closest('.tool')) { e.preventDefault(); e.stopImmediatePropagation(); } },true);
     applyToolbar();
   }
   function applyToolbar() {
@@ -379,6 +392,19 @@ const StudioWorkspace = (() => {
     return {edge,rect,label:'Move toolbar to the '+edge};
   }
   const moveToolbar = edge => set(L.setToolbarEdge(cur(),edge));
+  function toolContextMenu(id,x,y) {
+    if (!id || !tb.byId[id]) return;
+    const l = cur(), order = L.toolOrder(l,tb.natural), i = order.indexOf(id), fixed = L.TB_FIXED.includes(id) || ['add','delete'].includes(id);
+    const actions = [];
+    if (l.locked) actions.push(['Layout is locked. Unlock it from the Window menu.',() => windowMenu()]);
+    else {
+      if (!fixed) actions.push(['Hide from toolbar',() => { set(L.setToolShown(cur(),id,false)); host.notice(toolLabel(id)+' hidden. Right-click the toolbar handle, then Customize tools, to bring it back.'); }]);
+      if (i > 0) actions.push(['Move earlier',() => set(L.moveTool(cur(),id,-1,tb.natural))]);
+      if (i < order.length-1) actions.push(['Move later',() => set(L.moveTool(cur(),id,1,tb.natural))]);
+    }
+    actions.push(['Customize tools…',customizeTools],['Toolbar menu…',toolbarMenu]);
+    (host.contextMenu || ((a,b,c) => host.menu('Tool',c)))(x,y,actions);
+  }
   function toolbarMenu() {
     const l = cur(), at = l.toolbar.edge;
     host.menu('Toolbar',[

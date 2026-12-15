@@ -33,3 +33,27 @@ test('pinch is anchored at the midpoint and ratio-based',() => {
 test('the playhead is followed only when it leaves the window',() => {
   const v = {pps:50,scrollLeft:100}; assert.equal(T.followPlayhead(v,4,400),100); assert.ok(T.followPlayhead(v,12,400) > 100); assert.equal(T.followPlayhead(v,1,400),Math.max(0,50-40));
 });
+
+test('clip edits from the playhead: trim in keeps the media offset, trim out keeps the start, edges are refused',() => {
+  const clip = {start:2,dur:4};
+  assert.deepEqual(JSON.parse(JSON.stringify(T.trimIn(clip,3,1))),{start:3,dur:3,trim:2});
+  assert.deepEqual(JSON.parse(JSON.stringify(T.trimOut(clip,5))),{start:2,dur:3});
+  assert.equal(T.trimIn(clip,2),null); assert.equal(T.trimIn(clip,6),null); assert.equal(T.trimOut(clip,1),null);
+  assert.equal(T.trimOut(clip,2.01),null,'would leave less than the minimum clip');
+});
+test('clip menu: enabled state follows the playhead and the lock',() => {
+  const on = (m,id) => m.find(x => x.id === id).enabled;
+  const m = T.clipMenu({clip:{start:2,dur:4},time:3});
+  assert.ok(on(m,'split') && on(m,'trimIn') && on(m,'trimOut') && on(m,'delete') && on(m,'toPlayhead'));
+  const out = T.clipMenu({clip:{start:2,dur:4},time:9});
+  assert.ok(!on(out,'split') && !on(out,'trimIn') && on(out,'duplicate'));
+  const locked = T.clipMenu({clip:{start:2,dur:4},time:3,locked:true,visible:false});
+  assert.ok(!on(locked,'split') && !on(locked,'delete') && on(locked,'duplicate'));
+  assert.equal(locked.find(x => x.id === 'lock').label,'Unlock'); assert.equal(locked.find(x => x.id === 'visible').label,'Show');
+  assert.ok(!on(T.clipMenu({clip:{start:3,dur:2},time:3}),'toPlayhead'));
+  assert.ok(m.filter(x => !x.enabled).every(x => x.reason !== undefined) && out.filter(x => !x.enabled).every(x => x.reason));
+});
+test('track menu: zoom to selection needs a selection',() => {
+  assert.ok(!T.trackMenu({playing:false,hasSelection:false}).find(x => x.id === 'fitSelection').enabled);
+  assert.equal(T.trackMenu({playing:true,hasSelection:true})[0].label,'Pause');
+});
