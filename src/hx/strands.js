@@ -126,7 +126,11 @@ export function followerPoints(sim,B,F,lengths,roots,out,m,{type,clump=.3,wet=0,
       const c=cl*(k/(m-1));p[0]+=ax+(px-ax)*c;p[1]+=ay+(py-ay)*c;p[2]+=az+(pz-az)*c;
       out[(w+k)*3]=p[0];out[(w+k)*3+1]=p[1];out[(w+k)*3+2]=p[2];}
     /* fine natural shape around the interpolated strand: a coil (curly, coily) or a planar wave (wavy), growing in from the root */
-    if(coil||wave)for(let k=1;k<m;k++){const a=(w+k-1)*3,b=(w+k)*3;t[0]=out[b]-out[a];t[1]=out[b+1]-out[a+1];t[2]=out[b+2]-out[a+2];const tl=Math.hypot(...t)||1;for(let c=0;c<3;c++)t[c]/=tl;
+    if(coil||wave)for(let k=1;k<m;k++){const a=(w+k-1)*3,b=(w+k)*3;t[0]=out[b]-out[a];t[1]=out[b+1]-out[a+1];t[2]=out[b+2]-out[a+2];const tl=Math.hypot(...t);
+      // Short or pinned guides can collapse neighbouring samples onto the tie.
+      // A coincident segment has no normal for the coil displacement.
+      if(tl<1e-8)continue;
+      for(let c=0;c<3;c++)t[c]/=tl;
       nn[0]=t[2];nn[1]=0;nn[2]=-t[0];let nl=Math.hypot(...nn);if(nl<.1){nn[0]=0;nn[1]=t[2];nn[2]=-t[1];nl=Math.hypot(...nn);}for(let c=0;c<3;c++)nn[c]/=nl;
       bb[0]=t[1]*nn[2]-t[2]*nn[1];bb[1]=t[2]*nn[0]-t[0]*nn[2];bb[2]=t[0]*nn[1]-t[1]*nn[0];
       const s=Le*k/(m-1),ramp=Math.min(1,s/.012),th=s/pitch*6.2832+ph,cr=coil*ramp,wv=wave?Math.sin(s/wl*6.2832+ph*2)*wave*.5*ramp:0;

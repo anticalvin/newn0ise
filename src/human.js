@@ -1,3 +1,4 @@
+import {anatomicalPose} from './hx/joints.js';
 /* Human runtime: a properly modelled, rigged person built from the MakeHuman core assets (CC0; see THIRD_PARTY.md and docs/CHARACTER_AUDIT.md).
    The data pack (tools/pack-human.mjs) holds the base mesh, 163-bone skeleton, skin weights and ~560 morph targets as sparse deltas.
    This file is our own code: it blends targets, rebuilds the skeleton to follow the new body, skins the mesh, and derives garments and hair
@@ -9,7 +10,7 @@ import {createHairGen,isGroom,isBeard} from './hairgen.js';
 import {createSkinLayers} from './skinlayers.js';
 import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const DEFAULT={base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
+export const DEFAULT={living:false,base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
   iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
   shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},outer:{style:'none',color:'#334155'},pose:'A-pose',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
@@ -27,7 +28,11 @@ export const ageYears=a=>a<.1875?1+a/.1875*10:a<.5?11+(a-.1875)/.3125*14:25+(a-.
 /* pose presets: bone name -> [x,y,z] radians. The rig rests in an A pose with identity bone axes, so a rotation about Z lifts an arm sideways and about X swings a limb forward. */
 const R=(o)=>o;
 const mir=(o)=>{const r={};for(const [k,v] of Object.entries(o)){r[k]=v;if(/\.L$/.test(k)){const e=o[k.replace(/\.L$/,'.R')];if(!e)r[k.replace(/\.L$/,'.R')]=[v[0],-v[1],-v[2]];}}return r;};
+const naturalPoses={
+  'At ease':[0,0,0,0], 'Portrait':[9,-16,-5,3], 'Candid':[-12,21,3,6], 'Listening':[4,11,8,-4]
+};
 export const POSES={
+  ...Object.fromEntries(Object.keys(naturalPoses).map(k=>[k,{}])),
   'A-pose':{},
   'Relaxed':mir({'upperarm01.L':[.05,0,-.35],'lowerarm01.L':[-.25,0,0],'spine02':[0,.04,0]}),
   'T-pose':mir({'upperarm01.L':[0,0,.9],'lowerarm01.L':[0,0,0]}),
@@ -392,6 +397,23 @@ export async function createHuman(c){
       tmp[o]=w0*P[a]+w1*P[b]+w2*P[c2]+A.off[o]*sx;tmp[o+1]=w0*P[a+1]+w1*P[b+1]+w2*P[c2+1]+A.off[o+1]*sy;tmp[o+2]=w0*P[a+2]+w1*P[b+2]+w2*P[c2+2]+A.off[o+2]*sz;}
     relaxOpenings(p.bnd,tmp);
     for(let i=0;i<pm.n;i++){const k=A.pv[i]*3;pos2[i*3]=tmp[k]*.1;pos2[i*3+1]=(tmp[k+1]+yOff)*.1;pos2[i*3+2]=tmp[k+2]*.1;}
+    if(active.get('glasses')===p){
+      const fit=S.glasses;
+      for(let i=0;i<pm.n;i++){
+        pos2[i*3]*=clampN(fit.width||1,.8,1.2);
+        pos2[i*3+1]+=clampN(fit.height||0,-.012,.012);
+        pos2[i*3+2]+=clampN(fit.depth||0,-.015,.025);
+      }
+    }
+    if(p.id==='toigo_fisherman_sweater'&&active.get('bottom')){
+      // Ease the lower rib band over the waist of the trousers.
+      let hem=Infinity;
+      for(let i=1;i<pos2.length;i+=3)hem=Math.min(hem,pos2[i]);
+      for(let i=0;i<pos2.length;i+=3){
+        const t=clampN(1-(pos2[i+1]-hem)/.22,0,1);
+        pos2[i]*=1+.15*t;pos2[i+2]*=1+.17*t;
+      }
+    }
     if(pm.kind==='clothes')weldedNormals(p,pos2);else g.computeVertexNormals();
     /* library garments are fitted to the rest body, then the body morphs/skin/pose push the collarbones, shoulders and arm roots out through the cloth, which showed as
        jagged skin triangles along the collar and sleeve openings. Lift the cloth along its normals by a small shell thickness (full at the opening, easing to 40% elsewhere). */
@@ -411,14 +433,22 @@ export async function createHuman(c){
   const isLib=id=>id&&id!=='none'&&(lib.hair.some(x=>x.id===id)||lib.clothes.some(x=>x.id===id)||lib.eyebrows.some(x=>x.id===id)||lib.eyelashes.some(x=>x.id===id));
   function setSlot(slot,d,color){
     const old=active.get(slot);if(old){root.remove(old.m);old.m.geometry.dispose();old.m.material.dispose();active.delete(slot);}
-    if(!d)return null;const p=makeProxy(d);root.add(p.m);active.set(slot,p);p.m.material.color.set(color||'#ffffff');return p;
+    if(!d)return null;const p=makeProxy(d);
+    const entry=lib[d.pm.kind]?.find(x=>x.id===d.id);
+    if(entry?.author)p.m.userData.credit={author:entry.author,source:entry.source,license:entry.license,changes:'Fitted and repacked by n0ise'};
+    if(slot==='glasses'){
+      const a=p.m.geometry.attributes;
+      for(let i=0;i<a.skinIndex.count;i++){a.skinIndex.setXYZW(i,boneIdx.get('head'),0,0,0);a.skinWeight.setXYZW(i,1,0,0,0);}
+      p.bnd=null;
+    }
+    root.add(p.m);active.set(slot,p);p.m.material.color.set(color||'#ffffff');return p;
   }
   /* head-local frame of a rest-space point (MakeHuman units, y not yet offset): the head bone's inverse bind matrix is exactly that transform */
   const _v=new THREE.Vector3();
   const toHead=(x,y,z)=>new THREE.Vector3(x*.1,(y+yOff)*.1,z*.1).sub(Hd[boneIdx.get('head')]);
   function eyeRest(sd){const h=man.bones[boneIdx.get('eye.'+sd)].h;const a=avg(h);return toHead(a[0],a[1],a[2]);}
   function buildGlasses(){
-    clearAccessories();const gs=S.glasses.style;if(!gs||gs==='none')return;
+    clearAccessories();const gs=S.glasses.style;if(!gs||gs==='none'||active.has('glasses'))return;
     const gmat=new THREE.MeshStandardMaterial({color:S.glasses.color,roughness:.25,metalness:.2}),dark=gs==='sunglasses'||gs==='visor';
     const lens=new THREE.MeshPhysicalMaterial({color:dark?'#0a0a0a':'#cfe7ff',roughness:.05,transmission:gs==='round'?.85:0,transparent:gs==='round',opacity:gs==='round'?.35:1,clearcoat:1});
     const parts=[];const mk=(m,tag,sd)=>{m.name='Glasses.'+tag;m.castShadow=false;acc.add(m);parts.push({m,tag,sd});return m;};
@@ -464,20 +494,24 @@ export async function createHuman(c){
   /* warm the asset cache one item at a time (data, skin weights, texture) so picking a style later costs a frame, not a download. kinds: 'hair', 'clothes', 'eyebrows' */
   const warmed=new Set();
   async function prefetch(kind,gap=40){
-    for(const x of (lib[kind]||[])){if(warmed.has(x.id))continue;warmed.add(x.id);
+    for(const x of (lib[kind]||[])){if(x.pack||warmed.has(x.id))continue;warmed.add(x.id);
       try{const d=await proxyData(x.id);if(d&&d.pm.tex)getTex(base+'a/'+d.pm.tex);}catch(e){warmed.delete(x.id);}
       await new Promise(r=>setTimeout(r,gap));}
   }
   async function outfit(){
     const seq=++outfitSeq,S0=structuredClone(S);
     const lite=id=>isLib(id)?id:'none';
-    const covers=['fedora01','fedora_cocked'].includes(S0.head.style);
+    const covers=lib.clothes.some(x=>x.slot==='head'&&x.id===S0.head.style)||['fedora01','fedora_cocked'].includes(S0.head.style);
     const nude=isNude(S0),wantSuit=!nude&&isLib(S0.suit.style);
     const req={hair:covers||isGroom(S0.hair.style)?'none':lite(S0.hair.style),brows:lite(S0.brows.style),lashes:S0.lashes?'eyelashes02':'none',suit:wantSuit?S0.suit.style:'none',shoes:lite(S0.shoes.style),hat:lite(S0.head.style)};
+    for(const slot of ['top','bottom','glasses']){
+      const id=S0[slot].style;
+      req[slot]=(slot==='glasses'||(!wantSuit&&!nude))&&lib.clothes.some(x=>x.slot===slot&&x.id===id)?id:'none';
+    }
     const ds={};
     try{await Promise.all(Object.entries(req).map(async([slot,id])=>{ds[slot]=id==='none'?null:await proxyData(id);}));}catch(e){console.warn('outfit asset failed',e);}
     if(seq!==outfitSeq)return false;
-    const col={hair:S0.hair.color,brows:S0.brows.color,lashes:'#101010',suit:S0.suit.color,shoes:S0.shoes.color,hat:S0.head.color};
+    const col={top:S0.top.color,bottom:S0.bottom.color,glasses:S0.glasses.color,hair:S0.hair.color,brows:S0.brows.color,lashes:'#101010',suit:S0.suit.color,shoes:S0.shoes.color,hat:S0.head.color};
     for(const slot of Object.keys(req))setSlot(slot,ds[slot]||null,col[slot]);
     for(const k of ['top','bottom','outer'])clearG(k);
     /* body-cut basics are only a base layer under or instead of a library outfit; bare slots stay bare */
@@ -556,7 +590,7 @@ export async function createHuman(c){
     if(!decalImgs.has(src)){const im=new Image();const rec={im,ready:false};im.onload=()=>{rec.ready=true;try{c.onTex&&c.onTex();}catch(e){}applyMaterials();};im.src=src;decalImgs.set(src,rec);}
     return decalImgs.get(src);
   }
-  const slotMesh=slot=>slot==='top'||slot==='bottom'||slot==='outer'?(gm.get(slot)&&gm.get(slot).m):(active.get(slot)&&active.get(slot).m);
+  const slotMesh=slot=>active.get(slot)?.m||gm.get(slot)?.m;
   /* the UV rectangle of the front of the chest: vertices at chest height, near the centre line, facing forward */
   function chestPanel(m){
     const g=m.geometry,p=g.attributes.position.array,nr=g.attributes.normal.array,uvs=g.attributes.uv.array,H=measure.stature||1.7;
@@ -665,6 +699,18 @@ export async function createHuman(c){
   function pose(name){
     S.pose=name;for(const q of pq)q.identity();const p=POSES[name]||{};
     for(const [k,v] of Object.entries(p)){const i=boneIdx.get(k);if(i!=null)pq[i].setFromEuler(new THREE.Euler(v[0],v[1],v[2],'XYZ'));}
+    if(Object.hasOwn(naturalPoses,name)){
+      const [turn,yaw,tilt,pitch]=naturalPoses[name];
+      const spec={spine:{flex:1,rot:turn},neck:{flex:3,rot:yaw*.55,lat:tilt*.6},head:{flex:pitch,rot:yaw*.45,lat:tilt*.4}};
+      for(const side of ['L','R']){
+        spec['shoulder.'+side]={abd:-20,flex:side==='L'?4:1,rot:7};
+        spec['elbow.'+side]={flex:side==='L'?10:13};
+        spec['forearm.'+side]={pron:53};
+        spec['clavicle.'+side]={elev:-3,protract:2};
+      }
+      anatomicalPose({bones,setBoneEuler,frames:()=>({Yax})},spec);
+      for(const side of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++)setBoneEuler('finger'+f+'-'+j+'.'+side,f===1?.05:.13,0,0);
+    }
     applyPoseQ();rig.updateMatrixWorld(true);ground();hooks.pose&&hooks.pose(name);
   }
   /* pose one bone with an Euler in rest-world axes (what FIRST LIGHT's procedural animation uses); the canonical local rotation is derived from it */
@@ -706,6 +752,7 @@ export async function createHuman(c){
   function load2(state){
     const st=structuredClone(state||{});const legacy=!('base' in st);
     if(!('wear' in st))delete S.wear;
+    if(!('liveHair' in st))delete S.liveHair;
     if(!('anat' in st))st.anat=0;if(!('asym' in st))st.asym=0; /* characters saved before the natural anatomy layer keep their exact shape */
     Object.assign(S,structuredClone(DEFAULT),st);
     if(legacy){S.base=S.gender>=.5?'male':'female';S.stature=st.stature||null;S.statureUser=!!S.stature;}
@@ -714,17 +761,17 @@ export async function createHuman(c){
     applySkin();setEye(S.eye);
   }
   /* ---- versioned character file (.n0character): the editable look plus what is needed to rebuild it, with the licence of every shipped asset ---- */
-  const CHAR_FORMAT='n0character',CHAR_VERSION=2;
-  function licenseOf(id){for(const k of ['hair','clothes','eyebrows','eyelashes']){const e=lib[k].find(x=>x.id===id);if(e)return {id,kind:k,license:/culturalibre/.test(id)?'see assets/human/library.json':'CC0-1.0',tags:e.tags||[]};}return null;}
+  const CHAR_FORMAT='n0character',CHAR_VERSION=3;
+  function licenseOf(id){for(const k of ['hair','clothes','eyebrows','eyelashes']){const e=lib[k].find(x=>x.id===id);if(e)return {id,kind:k,author:e.author,source:e.source,license:e.license||(/culturalibre/.test(id)?'see assets/human/library.json':'CC0-1.0'),tags:e.tags||[]};}return null;}
   function exportCharacter(){
-    const S2=structuredClone(S);const used=[S2.hair.style,S2.brows.style,S2.lashes?'eyelashes02':null,S2.suit.style,S2.shoes.style,S2.head.style].filter(x=>x&&x!=='none').map(licenseOf).filter(Boolean);
+    const S2=structuredClone(S);const used=[S2.hair.style,S2.brows.style,S2.lashes?'eyelashes02':null,S2.suit.style,S2.shoes.style,S2.head.style,S2.top.style,S2.bottom.style,S2.glasses.style].filter(x=>x&&x!=='none').map(licenseOf).filter(Boolean);
     return {format:CHAR_FORMAT,version:CHAR_VERSION,
       base:{asset:'makehuman-base-hm08',sha:man.sha,license:'CC0-1.0',bodyPreset:S2.base},
       morphology:{stature_cm:S2.stature,measured_stature_m:+measure.stature.toFixed(4),ageYears:+ageYears(S2.age).toFixed(1),muscle:S2.muscle,weight:S2.weight,proportions:S2.prop,ancestry:S2.race,face:S2.detail},
       rig:{profile:'makehuman-default-163',frames:'canonical-v1',poseSpace:'rest-world-euler',boneCount:bones.length},
       wardrobe:{hair:S2.hair,brows:S2.brows,lashes:S2.lashes,suit:S2.suit,top:S2.top,bottom:S2.bottom,shoes:S2.shoes,headwear:S2.head,glasses:S2.glasses},
-      materials:{slots:S2.mat,skin:{tex:S2.skinTex,tone:S2.tone,flat:S2.skin},eye:S2.eye},decals:S2.decal?[S2.decal]:[],groom:null,cloth:null,
-      animation:{pose:S2.pose,expression:S2.expr},look:S2,assets:used,gear:hooks.gearExport?hooks.gearExport():null};
+      materials:{slots:S2.mat,skin:{tex:S2.skinTex,tone:S2.tone,flat:S2.skin},eye:S2.eye},decals:S2.decal?[S2.decal]:[],groom:S2.liveHair||null,cloth:S2.wear||null,
+      animation:{living:!!S2.living,pose:S2.pose,expression:S2.expr},look:S2,assets:used,gear:hooks.gearExport?hooks.gearExport():null};
   }
   function validateCharacter(o){
     const e=[];if(!o||o.format!==CHAR_FORMAT)e.push('Not an n0ise character file.');else{if(!(o.version>=1&&o.version<=CHAR_VERSION))e.push('Unsupported character version '+o.version+'.');if(!o.look||typeof o.look!=='object')e.push('The file has no look to load.');
