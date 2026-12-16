@@ -38,10 +38,10 @@ class Grid{
 
 export function createStrands({THREE,H,bump}){
   const V=THREE.Vector3;
-  let hairMesh=null,browMesh=null,hidden=[],timer=0,tries=0,mats={},tier=(localStorage.getItem('n0.figtier')||'cinematic').toLowerCase(),mode=localStorage.getItem('n0.hairmode')||'strands',stats={strands:0,tris:0,ms:0,brows:0},mat=null,alphaCache=new WeakMap();
+  let hairMesh=null,browMesh=null,hidden=[],timer=0,tries=0,mats={},tier=(localStorage.getItem('n0.figtier')||'cinematic').toLowerCase(),mode=(()=>{try{const v=localStorage.getItem('n0.hairmode2');return v==='strands'?'strands':'cards';}catch(e){return 'cards';}})() /* authored cards are the default; the old key (n0.hairmode) is ignored so a stored 'strands' from before cannot switch the visible hair */,stats={strands:0,tris:0,ms:0,brows:0},mat=null,alphaCache=new WeakMap();
   const touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
   /* phones default to the cards (a strand head is about a million triangles); choosing Strands there is still allowed */
-  const userMode=()=>localStorage.getItem('n0.hairmode');
+  const userMode=()=>{try{return localStorage.getItem('n0.hairmode2');}catch(e){return null;}};
   const strandsOn=()=>mode==='strands'&&!(touch&&userMode()!=='strands');
   /* roots per head: High 55k, Cinematic 90k (desktop); very short styles get more (they are cheap, 3 points), long ones fewer (14 points); forced strands on a phone: 30% */
   const COUNT=L=>tier==='low'?0:Math.round((tier==='cinematic'?90000:55000)*(L<.03?1.5:L<.1?1:L<.4?.9:.75)*(touch?.3:1));
@@ -76,6 +76,8 @@ gl_Position=projectionMatrix*mvPosition;`);
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTan;varying float vCov;').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;')
         .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vColor.rgb;{ float ig=fract(sin(dot(gl_FragCoord.xyz,vec3(12.9898,78.233,37.719)))*43758.5453);diffuseColor.a=vCov>.999?1.:clamp(vCov+(ig-.5)*.5,0.,1.); }')
         .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularColor = vec3( 0.0 ); material.specularF90 = 0.0;').replace('#include <lights_physical_pars_fragment>',chunk);
+      // A complete fitted base needs no dither to fill gaps between fibres.
+      if(covK===1.05)sh.fragmentShader=sh.fragmentShader.replace('vCov+(ig-.5)*.5','vCov');
     };
     mat.customProgramCacheKey=()=>'n0strand-p0-'+covK;
     return mat;
@@ -181,10 +183,70 @@ gl_Position=projectionMatrix*mvPosition;`);
     }
     return {hair,strands,babies,inner:0,Lmax:.47,cur:{amp:.00065,per:.06},swept:true};
   }
+  // Short arcs follow each card's texture direction. Keep the authored
+  // silhouette underneath and use the same spring chains as the cards.
+  function* accents(hair,A,rnd,centre){
+    const budget=touch?2200:tier==='cinematic'?10500:5800;
+    const S=sampleShell(hair,budget,rnd,centre,A),strands=[];
+    const g=hair.geometry,I=g.index.array,{position:p,uv}=g.attributes;
+    const a=new V(),b=new V(),d=new V(),n=new V(),side=new V();
+    const tied=H.S.hair.style==='ponytail01';
+    let babies=0;
+    // Find the fitted frontal edge in narrow strips across the forehead.
+    const edge=new Map();
+    for(let i=0;tied&&i<S.x.length;i++){
+      if(S.z[i]<centre.z+.049||S.y[i]<centre.y||Math.abs(S.x[i])>.079)continue;
+      const bin=Math.round(S.x[i]*500),old=edge.get(bin);
+      if(old===undefined||S.y[i]<S.y[old])edge.set(bin,i);
+    }
+    for(const i of edge.values()){
+      for(let k=0;k<(touch?3:10);k++){
+        const x=S.x[i]+(rnd()-.5)*.003,y=S.y[i],z=S.z[i];
+        const sign=x<0?-1:1,temple=Math.abs(x)>.055;
+        const reach=(.002+rnd()*.006)*(temple?1.8:1);
+        const pts=[],nrm=[],sweep=sign*(.002+.007*rnd());
+        for(let j=0;j<=5;j++){
+          const t=j/5;
+          pts.push(x+sweep*t,y-reach*t+.003*t*t,z+.002*Math.sin(t*Math.PI)+.001*t);
+          nrm.push(x*7,.28,1);
+        }
+        strands.push({pts,nrm,len:reach+.005,rootCell:i,hw:.45+rnd()*.32,tint:1.1+rnd()*.7});
+        babies++;
+      }
+    }
+    for(let i=0;i<S.x.length;i++){
+      if(!(i%128)&&performance.now()>deadline)yield;
+      const k=3*S.tri[i],u=I[k],v=I[k+1],w=I[k+2];
+      a.fromBufferAttribute(p,u);
+      b.fromBufferAttribute(p,v).sub(a);
+      d.fromBufferAttribute(p,w).sub(a).multiplyScalar(uv.getX(v)-uv.getX(u))
+        .addScaledVector(b,uv.getX(u)-uv.getX(w));
+      if(d.lengthSq()<1e-15)continue;
+      d.normalize();
+      n.set(S.nx[i],S.ny[i],S.nz[i]);
+      const x=S.x[i],y=S.y[i],z=S.z[i],crown=y>centre.y+.045;
+      if((crown||tied&&y>centre.y?d.z:d.y)>0)d.negate();
+      side.crossVectors(n,d);
+      const loose=rnd()<.032,fine=S.a[i]<.75;
+      if(fine)babies++;
+      const len=(.008+.014*rnd())*(loose?1.55:fine?.65:1);
+      const lift=loose?.002+rnd()*.004:.00035+rnd()*.00085;
+      const bend=(rnd()-.5)*(loose?.008:.0018),pts=[],nrm=[];
+      for(let j=0;j<=4;j++){
+        const t=j/4,h=Math.sin(Math.PI*t)*lift+(loose?.002:-.001)*t*t;
+        a.set(x,y,z).addScaledVector(d,t*len).addScaledVector(n,h).addScaledVector(side,bend*t*t);
+        pts.push(a.x,a.y-(loose?.003:0)*t*t,a.z);
+        nrm.push(n.x,n.y,n.z);
+      }
+      strands.push({pts,nrm,len,rootCell:k,hw:fine?.48:.72,tint:1.08+rnd()*.66});
+    }
+    return {hair,strands,babies,inner:0,accent:true,Lmax:.05,cur:{amp:.00009,per:.026}};
+  }
   function* hairPass(){
-    const {hair}=cardMeshes();if(H.S.liveHair||H.S.hair.style.startsWith('elvs_'))return null;if(!hair||tier==='low'||!strandsOn()||H.S.hair.style==='none')return null;
+    const {hair}=cardMeshes();if(H.S.liveHair)return null;if(!hair||tier==='low'||H.S.hair.style==='none')return null;
     const A=alphaOf(hair.material.map);if(!A){return 'wait';}
     const rnd=mulberry((H.S.seed||1)*7919+13),j=headJoint(),centre=new V(j.x,j.y+.09,j.z),id=H.S.hair.style,Lmax=LEN[id]??1,N=COUNT(Lmax);
+    if(!strandsOn()||id.startsWith('elvs_'))return yield* accents(hair,A,rnd,centre);
     if(id==='ponytail01'&&H.S.hair.swept)return yield* sweptPass(hair,rnd);
     if(Lmax<.03)return buzzPass(hair,rnd,j,centre,N);
     const S=sampleShell(hair,tier==='cinematic'?11000:8000,rnd,centre,A),ns=S.x.length;if(ns<200)return null;
@@ -279,7 +341,7 @@ gl_Position=projectionMatrix*mvPosition;`);
     const pos=new Float32Array(nv*3),nor=new Int8Array(nv*3),tan=new Int8Array(nv*3),col=new Uint8Array(nv*3),shw=new Float32Array(nv*2),sk=new Uint8Array(nv*4),sw=new Uint8Array(nv*4),idx=new Uint32Array(ni);
     const q8=v=>Math.max(-127,Math.min(127,Math.round(v*127)));
     /* skin comes from the nearest card vertex */
-    const cg=opts.mesh.geometry,CP=cg.attributes.position.array,CI=cg.attributes.skinIndex.array,CW=cg.attributes.skinWeight.array,vg=new Grid(.03);for(let i=0;i<CP.length/3;i++)vg.add(i,CP[i*3],CP[i*3+1],CP[i*3+2]);
+    const cg=opts.mesh.geometry,CP=cg.attributes.position.array,CI=(opts.mesh.userData.hairLiveOrig||{index:cg.attributes.skinIndex}).index.array,CW=(opts.mesh.userData.hairLiveOrig||{weight:cg.attributes.skinWeight}).weight.array,vg=new Grid(.03);for(let i=0;i<CP.length/3;i++)vg.add(i,CP[i*3],CP[i*3+1],CP[i*3+2]);
     if(performance.now()>deadline)yield;
     const hb=headBone();
     const nearestSkin=(x,y,z)=>{let best=-1,bd=1e9;for(const r of [.03,.06]){vg.each(x,y,z,r,i=>{const d=(CP[i*3]-x)**2+(CP[i*3+1]-y)**2+(CP[i*3+2]-z)**2;if(d<bd){bd=d;best=i;}});if(best>=0)break;}return best;};
@@ -373,15 +435,15 @@ gl_Position=projectionMatrix*mvPosition;`);
   async function drive(gen,tok){for(;;){const t=performance.now();deadline=t+BUDGET;const n=gen.next();stats.maxSliceMs=Math.max(stats.maxSliceMs||0,Math.round(performance.now()-t));if(n.done)return n.value;if(tok!==token)return undefined;await slice();if(tok!==token)return undefined;}}
   async function build(){
     const tok=++token,t0=performance.now();clear();
-    if(tier==='low'||!strandsOn()){bump();return;}
+    if(tier==='low'){bump();return;}
     const tp=performance.now();let hp,bp;
     try{hp=await drive(hairPass(),tok);if(tok!==token)return;bp=await drive((function*(){return browPass();})(),tok);if(tok!==token)return;}finally{deadline=1e18;}
     stats.passMs=Math.round(performance.now()-tp);
     if(hp==='wait'||bp==='wait'){if(tries++<40)timer=setTimeout(build,300);return;}tries=0;
     if(hp&&hp.strands.length>100){const col=(H.S.hair.color&&H.S.hair.color!=='#ffffff')?H.S.hair.color:'#3b2417';
-      const tm=performance.now();const r=await drive(buildMesh(hp.strands,{mesh:hp.hair,color:col,width:hp.swept?.00014:.00015,tip:.09,seg:hp.swept?.024:hp.Lmax<.2?.016:.05,maxS:hp.swept?18:hp.Lmax<.03?3:hp.Lmax<.2?8:10,curl:hp.cur,clump:.0028,salt:1,name:'StrandHair',covK:1.3}),tok);if(tok!==token||!r){deadline=1e18;return;}
-      stats.meshMs=Math.round(performance.now()-tm);hairMesh=r.m;H.root.add(hairMesh);underlay(hp.hair);stats.strands=hp.strands.length;stats.tris+=r.tris;stats.babies=hp.babies;stats.inner=hp.inner;stats.tufts=hp.tufts||0;stats.maxWidthMm=+(r.maxHalf*2000).toFixed(3);
-      if(H.portrait&&H.scalpDark)H.scalpDark(.3);}
+      const tm=performance.now();const r=await drive(buildMesh(hp.strands,{mesh:hp.hair,color:col,width:hp.swept?.00014:.00015,tip:.09,seg:hp.accent?.004:hp.swept?.024:hp.Lmax<.2?.016:.05,maxS:hp.swept?18:hp.Lmax<.03?3:hp.Lmax<.2?8:10,curl:hp.cur,clump:hp.accent?0:.0028,salt:1,name:'StrandHair',covK:hp.accent?1.05:1.3}),tok);if(tok!==token||!r){deadline=1e18;return;}
+      stats.meshMs=Math.round(performance.now()-tm);hairMesh=r.m;H.root.add(hairMesh);if(!hp.accent)underlay(hp.hair);stats.strands=hp.strands.length;stats.tris+=r.tris;stats.babies=hp.babies;stats.inner=hp.inner;stats.tufts=hp.tufts||0;stats.maxWidthMm=+(r.maxHalf*2000).toFixed(3);
+      if(!hp.accent&&H.portrait&&H.scalpDark)H.scalpDark(.3);}
     if(bp&&bp.strands.length>50){const col=H.S.brows.color&&H.S.brows.color!=='#ffffff'?H.S.brows.color:'#3b2417';
       const r=await drive(buildMesh(bp.strands,{mesh:bp.brows,color:col,width:.00004,tip:.25,seg:.002,maxS:4,curl:{amp:.00004,per:.02},clump:.0001,salt:2,name:'StrandBrows',covK:2.4,rootSkin:true,headOnly:true /* brows ride the head bone only: hairs bound to the face bones were displaced from their roots (a floating clump above the arch) */}),tok);if(tok!==token||!r){deadline=1e18;return;}
       browMesh=r.m;H.root.add(browMesh);bp.brows.visible=false;hidden.push(bp.brows);stats.brows=bp.strands.length;stats.browsPerSide=bp.per.slice();stats.browMaxWidthMm=+(r.maxHalf*2000).toFixed(3);stats.tris+=r.tris;}
@@ -390,7 +452,7 @@ gl_Position=projectionMatrix*mvPosition;`);
   const later=(ms=450)=>{clearTimeout(timer);token++;tries=0;timer=setTimeout(()=>{build().catch(e=>{console.error('strand hair',e);clear();});},ms);}; /* token++: an edit cancels a build in flight at its next slice; only the latest edit builds */
   return {
     get stats(){return stats;},get mode(){return mode;},get tier(){return tier;},get hair(){return hairMesh;},get brows(){return browMesh;},
-    get active(){return strandsOn();},setMode(m){mode=m==='cards'?'cards':'strands';localStorage.setItem('n0.hairmode',mode);later(30);},
+    get active(){return strandsOn();},setMode(m){mode=m==='cards'?'cards':'strands';localStorage.setItem('n0.hairmode2',mode);later(30);},
     setTier(t){tier=String(t).toLowerCase();later(30);},
     /* hooks: hairstyle or body rebuilt */
     onOutfit(){if(strandsOn()&&tier!=='low'){const c=cardMeshes();{if(c.hair&&c.hair.visible&&!H.S.liveHair&&!H.S.hair.style.startsWith('elvs_'))underlay(c.hair);if(c.brows&&c.brows.visible){c.brows.visible=false;hidden.push(c.brows);}}}later(160);},onBody(){later(600);},

@@ -17,11 +17,11 @@ if(!out){console.error('usage: node tools/char-shots.mjs <outdir> <label> [looks
 const LOOKS={
   male:{base:'male',stature:178,age:.5,muscle:.58,weight:.46,skin:'#a8714f',eye:'#4a3020',hair:{style:'short01',color:'#2b1b12'},top:{style:'tank',color:'#d8d4cc'},bottom:{style:'shorts',color:'#2a2d33'}},
   female:{base:'female',stature:166,age:.46,muscle:.4,weight:.45,skin:'#e0b08f',eye:'#3f5f4a',hair:{style:'bob01',color:'#5a3a24'},top:{style:'tank',color:'#d8d4cc'},bottom:{style:'shorts',color:'#2a2d33'}},
-  deep:{base:'female',stature:170,age:.5,muscle:.45,weight:.55,skin:'#5a3a28',eye:'#2a1a10',hair:{style:'afro01',color:'#15100d'},top:{style:'croptank',color:'#e8e4dc'},bottom:{style:'shorts',color:'#2a2d33'}},
+  deep:{base:'female',stature:170,age:.5,muscle:.45,weight:.55,skin:'#5a3a28',eye:'#2a1a10',hair:{style:'toigo_curled_under_bob',color:'#15100d'},top:{style:'croptank',color:'#e8e4dc'},bottom:{style:'shorts',color:'#2a2d33'}},
   heavy:{base:'male',stature:175,age:.62,muscle:.5,weight:.9,skin:'#d9a984',eye:'#5a6a7a',hair:{style:'short01',color:'#8a8a8a'},top:{style:'tee',color:'#2e3a46'},bottom:{style:'trousers',color:'#3a3a3a'}},
 };
 const VIEWS={ // [targetY as fraction of height or 'eye', distance(m) or 'fit', direction]
-  front:['body',[0,.06,1]],profile:['body',[1,.06,0]],three:['body',[.62,.08,.78]],full:['body',[0,.0,1]],face:['eye',[0,.03,1],.62],face3:['eye',[.55,.05,.83],.62],face_profile:['eye',[1,.03,0],.62],
+  front:['body',[0,.06,1]],profile:['body',[1,.06,0]],profileR:['body',[-1,.06,0]],three:['body',[.62,.08,.78]],full:['body',[0,.0,1]],face:['eye',[0,.03,1],.62],face3:['eye',[.55,.05,.83],.62],face_profile:['eye',[1,.03,0],.62],back:['body',[0,.06,-1]],head3:['eye',[.55,.05,.83],1.1],headback:['eye',[0,.03,-1],1.1],headprofile:['eye',[1,.03,0],1.1],headtop:['eye',[0,1,.08],1.1],
 };
 if(process.env.NEW){ /* the new pipeline: groomed hair cards, tone-fitted skin with layers, beard */
   Object.assign(LOOKS.male,{skinFit:1,skin:'#b98560',hair:{style:'g:texcrop',color:'#2b1b12'},beard:{style:'b:short',color:'#2b1b12'},skinx:{pigment:.6,veins:.5,bodyHair:.5,wrinkles:.1,lips:.4,blush:.15}});
@@ -46,16 +46,16 @@ const ev=async(expression)=>{const r=await send('Runtime.evaluate',{expression,a
 await send('Runtime.enable');await send('Page.enable');await mkdir(out,{recursive:true});
 const W=+(process.env.W||840),Hh=+(process.env.H||1200);
 await send('Emulation.setDeviceMetricsOverride',{width:W,height:Hh,deviceScaleFactor:1,mobile:false});
-await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('n0.figlight','"+(process.env.LIGHT||'Showroom')+"');localStorage.setItem('n0.figtier','"+(process.env.TIER||'High')+"');"});
+await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('n0.figlight','"+(process.env.LIGHT||'Showroom')+"');localStorage.setItem('n0.figtier','"+(process.env.TIER||'High')+"');"+(process.env.INIT||'')});
 await send('Page.navigate',{url:base+'/character.html'});
 for(let i=0;i<240;i++){await sleep(500);if(await ev('!!(window.__hum&&window.__cam)'))break;}
 await ev("(()=>{const s=document.createElement('style');s.textContent='#panel,#top,#fload,#ft,#n-launch,#fsh,#fsring{opacity:0!important;pointer-events:none!important}';document.head.appendChild(s);})()");
 for(const lk of looks){
   const L=LOOKS[lk];if(!L){console.log('unknown look',lk);continue;}
-  await ev(`(async()=>{const H=window.__hum;const S=Object.assign(structuredClone(H.S),${JSON.stringify(L)});S.pose='A-pose';S.expr=${JSON.stringify(L.expr||{})};await window.__setState(S);await H.setBase&&0;return 1})()`);
+  await ev(`(async()=>{const H=window.__hum;const S=Object.assign(structuredClone(H.S),${JSON.stringify(L)});S.pose=${JSON.stringify(process.env.POSE||'Normal')};S.expr=${JSON.stringify(L.expr||{})};await window.__setState(S);await H.setBase&&0;return 1})()`);
   await sleep(+(process.env.SETTLE||9000));
   if(process.env.PRE){await ev(readFileSync(process.env.PRE,'utf8'));await sleep(1500);}
-  if(process.env.PROBE){const r=await ev(readFileSync(process.env.PROBE,'utf8'));if(typeof r==='string'&&r.startsWith('data:image')){await writeFile(join(out,'probe-'+lk+'.png'),Buffer.from(r.split(',')[1],'base64'));console.log(lk,'PROBE png');}else console.log(lk,'PROBE',typeof r==='string'?r:JSON.stringify(r));continue;}
+  if(process.env.PROBE&&(!process.env.PROBE_LAST||lk===looks[looks.length-1])){const r=await ev(readFileSync(process.env.PROBE,'utf8'));if(typeof r==='string'&&r.startsWith('data:image')){await writeFile(join(out,'probe-'+lk+'.png'),Buffer.from(r.split(',')[1],'base64'));console.log(lk,'PROBE png');}else console.log(lk,'PROBE',typeof r==='string'?r:JSON.stringify(r));if(!process.env.PROBE_LAST)continue;}
   for(const v of views){const V=VIEWS[v];if(!V){console.log('unknown view',v);continue;}
     await ev(`(()=>{const H=window.__hum,C=window.__cam,T=H.root.position.constructor,V=${JSON.stringify(V)};
       const THREE_V=(a)=>new T(a[0],a[1],a[2]);const hgt=H.stature?H.stature():null;
