@@ -2068,16 +2068,32 @@ const mqDesk=matchMedia('(min-width:900px)');
 
 // The inspector flows below the phone canvas. Preserve the level requested by
 // editing tools without intercepting native scrolling or offsetting the camera.
-const sheet={idx:2,coverPx:()=>0,setIdx(i){this.idx=clamp(i,0,3);}};
+/* Phone layout: the scene is pinned at the top and only the settings below it scroll. The old sheet "levels" now pick how much of the screen the
+   pinned scene takes (0 = most of it, 3 = least), so the object is never covered and tools that ask for a level (placement, physics) still work. */
+const STAGE_FR=[.7,.5,.4,.27];
+const sheet={idx:2,coverPx:()=>0,setIdx(i){this.idx=clamp(i,0,3);document.documentElement.style.setProperty('--stage-fr',STAGE_FR[this.idx]);document.body.dataset.stageIdx=this.idx;}};
+sheet.setIdx(2);
+{const g=$('#stagegrip'),st=$('#stage');if(g&&st){let y0=0,h0=0,on=false;
+  const snap=h=>{const f=h/innerHeight;let b=0;STAGE_FR.forEach((v,i)=>{if(Math.abs(v-f)<Math.abs(STAGE_FR[b]-f))b=i;});return b;};
+  g.addEventListener('pointerdown',e=>{on=true;y0=e.clientY;h0=st.getBoundingClientRect().height;g.setPointerCapture(e.pointerId);st.classList.add('dragging');});
+  g.addEventListener('pointermove',e=>{if(!on)return;const h=clamp(h0+e.clientY-y0,150,innerHeight-250);st.style.height=h+'px';needResize=true;});
+  const end=e=>{if(!on)return;on=false;st.classList.remove('dragging');const h=st.getBoundingClientRect().height,moved=Math.abs(e.clientY-y0)>6;st.style.height='';sheet.setIdx(moved?snap(h):(sheet.idx+1)%4);};
+  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+  g.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();sheet.setIdx(sheet.idx-1);}else if(e.key==='ArrowUp'){e.preventDefault();sheet.setIdx(sheet.idx+1);}});}}
 
 /* ---------- tabs ---------- */
-const TABN=[['world','World'],['build','Build'],['scene','Scene'],['models','Models'],['model','Model'],['draw','Sigil'],['scan','Scan'],['look','Look'],['mat','Material'],['garm','Garments'],['export','Export']];
-const paneEls={};
+const TABN=[['scene','Scene'],['build','Build'],['world','World'],['models','Models'],['model','Model'],['draw','Sigil'],['scan','Scan'],['look','Look'],['mat','Material'],['garm','Garments'],['export','Export']];
+const paneEls={};let lookSw=null;
 addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#panes'))S.apprTouch=performance.now();},true);addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#panes'))S.apprTouch=performance.now();},true);addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#panes'))S.apprTouch=performance.now();},true);
 function setTab(id){
   try{const b=document.body;b.classList.remove('n-wipe');void b.offsetWidth;b.classList.add('n-wipe');setTimeout(()=>b.classList.remove('n-wipe'),220);}catch(e){}
   try{if(window.__scu&&window.__scu.on&&id!=='scene'&&id!=='mat')window.__scu.setOn(false);}catch(e){}
-  TABN.forEach(([k])=>{$('#tab_'+k).setAttribute('aria-selected',k===id);paneEls[k].hidden=k!==id;});
+  /* Look and Material are one surface: the "look" tab owns a pane with both, switched by a small control at its top. 'mat' stays a valid id for callers. */
+  const disp=id==='mat'?'look':id;if(id==='mat'||id==='look')S.lookSub=id;
+  TABN.forEach(([k])=>{$('#tab_'+k).setAttribute('aria-selected',k===disp);paneEls[k].hidden=k==='mat'?id!=='mat':k==='look'?disp!=='look':k!==id;});
+  if(paneEls.lookfx)paneEls.lookfx.hidden=id==='mat';
+  if(lookSw)lookSw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===id)));
+  try{const t=$('#tab_'+disp);if(t&&t.scrollIntoView&&!mqDesk.matches)tabsEl.scrollTo({left:t.offsetLeft-tabsEl.clientWidth/2+t.offsetWidth/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}catch(e){}
   panes.scrollTop=0;S.tab=id;try{SIG&&SIG.onTab(id);}catch(e){console.error(e);}try{setSelBox();}catch(e){}try{paintBar();}catch(e){}
   if(id!=='mat'&&MS)MS.paintOff();
   if(id==='garm'&&GARM){try{GARM.open();}catch(e){console.error(e);}}
@@ -2091,16 +2107,24 @@ function setTab(id){
 const TABIC={garm:'<path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3c-1 2-2 3-4 3S9 5 8 3Z"/>',build:'<path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/>',world:'<path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',scene:'<path d="M12 3 3 8l9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>',model:'<path d="M8 4 4 6v5l4 2 4-2V6zM16 11l-4 2v5l4 2 4-2v-5zM4 11l4 2v5l-4-2"/>',models:'<path d="M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z"/>',draw:'<path d="M4 20c2-6 4-12 9-12 3 0 3 4 1 6-2 2-5 0-3-3M16 5l3 3"/>',scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',look:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>',mat:'<circle cx="12" cy="12" r="8"/><path d="M8 9.5a5 5 0 0 1 3.5-2.4M15.5 16.5a5 5 0 0 1-3 1.2"/>',export:'<path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/>'};
 function placeTabs(){
   const app=document.querySelector('.app'),main=document.querySelector('.main');
-  if(!mqDesk.matches){if(tabsEl.parentNode!==app){app.insertBefore(tabsEl,main.nextSibling);}tabsEl.classList.add('dock');}
-  else{if(tabsEl.parentNode!==sheetEl){sheetEl.insertBefore(tabsEl,panes);}tabsEl.classList.remove('dock');}
+  /* the tab strip always lives in the sheet (it sticks to the top of the scrolling settings on phones) */
+  const ref=!mqDesk.matches&&$('#insphead')||panes;
+  if(tabsEl.parentNode!==sheetEl||tabsEl.nextElementSibling!==ref)sheetEl.insertBefore(tabsEl,ref);
+  tabsEl.classList.toggle('dock',!mqDesk.matches);
 }
 function buildTabs(){
   TABN.forEach(([k,l])=>{
     const b=el('button','tab',l);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(TABIC[k]||'')+'</svg><span>'+l+'</span>';b.id='tab_'+k;b.setAttribute('role','tab');
-    b.addEventListener('click',()=>{setTab(k);if(!mqDesk.matches){if(k==='draw')sheet.setIdx(1);else if(sheet.idx<2)sheet.setIdx(2);}});
+    b.addEventListener('click',()=>{setTab(k==='look'&&S.lookSub==='look'?'look':k==='look'?'mat':k);if(!mqDesk.matches){if(k==='draw')sheet.setIdx(1);else if(sheet.idx<2)sheet.setIdx(2);}});
+    if(k==='mat')b.hidden=true;
+    if(k==='look')b.querySelector('span').textContent=b.title='Look & material';
     tabsEl.appendChild(b);
     const p=el('div');p.id='pane_'+k;p.hidden=true;panes.appendChild(p);paneEls[k]=p;
   });
+  {const lp=paneEls.look,fx=el('div');fx.id='pane_lookfx';paneEls.lookfx=fx;
+   lookSw=el('div','lksw');lookSw.setAttribute('role','group');lookSw.setAttribute('aria-label','Look and material');
+   [['mat','Material'],['look','Effects look']].forEach(([v,l])=>{const b=el('button','chip',l);b.type='button';b.dataset.sub=v;b.addEventListener('click',()=>setTab(v));lookSw.appendChild(b);});
+   lp.append(lookSw,paneEls.mat,fx);}
 }
 
 /* ---------- control helpers ---------- */
@@ -2378,7 +2402,7 @@ function surfRefresh(){
 function openNodeGraph(){const o=objById(S.sel!=null?S.sel:S.fxTarget);if(!o){toast('Pick an object first, or add a shape.');return;}if(o.kind==='viz'||o.kind==='splat'){toast('This kind of object has no surface to shade.');return;}
   if(nodeMat)nodeMat.close();nodeMat=openNodeMat({THREE,RoomEnvironment,el,sliderRow,chipRow,toast,o,onApply:g=>{if(MS)MS.clearTex(o);const r=ngApply(THREE,o,g,512);if(MS)MS.physProps(o);bump();toast(r.done?'Material applied to '+o.name+'.'+(r.skipped?' Some parts have no UV map and were skipped.':''):'This object has no UV map, so the graph can’t be wrapped on it. Try a built-in shape.',5000);},onClear:()=>{bump();},onClose:()=>{nodeMat=null;bump();}});}
 function buildLookPane(){
-  const p=paneEls.look,P=N0.P;
+  const p=paneEls.lookfx,P=N0.P;
   {const ms=sec(p,'Material');ms.appendChild(el('div','note','A real material for the selected object: colour, metal, roughness, glow, bump and opacity, each from a value or a procedural pattern. Opens a workshop with a 3D preview.'));
     const mr=el('div','chips');
     mr.appendChild(btn('Material graph (nodes)','pri',openNodeGraph));
@@ -2435,7 +2459,7 @@ function buildLookPane(){
   const s5=sec(p,'Skin');
   chipRow(s5,[['lab','Lab'],['parchment','Parchment'],['utility','Utility']],v=>document.documentElement.dataset.skin===v,v=>setSkin(v));
 }
-function rebuildLook(){paneEls.look.innerHTML='';lookSyncs=[];buildLookPane();}
+function rebuildLook(){paneEls.lookfx.innerHTML='';lookSyncs=[];buildLookPane();}
 function setSkin(v){document.documentElement.dataset.skin=v;try{localStorage.setItem('n0ise.studio.skin',v);}catch(e){}}
 
 /* ---------- EXPORT pane ---------- */
