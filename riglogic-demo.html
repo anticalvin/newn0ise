@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>RigLogic demo (dev)</title>
+<style>
+:root{color-scheme:dark light;--bg:#000;--fg:#fff;--mut:#9a9a9a;--line:#ffffff26}
+@media(prefers-color-scheme:light){:root{--bg:#fff;--fg:#000;--mut:#666;--line:#00000026}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+h1{font-size:18px;margin:0 0 4px}p{color:var(--mut);margin:0 0 12px}
+canvas{width:100%;max-width:360px;aspect-ratio:1;border:1px solid var(--line);border-radius:16px;display:block}
+.row{display:flex;align-items:center;gap:10px;min-height:44px}.row label{width:76px}.row input{flex:1;min-height:44px}.row output{width:40px;text-align:right;font-variant-numeric:tabular-nums}
+button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit}button:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+pre{font:12px/1.5 ui-monospace,monospace;color:var(--mut);white-space:pre-wrap}
+</style></head><body>
+<h1>RigLogic demo</h1><p id="src">loading rig…</p>
+<canvas id="c" width="720" height="720" aria-label="Face drawn from rig output"></canvas>
+<div id="ctl"></div><div class="row"><button id="tog">Use rig: on</button><button id="bench">Run 5000 evals</button></div><pre id="out"></pre>
+<script type="module">
+import {loadRigLogic} from './src/hx/riglogic.js';import {createRigFaceBridge,GUI_MAP} from './src/hx/riglogic-face.js';
+const q=new URLSearchParams(location.search);const rig=await loadRigLogic(q.get('dna')||'./data/riglogic/demo.dna.json',{onError:e=>console.warn('rig unavailable',e)});
+const bridge=createRigFaceBridge(rig);let useRig=bridge.ready;
+const S={smile:0,blink:0,browUp:0,jaw:0};const ctl=document.getElementById('ctl');
+for(const k of Object.keys(S)){ctl.insertAdjacentHTML('beforeend',`<div class="row"><label for="s_${k}">${k}</label><input id="s_${k}" type="range" min="0" max="1" step="0.01" value="0"><output id="o_${k}">0.00</output></div>`);
+  document.getElementById('s_'+k).oninput=e=>{S[k]=+e.target.value;document.getElementById('o_'+k).value=S[k].toFixed(2);draw();};}
+/* fallback = the current n0ise AU->morph rule for the same four controls (approximate, only for the A/B in this demo) */
+const fallback=s=>({'mouth-corner-puller':s.smile,'eye-left-closure':s.blink,'eye-right-closure':s.blink,'eyebrows-left-up':s.browUp,'eyebrows-right-up':s.browUp,'mouth-open':s.jaw});
+const c=document.getElementById('c'),g=c.getContext('2d');
+function draw(){const fg=getComputedStyle(document.body).color;const w=useRig?bridge.evaluate(S):fallback(S);const m=k=>(w&&w[k])||0;
+  g.clearRect(0,0,720,720);g.strokeStyle=fg;g.fillStyle=fg;g.lineWidth=6;g.lineCap='round';
+  g.beginPath();g.ellipse(360,360,230,290,0,0,7);g.globalAlpha=.35;g.stroke();g.globalAlpha=1;
+  for(const [s,x] of [['left',260],['right',460]]){const cl=m(`eye-${s}-closure`),br=m(`eyebrows-${s}-up`);
+    g.beginPath();g.ellipse(x,290,46,Math.max(3,26*(1-cl)),0,0,7);g.stroke();
+    g.beginPath();g.moveTo(x-55,215-br*40);g.lineTo(x+55,215-br*40-(s==='left'?-1:1)*10*br);g.stroke();}
+  const open=m('mouth-open'),sm=m('mouth-corner-puller');g.beginPath();g.moveTo(270,470-sm*0);g.quadraticCurveTo(360,470+open*90+sm*70,450,470);
+  g.quadraticCurveTo(360,470+open*90*1.0-sm*0+ (open>0?40*open:0)+sm*10,270,470);g.stroke();
+  document.getElementById('src').textContent=useRig?`Driven by RigLogic (JS port) from ${q.get('dna')||'data/riglogic/demo.dna.json'}, ${rig.counts.gui} GUI → ${rig.counts.raw}+${rig.counts.psd} controls → ${rig.counts.blendShapes} blendshapes, ${rig.counts.jointGroups} joint group`:rig?'Rig loaded but switched off: current n0ise morph rule':'No rig available: current n0ise morph rule (fallback)';
+  document.getElementById('out').textContent=JSON.stringify(Object.fromEntries(Object.entries(w||{}).map(([k,v])=>[k,+v.toFixed(3)])),null,1)+(rig&&useRig?'\njoint deltas (jaw ry, ty): '+[...rig.evaluate(Object.fromEntries(Object.keys(S).flatMap(k=>GUI_MAP[k].map(n=>[n,S[k]])))).jointDeltas].filter((_,i)=>i===4||i===1).map(v=>v.toFixed(2)).join(', '):'');}
+document.getElementById('tog').onclick=e=>{if(!bridge.ready)return;useRig=!useRig;e.target.textContent='Use rig: '+(useRig?'on':'off');draw();};
+document.getElementById('bench').onclick=()=>{if(!rig)return;const t=performance.now();for(let i=0;i<5000;i++)bridge.evaluate({smile:i%2,blink:.5,browUp:.3,jaw:(i%7)/7});const ms=performance.now()-t;document.getElementById('out').textContent+=`\n5000 evals: ${ms.toFixed(1)} ms (${(ms/5000).toFixed(4)} ms each)`;};
+window.__demo={S,draw,get useRig(){return useRig;},bridge};draw();
+</script></body></html>
