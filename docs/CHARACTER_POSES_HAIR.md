@@ -24,7 +24,7 @@ Hair tab, "Living hair": On/Off, Intensity, Stiffness, Wind preview, Reset to or
 - The procedural strand generator is a separate feature, now labelled "Hair builder (procedural strands)".
 
 ## Tests and tools
-- `node --test tools/pose-lib-test.mjs` (pure node: poses finite, within joint limits, mirror round trip).
+- `node --test tools/pose-lib-test.mjs` (pure node: joint values inside limits, library groups exist, Normal's properties, technical poses stay technical, props are named, Normal mirrors through the joint table).
 - `node tools/char-regress.mjs` (headless Chrome, software GL): living hair exact at rest in the A-pose, bounded motion, off restores the original skeleton and weights, all poses apply and are grounded, props meet the body, living body layer is additive and removable, no page errors. Needs Chrome; set `CHROME=` if it is not in the default location; set `INIT="localStorage.setItem('n0.hairmode','cards');"` to test the card hair.
 - `node tools/char-shots.mjs <outdir> <label> [looks] [views]`: screenshots (views include back, head3, headback, headprofile, headtop).
 - `node tools/prep-hair-live.mjs`: regenerate the hair config.
@@ -43,4 +43,4 @@ Frame time here is software rasterising, so only the differences mean anything: 
 - Not done: dedicated retargeting and SOMA corrections (`clipanim.js`, `src/core/soma`, `poserig.js`, `figure-motion.js` are unchanged); hair thumbnails are still the library images, not renderer thumbnails; tab-resume and low-fps resets are covered by logic, not by an automated test; Medium and Low quality paths were not screenshot-checked.
 
 ## Human page vs Character (audit; Human is kept)
-`human.html` (`src/hx/lab.js`) has: Portrait / Profile / Body view presets, base chips, persistent-hair haircut and natural-type chips, facial hair chips, Grow 30 days, Flex muscles, Wind / Gravity / Wet sliders, a stats readout. Character already has equivalents for view presets, base, hair, beard, Grow, Flex, Wind, Wet and stats. Missing in Character: a **Gravity** slider for the strand hair and the "natural type" chip row (wavy, curly...) outside the procedural builder.
+`human.html` (`src/hx/lab.js`) has: Portrait / Profile / Body view presets, base chips, persistent-hair haircut and natural-type chips, facial hair chips, Grow 30 days, Flex muscles, Wind / Gravity / Wet sliders, a stats readout. Character already has equivalents for view presets, base, hair, beard, Grow, Flex, Wind, Wet and stats. Not found in Character's UI by a text search of `src/figure.js`: a **Gravity** slider for the strand hair. Natural-type chips were not located either (the builder keeps a `type` field but I did not confirm a chip row). Everything else was matched by label only, not compared control by control.
