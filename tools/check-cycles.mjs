@@ -4,7 +4,7 @@ const root=path.resolve('src/core'),files=[];
 (function walk(d){for(const f of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,f.name);f.isDirectory()?walk(p):p.endsWith('.js')&&files.push(p);}})(root);
 const deps=new Map();
 for(const f of files){const s=fs.readFileSync(f,'utf8');const out=[];
-  for(const m of s.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'"\n]*?from\s*['"](\.[^'"]+)['"]|(?:^|\n)\s*import\s*['"](\.[^'"]+)['"]/g)){
+  for(const m of s.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'";]*?\bfrom\s*['"](\.[^'"]+)['"]|(?:^|\n)\s*import\s*['"](\.[^'"]+)['"]/g)){
     const r=path.resolve(path.dirname(f),m[1]||m[2]);if(files.includes(r))out.push(r);}
   deps.set(f,out);}
 const state=new Map(),stack=[],cycles=new Set();
