@@ -1,6 +1,6 @@
 # Character: Normal pose, pose library and Living hair
 
-Page: `character.html` (code in `src/figure.js`, `src/human.js`, `src/hx/*`). Regression: `npm run test:character`.
+Page: `character.html` (code in `src/figure.js`, `src/human.js`, `src/hx/*`). Regression: `npm run test:character-hair`.
 
 ## Update order (each frame / each change)
 morph and fit (`proxyUpdate`) -> base pose (`H.pose`, anatomical joints, `src/hx/joints.js`) -> finger curl -> **additive living layer** (`src/hx/living.js`, deltas on the joint values of the base pose, never a replacement) -> props and contact targets (`src/hx/pose-props.js`) -> skeleton and attachments -> **Living hair** (`src/hx/hair-live.js`) -> render.
