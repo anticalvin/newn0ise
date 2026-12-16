@@ -19,8 +19,8 @@ export const GROUPS={
 const SH={flex:-11,abd:-24,rot:11};
 export const NORMAL={
   j:{
-    'shoulder.L':{...SH,flex:-4},'shoulder.R':{...SH,flex:-6,abd:-24},
-    'elbow.L':{flex:15},'elbow.R':{flex:13},
+    'shoulder.L':{...SH,flex:-11},'shoulder.R':{...SH,flex:-12,abd:-24},
+    'elbow.L':{flex:10},'elbow.R':{flex:9},
     'forearm.L':{pron:52},'forearm.R':{pron:56},
     'wrist.L':{flex:2,dev:-3},'wrist.R':{flex:3,dev:3},
     'clavicle.L':{elev:-4,protract:2},'clavicle.R':{elev:-5,protract:2},

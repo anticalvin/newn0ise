@@ -46,3 +46,21 @@ test('poses with a prop name a known prop; sitting and leaning are never unsuppo
 test('left and right limbs of the Normal pose mirror through the joint table', () => {
   const sh = JOINTS.shoulder.dofs; assert.ok(sh.abd.mirror && sh.rot.mirror);
 });
+
+import {createStance} from '../src/hx/living.js';
+
+test('Normal settles through a dropped frame without changing the saved pose',()=>{
+  const saved=structuredClone(NORMAL),angles=new Map();
+  const H={S:{pose:'Normal',weight:.75},poseData:()=>NORMAL,
+    bones:['upperarm01.L','lowerarm01.L','wrist.L'].map(name=>({name})),
+    setBoneEuler(name,...v){angles.set(name,v);}};
+  const body=createStance(H,{breath:.65});
+  body.stance(1/60);
+  const initial=new Map(angles);
+  for(const dt of [1,...Array(50).fill(1/30)])body.stance(dt);
+  for(const name of ['upperarm01.L','lowerarm01.L','wrist.L','finger3-2.L']){
+    assert.ok(angles.get(name).every(Number.isFinite));
+    if(!name.startsWith('finger'))assert.notDeepEqual(angles.get(name),initial.get(name));
+  }
+  assert.deepEqual(NORMAL,saved);
+});

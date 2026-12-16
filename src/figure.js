@@ -368,7 +368,7 @@ function hairPanel(p){
   {const r=el('div','row sw');const b=el('button','chip','Compare model and strands');b.type='button';b.style.minHeight='44px';b.onclick=compareHair;r.appendChild(b);p.appendChild(r);}
 
   head(p,'Living hair');p.appendChild(el('p','note','Your hairstyle keeps its exact shape. Living hair only adds secondary motion on top: it swings with the head and settles back to the original. Short styles stay still.'));
-  {const c=H.S.hairLive||(H.S.hairLive={on:false,intensity:1,stiffness:.5,wind:0});
+  {const c=H.S.hairLive||(H.S.hairLive={on:true,intensity:1,stiffness:.5,wind:0});
     chips(p,'Motion',['Off','On'],()=>c.on?'On':'Off',n=>{c.on=n==='On';if(!c.on)hairLiveOff();show(2,true);});
     if(c.on){
       slider(p,'Intensity',()=>c.intensity,v=>{c.intensity=v;},0,1.5,null,{def:1});
@@ -530,11 +530,11 @@ const TABS=[
   p=>{head(p,'Pose');chips(p,'Preview',['Still','Living'],()=>H.S.living?'Living':'Still',n=>{stopAnim();H.S.living=n==='Living';if(!H.S.living)preview.release();save();bump();});
     p.append(el('p','note','Normal is the default: upright, relaxed, arms hanging with a little clearance. Living adds breathing, a weight shift, gaze and blinking on top of the pose. Still restores your saved pose.'));
     {const r=el('div','row sw');
-      const rn=el('button','chip','Reset to Normal');rn.type='button';rn.style.minHeight='44px';rn.onclick=()=>{touch();H.S.living=false;preview.release();stopAnim();delete H.S.customPose;H.pose('Normal');save();bump();show(4,true);};
+      const rn=el('button','chip','Reset to Normal');rn.type='button';rn.style.minHeight='44px';rn.onclick=()=>{touch();H.S.living=true;preview.release();stopAnim();delete H.S.customPose;H.pose('Normal');save();bump();show(4,true);};
       const mi=el('button','chip','Mirror');mi.type='button';mi.style.minHeight='44px';mi.onclick=()=>{touch();if(!mirrorPose()){toast('This pose is hand-keyed and cannot be mirrored. Pick one of the natural poses.',3200);return;}save();bump();show(4,true);};
       r.append(rn,mi);p.appendChild(r);}
     p.appendChild(el('p','note','Each picture is the pose on this body, drawn by the same renderer. They refresh when the body changes. Seated and leaning poses bring their own chair or wall.'));
-    for(const [g,list] of Object.entries(POSE_GROUPS)){const l=list.filter(n=>POSES[n]);if(l.length)tiles(p,g,l.map(n=>({id:n,label:n,live:{kind:'body',pose:n}})),()=>H.S.pose,n=>{H.S.living=false;preview.release();stopAnim();delete H.S.customPose;H.pose(n);save();bump();show(4,true);});}
+    for(const [g,list] of Object.entries(POSE_GROUPS)){const l=list.filter(n=>POSES[n]);if(l.length)tiles(p,g,l.map(n=>({id:n,label:n,live:{kind:'body',pose:n}})),()=>H.S.pose,n=>{H.S.living=n==='Normal';preview.release();stopAnim();delete H.S.customPose;H.pose(n);save();bump();show(4,true);});}
     refinePanel(p);},
   p=>{head(p,'Saved looks');
     const FAV='n0.looks',list=()=>{try{return JSON.parse(localStorage.getItem(FAV)||'[]');}catch(e){return [];}};
@@ -593,7 +593,7 @@ function randomState(seed){
   return S;
 }
 const PRESETS={
-  Sienna:{liveHair:{cut:'ponytail',type:'wavy',length:1,clump:.37,recession:0,wind:.14,wet:0,wisps:.9},suit:{style:'none',color:'#ffffff'},base:'female',gender:0,stature:166,statureUser:true,age:.46,ident:'Defined',identK:.58,asym:.22,race:{african:.23,asian:.30,caucasian:.47},iris:1.11,tone:.56,hair:{style:'ponytail01',color:'#301c15',swept:true},brows:{style:'eyebrow007',color:'#352219'},top:{style:'toigo_fisherman_sweater',color:'#ffffff'},bottom:{style:'toigo_wool_pants',color:'#ffffff'},shoes:{style:'toigo_ankle_boots_female',color:'#ffffff'},pose:'Portrait'},
+  Sienna:{suit:{style:'none',color:'#ffffff'},base:'female',gender:0,stature:166,statureUser:true,age:.46,ident:'Defined',identK:.58,asym:.22,race:{african:.23,asian:.30,caucasian:.47},iris:1.11,tone:.56,hair:{style:'ponytail01',color:'#301c15',swept:true},brows:{style:'eyebrow007',color:'#352219'},top:{style:'toigo_fisherman_sweater',color:'#ffffff'},bottom:{style:'toigo_wool_pants',color:'#ffffff'},shoes:{style:'toigo_ankle_boots_female',color:'#ffffff'},pose:'Portrait'},
   Jules:{base:'male',gender:1,stature:181,statureUser:true,age:.51,ident:'Lean',identK:.62,asym:.2,race:{african:.56,asian:.18,caucasian:.26},hair:{style:'short03',color:'#211816'},top:{style:'tee',color:'#eee0cc'},outer:{style:'bomber',color:'#38443b'},bottom:{style:'trousers',color:'#232429'},pose:'Candid'},
   Athlete:{base:'male',gender:1,statureUser:false,stature:171,age:.42,muscle:.9,weight:.45,height:.65,prop:.8,hair:{style:'short02',color:'#ffffff'},top:{style:'tank',color:'#2563eb'},bottom:{style:'shorts',color:'#111111'},pose:'Flex'},
   Elder:{base:'male',gender:1,statureUser:false,stature:171,age:.92,muscle:.2,weight:.6,height:.35,prop:.4,hair:{style:'short04',color:'#c8c8c8'},suit:{style:'male_elegantsuit01',color:'#ffffff'},pose:'Pockets'},
@@ -742,6 +742,6 @@ try{
 initPen({canvas,toast});
 window.__gp=createGamepad({THREE,camera,controls,S:{},toast,sheet:null,bump,canvas,cycle:d=>{if(!H)return;const k=Object.keys(POSES),i=(k.indexOf(H.S.pose)+d+k.length)%k.length;H.pose(k[i]);toast(k[i],900);bump();if(tab===4)show(4,true);},vert:()=>false});
 (function loop(now){requestAnimationFrame(loop);if(preview&&!exporting&&!motion&&!document.hidden){
-  if(preview.tick(now,H.S.living&&tab===4&&!animOn,TIER))bump();
+  if(preview.tick(now,H.S.living&&(H.S.pose==='Normal'||tab===4)&&!animOn,TIER))bump();
 }else if(motion&&preview){preview.release();preview.clear();}
 if(motion){motion.update(now,+$("#motionRate").value);bump();}else animTick(now);hairLiveTick(now);rigHead();pupilTick();stepCam();if(FS)FS.tick();controls.update();if(dirty>0){renderer.render(scene,camera);dirty--;}})();

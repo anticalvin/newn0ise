@@ -13,7 +13,7 @@ import {createHairGen,isGroom,isBeard} from './hairgen.js';
 import {createSkinLayers} from './skinlayers.js';
 import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const DEFAULT={living:false,base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
+export const DEFAULT={living:true,hairLive:{on:true,intensity:1,stiffness:.46,wind:.12},base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
   iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'namuhekam_male_polo_shirt',color:'#ffffff'},bottom:{style:'mindfront_male_trousers_1',color:'#ffffff'},
   shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},gloves:{style:'none',color:'#ffffff'},outer:{style:'none',color:'#334155'},pose:'Normal',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
@@ -410,7 +410,31 @@ export async function createHuman(c){
         pos2[i*3+2]+=clampN(fit.depth||0,-.015,.025);
       }
     }
-    if(p.id==='toigo_fisherman_sweater'&&active.get('bottom')){
+    if(active.get('top')===p && active.get('bottom') && !/(^|_)tucked_/.test(p.id) && p.id!=='toigo_fisherman_sweater'){
+      // Sample the fitted waistband in polar sectors. Only ease the portion
+      // of an untucked shirt that actually reaches the trousers.
+      const pants=active.get('bottom').m.geometry.attributes.position.array;
+      let waist=-Infinity;
+      for(let i=1;i<pants.length;i+=3)waist=Math.max(waist,pants[i]);
+      const radius=new Float32Array(48);
+      const sector=(x,z)=>Math.round(Math.atan2(x,z)*24/Math.PI+48)%48;
+      for(let i=0;i<pants.length;i+=3){
+        if(pants[i+1]<waist-.075)continue;
+        const x=pants[i],z=pants[i+2],k=sector(x,z);
+        radius[k]=Math.max(radius[k],Math.hypot(x,z));
+      }
+      for(let i=0;i<pos2.length;i+=3){
+        const dy=pos2[i+1]-waist;
+        if(dy>.06||dy<-.14)continue;
+        const x=pos2[i],z=pos2[i+2],r=Math.hypot(x,z),k=sector(x,z);
+        const edge=Math.max(radius[k],radius[(k+47)%48],radius[(k+1)%48]);
+        if(!edge||r<.04)continue;
+        const t=clampN(Math.min(.06-dy,.14+dy)/.06,0,1);
+        const scale=1+t*t*(3-2*t)*clampN(edge+.006-r,0,.024)/r;
+        pos2[i]*=scale;pos2[i+2]*=scale;
+      }
+    }
+    if(p.id==='toigo_fisherman_sweater' &&active.get('bottom')){
       // Ease the lower rib band over the waist of the trousers.
       let hem=Infinity;
       for(let i=1;i<pos2.length;i+=3)hem=Math.min(hem,pos2[i]);
@@ -426,7 +450,7 @@ export async function createHuman(c){
     g.attributes.position.needsUpdate=true;g.computeBoundingSphere();
   }
   const active=new Map(); // slot -> proxy
-  function proxiesUpdate(){for(const p of active.values())if(p)proxyUpdate(p);}
+  function proxiesUpdate(){const bottom=active.get('bottom');if(bottom)proxyUpdate(bottom);for(const p of active.values())if(p&&p!==bottom)proxyUpdate(p);}
   const fullIdx=idx;
   /* body is hidden only under garments that fitted, per garment, and restored the moment it is removed */
   function bodyHide(){
@@ -504,6 +528,9 @@ export async function createHuman(c){
       await new Promise(r=>setTimeout(r,gap));}
   }
   async function outfit(){
+    const fitted={...S,mat:null};
+    migrateWardrobe(fitted,new Set(lib.clothes.map(x=>x.id)));
+    for(const slot of ['top','bottom','outer'])S[slot]=fitted[slot];
     const seq=++outfitSeq,S0=structuredClone(S);
     const lite=id=>isLib(id)?id:'none';
     const covers=lib.clothes.some(x=>x.slot==='head'&&x.id===S0.head.style)||['fedora01','fedora_cocked'].includes(S0.head.style);
@@ -519,10 +546,6 @@ export async function createHuman(c){
     const col={top:S0.top.color,bottom:S0.bottom.color,glasses:S0.glasses.color,hair:S0.hair.color,brows:S0.brows.color,lashes:'#101010',suit:S0.suit.color,shoes:S0.shoes.color,hat:S0.head.color,outer:S0.outer&&S0.outer.color,gloves:S0.gloves&&S0.gloves.color};
     for(const slot of Object.keys(req))setSlot(slot,ds[slot]||null,col[slot]);
     for(const k of ['top','bottom','outer'])clearG(k);
-    /* body-cut basics are only a base layer under or instead of a library outfit; bare slots stay bare */
-    if(!wantSuit&&!nude){const t=S0.top.style;if(REG[t]&&TOPS[t])gm.set('top',garment('Top',regionFor('top',t,S0.top.opt),S0.top.color,.0035+clampN(S0.top.fit??.05,0,1)*.02,.85));
-      const b=S0.bottom.style;if(REG[b]&&BOTS[b])gm.set('bottom',garment('Bottom',regionFor('bottom',b,S0.bottom.opt),S0.bottom.color,.0035+clampN(S0.bottom.fit??.035,0,1)*.02,.85));}
-    {const o=S0.outer||{};if(!nude)if(!req.outer||req.outer==='none')if(REG['outer:'+o.style]&&OUTS[o.style])gm.set('outer',garment('Outer',regionFor('outer',o.style,o.opt),o.color,.022+clampN(o.fit??.35,0,1)*.02,.8));}
     buildGlasses();
     bodyHide();rebuild();expr();applyMaterials();groomSoon(true);hooks.outfit&&hooks.outfit();return true;
   }
