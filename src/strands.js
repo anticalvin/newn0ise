@@ -279,7 +279,7 @@ gl_Position=projectionMatrix*mvPosition;`);
     const pos=new Float32Array(nv*3),nor=new Int8Array(nv*3),tan=new Int8Array(nv*3),col=new Uint8Array(nv*3),shw=new Float32Array(nv*2),sk=new Uint8Array(nv*4),sw=new Uint8Array(nv*4),idx=new Uint32Array(ni);
     const q8=v=>Math.max(-127,Math.min(127,Math.round(v*127)));
     /* skin comes from the nearest card vertex */
-    const cg=opts.mesh.geometry,CP=cg.attributes.position.array,CI=cg.attributes.skinIndex.array,CW=cg.attributes.skinWeight.array,vg=new Grid(.03);for(let i=0;i<CP.length/3;i++)vg.add(i,CP[i*3],CP[i*3+1],CP[i*3+2]);
+    const cg=opts.mesh.geometry,CP=cg.attributes.position.array,CI=(opts.mesh.userData.hairLiveOrig||{index:cg.attributes.skinIndex}).index.array,CW=(opts.mesh.userData.hairLiveOrig||{weight:cg.attributes.skinWeight}).weight.array,vg=new Grid(.03);for(let i=0;i<CP.length/3;i++)vg.add(i,CP[i*3],CP[i*3+1],CP[i*3+2]);
     if(performance.now()>deadline)yield;
     const hb=headBone();
     const nearestSkin=(x,y,z)=>{let best=-1,bd=1e9;for(const r of [.03,.06]){vg.each(x,y,z,r,i=>{const d=(CP[i*3]-x)**2+(CP[i*3+1]-y)**2+(CP[i*3+2]-z)**2;if(d<bd){bd=d;best=i;}});if(best>=0)break;}return best;};

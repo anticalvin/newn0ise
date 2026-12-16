@@ -1,4 +1,5 @@
 import {createPreview} from './hx/creator-preview.js';
+import {createLivingHair} from './hx/hair-live.js';
 import {HAIRCUTS,HAIR_TYPES} from './hx/groom.js';
 import {motionPreview} from './figure-motion.js';
 import {portraitBackground} from './portrait-background.js';
@@ -254,7 +255,7 @@ function outfitTools(p){
 const refit=()=>H.outfit().then(()=>{save();bump();});
 const SUITS=id=>/suit|culturalibre/.test(id);
 let preview,exporting=false;
-const LOCKS={Body:['base','gender','age','height','stature','statureUser','weight','muscle','prop'],Face:['race','ident','identK','asym','seed','detail','skin','skinTex','eye','eyeX','iris','skinFit','tone','skinx','parts'],Hair:['hair','brows','beard','liveHair'],Outfit:[...OUTFIT_KEYS,'wear'],Pose:['pose','expr']};
+const LOCKS={Body:['base','gender','age','height','stature','statureUser','weight','muscle','prop'],Face:['race','ident','identK','asym','seed','detail','skin','skinTex','eye','eyeX','iris','skinFit','tone','skinx','parts'],Hair:['hair','brows','beard','liveHair','hairLive'],Outfit:[...OUTFIT_KEYS,'wear'],Pose:['pose','expr']};
 const locked=new Set();
 function action(p,label,fn){
   const b=el('button','chip',label);b.type='button';b.onclick=fn;p.appendChild(b);return b;
@@ -363,7 +364,17 @@ function hairPanel(p){
   chips(p,'Render',['Strands','Model'],()=>ST&&ST.mode==='cards'?'Model':'Strands',n=>{ST.setMode(n==='Model'?'cards':'strands');});
   {const r=el('div','row sw');const b=el('button','chip','Compare model and strands');b.type='button';b.style.minHeight='44px';b.onclick=compareHair;r.appendChild(b);p.appendChild(r);}
 
-  head(p,'Living hair');const g=H.S.liveHair;
+  head(p,'Living hair');p.appendChild(el('p','note','Your hairstyle keeps its exact shape. Living hair only adds secondary motion on top: it swings with the head and settles back to the original. Short styles stay still.'));
+  {const c=H.S.hairLive||(H.S.hairLive={on:false,intensity:1,stiffness:.5,wind:0});
+    chips(p,'Motion',['Off','On'],()=>c.on?'On':'Off',n=>{c.on=n==='On';if(!c.on)hairLiveOff();show(2,true);});
+    if(c.on){
+      slider(p,'Intensity',()=>c.intensity,v=>{c.intensity=v;},0,1.5,null,{def:1});
+      slider(p,'Stiffness',()=>c.stiffness,v=>{c.stiffness=v;},0,1,null,{def:.5});
+      slider(p,'Wind preview',()=>c.wind,v=>{c.wind=v;},0,2,null,{def:0});
+      const r=el('div','row sw');const b=el('button','chip','Reset to original');b.type='button';b.style.minHeight='44px';b.onclick=()=>{Object.assign(c,{intensity:1,stiffness:.5,wind:0});if(window.__hairLive)window.__hairLive.reset();show(2,true);bump();};r.appendChild(b);p.appendChild(r);
+      const info=(LH&&LH.info)||LHinfo,n=el('p','note','');n.id='hairLiveNote';n.textContent=info?(info.active?`Moving: ${info.chains} locks, ${info.nodes} joints, ${Math.round(info.dynamicFraction*100)}% of the hair.`:'This style stays still: '+(info.reason||'short hair')+'.'):'Starting…';p.appendChild(n);
+      window.__onHairLive=i=>{const e=document.getElementById('hairLiveNote');if(e)e.textContent=i.active?`Moving: ${i.chains} locks, ${i.nodes} joints, ${Math.round(i.dynamicFraction*100)}% of the hair.`:'This style stays still: '+(i.reason||'short hair')+'.';};}}
+  head(p,'Hair builder (procedural strands)');p.appendChild(el('p','note','Grow a new hairstyle from strands. This is for creating styles, not for animating the one you picked. It replaces the fitted style while it is on.'));const g=H.S.liveHair;
   const styles=Object.entries(HAIRCUTS).filter(([id])=>id!=='shaved');
   chips(p,'Cut',['Off',...styles.map(([,x])=>x.label)],()=>HAIRCUTS[g?.cut]?.label||'Off',name=>{
     EXP.stopHair();
@@ -580,7 +591,7 @@ addEventListener('keydown',e=>{if(motion)return;if((e.ctrlKey||e.metaKey)&&e.key
 
 /* ---- export ---- */
 /* export: the rig is rebuilt from the rest pose by default (neutral, with baked morphology); a posed portrait is an explicit choice */
-async function glb(neutral=true){exporting=true;preview.release();preview.clear();const keep=H.S.pose,was=animOn;stopAnim();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false); /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral)H.pose('A-pose');const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
+async function glb(neutral=true){exporting=true;preview.release();preview.clear();hairLiveOff();const keep=H.S.pose,was=animOn;stopAnim();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false); /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral)H.pose('A-pose');const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
   try{const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:1024}));return await (ST?ST.asCards(run):run());}finally{exporting=false;H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}if(was)startAnim();}}
 async function dl(neutral){try{const b=await glb(neutral),u=URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'})),a=el('a');a.href=u;a.download='character.glb';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved character.glb ('+(b.byteLength/1048576).toFixed(1)+' MB, '+(neutral?'rest pose':'current pose')+').',3600);}catch(e){toast('Could not export: '+(e.message||e),4200);}}
 /* animation preview: a short walk cycle driven through the same rest-world-axis convention FIRST LIGHT uses */
@@ -636,6 +647,31 @@ addEventListener('keydown',e=>{if(motion&&e.key==='Escape')endMotion();});
 let animOn=false,animT=0,animLast=0;
 function startAnim(){animOn=true;animLast=performance.now();}
 function stopAnim(){if(!animOn)return;animOn=false;H.pose(H.S.pose);bump();}
+/* Living hair: secondary motion over the fitted authored hairstyle (src/hx/hair-live.js). State lives in H.S.hairLive = {on,intensity,stiffness,wind}. */
+let LH=null,LHcfg=null,LHkey='',LHlast=0,LHinfo=null;
+fetch('assets/human/hair-live.json').then(r=>r.ok?r.json():null).then(j=>{LHcfg=j;LHkey='';}).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(LH)LH.reset();LHlast=0;});
+function hairLiveOff(){if(LH&&LH.active)LH.detach();LHkey='';}
+function hairLiveTick(now){
+  const c=H&&H.S.hairLive;
+  if(!H||!c||!c.on||exporting||motion||TIER==='Low'||H.S.liveHair||(H.S.head&&H.S.head.style!=='none')){if(LH&&LH.active){hairLiveOff();bump();}return;}
+  const cards=H.root.getObjectByName(H.S.hair.style);
+  if(!cards||!cards.isSkinnedMesh){if(LH&&LH.active)hairLiveOff();return;}
+  if(!LH)LH=createLivingHair({H});
+  const key=cards.uuid+'/'+cards.geometry.attributes.position.version+'/'+H.S.hair.style+'/'+(LHcfg?1:0);
+  if(key!==LHkey||(LH.active&&LH.needsRebuild(cards))){
+    const conf=(LHcfg&&LHcfg.styles&&LHcfg.styles[H.S.hair.style])||{};
+    LHinfo=LH.build(cards,{...(LHcfg&&LHcfg.defaults),...conf});LHkey=LH.active?cards.uuid+'/'+cards.geometry.attributes.position.version+'/'+H.S.hair.style+'/'+(LHcfg?1:0):key;LHlast=0;
+    if(window.__onHairLive)window.__onHairLive(LHinfo);
+  }
+  if(!LH.active)return;
+  const strand=H.root.getObjectByName('StrandHair'),list=[];
+  if(cards.visible)list.push(cards);if(strand&&strand.isSkinnedMesh&&strand.visible&&strand.parent)list.push(strand);
+  LH.targets(list);
+  const dt=LHlast?(now-LHlast)/1000:0;LHlast=now;
+  LH.update({dt,intensity:c.intensity??1,stiffness:c.stiffness??.5,wind:c.wind??0,quality:TIER});bump();
+}
+window.__hairLive={tick:()=>LH,info:()=>(LH&&LH.info)||LHinfo,reset:()=>{if(LH)LH.reset();}};
 function expTick(now){if(!EXP)return;const dt=Math.min(.05,(now-expLast)/1000||0);expLast=now;EXP.tick(dt);}
 function animTick(now){expTick(now);if(!animOn||!H)return;const dt=Math.min(.05,(now-animLast)/1000);animLast=now;animT+=dt*6;for(const [i,sd] of ['L','R'].entries()){const f=Math.sin(animT+i*Math.PI);
   H.setBoneEuler('upperleg01.'+sd,f*.5,0,0);H.setBoneEuler('lowerleg01.'+sd,Math.max(0,-f)*.7,0,0);H.setBoneEuler('upperarm01.'+sd,-f*.45,0,sd==='L'?-.35:.35);H.setBoneEuler('lowerarm01.'+sd,-.3,0,0);}
@@ -680,4 +716,4 @@ window.__gp=createGamepad({THREE,camera,controls,S:{},toast,sheet:null,bump,canv
 (function loop(now){requestAnimationFrame(loop);if(preview&&!exporting&&!motion&&!document.hidden){
   if(preview.tick(now,H.S.living&&tab===4&&!animOn,TIER))bump();
 }else if(motion&&preview){preview.release();preview.clear();}
-if(motion){motion.update(now,+$("#motionRate").value);bump();}else animTick(now);rigHead();pupilTick();stepCam();if(FS)FS.tick();controls.update();if(dirty>0){renderer.render(scene,camera);dirty--;}})();
+if(motion){motion.update(now,+$("#motionRate").value);bump();}else animTick(now);hairLiveTick(now);rigHead();pupilTick();stepCam();if(FS)FS.tick();controls.update();if(dirty>0){renderer.render(scene,camera);dirty--;}})();

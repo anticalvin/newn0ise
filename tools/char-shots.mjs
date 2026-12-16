@@ -21,7 +21,7 @@ const LOOKS={
   heavy:{base:'male',stature:175,age:.62,muscle:.5,weight:.9,skin:'#d9a984',eye:'#5a6a7a',hair:{style:'short01',color:'#8a8a8a'},top:{style:'tee',color:'#2e3a46'},bottom:{style:'trousers',color:'#3a3a3a'}},
 };
 const VIEWS={ // [targetY as fraction of height or 'eye', distance(m) or 'fit', direction]
-  front:['body',[0,.06,1]],profile:['body',[1,.06,0]],three:['body',[.62,.08,.78]],full:['body',[0,.0,1]],face:['eye',[0,.03,1],.62],face3:['eye',[.55,.05,.83],.62],face_profile:['eye',[1,.03,0],.62],
+  front:['body',[0,.06,1]],profile:['body',[1,.06,0]],three:['body',[.62,.08,.78]],full:['body',[0,.0,1]],face:['eye',[0,.03,1],.62],face3:['eye',[.55,.05,.83],.62],face_profile:['eye',[1,.03,0],.62],back:['body',[0,.06,-1]],head3:['eye',[.55,.05,.83],1.1],headback:['eye',[0,.03,-1],1.1],headprofile:['eye',[1,.03,0],1.1],headtop:['eye',[0,1,.08],1.1],
 };
 if(process.env.NEW){ /* the new pipeline: groomed hair cards, tone-fitted skin with layers, beard */
   Object.assign(LOOKS.male,{skinFit:1,skin:'#b98560',hair:{style:'g:texcrop',color:'#2b1b12'},beard:{style:'b:short',color:'#2b1b12'},skinx:{pigment:.6,veins:.5,bodyHair:.5,wrinkles:.1,lips:.4,blush:.15}});
@@ -46,7 +46,7 @@ const ev=async(expression)=>{const r=await send('Runtime.evaluate',{expression,a
 await send('Runtime.enable');await send('Page.enable');await mkdir(out,{recursive:true});
 const W=+(process.env.W||840),Hh=+(process.env.H||1200);
 await send('Emulation.setDeviceMetricsOverride',{width:W,height:Hh,deviceScaleFactor:1,mobile:false});
-await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('n0.figlight','"+(process.env.LIGHT||'Showroom')+"');localStorage.setItem('n0.figtier','"+(process.env.TIER||'High')+"');"});
+await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('n0.figlight','"+(process.env.LIGHT||'Showroom')+"');localStorage.setItem('n0.figtier','"+(process.env.TIER||'High')+"');"+(process.env.INIT||'')});
 await send('Page.navigate',{url:base+'/character.html'});
 for(let i=0;i<240;i++){await sleep(500);if(await ev('!!(window.__hum&&window.__cam)'))break;}
 await ev("(()=>{const s=document.createElement('style');s.textContent='#panel,#top,#fload,#ft,#n-launch,#fsh,#fsring{opacity:0!important;pointer-events:none!important}';document.head.appendChild(s);})()");
