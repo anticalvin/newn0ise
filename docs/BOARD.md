@@ -45,16 +45,41 @@ On phones, export uses the share sheet when files can be shared ("Save to Files"
 Pointer events only. One finger: select, move, handles (rotate sticks at right angles), pen, text, shapes; on empty canvas a touch pans (with a short fling) and a long press starts a marquee; mouse drags a marquee, space or middle button pans. Two fingers always pan and zoom together and cancel whatever the first finger started. Wheel and trackpad: pinch zooms, scroll pans, a mouse wheel zooms. After an Apple Pencil is seen, touch only pans and zooms for 2.5 s (palm rejection). Keys: V H P T R O L, Cmd or Ctrl Z, Shift Z, D, G, Shift G, A, C, V, S, arrows, Delete, 0 fits.
 Text is auto-sized (newlines only, no wrapping) so it renders identically on every device.
 
+## Board v2
+
+**Immersive.** `board.html` is meant to feel like an app, not a page: `viewport-fit=cover`, no page zoom (`user-scalable=no`), `overscroll-behavior:none` (no pull to refresh or rubber banding), no text selection or long-press callouts outside text fields, every control inside the safe areas. It has its own `board.webmanifest` (`display: standalone`, `fullscreen` preferred, `start_url: board.html`, scope `./`, the n0ise icons), so "Add to Home Screen" opens Board with no browser bar; the iOS standalone meta tags do the same on Safari. The board menu has Full screen (Fullscreen API, hidden where the browser refuses) and Switch tool (the shared tool switcher), so the rest of n0ise stays one tap away. `ui/update.js`, `version.json` and the root manifest are untouched; the service worker is unchanged (Board files cache on first use, offline works).
+
+**Hold to add, hold to act.** A half-second hold on empty canvas opens the Add menu at that point (Text, Sticky, Rectangle, Ellipse, Triangle, Diamond, Line, Arrow, Frame, Image, Draw, Highlight, Paste here, Select several, Unlock all) and whatever you choose lands exactly where you held, with a haptic tick. A hold on an object opens its menu (Unlock or Lock, Edit text, Duplicate, Copy, Group, Order, Open link, Delete). Mouse: right click does the same. Any movement, a second finger or lifting before the timer cancels the hold, so pan, pinch and drag are unchanged.
+
+**Locks cannot trap you.** Locked objects stay selectable and inspectable but do not move; a lock badge sits on every locked root and one tap unlocks it. Unlock is also in the hold menu, in the selection bar (a labelled chip), in the inspector, in the Objects list (a lock toggle per row) and as Unlock all (Add menu, Objects list, board menu, Shift Cmd U). Locking a group locks its members, and every lock change is one undo step.
+
+**Tools.** Text: sans, editorial (serif) or mono, size, regular, medium or bold, italic, alignment, line height, letter spacing, colour, highlight, bullets or numbers, link (http, https, mailto only). Shapes: rectangle, ellipse, triangle, diamond with fill, stroke, width, solid, dashed or dotted, corner radius and opacity. Lines and arrows can curve and, when an end is dropped on a shape, attach to it and follow it. Pen and highlighter (a second tap on the pen tool switches; the highlighter is flat, wide and translucent), smoothed while you draw. Sticky notes (wrapped text, six colours), frames with titles that carry their contents when moved, groups, duplicate, order, copy and paste (also at the held point), multi-select (marquee, shift, or the Select several mode for touch), align and distribute, snapping with guides to neighbours (hold Alt or turn it off in the board menu), undo and redo.
+
+**The demo.** "Try the demo" on the library opens a nine-frame board built in code (`demo.js`) that uses all of it: text styles, shapes, attached connectors, stickies, pen and highlighter strokes, locked items, groups and align, an image, and a gesture guide. It is created once and reopened afterwards, and it is a normal board you can edit, export or delete.
+
+### Compared with Apple Freeform
+
+| | Freeform | n0ise Board |
+|---|---|---|
+| Connectors | Lines that attach to shapes | Straight or curved arrows that attach, follow when shapes move, and detach cleanly if the target is deleted |
+| Locking | Locked items are inert and can be hard to find again | Locked items stay selectable; a badge, a hold menu, the selection bar, the Objects list and Unlock all all undo it; every lock is an undo step |
+| Sections | Frame-like boards only on the iPad and Mac apps | Frames carry what is inside them, with titles, anywhere |
+| Input parity | Touch and Mac feel different | One pointer-events system: hold to add or act, pinch, pan, fling; the same actions are on keys, right click and menus |
+| Where it lives | Apple devices and iCloud | Any browser, installable, offline first, nothing leaves the device until you export |
+| Files | Opaque board file | `.n0board`: versioned JSON, images deduplicated by hash, validated on import |
+| Automation | None | `Board` is DOM-free: `add`, `set`, `group`, `align`, `reroute`, `transact` are plain functions that tests and scripts call (see `window.n0board` and `src/board/demo.js`) |
+| Cost of getting out | Export as PDF | `.n0board` and PNG |
+
 ## Tests
 
 - `node --test tools/board-test.mjs`: index vs brute force, history, grouping, picking, hit testing, validation, migration, archive round trip and rejections (traversal, prototype keys, fake images, bad checksums, oversize), library rules, crash recovery, quota.
 - `node --test tools/board-entry-test.mjs`: the shared header entry, desktop dock entry, launcher wiring.
-- `node tools/board-e2e.mjs [--shots dir]`: real Chrome at phone size: create, edit, touch drag, pinch, close, reopen, crash recovery, export, import, offline reload.
+- `node tools/board-e2e.mjs [--shots dir]`: real Chrome at phone size: create, edit, touch drag, pinch, close, reopen, crash recovery, export, import, offline reload. Then Board v2 on the demo board at 390 px with touch and at 1280 px with a mouse: immersive shell and manifest, hold on empty canvas places a sticky under the finger, hold on an object, lock badge, locked objects refusing to move, Unlock from the chip, the menu and the Objects list, every text style and shape style through the inspector, connectors following a dragged shape, snapping, align and distribute, group and ungroup, pen and highlighter, copy and paste at a point, undo and redo, export and import keeping the new features, and the demo reopening as the same board.
 - Also run: `node tools/build.mjs`, `npm run check:cycles`, `npm run check:projects`, `node --test tools/desktop-test.mjs` (test 11, the room monitor wiring, fails on `main` independently of Board), `node tools/launcher-test.mjs`.
 
 ## Not yet (design notes for the follow-ups)
 
-- N0I-49: eraser, snapping and guides, connectors that follow their shapes, inspector, minimap and outline, named nested Spaces and camera bookmarks. The model already has groups, stable ids and per-point pressure; Spaces are expected to be a `space` object type holding a camera rect and children, moved or duplicated with their contents like a group.
+- N0I-49: eraser, minimap, snap to equal spacing, named nested Spaces and camera bookmarks. The model already has groups, stable ids and per-point pressure; Spaces are expected to be a `space` object type holding a camera rect and children, moved or duplicated with their contents like a group.
 - N0I-50: living objects. An `image` object is the static adapter; a `live` object would reference a Studio, Lab, Effects or 3D project by id plus a revision and render a thumbnail from the shared asset registry (`src/handoff.js`, `assetlink`). Missing sources must render a placeholder like a missing image does today.
 - N0I-51: palettes, lineage and presentation sit on top of the same ids and groups; the structured AI command adapter should be a small set of transactions (`add`, `set`, `group`, `remove`) over `Board`, which is already DOM-free.
 - N0I-65: one shared asset registry and migration runner for Board, Studio and Core saves. Board's asset store and archive code are written to be lifted out unchanged.

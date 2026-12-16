@@ -58,11 +58,13 @@ Download the following original archives, save each as PACK.zip and unzip to PAC
 - [shirts01](https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip) `a5a723b0e84a109bb190fcfeac7f1de4138d875da3e30fe5b3340eac9f38bcd3`
 - [shoes01](https://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip) `ded3f70428505eabbf1f6d7b5f61196a7366ef20757103d276ad0ed336c35ada`
 
-## Wardrobe kit (procedural pieces)
+## Wardrobe (real authored garments only)
 
-`src/wardrobe-kit.js` builds a catalogue of modular pieces at runtime from assets that already fit any body: the parametric cuts in `human.js` and the fitted meshes above. A piece is a recipe (base cut or mesh + silhouette + fabric + pattern) and writes only its own slot, so tops, bottoms, outerwear, shoes, headwear and glasses combine freely; outer layers keep the existing `fit` ease. 48 colourways and 28 patterns apply to any piece. Patterns, fabrics and normal maps are drawn from scratch in code (original, no third-party artwork or code); fitted meshes keep their credits above. Not included: new gloves or accessory geometry, which need authored meshes.
+The procedural wardrobe kit (parametric cuts, silhouettes, fabric and pattern recipes) was removed. `src/wardrobe-kit.js` is now a catalogue of the fitted meshes in `assets/human/library.json` (this file's first batch and the second batch below), with a colour tint on each mesh's own texture. The default outfit is a real top and bottom per base (male: namuhekam polo shirt and mindfront male trousers 1; female: toigo basic tucked t-shirt and elvs straight-leg jeans), chosen in `src/hx/wardrobe-migrate.js`.
 
-`node tools/wardrobe-kit-test.mjs` checks catalogue size, unique ids, valid fabrics/patterns/meshes, slot isolation and outfit combination.
+Saved characters and old outfit codes that name a removed basic cut (tank, tee, shorts, trousers, bomber and so on) are mapped to the nearest real garment for their base by a versioned adapter (`WARDROBE_V=2`, `migrateWardrobe`), keeping their colour and dropping any pattern. The adapter runs on every load, so it is safe for states merged from older presets. The cut renderer inside `human.js` is no longer reachable from the UI or from any default.
+
+`node tools/wardrobe-kit-test.mjs` checks the catalogue is real meshes only, the default outfit exists, every removed cut maps to a real garment for both bases, migration is idempotent and never throws, and tint and shuffle work.
 
 ## Second batch: real authored garments, shoes, gloves and hair
 

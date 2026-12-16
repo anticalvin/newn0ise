@@ -43,3 +43,5 @@ The procedural column is large because that gait is not designed around a foot-p
 
 ## Known limits
 Clips are retargeted by direction, so limb twist and finger poses are not carried over. Sprint beyond about 7 m/s stretches the stride. Legs follow the clip, not the terrain.
+
+See also `docs/CHARACTER_POSES_HAIR.md` for the Normal pose, the pose library and Living hair on the Character page.

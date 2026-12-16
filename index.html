@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <script src="ui/device.js"></script>
-<script>if(n0Device.mobile&&self===top)location.replace("desktop.html"+(n0Device.forced?"?mobile=1":""))</script>
+<script>if(n0Device.mobile&&self===top)location.replace("hub.html"+(n0Device.forced?"?mobile=1":""))</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#171717">
 <title>n0ise / independent creative systems</title>
 <meta name="description" content="n0ise lives in a late-night bedroom. Click the monitor to open Camera, Studio, Effects, Lab, 3D and Character.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png"><meta name="theme-color" content="#050507"><script src="ui/update.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css">
 <link rel="stylesheet" href="ui/room.css">
 <style id="n0-entrance-css">/* n0ise entrance: all selectors scoped to the existing splash. */
@@ -208,13 +208,13 @@ const $=i=>document.getElementById(i),sp=$('splash'),B=window.__n0boot={enter:fa
 const clock=()=>{const t=$('sTime');if(t&&document.body.contains(sp))t.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' / LOCAL'};clock();const clk=setInterval(()=>{if(!document.body.contains(sp))clearInterval(clk);else clock()},30000);
 let pref=null;try{pref=localStorage.getItem('n0ise-entry')}catch(e){}
 const direct=/[?&](room|skip)/.test(location.search);
-if(self!==top)location.replace('hub.html');else if(pref==='apps'&&!direct)location.replace('desktop.html');
+if(self!==top)location.replace('hub.html');else if(pref==='apps'&&!direct)location.replace('hub.html');
 else{
  const ROOM='./assets/room.js?v=163c8d0e';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
  const load=()=>B.p||(B.p=import('./assets/room.js?v=163c8d0e').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
  sp.classList.add('ready');$('load').textContent='';
- $('sApps').onclick=()=>{try{$('sRemember').checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='desktop.html'};
+ $('sApps').onclick=()=>{try{$('sRemember').checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='hub.html'};
  $('sEnter').onclick=()=>{if(B.enter)return;B.enter=true;$('sEnter').textContent='Entering…';$('load').textContent='loading the room…';requestAnimationFrame(()=>requestAnimationFrame(load))};
  /* the option buttons work before the room has loaded; the room reads the saved choices when it starts */
  {let q=null;try{q=localStorage.getItem('n0ise-quality')}catch(e){}q=q||(matchMedia('(pointer:coarse)').matches||innerWidth<700?'low':'high');

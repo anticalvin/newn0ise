@@ -114,6 +114,12 @@ if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);// Fade micr
  skinOil=clamp(bridge+.45*cheek+.3*socket,0.,1.);
  diffuseColor.rgb*=1.-socket*vec3(.2,.31,.35);
  diffuseColor.rgb*=1.+cheek*vec3(.07,-.08,-.065);
+ // Warm perfusion and fine tonal variation across face and body in bind space.
+ float flush=(skNoise(vSP*31.)-.5)*.65+(skNoise(vSP*87.)-.5)*.35;
+ diffuseColor.rgb*=1.+vec3(.095,-.045,-.065)*flush;
+ float lip=exp(-pow(abs(f.y+1.12)*11.,2.)-pow(abs(f.x)*3.1,4.))*front;
+ skinOil=max(skinOil,.84*lip);
+ diffuseColor.rgb*=1.+vec3(.065,-.115,-.085)*lip;
  float pigment=skNoise(vSP*107.)-.5;
  float pores=skNoise(vSP*640.);
  float detailFade=1.-smoothstep(.00045,.0015,length(fwidth(vSP)));
@@ -126,7 +132,7 @@ if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);// Fade micr
 diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(vZone.w*uScalp,0.,1.)*.91);
 diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.64,.58),clamp(vCav*uCav,0.,1.));`;
     const rough=`#include <roughnessmap_fragment>
-roughnessFactor=clamp(roughnessFactor*(1.-.14*skinOil)*(1.-.13*vZone.z*uDetail)*(1.+skCav*skStr*.9)*(1.+uDetail*.3*(skNoise(vSP*38.)-.5)),0.,1.);`;
+roughnessFactor=clamp(roughnessFactor*(1.-.23*skinOil)*(1.-.13*vZone.z*uDetail)*(1.+skCav*skStr*.9)*(1.+uDetail*.39*(skNoise(vSP*38.)-.5)),0.,1.);`;
     const nrm=`#include <normal_fragment_maps>
 if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))-hF,skH(skCF+dFdy(skCF))-hF),dS=vec2(skH(skCS+dFdx(skCS))-hS,skH(skCS+dFdy(skCS))-hS);
  vec2 dh=(dF*skWF+dS*skWS)*uDepth*1.6*skStr;normal=skPerturb(-vViewPosition,normal,dh,faceDirection);}`;
