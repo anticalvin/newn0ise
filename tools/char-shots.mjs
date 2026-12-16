@@ -17,7 +17,7 @@ if(!out){console.error('usage: node tools/char-shots.mjs <outdir> <label> [looks
 const LOOKS={
   male:{base:'male',stature:178,age:.5,muscle:.58,weight:.46,skin:'#a8714f',eye:'#4a3020',hair:{style:'short01',color:'#2b1b12'},top:{style:'tank',color:'#d8d4cc'},bottom:{style:'shorts',color:'#2a2d33'}},
   female:{base:'female',stature:166,age:.46,muscle:.4,weight:.45,skin:'#e0b08f',eye:'#3f5f4a',hair:{style:'bob01',color:'#5a3a24'},top:{style:'tank',color:'#d8d4cc'},bottom:{style:'shorts',color:'#2a2d33'}},
-  deep:{base:'female',stature:170,age:.5,muscle:.45,weight:.55,skin:'#5a3a28',eye:'#2a1a10',hair:{style:'afro01',color:'#15100d'},top:{style:'croptank',color:'#e8e4dc'},bottom:{style:'shorts',color:'#2a2d33'}},
+  deep:{base:'female',stature:170,age:.5,muscle:.45,weight:.55,skin:'#5a3a28',eye:'#2a1a10',hair:{style:'toigo_curled_under_bob',color:'#15100d'},top:{style:'croptank',color:'#e8e4dc'},bottom:{style:'shorts',color:'#2a2d33'}},
   heavy:{base:'male',stature:175,age:.62,muscle:.5,weight:.9,skin:'#d9a984',eye:'#5a6a7a',hair:{style:'short01',color:'#8a8a8a'},top:{style:'tee',color:'#2e3a46'},bottom:{style:'trousers',color:'#3a3a3a'}},
 };
 const VIEWS={ // [targetY as fraction of height or 'eye', distance(m) or 'fit', direction]
@@ -55,7 +55,7 @@ for(const lk of looks){
   await ev(`(async()=>{const H=window.__hum;const S=Object.assign(structuredClone(H.S),${JSON.stringify(L)});S.pose=${JSON.stringify(process.env.POSE||'Normal')};S.expr=${JSON.stringify(L.expr||{})};await window.__setState(S);await H.setBase&&0;return 1})()`);
   await sleep(+(process.env.SETTLE||9000));
   if(process.env.PRE){await ev(readFileSync(process.env.PRE,'utf8'));await sleep(1500);}
-  if(process.env.PROBE){const r=await ev(readFileSync(process.env.PROBE,'utf8'));if(typeof r==='string'&&r.startsWith('data:image')){await writeFile(join(out,'probe-'+lk+'.png'),Buffer.from(r.split(',')[1],'base64'));console.log(lk,'PROBE png');}else console.log(lk,'PROBE',typeof r==='string'?r:JSON.stringify(r));continue;}
+  if(process.env.PROBE&&(!process.env.PROBE_LAST||lk===looks[looks.length-1])){const r=await ev(readFileSync(process.env.PROBE,'utf8'));if(typeof r==='string'&&r.startsWith('data:image')){await writeFile(join(out,'probe-'+lk+'.png'),Buffer.from(r.split(',')[1],'base64'));console.log(lk,'PROBE png');}else console.log(lk,'PROBE',typeof r==='string'?r:JSON.stringify(r));if(!process.env.PROBE_LAST)continue;}
   for(const v of views){const V=VIEWS[v];if(!V){console.log('unknown view',v);continue;}
     await ev(`(()=>{const H=window.__hum,C=window.__cam,T=H.root.position.constructor,V=${JSON.stringify(V)};
       const THREE_V=(a)=>new T(a[0],a[1],a[2]);const hgt=H.stature?H.stature():null;

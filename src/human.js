@@ -272,7 +272,8 @@ export async function createHuman(c){
     solveFrames();
     bones.forEach((b,i)=>{const p=man.bones[i].p;b.quaternion.copy(Lr[i]);
       if(p>=0)b.position.copy(Hd[i]).sub(Hd[p]).applyQuaternion(Rinv[p]);else b.position.copy(Hd[i]);});
-    rig.updateMatrixWorld(true);skeleton.calculateInverses();
+    /* the inverse binds must be taken with the root at its neutral placement: ground() leaves root.position.y at the previous pose's floor offset, and inverses taken with that offset skewed the skinning (mangled fingers after switching looks) */
+    {const ry=root.position.y,rs=root.scale.x;root.position.y=0;root.updateMatrixWorld(true);skeleton.calculateInverses();root.position.y=ry;void rs;}
     applyPoseQ();rig.updateMatrixWorld(true);alignAttachments();
     garmentsUpdate();proxiesUpdate();eyesUpdate();JW&&JW.update();
   }
@@ -766,7 +767,7 @@ export async function createHuman(c){
   function setEye(c){S.eye=c;eyes.draw&&eyes.draw();}
   function set(path,v){const a=path.split('.');let o=S;for(let i=0;i<a.length-1;i++)o=o[a[i]]=o[a[i]]||{};o[a[a.length-1]]=v;}
   /* looks saved before the rework are migrated, never dropped: retired procedural items map to their nearest real replacement, the old continuous gender is kept */
-  const MIGRATE={hair:{buzz:'short03',bun:'ponytail01',mohawk:'short02'},head:{balaclava:'none',beanie:'none',mask:'none',headband:'none'},neck:{scarf:'none'},shoes:{sneaker:'shoes05'}};
+  const MIGRATE={hair:{afro01:'short02',buzz:'short03',bun:'ponytail01',mohawk:'short02'},head:{balaclava:'none',beanie:'none',mask:'none',headband:'none'},neck:{scarf:'none'},shoes:{sneaker:'shoes05'}};
   function load2(state){
     const st=structuredClone(state||{});const legacy=!('base' in st);
     if(!('wear' in st))delete S.wear;
