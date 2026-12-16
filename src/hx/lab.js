@@ -11,6 +11,7 @@ import {applyCut,HAIRCUTS,BEARDS,grow,HAIR_TYPES,serializeGroom} from './groom.j
 import {createEnvironment} from './env.js';
 import {createGaze,stepGaze} from './gaze.js';
 import {createFaceDriver} from './face.js';
+import {loadRigLogic} from './riglogic.js';import {createRigFaceBridge} from './riglogic-face.js';
 import {createPhysiology,stepPhysiology} from './physiology.js';
 import {createDeformer} from './deform.js';
 
@@ -59,6 +60,8 @@ async function boot(){
   locks=createHairRuntime({H,scene,mobile,state,env,save});
   createStrands({THREE,H,bump:()=>{}}).refresh();
   gaze=createGaze(5);face=createFaceDriver({H});face.setAU('AU25',.18);face.setAU('AU12',.06);
+  /* dev only: ?dna=<same-origin path to a DNA JSON> drives smile, blink, brows and jaw from a RigLogic rig (docs/RIGLOGIC.md). Missing or invalid file: the morph rig is untouched. */
+  {const u=new URLSearchParams(location.search).get('dna');if(u&&!/^[a-z][a-z0-9+.-]*:|^\/\//i.test(u))loadRigLogic(u,{onError:e=>console.warn('RigLogic DNA not used:',e.message)}).then(r=>{if(r)face.rigBridge=createRigFaceBridge(r);});}
   try{deform=createDeformer({THREE,H});H.root.traverse(o=>{if(o.isSkinnedMesh&&o!==H.body&&o.material&&!o.material.isShaderMaterial)deform.patch(o.material);});}catch(e){console.warn('deformer',e);}
   H.root.updateMatrixWorld(true);setupHair();ui();setView(state.view,true);$('#load').classList.add('off');loop();
 }

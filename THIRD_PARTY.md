@@ -13,6 +13,13 @@ Nothing here is vendored except the Lab code editor, which is bundled into `asse
 | onnxruntime-web | 1.22.0 (released 2025-05-09) | MIT | jsDelivr |
 | pdf.js (`pdfjs-dist`) | 4.10.38 | Apache-2.0 | jsDelivr, loaded on first PDF import only (Studio). Licence: https://github.com/mozilla/pdf.js/blob/master/LICENSE |
 
+## Ported algorithm (not a dependency)
+| Component | Licence | Source | Use |
+|---|---|---|---|
+| OpenRigLogic (RigLogic + DNA libraries), Copyright (c) 2026 Epic Games, Inc. | MIT (checked 2026-12-16 via the GitHub licence API and the repo's `LICENSE`; full text in `licenses/openriglogic/LICENSE`) | https://github.com/EpicGames/OpenRigLogic | The evaluation maths (GUI to raw conditional table, PSD products, blendshape passthrough, animated maps, joint matrices) is re-implemented in JS in `src/hx/riglogic.js` from the published source and design doc. No Epic code is compiled or copied verbatim. |
+
+**MetaHuman character data is not covered by that licence.** DNA files, meshes, textures and the Faceboard are Epic content under Epic's own terms (MetaHuman EULA / Fab licence). n0ise ships none of it; the only DNA in the repo is `data/riglogic/demo.dna.json`, a synthetic 8-channel rig written by `tools/riglogic-fixture.mjs`. Do not add MetaHuman assets unless the licence clearly allows redistribution.
+
 ## Models (downloaded on first use, then cached by the browser)
 | Model | Used for | Licence | Revision | Size |
 |---|---|---|---|---|

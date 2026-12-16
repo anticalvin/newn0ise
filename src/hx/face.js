@@ -4,6 +4,7 @@
    antagonists (brow up versus down, lid open versus closed) cancel, and results are clamped to 0..1. Breathing adds a subtle mouth opening under exertion and a
    small nose compression (approximating nostril flare: there is no dedicated flare target). Blink and lid following come from gaze.js. */
 
+import {simpleControlsFromAU} from './riglogic-face.js';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 /* AU -> [[morph (with {s} for side), weight], ...]; sided:true when the morphs are per side */
 export const AUS={
@@ -49,12 +50,15 @@ export function morphWeights(st,gz=null,ph=null){const w=Object.fromEntries(MORP
 
 /* live driver for a createHuman() instance. Call update() after any H.pose() in the frame: it writes H.S.expr, calls H.expr(), and turns the eye bones.
    head yaw and pitch (from gaze) are exposed; applyHead() distributes them over neck01..03 and head if the caller wants it. */
-export function createFaceDriver({H}){
+/* opts.rigBridge: optional createRigFaceBridge() result. When it is ready, the mapped morphs (smile, blink, brows, jaw) come from the RigLogic rig instead of
+   the AU maths; any failure or a missing rig leaves the AU weights untouched (the default and the fallback). */
+export function createFaceDriver({H,rigBridge=null}){
   const st=createFaceState();let last={eyeL:{yaw:0,pitch:0},eyeR:{yaw:0,pitch:0},head:{yaw:0,pitch:0}},saved=null;
-  const api={state:st,AUS,PRESETS,weights:null,
+  const api={state:st,AUS,PRESETS,weights:null,rigBridge,rigSource:false,
     setAU:(id,v,side)=>setAU(st,id,v,side),
     preset(name,amount=1){const p=PRESETS[name];if(!p)return false;for(const k in AUS)setAU(st,k,0);for(const [k,v] of Object.entries(p)){if(typeof v==='object'){setAU(st,k,v.L*amount,'L');setAU(st,k,v.R*amount,'R');}else setAU(st,k,v*amount);}return true;},
-    update(dt,gz=null,ph=null){if(!saved)saved={...H.S.expr};stepFace(st,dt);const w=morphWeights(st,gz,ph);api.weights=w;
+    update(dt,gz=null,ph=null){if(!saved)saved={...H.S.expr};stepFace(st,dt);const w=morphWeights(st,gz,ph);
+      const rw=api.rigBridge&&api.rigBridge.ready?api.rigBridge.evaluate(simpleControlsFromAU(st,gz)):null;if(rw)for(const m in rw)w[m]=rw[m];api.rigSource=!!rw;api.weights=w;
       const ex={};for(const [k,v] of Object.entries(w))if(v>.001)ex[k]=+v.toFixed(4);H.S.expr=ex;H.expr&&H.expr();
       if(gz){last=gz;/* eye bones: rest-world Euler, yaw about +Y (toward +X, the character's left), pitch up = -X */
         H.setBoneEuler('eye.L',-gz.eyeL.pitch,gz.eyeL.yaw,0);H.setBoneEuler('eye.R',-gz.eyeR.pitch,gz.eyeR.yaw,0);}
