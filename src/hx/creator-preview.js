@@ -11,7 +11,7 @@ export function createPreview(H,scene,camera,key,rim,mobile){
   const phys=createPhysiology(3),body=createStance(H,phys),gaze=createGaze(5),face=createFaceDriver({H});
   const env=createEnvironment({seed:3,wind:{dir:[1,0,-.35],speed:0,gust:.6,turbulence:.35}});
   const eye=s=>H.bones.find(b=>b.name==='eye.'+s),l=eye('L'),r=eye('R');
-  const left=new THREE.Vector3(),right=left.clone(),head=left.clone();
+  const left=new THREE.Vector3(),right=left.clone(),head=left.clone(),forward=new THREE.Vector3(0,0,1);
   let hair,config,stamp='',last=0,playing=false,fallback;
   function release(){
     if(playing){playing=false;H.pose(H.S.pose);H.expr();}
@@ -25,7 +25,11 @@ export function createPreview(H,scene,camera,key,rim,mobile){
       playing=true;
       stepPhysiology(phys,dt,{speed:0,temperature:20});
       l.getWorldPosition(left);r.getWorldPosition(right);
-      const gz=stepGaze(gaze,dt,{target:camera.position.toArray(),eyeL:left.toArray(),eyeR:right.toArray(),headFwd:[0,0,1],luminance:180,exertion:phys.exertion});
+      // Let the viewer orbit into profile without the model chasing the lens.
+      head.copy(camera.position).sub(left).normalize();
+      const attention=THREE.MathUtils.smoothstep(head.z,.52,.95);
+      head.lerpVectors(forward,head,attention).add(left);
+      const gz=stepGaze(gaze,dt,{target:head.toArray(),eyeL:left.toArray(),eyeR:right.toArray(),headFwd:[0,0,1],luminance:180,exertion:phys.exertion});
       body.stance(dt,gz);
       const saved=s.expr;
       try{face.update(dt,gz,phys);}finally{s.expr=saved;}
