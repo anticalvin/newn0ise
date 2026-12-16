@@ -21,7 +21,7 @@ const LOOKS={
   heavy:{base:'male',stature:175,age:.62,muscle:.5,weight:.9,skin:'#d9a984',eye:'#5a6a7a',hair:{style:'short01',color:'#8a8a8a'},top:{style:'tee',color:'#2e3a46'},bottom:{style:'trousers',color:'#3a3a3a'}},
 };
 const VIEWS={ // [targetY as fraction of height or 'eye', distance(m) or 'fit', direction]
-  front:['body',[0,.06,1]],profile:['body',[1,.06,0]],three:['body',[.62,.08,.78]],full:['body',[0,.0,1]],face:['eye',[0,.03,1],.62],face3:['eye',[.55,.05,.83],.62],face_profile:['eye',[1,.03,0],.62],back:['body',[0,.06,-1]],head3:['eye',[.55,.05,.83],1.1],headback:['eye',[0,.03,-1],1.1],headprofile:['eye',[1,.03,0],1.1],headtop:['eye',[0,1,.08],1.1],
+  front:['body',[0,.06,1]],profile:['body',[1,.06,0]],profileR:['body',[-1,.06,0]],three:['body',[.62,.08,.78]],full:['body',[0,.0,1]],face:['eye',[0,.03,1],.62],face3:['eye',[.55,.05,.83],.62],face_profile:['eye',[1,.03,0],.62],back:['body',[0,.06,-1]],head3:['eye',[.55,.05,.83],1.1],headback:['eye',[0,.03,-1],1.1],headprofile:['eye',[1,.03,0],1.1],headtop:['eye',[0,1,.08],1.1],
 };
 if(process.env.NEW){ /* the new pipeline: groomed hair cards, tone-fitted skin with layers, beard */
   Object.assign(LOOKS.male,{skinFit:1,skin:'#b98560',hair:{style:'g:texcrop',color:'#2b1b12'},beard:{style:'b:short',color:'#2b1b12'},skinx:{pigment:.6,veins:.5,bodyHair:.5,wrinkles:.1,lips:.4,blush:.15}});

@@ -1,5 +1,5 @@
 import {anatomicalPose} from './joints.js';
-import {fingerCurl} from './poses.js';
+import {fingerCurl,fingerSpread} from './poses.js';
 
 // Per-person clock. Never change the saved pose or expression here.
 export function createStance(H,physio){
@@ -30,7 +30,7 @@ function stance(dt,gz){t+=dt;const br=physio.breath,bp=(br-.5)*2;
     anatomicalPose(H,out);
     const r=base.root||[0,0,0];if(standing)H.setBoneEuler('root',r[0],r[1]+ws*.05,r[2]-ws*.06);else H.setBoneEuler('root',r[0],r[1],r[2]);
     const h=base.hand||{curl:1,thumb:1};
-    for(const s of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const c=fingerCurl(f,j,f===1?h.thumb:h.curl);if(c)H.setBoneEuler(`finger${f}-${j}.${s}`,c,0,0);}
+    for(const s of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const c=fingerCurl(f,j,f===1?h.thumb:h.curl,s);if(c)H.setBoneEuler(`finger${f}-${j}.${s}`,c,0,fingerSpread(f,j,s,h.curl));}
   }
 }
 

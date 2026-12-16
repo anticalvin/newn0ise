@@ -1,4 +1,4 @@
-import {ANAT,fingerCurl}  from './hx/poses.js';
+import {ANAT,fingerCurl,fingerSpread}  from './hx/poses.js';
 import {anatomicalPose} from './hx/joints.js';
 if(typeof window!=='undefined')window.__ANAT=ANAT; /* dev handle: the pose sheet tool tries variants without a rebuild */
 /* Human runtime: a properly modelled, rigged person built from the MakeHuman core assets (CC0; see THIRD_PARTY.md and docs/CHARACTER_AUDIT.md).
@@ -8,13 +8,13 @@ if(typeof window!=='undefined')window.__ANAT=ANAT; /* dev handle: the pose sheet
 import {applyShapers} from './shapers.js';
 import {identityBase} from './identity.js';
 import {createJewel} from './jewel.js';
-import {cachedPatternCanvas} from './wardrobe-kit.js';
+import {migrateWardrobe,defaultOutfit,WARDROBE_V} from './hx/wardrobe-migrate.js';
 import {createHairGen,isGroom,isBeard} from './hairgen.js';
 import {createSkinLayers} from './skinlayers.js';
 import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DEFAULT={living:false,base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
-  iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
+  iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'namuhekam_male_polo_shirt',color:'#ffffff'},bottom:{style:'mindfront_male_trousers_1',color:'#ffffff'},
   shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},gloves:{style:'none',color:'#ffffff'},outer:{style:'none',color:'#334155'},pose:'Normal',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
 export const STYLE={top:['none','tank','tube','croptank','tee','crop','polo','3/4','long','sweater'],bottom:['none','hotpants','bike','shorts','bermuda','capri','ankle','trousers','highwaist'],outer:['none','vest','cropjacket','bomber','jacket','hoodie'],glasses:['none','sunglasses','round','visor']};
@@ -632,11 +632,6 @@ export async function createHuman(c){
           m.userData.decalTex.needsUpdate=true;mat.map=m.userData.decalTex;mat.color.set('#ffffff');mat.needsUpdate=true;continue;
         }
       }
-      if(cfg.pat&&cfg.pat.id&&cfg.pat.id!=='solid'){
-        const bi=base&&base.image&&base.image.width?base.image:null,cv=cachedPatternCanvas(slot,cfg.pat,col||'#ffffff',bi);
-        if(cv){if(!m.userData.patTex||m.userData.patTex.image!==cv){const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;m.userData.patTex=t;}
-          m.userData.patTex.needsUpdate=true;mat.map=m.userData.patTex;mat.color.set('#ffffff');mat.needsUpdate=true;continue;}
-      }
       mat.map=base||(slot==='top'||slot==='bottom'?null:mat.map);if(m.userData.decalTex&&mat.map===m.userData.decalTex)mat.map=base;mat.color.set(col||'#ffffff');mat.needsUpdate=true;
     }
   }
@@ -711,7 +706,7 @@ export async function createHuman(c){
   }
   /* base body presets replace the old gender slider; a blended legacy value is kept only for looks saved before */
   const STATURE_DEFAULT={male:171,female:159};
-  function setBase(b){S.base=b==='female'?'female':'male';S.gender=S.base==='male'?1:0;if(!S.statureUser)S.stature=STATURE_DEFAULT[S.base];}
+  function setBase(b){const was=S.base;S.base=b==='female'?'female':'male';S.gender=S.base==='male'?1:0;if(was!==S.base){const o=defaultOutfit(was),n=defaultOutfit(S.base);/* an untouched default outfit follows the base */ if(S.top&&S.top.style===o.top.style)S.top={...S.top,style:n.top.style};if(S.bottom&&S.bottom.style===o.bottom.style)S.bottom={...S.bottom,style:n.bottom.style};}if(!S.statureUser)S.stature=STATURE_DEFAULT[S.base];}
   function setStature(cm){S.stature=Math.round(cm*10)/10;S.statureUser=true;}
   function pose(name){
     S.pose=name;for(const q of pq)q.identity();const p=POSES[name]||{};
@@ -721,7 +716,7 @@ export async function createHuman(c){
       anatomicalPose({bones,setBoneEuler,frames:()=>({Yax})},A.j);
       if(A.root)setBoneEuler('root',A.root[0],A.root[1],A.root[2]);
       const h=A.hand||{curl:1,thumb:1};
-      for(const side of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const c=fingerCurl(f,j,f===1?h.thumb:h.curl);if(c)setBoneEuler('finger'+f+'-'+j+'.'+side,c,0,0);}
+      for(const side of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const c=fingerCurl(f,j,f===1?h.thumb:h.curl,side);if(c)setBoneEuler('finger'+f+'-'+j+'.'+side,c,0,fingerSpread(f,j,side,h.curl));}
     }else if(Object.hasOwn(naturalPoses,name)){
       const [turn,yaw,tilt,pitch]=naturalPoses[name];
       const spec={spine:{flex:1,rot:turn},neck:{flex:3,rot:yaw*.55,lat:tilt*.6},head:{flex:pitch,rot:yaw*.45,lat:tilt*.4}};
@@ -780,7 +775,10 @@ export async function createHuman(c){
     if(!('anat' in st))st.anat=0;if(!('asym' in st))st.asym=0; /* characters saved before the natural anatomy layer keep their exact shape */
     Object.assign(S,structuredClone(DEFAULT),st);
     if(legacy){S.base=S.gender>=.5?'male':'female';S.stature=st.stature||null;S.statureUser=!!S.stature;}
-    S.migrated=[];for(const slot of Object.keys(MIGRATE)){const m=MIGRATE[slot][S[slot].style];if(m!==undefined){S.migrated.push(slot+':'+S[slot].style+'>'+m);S[slot].style=m;}}
+    /* wardrobe v2: procedural cuts are gone. A character saved with one gets the nearest real garment; a look with no outfit gets the real default for its base. */
+    if(!('top' in st)&&!('bottom' in st)&&!('suit' in st)){const d=defaultOutfit(S.base);S.top=d.top;S.bottom=d.bottom;S.wardrobeV=WARDROBE_V;}
+    const wm=migrateWardrobe(S,new Set(lib.clothes.map(x=>x.id)));
+    S.migrated=wm.slice();for(const slot of Object.keys(MIGRATE)){const m=MIGRATE[slot][S[slot].style];if(m!==undefined){S.migrated.push(slot+':'+S[slot].style+'>'+m);S[slot].style=m;}}
     if(!isLib(S.hair.style)&&!isGroom(S.hair.style))S.hair.style='short01';if(!S.beard)S.beard={style:'none',color:S.hair.color};if(S.shoes.style!=='none'&&!isLib(S.shoes.style))S.shoes.style='none';
     applySkin();setEye(S.eye);
   }

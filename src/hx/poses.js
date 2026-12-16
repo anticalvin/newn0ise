@@ -16,15 +16,15 @@ export const GROUPS={
   Expressive:['Power','Hero','Superhero','Hips','Sassy','Lean','Catwalk','Shrug','Bow','Salute','Point','Reach','Hands up','Wave','Cheer','Flex','Stretch','Tree','Dance','Sneak','Crouch']
 };
 /* the shared relaxed base. Mild asymmetry is deliberate (one elbow a little more bent, one shoulder a degree lower): a perfectly mirrored pose reads as a mannequin. */
-const SH={flex:-11,abd:-30,rot:11};
+const SH={flex:-11,abd:-31,rot:11};
 export const NORMAL={
   j:{
-    'shoulder.L':{...SH,flex:-9},'shoulder.R':{...SH,flex:-12,abd:-29},
-    'elbow.L':{flex:11},'elbow.R':{flex:8},
-    'forearm.L':{pron:58},'forearm.R':{pron:62},
-    'wrist.L':{flex:4,dev:0},'wrist.R':{flex:5,dev:0},
+    'shoulder.L':{...SH,flex:-4},'shoulder.R':{...SH,flex:-6,abd:-31},
+    'elbow.L':{flex:11},'elbow.R':{flex:9},
+    'forearm.L':{pron:52},'forearm.R':{pron:56},
+    'wrist.L':{flex:2,dev:-3},'wrist.R':{flex:3,dev:3},
     'clavicle.L':{elev:-4,protract:2},'clavicle.R':{elev:-5,protract:2},
-    'hip.L':{flex:-1,abd:-2,rot:0},'hip.R':{flex:-2,abd:-2,rot:0},
+    'hip.L':{flex:-1,abd:-2,rot:-7},'hip.R':{flex:-2,abd:-2,rot:-9},
     'knee.L':{flex:3},'knee.R':{flex:2},
     'ankle.L':{dorsi:1,evert:0},'ankle.R':{dorsi:1,evert:0},
     spine:{flex:2,lat:.6,rot:.8},neck:{flex:5,lat:-.5,rot:0},head:{flex:-2,lat:0,rot:0}
@@ -41,8 +41,8 @@ export const ANAT={
   'Weight left':P({'hip.L':{flex:-2,abd:-3},'knee.L':{flex:2},'hip.R':{flex:11,abd:5,rot:-9},'knee.R':{flex:20},'ankle.R':{dorsi:-5},spine:{lat:-3.5,rot:2.5,flex:2},neck:{lat:2.5},head:{lat:1.5},'clavicle.L':{elev:-2},'clavicle.R':{elev:-6}},{root:[0,-.05,.055]}),
   'Weight right':P({'hip.R':{flex:-2,abd:-3},'knee.R':{flex:2},'hip.L':{flex:11,abd:5,rot:-9},'knee.L':{flex:20},'ankle.L':{dorsi:-5},spine:{lat:3.5,rot:-2.5,flex:2},neck:{lat:-2.5},head:{lat:-1.5},'clavicle.R':{elev:-2},'clavicle.L':{elev:-6}},{root:[0,.05,-.055]}),
   Casual:P({'shoulder.L':{flex:10,abd:-30,rot:5},'shoulder.R':{flex:-2,abd:-24},'elbow.L':{flex:38},'elbow.R':{flex:9},'forearm.L':{pron:40},'wrist.L':{flex:8},'hip.L':{flex:-2},'hip.R':{flex:9,abd:3,rot:-7},'knee.R':{flex:15},spine:{flex:3,lat:2.5,rot:-4},neck:{flex:5,rot:5,lat:-2},head:{rot:4,lat:1.5}},{root:[0,-.07,-.04]}),
-  Pockets:P({'shoulder.L':{flex:-8,abd:-32,rot:22},'elbow.L':{flex:52},'forearm.L':{pron:75},'wrist.L':{flex:-14,dev:-6},'hip.L':{flex:-2},'hip.R':{flex:6,abd:2,rot:-5},'knee.R':{flex:10},spine:{flex:3,lat:1.5},neck:{flex:7}},{hand:{curl:.15,thumb:.15}}),
-  'Arms crossed':P({'shoulder.L':{flex:42,abd:-60,rot:65},'elbow.L':{flex:125},'forearm.L':{pron:50},'hip.L':{flex:-2},'hip.R':{flex:7,abd:3,rot:-5},'knee.R':{flex:12},spine:{flex:3,rot:1},neck:{flex:5}},{root:[0,-.02,-.03]}),
+  Pockets:P({'shoulder.L':{flex:-6,abd:-34,rot:25},'elbow.L':{flex:40},'forearm.L':{pron:50},'wrist.L':{flex:15,dev:-8},'hip.L':{flex:-2},'hip.R':{flex:6,abd:2,rot:-5},'knee.R':{flex:10},spine:{flex:3,lat:1.5},neck:{flex:7}},{hand:{curl:.3,thumb:.3}}),
+  'Arms crossed':P({'shoulder.L':{flex:25,abd:-45,rot:90},'elbow.L':{flex:95},'forearm.L':{pron:30},'wrist.L':{flex:0,dev:0},'hip.L':{flex:-2},'hip.R':{flex:7,abd:3,rot:-5},'knee.R':{flex:12},spine:{flex:3,rot:1},neck:{flex:5}},{root:[0,-.02,-.03],hand:{curl:.5,thumb:.4}}),
   'Hands behind back':P({'shoulder.L':{flex:-48,abd:-42,rot:40},'elbow.L':{flex:22},'forearm.L':{pron:30},'hip.L':{flex:-1},'hip.R':{flex:-1},spine:{flex:-2},neck:{flex:3},head:{flex:-1}},{hand:{curl:.5,thumb:.5}}),
   'Hands on hips':P({'shoulder.L':{flex:-45,abd:-5,rot:70},'elbow.L':{flex:60},'forearm.L':{pron:20},'hip.L':{flex:-1},'hip.R':{flex:5,abd:2,rot:-4},'knee.R':{flex:8},spine:{flex:1},neck:{flex:4}},{hand:{curl:.6,thumb:.6}}),
   Attentive:P({'shoulder.L':{flex:10,abd:-30,rot:60},'elbow.L':{flex:75},'forearm.L':{pron:55},'hip.L':{flex:-1},'hip.R':{flex:-1},'knee.L':{flex:1},'knee.R':{flex:1},spine:{flex:-1},neck:{flex:2},head:{flex:-2}},{root:[0,0,0],hand:{curl:.5,thumb:.5}}),
@@ -56,5 +56,8 @@ export const ANAT={
   Turn:P({'hip.L':{flex:4,rot:12},'hip.R':{flex:-6,rot:-14},'knee.L':{flex:8},'knee.R':{flex:4},'shoulder.L':{flex:8,abd:-25},'shoulder.R':{flex:-2,abd:-25},'elbow.L':{flex:18},'elbow.R':{flex:20},spine:{rot:-28,flex:2},neck:{rot:-12,flex:3},head:{rot:-8,flex:-2}},{root:[0,.5,0]})
 };
 /* finger curl, rest-world X radians: each phalanx a few degrees more than the one before, thumb less (the Normal hand) */
-export function fingerCurl(f,j,scale){return (f===1?.06:.1+f*.012)*(j===1?1:j===2?1.5:1.1)*scale;}
+/* staggered: index loosest, pinky most curled; the rest hand of the rig fans the fingers, so each root is brought back toward the middle finger (adduction, Euler Z) */
+const CURL=[0,.1,.13,.17,.21,.26];
+export function fingerCurl(f,j,scale,side){const a=(side==='R'?.93:1);return (f===1?CURL[1]*.6:CURL[f])*(j===1?1:j===2?1.5:1.1)*scale*a;}
+export function fingerSpread(f,j,side,scale=1){if(j!==1||f<2)return f===1&&j===1?(side==='L'?-.12:.12)*scale:0;return (side==='L'?1:-1)*-.17*(f-2.5)*scale;}
 export const POSE_META=Object.fromEntries(Object.entries(ANAT).map(([k,v])=>[k,{prop:v.prop||null,technical:!!v.technical,desc:v.desc||''}]));

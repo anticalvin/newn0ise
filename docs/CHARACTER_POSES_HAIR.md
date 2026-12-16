@@ -12,6 +12,9 @@ morph and fit (`proxyUpdate`) -> base pose (`H.pose`, anatomical joints, `src/hx
 - Every pose is stored as anatomical joint values (degrees, clamped to joint limits). Mirror swaps sides; "Refine" exposes the joint sliders and saves a `Custom` pose; "Reset to Normal" returns to the default.
 - Pose thumbnails are rendered from the real renderer (`renderThumb`).
 
+### Normal arms and hands (second pass, checked against a standing reference photo)
+Elbows 11 and 9 degrees, shoulders -4 and -6 degrees forward with a little clearance, forearms turned so the palms face the thighs (52 and 56 degrees), wrists a few degrees off straight and not mirrored, clavicles slightly different, hips turned out 7 and 9 degrees, fingers staggered (index loosest, pinky most curled) and brought back toward the middle finger because the rig's rest hand is fanned (`fingerCurl` and `fingerSpread` in `src/hx/poses.js`). Arms crossed and Pockets were re-solved: the old Arms crossed sent the forearms up and out, and Pockets held the hands out in front. All arm and hand values still go through the anatomical joint table (`src/hx/joints.js`), which is the explicit bone-semantics layer for this skeleton. The SOMA rig (`src/core/soma`) is a different, smaller skeleton and was not wired into the Character page; that retarget is still open.
+
 ## Living layer (body)
 Pose tab, Preview: Still / Living. Breathing, a slow weight shift (standing poses only), gaze-driven neck and head. It adds small deltas to the base pose joints and removes cleanly: switching back to Still restores the base pose exactly (tested, max 0.00 degrees).
 
