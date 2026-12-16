@@ -364,7 +364,7 @@ async function compareHair(){
 }
 function hairPanel(p){
   head(p,'Hair model and strands');p.appendChild(el('p','note','Real fitted hair models set the style. Strands are grown from the model so the style is kept. Compare shows both from the current view.'));
-  chips(p,'Render',['Strands','Model'],()=>ST&&ST.mode==='cards'?'Model':'Strands',n=>{ST.setMode(n==='Model'?'cards':'strands');});
+  chips(p,'Render',['Strands','Fitted + fibres'],()=>ST&&ST.mode==='cards'?'Fitted + fibres':'Strands',n=>{ST.setMode(n==='Fitted + fibres'?'cards':'strands');});
   {const r=el('div','row sw');const b=el('button','chip','Compare model and strands');b.type='button';b.style.minHeight='44px';b.onclick=compareHair;r.appendChild(b);p.appendChild(r);}
 
   head(p,'Living hair');p.appendChild(el('p','note','Your hairstyle keeps its exact shape. Living hair only adds secondary motion on top: it swings with the head and settles back to the original. Short styles stay still.'));

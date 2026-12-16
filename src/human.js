@@ -31,13 +31,8 @@ export const ageYears=a=>a<.1875?1+a/.1875*10:a<.5?11+(a-.1875)/.3125*14:25+(a-.
 /* pose presets: bone name -> [x,y,z] radians. The rig rests in an A pose with identity bone axes, so a rotation about Z lifts an arm sideways and about X swings a limb forward. */
 const R=(o)=>o;
 const mir=(o)=>{const r={};for(const [k,v] of Object.entries(o)){r[k]=v;if(/\.L$/.test(k)){const e=o[k.replace(/\.L$/,'.R')];if(!e)r[k.replace(/\.L$/,'.R')]=[v[0],-v[1],-v[2]];}}return r;};
-const naturalPoses={
-  'At ease':[0,0,0,0], 'Portrait':[9,-16,-5,3], 'Candid':[-12,21,3,6], 'Listening':[4,11,8,-4]
-};
 export const POSES={
-  ...Object.fromEntries(Object.keys(naturalPoses).map(k=>[k,{}])),
   'A-pose':{},
-  'Relaxed':mir({'upperarm01.L':[.05,0,-.35],'lowerarm01.L':[-.25,0,0],'spine02':[0,.04,0]}),
   'T-pose':mir({'upperarm01.L':[0,0,.9],'lowerarm01.L':[0,0,0]}),
   'Wave':{'upperarm01.L':[.0,0,-.3],'lowerarm01.L':[-.2,0,0],'upperarm01.R':[-.2,0,-1.9],'lowerarm01.R':[-.9,0,0],'wrist.R':[0,0,.3]},
   'Walk':{'upperleg01.L':[-.5,0,0],'upperleg01.R':[.45,0,0],'lowerleg01.L':[.1,0,0],'lowerleg01.R':[.7,0,0],'upperarm01.L':[.5,0,-.35],'upperarm01.R':[-.5,0,.35],'lowerarm01.L':[-.4,0,0],'lowerarm01.R':[-.15,0,0],'spine02':[.04,.1,0]},
@@ -378,6 +373,12 @@ export async function createHuman(c){
     g.setAttribute('skinIndex',new THREE.BufferAttribute(d.gi.slice(),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(d.gw.slice(),4));g.setIndex(new THREE.BufferAttribute(A.idx.slice(),1));
     const hairy=pm.kind==='hair'||pm.kind==='eyebrows'||pm.kind==='eyelashes';
     const mat=new THREE.MeshStandardMaterial({roughness:hairy?.55:.85,metalness:0,side:pm.cull&&!hairy?THREE.FrontSide:THREE.DoubleSide,alphaTest:pm.transparent?(pm.kind==='eyebrows'?.14:.4):0,alphaToCoverage:!!pm.transparent,transparent:false});
+    // Fine lashes and brow tips need continuous alpha even without MSAA.
+    if(pm.kind==='eyebrows'||pm.kind==='eyelashes'){
+      mat.transparent=true;mat.alphaTest=.025;mat.alphaToCoverage=false;
+      mat.depthWrite=false;mat.forceSinglePass=true;
+      mat.opacity=pm.kind==='eyebrows'?.79:.88;
+    }
     if(pm.tex)mat.map=getTex(base+'a/'+pm.tex);
     const baseMap=mat.map;
     const m=new THREE.SkinnedMesh(g,mat);m.name=pm.name;m.userData.kind=pm.kind;m.frustumCulled=false;m.castShadow=pm.kind==='clothes'||pm.kind==='hair';m.receiveShadow=pm.kind==='clothes';m.bind(skeleton,new THREE.Matrix4());
@@ -443,7 +444,7 @@ export async function createHuman(c){
         pos2[i]*=1+.15*t;pos2[i+2]*=1+.17*t;
       }
     }
-    if(pm.kind==='clothes')weldedNormals(p,pos2);else g.computeVertexNormals();
+    if(pm.kind==='clothes'||pm.kind==='hair')weldedNormals(p,pos2);else g.computeVertexNormals();
     /* library garments are fitted to the rest body, then the body morphs/skin/pose push the collarbones, shoulders and arm roots out through the cloth, which showed as
        jagged skin triangles along the collar and sleeve openings. Lift the cloth along its normals by a small shell thickness (full at the opening, easing to 40% elsewhere). */
     if(pm.kind==='clothes'){const nm=g.attributes.normal.array,lf=pm.inflate??.0042,lt=p.bnd&&p.bnd.lift;for(let i=0;i<pm.n;i++){const k=lf*(1+(lt?lt[A.pv[i]]*1.6:0));pos2[i*3]+=nm[i*3]*k;pos2[i*3+1]+=nm[i*3+1]*k;pos2[i*3+2]+=nm[i*3+2]*k;}}
@@ -741,17 +742,6 @@ export async function createHuman(c){
       if(A.root)setBoneEuler('root',A.root[0],A.root[1],A.root[2]);
       const h=A.hand||{curl:1,thumb:1};
       for(const side of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const c=fingerCurl(f,j,f===1?h.thumb:h.curl,side);if(c)setBoneEuler('finger'+f+'-'+j+'.'+side,c,0,fingerSpread(f,j,side,h.curl));}
-    }else if(Object.hasOwn(naturalPoses,name)){
-      const [turn,yaw,tilt,pitch]=naturalPoses[name];
-      const spec={spine:{flex:1,rot:turn},neck:{flex:3,rot:yaw*.55,lat:tilt*.6},head:{flex:pitch,rot:yaw*.45,lat:tilt*.4}};
-      for(const side of ['L','R']){
-        spec['shoulder.'+side]={abd:-20,flex:side==='L'?4:1,rot:7};
-        spec['elbow.'+side]={flex:side==='L'?10:13};
-        spec['forearm.'+side]={pron:53};
-        spec['clavicle.'+side]={elev:-3,protract:2};
-      }
-      anatomicalPose({bones,setBoneEuler,frames:()=>({Yax})},spec);
-      for(const side of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++)setBoneEuler('finger'+f+'-'+j+'.'+side,f===1?.05:.13,0,0);
     }
     applyPoseQ();rig.updateMatrixWorld(true);ground();hooks.pose&&hooks.pose(name);
   }

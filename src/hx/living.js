@@ -32,7 +32,11 @@ function stance(dt,gz){t+=dt;const br=physio.breath,bp=(br-.5)*2;
   const standing=!!J&&B('hip.L','flex')<20&&B('hip.R','flex')<20&&B('knee.L','flex')<30&&B('knee.R','flex')<30;
   const normal=H.S.pose==='Normal';
   if(!normal)joints.clear();
-  if(standing&&!normal){
+  if(normal){
+    // Small opposing rotations keep the free leg underneath the pelvis.
+    const bend=settle('knee',a*3,.48,dt);
+    add('hip.'+free,{flex:bend*.5});add('knee.'+free,{flex:bend});add('ankle.'+free,{dorsi:bend*.5});
+  }else if(standing){
     add('hip.'+load,{abd:-1.5*a});add('hip.'+free,{flex:11*a,abd:5*a,rot:-8*a});add('knee.'+free,{flex:17*a});add('ankle.'+free,{dorsi:-6*a});
   }
   if(J){
@@ -54,7 +58,7 @@ function stance(dt,gz){t+=dt;const br=physio.breath,bp=(br-.5)*2;
     const out={};for(const k in J)out[k]={...J[k]};
     for(const k in P){const o=out[k]=out[k]||{};for(const d in P[k])o[d]=(o[d]||0)+P[k][d];}
     anatomicalPose(H,out);
-    const r=base.root||[0,0,0];if(standing)H.setBoneEuler('root',r[0],r[1]+ws*.05,r[2]-ws*.06);else H.setBoneEuler('root',r[0],r[1],r[2]);
+    const r=base.root||[0,0,0];if(standing)H.setBoneEuler('root',r[0],r[1]+ws*(normal?.008:.05),r[2]-ws*(normal?.005:.06));else H.setBoneEuler('root',r[0],r[1],r[2]);
     const h=base.hand||{curl:1,thumb:1};
     for(const s of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const c=fingerCurl(f,j,(f===1?h.thumb:h.curl)*(normal?.78+.035*bp:1),s);if(c)H.setBoneEuler(`finger${f}-${j}.${s}`,c,0,fingerSpread(f,j,s,h.curl));}
   }

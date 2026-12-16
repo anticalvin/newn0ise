@@ -35,14 +35,28 @@ const merge=(a,b)=>{const o={};for(const k of new Set([...Object.keys(a),...Obje
 const both=j=>{const o={};for(const [k,v] of Object.entries(j)){o[k]=v;if(/\.L$/.test(k)){const r=k.replace(/\.L$/,'.R');if(!j[r])o[r]={...v};}}return o;};
 const P=(j,extra={})=>({j:merge(NORMAL.j,both(j)),root:NORMAL.root,hand:NORMAL.hand,...extra});
 
+// Split the turn between torso and neck. Keep the far shoulder low.
+function portrait(turn,yaw,tilt,pitch){
+  return P({spine:{flex:1,rot:turn,lat:tilt?-tilt*.24:0},
+    neck:{flex:3,rot:yaw*.55,lat:tilt*.6},head:{flex:pitch,rot:yaw*.45,lat:tilt*.4},
+    'clavicle.L':{elev:-4+turn*.12},'clavicle.R':{elev:-4-turn*.12},
+    'elbow.L':{flex:12+turn*.28},'elbow.R':{flex:12-turn*.28}},
+    {hand:{curl:1.34,thumb:1.12}});
+}
 export const ANAT={
+  'At ease':portrait(0,0,0,0),Portrait:portrait(9,-16,-5,3),
+  Candid:portrait(-12,21,3,6),Listening:portrait(4,11,8,-4),
+  Relaxed:P({spine:{flex:3,rot:3,lat:-2},neck:{flex:4,lat:2},
+    'clavicle.L':{elev:-6},'clavicle.R':{elev:-3},
+    'hip.R':{flex:3},'knee.R':{flex:7},'ankle.R':{dorsi:3},
+    'elbow.L':{flex:13},'elbow.R':{flex:8}},{hand:{curl:1.36,thumb:1.12}}),
   Normal:{...NORMAL,desc:'Upright and relaxed, arms hanging with a little clearance'},
   Bind:{j:{},root:[0,0,0],hand:{curl:0,thumb:0},technical:true,desc:'The rig rest pose (fit and export)'},
   'Weight left':P({'hip.L':{flex:-2,abd:-3},'knee.L':{flex:2},'hip.R':{flex:11,abd:5,rot:-9},'knee.R':{flex:20},'ankle.R':{dorsi:-5},spine:{lat:-3.5,rot:2.5,flex:2},neck:{lat:2.5},head:{lat:1.5},'clavicle.L':{elev:-2},'clavicle.R':{elev:-6}},{root:[0,-.05,.055]}),
   'Weight right':P({'hip.R':{flex:-2,abd:-3},'knee.R':{flex:2},'hip.L':{flex:11,abd:5,rot:-9},'knee.L':{flex:20},'ankle.L':{dorsi:-5},spine:{lat:3.5,rot:-2.5,flex:2},neck:{lat:-2.5},head:{lat:-1.5},'clavicle.R':{elev:-2},'clavicle.L':{elev:-6}},{root:[0,.05,-.055]}),
-  Casual:P({'shoulder.L':{flex:10,abd:-30,rot:5},'shoulder.R':{flex:-2,abd:-24},'elbow.L':{flex:38},'elbow.R':{flex:9},'forearm.L':{pron:40},'wrist.L':{flex:8},'hip.L':{flex:-2},'hip.R':{flex:9,abd:3,rot:-7},'knee.R':{flex:15},spine:{flex:3,lat:2.5,rot:-4},neck:{flex:5,rot:5,lat:-2},head:{rot:4,lat:1.5}},{root:[0,-.07,-.04]}),
-  Pockets:P({'shoulder.L':{flex:-6,abd:-34,rot:25},'elbow.L':{flex:40},'forearm.L':{pron:50},'wrist.L':{flex:15,dev:-8},'hip.L':{flex:-2},'hip.R':{flex:6,abd:2,rot:-5},'knee.R':{flex:10},spine:{flex:3,lat:1.5},neck:{flex:7}},{hand:{curl:.3,thumb:.3}}),
-  'Arms crossed':P({'shoulder.L':{flex:25,abd:-45,rot:90},'elbow.L':{flex:95},'forearm.L':{pron:30},'wrist.L':{flex:0,dev:0},'hip.L':{flex:-2},'hip.R':{flex:7,abd:3,rot:-5},'knee.R':{flex:12},spine:{flex:3,rot:1},neck:{flex:5}},{root:[0,-.02,-.03],hand:{curl:.5,thumb:.4}}),
+  Casual:P({'shoulder.L':{flex:-9,abd:-25,rot:5},'shoulder.R':{flex:-13,abd:-24},'elbow.L':{flex:21},'elbow.R':{flex:9},'forearm.L':{pron:40},'wrist.L':{flex:8},'hip.L':{flex:-2},'hip.R':{flex:9,abd:3,rot:-7},'knee.R':{flex:15},spine:{flex:3,lat:2.5,rot:-4},neck:{flex:5,rot:5,lat:-2},head:{rot:4,lat:1.5}},{root:[0,-.07,-.04]}),
+  Pockets:P({'elbow.R':{flex:22},'wrist.R':{flex:5,dev:-3},'shoulder.L':{flex:-10,abd:-32,rot:19},'elbow.L':{flex:24},'forearm.L':{pron:50},'wrist.L':{flex:6,dev:-4},'hip.L':{flex:-2},'hip.R':{flex:6,abd:2,rot:-5},'knee.R':{flex:10},spine:{flex:3,lat:1.5},neck:{flex:7}},{hand:{curl:.88,thumb:.68}}),
+  'Arms crossed':P({'elbow.R':{flex:85},'shoulder.R':{flex:24,abd:-48,rot:90},'clavicle.L':{protract:7},'clavicle.R':{protract:9},'shoulder.L':{flex:19,abd:-48,rot:90},'elbow.L':{flex:78},'forearm.L':{pron:30},'wrist.L':{flex:0,dev:0},'hip.L':{flex:-2},'hip.R':{flex:7,abd:3,rot:-5},'knee.R':{flex:12},spine:{flex:3,rot:1},neck:{flex:5}},{root:[0,-.02,-.03],hand:{curl:1.42,thumb:1.1}}),
   'Hands behind back':P({'shoulder.L':{flex:-48,abd:-42,rot:40},'elbow.L':{flex:22},'forearm.L':{pron:30},'hip.L':{flex:-1},'hip.R':{flex:-1},spine:{flex:-2},neck:{flex:3},head:{flex:-1}},{hand:{curl:.5,thumb:.5}}),
   'Hands on hips':P({'shoulder.L':{flex:-45,abd:-5,rot:70},'elbow.L':{flex:60},'forearm.L':{pron:20},'hip.L':{flex:-1},'hip.R':{flex:5,abd:2,rot:-4},'knee.R':{flex:8},spine:{flex:1},neck:{flex:4}},{hand:{curl:.6,thumb:.6}}),
   Attentive:P({'shoulder.L':{flex:10,abd:-30,rot:60},'elbow.L':{flex:75},'forearm.L':{pron:55},'hip.L':{flex:-1},'hip.R':{flex:-1},'knee.L':{flex:1},'knee.R':{flex:1},spine:{flex:-1},neck:{flex:2},head:{flex:-2}},{root:[0,0,0],hand:{curl:.5,thumb:.5}}),
