@@ -1,5 +1,7 @@
 import {createPreview} from './hx/creator-preview.js';
 import {createLivingHair} from './hx/hair-live.js';
+import {createPoseProps} from './hx/pose-props.js';
+import {GROUPS as POSE_GROUPS,POSE_META} from './hx/poses.js';
 import {HAIRCUTS,HAIR_TYPES} from './hx/groom.js';
 import {motionPreview} from './figure-motion.js';
 import {portraitBackground} from './portrait-background.js';
@@ -203,7 +205,7 @@ function pumpThumbs(){if(THUMB.busy||!THUMB.queue.length)return;THUMB.busy=true;
   while(THUMB.queue.length&&performance.now()-t0<24){const j=THUMB.queue.shift();if(!j.img.isConnected)continue;try{const url=renderThumb(j.spec);THUMB.cache.set(j.key,url);j.img.src=url;}catch(e){console.warn('thumbnail',e);}}
   THUMB.busy=false;pumpThumbs();});}
 function renderThumb(spec){
-  const W=spec.kind==='face'?112:120,Hh=spec.kind==='face'?112:160,rt=THUMB.rt&&THUMB.rt.width===W&&THUMB.rt.height===Hh?THUMB.rt:(THUMB.rt=new THREE.WebGLRenderTarget(W,Hh,{samples:4}));
+  const W=spec.w||(spec.kind==='face'?112:120),Hh=spec.h||(spec.kind==='face'?112:160),rt=THUMB.rt&&THUMB.rt.width===W&&THUMB.rt.height===Hh?THUMB.rt:(THUMB.rt=new THREE.WebGLRenderTarget(W,Hh,{samples:4}));
   const keepPose=H.S.pose,keepExpr=H.S.expr,keepBg=scene.background,keepFloor=floor.visible,keepR=renderer.getRenderTarget(),keepA=renderer.getClearAlpha();
   const cam=new THREE.PerspectiveCamera(spec.kind==='face'?22:28,W/Hh,.05,40);
   try{
@@ -393,6 +395,33 @@ function hairPanel(p){
     slider(p,label,()=>g[k],v=>{g[k]=v;if(k==='length'||k==='recession')g.groom=null;},lo,hi,null,{preview:true,def:k==='length'?1:k==='clump'?.35:0});
   p.append(el('p','note','Live in High and Cinematic. Low quality and GLB use the fitted fallback style. Hats pause the simulation.'));
 }
+/* ---- pose refine and mirror: anatomical joint values (src/hx/joints.js) over the current pose. Editing copies the pose into H.S.customPose, so the library stays untouched. ---- */
+const REFINE=[['Spine','spine'],['Neck','neck'],['Head','head'],['Shoulder','shoulder'],['Elbow','elbow'],['Forearm','forearm'],['Wrist','wrist'],['Hip','hip'],['Knee','knee'],['Ankle','ankle']];
+function poseData(){if(H.S.customPose)return H.S.customPose;const A=window.__ANAT&&window.__ANAT[H.S.pose];return A?structuredClone({j:A.j,root:A.root,hand:A.hand}):null;}
+function mirrorPose(){const A=poseData();if(!A)return false;const j={};for(const [k,v] of Object.entries(A.j)){const m=k.replace(/\.L$/,'.#').replace(/\.R$/,'.L').replace(/\.#$/,'.R');j[m]={...v};
+  if(!/\./.test(k)){const f=j[m];for(const d of ['lat','rot'])if(f[d]!=null)f[d]=-f[d];}}
+  const r=A.root||[0,0,0];H.S.customPose={j,root:[r[0],-r[1],-r[2]],hand:A.hand};H.pose('Custom');return true;}
+let refineKey='spine',refineSide='L';
+function refinePanel(p){
+  const det=el('details','personal');det.append(el('summary','','Refine the pose'));
+  const body=el('div','');det.appendChild(body);
+  det.addEventListener('toggle',()=>{if(det.open)draw();});
+  function draw(){body.textContent='';
+    body.appendChild(el('p','note','Move a joint by hand. Limits follow a typical adult range. Your edit is saved with the look; Reset to Normal clears it.'));
+    chips(body,'Joint',REFINE.map(x=>x[0]),()=>REFINE.find(x=>x[1]===refineKey)[0],n=>{refineKey=REFINE.find(x=>x[0]===n)[1];draw();});
+    const sided=!['spine','neck','head'].includes(refineKey);
+    if(sided)chips(body,'Side',['Left','Right','Both'],()=>refineSide==='L'?'Left':refineSide==='R'?'Right':'Both',n=>{refineSide=n[0]==='L'?'L':n[0]==='R'?'R':'B';draw();});
+    import('./hx/joints.js').then(({JOINTS,clampDofs})=>{
+      const def=JOINTS[refineKey];if(!def)return;
+      const keys=sided?(refineSide==='B'?[refineKey+'.L',refineKey+'.R']:[refineKey+'.'+refineSide]):[refineKey];
+      for(const [dof,d] of Object.entries(def.dofs)){
+        slider(body,dof,()=>{const A=poseData();return (A&&A.j[keys[0]]&&A.j[keys[0]][dof])||0;},v=>{
+          const A=poseData();if(!A)return;H.S.customPose=A;for(const k of keys){H.S.customPose.j[k]={...(H.S.customPose.j[k]||{}),[dof]:v};}
+          H.S.living=false;H.pose('Custom');save();bump();},d.lim[0],d.lim[1],null,{step:1,def:0,to:v=>Math.round(v),from:x=>x});}
+    });
+  }
+  p.appendChild(det);
+}
 const TABS=[
   p=>{personalise(p);head(p,'Base body');
     chips(p,'Body',['Male','Female'],()=>H.S.gender===1||H.S.gender===0?(H.S.base==='female'?'Female':'Male'):'',n=>{H.setBase(n.toLowerCase());H.apply().then(()=>{save();bump();show(0,true);});});
@@ -506,8 +535,14 @@ const TABS=[
       const rm=el('button','chip','Remove logo');rm.type='button';rm.addEventListener('click',()=>{touch();H.setDecal(null);save();bump();show(3,true);});p.appendChild(rm);}
   },
   p=>{head(p,'Pose');chips(p,'Preview',['Still','Living'],()=>H.S.living?'Living':'Still',n=>{stopAnim();H.S.living=n==='Living';if(!H.S.living)preview.release();save();bump();});
-    p.append(el('p','note','Living adds breathing, a weight shift, gaze and blinking. Still restores your saved pose.'));p.appendChild(el('p','note','Each picture is the pose on this body. They refresh when the body changes.'));const groups={Portraits:['At ease','Portrait','Candid','Listening'],Standing:['A-pose','Relaxed','T-pose','Pockets','Hips','Sassy','Lean','Power','Hero','Superhero','Catwalk','Arms crossed','Shrug','Bow','Salute','Point','Reach','Hands up','Wave','Cheer','Flex','Stretch','Tree'],Moving:['Walk','Run','Sprint','Sneak','Jump','Kick','Punch','Fighter','Lunge','Dance'],Low:['Sit','Thinker','Crouch','Kneel','Cross-legged']};
-    for(const [g,list] of Object.entries(groups)){const l=list.filter(n=>POSES[n]);if(l.length)tiles(p,g,l.map(n=>({id:n,label:n,live:{kind:'body',pose:n}})),()=>H.S.pose,n=>{H.S.living=false;preview.release();stopAnim();H.pose(n);save();bump();show(4,true);});}},
+    p.append(el('p','note','Normal is the default: upright, relaxed, arms hanging with a little clearance. Living adds breathing, a weight shift, gaze and blinking on top of the pose. Still restores your saved pose.'));
+    {const r=el('div','row sw');
+      const rn=el('button','chip','Reset to Normal');rn.type='button';rn.style.minHeight='44px';rn.onclick=()=>{touch();H.S.living=false;preview.release();stopAnim();delete H.S.customPose;H.pose('Normal');save();bump();show(4,true);};
+      const mi=el('button','chip','Mirror');mi.type='button';mi.style.minHeight='44px';mi.onclick=()=>{touch();if(!mirrorPose()){toast('This pose is hand-keyed and cannot be mirrored. Pick one of the natural poses.',3200);return;}save();bump();show(4,true);};
+      r.append(rn,mi);p.appendChild(r);}
+    p.appendChild(el('p','note','Each picture is the pose on this body, drawn by the same renderer. They refresh when the body changes. Seated and leaning poses bring their own chair or wall.'));
+    for(const [g,list] of Object.entries(POSE_GROUPS)){const l=list.filter(n=>POSES[n]);if(l.length)tiles(p,g,l.map(n=>({id:n,label:n,live:{kind:'body',pose:n}})),()=>H.S.pose,n=>{H.S.living=false;preview.release();stopAnim();delete H.S.customPose;H.pose(n);save();bump();show(4,true);});}
+    refinePanel(p);},
   p=>{head(p,'Saved looks');
     const FAV='n0.looks',list=()=>{try{return JSON.parse(localStorage.getItem(FAV)||'[]');}catch(e){return [];}};
     const b=el('button','chip','Save this look as a favourite');b.type='button';b.addEventListener('click',()=>{const l=list();l.unshift({name:'Look '+new Date().toLocaleString(),look:structuredClone(H.S)});localStorage.setItem(FAV,JSON.stringify(l.slice(0,24)));show(5,true);toast('Saved.');});p.appendChild(b);
@@ -524,7 +559,7 @@ const TABS=[
     const im=el('input');im.type='file';im.accept='.json,application/json';im.setAttribute('aria-label','Import a character file');im.addEventListener('change',async()=>{const f=im.files&&im.files[0];if(!f)return;try{touch();await H.importCharacter(JSON.parse(await f.text()));show(tab,true);save();bump();toast('Loaded '+f.name);}catch(e){toast('Could not load that file: '+(e.message||e),4200);}im.value='';});p.appendChild(im);
     const g1=el('button','chip','Export .glb (rest pose)');g1.type='button';g1.addEventListener('click',()=>dl(true));p.appendChild(g1);const g2=el('button','chip','Export .glb (current pose)');g2.type='button';g2.addEventListener('click',()=>dl(false));p.appendChild(g2);},
   p=>{head(p,'Camera');chips(p,'View',['Full','Front','Face','Profile','Back'],()=>'',n=>frame(n==='Full'?'body':n.toLowerCase()));
-    const rb=el('button','chip','Neutral pose');rb.type='button';rb.addEventListener('click',()=>{stopAnim();H.pose('A-pose');bump();});p.appendChild(rb);
+    const rb=el('button','chip','A-pose (technical)');rb.type='button';rb.addEventListener('click',()=>{stopAnim();delete H.S.customPose;H.pose('A-pose');bump();});p.appendChild(rb);
     const an=el('button','chip',animOn?'Stop animation':'Preview walk');an.type='button';an.addEventListener('click',()=>{animOn?stopAnim():startAnim();show(6,true);});p.appendChild(an);
     head(p,'Light');chips(p,'Preset',Object.keys(LIGHTS),()=>lightName,n=>setLight(n));
     chips(p,'Quality',['Low','High','Cinematic'],()=>TIER,n=>{applyTier(n);show(6,true);});
@@ -661,7 +696,7 @@ function hairLiveTick(now){
   const key=cards.uuid+'/'+cards.geometry.attributes.position.version+'/'+H.S.hair.style+'/'+(LHcfg?1:0);
   if(key!==LHkey||(LH.active&&LH.needsRebuild(cards))){
     const conf=(LHcfg&&LHcfg.styles&&LHcfg.styles[H.S.hair.style])||{};
-    LHinfo=LH.build(cards,{...(LHcfg&&LHcfg.defaults),...conf});LHkey=LH.active?cards.uuid+'/'+cards.geometry.attributes.position.version+'/'+H.S.hair.style+'/'+(LHcfg?1:0):key;LHlast=0;
+    LHinfo=LH.build(cards,{...(LHcfg&&LHcfg.defaults),...conf});LHinfo.style=H.S.hair.style;LHkey=LH.active?cards.uuid+'/'+cards.geometry.attributes.position.version+'/'+H.S.hair.style+'/'+(LHcfg?1:0):key;LHlast=0;
     if(window.__onHairLive)window.__onHairLive(LHinfo);
   }
   if(!LH.active)return;
@@ -671,7 +706,7 @@ function hairLiveTick(now){
   const dt=LHlast?(now-LHlast)/1000:0;LHlast=now;
   LH.update({dt,intensity:c.intensity??1,stiffness:c.stiffness??.5,wind:c.wind??0,quality:TIER});bump();
 }
-window.__hairLive={tick:()=>LH,info:()=>(LH&&LH.info)||LHinfo,reset:()=>{if(LH)LH.reset();}};
+window.__hairLive={create:()=>createLivingHair({H}),tick:()=>LH,info:()=>(LH&&LH.info)||LHinfo,verdict:()=>LH&&LH.verdict,reset:()=>{if(LH)LH.reset();}};
 function expTick(now){if(!EXP)return;const dt=Math.min(.05,(now-expLast)/1000||0);expLast=now;EXP.tick(dt);}
 function animTick(now){expTick(now);if(!animOn||!H)return;const dt=Math.min(.05,(now-animLast)/1000);animLast=now;animT+=dt*6;for(const [i,sd] of ['L','R'].entries()){const f=Math.sin(animT+i*Math.PI);
   H.setBoneEuler('upperleg01.'+sd,f*.5,0,0);H.setBoneEuler('lowerleg01.'+sd,Math.max(0,-f)*.7,0,0);H.setBoneEuler('upperarm01.'+sd,-f*.45,0,sd==='L'?-.35:.35);H.setBoneEuler('lowerarm01.'+sd,-.3,0,0);}
@@ -706,7 +741,7 @@ try{
   if(s){H.load(s);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();}}catch(e){}
   try{const m=/^#look=([A-Za-z0-9_-]+)/.exec(location.hash);if(m){const o=unb64(m[1]);if(o&&typeof o==='object'){H.load(o);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();history.replaceState(null,'',location.pathname+location.search);}}}catch(e){console.warn('share link',e);}
   WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);GR=createGear({THREE,H,toast,bump,save});window.__gear=GR;H.hooks.gearExport=GR.exportState;H.hooks.gearImport=GR.importState;if(GR.preset!=='none')setTimeout(()=>GR.refresh(),0);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{WR.onBody();ST.onBody();GR.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
-  FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={snapCam,goCam,frameTo};window.__three={camera,renderer,scene,controls,key,rim,fill,floor};scene.add(H.root);preview=createPreview(H,scene,camera,key,rim,touchy);if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
+  FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={snapCam,goCam,frameTo};window.__three={camera,renderer,scene,controls,key,rim,fill,floor};scene.add(H.root);preview=createPreview(H,scene,camera,key,rim,touchy);{const PP=createPoseProps({H,scene}),prev=H.hooks&&H.hooks.pose;window.__props=PP;if(H.hooks)H.hooks.pose=n=>{prev&&prev(n);PP.sync(n);};PP.sync(H.S.pose);}if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
   loading.hidden=true;window.__hum=H;(window.requestIdleCallback||setTimeout)(()=>H.prefetch('hair').then(()=>H.prefetch('eyebrows')),{timeout:1500});window.__randState=randomState;window.__setState=setState;window.__eyeLooks=EYE_LOOKS;window.__parts={PARTS,applyPart,clearPart,missing};window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
   /* studio.html "+ Character" with nothing made yet lands here with #send: build the person and hand it straight back, posable */
   if(location.hash==='#send'){history.replaceState(null,'',location.pathname+location.search);loading.hidden=false;loading.textContent='Sending your character to 3D…';setTimeout(()=>$('#f3d').click(),1200);}

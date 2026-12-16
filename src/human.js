@@ -1,4 +1,6 @@
+import {ANAT,fingerCurl}  from './hx/poses.js';
 import {anatomicalPose} from './hx/joints.js';
+if(typeof window!=='undefined')window.__ANAT=ANAT; /* dev handle: the pose sheet tool tries variants without a rebuild */
 /* Human runtime: a properly modelled, rigged person built from the MakeHuman core assets (CC0; see THIRD_PARTY.md and docs/CHARACTER_AUDIT.md).
    The data pack (tools/pack-human.mjs) holds the base mesh, 163-bone skeleton, skin weights and ~560 morph targets as sparse deltas.
    This file is our own code: it blends targets, rebuilds the skeleton to follow the new body, skins the mesh, and derives garments and hair
@@ -13,7 +15,7 @@ import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOK
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DEFAULT={living:false,base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
   iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'tee',color:'#c2410c'},bottom:{style:'trousers',color:'#334155'},
-  shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},gloves:{style:'none',color:'#ffffff'},outer:{style:'none',color:'#334155'},pose:'A-pose',seed:1};
+  shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},gloves:{style:'none',color:'#ffffff'},outer:{style:'none',color:'#334155'},pose:'Normal',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
 export const STYLE={top:['none','tank','tube','croptank','tee','crop','polo','3/4','long','sweater'],bottom:['none','hotpants','bike','shorts','bermuda','capri','ankle','trousers','highwaist'],outer:['none','vest','cropjacket','bomber','jacket','hoodie'],glasses:['none','sunglasses','round','visor']};
 export const TOP_DEFAULTS={tank:{sleeve:1.75,hem:1,neck:5.3},tube:{sleeve:1.3,hem:1.2,neck:4.85},croptank:{sleeve:1.75,hem:2.7,neck:5.3},tee:{sleeve:2.75,hem:1,neck:5.75},crop:{sleeve:2.75,hem:2.7,neck:5.75},polo:{sleeve:2.5,hem:.9,neck:6.05},'3/4':{sleeve:3.5,hem:1,neck:5.75},long:{sleeve:4.15,hem:1,neck:5.75},sweater:{sleeve:4.15,hem:.65,neck:6.1}},
@@ -78,6 +80,7 @@ Object.assign(POSES,{
   'Cross-legged':{'upperleg01.L':[-1.1,0,.8],'upperleg01.R':[-1.1,0,-.8],'lowerleg01.L':[2.0,0,0],'lowerleg01.R':[2.0,0,0],'upperarm01.L':[-.5,0,-.35],'upperarm01.R':[-.5,0,.35],'lowerarm01.L':[-.8,0,0],'lowerarm01.R':[-.8,0,0],'spine03':[.1,0,0]},
   'Superhero':{'upperleg01.L':[0,0,-.25],'upperleg01.R':[0,0,.25],'upperarm01.L':[-.1,0,.45],'upperarm01.R':[-.1,0,-.45],'lowerarm01.L':[-1.3,0,0],'lowerarm01.R':[-1.3,0,0],'spine03':[-.12,0,0],'neck01':[-.12,0,0]}
 });
+for(const k of Object.keys(ANAT))POSES[k]=POSES[k]||{}; /* anatomical poses (src/hx/poses.js) are listed with the rest; pose() applies their joint data */
 export const EXPRESSIONS={Neutral:{},Smile:{'mouth-corner-puller':1,'mouth-elevation':.4},Frown:{'mouth-depression':.8,'eyebrows-left-down':.7,'eyebrows-right-down':.7},Surprise:{'eyebrows-left-up':1,'eyebrows-right-up':1,'mouth-open':.8,'eye-left-opened-up':.8,'eye-right-opened-up':.8},Blink:{'eye-left-closure':1,'eye-right-closure':1},Smirk:{'mouth-corner-puller':.0,'mouth-elevation':.6,'eyebrows-left-up':.7},Worried:{'eyebrows-left-inner-up':1,'eyebrows-right-inner-up':1,'mouth-depression':.4},Kiss:{'mouth-pursing':1}};
 
 /* Unclothed view: an explicit switch, off by default, and only for adult characters (18 or older); below that it is always off whatever the saved state says. */
@@ -713,7 +716,13 @@ export async function createHuman(c){
   function pose(name){
     S.pose=name;for(const q of pq)q.identity();const p=POSES[name]||{};
     for(const [k,v] of Object.entries(p)){const i=boneIdx.get(k);if(i!=null)pq[i].setFromEuler(new THREE.Euler(v[0],v[1],v[2],'XYZ'));}
-    if(Object.hasOwn(naturalPoses,name)){
+    if(Object.hasOwn(ANAT,name)||(name==='Custom'&&S.customPose)){
+      const A=name==='Custom'?S.customPose:ANAT[name];
+      anatomicalPose({bones,setBoneEuler,frames:()=>({Yax})},A.j);
+      if(A.root)setBoneEuler('root',A.root[0],A.root[1],A.root[2]);
+      const h=A.hand||{curl:1,thumb:1};
+      for(const side of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const c=fingerCurl(f,j,f===1?h.thumb:h.curl);if(c)setBoneEuler('finger'+f+'-'+j+'.'+side,c,0,0);}
+    }else if(Object.hasOwn(naturalPoses,name)){
       const [turn,yaw,tilt,pitch]=naturalPoses[name];
       const spec={spine:{flex:1,rot:turn},neck:{flex:3,rot:yaw*.55,lat:tilt*.6},head:{flex:pitch,rot:yaw*.45,lat:tilt*.4}};
       for(const side of ['L','R']){
@@ -767,6 +776,7 @@ export async function createHuman(c){
     const st=structuredClone(state||{});const legacy=!('base' in st);
     if(!('wear' in st))delete S.wear;
     if(!('liveHair' in st))delete S.liveHair;
+    if(!('customPose' in st))delete S.customPose;if(!('hairLive' in st))delete S.hairLive;
     if(!('anat' in st))st.anat=0;if(!('asym' in st))st.asym=0; /* characters saved before the natural anatomy layer keep their exact shape */
     Object.assign(S,structuredClone(DEFAULT),st);
     if(legacy){S.base=S.gender>=.5?'male':'female';S.stature=st.stature||null;S.statureUser=!!S.stature;}

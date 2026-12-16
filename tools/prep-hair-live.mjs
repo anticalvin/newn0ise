@@ -43,9 +43,10 @@ for(const id of lib){
   if(styles[id]&&styles[id].provenance==='manual'){console.log(id,'manual: kept');continue;}
   const verdicts={};
   for(const [bn,B] of Object.entries(bodies)){
-    await ev(`(async()=>{const H=window.__hum;const S=structuredClone(H.S);S.base=${JSON.stringify(B.base)};S.hair={style:${JSON.stringify(id)},color:${JSON.stringify(B.hair.color)}};S.liveHair=undefined;delete S.liveHair;S.hairLive={on:true,intensity:1,stiffness:.5,wind:0};S.pose='A-pose';await window.__setState(S);return 1})()`);
-    let info=null;for(let i=0;i<30;i++){await sleep(400);info=await ev("(()=>{const L=window.__hairLive.tick();return L&&L.info?JSON.parse(JSON.stringify(L.info)):null})()");if(info&&info.metrics)break;}
-    verdicts[bn]=info||{strategy:'static',reason:'no verdict'};
+    await ev(`(async()=>{const H=window.__hum;const S=structuredClone(H.S);S.base=${JSON.stringify(B.base)};S.hair={style:${JSON.stringify(id)},color:${JSON.stringify(B.hair.color)}};S.liveHair=undefined;delete S.liveHair;S.hairLive={on:false};S.pose='A-pose';await window.__setState(S);return 1})()`);
+    let info=null;for(let i=0;i<50&&!info;i++){await sleep(300);info=await ev(`(()=>{const H=window.__hum,m=H.root.getObjectByName(${JSON.stringify(id)});if(!m||!m.isSkinnedMesh||!m.geometry.attributes.position.count)return null;
+      const L=window.__hairLive.create(),v=L.build(m,{});const o=JSON.parse(JSON.stringify(v));if(L.state)o.dynamicFraction=0;L.detach();return o})()`);}
+    verdicts[bn]=info||{strategy:"static",reason:"no verdict",raw:await ev("JSON.stringify(window.__hairLive.verdict())")};
   }
   const f=verdicts.female,m=verdicts.male,agree=f.strategy===m.strategy;
   const v=f.reliable===false||m.reliable===false?{strategy:'static',reason:'unreliable on '+(f.reliable===false?'female':'male')+' body'}:agree?f:{...f,strategy:f.strategy==='static'||m.strategy==='static'?'static':f.strategy};

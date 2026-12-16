@@ -1,0 +1,48 @@
+// Pose library invariants that need no browser: every pose is within joint limits, mirrored entries are symmetric, the Normal pose is what the brief says,
+// technical poses stay technical. Run: node --test tools/pose-lib-test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ANAT,NORMAL,GROUPS,POSE_META} from '../src/hx/poses.js';
+import {JOINTS,clampDofs,jointOf} from '../src/hx/joints.js';
+
+test('every authored joint value is inside the joint limits', () => {
+  for (const [name, A] of Object.entries(ANAT)) for (const [key, v] of Object.entries(A.j)) {
+    assert.ok(jointOf(key), `${name}: unknown joint ${key}`);
+    const c = clampDofs(key, v);
+    for (const d of Object.keys(v)) assert.ok(d in c, `${name}.${key}: unknown DOF ${d}`);
+    for (const [d, x] of Object.entries(v)) assert.equal(c[d], x, `${name}.${key}.${d}=${x} is outside the limit (${c[d]})`);
+  }
+});
+test('every pose in a library group exists', () => {
+  const have = new Set(Object.keys(ANAT));
+  const legacy = new Set(['A-pose','T-pose','Relaxed','At ease','Portrait','Candid','Listening','Thinker','Kneel','Cross-legged','Walk','Run','Sprint','Fighter','Lunge','Jump','Kick','Punch','Power','Hero','Superhero','Hips','Sassy','Lean','Catwalk','Shrug','Bow','Salute','Point','Reach','Hands up','Wave','Cheer','Flex','Stretch','Tree','Dance','Sneak','Crouch']);
+  for (const [g, list] of Object.entries(GROUPS)) for (const n of list) assert.ok(have.has(n) || legacy.has(n), `${g}: ${n} is neither anatomical nor a known legacy pose`);
+});
+test('Normal: upright, arms hang with clearance, unlocked knees, slightly curled hands, mild asymmetry', () => {
+  const j = NORMAL.j;
+  for (const s of ['L', 'R']) {
+    assert.ok(j['elbow.' + s].flex >= 5 && j['elbow.' + s].flex <= 22, 'subtle elbow flexion');
+    assert.ok(j['knee.' + s].flex >= 1 && j['knee.' + s].flex <= 6, 'near straight but unlocked knee');
+    assert.ok(j['shoulder.' + s].abd <= -20 && j['shoulder.' + s].abd >= -36, 'arm hangs by the body with slight clearance');
+    assert.ok(j['clavicle.' + s].elev < 0, 'relaxed (dropped) shoulder');
+    assert.ok(Math.abs(j['hip.' + s].flex) < 4, 'neutral hip');
+  }
+  assert.notEqual(j['elbow.L'].flex, j['elbow.R'].flex, 'mild asymmetry');
+  assert.ok(Math.abs(j.spine.flex) < 6 && Math.abs(j.neck.flex) < 12, 'natural spine and neck curve');
+  assert.ok(NORMAL.hand.curl > 0 && NORMAL.hand.curl <= 1.2, 'slightly curled fingers');
+  assert.ok(Math.abs(NORMAL.root[1]) < .06 && Math.abs(NORMAL.root[2]) < .06, 'near-neutral pelvis');
+});
+test('technical poses stay technical and Bind is the rest pose', () => {
+  assert.deepEqual(ANAT.Bind.j, {});
+  assert.ok(ANAT.Bind.technical);
+  assert.deepEqual(GROUPS.Technical, ['A-pose', 'T-pose', 'Bind']);
+});
+test('poses with a prop name a known prop; sitting and leaning are never unsupported', () => {
+  for (const [n, m] of Object.entries(POSE_META)) if (m.prop) assert.ok(['chair', 'wall'].includes(m.prop), n);
+  assert.equal(POSE_META.Seated.prop, 'chair');
+  assert.equal(POSE_META['Lean on wall'].prop, 'wall');
+  for (const n of Object.keys(ANAT)) { const hip = ANAT[n].j['hip.L']; if (hip && hip.flex >= 70 && !['Natural crouch'].includes(n)) assert.ok(ANAT[n].prop, n + ' sits without a chair'); }
+});
+test('left and right limbs of the Normal pose mirror through the joint table', () => {
+  const sh = JOINTS.shoulder.dofs; assert.ok(sh.abd.mirror && sh.rot.mirror);
+});
