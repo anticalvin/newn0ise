@@ -29,7 +29,7 @@ ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&pend.has(m
 const send=(method,params={})=>new Promise(ok=>{const i=++id;pend.set(i,ok);ws.send(JSON.stringify({id:i,method,params}));});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ev=async(expression)=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r&&r.exceptionDetails)errors.push('js: '+(r.exceptionDetails.exception&&r.exceptionDetails.exception.description||'').split('\n')[0]);return r&&r.result&&r.result.value;};
-await send('Runtime.enable');await send('Page.enable');
+await send('Runtime.enable');await send('Page.enable');await send('Page.bringToFront');await send('Emulation.setFocusEmulationEnabled',{enabled:true});
 const W=+(process.env.W||840),Hh=+(process.env.H||1200);
 await send('Emulation.setDeviceMetricsOverride',{width:W,height:Hh,deviceScaleFactor:1,mobile:false});
 await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('n0.figlight','"+(process.env.LIGHT||'Showroom')+"');localStorage.setItem('n0.figtier','"+(process.env.TIER||'High')+"');"});
@@ -117,6 +117,18 @@ await ev(`window.__hum.pose('Normal');1`);
 /* refine and mirror round trip */
 const mir=await ev(`(()=>{const H=window.__hum;H.pose('Weight left');const A=window.__ANAT['Weight left'];const hip=A.j['hip.L'].flex;return hip})()`);
 T('Weight left carries weight on the left leg (free right hip flexed)',mir<=0);
+
+/* ---------- living layer is additive over the base pose ---------- */
+await ev(`(()=>{const H=window.__hum;H.pose('Normal');H.S.living=false;H.root.updateMatrixWorld(true);window.__q0=H.bones.map(b=>b.quaternion.toArray());return 1})()`);
+await ev(`(()=>{const t=[...document.querySelectorAll('#ftabs [role=tab]')];t[4]&&t[4].click();const H=window.__hum;H.S.living=true;return t.length})()`);await sleep(8000);
+const measureLiv=()=>ev(`(()=>{const H=window.__hum;let mx=0,n=0;const names=['upperarm01.L','upperarm01.R','lowerarm01.L','lowerarm01.R','wrist.L','upperleg01.L','upperleg01.R'];
+  H.bones.forEach((b,i)=>{if(!names.includes(b.name)&&!/^(spine|neck|head|clavicle|shoulder)/.test(b.name))return;const q=b.quaternion,p=window.__q0[i];const cx=q.w*-p[0]+q.x*p[3]+q.y*-p[2]-q.z*-p[1],cy=q.w*-p[1]-q.x*-p[2]+q.y*p[3]+q.z*-p[0],cz=q.w*-p[2]+q.x*-p[1]-q.y*-p[0]+q.z*p[3];mx=Math.max(mx,2*Math.asin(Math.min(1,Math.hypot(cx,cy,cz)))*57.3);});return mx})()`);
+let liv=null;for(let k=0;k<14;k++){liv=await measureLiv();if(liv>0.0002)break;await sleep(3000);}
+T(`Living preview only adds small motion to the arms and legs of the Normal pose (max ${liv&&liv.toFixed(3)}\u00b0 from base)`,liv!=null&&liv<14);
+T('Living preview is actually running (some bone moved)',liv!=null&&liv>0.0002,String(liv));
+await ev(`window.__hum.S.living=false;1`);await sleep(1500);
+const back=await ev(`(()=>{const H=window.__hum;let mx=0;H.bones.forEach((b,i)=>{const q=b.quaternion,p=window.__q0[i];const cx=q.w*-p[0]+q.x*p[3]+q.y*-p[2]-q.z*-p[1],cy=q.w*-p[1]-q.x*-p[2]+q.y*p[3]+q.z*-p[0],cz=q.w*-p[2]+q.x*-p[1]-q.y*-p[0]+q.z*p[3];mx=Math.max(mx,2*Math.asin(Math.min(1,Math.hypot(cx,cy,cz)))*57.3);});return mx})()`);
+T(`switching Living off restores the base pose exactly (max ${back&&back.toFixed(2)}\u00b0)`,back!=null&&back<.5);
 console.log(errors.length?'page errors: '+errors.slice(0,5).join(' | '):'no page errors');
 T('no page errors during the run',errors.length===0,errors.slice(0,3).join(' | '));
 ws.close();proc.kill();srv.close();try{rmSync(prof,{recursive:true,force:true});}catch(e){}

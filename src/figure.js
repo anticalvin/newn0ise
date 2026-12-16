@@ -397,7 +397,7 @@ function hairPanel(p){
 }
 /* ---- pose refine and mirror: anatomical joint values (src/hx/joints.js) over the current pose. Editing copies the pose into H.S.customPose, so the library stays untouched. ---- */
 const REFINE=[['Spine','spine'],['Neck','neck'],['Head','head'],['Shoulder','shoulder'],['Elbow','elbow'],['Forearm','forearm'],['Wrist','wrist'],['Hip','hip'],['Knee','knee'],['Ankle','ankle']];
-function poseData(){if(H.S.customPose)return H.S.customPose;const A=window.__ANAT&&window.__ANAT[H.S.pose];return A?structuredClone({j:A.j,root:A.root,hand:A.hand}):null;}
+function poseData(){const A=H.poseData();return A?structuredClone({j:A.j,root:A.root,hand:A.hand}):null;}
 function mirrorPose(){const A=poseData();if(!A)return false;const j={};for(const [k,v] of Object.entries(A.j)){const m=k.replace(/\.L$/,'.#').replace(/\.R$/,'.L').replace(/\.#$/,'.R');j[m]={...v};
   if(!/\./.test(k)){const f=j[m];for(const d of ['lat','rot'])if(f[d]!=null)f[d]=-f[d];}}
   const r=A.root||[0,0,0];H.S.customPose={j,root:[r[0],-r[1],-r[2]],hand:A.hand};H.pose('Custom');return true;}
