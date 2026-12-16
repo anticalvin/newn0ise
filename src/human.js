@@ -110,6 +110,7 @@ export async function createHuman(c){
   const bin=await (await fetch(base+'human.bin')).arrayBuffer();
   const baseP=new Float32Array(bin,man.base,man.nv*3),vmap=new Uint16Array(bin,man.vmap,man.n),uv=new Float32Array(bin,man.uv,man.n*2),idx=new Uint16Array(bin,man.idx,man.nIdx),skinI=new Uint8Array(bin,man.skinI,man.n*4),skinW=new Uint8Array(bin,man.skinW,man.n*4);
   const lib=await (await fetch(base+'library.json')).json();
+  lib.hair=lib.hair.filter(h=>h.id!=='o4saken_chinesebob01');
   const S=structuredClone(DEFAULT),SS=S;
   const cache=new Map(),inflight=new Map();
   // Avoid saturating local preview servers with simultaneous morph requests.
@@ -384,6 +385,17 @@ export async function createHuman(c){
     const m=new THREE.SkinnedMesh(g,mat);m.name=pm.name;m.userData.kind=pm.kind;m.frustumCulled=false;m.castShadow=pm.kind==='clothes'||pm.kind==='hair';m.receiveShadow=pm.kind==='clothes';m.bind(skeleton,new THREE.Matrix4());
     if(pm.kind==='clothes'){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2;}
     const p={id:d.id,pm,A,m,baseMap,bnd:pm.kind==='clothes'?openingLoops(A,pm):null,tmp:new Float32Array(pm.nv*3),del:d.del,data:d};
+    if(p.bnd&&p.bnd.ks.length){
+      const freedom=new Float32Array(n);
+      for(let i=0;i<n;i++)freedom[i]=p.bnd.lift[A.pv[i]]**2;
+      g.setAttribute('fabricFreedom',new THREE.BufferAttribute(freedom,1));
+      mat.fabricOffset={value:new THREE.Vector3()};
+      mat.onBeforeCompile=sh=>{
+        sh.uniforms.fabricOffset=mat.fabricOffset;
+        sh.vertexShader='attribute float fabricFreedom; uniform vec3 fabricOffset;\n'+
+          sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=fabricFreedom*fabricOffset;');
+      };
+    }
     if(pm.kind==='eyebrows'||pm.kind==='eyelashes')proxyMorphs(p);
     return p;
   }
@@ -411,43 +423,60 @@ export async function createHuman(c){
         pos2[i*3+2]+=clampN(fit.depth||0,-.015,.025);
       }
     }
-    if(active.get('top')===p && active.get('bottom') && !/(^|_)tucked_/.test(p.id) && p.id!=='toigo_fisherman_sweater'){
-      // Sample the fitted waistband in polar sectors. Only ease the portion
-      // of an untucked shirt that actually reaches the trousers.
-      const pants=active.get('bottom').m.geometry.attributes.position.array;
-      let waist=-Infinity;
-      for(let i=1;i<pants.length;i+=3)waist=Math.max(waist,pants[i]);
-      const radius=new Float32Array(48);
+    if(active.get('top')===p && active.get('bottom') && !/(^|_)tucked_/.test(p.id)){
+      const pants=active.get('bottom'),bottom=pants.m.geometry.attributes.position.array;
+      let waist=-Infinity,width=0;
+      for(let i=1;i<bottom.length;i+=3)waist=Math.max(waist,bottom[i]);
+      for(let i=0;i<bottom.length;i+=3)if(bottom[i+1]>waist-.12)width=Math.max(width,Math.abs(bottom[i]));
+      // Use the torso only. A sleeve can extend lower than the actual hem.
+      const hem=new Float32Array(48).fill(Infinity),radius=new Float32Array(48);
       const sector=(x,z)=>Math.round(Math.atan2(x,z)*24/Math.PI+48)%48;
-      for(let i=0;i<pants.length;i+=3){
-        if(pants[i+1]<waist-.075)continue;
-        const x=pants[i],z=pants[i+2],k=sector(x,z);
-        radius[k]=Math.max(radius[k],Math.hypot(x,z));
-      }
       for(let i=0;i<pos2.length;i+=3){
-        const dy=pos2[i+1]-waist;
-        if(dy>.06||dy<-.14)continue;
-        const x=pos2[i],z=pos2[i+2],r=Math.hypot(x,z),k=sector(x,z);
-        const edge=Math.max(radius[k],radius[(k+47)%48],radius[(k+1)%48]);
-        if(!edge||r<.04)continue;
-        const t=clampN(Math.min(.06-dy,.14+dy)/.06,0,1);
-        const scale=1+t*t*(3-2*t)*clampN(edge+.006-r,0,.024)/r;
+        if(Math.abs(pos2[i])>width+.055)continue;
+        const k=sector(pos2[i],pos2[i+2]);
+        hem[k]=Math.min(hem[k],pos2[i+1]);
+      }
+      for(let i=0;i<bottom.length;i+=3){
+        const y=bottom[i+1],x=bottom[i],z=bottom[i+2],k=sector(x,z);
+        if(y<waist-.18)continue;
+        // Pull only covered waistband material inwards. Keep exposed denim
+        // unchanged on crops, split hems and open shirts.
+        const edge=Math.max(hem[k],hem[(k+47)%48],hem[(k+1)%48]);
+        const t=clampN((y-edge-.008)/.05,0,1);
+        const r=Math.hypot(x,z),scale=1-t*t*(3-2*t)*Math.min(.16,.022/Math.max(.04,r));
+        bottom[i]*=scale;bottom[i+2]*=scale;
+        if(y>waist-.11)radius[k]=Math.max(radius[k],r*scale);
+      }
+      weldedNormals(pants,bottom);
+      pants.m.geometry.attributes.position.needsUpdate=true;
+      for(let i=0;i<pos2.length;i+=3){
+        const dy=pos2[i+1]-waist,x=pos2[i],z=pos2[i+2],r=Math.hypot(x,z);
+        if(dy>.075||dy<-.19||Math.abs(x)>width+.055||r<.04)continue;
+        const k=sector(x,z),edge=Math.max(radius[k],radius[(k+47)%48],radius[(k+1)%48]);
+        const t=clampN(Math.min(.075-dy,.19+dy)/.075,0,1);
+        const scale=1+t*t*(3-2*t)*clampN(edge+.011-r,0,.037)/r;
         pos2[i]*=scale;pos2[i+2]*=scale;
       }
     }
-    if(p.id==='toigo_fisherman_sweater' &&active.get('bottom')){
-      // Ease the lower rib band over the waist of the trousers.
-      let hem=Infinity;
-      for(let i=1;i<pos2.length;i+=3)hem=Math.min(hem,pos2[i]);
-      for(let i=0;i<pos2.length;i+=3){
-        const t=clampN(1-(pos2[i+1]-hem)/.22,0,1);
-        pos2[i]*=1+.15*t;pos2[i+2]*=1+.17*t;
+    if(pm.kind==='clothes'&&active.get('top')===p){
+      // Taper long cuffs toward each fitted wrist, preserving the sleeve axis.
+      for(const side of ['L','R']){
+        const wi=boneIdx.get('wrist.'+side),w=Hd[wi],axis=Yax[wi];
+        if(!w||!axis)continue;
+        for(let i=0;i<pos2.length;i+=3){
+          const x=pos2[i]-w.x,y=pos2[i+1]-w.y,z=pos2[i+2]-w.z;
+          const t=clampN(1-(Math.hypot(x,y,z)-.045)/.07,0,1);
+          if(!t)continue;
+          const d=x*axis.x+y*axis.y+z*axis.z;
+          const f=.19*t*t*(3-2*t);
+          pos2[i]-=f*(x-d*axis.x);pos2[i+1]-=f*(y-d*axis.y);pos2[i+2]-=f*(z-d*axis.z);
+        }
       }
     }
     if(pm.kind==='clothes'||pm.kind==='hair')weldedNormals(p,pos2);else g.computeVertexNormals();
     /* library garments are fitted to the rest body, then the body morphs/skin/pose push the collarbones, shoulders and arm roots out through the cloth, which showed as
        jagged skin triangles along the collar and sleeve openings. Lift the cloth along its normals by a small shell thickness (full at the opening, easing to 40% elsewhere). */
-    if(pm.kind==='clothes'){const nm=g.attributes.normal.array,lf=pm.inflate??.0042,lt=p.bnd&&p.bnd.lift;for(let i=0;i<pm.n;i++){const k=lf*(1+(lt?lt[A.pv[i]]*1.6:0));pos2[i*3]+=nm[i*3]*k;pos2[i*3+1]+=nm[i*3+1]*k;pos2[i*3+2]+=nm[i*3+2]*k;}}
+    if(pm.kind==='clothes'){const nm=g.attributes.normal.array,lf=pm.inflate??.0042,lt=p.bnd&&p.bnd.lift;for(let i=0;i<pm.n;i++){const k=lf*(1+(lt?lt[A.pv[i]]*.32:0));pos2[i*3]+=nm[i*3]*k;pos2[i*3+1]+=nm[i*3+1]*k;pos2[i*3+2]+=nm[i*3+2]*k;}}
     g.attributes.position.needsUpdate=true;g.computeBoundingSphere();
   }
   const active=new Map(); // slot -> proxy
@@ -456,6 +485,12 @@ export async function createHuman(c){
   /* body is hidden only under garments that fitted, per garment, and restored the moment it is removed */
   function bodyHide(){
     const dl=new Set();for(const p of active.values())if(p&&p.pm.kind==='clothes'&&p.m.visible)for(const v of p.del)dl.add(v);
+    // Keep a skin overlap inside collars and cuffs instead of cutting to the rim.
+    for(const name of ['wrist.L','wrist.R','neck01']){
+      const h=Hd[boneIdx.get(name)];if(!h)continue;
+      const radius=name==='neck01'?.083:.072;
+      for(const v of dl)if(Math.hypot(P[v*3]*.1-h.x,(P[v*3+1]+yOff)*.1-h.y,P[v*3+2]*.1-h.z)<radius)dl.delete(v);
+    }
     if(!dl.size){geo.setIndex(new THREE.BufferAttribute(fullIdx,1));return;}
     const out=[];for(let t=0;t<fullIdx.length;t+=3){if(dl.has(vmap[fullIdx[t]])&&dl.has(vmap[fullIdx[t+1]])&&dl.has(vmap[fullIdx[t+2]]))continue;out.push(fullIdx[t],fullIdx[t+1],fullIdx[t+2]);}
     geo.setIndex(new THREE.BufferAttribute(new Uint16Array(out),1));
@@ -605,8 +640,8 @@ export async function createHuman(c){
     mesh:{rough:.7,ns:.8,rep:20,pat:'mesh'},wool:{rough:.96,ns:.55,rep:16,pat:'twill'},cord:{rough:.9,ns:.85,rep:14,pat:'rib'},canvas:{rough:.9,ns:.6,rep:22,pat:'linen'},nylon:{rough:.45,ns:.2,rep:28,pat:'weave'},
     tweed:{rough:.97,ns:.75,rep:12,pat:'tweed'},suede:{rough:.85,ns:.35,rep:14,pat:'terry'},patent:{rough:.18,ns:0,rep:1,pat:null}};
   const normCache=new Map();
-  function fabricNormal(pat){
-    if(!pat)return null;if(normCache.has(pat))return normCache.get(pat);
+  function fabricNormal(pat,auto=false){
+    if(!pat)return null;const key=auto?'base:'+pat:pat;if(normCache.has(key))return normCache.get(key);
     const N=128,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),im=g.createImageData(N,N);
     const h=(x,y)=>{const u=x/N*Math.PI*2,v=y/N*Math.PI*2;
       if(pat==='weave')return Math.sin(u*8)*Math.sin(v*8)*.5+.5;
@@ -620,7 +655,7 @@ export async function createHuman(c){
       return (Math.sin(u*13)*Math.sin(v*11)+Math.sin(u*29+v*7)*.6)*.25+.5;};
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=h(x+1,y)-h((x-1+N)%N,y),dy=h(x,y+1)-h(x,(y-1+N)%N),l=Math.hypot(dx*4,dy*4,1),o=(y*N+x)*4;
       im.data[o]=((-dx*4/l)*.5+.5)*255;im.data[o+1]=((-dy*4/l)*.5+.5)*255;im.data[o+2]=((1/l)*.5+.5)*255;im.data[o+3]=255;}
-    g.putImageData(im,0,0);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;normCache.set(pat,t);return t;
+    g.putImageData(im,0,0);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;if(auto)t.repeat.set(32,32);normCache.set(key,t);return t;
   }
   const decalImgs=new Map();
   function decalImage(src){
@@ -640,8 +675,9 @@ export async function createHuman(c){
     for(const slot of sl){const m=slotMesh(slot);if(!m)continue;const mat=m.material,cfg=(S.mat&&S.mat[slot])||{},f=FABRICS[cfg.fabric]||null;
       const col=slot==='outer'?S.outer.color:slot==='top'?S.top.color:slot==='bottom'?S.bottom.color:slot==='suit'?S.suit.color:slot==='shoes'?S.shoes.color:slot==='gloves'?(S.gloves||{}).color:S.head.color;
       mat.roughness=cfg.rough!=null?cfg.rough:(f?f.rough:mat.roughness);
-      const nm=f?fabricNormal(f.pat):null;if(nm!==mat.normalMap){mat.normalMap=nm;mat.needsUpdate=true;}
-      if(nm){const r=(f.rep||1)*(cfg.uv||1);nm.repeat.set(r,r);mat.normalScale.set(f.ns,f.ns);}
+      const textile=!f&&['top','outer','bottom','suit'].includes(slot);
+      const nm=f?fabricNormal(f.pat):textile?fabricNormal(/jean|trouser/.test(m.name)?'twill':'weave',true):null;if(nm!==mat.normalMap){mat.normalMap=nm;mat.needsUpdate=true;}
+      if(nm&&textile){mat.normalScale.set(.085,.085);}else if(nm){const r=(f.rep||1)*(cfg.uv||1);nm.repeat.set(r,r);mat.normalScale.set(f.ns,f.ns);}
       const p=active.get(slot),base=p&&p.baseMap?p.baseMap:null;
       const dc=S.decal&&S.decal.slot===slot&&S.decal.img?S.decal:null;
       if(dc){
@@ -780,7 +816,7 @@ export async function createHuman(c){
   function setEye(c){S.eye=c;eyes.draw&&eyes.draw();}
   function set(path,v){const a=path.split('.');let o=S;for(let i=0;i<a.length-1;i++)o=o[a[i]]=o[a[i]]||{};o[a[a.length-1]]=v;}
   /* looks saved before the rework are migrated, never dropped: retired procedural items map to their nearest real replacement, the old continuous gender is kept */
-  const MIGRATE={hair:{afro01:'short02',buzz:'short03',bun:'ponytail01',mohawk:'short02'},head:{balaclava:'none',beanie:'none',mask:'none',headband:'none'},neck:{scarf:'none'},shoes:{sneaker:'shoes05'}};
+  const MIGRATE={hair:{o4saken_chinesebob01:'toigo_blunt_bob',afro01:'short02',buzz:'short03',bun:'ponytail01',mohawk:'short02'},head:{balaclava:'none',beanie:'none',mask:'none',headband:'none'},neck:{scarf:'none'},shoes:{sneaker:'shoes05'}};
   function load2(state){
     const st=structuredClone(state||{});const legacy=!('base' in st);
     if(!('wear' in st))delete S.wear;
@@ -827,7 +863,7 @@ export async function createHuman(c){
   }
   makeEyes();await makeMorphs();await apply();await outfit();pose(S.pose);
   const landmark=(name,tail)=>{const i=boneIdx.get(name);if(i==null)return null;const l=tail?man.bones[i].t:man.bones[i].h;return l&&l.length?avg(l).map(v=>+v.toFixed(3)):null;};
-  const API={fullIndex:()=>fullIdx,poseData:()=>(S.pose==='Custom'?S.customPose:ANAT[S.pose])||null,jewel:JW,baseSkinImage:()=>baseTexObj&&baseTexObj.image&&baseTexObj.image.width?baseTexObj.image:null,S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
+  const API={slotMesh,fullIndex:()=>fullIdx,poseData:()=>(S.pose==='Custom'?S.customPose:ANAT[S.pose])||null,jewel:JW,baseSkinImage:()=>baseTexObj&&baseTexObj.image&&baseTexObj.image.width?baseTexObj.image:null,S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
   SK=createSkinLayers({THREE,H:API,onChange:b=>{if(b&&b.map){skin.map=b.map;skin.roughnessMap=b.rough;skin.color.setRGB(S.tone,S.tone,S.tone);}else{skin.roughnessMap=null;if(baseTexObj)skin.map=baseTexObj;}skin.needsUpdate=true;try{c.onTex&&c.onTex();}catch(e){}}});API.skinLayers=SK;
   HG=createHairGen({THREE,H:API,bump:()=>{try{c.onTex&&c.onTex();}catch(e){}}});
   return API;

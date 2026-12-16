@@ -191,6 +191,7 @@ gl_Position=projectionMatrix*mvPosition;`);
     const g=hair.geometry,I=g.index.array,{position:p,uv}=g.attributes;
     const a=new V(),b=new V(),d=new V(),n=new V(),side=new V();
     const tied=H.S.hair.style==='ponytail01';
+    const braid=/braid/.test(H.S.hair.style),bob=/bob/.test(H.S.hair.style);
     let babies=0;
     // Find the fitted frontal edge in narrow strips across the forehead.
     const edge=new Map();
@@ -227,20 +228,21 @@ gl_Position=projectionMatrix*mvPosition;`);
       const x=S.x[i],y=S.y[i],z=S.z[i],crown=y>centre.y+.045;
       if((crown||tied&&y>centre.y?d.z:d.y)>0)d.negate();
       side.crossVectors(n,d);
-      const loose=rnd()<.032,fine=S.a[i]<.75;
-      if(fine)babies++;
-      const len=(.008+.014*rnd())*(loose?1.55:fine?.65:1);
-      const lift=loose?.002+rnd()*.004:.00035+rnd()*.00085;
-      const bend=(rnd()-.5)*(loose?.008:.0018),pts=[],nrm=[];
+      // Limit the tangent excursion by local curvature and the style.
+      // Braid cards often run across a plait, so long traces become spikes.
+      const fine=S.a[i]<.75,loose=!braid&&!fine&&rnd()<(bob?.003:.009);
+      const len=(.004+.008*rnd())*(braid?.36:loose?1.35:fine?.45:bob?.72:1);
+      const lift=loose?.001+rnd()*.0018:braid?.00022:.00021+rnd()*.00047;
+      const bend=(rnd()-.5)*(loose?.004:.00065),pts=[],nrm=[];
       for(let j=0;j<=4;j++){
-        const t=j/4,h=Math.sin(Math.PI*t)*lift+(loose?.002:-.001)*t*t;
+        const t=j/4,h=Math.sin(Math.PI*t)*lift+(loose?.0008:-.001)*t*t;
         a.set(x,y,z).addScaledVector(d,t*len).addScaledVector(n,h).addScaledVector(side,bend*t*t);
         pts.push(a.x,a.y-(loose?.003:0)*t*t,a.z);
         nrm.push(n.x,n.y,n.z);
       }
-      strands.push({pts,nrm,len,rootCell:k,hw:fine?.48:.72,tint:1.08+rnd()*.66});
+      strands.push({pts,nrm,len,rootCell:k,hw:fine?.28:.48,tint:.98+rnd()*.45});
     }
-    return {hair,strands,babies,inner:0,accent:true,Lmax:.05,cur:{amp:.00009,per:.026}};
+    return {hair,strands,babies,inner:0,accent:true,Lmax:.05,cur:{amp:.000045,per:.026}};
   }
   function* hairPass(){
     const {hair}=cardMeshes();if(H.S.liveHair)return null;if(!hair||tier==='low'||H.S.hair.style==='none')return null;

@@ -1,3 +1,4 @@
+import {createFabricMotion} from './fabric-motion.js';
 import * as THREE from 'three';
 import {createHairRuntime} from './hair-runtime.js';
 import {createEnvironment} from './env.js';
@@ -8,13 +9,14 @@ import {createPhysiology,stepPhysiology} from './physiology.js';
 
 // The editor owns the clock. The saved expression and pose remain authoring data.
 export function createPreview(H,scene,camera,key,rim,mobile){
+  const cloth=createFabricMotion(THREE,H);
   const phys=createPhysiology(3),body=createStance(H,phys),gaze=createGaze(5),face=createFaceDriver({H});
   const env=createEnvironment({seed:3,wind:{dir:[1,0,-.35],speed:0,gust:.6,turbulence:.35}});
   const eye=s=>H.bones.find(b=>b.name==='eye.'+s),l=eye('L'),r=eye('R');
   const left=new THREE.Vector3(),right=left.clone(),head=left.clone(),forward=new THREE.Vector3(0,0,1);
   let hair,config,stamp='',last=0,playing=false,fallback;
   function release(){
-    if(playing){playing=false;H.pose(H.S.pose);H.expr();}
+    if(playing){cloth.reset();playing=false;H.pose(H.S.pose);H.expr();}
   }
   function clear(){
     if(hair){hair.dispose();hair=null;stamp='';if(fallback)fallback.visible=true;H.setTier(H.portrait.tier);}
@@ -34,6 +36,7 @@ export function createPreview(H,scene,camera,key,rim,mobile){
       const saved=s.expr;
       try{face.update(dt,gz,phys);}finally{s.expr=saved;}
       H.root.updateMatrixWorld(true);
+      if(quality!=='Low')cloth.step(dt);else cloth.reset();
     }else release();
     const g=s.liveHair;
     if(!g||quality==='Low'||s.head.style!=='none'){clear();return playing;}
