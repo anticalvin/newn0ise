@@ -20,7 +20,7 @@ const SH={flex:-11,abd:-31,rot:11};
 export const NORMAL={
   j:{
     'shoulder.L':{...SH,flex:-4},'shoulder.R':{...SH,flex:-6,abd:-31},
-    'elbow.L':{flex:11},'elbow.R':{flex:9},
+    'elbow.L':{flex:15},'elbow.R':{flex:13},
     'forearm.L':{pron:52},'forearm.R':{pron:56},
     'wrist.L':{flex:2,dev:-3},'wrist.R':{flex:3,dev:3},
     'clavicle.L':{elev:-4,protract:2},'clavicle.R':{elev:-5,protract:2},
@@ -29,7 +29,7 @@ export const NORMAL={
     'ankle.L':{dorsi:1,evert:0},'ankle.R':{dorsi:1,evert:0},
     spine:{flex:2,lat:.6,rot:.8},neck:{flex:5,lat:-.5,rot:0},head:{flex:-2,lat:0,rot:0}
   },
-  root:[0,.02,-.012],hand:{curl:1,thumb:1}
+  root:[0,.02,-.012],hand:{curl:1.8,thumb:1.5}
 };
 const merge=(a,b)=>{const o={};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))o[k]={...(a[k]||{}),...(b[k]||{})};return o;};
 const both=j=>{const o={};for(const [k,v] of Object.entries(j)){o[k]=v;if(/\.L$/.test(k)){const r=k.replace(/\.L$/,'.R');if(!j[r])o[r]={...v};}}return o;};
@@ -59,5 +59,5 @@ export const ANAT={
 /* staggered: index loosest, pinky most curled; the rest hand of the rig fans the fingers, so each root is brought back toward the middle finger (adduction, Euler Z) */
 const CURL=[0,.1,.13,.17,.21,.26];
 export function fingerCurl(f,j,scale,side){const a=(side==='R'?.93:1);return (f===1?CURL[1]*.6:CURL[f])*(j===1?1:j===2?1.5:1.1)*scale*a;}
-export function fingerSpread(f,j,side,scale=1){if(j!==1||f<2)return f===1&&j===1?(side==='L'?-.12:.12)*scale:0;return (side==='L'?1:-1)*-.17*(f-2.5)*scale;}
+export function fingerSpread(f,j,side,scale=1){if(j!==1||f<2)return f===1&&j===1?(side==='L'?.45:-.45)*scale:0;return (side==='L'?1:-1)*-.17*(f-2.5)*scale;}
 export const POSE_META=Object.fromEntries(Object.entries(ANAT).map(([k,v])=>[k,{prop:v.prop||null,technical:!!v.technical,desc:v.desc||''}]));

@@ -91,7 +91,7 @@ const geo=await ev(`(()=>{const H=window.__hum,V=H.root.position.constructor,w=n
   const o={};for(const s of ['L','R']){const wr=w('wrist.'+s),hip=w('upperleg01.'+s),el=w('lowerarm01.'+s),sh=w('upperarm01.'+s);o['wristBelowHip'+s]=hip.y-wr.y;o['clear'+s]=Math.abs(wr.x)-Math.abs(hip.x);o['elbowOut'+s]=Math.abs(el.x)-Math.abs(sh.x);}
   const bb=new (window.__hum.root.position.constructor.constructor?Object:Object)();
   return o})()`);
-for(const s of ['L','R']){T(`Normal: ${s} hand hangs at or below the hip joint (within 2 cm)`,geo['wristBelowHip'+s]>-.02,geo['wristBelowHip'+s].toFixed(3));
+for(const s of ['L','R']){T(`Normal: ${s} hand hangs at or below the hip joint (within 4 cm: a relaxed arm has a soft elbow)`,geo['wristBelowHip'+s]>-.04,geo['wristBelowHip'+s].toFixed(3));
   T(`Normal: ${s} hand clears the thigh`,geo['clear'+s]>.015&&geo['clear'+s]<.2,geo['clear'+s].toFixed(3));}
 const feet=await ev(`(()=>{const H=window.__hum,V=H.root.position.constructor;const lo=n=>{let mn=1e9;const m=H.body,P=m.geometry.attributes.position,v=new V();const b=H.bones.findIndex(x=>x.name===n);return 0};
   const r={};for(const s of ['L','R']){const f=H.bones.find(b=>b.name==='foot.'+s).getWorldPosition(new V());r[s]=f.y;}return r})()`);

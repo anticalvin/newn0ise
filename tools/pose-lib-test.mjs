@@ -29,7 +29,7 @@ test('Normal: upright, arms hang with clearance, unlocked knees, slightly curled
   }
   assert.notEqual(j['elbow.L'].flex, j['elbow.R'].flex, 'mild asymmetry');
   assert.ok(Math.abs(j.spine.flex) < 6 && Math.abs(j.neck.flex) < 12, 'natural spine and neck curve');
-  assert.ok(NORMAL.hand.curl > 0 && NORMAL.hand.curl <= 1.2, 'slightly curled fingers');
+  assert.ok(NORMAL.hand.curl > 0 && NORMAL.hand.curl <= 2.2, 'slightly curled fingers');
   assert.ok(Math.abs(NORMAL.root[1]) < .06 && Math.abs(NORMAL.root[2]) < .06, 'near-neutral pelvis');
 });
 test('technical poses stay technical and Bind is the rest pose', () => {

@@ -60,7 +60,7 @@ Download the following original archives, save each as PACK.zip and unzip to PAC
 
 ## Wardrobe (real authored garments only)
 
-The procedural wardrobe kit (parametric cuts, silhouettes, fabric and pattern recipes) was removed. `src/wardrobe-kit.js` is now a catalogue of the fitted meshes in `assets/human/library.json` (this file's first batch and the second batch below), with a colour tint on each mesh's own texture. The default outfit is a real top and bottom per base (male: namuhekam polo shirt and mindfront male trousers 1; female: joepal crude t-shirt and elvs straight-leg jeans), chosen in `src/hx/wardrobe-migrate.js`.
+The procedural wardrobe kit (parametric cuts, silhouettes, fabric and pattern recipes) was removed. `src/wardrobe-kit.js` is now a catalogue of the fitted meshes in `assets/human/library.json` (this file's first batch and the second batch below), with a colour tint on each mesh's own texture. The default outfit is a real top and bottom per base (male: namuhekam polo shirt and mindfront male trousers 1; female: toigo basic tucked t-shirt and elvs straight-leg jeans), chosen in `src/hx/wardrobe-migrate.js`.
 
 Saved characters and old outfit codes that name a removed basic cut (tank, tee, shorts, trousers, bomber and so on) are mapped to the nearest real garment for their base by a versioned adapter (`WARDROBE_V=2`, `migrateWardrobe`), keeping their colour and dropping any pattern. The adapter runs on every load, so it is safe for states merged from older presets. The cut renderer inside `human.js` is no longer reachable from the UI or from any default.
 

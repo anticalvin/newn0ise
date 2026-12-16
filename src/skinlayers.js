@@ -106,9 +106,10 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
   const bonePos=n=>{const i=boneIdx.get(n);if(i==null)return null;const v=new THREE.Vector3().setFromMatrixPosition(H.skeleton.boneInverses[i].clone().invert());return v;};
   onImg=()=>schedule(60);
   /* texel -> triangle map for the current UV layout (shape independent: UV never changes) */
+  const fullIdx=()=>(H.fullIndex&&H.fullIndex())||H.body.geometry.index.array;
   function raster(N){
     if(texTri&&texN===N)return;texN=N;texTri=new Int32Array(N*N).fill(-1);
-    const g=H.body.geometry,UV=g.attributes.uv.array,I=g.index.array;
+    const g=H.body.geometry,UV=g.attributes.uv.array,I=fullIdx();/* always the full triangle list: bodyHide() swaps the live index under garments, and a texel map built from a hidden-triangle list pointed at the wrong triangles (blocky skin patches) */
     for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2];
       const ax=UV[a*2]*N,ay=(1-UV[a*2+1])*N,bx=UV[b*2]*N,by=(1-UV[b*2+1])*N,cx=UV[c*2]*N,cy=(1-UV[c*2+1])*N;
       const x0=Math.max(0,Math.floor(Math.min(ax,bx,cx))),x1=Math.min(N-1,Math.ceil(Math.max(ax,bx,cx))),y0=Math.max(0,Math.floor(Math.min(ay,by,cy))),y1=Math.min(N-1,Math.ceil(Math.max(ay,by,cy)));
@@ -263,7 +264,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
       if(n){const tg=hexRGB(S.skin),kr=tg[0]/(sr/n),kg=tg[1]/(sg/n),kb=tg[2]/(sb/n);for(let i=0;i<D.length;i+=4){D[i]=Math.min(255,D[i]*kr);D[i+1]=Math.min(255,D[i+1]*kg);D[i+2]=Math.min(255,D[i+2]*kb);}}}
     if(base&&base.width)softenAlbedo(D,N,(S.skinx&&S.skinx.smooth!=null)?S.skinx.smooth:.75);
     const shade=makeShader(S,frame(),(S.skinx||{}).imgs,N);
-    const geo=H.body.geometry,P=geo.attributes.position.array.slice(),Nn=geo.attributes.normal.array.slice(),I=geo.index.array; /* snapshot: the shape can change while a chunked bake is running */
+    const geo=H.body.geometry,P=geo.attributes.position.array.slice(),Nn=geo.attributes.normal.array.slice(),I=fullIdx(); /* snapshot: the shape can change while a chunked bake is running */
     const sum=a=>{let t=0;for(let i=0;i<a.length;i+=61)t+=a[i]*(1+(i%7));return t;},sum0=sum(P);
     const yoff=H.root.position.y;void yoff;
     const rough=new Uint8ClampedArray(N*N*4);for(let i=0;i<N*N;i++){rough[i*4]=255;rough[i*4+1]=255;rough[i*4+2]=255;rough[i*4+3]=255;}
