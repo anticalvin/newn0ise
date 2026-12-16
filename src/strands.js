@@ -38,10 +38,10 @@ class Grid{
 
 export function createStrands({THREE,H,bump}){
   const V=THREE.Vector3;
-  let hairMesh=null,browMesh=null,hidden=[],timer=0,tries=0,mats={},tier=(localStorage.getItem('n0.figtier')||'cinematic').toLowerCase(),mode=localStorage.getItem('n0.hairmode')||'strands',stats={strands:0,tris:0,ms:0,brows:0},mat=null,alphaCache=new WeakMap();
+  let hairMesh=null,browMesh=null,hidden=[],timer=0,tries=0,mats={},tier=(localStorage.getItem('n0.figtier')||'cinematic').toLowerCase(),mode=(()=>{try{const v=localStorage.getItem('n0.hairmode2');return v==='strands'?'strands':'cards';}catch(e){return 'cards';}})() /* authored cards are the default; the old key (n0.hairmode) is ignored so a stored 'strands' from before cannot switch the visible hair */,stats={strands:0,tris:0,ms:0,brows:0},mat=null,alphaCache=new WeakMap();
   const touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
   /* phones default to the cards (a strand head is about a million triangles); choosing Strands there is still allowed */
-  const userMode=()=>localStorage.getItem('n0.hairmode');
+  const userMode=()=>{try{return localStorage.getItem('n0.hairmode2');}catch(e){return null;}};
   const strandsOn=()=>mode==='strands'&&!(touch&&userMode()!=='strands');
   /* roots per head: High 55k, Cinematic 90k (desktop); very short styles get more (they are cheap, 3 points), long ones fewer (14 points); forced strands on a phone: 30% */
   const COUNT=L=>tier==='low'?0:Math.round((tier==='cinematic'?90000:55000)*(L<.03?1.5:L<.1?1:L<.4?.9:.75)*(touch?.3:1));
@@ -390,7 +390,7 @@ gl_Position=projectionMatrix*mvPosition;`);
   const later=(ms=450)=>{clearTimeout(timer);token++;tries=0;timer=setTimeout(()=>{build().catch(e=>{console.error('strand hair',e);clear();});},ms);}; /* token++: an edit cancels a build in flight at its next slice; only the latest edit builds */
   return {
     get stats(){return stats;},get mode(){return mode;},get tier(){return tier;},get hair(){return hairMesh;},get brows(){return browMesh;},
-    get active(){return strandsOn();},setMode(m){mode=m==='cards'?'cards':'strands';localStorage.setItem('n0.hairmode',mode);later(30);},
+    get active(){return strandsOn();},setMode(m){mode=m==='cards'?'cards':'strands';localStorage.setItem('n0.hairmode2',mode);later(30);},
     setTier(t){tier=String(t).toLowerCase();later(30);},
     /* hooks: hairstyle or body rebuilt */
     onOutfit(){if(strandsOn()&&tier!=='low'){const c=cardMeshes();{if(c.hair&&c.hair.visible&&!H.S.liveHair&&!H.S.hair.style.startsWith('elvs_'))underlay(c.hair);if(c.brows&&c.brows.visible){c.brows.visible=false;hidden.push(c.brows);}}}later(160);},onBody(){later(600);},

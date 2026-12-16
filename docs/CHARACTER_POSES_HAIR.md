@@ -47,3 +47,7 @@ Frame time here is software rasterising, so only the differences mean anything: 
 
 ## Human page vs Character (audit; Human is kept)
 `human.html` (`src/hx/lab.js`) has: Portrait / Profile / Body view presets, base chips, persistent-hair haircut and natural-type chips, facial hair chips, Grow 30 days, Flex muscles, Wind / Gravity / Wet sliders, a stats readout. Character already has equivalents for view presets, base, hair, beard, Grow, Flex, Wind, Wet and stats. Not found in Character's UI by a text search of `src/figure.js`: a **Gravity** slider for the strand hair. Natural-type chips were not located either (the builder keeps a `type` field but I did not confirm a chip row). Everything else was matched by label only, not compared control by control.
+
+
+## Hair default
+The authored cards are the default visible hair. Procedural strands only run when the user picks Strands in the Hair panel; the choice is stored under `n0.hairmode2`, and the old `n0.hairmode` key is ignored, so a stored strands choice from before cannot switch the hair. The afro card asset is sparse and short by design; giving it real volume needs a new or inflated mesh, not done here.

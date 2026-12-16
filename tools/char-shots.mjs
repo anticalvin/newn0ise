@@ -52,7 +52,7 @@ for(let i=0;i<240;i++){await sleep(500);if(await ev('!!(window.__hum&&window.__c
 await ev("(()=>{const s=document.createElement('style');s.textContent='#panel,#top,#fload,#ft,#n-launch,#fsh,#fsring{opacity:0!important;pointer-events:none!important}';document.head.appendChild(s);})()");
 for(const lk of looks){
   const L=LOOKS[lk];if(!L){console.log('unknown look',lk);continue;}
-  await ev(`(async()=>{const H=window.__hum;const S=Object.assign(structuredClone(H.S),${JSON.stringify(L)});S.pose='A-pose';S.expr=${JSON.stringify(L.expr||{})};await window.__setState(S);await H.setBase&&0;return 1})()`);
+  await ev(`(async()=>{const H=window.__hum;const S=Object.assign(structuredClone(H.S),${JSON.stringify(L)});S.pose=${JSON.stringify(process.env.POSE||'Normal')};S.expr=${JSON.stringify(L.expr||{})};await window.__setState(S);await H.setBase&&0;return 1})()`);
   await sleep(+(process.env.SETTLE||9000));
   if(process.env.PRE){await ev(readFileSync(process.env.PRE,'utf8'));await sleep(1500);}
   if(process.env.PROBE){const r=await ev(readFileSync(process.env.PROBE,'utf8'));if(typeof r==='string'&&r.startsWith('data:image')){await writeFile(join(out,'probe-'+lk+'.png'),Buffer.from(r.split(',')[1],'base64'));console.log(lk,'PROBE png');}else console.log(lk,'PROBE',typeof r==='string'?r:JSON.stringify(r));continue;}

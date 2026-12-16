@@ -16,10 +16,10 @@ export const GROUPS={
   Expressive:['Power','Hero','Superhero','Hips','Sassy','Lean','Catwalk','Shrug','Bow','Salute','Point','Reach','Hands up','Wave','Cheer','Flex','Stretch','Tree','Dance','Sneak','Crouch']
 };
 /* the shared relaxed base. Mild asymmetry is deliberate (one elbow a little more bent, one shoulder a degree lower): a perfectly mirrored pose reads as a mannequin. */
-const SH={flex:-11,abd:-31,rot:11};
+const SH={flex:-11,abd:-24,rot:11};
 export const NORMAL={
   j:{
-    'shoulder.L':{...SH,flex:-4},'shoulder.R':{...SH,flex:-6,abd:-31},
+    'shoulder.L':{...SH,flex:-4},'shoulder.R':{...SH,flex:-6,abd:-24},
     'elbow.L':{flex:15},'elbow.R':{flex:13},
     'forearm.L':{pron:52},'forearm.R':{pron:56},
     'wrist.L':{flex:2,dev:-3},'wrist.R':{flex:3,dev:3},

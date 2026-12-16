@@ -4,7 +4,7 @@
 export const WARDROBE_V=2;
 const TOP={
   male:{tank:'elvs_male_muscle_shirt1',tube:'elvs_male_muscle_shirt1',croptank:'elvs_male_muscle_shirt1',tee:'namuhekam_male_polo_shirt',crop:'namuhekam_male_polo_shirt',polo:'namuhekam_male_polo_shirt','3/4':'elvs_male_shirt_untucked_bd1',long:'elvs_male_shirt_untucked_bd1',sweater:'mindfront_knitted_sweater_01'},
-  female:{tank:'punkduck_spaghetti_strap_tank_top',tube:'punkduck_tube_top',croptank:'punkduck_sleeveless_crop_top',tee:'joepal_crude_t-shirt_female',crop:'punkduck_high_neck_crop_top',polo:'toigo_basic_tucked_t-shirt','3/4':'punkduck_v_neck_top',long:'punkduck_lace_up_blouse',sweater:'mindfront_knitted_sweater_02'}
+  female:{tank:'punkduck_sleeveless_shirt',tube:'punkduck_tube_top',croptank:'punkduck_sleeveless_crop_top',tee:'joepal_crude_t-shirt_female',crop:'punkduck_high_neck_crop_top',polo:'toigo_basic_tucked_t-shirt','3/4':'punkduck_v_neck_top',long:'punkduck_lace_up_blouse',sweater:'mindfront_knitted_sweater_02'}
 };
 const BOTTOM={
   male:{hotpants:'elvs_male_trouser_short_1',bike:'elvs_male_trouser_short_1',shorts:'elvs_male_trouser_short_1',bermuda:'elvs_male_trouser_short_2',capri:'elvs_male_trouser_short_2',ankle:'punkduck_male_classic_jeans',trousers:'mindfront_male_trousers_1',highwaist:'mindfront_male_trousers_2'},
