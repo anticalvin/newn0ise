@@ -3126,6 +3126,12 @@
   }
   function exportOptions() {
     if (gesture || view === 'spatial') return;
+    const nameBox = document.createElement('label'); nameBox.className = 'exportname';
+    nameBox.innerHTML = '<span class="fieldlabel">Name</span>';
+    const nameIn = document.createElement('input'); nameIn.className = 'field'; nameIn.maxLength = 120; nameIn.value = doc.name; nameIn.setAttribute('aria-label','Project name'); nameIn.enterKeyHint = 'done';
+    nameIn.onchange = () => { $('docname').value = nameIn.value; $('docname').dispatchEvent(new Event('change')); nameIn.value = doc.name; };
+    nameIn.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } };
+    nameBox.append(nameIn);
     menu('Export artwork',[
       ['Send to Effects',() => sendArtwork('effects')],
       ['Download PNG',downloadPNG],
@@ -3135,6 +3141,22 @@
       ['Show in node editor',showInNodes],
       ['Open in 3D as relief',() => sendArtwork('3d')]
     ]);
+    $('modalcontent').prepend(nameBox);
+  }
+  /* phones: Export lives in the header with the other buttons (white), and the title is named inside the export flow */
+  { const exp = $('export'), right = document.querySelector('.topright'), docbar = document.querySelector('.documentbar');
+    const dock = () => {
+      if (mobile.matches) { if (exp.parentElement !== right) { right.prepend(exp); exp.classList.add('exporthead'); exp.textContent = 'Export'; } }
+      else if (exp.parentElement !== docbar) { docbar.append(exp); exp.classList.remove('exporthead'); exp.textContent = 'Export ↗'; }
+    };
+    dock(); mobile.addEventListener?.('change',dock);
+    /* the ghost in the header goes home on phones */
+    document.addEventListener('click',e => {
+      const dot = e.target.closest?.('#n0bodyHead .n0b-dot');
+      if (dot && mobile.matches) { e.preventDefault(); e.stopImmediatePropagation(); location.href = 'hub.html'; }
+    },true);
+    const fixDot = () => { const d = document.querySelector('#n0bodyHead .n0b-dot'); if (d && mobile.matches && d.getAttribute('aria-label') !== 'n0ise home') { d.setAttribute('aria-label','n0ise home'); d.title = 'Home'; } };
+    new MutationObserver(fixDot).observe($('n0bodyHead'),{childList:true,subtree:true,attributes:true,attributeFilter:['aria-label']}); fixDot();
   }
   /* ---- artboards. The active artboard's layers are doc.layers; the others are stored on doc.artboards with their own layers, graph and size. Every operation is one undo step. ---- */
   const AB_MAX = 12, abIndex = () => doc.artboards ? Math.max(0,doc.artboards.findIndex(a => a.id === doc.activeArtboard)) : 0;
