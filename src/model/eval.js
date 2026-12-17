@@ -72,7 +72,7 @@ function coerce(v, type, fname, pname) {
 
 // ---------- evaluator ----------
 class Ctx {
-  constructor(opts) { this.opts = opts; this.materials = [{ ...DEFAULT_MATERIAL }]; this.unit = 'm'; this.warnings = []; this.t0 = Date.now(); this.approx = false; this.shown = null; }
+  constructor(opts) { this.opts = opts; this.materials = [{ ...DEFAULT_MATERIAL }]; this.unit = 'm'; this.warnings = []; this.t0 = Date.now(); this.approx = false; this.shown = null; this.relations = []; this.attaches = []; }
   mat(spec) {   // material value {kind:'material', ...} -> index in the table
     let i = this.materials.findIndex(m => m.name === spec.name);
     const rec = { name: spec.name, color: spec.color, metallic: spec.metallic, roughness: spec.roughness, emissive: spec.emissive, opacity: spec.opacity };
@@ -224,7 +224,7 @@ def('anchor', 'name:str! at:any! face:str=center rot:vec3=null', 'Inside an asse
   else if (isSolid(at) || isAsm(at)) { const mesh = isSolid(at) ? at.mesh : A.asSolid(at).mesh, p = A.facePoint(mesh, face); if (!p) throw new ScriptError(`anchor(): face should be one of ${A.FACES.join(', ')}, not "${face}".`, 0, 0, 'TYPE'); m = A.frameAt(p); }
   else if (Array.isArray(at)) m = A.frameAt(coerce(at, 'vec3', 'anchor', 'at'));
   else throw new ScriptError(`anchor(): "at" should be a position like [0, 1, 0] or a shape, but it is ${typeName(at)}.`, 0, 0, 'TYPE');
-  if (rot) m = G.matMul(m, rotMat(rot)); b.anchors[name] = m; return { kind: 'anchor', name, m };
+  if (rot) m = G.matMul(m, rotMat(rot)); b.anchors[name] = m; return { kind: 'anchor', name, m, owner: 'self' };
 }, { group: 'Assemblies' });
 def('attach', '@any target:any! from:str=null dx:num=0 dy:num=0 dz:num=0 orient:bool=false', 'Move a shape or assembly so its anchor lands on another anchor: tap | attach(island.sink_rim). from names the anchor to use (default "base", else the origin; for a plain shape: top, bottom, center, left, right, front or back). dx, dy, dz nudge it afterwards. orient=true also turns it to match the target\'s axes.', (c, subject, target, from, dx, dy, dz, orient) => {
   let Ft; if (isAnchor(target)) Ft = target.m; else if (Array.isArray(target)) Ft = A.frameAt(coerce(target, 'vec3', 'attach', 'target')); else throw new ScriptError(`attach(): the target should be an anchor such as island.sink_rim, or a position [x, y, z], not ${typeName(target)}.`, 0, 0, 'TYPE');
@@ -238,8 +238,18 @@ def('attach', '@any target:any! from:str=null dx:num=0 dy:num=0 dz:num=0 orient:
     if (orient) throw new ScriptError('attach(): orient=true needs an assembly with an anchor. Wrap the shape with group(…) and add anchor(…).', 0, 0, 'ARGS'); Fs = A.frameAt(p);
   } else throw new ScriptError(`attach(): it moves a shape or an assembly, but this is ${typeName(subject)}.`, 0, 0, 'TYPE');
   const D = orient ? G.matMul(Ft, G.matMul(G.matTranslate(dx, dy, dz), A.inverse(Fs))) : (() => { const pt = A.originOf(Ft), ps = A.originOf(Fs); return G.matTranslate(pt[0] - ps[0] + dx, pt[1] - ps[1] + dy, pt[2] - ps[2] + dz); })();
+  if (isAsm(subject) && isAnchor(target) && target.owner != null) (c.body ? c.body.attaches : c.attaches).push({ subject: subject.uid, owner: target.owner });   // attaching implies the two may touch
   return isAsm(subject) ? A.withMatrix(subject, D) : solid(G.transformMesh(subject.mesh, D));
 }, { group: 'Assemblies' });
+// --- declared relationships: say what is intended, so the checks only report what is not (see lint.js)
+const names = (v, fname) => { const l = typeof v === 'string' ? [v] : v; if (!Array.isArray(l) || !l.length || !l.every(x => typeof x === 'string')) throw new ScriptError(`${fname}(): give part or assembly names in quotes, like "island.worktop", or a list of them. * matches any run of letters: "chair_*.seat".`, 0, 0, 'TYPE'); return l; };
+const relationDef = (kind, doc) => def(kind, 'a:any! b:any! tol:num=null', doc, (c, a, b, tol) => { (c.body ? c.body.relations : c.relations).push({ kind, a: names(a, kind), b: names(b, kind), tol }); return null; }, { group: 'Relationships' });
+relationDef('joint', 'Say two parts are meant to be joined (glued, screwed, welded): touching or overlapping is fine and not reported. A joint whose parts are not near each other is reported. Names are part or assembly names, in quotes: joint("island.worktop", "island.carcass"). Inside an assembly use its own names.');
+relationDef('rests_on', 'Say the first part sits on the second: contact is fine. rests_on("lamp", "desk").');
+relationDef('inset_in', 'Say the first part is set into the second (a sink in a worktop, a pane in a frame): overlap is fine.');
+relationDef('layered', 'Say two parts are layers of one surface (paint on a wall, a rug on a floor): touching or overlapping is fine.');
+relationDef('fixed_to', 'Say the first part is fixed to the second (a handle on a door). Contact or overlap is fine.');
+def('allow_overlap', 'a:any! b:any! tol:num=null', 'Allow two parts to overlap, up to tol deep (default 5 mm): allow_overlap("sofa", "rug", 0.02). Deeper than that is still reported.', (c, a, b, tol) => { (c.body ? c.body.relations : c.relations).push({ kind: 'allow_overlap', a: names(a, 'allow_overlap'), b: names(b, 'allow_overlap'), tol }); return null; }, { group: 'Relationships' });
 const CONSTS = { pi: Math.PI, true: true, false: false };
 
 function suggest(name, list) {
@@ -343,9 +353,9 @@ export function evaluate(src, options = {}) {
   function member(o, n) {
     if (isAsm(o)) {
       const d = o.def, name = n.name;
-      if (name in d.anchors) return { kind: 'anchor', name, m: G.matMul(o.matrix, d.anchors[name]) };
+      if (name in d.anchors) return { kind: 'anchor', name, m: G.matMul(o.matrix, d.anchors[name]), owner: o.uid };
       const p = d.parts.find(q => q.name === name); if (p) return solid(A.isIdentity(o.matrix) ? p.mesh : G.transformMesh(p.mesh, o.matrix));
-      const sub = d.subs.find(q => q.name === name); if (sub) return { kind: 'asm', def: sub.asm.def, matrix: G.matMul(o.matrix, sub.asm.matrix) };
+      const sub = d.subs.find(q => q.name === name); if (sub) return { kind: 'asm', def: sub.asm.def, matrix: G.matMul(o.matrix, sub.asm.matrix), uid: sub.asm.uid };
       const have = [...Object.keys(d.anchors), ...d.parts.map(q => q.name), ...d.subs.map(q => q.name)], s = suggest(name, have);
       throw new ScriptError(`${d.label} has no anchor, part or sub-assembly called "${name}".` + (s ? ` Did you mean "${s}"?` : ''), n.line, n.col, 'NAME', have.length ? 'It has: ' + have.slice(0, 24).join(', ') + (have.length > 24 ? ', …' : '') + '.' : 'It is empty.');
     }
@@ -368,7 +378,7 @@ export function evaluate(src, options = {}) {
     const key = [...frame.values()].every(plain) ? uf.name + '|' + uf.line + '|' + JSON.stringify([...frame]) : null;
     if (key && asmCache.has(key)) return A.instance(asmCache.get(key));
     if (++fnDepth > 40) { fnDepth = 0; throw new ScriptError(`${uf.name}() builds itself inside itself too deeply.`, n.line, n.col, 'RECURSION', 'An assembly cannot contain itself.'); }
-    const b = { scope: frame, order: [], consumed: new Set(), anchors: {}, extra: [] }, savedScope = scope, savedBody = body; scope = frame; body = b; ctx.body = b;
+    const b = { scope: frame, order: [], consumed: new Set(), anchors: {}, extra: [], relations: [], attaches: [] }, savedScope = scope, savedBody = body; scope = frame; body = b; ctx.body = b;
     try {
       for (const s of uf.body) {
         ctx.check();
@@ -384,7 +394,13 @@ export function evaluate(src, options = {}) {
     for (const name of b.order) { if (name[0] === '_' || b.consumed.has(name)) continue; add(name, frame.get(name)); }
     b.extra.forEach(v => add('part', v));
     if (!parts.length && !subs.length) throw new ScriptError(`The assembly ${uf.name} makes no shapes.`, uf.line, 1, 'EMPTY', 'Name some solids inside it: seat = box(0.4, 0.05, 0.4).');
-    const def = A.makeDef(uf.name, parts, subs, b.anchors); if (key) asmCache.set(key, def);
+    const rels = b.relations.map(r => ({ ...r })), allNames = [...parts.map(p => p.name), ...subs.map(q => q.name)];
+    for (const at of b.attaches) {   // attach() inside the body: the attached sub-assembly may touch what it was attached to
+      const sn = subs.find(q => q.asm.uid === at.subject); if (!sn) continue;
+      const on = at.owner === 'self' ? allNames.filter(x => x !== sn.name) : subs.filter(q => q.asm.uid === at.owner && q !== sn).map(q => q.name);
+      if (on.length) rels.push({ kind: 'attached', a: [sn.name], b: on, tol: null });
+    }
+    const def = A.makeDef(uf.name, parts, subs, b.anchors, rels); if (key) asmCache.set(key, def);
     return A.instance(def);
   }
   function bindArgs(uf, pos, kw, n) {
@@ -424,13 +440,13 @@ export function evaluate(src, options = {}) {
 
   function finish() {
     // choose parts
-    const parts = [], tree = [], assemblies = [], used = new Set();
+    const parts = [], tree = [], assemblies = [], used = new Set(), defRels = [];
     const nm = (base) => { let n = base, k = 2; while (used.has(n)) n = base + '_' + k++; used.add(n); return n; };
     const addTop = (name, v) => {
       for (const e of thingsOf(name, v)) {
         const nmv = nm(e.name);
         if (isSolid(e.v)) { const part = { name: nmv, mesh: e.v.mesh }; parts.push(part); tree.push({ kind: 'part', name: nmv, mesh: e.v.mesh, part }); }
-        else { const f = A.flatten(e.v, nmv); parts.push(...f.parts); tree.push(f.node); assemblies.push({ name: nmv, label: e.v.def.label, asm: e.v, parts: f.parts, node: f.node }); }
+        else { const f = A.flatten(e.v, nmv, G.ident(), '', defRels); parts.push(...f.parts); tree.push(f.node); assemblies.push({ name: nmv, label: e.v.def.label, asm: e.v, parts: f.parts, node: f.node }); }
       }
     };
     if (ctx.shown) { for (const s of ctx.shown) { const name = [...vars].find(([, v]) => v === s); addTop(name ? name[0] : 'part', s); } }
@@ -443,7 +459,10 @@ export function evaluate(src, options = {}) {
     result.parts = parts; result.unit = ctx.unit; result.materials = ctx.materials;
     for (const p of parts) { const b = G.bbox(p.mesh); p.bbox = { min: b.min, max: b.max, size: b.size }; p.materials = [...new Set(p.mesh.mat)]; }
     if (ctx.approx) { const w = { code: 'APPROXIMATE', level: 'warn', message: 'A cut needed a tiny nudge to come out clean (the tool shares a face with the shape). Make the tool longer than the shape, or move it slightly.' }; result.warnings.push(w); }
-    if (opts.lint && parts.length) { try { result.report = lintParts(parts, { unit: ctx.unit, ...(opts.lintOptions || {}) }); } catch (e) { result.warnings.push({ code: 'LINT', level: 'info', message: 'The checks could not run: ' + e.message }); } }
+    const relations = [...ctx.relations, ...defRels];   // attach() between top-level assemblies implies contact is allowed
+    for (const at of ctx.attaches) { const s = assemblies.find(x => x.asm.uid === at.subject), o = assemblies.find(x => x.asm.uid === at.owner); if (s && o && s !== o) relations.push({ kind: 'attached', a: [s.name], b: [o.name], tol: null }); }
+    result.relations = relations;
+    if (opts.lint && parts.length) { try { result.report = lintParts(parts, { unit: ctx.unit, relations, ...(opts.lintOptions || {}) }); } catch (e) { result.warnings.push({ code: 'LINT', level: 'info', message: 'The checks could not run: ' + e.message }); } }
     if (!parts.length && result.ok) result.warnings.push({ code: 'EMPTY', level: 'info', message: 'The script makes no shapes yet. Try: base = box(2, 1, 1)' });
     result.ms = Date.now() - t0;
   }

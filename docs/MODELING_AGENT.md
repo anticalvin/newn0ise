@@ -81,6 +81,27 @@ stools = map(range(3), place_stool)               # a list of assemblies becomes
 - Names are stable: `assembly_instance.part`, nested `a.b.part`. Same script, byte-identical GLB.
 - Same arguments give the same definition (cached), so `chair()` four times builds the chair once.
 
+## Checks that understand intent
+
+A big scene has hundreds of contacts that are on purpose (a worktop sits on its carcass, a rug lies on the floor). Say so once and the report ignores them; everything else is a real finding.
+
+```
+joint("island.worktop", "island.carcass")    # glued or screwed: touching or overlapping is fine
+rests_on("sofa", "floor")                    # sits on it
+inset_in("island.sink", "island.worktop")    # set into it
+layered("rug", "floor")                      # a layer on a surface
+fixed_to("handle_*", "door_*")               # fixed to it
+allow_overlap("sofa", "rug", 0.02)           # overlap allowed up to 2 cm deep
+```
+
+- Names are part names, an assembly name (all its parts) or a glob: `*` is any run of letters except a dot, `**` includes dots. `"chair_*.seat"` is every chair seat.
+- Inside an `assembly` the names are relative to it and follow every instance. At the top level they are absolute.
+- `attach()` between assemblies already implies the contact, so you do not declare it again.
+- The report lists unexpected findings only, worst first, with exact part names and a fix: zero-area and duplicate triangles, open meshes, collisions (deepest first), declared joints that are not touching, declarations that match nothing (`RELATION_UNMATCHED`, usually a typo), assemblies that float (the message says how far they hang from what), parts far from the rest of their assembly, then tiny gaps and thin walls. Collisions between two assemblies are one finding.
+- `--strict` exits 2 only when there are unexpected findings. `--json` returns `findings` (ranked), `counts` (`unexpected`, `declared`), `declared` (by kind) and `timings`. `--all` lists every finding in text mode.
+- Speed: bounding boxes are swept first, so only close pairs are examined. About 270 ms for 23,000 triangles and 200 parts.
+- Worked example: `node tools/make-apartment-fixture.mjs` writes `tools/model-fixtures/apartment.pipe` (about 200 parts, six planted faults); `node tools/model.mjs tools/model-fixtures/apartment.pipe --report` shows a seven-line report.
+
 ## Ten rules
 
 1. Name every part; let names carry meaning (`leg_fl`, `door_slab`).

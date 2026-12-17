@@ -133,7 +133,7 @@ test('every worked example evaluates, is watertight and has no warnings', () => 
   for (const e of EXAMPLES) {
     const t = Date.now(), r = evaluate(e.script); assert.ok(r.ok, `${e.id}: ${r.errors.map(x => x.message).join('; ')}`);
     assert.ok(r.parts.length >= 1, e.id); for (const p of r.parts) assert.ok(analyze(p.mesh).watertight, `${e.id}/${p.name}`);
-    assert.deepEqual(r.report.warnings.filter(w => w.level !== 'info' && !(e.id === 'kitchen' && w.code === 'INTERSECTING')), [], e.id); assert.ok(Date.now() - t < 8000, `${e.id} took ${Date.now() - t} ms`);
+    assert.deepEqual(r.report.warnings.filter(w => w.level !== 'info'), [], e.id); assert.ok(Date.now() - t < 8000, `${e.id} took ${Date.now() - t} ms`);
   }
 });
 test('export: GLB has named parts and PBR materials, STL and OBJ are well formed', () => {
@@ -176,7 +176,7 @@ test('registry: every part and scene builds clean, watertight, in budget', () =>
   for (const e of REGISTRY) {
     const t = Date.now(), r = evaluate(e.script); assert.ok(r.ok, `${e.id}: ${r.errors.map(x => x.message).join('; ')}`);
     for (const p of r.parts) assert.ok(analyze(p.mesh).watertight, `${e.id}/${p.name}`);
-    assert.deepEqual(r.report.warnings.filter(w => w.level !== 'info' && !(e.id === 'kitchen' && w.code === 'INTERSECTING')), [], e.id);
+    assert.deepEqual(r.report.warnings.filter(w => w.level !== 'info'), [], e.id);
     const tris = r.parts.reduce((s, p) => s + p.mesh.idx.length / 3, 0); assert.ok(tris < 5000, `${e.id} has ${tris} triangles`); assert.ok(Date.now() - t < 6000, `${e.id} took ${Date.now() - t} ms`);
   }
 });

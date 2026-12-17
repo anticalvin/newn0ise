@@ -28,21 +28,23 @@ export function inverse(m) {   // affine inverse
 // ---- building ----
 let SEQ = 0;
 export const resetIds = () => { SEQ = 0; };
-export function makeDef(label, parts, subs, anchors) { return { id: ++SEQ, label, parts, subs, anchors: anchors || {} }; }
-export const instance = (def, matrix = G.ident()) => ({ kind: 'asm', def, matrix });
-export const withMatrix = (asm, T) => ({ kind: 'asm', def: asm.def, matrix: G.matMul(T, asm.matrix) });   // T applied in the parent's frame
+let UID = 0;
+export function makeDef(label, parts, subs, anchors, rels) { return { id: ++SEQ, label, parts, subs, anchors: anchors || {}, rels: rels || [] }; }
+export const instance = (def, matrix = G.ident()) => ({ kind: 'asm', def, matrix, uid: ++UID });   // uid follows an assembly through moves, so attach() can say which things it connected
+export const withMatrix = (asm, T) => ({ kind: 'asm', def: asm.def, matrix: G.matMul(T, asm.matrix), uid: asm.uid });   // T applied in the parent's frame
 
 // ---- flattening: the tree the GLB writer, the 3D page and the checks all walk ----
 const FLAT = new WeakMap();   // asm object -> its flatten at identity parent
-export function flatten(asm, name, parentM = G.ident(), prefix = '') {
+export function flatten(asm, name, parentM = G.ident(), prefix = '', rels = []) {
   const W = G.matMul(parentM, asm.matrix), full = prefix ? prefix + '.' + name : name, parts = [], node = { kind: 'group', name, matrix: asm.matrix, children: [] };
   const ident = isIdentity(W);
   for (const p of asm.def.parts) {
     const part = { name: full + '.' + p.name, short: p.name, label: asm.def.label, mesh: ident ? p.mesh : G.transformMesh(p.mesh, W), local: p.mesh, matrix: W, group: full };
     parts.push(part); node.children.push({ kind: 'part', name: p.name, mesh: p.mesh, part });
   }
-  for (const s of asm.def.subs) { const r = flatten(s.asm, s.name, W, full); parts.push(...r.parts); node.children.push(r.node); }
-  return { node, parts };
+  for (const s of asm.def.subs) { const r = flatten(s.asm, s.name, W, full, rels); parts.push(...r.parts); node.children.push(r.node); }
+  for (const r of asm.def.rels) rels.push({ ...r, a: r.a.map(x => full + '.' + x), b: r.b.map(x => full + '.' + x) });
+  return { node, parts, rels };
 }
 export function worldParts(asm, name = 'asm') {
   let f = FLAT.get(asm); if (!f) { f = flatten(asm, name); FLAT.set(asm, f); } return f.parts;
@@ -56,8 +58,8 @@ export function anchorList(asm) { return Object.keys(asm.def.anchors).map(k => (
 
 // recolour every part (new definition: painted copies do not share meshes with the original)
 export function recolor(asm, mi) {
-  const re = d => makeDef(d.label, d.parts.map(p => ({ name: p.name, mesh: G.setMaterial(p.mesh, mi) })), d.subs.map(s => ({ name: s.name, asm: { kind: 'asm', def: re(s.asm.def), matrix: s.asm.matrix } })), d.anchors);
-  return { kind: 'asm', def: re(asm.def), matrix: asm.matrix };
+  const re = d => makeDef(d.label, d.parts.map(p => ({ name: p.name, mesh: G.setMaterial(p.mesh, mi) })), d.subs.map(s => ({ name: s.name, asm: { kind: 'asm', def: re(s.asm.def), matrix: s.asm.matrix, uid: s.asm.uid } })), d.anchors, d.rels);
+  return { kind: 'asm', def: re(asm.def), matrix: asm.matrix, uid: asm.uid };
 }
 
 // the centre of a named face of a bounding box

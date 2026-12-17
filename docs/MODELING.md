@@ -182,6 +182,15 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `anchor(name, at, face="center", rot=none)`: Inside an assembly block: name a point other parts can attach to (it also returns the anchor, so rim = anchor("rim", …) can be used straight away). at is a position [x, y, z] or a shape (then face picks top, bottom, left, right, front, back or center of its box): anchor("sink_rim", sink, "top"). rot turns the anchor's own axes, in degrees.
 - `any | attach(target, from=none, dx=0, dy=0, dz=0, orient=false)` (pipe): Move a shape or assembly so its anchor lands on another anchor: tap | attach(island.sink_rim). from names the anchor to use (default "base", else the origin; for a plain shape: top, bottom, center, left, right, front or back). dx, dy, dz nudge it afterwards. orient=true also turns it to match the target's axes.
 
+### Relationships
+
+- `joint(a, b, tol=none)`: Say two parts are meant to be joined (glued, screwed, welded): touching or overlapping is fine and not reported. A joint whose parts are not near each other is reported. Names are part or assembly names, in quotes: joint("island.worktop", "island.carcass"). Inside an assembly use its own names.
+- `rests_on(a, b, tol=none)`: Say the first part sits on the second: contact is fine. rests_on("lamp", "desk").
+- `inset_in(a, b, tol=none)`: Say the first part is set into the second (a sink in a worktop, a pane in a frame): overlap is fine.
+- `layered(a, b, tol=none)`: Say two parts are layers of one surface (paint on a wall, a rug on a floor): touching or overlapping is fine.
+- `fixed_to(a, b, tol=none)`: Say the first part is fixed to the second (a handle on a door). Contact or overlap is fine.
+- `allow_overlap(a, b, tol=none)`: Allow two parts to overlap, up to tol deep (default 5 mm): allow_overlap("sofa", "rug", 0.02). Deeper than that is still reported.
+
 ## Ten worked examples
 
 Every one evaluates cleanly in the tests (watertight, no lint warnings).
