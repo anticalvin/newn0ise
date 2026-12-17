@@ -1,0 +1,9 @@
+{
+  "name": "n0ise",
+  "version": "1.1.0",
+  "description": "Make editable designs, p5 sketches and 3D models in n0ise from chat. Returns the picture and an Open-in-n0ise link.",
+  "author": { "name": "n0ise" },
+  "homepage": "https://n0ise.art/agents",
+  "license": "MIT",
+  "keywords": ["design", "studio", "p5", "3d"]
+}

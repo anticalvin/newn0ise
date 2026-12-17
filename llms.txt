@@ -11,3 +11,10 @@
 
 ## Game engine (Core)
 - [Making a game](docs/GAMEDEV.md) · [Scene API](AI.md) · `{"cmd":"describe"}` lists every command
+
+## Use n0ise from an AI chat (Claude, ChatGPT, any MCP client)
+- MCP server (Streamable HTTP, no sign-in): https://mcp.n0ise.art/mcp · server card: /.well-known/mcp.json · client config: /mcp.json
+- Tools: `n0ise_list_tools` (read first), `n0ise_studio_apply` (editable Studio designs: picture + Open-in-n0ise link + project), `n0ise_lab_sketch` (p5), `n0ise_model_3d` (3D model script to PNG + GLB)
+- Studio tool registry (every command with typed parameters and ranges): /.well-known/n0ise-tools.json
+- REST + OpenAPI 3.1 (GPT Actions): /openapi.json · install steps and privacy: /agents · docs/AGENT_PLUGIN.md
+- Open a project from a link: https://n0ise.art/studio#project=<deflate-raw, base64url of the .n0studio.json>

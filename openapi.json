@@ -1,0 +1,269 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "n0ise",
+    "version": "1.1.0",
+    "description": "Make editable n0ise Studio designs, p5 sketches and 3D models. Start with listTools. After each call show the user preview_url (an image) and links.open_in_n0ise, look at the picture yourself, and refine with draft_id."
+  },
+  "servers": [
+    {
+      "url": "https://mcp.n0ise.art"
+    }
+  ],
+  "paths": {
+    "/api/tools": {
+      "get": {
+        "operationId": "listTools",
+        "summary": "List every Studio tool with typed parameters and ranges",
+        "responses": {
+          "200": {
+            "description": "The tool registry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was invalid; the message says how to fix it."
+          },
+          "429": {
+            "description": "Rate limited; retry in a minute."
+          }
+        }
+      }
+    },
+    "/api/studio/apply": {
+      "post": {
+        "operationId": "studioApply",
+        "summary": "Make or change a Studio design",
+        "description": "Runs Studio tool commands (see n0ise_list_tools) on a project and returns a PNG preview, the layer list with stable ids, an \"Open in n0ise\" link (the editable project lives inside the link, nothing is uploaded) and the project JSON. With no project it starts a blank canvas (canvas.width/height, background colour), so one call can build a whole design: commands run in order, all or nothing, and a bad command changes nothing and says how to fix it. To keep editing, pass back draft_id, or project / project_link from the last result. LOOK at the preview, read warnings, fix, and call again. Images come in as assets:{id:{base64}} (PNG/WebP/JPEG up to 8 MB) and are placed with image.add. Positions are canvas pixels from the top-left, x,y is the layer centre.",
+        "x-openai-isConsequential": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "commands": {
+                    "type": "array",
+                    "maxItems": 60,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "tool"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "tool": {
+                          "type": "string",
+                          "description": "A tool name from n0ise_list_tools, e.g. \"text.add\" or \"adjust.exposure\"."
+                        },
+                        "args": {
+                          "type": "object",
+                          "description": "That tool's parameters. Layer tools take {layer:\"<layer id>\"}."
+                        }
+                      }
+                    },
+                    "description": "Ordered tool commands, e.g. [{\"tool\":\"text.add\",\"args\":{\"text\":\"HELLO\",\"font\":\"Anton\",\"fontSize\":200}}]."
+                  },
+                  "canvas": {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "integer",
+                        "minimum": 64,
+                        "maximum": 4096
+                      },
+                      "height": {
+                        "type": "integer",
+                        "minimum": 64,
+                        "maximum": 4096
+                      }
+                    },
+                    "description": "Only for a new project. Default 1080 x 1350."
+                  },
+                  "background": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$",
+                    "description": "Only for a new project. Default #111111."
+                  },
+                  "draft_id": {
+                    "type": "string",
+                    "description": "Continue the draft from the last result (kept in server memory for an hour)."
+                  },
+                  "project": {
+                    "type": "object",
+                    "description": "A full project (the .n0studio.json from a previous result)."
+                  },
+                  "project_link": {
+                    "type": "string",
+                    "description": "An Open-in-n0ise link from a previous result."
+                  },
+                  "assets": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "base64": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "description": "id -> {base64}. Referenced by image.add."
+                  },
+                  "preview_max": {
+                    "type": "integer",
+                    "minimum": 128,
+                    "maximum": 2048,
+                    "description": "Longest side of the preview in pixels. Default 1280."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result with draft_id, layers, links.open_in_n0ise, preview_url and openaiFileResponse (the preview picture).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was invalid; the message says how to fix it."
+          },
+          "429": {
+            "description": "Rate limited; retry in a minute."
+          }
+        }
+      }
+    },
+    "/api/lab/sketch": {
+      "post": {
+        "operationId": "labSketch",
+        "summary": "Run a p5.js sketch",
+        "description": "Runs a p5.js sketch (global mode with setup() and draw()) in a sandboxed frame (no network, no access to the page) and returns a PNG of the result after the given number of frames. Use it for generative art, patterns and textures; paste the code into n0ise Lab to keep working.",
+        "x-openai-isConsequential": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 64,
+                    "maximum": 1600
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 64,
+                    "maximum": 1600
+                  },
+                  "frames": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 600,
+                    "description": "Frames to run before the picture. Default 1."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result with draft_id, layers, links.open_in_n0ise, preview_url and openaiFileResponse (the preview picture).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was invalid; the message says how to fix it."
+          },
+          "429": {
+            "description": "Rate limited; retry in a minute."
+          }
+        }
+      }
+    },
+    "/api/model3d": {
+      "post": {
+        "operationId": "model3d",
+        "summary": "Build a 3D model from a script",
+        "description": "Builds a 3D model from a short script of piped functions (for example box(1,1,1) | bevel(0.1)) and returns a four-view PNG, a size and watertightness report, plain-language errors with fixes, and the GLB (base64) plus an n0ise model bundle. Read the function list first: n0ise_list_tools with domain \"model\". LOOK at the picture and iterate.",
+        "x-openai-isConsequential": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "script"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "script": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 128,
+                    "maximum": 1024,
+                    "description": "Size of each view in pixels. Default 480."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result with draft_id, layers, links.open_in_n0ise, preview_url and openaiFileResponse (the preview picture).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was invalid; the message says how to fix it."
+          },
+          "429": {
+            "description": "Rate limited; retry in a minute."
+          }
+        }
+      }
+    }
+  }
+}
