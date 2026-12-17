@@ -20,11 +20,12 @@ function cells(x, y, z) {
   return [Math.sqrt(d1), Math.sqrt(d2), id];
 }
 /* value 0..1 for one pattern at point (x,y,z) in units where the object spans about [-1,1] */
-function pat(id, s, x, y, z) {
+function pat(id, s, x, y, z, fr = 0) {
   const sc = s.sc || 1, det = s.det || 3; let px = x * 2 * sc, py = y * 2 * sc, pz = z * 2 * sc;
   if (s.dis > 0 && id !== 'gradient' && id !== 'radial' && id !== 'rim') { const k = s.dis * 2; px += k * (noise(px * .7 + 3.1, py * .7 + 3.1, pz * .7 + 3.1) - .5); py += k * (noise(px * .7 + 7.7, py * .7, pz * .7) - .5); pz += k * (noise(px * .7, py * .7 + 1.3, pz * .7 + 1.3) - .5); }
   let v = 0;
   switch (id) {
+  case 'rim': v = Math.min(1, fr * sc); break;
     case 'noise': v = fbm(px, py, pz, det); break;
     case 'turb': v = Math.abs(2 * fbm(px, py, pz, det) - 1); break;
     case 'cells': v = Math.min(1, cells(px, py, pz)[0]); break;
@@ -51,12 +52,12 @@ export function bakeFn(mat) {
   if (!mat) return null;
   const used = ['base', 'metal', 'rough', 'emit', 'alpha'].some(k => mat[k] && mat[k].p && mat[k].p !== 'off');
   if (!used) return null;
-  const sc = (ch, x, y, z) => { const s = mat[ch]; if (!s || s.p === 'off') return null; if (s.p === 'const') return s; return { t: pat(s.p, s, x, y, z), s }; };
-  return (x, y, z) => {
+  const sc = (ch, x, y, z, fr) => { const s = mat[ch]; if (!s || s.p === 'off') return null; if (s.p === 'const') return s; return { t: pat(s.p, s, x, y, z, fr), s }; };
+  return (x, y, z, fr = 0) => {
     const out = { col: null, metal: null, rough: null, glow: null, alpha: null };
-    const b = sc('base', x, y, z); if (b) { if (b.t == null) out.col = hex(b.a); else { const A = hex(b.s.a), B = hex(b.s.b); out.col = [mix(A[0], B[0], b.t), mix(A[1], B[1], b.t), mix(A[2], B[2], b.t)]; } }
-    for (const [k, key] of [['metal', 'metal'], ['rough', 'rough'], ['alpha', 'alpha']]) { const v = sc(k, x, y, z); if (v) out[key] = v.t == null ? +v.a : mix(+v.s.a, +v.s.b, v.t); }
-    const e = sc('emit', x, y, z); if (e) { let c; if (e.t == null) c = hex(e.a); else { const A = hex(e.s.a), B = hex(e.s.b); c = [mix(A[0], B[0], e.t), mix(A[1], B[1], e.t), mix(A[2], B[2], e.t)]; } const k = mat.ek || 1; if (c[0] + c[1] + c[2] > .02) out.glow = c.map(x2 => x2 * k); }
+    const b = sc('base', x, y, z, fr); if (b) { if (b.t == null) out.col = hex(b.a); else { const A = hex(b.s.a), B = hex(b.s.b); out.col = [mix(A[0], B[0], b.t), mix(A[1], B[1], b.t), mix(A[2], B[2], b.t)]; } }
+    for (const [k, key] of [['metal', 'metal'], ['rough', 'rough'], ['alpha', 'alpha']]) { const v = sc(k, x, y, z, fr); if (v) out[key] = v.t == null ? +v.a : mix(+v.s.a, +v.s.b, v.t); }
+    const e = sc('emit', x, y, z, fr); if (e) { let c; if (e.t == null) c = hex(e.a); else { const A = hex(e.s.a), B = hex(e.s.b); c = [mix(A[0], B[0], e.t), mix(A[1], B[1], e.t), mix(A[2], B[2], e.t)]; } const k = mat.ek || 1; if (c[0] + c[1] + c[2] > .02) out.glow = c.map(x2 => x2 * k); }
     return out;
   };
 }

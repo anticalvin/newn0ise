@@ -2842,7 +2842,7 @@ async function loadProject(u8){
   return {count:pj.items.length,skipped:pj.skipped||[]};
 }
 window.__bvhBench=()=>bvhBench(THREE);window.__optimize=optimizeGLB;window.__n0proj={projectFiles,loadProject,zipStore,assetFromBytes};
-window.__cam={camera,controls};window.__n3={S,MAT,MATPRESETS,addPrimitive,selectObj,removeObj,objById,THREE,markDirty};
+window.__cam={camera,controls};window.__lgt=LGT;window.__n3={api,S,MAT,MATPRESETS,addPrimitive,selectObj,removeObj,objById,THREE,markDirty};
 async function saveProject(){
   const {files,skipped,count}=await projectFiles();if(!count){toast('Nothing to save yet. Add a photo or a shape first.');return;}
   await deliver(zipStore(files),'n0ise-3d-project.zip');

@@ -2,6 +2,7 @@
    the MCP bridge (tools/mcp) and any other automation use. Everything returns plain JSON, so an AI can read the scene back,
    fix what it got wrong, render a picture, and look at it. Run `describe` for the command list.
    Units are metres, rotation is degrees, colours are '#rrggbb'. Objects sit with their base at pos.y (0 = on the floor). */
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { normalize as sdfNormalize, describeParts as sdfPartsDoc, MATERIALS as sdfMaterials, outline as sdfOutline, editRecipe as sdfEdit, analyze as sdfAnalyze, volumeOf as sdfVolume, isWatertight as sdfWatertight, bakeRecipe as sdfBake } from './sdf/index.js';
 export function createApi(c){
   const {THREE,S,scene,camera,controls,renderer,canvas,hemi,key,grid,PRIMS,addPrimitive,removeObj,objById,importOne,applyView,bump,frameAll,tick,walk,projectFiles,zipStore,GLTFExporter,renderObjList,refreshInspector,setShadowFlags,sim}=c;
@@ -122,20 +123,37 @@ export function createApi(c){
     if(S.shadows)setShadowFlags(o.holder);
     renderObjList&&renderObjList();bump();return o;
   }
+  let RectLibOn=false;
+  /* colour temperature in kelvin to an RGB multiplier (6500 K is neutral) */
+  const kelvin=k=>{const t=Math.min(12000,Math.max(1500,k))/100;let r,g,b;if(t<=66){r=255;g=99.4708*Math.log(t)-161.1196;b=t<=19?0:138.5177*Math.log(t-10)-305.0448;}else{r=329.6987*Math.pow(t-60,-.1332);g=288.1222*Math.pow(t-60,-.0755);b=255;}const c=x=>Math.min(255,Math.max(0,x))/255;return[c(r),c(g),c(b)];};
+  const applyLightLook=L=>{const k=kelvin(L.userData.temp||6500),n=kelvin(6500);L.color.set(L.userData.base||'#ffffff');L.color.r*=k[0]/n[0];L.color.g*=k[1]/n[1];L.color.b*=k[2]/n[2];};
+  const aimArea=(L,t)=>{L.userData.aim=[...t];L.lookAt(t[0],t[1],t[2]);};
   function lightCmd(a){
     const op=a.op||'add';
     if(op==='clear'){lights.forEach(l=>{scene.remove(l);if(l.target)scene.remove(l.target);});lights.clear();bump();return{cleared:true};}
     if(op==='add'){
-      const ty=a.type||'point',col=a.color||'#ffffff',it=num(a.intensity,ty==='dir'?2:ty==='spot'?60:20);let L;
-      if(ty==='dir'){L=new THREE.DirectionalLight(col,it);}else if(ty==='spot'){L=new THREE.SpotLight(col,it,0,num(a.angle,35)*Math.PI/180,num(a.penumbra,.35),2);}else{L=new THREE.PointLight(col,it,0,2);}
-      L.position.set(...v3(a.pos,[2,3,2]));if(L.target){L.target.position.set(...v3(a.target,[0,0,0]));scene.add(L.target);}
+      const ty=a.type||'point',col=a.color||'#ffffff',it=num(a.intensity,ty==='dir'?2:ty==='spot'?60:ty==='area'?8:ty==='amb'?.6:20);let L;
+      const dec=a.decay==null?2:num(a.decay,2);
+      if(ty==='dir'){L=new THREE.DirectionalLight(col,it);}else if(ty==='spot'){L=new THREE.SpotLight(col,it,0,num(a.angle,35)*Math.PI/180,num(a.penumbra,.35),dec);}
+      else if(ty==='area'){if(!RectLibOn){try{RectAreaLightUniformsLib.init();}catch(e){}RectLibOn=true;}const w=num(a.size,1.2);L=new THREE.RectAreaLight(col,it,w,w*num(a.aspect,1));}
+      else if(ty==='amb'){L=new THREE.HemisphereLight(col,a.ground||'#3a3a40',it);}
+      else{L=new THREE.PointLight(col,it,0,dec);}
+      L.position.set(...v3(a.pos,[2,3,2]));
+      if(L.target){L.target.position.set(...v3(a.target,[0,0,0]));scene.add(L.target);}
+      L.userData.lt=ty;L.userData.base=col;L.userData.temp=a.temp==null?6500:+a.temp;L.userData.size=num(a.size,ty==='area'?1.2:.15);L.userData.aspect=num(a.aspect,1);
+      applyLightLook(L);
       /* whether a light WANTS shadows is its own choice; it only casts them while the scene's Shadows switch is on */
-      L.userData.want=a.shadow==null?true:!!a.shadow;if(L.shadow){L.castShadow=!!S.shadows&&L.userData.want;L.shadow.mapSize.set(1024,1024);}if(a.on===false)L.visible=false;
+      L.userData.want=a.shadow==null?true:!!a.shadow;if(L.shadow){L.castShadow=!!S.shadows&&L.userData.want;L.shadow.mapSize.set(1024,1024);L.shadow.radius=Math.max(1,L.userData.size*8);}if(a.on===false)L.visible=false;
+      if(ty==='area')aimArea(L,v3(a.target,[0,0,0]));
       L.userData.id='L'+(++lid);scene.add(L);lights.set(L.userData.id,L);bump();return{id:L.userData.id};
     }
     const L=lights.get(a.id);if(!L)throw new Error('No light "'+a.id+'".');
     if(op==='delete'){scene.remove(L);if(L.target)scene.remove(L.target);lights.delete(a.id);bump();return{deleted:a.id};}
-    if(a.color)L.color.set(a.color);if(a.intensity!=null)L.intensity=a.intensity;if(a.pos)L.position.set(...v3(a.pos));if(a.target&&L.target)L.target.position.set(...v3(a.target));
+    if(a.color){L.userData.base=a.color;}if(a.temp!=null)L.userData.temp=+a.temp;if(a.size!=null){L.userData.size=+a.size;if(L.isRectAreaLight){L.width=+a.size;L.height=+a.size*(L.userData.aspect||1);}if(L.shadow)L.shadow.radius=Math.max(1,+a.size*8);}
+    if(a.decay!=null&&'decay' in L)L.decay=+a.decay;if(a.ground&&L.groundColor)L.groundColor.set(a.ground);
+    if(a.color||a.temp!=null)applyLightLook(L);
+    if(a.intensity!=null)L.intensity=a.intensity;if(a.pos)L.position.set(...v3(a.pos));if(a.target&&L.target)L.target.position.set(...v3(a.target));if(a.target&&L.isRectAreaLight)aimArea(L,v3(a.target));
+    if(L.isRectAreaLight&&a.pos&&!a.target&&L.userData.aim)aimArea(L,L.userData.aim);
     if(a.angle!=null&&L.isSpotLight)L.angle=a.angle*Math.PI/180;if(a.penumbra!=null&&L.isSpotLight)L.penumbra=a.penumbra;if(a.on!=null)L.visible=!!a.on;
     if(a.shadow!=null&&L.shadow){L.userData.want=!!a.shadow;L.castShadow=!!S.shadows&&L.userData.want;if(L.castShadow)L.shadow.mapSize.set(1024,1024);}
     bump();return{id:a.id};
@@ -168,7 +186,7 @@ export function createApi(c){
     return {pos:camera.position.toArray().map(r),target:controls.target.toArray().map(r),fov:camera.fov};
   }
   function sceneInfo(){
-    return {objects:S.objs.map(info),lights:[...lights.values()].map(l=>({id:l.userData.id,type:l.isDirectionalLight?'dir':l.isSpotLight?'spot':'point',pos:l.position.toArray().map(r),color:'#'+l.color.getHexString(),intensity:l.intensity,...(l.target?{target:l.target.position.toArray().map(r)}:{}),...(l.isSpotLight?{angle:r(l.angle*180/Math.PI),penumbra:l.penumbra}:{}),shadow:l.userData.want!==false,on:l.visible!==false})),
+    return {objects:S.objs.map(info),lights:[...lights.values()].map(l=>({id:l.userData.id,type:l.userData.lt||(l.isDirectionalLight?'dir':l.isSpotLight?'spot':'point'),pos:l.position.toArray().map(r),color:'#'+l.color.getHexString(),intensity:l.intensity,...(l.target?{target:l.target.position.toArray().map(r)}:{}),...(l.isSpotLight?{angle:r(l.angle*180/Math.PI),penumbra:l.penumbra}:{}),shadow:l.userData.want!==false,on:l.visible!==false})),
       camera:{pos:camera.position.toArray().map(r),target:controls.target.toArray().map(r),fov:camera.fov},environment:envInfo(),walking:walk.on,selected:S.sel};
   }
   /* render: a picture of the scene as a PNG (base64). pass: beauty (with the look), clean (no look), clay, normal, depth, wire. */

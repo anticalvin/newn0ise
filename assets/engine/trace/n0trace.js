@@ -139,7 +139,8 @@ export class Tracer {
         wasm.tracer_set_env(this.__wbg_ptr, ptr0, len0);
     }
     /**
-     * 6 floats per light: position xyz, radiant intensity rgb.
+     * 12 floats per light: position xyz, radiant intensity rgb, spot axis xyz (pointing away from the
+     * light), cos outer cone, cos inner cone (outer <= -1 means a point light), soft radius.
      * @param {Float32Array | number[]} l
      */
     set_lights(l) {
