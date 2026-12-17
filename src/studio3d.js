@@ -2767,6 +2767,7 @@ function studioMeshOf(o){
     material:mat,transform:{rotation:[0,0,0]},camera:{azimuth:22,elevation:12,zoom:1}},parts:parts.length,tris:ia.length/3,mapped:!!mat.map,posed:skinned,decimated};
 }
 async function sendToStudio(o){
+  await keepForReturn();
   if(SHARED&&o.meta&&o.meta.shared){ // a shared asset goes with its link: id, revision and the snapshot of that revision
     const rec=await SHARED.record(o);
     await handoffPut(new Blob([JSON.stringify(rec.snapshot)],{type:'application/json'}),{from:'3d',name:o.name,link:ASSETREG.linkOf(rec)},'mesh3d');
@@ -2843,8 +2844,17 @@ const PDB=()=>new Promise((res,rej)=>{const q=indexedDB.open('n0ise-studio',1);q
 const idbPut=async(k,v)=>{const db=await PDB();return new Promise((res,rej)=>{const tx=db.transaction('proj','readwrite');tx.objectStore('proj').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});};
 const idbGet=async k=>{const db=await PDB();return new Promise((res,rej)=>{const r=db.transaction('proj').objectStore('proj').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});};
 var autoT=0,restoring=false;
-function markDirty(){if(restoring||!window.indexedDB)return;clearTimeout(autoT);autoT=setTimeout(async()=>{
-  try{if(!S.objs.length)return;const {files,count}=await projectFiles();if(!count)return;const b=zipStore(files);await idbPut('last',{t:Date.now(),count,bytes:await b.arrayBuffer()});}catch(e){}},4000);}
+async function flushAuto(){
+  try{if(restoring||!window.indexedDB||!S.objs.length)return;const {files,count}=await projectFiles();if(!count)return;const b=zipStore(files);await idbPut('last',{t:Date.now(),count,bytes:await b.arrayBuffer()});}catch(e){}}
+function markDirty(){if(restoring||!window.indexedDB)return;clearTimeout(autoT);autoT=setTimeout(flushAuto,4000);}
+/* leaving for another tool (or being backgrounded) must not lose the scene: save now, and remember what was selected and where the camera was, so Back lands on the same view */
+/* object ids are new after a reopen, so the selection is kept as a position in the list */
+const returnState=()=>JSON.stringify({selIdx:S.objs.findIndex(o=>o.id===S.sel),cam:camera.position.toArray(),target:controls.target.toArray(),tab:S.tab,t:Date.now()});
+async function keepForReturn(){
+  clearTimeout(autoT);
+  try{sessionStorage.setItem('n0.3d.return',returnState());}catch(e){}
+  await flushAuto();}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(autoT);flushAuto();try{sessionStorage.setItem('n0.3d.return',returnState());}catch(e){}}});
 ['pointerup','keyup','change'].forEach(ev=>addEventListener(ev,markDirty,true));
 addEventListener('pagehide',()=>{clearTimeout(autoT);});
 /* undo and redo for the scene: where things are, whether they show, their colour and their look. Taken after each finished gesture. */
@@ -3532,6 +3542,19 @@ async function openInEffects(){
   try{S.exporting=true;await waitFrames(3);const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));S.exporting=false;if(!blob)throw new Error('empty');
     await handoffPut(blob,{from:'3d'});location.href='effects.html#from=3d';}catch(e){S.exporting=false;toast('Couldn’t hand the picture over');}
 }
+/* header cube: send the selected object to Studio (the link used to just open Studio empty) */
+{const sl=document.getElementById('studio-link');if(sl)sl.addEventListener('click',async e=>{e.preventDefault();const o=objById(S.sel);
+  if(!o||o===SKY||o===LIGHTO||o===GROUNDO){toast('Select an object first, then send it to Studio.',3500);return;}
+  try{await sendToStudio(o);toast('Sending to Studio…');location.href='studio-app.html#from=3d';}catch(err){toast('Couldn’t send that object: '+(err.message||err),5000);}});}
+/* Back from another tool: reopen the saved scene, then the same object and camera */
+setTimeout(async()=>{if(location.hash!=='#back')return;history.replaceState(null,'',location.pathname);
+  let ret=null;try{ret=JSON.parse(sessionStorage.getItem('n0.3d.return')||'null');}catch(e){}
+  const L=document.getElementById('launch');if(L)L.hidden=true;
+  if(!S.objs.length)await restoreLast();
+  if(ret){if(ret.tab&&ret.tab!==S.tab&&ret.tab!=='world'){try{setTab(ret.tab);}catch(e){}}
+    if(ret.selIdx>=0&&S.objs[ret.selIdx])selectObj(S.objs[ret.selIdx].id);
+    if(Array.isArray(ret.cam)&&ret.cam.length===3&&Array.isArray(ret.target)){camera.position.fromArray(ret.cam.map(Number));controls.target.fromArray(ret.target.map(Number));controls.update();bump();}}
+},900);
 setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(m[1]==='labtex'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;setTab('mat');if(!mqDesk.matches)sheet.setIdx(2);try{localStorage.setItem('n0.matsec','lab');}catch(e){}toast(S.objs.length?'Pick an object, then Use latest from Lab.':'Add a shape, then Use latest from Lab.',4500);if(MS)MS.refresh();return;}
   if(m[1]==='labpath'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;const pm=await labPathRecord();if(!pm){toast('No path arrived from Lab. Press Make tube in 3D in the Lab page again.',4500);return;}await applyLabPath(pm,{create:true});return;}

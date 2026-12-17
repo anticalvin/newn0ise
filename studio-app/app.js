@@ -4263,6 +4263,13 @@
     notice('Vector opened. Edit its generator in Lab.');
   }
 
+  /* Back goes up one level: the tool you came from, with the work you sent still there */
+  function backLink(label,href) {
+    if ($('backLink')) return;
+    const a = document.createElement('a'); a.id = 'backLink'; a.className = 'backlink'; a.href = href;
+    a.setAttribute('aria-label','Back to '+label); a.innerHTML = '<span aria-hidden="true">‹</span> '+label;
+    $('docname').before(a);
+  }
   async function openFrom3d() {
     const handoff = await import('../src/handoff.js');
     const record = await handoff.take('mesh3d');
@@ -4325,6 +4332,7 @@
     }
   } else if (location.hash === '#from=lab') {
     window.history.replaceState(null,'',location.pathname+location.search);
+    backLink('Lab','lab.html');
     try { await openLabStill(); }
     catch {
       openLauncher();
@@ -4332,6 +4340,7 @@
     }
   } else if (location.hash === '#from=3d') {
     window.history.replaceState(null,'',location.pathname+location.search);
+    backLink('3D','studio.html#back');
     try { await openFrom3d(); }
     catch (error) {
       openLauncher();
