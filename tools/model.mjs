@@ -3,6 +3,8 @@
 //   node tools/model.mjs script.pipe --out x.glb --render x.png --svg x.svg --report
 //   echo 'box(1,1,1) | bevel(0.1)' | node tools/model.mjs - --report --json
 //   node tools/model.mjs --parts           (every example, part and scene)   node tools/model.mjs --part stairs   (print one)
+//   node tools/model.mjs sketch.js --render x.png --out x.glb --json      (a p5 3D sketch: .js, or --p5; run headlessly, same outputs)
+//   node tools/model.mjs part.pipe --bundle part.n0model.json              (script + meshes in one file the 3D page can open)   node tools/model.mjs --from part.n0model.json --out x.glb
 //   node tools/model.mjs --functions        (the function list)   node tools/model.mjs --example gear   (print an example script)
 // Exit code: 0 clean, 1 script error, 2 built but has findings (use --strict to treat findings as failure).
 import fs from 'node:fs';
@@ -10,24 +12,37 @@ import zlib from 'node:zlib';
 import { check, model, functions, toGLB, toSTL, toOBJ } from '../src/model/agent.js';
 import { EXAMPLES } from '../src/model/examples.js';
 import { REGISTRY } from '../src/model/parts.js';
+import { P5_EXAMPLES } from '../src/model/p5examples.js';
+import { checkSketch, looksLikeSketch } from '../src/model/sketch.js';
+import { readBundle, makeBundle } from '../src/model/p5bridge.js';
 
 const a = process.argv.slice(2), flag = n => a.includes('--' + n), val = n => { const i = a.indexOf('--' + n); return i >= 0 ? a[i + 1] : null; };
 if (flag('functions')) { for (const f of functions()) console.log(`${f.signature}${f.pipe ? '  (pipe)' : ''}: ${f.doc}`); process.exit(0); }
-if (flag('parts')) { for (const p of [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY]) console.log(`${p.id} (${p.kind}): ${p.about}`); process.exit(0); }
-if (flag('example') || flag('part')) { const id = val('example') || val('part'), e = [...EXAMPLES, ...REGISTRY].find(x => x.id === id); if (!e) { console.error('Try --parts for the list.'); process.exit(1); } console.log(e.script); process.exit(0); }
-const file = a.find((x, i) => !x.startsWith('--') && !['--out', '--render', '--svg', '--size'].includes(a[i - 1]));
-if (!file) { console.error('Usage: node tools/model.mjs script.pipe|- [--out x.glb|x.stl|x.obj] [--render x.png] [--svg x.svg] [--report] [--json] [--strict] [--size 480]'); process.exit(1); }
-const src = file === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(file, 'utf8');
-const wantRender = !!val('render'), c = check(src, { render: wantRender, svg: !!val('svg'), size: +val('size') || 480, deflate: b => zlib.deflateSync(b) });
+if (flag('parts')) { for (const p of [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY]) console.log(`${p.id} (${p.kind}): ${p.about}`); for (const p of P5_EXAMPLES) console.log(`${p.id} (p5 sketch): ${p.about}`); process.exit(0); }
+if (flag('example') || flag('part')) { const id = val('example') || val('part'), e = [...EXAMPLES, ...REGISTRY, ...P5_EXAMPLES].find(x => x.id === id); if (!e) { console.error('Try --parts for the list.'); process.exit(1); } console.log(e.script || e.sketch); process.exit(0); }
+const VALUE = ['--out', '--render', '--svg', '--size', '--bundle', '--from', '--frames', '--seed', '--emit-script'];
+const file = a.find((x, i) => !x.startsWith('--') && !VALUE.includes(a[i - 1]));
+if (!file && !val('from')) { console.error('Usage: node tools/model.mjs script.pipe|sketch.js|- [--out x.glb|x.stl|x.obj] [--render x.png] [--svg x.svg] [--bundle x.n0model.json] [--report] [--json] [--strict] [--size 480] [--frames 1] [--seed 1]\n       node tools/model.mjs --from x.n0model.json [same outputs]'); process.exit(1); }
+let src = '', sketchSrc = null, bundle = null;
+if (val('from')) { const b = readBundle(fs.readFileSync(val('from'), 'utf8')); if (!b.ok) { console.error(b.reason); process.exit(1); } bundle = b; src = b.script; sketchSrc = b.sketch || null; }
+else src = file === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(file, 'utf8');
+const isSketch = !bundle && (flag('p5') || looksLikeSketch(src, file === '-' ? '' : file));
+const size = +val('size') || 480, copts = { render: !!val('render'), svg: !!val('svg'), size, deflate: b => zlib.deflateSync(b) };
+let c, script = src, meshes = bundle ? bundle.meshes : undefined;
+if (isSketch) { c = checkSketch(src, { ...copts, frames: +val('frames') || 1, seed: val('seed') == null ? 1 : +val('seed') }); script = c.script; meshes = c.meshes; sketchSrc = src; }
+else c = check(src, { ...copts, meshes });
 if (val('render') && c.sheet) fs.writeFileSync(val('render'), c.sheet.png);
 if (val('svg') && c.svg) fs.writeFileSync(val('svg'), c.svg);
+if (val('emit-script')) fs.writeFileSync(val('emit-script'), script);
+if (val('bundle') && c.ok) fs.writeFileSync(val('bundle'), JSON.stringify(makeBundle({ name: (file || 'model').replace(/^.*\//, '').replace(/\.[^.]*$/, ''), script, meshes: isSketch ? meshes : meshes, sketch: sketchSrc })) + '\n');
 if (val('out') && c.ok) {
-  const m = model(src), r = m._result, out = val('out'), ext = out.split('.').pop().toLowerCase();
+  const m = model(script, { meshes }), r = m._result, out = val('out'), ext = out.split('.').pop().toLowerCase();
   if (ext === 'glb') fs.writeFileSync(out, toGLB(r)); else if (ext === 'stl') fs.writeFileSync(out, toSTL(r)); else if (ext === 'obj') { const o = toOBJ(r); fs.writeFileSync(out, o.obj); if (o.mtl) fs.writeFileSync(out.replace(/\.obj$/, '.mtl'), o.mtl); } else { console.error('--out wants .glb, .stl or .obj'); process.exit(1); }
 }
-if (flag('json')) { const { sheet, ...rest } = c; console.log(JSON.stringify({ ...rest, sheet: sheet && { width: sheet.width, height: sheet.height, layout: sheet.layout, file: val('render') } }, null, 1)); }
+if (flag('json')) { const { sheet, ...rest } = c; console.log(JSON.stringify({ kind: isSketch ? 'p5-sketch' : 'pipe', ...rest, ...(isSketch ? { script } : {}), sheet: sheet && { width: sheet.width, height: sheet.height, layout: sheet.layout, file: val('render') }, files: { render: val('render') || undefined, svg: val('svg') || undefined, out: val('out') || undefined, bundle: val('bundle') || undefined } }, null, 1)); }
 else {
   console.log(c.summary);
+  if (isSketch && c.sketch) { for (const l of c.sketch.logs.slice(0, 20)) console.log('log: ' + l); console.log(`sketch made ${c.sketch.meshes.length} mesh${c.sketch.meshes.length === 1 ? '' : 'es'}: ${c.sketch.meshes.map(m => m.name + ' (' + m.triangles + ' tris)').join(', ')}`); }
   for (const e of c.errors) { console.log(`\nerror line ${e.line}:${e.col}  ${e.message}${e.hint ? ' ' + e.hint : ''}`); if (e.snippet) console.log(e.snippet); if (e.suggestion) console.log(`fix: replace "${e.suggestion.replace}" with "${e.suggestion.with}"`); if (e.expected) console.log('expected: ' + e.expected); }
   if (flag('report') || !c.ok) { for (const l of c.report || []) console.log(l); }
   for (const f of c.findings.filter(x => x.level !== 'error')) console.log(`${f.level} ${f.code}${f.part ? ' (' + f.part + ')' : ''}: ${f.message}${f.fix ? '\n  fix: ' + f.fix : ''}`);

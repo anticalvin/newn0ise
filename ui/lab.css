@@ -42,6 +42,7 @@
  #lab .widebar{margin-bottom:6px}
  #lab .widebar .actions{width:100%;justify-content:space-between}
  #lab .status-line{padding-block:2px;min-height:0}
+ #lab #meshbar:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center}#lab #meshbar span{flex:1 1 100%}#lab #meshbar .pill{flex:1 1 28%;min-height:44px}
  #lab .lab-meta{padding-block:2px;min-height:56px;align-items:center}
  #lab .lab-actions button{min-height:48px}
  #lab .lab-play{display:flex;gap:4px;padding:3px;margin:0 12px;border-radius:99px;background:#ffffff0d;align-self:center}
