@@ -176,6 +176,12 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `solid | along(n, path, upright=true)` (pipe): n joined copies spaced evenly along a path, turned to follow it: balusters, studs, lamps along a rail.
 - `spline(points, per=8, closed=false)`: A smooth curve through points (every point is kept). Feed it to revolve() for a vase that is round instead of faceted, or to poly() for a smooth outline.
 
+### Assemblies
+
+- `group(…things)`: Make an assembly from shapes you already named: group(top, sink, tap) keeps each under its own name (top, sink, tap) and moves, turns and scales as one. Give names with group(worktop=a, tap=b). Anchors come from anchor() inside an assembly block.
+- `anchor(name, at, face="center", rot=none)`: Inside an assembly block: name a point other parts can attach to (it also returns the anchor, so rim = anchor("rim", …) can be used straight away). at is a position [x, y, z] or a shape (then face picks top, bottom, left, right, front, back or center of its box): anchor("sink_rim", sink, "top"). rot turns the anchor's own axes, in degrees.
+- `any | attach(target, from=none, dx=0, dy=0, dz=0, orient=false)` (pipe): Move a shape or assembly so its anchor lands on another anchor: tap | attach(island.sink_rim). from names the anchor to use (default "base", else the origin; for a plain shape: top, bottom, center, left, right, front or back). dx, dy, dz nudge it afterwards. orient=true also turns it to match the target's axes.
+
 ## Ten worked examples
 
 Every one evaluates cleanly in the tests (watertight, no lint warnings).
@@ -561,3 +567,79 @@ door_set = doorway() | mat(timber)
 ```
 
 Parts: base, walls, metalwork, roofing, glass_panes, door_set. 2784 triangles.
+
+### Kitchen from assemblies
+
+An island with a recessed sink and a brass tap, three stools and four chairs, built from assemblies: anchors place everything, instances share geometry.
+
+```
+# A kitchen from assemblies. Each assembly has its own origin and named anchors; parts attach to anchors, and the sink and tap live inside the island, so moving the island moves them.
+# Instances share their geometry: the four chairs are one definition, and so are the three stools.
+walnut = material("walnut", "#6b4a2f", 0, 0.55)
+brass = material("brass", "#c9a24a", 1, 0.3)
+steel = material("steel", "#aab2ba", 1, 0.35)
+oak = material("oak", "#b88a5a", 0, 0.7)
+linen = material("linen", "#d8d0c0", 0, 0.9)
+
+assembly basin(w = 0.56, d = 0.46, depth = 0.2)
+  bowl = box(w, depth, d) | shell(0.012, open=top) | mat(steel)
+  anchor("rim", bowl, "top")
+end
+
+assembly tap(h = 0.28, reach = 0.2)
+  base = cyl(0.03, 0.025, 32) | mat(brass)
+  stem = cyl(0.012, h, 24) | on(base) | mat(brass)
+  spout = circle(0.01, 16) | sweep(path([0, 0, 0], [0, 0.07, 0], [0, 0.1, reach * 0.4], [0, 0.04, reach], bend = 0.05)) | move(0, 0.025 + h - 0.01, 0)
+  neck = join(stem, spout) | mat(brass)
+  anchor("base", [0, 0, 0])
+end
+
+assembly island(w = 2.2, d = 0.95, h = 0.9)
+  worktop = box(w, 0.05, d) | cut(box(0.5, 0.3, 0.4), at=[(0.45, 0, 0)]) | move(0, h - 0.025, 0) | mat(walnut)
+  carcass = box(w - 0.1, h - 0.05, d - 0.15) | ground() | mat(walnut)
+  n_ribs = floor((w - 0.2) / 0.1)
+  ribs = box(0.04, h - 0.06, 0.05) | pattern_linear(n_ribs, [0.1, 0, 0]) | ground() | move(-(n_ribs - 1) * 0.05, 0, d / 2 - 0.075 + 0.025) | mat(oak)
+  rim = anchor("sink_rim", [0.45, h - 0.05, 0])
+  tap_spot = anchor("tap_base", [0.45, h, -0.3])
+  anchor("front", [0, 0, d / 2])
+  sink = basin() | attach(rim, from="rim")            # sub-assemblies inside the island: moving the island moves them
+  faucet = tap() | attach(tap_spot)
+end
+
+assembly stool(h = 0.66)
+  seat = cyl(0.17, 0.04, 32) | move(0, h - 0.02, 0) | mat(oak)
+  legs = join(box(0.035, h - 0.04, 0.035) | move(0.1, (h - 0.04) / 2, 0.1), box(0.035, h - 0.04, 0.035) | move(-0.1, (h - 0.04) / 2, 0.1), box(0.035, h - 0.04, 0.035) | move(0.1, (h - 0.04) / 2, -0.1), box(0.035, h - 0.04, 0.035) | move(-0.1, (h - 0.04) / 2, -0.1)) | mat(walnut)
+  anchor("base", [0, 0, 0])
+end
+
+assembly chair(width = 0.44, leg = 0.04, seat_h = 0.45)
+  seat = box(width, 0.04, width) | move(0, seat_h + 0.02, 0) | mat(linen)
+  post = box(leg, seat_h, leg)
+  frame = join(post | move(width / 2 - leg / 2, seat_h / 2, width / 2 - leg / 2), post | move(-width / 2 + leg / 2, seat_h / 2, width / 2 - leg / 2), post | move(width / 2 - leg / 2, seat_h / 2, -width / 2 + leg / 2), post | move(-width / 2 + leg / 2, seat_h / 2, -width / 2 + leg / 2), box(leg, 0.4, leg) | move(width / 2 - leg / 2, seat_h + 0.04 + 0.2, width / 2 - leg / 2), box(leg, 0.4, leg) | move(-width / 2 + leg / 2, seat_h + 0.04 + 0.2, width / 2 - leg / 2), box(width, 0.08, leg) | move(0, seat_h + 0.04 + 0.34, width / 2 - leg / 2)) | mat(oak)
+  anchor("base", [0, 0, 0])
+  anchor("seat_top", seat, "top")
+end
+
+assembly table(w = 1.2, d = 0.8, h = 0.74)
+  top = box(w, 0.04, d) | move(0, h - 0.02, 0) | mat(oak)
+  legs = join(box(0.06, h - 0.04, 0.06) | move(w / 2 - 0.06, (h - 0.04) / 2, d / 2 - 0.06), box(0.06, h - 0.04, 0.06) | move(-w / 2 + 0.06, (h - 0.04) / 2, d / 2 - 0.06), box(0.06, h - 0.04, 0.06) | move(w / 2 - 0.06, (h - 0.04) / 2, -d / 2 + 0.06), box(0.06, h - 0.04, 0.06) | move(-w / 2 + 0.06, (h - 0.04) / 2, -d / 2 + 0.06)) | mat(walnut)
+  anchor("seat_1", [0, 0, d / 2 + 0.2])
+  anchor("seat_2", [w / 2 + 0.2, 0, 0], rot=[0, 90, 0])
+  anchor("seat_3", [0, 0, -d / 2 - 0.2], rot=[0, 180, 0])
+  anchor("seat_4", [-w / 2 - 0.2, 0, 0], rot=[0, 270, 0])
+end
+
+island = island()
+
+fn place_stool(i) = stool() | attach(island.front, dz = 0.35, dx = -0.6 + 0.6 * i)
+stools = map(range(3), place_stool)
+
+dining = table() | move(4, 0, 0)
+# four chairs, one definition: each one turns to match its seat anchor on the table
+chair_1 = chair() | attach(dining.seat_1, orient=true)
+chair_2 = chair() | attach(dining.seat_2, orient=true)
+chair_3 = chair() | attach(dining.seat_3, orient=true)
+chair_4 = chair() | attach(dining.seat_4, orient=true)
+```
+
+Parts: island.worktop, island.carcass, island.ribs, island.sink.bowl, island.faucet.base, island.faucet.neck, stools_1.seat, stools_1.legs, stools_2.seat, stools_2.legs, stools_3.seat, stools_3.legs, dining.top, dining.legs, chair_1.seat, chair_1.frame, chair_2.seat, chair_2.frame, chair_3.seat, chair_3.frame, chair_4.seat, chair_4.frame. 1996 triangles.

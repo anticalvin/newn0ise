@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const dir = new URL('../docs/model-gallery/', import.meta.url); fs.mkdirSync(dir, { recursive: true });
-const JPG = new Set(['chair', 'desk_lamp', 'gear_set', 'tower']);   // the detailed examples are small JPGs; the rest stay PNG
+const JPG = new Set(['chair', 'desk_lamp', 'gear_set', 'tower', 'kitchen']);   // the detailed examples are small JPGs; the rest stay PNG
 const jpg = (png, out) => { const t = path.join(os.tmpdir(), 'n0g-' + process.pid + '.png'); fs.writeFileSync(t, png); try { execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '72', t, '--out', out], { stdio: 'ignore' }); return true; } catch { return false; } finally { fs.rmSync(t, { force: true }); } };
 const all = [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY], esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 let cards = '';

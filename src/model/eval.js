@@ -8,6 +8,7 @@ import { boolean, CsgError } from './csg.js';
 import { selectEdges, selectFaces, FACE_SELECTORS, EDGE_SELECTORS, SelectError } from './select.js';
 import { lintParts } from './lint.js';
 import * as L from './lib.js';
+import * as A from './assembly.js';
 
 const SELECTORS = [...new Set([...FACE_SELECTORS, ...EDGE_SELECTORS])];
 const NAMED_COLORS = { white: '#f2f2f0', black: '#161616', grey: '#8a8a8a', gray: '#8a8a8a', red: '#c0392b', green: '#3f8f4e', blue: '#2f6fb3', yellow: '#e0b83a', orange: '#d9792b', brown: '#6b4a2f', wood: '#a07040', steel: '#9aa7b4', gold: '#d4af37', glass: '#bfe3ee', concrete: '#9a9a96', brick: '#a4523c', plaster: '#e8e2d6', copper: '#b87333' };
@@ -43,7 +44,10 @@ function signature(f) {
   return (f.subject ? `${f.subject} | ` : '') + f.name + '(' + ps.join(', ') + ')';
 }
 const isSolid = v => v && v.kind === 'solid';
-const typeName = v => v == null ? 'nothing' : isSolid(v) ? 'a solid' : v.kind === 'profile' ? 'a 2D profile' : v.kind === 'path' ? 'a path' : v.kind === 'material' ? 'a material' : v.kind === 'fn' ? 'a function' : Array.isArray(v) ? 'a list' : typeof v === 'number' ? 'a number' : typeof v === 'string' ? 'text' : typeof v === 'boolean' ? 'true/false' : 'a value';
+const isAsm = A.isAsm, isAnchor = A.isAnchor, isThing1 = v => isSolid(v) || isAsm(v);
+const isAsmList = v => Array.isArray(v) && v.length > 0 && v.every(isAsm);
+const isThing = v => isThing1(v) || isAsmList(v);
+const typeName = v => v == null ? 'nothing' : isSolid(v) ? 'a solid' : isAsm(v) ? 'an assembly' : isAnchor(v) ? 'an anchor' : v.kind === 'asmdef' ? 'an assembly definition' : v.kind === 'profile' ? 'a 2D profile' : v.kind === 'path' ? 'a path' : v.kind === 'material' ? 'a material' : v.kind === 'fn' ? 'a function' : Array.isArray(v) ? 'a list' : typeof v === 'number' ? 'a number' : typeof v === 'string' ? 'text' : typeof v === 'boolean' ? 'true/false' : 'a value';
 const TYPE_WORD = { num: 'a number', int: 'a whole number', str: 'text', bool: 'true or false', list: 'a list', vec3: 'a list of three numbers like [0, 1, 0]', solid: 'a solid shape', profile: 'a 2D profile (rect, circle, poly…)', path: 'a path (path(...))', mat: 'a material', fn: 'a function (fn name(x) = …)', any: 'a value', pts: 'a list of points', nums: 'a list of numbers' };
 function coerce(v, type, fname, pname) {
   const bad = () => { throw new ScriptError(`${fname}(): "${pname}" should be ${TYPE_WORD[type] || type}, but it is ${typeName(v)}.${fname === 'mat' && pname === 'subject' && typeof v === 'string' ? ' To make a reusable material, write wood = material("oak", "#b88a5a", 0, 0.7); mat(...) paints a shape: box(1,1,1) | mat("oak", "#b88a5a").' : ''}${type === 'str' && isSolid(v) ? ' A shape you named top, bottom, front, back, left, right, sides or rim hides the face selector of the same name: rename your shape (for example desk_top).' : ''}`, 0, 0, 'TYPE'); };
@@ -57,7 +61,7 @@ function coerce(v, type, fname, pname) {
     case 'nums': if (!Array.isArray(v) || !v.every(x => typeof x === 'number')) bad(); return v;
     case 'vec3': if (Array.isArray(v) && v.length === 2 && v.every(x => typeof x === 'number')) return [v[0], 0, v[1]]; if (!Array.isArray(v) || v.length !== 3 || !v.every(x => typeof x === 'number')) bad(); return v;
     case 'pts': if (!Array.isArray(v) || !v.every(x => Array.isArray(x) && x.every(y => typeof y === 'number'))) bad(); return v;
-    case 'solid': if (!isSolid(v)) bad(); return v;
+    case 'solid': if (isAsm(v)) return A.asSolid(v); if (!isSolid(v)) bad(); return v;
     case 'profile': if (!v || v.kind !== 'profile') bad(); return v;
     case 'path': if (!v || v.kind !== 'path') bad(); return v;
     case 'fn': if (!v || v.kind !== 'fn') bad(); return v;
@@ -208,6 +212,34 @@ def('rand', 'i:num=0 seed:int=0', 'A repeatable random number from 0 to 1. Same 
 def('noise', 'x:num! y:num=0 z:num=0 seed:int=0', 'Smooth value noise from 0 to 1.', (c, x, y, z, seed) => L.noise3(x, y, z, seed), { group: 'Maths' });
 def('linspace', 'a:num! b:num! n:int!', 'n evenly spaced numbers from a to b, inclusive.', (c, a, b, n) => { if (n < 1 || n > 2000) throw new ScriptError('linspace(): n should be between 1 and 2000.', 0, 0, 'TYPE'); return Array.from({ length: n }, (_, i) => n === 1 ? a : a + (b - a) * i / (n - 1)); }, { group: 'Maths' });
 def('mesh', 'name:str!', 'A mesh made elsewhere, such as a p5 sketch that called publishMesh("name", geometry), as a solid you can cut, bevel, move and paint. Its units are metres.', wrap((c, name) => { const m = c.opts.meshes && c.opts.meshes[name]; if (!m) { const have = Object.keys(c.opts.meshes || {}); throw new ScriptError(`mesh(): there is no mesh called "${name}".`, 0, 0, 'NAME', have.length ? 'Available: ' + have.join(', ') + '.' : 'No meshes are loaded. In Lab, call publishMesh("' + name + '", geometry) in your p5 sketch and press Send to 3D.'); } return solid(L.fromPayload(m, 'mesh("' + name + '")')); }), { group: 'Shapes' });
+// --- assemblies (see assembly.js)
+const rotMat = r => G.matMul(G.matRotate('z', r[2]), G.matMul(G.matRotate('y', r[1]), G.matRotate('x', r[0])));
+const ASM_PLACE = new Set(['move', 'rot', 'scale', 'center', 'ground', 'align', 'on', 'mat']), ASM_AFFINE = new Set(['move', 'rot', 'scale', 'mat']);
+def('group', '*things:any', 'Make an assembly from shapes you already named: group(top, sink, tap) keeps each under its own name (top, sink, tap) and moves, turns and scales as one. Give names with group(worktop=a, tap=b). Anchors come from anchor() inside an assembly block.', () => { throw new ScriptError('group(): give it shapes or assemblies, like group(top, sink).', 0, 0, 'ARGS'); }, { group: 'Assemblies' });
+def('anchor', 'name:str! at:any! face:str=center rot:vec3=null', 'Inside an assembly block: name a point other parts can attach to (it also returns the anchor, so rim = anchor("rim", …) can be used straight away). at is a position [x, y, z] or a shape (then face picks top, bottom, left, right, front, back or center of its box): anchor("sink_rim", sink, "top"). rot turns the anchor\'s own axes, in degrees.', (c, name, at, face, rot) => {
+  const b = c.body; if (!b) throw new ScriptError('anchor() belongs inside an assembly block.', 0, 0, 'ARGS', 'Write assembly island(...), put anchor("top_center", worktop, "top") inside it, and close with end.');
+  if (name in b.anchors) throw new ScriptError(`anchor(): this assembly already has an anchor called "${name}".`, 0, 0, 'ARGS');
+  let m;
+  if (isAnchor(at)) m = at.m.slice();
+  else if (isSolid(at) || isAsm(at)) { const mesh = isSolid(at) ? at.mesh : A.asSolid(at).mesh, p = A.facePoint(mesh, face); if (!p) throw new ScriptError(`anchor(): face should be one of ${A.FACES.join(', ')}, not "${face}".`, 0, 0, 'TYPE'); m = A.frameAt(p); }
+  else if (Array.isArray(at)) m = A.frameAt(coerce(at, 'vec3', 'anchor', 'at'));
+  else throw new ScriptError(`anchor(): "at" should be a position like [0, 1, 0] or a shape, but it is ${typeName(at)}.`, 0, 0, 'TYPE');
+  if (rot) m = G.matMul(m, rotMat(rot)); b.anchors[name] = m; return { kind: 'anchor', name, m };
+}, { group: 'Assemblies' });
+def('attach', '@any target:any! from:str=null dx:num=0 dy:num=0 dz:num=0 orient:bool=false', 'Move a shape or assembly so its anchor lands on another anchor: tap | attach(island.sink_rim). from names the anchor to use (default "base", else the origin; for a plain shape: top, bottom, center, left, right, front or back). dx, dy, dz nudge it afterwards. orient=true also turns it to match the target\'s axes.', (c, subject, target, from, dx, dy, dz, orient) => {
+  let Ft; if (isAnchor(target)) Ft = target.m; else if (Array.isArray(target)) Ft = A.frameAt(coerce(target, 'vec3', 'attach', 'target')); else throw new ScriptError(`attach(): the target should be an anchor such as island.sink_rim, or a position [x, y, z], not ${typeName(target)}.`, 0, 0, 'TYPE');
+  let Fs;
+  if (isAsm(subject)) {
+    const nm = from == null ? ('base' in subject.def.anchors ? 'base' : null) : from;
+    if (nm == null) Fs = subject.matrix;
+    else { Fs = A.anchorWorld(subject, nm); if (!Fs) { const p = A.FACES.includes(nm) ? A.facePoint(A.asSolid(subject).mesh, nm) : null; if (!p) throw new ScriptError(`attach(): this assembly has no anchor called "${nm}".`, 0, 0, 'NAME', Object.keys(subject.def.anchors).length ? 'Anchors: ' + Object.keys(subject.def.anchors).join(', ') + '.' : 'It has no anchors; add anchor("name", …) inside the assembly, or use from="bottom".'); Fs = A.frameAt(p); } }
+  } else if (isSolid(subject)) {
+    const p = A.facePoint(subject.mesh, from == null ? 'bottom' : from); if (!p) throw new ScriptError(`attach(): for a plain shape, from should be one of ${A.FACES.join(', ')}.`, 0, 0, 'TYPE');
+    if (orient) throw new ScriptError('attach(): orient=true needs an assembly with an anchor. Wrap the shape with group(…) and add anchor(…).', 0, 0, 'ARGS'); Fs = A.frameAt(p);
+  } else throw new ScriptError(`attach(): it moves a shape or an assembly, but this is ${typeName(subject)}.`, 0, 0, 'TYPE');
+  const D = orient ? G.matMul(Ft, G.matMul(G.matTranslate(dx, dy, dz), A.inverse(Fs))) : (() => { const pt = A.originOf(Ft), ps = A.originOf(Fs); return G.matTranslate(pt[0] - ps[0] + dx, pt[1] - ps[1] + dy, pt[2] - ps[2] + dz); })();
+  return isAsm(subject) ? A.withMatrix(subject, D) : solid(G.transformMesh(subject.mesh, D));
+}, { group: 'Assemblies' });
 const CONSTS = { pi: Math.PI, true: true, false: false };
 
 function suggest(name, list) {
@@ -217,8 +249,8 @@ function suggest(name, list) {
 
 export function evaluate(src, options = {}) {
   const opts = { strict: true, lint: true, maxTris: 400000, timeLimit: 20000, ...options }, t0 = Date.now(), ctx = new Ctx(opts);
-  const vars = new Map(), order = [], consumed = new Set(), bare = []; let scope = null, fnDepth = 0;
-  const eat = name => { if (!scope) consumed.add(name); };
+  const vars = new Map(), order = [], consumed = new Set(), bare = [], asmCache = new Map(); let scope = null, fnDepth = 0, body = null;
+  const eat = name => { if (!scope) consumed.add(name); else if (body && scope === body.scope) body.consumed.add(name); };
   const result = { ok: true, parts: [], materials: ctx.materials, errors: [], warnings: ctx.warnings, report: null, unit: 'm', ms: 0, source: src };
   const lines = String(src).split('\n');
   const fail = (e) => {
@@ -252,28 +284,35 @@ export function evaluate(src, options = {}) {
         throw new ScriptError(`There is no value called "${n.name}".` + (s ? ` Did you mean "${s}"?` : ''), n.line, n.col, 'NAME', 'Names must be assigned before they are used: name = box(1, 1, 1).');
       }
       case 'pipe': {
-        let v = evalNode(n.first); if (n.first.t === 'id' && isSolid(v)) eat(n.first.name);
+        let v = evalNode(n.first); if (n.first.t === 'id' && isThing1(v)) eat(n.first.name);
         for (const st of n.stages) v = call(st, v, true);
         return v;
       }
       case 'call': return call(n, undefined, false);
+      case 'member': return member(evalNode(n.obj), n);
     }
     throw new ScriptError('Unknown expression.', n.line, n.col, 'INTERNAL');
   }
   function call(n, subject, piped) {
     const uf = (scope && scope.get(n.name)) || vars.get(n.name);
-    if (uf && uf.kind === 'fn') return callUser(uf, n, subject, piped);
+    if (uf && (uf.kind === 'fn' || uf.kind === 'asmdef')) return callUser(uf, n, subject, piped);
+    if (n.name === 'group' && !piped) return groupCall(n);
     let f = FN.get(n.name);
     if (piped && n.name === 'material') f = FN.get('mat');   // material() and mat() are the same thing when you pipe a shape into it
     else if (!piped && n.name === 'mat' && n.args.length && n.args[0].value.t === 'str') f = FN.get('material');   // mat("oak", "#a07040") on its own makes a reusable material
     if (!f) { const s = suggest(n.name, [...FN.keys()]); throw new ScriptError(`There is no operation called "${n.name}".` + (s ? ` Did you mean "${s}"?` : ''), n.line, n.col, 'NAME', 'See docs/MODELING.md for the full list.'); }
     const pos = [], kw = {}, posNodes = [], kwNodes = {};
-    for (const a of n.args) { const v = evalNode(a.value); (a.name ? (kwNodes[a.name] = a.value) : posNodes.push(a.value)); if (a.name) { if (a.name in kw) throw new ScriptError(`${n.name}(): "${a.name}" is given twice.`, n.line, n.col, 'ARGS'); kw[a.name] = v; } else pos.push(v); if (f.consumes && !a.name && a.value.t === 'id' && isSolid(v)) eat(a.value.name); if (f.consumes && a.name && a.value.t === 'id' && isSolid(v)) eat(a.value.name); }
-    if (!piped && f.subject && n.args.length && !n.args[0].name && n.args[0].value.t === 'id' && isSolid(pos[0])) eat(n.args[0].value.name);   // the first thing handed to an operation becomes the thing it builds on
+    for (const a of n.args) { const v = evalNode(a.value); (a.name ? (kwNodes[a.name] = a.value) : posNodes.push(a.value)); if (a.name) { if (a.name in kw) throw new ScriptError(`${n.name}(): "${a.name}" is given twice.`, n.line, n.col, 'ARGS'); kw[a.name] = v; } else pos.push(v); if (f.consumes && a.value.t === 'id' && isThing1(v)) eat(a.value.name); }
+    if (!piped && f.subject && n.args.length && !n.args[0].name && n.args[0].value.t === 'id' && isThing1(pos[0])) eat(n.args[0].value.name);   // the first thing handed to an operation becomes the thing it builds on
     if (n.name === 'path' && !('bend' in kw)) kw.bend = 0;   // path(p1, p2, …): the points are positional, bend is only ever named
     if (piped) posNodes.unshift(null);
     if (piped) { if (!f.subject) throw new ScriptError(`${n.name}() makes a new shape, so it cannot follow a |. Put it inside another operation, like cut(${n.name}(…)).`, n.line, n.col, 'PIPE'); pos.unshift(subject); }
     else if (f.subject && !pos.length && !('subject' in kw)) throw new ScriptError(`${n.name}() needs ${f.subject === 'solid' ? 'a shape' : 'a ' + f.subject} to work on: pipe one in (shape | ${n.name}(…)) or pass it first.`, n.line, n.col, 'ARGS');
+    let asmSub = null, asmProxy = null;
+    if (f.subject === 'solid' && pos.length && isAsm(pos[0]) && !('subject' in kw)) {
+      if (!ASM_PLACE.has(n.name)) throw new ScriptError(`${n.name}() works on one solid, but this is an assembly (${pos[0].def.label}).`, n.line, n.col, 'TYPE', `Pick one part, like ${pos[0].def.parts.length ? 'name.' + pos[0].def.parts[0].name : 'name.part'}, or use move, rot, scale, ground, on, align, mat or attach on the whole assembly.`);
+      asmSub = pos[0]; pos[0] = ASM_AFFINE.has(n.name) ? solid(A.probe()) : (asmProxy = A.asSolid(asmSub));
+    }
     const args = [], names = f.params.map(p => p.name);
     let pi = 0;
     for (const p of f.params) {
@@ -292,8 +331,61 @@ export function evaluate(src, options = {}) {
     let out;
     try { out = f.rest ? f.fn(ctx, ...args, rest) : f.fn(ctx, ...args); }
     catch (e) { if (e instanceof ScriptError) { if (!e.line || e.line === 1 && !e.col) { e.line = n.line; e.col = n.col; } else if (!e.col) { e.line = n.line; e.col = n.col; } throw e; } if (e && (e instanceof CsgError || e instanceof S.ShapeError || e instanceof O.OpError || e instanceof SelectError)) { const se = new ScriptError(prefix(n.name, e.message), n.line, n.col, e.code, e.hint); throw se; } throw Object.assign(new ScriptError(String(e && e.message || e), n.line, n.col, 'INTERNAL'), { inner: e }); }
+    if (asmSub) out = asmResult(n.name, asmSub, out, asmProxy);
     if (isSolid(out)) { if (out.mesh.idx.length / 3 > opts.maxTris) throw new ScriptError(`${n.name}(): the shape has more than ${opts.maxTris.toLocaleString()} triangles.`, n.line, n.col, 'TOO_BIG', 'Lower the segment counts.'); }
     return out;
+  }
+  function asmResult(name, asm, out, proxy) {
+    if (name === 'mat') return A.recolor(asm, out.mesh.mat[0]);
+    if (ASM_AFFINE.has(name)) return A.withMatrix(asm, A.matrixFromProbe(out.mesh));
+    const d = G.sub(G.bbox(out.mesh).min, G.bbox(proxy.mesh).min); return A.withMatrix(asm, G.matTranslate(d[0], d[1], d[2]));
+  }
+  function member(o, n) {
+    if (isAsm(o)) {
+      const d = o.def, name = n.name;
+      if (name in d.anchors) return { kind: 'anchor', name, m: G.matMul(o.matrix, d.anchors[name]) };
+      const p = d.parts.find(q => q.name === name); if (p) return solid(A.isIdentity(o.matrix) ? p.mesh : G.transformMesh(p.mesh, o.matrix));
+      const sub = d.subs.find(q => q.name === name); if (sub) return { kind: 'asm', def: sub.asm.def, matrix: G.matMul(o.matrix, sub.asm.matrix) };
+      const have = [...Object.keys(d.anchors), ...d.parts.map(q => q.name), ...d.subs.map(q => q.name)], s = suggest(name, have);
+      throw new ScriptError(`${d.label} has no anchor, part or sub-assembly called "${name}".` + (s ? ` Did you mean "${s}"?` : ''), n.line, n.col, 'NAME', have.length ? 'It has: ' + have.slice(0, 24).join(', ') + (have.length > 24 ? ', …' : '') + '.' : 'It is empty.');
+    }
+    throw new ScriptError(`".${n.name}" only works on an assembly (made with assembly … end or group(…)), but this is ${typeName(o)}.`, n.line, n.col, 'TYPE');
+  }
+  const thingsOf = (name, v) => isAsmList(v) ? v.map((x, i) => ({ name: name + '_' + (i + 1), v: x })) : [{ name, v }];
+  function groupCall(n) {
+    const parts = [], subs = [], used = new Set(), uniq = b => { let k = b, i = 2; while (used.has(k)) k = b + '_' + i++; used.add(k); return k; };
+    n.args.forEach((a, i) => {
+      const v = evalNode(a.value), base = a.name || (a.value.t === 'id' ? a.value.name : a.value.t === 'member' ? a.value.name : 'part');
+      if (a.value.t === 'id' && isThing1(v)) eat(a.value.name);
+      if (!isThing(v)) throw new ScriptError(`group(): item ${i + 1} should be a shape or an assembly, but it is ${typeName(v)}.`, a.value.line || n.line, a.value.col || n.col, 'TYPE');
+      for (const e of thingsOf(base, v)) { const nm = uniq(e.name); if (isSolid(e.v)) parts.push({ name: nm, mesh: e.v.mesh }); else subs.push({ name: nm, asm: e.v }); }
+    });
+    if (!parts.length && !subs.length) throw new ScriptError('group(): give it at least one shape.', n.line, n.col, 'ARGS');
+    return A.instance(A.makeDef('group', parts, subs, {}));
+  }
+  function runAssembly(uf, n, pos, kw) {
+    const frame = bindArgs(uf, pos, kw, n), plain = v => typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean' || (Array.isArray(v) && v.every(plain));
+    const key = [...frame.values()].every(plain) ? uf.name + '|' + uf.line + '|' + JSON.stringify([...frame]) : null;
+    if (key && asmCache.has(key)) return A.instance(asmCache.get(key));
+    if (++fnDepth > 40) { fnDepth = 0; throw new ScriptError(`${uf.name}() builds itself inside itself too deeply.`, n.line, n.col, 'RECURSION', 'An assembly cannot contain itself.'); }
+    const b = { scope: frame, order: [], consumed: new Set(), anchors: {}, extra: [] }, savedScope = scope, savedBody = body; scope = frame; body = b; ctx.body = b;
+    try {
+      for (const s of uf.body) {
+        ctx.check();
+        if (s.t === 'fn') { frame.set(s.name, { kind: 'fn', name: s.name, params: s.params, body: s.body, line: s.line }); continue; }
+        if (s.t === 'assembly') { frame.set(s.name, { kind: 'asmdef', name: s.name, params: s.params, body: s.body, line: s.line }); continue; }
+        const v = evalNode(s.value);
+        if (s.t === 'assign') { frame.set(s.name, v); if (isThing(v)) { const i = b.order.indexOf(s.name); if (i >= 0) b.order.splice(i, 1); b.order.push(s.name); b.consumed.delete(s.name); } }
+        else if (isThing(v)) b.extra.push(v);
+      }
+    } finally { scope = savedScope; body = savedBody; ctx.body = savedBody; fnDepth = Math.max(0, fnDepth - 1); }
+    const parts = [], subs = [], used = new Set(), uniq = base => { let k = base, i = 2; while (used.has(k)) k = base + '_' + i++; used.add(k); return k; };
+    const add = (name, v) => { for (const e of thingsOf(name, v)) { const nm = uniq(e.name); if (isSolid(e.v)) parts.push({ name: nm, mesh: e.v.mesh }); else subs.push({ name: nm, asm: e.v }); } };
+    for (const name of b.order) { if (name[0] === '_' || b.consumed.has(name)) continue; add(name, frame.get(name)); }
+    b.extra.forEach(v => add('part', v));
+    if (!parts.length && !subs.length) throw new ScriptError(`The assembly ${uf.name} makes no shapes.`, uf.line, 1, 'EMPTY', 'Name some solids inside it: seat = box(0.4, 0.05, 0.4).');
+    const def = A.makeDef(uf.name, parts, subs, b.anchors); if (key) asmCache.set(key, def);
+    return A.instance(def);
   }
   function bindArgs(uf, pos, kw, n) {
     const frame = new Map(), names = uf.params.map(p => p.name); let pi = 0;
@@ -310,6 +402,7 @@ export function evaluate(src, options = {}) {
   function callUser(uf, n, subject, piped) {
     const pos = [], kw = {}; for (const a of n.args) { const v = evalNode(a.value); if (a.name) kw[a.name] = v; else pos.push(v); }
     if (piped) pos.unshift(subject);
+    if (uf.kind === 'asmdef') return runAssembly(uf, n, pos, kw);
     return runFn(uf, bindArgs(uf, pos, kw, n), n);
   }
   ctx.callFn = (uf, args, n) => runFn(uf, bindArgs(uf, args, {}, n || { line: 0, col: 0 }), n || { line: 0, col: 0 });
@@ -319,10 +412,11 @@ export function evaluate(src, options = {}) {
   try {
     for (const s of ast) {
       if (s.t === 'fn') { vars.set(s.name, { kind: 'fn', name: s.name, params: s.params, body: s.body, line: s.line }); continue; }
+      if (s.t === 'assembly') { vars.set(s.name, { kind: 'asmdef', name: s.name, params: s.params, body: s.body, line: s.line }); continue; }
       if (s.t === 'assign' && SELECTORS.includes(s.name) && !result.warnings.some(w => w.code === 'SELECTOR_NAME')) result.warnings.push({ code: 'SELECTOR_NAME', level: 'warn', message: `"${s.name}" is also a face selector (top, bottom, sides…). It still works as a selector inside bevel(…) and paint(…), but a clearer name such as ${s.name}_part avoids confusion.` });
       const v = evalNode(s.value);
-      if (s.t === 'assign') { vars.set(s.name, v); if (isSolid(v)) { const i = order.indexOf(s.name); if (i >= 0) order.splice(i, 1); order.push(s.name); consumed.delete(s.name); } }
-      else if (isSolid(v)) bare.push(v);
+      if (s.t === 'assign') { vars.set(s.name, v); if (isThing(v)) { const i = order.indexOf(s.name); if (i >= 0) order.splice(i, 1); order.push(s.name); consumed.delete(s.name); } }
+      else if (isThing1(v)) bare.push(v);
     }
   } catch (e) { fail(e); }
   finish();
@@ -330,14 +424,22 @@ export function evaluate(src, options = {}) {
 
   function finish() {
     // choose parts
-    const parts = []; const used = new Set();
+    const parts = [], tree = [], assemblies = [], used = new Set();
     const nm = (base) => { let n = base, k = 2; while (used.has(n)) n = base + '_' + k++; used.add(n); return n; };
-    if (ctx.shown) { for (const s of ctx.shown) { const name = [...vars].find(([, v]) => v === s); parts.push({ name: nm(name ? name[0] : 'part'), mesh: s.mesh }); } }
+    const addTop = (name, v) => {
+      for (const e of thingsOf(name, v)) {
+        const nmv = nm(e.name);
+        if (isSolid(e.v)) { const part = { name: nmv, mesh: e.v.mesh }; parts.push(part); tree.push({ kind: 'part', name: nmv, mesh: e.v.mesh, part }); }
+        else { const f = A.flatten(e.v, nmv); parts.push(...f.parts); tree.push(f.node); assemblies.push({ name: nmv, label: e.v.def.label, asm: e.v, parts: f.parts, node: f.node }); }
+      }
+    };
+    if (ctx.shown) { for (const s of ctx.shown) { const name = [...vars].find(([, v]) => v === s); addTop(name ? name[0] : 'part', s); } }
     else {
-      for (const name of order) { const v = vars.get(name); if (name[0] === '_' || consumed.has(name) || !isSolid(v)) continue; parts.push({ name: nm(name), mesh: v.mesh }); }
-      for (const b of bare) { if (parts.some(p => p.mesh === b.mesh)) continue; parts.push({ name: nm('model'), mesh: b.mesh }); }
-      if (bare.length > 1 && !order.length) { /* several bare shapes: all kept as model, model_2 … */ }
+      for (const name of order) { const v = vars.get(name); if (name[0] === '_' || consumed.has(name) || !isThing(v)) continue; addTop(name, v); }
+      for (const b of bare) { if (parts.some(p => p.mesh === b.mesh)) continue; addTop('model', b); }
     }
+    result.tree = tree; result.hasGroups = tree.some(t => t.kind === 'group');
+    result.assemblies = assemblies.map(a => ({ name: a.name, label: a.label, parts: a.parts.map(p => p.name), anchors: Object.fromEntries(A.anchorList(a.asm).map(an => [an.name, A.originOf(an.m).map(x => Math.round(x * 1e6) / 1e6)])) }));
     result.parts = parts; result.unit = ctx.unit; result.materials = ctx.materials;
     for (const p of parts) { const b = G.bbox(p.mesh); p.bbox = { min: b.min, max: b.max, size: b.size }; p.materials = [...new Set(p.mesh.mat)]; }
     if (ctx.approx) { const w = { code: 'APPROXIMATE', level: 'warn', message: 'A cut needed a tiny nudge to come out clean (the tool shares a face with the shape). Make the tool longer than the shape, or move it slightly.' }; result.warnings.push(w); }

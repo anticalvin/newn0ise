@@ -47,16 +47,31 @@ export function toGLB(result, opts = {}) {
   const gm = [];
   const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);   // material colours are sRGB; glTF wants linear
   const matOf = (i) => { if (used.has(i)) return used.get(i); const m = mats[i] || mats[0]; const o = { name: m.name, pbrMetallicRoughness: { baseColorFactor: [...m.color.map(lin), m.opacity], metallicFactor: m.metallic, roughnessFactor: m.roughness } }; if (m.emissive && m.emissive.some(v => v > 0)) o.emissiveFactor = m.emissive.map(lin); if (m.opacity < 1) o.alphaMode = 'BLEND'; gm.push(o); used.set(i, gm.length - 1); return gm.length - 1; };
-  for (const part of result.parts) {
-    const g = renderGeometry(part.mesh), pos = new Float32Array(g.positions.length); for (let i = 0; i < pos.length; i++) pos[i] = g.positions[i] * scale;
+  const meshOf = new Map();   // mesh object -> glTF mesh index: instances of one definition share their geometry
+  const addMesh = (mesh, name) => {
+    if (meshOf.has(mesh)) return meshOf.get(mesh);
+    const g = renderGeometry(mesh), pos = new Float32Array(g.positions.length); for (let i = 0; i < pos.length; i++) pos[i] = g.positions[i] * scale;
     let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], pos[i + k]); mx[k] = Math.max(mx[k], pos[i + k]); }
     const pv = addView(pos, 34962), nv2 = addView(g.normals, 34962);
     accessors.push({ bufferView: pv, componentType: 5126, count: pos.length / 3, type: 'VEC3', min: mn, max: mx }); const pa = accessors.length - 1;
     accessors.push({ bufferView: nv2, componentType: 5126, count: g.normals.length / 3, type: 'VEC3' }); const na = accessors.length - 1;
     const prims = g.groups.map(gr => { const iv = addView(gr.indices, 34963); accessors.push({ bufferView: iv, componentType: 5125, count: gr.indices.length, type: 'SCALAR' }); return { attributes: { POSITION: pa, NORMAL: na }, indices: accessors.length - 1, material: matOf(gr.material), mode: 4 }; });
-    meshes.push({ name: part.name, primitives: prims }); nodes.push({ name: part.name, mesh: meshes.length - 1 });
+    meshes.push({ name, primitives: prims }); meshOf.set(mesh, meshes.length - 1); return meshes.length - 1;
+  };
+  const rnd = x => Math.round(x * 1e9) / 1e9 + 0;
+  const roots = [];
+  if (result.hasGroups && result.tree) {   // assemblies: a node per group (with its matrix), a node per part, shared meshes
+    const addNode = t => {
+      if (t.kind === 'part') { nodes.push({ name: t.name, mesh: addMesh(t.mesh, t.part && t.part.label ? t.part.label + '.' + t.name : t.name) }); return nodes.length - 1; }
+      const node = { name: t.name }; const at = nodes.push(node) - 1;
+      const m = t.matrix; if (m && !(m.every((v, i) => Math.abs(v - (i % 5 === 0 ? 1 : 0)) < 1e-12))) node.matrix = m.map((v, i) => rnd(i >= 12 && i < 15 ? v * scale : v));
+      node.children = t.children.map(addNode); return at;
+    };
+    for (const t of result.tree) roots.push(addNode(t));
+  } else {
+    for (const part of result.parts) { nodes.push({ name: part.name, mesh: addMesh(part.mesh, part.name) }); roots.push(nodes.length - 1); }
   }
-  const json = { asset: { version: '2.0', generator: 'n0ise model kit' }, scene: 0, scenes: [{ name: 'model', nodes: nodes.map((_, i) => i) }], nodes, meshes, materials: gm, accessors, bufferViews: views, buffers: [{ byteLength: bins.reduce((s, b) => s + pad4(b.length), 0) }], extras: { unit: 'm', sourceUnit: result.unit } };
+  const json = { asset: { version: '2.0', generator: 'n0ise model kit' }, scene: 0, scenes: [{ name: 'model', nodes: roots }], nodes, meshes, materials: gm, accessors, bufferViews: views, buffers: [{ byteLength: bins.reduce((s, b) => s + pad4(b.length), 0) }], extras: { unit: 'm', sourceUnit: result.unit } };
   const jb = new TextEncoder().encode(JSON.stringify(json)), jl = pad4(jb.length), bl = json.buffers[0].byteLength, total = 12 + 8 + jl + 8 + bl, out = new Uint8Array(total), dv = new DataView(out.buffer);
   dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true); dv.setUint32(12, jl, true); dv.setUint32(16, 0x4e4f534a, true); out.set(jb, 20); out.fill(0x20, 20 + jb.length, 20 + jl);
   const bo = 20 + jl; dv.setUint32(bo, bl, true); dv.setUint32(bo + 4, 0x004e4942, true); let o = bo + 8; for (const b of bins) { out.set(b, o); o += pad4(b.length); }
