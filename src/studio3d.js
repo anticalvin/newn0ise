@@ -43,6 +43,7 @@ import {createGarments} from './garments-ui.js';
 import {createWorldBuilder} from './world-build.js';
 import {validateWorld,LIMITS as WLIM,PREFABS,TRIGGERS,ACTIONS} from './world-schema.js';
 import {hashJson,readCapped} from './importkit.js';
+import {packWorld,readWorldFile,worldFileName} from './n0world-file.js';
 import {WORLD_BRIEF} from './world-brief.js';
 import {createForms} from './formobj.js';
 import {createSdfObjects} from './sdfobj.js';
@@ -814,12 +815,9 @@ async function importFiles(list){
   if(files.length===1&&/\.n0form$/i.test(files[0].name)){await importFormFile(files[0]);return;}
   if(WORLD_ON&&files.length===1&&/\.(n0world|json)$/i.test(files[0].name)){
     try{
-      const head=new Uint8Array(await files[0].slice(0,2).arrayBuffer());
-      if(head[0]===0x50&&head[1]===0x4b){ // a package: world.json plus assets
-        if(files[0].size>WLIM.zip)throw new Error('That package is larger than '+(WLIM.zip/1048576)+' MB.');
-        const F=zipRead(new Uint8Array(await files[0].arrayBuffer()));if(!F['world.json'])throw new Error('That package has no world.json in it.');
-        worldImportSheet(new TextDecoder().decode(F['world.json']));return;}
-      const t=await readCapped(files[0],WLIM.json);if(/n0ise-world/.test(t)){worldImportSheet(t);return;}
+      const rd=await readWorldFile(files[0]);   // plain JSON, a package saved by n0ise, or the older world.json + assets zip
+      if(rd.ok){if(/n0ise-world/.test(rd.text)){if(rd.manifest&&rd.manifest.title)toast('Opening “'+rd.manifest.title+'”',2500);worldImportSheet(rd.text);return;}}
+      else if(/\.n0world$/i.test(files[0].name)){toast(rd.error,6000);return;}
     }catch(e){toast(String(e.message||e),5000);return;}
   }
   fileMap.clear();
@@ -3071,14 +3069,70 @@ function worldReportSheet(text,opts={}){
   if(ta.value)check();return sh;
 }
 function worldImportSheet(text){if(!NW)return;if(SAFE_MODE){toast('Safe mode is on, so imported worlds are off.');return;}worldReportSheet('',{title:'Import a world',text:text||''});}
-async function exportWorldFile(){
-  if(!NW)return;
+/* the scene as a picture (no effects unless asked), for the world's preview and thumbnail */
+async function capturePng(scale,withFx){
+  const q0=S.q,fx0=S.hold;S.exporting=true;S.big=true;S.q=Math.min(1,q0)*scale;if(!withFx)S.hold=true;needResize=true;
+  await waitFrames(4);
+  const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+  S.exporting=false;S.big=false;S.q=q0;S.hold=fx0;needResize=true;return blob;
+}
+async function pngInfo(blob,max){
+  const bmp=await createImageBitmap(blob),k=Math.min(1,max/Math.max(bmp.width,bmp.height)),w=Math.max(1,Math.round(bmp.width*k)),h=Math.max(1,Math.round(bmp.height*k));
+  if(k>=1){const b=new Uint8Array(await blob.arrayBuffer());return {bytes:b,width:bmp.width,height:bmp.height};}
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);
+  const out=await new Promise(r=>c.toBlob(r,'image/png'));return {bytes:new Uint8Array(await out.arrayBuffer()),width:w,height:h};
+}
+function sceneGLB(){
+  return new Promise(res=>{
+    const g=new THREE.Group();S.objs.filter(o=>o.vis&&o.kind!=='splat').forEach(o=>g.add(o.holder.clone(true)));
+    if(!g.children.length){res(null);return;}
+    const prev=S.view;S.view='shaded';applyView();
+    new GLTFExporter().parse(g,r=>{S.view=prev;applyView();res(r);},err=>{console.error(err);S.view=prev;applyView();res(null);},{binary:true,onlyVisible:true});
+  });
+}
+/* The whole world as one .n0world package: the world document, a picture of it (so a phone's Files app, a chat or the viewer can show it) and a GLB for other software. */
+async function buildWorldPackage(){
+  if(!NW)return null;
   try{NW.lightsCache=(await api.run({cmd:'scene'})).lights;}catch(e){}
   const {doc,skipped}=NW.exportDoc();
-  const v=validateWorld(doc);
-  await deliver(new Blob([JSON.stringify(v.doc||doc,null,1)],{type:'application/json'}),(doc.scene.name||'world').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.n0world');
-  if(skipped.length)toast('Saved. Not included (imported models): '+skipped.slice(0,3).join(', '),6000);
+  const v=validateWorld(doc),d=v.doc||doc,st=v.stats||{};
+  let preview=null,thumb=null,glb=null;
+  try{const png=await capturePng(1,true);if(png){preview=await pngInfo(png,1280);thumb=await pngInfo(png,256);}}catch(e){console.warn('preview failed',e);}
+  try{glb=await sceneGLB();}catch(e){console.warn('glb failed',e);}
+  const title=(d.scene&&d.scene.name)||'World';
+  const {bytes,manifest}=await packWorld({doc:d,title,stats:{objects:st.instances||0,rules:st.rules||0,lights:st.lights||0,materials:st.materials||0},thumb,preview,glb});
+  return {blob:new Blob([bytes],{type:'application/vnd.n0ise.world+zip'}),name:worldFileName(title),title,preview,glb,skipped,manifest};
 }
+async function exportWorldFile(){
+  try{
+    toast('Packing the world…',1500);
+    const p=await buildWorldPackage();if(!p)return;
+    await deliver(p.blob,p.name);
+    if(p.skipped.length)toast('Saved. Not in the world file (imported models): '+p.skipped.slice(0,3).join(', ')+'. They are in the GLB inside it.',6500);
+    else if(!p.preview)toast('Saved without a preview picture.',4000);
+  }catch(e){console.error(e);toast('Couldn’t save the world: '+(e.message||e),5000);}
+}
+/* plain JSON for AI authoring and diffs */
+async function exportWorldJson(){
+  if(!NW)return;
+  try{NW.lightsCache=(await api.run({cmd:'scene'})).lights;}catch(e){}
+  const {doc}=NW.exportDoc(),v=validateWorld(doc);
+  await deliver(new Blob([JSON.stringify(v.doc||doc,null,1)],{type:'application/json'}),worldFileName((doc.scene.name||'world'),'n0world'));
+}
+async function shareWorld(){
+  try{
+    const p=await buildWorldPackage();if(!p)return;
+    const files=[new File([p.blob],p.name,{type:p.blob.type})];
+    if(p.preview)files.push(new File([p.preview.bytes],p.name.replace(/\.n0world$/,'')+'-preview.png',{type:'image/png'}));
+    if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title:p.title});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+    await deliver(p.blob,p.name);if(p.preview)await deliver(new Blob([p.preview.bytes],{type:'image/png'}),p.name.replace(/\.n0world$/,'')+'-preview.png');
+  }catch(e){toast('Couldn’t share: '+(e.message||e),5000);}
+}
+async function exportWorldGLB(){
+  const g=await sceneGLB();if(!g){toast('Nothing to export yet. Splats can’t go into a GLB.');return;}
+  await deliver(new Blob([g],{type:'model/gltf-binary'}),worldFileName((NW&&NW.doc&&NW.doc.scene&&NW.doc.scene.name)||'scene','glb'));
+}
+window.__n0world={pack:buildWorldPackage,build:async doc=>NW.build(validateWorld(doc).doc),importFiles};   // test hook
 /* ---- FORM: generated objects that keep their recipe ---- */
 FORM=createForms({THREE,S,addGroup,toast,bump,renderObjList:()=>renderObjList&&renderObjList(),setShadowFlags,applyView,DOC,SURF,MAT,uPush:()=>uPush&&uPush(),sliderRow,chipRow,btn,el,sec,selectObj,frameAll,autoPlace,deliver,matPresets:MATPRESETS,labPull});
 SDFO=createSdfObjects({F:FORM,el,btn,sec,sliderRow,chipRow,toast,selectObj,getS:()=>S,parts:createPartEditor({THREE,TransformControls,camera,canvas,overlay,tc,controls,bump,gizmoMode:()=>S.gizmo})});FORM.sdfPanel=SDFO.panel;window.__sdfo=SDFO;window.__sdfParts=SDFO.parts;
@@ -3479,7 +3533,7 @@ if(NW&&paneEls.world){
 if(NW&&paneEls.world){
   const wp=paneEls.world,s0=sec(wp,'AI worlds');
   s0.appendChild(el('div','note','Import a world an AI wrote (.n0world), explore it, change anything, then export it again. Files are checked first and anything unsupported is listed.'));
-  const row=el('div','chips');row.append(btn('Import world','pri',()=>worldImportSheet('')),btn('Export .n0world','',exportWorldFile));s0.appendChild(row);
+  const row=el('div','chips');row.append(btn('Import world','pri',()=>worldImportSheet('')),btn('Export .n0world','',exportWorldFile),btn('Share…','',shareWorld),btn('For Blender (.glb)','',exportWorldGLB),btn('JSON only','',exportWorldJson));s0.appendChild(row);
   const live=el('div');s0.appendChild(live);
   window.__n0wRefresh=()=>{
     live.innerHTML='';const o=objById(S.sel),m=o&&o.meta&&o.meta.n0w;if(!m||!m.prefab)return;
@@ -3585,6 +3639,7 @@ setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(m[1]==='labpath'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;const pm=await labPathRecord();if(!pm){toast('No path arrived from Lab. Press Make tube in 3D in the Lab page again.',4500);return;}await applyLabPath(pm,{create:true});return;}
   const rec=await handoffTake();history.replaceState(null,'',location.pathname);
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}
+  if(rec.meta&&rec.meta.world){const L=document.getElementById('launch');if(L)L.hidden=true;await importFiles([new File([rec.blob],rec.meta.name||'world.n0world')]);return;}   // from the world file viewer (n0world.html)
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
 window.__studio={rust:RUST,initRust:initRustCore,roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};

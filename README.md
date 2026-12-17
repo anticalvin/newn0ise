@@ -32,7 +32,7 @@ For changes to bundled JavaScript, use Node 22 (as CI does), run `npm ci` and `n
 - [Core game authoring](docs/GAMEDEV.md), [route capability matrix](docs/CORE_CAPABILITIES.md), [Scout / Direct / Play](docs/DIRECT.md), and [scene APIs](AI.md)
 - [Studio design API and MCP](docs/design-api.md) and [n0ise LINK for ChatGPT](docs/CHATGPT_LINK.md)
 - [Plugins and tools](PLUGINS.md), [AI plugin guide](docs/ai-plugin-guide.md), and [Studio adjustment plugins](docs/STUDIO_PLUGINS.md)
-- [Creator kit](docs/creator-kit/README.md): `.n0world`, [editable procedural vectors](docs/creator-kit/vector-guide.md), [procedural forms](docs/creator-kit/form-guide.md), and the [text-to-model CLI](docs/MODELING_AGENT.md)
+- [Creator kit](docs/creator-kit/README.md): `.n0world` ([file format](docs/N0WORLD_FORMAT.md)), [editable procedural vectors](docs/creator-kit/vector-guide.md), [procedural forms](docs/creator-kit/form-guide.md), and the [text-to-model CLI](docs/MODELING_AGENT.md)
 - [Licensing](LICENSE) and [third-party code and asset credits](THIRD_PARTY.md). Model catalog entries can have their own terms; preserve attribution and check the license before redistributing an asset.
 
 ## Page addresses
