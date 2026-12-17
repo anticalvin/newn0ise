@@ -983,3 +983,6 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
   .app .top .brand small{display:none}
   .top .n0b-headslot{display:none!important}
 }
+
+/* swipe-down to dismiss on phones: the header takes the gesture, the body scrolls normally */
+@media(max-width:680px){#left .panehead,#right .panehead,#adjTray .adjhead,#adjTray>:first-child{touch-action:none}#left,#right,#adjTray{will-change:transform}}

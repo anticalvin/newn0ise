@@ -1,14 +1,16 @@
 /* 3D Render: turns the scene into triangles and hands them to the Rust path tracer (assets/engine/trace, run in a worker).
    The Render button opens a full-screen viewer: progress, Stop, Save, Send to Effects. Nothing here touches the live viewport. */
 
+import {bakeFn} from './matbake.js';
+
 const QUALITY = [
-  ['Draft', 8, 0.5],
-  ['Standard', 24, 0.8],
-  ['High', 96, 1],
+  ['Draft', 10, 0.5],
+  ['Standard', 48, 0.85],
+  ['High', 200, 1],
 ];
 
 export function createRender({THREE, scene, camera, controls, S, canvas, toast, handoffPut}) {
-  let overlay = null, worker = null, last = null;
+  let overlay = null, workers = [], last = null;
 
   function avgColour(tex, cache) {
     /* a texture becomes a 64px copy once; triangles then read it at their centre */
@@ -42,8 +44,8 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       const c = m.color || new THREE.Color(1, 1, 1);
       const em = m.emissive ? m.emissive.clone().multiplyScalar(m.emissiveIntensity ?? 1) : new THREE.Color(0, 0, 0);
       const trans = Math.max(m.transmission || 0, m.transparent && m.opacity < 0.6 ? 1 - m.opacity : 0);
-      const i = mats.length / 9;
-      mats.push(c.r, c.g, c.b, m.metalness ?? 0, m.roughness ?? 0.6, em.r, em.g, em.b, Math.min(1, trans));
+      const i = mats.length / 12;
+      mats.push(c.r, c.g, c.b, m.metalness ?? 0, m.roughness ?? 0.6, em.r, em.g, em.b, Math.min(1, trans), m.clearcoat || 0, m.ior || 1.5, 0);
       matIx.set(m, i);
       return i;
     };
@@ -54,6 +56,20 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     for (const o of S.objs) {
       if (!o.holder || !o.holder.visible) continue;
       o.holder.updateMatrixWorld(true);
+      const bake = bakeFn(o.mat);
+      const ob = bake ? new THREE.Box3().setFromObject(o.holder) : null, oc = ob ? ob.getCenter(new THREE.Vector3()) : null, oh = ob ? Math.max(1e-6, ob.getSize(new THREE.Vector3()).length() / 1.73 / 2) : 1;
+      const variants = new Map();
+      const variant = (mi, r) => {
+        const metal = r.metal != null ? Math.round(r.metal * 4) / 4 : null, rough = r.rough != null ? Math.round(r.rough * 4) / 4 : null, glow = r.glow ? Math.min(3, Math.round(r.glow[0] + r.glow[1] + r.glow[2])) : 0, alpha = r.alpha != null && r.alpha > 0 && r.alpha < 0.6 ? 1 : 0;
+        if (metal == null && rough == null && !glow && !alpha) return mi;
+        const key = mi + '|' + metal + '|' + rough + '|' + glow + '|' + alpha;
+        if (variants.has(key)) return variants.get(key);
+        const row = mats.slice(mi * 12, mi * 12 + 12), id = mats.length / 12;
+        if (metal != null) row[3] = metal; if (rough != null) row[4] = Math.max(0.03, rough);
+        if (glow) { row[5] = r.glow[0] * 3; row[6] = r.glow[1] * 3; row[7] = r.glow[2] * 3; }
+        if (alpha) { row[8] = 1; row[4] = 0.04; }
+        mats.push(...row); variants.set(key, id); return id;
+      };
       o.holder.traverse(mesh => {
         if (!mesh.isMesh || !mesh.visible || !mesh.geometry || mesh.userData.noRender) return;
         const g = mesh.geometry, p = g.attributes.position, nrmA = g.attributes.normal, uv = g.attributes.uv, col = g.attributes.color;
@@ -71,20 +87,41 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
           const end = Math.min(count, grp.start + grp.count);
           for (let f = grp.start; f + 2 < end; f += 3) {
             const ids = [f, f + 1, f + 2].map(k => (idx ? idx.getX(k) : k));
-            let cr = 0, cg = 0, cb = 0, uu = 0, vv = 0;
-            for (const id of ids) {
+            /* one corner = [x,y,z, nx,ny,nz, u,v, r,g,b] in world space */
+            const C = ids.map(id => {
               if (skinned) mesh.getVertexPosition(id, v); else v.fromBufferAttribute(p, id);
-              v.applyMatrix4(mw);
-              pos.push(v.x, v.y, v.z); box.expandByPoint(v);
-              if (nrmA) { n.fromBufferAttribute(nrmA, id).applyMatrix3(nm).normalize(); nrm.push(n.x, n.y, n.z); } else nrm.push(0, 0, 0);
-              if (uv) { uu += uv.getX(id); vv += uv.getY(id); }
-              if (col) { cr += lin(col.getX(id)); cg += lin(col.getY(id)); cb += lin(col.getZ(id)); }
-            }
-            let tc = [1, 1, 1];
-            if (tex && uv) tc = sample(tex, uu / 3, vv / 3);
-            if (col) tc = [tc[0] * cr / 3, tc[1] * cg / 3, tc[2] * cb / 3];
-            tcol.push(tc[0], tc[1], tc[2]);
-            tmat.push(mi);
+              v.applyMatrix4(mw); box.expandByPoint(v);
+              if (nrmA) n.fromBufferAttribute(nrmA, id).applyMatrix3(nm).normalize(); else n.set(0, 0, 0);
+              return [v.x, v.y, v.z, n.x, n.y, n.z, uv ? uv.getX(id) : 0, uv ? uv.getY(id) : 0, col ? lin(col.getX(id)) : 1, col ? lin(col.getY(id)) : 1, col ? lin(col.getZ(id)) : 1];
+            });
+            const emit = T => {
+              for (const c of T) { pos.push(c[0], c[1], c[2]); nrm.push(c[3], c[4], c[5]); }
+              let tmi = mi;
+              const base = mlist[0] && mlist[0].color ? [mlist[0].color.r, mlist[0].color.g, mlist[0].color.b] : [1, 1, 1];
+              if (bake) {
+                const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3, cz = (T[0][2] + T[1][2] + T[2][2]) / 3;
+                tmi = variant(mi, bake((cx - oc.x) / oh, (cy - oc.y) / oh, (cz - oc.z) / oh));
+              }
+              for (const c of T) {
+                let tc = [1, 1, 1];
+                if (bake) { const r = bake((c[0] - oc.x) / oh, (c[1] - oc.y) / oh, (c[2] - oc.z) / oh); if (r.col) tc = [0, 1, 2].map(k => Math.min(40, r.col[k] / Math.max(0.02, base[k]))); }
+                if (tex && uv) tc = sample(tex, c[6], c[7]);
+                if (col) tc = [tc[0] * c[8], tc[1] * c[9], tc[2] * c[10]];
+                tcol.push(tc[0], tc[1], tc[2]);
+              }
+              tmat.push(tmi);
+            };
+            /* a procedural material is read once per triangle, so large triangles are split until the pattern resolves */
+            const split = (T, depth) => {
+              if (!bake || depth > 7 || tmat.length > 220000) return emit(T);
+              const e = [0, 1, 2].map(k => Math.hypot(T[k][0] - T[(k + 1) % 3][0], T[k][1] - T[(k + 1) % 3][1], T[k][2] - T[(k + 1) % 3][2]));
+              const L = Math.max(...e);
+              if (L < oh * 0.05) return emit(T);
+              const k = e.indexOf(L), A = T[k], B = T[(k + 1) % 3], Cc = T[(k + 2) % 3], Mx = A.map((x, i) => (x + B[i]) / 2);
+              const nl = Math.hypot(Mx[3], Mx[4], Mx[5]) || 1; Mx[3] /= nl; Mx[4] /= nl; Mx[5] /= nl;
+              split([A, Mx, Cc], depth + 1); split([Mx, B, Cc], depth + 1);
+            };
+            split(C, 0);
           }
         }
       });
@@ -94,26 +131,28 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     /* a floor so objects ground and cast soft shadows */
     if (floor) {
       const y = Math.abs(minY) < 0.08 ? 0 : minY, r = Math.max(30, box.getSize(new THREE.Vector3()).length() * 8);
-      const mi = mats.length / 9; mats.push(0.62, 0.62, 0.6, 0, 0.9, 0, 0, 0, 0);
+      const mi = mats.length / 12; mats.push(0.3, 0.3, 0.3, 0, 0.5, 0, 0, 0, 0, 0.35, 1.5, 0);
       const q = [[-r, y, -r], [r, y, -r], [r, y, r], [-r, y, -r], [r, y, r], [-r, y, r]];
       for (const p of q) { pos.push(...p); nrm.push(0, 1, 0); }
-      tmat.push(mi, mi); tcol.push(1, 1, 1, 1, 1, 1);
+      tmat.push(mi, mi); for (let k = 0; k < 18; k++) tcol.push(1);
     }
     return {pos: new Float32Array(pos), nrm: new Float32Array(nrm), tmat: new Uint32Array(tmat), mats: new Float32Array(mats), tcol: new Float32Array(tcol), box};
   }
 
+  /* a look is the light and the finishing: sky colours, sun, exposure, then glow, vignette, grain, contrast, colour */
   const LOOKS = {
-    Studio: {h: [0.85, 0.85, 0.86], z: [0.55, 0.6, 0.68], g: [0.35, 0.35, 0.36], k: 1.0, sun: 3.2, ev: -1.3},
-    Sky: {h: [0.78, 0.86, 0.95], z: [0.2, 0.42, 0.85], g: [0.2, 0.2, 0.18], k: 1.1, sun: 4.2, ev: -1.4},
-    Night: {h: [0.04, 0.045, 0.07], z: [0.01, 0.015, 0.04], g: [0.01, 0.01, 0.012], k: 1.0, sun: 0.4, ev: 0.6},
+    Studio: {h: [0.3, 0.31, 0.35], z: [0.06, 0.07, 0.11], g: [0.03, 0.03, 0.035], k: 0.8, sun: 5.6, sunCol: [1.0, 0.93, 0.84], ev: -1.0, post: {bloom: 0.3, vignette: 0.4, grain: 0.15, contrast: 1.1, saturation: 1.08}},
+    Sky: {h: [0.78, 0.86, 0.95], z: [0.2, 0.42, 0.85], g: [0.2, 0.2, 0.18], k: 1.1, sun: 4.2, ev: -1.4, post: {bloom: 0.3, vignette: 0.2, grain: 0.1, contrast: 1.05, saturation: 1.1}},
+    Sunset: {h: [1.0, 0.55, 0.3], z: [0.22, 0.25, 0.5], g: [0.12, 0.09, 0.08], k: 0.9, sun: 5.0, ev: -1.5, sunDir: [0.8, 0.22, 0.45], sunCol: [1.0, 0.55, 0.28], post: {bloom: 0.5, vignette: 0.35, grain: 0.25, contrast: 1.08, saturation: 1.12}},
+    Night: {h: [0.04, 0.045, 0.07], z: [0.01, 0.015, 0.04], g: [0.01, 0.01, 0.012], k: 1.0, sun: 0.4, ev: 0.6, sunCol: [0.55, 0.65, 1.0], post: {bloom: 0.6, vignette: 0.4, grain: 0.3, contrast: 1.06, saturation: 1.0}},
   };
 
   function lightsOf(look) {
     const L = LOOKS[look] || LOOKS.Studio;
-    let sunDir = [0.45, 0.8, 0.4], sunCol = [L.sun, L.sun * 0.97, L.sun * 0.92];
+    let sunDir = L.sunDir || [0.45, 0.8, 0.4], sunCol = L.sunCol ? L.sunCol.map(x => x * L.sun) : [L.sun, L.sun * 0.97, L.sun * 0.92];
     const pts = [];
     scene.traverse(o => {
-      if (o.isDirectionalLight && o.visible && o.intensity > 0.2 && !sunDir._taken) {
+      if (!L.sunDir && o.isDirectionalLight && o.visible && o.intensity > 0.2 && !sunDir._taken) {
         const d = o.position.clone().sub(o.target ? o.target.position : new THREE.Vector3()).normalize();
         sunDir = [d.x, d.y, d.z]; sunDir._taken = true;
         const k = Math.min(1.5, o.intensity / 1.5) * L.sun;
@@ -130,7 +169,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
   function open() {
     if (overlay) return;
     if (!S.objs.some(o => o.holder && o.holder.visible)) { toast('Add something to the scene, then render it.', 3500); return; }
-    const settings = {q: 1, look: 'Studio', floor: true};
+    const settings = {q: 1, look: 'Studio', floor: true, dof: false, glow: true};
     overlay = document.createElement('div');
     overlay.className = 'renderview'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-label', 'Render');
     overlay.innerHTML = `
@@ -139,7 +178,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       <div class="rv-bar" aria-hidden="true"><i></i></div>
       <div class="rv-opts">
         <div class="rv-row" data-g="q"><span>Quality</span>${QUALITY.map((q, i) => `<button type="button" class="rv-chip" data-q="${i}" aria-pressed="${i === settings.q}">${q[0]}</button>`).join('')}</div>
-        <div class="rv-row" data-g="look"><span>Look</span>${Object.keys(LOOKS).map(k => `<button type="button" class="rv-chip" data-look="${k}" aria-pressed="${k === settings.look}">${k}</button>`).join('')}<button type="button" class="rv-chip" data-floor="1" aria-pressed="true">Floor</button></div>
+        <div class="rv-row" data-g="look"><span>Look</span>${Object.keys(LOOKS).map(k => `<button type="button" class="rv-chip" data-look="${k}" aria-pressed="${k === settings.look}">${k}</button>`).join('')}<button type="button" class="rv-chip" data-floor="1" aria-pressed="true">Floor</button><button type="button" class="rv-chip" data-dof="1" aria-pressed="false">Focus blur</button><button type="button" class="rv-chip" data-glow="1" aria-pressed="true">Glow</button></div>
       </div>
       <div class="rv-actions"><button type="button" class="rv-btn rv-go" data-a="go">Render</button><button type="button" class="rv-btn" data-a="stop" hidden>Stop</button><button type="button" class="rv-btn" data-a="save" disabled>Save PNG</button><button type="button" class="rv-btn" data-a="fx" disabled>Send to Effects</button></div>`;
     document.body.appendChild(overlay);
@@ -148,7 +187,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     const go = $('[data-a=go]'), stop = $('[data-a=stop]'), save = $('[data-a=save]'), fx = $('[data-a=fx]');
     const paint = (rgba, w, h) => { cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0); empty.hidden = true; };
     const finish = () => { go.hidden = false; stop.hidden = true; overlay.classList.remove('busy'); };
-    const kill = () => { if (worker) { worker.terminate(); worker = null; } };
+    const kill = () => { for (const w of workers) w.terminate(); workers = []; };
     const close = () => { kill(); document.removeEventListener('keydown', key, true); overlay.remove(); overlay = null; delete document.body.dataset.rendering; };
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
     document.addEventListener('keydown', key, true);
@@ -158,6 +197,8 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       if (b.dataset.q != null) { settings.q = +b.dataset.q; overlay.querySelectorAll('[data-q]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
       else if (b.dataset.look) { settings.look = b.dataset.look; overlay.querySelectorAll('[data-look]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
       else if (b.dataset.floor) { settings.floor = !settings.floor; b.setAttribute('aria-pressed', settings.floor); }
+      else if (b.dataset.dof) { settings.dof = !settings.dof; b.setAttribute('aria-pressed', settings.dof); }
+      else if (b.dataset.glow) { settings.glow = !settings.glow; b.setAttribute('aria-pressed', settings.glow); }
       else if (b.dataset.a === 'close') close();
       else if (b.dataset.a === 'stop') { kill(); stat.textContent = 'Stopped'; finish(); }
       else if (b.dataset.a === 'save' && last) { const a = document.createElement('a'); a.href = last; a.download = 'n0ise-render.png'; a.click(); }
@@ -181,23 +222,44 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
         const cam = new Float32Array([camera.position.x, camera.position.y, camera.position.z, tgt.x, tgt.y, tgt.z, camera.up.x, camera.up.y, camera.up.z, camera.fov, 0, 0]);
         const {env, lights} = lightsOf(settings.look);
         const t0 = performance.now();
-        try { worker = new Worker('assets/engine/traceworker.js', {type: 'module'}); } catch (err) { stat.textContent = 'This browser cannot run the renderer'; finish(); return; }
-        worker.onerror = () => { stat.textContent = 'The renderer stopped unexpectedly'; finish(); kill(); };
-        worker.onmessage = ({data}) => {
-          if (data.type === 'progress') {
-            paint(data.rgba, data.w, data.h);
-            bar.style.width = Math.round(data.pass / passes * 100) + '%';
-            const el = (performance.now() - t0) / 1000;
-            stat.textContent = `Pass ${data.pass} of ${passes} · ${el.toFixed(0)} s`;
-          } else if (data.type === 'done') {
-            paint(data.rgba, data.w, data.h);
-            bar.style.width = '100%';
-            stat.textContent = `Done · ${data.w}×${data.h} · ${passes} passes · ${((performance.now() - t0) / 1000).toFixed(1)} s · ${data.tris.toLocaleString()} triangles`;
-            last = cv.toDataURL('image/png'); save.disabled = fx.disabled = false; finish(); kill();
-          } else if (data.type === 'error') { stat.textContent = 'Render failed'; toast('Render failed: ' + data.message, 6000); finish(); kill(); }
-        };
-        worker.postMessage({type: 'start', w, h, passes, exposure: (LOOKS[settings.look] || LOOKS.Studio).ev, scene: {pos: sc.pos, nrm: sc.nrm, tmat: sc.tmat, mats: sc.mats, tcol: sc.tcol}, env, lights, cam},
-          [sc.pos.buffer, sc.nrm.buffer, sc.tmat.buffer, sc.mats.buffer, sc.tcol.buffer]);
+        const cores = navigator.hardwareConcurrency || 4, phone = matchMedia('(max-width:899px)').matches;
+        const N = Math.max(1, Math.min(phone ? 4 : 8, cores - 1));
+        const dist = camera.position.distanceTo(tgt), cam2 = cam.slice();
+        if (settings.dof) { cam2[10] = dist * 0.011; cam2[11] = dist; }
+        const L = LOOKS[settings.look] || LOOKS.Studio, post = {...L.post};
+        if (!settings.glow) post.bloom = 0;
+        cv.width = w; cv.height = h;
+        const g2 = cv.getContext('2d'); g2.fillStyle = '#101011'; g2.fillRect(0, 0, w, h); empty.hidden = true;
+        const chunks = Array.from({length: N}, () => []);
+        for (let y = 0, i = 0; y < h; y += 16, i++) chunks[i % N].push([y, Math.min(h, y + 16)]);
+        const passAt = new Array(N).fill(0), raws = [];
+        let pending = N;
+        const fail = msg => { stat.textContent = msg; finish(); kill(); };
+        try {
+          for (let id = 0; id < N; id++) {
+            const wk = new Worker('assets/engine/traceworker.js', {type: 'module'});
+            workers.push(wk);
+            wk.onerror = () => fail('The renderer stopped unexpectedly');
+            wk.onmessage = ({data}) => {
+              if (data.type === 'progress') {
+                for (const p of data.parts) g2.putImageData(new ImageData(new Uint8ClampedArray(p.rgba.buffer), w, p.rgba.length / 4 / w), 0, p.y0);
+                passAt[data.id] = data.pass;
+                const mp = Math.min(...passAt);
+                bar.style.width = Math.round(mp / passes * 100) + '%';
+                stat.textContent = `Pass ${mp} of ${passes} · ${((performance.now() - t0) / 1000).toFixed(0)} s · ${N} thread${N > 1 ? 's' : ''}`;
+              } else if (data.type === 'raw') {
+                raws.push(...data.parts);
+                if (--pending === 0) { stat.textContent = 'Finishing, denoise and glow…'; workers[0].postMessage({type: 'finish', parts: raws, post, exposure: L.ev}, raws.map(r => r.data.buffer)); }
+              } else if (data.type === 'done') {
+                paint(data.rgba, data.w, data.h);
+                bar.style.width = '100%';
+                stat.textContent = `Done · ${data.w}×${data.h} · ${passes} passes · ${((performance.now() - t0) / 1000).toFixed(1)} s · ${N} thread${N > 1 ? 's' : ''} · ${data.tris.toLocaleString()} triangles`;
+                last = cv.toDataURL('image/png'); save.disabled = fx.disabled = false; finish(); kill();
+              } else if (data.type === 'error') { toast('Render failed: ' + data.message, 6000); fail('Render failed'); }
+            };
+            wk.postMessage({type: 'start', id, w, h, passes, chunks: chunks[id], exposure: L.ev, scene: {pos: sc.pos, nrm: sc.nrm, tmat: sc.tmat, mats: sc.mats, tcol: sc.tcol}, env, lights, cam: cam2});
+          }
+        } catch (err) { fail('This browser cannot run the renderer'); }
       }, 30));
     }
   }

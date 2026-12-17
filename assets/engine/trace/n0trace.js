@@ -9,6 +9,18 @@ export class Tracer {
         const ptr = this.__destroy_into_raw();
         wasm.__wbg_tracer_free(ptr, 0);
     }
+    /**
+     * Raw accumulation for rows `y0..y1` (10 floats per pixel), so several workers can each draw a share and one of them finish the picture.
+     * @param {number} y0
+     * @param {number} y1
+     * @returns {Float32Array}
+     */
+    band_data(y0, y1) {
+        const ret = wasm.tracer_band_data(this.__wbg_ptr, y0, y1);
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
     finish_pass() {
         wasm.tracer_finish_pass(this.__wbg_ptr);
     }
@@ -32,6 +44,23 @@ export class Tracer {
         return v1;
     }
     /**
+     * Like `image`, with a finishing pass: `bloom` (0..1), `vignette` (0..1), `grain` (0..1), `contrast` and `saturation` around 1.
+     * @param {boolean} denoise
+     * @param {number} exposure
+     * @param {number} bloom
+     * @param {number} vignette
+     * @param {number} grain
+     * @param {number} contrast
+     * @param {number} saturation
+     * @returns {Uint8Array}
+     */
+    image_fx(denoise, exposure, bloom, vignette, grain, contrast, saturation) {
+        const ret = wasm.tracer_image_fx(this.__wbg_ptr, denoise, exposure, bloom, vignette, grain, contrast, saturation);
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
      * @param {number} width
      * @param {number} height
      */
@@ -40,6 +69,30 @@ export class Tracer {
         this.__wbg_ptr = ret;
         TracerFinalization.register(this, this.__wbg_ptr, this);
         return this;
+    }
+    /**
+     * Low-detail preview (no denoise) of rows `y0..y1`, as RGBA, for the live view while a render runs.
+     * @param {number} y0
+     * @param {number} y1
+     * @param {number} exposure
+     * @returns {Uint8Array}
+     */
+    preview_rows(y0, y1, exposure) {
+        const ret = wasm.tracer_preview_rows(this.__wbg_ptr, y0, y1, exposure);
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
+     * Adds raw rows from `band_data` taken at `samples` passes; call once per band, then `set_samples`.
+     * @param {number} y0
+     * @param {Float32Array | number[]} data
+     */
+    put_band(y0, data) {
+        const val2 = +y0;
+        const ptr0 = passArrayF32ToWasm0(data, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.tracer_put_band(this.__wbg_ptr, val2, ptr0, len0);
     }
     /**
      * Adds `passes` samples per pixel.
@@ -101,8 +154,14 @@ export class Tracer {
         wasm.tracer_set_max_bounces(this.__wbg_ptr, n);
     }
     /**
+     * @param {number} n
+     */
+    set_samples(n) {
+        wasm.tracer_set_samples(this.__wbg_ptr, n);
+    }
+    /**
      * `pos` and `nrm` hold 9 floats per triangle (three vertices, xyz). `tri_mat` has one index per triangle.
-     * `mats` has 9 floats per material: albedo rgb, metallic, roughness, emissive rgb, transmission.
+     * `mats` has 12 floats per material: albedo rgb, metallic, roughness, emissive rgb, transmission, clearcoat, ior, (spare).
      * @param {Float32Array | number[]} pos
      * @param {Float32Array | number[]} nrm
      * @param {Uint32Array | number[]} tri_mat
@@ -172,6 +231,11 @@ function __wbg_get_imports() {
 const TracerFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_tracer_free(ptr, 1));
+
+function getArrayF32FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getFloat32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
+}
 
 function getArrayU8FromWasm0(ptr, len) {
     ptr = ptr >>> 0;

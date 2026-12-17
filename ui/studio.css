@@ -618,8 +618,8 @@ svg.bic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-wi
 .renderview{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;background:#0b0b0c;color:#ecebe7;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font-family:var(--f-ui,system-ui,sans-serif)}
 .rv-top{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #ffffff1a}
 .rv-top strong{font-size:15px}.rv-sp{flex:1}.rv-stat{font-size:12px;color:#a9a8a2;text-align:right;max-width:60%}
-.rv-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:10px}
-.rv-canvas{max-width:100%;max-height:100%;object-fit:contain;background:repeating-conic-gradient(#151516 0 25%,#101011 0 50%) 0 0/16px 16px;border-radius:6px}
+.rv-stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.rv-canvas{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);object-fit:contain;background:repeating-conic-gradient(#151516 0 25%,#101011 0 50%) 0 0/16px 16px;border-radius:6px}
 .rv-empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#a9a8a2;font-size:14px;pointer-events:none}
 .rv-empty[hidden]{display:none}
 .rv-bar{flex:none;height:3px;background:#ffffff14}.rv-bar i{display:block;height:100%;width:0;background:#f3f1ec;transition:width .2s}
@@ -636,3 +636,17 @@ svg.bic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-wi
 @media(prefers-reduced-motion:reduce){.rv-bar i{transition:none}}
 body[data-rendering] #sheet,body[data-rendering] .hud{pointer-events:none}
 @media(max-width:899px){.studiopage>.header .render-btn{padding:0 12px}}
+
+/* Expanded scene fills the screen: later #stage height rules (sheet fraction, max-height) must not win */
+#stage.expanded{height:auto!important;max-height:none!important;min-height:0!important;transition:none}
+
+/* Material tab on phones: the scene shrinks (sheet goes to its tallest state), the preview sits above its shape chips, controls get room and a readable size */
+@media(max-width:899px){
+  body[data-tab=look] .ms-prev,body .ms-prev{height:auto!important;display:flex;flex-direction:column;overflow:visible}
+  body .ms-prev canvas.msprev{height:88px!important;border-radius:16px 16px 0 0}
+  body .ms-prev .ms-shp{position:static!important;padding:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:#0d0d10;border-radius:0 0 16px 16px}
+  body .ms-prev .ms-shp button{min-height:44px!important;font-size:13px!important;padding:0 14px!important;flex:none}
+  body #panes .ms-btn,body #panes .ms button{min-height:44px}
+}
+
+@media(max-width:899px){body .ms-prev .ms-shp{padding:4px 8px}}

@@ -63,6 +63,7 @@ import {createN0} from './studio-adapter.js';
 import {createSceneKit} from './scenekit.js';
 import {createModelPanel} from './model/panel.js';
 import {createRender} from './render3d.js';
+import {createEditMode} from './editmode.js';
 import {buildGroup as buildModelGroup} from './model/three.js';
 import {evaluate as evaluateModel} from './model/eval.js';
 import {installN0Model} from './model/global.js';
@@ -257,6 +258,8 @@ function buildModelKit(){
   return P;
 }
 function registerObject(name,root,kind,{fit=true,size=1.8,meta={},box=null}={}){
+  /* the starter knot is a placeholder, like Blender's cube: bringing in a model, a scan, a character or a drawing replaces it (adding a plain shape keeps it) */
+  if(!meta.asset&&!meta.startDefault)for(const d of S.objs.filter(x=>x.meta&&x.meta.startDefault))removeObj(d.id);
   try{accelerate(THREE,root).catch(()=>{});}catch(e){}
   const holder=new THREE.Group();holder.add(root);
   if(fit){
@@ -847,6 +850,7 @@ canvas.addEventListener('pointerup',e=>{
   if(!downAt)return;const d=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y),dt=performance.now()-downAt.t;downAt=null;
   if(d>6||dt>400||tc.dragging)return;
   if(window.__placing)return;
+  if(window.__edit&&window.__edit.active){window.__edit.pick(e);return;}
   const r=canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),camera);
   {const lp=LGT.pick(ray.ray.origin,ray.ray.direction);if(lp){LGT.select(lp.item,lp.part);return;}}
@@ -2121,7 +2125,7 @@ function buildQuick(){
     if(h){(h.closest('.sec')||h).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}else if(miss)toast(miss);});};
   mk('add','Add',()=>jump('Objects'));
   mk('transform','Transform',()=>jump('Selected','Tap an object first, then Transform.'));
-  mk('mat','Material',()=>{setTab('mat');if(sheet.idx<2)sheet.setIdx(2);});
+  mk('mat','Material',()=>{setTab('mat');if(!mqDesk.matches)sheet.setIdx(3);else if(sheet.idx<2)sheet.setIdx(2);});
   const more=mk('more','More',()=>{const open=sheetEl.classList.toggle('more');more.setAttribute('aria-expanded',String(open));});more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','tabs');
   sheetEl.insertBefore(q,tabsEl);
 }
@@ -2838,7 +2842,7 @@ async function loadProject(u8){
   return {count:pj.items.length,skipped:pj.skipped||[]};
 }
 window.__bvhBench=()=>bvhBench(THREE);window.__optimize=optimizeGLB;window.__n0proj={projectFiles,loadProject,zipStore,assetFromBytes};
-window.__cam={camera,controls};
+window.__cam={camera,controls};window.__n3={S,MAT,MATPRESETS,addPrimitive,selectObj,removeObj,objById,THREE,markDirty};
 async function saveProject(){
   const {files,skipped,count}=await projectFiles();if(!count){toast('Nothing to save yet. Add a photo or a shape first.');return;}
   await deliver(zipStore(files),'n0ise-3d-project.zip');
@@ -3157,6 +3161,7 @@ const bar=document.createElement('div');bar.id='objbar';bar.hidden=true;bar.setA
 bar.style.cssText='gap:4px;align-items:center;max-width:calc(100vw - 16px);overflow-x:auto;padding:5px;border-radius:16px;background:rgba(18,18,20,.74);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.45);color:#f2efe9;font:12px/1 system-ui,sans-serif;white-space:nowrap';
 document.body.appendChild(bar);
 function paintBar(){
+  if(window.__edit&&window.__edit.active&&objById(S.sel)!==window.__edit.obj)window.__edit.exit();
   const o=objById(S.sel);bar.hidden=!o||S.walk||S.exporting||S.tab==='draw';if(bar.hidden){const oh=document.getElementById('objh'),sl=document.getElementById('objslot');if(oh)oh.hidden=true;if(sl)sl.textContent='';return;}
   bar.innerHTML='';
   const B=(label,title,fn,on,key)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.title=title+(key?'  ('+key+')':'');b.setAttribute('aria-label',title);b.setAttribute('aria-pressed',!!on);
@@ -3168,10 +3173,11 @@ function paintBar(){
   if(!mqDesk.matches){
     bar.style.background='none';bar.style.boxShadow='none';bar.style.border='0';bar.style.backdropFilter='none';bar.style.webkitBackdropFilter='none';
     /* phones: five round tools in the scene card; every other object action lives in the View menu under "Selected object" */
-    const IC={translate:'<path d="M6 18V4m-3 4 3-4 3 4m-3 10h14m-4-4 4 4-4 4m-10-4 7-7"/>',rotate:'<path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/>',scale:'<path d="M13 5h6v6M5 13v6h6M19 5l-6 6M5 19l6-6"/>',orbit:'<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="4" ry="9" transform="rotate(22 12 12)"/>',material:'<path d="M12 14 20 6a2 2 0 0 0-3-3l-8 8m3 3c0 4-4 6-9 6 2-2 1-5 3-7 2-2 5-1 6 1Z"/>',pose:'<circle cx="12" cy="4.5" r="2"/><path d="M12 7v7m0 0-3 7m3-7 3 7M6 9l6 1 5-4"/>'};
+    const IC={edit:'<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4m0 8V12m8-4-8 4"/>',translate:'<path d="M6 18V4m-3 4 3-4 3 4m-3 10h14m-4-4 4 4-4 4m-10-4 7-7"/>',rotate:'<path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/>',scale:'<path d="M13 5h6v6M5 13v6h6M19 5l-6 6M5 19l6-6"/>',orbit:'<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="4" ry="9" transform="rotate(22 12 12)"/>',material:'<path d="M12 14 20 6a2 2 0 0 0-3-3l-8 8m3 3c0 4-4 6-9 6 2-2 1-5 3-7 2-2 5-1 6 1Z"/>',pose:'<circle cx="12" cy="4.5" r="2"/><path d="M12 7v7m0 0-3 7m3-7 3 7M6 9l6 1 5-4"/>'};
     const R=(k,label,fn,on)=>{const b=document.createElement('button');b.type='button';b.className='round';b.setAttribute('aria-label',label);b.title=label;b.setAttribute('aria-pressed',!!on);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';b.addEventListener('click',fn);bar.appendChild(b);};
     if(PR&&PR.canPose(o))R('pose','Free rig: drag joints to pose',()=>togglePose(o),PR.on&&PR.o===o);
     R('translate','Move',()=>setTool('translate'),S.gizmo==='translate');R('rotate','Rotate',()=>setTool('rotate'),S.gizmo==='rotate');R('scale','Scale',()=>setTool('scale'),S.gizmo==='scale');R('orbit','Orbit only, no handles',()=>setTool(null),!S.gizmo);
+    R('edit','Edit mode: extrude, inset, bevel faces',()=>{window.__edit.toggle();paintBar();},window.__edit&&window.__edit.active);
     R('material','Material, paint and lights',()=>{setTab('mat');},S.tab==='mat');
     const slot=document.getElementById('objslot'),oh=document.getElementById('objh');
     if(slot){slot.textContent='';if(oh)oh.hidden=false;
@@ -3180,6 +3186,7 @@ function paintBar(){
       P('Look',e=>{window.__lookPop&&window.__lookPop.open('selected',document.getElementById('menubtn'));});P('Copy',()=>dupObj(o));P('Drop to floor',()=>dropObj(o));P('Frame',()=>frameObj(o));{let hasB=false;o.holder.traverse(n=>{if(n.isBone)hasB=true;});if(hasB&&!(o.meta&&o.meta.player))P('Play as this',()=>useAsCharacter(o));}P('Delete',()=>removeObj(o.id));}
     return;
   }
+    B('Edit','Edit mode: extrude, inset and bevel faces',()=>{window.__edit.toggle();paintBar();},window.__edit&&window.__edit.active,'Tab');
     if(PR&&PR.canPose(o))B('Free rig','Free rig: drag joints to pose',()=>togglePose(o),PR.on&&PR.o===o,'P');
     B('Move','Move',()=>setTool('translate'),S.gizmo==='translate','W');B('Rotate','Rotate',()=>setTool('rotate'),S.gizmo==='rotate','E');B('Scale','Scale',()=>setTool('scale'),S.gizmo==='scale','R');B('Orbit','Orbit only, no handles',()=>setTool(null),!S.gizmo,'Q');sep();
   B('Material','Material, paint and lights',()=>{setTab('mat');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},S.tab==='mat');
@@ -3539,6 +3546,7 @@ function aiConnect(url,auto){
   ws.onopen=()=>{aiStatus('on');ws.send(JSON.stringify({hello:'n0ise-3d',v:1}));toast('AI connected');};
   ws.onmessage=async ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}
     if(m.id==null)return;
+    S.objs.filter(o=>o.meta&&o.meta.startDefault).forEach(o=>removeObj(o.id));   /* the placeholder never reaches an agent's scene */
     try{const result=await api.run(m.args||{});ws.send(JSON.stringify({id:m.id,result}));}catch(e){ws.send(JSON.stringify({id:m.id,error:String(e&&e.message||e)}));}};
   ws.onclose=ev=>{if(AI.ws===ws){AI.ws=null;if(ev&&ev.code===4000){AI.want=false;toast('Another tab took over the AI connection');}aiStatus(AI.want?'wait':'off');if(AI.want)setTimeout(()=>{if(AI.want&&!AI.ws)aiConnect(AI.url,true);},2500);}};
   ws.onerror=()=>{if(AI.ws===ws&&!AI.warned){AI.warned=true;toast('No AI bridge at '+AI.url+' yet. Start it with: node tools/mcp/server.mjs',5000);}};
@@ -3550,6 +3558,9 @@ async function openInEffects(){
   try{S.exporting=true;await waitFrames(3);const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));S.exporting=false;if(!blob)throw new Error('empty');
     await handoffPut(blob,{from:'3d'});location.href='effects.html#from=3d';}catch(e){S.exporting=false;toast('Couldn’t hand the picture over');}
 }
+/* Edit mode: tap faces of the selected object, then extrude, inset, bevel (editmode.js, maths in polyedit.js) */
+{window.__edit=createEditMode({THREE,S,scene,camera,canvas,controls,toast,objById,markDirty,selectObj,host:document.getElementById('stage')||document.body});window.__setTool=t=>setTool(t);window.__frameEdit=o=>{try{frameObj(o);const d=camera.position.clone().sub(controls.target);camera.position.copy(controls.target).addScaledVector(d,1.5);controls.target.y-=d.length()*.12;controls.update();}catch(e){}};
+  addEventListener('keydown',e=>{if(e.key!=='Tab'||e.metaKey||e.ctrlKey||e.altKey||(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]')))return;if(S.tab==='draw'||document.body.dataset.rendering)return;if(!objById(S.sel)&&!window.__edit.active)return;e.preventDefault();window.__edit.toggle();paintBar();});}
 /* Render: the Rust path tracer in a worker, in a full-screen viewer (see render3d.js) */
 {const RND=createRender({THREE,scene,camera,controls,S,canvas,toast,handoffPut});const rb=document.getElementById('render-btn');if(rb)rb.addEventListener('click',()=>RND.open());
   addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='r'||e.metaKey||e.ctrlKey||e.altKey||(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]')))return;if(document.body.dataset.rendering)return;const L=document.getElementById('launch');if(L&&!L.hidden)return;RND.open();});
