@@ -962,7 +962,7 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 @media(max-width:680px){
   /* the ghost is the brand on phones: one tap goes home */
   .app .top{order:0}
-  .app .top .brand,.app .top #fullscreen{display:none!important}
+  .app .top .brand{display:none!important}
   .top .n0b-headslot{order:-1;margin:0 auto 0 0}
   .documentbar #docname{display:none}
   .app .documentbar{grid-template-columns:1fr auto}

@@ -2,6 +2,7 @@
    The Render button opens a full-screen viewer: progress, Stop, Save, Send to Effects. Nothing here touches the live viewport. */
 
 import {bakeFn} from './matbake.js';
+import {surfBakeFn} from './surfbake.js';
 
 const QUALITY = [
   ['Draft', 10, 0.5],
@@ -56,8 +57,8 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     for (const o of S.objs) {
       if (!o.holder || !o.holder.visible) continue;
       o.holder.updateMatrixWorld(true);
-      const bake = bakeFn(o.mat);
-      const ob = bake ? new THREE.Box3().setFromObject(o.holder) : null, oc = ob ? ob.getCenter(new THREE.Vector3()) : null, oh = ob ? Math.max(1e-6, ob.getSize(new THREE.Vector3()).length() / 1.73 / 2) : 1;
+      const bake = bakeFn(o.mat), sb = surfBakeFn(o.surf), cp = [camera.position.x, camera.position.y, camera.position.z];
+      const ob = (bake || sb) ? new THREE.Box3().setFromObject(o.holder) : null, oc = ob ? ob.getCenter(new THREE.Vector3()) : null, oh = ob ? Math.max(1e-6, ob.getSize(new THREE.Vector3()).length() / 1.73 / 2) : 1;
       const variants = new Map();
       const variant = (mi, r) => {
         const metal = r.metal != null ? Math.round(r.metal * 4) / 4 : null, rough = r.rough != null ? Math.round(r.rough * 4) / 4 : null, glow = r.glow ? Math.min(3, Math.round(r.glow[0] + r.glow[1] + r.glow[2])) : 0, alpha = r.alpha != null && r.alpha > 0 && r.alpha < 0.6 ? 1 : 0;
@@ -95,28 +96,53 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
               return [v.x, v.y, v.z, n.x, n.y, n.z, uv ? uv.getX(id) : 0, uv ? uv.getY(id) : 0, col ? lin(col.getX(id)) : 1, col ? lin(col.getY(id)) : 1, col ? lin(col.getZ(id)) : 1];
             });
             const emit = T => {
-              for (const c of T) { pos.push(c[0], c[1], c[2]); nrm.push(c[3], c[4], c[5]); }
               let tmi = mi;
               const base = mlist[0] && mlist[0].color ? [mlist[0].color.r, mlist[0].color.g, mlist[0].color.b] : [1, 1, 1];
-              if (bake) {
-                const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3, cz = (T[0][2] + T[1][2] + T[2][2]) / 3;
-                tmi = variant(mi, bake((cx - oc.x) / oh, (cy - oc.y) / oh, (cz - oc.z) / oh));
-              }
-              for (const c of T) {
+              const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3, cz = (T[0][2] + T[1][2] + T[2][2]) / 3;
+              const P0 = [(cx - oc?.x) / oh, (cy - oc?.y) / oh, (cz - oc?.z) / oh];
+              let rv = bake ? bake(P0[0], P0[1], P0[2]) : {};
+              const tint = (c, mi2) => {
                 let tc = [1, 1, 1];
                 if (bake) { const r = bake((c[0] - oc.x) / oh, (c[1] - oc.y) / oh, (c[2] - oc.z) / oh); if (r.col) tc = [0, 1, 2].map(k => Math.min(40, r.col[k] / Math.max(0.02, base[k]))); }
                 if (tex && uv) tc = sample(tex, c[6], c[7]);
                 if (col) tc = [tc[0] * c[8], tc[1] * c[9], tc[2] * c[10]];
+                return tc;
+              };
+              /* the surface shader look: the colour as lit goes in, the look comes out, and it is divided by the same light so the tracer lights it once */
+              const surfOf = (c, tc, mi2) => {
+                const row = mats.slice(mi2 * 12, mi2 * 12 + 3), nl = Math.hypot(c[3], c[4], c[5]) || 1, N = [c[3] / nl, c[4] / nl, c[5] / nl];
+                const shade = 0.4 + 0.6 * Math.max(0, N[0] * 0.42 + N[1] * 0.78 + N[2] * 0.46);
+                const A = [0, 1, 2].map(k => row[k] * tc[k]);
+                const V = [cp[0] - c[0], cp[1] - c[1], cp[2] - c[2]], vl = Math.hypot(...V) || 1;
+                const r = sb(A.map(k => k * shade), N, V.map(k => k / vl), [(c[0] - oc.x) / oh, (c[1] - oc.y) / oh, (c[2] - oc.z) / oh]);
+                return r;
+              };
+              if (sb) {
+                const rc = surfOf([cx, cy, cz, (T[0][3] + T[1][3] + T[2][3]), (T[0][4] + T[1][4] + T[2][4]), (T[0][5] + T[1][5] + T[2][5])], tint(T[0]), mi);
+                if (rc.drop) return;
+                if (rc.glow) rv = {...rv, glow: rc.glow};
+              }
+              if (bake || (sb && rv.glow)) tmi = variant(mi, rv);
+              pos.push(...[].concat(...T.map(c => [c[0], c[1], c[2]]))); nrm.push(...[].concat(...T.map(c => [c[3], c[4], c[5]])));
+              for (const c of T) {
+                let tc = tint(c, tmi);
+                if (sb) {
+                  const r = surfOf(c, tc, tmi);
+                  if (r.col) {
+                    const nl = Math.hypot(c[3], c[4], c[5]) || 1, shade = 0.4 + 0.6 * Math.max(0, (c[3] * 0.42 + c[4] * 0.78 + c[5] * 0.46) / nl), row = mats.slice(tmi * 12, tmi * 12 + 3);
+                    tc = [0, 1, 2].map(k => Math.min(40, r.col[k] / shade / Math.max(0.02, row[k])));
+                  }
+                }
                 tcol.push(tc[0], tc[1], tc[2]);
               }
               tmat.push(tmi);
             };
             /* a procedural material is read once per triangle, so large triangles are split until the pattern resolves */
             const split = (T, depth) => {
-              if (!bake || depth > 7 || tmat.length > 220000) return emit(T);
+              if (!(bake || sb) || depth > 7 || tmat.length > 220000) return emit(T);
               const e = [0, 1, 2].map(k => Math.hypot(T[k][0] - T[(k + 1) % 3][0], T[k][1] - T[(k + 1) % 3][1], T[k][2] - T[(k + 1) % 3][2]));
               const L = Math.max(...e);
-              if (L < oh * 0.05) return emit(T);
+              if (L < oh * (sb ? 0.04 : 0.05)) return emit(T);
               const k = e.indexOf(L), A = T[k], B = T[(k + 1) % 3], Cc = T[(k + 2) % 3], Mx = A.map((x, i) => (x + B[i]) / 2);
               const nl = Math.hypot(Mx[3], Mx[4], Mx[5]) || 1; Mx[3] /= nl; Mx[4] /= nl; Mx[5] /= nl;
               split([A, Mx, Cc], depth + 1); split([Mx, B, Cc], depth + 1);

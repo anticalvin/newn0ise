@@ -55,8 +55,7 @@ export const PAGES=[
   {id:'nodes',label:'Nodes',href:'nodes.html',icon:'nodes',hint:'How your work is wired'},
   {id:'character',label:'Character',href:'character.html',icon:'character',hint:'Make a person'},
   {id:'physics',label:'Physics',href:'physics.html',icon:'cube',hint:'Physics playground'},
-  {id:'after',label:'After Hours',href:'after-hours.html',icon:'core',hint:'Play After Hours'},
-  {id:'human',label:'HUMAN',href:'human.html',icon:'character',hint:'Living digital human lab'}
+  {id:'after',label:'After Hours',href:'after-hours.html',icon:'core',hint:'Play After Hours'}
 ];
 const mobileLauncher=window.n0Device?.mobile ?? (innerWidth<700||matchMedia('(pointer:coarse) and (max-width:1099px)').matches);
 if(mobileLauncher){
