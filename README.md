@@ -8,7 +8,7 @@ n0ise is a collection of connected workspaces. Make a layered poster in Studio, 
 
 | Start here | What you can do |
 | --- | --- |
-| [Studio](https://n0ise.art/studio) | Compose with editable type, vectors, images, artboards, adjustments, masks, procedural Graph and a timeline. |
+| [Studio](https://n0ise.art/studio) | Compose with editable type, vectors, images, artboards, adjustments, masks, procedural Graph and a timeline. Opens PSD, PDF-compatible AI, SVG and PDF; [saves layered PSD](docs/STUDIO_PSD.md). |
 | [Camera](https://n0ise.art/effects?cam=1) / [Effects](https://n0ise.art/effects) | Shoot through live looks, or process existing photos and video. |
 | [Lab](https://n0ise.art/lab) | Write and run p5 sketches, generate editable vectors and build procedural forms. |
 | [3D](https://n0ise.art/3d) / [Character](https://n0ise.art/character) | Model, import, light, paint and stage objects; customize a character, pose it and dress it. |
