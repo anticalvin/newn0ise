@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><!--n0:url--><script>(function(){var l=location;if(l.protocol!=='https:'||!/(^|\.)n0ise\.art$|\.github\.io$/.test(l.hostname))return;var s=l.pathname.split('/'),f=s.pop();if(!/\.html$/.test(f))return;var m={'studio-app.html':'studio','index.html':''},c=f in m?m[f]:f.slice(0,-5);try{history.replaceState(history.state,'',s.join('/')+'/'+c+l.search+l.hash)}catch(e){}})();</script><link rel="canonical" href="https://n0ise.art/agents"><meta property="og:site_name" content="n0ise"><meta property="og:type" content="website"><meta property="og:url" content="https://n0ise.art/agents"><meta property="og:title" content="n0ise / use from AI chat"><meta name="description" content="Use n0ise from Claude and ChatGPT: install steps, what the tools do and what is sent."><meta property="og:description" content="Use n0ise from Claude and ChatGPT: install steps, what the tools do and what is sent."><meta property="og:image" content="https://n0ise.art/assets/brand/n0ise-512.png"><meta name="twitter:card" content="summary"><!--/n0:url-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#131211">
+<title>n0ise / use from AI chat</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="ui/tokens.css">
+<style>
+html,body{margin:0;min-height:100dvh;background:var(--n-bg);color:var(--n-ink);font:15px/1.5 var(--font-ui,system-ui,-apple-system,sans-serif)}
+body{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;justify-content:center}
+main{width:min(720px,100%);display:flex;flex-direction:column;gap:14px}
+a{color:var(--n-ink)} h1{font-size:clamp(24px,6vw,34px);margin:0} h2{font-size:17px;margin:14px 0 0} p,li{color:var(--n-mute);margin:0} ul{padding-left:20px;display:flex;flex-direction:column;gap:6px}
+code,pre{font:13px/1.4 ui-monospace,Menlo,monospace;background:rgba(127,127,127,.14);border-radius:8px} code{padding:1px 5px} pre{padding:10px 12px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.top{display:flex;align-items:center;min-height:44px}
+</style></head>
+<body><main>
+<div class="top"><a href="hub">n0ise</a></div>
+<h1>Use n0ise from an AI chat</h1>
+<p>Ask Claude or ChatGPT to make a design, a p5 sketch or a 3D model. You get the picture back in the chat and a link that opens it, editable, in n0ise.</p>
+<h2>Claude</h2>
+<ul><li>Claude Code: <code>/plugin marketplace add anticalvin/newn0ise</code> then <code>/plugin install n0ise@n0ise</code>.</li>
+<li>Claude app or claude.ai: Settings, Connectors, Add custom connector, paste <code>https://mcp.n0ise.art/mcp</code>.</li></ul>
+<h2>ChatGPT</h2>
+<ul><li>Settings, Apps (Connectors), create an app with the same address, authentication: none.</li>
+<li>Or a custom GPT: Actions, import <code>https://n0ise.art/openapi.json</code>.</li></ul>
+<h2>What is sent</h2>
+<p>Only what your assistant puts in a tool call: tool commands, text, colours, a sketch or model script, and any pictures it chooses to place. The server draws the picture and returns it; it keeps a draft in memory for an hour and stores nothing else, with no accounts and no tracking. The project you open lives inside the link. Sketches run in a sandbox with no network.</p>
+<h2>For agents</h2>
+<p><a href="llms.txt">llms.txt</a> · <a href="openapi.json">openapi.json</a> · <a href=".well-known/mcp.json">server card</a> · <a href=".well-known/n0ise-tools.json">Studio tool registry</a></p>
+</main></body></html>

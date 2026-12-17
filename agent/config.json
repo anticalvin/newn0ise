@@ -1,0 +1,8 @@
+{
+  "name": "n0ise",
+  "site": "https://n0ise.art",
+  "studioUrl": "https://n0ise.art/studio",
+  "mcpUrl": "https://mcp.n0ise.art/mcp",
+  "apiBase": "https://mcp.n0ise.art",
+  "_note": "mcpUrl is where the hosted server will live (see docs/AGENT_PLUGIN.md, 'Host it'). Until it is deployed there, the plugin and the discovery files point at an address that does not answer yet. Change it here and run: node tools/build.mjs"
+}
