@@ -23,8 +23,8 @@ test('every adjustment in Studio has a tool, with ranges taken from the adjustme
   same([exp.minimum,exp.maximum,exp.default],[-4,4,0]);
 });
 test('every tool with an example runs on a project with the layers it needs', () => {
-  const base = run([{tool:'text.add',args:{text:'Hi',id:'text-1'}},{tool:'shape.add',args:{width:200,height:200,id:'shape-1'}},{tool:'adjust.exposure',args:{exposure:.2,id:'exposure-1'}}]).project;
   const assets = {photo:{src:'data:image/png;base64,iVBORw0KGgo=',width:100,height:50}};
+  const base = run([{tool:'text.add',args:{text:'Hi',id:'text-1'}},{tool:'shape.add',args:{width:200,height:200,id:'shape-1'}},{tool:'adjust.exposure',args:{exposure:.2,id:'exposure-1'}},{tool:'image.add',args:{asset:'photo',width:300,id:'image-1'}}],blank(),assets).project;
   for (const t of R.describe().tools) { if (!t.example) continue; const r = R.run(base,[{tool:t.name,args:t.example}],{assets}); assert.equal(r.results[0].ok,true,t.name); }
 });
 test('building a design: shapes, text, style, adjustment, ordering', () => {
@@ -71,4 +71,59 @@ test('adjust.set changes only what is given', () => {
   const r = run([{tool:'adjust.set',args:{layer:'exp',params:{exposure:2}}}],p), l = r.project.layers.find(x => x.id === 'exp');
   assert.equal(l.adj.exposure,2); assert.equal(l.adj.gamma,1.5);
   assert.match(msg(() => run([{tool:'adjust.set',args:{layer:'exp',params:{nope:1}}}],p)),/no parameter "nope"/);
+});
+
+/* ---- batch 1: layout, masks, composing ---- */
+const base1 = () => run([{tool:'shape.add',args:{width:200,height:100,id:'box1',x:100,y:100}},{tool:'shape.add',args:{width:200,height:100,id:'box2',x:400,y:400}},{tool:'shape.add',args:{width:200,height:100,id:'box3',x:900,y:1000}},
+  {tool:'text.add',args:{text:'Hello',id:'title',fontSize:100}}]).project;
+const at = (p,id) => p.layers.find(l => l.id === id);
+test('layer.align puts a layer on an edge with a margin', () => {
+  const p = base1(), r = run([{tool:'layer.align',args:{layer:'box1',to:'left',margin:40}},{tool:'layer.align',args:{layer:'box1',to:'bottom',margin:50}},{tool:'layer.align',args:{layer:'box2',to:'center'}}],p).project;
+  assert.equal(at(r,'box1').x,40+100-540); assert.equal(at(r,'box1').y,1350-50-50-675); assert.equal(at(r,'box2').x,0);
+  assert.match(msg(() => run([{tool:'layer.align',args:{layer:'background',to:'left'}}],p)),/text, shape and image/);
+});
+test('layer.distribute spaces centres evenly', () => {
+  const r = run([{tool:'layer.distribute',args:{layers:['box1','box2','box3'],axis:'horizontal'}}],base1()).project;
+  assert.equal(at(r,'box2').x,(at(r,'box1').x+at(r,'box3').x)/2); assert.match(msg(() => run([{tool:'layer.distribute',args:{layers:['box1','box2'],axis:'vertical'}}],base1())),/at least 3|minItems|3/);
+});
+test('layer.fit covers and contains', () => {
+  const p = base1(), cov = run([{tool:'layer.fit',args:{layer:'box1'}}],p).project, con = run([{tool:'layer.fit',args:{layer:'box1',mode:'contain'}}],p).project;
+  assert.equal(at(cov,'box1').height,1350); assert.equal(at(cov,'box1').width,2700); assert.equal(at(con,'box1').width,1080); assert.equal(at(con,'box1').height,540);
+});
+test('layer.crop and groups', () => {
+  const assets = {photo:{src:'data:image/png;base64,iVBORw0KGgo=',width:100,height:50}};
+  const p = run([{tool:'image.add',args:{asset:'photo',width:400,id:'pic1'}}],blank(),assets).project, c = run([{tool:'layer.crop',args:{layer:'pic1',left:.25,right:.25}}],p).project;
+  same(at(c,'pic1').crop,[.25,0,.5,1]); assert.equal(at(c,'pic1').width,200);
+  assert.match(msg(() => run([{tool:'layer.crop',args:{layer:'pic1',left:.6,right:.6}}],p)),/leaves nothing/);
+  const g = run([{tool:'layer.group',args:{layers:['box1','box3'],name:'Boxes',id:'grp'}}],base1()).project;
+  assert.equal(at(g,'box1').group,'grp'); assert.equal(at(g,'box3').group,'grp'); assert.equal(g.layers.findIndex(l => l.id === 'grp') < g.layers.findIndex(l => l.id === 'box1'),true);
+  const u = run([{tool:'layer.ungroup',args:{layer:'grp'}}],g).project; assert.equal(at(u,'grp'),undefined); assert.equal(at(u,'box1').group,undefined);
+});
+test('masks: rect, gradient, layer; clear; cannot mask an adjustment', () => {
+  const p = base1(), r = run([{tool:'mask.set',args:{layer:'box1',kind:'ellipse',x:50,y:50,w:300,h:200,feather:10}},{tool:'mask.set',args:{layer:'box2',kind:'gradient',toY:900}},{tool:'mask.set',args:{layer:'box3',kind:'layer',ref:'box1',channel:'luma'}}],p).project;
+  assert.equal(at(r,'box1').mask.kind,'ellipse'); assert.equal(at(r,'box1').mask.w,300); assert.equal(at(r,'box2').mask.kind,'gradient'); assert.equal(at(r,'box3').mask.ref,'box1');
+  assert.equal(at(run([{tool:'mask.clear',args:{layer:'box1'}}],r).project,'box1').mask,undefined);
+  const adj = run([{tool:'adjust.exposure',args:{exposure:1,id:'ex1'}}],p).project;
+  assert.match(msg(() => run([{tool:'mask.set',args:{layer:'ex1',kind:'rect'}}],adj)),/cannot be masked/); assert.match(msg(() => run([{tool:'mask.set',args:{layer:'box1',kind:'layer'}}],p)),/needs ref/);
+});
+test('adjust.clip limits an adjustment to a layer and refuses bad targets', () => {
+  const p = run([{tool:'adjust.exposure',args:{exposure:1,id:'ex1'}}],base1()).project, r = run([{tool:'adjust.clip',args:{layer:'ex1',target:'title'}}],p).project;
+  assert.equal(at(r,'ex1').clip,'title'); assert.equal(at(run([{tool:'adjust.clip',args:{layer:'ex1',target:''}}],r).project,'ex1').clip,undefined);
+  assert.match(msg(() => run([{tool:'adjust.clip',args:{layer:'ex1',target:'ex1'}}],p)),/./);
+});
+test('gradient.add builds stops from canvas pixels', () => {
+  const r = run([{tool:'gradient.add',args:{id:'grad',stops:[{at:1,color:'#101010'},{at:0,color:'#FF3B30'}],kind:'radial',fromX:540,fromY:675,toX:540,toY:1350}}]).project, g = at(r,'grad').gradient;
+  assert.equal(g.kind,'radial'); assert.equal(g.stops[0].color,'#ff3b30'); same(g.from,[0,0]); same(g.to,[0,675]);
+  assert.match(msg(() => run([{tool:'gradient.add',args:{stops:[{at:0,color:'#ffffff'}]}}])),/at least 2|minItems|stops/);
+  assert.match(msg(() => run([{tool:'gradient.add',args:{stops:[{at:2,color:'#ffffff'},{at:0,color:'#000000'}]}}])),/from 0 to 1/);
+});
+test('text.style and text.stack', () => {
+  const p = base1(), r = run([{tool:'text.style',args:{layer:'title',letterSpacing:12,warp:'arc',bend:50}}],p).project;
+  assert.equal(at(r,'title').letterSpacing,12); same(at(r,'title').warp,{style:'arc',bend:50}); assert.equal(at(run([{tool:'text.style',args:{layer:'title',warp:'none'}}],r).project,'title').warp,undefined);
+  const s = run([{tool:'text.stack',args:{lines:['A','B','C'],fontSize:100,id:'ln',lineHeight:1.5}}]).project;
+  same(['ln-3','ln-2','ln-1'],s.layers.filter(l => l.id.startsWith('ln')).map(l => l.id)); assert.equal(at(s,'ln-2').y,0); assert.equal(at(s,'ln-1').y,-150); assert.equal(at(s,'ln-3').y,150);
+});
+test('canvas colour mode and ppi', () => {
+  const r = run([{tool:'canvas.colour_mode',args:{mode:'bitmap',level:100}},{tool:'canvas.ppi',args:{ppi:300}}]).project; assert.equal(r.mode,'bitmap'); assert.equal(r.bitmap.level,100); assert.equal(r.ppi,300);
+  assert.equal(run([{tool:'canvas.colour_mode',args:{mode:'rgb'}}],r).project.mode,undefined);
 });

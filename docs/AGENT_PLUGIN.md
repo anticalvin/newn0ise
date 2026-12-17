@@ -4,7 +4,7 @@ Ask an AI chat to make something; it calls n0ise, looks at the result, fixes it 
 
 | Tool | Does |
 |---|---|
-| `n0ise_list_tools` | Lists the Studio tool registry (`studio-app/registry.js`, 34 tools today: canvas, shapes, text, images, layer styles, every adjustment), the 3D script functions, the Lab runner. Generated, so new tools appear with no plugin change. |
+| `n0ise_list_tools` | Lists the Studio tool registry (`studio-app/registry.js`, 46 tools today: canvas, shapes, text, images, layer styles, every adjustment), the 3D script functions, the Lab runner. Generated, so new tools appear with no plugin change. |
 | `n0ise_studio_apply` | Runs `{tool,args}` commands on a new or given project (all or nothing). Returns PNG, layers with stable ids, layout warnings, `links.open_in_n0ise`, project JSON, `preview_url`. |
 | `n0ise_lab_sketch` | p5.js sketch to PNG, run in `<iframe sandbox="allow-scripts">` (no `allow-same-origin`) with a CSP that blocks all network. |
 | `n0ise_model_3d` | 3D model script to four-view PNG, report, GLB (base64), model bundle. |

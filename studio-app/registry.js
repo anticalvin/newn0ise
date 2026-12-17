@@ -45,6 +45,12 @@ const StudioRegistry = (() => {
         if (s.minLength && v.length < s.minLength) fail(`${at} cannot be empty.`);
         if (s.pattern && !new RegExp(s.pattern).test(v)) fail(`${at} is not in the right form (${s.description || s.pattern}).`);
         out[k] = /^#[0-9a-f]{6}$/i.test(v) && s.pattern?.includes('0-9a-fA-F') ? v.toLowerCase() : v;
+      } else if (s.type === 'array') {
+        if (!Array.isArray(v)) fail(`${at} must be a list.`);
+        if (s.minItems && v.length < s.minItems) fail(`${at} needs at least ${s.minItems} items.`);
+        if (s.maxItems && v.length > s.maxItems) fail(`${at} can have at most ${s.maxItems} items.`);
+        const it = s.items?.type; if (it) v.forEach((x,i) => { if (typeof x !== it && !(it === 'object' && x && typeof x === 'object')) fail(`${at}[${i}] must be ${it === 'string' ? 'text' : 'an ' + it}.`); if (it === 'string' && s.items.maxLength && x.length > s.items.maxLength) fail(`${at}[${i}] is too long.`); });
+        out[k] = v;
       } else out[k] = v;
     }
     for (const k of Object.keys(args)) if (!(k in spec) && k !== 'layer' && k !== 'id') fail(`${tool} has no parameter "${k}". It has: ${Object.keys(spec).join(', ') || 'none'}.`);
@@ -143,6 +149,7 @@ const StudioRegistry = (() => {
       const doc = D.create('custom',false,[width,height]); doc.name = 'n0ise design'; doc.layers = [D.layer('background',{id:'background',name:'Background',fill:hex(fill,'background')})]; return api.normalize(doc);
     },
     define: def,
+    kit: {n,P,fail,hex,num,round,clone,D,FX,F,MAX_LAYERS,ID},   /* what later tool files (registry-*.js) build on */
     tools: () => TOOLS,
     enums() { return {font:[...F.groups().values()].flat(),blend:BLENDS(),shape:SHAPES,adjustment:adjKinds().filter(k => TOOLS.some(t => t.name === 'adjust.'+k)),styleEffect:EFFECTS}; },
     describe() {
@@ -150,7 +157,7 @@ const StudioRegistry = (() => {
       const props = t => Object.fromEntries(Object.entries(t.spec).map(([k,s]) => { const o = {...s}; delete o.required; if (o.enum === null) o.enum = k === 'font' ? en.font : en.blend; if (o.type === 'string' && o.pattern && o.default === undefined) delete o.default; return [k,o]; }));
       return {registry:VERSION,tools:TOOLS.map(t => ({name:t.name,title:t.title,group:t.group,summary:t.summary,target:t.target || 'layer',
         params:{type:'object',additionalProperties:false,properties:{...(t.target === 'layer' ? {} : {}),...props(t)}},required:Object.entries(t.spec).filter(([,s]) => s.required).map(([k]) => k),
-        ...(t.example ? {example:t.example} : {})})),enums:en,notes:'Positions are canvas pixels from the top-left; x,y = the layer centre. Layers listed top first. An adjustment affects every layer below it.'};
+        ...(t.example && !t.skipExample ? {example:t.example} : {})})),enums:en,notes:'Positions are canvas pixels from the top-left; x,y = the layer centre. Layers listed top first. An adjustment affects every layer below it.'};
     },
     /* run commands on a COPY of the project; returns the normalised result or throws and changes nothing */
     run(project,commands,ctx = {}) {
@@ -165,7 +172,7 @@ const StudioRegistry = (() => {
         if (cmd.layer && args.layer === undefined) args.layer = cmd.layer;
         const spec = {}; for (const [k,s] of Object.entries(t.spec)) spec[k] = s.enum === null ? {...s,enum:k === 'font' ? api.enums().font : BLENDS()} : s;
         let r; try { const a = check(spec,args,t.name); if (a.fill && t.name !== 'adjust.set') a.fill = hex(a.fill,t.name+'.fill'); r = t.run(c,a); } catch (e) { if (e.design) e.message = `${at} (${t.name}): ${e.message}`; throw e; }
-        for (const v of [r?.layer,r?.deleted]) if (v) changed.add(v);
+        for (const v of [r?.layer,r?.deleted,...(r?.changed || [])]) if (v) changed.add(v);
         results.push({tool:t.name,ok:true,...r});
       }
       const project2 = D.normalize(clone(work),() => { fail('Procedural layers cannot be edited with these tools.'); });
