@@ -73,6 +73,30 @@
      ".n0save"
     ]
    }
+  },
+  {
+   "action": "n0world",
+   "accept": {
+    "application/vnd.n0ise.world+zip": [
+     ".n0world"
+    ]
+   }
   }
- ]
+ ],
+ "share_target": {
+  "action": "n0world-share",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "files": [
+    {
+     "name": "file",
+     "accept": [
+      ".n0world",
+      "application/vnd.n0ise.world+zip"
+     ]
+    }
+   ]
+  }
+ }
 }

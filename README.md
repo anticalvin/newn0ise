@@ -8,7 +8,7 @@ n0ise is a collection of connected workspaces. Make a layered poster in Studio, 
 
 | Start here | What you can do |
 | --- | --- |
-| [Studio](https://n0ise.art/studio) | Compose with editable type, vectors, images, artboards, adjustments, masks, procedural Graph and a timeline. |
+| [Studio](https://n0ise.art/studio) | Compose with editable type, vectors, images, artboards, adjustments, masks, procedural Graph and a timeline. Opens PSD, PDF-compatible AI, SVG and PDF; [saves layered PSD](docs/STUDIO_PSD.md). |
 | [Camera](https://n0ise.art/effects?cam=1) / [Effects](https://n0ise.art/effects) | Shoot through live looks, or process existing photos and video. |
 | [Lab](https://n0ise.art/lab) | Write and run p5 sketches, generate editable vectors and build procedural forms. |
 | [3D](https://n0ise.art/3d) / [Character](https://n0ise.art/character) | Model, import, light, paint and stage objects; customize a character, pose it and dress it. |
@@ -32,7 +32,7 @@ For changes to bundled JavaScript, use Node 22 (as CI does), run `npm ci` and `n
 - [Core game authoring](docs/GAMEDEV.md), [route capability matrix](docs/CORE_CAPABILITIES.md), [Scout / Direct / Play](docs/DIRECT.md), and [scene APIs](AI.md)
 - [Studio design API and MCP](docs/design-api.md) and [n0ise LINK for ChatGPT](docs/CHATGPT_LINK.md)
 - [Plugins and tools](PLUGINS.md), [AI plugin guide](docs/ai-plugin-guide.md), and [Studio adjustment plugins](docs/STUDIO_PLUGINS.md)
-- [Creator kit](docs/creator-kit/README.md): `.n0world`, [editable procedural vectors](docs/creator-kit/vector-guide.md), [procedural forms](docs/creator-kit/form-guide.md), and the [text-to-model CLI](docs/MODELING_AGENT.md)
+- [Creator kit](docs/creator-kit/README.md): `.n0world` ([file format](docs/N0WORLD_FORMAT.md)), [editable procedural vectors](docs/creator-kit/vector-guide.md), [procedural forms](docs/creator-kit/form-guide.md), and the [text-to-model CLI](docs/MODELING_AGENT.md)
 - [Licensing](LICENSE) and [third-party code and asset credits](THIRD_PARTY.md). Model catalog entries can have their own terms; preserve attribution and check the license before redistributing an asset.
 
 ## Page addresses

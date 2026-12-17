@@ -1,6 +1,7 @@
 // The things the old 3D "World" could do, now living in Core: starter level, physics sandbox, proving ground, photo walk, and importing a .n0world file.
 // Everything here goes through core.exec (entity.create, boulder.drop, world.import), so it is validated, saved with the scene and undoable like any other Core change.
 // No second engine: levels are ordinary Core entities with static colliders, and the photo walk is an overlay on Core's own renderer.
+import { worldTextOf } from '../n0world-file.js';
 import { createPhotoWalk } from './photowalk.js';
 
 export function createWorldModes(app) {
@@ -62,7 +63,7 @@ export function createWorldModes(app) {
   function pickWorld() {
     return new Promise(res => {
       const f = document.createElement('input'); f.type = 'file'; f.accept = '.n0world,.json,application/json'; f.style.display = 'none'; document.body.appendChild(f);
-      f.addEventListener('change', async () => { const file = f.files && f.files[0]; f.remove(); if (!file) return res({ ok: false, msg: 'No file chosen' }); try { res({ ok: true, text: await file.text(), name: file.name.replace(/\.[^.]+$/, '') }); } catch (e) { res({ ok: false, msg: 'Could not read that file.' }); } });
+      f.addEventListener('change', async () => { const file = f.files && f.files[0]; f.remove(); if (!file) return res({ ok: false, msg: 'No file chosen' }); try { res({ ok: true, text: await worldTextOf(file).catch(async () => file.text()), name: file.name.replace(/\.[^.]+$/, '') }); } catch (e) { res({ ok: false, msg: 'Could not read that file.' }); } });
       f.addEventListener('cancel', () => { f.remove(); res({ ok: false, msg: 'No file chosen' }); }); f.click();
     });
   }

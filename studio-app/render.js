@@ -43,7 +43,7 @@ function createStudioRender(vector) {
   };
   const activeAt = (l,t) => l.dur === undefined || l.start === undefined || (t >= l.start && t < l.start+l.dur);
   async function prepare(doc) {
-    await Promise.all(doc.layers.filter(l => l.type === 'image').map(l => image(l.src).ready));
+    await Promise.all(doc.layers.flatMap(l => [l.type === 'image' ? l.src : null,l.mask?.kind === 'bitmap' ? l.mask.src : null]).filter(Boolean).map(src => image(src).ready));   /* pictures and bitmap masks, so the first frame is already masked */
   }
 
   const {pathData,generateGeometry,geometryMarkup,geometryBounds,viewBox} = vector;
@@ -254,6 +254,15 @@ function createStudioRender(vector) {
     else if (l.type === 'procgraph') { g.save(); g.translate(dw/2,dh/2); drawProcGraph(g,l,dw,dh); g.restore(); }
     else drawLayer(g,l,dw,dh,false);
     return cv;
+  }
+  /* one layer alone as pixels at W x H, with its look and layer style applied; its mask comes back separately (a canvas with the coverage in alpha, or null).
+     For layered exports (PSD). Call after a render so liveDoc is the current document. */
+  function layerRaster(l,W,H) {
+    const [dw] = dimensions(liveDoc), k = W/dw;
+    let cv = layerCanvas(l,W,H);
+    if (l.look && typeof StudioLooks !== 'undefined') { try { cv = StudioLooks.apply(cv,l.look,W,H,liveDoc.time ?? 0) || cv; } catch { /* keep the plain layer */ } }
+    if (l.style) applyFx(cv.getContext('2d'),{...l,mask:null},W,H,k,liveDoc);
+    return {canvas:cv,mask:l.mask ? maskSurface(l.mask,W,H,k,l,liveDoc) : null};
   }
   const rasterizeLayer = (l,W,H) => layerCanvas(l,W,H).getContext('2d').getImageData(0,0,W,H).data;
   function procSource(kind,type,layerId,W,H,fit) {
@@ -608,5 +617,5 @@ function createStudioRender(vector) {
   }
 
   const textObject = l => project(l)?.object || null;
-  return {media,activeAt,draw,drawLayer,toSVG,prepare,image,inside,bounds,corners,local,dimensions,center,transform,radians,pathData,vectorImage,procStatus,procPeek,setExact,rasterizeLayer,layerSig,textObject,bumpFonts};
+  return {media,activeAt,draw,drawLayer,toSVG,prepare,image,inside,bounds,corners,local,dimensions,center,transform,radians,pathData,vectorImage,procStatus,procPeek,setExact,rasterizeLayer,layerRaster,layerSig,textObject,bumpFonts};
 }

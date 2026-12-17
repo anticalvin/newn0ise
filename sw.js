@@ -18,13 +18,15 @@ const LAUNCHER=/(^|\/)(index\.html|hub\.html|hub)?$/;
 const htmlTwin=u=>{const p=u.pathname.replace(/\/+$/,'');return !p||/\.[a-z0-9]+$/i.test(p)?null:p+'.html';};
 const twin=(r,u)=>{const t=r.mode==='navigate'&&htmlTwin(u);return t?caches.match(t).then(m=>m||(/\/studio\.html$/.test(t)?caches.match(t.replace('studio.html','studio-app.html')):null)):null;};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u)))).then(()=>self.skipWaiting()));});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='n0-share').map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 const put=(r,res)=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp)).catch(()=>{});}return res;};
 const cacheFirst=r=>caches.match(r).then(m=>m||fetch(r).then(res=>put(r,res)));
 const swr=r=>caches.match(r,{ignoreSearch:false}).then(m=>{const n=fetch(r,{cache:'no-cache'}).then(res=>put(r,res)).catch(()=>m);return m||n;});
 const netFirst=r=>fetch(r,{cache:'no-cache'}).then(res=>put(r,res)).catch(()=>caches.match(r).then(m=>m||caches.match(r,{ignoreSearch:true})).then(m=>m||twin(r,new URL(r.url))).then(m=>m||(r.mode==='navigate'?caches.match('offline.html'):Response.error())));
+/* Web Share Target: a .n0world shared to n0ise from another app arrives as a POST; keep the file in a cache for the viewer page, then send the browser there */
+const shareTarget=async r=>{try{const f=(await r.formData()).get('file');if(f&&f.size){const c=await caches.open('n0-share');await c.put('shared-file',new Response(f,{headers:{'x-name':encodeURIComponent(f.name||'shared.n0world')}}));}}catch(_){}return Response.redirect(new URL('n0world.html?shared=1',self.registration.scope).href,303);};
 self.addEventListener('fetch',e=>{
-  const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
+  const r=e.request;if(r.method==='POST'&&/\/n0world-share$/.test(new URL(r.url).pathname)){e.respondWith(shareTarget(r));return;}if(r.method!=='GET')return;const u=new URL(r.url);
   if(u.origin===location.origin){
     const w=needsIso(r)?p=>p.then(iso):p=>p;
     if(/[?&]v=\w+/.test(u.search)||/\.(glb|ktx2|woff2?)$/.test(u.pathname))e.respondWith(w(cacheFirst(r).catch(()=>netFirst(r))));

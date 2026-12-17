@@ -37,7 +37,7 @@ if(phone)await send('Emulation.setUserAgentOverride',{userAgent:'Mozilla/5.0 (iP
 const ev=async x=>{const r=await send('Runtime.evaluate',{expression:x,returnByValue:true,awaitPromise:true});return r.result&&r.result.value;};
 const go=async url=>{await send('Page.navigate',{url});for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,250));if(await ev('document.readyState')==='complete')break;}await new Promise(r=>setTimeout(r,900));};
 // [file, clean path, expected title fragment]
-const PAGES=[['index.html','/','n0ise'],['hub.html','/hub','n0ise'],['effects.html','/effects',''],['studio-app.html','/studio','studio'],['3d.html','/3d',''],['lab.html','/lab',''],['board.html','/board',''],['nodes.html','/nodes',''],['character.html','/character',''],['core.html','/core',''],['desktop.html','/desktop','']];
+const PAGES=[['index.html','/','n0ise'],['hub.html','/hub','n0ise'],['effects.html','/effects',''],['studio-app.html','/studio','studio'],['3d.html','/3d',''],['lab.html','/lab',''],['board.html','/board',''],['nodes.html','/nodes',''],['character.html','/character',''],['core.html','/core',''],['desktop.html','/desktop',''],['n0world.html','/n0world','']];
 let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m);}else if(process.argv.includes('--verbose'))console.log('ok  ',m);};
 for(const [file,clean] of PAGES){
   for(const entry of ['/'+file+'?x=1#h','/'+(clean==='/'?'':clean.slice(1))+'?x=1#h']){
