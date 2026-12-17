@@ -45,7 +45,7 @@ const isSolid = v => v && v.kind === 'solid';
 const typeName = v => v == null ? 'nothing' : isSolid(v) ? 'a solid' : v.kind === 'profile' ? 'a 2D profile' : v.kind === 'path' ? 'a path' : v.kind === 'material' ? 'a material' : Array.isArray(v) ? 'a list' : typeof v === 'number' ? 'a number' : typeof v === 'string' ? 'text' : typeof v === 'boolean' ? 'true/false' : 'a value';
 const TYPE_WORD = { num: 'a number', int: 'a whole number', str: 'text', bool: 'true or false', list: 'a list', vec3: 'a list of three numbers like [0, 1, 0]', solid: 'a solid shape', profile: 'a 2D profile (rect, circle, poly…)', path: 'a path (path(...))', mat: 'a material', any: 'a value', pts: 'a list of points', nums: 'a list of numbers' };
 function coerce(v, type, fname, pname) {
-  const bad = () => { throw new ScriptError(`${fname}(): "${pname}" should be ${TYPE_WORD[type] || type}, but it is ${typeName(v)}.`, 0, 0, 'TYPE'); };
+  const bad = () => { throw new ScriptError(`${fname}(): "${pname}" should be ${TYPE_WORD[type] || type}, but it is ${typeName(v)}.${fname === 'mat' && pname === 'subject' && typeof v === 'string' ? ' To make a reusable material, write wood = material("oak", "#b88a5a", 0, 0.7); mat(...) paints a shape: box(1,1,1) | mat("oak", "#b88a5a").' : ''}${type === 'str' && isSolid(v) ? ' A shape you named top, bottom, front, back, left, right, sides or rim hides the face selector of the same name: rename your shape (for example desk_top).' : ''}`, 0, 0, 'TYPE'); };
   switch (type) {
     case 'any': return v;
     case 'num': if (typeof v !== 'number' || !Number.isFinite(v)) bad(); return v;

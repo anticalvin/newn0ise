@@ -1,0 +1,13 @@
+# wooden chair with a curved back and a turned vase
+seat_w = 0.45
+seat_h = 0.45
+wood = material("oak", "#b88a5a", 0, 0.7)
+seat = box(seat_w, 0.04, seat_w) | bevel(0.01, top_rim) | move(0, seat_h, 0) | paint(all, wood)
+leg_a = cyl(0.02, seat_h) | move(-0.19, seat_h/2, -0.19)
+leg_b = cyl(0.02, seat_h) | move(0.19, seat_h/2, -0.19)
+leg_c = cyl(0.02, seat_h) | move(-0.19, seat_h/2, 0.19)
+leg_d = cyl(0.02, seat_h) | move(0.19, seat_h/2, 0.19)
+post_l = box(0.03, 0.45, 0.03) | move(-0.19, seat_h+0.245, -0.19)
+post_r = box(0.03, 0.45, 0.03) | move(0.19, seat_h+0.245, -0.19)
+back_rail = box(0.4, 0.08, 0.025) | move(0, seat_h+0.4, -0.19)
+vase = revolve([[0.0,0],[0.06,0],[0.08,0.05],[0.1,0.14],[0.06,0.26],[0.04,0.3],[0.05,0.33],[0.0,0.33]]) | move(0.6, 0, 0) | paint(all, material("glaze","#4a5560",0.1,0.3))

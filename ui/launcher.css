@@ -36,12 +36,12 @@ main{height:clamp(490px,72dvh,850px)}
 .door h2,.door .go{mix-blend-mode:normal}
 
 /* A different tint identifies each tool in both launcher layouts. */
-#library{--tone:#f3c79b}
-#library :is(#d6,[data-tool=studio],[data-tool=nodes]){--tone:#ccaef4}
-#library :is(#d2,[data-tool=effects],[data-tool=after]){--tone:#ffab98}
-#library :is(#d5,[data-tool=lab],[data-tool=core]){--tone:#97ddca}
-#library :is(#d3,[data-tool="3d"],[data-tool=physics]){--tone:#a2c8fa}
-#library :is([data-tool=human],[data-tool=room]){--tone:#dbdf9a}
+#library{--tone:#d8d3c8}
+#library :is(#d6,[data-tool=studio],[data-tool=nodes]){--tone:#d8d3c8}
+#library :is(#d2,[data-tool=effects],[data-tool=after]){--tone:#d8d3c8}
+#library :is(#d5,[data-tool=lab],[data-tool=core]){--tone:#d8d3c8}
+#library :is(#d3,[data-tool="3d"],[data-tool=physics]){--tone:#d8d3c8}
+#library :is([data-tool=human],[data-tool=room]){--tone:#d8d3c8}
 #library{padding:10px max(10px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))}
 main,#tools{background:none;gap:8px}
 .door,#tools a{isolation:isolate;position:relative;overflow:hidden;border-radius:18px;border:1px solid #ffffff12;background:var(--n-panel)}
@@ -96,3 +96,7 @@ main,#tools{background:none;gap:8px}
   .n-io .door,.n-io #tools a{transition:opacity .45s var(--ease-out,ease-out),translate .45s var(--ease-out,ease-out),scale .45s var(--ease-out,ease-out)}
  }
 }
+
+/* one neutral tone, one accent: the pastel per-tool tints and glows are gone */
+.door::before,#tools a::before{display:none}
+.door canvas{filter:grayscale(1) contrast(1.1)}

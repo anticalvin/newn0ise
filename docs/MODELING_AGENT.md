@@ -26,7 +26,8 @@ a | cut(b)  cut(tool, at=[(x,z),...])  union(a,b)  intersect(a,b)  join(a,b)  # 
 a | bevel(0.02, top_rim)  shell(0.05, open=top)  solidify(0.05)  mirror("x")  pattern_linear(n,(dx,dy,dz))  pattern_radial(n)
 a | move(x,y,z) rot(x,y,z) scale(s) center() ground()  on(base, top|bottom|left|right|front|back, dx,dy,dz)  align("y","min",0)
 selectors: top bottom sides front back left right up down all | sharp vertical horizontal top_rim bottom_rim rim   (join with +)
-mat("name","#rrggbb",metallic,roughness)  material(...)  paint(top, m)
+shape | mat("name","#rrggbb",metallic,roughness)   # paints a shape
+m = material("name","#rrggbb",metallic,roughness)   # a reusable material, used as shape | paint(top, m)
 ```
 
 ## Ten rules
