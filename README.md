@@ -1,13 +1,36 @@
 # n0ise
 
-Effects, a 3D studio with a World builder, and a p5 Lab, as a static site (no build step for visitors; `npm run build` bundles the sources in `src/`).
+**A browser-native creative suite and game engine for making artwork, live visuals, 3D scenes, characters, and playable worlds.**
 
-- Plugins and tools (`.n0fx`): [PLUGINS.md](PLUGINS.md), [docs/ai-plugin-guide.md](docs/ai-plugin-guide.md)
-- Worlds an AI can write (`.n0world`): [docs/creator-kit](docs/creator-kit/README.md)
-- [Editable procedural vectors in Lab and Studio](docs/creator-kit/vector-guide.md)
-- Procedural objects that keep their recipe (`.n0form`, Lab → 3D OBJECT): [docs/creator-kit/form-guide.md](docs/creator-kit/form-guide.md)
-- Building scenes from code or an AI: [AI.md](AI.md)
-- 3D model browser (Sketchfab): Models tab (inline), Scene tab, Empty-state or the launch screen > Browse models. Searching is public; importing needs your own free Sketchfab API token (sketchfab.com > Settings > Password & API), kept only in your browser. Each model's author and licence are shown and in the import toast; keep that credit with your work.
-- 3D materials: Material tab > My materials saves the selected object's surface, texture or node pattern to a library on this device, reuses it on any object, and exports or imports it as a `.n0mat.json` file. Paint layers stay with their object and the project.
-- Toon effects (Effects > Toon): Cel Shade, Comic Ink and Clean Halftone, with presets.
-- Third-party licences: [THIRD_PARTY.md](THIRD_PARTY.md)
+[Open n0ise](https://n0ise.art) · [Current features and development status](docs/PRODUCT_STATUS.md) · [Developer and agent entry points](AGENTS.md)
+
+n0ise is a collection of connected workspaces. Make a layered poster in Studio, build an effect around live footage, write a procedural sketch in Lab, model an object in 3D, or walk through a scene in Core. Supported handoffs carry editable data or a model snapshot, not just a screenshot; capabilities vary by route and asset type.
+
+| Start here | What you can do |
+| --- | --- |
+| [Studio](https://n0ise.art/studio-app.html) | Compose with editable type, vectors, images, artboards, adjustments, masks, procedural Graph and a timeline. |
+| [Camera](https://n0ise.art/effects.html?cam=1) / [Effects](https://n0ise.art/effects.html) | Shoot through live looks, or process existing photos and video. |
+| [Lab](https://n0ise.art/lab.html) | Write and run p5 sketches, generate editable vectors and build procedural forms. |
+| [3D](https://n0ise.art/studio.html) / [Character](https://n0ise.art/character.html) | Model, import, light, paint and stage objects; customize a character, pose it and dress it. |
+| [Board](https://n0ise.art/board.html) / [Nodes](https://n0ise.art/nodes.html) | Collect references and sketch on an infinite canvas, or inspect cross-workspace links in Nodes. |
+| [Core](https://n0ise.art/core.html) | **Desktop web beta.** Build, play, direct and package 3D game projects. World and cinematic features differ by route. |
+| [Room](https://n0ise.art/?room) / [Desktop](https://n0ise.art/desktop.html) | Enter the interactive desktop-web room or use the windowed workspace and file launcher. |
+
+## Run from a checkout
+
+The public site serves static files. Visitors do not need Node, Rust, or a build step. To work locally, serve the repository root over HTTP rather than opening the HTML through `file://`:
+
+```sh
+python3 -m http.server 8000
+# Open http://localhost:8000/hub.html
+```
+
+For changes to bundled JavaScript, use Node 22 (as CI does), run `npm ci` and `npm run build`. Edit the source, not the generated bundles. The [current code map](docs/PRODUCT_STATUS.md#code-map-and-build) covers what ships statically, what must be rebuilt, and which workflows have tests. An installed web app is not a native iPhone/App Store build.
+
+## Developer references
+
+- [Core game authoring](docs/GAMEDEV.md), [route capability matrix](docs/CORE_CAPABILITIES.md), [Scout / Direct / Play](docs/DIRECT.md), and [scene APIs](AI.md)
+- [Studio design API and MCP](docs/design-api.md) and [n0ise LINK for ChatGPT](docs/CHATGPT_LINK.md)
+- [Plugins and tools](PLUGINS.md), [AI plugin guide](docs/ai-plugin-guide.md), and [Studio adjustment plugins](docs/STUDIO_PLUGINS.md)
+- [Creator kit](docs/creator-kit/README.md): `.n0world`, [editable procedural vectors](docs/creator-kit/vector-guide.md), [procedural forms](docs/creator-kit/form-guide.md), and the [text-to-model CLI](docs/MODELING_AGENT.md)
+- [Licensing](LICENSE) and [third-party code and asset credits](THIRD_PARTY.md). Model catalog entries can have their own terms; preserve attribution and check the license before redistributing an asset.
