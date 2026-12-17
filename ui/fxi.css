@@ -133,6 +133,7 @@ body[data-dt=hw] #peek,body[data-dt=hw] #strip,body[data-dt=col] #peek,body[data
 /* peek: effect name, hero controls, effect cards */
 .dock .fxname{padding:18px 14px 6px}
 .dock .fxname b{font:550 22px var(--lab);letter-spacing:-.6px}
+.fxname{align-items:center}.fxname .fxcmp{margin-left:auto;min-height:44px;min-width:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:#ffffff09;color:var(--ink);font:500 12px var(--lab);text-transform:none;letter-spacing:0}.fxname .fxcmp[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.fxname .fxcmp:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dock .moderow{padding:6px 14px 6px;gap:8px}
 .dock .moderow .btn{min-height:44px;border-radius:99px;font:500 11.5px var(--lab);text-transform:none;letter-spacing:0;background:#ffffff09;min-width:0}
 .dock .railtabs{padding:6px 14px 0;gap:6px}

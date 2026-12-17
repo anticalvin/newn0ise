@@ -28,6 +28,10 @@ a{color:inherit}button,.btn{font:inherit;color:inherit;cursor:pointer}
 .b.go{background:var(--ac);color:#111;border-color:transparent}
 #panel{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:5;border-radius:26px;padding:4px 8px 8px;display:flex;flex-direction:column;gap:4px;max-height:44dvh;transition:max-height .28s cubic-bezier(.2,.9,.3,1.1)}
 #panel[data-lvl="0"]{max-height:112px}#panel[data-lvl="0"] #fp,#panel[data-lvl="0"] #facts{display:none}#panel[data-lvl="2"]{max-height:82dvh}
+@media (max-width:859px){#panel[data-lvl="2"]{max-height:56dvh}}
+/* controls stay inert until the model is ready; a failed load shows Retry */
+body[data-fstate]:not([data-fstate=ready]) :is(#fp,#facts,#ftabs,#fundo,#fredo,#fface){pointer-events:none;opacity:.45}
+#fload .b{margin:10px auto 0;display:flex}
 #fhandle{border:0;background:none;min-height:44px;margin:-4px 0 -14px;display:grid;place-items:center;touch-action:none;color:inherit}#fhandle i{width:44px;height:5px;border-radius:3px;background:currentColor;opacity:.4}
 #facts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:2px}#facts .b{flex:none}#facts .go{flex:1;min-width:120px;order:-1}
 .tiles{display:flex;gap:6px;overflow-x:auto;flex:1 1 100%;padding:2px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
@@ -74,7 +78,7 @@ h3{margin:10px 0 2px;font:800 12px var(--lab);letter-spacing:.1em;text-transform
 #fp .tile[hidden]{display:none}#fp .compare{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
 #fp :focus-visible{outline:2px solid #eaa466;outline-offset:2px}
 </style></head>
-<body>
+<body data-fstate="loading">
 <canvas id="fc" tabindex="0" aria-label="Character preview. Drag to turn, pinch or scroll to zoom."></canvas>
 <div id="top">
   <a class="b glass" href="studio.html" aria-label="Back to 3D">‹ 3D</a>
@@ -103,7 +107,7 @@ h3{margin:10px 0 2px;font:800 12px var(--lab);letter-spacing:.1em;text-transform
 </div>
 <div id="fload" class="glass" role="status">Loading the character…</div>
 <div id="ft" class="glass" role="status" hidden></div>
-<script type="module" src="assets/figure.js?v=9b7a426e"></script>
+<script type="module" src="assets/figure.js?v=eeebe9a2"></script>
 <script type="module" src="ui/kit.js"></script>
 </body>
 </html>

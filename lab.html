@@ -25,7 +25,7 @@
   <div class="desktop-only desk-global"><button class="desk-btn" type="button" id="desktop-save" title="Save this sketch in this browser">Save</button></div>
   <div class="header-end"><a class="round" id="studio-link" href="studio-app.html" aria-label="Studio" title="Studio"><svg><use href="#i-cube"/></svg></a><a class="round" id="nodes-link" href="nodes.html" aria-label="Node editor" title="Node editor"><svg><use href="#i-nodes"/></svg></a><button class="round" type="button" id="menubtn" aria-label="Workspace menu"><svg><use href="#i-more"/></svg></button></div>
 </header>
-<section class="view wide lab" id="lab" aria-label="Lab">
+<section class="view wide lab" id="lab" aria-label="Lab" data-lm="play">
   <div class="widebar"><a class="wordmark lab-word" href="hub.html" aria-label="n0ise home">lab.</a><span class="desk-title"><strong>Lab</strong><span class="desk-muted">Generative workspace</span></span><div class="actions"><div class="lab-modes" role="group" aria-label="Lab mode"><button class="desk-btn" type="button" id="modeSketch" aria-pressed="true">Sketch</button><button class="desk-btn" type="button" id="modeVector" aria-pressed="false" disabled>Vector</button></div><button class="desk-btn desk-src" type="button" id="src-toggle" aria-pressed="true" aria-controls="editor"><svg><use href="#i-presets"/></svg>Source</button><button class="ghost" type="button" id="pause" aria-label="Pause preview" aria-pressed="false"><svg><use href="#i-pause"/></svg></button><button class="ghost mobile-only" type="button" id="lab-menu" aria-label="Lab menu"><svg><use href="#i-more"/></svg></button></div></div>
   <div class="lab-preview stage" id="stage">
     <iframe id="preview" title="Live p5 sketch" sandbox="allow-scripts allow-downloads"></iframe>
@@ -34,6 +34,7 @@
   </div>
   <div class="status-line"><span id="status">Preparing canvas…</span><div id="error" role="alert"></div></div>
   <div class="status-line" id="pathbar" hidden><span id="pathinfo"></span><button class="pill" type="button" id="pathMake">Make tube in 3D</button><button class="pill" type="button" id="pathUpdate">Update in 3D</button></div>
+  <div class="lab-play" id="labPlay" role="group" aria-label="Play or code"><button type="button" data-lm="play" aria-pressed="true">Play</button><button type="button" data-lm="code" aria-pressed="false">Code</button></div>
   <div class="lab-meta"><span><strong id="sketch-name">Sketch</strong><small id="run-state">p5.js · Ready</small></span><button class="pill run" type="button" id="run"><svg><use href="#i-play"/></svg>Run</button></div>
   <div class="status-line" id="vector-status-line" hidden><span id="vector-status" role="status"></span><div id="vector-error" role="alert"></div></div>
   <div class="lab-meta" id="vector-meta" hidden><span><strong id="vector-name">Concentric Geometry</strong><small id="vector-info"></small></span><button class="pill run" type="button" id="vector-variation">New variation</button></div>

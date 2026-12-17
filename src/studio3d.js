@@ -2094,7 +2094,7 @@ function setTab(id){
   if(paneEls.lookfx)paneEls.lookfx.hidden=id==='mat';
   if(lookSw)lookSw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===id)));
   try{const t=$('#tab_'+disp);if(t&&t.scrollIntoView&&!mqDesk.matches)tabsEl.scrollTo({left:t.offsetLeft-tabsEl.clientWidth/2+t.offsetWidth/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}catch(e){}
-  panes.scrollTop=0;S.tab=id;try{SIG&&SIG.onTab(id);}catch(e){console.error(e);}try{setSelBox();}catch(e){}try{paintBar();}catch(e){}
+  panes.scrollTop=0;S.tab=id;try{syncQuick(id);}catch(e){}try{SIG&&SIG.onTab(id);}catch(e){console.error(e);}try{setSelBox();}catch(e){}try{paintBar();}catch(e){}
   if(id!=='mat'&&MS)MS.paintOff();
   if(id==='garm'&&GARM){try{GARM.open();}catch(e){console.error(e);}}
   if(BLD){if(id==='build')BLD.show();else BLD.off();}
@@ -2112,6 +2112,20 @@ function placeTabs(){
   if(tabsEl.parentNode!==sheetEl||tabsEl.nextElementSibling!==ref)sheetEl.insertBefore(tabsEl,ref);
   tabsEl.classList.toggle('dock',!mqDesk.matches);
 }
+/* Phones lead with what you do to the selected object: Add, Transform, Material. The longer workspace list sits behind More. */
+function buildQuick(){
+  const q=el('div','quick');q.id='quick';q.setAttribute('role','toolbar');q.setAttribute('aria-label','Add, transform, material');
+  const mk=(k,l,run)=>{const b=el('button','qk',l);b.type='button';b.dataset.q=k;b.addEventListener('click',run);q.appendChild(b);return b;};
+  const jump=(label,miss)=>{q.dataset.last=label==='Selected'?'transform':'add';setTab('scene');if(sheet.idx<2)sheet.setIdx(2);requestAnimationFrame(()=>{const h=[...paneEls.scene.querySelectorAll('.st')].find(e=>e.textContent.trim().startsWith(label));
+    if(h){(h.closest('.sec')||h).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}else if(miss)toast(miss);});};
+  mk('add','Add',()=>jump('Objects'));
+  mk('transform','Transform',()=>jump('Selected','Tap an object first, then Transform.'));
+  mk('mat','Material',()=>{setTab('mat');if(sheet.idx<2)sheet.setIdx(2);});
+  const more=mk('more','More',()=>{const open=sheetEl.classList.toggle('more');more.setAttribute('aria-expanded',String(open));});more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','tabs');
+  sheetEl.insertBefore(q,tabsEl);
+}
+function syncQuick(id){const q=$('#quick');if(!q)return;const sel=id==='mat'||(id==='look'&&S.lookSub==='mat')?'mat':id==='scene'?(q.dataset.last==='transform'?'transform':'add'):'';
+  for(const b of q.querySelectorAll('.qk'))if(b.dataset.q!=='more')b.setAttribute('aria-pressed',String(b.dataset.q===sel));}
 function buildTabs(){
   TABN.forEach(([k,l])=>{
     const b=el('button','tab',l);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(TABIC[k]||'')+'</svg><span>'+l+'</span>';b.id='tab_'+k;b.setAttribute('role','tab');
@@ -2606,7 +2620,7 @@ function buildHud(){
 
 /* ---------- boot ---------- */
 PR=window.__pose=createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById,bump,toast,markDirty});PR.onChange=()=>{try{refreshInspector();}catch(e){}};
-window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({THREE,camera,canvas,S,objById,bump,toast,onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,createBall,fxOpen,gotoTab:k=>{setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:v=>{scene.environmentIntensity=v;hemi.intensity=.2+v*.7;},pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildHud();buildScenePane();MODELS=KIT.modelsPane(paneEls.models);MKP=buildModelKit();buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
+window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({THREE,camera,canvas,S,objById,bump,toast,onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,createBall,fxOpen,gotoTab:k=>{setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:v=>{scene.environmentIntensity=v;hemi.intensity=.2+v*.7;},pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildQuick();buildHud();buildScenePane();MODELS=KIT.modelsPane(paneEls.models);MKP=buildModelKit();buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
 if(renderer){buildLookPane();}
 buildExportPane();
 setTab('scene');
@@ -2753,6 +2767,7 @@ function studioMeshOf(o){
     material:mat,transform:{rotation:[0,0,0]},camera:{azimuth:22,elevation:12,zoom:1}},parts:parts.length,tris:ia.length/3,mapped:!!mat.map,posed:skinned,decimated};
 }
 async function sendToStudio(o){
+  await keepForReturn();
   if(SHARED&&o.meta&&o.meta.shared){ // a shared asset goes with its link: id, revision and the snapshot of that revision
     const rec=await SHARED.record(o);
     await handoffPut(new Blob([JSON.stringify(rec.snapshot)],{type:'application/json'}),{from:'3d',name:o.name,link:ASSETREG.linkOf(rec)},'mesh3d');
@@ -2829,8 +2844,17 @@ const PDB=()=>new Promise((res,rej)=>{const q=indexedDB.open('n0ise-studio',1);q
 const idbPut=async(k,v)=>{const db=await PDB();return new Promise((res,rej)=>{const tx=db.transaction('proj','readwrite');tx.objectStore('proj').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});};
 const idbGet=async k=>{const db=await PDB();return new Promise((res,rej)=>{const r=db.transaction('proj').objectStore('proj').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});};
 var autoT=0,restoring=false;
-function markDirty(){if(restoring||!window.indexedDB)return;clearTimeout(autoT);autoT=setTimeout(async()=>{
-  try{if(!S.objs.length)return;const {files,count}=await projectFiles();if(!count)return;const b=zipStore(files);await idbPut('last',{t:Date.now(),count,bytes:await b.arrayBuffer()});}catch(e){}},4000);}
+async function flushAuto(){
+  try{if(restoring||!window.indexedDB||!S.objs.length)return;const {files,count}=await projectFiles();if(!count)return;const b=zipStore(files);await idbPut('last',{t:Date.now(),count,bytes:await b.arrayBuffer()});}catch(e){}}
+function markDirty(){if(restoring||!window.indexedDB)return;clearTimeout(autoT);autoT=setTimeout(flushAuto,4000);}
+/* leaving for another tool (or being backgrounded) must not lose the scene: save now, and remember what was selected and where the camera was, so Back lands on the same view */
+/* object ids are new after a reopen, so the selection is kept as a position in the list */
+const returnState=()=>JSON.stringify({selIdx:S.objs.findIndex(o=>o.id===S.sel),cam:camera.position.toArray(),target:controls.target.toArray(),tab:S.tab,t:Date.now()});
+async function keepForReturn(){
+  clearTimeout(autoT);
+  try{sessionStorage.setItem('n0.3d.return',returnState());}catch(e){}
+  await flushAuto();}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(autoT);flushAuto();try{sessionStorage.setItem('n0.3d.return',returnState());}catch(e){}}});
 ['pointerup','keyup','change'].forEach(ev=>addEventListener(ev,markDirty,true));
 addEventListener('pagehide',()=>{clearTimeout(autoT);});
 /* undo and redo for the scene: where things are, whether they show, their colour and their look. Taken after each finished gesture. */
@@ -3518,6 +3542,19 @@ async function openInEffects(){
   try{S.exporting=true;await waitFrames(3);const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));S.exporting=false;if(!blob)throw new Error('empty');
     await handoffPut(blob,{from:'3d'});location.href='effects.html#from=3d';}catch(e){S.exporting=false;toast('Couldn’t hand the picture over');}
 }
+/* header cube: send the selected object to Studio (the link used to just open Studio empty) */
+{const sl=document.getElementById('studio-link');if(sl)sl.addEventListener('click',async e=>{e.preventDefault();const o=objById(S.sel);
+  if(!o||o===SKY||o===LIGHTO||o===GROUNDO){toast('Select an object first, then send it to Studio.',3500);return;}
+  try{await sendToStudio(o);toast('Sending to Studio…');location.href='studio-app.html#from=3d';}catch(err){toast('Couldn’t send that object: '+(err.message||err),5000);}});}
+/* Back from another tool: reopen the saved scene, then the same object and camera */
+setTimeout(async()=>{if(location.hash!=='#back')return;history.replaceState(null,'',location.pathname);
+  let ret=null;try{ret=JSON.parse(sessionStorage.getItem('n0.3d.return')||'null');}catch(e){}
+  const L=document.getElementById('launch');if(L)L.hidden=true;
+  if(!S.objs.length)await restoreLast();
+  if(ret){if(ret.tab&&ret.tab!==S.tab&&ret.tab!=='world'){try{setTab(ret.tab);}catch(e){}}
+    if(ret.selIdx>=0&&S.objs[ret.selIdx])selectObj(S.objs[ret.selIdx].id);
+    if(Array.isArray(ret.cam)&&ret.cam.length===3&&Array.isArray(ret.target)){camera.position.fromArray(ret.cam.map(Number));controls.target.fromArray(ret.target.map(Number));controls.update();bump();}}
+},900);
 setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(m[1]==='labtex'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;setTab('mat');if(!mqDesk.matches)sheet.setIdx(2);try{localStorage.setItem('n0.matsec','lab');}catch(e){}toast(S.objs.length?'Pick an object, then Use latest from Lab.':'Add a shape, then Use latest from Lab.',4500);if(MS)MS.refresh();return;}
   if(m[1]==='labpath'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;const pm=await labPathRecord();if(!pm){toast('No path arrived from Lab. Press Make tube in 3D in the Lab page again.',4500);return;}await applyLabPath(pm,{create:true});return;}

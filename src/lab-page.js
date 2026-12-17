@@ -496,3 +496,7 @@ Promise.all([editorReady,import('./lab-vector.js')]).then(([editor,module])=>{
 }).catch(e=>{$('status').textContent='Vector Lab could not load: '+e.message});
 $('modeForm').addEventListener('click',async()=>{const b=$('modeForm');b.disabled=true;try{const m=await import('../assets/labform.js?v=1');await m.openFormLab();}catch(e){$('status').textContent='3D object mode couldn’t load: '+(e.message||e);}b.disabled=false;});
 try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});}catch{}
+
+/* Phones: Play keeps the preview fixed with a tray that scrolls on its own; Code is a separate mode. Wide screens show everything, so the toggle is hidden there (ui/lab.css). */
+(()=>{const lab=document.getElementById('lab'),box=document.getElementById('labPlay');if(!lab||!box)return;
+  box.addEventListener('click',e=>{const b=e.target.closest('button[data-lm]');if(!b)return;lab.dataset.lm=b.dataset.lm;for(const x of box.querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));});})();

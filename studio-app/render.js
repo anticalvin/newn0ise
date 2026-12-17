@@ -82,7 +82,7 @@ function createStudioRender(vector) {
   }
 
   function project(l) {
-    const key = [l.type,l.videoId,l.fill,l.stroke,l.strokeWidth,l.shape,l.width,l.height,l.text,l.font,l.fontSize,l.fontWeight,fontEpoch,l.src,l.crop,l.points,l.points?.length,l.closed,l.breaks];
+    const key = [l.type,l.videoId,l.fill,l.stroke,l.strokeWidth,l.shape,l.width,l.height,l.text,l.font,l.fontSize,l.letterSpacing,l.fontWeight,fontEpoch,l.src,l.crop,l.points,l.points?.length,l.closed,l.breaks];
     const cached = projections.get(l);
     if (cached && (cached.key === key || (Array.isArray(key) && key.every((v,i) => v === cached.key[i])))) return cached.value;
     const style = {originX:'center',originY:'center',objectCaching:false,fill:l.fill,
@@ -94,7 +94,7 @@ function createStudioRender(vector) {
       else if (l.shape === 'triangle') object = new Triangle({...style,width,height});
       else object = new Rect({...style,width,height});
     } else if (l.type === 'text') {
-      object = new FabricText(l.text || ' ',{...style,fontFamily:typeof StudioFonts !== 'undefined' ? StudioFonts.css(l.font) : l.font,fontSize:l.fontSize,fontWeight:l.fontWeight || 400});
+      object = new FabricText(l.text || ' ',{...style,fontFamily:typeof StudioFonts !== 'undefined' ? StudioFonts.css(l.font) : l.font,fontSize:l.fontSize,charSpacing:l.letterSpacing || 0,fontWeight:l.fontWeight || 400});
     } else if (l.type === 'image') {
       const {img} = image(l.src);
       if (!img.naturalWidth) return null;
@@ -242,7 +242,7 @@ function createStudioRender(vector) {
   /* what a node that reads layer `l` must watch: its geometry and paint, plus (for graph layers) its own graph, time and inputs */
   function layerSig(l,depth = 0) {
     if (!l) return 0;
-    const base = [l.id,l.type,l.x,l.y,l.scale,l.rotation,l.width,l.height,l.shape,l.text,l.fontSize,l.font,l.fill,l.stroke,l.strokeWidth,l.gradient,l.points,l.breaks,l.closed,l.crop,l.definition,l.src ? String(l.src).length : 0,l.opacity,l.visible];
+    const base = [l.id,l.type,l.x,l.y,l.scale,l.rotation,l.width,l.height,l.shape,l.text,l.fontSize,l.letterSpacing,l.font,l.fill,l.stroke,l.strokeWidth,l.gradient,l.points,l.breaks,l.closed,l.crop,l.definition,l.src ? String(l.src).length : 0,l.opacity,l.visible];
     if (l.type === 'procgraph' && depth < 6) { const layers = liveDoc?.layers || []; base.push(liveDoc?.time ?? 0,JSON.stringify(l.graph),StudioProc.refsOf(l.graph).map(r => layerSig(layers.find(x => x.id === r.layer),depth+1))); }
     return JSON.stringify(base);
   }
@@ -528,7 +528,7 @@ function createStudioRender(vector) {
   const rasterKeys = new WeakMap();
   function rasterSignature(layer,projection) {
     const transform = JSON.stringify([layer.x,layer.y,layer.scale,layer.rotation,layer.gradient,layer.fill,
-      layer.stroke,layer.strokeWidth,layer.width,layer.height,layer.shape,layer.text,layer.fontSize,layer.warp,
+      layer.stroke,layer.strokeWidth,layer.width,layer.height,layer.shape,layer.text,layer.fontSize,layer.letterSpacing,layer.warp,
       layer.points,layer.breaks,layer.crop,layer.type === 'procgraph' ? [liveDoc?.time,JSON.stringify(layer.graph),layerSig(layer)] : null,layer.type === 'video' ? [layer.start,layer.trim,media.video(layer)?.currentTime] : null]);
     const key = rasterKeys.get(layer);
     if (key && key.transform === transform && key.projection === projection) return key;

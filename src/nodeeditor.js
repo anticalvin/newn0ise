@@ -76,7 +76,28 @@ function fit() {
   view.y = (r.height - (y1 - y0) * view.z) / 2 - y0 * view.z;
 }
 
+/* phones: open on a readable From to To list; tap a row to inspect that connection; the full graph is one tap away */
+const listEl = document.createElement('section');
+listEl.id = 'list'; listEl.setAttribute('aria-label', 'Connections'); $('stage').insertBefore(listEl, panel);
+const toggle = document.createElement('button');
+toggle.id = 'viewtog'; toggle.className = 'btn'; toggle.type = 'button'; $('fit').before(toggle);
+let mode = innerWidth < 700 ? 'list' : 'graph';
+toggle.onclick = () => { mode = mode === 'list' ? 'graph' : 'list'; if (mode === 'graph') { fitNext = true; fit(); } render(); };
+function renderList() {
+  document.body.dataset.mode = mode;
+  toggle.textContent = mode === 'list' ? 'Graph' : 'List'; toggle.setAttribute('aria-label', mode === 'list' ? 'Show the full graph' : 'Show the From to To list');
+  listEl.hidden = mode !== 'list' || !graph.nodes.length; if (listEl.hidden) return;
+  const name = t => TOOLS[t]?.name ?? t, rec = t => data.nodes.find(r => r.tool === t);
+  const side = (t, cls) => { const r = rec(t); return `<span class="${cls}"><b>${name(t)}</b><small>${(r?.name || 'Untitled')} · ${r?.layers.length ?? 0} ${r?.layers.length === 1 ? 'layer' : 'layers'}</small></span>`; };
+  const rows = [], linked = new Set();
+  for (const e of data.edges) if (rec(e.from) && rec(e.to)) { linked.add(e.from); linked.add(e.to); rows.push({id: 'tool:' + e.to, html: side(e.from, 'from') + '<i aria-hidden="true">→</i>' + side(e.to, 'to'), label: `${name(e.from)} to ${name(e.to)}`}); }
+  for (const r of data.nodes) if (!linked.has(r.tool)) rows.push({id: 'tool:' + r.tool, html: side(r.tool, 'from') + '<i aria-hidden="true">·</i><span class="to"><small>Not sent anywhere yet</small></span>', label: name(r.tool)});
+  listEl.replaceChildren();
+  const h = document.createElement('div'); h.className = 'lh'; h.innerHTML = '<span>From</span><span>To</span>'; listEl.append(h);
+  for (const r of rows) { const b = document.createElement('button'); b.type = 'button'; b.className = 'lr' + (sel === r.id ? ' sel' : ''); b.innerHTML = r.html; b.setAttribute('aria-label', r.label + '. Inspect'); b.onclick = () => select(r.id); listEl.append(b); }
+}
 function render() {
+  renderList();
   svg.replaceChildren();
   empty.hidden = graph.nodes.length > 0;
   if (!graph.nodes.length) { panel.hidden = true; return; }

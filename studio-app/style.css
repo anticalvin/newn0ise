@@ -884,7 +884,10 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 /* gradient stops editor */
 .gradedit { display:grid; gap:8px; }
 .gradbar { height:26px; border-radius:8px; box-shadow:inset 0 0 0 1px #ffffff26; }
-.gradstop { display:grid; grid-template-columns:minmax(0,1fr) 60px 44px; gap:8px; align-items:end; }
+.gradstop { display:grid; grid-template-columns:minmax(0,1fr) 84px 44px; gap:8px 10px; align-items:end; padding:8px 0; border-top:1px solid color-mix(in srgb,currentColor 14%,transparent); }
+@media(max-width:680px){ .gradstop { grid-template-columns:minmax(0,1fr) 44px; } .gradstop .colourfield { grid-column:1 / -1; } .gradstop .gradpos { grid-column:1; } .gradstop .gradpos .field { width:100%; } .gradstop .gradrm { grid-column:2; } }
+.gradstop .gradpos { display:grid; gap:4px; }
+.gradstop .colourfield .chiprow { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:8px; }
 .gradstop .swatchbar { display:none; }
 .gradstop .colourfield { min-width:0; }
 .gradstop .field { min-height:44px; }
@@ -905,3 +908,69 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 @keyframes ants { to { stroke-dashoffset:-9; } }
 @media (prefers-reduced-motion:reduce) { #overlay .ants { animation:none; } }
 .stagebody[data-tool=marquee],.stagebody[data-tool=wand] { cursor:crosshair; }
+
+/* Adjust tray (phones): the canvas keeps its own space above a short tray; beside it in landscape. Secondary workspace controls live in More. */
+.adjtray { display:none; }
+@media(max-width:680px) {
+  body.adjusting .documentbar,body.adjusting .mobilebar,body.adjusting .top #wsBtn,.workspace.adjusting .toolstrip { display:none; }
+  .workspace.adjusting .adjtray:not([hidden]) { display:flex; flex:none; flex-direction:column; gap:4px; padding:6px 8px; border-radius:23px; background:#252628f2; border:1px solid #3a3b3d; box-shadow:inset 0 1px 0 #ffffff1f; backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); z-index:5; min-width:0; }
+  .workspace.adjusting .pane.mobileopen { bottom:calc(var(--tray-h,170px) + 8px); max-height:calc(100% - var(--tray-h,170px) - 12px); }
+  .adjhead,.adjchips { display:flex; align-items:center; gap:4px; min-width:0; }
+  .adjchips { flex:1 1 auto; overflow-x:auto; scrollbar-width:none; touch-action:pan-x; }
+  .adjname { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; padding:0 2px; }
+  .adjb { min-height:44px; min-width:44px; padding:0 9px; border-radius:22px; background:#ffffff14; color:var(--ink,#eee); font:inherit; font-size:12px; flex:none; }
+  .adjb:focus-visible { outline:2px solid var(--accent,#fff); outline-offset:1px; }
+  .adjb:disabled { opacity:.4; }
+  .adjb[aria-pressed=true],.adjdone { background:var(--n-acc,#e8e1d5); color:var(--n-on-acc,#151515); }
+  .adjstep { padding:0; font-size:20px; }
+  .adjtray.collapsed .adjstep { display:none; }
+  .adjchip { white-space:nowrap; }
+  .adjctlhost .adjctl { padding:0; margin:0; border:0; }
+  .adjctlhost .adjctl-head { display:flex; min-height:0; }
+  .adjctlhost .adjctl-range { display:none; }
+  .adjctlhost .adjctl-head .fieldlabel { flex:1; }
+  .adjctlhost .adjctl-row { display:flex; align-items:center; gap:8px; }
+  .adjctlhost .adjctl-row .slider { flex:1; min-width:0; min-height:44px; height:44px; touch-action:pan-y; }
+  .adjctlhost .adjctl-row .adjctl-num { width:84px; flex:none; text-align:center; font-size:18px; font-weight:600; }
+  .adjtray.collapsed .adjname { font-size:11px; }
+  body.adjusting #n-toasts { bottom:auto; top:calc(env(safe-area-inset-top,0px) + 56px); }
+}
+@media(max-width:680px) and (orientation:landscape) {
+  .workspace.adjusting { flex-direction:row; }
+  .workspace.adjusting .adjtray:not([hidden]) { width:min(46%,320px); overflow-y:auto; border-radius:23px; padding-right:max(8px,env(safe-area-inset-right)); }
+  .adjhead { flex-wrap:wrap; }
+  .adjname { flex-basis:100%; order:-1; }
+  .workspace.adjusting .pane.mobileopen { bottom:4px; right:calc(min(46%,320px) + 8px); max-height:calc(100% - 8px); }
+}
+@media(prefers-reduced-motion:reduce) { .adjtray,.adjb { transition:none; } }
+
+/* layer rows: swatch, rename, inline name editor */
+.layer .thumb.swatched { border:1px solid color-mix(in srgb,currentColor 35%,transparent); color:transparent; }
+.layer .layer-rename { min-width:44px; min-height:44px; }
+.layer .layerrename { flex:1; min-width:0; min-height:44px; }
+@media(pointer:fine){ .layer .layer-rename { opacity:0; } .layer:hover .layer-rename,.layer.active .layer-rename,.layer .layer-rename:focus-visible { opacity:1; } }
+
+@media(max-width:680px){
+  .xhud{position:static;transform:none;flex:none;align-self:center;margin:4px 8px calc(4px + env(safe-area-inset-bottom,0px));bottom:auto;max-width:calc(100% - 16px)}
+  body.adjusting .xhud{display:none}
+}
+
+.backlink{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:44px;padding:0 12px;border-radius:22px;color:inherit;text-decoration:none;font-size:13px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,currentColor 8%,transparent)}
+.backlink:focus-visible{outline:2px solid var(--accent,#e9e5db);outline-offset:2px}
+.backlink span{font-size:20px;line-height:1}
+
+@media(max-width:680px){
+  /* the ghost is the brand on phones: one tap goes home */
+  .app .top{order:0}
+  .app .top .brand,.app .top #fullscreen{display:none!important}
+  .top .n0b-headslot{order:-1;margin:0 auto 0 0}
+  .documentbar #docname{display:none}
+  .app .documentbar{grid-template-columns:1fr auto}
+  .top .exporthead{flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:#f3f1ec;color:#111;border:0;font-weight:600;font-size:13px;margin-right:2px}
+  .top .exporthead:focus-visible{outline:2px solid var(--accent,#f3f1ec);outline-offset:2px}
+}
+.exportname{display:grid;gap:4px;padding:0 0 10px}
+.exportname .field{min-height:44px;font-size:16px}
+
+@media(max-width:380px){ .app .top #board-link{display:none} }
+@media(max-width:340px){ .app .top #wsBtn{display:none} }
