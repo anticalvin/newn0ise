@@ -1,0 +1,38 @@
+{
+  "name": "n0ise",
+  "title": "n0ise",
+  "description": "Make editable designs, p5 sketches and 3D models with n0ise and get the picture back in chat.",
+  "version": "1.1.0",
+  "homepage": "https://n0ise.art",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://mcp.n0ise.art/mcp"
+  },
+  "authentication": {
+    "required": false
+  },
+  "tools": [
+    {
+      "name": "n0ise_list_tools",
+      "title": "List n0ise tools",
+      "description": "START HERE. Lists what n0ise can do. domain \"studio\" (default): the 2D editor's command registry (canvas, shapes, text, images, layer styles, adjustments, ...), each with typed parameters and ranges; filter with group or query, and pass names:[...] for full schemas. domain \"model\": the 3D model script language. domain \"lab\": the p5 sketch runner. The list grows as n0ise gains tools, so read it instead of assuming."
+    },
+    {
+      "name": "n0ise_studio_apply",
+      "title": "Make or change a Studio design",
+      "description": "Runs Studio tool commands (see n0ise_list_tools) on a project and returns a PNG preview, the layer list with stable ids, an \"Open in n0ise\" link (the editable project lives inside the link, nothing is uploaded) and the project JSON. With no project it starts a blank canvas (canvas.width/height, background colour), so one call can build a whole design: commands run in order, all or nothing, and a bad command changes nothing and says how to fix it. To keep editing, pass back draft_id, or project / project_link from the last result. LOOK at the preview, read warnings, fix, and call again. Images come in as assets:{id:{base64}} (PNG/WebP/JPEG up to 8 MB) and are placed with image.add. Positions are canvas pixels from the top-left, x,y is the layer centre."
+    },
+    {
+      "name": "n0ise_lab_sketch",
+      "title": "Run a p5.js sketch",
+      "description": "Runs a p5.js sketch (global mode with setup() and draw()) in a sandboxed frame (no network, no access to the page) and returns a PNG of the result after the given number of frames. Use it for generative art, patterns and textures; paste the code into n0ise Lab to keep working."
+    },
+    {
+      "name": "n0ise_model_3d",
+      "title": "Build a 3D model from a script",
+      "description": "Builds a 3D model from a short script of piped functions (for example box(1,1,1) | bevel(0.1)) and returns a four-view PNG, a size and watertightness report, plain-language errors with fixes, and the GLB (base64) plus an n0ise model bundle. Read the function list first: n0ise_list_tools with domain \"model\". LOOK at the picture and iterate."
+    }
+  ],
+  "docs": "https://n0ise.art/llms.txt",
+  "registry": "https://n0ise.art/.well-known/n0ise-tools.json"
+}

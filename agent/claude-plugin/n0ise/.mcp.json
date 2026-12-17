@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "n0ise": { "type": "http", "url": "https://mcp.n0ise.art/mcp" }
+  }
+}

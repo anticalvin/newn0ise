@@ -52,5 +52,9 @@ try {
   assert.ok(!sk.isError,sk.content[0].text); save('5-lab-sketch.png',img(sk).data);
   const bad2 = await client.callTool({name:'n0ise_lab_sketch',arguments:{code:'function setup(){ nope(); }',width:200,height:200}}); assert.equal(bad2.isError,true);
   const m = await client.callTool({name:'n0ise_model_3d',arguments:{script:'box(1,1,1) | bevel(0.1)'}}); assert.ok(!m.isError); assert.ok(m.structuredContent.glb_base64.length > 100); save('6-model-3d.png',img(m).data);
-  console.log('lab sketch + 3D model: ok'); console.log('E2E OK');
+  /* REST (GPT Actions): same tools, preview as a URL in openaiFileResponse */
+  const rest = await (await fetch(s.base+'/api/studio/apply',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({commands:[{tool:'text.add',args:{text:'REST',font:'Anton',fontSize:300}}]})})).json();
+  assert.equal(rest.openaiFileResponse.length,1); const pr = await fetch(rest.openaiFileResponse[0]); assert.equal(pr.headers.get('content-type'),'image/png'); assert.ok((await pr.arrayBuffer()).byteLength > 1000);
+  assert.equal((await fetch(s.base+'/p/AAAAAAAAAAAAAAAAAAAAAA.png')).status,404); assert.ok((await (await fetch(s.base+'/api/tools')).json()).tools.length > 30);
+  console.log('REST + preview url: ok'); console.log('lab sketch + 3D model: ok'); console.log('E2E OK');
 } finally { await client.close().catch(() => {}); await s.close(); }
