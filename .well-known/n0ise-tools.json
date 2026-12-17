@@ -2130,6 +2130,814 @@
           "exposure": 0.5
         }
       }
+    },
+    {
+      "name": "layer.align",
+      "title": "Align to the canvas",
+      "group": "Layout",
+      "summary": "Align a text, shape or image layer to a canvas edge or centre, with an optional margin in pixels. Text width is estimated, so check the preview.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right",
+              "top",
+              "middle",
+              "bottom"
+            ],
+            "description": "left, center, right (horizontal) or top, middle, bottom (vertical)."
+          },
+          "margin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4096,
+            "default": 0,
+            "description": "Distance from the edge, pixels."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "to"
+      ],
+      "example": {
+        "layer": "text-1",
+        "to": "center"
+      }
+    },
+    {
+      "name": "layer.distribute",
+      "title": "Distribute layers evenly",
+      "group": "Layout",
+      "summary": "Space three or more layers evenly along an axis between the outermost two (their centres).",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 3,
+            "maxItems": 40,
+            "description": "Layer ids."
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "description": "Direction to spread along."
+          }
+        }
+      },
+      "required": [
+        "layers",
+        "axis"
+      ]
+    },
+    {
+      "name": "layer.fit",
+      "title": "Fit or fill the canvas",
+      "group": "Layout",
+      "summary": "Scale an image or shape to cover (fill, may crop) or contain (fit inside) the canvas and centre it.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "cover",
+              "contain"
+            ],
+            "default": "cover",
+            "description": "cover fills the canvas; contain fits inside it."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1"
+      }
+    },
+    {
+      "name": "layer.crop",
+      "title": "Crop an image layer",
+      "group": "Layout",
+      "summary": "Show only part of an image: left, top, right, bottom are fractions (0 to 1) removed from each side.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "left": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.95,
+            "default": 0,
+            "description": "Fraction removed from the left."
+          },
+          "top": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.95,
+            "default": 0,
+            "description": "From the top."
+          },
+          "right": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.95,
+            "default": 0,
+            "description": "From the right."
+          },
+          "bottom": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.95,
+            "default": 0,
+            "description": "From the bottom."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "image-1",
+        "left": 0.1,
+        "right": 0.1
+      }
+    },
+    {
+      "name": "layer.group",
+      "title": "Group layers",
+      "group": "Layout",
+      "summary": "Put layers in a named group. The group sits where the highest member was; members keep their order.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 60,
+            "description": "Ids of the layers to group."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list.",
+            "default": "Group"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          }
+        }
+      },
+      "required": [
+        "layers"
+      ],
+      "example": {
+        "layers": [
+          "text-1",
+          "shape-1"
+        ]
+      }
+    },
+    {
+      "name": "layer.ungroup",
+      "title": "Ungroup",
+      "group": "Layout",
+      "summary": "Dissolve a group, keeping its layers.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ]
+    },
+    {
+      "name": "adjust.clip",
+      "title": "Clip an adjustment to a layer",
+      "group": "Adjust · Other",
+      "summary": "Make an adjustment layer affect only the pixels of one layer (instead of everything below). Pass target:\"\" to unclip.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "target": {
+            "type": "string",
+            "description": "Id of the layer whose pixels it should affect; empty to remove."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "exposure-1",
+        "target": "text-1"
+      }
+    },
+    {
+      "name": "mask.set",
+      "title": "Mask a layer",
+      "group": "Masks",
+      "summary": "Hide part of a layer with a non-destructive mask: rect or ellipse (x,y,w,h in canvas pixels, feather softens the edge), gradient (fade from one point to another), or layer (use another layer's alpha or brightness). invert flips it.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "gradient",
+              "layer"
+            ],
+            "description": "Mask kind."
+          },
+          "x": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Left edge of a rect/ellipse, canvas pixels. Default: 20% in."
+          },
+          "y": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Top edge. Default: 20% in."
+          },
+          "w": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 16384,
+            "description": "Width. Default 60% of the canvas."
+          },
+          "h": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 16384,
+            "description": "Height. Default 60%."
+          },
+          "feather": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000,
+            "description": "Soft edge, pixels."
+          },
+          "fromX": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Gradient start x, canvas pixels (fully visible)."
+          },
+          "fromY": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Gradient start y."
+          },
+          "toX": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Gradient end x (fully hidden)."
+          },
+          "toY": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Gradient end y."
+          },
+          "ref": {
+            "type": "string",
+            "description": "For kind layer: id of the layer that acts as the mask."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "alpha",
+              "luma"
+            ],
+            "default": "alpha",
+            "description": "For kind layer."
+          },
+          "invert": {
+            "type": "boolean",
+            "default": false,
+            "description": "Show what is hidden and hide what is shown."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "kind"
+      ],
+      "example": {
+        "layer": "shape-1",
+        "kind": "ellipse"
+      }
+    },
+    {
+      "name": "mask.clear",
+      "title": "Remove a mask",
+      "group": "Masks",
+      "summary": "Remove the mask from a layer.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1"
+      }
+    },
+    {
+      "name": "canvas.colour_mode",
+      "title": "Colour mode",
+      "group": "Canvas",
+      "summary": "Set the document to full colour (rgb), grayscale (gray) or black and white (bitmap, with a threshold level 0-255).",
+      "target": "canvas",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "rgb",
+              "gray",
+              "bitmap"
+            ],
+            "description": "Mode."
+          },
+          "level": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 255,
+            "default": 128,
+            "description": "Bitmap threshold."
+          }
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "example": {
+        "mode": "gray"
+      }
+    },
+    {
+      "name": "canvas.ppi",
+      "title": "Print resolution",
+      "group": "Canvas",
+      "summary": "Set pixels per inch (affects physical units and export metadata).",
+      "target": "canvas",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ppi": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2400,
+            "description": "Pixels per inch."
+          }
+        }
+      },
+      "required": [
+        "ppi"
+      ],
+      "example": {
+        "ppi": 300
+      }
+    },
+    {
+      "name": "gradient.add",
+      "title": "Add a gradient",
+      "group": "Layers",
+      "summary": "Add a linear or radial gradient layer covering the canvas. Linear runs from a point to a point (canvas pixels; default top to bottom); radial runs from the centre of \"from\" out to the \"to\" distance. Use 2 to 16 stops.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "radial"
+            ],
+            "default": "linear",
+            "description": "Gradient type."
+          },
+          "stops": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "at",
+                "color"
+              ]
+            },
+            "description": "Colour stops, e.g. [{\"at\":0,\"color\":\"#ff3b30\"},{\"at\":1,\"color\":\"#101010\"}]."
+          },
+          "fromX": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Start x. Default: middle."
+          },
+          "fromY": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Start y. Default: top."
+          },
+          "toX": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "End x. Default: middle."
+          },
+          "toY": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "End y. Default: bottom."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Opacity, percent."
+          },
+          "blend": {
+            "type": "string",
+            "enum": [
+              "source-over",
+              "dissolve",
+              "darken",
+              "multiply",
+              "color-burn",
+              "linear-burn",
+              "darker-color",
+              "lighten",
+              "screen",
+              "color-dodge",
+              "lighter",
+              "lighter-color",
+              "overlay",
+              "soft-light",
+              "hard-light",
+              "vivid-light",
+              "linear-light",
+              "pin-light",
+              "hard-mix",
+              "difference",
+              "exclusion",
+              "subtract",
+              "divide",
+              "hue",
+              "saturation",
+              "color",
+              "luminosity",
+              "destination-out"
+            ],
+            "description": "Blend mode id."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          }
+        }
+      },
+      "required": [
+        "stops"
+      ],
+      "example": {
+        "stops": [
+          {
+            "at": 0,
+            "color": "#ff3b30"
+          },
+          {
+            "at": 1,
+            "color": "#101010"
+          }
+        ]
+      }
+    },
+    {
+      "name": "text.style",
+      "title": "Text spacing and warp",
+      "group": "Text",
+      "summary": "Letter spacing (pixels, can be negative) and an editable warp (arc, arch, bulge, flag, wave, rise, fisheye) with a bend from -100 to 100. The text stays text. warp:\"none\" removes it.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "letterSpacing": {
+            "type": "number",
+            "minimum": -200,
+            "maximum": 1000,
+            "description": "Extra space between letters, pixels."
+          },
+          "warp": {
+            "type": "string",
+            "enum": [
+              "none",
+              "arc",
+              "arch",
+              "bulge",
+              "flag",
+              "wave",
+              "rise",
+              "fisheye"
+            ],
+            "description": "Warp style."
+          },
+          "bend": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 30,
+            "description": "Warp strength."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "text-1",
+        "warp": "arc",
+        "bend": 40
+      }
+    },
+    {
+      "name": "text.stack",
+      "title": "Centred lines of text",
+      "group": "Text",
+      "summary": "Add several text lines as separate layers, each centred on x, stacked down from y with a line height. The reliable way to centre multi-line text. Ids are <id>-1, <id>-2, ...",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minItems": 1,
+            "maxItems": 12,
+            "description": "The lines, top to bottom."
+          },
+          "font": {
+            "type": "string",
+            "enum": [
+              "sans-serif",
+              "serif",
+              "monospace",
+              "Inter",
+              "DM Sans",
+              "Manrope",
+              "Outfit",
+              "Urbanist",
+              "Plus Jakarta Sans",
+              "Lexend",
+              "Sora",
+              "Figtree",
+              "Public Sans",
+              "Albert Sans",
+              "Hanken Grotesk",
+              "Work Sans",
+              "Nunito Sans",
+              "Karla",
+              "Rubik",
+              "Red Hat Display",
+              "Epilogue",
+              "Be Vietnam Pro",
+              "Chivo",
+              "Bricolage Grotesque",
+              "Space Grotesk",
+              "IBM Plex Sans",
+              "Roboto",
+              "Open Sans",
+              "Lato",
+              "Montserrat",
+              "Poppins",
+              "Raleway",
+              "Barlow",
+              "Archivo",
+              "Source Sans 3",
+              "Noto Sans",
+              "Mulish",
+              "Ubuntu",
+              "Josefin Sans",
+              "Jost",
+              "League Spartan",
+              "Syncopate",
+              "Tenor Sans",
+              "Questrial",
+              "Didact Gothic",
+              "Italiana",
+              "Archivo Black",
+              "Anton",
+              "Bebas Neue",
+              "Oswald",
+              "Big Shoulders Display",
+              "Unbounded",
+              "Syne",
+              "Dela Gothic One",
+              "Rubik Mono One",
+              "Alfa Slab One",
+              "Bungee",
+              "Righteous",
+              "Passion One",
+              "Lilita One",
+              "Fjalla One",
+              "Playfair Display",
+              "DM Serif Display",
+              "Cormorant Garamond",
+              "Libre Baskerville",
+              "Lora",
+              "Merriweather",
+              "EB Garamond",
+              "Fraunces",
+              "Bodoni Moda",
+              "Crimson Pro",
+              "Source Serif 4",
+              "Instrument Serif",
+              "Abril Fatface",
+              "Cinzel",
+              "Gloock",
+              "Prata",
+              "Cormorant",
+              "Spectral",
+              "JetBrains Mono",
+              "IBM Plex Mono",
+              "Space Mono",
+              "Fira Code",
+              "DM Mono",
+              "Roboto Mono",
+              "Courier Prime",
+              "Caveat",
+              "Pacifico",
+              "Permanent Marker",
+              "Lobster",
+              "Shadows Into Light",
+              "Dancing Script",
+              "Satisfy"
+            ],
+            "default": "Inter",
+            "description": "A Studio font."
+          },
+          "fontSize": {
+            "type": "number",
+            "minimum": 8,
+            "maximum": 600,
+            "default": 64,
+            "description": "Size in pixels."
+          },
+          "fontWeight": {
+            "type": "number",
+            "minimum": 100,
+            "maximum": 900,
+            "description": "Weight."
+          },
+          "fill": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#ffffff",
+            "description": "Colour as #rrggbb."
+          },
+          "x": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the left edge. Default: the middle."
+          },
+          "y": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre of the first line. Default: so the stack is centred on the canvas."
+          },
+          "lineHeight": {
+            "type": "number",
+            "minimum": 0.6,
+            "maximum": 3,
+            "default": 1.15,
+            "description": "Multiple of the font size."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Base id for the lines."
+          }
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "example": {
+        "lines": [
+          "SUMMER",
+          "SALE"
+        ],
+        "font": "Anton",
+        "fontSize": 180
+      }
     }
   ],
   "enums": {

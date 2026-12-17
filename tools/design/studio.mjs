@@ -11,6 +11,6 @@ export const Design = runInNewContext(
   {crypto:webcrypto,structuredClone,Buffer,document:{},console});
 /* the tool registry (studio-app/registry.js) loaded the same way: pure project-JSON editing, no DOM */
 export const Registry = runInNewContext(
-  ['graph-model','curves','adjust','looks','lutlib','blend','layerfx','procgraph','document','fonts','registry'].map(read).join('\n')+'\n;StudioRegistry',
+  ['graph-model','curves','adjust','looks','lutlib','blend','layerfx','procgraph','document','fonts','registry','registry-layout','registry-compose'].map(read).join('\n')+'\n;StudioRegistry',
   {crypto:webcrypto,structuredClone,Buffer,document:{},console});
 export const repoRoot = root;

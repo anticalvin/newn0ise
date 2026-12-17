@@ -2681,6 +2681,55 @@
       paste,el('div',{className:'chips'},action('Install',() => install(paste.value))),status);
     refresh(); $('modal').showModal();
   }
+
+  /* ---- Tools: search every registry command (studio-app/registry*.js) and run it from a small generated form. The same commands assistants call. ---- */
+  function openTools() {
+    const el = (t,props = {},...kids) => { const e = Object.assign(document.createElement(t),props); e.append(...kids); return e; };
+    const reg = StudioRegistry.describe(), content = $('modalcontent');
+    $('modaltitle').textContent = 'Tools'; $('modalcancel').textContent = 'Close';
+    content.className = 'effect-palette'; content.replaceChildren();
+    const search = el('input',{className:'field',type:'search',placeholder:'Search tools: align, mask, gradient, exposure…'}); search.setAttribute('aria-label','Search tools');
+    const list = el('div',{className:'effect-results'}), say = el('p',{className:'muted compact',role:'status'});
+    const run = (tool,args) => {
+      try {
+        const r = StudioRegistry.run(JSON.parse(JSON.stringify(doc)),[{tool,args}],{validateDefinition:vector.validateDefinition});
+        change(() => { for (const k of Object.keys(doc)) if (!(k in r.project)) delete doc[k]; Object.assign(doc,r.project); });
+        const ids = r.changed.filter(id => doc.layers.some(l => l.id === id)); if (ids.length) select(ids.slice(0,1)); contextKey = '';
+        $('modal').close(); notice(`${tool} applied`);
+      } catch (e) { say.textContent = e.design ? e.message.replace(/^commands\[0\] \([^)]*\): /,'') : 'That could not be applied.'; say.dataset.bad = '1'; }
+    };
+    const form = t => {
+      content.replaceChildren(); $('modaltitle').textContent = t.title;
+      const args = {}, rows = el('div',{className:'effect-results'});
+      const sel = activeLayer(); const props = t.params.properties;
+      const needsLayer = t.required.includes('layer') || ('layer' in props); if (needsLayer && sel) args.layer = sel.id;
+      for (const [k,s] of Object.entries(props)) {
+        if (k === 'id' || k === 'name' && t.target === 'new') continue;
+        const label = el('label',{className:'fieldlabel',textContent:k+(t.required.includes(k) ? ' *' : '')}); let input;
+        if (k === 'layer') { input = el('select',{className:'field'}); for (const l of doc.layers) input.append(el('option',{value:l.id,textContent:`${l.name} (${l.id})`})); input.value = args.layer || doc.layers[0]?.id || ''; args.layer = input.value; input.onchange = () => { args.layer = input.value; }; }
+        else if (s.enum) { input = el('select',{className:'field'}); if (!t.required.includes(k)) input.append(el('option',{value:'',textContent:'(default)'})); for (const o of s.enum) input.append(el('option',{value:o,textContent:o})); input.value = s.default ?? (t.required.includes(k) ? s.enum[0] : ''); input.onchange = () => { if (input.value === '') delete args[k]; else args[k] = input.value; }; if (input.value) args[k] = input.value; }
+        else if (s.type === 'boolean') { input = el('input',{type:'checkbox',checked:!!s.default}); input.onchange = () => { args[k] = input.checked; }; }
+        else if (s.type === 'number' || s.type === 'integer') { input = el('input',{className:'field',type:'number',inputMode:'decimal',min:s.minimum,max:s.maximum,step:s.type === 'integer' ? 1 : 'any',placeholder:s.default !== undefined ? String(s.default) : ''}); if (s.default !== undefined && t.required.includes(k)) { input.value = s.default; args[k] = s.default; } input.oninput = () => { if (input.value === '') delete args[k]; else args[k] = Number(input.value); }; }
+        else if (s.pattern && /0-9a-fA-F/.test(s.pattern)) { input = el('input',{type:'color',value:s.default || '#ffffff'}); input.style.minHeight = '44px'; input.style.width = '100%'; if (s.default || t.required.includes(k)) args[k] = input.value; input.oninput = () => { args[k] = input.value; }; }
+        else if (s.type === 'string') { input = k === 'text' ? el('textarea',{className:'field',rows:3}) : el('input',{className:'field',type:'text'}); input.oninput = () => { if (input.value === '') delete args[k]; else args[k] = input.value; }; }
+        else continue;   /* lists and objects are for assistants; the form skips them */
+        input.setAttribute('aria-label',k); const hint = s.description ? el('small',{className:'muted',textContent:s.description}) : ''; rows.append(label,input,hint);
+      }
+      const unsupported = Object.values(props).some((s,i) => !['string','number','integer','boolean'].includes(s.type) && t.required.includes(Object.keys(props)[i]));
+      content.append(el('p',{className:'muted compact',textContent:t.summary}),rows,unsupported ? el('p',{className:'muted compact',textContent:'This tool needs a list; it is for assistants. Use the panel tools instead.'}) : el('div',{className:'chips'},action('Apply',() => run(t.name,args)),action('Back',() => open())),say);
+      say.textContent = '';
+    };
+    const results = q => {
+      list.replaceChildren(); const words = q.toLowerCase().split(/\s+/).filter(Boolean); let group = '';
+      for (const t of reg.tools.filter(t => words.every(w => (t.name+' '+t.title+' '+t.summary+' '+t.group).toLowerCase().includes(w)))) {
+        if (t.group !== group) { group = t.group; list.append(el('div',{className:'fieldlabel',textContent:group})); }
+        const b = el('button',{className:'softbtn',type:'button'},el('span',{textContent:t.title}),el('small',{textContent:t.summary})); b.onclick = () => form(t); list.append(b);
+      }
+      if (!list.children.length) list.append(el('p',{className:'muted compact',textContent:'No tool matches. Try a shorter word.'}));
+    };
+    const open = () => { content.replaceChildren(search,list); $('modaltitle').textContent = 'Tools'; results(search.value); };
+    search.oninput = () => results(search.value); open(); $('modal').showModal(); search.focus();
+  }
   const recentEffects = [];
   function openEffects() {
     const l = activeLayer();
@@ -3696,6 +3745,7 @@
     ['Save project',save],
     ['Import image, PSD, AI or PDF…',() => $('imageFile').click()],
     ['Import video…',() => { $('imageFile').click(); }],
+    ['Tools: search all commands…',openTools],
     ['Timeline',() => window.n0iseMotionUI?.toggle()],
     [`Grid · ${gridCfg.show ? 'On' : 'Off'}`,() => toggleGrid()],
     ['Grid, guides and snapping…',openGridSettings],
@@ -3987,7 +4037,8 @@
       ['Download PNG',downloadPNG],
       ['Download SVG',downloadSVG],
       ['Export for Photoshop (.psd)',downloadPSD],
-      ['Plugins…',openPlugins]
+      ['Plugins…',openPlugins],
+      ['Tools: search all commands…',openTools]
     ],
     Edit:[
       [`Undo  ${mod}Z`,() => traverse('undo')],
