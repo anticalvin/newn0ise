@@ -989,3 +989,6 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 
 /* import / export report (Photoshop files) */
 .reportlist{margin:0 0 10px;padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.4}
+
+/* phone header: Board stays in the tool switcher and the menu, so the three dots keep their place in one row */
+@media(max-width:959px),(max-height:549px){#board-link{display:none!important}}
