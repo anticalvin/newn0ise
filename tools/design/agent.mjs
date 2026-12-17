@@ -19,7 +19,7 @@ const MAX_PROJECT_BYTES = 6e6, MAX_LINK = 150000, MAX_INLINE = 400000;
 export const encodeProject = project => zlib.deflateRawSync(Buffer.from(JSON.stringify(project)),{level:9}).toString('base64url');
 export const decodeProject = data => { try { return JSON.parse(zlib.inflateRawSync(Buffer.from(data,'base64url'),{maxOutputLength:MAX_PROJECT_BYTES}).toString('utf8')); } catch { fail('That project link could not be read.'); } };
 
-export function createAgent({render,siteUrl = process.env.N0_SITE_URL || 'https://n0ise.art/studio',ttlMs = 60*60e3,now = () => Date.now()}) {
+export function createAgent({render,publicBase = '',siteUrl = process.env.N0_SITE_URL || 'https://n0ise.art/studio',ttlMs = 60*60e3,now = () => Date.now()}) {
   const drafts = new Map();                                  /* draft_id -> {project, revision, at}; memory only */
   const sweep = () => { for (const [k,v] of drafts) if (v.at < now()-ttlMs) drafts.delete(k); while (drafts.size > 200) drafts.delete(drafts.keys().next().value); };
   const summary = p => p.layers.map(l => ({id:l.id,type:l.type,name:l.name,...(l.type === 'text' ? {text:l.text} : {}),...(l.type === 'adjustment' ? {kind:l.adj?.kind} : {})}));
@@ -65,9 +65,9 @@ export function createAgent({render,siteUrl = process.env.N0_SITE_URL || 'https:
       const r = cmds.length ? Registry.run(base,cmds,{assets:await loadAssets(assets)}) : {project:base,results:[],changed:[]};
       const out = await render(r.project,{max:preview_max});
       const png = Buffer.isBuffer(out) ? out : out.png, warnings = Buffer.isBuffer(out) ? [] : out.warnings || [];
-      const id = draft_id ?? randomBytes(12).toString('base64url'); revision += 1; drafts.set(id,{project:r.project,revision,at:now()});
+      const id = draft_id ?? randomBytes(12).toString('base64url'); revision += 1; drafts.set(id,{project:r.project,revision,at:now(),png});
       const body = JSON.stringify(r.project), enc = body.length < 1.2e6 ? encodeProject(r.project) : null;
-      return {draft_id:id,revision,layers:summary(r.project),results:r.results,changed:r.changed,warnings,
+      return {draft_id:id,revision,preview_url:publicBase ? `${publicBase}/p/${id}.png` : undefined,layers:summary(r.project),results:r.results,changed:r.changed,warnings,
         links:{open_in_n0ise:enc && enc.length <= MAX_LINK ? `${siteUrl}#project=${enc}` : null,note:enc && enc.length <= MAX_LINK ? 'Opens the editable project in n0ise as a new project. Nothing is uploaded: the project is inside the link.' : 'The project is too large for a link. Save the project JSON below as a .n0studio.json file and open it with File > Open in n0ise Studio.'},
         project:body.length <= MAX_INLINE ? r.project : undefined,project_bytes:body.length,_png:png};
     },
@@ -87,5 +87,5 @@ export function createAgent({render,siteUrl = process.env.N0_SITE_URL || 'https:
         note:glb.length <= 1.5e6 ? 'Save glb_base64 as model.glb, or open bundle in the n0ise 3D page (Import).' : 'The GLB is larger than 1.5 MB; run the script with node tools/model.mjs --out model.glb.',_png:c.sheet?.png ? Buffer.from(c.sheet.png) : null};
     }
   };
-  return {tools,summary};
+  return {tools,summary,preview:id => { const d = drafts.get(id); return d && d.at >= now()-ttlMs ? d.png : null; }};
 }

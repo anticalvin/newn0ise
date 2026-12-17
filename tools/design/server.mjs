@@ -27,7 +27,7 @@ export async function startServer({port = Number(process.env.PORT || 8800),dir =
   render ||= createRenderer({studioUrl:`http://127.0.0.1:${port}`,env});
   const service = await createService({dir,publicBase:base.replace(/\/$/,''),render,imagegen,ttlMs,now}).init();
   const siteUrl = env.N0_SITE_URL || `${base.replace(/\/$/,'')}/studio-app.html`;
-  const agent = createAgent({render,siteUrl});
+  const agent = createAgent({render,publicBase:base.replace(/\/$/,''),siteUrl});
   const hits = new Map(), LIMIT = Number(env.N0_RATE_PER_MIN || 40), ipOf = req => (env.N0_TRUST_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '?';
   const limited = req => { const k = ipOf(req), t = Date.now(), a = (hits.get(k) || []).filter(x => x > t-60e3); a.push(t); hits.set(k,a); if (hits.size > 5000) hits.clear(); return a.length > LIMIT; };
   const CORS = {'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type,mcp-protocol-version,mcp-session-id,accept','access-control-allow-methods':'GET,POST,OPTIONS','access-control-expose-headers':'mcp-session-id'};
@@ -50,6 +50,8 @@ export async function startServer({port = Number(process.env.PORT || 8800),dir =
       }
       if (p === '/api/ping') return json(res,200,{n0ise_design:true,auth:!!key},key ? {'access-control-allow-origin':'*'} : {});
       if (key && p.startsWith('/api/') && req.method === 'OPTIONS') { res.writeHead(204,{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST','access-control-max-age':'600'}); return res.end(); }
+      const pv = /^\/p\/([A-Za-z0-9_-]{16,24})\.png$/.exec(p);
+      if (pv) { const png = agent.preview(pv[1]); if (!png) { res.writeHead(404,{'content-type':'text/plain',...CORS}); return res.end('Not found or expired.'); } res.writeHead(200,{'content-type':'image/png','cache-control':'private, max-age=300',...CORS}); return res.end(png); }
       if (p === '/healthz') return json(res,200,{ok:true});
       if (req.method === 'OPTIONS' && (p === '/mcp' || p.startsWith('/api/'))) { res.writeHead(204,{...CORS,'access-control-max-age':'600'}); return res.end(); }
       if (req.method === 'GET' && p === '/api/tools') return json(res,200,await agent.tools.n0ise_list_tools({detail:true}),CORS);
@@ -67,7 +69,7 @@ export async function startServer({port = Number(process.env.PORT || 8800),dir =
         if (req.method === 'POST' && ['/api/studio/apply','/api/lab/sketch','/api/model3d'].includes(p)) {
           let body; try { body = JSON.parse(await readBody(req)); } catch { return json(res,400,{error:{code:'invalid',message:'The body must be JSON.'}},CORS); }
           const fn = {'/api/studio/apply':'n0ise_studio_apply','/api/lab/sketch':'n0ise_lab_sketch','/api/model3d':'n0ise_model_3d'}[p];
-          try { const {_png,...r} = await agent.tools[fn](body && typeof body === 'object' ? body : {}); return json(res,200,{...r,...(_png ? {preview_png_base64:Buffer.from(_png).toString('base64')} : {})},CORS); }
+          try { const {_png,...r} = await agent.tools[fn](body && typeof body === 'object' ? body : {}); return json(res,200,{...r,...(r.preview_url ? {openaiFileResponse:[r.preview_url]} : {}),...(_png && !r.preview_url ? {preview_png_base64:Buffer.from(_png).toString('base64')} : {})},CORS); }
           catch (e) { return json(res,e.code === 'not_found' ? 404 : e.design ? 400 : 500,errBody(e),CORS); }
         }
         if (req.method === 'POST' && (p === '/api/designs' || p === '/api/designs/revise')) {
@@ -87,7 +89,7 @@ export async function startServer({port = Number(process.env.PORT || 8800),dir =
       res.writeHead(404,{'content-type':'text/plain'}); res.end('Not found.');
     } catch (e) { try { json(res,e.status || 500,errBody(e)); } catch {} }
   });
-  await new Promise(ok => server.listen(port,'127.0.0.1',ok));
+  await new Promise(ok => server.listen(port,env.HOST || '127.0.0.1',ok));
   return {server,service,agent,render,port:server.address().port,base,close:async () => { await new Promise(ok => server.close(ok)); await render.close?.(); }};
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

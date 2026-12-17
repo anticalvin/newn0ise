@@ -1,0 +1,3105 @@
+{
+  "registry": 1,
+  "tools": [
+    {
+      "name": "canvas.resize",
+      "title": "Resize the canvas",
+      "group": "Canvas",
+      "summary": "Change the artboard size in pixels (64 to 4096 per side, up to 8 megapixels). Layers keep their centre offsets.",
+      "target": "canvas",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 4096,
+            "description": "Width in pixels."
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 4096,
+            "description": "Height in pixels."
+          }
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "example": {
+        "width": 1080,
+        "height": 1350
+      }
+    },
+    {
+      "name": "canvas.rename",
+      "title": "Name the project",
+      "group": "Canvas",
+      "summary": "Set the project name.",
+      "target": "canvas",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          }
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "example": {
+        "name": "Summer poster"
+      }
+    },
+    {
+      "name": "background.set",
+      "title": "Set the background colour",
+      "group": "Canvas",
+      "summary": "Make the bottom layer a solid colour background (creates it if the project has none).",
+      "target": "canvas",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fill": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#000000",
+            "description": "Colour as #rrggbb."
+          }
+        }
+      },
+      "required": [
+        "fill"
+      ],
+      "example": {
+        "fill": "#111111"
+      }
+    },
+    {
+      "name": "shape.add",
+      "title": "Add a shape",
+      "group": "Layers",
+      "summary": "Add a rectangle, ellipse or triangle with a fill and optional outline. Position is the shape centre in canvas pixels.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "shape": {
+            "type": "string",
+            "enum": [
+              "rectangle",
+              "ellipse",
+              "triangle"
+            ],
+            "default": "rectangle",
+            "description": "Which shape."
+          },
+          "x": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the left edge. Default: the middle."
+          },
+          "y": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the top edge. Default: the middle."
+          },
+          "width": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 16384,
+            "description": "Width in pixels."
+          },
+          "height": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 16384,
+            "description": "Height in pixels."
+          },
+          "fill": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#ffffff",
+            "description": "Colour as #rrggbb."
+          },
+          "stroke": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "Outline colour #rrggbb."
+          },
+          "strokeWidth": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200,
+            "default": 0,
+            "description": "Outline width in pixels."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Opacity, percent."
+          },
+          "rotation": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360,
+            "description": "Rotation in degrees."
+          },
+          "blend": {
+            "type": "string",
+            "enum": [
+              "source-over",
+              "dissolve",
+              "darken",
+              "multiply",
+              "color-burn",
+              "linear-burn",
+              "darker-color",
+              "lighten",
+              "screen",
+              "color-dodge",
+              "lighter",
+              "lighter-color",
+              "overlay",
+              "soft-light",
+              "hard-light",
+              "vivid-light",
+              "linear-light",
+              "pin-light",
+              "hard-mix",
+              "difference",
+              "exclusion",
+              "subtract",
+              "divide",
+              "hue",
+              "saturation",
+              "color",
+              "luminosity",
+              "destination-out"
+            ],
+            "description": "Blend mode id (see enums.blend)."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          }
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "example": {
+        "shape": "ellipse",
+        "x": 540,
+        "y": 600,
+        "width": 700,
+        "height": 700,
+        "fill": "#ff3b30"
+      }
+    },
+    {
+      "name": "text.add",
+      "title": "Add text",
+      "group": "Layers",
+      "summary": "Add a native, editable text layer. Use \\n for line breaks (lines are left-aligned inside a box centred on x,y; use one layer per line to centre lines). Check font casing: Bebas Neue and Anton are all-caps.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "The words."
+          },
+          "font": {
+            "type": "string",
+            "enum": [
+              "sans-serif",
+              "serif",
+              "monospace",
+              "Inter",
+              "DM Sans",
+              "Manrope",
+              "Outfit",
+              "Urbanist",
+              "Plus Jakarta Sans",
+              "Lexend",
+              "Sora",
+              "Figtree",
+              "Public Sans",
+              "Albert Sans",
+              "Hanken Grotesk",
+              "Work Sans",
+              "Nunito Sans",
+              "Karla",
+              "Rubik",
+              "Red Hat Display",
+              "Epilogue",
+              "Be Vietnam Pro",
+              "Chivo",
+              "Bricolage Grotesque",
+              "Space Grotesk",
+              "IBM Plex Sans",
+              "Roboto",
+              "Open Sans",
+              "Lato",
+              "Montserrat",
+              "Poppins",
+              "Raleway",
+              "Barlow",
+              "Archivo",
+              "Source Sans 3",
+              "Noto Sans",
+              "Mulish",
+              "Ubuntu",
+              "Josefin Sans",
+              "Jost",
+              "League Spartan",
+              "Syncopate",
+              "Tenor Sans",
+              "Questrial",
+              "Didact Gothic",
+              "Italiana",
+              "Archivo Black",
+              "Anton",
+              "Bebas Neue",
+              "Oswald",
+              "Big Shoulders Display",
+              "Unbounded",
+              "Syne",
+              "Dela Gothic One",
+              "Rubik Mono One",
+              "Alfa Slab One",
+              "Bungee",
+              "Righteous",
+              "Passion One",
+              "Lilita One",
+              "Fjalla One",
+              "Playfair Display",
+              "DM Serif Display",
+              "Cormorant Garamond",
+              "Libre Baskerville",
+              "Lora",
+              "Merriweather",
+              "EB Garamond",
+              "Fraunces",
+              "Bodoni Moda",
+              "Crimson Pro",
+              "Source Serif 4",
+              "Instrument Serif",
+              "Abril Fatface",
+              "Cinzel",
+              "Gloock",
+              "Prata",
+              "Cormorant",
+              "Spectral",
+              "JetBrains Mono",
+              "IBM Plex Mono",
+              "Space Mono",
+              "Fira Code",
+              "DM Mono",
+              "Roboto Mono",
+              "Courier Prime",
+              "Caveat",
+              "Pacifico",
+              "Permanent Marker",
+              "Lobster",
+              "Shadows Into Light",
+              "Dancing Script",
+              "Satisfy"
+            ],
+            "default": "Inter",
+            "description": "A Studio font (see enums.font)."
+          },
+          "fontSize": {
+            "type": "number",
+            "minimum": 8,
+            "maximum": 600,
+            "default": 64,
+            "description": "Size in pixels."
+          },
+          "fontWeight": {
+            "type": "number",
+            "minimum": 100,
+            "maximum": 900,
+            "description": "Weight 100-900 (must exist for the font)."
+          },
+          "fill": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#ffffff",
+            "description": "Colour as #rrggbb."
+          },
+          "x": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the left edge. Default: the middle."
+          },
+          "y": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the top edge. Default: the middle."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Opacity, percent."
+          },
+          "rotation": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360,
+            "description": "Rotation in degrees."
+          },
+          "blend": {
+            "type": "string",
+            "enum": [
+              "source-over",
+              "dissolve",
+              "darken",
+              "multiply",
+              "color-burn",
+              "linear-burn",
+              "darker-color",
+              "lighten",
+              "screen",
+              "color-dodge",
+              "lighter",
+              "lighter-color",
+              "overlay",
+              "soft-light",
+              "hard-light",
+              "vivid-light",
+              "linear-light",
+              "pin-light",
+              "hard-mix",
+              "difference",
+              "exclusion",
+              "subtract",
+              "divide",
+              "hue",
+              "saturation",
+              "color",
+              "luminosity",
+              "destination-out"
+            ],
+            "description": "Blend mode id (see enums.blend)."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          }
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "example": {
+        "text": "SUMMER\\nSALE",
+        "font": "Anton",
+        "fontSize": 220,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "name": "text.edit",
+      "title": "Edit text",
+      "group": "Layers",
+      "summary": "Change the words, font, size, weight or colour of a text layer.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "New words."
+          },
+          "font": {
+            "type": "string",
+            "enum": [
+              "sans-serif",
+              "serif",
+              "monospace",
+              "Inter",
+              "DM Sans",
+              "Manrope",
+              "Outfit",
+              "Urbanist",
+              "Plus Jakarta Sans",
+              "Lexend",
+              "Sora",
+              "Figtree",
+              "Public Sans",
+              "Albert Sans",
+              "Hanken Grotesk",
+              "Work Sans",
+              "Nunito Sans",
+              "Karla",
+              "Rubik",
+              "Red Hat Display",
+              "Epilogue",
+              "Be Vietnam Pro",
+              "Chivo",
+              "Bricolage Grotesque",
+              "Space Grotesk",
+              "IBM Plex Sans",
+              "Roboto",
+              "Open Sans",
+              "Lato",
+              "Montserrat",
+              "Poppins",
+              "Raleway",
+              "Barlow",
+              "Archivo",
+              "Source Sans 3",
+              "Noto Sans",
+              "Mulish",
+              "Ubuntu",
+              "Josefin Sans",
+              "Jost",
+              "League Spartan",
+              "Syncopate",
+              "Tenor Sans",
+              "Questrial",
+              "Didact Gothic",
+              "Italiana",
+              "Archivo Black",
+              "Anton",
+              "Bebas Neue",
+              "Oswald",
+              "Big Shoulders Display",
+              "Unbounded",
+              "Syne",
+              "Dela Gothic One",
+              "Rubik Mono One",
+              "Alfa Slab One",
+              "Bungee",
+              "Righteous",
+              "Passion One",
+              "Lilita One",
+              "Fjalla One",
+              "Playfair Display",
+              "DM Serif Display",
+              "Cormorant Garamond",
+              "Libre Baskerville",
+              "Lora",
+              "Merriweather",
+              "EB Garamond",
+              "Fraunces",
+              "Bodoni Moda",
+              "Crimson Pro",
+              "Source Serif 4",
+              "Instrument Serif",
+              "Abril Fatface",
+              "Cinzel",
+              "Gloock",
+              "Prata",
+              "Cormorant",
+              "Spectral",
+              "JetBrains Mono",
+              "IBM Plex Mono",
+              "Space Mono",
+              "Fira Code",
+              "DM Mono",
+              "Roboto Mono",
+              "Courier Prime",
+              "Caveat",
+              "Pacifico",
+              "Permanent Marker",
+              "Lobster",
+              "Shadows Into Light",
+              "Dancing Script",
+              "Satisfy"
+            ],
+            "description": "A Studio font."
+          },
+          "fontSize": {
+            "type": "number",
+            "minimum": 8,
+            "maximum": 600,
+            "description": "Size in pixels."
+          },
+          "fontWeight": {
+            "type": "number",
+            "minimum": 100,
+            "maximum": 900,
+            "description": "Weight."
+          },
+          "fill": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "Colour as #rrggbb."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "text-1",
+        "text": "New words"
+      }
+    },
+    {
+      "name": "image.add",
+      "title": "Add an image",
+      "group": "Layers",
+      "summary": "Place a picture that was provided as an asset (PNG, WebP or JPEG). Width sets its size; the height keeps the picture shape.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset": {
+            "type": "string",
+            "description": "Asset id given in the assets object of the request."
+          },
+          "x": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the left edge. Default: the middle."
+          },
+          "y": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the top edge. Default: the middle."
+          },
+          "width": {
+            "type": "number",
+            "minimum": 8,
+            "maximum": 16384,
+            "description": "Display width in pixels."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Opacity, percent."
+          },
+          "rotation": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360,
+            "description": "Rotation in degrees."
+          },
+          "blend": {
+            "type": "string",
+            "enum": [
+              "source-over",
+              "dissolve",
+              "darken",
+              "multiply",
+              "color-burn",
+              "linear-burn",
+              "darker-color",
+              "lighten",
+              "screen",
+              "color-dodge",
+              "lighter",
+              "lighter-color",
+              "overlay",
+              "soft-light",
+              "hard-light",
+              "vivid-light",
+              "linear-light",
+              "pin-light",
+              "hard-mix",
+              "difference",
+              "exclusion",
+              "subtract",
+              "divide",
+              "hue",
+              "saturation",
+              "color",
+              "luminosity",
+              "destination-out"
+            ],
+            "description": "Blend mode id (see enums.blend)."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          }
+        }
+      },
+      "required": [
+        "asset",
+        "width"
+      ],
+      "example": {
+        "asset": "photo",
+        "width": 900
+      }
+    },
+    {
+      "name": "layer.set",
+      "title": "Change layer properties",
+      "group": "Layers",
+      "summary": "Set name, opacity, blend mode, rotation, scale, visibility or lock on any layer.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Opacity, percent."
+          },
+          "blend": {
+            "type": "string",
+            "enum": [
+              "source-over",
+              "dissolve",
+              "darken",
+              "multiply",
+              "color-burn",
+              "linear-burn",
+              "darker-color",
+              "lighten",
+              "screen",
+              "color-dodge",
+              "lighter",
+              "lighter-color",
+              "overlay",
+              "soft-light",
+              "hard-light",
+              "vivid-light",
+              "linear-light",
+              "pin-light",
+              "hard-mix",
+              "difference",
+              "exclusion",
+              "subtract",
+              "divide",
+              "hue",
+              "saturation",
+              "color",
+              "luminosity",
+              "destination-out"
+            ],
+            "description": "Blend mode id (see enums.blend)."
+          },
+          "rotation": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360,
+            "description": "Degrees."
+          },
+          "scale": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2000,
+            "description": "Scale, percent."
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Show or hide."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Lock against edits in the editor."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1",
+        "opacity": 60,
+        "blend": "multiply"
+      }
+    },
+    {
+      "name": "layer.move",
+      "title": "Move a layer",
+      "group": "Layers",
+      "summary": "Move a layer to a canvas position (x,y = centre) or by an offset (dx,dy).",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "x": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the left edge. Default: the middle."
+          },
+          "y": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the top edge. Default: the middle."
+          },
+          "dx": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Move right by this many pixels."
+          },
+          "dy": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Move down by this many pixels."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "text-1",
+        "dy": -40
+      }
+    },
+    {
+      "name": "layer.resize",
+      "title": "Resize a layer",
+      "group": "Layers",
+      "summary": "Resize a shape (width, height), an image (width) or set the scale percent of any layer. Text size is set with text.edit fontSize.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "width": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 16384,
+            "description": "Pixels."
+          },
+          "height": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 16384,
+            "description": "Pixels (shapes)."
+          },
+          "scale": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2000,
+            "description": "Scale, percent."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1",
+        "width": 400,
+        "height": 400
+      }
+    },
+    {
+      "name": "layer.delete",
+      "title": "Delete a layer",
+      "group": "Layers",
+      "summary": "Remove a layer from the project.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1"
+      }
+    },
+    {
+      "name": "layer.duplicate",
+      "title": "Duplicate a layer",
+      "group": "Layers",
+      "summary": "Copy a layer directly above itself.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "dx": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "default": 0,
+            "description": "Offset right in pixels."
+          },
+          "dy": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "default": 0,
+            "description": "Offset down in pixels."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "text-1",
+        "dy": 80
+      }
+    },
+    {
+      "name": "layer.reorder",
+      "title": "Change stacking order",
+      "group": "Layers",
+      "summary": "Move a layer to the top or bottom of the stack, or one step up or down. Layers above cover layers below; an adjustment affects everything below it.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "top",
+              "bottom",
+              "up",
+              "down"
+            ],
+            "description": "Where to move it."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "to"
+      ],
+      "example": {
+        "layer": "text-1",
+        "to": "top"
+      }
+    },
+    {
+      "name": "style.set",
+      "title": "Layer style: shadow, glow, outline, overlay",
+      "group": "Layer styles",
+      "summary": "Turn a non-destructive layer style on, change it, or turn it off. Shadow: color, opacity, x, y, blur. Glow: color, opacity, blur. Outline (stroke): color, opacity, width. Overlay: color, opacity.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "shadow",
+              "glow",
+              "stroke",
+              "overlay"
+            ],
+            "description": "Which style."
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "false removes the style."
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "Colour as #rrggbb."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Percent."
+          },
+          "x": {
+            "type": "number",
+            "minimum": -500,
+            "maximum": 500,
+            "description": "Shadow offset right, pixels."
+          },
+          "y": {
+            "type": "number",
+            "minimum": -500,
+            "maximum": 500,
+            "description": "Shadow offset down, pixels."
+          },
+          "blur": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200,
+            "description": "Blur radius, pixels."
+          },
+          "width": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 80,
+            "description": "Outline width, pixels."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "effect"
+      ],
+      "example": {
+        "layer": "text-1",
+        "effect": "shadow",
+        "blur": 24,
+        "opacity": 50
+      }
+    },
+    {
+      "name": "adjust.levels",
+      "title": "Levels",
+      "group": "Adjust · Tone",
+      "summary": "Add a Levels adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "black": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 254,
+            "default": 0,
+            "description": "Black point."
+          },
+          "gamma": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 4,
+            "default": 1,
+            "description": "Gamma."
+          },
+          "white": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 255,
+            "default": 255,
+            "description": "White point."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "black": 152
+      }
+    },
+    {
+      "name": "adjust.threshold",
+      "title": "Threshold",
+      "group": "Adjust · Stylise",
+      "summary": "Add a Threshold adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "default": 128,
+            "description": "Level."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "level": 153
+      }
+    },
+    {
+      "name": "adjust.posterize",
+      "title": "Posterize",
+      "group": "Adjust · Stylise",
+      "summary": "Add a Posterize adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "levels": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 32,
+            "default": 4,
+            "description": "Levels."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "levels": 20
+      }
+    },
+    {
+      "name": "adjust.brightcontrast",
+      "title": "Brightness / contrast",
+      "group": "Adjust · Tone",
+      "summary": "Add a Brightness / contrast adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "brightness": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Brightness."
+          },
+          "contrast": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Contrast."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "brightness": 20
+      }
+    },
+    {
+      "name": "adjust.exposure",
+      "title": "Exposure",
+      "group": "Adjust · Tone",
+      "summary": "Add a Exposure adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "exposure": {
+            "type": "number",
+            "minimum": -4,
+            "maximum": 4,
+            "default": 0,
+            "description": "Exposure (EV)."
+          },
+          "offset": {
+            "type": "number",
+            "minimum": -0.5,
+            "maximum": 0.5,
+            "default": 0,
+            "description": "Offset."
+          },
+          "gamma": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 4,
+            "default": 1,
+            "description": "Gamma."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "exposure": 0.8
+      }
+    },
+    {
+      "name": "adjust.shadowhighlight",
+      "title": "Shadows / highlights",
+      "group": "Adjust · Tone",
+      "summary": "Add a Shadows / highlights adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "shadows": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 35,
+            "description": "Shadows (%)."
+          },
+          "highlights": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 0,
+            "description": "Highlights (%)."
+          },
+          "radius": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 30,
+            "description": "Radius (px)."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "shadows": 60
+      }
+    },
+    {
+      "name": "adjust.equalize",
+      "title": "Equalize",
+      "group": "Adjust · Tone",
+      "summary": "Add a Equalize adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {}
+    },
+    {
+      "name": "adjust.vibrance",
+      "title": "Vibrance",
+      "group": "Adjust · Colour",
+      "summary": "Add a Vibrance adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "vibrance": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Vibrance."
+          },
+          "saturation": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Saturation."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "vibrance": 20
+      }
+    },
+    {
+      "name": "adjust.huesat",
+      "title": "Hue / saturation",
+      "group": "Adjust · Colour",
+      "summary": "Add a Hue / saturation adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hue": {
+            "type": "integer",
+            "minimum": -180,
+            "maximum": 180,
+            "default": 0,
+            "description": "Hue (°)."
+          },
+          "saturation": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Saturation."
+          },
+          "lightness": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Lightness."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "hue": 36
+      }
+    },
+    {
+      "name": "adjust.colorbalance",
+      "title": "Color balance",
+      "group": "Adjust · Colour",
+      "summary": "Add a Color balance adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "shCR": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Shadows: cyan / red."
+          },
+          "shMG": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Shadows: magenta / green."
+          },
+          "shYB": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Shadows: yellow / blue."
+          },
+          "miCR": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Midtones: cyan / red."
+          },
+          "miMG": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Midtones: magenta / green."
+          },
+          "miYB": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Midtones: yellow / blue."
+          },
+          "hiCR": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Highlights: cyan / red."
+          },
+          "hiMG": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Highlights: magenta / green."
+          },
+          "hiYB": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Highlights: yellow / blue."
+          },
+          "preserve": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 1,
+            "description": "Preserve luminosity."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "shCR": 20
+      }
+    },
+    {
+      "name": "adjust.blackwhite",
+      "title": "Black & white",
+      "group": "Adjust · Colour",
+      "summary": "Add a Black & white adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "w0": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 300,
+            "default": 40,
+            "description": "Reds (%)."
+          },
+          "w1": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 300,
+            "default": 60,
+            "description": "Yellows (%)."
+          },
+          "w2": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 300,
+            "default": 40,
+            "description": "Greens (%)."
+          },
+          "w3": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 300,
+            "default": 60,
+            "description": "Cyans (%)."
+          },
+          "w4": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 300,
+            "default": 20,
+            "description": "Blues (%)."
+          },
+          "w5": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 300,
+            "default": 80,
+            "description": "Magentas (%)."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "w0": 100
+      }
+    },
+    {
+      "name": "adjust.photofilter",
+      "title": "Photo filter",
+      "group": "Adjust · Colour",
+      "summary": "Add a Photo filter adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#ec8a00",
+            "description": "Colour as #rrggbb."
+          },
+          "density": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 25,
+            "description": "Density (%)."
+          },
+          "preserve": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 1,
+            "description": "Preserve luminosity."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "color": "#ec8a00"
+      }
+    },
+    {
+      "name": "adjust.channelmixer",
+      "title": "Channel mixer",
+      "group": "Adjust · Colour",
+      "summary": "Add a Channel mixer adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "m00": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 200,
+            "default": 100,
+            "description": "Red out: red (%)."
+          },
+          "m01": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 200,
+            "default": 0,
+            "description": "Red out: green (%)."
+          },
+          "m02": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 200,
+            "default": 0,
+            "description": "Red out: blue (%)."
+          },
+          "m10": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 200,
+            "default": 0,
+            "description": "Green out: red (%)."
+          },
+          "m11": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 200,
+            "default": 100,
+            "description": "Green out: green (%)."
+          },
+          "m12": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 200,
+            "default": 0,
+            "description": "Green out: blue (%)."
+          },
+          "m20": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 200,
+            "default": 0,
+            "description": "Blue out: red (%)."
+          },
+          "m21": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 200,
+            "default": 0,
+            "description": "Blue out: green (%)."
+          },
+          "m22": {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 200,
+            "default": 100,
+            "description": "Blue out: blue (%)."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "m00": 40
+      }
+    },
+    {
+      "name": "adjust.desaturate",
+      "title": "Desaturate",
+      "group": "Adjust · Colour",
+      "summary": "Add a Desaturate adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {}
+    },
+    {
+      "name": "adjust.gradientmap",
+      "title": "Gradient map",
+      "group": "Adjust · Colour",
+      "summary": "Add a Gradient map adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dark": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#000000",
+            "description": "Colour as #rrggbb."
+          },
+          "mid": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#808080",
+            "description": "Colour as #rrggbb."
+          },
+          "light": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#ffffff",
+            "description": "Colour as #rrggbb."
+          },
+          "midpoint": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 95,
+            "default": 50,
+            "description": "Midpoint (%)."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "dark": "#000000"
+      }
+    },
+    {
+      "name": "adjust.replacecolor",
+      "title": "Replace colour",
+      "group": "Adjust · Colour",
+      "summary": "Add a Replace colour adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#ff0000",
+            "description": "Colour as #rrggbb."
+          },
+          "fuzziness": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "default": 40,
+            "description": "Fuzziness."
+          },
+          "hue": {
+            "type": "integer",
+            "minimum": -180,
+            "maximum": 180,
+            "default": 0,
+            "description": "Hue (°)."
+          },
+          "saturation": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Saturation."
+          },
+          "lightness": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Lightness."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "source": "#ff0000"
+      }
+    },
+    {
+      "name": "adjust.invert",
+      "title": "Invert",
+      "group": "Adjust · Stylise",
+      "summary": "Add a Invert adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {}
+    },
+    {
+      "name": "adjust.grain",
+      "title": "Grain",
+      "group": "Adjust · Stylise",
+      "summary": "Add a Grain adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "amt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 25,
+            "description": "Amount (%)."
+          },
+          "size": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 24,
+            "default": 2,
+            "description": "Size (px)."
+          },
+          "color": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 0,
+            "description": "Colour (%)."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "Normal",
+              "Overlay",
+              "Soft light"
+            ],
+            "default": "Normal",
+            "description": "Blend."
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999,
+            "default": 1,
+            "description": "Seed."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "amt": 60
+      }
+    },
+    {
+      "name": "adjust.unsharp",
+      "title": "Unsharp mask",
+      "group": "Adjust · Filters",
+      "summary": "Add a Unsharp mask adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500,
+            "default": 100,
+            "description": "Amount (%)."
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 50,
+            "default": 1.5,
+            "description": "Radius (px)."
+          },
+          "threshold": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "default": 0,
+            "description": "Threshold."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "amount": 300
+      }
+    },
+    {
+      "name": "adjust.set",
+      "title": "Change an adjustment layer",
+      "group": "Adjust · Other",
+      "summary": "Change parameters of an existing adjustment layer. Only the parameters you give change.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength percent."
+          },
+          "params": {
+            "type": "object",
+            "description": "Parameter name -> value, as in the adjust.<kind> tool for that kind."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "exposure-1",
+        "params": {
+          "exposure": 0.5
+        }
+      }
+    },
+    {
+      "name": "layer.align",
+      "title": "Align to the canvas",
+      "group": "Layout",
+      "summary": "Align a text, shape or image layer to a canvas edge or centre, with an optional margin in pixels. Text width is estimated, so check the preview.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right",
+              "top",
+              "middle",
+              "bottom"
+            ],
+            "description": "left, center, right (horizontal) or top, middle, bottom (vertical)."
+          },
+          "margin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4096,
+            "default": 0,
+            "description": "Distance from the edge, pixels."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "to"
+      ],
+      "example": {
+        "layer": "text-1",
+        "to": "center"
+      }
+    },
+    {
+      "name": "layer.distribute",
+      "title": "Distribute layers evenly",
+      "group": "Layout",
+      "summary": "Space three or more layers evenly along an axis between the outermost two (their centres).",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 3,
+            "maxItems": 40,
+            "description": "Layer ids."
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "description": "Direction to spread along."
+          }
+        }
+      },
+      "required": [
+        "layers",
+        "axis"
+      ]
+    },
+    {
+      "name": "layer.fit",
+      "title": "Fit or fill the canvas",
+      "group": "Layout",
+      "summary": "Scale an image or shape to cover (fill, may crop) or contain (fit inside) the canvas and centre it.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "cover",
+              "contain"
+            ],
+            "default": "cover",
+            "description": "cover fills the canvas; contain fits inside it."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1"
+      }
+    },
+    {
+      "name": "layer.crop",
+      "title": "Crop an image layer",
+      "group": "Layout",
+      "summary": "Show only part of an image: left, top, right, bottom are fractions (0 to 1) removed from each side.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "left": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.95,
+            "default": 0,
+            "description": "Fraction removed from the left."
+          },
+          "top": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.95,
+            "default": 0,
+            "description": "From the top."
+          },
+          "right": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.95,
+            "default": 0,
+            "description": "From the right."
+          },
+          "bottom": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.95,
+            "default": 0,
+            "description": "From the bottom."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "image-1",
+        "left": 0.1,
+        "right": 0.1
+      }
+    },
+    {
+      "name": "layer.group",
+      "title": "Group layers",
+      "group": "Layout",
+      "summary": "Put layers in a named group. The group sits where the highest member was; members keep their order.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 60,
+            "description": "Ids of the layers to group."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list.",
+            "default": "Group"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          }
+        }
+      },
+      "required": [
+        "layers"
+      ],
+      "example": {
+        "layers": [
+          "text-1",
+          "shape-1"
+        ]
+      }
+    },
+    {
+      "name": "layer.ungroup",
+      "title": "Ungroup",
+      "group": "Layout",
+      "summary": "Dissolve a group, keeping its layers.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ]
+    },
+    {
+      "name": "adjust.clip",
+      "title": "Clip an adjustment to a layer",
+      "group": "Adjust · Other",
+      "summary": "Make an adjustment layer affect only the pixels of one layer (instead of everything below). Pass target:\"\" to unclip.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "target": {
+            "type": "string",
+            "description": "Id of the layer whose pixels it should affect; empty to remove."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "exposure-1",
+        "target": "text-1"
+      }
+    },
+    {
+      "name": "mask.set",
+      "title": "Mask a layer",
+      "group": "Masks",
+      "summary": "Hide part of a layer with a non-destructive mask: rect or ellipse (x,y,w,h in canvas pixels, feather softens the edge), gradient (fade from one point to another), or layer (use another layer's alpha or brightness). invert flips it.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "gradient",
+              "layer"
+            ],
+            "description": "Mask kind."
+          },
+          "x": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Left edge of a rect/ellipse, canvas pixels. Default: 20% in."
+          },
+          "y": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Top edge. Default: 20% in."
+          },
+          "w": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 16384,
+            "description": "Width. Default 60% of the canvas."
+          },
+          "h": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 16384,
+            "description": "Height. Default 60%."
+          },
+          "feather": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000,
+            "description": "Soft edge, pixels."
+          },
+          "fromX": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Gradient start x, canvas pixels (fully visible)."
+          },
+          "fromY": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Gradient start y."
+          },
+          "toX": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Gradient end x (fully hidden)."
+          },
+          "toY": {
+            "type": "number",
+            "minimum": -16384,
+            "maximum": 16384,
+            "description": "Gradient end y."
+          },
+          "ref": {
+            "type": "string",
+            "description": "For kind layer: id of the layer that acts as the mask."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "alpha",
+              "luma"
+            ],
+            "default": "alpha",
+            "description": "For kind layer."
+          },
+          "invert": {
+            "type": "boolean",
+            "default": false,
+            "description": "Show what is hidden and hide what is shown."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "kind"
+      ],
+      "example": {
+        "layer": "shape-1",
+        "kind": "ellipse"
+      }
+    },
+    {
+      "name": "mask.clear",
+      "title": "Remove a mask",
+      "group": "Masks",
+      "summary": "Remove the mask from a layer.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1"
+      }
+    },
+    {
+      "name": "canvas.colour_mode",
+      "title": "Colour mode",
+      "group": "Canvas",
+      "summary": "Set the document to full colour (rgb), grayscale (gray) or black and white (bitmap, with a threshold level 0-255).",
+      "target": "canvas",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "rgb",
+              "gray",
+              "bitmap"
+            ],
+            "description": "Mode."
+          },
+          "level": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 255,
+            "default": 128,
+            "description": "Bitmap threshold."
+          }
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "example": {
+        "mode": "gray"
+      }
+    },
+    {
+      "name": "canvas.ppi",
+      "title": "Print resolution",
+      "group": "Canvas",
+      "summary": "Set pixels per inch (affects physical units and export metadata).",
+      "target": "canvas",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ppi": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2400,
+            "description": "Pixels per inch."
+          }
+        }
+      },
+      "required": [
+        "ppi"
+      ],
+      "example": {
+        "ppi": 300
+      }
+    },
+    {
+      "name": "gradient.add",
+      "title": "Add a gradient",
+      "group": "Layers",
+      "summary": "Add a linear or radial gradient layer covering the canvas. Linear runs from a point to a point (canvas pixels; default top to bottom); radial runs from the centre of \"from\" out to the \"to\" distance. Use 2 to 16 stops.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "radial"
+            ],
+            "default": "linear",
+            "description": "Gradient type."
+          },
+          "stops": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "at",
+                "color"
+              ]
+            },
+            "description": "Colour stops, e.g. [{\"at\":0,\"color\":\"#ff3b30\"},{\"at\":1,\"color\":\"#101010\"}]."
+          },
+          "fromX": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Start x. Default: middle."
+          },
+          "fromY": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Start y. Default: top."
+          },
+          "toX": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "End x. Default: middle."
+          },
+          "toY": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "End y. Default: bottom."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Opacity, percent."
+          },
+          "blend": {
+            "type": "string",
+            "enum": [
+              "source-over",
+              "dissolve",
+              "darken",
+              "multiply",
+              "color-burn",
+              "linear-burn",
+              "darker-color",
+              "lighten",
+              "screen",
+              "color-dodge",
+              "lighter",
+              "lighter-color",
+              "overlay",
+              "soft-light",
+              "hard-light",
+              "vivid-light",
+              "linear-light",
+              "pin-light",
+              "hard-mix",
+              "difference",
+              "exclusion",
+              "subtract",
+              "divide",
+              "hue",
+              "saturation",
+              "color",
+              "luminosity",
+              "destination-out"
+            ],
+            "description": "Blend mode id."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          }
+        }
+      },
+      "required": [
+        "stops"
+      ],
+      "example": {
+        "stops": [
+          {
+            "at": 0,
+            "color": "#ff3b30"
+          },
+          {
+            "at": 1,
+            "color": "#101010"
+          }
+        ]
+      }
+    },
+    {
+      "name": "text.style",
+      "title": "Text spacing and warp",
+      "group": "Text",
+      "summary": "Letter spacing (pixels, can be negative) and an editable warp (arc, arch, bulge, flag, wave, rise, fisheye) with a bend from -100 to 100. The text stays text. warp:\"none\" removes it.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "letterSpacing": {
+            "type": "number",
+            "minimum": -200,
+            "maximum": 1000,
+            "description": "Extra space between letters, pixels."
+          },
+          "warp": {
+            "type": "string",
+            "enum": [
+              "none",
+              "arc",
+              "arch",
+              "bulge",
+              "flag",
+              "wave",
+              "rise",
+              "fisheye"
+            ],
+            "description": "Warp style."
+          },
+          "bend": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 30,
+            "description": "Warp strength."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "text-1",
+        "warp": "arc",
+        "bend": 40
+      }
+    },
+    {
+      "name": "text.stack",
+      "title": "Centred lines of text",
+      "group": "Text",
+      "summary": "Add several text lines as separate layers, each centred on x, stacked down from y with a line height. The reliable way to centre multi-line text. Ids are <id>-1, <id>-2, ...",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minItems": 1,
+            "maxItems": 12,
+            "description": "The lines, top to bottom."
+          },
+          "font": {
+            "type": "string",
+            "enum": [
+              "sans-serif",
+              "serif",
+              "monospace",
+              "Inter",
+              "DM Sans",
+              "Manrope",
+              "Outfit",
+              "Urbanist",
+              "Plus Jakarta Sans",
+              "Lexend",
+              "Sora",
+              "Figtree",
+              "Public Sans",
+              "Albert Sans",
+              "Hanken Grotesk",
+              "Work Sans",
+              "Nunito Sans",
+              "Karla",
+              "Rubik",
+              "Red Hat Display",
+              "Epilogue",
+              "Be Vietnam Pro",
+              "Chivo",
+              "Bricolage Grotesque",
+              "Space Grotesk",
+              "IBM Plex Sans",
+              "Roboto",
+              "Open Sans",
+              "Lato",
+              "Montserrat",
+              "Poppins",
+              "Raleway",
+              "Barlow",
+              "Archivo",
+              "Source Sans 3",
+              "Noto Sans",
+              "Mulish",
+              "Ubuntu",
+              "Josefin Sans",
+              "Jost",
+              "League Spartan",
+              "Syncopate",
+              "Tenor Sans",
+              "Questrial",
+              "Didact Gothic",
+              "Italiana",
+              "Archivo Black",
+              "Anton",
+              "Bebas Neue",
+              "Oswald",
+              "Big Shoulders Display",
+              "Unbounded",
+              "Syne",
+              "Dela Gothic One",
+              "Rubik Mono One",
+              "Alfa Slab One",
+              "Bungee",
+              "Righteous",
+              "Passion One",
+              "Lilita One",
+              "Fjalla One",
+              "Playfair Display",
+              "DM Serif Display",
+              "Cormorant Garamond",
+              "Libre Baskerville",
+              "Lora",
+              "Merriweather",
+              "EB Garamond",
+              "Fraunces",
+              "Bodoni Moda",
+              "Crimson Pro",
+              "Source Serif 4",
+              "Instrument Serif",
+              "Abril Fatface",
+              "Cinzel",
+              "Gloock",
+              "Prata",
+              "Cormorant",
+              "Spectral",
+              "JetBrains Mono",
+              "IBM Plex Mono",
+              "Space Mono",
+              "Fira Code",
+              "DM Mono",
+              "Roboto Mono",
+              "Courier Prime",
+              "Caveat",
+              "Pacifico",
+              "Permanent Marker",
+              "Lobster",
+              "Shadows Into Light",
+              "Dancing Script",
+              "Satisfy"
+            ],
+            "default": "Inter",
+            "description": "A Studio font."
+          },
+          "fontSize": {
+            "type": "number",
+            "minimum": 8,
+            "maximum": 600,
+            "default": 64,
+            "description": "Size in pixels."
+          },
+          "fontWeight": {
+            "type": "number",
+            "minimum": 100,
+            "maximum": 900,
+            "description": "Weight."
+          },
+          "fill": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#ffffff",
+            "description": "Colour as #rrggbb."
+          },
+          "x": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the left edge. Default: the middle."
+          },
+          "y": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre of the first line. Default: so the stack is centred on the canvas."
+          },
+          "lineHeight": {
+            "type": "number",
+            "minimum": 0.6,
+            "maximum": 3,
+            "default": 1.15,
+            "description": "Multiple of the font size."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Base id for the lines."
+          }
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "example": {
+        "lines": [
+          "SUMMER",
+          "SALE"
+        ],
+        "font": "Anton",
+        "fontSize": 180
+      }
+    }
+  ],
+  "enums": {
+    "font": [
+      "sans-serif",
+      "serif",
+      "monospace",
+      "Inter",
+      "DM Sans",
+      "Manrope",
+      "Outfit",
+      "Urbanist",
+      "Plus Jakarta Sans",
+      "Lexend",
+      "Sora",
+      "Figtree",
+      "Public Sans",
+      "Albert Sans",
+      "Hanken Grotesk",
+      "Work Sans",
+      "Nunito Sans",
+      "Karla",
+      "Rubik",
+      "Red Hat Display",
+      "Epilogue",
+      "Be Vietnam Pro",
+      "Chivo",
+      "Bricolage Grotesque",
+      "Space Grotesk",
+      "IBM Plex Sans",
+      "Roboto",
+      "Open Sans",
+      "Lato",
+      "Montserrat",
+      "Poppins",
+      "Raleway",
+      "Barlow",
+      "Archivo",
+      "Source Sans 3",
+      "Noto Sans",
+      "Mulish",
+      "Ubuntu",
+      "Josefin Sans",
+      "Jost",
+      "League Spartan",
+      "Syncopate",
+      "Tenor Sans",
+      "Questrial",
+      "Didact Gothic",
+      "Italiana",
+      "Archivo Black",
+      "Anton",
+      "Bebas Neue",
+      "Oswald",
+      "Big Shoulders Display",
+      "Unbounded",
+      "Syne",
+      "Dela Gothic One",
+      "Rubik Mono One",
+      "Alfa Slab One",
+      "Bungee",
+      "Righteous",
+      "Passion One",
+      "Lilita One",
+      "Fjalla One",
+      "Playfair Display",
+      "DM Serif Display",
+      "Cormorant Garamond",
+      "Libre Baskerville",
+      "Lora",
+      "Merriweather",
+      "EB Garamond",
+      "Fraunces",
+      "Bodoni Moda",
+      "Crimson Pro",
+      "Source Serif 4",
+      "Instrument Serif",
+      "Abril Fatface",
+      "Cinzel",
+      "Gloock",
+      "Prata",
+      "Cormorant",
+      "Spectral",
+      "JetBrains Mono",
+      "IBM Plex Mono",
+      "Space Mono",
+      "Fira Code",
+      "DM Mono",
+      "Roboto Mono",
+      "Courier Prime",
+      "Caveat",
+      "Pacifico",
+      "Permanent Marker",
+      "Lobster",
+      "Shadows Into Light",
+      "Dancing Script",
+      "Satisfy"
+    ],
+    "blend": [
+      "source-over",
+      "dissolve",
+      "darken",
+      "multiply",
+      "color-burn",
+      "linear-burn",
+      "darker-color",
+      "lighten",
+      "screen",
+      "color-dodge",
+      "lighter",
+      "lighter-color",
+      "overlay",
+      "soft-light",
+      "hard-light",
+      "vivid-light",
+      "linear-light",
+      "pin-light",
+      "hard-mix",
+      "difference",
+      "exclusion",
+      "subtract",
+      "divide",
+      "hue",
+      "saturation",
+      "color",
+      "luminosity",
+      "destination-out"
+    ],
+    "shape": [
+      "rectangle",
+      "ellipse",
+      "triangle"
+    ],
+    "adjustment": [
+      "levels",
+      "threshold",
+      "posterize",
+      "brightcontrast",
+      "exposure",
+      "shadowhighlight",
+      "equalize",
+      "vibrance",
+      "huesat",
+      "colorbalance",
+      "blackwhite",
+      "photofilter",
+      "channelmixer",
+      "desaturate",
+      "gradientmap",
+      "replacecolor",
+      "invert",
+      "grain",
+      "unsharp"
+    ],
+    "styleEffect": [
+      "shadow",
+      "glow",
+      "stroke",
+      "overlay"
+    ]
+  },
+  "notes": "Positions are canvas pixels from the top-left; x,y = the layer centre. Layers listed top first. An adjustment affects every layer below it.",
+  "mcp": "https://mcp.n0ise.art/mcp",
+  "about": "Studio tool registry. Call it through the MCP tool n0ise_studio_apply: {commands:[{tool,args}]}."
+}
