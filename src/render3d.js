@@ -211,10 +211,11 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     return {env: new Float32Array([...L.h, ...L.z, ...L.g, L.k, ...sunDir, ...sunCol, 1.2]), lights: new Float32Array(pts)};
   }
 
-  function open() {
+  function open(opts = {}) {
     if (overlay) return;
     if (!S.objs.some(o => o.holder && o.holder.visible)) { toast('Add something to the scene, then render it.', 3500); return; }
-    const settings = {q: 1, look: 'Studio', floor: true, dof: false, glow: true, aspect: 'view', frame: true};
+    const settings = {q: 1, look: 'Studio', floor: true, dof: false, glow: true, aspect: 'view', frame: true, shot: opts.shot || null};
+    if (settings.shot) { settings.frame = false; settings.aspect = 'shot'; }
     overlay = document.createElement('div');
     overlay.className = 'renderview'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-label', 'Render');
     overlay.innerHTML = `
@@ -253,11 +254,12 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       else if (b.dataset.a === 'fx' && last) { cv.toBlob(async blob => { try { await handoffPut(blob, {from: '3d'}); location.href = 'effects.html#from=3d'; } catch (err) { toast('Could not send the picture', 3500); } }, 'image/png'); }
       else if (b.dataset.a === 'go') run();
     });
+    if (settings.shot) { overlay.querySelectorAll('[data-aspect],[data-frame]').forEach(x => { x.disabled = true; x.setAttribute('aria-pressed', 'false'); }); setTimeout(run, 60); }
 
     function run() {
       kill();
       const [, passes, scale] = QUALITY[settings.q];
-      const asp = {'1:1': 1, '4:5': 0.8, '16:9': 16 / 9, '9:16': 9 / 16}[settings.aspect], aspect = asp || Math.max(0.4, Math.min(2.5, (canvas.clientWidth || 1) / (canvas.clientHeight || 1)));
+      const asp = settings.shot ? settings.shot.aspect : {'1:1': 1, '4:5': 0.8, '16:9': 16 / 9, '9:16': 9 / 16}[settings.aspect], aspect = asp || Math.max(0.4, Math.min(2.5, (canvas.clientWidth || 1) / (canvas.clientHeight || 1)));
       const longSide = Math.round((matchMedia('(max-width:899px)').matches ? 720 : 1280) * scale);
       const w = aspect >= 1 ? longSide : Math.round(longSide * aspect), h = aspect >= 1 ? Math.round(longSide / aspect) : longSide;
       stat.textContent = 'Preparing the scene…'; overlay.classList.add('busy'); go.hidden = true; stop.hidden = false; save.disabled = fx.disabled = true; bar.style.width = '0%';
@@ -273,13 +275,14 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
           const fit = bs.radius / Math.sin(Math.min(vf, hf) / 2) * 1.12, dir = cpos.clone().sub(tgt).normalize();
           tgt.copy(bs.center); cpos.copy(bs.center).addScaledVector(dir, fit);
         }
-        const cam = new Float32Array([cpos.x, cpos.y, cpos.z, tgt.x, tgt.y, tgt.z, camera.up.x, camera.up.y, camera.up.z, camera.fov, 0, 0]);
+        if (settings.shot) { const d = new THREE.Vector3(); camera.getWorldDirection(d); tgt.copy(cpos).addScaledVector(d, settings.shot.focus); }
+        const cam = new Float32Array([cpos.x, cpos.y, cpos.z, tgt.x, tgt.y, tgt.z, camera.up.x, camera.up.y, camera.up.z, settings.shot ? settings.shot.fov : camera.fov, 0, 0]);
         const {env, lights} = lightsOf(settings.look);
         const t0 = performance.now();
         const cores = navigator.hardwareConcurrency || 4, phone = matchMedia('(max-width:899px)').matches;
         const N = Math.max(1, Math.min(phone ? 4 : 8, cores - 1));
         const dist = cpos.distanceTo(tgt), cam2 = cam.slice();
-        if (settings.dof) { cam2[10] = dist * 0.011; cam2[11] = dist; }
+        if (settings.shot) { if (settings.shot.aperture > 0) { cam2[10] = settings.shot.aperture; cam2[11] = settings.shot.focus; } } else if (settings.dof) { cam2[10] = dist * 0.011; cam2[11] = dist; }
         const L = LOOKS[settings.look] || LOOKS.Studio, post = {...L.post};
         if (!settings.glow) post.bloom = 0;
         cv.width = w; cv.height = h;
