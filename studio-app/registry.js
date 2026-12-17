@@ -175,7 +175,7 @@ const StudioRegistry = (() => {
         for (const v of [r?.layer,r?.deleted,...(r?.changed || [])]) if (v) changed.add(v);
         results.push({tool:t.name,ok:true,...r});
       }
-      const project2 = D.normalize(clone(work),() => { fail('Procedural layers cannot be edited with these tools.'); });
+      const project2 = D.normalize(clone(work),ctx.validateDefinition || (() => { fail('Procedural layers cannot be edited with these tools.'); }));
       return {project:project2,results,changed:[...changed]};
     }
   };
