@@ -1247,7 +1247,7 @@
     { const n = doc.artboards?.length || 1, lab = abName().toUpperCase()+(n > 1 ? ' · '+(abIndex()+1)+'/'+n : '')+' ▾'; if ($('artboardBtn').textContent !== lab) $('artboardBtn').textContent = lab; $('abPrev').hidden = $('abNext').hidden = n < 2; }
     $('ratio').value = doc.ratio === 'custom' && Math.abs((doc.size[0]/doc.size[1])/(stage.clientWidth/Math.max(1,stage.clientHeight))-1) < .03 ? 'workspace' : doc.ratio;
     $('resizeCustom').classList.toggle('hidden',doc.ratio !== 'custom');
-    $('stagefoot').textContent = 'RGB · '+ratioName(doc);
+    $('stagefoot').textContent = ({gray:'Gray',bitmap:'Bitmap'}[doc.mode] || 'RGB')+' · '+ratioName(doc);
     refreshGraphLayer();
     renderLayers();
     syncInspector();

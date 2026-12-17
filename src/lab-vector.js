@@ -154,6 +154,7 @@ export function mountVectorLab({editor,applyPause}) {
     $('vector-undo').disabled = !past.length;
     $('vector-redo').disabled = !future.length;
     $('vector-studio').textContent = ticket ? 'Update Studio layer' : 'Send to Studio';
+    $('vector-studio-quick').hidden = !ticket;
     $('vector-cancel').hidden = !ticket;
     if (!raf) raf = requestAnimationFrame(render);
   }
@@ -285,7 +286,7 @@ export function mountVectorLab({editor,applyPause}) {
     try {
       requireApplied();
       sending = true;
-      $('vector-studio').disabled = true;
+      $('vector-studio').disabled = $('vector-studio-quick').disabled = true;
       if (ticket) {
         await returnVector(ticket,definition);
         sessionStorage.removeItem(STORAGE+':'+ticket);
@@ -297,7 +298,7 @@ export function mountVectorLab({editor,applyPause}) {
         status('Vector project opened in Studio.');
       }
     } catch (failure) { error(failure.message); }
-    finally { sending = false; $('vector-studio').disabled = false; }
+    finally { sending = false; $('vector-studio').disabled = $('vector-studio-quick').disabled = false; }
   }
 
   const box = document.createElement('div');
@@ -434,7 +435,7 @@ export function mountVectorLab({editor,applyPause}) {
       status('Definition copied.');
     } catch (failure) { error(failure.message); }
   };
-  $('vector-studio').onclick = sendStudio;
+  $('vector-studio').onclick = $('vector-studio-quick').onclick = sendStudio;
   $('vector-cancel').onclick = () => {
     try { sessionStorage.removeItem(STORAGE+':'+ticket); } catch {}
     window.close();
@@ -454,7 +455,7 @@ export function mountVectorLab({editor,applyPause}) {
     if (loading) takeVector(ticket,'studio-vector').then(next => {
       loading = false;
       setDefinition(next,{history:false,source:true});
-      status('Edit the Studio layer, then choose Update Studio layer in Export.');
+      status('Edit the Studio layer, then choose Update Studio layer.');
     }).catch(failure => {
       loading = false;
       ticket = null;
