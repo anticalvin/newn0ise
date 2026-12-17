@@ -1,0 +1,13 @@
+[package]
+name = "n0-trace"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "n0ise offline renderer: a BVH path tracer with sun and point lights, depth of field and an edge-aware denoiser. No dependencies beyond wasm-bindgen."
+[lib]
+crate-type = ["cdylib", "rlib"]
+[dependencies]
+wasm-bindgen.workspace = true
+[lints]
+workspace = true

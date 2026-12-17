@@ -521,6 +521,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "n0-trace"
+version = "0.1.0"
+dependencies = [
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "n0-wasm"
 version = "0.1.0"
 dependencies = [

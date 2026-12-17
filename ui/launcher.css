@@ -100,3 +100,17 @@ main,#tools{background:none;gap:8px}
 /* one neutral tone, one accent: the pastel per-tool tints and glows are gone */
 .door::before,#tools a::before{display:none}
 .door canvas{filter:grayscale(1) contrast(1.1)}
+/* colour appears on hover and focus only: the page rests in monochrome */
+#library :is(#d1,[data-tool=camera]){--hov:#f3c79b}
+#library :is(#d6,[data-tool=studio],[data-tool=nodes]){--hov:#ccaef4}
+#library :is(#d2,[data-tool=effects],[data-tool=after]){--hov:#ffab98}
+#library :is(#d5,[data-tool=lab],[data-tool=core]){--hov:#97ddca}
+#library :is(#d3,[data-tool="3d"],[data-tool=physics]){--hov:#a2c8fa}
+#library :is([data-tool=human],[data-tool=room],[data-tool=character],[data-tool=board]){--hov:#dbdf9a}
+.door canvas{transition:filter .25s}
+.door:is(:hover,:focus-visible) canvas{filter:none}
+.door:is(:hover,:focus-visible) .n,.door:is(:hover,:focus-visible) .go{color:var(--hov,var(--tone))}
+.door:is(:hover,:focus-visible) .go{border-color:var(--hov,var(--tone))}
+#tools a:is(:hover,:focus-visible) svg{stroke:var(--hov,var(--tone))}
+#tools a:is(:hover,:focus-visible){border-color:color-mix(in srgb,var(--hov,var(--tone)) 60%,transparent)}
+.door:is(:hover,:focus-visible)::before,#tools a:is(:hover,:focus-visible)::before{display:block;background:radial-gradient(ellipse at 80% 0%,color-mix(in srgb,var(--hov,var(--tone)) 16%,transparent),transparent 80%)}
