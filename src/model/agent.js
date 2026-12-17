@@ -26,13 +26,18 @@ export function model(script, opts = {}) {
   const r = evaluate(String(script == null ? '' : script), opts), src = String(script || '');
   const errors = r.errors.map(e => enrich(e, src));
   const meshes = r.parts.map(p => ({ name: p.name, positions: p.mesh.pos, indices: p.mesh.idx, materialIndex: p.mesh.mat, bbox: p.bbox, triangles: p.mesh.idx.length / 3 }));
-  return { ok: r.ok, meshes, materials: r.materials, report: r.report, reportText: r.report ? formatReport(r.report) : [], errors, warnings: r.warnings || [], unit: r.unit, ms: r.ms, _result: r };
+  return { ok: r.ok, assemblies: r.assemblies || [], meshes, materials: r.materials, report: r.report, reportText: r.report ? formatReport(r.report) : [], errors, warnings: r.warnings || [], unit: r.unit, ms: r.ms, _result: r };
 }
 
 const ADVICE = {
   THIN_WALL: 'Make the walls thicker or scale the part up; a print or game collider needs about 1 mm minimum.',
   NOT_WATERTIGHT: 'Close the shape: use solidify() for planes, and make cut tools overshoot the part.',
   MULTI_PIECE: 'The part is several separate pieces. If it should be one, overlap them and union(); if not, give each its own name.',
+  DUPLICATE_TRI: 'Two faces sit on top of each other. Union the shapes or move one.',
+  ZERO_AREA: 'A sliver triangle with no area. Nudge the tool off the shared face.',
+  DECLARED_GAP: 'A declared joint has a gap. Move the parts together or drop the declaration.',
+  RELATION_UNMATCHED: 'A declaration names nothing. Check the spelling against the part list.',
+  STRAY_PART: 'A part is far from the rest of its assembly. Check its move() or attach().',
   FLOATING: 'This part touches nothing. Rest it on something with on(other), or align it, or join it.',
   NEAR_GAP: 'A tiny gap between parts. Make them touch (move by the gap) or leave at least 5 mm.',
   INTERSECTING: 'Parts overlap. union() them if they are one piece, or move one so they only touch.',
@@ -41,8 +46,8 @@ const ADVICE = {
 export function check(script, opts = {}) {
   const m = model(script, opts), findings = [];
   for (const e of m.errors) findings.push({ level: 'error', code: e.code, line: e.line, message: e.message, fix: e.suggestion ? `Replace "${e.suggestion.replace}" with "${e.suggestion.with}".` : (e.hint || e.expected || '') });
-  for (const w of [...(m.report ? m.report.warnings : []), ...m.warnings]) if (w.level !== 'info' || ADVICE[w.code]) findings.push({ level: w.level || 'warn', code: w.code, part: w.part, message: w.message, fix: ADVICE[w.code] || '' });
-  const out = { ok: m.ok, clean: m.ok && !findings.length, errors: m.errors, findings, summary: m.ok ? `${m.meshes.length} part${m.meshes.length === 1 ? '' : 's'}, ${m.meshes.reduce((s, x) => s + x.triangles, 0)} triangles, ${findings.length} finding${findings.length === 1 ? '' : 's'}` : `${m.errors.length} error${m.errors.length === 1 ? '' : 's'}; first at line ${m.errors[0].line}`, report: m.reportText, size: m.report && m.report.size, ms: m.ms };
+  for (const w of [...(m.report ? m.report.warnings : []), ...m.warnings]) if (w.level !== 'info' || ADVICE[w.code]) findings.push({ level: w.level || 'warn', code: w.code, rank: w.rank, part: w.part, ...(w.other ? { other: w.other } : {}), ...(w.depth != null ? { depth: w.depth } : {}), ...(w.gap != null ? { gap: w.gap } : {}), message: w.message, fix: w.fix || ADVICE[w.code] || '' });
+  const rep = m.report, out = { ok: m.ok, clean: m.ok && !findings.length, errors: m.errors, findings, ...(rep ? { declared: rep.declared, counts: { unexpected: findings.filter(f => f.level !== 'error' || f.code).length, declared: rep.declared ? rep.declared.total : 0 }, timings: rep.timings } : {}), summary: m.ok ? `${m.meshes.length} part${m.meshes.length === 1 ? '' : 's'}, ${m.meshes.reduce((s, x) => s + x.triangles, 0)} triangles, ${findings.length} finding${findings.length === 1 ? '' : 's'}` : `${m.errors.length} error${m.errors.length === 1 ? '' : 's'}; first at line ${m.errors[0].line}`, assemblies: m.assemblies, report: m.reportText, size: m.report && m.report.size, ms: m.ms };
   if (m.ok && m.meshes.length) { if (opts.render !== false) { const s = renderSheet(m._result, { size: opts.size, deflate: opts.deflate }); out.sheet = { png: s.png, width: s.width, height: s.height, layout: 'front | side / top | iso' }; } if (opts.svg !== false) out.svg = blueprintSVG(m._result); }
   return out;
 }

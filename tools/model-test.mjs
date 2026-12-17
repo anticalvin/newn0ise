@@ -129,7 +129,7 @@ test('lint: size, watertight, thin walls, overlap, floating, gaps', () => {
 });
 
 test('every worked example evaluates, is watertight and has no warnings', () => {
-  assert.equal(EXAMPLES.length, 14);
+  assert.equal(EXAMPLES.length, 15);
   for (const e of EXAMPLES) {
     const t = Date.now(), r = evaluate(e.script); assert.ok(r.ok, `${e.id}: ${r.errors.map(x => x.message).join('; ')}`);
     assert.ok(r.parts.length >= 1, e.id); for (const p of r.parts) assert.ok(analyze(p.mesh).watertight, `${e.id}/${p.name}`);

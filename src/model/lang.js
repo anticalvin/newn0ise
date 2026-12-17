@@ -32,7 +32,7 @@ export function tokenize(src) {
       if (src[j] !== c) err('This text is missing its closing quote.', `Close it with ${c}.`);
       tok.t = 'str'; tok.v = s; adv(j - i + 1); toks.push(tok); continue;
     }
-    if (OPS.includes(c)) { tok.t = c; adv(); toks.push(tok); continue; }
+    if (OPS.includes(c) || c === '.') { tok.t = c; adv(); toks.push(tok); continue; }
     err(`Unexpected "${c}".`, 'Scripts use names, numbers, "text", [lists], ( ) and | .');
   }
   toks.push({ t: 'eof', line, col });
@@ -88,28 +88,44 @@ export function parse(src) {
         }
         depth--; p++; return { t: 'call', name: tk.v, args, line: tk.line, col: tk.col };
       }
-      return { t: 'id', name: tk.v, line: tk.line, col: tk.col };
+      let node = { t: 'id', name: tk.v, line: tk.line, col: tk.col };
+      while (at('.') && toks[p + 1].t === 'id') { p++; const m = toks[p++]; node = { t: 'member', obj: node, name: m.v, line: m.line, col: m.col }; }   // island.top_center, chair_1.leg_fl
+      return node;
     }
     err(`Expected a value but found ${describe(tk)}.`, tk, tk.t === 'nl' ? 'The line ends after an operator; put the rest on the same line or start the next line with |.' : '');
   }
-  const stmts = [];
-  skipNl();
-  while (!at('eof')) {
-    const tk = peek();
-    if (at('id') && tk.v === 'fn' && toks[p + 1].t === 'id' && toks[p + 2].t === '(') {   // fn name(a, b = 1) = expression
-      p++; const name = toks[p++].v; p++; depth++; skipNl(); const params = [];
-      while (!at(')')) {
-        if (!at('id')) err(`Expected a parameter name in fn ${name}(…) but found ${describe(peek())}.`, peek(), 'Write fn leg(x, z = 0) = box(0.1, 1, 0.1) | move(x, 0, z).');
-        const pn = toks[p++].v; let def = null; if (at('=')) { p++; skipNl(); def = pipe(); } params.push({ name: pn, def }); skipNl();
-        if (at(',')) { p++; skipNl(); } else if (!at(')')) err(`Expected "," or ")" in fn ${name}(…) but found ${describe(peek())}.`, peek(), 'Separate parameters with commas.');
-      }
-      depth--; p++; if (!at('=')) err(`Expected "=" after fn ${name}(…) but found ${describe(peek())}.`, peek(), 'Write fn name(a, b) = expression.'); p++;
-      stmts.push({ t: 'fn', name, params, body: pipe(), line: tk.line, col: tk.col });
+  function params(name, what) {
+    p++; depth++; skipNl(); const ps = [];
+    while (!at(')')) {
+      if (!at('id')) err(`Expected a parameter name in ${what} ${name}(…) but found ${describe(peek())}.`, peek(), `Write ${what} ${name}(width = 1, leg = 0.04).`);
+      const pn = toks[p++].v; let def = null; if (at('=')) { p++; skipNl(); def = pipe(); } ps.push({ name: pn, def }); skipNl();
+      if (at(',')) { p++; skipNl(); } else if (!at(')')) err(`Expected "," or ")" in ${what} ${name}(…) but found ${describe(peek())}.`, peek(), 'Separate parameters with commas.');
     }
-    else if (at('id') && toks[p + 1].t === '=') { p += 2; const v = pipe(); stmts.push({ t: 'assign', name: tk.v, value: v, line: tk.line, col: tk.col }); }
-    else stmts.push({ t: 'expr', value: pipe(), line: tk.line, col: tk.col });
-    if (!at('nl') && !at('eof')) err(`Unexpected ${describe(peek())}. Each statement goes on its own line.`, peek(), 'Start a new line, or join lines with |.');
-    skipNl();
+    depth--; p++; return ps;
   }
-  return stmts;
+  function statements(inBody) {
+    const stmts = []; skipNl();
+    while (!at('eof')) {
+      const tk = peek();
+      if (inBody && at('id') && tk.v === 'end' && toks[p + 1].t !== '=' && toks[p + 1].t !== '(') return stmts;
+      if (at('id') && tk.v === 'fn' && toks[p + 1].t === 'id' && toks[p + 2].t === '(') {   // fn name(a, b = 1) = expression
+        p++; const name = toks[p++].v; const ps = params(name, 'fn');
+        if (!at('=')) err(`Expected "=" after fn ${name}(…) but found ${describe(peek())}.`, peek(), 'Write fn name(a, b) = expression.'); p++;
+        stmts.push({ t: 'fn', name, params: ps, body: pipe(), line: tk.line, col: tk.col });
+      }
+      else if (at('id') && tk.v === 'assembly' && toks[p + 1].t === 'id' && toks[p + 2].t === '(') {   // assembly name(a, b = 1) ... end
+        p++; const name = toks[p++].v; const ps = params(name, 'assembly');
+        if (!at('nl') && !at('eof')) err(`Expected the end of the line after assembly ${name}(…) but found ${describe(peek())}.`, peek(), 'The body goes on the next lines and closes with end.');
+        const bodyStmts = statements(true);
+        if (!(at('id') && peek().v === 'end')) err(`The assembly ${name} is missing its "end".`, tk, 'Close it with a line that says end.');
+        p++; stmts.push({ t: 'assembly', name, params: ps, body: bodyStmts, line: tk.line, col: tk.col });
+      }
+      else if (at('id') && toks[p + 1].t === '=') { p += 2; const v = pipe(); stmts.push({ t: 'assign', name: tk.v, value: v, line: tk.line, col: tk.col }); }
+      else stmts.push({ t: 'expr', value: pipe(), line: tk.line, col: tk.col });
+      if (!at('nl') && !at('eof')) err(`Unexpected ${describe(peek())}. Each statement goes on its own line.`, peek(), 'Start a new line, or join lines with |.');
+      skipNl();
+    }
+    return stmts;
+  }
+  return statements(false);
 }

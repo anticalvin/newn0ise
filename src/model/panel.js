@@ -129,7 +129,7 @@ export function createModelPanel(host, h) {
     }
     gutter(0); bPlace.disabled = !r.parts.length; status.className = 'mk-st';
     const tris = r.parts.reduce((s, p) => s + p.mesh.idx.length / 3, 0);
-    status.textContent = `${r.parts.length} part${r.parts.length === 1 ? '' : 's'} · ${tris.toLocaleString()} triangles · ${Math.round(performance.now() - t)} ms`;
+    status.textContent = `${r.parts.length} part${r.parts.length === 1 ? '' : 's'}${r.assemblies && r.assemblies.length ? ' in ' + r.assemblies.length + ' assembl' + (r.assemblies.length === 1 ? 'y' : 'ies') : ''} · ${tris.toLocaleString()} triangles · ${Math.round(performance.now() - t)} ms`;
     const lines = r.report ? formatReport(r.report) : [];
     pre.innerHTML = lines.length ? lines.map(l => { const c = /^problem/i.test(l) ? 'e' : /^(check|note)/i.test(l) ? 'w' : ''; return c ? `<span class="${c}">${esc(l)}</span>` : esc(l); }).join('\n') : 'Nothing to check yet.';
     for (const w of r.warnings || []) if (w.level !== 'info' && !lines.some(l => l.includes(w.message))) pre.innerHTML += `\n<span class="w">${esc(w.message)}</span>`;

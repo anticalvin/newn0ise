@@ -56,6 +56,52 @@ node tools/model.mjs sketch.js --render out.png --out out.glb --report --json
 
 **JSON output** (`--json`): `{ ok, kind: "script"|"sketch", errors: [{line, col, message, hint, snippet, suggestion}], findings, parts: [{name, triangles, bbox}], script (for sketches), files }`. Exit codes: 0 clean, 1 error, 2 findings with `--strict`.
 
+## Assemblies: groups with anchors, real instances
+
+An `assembly` is a named group of parts with its own origin and named anchors. Define it once, instance it as often as you like; every instance shares the definition's geometry, and the GLB keeps them as named groups with shared meshes (a node per instance, a matrix per node).
+
+```
+assembly chair(width = 0.44, leg = 0.04)        # parameters have defaults; the body is ordinary statements
+  seat = box(width, 0.04, width) | move(0, 0.47, 0)
+  legs = join(...)                                # named solids become parts; _name hides one
+  anchor("base", [0, 0, 0])                       # a point other things attach to
+  anchor("seat_top", seat, "top")                 # or the centre of a face of a shape: top bottom left right front back center
+end
+chair_1 = chair() | move(2, 0, 0) | rot(0, 90, 0) # parts are chair_1.seat, chair_1.legs
+island = island()
+tap = tap() | attach(island.tap_base)             # island.tap_base is an anchor; the tap's own "base" anchor lands on it
+stool = stool() | attach(island.front, dz = 0.35) # dx dy dz nudge after attaching
+c = chair() | attach(table.seat_2, orient=true)   # orient=true also turns it to the anchor's axes (anchor("seat_2", pos, rot=[0, 90, 0]))
+set = group(top_slab, post)                       # an assembly from shapes you already named
+stools = map(range(3), place_stool)               # a list of assemblies becomes stools_1, stools_2, stools_3
+```
+- `move`, `rot`, `scale`, `center`, `ground`, `align`, `on` and `mat` work on a whole assembly, and its anchors move with it. To make things follow, put them inside: an island assembly that contains `sink = basin() | attach(rim, from="rim")` carries the sink wherever the island goes (`rim = anchor("sink_rim", …)` returns the anchor, so you can use it at once). Things attached *outside*, like `tap = tap() | attach(island.tap_base)`, use the island where it is when that line runs, so place the island first.
+- `island.top_center` is an anchor, `island.worktop` a part (as a solid you can `on(...)` or `cut(...)` with), `kitchen.island` a sub-assembly. Assemblies can contain assemblies.
+- Other solid operations (`bevel`, `cut`, ...) work on one part, not the whole assembly: use `island.worktop`. Mirror an assembly with `scale(-1, 1, 1)` only if the parts are symmetric.
+- Names are stable: `assembly_instance.part`, nested `a.b.part`. Same script, byte-identical GLB.
+- Same arguments give the same definition (cached), so `chair()` four times builds the chair once.
+
+## Checks that understand intent
+
+A big scene has hundreds of contacts that are on purpose (a worktop sits on its carcass, a rug lies on the floor). Say so once and the report ignores them; everything else is a real finding.
+
+```
+joint("island.worktop", "island.carcass")    # glued or screwed: touching or overlapping is fine
+rests_on("sofa", "floor")                    # sits on it
+inset_in("island.sink", "island.worktop")    # set into it
+layered("rug", "floor")                      # a layer on a surface
+fixed_to("handle_*", "door_*")               # fixed to it
+allow_overlap("sofa", "rug", 0.02)           # overlap allowed up to 2 cm deep
+```
+
+- Names are part names, an assembly name (all its parts) or a glob: `*` is any run of letters except a dot, `**` includes dots. `"chair_*.seat"` is every chair seat.
+- Inside an `assembly` the names are relative to it and follow every instance. At the top level they are absolute.
+- `attach()` between assemblies already implies the contact, so you do not declare it again.
+- The report lists unexpected findings only, worst first, with exact part names and a fix: zero-area and duplicate triangles, open meshes, collisions (deepest first), declared joints that are not touching, declarations that match nothing (`RELATION_UNMATCHED`, usually a typo), assemblies that float (the message says how far they hang from what), parts far from the rest of their assembly, then tiny gaps and thin walls. Collisions between two assemblies are one finding.
+- `--strict` exits 2 only when there are unexpected findings. `--json` returns `findings` (ranked), `counts` (`unexpected`, `declared`), `declared` (by kind) and `timings`. `--all` lists every finding in text mode.
+- Speed: bounding boxes are swept first, so only close pairs are examined. About 270 ms for 23,000 triangles and 200 parts.
+- Worked example: `node tools/make-apartment-fixture.mjs` writes `tools/model-fixtures/apartment.pipe` (about 200 parts, six planted faults); `node tools/model.mjs tools/model-fixtures/apartment.pipe --report` shows a seven-line report.
+
 ## Ten rules
 
 1. Name every part; let names carry meaning (`leg_fl`, `door_slab`).
@@ -88,7 +134,7 @@ node tools/model.mjs sketch.js --render out.png --out out.glb --report --json
 
 ## Reusable parts
 
-`node tools/model.mjs --parts` lists 28 ready scripts: fourteen worked examples (the newest are a parametric chair, a desk lamp, a gear train built from one function, and a six-storey tower), ten small parts (stairs, bolt, grille, railing, window frame, pipe run, crate, wall panel, cable, gear train), three scenes (car, pistol, furnished room) and one p5 sketch (`--part shell`: a seashell on a plinth). `--part stairs` prints one. Copy, edit the parameters in the first lines, rename, build. Compose by pasting several into one script and moving them with `move`/`on`; give each a distinct name.
+`node tools/model.mjs --parts` lists 29 ready scripts: fifteen worked examples (the kitchen is the assemblies example: `--part kitchen`; the others newest are a parametric chair, a desk lamp, a gear train built from one function, and a six-storey tower), ten small parts (stairs, bolt, grille, railing, window frame, pipe run, crate, wall panel, cable, gear train), three scenes (car, pistol, furnished room) and one p5 sketch (`--part shell`: a seashell on a plinth). `--part stairs` prints one. Copy, edit the parameters in the first lines, rename, build. Compose by pasting several into one script and moving them with `move`/`on`; give each a distinct name.
 
 ## Limits (be honest in your plan)
 
