@@ -163,7 +163,7 @@ async function openIn(rec, to) {
   const blob = await blobFor(rec.tool);
   if (to === rec.tool && rec.tool === 'studio') { location.href = TOOLS.studio.page; return; }   // Studio keeps its own document; open it as it was left
   if (blob) await handoffPut(blob, {from: rec.tool === 'studio' ? 'studio' : rec.tool, name: rec.name, to});
-  const page = to === 'effects' ? 'effects.html#from=' + rec.tool : to === '3d' ? 'studio.html#from=' + rec.tool : TOOLS[to].page;
+  const page = to === 'effects' ? 'effects.html#from=' + rec.tool : to === '3d' ? '3d.html#from=' + rec.tool : TOOLS[to].page;
   location.href = blob || to === rec.tool ? page : TOOLS[to].page;
 }
 

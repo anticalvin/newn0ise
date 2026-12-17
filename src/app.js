@@ -3052,7 +3052,7 @@ function openSheet(blob,name,isVideo,meta){
   const close=()=>{sh.remove();URL.revokeObjectURL(url);if(meta&&meta.back)meta.back();};
   $('#cls',sh).addEventListener('click',close);
   {const c2=$('#cls2',sh);if(c2)c2.addEventListener('click',()=>{sh.remove();URL.revokeObjectURL(url);});}
-  {const b=$('#to3',sh);if(b)b.addEventListener('click',async()=>{await handoffPut(blob,{from:'camera'});await hubRecord({tool:'camera',name:'Camera shot',blob,to:'3d'});location.href='studio.html#from=camera';});}
+  {const b=$('#to3',sh);if(b)b.addEventListener('click',async()=>{await handoffPut(blob,{from:'camera'});await hubRecord({tool:'camera',name:'Camera shot',blob,to:'3d'});location.href='3d.html#from=camera';});}
   {const d=$('#dis',sh);if(d)d.addEventListener('click',async()=>{await rollDelete(meta.id);close();camThumbUpdate();toast('Discarded');});}
   sh.addEventListener('pointerdown',e=>{if(e.target===sh)close();});
   const shr=$('#shr',sh);if(shr)shr.addEventListener('click',async()=>{try{await navigator.share({files:[file]});}catch(e){}});
@@ -4379,7 +4379,7 @@ const toggleFav=id=>{const f=lsGet('n0ise.fav',[]),i=f.indexOf(id);if(i<0)f.push
 async function makeGeometry(){
   try{ST.clean=true;await frames2();const g=gridFromCanvas(canvas);ST.clean=false;
     const blob=new Blob([JSON.stringify(geoDoc(g,(SRC&&SRC.name&&SRC.name!=='Test card'?SRC.name+' pattern':'Pattern geometry').slice(0,40)))],{type:'application/json'});
-    await handoffPut(blob,{from:'effects',form:true});await hubRecord({tool:'effects',name:SRC&&SRC.name||'Effects',layers:hubLayers(),blob:await new Promise(r=>canvas.toBlob(r,'image/png')),to:'3d'});location.href='studio.html#from=effects';}
+    await handoffPut(blob,{from:'effects',form:true});await hubRecord({tool:'effects',name:SRC&&SRC.name||'Effects',layers:hubLayers(),blob:await new Promise(r=>canvas.toBlob(r,'image/png')),to:'3d'});location.href='3d.html#from=effects';}
   catch(e){ST.clean=false;toast('Couldn’t make geometry: '+(e.message||e));}
 }
 const hubParams=()=>{const o={};STACK.layers.forEach(l=>{const m=MODULES[l.module],n=(m&&m.name)||l.module;Object.entries(l.params||{}).slice(0,10).forEach(([k,v])=>{if(typeof v==='number'||typeof v==='string'||typeof v==='boolean')o[n+' · '+k]=typeof v==='number'?Math.round(v*100)/100:v;});});return o;};
@@ -4387,7 +4387,7 @@ let hubT=0;const hubAuto=()=>{clearTimeout(hubT);hubT=setTimeout(()=>{try{hubRec
 const hubLayers=()=>STACK.layers.map(l=>({name:(MODULES[l.module]&&MODULES[l.module].name)||l.module,kind:l.module,off:l.opacity===0}));
 async function openIn3D(){
   try{ST.clean=true;await frames2();const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));ST.clean=false;if(!blob)throw new Error('empty');
-    await handoffPut(blob,{from:'effects',name:'From Effects'});await hubRecord({tool:'effects',name:SRC&&SRC.name||'Effects',layers:hubLayers(),blob,to:'3d'});location.href='studio.html#from=effects';}
+    await handoffPut(blob,{from:'effects',name:'From Effects'});await hubRecord({tool:'effects',name:SRC&&SRC.name||'Effects',layers:hubLayers(),blob,to:'3d'});location.href='3d.html#from=effects';}
   catch(e){ST.clean=false;toast('Couldn’t hand the picture over');}
 }
 async function takeHandoff(){
@@ -4756,7 +4756,7 @@ const PALETTE=createPalette({recent:()=>lsGet('n0ise.recent',[]),items:()=>{
     A('Mutate this layer',()=>mutateLayer(),'variation remix'),A('Duplicate layer',()=>dupLayer(),'copy'),A('Undo',()=>undo()),A('Redo',()=>redo()),
     A('Compare before and after',click('cmpbtn'),'wipe original'),A('Animate',()=>TLN.show(),'timeline keyframes'),A('Reset everything',click('reset'),'clear start over'),
     A('Power on or off',click('power'),'bypass'),A('Plugins',()=>pluginsSheet(),'n0fx'),A('Make geometry from this picture',()=>makeGeometry(),'3d dots terrain heightfield instanced'),A('Make a tool',()=>toolMaker(),'make tool save custom effect mine'),A('Keys and help',()=>helpSheet(),'shortcuts'),
-    A('Go to Camera',go('effects.html?cam=1')),A('Go to 3D',go('studio.html'),'model studio'),A('Go to World builder',go('studio.html#world'),'physics walk level'),A('Go to Lab',go('lab.html'),'p5 sketch code generative'),A('Go home',go('index.html'))];
+    A('Go to Camera',go('effects.html?cam=1')),A('Go to 3D',go('3d.html'),'model studio'),A('Go to World builder',go('3d.html#world'),'physics walk level'),A('Go to Lab',go('lab.html'),'p5 sketch code generative'),A('Go home',go('index.html'))];
   return[...acts,...looks,...fx];}});
 {const fb=document.getElementById('find');if(fb)fb.addEventListener('click',()=>PALETTE.open());}
 window.__n0.PALETTE=PALETTE;

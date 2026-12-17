@@ -55,7 +55,7 @@ const tabs=[...document.querySelectorAll('[role=tab]')].filter(t=>!t.closest('.n
 for(const t of tabs){try{t.click();await sl(350);document.querySelectorAll('details').forEach(d=>d.open=true);grab();}catch(e){}}
 for(const b of [...document.querySelectorAll('.railtabs button,.cats button,.chips button[data-cat]')].slice(0,40)){try{b.click();await sl(120);grab();}catch(e){}}
 return acc;})()`.replace('%C%',COLLECT);
-const PG=[['effects','/effects.html',''],['camera','/effects.html?cam=1','await sl(2500);'],['studio','/studio.html','(document.querySelector("#launch .skip")||{click(){}}).click();await sl(1500);'],['lab','/lab.html','']];
+const PG=[['effects','/effects.html',''],['camera','/effects.html?cam=1','await sl(2500);'],['studio','/3d.html','(document.querySelector("#launch .skip")||{click(){}}).click();await sl(1500);'],['lab','/lab.html','']];
 const res={};
 for(const [vn,w,h,mobile] of [['phone',390,844,true],['desktop',1440,900,false]])for(const [pn,path,pre] of PG){
   await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile});

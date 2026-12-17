@@ -12,7 +12,7 @@ test('one shared module wires the header entry; pages do not copy it', async () 
   assert.match(kit, /board-entry\.js/, 'kit.js loads the entry after first paint');
   assert.match(kit, /id:'board',label:'Board',href:'board\.html'/, 'the tool switcher and palette list Board');
   assert.match(kit, /id:'nodes',label:'Nodes',href:'nodes\.html'/, 'Nodes stays reachable from the switcher and palette');
-  for (const p of ['lab.html', 'effects.html', 'studio.html', 'studio-app.html', 'nodes.html', 'character.html', 'hub.html']) assert.ok(!read(p).includes('board-link'), p + ' has no copy of the Board link');
+  for (const p of ['lab.html', 'effects.html', '3d.html', 'studio-app.html', 'nodes.html', 'character.html', 'hub.html']) assert.ok(!read(p).includes('board-link'), p + ' has no copy of the Board link');
   const apps = read('src/desktop/apps.js');
   assert.match(apps, /id: 'board', kind: 'page'[^\n]*url: 'board\.html'[^\n]*dock: true/, 'desktop: Board is a dock app');
   assert.match(apps, /id: 'nodes', kind: 'page'(?![^\n]*dock: true)/, 'desktop: Nodes leaves the dock but stays installed');

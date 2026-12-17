@@ -1,5 +1,5 @@
 /* n0ise engine: shaders, parameters, profiles, palettes, GL pipeline and frame renderer.
-   One copy, imported by index.html (the app) and studio.html (the 3D page). Generated once from the monolith, now edited here. */
+   One copy, imported by index.html (the app) and 3d.html (the 3D page). Generated once from the monolith, now edited here. */
 export const V={sizeKey:'',pIdx:0,frameNo:0,lastBKey:'',fps:60,fpsAcc:0,fpsN:0,infoStr:'',lastT:0,lastRenderMs:0,errN:0,DEAD:false,HDR:false,palCache:{key:'',v:null},textKey:''};
 export const hooks={AUD:{on:false},stopAudio(){},group(){},el(){},chipRow(){},snap(){},refreshUI(){},stepGif(){},audFrame(){}};
 /* =====================================================================
@@ -1356,7 +1356,7 @@ function exportCap(){const mt=gl.getParameter(gl.MAX_TEXTURE_SIZE);return Math.m
 function expDims(cw,ch,mul){const dpr=Math.min(2,window.devicePixelRatio||1);let DW=Math.round(cw*dpr*mul),DH=Math.round(ch*dpr*mul);
   const cap=ST.expCap||exportCap(),m=Math.max(DW,DH);if(m>cap){DW=Math.round(DW*cap/m);DH=Math.round(DH*cap/m);}
   const px=DW*DH;if(px>2.4e7){const k=Math.sqrt(2.4e7/px);DW=Math.round(DW*k);DH=Math.round(DH*k);}return[DW&~1,DH&~1];}
-/* embed mode (studio.html): the parent hands in a canvas each frame and gets the rendered result back */
+/* embed mode (3d.html): the parent hands in a canvas each frame and gets the rendered result back */
 const EMBED=/[?&]embed=1/.test(location.search);if(EMBED)document.documentElement.dataset.embed='1';
 const EMB={w:0,h:0,ok:false};
 function layout(){

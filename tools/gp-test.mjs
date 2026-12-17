@@ -15,7 +15,7 @@ const root=fileURLToPath(new URL('..',import.meta.url));
 const MIME={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 const chrome=[process.env.CHROME,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Chromium.app/Contents/MacOS/Chromium','/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>p&&existsSync(p));
 if(!chrome){console.error('ui-check: no Chrome found. Set CHROME=/path/to/chrome.');process.exit(1);}
-const PAGES=[['home','/index.html'],['camera','/effects.html?cam=1'],['effects','/effects.html'],['3d','/studio.html'],['world','/studio.html','document.querySelector("#bWalk")&&document.querySelector("#bWalk").click()'],['lab','/lab.html']];
+const PAGES=[['home','/index.html'],['camera','/effects.html?cam=1'],['effects','/effects.html'],['3d','/3d.html'],['world','/3d.html','document.querySelector("#bWalk")&&document.querySelector("#bWalk").click()'],['lab','/lab.html']];
 const VIEWS=[['phone',390,844,true],['tablet',820,1180,true],['desktop',1440,900,false]];
 const OUT=process.argv[2]||'docs/ui/before';
 const update=process.argv.includes('--update');
@@ -51,7 +51,7 @@ const els=[...document.querySelectorAll('button,a[href],[role=tab],select,summar
 const R=[];for(const b of els){const r=b.getBoundingClientRect();for(const [dx,dy,tag] of [[r.width/2,r.height/2,'centre'],[r.width-2,r.height-2,'corner'],[-18,r.height/2,'18px outside']]){
  hit=null;st.x=r.left+dx;st.y=r.top+dy;await sl(120);pad.buttons[0]={pressed:true,value:1};await sl(160);st.x+=0;pad.buttons[0]={pressed:false,value:0};await sl(160);R.push({tag,ok:hit===b||(hit&&(b.contains(hit)||hit.contains(b)))});}}
 const bad=R.filter(x=>!x.ok);return 'controls '+els.length+' presses '+R.length+' missed '+bad.length+' '+JSON.stringify(bad.reduce((m,x)=>(m[x.tag]=(m[x.tag]||0)+1,m),{}))})()`;
-for(const [vn,w,h,mobile,z] of [['phone',390,844,true,1],['desktop',1440,900,false,1],['wide',2560,1440,false,1]])for(const path of ['/effects.html','/studio.html']){
+for(const [vn,w,h,mobile,z] of [['phone',390,844,true,1],['desktop',1440,900,false,1],['wide',2560,1440,false,1]])for(const path of ['/effects.html','/3d.html']){
   await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile});
   await send('Page.navigate',{url:base+path});await sleep(4000);
   const r=await send('Runtime.evaluate',{expression:TEST,awaitPromise:true,returnByValue:true});console.log(vn,path,r.result&&r.result.value||JSON.stringify(r).slice(0,200));

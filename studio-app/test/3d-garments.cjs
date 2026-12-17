@@ -12,7 +12,7 @@ let pass = 0; const ok = (c,m) => { assert.ok(c,m); console.log('PASS '+m); pass
   {const nc = browser.newContext.bind(browser), cdn = require('./cdn-cache.cjs'); browser.newContext = async o => { const c = await nc(o); await cdn.install(c); return c; };}
   const errs = [];
   const open = async () => { const ctx = await browser.newContext({viewport:{width:430,height:900},hasTouch:true,isMobile:true}), p = await ctx.newPage(); p.setDefaultTimeout(60000); p.on('pageerror',e => errs.push(String(e)));
-    await p.goto(base+'studio.html'); await p.waitForFunction(() => window.__studio && window.__n0proj,null,{timeout:30000}); await p.waitForTimeout(1000); await p.evaluate(() => { const l = document.getElementById('launch'); if(l) l.hidden = true; }); return {ctx,p}; };
+    await p.goto(base+'3d.html'); await p.waitForFunction(() => window.__studio && window.__n0proj,null,{timeout:30000}); await p.waitForTimeout(1000); await p.evaluate(() => { const l = document.getElementById('launch'); if(l) l.hidden = true; }); return {ctx,p}; };
   const {ctx,p} = await open();
   /* open the workspace from the Scene tab button */
   await p.evaluate(() => window.__studio.setTab('scene'));

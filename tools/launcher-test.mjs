@@ -16,7 +16,7 @@ function eager(html) {
   for (const m of html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)) if (!/^https?:/.test(m[1])) out.push(m[1]);
   return out;
 }
-const APPS = ['effects.html', 'studio-app.html', 'lab.html', 'studio.html', 'character.html', 'board.html', 'nodes.html', 'core.html'];
+const APPS = ['effects.html', 'studio-app.html', 'lab.html', '3d.html', 'character.html', 'board.html', 'nodes.html', 'core.html'];
 
 test('home: the room bundle is not on the critical path', () => {
   const html = read('index.html');
@@ -36,7 +36,7 @@ function await_import_crypto() { return globalThis.__crypto || (globalThis.__cry
 
 test('every destination is still reachable from the hub and the desktop', () => {
   const hub = read('hub.html'), home = read('index.html'), desk = read('src/desktop/apps.js');
-  for (const a of ['effects.html', 'studio-app.html', 'lab.html', 'studio.html']) {
+  for (const a of ['effects.html', 'studio-app.html', 'lab.html', '3d.html']) {
     assert.ok(hub.includes(a), `hub links ${a}`);
     assert.ok(fs.existsSync(path.join(root, a)), `${a} exists`);
     assert.ok(desk.includes(a), `the desktop (room monitor) lists ${a}`);
@@ -131,6 +131,6 @@ test('mobile: phones get the launcher only (ui/device.js)', () => {
 });
 test('parked: Build a game is hidden behind one flag', () => {
   assert.match(read('ui/parked.js'), /buildAGame: true/);
-  assert.match(read('studio.html'), /data-parked="buildAGame"/);
+  assert.match(read('3d.html'), /data-parked="buildAGame"/);
   assert.ok(fs.existsSync(path.join(root, 'docs/PARKED.md')));
 });

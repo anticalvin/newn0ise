@@ -5,7 +5,7 @@ Written alongside Character Creator 2.0. Facts below were checked against the re
 ## 1. What was there (audit of the old creator)
 - `src/figure.js` (old): about 140 lines. Capsules and spheres parented in a hand-made hierarchy, sliders scaled them. No skinning, no morph targets, no real face, hair and clothes were primitives. Export used GLTFExporter on plain meshes (no skeleton).
 - Renderer: three.js 0.187 via the importmap (same as the 3D page). Already present in the codebase: GLTFLoader, GLTFExporter, gamepad and pen modules, the Poly Haven loader, the material studio. **Not present**: skinned-mesh editing, morph target pipeline, VRM loader.
-- Hand-off to 3D already worked (IndexedDB `n0fig` then `studio.html#figure`).
+- Hand-off to 3D already worked (IndexedDB `n0fig` then `3d.html#figure`).
 
 ## 2. Repositories, licences, and what we did with each
 | Project | Licence (checked) | Verdict |

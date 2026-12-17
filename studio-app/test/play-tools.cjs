@@ -9,7 +9,7 @@ setTimeout(()=>{console.error('FAIL watchdog');process.exit(2);},+process.env.WA
   let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++;};
   const ctx=await b.newContext({viewport:{width:1100,height:800},acceptDownloads:true}),p=await ctx.newPage();p.setDefaultTimeout(120000);
   const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(base+'studio.html');await p.waitForFunction(()=>window.n0&&window.__studio&&window.__play,null,{timeout:120000});await p.waitForTimeout(1500);
+  await p.goto(base+'3d.html');await p.waitForFunction(()=>window.n0&&window.__studio&&window.__play,null,{timeout:120000});await p.waitForTimeout(1500);
   {const sk=p.getByText('Skip, go to the editor');if(await sk.count())await sk.first().click().catch(()=>{});await p.waitForTimeout(500);}
   /* editor: go to character makes one and frames it */
   const g=await p.evaluate(async()=>{const r=await window.__play.goToCharacter();const pl=window.__studio.S.objs.find(o=>o.meta&&o.meta.player);return {r,has:!!pl};});

@@ -5,7 +5,7 @@
    4. Transactional FORM regeneration: a failing run keeps the last good shape and the saved recipe agrees with it. */
 const {chromium}=require(process.env.PW||'/Users/calvinkorkie_1/Downloads/node_modules/playwright');
 const fs=require('fs'),path=require('path'),assert=require('assert');
-const URL=process.env.URL||'http://127.0.0.1:8791/studio.html',OUT=process.env.OUT||'/private/tmp/claude-502/s/136738053228/scratchpad';
+const URL=process.env.URL||'http://127.0.0.1:8791/3d.html',OUT=process.env.OUT||'/private/tmp/claude-502/s/136738053228/scratchpad';
 const glb=fs.readFileSync(path.join(__dirname,'..','..','tools','fixtures','human.glb'));
 const args=['--use-gl=swiftshader','--enable-unsafe-swiftshader',...(process.env.OFFLINE ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : [])];
 const snap=()=>{const st=window.__studio,o=st.S.objs[0];let skinned=0,bones=0;o.holder.traverse(n=>{if(n.isSkinnedMesh){skinned++;bones+=n.skeleton.bones.length;}});

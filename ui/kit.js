@@ -49,7 +49,7 @@ export const PAGES=[
   {id:'effects',label:'Effects',href:'effects.html',icon:'effects',hint:'CRT, dither, glitch, print'},
   {id:'studio',label:'Studio',href:'studio-app.html',icon:'studio',hint:'Layers, vectors and graphs'},
   {id:'lab',label:'Lab',href:'lab.html',icon:'lab',hint:'p5 sketches, live'},
-  {id:'3d',label:'3D',href:'studio.html',icon:'cube',hint:'Build, sculpt and paint'},
+  {id:'3d',label:'3D',href:'3d.html',icon:'cube',hint:'Build, sculpt and paint'},
   {id:'board',label:'Board',href:'board.html',icon:'board',hint:'Canvas for everything you make'},
   {id:'core',label:'Core',href:'core.html',icon:'core',hint:'Game engine and worlds'},
   {id:'nodes',label:'Nodes',href:'nodes.html',icon:'nodes',hint:'How your work is wired'},
@@ -62,9 +62,11 @@ if(mobileLauncher){
   for(let i=PAGES.length-1;i>=0;i--)if(['room','core','after','physics'].includes(PAGES[i].id))PAGES.splice(i,1);
   PAGES.push({id:'desktop',label:'Desktop',href:'desktop.html',icon:'hub',hint:'Windowed workspace'});
 }
-const here=(()=>{const p=location.pathname.split('/').pop()||'index.html',q=location.search;
+/* page file for a path: the clean address (/lab, /studio, /3d, /) and the old .html one both map to the file name */
+function pageFile(path){const s=path.split('/').pop()||'index.html',f=/\./.test(s)?s:s+'.html';return f==='studio.html'?'studio-app.html':f;}
+const here=(()=>{const p=pageFile(location.pathname),q=location.search;
   if(p==='effects.html')return /cam=1/.test(q)?'camera':'effects';
-  const m={'index.html':'room','hub.html':'hub','studio-app.html':'studio','lab.html':'lab','studio.html':'3d','core.html':'core','physics.html':'physics','after-hours.html':'after','nodes.html':'nodes','board.html':'board','character.html':'character','human.html':'human'};return m[p]||'';})();
+  const m={'index.html':'room','hub.html':'hub','studio-app.html':'studio','lab.html':'lab','3d.html':'3d','core.html':'core','physics.html':'physics','after-hours.html':'after','nodes.html':'nodes','board.html':'board','character.html':'character','human.html':'human'};return m[p]||'';})();
 
 const el=(tag,attrs={},html='')=>{const e=D.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html)e.innerHTML=html;return e;};
 const reduced=()=>R.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion:reduce)').matches;

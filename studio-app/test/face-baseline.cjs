@@ -24,7 +24,7 @@ const BODIES = {male:{base:'male',gender:1,stature:171,statureUser:true,age:.5,m
   await q.goto(base+'character.html'); await q.waitForFunction(() => window.__hum,null,{timeout:90000});
   const buf = fs.readFileSync(__dirname+'/../../assets/models/human.glb');
   await q.evaluate(async b => { const u8=Uint8Array.from(atob(b),c=>c.charCodeAt(0)); await new Promise((ok,no)=>{const r=indexedDB.open('n0fig',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const t=r.result.transaction('f','readwrite');t.objectStore('f').put(u8.buffer,'glb');t.oncomplete=ok;t.onerror=()=>no(t.error);};r.onerror=()=>no(r.error);}); },buf.toString('base64'));
-  await q.goto(base+'studio.html#figure'); await q.waitForTimeout(9000);
+  await q.goto(base+'3d.html#figure'); await q.waitForTimeout(9000);
   await q.evaluate(() => { const l=document.getElementById('launch'); if(l) l.hidden=true; }); await q.waitForTimeout(800);
   await q.screenshot({path:`${out}/imported-human-glb.png`});
   console.log('wrote',fs.readdirSync(out));

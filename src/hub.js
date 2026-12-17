@@ -19,7 +19,7 @@ export const TOOLS = {
   studio: {name: 'Studio', page: 'studio-app.html'},
   lab: {name: 'Lab', page: 'lab.html'},
   effects: {name: 'Effects', page: 'effects.html#from=hub'},
-  '3d': {name: '3D', page: 'studio.html#from=hub'},
+  '3d': {name: '3D', page: '3d.html#from=hub'},
 };
 async function thumb(blob, max = 320) {
   try {

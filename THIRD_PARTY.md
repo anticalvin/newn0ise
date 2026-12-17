@@ -1,4 +1,4 @@
-# Third-party components (studio.html)
+# Third-party components (3d.html)
 
 Everything loads in the visitor's browser from a CDN or model host and runs locally; no image is uploaded.
 Nothing here is vendored except the Lab code editor, which is bundled into `assets/labeditor.js` so there is a single copy of its core. Versions are pinned and each is more than two weeks old. Licences were checked on the model cards / package metadata on 2026-11-13.

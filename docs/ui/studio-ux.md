@@ -1,6 +1,6 @@
 # Studio UX pass: selection, silhouettes, colour instrument, inspector, n0body
 
-Scope: 2D Studio (`studio-app.html`, `studio-app/`). The 3D `studio.html` is untouched. Acceptance: `node studio-app/test/ux.cjs` (desktop) and `node studio-app/test/ux.cjs --mobile` (390x844, touch); OKLCH maths: `node --test studio-app/test/chroma.test.cjs`. Screenshots before and after: `docs/ui/after-studio/`.
+Scope: 2D Studio (`studio-app.html`, `studio-app/`). The 3D `3d.html` is untouched. Acceptance: `node studio-app/test/ux.cjs` (desktop) and `node studio-app/test/ux.cjs --mobile` (390x844, touch); OKLCH maths: `node --test studio-app/test/chroma.test.cjs`. Screenshots before and after: `docs/ui/after-studio/`.
 
 Bugs reproduced first: (1) panels deselected on press, (2) every tool reset to Select after one use. Both repro'd as described. (4) Nothing rebuilds the inspector during a colour drag in the old wheel either; now covered by a test. `studio-app/test/integration.cjs` already failed before this work (it waits for a "Metallic torus" dialog button that no longer exists); it now also runs `ux.cjs` first.
 
@@ -18,7 +18,7 @@ Bugs reproduced first: (1) panels deselected on press, (2) every tool reset to S
 | n0body | Working | `n0body.js` engine (specimen registry, `create/setMood/poke/setOptions/pause/resume/destroy/react`), `n0body-ui.js` widget. Moods, 5 print effects, grain/flow/relief, CRT, reverse ink, match theme, calm, reacts, show in inspector, save PNG; prefs in `n0ise.n0body.v1`. Pauses when the tab is hidden or the canvas is off screen/collapsed; reduced motion and Calm draw one frame per change; mini window ~12 fps, full ~25 fps. |
 | n0body frame cost | Approximated | About 1.1 ms per frame in desktop Chromium (software rendering). Not measured on a phone, so the 2 ms budget is unverified there. |
 | Mood reactions | Working | layer, near, gesture, save, export, deselect, delete, undo/redo, warning, motion; at most one change per 1.2 s; sleep after 90 s idle; manual mood choice disables reactions until IDLE. "Pointer near" and sleep wake were not covered by tests. |
-| Light theme / 3D Studio mount | Planned | Studio is dark only, so Match theme means reverse ink. The module is page-independent but is not mounted in `studio.html`. |
+| Light theme / 3D Studio mount | Planned | Studio is dark only, so Match theme means reverse ink. The module is page-independent but is not mounted in `3d.html`. |
 
 Licences and dependencies: none added. OKLab matrices are the published constants of the colour space; n0body is the project's own work. Files: new `popover.js`, `n0body.js`, `n0body-ui.js`, `test/ux.cjs`, `test/chroma.test.cjs`; changed `app.js`, `chroma.js` (rewritten), `render.js` (exports `drawLayer`), `motion.js` (play/pause event), `style.css`, `studio-app.html`.
 

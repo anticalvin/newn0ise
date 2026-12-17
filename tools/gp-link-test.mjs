@@ -15,7 +15,7 @@ const root=fileURLToPath(new URL('..',import.meta.url));
 const MIME={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 const chrome=[process.env.CHROME,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Chromium.app/Contents/MacOS/Chromium','/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>p&&existsSync(p));
 if(!chrome){console.error('ui-check: no Chrome found. Set CHROME=/path/to/chrome.');process.exit(1);}
-const PAGES=[['home','/index.html'],['camera','/effects.html?cam=1'],['effects','/effects.html'],['3d','/studio.html'],['world','/studio.html','document.querySelector("#bWalk")&&document.querySelector("#bWalk").click()'],['lab','/lab.html']];
+const PAGES=[['home','/index.html'],['camera','/effects.html?cam=1'],['effects','/effects.html'],['3d','/3d.html'],['world','/3d.html','document.querySelector("#bWalk")&&document.querySelector("#bWalk").click()'],['lab','/lab.html']];
 const VIEWS=[['phone',390,844,true],['tablet',820,1180,true],['desktop',1440,900,false]];
 const OUT=process.argv[2]||'docs/ui/before';
 const update=process.argv.includes('--update');
@@ -47,7 +47,7 @@ const SETUP=`(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));window.__s
 const pad={connected:true,index:0,id:'fake',mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};window.__pad=pad;
 navigator.getGamepads=()=>[pad];dispatchEvent(Object.assign(new Event('gamepadconnected'),{gamepad:pad}));await sl(500);pad.axes=[.3,0,0,0];await sl(200);pad.axes=[0,0,0,0];await sl(200);return !!window.__n0gp;})()`;
 const LINK=`(async()=>{const sl=window.__sl,pad=window.__pad,st=window.__n0gp,fr=window.__fr;
-const a=document.querySelector('.header .nav a[href="studio.html"]'),r=a.getBoundingClientRect();st.x=r.left+r.width/2;st.y=r.top+r.height/2;await fr(5);
+const a=document.querySelector('.header .nav a[href="3d.html"]'),r=a.getBoundingClientRect();st.x=r.left+r.width/2;st.y=r.top+r.height/2;await fr(5);
 window.__ev=[];['pointerdown','pointerup','mousedown','mouseup','click'].forEach(k=>document.addEventListener(k,e=>window.__ev.push(k+':'+((e.target.closest&&e.target.closest('a,button'))||e.target).textContent.trim().slice(0,8)),true));const hit0=(()=>{const c=document.getElementById('gpcur');c.style.display='none';const e=document.elementFromPoint(st.x,st.y);c.style.display='block';return e&&(e.tagName+':'+e.textContent.trim().slice(0,8));})();pad.buttons[0]={pressed:true,value:1};await fr(4);pad.buttons[0]={pressed:false,value:0};await sl(1200);return 'hit='+hit0+' hot='+(st.lastHot&&st.lastHot.textContent.trim())+' ev='+window.__ev.join(',');})()`;
 for(const [vn,w,h,m] of [['desktop',1440,900,false],['phone',390,844,true]]){
   await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:m});
@@ -55,6 +55,6 @@ for(const [vn,w,h,m] of [['desktop',1440,900,false],['phone',390,844,true]]){
   await send('Runtime.evaluate',{expression:SETUP,awaitPromise:true,returnByValue:true});
   const lr=await send('Runtime.evaluate',{expression:LINK,awaitPromise:true,returnByValue:true}).catch(()=>{});console.log(JSON.stringify(lr&&lr.result&&lr.result.value));
   await sleep(2500);const loc=await send('Runtime.evaluate',{expression:'location.pathname',returnByValue:true});
-  console.log((/studio.html/.test(loc.result.value)?'ok   ':'FAIL ')+'A on a workspace link opens it ('+vn+': '+loc.result.value+')');
+  console.log((/3d.html/.test(loc.result.value)?'ok   ':'FAIL ')+'A on a workspace link opens it ('+vn+': '+loc.result.value+')');
 }
 ws.close();proc.kill();srv.close();

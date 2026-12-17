@@ -59,7 +59,7 @@ await mkdir(join(root,OUT),{recursive:true});
 for(const [vn,w,h,mobile] of [['phone',390,844,true],['land',844,390,true],['desktop',1440,900,false]]){
   await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile});
   await send('Emulation.setTouchEmulationEnabled',{enabled:mobile});
-  await send('Page.navigate',{url:base+'/studio.html'});await sleep(4000);
+  await send('Page.navigate',{url:base+'/3d.html'});await sleep(4000);
   await send('Runtime.evaluate',{expression:'(()=>{const b=document.querySelector("#launch .skip");if(b)b.click();})()'});await sleep(1500);
   for(const [sn,act] of STATES){
     await send('Runtime.evaluate',{expression:act,awaitPromise:true});await sleep(600);

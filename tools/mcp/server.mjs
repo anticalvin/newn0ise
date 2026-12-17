@@ -30,7 +30,7 @@ wss.on('connection',(ws,req)=>{
 function call(args,workspace='scene'){
   return new Promise((res,rej)=>{
     const page=pages.get(workspace);
-    if(!page||page.readyState!==1)return rej(new Error(workspace==='vector'?'Open lab.html?mcp=vector to connect Vector Lab.':'n0ise 3D isn’t connected. Open studio.html?mcp=1 in a browser (or tap Connect AI), then try again.'));
+    if(!page||page.readyState!==1)return rej(new Error(workspace==='vector'?'Open lab.html?mcp=vector to connect Vector Lab.':'n0ise 3D isn’t connected. Open 3d.html?mcp=1 in a browser (or tap Connect AI), then try again.'));
     const id=++seq,t=setTimeout(()=>{pending.delete(id);rej(new Error('The page didn’t answer in time.'));},TIMEOUT);
     pending.set(id,{res,rej,t,ws:page});page.send(JSON.stringify({id,args}));
   });

@@ -43,23 +43,23 @@
  "shortcuts": [
   {
    "name": "Camera",
-   "url": "effects.html?cam=1"
+   "url": "effects?cam=1"
   },
   {
    "name": "Effects",
-   "url": "effects.html"
+   "url": "effects"
   },
   {
    "name": "Studio",
-   "url": "studio-app.html"
+   "url": "studio"
   },
   {
    "name": "3D",
-   "url": "studio.html"
+   "url": "3d"
   },
   {
    "name": "Core",
-   "url": "core.html"
+   "url": "core"
   }
  ],
  "file_handlers": [

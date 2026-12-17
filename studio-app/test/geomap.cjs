@@ -21,7 +21,7 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
     await p.route('https://overpass-api.de/**',async r=>{try{if(overpass==='slow')await new Promise(x=>setTimeout(x,15000));overpass==='down'?await r.abort():await r.fulfill({json:SAMPLE.osm,headers:{'access-control-allow-origin':'*'}});}catch(e){}});
     await p.route('https://overpass.kumi.systems/**',r=>overpass==='ok'?r.fulfill({json:SAMPLE.osm,headers:{'access-control-allow-origin':'*'}}):r.abort());
     await p.route('https://s3.amazonaws.com/**',r=>r.abort());
-    await p.goto(BASE+'studio.html');await p.waitForFunction(()=>window.__studio&&window.__map);await p.evaluate(()=>{const l=document.getElementById('launch');if(l)l.hidden=true;});await p.waitForTimeout(500);
+    await p.goto(BASE+'3d.html');await p.waitForFunction(()=>window.__studio&&window.__map);await p.evaluate(()=>{const l=document.getElementById('launch');if(l)l.hidden=true;});await p.waitForTimeout(500);
     return {ctx,p,shot:async n=>p.screenshot({path:path.join(OUT,name+'-'+n+'.png')})};
   }
   for(const [name,vp,mobile] of [['phone',{width:390,height:844},true],['desktop',{width:1440,height:900},false]]){

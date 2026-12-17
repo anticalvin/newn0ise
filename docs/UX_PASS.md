@@ -1,18 +1,18 @@
 # n0ise 3D usability pass
 
 ## 0. Baseline (before)
-- Build and `npm run test:parity` both passed (parity: ok). Structure: `studio.html` (UI and CSS), `src/studio3d.js` (scene, tabs, undo), `src/matstudio.js` (Material tab), `src/figure.js` + `src/human.js` (Character), `src/sigil*.js`, `src/build.js`, `tokens.css` (shared tokens, `--ps-*` phone tokens already present).
+- Build and `npm run test:parity` both passed (parity: ok). Structure: `3d.html` (UI and CSS), `src/studio3d.js` (scene, tabs, undo), `src/matstudio.js` (Material tab), `src/figure.js` + `src/human.js` (Character), `src/sigil*.js`, `src/build.js`, `tokens.css` (shared tokens, `--ps-*` phone tokens already present).
 - Measured on the Scene tab (desktop): 43 of 115 controls were under 32 px tall, type was 8.5 to 9.5 px in the view bar, chips and section headers. Material tab: preview plus nav took about 190 px of sticky space on phones. Header had no undo, redo or save and no sign of what was selected or which tool was active. Phones: four overlay rows covered the viewport.
 - Existing undo covers transforms, appearance and stage settings, but object creation was not undoable.
 
 ## 1. Changes
 | Area | Change | Files |
 |---|---|---|
-| Control scale | `--n-ctl` (36 px mouse, 44 px touch), `--n-ctl-fs` tokens (additive). Studio buttons, chips, view segments, tabs, accordions, fields use them; type is now at least 10.5 px; slider thumb 14x22 with a ring; row height 36 px. | `tokens.css`, `studio.html` |
-| States | Disabled, busy (shimmer, off for reduced motion) and hover (mouse only) states; tooltips for the view bar buttons. | `studio.html` |
-| Header | Undo, redo, Save buttons and a live line: tab, selected object, active tool. | `studio.html`, `src/studio3d.js` |
-| Phones | One Tools button opens the view controls; header is slimmer, Effects moves to the workspace row; restore banner is compact. | `studio.html`, `src/studio3d.js` |
-| Desktop | The right-hand view pills no longer collide with the view modes on narrower windows. | `studio.html` |
+| Control scale | `--n-ctl` (36 px mouse, 44 px touch), `--n-ctl-fs` tokens (additive). Studio buttons, chips, view segments, tabs, accordions, fields use them; type is now at least 10.5 px; slider thumb 14x22 with a ring; row height 36 px. | `tokens.css`, `3d.html` |
+| States | Disabled, busy (shimmer, off for reduced motion) and hover (mouse only) states; tooltips for the view bar buttons. | `3d.html` |
+| Header | Undo, redo, Save buttons and a live line: tab, selected object, active tool. | `3d.html`, `src/studio3d.js` |
+| Phones | One Tools button opens the view controls; header is slimmer, Effects moves to the workspace row; restore banner is compact. | `3d.html`, `src/studio3d.js` |
+| Desktop | The right-hand view pills no longer collide with the view modes on narrower windows. | `3d.html` |
 | Material | "Editing: object, what is on it" bar with Undo, Redo and Reset; only that bar and the section tabs stay pinned, the preview scrolls away (about 80 px more room on phones). Reset clears surface, texture, pattern, paint and effect, and is undoable. | `src/matstudio.js`, `src/studio3d.js` |
 | Undo | Adding a shape can now be undone. Redo of an add is refused with a message (the object would have to be rebuilt). | `src/studio3d.js` |
 | Character | Save look, Export .glb and Open in 3D have explanatory tooltips. | `character.html` |

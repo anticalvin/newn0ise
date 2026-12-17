@@ -68,7 +68,7 @@ const r=await n0.exec({cmd:'renderer.preview',on:true});
 if(R.gpuState!=='ready'){if(r.ok)return 'view started without a GPU module';if(!/unavailable/.test(r.msg))return 'no reason given: '+r.msg;return true}
 if(!r.ok)return r.msg;await wait(800);const i=R.viewInfo();if(!i.on||i.drawCalls!==3)return 'bad view info '+JSON.stringify(i);n0.exec({cmd:'renderer.preview',on:false});if(document.getElementById('rustview'))return 'canvas not removed';return true}`);
 
-t('engine: Studio SDF boolean uses the Rust grid kernel and gives the same mesh as the JS path','/studio.html',`async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(2500);
+t('engine: Studio SDF boolean uses the Rust grid kernel and gives the same mesh as the JS path','/3d.html',`async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(2500);
 const s=window.__studio;if(!s)return 'no studio';const api=s.api;
 const run=async()=>{await api.run({cmd:'clear'});await api.run({cmd:'add',type:'sphere',name:'A',dims:[1,1,1],pos:[-0.3,0,0]});await api.run({cmd:'add',type:'sphere',name:'B',dims:[1,1,1],pos:[0.3,0,0]});
   const r=await api.run({cmd:'boolean',op:'union',a:'A',b:'B',method:'sdf',k:0.25});await wait(400);const o=s.objById(r.id);let v=0,tri=0;o.holder.traverse(m=>{if(m.isMesh){v+=m.geometry.attributes.position.count;tri+=(m.geometry.index?m.geometry.index.count:0)/3;}});return {v,tri,name:r.name};};
@@ -76,7 +76,7 @@ const R=s.rust;await s.initRust();if(!R.ok)return 'rust not loaded: '+R.error;co
 const a=await run();if(R.calls<=c0)return 'Rust kernel was not called';if(a.v<500)return 'too few vertices '+a.v;
 R.ok=false;let b;try{b=await run();}finally{R.ok=true;}
 if(Math.abs(a.v-b.v)>Math.max(8,b.v*0.01))return 'vertex counts differ: rust '+a.v+' vs js '+b.v;return true}`);
-t('engine: SDF surface-nets core in Rust matches the JS mesher (starter, parts, twist and noise)','/studio.html',`async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(2500);
+t('engine: SDF surface-nets core in Rust matches the JS mesher (starter, parts, twist and noise)','/3d.html',`async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(2500);
 const S=window.__studio;await S.initRust();const R=S.rust;if(!R.ok)return 'rust not loaded: '+R.error;if(!R.eng.sdf_mesh)return 'engine wasm has no sdf_mesh';
 const rc=await import('/src/core/rustcore.js');Object.assign(rc.rust,{ok:R.ok,eng:R.eng,mem:R.mem});const mesh=await import('/src/sdf/mesh.js');const pr=await import('/src/sdf/presets.js');
 const recs={starter:pr.STARTER,mixed:{sdf:1,res:48,tree:{t:'union',k:0.1,children:[{t:'box',size:[1,0.3,0.6],pos:[0,0.15,0]},{t:'torus',R:0.4,r:0.08,pos:[0,0.9,0],rot:[90,0,0]},{t:'subtract',k:0.05,children:[{t:'sphere',r:0.45,pos:[-0.4,0.5,0]},{t:'sphere',r:0.3,pos:[-0.4,0.7,0.2]}]},{t:'roundbox',size:[0.4,0.4,0.4],r:0.08,pos:[0.5,0.2,0.4]}]}},twist:{sdf:1,res:48,tree:{t:'union',children:[{t:'box',size:[0.5,1.4,0.5],pos:[0,0.7,0],twist:90,noise:{amp:0.03,freq:6,seed:3}},{t:'capsule',h:0.6,r:0.15,pos:[0.5,0.3,0],mirror:'x',bend:40}]}}};

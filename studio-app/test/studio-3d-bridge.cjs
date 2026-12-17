@@ -17,7 +17,7 @@ let pass = 0; const ok = (c,m) => { assert.ok(c,m); console.log('PASS '+m); pass
   /* --- 3D side */
   const c3 = await browser.newContext({viewport:{width:1280,height:860}}), p3 = await c3.newPage();
   p3.on('pageerror',e => { throw e; });
-  await p3.goto(base+'studio.html'); await p3.waitForFunction(() => window.__studio); await p3.evaluate(() => { document.getElementById('launch').hidden = true; });
+  await p3.goto(base+'3d.html'); await p3.waitForFunction(() => window.__studio); await p3.evaluate(() => { document.getElementById('launch').hidden = true; });
   const sent = await p3.evaluate(async () => {
     const st = window.__studio, o = st.addPrimitive('Knot');
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');

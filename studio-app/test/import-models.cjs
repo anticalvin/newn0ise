@@ -15,7 +15,7 @@ const sp=fx.hollowBuildingWith({split:true});const gltf=W('wh.gltf',sp.gltf),bin
   let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++;};
   const p=await(await b.newContext({viewport:{width:1100,height:800}})).newPage();p.setDefaultTimeout(120000);
   const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(base+'studio.html');await p.waitForFunction(()=>window.n0&&window.__studio,null,{timeout:120000});await p.waitForTimeout(1500);
+  await p.goto(base+'3d.html');await p.waitForFunction(()=>window.n0&&window.__studio,null,{timeout:120000});await p.waitForTimeout(1500);
   await p.evaluate(()=>{for(const t of document.querySelectorAll('button,a'))if(/Skip, go to the editor/.test(t.textContent))t.click();});await p.waitForTimeout(600);
   /* pixel check of a loaded texture image: is it the checker (red and blue), not white */
   const texInfo=()=>p.evaluate(async()=>{const o=window.__studio.S.objs.at(-1);const out=[];o.holder.traverse(n=>{if(n.isMesh)out.push(n.material);});

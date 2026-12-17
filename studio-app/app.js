@@ -772,7 +772,7 @@
     const out = [head,make('div',st.msg || '','muted compact')];
     const refresh = action('Refresh',() => refreshLayerLink(l.id)); refresh.disabled = !(st.state === 'update' || (st.state === 'pinned' && st.latest > l.link.rev)); refresh.dataset.link = 'refresh';
     const pin = action(l.link.pinned ? 'Unpin' : 'Pin this revision',() => change(() => { const t = doc.layers.find(x => x.id === l.id); t.link = {...t.link,pinned:!t.link.pinned}; })); pin.dataset.link = 'pin';
-    const open = action('Open source',() => { location.href = 'studio.html#asset='+encodeURIComponent(l.link.id); }); open.dataset.link = 'open';
+    const open = action('Open source',() => { location.href = '3d.html#asset='+encodeURIComponent(l.link.id); }); open.dataset.link = 'open';
     out.push(refresh,pin,open);
     for (const n of l.link.notes || []) out.push(make('div','Not carried over: '+n,'muted compact'));
     return out;
@@ -3117,7 +3117,7 @@
       const [blob,handoff] = await Promise.all([exportPNG(),import('../src/handoff.js')]);
       await handoff.put(blob,{from:'studio',name:doc.name,to:destination});
       await hubRecord(blob,destination);
-      const url = new URL((destination === 'effects' ? 'effects.html' : 'studio.html')+'#from=studio',location.href);
+      const url = new URL((destination === 'effects' ? 'effects.html' : '3d.html')+'#from=studio',location.href);
       if (tab) tab.location.replace(url); else location.href = url.href;
     } catch {
       tab?.close();
@@ -4388,7 +4388,7 @@
     }
   } else if (location.hash === '#from=3d') {
     window.history.replaceState(null,'',location.pathname+location.search);
-    backLink('3D','studio.html#back');
+    backLink('3D','3d.html#back');
     try { await openFrom3d(); }
     catch (error) {
       openLauncher();

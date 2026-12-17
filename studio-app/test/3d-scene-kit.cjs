@@ -3,7 +3,7 @@
    (Sketchfab is mocked), a multi-mesh GLB's layers (hide, isolate, rename, move, material) and the same edits after save and reopen. */
 const {chromium}=require(process.env.PW||'/Users/calvinkorkie_1/Downloads/node_modules/playwright');
 const fs=require('fs'),os=require('os'),path=require('path');
-const URL=process.env.URL||'http://127.0.0.1:8791/studio.html',OUT=process.env.OUT||fs.mkdtempSync(path.join(os.tmpdir(),'kit-'));
+const URL=process.env.URL||'http://127.0.0.1:8791/3d.html',OUT=process.env.OUT||fs.mkdtempSync(path.join(os.tmpdir(),'kit-'));
 const args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'];
 const near=(a,b,e=.02)=>Math.abs(a-b)<=e;
 (async()=>{

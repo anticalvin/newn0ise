@@ -1,7 +1,7 @@
 // SDF bake (surface nets) in real Chrome: JS mesher vs Rust core, same recipes. Parity (positions/indices) and time.
 //   node tools/engine/bench-sdfmesh.mjs
 import { withPage } from './page.mjs'; import fs from 'node:fs';
-const r = await withPage('/studio.html', { flags: [], mobile: false, size: [1280, 800] }, async ev => {
+const r = await withPage('/3d.html', { flags: [], mobile: false, size: [1280, 800] }, async ev => {
   await new Promise(r => setTimeout(r, 2500));
   return await ev(`(async()=>{
   const S=window.__studio; await S.initRust(); const R=S.rust;

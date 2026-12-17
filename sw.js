@@ -12,14 +12,17 @@
 const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(self.navigator.userAgent);
 const iso=r=>{try{if(SAFARI||!r||r.type==='opaque'||r.type==='opaqueredirect'||r.status===0)return r;const h=new Headers(r.headers);h.set('Cross-Origin-Opener-Policy','same-origin');h.set('Cross-Origin-Embedder-Policy','credentialless');return new Response(r.body,{status:r.status,statusText:r.statusText,headers:h});}catch(_){return r;}};
 const needsIso=r=>r.mode==='navigate'||r.destination==='worker'||r.destination==='sharedworker';
-const V='n0ise-v29',SHELL=['ui/launcher.css','./','ui/device.js','ui/parked.js','index.html','hub.html','offline.html','ui/tokens.css','ui/kit.css','ui/kit.js','ui/room.css','ui/ui.css','ui/launch.js','desktop.html','ui/desktop.css','touch-guard.js','manifest.webmanifest','icon.svg','favicon.ico','assets/brand/apple-touch-icon.png','assets/brand/n0ise-192.png','ui/update.js'];
-const LAUNCHER=/(^|\/)(index\.html|hub\.html)?$/;
+const V='n0ise-v30',SHELL=['ui/launcher.css','./','ui/device.js','ui/parked.js','index.html','hub.html','offline.html','ui/tokens.css','ui/kit.css','ui/kit.js','ui/room.css','ui/ui.css','ui/launch.js','desktop.html','ui/desktop.css','touch-guard.js','manifest.webmanifest','icon.svg','favicon.ico','assets/brand/apple-touch-icon.png','assets/brand/n0ise-192.png','ui/update.js'];
+const LAUNCHER=/(^|\/)(index\.html|hub\.html|hub)?$/;
+/* clean addresses (/lab, /studio, /3d) are served by the .html file of the same name; offline, a navigation to one falls back to that cached file */
+const htmlTwin=u=>{const p=u.pathname.replace(/\/+$/,'');return !p||/\.[a-z0-9]+$/i.test(p)?null:p+'.html';};
+const twin=(r,u)=>{const t=r.mode==='navigate'&&htmlTwin(u);return t?caches.match(t).then(m=>m||(/\/studio\.html$/.test(t)?caches.match(t.replace('studio.html','studio-app.html')):null)):null;};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u)))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 const put=(r,res)=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp)).catch(()=>{});}return res;};
 const cacheFirst=r=>caches.match(r).then(m=>m||fetch(r).then(res=>put(r,res)));
 const swr=r=>caches.match(r,{ignoreSearch:false}).then(m=>{const n=fetch(r,{cache:'no-cache'}).then(res=>put(r,res)).catch(()=>m);return m||n;});
-const netFirst=r=>fetch(r,{cache:'no-cache'}).then(res=>put(r,res)).catch(()=>caches.match(r).then(m=>m||caches.match(r,{ignoreSearch:true})).then(m=>m||(r.mode==='navigate'?caches.match('offline.html'):Response.error())));
+const netFirst=r=>fetch(r,{cache:'no-cache'}).then(res=>put(r,res)).catch(()=>caches.match(r).then(m=>m||caches.match(r,{ignoreSearch:true})).then(m=>m||twin(r,new URL(r.url))).then(m=>m||(r.mode==='navigate'?caches.match('offline.html'):Response.error())));
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(u.origin===location.origin){

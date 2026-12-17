@@ -8,7 +8,7 @@ const base=process.env.BASE||'http://127.0.0.1:8797/';
   let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++;};
   const p=await(await b.newContext({viewport:{width:1100,height:800}})).newPage();p.setDefaultTimeout(120000);
   const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(base+'studio.html');await p.waitForFunction(()=>window.n0&&window.__studio,null,{timeout:120000});await p.waitForTimeout(1500);
+  await p.goto(base+'3d.html');await p.waitForFunction(()=>window.n0&&window.__studio,null,{timeout:120000});await p.waitForTimeout(1500);
   const run=c=>p.evaluate(async c=>{try{return {ok:await window.n0.run(c)};}catch(e){return {err:e.message};}},c);
   const lamp={sdf:1,res:48,materials:[{name:'brass',color:'#b08d57'},{name:'shade',color:'#e9e4d8'}],tree:{t:'union',k:.05,children:[
     {t:'cylinder',r:.28,h:.06,name:'base',pos:[0,.03,0]},{t:'capsule',h:.9,r:.025,name:'stem',pos:[0,.5,0]},{t:'cone',r:.38,h:.4,name:'shade',pos:[0,1.15,0],shell:.004,mat:1,rot:[180,0,0]}]}};

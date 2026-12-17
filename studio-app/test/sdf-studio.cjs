@@ -13,7 +13,7 @@ setTimeout(() => { console.error('FAIL: hung after "'+last+'"'); process.exit(2)
   {const nc = browser.newContext.bind(browser), cdn = require('./cdn-cache.cjs'); browser.newContext = async o => { const c = await nc(o); await cdn.install(c); return c; };}
   const errs = [];
   const open = async () => { const ctx = await browser.newContext({viewport:{width:430,height:900},hasTouch:true,isMobile:true}), p = await ctx.newPage(); p.on('pageerror',e => errs.push(String(e)));
-    await p.goto(base+'studio.html'); await p.waitForFunction(() => window.__studio && window.__n0proj && window.__sdfo,null,{timeout:30000}); await p.waitForTimeout(1200); await p.evaluate(() => { const l = document.getElementById('launch'); if(l) l.hidden = true; }); return {ctx,p}; };
+    await p.goto(base+'3d.html'); await p.waitForFunction(() => window.__studio && window.__n0proj && window.__sdfo,null,{timeout:30000}); await p.waitForTimeout(1200); await p.evaluate(() => { const l = document.getElementById('launch'); if(l) l.hidden = true; }); return {ctx,p}; };
   const {ctx,p} = await open();
   const verts = () => p.evaluate(() => { let n = 0; window.__studio.S.objs.forEach(o => o.holder.traverse(m => { if(m.isMesh && m.geometry.attributes.position) n += m.geometry.attributes.position.count; })); return n; });
   /* the button adds a starter shape */
