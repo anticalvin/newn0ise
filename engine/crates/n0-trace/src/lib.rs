@@ -116,6 +116,8 @@ struct Mat {
     rough: f32,
     emit: V,
     trans: f32,
+    coat: f32,
+    ior: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -156,7 +158,7 @@ pub struct Tracer {
     p: Vec<V>,    // 3 per triangle
     n: Vec<V>,    // 3 per triangle
     tm: Vec<u32>, // material per triangle
-    tc: Vec<V>,   // albedo tint per triangle (texture or vertex colour sampled in JS)
+    tc: Vec<V>,   // albedo tint per triangle corner (procedural material or texture, sampled in JS)
     mats: Vec<Mat>,
     nodes: Vec<Node>,
     // environment
@@ -204,6 +206,8 @@ impl Tracer {
                 rough: 0.6,
                 emit: v(0.0, 0.0, 0.0),
                 trans: 0.0,
+                coat: 0.0,
+                ior: 1.5,
             }],
             nodes: vec![],
             horizon: v(0.75, 0.78, 0.82),
@@ -233,7 +237,7 @@ impl Tracer {
     }
 
     /// `pos` and `nrm` hold 9 floats per triangle (three vertices, xyz). `tri_mat` has one index per triangle.
-    /// `mats` has 9 floats per material: albedo rgb, metallic, roughness, emissive rgb, transmission.
+    /// `mats` has 12 floats per material: albedo rgb, metallic, roughness, emissive rgb, transmission, clearcoat, ior, (spare).
     pub fn set_scene(
         &mut self,
         pos: &[f32],
@@ -265,14 +269,16 @@ impl Tracer {
                 tn[i * 3 + 2] = f;
             }
         }
-        self.mats = (0..mats.len() / 9)
-            .map(|i| &mats[i * 9..i * 9 + 9])
+        self.mats = (0..mats.len() / 12)
+            .map(|i| &mats[i * 12..i * 12 + 12])
             .map(|m| Mat {
                 albedo: v(m[0], m[1], m[2]),
                 metal: m[3].clamp(0.0, 1.0),
                 rough: m[4].clamp(0.02, 1.0),
                 emit: v(m[5], m[6], m[7]),
                 trans: m[8].clamp(0.0, 1.0),
+                coat: m[9].clamp(0.0, 1.0),
+                ior: m[10].clamp(1.0, 2.8),
             })
             .collect();
         if self.mats.is_empty() {
@@ -282,14 +288,16 @@ impl Tracer {
                 rough: 0.6,
                 emit: v(0.0, 0.0, 0.0),
                 trans: 0.0,
+                coat: 0.0,
+                ior: 1.5,
             });
         }
         let nm = self.mats.len() as u32;
         self.tm = (0..nt)
             .map(|i| tri_mat.get(i).copied().unwrap_or(0).min(nm - 1))
             .collect();
-        self.tc = if tri_col.len() >= nt * 3 {
-            (0..nt)
+        self.tc = if tri_col.len() >= nt * 9 {
+            (0..nt * 3)
                 .map(|i| v(tri_col[i * 3], tri_col[i * 3 + 1], tri_col[i * 3 + 2]))
                 .collect()
         } else {
@@ -405,6 +413,114 @@ impl Tracer {
         self.spp += 1;
     }
 
+    /// Like `image`, with a finishing pass: `bloom` (0..1), `vignette` (0..1), `grain` (0..1), `contrast` and `saturation` around 1.
+    #[allow(clippy::too_many_arguments)]
+    pub fn image_fx(
+        &self,
+        denoise: bool,
+        exposure: f32,
+        bloom: f32,
+        vignette: f32,
+        grain: f32,
+        contrast: f32,
+        saturation: f32,
+    ) -> Vec<u8> {
+        let k = if self.spp > 0 {
+            1.0 / self.spp as f32
+        } else {
+            0.0
+        };
+        let mut col: Vec<V> = self.acc.iter().map(|a| *a * k).collect();
+        if denoise && self.spp > 0 {
+            self.atrous(&mut col);
+        }
+        let ex = (2.0f32).powf(exposure);
+        for c in col.iter_mut() {
+            *c = *c * ex;
+        }
+        if bloom > 0.0 {
+            self.add_bloom(&mut col, bloom);
+        }
+        let (w, h) = (self.w, self.h);
+        let mut out = Vec::with_capacity(w * h * 4);
+        for y in 0..h {
+            for x in 0..w {
+                let mut c = col[y * w + x];
+                if vignette > 0.0 {
+                    let dx = (x as f32 / w as f32 - 0.5) * 2.0;
+                    let dy = (y as f32 / h as f32 - 0.5) * 2.0;
+                    let r2 = (dx * dx + dy * dy) * 0.5;
+                    c = c * (1.0 - vignette * r2 * r2.min(1.0));
+                }
+                let mut m = aces(c);
+                let l = m.lum();
+                m = v(l, l, l) + (m - v(l, l, l)) * saturation;
+                m = v(
+                    (m.x - 0.5) * contrast + 0.5,
+                    (m.y - 0.5) * contrast + 0.5,
+                    (m.z - 0.5) * contrast + 0.5,
+                );
+                if grain > 0.0 {
+                    let mut r = Rng::new((y * w + x) as u64 + 77);
+                    let g = (r.f() - 0.5) * grain * 0.12;
+                    m = v(m.x + g, m.y + g, m.z + g);
+                }
+                out.push(to_srgb(m.x));
+                out.push(to_srgb(m.y));
+                out.push(to_srgb(m.z));
+                out.push(255);
+            }
+        }
+        out
+    }
+
+    /// Raw accumulation for rows `y0..y1` (10 floats per pixel), so several workers can each draw a share and one of them finish the picture.
+    pub fn band_data(&self, y0: u32, y1: u32) -> Vec<f32> {
+        let (y0, y1) = (y0 as usize, (y1 as usize).min(self.h));
+        let mut out = Vec::with_capacity((y1 - y0) * self.w * 10);
+        for i in y0 * self.w..y1 * self.w {
+            let (a, b, n) = (self.acc[i], self.alb[i], self.nrm[i]);
+            out.extend_from_slice(&[a.x, a.y, a.z, b.x, b.y, b.z, n.x, n.y, n.z, self.dep[i]]);
+        }
+        out
+    }
+
+    /// Adds raw rows from `band_data` taken at `samples` passes; call once per band, then `set_samples`.
+    pub fn put_band(&mut self, y0: u32, data: &[f32]) {
+        let start = y0 as usize * self.w;
+        for (k, px) in data.chunks(10).enumerate() {
+            let i = start + k;
+            if px.len() < 10 || i >= self.acc.len() {
+                break;
+            }
+            self.acc[i] = v(px[0], px[1], px[2]);
+            self.alb[i] = v(px[3], px[4], px[5]);
+            self.nrm[i] = v(px[6], px[7], px[8]);
+            self.dep[i] = px[9];
+        }
+    }
+
+    pub fn set_samples(&mut self, n: u32) {
+        self.spp = n;
+    }
+
+    /// Low-detail preview (no denoise) of rows `y0..y1`, as RGBA, for the live view while a render runs.
+    pub fn preview_rows(&self, y0: u32, y1: u32, exposure: f32) -> Vec<u8> {
+        let (y0, y1) = (y0 as usize, (y1 as usize).min(self.h));
+        let k = if self.spp > 0 {
+            1.0 / self.spp as f32
+        } else {
+            0.0
+        };
+        let ex = (2.0f32).powf(exposure) * k;
+        let mut out = Vec::with_capacity((y1 - y0) * self.w * 4);
+        for i in y0 * self.w..y1 * self.w {
+            let m = aces(self.acc[i] * ex);
+            out.extend_from_slice(&[to_srgb(m.x), to_srgb(m.y), to_srgb(m.z), 255]);
+        }
+        out
+    }
+
     /// 8-bit RGBA, tone mapped. `denoise` smooths with an edge-aware filter; `exposure` is in stops.
     pub fn image(&self, denoise: bool, exposure: f32) -> Vec<u8> {
         let k = if self.spp > 0 {
@@ -426,6 +542,69 @@ impl Tracer {
             out.push(255);
         }
         out
+    }
+}
+
+impl Tracer {
+    /// Soft glow: bright pixels are blurred at a quarter of the size, in several widths, and added back.
+    fn add_bloom(&self, col: &mut [V], amount: f32) {
+        let (w, h) = (self.w, self.h);
+        let (qw, qh) = ((w / 4).max(1), (h / 4).max(1));
+        let mut small = vec![v(0.0, 0.0, 0.0); qw * qh];
+        for y in 0..qh {
+            for x in 0..qw {
+                let mut s = v(0.0, 0.0, 0.0);
+                for dy in 0..4 {
+                    for dx in 0..4 {
+                        let (sx, sy) = ((x * 4 + dx).min(w - 1), (y * 4 + dy).min(h - 1));
+                        let c = col[sy * w + sx];
+                        let b = (c.lum() - 0.9).max(0.0);
+                        let l = c.lum().max(1e-4);
+                        s = s + c * (b / l).min(8.0);
+                    }
+                }
+                small[y * qw + x] = s * (1.0 / 16.0);
+            }
+        }
+        let mut glow = vec![v(0.0, 0.0, 0.0); qw * qh];
+        let mut a = small.clone();
+        for (level, radius) in [2usize, 5, 11].iter().enumerate() {
+            let mut tmp = vec![v(0.0, 0.0, 0.0); qw * qh];
+            let mut out = vec![v(0.0, 0.0, 0.0); qw * qh];
+            let r = *radius as i32;
+            let norm = 1.0 / (2 * r + 1) as f32;
+            for y in 0..qh {
+                for x in 0..qw as i32 {
+                    let mut s = v(0.0, 0.0, 0.0);
+                    for d in -r..=r {
+                        s = s + a[y * qw + (x + d).clamp(0, qw as i32 - 1) as usize];
+                    }
+                    tmp[y * qw + x as usize] = s * norm;
+                }
+            }
+            for y in 0..qh as i32 {
+                for x in 0..qw {
+                    let mut s = v(0.0, 0.0, 0.0);
+                    for d in -r..=r {
+                        s = s + tmp[(y + d).clamp(0, qh as i32 - 1) as usize * qw + x];
+                    }
+                    out[y as usize * qw + x] = s * norm;
+                }
+            }
+            let wgt = [0.5, 0.35, 0.25][level];
+            for i in 0..glow.len() {
+                glow[i] = glow[i] + out[i] * wgt;
+            }
+            a = out;
+        }
+        for y in 0..h {
+            for x in 0..w {
+                let fx = (x as f32 / 4.0).min(qw as f32 - 1.0);
+                let fy = (y as f32 / 4.0).min(qh as f32 - 1.0);
+                col[y * w + x] =
+                    col[y * w + x] + glow[fy as usize * qw + fx as usize] * (amount * 1.6);
+            }
+        }
     }
 }
 
@@ -518,7 +697,11 @@ impl Tracer {
             let tri = hit.tri;
             let mut m = self.mats[self.tm[tri] as usize];
             if !self.tc.is_empty() {
-                m.albedo = m.albedo.mul(self.tc[tri]);
+                let w0 = 1.0 - hit.u - hit.w;
+                let tint = self.tc[tri * 3] * w0
+                    + self.tc[tri * 3 + 1] * hit.u
+                    + self.tc[tri * 3 + 2] * hit.w;
+                m.albedo = m.albedo.mul(tint);
             }
             let p = o + d * hit.t;
             let w0 = 1.0 - hit.u - hit.w;
@@ -545,10 +728,10 @@ impl Tracer {
             let eps = 1e-3 * (1.0 + hit.t * 0.01);
             // glass: refract or reflect
             if m.trans > 0.0 && rng.f() < m.trans {
-                let eta = if inside { 1.5 } else { 1.0 / 1.5 };
+                let eta = if inside { m.ior } else { 1.0 / m.ior };
                 let cosi = (-d).dot(n).clamp(0.0, 1.0);
                 let sin2t = eta * eta * (1.0 - cosi * cosi);
-                let r0: f32 = 0.04;
+                let r0: f32 = ((m.ior - 1.0) / (m.ior + 1.0)).powi(2);
                 let fr = r0 + (1.0 - r0) * (1.0 - cosi).powi(5);
                 let nd = if sin2t > 1.0 || rng.f() < fr {
                     reflect(d, n)
@@ -600,18 +783,34 @@ impl Tracer {
             let fres = f0 + (v(1.0, 1.0, 1.0) - f0) * (1.0 - cosv).powi(5);
             let ps = fres.lum().clamp(0.04, 0.96);
             let po = p + ng * eps;
-            if rng.f() < ps {
-                let r = reflect(d, n);
-                let nd = if m.rough < 0.04 {
-                    r
-                } else {
-                    glossy(r, n, m.rough, rng)
-                };
+            let fc = 0.04 + 0.96 * (1.0 - cosv).powi(5);
+            let pc = m.coat * fc;
+            if pc > 0.0 && rng.f() < pc {
+                // clear coat: a thin smooth lacquer over everything else
+                let nd = reflect(d, n);
                 if nd.dot(ng) <= 0.0 {
                     break;
                 }
-                thr = thr.mul(fres) * (1.0 / ps);
                 d = nd;
+            } else if rng.f() < ps {
+                if m.rough < 0.04 {
+                    let nd = reflect(d, n);
+                    if nd.dot(ng) <= 0.0 {
+                        break;
+                    }
+                    thr = thr.mul(fres) * (1.0 / ps);
+                    d = nd;
+                } else {
+                    let Some((nd, vh, g1)) = ggx_sample(-d, n, m.rough, rng) else {
+                        break;
+                    };
+                    if nd.dot(ng) <= 0.0 {
+                        break;
+                    }
+                    let fh = f0 + (v(1.0, 1.0, 1.0) - f0) * (1.0 - vh).powi(5);
+                    thr = thr.mul(fh) * (g1 / ps);
+                    d = nd;
+                }
             } else {
                 let (t1, t2) = basis(n);
                 let (a, b, c) = cosine(rng);
@@ -717,14 +916,14 @@ impl Tracer {
         let mut p = Vec::with_capacity(nt * 3);
         let mut n = Vec::with_capacity(nt * 3);
         let mut tm = Vec::with_capacity(nt);
-        let mut tc = Vec::with_capacity(if self.tc.is_empty() { 0 } else { nt });
+        let mut tc = Vec::with_capacity(if self.tc.is_empty() { 0 } else { nt * 3 });
         for &o in &order {
             let o = o as usize;
             p.extend_from_slice(&self.p[o * 3..o * 3 + 3]);
             n.extend_from_slice(&self.n[o * 3..o * 3 + 3]);
             tm.push(self.tm[o]);
             if !self.tc.is_empty() {
-                tc.push(self.tc[o]);
+                tc.extend_from_slice(&self.tc[o * 3..o * 3 + 3]);
             }
         }
         self.tc = tc;
@@ -837,15 +1036,36 @@ fn cosine(rng: &mut Rng) -> (f32, f32, f32) {
     (x, y, (1.0 - x * x - y * y).max(0.0).sqrt())
 }
 
-fn glossy(r: V, n: V, rough: f32, rng: &mut Rng) -> V {
-    let a = rough * rough;
-    let (t1, t2) = basis(r);
-    let (x, y) = disc(rng);
-    let mut d = (r + t1 * (x * a) + t2 * (y * a)).norm();
-    if d.dot(n) < 0.0 {
-        d = (d - n * (2.0 * d.dot(n))).norm();
+/// Visible-normal GGX sampling (Heitz 2018). Returns the new direction, V.H and the Smith G1 weight of the outgoing direction.
+fn ggx_sample(ve_w: V, n: V, rough: f32, rng: &mut Rng) -> Option<(V, f32, f32)> {
+    let alpha = (rough * rough).max(1e-3);
+    let (t1, t2) = basis(n);
+    let ve = v(ve_w.dot(t1), ve_w.dot(t2), ve_w.dot(n));
+    if ve.z <= 1e-4 {
+        return None;
     }
-    d
+    let vh = v(alpha * ve.x, alpha * ve.y, ve.z).norm();
+    let tt1 = if vh.z < 0.9999 {
+        v(0.0, 0.0, 1.0).cross(vh).norm()
+    } else {
+        v(1.0, 0.0, 0.0)
+    };
+    let tt2 = vh.cross(tt1);
+    let r = rng.f().sqrt();
+    let phi = 2.0 * PI * rng.f();
+    let a = r * phi.cos();
+    let mut b = r * phi.sin();
+    let s = 0.5 * (1.0 + vh.z);
+    b = (1.0 - s) * (1.0 - a * a).max(0.0).sqrt() + s * b;
+    let nh = tt1 * a + tt2 * b + vh * (1.0 - a * a - b * b).max(0.0).sqrt();
+    let ne = v(alpha * nh.x, alpha * nh.y, nh.z.max(0.0)).norm();
+    let l = ne * (2.0 * ve.dot(ne)) - ve;
+    if l.z <= 1e-4 {
+        return None;
+    }
+    let g1 = 2.0 * l.z / (l.z + (alpha * alpha + (1.0 - alpha * alpha) * l.z * l.z).sqrt());
+    let vdh = ve.dot(ne).clamp(0.0, 1.0);
+    Some((t1 * l.x + t2 * l.y + n * l.z, vdh, g1))
 }
 
 fn tri_hit(a: V, b: V, c: V, o: V, d: V, tmax: f32) -> Option<(f32, f32, f32)> {
@@ -1035,7 +1255,7 @@ mod tests {
             &p,
             &n,
             &[0, 0, 0, 0],
-            &[0.8, 0.8, 0.8, 0.0, 0.8, 0.0, 0.0, 0.0, 0.0],
+            &[0.8, 0.8, 0.8, 0.0, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0],
             &[],
         );
         t.set_env(&[

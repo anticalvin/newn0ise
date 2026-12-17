@@ -4084,6 +4084,32 @@
     },true);
   }
 
+  /* swipe a phone panel (Layers, Inspector, Adjust) down to put it away: from its header, or from anywhere in it once it is scrolled to the top */
+  for (const id of ['left', 'right', 'adjTray']) {
+    const el = $(id); if (!el) continue;
+    let sy = 0, sx = 0, dy = 0, on = false, lock = false, t0 = 0;
+    const scroller = t => { for (let n = t; n && n !== el; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n; return el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY) ? el : null; };
+    el.addEventListener('pointerdown', e => {
+      if (!mobile.matches || sheet === 'canvas' || e.pointerType === 'mouse') return;
+      if (e.target.closest('input,textarea,select,[contenteditable],canvas,[role=slider],input[type=range]')) return;
+      const sc = scroller(e.target); if (sc && sc.scrollTop > 2 && !e.target.closest('.panehead')) return;
+      sy = e.clientY; sx = e.clientX; dy = 0; on = true; lock = false; t0 = performance.now();
+    });
+    el.addEventListener('pointermove', e => {
+      if (!on) return;
+      const mx = e.clientX - sx, my = e.clientY - sy;
+      if (!lock) { if (Math.abs(my) < 8 && Math.abs(mx) < 8) return; if (Math.abs(mx) > Math.abs(my) || my < 0) { on = false; return; } lock = true; try { el.setPointerCapture(e.pointerId); } catch (_) {} }
+      dy = Math.max(0, my); el.style.transition = 'none'; el.style.transform = `translateY(${dy}px)`; el.style.opacity = String(1 - Math.min(.5, dy / 600));
+    });
+    const end = () => {
+      if (!on) return; on = false;
+      const fast = dy / Math.max(1, performance.now() - t0) > .5;
+      el.style.transition = ''; el.style.transform = ''; el.style.opacity = '';
+      if (lock && (dy > 90 || (fast && dy > 30))) { try { hap && hap(); } catch (_) {} setSheet('canvas'); }
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  }
+
   for (const b of all('[data-view]')) b.onclick = () => setView(b.dataset.view);
   for (const b of all('[data-rail]')) b.onclick = () => { rail = b.dataset.rail; renderLayers(); };
   for (const b of all('[data-mobile]')) b.onclick = () => setSheet(sheet === b.dataset.mobile ? 'canvas' : b.dataset.mobile);
