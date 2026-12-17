@@ -593,8 +593,8 @@ function randomState(seed){
   return S;
 }
 const PRESETS={
-  Sienna:{suit:{style:'none',color:'#ffffff'},base:'female',gender:0,stature:166,statureUser:true,age:.46,ident:'Defined',identK:.58,asym:.22,race:{african:.23,asian:.30,caucasian:.47},iris:1.11,tone:.56,hair:{style:'ponytail01',color:'#301c15',swept:true},brows:{style:'eyebrow007',color:'#352219'},top:{style:'toigo_fisherman_sweater',color:'#ffffff'},bottom:{style:'toigo_wool_pants',color:'#ffffff'},shoes:{style:'toigo_ankle_boots_female',color:'#ffffff'},pose:'Portrait'},
-  Jules:{base:'male',gender:1,stature:181,statureUser:true,age:.51,ident:'Lean',identK:.62,asym:.2,race:{african:.56,asian:.18,caucasian:.26},hair:{style:'short03',color:'#211816'},top:{style:'tee',color:'#eee0cc'},outer:{style:'bomber',color:'#38443b'},bottom:{style:'trousers',color:'#232429'},pose:'Candid'},
+  Sienna:{suit:{style:'none',color:'#ffffff'},base:'female',gender:0,stature:166,statureUser:true,age:.46,ident:'Defined',identK:.58,asym:.22,race:{african:.23,asian:.30,caucasian:.47},iris:1.11,tone:.56,hair:{style:'ponytail01',color:'#301c15',swept:true},brows:{style:'eyebrow007',color:'#352219'},top:{style:'toigo_fisherman_sweater',color:'#ffffff'},bottom:{style:'toigo_wool_pants',color:'#ffffff'},shoes:{style:'toigo_ankle_boots_female',color:'#ffffff'},pose:'Normal'},
+  Jules:{base:'male',gender:1,stature:181,statureUser:true,age:.51,ident:'Lean',identK:.62,asym:.2,race:{african:.56,asian:.18,caucasian:.26},hair:{style:'short03',color:'#211816'},top:{style:'tee',color:'#eee0cc'},outer:{style:'bomber',color:'#38443b'},bottom:{style:'trousers',color:'#232429'},pose:'Normal'},
   Athlete:{base:'male',gender:1,statureUser:false,stature:171,age:.42,muscle:.9,weight:.45,height:.65,prop:.8,hair:{style:'short02',color:'#ffffff'},top:{style:'tank',color:'#2563eb'},bottom:{style:'shorts',color:'#111111'},pose:'Flex'},
   Elder:{base:'male',gender:1,statureUser:false,stature:171,age:.92,muscle:.2,weight:.6,height:.35,prop:.4,hair:{style:'short04',color:'#c8c8c8'},suit:{style:'male_elegantsuit01',color:'#ffffff'},pose:'Pockets'},
   Teen:{base:'male',gender:1,statureUser:false,stature:null,age:.27,muscle:.35,weight:.4,height:.4,prop:.55,hair:{style:'ponytail01',color:'#ffffff'},top:{style:'tee',color:'#d946ef'},bottom:{style:'shorts',color:'#334155'},pose:'Cheer'},
@@ -732,6 +732,7 @@ try{
     const from=JSON.parse(sessionStorage.getItem('n0.editCharacter')||'null');
     if(from){s=from;sessionStorage.removeItem('n0.editCharacter');history.replaceState(null,'',location.pathname);tab=2;}
   }
+  if(!s)s={...structuredClone(DEFAULT),...structuredClone(PRESETS.Sienna)};/* first visit: Sienna, standing naturally and alive */
   if(s){H.load(s);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();}}catch(e){}
   try{const m=/^#look=([A-Za-z0-9_-]+)/.exec(location.hash);if(m){const o=unb64(m[1]);if(o&&typeof o==='object'){H.load(o);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();history.replaceState(null,'',location.pathname+location.search);}}}catch(e){console.warn('share link',e);}
   WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);GR=createGear({THREE,H,toast,bump,save});window.__gear=GR;H.hooks.gearExport=GR.exportState;H.hooks.gearImport=GR.importState;if(GR.preset!=='none')setTimeout(()=>GR.refresh(),0);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{WR.onBody();ST.onBody();GR.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;

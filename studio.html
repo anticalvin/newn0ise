@@ -112,7 +112,7 @@
 </dialog>
 <template id="globalbtns"><button class="desk-btn icon" id="bUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn icon" id="bRedo" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn" id="bSave" type="button" title="Save the project to a file">Save</button></template>
 <script>document.getElementById('globalslot').append(document.getElementById('globalbtns').content);</script>
-<script type="module" src="assets/studio.js?v=56d98b3d"></script>
+<script type="module" src="assets/studio.js?v=8f2454bf"></script>
 <script type="module">
 const dlg=document.getElementById('dialog');
 document.getElementById('menubtn').addEventListener('click',()=>dlg.showModal());
@@ -169,8 +169,8 @@ const rootEl=document.documentElement;
 /* the object tool row lives inside the scene card */
 {const st=document.getElementById('stage'),ob=document.getElementById('objbar');if(st&&ob)st.appendChild(ob);}
 {const st=document.getElementById('stage'),ex=document.getElementById('expand');
- if(ex){ex.addEventListener('click',()=>{const on=!st.classList.contains('expanded');st.classList.toggle('expanded',on);ex.setAttribute('aria-pressed',String(on));ex.setAttribute('aria-label',on?'Shrink the scene':'Expand the scene');document.body.toggleAttribute('data-expanded',on);});
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&st.classList.contains('expanded'))ex.click();});}}
+ if(ex){ex.addEventListener('click',()=>{const on=!st.classList.contains('expanded');try{if(on&&st.requestFullscreen&&!document.fullscreenElement)st.requestFullscreen({navigationUI:'hide'}).catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}st.classList.toggle('expanded',on);ex.setAttribute('aria-pressed',String(on));ex.setAttribute('aria-label',on?'Shrink the scene':'Expand the scene');document.body.toggleAttribute('data-expanded',on);});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&st.classList.contains('expanded'))ex.click();});document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&st.classList.contains('expanded'))ex.click();});}}
 {const ih=document.getElementById('insphead'),pn=document.getElementById('panes'),nm=document.getElementById('insname'),stt=document.getElementById('insstate'),cx=document.getElementById('ctx');
  ih.addEventListener('click',()=>{const open=ih.getAttribute('aria-expanded')!=='true';ih.setAttribute('aria-expanded',String(open));pn.classList.toggle('collapsed',!open);});
  const sync=()=>{const sel=tabsEl.querySelector('[aria-selected=true]');nm.textContent=sel?(sel.textContent||'').trim():'Scene';document.getElementById('sceneStatus').textContent=(cx.textContent||'').replace(/\s+/g,' ').trim()||nm.textContent;};

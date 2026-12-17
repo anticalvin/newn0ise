@@ -638,7 +638,13 @@ body[data-rendering] #sheet,body[data-rendering] .hud{pointer-events:none}
 @media(max-width:899px){.studiopage>.header .render-btn{padding:0 12px}}
 
 /* Expanded scene fills the screen: later #stage height rules (sheet fraction, max-height) must not win */
-#stage.expanded{height:auto!important;max-height:none!important;min-height:0!important;transition:none}
+#stage.expanded{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-height:none!important;min-height:0!important;margin:0!important;border-radius:0!important;box-shadow:none!important;transition:none;z-index:40}
+@media(max-width:899px){
+  #stage.expanded #bTools,#stage.expanded #expand,#stage.expanded .camera-strip{top:calc(env(safe-area-inset-top,0px) + 8px)}
+  #stage.expanded #expand{right:calc(env(safe-area-inset-right,0px) + 8px)}
+  #stage.expanded #bTools{left:calc(env(safe-area-inset-left,0px) + 8px)}
+  #stage.expanded #objbar{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+}
 
 /* Material tab on phones: the scene shrinks (sheet goes to its tallest state), the preview sits above its shape chips, controls get room and a readable size */
 @media(max-width:899px){
