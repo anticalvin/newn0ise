@@ -278,9 +278,9 @@ body:has(#panelT) :is(#panel button,header .views button,header .brand){min-heig
  body:has(#fc) #top h1{display:none}
 }
 
-/* ---------- ghost brand mark: one source (assets/brand/ghost.svg), drawn as a mask so it follows the text colour in light and dark ---------- */
+/* ---------- ghost brand mark: one source (assets/brand/ghost-outline.svg), drawn as a mask so it follows the text colour in light and dark ---------- */
 :is(.wordmark,.mark,#brand)::before{content:"";flex:none;display:inline-block;width:1.45em;height:1.45em;margin-right:.35em;background:currentColor;
-  -webkit-mask:url(../assets/brand/ghost.svg) center/contain no-repeat;mask:url(../assets/brand/ghost.svg) center/contain no-repeat;transform-origin:50% 80%}
+  -webkit-mask:url(../assets/brand/ghost-outline.svg) center/contain no-repeat;mask:url(../assets/brand/ghost-outline.svg) center/contain no-repeat;transform-origin:50% 80%}
 .mark{display:inline-flex;align-items:center;min-height:44px}
 /* phones: the ghost is the brand. The word is dropped, the tap target stays, and it still goes home */
 @media(max-width:680px){

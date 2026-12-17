@@ -974,3 +974,12 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 
 @media(max-width:380px){ .app .top #board-link{display:none} }
 @media(max-width:340px){ .app .top #wsBtn{display:none} }
+
+/* the ghost (outline, eyes and stipple) is the brand mark everywhere; on phones it is the whole brand */
+.top .brand::before{content:"";flex:none;display:inline-block;width:1.45em;height:1.45em;margin-right:.35em;background:currentColor;-webkit-mask:url(../assets/brand/ghost-outline.svg) center/contain no-repeat;mask:url(../assets/brand/ghost-outline.svg) center/contain no-repeat}
+@media(max-width:680px){
+  .app .top .brand{display:flex!important;font-size:0;min-width:44px;justify-content:center}
+  .app .top .brand::before{width:32px;height:32px;margin:0}
+  .app .top .brand small{display:none}
+  .top .n0b-headslot{display:none!important}
+}

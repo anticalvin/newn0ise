@@ -71,5 +71,5 @@ body[data-mode=list] #fit{display:none}
 @media(max-width:680px){
   a.back{font-size:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   a.back small{display:none}
-  a.back::before{content:"";width:30px;height:30px;background:currentColor;-webkit-mask:url(../assets/brand/ghost.svg) center/contain no-repeat;mask:url(../assets/brand/ghost.svg) center/contain no-repeat}
+  a.back::before{content:"";width:30px;height:30px;background:currentColor;-webkit-mask:url(../assets/brand/ghost-outline.svg) center/contain no-repeat;mask:url(../assets/brand/ghost-outline.svg) center/contain no-repeat}
 }

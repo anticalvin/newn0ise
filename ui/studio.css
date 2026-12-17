@@ -611,3 +611,28 @@ svg.bic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-wi
 }
 /* phones: no wall of options over the scene. The quick bar (Add, Transform, Material) is the way in, and a new scene starts with a torus. */
 @media (max-width:899px){ #empty{display:none} }
+
+/* ---- Render: header button (white, like Export in Studio) and the full-screen viewer ---- */
+.render-btn{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#f3f1ec;color:#111;font:600 13px var(--f-ui,system-ui,sans-serif);cursor:pointer}
+.render-btn:focus-visible{outline:2px solid var(--n-acc,#f3f1ec);outline-offset:2px}
+.renderview{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;background:#0b0b0c;color:#ecebe7;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font-family:var(--f-ui,system-ui,sans-serif)}
+.rv-top{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #ffffff1a}
+.rv-top strong{font-size:15px}.rv-sp{flex:1}.rv-stat{font-size:12px;color:#a9a8a2;text-align:right;max-width:60%}
+.rv-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:10px}
+.rv-canvas{max-width:100%;max-height:100%;object-fit:contain;background:repeating-conic-gradient(#151516 0 25%,#101011 0 50%) 0 0/16px 16px;border-radius:6px}
+.rv-empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#a9a8a2;font-size:14px;pointer-events:none}
+.rv-empty[hidden]{display:none}
+.rv-bar{flex:none;height:3px;background:#ffffff14}.rv-bar i{display:block;height:100%;width:0;background:#f3f1ec;transition:width .2s}
+.rv-opts{flex:none;display:grid;gap:6px;padding:10px 12px 4px}
+.rv-row{display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none}.rv-row span{flex:none;width:54px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#a9a8a2}
+.rv-chip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #ffffff2e;background:transparent;color:inherit;font:inherit;font-size:13px}
+.rv-chip[aria-pressed=true]{background:#f3f1ec;color:#111;border-color:#f3f1ec}
+.rv-actions{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 12px}
+.rv-btn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #ffffff2e;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.rv-btn.rv-go{background:#f3f1ec;color:#111;border-color:#f3f1ec;font-weight:600;flex:1;min-width:120px}
+.rv-btn:disabled{opacity:.4}.rv-btn[hidden]{display:none}
+.rv-btn:focus-visible,.rv-chip:focus-visible{outline:2px solid #f3f1ec;outline-offset:2px}
+.renderview.busy .rv-opts{opacity:.5;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.rv-bar i{transition:none}}
+body[data-rendering] #sheet,body[data-rendering] .hud{pointer-events:none}
+@media(max-width:899px){.studiopage>.header .render-btn{padding:0 12px}}

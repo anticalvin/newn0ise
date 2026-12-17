@@ -15,6 +15,7 @@ header{position:fixed;top:max(14px,env(safe-area-inset-top));left:16px;right:16p
 header a,header .views{pointer-events:auto}
 .brand{font-weight:650;letter-spacing:.14em;font-size:12px;text-decoration:none;color:var(--fg);padding:12px 14px}
 .brand b{font-weight:400;color:var(--dim)}
+@media(max-width:680px){.brand{font-size:0;min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}.brand b{display:none}.brand::before{content:"";width:30px;height:30px;background:currentColor;-webkit-mask:url(assets/brand/ghost-outline.svg) center/contain no-repeat;mask:url(assets/brand/ghost-outline.svg) center/contain no-repeat}}
 .views{margin-left:auto;display:flex;padding:4px;gap:2px}
 button{font:inherit;color:var(--fg);background:transparent;border:0;border-radius:12px;padding:0 12px;min-height:36px;cursor:pointer;white-space:nowrap}
 button:hover{background:rgba(255,255,255,.07)}button.on{background:rgba(255,255,255,.16)}
@@ -36,7 +37,7 @@ body:not(.ready) #panel{pointer-events:none;opacity:.45}header{z-index:6}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><link rel="manifest" href="manifest.webmanifest"></head><body>
 <canvas id="c"></canvas><div class="vig"></div>
-<header data-no-launch><a class="brand glass" href="hub.html">n0ise <b>HUMAN</b></a>
+<header data-no-launch><a class="brand glass" href="hub.html" aria-label="n0ise home">n0ise <b>HUMAN</b></a>
 <div class="views glass"><button data-view="portrait">Portrait</button><button data-view="profile">Profile</button><button data-view="body">Body</button></div></header>
 <div id="panel" class="glass min"><button id="panelT"><span>Groom · wind · body</span><span>⌄</span></button>
  <button id="editCharacter">Edit in Character</button>

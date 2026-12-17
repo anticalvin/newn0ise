@@ -62,6 +62,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createN0} from './studio-adapter.js';
 import {createSceneKit} from './scenekit.js';
 import {createModelPanel} from './model/panel.js';
+import {createRender} from './render3d.js';
 import {buildGroup as buildModelGroup} from './model/three.js';
 import {evaluate as evaluateModel} from './model/eval.js';
 import {installN0Model} from './model/global.js';
@@ -3484,8 +3485,8 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
 /* launch screen: the front door of 3D. Skipped when a link brings a picture or asks for the world builder. */
 {const L=document.getElementById('launch');
   if(L){const q=location.hash;
-    /* a new scene is never empty: a torus to look at, orbit and edit. (Materials opens on a sphere instead.) */
-    const defaultObject=()=>{if(S.objs.length)return;try{const o=addPrimitive('Torus');if(o)selectObj(o.id);}catch(e){}};
+    /* a new scene is never empty: a knot to look at, orbit and edit, like Blender's cube: delete it when you do not want it. (Materials opens on a sphere instead.) */
+    const defaultObject=()=>{if(S.objs.length||AI.state==='on'||new URLSearchParams(location.search).has('mcp'))return;try{const o=addPrimitive('Knot');if(o){o.meta=o.meta||{};o.meta.startDefault=true;selectObj(o.id);}}catch(e){}};
     let L3=null;const close=()=>{L.classList.add('out');setTimeout(()=>{L.hidden=true;L.classList.remove('out');cancelAnimationFrame(L._raf);if(L3){L3.stop();L3=null;}},350);};
     const go={
       world:()=>{close();setTab('world');worldEd.starter();wsShow();},
@@ -3529,7 +3530,7 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
   }}
 
 $('#bWalk')&&$('#bWalk').addEventListener('click',()=>walk.on?walk.exit():walk.enter({pos:[camera.position.x*.6,0,Math.max(2.5,camera.position.z*.8)],yaw:0,noJump:true}));
-function aiStatus(t){AI.state=t;if(AI.btn){AI.btn.textContent=t==='on'?'AI connected':t==='wait'?'Connecting…':'Connect AI';AI.btn.setAttribute('aria-pressed',t==='on');}}
+function aiStatus(t){AI.state=t;if(t==='on'){S.objs.filter(o=>o.meta&&o.meta.startDefault).forEach(o=>removeObj(o.id));} /* an agent starts from a blank scene */if(AI.btn){AI.btn.textContent=t==='on'?'AI connected':t==='wait'?'Connecting…':'Connect AI';AI.btn.setAttribute('aria-pressed',t==='on');}}
 function aiConnect(url,auto){
   if(AI.ws&&!auto){AI.want=false;try{AI.ws.close();}catch(e){}AI.ws=null;aiStatus('off');return;}
   AI.want=true;AI.url=url||AI.url;aiStatus('wait');
@@ -3549,6 +3550,10 @@ async function openInEffects(){
   try{S.exporting=true;await waitFrames(3);const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));S.exporting=false;if(!blob)throw new Error('empty');
     await handoffPut(blob,{from:'3d'});location.href='effects.html#from=3d';}catch(e){S.exporting=false;toast('Couldn’t hand the picture over');}
 }
+/* Render: the Rust path tracer in a worker, in a full-screen viewer (see render3d.js) */
+{const RND=createRender({THREE,scene,camera,controls,S,canvas,toast,handoffPut});const rb=document.getElementById('render-btn');if(rb)rb.addEventListener('click',()=>RND.open());
+  addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='r'||e.metaKey||e.ctrlKey||e.altKey||(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]')))return;if(document.body.dataset.rendering)return;const L=document.getElementById('launch');if(L&&!L.hidden)return;RND.open();});
+  window.__render=RND;}
 /* header cube: send the selected object to Studio (the link used to just open Studio empty) */
 {const sl=document.getElementById('studio-link');if(sl)sl.addEventListener('click',async e=>{e.preventDefault();const o=objById(S.sel);
   if(!o||o===SKY||o===LIGHTO||o===GROUNDO){toast('Select an object first, then send it to Studio.',3500);return;}
