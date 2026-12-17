@@ -45,6 +45,9 @@ else {
   if (isSketch && c.sketch) { for (const l of c.sketch.logs.slice(0, 20)) console.log('log: ' + l); console.log(`sketch made ${c.sketch.meshes.length} mesh${c.sketch.meshes.length === 1 ? '' : 'es'}: ${c.sketch.meshes.map(m => m.name + ' (' + m.triangles + ' tris)').join(', ')}`); }
   for (const e of c.errors) { console.log(`\nerror line ${e.line}:${e.col}  ${e.message}${e.hint ? ' ' + e.hint : ''}`); if (e.snippet) console.log(e.snippet); if (e.suggestion) console.log(`fix: replace "${e.suggestion.replace}" with "${e.suggestion.with}"`); if (e.expected) console.log('expected: ' + e.expected); }
   if (flag('report') || !c.ok) { for (const l of c.report || []) console.log(l); }
-  for (const f of c.findings.filter(x => x.level !== 'error')) console.log(`${f.level} ${f.code}${f.part ? ' (' + f.part + ')' : ''}: ${f.message}${f.fix ? '\n  fix: ' + f.fix : ''}`);
+  const shown = c.findings.filter(x => x.level !== 'error'), cap = flag('all') ? 1e9 : 15;
+  if (c.counts && c.counts.declared) console.log(`${shown.length} unexpected finding${shown.length === 1 ? '' : 's'}, ${c.counts.declared} declared contact${c.counts.declared === 1 ? '' : 's'} ignored. Checks took ${c.timings.total} ms (${c.timings.triangles} triangles).`);
+  for (const f of shown.slice(0, cap)) console.log(`${f.level} ${f.code}${f.part ? ' (' + f.part + ')' : ''}: ${f.message}${f.fix ? '\n  fix: ' + f.fix : ''}`);
 }
+if (!flag('json') && c.findings.filter(x => x.level !== 'error').length > 15 && !flag('all')) console.log(`… ${c.findings.filter(x => x.level !== 'error').length - 15} more ranked lower; add --all to list them or --json for agents.`);
 process.exit(c.ok ? (c.findings.length && flag('strict') ? 2 : 0) : 1);
