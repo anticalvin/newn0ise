@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><!--n0:url--><script>(function(){var l=location;if(l.protocol!=='https:'||!/(^|\.)n0ise\.art$|\.github\.io$/.test(l.hostname))return;var s=l.pathname.split('/'),f=s.pop();if(!/\.html$/.test(f))return;var m={'studio-app.html':'studio','index.html':''},c=f in m?m[f]:f.slice(0,-5);try{history.replaceState(history.state,'',s.join('/')+'/'+c+l.search+l.hash)}catch(e){}})();</script><link rel="canonical" href="https://n0ise.art/n0world"><meta property="og:site_name" content="n0ise"><meta property="og:type" content="website"><meta property="og:url" content="https://n0ise.art/n0world"><meta property="og:title" content="n0ise / world file"><meta name="description" content="Open a .n0world file: see its preview and contents, then open it in 3D or Core. Nothing is uploaded."><meta property="og:description" content="Open a .n0world file: see its preview and contents, then open it in 3D or Core. Nothing is uploaded."><meta property="og:image" content="https://n0ise.art/assets/brand/n0ise-512.png"><meta name="twitter:card" content="summary"><!--/n0:url-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#131211">
+<title>n0ise / world file</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="ui/tokens.css">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+html,body{margin:0;min-height:100dvh;background:var(--n-bg);color:var(--n-ink);font:15px/1.45 var(--font-ui,system-ui,-apple-system,sans-serif)}
+body{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center}
+main{width:min(720px,100%);display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header a{color:var(--n-ink);text-decoration:none;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+header small{color:var(--n-mute);font-weight:400;margin-left:6px}
+h1{font-size:clamp(24px,6vw,34px);margin:0;letter-spacing:-.01em;overflow-wrap:anywhere}
+p{margin:0;color:var(--n-mute)}
+.drop{border:1px dashed var(--n-line-2);border-radius:20px;padding:28px 16px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;transition:background .15s}
+.drop.over{background:var(--n-raise)}
+button,.btn{font:inherit;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;border:1px solid var(--n-line-2);background:var(--n-raise);color:var(--n-ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.pri{background:var(--n-acc);color:var(--n-on-acc);border-color:transparent;font-weight:600}
+button:focus-visible,a:focus-visible{outline:2px solid var(--n-acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.shot{border-radius:20px;overflow:hidden;background:var(--n-stage);border:1px solid var(--n-line);aspect-ratio:16/10;display:grid;place-items:center}
+.shot img{width:100%;height:100%;object-fit:contain;display:block}
+.shot .none{color:var(--n-dim);padding:20px;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+dt{color:var(--n-dim)}dd{margin:0;overflow-wrap:anywhere}
+ul.files{list-style:none;margin:0;padding:0;font:12px/1.6 var(--font-mono,ui-monospace,monospace);color:var(--n-mute)}
+ul.files li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--n-line);padding:2px 0}
+.note{border-radius:14px;padding:10px 12px;background:var(--n-panel);border:1px solid var(--n-line);font-size:14px}
+.note.err{border-color:var(--n-err);color:var(--n-ink)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header><a href="hub.html" aria-label="n0ise home">n0ise<small>/ world file</small></a></header>
+  <section id="open" class="drop" aria-label="Open a world file">
+    <h1>Open a .n0world</h1>
+    <p>See what is inside, then open it in 3D or Core. Nothing is uploaded; the file stays on this device.</p>
+    <div class="row" style="justify-content:center"><button class="pri" id="pick" type="button">Choose a file</button></div>
+    <p id="hint">Or drop one here.</p>
+  </section>
+  <div id="err" class="note err" role="alert" hidden></div>
+  <section id="view" hidden aria-live="polite">
+    <div class="shot" id="shot"></div>
+    <h1 id="title" style="margin-top:14px"></h1>
+    <p id="sub"></p>
+    <div class="row" style="margin:12px 0">
+      <button class="pri" id="to3d" type="button">Open in 3D</button>
+      <button id="tocore" type="button">Open in Core</button>
+      <button id="share" type="button" hidden>Share</button>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <button id="dlpng" type="button" hidden>Save picture (.png)</button>
+      <button id="dlglb" type="button" hidden>For Blender (.glb)</button>
+      <button id="dljson" type="button">World data (.json)</button>
+    </div>
+    <dl id="meta"></dl>
+    <div id="notes"></div>
+    <h2 style="font-size:14px;margin:16px 0 6px;color:var(--n-mute);font-weight:500">Inside the file</h2>
+    <ul class="files" id="files"></ul>
+  </section>
+</main>
+<input id="file" type="file" accept=".n0world,.json,application/json,application/vnd.n0ise.world+zip" hidden>
+<script type="module">
+import {readWorldFile,worldFileName,MIME} from './src/n0world-file.js';
+import {validateWorld} from './src/world-schema.js';
+import {put as handoffPut} from './src/handoff.js';
+const $=id=>document.getElementById(id);
+let cur=null,url=null;
+const kb=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
+const save=(bytes,name,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+const row=(k,v)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;$('meta').append(dt,dd);};
+function fail(msg){$('err').textContent=msg;$('err').hidden=false;$('view').hidden=true;$('open').hidden=false;}
+async function show(file){
+  $('err').hidden=true;
+  const raw=new Uint8Array(await file.arrayBuffer()),r=await readWorldFile(raw);
+  if(!r.ok)return fail('Couldn’t open '+(file.name||'that file')+'. '+r.error);
+  const v=validateWorld(r.text);
+  if(!v.doc)return fail('This file has no readable world. '+v.report.toText('Problems'));
+  cur={file,raw,r,v,name:file.name||'world.n0world'};
+  const m=r.manifest||{},title=m.title||(v.doc.scene&&v.doc.scene.name)||cur.name.replace(/\.[^.]+$/,'');
+  document.title=title+' · n0ise world';$('title').textContent=title;
+  const st=v.stats||{};
+  $('sub').textContent=[st.instances!=null?st.instances+' objects':'',st.rules?st.rules+' rules':'',st.lights?st.lights+' lights':'',kb(raw.length)].filter(Boolean).join(' · ');
+  if(url)URL.revokeObjectURL(url);$('shot').replaceChildren();
+  const pic=r.preview||r.thumb;
+  if(pic){url=URL.createObjectURL(new Blob([pic],{type:'image/png'}));const i=new Image();i.alt='Preview of '+title;i.src=url;$('shot').append(i);}
+  else{const d=document.createElement('div');d.className='none';d.textContent=r.kind==='json'?'This file has no preview picture. Files saved by n0ise 3D include one.':'No preview picture in this file.';$('shot').append(d);}
+  $('meta').replaceChildren();
+  row('Kind',r.kind==='package'?'Package (zip)':'Plain JSON');
+  row('Format','n0ise world, version '+(v.doc.version||1));
+  if(m.app)row('Saved by',m.app+(m.appVersion?' '+m.appVersion:''));
+  if(m.created)row('Saved',new Date(m.created).toLocaleString());
+  const env=v.doc.scene&&v.doc.scene.environment;if(env&&env.sky)row('Sky',env.sky);
+  $('notes').replaceChildren();
+  const add=t=>{const n=document.createElement('div');n.className='note';n.style.marginTop='8px';n.textContent=t;$('notes').append(n);};
+  for(const t of r.notes)add(t);
+  const issues=v.report.items.filter(i=>i.level!=='fix').length,fixes=v.report.items.filter(i=>i.level==='fix').length;
+  if(!v.ok)add('This world has errors and can’t be built until they are fixed: '+v.report.toText('').split('\n').slice(0,4).join(' '));
+  else if(issues||fixes)add('Opens fine. '+(fixes?fixes+' small thing'+(fixes>1?'s were':' was')+' repaired when loading. ':'')+(issues?issues+' part'+(issues>1?'s are':' is')+' not supported and will be skipped.':''));
+  $('files').replaceChildren();
+  const names=r.kind==='package'?Object.keys(r.files):['world.json'];
+  for(const n of names){const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');a.textContent=n;b.textContent=kb(r.kind==='package'?r.files[n].length:raw.length);li.append(a,b);$('files').append(li);}
+  $('dlpng').hidden=!pic;$('dlglb').hidden=!r.glb;
+  $('to3d').disabled=$('tocore').disabled=!v.ok;
+  $('share').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([raw],'w.n0world',{type:MIME})]}));
+  $('open').hidden=true;$('view').hidden=false;
+}
+async function toApp(page,hash){
+  if(!cur)return;
+  try{await handoffPut(new Blob([cur.raw],{type:MIME}),{from:'n0world',world:true,name:cur.name});location.href=page+hash;}
+  catch(e){fail('Couldn’t hand the file over: '+(e.message||e));}
+}
+$('to3d').onclick=()=>toApp('3d.html','#from=n0world');
+$('tocore').onclick=()=>toApp('core.html?start=blank','#from=n0world');
+$('dlpng').onclick=()=>{if(!cur)return;const p=cur.r.preview||cur.r.thumb;if(p)save(p,worldFileName(cur.name.replace(/\.[^.]+$/,''),'png'),'image/png');};
+$('dlglb').onclick=()=>cur&&cur.r.glb&&save(cur.r.glb,worldFileName(cur.name.replace(/\.[^.]+$/,''),'glb'),'model/gltf-binary');
+$('dljson').onclick=()=>cur&&save(cur.r.text,worldFileName(cur.name.replace(/\.[^.]+$/,''),'json'),'application/json');
+$('share').onclick=async()=>{if(!cur)return;try{const base=cur.name.replace(/\.n0world$/i,''),files=[new File([cur.raw],base+'.n0world',{type:MIME})];const p=cur.r.preview||cur.r.thumb;if(p)files.push(new File([p],base+'-preview.png',{type:'image/png'}));await navigator.share({files,title:$('title').textContent});}catch(e){if(e&&e.name!=='AbortError')fail('Couldn’t share: '+(e.message||e));}};
+const pick=$('file');$('pick').onclick=()=>pick.click();
+pick.onchange=()=>{const f=pick.files[0];pick.value='';if(f)show(f).catch(e=>fail(String(e.message||e)));};
+const dz=$('open');
+for(const t of ['dragenter','dragover'])addEventListener(t,e=>{e.preventDefault();dz.classList.add('over');});
+for(const t of ['dragleave','drop'])addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over');});
+addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)show(f).catch(er=>fail(String(er.message||er)));});
+/* opened from the OS (File Handling API), or sent here from another app (Web Share Target, stashed by the service worker) */
+if('launchQueue' in window)launchQueue.setConsumer(async lp=>{const h=lp.files&&lp.files[0];if(h)try{await show(await h.getFile());}catch(e){fail(String(e.message||e));}});
+if(/[?&]shared=1/.test(location.search)&&'caches' in window){
+  caches.open('n0-share').then(async c=>{const rs=await c.match('shared-file');if(!rs)return;const b=await rs.blob(),n=decodeURIComponent(rs.headers.get('x-name')||'shared.n0world');await c.delete('shared-file');history.replaceState(null,'',location.pathname);await show(new File([b],n));}).catch(e=>fail(String(e.message||e)));
+}
+</script>
+</body>
+</html>

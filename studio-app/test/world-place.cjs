@@ -8,7 +8,7 @@ const base=process.env.BASE||'http://127.0.0.1:8795/';
   let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++;};
   const p=await(await b.newContext({viewport:{width:430,height:900},hasTouch:true,isMobile:true})).newPage();p.setDefaultTimeout(120000);
   const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(base+'studio.html#world');await p.waitForFunction(()=>window.__studio&&window.__studio.S.objs.length>0,null,{timeout:120000}).catch(()=>{});await p.waitForTimeout(2500);
+  await p.goto(base+'3d.html#world');await p.waitForFunction(()=>window.__studio&&window.__studio.S.objs.length>0,null,{timeout:120000}).catch(()=>{});await p.waitForTimeout(2500);
   await p.getByRole('button',{name:'Play as character'}).first().tap();await p.waitForTimeout(800);
   ok(await p.evaluate(()=>!!window.__place&&window.__place.on),'pressing Play as character opens the placement step');
   ok(await p.evaluate(()=>!window.__studio.S.objs.some(o=>o.meta&&o.meta.player&&window.n0.walk&&window.n0.walk.on)),'play has not started yet');

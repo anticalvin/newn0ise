@@ -1,4 +1,4 @@
-# Third-party components (studio.html)
+# Third-party components (3d.html)
 
 Everything loads in the visitor's browser from a CDN or model host and runs locally; no image is uploaded.
 Nothing here is vendored except the Lab code editor, which is bundled into `assets/labeditor.js` so there is a single copy of its core. Versions are pinned and each is more than two weeks old. Licences were checked on the model cards / package metadata on 2026-11-13.
@@ -163,3 +163,6 @@ Agent tooling added on top (renderer, CLI, parts registry, gallery) is also our 
 ### Character • MakeHuman Community fitted collections
 
 The [MakeHuman Community asset packs](https://static.makehumancommunity.org/assets/assetpacks.html) supply 42 additional meshes. See [item credits and archive hashes](docs/CHARACTER_ASSETS.md) and the machine-readable sources in `assets/human/library.json`. Elvaerwyn's Hair 02 entries are **CC BY**. Preserve author, original link, licence and modification notices in derivatives. The included entries from Shirts 01, Pants 01, Shoes 01, Hats 01 and Glasses 01 are CC0. Original topology was triangulated, bound to the n0ise rig and packed into binary buffers. Textures and preview thumbnails were resized and re-encoded, and hair colour was processed for tinting. No MakeHuman program code was imported.
+
+## Photoshop files (Studio)
+Vendored, loaded only when a PSD is opened or saved: **ag-psd 34.2.3** (MIT, Copyright (c) 2016 Agamnentzar, https://github.com/Agamnentzar/ag-psd; published 2026-11-22) as `studio-app/vendor/ag-psd.min.js`. It is the package's own `dist/bundle.js` minified with esbuild, no code changed, and it contains **pako 2.1.0** (MIT AND Zlib) and **base64-js 1.5.1** (MIT). Licence texts: `licenses/ag-psd/LICENSE`, `pako-LICENSE`, `ZLIB-NOTICE`, `base64-js-LICENSE`. See `docs/STUDIO_PSD.md`.

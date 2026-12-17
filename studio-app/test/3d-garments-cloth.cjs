@@ -14,7 +14,7 @@ let pass = 0; const ok = (c,m) => { if(measure){ console.log((c?'ok   ':'FAIL ')
   {const nc = browser.newContext.bind(browser), cdn = require('./cdn-cache.cjs'); browser.newContext = async o => { const c = await nc(o); await cdn.install(c); return c; };}
   const errs = [];
   const open = async () => { const ctx = await browser.newContext({viewport:{width:430,height:900},hasTouch:true,isMobile:true}), p = await ctx.newPage(); p.setDefaultTimeout(120000); p.on('pageerror',e => errs.push(String(e)));
-    await p.goto(base+'studio.html'); await p.waitForFunction(() => window.__studio && window.__n0proj,null,{timeout:30000}); await p.waitForTimeout(800); await p.evaluate(() => { const l = document.getElementById('launch'); if(l) l.hidden = true; }); return {ctx,p}; };
+    await p.goto(base+'3d.html'); await p.waitForFunction(() => window.__studio && window.__n0proj,null,{timeout:30000}); await p.waitForTimeout(800); await p.evaluate(() => { const l = document.getElementById('launch'); if(l) l.hidden = true; }); return {ctx,p}; };
   const {ctx,p} = await open();
   await p.evaluate(() => window.__studio.setTab('scene')); await p.evaluate(() => [...document.querySelectorAll('#pane_scene button')].find(b => b.textContent === 'Garments').click());
   const drape = () => p.evaluate(async () => { const g = window.__studio.GARM; const t = performance.now(); const r = await g.whenDraped(); return {state:r.state,phase:r.phase,frames:r.frames,restFrames:r.restFrames,ms:Math.round(performance.now()-t),m:r.metrics}; });

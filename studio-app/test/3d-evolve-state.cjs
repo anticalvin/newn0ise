@@ -10,7 +10,7 @@ const base=process.env.BASE||'http://127.0.0.1:8791/';
   const page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   const start=async()=>{
-    await page.goto(base+'studio.html');
+    await page.goto(base+'3d.html');
     await page.waitForFunction(()=>window.__studio&&window.__studio.MS,null,{timeout:30000});
     await page.evaluate(()=>{document.getElementById('launch').hidden=true;const s=window.__studio;s.addPrimitive('Sphere');s.setTab('mat');});
     await page.waitForSelector('.ms-nav button[data-k="evolve"]');

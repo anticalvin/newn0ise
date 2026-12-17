@@ -105,7 +105,7 @@ export async function openFormLab(){
   const docOf=()=>{const code=getCode();return {n0form:1,id:'me.'+(state.name||'object').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24).replace(/^-|-$/g,'')||'me.object',name:state.name||'My object',version:'1.0.0',apiVersion:API_VERSION,author:'me',licence:'CC0-1.0',seed:state.seed,params:state.schema.map(p=>({...p,def:state.params[p.k]!==undefined?state.params[p.k]:p.def})),code,animated:state.animated,data:state.data||undefined,defaults:{materials:state.mats}};};
   async function send(){
     await run();if(err.textContent)return;
-    try{await handoffPut(new Blob([JSON.stringify(docOf())],{type:'application/json'}),{from:'lab',form:true});location.href='studio.html#from=lab';}catch(e){status.textContent='Couldn’t send: '+(e.message||e);}
+    try{await handoffPut(new Blob([JSON.stringify(docOf())],{type:'application/json'}),{from:'lab',form:true});location.href='3d.html#from=lab';}catch(e){status.textContent='Couldn’t send: '+(e.message||e);}
   }
   function download(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(docOf(),null,1)],{type:'application/json'}));a.download=(docOf().name||'object').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.n0form';document.body.appendChild(a);a.click();a.remove();}
   state.schema=[{k:'count',label:'Count',t:'r',min:3,max:80,def:24,step:1},{k:'height',label:'Height',t:'r',min:.5,max:5,def:2.5,step:.1}];state.params=defaultsOf(state.schema);

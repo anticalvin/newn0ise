@@ -6,7 +6,7 @@ All flags live in one place: [`ui/parked.js`](../ui/parked.js) (`window.PARKED`,
 
 | Feature | What it is | Where the code lives | Hidden by | Re-enable |
 |---|---|---|---|---|
-| Build a game | The "Build a game" start card in the 3D page that sends you to n0ise Core with starter levels, physics and world import | `studio.html`: the `data-go="world"` card (marked `data-parked="buildAGame"`) and its click handler; the World start dialog (`#wstart`) and World tab in `studio.html` / `src/studio3d.js` stay as they were | `PARKED.buildAGame` in `ui/parked.js` | set `buildAGame: false` in `ui/parked.js`, or open `studio.html?parked=1` |
+| Build a game | The "Build a game" start card in the 3D page that sends you to n0ise Core with starter levels, physics and world import | `3d.html`: the `data-go="world"` card (marked `data-parked="buildAGame"`) and its click handler; the World start dialog (`#wstart`) and World tab in `3d.html` / `src/studio3d.js` stay as they were | `PARKED.buildAGame` in `ui/parked.js` | set `buildAGame: false` in `ui/parked.js`, or open `3d.html?parked=1` |
 
 The test `studio-app/test/studio3d-save.cjs` checks the card is hidden while parked and runs its original assertion under `?parked=1`.
 

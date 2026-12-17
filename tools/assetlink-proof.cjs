@@ -24,7 +24,7 @@ let oldSrv = null;
 
   /* ---------- 3D: make the panel, change the height, orbit ---------- */
   const p3 = await A.newPage(); watch(p3, '3d');
-  await p3.goto(base + 'studio.html#asset=new', {waitUntil: 'domcontentloaded', timeout: 90000}); await p3.waitForFunction(() => window.__shared && window.__studio && window.__studio.S.objs.some(o => o.meta && o.meta.shared), null, {timeout: 60000});
+  await p3.goto(base + '3d.html#asset=new', {waitUntil: 'domcontentloaded', timeout: 90000}); await p3.waitForFunction(() => window.__shared && window.__studio && window.__studio.S.objs.some(o => o.meta && o.meta.shared), null, {timeout: 60000});
   await p3.evaluate(() => { const l = document.getElementById('launch'); if (l) l.hidden = true; });
   const top = () => p3.evaluate(() => { const st = window.__studio, o = st.S.objs.find(x => x.meta.shared), g = o.root.geometry, a = g.attributes.position.array; let hi = -9, lo = 9; for (let i = 1; i < a.length; i += 3) { if (a[i] > hi) hi = a[i]; if (a[i] < lo) lo = a[i]; } return {hi, lo, via: o.meta.shared.perf && o.meta.shared.perf.via}; });
   await p3.evaluate(() => window.__shared.setHeight(window.__studio.S.objs.find(x => x.meta.shared), 0.02)); const t1 = await top();
@@ -63,7 +63,7 @@ let oldSrv = null;
   await ps.waitForTimeout(800); await ps.screenshot({path: path.join(out, 'studio-rev1.png')});
 
   /* ---------- 3D again: edit and publish revision 2 (also opens the source by id on a fresh 3D page) ---------- */
-  const p3b = await A.newPage(); watch(p3b, '3d-open'); await p3b.goto(base + 'studio.html#asset=' + ID, {waitUntil: 'domcontentloaded', timeout: 90000}); await p3b.waitForFunction(() => window.__shared && window.__studio.S.objs.some(o => o.meta && o.meta.shared), null, {timeout: 60000});
+  const p3b = await A.newPage(); watch(p3b, '3d-open'); await p3b.goto(base + '3d.html#asset=' + ID, {waitUntil: 'domcontentloaded', timeout: 90000}); await p3b.waitForFunction(() => window.__shared && window.__studio.S.objs.some(o => o.meta && o.meta.shared), null, {timeout: 60000});
   const reopened = await p3b.evaluate(() => { const o = window.__studio.S.objs.find(x => x.meta.shared); return {id: o.meta.shared.id, h: o.meta.shared.params.height, rev: o.meta.shared.published.rev}; });
   ok(reopened.id === ID && reopened.rev === 1 && Math.abs(reopened.h - 0.05) < 1e-9, 'Open source: 3D reopened the asset by id at revision 1, height 5 cm');
   const rev2 = await p3b.evaluate(async () => { const o = window.__studio.S.objs.find(x => x.meta.shared); await window.__shared.setHeight(o, 0.16); return (await window.__shared.publish(o)).rev; }); ok(rev2 === 2, 'published revision 2 (height 16 cm)');
@@ -140,7 +140,7 @@ let oldSrv = null;
   await N.close();
 
   /* ---------- the same height edit with and without the worker ---------- */
-  const MB = await ctxOf(); const pm = await MB.newPage(); await pm.goto(base + 'studio.html#asset=new', {waitUntil: 'domcontentloaded', timeout: 90000}); await pm.waitForFunction(() => window.__shared, null, {timeout: 60000});
+  const MB = await ctxOf(); const pm = await MB.newPage(); await pm.goto(base + '3d.html#asset=new', {waitUntil: 'domcontentloaded', timeout: 90000}); await pm.waitForFunction(() => window.__shared, null, {timeout: 60000});
   const bench = await pm.evaluate(async () => {
     const P = await import('./src/assetlink/panel.js'), D = await import('./src/assetlink/displace.js'), pct = (a, q) => a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) * q)];
     const results = {};

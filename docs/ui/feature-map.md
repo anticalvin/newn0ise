@@ -2,7 +2,7 @@
 
 Rules (from the brief): global actions (Save, Import, Export, Undo/Redo, workspace switching) go in the `⋯` menu. 3D modes go in a Modes sheet. Shading and view options go in one View popover. Inspector rows become collapsible sections. Lab features go under Params, Presets and Export. Nothing is hidden with `display:none`; when unsure it goes under "More".
 
-Status: all four pages are ported. The mapping below is checked by `tools/feature-audit.mjs` (it lists every control reachable on each page, old checkout against new) and `tools/menu-test.mjs` (every control in the ⋯ menus is visible and big enough). Static ids come from the old markup (`git show 20acf9e:effects.html`, `:studio.html`); dynamic panels are listed by the module that builds them.
+Status: all four pages are ported. The mapping below is checked by `tools/feature-audit.mjs` (it lists every control reachable on each page, old checkout against new) and `tools/menu-test.mjs` (every control in the ⋯ menus is visible and big enough). Static ids come from the old markup (`git show 20acf9e:effects.html`, `:3d.html`); dynamic panels are listed by the module that builds them.
 
 ## Lab (done)
 

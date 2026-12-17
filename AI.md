@@ -11,7 +11,7 @@ cd tools/mcp && npm install
 claude mcp add n0ise -- node "$(pwd)/server.mjs"
 ```
 
-Then open the 3D page with the bridge switched on: `studio.html?mcp=1` (or tap **Connect AI** in the Scene tab).
+Then open the 3D page with the bridge switched on: `3d.html?mcp=1` (or tap **Connect AI** in the Scene tab).
 The bridge listens on `127.0.0.1:8787` only. Set `N0_PORT` to change it. Nothing leaves your machine.
 
 Ask: "Build a small courtyard with four pillars and a fountain, add a sun with shadows, render it, and fix anything that looks wrong."
@@ -48,7 +48,7 @@ Physics is Rapier, loaded when Play is first pressed.
 
 ## World tab
 
-`studio.html#world` opens the World tab: tap a tile to place, drag with the gizmo or type numbers, Play for physics, Walk to stand inside.
+`3d.html#world` opens the World tab: tap a tile to place, drag with the gizmo or type numbers, Play for physics, Walk to stand inside.
 Undo and redo cover everything placed from that tab. Time of day moves the sun and sky.
 
 ## Walk mode

@@ -31,7 +31,7 @@ Source entry points: [adjustments](../studio-app/adjust.js), [procedural Graph](
 
 ## 3D: objects, stages, materials, and shared assets
 
-Entry: [`studio.html`](../studio.html); main runtime: [`src/studio3d.js`](../src/studio3d.js). WebGL 2 is required for the main viewport; a rendered editor on one device does not establish support on every device.
+Entry: [`3d.html`](../3d.html); main runtime: [`src/studio3d.js`](../src/studio3d.js). WebGL 2 is required for the main viewport; a rendered editor on one device does not establish support on every device.
 
 - **Create and arrange:** primitives, SDF shapes, mesh combinations, transforms and exact scale in metres, pivot tools, snapping, per-part visibility/isolation, sculpting, Sigil drawing, and Build kits with walls, openings and props. The latest Build placement tool previews a ghost with wall alignment before commitment. [Scene kit](3D_SCENE_KIT.md) · [SDF](SDF.md) · [modelling](MODELING.md).
 - **Import and generate:** GLB/glTF, OBJ, STL and supported point/splat sources; browser-side Sketchfab search, token-gated model download, and preserved source/licence information. Separate **Model** tab builds editable text recipes; **Models** is the catalogue. Photo relief and turntable scanning tools are present; these are not a blanket photogrammetry guarantee. [Imported models](3D_IMPORTED_MODELS.md) · [agent modelling and CLI](MODELING_AGENT.md).

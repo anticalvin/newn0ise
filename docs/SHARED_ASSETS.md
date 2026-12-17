@@ -3,7 +3,7 @@
 One asset kind (a stone panel with a height map) travels 3D -> Core and Studio with an explicit link. Proof: `node tools/assetlink-proof.cjs` (37 checks, screenshots and `metrics.json` in `tools/out/assetlink/`).
 
 ## How to try it
-1. 3D (`studio.html`): empty state, **Stone panel** (or open `studio.html#asset=new`). Drag **Height**; orbit stays live. **Publish update** writes revision N.
+1. 3D (`3d.html`): empty state, **Stone panel** (or open `3d.html#asset=new`). Drag **Height**; orbit stays live. **Publish update** writes revision N.
 2. Core: in the 3D panel choose **Use in Core** (opens `core.html?start=blank` and places it), or in Core's Scene workspace use **Shared from 3D**, or `n0.exec({cmd:'assetlink.use', id})`.
 3. Studio: **Send to Studio** in the 3D panel. The layer arrives with its link and three type layers.
 4. Edit height in 3D, publish again. Core and Studio show **Update available** with **Refresh**, **Pin this revision** and **Open source** (opens the source in 3D by id).

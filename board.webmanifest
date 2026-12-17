@@ -3,7 +3,7 @@
   "short_name": "Board",
   "description": "An infinite canvas for notes, shapes, images and sketches. Works offline.",
   "id": "board.html",
-  "start_url": "board.html",
+  "start_url": "board",
   "scope": "./",
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],

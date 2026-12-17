@@ -62,6 +62,6 @@ export function createAssetLink(app) {
     await set(!!pin); app.core.push({ label: (pin ? 'assetlink.pin ' : 'assetlink.unpin ') + assetId, undo: () => { set(was); }, redo: () => { set(!!pin); } });
     return { ok: true, assetId, pinned: !!pin, rev: link.rev, msg: pin ? `Pinned to revision ${link.rev}.` : 'Unpinned.' };
   };
-  A.openSource = assetId => { const l = linkOf(assetId); if (!l) return null; return 'studio.html#asset=' + encodeURIComponent(l.id); };
+  A.openSource = assetId => { const l = linkOf(assetId); if (!l) return null; return '3d.html#asset=' + encodeURIComponent(l.id); };
   return A;
 }

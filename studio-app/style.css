@@ -986,3 +986,6 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 
 /* swipe-down to dismiss on phones: the header takes the gesture, the body scrolls normally */
 @media(max-width:680px){#left .panehead,#right .panehead,#adjTray .adjhead,#adjTray>:first-child{touch-action:none}#left,#right,#adjTray{will-change:transform}}
+
+/* import / export report (Photoshop files) */
+.reportlist{margin:0 0 10px;padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.4}

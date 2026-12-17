@@ -20,7 +20,7 @@ await p.waitForFunction(()=>__hum.root.getObjectByName('toigo_fisherman_sweater'
 await p.waitForTimeout(1500);
 await p.screenshot({path:'/tmp/creator-sienna.png'});
 await p.evaluate(()=>document.querySelector('#f3d').click());
-await p.waitForURL('**/studio.html*');
+await p.waitForURL('**/3d.html*');
 await p.waitForFunction(()=>window.__studio);
 await p.waitForFunction(()=>location.hash==='');
 await p.getByText('Edit source look',{exact:true}).waitFor();

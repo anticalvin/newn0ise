@@ -8,7 +8,7 @@ const base=process.env.BASE||'http://127.0.0.1:8795/';
   let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++;};
   const p=await(await b.newContext({viewport:{width:1100,height:800}})).newPage();p.setDefaultTimeout(120000);
   const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(base+'studio.html');await p.waitForFunction(()=>window.n0&&window.__studio,null,{timeout:120000});await p.waitForTimeout(2000);
+  await p.goto(base+'3d.html');await p.waitForFunction(()=>window.n0&&window.__studio,null,{timeout:120000});await p.waitForTimeout(2000);
   const r=await p.evaluate(async()=>{
     const S=window.__studio.S;const out={};
     const prim=await window.n0.run({cmd:'add',type:'cube'}).catch(e=>({err:String(e)}));out.prim=JSON.stringify(prim).slice(0,200);const o=S.objs[S.objs.length-1];out.has=!!o;

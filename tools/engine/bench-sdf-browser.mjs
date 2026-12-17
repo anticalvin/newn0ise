@@ -1,7 +1,7 @@
 // Studio boolean kernel in real Chrome (Studio's import map provides three-mesh-bvh): JS + three-mesh-bvh query (what Studio used) vs Rust BVH kernel.
 //   node tools/engine/bench-sdf-browser.mjs
 import {withPage} from './page.mjs';import fs from 'node:fs';
-const r=await withPage('/studio.html',{flags:[],mobile:false,size:[1280,800]},async ev=>{
+const r=await withPage('/3d.html',{flags:[],mobile:false,size:[1280,800]},async ev=>{
   await new Promise(r=>setTimeout(r,2500));
   return await ev(`(async()=>{
   const THREE=await import('three');const {gridFromMesh}=await import('/src/sdf/grid.js');const {closestQuery}=await import('/src/bvh.js');

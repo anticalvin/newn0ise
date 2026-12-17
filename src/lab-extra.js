@@ -12,7 +12,7 @@ addEventListener('message',e=>{if(e.data&&e.data.n0ise)save();});document.addEve
     const msg={id:pid,rev:Date.now(),path:labPath};
     await h.put(new Blob([JSON.stringify(msg)],{type:'application/json'}),{from:'lab',path:true},'lab-path');
     try{const bc=new BroadcastChannel('n0ise-lab-path');bc.postMessage(msg);bc.close();}catch(e){}
-    if(open)window.open('studio.html#from=labpath','n0ise-3d');else $('status').textContent='Sent the new path to 3D.';};
+    if(open)window.open('3d.html#from=labpath','n0ise-3d');else $('status').textContent='Sent the new path to 3D.';};
   $('pathMake').addEventListener('click',()=>send(true));$('pathUpdate').addEventListener('click',()=>send(false));}
 
 /* publishMesh("name", geometry) in a sketch: the sketch's geometry becomes a real object in 3D (and a GLB, OBJ or STL file). The message comes from a sandboxed
