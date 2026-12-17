@@ -447,11 +447,13 @@ export function mountVectorLab({editor,applyPause}) {
     undo(event.shiftKey ? 'redo' : 'undo');
   });
   buildLooks();
-  showDrawer('looks');
+  /* on a phone the panels stay shut until asked for, so the picture gets the space */
+  const phoneLayout = matchMedia('(max-width:849px)').matches;
+  showDrawer(phoneLayout ? null : 'looks');
   $('modeVector').disabled = false;
   if (ticket) {
     switchMode(true);
-    showDrawer('params');
+    showDrawer(phoneLayout ? null : 'params');
     if (loading) takeVector(ticket,'studio-vector').then(next => {
       loading = false;
       setDefinition(next,{history:false,source:true});
