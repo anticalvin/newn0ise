@@ -169,7 +169,7 @@ pub struct Tracer {
     sun_dir: V,
     sun_col: V,
     sun_cos: f32,
-    lights: Vec<(V, V)>, // position, radiance*intensity
+    lights: Vec<Light>,
     // camera
     cam_pos: V,
     cam_r: V,
@@ -325,11 +325,19 @@ impl Tracer {
         self.reset();
     }
 
-    /// 6 floats per light: position xyz, radiant intensity rgb.
+    /// 12 floats per light: position xyz, radiant intensity rgb, spot axis xyz (pointing away from the
+    /// light), cos outer cone, cos inner cone (outer <= -1 means a point light), soft radius.
     pub fn set_lights(&mut self, l: &[f32]) {
-        self.lights = (0..(l.len() / 6).min(16))
-            .map(|i| &l[i * 6..i * 6 + 6])
-            .map(|c| (v(c[0], c[1], c[2]), v(c[3], c[4], c[5])))
+        self.lights = (0..(l.len() / 12).min(24))
+            .map(|i| &l[i * 12..i * 12 + 12])
+            .map(|c| Light {
+                pos: v(c[0], c[1], c[2]),
+                rad: v(c[3], c[4], c[5]),
+                axis: v(c[6], c[7], c[8]).norm(),
+                cos_o: c[9],
+                cos_i: c[10],
+                radius: c[11].max(0.0),
+            })
             .collect();
         self.reset();
     }
@@ -766,14 +774,28 @@ impl Tracer {
                         col = col + thr.mul(diff_w).mul(self.sun_col) * (nl / PI);
                     }
                 }
-                for (lp, li) in self.lights.iter() {
-                    let to = *lp - po;
+                for lt in self.lights.iter() {
+                    let mut lp = lt.pos;
+                    if lt.radius > 0.0 {
+                        // a soft light: pick a point on a disc facing the shading point
+                        let (jx, jy) = disc(rng);
+                        let dir0 = (lt.pos - po).norm();
+                        let (t1, t2) = basis(dir0);
+                        lp = lp + t1 * (jx * lt.radius) + t2 * (jy * lt.radius);
+                    }
+                    let to = lp - po;
                     let dist2 = to.dot(to).max(1e-4);
                     let dist = dist2.sqrt();
                     let l = to * (1.0 / dist);
                     let nl = n.dot(l);
-                    if nl > 0.0 && self.intersect(po, l, dist - 2.0 * eps).is_none() {
-                        col = col + thr.mul(diff_w).mul(*li) * (nl / (PI * dist2));
+                    let mut cone = 1.0;
+                    if lt.cos_o > -1.0 {
+                        let c = (-l).dot(lt.axis);
+                        let t = ((c - lt.cos_o) / (lt.cos_i - lt.cos_o).max(1e-4)).clamp(0.0, 1.0);
+                        cone = t * t * (3.0 - 2.0 * t);
+                    }
+                    if nl > 0.0 && cone > 0.0 && self.intersect(po, l, dist - 2.0 * eps).is_none() {
+                        col = col + thr.mul(diff_w).mul(lt.rad) * (cone * nl / (PI * dist2));
                     }
                 }
             }
@@ -1013,6 +1035,16 @@ fn clamp_fire(c: V, max: f32) -> V {
 
 fn reflect(d: V, n: V) -> V {
     d - n * (2.0 * d.dot(n))
+}
+
+#[derive(Clone, Copy)]
+struct Light {
+    pos: V,
+    rad: V,
+    axis: V,
+    cos_o: f32,
+    cos_i: f32,
+    radius: f32,
 }
 
 fn basis(n: V) -> (V, V) {

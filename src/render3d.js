@@ -100,10 +100,11 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
               const base = mlist[0] && mlist[0].color ? [mlist[0].color.r, mlist[0].color.g, mlist[0].color.b] : [1, 1, 1];
               const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3, cz = (T[0][2] + T[1][2] + T[2][2]) / 3;
               const P0 = [(cx - oc?.x) / oh, (cy - oc?.y) / oh, (cz - oc?.z) / oh];
-              let rv = bake ? bake(P0[0], P0[1], P0[2]) : {};
+              const frOf = c => { const nl = Math.hypot(c[3], c[4], c[5]) || 1, vx = cp[0] - c[0], vy = cp[1] - c[1], vz = cp[2] - c[2], vl = Math.hypot(vx, vy, vz) || 1; return Math.pow(1 - Math.min(1, Math.abs((c[3] * vx + c[4] * vy + c[5] * vz) / (nl * vl))), 2); };
+              let rv = bake ? bake(P0[0], P0[1], P0[2], frOf([cx, cy, cz, T[0][3] + T[1][3] + T[2][3], T[0][4] + T[1][4] + T[2][4], T[0][5] + T[1][5] + T[2][5]])) : {};
               const tint = (c, mi2) => {
                 let tc = [1, 1, 1];
-                if (bake) { const r = bake((c[0] - oc.x) / oh, (c[1] - oc.y) / oh, (c[2] - oc.z) / oh); if (r.col) tc = [0, 1, 2].map(k => Math.min(40, r.col[k] / Math.max(0.02, base[k]))); }
+                if (bake) { const r = bake((c[0] - oc.x) / oh, (c[1] - oc.y) / oh, (c[2] - oc.z) / oh, frOf(c)); if (r.col) tc = [0, 1, 2].map(k => Math.min(40, r.col[k] / Math.max(0.02, base[k]))); }
                 if (tex && uv) tc = sample(tex, c[6], c[7]);
                 if (col) tc = [tc[0] * c[8], tc[1] * c[9], tc[2] * c[10]];
                 return tc;
@@ -174,28 +175,47 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
   };
 
   function lightsOf(look) {
-    const L = LOOKS[look] || LOOKS.Studio;
+    let L = LOOKS[look] || LOOKS.Studio;
     let sunDir = L.sunDir || [0.45, 0.8, 0.4], sunCol = L.sunCol ? L.sunCol.map(x => x * L.sun) : [L.sun, L.sun * 0.97, L.sun * 0.92];
-    const pts = [];
+    const pts = [], amb = [0, 0, 0], ambG = [0, 0, 0], wp = new THREE.Vector3(), wq = new THREE.Quaternion(), ax = new THREE.Vector3(), tg = new THREE.Vector3();
+    const addPt = (pos, rad, axis, cosO, cosI, r) => { if (pts.length < 24 * 12) pts.push(pos.x, pos.y, pos.z, rad[0], rad[1], rad[2], axis.x, axis.y, axis.z, cosO, cosI, r); };
     scene.traverse(o => {
-      if (!L.sunDir && o.isDirectionalLight && o.visible && o.intensity > 0.2 && !sunDir._taken) {
-        const d = o.position.clone().sub(o.target ? o.target.position : new THREE.Vector3()).normalize();
-        sunDir = [d.x, d.y, d.z]; sunDir._taken = true;
-        const k = Math.min(1.5, o.intensity / 1.5) * L.sun;
-        sunCol = [o.color.r * k, o.color.g * k, o.color.b * k];
-      } else if (o.isPointLight && o.visible) {
-        const w = o.getWorldPosition(new THREE.Vector3()), k = o.intensity * 0.6;
-        pts.push(w.x, w.y, w.z, o.color.r * k, o.color.g * k, o.color.b * k);
+      if (!o.visible || !o.isLight) return;
+      const lt = o.userData.lt, k = o.intensity * 0.6, col = [o.color.r, o.color.g, o.color.b];
+      if (o.isDirectionalLight && !lt) {
+        if (!L.sunDir && o.intensity > 0.2 && !sunDir._taken) {
+          const d = o.position.clone().sub(o.target ? o.target.position : new THREE.Vector3()).normalize();
+          sunDir = [d.x, d.y, d.z]; sunDir._taken = true;
+          const kk = Math.min(1.5, o.intensity / 1.5) * L.sun;
+          sunCol = [o.color.r * kk, o.color.g * kk, o.color.b * kk];
+        }
+      } else if (o.isDirectionalLight) {
+        /* a sun you added: far away and bright, so it lights like a parallel beam */
+        o.getWorldPosition(wp); tg.copy(o.target.position); const d = wp.clone().sub(tg).normalize(), D = 60, e = o.intensity / 1.5 * L.sun * D * D;
+        addPt(tg.clone().addScaledVector(d, D), [col[0] * e, col[1] * e, col[2] * e], d.clone().negate(), -2, -2, 0);
+      } else if (o.isSpotLight) {
+        o.getWorldPosition(wp); ax.copy(o.target.position).sub(wp).normalize();
+        addPt(wp, col.map(c => c * k), ax, Math.cos(o.angle), Math.cos(o.angle * (1 - o.penumbra * 0.9)), (o.userData.size || 0.15));
+      } else if (o.isPointLight) {
+        o.getWorldPosition(wp); addPt(wp, col.map(c => c * k), ax.set(0, -1, 0), -2, -2, (o.userData.size || 0.15));
+      } else if (o.isRectAreaLight) {
+        o.getWorldPosition(wp); o.getWorldQuaternion(wq); ax.set(0, 0, -1).applyQuaternion(wq);
+        const e = o.intensity * o.width * o.height * 0.9;
+        addPt(wp, col.map(c => c * e), ax, 0, 0.7, Math.max(o.width, o.height) * 0.4);
+      } else if (o.isHemisphereLight && lt === 'amb') {
+        for (let i = 0; i < 3; i++) { amb[i] += [o.color.r, o.color.g, o.color.b][i] * o.intensity * 0.12; ambG[i] += [o.groundColor.r, o.groundColor.g, o.groundColor.b][i] * o.intensity * 0.12; }
       }
     });
+    L = {...L, h: L.h.map((x, i) => x + amb[i]), z: L.z.map((x, i) => x + amb[i]), g: L.g.map((x, i) => x + ambG[i])};
     if (look === 'Night') sunCol = sunCol.map(x => x * 0.25);
     return {env: new Float32Array([...L.h, ...L.z, ...L.g, L.k, ...sunDir, ...sunCol, 1.2]), lights: new Float32Array(pts)};
   }
 
-  function open() {
+  function open(opts = {}) {
     if (overlay) return;
     if (!S.objs.some(o => o.holder && o.holder.visible)) { toast('Add something to the scene, then render it.', 3500); return; }
-    const settings = {q: 1, look: 'Studio', floor: true, dof: false, glow: true};
+    const settings = {q: 1, look: 'Studio', floor: true, dof: false, glow: true, aspect: 'view', frame: true, shot: opts.shot || null};
+    if (settings.shot) { settings.frame = false; settings.aspect = 'shot'; }
     overlay = document.createElement('div');
     overlay.className = 'renderview'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-label', 'Render');
     overlay.innerHTML = `
@@ -205,6 +225,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       <div class="rv-opts">
         <div class="rv-row" data-g="q"><span>Quality</span>${QUALITY.map((q, i) => `<button type="button" class="rv-chip" data-q="${i}" aria-pressed="${i === settings.q}">${q[0]}</button>`).join('')}</div>
         <div class="rv-row" data-g="look"><span>Look</span>${Object.keys(LOOKS).map(k => `<button type="button" class="rv-chip" data-look="${k}" aria-pressed="${k === settings.look}">${k}</button>`).join('')}<button type="button" class="rv-chip" data-floor="1" aria-pressed="true">Floor</button><button type="button" class="rv-chip" data-dof="1" aria-pressed="false">Focus blur</button><button type="button" class="rv-chip" data-glow="1" aria-pressed="true">Glow</button></div>
+        <div class="rv-row" data-g="shape"><span>Shape</span>${['view', '1:1', '4:5', '16:9', '9:16'].map(a => `<button type="button" class="rv-chip" data-aspect="${a}" aria-pressed="${a === settings.aspect}">${a === 'view' ? 'View' : a}</button>`).join('')}<button type="button" class="rv-chip" data-frame="1" aria-pressed="true">Auto-frame</button></div>
       </div>
       <div class="rv-actions"><button type="button" class="rv-btn rv-go" data-a="go">Render</button><button type="button" class="rv-btn" data-a="stop" hidden>Stop</button><button type="button" class="rv-btn" data-a="save" disabled>Save PNG</button><button type="button" class="rv-btn" data-a="fx" disabled>Send to Effects</button></div>`;
     document.body.appendChild(overlay);
@@ -222,6 +243,8 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.q != null) { settings.q = +b.dataset.q; overlay.querySelectorAll('[data-q]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
       else if (b.dataset.look) { settings.look = b.dataset.look; overlay.querySelectorAll('[data-look]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+      else if (b.dataset.aspect) { settings.aspect = b.dataset.aspect; overlay.querySelectorAll('[data-aspect]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+      else if (b.dataset.frame) { settings.frame = !settings.frame; b.setAttribute('aria-pressed', settings.frame); }
       else if (b.dataset.floor) { settings.floor = !settings.floor; b.setAttribute('aria-pressed', settings.floor); }
       else if (b.dataset.dof) { settings.dof = !settings.dof; b.setAttribute('aria-pressed', settings.dof); }
       else if (b.dataset.glow) { settings.glow = !settings.glow; b.setAttribute('aria-pressed', settings.glow); }
@@ -231,11 +254,12 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       else if (b.dataset.a === 'fx' && last) { cv.toBlob(async blob => { try { await handoffPut(blob, {from: '3d'}); location.href = 'effects.html#from=3d'; } catch (err) { toast('Could not send the picture', 3500); } }, 'image/png'); }
       else if (b.dataset.a === 'go') run();
     });
+    if (settings.shot) { overlay.querySelectorAll('[data-aspect],[data-frame]').forEach(x => { x.disabled = true; x.setAttribute('aria-pressed', 'false'); }); setTimeout(run, 60); }
 
     function run() {
       kill();
       const [, passes, scale] = QUALITY[settings.q];
-      const aspect = Math.max(0.4, Math.min(2.5, (canvas.clientWidth || 1) / (canvas.clientHeight || 1)));
+      const asp = settings.shot ? settings.shot.aspect : {'1:1': 1, '4:5': 0.8, '16:9': 16 / 9, '9:16': 9 / 16}[settings.aspect], aspect = asp || Math.max(0.4, Math.min(2.5, (canvas.clientWidth || 1) / (canvas.clientHeight || 1)));
       const longSide = Math.round((matchMedia('(max-width:899px)').matches ? 720 : 1280) * scale);
       const w = aspect >= 1 ? longSide : Math.round(longSide * aspect), h = aspect >= 1 ? Math.round(longSide / aspect) : longSide;
       stat.textContent = 'Preparing the scene…'; overlay.classList.add('busy'); go.hidden = true; stop.hidden = false; save.disabled = fx.disabled = true; bar.style.width = '0%';
@@ -244,14 +268,21 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
         try { sc = gather(settings.floor); } catch (err) { stat.textContent = 'Could not read the scene'; finish(); toast('Render could not read the scene: ' + (err.message || err), 5000); return; }
         if (!sc) { stat.textContent = 'Nothing to render'; finish(); return; }
         camera.updateMatrixWorld(true);
-        const tgt = controls.target;
-        const cam = new Float32Array([camera.position.x, camera.position.y, camera.position.z, tgt.x, tgt.y, tgt.z, camera.up.x, camera.up.y, camera.up.z, camera.fov, 0, 0]);
+        let tgt = controls.target.clone(), cpos = camera.position.clone();
+        if (settings.frame && sc.box && !sc.box.isEmpty()) {
+          /* keep the view direction, but fit the scene to the picture so the subject fills it */
+          const bs = sc.box.getBoundingSphere(new THREE.Sphere()), vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
+          const fit = bs.radius / Math.sin(Math.min(vf, hf) / 2) * 1.12, dir = cpos.clone().sub(tgt).normalize();
+          tgt.copy(bs.center); cpos.copy(bs.center).addScaledVector(dir, fit);
+        }
+        if (settings.shot) { const d = new THREE.Vector3(); camera.getWorldDirection(d); tgt.copy(cpos).addScaledVector(d, settings.shot.focus); }
+        const cam = new Float32Array([cpos.x, cpos.y, cpos.z, tgt.x, tgt.y, tgt.z, camera.up.x, camera.up.y, camera.up.z, settings.shot ? settings.shot.fov : camera.fov, 0, 0]);
         const {env, lights} = lightsOf(settings.look);
         const t0 = performance.now();
         const cores = navigator.hardwareConcurrency || 4, phone = matchMedia('(max-width:899px)').matches;
         const N = Math.max(1, Math.min(phone ? 4 : 8, cores - 1));
-        const dist = camera.position.distanceTo(tgt), cam2 = cam.slice();
-        if (settings.dof) { cam2[10] = dist * 0.011; cam2[11] = dist; }
+        const dist = cpos.distanceTo(tgt), cam2 = cam.slice();
+        if (settings.shot) { if (settings.shot.aperture > 0) { cam2[10] = settings.shot.aperture; cam2[11] = settings.shot.focus; } } else if (settings.dof) { cam2[10] = dist * 0.011; cam2[11] = dist; }
         const L = LOOKS[settings.look] || LOOKS.Studio, post = {...L.post};
         if (!settings.glow) post.bloom = 0;
         cv.width = w; cv.height = h;

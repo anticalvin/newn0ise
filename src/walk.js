@@ -20,12 +20,45 @@ export function createWalk(c){
   }
   function build(){
     ui=document.createElement('div');ui.id='walkui';
-    ui.innerHTML='<button id="walkX" aria-label="Leave walk mode">Exit</button><button id="walkDbg" aria-label="Show colliders" aria-pressed="false">Colliders</button><div id="walkHint"></div><div id="walkStick" hidden><i></i></div><button id="walkJump" aria-label="Jump">Jump</button>';
+    ui.innerHTML='<button id="walkX" aria-label="Leave walk mode">Exit</button><button id="walkDbg" aria-label="Show colliders" aria-pressed="false">Colliders</button><div id="walkHint"></div><div id="walkStick" hidden><i></i></div><button id="walkJump" aria-label="Jump">Jump</button><button id="walkShotB" aria-label="Set up a shot" aria-expanded="false">Shot</button><div id="walkFrame" hidden></div><div id="walkShot" role="group" aria-label="Shot" hidden></div>';
     document.body.appendChild(ui);
     ui.querySelector('#walkX').addEventListener('click',()=>exit());
     ui.querySelector('#walkDbg').addEventListener('click',()=>showColliders());
     ui.querySelector('#walkJump').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
     ui.querySelector('#walkJump').addEventListener('pointerup',()=>{st.cut=true;});
+    buildShot();
+  }
+  /* Shot: lens, shape, depth of field and ONE capture that hands this exact camera to the renderer */
+  const SH={mm:35,asp:0,ap:0,open:false};
+  const ASPECTS=[['Full',0],['16:9',16/9],['4:5',.8],['1:1',1],['9:16',9/16]],LENSES=[18,24,35,50,85],APS=[['Sharp',0],['f/1.8',1.8],['f/4',4],['f/8',8]];
+  /* the sensor is 36 mm wide: the lens gives the horizontal angle, the screen shape gives the vertical one */
+  const screenV=()=>2*Math.atan(Math.tan(Math.atan(18/SH.mm))/(innerWidth/innerHeight));
+  function shotBox(){const W=innerWidth,Hh=innerHeight;if(!SH.asp)return {w:W,h:Hh};let w=W,h=W/SH.asp;if(h>Hh){h=Hh;w=Hh*SH.asp;}return {w,h};}
+  function applyLens(){
+    const v=screenV()*180/Math.PI;if(st.saved)st.saved.fov=v;camera.fov=v;camera.updateProjectionMatrix();
+    const fr=ui.querySelector('#walkFrame'),b=shotBox();fr.hidden=!SH.open||!SH.asp;fr.style.width=b.w+'px';fr.style.height=b.h+'px';
+  }
+  function paintShot(){
+    const p=ui.querySelector('#walkShot');
+    const row=(lab,items,cur,key)=>`<div class="wsr"><span>${lab}</span>${items.map(([t,v])=>`<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('')}</div>`;
+    p.innerHTML=row('Lens',LENSES.map(m=>[m+'',m]),SH.mm,'mm')+row('Shape',ASPECTS,SH.asp,'asp')+row('Blur',APS,SH.ap,'ap')+'<button type="button" class="wsgo" data-k="go">Take photo</button>';
+  }
+  function buildShot(){
+    const p=ui.querySelector('#walkShot'),b=ui.querySelector('#walkShotB');
+    b.addEventListener('click',()=>{SH.open=!SH.open;p.hidden=!SH.open;b.setAttribute('aria-expanded',String(SH.open));if(SH.open)paintShot();applyLens();});
+    p.addEventListener('click',e=>{
+      const t=e.target.closest('button');if(!t)return;const k=t.dataset.k;
+      if(k==='go')return capture();
+      SH[k]=+t.dataset.v;paintShot();applyLens();
+    });
+    addEventListener('resize',()=>{if(st.on&&SH.open)applyLens();});
+  }
+  function capture(){
+    const dir=new THREE.Vector3();camera.getWorldDirection(dir);
+    const rc=new THREE.Raycaster(camera.position,dir,.05,200),hits=rc.intersectObjects(S.objs.filter(o=>o.holder&&o.holder.visible).map(o=>o.holder),true).filter(h=>!(h.object.userData&&h.object.userData.noView));
+    const focus=hits.length?hits[0].distance:5,b=shotBox(),sv=screenV(),vf=2*Math.atan(Math.tan(sv/2)*b.h/innerHeight);
+    const aspect=b.w/b.h,aperture=SH.ap?SH.mm/1000/(2*SH.ap)*2:0; /* radius in metres, doubled so the blur reads on a phone-size picture */
+    if(c.onShot)c.onShot({fov:vf*180/Math.PI,aspect,focus,aperture,mm:SH.mm});
   }
   const clearKeys=()=>{st.keys.clear();st.jx=st.jy=0;};
   const jump=()=>{if(st.noJump)return;st.buf=.14;};

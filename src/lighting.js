@@ -75,7 +75,7 @@ export function createLighting(c){
   const rig=[];let seq=0,sel=null,part='light',listHook=()=>{},paneSync=[],paneRepaint=()=>{};
   const grp=new THREE.Group();grp.userData.noView=true;if(overlay)overlay.add(grp);const show=v=>{grp.visible=!!v;};
   const r3=a=>[+(+a[0]).toFixed(3),+(+a[1]).toFixed(3),+(+a[2]).toFixed(3)];
-  const NAMES={dir:'Sun',spot:'Spot',point:'Point'},aims=t=>t==='spot'||t==='dir';
+  const NAMES={dir:'Sun',spot:'Spot',point:'Point',area:'Area',amb:'Ambient'},aims=t=>t==='spot'||t==='dir'||t==='area';
   function makeGizmo(item){
     const mk=(geo,col)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,toneMapped:false,depthTest:false,transparent:true}));m.renderOrder=1000;m.userData.noView=true;m.userData.lightItem=item;return m;};
     const m=mk(new THREE.SphereGeometry(.14,16,12),item.color),aim=mk(new THREE.OctahedronGeometry(.11),0xffffff);m.userData.part='light';aim.userData.part='aim';
@@ -108,7 +108,7 @@ export function createLighting(c){
   }
   const REC=(type,patch,fb)=>{
     const d=deps(),t=d.controls.target,n=rig.length;
-    const item={type,color:'#ffffff',intensity:type==='dir'?2:type==='spot'?60:20,pos:[t.x+(n%3-1)*2,t.y+3,t.z+Math.floor(n/3)*-1.5+1],target:[t.x,t.y,t.z],angle:35,penumbra:.35,shadow:false,on:true,...(patch||{})};
+    const item={type,color:'#ffffff',intensity:type==='dir'?2:type==='spot'?60:type==='area'?8:type==='amb'?.6:20,temp:6500,size:type==='area'?1.2:.15,decay:2,pos:[t.x+(n%3-1)*2,t.y+3,t.z+Math.floor(n/3)*-1.5+1],target:[t.x,t.y,t.z],angle:35,penumbra:.35,shadow:false,on:true,...(patch||{})};
     item.pos=r3(item.pos);
     /* projects saved before the aim was kept have no target: use where the view was looking (fb) */
     item.target=r3((patch&&patch.target)||fb||item.target);item.angle=+item.angle||35;item.penumbra=item.penumbra==null?.35:+item.penumbra;item.shadow=!!item.shadow;item.on=item.on!==false;
@@ -116,14 +116,14 @@ export function createLighting(c){
   };
   function addSync(type,patch,fb){
     const d=deps(),item=REC(type,patch,fb);
-    const r=d.api.light({op:'add',type,color:item.color,intensity:item.intensity,pos:item.pos,target:item.target,angle:item.angle,penumbra:item.penumbra,shadow:item.shadow,on:item.on});
+    const r=d.api.light({op:'add',type,temp:item.temp,size:item.size,decay:item.decay,color:item.color,intensity:item.intensity,pos:item.pos,target:item.target,angle:item.angle,penumbra:item.penumbra,shadow:item.shadow,on:item.on});
     item.id=r.id;item.name=(patch&&patch.name)||NAMES[type]+' '+(++seq);if(patch&&patch.set)item.set=patch.set;
     makeGizmo(item);rig.push(item);d.bump();listHook();return item;
   }
   const addLight=async(type,patch)=>addSync(type,patch);
   function setSync(item,patch){
     Object.assign(item,patch);if(patch.pos)item.pos=r3(item.pos);if(patch.target)item.target=r3(item.target);const d=deps();
-    d.api.light({op:'set',id:item.id,color:item.color,intensity:item.intensity,pos:item.pos,target:item.target,angle:item.angle,penumbra:item.penumbra,shadow:item.shadow,on:item.on});
+    d.api.light({op:'set',id:item.id,temp:item.temp,size:item.size,decay:item.decay,color:item.color,intensity:item.intensity,pos:item.pos,target:item.target,angle:item.angle,penumbra:item.penumbra,shadow:item.shadow,on:item.on});
     syncGizmo(item);d.bump();
   }
   const setLight=async(item,patch)=>setSync(item,patch);
@@ -133,7 +133,7 @@ export function createLighting(c){
   const removeLight=async item=>removeSync(item);
   function clearSync(){for(const it of rig.slice())removeSync(it);}
   const clearLights=async()=>clearSync();
-  const clean=({type,color,intensity,pos,target,angle,penumbra,shadow,on,name,set})=>({type,color,intensity,pos:[...pos],target:[...(target||[0,0,0])],angle,penumbra,shadow:!!shadow,on:on!==false,name,...(set?{set}:{})});
+  const clean=({type,color,intensity,temp,size,decay,pos,target,angle,penumbra,shadow,on,name,set})=>({type,color,intensity,temp,size,decay,pos:[...pos],target:[...(target||[0,0,0])],angle,penumbra,shadow:!!shadow,on:on!==false,name,...(set?{set}:{})});
   /* selection: a light or its aim point is picked in the viewport or the list; the transform gizmo moves it */
   function select(item,p){
     p=p||'light';if(item===sel&&(!item||p===part)){return;}
@@ -218,7 +218,7 @@ export function createLighting(c){
     const ls=sec(parent,'Scene lights');
     ls.appendChild(el('div','note','Lights you add. Tap a dot in the viewport (or a name here) to select it, then drag it. A spot also has a diamond: drag that to aim it.'));
     const row=el('div','chips');
-    row.append(btn('+ Point','',()=>{select(addSync('point'));}),btn('+ Spot','',()=>{select(addSync('spot'));}),btn('+ Sun','',()=>{select(addSync('dir'));}),btn('Remove all','',()=>{clearSync();paintList();commit();}));
+    row.append(btn('+ Point','',()=>{select(addSync('point'));}),btn('+ Spot','',()=>{select(addSync('spot'));}),btn('+ Sun','',()=>{select(addSync('dir'));}),btn('+ Area','',()=>{select(addSync('area'));}),btn('+ Ambient','',()=>{select(addSync('amb'));}),btn('Remove all','',()=>{clearSync();paintList();commit();}));
     ls.appendChild(row);
     const pr=el('div','chips');pr.append(btn('Studio portrait','',()=>{const a=portrait();select(a[0]);paintList();commit();}),btn('Remove portrait','',()=>{removePortrait();paintList();commit();}));
     ls.appendChild(pr);ls.appendChild(el('div','note','Studio portrait adds a key, a fill and a rim light around what is selected. It keeps everything else; each light stays editable.'));
@@ -235,13 +235,16 @@ export function createLighting(c){
         const cr=el('div','row');cr.innerHTML='<label>Colour</label><input type="color" style="width:100%;height:28px;border:1px solid var(--line);background:none;padding:0"><output></output>';
         const ci=cr.querySelector('input');ci.value=it.color;ci.addEventListener('input',()=>setSync(it,{color:ci.value}));ci.addEventListener('change',done);box.appendChild(cr);
         const S1=(label,get,fn,lo,hi,st,fmt)=>{const r=sliderRow(box,label,get,fn,lo,hi,st,fmt);if(r&&r.sync)paneSync.push(r.sync);return r;};
-        S1('Strength',()=>it.intensity,v=>setSync(it,{intensity:v}),0,it.type==='dir'?10:300,it.type==='dir'?.1:1);
+        S1('Strength',()=>it.intensity,v=>setSync(it,{intensity:v}),0,it.type==='dir'?10:it.type==='amb'?3:it.type==='area'?60:300,it.type==='dir'||it.type==='amb'?.05:1);
+        S1('Warmth',()=>it.temp||6500,v=>setSync(it,{temp:v}),2000,10000,100,v=>Math.round(v)+' K');
+        if(it.type!=='dir'&&it.type!=='amb')S1(it.type==='area'?'Panel size':'Softness',()=>it.size,v=>setSync(it,{size:v}),it.type==='area'?.2:0,it.type==='area'?6:1.5,.05);
+        if(it.type==='point'||it.type==='spot')S1('Falloff',()=>it.decay==null?2:it.decay,v=>setSync(it,{decay:v}),0,2,.1,v=>v<.2?'none':v>1.9?'real':v.toFixed(1));
         box.appendChild(el('div','sub','Position'));
         ['X','Y','Z'].forEach((a,i)=>S1(a,()=>it.pos[i],v=>{const p=[...it.pos];p[i]=v;setSync(it,{pos:p});},-25,25,.05));
         if(aims(it.type)){box.appendChild(el('div','sub','Aims at'));['X','Y','Z'].forEach((a,i)=>S1(a,()=>it.target[i],v=>{const p=[...it.target];p[i]=v;setSync(it,{target:p});},-25,25,.05));
           const row2=el('div','chips');row2.append(btn('Aim at selected object','',()=>{const d=deps(),S=d.S,o=S.objs.find(x=>x.id===S.sel&&x.holder);if(!o){toast('Select an object first, then aim the light at it.');return;}const bb=new THREE.Box3().setFromObject(o.holder),c=bb.getCenter(new THREE.Vector3());setSync(it,{target:c.toArray()});paneSync.forEach(f=>f());commit();}));box.appendChild(row2);}
         if(it.type==='spot'){S1('Cone angle',()=>it.angle,v=>setSync(it,{angle:v}),5,80,1,v=>Math.round(v)+'°');S1('Edge softness',()=>it.penumbra,v=>setSync(it,{penumbra:v}),0,1,.01);}
-        if(it.type!=='point'){
+        if(it.type!=='point'&&it.type!=='area'&&it.type!=='amb'){
           const sb=el('button','chip','Casts shadows');sb.setAttribute('aria-pressed',!!it.shadow);
           const warn=el('div','note','');const showWarn=()=>{const off=!deps().S.shadows;warn.hidden=!(off&&it.shadow);warn.textContent=off&&it.shadow?'Scene shadows are off, so this light casts none yet. ':'';if(!warn.hidden){const g=btn('Turn on scene shadows','',()=>{deps().api.run({cmd:'environment',shadows:true});showWarn();commit();});warn.appendChild(g);}};
           sb.addEventListener('click',()=>{setSync(it,{shadow:!it.shadow});sb.setAttribute('aria-pressed',!!it.shadow);showWarn();commit();});box.append(sb,warn);showWarn();

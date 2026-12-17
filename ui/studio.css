@@ -116,6 +116,16 @@ body[data-walk] #walkui{display:block}
 #walkX{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top,0px))}
 #walkDbg{position:absolute;left:10px;top:calc(62px + env(safe-area-inset-top,0px))}
 #walkDbg[aria-pressed=true]{background:#00ff9c;color:#06130d}
+#walkShotB{position:absolute;left:68px;top:calc(10px + env(safe-area-inset-top,0px))}
+#walkShotB[aria-expanded=true]{background:#ede8df!important;color:#111!important}
+#walkFrame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #ede8dfcc;box-shadow:0 0 0 100vmax #000a;pointer-events:none}
+#walkShot{position:absolute;left:10px;right:10px;bottom:calc(120px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;padding:10px;border:1px solid #ffffff26;background:#0c0c0ce6;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px;display:grid;gap:6px;pointer-events:auto}
+#walkShot[hidden]{display:none}
+#walkShot .wsr{display:flex;align-items:center;gap:4px}
+#walkShot .wsr span{width:44px;flex:none;font:600 11px var(--lab,monospace);text-transform:uppercase;letter-spacing:.06em;color:#a39f99}
+#walkShot .wsr button{flex:1;min-width:0;padding:0 4px!important;border-radius:22px!important}
+#walkShot button[aria-pressed=true]{background:#ede8df!important;color:#111!important}
+#walkShot .wsgo{background:#f3f1ec!important;color:#111!important;border-radius:24px!important;min-height:48px!important}
 #walkJump{position:absolute;right:18px;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:76px;height:76px;border-radius:50%}
 #walkHint{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center;font:500 11px var(--lab,monospace);color:#ede8df;text-shadow:0 1px 2px #000;padding:0 12px}
 #walkStick{position:absolute;width:100px;height:100px;border:2px solid rgba(242,239,232,.6);border-radius:50%}
@@ -656,3 +666,10 @@ body[data-rendering] #sheet,body[data-rendering] .hud{pointer-events:none}
 }
 
 @media(max-width:899px){body .ms-prev .ms-shp{padding:4px 8px}}
+
+/* Walk mode on phones: the scene takes the whole screen and only the walk controls sit on it (nothing from the header or dock underneath) */
+@media(max-width:899px){
+  body[data-walk] #stage{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-height:none!important;min-height:0!important;margin:0!important;border-radius:0!important;box-shadow:none!important;transition:none;z-index:35}
+  body[data-walk] :is(#bLook,#bPhotoCmp,#bTools,#expand,.camera-strip,.stage-grip,#walkDbg){display:none!important}
+  body[data-walk]{overflow:hidden}
+}
