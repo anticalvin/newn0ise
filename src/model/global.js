@@ -2,9 +2,11 @@
 //   N0Model.model(script)            -> {ok, meshes, report, errors}      N0Model.check(script, {render:false}) -> findings, summary, sheet (PNG bytes), svg
 //   N0Model.png(script)              -> a data: URL of the four-view sheet  N0Model.place(script, {name}) -> put it in the open scene (3D page or Core)
 //   N0Model.parts / N0Model.functions() -> the part registry and the function list
+//   N0Model.bundle() / N0Model.load(bundle) -> the open Model tab as a {script, meshes} bundle and back (the same file tools/model.mjs --bundle writes)
 import { model, check, functions } from './agent.js';
 import { REGISTRY } from './parts.js';
 import { renderSheet } from './render.js';
+import { makeBundle, readBundle, evaluateMeshes, scriptForMeshes } from './p5bridge.js';
 
 export function installN0Model(host = {}) {
   const w = typeof window !== 'undefined' ? window : globalThis;
@@ -17,6 +19,10 @@ export function installN0Model(host = {}) {
       if (w.__model) { w.__model.setSource(script, o.name); w.__model.place(); return { ok: true, msg: 'Added to the 3D scene.' }; }
       return { ok: false, msg: 'Open the 3D page or Core first.' };
     },
+    // round trip: read what the Model tab holds as a bundle {format, name, script, meshes}, or load one back in (a bundle object/JSON text, or plain script text)
+    bundle() { const P = w.__model; return P ? makeBundle({ name: P.name, script: P.src, meshes: P.meshes }) : null; },
+    load(b, name) { const P = w.__model; if (!P) return { ok: false, msg: 'Open the 3D page first.' }; const ok = P.importText(typeof b === 'string' ? b : JSON.stringify(b), name || ''); return { ok: ok !== false }; },
+    meshes(list) { return scriptForMeshes(list); }, readBundle, evaluateMeshes,
     ...host,
   };
   w.N0Model = api; return api;

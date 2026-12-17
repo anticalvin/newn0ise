@@ -7,6 +7,7 @@ await build({...common,entryPoints:{index:'src/app.js'},outdir:'assets'});
 if((await import('node:fs')).existsSync('src/studio3d.js'))await build({...common,entryPoints:{studio:'src/studio3d.js'},outdir:'assets'});
 await build({...common,external:[],entryPoints:{labeditor:'src/labeditor.js'},outdir:'assets'});
 await build({...common,entryPoints:{labform:'src/labform.js'},outdir:'assets'});
+await build({...common,external:[],format:'iife',entryPoints:{modelkit:'src/model/iife.js'},outdir:'assets'});   // the model kit as a classic script for Lab's sandboxed p5 iframe (see src/lab-page.js)
 await build({...common,entryPoints:{figure:'src/figure.js'},outdir:'assets'});
 await build({...common,entryPoints:{gp:'src/gp-page.js'},outdir:'assets'});
 // Core is fully vendored: three, its addons and Rapier (wasm embedded) are bundled, so core.html boots with no network.

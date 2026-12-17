@@ -6,6 +6,7 @@ import { formatReport } from './lint.js';
 import { toGLB, toSTL, toOBJ } from './export.js';
 import { EXAMPLES } from './examples.js';
 import { buildGroup } from './three.js';
+import { makeBundle, readBundle, evaluateMeshes } from './p5bridge.js';
 
 const CSS = `
 .mk{display:flex;flex-direction:column;gap:10px}
@@ -27,6 +28,7 @@ const CSS = `
 .mk-rep .w{color:#e8c46a}.mk-rep .e{color:#ff8a7a}
 .mk-row{display:flex;gap:6px;flex-wrap:wrap}
 .mk-row .btn,.mk-row .chip{min-height:44px}
+.mk-meshes{display:flex;flex-wrap:wrap;gap:6px}.mk-meshes .btn{min-height:44px}.mk-note{font-size:12px;line-height:1.4;color:var(--mute,#8a8a85);margin:0}
 .mk-row .ws-detail-action{width:auto;flex:1 1 40%;min-height:44px;margin:0}
 .mk select.ws-pick{width:100%}
 .mk select{min-height:44px}
@@ -39,7 +41,7 @@ export function createModelPanel(host, h) {
   const { THREE, el, btn, sec, toast = () => {} } = h;
   if (!document.getElementById('mk-css')) { const s = document.createElement('style'); s.id = 'mk-css'; s.textContent = CSS; document.head.appendChild(s); }
   const root = el('div', 'mk'); host.appendChild(root);
-  const S = { src: h.initial != null ? h.initial : EXAMPLES[2].script, result: null, hist: [], at: -1, timer: 0, name: h.name || 'Model', example: null };
+  const S = { src: h.initial != null ? h.initial : EXAMPLES[2].script, result: null, hist: [], at: -1, timer: 0, name: h.name || 'Model', example: null, meshes: h.meshes || {} };
 
   const top = sec(root, 'Model', 'write it, see it');
   const pick = document.createElement('select'); pick.className = 'btn'; pick.setAttribute('aria-label', 'Example'); pick.innerHTML = '<option value="">Examples…</option>' + EXAMPLES.map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join('');
@@ -76,6 +78,20 @@ export function createModelPanel(host, h) {
     btn('OBJ', '', need(() => { const o = toOBJ(S.result); save(fileName() + '.obj', o.obj, 'text/plain'); if (o.mtl) save(fileName() + '.mtl', o.mtl, 'text/plain'); })),
     btn('Copy script', '', async () => { try { await navigator.clipboard.writeText(S.src); toast('Script copied.'); } catch (e) { toast('Could not copy. Select the text and copy it.'); } }));
   ex.appendChild(exr);
+  // meshes made elsewhere (a p5 sketch in Lab, an imported bundle): mesh("name") in the script reads them
+  const ms = sec(root, 'Meshes', 'from a p5 sketch'), mrow = el('div', 'mk-meshes'), mnote = el('p', 'mk-note'); ms.append(mnote, mrow);
+  const meshCount = () => Object.keys(S.meshes).length;
+  function drawMeshes() {
+    mrow.innerHTML = ''; const names = Object.keys(S.meshes);
+    mnote.textContent = names.length ? 'Tap a mesh to add mesh("name") to your script. They save with the object.' : 'In Lab, call publishMesh("name", geometry) in a p5 sketch and press Make object in 3D. Or import a bundle.';
+    for (const n of names) mrow.appendChild(btn(`${n} · ${(S.meshes[n].indices.length / 3).toLocaleString()} tris`, '', () => { const a = ta.selectionStart; ta.focus(); ta.setRangeText(`mesh("${n}")`, a, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }));
+    if (names.length) mrow.appendChild(btn('Remove all', '', () => { S.meshes = {}; drawMeshes(); run(); h.onChange && h.onChange(S.src); }));
+    if (h.pullLabMesh) mrow.appendChild(btn('Get from Lab', '', async () => { const m = await h.pullLabMesh(); if (!m) { toast('Nothing from Lab yet. Press Make object in 3D in the Lab page.', 3600); return; } api.addMeshes(m.meshes); toast('Got ' + Object.keys(m.meshes).length + ' mesh(es) from Lab.'); }));
+    const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,.pipe,.txt,application/json,text/plain'; f.hidden = true; f.setAttribute('aria-label', 'Import a model file');
+    f.addEventListener('change', async () => { const file = f.files && f.files[0]; f.value = ''; if (!file) return; if (file.size > 24e6) { toast('That file is too big to import.'); return; } try { api.importText(await file.text(), file.name); } catch (e) { toast('Could not read that file: ' + (e.message || e), 4200); } });
+    mrow.append(btn('Import file', '', () => f.click()), f);
+  }
+  exr.append(btn('Bundle', '', need(() => save(fileName() + '.n0model.json', JSON.stringify(makeBundle({ name: S.name, script: S.src, meshes: meshCount() ? S.meshes : undefined })) + '\n', 'application/json'))));
 
   function drawThumb() {
     if (!thumb) return; const c = thumb.getContext('2d'), W = thumb.width, H = thumb.height; c.clearRect(0, 0, W, H);
@@ -104,7 +120,7 @@ export function createModelPanel(host, h) {
 
   function run() {
     clearTimeout(S.timer); const t = performance.now();
-    let r; try { r = evaluate(S.src); } catch (e) { r = { ok: false, parts: [], errors: [{ line: 1, col: 1, message: 'Something went wrong: ' + (e.message || e), hint: '' }], warnings: [], report: null }; }
+    let r; try { r = evaluate(S.src, { meshes: S.meshes }); } catch (e) { r = { ok: false, parts: [], errors: [{ line: 1, col: 1, message: 'Something went wrong: ' + (e.message || e), hint: '' }], warnings: [], report: null }; }
     S.result = r; errs.innerHTML = ''; upd();
     if (!r.ok) {
       const e0 = r.errors[0]; gutter(e0 && e0.line); status.className = 'mk-st bad'; status.textContent = r.errors.length === 1 ? 'One problem. The last good model stays on screen.' : r.errors.length + ' problems. The last good model stays on screen.';
@@ -122,9 +138,9 @@ export function createModelPanel(host, h) {
     return r;
   }
   function jump(line, col) { const ls = S.src.split('\n'); let p = 0; for (let i = 0; i < line - 1; i++) p += ls[i].length + 1; ta.focus(); ta.setSelectionRange(p + Math.max(0, (col || 1) - 1), p + (ls[line - 1] || '').length); }
-  function placeNow(update) { const r = S.result && S.result.ok ? S.result : run(); if (!r || !r.ok || !r.parts.length) { toast('Fix the script first.'); return; } h.place(r, S.src, update && h.getEditing ? h.getEditing() : null, S.name); }
+  function placeNow(update) { const r = S.result && S.result.ok ? S.result : run(); if (!r || !r.ok || !r.parts.length) { toast('Fix the script first.'); return; } h.place(r, S.src, update && h.getEditing ? h.getEditing() : null, S.name, S.meshes); }
   function upd() { bUpd.hidden = !(h.getEditing && h.getEditing()); }
-  function sync() { const e = h.getEditing && h.getEditing(); upd(); if (e && e.id !== S.loaded && e.script != null) { S.loaded = e.id; S.name = nameIn.value = e.name || S.name; setSrc(e.script, true); run(); } }
+  function sync() { const e = h.getEditing && h.getEditing(); upd(); if (e && e.id !== S.loaded && e.script != null) { S.loaded = e.id; S.name = nameIn.value = e.name || S.name; S.meshes = e.meshes || {}; drawMeshes(); setSrc(e.script, true); run(); } }
 
   ta.addEventListener('input', () => { S.src = ta.value; gutter(0); clearTimeout(S.timer); S.timer = setTimeout(() => { pushHist(); h.onChange && h.onChange(S.src); run(); }, 500); });
   ta.addEventListener('scroll', () => { gut.scrollTop = ta.scrollTop; });
@@ -134,12 +150,20 @@ export function createModelPanel(host, h) {
     else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); pushHist(); run(); }
   });
   ta.addEventListener('keyup', e => e.stopPropagation());
-  pushHist(); gutter(0);
+  pushHist(); gutter(0); drawMeshes();
 
-  return {
+  const api = {
     root, run, get src() { return S.src; }, get result() { return S.result; }, get name() { return S.name; },
     setSource(src, name) { if (name) { S.name = name; nameIn.value = name; } setSrc(src, true); run(); },
     place() { placeNow(false); },
+    get meshes() { return S.meshes; },
+    setMeshes(m) { S.meshes = m || {}; drawMeshes(); },
+    addMeshes(m) { S.meshes = { ...S.meshes, ...m }; drawMeshes(); if (!/mesh\(/.test(S.src)) { const r = evaluateMeshes(m); setSrc(S.src.trim() ? S.src.replace(/\s*$/, '\n') + r.script.split('\n').slice(1).join('\n') : r.script, true); } run(); },
+    importText(text, fname = '') {   // a bundle (.json) or plain script text
+      if (/^\s*\{/.test(text)) { const b = readBundle(text); if (!b.ok) { toast(b.reason, 4200); return false; } S.meshes = b.meshes || {}; S.name = nameIn.value = b.name; drawMeshes(); setSrc(b.script, true); run(); toast('Imported ' + b.name + '.'); return true; }
+      S.name = nameIn.value = (fname.replace(/\.[^.]*$/, '') || S.name).slice(0, 40); setSrc(text.slice(0, 400000), true); run(); return true;
+    },
     show() { sync(); if (!S.result) run(); else if (h.preview) { try { h.preview(buildGroup(THREE, S.result, { name: S.name })); } catch (e) {} } },
   };
+  return api;
 }

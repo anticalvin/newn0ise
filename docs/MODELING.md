@@ -10,9 +10,13 @@ The ideas (pipe syntax, semantic selectors, strict booleans, a lint report) were
 
 - **3D page, Model tab**: a code editor with line numbers, live build (about half a second after you stop typing), plain-language errors you can click to jump to the line, Undo and Redo, ten example scripts, the Checks report, and GLB, STL and OBJ export. **Add to scene** makes a real object (move, scale, paint). With a scripted object selected, **Update selected** rebuilds it in place. The script is saved with the scene and the object is rebuilt on load. Ctrl or Cmd plus Enter builds at once.
 
+## Detail tools and the p5 bridge
+
+Beyond the basics: user functions (`fn name(a, b = 1) = expression`), `map`, `scatter`, `grid`, `along`, `spline`, smooth `revolve`, `subdivide`, `displace`, `twist`/`taper`/`bend`, and face operations `extrude_face` and `inset`. A p5 3D sketch can publish meshes (`publishMesh`) that a script reads back with `mesh("name")`, and a script can be called from a sketch with `buildModel(...)`. Lab sends a sketch's meshes to the 3D page as a real scene object; the CLI takes a sketch or a `.n0model.json` bundle the same way. See MODELING_AGENT.md.
+
 ## For agents
 
-Start with [MODELING_AGENT.md](MODELING_AGENT.md) (the loop, cheat sheet, rules, common mistakes). CLI: `node tools/model.mjs script.pipe --out x.glb --render x.png --svg x.svg --report`. Entry points: `model()` and `check()` in `src/model/agent.js`, `window.N0Model` in the 3D page and Core, `modelscript.build` in Core. 23 ready scripts with renders: [model-gallery/index.html](model-gallery/index.html).
+Start with [MODELING_AGENT.md](MODELING_AGENT.md) (the loop, cheat sheet, rules, common mistakes). CLI: `node tools/model.mjs script.pipe --out x.glb --render x.png --svg x.svg --report`. Entry points: `model()` and `check()` in `src/model/agent.js`, `window.N0Model` in the 3D page and Core, `modelscript.build` in Core. 28 ready scripts with renders: [model-gallery/index.html](model-gallery/index.html).
 
 ## Using it from code (agents, tests, tools)
 
@@ -69,6 +73,7 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `sphere(r, segs=24)`: A sphere.
 - `torus(R, r, segs=32, tsegs=16)`: A ring lying flat: R is the ring radius, r the tube radius.
 - `plane(w, d)`: A flat open surface facing up. Give it thickness with solidify().
+- `mesh(name)`: A mesh made elsewhere, such as a p5 sketch that called publishMesh("name", geometry), as a solid you can cut, bevel, move and paint. Its units are metres.
 
 ### Profiles
 
@@ -85,7 +90,7 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 
 - `profile | extrude(h, scale=1, twist=0)` (pipe): Push a 2D profile up along Y into a solid. scale tapers the top, twist turns it (degrees).
 - `loft(h, …profiles)`: Blend between 2D profiles stacked evenly over a height: loft(2, circle(1), rect(0.5, 0.5)).
-- `revolve(points, segs=32, angle=360, ring=false)`: Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer).
+- `revolve(points, segs=32, angle=360, ring=false, smooth=0)`: Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer). smooth=8 rounds the profile through your points with a spline, so a vase is not faceted.
 - `path(bend=0, …points)`: A 3D route for sweep(): path([0,0,0], [0,2,0], [1,3,0], bend=0.4). bend rounds the corners.
 - `profile | sweep(path, twist=0)` (pipe): Drag a 2D profile along a path to make a pipe, rail or handle.
 
@@ -149,6 +154,27 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `pow(a, b)`: a to the power b.
 - `clamp(x, lo, hi)`: Keep x between lo and hi.
 - `range(n)`: The list [0, 1, … n-1].
+- `map(list, f)`: Call a function on every item: map(range(5), leg) with fn leg(i) = box(0.1, 1, 0.1) | move(i, 0, 0). A function whose second parameter has no default also gets the index. join(map(…)) puts the results together.
+- `len(list)`: How many items a list has.
+- `lerp(a, b, t)`: a + (b - a) * t.
+- `rand(i=0, seed=0)`: A repeatable random number from 0 to 1. Same i and seed always give the same value; use the loop index as i.
+- `noise(x, y=0, z=0, seed=0)`: Smooth value noise from 0 to 1.
+- `linspace(a, b, n)`: n evenly spaced numbers from a to b, inclusive.
+
+### Detail
+
+- `solid | subdivide(levels=1)` (pipe): Smooth and round a solid into an organic form (Loop subdivision). Each level makes four times the triangles and shrinks the shape a little. Start from a coarse shape: box(1,1,1) | subdivide(2) is a pillow.
+- `solid | refine(edge)` (pipe): Split triangles until no edge is longer than this, without smoothing. Do this before twist, bend, taper or displace so there are enough points to move.
+- `solid | displace(amount, freq=1, seed=0)` (pipe): Push the surface in and out with smooth noise along its normals: rock, bark, skin. Needs a refined or subdivided mesh. freq is bumps per unit.
+- `solid | twist(degrees, axis="y")` (pipe): Turn the shape more and more along an axis: degrees per unit of length. refine() first for a smooth result.
+- `solid | taper(top, bottom=1, axis="y")` (pipe): Scale the cross-section along an axis: taper(0.5) narrows the top to half. refine() first for smooth results.
+- `solid | bend(degrees, axis="y")` (pipe): Curve the shape along an axis (y bends toward +x). refine() first for a smooth curve.
+- `solid | extrude_face(faces, distance)` (pipe): Push a face out (or in, with a negative distance): a boss, a button, a pocket. Works on one flat face at a time: extrude_face(top, 0.2).
+- `solid | inset(faces, amount, depth=0)` (pipe): Shrink a face inwards to make a border; depth sinks it (negative) or raises it (positive) with straight walls: inset(top, 0.05, -0.02) is a recessed panel, inset(top, 0.05, 0.02) a raised one. Without depth it only draws the border, so the face stays one flat face to the selectors.
+- `solid | scatter(n, width, depth, seed=0, scale=none, spin=true, y=0)` (pipe): Many joined copies at random places on a rectangle (rocks, studs, leaves). scale=[min,max] varies the size. Same seed, same layout.
+- `solid | grid(nx, nz, dx, dz)` (pipe): A grid of joined copies centred on the origin: windows, tiles, rivets, pillars.
+- `solid | along(n, path, upright=true)` (pipe): n joined copies spaced evenly along a path, turned to follow it: balusters, studs, lamps along a rail.
+- `spline(points, per=8, closed=false)`: A smooth curve through points (every point is kept). Feed it to revolve() for a vase that is round instead of faceted, or to poly() for a smooth outline.
 
 ## Ten worked examples
 
@@ -344,3 +370,194 @@ roof = join(slope, chimney)
 ```
 
 Parts: walls, roof. 124 triangles.
+
+### Dining chair
+
+A parametric chair: tapered legs, rails, a slatted back and a rounded, dished seat, all one oak part.
+
+```
+# A dining chair, detailed. Everything hangs off the first lines: change w, d, seat_h and the whole chair follows.
+w = 0.46
+d = 0.44
+seat_h = 0.46
+back_h = 0.42
+oak = material("oak", "#b07d4f", 0, 0.65)
+fabric = material("linen", "#cfc6b4", 0, 0.95)
+brass = material("brass", "#c9a24a", 1, 0.35)
+
+# legs: tapered toward the floor, front and back pairs. A function makes one corner, map places all four.
+fn leg(x, z, h) = box(0.045, h, 0.045) | refine(0.06) | taper(0.7, 1) | move(x, h / 2, z)
+_front_legs = join(leg(-w / 2 + 0.03, d / 2 - 0.03, seat_h), leg(w / 2 - 0.03, d / 2 - 0.03, seat_h)) | mat(oak)
+_back_posts = join(
+  leg(-w / 2 + 0.03, -d / 2 + 0.03, seat_h + back_h),
+  leg(w / 2 - 0.03, -d / 2 + 0.03, seat_h + back_h)) | mat(oak)
+
+# seat frame with a recessed upholstered pad
+_frame = box(w, 0.05, d) | bevel(0.008, rim) | inset(top, 0.05, -0.02) | move(0, seat_h + 0.005, 0) | mat(oak)
+_pad = box(w - 0.12, 0.04, d - 0.12) | refine(0.04) | bevel(0.012, rim) | move(0, seat_h + 0.005, 0) | mat(fabric)
+
+# aprons and stretchers under the seat
+_apron_f = box(w - 0.1, 0.06, 0.02) | move(0, seat_h - 0.08, d / 2 - 0.03) | mat(oak)
+_apron_b = box(w - 0.1, 0.06, 0.02) | move(0, seat_h - 0.08, -d / 2 + 0.03) | mat(oak)
+_stretcher = box(0.02, 0.025, d - 0.1) | move(-w / 2 + 0.03, 0.16, 0) | mat(oak)
+_stretcher_2 = box(0.02, 0.025, d - 0.1) | move(w / 2 - 0.03, 0.16, 0) | mat(oak)
+
+# slatted back: five slats on a curve, a top rail with a brass inlay
+fn slat(i) = box(0.05, back_h - 0.1, 0.014) | move(-0.16 + i * 0.08, seat_h + back_h / 2 + 0.02, -d / 2 + 0.03)
+_slats = join(map(range(5), slat)) | mat(oak)
+_top_rail = box(w - 0.04, 0.07, 0.03) | bevel(0.01, rim) | move(0, seat_h + back_h - 0.02, -d / 2 + 0.03) | mat(oak)
+_inlay = box(w * 0.5, 0.012, 0.006) | move(0, seat_h + back_h - 0.02, -d / 2 + 0.046) | mat(brass)
+
+chair = join(_front_legs, _back_posts, _frame, _pad, _apron_f, _apron_b, _stretcher, _stretcher_2, _slats, _top_rail, _inlay) | ground()
+```
+
+Parts: chair. 7900 triangles.
+
+### Desk lamp
+
+A lamp with a turned base, a bent arm, a flared shade and a lit bulb. Smooth revolves from splines.
+
+```
+# A desk lamp with a turned base, a bent arm, a flared shade and a lit bulb. Round things use spline + smooth= so nothing is faceted.
+brass = material("brass", "#c9a24a", 1, 0.3)
+enamel = material("enamel", "#2f3a46", 0.1, 0.35)
+cream = material("shade_cream", "#efe6d0", 0, 0.8)
+rubber = material("cable", "#1a1a1a", 0, 0.6)
+bulb_glass = material("bulb", "#fff2c4", 0, 0.2, emit=0.9)
+
+# turned base: radius, height pairs, rounded through the points
+base = revolve([[0.0, 0.0], [0.11, 0.0], [0.115, 0.012], [0.1, 0.03], [0.045, 0.05], [0.03, 0.09]], 64, smooth=6)
+  | mat(enamel)
+collar = cyl(0.026, 0.02, 48) | move(0, 0.1, 0) | mat(brass)
+
+# arm: a tube that rises, bends and reaches out; a ring joint at each bend
+arm_path = path([0, 0.1, 0], [0, 0.42, 0], [0.12, 0.54, 0], [0.26, 0.54, 0], bend=0.09)
+arm = circle(0.011, 24) | sweep(arm_path) | mat(brass)
+joint_1 = sphere(0.02, 24) | move(0, 0.42, 0) | mat(brass)
+joint_2 = sphere(0.018, 24) | move(0.26, 0.54, 0) | mat(brass)
+
+# shade: a hollow cone-ish bell, wall thickness 3 mm, hung from the arm tip and tilted down
+shade = revolve([[0.03, 0.0], [0.05, -0.02], [0.095, -0.12], [0.1, -0.13], [0.084, -0.146], [0.032, -0.04], [0.016, -0.014]], 64, ring=true, smooth=4)
+  | rot(0, 0, 0) | mat(cream)
+shade = shade | rot(18, 0, 0) | move(0.26, 0.47, 0)
+bulb = sphere(0.032, 32) | move(0.26, 0.44, 0.01) | mat(bulb_glass)
+cap = cyl(0.014, 0.025, 32) | move(0.26, 0.51, 0.0) | mat(brass)
+
+# cable: a thin round tube from the base across the desk, with gentle bends
+cable = circle(0.004, 12) | sweep(path([0, 0.012, 0.1], [0.05, 0.004, 0.2], [0.2, 0.004, 0.26], [0.4, 0.004, 0.2], bend=0.05)) | mat(rubber)
+
+# switch knob and base rim detail
+switch = cyl(0.008, 0.016, 32) | rot(0, 0, 90) | move(0.028, 0.065, 0) | mat(brass)
+rim_groove = torus(0.098, 0.003, 64, 10) | move(0, 0.02, 0) | mat(brass)
+
+lamp = join(base, collar, arm, joint_1, joint_2, shade, bulb, cap, cable, switch, rim_groove)
+```
+
+Parts: lamp. 12300 triangles.
+
+### Gear train
+
+A compound gear train: one function makes a gear from its tooth count, so the whole train re-spaces.
+
+```
+# A compound gear train on a base plate. One function makes a gear from its tooth count, so changing m or a count re-spaces the whole train.
+m = 0.005                # module: pitch diameter = teeth * m
+thick = 0.012
+steel = material("steel", "#9aa7b4", 1, 0.35)
+bronze = material("bronze", "#b0763c", 1, 0.4)
+plate_mat = material("plate", "#2b3036", 0.2, 0.5)
+pin_mat = material("pin", "#d8dde2", 1, 0.25)
+
+fn pitch(n) = n * m / 2
+# six hole centres on a circle of radius r (cut(at=...) takes a list, which is much faster than six chained cuts)
+fn hole_ring(r) = [(r, 0, 0), (r * cos(60), 0, r * sin(60)), (r * cos(120), 0, r * sin(120)), (-r, 0, 0), (r * cos(240), 0, r * sin(240)), (r * cos(300), 0, r * sin(300))]
+# a gear: toothed disc, six lightening holes, a hub that stands proud of the disc
+fn make_gear(n, mt) = join(
+    gear(n, pitch(n), 0.0105) | extrude(thick)
+      | cut(cyl(pitch(n) * 0.13, thick * 3, 24), at=hole_ring(pitch(n) * 0.58)),
+    cyl(0.011, thick * 1.7, 40) | move(0, thick * 0.35, 0)) | mat(mt)
+
+# layout: g1 drives g2; g3 sits on g2's shaft one layer up and drives g4
+d12 = pitch(24) + pitch(40)
+d34 = pitch(16) + pitch(48)
+a = 40                                          # angle of g4 around g2's shaft, degrees
+y0 = 0.024                                      # height of the lower gears' mid-plane above the floor
+g1 = make_gear(24, steel) | move(0, y0, 0)
+g2 = make_gear(40, bronze) | rot(0, 180 / 40, 0) | move(d12, y0, 0)
+g3 = make_gear(16, steel) | move(d12, y0 + thick + 0.006, 0)
+g4 = make_gear(48, bronze) | rot(0, 180 / 48, 0) | move(d12 + d34 * cos(a), y0 + thick + 0.006, d34 * sin(a))
+
+# base plate with mounting holes, four feet and a shaft through every bore (shafts are joined into the train, so they fuse with the hubs)
+plate = box(0.5, 0.012, 0.36) | bevel(0.004, vertical) | move(0.17, 0.006, 0.07)
+  | drill(0.0022, at=[(-0.06, -0.09), (0.40, -0.09), (-0.06, 0.23), (0.40, 0.23)])
+  | mat(plate_mat)
+fn shaft(x, z, h) = cyl(0.0045, h, 24) | move(x, 0.012 + h / 2, z) | mat(pin_mat)
+_shafts = join(shaft(0, 0, 0.034), shaft(d12, 0, 0.055), shaft(d12 + d34 * cos(a), d34 * sin(a), 0.034))
+feet = cyl(0.01, 0.01, 24) | grid(2, 2, 0.44, 0.3) | move(0.17, -0.005, 0.07) | mat(plate_mat)
+
+train = join(g1, g2, g3, g4, _shafts)
+```
+
+Parts: plate, feet, train. 6128 triangles.
+
+### Stylised tower
+
+A six-storey building: windows cut on a grid, a recessed door, a balcony with balusters, a hip roof and a water tank.
+
+```
+# A stylised corner tower: windows on a grid, a stepped cornice, a recessed door with an awning, a balcony with turned balusters, a pitched roof and a water tank.
+w = 8
+d = 6
+floors = 6
+fh = 3                      # floor height
+h = floors * fh
+plaster = material("plaster", "#e4d9c4", 0, 0.9)
+brick = material("brick", "#a4523c", 0, 0.9)
+glass = material("glass", "#9ccfe0", 0.1, 0.1, opacity=0.55)
+tile = material("tile", "#5a4a44", 0, 0.8)
+iron = material("iron", "#2c2f33", 0.8, 0.5)
+timber = material("timber", "#7a5233", 0, 0.7)
+
+body = box(w, h, d) | ground()
+
+# windows: one pocket tool repeated on a grid, cut in one batch. The grid lies in X/Z, so it is turned to face front.
+pocket = box(1.1, 1.0, 1.7) | grid(4, floors - 1, 1.9, fh) | rot(90, 0, 0)
+front_cut = pocket | move(0, h / 2 + fh / 2, d / 2)
+side_pocket = box(1.0, 1.0, 1.6) | grid(3, floors - 1, 1.7, fh) | rot(90, 0, 0) | rot(0, 90, 0)
+side_cut = side_pocket | move(w / 2, h / 2 + fh / 2, 0)
+_shell = body | cut(front_cut) | cut(side_cut)
+
+fn panes() = box(0.96, 0.08, 1.5) | grid(4, floors - 1, 1.9, fh) | rot(90, 0, 0) | move(0, h / 2 + fh / 2, d / 2 - 0.46)
+
+# ground floor: a brick plinth band and a recessed door with an awning
+_plinth = box(w + 0.2, 0.9, d + 0.2) | ground() | bevel(0.05, top_rim) 
+_door_frame = box(1.8, 2.6, 0.3) | on(_plinth, top, dy=-0.9) | move(0, 0, d / 2 + 0.05)
+_door = box(1.4, 2.4, 0.12) | inset(front, 0.18, -0.04) | on(_plinth, top, dy=-0.9) | move(0, 0, d / 2 + 0.2)
+_awning = box(2.6, 0.12, 1.2) | bevel(0.04, rim) | move(0, 3.2, d / 2 + 0.6) | rot(0, 0, 0)
+
+# stepped cornice under the roof
+_cornice_1 = box(w + 0.5, 0.3, d + 0.5) | on(_shell, top, dy=-0.1)
+_cornice_2 = box(w + 1.0, 0.25, d + 1.0) | on(_cornice_1, top) | bevel(0.04, rim)
+
+# balcony on the second floor: slab, rail, and 14 balusters spaced along the front edge
+_balcony_slab = box(5, 0.2, 1.4) | bevel(0.04, rim) | move(0, 1.0 + fh, d / 2 + 0.7)
+_baluster = cyl(0.04, 0.9, 12) | on(_balcony_slab, top) | along(14, path([-2.4, 0, d / 2 + 1.3], [2.4, 0, d / 2 + 1.3]), upright=false)
+_rail = box(5, 0.08, 0.1) | on(_balcony_slab, top, dy=0.9, dz=0.6)
+_balusters = _baluster | move(0, 0, 0)
+
+# roof: a hip roof that tapers to a ridge, plus a chimney and a round tank on legs
+_roof = rect(w + 1.0, d + 1.0) | extrude(2.4, scale=0.35) | on(_cornice_2, top)
+_chimney = box(0.8, 2.2, 0.8) | on(_roof, top, dx=-1.6, dy=-1.6)
+_tank = cyl(0.8, 1.4, 32) | on(_roof, top, dx=1.5, dy=1.0) | bevel(0.05, top_rim)
+_tank_cap = cone(0.85, 0.5, 32) | on(_tank, top)
+
+fn doorway() = join(_door_frame, _door)
+base = join(_plinth, _chimney) | cut(doorway()) | mat(brick)
+walls = join(_shell, _cornice_1, _cornice_2) | cut(_plinth) | cut(doorway()) | mat(plaster)
+metalwork = join(_awning, _balcony_slab, _rail, _balusters, _tank, _tank_cap) | mat(iron)
+roofing = _roof | cut(_chimney) | mat(tile)
+glass_panes = panes() | mat(glass)
+door_set = doorway() | mat(timber)
+```
+
+Parts: base, walls, metalwork, roofing, glass_panes, door_set. 2784 triangles.

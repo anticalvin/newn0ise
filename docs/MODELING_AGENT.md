@@ -28,7 +28,33 @@ a | move(x,y,z) rot(x,y,z) scale(s) center() ground()  on(base, top|bottom|left|
 selectors: top bottom sides front back left right up down all | sharp vertical horizontal top_rim bottom_rim rim   (join with +)
 shape | mat("name","#rrggbb",metallic,roughness)   # paints a shape
 m = material("name","#rrggbb",metallic,roughness)   # a reusable material, used as shape | paint(top, m)
+# detail (new)
+fn leg(i, h = 0.5) = box(0.1, h, 0.1) | move(i, 0, 0)     # user functions: one expression, defaults, recursion up to 40 deep
+legs = join(map(range(4), leg))                         # map(list, f), len, lerp, rand(seed), noise(x,y,z), linspace(a,b,n)
+a | subdivide(2)  refine(0.05)  displace(0.02, 6, seed)  twist(30)  taper(0.5)  bend(20)   # smooth surfaces, organic forms
+a | extrude_face(top, 0.1)  inset(top, 0.05, depth=0.02)          # face ops: pull out, or recess a panel
+spline([[x,y],...], 8)  revolve(profile, 64, smooth=6)  profile | sweep(path(...))        # round things without facets
+a | scatter(40, seed=1)  grid(4, 3, dx, dz)  along(12, path(p1, p2))                      # many copies, joined, deterministic
+mesh("name")                                            # a mesh brought in from a p5 sketch or a bundle file (see below)
 ```
+
+## p5 sketches, the second way in
+
+The same CLI takes a p5 3D sketch (a `.js` / `.p5` file, `--p5`, or anything that defines `setup()` / `draw()`). It runs headlessly in a small p5 subset (`box sphere cylinder cone torus ellipsoid plane`, transforms, `beginShape/vertex/endShape`, `buildGeometry`, `p5.Vector`, seeded `random` and `noise`), records the geometry, and builds it like a script.
+
+```
+node tools/model.mjs sketch.js --render out.png --out out.glb --report --json
+```
+- `publishMesh(name, geometry, {color})` sends a mesh out as its own part. If you publish nothing, whatever you draw becomes one part per fill colour.
+- `buildModel("cyl(0.5, 1) | bevel(0.02, top_rim)")` runs the model language from inside the sketch and returns a `p5.Geometry`, so you can deform, repeat or combine it with p5 code.
+- Units: p5 is pixels, Y down; the model is metres, Y up. The bridge turns them upright and scales 100 px to 1 m. Draw things in the hundreds of pixels.
+- `--emit-script` prints the model script a sketch becomes (the published meshes become `mesh("name")` calls). `--bundle x.n0model.json` writes the script and meshes into one file; `--from x.n0model.json` builds it again. The 3D page opens the same file (Model tab, Import) and Lab's "Make object in 3D" hands a sketch over live. An edit in Lab then updates the object with "Update in 3D".
+- Errors carry the sketch line, and an empty sketch says what to draw. A runaway loop is stopped after 8 seconds.
+- In a browser the sketch stays in a sandboxed iframe (no same-origin) and can only send validated mesh messages (size-limited).
+
+**Which to use.** Choose the pipe script for anything with exact sizes, holes, bevels, fits and printing (hardware, furniture, buildings, parts). Choose p5 when the shape is a formula or random (shells, terrain, coral, rocks, flowing surfaces, anything built from a loop over a surface). Mix them: build the organic form in p5, publish it, then `mesh("name")` it into a script that drills, mounts and labels it. Both give the same checks, renders and exports.
+
+**JSON output** (`--json`): `{ ok, kind: "script"|"sketch", errors: [{line, col, message, hint, snippet, suggestion}], findings, parts: [{name, triangles, bbox}], script (for sketches), files }`. Exit codes: 0 clean, 1 error, 2 findings with `--strict`.
 
 ## Ten rules
 
@@ -55,11 +81,15 @@ m = material("name","#rrggbb",metallic,roughness)   # a reusable material, used 
 | `bevel(0.5, rim)` on a thin plate | Larger than the neighbouring face | Smaller size, or pick edges |
 | Hundreds of tiny pieces | Slow and noisy | Use `pattern_linear`, `pattern_radial` or one cutter with `at=` |
 | Angle arguments in radians | Trig and `rot` use degrees | `sin(90)` is 1 |
+| `top = box(...)` | A shape named like a selector shadows it (you get a warning) | Name it `top_plate` |
+| `material("oak", "#a67c52")` piped, or `mat(...)` assigned | `mat` paints a shape, `material` makes a reusable colour; the kit now accepts either way round | Use `mat` after a pipe, `material` for a named value |
+| Round things look faceted | Too few segments or a plain polyline profile | `revolve(profile, 64, smooth=6)`, `spline(...)`, `subdivide(1)` |
+| A part renders grey | No `mat(...)` | Parts without one get a neutral grey, never black; paint them anyway |
 
 ## Reusable parts
 
-`node tools/model.mjs --parts` lists 23 ready scripts: ten worked examples, ten small parts (stairs, bolt, grille, railing, window frame, pipe run, crate, wall panel, cable, gear train) and three scenes (car, pistol, furnished room). `--part stairs` prints one. Copy, edit the parameters in the first lines, rename, build. Compose by pasting several into one script and moving them with `move`/`on`; give each a distinct name.
+`node tools/model.mjs --parts` lists 28 ready scripts: fourteen worked examples (the newest are a parametric chair, a desk lamp, a gear train built from one function, and a six-storey tower), ten small parts (stairs, bolt, grille, railing, window frame, pipe run, crate, wall panel, cable, gear train), three scenes (car, pistol, furnished room) and one p5 sketch (`--part shell`: a seashell on a plinth). `--part stairs` prints one. Copy, edit the parameters in the first lines, rename, build. Compose by pasting several into one script and moving them with `move`/`on`; give each a distinct name.
 
 ## Limits (be honest in your plan)
 
-No `text3d`, no subdivision surfaces, no noise displacement, no UV unwrap or procedural wear textures, no automatic LODs or collision shapes (Core uses the mesh or box collider you pick in `modelscript.build`), no user-defined functions or constraint solver yet. Booleans are strict: if a cut cannot be made cleanly you get an error instead of a damaged mesh.
+No `text3d`, no instancing in the exported GLB (copies are real geometry), no UV unwrap or procedural wear textures (GLB has no UVs yet), no automatic LODs or collision shapes (Core uses the mesh or box collider you pick in `modelscript.build`), no constraint solver. Functions are single expressions, not statements. `subdivide` and `displace` work on closed or open meshes but cost time: keep results under about 80,000 triangles in the 3D page and 200,000 as imported meshes. The p5 runner is a recorder for the 3D subset above, not full p5: no images, text, shaders or pixel work. A `revolve` with `ring=true` and a high `smooth=` can pinch thin walls; check THIN_WALL. Renders shade curved parts smoothly with interpolated normals. Booleans are strict: if a cut cannot be made cleanly you get an error instead of a damaged mesh.
