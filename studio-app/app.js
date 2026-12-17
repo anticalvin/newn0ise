@@ -3258,6 +3258,18 @@
     if (launcher.open) launcher.close();
     replaceDocument(() => { useDocument(next); select([]); notice('Design opened as a new project: '+next.name); });
   }
+  /* stateless link: #project=<deflate-raw, base64url of the .n0studio.json>. Nothing is stored on a server and nothing runs: the file goes through normalize like File > Open. */
+  async function openProjectFragment(data) {
+    if (!/^[A-Za-z0-9_-]{8,2000000}$/.test(data || '')) throw Error('This project link is damaged. Ask your assistant for a new one.');
+    let text; try {
+      const bin = Uint8Array.from(atob(data.replace(/-/g,'+').replace(/_/g,'/')),c => c.charCodeAt(0));
+      text = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    } catch { throw Error('This project link could not be read. Ask your assistant for a new one, or open the project file.'); }
+    let raw; try { raw = JSON.parse(text); } catch { throw Error('This project link is damaged. Ask your assistant for a new one.'); }
+    const next = normalize(raw); await R.prepare(next); await loadFonts(next);
+    if (launcher.open) launcher.close();
+    replaceDocument(() => { useDocument(next); select([]); notice('Opened as a new project: '+next.name); });
+  }
   function replaceDocument(run) {
     if (!dirty) { run(); return; }
     menu('Unsaved changes',[
@@ -4449,6 +4461,11 @@
     window.history.replaceState(null,'',location.pathname+location.search);   /* the link's token does not stay in the address bar or history */
     try { await openDraft(q.get('draft'),q.get('api')); }
     catch (error) { openLauncher(); $('launchStatus').textContent = error.message; }
+  } else if (location.hash.startsWith('#project=')) {
+    const data = location.hash.slice(9);
+    window.history.replaceState(null,'',location.pathname+location.search);
+    try { await openProjectFragment(data); }
+    catch (error) { openLauncher(); $('launchStatus').textContent = error.message; }
   } else if (location.hash === '#graph') {
     window.history.replaceState(null,'',location.pathname+location.search);
     window.__wantGraph = true;
@@ -4469,6 +4486,9 @@
     proc(id) { const st = R.procStatus(id || doc.layers.find(x => x.type === 'procgraph')?.id); return st ? {size:st.size,mode:st.mode,errors:[...st.errors.values()],warnings:st.warnings} : null; },
     get dims() { return dims(); }, get lastExport() { return lastExport; },
     /* programmatic open/export, used by the design server (headless preview) and tests: same import path as File > Open */
+    /* the tool registry (registry.js): the same machine-readable commands the plugin uses; run() edits a copy and replaces the open project */
+    tools() { return StudioRegistry.describe(); },
+    async exec(commands,assets) { const r = StudioRegistry.run(JSON.parse(JSON.stringify(doc)),commands,{assets}); await this.open(r.project); return {results:r.results,changed:r.changed,layers:this.layers}; },
     async open(project) { const next = normalize(project); await R.prepare(next); await loadFonts(next); useDocument(next); await loadFonts(next); return true; },
     async png() { await loadFonts(doc); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const blob = await exportPNG(); return await readData(blob); },
     project() { return JSON.parse(JSON.stringify(doc)); },

@@ -9,4 +9,8 @@ const read = n => readFileSync(join(root,'studio-app',n+'.js'),'utf8');
 export const Design = runInNewContext(
   ['graph-model','curves','adjust','looks','lutlib','procgraph','document','fonts','design-spec'].map(read).join('\n')+'\n;StudioDesign',
   {crypto:webcrypto,structuredClone,Buffer,document:{},console});
+/* the tool registry (studio-app/registry.js) loaded the same way: pure project-JSON editing, no DOM */
+export const Registry = runInNewContext(
+  ['graph-model','curves','adjust','looks','lutlib','blend','layerfx','procgraph','document','fonts','registry'].map(read).join('\n')+'\n;StudioRegistry',
+  {crypto:webcrypto,structuredClone,Buffer,document:{},console});
 export const repoRoot = root;

@@ -16,19 +16,57 @@ export const TOOLS = [
    inputSchema:{type:'object',required:['draft','expectedRevision','operations'],additionalProperties:false,properties:{draft:{type:'string'},expectedRevision:{type:'integer',minimum:1},operations:{type:'array',minItems:1,maxItems:40,items:{type:'object',required:['op','id'],properties:{op:{enum:['edit_text','set_fill','set_opacity','move','resize']},id:{type:'string'}}}},idempotency_key:{type:'string',minLength:6,maxLength:80}}},
    annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}}
 ];
+
+const RO = {readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false};
+const CMD = {type:'object',required:['tool'],additionalProperties:false,properties:{tool:{type:'string',description:'A tool name from n0ise_list_tools, e.g. "text.add" or "adjust.exposure".'},args:{type:'object',description:'That tool\'s parameters. Layer tools take {layer:"<layer id>"}.'}}};
+export const AGENT_TOOLS = [
+  {name:'n0ise_list_tools',title:'List n0ise tools',
+   description:'START HERE. Lists what n0ise can do. domain "studio" (default): the 2D editor\'s command registry (canvas, shapes, text, images, layer styles, adjustments, ...), each with typed parameters and ranges; filter with group or query, and pass names:[...] for full schemas. domain "model": the 3D model script language. domain "lab": the p5 sketch runner. The list grows as n0ise gains tools, so read it instead of assuming.',
+   inputSchema:{type:'object',additionalProperties:false,properties:{domain:{enum:['studio','model','lab']},group:{type:'string',description:'Start of a group name, e.g. "Layers", "Adjust", "Layer styles".'},query:{type:'string',description:'Words to search names and descriptions.'},names:{type:'array',items:{type:'string'},maxItems:20,description:'Return full schemas for these tools.'},detail:{type:'boolean'}}},annotations:RO},
+  {name:'n0ise_studio_apply',title:'Make or change a Studio design',
+   description:'Runs Studio tool commands (see n0ise_list_tools) on a project and returns a PNG preview, the layer list with stable ids, an "Open in n0ise" link (the editable project lives inside the link, nothing is uploaded) and the project JSON. With no project it starts a blank canvas (canvas.width/height, background colour), so one call can build a whole design: commands run in order, all or nothing, and a bad command changes nothing and says how to fix it. To keep editing, pass back draft_id, or project / project_link from the last result. LOOK at the preview, read warnings, fix, and call again. Images come in as assets:{id:{base64}} (PNG/WebP/JPEG up to 8 MB) and are placed with image.add. Positions are canvas pixels from the top-left, x,y is the layer centre.',
+   inputSchema:{type:'object',additionalProperties:false,properties:{
+     commands:{type:'array',maxItems:60,items:CMD,description:'Ordered tool commands, e.g. [{"tool":"text.add","args":{"text":"HELLO","font":"Anton","fontSize":200}}].'},
+     canvas:{type:'object',properties:{width:{type:'integer',minimum:64,maximum:4096},height:{type:'integer',minimum:64,maximum:4096}},description:'Only for a new project. Default 1080 x 1350.'},
+     background:{type:'string',pattern:'^#[0-9a-fA-F]{6}$',description:'Only for a new project. Default #111111.'},
+     draft_id:{type:'string',description:'Continue the draft from the last result (kept in server memory for an hour).'},
+     project:{type:'object',description:'A full project (the .n0studio.json from a previous result).'},project_link:{type:'string',description:'An Open-in-n0ise link from a previous result.'},
+     assets:{type:'object',additionalProperties:{type:'object',properties:{base64:{type:'string'}}},description:'id -> {base64}. Referenced by image.add.'},
+     preview_max:{type:'integer',minimum:128,maximum:2048,description:'Longest side of the preview in pixels. Default 1280.'}}},
+   annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false}},
+  {name:'n0ise_lab_sketch',title:'Run a p5.js sketch',
+   description:'Runs a p5.js sketch (global mode with setup() and draw()) in a sandboxed frame (no network, no access to the page) and returns a PNG of the result after the given number of frames. Use it for generative art, patterns and textures; paste the code into n0ise Lab to keep working.',
+   inputSchema:{type:'object',required:['code'],additionalProperties:false,properties:{code:{type:'string',maxLength:20000},width:{type:'integer',minimum:64,maximum:1600},height:{type:'integer',minimum:64,maximum:1600},frames:{type:'integer',minimum:1,maximum:600,description:'Frames to run before the picture. Default 1.'}}},annotations:RO},
+  {name:'n0ise_model_3d',title:'Build a 3D model from a script',
+   description:'Builds a 3D model from a short script of piped functions (for example box(1,1,1) | bevel(0.1)) and returns a four-view PNG, a size and watertightness report, plain-language errors with fixes, and the GLB (base64) plus an n0ise model bundle. Read the function list first: n0ise_list_tools with domain "model". LOOK at the picture and iterate.',
+   inputSchema:{type:'object',required:['script'],additionalProperties:false,properties:{script:{type:'string',maxLength:20000},size:{type:'integer',minimum:128,maximum:1024,description:'Size of each view in pixels. Default 480.'}}},annotations:RO}
+];
 const text = r => `${r.replayed ? 'Same request as before, no new work done. ' : ''}Design ${r.draft_id} revision ${r.revision}, ${r.canvas.width} × ${r.canvas.height}.\nLayers (top first): ${r.layers.map(l => `${l.id} (${l.type}${l.text ? ': "'+l.text+'"' : ''})`).join(', ')}.\nOpen in n0ise: ${r.links.open_in_n0ise}\nProject file: ${r.links.project_download}\nLinks expire at ${r.link_expires_at}; the project file keeps working after that.${r.warnings?.length ? '\nLayout warnings (fix with revise_studio_design, look at the preview):\n- '+r.warnings.map(w => w.message).join('\n- ') : '\nLayout check: no problems found.'}`;
-export async function handleRpc(msg,service) {
+const mdText = (name,r) => {
+  if (name === 'n0ise_studio_apply') return `Design ${r.draft_id} revision ${r.revision}. Layers (top first): ${r.layers.map(l => `${l.id} (${l.type}${l.text ? ': "'+l.text+'"' : ''}${l.kind ? ': '+l.kind : ''})`).join(', ')}.\n${r.links.open_in_n0ise ? 'Open in n0ise (editable): '+r.links.open_in_n0ise : r.links.note}\n${r.warnings?.length ? 'Layout warnings (look at the preview and fix):\n- '+r.warnings.map(w => w.message).join('\n- ') : 'Layout check: no problems found.'}\nLook at the preview, then call again with draft_id "${r.draft_id}" to refine.`;
+  if (name === 'n0ise_lab_sketch') return `Sketch ran ${r.frames} frame(s) at ${r.width} x ${r.height}. ${r.note}`;
+  if (name === 'n0ise_model_3d') return r.ok ? `Model built: ${r.report.join(' ')}\nGLB ${r.glb_bytes} bytes. ${r.note}${r.findings?.length ? '\nFindings: '+JSON.stringify(r.findings).slice(0,600) : ''}` : `The script has problems:\n${(r.errors || []).map(e => '- '+(e.message || e)).join('\n')}`;
+  return JSON.stringify(r).slice(0,100000);
+};
+async function runAgentTool(agent,name,a) {
+  try {
+    const {_png,...r} = await agent.tools[name](a);
+    return {content:[{type:'text',text:mdText(name,r)},...(_png ? [{type:'image',data:Buffer.from(_png).toString('base64'),mimeType:'image/png'}] : [])],structuredContent:r};
+  } catch (e) { if (!e.design && process.env.N0_DEBUG) console.error(e); return {isError:true,content:[{type:'text',text:e.design ? e.message : 'n0ise hit an unexpected error. Nothing was saved. Try a smaller request.'}],...(e.design ? {structuredContent:{error:{code:e.code || 'invalid',message:e.message}}} : {})}; }
+}
+export async function handleRpc(msg,service,agent) {
   const reply = (id,result) => ({jsonrpc:'2.0',id,result}), err = (id,code,message) => ({jsonrpc:'2.0',id,error:{code,message}});
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return err(msg?.id ?? null,-32600,'Invalid request');
   const {id,method,params} = msg, isNote = id === undefined;
-  if (method === 'initialize') return reply(id,{protocolVersion:PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],capabilities:{tools:{listChanged:false}},serverInfo:{name:'n0ise-design',title:'n0ise Studio designs',version:'1.0.0'},instructions:'Create editable posters as real n0ise Studio layers, then revise them by layer id. Keep type and shapes native; only the subject is an image.'});
+  if (method === 'initialize') return reply(id,{protocolVersion:PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],capabilities:{tools:{listChanged:false}},serverInfo:{name:'n0ise-design',title:'n0ise Studio designs',version:'1.1.0'},instructions:'n0ise: make things in the n0ise creative suite and get them back in chat. Call n0ise_list_tools first. n0ise_studio_apply builds and edits real, editable Studio layers and returns a preview plus an Open-in-n0ise link; n0ise_lab_sketch runs p5 art; n0ise_model_3d builds 3D models. Always look at the returned picture and fix what is wrong. Keep type and shapes native (text.add, shape.add); only photos are images.'});
   if (method.startsWith('notifications/')) return null;
   if (method === 'ping') return reply(id,{});
-  if (method === 'tools/list') return reply(id,{tools:TOOLS});
+  if (method === 'tools/list') return reply(id,{tools:[...AGENT_TOOLS,...TOOLS]});
   if (method === 'tools/call') {
-    const tool = TOOLS.find(t => t.name === params?.name); if (!tool) return err(id,-32602,'Unknown tool');
-    const a = params.arguments; if (!a || typeof a !== 'object' || Array.isArray(a)) return reply(id,{isError:true,content:[{type:'text',text:'Arguments must be an object.'}]});
+    const tool = TOOLS.find(t => t.name === params?.name) || AGENT_TOOLS.find(t => t.name === params?.name); if (!tool) return err(id,-32602,'Unknown tool');
+    const a = params.arguments ?? {}; if (!a || typeof a !== 'object' || Array.isArray(a)) return reply(id,{isError:true,content:[{type:'text',text:'Arguments must be an object.'}]});
     try {
+      if (agent && AGENT_TOOLS.includes(tool)) return reply(id,await runAgentTool(agent,tool.name,a));
       const r = tool.name === 'create_studio_design' ? await service.create(a) : await service.revise({draft:a.draft,expectedRevision:a.expectedRevision,operations:a.operations,idempotency_key:a.idempotency_key});
       const png = (await service.resolveLink?.(r.links.preview)) ?? null;
       return reply(id,{content:[{type:'text',text:text(r)},...(png ? [{type:'image',data:png.toString('base64'),mimeType:'image/png'}] : [])],structuredContent:r});
