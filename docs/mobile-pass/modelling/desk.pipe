@@ -1,0 +1,17 @@
+# desk scene: desk, lamp, mug, books
+w = 1.4
+d = 0.7
+h = 0.74
+desktop = box(w, 0.04, d) | bevel(0.008, top_rim) | move(0, h, 0)
+leg = box(0.05, h, 0.05)
+leg_fl = leg | move(-w/2+0.05, h/2, d/2-0.05)
+leg_fr = leg | move(w/2-0.05, h/2, d/2-0.05)
+leg_bl = leg | move(-w/2+0.05, h/2, -d/2+0.05)
+leg_br = leg | move(w/2-0.05, h/2, -d/2+0.05)
+drawer = box(0.5, 0.12, d-0.1) | move(0.4, h-0.08, 0)
+base = cyl(0.09, 0.02) | move(-0.5, h+0.03, -0.2)
+arm = cyl(0.008, 0.35) | move(-0.5, h+0.2, -0.2)
+shade = cone(0.09, 0.12) | shell(0.004, open=bottom) | move(-0.4, h+0.42, -0.2)
+mug = cyl(0.04, 0.09) | shell(0.004, open=top) | move(0.1, h+0.065, 0.1)
+book1 = box(0.22, 0.03, 0.15) | move(-0.1, h+0.035, 0.15)
+book2 = box(0.2, 0.025, 0.14) | move(-0.1, h+0.0625, 0.15)

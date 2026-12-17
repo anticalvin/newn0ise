@@ -2266,6 +2266,10 @@ function refreshInspector(soft){
   pv.append(pb,btn('Pivot to centre','',()=>pivotTo(o,'center')),btn('Pivot to base','',()=>pivotTo(o,'base')),btn('Pivot to origin','',()=>pivotTo(o,'origin')));s.appendChild(pv);
   s.appendChild(el('div','note','Drag the arrows to move the pivot. The model stays put; Rotate and Scale then work around the new point.'));
   const ax=['x','y','z'];
+  /* exact numbers first (a slider stops at 6 m and is hard to hit on a phone); the sliders stay for quick nudges */
+  {const tri=(title,fields)=>{const r=el('div','nf3');r.appendChild(el('div','nft',title));fields.forEach(f=>{r.appendChild(f);inspSyncs.push(f.sync);});s.appendChild(r);};
+   tri('Position',ax.map(a=>KIT.numField(a.toUpperCase(),()=>h.position[a],(v,live)=>{h.position[a]=v;h.updateMatrixWorld(true);bump();if(!live)try{markDirty();setTimeout(uPush,0);}catch(e){}},{step:.05,unit:'m'})));
+   tri('Rotation',ax.map(a=>KIT.numField(a.toUpperCase(),()=>THREE.MathUtils.radToDeg(h.rotation[a]),(v,live)=>{h.rotation[a]=THREE.MathUtils.degToRad(v);h.updateMatrixWorld(true);bump();if(!live)try{markDirty();setTimeout(uPush,0);}catch(e){}},{step:5,unit:'°'})));}
   ax.forEach(a=>inspSyncs.push(sliderRow(s,'Pos '+a.toUpperCase(),()=>h.position[a],v=>{h.position[a]=v;bump();},-6,6,.01).sync));
   inspSyncs.push(sliderRow(s,'Turn',()=>THREE.MathUtils.radToDeg(h.rotation.y),v=>{h.rotation.y=THREE.MathUtils.degToRad(v);bump();},-180,180,1,v=>Math.round(v)+'°').sync);
   KIT.scalePanel(inspEl,o);
@@ -3480,6 +3484,8 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
 /* launch screen: the front door of 3D. Skipped when a link brings a picture or asks for the world builder. */
 {const L=document.getElementById('launch');
   if(L){const q=location.hash;
+    /* a new scene is never empty: a torus to look at, orbit and edit. (Materials opens on a sphere instead.) */
+    const defaultObject=()=>{if(S.objs.length)return;try{const o=addPrimitive('Torus');if(o)selectObj(o.id);}catch(e){}};
     let L3=null;const close=()=>{L.classList.add('out');setTimeout(()=>{L.hidden=true;L.classList.remove('out');cancelAnimationFrame(L._raf);if(L3){L3.stop();L3=null;}},350);};
     const go={
       world:()=>{close();setTab('world');worldEd.starter();wsShow();},
@@ -3492,7 +3498,7 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
       build:()=>{close();setTab('build');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);BLD&&BLD.show();},
       sculpt:()=>{close();const o=addPrimitive('Clay');selectObj(o.id);setTab('scene');if(!mqDesk.matches&&sheet.idx>1)sheet.setIdx(1);SCU.setOn(true);},
       character:()=>{location.href='character.html';},
-      scene:()=>{close();setTab('scene');if(!mqDesk.matches)sheet.setIdx(1);},
+      scene:()=>{close();defaultObject();setTab('scene');if(!mqDesk.matches)sheet.setIdx(1);},
       resume:()=>{close();setTab('scene');restoreLast();},
       knot:()=>{close();if(!S.objs.length){try{const o=addPrimitive('Knot');selectObj(o.id);}catch(e){}}setTab('scene');if(!mqDesk.matches)sheet.setIdx(1);}
     };
@@ -3505,6 +3511,7 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
     if(q==='#figure'){L.hidden=true;setTimeout(()=>addMyCharacter(),600);}
     else if(/^#sigil/.test(q)){L.hidden=true;SGS.open();}
     else if(/^#(world|from=|look=)/.test(q))L.hidden=true;
+    else if(q==='#back')L.hidden=true;
     else{L.hidden=false;
       const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
       try{L3=startLaunch3D(THREE,L,{reduce});}catch(e){L3=null;}

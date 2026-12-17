@@ -67,3 +67,9 @@ body:has(#empty:not([hidden])) :is(#fit,#reset){display:none}
 #list .lr i{font-style:normal;text-align:center;color:var(--hi)}
 body[data-mode=list] #fit{display:none}
 #panel{z-index:3}
+/* phones: the ghost is the brand; the word goes so Graph, Fit and Clear stay on screen */
+@media(max-width:680px){
+  a.back{font-size:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  a.back small{display:none}
+  a.back::before{content:"";width:30px;height:30px;background:currentColor;-webkit-mask:url(../assets/brand/ghost.svg) center/contain no-repeat;mask:url(../assets/brand/ghost.svg) center/contain no-repeat}
+}
