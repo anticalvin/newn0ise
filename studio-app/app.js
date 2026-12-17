@@ -760,6 +760,7 @@
 
   function syncInspector() {
     renderModeControls();
+    syncTray();
     window.n0iseMotionRefresh?.();
     const values = selected();
     const active = values[0], shown = visibleGraph();
@@ -1104,11 +1105,11 @@
     row.append(pick,action(a.clip ? 'Release clip' : 'Clip to layer below',() => toggleClip(a)),note);
     return [row];
   }
-  function addGrain(target) {
+  function addGrain(target,keep = false) {
     if (!target || StudioDocument.clipRefusal(doc.layers,{type:'adjustment',id:''},target.id)) { notice('Grain needs a picture layer to clip to. Select one first.'); return; }
     const g = build('adjustment',{name:'Grain',adj:{kind:'grain',...StudioAdjust.defaults('grain')}});
     g.clip = target.id; if (target.group) g.group = target.group;
-    change(() => { graph.clear(); doc.layers.splice(doc.layers.indexOf(target),0,g); n0react('layer'); selection = [g.id]; rail = 'layers'; editAnchors = false; contextKey = ''; });
+    change(() => { graph.clear(); doc.layers.splice(doc.layers.indexOf(target),0,g); n0react('layer'); selection = [keep ? target.id : g.id]; rail = 'layers'; editAnchors = false; contextKey = ''; });
     notice('Grain added above '+target.name+', clipped to it.');
   }
   function adjustmentLutFile(l) {
@@ -1245,7 +1246,7 @@
       const f = StudioViewport.fitTransform(w,h,width,height,matchMedia('(max-width:680px)').matches);
       zoom = f.zoom; pan = f.pan;
       /* phone: centre the artwork in the space between the top bars and the dock, not just inside the stage (the footer tools sit below the stage) */
-      if (matchMedia('(max-width:680px)').matches) {
+      if (matchMedia('(max-width:680px)').matches && !adjusting) {
         const sr = stage.getBoundingClientRect(), top = document.querySelector('.documentbar')?.getBoundingClientRect(), dock = document.querySelector('.mobilebar')?.getBoundingClientRect();
         if (top && dock && dock.top > top.bottom) {
           const want = (top.bottom+dock.top)/2-(sr.top+sr.height/2), room = Math.max(0,(height-h*zoom)/2);
@@ -1330,7 +1331,7 @@
   const hlScratch = document.createElement('canvas');
   const silKind = l => l.type === 'shape' || ((l.type === 'path' || l.type === 'brush') && l.points?.length) ? 'vector' :
     ['text','image','procedure','chrome','scene'].includes(l.type) ? 'mask' : 'box';
-  const silKey = l => [l.id,revision,l.x,l.y,l.scale,l.rotation,l.width,l.height,l.text,l.fontSize,l.font,l.fontWeight,l.crop,l.src?.length,l.points?.length].join('|');
+  const silKey = l => [l.id,revision,l.x,l.y,l.scale,l.rotation,l.width,l.height,l.text,l.fontSize,l.letterSpacing,l.font,l.fontWeight,l.crop,l.src?.length,l.points?.length].join('|');
   const hlScale = (w,h) => Math.min(1,1024/Math.max(w,h));
   function maskFor(l,w,h) {
     const key = silKey(l), hit = SIL_CACHE.get(l.id);
@@ -1606,11 +1607,109 @@
     schedule();
   }
   function setSheet(next) {
-    sheet = next;
+    if (next === 'adjust' && !mobile.matches) next = 'canvas';
+    const was = sheet === 'adjust';
+    sheet = next; adjMore = false;
     for (const name of ['left','right']) $(name).classList.toggle('mobileopen',name === sheet);
     stateButtons('[data-mobile]',sheet,'mobile');
+    adjustTrayMode(was);
     hudKey = ''; syncHud();
   }
+  /* ---- Adjust tray (phones): the canvas keeps its own space above a short tray (beside it in landscape). It reuses the Looks, text and adjustment-layer
+     controls (StudioAdjust.control), so a slider here and the Inspector change the same numbers. One drag, on the slider or on the picture, is ONE undo step. ---- */
+  let adjusting = false, adjMore = false, adjBase = null, adjKey = '', adjCtl = null, adjActive = '', adjLive = null;
+  const adjTray = $('adjTray');
+  const adjButton = (label,aria,run,cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'adjb '+cls; b.textContent = label; b.setAttribute('aria-label',aria || label); b.onclick = run; return b; };
+  function adjustTrayMode(was) {
+    adjusting = sheet === 'adjust';
+    document.body.classList.toggle('adjusting',adjusting);
+    $('workspace').classList.toggle('adjusting',adjusting);
+    adjTray.hidden = !adjusting;
+    if (adjusting && !was) { adjBase = copy(doc.layers); adjKey = ''; if (!selection.length) { const t = doc.layers.find(l => l.visible && !['background','crt','group'].includes(l.type)); if (t) selection = [t.id]; } syncInspector(); }
+    if (!adjusting) { adjLive = null; adjBase = null; adjKey = ''; adjTray.replaceChildren(); }
+    requestAnimationFrame(() => { layout(); drawOverlay(); });
+  }
+  const grainOf = l => doc.layers.find(x => x.type === 'adjustment' && x.adj?.kind === 'grain' && x.clip === l.id);
+  /* one list of {key,label,min,max,def,step,unit,t,get,set}; set() writes the value on the layer, the caller schedules the draw */
+  function adjParams(l) {
+    const P = StudioAdjust.num, out = [], on = (p,get,set) => out.push({...p,key:p.k,get,set});
+    if (l.type === 'adjustment' && l.adj && StudioAdjust.def(l.adj.kind) && !['curves','lut'].includes(l.adj.kind)) {
+      for (const p of StudioAdjust.def(l.adj.kind).params) if (p.t === 'num' || p.t === 'color') on(p,() => l.adj[p.k],v => { l.adj[p.k] = v; Object.assign(l.adj,StudioAdjust.normalize(l.adj.kind,l.adj)); });
+    } else if (l.type === 'text') {
+      on(P('fontSize','Size',8,600,96,1,'px'),() => l.fontSize,v => { l.fontSize = v; });
+      on(P('letterSpacing','Spacing',-100,600,0,1),() => l.letterSpacing || 0,v => { if (v) l.letterSpacing = v; else delete l.letterSpacing; });
+      on(StudioAdjust.col('fill','Color','#ffffff'),() => l.fill,v => { l.fill = v; });
+    } else if (['image','video','gradient','procgraph','scene','procedure'].includes(l.type)) {
+      for (const [k,label,min,max] of [['brightness','Exposure',20,250],['contrast','Contrast',20,250],['saturate','Saturation',0,300]])
+        on(P(k,label,min,max,100,1,'%'),() => lookOf(l)[k],v => lookSet(l,x => { x[k] = v; }));
+      const g = grainOf(l);
+      if (g) on(P('amt','Grain',0,100,25,1,'%'),() => g.adj.amt,v => { g.adj.amt = v; Object.assign(g.adj,StudioAdjust.normalize('grain',g.adj)); });
+    } else if (l.type === 'shape' || l.type === 'path' || l.type === 'brush') {
+      on(P('opacity','Opacity',0,100,100,1,'%'),() => l.opacity,v => { l.opacity = v; });
+      if (l.type === 'shape') on(StudioAdjust.col('fill','Fill','#ffffff'),() => l.fill,v => { l.fill = v; });
+    }
+    if (!out.some(p => p.key === 'opacity') && !['adjustment','background'].includes(l.type) && l.type !== 'text') on(P('opacity','Opacity',0,100,100,1,'%'),() => l.opacity,v => { l.opacity = v; });
+    return out.slice(0,5);
+  }
+  const adjTarget = () => { const v = selected(); return v.length === 1 ? v[0] : null; };
+  function adjNeighbour(step) {
+    const list = doc.layers.filter(l => l.visible && !l.locked && !['background','crt','group'].includes(l.type)); if (!list.length) return;
+    const i = list.findIndex(l => l.id === selection[0]); select([list[(i < 0 ? (step > 0 ? 0 : list.length-1) : (i+step+list.length)%list.length)].id]);
+  }
+  function adjCompare(on) {
+    if (!adjBase || !!adjLive === on) return;
+    if (on) { adjLive = doc.layers; doc.layers = adjBase; } else { doc.layers = adjLive; adjLive = null; }
+    $('adjCompare')?.setAttribute('aria-pressed',String(on)); schedule();
+  }
+  function syncTray() {
+    if (!adjusting || adjLive) return;
+    const l = adjTarget(), params = l && !l.locked ? adjParams(l) : [];
+    if (!params.some(p => p.key === adjActive)) adjActive = params[0]?.key || '';
+    const key = [l?.id,l?.locked,adjActive,params.map(p => p.key).join(','),stack.canUndo].join('|');
+    if (key === adjKey && adjCtl) { const p = params.find(x => x.key === adjActive); if (p && p.t !== 'color') adjCtl.set(p.get()); return; }
+    adjKey = key; adjCtl = null;
+    const head = document.createElement('div'); head.className = 'adjhead';
+    const name = Object.assign(document.createElement('span'),{className:'adjname',textContent:l ? l.name : 'Nothing selected'});
+    const compare = adjButton('Compare','Hold to compare with before',() => {},'adjcompare'); compare.id = 'adjCompare'; compare.setAttribute('aria-pressed','false');
+    compare.addEventListener('pointerdown',e => { e.preventDefault(); try { compare.setPointerCapture(e.pointerId); } catch {} adjCompare(true); });
+    for (const ev of ['pointerup','pointercancel','lostpointercapture','blur']) compare.addEventListener(ev,() => adjCompare(false));
+    compare.addEventListener('keydown',e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); adjCompare(true); } });
+    compare.addEventListener('keyup',e => { if (e.key === ' ' || e.key === 'Enter') adjCompare(false); });
+    const undo = adjButton('Undo','Undo',() => $('undo').click(),'adjundo'); undo.disabled = !stack.canUndo;
+    const more = adjButton('More','More controls',() => { adjMore = !adjMore; $('right').classList.toggle('mobileopen',adjMore); more.setAttribute('aria-pressed',String(adjMore)); requestAnimationFrame(layout); },'adjmore'); more.setAttribute('aria-pressed',String(adjMore));
+    const fold = adjButton(adjTray.classList.contains('collapsed') ? '▴' : '▾','Collapse or expand the tray',() => { adjTray.classList.toggle('collapsed'); adjKey = ''; syncTray(); requestAnimationFrame(layout); },'adjfold');
+    fold.setAttribute('aria-expanded',String(!adjTray.classList.contains('collapsed')));
+    head.append(adjButton('‹','Previous layer',() => adjNeighbour(-1),'adjstep'),name,adjButton('›','Next layer',() => adjNeighbour(1),'adjstep'),undo,compare,adjButton('Done','Done',() => setSheet('canvas'),'adjdone'));
+    const row2 = document.createElement('div'); row2.className = 'adjhead';
+    const chips = document.createElement('div'); chips.className = 'adjchips'; chips.setAttribute('role','group'); chips.setAttribute('aria-label','Adjustments');
+    for (const p of params) { const c = adjButton(p.label,null,() => { adjActive = p.key; adjKey = ''; syncTray(); },'adjchip'); c.setAttribute('aria-pressed',String(p.key === adjActive)); chips.append(c); }
+    if (l && !l.locked && ['image','video','gradient','procgraph','scene','procedure'].includes(l.type) && !grainOf(l)) chips.append(adjButton('＋ Grain','Add grain, clipped to this layer',() => addGrain(l,true),'adjchip'));
+    row2.append(chips,more,fold);
+    if (adjTray.classList.contains('collapsed')) head.insertBefore(fold,head.lastElementChild);
+    const ctl = document.createElement('div'); ctl.className = 'adjctlhost';
+    const p = params.find(x => x.key === adjActive);
+    if (p) {
+      let before = null;
+      const begin = () => { if (!before) before = capture(); }, end = () => { if (before) { const b = before; before = null; finish(b); } contextKey = ''; };
+      const c = StudioAdjust.control(p,{value:p.get(),onLive:v => { begin(); p.set(v); schedule(); },onCommit:v => { begin(); p.set(v); end(); }});
+      adjCtl = {set:c.set,p,begin,end,get before() { return before; }}; ctl.append(c.el);
+    } else ctl.append(Object.assign(document.createElement('p'),{className:'muted compact',textContent:l?.locked ? 'This layer is locked. Unlock it in More.' : l ? 'Nothing quick to adjust here. Open More.' : 'Select a layer to adjust it.'}));
+    adjTray.replaceChildren(head,...(adjTray.classList.contains('collapsed') ? [] : [row2,ctl]));
+    $('workspace').style.setProperty('--tray-h',Math.ceil(adjTray.getBoundingClientRect().height)+'px');
+  }
+  /* dragging the picture sideways scrubs the active control: same renderer, same values, one undo step per drag */
+  function adjScrubStart(e,base) {
+    if (!adjusting || adjLive || !adjCtl?.p || adjCtl.p.t === 'color' || adjTray.classList.contains('collapsed') && false) return false;
+    gesture = {...base,kind:'scrub',v0:adjCtl.p.get()}; return true;
+  }
+  function adjScrub(g,dx) {
+    const {p} = adjCtl || {}; if (!p) return;
+    if (!g.before) g.before = capture();
+    const span = (p.max-p.min), raw = g.v0+dx/Math.max(200,stage.clientWidth)*span*1.1, st = p.step || 1;
+    const v = Math.max(p.min,Math.min(p.max,Math.round(raw/st)*st));
+    p.set(v); adjCtl.set(v); g.edited = true; schedule();
+  }
+  mobile.addEventListener('change',() => { if (!mobile.matches && sheet === 'adjust') setSheet('canvas'); });
   function position(x,y) {
     const r = board.getBoundingClientRect();
     return {x:(x-r.left)/zoom,y:(y-r.top)/zoom};
@@ -1980,6 +2079,7 @@
     const layers = visibleSelection();
     const active = layers.length === 1 ? layers[0] : null;
     const through = DRAW_TOOLS.includes(tool) && inside && (pickArmed || e.metaKey || e.ctrlKey);
+    if (adjScrubStart(e,base)) { stage.dataset.drag = 'true'; return; }
 
     if (space || e.button === 1 || (!inside && e.pointerType === 'touch' && handle === undefined && anchor === undefined)) {
       gesture = {...base,kind:'pan',pan:{...pan}};
@@ -2141,7 +2241,7 @@
     const ctx = canvas.getContext('2d');
     ctx.save();
     ctx.font = `${l.fontWeight || 400} ${l.fontSize}px ${StudioFonts.css(l.font || 'sans-serif')}`;
-    const width = Math.max(1,...String(l.text || '').split('\n').map(line => ctx.measureText(line).width));
+    const width = Math.max(1,...String(l.text || '').split('\n').map(line => ctx.measureText(line).width+(l.letterSpacing||0)/1000*l.fontSize*Math.max(0,line.length-1)));
     ctx.restore();
     return width;
   }
@@ -2282,6 +2382,7 @@
     g.moved = true;
     const [w,h] = dims();
     const update = () => { g.edited = true; schedule(); syncInspector(); };
+    if (g.kind === 'scrub') { adjScrub(g,dx); return; }
     if (g.kind === 'pan') {
       if (viewBlocked()) return;
       fitted = false;

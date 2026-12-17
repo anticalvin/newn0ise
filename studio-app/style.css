@@ -905,3 +905,38 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 @keyframes ants { to { stroke-dashoffset:-9; } }
 @media (prefers-reduced-motion:reduce) { #overlay .ants { animation:none; } }
 .stagebody[data-tool=marquee],.stagebody[data-tool=wand] { cursor:crosshair; }
+
+/* Adjust tray (phones): the canvas keeps its own space above a short tray; beside it in landscape. Secondary workspace controls live in More. */
+.adjtray { display:none; }
+@media(max-width:680px) {
+  body.adjusting .documentbar,body.adjusting .mobilebar,body.adjusting .top #wsBtn,.workspace.adjusting .toolstrip { display:none; }
+  .workspace.adjusting .adjtray:not([hidden]) { display:flex; flex:none; flex-direction:column; gap:4px; padding:6px 8px; border-radius:23px; background:#252628f2; border:1px solid #3a3b3d; box-shadow:inset 0 1px 0 #ffffff1f; backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); z-index:5; min-width:0; }
+  .workspace.adjusting .pane.mobileopen { bottom:calc(var(--tray-h,170px) + 8px); max-height:calc(100% - var(--tray-h,170px) - 12px); }
+  .adjhead,.adjchips { display:flex; align-items:center; gap:4px; min-width:0; }
+  .adjchips { flex:1 1 auto; overflow-x:auto; scrollbar-width:none; touch-action:pan-x; }
+  .adjname { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; padding:0 2px; }
+  .adjb { min-height:44px; min-width:44px; padding:0 9px; border-radius:22px; background:#ffffff14; color:var(--ink,#eee); font:inherit; font-size:12px; flex:none; }
+  .adjb:focus-visible { outline:2px solid var(--accent,#fff); outline-offset:1px; }
+  .adjb:disabled { opacity:.4; }
+  .adjb[aria-pressed=true],.adjdone { background:var(--n-acc,#e8e1d5); color:var(--n-on-acc,#151515); }
+  .adjstep { padding:0; font-size:20px; }
+  .adjtray.collapsed .adjstep { display:none; }
+  .adjchip { white-space:nowrap; }
+  .adjctlhost .adjctl { padding:0; margin:0; border:0; }
+  .adjctlhost .adjctl-head { display:flex; min-height:0; }
+  .adjctlhost .adjctl-range { display:none; }
+  .adjctlhost .adjctl-head .fieldlabel { flex:1; }
+  .adjctlhost .adjctl-row { display:flex; align-items:center; gap:8px; }
+  .adjctlhost .adjctl-row .slider { flex:1; min-width:0; min-height:44px; height:44px; touch-action:pan-y; }
+  .adjctlhost .adjctl-row .adjctl-num { width:84px; flex:none; text-align:center; font-size:18px; font-weight:600; }
+  .adjtray.collapsed .adjname { font-size:11px; }
+  body.adjusting #n-toasts { bottom:auto; top:calc(env(safe-area-inset-top,0px) + 56px); }
+}
+@media(max-width:680px) and (orientation:landscape) {
+  .workspace.adjusting { flex-direction:row; }
+  .workspace.adjusting .adjtray:not([hidden]) { width:min(46%,320px); overflow-y:auto; border-radius:23px; padding-right:max(8px,env(safe-area-inset-right)); }
+  .adjhead { flex-wrap:wrap; }
+  .adjname { flex-basis:100%; order:-1; }
+  .workspace.adjusting .pane.mobileopen { bottom:4px; right:calc(min(46%,320px) + 8px); max-height:calc(100% - 8px); }
+}
+@media(prefers-reduced-motion:reduce) { .adjtray,.adjb { transition:none; } }

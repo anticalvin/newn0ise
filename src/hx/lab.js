@@ -63,7 +63,7 @@ async function boot(){
   /* dev only: ?dna=<same-origin path to a DNA JSON> drives smile, blink, brows and jaw from a RigLogic rig (docs/RIGLOGIC.md). Missing or invalid file: the morph rig is untouched. */
   {const u=new URLSearchParams(location.search).get('dna');if(u&&!/^[a-z][a-z0-9+.-]*:|^\/\//i.test(u))loadRigLogic(u,{onError:e=>console.warn('RigLogic DNA not used:',e.message)}).then(r=>{if(r)face.rigBridge=createRigFaceBridge(r);});}
   try{deform=createDeformer({THREE,H});H.root.traverse(o=>{if(o.isSkinnedMesh&&o!==H.body&&o.material&&!o.material.isShaderMaterial)deform.patch(o.material);});}catch(e){console.warn('deformer',e);}
-  H.root.updateMatrixWorld(true);setupHair();ui();setView(state.view,true);$('#load').classList.add('off');loop();
+  H.root.updateMatrixWorld(true);setupHair();ui();setView(state.view,true);$('#load').classList.add('off');document.body.classList.add('ready');$('#panel').removeAttribute('inert');loop();
 }
 /* ---------------- camera views ---------------- */
 function headPos(o=new THREE.Vector3()){H.bones[hi].getWorldPosition(o);return o.add(new THREE.Vector3(0,.07,.02));}
@@ -120,5 +120,6 @@ function ui(){
   };
   $('#panelT').onclick=()=>$('#panel').classList.toggle('min');
 }
-boot().catch(e=>{console.error(e);$('#load').textContent='Could not load the character: '+e.message;});
+$('#panel').setAttribute('inert','');
+boot().catch(e=>{console.error(e);const l=$('#load');l.classList.add('err');l.textContent='Could not load the character: '+e.message+'. Check your connection and try again.';const r=document.createElement('button');r.className='rt';r.type='button';r.textContent='Retry';r.onclick=()=>location.reload();l.append(r);r.focus();});
 window.__hx={camera,controls,get H(){return H;},get sim(){return locks.data.sim;},get groom(){return locks.data.groom;},state,env};

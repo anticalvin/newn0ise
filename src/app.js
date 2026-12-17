@@ -3436,6 +3436,10 @@ async function openCamera(o){
   const m=$('#cammir');if(m)m.setAttribute('aria-pressed',camPM);
   if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{CAMWAKE=w;}).catch(()=>{});
   camThumbUpdate();setTimeout(paintCamUI,120);
+  /* the clean Shoot view is the default: picture, Shutter, Looks and Roll in fixed places. A badge says whether this is the live camera or the sample picture. */
+  {const u=$('#camui');if(u){u.classList.add('shoot');const sb=$('#camshootb');sb&&sb.setAttribute('aria-pressed',true);
+    let b=$('#camsrc');if(!b){b=el('div','camsrc');b.id='camsrc';b.setAttribute('role','status');u.appendChild(b);}
+    b.dataset.src=camDemo?'sample':'live';b.textContent=camDemo?'Sample picture · no camera':'Live camera';}}
 }
 let CAMWAKE=null;
 function closeCamera(keepSource){camGen++;if(camRecorder.busy)camRecorder.stop('closed');CAMMODE=false;camAuto=false;clearInterval(camAutoT);delete document.body.dataset.cam;{const u=$('#camui');if(u)u.classList.remove('more');}if(camSaved&&!keepSource){STACK.layers=camSaved.layers;STACK.sel=camSaved.sel;}if(camSaved){P.aspect=camSaved.aspect;V.sizeKey='';}if(window.SHEET&&SHEET.apply&&document.body.dataset.sheet!==undefined)try{SHEET.apply(1,true);}catch(e){}if(keepSource){if(CAMWAKE){CAMWAKE.release().catch(()=>{});CAMWAKE=null;}return;}if(CAMWAKE){CAMWAKE.release().catch(()=>{});CAMWAKE=null;}if(rec)toggleRec();stopCamTracks();setPM(false);setSource(demoCanvas(),'Demo');refreshUI();renderInspector();}
@@ -4530,7 +4534,10 @@ function cycleMode(l){
 function renderPeek(){
   const host=$i('peek');if(!host)return;[...host.children].forEach(c=>{if(!c.classList.contains('railwrap'))c.remove();});const l=layer(),m=MODULES[l.module];
   /* which effect these controls belong to, then its three main controls, then a way to the rest */
-  const nm=el('div','fxname');nm.append(el('b','',m.name),el('span','',effectId(l).startsWith('fuse:')?'Fuse':(IDENT&&''))) ;host.insertBefore(nm,host.querySelector('.railwrap'));
+  const nm=el('div','fxname');nm.append(el('b','',m.name),el('span','',effectId(l).startsWith('fuse:')?'Fuse':(IDENT&&''))) ;/* Compare sits beside the active effect's name so the two are never apart (it drives the same wipe as the Compare button on the picture) */
+  {const src=document.getElementById('cmpbtn');if(src){const c=el('button','fxcmp','Compare');c.type='button';c.setAttribute('aria-label','Compare with the original');
+    const sync=()=>c.setAttribute('aria-pressed',String(src.getAttribute('aria-pressed')==='true'));c.addEventListener('click',()=>{src.click();sync();});sync();nm.append(c);}}
+  host.insertBefore(nm,host.querySelector('.railwrap'));
   let shown=0;
   for(let hi=0;hi<3;hi++){
     const h=heroAt(l,hi);if(!h)continue;shown++;const sc=el('div','scrub');

@@ -326,7 +326,7 @@ function openMenu(m) {
 }
 function doAction(a, one) {
   const v = cur.view; hap();
-  if (a === 'dup') v.dup(); else if (a === 'group') v.group(); else if (a === 'ungroup') v.ungroup(); else if (a === 'front') v.order('front'); else if (a === 'back') v.order('back');
+  if (a === 'fitsel') v.fit([...v.sel]); else if (a === 'dup') v.dup(); else if (a === 'group') v.group(); else if (a === 'ungroup') v.ungroup(); else if (a === 'front') v.order('front'); else if (a === 'back') v.order('back');
   else if (a === 'lock') { v.lock(true); toast('Locked. Tap the lock badge to unlock', { ms: 2400 }); }
   else if (a === 'unlock') { v.unlock(v.selLeaves().filter(o => o.locked).map(o => o.id)); toast('Unlocked'); }
   else if (a === 'copy') copySel(); else if (a === 'edit' && one) v.editText(one);
@@ -411,7 +411,7 @@ function syncChrome() {
   const B = (id, icon, label, extra = '') => `<button type="button" data-a="${id}" aria-label="${label}" title="${label}" ${extra}>${ic(icon)}</button>`;
   let h = '';
   if (locked) h += `<button type="button" class="chip" data-a="unlock" aria-label="Unlock">${ic('unlock')}<span>Unlock</span></button><hr>`;
-  h += B('dup', 'copy', 'Duplicate') + (many ? B('group', 'group', 'Group') : '') + (isGroup ? B('ungroup', 'ungroup', 'Ungroup') : '');
+  h += B('fitsel', 'fit', 'Fit selection') + B('dup', 'copy', 'Duplicate') + (many ? B('group', 'group', 'Group') : '') + (isGroup ? B('ungroup', 'ungroup', 'Ungroup') : '');
   if (many) h += B('arrange', 'align', 'Arrange');
   h += '<hr>' + B('front', 'front', 'Bring to front') + B('back', 'back', 'Send to back') + (locked ? '' : B('lock', 'lock', 'Lock')) + '<hr>' + B('del', 'trash', 'Delete', `class="danger" ${locked ? 'disabled' : ''}`);
   void n; ctx.innerHTML = h; ctx.hidden = false; if (!$('style').hidden) renderStyle();

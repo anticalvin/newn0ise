@@ -598,3 +598,14 @@ svg.bic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-wi
 @media (min-width:900px){.tabs:not(.dock){gap:2px;padding:6px}.tabs:not(.dock) .tab{padding:0 9px}}
 /* keyboard up on a phone: the scene gets short, so the object tools step aside until the keyboard closes */
 @media (max-width:899px) and (orientation:portrait) and (max-height:560px){#stage #objbar{display:none}}
+
+/* phone: Add / Transform / Material lead, the full workspace list sits behind More */
+#quick{display:none}
+@media (max-width:899px){
+  #quick{display:flex;gap:6px;padding:4px 8px 6px;flex:none;position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--panel) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  #panes .sec{scroll-margin-top:60px}
+  #quick .qk{flex:1 1 0;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:13px}
+  #quick .qk[aria-pressed=true]{background:var(--raise);border-color:var(--accent)}
+  #quick .qk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #sheet:not(.more) #tabs{display:none}
+}
