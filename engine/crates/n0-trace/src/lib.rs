@@ -27,7 +27,11 @@ impl V {
         self.x * o.x + self.y * o.y + self.z * o.z
     }
     fn cross(self, o: V) -> V {
-        v(self.y * o.z - self.z * o.y, self.z * o.x - self.x * o.z, self.x * o.y - self.y * o.x)
+        v(
+            self.y * o.z - self.z * o.y,
+            self.z * o.x - self.x * o.z,
+            self.x * o.y - self.y * o.x,
+        )
     }
     fn len(self) -> f32 {
         self.dot(self).sqrt()
@@ -149,8 +153,8 @@ pub struct Tracer {
     w: usize,
     h: usize,
     // geometry, reordered by the BVH build
-    p: Vec<V>,   // 3 per triangle
-    n: Vec<V>,   // 3 per triangle
+    p: Vec<V>,    // 3 per triangle
+    n: Vec<V>,    // 3 per triangle
     tm: Vec<u32>, // material per triangle
     tc: Vec<V>,   // albedo tint per triangle (texture or vertex colour sampled in JS)
     mats: Vec<Mat>,
@@ -194,7 +198,13 @@ impl Tracer {
             n: vec![],
             tm: vec![],
             tc: vec![],
-            mats: vec![Mat { albedo: v(0.8, 0.8, 0.8), metal: 0.0, rough: 0.6, emit: v(0.0, 0.0, 0.0), trans: 0.0 }],
+            mats: vec![Mat {
+                albedo: v(0.8, 0.8, 0.8),
+                metal: 0.0,
+                rough: 0.6,
+                emit: v(0.0, 0.0, 0.0),
+                trans: 0.0,
+            }],
             nodes: vec![],
             horizon: v(0.75, 0.78, 0.82),
             zenith: v(0.25, 0.4, 0.7),
@@ -224,7 +234,14 @@ impl Tracer {
 
     /// `pos` and `nrm` hold 9 floats per triangle (three vertices, xyz). `tri_mat` has one index per triangle.
     /// `mats` has 9 floats per material: albedo rgb, metallic, roughness, emissive rgb, transmission.
-    pub fn set_scene(&mut self, pos: &[f32], nrm: &[f32], tri_mat: &[u32], mats: &[f32], tri_col: &[f32]) {
+    pub fn set_scene(
+        &mut self,
+        pos: &[f32],
+        nrm: &[f32],
+        tri_mat: &[u32],
+        mats: &[f32],
+        tri_col: &[f32],
+    ) {
         let nt = pos.len() / 9;
         let mut tp = Vec::with_capacity(nt * 3);
         let mut tn = Vec::with_capacity(nt * 3);
@@ -240,14 +257,16 @@ impl Tracer {
             }
             // flat normals where none were supplied
             if tn[i * 3].len() < 0.5 {
-                let f = (tp[i * 3 + 1] - tp[i * 3]).cross(tp[i * 3 + 2] - tp[i * 3]).norm();
+                let f = (tp[i * 3 + 1] - tp[i * 3])
+                    .cross(tp[i * 3 + 2] - tp[i * 3])
+                    .norm();
                 tn[i * 3] = f;
                 tn[i * 3 + 1] = f;
                 tn[i * 3 + 2] = f;
             }
         }
-        self.mats = mats
-            .chunks_exact(9)
+        self.mats = (0..mats.len() / 9)
+            .map(|i| &mats[i * 9..i * 9 + 9])
             .map(|m| Mat {
                 albedo: v(m[0], m[1], m[2]),
                 metal: m[3].clamp(0.0, 1.0),
@@ -257,11 +276,25 @@ impl Tracer {
             })
             .collect();
         if self.mats.is_empty() {
-            self.mats.push(Mat { albedo: v(0.8, 0.8, 0.8), metal: 0.0, rough: 0.6, emit: v(0.0, 0.0, 0.0), trans: 0.0 });
+            self.mats.push(Mat {
+                albedo: v(0.8, 0.8, 0.8),
+                metal: 0.0,
+                rough: 0.6,
+                emit: v(0.0, 0.0, 0.0),
+                trans: 0.0,
+            });
         }
         let nm = self.mats.len() as u32;
-        self.tm = (0..nt).map(|i| tri_mat.get(i).copied().unwrap_or(0).min(nm - 1)).collect();
-        self.tc = if tri_col.len() >= nt * 3 { (0..nt).map(|i| v(tri_col[i * 3], tri_col[i * 3 + 1], tri_col[i * 3 + 2])).collect() } else { vec![] };
+        self.tm = (0..nt)
+            .map(|i| tri_mat.get(i).copied().unwrap_or(0).min(nm - 1))
+            .collect();
+        self.tc = if tri_col.len() >= nt * 3 {
+            (0..nt)
+                .map(|i| v(tri_col[i * 3], tri_col[i * 3 + 1], tri_col[i * 3 + 2]))
+                .collect()
+        } else {
+            vec![]
+        };
         self.p = tp;
         self.n = tn;
         self.rebuild();
@@ -286,7 +319,10 @@ impl Tracer {
 
     /// 6 floats per light: position xyz, radiant intensity rgb.
     pub fn set_lights(&mut self, l: &[f32]) {
-        self.lights = l.chunks_exact(6).take(16).map(|c| (v(c[0], c[1], c[2]), v(c[3], c[4], c[5]))).collect();
+        self.lights = (0..(l.len() / 6).min(16))
+            .map(|i| &l[i * 6..i * 6 + 6])
+            .map(|c| (v(c[0], c[1], c[2]), v(c[3], c[4], c[5])))
+            .collect();
         self.reset();
     }
 
@@ -308,7 +344,11 @@ impl Tracer {
         self.tan_half = (c[9].clamp(5.0, 150.0).to_radians() * 0.5).tan();
         self.aperture = c.get(10).copied().unwrap_or(0.0).max(0.0);
         let fd = c.get(11).copied().unwrap_or(0.0);
-        self.focus = if fd > 0.01 { fd } else { (tgt - self.cam_pos).len() };
+        self.focus = if fd > 0.01 {
+            fd
+        } else {
+            (tgt - self.cam_pos).len()
+        };
         self.reset();
     }
 
@@ -367,7 +407,11 @@ impl Tracer {
 
     /// 8-bit RGBA, tone mapped. `denoise` smooths with an edge-aware filter; `exposure` is in stops.
     pub fn image(&self, denoise: bool, exposure: f32) -> Vec<u8> {
-        let k = if self.spp > 0 { 1.0 / self.spp as f32 } else { 0.0 };
+        let k = if self.spp > 0 {
+            1.0 / self.spp as f32
+        } else {
+            0.0
+        };
         let mut col: Vec<V> = self.acc.iter().map(|a| *a * k).collect();
         if denoise && self.spp > 0 {
             self.atrous(&mut col);
@@ -390,7 +434,11 @@ fn aces(c: V) -> V {
     v(f(c.x.max(0.0)), f(c.y.max(0.0)), f(c.z.max(0.0)))
 }
 fn to_srgb(x: f32) -> u8 {
-    let s = if x <= 0.003_130_8 { x * 12.92 } else { 1.055 * x.powf(1.0 / 2.4) - 0.055 };
+    let s = if x <= 0.003_130_8 {
+        x * 12.92
+    } else {
+        1.055 * x.powf(1.0 / 2.4) - 0.055
+    };
     (s.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
 }
 
@@ -405,19 +453,24 @@ impl Tracer {
     fn row(&mut self, y: usize, pass: u32) {
         for x in 0..self.w {
             let i = y * self.w + x;
-            let mut rng = Rng::new(((pass as u64) << 40) ^ ((i as u64).wrapping_mul(0x1000_0000_01B3)) ^ 0x51);
+            let mut rng = Rng::new(
+                ((pass as u64) << 40) ^ ((i as u64).wrapping_mul(0x1000_0000_01B3)) ^ 0x51,
+            );
             let jx = rng.f();
             let jy = rng.f();
             let sx = ((x as f32 + jx) / self.w as f32) * 2.0 - 1.0;
             let sy = 1.0 - ((y as f32 + jy) / self.h as f32) * 2.0;
             let aspect = self.w as f32 / self.h as f32;
-            let dir_cam = self.cam_r * (sx * self.tan_half * aspect) + self.cam_u * (sy * self.tan_half) + self.cam_f;
+            let dir_cam = self.cam_r * (sx * self.tan_half * aspect)
+                + self.cam_u * (sy * self.tan_half)
+                + self.cam_f;
             let mut origin = self.cam_pos;
             let mut dir = dir_cam.norm();
             if self.aperture > 0.0 {
                 let focus_pt = origin + dir * (self.focus / dir.dot(self.cam_f).max(0.1));
                 let (dx, dy) = disc(&mut rng);
-                origin = origin + self.cam_r * (dx * self.aperture) + self.cam_u * (dy * self.aperture);
+                origin =
+                    origin + self.cam_r * (dx * self.aperture) + self.cam_u * (dy * self.aperture);
                 dir = (focus_pt - origin).norm();
             }
             let (c, a, n, d) = self.radiance(origin, dir, &mut rng);
@@ -469,8 +522,12 @@ impl Tracer {
             }
             let p = o + d * hit.t;
             let w0 = 1.0 - hit.u - hit.w;
-            let mut n = (self.n[tri * 3] * w0 + self.n[tri * 3 + 1] * hit.u + self.n[tri * 3 + 2] * hit.w).norm();
-            let gn = (self.p[tri * 3 + 1] - self.p[tri * 3]).cross(self.p[tri * 3 + 2] - self.p[tri * 3]).norm();
+            let mut n =
+                (self.n[tri * 3] * w0 + self.n[tri * 3 + 1] * hit.u + self.n[tri * 3 + 2] * hit.w)
+                    .norm();
+            let gn = (self.p[tri * 3 + 1] - self.p[tri * 3])
+                .cross(self.p[tri * 3 + 2] - self.p[tri * 3])
+                .norm();
             let front = d.dot(gn) < 0.0;
             if d.dot(n) > 0.0 {
                 n = -n;
@@ -503,7 +560,11 @@ impl Tracer {
                 o = p + if crossed { -ng * eps } else { ng * eps };
                 d = nd;
                 if inside {
-                    thr = thr.mul(v(m.albedo.x.max(0.3).powf(0.5), m.albedo.y.max(0.3).powf(0.5), m.albedo.z.max(0.3).powf(0.5)));
+                    thr = thr.mul(v(
+                        m.albedo.x.max(0.3).powf(0.5),
+                        m.albedo.y.max(0.3).powf(0.5),
+                        m.albedo.z.max(0.3).powf(0.5),
+                    ));
                 }
                 continue;
             }
@@ -513,7 +574,8 @@ impl Tracer {
                 let po = p + ng * eps;
                 if self.sun_col.max_c() > 0.0 {
                     let (sx, sy) = disc(rng);
-                    let sr = (1.0 - self.sun_cos * self.sun_cos).max(0.0).sqrt() / self.sun_cos.max(0.2);
+                    let sr =
+                        (1.0 - self.sun_cos * self.sun_cos).max(0.0).sqrt() / self.sun_cos.max(0.2);
                     let (t1, t2) = basis(self.sun_dir);
                     let l = (self.sun_dir + t1 * (sx * sr) + t2 * (sy * sr)).norm();
                     let nl = n.dot(l);
@@ -540,7 +602,11 @@ impl Tracer {
             let po = p + ng * eps;
             if rng.f() < ps {
                 let r = reflect(d, n);
-                let nd = if m.rough < 0.04 { r } else { glossy(r, n, m.rough, rng) };
+                let nd = if m.rough < 0.04 {
+                    r
+                } else {
+                    glossy(r, n, m.rough, rng)
+                };
                 if nd.dot(ng) <= 0.0 {
                     break;
                 }
@@ -581,13 +647,24 @@ impl Tracer {
                 if nd.n > 0 {
                     for k in 0..nd.n {
                         let tri = (nd.a + k) as usize;
-                        if let Some((t, u, w)) = tri_hit(self.p[tri * 3], self.p[tri * 3 + 1], self.p[tri * 3 + 2], o, d, tbest) {
+                        if let Some((t, u, w)) = tri_hit(
+                            self.p[tri * 3],
+                            self.p[tri * 3 + 1],
+                            self.p[tri * 3 + 2],
+                            o,
+                            d,
+                            tbest,
+                        ) {
                             tbest = t;
                             best = Some(Hit { t, u, w, tri });
                         }
                     }
                 } else {
-                    let (near, far) = if neg[nd.axis as usize] { (nd.a, cur + 1) } else { (cur + 1, nd.a) };
+                    let (near, far) = if neg[nd.axis as usize] {
+                        (nd.a, cur + 1)
+                    } else {
+                        (cur + 1, nd.a)
+                    };
                     if sp < 63 {
                         stack[sp] = far;
                         sp += 1;
@@ -612,13 +689,26 @@ impl Tracer {
             return;
         }
         let mut order: Vec<u32> = (0..nt as u32).collect();
-        let cent: Vec<V> = (0..nt).map(|i| (self.p[i * 3] + self.p[i * 3 + 1] + self.p[i * 3 + 2]) * (1.0 / 3.0)).collect();
+        let cent: Vec<V> = (0..nt)
+            .map(|i| (self.p[i * 3] + self.p[i * 3 + 1] + self.p[i * 3 + 2]) * (1.0 / 3.0))
+            .collect();
         let bounds: Vec<(V, V)> = (0..nt)
             .map(|i| {
                 let a = self.p[i * 3];
                 let b = self.p[i * 3 + 1];
                 let c = self.p[i * 3 + 2];
-                (v(a.x.min(b.x).min(c.x), a.y.min(b.y).min(c.y), a.z.min(b.z).min(c.z)), v(a.x.max(b.x).max(c.x), a.y.max(b.y).max(c.y), a.z.max(b.z).max(c.z)))
+                (
+                    v(
+                        a.x.min(b.x).min(c.x),
+                        a.y.min(b.y).min(c.y),
+                        a.z.min(b.z).min(c.z),
+                    ),
+                    v(
+                        a.x.max(b.x).max(c.x),
+                        a.y.max(b.y).max(c.y),
+                        a.z.max(b.z).max(c.z),
+                    ),
+                )
             })
             .collect();
         let mut nodes: Vec<Node> = Vec::with_capacity(nt);
@@ -680,7 +770,12 @@ impl Tracer {
                             let wa = (-(da.dot(da)) / 0.04).exp();
                             let dd = (dep[i] - dep[j]).abs() / (dep[i].abs() + 0.5);
                             let wd = (-dd * 8.0).exp();
-                            let wt = kern[(dx + 2) as usize] * kern[(dy + 2) as usize] * wc * dn * wa * wd;
+                            let wt = kern[(dx + 2) as usize]
+                                * kern[(dy + 2) as usize]
+                                * wc
+                                * dn
+                                * wa
+                                * wd;
                             sum = sum + a[j] * wt;
                             wsum += wt;
                         }
@@ -722,7 +817,11 @@ fn reflect(d: V, n: V) -> V {
 }
 
 fn basis(n: V) -> (V, V) {
-    let a = if n.x.abs() > 0.9 { v(0.0, 1.0, 0.0) } else { v(1.0, 0.0, 0.0) };
+    let a = if n.x.abs() > 0.9 {
+        v(0.0, 1.0, 0.0)
+    } else {
+        v(1.0, 0.0, 0.0)
+    };
     let t = n.cross(a).norm();
     (t, n.cross(t))
 }
@@ -776,7 +875,14 @@ fn tri_hit(a: V, b: V, c: V, o: V, d: V, tmax: f32) -> Option<(f32, f32, f32)> {
     }
 }
 
-fn build(nodes: &mut Vec<Node>, order: &mut [u32], start: usize, end: usize, cent: &[V], bounds: &[(V, V)]) -> usize {
+fn build(
+    nodes: &mut Vec<Node>,
+    order: &mut [u32],
+    start: usize,
+    end: usize,
+    cent: &[V],
+    bounds: &[(V, V)],
+) -> usize {
     let idx = nodes.len();
     let mut lo = v(f32::MAX, f32::MAX, f32::MAX);
     let mut hi = v(f32::MIN, f32::MIN, f32::MIN);
@@ -791,12 +897,24 @@ fn build(nodes: &mut Vec<Node>, order: &mut [u32], start: usize, end: usize, cen
         chi = v(chi.x.max(c.x), chi.y.max(c.y), chi.z.max(c.z));
     }
     let count = end - start;
-    nodes.push(Node { lo, hi, a: start as u32, n: count as u32, axis: 0 });
+    nodes.push(Node {
+        lo,
+        hi,
+        a: start as u32,
+        n: count as u32,
+        axis: 0,
+    });
     if count <= 4 {
         return idx;
     }
     let ext = chi - clo;
-    let axis = if ext.x >= ext.y && ext.x >= ext.z { 0 } else if ext.y >= ext.z { 1 } else { 2 };
+    let axis = if ext.x >= ext.y && ext.x >= ext.z {
+        0
+    } else if ext.y >= ext.z {
+        1
+    } else {
+        2
+    };
     if ext.axis(axis) < 1e-9 {
         return idx;
     }
@@ -823,7 +941,11 @@ fn build(nodes: &mut Vec<Node>, order: &mut [u32], start: usize, end: usize, cen
     };
     let mut best = (f32::MAX, 0usize);
     for split in 1..BINS {
-        let (mut l1, mut h1, mut c1) = (v(f32::MAX, f32::MAX, f32::MAX), v(f32::MIN, f32::MIN, f32::MIN), 0usize);
+        let (mut l1, mut h1, mut c1) = (
+            v(f32::MAX, f32::MAX, f32::MAX),
+            v(f32::MIN, f32::MIN, f32::MIN),
+            0usize,
+        );
         let (mut l2, mut h2, mut c2) = (l1, h1, 0usize);
         for b in 0..split {
             if cnt[b] > 0 {
@@ -857,7 +979,9 @@ fn build(nodes: &mut Vec<Node>, order: &mut [u32], start: usize, end: usize, cen
     let mid = {
         let (mut i, mut j) = (start, end);
         let split = if best.0 == f32::MAX { BINS / 2 } else { best.1 };
-        let pivot = |o: u32| (((cent[o as usize].axis(axis) - clo.axis(axis)) * k) as usize).min(BINS - 1) < split;
+        let pivot = |o: u32| {
+            (((cent[o as usize].axis(axis) - clo.axis(axis)) * k) as usize).min(BINS - 1) < split
+        };
         while i < j {
             if pivot(order[i]) {
                 i += 1;
@@ -867,7 +991,12 @@ fn build(nodes: &mut Vec<Node>, order: &mut [u32], start: usize, end: usize, cen
             }
         }
         if i == start || i == end {
-            order[start..end].sort_by(|a, b| cent[*a as usize].axis(axis).partial_cmp(&cent[*b as usize].axis(axis)).unwrap_or(std::cmp::Ordering::Equal));
+            order[start..end].sort_by(|a, b| {
+                cent[*a as usize]
+                    .axis(axis)
+                    .partial_cmp(&cent[*b as usize].axis(axis))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
             (start + end) / 2
         } else {
             i
@@ -887,7 +1016,10 @@ mod tests {
 
     fn quad(y: f32, s: f32) -> (Vec<f32>, Vec<f32>) {
         let p = vec![-s, y, -s, s, y, -s, s, y, s, -s, y, -s, s, y, s, -s, y, s];
-        let n = vec![0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0];
+        let n = vec![
+            0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0,
+            0.0,
+        ];
         (p, n)
     }
 
@@ -899,15 +1031,29 @@ mod tests {
         let (bp, bn) = quad(1.0, 1.0);
         p.extend(bp);
         n.extend(bn);
-        t.set_scene(&p, &n, &[0, 0, 0, 0], &[0.8, 0.8, 0.8, 0.0, 0.8, 0.0, 0.0, 0.0, 0.0], &[]);
-        t.set_env(&[0.3, 0.3, 0.3, 0.2, 0.3, 0.5, 0.1, 0.1, 0.1, 0.3, 0.0, 1.0, 0.0, 3.0, 3.0, 3.0, 0.5]);
-        t.set_camera(&[0.0, 6.0, 0.001, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 60.0, 0.0, 0.0]);
+        t.set_scene(
+            &p,
+            &n,
+            &[0, 0, 0, 0],
+            &[0.8, 0.8, 0.8, 0.0, 0.8, 0.0, 0.0, 0.0, 0.0],
+            &[],
+        );
+        t.set_env(&[
+            0.3, 0.3, 0.3, 0.2, 0.3, 0.5, 0.1, 0.1, 0.1, 0.3, 0.0, 1.0, 0.0, 3.0, 3.0, 3.0, 0.5,
+        ]);
+        t.set_camera(&[
+            0.0, 6.0, 0.001, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 60.0, 0.0, 0.0,
+        ]);
         t.render(16);
         let img = t.image(true, -2.0);
         let px = |x: usize, y: usize| img[(y * 32 + x) * 4] as i32;
         // the sun is occluded under the blocker and free at the corner
-        assert!(t.intersect(v(0.0, 0.01, 0.0), t.sun_dir, f32::MAX).is_some());
-        assert!(t.intersect(v(15.0, 0.01, 15.0), t.sun_dir, f32::MAX).is_none());
+        assert!(t
+            .intersect(v(0.0, 0.01, 0.0), t.sun_dir, f32::MAX)
+            .is_some());
+        assert!(t
+            .intersect(v(15.0, 0.01, 15.0), t.sun_dir, f32::MAX)
+            .is_none());
         // the picture is lit, not black, and not clipped everywhere
         assert!(px(1, 1) > 30 && px(1, 1) < 250, "corner {}", px(1, 1));
         assert_eq!(t.samples(), 16);
@@ -932,7 +1078,14 @@ mod tests {
             let fast = t.intersect(o, d, f32::MAX).map(|h| h.t);
             let mut slow: Option<f32> = None;
             for k in 0..t.p.len() / 3 {
-                if let Some((tt, _, _)) = tri_hit(t.p[k * 3], t.p[k * 3 + 1], t.p[k * 3 + 2], o, d, slow.unwrap_or(f32::MAX)) {
+                if let Some((tt, _, _)) = tri_hit(
+                    t.p[k * 3],
+                    t.p[k * 3 + 1],
+                    t.p[k * 3 + 2],
+                    o,
+                    d,
+                    slow.unwrap_or(f32::MAX),
+                ) {
                     slow = Some(tt);
                 }
             }
