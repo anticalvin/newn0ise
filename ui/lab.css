@@ -56,3 +56,6 @@
  #lab[data-lm=code] .code-wrap{flex:1 1 auto;height:auto;min-height:0}
  #lab[data-lm=code] .code-wrap textarea,#lab[data-lm=code] .code-wrap .cm-editor{height:100%}
 }
+
+#lab #vector-meta{flex-wrap:wrap;gap:8px}
+#lab #vector-meta .pill{min-height:44px}

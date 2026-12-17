@@ -2858,12 +2858,14 @@ async function flushAuto(){
 function markDirty(){if(restoring||!window.indexedDB)return;clearTimeout(autoT);autoT=setTimeout(flushAuto,4000);}
 /* leaving for another tool (or being backgrounded) must not lose the scene: save now, and remember what was selected and where the camera was, so Back lands on the same view */
 /* object ids are new after a reopen, so the selection is kept as a position in the list */
+/* while Back is still reopening the scene the page is empty, so it must not overwrite the saved selection and camera with its own blank state */
+let backPending=location.hash==='#back';
 const returnState=()=>JSON.stringify({selIdx:S.objs.findIndex(o=>o.id===S.sel),cam:camera.position.toArray(),target:controls.target.toArray(),tab:S.tab,t:Date.now()});
 async function keepForReturn(){
   clearTimeout(autoT);
-  try{sessionStorage.setItem('n0.3d.return',returnState());}catch(e){}
+  try{if(!backPending)sessionStorage.setItem('n0.3d.return',returnState());}catch(e){}
   await flushAuto();}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(autoT);flushAuto();try{sessionStorage.setItem('n0.3d.return',returnState());}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!backPending){clearTimeout(autoT);flushAuto();try{sessionStorage.setItem('n0.3d.return',returnState());}catch(e){}}});
 ['pointerup','keyup','change'].forEach(ev=>addEventListener(ev,markDirty,true));
 addEventListener('pagehide',()=>{clearTimeout(autoT);});
 /* undo and redo for the scene: where things are, whether they show, their colour and their look. Taken after each finished gesture. */
@@ -3570,14 +3572,14 @@ async function openInEffects(){
   if(!o||o===SKY||o===LIGHTO||o===GROUNDO){toast('Select an object first, then send it to Studio.',3500);return;}
   try{await sendToStudio(o);toast('Sending to Studio…');location.href='studio-app.html#from=3d';}catch(err){toast('Couldn’t send that object: '+(err.message||err),5000);}});}
 /* Back from another tool: reopen the saved scene, then the same object and camera */
-setTimeout(async()=>{if(location.hash!=='#back')return;history.replaceState(null,'',location.pathname);
+setTimeout(async()=>{if(!backPending)return;history.replaceState(null,'',location.pathname);try{
   let ret=null;try{ret=JSON.parse(sessionStorage.getItem('n0.3d.return')||'null');}catch(e){}
   const L=document.getElementById('launch');if(L)L.hidden=true;
   if(!S.objs.length)await restoreLast();
   if(ret){if(ret.tab&&ret.tab!==S.tab&&ret.tab!=='world'){try{setTab(ret.tab);}catch(e){}}
     if(ret.selIdx>=0&&S.objs[ret.selIdx])selectObj(S.objs[ret.selIdx].id);
     if(Array.isArray(ret.cam)&&ret.cam.length===3&&Array.isArray(ret.target)){camera.position.fromArray(ret.cam.map(Number));controls.target.fromArray(ret.target.map(Number));controls.update();bump();}}
-},900);
+}finally{backPending=false;}},900);
 setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(m[1]==='labtex'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;setTab('mat');if(!mqDesk.matches)sheet.setIdx(2);try{localStorage.setItem('n0.matsec','lab');}catch(e){}toast(S.objs.length?'Pick an object, then Use latest from Lab.':'Add a shape, then Use latest from Lab.',4500);if(MS)MS.refresh();return;}
   if(m[1]==='labpath'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;const pm=await labPathRecord();if(!pm){toast('No path arrived from Lab. Press Make tube in 3D in the Lab page again.',4500);return;}await applyLabPath(pm,{create:true});return;}
