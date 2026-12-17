@@ -3137,6 +3137,7 @@
       ['Download PNG',downloadPNG],
       ...(doc.artboards ? [['Download every artboard (PNG)',downloadAllPNG]] : []),
       ['Download SVG',downloadSVG],
+      ['Export for Photoshop (.psd)',downloadPSD],
       ['Save editable project',save],
       ['Show in node editor',showInNodes],
       ['Open in 3D as relief',() => sendArtwork('3d')]
@@ -3482,7 +3483,8 @@
   }
 
   /* ---- opening a file from the start screen (picked or dropped): project, PDF or picture ---- */
-  const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+  const isPdf = f => f.type === 'application/pdf' || /\.(pdf|ai)$/i.test(f.name);   // a PDF-compatible .ai is a PDF
+  const isPsd = f => StudioPsd.isPsd(f), isEps = f => /\.(eps|epsf)$/i.test(f.name);
   async function launchOpenFile(file) {
     if (!file || !launcher.open) return;
     const ticket = ++launchTicket, fit = $('launchFit').value;
@@ -3492,6 +3494,10 @@
       if (file.name.toLowerCase().endsWith('.json') || file.type === 'application/json') {
         next = normalize(JSON.parse(await file.text()));
         await R.prepare(next);
+      } else if (isPsd(file)) {
+        await openPsdFile(file,t => { if (ticket === launchTicket) $('launchStatus').textContent = t; }); return;
+      } else if (isEps(file)) {
+        throw Object.assign(Error(epsMessage),{pdf:true});
       } else if (isPdf(file)) {
         const picked = await pdfChoose(file); if (!picked) { $('launchStatus').textContent = ''; return; }
         const config = fit === 'match' ? null : launchSize(); if (fit !== 'match' && !config) return;
@@ -3514,7 +3520,7 @@
         dirty = true;
       }
     } catch (e) {
-      if (ticket === launchTicket && launcher.open) $('launchStatus').textContent = e?.pdf ? e.message : 'Choose a supported image, PDF or Studio project.';
+      if (ticket === launchTicket && launcher.open) $('launchStatus').textContent = e?.pdf ? e.message : 'Choose a supported image, PSD, AI, PDF or Studio project.';
     }
   }
   $('launchFile').onchange = e => { const file = e.currentTarget.files[0]; e.currentTarget.value = ''; launchOpenFile(file); };
@@ -3527,6 +3533,7 @@
   const pdfDialog = $('pdfDialog');
   async function pdfChoose(file) {
     $('pdfStatus').textContent = 'Reading the PDF…'; $('pdfPages').replaceChildren(); $('pdfInfo').textContent = file.name;
+    if (/\.ai$/i.test(file.name)) { const head = new TextDecoder().decode(new Uint8Array(await file.slice(0,8).arrayBuffer())); if (!head.startsWith('%PDF')) { const m = 'This Illustrator file has no PDF content (it was saved without “Create PDF Compatible File”). In Illustrator use File > Save As, tick that option, or export SVG or PDF.'; notice(m); throw Object.assign(Error(m),{pdf:true}); } }
     let h;
     try { h = await StudioPdf.open(file); }
     catch { notice('Could not read this PDF. It may be protected or damaged, or the PDF reader could not load. Check your connection and try again.'); throw Object.assign(Error('Could not read this PDF. It may be protected, or the PDF reader could not load.'),{pdf:true}); }
@@ -3559,6 +3566,43 @@
     const layers = [build('image',{name:name+' · page '+page,src,width:iw*k,height:ih*k,x:0,y:0})];
     for (const t of lifted.reverse()) layers.unshift(build('text',{name:t.text.slice(0,40),text:t.text,font:t.font,fontSize:Math.max(4,t.fontSize*k),fontWeight:t.fontWeight,fill:t.fill,x:Math.round((t.cx-iw/2)*k),y:Math.round((t.cy-ih/2)*k)}));
     return layers;
+  }
+  /* ---- Photoshop files: open as layers in a new document, save layers as a .psd ---- */
+  const epsMessage = 'EPS needs a PostScript interpreter, and the only complete ones are AGPL, so n0ise can’t open EPS. In Illustrator choose Save As .ai (with PDF compatibility), PDF or SVG.';
+  function showReport(title,lines,notes) {
+    $('reportTitle').textContent = title;
+    $('reportList').replaceChildren(...lines.map(t => Object.assign(document.createElement('li'),{textContent:t})));
+    $('reportNotes').textContent = (notes || []).join(' ');
+    const d = $('reportDialog'); if (!d.open) d.showModal();
+    $('reportOk').onclick = () => d.close();
+  }
+  async function openPsdFile(file,status) {
+    const say = status || notice;
+    try {
+      const r = await StudioPsd.open(file,{onProgress:(p,t) => say('Photoshop file '+Math.round(p*100)+'% · '+t)});
+      const next = create('custom',false,r.size); next.name = r.name; next.ppi = r.ppi; next.layers = r.layers;
+      await R.prepare(next);
+      if (launcher.open) launcher.close();
+      useDocument(next);
+      select([next.layers.find(l => l.type !== 'group' && l.visible)?.id ?? next.layers[0].id]); dirty = true;
+      showReport(r.report.mode === 'layers' ? 'Opened '+file.name : 'Opened the merged picture',r.report.lines,r.report.notes);
+    } catch (e) {
+      const m = e?.psd ? e.message : 'Could not open this Photoshop file. It may be damaged, too large for this device, or the reader could not load.';
+      if (status) status(m); notice(m);
+      if (launcher.open && $('launchStatus')) $('launchStatus').textContent = m;
+    }
+  }
+  async function downloadPSD() {
+    if (gesture || view === 'spatial') return;
+    const title = doc.name;
+    try {
+      notice('Preparing the Photoshop file…');
+      renderExport();
+      const merged = document.createElement('canvas'); merged.width = canvas.width; merged.height = canvas.height; merged.getContext('2d').drawImage(canvas,0,0);   /* the page redraws at preview size right after an export */
+      const r = await StudioPsd.write(doc,R,merged,{onProgress:(p,t) => notice('Saving for Photoshop '+Math.round(p*100)+'% · '+t)});
+      download(r.blob,'psd',title);
+      showReport('Saved for Photoshop',r.report.lines,r.report.notes);
+    } catch (e) { notice(e?.psd ? e.message : 'Could not save the Photoshop file. Try PNG instead.'); }
   }
   async function pdfDocument(picked,size,fit) {
     let target = size;
@@ -3602,10 +3646,12 @@
     e.target.value = '';
     const background = e.target.dataset.background === 'true';
     delete e.target.dataset.background;
-    const videos = files.filter(f => f.type.startsWith('video/')), pdfs = files.filter(isPdf);
+    const videos = files.filter(f => f.type.startsWith('video/')), pdfs = files.filter(isPdf), psds = files.filter(isPsd), eps = files.filter(isEps);
     if (videos.length) window.n0iseMotionUI?.importVideos(videos);
+    if (psds.length) replaceDocument(() => openPsdFile(psds[0]));
+    if (eps.length) notice(epsMessage);
     if (pdfs.length) importPdfs(pdfs);
-    importImages(files.filter(f => !f.type.startsWith('video/') && !isPdf(f)),background);
+    importImages(files.filter(f => !f.type.startsWith('video/') && !isPdf(f) && !isPsd(f) && !isEps(f)),background);
   };
   $('imageFile').addEventListener('cancel',e => { delete e.target.dataset.background; });
   /* dropping files: images become layers centred where they land; video goes to the timeline; anything else says why it was ignored */
@@ -3619,13 +3665,16 @@
     const dropped = [...(e.dataTransfer?.files ?? [])];
     if (!dropped.length) return;
     const videos = dropped.filter(f => f.type.startsWith('video/')), audio = dropped.filter(f => f.type.startsWith('audio/'));
-    const images = dropped.filter(f => /^image\//.test(f.type));
-    const pdfs = dropped.filter(isPdf), other = dropped.length-videos.length-audio.length-images.length-pdfs.length;
+    const psds = dropped.filter(isPsd), eps = dropped.filter(isEps);
+    const images = dropped.filter(f => /^image\//.test(f.type) && !isPsd(f));
+    const pdfs = dropped.filter(f => isPdf(f) && !isPsd(f)), other = dropped.length-videos.length-audio.length-images.length-pdfs.length-psds.length-eps.length;
+    if (psds.length) replaceDocument(() => openPsdFile(psds[0]));
+    if (eps.length) notice(epsMessage);
     if (pdfs.length) importPdfs(pdfs);
     if (videos.length) window.n0iseMotionUI?.importVideos(videos);
     if (images.length) importImages(images,false,view === 'spatial' ? null : position(e.clientX,e.clientY));
     if (audio.length) notice('Audio cannot be a layer yet. Drop video or images.');
-    else if (other) notice('That file type is not supported. Use a PDF, PNG, JPEG, WebP, GIF, AVIF, BMP, SVG or video.');
+    else if (other) notice('That file type is not supported. Use a PSD, AI, PDF, PNG, JPEG, WebP, GIF, AVIF, BMP, SVG or video.');
   });
 
   $('menu').onclick = () => menu('Studio',[
@@ -3633,7 +3682,7 @@
     ['New composition…',newProject],
     ['Open project…',() => replaceDocument(() => $('openFile').click())],
     ['Save project',save],
-    ['Import image or PDF…',() => $('imageFile').click()],
+    ['Import image, PSD, AI or PDF…',() => $('imageFile').click()],
     ['Import video…',() => { $('imageFile').click(); }],
     ['Timeline',() => window.n0iseMotionUI?.toggle()],
     [`Grid · ${gridCfg.show ? 'On' : 'Off'}`,() => toggleGrid()],
@@ -3925,6 +3974,7 @@
       ['Export…',exportOptions],
       ['Download PNG',downloadPNG],
       ['Download SVG',downloadSVG],
+      ['Export for Photoshop (.psd)',downloadPSD],
       ['Plugins…',openPlugins]
     ],
     Edit:[
