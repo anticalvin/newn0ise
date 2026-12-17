@@ -67,6 +67,7 @@ import {createRender} from './render3d.js';
 import {createEditMode} from './editmode.js';
 import {buildGroup as buildModelGroup} from './model/three.js';
 import {evaluate as evaluateModel} from './model/eval.js';
+import {validateMeshMessage,evaluateMeshes} from './model/p5bridge.js';
 import {installN0Model} from './model/global.js';
 import {createMapSheet} from './geomap-ui.js';
 import {startLaunch3D} from './launch3d.js';
@@ -239,20 +240,35 @@ function autoPlace(o,near){
   h.updateMatrixWorld(true);
 }
 /* ---------- Model kit: scripted solids (src/model). Saved as the script, rebuilt on load. ---------- */
-function placeModelScript(name,group,src){
-  const o=registerObject(name,group,'mesh',{fit:false,meta:{modelkit:src,noAuto:false}});return o;
+function placeModelScript(name,group,src,meshes){
+  const o=registerObject(name,group,'mesh',{fit:false,meta:{modelkit:src,modelmeshes:meshes&&Object.keys(meshes).length?meshes:undefined,noAuto:false}});return o;
 }
+/* Meshes from a p5 sketch in Lab: pulled on demand, or pushed live. An object that was made from them keeps its look, paint and place when Lab sends a new mesh. */
+const MODEL_MESH_MAX=80000;
+async function labMeshRecord(){try{const rec=await handoffPeek('lab-mesh');if(!rec||!rec.blob)return null;const j=JSON.parse(await rec.blob.text());const v=validateMeshMessage({n0ise:true,type:'mesh',meshes:Object.values(j.meshes||{})});if(!v.ok)return null;window.__labMesh={id:j.id,names:v.meshes.map(m=>m.name)};return {id:j.id,rev:j.rev,meshes:Object.fromEntries(v.meshes.map(m=>[m.name,m]))};}catch(e){return null;}}
+function applyLabMesh(m){
+  const v=validateMeshMessage({n0ise:true,type:'mesh',meshes:Object.values((m&&m.meshes)||{})});if(!v.ok||!m.id)return 0;let n=0;
+  const fresh=Object.fromEntries(v.meshes.map(x=>[x.name,x]));
+  for(const o of S.objs){const mm=o.meta&&o.meta.modelmeshes;if(!mm||o.meta.labmesh!==m.id)continue;
+    const next={...mm,...Object.fromEntries(Object.entries(fresh).filter(([k])=>k in mm))};
+    let r;try{r=evaluateModel(o.meta.modelkit,{meshes:next});}catch(e){r=null;}
+    if(!r||!r.ok){toast('The new mesh could not be built, so “'+o.name+'” keeps its last good shape.',5000);continue;}
+    const g=buildModelGroup(THREE,r,{name:o.name}),old=o.root;o.holder.remove(old);old.traverse(x=>{if(x.isMesh)x.geometry.dispose();});o.holder.add(g);o.root=g;o.meta.modelmeshes=next;if(S.shadows)setShadowFlags(o.holder);markDirty();bump();n++;toast('Updated “'+o.name+'” from Lab. Its look, paint and place are unchanged.',3000);}
+  return n;}
+try{const bc=new BroadcastChannel('n0ise-lab-mesh');bc.onmessage=e=>{if(e.data&&e.data.id&&e.data.meshes)applyLabMesh(e.data);};}catch(e){}
 function buildModelKit(){
   let prev=null;
-  const sel=()=>{const o=objById(S.sel);return o&&o.meta&&o.meta.modelkit!=null?{id:o.id,name:o.name,script:o.meta.modelkit}:null;};
+  const sel=()=>{const o=objById(S.sel);return o&&o.meta&&o.meta.modelkit!=null?{id:o.id,name:o.name,script:o.meta.modelkit,meshes:o.meta.modelmeshes}:null;};
   const P=createModelPanel(paneEls.model,{THREE,el,btn,sec,toast,
     getEditing:sel,
     preview:g=>{if(prev){scene.remove(prev);prev.traverse(n=>{if(n.isMesh)n.geometry.dispose();});prev=null;}if(!g)return;prev=g;g.position.set(0,0,0);scene.add(g);const b=new THREE.Box3().setFromObject(g);if(!b.isEmpty())g.position.y-=b.min.y;g.visible=S.tab==='model';S.needFrame=!S._mkFramed;S._mkFramed=true;},
-    place:(r,src,edit,name)=>{
+    pullLabMesh:labMeshRecord,
+    place:(r,src,edit,name,meshes)=>{
+      if(meshes&&Object.values(meshes).reduce((t,m)=>t+m.indices.length/3,0)>MODEL_MESH_MAX){toast('Those meshes are too big to keep in the project (limit '+MODEL_MESH_MAX.toLocaleString()+' triangles). Lower the detail in the sketch.',5200);return;}
       const g=buildModelGroup(THREE,r,{name});
-      if(edit){const o=objById(edit.id);if(o){const old=o.root;o.holder.remove(old);old.traverse(n=>{if(n.isMesh)n.geometry.dispose();});o.holder.add(g);o.root=g;o.meta.modelkit=src;if(S.shadows)setShadowFlags(o.holder);uPush();markDirty();bump();toast('Updated '+o.name+'.',1800);return;}}
+      if(edit){const o=objById(edit.id);if(o){const old=o.root;o.holder.remove(old);old.traverse(n=>{if(n.isMesh)n.geometry.dispose();});o.holder.add(g);o.root=g;o.meta.modelkit=src;o.meta.modelmeshes=meshes&&Object.keys(meshes).length?meshes:undefined;if(S.shadows)setShadowFlags(o.holder);uPush();markDirty();bump();toast('Updated '+o.name+'.',1800);return;}}
       if(prev){scene.remove(prev);prev=null;}
-      const o=placeModelScript(name||'Model',g,src);selectObj(o.id);try{uPush();}catch(e){}toast('Added '+o.name+'. It is a real object now: move, scale and paint it.',3200);
+      const o=placeModelScript(name||'Model',g,src,meshes);if(meshes&&window.__labMesh&&Object.keys(meshes).some(k=>window.__labMesh.names.includes(k)))o.meta.labmesh=window.__labMesh.id;selectObj(o.id);try{uPush();}catch(e){}toast('Added '+o.name+'. It is a real object now: move, scale and paint it.',3200);
     }});
   P.setPreviewVisible=v=>{if(prev)prev.visible=v;};
   window.__model=P;installN0Model();
@@ -2683,7 +2699,7 @@ async function projectFiles(){
     if(o.meta&&o.meta.n0w&&NW){worldSeen=true;continue;} // rebuilt from the world document on open
     const tr={p:o.holder.position.toArray(),r:[o.holder.rotation.x,o.holder.rotation.y,o.holder.rotation.z],s:o.holder.scale.toArray()};
     const m=o.meta;
-    if(m&&m.modelkit!=null){items.push({kind:'modelkit',name:o.name,tr,vis:o.vis,ap:apprOf(o),script:m.modelkit});continue;}
+    if(m&&m.modelkit!=null){items.push({kind:'modelkit',name:o.name,tr,vis:o.vis,ap:apprOf(o),script:m.modelkit,meshes:m.modelmeshes});continue;}
     if(m&&m.garm&&GARM){items.push(GARM.projectItem(o));continue;}
     if(m&&m.build&&BLD){items.push({...BLD.projectItem(o),tr,vis:o.vis,ap:apprOf(o)});continue;}
     if(m&&m.mannequin){items.push({kind:'mannequin',name:o.name,tr,vis:o.vis,ap:apprOf(o),pose:PR?PR.poseData(o):null,phys:m.phys||null});continue;}
@@ -2810,7 +2826,7 @@ async function loadProject(u8){
       Object.assign(o.meta,it.meta);
       const al=F[it.id+'.alpha'];
       if(al){const a=new Float32Array(al.length);for(let k=0;k<a.length;k++)a[k]=al[k]/255;o.meta.alpha0=Float32Array.from(a);setAlpha(o,a,o.meta.cutBy||'project');}else rebuildRelief(o);
-    }else if(it.kind==='modelkit'){try{const r=evaluateModel(it.script);if(!r.ok)throw new Error(r.errors[0].message);o=registerObject(it.name,buildModelGroup(THREE,r,{name:it.name}),'mesh',{fit:false,meta:{modelkit:it.script,noAuto:true}});}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
+    }else if(it.kind==='modelkit'){try{const r=evaluateModel(it.script,{meshes:it.meshes});if(!r.ok)throw new Error(r.errors[0].message);o=registerObject(it.name,buildModelGroup(THREE,r,{name:it.name}),'mesh',{fit:false,meta:{modelkit:it.script,modelmeshes:it.meshes,noAuto:true}});}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
     }else if(it.kind==='geo'){const g=geoFromBytes(THREE,F[it.id+'.geo']);const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:it.color,roughness:.55}));mesh.castShadow=true;mesh.receiveShadow=true;o=registerObject(it.name,mesh,'mesh',{fit:false,meta:{asset:'boolean',customGeo:true,...(it.meta||{})}});
     }else if(it.kind==='asset'){
       const buf=F[it.id+'.'+it.ext];if(!buf){toast('“'+it.name+'” is missing from this project file.',6000);continue;}
@@ -3636,6 +3652,9 @@ setTimeout(async()=>{if(!backPending)return;history.replaceState(null,'',locatio
 }finally{backPending=false;}},900);
 setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(m[1]==='labtex'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;setTab('mat');if(!mqDesk.matches)sheet.setIdx(2);try{localStorage.setItem('n0.matsec','lab');}catch(e){}toast(S.objs.length?'Pick an object, then Use latest from Lab.':'Add a shape, then Use latest from Lab.',4500);if(MS)MS.refresh();return;}
+  if(m[1]==='labmesh'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;const lm=await labMeshRecord();if(!lm){toast('No mesh arrived from Lab. Press Make object in 3D in the Lab page again.',4500);return;}
+    setTab('model');const P=MKP||window.__model;if(!P){toast('The Model tab is not ready yet.');return;}const r=evaluateMeshes(lm.meshes);if(!r.ok){toast('That mesh could not be built: '+r.errors[0].message,5200);return;}
+    P.setMeshes(lm.meshes);P.setSource(r.script,'Sketch');P.place();const o=objById(S.sel);if(o&&o.meta)o.meta.labmesh=lm.id;toast('Made an object from your sketch. Change the sketch in Lab and press Update in 3D to keep editing the same object.',5200);return;}
   if(m[1]==='labpath'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;const pm=await labPathRecord();if(!pm){toast('No path arrived from Lab. Press Make tube in 3D in the Lab page again.',4500);return;}await applyLabPath(pm,{create:true});return;}
   const rec=await handoffTake();history.replaceState(null,'',location.pathname);
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}

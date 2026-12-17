@@ -6,6 +6,19 @@ import { triCount, vtx, sub, cross, norm, dot, len } from './geom.js';
 
 const UNIT_M = { m: 1, cm: 0.01, mm: 0.001, in: 0.0254, ft: 0.3048 };
 
+// Per-corner smooth normals: for every triangle corner, the area-weighted average of the neighbouring faces that bend away by less than `crease` degrees.
+// Returns {face: Float64Array(nt*3) unit face normals, corner: Float64Array(nt*9)}. renderGeometry, the sheet renderer and the 3D page all shade from this.
+export function cornerNormals(mesh, crease = 38) {
+  const nt = triCount(mesh), nv = mesh.pos.length / 3, cs = Math.cos(crease * Math.PI / 180), N = new Float64Array(nt * 3), A = new Float64Array(nt), corner = new Float64Array(nt * 9);
+  for (let t = 0; t < nt; t++) { const c = cross(sub(vtx(mesh, mesh.idx[t * 3 + 1]), vtx(mesh, mesh.idx[t * 3])), sub(vtx(mesh, mesh.idx[t * 3 + 2]), vtx(mesh, mesh.idx[t * 3]))), l = len(c); A[t] = l; if (l > 0) { N[t * 3] = c[0] / l; N[t * 3 + 1] = c[1] / l; N[t * 3 + 2] = c[2] / l; } }
+  const around = Array.from({ length: nv }, () => []); for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) around[mesh.idx[t * 3 + k]].push(t);
+  for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) {
+    let sx = 0, sy = 0, sz = 0; for (const u of around[mesh.idx[t * 3 + k]]) if (N[u * 3] * N[t * 3] + N[u * 3 + 1] * N[t * 3 + 1] + N[u * 3 + 2] * N[t * 3 + 2] >= cs) { sx += N[u * 3] * A[u]; sy += N[u * 3 + 1] * A[u]; sz += N[u * 3 + 2] * A[u]; }
+    const l = Math.hypot(sx, sy, sz) || 1; corner[t * 9 + k * 3] = sx / l; corner[t * 9 + k * 3 + 1] = sy / l; corner[t * 9 + k * 3 + 2] = sz / l;
+  }
+  return { face: N, corner };
+}
+
 // Smooth where the surface bends gently, crisp where it creases (angle in degrees).
 export function renderGeometry(mesh, crease = 38) {
   const nt = triCount(mesh), nv = mesh.pos.length / 3, cs = Math.cos(crease * Math.PI / 180), N = new Float64Array(nt * 3), A = new Float64Array(nt);

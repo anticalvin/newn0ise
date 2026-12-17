@@ -96,7 +96,17 @@ export function parse(src) {
   skipNl();
   while (!at('eof')) {
     const tk = peek();
-    if (at('id') && toks[p + 1].t === '=') { p += 2; const v = pipe(); stmts.push({ t: 'assign', name: tk.v, value: v, line: tk.line, col: tk.col }); }
+    if (at('id') && tk.v === 'fn' && toks[p + 1].t === 'id' && toks[p + 2].t === '(') {   // fn name(a, b = 1) = expression
+      p++; const name = toks[p++].v; p++; depth++; skipNl(); const params = [];
+      while (!at(')')) {
+        if (!at('id')) err(`Expected a parameter name in fn ${name}(…) but found ${describe(peek())}.`, peek(), 'Write fn leg(x, z = 0) = box(0.1, 1, 0.1) | move(x, 0, z).');
+        const pn = toks[p++].v; let def = null; if (at('=')) { p++; skipNl(); def = pipe(); } params.push({ name: pn, def }); skipNl();
+        if (at(',')) { p++; skipNl(); } else if (!at(')')) err(`Expected "," or ")" in fn ${name}(…) but found ${describe(peek())}.`, peek(), 'Separate parameters with commas.');
+      }
+      depth--; p++; if (!at('=')) err(`Expected "=" after fn ${name}(…) but found ${describe(peek())}.`, peek(), 'Write fn name(a, b) = expression.'); p++;
+      stmts.push({ t: 'fn', name, params, body: pipe(), line: tk.line, col: tk.col });
+    }
+    else if (at('id') && toks[p + 1].t === '=') { p += 2; const v = pipe(); stmts.push({ t: 'assign', name: tk.v, value: v, line: tk.line, col: tk.col }); }
     else stmts.push({ t: 'expr', value: pipe(), line: tk.line, col: tk.col });
     if (!at('nl') && !at('eof')) err(`Unexpected ${describe(peek())}. Each statement goes on its own line.`, peek(), 'Start a new line, or join lines with |.');
     skipNl();

@@ -7,6 +7,7 @@ import * as O from './ops.js';
 import { boolean, CsgError } from './csg.js';
 import { selectEdges, selectFaces, FACE_SELECTORS, EDGE_SELECTORS, SelectError } from './select.js';
 import { lintParts } from './lint.js';
+import * as L from './lib.js';
 
 const SELECTORS = [...new Set([...FACE_SELECTORS, ...EDGE_SELECTORS])];
 const NAMED_COLORS = { white: '#f2f2f0', black: '#161616', grey: '#8a8a8a', gray: '#8a8a8a', red: '#c0392b', green: '#3f8f4e', blue: '#2f6fb3', yellow: '#e0b83a', orange: '#d9792b', brown: '#6b4a2f', wood: '#a07040', steel: '#9aa7b4', gold: '#d4af37', glass: '#bfe3ee', concrete: '#9a9a96', brick: '#a4523c', plaster: '#e8e2d6', copper: '#b87333' };
@@ -42,8 +43,8 @@ function signature(f) {
   return (f.subject ? `${f.subject} | ` : '') + f.name + '(' + ps.join(', ') + ')';
 }
 const isSolid = v => v && v.kind === 'solid';
-const typeName = v => v == null ? 'nothing' : isSolid(v) ? 'a solid' : v.kind === 'profile' ? 'a 2D profile' : v.kind === 'path' ? 'a path' : v.kind === 'material' ? 'a material' : Array.isArray(v) ? 'a list' : typeof v === 'number' ? 'a number' : typeof v === 'string' ? 'text' : typeof v === 'boolean' ? 'true/false' : 'a value';
-const TYPE_WORD = { num: 'a number', int: 'a whole number', str: 'text', bool: 'true or false', list: 'a list', vec3: 'a list of three numbers like [0, 1, 0]', solid: 'a solid shape', profile: 'a 2D profile (rect, circle, poly…)', path: 'a path (path(...))', mat: 'a material', any: 'a value', pts: 'a list of points', nums: 'a list of numbers' };
+const typeName = v => v == null ? 'nothing' : isSolid(v) ? 'a solid' : v.kind === 'profile' ? 'a 2D profile' : v.kind === 'path' ? 'a path' : v.kind === 'material' ? 'a material' : v.kind === 'fn' ? 'a function' : Array.isArray(v) ? 'a list' : typeof v === 'number' ? 'a number' : typeof v === 'string' ? 'text' : typeof v === 'boolean' ? 'true/false' : 'a value';
+const TYPE_WORD = { num: 'a number', int: 'a whole number', str: 'text', bool: 'true or false', list: 'a list', vec3: 'a list of three numbers like [0, 1, 0]', solid: 'a solid shape', profile: 'a 2D profile (rect, circle, poly…)', path: 'a path (path(...))', mat: 'a material', fn: 'a function (fn name(x) = …)', any: 'a value', pts: 'a list of points', nums: 'a list of numbers' };
 function coerce(v, type, fname, pname) {
   const bad = () => { throw new ScriptError(`${fname}(): "${pname}" should be ${TYPE_WORD[type] || type}, but it is ${typeName(v)}.${fname === 'mat' && pname === 'subject' && typeof v === 'string' ? ' To make a reusable material, write wood = material("oak", "#b88a5a", 0, 0.7); mat(...) paints a shape: box(1,1,1) | mat("oak", "#b88a5a").' : ''}${type === 'str' && isSolid(v) ? ' A shape you named top, bottom, front, back, left, right, sides or rim hides the face selector of the same name: rename your shape (for example desk_top).' : ''}`, 0, 0, 'TYPE'); };
   switch (type) {
@@ -59,6 +60,7 @@ function coerce(v, type, fname, pname) {
     case 'solid': if (!isSolid(v)) bad(); return v;
     case 'profile': if (!v || v.kind !== 'profile') bad(); return v;
     case 'path': if (!v || v.kind !== 'path') bad(); return v;
+    case 'fn': if (!v || v.kind !== 'fn') bad(); return v;
     case 'mat': if (!v || (v.kind !== 'material' && typeof v !== 'string')) bad(); return v;
   }
   return v;
@@ -115,7 +117,7 @@ def('poly', 'points:pts!', '2D polygon from [[x, z], …] points, in order aroun
 // --- builders
 def('extrude', '@profile h:num! scale:num=1 twist:num=0', 'Push a 2D profile up along Y into a solid. scale tapers the top, twist turns it (degrees).', (c, p, h, s, tw) => solid(S.extrude(p, h, { scale: s, twist: tw })), { group: 'Build' });
 def('loft', 'h:num! *profiles:profile', 'Blend between 2D profiles stacked evenly over a height: loft(2, circle(1), rect(0.5, 0.5)).', (c, h, ps) => solid(S.loft(h, ps)), { group: 'Build' });
-def('revolve', 'points:pts! segs:int=32 angle:num=360 ring:bool=false', 'Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer).', (c, pts, segs, a, ring) => solid(S.revolve(pts, segs, a, ring)), { group: 'Build' });
+def('revolve', 'points:pts! segs:int=32 angle:num=360 ring:bool=false smooth:int=0', 'Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer). smooth=8 rounds the profile through your points with a spline, so a vase is not faceted.', (c, pts, segs, a, ring, sm) => solid(S.revolve(sm > 0 ? L.spline(pts, Math.min(32, sm), ring) : pts, segs, a, ring)), { group: 'Build' });
 def('path', 'bend:num=0 *points:vec3', 'A 3D route for sweep(): path([0,0,0], [0,2,0], [1,3,0], bend=0.4). bend rounds the corners.', (c, bend, pts) => S.makePath(pts, bend), { group: 'Build' });
 def('sweep', '@profile path:path! twist:num=0', 'Drag a 2D profile along a path to make a pipe, rail or handle.', (c, p, path, tw) => solid(S.sweep(p, path, { twist: tw })), { group: 'Build' });
 // --- booleans and finishing
@@ -184,6 +186,28 @@ def('max', 'a:num! b:num!', 'Larger of two numbers.', (c, a, b) => Math.max(a, b
 def('pow', 'a:num! b:num!', 'a to the power b.', (c, a, b) => Math.pow(a, b), { group: 'Maths' });
 def('clamp', 'x:num! lo:num! hi:num!', 'Keep x between lo and hi.', (c, x, lo, hi) => Math.max(lo, Math.min(hi, x)), { group: 'Maths' });
 def('range', 'n:int!', 'The list [0, 1, … n-1].', (c, n) => { if (n < 0 || n > 1000) throw new ScriptError('range(): n should be between 0 and 1000.', 0, 0, 'TYPE'); return Array.from({ length: n }, (_, i) => i); }, { group: 'Maths' });
+// --- detail tools (see lib.js)
+const libErr = (e) => { if (e instanceof L.LibError) { const se = new ScriptError(e.message, 0, 0, e.code, e.hint); throw se; } throw e; };
+const wrap = fn => (...a) => { try { return fn(...a); } catch (e) { return libErr(e); } };
+def('subdivide', '@solid levels:int=1', 'Smooth and round a solid into an organic form (Loop subdivision). Each level makes four times the triangles and shrinks the shape a little. Start from a coarse shape: box(1,1,1) | subdivide(2) is a pillow.', wrap((c, a, n) => { if (n < 0 || n > 5) throw new ScriptError('subdivide(): levels should be between 0 and 5.', 0, 0, 'TYPE'); return solid(L.subdivide(a.mesh, n, c.opts.maxTris)); }), { group: 'Detail' });
+def('refine', '@solid edge:num!', 'Split triangles until no edge is longer than this, without smoothing. Do this before twist, bend, taper or displace so there are enough points to move.', wrap((c, a, e) => solid(L.refine(a.mesh, e, c.opts.maxTris))), { group: 'Detail' });
+def('displace', '@solid amount:num! freq:num=1 seed:int=0', 'Push the surface in and out with smooth noise along its normals: rock, bark, skin. Needs a refined or subdivided mesh. freq is bumps per unit.', wrap((c, a, amp, f, seed) => solid(L.displace(a.mesh, amp, f, seed))), { group: 'Detail' });
+def('twist', '@solid degrees:num! axis:str=y', 'Turn the shape more and more along an axis: degrees per unit of length. refine() first for a smooth result.', wrap((c, a, d, ax) => solid(L.twist(a.mesh, d, ax))), { group: 'Detail' });
+def('taper', '@solid top:num! bottom:num=1 axis:str=y', 'Scale the cross-section along an axis: taper(0.5) narrows the top to half. refine() first for smooth results.', wrap((c, a, t, b, ax) => solid(L.taper(a.mesh, t, b, ax))), { group: 'Detail' });
+def('bend', '@solid degrees:num! axis:str=y', 'Curve the shape along an axis (y bends toward +x). refine() first for a smooth curve.', wrap((c, a, d, ax) => solid(L.bend(a.mesh, d, ax))), { group: 'Detail' });
+def('extrude_face', '@solid faces:str! distance:num!', 'Push a face out (or in, with a negative distance): a boss, a button, a pocket. Works on one flat face at a time: extrude_face(top, 0.2).', wrap((c, a, f, d) => solid(L.extrudeFace(a.mesh, f, d))), { group: 'Detail' });
+def('inset', '@solid faces:str! amount:num! depth:num=0', 'Shrink a face inwards to make a border; depth sinks it (negative) or raises it (positive) with straight walls: inset(top, 0.05, -0.02) is a recessed panel, inset(top, 0.05, 0.02) a raised one. Without depth it only draws the border, so the face stays one flat face to the selectors.', wrap((c, a, f, amt, d) => solid(L.insetFace(a.mesh, f, amt, d))), { group: 'Detail' });
+def('scatter', '@solid n:int! width:num! depth:num! seed:int=0 scale:list=null spin:bool=true y:num=0', 'Many joined copies at random places on a rectangle (rocks, studs, leaves). scale=[min,max] varies the size. Same seed, same layout.', wrap((c, a, n, w, d, seed, sc, spin, y) => solid(L.scatter(a.mesh, n, w, d, seed, sc && sc.length === 2 ? sc : [1, 1], spin, y))), { group: 'Detail' });
+def('grid', '@solid nx:int! nz:int! dx:num! dz:num!', 'A grid of joined copies centred on the origin: windows, tiles, rivets, pillars.', wrap((c, a, nx, nz, dx, dz) => solid(L.grid(a.mesh, nx, nz, dx, dz))), { group: 'Detail' });
+def('along', '@solid n:int! path:path! upright:bool=true', 'n joined copies spaced evenly along a path, turned to follow it: balusters, studs, lamps along a rail.', wrap((c, a, n, path, up) => solid(L.along(a.mesh, path.pts, n, up))), { group: 'Detail' });
+def('spline', 'points:pts! per:int=8 closed:bool=false', 'A smooth curve through points (every point is kept). Feed it to revolve() for a vase that is round instead of faceted, or to poly() for a smooth outline.', wrap((c, pts, per, closed) => L.spline(pts, Math.max(1, Math.min(32, per)), closed)), { group: 'Detail' });
+def('map', 'list:list! f:fn!', 'Call a function on every item: map(range(5), leg) with fn leg(i) = box(0.1, 1, 0.1) | move(i, 0, 0). A function whose second parameter has no default also gets the index. join(map(…)) puts the results together.', (c, list, f) => { if (list.length > 2000) throw new ScriptError('map(): the list is longer than 2000 items.', 0, 0, 'TYPE'); return list.map((x, i) => { c.check(); return f.params.length > 1 && !f.params[1].def ? c.callFn(f, [x, i]) : c.callFn(f, [x]); }); }, { group: 'Maths' });
+def('len', 'list:list!', 'How many items a list has.', (c, l) => l.length, { group: 'Maths' });
+def('lerp', 'a:num! b:num! t:num!', 'a + (b - a) * t.', (c, a, b, t) => a + (b - a) * t, { group: 'Maths' });
+def('rand', 'i:num=0 seed:int=0', 'A repeatable random number from 0 to 1. Same i and seed always give the same value; use the loop index as i.', (c, i, seed) => { const r = L.rng(Math.floor(i * 7919) + seed * 104729); r(); return r(); }, { group: 'Maths' });
+def('noise', 'x:num! y:num=0 z:num=0 seed:int=0', 'Smooth value noise from 0 to 1.', (c, x, y, z, seed) => L.noise3(x, y, z, seed), { group: 'Maths' });
+def('linspace', 'a:num! b:num! n:int!', 'n evenly spaced numbers from a to b, inclusive.', (c, a, b, n) => { if (n < 1 || n > 2000) throw new ScriptError('linspace(): n should be between 1 and 2000.', 0, 0, 'TYPE'); return Array.from({ length: n }, (_, i) => n === 1 ? a : a + (b - a) * i / (n - 1)); }, { group: 'Maths' });
+def('mesh', 'name:str!', 'A mesh made elsewhere, such as a p5 sketch that called publishMesh("name", geometry), as a solid you can cut, bevel, move and paint. Its units are metres.', wrap((c, name) => { const m = c.opts.meshes && c.opts.meshes[name]; if (!m) { const have = Object.keys(c.opts.meshes || {}); throw new ScriptError(`mesh(): there is no mesh called "${name}".`, 0, 0, 'NAME', have.length ? 'Available: ' + have.join(', ') + '.' : 'No meshes are loaded. In Lab, call publishMesh("' + name + '", geometry) in your p5 sketch and press Send to 3D.'); } return solid(L.fromPayload(m, 'mesh("' + name + '")')); }), { group: 'Shapes' });
 const CONSTS = { pi: Math.PI, true: true, false: false };
 
 function suggest(name, list) {
@@ -193,7 +217,8 @@ function suggest(name, list) {
 
 export function evaluate(src, options = {}) {
   const opts = { strict: true, lint: true, maxTris: 400000, timeLimit: 20000, ...options }, t0 = Date.now(), ctx = new Ctx(opts);
-  const vars = new Map(), order = [], consumed = new Set(), bare = [];
+  const vars = new Map(), order = [], consumed = new Set(), bare = []; let scope = null, fnDepth = 0;
+  const eat = name => { if (!scope) consumed.add(name); };
   const result = { ok: true, parts: [], materials: ctx.materials, errors: [], warnings: ctx.warnings, report: null, unit: 'm', ms: 0, source: src };
   const lines = String(src).split('\n');
   const fail = (e) => {
@@ -217,15 +242,17 @@ export function evaluate(src, options = {}) {
         throw new ScriptError(`${n.op} works on numbers, but this is ${typeName(a)} ${n.op} ${typeName(b)}.`, n.line, n.col, 'TYPE');
       }
       case 'id': {
+        if (scope && scope.has(n.name)) return scope.get(n.name);
         if (vars.has(n.name)) return vars.get(n.name);
         if (n.name in CONSTS) return CONSTS[n.name];
         if (SELECTORS.includes(n.name)) return n.name;
         if (FN.has(n.name)) throw new ScriptError(`"${n.name}" is an operation; write ${n.name}(…) with brackets.`, n.line, n.col, 'NAME');
-        const s = suggest(n.name, [...vars.keys(), ...Object.keys(CONSTS), ...SELECTORS]);
+        if (ctx.materials.some(m => m.name === n.name)) throw new ScriptError(`"${n.name}" is a material name, not a value yet.`, n.line, n.col, 'NAME', `Use it in quotes: mat("${n.name}"). Or define it first with ${n.name} = material("${n.name}", "#rrggbb") and then mat(${n.name}) works.`);
+        const s = suggest(n.name, [...(scope ? scope.keys() : []), ...vars.keys(), ...Object.keys(CONSTS), ...SELECTORS]);
         throw new ScriptError(`There is no value called "${n.name}".` + (s ? ` Did you mean "${s}"?` : ''), n.line, n.col, 'NAME', 'Names must be assigned before they are used: name = box(1, 1, 1).');
       }
       case 'pipe': {
-        let v = evalNode(n.first); if (n.first.t === 'id' && isSolid(v)) consumed.add(n.first.name);
+        let v = evalNode(n.first); if (n.first.t === 'id' && isSolid(v)) eat(n.first.name);
         for (const st of n.stages) v = call(st, v, true);
         return v;
       }
@@ -234,24 +261,32 @@ export function evaluate(src, options = {}) {
     throw new ScriptError('Unknown expression.', n.line, n.col, 'INTERNAL');
   }
   function call(n, subject, piped) {
-    const f = FN.get(n.name);
+    const uf = (scope && scope.get(n.name)) || vars.get(n.name);
+    if (uf && uf.kind === 'fn') return callUser(uf, n, subject, piped);
+    let f = FN.get(n.name);
+    if (piped && n.name === 'material') f = FN.get('mat');   // material() and mat() are the same thing when you pipe a shape into it
+    else if (!piped && n.name === 'mat' && n.args.length && n.args[0].value.t === 'str') f = FN.get('material');   // mat("oak", "#a07040") on its own makes a reusable material
     if (!f) { const s = suggest(n.name, [...FN.keys()]); throw new ScriptError(`There is no operation called "${n.name}".` + (s ? ` Did you mean "${s}"?` : ''), n.line, n.col, 'NAME', 'See docs/MODELING.md for the full list.'); }
-    const pos = [], kw = {};
-    for (const a of n.args) { const v = evalNode(a.value); if (a.name) { if (a.name in kw) throw new ScriptError(`${n.name}(): "${a.name}" is given twice.`, n.line, n.col, 'ARGS'); kw[a.name] = v; } else pos.push(v); if (f.consumes && !a.name && a.value.t === 'id' && isSolid(v)) consumed.add(a.value.name); if (f.consumes && a.name && a.value.t === 'id' && isSolid(v)) consumed.add(a.value.name); }
-    if (!piped && f.subject && n.args.length && !n.args[0].name && n.args[0].value.t === 'id' && isSolid(pos[0])) consumed.add(n.args[0].value.name);   // the first thing handed to an operation becomes the thing it builds on
+    const pos = [], kw = {}, posNodes = [], kwNodes = {};
+    for (const a of n.args) { const v = evalNode(a.value); (a.name ? (kwNodes[a.name] = a.value) : posNodes.push(a.value)); if (a.name) { if (a.name in kw) throw new ScriptError(`${n.name}(): "${a.name}" is given twice.`, n.line, n.col, 'ARGS'); kw[a.name] = v; } else pos.push(v); if (f.consumes && !a.name && a.value.t === 'id' && isSolid(v)) eat(a.value.name); if (f.consumes && a.name && a.value.t === 'id' && isSolid(v)) eat(a.value.name); }
+    if (!piped && f.subject && n.args.length && !n.args[0].name && n.args[0].value.t === 'id' && isSolid(pos[0])) eat(n.args[0].value.name);   // the first thing handed to an operation becomes the thing it builds on
+    if (n.name === 'path' && !('bend' in kw)) kw.bend = 0;   // path(p1, p2, …): the points are positional, bend is only ever named
+    if (piped) posNodes.unshift(null);
     if (piped) { if (!f.subject) throw new ScriptError(`${n.name}() makes a new shape, so it cannot follow a |. Put it inside another operation, like cut(${n.name}(…)).`, n.line, n.col, 'PIPE'); pos.unshift(subject); }
     else if (f.subject && !pos.length && !('subject' in kw)) throw new ScriptError(`${n.name}() needs ${f.subject === 'solid' ? 'a shape' : 'a ' + f.subject} to work on: pipe one in (shape | ${n.name}(…)) or pass it first.`, n.line, n.col, 'ARGS');
     const args = [], names = f.params.map(p => p.name);
     let pi = 0;
     for (const p of f.params) {
       let v;
-      if (p.name in kw) v = kw[p.name]; else if (pi < pos.length) v = pos[pi++]; else v = undefined;
+      let srcNode = null;
+      if (p.name in kw) { v = kw[p.name]; srcNode = kwNodes[p.name]; } else if (pi < pos.length) { srcNode = posNodes[pi]; v = pos[pi++]; } else v = undefined;
+      if (p.type === 'str' && isSolid(v) && srcNode && srcNode.t === 'id' && SELECTORS.includes(srcNode.name)) v = srcNode.name;   // a shape you named "top" must not hide the selector "top"
       if (p.name in kw && pi < pos.length && false) pi++;
       if (v === undefined) { if (p.req) throw new ScriptError(`${n.name}() needs "${p.name}": ${signature(f)}.`, n.line, n.col, 'ARGS'); v = p.def === undefined ? null : p.def; args.push(v); continue; }
       if (v === null && !p.req) { args.push(p.def == null ? null : p.def); continue; }
       args.push(coerceAt(v, p.type, n, p.name));
     }
-    let rest = []; if (f.rest) { rest = pos.slice(pi).map(v => coerceAt(v, f.rest.type, n, f.rest.name)); } else if (pi < pos.length) throw new ScriptError(`${n.name}() takes at most ${f.params.filter(p => !p.subject).length} values, but got ${pos.length - (piped ? 1 : 0)}: ${signature(f)}.`, n.line, n.col, 'ARGS');
+    let rest = []; if (f.rest) { rest = pos.slice(pi).flatMap(v => f.rest.type === 'solid' && Array.isArray(v) ? v : [v]).map(v => coerceAt(v, f.rest.type, n, f.rest.name)); } else if (pi < pos.length) throw new ScriptError(`${n.name}() takes at most ${f.params.filter(p => !p.subject).length} values, but got ${pos.length - (piped ? 1 : 0)}: ${signature(f)}.`, n.line, n.col, 'ARGS');
     for (const k of Object.keys(kw)) if (!names.includes(k)) { const s = suggest(k, names); throw new ScriptError(`${n.name}() has no option called "${k}".` + (s ? ` Did you mean "${s}"?` : ` Options: ${names.filter(x => x !== 'subject').join(', ') || 'none'}.`), n.line, n.col, 'ARGS'); }
     // variadic: first positional (before the rest) are the fixed params; rest follow
     let out;
@@ -260,11 +295,31 @@ export function evaluate(src, options = {}) {
     if (isSolid(out)) { if (out.mesh.idx.length / 3 > opts.maxTris) throw new ScriptError(`${n.name}(): the shape has more than ${opts.maxTris.toLocaleString()} triangles.`, n.line, n.col, 'TOO_BIG', 'Lower the segment counts.'); }
     return out;
   }
+  function bindArgs(uf, pos, kw, n) {
+    const frame = new Map(), names = uf.params.map(p => p.name); let pi = 0;
+    for (const k of Object.keys(kw)) if (!names.includes(k)) throw new ScriptError(`${uf.name}() has no option called "${k}". Options: ${names.join(', ') || 'none'}.`, n.line, n.col, 'ARGS');
+    if (pos.length > uf.params.length) throw new ScriptError(`${uf.name}() takes at most ${uf.params.length} values, but got ${pos.length}: fn ${uf.name}(${names.join(', ')}).`, n.line, n.col, 'ARGS');
+    const saved = scope; scope = frame;
+    try { for (const p of uf.params) { if (p.name in kw) frame.set(p.name, kw[p.name]); else if (pi < pos.length) frame.set(p.name, pos[pi++]); else if (p.def) frame.set(p.name, evalNode(p.def)); else throw new ScriptError(`${uf.name}() needs "${p.name}": fn ${uf.name}(${names.join(', ')}).`, n.line, n.col, 'ARGS'); } } finally { scope = saved; }
+    return frame;
+  }
+  function runFn(uf, frame, n) {
+    if (++fnDepth > 40) { fnDepth = 0; throw new ScriptError(`${uf.name}() calls itself too deeply.`, n.line, n.col, 'RECURSION', 'A function cannot call itself. Use map(range(n), fn) to repeat.'); }
+    const saved = scope; scope = frame; try { return evalNode(uf.body); } finally { scope = saved; fnDepth = Math.max(0, fnDepth - 1); }
+  }
+  function callUser(uf, n, subject, piped) {
+    const pos = [], kw = {}; for (const a of n.args) { const v = evalNode(a.value); if (a.name) kw[a.name] = v; else pos.push(v); }
+    if (piped) pos.unshift(subject);
+    return runFn(uf, bindArgs(uf, pos, kw, n), n);
+  }
+  ctx.callFn = (uf, args, n) => runFn(uf, bindArgs(uf, args, {}, n || { line: 0, col: 0 }), n || { line: 0, col: 0 });
   const prefix = (name, msg) => new RegExp('^' + name + '\\(').test(msg) || /^[a-z_]+\(\):/.test(msg) ? msg : `${name}(): ${msg}`;
   function coerceAt(v, type, n, pname) { try { return coerce(v, type, n.name, pname); } catch (e) { if (e instanceof ScriptError) { e.line = n.line; e.col = n.col; } throw e; } }
 
   try {
     for (const s of ast) {
+      if (s.t === 'fn') { vars.set(s.name, { kind: 'fn', name: s.name, params: s.params, body: s.body, line: s.line }); continue; }
+      if (s.t === 'assign' && SELECTORS.includes(s.name) && !result.warnings.some(w => w.code === 'SELECTOR_NAME')) result.warnings.push({ code: 'SELECTOR_NAME', level: 'warn', message: `"${s.name}" is also a face selector (top, bottom, sides…). It still works as a selector inside bevel(…) and paint(…), but a clearer name such as ${s.name}_part avoids confusion.` });
       const v = evalNode(s.value);
       if (s.t === 'assign') { vars.set(s.name, v); if (isSolid(v)) { const i = order.indexOf(s.name); if (i >= 0) order.splice(i, 1); order.push(s.name); consumed.delete(s.name); } }
       else if (isSolid(v)) bare.push(v);

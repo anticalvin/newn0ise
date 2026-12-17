@@ -6,6 +6,8 @@
 // bottom-left TOP (looking down, X right, Z down the page), bottom-right ISO. Flat shading, dark outlines where depth, part or
 // angle changes. Parts are tinted by their material; a part with no material is grey.
 
+import { cornerNormals } from './export.js';
+
 const V = {
   front: { r: (x, y, z) => [x, y, -z] },
   side:  { r: (x, y, z) => [-z, y, -x] },
@@ -40,10 +42,10 @@ function bounds(result) {
 const srgb = v => Math.round(255 * Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2));
 
 function renderView(result, name, W, H, B, scale) {
-  const rot = V[name].r, depth = new Float32Array(W * H).fill(Infinity), pid = new Int16Array(W * H).fill(-1), shade = new Float32Array(W * H), col = new Uint8Array(W * H * 3), nrm = new Int32Array(W * H).fill(-1);
+  const rot = V[name].r, depth = new Float32Array(W * H).fill(Infinity), pid = new Int16Array(W * H).fill(-1), fnr = new Float32Array(W * H * 3), col = new Uint8Array(W * H * 3);
   const L = [-0.35, 0.8, 0.5], ll = Math.hypot(...L); L[0] /= ll; L[1] /= ll; L[2] /= ll;
   result.parts.forEach((p, pi) => {
-    const q = p.mesh.pos, ix = p.mesh.idx, mt = p.mesh.mat;
+    const q = p.mesh.pos, ix = p.mesh.idx, mt = p.mesh.mat, CN = cornerNormals(p.mesh, 38).corner;
     for (let t = 0; t < ix.length; t += 3) {
       const P = [0, 1, 2].map(j => { const o = ix[t + j] * 3, r = rot(q[o] - B.c[0], q[o + 1] - B.c[1], q[o + 2] - B.c[2]); return [W / 2 + r[0] * scale, H / 2 - r[1] * scale, r[2]]; });
       const ax = P[1][0] - P[0][0], ay = P[1][1] - P[0][1], bx = P[2][0] - P[0][0], by = P[2][1] - P[0][1], area = ax * by - ay * bx; if (Math.abs(area) < 1e-9) continue;
@@ -51,15 +53,18 @@ function renderView(result, name, W, H, B, scale) {
       const A = [0, 1, 2].map(j => { const o = ix[t + j] * 3; return rot(q[o], q[o + 1], q[o + 2]); });
       const ux = A[1][0] - A[0][0], uy = A[1][1] - A[0][1], uz = A[1][2] - A[0][2], vx = A[2][0] - A[0][0], vy = A[2][1] - A[0][1], vz = A[2][2] - A[0][2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }   // meshes are closed, so a back face is never the nearest one; this keeps flipped triangles visible
-      const lit = 0.32 + 0.68 * Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), m = result.materials[mt ? mt[t / 3] : 0] || result.materials[0], c = (m && m.color) || [0.72, 0.72, 0.72];
-      const rgb = [srgb(c[0] * lit), srgb(c[1] * lit), srgb(c[2] * lit)], nq = Math.round((nx + 1) * 6) * 169 + Math.round((ny + 1) * 6) * 13 + Math.round((nz + 1) * 6);
+      const flip = nz < 0 ? -1 : 1; nx *= flip; ny *= flip; nz *= flip;   // meshes are closed, so a back face is never the nearest one; this keeps flipped triangles visible
+      const m = result.materials[mt ? mt[t / 3] : 0] || result.materials[0], c = (m && m.color) || [0.72, 0.72, 0.72];
+      const VN = [0, 1, 2].map(j => { const r = rot(CN[(t / 3) * 9 + j * 3], CN[(t / 3) * 9 + j * 3 + 1], CN[(t / 3) * 9 + j * 3 + 2]); return [r[0] * flip, r[1] * flip, r[2] * flip]; });   // smooth corner normals, so a vase shades round instead of in facets
       const x0 = Math.max(0, Math.floor(Math.min(P[0][0], P[1][0], P[2][0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(P[0][0], P[1][0], P[2][0]))), y0 = Math.max(0, Math.floor(Math.min(P[0][1], P[1][1], P[2][1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(P[0][1], P[1][1], P[2][1])));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const px = x + 0.5 - P[0][0], py = y + 0.5 - P[0][1], w1 = (px * by - py * bx) / area, w2 = (ax * py - ay * px) / area, w0 = 1 - w1 - w2;
         if (w0 < -1e-4 || w1 < -1e-4 || w2 < -1e-4) continue;
         const z = w0 * P[0][2] + w1 * P[1][2] + w2 * P[2][2], k = y * W + x;
-        if (z < depth[k] || (z === depth[k] && false)) { depth[k] = z; pid[k] = pi; nrm[k] = nq; col[k * 3] = rgb[0]; col[k * 3 + 1] = rgb[1]; col[k * 3 + 2] = rgb[2]; }
+        if (z < depth[k]) {
+          const sx = w0 * VN[0][0] + w1 * VN[1][0] + w2 * VN[2][0], sy = w0 * VN[0][1] + w1 * VN[1][1] + w2 * VN[2][1], sz = w0 * VN[0][2] + w1 * VN[1][2] + w2 * VN[2][2], sl = Math.hypot(sx, sy, sz) || 1, lit = 0.32 + 0.68 * Math.max(0, (sx * L[0] + sy * L[1] + sz * L[2]) / sl);
+          depth[k] = z; pid[k] = pi; fnr[k * 3] = nx; fnr[k * 3 + 1] = ny; fnr[k * 3 + 2] = nz; col[k * 3] = srgb(c[0] * lit); col[k * 3 + 1] = srgb(c[1] * lit); col[k * 3 + 2] = srgb(c[2] * lit);
+        }
       }
     }
   });
@@ -67,7 +72,7 @@ function renderView(result, name, W, H, B, scale) {
   const out = new Uint8Array(W * H * 3).fill(246), span = (B.size[0] + B.size[1] + B.size[2]) / 3 * scale, thr = Math.max(1e-6, 0.012 * Math.max(...B.size));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = y * W + x; if (pid[k] < 0) { if ((x % 40 === 0 || y % 40 === 0)) { out[k * 3] = out[k * 3 + 1] = out[k * 3 + 2] = 238; } continue; }
-    let edge = false; for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) { edge = true; break; } const j = yy * W + xx; if (pid[j] < 0 || pid[j] !== pid[k] || Math.abs(depth[j] - depth[k]) > thr || nrm[j] !== nrm[k]) { edge = true; break; } }
+    let edge = false; for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) { edge = true; break; } const j = yy * W + xx; if (pid[j] < 0 || pid[j] !== pid[k] || Math.abs(depth[j] - depth[k]) > thr || fnr[j * 3] * fnr[k * 3] + fnr[j * 3 + 1] * fnr[k * 3 + 1] + fnr[j * 3 + 2] * fnr[k * 3 + 2] < 0.82) { edge = true; break; } }   // a crease: faces more than about 35 degrees apart
     if (edge) { out[k * 3] = out[k * 3 + 1] = out[k * 3 + 2] = 28; } else { out[k * 3] = col[k * 3]; out[k * 3 + 1] = col[k * 3 + 1]; out[k * 3 + 2] = col[k * 3 + 2]; }
   }
   return out;
