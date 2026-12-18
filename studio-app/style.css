@@ -992,3 +992,43 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 
 /* phone header: Board stays in the tool switcher and the menu, so the three dots keep their place in one row */
 @media(max-width:959px),(max-height:549px){#board-link{display:none!important}}
+
+/* Canvas instruments share a row with the active gesture, including when docked. */
+.app .xhud{gap:4px;border:1px solid #ffffff24;background:#202022f5;border-radius:16px;padding:4px;box-shadow:0 6px 24px #0003;align-items:center;scrollbar-width:none}
+.app .xhud button{padding-inline:12px;border-radius:11px;background:#ffffff09;font-size:12px}
+.app .xhud button:hover,.app .xhud button[aria-pressed=true]{background:var(--n-acc,#eee5d6);color:var(--n-on-acc,#111)}
+.app .xhud input[type=color]{flex:none;width:44px;height:44px;background:transparent;padding:6px;border:0;cursor:pointer}
+.xhud input::-webkit-color-swatch-wrapper{padding:0}
+.xhud input::-webkit-color-swatch{border:2px solid #fff6;border-radius:50%}
+.xhud input[type=range]{accent-color:var(--n-acc,#eee5d6);width:clamp(70px,21vw,136px);height:44px;flex:none;touch-action:none}
+.xhud output,.transform-readout{white-space:pre;font:12px var(--f-mono,monospace);color:#ede9e1}
+.xhud output{min-width:43px}
+.transform-readout{position:absolute;top:12px;left:50%;transform:translateX(-50%);pointer-events:none;background:#181819ee;padding:8px 13px;border:1px solid #ffffff30;border-radius:10px;z-index:4}
+.transform-readout:empty{display:none}
+#studioContext{max-height:min(68dvh,480px);overflow:auto;overscroll-behavior:contain;border-radius:15px}
+#studioContext.peek{opacity:1}
+#studioContext button.hot{background:#eee5d6;color:#161616}
+@media(pointer:coarse),(max-width:680px){
+ #studioContext:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(314px,calc(100vw - 16px));gap:3px}
+ #studioContext button{min-height:46px;white-space:normal;overflow-wrap:anywhere;border-radius:10px;background-color:#ffffff08;font-size:13px}
+ #studioContext button.hot{background:#eee5d6}
+ .app .xhud{margin:2px 6px;max-width:calc(100% - 12px)}
+ .app .xhud .xlabel{padding:0 4px}
+}
+.app .stage>.xhud{position:static;transform:none;align-self:center;flex:none;margin:2px 6px}
+.app :is(.viewgraph,.viewspatial)>.xhud,.app.immersive .xhud{display:none}
+@media(min-width:681px) and (pointer:fine){
+ .app .stage>.xhud{padding:3px;border-radius:12px;margin-bottom:6px}
+ .app .xhud button,.app .xhud input{min-height:32px;height:32px}
+ .app .xhud input[type=color]{padding:2px 8px}
+ #layerlist .layer>.eye{min-width:24px;width:24px;padding:0}
+ #layerlist .layer>.layer-grip{width:15px}
+ #layerlist .layer>button[data-action$=":select"]{gap:5px;padding:5px 2px}
+ #layerlist .layer .thumb{width:24px;height:24px;flex:none}
+}
+.all-tools{display:none}
+.stagefoot.hastools .all-tools{display:block;flex:none;min-height:44px;padding:0 11px;border-right:1px solid #ffffff30;font-size:12px;font-weight:600;color:#eee5d6}
+.stagefoot.hastools #tools{min-width:0}
+#modalcontent.tool-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#modalcontent.tool-grid button{min-width:0;min-height:56px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:12px;padding:5px}
+#modalcontent.tool-grid button[aria-pressed=true]{background:#eee5d6;color:#141414}
