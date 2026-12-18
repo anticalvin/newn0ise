@@ -121,6 +121,14 @@ node tools/model.mjs --from sketch.n0model.json --update-project body.zip --obje
 
 In Lab: `publishPath(points, {closed: true})` then **Make 3D body**. In 3D the Model tab shows Rounded volume / Extrude, Depth, Edge roundness, Front / back, Fold guides and Front / Three-quarter views. **Update** in Lab rebuilds the same object in place.
 
+## Place on surface
+
+`eye = place_on(cloth, "ellipse", at=[-0.35, 0.15], size=0.2, aspect=1.4, mode="inset", depth=0.03, label="Eye L") | mat("eye", "#111")`
+
+Lays a shape onto a body so it follows the body's curve: the shape is triangulated, then every vertex is dropped onto the surface along the view axis. `mode="conform"` is a thin skin on the surface, `"inset"` a pocket filled flush (recessed by `depth`), `"raise"` a relief standing `height` above it. Shapes: circle, ellipse, plus, rounded, diamond, star, or `svg="M … Z"` (lines and curves). Use the body's own coordinates, before moving it. If any part of the insert would be off the body, the build stops and says which insert and where; nothing is moved for you. Put the body and its inserts in one `assembly`, and `group(eye, plus)` so a plus travels with its eye; declare `inset_in`, `layered` or `fixed_to` so the checks stay quiet.
+
+In the 3D page, the Model tab's "Place on surface" lists the inserts: mode, shape, position (or tap the body), size, stretch, turn, height or depth, colour, "Sits on" (the body or another insert: a child moves with its parent), Duplicate, Mirror (a linked copy reflected about the body's axis) and Remove. A change that makes an insert miss the body keeps the last good shape and marks the insert.
+
 ## Ten rules
 
 1. Name every part; let names carry meaning (`leg_fl`, `door_slab`).

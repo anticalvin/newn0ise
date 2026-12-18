@@ -296,7 +296,7 @@ function buildModelKit(){
     }});
   P.setPreviewVisible=v=>{if(prev)prev.visible=v;};
   window.__model=P;installN0Model();
-  window.__volPanel=createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent:paneEls.model,getObj:()=>objById(S.sel),rebuild:rebuildVolume,view:volumeView});
+  window.__volPanel=createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent:paneEls.model,getObj:()=>objById(S.sel),rebuild:rebuildVolume,view:volumeView,pick:pickOnBody});
   return P;
 }
 function registerObject(name,root,kind,{fit=true,size=1.8,meta={},box=null}={}){
@@ -3199,9 +3199,11 @@ function swapModelRoot(o,r,script){const g=buildModelGroup(THREE,r,{name:o.name}
 function rebuildVolume(o,script,{final}={}){
   let r;try{r=evaluateModel(script,{});}catch(e){return {ok:false,message:String(e.message||e)};}
   if(!r.ok||!r.parts.length){const e=(r.errors&&r.errors[0])||{};return {ok:false,message:e.message||'it did not build.',next:e.hint||''};}
-  swapModelRoot(o,r,script);if(final){try{uPush();}catch(e){}}
+  swapModelRoot(o,r,script);if(final){try{uPush();}catch(e){}try{(MKP||window.__model).reloadSource();}catch(e){}}
   return {ok:true,triangles:r.parts.reduce((t,p)=>t+p.mesh.idx.length/3,0)};
 }
+function pickOnBody(){return new Promise(res=>{const o=objById(S.sel);if(!o||!renderer){toast(renderer?'Select the body first.':'Tapping needs the 3D view, which this browser cannot draw. Type the position with the sliders instead.',4000);res(null);return;}
+  toast('Tap the body where it should go.',5000);const rc=new THREE.Raycaster(),h=e=>{e.preventDefault();e.stopPropagation();canvas.removeEventListener('pointerdown',h,true);const r=canvas.getBoundingClientRect();rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),camera);const hits=rc.intersectObject(o.root,true);if(!hits.length){toast('That tap missed the body. Try again.',3000);res(null);return;}const p=o.root.worldToLocal(hits[0].point.clone());res([+p.x.toFixed(4),+p.y.toFixed(4)]);};canvas.addEventListener('pointerdown',h,true);});}
 function volumeView(name){const o=objById(S.sel);if(!o)return;const b=holderBox(o.holder);if(b.isEmpty())return;const c=b.getCenter(new THREE.Vector3());controls.target.copy(c);const d=name==='front'?new THREE.Vector3(0,0,1):new THREE.Vector3(1,.45,1).normalize();camera.position.copy(c).addScaledVector(d,3);frameObj(o);}
 async function createVolumeFromPath(pm){
   const p=pm.path.p,pts=[];for(let i=0;i+2<p.length;i+=3)pts.push([p[i],p[i+1]]);

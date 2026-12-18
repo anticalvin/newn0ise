@@ -64,12 +64,12 @@ function delaunay(pts) {
 // -> {ok, mesh:{pos,idx,mat}, triangles, vertices, outline, ms} or {ok:false, reason, next, where}
 export function buildVolume(pts, o = {}) {
   const t0 = Date.now(), v = validatePath(pts, { closed: o.closed }); if (!v.ok) return v;
-  const mode = o.mode === 'extrude' ? 'extrude' : 'rounded', unit = num(o.unit) ? o.unit : 1, detail = Math.max(0.15, Math.min(1, num(o.detail) ? o.detail : 1));
+  const mode = o.mode === 'extrude' ? 'extrude' : 'rounded', unit = num(o.unit) ? o.unit : 1, detail = Math.max(0.02, Math.min(1, num(o.detail) ? o.detail : 1));
   const size = Math.max(v.width, v.height), depth = num(o.depth) && o.depth > 0 ? o.depth : size * 0.3, bias = Math.max(-1, Math.min(1, num(o.bias) ? o.bias : 0));
   const aF = depth * (0.5 + 0.5 * bias), aB = depth * (0.5 - 0.5 * bias);
   const inradius = (() => { let best = 0; const P = v.points; for (let k = 0; k < 400; k++) { const x = v.min[0] + (k * 0.6180339887 % 1) * v.width, y = v.min[1] + ((k * 0.7548776662) % 1) * v.height; if (!inPoly(P, x, y)) continue; let d = Infinity; for (let i = 0; i < P.length; i++) d = Math.min(d, distSeg(x, y, P[i], P[(i + 1) % P.length])); best = Math.max(best, d); } return best || size * 0.1; })();
   const r = Math.min(num(o.roundness) && o.roundness > 0 ? o.roundness : Math.min(aF, aB, depth / 2) || depth / 2, inradius);   // the edge cannot be rounder than the shape is wide
-  const target = Math.round(900 + 3600 * detail * detail), hb0 = Math.sqrt(v.area / target) * 1.25, per = (() => { let L = 0; for (let i = 0; i < v.points.length; i++) { const a = v.points[i], b = v.points[(i + 1) % v.points.length]; L += Math.hypot(a[0] - b[0], a[1] - b[1]); } return L; })();
+  const target = num(o.target) ? Math.max(60, Math.round(o.target)) : Math.round(900 + 3600 * detail * detail), hb0 = Math.sqrt(v.area / target) * 1.25, per = (() => { let L = 0; for (let i = 0; i < v.points.length; i++) { const a = v.points[i], b = v.points[(i + 1) % v.points.length]; L += Math.hypot(a[0] - b[0], a[1] - b[1]); } return L; })();
   const hb = Math.max(hb0, per / (target * 0.5));
   // boundary: keep every original point, subdivide long edges
   const B = []; for (let i = 0; i < v.points.length; i++) { const a = v.points[i], b = v.points[(i + 1) % v.points.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.ceil(L / hb)); for (let s = 0; s < k; s++) B.push([a[0] + (b[0] - a[0]) * s / k, a[1] + (b[1] - a[1]) * s / k]); }
@@ -122,10 +122,42 @@ export function buildVolume(pts, o = {}) {
 
 // The script an object made from a path is built from. People can read and edit it; the panel's sliders rewrite the numbers.
 const r4 = v => +(+v).toFixed(4);
+const ident = n => String(n || 'body').replace(/[^A-Za-z0-9_]/g, '_').replace(/^([0-9])/, 'p_$1').replace(/^_+/, '') || 'body';
+const str = v => JSON.stringify(String(v));
+// An insert that mirrors another one follows it: same shape, mode and size, reflected about the body's axis. Editing the source moves both.
+export function effectiveInsert(spec, ins, depth = 0) {
+  if (!ins.mirrorOf && ins.parent && ins.parent !== 'cloth' && depth <= 4) {   // a child's position is an offset from its parent, so it moves with it
+    const par = (spec.inserts || []).find(x => x.id === ins.parent);
+    if (par) { const pe = effectiveInsert(spec, par, depth + 1); return { ...ins, at: [pe.at[0] + ins.at[0] * (pe.flip ? -1 : 1), pe.at[1] + ins.at[1]], rot: (ins.rot || 0), flip: ins.flip };}
+  }
+  if (!ins.mirrorOf || depth > 4) return ins;
+  const src = (spec.inserts || []).find(x => x.id === ins.mirrorOf); if (!src) return ins;
+  const e = effectiveInsert(spec, src, depth + 1), axis = spec.axis != null ? spec.axis : (() => { const xs = spec.pts.map(p => p[0]); return (Math.min(...xs) + Math.max(...xs)) / 2; })();
+  return { ...e, id: ins.id, name: ins.name, mirrorOf: ins.mirrorOf, parent: ins.parent, at: [2 * axis - e.at[0], e.at[1]], flip: !e.flip, rot: -(e.rot || 0), color: ins.color || e.color };
+}
 export function volumeScript(spec, detail = 1) {
   const pts = spec.pts.map(p => [r4(p[0]), r4(p[1])]), f = (spec.folds || []).map(q => [r4(q.x1), r4(q.y1), r4(q.x2), r4(q.y2), r4(q.depth), r4(q.width || 0.06)]);
-  return `# made from a closed path: ${spec.pts.length} points, ${spec.mode}\n` +
-    `${spec.name ? spec.name.replace(/[^A-Za-z0-9_]/g, '_').replace(/^([0-9])/, 'p_$1') : 'body'} = outline_volume(${JSON.stringify(pts)}, depth=${r4(spec.depth)}, roundness=${r4(spec.roundness)}, bias=${r4(spec.bias)}, mode="${spec.mode}", detail=${r4(detail)}${f.length ? ', folds=' + JSON.stringify(f) : ''})\n`;
+  const call = `outline_volume(${JSON.stringify(pts)}, depth=${r4(spec.depth)}, roundness=${r4(spec.roundness)}, bias=${r4(spec.bias)}, mode="${spec.mode}", detail=${r4(detail)}${f.length ? ', folds=' + JSON.stringify(f) : ''})`;
+  const ins = (spec.inserts || []).map(i => effectiveInsert(spec, i));
+  if (!ins.length) return `# made from a closed path: ${spec.pts.length} points, ${spec.mode}\n${ident(spec.name)} = ${call}${spec.color ? ` | mat("cloth", ${str(spec.color)})` : ''}\n`;
+  const ids = ins.map(i => ident(i.id)), byId = Object.fromEntries(ins.map((i, k) => [i.id, k]));
+  const rootOf = i => { let c = i, g = 0; while (c.parent && c.parent !== 'cloth' && byId[c.parent] != null && g++ < 8) c = ins[byId[c.parent]]; return c; };
+  const kids = new Map(); for (const i of ins) { const r = rootOf(i); if (r.id !== i.id) (kids.get(r.id) || kids.set(r.id, []).get(r.id)).push(i.id); }
+  const pathOf = i => { const r = rootOf(i); return kids.has(r.id) ? `${ident(r.id)}_unit.${ident(i.id)}` : ident(i.id); };
+  const L = [`# made from a closed path: ${spec.pts.length} points, ${spec.mode}, ${ins.length} insert${ins.length === 1 ? '' : 's'} placed on its surface`, `assembly ${ident(spec.name)}_body()`, `  cloth = ${call}${spec.color ? ` | mat("cloth", ${str(spec.color)})` : ''}`];
+  for (const i of ins) {
+    const parent = i.parent && i.parent !== 'cloth' && byId[i.parent] != null ? ident(i.parent) : 'cloth', args = [`${parent}`, str(i.svg ? 'circle' : i.shape || 'circle'), `at=[${r4(i.at[0])}, ${r4(i.at[1])}]`, `size=${r4(i.size)}`, `mode=${str(i.mode || 'conform')}`];
+    if (i.aspect && i.aspect !== 1) args.push(`aspect=${r4(i.aspect)}`); if (i.rot) args.push(`rot=${r4(i.rot)}`); if (i.flip) args.push('flip=true'); if (i.mode === 'raise' || i.mode === 'conform') args.push(`height=${r4(i.height || i.size * 0.06)}`); if (i.mode === 'inset') args.push(`depth=${r4(i.depth || i.size * 0.12)}`);
+    if (i.svg) args.push(`svg=${str(i.svg)}`); if (i.face === 'back') args.push('face="back"'); args.push(`label=${str(i.name || i.id)}`);
+    L.push(`  ${ident(i.id)} = place_on(${args.join(', ')})${i.color ? ` | mat(${str(ident(i.id))}, ${str(i.color)})` : ''}`);
+  }
+  for (const [r, list] of kids) L.push(`  ${ident(r)}_unit = group(${[r, ...list].map(ident).join(', ')})`);
+  for (const i of ins) {
+    const parentIns = i.parent && i.parent !== 'cloth' && byId[i.parent] != null ? ins[byId[i.parent]] : null, other = parentIns ? pathOf(parentIns) : 'cloth', me = pathOf(i);
+    L.push(`  ${i.mode === 'inset' ? 'inset_in' : i.mode === 'raise' ? 'fixed_to' : 'layered'}(${str(me)}, ${str(other)})`);
+  }
+  L.push('end', `${ident(spec.name)} = ${ident(spec.name)}_body()`);
+  return L.join('\n') + '\n';
 }
 // A first spec for a path: depth a third of the size, edges a quarter of the depth, no folds.
 export function defaultSpec(points, name = 'body') {

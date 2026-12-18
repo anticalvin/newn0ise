@@ -156,6 +156,7 @@ export function createModelPanel(host, h) {
     root, run, get src() { return S.src; }, get result() { return S.result; }, get name() { return S.name; },
     setSource(src, name) { if (name) { S.name = name; nameIn.value = name; } setSrc(src, true); run(); },
     place() { placeNow(false); },
+    reloadSource() { S.loaded = null; sync(); },   // the selected object's script changed from outside (a panel rewrote it): show the new text so a later Update cannot put the old one back
     get meshes() { return S.meshes; },
     setMeshes(m) { S.meshes = m || {}; drawMeshes(); },
     addMeshes(m) { S.meshes = { ...S.meshes, ...m }; drawMeshes(); if (!/mesh\(/.test(S.src)) { const r = evaluateMeshes(m); setSrc(S.src.trim() ? S.src.replace(/\s*$/, '\n') + r.script.split('\n').slice(1).join('\n') : r.script, true); } run(); },
