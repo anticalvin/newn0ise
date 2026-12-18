@@ -1027,8 +1027,12 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
  #layerlist .layer .thumb{width:24px;height:24px;flex:none}
 }
 .all-tools{display:none}
-.stagefoot.hastools .all-tools{display:block;flex:none;min-height:44px;padding:0 11px;border-right:1px solid #ffffff30;font-size:12px;font-weight:600;color:#eee5d6}
+.stagefoot.hastools .all-tools{display:block;flex:none;min-height:44px;width:44px;padding:0;display:grid;place-items:center;border-right:1px solid #ffffff30;color:#eee5d6}
 .stagefoot.hastools #tools{min-width:0}
 #modalcontent.tool-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #modalcontent.tool-grid button{min-width:0;min-height:56px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:12px;padding:5px}
 #modalcontent.tool-grid button[aria-pressed=true]{background:#eee5d6;color:#141414}
+
+/* tool options float over the canvas bottom edge: they never take layout space, so the canvas keeps its size */
+.stage{position:relative}
+.app .stage>.xhud,.stage>.xhud,.xhud{position:absolute;left:50%;right:auto;top:auto;transform:translateX(-50%);bottom:calc(var(--stagefoot,48px) + 10px);margin:0;flex:none;max-width:calc(100% - 16px);z-index:9}

@@ -1540,6 +1540,7 @@
     syncHud();
   }
 
+  let hudHidden = false;   /* click the active drawing tool again to put its options away, and again to bring them back */
   /* floating controls for a phone: ratio lock while sizing, point tools while drawing or editing a vector */
   hud = document.createElement('div');
   hud.className = 'xhud'; hud.setAttribute('role','toolbar'); hud.setAttribute('aria-label','Canvas controls');
@@ -1559,7 +1560,7 @@
     const penning = tool === 'pen', sizing = tool === 'select' && !editAnchors && stretchable(visibleSelection());
     const sel = editing && anchorSel >= 0 ? l.points[anchorSel] : null;
     const drawing = DRAW_TOOLS.includes(tool);
-    const key = [doc.artboardLocked,tool,shape,paintColor,selection.join(","),l?.locked,l?.type,l?.fill,l?.stroke,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
+    const key = [hudHidden,doc.artboardLocked,tool,shape,paintColor,selection.join(","),l?.locked,l?.type,l?.fill,l?.stroke,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
     if (key === hudKey && hud.targetLayer === l) { hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches); return; }
     hud.targetLayer = l; hudKey = key; hud.replaceChildren();
     const btn = (label,run,opts = {}) => {
@@ -1575,7 +1576,7 @@
       input.onchange = () => { apply(input.value); syncHud(); };
       hud.append(input);
     };
-    if (drawing) {
+    if (drawing && !hudHidden) {
       const name = {brush:'Brush',eraser:'Eraser',pen:'Pen',text:'Text',shape:'Shape',line:'Line',gradient:'Gradient'}[tool];
       const tag = document.createElement('span'); tag.className = 'xlabel';
       tag.textContent = returnToSelect || mobile.matches ? name : name+' · stays on · Esc to exit';
@@ -1596,12 +1597,6 @@
       if (!pen.length) btn(tool === 'shape' ? V.shapes[shape] : 'Options',() => toolPalette(tool,hud));
 
       btn('Select',() => { pickArmed = !pickArmed; hudKey = ''; notice(pickArmed ? 'Tap an object to select it.' : 'Select off.'); syncHud(); },{pressed:pickArmed});
-    }
-    if (tool === 'select' && !l && !doc.artboardLocked) {
-      btn('Import',() => $('imageFile').click());
-      btn('Text',() => setTool('text'));
-      btn('Shape',() => toolPalette('shape',hud));
-      btn('Draw',() => setTool('brush'));
     }
     if (tool === 'select' && l && !editing && !l.locked && !doc.artboardLocked) {
       if (selection.length === 1) {
@@ -1632,6 +1627,7 @@
     hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches);
   }
   function setTool(next) {
+    if (next !== tool) hudHidden = false;
     if (tool === 'pen' && next !== 'pen') { pen = []; hover = null; }
     if (next !== 'select' && next !== 'direct') editAnchors = false;
     if (next !== tool) n0react('tool', next === 'select' ? 'Back to select.' : `${next} tool. Let's go.`);
@@ -4225,7 +4221,7 @@
 
   /* phones: the one toolstrip moves into the dark footer inside the artboard frame (no second toolbar); it moves back on wider screens and in full screen */
   { const tools = $('tools'), foot = document.querySelector('.stagefoot'), shell = document.querySelector('.app'), phone = matchMedia('(max-width:680px)');
-    const tray = action('Tools',() => {
+    const tray = action('',() => {
       const controls = [...tools.querySelectorAll('[data-tool]')];
       const labels = {select:'Select',direct:'Points',brush:'Brush',picker:'Pick colour',marquee:'Marquee',wand:'Wand',add:'Add…'};
       menu('Canvas tools',controls.map(b => {
@@ -4243,7 +4239,8 @@
         grid.children[i].setAttribute('aria-pressed',String(b.dataset.tool === tool));
       });
     });
-    tray.className = 'all-tools'; tray.setAttribute('aria-haspopup','dialog');
+    tray.className = 'all-tools'; tray.setAttribute('aria-haspopup','dialog'); tray.setAttribute('aria-label','All tools'); tray.title = 'All tools';
+    tray.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">'+[5,12,19].flatMap(y => [5,12,19].map(x => `<circle cx="${x}" cy="${y}" r="1.7"/>`)).join('')+'</svg>';
     foot.prepend(tray);
     const place = () => {
       const inFoot = phone.matches && !shell.classList.contains('immersive');
@@ -4304,7 +4301,8 @@
       const wasOpen = $('shapePalette')?._tool === next, repeated = next === tool;
       closeShapePalette(false);
       setTool(next);
-      if (!wasOpen && (repeated || !DRAW_TOOLS.includes(next)) && (PALETTES[next] || next === 'lasso' || next === 'picker')) toolPalette(next);
+      if (repeated && DRAW_TOOLS.includes(next)) { hudHidden = !hudHidden; hudKey = ''; syncHud(); }
+      else if (!wasOpen && !DRAW_TOOLS.includes(next) && (PALETTES[next] || next === 'lasso' || next === 'picker')) toolPalette(next);
       if (next === 'marquee') notice('Drag to select pixels. Shift adds, Alt subtracts.'); else if (next === 'wand') notice('Tap a colour to select what matches it.');
       if (next === 'pen') notice('Tap points or drag handles. Enter or tap Pen to finish.');
       if (next === 'crop') notice('Select an image, then drag the area to keep.');
