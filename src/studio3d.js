@@ -1,3 +1,4 @@
+import {shapeIcon} from './scene-icons.js';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
@@ -136,7 +137,12 @@ const tcHelper=tc.getHelper?tc.getHelper():tc;
 const overlay=new THREE.Scene();overlay.add(tcHelper);
 tcHelper.traverse(n=>{n.userData.noView=true;});
 let PR=null; // pose rig, created once the studio is up
-const LGT=createLighting({THREE,scene,camera,key,hemi,rim,overlay,tc,deps:()=>({S,bump,api,controls}),commit:()=>{try{markDirty();setTimeout(uPush,0);}catch(e){}},deselectObject:()=>{try{selectObj(null);}catch(e){}},reveal:()=>{try{if(S.tab!=='scene')setTab('scene');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);}catch(e){}}});
+const LGT=createLighting({THREE,scene,camera,key,hemi,rim,overlay,tc,deps:()=>({S,bump,api,controls}),commit:()=>{try{markDirty();setTimeout(uPush,0);}catch(e){}},deselectObject:()=>{try{selectObj(null);}catch(e){}},reveal:()=>{
+  showPage('light');
+  const lights=$('#sceneLights');
+  lights.open=true;
+  requestAnimationFrame(()=>lights.querySelector('[aria-expanded=true]')?.scrollIntoView({block:'center'}));
+}});
  // the view modes must not swap the gizmo's own materials (Normal and Depth crashed it)
 tc.addEventListener('dragging-changed',e=>{controls.enabled=!e.value;});
 const pivotH=new THREE.Object3D();scene.add(pivotH);
@@ -2135,6 +2141,7 @@ const TABN=[['scene','Scene'],['build','Build'],['world','World'],['models','Mod
 const paneEls={};let lookSw=null;
 addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#panes'))S.apprTouch=performance.now();},true);addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#panes'))S.apprTouch=performance.now();},true);addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#panes'))S.apprTouch=performance.now();},true);
 function setTab(id){
+  sheetEl.classList.remove('more');sheetEl.scrollTop=0;
   try{const b=document.body;b.classList.remove('n-wipe');void b.offsetWidth;b.classList.add('n-wipe');setTimeout(()=>b.classList.remove('n-wipe'),220);}catch(e){}
   try{if(window.__scu&&window.__scu.on&&id!=='scene'&&id!=='mat')window.__scu.setOn(false);}catch(e){}
   /* Look and Material are one surface: the "look" tab owns a pane with both, switched by a small control at its top. 'mat' stays a valid id for callers. */
@@ -2148,6 +2155,7 @@ function setTab(id){
   if(id==='garm'&&GARM){try{GARM.open();}catch(e){console.error(e);}}
   if(BLD){if(id==='build')BLD.show();else BLD.off();}
   if(id==='mat'&&MS)MS.show();
+
   if(id==='models'&&MODELS)MODELS.show();
   if(MKP)MKP.setPreviewVisible(id==='model');if(id==='model'&&MKP)MKP.show();
   if(id==='world'&&!S._wsChosen&&!S._wsBoot&&window.__wsShow&&!S.objs.some(o=>!(o.meta&&o.meta.player)))window.__wsShow();
@@ -2161,20 +2169,65 @@ function placeTabs(){
   if(tabsEl.parentNode!==sheetEl||tabsEl.nextElementSibling!==ref)sheetEl.insertBefore(tabsEl,ref);
   tabsEl.classList.toggle('dock',!mqDesk.matches);
 }
-/* Phones lead with what you do to the selected object: Add, Transform, Material. The longer workspace list sits behind More. */
+
+// Scene navigation changes with the selection. Keep the actual panels mounted
+// so edits, light controls and imported objects retain their state.
+let scenePage='add', sceneSelection=null;
 function buildQuick(){
-  const q=el('div','quick');q.id='quick';q.setAttribute('role','toolbar');q.setAttribute('aria-label','Add, transform, material');
-  const mk=(k,l,run)=>{const b=el('button','qk',l);b.type='button';b.dataset.q=k;b.addEventListener('click',run);q.appendChild(b);return b;};
-  const jump=(label,miss)=>{q.dataset.last=label==='Selected'?'transform':'add';setTab('scene');if(sheet.idx<2)sheet.setIdx(2);requestAnimationFrame(()=>{const h=[...paneEls.scene.querySelectorAll('.st')].find(e=>e.textContent.trim().startsWith(label));
-    if(h){(h.closest('.sec')||h).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}else if(miss)toast(miss);});};
-  mk('add','Add',()=>jump('Objects'));
-  mk('transform','Transform',()=>jump('Selected','Tap an object first, then Transform.'));
-  mk('mat','Material',()=>{setTab('mat');if(!mqDesk.matches)sheet.setIdx(3);else if(sheet.idx<2)sheet.setIdx(2);});
-  const more=mk('more','More',()=>{const open=sheetEl.classList.toggle('more');more.setAttribute('aria-expanded',String(open));});more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','tabs');
+  const q=el('div','quick');q.id='quick';q.setAttribute('role','group');q.setAttribute('aria-label','Scene controls');
   sheetEl.insertBefore(q,tabsEl);
 }
-function syncQuick(id){const q=$('#quick');if(!q)return;const sel=id==='mat'||(id==='look'&&S.lookSub==='mat')?'mat':id==='scene'?(q.dataset.last==='transform'?'transform':'add'):'';
-  for(const b of q.querySelectorAll('.qk'))if(b.dataset.q!=='more')b.setAttribute('aria-pressed',String(b.dataset.q===sel));}
+function showPage(key){
+  sheetEl.classList.remove('more');
+  scenePage=key;
+  if(S.tab!=='scene')setTab('scene');
+  syncQuick('scene');
+  sheetEl.scrollTop=0;
+  if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);
+}
+function syncQuick(id){
+  const q=$('#quick');if(!q)return;
+  const selected=!!objById(S.sel);
+  const choices=selected?[['edit','Edit'],['mat','Material'],['scene','Scene']]:
+    [['add','Add'],['objects','Objects'],['light','Lighting']];
+  choices.push(['more','Tools']);
+  const active=id==='scene'?scenePage:id==='mat'?'mat':'';
+  q.replaceChildren();
+  for(const [key,label] of choices){
+    const button=el('button','qk',label);button.type='button';button.dataset.q=key;
+    if(key==='more')button.setAttribute('aria-expanded',sheetEl.classList.contains('more'));
+    else button.setAttribute('aria-pressed',key===active);
+    button.onclick=()=>{
+      sheetEl.scrollTop=0;
+      if(key==='more'){
+        button.setAttribute('aria-expanded',sheetEl.classList.toggle('more'));
+        if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);
+        return;
+      }
+      sheetEl.classList.remove('more');
+      if(key==='scene'){selectObj(null);showPage('objects');}
+      else if(key==='mat'){setTab('mat');if(!mqDesk.matches)sheet.setIdx(3);}
+      else showPage(key);
+    };
+    q.append(button);
+  }
+  for(const node of paneEls.scene.children)node.hidden=node.dataset.page!==scenePage;
+}
+function syncSelection(){
+  const id=objById(S.sel)?.id??null;
+  if(sceneSelection===id)return;
+  sceneSelection=id;
+  scenePage=id!=null?'edit':S.objs.length?'objects':'add';
+  if(S.tab==='scene'){
+    sheetEl.classList.remove('more');
+    sheetEl.scrollTop=0;
+    if(!mqDesk.matches&&sheet.idx<2&&!$('#stage').classList.contains('expanded'))sheet.setIdx(2);
+  }
+  syncQuick(S.tab);
+}
+function disclosure(parent,title){
+  const d=el('details','scene-group');d.append(el('summary','',title));parent.append(d);return d;
+}
 function buildTabs(){
   TABN.forEach(([k,l])=>{
     const b=el('button','tab',l);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(TABIC[k]||'')+'</svg><span>'+l+'</span>';b.id='tab_'+k;b.setAttribute('role','tab');
@@ -2202,7 +2255,7 @@ function sliderRow(parent,label,get,set,min,max,step,fmt){
   /* click the number to type an exact value */
   o.style.cursor='text';o.title='Click to type a value';o.tabIndex=0;
   const edit=()=>{const inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.value=String(get());inp.setAttribute('aria-label',label+' value');inp.style.cssText='width:64px;font:inherit;text-align:right;background:#0d0c0b;color:inherit;border:1px solid var(--line,#444);border-radius:4px;padding:2px 4px;min-height:28px';
-    let done=false;const commit=ok=>{if(done)return;done=true;if(ok){const v=parseFloat(inp.value.replace(',','.'));if(isFinite(v)){set(v);}}inp.replaceWith(o);paint();};
+    let done=false;const commit=ok=>{if(done)return;done=true;if(ok){const v=parseFloat(inp.value.replace(',','.'));if(isFinite(v)){set(v);markDirty();setTimeout(uPush,0);}}inp.replaceWith(o);paint();};
     inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')commit(true);else if(e.key==='Escape')commit(false);});inp.addEventListener('blur',()=>commit(true));
     o.replaceWith(inp);inp.focus();inp.select();};
   o.addEventListener('click',edit);o.addEventListener('keydown',e=>{if(e.key==='Enter')edit();});
@@ -2226,12 +2279,33 @@ const KIT=createSceneKit({THREE,S,tc,overlay,stage,el,btn,sec,chipRow,sliderRow,
 window.__kit=KIT;
 function buildScenePane(){
   const p=paneEls.scene;
-  const s1=sec(p,'Objects');
-  objListEl=el('div','olist');s1.appendChild(objListEl);
+  function page(key){
+    const node=el('div','scene-page');node.dataset.page=key;p.append(node);return node;
+  }
+  const add=page('add'),objects=page('objects'),light=page('light'),editPage=page('edit');
+  const s1=sec(add);
+  const list=sec(objects,'Scene objects');
+  objListEl=el('div','olist');list.appendChild(objListEl);
+  list.append(btn('Add object','',()=>showPage('add')));
+  const project=disclosure(objects,'Project & files');
   const grp=(title,open)=>{const d=el('details','acc');if(open)d.open=true;d.innerHTML=`<summary>${title}</summary>`;const inn=el('div','in');inn.classList.add('chips');d.appendChild(inn);s1.appendChild(d);return inn;};
-  const top=el('div','chips');top.style.margin='8px 0';top.append(btn('Import files','pri',()=>$('#file').click()),btn('Garments','',()=>{setTab('garm');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);}),btn('Browse models','pri',()=>browseModels()),btn('Sigil: draw in 3D','',()=>{setTab('draw');if(!mqDesk.matches)sheet.setIdx(1);}),btn('Sample photo','',()=>addPhoto('fold',sampleCanvas())));s1.appendChild(top);
-  const gS=grp('Shapes',true);Object.keys(PRIMS).forEach(k=>gS.appendChild(btn('+ '+k,'',()=>addPrimitive(k))));gS.appendChild(btn('+ SDF shape','pri',()=>{SDFO?SDFO.make():toast('Still loading. Try again in a moment.');}));gS.appendChild(btn('+ Mannequin','pri',()=>addMannequin('Stand')));gS.appendChild(btn('+ My character','pri',()=>addMyCharacter()));
-  {const gB=grp('Combine shapes');const note=el('div','note','Union joins two solids. Cut removes the second from the first, like drilling a hole. Overlap keeps only what they share. Select the first shape (list or scene), pick the second here. Exact needs closed solids. Smooth (SDF) also works on shapes with gaps and can blend the join: raise Blend. Automatic picks for you. The originals are hidden, and Undo brings them back.');note.style.flexBasis='100%';
+  const top=el('div','chips');top.style.margin='8px 0';top.append(btn('Garments','',()=>{setTab('garm');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);}),btn('Sigil: draw in 3D','',()=>{setTab('draw');if(!mqDesk.matches)sheet.setIdx(1);}),btn('Sample photo','',()=>addPhoto('fold',sampleCanvas())));s1.appendChild(top);
+  const starts=disclosure(add,'Creative tools');
+  const starterActions=el('div','chips');
+  for(const id of ['eChar','eSculpt','eMat','eStone','eDemo'])starterActions.append($('#'+id));
+  starts.append(starterActions);
+  const gS=el('div','shape-grid');
+  const sources=el('div','source-row');
+  sources.append(btn('Import files','pri',()=>$('#file').click()),btn('Browse models','',()=>browseModels()));
+  s1.prepend(sources,gS);
+  const extra=disclosure(s1,'More shapes');
+  const moreShapes=el('div','shape-grid');extra.append(moreShapes);
+  for(const k of ['Cube','Sphere','Cylinder','Torus','Cone','Knot','Plane','Capsule','Pyramid','Ring','Ramp','Stairs','Wall','Clay']){
+    const button=btn(k,'',()=>addPrimitive(k));button.dataset.shape=k;button.insertAdjacentHTML('afterbegin',shapeIcon(k));(gS.childElementCount<6?gS:moreShapes).append(button);
+  }
+  extra.appendChild(btn('+ SDF shape','pri',()=>{SDFO?SDFO.make():toast('Still loading. Try again in a moment.');}));
+  s1.insertBefore(extra,top);starts.prepend(top);
+  {const gB=grp('Combine shapes');editPage.append(gB.parentElement);const note=el('div','note','Union joins two solids. Cut removes the second from the first, like drilling a hole. Overlap keeps only what they share. Select the first shape (list or scene), pick the second here. Exact needs closed solids. Smooth (SDF) also works on shapes with gaps and can blend the join: raise Blend. Automatic picks for you. The originals are hidden, and Undo brings them back.');note.style.flexBasis='100%';
    const sel=el('select','field');sel.setAttribute('aria-label','Second shape');sel.style.flex='1 1 100%';
    const fill=()=>{const cur=sel.value;sel.innerHTML='';BOOL.solids().filter(o=>o.id!==S.sel).forEach(o=>{const op=document.createElement('option');op.value=String(o.id);op.textContent=o.name;sel.appendChild(op);});if([...sel.options].some(x=>x.value===cur))sel.value=cur;};
    sel.addEventListener('focus',fill);sel.addEventListener('pointerdown',fill);fill();
@@ -2242,31 +2316,34 @@ function buildScenePane(){
    const mrow=chipRow(gB,[['auto','Automatic'],['sdf','Smooth (SDF)'],['manifold','Exact']],v=>bo.method===v,v=>{bo.method=v;});mrow.style.flexBasis='100%';
    const krow=sliderRow(gB,'Blend',()=>bo.k,v=>{bo.k=Math.max(0,v);},0,0.6,0.01);krow.style.flexBasis='100%';
    const mkb=(t,op,pri)=>{const b=btn(t,pri?'pri':'',()=>go(op,b));return b;};
-   gB.append(note,sel,mkb('Union','union'),mkb('Cut','subtract','pri'),mkb('Overlap','intersect'),keepL,btn('+ Cutter box','',()=>BOOL.addCutter('Cube')),btn('+ Cutter cylinder','',()=>BOOL.addCutter('Cylinder')));}gS.appendChild(btn('Edit character','',()=>{location.href='character.html';}));
+   gB.append(note,sel,mkb('Union','union'),mkb('Cut','subtract','pri'),mkb('Overlap','intersect'),keepL,btn('+ Cutter box','',()=>BOOL.addCutter('Cube')),btn('+ Cutter cylinder','',()=>BOOL.addCutter('Cylinder')));}
   const gC=grp('Characters and sound');
+  gC.appendChild(btn('Edit character','',()=>{location.href='character.html';}));
+  gC.appendChild(btn('+ Mannequin','pri',()=>addMannequin('Stand')));gC.appendChild(btn('+ My character','pri',()=>addMyCharacter()));
   gC.appendChild(btn('+ Human','',async()=>{try{await api.run({cmd:'add',type:'human'});api.run({cmd:'camera',frame:true});}catch(e){toast(e.message||String(e));}}));
   gC.appendChild(btn('+ Visualizer','',()=>addViz('waterfall')));
   const gP=grp('Photo to 3D');Object.keys(P3D).forEach(k=>gP.appendChild(btn('+ '+P3D[k].name,'',()=>pickPhoto(k))));
-  const gJ=grp('Project');
+  const gJ=el('div','chips');project.append(gJ);
   gJ.appendChild(btn('Walk','',()=>$('#bWalk').click()));{const ab=btn('Connect AI','',()=>aiConnect());AI.btn=ab;gJ.appendChild(ab);}gJ.appendChild(btn('Save project','',saveProject));
   gJ.appendChild(btn('Open project','',()=>{const i=document.createElement('input');i.type='file';i.accept='.zip,application/zip';i.onchange=()=>i.files[0]&&importFiles([i.files[0]]);i.click();}));gJ.appendChild(btn('Copy look link','',lookLink));
-  const note=el('div','note','Drop or import: glb, gltf (with its bin and textures), obj (+mtl), stl, ply (mesh, points or 3D Gaussian splat), splat, spz, ksplat, sog. Photos become relief. Videos open the turntable scanner.');s1.appendChild(note);
-  inspEl=el('div');p.appendChild(inspEl);
-  physHost=el('div');p.appendChild(physHost);
-  autoPanel(p);
-  LGT.summary(p,{el,sec});
-  const sE=sec(p,'Environment');
+  const note=el('div','note','Drop or import: glb, gltf (with its bin and textures), obj (+mtl), stl, ply (mesh, points or 3D Gaussian splat), splat, spz, ksplat, sog. Photos become relief. Videos open the turntable scanner.');disclosure(add,'Supported files').append(note);
+  inspEl=el('div','object-editor');editPage.prepend(inspEl);
+  const motion=disclosure(objects,'Physics & animation');
+  physHost=el('div');motion.appendChild(physHost);
+  autoPanel(motion);
+  const env=disclosure(light,'Environment & background');
+  const sE=sec(env);
   sE.appendChild(el('div','note','The light that comes from all around: reflections and soft fill. Pick an HDRI in Material, or keep the studio room.'));
   sliderRow(sE,'Strength',()=>S.env,v=>{S.env=v;scene.environmentIntensity=v;hemi.intensity=.2+v*.7;bump();LGT.refreshSummary();},0,2,.05);
   sliderRow(sE,'Rotation',()=>S.envRot||0,v=>{S.envRot=v;scene.environmentRotation.y=v*Math.PI/180;bump();},0,360,1,v=>Math.round(v)+'°');
   const bgrow=el('div','row');bgrow.innerHTML='<label>Background</label><input type="color" value="#0b0b0c" style="width:100%;height:28px;border:1px solid var(--line);background:none;padding:0"><output></output>';
   bgrow.querySelector('input').addEventListener('input',e=>{S.bg=e.target.value;bump();});sE.appendChild(bgrow);
-  const sK=sec(p,'Studio key light');
+  const sK=sec(light,'Studio light');light.prepend(sK);
   sK.appendChild(el('div','note','The one default light. Sun and sky takes it over while it is on.'));
   sliderRow(sK,'Strength',()=>key.intensity,v=>{key.intensity=v;bump();LGT.refreshSummary();},0,6,.1);
   sliderRow(sK,'Angle',()=>S.lightAz??45,v=>{S.lightAz=v;const r=Math.hypot(key.position.x,key.position.z)||4,a=v*Math.PI/180;key.position.x=Math.cos(a)*r;key.position.z=Math.sin(a)*r;bump();},0,360,1,v=>Math.round(v)+'°');
   sliderRow(sK,'Height',()=>S.lightEl??50,v=>{S.lightEl=v;key.position.y=2+v/100*8;bump();},0,100,1,v=>Math.round(v)+'%');
-  const s3=sec(p,'Stage');
+  const s3=sec(disclosure(light,'Ground, shadows & quality'));
   const sg=el('div','chips');
   const tgc=(label,on,fn)=>{const b=el('button','chip',label);b.setAttribute('aria-pressed',on);b.addEventListener('click',()=>{on=!on;b.setAttribute('aria-pressed',on);fn(on);LGT.refreshSummary();});sg.appendChild(b);};
   tgc('Ground plane',false,v=>api.run({cmd:'environment',ground:v?{color:'#8a8d82',size:60}:false}));
@@ -2274,17 +2351,28 @@ function buildScenePane(){
   tgc('Grid',true,v=>api.run({cmd:'environment',grid:v}));
   s3.appendChild(sg);
   chipRow(s3,[['.5','Draft'],['.8','Normal'],['1','High']],v=>String(S.q)===v,v=>{S.q=parseFloat(v);needResize=true;});
-  LGT.pane(p,{sliderRow,chipRow,btn,el,sec,toast});LGT.setListHook(()=>{try{renderObjList();}catch(e){}});
+  const lights=disclosure(light,'Scene lights');lights.id='sceneLights';
+  light.insertBefore(lights,env);
+  LGT.pane(disclosure(light,'Sun & sky'),{lights,sliderRow,chipRow,btn,el,sec,toast});LGT.setListHook(()=>{try{renderObjList();}catch(e){}});
+  LGT.summary(disclosure(light,'Light summary'),{el,sec});
+  syncQuick(S.tab);
 }
 function renderObjList(){
   if(!objListEl)return;objListEl.innerHTML='';
   if(!S.objs.length&&!LGT.rig.length){objListEl.appendChild(el('div','note','Nothing in the scene yet.'));return;}
   S.objs.slice().reverse().forEach(o=>{
     const r=el('div','orow');r.setAttribute('aria-selected',o.id===S.sel);
-    const eye=el('button','',o.vis?'◉':'○');eye.title='Show / hide';eye.addEventListener('click',()=>{o.vis=!o.vis;o.holder.visible=o.vis;renderObjList();bump();});
+    const eye=el('button','visibility');
+    eye.title=(o.vis?'Hide ':'Show ')+o.name;
+    eye.setAttribute('aria-label',eye.title);
+    eye.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.2"/>'+(o.vis?'':'<path d="m3 3 18 18"/>')+'</svg>';
+    eye.addEventListener('click',()=>{o.vis=!o.vis;o.holder.visible=o.vis;renderObjList();bump();});
     const nm=el('button','nm',o.name);nm.addEventListener('click',()=>selectObj(o.id));
     const bd=el('span','badge',o.kind);
-    const del=el('button','','×');del.title='Delete';del.addEventListener('click',()=>removeObj(o.id));
+    const del=el('button','remove-object');
+    del.title='Delete '+o.name;del.setAttribute('aria-label',del.title);
+    del.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>';
+    del.addEventListener('click',()=>removeObj(o.id));
     r.append(eye,nm,bd,del);objListEl.appendChild(r);
   });
   LGT.rig.slice().reverse().forEach(it=>{
@@ -2298,30 +2386,64 @@ function renderObjList(){
 }
 let reliefT=0;
 const triNote=m=>m.tris?`${m.stats} grid · ${Math.round(m.tris/1000)}k triangles`+(m.maxSlope?` · max slope ${m.maxSlope.toFixed(1)}/${m.slopeLim.toFixed(0)}`:''):'';
+const expandedGroups=new WeakMap();
 function refreshInspector(soft){
   try{paintBar();}catch(e){}
   window.__n0wRefresh&&window.__n0wRefresh();
   window.__worldRefresh&&window.__worldRefresh(soft);
   if(soft){inspSyncs.forEach(f=>f());return;}
-  if(!inspEl)return;inspEl.innerHTML='';inspSyncs=[];
+  if(!inspEl)return;
+  syncSelection();
+  if(inspEl.contains(KIT.scaleBar.el))$('#stage').append(KIT.scaleBar.el);
+  inspEl.innerHTML='';inspSyncs=[];
   const o=objById(S.sel);if(!o){KIT.clearSel();KIT.onChange();return;}
   KIT.onChange();
-  const s=sec(inspEl,'Selected',o.name);
   const h=o.holder;
-  if(PR)posePanel(o);
-  chipRow(s,[['','Orbit'],['translate','Move'],['rotate','Rotate'],['scale','Scale']],v=>(S.gizmo||'')===v,v=>{S.pivot=false;S.gizmo=v||null;if(S.gizmo){tc.attach(h);tc.setMode(S.gizmo);}else tc.detach();bump();refreshInspector();});
+  const s=sec(inspEl);s.classList.add('transform-panel');
+  const mode=S.gizmo||'translate';
+  const modes=el('div','axis-modes');
+  for(const [key,label] of [['translate','Move'],['rotate','Rotate'],['scale','Scale']]){
+    const control=btn(label,'',()=>{setTool(key);sheetEl.scrollTop=0;});
+    control.setAttribute('aria-pressed',S.gizmo===key);modes.append(control);
+  }
+  s.append(modes);
+  const advanced=el('div');
+  const opened=expandedGroups.get(o);
+  advanced.addEventListener('toggle',event=>{
+    if(!advanced.isConnected||event.target.parentNode!==advanced)return;
+    const open=[...advanced.children].filter(x=>x.open).map(x=>x.firstChild.textContent);
+    expandedGroups.set(o,open);
+  },true);
+  const pivot=disclosure(advanced,'Pivot & handles');
+  pivot.append(btn(S.gizmo?'Hide handles':'Show handles','',()=>setTool(S.gizmo?null:mode)));
   const pv=el('div','chips'),pb=el('button','chip','Move pivot');pb.setAttribute('aria-pressed',!!S.pivot);
   pb.addEventListener('click',()=>{setPivotMode(!S.pivot);pb.setAttribute('aria-pressed',!!S.pivot);});
-  pv.append(pb,btn('Pivot to centre','',()=>pivotTo(o,'center')),btn('Pivot to base','',()=>pivotTo(o,'base')),btn('Pivot to origin','',()=>pivotTo(o,'origin')));s.appendChild(pv);
-  s.appendChild(el('div','note','Drag the arrows to move the pivot. The model stays put; Rotate and Scale then work around the new point.'));
+  pv.append(pb,btn('Pivot to centre','',()=>pivotTo(o,'center')),btn('Pivot to base','',()=>pivotTo(o,'base')),btn('Pivot to origin','',()=>pivotTo(o,'origin')));pivot.appendChild(pv);
+  pivot.appendChild(el('div','note','Drag the arrows to move the pivot. The model stays put; Rotate and Scale then work around the new point.'));
   const ax=['x','y','z'];
-  /* exact numbers first (a slider stops at 6 m and is hard to hit on a phone); the sliders stay for quick nudges */
-  {const tri=(title,fields)=>{const r=el('div','nf3');r.appendChild(el('div','nft',title));fields.forEach(f=>{r.appendChild(f);inspSyncs.push(f.sync);});s.appendChild(r);};
-   tri('Position',ax.map(a=>KIT.numField(a.toUpperCase(),()=>h.position[a],(v,live)=>{h.position[a]=v;h.updateMatrixWorld(true);bump();if(!live)try{markDirty();setTimeout(uPush,0);}catch(e){}},{step:.05,unit:'m'})));
-   tri('Rotation',ax.map(a=>KIT.numField(a.toUpperCase(),()=>THREE.MathUtils.radToDeg(h.rotation[a]),(v,live)=>{h.rotation[a]=THREE.MathUtils.degToRad(v);h.updateMatrixWorld(true);bump();if(!live)try{markDirty();setTimeout(uPush,0);}catch(e){}},{step:5,unit:'°'})));}
-  ax.forEach(a=>inspSyncs.push(sliderRow(s,'Pos '+a.toUpperCase(),()=>h.position[a],v=>{h.position[a]=v;bump();},-6,6,.01).sync));
-  inspSyncs.push(sliderRow(s,'Turn',()=>THREE.MathUtils.radToDeg(h.rotation.y),v=>{h.rotation.y=THREE.MathUtils.degToRad(v);bump();},-180,180,1,v=>Math.round(v)+'°').sync);
-  KIT.scalePanel(inspEl,o);
+  if(mode==='scale'){
+    s.append(KIT.scaleBar.el);
+    KIT.scalePanel(inspEl,o);
+  }
+  else{
+    const turn=mode==='rotate';
+    for(const a of ax){
+      const get=()=>turn?THREE.MathUtils.radToDeg(h.rotation[a]):h.position[a];
+      const set=v=>{
+        if(turn)h.rotation[a]=THREE.MathUtils.degToRad(v);else h.position[a]=v;
+        h.updateMatrixWorld(true);bump();
+      };
+      const row=sliderRow(s,a.toUpperCase(),get,set,turn?-180:-6,turn?180:6,turn?1:.01,
+        turn?v=>Math.round(v)+'°':undefined);
+      row.dataset.axis=a;
+      row.querySelector('input').setAttribute('aria-label',(turn?'Rotation ':'Position ')+a.toUpperCase());
+      inspSyncs.push(row.sync);
+    }
+  }
+  const acts=el('div','object-actions');
+  acts.append(btn('Frame','',()=>frameObj(o)),btn('Copy','',()=>dupObj(o)),btn('To floor','',()=>dropObj(o)));
+  inspEl.append(acts,advanced);
+  if(PR)posePanel(o);
   KIT.layersPanel(inspEl,o);
   if(o.meta&&o.meta.collide){ // collision: imported models use their real triangles (walls, doors, floors); a box is the fallback
     const cs=sec(inspEl,'Collision',({mesh:'real geometry',box:'box',none:'none'})[o.meta.collide]||'');
@@ -2378,8 +2500,18 @@ function refreshInspector(soft){
     if(o.kind==='points'){const pm=o.root.material;sliderRow(r,'Point size',()=>pm.size,v=>{pm.size=v;bump();},.002,.06,.001);}
     if(o.kind==='splat'){const fl=el('div','chips');const b=el('button','chip','Flip upside-down');b.addEventListener('click',()=>{o.root.rotation.x+=Math.PI;bump();});fl.appendChild(b);r.appendChild(fl);r.appendChild(el('div','note','Splats render with Spark. The look applies to the selected object; Depth band and Edges masks don’t see splat depth.'));}
   }
+  // Retain specialized controls without expanding every section on selection.
+  for(const section of [...inspEl.children]){
+    if(section===s||section===acts||section===advanced||section.classList.contains('scalesec'))continue;
+    const title=section.querySelector('.st span')?.textContent;
+    if(title){
+      const group=disclosure(advanced,title);
+      group.append(section);
+    }
+  }
+  if(opened)for(const group of advanced.children)group.open=opened.includes(group.firstChild.textContent);
   const a=sec(inspEl);const ac=el('div','chips');
-  ac.append(btn('Frame','',()=>{frameAll();}),btn('Hide',' ',()=>{o.vis=false;o.holder.visible=false;renderObjList();bump();}),btn('Delete','',()=>removeObj(o.id)));a.appendChild(ac);
+  ac.append(btn('Edit faces','',()=>{window.__edit.toggle();paintBar();}),btn('Hide',' ',()=>{o.vis=false;o.holder.visible=false;renderObjList();bump();}),btn('Delete','',()=>removeObj(o.id)));a.appendChild(ac);
 }
 
 /* ---------- SCAN pane ---------- */
@@ -3079,8 +3211,8 @@ if(physHost)physUI.section(physHost);
 worldEd.build(paneEls.world);
 PT=window.__play=createPlayTools({THREE,S,walk,camera,controls,toast,bump,hap:window.hap,playerObj:()=>S.objs.find(x=>x.meta&&x.meta.player)||null,frameObj,ensurePlayer,selectObj,markDirty:()=>{try{markDirty();}catch(e){}}});
 PT.section(paneEls.world,el,btn,sec);
-{const r=el('div','chips');r.append(btn('Go to character','',()=>PT.goToCharacter()),btn('Save checkpoint','',()=>PT.add()));sec(paneEls.scene,'Character').appendChild(r);}window.__useAsCharacter=useAsCharacter;window.__addMannequin=addMannequin;PT.useAsCharacter=useAsCharacter;
-{const MAP=createMapSheet({THREE,registerObject,removeObj,selectObj,S,toast,frameBox:b=>{const c=b.getCenter(new THREE.Vector3()),d=Math.max(1,b.getSize(new THREE.Vector3()).length()*.9),dir=new THREE.Vector3(.55,.65,.85).normalize();controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,d);camera.near=Math.max(.05,d/400);camera.far=d*12;controls.maxDistance=Math.max(60,d*2.5);camera.updateProjectionMatrix();controls.update();bump();}});window.__map=MAP;const r=el('div','chips');r.append(btn('Open map','pri',()=>MAP.open()));const m=sec(paneEls.scene,'Map','a real place from open data');m.appendChild(r);m.appendChild(el('div','note','Terrain, buildings, roads, water and green areas as objects. Then open it in Core.'));}
+{const r=el('div','chips');r.append(btn('Go to character','',()=>PT.goToCharacter()),btn('Save checkpoint','',()=>PT.add()));sec(paneEls.scene.querySelector('[data-page=add]'),'Character').appendChild(r);}window.__useAsCharacter=useAsCharacter;window.__addMannequin=addMannequin;PT.useAsCharacter=useAsCharacter;
+{const MAP=createMapSheet({THREE,registerObject,removeObj,selectObj,S,toast,frameBox:b=>{const c=b.getCenter(new THREE.Vector3()),d=Math.max(1,b.getSize(new THREE.Vector3()).length()*.9),dir=new THREE.Vector3(.55,.65,.85).normalize();controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,d);camera.near=Math.max(.05,d/400);camera.far=d*12;controls.maxDistance=Math.max(60,d*2.5);camera.updateProjectionMatrix();controls.update();bump();}});window.__map=MAP;const r=el('div','chips');r.append(btn('Open map','pri',()=>MAP.open()));const m=sec(paneEls.scene.querySelector('[data-page=add]'),'Map','a real place from open data');m.appendChild(r);m.appendChild(el('div','note','Terrain, buildings, roads, water and green areas as objects. Then open it in Core.'));}
 /* ---- .n0world: AI-writable worlds. Validate, repair, report, build; everything stays editable and exports back. ---- */
 if(WORLD_ON)NW=createWorldBuilder({THREE,S,world,api,addGroup,removeObj,objById,walk,toast,bump,renderObjList:()=>renderObjList&&renderObjList(),refreshInspector,selectObj,PRIMS,camera,controls,
   frameAll,setShadowFlags,
@@ -3334,7 +3466,7 @@ function paintBar(){
   bar.appendChild(nm);sep();
   if(!mqDesk.matches){
     bar.style.background='none';bar.style.boxShadow='none';bar.style.border='0';bar.style.backdropFilter='none';bar.style.webkitBackdropFilter='none';
-    /* phones: five round tools in the scene card; every other object action lives in the View menu under "Selected object" */
+    /* Expanded scenes keep their floating controls. */
     const IC={edit:'<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4m0 8V12m8-4-8 4"/>',translate:'<path d="M6 18V4m-3 4 3-4 3 4m-3 10h14m-4-4 4 4-4 4m-10-4 7-7"/>',rotate:'<path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/>',scale:'<path d="M13 5h6v6M5 13v6h6M19 5l-6 6M5 19l6-6"/>',orbit:'<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="4" ry="9" transform="rotate(22 12 12)"/>',material:'<path d="M12 14 20 6a2 2 0 0 0-3-3l-8 8m3 3c0 4-4 6-9 6 2-2 1-5 3-7 2-2 5-1 6 1Z"/>',pose:'<circle cx="12" cy="4.5" r="2"/><path d="M12 7v7m0 0-3 7m3-7 3 7M6 9l6 1 5-4"/>'};
     const R=(k,label,fn,on)=>{const b=document.createElement('button');b.type='button';b.className='round';b.setAttribute('aria-label',label);b.title=label;b.setAttribute('aria-pressed',!!on);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';b.addEventListener('click',fn);bar.appendChild(b);};
     if(PR&&PR.canPose(o))R('pose','Free rig: drag joints to pose',()=>togglePose(o),PR.on&&PR.o===o);
@@ -3655,7 +3787,6 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
 {const L=document.getElementById('launch');
   if(L){const q=location.hash;
     /* a new scene is never empty: a knot to look at, orbit and edit, like Blender's cube: delete it when you do not want it. (Materials opens on a sphere instead.) */
-    const defaultObject=()=>{if(S.objs.length||AI.state==='on'||new URLSearchParams(location.search).has('mcp'))return;try{const o=addPrimitive('Knot');if(o){o.meta=o.meta||{};o.meta.startDefault=true;selectObj(o.id);}}catch(e){}};
     let L3=null;const close=()=>{L.classList.add('out');setTimeout(()=>{L.hidden=true;L.classList.remove('out');cancelAnimationFrame(L._raf);if(L3){L3.stop();L3=null;}},350);};
     const go={
       world:()=>{close();setTab('world');worldEd.starter();wsShow();},
@@ -3668,7 +3799,7 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
       build:()=>{close();setTab('build');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);BLD&&BLD.show();},
       sculpt:()=>{close();const o=addPrimitive('Clay');selectObj(o.id);setTab('scene');if(!mqDesk.matches&&sheet.idx>1)sheet.setIdx(1);SCU.setOn(true);},
       character:()=>{location.href='character.html';},
-      scene:()=>{close();defaultObject();setTab('scene');if(!mqDesk.matches)sheet.setIdx(1);},
+      scene:()=>{close();showPage(S.sel!=null?'edit':'add');},
       resume:()=>{close();setTab('scene');restoreLast();},
       knot:()=>{close();if(!S.objs.length){try{const o=addPrimitive('Knot');selectObj(o.id);}catch(e){}}setTab('scene');if(!mqDesk.matches)sheet.setIdx(1);}
     };
