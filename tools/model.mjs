@@ -14,17 +14,19 @@ import { EXAMPLES } from '../src/model/examples.js';
 import { REGISTRY } from '../src/model/parts.js';
 import { P5_EXAMPLES } from '../src/model/p5examples.js';
 import { checkSketch, looksLikeSketch } from '../src/model/sketch.js';
-import { readBundle, makeBundle } from '../src/model/p5bridge.js';
+import { readBundle, makeBundle, scriptForMeshes } from '../src/model/p5bridge.js';
+import { modelItem, newProject, readProject, writeProject, updateObject, diagnose, listObjects } from '../src/model/project.js';
 
 const a = process.argv.slice(2), flag = n => a.includes('--' + n), val = n => { const i = a.indexOf('--' + n); return i >= 0 ? a[i + 1] : null; };
 if (flag('functions')) { for (const f of functions()) console.log(`${f.signature}${f.pipe ? '  (pipe)' : ''}: ${f.doc}`); process.exit(0); }
 if (flag('parts')) { for (const p of [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY]) console.log(`${p.id} (${p.kind}): ${p.about}`); for (const p of P5_EXAMPLES) console.log(`${p.id} (p5 sketch): ${p.about}`); process.exit(0); }
 if (flag('example') || flag('part')) { const id = val('example') || val('part'), e = [...EXAMPLES, ...REGISTRY, ...P5_EXAMPLES].find(x => x.id === id); if (!e) { console.error('Try --parts for the list.'); process.exit(1); } console.log(e.script || e.sketch); process.exit(0); }
-const VALUE = ['--out', '--render', '--svg', '--size', '--bundle', '--from', '--frames', '--seed', '--emit-script'];
+const VALUE = ['--project', '--update-project', '--object', '--out', '--render', '--svg', '--size', '--bundle', '--from', '--frames', '--seed', '--emit-script'];
 const file = a.find((x, i) => !x.startsWith('--') && !VALUE.includes(a[i - 1]));
 if (!file && !val('from')) { console.error('Usage: node tools/model.mjs script.pipe|sketch.js|- [--out x.glb|x.stl|x.obj] [--render x.png] [--svg x.svg] [--bundle x.n0model.json] [--report] [--json] [--strict] [--size 480] [--frames 1] [--seed 1]\n       node tools/model.mjs --from x.n0model.json [same outputs]'); process.exit(1); }
 let src = '', sketchSrc = null, bundle = null;
-if (val('from')) { const b = readBundle(fs.readFileSync(val('from'), 'utf8')); if (!b.ok) { console.error(b.reason); process.exit(1); } bundle = b; src = b.script; sketchSrc = b.sketch || null; }
+if (val('from')) { const b = readBundle(fs.readFileSync(val('from'), 'utf8')); if (!b.ok) { console.error(b.reason); process.exit(1); } if (b.meshes && /^# meshes from a p5 sketch/.test(b.script)) { const h = scriptForMeshes(b.meshes); b.script = h.script; b.ids = h.ids; }   // a Lab bundle is rebuilt from its meshes, the same way the browser does it
+  bundle = b; src = b.script; sketchSrc = b.sketch || null; }
 else src = file === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(file, 'utf8');
 const isSketch = !bundle && (flag('p5') || looksLikeSketch(src, file === '-' ? '' : file));
 const size = +val('size') || 480, copts = { render: !!val('render'), svg: !!val('svg'), size, deflate: b => zlib.deflateSync(b) };
@@ -39,6 +41,22 @@ if (val('out') && c.ok) {
   const m = model(script, { meshes }), r = m._result, out = val('out'), ext = out.split('.').pop().toLowerCase();
   if (ext === 'glb') fs.writeFileSync(out, toGLB(r)); else if (ext === 'stl') fs.writeFileSync(out, toSTL(r)); else if (ext === 'obj') { const o = toOBJ(r); fs.writeFileSync(out, o.obj); if (o.mtl) fs.writeFileSync(out.replace(/\.obj$/, '.mtl'), o.mtl); } else { console.error('--out wants .glb, .stl or .obj'); process.exit(1); }
 }
+// native project: build an editable object into a new project, or update one named object in an existing one (place, look and other objects stay)
+let proj = null;
+if ((val('project') || val('update-project')) && !isSketch) {
+  const m = model(script, { meshes }), r = m._result, name = val('object') || (bundle && bundle.name) || (file || 'Model').replace(/^.*\//, '').replace(/\.[^.]*$/, '');
+  if (bundle && bundle.ids) r.ids = bundle.ids;
+  if (!m.ok) proj = { ok: false, stage: 'build', next: 'Fix the script error above. The project file was not touched.' };
+  else if (val('project')) { fs.writeFileSync(val('project'), newProject([modelItem({ name, script, meshes, link: bundle && bundle.link, partMap: r.ids })])); proj = { ok: true, wrote: val('project'), object: name, action: 'created' }; }
+  else {
+    try { const P = readProject(new Uint8Array(fs.readFileSync(val('update-project')))), u = updateObject(P, name, { script, meshes, partMap: r.ids }); if (!u.ok) proj = { ok: false, stage: u.stage, reason: u.reason, next: u.next, objects: listObjects(P.pj) }; else { fs.writeFileSync(val('update-project'), writeProject(P)); proj = { ok: true, wrote: val('update-project'), object: name, action: 'updated', kept: 'place, scale, look, paint and every other object' }; } }
+    catch (e) { proj = { ok: false, stage: 'open', reason: String(e.message || e), next: 'Use a project file saved by n0ise 3D.' }; }
+  }
+  c.project = proj; c.diagnostics = diagnose(m.ok ? r : { ok: false, errors: c.errors }, { stage: m.ok ? undefined : 'build' });
+  if (!proj.ok) { c.ok = c.ok && false; }
+}
+else if (flag('diagnose') && !isSketch) { const m = model(script, { meshes }); if (bundle && bundle.ids && m._result) m._result.ids = bundle.ids; c.diagnostics = diagnose(m._result); }
+if (c.diagnostics) c.diagnostics.survives = { project: 'geometry, part names and ids, materials, the Lab link, place, look and the surface shader (Dither etc.) once set in 3D', glb: 'geometry, part names, base colours and metre scale; no surface shader, no Lab link, no editable source', preview: 'the CLI sheet is a flat-colour CPU render; it does not show the surface shader' };
 if (flag('json')) { const { sheet, ...rest } = c; console.log(JSON.stringify({ kind: isSketch ? 'p5-sketch' : 'pipe', ...rest, ...(isSketch ? { script } : {}), sheet: sheet && { width: sheet.width, height: sheet.height, layout: sheet.layout, file: val('render') }, files: { render: val('render') || undefined, svg: val('svg') || undefined, out: val('out') || undefined, bundle: val('bundle') || undefined } }, null, 1)); }
 else {
   console.log(c.summary);
@@ -50,4 +68,5 @@ else {
   for (const f of shown.slice(0, cap)) console.log(`${f.level} ${f.code}${f.part ? ' (' + f.part + ')' : ''}: ${f.message}${f.fix ? '\n  fix: ' + f.fix : ''}`);
 }
 if (!flag('json') && c.findings.filter(x => x.level !== 'error').length > 15 && !flag('all')) console.log(`… ${c.findings.filter(x => x.level !== 'error').length - 15} more ranked lower; add --all to list them or --json for agents.`);
+if (c.project && !flag('json')) console.log(c.project.ok ? `${c.project.action} "${c.project.object}" in ${c.project.wrote}` : `project not written (${c.project.stage}): ${c.project.reason || ''} ${c.project.next}`);
 process.exit(c.ok ? (c.findings.length && flag('strict') ? 2 : 0) : 1);

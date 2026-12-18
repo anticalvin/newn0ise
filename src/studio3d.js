@@ -86,7 +86,9 @@ let toastT=0;
 function toast(m,ms=2600){if(window.n0ui)return window.n0ui.toast(m,{ms});let t=$('.toast');if(!t){t=el('div','toast');document.body.appendChild(t);}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},ms);}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const tick=()=>new Promise(r=>requestAnimationFrame(()=>r()));
-const noGL=msg=>{const e=$('#err');e.hidden=false;e.textContent=msg;};
+/* Renderer status: always one honest line about what this browser can draw. Without WebGL 2 you can still make, edit and save objects; these are the things that need the GPU. */
+const NOGL_OMITS='Off without WebGL 2: the 3D view, Look and Surface shaders (Dither and the other effects), shadows, Render and picture export. Making, editing and saving objects, GLB export and the CLI still work. Save the project and open it where WebGL 2 works to see and export the look.';
+const noGL=msg=>{const e=$('#err');e.hidden=false;e.textContent=msg+' '+NOGL_OMITS;e.setAttribute('role','status');window.__renderer={ok:false,reason:msg,omits:NOGL_OMITS};};
 
 const stage=$('#stage'),canvas=$('#gl');
 const S={objs:[],sel:null,view:'shaded',fx:true,hold:false,grid:true,spin:false,gizmo:null,q:.8,
@@ -94,8 +96,9 @@ const S={objs:[],sel:null,view:'shaded',fx:true,hold:false,grid:true,spin:false,
 const AI={ws:null,url:'ws://localhost:8787',state:'off',btn:null};
 let renderer=null,gl=null;
 try{
+  if(/[?&]gl=off\b/.test(location.search))throw new Error('WebGL turned off for this page (?gl=off)');
   renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
-  gl=renderer.getContext();
+  gl=renderer.getContext();window.__renderer={ok:true,webgl:renderer.capabilities.isWebGL2?2:1,omits:null};
 }catch(e){noGL('This browser can’t start WebGL 2, which the studio needs. Try a recent Safari, Chrome or Firefox.');}
 
 const scene=new THREE.Scene();
@@ -245,14 +248,33 @@ function placeModelScript(name,group,src,meshes){
 }
 /* Meshes from a p5 sketch in Lab: pulled on demand, or pushed live. An object that was made from them keeps its look, paint and place when Lab sends a new mesh. */
 const MODEL_MESH_MAX=80000;
-async function labMeshRecord(){try{const rec=await handoffPeek('lab-mesh');if(!rec||!rec.blob)return null;const j=JSON.parse(await rec.blob.text());const v=validateMeshMessage({n0ise:true,type:'mesh',meshes:Object.values(j.meshes||{})});if(!v.ok)return null;window.__labMesh={id:j.id,names:v.meshes.map(m=>m.name)};return {id:j.id,rev:j.rev,meshes:Object.fromEntries(v.meshes.map(m=>[m.name,m]))};}catch(e){return null;}}
+async function labMeshRecord(){try{const rec=await handoffPeek('lab-mesh');if(!rec||!rec.blob)return null;const j=JSON.parse(await rec.blob.text());const v=validateMeshMessage({n0ise:true,type:'mesh',meshes:Object.values(j.meshes||{})});if(!v.ok)return null;window.__labMesh={id:j.id,names:v.meshes.map(m=>m.name)};return {id:j.id,rev:j.rev,name:typeof j.name==='string'?j.name.slice(0,40):'Sketch',meshes:Object.fromEntries(v.meshes.map(m=>[m.name,m]))};}catch(e){return null;}}
+/* "Create in 3D": build, check, place, name, select and frame in one step, and say it worked only once the object is really there. A failure names the part and
+   leaves the scene (and a linked object's last good shape) exactly as it was. */
+function labMeshFail(err,r){const e=(r&&r.errors&&r.errors[0])||{};const part=e.part?'“'+e.part+'”':'';return toast('Could not make the object'+(part?' from '+part:'')+': '+(e.message||(err&&err.message)||'the build failed')+(e.hint?' '+e.hint:' Your scene is unchanged; fix the sketch in Lab and press Create in 3D again.'),7000);}
+function meshCount(root){let n=0;root.traverse(x=>{if(x.isMesh)n++;});return n;}
+function createFromLabMesh(lm){
+  let r;try{r=evaluateMeshes(lm.meshes);}catch(err){labMeshFail(err);return null;}
+  if(!r.ok){labMeshFail(null,r);return null;}
+  const tri=Object.values(lm.meshes).reduce((t,m)=>t+m.indices.length/3,0);
+  if(tri>MODEL_MESH_MAX){toast('Those meshes have '+tri.toLocaleString()+' triangles; the project keeps up to '+MODEL_MESH_MAX.toLocaleString()+'. Lower the detail in the sketch and try again.',6000);return null;}
+  const linked=S.objs.find(o=>o.meta&&o.meta.labmesh===lm.id);
+  if(linked){if(applyLabMesh({id:lm.id,meshes:lm.meshes})){selectObj(linked.id);frameObj(linked);return linked;}return null;}
+  let g;try{g=buildModelGroup(THREE,r,{name:lm.name});}catch(err){labMeshFail(err);return null;}
+  if(meshCount(g)!==r.parts.length){labMeshFail(null,{errors:[{message:'only '+meshCount(g)+' of '+r.parts.length+' parts could be drawn.'}]});return null;}
+  const o=placeModelScript(lm.name||'Sketch',g,r.script,r.meshes);o.meta.labmesh=lm.id;o.meta.partMap=r.ids;
+  selectObj(o.id);frameObj(o);try{uPush();}catch(e){}
+  if(objById(S.sel)!==o||!o.root||!meshCount(o.root)){toast('The object was built but could not be selected. Open the Objects list and pick “'+o.name+'”.',6000);return o;}
+  toast('Made “'+o.name+'”: '+r.parts.length+' part'+(r.parts.length===1?'':'s')+', '+tri.toLocaleString()+' triangles. It is selected'+(renderer?' and in view':'; this browser has no WebGL 2 so it cannot be drawn here, but it is saved with the scene')+'. Change the sketch in Lab and press Update linked object to keep editing it.',6000);
+  return o;
+}
 function applyLabMesh(m){
   const v=validateMeshMessage({n0ise:true,type:'mesh',meshes:Object.values((m&&m.meshes)||{})});if(!v.ok||!m.id)return 0;let n=0;
   const fresh=Object.fromEntries(v.meshes.map(x=>[x.name,x]));
   for(const o of S.objs){const mm=o.meta&&o.meta.modelmeshes;if(!mm||o.meta.labmesh!==m.id)continue;
     const next={...mm,...Object.fromEntries(Object.entries(fresh).filter(([k])=>k in mm))};
     let r;try{r=evaluateModel(o.meta.modelkit,{meshes:next});}catch(e){r=null;}
-    if(!r||!r.ok){toast('The new mesh could not be built, so “'+o.name+'” keeps its last good shape.',5000);continue;}
+    if(!r||!r.ok||!r.parts.length){toast('The new mesh could not be built'+(r&&r.errors&&r.errors[0]?' ('+r.errors[0].message+')':'')+', so “'+o.name+'” keeps its last good shape.',6000);continue;}
     const g=buildModelGroup(THREE,r,{name:o.name}),old=o.root;o.holder.remove(old);old.traverse(x=>{if(x.isMesh)x.geometry.dispose();});o.holder.add(g);o.root=g;o.meta.modelmeshes=next;if(S.shadows)setShadowFlags(o.holder);markDirty();bump();n++;toast('Updated “'+o.name+'” from Lab. Its look, paint and place are unchanged.',3000);}
   return n;}
 try{const bc=new BroadcastChannel('n0ise-lab-mesh');bc.onmessage=e=>{if(e.data&&e.data.id&&e.data.meshes)applyLabMesh(e.data);};}catch(e){}
@@ -2699,7 +2721,7 @@ async function projectFiles(){
     if(o.meta&&o.meta.n0w&&NW){worldSeen=true;continue;} // rebuilt from the world document on open
     const tr={p:o.holder.position.toArray(),r:[o.holder.rotation.x,o.holder.rotation.y,o.holder.rotation.z],s:o.holder.scale.toArray()};
     const m=o.meta;
-    if(m&&m.modelkit!=null){items.push({kind:'modelkit',name:o.name,tr,vis:o.vis,ap:apprOf(o),script:m.modelkit,meshes:m.modelmeshes});continue;}
+    if(m&&m.modelkit!=null){items.push({kind:'modelkit',name:o.name,tr,vis:o.vis,ap:apprOf(o),script:m.modelkit,meshes:m.modelmeshes,link:m.labmesh||undefined,partMap:m.partMap||undefined});continue;}
     if(m&&m.garm&&GARM){items.push(GARM.projectItem(o));continue;}
     if(m&&m.build&&BLD){items.push({...BLD.projectItem(o),tr,vis:o.vis,ap:apprOf(o)});continue;}
     if(m&&m.mannequin){items.push({kind:'mannequin',name:o.name,tr,vis:o.vis,ap:apprOf(o),pose:PR?PR.poseData(o):null,phys:m.phys||null});continue;}
@@ -2826,7 +2848,7 @@ async function loadProject(u8){
       Object.assign(o.meta,it.meta);
       const al=F[it.id+'.alpha'];
       if(al){const a=new Float32Array(al.length);for(let k=0;k<a.length;k++)a[k]=al[k]/255;o.meta.alpha0=Float32Array.from(a);setAlpha(o,a,o.meta.cutBy||'project');}else rebuildRelief(o);
-    }else if(it.kind==='modelkit'){try{const r=evaluateModel(it.script,{meshes:it.meshes});if(!r.ok)throw new Error(r.errors[0].message);o=registerObject(it.name,buildModelGroup(THREE,r,{name:it.name}),'mesh',{fit:false,meta:{modelkit:it.script,modelmeshes:it.meshes,noAuto:true}});}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
+    }else if(it.kind==='modelkit'){try{const r=evaluateModel(it.script,{meshes:it.meshes});if(!r.ok)throw new Error(r.errors[0].message);o=registerObject(it.name,buildModelGroup(THREE,r,{name:it.name}),'mesh',{fit:false,meta:{modelkit:it.script,modelmeshes:it.meshes,noAuto:true,labmesh:it.link||undefined,partMap:it.partMap||undefined}});}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
     }else if(it.kind==='geo'){const g=geoFromBytes(THREE,F[it.id+'.geo']);const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:it.color,roughness:.55}));mesh.castShadow=true;mesh.receiveShadow=true;o=registerObject(it.name,mesh,'mesh',{fit:false,meta:{asset:'boolean',customGeo:true,...(it.meta||{})}});
     }else if(it.kind==='asset'){
       const buf=F[it.id+'.'+it.ext];if(!buf){toast('“'+it.name+'” is missing from this project file.',6000);continue;}
@@ -3181,12 +3203,12 @@ async function applyLabPath(m,{create=false}={}){
   if(!v.ok){toast('That path can’t be used: '+((v.report.errors[0]||{}).msg||'invalid'),5000);return;}
   const r=FORM.recipeFromDoc(v.doc);r.labPath=doc.labPath;
   const o=await FORM.make(r,{origin:'local',name:m.path.name||'Path tube'});
-  if(o){toast('Made a tube from your sketch’s path. Change the path in Lab and press Update in 3D to keep editing the same object.',4500);selectObj(o.id);}
+  if(o){toast('Made a tube from your sketch’s path. Change the path in Lab and press Update linked object to keep editing the same object.',4500);selectObj(o.id);}
 }
 async function labPull(o){
   const f=o.meta&&o.meta.form,id=f&&f.recipe.labPath&&f.recipe.labPath.id;if(!id)return;
   const m=await labPathRecord();
-  if(!m||m.id!==id){toast('No newer path from Lab. Press Update in 3D in the Lab page first.',4000);return;}
+  if(!m||m.id!==id){toast('No newer path from Lab. Press Update linked object in the Lab page first.',4000);return;}
   await applyLabPath(m);
 }
 try{const bc=new BroadcastChannel('n0ise-lab-path');bc.onmessage=e=>{if(e.data&&e.data.id&&e.data.path)applyLabPath(e.data);};}catch(e){}
@@ -3634,7 +3656,7 @@ async function openInEffects(){
 {window.__edit=createEditMode({THREE,S,scene,camera,canvas,controls,toast,objById,markDirty,selectObj,host:document.getElementById('stage')||document.body});window.__setTool=t=>setTool(t);window.__frameEdit=o=>{try{frameObj(o);const d=camera.position.clone().sub(controls.target);camera.position.copy(controls.target).addScaledVector(d,1.5);controls.target.y-=d.length()*.12;controls.update();}catch(e){}};
   addEventListener('keydown',e=>{if(e.key!=='Tab'||e.metaKey||e.ctrlKey||e.altKey||(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]')))return;if(S.tab==='draw'||document.body.dataset.rendering)return;if(!objById(S.sel)&&!window.__edit.active)return;e.preventDefault();window.__edit.toggle();paintBar();});}
 /* Render: the Rust path tracer in a worker, in a full-screen viewer (see render3d.js) */
-{const RND=createRender({THREE,scene,camera,controls,S,canvas,toast,handoffPut});const rb=document.getElementById('render-btn');if(rb)rb.addEventListener('click',()=>RND.open());
+{const RND=createRender({THREE,scene,camera,controls,S,canvas,toast,handoffPut});const rb=document.getElementById('render-btn');if(rb)rb.addEventListener('click',()=>{if(!renderer){toast('Render needs WebGL 2, which this browser cannot start. '+NOGL_OMITS,9000);return;}RND.open();});
   addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='r'||e.metaKey||e.ctrlKey||e.altKey||(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]')))return;if(document.body.dataset.rendering)return;const L=document.getElementById('launch');if(L&&!L.hidden)return;RND.open();});
   window.__render=RND;}
 /* header cube: send the selected object to Studio (the link used to just open Studio empty) */
@@ -3652,9 +3674,8 @@ setTimeout(async()=>{if(!backPending)return;history.replaceState(null,'',locatio
 }finally{backPending=false;}},900);
 setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(m[1]==='labtex'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;setTab('mat');if(!mqDesk.matches)sheet.setIdx(2);try{localStorage.setItem('n0.matsec','lab');}catch(e){}toast(S.objs.length?'Pick an object, then Use latest from Lab.':'Add a shape, then Use latest from Lab.',4500);if(MS)MS.refresh();return;}
-  if(m[1]==='labmesh'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;const lm=await labMeshRecord();if(!lm){toast('No mesh arrived from Lab. Press Make object in 3D in the Lab page again.',4500);return;}
-    setTab('model');const P=MKP||window.__model;if(!P){toast('The Model tab is not ready yet.');return;}const r=evaluateMeshes(lm.meshes);if(!r.ok){toast('That mesh could not be built: '+r.errors[0].message,5200);return;}
-    P.setMeshes(lm.meshes);P.setSource(r.script,'Sketch');P.place();const o=objById(S.sel);if(o&&o.meta)o.meta.labmesh=lm.id;toast('Made an object from your sketch. Change the sketch in Lab and press Update in 3D to keep editing the same object.',5200);return;}
+  if(m[1]==='labmesh'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;const lm=await labMeshRecord();if(!lm){toast('No mesh arrived from Lab. Press Create in 3D in the Lab page again.',4500);return;}
+    const o=createFromLabMesh(lm);if(o)setTab('model');return;}
   if(m[1]==='labpath'){history.replaceState(null,'',location.pathname);const L=document.getElementById('launch');if(L)L.hidden=true;const pm=await labPathRecord();if(!pm){toast('No path arrived from Lab. Press Make tube in 3D in the Lab page again.',4500);return;}await applyLabPath(pm,{create:true});return;}
   const rec=await handoffTake();history.replaceState(null,'',location.pathname);
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}

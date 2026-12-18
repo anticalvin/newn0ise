@@ -16,18 +16,18 @@ addEventListener('message',e=>{if(e.data&&e.data.n0ise)save();});document.addEve
   $('pathMake').addEventListener('click',()=>send(true));$('pathUpdate').addEventListener('click',()=>send(false));}
 
 /* publishMesh("name", geometry) in a sketch: the sketch's geometry becomes a real object in 3D (and a GLB, OBJ or STL file). The message comes from a sandboxed
-   iframe, so it is validated strictly (names, counts, finite numbers, indices in range) before anything is built. Update in 3D keeps the same object. */
+   iframe, so it is validated strictly (names, counts, finite numbers, indices in range) before anything is built. Update linked object keeps the same object. */
 {let labMesh=null;const mid=(()=>{try{let v=localStorage.getItem('n0.labmesh.id');if(!v){v='lm'+Math.random().toString(36).slice(2,10);localStorage.setItem('n0.labmesh.id',v);}return v;}catch(e){return 'lm'+Math.random().toString(36).slice(2,10);}})();
   const bar=$('meshbar'),info=$('meshinfo'),kit=()=>import('./model/p5bridge.js');
   const say=t=>{info.textContent=t;bar.hidden=false;};
   const save=(name,bytes,mime)=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([bytes],{type:mime}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
   addEventListener('message',e=>{const d=e.data;if(!d||!d.n0ise||d.type!=='mesh'||e.source!==$('preview').contentWindow)return;
-    kit().then(m=>{const v=m.validateMeshMessage(d);if(!v.ok){say('The sketch sent a mesh that cannot be used: '+v.reason+'.');return;}labMesh={id:mid,rev:Date.now(),meshes:Object.fromEntries(v.meshes.map(x=>[x.name,x]))};say('Mesh: '+v.meshes.map(x=>x.name).join(', ')+' · '+v.triangles.toLocaleString()+' triangles');});});
+    kit().then(m=>{const v=m.validateMeshMessage(d);if(!v.ok){say('The sketch sent a mesh that cannot be used: '+v.reason+'.');return;}labMesh={id:mid,rev:Date.now(),name:(typeof LABELS!=='undefined'&&LABELS[current])||'Sketch',meshes:Object.fromEntries(v.meshes.map(x=>[x.name,x]))};say('Mesh: '+v.meshes.map(x=>x.name).join(', ')+' · '+v.triangles.toLocaleString()+' triangles');});});
   const built=async()=>{if(!labMesh)return null;const [m,{toGLB,toSTL,toOBJ}]=await Promise.all([kit(),import('./model/export.js')]);const r=m.evaluateMeshes(labMesh.meshes);if(!r.ok){say('The mesh could not be built: '+r.errors[0].message);return null;}return {r,m,toGLB,toSTL,toOBJ};};
   const send=async open=>{if(!labMesh){say('Nothing to send yet. Call publishMesh("name", geometry) in your sketch.');return;}const h=await import('./handoff.js');
     await h.put(new Blob([JSON.stringify(labMesh)],{type:'application/json'}),{from:'lab',mesh:true},'lab-mesh');
     try{const bc=new BroadcastChannel('n0ise-lab-mesh');bc.postMessage(labMesh);bc.close();}catch(e){}
-    if(open)window.open('studio.html#from=labmesh','n0ise-3d');else $('status').textContent='Sent the new mesh to 3D.';};
+    if(open)window.open('studio.html#from=labmesh','n0ise-3d');else $('status').textContent='Sent the new mesh. The linked object in 3D updates if it is open; if you changed the source, press Update linked object once 3D shows it.';};
   $('meshMake').addEventListener('click',()=>send(true));$('meshUpdate').addEventListener('click',()=>send(false));
   $('meshGlb').addEventListener('click',async()=>{const b=await built();if(b)save('sketch.glb',b.toGLB(b.r),'model/gltf-binary');});
   $('meshStl').addEventListener('click',async()=>{const b=await built();if(b)save('sketch.stl',b.toSTL(b.r),'model/stl');});

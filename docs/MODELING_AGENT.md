@@ -48,7 +48,7 @@ node tools/model.mjs sketch.js --render out.png --out out.glb --report --json
 - `publishMesh(name, geometry, {color})` sends a mesh out as its own part. If you publish nothing, whatever you draw becomes one part per fill colour.
 - `buildModel("cyl(0.5, 1) | bevel(0.02, top_rim)")` runs the model language from inside the sketch and returns a `p5.Geometry`, so you can deform, repeat or combine it with p5 code.
 - Units: p5 is pixels, Y down; the model is metres, Y up. The bridge turns them upright and scales 100 px to 1 m. Draw things in the hundreds of pixels.
-- `--emit-script` prints the model script a sketch becomes (the published meshes become `mesh("name")` calls). `--bundle x.n0model.json` writes the script and meshes into one file; `--from x.n0model.json` builds it again. The 3D page opens the same file (Model tab, Import) and Lab's "Make object in 3D" hands a sketch over live. An edit in Lab then updates the object with "Update in 3D".
+- `--emit-script` prints the model script a sketch becomes (the published meshes become `mesh("name")` calls). `--bundle x.n0model.json` writes the script and meshes into one file; `--from x.n0model.json` builds it again. The 3D page opens the same file (Model tab, Import) and Lab's "Create in 3D" hands a sketch over live. An edit in Lab then updates the object with "Update linked object".
 - Errors carry the sketch line, and an empty sketch says what to draw. A runaway loop is stopped after 8 seconds.
 - In a browser the sketch stays in a sandboxed iframe (no same-origin) and can only send validated mesh messages (size-limited).
 
@@ -101,6 +101,19 @@ allow_overlap("sofa", "rug", 0.02)           # overlap allowed up to 2 cm deep
 - `--strict` exits 2 only when there are unexpected findings. `--json` returns `findings` (ranked), `counts` (`unexpected`, `declared`), `declared` (by kind) and `timings`. `--all` lists every finding in text mode.
 - Speed: bounding boxes are swept first, so only close pairs are examined. About 270 ms for 23,000 triangles and 200 parts.
 - Worked example: `node tools/make-apartment-fixture.mjs` writes `tools/model-fixtures/apartment.pipe` (about 200 parts, six planted faults); `node tools/model.mjs tools/model-fixtures/apartment.pipe --report` shows a seven-line report.
+
+## Lab bundle -> CLI -> native project
+
+```
+node tools/model.mjs --from sketch.n0model.json --diagnose --json          # validate: same recipe, names, colours and metre scale as the browser
+node tools/model.mjs --from sketch.n0model.json --project body.zip         # a native, editable 3D project (open it in 3D)
+node tools/model.mjs --from sketch.n0model.json --update-project body.zip --object "body"   # replace one object's geometry, keep its place, look and everything else
+```
+
+- Part names from Lab are display names. The script uses safe ids (`01 Draped ivory` -> `p_01_Draped_ivory`; ids never start with `_`, never shadow a function, never repeat). `diagnostics.parts[]` gives both `id` and `name`.
+- `diagnostics`: `success`, `dimensions`, `triangles`, `parts[]` (id, name, material, color, size, triangles, openEdges, nonManifoldEdges), `openEdges`, `nonManifoldEdges`, `warnings[]`, `next` (what to do), and on failure `stage`, `part`, `line`, `message`, `next`. `survives` says what each export keeps: the project keeps everything; a GLB keeps geometry, names, base colours and scale but not the surface shader; the CLI sheet is a flat-colour CPU render and does not show the surface shader.
+- A failed build or a wrong `--object` leaves the project file untouched (the last good object stays).
+- One evaluation is shared by the check, the preview, the export and the project step in a command.
 
 ## Ten rules
 
