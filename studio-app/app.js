@@ -2571,7 +2571,8 @@
     if (!gesture) hideLoupe();
     if (pen.length && !gesture) { hover = null; drawOverlay(); }
   });
-  new ResizeObserver(layout).observe(stage);
+  let viewSettled = false;   /* a locked viewport keeps its real zoom and the spot at the centre when the stage resizes (Timeline, Adjust, keyboard), it never refits */
+  new ResizeObserver(() => { if (zoomLocked && viewSettled && fitted) fitted = false; if (stage.clientWidth) viewSettled = true; layout(); }).observe(stage);
 
   /* ---- pixel selection (model: pixelsel.js). One selection per document view, held in memory; it is not saved with the project. ---- */
   const PS = StudioPixelSel;
@@ -3276,7 +3277,15 @@
       abEnsure(); abStash();
       const at = abIndex(), id = StudioDocument.id(), n = doc.artboards.length+1, src = doc.artboards[at];
       const ratio = opts.ratio ?? src.ratio, size = opts.size ?? src.size, entry = {id,name:opts.name || 'Artboard '+String(n).padStart(2,'0'),ratio,...(ratio === 'custom' ? {size:[...size]} : {})};
-      if (opts.duplicate) { entry.layers = copy(src.layers).map(l => ({...l,id:StudioDocument.id()})); entry.graph = copy(src.graph); entry.name = (src.name+' copy').slice(0,60); entry.ratio = src.ratio; if (src.size) entry.size = [...src.size]; }
+      if (opts.duplicate) { entry.layers = copy(src.layers); const idMap = new Map(entry.layers.map(l => [l.id,StudioDocument.id()])), re = v => idMap.get(v) ?? v;
+        /* every reference to a layer by id follows the copy: clips, groups, masks and procedural-graph inputs, so the new board never points back at the old one */
+        for (const l of entry.layers) {
+          if (l.clip) l.clip = re(l.clip);
+          if (l.group) l.group = re(l.group);
+          if (l.mask?.ref) l.mask.ref = re(l.mask.ref);
+          if (l.type === 'procgraph') for (const r of StudioProc.refsOf(l.graph)) { const n = l.graph.nodes.find(x => x.id === r.node); if (n && idMap.has(r.layer)) n.params[r.param] = idMap.get(r.layer); }
+        }
+        for (const l of entry.layers) l.id = idMap.get(l.id); entry.graph = copy(src.graph); entry.name = (src.name+' copy').slice(0,60); entry.ratio = src.ratio; if (src.size) entry.size = [...src.size]; }
       else { entry.layers = []; entry.graph = StudioDocument.create(ratio,false,ratio === 'custom' ? size : undefined).graph; }
       doc.artboards.splice(at+1,0,entry); abLoad(entry);
     });
@@ -3926,7 +3935,7 @@
       zl.setAttribute('aria-label',label); zl.title = zoomLocked ? 'Viewport locked: zoom and pan are frozen. Click to unlock.' : 'Lock viewport: freeze the current zoom and position';
       stage.classList.toggle('viewlocked',zoomLocked);
     };
-    zl.onclick = () => { zoomLocked = !zoomLocked; try { localStorage.setItem('n0ise.zoomlock',zoomLocked?'1':'0'); } catch {} paintZl(); notice(zoomLocked ? 'Viewport locked' : 'Viewport unlocked'); };
+    zl.onclick = () => { zoomLocked = !zoomLocked; if (zoomLocked) fitted = false; try { localStorage.setItem('n0ise.zoomlock',zoomLocked?'1':'0'); } catch {} paintZl(); notice(zoomLocked ? 'Viewport locked' : 'Viewport unlocked'); };
     window.n0iseViewport = {get locked() { return zoomLocked; },get zoom() { return zoom; },get pan() { return {...pan}; },get fitted() { return fitted; },toggleLock: () => zl.click(),fit};
     paintZl(); }
   /* ---- groups: a header layer plus members directly below it (see StudioDocument.repairGroups). A group composites its members on their own
