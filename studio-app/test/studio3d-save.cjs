@@ -15,7 +15,7 @@ const snap=()=>{const st=window.__studio,o=st.S.objs[0];let skinned=0,bones=0;o.
   /* 1 entry */
   {const ctx=await b.newContext({viewport:{width:430,height:900}}),p=await ctx.newPage();p.on('pageerror',e=>console.log('PE',e.message.slice(0,160)));
     await p.goto(URL);await p.waitForSelector('#launch:not([hidden]) .card');await p.waitForTimeout(1500);
-    ok(await p.evaluate(()=>document.querySelector('#launch .card').dataset.go)==='scene','first launch card is New scene');
+    ok(await p.evaluate(()=>document.querySelector('#launch .card').dataset.go)==='scene','first launch card opens a blank scene');
     /* parked feature (docs/PARKED.md): the card is hidden while PARKED.buildAGame; the check still runs under ?parked=1 */
     if(await p.evaluate(()=>window.PARKED&&window.PARKED.buildAGame))ok(await p.evaluate(()=>!document.querySelector('#launch [data-go=world]').offsetParent),'Build a game card is parked (hidden)');
     else ok(await p.evaluate(()=>document.querySelector('#launch [data-go=world] b').textContent)==='Build a game','World is now "Build a game"');

@@ -215,7 +215,7 @@ export function createLighting(c){
     };
     rebuild=build;build();
     /* lights you add */
-    const ls=sec(parent,'Scene lights');
+    const ls=sec(ui.lights||parent,'Scene lights');
     ls.appendChild(el('div','note','Lights you add. Tap a dot in the viewport (or a name here) to select it, then drag it. A spot also has a diamond: drag that to aim it.'));
     const row=el('div','chips');
     row.append(btn('+ Point','',()=>{select(addSync('point'));}),btn('+ Spot','',()=>{select(addSync('spot'));}),btn('+ Sun','',()=>{select(addSync('dir'));}),btn('+ Area','',()=>{select(addSync('area'));}),btn('+ Ambient','',()=>{select(addSync('amb'));}),btn('Remove all','',()=>{clearSync();paintList();commit();}));
@@ -228,7 +228,7 @@ export function createLighting(c){
       list.innerHTML='';paneSync=[];
       if(!rig.length)list.appendChild(el('div','note','No lights yet.'));
       rig.forEach(it=>{
-        const b=el('button','chip',(sel===it?'▾ ':'▸ ')+it.name+(it.on===false?' (off)':''));b.style.margin='4px 0';b.addEventListener('click',()=>{if(sel===it)select(null);else select(it);});list.appendChild(b);
+        const b=el('button','chip',(sel===it?'▾ ':'▸ ')+it.name+(it.on===false?' (off)':''));b.setAttribute('aria-expanded',sel===it);b.style.margin='4px 0';b.addEventListener('click',()=>{if(sel===it)select(null);else select(it);});list.appendChild(b);
         if(sel!==it)return;
         const box=el('div');box.style.cssText='padding:4px 0 8px';
         const done=()=>commit();

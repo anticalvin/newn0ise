@@ -137,7 +137,12 @@ const tcHelper=tc.getHelper?tc.getHelper():tc;
 const overlay=new THREE.Scene();overlay.add(tcHelper);
 tcHelper.traverse(n=>{n.userData.noView=true;});
 let PR=null; // pose rig, created once the studio is up
-const LGT=createLighting({THREE,scene,camera,key,hemi,rim,overlay,tc,deps:()=>({S,bump,api,controls}),commit:()=>{try{markDirty();setTimeout(uPush,0);}catch(e){}},deselectObject:()=>{try{selectObj(null);}catch(e){}},reveal:()=>{try{if(S.tab!=='scene')setTab('scene');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);}catch(e){}}});
+const LGT=createLighting({THREE,scene,camera,key,hemi,rim,overlay,tc,deps:()=>({S,bump,api,controls}),commit:()=>{try{markDirty();setTimeout(uPush,0);}catch(e){}},deselectObject:()=>{try{selectObj(null);}catch(e){}},reveal:()=>{
+  showPage('light');
+  const lights=$('#sceneLights');
+  lights.open=true;
+  requestAnimationFrame(()=>lights.querySelector('[aria-expanded=true]')?.scrollIntoView({block:'center'}));
+}});
  // the view modes must not swap the gizmo's own materials (Normal and Depth crashed it)
 tc.addEventListener('dragging-changed',e=>{controls.enabled=!e.value;});
 const pivotH=new THREE.Object3D();scene.add(pivotH);
@@ -2150,6 +2155,7 @@ function setTab(id){
   if(id==='garm'&&GARM){try{GARM.open();}catch(e){console.error(e);}}
   if(BLD){if(id==='build')BLD.show();else BLD.off();}
   if(id==='mat'&&MS)MS.show();
+
   if(id==='models'&&MODELS)MODELS.show();
   if(MKP)MKP.setPreviewVisible(id==='model');if(id==='model'&&MKP)MKP.show();
   if(id==='world'&&!S._wsChosen&&!S._wsBoot&&window.__wsShow&&!S.objs.some(o=>!(o.meta&&o.meta.player)))window.__wsShow();
@@ -2172,6 +2178,7 @@ function buildQuick(){
   sheetEl.insertBefore(q,tabsEl);
 }
 function showPage(key){
+  sheetEl.classList.remove('more');
   scenePage=key;
   if(S.tab!=='scene')setTab('scene');
   syncQuick('scene');
@@ -2248,7 +2255,7 @@ function sliderRow(parent,label,get,set,min,max,step,fmt){
   /* click the number to type an exact value */
   o.style.cursor='text';o.title='Click to type a value';o.tabIndex=0;
   const edit=()=>{const inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.value=String(get());inp.setAttribute('aria-label',label+' value');inp.style.cssText='width:64px;font:inherit;text-align:right;background:#0d0c0b;color:inherit;border:1px solid var(--line,#444);border-radius:4px;padding:2px 4px;min-height:28px';
-    let done=false;const commit=ok=>{if(done)return;done=true;if(ok){const v=parseFloat(inp.value.replace(',','.'));if(isFinite(v)){set(v);}}inp.replaceWith(o);paint();};
+    let done=false;const commit=ok=>{if(done)return;done=true;if(ok){const v=parseFloat(inp.value.replace(',','.'));if(isFinite(v)){set(v);markDirty();setTimeout(uPush,0);}}inp.replaceWith(o);paint();};
     inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')commit(true);else if(e.key==='Escape')commit(false);});inp.addEventListener('blur',()=>commit(true));
     o.replaceWith(inp);inp.focus();inp.select();};
   o.addEventListener('click',edit);o.addEventListener('keydown',e=>{if(e.key==='Enter')edit();});
@@ -2275,30 +2282,30 @@ function buildScenePane(){
   function page(key){
     const node=el('div','scene-page');node.dataset.page=key;p.append(node);return node;
   }
-  const add=page('add'),objects=page('objects'),light=page('light');
+  const add=page('add'),objects=page('objects'),light=page('light'),editPage=page('edit');
   const s1=sec(add);
   const list=sec(objects,'Scene objects');
   objListEl=el('div','olist');list.appendChild(objListEl);
   list.append(btn('Add object','',()=>showPage('add')));
   const project=disclosure(objects,'Project & files');
   const grp=(title,open)=>{const d=el('details','acc');if(open)d.open=true;d.innerHTML=`<summary>${title}</summary>`;const inn=el('div','in');inn.classList.add('chips');d.appendChild(inn);s1.appendChild(d);return inn;};
-  const top=el('div','chips');top.style.margin='8px 0';top.append(btn('Import files','pri',()=>$('#file').click()),btn('Garments','',()=>{setTab('garm');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);}),btn('Browse models','pri',()=>browseModels()),btn('Sigil: draw in 3D','',()=>{setTab('draw');if(!mqDesk.matches)sheet.setIdx(1);}),btn('Sample photo','',()=>addPhoto('fold',sampleCanvas())));s1.appendChild(top);
+  const top=el('div','chips');top.style.margin='8px 0';top.append(btn('Garments','',()=>{setTab('garm');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);}),btn('Sigil: draw in 3D','',()=>{setTab('draw');if(!mqDesk.matches)sheet.setIdx(1);}),btn('Sample photo','',()=>addPhoto('fold',sampleCanvas())));s1.appendChild(top);
   const starts=disclosure(add,'Creative tools');
   const starterActions=el('div','chips');
   for(const id of ['eChar','eSculpt','eMat','eStone','eDemo'])starterActions.append($('#'+id));
   starts.append(starterActions);
   const gS=el('div','shape-grid');
   const sources=el('div','source-row');
-  sources.append(top.children[0],top.children[2]);
+  sources.append(btn('Import files','pri',()=>$('#file').click()),btn('Browse models','',()=>browseModels()));
   s1.prepend(sources,gS);
   const extra=disclosure(s1,'More shapes');
   const moreShapes=el('div','shape-grid');extra.append(moreShapes);
   for(const k of ['Cube','Sphere','Cylinder','Torus','Cone','Knot','Plane','Capsule','Pyramid','Ring','Ramp','Stairs','Wall','Clay']){
     const button=btn(k,'',()=>addPrimitive(k));button.dataset.shape=k;button.insertAdjacentHTML('afterbegin',shapeIcon(k));(gS.childElementCount<6?gS:moreShapes).append(button);
   }
-  extra.appendChild(btn('+ SDF shape','pri',()=>{SDFO?SDFO.make():toast('Still loading. Try again in a moment.');}));extra.appendChild(btn('+ Mannequin','pri',()=>addMannequin('Stand')));extra.appendChild(btn('+ My character','pri',()=>addMyCharacter()));
-  s1.insertBefore(extra,top);
-  {const gB=grp('Combine shapes');objects.append(gB.parentElement);const note=el('div','note','Union joins two solids. Cut removes the second from the first, like drilling a hole. Overlap keeps only what they share. Select the first shape (list or scene), pick the second here. Exact needs closed solids. Smooth (SDF) also works on shapes with gaps and can blend the join: raise Blend. Automatic picks for you. The originals are hidden, and Undo brings them back.');note.style.flexBasis='100%';
+  extra.appendChild(btn('+ SDF shape','pri',()=>{SDFO?SDFO.make():toast('Still loading. Try again in a moment.');}));
+  s1.insertBefore(extra,top);starts.prepend(top);
+  {const gB=grp('Combine shapes');editPage.append(gB.parentElement);const note=el('div','note','Union joins two solids. Cut removes the second from the first, like drilling a hole. Overlap keeps only what they share. Select the first shape (list or scene), pick the second here. Exact needs closed solids. Smooth (SDF) also works on shapes with gaps and can blend the join: raise Blend. Automatic picks for you. The originals are hidden, and Undo brings them back.');note.style.flexBasis='100%';
    const sel=el('select','field');sel.setAttribute('aria-label','Second shape');sel.style.flex='1 1 100%';
    const fill=()=>{const cur=sel.value;sel.innerHTML='';BOOL.solids().filter(o=>o.id!==S.sel).forEach(o=>{const op=document.createElement('option');op.value=String(o.id);op.textContent=o.name;sel.appendChild(op);});if([...sel.options].some(x=>x.value===cur))sel.value=cur;};
    sel.addEventListener('focus',fill);sel.addEventListener('pointerdown',fill);fill();
@@ -2309,8 +2316,10 @@ function buildScenePane(){
    const mrow=chipRow(gB,[['auto','Automatic'],['sdf','Smooth (SDF)'],['manifold','Exact']],v=>bo.method===v,v=>{bo.method=v;});mrow.style.flexBasis='100%';
    const krow=sliderRow(gB,'Blend',()=>bo.k,v=>{bo.k=Math.max(0,v);},0,0.6,0.01);krow.style.flexBasis='100%';
    const mkb=(t,op,pri)=>{const b=btn(t,pri?'pri':'',()=>go(op,b));return b;};
-   gB.append(note,sel,mkb('Union','union'),mkb('Cut','subtract','pri'),mkb('Overlap','intersect'),keepL,btn('+ Cutter box','',()=>BOOL.addCutter('Cube')),btn('+ Cutter cylinder','',()=>BOOL.addCutter('Cylinder')));}extra.appendChild(btn('Edit character','',()=>{location.href='character.html';}));
+   gB.append(note,sel,mkb('Union','union'),mkb('Cut','subtract','pri'),mkb('Overlap','intersect'),keepL,btn('+ Cutter box','',()=>BOOL.addCutter('Cube')),btn('+ Cutter cylinder','',()=>BOOL.addCutter('Cylinder')));}
   const gC=grp('Characters and sound');
+  gC.appendChild(btn('Edit character','',()=>{location.href='character.html';}));
+  gC.appendChild(btn('+ Mannequin','pri',()=>addMannequin('Stand')));gC.appendChild(btn('+ My character','pri',()=>addMyCharacter()));
   gC.appendChild(btn('+ Human','',async()=>{try{await api.run({cmd:'add',type:'human'});api.run({cmd:'camera',frame:true});}catch(e){toast(e.message||String(e));}}));
   gC.appendChild(btn('+ Visualizer','',()=>addViz('waterfall')));
   const gP=grp('Photo to 3D');Object.keys(P3D).forEach(k=>gP.appendChild(btn('+ '+P3D[k].name,'',()=>pickPhoto(k))));
@@ -2318,7 +2327,7 @@ function buildScenePane(){
   gJ.appendChild(btn('Walk','',()=>$('#bWalk').click()));{const ab=btn('Connect AI','',()=>aiConnect());AI.btn=ab;gJ.appendChild(ab);}gJ.appendChild(btn('Save project','',saveProject));
   gJ.appendChild(btn('Open project','',()=>{const i=document.createElement('input');i.type='file';i.accept='.zip,application/zip';i.onchange=()=>i.files[0]&&importFiles([i.files[0]]);i.click();}));gJ.appendChild(btn('Copy look link','',lookLink));
   const note=el('div','note','Drop or import: glb, gltf (with its bin and textures), obj (+mtl), stl, ply (mesh, points or 3D Gaussian splat), splat, spz, ksplat, sog. Photos become relief. Videos open the turntable scanner.');disclosure(add,'Supported files').append(note);
-  inspEl=page('edit');
+  inspEl=el('div','object-editor');editPage.prepend(inspEl);
   const motion=disclosure(objects,'Physics & animation');
   physHost=el('div');motion.appendChild(physHost);
   autoPanel(motion);
@@ -2342,7 +2351,9 @@ function buildScenePane(){
   tgc('Grid',true,v=>api.run({cmd:'environment',grid:v}));
   s3.appendChild(sg);
   chipRow(s3,[['.5','Draft'],['.8','Normal'],['1','High']],v=>String(S.q)===v,v=>{S.q=parseFloat(v);needResize=true;});
-  LGT.pane(disclosure(light,'Sun & scene lights'),{sliderRow,chipRow,btn,el,sec,toast});LGT.setListHook(()=>{try{renderObjList();}catch(e){}});
+  const lights=disclosure(light,'Scene lights');lights.id='sceneLights';
+  light.insertBefore(lights,env);
+  LGT.pane(disclosure(light,'Sun & sky'),{lights,sliderRow,chipRow,btn,el,sec,toast});LGT.setListHook(()=>{try{renderObjList();}catch(e){}});
   LGT.summary(disclosure(light,'Light summary'),{el,sec});
   syncQuick(S.tab);
 }
@@ -2351,10 +2362,17 @@ function renderObjList(){
   if(!S.objs.length&&!LGT.rig.length){objListEl.appendChild(el('div','note','Nothing in the scene yet.'));return;}
   S.objs.slice().reverse().forEach(o=>{
     const r=el('div','orow');r.setAttribute('aria-selected',o.id===S.sel);
-    const eye=el('button','',o.vis?'◉':'○');eye.title='Show / hide';eye.addEventListener('click',()=>{o.vis=!o.vis;o.holder.visible=o.vis;renderObjList();bump();});
+    const eye=el('button','visibility');
+    eye.title=(o.vis?'Hide ':'Show ')+o.name;
+    eye.setAttribute('aria-label',eye.title);
+    eye.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.2"/>'+(o.vis?'':'<path d="m3 3 18 18"/>')+'</svg>';
+    eye.addEventListener('click',()=>{o.vis=!o.vis;o.holder.visible=o.vis;renderObjList();bump();});
     const nm=el('button','nm',o.name);nm.addEventListener('click',()=>selectObj(o.id));
     const bd=el('span','badge',o.kind);
-    const del=el('button','','×');del.title='Delete';del.addEventListener('click',()=>removeObj(o.id));
+    const del=el('button','remove-object');
+    del.title='Delete '+o.name;del.setAttribute('aria-label',del.title);
+    del.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>';
+    del.addEventListener('click',()=>removeObj(o.id));
     r.append(eye,nm,bd,del);objListEl.appendChild(r);
   });
   LGT.rig.slice().reverse().forEach(it=>{
@@ -2374,7 +2392,10 @@ function refreshInspector(soft){
   window.__n0wRefresh&&window.__n0wRefresh();
   window.__worldRefresh&&window.__worldRefresh(soft);
   if(soft){inspSyncs.forEach(f=>f());return;}
-  if(!inspEl)return;syncSelection();inspEl.innerHTML='';inspSyncs=[];
+  if(!inspEl)return;
+  syncSelection();
+  if(inspEl.contains(KIT.scaleBar.el))$('#stage').append(KIT.scaleBar.el);
+  inspEl.innerHTML='';inspSyncs=[];
   const o=objById(S.sel);if(!o){KIT.clearSel();KIT.onChange();return;}
   KIT.onChange();
   const h=o.holder;
@@ -2400,7 +2421,10 @@ function refreshInspector(soft){
   pv.append(pb,btn('Pivot to centre','',()=>pivotTo(o,'center')),btn('Pivot to base','',()=>pivotTo(o,'base')),btn('Pivot to origin','',()=>pivotTo(o,'origin')));pivot.appendChild(pv);
   pivot.appendChild(el('div','note','Drag the arrows to move the pivot. The model stays put; Rotate and Scale then work around the new point.'));
   const ax=['x','y','z'];
-  if(mode==='scale')KIT.scalePanel(inspEl,o);
+  if(mode==='scale'){
+    s.append(KIT.scaleBar.el);
+    KIT.scalePanel(inspEl,o);
+  }
   else{
     const turn=mode==='rotate';
     for(const a of ax){
