@@ -88,6 +88,7 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 
 ### Build
 
+- `outline_volume(points, depth=0, roundness=0, bias=0, mode="rounded", detail=1, folds=none, unit=1)`: Give a closed outline real depth. points are [[x, y], …] around the shape (a traced silhouette); the thickness runs along Z. mode is "rounded" (edges roll over like a pillow, radius roundness) or "extrude" (flat faces, straight walls). depth is the total thickness (0 = 30% of the size). bias -1…1 moves the thick side toward the back or front. folds are pressed or raised lines on the surface: [[x1, y1, x2, y2, depth, width], …], negative depth presses in. detail 0.15…1 makes a lighter preview. Open or self-crossing outlines are refused with the exact spot.
 - `profile | extrude(h, scale=1, twist=0)` (pipe): Push a 2D profile up along Y into a solid. scale tapers the top, twist turns it (degrees).
 - `loft(h, …profiles)`: Blend between 2D profiles stacked evenly over a height: loft(2, circle(1), rect(0.5, 0.5)).
 - `revolve(points, segs=32, angle=360, ring=false, smooth=0)`: Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer). smooth=8 rounds the profile through your points with a spline, so a vase is not faceted.

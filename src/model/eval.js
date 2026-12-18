@@ -9,6 +9,7 @@ import { selectEdges, selectFaces, FACE_SELECTORS, EDGE_SELECTORS, SelectError }
 import { lintParts } from './lint.js';
 import * as L from './lib.js';
 import * as A from './assembly.js';
+import { buildVolume } from './volume.js';
 
 const SELECTORS = [...new Set([...FACE_SELECTORS, ...EDGE_SELECTORS])];
 const NAMED_COLORS = { white: '#f2f2f0', black: '#161616', grey: '#8a8a8a', gray: '#8a8a8a', red: '#c0392b', green: '#3f8f4e', blue: '#2f6fb3', yellow: '#e0b83a', orange: '#d9792b', brown: '#6b4a2f', wood: '#a07040', steel: '#9aa7b4', gold: '#d4af37', glass: '#bfe3ee', concrete: '#9a9a96', brick: '#a4523c', plaster: '#e8e2d6', copper: '#b87333' };
@@ -119,6 +120,13 @@ def('poly', 'points:pts!', '2D polygon from [[x, z], …] points, in order aroun
   if (pts.length < 3 || pts.some(p => p.length !== 2)) throw new ScriptError('poly(): give at least three points, each like [x, z].', 0, 0, 'TYPE'); return S.profile(pts.map(p => [p[0], p[1]]));
 }, { group: 'Profiles' });
 // --- builders
+def('outline_volume', 'points:pts! depth:num=0 roundness:num=0 bias:num=0 mode:str=rounded detail:num=1 folds:list=null unit:num=1', 'Give a closed outline real depth. points are [[x, y], …] around the shape (a traced silhouette); the thickness runs along Z. mode is "rounded" (edges roll over like a pillow, radius roundness) or "extrude" (flat faces, straight walls). depth is the total thickness (0 = 30% of the size). bias -1…1 moves the thick side toward the back or front. folds are pressed or raised lines on the surface: [[x1, y1, x2, y2, depth, width], …], negative depth presses in. detail 0.15…1 makes a lighter preview. Open or self-crossing outlines are refused with the exact spot.', (c, pts, depth, roundness, bias, mode, detail, folds, unit) => {
+  if (!['rounded', 'extrude'].includes(mode)) throw new ScriptError(`outline_volume(): mode is "rounded" or "extrude", not "${mode}".`, 0, 0, 'ARGS');
+  const fl = (folds || []).map((f, i) => { if (!Array.isArray(f) || f.length < 5 || !f.every(x => typeof x === 'number')) throw new ScriptError(`outline_volume(): fold ${i + 1} should be [x1, y1, x2, y2, depth] or [x1, y1, x2, y2, depth, width].`, 0, 0, 'TYPE'); return { x1: f[0], y1: f[1], x2: f[2], y2: f[3], depth: f[4], width: f[5] }; });
+  const r = buildVolume(pts, { mode, depth: depth || undefined, roundness: roundness || undefined, bias, detail, folds: fl, unit });
+  if (!r.ok) throw new ScriptError('outline_volume(): ' + r.reason, 0, 0, 'SHAPE', r.next);
+  return solid(r.mesh);
+}, { group: 'Build' });
 def('extrude', '@profile h:num! scale:num=1 twist:num=0', 'Push a 2D profile up along Y into a solid. scale tapers the top, twist turns it (degrees).', (c, p, h, s, tw) => solid(S.extrude(p, h, { scale: s, twist: tw })), { group: 'Build' });
 def('loft', 'h:num! *profiles:profile', 'Blend between 2D profiles stacked evenly over a height: loft(2, circle(1), rect(0.5, 0.5)).', (c, h, ps) => solid(S.loft(h, ps)), { group: 'Build' });
 def('revolve', 'points:pts! segs:int=32 angle:num=360 ring:bool=false smooth:int=0', 'Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer). smooth=8 rounds the profile through your points with a spline, so a vase is not faceted.', (c, pts, segs, a, ring, sm) => solid(S.revolve(sm > 0 ? L.spline(pts, Math.min(32, sm), ring) : pts, segs, a, ring)), { group: 'Build' });

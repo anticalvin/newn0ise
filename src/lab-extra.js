@@ -8,12 +8,12 @@ addEventListener('message',e=>{if(e.data&&e.data.n0ise)save();});document.addEve
   const bar=$('pathbar'),info=$('pathinfo');
   addEventListener('message',e=>{const d=e.data;if(!d||!d.n0ise||d.type!=='path'||e.source!==$('preview').contentWindow)return;
     import('./pathtube.js').then(m=>{const p=m.pathFromSketch(d);if(!p){info.textContent='The path needs at least 2 points.';bar.hidden=false;return;}labPath=p;bar.hidden=false;info.textContent='Path: '+(p.p.length/3)+' points';});});
-  const send=async open=>{if(!labPath){return;}const [h,pt]=await Promise.all([import('./handoff.js'),import('./pathtube.js')]);
-    const msg={id:pid,rev:Date.now(),path:labPath};
+  const send=async(open,as)=>{if(!labPath){return;}const [h,pt]=await Promise.all([import('./handoff.js'),import('./pathtube.js')]);
+    const msg={id:pid,rev:Date.now(),path:labPath,...(as?{as}:{})};
     await h.put(new Blob([JSON.stringify(msg)],{type:'application/json'}),{from:'lab',path:true},'lab-path');
     try{const bc=new BroadcastChannel('n0ise-lab-path');bc.postMessage(msg);bc.close();}catch(e){}
-    if(open)window.open('3d.html#from=labpath','n0ise-3d');else $('status').textContent='Sent the new path to 3D.';};
-  $('pathMake').addEventListener('click',()=>send(true));$('pathUpdate').addEventListener('click',()=>send(false));}
+    if(open)window.open('3d.html#from='+(as==='volume'?'labvolume':'labpath'),'n0ise-3d');else $('status').textContent='Sent the new path to 3D.';};
+  $('pathMake').addEventListener('click',()=>send(true));$('pathVol').addEventListener('click',()=>{if(!labPath)return;if(labPath.p.length<9){info.textContent='A body needs at least three points.';return;}send(true,'volume');});$('pathUpdate').addEventListener('click',()=>send(false));}
 
 /* publishMesh("name", geometry) in a sketch: the sketch's geometry becomes a real object in 3D (and a GLB, OBJ or STL file). The message comes from a sandboxed
    iframe, so it is validated strictly (names, counts, finite numbers, indices in range) before anything is built. Update linked object keeps the same object. */

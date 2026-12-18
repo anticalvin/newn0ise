@@ -115,6 +115,12 @@ node tools/model.mjs --from sketch.n0model.json --update-project body.zip --obje
 - A failed build or a wrong `--object` leaves the project file untouched (the last good object stays).
 - One evaluation is shared by the check, the preview, the export and the project step in a command.
 
+## Make 3D from a closed path
+
+`body = outline_volume([[x, y], …], depth=0.6, roundness=0.2, bias=0.2, mode="rounded", folds=[[x1, y1, x2, y2, depth, width]])` turns a traced outline (X right, Y up) into a watertight solid whose thickness runs along Z. `mode="extrude"` keeps flat faces and straight walls; `"rounded"` rolls the edges over (radius `roundness`, never more than the shape allows). `bias` -1…1 moves the thick side to the back or front. Each fold is a pressed (negative depth) or raised line with a soft width, so a cloth gets real creases. Every source point stays a vertex. Open or self-crossing outlines are refused with the exact segment and a next step. `detail` 0.15…1 gives a lighter preview mesh; the 3D page uses it while a slider moves.
+
+In Lab: `publishPath(points, {closed: true})` then **Make 3D body**. In 3D the Model tab shows Rounded volume / Extrude, Depth, Edge roundness, Front / back, Fold guides and Front / Three-quarter views. **Update** in Lab rebuilds the same object in place.
+
 ## Ten rules
 
 1. Name every part; let names carry meaning (`leg_fl`, `door_slab`).
