@@ -2,7 +2,7 @@
    stops, keeps the last good shape if a value cannot be built, and never touches the source outline. */
 import {volumeScript,effectiveInsert} from './model/volume.js';
 import {SHAPES,svgPoints} from './model/inserts.js';
-export function createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent,getObj,rebuild,view,pick}){
+export function createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent,getObj,rebuild,view,pick,look,pending,applyPending,dismissPending}){
   const root=el('div');parent.appendChild(root);let timer=0,status=null,seq=0;
   const spec=()=>{const o=getObj();return o&&o.meta&&o.meta.volume?o.meta.volume:null;};
   const apply=(detail,final)=>{const o=getObj(),s=spec();if(!o||!s)return;
@@ -19,6 +19,7 @@ export function createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent,get
     ins.forEach((i,k)=>{
       const card=el('div','insert');card.dataset.id=i.id;const bad=s.error&&s.error.insert===i.name;card.setAttribute('aria-invalid',bad?'true':'false');if(bad)card.style.outline='1px solid #e07a5f';
       const head=el('div','row');const name=el('input');name.type='text';name.value=i.name;name.setAttribute('aria-label','Insert name');name.maxLength=30;name.addEventListener('change',()=>{i.name=name.value.trim()||i.id;apply(1,true);});head.appendChild(name);card.appendChild(head);
+      if(i.suspended){const h=el('div','hint');h.setAttribute('role','alert');h.textContent='Not built: it '+(i.suspendedWhy||'does not fit the body.')+' Move or resize it, then try again. Nothing was moved for you.';card.appendChild(h);const tr=el('div','row');tr.appendChild(btn('Try again','',()=>{i.suspended=false;const res=rebuild(getObj(),volumeScript(s,1),{final:true});if(!res.ok){i.suspended=true;i.suspendedWhy=res.message;toast('Still does not fit. Move it further onto the body.',4000);}refresh();}));card.appendChild(tr);}
       if(bad){const e=el('div','hint');e.textContent=s.error.message+' '+(s.error.next||'');e.setAttribute('role','alert');card.appendChild(e);}
       const src=i.mirrorOf?ins.find(x=>x.id===i.mirrorOf):null;
       if(src){const m=el('div','hint');m.textContent='Mirrors “'+src.name+'”. Change that one and this follows.';card.appendChild(m);}
@@ -49,6 +50,13 @@ export function createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent,get
   }
   function refresh(){
     root.textContent='';const s=spec();if(!s)return;
+    {const pd=pending&&pending(getObj());
+      if(pd){const P=sec(root,'New outline from Lab','');P.classList.add('pending');const pl=pd.plan,f=n=>(Math.round(n*100)/100);
+        const t=el('div','hint');t.setAttribute('role','status');t.textContent='Nothing has changed yet. Size '+f(pl.before.w)+' × '+f(pl.before.h)+' → '+f(pl.after.w)+' × '+f(pl.after.h)+'; outline points '+pl.before.points+' → '+pl.after.points+'; about '+Math.round(pl.triangles).toLocaleString()+' triangles at preview detail. Its place, camera, colours and looks stay as they are.';P.appendChild(t);
+        const bad=pl.inserts.filter(r=>r.status==='misses'||r.status==='blocked');
+        if(bad.length){const w=el('div','hint');w.setAttribute('role','alert');w.style.outline='1px solid #e07a5f';w.textContent=bad.length+' attached '+(bad.length===1?'part no longer fits':'parts no longer fit')+': '+bad.map(r=>'“'+r.name+'” '+r.message).join(' ')+' If you apply, they are kept but not built, so you can move each one yourself.';P.appendChild(w);}
+        else{const ok=el('div','hint');ok.textContent=pl.inserts.length?'All '+pl.inserts.length+' attached parts still fit.':'No attached parts.';P.appendChild(ok);}
+        const pr=el('div','row');pr.appendChild(btn('Apply update','pri',()=>{applyPending(getObj());}));pr.appendChild(btn('Keep current','',()=>{dismissPending(getObj());refresh();}));P.appendChild(pr);}}
     const S=sec(root,'Make 3D from path','');S.classList.add('volume');
     const note=el('div','hint');note.textContent='Your outline is kept exactly. Change how it gets its depth; only the changes below rebuild the shape.';S.appendChild(note);
     chipRow(S,[['rounded','Rounded volume'],['extrude','Extrude']],v=>s.mode===v,v=>{s.mode=v;live();});
@@ -62,6 +70,8 @@ export function createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent,get
       sliderRow(fs,'Start x',()=>f.x1,v=>{f.x1=v;live();},-1.5,1.5,0.01);sliderRow(fs,'Start y',()=>f.y1,v=>{f.y1=v;live();},-1.5,1.5,0.01);sliderRow(fs,'End x',()=>f.x2,v=>{f.x2=v;live();},-1.5,1.5,0.01);sliderRow(fs,'End y',()=>f.y2,v=>{f.y2=v;live();},-1.5,1.5,0.01);});
     fs.appendChild(btn('Add fold guide','',()=>{const xs=s.pts.map(p=>p[0]),ys=s.pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,w=Math.max(...xs)-Math.min(...xs);s.folds.push({x1:cx-w*0.25,y1:cy,x2:cx+w*0.25,y2:cy-w*0.1,depth:-0.06,width:0.06});refresh();apply(1,true);}));
     insertsUI(s);
+    {const L=sec(root,'Surface look','');const h=el('div','hint');h.textContent='Give the cloth a Dither or another surface look without touching the eyes. This opens Material, Surface shader for that part.';L.appendChild(h);
+      const r=el('div','row');r.appendChild(btn('Dither the body only','',()=>look(getObj(),'cloth')));r.appendChild(btn('Whole object','',()=>look(getObj(),null)));L.appendChild(r);}
     const vs=sec(root,'Views','');const row=el('div','row');row.appendChild(btn('Front','',()=>view('front')));row.appendChild(btn('Three-quarter','',()=>view('three-quarter')));vs.appendChild(row);
     status=el('div','hint');status.setAttribute('role','status');S.appendChild(status);
   }

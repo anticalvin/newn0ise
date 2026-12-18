@@ -57,8 +57,8 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     for (const o of S.objs) {
       if (!o.holder || !o.holder.visible) continue;
       o.holder.updateMatrixWorld(true);
-      const bake = bakeFn(o.mat), sb = surfBakeFn(o.surf), cp = [camera.position.x, camera.position.y, camera.position.z];
-      const ob = (bake || sb) ? new THREE.Box3().setFromObject(o.holder) : null, oc = ob ? ob.getCenter(new THREE.Vector3()) : null, oh = ob ? Math.max(1e-6, ob.getSize(new THREE.Vector3()).length() / 1.73 / 2) : 1;
+      const bake = bakeFn(o.mat), sbAll = surfBakeFn(o.surf), cp = [camera.position.x, camera.position.y, camera.position.z];
+      const ob = (bake || sbAll) ? new THREE.Box3().setFromObject(o.holder) : null, oc = ob ? ob.getCenter(new THREE.Vector3()) : null, oh = ob ? Math.max(1e-6, ob.getSize(new THREE.Vector3()).length() / 1.73 / 2) : 1;
       const variants = new Map();
       const variant = (mi, r) => {
         const metal = r.metal != null ? Math.round(r.metal * 4) / 4 : null, rough = r.rough != null ? Math.round(r.rough * 4) / 4 : null, glow = r.glow ? Math.min(3, Math.round(r.glow[0] + r.glow[1] + r.glow[2])) : 0, alpha = r.alpha != null && r.alpha > 0 && r.alpha < 0.6 ? 1 : 0;
@@ -84,6 +84,8 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
           const m = mlist[grp.materialIndex] || mlist[0];
           if (!m || m.visible === false) continue;
           const mi = matId(m);
+          /* a look chosen for some parts only (Surface shader, Applies to) is kept to those parts here too */
+          const sb = sbAll && (!o.surf.parts || !o.surf.parts.length || !mesh.userData.modelPart || o.surf.parts.includes(mesh.userData.modelPart)) ? sbAll : null;
           const tex = m.map ? avgColour(m.map, texCache) : null;
           const end = Math.min(count, grp.start + grp.count);
           for (let f = grp.start; f + 2 < end; f += 3) {
