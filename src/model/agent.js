@@ -22,7 +22,15 @@ function enrich(e, src) {
   return out;
 }
 
+// The last few evaluations are kept by what went in, so check(), the preview, the export and a project update in one command share one build.
+const CACHE = []; export const cacheStats = { hits: 0, misses: 0 };
+const fp = m => { if (!m) return ''; let h = 0; for (const k of Object.keys(m).sort()) { const x = m[k]; h = (h * 31 + k.length + x.positions.length * 7 + x.indices.length) | 0; for (let i = 0; i < x.positions.length; i += 3) h = (h * 33 + Math.round(x.positions[i] * 1e4) + 7 * Math.round(x.positions[i + 1] * 1e4) + 13 * Math.round(x.positions[i + 2] * 1e4)) | 0; for (let i = 0; i < x.indices.length; i += 17) h = (h * 31 + x.indices[i]) | 0; } return Object.keys(m).join(',') + ':' + h; };
 export function model(script, opts = {}) {
+  const key = String(script == null ? '' : script) + '\0' + fp(opts.meshes) + '\0' + JSON.stringify({ ...opts, meshes: undefined }), hit = CACHE.find(c => c.key === key);
+  if (hit) { cacheStats.hits++; return hit.out; }
+  cacheStats.misses++; const out = modelUncached(script, opts); CACHE.unshift({ key, out }); CACHE.length = Math.min(CACHE.length, 3); return out;
+}
+function modelUncached(script, opts = {}) {
   const r = evaluate(String(script == null ? '' : script), opts), src = String(script || '');
   const errors = r.errors.map(e => enrich(e, src));
   const meshes = r.parts.map(p => ({ name: p.name, positions: p.mesh.pos, indices: p.mesh.idx, materialIndex: p.mesh.mat, bbox: p.bbox, triangles: p.mesh.idx.length / 3 }));

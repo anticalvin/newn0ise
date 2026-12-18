@@ -83,10 +83,10 @@ export function createModelPanel(host, h) {
   const meshCount = () => Object.keys(S.meshes).length;
   function drawMeshes() {
     mrow.innerHTML = ''; const names = Object.keys(S.meshes);
-    mnote.textContent = names.length ? 'Tap a mesh to add mesh("name") to your script. They save with the object.' : 'In Lab, call publishMesh("name", geometry) in a p5 sketch and press Make object in 3D. Or import a bundle.';
+    mnote.textContent = names.length ? 'Tap a mesh to add mesh("name") to your script. They save with the object.' : 'In Lab, call publishMesh("name", geometry) in a p5 sketch and press Create in 3D. Or import a bundle.';
     for (const n of names) mrow.appendChild(btn(`${n} · ${(S.meshes[n].indices.length / 3).toLocaleString()} tris`, '', () => { const a = ta.selectionStart; ta.focus(); ta.setRangeText(`mesh("${n}")`, a, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }));
     if (names.length) mrow.appendChild(btn('Remove all', '', () => { S.meshes = {}; drawMeshes(); run(); h.onChange && h.onChange(S.src); }));
-    if (h.pullLabMesh) mrow.appendChild(btn('Get from Lab', '', async () => { const m = await h.pullLabMesh(); if (!m) { toast('Nothing from Lab yet. Press Make object in 3D in the Lab page.', 3600); return; } api.addMeshes(m.meshes); toast('Got ' + Object.keys(m.meshes).length + ' mesh(es) from Lab.'); }));
+    if (h.pullLabMesh) mrow.appendChild(btn('Get from Lab', '', async () => { const m = await h.pullLabMesh(); if (!m) { toast('Nothing from Lab yet. Press Create in 3D in the Lab page.', 3600); return; } api.addMeshes(m.meshes); toast('Got ' + Object.keys(m.meshes).length + ' mesh(es) from Lab.'); }));
     const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,.pipe,.txt,application/json,text/plain'; f.hidden = true; f.setAttribute('aria-label', 'Import a model file');
     f.addEventListener('change', async () => { const file = f.files && f.files[0]; f.value = ''; if (!file) return; if (file.size > 24e6) { toast('That file is too big to import.'); return; } try { api.importText(await file.text(), file.name); } catch (e) { toast('Could not read that file: ' + (e.message || e), 4200); } });
     mrow.append(btn('Import file', '', () => f.click()), f);
@@ -156,6 +156,7 @@ export function createModelPanel(host, h) {
     root, run, get src() { return S.src; }, get result() { return S.result; }, get name() { return S.name; },
     setSource(src, name) { if (name) { S.name = name; nameIn.value = name; } setSrc(src, true); run(); },
     place() { placeNow(false); },
+    reloadSource() { S.loaded = null; sync(); },   // the selected object's script changed from outside (a panel rewrote it): show the new text so a later Update cannot put the old one back
     get meshes() { return S.meshes; },
     setMeshes(m) { S.meshes = m || {}; drawMeshes(); },
     addMeshes(m) { S.meshes = { ...S.meshes, ...m }; drawMeshes(); if (!/mesh\(/.test(S.src)) { const r = evaluateMeshes(m); setSrc(S.src.trim() ? S.src.replace(/\s*$/, '\n') + r.script.split('\n').slice(1).join('\n') : r.script, true); } run(); },

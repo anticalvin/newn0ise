@@ -9,6 +9,8 @@ import { selectEdges, selectFaces, FACE_SELECTORS, EDGE_SELECTORS, SelectError }
 import { lintParts } from './lint.js';
 import * as L from './lib.js';
 import * as A from './assembly.js';
+import { buildVolume } from './volume.js';
+import { placeOnSurface, SHAPES } from './inserts.js';
 
 const SELECTORS = [...new Set([...FACE_SELECTORS, ...EDGE_SELECTORS])];
 const NAMED_COLORS = { white: '#f2f2f0', black: '#161616', grey: '#8a8a8a', gray: '#8a8a8a', red: '#c0392b', green: '#3f8f4e', blue: '#2f6fb3', yellow: '#e0b83a', orange: '#d9792b', brown: '#6b4a2f', wood: '#a07040', steel: '#9aa7b4', gold: '#d4af37', glass: '#bfe3ee', concrete: '#9a9a96', brick: '#a4523c', plaster: '#e8e2d6', copper: '#b87333' };
@@ -119,6 +121,20 @@ def('poly', 'points:pts!', '2D polygon from [[x, z], …] points, in order aroun
   if (pts.length < 3 || pts.some(p => p.length !== 2)) throw new ScriptError('poly(): give at least three points, each like [x, z].', 0, 0, 'TYPE'); return S.profile(pts.map(p => [p[0], p[1]]));
 }, { group: 'Profiles' });
 // --- builders
+def('place_on', 'body:solid! shape:str=circle at:vec3=null size:num=0.2 mode:str=conform height:num=0 depth:num=0 rot:num=0 aspect:num=1 flip:bool=false face:str=front svg:str=null detail:num=1 label:str=null', 'Lay a shape onto a body so it follows the body\'s curve (a rounded body gives a curved insert). shape is circle, ellipse, plus, rounded, diamond, star, or svg="M…Z" for your own outline. at is [x, y] on the body in its own coordinates, size the width, rot degrees, aspect stretches the height, flip mirrors the shape, face is front or back. mode: "conform" a thin skin on the surface, "inset" a pocket filled flush (recessed by depth), "raise" a relief standing height above it. Give it its own colour with | mat(...). If any of it would land off the body the build stops and names it (pass label="eye_l" to name it in that message); nothing is moved for you. Do this in the body\'s own coordinates, before moving the body.', (c, body, shape, at, size, mode, height, depth, rot, aspect, flip, face, svg, detail, label) => {
+  if (!SHAPES.includes(shape) && !svg) throw new ScriptError(`place_on(): shape is one of ${SHAPES.join(', ')}, or give svg="M …Z".`, 0, 0, 'ARGS');
+  if (!['conform', 'inset', 'raise'].includes(mode)) throw new ScriptError('place_on(): mode is "conform", "inset" or "raise".', 0, 0, 'ARGS');
+  const r = placeOnSurface(body.mesh, { name: label || 'insert', shape, svg, at: at || [0, 0], size, mode, height: height || undefined, depth: depth || undefined, rot, aspect, flip, face, target: Math.round(150 + 450 * Math.max(0.05, Math.min(1, detail))) });
+  if (!r.ok) throw new ScriptError('place_on(): ' + r.reason, 0, 0, 'ATTACH', r.next);
+  return solid(r.mesh);
+}, { group: 'Build' });
+def('outline_volume', 'points:pts! depth:num=0 roundness:num=0 bias:num=0 mode:str=rounded detail:num=1 folds:list=null unit:num=1', 'Give a closed outline real depth. points are [[x, y], …] around the shape (a traced silhouette); the thickness runs along Z. mode is "rounded" (edges roll over like a pillow, radius roundness) or "extrude" (flat faces, straight walls). depth is the total thickness (0 = 30% of the size). bias -1…1 moves the thick side toward the back or front. folds are pressed or raised lines on the surface: [[x1, y1, x2, y2, depth, width], …], negative depth presses in. detail 0.15…1 makes a lighter preview. Open or self-crossing outlines are refused with the exact spot.', (c, pts, depth, roundness, bias, mode, detail, folds, unit) => {
+  if (!['rounded', 'extrude'].includes(mode)) throw new ScriptError(`outline_volume(): mode is "rounded" or "extrude", not "${mode}".`, 0, 0, 'ARGS');
+  const fl = (folds || []).map((f, i) => { if (!Array.isArray(f) || f.length < 5 || !f.every(x => typeof x === 'number')) throw new ScriptError(`outline_volume(): fold ${i + 1} should be [x1, y1, x2, y2, depth] or [x1, y1, x2, y2, depth, width].`, 0, 0, 'TYPE'); return { x1: f[0], y1: f[1], x2: f[2], y2: f[3], depth: f[4], width: f[5] }; });
+  const r = buildVolume(pts, { mode, depth: depth || undefined, roundness: roundness || undefined, bias, detail, folds: fl, unit });
+  if (!r.ok) throw new ScriptError('outline_volume(): ' + r.reason, 0, 0, 'SHAPE', r.next);
+  return solid(r.mesh);
+}, { group: 'Build' });
 def('extrude', '@profile h:num! scale:num=1 twist:num=0', 'Push a 2D profile up along Y into a solid. scale tapers the top, twist turns it (degrees).', (c, p, h, s, tw) => solid(S.extrude(p, h, { scale: s, twist: tw })), { group: 'Build' });
 def('loft', 'h:num! *profiles:profile', 'Blend between 2D profiles stacked evenly over a height: loft(2, circle(1), rect(0.5, 0.5)).', (c, h, ps) => solid(S.loft(h, ps)), { group: 'Build' });
 def('revolve', 'points:pts! segs:int=32 angle:num=360 ring:bool=false smooth:int=0', 'Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer). smooth=8 rounds the profile through your points with a spline, so a vase is not faceted.', (c, pts, segs, a, ring, sm) => solid(S.revolve(sm > 0 ? L.spline(pts, Math.min(32, sm), ring) : pts, segs, a, ring)), { group: 'Build' });

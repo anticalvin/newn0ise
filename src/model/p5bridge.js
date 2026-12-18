@@ -6,7 +6,7 @@
 //
 // Units: p5 draws in pixels with Y pointing down. The model kit is metres with Y up. toPayload() flips Y (and the winding) and scales by `unit`
 // (default 0.01: 100 px is one metre); fromResult() goes the other way, so a model that goes to p5 and back comes out where it started.
-import { evaluate } from './eval.js';
+import { evaluate, functionTable } from './eval.js';
 import { MAX_IMPORT } from './lib.js';
 
 export const P5_UNIT = 0.01;
@@ -49,7 +49,7 @@ function normColor(c) {
 export function validateMeshMessage(msg) {
   if (!msg || typeof msg !== 'object' || msg.n0ise !== true || msg.type !== 'mesh') return { ok: false, reason: 'not a mesh message' };
   if (!Array.isArray(msg.meshes) || !msg.meshes.length || msg.meshes.length > MAX_MESHES) return { ok: false, reason: `a mesh message carries 1 to ${MAX_MESHES} meshes` };
-  const meshes = []; let tris = 0;
+  const meshes = [], seenNames = new Set(); let tris = 0;
   for (const m of msg.meshes) {
     if (!m || typeof m !== 'object' || typeof m.name !== 'string' || !NAME_RE.test(m.name)) return { ok: false, reason: 'a mesh needs a plain name (letters, digits, space, _ . -)' };
     if (!Array.isArray(m.positions) || !Array.isArray(m.indices)) return { ok: false, reason: `"${m.name}" needs positions and indices lists` };
@@ -59,22 +59,47 @@ export function validateMeshMessage(msg) {
     for (let i = 0; i < m.positions.length; i++) if (!num(m.positions[i]) || Math.abs(m.positions[i]) > 1e6) return { ok: false, reason: `"${m.name}": a position is not a sensible number` };
     for (let i = 0; i < m.indices.length; i++) { const v = m.indices[i]; if (!Number.isInteger(v) || v < 0 || v >= nv) return { ok: false, reason: `"${m.name}": a triangle points at a vertex that does not exist` }; }
     tris += m.indices.length / 3; if (tris > MAX_IMPORT.tris) return { ok: false, reason: 'the meshes together are too big' };
-    meshes.push({ name: m.name, positions: m.positions.slice(), indices: m.indices.slice(), ...(m.color != null && normColor(m.color) ? { color: normColor(m.color) } : {}) });
+    let nm = m.name, dupe = 2; while (seenNames.has(nm)) nm = (m.name.slice(0, 36) + ' ' + dupe++);   // two parts called the same: the second becomes "name 2"
+    seenNames.add(nm);
+    meshes.push({ name: nm, positions: m.positions.slice(), indices: m.indices.slice(), ...(m.color != null && normColor(m.color) ? { color: normColor(m.color) } : {}) });
   }
   return { ok: true, meshes, triangles: tris };
 }
 
-// meshes: {name: payload} or [payload]. Returns the little script that makes each one a named part, and the map the evaluator wants.
-export function scriptForMeshes(list) {
-  const arr = Array.isArray(list) ? list : Object.values(list), meshes = {}, lines = ['# meshes from a p5 sketch; each is a part. Edit freely: mesh("name") is a solid like any other.'];
-  const seen = new Set();
-  for (const p of arr) {
-    let id = p.name.replace(/[^A-Za-z0-9_]/g, '_'); if (/^[0-9]/.test(id)) id = '_' + id; let n = id, k = 2; while (seen.has(n)) n = id + '_' + k++; seen.add(n);
-    meshes[p.name] = p; lines.push(`${n} = mesh("${p.name}")${p.color ? ` | mat("${n}", "${p.color}")` : ''}`);
-  }
-  return { script: lines.join('\n') + '\n', meshes };
+// A display name ("01 Draped ivory") is for people; the script needs an identifier. partId() makes a valid one that cannot collide with a function, a
+// keyword, a constant or another part, and cannot start with "_" (those are hidden helper variables, which silently dropped the part).
+const KEYWORDS = new Set(['assembly', 'end', 'pi', 'true', 'false', 'null', 'if', 'else', 'for', 'in', 'let', 'return', 'result', 'part', 'parts', 'mesh', 'mat']);
+let reservedNames = null;
+const reserved = () => reservedNames || (reservedNames = new Set([...KEYWORDS, ...functionTable().map(f => f.name)]));
+export function partId(name, taken = new Set()) {
+  let id = String(name == null ? '' : name).normalize('NFKD').replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32) || 'part';
+  if (/^[0-9]/.test(id)) id = 'p_' + id;
+  if (reserved().has(id)) id = id + '_part';
+  let n = id, k = 2; while (taken.has(n)) n = id + '_' + k++; taken.add(n); return n;
 }
-export function evaluateMeshes(list, options = {}) { const { script, meshes } = scriptForMeshes(list); const r = evaluate(script, { ...options, meshes }); r.script = script; r.meshes = meshes; return r; }
+// meshes: {name: payload} or [payload]. Returns the little script that makes each one a named part, the map the evaluator wants, and ids: [{id, name}]
+// (the identifier the script uses, and the name people see). Every mesh is a part or the build fails: see evaluateMeshes.
+export function scriptForMeshes(list) {
+  const arr = Array.isArray(list) ? list : Object.values(list), meshes = {}, ids = [], lines = ['# meshes from a p5 sketch; each is a part. Edit freely: mesh("name") is a solid like any other.'];
+  const taken = new Set();
+  for (const p of arr) {
+    const id = partId(p.name, taken); meshes[p.name] = p; ids.push({ id, name: p.name });
+    lines.push(`${id} = mesh(${JSON.stringify(p.name)})${p.color ? ` | mat(${JSON.stringify(id)}, ${JSON.stringify(p.color)})` : ''}`);
+  }
+  return { script: lines.join('\n') + '\n', meshes, ids };
+}
+// Builds the meshes and checks the result is really what was asked for: one part per mesh, with triangles. A build that "worked" but lost a part is an error that names the part.
+export function evaluateMeshes(list, options = {}) {
+  const { script, meshes, ids } = scriptForMeshes(list), r = evaluate(script, { ...options, meshes }); r.script = script; r.meshes = meshes; r.ids = ids;
+  if (r.ok) {
+    const have = new Set(r.parts.map(x => x.name)), missing = ids.filter(x => !have.has(x.id));
+    if (missing.length || r.parts.length !== ids.length) {
+      const m = missing[0] || ids[0], line = script.split('\n').findIndex(l => l.startsWith(m.id + ' =')) + 1;
+      r.ok = false; r.errors = [{ code: 'PART_LOST', line, col: 1, part: m.name, message: `The part "${m.name}" did not become an object part (script line ${line}: ${(script.split('\n')[line - 1] || '').slice(0, 80)}).`, hint: 'Rename the part in the sketch using letters and digits, then run it again. Nothing was placed; your last good object is unchanged.' }];
+    }
+  }
+  return r;
+}
 
 // An evaluate() result -> a payload per part, flipped into p5 space (Y down, pixels), ready for buildModel().
 export function fromResult(r, o = {}) {
