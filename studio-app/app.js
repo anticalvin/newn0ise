@@ -138,7 +138,7 @@
     finish(before);
   }
   function restore(entry) {
-    doc = entry.doc;
+    doc = entry.doc; hudKey = '';
     selection = entry.selection.filter(id => doc.layers.some(l => l.id === id));
     contextKey = '';
     pen = [];
@@ -1545,10 +1545,8 @@
   hud.className = 'xhud'; hud.setAttribute('role','toolbar'); hud.setAttribute('aria-label','Canvas controls');
   hud.addEventListener('pointerdown',e => e.stopPropagation());
   hud.addEventListener('touchstart',e => e.stopPropagation(),{passive:true});
-  stage.append(hud);
-  /* on a phone the tool options sit in their own strip under the canvas, never over the artwork */
-  const dockHud = () => { if (mobile.matches) { if (hud.parentElement === stage) stage.after(hud); } else if (hud.parentElement !== stage) stage.append(hud); };
-  dockHud(); mobile.addEventListener?.('change',dockHud);
+  // Keep controls outside the hit area, including when the graph shares the stage.
+  stage.after(hud);
   function addPointNext() {
     const l = editable(); if (!l || !l.points?.length) return;
     const n = l.points.length, i = anchorSel < 0 ? n-1 : anchorSel, seg = !l.closed && i >= n-1 ? n-2 : i;
@@ -1561,14 +1559,21 @@
     const penning = tool === 'pen', sizing = tool === 'select' && !editAnchors && stretchable(visibleSelection());
     const sel = editing && anchorSel >= 0 ? l.points[anchorSel] : null;
     const drawing = DRAW_TOOLS.includes(tool);
-    const key = [drawing && tool,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
-    if (key === hudKey) { hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches); return; }
-    hudKey = key; hud.replaceChildren();
+    const key = [doc.artboardLocked,tool,shape,paintColor,selection.join(","),l?.locked,l?.type,l?.fill,l?.stroke,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
+    if (key === hudKey && hud.targetLayer === l) { hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches); return; }
+    hud.targetLayer = l; hudKey = key; hud.replaceChildren();
     const btn = (label,run,opts = {}) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!opts.off;
       if (opts.pressed !== undefined) b.setAttribute('aria-pressed',String(opts.pressed));
       b.onclick = () => { navigator.vibrate?.(8); run(); };
       hud.append(b);
+    };
+    const colour = (value,label,apply) => {
+      const input = document.createElement('input');
+      input.type = 'color'; input.value = value;
+      input.title = label; input.setAttribute('aria-label',label);
+      input.onchange = () => { apply(input.value); syncHud(); };
+      hud.append(input);
     };
     if (drawing) {
       const name = {brush:'Brush',eraser:'Eraser',pen:'Pen',text:'Text',shape:'Shape',line:'Line',gradient:'Gradient'}[tool];
@@ -1576,7 +1581,39 @@
       tag.textContent = returnToSelect || mobile.matches ? name : name+' · stays on · Esc to exit';
       tag.title = 'Hold Cmd or Ctrl and click to select the object under the pointer';
       hud.append(tag);
+      if (tool !== 'eraser') colour(paintColor,'Drawing colour',setPaint);
+      const slider = PALETTES[tool]?.find(row => row[0] === 'range');
+      if (slider && !pen.length) {
+        const [,label,key,min,max] = slider;
+        const input = document.createElement('input'), out = document.createElement('output');
+        input.type = 'range'; input.min = min; input.max = max; input.value = toolOpts[key];
+        input.setAttribute('aria-label',label);
+        const read = () => { out.textContent = key === 'textSize' && !toolOpts[key] ? 'Auto' : toolOpts[key]+'px'; };
+        input.oninput = () => { toolOpts[key] = input.valueAsNumber; read(); };
+        input.onchange = saveOpts;
+        read(); hud.append(input,out);
+      }
+      if (!pen.length) btn(tool === 'shape' ? V.shapes[shape] : 'Options',() => toolPalette(tool,hud));
+
       btn('Select',() => { pickArmed = !pickArmed; hudKey = ''; notice(pickArmed ? 'Tap an object to select it.' : 'Select off.'); syncHud(); },{pressed:pickArmed});
+    }
+    if (tool === 'select' && !l && !doc.artboardLocked) {
+      btn('Import',() => $('imageFile').click());
+      btn('Text',() => setTool('text'));
+      btn('Shape',() => toolPalette('shape',hud));
+      btn('Draw',() => setTool('brush'));
+    }
+    if (tool === 'select' && l && !editing && !l.locked && !doc.artboardLocked) {
+      if (selection.length === 1) {
+        if (l.type === 'text') btn('Edit text',() => startTextEdit(l));
+        if (l.type === 'image') btn('Crop',() => setTool('crop'));
+        if (l.type === 'path') btn('Points',toggleAnchors);
+        const prop = StudioDocument.solidFill(l) ? 'fill' : /^#[0-9a-f]{6}$/i.test(l.stroke) ? 'stroke' : null;
+        if (prop) colour(l[prop],prop === 'fill' ? 'Fill colour' : 'Stroke colour',v => change(() => { l[prop] = v; rememberColor(v); }));
+      } else btn('Group',groupLayers);
+      btn('Duplicate',duplicateLayers);
+      btn('Raise',() => reorder(-1));
+      btn('Lower',() => reorder(1));
     }
     if (sizing) btn(constrain ? 'Ratio locked' : 'Ratio free',() => { constrain = !constrain; notice(constrain ? 'Corners keep the shape. Drag a side to stretch.' : 'Corners stretch freely.'); contextKey = ''; syncHud(); syncInspector(); },{pressed:constrain});
     if (penning && pen.length) {
@@ -1995,7 +2032,10 @@
     afterUse('pen');
   }
 
+  const measure = document.createElement('output');
+  measure.className = 'transform-readout'; stage.append(measure);
   function endGesture(cancelled) {
+    measure.textContent = '';
     const g = gesture;
     gesture = null;
     guides = [];
@@ -2409,7 +2449,7 @@
     }
     if (g.pointer !== e.pointerId) return;
     const dx = e.clientX-g.sx, dy = e.clientY-g.sy;
-    if (!g.moved && Math.hypot(dx,dy) < 3) return;
+    if (!g.moved && Math.hypot(dx,dy) < (e.pointerType === 'touch' && ['move','marquee','pan'].includes(g.kind) ? 8 : 3)) return;
     g.moved = true;
     const [w,h] = dims();
     const update = () => { g.edited = true; schedule(); syncInspector(); };
@@ -2434,6 +2474,7 @@
         if (adj.snappedY && !guides.some(q => q.axis === 'y')) y += adj.y;
       }
       for (const item of g.items) Object.assign(item.l,{x:round(item.x+x),y:round(item.y+y)});
+      measure.textContent = 'Δ X '+Math.round(x)+'   Y '+Math.round(y)+' px';
       update();
     } else if (g.kind === 'stretch') {
       const q = R.local({...g.l,x:g.snap.x,y:g.snap.y},p,w,h), k = (axis,s) => {
@@ -2468,6 +2509,7 @@
         Object.assign(item.l,{x:round(pivot.x+pos.x-w/2),y:round(pivot.y+pos.y-h/2),
           scale:round(item.scale*factor),rotation:round(item.rotation+angle)});
       }
+      measure.textContent = g.kind === 'scale' ? Math.round(factor*100)+'%' : Math.round(g.items[0].l.rotation)+'°';
       update();
     } else if (g.kind === 'psel') {
       g.now = p;
@@ -2873,6 +2915,11 @@
       point && doc.layers.find(l => R.inside(l,point,w,h,5/zoom));
     if (hit && !selection.includes(hit.id)) select([hit.id]);
     const actions = [];
+    if (point) {
+      const stack = doc.layers.filter(l => !l.locked && layerHit(l,point,w,h,5/zoom));
+      if (stack.length > 1) actions.push(['Select below…',() => contextMenu.show(cx,cy,
+        stack.map((l,i) => [String(i+1)+' · '+l.name,() => { setTool('select'); select([l.id]); }]))]);
+    }
     if (hit) {
       if (hit.locked) actions.push(['Unlock layer',() => change(() => { hit.locked = false; })]);
       else {
@@ -2909,7 +2956,7 @@
     return true;
   }
   /* while the finger is still down the menu sits above it and fades, so you can see the layer under your finger; slide onto an option and let go to pick it, or lift to keep the menu */
-  function peekMenu(x,y) {
+  function peekMenu(x,y,pointer) {
     const m = $('studioContext'); if (m.hidden) return;
     const h = m.offsetHeight, w = m.offsetWidth, above = y-h-34;
     m.style.top = Math.max(6,above >= 6 ? above : Math.min(y+60,innerHeight-h-6))+'px';
@@ -2917,10 +2964,12 @@
     m.classList.add('peek');
     const items = () => [...m.children];
     const over = (px,py) => items().find(b => { const r = b.getBoundingClientRect(); return px >= r.left && px <= r.right && py >= r.top && py <= r.bottom; });
-    const move = e => { const hit = over(e.clientX,e.clientY); items().forEach(b => b.classList.toggle('hot',b === hit)); m.classList.toggle('near',!!hit); if (hit && hit !== move.last) navigator.vibrate?.(4); move.last = hit; };
+    const move = e => { if(e.pointerId !== pointer) return; const hit = over(e.clientX,e.clientY); items().forEach(b => b.classList.toggle('hot',b === hit)); m.classList.toggle('near',!!hit); if (hit && hit !== move.last) navigator.vibrate?.(4); move.last = hit; };
     const end = e => {
+      if (e.pointerId !== pointer) return;
       window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',end); window.removeEventListener('pointercancel',end);
-      const hit = e.type === 'pointerup' ? over(e.clientX,e.clientY) : null;
+      if (e.type === 'pointercancel') contextMenu.close();
+      const hit = e.type === 'pointerup' && Math.hypot(e.clientX-x,e.clientY-y)>14 ? over(e.clientX,e.clientY) : null;
       m.classList.remove('peek','near'); items().forEach(b => b.classList.remove('hot'));
       if (hit) hit.click();
     };
@@ -2940,7 +2989,7 @@
         const before = gesture;
         if (before) { gesture = null; delete stage.dataset.drag; }
         const e2 = {target,preventDefault() {}};
-        if (stageMenu(e2,x,y,false)) { menuAt = Date.now(); navigator.vibrate?.(12); pointers.clear(); peekMenu(x,y); }
+        if (stageMenu(e2,x,y,false)) { menuAt = Date.now(); navigator.vibrate?.(12); pointers.clear(); peekMenu(x,y,e.pointerId); }
         else if (before) gesture = before;
       },450)};
     },true);
@@ -2974,6 +3023,7 @@
     const pal = $('shapePalette');
     if (!pal) return;
     pal.remove();
+    hudKey = ""; syncHud();
     document.removeEventListener('pointerdown',pal._out,true);
     document.removeEventListener('keydown',pal._key,true);
     if (restore) document.querySelector(`#tools [data-tool="${pal._tool}"]`)?.focus();
@@ -2991,9 +3041,9 @@
     wand:[['range','Tolerance','wandTol',0,100],['choice','Spread','wandContig',[[1,'Touching'],[0,'Everywhere']]],['choice','Mode','selMode',[['replace','New'],['add','Add'],['subtract','Subtract'],['intersect','Intersect']]]],
     crop:[['choice','Aspect','cropAspect',[[0,'Free'],[1,'1:1'],[4/3,'4:3'],[16/9,'16:9'],[9/16,'9:16']]]]
   };
-  function toolPalette(name) {
+  function toolPalette(name,origin) {
     closeShapePalette(false);
-    const anchor = document.querySelector(`#tools [data-tool="${name}"]`);
+    const anchor = origin || document.querySelector(`#tools [data-tool="${name}"]`);
     const pal = document.createElement('div');
     pal.id = 'shapePalette'; pal._tool = name; pal.className = 'shapepal toolpal'; pal.setAttribute('role','group'); pal.setAttribute('aria-label',(anchor?.getAttribute('aria-label') || name)+' options');
     if (name === 'shape') {
@@ -3423,8 +3473,7 @@
       const next = normalize(await (await fetch('studio-app/starter/poster.n0studio.json')).json());
       await R.prepare(next);
       if (launcher.open) launcher.close();
-      useDocument(next); select([next.layers[0].id]); setView('split');
-      notice('Poster starter: edit the shape layer on Canvas and the graph follows.');
+      useDocument(next); select([next.layers[0].id]); setView(mobile.matches ? 'canvas' : 'split');
     } catch { notice('Could not open the poster starter. Check your connection and try again.'); }
   }
   $('launchPoster').onclick = openPosterStarter;
@@ -4176,6 +4225,26 @@
 
   /* phones: the one toolstrip moves into the dark footer inside the artboard frame (no second toolbar); it moves back on wider screens and in full screen */
   { const tools = $('tools'), foot = document.querySelector('.stagefoot'), shell = document.querySelector('.app'), phone = matchMedia('(max-width:680px)');
+    const tray = action('Tools',() => {
+      const controls = [...tools.querySelectorAll('[data-tool]')];
+      const labels = {select:'Select',direct:'Points',brush:'Brush',picker:'Pick colour',marquee:'Marquee',wand:'Wand',add:'Add…'};
+      menu('Canvas tools',controls.map(b => {
+        const name = b.dataset.tool;
+        return [labels[name] || name[0].toUpperCase()+name.slice(1),() => {
+          b.scrollIntoView({block:'nearest',inline:'center'});
+          b.click();
+        }];
+      }));
+      const grid = $('modalcontent');
+      grid.classList.add('tool-grid');
+      controls.forEach((b,i) => {
+        const icon = b.querySelector('svg')?.cloneNode(true);
+        if (icon) grid.children[i].prepend(icon);
+        grid.children[i].setAttribute('aria-pressed',String(b.dataset.tool === tool));
+      });
+    });
+    tray.className = 'all-tools'; tray.setAttribute('aria-haspopup','dialog');
+    foot.prepend(tray);
     const place = () => {
       const inFoot = phone.matches && !shell.classList.contains('immersive');
       if (inFoot && tools.parentElement !== foot) foot.append(tools);
@@ -4232,10 +4301,10 @@
     else if (next === 'shape') { if ($('shapePalette')?._tool === 'shape') closeShapePalette(false); else shapePicker(); }
     else if (next === 'pen' && tool === 'pen' && pen.length >= 2) penFinish();
     else {
-      const wasOpen = $('shapePalette')?._tool === next;
+      const wasOpen = $('shapePalette')?._tool === next, repeated = next === tool;
       closeShapePalette(false);
       setTool(next);
-      if (!wasOpen && (PALETTES[next] || next === 'lasso' || next === 'picker')) toolPalette(next);
+      if (!wasOpen && (repeated || !DRAW_TOOLS.includes(next)) && (PALETTES[next] || next === 'lasso' || next === 'picker')) toolPalette(next);
       if (next === 'marquee') notice('Drag to select pixels. Shift adds, Alt subtracts.'); else if (next === 'wand') notice('Tap a colour to select what matches it.');
       if (next === 'pen') notice('Tap points or drag handles. Enter or tap Pen to finish.');
       if (next === 'crop') notice('Select an image, then drag the area to keep.');
@@ -4522,6 +4591,25 @@
     window.__wantGraph = true;
     openLauncher();
     launchProject(true);
+  } else if (location.hash === '#signal') {
+    window.history.replaceState(null,'',location.pathname+location.search);
+    try {
+      const {w,h,rings} = JSON.parse(sessionStorage.getItem('n0ise.signal'));
+      const k = 1920/Math.max(w,h);
+      const next = create('custom',false,[Math.round(w*k),Math.round(h*k)]);
+      next.name = 'Signal study';
+      const disc = (radius,fill) => {
+        const d = Math.min(w,h)*.92*k*radius;
+        return layer('shape',{name:'Centre',shape:'ellipse',width:d,height:d,fill,strokeWidth:0});
+      };
+      next.layers = [disc(.073,'#ffffff'),disc(.136,'#141414'),
+        ...rings.map((ring,i) => layer('path',{name:'Ring '+(i+1),closed:true,fill:null,
+          stroke:i%5 ? '#282828' : '#101010',strokeWidth:k*(i%5 ? .88 : 1.45),
+          points:ring.map(([x,y]) => [x*k,y*k,0,0])})),
+        layer('background',{name:'Paper',fill:'#e4e2d8',locked:true})];
+      useDocument(next);
+      sessionStorage.removeItem('n0ise.signal');
+    } catch { openLauncher(); }
   } else openLauncher();
 
   /* n0body: the live window in the inspector header; it listens to the editor through n0react() only */
