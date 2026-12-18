@@ -115,6 +115,30 @@ node tools/model.mjs --from sketch.n0model.json --update-project body.zip --obje
 - A failed build or a wrong `--object` leaves the project file untouched (the last good object stays).
 - One evaluation is shared by the check, the preview, the export and the project step in a command.
 
+## Make 3D from a closed path
+
+`body = outline_volume([[x, y], …], depth=0.6, roundness=0.2, bias=0.2, mode="rounded", folds=[[x1, y1, x2, y2, depth, width]])` turns a traced outline (X right, Y up) into a watertight solid whose thickness runs along Z. `mode="extrude"` keeps flat faces and straight walls; `"rounded"` rolls the edges over (radius `roundness`, never more than the shape allows). `bias` -1…1 moves the thick side to the back or front. Each fold is a pressed (negative depth) or raised line with a soft width, so a cloth gets real creases. Every source point stays a vertex. Open or self-crossing outlines are refused with the exact segment and a next step. `detail` 0.15…1 gives a lighter preview mesh; the 3D page uses it while a slider moves.
+
+In Lab: `publishPath(points, {closed: true})` then **Make 3D body**. In 3D the Model tab shows Rounded volume / Extrude, Depth, Edge roundness, Front / back, Fold guides and Front / Three-quarter views. **Update** in Lab rebuilds the same object in place.
+
+## Place on surface
+
+`eye = place_on(cloth, "ellipse", at=[-0.35, 0.15], size=0.2, aspect=1.4, mode="inset", depth=0.03, label="Eye L") | mat("eye", "#111")`
+
+Lays a shape onto a body so it follows the body's curve: the shape is triangulated, then every vertex is dropped onto the surface along the view axis. `mode="conform"` is a thin skin on the surface, `"inset"` a pocket filled flush (recessed by `depth`), `"raise"` a relief standing `height` above it. Shapes: circle, ellipse, plus, rounded, diamond, star, or `svg="M … Z"` (lines and curves). Use the body's own coordinates, before moving it. If any part of the insert would be off the body, the build stops and says which insert and where; nothing is moved for you. Put the body and its inserts in one `assembly`, and `group(eye, plus)` so a plus travels with its eye; declare `inset_in`, `layered` or `fixed_to` so the checks stay quiet.
+
+In the 3D page, the Model tab's "Place on surface" lists the inserts: mode, shape, position (or tap the body), size, stretch, turn, height or depth, colour, "Sits on" (the body or another insert: a child moves with its parent), Duplicate, Mirror (a linked copy reflected about the body's axis) and Remove. A change that makes an insert miss the body keeps the last good shape and marks the insert.
+
+## Surface look and square picture (3D page)
+
+Model tab, "Surface look": **Dither the body only** opens Material, Surface shader with the look applied to the cloth part alone. "Applies to:" at the top of that section says whether the look is on the whole object or on named parts; parts you did not choose keep their own colour. Parts that share one material cannot be told apart, and the panel says so. The look lives in the object's material (it turns with the object and reacts to the lights); the Effects tab is the whole-screen version. Dither has **Grain size**, **Amount**, **Keep highlights** and **Keep shadows**.
+
+Model tab, "Square picture": **Show circle guide** draws the square that will be saved with the circle that fits inside it; **Fit to circle** moves the camera until the selected object sits inside the circle; **Save PNG** renders at 512, 1024 or 2048 pixels into its own target, with a transparent background by default. Helpers, grid and sky are left out and the paper disc is never in the picture. In a browser without WebGL 2 the section says so and the model can still be saved as GLB or as a project. The Render button (path tracer) keeps a look to the parts it was chosen for.
+
+## Updating a body from a new outline
+
+When Lab sends a new outline for a body that came from it, the 3D page does not replace anything. Model shows "New outline from Lab" with the size change and which attached parts would no longer fit, by name and why. **Apply update** swaps the geometry in one step (one undo) and leaves the object's place, camera, colours and looks alone; **Keep current** drops it. Attachments that no longer fit are kept with their settings but held out of the build, marked "Not built", and are never moved for you: change them and press Try again. Part ids come from the insert's id, not its visible name, so renaming "Eye" does not rename its part. Undo and redo bring back the script and settings of a model object together.
+
 ## Ten rules
 
 1. Name every part; let names carry meaning (`leg_fl`, `door_slab`).

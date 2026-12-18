@@ -122,7 +122,7 @@ export function lintParts(parts, opts = {}) {
   // floating: nothing outside it touches it, nothing is declared about it. Judged per assembly: a lamp is floating if the whole lamp is.
   if (n > 1) {
     const units = [...new Set(unitOf)];
-    for (const u of units) if (!touching.has(u) && !related.has(u)) {
+    if (units.length > 1) for (const u of units) if (!touching.has(u) && !related.has(u)) {
       const mine = []; unitOf.forEach((x, i) => { if (x === u) mine.push(i); });
       let best = null; for (const i of mine) for (let j = 0; j < n; j++) if (unitOf[j] !== u) {
         let sep = 0; for (let k = 0; k < 3; k++) { const d = Math.max(parts[i]._bb.min[k] - parts[j]._bb.max[k], parts[j]._bb.min[k] - parts[i]._bb.max[k], 0); sep += d * d; }
