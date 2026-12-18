@@ -3231,7 +3231,7 @@
     menu('Export artwork',[
       ['Send to Effects',() => sendArtwork('effects')],
       ['Download PNG',downloadPNG],
-      ...(doc.artboards ? [['Download every artboard (PNG)',downloadAllPNG]] : []),
+      ...(doc.artboards ? [['Download every artboard (ZIP)',downloadAllPNG]] : []),
       ['Download SVG',downloadSVG],
       ['Export for Photoshop (.psd)',downloadPSD],
       ['Save editable project',save],
@@ -3308,11 +3308,21 @@
     });
     abAfter(); notice('Artboard deleted. Undo brings it back.');
   }
+  /* every artboard in ONE zip (browsers drop repeated downloads): numbered PNGs plus a manifest listing name, size and bytes */
   async function downloadAllPNG() {
-    const start = doc.activeArtboard, names = doc.artboards.map(a => [a.id,a.name]);
+    const start = doc.activeArtboard, names = doc.artboards.map(a => [a.id,a.name]), files = [], used = new Set(), manifest = [];
     try {
-      for (const [id,name] of names) { abSwitch(id,false); await new Promise(r => setTimeout(r,60)); download(await exportPNG(),'png',doc.name+' - '+name); await new Promise(r => setTimeout(r,250)); }
-      notice('Downloaded '+names.length+' artboards.');
+      for (const [i,[id,name]] of names.entries()) {
+        notice('Exporting '+(i+1)+' of '+names.length+'…');
+        abSwitch(id,false); await new Promise(r => setTimeout(r,60));
+        const blob = await exportPNG(), data = new Uint8Array(await blob.arrayBuffer()), [w,h] = dims();
+        let file = String(i+1).padStart(2,'0')+' - '+(name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'').trim() || 'artboard'), n = 1;
+        while (used.has(file)) file += ' '+(++n);
+        used.add(file); files.push({name:file+'.png',data}); manifest.push({file:file+'.png',artboard:name,width:w,height:h,bytes:data.length});
+      }
+      files.push({name:'manifest.json',data:new TextEncoder().encode(JSON.stringify({project:doc.name,exported:new Date().toISOString(),artboards:manifest},null,2))});
+      download(StudioZip.write(files),'zip',doc.name+' - artboards');
+      notice('Downloaded one zip with '+names.length+' artboards.');
     } catch (e) { notice(e.message || 'Export failed.'); }
     finally { abSwitch(start,false); }
   }
@@ -3325,7 +3335,7 @@
       ['New artboard · portrait 9:16',() => abAdd({ratio:'portrait'})],['New artboard · square 1:1',() => abAdd({ratio:'square'})],['New artboard · landscape 16:9',() => abAdd({ratio:'landscape'})],
       ['Duplicate this artboard',() => abAdd({duplicate:true})],['Rename this artboard…',abRename],
       ...(one ? [] : [['Move earlier',() => abMove(-1)],['Move later',() => abMove(1)],['Delete this artboard',abDelete]]),
-      ...(one ? [] : [['Export every artboard (PNG)',downloadAllPNG]])
+      ...(one ? [] : [['Export every artboard (ZIP)',downloadAllPNG]])
     ],'Close');
     void sizeLabel;
   }
