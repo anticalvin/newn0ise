@@ -18,7 +18,7 @@
   "@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.min.js"
 }}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css"><link rel="stylesheet" href="ui/ui.css"><link rel="stylesheet" href="ui/studio.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css"><link rel="stylesheet" href="ui/ui.css"><link rel="stylesheet" href="ui/studio.css?v=scene3">
 <script src="touch-guard.js"></script><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png"><meta name="theme-color" content="#050507"><script src="ui/update.js" defer></script><link rel="manifest" href="manifest.webmanifest"></head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -70,19 +70,19 @@
 <div id="fxov" class="bg"><div class="fxtop"><b>Effects</b><span>Pick and tune effects. They apply to the selected object only.</span><button class="btn pri" id="fxdone">Done</button></div><iframe id="fxif" title="n0ise effects" allow="autoplay"></iframe></div>
 <div id="launch" role="dialog" aria-label="Start in 3D" hidden><canvas></canvas><button class="launch-x glass" id="launchx" type="button" aria-label="Close and go to a blank 3D space" title="Close, go to a blank 3D space"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="lc">
 <button class="ws-back" id="launchback" type="button">‹ Back</button>
-<h1>3<b>D</b></h1><p class="sub">Start from scratch, open a file or choose a workspace.</p>
+<h1>3<b>D</b></h1><p class="sub">Choose a starting point.</p>
 <div class="cards">
-<button class="card big" data-go="scene"><svg viewBox="0 0 40 40"><path d="M7 28l13-7 13 7-13 7z"/><rect x="15" y="9" width="10" height="12"/></svg><b>New scene</b><span>An empty scene. Add shapes, import a model, make a character or draw, then save it and use it in Studio.</span></button>
+<button class="card big" data-go="scene"><svg viewBox="0 0 40 40"><path d="M3 25l17-9 17 9-17 10zM20 5v14M13 12h14"/></svg><b>Blank scene</b><span>Start with shapes or models</span></button>
 <button class="card big" data-go="resume" id="resumecard" hidden><svg viewBox="0 0 40 40"><path d="M8 20a12 12 0 1 0 4-9M8 6v6h6"/><path d="M20 13v8l5 3"/></svg><b>Resume</b><span id="resumesub">Pick up your last scene.</span></button>
-<button class="card big" data-go="model"><svg viewBox="0 0 40 40"><path d="M20 4l14 8v16l-14 8-14-8V12z"/><path d="M6 12l14 8 14-8M20 20v16"/></svg><b>Open</b><span>A saved project, or a glb, obj, stl, ply or splat file.</span></button>
-<button class="card" data-go="sigil"><svg viewBox="0 0 40 40"><path d="M6 33c6-16 10 4 14-10s8-12 14-18"/><circle cx="34" cy="5" r="2.4"/></svg><b>Sigil</b><span>Draw in real 3D with chrome, glass or gold.</span></button>
-<button class="card" data-go="character"><svg viewBox="0 0 40 40"><circle cx="20" cy="9" r="5"/><path d="M10 36c0-9 4-15 10-15s10 6 10 15M12 22l-5 8M28 22l5 8"/></svg><b>Character</b><span>Make a person, then pose and render here.</span></button>
-<button class="card" data-go="sculpt"><svg viewBox="0 0 40 40"><path d="M8 28c0-10 6-18 14-18s10 8 4 14-8 8-18 4z"/><path d="M26 6l8 8"/></svg><b>Sculpt</b><span>Push, pull and smooth clay.</span></button>
-<button class="card" data-go="material"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M12 14a10 10 0 0 1 8-5M26 28a10 10 0 0 1-7 3"/></svg><b>Materials</b><span>Paint, layers and procedural surfaces.</span></button>
-<button class="card" data-go="build"><svg viewBox="0 0 40 40"><path d="M5 19 20 6l15 13M9 17v17h22V17M17 34V24h6v10"/></svg><b>Build</b><span>Rooms, doors, windows and furniture.</span></button>
-<button class="card" data-go="photo"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="24" rx="3"/><circle cx="14" cy="17" r="3"/><path d="M5 28l9-7 7 6 6-5 8 7"/></svg><b>Photo to 3D</b><span>A picture becomes a relief you can orbit.</span></button>
-<button class="card" data-go="browse"><svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="10"/><path d="m25 25 10 10"/></svg><b>Browse models</b><span>Search free models and import one.</span></button>
-<button class="card" data-go="scan"><svg viewBox="0 0 40 40"><path d="M6 14V8h6M28 8h6v6M34 26v6h-6M12 32H6v-6"/><circle cx="20" cy="20" r="6"/></svg><b>Scan</b><span>Camera or a turntable video.</span></button>
+<button class="card big" data-go="model"><svg viewBox="0 0 40 40"><path d="M4 31V9h12l4 5h15v6M4 31l5-12h28l-5 12Z"/></svg><b>Open file</b><span>Projects, models or scans</span></button>
+<button class="card" data-go="sigil"><svg viewBox="0 0 40 40"><path d="M6 33c6-16 10 4 14-10s8-12 14-18"/><circle cx="34" cy="5" r="2.4"/></svg><b>Sigil</b><span>Draw in 3D</span></button>
+<button class="card" data-go="character"><svg viewBox="0 0 40 40"><circle cx="20" cy="9" r="5"/><path d="M10 36c0-9 4-15 10-15s10 6 10 15M12 22l-5 8M28 22l5 8"/></svg><b>Character</b><span>Create and pose</span></button>
+<button class="card" data-go="sculpt"><svg viewBox="0 0 40 40"><path d="M8 28c0-10 6-18 14-18s10 8 4 14-8 8-18 4z"/><path d="M26 6l8 8"/></svg><b>Sculpt</b><span>Shape digital clay</span></button>
+<button class="card" data-go="material"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M12 14a10 10 0 0 1 8-5M26 28a10 10 0 0 1-7 3"/></svg><b>Materials</b><span>Paint a surface</span></button>
+<button class="card" data-go="build"><svg viewBox="0 0 40 40"><path d="M5 19 20 6l15 13M9 17v17h22V17M17 34V24h6v10"/></svg><b>Build</b><span>Rooms and furniture</span></button>
+<button class="card" data-go="photo"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="24" rx="3"/><circle cx="14" cy="17" r="3"/><path d="M5 28l9-7 7 6 6-5 8 7"/></svg><b>Photo to 3D</b><span>Turn a photo into relief</span></button>
+<button class="card" data-go="browse"><svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="10"/><path d="m25 25 10 10"/></svg><b>Find models</b><span>Search the library</span></button>
+<button class="card" data-go="scan"><svg viewBox="0 0 40 40"><path d="M6 14V8h6M28 8h6v6M34 26v6h-6M12 32H6v-6"/><circle cx="20" cy="20" r="6"/></svg><b>Scan</b><span>Camera or video</span></button>
 <button class="card" data-go="world" data-parked="buildAGame"><svg viewBox="0 0 40 40"><path d="M4 30l16-8 16 8-16 8z"/><path d="M8 24l12-6 12 6M13 13l7-4 7 4M20 9v9"/></svg><b>Build a game</b><span>Walk around in 3D. Opens n0ise Core with starter levels, physics and world import.</span></button>
 </div><script>/* parked: "Build a game" card is hidden while PARKED.buildAGame (ui/parked.js, docs/PARKED.md) */if(PARKED.buildAGame)document.querySelectorAll('[data-parked="buildAGame"]').forEach(function(b){b.hidden=true;b.style.display="none"})</script><button class="skip" data-go="scene">Skip, go to the editor</button></div></div>
 <div id="wstart" role="dialog" aria-label="Start a world" hidden><div class="lc">
@@ -112,7 +112,7 @@
 </dialog>
 <template id="globalbtns"><button class="desk-btn icon" id="bUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn icon" id="bRedo" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn" id="bSave" type="button" title="Save the project to a file">Save</button></template>
 <script>document.getElementById('globalslot').append(document.getElementById('globalbtns').content);</script>
-<script type="module" src="assets/studio.js?v=c6627491"></script>
+<script type="module" src="assets/studio.js?v=f11eadf1"></script>
 <script type="module">
 const dlg=document.getElementById('dialog');
 document.getElementById('menubtn').addEventListener('click',()=>dlg.showModal());
