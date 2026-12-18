@@ -2,7 +2,7 @@
    stops, keeps the last good shape if a value cannot be built, and never touches the source outline. */
 import {volumeScript,effectiveInsert} from './model/volume.js';
 import {SHAPES,svgPoints} from './model/inserts.js';
-export function createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent,getObj,rebuild,view,pick}){
+export function createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent,getObj,rebuild,view,pick,look}){
   const root=el('div');parent.appendChild(root);let timer=0,status=null,seq=0;
   const spec=()=>{const o=getObj();return o&&o.meta&&o.meta.volume?o.meta.volume:null;};
   const apply=(detail,final)=>{const o=getObj(),s=spec();if(!o||!s)return;
@@ -62,6 +62,8 @@ export function createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent,get
       sliderRow(fs,'Start x',()=>f.x1,v=>{f.x1=v;live();},-1.5,1.5,0.01);sliderRow(fs,'Start y',()=>f.y1,v=>{f.y1=v;live();},-1.5,1.5,0.01);sliderRow(fs,'End x',()=>f.x2,v=>{f.x2=v;live();},-1.5,1.5,0.01);sliderRow(fs,'End y',()=>f.y2,v=>{f.y2=v;live();},-1.5,1.5,0.01);});
     fs.appendChild(btn('Add fold guide','',()=>{const xs=s.pts.map(p=>p[0]),ys=s.pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,w=Math.max(...xs)-Math.min(...xs);s.folds.push({x1:cx-w*0.25,y1:cy,x2:cx+w*0.25,y2:cy-w*0.1,depth:-0.06,width:0.06});refresh();apply(1,true);}));
     insertsUI(s);
+    {const L=sec(root,'Surface look','');const h=el('div','hint');h.textContent='Give the cloth a Dither or another surface look without touching the eyes. This opens Material, Surface shader for that part.';L.appendChild(h);
+      const r=el('div','row');r.appendChild(btn('Dither the body only','',()=>look(getObj(),'cloth')));r.appendChild(btn('Whole object','',()=>look(getObj(),null)));L.appendChild(r);}
     const vs=sec(root,'Views','');const row=el('div','row');row.appendChild(btn('Front','',()=>view('front')));row.appendChild(btn('Three-quarter','',()=>view('three-quarter')));vs.appendChild(row);
     status=el('div','hint');status.setAttribute('role','status');S.appendChild(status);
   }

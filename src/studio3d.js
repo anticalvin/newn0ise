@@ -70,6 +70,7 @@ import {evaluate as evaluateModel} from './model/eval.js';
 import {validateMeshMessage,evaluateMeshes} from './model/p5bridge.js';
 import {defaultSpec,volumeScript,buildVolume} from './model/volume.js';
 import {createVolumePanel} from './volumepanel.js';
+import {createSquareShot} from './squareshot.js';
 import {installN0Model} from './model/global.js';
 import {createMapSheet} from './geomap-ui.js';
 import {startLaunch3D} from './launch3d.js';
@@ -296,7 +297,9 @@ function buildModelKit(){
     }});
   P.setPreviewVisible=v=>{if(prev)prev.visible=v;};
   window.__model=P;installN0Model();
-  window.__volPanel=createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent:paneEls.model,getObj:()=>objById(S.sel),rebuild:rebuildVolume,view:volumeView,pick:pickOnBody});
+  window.__volPanel=createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent:paneEls.model,getObj:()=>objById(S.sel),rebuild:rebuildVolume,view:volumeView,pick:pickOnBody,look:(o,part)=>openSurfaceFor(o,part)});
+  window.__square=createSquareShot({THREE,renderer,scene,camera,canvas,controls,S,toast,viewH:()=>curH,targetOf:()=>objById(S.sel),hide:()=>{const gv=grid.visible,sb=selBox&&selBox.visible,tv=tcHelper.visible;grid.visible=false;if(selBox)selBox.visible=false;tcHelper.visible=false;try{LGT.skyVis(false);}catch(e){}return()=>{grid.visible=gv;if(selBox)selBox.visible=sb;tcHelper.visible=tv;try{LGT.skyVis(true);}catch(e){}};}});
+  window.__square.panel(paneEls.model,{el,sec,chipRow,btn});
   return P;
 }
 function registerObject(name,root,kind,{fit=true,size=1.8,meta={},box=null}={}){
@@ -2421,6 +2424,13 @@ if(renderer)renderer.debug.onShaderError=(g,prog,vs,fs)=>{try{const log=(g.getSh
 let surfBox=null,editBadge=null,SURFBALL=null;
 const myLooks=()=>{try{return JSON.parse(localStorage.getItem('n0.mylooks')||'[]');}catch(e){return[];}};
 function paintBadge(){if(!editBadge)return;const o=objById(S.fxTarget!=null?S.fxTarget:S.sel),key=apprKey();editBadge.textContent=o?'Editing: '+o.name+(o[key]?' · has its own '+(key==='look'?'hardware look':'effects'):' · nothing yet, change any control to give it one'):'Pick an object to edit its look.';}
+function openSurfaceFor(o,partName){
+  if(!o)return;selectObj(o.id);if(partName){const full=SURF.partsOf(o).find(n=>n===partName||n.endsWith('.'+partName));if(!full){toast('No part called “'+partName+'” on this object.',4000);return;}partName=full;}
+  if(partName)SURF.set(o,{parts:[partName]});else if(o.surf&&o.surf.parts&&o.surf.parts.length&&!partName)SURF.set(o,{parts:[]});
+  if(!(o.surf&&o.surf.m))SURF.pick(o,'dither');
+  setTab('mat');surfRefresh();bump();try{surfBox.scrollIntoView({block:'start'});}catch(e){}
+}
+window.__openSurfaceFor=openSurfaceFor;
 function surfRefresh(){
   if(!surfBox)return;surfBox.innerHTML='';
   const o=objById(S.sel!=null?S.sel:S.fxTarget);
@@ -2429,6 +2439,18 @@ function surfRefresh(){
   if(!SURFBALL)SURFBALL=createBall(THREE,RoomEnvironment);
   {const bw=el('div','ballrow');bw.style.cssText='display:flex;gap:12px;align-items:center;margin:6px 0';bw.appendChild(SURFBALL.el);const bt=el('div','note','Preview ball. Hover or press a look to see it here before it goes on the object.');bt.style.flex='1';bw.appendChild(bt);surfBox.appendChild(bw);SURFBALL.set(o.surf);}
   surfBox.appendChild(el('div','sub','Editing: '+o.name));
+  {const names=SURF.partsOf(o),on=(o.surf&&o.surf.parts)||[];
+    const sc=el('div','scope');sc.setAttribute('role','group');sc.setAttribute('aria-label','Where the look is applied');
+    const lab=el('div','note');lab.style.cssText='font-weight:700;color:var(--ink)';
+    const where=!st.m?'Nothing yet.':(!on.length||names.length<2)?'This look is on the whole object “'+o.name+'”, in its material.':'This look is on '+on.join(', ')+' only. '+names.filter(n=>!on.includes(n)).join(', ')+' keep their own colour.';
+    lab.textContent='Applies to: '+where;sc.appendChild(lab);
+    if(names.length>1){const ch=el('div','chips');
+      const all=el('button','chip','Whole object');all.setAttribute('aria-pressed',!on.length);all.addEventListener('click',()=>{SURF.set(o,{parts:[]});bump();surfRefresh();});ch.appendChild(all);
+      names.forEach(n=>{const b=el('button','chip',n.replace(/^.*\./,''));b.setAttribute('aria-pressed',on.includes(n));b.addEventListener('click',()=>{const cur=((o.surf&&o.surf.parts)||[]).slice(),i=cur.indexOf(n);if(i<0)cur.push(n);else cur.splice(i,1);SURF.set(o,{parts:cur.length===names.length?[]:cur});bump();surfRefresh();});ch.appendChild(b);});
+      sc.appendChild(ch);
+      if(o.surfShared&&o.surfShared.length){const w=el('div','note');w.textContent='These parts share one material, so they cannot be told apart: '+o.surfShared.join(', ')+'. Give them their own material colours to separate them.';w.setAttribute('role','alert');sc.appendChild(w);}}
+    const sn=el('div','note');sn.textContent='This changes the material of the object. It does not touch the screen. Screen effects live in the Effects tab and apply to the whole picture.';sc.appendChild(sn);
+    surfBox.appendChild(sc);}
   {const rc=el('div','chips'),lab=el('label','chip','Recolour ');const ci=document.createElement('input');ci.type='color';ci.value=st.tint||'#ffffff';ci.style.cssText='width:34px;height:26px;border:0;background:none;vertical-align:middle;padding:0';
     ci.addEventListener('input',()=>{SURF.recolour(o,ci.value,Math.max(.6,(o.surf&&o.surf.ta)||.9));bump();});lab.appendChild(ci);rc.appendChild(lab);
     rc.appendChild(btn('Reset colour','',()=>{SURF.set(o,{ta:0});bump();surfRefresh();}));surfBox.appendChild(rc);
@@ -2440,7 +2462,9 @@ function surfRefresh(){
   if(st.m){
     const ed=(k,v)=>{SURF.set(o,{[k]:v});bump();};
     sliderRow(surfBox,'Amount',()=>o.surf.amt,v=>ed('amt',v),0,1,.01);
-    sliderRow(surfBox,'Scale',()=>o.surf.sc,v=>ed('sc',v),.3,4,.05);
+    sliderRow(surfBox,['dither','halftone','lcd','hatch','crt','gameboy','pop'].includes(st.m)?'Grain size':'Scale',()=>o.surf.sc,v=>ed('sc',v),.3,4,.05);
+    sliderRow(surfBox,'Keep highlights',()=>o.surf.hp||0,v=>ed('hp',v),0,1,.01);
+    sliderRow(surfBox,'Keep shadows',()=>o.surf.sm||0,v=>ed('sm',v),0,1,.01);
     sliderRow(surfBox,'Speed',()=>o.surf.sp,v=>ed('sp',v),0,4,.05);
     const cr=el('div','chips');
     [['c1','Colour A'],['c2','Colour B']].forEach(([k,l])=>{const w=el('label','chip',l+' ');const i=document.createElement('input');i.type='color';i.value=o.surf[k];i.style.cssText='width:34px;height:26px;border:0;background:none;vertical-align:middle;padding:0';i.addEventListener('input',()=>ed(k,i.value));w.appendChild(i);cr.appendChild(w);});
@@ -3195,7 +3219,7 @@ DOC.setFormHooks({snap:o=>FORM.snap(o)||SIG.snap(o),apply:(o,fm)=>fm&&fm.sg!=nul
 async function labPathRecord(){const rec=await handoffPeek('lab-path');if(!rec||!rec.blob)return null;try{return JSON.parse(await rec.blob.text());}catch(e){return null;}}
 const labObjects=id=>S.objs.filter(o=>o.meta&&o.meta.form&&o.meta.form.recipe.labPath&&o.meta.form.recipe.labPath.id===id);
 /* ---- Make 3D from a closed path: an outline (from Lab) becomes an editable rounded body ---- */
-function swapModelRoot(o,r,script){const g=buildModelGroup(THREE,r,{name:o.name}),old=o.root;o.holder.remove(old);old.traverse(x=>{if(x.isMesh)x.geometry.dispose();});o.holder.add(g);o.root=g;o.meta.modelkit=script;if(S.shadows)setShadowFlags(o.holder);markDirty();bump();return g;}
+function swapModelRoot(o,r,script){const g=buildModelGroup(THREE,r,{name:o.name}),old=o.root;o.holder.remove(old);old.traverse(x=>{if(x.isMesh)x.geometry.dispose();});o.holder.add(g);o.root=g;o.meta.modelkit=script;if(S.shadows)setShadowFlags(o.holder);if(o.surf&&(o.surf.m||o.surf.ta>0)){o.surfU=null;o.surfMats=null;SURF.set(o,{});}markDirty();bump();return g;}
 function rebuildVolume(o,script,{final}={}){
   let r;try{r=evaluateModel(script,{});}catch(e){return {ok:false,message:String(e.message||e)};}
   if(!r.ok||!r.parts.length){const e=(r.errors&&r.errors[0])||{};return {ok:false,message:e.message||'it did not build.',next:e.hint||''};}

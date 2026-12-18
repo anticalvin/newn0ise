@@ -129,6 +129,12 @@ Lays a shape onto a body so it follows the body's curve: the shape is triangulat
 
 In the 3D page, the Model tab's "Place on surface" lists the inserts: mode, shape, position (or tap the body), size, stretch, turn, height or depth, colour, "Sits on" (the body or another insert: a child moves with its parent), Duplicate, Mirror (a linked copy reflected about the body's axis) and Remove. A change that makes an insert miss the body keeps the last good shape and marks the insert.
 
+## Surface look and square picture (3D page)
+
+Model tab, "Surface look": **Dither the body only** opens Material, Surface shader with the look applied to the cloth part alone. "Applies to:" at the top of that section says whether the look is on the whole object or on named parts; parts you did not choose keep their own colour. Parts that share one material cannot be told apart, and the panel says so. The look lives in the object's material (it turns with the object and reacts to the lights); the Effects tab is the whole-screen version. Dither has **Grain size**, **Amount**, **Keep highlights** and **Keep shadows**.
+
+Model tab, "Square picture": **Show circle guide** draws the square that will be saved with the circle that fits inside it; **Fit to circle** moves the camera until the selected object sits inside the circle; **Save PNG** renders at 512, 1024 or 2048 pixels into its own target, with a transparent background by default. Helpers, grid and sky are left out and the paper disc is never in the picture. In a browser without WebGL 2 the section says so and the model can still be saved as GLB or as a project. The offline path tracer does not read part scopes: it applies a look to the whole object.
+
 ## Ten rules
 
 1. Name every part; let names carry meaning (`leg_fl`, `door_slab`).
