@@ -135,10 +135,16 @@ export function effectiveInsert(spec, ins, depth = 0) {
   const e = effectiveInsert(spec, src, depth + 1), axis = spec.axis != null ? spec.axis : (() => { const xs = spec.pts.map(p => p[0]); return (Math.min(...xs) + Math.max(...xs)) / 2; })();
   return { ...e, id: ins.id, name: ins.name, mirrorOf: ins.mirrorOf, parent: ins.parent, at: [2 * axis - e.at[0], e.at[1]], flip: !e.flip, rot: -(e.rot || 0), color: ins.color || e.color };
 }
+export function suspendedIds(all) {
+  const held = new Set(all.filter(i => i.suspended).map(i => i.id));
+  for (let ch = true; ch;) { ch = false; for (const i of all) if (!held.has(i.id) && (held.has(i.parent) || held.has(i.mirrorOf))) { held.add(i.id); ch = true; } }
+  return held;
+}
 export function volumeScript(spec, detail = 1) {
   const pts = spec.pts.map(p => [r4(p[0]), r4(p[1])]), f = (spec.folds || []).map(q => [r4(q.x1), r4(q.y1), r4(q.x2), r4(q.y2), r4(q.depth), r4(q.width || 0.06)]);
   const call = `outline_volume(${JSON.stringify(pts)}, depth=${r4(spec.depth)}, roundness=${r4(spec.roundness)}, bias=${r4(spec.bias)}, mode="${spec.mode}", detail=${r4(detail)}${f.length ? ', folds=' + JSON.stringify(f) : ''})`;
-  const ins = (spec.inserts || []).map(i => effectiveInsert(spec, i));
+  const all = spec.inserts || [], held = suspendedIds(all);   // an insert that no longer fits is held out of the build (and what hangs on it) until the user fixes it
+  const ins = all.filter(i => !held.has(i.id)).map(i => effectiveInsert(spec, i));
   if (!ins.length) return `# made from a closed path: ${spec.pts.length} points, ${spec.mode}\n${ident(spec.name)} = ${call}${spec.color ? ` | mat("cloth", ${str(spec.color)})` : ''}\n`;
   const ids = ins.map(i => ident(i.id)), byId = Object.fromEntries(ins.map((i, k) => [i.id, k]));
   const rootOf = i => { let c = i, g = 0; while (c.parent && c.parent !== 'cloth' && byId[c.parent] != null && g++ < 8) c = ins[byId[c.parent]]; return c; };

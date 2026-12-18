@@ -71,6 +71,7 @@ import {validateMeshMessage,evaluateMeshes} from './model/p5bridge.js';
 import {defaultSpec,volumeScript,buildVolume} from './model/volume.js';
 import {createVolumePanel} from './volumepanel.js';
 import {createSquareShot} from './squareshot.js';
+import {planUpdate,applyUpdate} from './model/volupdate.js';
 import {installN0Model} from './model/global.js';
 import {createMapSheet} from './geomap-ui.js';
 import {startLaunch3D} from './launch3d.js';
@@ -297,7 +298,7 @@ function buildModelKit(){
     }});
   P.setPreviewVisible=v=>{if(prev)prev.visible=v;};
   window.__model=P;installN0Model();
-  window.__volPanel=createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent:paneEls.model,getObj:()=>objById(S.sel),rebuild:rebuildVolume,view:volumeView,pick:pickOnBody,look:(o,part)=>openSurfaceFor(o,part)});
+  window.__volPanel=createVolumePanel({el,sec,sliderRow,chipRow,btn,toast,parent:paneEls.model,getObj:()=>objById(S.sel),rebuild:rebuildVolume,view:volumeView,pick:pickOnBody,look:(o,part)=>openSurfaceFor(o,part),pending:o=>o&&VPEND.get(o.id),applyPending:applyVolumePending,dismissPending:o=>o&&VPEND.delete(o.id)});
   window.__square=createSquareShot({THREE,renderer,scene,camera,canvas,controls,S,toast,viewH:()=>curH,targetOf:()=>objById(S.sel),hide:()=>{const gv=grid.visible,sb=selBox&&selBox.visible,tv=tcHelper.visible;grid.visible=false;if(selBox)selBox.visible=false;tcHelper.visible=false;try{LGT.skyVis(false);}catch(e){}return()=>{grid.visible=gv;if(selBox)selBox.visible=sb;tcHelper.visible=tv;try{LGT.skyVis(true);}catch(e){}};}});
   window.__square.panel(paneEls.model,{el,sec,chipRow,btn});
   return P;
@@ -3213,6 +3214,9 @@ SIG=createSigil({THREE,S,scene,camera,controls,canvas,registerObject,objById,sel
 const SGS=createSigilStudio({THREE,SG:SIG,S,el,btn,sliderRow,chipRow,toast,canvas,controls,stage:$('#stage'),bump,setTab,matOpen:()=>{SGS.close();setTab('mat');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},exitStudio:()=>{SGS.close();setTab('scene');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},savePic:()=>exportImage(1,true),lookOpen:b=>{const o=SIG.target();if(o&&S.sel!==o.id)selectObj(o.id);const pp=document.getElementById('lookpop');if(pp&&!pp.hidden){pp.hidden=true;return;}window.__lookPop&&window.__lookPop.open('selected',b);}});
 window.__sgs=SGS;window.__sig=SIG;
 {const w=el('div','chips');w.style.margin='0 0 10px';const ob=btn('Open Sigil studio','pri',()=>SGS.open());w.append(ob);const nt=el('div','note');nt.textContent='A full-screen drawing page made for phones, with the material creator. Everything you draw stays in your scene.';paneEls.draw.insertBefore(nt,paneEls.draw.children[1]);paneEls.draw.insertBefore(w,paneEls.draw.children[1]);}
+DOC.setModelHooks({snap:o=>{const m=o.meta;return m&&m.modelkit&&m.modelkit.length<200000&&!/\bmesh\(/.test(m.modelkit)?{script:m.modelkit,volume:m.volume?JSON.parse(JSON.stringify(m.volume)):null}:undefined;},
+  apply:(o,d)=>{const m=o.meta;if(!m||!d||typeof d.script!=='string')return;const same=m.modelkit===d.script&&JSON.stringify(m.volume||null)===JSON.stringify(d.volume||null);if(same)return;
+    try{const r=evaluateModel(d.script,{});if(!r.ok||!r.parts.length)return;swapModelRoot(o,r,d.script);m.volume=d.volume?JSON.parse(JSON.stringify(d.volume)):undefined;if(window.__volPanel)window.__volPanel.refresh();}catch(e){console.error(e);}}});
 DOC.setFormHooks({snap:o=>FORM.snap(o)||SIG.snap(o),apply:(o,fm)=>fm&&fm.sg!=null?SIG.apply(o,fm):FORM.apply(o,fm)});
 
 /* ---- a path published from a p5 sketch in Lab becomes a tube; later paths update the same object ---- */
@@ -3240,10 +3244,19 @@ async function createVolumeFromPath(pm){
   o.meta.volume=spec;o.meta.volumeLink=pm.id;selectObj(o.id);frameObj(o);try{uPush();}catch(e){}
   if(window.__volPanel)window.__volPanel.refresh();
   toast('Made “'+o.name+'”: '+r.parts[0].mesh.idx.length/3+' triangles from your outline. Rounded volume is on; change depth and edges in the Model tab. Change the path in Lab and press Update to rebuild it in place.',7000);return o;}
+const VPEND=new Map();
 function updateVolumeFromPath(pm){let n=0;for(const o of S.objs){if(!o.meta||!o.meta.volume||o.meta.volumeLink!==pm.id)continue;const p=pm.path.p,pts=[];for(let i=0;i+2<p.length;i+=3)pts.push([p[i],p[i+1]]);
-  const t=buildVolume(pts,{mode:o.meta.volume.mode,detail:0.3});if(!t.ok){toast('The new path cannot be used ('+t.reason+') so “'+o.name+'” keeps its last good shape. '+(t.next||''),7000);continue;}
-  const keep=o.meta.volume.pts;o.meta.volume.pts=pts.map(q=>[q[0],q[1]]);const res=rebuildVolume(o,volumeScript(o.meta.volume,1),{final:true});if(!res.ok){o.meta.volume.pts=keep;toast('The new path could not be built, so “'+o.name+'” keeps its last good shape.',6000);continue;}n++;toast('Updated “'+o.name+'” from Lab. Place, look and settings are unchanged.',3500);}
+  const plan=planUpdate(o.meta.volume,pts);if(!plan.ok){toast('The new path cannot be used ('+plan.reason+') so “'+o.name+'” keeps its last good shape. '+(plan.next||''),7000);continue;}
+  VPEND.set(o.id,{pts,plan});n++;selectObj(o.id);try{setTab('model');}catch(e){}
+  toast('A new outline for “'+o.name+'” is waiting. Review it in Model before it replaces anything.',5000);}
   if(n&&window.__volPanel)window.__volPanel.refresh();return n;}
+function applyVolumePending(o){const pd=o&&VPEND.get(o.id);if(!pd)return false;
+  const keep=o.meta.volume,spec=applyUpdate(keep,pd.pts,pd.plan);o.meta.volume=spec;
+  const res=rebuildVolume(o,volumeScript(spec,1),{final:true});   // one swap and one undo step: the scene, camera, place and looks are untouched
+  if(!res.ok){o.meta.volume=keep;toast('The update could not be built, so “'+o.name+'” keeps its last good shape. '+(res.message||''),6000);return false;}
+  VPEND.delete(o.id);const held=pd.plan.inserts.filter(r=>r.status==='misses'||r.status==='blocked').length;
+  toast('Updated “'+o.name+'”.'+(held?' '+held+' attached '+(held===1?'part is':'parts are')+' held until you fix '+(held===1?'it':'them')+'.':' Press undo to go back.'),5000);
+  if(window.__volPanel)window.__volPanel.refresh();return true;}
 async function applyLabPath(m,{create=false}={}){
   if(m&&m.id&&m.path&&updateVolumeFromPath(m))return;
   if(!FORM||!m||!m.id||!m.path)return;
