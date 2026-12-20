@@ -23,6 +23,12 @@ t('world: origin rebasing keeps the view consistent', '/core.html?start=world', 
  g.rebase(g.origin.x+1000,g.origin.z-1000);const h1=g.heightAt(w.x,w.z);if(Math.abs(h0-h1)>1e-6)return 'height changed after rebase';const t=[...g.tiles.values()].find(x=>x.group);if(Math.abs(t.group.position.x-(t.ox-g.origin.x))>1e-6)return 'tile group not moved with origin';
  g.rebase(g.origin.x-1000,g.origin.z+1000);if(Math.abs((w.x-g.origin.x)-px)>1e-6)return 'player scene position drifted';return true}`);
 
+t('world: the distant backdrop keeps Table Mountain, steep ground refined, built-up cover present', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,wait=ms=>new Promise(r=>setTimeout(r,ms));const H=g.horizon;if(!H)return 'no horizon backdrop';
+ if(H.stats.refined<50)return 'steep tiles not refined: '+H.stats.refined;const u=H.mesh.geometry.attributes.aUrban;let built=0;for(let i=0;i<u.count;i++)if(u.getX(i)>.1)built++;if(built<20000)return 'no built-up cover in the backdrop: '+built;
+ const tm=g.frame.toLocal(-33.9628,18.4098),key=Math.floor(tm.x/1000)+'_'+Math.floor(tm.z/1000);if(!H.ranges.some(r=>r.key===key))return 'Table Mountain tile missing from the backdrop';const top=H.height(tm.x,tm.z);if(!(top>900))return 'Table Mountain relief lost: '+top;
+ const b=g.frame.toLocal(-33.8075,18.4640);g.walker.x=b.x;g.walker.z=b.z;g.walker.y=g.groundAt(b.x,b.z);for(let i=0;i<40;i++){await wait(250);g.runJobs(50);g.stream();}
+ H.update(g);if((H.stamp||'').split(',').includes(key))return 'the backdrop dropped Table Mountain 14 km away';if(H.mesh.geometry.drawRange.count<100000)return 'backdrop draw range collapsed';
+ const far=g.far;if(!far||far.geometry.attributes.position.count<20000)return 'far relief mesh too coarse';return true}`);
 t('world: LOD follows distance with hysteresis', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo;const t=[...g.tiles.values()].find(x=>x.state==='ready');const near=g.rectDist(t,g.walker.x,g.walker.z);
  g.applyLod(t,10,true);if(t.lod!=='near')return 'expected near got '+t.lod;g.applyLod(t,400);if(t.lod!=='near')return 'no hysteresis at 400 m: '+t.lod;g.applyLod(t,600);if(t.lod!=='mid')return 'expected mid got '+t.lod;
  g.applyLod(t,1200);if(t.lod!=='mid')return 'no hysteresis at 1200 m: '+t.lod;g.applyLod(t,1500);if(t.lod!=='far')return 'expected far got '+t.lod;g.applyLod(t,5,true);return t.props?true:'near tile has no street props'}`);
