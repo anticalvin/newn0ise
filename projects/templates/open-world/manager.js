@@ -1,4 +1,5 @@
 import { Decks } from './decks.js';
+import { Ramps } from './ramps.js';
 import { Horizon } from './horizon.js';
 import { BREE, suite } from './penthouse.js';
 // GeoWorld: one Core, many streamed regions. Owns the active region frame, the floating origin, tile streaming (async, cancellable, budgeted), LOD, the road graph,
@@ -74,7 +75,7 @@ export class GeoWorld {
     this.mode = 'play'; this.god = null; this.boost = 1; this.graph = new RoadGraph(); this.surface = new SurfaceMap(1000); this.surfaceOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('surface') !== '0';  /* ?surface=0 turns the shared surface rules off (A/B frames only) */ this.bi = new BuildingIndex(); this.sim = new Sim(this.graph); this.group.add(this.sim.group);
     this.walker = new Walker(); this.car = new Car(); this.group.add(this.car.root);
     this.launch=new Launch(this.group);
-    this.nightDrive=new NightDrive(this.group,this.car); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.places = new Places(); this.brawl = new Brawl(this); this.rig = new WorldRig(this); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
+    this.nightDrive=new NightDrive(this.group,this.car); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.places = new Places(); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
@@ -108,6 +109,12 @@ export class GeoWorld {
     if (h === undefined) { const p = this.frame.toLatLon(Math.round(x / 80) * 80, Math.round(z / 80) * 80); h = this.provider.demAt(p.lat, p.lon); if (this.coarse.size > 20000) this.coarse.clear(); this.coarse.set(k, h); }
     return h;
   }
+  /* a tile that has data but is still streaming in: until it lands, the ground under it is only the coarse terrain, with no carved roads, decks or ramps, so anything standing there would sink through them once it arrives */
+  tilePending(x, z) {
+    if (!this.region) return false;
+    const T = this.T || 1000, k = Math.floor(x / T) + '_' + Math.floor(z / T); if (!this.region.tiles[k]) return false;
+    const t = this.tiles.get(k); return !(t && t.hf);
+  }
   /* walkable ground: terrain, never below the shallows, the floor of the store when inside it */
   actorFloor(x,z,actor){
     const h=this.heightAt(x,z);
@@ -123,7 +130,8 @@ export class GeoWorld {
     let h = Math.max(this.heightAt(x, z), -1.2); const f = this.storeFrame;
     if (!this.tileAt(x, z)) { const rs = this.wilds.surface(x, z); if (rs !== undefined && rs > h - 1.5) h = rs; }   // on a national road: the ribbon's own profile, so wheels sit on the asphalt
     if (f && this.storeActive) { const dx = x - f.cx, dz = z - f.cz, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < f.w / 2 && Math.abs(lz) < f.d / 2 && f.y > h) h = f.y; }
-    return Number.isFinite(last) ? this.deckAt(x,z,h,last) : h;
+    const dk = Number.isFinite(last) ? this.deckAt(x,z,h,last) : h, rp = this.ramps.list.length ? this.ramps.at(x, z, Number.isFinite(last) ? last : h) : null;
+    return rp != null && rp > dk ? rp : dk;
   }
   roadAt(x, z) { return this.graph.nearest(x, z, 30, true) || this.wilds.roadAt(x, z, 30); }
   resolve(x, z, rad, skip) {
@@ -516,6 +524,7 @@ export class GeoWorld {
     const CARS = { coupe: 'sports', compact: 'sedan', utility: 'bakkie' };
     if (['brawler', 'heavy', 'dummy'].includes(what)) { const e = a.combat.add(what, x - ox, z - oz, yaw + Math.PI, { y: this.groundAt(x, z) }); e.noRespawn = false; this.say(what[0].toUpperCase() + what.slice(1) + ' ahead', 1800); return { ok: true, msg: what }; }
     if (CARS[what]) { if (this.driving) return { ok: false, msg: 'Get out of the car first (F).' }; const c = this.car; c.x = x; c.z = z; c.yaw = w.yaw + Math.PI / 2; c.speed = 0; c.y = this.groundAt(x, z); c.root.visible = true; c.setClass(CARS[what]); this.say(c.cls.name + ' ahead · F to get in', 2400); return { ok: true, msg: what }; }
+    if (what === 'ramp') { const base = this.groundAt(x, z), yy = this.driving ? this.car.yaw : yaw; this.ramps.add(x, z, yy, base); this.say('Ramp placed · T for another', 1800); return { ok: true, msg: what }; }
     if (what === 'health') { a.player.hp = a.player.maxHp || 120; this.say('Health restored', 1500); return { ok: true, msg: what }; }
     if (what === 'ammo') { this.brawl.arsenal.reload && this.brawl.arsenal.reload(); this.say('Ammo topped up', 1500); return { ok: true, msg: what }; }
     if (what === 'crate' || what === 'barrel' || what === 'boulder') { const rad = what === 'boulder' ? 1.1 : what === 'crate' ? 0.5 : 0.45, g = this.groundAt(x, z); a.boulders.add(x - ox, g + rad * 1.05 + 0.4, z - oz, rad, undefined, what); return { ok: true, msg: what }; }
@@ -559,17 +568,22 @@ export class GeoWorld {
       if (this.god) this.flyGod(dt, inp, mvx, mvz);
       else if(this.launch.root.visible)this.launch.step(this,dtc,inp);
       else if (this.driving) {
-        const k = a.input.keys; this.car.update(dtc, clamp(inp.mz, -1, 1), -clamp(inp.mx, -1, 1), k.has(' '), this);
+        const k = a.input.keys; const car = this.car, ahead = Math.max(2, Math.abs(car.speed) * 0.35);
+        if (!this.god && (this.tilePending(car.x, car.z) || this.tilePending(car.x + Math.sin(car.yaw) * ahead, car.z + Math.cos(car.yaw) * ahead))) { car.speed = 0; car.lat = 0; car.vy = 0; this.holding = 1; }   // wait for the road ahead to arrive
+        else { this.holding = 0; car.update(dtc, clamp(inp.mz, -1, 1), -clamp(inp.mx, -1, 1), k.has(' '), this); }
         this.stuck = (Math.abs(this.car.speed) < 0.6 && Math.abs(inp.mz) > 0.5) ? (this.stuck || 0) + dtc : 0;
         if (this.stuck > 2 && !this.hinted) { this.hinted = true; this.say('Stuck? Press R to put the car back on the road.', 4000); } else if (this.stuck === 0) this.hinted = false;
         if (k.has('r') && !this.rDown) { this.rDown = true; this.recoverCar(); } else if (!k.has('r')) this.rDown = false;
+        if (k.has('t') && !this.tDown) { this.tDown = true; this.spawnItem('ramp', 12); } else if (!k.has('t')) this.tDown = false;
         w.x = this.car.x; w.z = this.car.z; w.y = this.car.y; w.yaw = this.car.yaw; w.vx = w.vz = 0;
-      } else if (this.knocked) { w.vx = w.vz = 0; w.speed = 0; } else if (!this.ui_blocked) { w.mul = this.summit.active ? this.summit.walkMul() : this.ranger.walkMul(); w.update(dtc, mvx, mvz, inp.run && (this.summit.active ? this.summit.canRun() : this.ranger.canRun()), inp.jump, this.home || this); inp.jump = false; this.car.update(dtc, 0, 0, true, this); }
+      } else if (this.knocked) { w.vx = w.vz = 0; w.speed = 0; } else if (!this.ui_blocked) { w.mul = this.summit.active ? this.summit.walkMul() : this.ranger.walkMul(); if (!this.god && this.tilePending(w.x + mvx * 2, w.z + mvz * 2)) { w.vx = w.vz = 0; w.speed = 0; this.holding = 1; } else w.update(dtc, mvx, mvz, inp.run && (this.summit.active ? this.summit.canRun() : this.ranger.canRun()), inp.jump, this.home || this); inp.jump = false; this.car.update(dtc, 0, 0, true, this); }
+      if (!this.god && !this.launch.root.visible && !w.swimming && !w.m) { const fl = this.groundAt(w.x, w.z, w.y); if (w.y < fl - 0.4) { w.y = fl; w.vy = 0; if (this.driving) this.car.y = fl; } }   // never end a frame below the surface you stand on
       if (!this.driving) this.car.speed *= Math.exp(-3 * dtc);
       // origin rebasing keeps every GPU coordinate small, no matter how far the player has travelled
       { const fo = this.focus(); if (!this.storeActive && Math.hypot(fo.x - this.origin.x, fo.z - this.origin.z) > 1500) this.rebase(Math.round(fo.x / 1000) * 1000, Math.round(fo.z / 1000) * 1000); }
       this.t.frame = (this.t.frame || 0) + dt; if (this.t.frame > 1) { this.t.frame = 0; this.frameCheck(); }
-      this.placeFar();
+      this.placeFar(); this.ramps.update(this.origin);
+      { const tk = a.input.keys.has('t'); if (!this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
       this.summit.update(dt, inp); this.ranger.update(dt, inp);
       this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : null; this.sim.update(dt, w.x, w.z); this.rig.update(dt); this.trafficHits(); if (this.driving) { const h = this.sim.hitByVehicle(this.car, this.brawl); if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor));
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
@@ -671,7 +685,7 @@ export class GeoWorld {
     if (this.hud) return; const h = document.createElement('div'); h.id = 'geohud'; h.className = 'glass'; h.dataset.mode = 'play';
     const places = (this.provider.national && this.provider.national.places || []).filter(p => p.k === 'city').slice(0, 24).map(p => `<option value="${p.lat},${p.lon}">${p.n}</option>`).join('');
     h.innerHTML = `<div class="gtop"><div class="gwho"><div class="gl" id="gloc"></div><div class="gs" id="gstat"></div></div><div class="gseg" role="tablist" aria-label="Mode"><button data-m="play" role="tab">Play</button><button data-m="edit" role="tab" title="Edit tools (E)">Edit</button></div></div>
-<div class="gb"><button id="gmap" title="Map (M)">Map</button><button id="ghome" title="16 on Bree penthouse">Home</button><button id="gcar" title="Go to your car, or put it back on the road (R)">Car</button><button id="ggun" title="Spawn a gun in front of you (B)">Gun</button><button id="gexit" title="Back to the island">Island</button></div>
+<div class="gb"><button id="gmap" title="Map (M)">Map</button><button id="ghome" title="16 on Bree penthouse">Home</button><button id="gcar" title="Go to your car, or put it back on the road (R)">Car</button><button id="gramp" title="Place a stunt ramp in front of you (T)">Ramp</button><button id="ggun" title="Spawn a gun in front of you (B)">Gun</button><button id="gexit" title="Back to the island">Island</button></div>
 <div class="ged" id="gedit">
  <div class="gr"><button id="ggod" class="pri" title="Fly over the whole country (G)">God view</button><button id="gdrop" class="gdo" title="Stand here (Enter)">Drop here</button></div>
  <label class="gr"><span>Time</span><input type="range" id="gtime" min="0" max="24" step="0.05" aria-label="Time of day"><button id="gday" title="Let the day run">Cycle</button></label>
@@ -687,7 +701,7 @@ export class GeoWorld {
     buttons.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';
     for(const button of buttons.children) Object.assign(button.style,{minWidth:'0',padding:'0 1px',minHeight:'44px'});
     const $ = q => h.querySelector(q), core = this.a.core, ex = c => { const r = core.exec(c); this.say(r.msg || (r.ok ? 'Done' : 'Could not do that'), 3000); return r; };
-    $('#gmap').onclick = () => this.a.map && this.a.map.toggle(); $('#gexit').onclick = () => this.close(); $('#ggun').onclick = () => { if (this.ready && !this.driving) this.brawl.spawnGun(); };
+    $('#gmap').onclick = () => this.a.map && this.a.map.toggle(); $('#gexit').onclick = () => this.close(); $('#gramp').onclick = () => { if (this.ready) this.spawnItem('ramp', this.driving ? 12 : 8); }; $('#ggun').onclick = () => { if (this.ready && !this.driving) this.brawl.spawnGun(); };
     $('#ghome').onclick=()=>{
       if(!this.ready) return;
       if(this.home) this.street();

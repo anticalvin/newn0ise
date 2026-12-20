@@ -260,7 +260,27 @@ function junctionPatches(tile, height, out, closed) {
     for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2, x = n.x + Math.cos(t) * R, z = n.z + Math.sin(t) * R; a.p.push(x, Math.max(height(x, z) + 0.07, y - 0.4), z); a.c.push(col.r, col.g, col.b); }
     for (let k = 0; k < 16; k++) a.i.push(base, base + 1 + (k + 1) % 16, base + 1 + k);
   }
+  stopLines(tile, height, out);
   void closed;
+}
+/* A white stop line across the incoming lane (we drive on the left) of every street that runs into a junction. One-way streets only get one where they flow into it, and a short
+   stub or a motorway link gets none. */
+function stopLines(tile, height, out) {
+  const nodes = junctionNodes(tile), at = new Map(); for (const n of nodes) at.set(Math.round(n.x * 10) + ',' + Math.round(n.z * 10), n);
+  const white = new THREE.Color(0xe9e6da);
+  for (const r of tile.roads) {
+    const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 5 || /^(motorway|trunk)/.test(r.c) || r.tunnel === 'yes' || (r.bridge && r.bridge !== 'no') || r.p.length < 4) continue;
+    const info = laneInfo(r), width = carriageWidth(r), n = r.p.length;
+    for (const end of [0, 1]) {
+      const i = end ? n - 2 : 0, j = end ? n - 4 : 2, n0 = at.get(r.p[i] + ',' + r.p[i + 1]); if (!n0) continue;
+      if (info.oneway && !end) continue;
+      const px = r.p[i] / 10, pz = r.p[i + 1] / 10, qx = r.p[j] / 10, qz = r.p[j + 1] / 10, L = Math.hypot(qx - px, qz - pz); if (L < n0.w * 0.55 + 6) continue;
+      const dx = (qx - px) / L, dz = (qz - pz) / L, D = n0.w * 0.5 * 1.05 + 0.9, lx = -dz, lz = dx;   // outward direction, and the left of a vehicle driving in
+      const c = [px + dx * D, pz + dz * D], span = info.oneway ? [-width / 2 + 0.2, width / 2 - 0.2] : [0.15, width / 2 - 0.25];
+      const A = [c[0] + lx * span[0], c[1] + lz * span[0]], B = [c[0] + lx * span[1], c[1] + lz * span[1]];
+      ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.4, 0, white, 0.085, height);
+    }
+  }
 }
 export const acc = () => ({ p: [], c: [], i: [] });
 export function resample(pts, maxLen) {
