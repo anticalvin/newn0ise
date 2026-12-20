@@ -243,6 +243,21 @@ export class BuildingIndex {
   inside(x, z) { for (const rec of this.near(x, z)) { if (x < rec.x0 || x > rec.x1 || z < rec.z0 || z > rec.z1) continue; const p = rec.pts; let ins = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) ins = !ins; } if (ins) return rec; } return null; }
 }
 
+/* Overhead sign gantries over one-way motorway carriageways: [x, y, z, yaw (direction of travel), half carriageway width, label]. About one per 650 m of each way, never on bridges or decks. */
+export function gantries(tile, height) {
+  const out = [];
+  for (const r of tile.roads) {
+    if (!/^(motorway|trunk)$/.test(r.c) || r.oneway !== 'yes' || r.tunnel === 'yes' || (r.bridge && r.bridge !== 'no') || r.deck || r.p.length < 4) continue;
+    const hw = carriageWidth(r) / 2, label = (r.ref || r.name || '').split(';')[0].slice(0, 9) || 'Exit'; let acc = 120 + hash(r.id) * 500;
+    for (let i = 0; i < r.p.length - 2; i += 2) {
+      const ax = r.p[i] / 10, az = r.p[i + 1] / 10, bx = r.p[i + 2] / 10, bz = r.p[i + 3] / 10, L = Math.hypot(bx - ax, bz - az); if (L < 2) continue;
+      for (; acc < L; acc += 650) { const x = ax + (bx - ax) * acc / L, z = az + (bz - az) * acc / L; if (x > 12 && x < 988 && z > 12 && z < 988) out.push([x, height(x, z), z, Math.atan2(bx - ax, bz - az), hw, label]); }
+      acc -= L;
+    }
+  }
+  return out.slice(0, 24);
+}
+
 /* Street furniture and trees for the near ring: lamp posts along roads with a pavement, trees in parks. Deterministic from OSM ids. */
 export function streetProps(tile, height, roadsOk, vegOk = null) {
   const lamps = [], trees = [], ix = roadIndex(tile);
