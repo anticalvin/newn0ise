@@ -281,9 +281,9 @@ else{
    {duration:900,easing:'cubic-bezier(.3,.1,.22,1)',fill:'forwards'}).onfinish=()=>cover.remove();
  });
  entrance.observe(sp,{attributes:true,attributeFilter:['class']});
- const ROOM='./assets/room.js?v=4988775d';
+ const ROOM='./assets/room.js?v=e4ccfedd';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
- const load=()=>B.p||(B.p=import('./assets/room.js?v=4988775d').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
+ const load=()=>B.p||(B.p=import('./assets/room.js?v=e4ccfedd').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
  $('load').textContent='';
  $('sApps').onclick=()=>{try{$('sRemember').checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='hub.html'};
  $('sEnter').onclick=()=>{if(B.enter)return;B.enter=true;$('sEnter').textContent='Entering…';$('load').textContent='loading the room…';load()};
