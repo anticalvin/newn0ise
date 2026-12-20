@@ -2335,9 +2335,17 @@ function undo(){const s=HIST.pop();if(!s){toast('Nothing to undo');return;}REDO.
 function redo(){const s=REDO.pop();if(!s){toast('Nothing to redo');return;}HIST.push(lastSnap);applySnap(s);toast('Redo');}
 
 /* ---------- saved looks ---------- */
-const loadLooks=()=>{try{return JSON.parse(localStorage.getItem('n0ise.looks')||'[]');}catch(e){return[];}};
-function saveLook(){
+/* looks live in the n0ise Library (ui/library.js) so Studio's Filter menu and other tools see them; the old local list is the fallback */
+const libOn=()=>{try{return !!window.n0Library&&localStorage.getItem('n0ise.library.v1')==='1';}catch(e){return false;}};
+const loadLooks=()=>{if(libOn())return window.n0Library.cached('look').filter(i=>i.data&&i.data.app==='effects').map(i=>({id:i.id,name:i.name,p:i.data.p,j:i.data.j}));
+  try{return JSON.parse(localStorage.getItem('n0ise.looks')||'[]');}catch(e){return[];}};
+if(window.n0Library){window.n0Library.ready.then(()=>{try{buildProfiles();}catch(e){}});window.n0Library.on(e=>{if(e.item&&e.item.kind==='look')try{buildProfiles();}catch(_){}});}
+async function saveLook(){
   const looks=loadLooks();
+  if(libOn()){const name=(prompt('Name this look','Look '+(looks.length+1))||'').trim();if(!name)return;
+    try{await window.n0Library.put({kind:'look',name,from:'effects',thumb:await window.n0Library.thumbOf(canvas),data:{app:'effects',p:JSON.parse(JSON.stringify(P)),j:currentRecipe(name)}});toast('Look saved to your Library. It is in Studio’s Filter menu too.');}
+    catch(e){toast('Could not save the look: '+(e.message||e));}
+    return;}
   looks.push({id:'look'+Date.now(),name:'Look '+(looks.length+1),p:JSON.parse(JSON.stringify(P)),j:currentRecipe('Look '+(looks.length+1))});
   try{localStorage.setItem('n0ise.looks',JSON.stringify(looks.slice(-12)));}catch(e){toast('This browser won’t store looks');return;}
   buildProfiles();toast('Look saved');
@@ -3553,7 +3561,7 @@ function wire(){
   $('#file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value='';});
   $('#cam').addEventListener('click',()=>SRC.name==='Camera'?startCam(true).then(()=>{SRC.mirror=camFacing==='user';}):openCamera());
   $('#rec').addEventListener('click',()=>toggleRec());
-  $('#save').addEventListener('click',openExport);$('#reset').addEventListener('click',resetAll);
+  $('#save').addEventListener('click',openExport);{const tl=$('#toLib');if(tl){if(!window.n0Library)tl.hidden=true;else tl.addEventListener('click',()=>saveImageToLibrary(false));}}$('#reset').addEventListener('click',resetAll);
   $('#textoff').addEventListener('click',()=>{P.ton=false;snap();refreshUI();});
   $('#shuffle').addEventListener('click',shuffle);
   $('#power').addEventListener('click',togglePower);
@@ -4130,6 +4138,8 @@ function renderInspector0(){
   mk('Share',shareStack);
   mk(l.visible?'Hide':'Show',()=>{l.visible=!l.visible;renderInspector();});
   mk('Mutate',()=>mutateLayer());
+  mk(ST.libId?'Update in Library':'Save to Library',()=>saveImageToLibrary(false));
+  if(ST.libId)mk('Save as new',()=>saveImageToLibrary(true));
   mk('Open in 3D',()=>openIn3D());
   mk('Make geometry',()=>makeGeometry());
   {const ab=mk(IDLE.on?'Alive on':'Alive off',()=>{IDLE.on=!IDLE.on;IDLE.force=true;lsSet('n0ise.alive',IDLE.on?'on':'off');renderInspector();});ab.setAttribute('aria-pressed',IDLE.on);}
@@ -4385,12 +4395,27 @@ async function makeGeometry(){
 const hubParams=()=>{const o={};STACK.layers.forEach(l=>{const m=MODULES[l.module],n=(m&&m.name)||l.module;Object.entries(l.params||{}).slice(0,10).forEach(([k,v])=>{if(typeof v==='number'||typeof v==='string'||typeof v==='boolean')o[n+' · '+k]=typeof v==='number'?Math.round(v*100)/100:v;});});return o;};
 let hubT=0;const hubAuto=()=>{clearTimeout(hubT);hubT=setTimeout(()=>{try{hubRecord({tool:'effects',name:(SRC&&SRC.name)||'Effects',layers:hubLayers(),params:hubParams()});}catch(e){}},1800);};
 const hubLayers=()=>STACK.layers.map(l=>({name:(MODULES[l.module]&&MODULES[l.module].name)||l.module,kind:l.module,off:l.opacity===0}));
+/* the picture as it looks now goes to the n0ise Library; saving again updates the same item, so Studio layers placed from it offer the update */
+async function saveImageToLibrary(asNew){
+  if(!window.n0Library){toast('The Library is not available in this browser.');return;}
+  try{ST.clean=true;await frames2();const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));const thumb=await window.n0Library.thumbOf(canvas);ST.clean=false;if(!blob)throw new Error('empty');
+    const name=((SRC&&SRC.name&&SRC.name!=='Test card'?SRC.name+' · ':'')+hubLayers().filter(l=>!l.off).map(l=>l.name).join(' + ')).slice(0,60)||'Effects picture';
+    const it=await window.n0Library.put({...(ST.libId&&!asNew?{id:ST.libId}:{}),kind:'image',name,blob,thumb,from:'effects',data:{w:canvas.width,h:canvas.height,recipe:currentRecipe(name)}});
+    ST.libId=it.id;toast(it.rev>1?'Updated in your Library (version '+it.rev+'). Studio will offer the update.':'Saved to your Library. Place it from Studio, Board or 3D.');renderInspector();}
+  catch(e){ST.clean=false;toast('Could not save to the Library: '+(e.message||e));}
+}
 async function openIn3D(){
   try{ST.clean=true;await frames2();const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));ST.clean=false;if(!blob)throw new Error('empty');
     await handoffPut(blob,{from:'effects',name:'From Effects'});await hubRecord({tool:'effects',name:SRC&&SRC.name||'Effects',layers:hubLayers(),blob,to:'3d'});location.href='3d.html#from=effects';}
   catch(e){ST.clean=false;toast('Couldn’t hand the picture over');}
 }
 async function takeHandoff(){
+  const lib=location.hash.match(/^#library=(.+)$/);
+  if(lib&&window.n0Library){history.replaceState(null,'',location.pathname+location.search);await window.n0Library.ready;const it=await window.n0Library.get(decodeURIComponent(lib[1]));
+    if(!it){toast('That Library item was not found. It may have been deleted.');return;}
+    if(it.kind==='image'&&it.blob){await loadFile(new File([it.blob],(it.name||'library')+'.png',{type:it.blob.type||'image/png'}));ST.libId=it.id;toast('Opened “'+it.name+'”. Update in Library sends your changes to every place it is used.');return;}
+    if(it.kind==='look'&&it.data&&it.data.j){try{applyRecipe(it.data.j);snap();refreshUI();toast('Look “'+it.name+'” applied');}catch(e){toast(String(e.message||e));}return;}
+    toast('Effects cannot open that kind of item.');return;}
   const m=location.hash.match(/^#from=(\w+)/);if(!m)return;const rec=await handoffTake();history.replaceState(null,'',location.pathname+location.search);
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}
   await loadFile(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+(m[1]==='3d'?'3D':m[1]));
@@ -4399,6 +4424,9 @@ async function takeHandoff(){
    at the source's size (up to 4x the preview) and posts the picture back to Studio, which adds it as a new layer. */
 if(/[?&]gallery=1/.test(location.search)&&parent!==window){
   document.documentElement.dataset.gallery='1';
+  {const lk=new URLSearchParams(location.search).get('look');
+    if(lk&&window.n0Library)window.n0Library.ready.then(async()=>{const it=await window.n0Library.get(lk);if(!it||!it.data||!it.data.j)return;
+      const go=()=>{try{applyRecipe(it.data.j);snap();refreshUI();}catch(e){toast(String(e.message||e));}};go();setTimeout(go,1200);});}
   addEventListener('message',async e=>{
     if(e.origin!==location.origin||e.source!==parent||!e.data||e.data.type!=='n0fx-render')return;
     try{const mul=Math.min(4,Math.max(1,Math.ceil(SRC.w/Math.max(1,canvas.width))));const {blob}=await renderImage(mul,0);

@@ -2641,7 +2641,12 @@ const DOC=createSceneDoc({S,SURF,MAT,LGT,NG,PH:PHX});
 let matLab=null,nodeMat=null;
 if(renderer)renderer.debug.onShaderError=(g,prog,vs,fs)=>{try{const log=(g.getShaderInfoLog(fs)||'').split('\n').filter(l=>/ERROR/.test(l)).slice(0,2).join(' ').replace(/ERROR: \d+:(\d+)/g,'line $1');if(SURF.onError&&S.objs.some(o=>o.surf&&o.surf.m==='custom'))SURF.onError(log);}catch(e){}};
 let surfBox=null,editBadge=null,SURFBALL=null;
-const myLooks=()=>{try{return JSON.parse(localStorage.getItem('n0.mylooks')||'[]');}catch(e){return[];}};
+/* surface looks live in the shared n0ise Library (ui/library.js); the old local list is the fallback */
+const libOn3=()=>{try{return !!window.n0Library&&localStorage.getItem('n0ise.library.v1')==='1';}catch(e){return false;}};
+const myLooks=()=>{if(libOn3())return window.n0Library.cached('look').filter(i=>i.data&&i.data.app==='3d').map(i=>({id:i.id,name:i.name,st:i.data.st}));try{return JSON.parse(localStorage.getItem('n0.mylooks')||'[]');}catch(e){return[];}};
+const saveMyLook=async(name,st)=>{if(libOn3()){await window.n0Library.put({kind:'look',name,from:'3d',data:{app:'3d',st}});return;}const a=myLooks();a.push({name,st});localStorage.setItem('n0.mylooks',JSON.stringify(a));};
+const delMyLook=async(it,ix)=>{if(it.id&&libOn3()){await window.n0Library.trash(it.id);return;}const l2=myLooks();l2.splice(ix,1);localStorage.setItem('n0.mylooks',JSON.stringify(l2));};
+if(window.n0Library)window.n0Library.on(e=>{if(e.item&&e.item.kind==='look'&&e.item.data&&e.item.data.app==='3d')try{surfRefresh();}catch(_){}});
 function paintBadge(){if(!editBadge)return;const o=objById(S.fxTarget!=null?S.fxTarget:S.sel),key=apprKey();editBadge.textContent=o?'Editing: '+o.name+(o[key]?' · has its own '+(key==='look'?'hardware look':'effects'):' · nothing yet, change any control to give it one'):'Pick an object to edit its look.';}
 function openSurfaceFor(o,partName){
   if(!o)return;selectObj(o.id);if(partName){const full=SURF.partsOf(o).find(n=>n===partName||n.endsWith('.'+partName));if(!full){toast('No part called “'+partName+'” on this object.',4000);return;}partName=full;}
@@ -2699,10 +2704,10 @@ function surfRefresh(){
       surfBox.append(el('div','sub','Write the look'),el('div','note','GLSL. Write the body of a function that returns the new colour. Available: c, N, V, P, fc, t, L, fr, sc.'),ta,run,err);
       SURF.onError=m=>{err.textContent='Shader error: '+m+' The last working code is back.';if(SURF.errTarget){SURF.set(SURF.errTarget,{code:SURF.lastGood||CUSTOM_DEFAULT});ta.value=SURF.lastGood||CUSTOM_DEFAULT;bump();}};
     }
-    const ml=el('div','chips');ml.appendChild(btn('Save as my look','',()=>{const n=(prompt('Name this look')||'').trim().slice(0,24);if(!n)return;const a=myLooks();a.push({name:n,st:{...o.surf}});localStorage.setItem('n0.mylooks',JSON.stringify(a));surfRefresh();toast('Saved '+n);}));surfBox.appendChild(ml);
+    const ml=el('div','chips');ml.appendChild(btn('Save as my look','',()=>{const n=(prompt('Name this look')||'').trim().slice(0,24);if(!n)return;saveMyLook(n,{...o.surf}).then(()=>{surfRefresh();toast('Saved '+n+' to your Library');},e=>toast('Could not save: '+(e.message||e)));}));surfBox.appendChild(ml);
   }
   {const a=myLooks();if(a.length){surfBox.appendChild(el('div','sub','My looks'));const row=el('div','chips');
-    a.forEach((it,ix)=>{const b=el('button','chip',it.name+' ');const x=el('b','','✕');x.style.cssText='margin-left:6px;opacity:.6';x.addEventListener('click',e=>{e.stopPropagation();const l2=myLooks();l2.splice(ix,1);localStorage.setItem('n0.mylooks',JSON.stringify(l2));surfRefresh();});b.appendChild(x);
+    a.forEach((it,ix)=>{const b=el('button','chip',it.name+' ');const x=el('b','','✕');x.style.cssText='margin-left:6px;opacity:.6';x.addEventListener('click',e=>{e.stopPropagation();delMyLook(it,ix).then(()=>surfRefresh());});b.appendChild(x);
       b.addEventListener('click',()=>{SURF.set(o,{...it.st});bump();surfRefresh();});b.addEventListener('pointerenter',()=>SURFBALL&&SURFBALL.set(it.st));b.addEventListener('pointerleave',()=>SURFBALL&&SURFBALL.set(o.surf));row.appendChild(b);});surfBox.appendChild(row);}}
 }
 function openNodeGraph(){const o=objById(S.sel!=null?S.sel:S.fxTarget);if(!o){toast('Pick an object first, or add a shape.');return;}if(o.kind==='viz'||o.kind==='splat'){toast('This kind of object has no surface to shade.');return;}

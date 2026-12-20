@@ -478,9 +478,12 @@
   /* colour fields live in the inspector; the instrument itself is one anchored popover that follows the selection (no layout shift) */
   const colourControls = new Map();   /* title -> control, rebuilt with the inspector */
   let cpop = null;                    /* {pop, chroma, ctl} while the instrument is open */
-  const libraryColours = () => { try { return JSON.parse(localStorage.getItem('n0ise.libraryColours') || '[]').filter(hexOf).slice(0,64); } catch { return []; } };
+  /* the colour library is the shared n0ise Library (ui/library.js): colours saved here show up in Effects, 3D and the Library page */
+  const sharedLib = () => { try { return window.n0Library && localStorage.getItem('n0ise.library.v1') === '1' ? window.n0Library : null; } catch { return null; } };
+  const libraryColours = () => { const L = sharedLib(); if (L) return L.colours().filter(hexOf).slice(0,64); try { return JSON.parse(localStorage.getItem('n0ise.libraryColours') || '[]').filter(hexOf).slice(0,64); } catch { return []; } };
   function setLibrary(c,on) {
     const h = hexOf(c); if (!h) return;
+    const L = sharedLib(); if (L) { L.setColour(h,on).catch(() => notice('Could not save to the Library. Free some browser storage.')); return; }
     const next = on ? [...new Set([...libraryColours(),h])].slice(0,64) : libraryColours().filter(x => x !== h);
     try { localStorage.setItem('n0ise.libraryColours',JSON.stringify(next)); } catch { notice('Could not save to the library. Free some browser storage.'); }
   }
@@ -2001,6 +2004,75 @@
     return true;
   }
   /* procedural graph layers: the graph lives on the layer, so undo, save and Motion treat it like any other layer data */
+  /* ---- n0ise Library: place, save and keep linked items up to date ---- */
+  async function placeFromLibrary(it) {
+    const L = window.n0Library; if (!L) { notice('The Library is not available in this browser.'); return; }
+    const full = await L.get(it.id); if (!full) { notice('That item is no longer in the Library.'); return; }
+    if (full.kind === 'image') {
+      if (!full.blob) { notice('This item has no picture.'); return; }
+      const file = new File([full.blob],(full.name || 'library')+'.png',{type:full.blob.type || 'image/png'}), current = doc;
+      const layers = await decodeImages([file],dims(),false); if (doc !== current || !layers.length) { if (!layers.length) notice('Could not read that picture.'); return; }
+      layers[0].name = full.name; layers[0].lib = {id:full.id,rev:full.rev};
+      change(() => insert(layers)); if (view === 'graph') setView('canvas'); setTool('select');
+      notice('Placed “'+full.name+'”. It stays linked: when it changes in the Library, Studio offers the update.');
+    }
+    else if (full.kind === 'graph' && full.data?.graph) { add('procgraph',{name:full.name,graph:StudioProc.normalize(JSON.parse(JSON.stringify(full.data.graph))),lib:{id:full.id,rev:full.rev}}); }
+    else if (full.kind === 'colour') { const h = full.data?.hex, l = activeLayer(); if (l && 'fill' in l && l.type !== 'image') change(() => { l.fill = h; }); setPaint(h); notice((l ? 'Filled with ' : 'Paint colour is now ')+h+'.'); }
+    else if (full.kind === 'palette') { const cs = (full.data?.colours || []).filter(hexOf); change(() => { doc.swatches = [...new Set([...(doc.swatches || []),...cs])]; }); notice(cs.length+' colours added to this project’s swatches.'); }
+    else if (full.kind === 'look' && full.data?.app === 'effects') openFilterGallery(full.id);
+    else notice('Open “'+full.name+'” in '+(full.kind === 'material' || full.data?.app === '3d' ? '3D' : 'its tool')+'.');
+  }
+  function openLibrary() {
+    if (!window.n0LibraryPanel) { notice('The Library is not available in this browser.'); return; }
+    const use = ['Place',it => { placeFromLibrary(it); }];
+    n0LibraryPanel.open({title:'Library',act:{image:use,graph:use,colour:['Use colour',it => { placeFromLibrary(it); }],palette:['Add to swatches',it => { placeFromLibrary(it); }],look:['Apply with Filter gallery',it => { if (it.data?.app !== 'effects') { notice('That look is for 3D.'); return false; } placeFromLibrary(it); }]},
+      buttons:[['Save selection',close => { close(); saveLayerToLibrary(); },true]]});
+  }
+  async function saveLayerToLibrary(l = activeLayer()) {
+    const L = window.n0Library; if (!L) { notice('The Library is not available in this browser.'); return; }
+    if (!l) { notice('Select a layer to save it to the Library.'); return; }
+    try {
+      if (l.type === 'procgraph') {
+        const cv = R.procStatus(l.id)?.canvas;
+        const it = await L.put({...(l.lib ? {id:l.lib.id} : {}),kind:'graph',name:l.name,from:'studio',data:{graph:JSON.parse(JSON.stringify(l.graph))},thumb:cv && cv.width ? await L.thumbOf(cv) : null});
+        l.lib = {id:it.id,rev:it.rev}; notice(it.rev > 1 ? 'Graph updated in the Library (version '+it.rev+').' : 'Graph saved to the Library. Place it in any project.'); return;
+      }
+      const [w,h] = dims(), k = Math.min(1,4096/Math.max(w,h)), cv = R.layerRaster(l,Math.round(w*k),Math.round(h*k)).canvas, a = alphaOf(cv);
+      if (a.empty) { notice('This layer has no pixels to save. Try Save artwork to Library instead.'); return; }
+      const box = a.box || {x:0,y:0,w:cv.width,h:cv.height}, crop = document.createElement('canvas'); crop.width = box.w; crop.height = box.h; crop.getContext('2d').drawImage(cv,box.x,box.y,box.w,box.h,0,0,box.w,box.h);
+      const blob = await new Promise(r => crop.toBlob(r,'image/png'));
+      const it = await L.put({...(l.lib ? {id:l.lib.id} : {}),kind:'image',name:l.name,blob,thumb:await L.thumbOf(crop),from:'studio',data:{w:box.w,h:box.h}});
+      l.lib = {id:it.id,rev:it.rev}; notice(it.rev > 1 ? '“'+l.name+'” updated in the Library (version '+it.rev+').' : '“'+l.name+'” saved to the Library. It is ready in Effects, Board and other projects.');
+    } catch (e) { notice('Could not save to the Library: '+(e.message || e)); }
+  }
+  async function saveArtworkToLibrary() {
+    const L = window.n0Library; if (!L) { notice('The Library is not available in this browser.'); return; }
+    try { const blob = await exportPNG(); await L.put({kind:'image',name:doc.name || 'Artwork',blob,thumb:await L.thumbOf(blob),from:'studio'}); notice('Artwork saved to the Library.'); }
+    catch (e) { notice('Could not save to the Library: '+(e.message || e)); }
+  }
+  async function savePaletteToLibrary() {
+    const cs = [...new Set([...(doc.swatches || []),...usedColours()])].filter(hexOf).slice(0,24);
+    if (!cs.length) { notice('This project has no colours yet.'); return; }
+    try { await window.n0Library.put({kind:'palette',name:(doc.name || 'Project')+' palette',from:'studio',data:{colours:cs}}); notice('Palette of '+cs.length+' colours saved to the Library.'); }
+    catch (e) { notice('Could not save to the Library: '+(e.message || e)); }
+  }
+  /* linked layers whose Library item has a newer version */
+  const staleLinks = () => { const L = window.n0Library; if (!L || !doc) return []; const m = new Map(L.cached(null).map(it => [it.id,it])); return doc.layers.filter(l => l.lib && m.get(l.lib.id)?.rev > l.lib.rev); };
+  async function updateLinked(list = staleLinks()) {
+    if (!list.length) { notice('Everything placed from the Library is up to date.'); return; }
+    const L = window.n0Library, before = capture(); let n = 0;
+    for (const l of list) {
+      const it = await L.get(l.lib.id); if (!it) continue;
+      if (it.kind === 'image' && it.blob) { const [nl] = await decodeImages([new File([it.blob],'u.png',{type:it.blob.type || 'image/png'})],dims(),false); if (!nl) continue; l.src = nl.src; if (nl.width && l.width) l.height = nl.height*(l.width/nl.width); n++; }
+      else if (it.kind === 'graph' && it.data?.graph) { l.graph = StudioProc.normalize(JSON.parse(JSON.stringify(it.data.graph))); n++; }
+      l.lib = {id:it.id,rev:it.rev};
+    }
+    finish(before); notice(n ? (n === 1 ? 'Updated 1 linked layer from the Library.' : 'Updated '+n+' linked layers from the Library.') : 'Nothing could be updated.');
+  }
+  if (window.n0Library) {
+    let told = '';
+    window.n0Library.on(e => { if (!e.item) return; const st = staleLinks(), key = st.map(l => l.id+l.lib.rev).join(); if (st.length && key !== told) { told = key; notice('“'+e.item.name+'” changed in the Library. Layer > Update from Library brings it in.'); } });
+  }
   function addProcGraph(template) {
     const graph = template ? StudioProc.templates[template]() : StudioProc.create();
     add('procgraph',{name:template || 'Procedural graph',graph});
@@ -2930,7 +3002,7 @@
   /* ---- Filter gallery: every n0ise Effects module (dither, halftone, CRT, glitch, print, toon…) on the selected layer, like Photoshop's
      Filter Gallery. Effects opens over Studio with the layer's pixels; Apply adds the result as a new layer above and hides the original. ---- */
   let gallery = null, lastGallery = null;
-  async function openFilterGallery() {
+  async function openFilterGallery(lookId) {
     const l = activeLayer();
     if (!l) { notice('Select a layer to filter.'); return; }
     if (gallery || gesture) return;
@@ -2955,7 +3027,7 @@
     title.append(Object.assign(document.createElement('b'),{textContent:'Filter gallery'}),Object.assign(document.createElement('span'),{textContent:whole ? 'Whole artwork (this layer has no pixels of its own)' : l.name}));
     const apply = Object.assign(document.createElement('button'),{type:'button',className:'fxg-btn primary',textContent:'Apply'});
     bar.append(cancel,title,apply);
-    const frame = Object.assign(document.createElement('iframe'),{src:'effects.html?gallery=1#from=studio',title:'n0ise Effects'});
+    const frame = Object.assign(document.createElement('iframe'),{src:'effects.html?gallery=1'+(typeof lookId === 'string' ? '&look='+encodeURIComponent(lookId) : '')+'#from=studio',title:'n0ise Effects'});
     el.append(bar,frame); document.body.append(el);
     gallery = {el,l,source};
     const close = () => { removeEventListener('message',onMessage); el.remove(); gallery = null; };
@@ -3268,6 +3340,7 @@
   function openAdd() {
     if (view === 'graph' || view === 'spatial') setView('canvas');
     menu('Add to composition',[
+      ['From your Library…',openLibrary],
       ['Import image or PDF…',() => $('imageFile').click()],
       ['Import background image…',() => { $('imageFile').dataset.background = 'true'; $('imageFile').click(); }],
       ['Metallic torus',addScene],
@@ -4370,7 +4443,8 @@
     const last = recentEffects[0] && effects.get(recentEffects[0]);
     return [
       ...(last ? [[`Again: ${last.name}  ${mod}Alt+F`,() => addLiveEffect(l,last),!live]] : []),
-      ['Filter gallery (all Effects)…  Shift+F',openFilterGallery,!l],
+      ['Filter gallery (all Effects)…  Shift+F',() => openFilterGallery(),!l],
+      ...(() => { const looks = (window.n0Library?.cached('look') || []).filter(it => it.data?.app === 'effects'); return looks.length ? [[`My looks (${looks.length})…`,() => menu('My looks',looks.map(it => [it.name,() => openFilterGallery(it.id)])),!l]] : []; })(),
       ['Search live effects…',openEffects,!live],
       '-',
       ...[...fams].sort((a,b) => a[0].localeCompare(b[0])).map(([fam,defs]) => [fam+'…',() => menu(fam,defs.map(d => [d.name,() => addLiveEffect(activeLayer(),d)])),!live]),
@@ -4384,6 +4458,10 @@
       ['Open project…',() => replaceDocument(() => $('openFile').click())],
       ['Save project (editable)',save],
       ['Import image or PDF…',() => $('imageFile').click()],
+      [`Library…  ${mod}Shift+L`,openLibrary],
+      ['Save selected layer to Library',() => saveLayerToLibrary(),!activeLayer()],
+      ['Save artwork to Library',saveArtworkToLibrary],
+      ['Save project colours as a Library palette',savePaletteToLibrary],
       ['Export…',exportOptions],
       ['Download PNG',downloadPNG],
       ['Download SVG',downloadSVG],
@@ -4413,6 +4491,8 @@
       ['New solid colour layer',addSolid],
       ['New adjustment layer…',() => menu('New adjustment layer',adjustmentEntries())],
       ['New node graph…',() => menu('New node graph',[...Object.keys(StudioProc.templates).map(k => [k,() => addProcGraph(k)]),['Empty graph',() => addProcGraph(null)]])],
+      ['Place from Library…',openLibrary],
+      [`Update from Library${staleLinks().length ? ' ('+staleLinks().length+')' : ''}`,() => updateLinked(),!staleLinks().length],
       ['Add grain to selected layer',() => addGrain(activeLayer())],
       ['Clip to layer below  (Option-click a row)',() => { const a = activeLayer(); if (a?.type === 'adjustment') toggleClip(a); else notice('Select an adjustment layer, such as Grain, to clip it.'); }],
       ['More layer types…',openLayerMenu],
@@ -4456,6 +4536,7 @@
   $('redo').onclick = () => traverse('redo');
   $('graphAdd').onclick = openEffects;
   $('graphGallery').onclick = () => openFilterGallery();
+  $('libraryBtn').onclick = openLibrary;
   $('graphProc').onclick = () => menu('New node graph',[...Object.keys(StudioProc.templates).map(k => [k,() => addProcGraph(k)]),['Empty graph',() => addProcGraph(null)]]);
   $('effectTool').onclick = openEffects;
   $('graphFit').onclick = graph.fit;
@@ -4676,6 +4757,7 @@
     if (modifier && key === 'd') { e.preventDefault(); select([]); if (psel) setPsel(null); return; }
     if (modifier && key === '0') { e.preventDefault(); (view === 'graph' ? graph.fit : fit)(); return; }
     if (modifier && e.altKey && e.code === 'KeyF') { e.preventDefault(); const d = recentEffects[0] && effects.get(recentEffects[0]); if (d) addLiveEffect(activeLayer(),d); else notice('No filter used yet. Pick one from the Filter menu.'); return; }
+    if (modifier && e.shiftKey && key === 'l') { e.preventDefault(); openLibrary(); return; }
     if (modifier && ['z','y','s','o','a','j','g'].includes(key)) {
       e.preventDefault();
       finishNudge();
@@ -4911,6 +4993,15 @@
     window.history.replaceState(null,'',location.pathname+location.search);
     try { await openProjectFragment(data); }
     catch (error) { openLauncher(); $('launchStatus').textContent = error.message; }
+  } else if (location.hash.startsWith('#library=')) {
+    const id = decodeURIComponent(location.hash.slice(9));
+    window.history.replaceState(null,'',location.pathname+location.search);
+    backLink('Library','library.html');
+    openLauncher(); launchProject(false);
+    await window.n0Library?.ready;
+    const it = await window.n0Library?.get(id);
+    if (it) { await placeFromLibrary(it); if (it.kind === 'image' && doc.layers.length > 1) doc.name = it.name; }
+    else notice('That Library item was not found. It may have been deleted.');
   } else if (location.hash === '#graph') {
     window.history.replaceState(null,'',location.pathname+location.search);
     window.__wantGraph = true;
