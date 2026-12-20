@@ -64,3 +64,4 @@
 #lab #vector-actions{grid-template-columns:repeat(4,1fr)}
 #lab #vector-actions button{min-width:0;padding-inline:4px;flex-direction:column;gap:3px}
 @media(max-width:380px){#lab #vector-actions button{font-size:12px}}
+.lab-gal-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent)}.lab-gal-chips::-webkit-scrollbar{display:none}.lab-gal-chip{flex:none;min-height:40px;white-space:nowrap}.lab-gal-chip[aria-selected="true"]{background:var(--ink,#fff);color:var(--bg,#000)}

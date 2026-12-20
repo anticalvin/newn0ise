@@ -2743,7 +2743,7 @@ function buildLookPane(){
   }
   syncMask();
   const s1=sec(p,'Hardware');
-  chipRow(s1,N0.PROFILES.map(x=>[x[0],x[1]]),v=>P.profile===v,v=>{const keep={pal:P.pal,method:P.method,px:P.px,depth:P.depth};N0.applyProfile(v);Object.assign(P,keep);bump();rebuildLook();});
+  chipRow(s1,N0.PROFILES.filter(x=>!x[3]||x[3]==='Classic'||x[3]==='Displays').map(x=>[x[0],x[1]]),v=>P.profile===v,v=>{const keep={pal:P.pal,method:P.method,px:P.px,depth:P.depth};N0.applyProfile(v);Object.assign(P,keep);bump();rebuildLook();});
   const s2=sec(p,'Colour');
   const pr=el('div','chips');
   N0.PALS.filter(x=>x.id!=='custom').sort((a,b)=>(b.id==='src')-(a.id==='src')).forEach(x=>{const b=el('button','sw');b.title=x.name;b.style.background=palGradient(x);b.setAttribute('aria-pressed',P.pal===x.id);

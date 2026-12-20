@@ -3040,7 +3040,7 @@
     list.className = 'effect-results';
     const add = definition => { if (addLiveEffect(l,definition)) dialog.close(); };
     /* family chips: one tap narrows a long catalogue to what you are after; search still spans everything */
-    const order = ['Adjust','Color','Studio','Film','Light','Optical','Blur','Paint','Lines','Print','Pixel','Warp','Glitch','Signal / CRT','Hardware','Time'];
+    const order = ['Adjust','Color','Studio','Film','Light','Optical','Blur','Paint','Infinite','Grade','Palette','Lines','Print','Pixel','Warp','Glitch','Signal / CRT','Hardware','Display states','Time'];
     const rank = f => { const i = order.indexOf(f); return i < 0 ? 99 : i; };
     const families = [...new Set([...effects.values()].map(d => d.family))].sort((a,b) => rank(a)-rank(b) || a.localeCompare(b));
     let family = 'All';
@@ -3086,13 +3086,20 @@
         list.append(title);
         const grid = document.createElement('div');
         grid.className = 'effect-grid';
-        for (const d of entries) {
+        /* the catalogue runs to well over a thousand looks: All and search show a taste of each family, its chip shows the rest */
+        const cap = category !== 'Recent' && family === 'All' && entries.length > (query ? 48 : 18) ? (query ? 48 : 18) : entries.length;
+        for (const d of entries.slice(0,cap)) {
           const button = action(d.name,() => add(d));
           button.classList.add('effect-card');
           const caption = document.createElement('small');
           caption.textContent = d.description;
           button.append(caption);
           grid.append(button);
+        }
+        if (cap < entries.length) {
+          const all = action(`Show all ${entries.length}`,() => { family = category; results(); [...chips.children].find(c => c.firstChild.textContent === category)?.scrollIntoView({block:'nearest',inline:'center'}); });
+          all.classList.add('effect-card','effect-more');
+          grid.append(all);
         }
         list.append(grid);
       }
@@ -3269,6 +3276,8 @@
     if (view === 'graph' || view === 'spatial') setView('canvas');
     menu('Add to composition',[
       ['Import image or PDF…',() => $('imageFile').click()],
+      ['Live camera',() => window.n0iseMotionUI?.addCamera()],
+      ...(doc.layers.some(l => l.type === 'video' && R.media.live(l.videoId)) ? [['Switch camera (front / back)',() => window.n0iseMotionUI?.addCamera({flip:true})]] : []),
       ['Import background image…',() => { $('imageFile').dataset.background = 'true'; $('imageFile').click(); }],
       ['Metallic torus',addScene],
       ['Chrome form',() => add('chrome')],

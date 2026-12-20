@@ -81,7 +81,11 @@ export const GENERATORS = {
   moire:{name:'Line Moiré', parameters:{
     count:numeric('Lines per set',10,140,1,64), angle:numeric('Set rotation °',0,90,.1,4.5),
     sets:numeric('Sets',2,3,1,2), size:numeric('Size',80,380,1,330),
-    bend:numeric('Bend',-60,60,1,0), mask:choice('Frame',['circle','square'],'circle')}}
+    bend:numeric('Bend',-60,60,1,0), mask:choice('Frame',['circle','square'],'circle')}},
+  logo:{name:'Logo Marks', parameters:{
+    motif:choice('Motif',['orbit','petals','stack','monogram','knot','burst','frames','chevron','wave','dots','hex','link'],'orbit'),
+    count:numeric('Elements',1,24,1,5), size:numeric('Size',80,380,1,300),
+    gap:numeric('Gap',0,1,.01,.3), twist:angle('Twist °',0), variant:numeric('Variant',0,9,1,0)}}
 };
 
 export const STYLE_CONTROLS = {
@@ -403,7 +407,29 @@ function moire(paths,p) {
   }
 }
 
-const generate = {concentric:rings,interference:fields,radial,architecture,field:curvature,transform:sequence,
+/* logo marks: twelve compact motifs that read at favicon size; the seed reshuffles the monogram strokes and dot masks */
+function logo(paths,p,seed) {
+  const R = p.size/2, n = Math.round(p.count), v = Math.round(p.variant), tw = degrees(p.twist), rnd = random(seed*31+v*7+n);
+  const circle = (x,y,r) => arc(x,y,r,r,0,full,true);
+  const line = (x0,y0,x1,y1) => [[x0,y0,0,0],[x1,y1,0,0]];
+  const rot = (pts,a) => place(pts,0,0,a);
+  switch (p.motif) {
+    case 'orbit': for (let i = 0; i < n; i++) { const r = R*(1-i/(n+1)*.9), g = full*p.gap*(.3+.7*((i+v)%3)/2); push(paths,arc(0,0,r,r*(v%2 ? .55+.45*(i/n) : 1),tw*i+i*.7,full-g),false,i/Math.max(1,n-1)); } break;
+    case 'petals': { const k = Math.max(2,n); for (let i = 0; i < k; i++) { const a = full*i/k+tw, w = R*(.18+.3*(1-p.gap)), off = R*(.3+.05*v); push(paths,rot(arc(off,0,R*.55,w,0,full,true),a),true,i/k); } if (v%3 === 0) push(paths,circle(0,0,R*.16),true,0); break; }
+    case 'stack': for (let i = 0; i < n; i++) { const y = mix(-R*.8,R*.8,n > 1 ? i/(n-1) : .5), w = R*(v%3 === 0 ? 1-Math.abs(i/(Math.max(1,n-1))-.5)*1.4 : v%3 === 1 ? .3+.7*i/Math.max(1,n-1) : .5+.5*Math.cos(i*1.7)), x = v%2 ? -R+w : 0; push(paths,rot(line(x-w,y,x+w,y),tw),false,i/Math.max(1,n-1)); } break;
+    case 'monogram': { const g = [[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1]]; let c = Math.floor(rnd()*9); for (let i = 0; i < Math.max(2,n); i++) { const pts = [[g[c][0]*R*.8,g[c][1]*R*.8]]; for (let k = 0; k < 2+v%3; k++) { c = Math.floor(rnd()*9); pts.push([g[c][0]*R*.8,g[c][1]*R*.8]); } const curve = rnd() < p.gap; push(paths,rot(curve ? smooth(pts,false) : pts.map(([x,y]) => [x,y,0,0]),tw),false,i/Math.max(1,n-1)); } break; }
+    case 'knot': { const lobes = Math.max(2,n), depth = .15+.6*p.gap, m = 240, pts = []; for (let i = 0; i < m; i++) { const t = full*i/m, r = R*(1-depth+depth*Math.cos(lobes*t)); pts.push([r*Math.cos(t*(1+v%3)+tw),r*Math.sin(t*(1+v%3)+tw)]); } push(paths,smooth(pts,true),true,0); if (v > 4) push(paths,circle(0,0,R*(1-depth)*.5),true,1); break; }
+    case 'burst': { const k = Math.max(3,n*2); for (let i = 0; i < k; i++) { const a = full*i/k+tw, long = i%2 === 0 || v%2, r0 = R*p.gap*.8, r1 = R*(long ? 1 : .7); const [x0,y0] = point(r0,a), [x1,y1] = point(r1,a); push(paths,line(x0,y0,x1,y1),false,i/k); } if (v%3 === 2) push(paths,circle(0,0,R*p.gap*.6),true,0); break; }
+    case 'frames': { const sides = 3+v%6; for (let i = 0; i < n; i++) { const s = R*(1-i/(n+.5)*(1-p.gap*.6)); push(paths,place(polygon(sides,v > 5 ? .2 : 0),0,0,tw*i*.5+degrees(i*(v%2 ? 180/sides : 0)),s),true,i/Math.max(1,n-1)); } break; }
+    case 'chevron': for (let i = 0; i < n; i++) { const y = mix(-R*.7,R*.7,n > 1 ? i/(n-1) : .5)-R*.2, w = R*(.9-.4*p.gap*i/Math.max(1,n)), h = R*(.25+.05*v); push(paths,rot([[-w,y+h,0,0],[0,y,0,0],[w,y+h,0,0]],tw+(v%2 ? Math.PI : 0)),false,i/Math.max(1,n-1)); } break;
+    case 'wave': for (let i = 0; i < n; i++) { const y0 = mix(-R*.8,R*.8,n > 1 ? i/(n-1) : .5), h = Math.sqrt(Math.max(0,R*R-y0*y0)), pts = []; if (h < 4) continue; for (let k = 0; k <= 24; k++) { const x = mix(-h,h,k/24); pts.push([x,y0+Math.sin(x/R*Math.PI*(1+v*.5)+i*p.gap*2)*R*.12]); } push(paths,rot(smooth(pts,false),tw),false,i/Math.max(1,n-1)); } break;
+    case 'dots': { const k = Math.max(2,n), step = 2*R/k; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) { const x = -R+step*(i+.5)+(v%2 && j%2 ? step/2 : 0), y = -R+step*(j+.5), d = Math.hypot(x,y)/R; if (d > 1) continue; const r = step*.45*(v%3 === 0 ? 1-d*(1-p.gap) : v%3 === 1 ? .3+.7*d : .35+.6*p.gap); if (r > .5) push(paths,place(circle(x,y,r),0,0,tw),true,d); } break; }
+    case 'hex': { const k = Math.max(1,Math.min(6,n)), s = R/(k*1.8+.2), hex = polygon(6,0); for (let q = -k; q <= k; q++) for (let r = -k; r <= k; r++) { if (Math.abs(q+r) > k) continue; const x = s*1.732*(q+r/2), y = s*1.5*r; if (v%2 && (q+r+k)%2) continue; push(paths,place(place(hex,x,y,degrees(30),s*(1-p.gap*.5)),0,0,tw),true,Math.hypot(x,y)/R); } break; }
+    case 'link': { const k = Math.max(2,n), rr = R*(.25+.35*p.gap), ring = R-rr; for (let i = 0; i < k; i++) { const a = full*i/k+tw, [x,y] = point(ring*(v%2 ? .7 : 1),a); push(paths,circle(x,y,rr*(v > 5 ? .6+.4*(i%2) : 1)),true,i/k); } break; }
+  }
+}
+
+const generate = {logo,concentric:rings,interference:fields,radial,architecture,field:curvature,transform:sequence,
   spiro:spirograph,lissajous,phyllotaxis,flow:flowField,ridges,truchet,rose,moire};
 const rounded = n => Number(n.toFixed(4));
 export function generateGeometry(definition) {

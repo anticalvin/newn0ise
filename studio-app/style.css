@@ -1136,3 +1136,4 @@ body.procgraph-open .xhud{display:none!important}
   .adjhead > .adjmore::before { content:''; position:absolute; left:-4px; top:10px; bottom:10px; width:1px; background:#ffffff1f; }
   .adjfold { font-size:14px; padding:0; }
 }
+.effect-results .effect-more { align-content:center; justify-items:center; font-weight:600; background:transparent; border:1px dashed color-mix(in srgb,currentColor 30%,transparent); }

@@ -26,6 +26,21 @@ const presets = [
   ['Interference lines','moire',{count:90,angle:3.2}],
   ['Bent moiré','moire',{count:70,angle:7,bend:38,mask:'square'}]
 ];
+/* 300 logo marks: 25 per motif, from one seeded walk so the set is the same on every device */
+const LOGO_MOTIFS = GENERATORS.logo.parameters.motif.options;
+const LOGO_NAMES = {orbit:'Orbit',petals:'Bloom',stack:'Stack',monogram:'Glyph',knot:'Knot',burst:'Burst',frames:'Frame',chevron:'Chevron',wave:'Wave',dots:'Dot',hex:'Hive',link:'Link'};
+const LOGOS = (() => {
+  let s = 90210;
+  const r = () => { s = (s+0x6d2b79f5)|0; let t = Math.imul(s^s>>>15,s|1); t ^= t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; };
+  const range = {orbit:[2,9],petals:[3,12],stack:[3,9],monogram:[2,5],knot:[2,9],burst:[4,16],frames:[2,8],chevron:[2,6],wave:[3,10],dots:[5,16],hex:[1,4],link:[3,9]};
+  return LOGO_MOTIFS.flatMap(motif => Array.from({length:25},(_,i) => {
+    const [lo,hi] = range[motif];
+    return {motif,name:`${LOGO_NAMES[motif]} ${String(i+1).padStart(2,'0')}`,patch:{seed:Math.floor(r()*1e6),
+      parameters:{motif,count:lo+Math.floor(r()*(hi-lo+1)),gap:Math.round(r()*100)/100,twist:r() < .4 ? Math.round((r()-.5)*60) : 0,variant:Math.floor(r()*10),size:300},
+      style:{stroke:Math.round((1.5+r()*7)*10)/10,progress:r() < .3 ? Math.round((r()-.3)*100)/100 : 0}}};
+  }));
+})();
+let logoMotif = LOGO_MOTIFS[0];
 function button(label, action, className = 'pill') {
   const control = document.createElement('button');
   control.type = 'button';
@@ -272,8 +287,43 @@ export function mountVectorLab({editor,applyPause}) {
     for (const [name,key,parameters] of presets) {
       $('vector-presets').append(button(name,() => setDefinition(applyVectorPatch(createDefinition(key,definition.id),{parameters}))));
     }
+    mountLogos();
   }
 
+  function mountLogos() {
+    const host = $('vector-presets')?.parentElement;
+    if (!host || $('vector-logos')) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'vector-logos';
+    wrap.innerHTML = `<h3>Logo marks <small>${LOGOS.length}</small></h3><div class="logo-chips" role="tablist" aria-label="Logo motifs"></div><div class="logo-grid"></div>`;
+    host.append(wrap);
+    const chips = wrap.querySelector('.logo-chips'), grid = wrap.querySelector('.logo-grid');
+    const paint = () => {
+      for (const chip of chips.children) chip.setAttribute('aria-selected',String(chip.dataset.motif === logoMotif));
+      grid.replaceChildren();
+      for (const logo of LOGOS.filter(l => l.motif === logoMotif)) {
+        const make = () => applyVectorPatch(createDefinition('logo',definition.id),logo.patch);
+        const tile = button('',() => setDefinition(make()),'logo-tile');
+        tile.setAttribute('aria-label',logo.name);
+        tile.title = logo.name;
+        const paths = generateGeometry(make()), svg = document.createElementNS(svgNS,'svg');
+        svg.setAttribute('viewBox',viewBox(paths).join(' '));
+        svg.setAttribute('aria-hidden','true');
+        svg.innerHTML = geometryMarkup(paths.map(path => ({...path,stroke:'currentColor',strokeWidth:Math.max(7,path.strokeWidth*2.4)})));
+        const label = document.createElement('span');
+        label.textContent = logo.name;
+        tile.append(svg,label);
+        grid.append(tile);
+      }
+    };
+    for (const motif of LOGO_MOTIFS) {
+      const chip = button(LOGO_NAMES[motif],() => { logoMotif = motif; paint(); },'pill logo-chip');
+      chip.dataset.motif = motif;
+      chip.setAttribute('role','tab');
+      chips.append(chip);
+    }
+    paint();
+  }
   function attempt(run) {
     try { return run(); }
     catch (failure) { error(failure.message); }

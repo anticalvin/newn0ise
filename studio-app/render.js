@@ -22,12 +22,39 @@ function createStudioRender(vector) {
   }
 
   /* video: clips keep their file in memory (and in IndexedDB, via motion.js); each layer owns one <video> that the timeline seeks or plays */
-  const mediaUrls = new Map(), videoEls = new Map();
+  /* live camera: a video layer whose videoId starts with "live:" draws a MediaStream instead of a file; it never seeks, and each new
+     camera frame asks for a redraw, so effects run on live video */
+  const mediaUrls = new Map(), videoEls = new Map(), streams = new Map();
   const media = {
     onFrame: null,
     register(id,blob) { if (!mediaUrls.has(id)) mediaUrls.set(id,URL.createObjectURL(blob)); },
-    has(id) { return mediaUrls.has(id); },
+    registerStream(id,stream) {
+      streams.get(id)?.getTracks().forEach(t => { if (!stream.getTracks().includes(t)) t.stop(); });
+      streams.set(id,stream);
+      for (const v of videoEls.values()) if (v._src === id) { v.srcObject = stream; v.play().catch(() => {}); }
+    },
+    stopStream(id) { streams.get(id)?.getTracks().forEach(t => t.stop()); streams.delete(id); },
+    live(id) { return typeof id === 'string' && id.startsWith('live:'); },
+    has(id) { return mediaUrls.has(id) || streams.has(id); },
     video(l) {
+      if (streams.has(l.videoId)) {
+        let v = videoEls.get(l.id);
+        if (!v || v._src !== l.videoId) {
+          v = document.createElement('video');
+          v._src = l.videoId; v.muted = true; v.playsInline = true; v.autoplay = true; v.srcObject = streams.get(l.videoId);
+          v._drawn = performance.now();
+          /* ask for a redraw per camera frame, but only while the layer is still being drawn (deleted or hidden layers go quiet) */
+          const tick = () => {
+            if (!v.srcObject || v.srcObject.getVideoTracks().every(t => t.readyState === 'ended')) return;
+            if (performance.now()-v._drawn > 1500) { setTimeout(tick,500); return; }
+            media.onFrame?.(); v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : setTimeout(tick,33);
+          };
+          v.addEventListener('loadeddata',tick,{once:true});
+          v.play().catch(() => {});
+          videoEls.set(l.id,v);
+        }
+        return v;
+      }
       if (!mediaUrls.has(l.videoId)) return null;
       let v = videoEls.get(l.id);
       if (!v || v._src !== l.videoId) {
@@ -223,6 +250,7 @@ function createStudioRender(vector) {
     const projected = project(l);
     if (l.type === 'video') {
       const v = media.video(l);
+      if (v) v._drawn = performance.now();
       if (v && v.videoWidth && v.readyState >= 2) ctx.drawImage(v,-l.width/2,-l.height/2,l.width,l.height);
     } else if (projected && l.type === 'text' && l.warp && l.warp.bend) {
       projected.object.globalCompositeOperation = composite ? l.blend : 'source-over';
@@ -289,7 +317,7 @@ function createStudioRender(vector) {
     if (kind === 'key') return l ? [l.id,type === 'image' ? String(l.src).length : 0,JSON.stringify(l.crop || null)] : null;
     if (!l) return null;
     let src, sw, sh;
-    if (type === 'video') { const v = media.video(l); if (!v || !v.videoWidth || v.readyState < 2) return null; src = v; sw = v.videoWidth; sh = v.videoHeight; }
+    if (type === 'video') { const v = media.video(l); if (v) v._drawn = performance.now(); if (!v || !v.videoWidth || v.readyState < 2) return null; src = v; sw = v.videoWidth; sh = v.videoHeight; }
     else { const im = image(l.src).img; if (!im || !im.naturalWidth) return null; src = im; sw = im.naturalWidth; sh = im.naturalHeight; }
     if (procScratch.width !== W) procScratch.width = W; if (procScratch.height !== H) procScratch.height = H;
     const g = procScratch.getContext('2d',{willReadFrequently:true}); g.clearRect(0,0,W,H);
@@ -548,7 +576,7 @@ function createStudioRender(vector) {
   function rasterSignature(layer,projection) {
     const transform = JSON.stringify([layer.x,layer.y,layer.scale,layer.rotation,layer.gradient,layer.fill,
       layer.stroke,layer.strokeWidth,layer.width,layer.height,layer.shape,layer.text,layer.fontSize,layer.letterSpacing,layer.warp,
-      layer.points,layer.breaks,layer.crop,layer.type === 'procgraph' ? [liveDoc?.time,JSON.stringify(layer.graph),layerSig(layer)] : null,layer.type === 'video' ? [layer.start,layer.trim,media.video(layer)?.currentTime] : null]);
+      layer.points,layer.breaks,layer.crop,layer.type === 'procgraph' ? [liveDoc?.time,JSON.stringify(layer.graph),layerSig(layer)] : null,layer.type === 'video' ? [layer.start,layer.trim,media.live(layer.videoId) ? performance.now() : media.video(layer)?.currentTime] : null]);
     const key = rasterKeys.get(layer);
     if (key && key.transform === transform && key.projection === projection) return key;
     const next = {projection,transform};
