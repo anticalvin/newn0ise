@@ -112,7 +112,7 @@ export class Sim {
   trafficHits(me, brawl) {
     const T = this.time; let out = null, peds = null;
     for (const c of this.actors.values()) {
-      if (c.kind !== 'car' || c.tier !== 'near' || !(c.v > 2.5) || c.wreck > T || c.stopT > T) continue;
+      if (c.kind !== 'car' || c.gone || c.tier !== 'near' || !(c.v > 2.5) || c.wreck > T || c.stopT > T) continue;
       const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw);
       const test = (x, z) => { const rx = x - c.x, rz = z - c.z, f = rx * hx + rz * hz, l = rx * hz - rz * hx; return f > -2.1 && f < 2.6 && Math.abs(l) < 1.3; };
       if (me && test(me.x, me.z) && !out) { out = { car: c, sp: c.v }; c.stopT = T + 1.6; c.v = 0; this.events.emit('hazard', c.x, c.z, { strength: 0.8, radius: 35, ttl: 12 }); }
@@ -131,7 +131,7 @@ export class Sim {
     const T = this.time, sp = Math.abs(car.speed), out = { cars: 0, peds: 0 }; if (sp < 2.5) return out;
     const hx = Math.sin(car.yaw), hz = Math.cos(car.yaw);
     for (const a of this.actors.values()) {
-      if (a.tier !== 'near' || a.dead || (a.hitT || 0) > T) continue;
+      if (a.gone || a.tier !== 'near' || a.dead || (a.hitT || 0) > T) continue;
       const rx = a.x - car.x, rz = a.z - car.z, d = Math.hypot(rx, rz), r = a.kind === 'car' ? 2.6 : 1.5;
       if (d > r + 0.6 || (rx * hx + rz * hz) * Math.sign(car.speed) < -1) continue;
       if(this.actorFloor && Math.abs(this.actorFloor(a)-car.y)>2.5)continue;
@@ -162,6 +162,7 @@ export class Sim {
     this.fx = fx; this.fz = fz; this.time += dt; this.events.tick(dt); const S = this.stats; S.near = S.medium = S.far = S.cars = S.peds = 0;
     const cells = new Map();
     for (const a of this.actors.values()) {
+      if (a.gone) continue;
       const d = Math.hypot(a.x - fx, a.z - fz), live = a.x !== 0 || a.z !== 0;
       let tier = !live ? 'unknown' : d < NEAR ? 'near' : d < MEDIUM ? 'medium' : 'far';
       if (!live) { if (this.place(a)) { tier = 'far'; a.last = this.time; } else { S.far++; continue; } }
@@ -187,7 +188,7 @@ export class Sim {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let nc = 0, nt = 0, np = 0;
     for (const a of this.actors.values()) {
-      if (a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)) continue;
+      if (a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)) continue;
       let x = a.x, z = a.z; if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
       p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; const taxi = !!LK && a.vc === 'taxi'; if (LK) s.set(taxi ? 1 : LK.s[2], taxi ? 1 : LK.s[1], taxi ? 1 : LK.s[0]); M.compose(p, q, s); s.set(1, 1, 1);
       if (a.kind === 'car') {   // minibus taxis use the bus silhouette, every other class the car silhouette scaled by its look

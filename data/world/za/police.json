@@ -18,10 +18,101 @@
   },
   {
    "region": "capetown",
+   "name": "Camps Bay Police Station",
+   "street": null,
+   "x": -5413.4,
+   "z": 8365
+  },
+  {
+   "region": "capetown",
+   "name": "Police station",
+   "street": null,
+   "x": -6368.4,
+   "z": 17806.6
+  },
+  {
+   "region": "capetown",
+   "name": "Hout Bay Police Station",
+   "street": null,
+   "x": -7039.9,
+   "z": 16693
+  },
+  {
+   "region": "capetown",
+   "name": "Guguletu SAPS",
+   "street": null,
+   "x": 11883.5,
+   "z": 10078.4
+  },
+  {
+   "region": "capetown",
+   "name": "Goodwood Police Station",
+   "street": null,
+   "x": 11577.3,
+   "z": 2728.2
+  },
+  {
+   "region": "capetown",
+   "name": "Elsies River Police Station",
+   "street": null,
+   "x": 11865.3,
+   "z": 4460.8
+  },
+  {
+   "region": "capetown",
+   "name": "Manenberg SAPS",
+   "street": null,
+   "x": 11177.3,
+   "z": 9733
+  },
+  {
+   "region": "capetown",
+   "name": "Samora Machel Police Station",
+   "street": "Oliver Tambo Drive",
+   "x": 12867.5,
+   "z": 14749.9
+  },
+  {
+   "region": "capetown",
+   "name": "Strandfontein Police",
+   "street": null,
+   "x": 13386.4,
+   "z": 20779.9
+  },
+  {
+   "region": "capetown",
+   "name": "Police station",
+   "street": null,
+   "x": 14542.9,
+   "z": 11630
+  },
+  {
+   "region": "capetown",
    "name": "SAPS Woodstock Police Station",
    "street": "93 Victoria Road",
    "x": 1117.1,
    "z": 5214.2
+  },
+  {
+   "region": "capetown",
+   "name": "Diep River Police Station",
+   "street": null,
+   "x": 2938.2,
+   "z": 16549.4
+  },
+  {
+   "region": "capetown",
+   "name": "Retreat Railway Police Station",
+   "street": null,
+   "x": 2805.3,
+   "z": 19621.1
+  },
+  {
+   "region": "capetown",
+   "name": "Kirstenhof Police Station",
+   "street": null,
+   "x": 2163.2,
+   "z": 21089.2
   },
   {
    "region": "capetown",
@@ -46,10 +137,45 @@
   },
   {
    "region": "capetown",
+   "name": "Steenberg Police Station",
+   "street": null,
+   "x": 4095.8,
+   "z": 20270.3
+  },
+  {
+   "region": "capetown",
    "name": "Maitland Police Station",
    "street": null,
    "x": 4346.1,
    "z": 4550.7
+  },
+  {
+   "region": "capetown",
+   "name": "Police station",
+   "street": null,
+   "x": 5903.7,
+   "z": -7504
+  },
+  {
+   "region": "capetown",
+   "name": "Lansdowne Police Station",
+   "street": null,
+   "x": 6548.1,
+   "z": 11897
+  },
+  {
+   "region": "capetown",
+   "name": "Kensington Police Station",
+   "street": null,
+   "x": 6829.9,
+   "z": 2920.3
+  },
+  {
+   "region": "capetown",
+   "name": "Bothasig Police Station",
+   "street": "Steenoven Street",
+   "x": 9730.9,
+   "z": -3187.8
   }
  ]
 }

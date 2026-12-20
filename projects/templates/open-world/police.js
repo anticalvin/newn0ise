@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 export const STARS = [0.5, 1.6, 3.2, 5.5];              // heat needed for 1, 2, 3, 4 stars
-export const CRIME = { crash: 0.9, fight: 0.5, hazard: 0.4, shot: 0.35, kill: 1.2 };
+export const CRIME = { crash: 0.9, fight: 0.9, hazard: 0.4, shot: 0.35, kill: 1.2, theft: 1.1 };
 export const starsOf = h => STARS.reduce((n, t) => n + (h >= t ? 1 : 0), 0);
 export const unitsFor = stars => Math.min(4, stars);
 export function nearestStation(list, x, z, maxD = 4000) { let best = null, bd = maxD; for (const s of list) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } } return best ? { station: best, d: bd } : null; }
@@ -27,7 +27,7 @@ export class Police {
   async load() {
     if (this.loaded) return; this.loaded = true; try { const r = await fetch(new URL('data/world/za/police.json', document.baseURI)); const j = await r.json(); const reg = this.w.regionKey; this.stations = j.stations.filter(s => s.region === reg); } catch (e) { this.stations = []; }
   }
-  crime(e) { if (e.by !== 'player') return; const k = CRIME[e.kind]; if (!k) return; this.add(k * Math.max(0.5, e.strength || 1)); }
+  crime(e) { if (e.by !== 'player') return; const k = CRIME[e.kind]; if (!k) return; const law = this.w.law, seen = e.kind === 'theft' || !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
   add(h) { this.heat = Math.min(8, this.heat + h); }
   mesh() {
     const g = new THREE.Group(), b = new THREE.Mesh(this.geo.body, this.mat.body), band = new THREE.Mesh(this.geo.band, this.mat.band), cab = new THREE.Mesh(this.geo.cab, this.mat.glass), r = new THREE.Mesh(this.geo.bar, this.mat.red.clone()), bl = new THREE.Mesh(this.geo.bar, this.mat.blue.clone());
@@ -43,7 +43,7 @@ export class Police {
   update(dt) {
     const w = this.w; this.t += dt; this.flash += dt; if (!this.loaded) this.load();
     const me = w.driving ? { x: w.car.x, z: w.car.z } : { x: w.walker.x, z: w.walker.z }, near = nearestStation(this.stations, me.x, me.z);
-    const prev = this.stars; this.stars = starsOf(this.heat); this.stats.maxStars = Math.max(this.stats.maxStars, this.stars);
+    this.markers(me); const prev = this.stars; this.stars = starsOf(this.heat); this.hudStars(); this.stats.maxStars = Math.max(this.stats.maxStars, this.stars);
     if (this.stars > prev) { w.say(this.stars + (this.stars === 1 ? ' star' : ' stars') + ' · ' + (near ? (near.station.name + ' is sending units') : 'no police station within 4 km, nobody comes'), 4200); }
     if (this.stars === 0 && prev > 0) w.say('Police have lost you', 2600);
     // dispatch up to the star count from the nearest station
@@ -60,17 +60,44 @@ export class Police {
     }
     // heat cools faster once no unit is near, and officers stand down
     this.heat = cool(this.heat, dt, closest > 120 && this.units.some(u => u.arrived)); if (this.heat < 0.05) this.heat = 0;   // cools quickly only after they reached you and you got away; while they are still on the way it barely moves
+    if (this.marks) { const on = Math.floor(this.flash * 2) % 2 === 0; for (const g of this.marks.values()) g.children.find(o => o.userData.lamp)?.material.color.setHex(on ? 0x4d8dff : 0x1b3470); }
     if (this.stars === 0) for (const o of [...this.officers]) this.dismiss(o);
+  }
+  /** a blue lamp, a sign and two parked patrol cars at every real station near the player */
+  markers(me) {
+    if (!this.loaded || this.t - (this.mt || -9) < 1) return; this.mt = this.t; const w = this.w; this.marks = this.marks || new Map();
+    for (const s of this.stations) {
+      const d = Math.hypot(s.x - me.x, s.z - me.z), has = this.marks.get(s);
+      if (d < 900 && !has) { const g = this.stationMesh(s); this.g.add(g); this.marks.set(s, g); }
+      else if (d > 1300 && has) { this.g.remove(has); has.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); this.marks.delete(s); }
+      const g = this.marks.get(s); if (g) g.position.set(s.x - w.origin.x, w.heightAt(s.x, s.z), s.z - w.origin.z);
+    }
+  }
+  stationMesh(s) {
+    const g = new THREE.Group(), post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 7.5, 8), new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.6, metalness: 0.4 })), sign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 0.12), new THREE.MeshStandardMaterial({ color: 0x14339a, roughness: 0.5 })),
+      band = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 0.14), new THREE.MeshStandardMaterial({ color: 0xf1f3f5, roughness: 0.5 })), lamp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), new THREE.MeshBasicMaterial({ color: 0x4d8dff }));
+    post.position.y = 3.75; sign.position.set(0, 6.3, 0); band.position.set(0, 6.3, 0); lamp.position.set(0, 7.75, 0); lamp.userData.lamp = true; g.add(post, sign, band, lamp);
+    const yaw = (Math.abs(Math.round(s.x * 7 + s.z * 3)) % 4) * Math.PI / 2;
+    for (let i = 0; i < 2; i++) { const c = this.mesh(); c.userData.parked = true; c.position.set(-5.5 + i * 3.2, 0, 5.5); c.rotation.y = yaw + Math.PI / 2 * 0; g.add(c); }
+    return g;
+  }
+  hudStars() {
+    const w = this.w; if (!w.hud) return;
+    if (!this.el) { const e = this.el = document.createElement('div'); e.className = 'gstars'; e.setAttribute('aria-live', 'polite');
+      Object.assign(e.style, { position: 'fixed', top: 'calc(64px + env(safe-area-inset-top))', right: '14px', font: '700 20px system-ui,sans-serif', letterSpacing: '3px', color: '#fff', textShadow: '0 1px 6px rgba(0,0,0,.7)', pointerEvents: 'none', zIndex: 29 }); (document.getElementById('ui') || document.body).appendChild(e); }
+    const k = this.stars + '/' + Math.ceil(this.heat * 4); if (k === this.hk) return; this.hk = k;
+    this.el.style.display = this.stars ? '' : 'none'; this.el.textContent = '★'.repeat(this.stars) + '☆'.repeat(Math.max(0, 4 - this.stars));
+    this.el.style.color = this.stars >= 3 ? '#ff6b6b' : '#ffe27a'; this.el.title = 'Wanted level';
   }
   spawnOfficers(u) {
     const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z; if (this.officers.length >= 4) return;
     for (let i = 0; i < 2 && this.officers.length < 4; i++) {
       const x = u.x + Math.cos(u.yaw) * (i ? -2.2 : 2.2) - ox, z = u.z - Math.sin(u.yaw) * (i ? -2.2 : 2.2) - oz;
-      const ac = a.combat.add('brawler', x, z, u.yaw, { palette: { jacket: 0x14284b, pants: 0x0f1623, skin: i ? 0x8d5a3c : 0xb98363, hair: 0x15110d, trim: 0x0a0e18 } }); ac.noRespawn = true; ac.officer = true; ac.name = 'officer'; if (ac.brain) { ac.brain.aggro = true; ac.brain.mode = 'chase'; }
+      const ac = a.combat.add('brawler', x, z, u.yaw, { palette: { jacket: 0x14284b, pants: 0x0f1623, skin: i ? 0x8d5a3c : 0xb98363, hair: 0x15110d, trim: 0x0a0e18 } }); ac.noRespawn = true; ac.officer = true; ac.name = 'officer'; if (ac.brain) { ac.brain.aggro = true; ac.brain.mode = 'approach'; }
       this.officers.push({ ac, alive: true }); this.stats.officers++;
     }
   }
   dismiss(o) { this.w.a.combat.remove(o.ac); this.officers.splice(this.officers.indexOf(o), 1); }
   remove(u) { this.g.remove(u.m); this.units.splice(this.units.indexOf(u), 1); }
-  dispose() { if (this.off) this.off(); for (const o of [...this.officers]) this.dismiss(o); for (const u of [...this.units]) this.remove(u); this.w.group.remove(this.g); }
+  dispose() { if (this.off) this.off(); if (this.el) this.el.remove(); this.el = null; for (const o of [...this.officers]) this.dismiss(o); for (const u of [...this.units]) this.remove(u); this.w.group.remove(this.g); }
 }

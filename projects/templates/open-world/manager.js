@@ -22,6 +22,7 @@ import { CityAudio } from '../../../src/core/cityaudio.js';
 import { LeviathanUI } from '../../../src/core/leviathanui.js';
 import { WorldRig } from './rig.js';
 import { Police } from './police.js';
+import { Law } from './law.js';
 import { Walker, Car } from './vehicle.js';
 import { Wilds } from './wilds.js';
 import { Summit } from './summit.js';
@@ -205,7 +206,7 @@ export class GeoWorld {
     this.hud.querySelector('#ghome').textContent='Street';
     this.say('16 on Bree · Street to take the lift down',3500);
   }
-  leave() { if (this.police) { this.police.dispose(); this.police = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
+  leave() { if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; this.save(); this.street(); this.exitGod(true); this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     if (this.saved) { a.env.sky.material.uniforms.uCape.value=0; if (this.saved.fogColor) a.scene.fog.color.copy(this.saved.fogColor); a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
@@ -595,7 +596,8 @@ export class GeoWorld {
       this.summit.update(dt, inp); this.ranger.update(dt, inp);
       this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : null; this.sim.update(dt, w.x, w.z); this.rig.update(dt); this.trafficHits(); if (this.driving) { const h = this.sim.hitByVehicle(this.car, this.brawl); if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor));
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
-      if (this.profile) { (this.lev || (this.lev = new LeviathanUI(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); }
+      (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt);
+      if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);
       if(!swimming&&w.swimming){
         this.ocean.water.splash(w.x-this.origin.x,w.z-this.origin.z,1.8);
         this.say('Swim · F to board a speedboat');
@@ -704,7 +706,7 @@ export class GeoWorld {
     if (!this.hud) return; let b = this.kickBtn;
     if (!b) { b = this.kickBtn = document.createElement('button'); b.className = 'gkick'; b.textContent = 'Locked · kick the door in (F)';
       Object.assign(b.style, { position: 'fixed', left: '50%', bottom: 'calc(150px + env(safe-area-inset-bottom))', transform: 'translateX(-50%)', minHeight: '44px', padding: '0 20px', borderRadius: '22px', border: '1px solid rgba(255,255,255,.35)', background: 'rgba(20,20,20,.62)', color: '#fff', font: '600 15px system-ui,sans-serif', backdropFilter: 'blur(14px)', webkitBackdropFilter: 'blur(14px)', zIndex: 30, touchAction: 'manipulation' });
-      b.onclick = () => this.kick(); this.hud.appendChild(b); }
+      b.onclick = () => this.kick(); (document.getElementById('ui') || document.body).appendChild(b); }
     b.style.display = '';
   }
   hidePrompt() { if (this.kickBtn) this.kickBtn.style.display = 'none'; }
@@ -739,6 +741,7 @@ export class GeoWorld {
     if (this.region && Math.hypot(this.walker.x - this.car.x, this.walker.z - this.car.z) < 5) { this.car.mesh.userData.model.setDoor(0,true);this.closeDoor=.72;
       this.driving = true; this.brawl.holster(); this.a.cam.dist = Math.max(this.a.cam.dist, 8); return { ok: true, msg: 'In the car · W throttle, S brake, A D steer, Space handbrake, F to get out' }; }
     if (this.kick()) return { ok: true, msg: 'Kick' };
+    if (!this.driving && !(this.region && Math.hypot(this.walker.x - this.car.x, this.walker.z - this.car.z) < 5) && this.law) { const j = this.law.carjack(); if (j) { this.say(j.msg, 3500); return j; } }
     if (this.storeActive) return this.a.core.exec({ cmd: 'interact.use' });
     return { ok: false, msg: 'Nothing to use here. Walk up to your car (F) or a shop door.' };
   }
