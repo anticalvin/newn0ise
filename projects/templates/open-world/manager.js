@@ -14,7 +14,7 @@ import { SURF, SurfaceMap, roadWidth } from './surface.js';
 import { Flora } from './flora.js';
 import { Places } from './places.js';
 import { Brawl } from './brawl.js';
-import { buildGeometry, tileMaterial, fadeIn, BuildingIndex, streetProps, truthOf } from './buildings.js';
+import { buildGeometry, tileMaterial, fadeIn, BuildingIndex, streetProps, gantries, truthOf } from './buildings.js';
 import { Sim } from './sim.js';
 import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { CityAudio } from '../../../src/core/cityaudio.js';
@@ -476,6 +476,15 @@ export class GeoWorld {
     if (p.lamps.length) { const geo = lampGeo(), m = new THREE.InstancedMesh(geo, lampMat, p.lamps.length), M = new THREE.Matrix4(); p.lamps.forEach(([x, y, z], i) => m.setMatrixAt(i, M.makeTranslation(x, y, z))); m.castShadow = true; m.userData.lamp = 4.8; g.add(m); }
     if (p.trees.length) { const geo = treeGeo(), m = new THREE.InstancedMesh(geo, treeMat, p.trees.length), M = new THREE.Matrix4(), s = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3(); p.trees.forEach(([x, y, z, k], i) => { m.setMatrixAt(i, M.compose(pp.set(x, y, z), q, s.set(k, k, k))); }); m.castShadow = true; g.add(m); }
     t.propCount = p.lamps.length + p.trees.length;
+    // overhead gantries on one-way motorways: two legs, a beam and a green panel facing oncoming traffic
+    for (const [x, y, z, yaw, hw, label] of gantries(t.data, H)) {
+      const gr = new THREE.Group(), span = hw + 1.3, steel = this.gantryMat ||= new THREE.MeshStandardMaterial({ color: 0x8c8f93, roughness: 0.55, metalness: 0.5 });
+      const leg = new THREE.BoxGeometry(0.34, 6.6, 0.34); for (const sd of [-1, 1]) { const m = new THREE.Mesh(leg, steel); m.position.set(sd * span, 3.3, 0); gr.add(m); }
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(span * 2 + 0.4, 0.5, 0.45), steel); beam.position.y = 6.5; gr.add(beam);
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(7, hw * 1.5), 1.9), this.wilds.signMat(label)); panel.position.set(0, 7.45, -0.3); panel.rotation.y = Math.PI; gr.add(panel);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(Math.min(7, hw * 1.5), 1.9, 0.08), steel); back.position.set(0, 7.45, -0.22); gr.add(back);
+      gr.position.set(x, y, z); gr.rotation.y = yaw; gr.traverse(o => { o.castShadow = true; }); g.add(gr);
+    }
     // real places: named storefronts and fuel forecourts from the tile's OSM POIs (places.js)
     if (this.placesOn !== false) { const ox = t.ox, oz = t.oz, roadNear = (x, z) => { const r = this.graph.nearest(x + ox, z + oz, 70, true); return r ? { x: r.x - ox, z: r.z - oz, yaw: Math.atan2(r.edge.b.x - r.edge.a.x, r.edge.b.z - r.edge.a.z) } : null; };
       t.places = this.places.build(t, H, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz),
