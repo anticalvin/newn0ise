@@ -188,3 +188,13 @@ t('world: houses are locked, a prompt shows at the door, three kicks break it in
  if(D.hp>0||!g.broken[h.id])return 'door still locked after three kicks';const r1=g.resolve(inx,inz,.35);if(Math.hypot(r1.x-inx,r1.z-inz)>.05)return 'a broken door still blocks';
  if(g.kickBtn.style.display!=='none')return 'prompt stays on a broken door';
  g.deactivateStore();g.storeTick();await wait(800);g.storeTick();if(g.door&&g.door.hp>0)return 'a broken door locked itself again';return true}`);
+
+t('world: stealing a car pulls the driver out, raises a star, the driver chases then gives up; punching raises heat; stations are real', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,S=g.sim,w=g.walker,wait=ms=>new Promise(r=>setTimeout(r,ms));
+ for(let i=0;i<40&&!(g.police&&g.police.loaded&&g.law);i++)await wait(500);if(!g.police||!g.law)return 'no police or law in the open world';
+ if(g.police.stations.length<20)return 'only '+g.police.stations.length+' stations';const st=g.police.stations.find(s=>/Woodstock/.test(s.name));if(!st)return 'no Woodstock station';
+ w.x=st.x+30;w.z=st.z;w.y=g.groundAt(w.x,w.z);let a=null;for(let i=0;i<60&&!a;i++){await wait(500);a=[...S.actors.values()].find(q=>q.kind==='car'&&q.tier==='near'&&!q.gone);}if(!a)return 'no traffic car near the station';
+ for(let i=0;i<30&&!(g.police.marks&&g.police.marks.size);i++)await wait(500);if(!(g.police.marks&&g.police.marks.size))return 'no station marker built';
+ g.police.heat=0;a.stopT=S.time+60;w.x=a.x+2.2;w.z=a.z;w.y=g.groundAt(w.x,w.z);const r=g.interact();if(!r.ok||!g.driving)return 'carjack failed: '+JSON.stringify(r);if(!a.gone)return 'the traffic car is still there';
+ if(g.police.heat<1)return 'stealing a car raised heat only '+g.police.heat;if(g.law.drivers.length!==1)return 'no angry driver';const d=g.law.drivers[0];if(!d.ac.brain||!d.ac.brain.aggro)return 'driver is not aggressive';
+ for(let i=0;i<60;i++)g.law.update(1);if(g.law.drivers.length)return 'the driver never gave up';if(g.law.stats.gaveUp!==1)return 'gave-up not counted';
+ g.driving=false;g.police.heat=0;g.sim.events.emit('fight',w.x,w.z,{strength:.6,radius:35,ttl:12,by:'player'});await wait(1500);if(g.police.stars<1)return 'one punch did not make you wanted: heat '+g.police.heat;return true}`);
