@@ -419,10 +419,154 @@ glitchbars:H0+`function draw() {
 Object.assign(LABELS,{boids:'Flocking',attractor:'Strange attractor',life:'Game of life',rules:'Rule automaton',voronoi:'Voronoi cells',metaballs:'Metaballs',plasma:'Plasma',interfere:'Wave interference',starfield:'Warp starfield',tree:'Swaying tree',mandala:'Mandala',spiro:'Spirograph',tunnel:'Tunnel',matrix:'Falling glyphs',rings:'Broken rings',hexes:'Hex pulse',ribbons:'Flow ribbons',circlepack:'Circle packing',shear:'Scanline shear · photo',mosaic:'Triangle mosaic · photo',bayer:'Dither · photo',dotportrait:'Dot portrait · photo',glitchbars:'Glitch bars · photo'});
 PHOTO.push('shear','mosaic','bayer','dotportrait','glitchbars');
 
+/* more studies: each reads the shared sliders (speed, density, scale, hue, sat, bright, trail) */
+const MS=`const MSQ = (f, n, cs, t) => { for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  const a = f[j][i], b = f[j][i + 1], c = f[j + 1][i + 1], d = f[j + 1][i], x = i * cs, y = j * cs; let k = 0; const p = [0, 0, 0, 0, 0, 0, 0, 0];
+  if ((a < t) !== (b < t)) { const m = (t - a) / (b - a); p[k++] = x + cs * m; p[k++] = y; }
+  if ((b < t) !== (c < t)) { const m = (t - b) / (c - b); p[k++] = x + cs; p[k++] = y + cs * m; }
+  if ((c < t) !== (d < t)) { const m = (t - c) / (d - c); p[k++] = x + cs - cs * m; p[k++] = y + cs; }
+  if ((d < t) !== (a < t)) { const m = (t - d) / (a - d); p[k++] = x; p[k++] = y + cs - cs * m; }
+  if (k >= 4) line(p[0], p[1], p[2], p[3]); if (k === 8) line(p[4], p[5], p[6], p[7]);
+} };
+`;
+Object.assign(presets,{
+topo:H0+MS+`function draw() {
+  background(0, 0, 5);
+  const n = floor(24 + params.density / 3), cs = width / n, z = frameCount * 0.004 * params.speed, f = [];
+  for (let j = 0; j <= n; j++) { f[j] = []; for (let i = 0; i <= n; i++) f[j][i] = noise(i * params.scale * 0.05, j * params.scale * 0.05, z); }
+  noFill(); strokeWeight(1.1);
+  for (let k = 1; k < 16; k++) { const t = k / 16; stroke((params.hue + t * 80) % 360, params.sat * 0.7, params.bright, k % 4 ? 55 : 95); MSQ(f, n, cs, t); }
+}`,
+pendulum:`let P = [], N = 0;
+function setup() { createCanvas(700, 700); colorMode(HSB, 360, 100, 100, 100); background(0, 0, 4); }
+function reset() { N = max(2, floor(params.density / 10)); P = []; for (let i = 0; i < N; i++) P.push({ a1: PI * 0.6, a2: PI * 0.6 + i * 0.0008, v1: 0, v2: 0, x: null, y: null }); background(0, 0, 4); }
+function draw() {
+  if (N !== max(2, floor(params.density / 10))) reset();
+  noStroke(); fill(0, 0, 4, 3 + (95 - params.trail) * 0.05); rect(0, 0, width, height);
+  const L = 70 + params.scale * 18, g = 1, dt = 0.12, steps = max(1, round(4 * params.speed));
+  translate(width / 2, height / 2 - 40); strokeWeight(1.3);
+  P.forEach((p, i) => {
+    for (let s = 0; s < steps; s++) {
+      const d = p.a1 - p.a2, den = 3 - cos(2 * d);
+      const acc1 = (-3 * g * sin(p.a1) - g * sin(p.a1 - 2 * p.a2) - 2 * sin(d) * (p.v2 * p.v2 * L + p.v1 * p.v1 * L * cos(d))) / (L * den);
+      const acc2 = (2 * sin(d) * (p.v1 * p.v1 * L * 2 + g * 2 * cos(p.a1) + p.v2 * p.v2 * L * cos(d))) / (L * den);
+      p.v1 += acc1 * dt; p.v2 += acc2 * dt; p.a1 += p.v1 * dt; p.a2 += p.v2 * dt;
+    }
+    const x = L * sin(p.a1) + L * sin(p.a2), y = L * cos(p.a1) + L * cos(p.a2);
+    if (p.x !== null) { stroke((params.hue + i * 360 / N * 0.35) % 360, params.sat, params.bright, 80); line(p.x, p.y, x, y); }
+    p.x = x; p.y = y;
+  });
+}`,
+stringart:H0+`function draw() {
+  background(0, 0, 4);
+  translate(width / 2, height / 2);
+  const n = floor(80 + params.density * 2), r = 300, k = 2 + params.scale + frameCount * 0.002 * params.speed;
+  noFill(); strokeWeight(0.8);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU, b = (i * k) / n * TAU;
+    stroke((params.hue + i / n * 90) % 360, params.sat, params.bright, 38);
+    line(cos(a) * r, sin(a) * r, cos(b) * r, sin(b) * r);
+  }
+  stroke(0, 0, params.bright, 30); circle(0, 0, r * 2);
+}`,
+aurora:H0+`function draw() {
+  background(230, 60, 6, 100 - params.trail);
+  randomSeed(7); noStroke(); for (let i = 0; i < 140; i++) { fill(0, 0, 100, random(20, 70)); circle(random(width), random(height * 0.7), random(0.6, 2)); }
+  const t = frameCount * 0.006 * params.speed, bands = 3 + floor(params.density / 40);
+  blendMode(ADD); strokeWeight(3);
+  for (let b = 0; b < bands; b++) for (let x = 0; x < width; x += 3) {
+    const y = height * (0.32 + b * 0.07) + (noise(x * 0.004 * params.scale, b * 3.1, t) - 0.5) * 260, h = 90 + noise(x * 0.01, b, t * 2) * 220;
+    for (let k = 0; k < 6; k++) { stroke((params.hue + b * 22 + k * 7) % 360, params.sat, params.bright, 14 - k * 2.2); line(x, y - k * h / 6, x, y - (k + 1) * h / 6); }
+  }
+  blendMode(BLEND);
+}`,
+gravity:`let Q = [];
+function setup() { createCanvas(700, 700); colorMode(HSB, 360, 100, 100, 100); background(0, 0, 4); }
+function draw() {
+  noStroke(); fill(0, 0, 4, 6 + (95 - params.trail) * 0.12); rect(0, 0, width, height);
+  const n = floor(params.density * 3);
+  while (Q.length < n) Q.push({ x: random(width), y: random(height), vx: random(-1, 1), vy: random(-1, 1) });
+  Q.length = n;
+  const t = frameCount * 0.01 * params.speed, A = [[width / 2 + cos(t) * 170, height / 2 + sin(t * 1.3) * 170], [width / 2 - cos(t) * 170, height / 2 - sin(t * 1.3) * 170], [width / 2, height / 2]];
+  strokeWeight(1.4);
+  for (const p of Q) {
+    for (const [ax, ay] of A) { const dx = ax - p.x, dy = ay - p.y, d2 = dx * dx + dy * dy + 400, f = 60 * params.scale / (d2 * sqrt(d2)); p.vx += dx * f; p.vy += dy * f; }
+    p.vx *= 0.995; p.vy *= 0.995;
+    const ox = p.x, oy = p.y; p.x += p.vx; p.y += p.vy;
+    if (p.x < -50 || p.x > width + 50 || p.y < -50 || p.y > height + 50) { p.x = random(width); p.y = random(height); p.vx = p.vy = 0; continue; }
+    stroke((params.hue + min(Math.hypot(p.vx, p.vy) * 25, 120)) % 360, params.sat, params.bright, 70); line(ox, oy, p.x, p.y);
+  }
+}`,
+isocity:H0+`function draw() {
+  background(0, 0, 5);
+  const n = 6 + floor(params.density / 15), s = 330 / n, t = frameCount * 0.01 * params.speed;
+  translate(width / 2, height * 0.22); stroke(0, 0, 0, 25); strokeWeight(0.6);
+  for (let d = 0; d < 2 * n - 1; d++) for (let i = max(0, d - n + 1); i <= min(d, n - 1); i++) {
+    const j = d - i, h = (pow(noise(i * 0.15 * params.scale, j * 0.15 * params.scale, t), 2) * 9 + 0.3) * s * 0.6;
+    const x = (i - j) * s, y = (i + j) * s * 0.5, c = (params.hue + h * 0.35) % 360;
+    fill(c, params.sat * 0.55, params.bright); quad(x, y - h, x + s, y - h + s * 0.5, x, y - h + s, x - s, y - h + s * 0.5);
+    fill(c, params.sat * 0.7, params.bright * 0.62); quad(x - s, y - h + s * 0.5, x, y - h + s, x, y + s, x - s, y + s * 0.5);
+    fill(c, params.sat * 0.8, params.bright * 0.42); quad(x + s, y - h + s * 0.5, x, y - h + s, x, y + s, x + s, y + s * 0.5);
+  }
+}`,
+dunes:H0+`function draw() {
+  const t = frameCount * 0.003 * params.speed, layers = 6 + floor(params.density / 20);
+  background((params.hue + 20) % 360, params.sat * 0.35, params.bright * 0.95);
+  for (let k = 0; k < layers; k++) {
+    const f = k / (layers - 1), base = height * (0.3 + f * 0.75);
+    fill((params.hue + f * 18) % 360, params.sat * (0.4 + f * 0.4), params.bright * (0.95 - f * 0.55));
+    beginShape(); vertex(0, height);
+    for (let x = 0; x <= width; x += 6) vertex(x, base - noise(x * 0.003 * params.scale + k * 10, t + k) * 160 * (1 - f * 0.4));
+    vertex(width, height); endShape(CLOSE);
+  }
+}`,
+warp:`let g;
+function setup() { createCanvas(700, 700); colorMode(HSB, 360, 100, 100, 100); g = createGraphics(120, 120); g.pixelDensity(1); }
+function draw() {
+  const t = frameCount * 0.004 * params.speed, s = 0.014 * params.scale, W = 4 + params.density / 30;
+  g.loadPixels();
+  for (let y = 0; y < 120; y++) for (let x = 0; x < 120; x++) {
+    const qx = noise(x * s, y * s, t), qy = noise(x * s + 5.2, y * s + 1.3, t), v = noise(x * s + W * qx, y * s + W * qy, t * 0.5);
+    const c = color((params.hue + v * 140) % 360, params.sat * (0.4 + qx * 0.6), params.bright * (0.1 + v * 0.95)), i = 4 * (y * 120 + x);
+    g.pixels[i] = red(c); g.pixels[i + 1] = green(c); g.pixels[i + 2] = blue(c); g.pixels[i + 3] = 255;
+  }
+  g.updatePixels(); image(g, 0, 0, width, height);
+}`,
+pointillism:H0+`function draw() {
+  if (frameCount === 1) background(0, 0, 96);
+  const n = floor(params.density * 3 * max(0.2, params.speed));
+  for (let i = 0; i < n; i++) {
+    const u = random(), v = random(), c = px(u, v), b = lum(u, v), r = (3 + params.scale * 2) * (1.25 - b * 0.6);
+    if (c) fill(rgbc(c)); else fill((params.hue + b * 80) % 360, params.sat, params.bright * (0.2 + b * 0.8));
+    circle(u * width, v * height, r);
+  }
+}`,
+engrave:H0+`function draw() {
+  background(0, 0, 96);
+  const rows = floor(40 + params.density / 2), h = height / rows, t = frameCount * 0.02 * params.speed;
+  noFill(); stroke(params.hue, params.sat * 0.4, 12); strokeWeight(1.1);
+  for (let r = 0; r < rows; r++) {
+    const y0 = (r + 0.5) * h; beginShape();
+    for (let x = 0; x <= width; x += 3) { const a = (1 - lum(x / width, y0 / height)) * h * 0.24 * params.scale; vertex(x, y0 + sin(x * 0.35 + t + r) * a); }
+    endShape();
+  }
+}`,
+photocontour:H0+MS+`function draw() {
+  background(0, 0, 4);
+  const n = floor(50 + params.density / 2), cs = width / n, f = [], sh = sin(frameCount * 0.02 * params.speed) * 0.03;
+  for (let j = 0; j <= n; j++) { f[j] = []; for (let i = 0; i <= n; i++) f[j][i] = lum(i / n, j / n); }
+  noFill(); strokeWeight(1);
+  const L = 6 + floor(params.scale * 2);
+  for (let k = 1; k < L; k++) { const t = k / L + sh; stroke((params.hue + t * 90) % 360, params.sat, params.bright, 85); MSQ(f, n, cs, t); }
+}`
+});
+Object.assign(LABELS,{topo:'Topographic map',pendulum:'Double pendulums',stringart:'String art',aurora:'Aurora',gravity:'Gravity wells',isocity:'Isometric city',dunes:'Dunes',warp:'Domain warp',pointillism:'Pointillism · photo',engrave:'Engraving · photo',photocontour:'Contour lines · photo'});
+PHOTO.push('pointillism','engrave','photocontour');
+
 let specs=[['speed',0,5,.05,1],['density',5,180,1,90],['scale',.1,8,.1,2],['hue',0,360,1,95],['sat',0,100,1,75],['bright',10,100,1,95],['trail',0,95,1,0]];const BASE=specs.length;let aspect=1,photoURL='',LC=null,cv={ratio:'code',w:700,h:700,flip:false};
 const $=id=>document.getElementById(id);
 let params=Object.fromEntries(specs.map(([k,,,,v])=>[k,v]));let paused=false;let current='flow';
-function controls(){ $('controls').innerHTML='';for(const [key,min,max,step] of specs){const wrap=document.createElement('div');wrap.className='control';const label=document.createElement('label');label.textContent=key.toUpperCase();const output=document.createElement('output');output.textContent=params[key];label.append(output);const input=document.createElement('input');Object.assign(input,{type:'range',min,max,step,value:params[key],id:'ctl-'+key});label.htmlFor=input.id;input.setAttribute('aria-label',key);input.addEventListener('input',()=>{params[key]=Number(input.value);output.textContent=input.value;send({type:'params',params})});if(specs.indexOf(specs.find(q=>q[0]===key))>=BASE){const x=document.createElement('button');x.className='x';x.textContent='✕';x.setAttribute('aria-label','Remove slider '+key);x.onclick=()=>{specs=specs.filter(q=>q[0]!==key);delete params[key];controls();send({type:'params',params})};label.prepend(x)}wrap.append(label,input);$('controls').append(wrap)}}
+function controls(){ $('controls').innerHTML='';for(const [key,min,max,step] of specs){const wrap=document.createElement('div');wrap.className='control';const label=document.createElement('label');label.textContent=({speed:'Speed',density:'Density',scale:'Scale',hue:'Hue',sat:'Saturation',bright:'Brightness',trail:'Trails'})[key]||key.charAt(0).toUpperCase()+key.slice(1);const output=document.createElement('output');output.textContent=params[key];label.append(output);const input=document.createElement('input');Object.assign(input,{type:'range',min,max,step,value:params[key],id:'ctl-'+key});label.htmlFor=input.id;input.setAttribute('aria-label',key);input.addEventListener('input',()=>{params[key]=Number(input.value);output.textContent=input.value;send({type:'params',params})});if(specs.indexOf(specs.find(q=>q[0]===key))>=BASE){const x=document.createElement('button');x.className='x';x.textContent='✕';x.setAttribute('aria-label','Remove slider '+key);x.onclick=()=>{specs=specs.filter(q=>q[0]!==key);delete params[key];controls();send({type:'params',params})};label.prepend(x)}wrap.append(label,input);$('controls').append(wrap)}}
 function send(message){$('preview').contentWindow?.postMessage(message,'*')}
 let seed=Math.floor(Math.random()*1e9);const rndSeed=()=>Math.floor(Math.random()*1e9);
 let vectorLab;

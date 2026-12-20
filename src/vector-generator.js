@@ -47,13 +47,49 @@ export const GENERATORS = {
     sides:numeric('Polygon sides',3,12,1,4), scale:numeric('Scale per step',.65,1.02,.001,.938),
     twist:angle('Rotation per step °',11), x:numeric('Translation X per step',-28,28,.5,9),
     y:numeric('Translation Y per step',-28,28,.5,1),
-    copies:numeric('Symmetry repeats',1,10,1,2)}}
+    copies:numeric('Symmetry repeats',1,10,1,2)}},
+  spiro:{name:'Spirograph', parameters:{
+    ring:numeric('Ring teeth',24,150,1,96), wheel:numeric('Wheel teeth',6,140,1,42),
+    pen:numeric('Pen offset',.05,1.4,.01,.78), size:numeric('Size',60,360,1,300),
+    count:numeric('Nested curves',1,6,1,1), shrink:numeric('Nest scale',.4,.98,.01,.78),
+    phase:angle('Phase °')}},
+  lissajous:{name:'Lissajous Figures', parameters:{
+    a:numeric('Frequency X',1,13,1,3), b:numeric('Frequency Y',1,13,1,4),
+    phase:angle('Phase °',90), count:numeric('Layers',1,40,1,12),
+    drift:numeric('Phase drift per layer °',0,30,.5,4), size:numeric('Size',60,360,1,300),
+    decay:numeric('Layer scale',.6,1,.005,.97)}},
+  phyllotaxis:{name:'Phyllotaxis', parameters:{
+    count:numeric('Seeds',20,700,1,320), angle:numeric('Divergence °',130,145,.01,137.51),
+    spread:numeric('Spread',2,14,.1,8.2), dot:numeric('Seed size',.5,14,.1,3.6),
+    growth:numeric('Size growth',0,2,.01,.7), shape:choice('Seed shape',['circle','petal','line'],'circle')}},
+  flow:{name:'Flow Field', parameters:{
+    count:numeric('Lines',8,240,1,110), steps:numeric('Length',8,48,1,30),
+    scale:numeric('Noise scale',.002,.03,.0005,.009), turbulence:numeric('Turbulence',0,3,.01,1.2),
+    curl:angle('Field rotation °',0), step:numeric('Step size',2,12,.1,6),
+    start:choice('Start points',['grid','random','ring'],'random')}},
+  ridges:{name:'Ridge Lines', parameters:{
+    count:numeric('Rows',6,90,1,46), amplitude:numeric('Peak height',0,160,1,72),
+    scale:numeric('Noise scale',.005,.08,.001,.024), width:numeric('Peak width',20,220,1,95),
+    detail:numeric('Roughness',0,1,.01,.45), occlude:choice('Hide lines behind',['on','off'],'on')}},
+  truchet:{name:'Truchet Tiles', parameters:{
+    count:numeric('Tiles per side',3,20,1,10), style:choice('Tile',['arcs','diagonals','mixed'],'arcs'),
+    bias:numeric('Orientation bias',0,1,.01,.5), size:numeric('Size',80,380,1,340)}},
+  rose:{name:'Rose Curves', parameters:{
+    n:numeric('Petal numerator',1,13,1,5), d:numeric('Petal denominator',1,13,1,3),
+    count:numeric('Layers',1,30,1,8), size:numeric('Size',60,360,1,300),
+    decay:numeric('Layer scale',.5,1,.005,.9), twist:angle('Twist per layer °',6)}},
+  moire:{name:'Line Moiré', parameters:{
+    count:numeric('Lines per set',10,140,1,64), angle:numeric('Set rotation °',0,90,.1,4.5),
+    sets:numeric('Sets',2,3,1,2), size:numeric('Size',80,380,1,330),
+    bend:numeric('Bend',-60,60,1,0), mask:choice('Frame',['circle','square'],'circle')}}
 };
 
 export const STYLE_CONTROLS = {
   stroke:numeric('Stroke width',.2,12,.1,1.65),
   progress:numeric('Stroke progression',-.95,3,.01,.16),
-  rotation:angle('Rotation °')
+  rotation:angle('Rotation °'),
+  dash:numeric('Dash length',0,40,.5,0),
+  opacity:numeric('Stroke opacity',.05,1,.01,1)
 };
 
 for (const generator of Object.values(GENERATORS)) {
@@ -102,9 +138,10 @@ export function validateDefinition(raw) {
   if (typeof raw.generator !== 'string' || !Object.hasOwn(GENERATORS,raw.generator)) throw Error('Unknown vector generator.');
   if (!Number.isInteger(raw.seed) || raw.seed < 0 || raw.seed > 0xffffffff) throw Error('Seed must be a whole number from 0 to 4294967295.');
   const specs = GENERATORS[raw.generator].parameters;
-  const parameters = checkedValues(raw.parameters,specs,'parameter');
+  /* settings added in later releases take their defaults when an older definition does not have them */
+  const parameters = checkedValues({...defaults(specs),...raw.parameters},specs,'parameter');
   record(raw.style,['color',...Object.keys(STYLE_CONTROLS)],'style');
-  const {color,...style} = raw.style;
+  const {color,...style} = {...defaults(STYLE_CONTROLS),...raw.style};
   if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) throw Error('Stroke color must be a six-digit hex color.');
   const allowedLocks = [...Object.keys(specs),...Object.keys(STYLE_CONTROLS).map(key => 'style.'+key)];
   const locks = raw.locks ?? [];
@@ -235,16 +272,149 @@ function sequence(paths,p) {
   }
 }
 
-const generate = {concentric:rings,interference:fields,radial,architecture,field:curvature,transform:sequence};
+/* smooth curve through samples: Catmull-Rom tangents in Studio's anchor format */
+function smooth(samples, closed) {
+  const n = samples.length;
+  return samples.map(([x,y],i) => {
+    const a = samples[closed ? (i-1+n)%n : Math.max(0,i-1)], b = samples[closed ? (i+1)%n : Math.min(n-1,i+1)];
+    return [x,y,(b[0]-a[0])/6,(b[1]-a[1])/6];
+  });
+}
+const gcd = (a,b) => b ? gcd(b,a%b) : a;
+function noise2(seed) {
+  const r = random(seed), perm = new Uint8Array(512), grad = [];
+  for (let i = 0; i < 256; i++) { perm[i] = i; const a = r()*full; grad.push([Math.cos(a),Math.sin(a)]); }
+  for (let i = 255; i > 0; i--) { const j = Math.floor(r()*(i+1)); [perm[i],perm[j]] = [perm[j],perm[i]]; }
+  for (let i = 0; i < 256; i++) perm[i+256] = perm[i];
+  const fade = t => t*t*t*(t*(t*6-15)+10);
+  return (x,y) => {
+    const X = Math.floor(x), Y = Math.floor(y), fx = x-X, fy = y-Y, u = fade(fx), v = fade(fy);
+    const g = (i,j) => { const h = grad[perm[(perm[(X+i)&255]+Y+j)&255]]; return h[0]*(fx-i)+h[1]*(fy-j); };
+    return mix(mix(g(0,0),g(1,0),u),mix(g(0,1),g(1,1),u),v);
+  };
+}
+
+function spirograph(paths,p) {
+  const R = p.ring, r = Math.min(p.wheel,p.ring-1), turns = r/gcd(R,r);
+  for (let c = 0; c < p.count; c++) {
+    const k = p.shrink**c, scale = p.size/2*k/(R-r+p.pen*r), samples = [];
+    const n = Math.min(1500,Math.max(120,Math.round(turns*90)));
+    for (let i = 0; i < n; i++) {
+      const t = i/n*full*turns+degrees(p.phase);
+      samples.push([((R-r)*Math.cos(t)+p.pen*r*Math.cos((R-r)/r*t))*scale,((R-r)*Math.sin(t)-p.pen*r*Math.sin((R-r)/r*t))*scale]);
+    }
+    push(paths,smooth(samples,true),true,p.count > 1 ? c/(p.count-1) : 0);
+  }
+}
+
+function lissajous(paths,p) {
+  for (let c = 0; c < p.count; c++) {
+    const k = p.decay**c, A = p.size/2*k, ph = degrees(p.phase+c*p.drift), samples = [];
+    const n = Math.min(300,48*Math.max(p.a,p.b));
+    for (let i = 0; i < n; i++) { const t = i/n*full; samples.push([A*Math.sin(p.a*t+ph),A*Math.sin(p.b*t)]); }
+    push(paths,smooth(samples,true),true,p.count > 1 ? c/(p.count-1) : 0);
+  }
+}
+
+function phyllotaxis(paths,p) {
+  const a = degrees(p.angle);
+  for (let i = 1; i <= p.count; i++) {
+    const r = p.spread*Math.sqrt(i), th = i*a;
+    if (r > 205) break;
+    const t = i/p.count, size = p.dot*(1+p.growth*t), [x,y] = point(r,th);
+    if (p.shape === 'circle') push(paths,arc(x,y,size,size,0,full,true),true,t);
+    else if (p.shape === 'line') { const [dx,dy] = point(size,th); push(paths,[[x-dx,y-dy,0,0],[x+dx,y+dy,0,0]],false,t); }
+    else { const [dx,dy] = point(size*1.6,th), [nx,ny] = point(size*.9,th+Math.PI/2); push(paths,[[x-dx,y-dy,nx,ny],[x+dx,y+dy,-nx,-ny]],true,t); }
+  }
+}
+
+function flowField(paths,p,seed) {
+  const n = noise2(seed), r = random(seed^0x9e3779b9), rot = degrees(p.curl), side = Math.ceil(Math.sqrt(p.count));
+  for (let i = 0; i < p.count; i++) {
+    let x, y;
+    if (p.start === 'grid') { x = mix(-170,170,((i%side)+.5)/side); y = mix(-170,170,(Math.floor(i/side)+.5)/side); }
+    else if (p.start === 'ring') { const a = full*i/p.count; x = Math.cos(a)*150; y = Math.sin(a)*150; }
+    else { x = mix(-180,180,r()); y = mix(-180,180,r()); }
+    const samples = [[x,y]];
+    for (let k = 0; k < p.steps; k++) {
+      const a = n(x*p.scale,y*p.scale)*full*p.turbulence+rot;
+      x += Math.cos(a)*p.step; y += Math.sin(a)*p.step;
+      if (Math.abs(x) > 205 || Math.abs(y) > 205) break;
+      samples.push([x,y]);
+    }
+    if (samples.length > 2) push(paths,smooth(samples,false),false,i/(p.count-1));
+  }
+}
+
+function ridges(paths,p,seed) {
+  const n = noise2(seed), cols = 64, horizon = new Array(cols+1).fill(Infinity);
+  for (let row = p.count-1; row >= 0; row--) {   /* front to back, so nearer rows hide what is behind them */
+    const t = row/(p.count-1), y0 = mix(-150,175,t), run = [];
+    const flush = () => { if (run.length > 1) push(paths,smooth(run.splice(0),false),false,t); else run.length = 0; };
+    for (let c = 0; c <= cols; c++) {
+      const x = mix(-180,180,c/cols), env = Math.exp(-(x*x)/(2*p.width*p.width));
+      const h = (n(x*p.scale,row*.35)+.5+p.detail*n(x*p.scale*4,row*.9+7)*.5)*p.amplitude*env;
+      const y = y0-Math.max(0,h);
+      if (p.occlude === 'on' && y > horizon[c]+.5) { flush(); continue; }
+      horizon[c] = Math.min(horizon[c],y);
+      run.push([x,y]);
+    }
+    flush();
+  }
+}
+
+function truchet(paths,p,seed) {
+  const r = random(seed), cell = p.size/p.count, half = cell/2, o = -p.size/2;
+  for (let j = 0; j < p.count; j++) for (let i = 0; i < p.count; i++) {
+    const x = o+i*cell, y = o+j*cell, flip = r() < p.bias, t = (i+j)/(2*p.count-2);
+    const style = p.style === 'mixed' ? (r() < .5 ? 'arcs' : 'diagonals') : p.style;
+    if (style === 'diagonals') {
+      push(paths,flip ? [[x,y,0,0],[x+cell,y+cell,0,0]] : [[x+cell,y,0,0],[x,y+cell,0,0]],false,t);
+    } else if (flip) {
+      push(paths,arc(x,y,half,half,0,Math.PI/2),false,t); push(paths,arc(x+cell,y+cell,half,half,Math.PI,Math.PI/2),false,t);
+    } else {
+      push(paths,arc(x+cell,y,half,half,Math.PI/2,Math.PI/2),false,t); push(paths,arc(x,y+cell,half,half,-Math.PI/2,Math.PI/2),false,t);
+    }
+  }
+}
+
+function rose(paths,p) {
+  const g = gcd(p.n,p.d), n = p.n/g, d = p.d/g, k = n/d, period = (n*d)%2 ? Math.PI*d : full*d;
+  for (let c = 0; c < p.count; c++) {
+    const A = p.size/2*p.decay**c, tw = degrees(p.twist*c), samples = [], m = Math.min(400,Math.round(period*36));
+    for (let i = 0; i < m; i++) { const t = i/m*period, rr = A*Math.cos(k*t); samples.push([rr*Math.cos(t+tw),rr*Math.sin(t+tw)]); }
+    push(paths,smooth(samples,true),true,p.count > 1 ? c/(p.count-1) : 0);
+  }
+}
+
+function moire(paths,p) {
+  const R = p.size/2;
+  for (let s = 0; s < p.sets; s++) {
+    const a = degrees(p.angle*s), c = Math.cos(a), q = Math.sin(a);
+    for (let i = 0; i < p.count; i++) {
+      const t = i/(p.count-1), off = mix(-R,R,t);
+      let h = p.mask === 'circle' ? Math.sqrt(Math.max(0,R*R-off*off)) : R;
+      if (h < 1) continue;
+      const bend = p.bend*Math.sin(Math.PI*t)*(s%2 ? -1 : 1);
+      const ends = [[off,-h],[off+bend,0],[off,h]].map(([x,y]) => [x*c-y*q,x*q+y*c]);
+      const [x0,y0] = ends[0], [x1,y1] = ends[1], [x2,y2] = ends[2];
+      push(paths,bend ? [[x0,y0,(x1-x0)*.5,(y1-y0)*.5],[x1,y1,(x2-x0)*.25,(y2-y0)*.25],[x2,y2,(x2-x1)*.5,(y2-y1)*.5]] : [[x0,y0,0,0],[x2,y2,0,0]],false,t);
+    }
+  }
+}
+
+const generate = {concentric:rings,interference:fields,radial,architecture,field:curvature,transform:sequence,
+  spiro:spirograph,lissajous,phyllotaxis,flow:flowField,ridges,truchet,rose,moire};
 const rounded = n => Number(n.toFixed(4));
 export function generateGeometry(definition) {
-  const {generator,parameters,style} = validateDefinition(definition);
+  const {generator,parameters,style,seed} = validateDefinition(definition);
   const paths = [];
-  generate[generator](paths,parameters);
+  generate[generator](paths,parameters,seed);
   const rotation = degrees(style.rotation);
   return paths.map(({points,closed,t}) => ({
     points:place(points,0,0,rotation).map(point => point.map(rounded)),
-    closed, stroke:style.color, strokeWidth:rounded(style.stroke*(1+style.progress*t))
+    closed, stroke:style.color, strokeWidth:rounded(Math.max(.05,style.stroke*(1+style.progress*t))),
+    ...(style.dash > 0 ? {dash:rounded(style.dash)} : {}), ...(style.opacity < 1 ? {strokeOpacity:rounded(style.opacity)} : {})
   }));
 }
 
@@ -287,7 +457,9 @@ export function geometryBounds(paths, pad = VECTOR_SIZE/2) {
 
 export function geometryMarkup(paths) {
   return '<g fill="none" stroke-linecap="round" stroke-linejoin="round">'+
-    paths.map(path => `<path d="${pathData(path)}" stroke="${path.stroke}" stroke-width="${path.strokeWidth}"/>`).join('')+'</g>';
+    paths.map(path => `<path d="${pathData(path)}" stroke="${path.stroke}" stroke-width="${path.strokeWidth}"`+
+      (path.dash > 0 ? ` stroke-dasharray="${path.dash} ${rounded(path.dash*.8+path.strokeWidth)}"` : '')+
+      (path.strokeOpacity < 1 ? ` stroke-opacity="${path.strokeOpacity}"` : '')+'/>').join('')+'</g>';
 }
 
 import {frameViewBox} from './lab-canvas.js';
@@ -335,6 +507,7 @@ export function createVectorVariation(definition, seed = (definition.seed+1)>>>0
     if (!next.locks.includes(key)) next.parameters[key] = value;
   }
   for (const [key,spec] of Object.entries(STYLE_CONTROLS)) {
+    if (key === 'dash' || key === 'opacity') continue;   /* a variation explores the form; dashes and opacity stay as the artist set them */
     const value = choose(spec);
     if (!next.locks.includes('style.'+key)) next.style[key] = value;
   }
