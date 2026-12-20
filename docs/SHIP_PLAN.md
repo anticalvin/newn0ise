@@ -131,3 +131,14 @@ Rules: pin exact versions at least two weeks old, vendor or load from a pinned C
 1. Phase 0.1 + 0.2: green Studio suite in CI on Chromium and WebKit.
 2. Phase 1.1: the Library store, schema and migration, with Studio and Effects reading it (no UI change yet).
 3. Phase 1.4: shared looks and palettes, visible in Effects, Studio's Filter menu and 3D.
+
+## 7. Progress
+
+**Round 1 (branch `suite`)**
+- Phase 0.1: the Studio smoke suite is green again. The zoom lock is 26px with a 44px hit area on phones, and the sizing test reads the selected layer.
+- Phase 1, Library: `ui/library.js` (one IndexedDB store, BroadcastChannel sync, revisions, trash, one-time migration of the old per-tool lists) and `ui/library-panel.js` (search, kind tabs, trash, phone layout).
+  - Studio: Library button, File and Add entries, Ctrl/Cmd Shift L. Places images and graphs as linked layers, and Layer > Update from Library pulls newer versions in (undoable). Saves layers, artwork and palettes. The colour library is shared.
+  - Effects: To Library saves the picture, and saving again updates the same item. Looks live in the Library, and Studio's Filter menu lists them under My looks.
+  - 3D: My looks and My materials live in the Library.
+  - New `library.html`, listed in the launcher, Hub, phone launcher and desktop.
+- Not yet: loading heavy Studio features on demand (Phase 1.3), one page shell (Phase 2), and merging the node editors (Phase 2).

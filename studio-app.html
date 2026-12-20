@@ -47,6 +47,8 @@
   <script defer src="studio-app/grid.js"></script>
   <script defer src="studio-app/trace.js"></script>
   <script defer src="studio-app/palette.js"></script>
+  <script defer src="ui/library.js"></script>
+  <script defer src="ui/library-panel.js"></script>
   <script defer src="studio-app/procgraph.js"></script>
   <script defer src="studio-app/procgraph-gpu.js"></script>
   <script defer src="studio-app/procgraph-ui.js"></script>
@@ -98,7 +100,8 @@
     <div class="seg" id="viewtabs" role="group" aria-label="Workspace view">
       <button data-view="canvas">Canvas</button><button data-view="split">Split</button><button data-view="graph">Graph</button><button data-view="spatial" id="spatialTab" hidden>Spatial</button>
     </div>
-    <button class="softbtn compact" id="export">Export ↗</button>
+    <div class="docactions"><button class="softbtn compact" id="libraryBtn" title="Your Library: images, looks, colours and graphs from every tool (Ctrl/Cmd Shift L)">Library</button>
+    <button class="softbtn compact" id="export">Export ↗</button></div>
   </div>
   <main class="workspace" id="workspace">
     <aside class="pane" id="left" aria-label="Layers and assets">

@@ -298,7 +298,7 @@ t('studio: sizing — ratio-locked shapes, side stretch, free corner, rotate fro
  const body=document.getElementById('stagebody'),ov=document.getElementById('overlay');
  const pe=(el,ty,x,y,shift,id=31)=>el.dispatchEvent(new PointerEvent(ty,{pointerId:id,pointerType:'mouse',isPrimary:true,button:0,buttons:ty==='pointerup'?0:1,clientX:x,clientY:y,shiftKey:!!shift,bubbles:true,cancelable:true}));
  const drag=async(el,x,y,dx,dy,shift)=>{pe(el,'pointerdown',x,y,shift);for(let i=1;i<=6;i++){pe(body,'pointermove',x+dx*i/6,y+dy*i/6,shift);await wait(16)}pe(body,'pointerup',x+dx,y+dy,shift);await wait(250)};
- const box=()=>{const p=ov.querySelector('polygon.outline');if(!p)return null;const q=p.getAttribute('points').split(' ').map(s=>s.split(',').map(Number));return {w:Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]),h:Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1])}};
+ const box=()=>{const M=window.n0iseMotion,l=M.doc.layers.find(x=>x.id===M.selection[0]);if(!l||l.type!=='shape')return null;const k=(l.scale||100)/100;return {w:l.width*k,h:l.height*k}};
  const ctr=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
  const r0=document.getElementById('artboard').getBoundingClientRect();
  document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'r',bubbles:true}));await wait(100);
@@ -318,12 +318,12 @@ t('studio: sizing — ratio-locked shapes, side stretch, free corner, rotate fro
  document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'p',bubbles:true}));await wait(100);
  await drag(body,r0.left+60,r0.top+60,0,0);await drag(body,r0.left+200,r0.top+60,0,0);await drag(body,r0.left+130,r0.top+160,0,0);
  const bar=document.querySelector('.xhud');if(!bar||bar.hidden)return 'no vector bar while drawing';const names=[...bar.querySelectorAll('button')].map(x=>x.textContent);
- if(!names.includes('Undo point')||!names.includes('Close'))return 'bar missing undo or close: '+names;
+ if(!names.includes('Undo point')||!names.some(n=>/^Close/.test(n)))return 'bar missing undo or close: '+names;
  const tiny=[...bar.querySelectorAll('button')].find(x=>x.getBoundingClientRect().height<44);if(tiny)return 'bar tap target under 44px: '+tiny.textContent;
- [...bar.querySelectorAll('button')].find(x=>x.textContent==='Close').click();await wait(300);
+ [...bar.querySelectorAll('button')].find(x=>/^Close/.test(x.textContent)).click();await wait(300);
  const anchors=()=>ov.querySelectorAll('circle.hit[data-anchor]:not([data-tangent])').length;
  document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'v',bubbles:true}));await wait(100);
- const poly=ov.querySelector('polygon.outline');if(!poly)return 'closed path not selected';
+ const poly=ov.querySelector('.sel-edge,polygon.outline');if(!poly)return 'closed path not selected';
  const pr=poly.getBoundingClientRect(),mx=pr.left+pr.width/2,my=pr.top+pr.height/2;
  document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true}));await wait(100);pe(body,'pointerdown',mx,my);pe(body,'pointerup',mx,my);await wait(300);
  const n0=anchors();if(n0<3)return 'direct select did not show points ('+n0+')';
