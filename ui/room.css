@@ -99,7 +99,7 @@ body[data-s=site] #grain{display:none}
 .panel input[type=url]{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid #444a66;background:rgba(0,0,0,.4);color:#fff;font:13px var(--f-mono)}
 .panel .err{margin:0;color:#ff8a8a;font-size:12px}.panel .err:empty{display:none}
 #radioPanel .st{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;max-height:40vh;overflow:auto}
-#radioPanel .st button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}#radioPanel .st b{font-weight:600;color:#fff}#radioPanel .st small{font-size:10px;color:var(--mut)}
+#radioPanel .st button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}#radioPanel .st b{font-weight:600;color:#fff}#radioPanel .st small{font-size:11px;color:var(--mut)}
 #radioPanel .st button.on{border-color:var(--lime)}#radioPanel .st button.on b{color:var(--lime)}
 #rNow{color:var(--lime)!important}
 #insDesc{margin:0 4px;color:#cfcfe0;font-size:12px}#insUse[hidden]{display:none}

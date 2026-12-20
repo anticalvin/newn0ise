@@ -4395,6 +4395,19 @@ async function takeHandoff(){
   if(!rec){toast('Nothing to open. Send a picture from the other page again.');return;}
   await loadFile(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+(m[1]==='3d'?'3D':m[1]));
 }
+/* Filter gallery: Studio opens Effects in a frame (?gallery=1) with one layer handed over; on request it renders the result
+   at the source's size (up to 4x the preview) and posts the picture back to Studio, which adds it as a new layer. */
+if(/[?&]gallery=1/.test(location.search)&&parent!==window){
+  document.documentElement.dataset.gallery='1';
+  addEventListener('message',async e=>{
+    if(e.origin!==location.origin||e.source!==parent||!e.data||e.data.type!=='n0fx-render')return;
+    try{const mul=Math.min(4,Math.max(1,Math.ceil(SRC.w/Math.max(1,canvas.width))));const {blob}=await renderImage(mul,0);
+      if(!blob)throw new Error('empty');
+      parent.postMessage({type:'n0fx-result',blob,name:hubLayers().filter(l=>!l.off).map(l=>l.name).join(' + ')||'Effects'},location.origin);}
+    catch(err){parent.postMessage({type:'n0fx-result',error:'The effect could not be rendered. Try a smaller layer or fewer effects.'},location.origin);}
+  });
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))parent.postMessage({type:'n0fx-cancel'},location.origin);});
+}
 function dupLayer(){
   const l=layer();if(l.module==='crtlab'){toast('The CRT lab can’t be duplicated');return;}
   const c=JSON.parse(JSON.stringify(l));c.uid=layerUid++;STACK.layers.splice(STACK.sel+1,0,c);STACK.sel++;snap();renderInspector();toast('Layer duplicated');

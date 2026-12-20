@@ -57,7 +57,7 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
 .rc img,.rc i{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#1d1c1a;display:block;flex:none}
 .rc small{display:block;font:500 var(--t-xs)/1.3 var(--f-mono);color:var(--n-dim)}
 .rc-empty{font:500 var(--t-sm) var(--f-ui);color:var(--n-dim)}
-.nodeed{color:inherit;text-decoration:none;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;padding:12px 8px}.nodeed:hover{opacity:1}</style><link rel="stylesheet" href="ui/launcher.css">
+.desktop-link{white-space:nowrap}.nodeed{color:inherit;text-decoration:none;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;padding:12px 8px}.nodeed:hover{opacity:1}</style><link rel="stylesheet" href="ui/launcher.css">
 <script src="touch-guard.js"></script></head>
 <body>
 <header><a class="mark" href="desktop.html" style="color:inherit;text-decoration:none" aria-label="Open Orchard OS">n0ise</a>
@@ -77,8 +77,8 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
 <script type="module">
 import {PAGES,icon} from './ui/kit.js';
 const tools=document.querySelector('#tools'), buttons=document.querySelectorAll('[data-view]');
-const pages=PAGES.filter(p=>!['room','hub'].includes(p.id));
-pages.push({...PAGES.find(p=>p.id==='room'),href:'index.html?room&skip',hint:'Return to the 3D room'});
+const pages=PAGES.filter(p=>!['room','hub','desktop'].includes(p.id));
+const room=PAGES.find(p=>p.id==='room');if(room)pages.push({...room,href:'index.html?room&skip',hint:'Return to the 3D room'});
 const featured=[...document.querySelectorAll('.door')].map(a=>a.getAttribute('href'));
 pages.sort((a,b)=>(featured.includes(a.href)?featured.indexOf(a.href):99)-(featured.includes(b.href)?featured.indexOf(b.href):99));
 tools.innerHTML=pages.map(p=>`<a data-tool="${p.id}" href="${p.href}" class="${featured.includes(p.href)?'featured':''}">${icon(p.icon)}<strong>${p.label}</strong><small>${p.hint}</small></a>`).join('');

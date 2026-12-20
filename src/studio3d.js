@@ -350,7 +350,7 @@ function removeObj(id){
   setSelBox();setEmpty();
   renderObjList&&renderObjList();refreshInspector&&refreshInspector();bump();markDirty();
 }
-function selectObj(id){
+function selectObj(id){queueMicrotask(()=>{try{updateFxNote();}catch(e){}});
   if(id!=null&&LGT.sel)LGT.select(null);
   S.pivot=false;S.sel=id;const o=objById(id);if(o){lookSwitch(S.fxTarget,id);S.fxTarget=id;}
   try{if(window.__volPanel)window.__volPanel.refresh();}catch(e){}
@@ -461,6 +461,7 @@ function addPrimitive(k){
   try{uPush();}catch(e){}
   const made=registerObject(k,m,'mesh',{size:k==='Plane'?3:1.6,meta:{asset:k.toLowerCase()}});
   try{uPush();}catch(e){}
+  setTimeout(()=>{try{keepInView(made);}catch(e){}},450);
   return made;
 }
 
@@ -3430,6 +3431,15 @@ function setTool(mode){
   if(o&&S.gizmo){tc.attach(o.holder);tc.setMode(S.gizmo);}else tc.detach();
   bump();try{refreshInspector();}catch(e){}paintBar();
 }
+/* a new object should never fill or overflow a narrow (phone) view: pull the camera back to frame it if it would not fit */
+function keepInView(o){
+  if(!o||!o.holder)return;const b=holderBox(o.holder);if(b.isEmpty())return;
+  const c=b.getCenter(new THREE.Vector3()),r=Math.max(.4,b.getSize(new THREE.Vector3()).length()*.5);
+  const half=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*Math.min(1,camera.aspect));
+  const want=r/Math.sin(half)*1.75;if(camera.position.distanceTo(c)>=want)return;
+  const dir=camera.position.clone().sub(controls.target);if(dir.lengthSq()<1e-6)dir.set(1,.6,1);dir.normalize();
+  controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,want);controls.update();bump();
+}
 function frameObj(o){
   const b=holderBox(o.holder);if(b.isEmpty())return;
   const c=b.getCenter(new THREE.Vector3()),r=Math.max(.4,b.getSize(new THREE.Vector3()).length()*.5),dir=camera.position.clone().sub(controls.target);if(dir.lengthSq()<1e-6)dir.set(1,.6,1);dir.normalize();
@@ -3452,7 +3462,7 @@ async function dupObj(o){
   }catch(e){toast(String(e.message||e),4000);}
 }
 const bar=document.createElement('div');bar.id='objbar';bar.hidden=true;bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Selected object');
-bar.style.cssText='gap:4px;align-items:center;max-width:calc(100vw - 16px);overflow-x:auto;padding:5px;border-radius:16px;background:rgba(18,18,20,.74);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.45);color:#f2efe9;font:12px/1 system-ui,sans-serif;white-space:nowrap';
+bar.style.cssText='gap:4px;align-items:center;max-width:calc(100cqw - 24px);overflow-x:auto;scrollbar-width:none;padding:5px;border-radius:16px;background:rgba(18,18,20,.74);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.45);color:#f2efe9;font:12px/1 system-ui,sans-serif;white-space:nowrap';
 document.body.appendChild(bar);
 function paintBar(){
   if(window.__edit&&window.__edit.active&&objById(S.sel)!==window.__edit.obj)window.__edit.exit();

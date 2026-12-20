@@ -12,7 +12,7 @@
 const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(self.navigator.userAgent);
 const iso=r=>{try{if(SAFARI||!r||r.type==='opaque'||r.type==='opaqueredirect'||r.status===0)return r;const h=new Headers(r.headers);h.set('Cross-Origin-Opener-Policy','same-origin');h.set('Cross-Origin-Embedder-Policy','credentialless');return new Response(r.body,{status:r.status,statusText:r.statusText,headers:h});}catch(_){return r;}};
 const needsIso=r=>r.mode==='navigate'||r.destination==='worker'||r.destination==='sharedworker';
-const V='n0ise-v32',SHELL=['ui/launcher.css','./','ui/device.js','ui/parked.js','index.html','hub.html','offline.html','ui/tokens.css','ui/kit.css','ui/kit.js','ui/room.css','ui/ui.css','ui/launch.js','desktop.html','ui/desktop.css','assets/brand/ghost.svg','touch-guard.js','manifest.webmanifest','icon.svg','favicon.ico','assets/brand/apple-touch-icon.png','assets/brand/n0ise-192.png','ui/update.js'];
+const V='n0ise-v34',SHELL=['ui/launcher.css','./','ui/device.js','ui/parked.js','index.html','hub.html','offline.html','ui/tokens.css','ui/kit.css','ui/kit.js','ui/room.css','ui/ui.css','ui/launch.js','desktop.html','ui/desktop.css','assets/brand/ghost.svg','touch-guard.js','manifest.webmanifest','icon.svg','favicon.ico','assets/brand/apple-touch-icon.png','assets/brand/n0ise-192.png','ui/update.js'];
 const LAUNCHER=/(^|\/)(index\.html|hub\.html|hub)?$/;
 /* clean addresses (/lab, /studio, /3d) are served by the .html file of the same name; offline, a navigation to one falls back to that cached file */
 const htmlTwin=u=>{const p=u.pathname.replace(/\/+$/,'');return !p||/\.[a-z0-9]+$/i.test(p)?null:p+'.html';};

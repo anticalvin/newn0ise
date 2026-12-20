@@ -1548,6 +1548,15 @@
   hud.addEventListener('touchstart',e => e.stopPropagation(),{passive:true});
   // Keep controls outside the hit area, including when the graph shares the stage.
   stage.after(hud);
+  /* keep the floating controls above the tool dock, wherever the dock sits at this size */
+  const placeHud = () => {
+    const host = hud.offsetParent, dock = $('tools');
+    if (!host || !dock || !dock.offsetHeight) { host?.style.removeProperty('--stagefoot'); return; }
+    const gap = host.getBoundingClientRect().bottom - dock.getBoundingClientRect().top;
+    host.style.setProperty('--stagefoot',Math.max(0,Math.round(gap))+'px');
+  };
+  new ResizeObserver(placeHud).observe(document.body); new ResizeObserver(placeHud).observe($('tools'));
+  new MutationObserver(placeHud).observe(hud,{attributes:true,attributeFilter:['hidden']});
   function addPointNext() {
     const l = editable(); if (!l || !l.points?.length) return;
     const n = l.points.length, i = anchorSel < 0 ? n-1 : anchorSel, seg = !l.closed && i >= n-1 ? n-2 : i;
@@ -2659,7 +2668,49 @@
       ...(list.length ? [] : [['No snapshots yet. Save one before a risky edit.',() => {}]])
     ]);
   }
+  /* menus from the menu bar drop down under their button on wide screens (arrow keys move, Escape closes) and open as a sheet on phones.
+     A command that opens a sub-menu replaces the list in place, with a way back. */
+  let menuAnchor = null, menuRender = 0;
+  function dropMenu(anchor,title,entries,root) {
+    let pop = StudioPopover.current;
+    if (!pop || pop.anchor !== anchor || !pop.el.classList.contains('menu-pop'))
+      pop = StudioPopover.open({anchor,label:title+' menu',className:'menu-pop',width:300,below:true,onClose:() => { if (menuAnchor === anchor) menuAnchor = null; }});
+    menuRender++;
+    const list = document.createElement('div'); list.className = 'menu-list'; list.setAttribute('role','menu'); list.setAttribute('aria-label',title);
+    if (!root) {
+      const back = Object.assign(document.createElement('button'),{type:'button',className:'menu-back',textContent:'‹ '+anchor.dataset.menu});
+      back.onclick = () => openCommandMenu(anchor.dataset.menu);
+      list.append(back);
+    }
+    for (const entry of entries) {
+      if (entry === '-' || entry?.[0] === '-') { list.append(Object.assign(document.createElement('hr'),{className:'menu-sep'})); continue; }
+      const [label,run,disabled] = entry;
+      const m = /^(.*?)\s{2,}(\S.*)$/.exec(label);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'menu-item'; b.setAttribute('role','menuitem');
+      b.append(Object.assign(document.createElement('span'),{textContent:m ? m[1] : label}));
+      if (m) b.append(Object.assign(document.createElement('kbd'),{textContent:m[2]}));
+      if (disabled) b.disabled = true;
+      b.onclick = () => {
+        const before = menuRender; menuAnchor = anchor;
+        try { run(); } finally { if (menuRender === before) { menuAnchor = null; pop.close(); } }
+      };
+      list.append(b);
+    }
+    list.onkeydown = e => {
+      const items = [...list.querySelectorAll('button:not(:disabled)')], i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i+(e.key === 'ArrowDown' ? 1 : -1)+items.length)%items.length]?.focus(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault(); const bar = all('#menubar [data-menu]'), j = bar.indexOf(anchor);
+        const next = bar[(j+(e.key === 'ArrowRight' ? 1 : -1)+bar.length)%bar.length]; menuKeys = true; next.focus(); openCommandMenu(next.dataset.menu,next);
+      }
+    };
+    pop.body.replaceChildren(list); pop.place();
+    if (menuKeys) list.querySelector('button:not(:disabled)')?.focus();
+  }
+  let menuKeys = false;
   function menu(title,entries,closeLabel = 'Close') {
+    if (menuAnchor && innerWidth >= 700) { dropMenu(menuAnchor,title,entries,false); return; }
+    entries = entries.filter(e => e !== '-' && e?.[0] !== '-' && !e[2]);
     $('modaltitle').textContent = title;
     $('modalcancel').textContent = closeLabel;
     const content = $('modalcontent');
@@ -2769,7 +2820,103 @@
     const open = () => { content.replaceChildren(search,list); $('modaltitle').textContent = 'Tools'; results(search.value); };
     search.oninput = () => results(search.value); open(); $('modal').showModal(); search.focus();
   }
+  /* ---- Filter gallery: every n0ise Effects module (dither, halftone, CRT, glitch, print, toon…) on the selected layer, like Photoshop's
+     Filter Gallery. Effects opens over Studio with the layer's pixels; Apply adds the result as a new layer above and hides the original. ---- */
+  let gallery = null, lastGallery = null;
+  async function openFilterGallery() {
+    const l = activeLayer();
+    if (!l) { notice('Select a layer to filter.'); return; }
+    if (gallery || gesture) return;
+    const [w,h] = dims(), k = Math.min(1,4096/Math.max(w,h)), W = Math.max(1,Math.round(w*k)), H = Math.max(1,Math.round(h*k));
+    let source, whole = false;
+    try { source = R.layerRaster(l,W,H).canvas; } catch { source = null; }
+    /* a 3D or live layer has no pixels of its own here: filter what is on the artboard instead, as a new layer on top */
+    if (!source || alphaOf(source).empty) {
+      try {
+        const img = await createImageBitmap(await exportPNG());
+        source = Object.assign(document.createElement('canvas'),{width:W,height:H}); source.getContext('2d').drawImage(img,0,0,W,H); whole = true;
+      } catch { notice('Could not read the artwork. Try again after it has finished drawing.'); return; }
+    }
+    const blob = await new Promise(r => source.toBlob(r,'image/png'));
+    if (!blob) { notice('This layer is empty, so there is nothing to filter.'); return; }
+    try { const handoff = await import('../src/handoff.js'); await handoff.put(blob,{from:'studio',name:l.name}); }
+    catch { notice('Could not open the filter gallery. Reload Studio and try again.'); return; }
+    const el = document.createElement('div'); el.className = 'fxgallery'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Filter gallery');
+    const bar = document.createElement('div'); bar.className = 'fxg-bar';
+    const cancel = Object.assign(document.createElement('button'),{type:'button',className:'fxg-btn',textContent:'Cancel'});
+    const title = Object.assign(document.createElement('div'),{className:'fxg-title'});
+    title.append(Object.assign(document.createElement('b'),{textContent:'Filter gallery'}),Object.assign(document.createElement('span'),{textContent:whole ? 'Whole artwork (this layer has no pixels of its own)' : l.name}));
+    const apply = Object.assign(document.createElement('button'),{type:'button',className:'fxg-btn primary',textContent:'Apply'});
+    bar.append(cancel,title,apply);
+    const frame = Object.assign(document.createElement('iframe'),{src:'effects.html?gallery=1#from=studio',title:'n0ise Effects'});
+    el.append(bar,frame); document.body.append(el);
+    gallery = {el,l,source};
+    const close = () => { removeEventListener('message',onMessage); el.remove(); gallery = null; };
+    const onMessage = async e => {
+      if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data) return;
+      if (e.data.type === 'n0fx-cancel') close();
+      if (e.data.type !== 'n0fx-result') return;
+      if (e.data.error) { apply.disabled = false; apply.textContent = 'Apply'; notice(e.data.error); return; }
+      close();
+      await applyFiltered(l,source,e.data.blob,e.data.name,whole);
+    };
+    addEventListener('message',onMessage);
+    cancel.onclick = close;
+    apply.onclick = () => { apply.disabled = true; apply.textContent = 'Applying…'; frame.contentWindow.postMessage({type:'n0fx-render'},location.origin); };
+    frame.addEventListener('load',() => frame.focus(),{once:true});
+  }
+  function alphaOf(cv) {
+    const probe = document.createElement('canvas'), k = Math.min(1,256/Math.max(cv.width,cv.height));
+    probe.width = Math.max(1,Math.round(cv.width*k)); probe.height = Math.max(1,Math.round(cv.height*k));
+    const g = probe.getContext('2d',{willReadFrequently:true}); g.drawImage(cv,0,0,probe.width,probe.height);
+    const a = g.getImageData(0,0,probe.width,probe.height).data; let empty = true, clear = false;
+    for (let i = 3; i < a.length; i += 4) { if (a[i] > 2) empty = false; if (a[i] < 250) clear = true; if (!empty && clear) break; }
+    return {empty,clear};
+  }
+  async function applyFiltered(l,source,blob,name,whole) {
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const out = document.createElement('canvas'); out.width = source.width; out.height = source.height;
+      const g = out.getContext('2d'); g.drawImage(img,0,0,out.width,out.height);
+      /* keep the layer's shape: a cut-out or text layer stays cut out after the filter */
+      if (!whole && alphaOf(source).clear) { g.globalCompositeOperation = 'destination-in'; g.drawImage(source,0,0); }
+      const src = out.toDataURL('image/png');
+      await R.image(src).ready;
+      const [w,h] = dims();
+      const made = build('image',{name:`${whole ? 'Artwork' : l.name} · ${name || 'Effects'}`.slice(0,120),src,palette:keyColours(img),width:w,height:h});
+      if (l.group && !whole) made.group = l.group;
+      change(() => {
+        graph.clear();
+        const i = whole ? 0 : doc.layers.indexOf(l);
+        doc.layers.splice(i < 0 ? 0 : i,0,made);
+        if (!whole) l.visible = false;
+        n0react('layer');
+        selection = [made.id]; rail = 'layers';
+      });
+      lastGallery = name || 'Effects';
+      notice(whole ? 'Filter applied as a new layer on top. Hide it to see the layers underneath.' : 'Filter applied as a new layer. The original is hidden underneath.');
+    } catch { notice('Could not apply the filter. Try again, or download a PNG from Effects and import it.'); }
+    finally { URL.revokeObjectURL(url); }
+  }
   const recentEffects = [];
+  /* one live (editable) effect on a layer's chain; returns true when added */
+  function addLiveEffect(l,definition) {
+    if (!l || !compatible(l)) { notice('Select a visible picture, shape or text layer first.'); return false; }
+    if (!definition || !runtimeModule) { notice('Live effects need WebGL, which is not available here. Try the filter gallery.'); return false; }
+    const before = capture();
+    const chain = copy(l.chain ?? visibleGraph());
+    try {
+      const n = G.insertEffect(chain,StudioDocument.id(),definition.id,runtimeModule.effectValues(definition));
+      l.chain = chain;
+      recentEffects.splice(0,recentEffects.length,definition.id,...recentEffects.filter(id => id !== definition.id).slice(0,2));
+      graph.choose({node:n.id});
+      finish(before);
+      if (view === 'graph' || view === 'split') graph.fit();
+      if (mobile.matches) setSheet('right'); else StudioWorkspace.reveal('inspector');
+      return true;
+    } catch (e) { notice(e.message); return false; }
+  }
   function openEffects() {
     const l = activeLayer();
     if (!compatible(l)) { notice('Select a compatible visible layer first.'); return; }
@@ -2784,23 +2931,7 @@
     search.placeholder = 'Search by effect or purpose';
     search.setAttribute('aria-label','Search effects');
     list.className = 'effect-results';
-    const add = definition => {
-      const before = capture();
-      const chain = copy(l.chain ?? visibleGraph());
-      try {
-        const n = G.insertEffect(chain,StudioDocument.id(),definition.id,runtimeModule.effectValues(definition));
-        l.chain = chain;
-        recentEffects.splice(0,recentEffects.length,definition.id,...recentEffects.filter(id => id !== definition.id).slice(0,2));
-        dialog.close();
-        graph.choose({node:n.id});
-        finish(before);
-        if (view === 'graph' || view === 'split') graph.fit();
-        if (mobile.matches) setSheet('right');
-        else {
-          StudioWorkspace.reveal('inspector');
-        }
-      } catch (e) { notice(e.message); }
-    };
+    const add = definition => { if (addLiveEffect(l,definition)) dialog.close(); };
     function results() {
       list.replaceChildren();
       const query = search.value.trim().toLowerCase();
@@ -2840,7 +2971,9 @@
       if (e.key === 'Enter') first?.click();
       else first?.focus();
     };
-    content.replaceChildren(search,list);
+    const more = action('Filter gallery: all Effects (dither, halftone, CRT, glitch…)',() => { dialog.close(); openFilterGallery(); });
+    more.classList.add('effect-gallery-link');
+    content.replaceChildren(search,more,list);
     results();
     dialog.showModal();
   }
@@ -2875,7 +3008,7 @@
       graph.choose({edge:edgeId});
       actions.push(['Disconnect',() => graph.remove()]);
     } else {
-      actions.push(['Add effect…',openEffects]);
+      actions.push(['Add effect…',openEffects],['Filter gallery…',openFilterGallery]);
     }
     actions.push(['Fit graph',() => graph.fit()]);
     contextMenu.show(x,y,actions);
@@ -4091,6 +4224,23 @@
     ]);
   }
   const mod = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl+';
+  /* Filter: the Effects library on the selected layer. Live effects stay editable in the layer's chain; the gallery bakes any Effects module. */
+  function filterEntries() {
+    const l = activeLayer(), live = !!l && compatible(l);
+    runtimeModule?.prepare?.();
+    const fams = new Map();
+    for (const d of effects.values()) { if (!fams.has(d.family)) fams.set(d.family,[]); fams.get(d.family).push(d); }
+    const last = recentEffects[0] && effects.get(recentEffects[0]);
+    return [
+      ...(last ? [[`Again: ${last.name}  ${mod}Alt+F`,() => addLiveEffect(l,last),!live]] : []),
+      ['Filter gallery (all Effects)…  Shift+F',openFilterGallery,!l],
+      ['Search live effects…',openEffects,!live],
+      '-',
+      ...[...fams].sort((a,b) => a[0].localeCompare(b[0])).map(([fam,defs]) => [fam+'…',() => menu(fam,defs.map(d => [d.name,() => addLiveEffect(activeLayer(),d)])),!live]),
+      '-',
+      ['Send artwork to Effects (full app)',() => sendArtwork('effects')]
+    ];
+  }
   const commandMenus = () => ({
     File:[
       ['New composition…',newProject],
@@ -4120,6 +4270,7 @@
       [`Mode: ${StudioAdjust.MODES[doc.mode || 'rgb']}…`,() => menu('Image mode',Object.entries(StudioAdjust.MODES).map(([m,name]) => [(m === (doc.mode || 'rgb') ? '✓ ' : '')+name,() => setMode(m)]))],
       ['Colour profile: sRGB only…',() => notice('Studio works in sRGB. Assigning or converting to another profile is not supported, and exports carry no embedded profile.')]
     ],
+    Filter:filterEntries(),
     Layer:[
       ['New empty layer',addEmptyLayer],
       ['New solid colour layer',addSolid],
@@ -4137,9 +4288,23 @@
     ],
     Window:StudioWorkspace.windowEntries()
   });
-  const openCommandMenu = name => { if (gesture) return; menu(name,commandMenus()[name]); };
+  const openCommandMenu = (name,anchor) => {
+    if (gesture) return;
+    anchor = anchor || all('#menubar [data-menu]').find(b => b.dataset.menu === name);
+    if (anchor && innerWidth >= 700) { menuAnchor = anchor; dropMenu(anchor,name,commandMenus()[name],true); return; }
+    menu(name,commandMenus()[name]);
+  };
   window.n0iseCommands = {menus:() => Object.fromEntries(Object.entries(commandMenus()).map(([k,v]) => [k,v.map(e => e[0])])),run:(group,label) => commandMenus()[group]?.find(e => e[0].startsWith(label))?.[1]()};
-  for (const b of all('#menubar [data-menu]')) b.onclick = () => openCommandMenu(b.dataset.menu);
+  for (const b of all('#menubar [data-menu]')) {
+    b.dataset.popoverKeep = '';
+    b.onclick = e => {
+      const pop = StudioPopover.current;
+      if (pop?.anchor === b && pop.el.classList.contains('menu-pop')) { pop.close(); return; }
+      menuKeys = e.detail === 0; openCommandMenu(b.dataset.menu,b);
+    };
+    /* with a menu open, moving across the bar switches menus, like a desktop menu bar */
+    b.onpointerenter = () => { const pop = StudioPopover.current; if (pop && pop.anchor !== b && pop.el.classList.contains('menu-pop')) { menuKeys = false; openCommandMenu(b.dataset.menu,b); } };
+  }
   $('addLayer').onclick = openLayerMenu;
   $('mergeSel').onclick = () => mergeLayers('selected'); $('groupSel').onclick = groupLayers;
   $('addLayer').title = $('addLayer').ariaLabel = 'New layer';
@@ -4369,7 +4534,8 @@
     if (modifier && e.shiftKey && key === 'i' && (view === 'canvas' || view === 'split')) { e.preventDefault(); invertSelection(); return; }
     if (modifier && key === 'd') { e.preventDefault(); select([]); if (psel) setPsel(null); return; }
     if (modifier && key === '0') { e.preventDefault(); (view === 'graph' ? graph.fit : fit)(); return; }
-    if (modifier && ['z','y','s','o','a','j'].includes(key)) {
+    if (modifier && e.altKey && e.code === 'KeyF') { e.preventDefault(); const d = recentEffects[0] && effects.get(recentEffects[0]); if (d) addLiveEffect(activeLayer(),d); else notice('No filter used yet. Pick one from the Filter menu.'); return; }
+    if (modifier && ['z','y','s','o','a','j','g'].includes(key)) {
       e.preventDefault();
       finishNudge();
       if (key === 'z') traverse(e.shiftKey ? 'redo' : 'undo');
@@ -4399,6 +4565,7 @@
       else if (tool !== 'select') setTool('select');
       else select([]);
     } else if (key === 'enter' && tool === 'pen' && pen.length && !e.target.closest('button')) penFinish();
+    else if (key === 'f' && e.shiftKey) openFilterGallery();
     else if (key === 'f') toggleFullscreen();
     else if (key === 'escape' && appEl.classList.contains('immersive')) toggleFullscreen(false);
     else if (key === '0') (view === 'graph' ? graph.fit : fit)();

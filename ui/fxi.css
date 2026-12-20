@@ -352,3 +352,24 @@ html:root:root body .railtabs>button[data-f][aria-pressed=true]{background:color
  #fxview .dock .rtile{scroll-snap-align:start}
  #fxview .dock .railtabs{scroll-snap-type:x proximity}
 }
+
+/* launch polish: picture tools sit in one row that scrolls sideways when narrow, instead of wrapping into ragged rows */
+@media(min-width:960px){
+  .fx-foot .artbar{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;max-width:100%;padding:2px 4px;margin:0 auto;width:max-content}
+  .fx-foot .artbar::-webkit-scrollbar{display:none}
+  .fx-foot .artbar .pill{flex:none;white-space:nowrap}
+}
+/* workspace links fit between 960 and 1200 px instead of clipping the last one */
+@media(min-width:960px) and (max-width:1200px){.header .nav a{padding:6px 9px}}
+@media(min-width:960px){
+  .fx-foot{flex-wrap:nowrap}
+  .fx-foot>*{flex:none}
+  .fx-foot>.artbar{flex:0 1 auto;min-width:0;width:auto;margin:0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);padding-right:20px}
+}
+
+/* header at laptop widths: every workspace link stays visible; the project name gives way first */
+@media(min-width:960px) and (max-width:1240px){
+  header .nav{flex:none}header .nav a{padding:6px 9px}
+  header .desk-project{min-width:0;flex:0 1 auto;overflow:hidden}
+  header .desk-project-text{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
