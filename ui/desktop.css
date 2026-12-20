@@ -12,9 +12,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111926;fon
 #desk.high :focus-visible{outline:3px solid #0048b0}
 #desk input,#desk textarea{border:1px solid #a7aebc;background:#fff;color:#242a32;border-radius:4px;padding:6px;min-height:28px}
 #wall{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none}
-#wins{position:absolute;inset:0;z-index:5}
+#wins{position:absolute;inset:0;z-index:5;pointer-events:none}#wins .win{pointer-events:auto}
 #wins.dragging iframe{pointer-events:none}
-#wins.dragging{cursor:grabbing}
+#wins.dragging{cursor:grabbing;pointer-events:auto}
 /* menu bar */
 #menubar{position:absolute;top:0;left:0;right:0;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));display:flex;align-items:center;gap:2px;background:linear-gradient(#fbfcfeee,#dce2eced);border-bottom:1px solid #78839d;box-shadow:0 1px 4px #0004;z-index:1000;color:#20252d;font-size:12px}
 #menubar .menu{background:none;border:0;border-radius:0;padding:4px 9px;box-shadow:none;height:100%;min-height:0;display:flex;align-items:center}

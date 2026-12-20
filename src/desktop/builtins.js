@@ -33,8 +33,11 @@ export function buildFiles(body, win, ctx) {
       const b = btn('', null, 'file' + (sel === it ? ' selected' : ''), { role: 'option', 'aria-selected': sel === it ? 'true' : 'false' });
       if (it.thumb) { const im = el('img'); im.alt = ''; im.src = it.thumb; im.className = 'thumb'; b.append(im); } else b.append(iconFor(it));
       b.append(el('span', 'fname', it.name), el('span', 'fsub', it.sub || (it.at ? ago(it.at) : '')));
-      let t = 0;
-      b.addEventListener('click', () => { const coarse = matchMedia('(pointer:coarse)').matches; if (sel === it || coarse) { activate(it); return; } select(it, grid); });
+      b.addEventListener('contextmenu',e=>{
+        select(it,grid,b);
+        ctx.contextAt(e,b,[['Open',()=>activate(it)],['Open in new tab',()=>ctx.openExternal(urlFor(it)),null,!urlFor(it)]]);
+      });
+      b.addEventListener('click', () => { const coarse = matchMedia('(pointer:coarse)').matches; if (sel === it || coarse) { activate(it); return; } select(it, grid,b); });
       b.addEventListener('dblclick', () => activate(it));
       b.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); activate(it); } });
       grid.append(b);
@@ -43,7 +46,7 @@ export function buildFiles(body, win, ctx) {
     main.replaceChildren(grid); foot.textContent = data ? list.length + ' item' + (list.length === 1 ? '' : 's') + (sel ? ' · ' + sel.name : '') : 'Loading…';
     openBtn.disabled = !sel; tab.disabled = !sel || !urlFor(sel);
   }
-  function select(it, grid) { sel = it; grid.querySelectorAll('.file').forEach((x, i) => { const on = items()[i] === it; x.classList.toggle('selected', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); }); foot.textContent = it.name + (it.sub ? ' · ' + it.sub : ''); openBtn.disabled = false; tab.disabled = !urlFor(it); }
+  function select(it, grid,selected) { sel = it; grid.querySelectorAll('.file').forEach((x, i) => { const on = x === selected; x.classList.toggle('selected', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); }); foot.textContent = it.name + (it.sub ? ' · ' + it.sub : ''); openBtn.disabled = false; tab.disabled = !urlFor(it); }
   function activate(it) {
     if (!it) return;
     if (it.kind === 'note') ctx.openApp('notes', it.id);

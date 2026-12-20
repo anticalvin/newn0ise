@@ -38,13 +38,36 @@ export function start({ storage = localStorage } = {}) {
 
   const base = {
     store, version: VERSION,
-    openApp, openExternal, applyPrefs, setTitle: (w, t) => wm.setTitle(w, t), closeWindow: w => wm.close(w), refreshFiles: () => { const f = wm.get('files'); f && f.refresh && f.refresh(); },
-    confirm: askConfirm, reset() { for (const w of wm.all()) wm.close(w); store.reset(); applyPrefs(); toast('Desktop reset'); },
+    openApp, openExternal, applyPrefs, contextAt, setTitle: (w, t) => wm.setTitle(w, t), closeWindow: w => wm.close(w), refreshFiles: () => { const f = wm.get('files'); f && f.refresh && f.refresh(); },
+    confirm: askConfirm, reset() { for (const w of wm.all()) wm.close(w); store.reset(); layout={};saveLayout();arrange();applyPrefs(); toast('Desktop reset'); },
   };
-  function openExternal(url) { if (!url) return; try { const u = resolveAppUrl(url); window.open(u.href, '_blank', 'noopener'); } catch (e) { toast(e.message); } }
+  let betaOpen=false;
+  function unlock(next){
+    modal((box,close)=>{
+      const form=el('form'), pass=el('input'), error=el('p','muted');
+      pass.type='password';pass.placeholder='Beta password';pass.autocomplete='off';
+      pass.setAttribute('aria-label','Core beta password');
+      pass.style.cssText='width:100%;padding:10px;margin-top:12px';
+      const submit=btn('Unlock',()=>form.requestSubmit(),'primary');
+      const row=el('div','row end');
+      row.append(btn('Cancel',close),submit);
+      form.append(el('h2','','Core · Private beta'),el('p','muted','Unlock Core for this desktop session.'),pass,error,row);
+      form.onsubmit=e=>{
+        e.preventDefault();
+        if(pass.value!=='Kloof-409'){error.textContent='Incorrect password';pass.select();return}
+        betaOpen=true;close();next();
+      };
+      box.append(form);pass.focus();
+    });
+    return null;
+  }
+  function openExternal(url) {
+    if(!betaOpen&&url&&/core\.html(?:[?#]|$)/.test(url))return unlock(()=>openExternal(url));
+ if (!url) return; try { const u = resolveAppUrl(url); window.open(u.href, '_blank', 'noopener'); } catch (e) { toast(e.message); } }
   function pageUrl(a, arg) { let url = a.url; if (arg && arg.start) url += (url.includes('?') ? '&' : '?') + 'start=' + encodeURIComponent(arg.start); return url; }
   function openApp(id, arg, name, state) {
     const app = byId(id === 'note' ? 'notes' : id); if (!app) { toast('Unknown app'); return null; }
+    if(app.id==='core'&&!betaOpen)return state?null:unlock(()=>openApp(id,arg,name));
     tone(540);
     const argStr = typeof arg === 'string' ? arg : null;
     let key = app.id;
@@ -169,6 +192,72 @@ export function start({ storage = localStorage } = {}) {
   const icons = $('#icons');
   for (const [ic, label, fn] of [['disk', 'Orchard HD', () => openApp('files', 'recent')], ...(isMobile() ? [] : [['core', 'Projects', () => openApp('files', 'projects')]]), ['photo', 'Creations', () => openApp('files', 'creations')], ['note', 'Notes', () => openApp('files', 'notes')]]) icons.append(launchButton({ icon: ic, name: label }, 'desktop-icon', label, fn));
 
+  // Keep desktop shortcuts in normalized coordinates as the CRT expands.
+  let layout={};
+  try{layout=JSON.parse(localStorage.getItem('orchard.layout'))||{}}catch{}
+  const saveLayout=()=>{try{localStorage.setItem('orchard.layout',JSON.stringify(layout))}catch{}};
+  const shortcuts=[...icons.children];
+  const bounds=b=>[Math.max(1,desk.clientWidth-b.offsetWidth),Math.max(1,desk.clientHeight-b.offsetHeight-118)];
+  function arrange(){
+    for(const b of shortcuts){
+      const pos=layout[b.dataset.label];
+      if(!pos||isMobile()){b.style.position='';b.style.left='';b.style.top='';continue}
+      const [w,h]=bounds(b);
+      b.style.position='fixed';b.style.left=clamp(pos[0],0,1)*w+'px';b.style.top=42+clamp(pos[1],0,1)*h+'px';
+    }
+  }
+  function pinAll(){
+    for(const b of shortcuts){
+      const r=b.getBoundingClientRect(),[w,h]=bounds(b);
+      layout[b.dataset.label]=[r.left/w,(r.top-42)/h];
+    }
+  }
+  for(const b of shortcuts){
+    b.style.touchAction='none';
+    let drag=null,moved=false;
+    b.addEventListener('pointerdown',e=>{
+      moved=false;if(isMobile()||e.button!==0)return;
+      const r=b.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};
+      b.setPointerCapture(e.pointerId);
+    });
+    b.addEventListener('pointermove',e=>{
+      if(!drag)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!moved&&Math.hypot(dx,dy)<5)return;
+      if(!moved)pinAll();moved=true;
+      const [w,h]=bounds(b);layout[b.dataset.label]=[(drag.left+dx)/w,(drag.top+dy-42)/h];arrange();
+    });
+    b.addEventListener('lostpointercapture',()=>{drag=null;if(moved)saveLayout()});
+    b.addEventListener('click',e=>{if(moved&&e.detail){e.stopImmediatePropagation();moved=false}},true);
+  }
+  arrange();window.addEventListener('resize',arrange);
+  function contextAt(e,anchor,actions){
+    e.preventDefault();e.stopPropagation();hideMenu();
+    showMenu(anchor,actions);
+    const pop=menu.node;
+    pop.style.left=clamp(e.clientX,4,desk.clientWidth-pop.offsetWidth-4)+'px';
+    pop.style.top=clamp(e.clientY,4,desk.clientHeight-pop.offsetHeight-4)+'px';
+  }
+  desk.addEventListener('contextmenu',e=>{
+    const titlebar=e.target.closest('.titlebar');
+    if(titlebar){
+      const w=wm.all().find(w=>w.bar===titlebar);
+      if(w)contextAt(e,titlebar,[['Minimise',()=>wm.minimize(w)],['Zoom',()=>wm.toggleMax(w)],
+        ['Tile left',()=>wm.arrow(w,'left')],['Tile right',()=>wm.arrow(w,'right')],null,['Close window',()=>wm.close(w)]]);
+      return;
+    }
+
+    const b=e.target.closest('.desktop-icon,.dockbtn');
+    if(!b&&e.target.closest('.win,.overlay,input,textarea,#menubar,.menupop'))return;
+    e.preventDefault();hideMenu();
+    const actions=b?[['Open '+b.dataset.label,()=>b.click()],...wm.all().filter(w=>w.app===b.dataset.app).map(w=>['Close '+w.title,()=>wm.close(w)])]:
+      [['New note',()=>openApp('notes','new')],['Open Files',()=>openApp('files')],['Search…',openLauncher],null,
+       ['Show desktop',()=>wm.all().forEach(w=>{if(!w.min)wm.minimize(w)})],
+       ['Arrange icons',()=>{layout={};saveLayout();arrange()}],
+       ['Next wallpaper',()=>{store.state.wall=(store.state.wall+1)%WALLS.length;applyPrefs()}],
+       ['Settings…',()=>openApp('settings')]];
+    contextAt(e,b||desk,actions);
+  });
   /* ---------- clock ---------- */
   const clock = () => { $('#clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
   let clockTimer = 0; const clockStart = () => { clock(); clearInterval(clockTimer); clockTimer = setInterval(clock, 15000); }; const clockStop = () => clearInterval(clockTimer);

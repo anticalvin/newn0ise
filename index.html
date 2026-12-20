@@ -98,23 +98,35 @@
 <div class="hud" id="hint"></div>
 <div id="top"><details id="roomOptions"><summary class="btn">Settings</summary><div><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button></div></details><a class="btn" href="hub.html" style="display:inline-flex;align-items:center;text-decoration:none">Apps</a></div>
 <div id="dock" role="toolbar" aria-label="Views">
- <button type="button" data-v="room">Room</button><button type="button" data-v="window">Window</button><button type="button" data-v="wall">Spray</button><button type="button" data-v="tv">TV</button><button type="button" id="bRadio">Radio</button><button type="button" data-v="park">Park</button><button type="button" id="bPlay">Skate</button><button type="button" id="bFree">Free skate</button><button type="button" id="bTime">Time</button>
+ <button type="button" data-v="room">Room</button><button type="button" data-v="window">Window</button><button type="button" data-v="wall">Spray</button><button type="button" data-v="tv">TV</button><button type="button" id="bRadio">Radio</button><button type="button" data-v="park">Skate</button><button type="button" id="bTime">Time</button>
 </div>
 <div class="panel" id="sprayPanel" role="dialog" aria-label="Spray paint"></div>
 <div class="panel" id="radioPanel" role="dialog" aria-label="Boombox"><div class="ph"><b>Boombox</b><span id="rNow">off</span></div><div class="st"></div>
  <form id="rForm" class="row"><input id="rUrl" type="url" placeholder="Paste a stream or podcast episode link (.mp3)" aria-label="Stream or podcast link"><button type="submit" class="pri">Play</button></form>
  <div class="row"><label>volume <input type="range" id="rVol" min="0" max="100" value="70" aria-label="Volume"></label><button type="button" id="rOff">Stop</button></div></div>
 <form class="panel" id="tvPanel" role="dialog" aria-label="TV"><div class="ph"><b>TV</b><span>YouTube, Vimeo, Twitch or a direct video link</span></div>
- <div class="row"><input id="tvUrl" type="url" placeholder="https://youtu.be/…" aria-label="Video link"><button type="submit" class="pri">Play</button></div><p class="err" id="tvErr"></p>
- <div class="row"><button type="button" id="tvOff">Turn off</button><button type="button" id="tvBack">Back to room</button></div></form>
+ <div class="row"><input id="tvUrl" type="text" inputmode="url" placeholder="https://youtu.be/…" aria-label="Video link"><button type="submit" class="pri">Play</button></div><p class="err" id="tvErr"></p>
+ <div class="row"><button type="button" id="tvWatch" hidden>Open YouTube</button><button type="button" id="tvOff">Turn off</button><button type="button" id="tvBack">Back to room</button></div></form>
 <div class="panel" id="inspect" role="dialog" aria-label="Holding"><div class="ph"><b id="insName"></b><span>drag to turn · scroll to zoom</span></div><p id="insDesc"></p><div class="row"><button type="button" id="insUse" class="pri"></button><button type="button" id="insDrop">Put it down</button></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="reader" class="panel" role="dialog" aria-label="Reading"><div class="ph"><b id="rdTitle"></b><button type="button" id="rdX" aria-label="Close">✕</button></div><div id="rdBody"></div><div class="row"><button type="button" id="rdPrev">Back</button><span id="rdNum"></span><button type="button" id="rdNext" class="pri">Next</button></div></div>
 <div class="panel" id="time" role="dialog" aria-label="Time of day"><div class="row"><span id="hourL"></span><button type="button" id="hourLive">use my time</button></div><input type="range" id="hourS" min="0" max="23.99" step="0.01" aria-label="Hour of day"></div>
 <div class="hud" id="score" style="opacity:0"></div><div class="hud" id="combo"></div><div class="hud" id="bal"><i></i></div><div class="hud" id="letters"></div>
 <div id="touch"><div id="stick"><i></i></div><div id="acts"><button class="btn" id="aOllie" type="button">Ollie</button><button class="btn" id="aFlip" type="button">Flip</button><button class="btn" id="aShove" type="button">Grab</button><button class="btn" id="aMan" type="button">Manual</button><button class="btn" id="aPush" type="button" style="grid-column:span 2;border-radius:34px">push</button></div></div>
-<div id="run" style="display:none;position:fixed;left:10px;top:calc(12px + env(safe-area-inset-top));z-index:6;background:linear-gradient(var(--lime),var(--lime)) bottom left/var(--load,0%) 3px no-repeat #101116dd;color:white;font:bold 11px monospace;padding:9px;border-radius:5px;pointer-events:none"></div><button class="btn" id="skx" type="button">exit park</button>
-<button class="btn" id="parkGo" type="button">Skate</button>
+<div id="run" style="display:none;position:fixed;left:10px;top:calc(12px + env(safe-area-inset-top));z-index:6;background:linear-gradient(var(--lime),var(--lime)) bottom left/var(--load,0%) 3px no-repeat #101116dd;color:white;font:bold 11px monospace;padding:9px;border-radius:5px;pointer-events:none"></div><button class="btn" id="retryLine" type="button" aria-label="Restart skate line" title="Restart line (R)">↻</button><button class="btn" id="skx" type="button">Exit</button>
+<div id="routes"><button class="btn" id="parkGo" type="button">Table park</button><button class="btn" id="streetGo" type="button">Free skate</button><button class="btn" id="megaGo" type="button">Mega ramp</button></div>
+<style>
+#routes{position:fixed;display:none;gap:6px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:8;left:50%;transform:translateX(-50%);white-space:nowrap}
+body[data-s=park] #routes{display:flex}
+#routes #parkGo{position:static;transform:none;display:block}
+#routes .btn,#routes #parkGo{font:600 13px system-ui;padding:0 13px;min-height:44px}
+body[data-s=park] #hint{display:none}
+#grain{opacity:.017}
+#retryLine{display:none;position:fixed;right:74px;top:calc(10px + env(safe-area-inset-top));z-index:7;font:22px system-ui;width:44px;height:44px;padding:0}
+body[data-s=skate] #retryLine{display:block}
+@media(max-width:370px){#run{font-size:9px!important}#routes .btn,#routes #parkGo{padding:0 8px}}
+
+</style>
 <div id="tip"></div>
 <input type="file" id="file" accept="image/*" hidden>
 <!-- the monitor glass: the Orchard OS (desktop.html) in an iframe, with CRT layers. Its apps run in sandboxed frames of their own. -->
@@ -218,9 +230,9 @@ else{
    {duration:900,easing:'cubic-bezier(.3,.1,.22,1)',fill:'forwards'}).onfinish=()=>cover.remove();
  });
  entrance.observe(sp,{attributes:true,attributeFilter:['class']});
- const ROOM='./assets/room.js?v=5ceb69b0';
+ const ROOM='./assets/room.js?v=4988775d';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
- const load=()=>B.p||(B.p=import('./assets/room.js?v=5ceb69b0').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
+ const load=()=>B.p||(B.p=import('./assets/room.js?v=4988775d').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
  $('load').textContent='';
  $('sApps').onclick=()=>{try{$('sRemember').checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='hub.html'};
  $('sEnter').onclick=()=>{if(B.enter)return;B.enter=true;$('sEnter').textContent='Entering…';$('load').textContent='loading the room…';load()};
@@ -232,7 +244,6 @@ else{
   $('sSound').onclick=()=>{B.muted=!B.muted;$('sSound').setAttribute('aria-pressed',!B.muted);$('sSound').textContent=B.muted?'Sound off':'Sound on'}}
  for(const ev of['pointerover','focus','touchstart'])for(const target of [door,$('sEnter')])target.addEventListener(ev,hint,{once:true,passive:true});
  if(direct||pref==='room'&&direct){B.enter=true;load()}
- else{const c=navigator.connection||{};if(!(c.saveData||/^(slow-2g|2g)$/.test(c.effectiveType||'')))addEventListener('load',()=>(window.requestIdleCallback||setTimeout)(hint,{timeout:4000}),{once:true})}
 }
 </script>
 <script type="module" src="ui/launch.js"></script>

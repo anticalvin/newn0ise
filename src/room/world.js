@@ -1,3 +1,4 @@
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 // The bedroom: procedural PBR furniture plus locally bundled Poly Haven props (CC0) with procedural fallbacks.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -16,7 +17,7 @@ export function buildWorld(scene,{mobile}){
   const aoTex=(()=>{const c=mkCanvas(64,64),g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(0,0,0,.65)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return tex(c)})();
   const aoMat=new THREE.MeshBasicMaterial({map:aoTex,transparent:true,depthWrite:false,fog:false});
   const ao=(x,z,w,d,y=.003)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),aoMat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.userData.noCast=true;scene.add(m)}; // baked-look contact shadows
-  const wallC=mkCanvas(1024,1024),wallR=mkCanvas(1024,1024);{const g=wallC.getContext('2d');g.fillStyle='#3d3f44';g.fillRect(0,0,1024,1024);
+  const wallC=mkCanvas(1024,1024),wallR=mkCanvas(1024,1024);{const g=wallC.getContext('2d');g.fillStyle='#26303a';g.fillRect(0,0,1024,1024);
    for(let i=0;i<900;i++){const x=R(0,1024),y=R(0,1024),r=R(20,120),gr=g.createRadialGradient(x,y,0,x,y,r);const l=R(-1,1);gr.addColorStop(0,l>0?'rgba(255,255,255,.025)':'rgba(0,0,0,.035)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}
    noise(g,1024,1024,7);const r=wallR.getContext('2d');r.fillStyle='#bdbdbd';r.fillRect(0,0,1024,1024);noise(r,1024,1024,70);}
   mat.wall=std({map:tex(wallC,[2,1]),roughnessMap:tex(wallR,[2,1],false),roughness:.92,bumpMap:tex(wallR,[2,1],false),bumpScale:.25});
@@ -41,14 +42,14 @@ export function buildWorld(scene,{mobile}){
   const right=new THREE.Mesh(new THREE.PlaneGeometry(D,H),mat.wall);right.rotation.y=-Math.PI/2;right.position.set(3,H/2,ZC);scene.add(right);
   const front=new THREE.Mesh(new THREE.PlaneGeometry(W,H),mat.wall);front.rotation.y=Math.PI;front.position.set(0,H/2,2);scene.add(front);
   [floor,ceil,right,front].forEach(m=>{m.receiveShadow=true;m.userData.noCast=true});
-  const frameMat=std({color:0xe6e2d8,roughness:.5});
+  const frameMat=std({color:0x473627,roughness:.5});
   const bz=-2.5,wx0=WIN.x-WIN.w/2,wx1=WIN.x+WIN.w/2,wy0=WIN.y-WIN.h/2,wy1=WIN.y+WIN.h/2;
   [[W,wy0,0,wy0/2],[W,H-wy1,0,(H+wy1)/2],[wx0+3,WIN.h,(wx0-3)/2,WIN.y],[3-wx1,WIN.h,(3+wx1)/2,WIN.y]].forEach(([w,h,x,y])=>{const m=box(w,h,.1,mat.wall,x,y,bz-.05);m.castShadow=m.receiveShadow=true});
   [[WIN.w+.1,.06,.12,WIN.x,wy0,bz],[WIN.w+.1,.06,.12,WIN.x,wy1,bz],[.06,WIN.h,.12,wx0,WIN.y,bz],[.06,WIN.h,.12,wx1,WIN.y,bz],[WIN.w,.035,.05,WIN.x,WIN.y-WIN.h*.18,bz+.02]].forEach(a=>box(...a.slice(0,3),frameMat,...a.slice(3)));
   box(WIN.w+.2,.03,.2,frameMat,WIN.x,wy0-.02,bz+.1);
   const skirt=std({color:0xcfc8b8,roughness:.6});
   box(W,.1,.02,skirt,0,.05,-2.49).userData.noCast=true;box(.02,.1,D,skirt,2.99,.05,ZC).userData.noCast=true;
-  const slatMat=std({color:0xe4e0d4,roughness:.55,side:THREE.DoubleSide});const blinds=new THREE.Group();blinds.position.set(WIN.x,wy1-.02,bz+.06);scene.add(blinds);
+  const slatMat=std({color:0x9c724e,roughness:.55,side:THREE.DoubleSide});const blinds=new THREE.Group();blinds.position.set(WIN.x,wy1-.02,bz+.06);scene.add(blinds);
   for(let i=0;i<18;i++){const s=box(WIN.w-.05,.005,.045,slatMat,0,-.04-i*.074,0,blinds);s.rotation.x=.9;s.userData.action='blinds'}
   box(WIN.w,.04,.06,frameMat,WIN.x,wy1-.01,bz+.06).userData.action='blinds';
   const pane=new THREE.Mesh(new THREE.PlaneGeometry(WIN.w,WIN.h),new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.02,metalness:0,transparent:true,opacity:.035,envMapIntensity:.12,depthWrite:false}));pane.position.set(WIN.x,WIN.y,bz+.005);pane.userData={noCast:true,action:'window'};scene.add(pane);interactive.push(pane);
@@ -116,7 +117,7 @@ export function buildWorld(scene,{mobile}){
   shade.position.set(.17,.42,.18);shade.rotation.set(.35,0,.7);lamp.add(shade);shade.userData.noCast=true;
   const bulbMat=new THREE.MeshBasicMaterial({color:0xffe2a8});bulbMat.color.multiplyScalar(3);
   const bulb=new THREE.Mesh(new THREE.SphereGeometry(.025,12,12),bulbMat);bulb.position.set(.16,.4,.18);lamp.add(bulb);bulb.userData.noCast=true;
-  const spot=new THREE.SpotLight(0xffb066,9,4.5,.75,.55,2);spot.position.set(-.56,dY+.39,-2.04);spot.target.position.set(-.2,dY,-1.85);scene.add(spot,spot.target);
+  const spot=new THREE.SpotLight(0xffb066,3.8,4.5,.75,.55,2);spot.position.set(-.56,dY+.39,-2.04);spot.target.position.set(-.2,dY,-1.85);scene.add(spot,spot.target);
   spot.castShadow=true;spot.shadow.mapSize.set(mobile?512:1024,mobile?512:1024);spot.shadow.bias=-.0005;spot.shadow.normalBias=.02;spot.shadow.camera.near=.05;spot.shadow.radius=4;
   const warm=new THREE.PointLight(0xff9a55,.6,3,2);warm.position.set(-.55,dY+.5,-2.0);scene.add(warm);
   lamp.traverse(o=>o.userData.action='lamp');interactive.push(lamp);
@@ -128,6 +129,23 @@ export function buildWorld(scene,{mobile}){
   const blobMat=new THREE.MeshBasicMaterial({color:new THREE.Color(0xff5a2a).multiplyScalar(1.8)});
   const blobs=[0,1,2,3].map(i=>{const b=new THREE.Mesh(new THREE.SphereGeometry(.016+i*.003,14,12),blobMat);lava.add(b);b.userData={ph:i*1.7,sp:.25+i*.07,noCast:true};return b});
   const lavaL=new THREE.PointLight(0xff3a7a,.9,2.2,2);lavaL.position.set(.76,dY+.2,-2.15);scene.add(lavaL);
+  // Ribbed timber and a recessed amber rail frame the desk.
+  {
+    const slat=std({color:0x653d28,roughness:.77});
+    const base=std({color:0x211e22});
+    box(2.06,1.47,.024,base,0,.735,-2.482);
+    const ribs=new THREE.InstancedMesh(new THREE.BoxGeometry(.037,1.45,.038),slat,39);
+    for(let i=0;i<39;i++)ribs.setMatrixAt(i,new THREE.Matrix4().makeTranslation(-.988+i*.052,.735,-2.46));
+    ribs.receiveShadow=true;scene.add(ribs);
+    box(2.08,.04,.076,slat,0,1.49,-2.45);
+    box(2.03,.011,.012,new THREE.MeshBasicMaterial({color:0xffb459}),0,1.466,-2.409);
+    // Skirting and a framed print on the previously blank front wall.
+    box(6,.105,.04,skirt,0,.054,1.975);
+    const print=new THREE.TextureLoader().load('assets/room-cape.jpg');print.colorSpace=THREE.SRGBColorSpace;
+    box(1.6,1.06,.06,mat.black,-2,1.65,1.96);
+    const picture=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.96),new THREE.MeshBasicMaterial({map:print}));
+    picture.rotation.y=Math.PI;picture.position.set(-2,1.65,1.925);scene.add(picture);
+  }
   // desk clutter and floor stuff
   const mug=new THREE.Group();mug.position.set(.56,dY,-1.86);scene.add(mug);
   {const mm=new THREE.MeshPhysicalMaterial({color:0x151515,roughness:.25,clearcoat:.8});cyl(.035,.032,.09,mm,0,.045,0,mug);
@@ -187,6 +205,29 @@ export function buildWorld(scene,{mobile}){
    const tape=std({color:0xf5f0d0,transparent:true,opacity:.7,roughness:.8});
    [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sy])=>{const tp=new THREE.Mesh(new THREE.PlaneGeometry(.07,.025),tape);tp.position.set(sx*d.w/2*.92,sy*d.h/2*.95,.002);tp.rotation.z=sx*sy*.6;tp.userData={action:'poster',idx:i,noCast:true};m.add(tp)});
    interactive.push(m);return {mesh:m,canvas:c,tex:t,i}});
+  // Single bed along the west wall. The exposed frame is a skateable ledge.
+  {
+    const bed=new THREE.Group();scene.add(bed);bed.position.set(-2.39,0,.87);
+    const cotton=std({color:0xf5ead8,roughness:1}),denim=std({color:0x24496c,roughness:.96});
+    const cloth=(w,h,d,x,y,z,m,folds=0)=>{
+      const geo=new RoundedBoxGeometry(w,h,d,folds?10:4,Math.min(h*.44,.085)),pos=geo.attributes.position;
+      if(folds)for(let i=0;i<pos.count;i++){
+        const a=pos.getX(i),b=pos.getZ(i);
+        pos.setY(i,pos.getY(i)+.014*Math.sin(19*a+b*6)+.009*Math.sin(b*27+a*9));
+      }
+      geo.computeVertexNormals();
+      const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;bed.add(o);return o;
+    };
+    box(1.04,.26,1.97,mat.wood,0,.17,0,bed);
+    box(1.05,.85,.07,mat.wood,0,.43,.98,bed);
+    cloth(1.02,.17,1.93,0,.37,0,cotton);
+    cloth(1.07,.14,1.44,0,.49,-.23,denim,1);
+    cloth(1.06,.09,.21,0,.56,.39,cotton,1);
+    cloth(.79,.19,.42,0,.53,.72,cotton,1).rotation.y=-.08;
+    cloth(1.08,.075,.42,0,.57,-.65,std({color:0xbe5936}),1);
+    for(const z of [-.78,-.74,-.53,-.49])box(1.055,.01,.016,cotton,0,.612,z,bed);
+    ao(-2.39,.87,1.38,2.32);
+  }
   // table for the skate diorama (skate.js adds the park on top)
   const table=new THREE.Group();table.position.set(2.15,0,.1);scene.add(table);
   box(1.45,.05,1.12,mat.wood,0,.62,0,table);[[-.66,-.5],[.66,-.5],[-.66,.5],[.66,.5]].forEach(([x,z])=>box(.06,.6,.06,mat.wood,x,.3,z,table));ao(2.15,.1,1.9,1.6);
@@ -213,7 +254,7 @@ export function buildWorld(scene,{mobile}){
    m.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});scene.add(m)};
   props.start=async done=>{
     const run=async([id,h,x,y,z,ry,mw])=>{
-      try{const g=await Promise.race([loader.loadAsync(`assets/room-props/${id}/model.gltf`).then(file=>file.scene),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),25000))]);
+      try{const g=(await loader.loadAsync(`assets/room-props/${id}/model.gltf`)).scene;
        const b=new THREE.Box3().setFromObject(g),s=Math.min(h/Math.max(.001,b.max.y-b.min.y),mw?mw/Math.max(.001,b.max.x-b.min.x,b.max.z-b.min.z):1e9);g.scale.setScalar(s);b.setFromObject(g);
        g.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);
        const pv=new THREE.Group();pv.name=id;pv.position.set(x,y,z);pv.rotation.y=ry;pv.add(g);scene.add(pv);

@@ -25,8 +25,10 @@
 | The desktop is preloaded while the room idles; the monitor opens onto a finished screen. Monitor apps render at a larger virtual size and without the SVG chroma filter (it froze WebGL apps like Effects) | Working |
 | Hold Ollie and swipe left or right for kickflip or heelflip, up for tre flip, down for varial. On a standard gamepad pull the right stick down, then flick left, right or up. Brake and steer to powerslide. | Working |
 | Speed, charge and best line on this browser. Test with `node tools/room-skate-test.mjs` at 20, 60 and 120 Hz. | Working |
+| Skate opens Table park, Free skate or Mega ramp. Coast from the top to clear the gap. Restart with R or ↻. The ball can be knocked off the run-in. | Working |
+| Table Mountain mesh and sunset render from Core elevation tiles. Rebuild using `node tools/room-cape.mjs`. Interiors are shallow retail and balcony sets. | Approximated |
 | Skate: hold to crouch and release to pop (higher with a longer hold), flips and grabs by direction, spins, manuals with a balance bar, grinds that catch automatically and follow curves (50-50, 5-0, nose, board, crooked, smith), combo multiplier, bails | Working (custom kinematic controller, not Rapier) |
-| Park on the desk: bowl with coping, two quarter pipes with vert airs, funbox, ledge, manual pad, kicker, rails | Working |
+| Park on the desk: bowl with coping, three quarter pipes with vert airs, funbox, ledge, manual pad, kicker, rails | Working |
 | Free skate: the whole room is the level (floor, rug, plank up to the desk, floor quarter pipe, kicker, book ledge, rail, desk edge), hidden N 0 I S E letters | Working |
 | Controller: A ollie, X flip, B grab, Y manual, LB/RB spin, RT push, LT brake, Back reset, Start exit, rumble. Keyboard: Space, J/F, K, Shift/L, Q/E, R. Touch: Ollie, Flip, Grab, Manual, Push | Working |
 | N0BODY (the Studio ghost) lives in the room: drifts between spots, talks, sleeps at night, hides (catch it 3 times), follows you while you skate | Working |

@@ -6,7 +6,12 @@ const KEY='n0ise-room-tv';
 export const TVPOS={x:0,y:1.89,z:-2.47,w:1.04,h:.585};
 export function parseVideo(u){u=(u||'').trim();if(!u)return null;
   let m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/);
-  if(m){const t=(u.match(/[?&]t=(\d+)/)||[])[1];return {kind:'frame',src:`https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&playsinline=1&rel=0&modestbranding=1${t?'&start='+t:''}`}}
+  if(m){
+    const t=u.match(/[?&#](?:t|start)=([0-9hms]+)/)?.[1]||'0';
+    const start=[...t.matchAll(/(\d+)([hms]?)/g)].reduce((n,[,v,k])=>n+Number(v)*(k==='h'?3600:k==='m'?60:1),0);
+    const q=new URLSearchParams({autoplay:1,playsinline:1,rel:0,start,origin:location.origin});
+    return {kind:'frame',src:'https://www.youtube.com/embed/'+m[1]+'?'+q,watch:'https://www.youtube.com/watch?v='+m[1]+'&t='+start};
+  }
   m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/);if(m)return {kind:'frame',src:`https://player.vimeo.com/video/${m[1]}?autoplay=1`};
   m=u.match(/twitch\.tv\/(\w+)/);if(m)return {kind:'frame',src:`https://player.twitch.tv/?channel=${m[1]}&parent=${location.hostname}`};
   if(/\.(mp4|webm|mov|m3u8)(\?|$)/i.test(u))return {kind:'video',src:u};
@@ -52,12 +57,20 @@ export function createTV(scene,{interactive}){
   // CSS3D layer
   const r=new CSS3DRenderer();r.setSize(innerWidth,innerHeight);const dom=r.domElement;dom.id='css3d';document.body.insertBefore(dom,document.getElementById('grain'));
   const css=new THREE.Scene();let obj=null;const PX=1280;
-  function mount(v){unmount();const wrap=document.createElement('div');wrap.className='tvwrap';wrap.style.width=PX+'px';wrap.style.height=Math.round(PX*TVPOS.h/TVPOS.w)+'px';
+  const watch=document.getElementById('tvWatch');
+  function mount(v){unmount();
+    watch.hidden=!v.watch;
+    if(v.watch)watch.onclick=()=>window.open(v.watch,'_blank','noopener');
+const wrap=document.createElement('div');wrap.className='tvwrap';wrap.style.width=PX+'px';wrap.style.height=Math.round(PX*TVPOS.h/TVPOS.w)+'px';
     let m;if(v.kind==='video'){m=document.createElement('video');m.src=v.src;m.autoplay=true;m.controls=true;m.playsInline=true;m.loop=true}
-    else{m=document.createElement('iframe');m.src=v.src;m.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';m.allowFullscreen=true;m.referrerPolicy='strict-origin-when-cross-origin';m.title='TV'}
+    else{m=document.createElement('iframe');
+      // The service worker isolates returning visits. Grant third-party players
+      // their own ephemeral context while keeping Core's isolation intact.
+      if(window.crossOriginIsolated&&new URL(v.src,location.href).origin!==location.origin)m.setAttribute('credentialless','');
+      m.referrerPolicy='strict-origin-when-cross-origin';m.src=v.src;m.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';m.allowFullscreen=true;m.title='TV'}
     scr.material=scrM;osd.visible=false;wrap.appendChild(m);obj=new CSS3DObject(wrap);const s=TVPOS.w/PX;obj.scale.setScalar(s);obj.position.set(TVPOS.x,TVPOS.y,TVPOS.z+.012);css.add(obj);
     led.material.color.set(0x30ff60);light.intensity=.5;scrM.emissive.set(0x0a1020)}
-  function unmount(){if(obj){css.remove(obj);obj.element.remove();obj=null}led.material.color.set(0xff2020);light.intensity=0;scrM.emissive.set(0)}
+  function unmount(){watch.hidden=true;watch.onclick=null;if(obj){css.remove(obj);obj.element.remove();obj=null}led.material.color.set(0xff2020);light.intensity=0;scrM.emissive.set(0)}
   let last=null;try{last=localStorage.getItem(KEY)}catch(e){}
   let visible=true;
   return {preview,group:g,get on(){return !!obj},get last(){return last},

@@ -12,10 +12,11 @@ function loadN0body(){if(globalThis.N0body)return Promise.resolve(globalThis.N0b
 export function createGhost({scene,camera,interactive,toast,onCaught}){
   const cv=document.createElement('canvas');cv.width=cv.height=160;cv.setAttribute('aria-hidden','true');
   cv.style.cssText='position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:.01;pointer-events:none;z-index:0';document.body.appendChild(cv);
-  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.minFilter=THREE.LinearFilter;
-  const mat=new THREE.ShaderMaterial({uniforms:{map:{value:tex},tint:{value:new THREE.Color(1,1,1)},op:{value:1}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  const tex=new THREE.CanvasTexture(cv);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  const mat=new THREE.ShaderMaterial({uniforms:{map:{value:tex},tint:{value:new THREE.Color(1,1,1)},op:{value:1}},transparent:true,depthWrite:false,
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);vec2 s=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));mv.xy+=position.xy*s;gl_Position=projectionMatrix*mv;}',
-    fragmentShader:'uniform sampler2D map;uniform vec3 tint;uniform float op;varying vec2 vUv;void main(){vec3 c=texture2D(map,vUv).rgb;c=max(c-vec3(.12),0.)*1.25;gl_FragColor=vec4(c*tint*op,1.);}'});
+    fragmentShader:'uniform sampler2D map;uniform vec3 tint;uniform float op;varying vec2 vUv;void main(){vec4 c=texture2D(map,vUv);float mask=smoothstep(.035,.18,max(c.r,max(c.g,c.b)));if(mask<.02)discard;gl_FragColor=vec4(c.rgb*tint,mask*c.a*op);}'});
   const g=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);g.scale.setScalar(.34);g.renderOrder=5;g.userData={action:'ghost',noCast:true};g.frustumCulled=false;scene.add(g);interactive.push(g);
   const glow=new THREE.PointLight(0xdfe8ff,.12,1.4,2);scene.add(glow);
   const bubble=document.createElement('div');bubble.id='ghostSay';document.body.appendChild(bubble);
@@ -39,7 +40,7 @@ export function createGhost({scene,camera,interactive,toast,onCaught}){
       const s=follow?.07:hidden?.16:.34;g.scale.setScalar(g.scale.x+(s-g.scale.x)*Math.min(1,dt*3));
       mat.uniforms.op.value=hidden?.55:1;glow.position.copy(g.position);glow.intensity=(night?.35:.08)*(hidden?.3:1)*(follow?.06:1);
       if(night&&!sleeping&&!follow&&Math.random()<dt*.01&&body){sleeping=true;try{body.setMood('SLEEP')}catch(e){}say(pickL('night'),2)}
-      if(body&&body.frames!==api._f){api._f=body.frames;tex.needsUpdate=true}
+      if(body&&body.frames!==api._f){api._f=body.frames;tex.needsUpdate=true;}
       if(follow&&sayT>0)sayT=Math.min(sayT,1.2);
       if(sayT>0){sayT-=dt;v.copy(g.position);v.y+=g.scale.y*.6;v.project(camera);const vis=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&state!=='site';
         bubble.style.transform=`translate(${(v.x+1)/2*innerWidth}px,${(1-v.y)/2*innerHeight}px) translate(-50%,-120%)`;bubble.style.opacity=vis?1:0;if(sayT<=0)bubble.classList.remove('on')}}};

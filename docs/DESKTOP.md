@@ -1,5 +1,7 @@
 # Orchard OS
 
+Right-click the wallpaper, a file, a title bar or a shortcut for actions. Drag desktop icons to arrange them. Core uses a local beta prompt on each desktop load. This is a UI gate only. Direct links and project data remain public to anyone who can access them. Run `node tools/orchard-check.mjs` to verify drag, persistence and the prompt.
+
 Press Cmd/Ctrl + K to switch windows, find projects, change wallpaper, toggle dark mode or create a note.
 
 `desktop.html` is the one desktop for n0ise. It is what the room's monitor shows, available from the hub, and it works on its own in any browser (phone first).

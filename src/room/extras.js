@@ -70,11 +70,26 @@ export function createExtras({scene,camera,dom,W,sfx,toast,onUse}){
   phones.position.set(-.3,dY+.04,-2.05);phones.rotation.set(-Math.PI/2+.2,0,.4);phones.traverse(m=>{if(m.isMesh)m.castShadow=true});scene.add(phones);
   reg(phones,{name:'headphones',desc:'Closed back, one cushion is peeling. Good for the radio.',use:{label:'Listen closer',fn:()=>onUse('radio')}});
   /* ---------- a ball to throw ---------- */
-  const ballM=std({color:0xd8f03a,roughness:.85});const ball=new THREE.Mesh(new THREE.SphereGeometry(.033,20,14),ballM);ball.castShadow=true;ball.position.set(-.9,.033,-.9);scene.add(ball);ball.userData.action='ball';interactive.push(ball);
+  const ballM=std({color:0xd8f03a,roughness:.85});const ball=new THREE.Mesh(new THREE.SphereGeometry(.033,20,14),ballM);ball.castShadow=true;ball.position.set(-.93,.033,.12);scene.add(ball);ball.userData.action='ball';interactive.push(ball);
   const bv=new THREE.Vector3();let ballLive=false;
   function throwBall(){const f=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);ball.position.copy(camera.position).addScaledVector(f,.3);bv.copy(f).multiplyScalar(6.5);bv.y+=1.2;ballLive=true;sfx.pick&&sfx.pick()}
-  function ballStep(dt){if(!ballLive)return;bv.y-=9.8*dt;ball.position.addScaledVector(bv,dt);const p=ball.position,r=.033;let hit=0;
+  function ballStep(dt){
+    const skate=api.skate;
+    if(skate&&document.body.dataset.s==='skate'){
+      const p=skate.P,dx=ball.position.x-p.x*.045,dz=ball.position.z-p.z*.045;
+      if(Math.hypot(dx,dz)<.078&&Math.abs(ball.position.y-p.y*.045)<.095&&p.sp>1&&bv.length()<p.sp*.09){
+        bv.set(Math.cos(p.h)*p.sp*.11,.68,Math.sin(p.h)*p.sp*.11);ballLive=true;sfx.bump?.()
+      }
+    }
+    if(!ballLive)return;
+    const before=ball.position.y;
+bv.y-=9.8*dt;ball.position.addScaledVector(bv,dt);const p=ball.position,r=.033;let hit=0;
     const deskTop=Math.abs(p.x)<.95&&p.z>-2.5&&p.z<-1.7&&p.y<DESK_Y+r&&p.y>DESK_Y-.1;
+    const surface=skate?.surface(p.x,p.z,before-r)||0;
+    if(surface>0&&p.y<surface+r&&bv.y<0){
+      p.y=surface+r;hit=-bv.y;bv.y*=-.48;bv.x*=.9;bv.z*=.9;
+      if(bv.length()<.1)ballLive=false;
+    }
     if(p.y<r){p.y=r;if(bv.y<0){hit=Math.abs(bv.y);bv.y*=-.62;bv.x*=.86;bv.z*=.86}}
     if(deskTop&&bv.y<0){p.y=DESK_Y+r;hit=Math.abs(bv.y);bv.y*=-.55}
     if(p.x<-2.96+r||p.x>2.96-r){p.x=Math.max(-2.96+r,Math.min(2.96-r,p.x));hit=Math.abs(bv.x);bv.x*=-.7}
@@ -148,7 +163,7 @@ export function createExtras({scene,camera,dom,W,sfx,toast,onUse}){
     W.drawer.position.z=-2.1+.365+drawerX;W.kb.position.set(0,DESK_Y+kbLift*.06,-1.84+kbLift*.12);W.kb.rotation.x=-kbLift*.5;
     // dust drifts
     if(amb){amb.step(dt);dp.set(view(amb.dust_ptr(),DN*3))}else for(let i=0;i<DN;i++){ds[i]+=dt*.3;dp[i*3]+=Math.sin(ds[i]*1.3)*.0004;dp[i*3+1]+=Math.sin(ds[i])*.0003-.00008;dp[i*3+2]+=Math.cos(ds[i]*.9)*.0004;if(dp[i*3+1]<.2)dp[i*3+1]=2.7}dg.attributes.position.needsUpdate=true;
-    ballStep(dt);
+    for(let j=0;j<4;j++)ballStep(dt/4);
     msg.material.opacity+=((msg.userData.target||0)-msg.material.opacity)*Math.min(1,dt*3);
     if(!held)return;const h=held;h.t+=dt/.55;const k=ease(h.t);
     if(!h.back){const f=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);hp.copy(camera.position).addScaledVector(f,hd);

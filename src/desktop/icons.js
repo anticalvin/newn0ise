@@ -39,17 +39,10 @@ export function icon(id) {
 }
 
 // Wallpapers: the demo's six abstract gradients, generated as SVG data URLs (no files, no network).
-export const WALLS = [['Signal Hill', '#b8daf6', '#2b5caa', '#7b9ad3', '#e3f1ff'], ['Bruised plum', '#e0d0f4', '#60468f', '#aa85cc', '#f0c7e8'], ['Foreshore', '#d2ece1', '#276d7b', '#77b6ae', '#c6f1df'], ['Apricot', '#f8d7be', '#ad6d84', '#e7a29a', '#ffe8bd'], ['Mineral', '#e3edf3', '#637891', '#9caec0', '#f8f9fa'], ['Deep blue', '#94b3f0', '#142e73', '#456db5', '#9ec9f9']];
+export const WALLS = [['Table Mountain', '#b8daf6', '#2b5caa', '#7b9ad3', '#e3f1ff'], ['Bruised plum', '#e0d0f4', '#60468f', '#aa85cc', '#f0c7e8'], ['Foreshore', '#d2ece1', '#276d7b', '#77b6ae', '#c6f1df'], ['Apricot', '#f8d7be', '#ad6d84', '#e7a29a', '#ffe8bd'], ['Mineral', '#e3edf3', '#637891', '#9caec0', '#f8f9fa'], ['Deep blue', '#94b3f0', '#142e73', '#456db5', '#9ec9f9']];
 export function wallpaper(i) {
   const [, a, b, c, d] = WALLS[i] || WALLS[0];
-  // Offset contour lines along the ridges of the Cape.
-  if(i===0){
-    const ridges=Array.from({length:78},(_,k)=>{
-      const y=310+k*7;
-      return `<path fill="none" stroke="#cafbff" opacity=".32" d="M-20 ${y+65} Q150 ${y-125+k*2} 310 ${y+10} S520 ${y-155+k*2} 630 ${y-120+k} S890 ${y-140} 960 ${y-44} S1140 ${y+35} 1230 ${y-75}"/>`;
-    }).join('');
-    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#352957"/><stop offset=".34" stop-color="#ff9271"/><stop offset=".52" stop-color="#197996"/><stop offset="1" stop-color="#06132e"/></linearGradient></defs><rect width="1200" height="800" fill="url(#sky)"/><circle cx="435" cy="212" r="73" fill="#ffe6ab"/><path fill="#103350" d="M0 395Q150 185 310 320T630 190L875 180 1050 325 1200 240V800H0Z"/>${ridges}</svg>`);
-  }
+  if(i===0)return 'assets/room-cape.jpg';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a" x2=".8" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="b" x1="0" y1="1" x2="1" y2="0"><stop stop-color="${b}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${d}"/></linearGradient><linearGradient id="c" x2=".4" y2="1"><stop stop-color="${d}" stop-opacity=".85"/><stop offset="1" stop-color="${c}" stop-opacity=".1"/></linearGradient></defs><rect width="1200" height="800" fill="url(#a)"/><path d="M-100 550C180 280 290 650 560 335S960 -70 1300 125V800H-100Z" fill="url(#b)"/><path d="M-100 580C180 280 285 690 575 345S970 -60 1300 145" fill="none" stroke="${d}" stroke-opacity=".38" stroke-width="5"/><path d="M-100 790C250 470 440 820 730 470S1060 150 1300 340V800Z" fill="url(#c)"/><path d="M-100 775C250 470 440 820 730 470S1060 150 1300 340" fill="none" stroke="${d}" stroke-opacity=".28" stroke-width="3"/></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }

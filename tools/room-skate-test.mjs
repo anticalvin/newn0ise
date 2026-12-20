@@ -24,3 +24,32 @@ for(const hz of [20,60,120]){
   assert.ok(game.P.slide>.7 && game.speed<speed);
   console.log(hz,game.score-before,game.speed);
 }
+for(const hz of [20,60,120]){
+  for(const mode of ['mega','free','park']){
+    game.reset(mode);
+    let airborne=false,top=0;
+    const p=game.P;
+    for(let j=0;j<hz*(mode==='mega'?6:mode==='free'?11:5);j++){
+      game.update(1/hz,{push:mode==='mega'?0:1});
+      top=Math.max(top,p.y);
+      airborne ||= p.air;
+      assert.ok(!p.bail&&Number.isFinite(p.x+p.z+p.y)&&p.y>=0,mode+' lost contact at '+j);
+      if(mode==='park')assert.ok(p.y>=14.48,'fell through the table');
+    }
+    if(mode==='mega')assert.ok(airborne&&!p.air&&p.sp>9&&p.x>28,'short mega landing at '+hz);
+    if(mode==='free')assert.ok(top>=14.48,'could not reach table at '+hz);
+    if(mode==='park')assert.ok(airborne&&top>17&&Math.cos(p.h)<0,'vert return failed at '+hz);
+    console.log(mode,hz,'passed');
+  }
+}
+// Approach the floor rail on axis. An exit must not magnetize the board back to it.
+game.reset('free');
+Object.assign(game.P,{x:-1.42/.045,z:-.35/.045,y:1.25,air:true,airT:.45,railLock:0,vy:-2,sp:7});
+game.update(1/60,{});
+assert.equal(game.P.grind?.name,'floor rail');
+for(let j=0;j<20;j++)game.update(1/60,{jump:true});
+game.update(1/60,{});
+assert.ok(game.inAir&&!game.grinding);
+for(let j=0;j<16;j++)game.update(1/60,{});
+assert.ok(!game.grinding);
+console.log('floor rail catch and pop passed');

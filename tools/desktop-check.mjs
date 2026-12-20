@@ -70,6 +70,7 @@ if (only.includes('apps')) {
   for (const id of pages) ok(ids.includes(id), `dock has ${id}`);
   for (const id of pages) {
     b.errors.length = 0; await ev(b, `N0Desktop.open(${JSON.stringify(id)})`);
+    if(id==='core')await ev(b,`document.querySelector('input[type=password]').value='Kloof-409';document.querySelector('.dialog form').requestSubmit()`);
     let st = ''; for (let i = 0; i < 80 && st !== 'ready' && st !== 'error'; i++) { await b.sleep(250); st = await ev(b, `N0Desktop.wm.get(${JSON.stringify(id)}).body.querySelector('.appframe').dataset.state`); }
     await b.sleep(id === 'core' || id === 'afterhours' || id === '3d' ? 2500 : 800);
     const sb = await ev(b, `N0Desktop.wm.get(${JSON.stringify(id)}).body.querySelector('iframe').getAttribute('sandbox')`);
@@ -102,7 +103,7 @@ if (only.includes('files')) {
   await ev(b, `N0Desktop.wm.get('files').setPlace('templates')`); await b.sleep(500);
   ok(await ev(b, `document.querySelectorAll('.file').length`) > 0, 'Templates list loads from projects/starters.json');
   await ev(b, `document.querySelector('.file').click()`); ok(await ev(b, `[...document.querySelectorAll('.toolbar button')].some(x=>/Open in n0ise/.test(x.textContent)&&!x.disabled)`), '"Open in n0ise" enables once an item is selected'); await shot(b, 'files-templates');
-  const opened = await ev(b, `(()=>{let u=null;const o=window.open;window.open=(a)=>{u=a;return null};[...document.querySelectorAll('.toolbar button')].find(x=>/Open in n0ise/.test(x.textContent)).click();window.open=o;return u})()`);
+  const opened = await ev(b, `(()=>{let u=null;const o=window.open;window.open=(a)=>{u=a;return null};[...document.querySelectorAll('.toolbar button')].find(x=>/Open in n0ise/.test(x.textContent)).click();document.querySelector('input[type=password]').value='Kloof-409';document.querySelector('.dialog form').requestSubmit();window.open=o;return u})()`);
   ok(/^http:\/\/127\.0\.0\.1:\d+\/core\.html/.test(opened || ''), 'Open in n0ise opens the local Core page: ' + opened);
   noErr(b, 'files'); b.close();
 }
@@ -131,12 +132,12 @@ if (only.includes('persist')) {
   console.log('persistence');
   const b = await launch({ width: 1280, height: 800 }); await boot(b);
   await ev(b, `localStorage.removeItem('n0ise.desktop')`); await boot(b);
-  await ev(b, `N0Desktop.open('files');N0Desktop.open('settings');N0Desktop.open('core');N0Desktop.store.state.wall=3;N0Desktop.wm.snapTo(N0Desktop.wm.get('settings'),'right');N0Desktop.store.flush()`); await b.sleep(500);
+  await ev(b, `N0Desktop.open('files');N0Desktop.open('settings');N0Desktop.open('core');document.querySelector('input[type=password]').value='Kloof-409';document.querySelector('.dialog form').requestSubmit();N0Desktop.store.state.wall=3;N0Desktop.wm.snapTo(N0Desktop.wm.get('settings'),'right');N0Desktop.store.flush()`); await b.sleep(500);
   await boot(b);
   const ws = JSON.parse(await ev(b, 'JSON.stringify(N0Desktop.windows())'));
-  ok(ws.map(w => w.app).join() === 'files,settings,core', 'windows restored in stacking order: ' + ws.map(w => w.app));
+  ok(ws.map(w => w.app).join() === 'files,settings', 'windows restored in stacking order: ' + ws.map(w => w.app));
   ok(ws.find(w => w.app === 'settings').snap === 'right', 'snap state restored'); ok(await ev(b, 'N0Desktop.state().wall') === 3, 'wallpaper restored');
-  const core = ws.find(w => w.app === 'core'); ok(core.min && await ev(b, 'N0Desktop.wm.get("core").body.querySelector(".appframe").dataset.state') !== 'loading' && !(await ev(b, '!!N0Desktop.wm.get("core").body.querySelector("iframe").getAttribute("src")')), 'heavy app comes back minimised and is not started');
+  ok(!ws.some(w=>w.app==='core')&&!await ev(b,'!!N0Desktop.wm.get("core")'), 'Core stays locked on restore');
   // the page saves on pagehide, so freeze that before planting a hostile record and navigating
   await ev(b, `N0Desktop.store.flush=()=>false;localStorage.setItem('n0ise.desktop','{broken')`); await boot(b); ok(await ev(b, 'N0Desktop.windows().length') === 0 && await ev(b, 'N0Desktop.state().v') === 1, 'corrupt storage resets to a clean desktop');
   await ev(b, `N0Desktop.store.flush=()=>false;localStorage.setItem('n0ise.desktop',JSON.stringify({v:99,wall:5}))`); await boot(b); await ev(b, `N0Desktop.open('about')`); await b.sleep(500); ok(JSON.parse(await ev(b, `localStorage.getItem('n0ise.desktop')`)).v === 99, 'a newer saved record is never overwritten');
