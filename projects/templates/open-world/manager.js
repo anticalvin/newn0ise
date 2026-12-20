@@ -77,7 +77,7 @@ export class GeoWorld {
     this.launch=new Launch(this.group);
     this.nightDrive=new NightDrive(this.group,this.car); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.places = new Places(); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
-    this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.storeState = null; this.coarse = new Map();
+    this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.broken={}; this.door=null; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
     this.grainU = { uOrg: { value: new THREE.Vector2() } }; this.pitU = { uPit: { value: new THREE.Vector4(0, 0, 0, 0) }, uPitYaw: { value: 0 } }; this.msg = ''; this.dayRate = 1 / 2880;   /* a day lasts 48 minutes (it was 90 seconds: dusk arrived mid-walk). The Edit toggle still fast-forwards. */ this.lastYaw = 0; this.props = new THREE.Group(); this.group.add(this.props); this.propMeshes = new Map();
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(240000, 240000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b4552, roughness: 0.06, metalness: 0.25 }));
@@ -139,7 +139,7 @@ export class GeoWorld {
     if (this.storeActive) { const ox = this.origin.x, oz = this.origin.z; for (const b of this.storeBoxes()) { const o = boxPush(r.x - ox, r.z - oz, rad, b, this.walker.y); if (o) { r.x = o.x + ox; r.z = o.z + oz; r.moved = true; } } }
     return r;
   }
-  storeBoxes() { const E = this.a.entities; if (!E.recs.has('geo.store')) return []; const rt = E.rt.get('geo.store'); const out = rt.colliders(); const ox = this.store.ox - this.origin.x, oz = this.store.oz - this.origin.z; void ox; void oz; return out; }
+  storeBoxes() { const E = this.a.entities; if (!E.recs.has('geo.store')) return []; const rt = E.rt.get('geo.store'); const out = rt.colliders(); if (this.door && this.door.hp > 0) out.push(this.door.box); return out; }
 
   // ---------- lifecycle ----------
   async open(o = {}) {
@@ -153,7 +153,7 @@ export class GeoWorld {
       let lat = o.lat, lon = o.lon; if (saved && lat == null) { lat = saved.lat; lon = saved.lon; }
       if (lat == null) { lat = START.lat; lon = START.lon; }
       if (!this.active) this.enter();
-      if (saved) { this.edits = saved.edits || this.edits; this.storeStates=saved.storeStates||{}; this.storeState=saved.storeState||null; }
+      if (saved) { this.edits = saved.edits || this.edits; this.storeStates=saved.storeStates||{}; this.broken=saved.broken||{}; this.storeState=saved.storeState||null; }
       if(resumeHome){ lat=BREE.lat; lon=BREE.lon; }
       await this.setFrame(lat, lon, o.region);
       if (this.profile) { a.name = this.profile.name; a.env.set({ time: this.profile.time }); a.ui.brand(); }
@@ -310,12 +310,17 @@ export class GeoWorld {
   shops(d,hf){
     const T=d.size,ox=d.tx*T,oz=d.tz*T,out=new Map();
     const cand = new Map();
-    const kinds={house:'home',detached:'home',residential:'home',apartments:'flats',office:'office',commercial:'office'};
+    const kinds={house:'home',detached:'home',residential:'home',bungalow:'home',semidetached_house:'home',terraced:'home',terrace:'home',cabin:'home',residence:'home',guest_house:'home',
+      apartments:'flats',flats:'flats',dormitory:'flats',hotel:'flats',office:'office',commercial:'office',civic:'office',government:'office',public:'office',townhall:'office',university:'office',college:'office',school:'office',clinic:'office',hospital:'office',library:'office',
+      warehouse:'warehouse',industrial:'warehouse',manufacture:'warehouse',workshop:'warehouse',hangar:'warehouse',retail:'shop',shop:'shop',mall:'shop'};
+    // plain "yes" buildings (two thirds of OSM) get a use from their own footprint and id, so every building has an inside
+    const guess=b=>{ if(kinds[b.k]) return kinds[b.k]; if(b.k!=='yes') return null; const pts=b.p.map(v=>v/10),a=polyArea(pts),r=((Math.abs(b.id)*2654435761)>>>0)/4294967296;
+      if(a<260) return r<.86?'home':'shop'; if(a<700) return r<.4?'office':r<.62?'flats':r<.82?'shop':'warehouse'; return r<.5?'warehouse':r<.8?'office':'flats'; };
     // Keep individual shell draw calls bounded. Retail takes priority.
     let homes=0;
     for(const b of d.buildings){
-      const kind=['restaurant','cafe'].includes(b.am)?b.am:kinds[b.k];
-      if(kind && (!kinds[b.k] || homes++<20))cand.set(b.id,{b,name:b.n,kind});
+      const kind=['restaurant','cafe'].includes(b.am)?b.am:guess(b);
+      if(kind && (kind==='restaurant'||kind==='cafe'||homes++<40))cand.set(b.id,{b,name:b.n,kind});
     }
      for (const b of d.buildings) if (b.shop && /supermarket|convenience|general|kiosk|clothes|bakery/.test(b.shop) || b.am === 'marketplace' || b.am === 'fuel' || /\b(?:kwik|super)?spar\b/i.test(b.n)) cand.set(b.id, { b, name: b.n });
       for (const p of d.pois) { if (!/^(shop:(supermarket|convenience|general|kiosk|bakery|clothes)|amenity:(fuel|restaurant|cafe))/.test(p.k) && !/\b(?:kwik|super)?spar\b/i.test(p.n)) continue;
@@ -356,7 +361,7 @@ export class GeoWorld {
         spec.parameters={size:[w,clamp(S.height||7,6.5,13),d],kind:S.kind,enterable:true,seed:Math.abs(S.id)%1000};
       }
       const state=this.storeStates[S.id]||this.storeState; if(state)spec.state=structuredClone(state); this.storeState=null;
-      a.entities.create(spec); this.storeActive = true;
+      a.entities.create(spec); this.storeActive = true; this.buildDoor(S,w,d,yaw,y+0.02);
       const fl = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 4, d + 0.8), new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness: 0.9 })); fl.position.set(0, y + 0.02 - 2, 0); fl.rotation.y = yaw; fl.receiveShadow = true; this.group.add(fl); this.storeFloor = fl; for (const t of this.tiles.values()) if(t.shops?.get(S.id)?.mesh)t.shops.get(S.id).mesh.visible=false;
       this.say(S.name + (S.kind?' · F to interact':' · walk in, F to use the door and shelves'));
     } catch (e) { this.say('Store interior unavailable: ' + e.message, 4000); this.store.failed = true; }
@@ -364,6 +369,7 @@ export class GeoWorld {
   deactivateStore() {
     const a = this.a; if (!this.storeActive) return;
     try { this.storeStates[this.store.id]=structuredClone(a.entities.get('geo.store').state); a.entities.remove('geo.store'); } catch {}
+    this.disposeDoor();
     if (this.storeFloor) { this.group.remove(this.storeFloor); this.storeFloor.geometry.dispose(); this.storeFloor.material.dispose(); this.storeFloor = null; }
     this.pitU.uPit.value.set(0, 0, 0, 0); this.storeActive = false; for (const t of this.tiles.values()) if(t.shops?.get(this.store.id)?.mesh)t.shops.get(this.store.id).mesh.visible=true;
   }
@@ -584,7 +590,7 @@ export class GeoWorld {
       // origin rebasing keeps every GPU coordinate small, no matter how far the player has travelled
       { const fo = this.focus(); if (!this.storeActive && Math.hypot(fo.x - this.origin.x, fo.z - this.origin.z) > 1500) this.rebase(Math.round(fo.x / 1000) * 1000, Math.round(fo.z / 1000) * 1000); }
       this.t.frame = (this.t.frame || 0) + dt; if (this.t.frame > 1) { this.t.frame = 0; this.frameCheck(); }
-      this.placeFar(); this.ramps.update(this.origin);
+      this.placeFar(); this.ramps.update(this.origin); this.doorTick(dt);
       { const tk = a.input.keys.has('t'); if (!this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
       this.summit.update(dt, inp); this.ranger.update(dt, inp);
       this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : null; this.sim.update(dt, w.x, w.z); this.rig.update(dt); this.trafficHits(); if (this.driving) { const h = this.sim.hitByVehicle(this.car, this.brawl); if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor));
@@ -642,6 +648,67 @@ export class GeoWorld {
     const c = this.car, r = this.graph.nearest(c.x, c.z, 200, true); if (!r) return false;
     const e = r.edge; c.x = r.x; c.z = r.z; c.yaw = Math.atan2(e.b.x - e.a.x, e.b.z - e.a.z); c.speed = 0; c.steer = 0; c.y = this.groundAt(c.x, c.z); this.stuck = 0; return true;
   }
+
+  // ---------- locked doors: houses are locked, you kick the door in ----------
+  buildDoor(S, w, d, yaw, y) {
+    this.disposeDoor();
+    if (S.kind !== 'home') return;                                   // shops, offices, flats and warehouses are open; houses are locked
+    const sx = Math.sin(yaw), cz = Math.cos(yaw), zd = d / 2 - 0.15, px = sx * zd, pz = cz * zd;
+    const root = new THREE.Group(); root.position.set(px, y, pz); root.rotation.y = yaw;
+    const pivot = new THREE.Group(); pivot.position.x = -0.75; root.add(pivot);
+    const tone = [0x5b3a24, 0x2f4a3c, 0x7a2f2a, 0x2c3b52, 0x4b4b4b][Math.abs(S.id) % 5];
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.3, 0.08), new THREE.MeshStandardMaterial({ color: tone, roughness: 0.6, metalness: 0.1 })); leaf.position.set(0.75, 1.15, 0); leaf.castShadow = true; pivot.add(leaf);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshStandardMaterial({ color: 0xc8b070, roughness: 0.3, metalness: 0.8 })); knob.position.set(1.34, 1.05, 0.07); pivot.add(knob);
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.03), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.35, metalness: 0.85 })); lock.position.set(1.34, 1.2, 0.05); pivot.add(lock);
+    this.group.add(root);
+    const broken = !!this.broken[S.id], hp = broken ? 0 : 3;
+    this.door = { id: S.id, root, pivot, px, pz, yaw, y, hp, box: { c: [px, y + 1.15, pz], h: [0.75, 1.15, 0.1], q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)] }, shake: 0, swing: broken ? 1 : 0, t: 0, cool: 0 };
+    pivot.rotation.y = broken ? 1.75 : 0; if (broken) { leaf.material.color.multiplyScalar(0.7); knob.visible = lock.visible = false; }
+    this.door.parts = { leaf, knob, lock };
+  }
+  disposeDoor() {
+    const D = this.door; if (!D) return; this.group.remove(D.root);
+    D.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.door = null; this.hidePrompt();
+  }
+  /** the door the walker is standing at, when it is still locked */
+  doorNear() {
+    const D = this.door; if (!D || D.hp <= 0 || this.driving || this.home || this.god) return null;
+    const w = this.walker, ox = this.origin.x, oz = this.origin.z, dx = w.x - ox - D.px, dz = w.z - oz - D.pz;
+    return Math.hypot(dx, dz) < 2.1 && Math.abs(w.y - D.y) < 1.2 ? D : null;
+  }
+  kick() {
+    const D = this.doorNear(); if (!D || D.cool > 0) return false;
+    D.hp--; D.shake = 0.35; D.cool = 0.5; this.kickSound(D.hp <= 0);
+    try { navigator.vibrate && navigator.vibrate(D.hp <= 0 ? [30, 40, 60] : 25); } catch {}
+    this.say(D.hp <= 0 ? 'Door kicked in' : D.hp === 1 ? 'The frame is giving way' : 'Locked · kick it again', 1800);
+    if (D.hp <= 0) { this.broken[D.id] = 1; D.swing = 0.0001; D.t = 0; D.parts.knob.visible = D.parts.lock.visible = false; }
+    return true;
+  }
+  kickSound(last) {
+    try {
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.kctx || (this.kctx = new A()); if (c.state === 'suspended') c.resume(); const t = c.currentTime, g = c.createGain();
+      g.gain.setValueAtTime(last ? 0.7 : 0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + (last ? 0.5 : 0.28)); g.connect(c.destination);
+      const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(last ? 150 : 110, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.22); o.connect(g); o.start(t); o.stop(t + 0.5);
+      const n = c.createBuffer(1, c.sampleRate * 0.25, c.sampleRate), ch = n.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 3);
+      const ns = c.createBufferSource(), ng = c.createGain(); ng.gain.value = last ? 0.5 : 0.28; ns.buffer = n; ns.connect(ng); ng.connect(c.destination); ns.start(t);
+    } catch {}
+  }
+  doorTick(dt) {
+    const D = this.door; if (!D) { this.hidePrompt(); return; }
+    D.cool = Math.max(0, D.cool - dt);
+    if (D.shake > 0) { D.shake = Math.max(0, D.shake - dt); D.pivot.rotation.y = Math.sin(D.shake * 70) * D.shake * 0.28 * (D.hp <= 0 ? 0 : 1); }
+    if (D.hp <= 0 && D.swing < 1) { D.t += dt; D.swing = Math.min(1, D.t / 0.45); const k = 1 - Math.pow(1 - D.swing, 3); D.pivot.rotation.y = 1.75 * k; D.root.position.y = D.y - Math.sin(D.swing * Math.PI) * 0.0; }
+    if (this.doorNear()) this.showPrompt(); else this.hidePrompt();
+  }
+  showPrompt() {
+    if (!this.hud) return; let b = this.kickBtn;
+    if (!b) { b = this.kickBtn = document.createElement('button'); b.className = 'gkick'; b.textContent = 'Locked · kick the door in (F)';
+      Object.assign(b.style, { position: 'fixed', left: '50%', bottom: 'calc(150px + env(safe-area-inset-bottom))', transform: 'translateX(-50%)', minHeight: '44px', padding: '0 20px', borderRadius: '22px', border: '1px solid rgba(255,255,255,.35)', background: 'rgba(20,20,20,.62)', color: '#fff', font: '600 15px system-ui,sans-serif', backdropFilter: 'blur(14px)', webkitBackdropFilter: 'blur(14px)', zIndex: 30, touchAction: 'manipulation' });
+      b.onclick = () => this.kick(); this.hud.appendChild(b); }
+    b.style.display = '';
+  }
+  hidePrompt() { if (this.kickBtn) this.kickBtn.style.display = 'none'; }
+
   storeTick() {
     if(this.home || this.god)return;
     const {x,z}=this.walker;
@@ -671,6 +738,7 @@ export class GeoWorld {
     if (this.driving) { this.car.mesh.userData.model.setDoor(0,true);this.closeDoor=.95; this.driving = false; const c = this.car; this.walker.x = c.x - Math.cos(c.yaw) * 2.4; this.walker.z = c.z + Math.sin(c.yaw) * 2.4; this.walker.y = this.groundAt(this.walker.x, this.walker.z); this.walker.yaw = c.yaw; return { ok: true, msg: 'Out of the car' }; }
     if (this.region && Math.hypot(this.walker.x - this.car.x, this.walker.z - this.car.z) < 5) { this.car.mesh.userData.model.setDoor(0,true);this.closeDoor=.72;
       this.driving = true; this.brawl.holster(); this.a.cam.dist = Math.max(this.a.cam.dist, 8); return { ok: true, msg: 'In the car · W throttle, S brake, A D steer, Space handbrake, F to get out' }; }
+    if (this.kick()) return { ok: true, msg: 'Kick' };
     if (this.storeActive) return this.a.core.exec({ cmd: 'interact.use' });
     return { ok: false, msg: 'Nothing to use here. Walk up to your car (F) or a shop door.' };
   }
@@ -679,7 +747,7 @@ export class GeoWorld {
   save() {
     if (!this.active || !this.ready) return false;
     const ll = this.home ? this.latLon(this.home.returnTo.x,this.home.returnTo.z) : this.latLon(), actors = {}; if (this.regionKey) actors[this.regionKey] = this.sim.serialize(); const prev = Storage.load(); if (prev && prev.actors) for (const k of Object.keys(prev.actors)) if (!actors[k]) actors[k] = prev.actors[k];
-    return Storage.save({ v: 1, upstairs:!!this.home, region: this.regionKey, lat: ll.lat, lon: ll.lon, yaw: this.walker.yaw, time: this.a.env.p.time, car: { x: this.car.x, z: this.car.z, y:this.car.y, yaw: this.car.yaw, hue: this.car.hue, driving: this.driving }, actors, edits: this.edits, storeStates: this.storeActive ? {...this.storeStates,[this.store.id]:this.a.entities.get('geo.store').state} : this.storeStates });
+    return Storage.save({ v: 1, upstairs:!!this.home, region: this.regionKey, lat: ll.lat, lon: ll.lon, yaw: this.walker.yaw, time: this.a.env.p.time, car: { x: this.car.x, z: this.car.z, y:this.car.y, yaw: this.car.yaw, hue: this.car.hue, driving: this.driving }, actors, edits: this.edits, broken:this.broken, storeStates: this.storeActive ? {...this.storeStates,[this.store.id]:this.a.entities.get('geo.store').state} : this.storeStates });
   }
 
   // ---------- HUD ----------
