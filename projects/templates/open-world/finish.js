@@ -28,6 +28,7 @@ export function grain() {
 
 export const groundFinish = `
   vec2 st = vLocal.xz;
+  { vec3 fn = cross(dFdx(vLocal), dFdy(vLocal)); if (abs(fn.y) < 0.55 * length(fn)) st = vec2(vLocal.x + vLocal.z, vLocal.y * 1.0); }   // a steep face (viaduct side, cutting) takes its grain along the wall instead of streaking down it
   float grit = texture2D(uGrain,st*.25).r-.5;
   float wear = texture2D(uGrain,st*.025).r-.5;
   diffuseColor.rgb *= 1.0 + grit*.68 + wear*.46;
