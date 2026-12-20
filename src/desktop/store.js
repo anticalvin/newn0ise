@@ -4,7 +4,7 @@ import { isNum, clamp, uid } from './util.js';
 
 export const KEY = 'n0ise.desktop', VERSION = 1;
 export const LIMITS = { windows: 8, notes: 60, noteChars: 40000, recent: 24, wall: 6 };
-export const defaults = () => ({ v: VERSION, wall: 0, prefs: { sound: true, dark: false, reduce: false, magnify: true }, windows: [], notes: [{ id: 'readme', name: 'Read me.txt', text: 'Welcome to your n0ise desktop.\n\nOpen Studio, Effects, Lab or 3D from the dock. Your work lives in this browser; Files shows it all in one place.\n\nDrag a window to an edge to snap it. Alt + arrow keys snap from the keyboard. Cmd or Ctrl + K searches.', updated: 0 }], recent: [] });
+export const defaults = () => ({ v: VERSION, wall: 0, prefs: { sound: true, dark: false, reduce: false, magnify: true }, windows: [], notes: [{ id: 'readme', name: 'Read me.txt', text: 'Welcome to your Orchard OS.\n\nOpen Studio, Effects, Lab or 3D from the dock. Your work lives in this browser; Files shows it all in one place.\n\nDrag a window to an edge to snap it. Alt + arrow keys snap from the keyboard. Cmd or Ctrl + K searches.', updated: 0 }], recent: [] });
 
 const rect = r => r && isNum(r.x) && isNum(r.y) && isNum(r.w) && isNum(r.h) ? { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) } : null;
 const str = (s, n) => typeof s === 'string' ? s.slice(0, n) : '';

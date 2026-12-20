@@ -85,15 +85,15 @@ test('frame: only local relative app addresses resolve', () => {
 test('wiring: desktop.html, the bundle hash, the room and the service worker agree', () => {
   const html = read('desktop.html'), m = html.match(/assets\/desktop\.js\?v=(\w+)/); assert.ok(m, 'bundle referenced');
   assert.equal(crypto.createHash('sha1').update(fs.readFileSync(path.join(root, 'assets/desktop.js'))).digest('hex').slice(0, 8), m[1], 'run node tools/build.mjs');
-  assert.ok(!/https?:\/\//.test(html.replace(/<meta[^>]*>/g, '')), 'desktop.html loads nothing from a CDN');
+  assert.ok(!/https?:\/\//.test(html.replace(/<(?:meta|link rel="canonical")[^>]*>/g, '')), 'desktop.html loads nothing from a CDN');
   const crt = read('src/room/crt.js'), room = read('index.html');
   assert.match(crt, /desktop\.html/); assert.match(crt, /n0\.desktop\.ready/); assert.match(crt, /origin!==location\.origin/, 'origin checked');
-  assert.ok(!room.includes('id="launcher"'), 'the old launcher is gone'); assert.match(room, /id="site"[^>]*title="n0ise desktop"/);
+  assert.ok(!room.includes('id="launcher"'), 'the old launcher is gone'); assert.match(room, /id="site"[^>]*title="Orchard OS"/);
   assert.ok(!/sandbox/.test(room.match(/<iframe id="site"[^>]*>/)[0]), 'the first-party desktop frame itself is not sandboxed (its apps are)');
   const sw = read('sw.js'); assert.ok(sw.includes("'desktop.html'") && sw.includes("'ui/desktop.css'"));
 });
 test('wiring: the monitor opens on one click (no extra boot state) and the old 2 s boot is gone', () => {
   const main = read('src/room/main.js'), fn = main.slice(main.indexOf('function enterMonitor'), main.indexOf('function showSite'));
   assert.ok(!/setState\('booting'\)/.test(fn) && !/setTimeout\(go,2000\)/.test(fn), 'no booting detour');
-  assert.match(fn, /setState\('zoom'\)/); assert.match(fn, /sfx\.click\(\)/); assert.match(fn, /tween\(VIEWS\.site\(\),1\.05/);
+  assert.match(fn, /setState\('zoom'\)/); assert.match(fn, /sfx\.click\(\)/); assert.match(fn, /tween\(VIEWS\.site\(\),\.45,showSite/);
 });

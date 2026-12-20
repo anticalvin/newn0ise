@@ -31,9 +31,9 @@ export function start({ storage = localStorage } = {}) {
     onFocus(w) { syncChrome(); },
   });
   function syncChrome() {
-    const w = wm.active; $('#activeMenu').textContent = w ? w.title : 'n0ise';
+    const w = wm.active; $('#activeMenu').textContent = w ? w.title : 'Orchard OS';
     for (const b of dock.querySelectorAll('[data-app]')) { const wins = wm.all().filter(x => x.app === b.dataset.app); b.classList.toggle('running', wins.length > 0); b.classList.toggle('front', !!w && w.app === b.dataset.app); b.setAttribute('aria-pressed', !!w && w.app === b.dataset.app ? 'true' : 'false'); }
-    desk.dataset.windows = String(wm.count()); if (embedded) parent.postMessage({ type: 'n0.desktop.title', title: w ? w.title : 'desktop' }, location.origin);
+    desk.dataset.windows = String(wm.count()); if (embedded) parent.postMessage({ type: 'n0.desktop.title', title: w ? w.title : 'Orchard OS' }, location.origin);
   }
 
   const base = {
@@ -94,11 +94,11 @@ export function start({ storage = localStorage } = {}) {
   document.addEventListener('pointerdown', e => { if (menu && !e.target.closest('.menupop,#menubar .menu')) hideMenu(); });
   const act = () => wm.active;
   const entries = {
-    brand: () => [['About n0ise desktop', () => openApp('about')], ['Settings', () => openApp('settings')], ['Search apps and files', openLauncher, 'Ctrl K'], null, ...(embedded ? [['Return to room', leave]] : []), ['Fullscreen', toggleFullscreen]],
+    brand: () => [['About Orchard OS', () => openApp('about')], ['Settings', () => openApp('settings')], ['Search apps and files', openLauncher, 'Ctrl K'], null, ...(embedded ? [['Return to room', leave]] : []), ['Fullscreen', toggleFullscreen]],
     app: () => { const w = act(), a = w && byId(w.app); return [...(w ? [['Close window', () => wm.close(w), 'Alt W'], ['Minimise', () => wm.minimize(w), 'Alt M'], ['Zoom', () => wm.toggleMax(w), 'Alt Enter']] : [['No window open', () => { }, '', true]]), ...(a && a.kind === 'page' ? [null, ['Reload ' + a.name, () => w.content.reload()], ['Open ' + a.name + ' in n0ise', () => openExternal(pageUrl(a, null))]] : [])]; },
     file: () => [['New note', () => openApp('notes', 'new')], ['Open Files', () => openApp('files')], ['Search…', openLauncher, 'Ctrl K'], null, ['Close window', () => act() && wm.close(act()), 'Alt W']],
     window: () => [['Snap left', () => act() && wm.arrow(act(), 'left'), 'Alt ←'], ['Snap right', () => act() && wm.arrow(act(), 'right'), 'Alt →'], ['Zoom', () => act() && wm.toggleMax(act()), 'Alt ↑'], ['Minimise', () => act() && wm.minimize(act()), 'Alt M'], null, ...wm.all().map(w => [(w.min ? '(min) ' : '') + w.title, () => wm.focus(w)])],
-    help: () => [['Keyboard shortcuts', showShortcuts], ['About n0ise desktop', () => openApp('about')]],
+    help: () => [['Keyboard shortcuts', showShortcuts], ['About Orchard OS', () => openApp('about')]],
   };
   $('#brand').append(icon('brand'));
   $('#brand').addEventListener('click', e => showMenu(e.currentTarget, entries.brand()));
@@ -121,16 +121,27 @@ export function start({ storage = localStorage } = {}) {
     hideMenu();
     modal((box, close) => {
       box.classList.add('launcher'); box.setAttribute('aria-label', 'Search apps and files');
-      const q = el('input'); q.type = 'search'; q.placeholder = 'Search apps, notes and projects'; q.setAttribute('aria-label', 'Search'); q.autocomplete = 'off'; q.spellcheck = false;
+      const q = el('input'); q.type = 'search'; q.placeholder = 'Find apps, windows, files or commands'; q.setAttribute('aria-label', 'Search'); q.autocomplete = 'off'; q.spellcheck = false;
       const list = el('div', 'results', null, { role: 'listbox' }); box.append(q, list);
       let all = []; let cursor = 0; let files = [];
-      import('./files.js').then(m => m.everything()).then(d => { files = [...d.projects, ...d.saves, ...d.creations].slice(0, 40); draw(); });
+      import('./files.js').then(m => m.everything()).then(d => { files = [...d.projects, ...d.saves, ...d.creations]; draw(); });
       const draw = () => {
         const s = q.value.trim().toLowerCase();
         const apps = APPS.filter(a => !a.hidden).map(a => ({ name: a.name, sub: a.blurb || '', ic: a.icon, run: () => openApp(a.id) }));
         const notes = store.state.notes.map(n => ({ name: n.name, sub: 'Note', ic: 'note', run: () => openApp('notes', n.id) }));
         const fl = files.map(f => ({ name: f.name, sub: f.sub || f.kind, ic: f.kind === 'save' ? 'disk' : (byId(f.app) || {}).icon || 'folder', run: () => openApp(f.app, f.start ? { start: f.start } : null, f.name) }));
-        all = [...apps, ...notes, ...fl].filter(x => !s || (x.name + ' ' + x.sub).toLowerCase().includes(s)).slice(0, 30);
+        const windows = wm.all().map(w => ({name:w.title, sub:w.min?'Restore window':'Switch window', ic:byId(w.app)?.icon||'folder', run:()=>wm.focus(w)}));
+        const commands = [
+          ['New note',()=>openApp('notes','new')],
+          ['Change wallpaper',()=>{store.state.wall=(store.state.wall+1)%WALLS.length;applyPrefs()}],
+          ['Toggle dark mode',()=>{store.state.prefs.dark=!store.state.prefs.dark;applyPrefs()}],
+          ['Show keyboard shortcuts',showShortcuts],
+          ['Toggle fullscreen',toggleFullscreen],
+          ['About Orchard OS',()=>openApp('about')]
+        ].map(([name,run])=>({name,run,ic:'brand',sub:'Command'}));
+        const words=s.split(/\s+/);
+        all = [...windows,...apps,...commands,...notes,...fl].filter(x=>words.every(word=>(x.name+' '+x.sub).toLowerCase().includes(word)))
+          .sort((a,b)=>Number(b.name.toLowerCase().startsWith(s))-Number(a.name.toLowerCase().startsWith(s))).slice(0,30);
         cursor = clamp(cursor, 0, Math.max(0, all.length - 1)); list.replaceChildren();
         all.forEach((x, i) => { const b = btn('', () => { close(); x.run(); }, 'res' + (i === cursor ? ' sel' : ''), { role: 'option', 'aria-selected': i === cursor ? 'true' : 'false' }); const t = el('span', 'stretch'); t.append(el('b', '', x.name), el('span', 'muted', x.sub)); b.append(icon(x.ic), t); list.append(b); });
         if (!all.length) list.append(el('p', 'muted pad', 'Nothing matches “' + q.value.trim().slice(0, 40) + '”.'));
@@ -156,7 +167,7 @@ export function start({ storage = localStorage } = {}) {
   for (const a of APPS.filter(x => x.dock)) { const b = launchButton(a, 'dockbtn'); b.dataset.app = a.id; dock.append(b); }
   for (const ev of ['pointerover', 'focusin', 'touchstart']) dock.addEventListener(ev, e => { const b = e.target.closest && e.target.closest('[data-app]'); const a = b && byId(b.dataset.app); if (a && a.url && window.n0Prefetch) window.n0Prefetch(a.url); }, { passive: true });
   const icons = $('#icons');
-  for (const [ic, label, fn] of [['disk', 'n0ise HD', () => openApp('files', 'recent')], ...(isMobile() ? [] : [['core', 'Projects', () => openApp('files', 'projects')]]), ['photo', 'Creations', () => openApp('files', 'creations')], ['note', 'Notes', () => openApp('files', 'notes')]]) icons.append(launchButton({ icon: ic, name: label }, 'desktop-icon', label, fn));
+  for (const [ic, label, fn] of [['disk', 'Orchard HD', () => openApp('files', 'recent')], ...(isMobile() ? [] : [['core', 'Projects', () => openApp('files', 'projects')]]), ['photo', 'Creations', () => openApp('files', 'creations')], ['note', 'Notes', () => openApp('files', 'notes')]]) icons.append(launchButton({ icon: ic, name: label }, 'desktop-icon', label, fn));
 
   /* ---------- clock ---------- */
   const clock = () => { $('#clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };

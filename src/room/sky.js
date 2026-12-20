@@ -124,6 +124,19 @@ export function createSky(scene,{center,mobile}){
   const movers=[0,1,2,3].map(i=>{const c=mkCar(carCols[(i*2+1)%6]);const dir=i%2?1:-1;c.userData={dir,sp:8+r()*6,x:-80+r()*160,lane:dir>0?-7.6:-10.4};c.rotation.y=dir>0?0:Math.PI;
     [[2.15,.55],[2.15,-.55]].forEach(([x,z])=>{const s=new THREE.Sprite(hlM);s.position.set(x,.7,z);s.scale.setScalar(.9);c.add(s)});
     [[-2.15,.6],[-2.15,-.6]].forEach(([x,z])=>{const s=new THREE.Sprite(tlM);s.position.set(x,.75,z);s.scale.setScalar(.5);c.add(s)});g.add(c);return c});
+  // One signal cycle controls both lanes and the pedestrians crossing below the window.
+  const crossing=new THREE.Mesh(new THREE.PlaneGeometry(3,7.6),std({map:cv(128,256,x=>{
+    x.fillStyle='#303033';x.fillRect(0,0,128,256);x.fillStyle='#dad6be';
+    for(let j=5;j<256;j+=26)x.fillRect(6,j,116,12);
+  })}));
+  crossing.rotation.x=-Math.PI/2;crossing.position.set(4,STREET+.015,-9);g.add(crossing);
+  const signal=new THREE.MeshBasicMaterial();
+  for(const [x,z] of [[1,-4.8],[7,-13.2]]){
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,3,6),lampM);
+    pole.position.set(x,STREET+1.5,z);g.add(pole);
+    const light=new THREE.Mesh(new THREE.BoxGeometry(.34,.46,.34),signal);
+    light.position.set(x,STREET+3,z);g.add(light);
+  }
   // people on the pavements, some walking dogs
   const peds=[];{const coats=[0x2a2a30,0x6a2a2a,0x2a4a6a,0xc8b89a,0x3a5a3a,0x8a6a2a,0x111111,0xb04a6a],skinC=[0xe0b08a,0x8a5a3a,0xc89a7a,0x5a3a2a,0xf0c8a0];
    for(let i=0;i<18;i++){const p=new THREE.Group();const coat=std({color:coats[i%coats.length],roughness:.85}),leg=std({color:0x22242a,roughness:.9});
@@ -171,8 +184,31 @@ export function createSky(scene,{center,mobile}){
   out.setHour=setHour;out.sunL=sunL;out.moonL=moonL;out.hemi=hemi;out.spill=spill;out.sky=sky;
   let pt=0;
   out.tick=(t,dt=.016)=>{su.time.value=t;windT.value=t;
-    movers.forEach(c=>{const u=c.userData;u.x+=u.dir*u.sp*dt;if(u.x>90)u.x=-90;if(u.x<-90)u.x=90;c.position.set(u.x,STREET,u.lane)});
-    peds.forEach(p=>{const u=p.userData;u.x+=u.dir*u.sp*dt;if(u.x>75)u.x=-75;if(u.x<-75)u.x=75;u.ph+=dt*u.sp*3.6;p.position.set(u.x,STREET+.18+Math.abs(Math.sin(u.ph))*.04,u.z);u.L[0].rotation.z=Math.sin(u.ph)*.5;u.L[1].rotation.z=-Math.sin(u.ph)*.5});
+    const phase=t%26;
+    signal.color.set(phase<8?0xff2711:phase>24?0xffab00:0x36ff93);
+    // Integrate a two-second acceleration and braking ramp over a 90 m block.
+    const drive=Math.max(0,phase-8);
+    const distance=90/16*(drive<2?drive*drive/4:drive<16?drive-1:16-(18-drive)**2/4);
+    movers.forEach((c,i)=>{
+      const u=c.userData,offset=(distance+90*(Math.floor(t/26)+Math.floor(i/2)))%180;
+      c.position.set(4+u.dir*(offset-5-(offset>95?180:0)),STREET,u.lane);
+    });
+    peds.forEach((p,i)=>{
+      const u=p.userData;
+      let walking=true;
+      if(i<2){
+        const dir=Math.floor(t/26)%2?-1:1;
+        const k=Math.max(0,Math.min(1,(phase-.4-i*.6)/6.6));
+        walking=k>0&&k<1;u.x=3.4+i*1.2;u.z=-9+dir*(.5-k)*10;
+        p.rotation.y=dir*Math.PI/2;
+      }else{
+        u.x+=u.dir*u.sp*dt;if(u.x>75)u.x=-75;if(u.x<-75)u.x=75;
+      }
+      if(walking)u.ph+=dt*u.sp*3.6;
+      const stride=walking?Math.sin(u.ph):0;
+      p.position.set(u.x,STREET+(u.z<-5.2&&u.z>-12.8?0:.18)+Math.abs(stride)*.04,u.z);
+      u.L[0].rotation.z=stride*.5;u.L[1].rotation.z=-stride*.5;
+    });
     pt+=dt;const a=(pt*.012)%1;plane.position.set(-200+a*400,80+Math.sin(a*6)*4,-180);plane.material.opacity=(Math.sin(t*6)>.6?1:0)*out.nightk};
   setHour(localHour());
   return out;

@@ -74,7 +74,7 @@ export function buildNotes(body, win, ctx) {
 
 export function buildSettings(body, win, ctx) {
   const p = el('div', 'sheet scroll'), s = ctx.store.state;
-  p.append(el('h1', '', 'Settings'), el('div', 'muted', 'n0ise desktop · ' + ctx.version));
+  p.append(el('h1', '', 'Settings'), el('div', 'muted', 'Orchard OS · ' + ctx.version));
   p.append(el('h2', '', 'Wallpaper'));
   const grid = el('div', 'wallgrid'); p.append(grid);
   const drawWalls = () => { grid.replaceChildren(); WALLS.forEach((w, i) => { const b = btn('', () => { s.wall = i; ctx.applyPrefs(); drawWalls(); }, i === s.wall ? 'selected' : '', { 'aria-pressed': i === s.wall ? 'true' : 'false', 'aria-label': w[0] }); const im = el('img'); im.alt = ''; im.src = wallpaper(i); b.append(im, el('span', '', w[0])); grid.append(b); }); }; drawWalls();
@@ -92,7 +92,7 @@ export function buildSettings(body, win, ctx) {
 
 export function buildAbout(body, win, ctx) {
   const p = el('div', 'sheet center'); const a = icon('brand'); a.classList.add('aboutlogo');
-  p.append(a, el('h1', '', 'n0ise desktop'), el('b', '', 'Version ' + ctx.version), el('p', '', 'A small computer for the n0ise room.'), el('p', 'muted', 'Window look from the Rotten Orchard demo. Original icons and wallpapers. Every app runs in a sandboxed frame.'),
+  p.append(a, el('h1', '', 'Orchard OS'), el('b', '', 'Version ' + ctx.version), el('p', '', 'Designed in the Foreshore. Stand sold separately.'), el('p', 'muted', 'Window look from the Rotten Orchard demo. Original icons and wallpapers. Every app runs in a sandboxed frame.'),
     btn('Settings', () => ctx.openApp('settings'))); body.append(p); return {};
 }
 export const NATIVE = { files: buildFiles, notes: buildNotes, settings: buildSettings, about: buildAbout };

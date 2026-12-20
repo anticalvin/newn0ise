@@ -4,7 +4,7 @@
 
 | Feature | Status |
 |---|---|
-| Monitor click (one click) → zoom with bezel visible → the n0ise desktop (`desktop.html`, see `docs/DESKTOP.md`): windows, dock and a curated set of sandboxed apps (Studio, Effects, Camera, Lab, 3D, Character, Nodes, Core, After Hours, Files, Notes). ⏻ back to the room, Esc | Working |
+| Monitor click (one click) → zoom with bezel visible → Orchard OS (`desktop.html`, see `docs/DESKTOP.md`): windows, dock and a curated set of sandboxed apps (Studio, Effects, Camera, Lab, 3D, Character, Nodes, Core, After Hours, Files, Notes). ⏻ back to the room, Esc | Working |
 | CRT look (scanlines, RGB mask, vignette, glass reflection, roll bar, flicker, chromatic fringe, power-on/off) and CRT on/off toggle (flat full-viewport view), saved in `localStorage` | Working (Approximated: curvature is a rounded mask plus a bulged glass overlay, because a cross-document iframe cannot be rendered to a texture or warped per pixel; chromatic fringe is an SVG filter, desktop only) |
 | "fit" expands the screen to the viewport (readable on phones) | Working |
 | Lighting: PBR materials with bump/roughness, soft shadows, environment light, baked-look contact AO decals, bloom, ACES | Working (AO is decals, not a bake) |
@@ -23,7 +23,9 @@
 | Wall TV: YouTube, Vimeo, Twitch or direct video, as a CSS3D iframe in the room | Working (some videos block embedding) |
 | Ambience: room tone, city, passing cars (panned), birds by day, crickets at night, clock, CRT whine | Working |
 | The desktop is preloaded while the room idles; the monitor opens onto a finished screen. Monitor apps render at a larger virtual size and without the SVG chroma filter (it froze WebGL apps like Effects) | Working |
-| Skate v2: hold to crouch and release to pop (higher with a longer hold), flips and grabs by direction, spins, manuals with a balance bar, grinds that catch automatically and follow curves (50-50, 5-0, nose, board, crooked, smith), combo multiplier, bails | Working (custom kinematic controller, not Rapier) |
+| Hold Ollie and swipe left or right for kickflip or heelflip, up for tre flip, down for varial. On a standard gamepad pull the right stick down, then flick left, right or up. Brake and steer to powerslide. | Working |
+| Speed, charge and best line on this browser. Test with `node tools/room-skate-test.mjs` at 20, 60 and 120 Hz. | Working |
+| Skate: hold to crouch and release to pop (higher with a longer hold), flips and grabs by direction, spins, manuals with a balance bar, grinds that catch automatically and follow curves (50-50, 5-0, nose, board, crooked, smith), combo multiplier, bails | Working (custom kinematic controller, not Rapier) |
 | Park on the desk: bowl with coping, two quarter pipes with vert airs, funbox, ledge, manual pad, kicker, rails | Working |
 | Free skate: the whole room is the level (floor, rug, plank up to the desk, floor quarter pipe, kicker, book ledge, rail, desk edge), hidden N 0 I S E letters | Working |
 | Controller: A ollie, X flip, B grab, Y manual, LB/RB spin, RT push, LT brake, Back reset, Start exit, rumble. Keyboard: Space, J/F, K, Shift/L, Q/E, R. Touch: Ollie, Flip, Grab, Manual, Push | Working |

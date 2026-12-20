@@ -131,9 +131,9 @@ function showSite(){setState('site');screenUI.show();tw=null}
 function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>{const v=fromSeat?'seat':'room';tween(VIEWS[v](),.5,()=>{setState(v);hint()})})}
 /* skate mode */
 const SKI={steer:0,push:0,jump:false,flip:false,grab:false,manual:false,dir:'none',spin:0,balance:0};const keys=new Set();let flipEdge=false,gpPrev=[];
-function enterSkate(mode='park'){if(state==='skate')return;if(mode==='park'&&state!=='park'){if(FREE[state]||state==='wall'){goView('park',1);onTw(()=>enterSkate())}return}if(mode==='free'&&!FREE[state]&&state!=='park'&&state!=='wall')return;keys.clear();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();skate.reset(mode);skateMode=mode;ghost.follow(skate.sk);ghost.nudge('skate');$('letters').textContent=mode==='free'?skate.letters().join(' '):'';closePanels();spray.active=false;setState('skate');camera.near=.008;camera.updateProjectionMatrix();$('touch').classList.toggle('on',mobile||matchMedia('(pointer:coarse)').matches);$('skx').style.display='block';$('hint').innerHTML=mobile?'':'<b>W</b> push · <b>A/D</b> steer · hold <b>Space</b>, release to ollie · <b>J</b>+arrow flip · hold <b>K</b>+arrow grab · hold <b>Shift</b> manual · <b>Q/E</b> spin · land on rails to grind · <b>R</b> reset · controller works too';
- skateCam.init=true;score.innerHTML=(mode==='free'?'free skate · find N 0 I S E':'drop in')+'<small>score 0</small>';score.style.opacity=1;scoreT=3;fovT=60}
-function exitSkate(){if(state!=='skate')return;keys.clear();Object.keys(touch).forEach(k=>touch[k]=false);ghost.follow(null);$('touch').classList.remove('on');$('skx').style.display='none';camera.near=.02;camera.updateProjectionMatrix();setState(skateMode==='free'?'room':'park');tween(skateMode==='free'?VIEWS.room():VIEWS.park(),1,()=>{});$('combo').innerHTML='';$('bal').style.opacity=0;$('letters').textContent='';hint();sfx.roll&&sfx.roll(0,0);sfx.grind(false);score.style.opacity=0}
+function enterSkate(mode='park'){if(state==='skate')return;if(mode==='park'&&state!=='park'){if(FREE[state]||state==='wall'){goView('park',1);onTw(()=>enterSkate())}return}if(mode==='free'&&!FREE[state]&&state!=='park'&&state!=='wall')return;keys.clear();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();skate.reset(mode);skateMode=mode;ghost.follow(skate.sk);ghost.nudge('skate');$('letters').textContent=mode==='free'?skate.letters().join(' '):'';closePanels();spray.active=false;setState('skate');camera.near=.008;camera.updateProjectionMatrix();$('touch').classList.toggle('on',mobile||matchMedia('(pointer:coarse)').matches);$('run').style.display=$('skx').style.display='block';$('hint').innerHTML=mobile?'':'<b>W</b> push · <b>A/D</b> steer · hold <b>Space</b>, release to ollie · <b>J</b>+arrow flip · hold <b>K</b>+arrow grab · hold <b>Shift</b> manual · <b>Q/E</b> spin · land on rails to grind · <b>R</b> reset · controller works too';
+ loadedStick=false;flick=null;skateCam.init=true;score.innerHTML=(mode==='free'?'free skate · find N 0 I S E':'drop in')+'<small>'+(mobile?'Swipe Ollie to flip':'S + turn to slide · right stick ↓ then flick')+'</small>';score.style.opacity=1;scoreT=3;fovT=60}
+function exitSkate(){if(state!=='skate')return;keys.clear();Object.keys(touch).forEach(k=>touch[k]=false);ghost.follow(null);$('touch').classList.remove('on');$('run').style.display=$('skx').style.display='none';camera.near=.02;camera.updateProjectionMatrix();setState(skateMode==='free'?'room':'park');tween(skateMode==='free'?VIEWS.room():VIEWS.park(),1,()=>{});$('combo').innerHTML='';$('bal').style.opacity=0;$('letters').textContent='';hint();sfx.roll&&sfx.roll(0,0);sfx.grind(false);score.style.opacity=0}
 const skateCam={pos:new THREE.Vector3(),look:new THREE.Vector3(),h:0,init:true},sp=new THREE.Vector3();
 let skateMode='park';
 function skateCamUpdate(dt){skate.cameraTarget(sp);const hh=skate.camHeading(),wr=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
@@ -142,6 +142,7 @@ function skateCamUpdate(dt){skate.cameraTarget(sp);const hh=skate.camHeading(),w
  const tp=new THREE.Vector3(sp.x-fx*back-fz*.034,sp.y+up,sp.z-fz*back+fx*.034),tl=new THREE.Vector3(sp.x+fx*(.05+v*.05),sp.y+.03,sp.z+fz*(.05+v*.05));
  if(skateCam.init){camPos.copy(tp);camLook.copy(tl);skateCam.init=false}else{camPos.lerp(tp,1-Math.exp(-dt*11));camLook.lerp(tl,1-Math.exp(-dt*12))}
  camPos.y=Math.max(camPos.y,.02);camPos.x=Math.max(-2.9,Math.min(2.9,camPos.x));camPos.z=Math.max(-2.42,Math.min(1.9,camPos.z));fovT=58+v*12}
+let loadedStick=false,flick=null;
 function readInput(dt){
  const k=c=>keys.has(c);const L=k('KeyA')||k('ArrowLeft'),R=k('KeyD')||k('ArrowRight'),Up=k('KeyW')||k('ArrowUp'),Dn=k('KeyS')||k('ArrowDown');
  let steer=(R?1:0)-(L?1:0),push=(Up?1:0)-(Dn?1:0),jump=k('Space'),grab=k('KeyK'),manual=k('ShiftLeft')||k('ShiftRight')||k('KeyL'),spin=(k('KeyE')?1:0)-(k('KeyQ')?1:0),flip=flipEdge;flipEdge=false;
@@ -153,9 +154,20 @@ function readInput(dt){
   if(Math.abs(ax)>.12)steer=Math.sign(ax)*(Math.abs(ax)-.12)/.88;if(b(14))steer=-1;if(b(15))steer=1;
   const sd=Math.hypot(ax,ay)>.5?(Math.abs(ay)>Math.abs(ax)?(ay<0?'up':'down'):(ax<0?'left':'right')):b(12)?'up':b(13)?'down':b(14)?'left':b(15)?'right':'none';if(sd!=='none')dir=sd;
   if(v(7)>.1||b(12)||ay<-.6)push=Math.max(v(7),b(12)||ay<-.6?1:0);if(v(6)>.3||b(13)&&!b(1))push=-Math.max(v(6),.6);
+  // Load the tail with the right stick, flick through centre to select a trick.
+  const rx=gp.axes[2]||0,ry=gp.axes[3]||0;
+  if(ry>.65&&!skate.inAir)loadedStick=true;
+  if(loadedStick){
+    if(ry>.22&&Math.abs(rx)<.65)jump=true;
+    else{loadedStick=false;flick={until:performance.now()+130}}
+  }
+  if(flick&&performance.now()<flick.until&&(Math.abs(rx)>.58||ry<-.65)){
+    flip=true;dir=Math.abs(rx)>.58?(rx<0?'left':'right'):'up';flick=null;
+  }
   jump=jump||b(0);grab=grab||b(1);manual=manual||b(3);if(b(2)&&!gpPrev[2])flip=true;spin+=(b(5)?1:0)-(b(4)?1:0);
   if(b(8)&&!gpPrev[8])skate.reset();if(b(9)&&!gpPrev[9])exitSkate();gpPrev=gp.buttons.map(x=>x.pressed);
   skate.rumble=(s,d)=>{try{gp.vibrationActuator&&gp.vibrationActuator.playEffect('dual-rumble',{duration:d*1000,strongMagnitude:s,weakMagnitude:s*.6})}catch(e){}}}
+ if(touch.flick){dir=touch.flick;flip=true;touch.flick=null}
  Object.assign(SKI,{steer,push,jump,flip,grab,manual,dir,spin,balance:steer})}
 addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('input,textarea'))return;
  if(e.code==='Escape'){if(state==='site')leaveSite();else if(state==='skate')exitSkate();else if(state==='inspect')putDown();else if(panelOpen())closePanels();else if(state==='wall'||state==='park'||state==='window'||state==='tv'||state==='seat')goView('room');return}
@@ -172,6 +184,13 @@ const touch={on:false,x:0,y:0,manual:false,jump:false,grab:false,flip:false,push
  st.addEventListener('pointerdown',e=>{touch.on=true;st.setPointerCapture(e.pointerId);set(e)});st.addEventListener('pointermove',e=>{if(touch.on)set(e)});
  const up=()=>{touch.on=false;touch.x=touch.y=0;kn.style.transform=''};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
  const hold=(id,key)=>{const b=$(id);b.addEventListener('pointerdown',e=>{touch[key]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel'].forEach(n=>b.addEventListener(n,()=>touch[key]=false))};
+ let start;
+ $('aOllie').addEventListener('pointerdown',e=>start=[e.clientX,e.clientY]);
+ $('aOllie').addEventListener('pointerup',e=>{
+   if(!start)return;
+   const x=e.clientX-start[0],y=e.clientY-start[1];start=null;
+   if(Math.hypot(x,y)>25)touch.flick=Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down');
+ });
  hold('aOllie','jump');hold('aShove','grab');hold('aMan','manual');hold('aPush','push');$('aFlip').addEventListener('pointerdown',()=>touch.flip=true)}
 /* ---------- picking ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),tip=$('tip'),file=$('file');let hover=null,downAt=null,posterIdx=0,lampOn=true;
@@ -321,7 +340,7 @@ if(qs.has('skip')||entryPref==='room'&&qs.has('room')||window.__n0boot&&window._
 let _l=performance.now(),_t=0;const clock={getDelta(){const n=performance.now(),d=(n-_l)/1000;_l=n;_t+=Math.min(d,.05);return d},get elapsedTime(){return _t}};let lastScr=0,lastRender=0;const tmpTo=new THREE.Vector3();
 $('crt').addEventListener('transitionend',()=>{});
 function drawScreen(g,w,h,t){if(t<.4){g.fillStyle='#000';g.fillRect(0,0,w,h);const k=t/.4,lh=Math.max(2,h*Math.pow(k,3));g.fillStyle='#e8f4ff';g.fillRect(w*(.5-.5*Math.min(1,k*2.5)),h/2-lh/2,w*Math.min(1,k*2.5),lh)}
- else{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#b8c4ff';g.font='18px monospace';const L=['n0ise BIOS v2.0.03  (c) 2003','','Memory test: 262144K OK','Mounting /static .......... ok','Loading n0ise.exe'],n=Math.floor((t-.4)/.3);L.slice(0,n).forEach((l,i)=>g.fillText(l,24,40+i*26));if(t>2.2){g.fillStyle='#c6ff00';g.fillText('[ desktop ]',24,200)}}
+ else{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#b8c4ff';g.font='18px monospace';const L=['Orchard BIOS v2.0.03  (c) 2003','','Memory test: 262144K OK','Mounting /static .......... ok','Loading Orchard OS'],n=Math.floor((t-.4)/.3);L.slice(0,n).forEach((l,i)=>g.fillText(l,24,40+i*26));if(t>2.2){g.fillStyle='#c6ff00';g.fillText('[ Orchard OS ]',24,200)}}
  g.fillStyle='rgba(0,0,0,.22)';for(let y=0;y<h;y+=3)g.fillRect(0,y,w,1);W.scrTex.needsUpdate=true}
 let rs=null,rsBusy=false,rsFrame=0,anim=null,ao=null;const rsApp={renderer,pr:1.5,frameId:0};
 function frame(){
@@ -330,8 +349,16 @@ function frame(){
  else if(FREE[state]||state==='intro'){const v=VIEWS[state==='intro'?'room':state](),m=state==='intro'?.6:state==='seat'?14:3,lk=state==='room'||state==='intro'?1:.35;
   tmpTo.copy(v.pos).add(new THREE.Vector3(nx*.1+Math.sin(t*.4)*.01,-ny*.05+Math.sin(t*.7)*.006,0));const r=1-Math.exp(-dt*m);camPos.lerp(tmpTo,r);
   tmpTo.copy(v.look).add(new THREE.Vector3(nx*1.9*lk,-ny*.7*lk,0));camLook.lerp(tmpTo,r);if(Math.abs(camera.fov-v.fov)>.05){camera.fov+=(v.fov-camera.fov)*r;camera.updateProjectionMatrix()}}
- else if(state==='skate'){readInput(dt);skate.update(dt,SKI);skateCamUpdate(dt);if(Math.abs(camera.fov-fovT)>.05){camera.fov+=(fovT-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}}
+ else if(state==='skate'){readInput(dt);skate.update(dt,SKI);
+ const line=Math.round(Math.abs(skate.speed)*3.6)+' km/h  ·  '+(skate.P.grind?'GRIND':skate.P.manual?'MANUAL':skate.P.sliding&&!skate.inAir?'SLIDE':skate.P.fakie?'FAKIE':'REG')+'  ·  BEST '+skate.best;
+ if($('run').textContent!==line)$('run').textContent=line;
+ $('run').style.setProperty('--load',(skate.P.jumpHeld?skate.P.charge/.35*100:0)+'%');skateCamUpdate(dt);if(Math.abs(camera.fov-fovT)>.05){camera.fov+=(fovT-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}}
  camera.position.copy(camPos);camera.lookAt(camLook);
+ if(state==='skate'){
+   const p=skate.P;
+   camera.rotateZ(-.036*p.carve*Math.min(1,Math.abs(p.sp)/10)*(p.air?0:1));
+   camera.rotateX(-.025*Math.sin(Math.PI*Math.max(0,p.landT)/.25));
+ }
  if(anim){anim.set_targets(blindsUp,ex.drawerOpen,ex.kbUp);anim.step(t,dt);ao=view(anim.out_ptr(),anim.out_len());W.blobs.forEach((b,i)=>{const o=5+i*4;b.position.set(ao[o],ao[o+1],ao[o+2]);b.scale.y=ao[o+3]});W.lavaL.intensity=ao[3]}
  else{W.blobs.forEach(b=>{const u=b.userData;b.position.set(Math.sin(t*.6+u.ph)*.012,.12+(Math.sin(t*u.sp+u.ph)*.5+.5)*.13,Math.cos(t*.5+u.ph)*.01);b.scale.y=1+Math.sin(t*1.3+u.ph)*.25});W.lavaL.intensity=.8+Math.sin(t*1.7)*.15}
  if(power){powerT+=dt;if(powerT<2.4&&t-lastScr>1/20){drawScreen(W.scrC.getContext('2d'),640,480,powerT);lastScr=t}W.glow.intensity=(powerT<.4?powerT*.2:state==='site'?.03:.12)+Math.sin(t*90)*.004}

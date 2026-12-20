@@ -30,7 +30,7 @@ await send('Page.enable');await send('Runtime.enable');await send('Network.enabl
 if(phone){await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5})}
 const out={};const t0=Date.now();
 const gpuMode=process.argv.includes('--gpu');
-await send('Page.navigate',{url:base+'/index.html'+(gpuMode?'?gpu=1':'')});
+await send('Page.navigate',{url:base+'/index.html'+(gpuMode?'?gpu=1':phone?'?desktop=1':'')});
 for(let i=0;i<200&&!(await ev(`!!document.getElementById('splash')&&document.getElementById('splash').classList.contains('ready')`));i++)await sleep(50);
 out.splashReadyMs=Date.now()-t0;
 out.roomBundleRequestedBeforeEnter=reqs.some(u=>/assets\/room\.js/.test(u));

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><!--n0:url--><script>(function(){var l=location;if(l.protocol!=='https:'||!/(^|\.)n0ise\.art$|\.github\.io$/.test(l.hostname))return;var s=l.pathname.split('/'),f=s.pop();if(!/\.html$/.test(f))return;var m={'studio-app.html':'studio','index.html':''},c=f in m?m[f]:f.slice(0,-5);try{history.replaceState(history.state,'',s.join('/')+'/'+c+l.search+l.hash)}catch(e){}})();</script><link rel="canonical" href="https://n0ise.art/"><meta property="og:site_name" content="n0ise"><meta property="og:type" content="website"><meta property="og:url" content="https://n0ise.art/"><meta property="og:title" content="n0ise / independent creative systems"><meta property="og:description" content="n0ise lives in a late-night bedroom. Click the monitor to open Camera, Studio, Effects, Lab, 3D and Character."><meta property="og:image" content="https://n0ise.art/assets/brand/n0ise-512.png"><meta name="twitter:card" content="summary"><!--/n0:url-->
 <script src="ui/device.js"></script>
-<script>if(n0Device.mobile&&self===top)location.replace("hub.html"+(n0Device.forced?"?mobile=1":""))</script>
+<script>if(n0Device.mobile&&self===top&&!new URLSearchParams(location.search).has('room'))location.replace("hub.html"+(n0Device.forced?"?mobile=1":""))</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#171717">
 <title>n0ise / independent creative systems</title>
@@ -113,16 +113,16 @@
 <div class="panel" id="time" role="dialog" aria-label="Time of day"><div class="row"><span id="hourL"></span><button type="button" id="hourLive">use my time</button></div><input type="range" id="hourS" min="0" max="23.99" step="0.01" aria-label="Hour of day"></div>
 <div class="hud" id="score" style="opacity:0"></div><div class="hud" id="combo"></div><div class="hud" id="bal"><i></i></div><div class="hud" id="letters"></div>
 <div id="touch"><div id="stick"><i></i></div><div id="acts"><button class="btn" id="aOllie" type="button">Ollie</button><button class="btn" id="aFlip" type="button">Flip</button><button class="btn" id="aShove" type="button">Grab</button><button class="btn" id="aMan" type="button">Manual</button><button class="btn" id="aPush" type="button" style="grid-column:span 2;border-radius:34px">push</button></div></div>
-<button class="btn" id="skx" type="button">exit park</button>
+<div id="run" style="display:none;position:fixed;left:10px;top:calc(12px + env(safe-area-inset-top));z-index:6;background:linear-gradient(var(--lime),var(--lime)) bottom left/var(--load,0%) 3px no-repeat #101116dd;color:white;font:bold 11px monospace;padding:9px;border-radius:5px;pointer-events:none"></div><button class="btn" id="skx" type="button">exit park</button>
 <button class="btn" id="parkGo" type="button">Skate</button>
 <div id="tip"></div>
 <input type="file" id="file" accept="image/*" hidden>
-<!-- the monitor glass: the n0ise desktop (desktop.html) in an iframe, with CRT layers. Its apps run in sandboxed frames of their own. -->
+<!-- the monitor glass: the Orchard OS (desktop.html) in an iframe, with CRT layers. Its apps run in sandboxed frames of their own. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="chroma" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/><feOffset in="r" dx="-.8" result="r2"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/><feOffset in="b" dx=".8" result="b2"/><feBlend in="r2" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b2" mode="screen"/></filter></svg>
 <div id="crt">
- <div id="tube"><div id="vp"><iframe id="site" title="n0ise desktop" allow="camera; microphone; fullscreen; clipboard-write; clipboard-read; autoplay; gamepad" referrerpolicy="same-origin"></iframe></div>
+ <div id="tube"><div id="vp"><iframe id="site" title="Orchard OS" allow="camera; microphone; fullscreen; clipboard-write; clipboard-read; autoplay; gamepad" referrerpolicy="same-origin"></iframe></div>
   <div class="fx scan"></div><div class="fx mask"></div><div class="fx roll"></div><div class="fx flk"></div><div class="fx vig"></div><div class="fx fxglass glass"></div></div>
- <div id="sitebar"><div class="g"><button class="btn" id="btnRoom" type="button">⏻ room</button><span id="apptitle" class="t">desktop</span></div>
+ <div id="sitebar"><div class="g"><button class="btn" id="btnRoom" type="button">⏻ room</button><span id="apptitle" class="t">Orchard OS</span></div>
   <div class="g"><button class="btn" id="btnTab" type="button" title="Open in a new tab">↗</button><button class="btn" id="btnFull" type="button" aria-pressed="false">fit</button><button class="btn" id="btnCrt" type="button" aria-pressed="true">CRT on</button></div></div>
 </div>
 <div id="splash" class="n0-entrance ready">
@@ -218,12 +218,12 @@ else{
    {duration:900,easing:'cubic-bezier(.3,.1,.22,1)',fill:'forwards'}).onfinish=()=>cover.remove();
  });
  entrance.observe(sp,{attributes:true,attributeFilter:['class']});
- const ROOM='./assets/room.js?v=163c8d0e';
+ const ROOM='./assets/room.js?v=5ceb69b0';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
- const load=()=>B.p||(B.p=import('./assets/room.js?v=163c8d0e').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
+ const load=()=>B.p||(B.p=import('./assets/room.js?v=5ceb69b0').catch(e=>{B.p=null;$('load').textContent='The room could not load ('+(e&&e.message||'network')+'). The apps still work.';sp.classList.add('ready');$('sEnter').textContent='Try again';B.enter=false}));
  sp.classList.add('ready');$('load').textContent='';
  $('sApps').onclick=()=>{try{$('sRemember').checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='hub.html'};
- $('sEnter').onclick=()=>{if(B.enter)return;B.enter=true;$('sEnter').textContent='Entering…';$('load').textContent='loading the room…';requestAnimationFrame(()=>requestAnimationFrame(load))};
+ $('sEnter').onclick=()=>{if(B.enter)return;B.enter=true;$('sEnter').textContent='Entering…';$('load').textContent='loading the room…';load()};
  /* the option buttons work before the room has loaded; the room reads the saved choices when it starts */
  {let q=null;try{q=localStorage.getItem('n0ise-quality')}catch(e){}q=q||(matchMedia('(pointer:coarse)').matches||innerWidth<700?'low':'high');
   const mark=v=>document.querySelectorAll('#sQual button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===v));mark(q);

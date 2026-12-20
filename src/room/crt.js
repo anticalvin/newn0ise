@@ -1,4 +1,4 @@
-// The monitor's real screen: the n0ise desktop (desktop.html, which hosts every app in its own sandboxed window) in an iframe, wrapped in CRT optics (CSS/SVG layers) or shown flat.
+// The monitor's real screen: the Orchard OS (desktop.html, which hosts every app in its own sandboxed window) in an iframe, wrapped in CRT optics (CSS/SVG layers) or shown flat.
 // The desktop is preloaded while the room idles, so zooming into the monitor never waits on a page load. Protocol (same origin only):
 //   desktop -> room: n0.desktop.ready | n0.desktop.exit | n0.desktop.title      room -> desktop: n0.desktop.active {active}
 const KEY='n0ise-room-crt',DESKTOP='desktop.html';

@@ -75,6 +75,15 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   /* ---------- the park on the table ---------- */
   const gc=document.createElement('canvas');gc.width=gc.height=1024;{const g=gc.getContext('2d');g.fillStyle='#8b877f';g.fillRect(0,0,1024,1024);for(let i=0;i<30000;i++){const v=90+Math.random()*90|0;g.fillStyle=`rgba(${v},${v},${v-6},.1)`;g.fillRect(Math.random()*1024,Math.random()*1024,2,2)}
    g.strokeStyle='rgba(40,40,40,.35)';g.lineWidth=2;for(let x=0;x<1024;x+=128){g.beginPath();g.moveTo(x,0);g.lineTo(x,1024);g.stroke();g.beginPath();g.moveTo(0,x);g.lineTo(1024,x);g.stroke()}
+   // Painted run-ins, worn tyre arcs and loading-zone stripes baked into the slab.
+   g.strokeStyle='#29273044';g.lineWidth=3;
+   for(let i=0;i<20;i++){g.beginPath();g.arc(360,490,145+i*4,.3,3.6);g.stroke()}
+   g.fillStyle='#ffb633cc';
+   for(let x=12;x<1010;x+=32){g.beginPath();g.moveTo(x,995);g.lineTo(x+12,995);g.lineTo(x+28,1016);g.lineTo(x+16,1016);g.fill()}
+   g.fillStyle='#fff4d6bb';g.font='900 26px Arial';
+   g.fillText('FORESHORE   /   PIER 03',62,165);
+   g.fillText('02   →   BANK',166,551);
+   for(let x=58;x<436;x+=52)g.fillRect(x,406,28,5);
    g.fillStyle='rgba(198,255,0,.55)';g.font='900 110px Arial Black,Arial';g.fillText('n0ise',90,960);for(let i=0;i<14;i++){g.fillStyle=`rgba(0,0,0,${.05+Math.random()*.08})`;g.beginPath();g.ellipse(Math.random()*1024,Math.random()*1024,20+Math.random()*60,10+Math.random()*30,Math.random()*3,0,7);g.fill()}}
   const gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;gt.anisotropy=8;const concT=M(0xffffff,.92);concT.map=gt;
   const gnd=new THREE.Mesh(new THREE.PlaneGeometry(PARK.w,PARK.d),concT);gnd.rotation.x=-PI/2;gnd.receiveShadow=true;park.add(gnd);
@@ -129,13 +138,16 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));shadow.rotation.x=-PI/2;shadow.scale.set(1.3,.5,1);root.add(shadow);
   /* ---------- state ---------- */
   const P={x:0,y:0,z:0,h:0,vh:0,carve:0,push:0,kick:0,sp:0,vy:0,air:false,crouch:0,charge:0,jumpHeld:false,airT:0,flip:null,flipT:0,grab:null,grabT:0,spin:0,spinV:0,manual:null,grind:null,bail:0,fakie:false,pitch:0,roll:0,vert:false,slopeVy:0,landT:0,snap:0,bal:0,push:0,ground:0,mode:'park',coasting:0};
-  const combo={list:[],base:0,mult:0,open:false,end:0};let score=0,best=0;
+  const combo={list:[],base:0,mult:0,open:false,end:0};let score=0,best=0,queued=null;
+  const record='n0ise.skate.line';
+  try{best=Number(localStorage.getItem(record))||0}catch{}
+
   const say=(text,big)=>onTrick&&onTrick(text,big);
   function add(name,pts){combo.open=true;const last=combo.list[combo.list.length-1];if(last&&last.n===name)last.k++;else combo.list.push({n:name,k:1});combo.base+=pts;combo.mult++;combo.end=0;pushCombo()}
   const comboText=()=>combo.list.map(t=>t.n+(t.k>1?' ×'+t.k:'')).join(' + ');
   function pushCombo(){onCombo&&onCombo({text:comboText(),base:Math.round(combo.base),mult:combo.mult,score,bal:P.grind||P.manual?P.bal:null})}
-  function bank(){if(!combo.open)return;const pts=Math.round(combo.base*Math.max(1,combo.mult));score+=pts;best=Math.max(best,pts);say(`${comboText()}`,`+${pts.toLocaleString()}`);combo.list=[];combo.base=0;combo.mult=0;combo.open=false;onCombo&&onCombo({text:'',base:0,mult:0,score,bal:null})}
-  function bail(why){if(P.bail>0)return;P.bail=1.4;combo.list=[];combo.base=0;combo.mult=0;combo.open=false;P.grind=null;P.manual=null;P.flip=null;P.grab=null;P.sp*=.25;sfx&&sfx.bail&&sfx.bail();sfx&&sfx.grind&&sfx.grind(false);say(why||'bail','');onCombo&&onCombo({text:'',base:0,mult:0,score,bal:null});api.rumble&&api.rumble(.9,.35)}
+  function bank(){if(!combo.open)return;const pts=Math.round(combo.base*Math.max(1,combo.mult));score+=pts;if(pts>best){best=pts;try{localStorage.setItem(record,String(best))}catch{}}say(`${comboText()}`,`+${pts.toLocaleString()}`);combo.list=[];combo.base=0;combo.mult=0;combo.open=false;onCombo&&onCombo({text:'',base:0,mult:0,score,bal:null})}
+  function bail(why){if(P.bail>0)return;P.bail=1.4;queued=null;P.jumpHeld=false;P.slide=0;combo.list=[];combo.base=0;combo.mult=0;combo.open=false;P.grind=null;P.manual=null;P.flip=null;P.grab=null;P.sp*=.25;sfx&&sfx.bail&&sfx.bail();sfx&&sfx.grind&&sfx.grind(false);say(why||'bail','');onCombo&&onCombo({text:'',base:0,mult:0,score,bal:null});api.rumble&&api.rumble(.9,.35)}
   /* ---------- level queries ---------- */
   const STEP=.55;
   function groundAt(x,z,y,step=STEP){let best=-1e9;for(const s of SURF){const h=s.f(x,z);if(h!=null&&h<=y+step&&h>best)best=h}return best}
@@ -149,15 +161,25 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   const grad=(x,z,y)=>{const e=.12;const g0=groundAt(x,z,y,STEP+1.5);const f=(a,b)=>{const v=groundAt(a,b,g0,1.2);return v<-1e8?g0:v};return [(f(x+e,z)-f(x-e,z))/(2*e),(f(x,z+e)-f(x,z-e))/(2*e)]};
   /* ---------- update ---------- */
   let prevJump=false;
-  function update(dt,i){dt=Math.min(dt,.033);
+  function update(dt,i){
+    // Resolve narrow lips and rail contacts at the same cadence on slow phones.
+    const steps=Math.max(1,Math.ceil(dt*90));
+    if(i.flip&&!P.bail)queued={dir:i.dir,ttl:.19};
+    for(let n=0;n<steps;n++){
+      if(queued&&(queued.ttl-=dt/steps)<=0)queued=null;
+      step(dt/steps,i);
+    }
+    pose(dt);fx(dt);
+  }
+  function step(dt,i){
     if(P.bail>0){P.bail-=dt;P.sp*=Math.pow(.2,dt);P.x+=Math.cos(P.h)*P.sp*dt;P.z+=Math.sin(P.h)*P.sp*dt;if(P.air){P.vy-=G*dt;P.y+=P.vy*dt;const g=groundAt(P.x,P.z,P.y);if(P.y<=g){P.y=g;P.air=false;P.vy=0}}
-      if(P.bail<=0){P.air=false;P.crouch=0;P.flip=null;P.spin=0;P.y=groundAt(P.x,P.z,P.y+.5)}pose(dt);fx(dt);return}
+      if(P.bail<=0){if(groundAt(P.x,P.z,P.y+.5)<-1e8){api.reset();return}P.air=false;P.crouch=0;P.flip=null;P.spin=0;P.y=groundAt(P.x,P.z,P.y+.5)}return}
     const steer=clamp(i.steer||0,-1,1),jump=!!i.jump;
     // jump: hold to crouch and charge, release to pop (a quick tap still pops)
     if(jump&&!prevJump){P.jumpHeld=true;P.charge=0}
     if(P.jumpHeld){P.charge=Math.min(.35,P.charge+dt);P.crouch=smooth(P.crouch,1,14,dt)}
     const popNow=prevJump&&!jump&&P.jumpHeld;prevJump=jump;if(popNow)P.jumpHeld=false;
-    if(P.grind){grindStep(dt,i,popNow,steer);pose(dt);fx(dt);return}
+    if(P.grind){grindStep(dt,i,popNow,steer);return}
     if(!P.air){groundStep(dt,i,steer,popNow)}else airStep(dt,i,steer);
     // letters
     if(P.mode==='free')for(const L of letters){if(!L.got&&L.m.visible&&Math.hypot(P.x-L.m.position.x,P.y+1-L.m.position.y,P.z-L.m.position.z)<1.8){L.got=true;L.m.visible=false;sfx&&sfx.secret&&sfx.secret();const n=letters.filter(l=>l.got).length;onLetter&&onLetter(L.ch,n,letters.length);if(n===letters.length)onSecret&&onSecret('letters')}}
@@ -166,13 +188,17 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
     if(P.y<1&&!P.air)P.fromFloor=true;
     // combo ends a beat after landing unless you manual or keep going
     if(combo.open&&!P.air&&!P.grind&&!P.manual){combo.end+=dt;if(combo.end>.5)bank()}
-    pose(dt);fx(dt)}
+  }
   function groundStep(dt,i,steer,popNow){
     const [gx,gz]=grad(P.x,P.z,P.y),ch=Math.cos(P.h),shh=Math.sin(P.h),along=gx*ch+gz*shh,side=-gx*shh+gz*ch;
     // carving: turn rate falls off with speed, slight auto-straighten
     P.carve=smooth(P.carve,steer,steer?10:15,dt);
     const speed=clamp(P.sp/MAXV,0,1);
-    P.h+=P.carve*(2.95-1.28*speed)*(P.manual?.6:1)*dt;
+    const sliding=i.push<0&&Math.abs(steer)>.38&&P.sp>3&&!P.manual;
+    P.slide=smooth(P.slide,sliding?steer:0,12,dt);
+    if(sliding&&!P.sliding)sfx?.bump?.();
+    P.sliding=sliding;
+    P.h+=P.carve*(2.95+Math.abs(P.slide)*2.2-1.28*speed)*(P.manual?.6:1)*dt;
     // Drive only during the contact stroke. Let the foot recover between pushes.
     if(i.push>0&&!P.manual&&!P.jumpHeld&&P.sp<MAXV){
       P.push=(P.push+dt*(1.55+.55*speed))%1;
@@ -180,7 +206,7 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
       P.sp+=((1-speed)*29+2+Math.max(0,along)*12)*drive*dt*i.push;
     }else{
       P.push=0;
-      if(i.push<0)P.sp=Math.max(0,P.sp-16*dt*-i.push);
+      if(i.push<0)P.sp=Math.max(0,P.sp-(sliding?8:16)*dt*-i.push);
       else P.sp-=Math.sign(P.sp)*Math.min(Math.abs(P.sp),(.045*Math.abs(P.sp)+.27)*dt);
     }
     P.sp*=Math.exp(-.08*P.carve*P.carve*dt);
@@ -190,11 +216,13 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
     P.pitch=smooth(P.pitch,th,20,dt);P.roll=smooth(P.roll,Math.atan(side),20,dt);
     // vert: going up something close to vertical turns into an air that brings you back down
     if(along>3.2&&P.sp>1){P.vSpeed=P.sp;launch(P.sp*Math.sin(th)*1.02,1.1,true);return}
-    if(popNow){const pw=8.2+P.charge*10;launch(pw+Math.max(0,P.sp*Math.sin(th))*.9,P.sp*Math.cos(th),false);P.charge=0;sfx&&sfx.pop&&sfx.pop();if(!P.vert)add(P.fakie?'nollie':'ollie',40);return}
+    if(popNow){
+      if(P.manual?.t>.3)add(P.manual.nose?'nose manual':'manual',Math.round(P.manual.t*80));
+      const pw=8.2+P.charge*10;launch(pw+Math.max(0,P.sp*Math.sin(th))*.9,P.sp*Math.cos(th),false);P.charge=0;sfx&&sfx.pop&&sfx.pop();if(!P.vert)add(P.fakie?'nollie':'ollie',40);return}
     P.crouch=P.jumpHeld?P.crouch:smooth(P.crouch,Math.max(0,.25-P.sp*.01),6,dt);
     // manual: hold the manual input; keep balance by leaning back and forth
     if(i.manual&&!P.manual&&P.sp>2){P.manual={t:0,nose:i.dir==='up'};P.bal=(Math.random()-.5)*.2;sfx&&sfx.click&&sfx.click()}
-    if(P.manual){if(!i.manual){if(P.manual.t>.3)add(P.manual.nose?'nose manual':'manual',Math.round(P.manual.t*80));P.manual=null}
+    if(P.manual){if(!i.manual||P.sp<1){if(P.manual.t>.3)add(P.manual.nose?'nose manual':'manual',Math.round(P.manual.t*80));P.manual=null}
       else{P.manual.t+=dt;P.bal+=(P.bal*1.8+(Math.random()-.5)*1.2)*dt+(i.balance||0)*2.6*dt;combo.end=0;pushCombo();if(Math.abs(P.bal)>1){P.manual=null;bail('lost the manual')}}}
     const hs=P.sp*Math.cos(th),nx=P.x+Math.cos(P.h)*hs*dt,nz=P.z+Math.sin(P.h)*hs*dt;
     if(wallAt(nx,nz,P.y,P.x,P.z)){
@@ -212,7 +240,7 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   function airStep(dt,i,steer){
     P.airT+=dt;
     // tricks: a flip with a direction, or a held grab with a direction
-    if(i.flip&&!P.flip&&!P.grab&&P.airT<1.5){const f=FLIPS[i.dir||'none'];P.flip={name:f[0],sx:f[1],sy:f[2],pts:f[3],dur:f[4],t:0};sfx&&sfx.pop&&sfx.pop()}
+    if(queued&&!P.flip&&!P.grab&&P.airT<1.5){const f=FLIPS[queued.dir||'none'];queued=null;P.flip={name:f[0],sx:f[1],sy:f[2],pts:f[3],dur:f[4],t:0};sfx&&sfx.pop&&sfx.pop()}
     if(P.flip&&P.flip.t<1){P.flip.t+=dt/P.flip.dur;if(P.flip.t>=1){P.flip.t=1;add(P.fakie?'fakie '+P.flip.name:P.flip.name,P.flip.pts);P.flip.done=1}}
     if(i.grab&&!P.flip&&!P.grab){const g=GRABS[i.dir||'none'];P.grab={name:g[0],pts:g[1],t:0}}
     if(P.grab){P.grab.t+=dt;if(!i.grab){if(P.grab.t>.2)add(P.grab.name,Math.round(P.grab.pts*(1+P.grab.t*2)));P.grab=null}}
@@ -226,7 +254,7 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
     if(P.vert){nx=P.x+Math.cos(P.vh)*P.sp*dt;nz=P.z+Math.sin(P.vh)*P.sp*dt}
     if(wallAt(nx,nz,ny,P.x,P.z)&&!P.vert){P.sp*=.3;nx=P.x;nz=P.z}
     P.x=nx;P.z=nz;
-    if(P.vy<4&&P.airT>.08&&tryGrind(i))return;
+    if(P.vy<4&&P.airT>.08&&(!P.flip||P.flip.done)&&tryGrind(i))return;
     const g=groundAt(P.x,P.z,P.y,.3);
     if(ny<=g&&P.vy<=0){P.y=g;land(i)}else P.y=ny}
   function land(i){
@@ -241,7 +269,12 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
     if(P.vert){const t=Math.round(Math.abs(wrap(P.h-P.launchH))/PI)*180;add(t>=360?`${t} on vert`:'vert air',Math.round(60+P.airT*140))}
     if(grabbing){add(P.grab.name,Math.round(P.grab.pts*(1+P.grab.t*2)));P.grab=null}
     if(sw&&!P.vert)P.fakie=!P.fakie;
-    P.h=P.vert?P.h:(sw?wrap(P.vh+PI):P.vh);if(sw&&!P.vert)P.h=P.vh,P.fakie=P.fakie;
+    const error=Math.min(ad,PI-ad);
+    if(!P.vert){
+      P.h=P.vh;
+      if(error<.16&&fall>5&&(P.flip?.done||turns))add('bolts',75);
+      else if(error>.42){P.sp*=.74;sfx?.bump?.()}
+    }
     // convert the fall into speed down the slope you landed on
     const [gx,gz]=grad(P.x,P.z,P.y),gm=Math.hypot(gx,gz);
     if(P.vert){P.h=wrap(P.launchH+PI);P.sp=Math.min(MAXV*1.5,Math.max(P.vSpeed*.92,fall))}else if(gm>.4){const dx=-gx/gm,dz=-gz/gm;P.h=Math.atan2(dz,dx);P.sp=Math.max(P.sp,Math.min(MAXV*1.5,fall*.95))}
@@ -285,7 +318,7 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   /* ---------- look ---------- */
   const q=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ');
   function pose(dt){
-    sk.position.set(P.x,P.y,P.z);sk.rotation.set(0,-P.h,0);
+    sk.position.set(P.x,P.y,P.z);sk.rotation.set(0,-P.h-(P.air||P.grind?0:P.slide*.95),0);
     lean.rotation.set(P.roll*.9,0,P.pitch*.95,'YXZ');
     const c=P.crouch,air=P.air?1:0,t=performance.now()/1000;
     // legs bend with crouch, push kicks with the back foot
@@ -304,8 +337,14 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
     if(P.grab){const s=P.grab.name==='melon'||P.grab.name==='tailgrab'?-1:1;arms[1].u.rotation.z=-1.2*s;arms[1].u.rotation.x=.2;hips.position.y=.62;legs.forEach(L=>{L.th.rotation.z*=1.6;L.sh.rotation.z*=1.4})}
     body.position.y=.5+(P.air?.15:0);
     deck.rotation.set(0,0,0);deck.position.y=0;
-    if(P.flip){const f=P.flip.t,ease=1-Math.pow(1-f,2);deck.rotation.x=P.flip.sx*ease*TAU;deck.rotation.y=P.flip.sy*ease*TAU;deck.position.y=Math.sin(f*PI)*.55;body.position.y+=Math.sin(f*PI)*.25}
-    if(P.grind&&P.grind.slide)deck.rotation.y=PI/2;
+    if(P.flip){const f=P.flip.t,ease=f*f*(3-2*f);deck.rotation.x=P.flip.sx*ease*TAU;deck.rotation.y=P.flip.sy*ease*TAU;deck.position.y=Math.sin(f*PI)*.12;body.position.y+=Math.sin(f*PI)*.25}
+    if(P.grind){
+      // The rider heading already turns across the rail for slides.
+      const type=P.grind.type;
+      if(type==='nosegrind'||type==='noseslide')lean.rotation.z-=.16;
+      if(type==='5-0'||type==='tailslide')lean.rotation.z+=.16;
+      if(type==='crooked'||type==='smith')deck.rotation.y=.32;
+    }
     if(P.manual)lean.rotation.z+=P.manual.nose?-.22:.22;
     if(P.bail>0){const k=1-P.bail/1.4;body.rotation.z=-Math.min(1.3,k*5);body.position.y=.5-Math.min(.6,k*2);deck.position.x=Math.min(2.5,k*6);deck.rotation.z=k*3}else{body.rotation.z=0;deck.position.x=0;if(P.air&&!P.flip&&!P.vert)deck.rotation.z=.28*Math.sin(PI*Math.min(1,P.airT/.32))}
     const g=groundAt(P.x,P.z,P.y+.1,.2);shadow.position.set(P.x,(g>-1e8?g:P.y)+.03,P.z);shadow.rotation.z=-P.h;const hgt=Math.max(0,P.y-g);shadow.material.opacity=.35/(1+hgt*.3);
@@ -316,7 +355,7 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   /* ---------- api ---------- */
   const api={root,sk,P,park,
     get score(){return score},get best(){return best},
-    reset(mode){mode=mode||P.mode;P.mode=mode;Object.assign(P,{h:mode==='free'?-PI/2:0,vh:0,carve:0,push:0,kick:0,sp:0,vy:0,air:false,flip:null,grab:null,grind:null,manual:null,bail:0,spin:0,fakie:false,crouch:0,charge:0,jumpHeld:false,vert:false,pitch:0,roll:0});
+    reset(mode){mode=mode||P.mode;P.mode=mode;queued=null;onCombo?.({text:'',bal:null});Object.assign(P,{slide:0,sliding:false,lastSlopeVy:0,spinV:0,landT:0,h:mode==='free'?-PI/2:0,vh:0,carve:0,push:0,kick:0,sp:0,vy:0,air:false,flip:null,grab:null,grind:null,manual:null,bail:0,spin:0,fakie:false,crouch:0,charge:0,jumpHeld:false,vert:false,pitch:0,roll:0});
       if(mode==='free'){P.x=U(.2);P.z=U(-.4);P.y=0;P.h=0}else{P.x=T.x-6;P.z=T.z+1.5;P.y=T.y}prevJump=false;
       letters.forEach(L=>L.m.visible=mode==='free'&&!L.got);roomBits.forEach(o=>o.visible=true);combo.list=[];combo.base=0;combo.mult=0;combo.open=false;sfx&&sfx.grind&&sfx.grind(false);pose(0)},
     update,

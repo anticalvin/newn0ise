@@ -1,6 +1,8 @@
-# The n0ise desktop
+# Orchard OS
 
-`desktop.html` is the one desktop for n0ise. It is what the room's monitor shows, what "Open tools" on the start screen opens, and it works on its own in any browser (phone first).
+Press Cmd/Ctrl + K to switch windows, find projects, change wallpaper, toggle dark mode or create a note.
+
+`desktop.html` is the one desktop for n0ise. It is what the room's monitor shows, available from the hub, and it works on its own in any browser (phone first).
 Code: `src/desktop/*` (ES modules, bundled by `node tools/build.mjs` to `assets/desktop.js`), `ui/desktop.css`. The window look is ported from the Rotten Orchard demo.
 
 ## Modules

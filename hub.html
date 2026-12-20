@@ -60,9 +60,9 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
 .nodeed{color:inherit;text-decoration:none;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;padding:12px 8px}.nodeed:hover{opacity:1}</style><link rel="stylesheet" href="ui/launcher.css">
 <script src="touch-guard.js"></script></head>
 <body>
-<header><a class="mark" href="desktop.html" style="color:inherit;text-decoration:none" aria-label="Open n0ise desktop">n0ise</a>
+<header><a class="mark" href="desktop.html" style="color:inherit;text-decoration:none" aria-label="Open Orchard OS">n0ise</a>
 <div class="views" role="group" aria-label="Launcher view">
-<button data-view="app" aria-pressed="true">App</button><button data-view="grid" aria-pressed="false">Grid</button><a class="desktop-link" href="desktop.html" aria-label="Open windowed n0ise desktop">Desktop</a></div>
+<button data-view="app" aria-pressed="true">App</button><button data-view="grid" aria-pressed="false">Grid</button><a class="desktop-link" href="desktop.html" aria-label="Open windowed Orchard OS">Orchard OS</a></div>
 <div data-n-sound></div></header>
 <div id="library">
 <main>
@@ -78,7 +78,7 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
 import {PAGES,icon} from './ui/kit.js';
 const tools=document.querySelector('#tools'), buttons=document.querySelectorAll('[data-view]');
 const pages=PAGES.filter(p=>!['room','hub'].includes(p.id));
-if(!n0Device.mobile)pages.push({...PAGES.find(p=>p.id==='room'),href:'index.html?room&skip',hint:'Return to the 3D room'});
+pages.push({...PAGES.find(p=>p.id==='room'),href:'index.html?room&skip',hint:'Return to the 3D room'});
 const featured=[...document.querySelectorAll('.door')].map(a=>a.getAttribute('href'));
 pages.sort((a,b)=>(featured.includes(a.href)?featured.indexOf(a.href):99)-(featured.includes(b.href)?featured.indexOf(b.href):99));
 tools.innerHTML=pages.map(p=>`<a data-tool="${p.id}" href="${p.href}" class="${featured.includes(p.href)?'featured':''}">${icon(p.icon)}<strong>${p.label}</strong><small>${p.hint}</small></a>`).join('');

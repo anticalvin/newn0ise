@@ -1,6 +1,6 @@
 // Icon art: original SVG drawn on a 64 grid, each filled by its own two-stop gradient (ported from the Rotten Orchard demo, extended with the n0ise tools).
 const ART = {
-  brand: '<path d="M31 15C19 8 8 17 8 31c0 13 8 23 19 21 4-1 6-1 10 0 9 2 17-7 18-20-5 2-10-3-6-7l5-2C49 13 39 10 31 15Z" fill="currentColor"/><path d="M31 12Q31 1 47 2 45 12 31 12Z" fill="currentColor"/><circle cx="21" cy="25" r="3" fill="#8b9eb8"/><circle cx="17" cy="31" r="1.6" fill="#8b9eb8"/>',
+  brand: '<image href="assets/brand/ghost.svg" width="64" height="64"/>',
   finder: '<rect x="7" y="7" width="50" height="50" rx="12" fill="url(#g)"/><path d="M31 8v49" stroke="#285e9e" stroke-width="1.4"/><path d="M31 8h14q12 0 12 12v25q0 12-12 12H31Z" fill="#dcefff88"/><path d="M18 25v5m25-5v5M31 20l-4 14h7m-15 4q13 12 25 0" stroke="#174478" stroke-width="2.3" stroke-linecap="round" fill="none"/>',
   folder: '<path d="M5 19v-7q0-3 4-3h17l6 7h22q5 0 5 5v31H5Z" fill="#3275ad"/><path d="M6 22h53l-4 31H8Z" fill="url(#g)" stroke="#397bab"/><path d="M9 25h46" stroke="#d8f2ff" stroke-width="2"/>',
   disk: '<path d="M11 7h42l7 35v12q0 4-4 4H8q-4 0-4-4V42Z" fill="url(#g)" stroke="#78889c"/><path d="M4 42h56M13 49h22" stroke="#697c93"/><circle cx="50" cy="50" r="3" fill="#72bf68"/>',
@@ -39,9 +39,17 @@ export function icon(id) {
 }
 
 // Wallpapers: the demo's six abstract gradients, generated as SVG data URLs (no files, no network).
-export const WALLS = [['Tidal glass', '#b8daf6', '#2b5caa', '#7b9ad3', '#e3f1ff'], ['Bruised plum', '#e0d0f4', '#60468f', '#aa85cc', '#f0c7e8'], ['Foreshore', '#d2ece1', '#276d7b', '#77b6ae', '#c6f1df'], ['Apricot', '#f8d7be', '#ad6d84', '#e7a29a', '#ffe8bd'], ['Mineral', '#e3edf3', '#637891', '#9caec0', '#f8f9fa'], ['Deep blue', '#94b3f0', '#142e73', '#456db5', '#9ec9f9']];
+export const WALLS = [['Signal Hill', '#b8daf6', '#2b5caa', '#7b9ad3', '#e3f1ff'], ['Bruised plum', '#e0d0f4', '#60468f', '#aa85cc', '#f0c7e8'], ['Foreshore', '#d2ece1', '#276d7b', '#77b6ae', '#c6f1df'], ['Apricot', '#f8d7be', '#ad6d84', '#e7a29a', '#ffe8bd'], ['Mineral', '#e3edf3', '#637891', '#9caec0', '#f8f9fa'], ['Deep blue', '#94b3f0', '#142e73', '#456db5', '#9ec9f9']];
 export function wallpaper(i) {
   const [, a, b, c, d] = WALLS[i] || WALLS[0];
+  // Offset contour lines along the ridges of the Cape.
+  if(i===0){
+    const ridges=Array.from({length:78},(_,k)=>{
+      const y=310+k*7;
+      return `<path fill="none" stroke="#cafbff" opacity=".32" d="M-20 ${y+65} Q150 ${y-125+k*2} 310 ${y+10} S520 ${y-155+k*2} 630 ${y-120+k} S890 ${y-140} 960 ${y-44} S1140 ${y+35} 1230 ${y-75}"/>`;
+    }).join('');
+    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#352957"/><stop offset=".34" stop-color="#ff9271"/><stop offset=".52" stop-color="#197996"/><stop offset="1" stop-color="#06132e"/></linearGradient></defs><rect width="1200" height="800" fill="url(#sky)"/><circle cx="435" cy="212" r="73" fill="#ffe6ab"/><path fill="#103350" d="M0 395Q150 185 310 320T630 190L875 180 1050 325 1200 240V800H0Z"/>${ridges}</svg>`);
+  }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a" x2=".8" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="b" x1="0" y1="1" x2="1" y2="0"><stop stop-color="${b}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${d}"/></linearGradient><linearGradient id="c" x2=".4" y2="1"><stop stop-color="${d}" stop-opacity=".85"/><stop offset="1" stop-color="${c}" stop-opacity=".1"/></linearGradient></defs><rect width="1200" height="800" fill="url(#a)"/><path d="M-100 550C180 280 290 650 560 335S960 -70 1300 125V800H-100Z" fill="url(#b)"/><path d="M-100 580C180 280 285 690 575 345S970 -60 1300 145" fill="none" stroke="${d}" stroke-opacity=".38" stroke-width="5"/><path d="M-100 790C250 470 440 820 730 470S1060 150 1300 340V800Z" fill="url(#c)"/><path d="M-100 775C250 470 440 820 730 470S1060 150 1300 340" fill="none" stroke="${d}" stroke-opacity=".28" stroke-width="3"/></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
