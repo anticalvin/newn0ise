@@ -4,7 +4,7 @@ export class OverviewMap {
   constructor(app) {
     this.a = app; this.view = { x: 0.5, y: 0.5, k: 1 }; this.ready = false;
     const el = document.createElement('div'); el.className = 'sheet'; el.id = 'geomap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'South Africa map');
-    el.innerHTML = '<div class="card gm"><div class="gh"><b>South Africa</b><div class="gz"><button class="ib" id="gmzout" aria-label="Zoom out">−</button><button class="ib" id="gmzin" aria-label="Zoom in">+</button><button class="ib" id="gmx" aria-label="Close">✕</button></div></div><canvas id="gmc" aria-label="Map of South Africa. Click a place to go there."></canvas><div class="gmi" id="gmi"></div><div class="chips" id="gmp"></div><p class="gma">Relief: AWS Terrain Tiles · Roads, coast, places: © OpenStreetMap contributors. Detailed streets exist where the region outline is drawn; anywhere else loads coarse relief only.</p></div>';
+    el.innerHTML = '<div class="card gm"><div class="gh"><b>South Africa</b><div class="gz"><button class="ib" id="gmzout" aria-label="Zoom out">−</button><button class="ib" id="gmzin" aria-label="Zoom in">+</button><button class="ib" id="gmx" aria-label="Close">✕</button></div></div><canvas id="gmc" aria-label="Map of South Africa. Click a place to go there."></canvas><div class="gmi" id="gmi"></div><div id="gmp" style="display:flex;gap:8px"><input type="search" aria-label="Find a place" placeholder="Town, shop or landmark" style="width:45%;min-width:0;font-size:16px"><select aria-label="Travel to" style="flex:1;min-width:0;min-height:44px;font-size:16px"></select></div><p class="gma">Relief: AWS Terrain Tiles · Roads, coast, places: © OpenStreetMap contributors. Detailed streets exist where the region outline is drawn; anywhere else loads coarse relief only.</p></div>';
     document.getElementById('ui').appendChild(el); this.el = el; this.cv = el.querySelector('#gmc'); this.info = el.querySelector('#gmi');
     el.querySelector('#gmx').onclick = () => this.toggle(false); el.onclick = e => { if (e.target === el) this.toggle(false); };
     el.querySelector('#gmzin').onclick = () => this.zoom(1.5); el.querySelector('#gmzout').onclick = () => this.zoom(1 / 1.5);
@@ -27,12 +27,38 @@ export class OverviewMap {
       const o = (j * d.cols + i) * 4; img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255;
     }
     x.putImageData(img, 0, 0); this.relief = c; this.ready = true;
-    const chips = this.el.querySelector('#gmp'); chips.innerHTML = '';
-    const items = [...Object.entries(man.regions).map(([k, r]) => ({ n: r.name + ' · streets', lat: (r.bbox[0] + r.bbox[2]) / 2, lon: (r.bbox[1] + r.bbox[3]) / 2, region: k })), ...nat.places.filter(p => p.k === 'city').slice(0, 12).map(p => ({ n: p.n + ' · relief', lat: p.lat, lon: p.lon }))];
-    for (const it of items) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = it.n; b.onclick = () => this.go(it.lat, it.lon, it.region); chips.appendChild(b); }
+    const search = this.el.querySelector('#gmp input'), list = this.el.querySelector('#gmp select');
+    const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+    const places = [...nat.places, ...(g.provider.destinations || [])].map(p => ({ ...p, key: fold(p.n), region: this.regionAt(p.lat, p.lon)?.k }))
+      .sort((a,b) => a.key.localeCompare(b.key));
+    const regions = Object.entries(man.regions).map(([region,r]) => ({
+      n: r.name, key: fold(r.name), region, lat: (r.bbox[0]+r.bbox[2])/2, lon: (r.bbox[1]+r.bbox[3])/2
+    }));
+    let matches;
+    search.oninput = () => {
+      const q = fold(search.value);
+      matches = [...regions, ...places].filter(p => p.key.includes(q) && (q || !p.k?.includes(':')));
+      if (q) matches.sort((a,b) => a.key.indexOf(q) - b.key.indexOf(q));
+      list.replaceChildren(new Option(matches.length ? 'Travel to · ' + matches.length : 'No matches', ''),
+        ...matches.slice(0,q ? 120 : matches.length).map((p,i) => {
+          const detail = p.k?.includes(':') ? p.k.split(':')[1].replaceAll('_',' ') + ' · ' + p.lat.toFixed(3) + ', ' + p.lon.toFixed(3) : p.region ? 'streets' : 'relief';
+          return new Option(p.n + ' · ' + detail, String(i));
+        }));
+    };
+    list.onchange = () => {
+      const p = matches[list.value];
+      if (p) { list.value = ''; this.go(p.lat,p.lon,p.region); }
+    };
+    search.onkeydown = e => {
+      if (e.key === 'Enter' && matches.length) { e.preventDefault(); list.value = '0'; list.onchange(); }
+    };
+    search.oninput();
   }
   async toggle(on) {
-    const open = on == null ? !this.el.classList.contains('on') : on; if (open) { await this.load(); this.el.classList.add('on'); this.size(); this.draw(); this.cv.focus(); } else this.el.classList.remove('on');
+    const open = on == null ? !this.el.classList.contains('on') : on; if (open) { await this.load(); this.el.classList.add('on'); this.size(); this.draw(); this.cv.focus(); } else {
+      if (this.el.contains(document.activeElement)) document.activeElement.blur();
+      this.el.classList.remove('on');
+    }
   }
   size() { const r = this.cv.parentElement.getBoundingClientRect(), W = Math.min((r.width || 600) - 40, 1000), asp = (this.b.e - this.b.w) * this.cos / (this.b.n - this.b.s), H = Math.min(W / asp, innerHeight * 0.58), w2 = H * asp; const dpr = Math.min(2, devicePixelRatio || 1); this.W = Math.min(W, w2); this.H = H; this.cv.style.width = this.W + 'px'; this.cv.style.height = this.H + 'px'; this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.dpr = dpr; }
   zoom(f) { this.view.k = Math.max(1, Math.min(60, this.view.k * f)); this.draw(); }

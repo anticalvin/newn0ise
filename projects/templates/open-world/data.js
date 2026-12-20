@@ -11,7 +11,10 @@ export class DataProvider {
   async getNational() {
     if (this.national) return this.national;
     const m = await this.getManifest(), d = m.national.dem;
-    const [j, buf] = await Promise.all([fetch(this.base + m.national.file + '?v=' + m.national.sha256.slice(0,10)).then(r => r.json()), fetch(this.base + d.file).then(r => r.arrayBuffer())]);
+    const [extra, j, buf] = await Promise.all([
+      fetch(this.base + 'destinations.json').then(r => r.json()).catch(() => null),
+      fetch(this.base + m.national.file + '?v=' + m.national.sha256.slice(0,10)).then(r => r.json()), fetch(this.base + d.file).then(r => r.arrayBuffer())]);
+    this.destinations = extra?.places || [];
     this.national = j; this.dem = { ...d, data: new Int16Array(buf) };
     return j;
   }

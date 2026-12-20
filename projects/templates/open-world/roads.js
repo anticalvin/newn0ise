@@ -12,8 +12,9 @@ export const CLASSES = {
 export const MAJOR = new Set(['motorway', 'trunk', 'primary', 'secondary', 'motorway_link', 'trunk_link', 'primary_link']);
 const SIDEWALK = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street']);
 
+export const direction=r=>r.oneway==='-1' ? -1 : r.oneway==='yes'||(r.oneway!=='no'&&/^motorway/.test(r.c)) ? 1 : 0;
 export function laneInfo(r) {
-  const cls = CLASSES[r.c] || CLASSES.residential, oneway = r.oneway === 'yes' || r.c === 'motorway' || r.c === 'motorway_link';
+  const cls = CLASSES[r.c] || CLASSES.residential, oneway = !!direction(r);
   const mapped = r.lanes != null && /^\d+$/.test(String(r.lanes));
   if (!cls.car) return { lanes: 0, source: 'n/a', oneway: false, speed: cls.speed, speedSource: 'inferred', sidewalk: 'none' };
   const lanes = mapped ? +r.lanes : oneway ? (cls.w >= 9 ? 2 : 1) : (cls.w >= 8 ? 4 : 2);
@@ -88,10 +89,10 @@ export class RoadGraph {
       open.delete(cur.n.k); closed.add(cur.n.k);
       for (const e of cur.n.edges) {
         if (!walk && !e.cls.car) continue; if (this.closed.has(e.way)) continue;
-        if (!walk && e.r.oneway === 'yes' && e.a !== cur.n) continue;
+        if (!walk && direction(e.r) * (e.a === cur.n ? 1 : -1) < 0) continue;
         const nb = e.a === cur.n ? e.b : e.a; if (closed.has(nb.k)) continue;
         const g = cur.g + e.len / (walk ? 1.5 : e.cls.speed), prev = open.get(nb.k);
-        if (!prev || g < prev.g) open.set(nb.k, { n: nb, g, f: g + Math.hypot(nb.x - goal.x, nb.z - goal.z) / (walk ? 1.5 : 25), from: cur });
+        if (!prev || g < prev.g) open.set(nb.k, { n: nb, g, f: g + Math.hypot(nb.x - goal.x, nb.z - goal.z) / (walk ? 1.5 : 30), from: cur });
       }
     }
     return null;

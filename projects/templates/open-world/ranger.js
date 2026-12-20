@@ -17,8 +17,8 @@ export class Ranger {
   load() { try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); return p && p.v === 1 ? { ...blankPeaks(), ...p } : blankPeaks(); } catch { return blankPeaks(); } }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.progress)); } catch { /* storage full or blocked */ } }
   /* the hike module owns the Cape Town mountain; this one owns everywhere else */
-  get active() { return !this.w.summit.active && this.w.ready && !this.w.profile; }   // LEVIATHAN has its own activities, no peak-challenge panel
-  reset(regionKey) { this.regionKey = regionKey; this.clear(); this.route = null; this.trail = null; this.phase = 'idle'; this.t = 0; this.reached = new Set(); this.result = null; this.stamina = new Stamina(); this.planAt = null; this.acc.plan = 9; }
+  get active() { return !this.w.summit.active && this.w.ready && (this.regionKey !== 'capetown' || this.cityHike) && !this.w.profile; }   // LEVIATHAN has its own activities, no peak-challenge panel
+  reset(regionKey) { this.cityHike = false; this.regionKey = regionKey; this.clear(); this.route = null; this.trail = null; this.phase = 'idle'; this.t = 0; this.reached = new Set(); this.result = null; this.stamina = new Stamina(); this.planAt = null; this.acc.plan = 9; }
   clear() { for (const o of [...this.group.children]) { this.group.remove(o); o.traverse(n => { if (n.geometry) n.geometry.dispose(); }); } this.dassies = []; this.birds = []; this.markersObjs = []; if (this.hud) this.hud.hidden = true; }
 
   plan() {
@@ -101,7 +101,7 @@ export class Ranger {
     for (const b of el.querySelectorAll('button')) b.addEventListener('pointerdown', e => e.stopPropagation());
   }
   hudTick() {
-    if (this.acc.hud < 0.15) return; this.acc.hud = 0; this.ensureHud(); const h = this.hud, w = this.w, wk = w.walker; h.hidden = !!w.god || !this.route; if (h.hidden) return; const $ = s => h.querySelector(s);
+    if (this.acc.hud < 0.15) return; this.acc.hud = 0; this.ensureHud(); const h = this.hud, w = this.w, wk = w.walker; h.hidden = !!w.god || w.driving || !!w.tour?.mode || w.launch.root.visible || !this.route; if (h.hidden) return; const $ = s => h.querySelector(s);
     $('#rk-time').textContent = this.phase === 'idle' ? '--:--' : fmtTime(this.phase === 'ascent' ? this.elapsed || 0 : this.result ? this.result.secs : 0);
     $('#rk-wx').textContent = ({ clear: 'Clear', breezy: 'Breezy', tablecloth: 'Overcast', rain: 'Rain' })[this.env.state] + ' · wind ' + Math.round(this.env.wind * 100) + '%';
     const st = this.stamina, bar = $('#rk-st'); bar.style.width = st.v + '%'; bar.className = st.exhausted ? 'out' : st.v < 30 ? 'low' : '';
@@ -114,7 +114,7 @@ export class Ranger {
   command(c) {
     switch (c.cmd) {
       case 'world.peak.status': return this.status();
-      case 'world.peak.plan': return this.plan();
+      case 'world.peak.plan': this.cityHike = this.regionKey === 'capetown'; return this.plan();
       case 'world.peak.start': return this.start();
       case 'world.peak.photo': return this.photo();
       case 'world.peak.goto': { if (!this.route) return { ok: false, code: 'peak.none', msg: 'No peak planned. Run world.peak.plan.' }; const id = c.checkpoint || 'top', st = this.route.stations.find(s => s.id === id); if (!st) return { ok: false, code: 'peak.checkpoint', msg: 'checkpoint must be one of ' + this.route.stations.map(s => s.id).join(', '), path: 'checkpoint' }; const q = this.trail.at(Math.max(0, st.s - 6)), wk = this.w.walker; wk.x = q.x; wk.z = q.z; wk.vx = wk.vz = 0; wk.y = this.w.groundAt(wk.x, wk.z); return { ok: true, msg: 'At ' + st.name }; }

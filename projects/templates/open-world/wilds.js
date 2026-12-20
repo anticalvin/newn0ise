@@ -26,7 +26,26 @@ export class Wilds {
     this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
     this.rmat = tileMaterial({ polygonOffset: 3 }); this.rmat.userData.u.uFade.value = 1;   // the same asphalt shader as the city roads: grain, wheel tracks, worn edges
     this.initProps();
-    this.hmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+    // Colours live on instances. The unit box has no vertex colour attribute.
+    this.hmat = new THREE.MeshStandardMaterial({ roughness: .77 });
+    this.hmat.onBeforeCompile = sh => {
+      const vary = 'varying vec2 vTown; varying float vWall;\n';
+      sh.vertexShader = vary + sh.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        vec3 sizeM = vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+        vTown = vec2(uv.x*mix(sizeM.x,sizeM.z,abs(normal.x)),uv.y*sizeM.y);
+        vWall = 1.-abs(normal.y);`);
+      sh.fragmentShader = vary + sh.fragmentShader.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        if(vWall>.5) {
+          vec2 cell = fract(vTown/vec2(2.55,3.3));
+          vec2 edge = abs(cell-.5);
+          float pane = (1.-smoothstep(.31,.34,edge.x))*(1.-smoothstep(.23,.26,edge.y));
+          vec3 glass = mix(vec3(.031,.063,.08),vec3(.23,.39,.53),cell.y);
+          diffuseColor.rgb = mix(diffuseColor.rgb,glass,pane);
+          diffuseColor.rgb *= .68+.32*smoothstep(0.,.13,cell.y);
+        } else diffuseColor.rgb *= .53;`);
+    };
     const tr = new THREE.ConeGeometry(2.1, 6.5, 6); tr.translate(0, 3.9, 0); this.treeGeo = tr; this.treeMat = new THREE.MeshStandardMaterial({ color: 0x4c6a3a, roughness: 1 });
     this.houseGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
     this.stats = { chunks: 0, built: 0, made: 0, freed: 0 };
@@ -149,14 +168,18 @@ export class Wilds {
     this.buildProps(c);
     // flora (flora.js): bushes, tufts, rocks and scattered trees by rough climate, never on the asphalt
     const mid = c.mask[Math.floor((G + 1) * (G + 1) / 2)], dryness = mid === 'dry' ? 2 : mid === 'lush' ? 0.7 : 1;
-    const nearRoad = (x, z) => { const X = x + c.ox, Z = z + c.oz; for (const s of c.segs) { const ex = s[2] - s[0], ez = s[3] - s[1], L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((X - s[0]) * ex + (Z - s[1]) * ez) / L2)); if (Math.hypot(X - s[0] - ex * t, Z - s[1] - ez * t) < (CLASSES[s[4]] ? CLASSES[s[4]].w / 2 : 4) + 4) return true; } return false; };
+    const nearRoad = (x, z, clearance = 4) => { const X = x + c.ox, Z = z + c.oz; for (const s of c.segs) { const ex = s[2] - s[0], ez = s[3] - s[1], L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((X - s[0]) * ex + (Z - s[1]) * ez) / L2)); if (Math.hypot(X - s[0] - ex * t, Z - s[1] - ez * t) < (CLASSES[s[4]] ? CLASSES[s[4]].w / 2 : 4) + clearance) return true; } return false; };
     c.floraArgs = [H, nearRoad, dryness]; c.floraD = 0;   // built by distance in update(): full near, trees and rocks only further out
     // settlements: a town or city centred in this chunk becomes a cluster of simple buildings sized by population
     const houses = [];
     for (const pl of this.places || []) {
       if (pl.lat < s0 || pl.lat > n0 || pl.lon < w0 || pl.lon > e0) continue; const q = f.toLocal(pl.lat, pl.lon), cx = q.x - c.ox, cz = q.z - c.oz; if (cx < 0 || cx >= S || cz < 0 || cz >= S) continue;
       const n = Math.max(8, Math.min(220, Math.round((pl.pop || 4000) / 3500))), R = Math.sqrt(n) * 24;
-      for (let i = 0; i < n; i++) { const ang = h2(pl.id + i, 5) * 6.283, d = Math.sqrt(h2(pl.id + i, 6)) * R, x = cx + Math.cos(ang) * d, z = cz + Math.sin(ang) * d; if (x < 0 || x >= S || z < 0 || z >= S) continue; const wd = 9 + h2(pl.id + i, 7) * 14, hh = (pl.k === 'city' && d < R * 0.4 ? 14 : 3.2) + h2(pl.id + i, 8) * (pl.k === 'city' ? 22 : 4); houses.push([x, H(x, z), z, wd, hh, 8 + h2(pl.id + i, 9) * 10, h2(pl.id + i, 10) * 6.283, h2(pl.id + i, 11)]); }
+      for (let i = 0; i < n; i++) { const ang = h2(pl.id + i, 5) * 6.283, d = Math.sqrt(h2(pl.id + i, 6)) * R, x = cx + Math.cos(ang) * d, z = cz + Math.sin(ang) * d; if (x < 0 || x >= S || z < 0 || z >= S) continue; const wd = 9 + h2(pl.id + i, 7) * 14, hh = (pl.k === 'city' && d < R * 0.4 ? 14 : 3.2) + h2(pl.id + i, 8) * (pl.k === 'city' ? 22 : 4); const depth = 8 + h2(pl.id + i, 9) * 10;
+        const radius = Math.hypot(wd,depth)*.5;
+        if (H(x,z)<.5 || nearRoad(x,z,radius+2) ||
+            houses.some(h=>Math.hypot(x-h[0],z-h[2])<radius+Math.hypot(h[3],h[5])*.5)) continue;
+        houses.push([x, H(x, z), z, wd, hh, depth, h2(pl.id + i, 10) * 6.283, h2(pl.id + i, 11)]); }
     }
     if (houses.length) { const im = new THREE.InstancedMesh(this.houseGeo, this.hmat, houses.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
       houses.forEach((h, i) => { im.setMatrixAt(i, M.compose(p.set(h[0], h[1] - 0.2, h[2]), q.setFromAxisAngle(up, h[6]), s.set(h[3], h[4], h[5]))); im.setColorAt(i, col.setHSL(0.08 + h[7] * 0.05, 0.12 + h[7] * 0.15, 0.62 + h[7] * 0.22)); }); im.castShadow = true; im.receiveShadow = true; c.group.add(im); c.houses = im; }

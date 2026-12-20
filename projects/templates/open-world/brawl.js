@@ -26,9 +26,13 @@ export class Brawl {
     this.cam = new THREE.Vector3(); this.dir = new THREE.Vector3();
   }
   attach(scene) { scene.add(this.fx); this.bindInput(); }
+  canAttack() {
+    const w = this.w;
+    return w.active && w.ready && !w.driving && !w.tour?.mode && !w.launch?.root.visible && !w.walker.swimming && !w.god && !w.ui_blocked && !w.knocked && w.mode !== 'edit' && !w.a.map?.el?.classList.contains('on');
+  }
   bindInput() {
     if (this.bound) return; this.bound = true; let down = null;
-    const ok = () => this.w.active && this.w.ready && !this.w.driving && !this.w.god && !this.w.ui_blocked && this.w.mode !== 'edit';
+    const ok = () => this.canAttack();
     addEventListener('keydown', e => {
       if (!ok() || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return; const k = e.key.toLowerCase();
       const hit = k === '1' || GUN_KEYS[k] || k === 'j' || k === 'b' || (k === 'r' && this.weapon !== 'fists'); if (!hit) return; e.preventDefault(); e.stopImmediatePropagation();   // 1-6 would otherwise pick an editor tool
@@ -42,7 +46,7 @@ export class Brawl {
     addEventListener('contextmenu', e => { if (this.w.active && e.target.tagName === 'CANVAS') e.preventDefault(); });
   }
   equip(id) {
-    if (id === this.weapon) return; this.weapon = id; this.act = null;
+    if (id === this.weapon) return; this.weapon = id; if (id === 'fists') this.aiming = false; this.act = null;
     const ch = this.w.a?.character; if (ch && ch.setGun) ch.setGun(id === 'fists' ? null : id);
     this.arsenal.equip(id === 'fists' ? null : id);
     const d = id === 'fists' ? null : def(id);
@@ -144,7 +148,7 @@ export class Brawl {
   /* per frame, after the walker moved */
   update(dt) {
     const W = this.w; this.arsenal.step(dt); this.comboT = Math.max(0, this.comboT - dt); this.stance = Math.max(0, this.stance - dt); this.recoil = Math.max(0, this.recoil - dt * 6);
-    const D = this.weapon !== 'fists' && def(this.weapon); if (D && D.auto && (this.held || (this.mdown && !this.mdown.moved && performance.now() - this.mdown.t > 320))) this.fire();
+    const D = this.weapon !== 'fists' && def(this.weapon); if (D && D.auto && this.canAttack() && (this.held || (this.mdown && !this.mdown.moved && performance.now() - this.mdown.t > 320))) this.fire();
     for (const k of this.pickups.slice()) { k.t += dt; const gx = k.x - W.origin.x, gz = k.z - W.origin.z; k.g.position.set(gx, W.heightAt(k.x, k.z) + 0.55 + Math.sin(k.t * 2.4) * 0.06, gz); k.g.rotation.y = k.spin + k.t * 1.2; if (Math.hypot(W.walker.x - k.x, W.walker.z - k.z) < 1.4) this.pickUp(k); }
     if (this.flash.intensity > 0) this.flash.intensity = Math.max(0, this.flash.intensity - dt * 90);
     if (this.act) {

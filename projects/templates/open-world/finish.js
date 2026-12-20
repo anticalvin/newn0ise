@@ -69,6 +69,8 @@ export const facadeFinish = `
       bool door = vFacade.w>0. && id.y==0. && id.x==floor(vFacade.w*.5);
       bool tower = rows>=5.;
       float bottom = door ? 0. : tower ? .16 : .27;
+      float ledge = smoothstep(.78,.95,f.y)*(1.-smoothstep(.95,1.,f.y));
+      diffuseColor.rgb *= 1.-ledge*.21;
       if(tower && f.y<.09) diffuseColor.rgb*=.58;
       vec2 d = vec2(abs(f.x-.5)-(tower && !door ? .404 : .246),max(bottom-f.y,f.y-.81));
       float edge = max(d.x,d.y);
@@ -83,6 +85,15 @@ export const facadeFinish = `
           if(distance(f,vec2(.68,.38))<.017) diffuseColor.rgb=vec3(.95,.64,.22);
         } else {
           vec3 glass=mix(vec3(.025,.043,.058),vec3(.19,.29,.37),f.y*seed);
+          // Reflected sky and skyline, continuous across the panes of each frontage.
+          vec3 view=normalize(vWP-cameraPosition);
+          vec3 reflected=reflect(view,normalize(vWN));
+          float horizon=texture2D(uGrain,vec2(floor(reflected.x*43.+reflected.z*31.)/256.,.35)).r;
+          float sky=smoothstep(-.04,.04,reflected.y-.31*horizon+.09);
+          vec3 tint=mix(vec3(.065,.092,.12),vec3(.34,.57,.76),sky);
+          float grazing=pow(1.-clamp(abs(dot(view,normalize(vWN))),0.,1.),3.);
+          glass=mix(glass,tint,(.43+.42*grazing)*(1.-uNight));
+          glass*=.7+.3*smoothstep(.0,.14,.81-f.y);
           if(seed>.55 && abs(f.x-.5)>.153) glass=mix(glass,trim,.4);
           float bar = min(abs(f.x-.5),abs(f.y-.54));
           diffuseColor.rgb = bar<.011 ? frame*.76 : glass;

@@ -16,5 +16,11 @@ const out = {
   summit: { x: -1020, z: 1930, name: "Maclear's Beacon", confidence: 'inferred from the DEM maximum, within about 30 m' },
   cableway: { lower: { x: -2005, z: 396, name: 'Lower cableway station' }, upper: { x: -1980, z: 1490, name: 'Upper cableway station' }, confidence: 'inferred: approximate positions, not from survey data' }, pts: pts.map(p => [p[0], p[1]]),
 };
+// Rebase the original preview's UTM origin into the current street grid.
+const {e0,n0} = JSON.parse(readFileSync('data/world/za/manifest.json')).regions.capetown;
+for (const p of [out.summit,out.cableway.lower,out.cableway.upper]) {
+  p.x += 262000-e0; p.z += n0-6241000;
+}
+out.pts = out.pts.map(([x,z]) => [+(x+(262000-e0)).toFixed(1),+(z+(n0-6241000)).toFixed(1)]);
 writeFileSync('data/world/za/capetown/summit.json', JSON.stringify(out));
 console.log(pts.length, 'points', len.toFixed(1), 'm; start', pts[0], 'end', pts.at(-1));

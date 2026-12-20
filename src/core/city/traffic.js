@@ -62,7 +62,20 @@ export class Traffic {
       }
       car.gap = gap; car.vl = vl;
       const dv = car.v - vl, sStar = IDM.s0 + Math.max(0, car.v * IDM.T + car.v * dv / (2 * Math.sqrt(IDM.a * IDM.b))), acc = IDM.a * (1 - (car.v / IDM.v0) ** 4 - (gap < 1e8 ? (sStar / Math.max(0.1, gap)) ** 2 : 0));
-      car.v = Math.max(0, car.v + Math.max(-9, acc) * dt); car.s += car.v * dt; car.pos = at(car, car.s); car.wait = car.v < 0.1 ? car.wait + dt : 0;
+      car.v = Math.max(0, car.v + Math.max(-9, acc) * dt);
+      // At a merge the leader can enter the lane inside the braking distance.
+      // Reserve the next footprint before committing the new route position.
+      const next = at(car, car.s + car.v * dt);
+      const blocked = cars.some(o => {
+        if (o === car || o.done) return false;
+        const dx = o.pos.x-next.x, dz = o.pos.z-next.z;
+        if (dx*dx+dz*dz > 30 || o.pos.hx*next.hx+o.pos.hz*next.hz < .4) return false;
+        const conflicts = p => Math.abs(dx*p.hx+dz*p.hz) < IDM.len && Math.abs(dx*p.hz-dz*p.hx) < 1.85;
+        return conflicts(next) || conflicts(o.pos);
+      });
+      if (blocked) car.v = 0;
+      else { car.s += car.v * dt; car.pos = next; }
+      car.wait = car.v < 0.1 ? car.wait + dt : 0;
       if (car.s >= car.cum[car.cum.length - 1] - 1) car.done = true;
     }
     for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {   // safety accounting: same lane, same direction, closer than a car length is an overlap

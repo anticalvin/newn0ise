@@ -11,7 +11,7 @@ import { WorldEvents } from '../../../src/core/city/events.js';
 import { pickClass, TRAFFIC_LOOK } from '../../../src/core/vehclasses.js';
 
 export const NEAR = 155, MEDIUM = 820;
-const direction=r=>r.oneway==='-1' ? -1 : r.oneway==='yes'||(r.oneway!=='no'&&/^motorway/.test(r.c)) ? 1 : 0;
+import { direction } from './roads.js';
 const rgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 const SKIN = [0xf1c8a5, 0xd9a67e, 0xb97a57, 0x8d5a3c, 0x6a4129, 0x4a2c1c].map(rgb), HAIR = [0x171210, 0x2a1b10, 0x5a3a1f, 0xb9a070, 0x8a8a8a, 0x0e0c0b].map(rgb), TROUSERS = [0x23303f, 0x2c2c30, 0x6a5d44, 0x3a4a5e, 0x1c1c1e, 0x57616b].map(rgb);
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
@@ -70,7 +70,9 @@ export class Sim {
       if (!node) return false;
       const here = a.dir > 0 ? a.bk : a.ak, opts = [...node.edges].filter(o => o !== e && (a.kind === 'ped' || o.cls.car) && !this.graph.closed.has(o.way) && (a.kind === 'ped' || (!direction(o.r)||direction(o.r)===(o.a.k===here?1:-1))));
       // Prefer the continuation of a numbered route at exits.
-      const continuation=a.kind==='car'&&opts.find(o=>o.way===e.way || (e.r.ref && o.r.ref===e.r.ref && o.c===e.c));
+      // A way can span an entire city block. At ordinary junctions let drivers
+      // turn instead of funnelling almost all the cars onto a handful of streets.
+      const continuation=a.kind==='car' && e.r.ref && opts.find(o=>o.way===e.way || (o.r.ref===e.r.ref && o.c===e.c));
       const pick=continuation && this.rng(a)<.84 ? continuation : opts.length ? opts[Math.floor(this.rng(a)*opts.length)] : e;
       if(pick===e && a.kind==='car' && direction(e.r)){a.t=a.dir>0?1:0;a.v=0;break;}
       if (pick === e) { a.dir = -a.dir; a.t = a.dir > 0 ? 0 : 1; continue; }
