@@ -48,9 +48,13 @@ const studioEffects = [
   },
   {
     id:'grain',family:'Film',name:'Film Grain',description:'Add fine, deterministic monochrome or color grain',
-    params:[{k:'amt',label:'Amount',min:0,max:100,def:18,hero:true},{k:'size',label:'Grain size',min:1,max:100,def:28,hero:true},{k:'color',label:'Color grain',min:0,max:100,def:0}],
+    params:[{k:'amt',label:'Amount',min:0,max:100,def:18,hero:true},{k:'size',label:'Grain size',min:1,max:100,def:28,hero:true},{k:'color',label:'Color grain',min:0,max:100,def:0},{k:'rough',label:'Roughness',min:0,max:100,def:40},{k:'resp',label:'Midtone response',min:0,max:100,def:70}],
     frag:`float studioHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-vec4 fx(vec2 uv){vec4 c=texture(uSrc,uv);vec2 p=floor(uv*uRes/(1.+u_size*.12));float n=(studioHash(p+uSeed)-.5)*u_amt/100.*.42;vec3 rgb=c.rgb+n;vec3 colored=vec3(studioHash(p+uSeed+17.3),studioHash(p+uSeed+53.1),studioHash(p+uSeed+91.7))-.5;rgb=mix(rgb,c.rgb+colored*u_amt/100.*.3,u_color/100.);return vec4(clamp(rgb,0.,1.),c.a);}`
+float studioGrain(vec2 p,float o){return (vnoise(p+o)-.5)*.75+(vnoise(p*2.17+o+3.1)-.5)*.35;}
+vec4 fx(vec2 uv){vec4 c=texture(uSrc,uv);vec2 p=uv*uRes/(.6+u_size*.045);vec3 n=vec3(studioGrain(p,uSeed));
+  n+= (studioHash(floor(p*1.6)+uSeed)-.5)*.3*u_rough/100.;vec3 col=vec3(studioGrain(p,uSeed+17.3),studioGrain(p,uSeed+53.1),studioGrain(p,uSeed+91.7));
+  n=mix(n,col,u_color/100.);float l=luma(c.rgb);float r=mix(1.,.3+2.8*l*(1.-l),u_resp/100.);
+  return vec4(clamp(c.rgb+n*u_amt/100.*.4*r,0.,1.),c.a);}`
   },
   {
     id:'exposure',family:'Adjust',name:'Exposure',description:'Adjust exposure and contrast without flattening the layer',
@@ -70,18 +74,26 @@ vec4 fx(vec2 uv){vec4 c=texture(uSrc,uv);vec3 rgb=studioHue(c.rgb,u_hue*3.141592
   },
   {
     id:'vignette',family:'Adjust',name:'Vignette',description:'Gently darken or lift the image edges',
-    params:[{k:'amt',label:'Amount',min:-100,max:100,def:28,hero:true},{k:'size',label:'Size',min:0,max:100,def:45,hero:true},{k:'soft',label:'Feather',min:1,max:100,def:65,hero:true}],
-    frag:`vec4 fx(vec2 uv){vec4 c=texture(uSrc,uv);vec2 p=(uv-.5)*vec2(uRes.x/uRes.y,1.);float d=length(p);float edge=smoothstep(u_size/150.,u_size/150.+u_soft/100.,d);return vec4(clamp(c.rgb*(1.-edge*u_amt/100.),0.,1.),c.a);}`
+    params:[{k:'amt',label:'Amount',min:-100,max:100,def:28,hero:true},{k:'size',label:'Size',min:0,max:100,def:45,hero:true},{k:'soft',label:'Feather',min:1,max:100,def:65,hero:true},{k:'round',label:'Roundness',min:0,max:100,def:60},{k:'hl',label:'Protect highlights',min:0,max:100,def:30}],
+    frag:`vec4 fx(vec2 uv){vec4 c=texture(uSrc,uv);float ar=uRes.x/uRes.y;vec2 p=(uv-.5)*2.*mix(vec2(1.),vec2(ar,1.)/max(ar,1.),u_round/100.);
+  float d=length(p)/1.4142;float e=smoothstep(u_size/100.*.9,u_size/100.*.9+u_soft/100.*.9+.01,d);e=e*e*(3.-2.*e);
+  vec3 lin=pow(c.rgb,vec3(2.2));float a=u_amt/100.;vec3 o=a>=0.?lin*(1.-e*a):lin+(1.-lin)*e*(-a)*.6;
+  o=mix(o,lin,smoothstep(.6,1.,luma(c.rgb))*u_hl/100.*max(a,0.));return vec4(clamp(pow(o,vec3(1./2.2)),0.,1.),c.a);}`
   },
   {
     id:'blur',family:'Adjust',name:'Gaussian Blur',description:'Soften detail with a fast, adjustable-radius blur',
-    params:[{k:'amt',label:'Radius',min:0,max:100,def:18,hero:true}],
-    frag:`vec4 fx(vec2 uv){vec4 c=texture(uSrc,uv);vec2 px=1./uRes*(.5+u_amt/100.*20.);vec3 sum=c.rgb*2.;float weight=2.;for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 d=vec2(cos(a),sin(a))*px;sum+=texture(uSrc,uv+d).rgb+texture(uSrc,uv-d).rgb;weight+=2.;}return vec4(sum/weight,c.a);}`
+    params:[{k:'amt',label:'Radius',min:0,max:100,def:18,hero:true},{k:'q',t:'c',label:'Quality',opts:['Fast','High'],def:1}],
+    frag:`vec4 fx(vec2 uv){vec4 c=texture(uSrc,uv);float R=u_amt/100.*40.*(uRes.y/600.);if(R<.25)return c;vec2 px=1./uRes;vec3 sum=vec3(0.);float W=0.;int n=u_q>.5?64:24;
+  for(int i=0;i<64;i++){if(i>=n)break;float r=sqrt((float(i)+.5)/float(n));float a=float(i)*2.39996;float w=exp(-r*r*2.);sum+=texture(uSrc,uv+vec2(cos(a),sin(a))*r*R*px).rgb*w;W+=w;}
+  return vec4(sum/W,c.a);}`
   },
   {
     id:'sharpen',family:'Adjust',name:'Sharpen',description:'Increase local edge contrast while keeping the layer editable',
-    params:[{k:'amt',label:'Amount',min:0,max:100,def:30,hero:true},{k:'rad',label:'Radius',min:1,max:100,def:24,hero:true}],
-    frag:`vec4 fx(vec2 uv){vec4 c=texture(uSrc,uv);vec2 px=1./uRes*(.5+u_rad/100.*3.);vec3 blur=c.rgb*2.;for(int i=0;i<8;i++){float a=float(i)*.785398;blur+=texture(uSrc,uv+vec2(cos(a),sin(a))*px).rgb;}blur/=10.;return vec4(clamp(c.rgb+(c.rgb-blur)*u_amt/100.*2.,0.,1.),c.a);}`
+    params:[{k:'amt',label:'Amount',min:0,max:100,def:30,hero:true},{k:'rad',label:'Radius',min:1,max:100,def:24,hero:true},{k:'thr',label:'Threshold',min:0,max:100,def:4},{k:'lum',t:'b',label:'Luminance only',def:true}],
+    frag:`vec4 fx(vec2 uv){vec4 c=texture(uSrc,uv);vec2 px=1./uRes;float R=.6+u_rad/100.*4.;vec3 blur=vec3(0.);float W=0.;
+  for(int i=0;i<16;i++){float r=sqrt((float(i)+.5)/16.);float a=float(i)*2.39996;float w=exp(-r*r*2.);blur+=texture(uSrc,uv+vec2(cos(a),sin(a))*r*R*px).rgb*w;W+=w;}
+  blur/=W;vec3 d=c.rgb-blur;float t=u_thr/100.*.1;d*=smoothstep(t,t+.02,abs(luma(d)));if(u_lum>.5)d=vec3(luma(d));
+  return vec4(clamp(c.rgb+d*u_amt/100.*2.5,0.,1.),c.a);}`
   },
   {
     id:'invert',family:'Adjust',name:'Invert',description:'Invert RGB while preserving transparency',

@@ -61,11 +61,16 @@ function createStudioRender(vector) {
   function drawVector(ctx,l) {
     const {geometry,paths} = procedural(l);
     ctx.lineCap = ctx.lineJoin = 'round';
+    const alpha = ctx.globalAlpha;
     for (let i = 0; i < paths.length; i++) {
-      ctx.strokeStyle = geometry[i].stroke;
-      ctx.lineWidth = geometry[i].strokeWidth;
+      const g = geometry[i];
+      ctx.strokeStyle = g.stroke;
+      ctx.lineWidth = g.strokeWidth;
+      ctx.setLineDash(g.dash > 0 ? [g.dash,g.dash*.8+g.strokeWidth] : []);
+      ctx.globalAlpha = alpha*(g.strokeOpacity ?? 1);
       ctx.stroke(paths[i]);
     }
+    ctx.setLineDash([]); ctx.globalAlpha = alpha;
   }
 
   function vectorImage(l) {

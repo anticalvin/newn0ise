@@ -196,6 +196,36 @@
     input.onblur = () => done(true);
     btn.replaceWith(input); input.focus(); input.select();
   }
+  /* layer row icons: one 24-grid stroke family, so the row reads as a set instead of mixed text glyphs */
+  const ROW_ICON = {
+    eye:'<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
+    hidden:'<path d="M3 3l18 18M10.6 5.6A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.1 3.9M6.1 7.4A16 16 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.3-1"/>',
+    lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/>',
+    unlock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 6.8-1.2"/>',
+    pen:'<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/>'
+  };
+  const rowIcon = name => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ROW_ICON[name]}</svg>`;
+  /* picture layers get a real 64 px thumbnail, made once per decoded image */
+  const thumbCache = new WeakMap();
+  function layerThumb(l) {
+    if (l.type !== 'image' || !l.src) return null;
+    let img; try { img = R.image(l.src).img; } catch { return null; }
+    if (!img?.naturalWidth) return null;
+    if (thumbCache.has(img)) return thumbCache.get(img);
+    const c = document.createElement('canvas'), k = 64/Math.max(img.naturalWidth,img.naturalHeight);
+    c.width = Math.max(1,Math.round(img.naturalWidth*k)); c.height = Math.max(1,Math.round(img.naturalHeight*k));
+    try { c.getContext('2d').drawImage(img,0,0,c.width,c.height); const url = c.toDataURL('image/png'); thumbCache.set(img,url); return url; } catch { thumbCache.set(img,null); return null; }
+  }
+  /* the second line under a layer name: only what differs from a plain layer */
+  function layerMeta(l) {
+    const bits = [];
+    if (typeof l.opacity === 'number' && l.opacity < 100) bits.push(Math.round(l.opacity)+'%');
+    if (l.blend && l.blend !== 'normal' && l.blend !== 'source-over') bits.push(([...($('blend')?.options || [])].find(o => o.value === l.blend)?.text) || l.blend);
+    const fx = l.chain?.nodes?.filter(n => n.type === 'effect').length || 0;
+    if (fx) bits.push(fx === 1 ? '1 effect' : fx+' effects');
+    if (l.mask) bits.push('mask');
+    return bits.join(' · ');
+  }
   function renderLayers() {
     const list = $('layerlist');
     const focused = list.contains(document.activeElement) ? document.activeElement : null;
@@ -276,25 +306,27 @@
         button.setAttribute('aria-pressed',String(active));
         const eye = document.createElement('button');
         eye.className = 'eye';
-        eye.textContent = l.visible ? '◉' : '○';
+        eye.innerHTML = rowIcon(l.visible ? 'eye' : 'hidden');
         eye.title = `${l.visible ? 'Hide' : 'Show'} ${l.name}`;
         eye.setAttribute('aria-label',eye.title);
         eye.dataset.action = l.id+':visibility';
         eye.onclick = () => change(() => { l.visible = !l.visible; });
         const lock = document.createElement('button');
         lock.className = 'eye layer-lock';
-        lock.textContent = l.locked ? '▣' : '□';
+        lock.innerHTML = rowIcon(l.locked ? 'lock' : 'unlock'); lock.classList.toggle('on',!!l.locked);
         lock.title = `${l.locked ? 'Unlock' : 'Lock'} ${l.name}`;
         lock.setAttribute('aria-label',lock.title);
         lock.setAttribute('aria-pressed',String(l.locked));
         lock.dataset.action = l.id+':lock';
         lock.onclick = () => change(() => { l.locked = !l.locked; });
         const ren = document.createElement('button');
-        ren.className = 'eye layer-rename'; ren.textContent = '✎'; ren.title = 'Rename '+layerLabel(l); ren.setAttribute('aria-label',ren.title);
+        ren.className = 'eye layer-rename'; ren.innerHTML = rowIcon('pen'); ren.title = 'Rename '+layerLabel(l); ren.setAttribute('aria-label',ren.title);
         ren.dataset.action = l.id+':rename';
         ren.onclick = () => renameLayer(l,button);
         button.ondblclick = () => renameLayer(l,button);
         { const sw = layerSwatch(l); if (sw) { const t = button.querySelector('.thumb'); t.style.background = sw; t.classList.add('swatched'); } }
+        { const url = layerThumb(l); if (url) { const t = button.querySelector('.thumb'); t.textContent = ''; t.style.backgroundImage = `url("${url}")`; t.classList.add('pictured'); } }
+        { const meta = l.type === 'group' ? '' : layerMeta(l); if (meta) { const m = document.createElement('small'); m.className = 'layermeta'; m.textContent = meta; button.querySelector('.layertext').append(m); } }
         box.append(ren,lock,eye);
       }
     }
@@ -838,12 +870,29 @@
         advanced.open = !!showAdvanced;
         advanced.innerHTML = '<summary>Advanced</summary>';
         for (const p of effect.params) {
-          const set = v => { node.params.values = {...parameters,[p.k]:v}; };
-          const control = p.t === 'color' ? field(p.label,'color',parameters[p.k],set) :
-            p.t === 'c' ? field(p.label,'select',String(parameters[p.k]),v => set(Number(v)),
-              {choices:p.opts.map((name,i) => [String(i),name])}) :
-            p.t === 'b' ? field(p.label,'select',String(parameters[p.k]),v => set(Number(v)),{choices:[['0','Off'],['1','On']]}) :
-            field(p.label,'number',parameters[p.k],set,{min:p.min,max:p.max});
+          const set = v => { node.params.values = {...runtimeModule.effectValues(effect,node.params.values),[p.k]:v}; };
+          let control;
+          if (p.t === 'color') control = field(p.label,'color',parameters[p.k],set);
+          else if (p.t === 'c' || p.t === 'b') {
+            /* few choices read better as chips you can tap than as a menu */
+            const names = p.t === 'b' ? ['Off','On'] : p.opts;
+            if (names.length <= 4) {
+              control = document.createElement('div'); control.className = 'warpctl fxchoice';
+              const label = document.createElement('span'); label.className = 'fieldlabel'; label.textContent = p.label;
+              const chips = document.createElement('div'); chips.className = 'chips'; chips.setAttribute('role','group'); chips.setAttribute('aria-label',p.label);
+              names.forEach((name,i) => {
+                const b = action(name,() => { contextKey = ''; change(() => set(i)); });
+                b.setAttribute('aria-pressed',String(parameters[p.k] === i)); chips.append(b);
+              });
+              control.append(label,chips);
+            } else control = field(p.label,'select',String(parameters[p.k]),v => set(Number(v)),{choices:names.map((name,i) => [String(i),name])});
+          } else {
+            /* slider + exact number + reset; dragging previews live and the whole drag is one undo step */
+            let before = null;
+            control = StudioAdjust.control(StudioAdjust.num(p.k,p.label,p.min,p.max,p.def,p.step ?? 1),{value:parameters[p.k],
+              onLive:v => { if (!before) before = capture(); set(v); schedule(); },
+              onCommit:v => { set(v); contextKey = ''; if (before) { const b = before; before = null; finish(b); } else change(() => set(v)); }}).el;
+          }
           (p.hero ? context : advanced).append(control);
         }
         if (advanced.childElementCount > 1) context.append(advanced);
@@ -1685,6 +1734,64 @@
     adjustTrayMode(was);
     hudKey = ''; syncHud();
   }
+  /* ---- phone panels: a grab handle on top of Layers and Inspector. Drag it (or the panel head) to size the panel against the
+     picture: it follows the finger, snaps to short, half or tall on release, and a fling or drag below the short stop closes it.
+     A tap on the handle toggles between half and tall. The height is remembered per panel. ---- */
+  (() => {
+    const stops = [.3,.5,.86], saved = {};
+    try { Object.assign(saved,JSON.parse(localStorage.getItem('n0studio.paneh') || '{}')); } catch {}
+    for (const pane of [$('left'),$('right')]) {
+      const grab = document.createElement('div');
+      grab.className = 'pane-grab'; grab.setAttribute('role','slider'); grab.tabIndex = 0;
+      grab.setAttribute('aria-label',(pane.id === 'left' ? 'Layers' : 'Inspector')+' panel height. Drag, or use the arrow keys');
+      grab.setAttribute('aria-valuemin','30'); grab.setAttribute('aria-valuemax','86');
+      pane.prepend(grab);
+      const host = () => pane.parentElement.getBoundingClientRect().height || innerHeight;
+      const apply = f => { pane.style.setProperty('--pane-h',(f*100).toFixed(2)+'%'); grab.setAttribute('aria-valuenow',String(Math.round(f*100))); };
+      apply(saved[pane.id] ?? .5);
+      let drag = null;
+      const start = e => {
+        if (!mobile.matches || e.button > 0) return;
+        if (e.target.closest('button,input,select,textarea,a') && !e.target.closest('.pane-grab')) return;
+        drag = {y:e.clientY,h:pane.getBoundingClientRect().height,t:performance.now(),v:0,lastY:e.clientY,moved:false,id:e.pointerId};
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        pane.classList.add('pane-dragging');
+      };
+      const move = e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dy = e.clientY-drag.y, now = performance.now();
+        if (Math.abs(dy) > 4) drag.moved = true;
+        drag.v = (e.clientY-drag.lastY)/Math.max(1,now-drag.t); drag.t = now; drag.lastY = e.clientY;
+        const H = host(), h = Math.max(48,Math.min(H*.92,drag.h-dy));
+        apply(h/H); e.preventDefault();
+      };
+      const end = e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const d = drag; drag = null; pane.classList.remove('pane-dragging');
+        const H = host(), f = pane.getBoundingClientRect().height/H;
+        if (!d.moved) { if (e.target.closest('.pane-grab')) { const next = f < .68 ? .86 : .5; apply(next); saved[pane.id] = next; persist(); navigator.vibrate?.(6); } return; }
+        if (d.v > .9 || f < stops[0]*.8) { apply(saved[pane.id] ?? .5); setSheet('canvas'); navigator.vibrate?.(6); return; }
+        /* a fling picks the next stop in its direction; otherwise the nearest stop */
+        let next = stops.reduce((a,b) => Math.abs(b-f) < Math.abs(a-f) ? b : a);
+        if (d.v < -.6) next = stops.find(x => x > f+.02) ?? stops[stops.length-1];
+        else if (d.v > .4) next = [...stops].reverse().find(x => x < f-.02) ?? stops[0];
+        apply(next); saved[pane.id] = next; persist(); navigator.vibrate?.(6);
+        requestAnimationFrame(() => { layout(); drawOverlay(); });
+      };
+      const persist = () => { try { localStorage.setItem('n0studio.paneh',JSON.stringify(saved)); } catch {} };
+      for (const el of [grab,pane.querySelector('.panehead')]) {
+        if (!el) continue;
+        el.addEventListener('pointerdown',start); el.addEventListener('pointermove',move,{passive:false});
+        el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+      }
+      grab.addEventListener('keydown',e => {
+        const f = pane.getBoundingClientRect().height/host();
+        const i = stops.reduce((a,b,k) => Math.abs(b-f) < Math.abs(stops[a]-f) ? k : a,0);
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const next = stops[Math.max(0,Math.min(stops.length-1,i+(e.key === 'ArrowUp' ? 1 : -1)))]; apply(next); saved[pane.id] = next; persist(); }
+        if (e.key === 'Escape') setSheet('canvas');
+      });
+    }
+  })();
   /* ---- Adjust tray (phones): the canvas keeps its own space above a short tray (beside it in landscape). It reuses the Looks, text and adjustment-layer
      controls (StudioAdjust.control), so a slider here and the Inspector change the same numbers. One drag, on the slider or on the picture, is ONE undo step. ---- */
   let adjusting = false, adjMore = false, adjBase = null, adjKey = '', adjCtl = null, adjActive = '', adjLive = null;
@@ -2932,13 +3039,36 @@
     search.setAttribute('aria-label','Search effects');
     list.className = 'effect-results';
     const add = definition => { if (addLiveEffect(l,definition)) dialog.close(); };
+    /* family chips: one tap narrows a long catalogue to what you are after; search still spans everything */
+    const order = ['Adjust','Color','Studio','Film','Light','Optical','Blur','Paint','Lines','Print','Pixel','Warp','Glitch','Signal / CRT','Hardware','Time'];
+    const rank = f => { const i = order.indexOf(f); return i < 0 ? 99 : i; };
+    const families = [...new Set([...effects.values()].map(d => d.family))].sort((a,b) => rank(a)-rank(b) || a.localeCompare(b));
+    let family = 'All';
+    const chips = document.createElement('div');
+    chips.className = 'effect-fams';
+    chips.setAttribute('role','tablist');
+    chips.setAttribute('aria-label','Effect families');
+    for (const name of ['All',...families]) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'effect-fam';
+      chip.setAttribute('role','tab');
+      const count = name === 'All' ? effects.size : [...effects.values()].filter(d => d.family === name).length;
+      chip.innerHTML = `<span></span><small>${count}</small>`;
+      chip.firstChild.textContent = name;
+      chip.onclick = () => { family = name; results(); chip.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'}); };
+      chips.append(chip);
+    }
     function results() {
+      for (const chip of chips.children) chip.setAttribute('aria-selected',String(chip.firstChild.textContent === family));
       list.replaceChildren();
       const query = search.value.trim().toLowerCase();
       const matching = [...effects.values()].filter(d =>
-        `${d.name} ${d.family} ${d.description}`.toLowerCase().includes(query));
+        (query || family === 'All' || d.family === family) &&
+        `${d.name} ${d.family} ${d.description}`.toLowerCase().includes(query))
+        .sort((a,b) => rank(a.family)-rank(b.family));
       const groups = new Map();
-      if (!query && recentEffects.length) groups.set('Recent',recentEffects.map(id => effects.get(id)));
+      if (!query && family === 'All' && recentEffects.length) groups.set('Recent',recentEffects.map(id => effects.get(id)).filter(Boolean));
       for (const definition of matching) {
         if (!groups.has(definition.family)) groups.set(definition.family,[]);
         groups.get(definition.family).push(definition);
@@ -2946,7 +3076,7 @@
       if (!groups.size) {
         const empty = document.createElement('p');
         empty.className = 'muted';
-        empty.textContent = 'No matching effects.';
+        empty.textContent = 'No matching effects. Try a different word, or pick All.';
         list.append(empty);
       }
       for (const [category,entries] of groups) {
@@ -2954,14 +3084,19 @@
         title.className = 'fieldlabel';
         title.textContent = category;
         list.append(title);
+        const grid = document.createElement('div');
+        grid.className = 'effect-grid';
         for (const d of entries) {
           const button = action(d.name,() => add(d));
+          button.classList.add('effect-card');
           const caption = document.createElement('small');
           caption.textContent = d.description;
           button.append(caption);
-          list.append(button);
+          grid.append(button);
         }
+        list.append(grid);
       }
+      list.scrollTop = 0;
     }
     search.oninput = results;
     search.onkeydown = e => {
@@ -2973,8 +3108,10 @@
     };
     const more = action('Filter gallery: all Effects (dither, halftone, CRT, glitch…)',() => { dialog.close(); openFilterGallery(); });
     more.classList.add('effect-gallery-link');
-    content.replaceChildren(search,more,list);
+    content.replaceChildren(search,chips,list,more);
     results();
+    /* on touch, do not open the keyboard over the list; the search field is one tap away */
+    if (matchMedia('(pointer:coarse)').matches) { list.tabIndex = -1; list.autofocus = true; } else search.autofocus = true;
     dialog.showModal();
   }
 
@@ -4458,6 +4595,7 @@
     el.addEventListener('pointerdown', e => {
       if (!mobile.matches || sheet === 'canvas' || e.pointerType === 'mouse') return;
       if (e.target.closest('input,textarea,select,[contenteditable],canvas,[role=slider],input[type=range]')) return;
+      if (id !== 'adjTray' && e.target.closest('.panehead,.pane-grab')) return;   /* the head and handle resize the panel (see the grab handle) */
       const sc = scroller(e.target); if (sc && sc.scrollTop > 2 && !e.target.closest('.panehead')) return;
       sy = e.clientY; sx = e.clientX; dy = 0; on = true; lock = false; t0 = performance.now();
     });
@@ -4611,7 +4749,7 @@
       return;
     }
     const {definition,chain,...base} = l;
-    const paths = vector.generateGeometry(definition).reverse().map((path,i) =>
+    const paths = vector.generateGeometry(definition).reverse().map(({dash,strokeOpacity,...path},i) =>
       layer('path',{...base,...path,id:StudioDocument.id(),type:'path',fill:null,name:`${l.name} · Path ${i+1}`}));
     if (!paths.length) { notice('This generator has no paths to expand.'); return; }
     change(() => {

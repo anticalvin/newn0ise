@@ -1,6 +1,7 @@
 /* Image-making processes and camera behaviours. Each look is a module with its own behaviour, three main controls (the first three marked hero)
    and a default that already looks good. The ones that remember (Photo Finish, Scanner Bed, Contact Strip, Double Take) keep one stored frame
    like Datamosh and reset on any seek, loop or export start, so a given time always renders the same way. */
+import {installLooksPro} from './looks-pro.js';
 export function installLooks(c){
   const {defineModule,SS,histBind,histSave,histRT,PR,samp,bindRT,draw,ST}=c;
   const jump={};   // per module: last time, to detect seeks and export starts
@@ -487,5 +488,15 @@ vec4 fx(vec2 uv){
     {name:'Moody portrait',note:'A pool of light, a cool rim and a split tone',layers:[['lowkey',{}],['rimlight',{}],['splittone',{}]]},
     {name:'Golden landscape',note:'Graduated sky, clarity and warm film',layers:[['gradnd',{}],['clarity',{}],['portra',{warm:70}]]},
     {name:'Impossible window',note:'Time woven through a slow scan',layers:[['loom',{w:14,lag:85}],['scanner',{per:8,bw:10}]]}];
+  installLooksPro(c);
+  RECIPES.push(
+    {name:'Night tungsten',note:'Tungsten film with red halation, lens falloff and grain',layers:[['cinestill',{}],['reallens',{dist:10,fall:40}]]},
+    {name:'Slide archive',note:'Classic slide film on a slightly faded print',layers:[['kodachrome',{}],['mattefade',{lift:20}]]},
+    {name:'Dream landscape',note:'Vivid slide film with an Orton glow and haze cut',layers:[['dehaze',{amt:30}],['velvia',{}],['orton',{amt:35}]]},
+    {name:'Gallery print',note:'Oil paint strokes on textured paper',layers:[['oilpaint',{}],['paper',{}]]},
+    {name:'Studio glass',note:'Reeded glass over a soft bloom',layers:[['bloom',{amt:30}],['reeded',{}]]},
+    {name:'Press proof',note:'Four-colour offset print with misregistration',layers:[['vibrance',{vib:40}],['offset',{}]]},
+    {name:'Golden hour',note:'Warm white balance, light rays and a lens flare',layers:[['whitebal',{temp:45}],['godrays',{}],['flare',{amt:45}]]},
+    {name:'Street pushed',note:'Pushed mono film with clarity and real grain',layers:[['clarity',{amt:35}],['pushbw',{}]]});
   return {RECIPES};
 }

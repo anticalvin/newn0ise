@@ -60,3 +60,7 @@
 
 #lab #vector-meta{flex-wrap:wrap;gap:8px}
 #lab #vector-meta .pill{min-height:44px}
+/* Vector mode has four drawers: keep them on one row instead of wrapping Export alone */
+#lab #vector-actions{grid-template-columns:repeat(4,1fr)}
+#lab #vector-actions button{min-width:0;padding-inline:4px;flex-direction:column;gap:3px}
+@media(max-width:380px){#lab #vector-actions button{font-size:12px}}

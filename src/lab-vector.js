@@ -13,7 +13,18 @@ const presets = [
   ['Moiré lens','interference',{count:30,separation:85,mask:'overlap',drift:.29}],
   ['Interrupted orbit','concentric',{count:27,gap:103,twist:9}],
   ['Nested grid','architecture',{rows:2,columns:3,count:10,sides:6}],
-  ['Rotating frames','transform',{count:31,scale:.963,twist:8,copies:1}]
+  ['Rotating frames','transform',{count:31,scale:.963,twist:8,copies:1}],
+  ['Gear dance','spiro',{ring:105,wheel:63,pen:1.1,count:3,shrink:.7}],
+  ['Silk knot','lissajous',{a:5,b:4,count:24,drift:3,decay:.985}],
+  ['Sunflower','phyllotaxis',{count:520,spread:7.2,dot:3,growth:1.1}],
+  ['Petal storm','phyllotaxis',{shape:'petal',count:260,spread:10,dot:5}],
+  ['Wind map','flow',{count:200,steps:36,turbulence:1.6,start:'grid'}],
+  ['Pulsar','ridges',{count:60,amplitude:95,width:70}],
+  ['Maze','truchet',{style:'diagonals',count:18}],
+  ['Woven arcs','truchet',{count:14,style:'arcs'}],
+  ['Seven petals','rose',{n:7,d:3,count:12,twist:4}],
+  ['Interference lines','moire',{count:90,angle:3.2}],
+  ['Bent moiré','moire',{count:70,angle:7,bend:38,mask:'square'}]
 ];
 function button(label, action, className = 'pill') {
   const control = document.createElement('button');
