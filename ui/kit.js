@@ -335,7 +335,8 @@ D.addEventListener('keydown',e=>{
     e.preventDefault();e.stopPropagation();palette();return;}
   if(mod&&e.key==='.'){e.preventDefault();switcher();return;}
   if(mod&&e.key===','){e.preventDefault();settings();return;}
-  if(e.key==='?'&&!typing(e.target)&&!mod){e.preventDefault();openLayer===keysOv?hide():shortcuts();}
+  if(e.key==='?'&&!typing(e.target)&&!mod){if(here==='studio'&&!openLayer&&D.getElementById('modal'))return; /* Studio opens its own, fuller shortcut list */
+    e.preventDefault();openLayer===keysOv?hide():shortcuts();}
 },true);
 /* trap Tab inside an open layer */
 D.addEventListener('keydown',e=>{if(e.key!=='Tab'||!openLayer)return;const f=[...openLayer.querySelectorAll('button,a[href],input,select,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;

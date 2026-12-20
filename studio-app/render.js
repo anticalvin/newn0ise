@@ -296,16 +296,19 @@ function createStudioRender(vector) {
     if (!l.graph) return;
     let e = procEntries.get(l.id); if (!e) { e = {rt:new StudioProc.Runtime(l.graph,{}),cv:document.createElement('canvas'),errors:new Map()}; procEntries.set(l.id,e); }
     e.rt.setGraph(l.graph); e.rt.source = procSource;
-    const res = l.graph.res || 480, ar = w/h; let W = Math.round(ar >= 1 ? res : res*ar), H = Math.round(ar >= 1 ? res/ar : res);
+    /* GPU when the device has WebGL2 (and the context is alive); otherwise the same graph runs on the CPU */
+    const gpu = typeof StudioProcGPU !== 'undefined' && l.graph.cpu !== true ? StudioProcGPU.get() : null; e.rt.setGPU(gpu && !gpu.lost ? gpu : null);
+    const res = Math.min(l.graph.res || 480,e.rt.gpu ? 4096 : 720), ar = w/h;   /* above 720 px only on the GPU */ let W = Math.round(ar >= 1 ? res : res*ar), H = Math.round(ar >= 1 ? res/ar : res);
     e.mode = 'preview';
     if (exact) { const k = Math.min(1,Math.sqrt(EXACT_MAX/(w*h))); W = Math.max(8,Math.round(w*k)); H = Math.max(8,Math.round(h*k)); e.mode = 'exact'; if (k < 1) exactNote = `The graph was evaluated at ${W} x ${H}, below the ${w} x ${h} artboard: that is the largest still size this build renders.`; }
     if (procStack.has(l.id)) { e.errors = new Map([['output','This graph reads itself.']]); return; }
     procStack.add(l.id);
-    let r; try { r = e.rt.render(liveDoc?.time ?? 0,W,H); } finally { procStack.delete(l.id); }
-    e.errors = r.errors; e.stats = r.stats; e.warnings = r.warnings; e.size = [W,H];
-    if (r.image) { if (e.cv.width !== W) e.cv.width = W; if (e.cv.height !== H) e.cv.height = H; e.cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.image),W,H),0,0); ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv,-w/2,-h/2,w,h); }
+    let r; const t0 = performance.now(); try { r = e.rt.render(liveDoc?.time ?? 0,W,H); } finally { procStack.delete(l.id); }
+    e.errors = r.errors; e.stats = r.stats; e.warnings = r.warnings; e.size = [W,H]; e.backend = r.backend;
+    if (r.gpuImage) { e.rt.gpu.present(r.gpuImage,e.cv); e.ms = (e.ms ?? 0)*.8+(performance.now()-t0)*.2; ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv,-w/2,-h/2,w,h); }
+    else if (r.image) { e.ms = (e.ms ?? 0)*.8+(performance.now()-t0)*.2; if (e.cv.width !== W) e.cv.width = W; if (e.cv.height !== H) e.cv.height = H; e.cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.image),W,H),0,0); ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv,-w/2,-h/2,w,h); }
   }
-  const procStatus = id => { const e = procEntries.get(id); return e ? {errors:e.errors,stats:e.stats,canvas:e.cv,warnings:e.warnings || [],size:e.size,mode:e.mode} : null; };
+  const procStatus = id => { const e = procEntries.get(id); return e ? {errors:e.errors,stats:e.stats,canvas:e.cv,warnings:e.warnings || [],size:e.size,mode:e.mode,backend:e.backend,ms:e.ms} : null; };
   const procPeek = (layerId,nodeId) => { const e = procEntries.get(layerId), r = e?.rt.peek(nodeId); return r && e.size ? {...r,size:e.size} : null; };
   const setExact = on => { exact = !!on; exactNote = ''; };
 
@@ -407,6 +410,8 @@ function createStudioRender(vector) {
   function draw(canvas,doc,gpu,scale = 1,nested = false) {
     const [w,h] = dimensions(doc), cw = Math.round(w*scale), ch = Math.round(h*scale);
     if (!nested) liveDoc = doc;
+    /* graph layers that left the document give back their GPU memory (they rebuild if undo brings them back) */
+    if (!nested && procEntries.size && performance.now()-(draw.swept || 0) > 4000) { draw.swept = performance.now(); const ids = new Set(doc.layers.map(l => l.id)); for (const [id,e] of procEntries) if (!ids.has(id)) { e.rt.dispose(); procEntries.delete(id); } }
     const headers = new Set(doc.layers.filter(g => g.type === 'group').map(g => g.id));
     if (canvas.width !== cw) canvas.width = cw;
     if (canvas.height !== ch) canvas.height = ch;

@@ -321,7 +321,8 @@ const StudioProc = (() => {
      graph.notices says what was kept and what to do about it. Notices are not serialised. */
   function normalize(raw) {
     if (!raw || (raw.version !== 1 && raw.version !== 2) || !Array.isArray(raw.nodes) || !Array.isArray(raw.edges) || raw.nodes.length > 96 || raw.edges.length > 256) throw Error('Unsupported procedural graph.');
-    const g = {version:2,res:[240,360,480,720].includes(raw.res) ? raw.res : 480,seed:Number.isFinite(raw.seed) ? clamp(Math.round(raw.seed),0,9999) : 0,nodes:[],edges:[]},ids = new Set(),notices = [];
+    const g = {version:2,res:[240,360,480,720,1080,1440,2160].includes(raw.res) ? raw.res : 480,seed:Number.isFinite(raw.seed) ? clamp(Math.round(raw.seed),0,9999) : 0,nodes:[],edges:[]},ids = new Set(),notices = [];
+    if (raw.cpu === true) g.cpu = true;
     const extra = {nodes:[],edges:[],binds:[]}, unknownIds = new Set();
     const rawNodes = [...raw.nodes,...(Array.isArray(raw.extra?.nodes) ? raw.extra.nodes : [])];
     for (const n of rawNodes) {
@@ -377,9 +378,21 @@ const StudioProc = (() => {
 
   /* ---- runtime ---- */
   class Runtime {
-    constructor(graph,opts = {}) { this.setGraph(graph); this.source = opts.source || (() => null); this.cache = new Map(); this.state = new Map(); this.ver = 0; this.stats = {evaluated:0,cached:0}; }
+    constructor(graph,opts = {}) { this.setGraph(graph); this.source = opts.source || (() => null); this.gpu = opts.gpu || null; this.store = new Map(); this.cache = new Map(); this.state = new Map(); this.ver = 0; this.stats = {evaluated:0,cached:0}; }
     setGraph(g) { this.graph = g; this.nodes = new Map(g.nodes.map(n => [n.id,n])); this.inc = new Map(); for (const e of g.edges) this.inc.set(e.to+':'+e.in,e.from); }
-    reset() { this.cache.clear(); this.state.clear(); }
+    reset() { this.cache.clear(); this.state.clear(); this.gpu?.drop(this.store); }
+    /* free GPU memory held by this graph */
+    dispose() { this.gpu?.drop(this.store); this.cache.clear(); }
+    /* switch the GPU on or off (null = CPU); results and feedback memory start fresh */
+    setGPU(gpu) { if (gpu === this.gpu) return; this.reset(); this.gpu = gpu || null; }
+    /* an image or mask result as CPU pixels (read back from the GPU once, then kept on the result) */
+    cpu(r) { if (!r) return null; if (!r.data && r.gpu) r.data = this.gpu.read(r.gpu); return r.data; }
+    /* a result as a GPU slot (uploaded once per version of the producing node) */
+    tex(r,W,H) {
+      if (r.gpu) return r.gpu; const key = 'up:'+r.owner, s0 = this.store.get(key);
+      if (s0 && s0.ver === r.ver && s0.w === W && s0.h === H) return s0;
+      const s = this.gpu.upload(this.store,key,r.data,W,H,r.kind); s.ver = r.ver; return s;
+    }
     /* effective parameters: stored values, with bound number nodes mapped across each parameter's range */
     effective(n,t,numbers) {
       const p = {...n.params};
@@ -396,11 +409,11 @@ const StudioProc = (() => {
           const img = {},num = {},msk = {},keys = [];
           for (const input of Object.keys(def.inputs)) {
             const from = this.inc.get(id+':'+input); if (!from) continue;
-            const r = visit(from); if (!r) continue; if (def.inputs[input] === 'image') img[input] = r.data; else if (def.inputs[input] === 'mask') msk[input] = r.data; else num[input] = r.v; keys.push(input+'@'+r.ver); dynamic = dynamic || r.dynamic;
+            const r = visit(from); if (!r) continue; if (def.inputs[input] === 'image') img[input] = r; else if (def.inputs[input] === 'mask') msk[input] = r; else num[input] = r.v; keys.push(input+'@'+r.ver); dynamic = dynamic || r.dynamic;
           }
           const p = this.effective(n,t,nid => { const r = visit(nid); if (r) { keys.push('b'+nid+'@'+r.ver); dynamic = dynamic || r.dynamic; } return r?.v; });
           if (def.dynamicIf && def.dynamicIf(p)) dynamic = true;
-          if (n.bypass) { const first = Object.keys(def.inputs).find(k => img[k] && def.inputs[k] === 'image'); res = first ? {kind:'image',data:img[first],ver:this.nextVer(),dynamic} : null; }
+          if (n.bypass) { const first = Object.keys(def.inputs).find(k => img[k] && def.inputs[k] === 'image'); res = first ? {kind:'image',data:img[first].data,gpu:img[first].gpu,owner:id,ver:this.nextVer(),dynamic} : null; }
           else {
             const key = JSON.stringify([p,keys,W,H,this.graph.seed|0,dynamic ? t : 0,def.source ? this.source('key',def.source,p.layer) : 0]), hit = this.cache.get(id);
             if (hit && hit.key === key) { if (hit.res) this.stats.cached++; res = hit.res; }
@@ -412,9 +425,16 @@ const StudioProc = (() => {
                 let px = this.source('pixels',def.source,p.layer,W,H,p.fit,t);
                 if (!px) throw Error(def.missing ? 'That layer was deleted or cannot be drawn. Pick another.' : 'No '+def.source+' layer to read. Add one to the composition.');
                 if (def.post) px = def.post({p,w:W,h:H},px);
-                res = {kind:def.out,data:px,ver:this.nextVer(),dynamic};
+                res = {kind:def.out,data:px,owner:id,ver:this.nextVer(),dynamic};
               }
-              else if (def.run) res = {kind:'image',data:def.run({p,t,w:W,h:H,img,mask:msk,state,seed:this.graph.seed|0}),ver:this.nextVer(),dynamic};
+              else if (def.run && this.gpu && this.gpu.can(n.type,W,H)) {
+                const ins = {}; for (const [k,r] of Object.entries(img)) ins[k] = this.tex(r,W,H); for (const [k,r] of Object.entries(msk)) ins[k] = this.tex(r,W,H);
+                res = {kind:'image',gpu:this.gpu.run(this.store,id,n.type,def,p,ins,{W,H,t,seed:this.graph.seed|0}),owner:id,ver:this.nextVer(),dynamic};
+              }
+              else if (def.run) {
+                const imgD = {},mskD = {}; for (const [k,r] of Object.entries(img)) imgD[k] = this.cpu(r); for (const [k,r] of Object.entries(msk)) mskD[k] = this.cpu(r);
+                res = {kind:'image',data:def.run({p,t,w:W,h:H,img:imgD,mask:mskD,state,seed:this.graph.seed|0}),owner:id,ver:this.nextVer(),dynamic};
+              }
               this.cache.set(id,{key,res});
             }
           }
@@ -427,13 +447,18 @@ const StudioProc = (() => {
       /* feedback nodes keep this frame's output (and input, for loops) for the next frame */
       for (const n of this.nodes.values()) if (n.type === 'feedback' && !n.bypass) {
         const from = this.inc.get(n.id+':input'),src = from ? visit(from) : null,st = this.state.get(n.id) || this.state.set(n.id,{}).get(n.id),mine = done.get(n.id);
-        if (mine) st.prev = new Uint8ClampedArray(mine.data); if (src && src.kind === 'image') st.cur = new Uint8ClampedArray(src.data);
+        if (mine && mine.gpu && this.gpu) { this.gpu.keep(this.store,n.id,mine.gpu,src && src.kind === 'image' ? this.tex(src,W,H) : null,W,H); continue; }
+        if (mine) st.prev = new Uint8ClampedArray(this.cpu(mine)); if (src && src.kind === 'image') st.cur = new Uint8ClampedArray(this.cpu(src));
       }
+      /* GPU memory of nodes that were deleted */
+      if (this.gpu) this.gpu.drop(this.store,k => this.nodes.has(k.slice(k.indexOf(':')+1)));
       void out; const warnings = []; if ([...this.nodes.values()].some(n => n.type === 'feedback' && !n.bypass)) warnings.push('This graph uses Feedback: each frame depends on the frames before it, so a single exported frame starts from an empty buffer and will not match what you saw while playing.');
-      return {image:final && final.kind === 'image' ? final.data : null,w:W,h:H,errors,stats:this.stats,warnings};
+      const result = {gpuImage:final && final.kind === 'image' && final.gpu || null,w:W,h:H,errors,stats:this.stats,warnings,backend:this.gpu ? 'gpu' : 'cpu'};
+      Object.defineProperty(result,'image',{enumerable:true,get:() => final && final.kind === 'image' ? this.cpu(final) : null});
+      return result;
     }
     /* last result of one node (for previews); never evaluates anything */
-    peek(id) { const h = this.cache.get(id); return h && h.res ? {kind:h.res.kind,data:h.res.data,v:h.res.v} : null; }
+    peek(id) { const h = this.cache.get(id); return h && h.res ? {kind:h.res.kind,data:h.res.kind === 'number' ? undefined : this.cpu(h.res),v:h.res.v} : null; }
     nextVer() { return ++this.ver; }
   }
   /* The mixed-media poster: photo -> Curves, composited over the plain photo through a vector layer's mask; an Oscillator drives the blend amount. */

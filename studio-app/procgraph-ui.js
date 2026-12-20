@@ -103,7 +103,7 @@ const StudioProcUI = (() => {
       for (const id of [...thumbs.keys()]) if (!node(id)) thumbs.delete(id);
       drawSide(); paintPreview(); paintThumbs();
       const st = ctx.status?.(), dim = ctx.docSize?.();
-      status.textContent = g.nodes.length+' nodes'+(errors.size ? ' · '+errors.size+' with errors' : '')+(st?.size ? ` · ${st.mode === 'exact' ? 'export' : 'preview'} ${st.size[0]}×${st.size[1]}` : '')+(dim ? ` · export ${dim[0]}×${dim[1]}` : '');
+      status.textContent = (st?.backend ? `${st.backend === 'gpu' ? 'GPU' : 'CPU'}${st.ms != null ? ' '+(st.ms < 10 ? st.ms.toFixed(1) : Math.round(st.ms))+' ms' : ''} · ` : '')+g.nodes.length+' nodes'+(errors.size ? ' · '+errors.size+' with errors' : '')+(st?.size ? ` · ${st.mode === 'exact' ? 'export' : 'preview'} ${st.size[0]}×${st.size[1]}` : '')+(dim ? ` · export ${dim[0]}×${dim[1]}` : '');
       hint.textContent = armed ? 'Tap an input to connect, or tap empty space to cancel.' : '';
       hint.hidden = !armed;
     }
@@ -332,7 +332,10 @@ const StudioProcUI = (() => {
     const expandBtn = btn('Expand',() => { const on = root.classList.toggle('max'); expandBtn.textContent = on ? 'Exit full screen' : 'Expand'; requestAnimationFrame(() => fit()); },'softbtn compact','Show the graph full screen');
     top.append(el('b',{textContent:'Procedural graph'}),status,btn('+ Node',addMenu,'softbtn compact pri'),btn('Connect…',() => { if (sel && node(sel) && P.NODES[node(sel).type].out) connectMenu(); else ctx.notice('Select a node with an output first.'); },'softbtn compact'),btn('Fit',() => fit()),expandBtn,
       (() => { const s = el('select',{className:'field',ariaLabel:'Start from a template'}); s.append(el('option',{value:'',textContent:'Template…'})); for (const k of Object.keys(P.templates)) s.append(el('option',{value:k,textContent:k})); s.onchange = () => { if (!s.value) return; edit(() => { layer.graph = P.templates[s.value](); sel = null; }); g = layer.graph; s.value = ''; fit(); }; return s; })(),
-      (() => { const s = el('select',{className:'field',ariaLabel:'Resolution'}); for (const r of [240,360,480,720]) s.append(el('option',{value:r,textContent:r+' px',selected:g.res === r})); s.onchange = () => edit(() => { g.res = +s.value; }); return s; })(),
+      (() => { const gpuOK = typeof StudioProcGPU !== 'undefined' && !!StudioProcGPU.get(), s = el('select',{className:'field',ariaLabel:'Where the graph runs',title:gpuOK ? 'GPU runs most nodes 25 to 100 times faster. CPU is the fallback for older devices.' : 'This browser has no WebGL2, so the graph runs on the CPU.'});
+        s.append(el('option',{value:'gpu',textContent:'GPU',selected:gpuOK && g.cpu !== true,disabled:!gpuOK}),el('option',{value:'cpu',textContent:'CPU',selected:!gpuOK || g.cpu === true}));
+        s.onchange = () => edit(() => { if (s.value === 'cpu') g.cpu = true; else delete g.cpu; }); return s; })(),
+      (() => { const s = el('select',{className:'field',ariaLabel:'Resolution'}); const gpuOK = typeof StudioProcGPU !== 'undefined' && !!StudioProcGPU.get(); for (const r of [240,360,480,720,...(gpuOK ? [1080,1440,2160] : [])]) s.append(el('option',{value:r,textContent:r+' px',selected:g.res === r})); if (g.res > 720 && !gpuOK) s.append(el('option',{value:g.res,textContent:g.res+' px',selected:true})); s.onchange = () => edit(() => { g.res = +s.value; }); return s; })(),
       ...(ctx.embedded ? [] : [btn('Done',done,'softbtn compact pri')]));
     root.append(top,hint,el('div',{className:'procmain'},svg,el('div',{className:'procright'},preview,side))); host.append(root);
     ctx.onFrame = draw; ticker = setInterval(() => { if (!root.isConnected) { clearInterval(ticker); document.body.classList.remove('procgraph-open'); } else { outTick++; paintPreview(); paintThumbs(); } },250);
