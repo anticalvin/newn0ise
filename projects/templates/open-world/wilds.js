@@ -53,7 +53,7 @@ export class Wilds {
   async ensureRoads() {
     if (this.roads) return; const nat = this.w.provider.national; if (!nat) return;
     this.roads = nat.roads.map(r => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [lo, la] of r.p) { a = Math.min(a, la); b = Math.min(b, lo); c = Math.max(c, la); d = Math.max(d, lo); } return { c: r.c, n: r.n, p: r.p, s: a, w: b, nn: c, e: d }; });
-    this.places = nat.places;
+    this.places = [...nat.places, ...(this.w.provider.localities || []).filter(p=>p.k==='village')];
   }
   reset() { for (const k of [...this.chunks.keys()]) this.drop(k); this.queue.length = 0; }
   key(tx, tz) { return tx + '_' + tz; }

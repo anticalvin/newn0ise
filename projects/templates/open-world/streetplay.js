@@ -1,0 +1,275 @@
+import * as THREE from 'three';
+import {renderWheel} from '../first-light/menu.js';
+import {WEAPONS,PRICES,names,routeFor,advance,result,purchase} from './dispatch.js';
+
+const SAVE='n0ise.za.dispatch.v1';
+const labels={courier:'Courier',sprint:'Street sprint'};
+const style=`
+#za-play{position:fixed;inset:0;pointer-events:none;z-index:31;font:500 13px/1.35 system-ui;color:#f6f5ee}
+#za-play [hidden]{display:none!important}
+#za-play button{cursor:pointer;pointer-events:auto;color:inherit;font:inherit}
+#za-play .za-modal{pointer-events:auto;position:absolute;inset:0;background:#071319db;backdrop-filter:blur(9px);display:grid;place-items:center}
+#za-play .za-board{width:min(650px,92vw);max-height:90vh;overflow:auto;padding:26px;background:#101c20;border-top:3px solid #ffb065;box-shadow:0 25px 90px #0007}
+#za-play header{display:flex;justify-content:space-between;align-items:center;gap:14px}
+#za-play h1{font:800 34px/1 system-ui;letter-spacing:-1.4px;margin:9px 0 20px}
+#za-play .za-board button{display:block;text-align:left;width:100%;background:#223137;border:1px solid #405157;padding:12px;margin-top:7px}
+#za-play .za-board button:hover,#za-play .za-board button:focus{background:#304750;border-color:#ffb065}
+#za-play .za-board button b{display:block;font-size:16px;margin-bottom:3px}
+#za-play .za-board header button{width:auto;padding:6px 12px;margin:0}
+#za-play .za-board small,#za-play .za-strip b{color:#ffb065;text-transform:uppercase;font-weight:750;letter-spacing:1.8px}
+#za-play .za-board p{color:#c0d2d2;margin:16px 0 0}
+#za-play .za-strip{position:absolute;bottom:62px;right:75px;display:flex;align-items:center;gap:14px;padding:9px 12px;background:#0b171cdb;border-bottom:2px solid #e6aa65}
+#za-play .za-strip button{background:none;border:0;padding:5px;font-weight:650}
+#za-play .za-strip em{color:#ffc17b;font-style:normal;padding-right:5px}
+#za-play .za-goal{position:absolute;top:78px;left:24px;padding:12px;background:#08171cec;border-left:3px solid #ffb065;font-variant-numeric:tabular-nums}
+#za-play .za-goal strong{font-size:18px;display:block}
+#za-play canvas{display:block;width:210px;height:150px;margin:8px 0}
+#za-play .fl-modal{background:#071319b8;backdrop-filter:blur(8px)}
+#za-play .fl-slot{background:#0d202ae8;border-color:#78909788;border-radius:8px;gap:5px}
+#za-play .fl-slot.on,#za-play .fl-slot:hover{background:#ffd091;color:#132127;border-color:#ffd091}
+#za-play .fl-centre b{font-size:24px}
+#za-play .fl-centre span{font-size:12px;color:#ffd091}
+#za-play .fl-tabs{display:flex;gap:14px;align-items:center}
+#za-play .fl-tabs button{padding:8px 14px}
+#za-play .fl-tabs button.on{color:#121c20;background:#ffd091}
+#za-play .za-view{position:absolute;left:50%;transform:translateX(-50%);top:92px;padding:10px 22px;background:#10212be6;text-align:center;border-bottom:2px solid #ffb065}
+#za-play .za-view b{display:block;font:750 22px system-ui}
+#za-play .za-view span{font-size:11px;letter-spacing:1px;text-transform:uppercase}
+#za-play .za-board{width:min(860px,92vw)}
+#za-play .za-cols{display:grid;grid-template-columns:1.12fr 1fr;gap:32px}
+#za-play .za-board .za-places button{padding:9px 12px}
+#za-play .za-board button b{color:#ffd091}
+@media(max-width:700px){#za-play .za-cols{display:block}}
+#za-play .fl-slot svg{height:40%}
+#za-play .fl-slot .za-name{font-size:12px;font-weight:650}
+@media(max-width:840px){#za-play .za-strip{bottom:auto;top:65px;right:12px;font-size:11px;gap:6px}#za-play .za-goal{top:108px;left:10px}#za-play canvas{width:144px;height:98px}}
+`;
+
+export class StreetPlay {
+  constructor(w) {this.w=w;this.job=null;this.panel=null;}
+  enter(){
+    if(!this.el){
+      const el=this.el=document.createElement('div');
+      el.id='za-play';
+      el.innerHTML=`<style>${style}</style>
+      <div class="za-view" hidden><b></b><span>Move to return to street level</span></div>
+      <div class="za-strip"><b></b><button data-do="wheel"><em>Q</em>Gear</button><button data-do="jobs"><em>L</em>Dispatch</button></div>
+      <div class="za-goal" hidden><strong></strong><canvas width="420" height="300"></canvas><span></span></div>
+      <div class="za-modal" hidden role="dialog" aria-label="Dispatch and equipment"></div>`;
+      document.body.append(el);
+      this.modal=el.querySelector('.za-modal');this.goal=el.querySelector('.za-goal');
+      this.ctx=el.querySelector('canvas').getContext('2d');
+      this.strip=el.querySelector('.za-strip');this.view=el.querySelector('.za-view');
+      el.addEventListener('click',e=>{
+        const b=e.target.closest('button');
+        if(!b){if(e.target===this.modal)this.close();return;}
+        const act=b.dataset.act||b.dataset.do;
+        if(act==='wheel'||act==='jobs')this.show(act);
+        else if(act?.startsWith('wheel:'))this.wheel(act.slice(6));
+        else if(act?.startsWith('equip:'))this.select(act.slice(6));
+        else if(act==='cancel'){this.cancel();this.close();}
+        else if(act==='ammo')this.refill();
+        else if(Object.hasOwn(labels,act))this.start(act);
+        else if(act?.startsWith('buy-'))this.buy(+act.slice(4));
+        else if(act?.startsWith('city-'))this.go(+act.slice(5));
+        else this.close();
+      });
+      addEventListener('keydown',e=>this.key(e),true);
+      addEventListener('resize',()=>{if(this.panel==='wheel')this.wheel(this.tab);});
+    }
+    this.el.hidden=false;
+    const record=this.record={credits:250,completed:0,best:{}};
+    try{
+      const data=JSON.parse(localStorage.getItem(SAVE));
+      if(data && Number.isFinite(data.credits)&&Number.isInteger(data.completed)&&data.best){
+        Object.assign(record,{credits:data.credits,completed:data.completed,best:data.best});
+        if(data.inventory)this.w.brawl.arsenal.restore({ammo:data.inventory});
+      }
+    }catch{}
+    const a=this.w.brawl.arsenal;
+    if(!a.has('pistol'))a.give('pistol');
+    a.equip(null);
+    this.refresh();
+  }
+  refresh(){
+    this.strip.querySelector('b').textContent='R '+this.record.credits;
+  }
+  save(){
+    if(!this.record)return;
+    try{localStorage.setItem(SAVE,JSON.stringify({...this.record,inventory:this.w.brawl.arsenal.snapshot().ammo}));}catch{}
+  }
+  leave(){this.save();this.close();this.cancel();this.el.hidden=true;}
+  key(e){
+    const w=this.w,k=e.key.toLowerCase();
+    if(!w.active||!w.ready||e.ctrlKey||e.altKey||e.metaKey||w.prompting||w.mode!=='play'||w.profile||w.a.ui.modalOpen()||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+    if(this.scenic){this.scenic=null;this.view.hidden=true;}
+    if(!this.panel && k!=='q' && k!=='l')return;
+    if(k==='tab'||(e.target.tagName==='BUTTON'&&(k==='enter'||k===' ')))return;
+    e.stopImmediatePropagation();e.preventDefault();
+    if(e.repeat)return;
+    if(k==='escape')this.close();
+    else if(k==='q'||k==='l'){
+      const next=k==='q'?'wheel':'jobs';
+      if(this.panel===next)this.close();else this.show(next);
+    }else if(this.panel==='wheel'){
+      if(k==='e')this.wheel(this.tab==='tools'?'items':'tools');
+      else if(this.tab==='tools' && /^[1-8]$/.test(k))this.select(this.gear[+k-1][0]);
+    }
+  }
+  close(){
+    if(!this.modal)return;
+    this.panel=null;this.modal.hidden=true;this.modal.replaceChildren();
+    this.w.a.input.keys.clear();
+  }
+  show(panel){
+    const w=this.w;
+    if(!w.ready||w.god||w.mode!=='play')return;
+    w.a.input.keys.clear();w.brawl.held=w.brawl.aiming=false;w.brawl.mdown=null;
+    this.scenic=null;this.view.hidden=true;this.panel=panel;this.modal.hidden=false;
+    if(panel==='wheel')return this.wheel('tools');
+    const r=this.record, a=w.brawl.arsenal;
+    const job=this.job;
+    const options=job?`<button data-do="close"><b>Continue ${labels[job.kind]}</b>Gate ${job.gate+1} of ${job.gates.length}</button><button data-do="cancel">Abandon job</button>`
+      :`<button data-do="courier"><b>Courier</b>Follow the street route and stop at the final gate. Walk, ride or drive.</button>
+      <button data-do="sprint"><b>Street sprint</b>Enter a car or mount a bike first. Hit every gate before time runs out.</button>`;
+    this.modal.innerHTML=`<section class="za-board"><header><small>Dispatch &nbsp; / &nbsp; ${r.completed} completed</small><b>R ${r.credits}</b><button data-do="close">Resume · Esc</button></header>
+      <h1></h1><div class="za-cols"><div>${options}
+      <p>Finish with more than 32% of the time left for a R100 bonus.</p>
+      <p><small>Outfitter</small></p>
+      <button data-do="ammo">One spare magazine per owned weapon · R75</button>
+      ${WEAPONS.map((id,i)=>i>1&&!a.has(id)?`<button data-do="buy-${i}">${names[i]} · R${PRICES[i]}</button>`:'').join('')}
+      </div><div><small>City guide · travel ends a job</small><div class="za-places"></div></div></div>
+      <p>K trail bike &nbsp; / &nbsp; Y floatplane &nbsp; / &nbsp; M map &nbsp; / &nbsp; Q equipment</p></section>`;
+    this.modal.querySelector('h1').textContent=w.region?.name||'South Africa';
+    this.places=(w.provider.destinations||[]).filter(p=>p.k==='landmark');
+    this.places.forEach((p,i)=>{
+      const b=document.createElement('button');b.dataset.do='city-'+i;
+      b.textContent=w.manifest.regions[p.region].name+'   /   '+p.n;
+      this.modal.querySelector('.za-places').append(b);
+    });
+  }
+  go(i){
+    const p=this.places[i];this.close();
+    this.w.exec({cmd:'world.goto',lat:p.lat,lon:p.lon},this.w.a.core);
+    this.destination=p;
+  }
+  wheel(tab){
+    this.tab=tab;
+    const w=this.w,a=w.brawl.arsenal;
+    this.gear=WEAPONS.map((id,i)=>[i?id:'hands',names[i],!i?'J · punch':a.has(id)?a.ammo[id].mag+' loaded · '+a.ammo[id].reserve+' spare':'Dispatch · R'+PRICES[i]]);
+    this.gear.push(['map','Map','South Africa'],['jobs','Dispatch','Contracts and equipment']);
+    this.modal.innerHTML='<div class="fl-hud"><div class="fl-modal fl-dim"></div></div>';
+    const modalEl=this.modal.querySelector('.fl-modal');
+    const inventory=['R '+this.record.credits,...a.list().map(id=>names[WEAPONS.indexOf(id)]+' '+a.ammo[id].mag+'/'+a.ammo[id].reserve)];
+    renderWheel({modalEl,gear:this.gear,session:{inventory,equipment:w.brawl.weapon==='fists'?'hands':w.brawl.weapon}},tab);
+    for(const b of modalEl.querySelectorAll('[data-act^="equip:"]')){
+      const span=document.createElement('span');span.className='za-name';span.textContent=b.dataset.name;b.append(span);
+    }
+  }
+  select(id){
+    if(id==='jobs')return this.show('jobs');
+    this.close();
+    if(id==='map')return this.w.a.map.toggle(true);
+    const b=this.w.brawl;
+    if(!b.canAttack())return this.w.say('Equip weapons on foot');
+    if(id==='hands')b.equip('fists');
+    else if(b.arsenal.has(id))b.equipGun(id);
+    else this.show('jobs');
+  }
+  buy(slot){
+    if(!purchase(this.record,this.w.brawl.arsenal,slot))return this.notice('Insufficient credits');
+    this.refresh();this.save();this.show('jobs');
+  }
+  refill(){
+    if(this.record.credits<75)return this.notice('Insufficient credits');
+    this.record.credits-=75;this.w.brawl.arsenal.addAmmo(1);this.refresh();this.save();this.show('jobs');this.notice('Ammunition restocked');
+  }
+  notice(msg){this.modal.querySelector('h1').textContent=msg;}
+  start(kind){
+    const w=this.w, mounted=w.driving||w.tour.mode==='bike';
+    const bad=msg=>{if(this.panel==='jobs')this.notice(msg);return {ok:false,msg};};
+    if(!w.ready||w.god||w.mode!=='play'||this.job||!Object.hasOwn(labels,kind)||w.home||w.walker.swimming||w.launch.root.visible||w.tour.mode==='plane')return bad('Start outdoors on a street');
+    if(kind==='sprint'&&!mounted)return bad('Mount a bike with K or enter a car with F');
+    const job=routeFor(w.graph,w.walker,kind,this.record.completed);
+    if(!job)return bad('Find a connected street in a detailed city');
+    this.job=job;this.scenic=null;this.view.hidden=true;this.close();this.goal.hidden=false;
+    const ring=new THREE.Mesh(new THREE.RingGeometry(8,8.55,64),new THREE.MeshBasicMaterial({color:0xffb252,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
+    ring.rotation.x=-Math.PI/2;
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.34,.6,24,10),new THREE.MeshBasicMaterial({color:0xffb252,transparent:true,opacity:.52,depthWrite:false}));
+    pole.rotation.x=Math.PI/2;pole.position.z=12;ring.add(pole);
+    w.group.add(ring);this.marker=ring;
+    this.draw('travel');return {ok:true,kind,limit:job.limit,pay:job.pay,gates:job.gates.length};
+  }
+  cancel(){
+    this.job=null;this.scenic=null;if(this.view)this.view.hidden=true;
+    if(this.goal)this.goal.hidden=true;
+    if(this.marker){this.marker.removeFromParent();this.marker.traverse(o=>{o.geometry.dispose();o.material.dispose();});this.marker=null;}
+  }
+  update(dt){
+    const w=this.w,j=this.job;
+    this.strip.hidden=!!w.profile||w.mode!=='play'||!!w.god||!!w.a.map?.el.classList.contains('on');
+    if(this.destination && w.ready){
+      const p=this.destination;this.destination=null;
+      const target=w.frame.toLocal(p.lat,p.lon);
+      const yaw=Math.atan2(target.x-w.walker.x,target.z-w.walker.z);
+      w.a.cam.yaw=yaw+Math.PI;w.a.cam.pitch=.08;w.walker.yaw=yaw;
+      const [radius,high,look,angle]=({
+        158441581:[46,28,8,-1.8],62930800:[310,208,128,1.1],172893308:[395,222,38,1.7],
+        540452153:[308,200,100,-.7]
+      })[p.way]||[108,71,7,.9];
+      this.scenic={target,radius,high,look,angle,time:0};
+      this.view.querySelector('b').textContent=p.n;
+      this.view.hidden=false;
+      w.say(p.n,3500);
+    }
+    if(!j)return;
+    if(w.mode!=='play'||w.tour.mode==='plane'||w.god||w.home||w.launch.root.visible){this.cancel();return;}
+    const mounted=w.driving||w.tour.mode==='bike';
+    const state=advance(j,dt,w.driving?w.car:w.tour.mode==='bike'?w.tour.physics:w.walker,mounted);
+    if(state==='finish'){
+      const r=result(j,this.record);
+      w.say(labels[j.kind]+' complete · R'+r.payout+' · '+j.elapsed.toFixed(1)+' s'+(r.pb?' · Personal best':''),5000);
+      this.refresh();this.save();this.cancel();return;
+    }
+    if(state==='timeout'){w.say('Time expired · L to retry');this.cancel();return;}
+    this.nextDraw=(this.nextDraw||0)-dt;
+    if(this.nextDraw<=0||state==='gate'){this.nextDraw=.1;this.draw(state);}
+  }
+  camera(cam,dt,inp) {
+    const v=this.scenic,w=this.w;
+    if(!v)return;
+    v.time+=dt;
+    if(v.time>7 || inp.mx || inp.mz || inp.jump || w.driving || w.tour.mode || w.god || w.brawl.aiming){
+      this.scenic=null;this.view.hidden=true;return;
+    }
+    const {x,z}=v.target, y=w.groundAt(x,z);
+    const a=v.angle+v.time*.079,r=v.radius*(1.09-.018*v.time);
+    cam.position.set(x-w.origin.x+Math.sin(a)*r,y+v.high,z-w.origin.z+Math.cos(a)*r);
+    cam.lookAt(x-w.origin.x,y+v.look,z-w.origin.z);
+  }
+  draw(state){
+    const j=this.job,g=j.gates[j.gate],w=this.w,p=w.walker;
+    const dist=Math.round(Math.hypot(g.x-p.x,g.z-p.z));
+    this.marker.position.set(g.x-w.origin.x,w.groundAt(g.x,g.z)+.45,g.z-w.origin.z);
+    this.goal.querySelector('strong').textContent=labels[j.kind]+'   /   '+Math.ceil(j.limit-j.elapsed)+' s';
+    this.goal.querySelector('span').textContent=state==='stop'?'Stop for delivery':state==='vehicle'?'Get back in a vehicle':`Gate ${j.gate+1}/${j.gates.length} · ${dist} m · R${j.pay}`;
+    const c=this.ctx,scale=Math.min(1.15,116/Math.max(20,dist));
+    c.setTransform(1,0,0,1,0,0);c.fillStyle='#15272e';c.fillRect(0,0,420,300);
+    c.save();c.translate(210,150);c.rotate(w.a.cam.yaw);c.scale(scale,scale);c.translate(-p.x,-p.z);
+    const centreX=Math.floor(p.x/128),centreZ=Math.floor(p.z/128),radius=Math.min(6,Math.ceil(270/scale/128));
+    c.beginPath();
+    for(let x=-radius;x<=radius;x++)for(let z=-radius;z<=radius;z++){
+      for(const e of w.graph.cells.get((centreX+x)+','+(centreZ+z))||[]){
+        if(!e.cls.car)continue;
+        c.moveTo(e.a.x,e.a.z);c.lineTo(e.b.x,e.b.z);
+      }
+    }
+    c.strokeStyle='#536468';c.lineWidth=4/scale;c.stroke();
+    c.beginPath();
+    for(let i=j.gate?j.gates[j.gate-1].index:0;i<j.path.length;i++)c.lineTo(j.path[i].x,j.path[i].z);
+    c.strokeStyle='#fbb459';c.lineWidth=6/scale;c.stroke();
+    c.fillStyle='#ffb354';c.beginPath();c.arc(g.x,g.z,12/scale,0,Math.PI*2);c.fill();
+    c.translate(p.x,p.z);c.rotate(-p.yaw);c.fillStyle='#fff';c.beginPath();
+    c.moveTo(0,17/scale);c.lineTo(-10/scale,-11/scale);c.lineTo(10/scale,-11/scale);c.fill();c.restore();
+  }
+}

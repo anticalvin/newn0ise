@@ -109,7 +109,7 @@ export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
     if (stride > 1) { const q = stride * step / 2; h = Math.min(h, hf.at(x - q, z), hf.at(x + q, z), hf.at(x, z - q), hf.at(x, z + q)); }   // coarse ground sits low so roads and buildings are never buried
     const dx = hf.at(x + hstep, z) - hf.at(Math.max(0, x - hstep), z), dz = hf.at(x, z + hstep) - hf.at(x, Math.max(0, z - hstep));
     const slope = Math.hypot(dx, dz) / (2 * hstep);
-    landColor(h, slope, mask[Math.round(j * stride / f) * hf.n + Math.round(i * stride / f)], tmp, hf.det ? hf.ox + x : NaN, hf.det ? hf.oz + z : NaN);
+    landColor(hf.metro ? Math.min(h,95) : h, slope, mask[Math.round(j * stride / f) * hf.n + Math.round(i * stride / f)], tmp, hf.det ? hf.ox + x : NaN, hf.det ? hf.oz + z : NaN);
     if (paved) { const f = paved(x, z, stride * step * 0.5); if (f > 0) { tmp.lerp(ROAD_GROUND, Math.min(0.95, f * 1.8)); if(stride===1)h-=Math.min(.17,f*.42); } }   // ground under and beside roads, pavements and buildings is never green: if it shows through, it shows grey
     pos.push(x, h, z); col.push(tmp.r, tmp.g, tmp.b);
   }

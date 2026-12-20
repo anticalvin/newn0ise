@@ -17,6 +17,8 @@ import geo
 
 REGIONS = {
     # south, west, north, east
+    'johannesburg': dict(name='Johannesburg', bbox=(-26.262, 27.973, -26.157, 28.091), zone=35, tile=1000, grid=96, dem_zoom=12),
+    'durban': dict(name='Durban', bbox=(-29.898, 30.972, -29.799, 31.068), zone=36, tile=1000, grid=96, dem_zoom=12),
     'capetown': dict(name='Cape Town', bbox=(-34.075, 18.318, -33.737, 18.595), zone=34, tile=1000, grid=96, dem_zoom=12, origin=(263000,6248000)),
     # Robben Island: a real island with real elevation and bathymetry. Built with --dem-only (no OSM pass): the coast IS the elevation sea-level crossing of the DEM.
     'robben': dict(name='Robben Island', bbox=(-33.825, 18.350, -33.775, 18.395), zone=34, tile=1000, grid=96, dem_zoom=12, origin=(263000,6248000)),

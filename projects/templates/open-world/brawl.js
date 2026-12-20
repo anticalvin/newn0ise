@@ -28,7 +28,7 @@ export class Brawl {
   attach(scene) { scene.add(this.fx); this.bindInput(); }
   canAttack() {
     const w = this.w;
-    return w.active && w.ready && !w.driving && !w.tour?.mode && !w.launch?.root.visible && !w.walker.swimming && !w.god && !w.ui_blocked && !w.knocked && w.mode !== 'edit' && !w.a.map?.el?.classList.contains('on');
+    return !w.play?.panel && !w.play?.scenic && w.active && w.ready && !w.driving && !w.tour?.mode && !w.launch?.root.visible && !w.walker.swimming && !w.god && !w.ui_blocked && !w.knocked && w.mode !== 'edit' && !w.a.map?.el?.classList.contains('on');
   }
   bindInput() {
     if (this.bound) return; this.bound = true; let down = null;

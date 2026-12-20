@@ -9,22 +9,48 @@ Open `core.html?start=world`. The desktop controls below apply in Play.
 | Activity | Controls |
 |---|---|
 | Street | WASD to walk, Shift to run, Space to jump and F to interact. J or click punches. |
-| Weapons | Press B and walk over the pickup. Use 1 for fists or 2–6 for acquired weapons. Hold right mouse for shoulder aim, click or J to fire and R to reload. |
+| Weapons | Q opens the First Light wheel. E switches tabs. Start with a pistol. B still spawns sandbox pickups. Use 1 for fists or 2–6 for acquired weapons. Hold right mouse for shoulder aim, click or J to fire and R to reload. |
 | Driving | Car brings you to the parked vehicle. F enters or exits. V changes class. Try the bakkie on rough ground. Space brakes and R recovers to a nearby road. |
 | Trail bike | K mounts on foot. WASD rides, Space brakes and F dismounts. |
 | Floatplane | Y starts an airborne sightseeing flight. W climbs, S descends, A/D bank, Shift boosts. Hold Space to descend onto water. F exits there or returns you to takeoff while airborne. |
 | Sea Point | More → Swim starts offshore. Shift swims faster and F toggles the speedboat. |
 | Table Mountain | More → Hike goes to the Platteklip Gorge trailhead. |
-| Travel | M opens search across 748 national places and 2,921 named local points. Enter travels to the first result. Select a specific result to distinguish branches. |
+| Dispatch | L opens jobs, equipment and the city guide. Esc resumes. |
+| Travel | M opens search across 6,696 national localities and 4,324 local entries including ten landmarks. Try CPT, JHB or DBN. Enter travels to the first result. Select a specific result to distinguish branches. |
 
-Street detail comes from the packaged Cape Town and Robben Island regions. Other destinations use national relief and major roads. A local search takes you to a nearby street where one is available. Flight uses assisted terrain clearance and stays in its starting coordinate frame. The trail bike uses simplified vehicle physics. These two temporary rides are excluded from saved vehicle state.
+Cape Town, Johannesburg and Durban have detailed street packs. Robben Island has terrain only. Other destinations use national relief and major roads. A local search takes you to a nearby street where one is available. Flight uses assisted terrain clearance and stays in its starting coordinate frame. The trail bike uses simplified vehicle physics. These two temporary rides are excluded from saved vehicle state.
 
 Run `node tools/world/cape-places.mjs` after changing the street tiles. Run `node --test tools/astra-test.mjs` to check map data, input, routes, terrain and rides.
+
+## Dispatch and the city guide
+
+Start near a connected street. Follow the amber gates in order and stop at the final courier gate. Sprints require a bike or car. Finish with more than 32% of the time left for R100 extra. Spend credits on equipment and ammunition. Travel ends a job. Credits, best times and gear are stored in this browser under `n0ise.za.dispatch.v1`. Active jobs do not resume after reload. Commands are `world.job.start` with kind `courier` or `sprint`, `world.job.status` and `world.job.cancel`.
+
+The guide offers ten trips with a short camera move. Move to skip. Waterfront Clock Tower, Hillbrow Tower and Moses Mabhida Stadium have purpose-built approximations. The other seven use mapped geometry. Street packs cover parts of the three metros. Some slopes remain too steep and routing depends on loaded roads.
+
+### Rebuilding Johannesburg and Durban from the repository root
+
+Use the existing world importer environment, including pyosmium, NumPy and Pillow. Use the Geofabrik South Africa extract named in localities.json. Keep the existing Cape pack and national data in place.
+
+```sh
+python3 -B tools/world/metro.py --terrain /tmp/za-dem
+python3 -B tools/world/metro.py south-africa-261219.osm.pbf /tmp/za-dem
+python3 -B tools/world/metro-terrain.py /tmp/za-dem
+for city in johannesburg durban; do
+  node tools/world/bake_roads.mjs --region "$city"
+done
+node tools/world/cape-shore.mjs durban
+node tools/world/horizon-land.mjs johannesburg
+node tools/world/horizon-land.mjs durban
+node tools/build-police.mjs
+node tools/world/cape-places.mjs
+node --test tools/metro-test.mjs tools/astra-test.mjs
+```
 
 ## What you can do today
 
 - Start in Cape Town (Adderley Street area, Table Mountain behind). Walk (WASD, Shift, Space), drive (F next to your car; W S A D, Space handbrake, R puts it back on the road).
-- Press **M** or **Map** for the national map: relief, coast, trunk roads, cities, detailed regions. Click Cape Town for streets; click anywhere else in South Africa to stand on coarse national relief.
+- Press **M** or **Map** for the national map: relief, coast, trunk roads, cities, detailed regions. Search for a city or landmark to travel. Outside street packs the settlements are generated.
 - Buildings gain detail as you approach (skyline, district, street facades with windows, doors and lit windows at night). One shop (the nearest mapped store with a usable footprint) has a real interior built from the existing `retail.convenience` prefab: walk in, F for the door and shelves.
 - Traffic drives on the left on OSM roads; pedestrians use pavements. They keep their identity when you leave and come back.
 - Everything you change (road closures, placed props, door and shelf state, your position, your car, actor positions, time of day) is saved separately from the map data and survives reload.
@@ -134,7 +160,7 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 | Storefronts | **OSM names, designed look.** Restaurants, cafés, fast food, bars, shops, banks and pharmacies get a lit name sign and an awning on the street face of their building (party walls are skipped), cafés and restaurants get tables; up to 128 signs per tile in one atlas texture and one mesh. Fuel stations get a forecourt canopy, pumps and a name board beside the nearest road. Names as plain text, no logos. | `places.js` |
 | Punch and shoot | **Working, simple.** 1 fists (jab, cross, hook via the character's own action overlays and `ATTACKS` timings), 2 pistol (shared `weapondata` numbers, the one `Arsenal`), click or J to attack or fire, hold right mouse to aim, R reloads. Hit pedestrians fall and get up; people near a fight or shot panic and run; a shot car stops then speeds off. Pedestrians have 100 hit points: every hit shoves them back along the blow (jab 0.7 m, cross 1.2 m, hook 1.8 m, shot about 1 m), a head or knee shot usually knocks them down, a body shot or jab rarely, hurt people (under 30) go down more easily; anyone with life left gets up after a few seconds, at 0 they stay down. Imported character models get loose eye, tooth and arm meshes re-parented to their bones (`adoptLooseParts`, rigimport.js). No police, ragdoll or NPC fighters yet. | `brawl.js`, `sim.js` |
 
-Not done: interiors beyond the one store, more detailed regions (needs the importer run on a machine that can download the OSM extract), traffic lights, real car models per class.
+Not done: interiors beyond the one store, countrywide street detail, traffic lights, real car models per class.
 
 ## WorldTruth (buildings)
 Each imported building keeps sourced facts and their provenance apart from the mesh. Fields: `h`/`hs` (tag, levels, inferred), `mh` min height, `rs`/`rh`/`rd` roof shape, height, direction, `col`/`rc`/`mat`/`rm` appearance, `parts` (OSM `building:part`, which replace the outline's massing), `ps` per-field source, `tt` tier. Tiers: T1 real footprint (height inferred), T2 real footprint + sourced height or parts, T3 T2 + appearance tags, T4 authored landmark (`GeoWorld.landmarks` holds OSM ids whose procedural mesh is skipped; the asset is placed by those coordinates). `world.building.inspect` returns `truth` with every field's source. Roofs: flat, pyramidal, hipped, skillion and a true gabled form for four-corner footprints; with no roof tag only small houses get the old inferred pyramid.

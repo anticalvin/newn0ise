@@ -27,7 +27,7 @@ export function refinement(h){
 }
 
 export class Horizon {
-  constructor({relief,skyline,land}){
+  constructor({relief,skyline,land,metro=false}){
     const pos=[],rgb=[],idx=[],urban=[],kind=[],tower=[],color=new THREE.Color(),towers=new Map(),detail=mountainDetail();
     this.fields=new Map();this.ranges=[];this.stats={vertices:0,refined:0};
     for(const b of skyline){
@@ -41,7 +41,7 @@ export class Horizon {
       this.fields.set(key,h);
       if(!h.some(v=>v>0)) continue;
       const lg=land&&land[key]?Uint8Array.from(atob(land[key]),c=>c.charCodeAt(0)):null;
-      const S=refinement(h),n=12*S+1,base=pos.length/3,start=idx.length,step=1000/(12*S);
+      const S=metro?2:refinement(h),n=12*S+1,base=pos.length/3,start=idx.length,step=1000/(12*S);
       if(S>1)this.stats.refined++;
       // heights first (so slopes can look at neighbours), then colour and detail
       const ys=new Float32Array(n*n);
@@ -59,8 +59,8 @@ export class Horizon {
           let bw=-1;for(let q=0;q<4;q++)if(w[q]>bw){bw=w[q];code=g(q,0);}
         }
         // detail relief on high ground, the same function the streamed tiles use (it fades to nothing below 110 m)
-        if(y>110&&cover<.3)y+=detail(x,z,y,slope);
-        landColor(y,slope,KINDS[code]||'',color,x,z);
+        if(!metro&&y>110&&cover<.3)y+=detail(x,z,y,slope);
+        landColor(metro?Math.min(y,95):y,slope,KINDS[code]||'',color,x,z);
         if(cover>.04){const g=color.r*.3+color.g*.59+color.b*.11;color.lerp(tmp.setRGB(g*.9,g*.9,g*.88),Math.min(.55,cover*.7));}   // the ground between buildings
         add(x,y-1.5,z,cover,code);
         if(i<n-1&&j<n-1){const a=base+k;idx.push(a,a+n,a+1,a+1,a+n,a+n+1);}

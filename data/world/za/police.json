@@ -176,6 +176,104 @@
    "street": "Steenoven Street",
    "x": 9730.9,
    "z": -3187.8
+  },
+  {
+   "region": "durban",
+   "name": "Police station",
+   "street": null,
+   "x": -83.7,
+   "z": 1184
+  },
+  {
+   "region": "durban",
+   "name": "Police station",
+   "street": null,
+   "x": -1835.9,
+   "z": -355.4
+  },
+  {
+   "region": "durban",
+   "name": "Durban Central Police Station",
+   "street": null,
+   "x": 550.8,
+   "z": -1036.6
+  },
+  {
+   "region": "durban",
+   "name": "Police station",
+   "street": null,
+   "x": 1505.3,
+   "z": -152.4
+  },
+  {
+   "region": "durban",
+   "name": "Durban Metropolitan Police Service",
+   "street": null,
+   "x": 1601,
+   "z": 367.1
+  },
+  {
+   "region": "durban",
+   "name": "165 Prince St, South Beach, Durban, 4001",
+   "street": null,
+   "x": 1669.7,
+   "z": 1091.7
+  },
+  {
+   "region": "johannesburg",
+   "name": "Parkview Police Station",
+   "street": null,
+   "x": -398.7,
+   "z": -5246.4
+  },
+  {
+   "region": "johannesburg",
+   "name": "Booysens Police Station",
+   "street": null,
+   "x": -946.4,
+   "z": 2951.8
+  },
+  {
+   "region": "johannesburg",
+   "name": "Brixton SAPS",
+   "street": null,
+   "x": -2329.6,
+   "z": -1465
+  },
+  {
+   "region": "johannesburg",
+   "name": "Johannesburg Central Police Station",
+   "street": null,
+   "x": 91.7,
+   "z": -73
+  },
+  {
+   "region": "johannesburg",
+   "name": "Police station",
+   "street": null,
+   "x": 563.8,
+   "z": -1635.7
+  },
+  {
+   "region": "johannesburg",
+   "name": "SAPS RAILWAY POLICE",
+   "street": null,
+   "x": 1199,
+   "z": -932.4
+  },
+  {
+   "region": "johannesburg",
+   "name": "Johannesburg Metropolitan Police",
+   "street": null,
+   "x": 1309.9,
+   "z": 483.8
+  },
+  {
+   "region": "johannesburg",
+   "name": "Jeppe Police Station",
+   "street": "1439 Albertina Sisulu Road",
+   "x": 2962,
+   "z": -506.3
   }
  ]
 }
