@@ -73,3 +73,18 @@ test('templates build valid graphs, including the video threshold example',() =>
   for (const [name,make] of Object.entries(G.templates)) { const g = make(); assert.equal(G.normalize(plain(g)).nodes.length,g.nodes.length,name); }
   assert.ok(G.templates['Video threshold + noise']().nodes.some(n => n.type === 'video' && true));
 });
+
+test('launch operators: ramp, constant, edge, displace, mirror, invert, switch render; math, lag and random drive numbers',() => {
+  for (const kind of ['ramp','constant','edge','displace','mirror','invert','switch']) {
+    const g = G.create(), src = G.createNode('noise'), n = G.createNode(kind); g.nodes.push(src,n);
+    const ins = Object.keys(G.NODES[kind].inputs); for (const k of ins) G.connect(g,src.id,n.id,k);
+    assert.equal(G.connect(g,n.id,'output','input'),null,kind+' connects to the output');
+    const r = new G.Runtime(g).render(0,40,30); assert.equal(r.errors.size,0,kind+' renders without errors'); assert.equal(r.image.length,40*30*4);
+  }
+  const g = G.create(), inv = G.createNode('invert'), c = G.createNode('constant'); c.params.color = '#000000'; g.nodes.push(c,inv);
+  G.connect(g,c.id,inv.id,'input'); G.connect(g,inv.id,'output','input'); assert.ok(mean(new G.Runtime(g).render(0,16,16).image) > 250,'invert turns black white');
+  const m = G.createNode('math'), th = G.createNode('threshold'), n2 = G.createNode('noise'), g2 = G.create(); m.params.op = 'multiply'; m.params.av = .25; m.params.bv = 2;
+  g2.nodes.push(m,th,n2); G.connect(g2,n2.id,th.id,'input'); G.connect(g2,th.id,'output','input'); assert.equal(G.bind(g2,m.id,th.id,'level'),null);
+  assert.equal(new G.Runtime(g2).render(0,16,16).errors.size,0);
+  for (const kind of ['lag','random']) { const g3 = G.create(), n = G.createNode(kind); g3.nodes.push(n); const rt = new G.Runtime(g3); rt.render(0,8,8); rt.render(.5,8,8); assert.equal(rt.render(1,8,8).errors.size,0,kind); }
+});

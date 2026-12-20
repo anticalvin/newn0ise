@@ -10,6 +10,7 @@
    - Version 2 adds mask ports, layer references, Curves and Composite, and a graph seed. Version 1 graphs load unchanged. Nodes this build does not know are kept in graph.extra and written back untouched, with an actionable notice in graph.notices.
    - Errors are kept per node; a failing node outputs nothing and the rest of the graph keeps running. */
 const StudioProc = (() => {
+  let peekAll = false;
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
   const lerp = (a,b,t) => a+(b-a)*t;
   const hash = (x,y,z,s) => { let h = Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(z|0,2147483647)^Math.imul(s|0,1013904223); h = Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967296; };
@@ -205,6 +206,75 @@ const StudioProc = (() => {
           o[i+3] = ar*255;
         }
         return o; }}),
+    /* ---- launch set: TouchDesigner-style operators (TOP-like images, CHOP-like numbers) ---- */
+    ramp: N('Ramp','Generate',{},[P.sel('kind','Kind',['horizontal','vertical','radial','angle'],'horizontal'),P.col('c1','Start colour','#000000'),P.col('c2','End colour','#ffffff'),P.num('offset','Offset',-1,1,0),P.num('repeat','Repeat',1,12,1,1)],{out:'image',
+      run:(c) => {
+        const {w,h,p} = c,o = frame(w,h),A = hexRGB(p.c1),B = hexRGB(p.c2),rep = Math.max(1,p.repeat|0);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const u = x/(w-1 || 1),v = y/(h-1 || 1); let t = p.kind === 'vertical' ? v : p.kind === 'radial' ? Math.hypot(u-.5,(v-.5)*h/w)*2 : p.kind === 'angle' ? Math.atan2(v-.5,u-.5)/(Math.PI*2)+.5 : u;
+          t = t*rep+p.offset; t = rep > 1 || p.kind === 'angle' ? t-Math.floor(t) : clamp(t,0,1);
+          const i = (y*w+x)*4; o[i] = lerp(A[0],B[0],t); o[i+1] = lerp(A[1],B[1],t); o[i+2] = lerp(A[2],B[2],t); o[i+3] = 255;
+        }
+        return o;
+      }}),
+    constant: N('Constant colour','Generate',{},[P.col('color','Colour','#ff5a1f'),P.num('alpha','Opacity',0,1,1)],{out:'image',
+      run:(c) => { const {w,h,p} = c,o = frame(w,h),[r,g,b] = hexRGB(p.color),a = Math.round(p.alpha*255); for (let i = 0; i < o.length; i += 4) { o[i] = r; o[i+1] = g; o[i+2] = b; o[i+3] = a; } return o; }}),
+    edge: N('Edge detect','Modify',{input:'image'},[P.num('strength','Strength',0,6,1.5,.05),P.bool('invert','Ink on paper',false),P.bool('color','Keep colour',false)],{out:'image',
+      run:(c) => {
+        const {w,h,p} = c,src = c.img.input; if (!src) return frame(w,h); const o = frame(w,h),L = new Float32Array(w*h);
+        for (let i = 0; i < w*h; i++) L[i] = luma(src[i*4],src[i*4+1],src[i*4+2]);
+        const at = (x,y) => L[clamp(y,0,h-1)*w+clamp(x,0,w-1)];
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const gx = at(x+1,y-1)+2*at(x+1,y)+at(x+1,y+1)-at(x-1,y-1)-2*at(x-1,y)-at(x-1,y+1),gy = at(x-1,y+1)+2*at(x,y+1)+at(x+1,y+1)-at(x-1,y-1)-2*at(x,y-1)-at(x+1,y-1);
+          let e = clamp(Math.hypot(gx,gy)*p.strength,0,1); if (p.invert) e = 1-e; const i = (y*w+x)*4;
+          if (p.color) { o[i] = src[i]*e; o[i+1] = src[i+1]*e; o[i+2] = src[i+2]*e; } else o[i] = o[i+1] = o[i+2] = e*255;
+          o[i+3] = 255;
+        }
+        return o;
+      }}),
+    displace: N('Displace','Modify',{input:'image',map:'image'},[P.num('amount','Amount',0,1,.15),P.num('angle','Direction (deg)',0,360,0,1),P.sel('mode','Use map',['red + green','brightness'],'red + green')],{out:'image',optional:['map'],
+      run:(c) => {
+        const {w,h,p} = c,src = c.img.input,map = c.img.map; if (!src) return frame(w,h); if (!map || !p.amount) return new Uint8ClampedArray(src);
+        const o = frame(w,h),amt = p.amount*Math.min(w,h)*.5,a = p.angle*Math.PI/180,ca = Math.cos(a),sa = Math.sin(a);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = (y*w+x)*4; let dx,dy;
+          if (p.mode === 'brightness') { const l = luma(map[i],map[i+1],map[i+2])-.5; dx = ca*l; dy = sa*l; } else { dx = map[i]/255-.5; dy = map[i+1]/255-.5; }
+          const sx = clamp(Math.round(x+dx*amt),0,w-1),sy = clamp(Math.round(y+dy*amt),0,h-1),j = (sy*w+sx)*4;
+          o[i] = src[j]; o[i+1] = src[j+1]; o[i+2] = src[j+2]; o[i+3] = src[j+3];
+        }
+        return o;
+      }}),
+    mirror: N('Mirror / tile','Modify',{input:'image'},[P.sel('mode','Mode',['mirror left to right','mirror top to bottom','four-way','tile 2 x 2','tile 3 x 3','kaleidoscope'],'four-way'),P.num('segments','Kaleidoscope segments',2,16,6,1),P.num('spin','Kaleidoscope spin',0,1,0)],{out:'image',
+      run:(c) => {
+        const {w,h,p} = c,src = c.img.input; if (!src) return frame(w,h); const o = frame(w,h),m = p.mode;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          let sx = x,sy = y;
+          if (m === 'mirror left to right' || m === 'four-way') { if (x >= w/2) sx = w-1-x; }
+          if (m === 'mirror top to bottom' || m === 'four-way') { if (y >= h/2) sy = h-1-y; }
+          if (m === 'tile 2 x 2' || m === 'tile 3 x 3') { const k = m === 'tile 2 x 2' ? 2 : 3; sx = (x*k)%w; sy = (y*k)%h; }
+          if (m === 'kaleidoscope') { const cx = x-w/2,cy = y-h/2,r = Math.hypot(cx,cy),seg = Math.PI*2/Math.max(2,p.segments|0); let an = Math.atan2(cy,cx)+p.spin*Math.PI*2; an = ((an%seg)+seg)%seg; if (an > seg/2) an = seg-an; sx = clamp(Math.round(w/2+Math.cos(an)*r),0,w-1); sy = clamp(Math.round(h/2+Math.sin(an)*r),0,h-1); }
+          const i = (y*w+x)*4,j = (sy*w+sx)*4; o[i] = src[j]; o[i+1] = src[j+1]; o[i+2] = src[j+2]; o[i+3] = src[j+3];
+        }
+        return o;
+      }}),
+    invert: N('Invert','Modify',{input:'image'},[P.num('amount','Amount',0,1,1)],{out:'image',
+      run:(c) => { const {w,h,p} = c,src = c.img.input; if (!src) return frame(w,h); const o = new Uint8ClampedArray(src); for (let i = 0; i < o.length; i += 4) for (let k = 0; k < 3; k++) o[i+k] = lerp(src[i+k],255-src[i+k],p.amount); return o; }}),
+    switch: N('Switch','Combine',{a:'image',b:'image',c:'image',d:'image'},[P.num('index','Show input (0 to 3)',0,3,0,1),P.bool('fade','Crossfade between inputs',false)],{out:'image',optional:['b','c','d'],
+      run:(c) => {
+        const {w,h,p} = c,ins = ['a','b','c','d'].map(k => c.img[k]),avail = ins.map((x,i) => x ? i : -1).filter(i => i >= 0); if (!avail.length) return frame(w,h);
+        const pick = v => ins[clamp(Math.round(v),0,3)] || ins[avail[0]];
+        if (!p.fade) return new Uint8ClampedArray(pick(p.index));
+        const i0 = Math.floor(clamp(p.index,0,3)),t = clamp(p.index,0,3)-i0,A = pick(i0),B = pick(Math.min(3,i0+1)),o = frame(w,h);
+        for (let i = 0; i < o.length; i++) o[i] = lerp(A[i],B[i],t);
+        return o;
+      }}),
+    math: N('Math','Modulation',{a:'number',b:'number'},[P.sel('op','Operation',['add','subtract','multiply','divide','min','max','power','sine of A','absolute of A'],'add'),P.num('av','A when not connected',-10,10,0),P.num('bv','B when not connected',-10,10,1)],{out:'number',optional:['a','b'],
+      value:(c) => { const a = c.num.a ?? c.p.av,b = c.num.b ?? c.p.bv;
+        switch (c.p.op) { case 'subtract': return a-b; case 'multiply': return a*b; case 'divide': return b ? a/b : 0; case 'min': return Math.min(a,b); case 'max': return Math.max(a,b); case 'power': return Math.pow(Math.abs(a),b); case 'sine of A': return .5+.5*Math.sin(a*Math.PI*2); case 'absolute of A': return Math.abs(a); default: return a+b; } }}),
+    lag: N('Smooth (lag)','Modulation',{input:'number'},[P.num('lag','Lag (seconds)',0,3,.3,.01)],{out:'number',dynamic:true,
+      value:(c) => { const st = c.state || {},v = c.num.input ?? 0; if (st.v == null || c.t < (st.t ?? 0)) { st.v = v; st.t = c.t; return v; } const dt = c.t-st.t,k = c.p.lag > 0 ? 1-Math.exp(-dt/c.p.lag) : 1; st.v += (v-st.v)*k; st.t = c.t; return st.v; }}),
+    random: N('Random','Modulation',{},[P.num('rate','Changes per second',.1,30,2,.1),P.bool('smooth','Glide between values',true),P.num('min','Low',0,1,0),P.num('max','High',0,1,1)],{out:'number',dynamic:true,
+      value:(c) => { const f = c.t*c.p.rate,i = Math.floor(f),s = c.seed|0,a = hash(i,7,3,s),b = hash(i+1,7,3,s),u = c.p.smooth ? fade(f-i) : 0; return lerp(c.p.min,c.p.max,lerp(a,b,u)); }}),
     output: N('Output','Output',{input:'image'},[],{out:null})
   };
   const groups = () => { const g = {}; for (const [id,d] of Object.entries(NODES)) if (id !== 'output') (g[d.group] ||= []).push(id); return g; };
@@ -336,7 +406,7 @@ const StudioProc = (() => {
             if (hit && hit.key === key) { if (hit.res) this.stats.cached++; res = hit.res; }
             else {
               if (def.run || def.value || def.source) this.stats.evaluated++; const state = this.state.get(id) || this.state.set(id,{}).get(id);
-              if (def.out === 'number') res = {kind:'number',v:def.value({p,t,num}),ver:this.nextVer(),dynamic};
+              if (def.out === 'number') res = {kind:'number',v:def.value({p,t,num,state,seed:this.graph.seed|0}),ver:this.nextVer(),dynamic};
               else if (def.source) {
                 if (def.missing && !p.layer) throw Error(def.missing);
                 let px = this.source('pixels',def.source,p.layer,W,H,p.fit,t);
@@ -352,6 +422,8 @@ const StudioProc = (() => {
         visiting.delete(id); if (res) res.dynamic = dynamic; done.set(id,res); return res;
       };
       const out = visit('output'),first = this.inc.get('output:input'),final = first ? visit(first) : null;
+      /* while the editor is open, nodes that feed nothing yet are evaluated too, so every node can show its own picture */
+      if (peekAll) { const used = new Set([...this.inc.values()]); for (const n of this.nodes.values()) for (const f of Object.values(n.bind || {})) used.add(f); for (const id of this.nodes.keys()) if (!used.has(id) && !done.has(id)) visit(id); }
       /* feedback nodes keep this frame's output (and input, for loops) for the next frame */
       for (const n of this.nodes.values()) if (n.type === 'feedback' && !n.bypass) {
         const from = this.inc.get(n.id+':input'),src = from ? visit(from) : null,st = this.state.get(n.id) || this.state.set(n.id,{}).get(n.id),mine = done.get(n.id);
@@ -390,5 +462,5 @@ const StudioProc = (() => {
   const templates = Object.fromEntries(Object.entries(templates0).map(([k,f]) => [k,() => tidy(f())]));
   const registerAdjustment = kind => { const d = StudioAdjust.def(kind); if (d) NODES['plugin:'+kind] = pluginNode(kind,d); };
   const unregisterAdjustment = kind => { delete NODES['plugin:'+kind]; };
-  return {registerAdjustment,unregisterAdjustment,NODES,LAYER_KINDS,posterGraph,refsOf,layerCycle,canReference,blurPlane,groups,defaults,isNum,create,createNode,connect,connection,bind,unbind,remove,normalize,Runtime,templates,keyframes,sampleKeys,hexRGB,vnoise};
+  return {setPeekAll:on => { peekAll = !!on; },registerAdjustment,unregisterAdjustment,NODES,LAYER_KINDS,posterGraph,refsOf,layerCycle,canReference,blurPlane,groups,defaults,isNum,create,createNode,connect,connection,bind,unbind,remove,normalize,Runtime,templates,keyframes,sampleKeys,hexRGB,vnoise};
 })();
