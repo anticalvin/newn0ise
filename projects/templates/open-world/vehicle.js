@@ -108,7 +108,20 @@ export class Car {
     // ride height never sinks into the road: the body follows the highest of the centre and the axle averages at once going up (a stiff spring), and settles
     // down smoothly (no jumping off crests into the ground). The old 5-sample average lagged behind on climbs and dipped below crests, so the car sank through.
     const ty = Math.max(hc, (hf + hb) / 2, (hl + hr) / 2), sk = 1 - Math.exp(-14 * dt);
-    if (ty > this.y) this.y = Math.max(ty - 0.02, this.y + (ty - this.y) * (1 - Math.exp(-45 * dt))); else this.y += (ty - this.y) * sk; this.pitch += (Math.atan2(hb - hf, 2.7) - this.aLong * 0.0032 * (C.mass / 1500) ** 0.5 - this.pitch) * sk;   // squat under power, dive under braking this.roll += (Math.atan2(hr - hl, 1.9) - this.roll) * sk;
+    const py = this.y;
+    if (this.air) {   // airborne off a lip: ballistic, nose follows the flight path, wheels back on the ground at touchdown
+      this.vy -= 18 * dt; this.y += this.vy * dt; this.airT = (this.airT || 0) + dt;
+      if (this.y <= ty) { this.y = ty; this.air = false; w.onImpact?.(Math.min(1, -this.vy / 14)); this.vy = 0; this.pitch *= 0.3; }
+      else this.pitch += (-Math.atan2(this.vy, Math.max(5, Math.abs(this.speed))) * 0.6 - this.pitch) * (1 - Math.exp(-5 * dt));
+    } else {
+    if (ty > this.y) this.y = Math.max(ty - 0.02, this.y + (ty - this.y) * (1 - Math.exp(-45 * dt))); else this.y += (ty - this.y) * sk;
+    this.rise = this.rise == null ? 0 : this.rise + (((this.y - py) / Math.max(dt, 1e-3)) - this.rise) * (1 - Math.exp(-12 * dt));
+    if (this.y - ty > 0.5 && Math.abs(this.speed) > 6 && this.rise > -1) { this.air = true; this.airT = 0; this.vy = Math.max(-2, Math.min(14, this.rise)); }   // the ground fell away under a moving car: it flies
+    }
+    if (!this.air) {   // squat under power, dive under braking; lean into the bend
+      this.pitch += (Math.atan2(hb - hf, 2.7) - this.aLong * 0.0032 * (C.mass / 1500) ** 0.5 - this.pitch) * sk;
+      this.roll += (Math.atan2(hr - hl, 1.9) - this.roll) * sk;
+    } else this.roll += (0 - this.roll) * (1 - Math.exp(-3 * dt));
     this.wheelSpin += this.speed * dt / 0.34;
   }
   apply(ox, oz) {

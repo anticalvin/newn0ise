@@ -92,8 +92,6 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
    g.fillStyle='#ffb633cc';
    for(let x=12;x<1010;x+=32){g.beginPath();g.moveTo(x,995);g.lineTo(x+12,995);g.lineTo(x+28,1016);g.lineTo(x+16,1016);g.fill()}
    g.fillStyle='#fff4d6bb';g.font='900 26px Arial';
-   g.fillText('FORESHORE   /   PIER 03',62,165);
-   g.fillText('02   →   BANK',166,551);
    for(let x=58;x<436;x+=52)g.fillRect(x,406,28,5);
    g.fillStyle='rgba(198,255,0,.55)';g.font='900 110px Arial Black,Arial';g.fillText('n0ise',90,960);for(let i=0;i<14;i++){g.fillStyle=`rgba(0,0,0,${.05+Math.random()*.08})`;g.beginPath();g.ellipse(Math.random()*1024,Math.random()*1024,20+Math.random()*60,10+Math.random()*30,Math.random()*3,0,7);g.fill()}}
   const gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;gt.anisotropy=8;const concT=M(0xffffff,.92);concT.map=gt;
@@ -121,8 +119,7 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   for(let i=-12;i<14;i+=4){
     const cv=document.createElement('canvas');cv.width=512;cv.height=128;
     const ctx=cv.getContext('2d');ctx.fillStyle=i%8?'#ed501c':'#17212d';ctx.fillRect(0,0,512,128);
-    ctx.fillStyle='#ffedc6';ctx.font='italic 900 74px Arial';ctx.textAlign='center';
-    ctx.fillText(['N0ISE','PIER 03','021','ORCHARD','CAPE','SKATE','N0ISE'][(i+12)/4],256,90);
+    ctx.fillStyle='#ffedc6';ctx.fillRect(40,56,432,16);   // a plain stripe: the stalls carry no names
     const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;
     bx(3.96,1,.06,new THREE.MeshBasicMaterial({map}),i,1.94,-10);
   }
@@ -237,7 +234,10 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
     // jump: hold to crouch and charge, release to pop (a quick tap still pops)
     if(jump&&!prevJump){P.jumpHeld=true;P.charge=0}
     if(P.jumpHeld){P.charge=Math.min(.35,P.charge+dt);P.crouch=smooth(P.crouch,1,14,dt)}
-    const popNow=prevJump&&!jump&&P.jumpHeld;prevJump=jump;if(popNow)P.jumpHeld=false;
+    let popNow=prevJump&&!jump&&P.jumpHeld;prevJump=jump;if(popNow)P.jumpHeld=false;
+    // forgiving timing: a pop slightly before landing fires on touchdown; one slightly after rolling off an edge still pops
+    P.popBuf=Math.max(0,(P.popBuf||0)-dt);P.coyote=Math.max(0,(P.coyote||0)-dt);
+    if(popNow&&P.air&&!P.grind){if(P.coyote>0&&!P.flip){P.air=false;P.vy=0;P.y=P.coyoteY??P.y}else{P.popBuf=.14;popNow=false}}
     if(P.grind){grindStep(dt,i,popNow,steer);return}
     if(!P.air){groundStep(dt,i,steer,popNow)}else airStep(dt,i,steer);
     // letters
@@ -308,7 +308,7 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
     const oy=P.y,g=groundAt(P.x,P.z,P.y,STEP+Math.abs(along)*hs*dt*1.6);
     P.slopeVy=(g-oy)/Math.max(dt,1e-4);
     if(oy-g>.12+Math.abs(hs)*dt*.5){ // rolled off an edge or a lip
-      P.startX=P.x;P.air=true;P.airT=0;P.railLock=0;P.vy=clamp(P.lastSlopeVy||0,-2,14);P.vh=P.travel;
+      P.coyote=.11;P.coyoteY=oy;P.startX=P.x;P.air=true;P.airT=0;P.railLock=0;P.vy=clamp(P.lastSlopeVy||0,-2,14);P.vh=P.travel;
       P.sp=Math.sqrt(Math.max(0,P.sp*P.sp-P.vy*P.vy));P.flip=null;P.grab=null;P.spin=0;P.vert=false;P.manual=null;P.y=oy;P.startY=oy;if(P.vy>2&&!P.fakie)add('air',30);return}
     P.y=g;P.lastSlopeVy=P.slopeVy;P.vh=P.travel}
   function launch(vy,hs,vert){P.startX=P.x;P.air=true;P.airT=0;P.railLock=0;P.vy=vy;P.vh=P.travel;P.vert=vert;P.flip=null;P.grab=null;P.spin=0;P.spinV=0;P.manual=null;P.startY=P.y;P.crouch=.2;
@@ -349,7 +349,7 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
     if(!P.vert){
       P.h=P.vh;
       if(error<.16&&fall>5&&(P.flip?.done||turns))add('bolts',75);
-      else if(error>.42){P.sp*=.74;sfx?.bump?.()}
+      else if(error>.5){P.sp*=.82;sfx?.bump?.()}
     }
     // convert the fall into speed down the slope you landed on
     const [gx,gz]=grad(P.x,P.z,P.y),gm=Math.hypot(gx,gz);
@@ -359,7 +359,8 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
       add('mega gap · '+((P.x-P.startX)*.045).toFixed(2)+' m',550);
     if(fall>20)add('big drop',Math.round(fall*8));
     combo.end=0;sfx&&sfx.land&&sfx.land();api.rumble&&api.rumble(Math.min(1,.2+fall*.03),.12);
-    if(i.manual&&P.sp>2){P.manual={t:0,nose:i.dir==='up'};P.bal=0}}
+    if(i.manual&&P.sp>2){P.manual={t:0,nose:i.dir==='up'};P.bal=0}
+    if(P.popBuf>0){P.popBuf=0;P.crouch=0;launch(8.2+Math.max(0,P.sp*.0),P.sp,false);sfx&&sfx.pop&&sfx.pop();add(P.fakie?'nollie':'ollie',40)}}
   /* ---------- grinds ---------- */
   function tryGrind(i){
     for(const r of RAILS){const n=r.pts.length,m=r.closed?n:n-1;
@@ -396,7 +397,8 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   /* ---------- look ---------- */
 
   function pose(dt){
-    sk.position.set(P.x,P.y,P.z);sk.rotation.set(0,-P.h-(P.air||P.grind?0:P.slide*.95),0);
+    if(P.ry==null||P.air||P.grind||P.bail>0||Math.abs(P.ry-P.y)>.9)P.ry=P.y;else P.ry+=(P.y-P.ry)*(1-Math.exp(-38*dt));
+    sk.position.set(P.x,P.ry,P.z);sk.rotation.set(0,-P.h-(P.air||P.grind?0:P.slide*.95),0);
     lean.rotation.set(P.roll*.9,0,P.pitch*.95,'YXZ');
     const c=P.crouch,air=P.air?1:0,t=performance.now()/1000;
     // legs bend with crouch, push kicks with the back foot
