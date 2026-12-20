@@ -1,3 +1,5 @@
+import {gear,chronometer} from './machining.js';
+import {mergeGeometries as mergeParts} from 'three/addons/utils/BufferGeometryUtils.js';
 import {shapeIcon} from './scene-icons.js';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -454,6 +456,87 @@ async function addMyCharacter(){
     const o=objById(S.sel);if(o&&recipe?.look)editableCharacters.set(o,recipe.look);
     if(o&&PR&&PR.canPose(o)&&!(PR.on&&PR.o===o)){togglePose(o);toast('Drag a hand, foot or the hips to pose. Pick a preset in the Pose panel.',4200);}}
   catch(e){toast(String(e.message||e),5000);}
+}
+function makeMachined(name,geometry,color,metalness=.65){
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,metalness,roughness:.34}));
+  return registerObject(name,mesh,'mesh',{fit:false,meta:{customGeo:true,noAuto:true}});
+}
+function machiningPanel(parent){
+  const panel=disclosure(parent,'Mechanical parts');
+  let teeth=36,bore=.25,depth=.18;
+  sliderRow(panel,'Teeth',()=>teeth,v=>teeth=Math.round(v),10,96,1);
+  sliderRow(panel,'Bore radius',()=>bore,v=>bore=clamp(v,.06,.4),.06,.4,.01);
+  sliderRow(panel,'Thickness',()=>depth,v=>depth=clamp(v,.05,1),.05,1,.01);
+  panel.append(btn('Add gear','pri',()=>{
+    const o=makeMachined('Gear',gear(clamp(teeth,10,96),bore,depth),0xc58e48);
+    autoPlace(o);frameObj(o);uPush();
+  }),btn('Watch study','',()=>{
+    if(S.objs.length){toast('Open a blank scene for the watch study.');return;}
+    for(const part of chronometer()){
+      const o=makeMachined(part.name,part.geometry,part.color,part.name==='Markers'?.1:.64);
+      o.holder.position.y=2.72;
+    }
+    selectObj(null);S.needFrame=false;
+    const lift=mqDesk.matches?3:3.56;
+    controls.target.set(0,lift,0);camera.position.set(1.5,lift+.8,10.6/Math.min(1,camera.aspect));
+    controls.update();bump();uPush();markDirty();
+  }));
+}
+function precisionPanel(parent,o){
+  const h=o.holder,panel=disclosure(parent,'Precision & repeat');
+  panel.append(el('div','sub','Move snap · metres'));
+  chipRow(panel,[[null,'Free'],[.01,'0.01'],[.1,'0.1'],[.5,'0.5'],[1,'1']],v=>tc.translationSnap===v,v=>tc.setTranslationSnap(v));
+  panel.append(el('div','sub','Rotation snap'));
+  chipRow(panel,[0,5,15,45,90].map(n=>[n,n?n+'°':'Free']),v=>(tc.rotationSnap||0)===THREE.MathUtils.degToRad(v),v=>tc.setRotationSnap(v?THREE.MathUtils.degToRad(v):null));
+  const commit=()=>{h.updateMatrixWorld(true);refreshInspector(true);bump();markDirty();uPush();};
+  const actions=el('div','chips');
+  actions.append(btn('Centre XZ','',()=>{
+    const center=holderBox(h).getCenter(new THREE.Vector3());
+    h.position.x-=center.x;h.position.z-=center.z;commit();
+  }),btn('Zero rotation','',()=>{h.rotation.set(0,0,0);commit();}));
+  panel.append(actions);
+  const others=S.objs.filter(q=>q!==o&&q.vis);
+  if(others.length){
+    const ref=el('select','field');ref.setAttribute('aria-label','Alignment reference');
+    for(const item of others)ref.add(new Option(item.name+' · '+item.id,item.id));
+    panel.append(el('div','sub','Align to object'),ref);
+    const row=el('div','chips');
+    for(const axis of ['x','y','z'])row.append(btn('Centre '+axis.toUpperCase(),'',()=>{
+      const other=objById(+ref.value);if(!other)return;
+      const center=q=>holderBox(q).getCenter(new THREE.Vector3())[axis];
+      h.position[axis]+=center(other.holder)-center(h);commit();
+    }));
+    row.append(btn('Stack on top','',()=>{const other=objById(+ref.value);if(other){h.position.y+=holderBox(other.holder).max.y-holderBox(h).min.y;commit();}}));
+    panel.append(row);
+  }
+  if(!o.root.isMesh||o.root.isSkinnedMesh||Array.isArray(o.root.material)||o.root.children.length)return;
+  let count=6,distance=2,axis='x',radial=false;
+  panel.append(el('div','sub','Repeat as a new mesh'));
+  chipRow(panel,[[false,'Line'],[true,'Circle']],v=>radial===v,v=>radial=v);
+  chipRow(panel,['x','y','z'].map(v=>[v,v.toUpperCase()]),v=>v===axis,v=>axis=v);
+  sliderRow(panel,'Count',()=>count,v=>count=clamp(Math.round(v),2,48),2,48,1);
+  sliderRow(panel,'Step / radius',()=>distance,v=>distance=clamp(v,.01,100),.01,10,.01);
+  panel.append(el('div','note','Keeps the original. Copies geometry and base colour. Circle rotates around the chosen axis.'));
+  panel.append(btn('Create array','pri',()=>{
+    const g=o.root.geometry;
+    if(g.attributes.position.count*count>600000){toast('Reduce the count or use a simpler part.');return;}
+    o.root.updateMatrix();h.updateMatrix();
+    const base=g.clone().applyMatrix4(o.root.matrix).scale(h.scale.x,h.scale.y,h.scale.z);
+    const size=new THREE.Box3().setFromBufferAttribute(base.attributes.position);
+    const center=size.getCenter(new THREE.Vector3());base.translate(-center.x,-center.y,-center.z);
+    const unit=new THREE.Vector3();unit[axis]=1;
+    const parts=[];
+    for(let i=0;i<count;i++){
+      const part=base.clone();
+      if(radial){
+        part.translate(axis==='x'?0:distance,axis==='x'?distance:0,0);
+        part.applyMatrix4(new THREE.Matrix4().makeRotationAxis(unit,i*2*Math.PI/count));
+      }else part.translate(...unit.clone().multiplyScalar(distance*i).toArray());
+      parts.push(part);
+    }
+    const made=makeMachined(o.name+' array',mergeParts(parts),o.root.material.color?.getHex()??0xbbbbbb,o.root.material.metalness);
+    made.holder.quaternion.copy(h.quaternion);autoPlace(made);frameObj(made);markDirty();uPush();
+  }));
 }
 function addPrimitive(k){
   const g=PRIMS[k]();if(k==='Plane')g.rotateX(-Math.PI/2);
@@ -2265,7 +2348,7 @@ function sliderRow(parent,label,get,set,min,max,step,fmt){
 function chipRow(parent,items,isOn,onPick,cls=''){
   const row=el('div','chips');
   items.forEach(([v,l])=>{const b=el('button','chip '+cls,l);b.dataset.v=v;b.setAttribute('aria-pressed',isOn(v));
-    b.addEventListener('click',()=>{onPick(v);row.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',isOn(c.dataset.v)));});row.appendChild(b);});
+    b.addEventListener('click',()=>{onPick(v);row.querySelectorAll('.chip').forEach((c,i)=>c.setAttribute('aria-pressed',isOn(items[i][0])));});row.appendChild(b);});
   parent.appendChild(row);return row;
 }
 const sec=(parent,title,right)=>{const s=el('div','sec');if(title){const t=el('div','st');t.innerHTML=`<span>${title}</span><span>${right||''}</span>`;s.appendChild(t);}parent.appendChild(s);return s;};
@@ -2299,6 +2382,7 @@ function buildScenePane(){
   const sources=el('div','source-row');
   sources.append(btn('Import files','pri',()=>$('#file').click()),btn('Browse models','',()=>browseModels()));
   s1.prepend(sources,gS);
+  machiningPanel(s1);
   const extra=disclosure(s1,'More shapes');
   const moreShapes=el('div','shape-grid');extra.append(moreShapes);
   for(const k of ['Cube','Sphere','Cylinder','Torus','Cone','Knot','Plane','Capsule','Pyramid','Ring','Ramp','Stairs','Wall','Clay']){
@@ -2415,6 +2499,7 @@ function refreshInspector(soft){
     const open=[...advanced.children].filter(x=>x.open).map(x=>x.firstChild.textContent);
     expandedGroups.set(o,open);
   },true);
+  precisionPanel(advanced,o);
   const pivot=disclosure(advanced,'Pivot & handles');
   pivot.append(btn(S.gizmo?'Hide handles':'Show handles','',()=>setTool(S.gizmo?null:mode)));
   const pv=el('div','chips'),pb=el('button','chip','Move pivot');pb.setAttribute('aria-pressed',!!S.pivot);
@@ -2894,7 +2979,7 @@ async function projectFiles(){
       if(m.alpha){const a=new Uint8Array(m.alpha.length);for(let k=0;k<a.length;k++)a[k]=Math.round(clamp(m.alpha[k],0,1)*255);files[id+'.alpha']=a;}
       const sc={};for(const [k,v] of Object.entries(m))if(['number','boolean','string'].includes(typeof v)&&!PSKIP.has(k))sc[k]=v;
       items.push({kind:'relief',id,name:o.name,tr,vis:o.vis,dw:m.dw,dh:m.dh,meta:sc,ap:apprOf(o),phys:m.phys||null});
-    }else if(o.kind==='mesh'&&m&&m.customGeo&&o.root.isMesh&&o.root.geometry){const id='g'+(i++);files[id+'.geo']=geoToBytes(o.root.geometry);items.push({kind:'geo',id,name:o.name,tr,vis:o.vis,color:o.root.material&&o.root.material.color?o.root.material.color.getHex():0xb9b4ac,meta:{op:m.op,from:m.from},ap:apprOf(o),phys:m.phys||null});
+    }else if(o.kind==='mesh'&&m&&m.customGeo&&o.root.isMesh&&o.root.geometry){const id='g'+(i++);files[id+'.geo']=geoToBytes(o.root.geometry);items.push({kind:'geo',id,name:o.name,tr,vis:o.vis,metalness:o.root.material.metalness,roughness:o.root.material.roughness,color:o.root.material&&o.root.material.color?o.root.material.color.getHex():0xb9b4ac,meta:{op:m.op,from:m.from},ap:apprOf(o),phys:m.phys||null});
     }else if(o.kind==='mesh'&&m&&m.src&&m.src.buf){const id='a'+(i++);files[id+'.'+m.src.ext]=m.src.buf;items.push({kind:'asset',id,ext:m.src.ext,file:m.src.name,name:o.name,tr,vis:o.vis,ap:apprOf(o),phys:m.phys||null,collide:m.collide||null,car:m.car||null,layers:m.layers&&Object.keys(m.layers).length?m.layers:null});
     }else if(o.kind==='mesh'&&PRIMS[o.name]&&o.root.material&&o.root.material.color)items.push({kind:'prim',name:o.name,tr,vis:o.vis,color:o.root.material.color.getHex(),ap:apprOf(o),phys:(m&&m.phys)||null});
     else skipped.push(o.name);
@@ -3011,7 +3096,7 @@ async function loadProject(u8){
       const al=F[it.id+'.alpha'];
       if(al){const a=new Float32Array(al.length);for(let k=0;k<a.length;k++)a[k]=al[k]/255;o.meta.alpha0=Float32Array.from(a);setAlpha(o,a,o.meta.cutBy||'project');}else rebuildRelief(o);
     }else if(it.kind==='modelkit'){try{const r=evaluateModel(it.script,{meshes:it.meshes});if(!r.ok)throw new Error(r.errors[0].message);o=registerObject(it.name,buildModelGroup(THREE,r,{name:it.name}),'mesh',{fit:false,meta:{modelkit:it.script,modelmeshes:it.meshes,noAuto:true,labmesh:it.link||undefined,partMap:it.partMap||undefined,volume:it.volume||undefined,volumeLink:it.vlink||undefined}});}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
-    }else if(it.kind==='geo'){const g=geoFromBytes(THREE,F[it.id+'.geo']);const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:it.color,roughness:.55}));mesh.castShadow=true;mesh.receiveShadow=true;o=registerObject(it.name,mesh,'mesh',{fit:false,meta:{asset:'boolean',customGeo:true,...(it.meta||{})}});
+    }else if(it.kind==='geo'){const g=geoFromBytes(THREE,F[it.id+'.geo']);const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:it.color,roughness:it.roughness??.55,metalness:it.metalness??0}));mesh.castShadow=true;mesh.receiveShadow=true;o=registerObject(it.name,mesh,'mesh',{fit:false,meta:{asset:'boolean',customGeo:true,...(it.meta||{})}});
     }else if(it.kind==='asset'){
       const buf=F[it.id+'.'+it.ext];if(!buf){toast('“'+it.name+'” is missing from this project file.',6000);continue;}
       try{o=await assetFromBytes(it.name,it.ext,buf,it.file);if(it.layers)KIT.restore(o,it.layers);if(it.collide)o.meta.collide=it.collide;}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}

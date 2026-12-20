@@ -1,3 +1,4 @@
+import {bakeFinish} from './finishes.js';
 /* Paint on the model, Substance Painter style: layers with masks. One brush lays down colour, roughness, metal, height and glow together
    into the active layer; layers stack over the object's own material (the base) and are composited into the texture maps.
    Plain canvas 2D plus a ray cast, so there is no extra library. Paint is saved with the project as small PNG files. */
@@ -121,7 +122,7 @@ export function createPainter(c){
   function stampAt(o,s,u,v,p){
     const r=Math.max(2,B.size*R/420*(.6+.4*p)),x=u*R,y=(1-v)*R,a=Math.max(.02,B.flow*(B.kind==='spray'||B.kind==='chalk'?.55:.35));
     const L=activeL(o),lm=meta(o);void lm;
-    if(B.target!=='layer'&&L.mask){const Lc=lay(s,L.id);if(!Lc.mask)return r;stampOn(Lc.mask,'m',x,y,r,a,B.target==='hide'?'erase':'reveal');Lc.maskUsed=true;return r;}
+    if(B.target!=='layer'&&L.mask){const Lc=lay(s,L.id);if(!Lc.mask)addMask(o,L.id);stampOn(Lc.mask,'m',x,y,r,a,B.target==='hide'?'erase':'reveal');Lc.maskUsed=true;return r;}
     const chs=B.erase?CH:chOn();
     chs.forEach(k=>{const L2=lay(s,L.id);stampOn(layCv(s,L.id,k),k,x,y,r,a,B.erase?'erase':'color');if(!B.erase)L2.used[k]=true;});
     return r;
@@ -194,10 +195,57 @@ export function createPainter(c){
     meshesOf(o).forEach(n=>{(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.isMeshPhysicalMaterial&&!seen.has(m)){seen.add(m);ensureSet(o,m);}});});
     composeAll(o);
   }
+  function copyLayer(o){
+    const source=activeL(o),id=addLayer(o);
+    Object.assign(activeL(o),source,{id,name:source.name+' copy'});
+    for(const set of Object.values(o.paint.sets)){
+      const from=lay(set,source.id),to=lay(set,id);
+      for(const [key,cv] of Object.entries(from.cv))layCv(set,id,key).getContext('2d').drawImage(cv,0,0);
+      to.used={...from.used};
+      if(from.mask){to.mask=cvs();to.mask.getContext('2d').drawImage(from.mask,0,0);to.maskUsed=from.maskUsed;}
+    }
+    composeAll(o);bump();
+  }
+  function invertMask(o){
+    activate(o);
+    const id=activeL(o).id;
+    addMask(o,id);
+    for(const set of Object.values(o.paint.sets)){
+      const layer=lay(set,id),mask=layer.mask;
+      const g=cvs().getContext('2d');
+      g.fillStyle='#fff';g.fillRect(0,0,R,R);
+      g.globalCompositeOperation='destination-out';g.drawImage(mask,0,0);
+      o.paint.undo.push({s:set,id,cv:{},mask});
+      if(o.paint.undo.length>6)o.paint.undo.shift();
+      layer.mask=g.canvas;layer.maskUsed=true;
+    }
+    composeAll(o);bump();
+  }
+  function finishLayer(o,settings){
+    if(!prepare(o))return;
+    const mats=new Set();
+    for(const mesh of meshesOf(o))if(mesh.geometry.attributes.uv){
+      for(const m of [].concat(mesh.material))if(m.isMeshPhysicalMaterial)mats.add(m);
+    }
+    if(!mats.size){toast('Choose a mesh with UV coordinates.');return;}
+    if(mats.size>4){toast('Choose a part with up to four materials for this fill.');return;}
+    const maps=bakeFinish(R,settings);
+    const id=addLayer(o);
+    activeL(o).name=settings.name;
+    B.target='layer';B.erase=false;
+    for(const m of mats){
+      const set=ensureSet(o,m);
+      for(const [key,map] of Object.entries(maps)){
+        layCv(set,id,key).getContext('2d').putImageData(map,0,0);
+        lay(set,id).used[key]=true;
+      }
+    }
+    composeAll(o);bump();
+  }
   function fill(o){
     if(!prepare(o))return;const L=activeL(o),seen=new Set();
-    meshesOf(o).forEach(n=>{(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(!m.isMeshPhysicalMaterial||seen.has(m))return;seen.add(m);const s=ensureSet(o,m);pushUndo(o,s);syncLm(o);
-      if(B.target!=='layer'&&L.mask){const g=lay(s,L.id).mask.getContext('2d');g.fillStyle=B.target==='hide'?'#000':'#fff';g.fillRect(0,0,R,R);lay(s,L.id).maskUsed=true;}
+    meshesOf(o).forEach(n=>{(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(!m.isMeshPhysicalMaterial||seen.has(m))return;seen.add(m);const s=ensureSet(o,m);if(L.mask&&!lay(s,L.id).mask)addMask(o,L.id);pushUndo(o,s);syncLm(o);
+      if(B.target!=='layer'&&L.mask){const g=lay(s,L.id).mask.getContext('2d');g.clearRect(0,0,R,R);if(B.target==='reveal'){g.fillStyle='#fff';g.fillRect(0,0,R,R);}lay(s,L.id).maskUsed=true;}
       else chOn().forEach(k=>{const g=layCv(s,L.id,k).getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=k==='col'||k==='em'?B.ch[k]:grey(B.ch[k]);g.fillRect(0,0,R,R);lay(s,L.id).used[k]=true;});
       mark(s,o);});});
     bump();
@@ -255,6 +303,6 @@ export function createPainter(c){
     composeAll(o);
   }
   function setOn(v){B.on=!!v;dom.style.cursor=B.on?'crosshair':'';if(!B.on)cancel();}
-  return {B,setBase,resetBase,setOn,fill,undo,reset,exportPng,activate,toFiles,fromFiles,meta,activeL,addLayer,delLayer,moveLayer,addMask,delMask,composeAll,
+  return {B,copyLayer,invertMask,finishLayer,setBase,resetBase,setOn,fill,undo,reset,exportPng,activate,toFiles,fromFiles,meta,activeL,addLayer,delLayer,moveLayer,addMask,delMask,composeAll,
     has:o=>!!(o&&o.paint&&Object.keys(o.paint.sets).length),KINDS,BLENDS,BRUSH_PRESETS};
 }
