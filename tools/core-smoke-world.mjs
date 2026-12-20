@@ -176,3 +176,15 @@ t('world: B spawns a gun in front of you, walking onto it picks it up and equips
  b.spawnGun();const k=b.pickups[0];if(!k)return 'no pickup';const d=Math.hypot(k.x-w.x,k.z-w.z);if(d<1.8||d>3.2)return 'pickup '+d.toFixed(1)+' m away, not about 2.5';
  w.x=k.x;w.z=k.z;for(let i=0;i<20&&b.pickups.length;i++)await wait(250);if(b.pickups.length)return 'not picked up';if(!b.arsenal.has(k.id)||b.weapon!==k.id)return 'not equipped '+b.weapon;
  b.spawnGun();b.spawnGun();b.spawnGun();b.spawnGun();const ids=b.pickups.map(p=>p.id).concat(k.id);if(new Set(ids).size<5)return 'guns did not cycle: '+ids;return true}`);
+
+t('world: houses are locked, a prompt shows at the door, three kicks break it in and you can walk through', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,w=g.walker,wait=ms=>new Promise(r=>setTimeout(r,ms));
+ let h=null;for(const t of g.tiles.values())for(const s of t.shops?.values()||[])if(s.kind==='home'&&!h)h=s;if(!h)return 'no house in the loaded tiles';
+ g.broken={};w.x=h.cx+8;w.z=h.cz;w.y=g.groundAt(w.x,w.z);for(let i=0;i<12&&!(g.storeActive&&g.store.id===h.id&&g.door);i++){g.storeTick();await wait(500);}
+ const D=g.door;if(!D||D.hp!==3)return 'a house has no locked door';const o=g.origin,sx=Math.sin(D.yaw),cz=Math.cos(D.yaw);
+ const out=()=>{w.x=o.x+D.px+sx*1.3;w.z=o.z+D.pz+cz*1.3;w.y=g.groundAt(w.x,w.z);};out();g.doorTick(.016);if(!g.kickBtn||g.kickBtn.style.display==='none')return 'no kick prompt at the door';
+ const inx=o.x+D.px-sx*0.2,inz=o.z+D.pz-cz*0.2;const r0=g.resolve(inx,inz,.35);if(Math.hypot(r0.x-inx,r0.z-inz)<.05)return 'a locked door lets you through';
+ w.x=o.x+D.px+sx*6;w.z=o.z+D.pz+cz*6;g.doorTick(.016);if(g.kickBtn.style.display!=='none')return 'prompt shows far from the door';out();
+ for(let i=0;i<3;i++){if(!g.kick())return 'kick '+i+' did nothing';D.cool=0;for(let f=0;f<40;f++)g.doorTick(1/60);}
+ if(D.hp>0||!g.broken[h.id])return 'door still locked after three kicks';const r1=g.resolve(inx,inz,.35);if(Math.hypot(r1.x-inx,r1.z-inz)>.05)return 'a broken door still blocks';
+ if(g.kickBtn.style.display!=='none')return 'prompt stays on a broken door';
+ g.deactivateStore();g.storeTick();await wait(800);g.storeTick();if(g.door&&g.door.hp>0)return 'a broken door locked itself again';return true}`);

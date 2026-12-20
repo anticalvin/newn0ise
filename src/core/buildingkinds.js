@@ -112,10 +112,62 @@ export function guarded(S, zones, y) {
     group(fn) { const prev = rec; rec = []; fn(); const g = rec; rec = prev; if (prev) prev.push(...g); else if (!g.some(hit)) for (const a of g) put(a); return this; }, get list() { return S.list; } };
 }
 
-export function furnish(S0, { kind, f, rand, room, floors }) {
+
+// ---------- more furniture: used by the ground-floor layouts below ----------
+const plant = (S, x, y, z) => S.group(() => { S.add(x, y, z, .42, .34, .42, 'terracotta', true); S.add(x, y + .34, z, .5, .7, .5, 'sage'); });
+const picture = (S, x, y, z, ax, w = .8, h = .6) => S.add(x, y, z, ax ? w : .05, h, ax ? .05 : w, ['signAmber', 'signBlue', 'signCream', 'signGreen'][Math.abs(Math.round(x * 7 + z * 3)) % 4]);   // framed print on a wall (no collision)
+const desk = (S, x, y, z, w = 1.4) => S.group(() => { S.add(x, y + .72, z, w, .05, .75, 'wood', true); for (const a of [-1, 1]) S.add(x + a * (w / 2 - .06), y, z, .06, .72, .65, 'dark', true); S.add(x, y + .77, z - .15, .45, .32, .05, 'screen'); S.add(x + .45, y + .77, z + .1, .3, .02, .12, 'dark'); });
+const rack = (S, x, y, z, w, hgt = 2.0, mats = ['package1', 'package2', 'package3', 'package4']) => S.group(() => { S.add(x, y, z, w, hgt, .45, 'metal', true); for (let r = 0; r < Math.floor(hgt / .45); r++) S.add(x, y + .25 + r * .45, z, w - .1, .28, .38, mats[(r + Math.round(x)) & 3 & (mats.length - 1)]); });
+const clothesRail = (S, x, y, z, w, rr) => S.group(() => { S.add(x, y + 1.4, z, w, .04, .04, 'chrome', true); for (const a of [-1, 1]) S.add(x + a * (w / 2 - .05), y, z, .05, 1.4, .05, 'chrome'); for (let i = 0; i < Math.floor(w / .16); i++) S.add(x - w / 2 + .15 + i * .16, y + .55, z, .05, .85, .4, ['signBlue', 'signRed', 'signCream', 'signGreen', 'dark', 'duvet'][Math.floor(rr() * 6)]); });
+const counter = (S, x, y, z, w) => S.group(() => { S.add(x, y, z, w, .95, .85, 'wood', true); S.add(x, y + .95, z, w + .1, .05, .95, 'dark'); S.add(x + w * .3, y + 1.0, z, .4, .3, .35, 'screen'); });
+const pallet = (S, x, y, z, rr) => S.group(() => { S.add(x, y, z, 1.2, .14, 1.0, 'wood', true); const n = 1 + Math.floor(rr() * 3); for (let i = 0; i < n; i++) S.add(x, y + .14 + i * .45, z, 1.1, .45, .9, 'package' + (1 + Math.floor(rr() * 4)), i === 0); });
+const board = (S, x, y, z, w, ax) => { S.add(x, y, z, ax ? w : .06, .5, ax ? .06 : w, 'signBlack'); S.add(x, y + .19, z + (ax ? .035 : 0), ax ? w * .72 : .04, .12, ax ? .04 : w * .72, 'signCream'); };   // a sign: a dark board with a pale bar of "lettering"
+
+// a ground-floor lobby: reception desk across the room, seating by the door, plants, a name board, and (back) whatever the building does behind it
+function lobby(S, { x0, x1, zb, zf, y, cx, W, rr, kind }) {
+  const dz = zb + (zf - zb) * .48;
+  S.group(() => { S.add(cx - .2, y, dz, Math.min(3.6, W - 2.2), 1.05, .75, 'wood', true); S.add(cx - .2, y + 1.05, dz, Math.min(3.6, W - 2.2) + .12, .05, .9, 'dark'); S.add(cx - .9, y + 1.1, dz - .1, .5, .38, .05, 'screen'); S.add(cx + .6, y + 1.1, dz, .16, .1, .2, 'signAmber'); S.add(cx - .2, y + .35, dz + .39, Math.min(3.6, W - 2.2) - .2, .5, .03, 'signBlack'); });   // the reception desk and its front panel
+  S.add(cx - .2, y + 1.0, dz - .55, .5, .05, .5, 'dark');   // the clerk's side: a stool
+  board(S, cx - .2, y + 2.15, zb + .22, Math.min(3.2, W - 1.5), true);   // "RECEPTION" board on the back wall
+  plant(S, x0 + .5, y, zb + .6); plant(S, x1 - .5, y, zb + .6);
+  sofa(S, x1 - 1.0, y, zf - 2.4, 1.9); table(S, x1 - 1.0, y, zf - 3.6, .6, .6, false);   // waiting area by the window
+  if (kind === 'flats') { for (let i = 0; i < 6; i++) S.add(x0 + .35, y + 1.0 + (i % 3) * .3, zb + 2.2 + Math.floor(i / 3) * .5, .05, .22, .4, 'metal'); S.add(x0 + .3, y + .9, zb + 2.5, .06, 1.0, 1.4, 'chrome'); }   // post boxes
+  else { desk(S, x0 + 1.0, y, zb + 2.2, 1.4); desk(S, x0 + 2.8, y, zb + 2.2, 1.4); }   // the first row of the office behind the desk
+  picture(S, x0 + .1, y + 1.7, zf - 2.2, false, 1.0, .7);
+}
+
+// ---- ground-floor layouts. Each returns true when it laid the whole floor ----
+function groundFloor(S, S0, { kind, rr, x0, x1, zb, zf, y, fh, cx, W }) {
+  if (kind === 'office' || kind === 'flats') { lobby(S, { x0, x1, zb, zf, y, cx, W, rr, kind }); return true; }
+  if (kind === 'warehouse') {
+    for (let r = 0; r < 3; r++) for (let sx = x0 + .8; sx < x1 - .8; sx += 2.6) { const z = zb + 1.2 + r * 2.6; if (z > zf - 3.4) break; rack(S, sx, y, z, 2.0, 2.4); }
+    for (let i = 0; i < 4; i++) pallet(S, x1 - 1.0 - (i % 2) * 1.4, y, zf - 3.4 - Math.floor(i / 2) * 1.4, rr);
+    S.group(() => { S.add(x0 + 1.1, y + .15, zf - 1.8, 1.4, 1.0, 2.2, 'signAmber', true); S.add(x0 + 1.1, y + 1.15, zf - 1.8, 1.0, .06, 1.6, 'dark'); S.add(x0 + 1.1, y + 1.15, zf - 1.15, .05, 1.0, .05, 'dark'); });   // a forklift
+    board(S, cx, y + 2.2, zb + .15, 2.4, true); return true;
+  }
+  if (kind === 'shop') {
+    const v = Math.floor(rr() * 4);
+    if (v === 0) return false;   // the supermarket / convenience layout, below
+    counter(S, cx, y, zf - 2.2, Math.min(3.6, W - 1));
+    if (v === 1) { for (let r = 0; r < 3; r++) { const z = zb + 1.4 + r * 2.1; if (z > zf - 3.6) break; clothesRail(S, x0 + 1.6, y, z, 2.2, rr); clothesRail(S, x1 - 1.6, y, z, 2.2, rr); }
+      for (let i = 0; i < 2; i++) S.group(() => { S.add(cx, y, zb + .8 + i * 1.6, .35, 1.7, .3, 'duvet', true); S.add(cx, y + 1.7, zb + .8 + i * 1.6, .2, .24, .2, 'cream'); });   // mannequins
+      S.group(() => { S.add(x1 - .5, y, zb + .5, 1.1, 2.2, 1.0, 'plaster', true); S.add(x1 - 1.04, y + .1, zb + .5, .04, 2.0, .8, 'mirror'); }); return true; }   // fitting cubicle
+    if (v === 2) { for (let r = 0; r < 3; r++) for (let sx = x0 + .8; sx < x1 - 1.4; sx += 2.4) { const z = zb + 1.3 + r * 2.4; if (z > zf - 3.6) break; rack(S, sx + .6, y, z, 1.9, 1.9, ['package3', 'package4', 'signRed', 'signAmber']); }
+      S.group(() => { S.add(x1 - .3, y + .4, zb + 2.2, .12, 1.6, 2.6, 'wood', true); for (let i = 0; i < 6; i++) S.add(x1 - .4, y + .9 + (i % 2) * .6, zb + 1.3 + i * .38, .08, .35, .08, 'metal'); });   // tool wall
+      for (let i = 0; i < 5; i++) S.add(x0 + 1 + i * .5, y, zf - 1.4, .4, .4, .4, ['signRed', 'signBlue', 'signGreen', 'signAmber', 'signCream'][i], true); return true; }   // paint tins
+    for (let r = 0; r < 2; r++) rack(S, x0 + 1.2 + r * 2.2, y, zb + .5, 2.0, 2.0, ['package1', 'package2', 'signGreen', 'signCream']);
+    S.add(cx, y + 2.1, zb + .2, 1.2, 1.2, .06, 'signGreen'); S.add(cx, y + 2.6, zb + .24, .24, .8, .05, 'signCream'); S.add(cx, y + 2.6, zb + .24, .8, .24, .05, 'signCream');   // the green cross
+    for (let sx = x0 + .8; sx < x1 - 1.5; sx += 2.4) rack(S, sx + .6, y, zb + 3.2, 1.8, 1.6, ['package2', 'signCream', 'package3', 'signBlue']);
+    return true;
+  }
+  return false;
+}
+
+function furnishRaw(S0, { kind, f, rand, room, floors }) {
   const { x1, zb, zf, y, fh } = room, S = guarded(S0, room.reserve || [], y), px0 = room.x0, x0 = Math.max(room.x0, room.lane ?? -99), W = x1 - x0, cx = (x0 + x1) / 2, rr = rand;   // furniture keeps out of the lane between the door and the stair foot
   const lamp = (x, z) => S.add(x, y + fh - .25 - .12, z, .5, .12, .5, 'lamp');
   lamp(cx, (zb + zf) / 2); if (zf - zb > 8) { lamp(cx, zb + (zf - zb) * .25); lamp(cx, zb + (zf - zb) * .75); }
+  if (f === 0 && groundFloor(S, S0, { kind, rr, x0, x1, zb, zf, y, fh, cx, W })) return;
   if (f === 0 && kind === 'salon') {
     for (let i = 0; i < 3; i++) { const z = zb + 1.6 + i * 2.5; if (z > zf - 4) break; const cxs = x1 - 1.9; S.group(() => {   // styling stations along the east wall: counter + mirror, chair facing it
       S.add(x1 - .45, y, z, .5, .85, 1.7, 'tileWhite', true); S.add(x1 - .45, y + .85, z, .56, .05, 1.76, 'dark'); for (let b = 0; b < 4; b++) S.add(x1 - .45, y + .9, z - .6 + b * .4, .1 + rr() * .06, .18 + rr() * .12, .1, ['signBlue', 'signCream', 'signAmber', 'barberRed'][b % 4]);
@@ -145,13 +197,29 @@ export function furnish(S0, { kind, f, rand, room, floors }) {
   const zp = (zb + zf) / 2 - .3, upper = f > 0, home = kind === 'home';
   const dc = x0 + (x1 - x0) * (.5 + (rr() - .5) * .3); partition(S0, { y, fh, x0: px0, x1, zp, gap: 1.05, c: dc, report: room.doorways });
   S.zones.push({ x0: dc - .525 - .6, x1: dc + .525 + .6, z0: zp - 1.3, z1: zp + 1.3 });   // the doorway, its swing and the approach stay clear, plus a capsule radius (0.3 m) so a walker fits through
-  const back = (f % 2 === 0) ? 'kitchen' : 'bedroom', front = (f % 2 === 0) ? 'living' : (home ? 'bath' : 'living');
+  // homes are drawn from a set of layouts so no two streets feel alike: which rooms, front and back, comes from the building's own seed
+  const LAY = f === 0 ? [['kitchen', 'living'], ['dining', 'lounge'], ['kitchen', 'dining'], ['study', 'living'], ['bedroom', 'lounge']] : [['bedroom', 'bath'], ['bedroom', 'bedroom'], ['nursery', 'bath'], ['study', 'bedroom'], ['bedroom', 'living']];
+  const lay = LAY[Math.floor(rr() * LAY.length) % LAY.length];
+  let back = lay[0], front = lay[1];
+  if (!home && !(f === 0)) { back = (f % 2 === 0) ? 'kitchen' : 'bedroom'; front = 'living'; }
   const room_ = (name, za, zb2) => {
     const zc = (za + zb2) / 2;
     if (name === 'kitchen') { S.group(() => { S.add(cx, y, za + .4, W - .8, .9, .6, 'wood', true); S.add(cx, y + .9, za + .4, W - .7, .05, .7, 'dark'); S.add(cx + 1, y + .96, za + .4, .6, .06, .5, 'metal'); }); S.group(() => S.add(x0 + .5, y, za + 1.4, .7, 1.9, .7, 'chrome', true)); table(S, cx, y, zc + .4, 1.4, .9, false); chair(S, cx - 1, y, zc + .4, 'x+'); chair(S, cx + 1, y, zc + .4, 'x-'); }
     else if (name === 'bedroom') { bed(S, x1 - 1.1, y, za + 1.1); S.group(() => S.add(x0 + .6, y, za + .5, 1.0, 2.0, .6, 'wood', true)); S.add(cx - .6, y, zc, 2.6, .012, 2.0, 'rug'); S.group(() => S.add(x1 - 2.3, y, za + .5, .45, .5, .4, 'wood', true)); }
     else if (name === 'bath') { S.group(() => { S.add(x1 - .9, y, zb2 - .6, 1.6, .6, .75, 'ceramic', true); S.add(x1 - .9, y + .6, zb2 - .6, 1.4, .04, .6, 'glass'); }); S.group(() => { S.add(x0 + .6, y, zb2 - .5, .55, .8, .45, 'ceramic', true); S.add(x0 + .6, y + .8, zb2 - .72, .35, .5, .05, 'mirror'); }); S.group(() => S.add(cx, y, zb2 - .45, .4, .4, .6, 'ceramic', true)); }
+    else if (name === 'dining') { S.add(cx, y, zc, 3.0, .012, 2.4, 'rug'); table(S, cx, y, zc, 2.0, .95, true); for (const a of [-.7, 0, .7]) { chair(S, cx + a, y, zc - .75, 'z+'); chair(S, cx + a, y, zc + .75, 'z-'); } S.group(() => { S.add(x1 - .35, y, zc, .5, .9, 1.8, 'wood', true); S.add(x1 - .35, y + .9, zc, .55, .04, 1.9, 'dark'); }); picture(S, x0 + .05, y + 1.7, zc, false, 1.0, .7); }
+    else if (name === 'study') { desk(S, cx, y, za + .7, 1.6); chair(S, cx, y, za + 1.35, 'z-'); S.group(() => { S.add(x0 + .45, y, zc, .45, 2.0, 2.2, 'wood', true); for (let r = 0; r < 4; r++) S.add(x0 + .45, y + .3 + r * .45, zc, .36, .3, 1.9, 'book'); }); plant(S, x1 - .5, y, za + .6); S.add(cx, y, zc + .6, 2.0, .012, 1.6, 'rug'); }
+    else if (name === 'lounge') { S.add(cx, y, zc, 3.4, .012, 2.6, 'rug'); sofa(S, cx, y, zc + 1.0, 2.4); sofa(S, x1 - .9, y, zc - .6, 1.5); table(S, cx, y, zc - .1, 1.1, .6, false); S.group(() => { S.add(x0 + .35, y, zc, .45, .5, 1.5, 'wood', true); S.add(x0 + .3, y + .9, zc, .08, .6, 1.1, 'screen'); }); plant(S, x0 + .5, y, zb2 - .5); picture(S, cx, y + 1.7, za + .05, true, 1.2, .8); }
+    else if (name === 'nursery') { S.group(() => { S.add(x1 - .9, y, za + .8, .8, .9, 1.4, 'wood', true); S.add(x1 - .9, y + .9, za + .8, .7, .04, 1.3, 'linen'); }); S.add(cx, y, zc, 2.2, .012, 2.0, 'rug'); for (let i = 0; i < 4; i++) S.add(cx - .6 + i * .45, y + .012, zc + (i % 2) * .3, .22, .22, .22, ['signRed', 'signBlue', 'signAmber', 'signGreen'][i]); S.group(() => S.add(x0 + .6, y, za + .5, 1.0, 1.7, .5, 'wood', true)); }
     else { S.add(cx - .4, y, zc, 3.0, .012, 2.2, 'rug'); table(S, cx - .4, y, zc, 1.3, .7, false); sofa(S, cx - .4, y, zc - 1.5, 2.2); S.group(() => { S.add(x1 - .35, y, zc, .5, 1.1, 1.6, 'wood', true); S.add(x1 - .35, y + 1.1, zc, .08, .7, 1.2, 'screen'); }); S.group(() => { S.add(x0 + .5, y, zb2 - .45, .6, 1.9, .5, 'wood', true); for (let r = 0; r < 4; r++) S.add(x0 + .5, y + .3 + r * .4, zb2 - .45, .5, .3, .4, 'book'); }); }
   };
   room_(back, zb, zp - .06); room_(front, zp + .06, zf);
+}
+
+/** Lays out one floor, then drops any box that would stand outside the room (narrow plots, wide racks): furniture never pokes through a wall. */
+export function furnish(S0, args) {
+  const n0 = S0.list.length; furnishRaw(S0, args);
+  const r = args.room, e = 0.02, L = S0.list, keep = [];
+  for (let i = n0; i < L.length; i++) { const b = L[i]; if (b.x - b.w / 2 >= r.x0 - e && b.x + b.w / 2 <= r.x1 + e && b.z - b.d / 2 >= r.zb - e && b.z + b.d / 2 <= r.zf + e) keep.push(b); }
+  L.length = n0; for (const b of keep) L.push(b);
 }
