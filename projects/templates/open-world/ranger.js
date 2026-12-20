@@ -101,7 +101,7 @@ export class Ranger {
     for (const b of el.querySelectorAll('button')) b.addEventListener('pointerdown', e => e.stopPropagation());
   }
   hudTick() {
-    if (this.acc.hud < 0.15) return; this.acc.hud = 0; this.ensureHud(); const h = this.hud, w = this.w, wk = w.walker; h.hidden = !!w.god || !this.route; if (h.hidden) return; const $ = s => h.querySelector(s);
+    if (this.acc.hud < 0.15) return; this.acc.hud = 0; this.ensureHud(); const h = this.hud, w = this.w, wk = w.walker; h.hidden = !!w.god || w.driving || !!w.tour?.mode || w.launch.root.visible || !this.route; if (h.hidden) return; const $ = s => h.querySelector(s);
     $('#rk-time').textContent = this.phase === 'idle' ? '--:--' : fmtTime(this.phase === 'ascent' ? this.elapsed || 0 : this.result ? this.result.secs : 0);
     $('#rk-wx').textContent = ({ clear: 'Clear', breezy: 'Breezy', tablecloth: 'Overcast', rain: 'Rain' })[this.env.state] + ' · wind ' + Math.round(this.env.wind * 100) + '%';
     const st = this.stamina, bar = $('#rk-st'); bar.style.width = st.v + '%'; bar.className = st.exhausted ? 'out' : st.v < 30 ? 'low' : '';
