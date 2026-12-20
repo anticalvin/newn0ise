@@ -4275,6 +4275,7 @@
       ['New empty layer',addEmptyLayer],
       ['New solid colour layer',addSolid],
       ['New adjustment layer…',() => menu('New adjustment layer',adjustmentEntries())],
+      ['New node graph…',() => menu('New node graph',[...Object.keys(StudioProc.templates).map(k => [k,() => addProcGraph(k)]),['Empty graph',() => addProcGraph(null)]])],
       ['Add grain to selected layer',() => addGrain(activeLayer())],
       ['Clip to layer below  (Option-click a row)',() => { const a = activeLayer(); if (a?.type === 'adjustment') toggleClip(a); else notice('Select an adjustment layer, such as Grain, to clip it.'); }],
       ['More layer types…',openLayerMenu],
@@ -4317,6 +4318,8 @@
   $('undo').onclick = () => traverse('undo');
   $('redo').onclick = () => traverse('redo');
   $('graphAdd').onclick = openEffects;
+  $('graphGallery').onclick = () => openFilterGallery();
+  $('graphProc').onclick = () => menu('New node graph',[...Object.keys(StudioProc.templates).map(k => [k,() => addProcGraph(k)]),['Empty graph',() => addProcGraph(null)]]);
   $('effectTool').onclick = openEffects;
   $('graphFit').onclick = graph.fit;
   /* Full screen: Fullscreen API where it exists, in-page immersive mode otherwise (iPhone). Document, tool, selection and zoom are untouched. */
