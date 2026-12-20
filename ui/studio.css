@@ -753,3 +753,15 @@ body[data-rendering] #sheet,body[data-rendering] .hud{pointer-events:none}
 #pane_scene .orow :is(.visibility,.remove-object){display:grid;place-items:center;color:#c8bfb2}
 #pane_scene .orow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #pane_scene .orow .remove-object:hover{color:#ffad99}
+
+/* header at laptop widths: every workspace link stays visible; the project name gives way first */
+@media(min-width:960px) and (max-width:1240px){
+  header .nav{flex:none}header .nav a{padding:6px 9px}
+  header .desk-project{min-width:0;flex:0 1 auto;overflow:hidden}
+  header .desk-project-text{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+/* the object toolbar never runs past the viewport: it scrolls, starting at its first tool */
+#stage{container-type:inline-size}
+#stage #objbar,#objbar{flex-wrap:nowrap;max-width:calc(100cqw - 24px);overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+#objbar::-webkit-scrollbar{display:none}
+#objbar>*{flex:none}

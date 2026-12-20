@@ -443,3 +443,9 @@ select.pill option{background:#262421;color:var(--ink)}
  .header:has(.workspace-picker)>.wordmark{display:flex;font-size:17px}
  .header nav.nav button.workspace-picker{padding-inline:8px}
 }
+
+/* laptop widths: the workspace links win over the side columns, so Lab and 3D are never clipped */
+@media(min-width:960px) and (max-width:1240px){
+  .header{grid-template-columns:minmax(120px,1fr) auto minmax(0,1fr) auto}
+  .header .nav :is(button,a){padding:6px 9px}
+}

@@ -725,3 +725,6 @@ body:has(#fxview):not([data-cam]) #n-toasts{bottom:auto;top:calc(66px + env(safe
 .camsrc{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:4;padding:6px 12px 6px 22px;border-radius:99px;font:600 11px var(--f-ui,system-ui);letter-spacing:.06em;text-transform:uppercase;background:#000a;color:#ede8df;pointer-events:none;white-space:nowrap}
 .camsrc::before{content:"";position:absolute;left:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#ff5a4f}
 .camsrc[data-src=sample]{background:#e8c36a;color:#1b1608}.camsrc[data-src=sample]::before{background:#1b1608}
+
+/* Filter gallery (Effects inside Studio): no links that would leave the frame */
+:root[data-gallery] .nav,:root[data-gallery] .wordmark,:root[data-gallery] .header-end a.round,:root[data-gallery] #studiobtn,:root[data-gallery] #cam,:root[data-gallery] #nav-cam{display:none!important}

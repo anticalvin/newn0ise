@@ -43,6 +43,7 @@ const StudioPopover = (() => {
       const w = el.offsetWidth, h = el.offsetHeight, m = 8;
       let x, y;
       if (!a) { x = (vw - w) / 2; y = (vh - h) / 2; }
+      else if (o.below) { x = a.left; y = a.bottom + 4; if (y + h > vh - m) y = Math.max(m, vh - h - m); }
       else {
         /* beside the trigger: left of it when the trigger sits on the right edge, otherwise right; vertically centred on it */
         x = a.left - w - m; if (x < m) x = a.right + m;

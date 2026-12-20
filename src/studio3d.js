@@ -350,7 +350,7 @@ function removeObj(id){
   setSelBox();setEmpty();
   renderObjList&&renderObjList();refreshInspector&&refreshInspector();bump();markDirty();
 }
-function selectObj(id){
+function selectObj(id){queueMicrotask(()=>{try{updateFxNote();}catch(e){}});
   if(id!=null&&LGT.sel)LGT.select(null);
   S.pivot=false;S.sel=id;const o=objById(id);if(o){lookSwitch(S.fxTarget,id);S.fxTarget=id;}
   try{if(window.__volPanel)window.__volPanel.refresh();}catch(e){}
@@ -3462,7 +3462,7 @@ async function dupObj(o){
   }catch(e){toast(String(e.message||e),4000);}
 }
 const bar=document.createElement('div');bar.id='objbar';bar.hidden=true;bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Selected object');
-bar.style.cssText='gap:4px;align-items:center;max-width:calc(100vw - 16px);overflow-x:auto;padding:5px;border-radius:16px;background:rgba(18,18,20,.74);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.45);color:#f2efe9;font:12px/1 system-ui,sans-serif;white-space:nowrap';
+bar.style.cssText='gap:4px;align-items:center;max-width:calc(100cqw - 24px);overflow-x:auto;scrollbar-width:none;padding:5px;border-radius:16px;background:rgba(18,18,20,.74);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.45);color:#f2efe9;font:12px/1 system-ui,sans-serif;white-space:nowrap';
 document.body.appendChild(bar);
 function paintBar(){
   if(window.__edit&&window.__edit.active&&objById(S.sel)!==window.__edit.obj)window.__edit.exit();
