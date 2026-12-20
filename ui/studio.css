@@ -765,3 +765,8 @@ body[data-rendering] #sheet,body[data-rendering] .hud{pointer-events:none}
 #stage #objbar,#objbar{flex-wrap:nowrap;max-width:calc(100cqw - 24px);overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
 #objbar::-webkit-scrollbar{display:none}
 #objbar>*{flex:none}
+@media(max-width:899px){
+ body[data-tab=look] #stage:not(.expanded) #objbar{display:none}
+}
+#pane_mat details.scene-group summary{cursor:pointer;padding:16px 4px;font:600 14px var(--lab)}
+#pane_mat details.scene-group{margin-block:10px;border-block:1px solid var(--line)}

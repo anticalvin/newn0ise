@@ -1,3 +1,4 @@
+import {finishes,bakeFinish} from './finishes.js';
 /* Material tab for 3D: a live preview, quick materials, evolving variations, CC0 PBR textures and HDRIs from Poly Haven,
    and physical-material layers (clear coat, sheen, glass, iridescence, anisotropy). Everything is three.js MeshPhysicalMaterial.
    Poly Haven assets are CC0 (https://polyhaven.com/license). Nothing is bundled: they load from their CDN on demand. */
@@ -48,6 +49,7 @@ export function createMatStudio(c){
   const cur=()=>objById(S.sel!=null?S.sel:S.fxTarget);
   const surfaceOk=o=>o&&o.kind!=='viz'&&o.kind!=='splat';
 
+  const finish={name:'Verdigris',wear:.5,scale:6,seed:42};
   const PNT=createPainter({THREE,dom,camera,controls,meshesOf:meshes,prepare:o=>{if(!surfaceOk(o)){toast('This kind of object has no surface to paint.');return false;}upgrade(o);return true;},toast,S,bump,getObj:cur,onChange:()=>{}});
   /* ---- turn the object's standard materials into physical ones (same look, more features) ---- */
   function upgrade(o){
@@ -421,6 +423,23 @@ export function createMatStudio(c){
       r0.append(btn('Undo','',()=>{PNT.undo(cur());live();}),btn('Fill all','',()=>{PNT.fill(cur());live();}),btn('Reset paint','',()=>{PNT.reset(cur());live();}),btn('Export PNGs','',()=>PNT.exportPng(cur())));
       s.appendChild(r0);
 
+      const panel=el('details','scene-group');
+      panel.append(el('summary','','Weathered finishes'));
+      const preview=el('canvas');preview.width=preview.height=144;
+      preview.style.cssText='width:100%;height:96px;border-radius:12px;object-fit:cover';
+      preview.setAttribute('aria-label','Finish preview');
+      const draw=()=>preview.getContext('2d').putImageData(bakeFinish(144,finish).col,0,0);
+      panel.ontoggle=()=>{if(panel.open)draw();};
+      panel.append(preview);
+      chipRow(panel,Object.keys(finishes).map(k=>[k,k]),k=>finish.name===k,k=>{finish.name=k;draw();});
+      sliderRow(panel,'Wear',()=>finish.wear,v=>{finish.wear=Math.max(0,Math.min(1,v));draw();},0,1,.01);
+      sliderRow(panel,'Grain scale',()=>finish.scale,v=>{finish.scale=Math.max(2,Math.min(24,Math.round(v)));draw();},2,24,1);
+      const actions=el('div','chips');
+      actions.append(btn('Shuffle','',()=>{finish.seed++;draw();}),btn('Add finish layer','pri',()=>{
+        PNT.finishLayer(cur(),finish);live();build2();
+      }));
+      panel.append(actions,el('div','note','Bakes colour, metal, roughness and height into a new 1K layer. Use a mask to expose the surface underneath.'));
+      s.append(panel);
       s.appendChild(el('div','sub','Layers'));
       {const ox=cur();
         if(ox&&surfaceOk(ox)){const M=PNT.meta(ox),act=PNT.activeL(ox);
@@ -428,17 +447,23 @@ export function createMatStudio(c){
           [...M.layers].reverse().forEach(l=>{const row=el('div');row.style.cssText='display:flex;gap:4px;align-items:center';
             const eye=el('button','chip',l.vis?'On':'Off');eye.type='button';eye.setAttribute('aria-pressed',l.vis);eye.setAttribute('aria-label','Show or hide '+l.name);eye.style.minWidth='52px';eye.addEventListener('click',()=>{l.vis=!l.vis;PNT.composeAll(ox);live();build2();});
             const nm=el('button','chip',l.name+(l.mask?'  ·  masked':''));nm.type='button';nm.setAttribute('aria-pressed',l.id===act.id);nm.style.cssText='flex:1;text-align:left;justify-content:flex-start';nm.addEventListener('click',()=>{M.active=l.id;if(!l.mask)B.target='layer';build2();});
+            const layer=Object.values(ox.paint.sets).map(set=>set.layers[l.id]).find(x=>x?.cv.col);
+            if(layer){
+              const swatch=el('canvas');swatch.width=swatch.height=36;
+              swatch.style.cssText='border-radius:7px;margin-right:8px';
+              swatch.getContext('2d').drawImage(layer.cv.col,0,0,36,36);nm.prepend(swatch);
+            }
             row.append(eye,nm);lw.appendChild(row);});
           s.appendChild(lw);
           const lr=el('div','chips');lr.append(btn('Add layer','pri',()=>{PNT.addLayer(ox);build2();}),
-            btn('Rename','',()=>{const n=(prompt('Layer name',act.name)||'').trim().slice(0,24);if(n){act.name=n;build2();}}),
+            btn('Copy layer','',()=>{PNT.copyLayer(ox);live();build2();}),btn('Rename','',()=>{const n=(prompt('Layer name',act.name)||'').trim().slice(0,24);if(n){act.name=n;build2();}}),
             btn('Up','',()=>{PNT.moveLayer(ox,act.id,1);live();build2();}),btn('Down','',()=>{PNT.moveLayer(ox,act.id,-1);live();build2();}),
             btn('Delete','',()=>{PNT.delLayer(ox,act.id);live();build2();}));s.appendChild(lr);
           sliderRow(s,'Layer opacity',()=>act.op,v=>{act.op=v;PNT.composeAll(ox);live();},0,1,.01);
           chipRow(s,PNT.BLENDS,v=>act.blend===v,v=>{act.blend=v;PNT.composeAll(ox);live();build2();});
           const mr=el('div','chips');
-          if(!act.mask)mr.appendChild(btn('Add mask','',()=>{PNT.addMask(ox,act.id);build2();}));
-          else{mr.appendChild(btn('Remove mask','',()=>{PNT.delMask(ox,act.id);live();build2();}));
+          if(!act.mask)mr.appendChild(btn('Add mask','',()=>{PNT.activate(ox);PNT.addMask(ox,act.id);build2();}));
+          else{mr.appendChild(btn('Invert mask','',()=>{PNT.invertMask(ox);live();build2();}));mr.appendChild(btn('Remove mask','',()=>{PNT.delMask(ox,act.id);B.target='layer';live();build2();}));
             [['layer','Paint layer'],['hide','Mask: hide'],['reveal','Mask: reveal']].forEach(([v,l])=>{const b=el('button','chip',l);b.type='button';b.setAttribute('aria-pressed',B.target===v);b.addEventListener('click',()=>{B.target=v;if(v!=='layer'&&!B.on)onb.click();build2();});mr.appendChild(b);});}
           s.appendChild(mr);
           if(act.mask)s.appendChild(el('div','ms-cr','A mask hides parts of a layer without erasing it. Paint with Hide to cover, Reveal to bring it back.'));

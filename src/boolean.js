@@ -16,14 +16,19 @@ async function lib(){
 /* geometry <-> bytes, so combined shapes (and sculpts) are saved with the project */
 export function geoToBytes(g){
   const p=g.attributes.position,ix=g.index?g.index.array:null,n=p.count,ni=ix?ix.length:0;
-  const buf=new ArrayBuffer(8+n*12+ni*4),dv=new DataView(buf);dv.setUint32(0,n,true);dv.setUint32(4,ni,true);
+  // Optional trailing UVs keep old geometry files readable in both directions.
+  const uv=g.attributes.uv;
+  const buf=new ArrayBuffer(8+n*12+ni*4+(uv?n*8:0)),dv=new DataView(buf);dv.setUint32(0,n,true);dv.setUint32(4,ni,true);
   new Float32Array(buf,8,n*3).set(p.array.subarray(0,n*3));if(ni)new Uint32Array(buf,8+n*12,ni).set(ix);
+  if(uv)new Float32Array(buf,8+n*12+ni*4,n*2).set(uv.array);
   return new Uint8Array(buf);
 }
 export function geoFromBytes(THREE,u8){
   const b=u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength),dv=new DataView(b),n=dv.getUint32(0,true),ni=dv.getUint32(4,true);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(b,8,n*3).slice(),3));
   if(ni)g.setIndex(new THREE.BufferAttribute(new Uint32Array(b,8+n*12,ni).slice(),1));
+  const offset=8+n*12+ni*4;
+  if(b.byteLength===offset+n*8)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(b,offset,n*2).slice(),2));
   return finish(THREE,g);
 }
 function finish(THREE,g){const out=g.index?g.toNonIndexed():g;const r=toCreasedNormals(out,Math.PI/6);r.computeBoundingBox();r.computeBoundingSphere();return r;}
