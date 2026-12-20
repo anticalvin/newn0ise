@@ -2,6 +2,25 @@
 
 Core can open a streamed, geographically grounded world. Open it from the Core start sheet (**South Africa**) or `core.html?start=world` (`&lat=&lon=` to choose a place, `&resume=1` to continue). The island (COAST_001) and the blank scene are untouched: **Island** in the world HUD (or `{"cmd":"world.close"}`) returns to them.
 
+## Astra desktop controls
+
+Open `core.html?start=world`. The desktop controls below apply in Play.
+
+| Activity | Controls |
+|---|---|
+| Street | WASD to walk, Shift to run, Space to jump and F to interact. J or click punches. |
+| Weapons | Press B and walk over the pickup. Use 1 for fists or 2–6 for acquired weapons. Hold right mouse for shoulder aim, click or J to fire and R to reload. |
+| Driving | Car brings you to the parked vehicle. F enters or exits. V changes class. Try the bakkie on rough ground. Space brakes and R recovers to a nearby road. |
+| Trail bike | K mounts on foot. WASD rides, Space brakes and F dismounts. |
+| Floatplane | Y starts an airborne sightseeing flight. W climbs, S descends, A/D bank, Shift boosts. Hold Space to descend onto water. F exits there or returns you to takeoff while airborne. |
+| Sea Point | More → Swim starts offshore. Shift swims faster and F toggles the speedboat. |
+| Table Mountain | More → Hike goes to the Platteklip Gorge trailhead. |
+| Travel | M opens search across 748 national places and 2,921 named local points. Enter travels to the first result. Select a specific result to distinguish branches. |
+
+Street detail comes from the packaged Cape Town and Robben Island regions. Other destinations use national relief and major roads. A local search takes you to a nearby street where one is available. Flight uses assisted terrain clearance and stays in its starting coordinate frame. The trail bike uses simplified vehicle physics. These two temporary rides are excluded from saved vehicle state.
+
+Run `node tools/world/cape-places.mjs` after changing the street tiles. Run `node --test tools/astra-test.mjs` to check map data, input, routes, terrain and rides.
+
 ## What you can do today
 
 - Start in Cape Town (Adderley Street area, Table Mountain behind). Walk (WASD, Shift, Space), drive (F next to your car; W S A D, Space handbrake, R puts it back on the road).

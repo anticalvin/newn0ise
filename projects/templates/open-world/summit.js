@@ -81,7 +81,7 @@ export class Summit {
     at.forEach(([s, off], k) => { const q = tr.at(s), nx = Math.cos(q.yaw), nz = -Math.sin(q.yaw); for (let i = 0; i < 4; i++) { const b = new Baboon('baboon-' + k + '-' + i, q.x + nx * off + (i - 1.5) * 3, q.z + nz * off + (i % 2) * 4, 300 + k * 10 + i); b.mesh = new THREE.Group(); b.mesh.add(new THREE.Mesh(bg, bm), new THREE.Mesh(bh, bm), new THREE.Mesh(bt, bm)); G.add(b.mesh); this.baboons.push(b); } });
     const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.4, -2.2, 0.15, -0.2, 0, 0, -0.5, 0, 0, 0.4, 2.2, 0.15, -0.2, 0, 0, -0.5], 3)); wing.computeVertexNormals();
     const bmat = new THREE.MeshBasicMaterial({ color: 0x25221f, side: THREE.DoubleSide });
-    for (let i = 0; i < 5; i++) { const b = { cx: -1300 + h2(i, 1) * 800, cz: 1700 + h2(i, 2) * 500, cy: 1180 + h2(i, 3) * 120, r: 90 + h2(i, 4) * 120, w: 0.12 + h2(i, 5) * 0.06, phase: i * 1.3 }; b.mesh = new THREE.Mesh(wing, bmat); G.add(b.mesh); this.birds.push(b); }
+    for (let i = 0; i < 5; i++) { const b = { cx: this.data.summit.x - 280 + h2(i, 1) * 800, cz: this.data.summit.z - 230 + h2(i, 2) * 500, cy: 1180 + h2(i, 3) * 120, r: 90 + h2(i, 4) * 120, w: 0.12 + h2(i, 5) * 0.06, phase: i * 1.3 }; b.mesh = new THREE.Mesh(wing, bmat); G.add(b.mesh); this.birds.push(b); }
     void P;
   }
   buildClouds() {
@@ -220,7 +220,7 @@ export class Summit {
     // the tablecloth: a bank of soft sprites over the table that spills toward the city side
     const e = this.env, cover = e.state === 'tablecloth' ? 1 : e.state === 'rain' ? 0.8 : e.state === 'breezy' ? 0.15 : 0.05, d = this.data.summit, cam = this.a.camera;
     this.cloudCover = (this.cloudCover == null ? cover : this.cloudCover + (cover - this.cloudCover) * Math.min(1, dt * 0.25));
-    for (const s of this.cloudSprites) { const u = s.userData; u.v = (u.v + dt * u.sp / 900) % 1; const x = -1700 + u.u * 1500 + Math.sin(this.t * 0.03 + u.u * 9) * 30, z = 1250 + u.v * 900 + (u.u - 0.5) * 120, y = 1000 + (1 - u.v) * 80 + Math.sin(u.u * 20) * 25;
+    for (const s of this.cloudSprites) { const u = s.userData; u.v = (u.v + dt * u.sp / 900) % 1; const x = d.x - 680 + u.u * 1500 + Math.sin(this.t * 0.03 + u.u * 9) * 30, z = d.z - 680 + u.v * 900 + (u.u - 0.5) * 120, y = 1000 + (1 - u.v) * 80 + Math.sin(u.u * 20) * 25;
       s.position.set(x, y, z); const edge = Math.min(sm(0, 0.12, u.v), 1 - sm(0.7, 1, u.v)); s.material.opacity = 0.55 * this.cloudCover * edge; s.visible = s.material.opacity > 0.01; }
     void d; void cam;
   }
@@ -309,7 +309,7 @@ export class Summit {
   }
   hudTick(dt) {
     if (this.tAcc.hud < 0.12) return; this.tAcc.hud = 0; this.ensureHud(); const h = this.hud, wk = this.w.walker, n = this.near || this.trail.nearest(wk.x, wk.z), near = this.nearMountain(wk.x, wk.z);
-    h.hidden = !near || !!this.w.god || this.w.mode === 'edit' && false; if (h.hidden) return;
+    h.hidden = !near || !!this.w.god || this.w.mode === 'edit' || !!this.w.tour?.mode || this.w.driving || this.w.launch.root.visible; if (h.hidden) return;
     const r = this.run, $ = s => h.querySelector(s), prog = clamp(Math.max(r.maxS, 0) / this.trail.length, 0, 1), here = clamp(n.s / this.trail.length, 0, 1);
     $('#smt-fil').style.width = (prog * 100) + '%'; $('#smt-me').style.left = (here * 100) + '%';
     $('#smt-time').textContent = r.phase === 'idle' ? '--:--' : fmtTime(r.t); const e = this.env;

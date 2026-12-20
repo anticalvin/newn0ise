@@ -49,6 +49,10 @@ export class Launch {
     this.root.rotation.set((wave(-2)-wave(2))*.22-this.speed*.003,this.yaw,-input.mx*this.speed*.008,'YXZ');
     if((this.timer-=dt)<0 && Math.abs(this.speed)>2){
       this.timer=.14;
+      for (const side of [-1,1]) {
+        const spread = side*(1+Math.abs(this.speed)*.046);
+        g.ocean.water.splash(this.root.position.x-4*sx+sz*spread,this.root.position.z-4*sz-sx*spread,1.05);
+      }
       g.ocean.water.splash(this.root.position.x-3*sx,this.root.position.z-3*sz,1.6);
     }
   }

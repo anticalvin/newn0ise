@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { Trail, STATIONS, VIEWPOINTS, LANDMARKS, resolveViewpoints, photoHit, findScrambles, Stamina, WeatherCycle, WEATHER, Dassie, Baboon, Run, medalFor, blankProgress, titlesFor, plantAllowed, compassDeg, compassName, fmtTime, MEDALS } from '../projects/templates/open-world/summitlogic.js';
 import { RegionFrame } from '../projects/templates/open-world/georef.js';
 const data = JSON.parse(readFileSync(new URL('../data/world/za/capetown/summit.json', import.meta.url)));
-const trail = new Trail(data.pts), frame = new RegionFrame(34, 262000, 6241000);
+const trail = new Trail(data.pts), frame = new RegionFrame(34, 263000, 6248000);
 
 test('trail: length matches the mapped OSM route and has no gaps', () => {
   assert.equal(data.pts.length, 334);

@@ -15,7 +15,11 @@ function skyMaterial(shared, disc) {
         float glow=exp(-pow(abs(uSun.y)/.27,2.))*smoothstep(-.12,.035,uSun.y);
         vec3 amber=mix(vec3(1.65,.46,.087),vec3(.24,.20,.52),smoothstep(.0,.67,y));
         gl_FragColor.rgb *= mix(vec3(1.),vec3(.56,.93,1.5),smoothstep(.08,.6,uSun.y));
-        gl_FragColor.rgb=gl_FragColor.rgb*(1.-.56*glow)+amber*.85*glow;
+        vec3 ray = normalize(vDir);
+        float forwardSun = max(dot(ray,normalize(uSun)),0.);
+        float horizon = exp(-y*9.)*smoothstep(-.08,.12,uSun.y);
+        gl_FragColor.rgb=gl_FragColor.rgb*(1.-.46*glow)+amber*.68*glow;
+        gl_FragColor.rgb += vec3(1.,.68,.35)*(.24*horizon+.58*pow(forwardSun,14.)+1.65*pow(forwardSun,155.))*smoothstep(-.09,.12,uSun.y);
       }
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -56,7 +60,9 @@ export class Environment {
     this.hemi.intensity = 0.3 + 0.55 * this.day; this.hemi.color.setRGB(0.62 + 0.1 * this.day, 0.74 + 0.06 * this.day, 1.0); this.scene.environmentIntensity = 0.12 + 0.7 * this.day * (1 - 0.4 * p.cloud);
     if (this.sky.material.uniforms.uCape.value) {
       const golden = Math.exp(-((e/.26)**2))*smooth(-.1,.1,e);
-      this.hemi.intensity += .56*golden;
+      this.hemi.intensity += .34*this.day + .42*golden;
+      this.scene.environmentIntensity += .22*this.day;
+      this.sun.color.lerp(new THREE.Color(0xffd398),.38*this.day);
       this.hemi.color.lerp(new THREE.Color(0xffb16f),golden*.78);
       this.sun.intensity += golden*.8;
     }

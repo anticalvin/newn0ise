@@ -12,7 +12,9 @@ export class Walker {
   update(dt, mx, mz, run, jump, w) {
     if (this.m) { this.stepMantle(dt); return; }
     const want = Math.hypot(mx, mz), top = this.swimming ? (run ? 2.8 : 1.65) : (run ? 5.2 : 1.9) * (this.mul || 1); this.running = !!run && want > 0.1;
-    const tx = want ? mx / want * top : 0, tz = want ? mz / want * top : 0, k = 1 - Math.exp(-10 * dt);
+    // Preserve analogue stick travel and cap diagonal keyboard input.
+    const scale = top / Math.max(1, want);
+    const tx = mx * scale, tz = mz * scale, k = 1 - Math.exp(-(want ? 10 : 16) * dt);
     this.vx += (tx - this.vx) * k; this.vz += (tz - this.vz) * k; this.speed = Math.hypot(this.vx, this.vz);
     if (this.speed > 0.2) {
       const turn=Math.atan2(this.vx,this.vz)-this.yaw;
@@ -32,7 +34,7 @@ export class Walker {
     if(this.swimming){
       this.onGround=false;
       this.vy += ((sea-.95-this.y)*30-9*this.vy)*dt;
-      this.y=Math.max(ground,this.y+this.vy*dt);
+      this.y=Math.max(ground,sea-1.16,this.y+this.vy*dt);
       return;
     }
     if (jump && this.onGround) { this.vy = 5.2; this.onGround = false; }
@@ -56,8 +58,9 @@ export class Walker {
 }
 
 export class Car {
-  constructor() {
+  constructor({physicsOnly = false} = {}) {
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.lat = 0; this.aLong = 0; this.slip = 0; this.cls = VEHICLE_CLASSES.sedan; this.clsId = 'sedan'; this.steer = 0; this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.hue = 0.58; this.onRoad = true;
+    if (physicsOnly) return;
     // one car model for the whole engine: the same carMesh the level car uses (the old hand-built box car here was a duplicate)
     const g = new THREE.Group(), car = carMesh('#2d5fa8', this.cls.model); car.position.y = 0.9; g.add(car); this.mesh = car; this.bodyMat = car.userData.paint; this.wheels = car.userData.wheels;
     this.root = new THREE.Group(); this.root.add(g); this.model = g; this.root.visible = false;
@@ -74,19 +77,32 @@ export class Car {
   setHue(h) { this.hue = h; this.bodyMat.color.setHSL(h, 0.55, 0.38); }
   update(dt, throttle, steerIn, brake, w) {
     const road = w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
-    const hv = this.handling(), bo = w.boost || 1, top = (onRoad ? Math.min(40, Math.max(14, road.edge.cls.speed * 1.5)) : 14) * bo * hv.topSpeed;
+    const loose = onRoad && (road.edge.c === 'track' || /^(gravel|unpaved|dirt|ground|sand|fine_gravel)$/.test(road.edge.r?.surface));
+    const sand = loose ? road.edge.r?.surface === 'sand' : !onRoad && w.surface?.nameAt(this.x, this.z) === 'beach';
+    this.terrain = sand ? 'Sand' : loose ? 'Gravel' : onRoad ? 'Road' : 'Off-road';
+    const utility = this.clsId === 'bakkie', rough = !onRoad || loose;
+    const targetGrip = sand ? .56 : loose ? .81 : rough ? .72 : 1;
+    const blend = 1 - Math.exp(-6 * dt);
+    this.traction = (this.traction ?? 1) + (targetGrip + (rough && utility ? .09 : 0) - (this.traction ?? 1)) * blend;
+    const drag = (sand ? .26 : loose ? .064 : rough ? .105 : 0) * (utility ? .75 : 1);
+    const hv = this.handling(), bo = w.boost || 1;
+    const top = (rough ? (sand ? 15 : loose ? 24 : 20) : Math.min(40, Math.max(14, road.edge.cls.speed * 1.5))) * bo * hv.topSpeed;
     // Longitudinal: throttle, brake, coast, then the handbrake (which also takes the rear grip, below).
     let a;
     if (throttle > 0) a = 7.5 * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / top);
     else if (throttle < 0) a = (this.speed > 0.5 ? -13 * hv.braking : -4.5) * -throttle;
     else a = -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 2.6);
     if (brake) a += -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 12 * hv.braking);
-    if (!onRoad) a -= this.speed * 0.6;
-    this.speed = clamp(this.speed + a * dt, -7, top); this.aLong += (a - this.aLong) * (1 - Math.exp(-10 * dt));
+    // Let momentum bleed off across verges and changes of road class.
+    if (!this.air) {
+      const grade = rough ? clamp(-Math.sin(this.pitch), -.55, .55) : 0;
+      a -= this.speed * drag + (throttle || Math.abs(this.speed) > .5 ? grade * 5 : 0);
+    }
+    this.speed = clamp(this.speed + a * dt, -7, Math.max(top, this.speed - 4 * dt)); this.aLong += (a - this.aLong) * (1 - Math.exp(-10 * dt));
     // Lateral. Steering sets a yaw rate from the wheelbase (bicycle model); the front tyres can only deliver so much sideways acceleration (grip x surface x friction circle), the
     // rear likewise, minus whatever the driven axle is spending on acceleration (rwd loses rear grip under power, fwd loses front grip), and the handbrake takes most of the rear grip.
     // Velocity keeps its direction while the body turns, then the rear tyres pull it back: where the pull is too weak the car slides. Understeer at the front limit, power oversteer, handbrake drifts.
-    const C = this.cls, muG = 9.8 * 1.05 * hv.grip * (onRoad ? 1 : 0.62) * (w.gripMul || 1), load = Math.min(1, Math.abs(this.aLong) / (muG * 1.1)), circ = Math.sqrt(1 - load * load * 0.8);
+    const C = this.cls, muG = 9.8 * 1.05 * hv.grip * this.traction * (w.gripMul || 1), load = Math.min(1, Math.abs(this.aLong) / (muG * 1.1)), circ = Math.sqrt(1 - load * load * 0.8);
     const driven = C.drive === 'rwd' ? [1, circ] : C.drive === 'fwd' ? [circ, 1] : [(1 + circ) / 2, (1 + circ) / 2], braking = this.aLong < -2 ? 0.9 : 1;
     const frontCap = muG * driven[0] * braking, rearCap = muG * driven[1] * braking * (brake ? 0.28 : 1);
     const maxSteer = 0.55 * hv.steering / (1 + Math.abs(this.speed) * 0.09), k = 1 - Math.exp(-7 * dt); this.steer += (steerIn * maxSteer - this.steer) * k;
@@ -98,7 +114,7 @@ export class Car {
     this.slip = Math.abs(this.lat) / Math.max(3, Math.abs(this.speed));   // 0 = gripping, >0.15 is visibly sideways; read by audio and effects
     const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw), lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);
     let nx = this.x + (hx * this.speed + lx * this.lat) * dt, nz = this.z + (hz * this.speed + lz * this.lat) * dt, hit = false;
-    for (const off of [1.5, -1.5]) { const r = w.resolve(nx + hx * off, nz + hz * off, 1.0, null); if (r.moved) { hit = true; nx += r.x - (nx + hx * off); nz += r.z - (nz + hz * off); } }
+    for (const off of this.bike ? [.65,-.65] : [1.5, -1.5]) { const r = w.resolve(nx + hx * off, nz + hz * off, this.bike ? .39 : 1.0, null); if (r.moved) { hit = true; nx += r.x - (nx + hx * off); nz += r.z - (nz + hz * off); } }
     if (w.groundAt(nx, nz, this.y) < -0.9) { hit = true; nx = this.x; nz = this.z; }
     if (hit) { this.speed *= -0.25; this.lat *= 0.4; w.onImpact?.(); }
     this.x = nx; this.z = nz;

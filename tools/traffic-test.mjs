@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { RoadGraph } from '../projects/templates/open-world/roads.js';
 import { Traffic } from '../src/core/city/traffic.js';
 const dir = fileURLToPath(new URL('../data/world/za/capetown/', import.meta.url));
-const g = new RoadGraph(); const tiles = []; for (const [tx, tz] of [[-1, -3], [0, -3], [-1, -2], [0, -2], [-1, -4], [0, -4]]) { try { const d = JSON.parse(readFileSync(`${dir}t_${tx}_${tz}.json`, 'utf8')); g.addTile(tx + '_' + tz, d, tx * 1000, tz * 1000); tiles.push([tx, tz]); } catch {} }
+const g = new RoadGraph(); const tiles = []; for (const [tx, tz] of [[-2, 3], [-1, 3], [-2, 4], [-1, 4], [-2, 5], [-1, 5]]) { try { const d = JSON.parse(readFileSync(`${dir}t_${tx}_${tz}.json`, 'utf8')); g.addTile(tx + '_' + tz, d, tx * 1000, tz * 1000); tiles.push([tx, tz]); } catch {} }
 g.nodeAt = (x, z) => g.nodes.get(Math.round(x * 10) + ',' + Math.round(z * 10));
 let fail = 0; const say = (n, ok, x = '') => { console.log((ok ? '  ok   ' : '  FAIL ') + n + (x ? '  ' + x : '')); if (!ok) fail++; };
 const edges = [...g.byTile.values()].flat().filter(e => e.cls.car && e.cls.w >= 6 && e.len > 30); say('graph loaded with drivable edges', edges.length > 100, edges.length + ' edges, tiles ' + tiles.length);
