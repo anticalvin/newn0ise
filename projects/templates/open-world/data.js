@@ -23,6 +23,18 @@ export class DataProvider {
     const x = Math.floor(fx), y = Math.floor(fy), tx = fx - x, ty = fy - y, D = d.data, c = d.cols;
     return (D[y * c + x] * (1 - tx) + D[y * c + x + 1] * tx) * (1 - ty) + (D[(y + 1) * c + x] * (1 - tx) + D[(y + 1) * c + x + 1] * tx) * ty;
   }
+  /* the same relief, interpolated with a Catmull-Rom cubic so slopes are continuous across the 2.7 km cells */
+  demCubic(lat, lon) {
+    const d = this.dem; if (!d) return 0;
+    const fx = (lon - d.west) / d.step, fy = (d.north - lat) / d.step;
+    if (fx < 1 || fy < 1 || fx >= d.cols - 2 || fy >= d.rows - 2) return this.demAt(lat, lon);
+    const x = Math.floor(fx), y = Math.floor(fy), tx = fx - x, ty = fy - y, D = d.data, c = d.cols;
+    const cr = (a, b, q, r, t) => b + 0.5 * t * (q - a + t * (2 * a - 5 * b + 4 * q - r + t * (3 * (b - q) + r - a)));
+    const row = j => cr(D[j * c + x - 1], D[j * c + x], D[j * c + x + 1], D[j * c + x + 2], tx);
+    const v = cr(row(y - 1), row(y), row(y + 1), row(y + 2), ty);
+    const lo = Math.min(D[y * c + x], D[y * c + x + 1], D[(y + 1) * c + x], D[(y + 1) * c + x + 1]), hi = Math.max(D[y * c + x], D[y * c + x + 1], D[(y + 1) * c + x], D[(y + 1) * c + x + 1]);
+    return Math.max(lo - 0.25 * (hi - lo), Math.min(hi + 0.25 * (hi - lo), v));   // a cubic can ring beside a cliff or a coast: keep it within a quarter range of the cell
+  }
   /* A region tile, or null if it was cancelled. Parsed tiles are kept in a small LRU so walking back is instant. */
   async tile(regionKey, key, signal) {
     const id = regionKey + '/' + key, hit = this.lru.get(id);

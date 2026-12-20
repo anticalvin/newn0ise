@@ -372,11 +372,13 @@ export class GeoWorld {
   buildFar() {
     const fo = this.focus(), fx = fo.x, fz = fo.z;
     if (this.far) { this.group.remove(this.far); this.far.geometry.dispose(); this.far.material.dispose(); }
-    const N = 128, step = 1500, half = N * step / 2, pos = [], col = [], idx = [], c = new THREE.Color();
+    const N = 160, step = 750, half = N * step / 2, pos = [], col = [], idx = [], c = new THREE.Color(), n1 = N + 1, hs = new Float32Array(n1 * n1);
+    // national relief is 0.025 degrees (about 2.7 km): sampled with a cubic, on a 750 m mesh, so the far hills are smooth rather than faceted at the data's own spacing
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const p = this.frame.toLatLon(fx + i * step - half, fz + j * step - half); hs[j * n1 + i] = this.provider.demCubic ? this.provider.demCubic(p.lat, p.lon) : this.provider.demAt(p.lat, p.lon); }
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
-      const x = i * step - half, z = j * step - half, p = this.frame.toLatLon(fx + x, fz + z), h = this.provider.demAt(p.lat, p.lon);
-      const hx = this.provider.demAt(this.frame.toLatLon(fx + x + step, fz + z).lat, p.lon + 0.01), slope = Math.min(1.2, Math.abs(hx - h) / 3000);
-      landColor(h, slope, '', c); pos.push(x, Math.max(h, -80), z); col.push(c.r, c.g, c.b);
+      const k = j * n1 + i, x = i * step - half, z = j * step - half, h = hs[k];
+      const gx = (hs[j * n1 + Math.min(N, i + 1)] - hs[j * n1 + Math.max(0, i - 1)]) / (step * (Math.min(N, i + 1) - Math.max(0, i - 1))), gz = (hs[Math.min(N, j + 1) * n1 + i] - hs[Math.max(0, j - 1) * n1 + i]) / (step * (Math.min(N, j + 1) - Math.max(0, j - 1)));
+      landColor(h, Math.min(1.2, Math.hypot(gx, gz) * 1.6), '', c); pos.push(x, Math.max(h, -80), z); col.push(c.r, c.g, c.b);
     }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i; idx.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
@@ -552,7 +554,7 @@ export class GeoWorld {
     if (a.scene.fog) {
       const elevation=a.env.shared.uSun.value.y;
       const gold=Math.exp(-((elevation/.26)**2))*a.env.day;
-      a.scene.fog.density = (this.god ? .00011/(1+this.god.dist/6000)**2 : (this.horizon ? .000064 : .000155)+.000045*gold) * (this.summit.active ? this.summit.fogMul : this.ranger.fogMul);
+      a.scene.fog.density = (this.god ? .00011/(1+this.god.dist/6000)**2 : (this.horizon ? .000046 : .000155)+.000045*gold) * (this.summit.active ? this.summit.fogMul : this.ranger.fogMul);
       a.scene.fog.color.setRGB(.012+.48*a.env.day+.56*gold,.018+.58*a.env.day-.12*gold,.04+.72*a.env.day-.52*gold);
     }
     this.runJobs();
