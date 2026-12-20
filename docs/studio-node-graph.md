@@ -10,6 +10,14 @@ A node graph layer composes a picture from operators, like TouchDesigner's TOPs 
 - **Keys:** Cmd/Ctrl C, X, V, D (copy, cut, paste, duplicate with their wiring), Cmd/Ctrl A, B (bypass), F (frame selection), Delete, Escape. Double-click a node to frame it.
 - **Expand** shows the graph full screen. Drop a node onto a wire to insert it.
 
+## GPU
+Graphs run on the GPU (WebGL2) when the device has it, and on the CPU otherwise. The toolbar's **GPU / CPU** switch picks per graph; the status line shows which one ran and the frame time.
+- 20 operators have shaders: Noise, Pattern, Shape, Ramp, Constant colour, Transform, Colour, Blur, Threshold, Blend, Composite, Feedback, Edge detect, Displace, Mirror / tile, Invert, Switch, and Curves, Levels and Posterize (through a 256-entry table measured from their CPU code). Results stay on the GPU between them.
+- Every other node (inputs, Colour lookup, the remaining adjustments, plugins) runs on the CPU as before; its pixels go to the GPU only when a GPU node reads them.
+- GPU and CPU agree to within 1/255 on every shader node (`StudioProcGPU.parity()`, also run by the Studio browser smoke test). The kaleidoscope can differ on a few pixels at segment edges.
+- Measured at 1920×1080 on an M2: blur radius 20 went from 475 ms to 20 ms, kaleidoscope from 434 to 4, displace from 321 to 4, overlay blend from 338 to 6. Preview resolution now goes to 1080, 1440 and 2160 px on the GPU; the CPU stays capped at 720.
+- Graph layers that are deleted give their GPU memory back. If the GPU context is lost, the graph falls back to the CPU.
+
 ## Operators
 - Generate: Noise, Pattern, Shape, Ramp, Constant colour. Input: Image, Video, Layer output.
 - Modify: Transform, Colour, Blur, Threshold, Curves, Levels, Posterize, Colour lookup, Edge detect, Displace, Mirror / tile (incl. kaleidoscope), Invert.

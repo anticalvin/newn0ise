@@ -1,7 +1,7 @@
 // Browser regression tests for Studio and Lab foundations (N0I-29..N0I-36). Same format as core-smoke-world.mjs: [name, url, async body] returning true or a failure string.
 export const tests = [];
 const t = (name, url, body) => tests.push([name, url, body]);
-const OPEN = `const wait=ms=>new Promise(r=>setTimeout(r,ms));const open=async()=>{for(let i=0;i<40&&!document.getElementById('launchForm');i++)await wait(100);await wait(800);const b=document.querySelector('#launchForm button');if(b&&document.getElementById('launcher')?.open)b.click();await wait(900)};
+const OPEN = `const wait=ms=>new Promise(r=>setTimeout(r,ms));const open=async()=>{for(let i=0;i<40&&!document.getElementById('launchForm');i++)await wait(100);await wait(800);const b=document.getElementById('launchCreate')||document.querySelector('#launchForm button[type=submit]');if(b&&document.getElementById('launcher')?.open)b.click();await wait(900)};
 const mkFile=async(name,type,w,h,color)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,w,h);const b=await new Promise(r=>c.toBlob(r,type));return new File([b],name,{type})};
 const dropAt=async(files,x,y)=>{const s=document.getElementById('stagebody'),dt=new DataTransfer();files.forEach(f=>dt.items.add(f));s.dispatchEvent(new DragEvent('dragover',{dataTransfer:dt,bubbles:true,cancelable:true,clientX:x,clientY:y}));const ev=new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true,clientX:x,clientY:y});s.dispatchEvent(ev);return ev.defaultPrevented};
 const rows=()=>document.querySelectorAll('#layerlist [data-layer-id]').length;const until=async(n,ms=9000)=>{for(let i=0;i<ms/150&&rows()<n;i++)await wait(150)};`;
@@ -152,6 +152,10 @@ t('effects hardware: four rendering profiles render real output, join the stack 
  for(let i=1;i<out.length;i++)if(diff(out[i],out[i-1])<2)return 'profiles look identical at '+ids[i];
  return true}`);
 
+t('studio graph: every GPU operator matches the CPU result, or the graph runs on the CPU when WebGL2 is missing', '/studio-app.html', `async()=>{${OPEN}await open();
+ if(!StudioProcGPU.get())return true;const pr=StudioProcGPU.parity();const bad=pr.filter(r=>r.maxDiff<0||r.maxDiff>2);
+ return bad.length?'GPU and CPU differ: '+JSON.stringify(bad):true}`);
+
 t('studio graph: a procedural graph layer renders, animates with time, edits with undo, saves and reopens (N0I-41)', '/studio-app.html', `async()=>{${OPEN}await open();const M=window.n0iseMotion,D=StudioDocument,P=StudioProc;
  M.add([D.layer('procgraph',{name:'Graph',graph:P.templates['Noise threshold']()})]);await wait(2500);const cv=document.getElementById('preview');
  const stat=()=>{const g=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let lo=0,hi=0,n=0,sum=0;for(let i=0;i<g.length;i+=4*997){const v=g[i];n++;sum+=v;if(v<40)lo++;if(v>215)hi++}return {lo:lo/n,hi:hi/n,mean:sum/n}};
@@ -159,7 +163,7 @@ t('studio graph: a procedural graph layer renders, animates with time, edits wit
  M.setTime(2.5,true);await wait(500);const b=stat();if(Math.abs(a.mean-b.mean)<1&&a.hi===b.hi&&a.lo===b.lo)return 'the picture did not change with time';M.setTime(0,true);
  const st=window.n0iseProcStatus;const opener=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Edit graph…');if(!opener)return 'no Edit graph action for a graph layer';opener.click();await wait(600);
  const box=document.querySelector('.procbox');if(!box)return 'the graph editor did not open';const nodes=()=>box.querySelectorAll('.pnode').length;const n0=nodes();if(n0<4)return 'expected the template nodes, saw '+n0;
- [...box.querySelectorAll('button')].find(x=>x.textContent.trim()==='+ Node').click();await wait(200);const item=[...box.querySelectorAll('.procitem')].find(x=>x.textContent==='Blur');if(!item)return 'no Blur in the node list';item.click();await wait(300);if(nodes()!==n0+1)return 'adding a node failed';
+ [...box.querySelectorAll('button')].find(x=>x.textContent.trim()==='+ Node').click();await wait(200);const item=[...document.querySelectorAll('.procitem')].find(x=>(x.querySelector('span')||x).textContent==='Blur');if(!item)return 'no Blur in the node list';item.click();await wait(300);if(nodes()!==n0+1)return 'adding a node failed';
  const U=()=>document.getElementById('undo').click();U();await wait(300);if(nodes()!==n0)return 'undo did not remove the node';document.getElementById('redo').click();await wait(300);if(nodes()!==n0+1)return 'redo did not restore the node';
  const l=M.doc.layers.find(x=>x.type==='procgraph'),blur=l.graph.nodes.find(x=>x.type==='blur'),noise=l.graph.nodes.find(x=>x.type==='noise');
  blur.x=noise.x+60;blur.y=noise.y+220;box.querySelector('.procsvg').dispatchEvent(new PointerEvent('pointerdown',{pointerId:70,pointerType:'mouse',isPrimary:true,button:0,buttons:1,clientX:5,clientY:5,bubbles:true}));box.querySelector('.procsvg').dispatchEvent(new PointerEvent('pointerup',{pointerId:70,pointerType:'mouse',isPrimary:true,button:0,buttons:0,clientX:5,clientY:5,bubbles:true}));[...box.querySelectorAll('button')].find(x=>x.textContent.trim()==='Fit').click();await wait(250);
