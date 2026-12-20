@@ -461,6 +461,7 @@ function addPrimitive(k){
   try{uPush();}catch(e){}
   const made=registerObject(k,m,'mesh',{size:k==='Plane'?3:1.6,meta:{asset:k.toLowerCase()}});
   try{uPush();}catch(e){}
+  setTimeout(()=>{try{keepInView(made);}catch(e){}},450);
   return made;
 }
 
@@ -3429,6 +3430,15 @@ function setTool(mode){
   if(mode&&PR&&PR.on)PR.exit();S.pivot=false;S.gizmo=mode||null;const o=objById(S.sel);
   if(o&&S.gizmo){tc.attach(o.holder);tc.setMode(S.gizmo);}else tc.detach();
   bump();try{refreshInspector();}catch(e){}paintBar();
+}
+/* a new object should never fill or overflow a narrow (phone) view: pull the camera back to frame it if it would not fit */
+function keepInView(o){
+  if(!o||!o.holder)return;const b=holderBox(o.holder);if(b.isEmpty())return;
+  const c=b.getCenter(new THREE.Vector3()),r=Math.max(.4,b.getSize(new THREE.Vector3()).length()*.5);
+  const half=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*Math.min(1,camera.aspect));
+  const want=r/Math.sin(half)*1.75;if(camera.position.distanceTo(c)>=want)return;
+  const dir=camera.position.clone().sub(controls.target);if(dir.lengthSq()<1e-6)dir.set(1,.6,1);dir.normalize();
+  controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,want);controls.update();bump();
 }
 function frameObj(o){
   const b=holderBox(o.holder);if(b.isEmpty())return;
