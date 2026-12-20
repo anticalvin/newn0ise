@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {HeightField} from '../../projects/templates/open-world/terrain.js';
 import {rasterizeTile,CELL,SURF} from '../../projects/templates/open-world/surface.js';
 const root=new URL('../../data/world/za/',import.meta.url), path=new URL('manifest.json',root);
-const manifest=JSON.parse(fs.readFileSync(path)), region=manifest.regions.capetown;
+const manifest=JSON.parse(fs.readFileSync(path)), region=manifest.regions[process.argv[2] || 'capetown'];
 const coords=Object.keys(region.tiles).map(k=>k.split('_').map(Number));
 const xs=coords.map(c=>c[0]), zs=coords.map(c=>c[1]), x0=Math.min(...xs), z0=Math.min(...zs);
 const grid=region.grid, W=(Math.max(...xs)-x0+1)*grid+1, H=(Math.max(...zs)-z0+1)*grid+1, N=W*H;
@@ -16,7 +16,7 @@ function each(t,fn){
     fn((j+(t.tz-z0)*grid)*W+i+(t.tx-x0)*grid,j*(grid+1)+i,i,j);
 }
 for(const [key,entry] of Object.entries(region.tiles)){
-  const file=new URL('capetown/t_'+key+'.json',root);
+  const file=new URL(entry.file,root);
   const t=JSON.parse(fs.readFileSync(file));
   delete t.seaDepth;
   const hf=new HeightField(t);
@@ -39,9 +39,9 @@ function neighbours(i,fn){
 }
 let head=0,tail=0;
 function wet(i){if(!field[i]){field[i]=254;queue[tail++]=i;}}
-wet(0);
+wet(process.argv[2]==='durban' ? N-1 : 0);
 while(head<tail) neighbours(queue[head++],wet);
-if(!tail) throw Error('Atlantic seed blocked');
+if(!tail) throw Error('Ocean seed blocked');
 head=tail=0;
 for(let i=0;i<N;i++) if(field[i]===254) neighbours(i,j=>{
   if(field[j]===0||field[j]===255){if(field[i]!==1)queue[tail++]=i;field[i]=1;}
@@ -60,4 +60,4 @@ for(const {file,t,entry} of tiles){
 }
 region.terrain.seaDepth='Estimated seabed in decimetres below sea level, uint8. Zero preserves DEM. Regenerate with tools/world/cape-shore.mjs after baking roads.';
 fs.writeFileSync(path,JSON.stringify(manifest,null,1));
-console.log('Atlantic grid points',tail);
+console.log('Ocean grid points',tail);

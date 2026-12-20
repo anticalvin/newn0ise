@@ -79,7 +79,7 @@ export class RoadGraph {
   }
   /* A* over loaded edges (cars only unless walk). Returns [{x,z}] or null. */
   route(from, to, { walk = false, maxNodes = 8000 } = {}) {
-    const a = this.nearest(from.x, from.z, 120, !walk), b = this.nearest(to.x, to.z, 120, !walk);
+    const a = this.nearest(from.x, from.z, 180, !walk), b = this.nearest(to.x, to.z, 180, !walk);
     if (!a || !b) return null;
     const start = a.t < 0.5 ? a.edge.a : a.edge.b, goal = b.t < 0.5 ? b.edge.a : b.edge.b;
     const open = new Map([[start.k, { n: start, g: 0, f: 0, from: null }]]), closed = new Set(); let count = 0;

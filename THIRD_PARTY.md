@@ -166,3 +166,7 @@ The [MakeHuman Community asset packs](https://static.makehumancommunity.org/asse
 
 ## Photoshop files (Studio)
 Vendored, loaded only when a PSD is opened or saved: **ag-psd 34.2.3** (MIT, Copyright (c) 2016 Agamnentzar, https://github.com/Agamnentzar/ag-psd; published 2026-11-22) as `studio-app/vendor/ag-psd.min.js`. It is the package's own `dist/bundle.js` minified with esbuild, no code changed, and it contains **pako 2.1.0** (MIT AND Zlib) and **base64-js 1.5.1** (MIT). Licence texts: `licenses/ag-psd/LICENSE`, `pako-LICENSE`, `ZLIB-NOTICE`, `base64-js-LICENSE`. See `docs/STUDIO_PSD.md`.
+
+### South Africa metro data
+
+Johannesburg and Durban street packs, place names, stations and landmark locations in `data/world/za` include [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) data from [Geofabrik South Africa](https://download.geofabrik.de/africa/south-africa/index.html), extract `south-africa-261219.osm.pbf`. The derived map database is distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See `docs/WORLD.md` for the import steps. Elevation uses AWS Terrain Tiles in Terrarium format with [source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).

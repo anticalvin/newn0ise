@@ -5,16 +5,19 @@ export const BASE = new URL('data/world/za/', document.baseURI).href;
 export class DataProvider {
   constructor(base = BASE) { this.base = base; this.manifest = null; this.national = null; this.dem = null; this.lru = new Map(); this.inflight = new Map(); this.stats = { fetches: 0, bytes: 0, cancelled: 0, ms: [] }; }
   async getManifest() {
-    if (!this.manifest) { const r = await fetch(this.base + 'manifest.json?v=cape2'); if (!r.ok) throw new Error('World data not found at ' + this.base + ' (run tools/world/import.py).'); this.manifest = await r.json(); }
+    if (!this.manifest) { const r = await fetch(this.base + 'manifest.json?v=metro3'); if (!r.ok) throw new Error('World data not found at ' + this.base + ' (run tools/world/import.py).'); this.manifest = await r.json(); }
     return this.manifest;
   }
   async getNational() {
     if (this.national) return this.national;
     const m = await this.getManifest(), d = m.national.dem;
-    const [extra, j, buf] = await Promise.all([
-      fetch(this.base + 'destinations.json').then(r => r.json()).catch(() => null),
+    const [local, extra, j, buf] = await Promise.all([
+      fetch(this.base + 'localities.json').then(r => r.json()).catch(() => null),
+      fetch(this.base + 'destinations.json?v=metro3').then(r => r.json()).catch(() => null),
       fetch(this.base + m.national.file + '?v=' + m.national.sha256.slice(0,10)).then(r => r.json()), fetch(this.base + d.file).then(r => r.arrayBuffer())]);
     this.destinations = extra?.places || [];
+    const known = new Set(j.places.map(p=>p.id));
+    this.localities = (local?.places||[]).filter(p=>!known.has(p.id) && p.lat>=-35.2 && p.lat<=-21.9 && p.lon>=16.3 && p.lon<=33.1);
     this.national = j; this.dem = { ...d, data: new Int16Array(buf) };
     return j;
   }

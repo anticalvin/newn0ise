@@ -346,7 +346,7 @@ export function mountXmb(n0) {
   // keyboard. A sheet that closes itself on Escape (earlier listeners run first) must not also open the pause overlay: remember who was modal when the key arrived.
   { const ca = ui.closeAll && ui.closeAll.bind(ui); if (ca) ui.closeAll = function () { const was = ui.modalOpen(); const r = ca(); if (was) S.closedAt = performance.now(); return r; }; }
   addEventListener('keydown', e => {
-    if (a.geo?.active && a.geo.prompting) return;
+    if (a.geo?.active && (a.geo.prompting || (!S.open && a.geo.play?.panel))) return;
     const typing = e.target.matches && e.target.matches('input,textarea,select,[contenteditable]');
     if (S.layer === 'boot') { endBoot(); e.preventDefault(); return; }
     if (!S.open) {

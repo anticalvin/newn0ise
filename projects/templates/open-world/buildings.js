@@ -6,6 +6,10 @@ import * as THREE from 'three';
 
 const WALL = { house: [0xe8e1d2, 0xdcd0bb, 0xf0ece4, 0xd7c3a3], apartments: [0xd9cdb8, 0xc9bfae, 0xe0d6c4], commercial: [0xa9acaf, 0xb8bcc0, 0x9a9da0], office: [0x8f979d, 0xa3abb2, 0x7f878d], industrial: [0xa9a79f, 0x9b9a93], retail: [0xd0c7b6, 0xc2b8a6], yes: [0xe2d9c8, 0xd2c8b4, 0xc4bba9, 0xeae5db] };
 // Approximate Bo-Kaap low-rise precinct in Cape Town region metres.
+const CITY_PAINT = {
+  johannesburg:[0xc28b68,0xbfa18e,0x9b7766,0xe0ceaf,0x9a8c7d,0xc4bcb1],
+  durban:[0xdac599,0xeee9d5,0x9abdb7,0xf2d6b3,0xc2cecf,0xd9e0ce]
+};
 const PLASTER = [0xed6570,0x23b7a5,0xf3b52c,0xb4c855,0xb16bac,0xf29f72,0x67bada,0xf7d66c];
 const ROOF = [0x9a5a45, 0x6b6560, 0x7a4a3c, 0x555a5e, 0x8a6a52];
 const PITCHED = new Set(['house', 'detached', 'residential', 'yes', 'semidetached_house', 'terrace', 'bungalow', 'villa']);
@@ -151,7 +155,11 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     if (top - bottom < 0.8) return;
     const wc = parseCol(owner.col, wallColor(owner)), rc = parseCol(owner.rc, new THREE.Color(ROOF[Math.floor(hash(owner.id * 13) * ROOF.length)]));
     const east = tile.tx*tile.size+cx, south = tile.tz*tile.size+cz;
-    if (!owner.col && PITCHED.has(owner.k) && owner.h<=12 && Math.abs(A)<650 &&
+    const palette=CITY_PAINT[tile.region];
+    if(!owner.col && palette && (owner.k==='yes'||owner.k==='apartments'||owner.k==='residential')){
+      wc.set(palette[Math.floor(hash(owner.id)*palette.length)]);
+    }
+    if (!palette && !owner.col && PITCHED.has(owner.k) && owner.h<=12 && Math.abs(A)<650 &&
         east>-2460 && east<-1700 && south>3840 && south<4780 && east+.52*(south-4300)<-1710)
       wc.set(PLASTER[Math.floor(hash(owner.id)*PLASTER.length)]);
     pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height);

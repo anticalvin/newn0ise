@@ -7965,6 +7965,2234 @@
    },
    "source": "dem-only",
    "note": "No OSM data: no roads, buildings or land use. Coast = elevation sea-level crossing."
+  },
+  "johannesburg": {
+   "name": "Johannesburg",
+   "bbox": [
+    -26.262,
+    27.973,
+    -26.157,
+    28.091
+   ],
+   "zone": 35,
+   "south": true,
+   "e0": 603000,
+   "n0": 7101000,
+   "tile": 1000,
+   "grid": 96,
+   "terrain": {
+    "name": "AWS Terrain Tiles (Terrarium)",
+    "kind": "terrarium",
+    "zoom": 12,
+    "native": "SRTM ~30 m (NED/GEBCO elsewhere); zoom-12 grid is resampled",
+    "interpolation": "catmull-rom",
+    "license": "Public/open sources, see https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+    "redistributable": true,
+    "version": "live tiles fetched 2026-12-20",
+    "grid": 96,
+    "spacingM": 10.42,
+    "lods": [
+     1,
+     3,
+     8
+    ],
+    "heightUnit": "decimetres int16",
+    "roadBake": {
+     "version": 2,
+     "tool": "tools/world/bake_roads.mjs",
+     "field": "hc",
+     "unit": "centimetres, added to hm/10",
+     "note": "roads carved into the ground across tile edges; hm is the untouched DEM"
+    },
+    "conditioning": "Estimated terrain from regional DEM median and smoothing passes, tools/world/metro-terrain.py"
+   },
+   "tiles": {
+    "-6_-6": {
+     "file": "johannesburg/t_-6_-6.json",
+     "bytes": 65395,
+     "sha256": "5508c2c60381595cf31e6fde3ceba0a089f944e48537a17d3966859df673022f",
+     "roads": 57,
+     "buildings": 27
+    },
+    "-6_-5": {
+     "file": "johannesburg/t_-6_-5.json",
+     "bytes": 66429,
+     "sha256": "838981e29af74071988a3d047691faa430365d8667e926ad7cca96ea672dcfc9",
+     "roads": 92,
+     "buildings": 17
+    },
+    "-6_-4": {
+     "file": "johannesburg/t_-6_-4.json",
+     "bytes": 65808,
+     "sha256": "5ac536975e3e857ef54002c9cb11e40542512933ed1d4d03fc9d33198947353a",
+     "roads": 92,
+     "buildings": 18
+    },
+    "-6_-3": {
+     "file": "johannesburg/t_-6_-3.json",
+     "bytes": 80459,
+     "sha256": "20f111a7c4820486d776370e054844d890c5273c30b716187cbff51216321796",
+     "roads": 210,
+     "buildings": 11
+    },
+    "-6_-2": {
+     "file": "johannesburg/t_-6_-2.json",
+     "bytes": 63788,
+     "sha256": "b0cdfde65a6b79ee5f10f70acf8e91c4844b358a315089095c4f567962f9a845",
+     "roads": 65,
+     "buildings": 24
+    },
+    "-6_-1": {
+     "file": "johannesburg/t_-6_-1.json",
+     "bytes": 65951,
+     "sha256": "1d3503accd57010f6d01d56f4f18339bda42b4661bd9eeff0ac4d9785770f901",
+     "roads": 83,
+     "buildings": 25
+    },
+    "-6_0": {
+     "file": "johannesburg/t_-6_0.json",
+     "bytes": 85077,
+     "sha256": "1f660481dc2135e7e994eb2196c03c0c08c3613f685657acfe7b12db10fad216",
+     "roads": 87,
+     "buildings": 141
+    },
+    "-6_1": {
+     "file": "johannesburg/t_-6_1.json",
+     "bytes": 62429,
+     "sha256": "1d03b5895d8d0b1d3cea24fb8fbfc145225bb852b3e2f759833548e1c8d305aa",
+     "roads": 62,
+     "buildings": 6
+    },
+    "-6_2": {
+     "file": "johannesburg/t_-6_2.json",
+     "bytes": 59293,
+     "sha256": "bef57f5f6f89dfe91e432ffcc061191c8d5b956a3437a29e8383fa630e23e9cd",
+     "roads": 60,
+     "buildings": 0
+    },
+    "-6_3": {
+     "file": "johannesburg/t_-6_3.json",
+     "bytes": 70420,
+     "sha256": "6d2395f62ebc5381c74fccd34846423100e23ed5bfaebf52c7ed45ec4f7b5479",
+     "roads": 129,
+     "buildings": 6
+    },
+    "-6_4": {
+     "file": "johannesburg/t_-6_4.json",
+     "bytes": 67122,
+     "sha256": "156135bd95aaa083fb3c08143f001dc03809cbce2700f422f38f20de3ba2ddc3",
+     "roads": 97,
+     "buildings": 17
+    },
+    "-6_5": {
+     "file": "johannesburg/t_-6_5.json",
+     "bytes": 60633,
+     "sha256": "b9ba9025e0f54acda535d30d096139400683ce93e61384226fa4cfa06e4c5fa9",
+     "roads": 70,
+     "buildings": 2
+    },
+    "-6_6": {
+     "file": "johannesburg/t_-6_6.json",
+     "bytes": 51924,
+     "sha256": "f732e1b2958277924c95c4adc52780b3ae93adb95bb327fba967fa580f5ff589",
+     "roads": 9,
+     "buildings": 1
+    },
+    "-5_-6": {
+     "file": "johannesburg/t_-5_-6.json",
+     "bytes": 60470,
+     "sha256": "39ef34ce184b9692516f56636e25cd85581fcea1a0db6d22ae914252887eb81b",
+     "roads": 47,
+     "buildings": 7
+    },
+    "-5_-5": {
+     "file": "johannesburg/t_-5_-5.json",
+     "bytes": 59277,
+     "sha256": "f3dcb4817be1760874885ea26ab8f39ea3811cefdcf5aa2b2d9576b83dbb888b",
+     "roads": 61,
+     "buildings": 1
+    },
+    "-5_-4": {
+     "file": "johannesburg/t_-5_-4.json",
+     "bytes": 65241,
+     "sha256": "35876010e9abd97d7f45a781f9fe94ee757a6946d8af532b4343376aebdb47da",
+     "roads": 73,
+     "buildings": 34
+    },
+    "-5_-3": {
+     "file": "johannesburg/t_-5_-3.json",
+     "bytes": 77742,
+     "sha256": "f5c4f4bb0ed22e53831b4a49073278378ec6875bb2dc75fa20b465ea1f5f46af",
+     "roads": 170,
+     "buildings": 18
+    },
+    "-5_-2": {
+     "file": "johannesburg/t_-5_-2.json",
+     "bytes": 64989,
+     "sha256": "082a1fede34d30704af491b5b3381be5803f8f0c5a3a4826ead2e6e97322fb9e",
+     "roads": 82,
+     "buildings": 8
+    },
+    "-5_-1": {
+     "file": "johannesburg/t_-5_-1.json",
+     "bytes": 68934,
+     "sha256": "21e14ef02dab6c6a9abcd3554e297030b9c767b28a618f0fff2cc14199503665",
+     "roads": 111,
+     "buildings": 22
+    },
+    "-5_0": {
+     "file": "johannesburg/t_-5_0.json",
+     "bytes": 75062,
+     "sha256": "12cfaecfabc5f5c7db52702c34415d90b0fc3abe35db9e0d96fbf04e4f39c973",
+     "roads": 155,
+     "buildings": 22
+    },
+    "-5_1": {
+     "file": "johannesburg/t_-5_1.json",
+     "bytes": 60828,
+     "sha256": "72bbca7f393cde5bb3ad9530d518f4d4b280b0739ed81a62872811d0e078dd53",
+     "roads": 47,
+     "buildings": 25
+    },
+    "-5_2": {
+     "file": "johannesburg/t_-5_2.json",
+     "bytes": 63788,
+     "sha256": "6e04fd4ea566ad7979749aee49f5538e7e52d107d4d4d8e175eb92103de2b242",
+     "roads": 88,
+     "buildings": 6
+    },
+    "-5_3": {
+     "file": "johannesburg/t_-5_3.json",
+     "bytes": 60709,
+     "sha256": "e1bdd89f1fde4f7c54cb46c9e9fc7188955c2d129d4b94ec2ae7def1ce79ff4c",
+     "roads": 58,
+     "buildings": 8
+    },
+    "-5_4": {
+     "file": "johannesburg/t_-5_4.json",
+     "bytes": 72598,
+     "sha256": "75776ef939de8c62a92a2dd6a15a825459b42b08cd4e6f59300991aad9d0d57d",
+     "roads": 129,
+     "buildings": 19
+    },
+    "-5_5": {
+     "file": "johannesburg/t_-5_5.json",
+     "bytes": 80507,
+     "sha256": "21da123e4598a5ded317664460462af3e22eb1c86e7ccc9c85b687be479b41b6",
+     "roads": 174,
+     "buildings": 39
+    },
+    "-5_6": {
+     "file": "johannesburg/t_-5_6.json",
+     "bytes": 53797,
+     "sha256": "027575e2959708e0f6a42e90688b856f4ab430a2a178c17903ce683d4bbc42a0",
+     "roads": 18,
+     "buildings": 5
+    },
+    "-4_-6": {
+     "file": "johannesburg/t_-4_-6.json",
+     "bytes": 76719,
+     "sha256": "884fc9a24de90390f7a461951f04c251394bcea718429250c7951f2bb05352b0",
+     "roads": 66,
+     "buildings": 126
+    },
+    "-4_-5": {
+     "file": "johannesburg/t_-4_-5.json",
+     "bytes": 65365,
+     "sha256": "2f834fc40ffbf5ea2b5a4997e00bde9bf8e6ab025f038a853ee1490a9b119037",
+     "roads": 79,
+     "buildings": 10
+    },
+    "-4_-4": {
+     "file": "johannesburg/t_-4_-4.json",
+     "bytes": 170644,
+     "sha256": "435354aaede5a9d909043977425a76ebaa6f4a5f796909c54658a6ec99b948f5",
+     "roads": 101,
+     "buildings": 863
+    },
+    "-4_-3": {
+     "file": "johannesburg/t_-4_-3.json",
+     "bytes": 139242,
+     "sha256": "40677cc046e451bff597e4701be16e88aded72aba3671581047e468330691b14",
+     "roads": 233,
+     "buildings": 337
+    },
+    "-4_-2": {
+     "file": "johannesburg/t_-4_-2.json",
+     "bytes": 221847,
+     "sha256": "fae5cfc9ac8834df5b22ca8fc384d89a69f0443fdae008112f6b970f5e34785a",
+     "roads": 134,
+     "buildings": 1252
+    },
+    "-4_-1": {
+     "file": "johannesburg/t_-4_-1.json",
+     "bytes": 98302,
+     "sha256": "d5e485d68624435905f3dc631ab0bf72dce9fb4399ac21c5aa31510caa12e464",
+     "roads": 78,
+     "buildings": 298
+    },
+    "-4_0": {
+     "file": "johannesburg/t_-4_0.json",
+     "bytes": 62749,
+     "sha256": "53540d408ef3a819e263474e444d8c836a96fa633cd0685b6693ccf37c5271f5",
+     "roads": 81,
+     "buildings": 4
+    },
+    "-4_1": {
+     "file": "johannesburg/t_-4_1.json",
+     "bytes": 80281,
+     "sha256": "912bf20dc9e0812740f69df145521f882dae859ae5bc91d6ec2e7d65a1d8115c",
+     "roads": 40,
+     "buildings": 180
+    },
+    "-4_2": {
+     "file": "johannesburg/t_-4_2.json",
+     "bytes": 73579,
+     "sha256": "a8234478eb6a47838c0b41876c0d5596d5eb9ebaf50327abb17b14e55f936cb4",
+     "roads": 50,
+     "buildings": 137
+    },
+    "-4_3": {
+     "file": "johannesburg/t_-4_3.json",
+     "bytes": 188877,
+     "sha256": "dfaa4e2dc06abf45a5243657f4f7799980384e61c82030210734b3f22301703a",
+     "roads": 148,
+     "buildings": 909
+    },
+    "-4_4": {
+     "file": "johannesburg/t_-4_4.json",
+     "bytes": 199618,
+     "sha256": "859c35abca7d8396c3928d6cee015642242598d6ce76ed0467c42291d3f455ba",
+     "roads": 135,
+     "buildings": 1066
+    },
+    "-4_5": {
+     "file": "johannesburg/t_-4_5.json",
+     "bytes": 199731,
+     "sha256": "828a9e5eb8dfc8c9ce819a941305d1dc01905f5542f0e5766fe12a45cc14ae87",
+     "roads": 106,
+     "buildings": 1078
+    },
+    "-4_6": {
+     "file": "johannesburg/t_-4_6.json",
+     "bytes": 60087,
+     "sha256": "06ee96d34a3d778808529f22de53758bd32b97b9bf726d8e70e2d80672024f65",
+     "roads": 13,
+     "buildings": 63
+    },
+    "-3_-6": {
+     "file": "johannesburg/t_-3_-6.json",
+     "bytes": 114789,
+     "sha256": "6b7c29a7c0507d9435dac793195836d20ef734223064415e35a26a96ddbc770c",
+     "roads": 30,
+     "buildings": 451
+    },
+    "-3_-5": {
+     "file": "johannesburg/t_-3_-5.json",
+     "bytes": 147753,
+     "sha256": "8079acb5d22f6e91dc55924c959e69a8b9e3a7a0739b69181c2f7ce02bf81a1d",
+     "roads": 72,
+     "buildings": 656
+    },
+    "-3_-4": {
+     "file": "johannesburg/t_-3_-4.json",
+     "bytes": 248026,
+     "sha256": "0276caec6ab8379941a77c9f95522f67b8d44735d4f975de4daabb75b6f38637",
+     "roads": 247,
+     "buildings": 1302
+    },
+    "-3_-3": {
+     "file": "johannesburg/t_-3_-3.json",
+     "bytes": 190639,
+     "sha256": "38f783cc35bbef11ed1f28b600d31ef3827b24c87c4d35ab0ee422f973652a20",
+     "roads": 225,
+     "buildings": 833
+    },
+    "-3_-2": {
+     "file": "johannesburg/t_-3_-2.json",
+     "bytes": 220786,
+     "sha256": "760fd3260f0ca666deede114e8206f326f0b85ac475963af54176d59ffeefd26",
+     "roads": 152,
+     "buildings": 1209
+    },
+    "-3_-1": {
+     "file": "johannesburg/t_-3_-1.json",
+     "bytes": 186481,
+     "sha256": "afcdacc8fda32c9c95a4f5261b3d87af6206b7598c298b559d78104361bbe70b",
+     "roads": 109,
+     "buildings": 1024
+    },
+    "-3_0": {
+     "file": "johannesburg/t_-3_0.json",
+     "bytes": 87742,
+     "sha256": "e14526e6bf70478162b8251fd2736ba49d4ff3f6b04c6377f2920a9907d24033",
+     "roads": 189,
+     "buildings": 116
+    },
+    "-3_1": {
+     "file": "johannesburg/t_-3_1.json",
+     "bytes": 110664,
+     "sha256": "0b72cf804dbf2643b0768d59f3b582da0fa329100a17c2eddc9b3655f37f5b0e",
+     "roads": 135,
+     "buildings": 334
+    },
+    "-3_2": {
+     "file": "johannesburg/t_-3_2.json",
+     "bytes": 113314,
+     "sha256": "28ab9e5c62a2ffc43a79de3e361bccb5f1b651c2305cac99f06f9c50c8620cf6",
+     "roads": 106,
+     "buildings": 384
+    },
+    "-3_3": {
+     "file": "johannesburg/t_-3_3.json",
+     "bytes": 180073,
+     "sha256": "b2129d88ff3e5becfee6cee2c080934ccffca31b98d7e0257e621a6cc52b0c89",
+     "roads": 292,
+     "buildings": 712
+    },
+    "-3_4": {
+     "file": "johannesburg/t_-3_4.json",
+     "bytes": 270502,
+     "sha256": "a21da6fae49503577b0842ccc1f4c38db62e8c242c4b5591dc69f53226f93a6c",
+     "roads": 117,
+     "buildings": 1668
+    },
+    "-3_5": {
+     "file": "johannesburg/t_-3_5.json",
+     "bytes": 247410,
+     "sha256": "259abd7f9ad0e165904b52da20a026d040dd8775f6cf822f633e2a9edba06f99",
+     "roads": 101,
+     "buildings": 1447
+    },
+    "-3_6": {
+     "file": "johannesburg/t_-3_6.json",
+     "bytes": 60106,
+     "sha256": "b90c69b6296989799f9ced22d97678ae0507ed98b5550e2416251a63adc8148f",
+     "roads": 14,
+     "buildings": 52
+    },
+    "-2_-6": {
+     "file": "johannesburg/t_-2_-6.json",
+     "bytes": 145303,
+     "sha256": "42fe800ba4bab2929832378da6683a13aa5016a6d64a9a25801f934086f13cd7",
+     "roads": 69,
+     "buildings": 668
+    },
+    "-2_-5": {
+     "file": "johannesburg/t_-2_-5.json",
+     "bytes": 179345,
+     "sha256": "89ee68c5855ab4842ce70f5abe2990353b83adac562b476d70d43bb836245547",
+     "roads": 92,
+     "buildings": 863
+    },
+    "-2_-4": {
+     "file": "johannesburg/t_-2_-4.json",
+     "bytes": 103642,
+     "sha256": "5234cb99478f8198fe6dd20cda6a044504cfdf30d8f2746eb20238cfbd4cd72c",
+     "roads": 178,
+     "buildings": 171
+    },
+    "-2_-3": {
+     "file": "johannesburg/t_-2_-3.json",
+     "bytes": 154779,
+     "sha256": "d3c294acdc7299f73301655df97bc7172f9555c25a245fc95147ac0197c7f5b2",
+     "roads": 311,
+     "buildings": 442
+    },
+    "-2_-2": {
+     "file": "johannesburg/t_-2_-2.json",
+     "bytes": 193610,
+     "sha256": "6549a381b3cb84272e65139cf9f8e7ea39ded1388a983e8ff801c04783a71ef4",
+     "roads": 180,
+     "buildings": 959
+    },
+    "-2_-1": {
+     "file": "johannesburg/t_-2_-1.json",
+     "bytes": 197707,
+     "sha256": "088d27112684c65a303df6873e9a76e0aa305a66d4f9fa9bab8d969076416fff",
+     "roads": 133,
+     "buildings": 1055
+    },
+    "-2_0": {
+     "file": "johannesburg/t_-2_0.json",
+     "bytes": 88148,
+     "sha256": "61cbf967221f499a856340106c45e99f9b30aa7ebe5f8891c32512d43f9878b0",
+     "roads": 219,
+     "buildings": 59
+    },
+    "-2_1": {
+     "file": "johannesburg/t_-2_1.json",
+     "bytes": 93546,
+     "sha256": "1379530456e7f7fdff45f78ac59acc1a2f3920b25fc6b94b8402f21ba3c457bf",
+     "roads": 134,
+     "buildings": 207
+    },
+    "-2_2": {
+     "file": "johannesburg/t_-2_2.json",
+     "bytes": 83488,
+     "sha256": "8bb7f9fdfc4979e341fd222e8fd60ad990973748ab107346ea221bd62d493505",
+     "roads": 57,
+     "buildings": 191
+    },
+    "-2_3": {
+     "file": "johannesburg/t_-2_3.json",
+     "bytes": 203753,
+     "sha256": "10b063360c51bd7c1b2db45eb4e3703c5ee21852a40cca18237a2be03cc053b3",
+     "roads": 166,
+     "buildings": 1000
+    },
+    "-2_4": {
+     "file": "johannesburg/t_-2_4.json",
+     "bytes": 168628,
+     "sha256": "f6c7433d5cefd717674fea9804513e1ce73be44bc0970a3dfdfdc4af81e7aabd",
+     "roads": 38,
+     "buildings": 896
+    },
+    "-2_5": {
+     "file": "johannesburg/t_-2_5.json",
+     "bytes": 155965,
+     "sha256": "95f7cbe5a8489c431d8e0facb09671b59aee0c39a0ede0be11b1c2b914d53fc5",
+     "roads": 56,
+     "buildings": 772
+    },
+    "-2_6": {
+     "file": "johannesburg/t_-2_6.json",
+     "bytes": 66174,
+     "sha256": "caa2d8802844710bd880169a6d4be31876a37b61a9a9a3adf06758bba719a0dd",
+     "roads": 21,
+     "buildings": 93
+    },
+    "-1_-6": {
+     "file": "johannesburg/t_-1_-6.json",
+     "bytes": 63686,
+     "sha256": "ea04628b0eea5cf91b8fbee20c70225f8e3c7a0db3793f3080212c3e61baced4",
+     "roads": 64,
+     "buildings": 11
+    },
+    "-1_-5": {
+     "file": "johannesburg/t_-1_-5.json",
+     "bytes": 64760,
+     "sha256": "2c7fc8fe35942080ae50b903a35e41b3a817e32b44f66bc6fb225d26541399e1",
+     "roads": 68,
+     "buildings": 21
+    },
+    "-1_-4": {
+     "file": "johannesburg/t_-1_-4.json",
+     "bytes": 67478,
+     "sha256": "af3c146f68a8febfd60a77ca862742905afe4abb51cd68469acd827ca0752ca5",
+     "roads": 79,
+     "buildings": 20
+    },
+    "-1_-3": {
+     "file": "johannesburg/t_-1_-3.json",
+     "bytes": 102532,
+     "sha256": "99c95c8ab6ba78ee1e7ebcd3d74c216be7cdd189e9c3c146784ae7c48f67b986",
+     "roads": 272,
+     "buildings": 70
+    },
+    "-1_-2": {
+     "file": "johannesburg/t_-1_-2.json",
+     "bytes": 96296,
+     "sha256": "2c5eb1756f9059ab27e45f949f309bb1bc0fb6b3451318a93f2ce1449839125e",
+     "roads": 243,
+     "buildings": 65
+    },
+    "-1_-1": {
+     "file": "johannesburg/t_-1_-1.json",
+     "bytes": 98763,
+     "sha256": "33ce151cbb0a0ca7a0a1bb8ba9a37c67872e9cd28201a03db283c024daeda563",
+     "roads": 189,
+     "buildings": 166
+    },
+    "-1_0": {
+     "file": "johannesburg/t_-1_0.json",
+     "bytes": 79861,
+     "sha256": "e964e9df238564790e698dd4035f23d50249d6d18f707e7e8722d857425c1638",
+     "roads": 144,
+     "buildings": 66
+    },
+    "-1_1": {
+     "file": "johannesburg/t_-1_1.json",
+     "bytes": 90918,
+     "sha256": "9ebfa59cb6629957df9c1255747d9e7baf4ccc7bf9621f3325f98234b5f817e3",
+     "roads": 72,
+     "buildings": 225
+    },
+    "-1_2": {
+     "file": "johannesburg/t_-1_2.json",
+     "bytes": 166347,
+     "sha256": "bf2c10c2eb7140ebbeaf01cd71e4153bc34a915181c54174e81300fefdf0133d",
+     "roads": 129,
+     "buildings": 759
+    },
+    "-1_3": {
+     "file": "johannesburg/t_-1_3.json",
+     "bytes": 257146,
+     "sha256": "a20a08451eddf2f4c017397dd1734c70ac6fdd54dcbb64df6cf6ea299de48759",
+     "roads": 196,
+     "buildings": 1488
+    },
+    "-1_4": {
+     "file": "johannesburg/t_-1_4.json",
+     "bytes": 205473,
+     "sha256": "7cc091f3bd59fddfe956fd6dd8388ed9767279db1ba34a8aa9cc14c9b9b79a08",
+     "roads": 103,
+     "buildings": 1179
+    },
+    "-1_5": {
+     "file": "johannesburg/t_-1_5.json",
+     "bytes": 201942,
+     "sha256": "52f0312dd4744dcd6ede2357a9a4c5c3c0f7c7c5d7f8871e93a9042e250f9ee0",
+     "roads": 101,
+     "buildings": 1152
+    },
+    "-1_6": {
+     "file": "johannesburg/t_-1_6.json",
+     "bytes": 73151,
+     "sha256": "15455af7690365cc930cb6ba15196ca4d9095f22a2e1e331aca4b2bc3af7e311",
+     "roads": 48,
+     "buildings": 138
+    },
+    "0_-6": {
+     "file": "johannesburg/t_0_-6.json",
+     "bytes": 60909,
+     "sha256": "8ee3a7f64f06e02149fe6cd93707cb1b1c2ba97e7933b948aa6d37cf47edfa54",
+     "roads": 45,
+     "buildings": 15
+    },
+    "0_-5": {
+     "file": "johannesburg/t_0_-5.json",
+     "bytes": 88390,
+     "sha256": "c9379b931fbd78cc9f0a04d6ded443855f3141c4a4bd68a914b13a4054acffac",
+     "roads": 140,
+     "buildings": 102
+    },
+    "0_-4": {
+     "file": "johannesburg/t_0_-4.json",
+     "bytes": 80434,
+     "sha256": "ac6509287abc9467a23008eb57c3a7608243ee7ecff1ed89da0c2475730b9cb3",
+     "roads": 159,
+     "buildings": 38
+    },
+    "0_-3": {
+     "file": "johannesburg/t_0_-3.json",
+     "bytes": 125564,
+     "sha256": "fb7df1d7f1a844aa1165ce753e67d339ec7b6f5d214e930947160d8db97bc720",
+     "roads": 376,
+     "buildings": 132
+    },
+    "0_-2": {
+     "file": "johannesburg/t_0_-2.json",
+     "bytes": 150992,
+     "sha256": "f1267f336c5c9744355365d05d0489d55b73646846caa3b375f6b1bb91db5fa9",
+     "roads": 320,
+     "buildings": 184
+    },
+    "0_-1": {
+     "file": "johannesburg/t_0_-1.json",
+     "bytes": 177662,
+     "sha256": "71e82b5dcd2f69f6ed186d55307f1ef8a736491a1453a77c4294c56c85dd6b79",
+     "roads": 365,
+     "buildings": 143
+    },
+    "0_0": {
+     "file": "johannesburg/t_0_0.json",
+     "bytes": 133713,
+     "sha256": "62673208a8727cb6dcf444a1526ba20ce7bc6b838617bca9e11abc4a431170c2",
+     "roads": 341,
+     "buildings": 105
+    },
+    "0_1": {
+     "file": "johannesburg/t_0_1.json",
+     "bytes": 130930,
+     "sha256": "635e8db673f314d268e53af11d2459fe5481fb04d8b277bbc35978f15acc950a",
+     "roads": 91,
+     "buildings": 585
+    },
+    "0_2": {
+     "file": "johannesburg/t_0_2.json",
+     "bytes": 75660,
+     "sha256": "9506b4de954107cb529fcfae03c9a131f8006bdfee476e3db339ddb158e6d2dc",
+     "roads": 40,
+     "buildings": 175
+    },
+    "0_3": {
+     "file": "johannesburg/t_0_3.json",
+     "bytes": 181053,
+     "sha256": "38d887e77f50d79778ff2fe75f207e92ac4013e98c78d37519a80079e885eea3",
+     "roads": 96,
+     "buildings": 986
+    },
+    "0_4": {
+     "file": "johannesburg/t_0_4.json",
+     "bytes": 289826,
+     "sha256": "0be9a052ec599d05e8f93c822793026d387af781ec625a7a5b0b88eb6566d28e",
+     "roads": 76,
+     "buildings": 1909
+    },
+    "0_5": {
+     "file": "johannesburg/t_0_5.json",
+     "bytes": 300415,
+     "sha256": "b53b9dc0234585c41033c7d32be04bb9780c368dd6bc83f1d06c45b2dca60fb6",
+     "roads": 138,
+     "buildings": 1919
+    },
+    "0_6": {
+     "file": "johannesburg/t_0_6.json",
+     "bytes": 69447,
+     "sha256": "87bb72128a3fbb652e4d5a4332d7ce9b67507ed3ba341c4197d8f495cf98b8a8",
+     "roads": 53,
+     "buildings": 98
+    },
+    "1_-6": {
+     "file": "johannesburg/t_1_-6.json",
+     "bytes": 57370,
+     "sha256": "8dfd961d65f6b525da0df625d31d1023785048b1e521efc152bcf92929b0bf4a",
+     "roads": 42,
+     "buildings": 4
+    },
+    "1_-5": {
+     "file": "johannesburg/t_1_-5.json",
+     "bytes": 82927,
+     "sha256": "545c37974924db687a6b63d4ad1e5d8010ea77804ca510a4f73af5a3d77c76e0",
+     "roads": 127,
+     "buildings": 76
+    },
+    "1_-4": {
+     "file": "johannesburg/t_1_-4.json",
+     "bytes": 99554,
+     "sha256": "73f37ade5118ac5b4bc40da6bcec5008946854aa13b2553cba66695d62662315",
+     "roads": 209,
+     "buildings": 83
+    },
+    "1_-3": {
+     "file": "johannesburg/t_1_-3.json",
+     "bytes": 151948,
+     "sha256": "475402d25bec64641810606c893785642c0d7bf1db3bb88354b46ba5f5692ac1",
+     "roads": 295,
+     "buildings": 318
+    },
+    "1_-2": {
+     "file": "johannesburg/t_1_-2.json",
+     "bytes": 208388,
+     "sha256": "514d15cd3e9f3ac3cd2a409b3a09503491334e2b6c725676c7d4c2398229e76c",
+     "roads": 379,
+     "buildings": 461
+    },
+    "1_-1": {
+     "file": "johannesburg/t_1_-1.json",
+     "bytes": 203712,
+     "sha256": "f0c036c0f70ecd2b43470ac0fcf08b95b4eca0129231ce5dc74d5ec9490e1e1a",
+     "roads": 229,
+     "buildings": 246
+    },
+    "1_0": {
+     "file": "johannesburg/t_1_0.json",
+     "bytes": 116375,
+     "sha256": "92ae37afa0dbe7340af622776bc63caf41cf459dce452d9f33761a78ac9a115d",
+     "roads": 268,
+     "buildings": 199
+    },
+    "1_1": {
+     "file": "johannesburg/t_1_1.json",
+     "bytes": 110567,
+     "sha256": "88246db81919457f93b990a54a326f33200acc980b2ed4909ead08e0c3c14949",
+     "roads": 99,
+     "buildings": 368
+    },
+    "1_2": {
+     "file": "johannesburg/t_1_2.json",
+     "bytes": 141421,
+     "sha256": "f7b4ec052df5971ece4f5a7fbb1168d180efb28949b40057519b37350dcebba0",
+     "roads": 104,
+     "buildings": 650
+    },
+    "1_3": {
+     "file": "johannesburg/t_1_3.json",
+     "bytes": 139128,
+     "sha256": "c6485922c1ec5041460d2b415da147051dd5ad98f9e920c0ff3e8a3ba3ce7f7e",
+     "roads": 61,
+     "buildings": 681
+    },
+    "1_4": {
+     "file": "johannesburg/t_1_4.json",
+     "bytes": 352544,
+     "sha256": "6dad5603d6e0b1cb17750a709bc86851b4d2efe898298fe530e44bf5d65fdb52",
+     "roads": 58,
+     "buildings": 2478
+    },
+    "1_5": {
+     "file": "johannesburg/t_1_5.json",
+     "bytes": 217068,
+     "sha256": "aa5efe674c95762eb1f5b268b4af8790060d5c45317e460edc56a57cea700b9e",
+     "roads": 88,
+     "buildings": 1289
+    },
+    "1_6": {
+     "file": "johannesburg/t_1_6.json",
+     "bytes": 55944,
+     "sha256": "451a8cd1c19ccb246b7963e2551cc442f8011eec9cbbc3be62925644c516eb05",
+     "roads": 6,
+     "buildings": 41
+    },
+    "2_-6": {
+     "file": "johannesburg/t_2_-6.json",
+     "bytes": 55292,
+     "sha256": "f4c23fc4f525a893bd05ff8854f7edb7b6ecc9b5ffef18571fb824f531e2c0c8",
+     "roads": 29,
+     "buildings": 1
+    },
+    "2_-5": {
+     "file": "johannesburg/t_2_-5.json",
+     "bytes": 83474,
+     "sha256": "8e069b92dc586ea1ec64cae3ff12945dc1674d9631c683de171672d292b6419b",
+     "roads": 179,
+     "buildings": 30
+    },
+    "2_-4": {
+     "file": "johannesburg/t_2_-4.json",
+     "bytes": 131392,
+     "sha256": "ede23a001cb157c85fa755c7aab1136c2db69d71fdf81cc5e6fe09eaa10141dd",
+     "roads": 344,
+     "buildings": 100
+    },
+    "2_-3": {
+     "file": "johannesburg/t_2_-3.json",
+     "bytes": 169555,
+     "sha256": "3ed9904904ccc169249253bfc1ce3f7e0cd265b92f8625053d0b10610f6f6ae3",
+     "roads": 151,
+     "buildings": 644
+    },
+    "2_-2": {
+     "file": "johannesburg/t_2_-2.json",
+     "bytes": 137447,
+     "sha256": "b68042e90e381ff745e552b28a66e6d812cc5211f507cec0a1e3894aa026539e",
+     "roads": 245,
+     "buildings": 280
+    },
+    "2_-1": {
+     "file": "johannesburg/t_2_-1.json",
+     "bytes": 144719,
+     "sha256": "46e1f3c221223dd779ac3a568ab194f06e4a528acdfcd7fd0f9a161746cb8971",
+     "roads": 270,
+     "buildings": 270
+    },
+    "2_0": {
+     "file": "johannesburg/t_2_0.json",
+     "bytes": 83610,
+     "sha256": "bce163ae89e56c44108cb74b4051ae5c04fc004f842f0a2bb90b16fb70d7bae3",
+     "roads": 175,
+     "buildings": 49
+    },
+    "2_1": {
+     "file": "johannesburg/t_2_1.json",
+     "bytes": 57933,
+     "sha256": "574f265e6de6d76a9e86a253ed321bb1cb49dcf1100f33129433536137e3ffbc",
+     "roads": 34,
+     "buildings": 21
+    },
+    "2_2": {
+     "file": "johannesburg/t_2_2.json",
+     "bytes": 78068,
+     "sha256": "65fdcb4f483e903fd5caecad0f350118c728ee10f8be91896d4a4a5478b6ed22",
+     "roads": 47,
+     "buildings": 151
+    },
+    "2_3": {
+     "file": "johannesburg/t_2_3.json",
+     "bytes": 112697,
+     "sha256": "637628278c19cb8c4890cf19d5fbe3d9eb6fa1c87516b91f5d5c6cfdaf16f572",
+     "roads": 112,
+     "buildings": 386
+    },
+    "2_4": {
+     "file": "johannesburg/t_2_4.json",
+     "bytes": 142505,
+     "sha256": "48ca1d1bf45c754ac09eec5f0646f00f50f349c23900676506d09c216fd7767d",
+     "roads": 161,
+     "buildings": 578
+    },
+    "2_5": {
+     "file": "johannesburg/t_2_5.json",
+     "bytes": 138357,
+     "sha256": "7f6a145cf0326b9918bd5bd9146236171bbd10ac635b2ab3d6b9b0c3dd76f5b4",
+     "roads": 104,
+     "buildings": 630
+    },
+    "2_6": {
+     "file": "johannesburg/t_2_6.json",
+     "bytes": 57295,
+     "sha256": "d162ea1a76aea61899681f60dfb54ded2ab31084079ff6bfd5fe592dfff4775a",
+     "roads": 18,
+     "buildings": 34
+    },
+    "3_-6": {
+     "file": "johannesburg/t_3_-6.json",
+     "bytes": 56893,
+     "sha256": "238872c67a83efcacc12a3d23090d5f6ca9e8dbc65833c6da1bfbce52285ac5e",
+     "roads": 33,
+     "buildings": 4
+    },
+    "3_-5": {
+     "file": "johannesburg/t_3_-5.json",
+     "bytes": 72387,
+     "sha256": "dffe0efd2f9b0150cc8c1492eb30d9e4b237528ceabb07d2220e2700ca7a90cd",
+     "roads": 57,
+     "buildings": 18
+    },
+    "3_-4": {
+     "file": "johannesburg/t_3_-4.json",
+     "bytes": 132103,
+     "sha256": "81d34c3bc9f9c82e35bff6835f6e751c28709011ce773b0a3b2d18ec3af73eef",
+     "roads": 110,
+     "buildings": 542
+    },
+    "3_-3": {
+     "file": "johannesburg/t_3_-3.json",
+     "bytes": 144486,
+     "sha256": "4d5393917ba7d09dc0d06d5c28be92ce540590e82791e179e1d945fa1084e351",
+     "roads": 109,
+     "buildings": 567
+    },
+    "3_-2": {
+     "file": "johannesburg/t_3_-2.json",
+     "bytes": 119247,
+     "sha256": "63a45d8f87ecf95e83ea137460ad02566cae76f5cfdf5c1705a9de529c2bccff",
+     "roads": 123,
+     "buildings": 374
+    },
+    "3_-1": {
+     "file": "johannesburg/t_3_-1.json",
+     "bytes": 128426,
+     "sha256": "df5051bdeb9094fa7bba9ab5e44f596c692c5ec38a8224d0918af19b8a1e3325",
+     "roads": 183,
+     "buildings": 389
+    },
+    "3_0": {
+     "file": "johannesburg/t_3_0.json",
+     "bytes": 78872,
+     "sha256": "a03bea0974e35591964d5182f0f0e0c4be192d10ffc92c5b29dd00197b796be9",
+     "roads": 127,
+     "buildings": 68
+    },
+    "3_1": {
+     "file": "johannesburg/t_3_1.json",
+     "bytes": 60637,
+     "sha256": "d020203a855daa980fb01ac84727ee4be95fd1934d7b00e1d27c7b074d564592",
+     "roads": 50,
+     "buildings": 24
+    },
+    "3_2": {
+     "file": "johannesburg/t_3_2.json",
+     "bytes": 53898,
+     "sha256": "66d9c0de0c5701fe7f9eb05dcd884be047caf4721d96f012412fa19aa55f9ea5",
+     "roads": 16,
+     "buildings": 6
+    },
+    "3_3": {
+     "file": "johannesburg/t_3_3.json",
+     "bytes": 68521,
+     "sha256": "ca2efc697a0cd884094a7f10701059d56b5d58690422ff030bf8af7725db4a32",
+     "roads": 92,
+     "buildings": 31
+    },
+    "3_4": {
+     "file": "johannesburg/t_3_4.json",
+     "bytes": 61986,
+     "sha256": "c717ad0d1d413a07eed3be3f01483cec4b8fefb450f5d3737976d5a0440dc848",
+     "roads": 73,
+     "buildings": 2
+    },
+    "3_5": {
+     "file": "johannesburg/t_3_5.json",
+     "bytes": 72855,
+     "sha256": "c8c9788bc360c8a3e98d1d6f82c2fc7e1ad7a144961b652e4ad74311d84ed4a2",
+     "roads": 120,
+     "buildings": 28
+    },
+    "3_6": {
+     "file": "johannesburg/t_3_6.json",
+     "bytes": 54810,
+     "sha256": "8b2485786f14a19eb0e6ae7e5f41abd803c8a0a93a5ac29eed3ad91e6f702045",
+     "roads": 16,
+     "buildings": 9
+    },
+    "4_-6": {
+     "file": "johannesburg/t_4_-6.json",
+     "bytes": 68679,
+     "sha256": "2620aa728ad2595ac3d5732a7ef7a86fbca17c9ba5c8395e7409661a85508805",
+     "roads": 79,
+     "buildings": 54
+    },
+    "4_-5": {
+     "file": "johannesburg/t_4_-5.json",
+     "bytes": 99870,
+     "sha256": "ed65874f5dcc83a220a9ae258a8df1794978cc579d0cddda97617c2cc32d0447",
+     "roads": 160,
+     "buildings": 174
+    },
+    "4_-4": {
+     "file": "johannesburg/t_4_-4.json",
+     "bytes": 84966,
+     "sha256": "4610c6c64413d939d35cebd0f2e87b800216aaddf3561f7d4450594b00ae7ca9",
+     "roads": 77,
+     "buildings": 189
+    },
+    "4_-3": {
+     "file": "johannesburg/t_4_-3.json",
+     "bytes": 93561,
+     "sha256": "9597d4b9ff4c9872723797f9bc34c1187ad3a063dfef8f89c08e8d8dddd40d1a",
+     "roads": 67,
+     "buildings": 267
+    },
+    "4_-2": {
+     "file": "johannesburg/t_4_-2.json",
+     "bytes": 122629,
+     "sha256": "f85c506f41db31b8831680c015a4f7e8f71f4ae3f2f98308d51885f2d7b0020a",
+     "roads": 80,
+     "buildings": 492
+    },
+    "4_-1": {
+     "file": "johannesburg/t_4_-1.json",
+     "bytes": 104506,
+     "sha256": "a1820a4869d4eea285aa61943bf279e60cce82a89f76c59a0f93956513e39992",
+     "roads": 95,
+     "buildings": 316
+    },
+    "4_0": {
+     "file": "johannesburg/t_4_0.json",
+     "bytes": 84338,
+     "sha256": "4589cb08e3725a0a5f7bd3dd1a25406c0e7f55ef59ebc77cfe9d3552e67414f9",
+     "roads": 127,
+     "buildings": 105
+    },
+    "4_1": {
+     "file": "johannesburg/t_4_1.json",
+     "bytes": 72985,
+     "sha256": "6f4a98e11f81d41e814a0ea0b244eabd0cc3a695a7a3a588c06120b7c01ba4b0",
+     "roads": 105,
+     "buildings": 69
+    },
+    "4_2": {
+     "file": "johannesburg/t_4_2.json",
+     "bytes": 64027,
+     "sha256": "5bc8dbdc3cd5a2d47956395c311fc33d501e706047397be28b696f3ee3f04888",
+     "roads": 84,
+     "buildings": 2
+    },
+    "4_3": {
+     "file": "johannesburg/t_4_3.json",
+     "bytes": 69441,
+     "sha256": "0ca38b1619438feae95300b19fd0fd5a7f224fa6dc9d8153ff964958c74bb38c",
+     "roads": 119,
+     "buildings": 18
+    },
+    "4_4": {
+     "file": "johannesburg/t_4_4.json",
+     "bytes": 61383,
+     "sha256": "e9bf3f329c2e489518ab476e494fc86ee29abd2fb92bf04a2113bdf684b21638",
+     "roads": 71,
+     "buildings": 0
+    },
+    "4_5": {
+     "file": "johannesburg/t_4_5.json",
+     "bytes": 57855,
+     "sha256": "bb1aef966feb50e71f94baf3ae72743f80a9475bd8578d46b689b8330c85dea4",
+     "roads": 46,
+     "buildings": 3
+    },
+    "4_6": {
+     "file": "johannesburg/t_4_6.json",
+     "bytes": 51160,
+     "sha256": "5c20d18c09bbd29e373d92a0dec3bad9fac42d7103323719f7cde65139d1b1b8",
+     "roads": 4,
+     "buildings": 0
+    },
+    "5_-6": {
+     "file": "johannesburg/t_5_-6.json",
+     "bytes": 80803,
+     "sha256": "0371094a83f693bd6785ce52b0af924df2aa192c92dda12260dcad86b2915804",
+     "roads": 85,
+     "buildings": 148
+    },
+    "5_-5": {
+     "file": "johannesburg/t_5_-5.json",
+     "bytes": 79997,
+     "sha256": "ba3d6b4d985a52320014051ad8f6c54d20d845675a5aee1adc95ad27ed287388",
+     "roads": 140,
+     "buildings": 72
+    },
+    "5_-4": {
+     "file": "johannesburg/t_5_-4.json",
+     "bytes": 67261,
+     "sha256": "ea93e116db543c3b28ed31bf327d2cfdf6a8dbcef0988fb067c6ef7d53abc4dd",
+     "roads": 59,
+     "buildings": 36
+    },
+    "5_-3": {
+     "file": "johannesburg/t_5_-3.json",
+     "bytes": 109158,
+     "sha256": "fc905f25b2098b5ec05e6c60d49bea97d7329133a0242ea4e65ba9a3e255b10a",
+     "roads": 81,
+     "buildings": 390
+    },
+    "5_-2": {
+     "file": "johannesburg/t_5_-2.json",
+     "bytes": 127120,
+     "sha256": "0d10dcb72ffe07fa63ff94e03f20a9056852853ca4d92adebedafbc00bccd46c",
+     "roads": 100,
+     "buildings": 530
+    },
+    "5_-1": {
+     "file": "johannesburg/t_5_-1.json",
+     "bytes": 84631,
+     "sha256": "9e2162e70cd23421ee63e8664729f97b90a2a92f01ab8b96f08c842c1c13da01",
+     "roads": 90,
+     "buildings": 141
+    },
+    "5_0": {
+     "file": "johannesburg/t_5_0.json",
+     "bytes": 67753,
+     "sha256": "cd8fdaf24450bca3a1cedf1f4d980a5adf720a65fbc6a18ec7ba589702aaa160",
+     "roads": 75,
+     "buildings": 50
+    },
+    "5_1": {
+     "file": "johannesburg/t_5_1.json",
+     "bytes": 64444,
+     "sha256": "34051b73b497a3976c10224c5091a4cbbea6580eeea725e6b24a693a4736306e",
+     "roads": 55,
+     "buildings": 60
+    },
+    "5_2": {
+     "file": "johannesburg/t_5_2.json",
+     "bytes": 65806,
+     "sha256": "bca4991463de354b9601726b3e6f0434f07650420e177b1b5048585c3c03e46e",
+     "roads": 91,
+     "buildings": 22
+    },
+    "5_3": {
+     "file": "johannesburg/t_5_3.json",
+     "bytes": 62797,
+     "sha256": "ce3f96c96a8d4d7cfc55afc7f3fbeba1615c431f83095288953f1795eeb702cd",
+     "roads": 79,
+     "buildings": 7
+    },
+    "5_4": {
+     "file": "johannesburg/t_5_4.json",
+     "bytes": 116014,
+     "sha256": "4892adb91b93c36e8b38ecfdb521a4d5a2cd804a5e6833deaefb600367e15441",
+     "roads": 126,
+     "buildings": 322
+    },
+    "5_5": {
+     "file": "johannesburg/t_5_5.json",
+     "bytes": 98299,
+     "sha256": "55ffe7339da46cfbb4e06a16e480ea7781690550805b21e551950641481dc5cf",
+     "roads": 102,
+     "buildings": 190
+    },
+    "5_6": {
+     "file": "johannesburg/t_5_6.json",
+     "bytes": 50298,
+     "sha256": "7068e559fc24c5e7bc46da031743760ab51f9dbba86a26b7eca60bcaabc0d9ac",
+     "roads": 0,
+     "buildings": 0
+    },
+    "6_-6": {
+     "file": "johannesburg/t_6_-6.json",
+     "bytes": 51230,
+     "sha256": "416ab8fa4d648ecf3fcbf14ce54c759f0cdb415a0c63fb59ba7b6804dbc8006a",
+     "roads": 6,
+     "buildings": 0
+    },
+    "6_-5": {
+     "file": "johannesburg/t_6_-5.json",
+     "bytes": 53917,
+     "sha256": "82d3e7c10a9296d3363411b157b9668eb343fb842b2a36eaaea296fc74ca9217",
+     "roads": 16,
+     "buildings": 1
+    },
+    "6_-4": {
+     "file": "johannesburg/t_6_-4.json",
+     "bytes": 52359,
+     "sha256": "44055833f8e8c6cf5028ec30c964a6b517b12fab1e1b8d61d1b6ea0bf5b94dc6",
+     "roads": 14,
+     "buildings": 0
+    },
+    "6_-3": {
+     "file": "johannesburg/t_6_-3.json",
+     "bytes": 53166,
+     "sha256": "f9e706b818072d32d508e0cd24f5da823bd960fa3444d0c70b610608b388d86e",
+     "roads": 12,
+     "buildings": 6
+    },
+    "6_-2": {
+     "file": "johannesburg/t_6_-2.json",
+     "bytes": 54906,
+     "sha256": "85d95a8a74ebfe903b061074be056c610efb63d38a53965e5b12996f5499c6b2",
+     "roads": 16,
+     "buildings": 16
+    },
+    "6_-1": {
+     "file": "johannesburg/t_6_-1.json",
+     "bytes": 52417,
+     "sha256": "1bacbbf9e8a68a3aec7ea37c3a22f1283c66a3dd9c0baa12b0bd5888be058215",
+     "roads": 11,
+     "buildings": 1
+    },
+    "6_0": {
+     "file": "johannesburg/t_6_0.json",
+     "bytes": 53168,
+     "sha256": "322480440a9df3009da81b4fe8e6ace1486e1cec080986d3eac01b98e10b384d",
+     "roads": 15,
+     "buildings": 1
+    },
+    "6_1": {
+     "file": "johannesburg/t_6_1.json",
+     "bytes": 52875,
+     "sha256": "66c17c057c52f85310a72ff8197888cbc0ebbc94bd63621aa4bda01a96689cad",
+     "roads": 11,
+     "buildings": 1
+    },
+    "6_2": {
+     "file": "johannesburg/t_6_2.json",
+     "bytes": 51119,
+     "sha256": "2ab209e7bd0459e5659a7e057286fd9d86dbcf65580854bb31d4d7279f251e23",
+     "roads": 5,
+     "buildings": 1
+    },
+    "6_3": {
+     "file": "johannesburg/t_6_3.json",
+     "bytes": 51703,
+     "sha256": "dd0bcb78dc652381ba7f3aef98fa13e00d3344bb21183b13c12887080c3f6003",
+     "roads": 11,
+     "buildings": 0
+    },
+    "6_4": {
+     "file": "johannesburg/t_6_4.json",
+     "bytes": 51505,
+     "sha256": "294ddaecf961be95bf69579f58813bd45208b7308338358e5b20eeeee1b90d90",
+     "roads": 10,
+     "buildings": 0
+    },
+    "6_5": {
+     "file": "johannesburg/t_6_5.json",
+     "bytes": 51138,
+     "sha256": "ee4a36db6eee889cf4de4afe0330f0f63bc4efc5f22f0c3ceb9cd434c24658a2",
+     "roads": 4,
+     "buildings": 0
+    },
+    "6_6": {
+     "file": "johannesburg/t_6_6.json",
+     "bytes": 50298,
+     "sha256": "c0746193c8698cb2f2f1bb462f970284bce778a6669e1e7c315b4421d1bb4383",
+     "roads": 0,
+     "buildings": 0
+    }
+   },
+   "counts": {
+    "roads": 15374,
+    "buildings": 51961,
+    "parts": 2303,
+    "areas": 1040,
+    "pois": 890
+   },
+   "source": {
+    "file": "south-africa-261219.osm.pbf",
+    "sha256": "0f9bf758d5768642caa3a8383910b9b161eefab6de319320e0559f44a11ccb45",
+    "license": "© OpenStreetMap contributors · ODbL 1.0"
+   },
+   "horizon": {
+    "file": "johannesburg/horizon.json",
+    "bytes": 211449,
+    "sha256": "4fd31814714d826956e3216ac7d1ce973d9c48adef21a95d9fcafd0906ec97e8"
+   }
+  },
+  "durban": {
+   "name": "Durban",
+   "bbox": [
+    -29.898,
+    30.972,
+    -29.799,
+    31.068
+   ],
+   "zone": 36,
+   "south": true,
+   "e0": 309000,
+   "n0": 6696000,
+   "tile": 1000,
+   "grid": 96,
+   "terrain": {
+    "name": "AWS Terrain Tiles (Terrarium)",
+    "kind": "terrarium",
+    "zoom": 12,
+    "native": "SRTM ~30 m (NED/GEBCO elsewhere); zoom-12 grid is resampled",
+    "interpolation": "catmull-rom",
+    "license": "Public/open sources, see https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+    "redistributable": true,
+    "version": "live tiles fetched 2026-12-20",
+    "grid": 96,
+    "spacingM": 10.42,
+    "lods": [
+     1,
+     3,
+     8
+    ],
+    "heightUnit": "decimetres int16",
+    "roadBake": {
+     "version": 2,
+     "tool": "tools/world/bake_roads.mjs",
+     "field": "hc",
+     "unit": "centimetres, added to hm/10",
+     "note": "roads carved into the ground across tile edges; hm is the untouched DEM"
+    },
+    "seaDepth": "Estimated seabed in decimetres below sea level, uint8. Zero preserves DEM. Regenerate with tools/world/cape-shore.mjs after baking roads.",
+    "conditioning": "Estimated terrain from regional DEM median and smoothing passes, tools/world/metro-terrain.py"
+   },
+   "tiles": {
+    "-6_-6": {
+     "file": "durban/t_-6_-6.json",
+     "bytes": 51332,
+     "sha256": "7a73a627374c4e201ce0d58502cf9c473296f57f1d44ea5f56478bd89ace7c7f",
+     "roads": 6,
+     "buildings": 1
+    },
+    "-6_-5": {
+     "file": "durban/t_-6_-5.json",
+     "bytes": 51660,
+     "sha256": "547c9e0f22f4db196efabc3234b9077f84d21104a2e9e17e5a73b688d2e7de9c",
+     "roads": 7,
+     "buildings": 1
+    },
+    "-6_-4": {
+     "file": "durban/t_-6_-4.json",
+     "bytes": 51729,
+     "sha256": "bdc35b90b820251f5901a1666115cb66b6ae5c17aeed7821590d245924d299fc",
+     "roads": 6,
+     "buildings": 0
+    },
+    "-6_-3": {
+     "file": "durban/t_-6_-3.json",
+     "bytes": 51622,
+     "sha256": "f3a9bf67aa5172979b2912cebfe764d1cb61c0af873009fdd54012cad12e0808",
+     "roads": 6,
+     "buildings": 0
+    },
+    "-6_-2": {
+     "file": "durban/t_-6_-2.json",
+     "bytes": 51757,
+     "sha256": "4166344bd69c16137f66d87b1a4979f85e2fa918287664a7789a1daa6d92264a",
+     "roads": 9,
+     "buildings": 0
+    },
+    "-6_-1": {
+     "file": "durban/t_-6_-1.json",
+     "bytes": 50896,
+     "sha256": "ba1afaa3cb685ab547d619a63d0dac6e36d9d980cada31c7e8643d5441691720",
+     "roads": 2,
+     "buildings": 0
+    },
+    "-6_0": {
+     "file": "durban/t_-6_0.json",
+     "bytes": 50451,
+     "sha256": "388a52856a5b8ca4769d97335da5066c507cb52b281a51da31a3096f628d3fa8",
+     "roads": 1,
+     "buildings": 0
+    },
+    "-6_1": {
+     "file": "durban/t_-6_1.json",
+     "bytes": 51313,
+     "sha256": "5d58219c905996b40fa3ae883d3682aabaa9ab889d7ca1c6939dd4ec450a271d",
+     "roads": 6,
+     "buildings": 0
+    },
+    "-6_2": {
+     "file": "durban/t_-6_2.json",
+     "bytes": 52227,
+     "sha256": "d0e2033b9d784f1552bf1d0335491e5b566a2ce0db4cccd62f3967f4d7b87d6b",
+     "roads": 2,
+     "buildings": 0
+    },
+    "-6_3": {
+     "file": "durban/t_-6_3.json",
+     "bytes": 51591,
+     "sha256": "60cfe100d7d54372ea79d0c23f01061e99bfcbf50510289f866815d51c53fab4",
+     "roads": 6,
+     "buildings": 0
+    },
+    "-6_4": {
+     "file": "durban/t_-6_4.json",
+     "bytes": 50531,
+     "sha256": "0adb91bed935755e90a7a586863e9823c8a6c49d23f880d8d1df494d271dd084",
+     "roads": 1,
+     "buildings": 0
+    },
+    "-6_5": {
+     "file": "durban/t_-6_5.json",
+     "bytes": 50519,
+     "sha256": "c6e06ba5d0f86ddb9b135d4b0f78bd1f48a7a198660879efa751e98fa33e409d",
+     "roads": 1,
+     "buildings": 0
+    },
+    "-5_-6": {
+     "file": "durban/t_-5_-6.json",
+     "bytes": 118954,
+     "sha256": "95f1e18f1043670443046c124e3f57d9ebef2f45d7a54cce5534eb0977d14385",
+     "roads": 129,
+     "buildings": 368
+    },
+    "-5_-5": {
+     "file": "durban/t_-5_-5.json",
+     "bytes": 333600,
+     "sha256": "edf30d54ffd31ab5115802b941d69d7cf1bb7daeaaa0c410ae698c80ff078526",
+     "roads": 109,
+     "buildings": 2053
+    },
+    "-5_-4": {
+     "file": "durban/t_-5_-4.json",
+     "bytes": 168637,
+     "sha256": "404bc2261d0f3638634dfcb46a588bad4a42e1d3ad5bf422ba080bd92f881454",
+     "roads": 72,
+     "buildings": 813
+    },
+    "-5_-3": {
+     "file": "durban/t_-5_-3.json",
+     "bytes": 378078,
+     "sha256": "494170c4939e451688715c96751494505ad1fd53cda1c46419441e7edd9217f5",
+     "roads": 127,
+     "buildings": 2372
+    },
+    "-5_-2": {
+     "file": "durban/t_-5_-2.json",
+     "bytes": 249867,
+     "sha256": "6f9f8941e38d5fb8c61f8c279da15fdd9a10ff6b112c697821dfbb72aad5ee21",
+     "roads": 141,
+     "buildings": 1285
+    },
+    "-5_-1": {
+     "file": "durban/t_-5_-1.json",
+     "bytes": 408211,
+     "sha256": "e2ca817ae69580ae8bc29fa87bdcdb3ffc5ee34677e3b10b4e8cea4f3ba2fa01",
+     "roads": 178,
+     "buildings": 2671
+    },
+    "-5_0": {
+     "file": "durban/t_-5_0.json",
+     "bytes": 696299,
+     "sha256": "389e20ee4e8db8a71a730cee775ad91a94ab2603d7d303e44b14907ae65c264f",
+     "roads": 159,
+     "buildings": 5056
+    },
+    "-5_1": {
+     "file": "durban/t_-5_1.json",
+     "bytes": 183772,
+     "sha256": "3137a4b2883b9672df6b7db8102a2f4059a74bb12ae3158c2b5207a26d8a78f3",
+     "roads": 128,
+     "buildings": 821
+    },
+    "-5_2": {
+     "file": "durban/t_-5_2.json",
+     "bytes": 174313,
+     "sha256": "dd0e80a2344b1ea78423981512e169313ccafe07db7a6723533f9cfab5f441b6",
+     "roads": 119,
+     "buildings": 660
+    },
+    "-5_3": {
+     "file": "durban/t_-5_3.json",
+     "bytes": 160485,
+     "sha256": "c2f0a867526fa877c1a15b23e256a7535dd6a97e9ff8950f00a032b2f8e00c06",
+     "roads": 113,
+     "buildings": 575
+    },
+    "-5_4": {
+     "file": "durban/t_-5_4.json",
+     "bytes": 273517,
+     "sha256": "364558d037e2b0ea5c23f535a2d2a69901dc03858dde605cd98d36e0a4f040fb",
+     "roads": 101,
+     "buildings": 1467
+    },
+    "-5_5": {
+     "file": "durban/t_-5_5.json",
+     "bytes": 71200,
+     "sha256": "eb7bbfb2323de575ba50353a9628668e860be941c5acdc2b0f498d31b07f7372",
+     "roads": 81,
+     "buildings": 67
+    },
+    "-4_-6": {
+     "file": "durban/t_-4_-6.json",
+     "bytes": 117752,
+     "sha256": "75003f686b965edbb4538103aca51da7c33941e25eab536e93b89e4016ddcfbf",
+     "roads": 129,
+     "buildings": 375
+    },
+    "-4_-5": {
+     "file": "durban/t_-4_-5.json",
+     "bytes": 101981,
+     "sha256": "715280d352fd284f30d832e16f66e265603f59fdb1ab38b91f9598d7876bcc94",
+     "roads": 206,
+     "buildings": 151
+    },
+    "-4_-4": {
+     "file": "durban/t_-4_-4.json",
+     "bytes": 338784,
+     "sha256": "841fde70c7b50dc8d78d5373c308e6693225b0893a09a2564f0a2b11f5a1415e",
+     "roads": 137,
+     "buildings": 2170
+    },
+    "-4_-3": {
+     "file": "durban/t_-4_-3.json",
+     "bytes": 346660,
+     "sha256": "08b307b0c5164896cc3b6bc2f1873ebde8ee981656e7a15671005d6770561765",
+     "roads": 176,
+     "buildings": 1904
+    },
+    "-4_-2": {
+     "file": "durban/t_-4_-2.json",
+     "bytes": 293412,
+     "sha256": "b6c34a37e572bafa5810872ab930a79101991efe324df186e9cc78a0e2b2669f",
+     "roads": 262,
+     "buildings": 1477
+    },
+    "-4_-1": {
+     "file": "durban/t_-4_-1.json",
+     "bytes": 231964,
+     "sha256": "27acf23c9b53267e03fbd92a3230eb82f5030a5ebbc3a207b21a8153c89d6528",
+     "roads": 295,
+     "buildings": 932
+    },
+    "-4_0": {
+     "file": "durban/t_-4_0.json",
+     "bytes": 292538,
+     "sha256": "b5f3cb87575aa2a1162e4df1c04671bfb9cfc161b9dff212363831e6505fe0cb",
+     "roads": 181,
+     "buildings": 1519
+    },
+    "-4_1": {
+     "file": "durban/t_-4_1.json",
+     "bytes": 240249,
+     "sha256": "0d0e88658822772060800e99a4c59250f69a790fdd5a6c6ed03729474c34d8c3",
+     "roads": 142,
+     "buildings": 1151
+    },
+    "-4_2": {
+     "file": "durban/t_-4_2.json",
+     "bytes": 278515,
+     "sha256": "949b01dabf94606cb532cae76652d656eb149559353808b1929650f30d1756be",
+     "roads": 139,
+     "buildings": 1485
+    },
+    "-4_3": {
+     "file": "durban/t_-4_3.json",
+     "bytes": 210724,
+     "sha256": "690451facad7ddc5b876c8b05fe420b308a598793c414beab1917fb1f7ffe1f0",
+     "roads": 228,
+     "buildings": 878
+    },
+    "-4_4": {
+     "file": "durban/t_-4_4.json",
+     "bytes": 132857,
+     "sha256": "f946a1390ea5a5f60a12f706e8c6afe8b41150ec4b463d7838ee3affcd187f17",
+     "roads": 196,
+     "buildings": 449
+    },
+    "-4_5": {
+     "file": "durban/t_-4_5.json",
+     "bytes": 65167,
+     "sha256": "83a5410edfb1f1ffe8c24f34769038584f9f558ce115e6132e96ec4fac128c39",
+     "roads": 40,
+     "buildings": 69
+    },
+    "-3_-6": {
+     "file": "durban/t_-3_-6.json",
+     "bytes": 163109,
+     "sha256": "fc1bfaa5b21e8b3a82b7817fe89bd549c89682a9c8e5913716d415ac86647171",
+     "roads": 112,
+     "buildings": 728
+    },
+    "-3_-5": {
+     "file": "durban/t_-3_-5.json",
+     "bytes": 111327,
+     "sha256": "b1cd611307f7e9694ee56b12658b463f18bf2336ba9dfa2937685f622fcec3aa",
+     "roads": 209,
+     "buildings": 228
+    },
+    "-3_-4": {
+     "file": "durban/t_-3_-4.json",
+     "bytes": 338703,
+     "sha256": "25a9facae584bcfa588e5d4412e7d031e506a21af35cb33fcb6651178d421768",
+     "roads": 134,
+     "buildings": 1969
+    },
+    "-3_-3": {
+     "file": "durban/t_-3_-3.json",
+     "bytes": 310149,
+     "sha256": "157cc6424580aac6fcb2483c760bc338d887ed0b78c29759afc56a531df940f2",
+     "roads": 224,
+     "buildings": 1577
+    },
+    "-3_-2": {
+     "file": "durban/t_-3_-2.json",
+     "bytes": 314790,
+     "sha256": "8178f3a156a058e120770407b991d88515beca3fdb4e46c760d5680e00ae1285",
+     "roads": 245,
+     "buildings": 1537
+    },
+    "-3_-1": {
+     "file": "durban/t_-3_-1.json",
+     "bytes": 288738,
+     "sha256": "5d380f542dd900b5a97e76b6c9fe7cd1b9fef94766667645d115829f3b1a8e27",
+     "roads": 215,
+     "buildings": 1407
+    },
+    "-3_0": {
+     "file": "durban/t_-3_0.json",
+     "bytes": 278108,
+     "sha256": "152755f7bef696dca7ce1827cdf24708062ab6c6dd3caf8abd26323aa9fd9341",
+     "roads": 286,
+     "buildings": 1309
+    },
+    "-3_1": {
+     "file": "durban/t_-3_1.json",
+     "bytes": 286940,
+     "sha256": "ea9ecb73c531a8723a15875c1bb97d37212efff2a71af6ae7c5458ae3baca85e",
+     "roads": 260,
+     "buildings": 1485
+    },
+    "-3_2": {
+     "file": "durban/t_-3_2.json",
+     "bytes": 175501,
+     "sha256": "3c41c0fea4acc765a4b41160e50df073978daa5f09a1bf2ac07f4a759cad613e",
+     "roads": 185,
+     "buildings": 773
+    },
+    "-3_3": {
+     "file": "durban/t_-3_3.json",
+     "bytes": 88484,
+     "sha256": "0b086aefbf1873dbc5130a8886ffe6614e56f1934be804fd92b31ff7f407a6a3",
+     "roads": 94,
+     "buildings": 189
+    },
+    "-3_4": {
+     "file": "durban/t_-3_4.json",
+     "bytes": 71765,
+     "sha256": "c33bc34f54e98595319f7d441909330396cc13b43df955743c9442a9bf11297b",
+     "roads": 53,
+     "buildings": 113
+    },
+    "-3_5": {
+     "file": "durban/t_-3_5.json",
+     "bytes": 54119,
+     "sha256": "8d93e2861aab2797e3a73559a8ef9b16531be635554110885a03223ed5bc4eff",
+     "roads": 7,
+     "buildings": 22
+    },
+    "-2_-6": {
+     "file": "durban/t_-2_-6.json",
+     "bytes": 136911,
+     "sha256": "4c71c5ff1488d0ce476bc681c6a713f281b92e8df7d4c4a1f8ef9c97a22f4e24",
+     "roads": 110,
+     "buildings": 548
+    },
+    "-2_-5": {
+     "file": "durban/t_-2_-5.json",
+     "bytes": 193354,
+     "sha256": "a607f3e22eac5157dfb871670ae5183ed7904c44f3a3a0d0cf726face6ccb458",
+     "roads": 155,
+     "buildings": 952
+    },
+    "-2_-4": {
+     "file": "durban/t_-2_-4.json",
+     "bytes": 316295,
+     "sha256": "a6a43e6dbfcbf16bf090c09322484565c6b2edc9f43815e6c3c45943c6a2b6c1",
+     "roads": 224,
+     "buildings": 1779
+    },
+    "-2_-3": {
+     "file": "durban/t_-2_-3.json",
+     "bytes": 269123,
+     "sha256": "10a6b95c47bf4ca0fb73efc042e38d776d71414ce6b5b3fe1badbf196184ac3d",
+     "roads": 204,
+     "buildings": 1176
+    },
+    "-2_-2": {
+     "file": "durban/t_-2_-2.json",
+     "bytes": 303011,
+     "sha256": "aa8a2b88dc6b5e1c90e1d708b6ad9408aa2ebefe7d7ef107ac6203c00034feb6",
+     "roads": 184,
+     "buildings": 1477
+    },
+    "-2_-1": {
+     "file": "durban/t_-2_-1.json",
+     "bytes": 200506,
+     "sha256": "bad1ca5b8f9e5d73ddcc1691920e980a06f5e039aac7b60fcfa32b868ef64bb3",
+     "roads": 257,
+     "buildings": 760
+    },
+    "-2_0": {
+     "file": "durban/t_-2_0.json",
+     "bytes": 207884,
+     "sha256": "e57ef8a1632d8a879d721a28a8fd18952edf4ad2120bc26b9ff964d44b21ce1c",
+     "roads": 406,
+     "buildings": 712
+    },
+    "-2_1": {
+     "file": "durban/t_-2_1.json",
+     "bytes": 172903,
+     "sha256": "4de27ebd4b241c641a58882016e69a7974cb88fc7fcd903e5b2e87ed82846108",
+     "roads": 293,
+     "buildings": 618
+    },
+    "-2_2": {
+     "file": "durban/t_-2_2.json",
+     "bytes": 74279,
+     "sha256": "4b9fed2d106d6dec0a4952dc923309bc2315a5330bac265a8e3b9ae824302075",
+     "roads": 73,
+     "buildings": 106
+    },
+    "-2_3": {
+     "file": "durban/t_-2_3.json",
+     "bytes": 53622,
+     "sha256": "4e31e7299774bc30accc684d29edf80de08da4b595c777e0bf9642d7f2954756",
+     "roads": 14,
+     "buildings": 11
+    },
+    "-2_4": {
+     "file": "durban/t_-2_4.json",
+     "bytes": 66835,
+     "sha256": "117d0edddb376db5ba4eac5012f34879c4adc2b3995a152bc8900f147182c547",
+     "roads": 27,
+     "buildings": 105
+    },
+    "-2_5": {
+     "file": "durban/t_-2_5.json",
+     "bytes": 54659,
+     "sha256": "3678bbcae11e2a3e5245a4342ac98f849983549fd6050a60790596a231f60c6e",
+     "roads": 21,
+     "buildings": 15
+    },
+    "-1_-6": {
+     "file": "durban/t_-1_-6.json",
+     "bytes": 306073,
+     "sha256": "cf1908e218c79670a800725623c68c968f1b9d54794ceee2e6e7a72333ce9f90",
+     "roads": 133,
+     "buildings": 1650
+    },
+    "-1_-5": {
+     "file": "durban/t_-1_-5.json",
+     "bytes": 88767,
+     "sha256": "a5eaa1d951d1b3b550847e538d3f82ab9dcee1c0c58b95a56722320fb298fd02",
+     "roads": 86,
+     "buildings": 163
+    },
+    "-1_-4": {
+     "file": "durban/t_-1_-4.json",
+     "bytes": 213650,
+     "sha256": "bc41bb1b5881ffc6de048aa1d7124786a3c8c452c1fc66904d42458e395321d0",
+     "roads": 137,
+     "buildings": 989
+    },
+    "-1_-3": {
+     "file": "durban/t_-1_-3.json",
+     "bytes": 242896,
+     "sha256": "6d112868eb833c54776a2a6d56bfc692a171dca992742ebe97bf9c7dbb92ba65",
+     "roads": 212,
+     "buildings": 1092
+    },
+    "-1_-2": {
+     "file": "durban/t_-1_-2.json",
+     "bytes": 223433,
+     "sha256": "346378500065be486b9925329f9a183ff141f5308913461b22781175fac2d271",
+     "roads": 315,
+     "buildings": 893
+    },
+    "-1_-1": {
+     "file": "durban/t_-1_-1.json",
+     "bytes": 129028,
+     "sha256": "b18841b29c8730d77ddcaeaf30822d3934e0a1746b6d2cbc4151cc76f12cefbd",
+     "roads": 248,
+     "buildings": 304
+    },
+    "-1_0": {
+     "file": "durban/t_-1_0.json",
+     "bytes": 213386,
+     "sha256": "2525e2665952aa77edf3e11899c2e5a4e8d343ef5f056354adfb9d86b50a63e5",
+     "roads": 349,
+     "buildings": 732
+    },
+    "-1_1": {
+     "file": "durban/t_-1_1.json",
+     "bytes": 134841,
+     "sha256": "6fb0fc3e44e473d539f698da5f766c88c47861952753c8df6812017dbdf18c83",
+     "roads": 201,
+     "buildings": 352
+    },
+    "-1_2": {
+     "file": "durban/t_-1_2.json",
+     "bytes": 50575,
+     "sha256": "6ba2f8982436f46f4b4076298580bb5475b3ecdc0c91ba120b6d2254c7512dc0",
+     "roads": 3,
+     "buildings": 0
+    },
+    "-1_3": {
+     "file": "durban/t_-1_3.json",
+     "bytes": 69642,
+     "sha256": "7f726cae32d0f3dc69f29f60c54784e9ad3876b34bdc096e98e2eafa5972c20e",
+     "roads": 83,
+     "buildings": 73
+    },
+    "-1_4": {
+     "file": "durban/t_-1_4.json",
+     "bytes": 89112,
+     "sha256": "e218d271cd4e6abf1fc37ee9bf341a9d2e1bb06c98778d69746710d89eee493c",
+     "roads": 68,
+     "buildings": 171
+    },
+    "-1_5": {
+     "file": "durban/t_-1_5.json",
+     "bytes": 53466,
+     "sha256": "4c68162b859c155df3f938a6bf18867fad57123040723fe62de6692a0a7dfe6d",
+     "roads": 11,
+     "buildings": 7
+    },
+    "0_-6": {
+     "file": "durban/t_0_-6.json",
+     "bytes": 267192,
+     "sha256": "9523f895c013c482d58053f0f14ef35c294714eb1b6b422d3d4b20a4a2435d93",
+     "roads": 168,
+     "buildings": 1301
+    },
+    "0_-5": {
+     "file": "durban/t_0_-5.json",
+     "bytes": 89187,
+     "sha256": "bfe3bb3ce81d34a5a23736ddbaaf28d6a0cd83de2375e6c148d0caabd8ed95a5",
+     "roads": 87,
+     "buildings": 168
+    },
+    "0_-4": {
+     "file": "durban/t_0_-4.json",
+     "bytes": 146648,
+     "sha256": "efe3921f1343096f1328eec1c325bfdf24e079f3cfd232f2a69fc7727fed2a00",
+     "roads": 208,
+     "buildings": 522
+    },
+    "0_-3": {
+     "file": "durban/t_0_-3.json",
+     "bytes": 141615,
+     "sha256": "eb16ea7cc32475a1f3d35b589591ab4e3b0c1e2cec4204c3da01021b1f0b6f9c",
+     "roads": 261,
+     "buildings": 401
+    },
+    "0_-2": {
+     "file": "durban/t_0_-2.json",
+     "bytes": 116725,
+     "sha256": "b80c08bef4842746cc018243fc510aecb63f3fe6b965906090852afee7f43eb7",
+     "roads": 333,
+     "buildings": 160
+    },
+    "0_-1": {
+     "file": "durban/t_0_-1.json",
+     "bytes": 147562,
+     "sha256": "f68bcb1f908e202c0d3b56a4f920a57b6d93571f0de596def151cd62e72d88d8",
+     "roads": 498,
+     "buildings": 173
+    },
+    "0_0": {
+     "file": "durban/t_0_0.json",
+     "bytes": 160506,
+     "sha256": "0f9f7931f682f9880814b007e4ba15bc43716bddd78742942b1302c83a544d27",
+     "roads": 321,
+     "buildings": 384
+    },
+    "0_1": {
+     "file": "durban/t_0_1.json",
+     "bytes": 70082,
+     "sha256": "8ce37a04dc68201288eab8fbfce4fe30fff0fa75374d43d619e09f2225c318ff",
+     "roads": 58,
+     "buildings": 63
+    },
+    "0_2": {
+     "file": "durban/t_0_2.json",
+     "bytes": 52944,
+     "sha256": "f8a25b015aea9959c7c870a0e8010c109ebcdf587aa54f0d2e8398a7a66592e1",
+     "roads": 19,
+     "buildings": 3
+    },
+    "0_3": {
+     "file": "durban/t_0_3.json",
+     "bytes": 78185,
+     "sha256": "5cf22c667df8787910428c8a95b787aff8fef9acb3c197465dd06de2f7df13c2",
+     "roads": 76,
+     "buildings": 143
+    },
+    "0_4": {
+     "file": "durban/t_0_4.json",
+     "bytes": 136502,
+     "sha256": "92fa75f197546f5be5c0f24fcde03cf91973a9bb5456393b12f59e41d1447c15",
+     "roads": 80,
+     "buildings": 493
+    },
+    "0_5": {
+     "file": "durban/t_0_5.json",
+     "bytes": 77027,
+     "sha256": "172bd50165cc965eeb6912ee6ec88c981bb25dd758fd884f25619922ad9557d7",
+     "roads": 24,
+     "buildings": 173
+    },
+    "1_-6": {
+     "file": "durban/t_1_-6.json",
+     "bytes": 159287,
+     "sha256": "cdc374ed4434a582a9d1033c44acf728ae60b50f5f7eb2c93b830aa0a611548b",
+     "roads": 165,
+     "buildings": 511
+    },
+    "1_-5": {
+     "file": "durban/t_1_-5.json",
+     "bytes": 82616,
+     "sha256": "19b82f39151ed6e49f0d842cb49b48ea98d5136d194f519213dd0afa58110093",
+     "roads": 92,
+     "buildings": 16
+    },
+    "1_-4": {
+     "file": "durban/t_1_-4.json",
+     "bytes": 71501,
+     "sha256": "ec9450939bf683c34f1d1f6304b66c9f22b8606ca33a85e8ee159db20e5f9e82",
+     "roads": 30,
+     "buildings": 11
+    },
+    "1_-3": {
+     "file": "durban/t_1_-3.json",
+     "bytes": 82908,
+     "sha256": "13f4b5911040e2e2eda5b8c4b6bff777c9d676336c028a9a1851b0a193034f60",
+     "roads": 106,
+     "buildings": 22
+    },
+    "1_-2": {
+     "file": "durban/t_1_-2.json",
+     "bytes": 97495,
+     "sha256": "fb01297626c0264710308522520c8cb1288a674a45a2570a1fa260dd6cd82e69",
+     "roads": 142,
+     "buildings": 40
+    },
+    "1_-1": {
+     "file": "durban/t_1_-1.json",
+     "bytes": 123629,
+     "sha256": "d07348f678d95314ea8472a33a5576b14b6ad107deaffbce05db085ba6a9efc3",
+     "roads": 271,
+     "buildings": 84
+    },
+    "1_0": {
+     "file": "durban/t_1_0.json",
+     "bytes": 163041,
+     "sha256": "610591fdaab8b21635f0c1a2c6581e2885059cc26189f941f321330ecc55824d",
+     "roads": 277,
+     "buildings": 346
+    },
+    "1_1": {
+     "file": "durban/t_1_1.json",
+     "bytes": 112518,
+     "sha256": "c583736d83b94fa7c41672dac7f6664cdb553a5122499ab745b56d3f16f30238",
+     "roads": 201,
+     "buildings": 208
+    },
+    "1_2": {
+     "file": "durban/t_1_2.json",
+     "bytes": 58294,
+     "sha256": "371249864145d7601f38066547a3662755053d1839c70de8e7e3fc02f757a0d5",
+     "roads": 32,
+     "buildings": 15
+    },
+    "1_3": {
+     "file": "durban/t_1_3.json",
+     "bytes": 84671,
+     "sha256": "702a43ab4f7581b4576d184772e6fe0f377b4c67e004f8e6e4f96fc7d4caabf2",
+     "roads": 40,
+     "buildings": 168
+    },
+    "1_4": {
+     "file": "durban/t_1_4.json",
+     "bytes": 137145,
+     "sha256": "11ba99e9d401ff9ca8028cabc0a6ef6f1da45ff104839fed305f369516117df2",
+     "roads": 66,
+     "buildings": 431
+    },
+    "1_5": {
+     "file": "durban/t_1_5.json",
+     "bytes": 73353,
+     "sha256": "b4f8e9e8914a1ed298a4f45dd4f5a0b9a30c9394053c141cf62c4edc92a789f3",
+     "roads": 14,
+     "buildings": 28
+    },
+    "2_-6": {
+     "file": "durban/t_2_-6.json",
+     "bytes": 62861,
+     "sha256": "a351d7722876c8539060d00674ef983b314e66e4930288dd714da9241a1e5bb1",
+     "roads": 0,
+     "buildings": 0
+    },
+    "2_-5": {
+     "file": "durban/t_2_-5.json",
+     "bytes": 62861,
+     "sha256": "dd01b4b1c712d4b4e24236677a7f7c2bafb6d133e7cf441c180b1185e6543cbd",
+     "roads": 0,
+     "buildings": 0
+    },
+    "2_-4": {
+     "file": "durban/t_2_-4.json",
+     "bytes": 62861,
+     "sha256": "b720cd085d3a8cf43d50f0e7a7553fa77aff702a2fe03f6b09359f82e8e4d003",
+     "roads": 0,
+     "buildings": 0
+    },
+    "2_-3": {
+     "file": "durban/t_2_-3.json",
+     "bytes": 62861,
+     "sha256": "fb651c810c38e42ef2522d8fa7f88641f6c9ef02ae0f7a17731d2d3a4dfc115a",
+     "roads": 0,
+     "buildings": 0
+    },
+    "2_-2": {
+     "file": "durban/t_2_-2.json",
+     "bytes": 62861,
+     "sha256": "a645d9cb7c9800cf00ff1148623267ec35465025fe0a35bfd6733df5ee60c491",
+     "roads": 0,
+     "buildings": 0
+    },
+    "2_-1": {
+     "file": "durban/t_2_-1.json",
+     "bytes": 62861,
+     "sha256": "0130ddcbefdabf3823af43f2a2e9d1c9635cc776cc8687178e71021dd560a45f",
+     "roads": 0,
+     "buildings": 0
+    },
+    "2_0": {
+     "file": "durban/t_2_0.json",
+     "bytes": 63430,
+     "sha256": "6752e5936af93eae0db130465bb2758bc0d4549fa3be073e062524003f699250",
+     "roads": 0,
+     "buildings": 0
+    },
+    "2_1": {
+     "file": "durban/t_2_1.json",
+     "bytes": 118778,
+     "sha256": "ced38b399d6731576d30843fa285e46018ac8d51d50084510f22ea5a675cb527",
+     "roads": 252,
+     "buildings": 82
+    },
+    "2_2": {
+     "file": "durban/t_2_2.json",
+     "bytes": 96089,
+     "sha256": "b324920374fe006f3a8d7a323f3b87802307af28847430a6fc77b382af83ac2c",
+     "roads": 166,
+     "buildings": 125
+    },
+    "2_3": {
+     "file": "durban/t_2_3.json",
+     "bytes": 67253,
+     "sha256": "eb9176334e0f48af12d1f43c65242296246d9f5fb3f13cf62c58057865d9fa8c",
+     "roads": 8,
+     "buildings": 94
+    },
+    "2_4": {
+     "file": "durban/t_2_4.json",
+     "bytes": 76730,
+     "sha256": "00f9dddf68ba4e9c8165892de6f3a176d1578443537354ddc68ae7cd9c9fde12",
+     "roads": 12,
+     "buildings": 83
+    },
+    "2_5": {
+     "file": "durban/t_2_5.json",
+     "bytes": 65073,
+     "sha256": "31d99a6fbcf87aeb71017f8c6d82cb10821d766ee50ffd6af55a746c8014189e",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_-6": {
+     "file": "durban/t_3_-6.json",
+     "bytes": 62861,
+     "sha256": "690eb7d1aae32263b0ac6f83944c318b50c70e1948d59100bcc2101dd03b28fc",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_-5": {
+     "file": "durban/t_3_-5.json",
+     "bytes": 62861,
+     "sha256": "9696db83ffd0687df54c457c51ee09738ecd90d43768c0b1a28d11e6970c11e7",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_-4": {
+     "file": "durban/t_3_-4.json",
+     "bytes": 62861,
+     "sha256": "f259438b08ba28244df46f6f7f0f3bf58c178e58eaf1bf3a787abbe031c39d6c",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_-3": {
+     "file": "durban/t_3_-3.json",
+     "bytes": 62861,
+     "sha256": "627b7c336221821e3c983951e2d325755e615599f745e3ce1f7525a58ddf463e",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_-2": {
+     "file": "durban/t_3_-2.json",
+     "bytes": 62861,
+     "sha256": "67ae020a4f88b095cc47dee04e8a84fcdbe49fd172390217a0ee35b706f6e9d5",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_-1": {
+     "file": "durban/t_3_-1.json",
+     "bytes": 62861,
+     "sha256": "c0788e1356937ecb8d45acf3f6fe28c14e4399fc87debcb0b6d73d68a0186001",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_0": {
+     "file": "durban/t_3_0.json",
+     "bytes": 62860,
+     "sha256": "238a8aaa6d61be7a1278057849f4ca9f5a30a1a8806aecf123738beaf15d35f2",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_1": {
+     "file": "durban/t_3_1.json",
+     "bytes": 64197,
+     "sha256": "74a95a2f79f2ec3c068cb8b9f4fd35843ca2c21c6cd877606d5bd535f7488763",
+     "roads": 1,
+     "buildings": 1
+    },
+    "3_2": {
+     "file": "durban/t_3_2.json",
+     "bytes": 74109,
+     "sha256": "40900bedb89e0faa2f2d3b547db731735bdbda9ff613d09f105128c52179d0c0",
+     "roads": 17,
+     "buildings": 39
+    },
+    "3_3": {
+     "file": "durban/t_3_3.json",
+     "bytes": 69193,
+     "sha256": "b88901b223e74ba672e0f3d4ca20b7f4eec38baf56f71de182c2e500203484b6",
+     "roads": 9,
+     "buildings": 18
+    },
+    "3_4": {
+     "file": "durban/t_3_4.json",
+     "bytes": 65104,
+     "sha256": "3ed83801b323bb3f1a029cd1ae83967bfbba95a66a2cc8b416fd8f151c9e790b",
+     "roads": 0,
+     "buildings": 0
+    },
+    "3_5": {
+     "file": "durban/t_3_5.json",
+     "bytes": 65125,
+     "sha256": "898c725bcdeb639cd4bd4031ded3c884b04d669c20178948f211f23d83e53702",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_-6": {
+     "file": "durban/t_4_-6.json",
+     "bytes": 62861,
+     "sha256": "ac0ef1a9d0aa7bced39638fc9ec68a013d1b928b578df8396ab8ebbff0514e77",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_-5": {
+     "file": "durban/t_4_-5.json",
+     "bytes": 62861,
+     "sha256": "b24df0fd33e7ddc4a89457fe9a31cef2d21539707bd841e8f8b4492df7e6febc",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_-4": {
+     "file": "durban/t_4_-4.json",
+     "bytes": 62861,
+     "sha256": "07d2c387d162b518519c1607653215d560bf46ba473a7fc332c23200ec95ca48",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_-3": {
+     "file": "durban/t_4_-3.json",
+     "bytes": 62861,
+     "sha256": "377e3e22e37f8c09581c260f750d884568b29290f9456634704fe0c1e257eccf",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_-2": {
+     "file": "durban/t_4_-2.json",
+     "bytes": 62861,
+     "sha256": "94c1f18df7fafd78af9fb24fe2b27d62e56997de356e09960bc0e972e3c2e4c4",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_-1": {
+     "file": "durban/t_4_-1.json",
+     "bytes": 62861,
+     "sha256": "15ec084b9fd0608e2067b3461defadd9d345eccb969da74ea88d760ae3e9b492",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_0": {
+     "file": "durban/t_4_0.json",
+     "bytes": 62860,
+     "sha256": "ad5025801b442038c41de15264ecc9b0234dacd98fad0350aa84fa8cd5792c95",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_1": {
+     "file": "durban/t_4_1.json",
+     "bytes": 62860,
+     "sha256": "3dacc2fd738b6a76b0f790e718a25d178720cf97be86c050adb775649eadb047",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_2": {
+     "file": "durban/t_4_2.json",
+     "bytes": 62860,
+     "sha256": "11e7a7b53ab55c2e4bf123b364ad70bf190dbe3b23dfa1a769eb0b9d46771c81",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_3": {
+     "file": "durban/t_4_3.json",
+     "bytes": 62860,
+     "sha256": "f0d75698370c2409bdfa658eb16ffd085930e37e988566f99b2ead5a24f8b6c4",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_4": {
+     "file": "durban/t_4_4.json",
+     "bytes": 62860,
+     "sha256": "0967c6a74c5b4dc7fb67d72a225087503ffafa26a72d03305905f6f0dcec47a5",
+     "roads": 0,
+     "buildings": 0
+    },
+    "4_5": {
+     "file": "durban/t_4_5.json",
+     "bytes": 62860,
+     "sha256": "c8d304c7e962f47e3fc27450f19767c12d433bc88acdebeb8b313bafb444516e",
+     "roads": 0,
+     "buildings": 0
+    }
+   },
+   "counts": {
+    "roads": 11707,
+    "buildings": 63098,
+    "parts": 124,
+    "areas": 589,
+    "pois": 630
+   },
+   "source": {
+    "file": "south-africa-261219.osm.pbf",
+    "sha256": "0f9bf758d5768642caa3a8383910b9b161eefab6de319320e0559f44a11ccb45",
+    "license": "© OpenStreetMap contributors · ODbL 1.0"
+   },
+   "horizon": {
+    "file": "durban/horizon.json",
+    "bytes": 159696,
+    "sha256": "c74ab8f3aa380767518c9c6c191cbd8a6f73deb5c015e607ed3f983876ecb0d0"
+   }
   }
  },
  "national": {

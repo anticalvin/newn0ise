@@ -29,19 +29,20 @@ export class OverviewMap {
     x.putImageData(img, 0, 0); this.relief = c; this.ready = true;
     const search = this.el.querySelector('#gmp input'), list = this.el.querySelector('#gmp select');
     const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-    const places = [...nat.places, ...(g.provider.destinations || [])].map(p => ({ ...p, key: fold(p.n), region: this.regionAt(p.lat, p.lon)?.k }))
+    const places = [...nat.places, ...(g.provider.destinations || []), ...(g.provider.localities || [])].map(p => ({ ...p, key: fold(p.n), region: this.regionAt(p.lat, p.lon)?.k }))
       .sort((a,b) => a.key.localeCompare(b.key));
     const regions = Object.entries(man.regions).map(([region,r]) => ({
       n: r.name, key: fold(r.name), region, lat: (r.bbox[0]+r.bbox[2])/2, lon: (r.bbox[1]+r.bbox[3])/2
     }));
     let matches;
     search.oninput = () => {
-      const q = fold(search.value);
-      matches = [...regions, ...places].filter(p => p.key.includes(q) && (q || !p.k?.includes(':')));
-      if (q) matches.sort((a,b) => a.key.indexOf(q) - b.key.indexOf(q));
+      const query = fold(search.value);
+      const q = ({jhb:'johannesburg',cpt:'cape town',dbn:'durban',joburg:'johannesburg'})[query] || query;
+      matches = [...regions, ...places].filter(p => p.key.includes(q) && (q || !p.k || ['landmark','city'].includes(p.k)));
+      if (q) matches.sort((a,b) => Number(b.key===q)-Number(a.key===q) || a.key.indexOf(q)-b.key.indexOf(q));
       list.replaceChildren(new Option(matches.length ? 'Travel to · ' + matches.length : 'No matches', ''),
         ...matches.slice(0,q ? 120 : matches.length).map((p,i) => {
-          const detail = p.k?.includes(':') ? p.k.split(':')[1].replaceAll('_',' ') + ' · ' + p.lat.toFixed(3) + ', ' + p.lon.toFixed(3) : p.region ? 'streets' : 'relief';
+          const detail = p.k==='landmark' ? man.regions[p.region].name : p.k?.includes(':') ? p.k.split(':')[1].replaceAll('_',' ') + ' · ' + p.lat.toFixed(3) + ', ' + p.lon.toFixed(3) : p.region ? 'streets' : 'relief · '+p.lat.toFixed(2)+', '+p.lon.toFixed(2);
           return new Option(p.n + ' · ' + detail, String(i));
         }));
     };
