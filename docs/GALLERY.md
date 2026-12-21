@@ -49,11 +49,11 @@ A generative sketch running beside its editable source.
 
 ## 05 · Effects
 
-[Open Effects](https://n0ise.art/effects) · Archived editor screenshot; sample, not webcam
+[Open Effects](https://n0ise.art/effects) · Current-source browser capture
 
-[![A planet sample through an effects look, with the controls open.](ui/after/effects-desktop.png)](ui/after/effects-desktop.png)
+[![The n0body specimen sheet recolored with Cross Process beside the shadow tint, highlight tint and contrast controls.](media/effects-ghost-preview.jpg)](media/effects-ghost-preview.jpg)
 
-A planet sample through an effects look, with the controls open.
+The n0body Specimen 003 sheet, imported as an image and graded in Effects.
 
 ## 06 · Camera
 
@@ -65,11 +65,11 @@ The camera start screen with a way to try the experience without using a webcam.
 
 ## 07 · Sigil
 
-[Open Sigil](https://n0ise.art/3d) · Archived phone-sized browser screenshot; not a physical iPhone
+[Open Sigil](https://n0ise.art/3d) · Current-source browser capture
 
-[![Sigil open in the 3D workspace at a narrow viewport, showing its tool strip and scene.](ui/s3d/s3d-sigil-phone.png)](ui/s3d/s3d-sigil-phone.png)
+[![A chrome n0body contour with three eye marks in Sigil, with Draw selected and its brush and material controls visible.](media/sigil-ghost-drawing.jpg)](media/sigil-ghost-drawing.jpg)
 
-Sigil open in the 3D workspace at a narrow viewport, showing its tool strip and scene.
+A chrome n0body contour drawn stroke by stroke in Sigil.
 
 ## 08 · Character
 
