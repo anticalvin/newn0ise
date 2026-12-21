@@ -43,6 +43,20 @@ export function physProps(THREE,m,P){
   m.needsUpdate=true;
 }
 
+
+// Keep the Physical shader variant when copying the Standard surface properties.
+// Three's Standard copy resets defines to STANDARD-only, which breaks IOR and transmission.
+export function standardToPhysicalMaterial(THREE,source){
+  if(!source.isMeshStandardMaterial||source.isMeshPhysicalMaterial)return source;
+  const physical=new THREE.MeshPhysicalMaterial(),defines=physical.defines,userData=source.userData;
+  try{source.userData={};THREE.MeshStandardMaterial.prototype.copy.call(physical,source);}
+  finally{source.userData=userData;}
+  physical.defines=defines;
+  physical.userData={pbOrig:{color:physical.color.clone(),metalness:physical.metalness,roughness:physical.roughness,
+    emissive:physical.emissive.clone(),emissiveIntensity:physical.emissiveIntensity,transparent:physical.transparent}};
+  return physical;
+}
+
 export function createMatStudio(c){
   const {THREE,RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph,setEnvHdr,pane,dom,camera,controls,LGT,renderScene,createBall,fxOpen,gotoTab,peek,openLook,sigilUse,undo,redo,commit}=c;
   const meshes=o=>{const out=[];if(!o||!o.holder)return out;o.holder.traverse(n=>{if(n.isMesh&&!n.isSplatMesh&&n.geometry&&n.material&&!(n.userData&&n.userData.noView))out.push(n);});return out;};
@@ -59,13 +73,8 @@ export function createMatStudio(c){
     meshes(o).forEach(n=>{(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial)todo.push(n);});});
     if(!todo.length)return false;
     if(o.nmat)ngClear(o);
-    const swap=(n,m)=>{
-      if(!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial)return m;
-      const ud=m.userData;m.userData={};const p=new THREE.MeshPhysicalMaterial();THREE.MeshStandardMaterial.prototype.copy.call(p,m);m.userData=ud;
-      p.userData={pbOrig:{color:p.color.clone(),metalness:p.metalness,roughness:p.roughness,emissive:p.emissive.clone(),emissiveIntensity:p.emissiveIntensity,transparent:p.transparent}};
-      return p;};
     new Set(todo).forEach(n=>{
-      const list=Array.isArray(n.material)?n.material:[n.material];const next=list.map(m=>swap(n,m));
+      const list=Array.isArray(n.material)?n.material:[n.material];const next=list.map(m=>standardToPhysicalMaterial(THREE,m));
       const sh=n.material===(Array.isArray(n.material)?n.material:list[0]);
       const was=n.material,wasU=n.userData._mat;
       n.material=Array.isArray(was)?next:next[0];
