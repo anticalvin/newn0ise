@@ -596,25 +596,30 @@ export function createMatStudio(c){
     SEC.env=host=>{const s=sec(host,'Environment','CC0');s.appendChild(el('div','note','The light and reflections your materials see. Pick a real place to judge glass and metal.'));
       const r=el('div','chips');r.append(btn('Studio','',()=>{studioEnv(pv);bump();}));s.appendChild(r);
       library(s,'hdris',async(x,b)=>{b.style.opacity=.5;await useHdri(x.id,pv);b.style.opacity='';},id=>hdrId===id);
-      sliderRow(s,'Strength',()=>S.env,v=>{S.env=v;c.setEnvStrength&&c.setEnvStrength(v);bump();},0,2,.05);}
+      sliderRow(s,'Scene environment strength',()=>S.env,v=>{if(c.setEnvStrength)c.setEnvStrength(v);else S.env=v;bump();},0,2,.05);}
 
-    SEC.light=host=>{const s=sec(host,'Light','rigs and path tracing');s.appendChild(el('div','note','One tap sets up real lights around the selected object. For the best judge of glass, metal and soft shadows, switch on Path trace in the preview.'));
-      const t=()=>controls.target;const rigsBtn=[];
+    SEC.light=host=>{const s=sec(host,'Light','scene presets');s.appendChild(el('div','note','Presets light the actual scene and replace only your last Material preset. Lights you added yourself stay. The small material preview has separate lighting; Path trace there is for comparing materials.'));
+      const aim=()=>{const o=cur();return o?.holder?new THREE.Box3().setFromObject(o.holder).getCenter(new THREE.Vector3()):controls.target.clone();};
       const RIGS=[
         ['Studio',[['dir',{color:'#fff4e6',intensity:2.6,d:[3,4,3]}],['point',{color:'#8fb4ff',intensity:14,d:[-3,2,2]}],['spot',{color:'#ffffff',intensity:70,d:[0,3,-3]}]]],
-        ['Softbox',[['spot',{color:'#ffffff',intensity:110,d:[0,5,1],angle:55}],['point',{color:'#ffe9d6',intensity:10,d:[2,1,3]}]]],
+        ['Softbox',[['area',{color:'#fff7ed',intensity:7,size:2,d:[-2,2.7,2.8]}],['point',{color:'#dce6ff',intensity:6,d:[2,.8,2]}]]],
         ['Neon club',[['point',{color:'#ff2bd6',intensity:40,d:[-3,1.5,2]}],['point',{color:'#18e7ff',intensity:40,d:[3,1.5,2]}],['point',{color:'#7a4dff',intensity:20,d:[0,3,-3]}]]],
         ['Golden hour',[['dir',{color:'#ffb868',intensity:3.4,d:[4,1.2,2]}],['point',{color:'#6f93ff',intensity:8,d:[-3,2,-2]}]]],
         ['Rim light',[['spot',{color:'#ffffff',intensity:120,d:[-2,2,-4],angle:40}],['spot',{color:'#9fc2ff',intensity:90,d:[2.5,2,-4],angle:40}],['point',{color:'#ffd9b0',intensity:4,d:[0,1,4]}]]],
         ['Underlight',[['point',{color:'#4dff9a',intensity:40,d:[0,-2,2]}],['point',{color:'#ff3a3a',intensity:6,d:[0,3,-2]}]]],
         ['Moonlight',[['dir',{color:'#9db8ff',intensity:1.6,d:[-3,5,2]}],['point',{color:'#ffd9a8',intensity:6,d:[2,.5,3]}]]]
       ];
-      const rr=el('div','chips');RIGS.forEach(([n,list])=>rr.appendChild(btn(n,'',async()=>{try{await LGT.clearLights();for(const [ty,p] of list){const tg=t();await LGT.addLight(ty,{color:p.color,intensity:p.intensity,angle:p.angle||35,pos:[tg.x+p.d[0],tg.y+p.d[1],tg.z+p.d[2]]});}bump();bump();toast(n+' lights set');}catch(e){toast('Couldn’t set those lights.');}})));
-      rr.appendChild(btn('Clear lights','',async()=>{await LGT.clearLights();bump();}));s.appendChild(rr);
+      const rr=el('div','chips');RIGS.forEach(([n,list])=>rr.appendChild(btn(n,'',()=>{
+        try{const t=aim().toArray(),roles=list.length===2?['key','fill']:['key','fill','rim'];
+          LGT.materialRig(list.map(([type,p],i)=>({type,name:n+' '+roles[i],color:p.color,intensity:p.intensity,...(p.size!=null?{size:p.size}:{}),angle:p.angle||35,pos:t.map((v,j)=>v+p.d[j]),target:t})));
+          commit?.();toast(n+' preset applied. Other lights kept.');
+        }catch(e){toast('Could not set that preset. Existing lights were kept.');}
+      })));
+      rr.appendChild(btn('Remove preset lights','',()=>{LGT.removeMaterialRig();commit?.();}));s.appendChild(rr);
       s.appendChild(el('div','sub','Path trace (preview)'));
       sliderRow(s,'Blur (depth of field)',()=>0,v=>{pv.blur(v);},0,1,.01);
       sliderRow(s,'Quality (samples)',()=>160,v=>{pv.cap(Math.round(v));},20,600,10);
-      const r2=el('div','chips');r2.append(btn('Render scene','pri',()=>{renderScene&&renderScene();}),btn('Save preview','',()=>pv.snap()),btn('Sun, sky and all lights','',()=>{gotoTab&&gotoTab('scene');}));s.appendChild(r2);
+      const r2=el('div','chips');r2.append(btn('Render scene','pri',()=>{renderScene&&renderScene();}),btn('Save preview','',()=>pv.snap()),btn('Manage scene lights','',()=>{gotoTab&&gotoTab('light');}));s.appendChild(r2);
       s.appendChild(el('div','ms-cr','Path tracing by three-gpu-pathtracer (MIT). It loads the first time you switch it on.'));}
 
     SEC.fx=host=>{const s=sec(host,'Effects','n0ise engine');s.appendChild(el('div','note','The n0ise effects work on 3D too. Surface effects live in the object’s own material and move with it. The full effect stack and hardware looks work on the whole picture.'));

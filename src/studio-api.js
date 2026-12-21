@@ -164,7 +164,7 @@ export function createApi(c){
   }
   function envCmd(a){
     if(a.bg)S.bg=a.bg;
-    if(a.envIntensity!=null){S.env=a.envIntensity;scene.environmentIntensity=a.envIntensity;hemi.intensity=.2+a.envIntensity*.7;}
+    if(a.envIntensity!=null){if(c.envStrength)c.envStrength(a.envIntensity);else{S.env=a.envIntensity;scene.environmentIntensity=a.envIntensity;}}
     if(a.sun){if(a.sun.intensity!=null)key.intensity=a.sun.intensity;if(a.sun.pos)key.position.set(...v3(a.sun.pos));if(a.sun.color)key.color.set(a.sun.color);}
     if(a.ground!==undefined){const g=a.ground===false||a.ground===null?null:a.ground===true?{}:a.ground;ensureGround(!!g,g&&g.color,g&&g.size||80);}
     if(a.fog!==undefined){if(!a.fog)scene.fog=null;else scene.fog=new THREE.Fog(a.fog.color||S.bg,num(a.fog.near,8),num(a.fog.far,60));}
