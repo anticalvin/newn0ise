@@ -261,6 +261,7 @@ async function pixelsEqual(page,first,second) {
     await mobile.locator('#modalcancel').tap();
     await mobile.locator('[data-mobile=left]').tap();
     const mobileRows = () => mobile.locator('#layerlist .layertext').evaluateAll(rows => rows.map(row => row.firstChild.textContent));
+    await mobile.getByRole('button',{name:'Reorder Background',exact:true}).scrollIntoViewIfNeeded();
     const grip = await mobile.getByRole('button',{name:'Reorder Background',exact:true}).boundingBox();
     const top = await mobile.getByRole('button',{name:'Reorder Metallic torus',exact:true}).boundingBox();
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:grip.x+grip.width/2,y:grip.y+grip.height/2}]});
