@@ -1,0 +1,133 @@
+// !$*UTF8*$!
+{
+"archiveVersion" = 1;
+"classes" = {
+};
+"objectVersion" = 56;
+"objects" = {
+"000000000000000000000001" = {
+"isa" = "PBXFileReference";
+"lastKnownFileType" = "sourcecode.swift";
+"path" = "Shell.swift";
+"sourceTree" = "<group>";
+};
+"000000000000000000000002" = {
+"isa" = "PBXFileReference";
+"explicitFileType" = "wrapper.application";
+"path" = "N0ise.app";
+"sourceTree" = "BUILT_PRODUCTS_DIR";
+};
+"000000000000000000000003" = {
+"isa" = "PBXBuildFile";
+"fileRef" = "000000000000000000000001";
+};
+"000000000000000000000004" = {
+"isa" = "PBXGroup";
+"children" = ("000000000000000000000002",);
+"name" = "Products";
+"sourceTree" = "<group>";
+};
+"000000000000000000000005" = {
+"isa" = "PBXGroup";
+"children" = ("000000000000000000000001","000000000000000000000004",);
+"sourceTree" = "<group>";
+};
+"000000000000000000000006" = {
+"isa" = "PBXSourcesBuildPhase";
+"buildActionMask" = 2147483647;
+"files" = ("000000000000000000000003",);
+"runOnlyForDeploymentPostprocessing" = 0;
+};
+"000000000000000000000007" = {
+"isa" = "XCBuildConfiguration";
+"name" = "Debug";
+"buildSettings" = {
+"SDKROOT" = "iphoneos";
+"IPHONEOS_DEPLOYMENT_TARGET" = "16.0";
+"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+};
+};
+"000000000000000000000009" = {
+"isa" = "XCBuildConfiguration";
+"name" = "Debug";
+"buildSettings" = {
+"GENERATE_INFOPLIST_FILE" = "YES";
+"INFOPLIST_KEY_CFBundleDisplayName" = "n0ise";
+"INFOPLIST_KEY_UILaunchScreen_Generation" = "YES";
+"INFOPLIST_KEY_UIApplicationSceneManifest_Generation" = "YES";
+"INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone" = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+"PRODUCT_BUNDLE_IDENTIFIER" = "art.n0ise.dev.shell";
+"TARGETED_DEVICE_FAMILY" = "1";
+"PRODUCT_NAME" = "$(TARGET_NAME)";
+"CURRENT_PROJECT_VERSION" = "1";
+"MARKETING_VERSION" = "0.1";
+"SWIFT_VERSION" = "5.0";
+"CODE_SIGN_STYLE" = "Automatic";
+};
+};
+"000000000000000000000008" = {
+"isa" = "XCBuildConfiguration";
+"name" = "Release";
+"buildSettings" = {
+"SDKROOT" = "iphoneos";
+"IPHONEOS_DEPLOYMENT_TARGET" = "16.0";
+"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+};
+};
+"00000000000000000000000A" = {
+"isa" = "XCBuildConfiguration";
+"name" = "Release";
+"buildSettings" = {
+"GENERATE_INFOPLIST_FILE" = "YES";
+"INFOPLIST_KEY_CFBundleDisplayName" = "n0ise";
+"INFOPLIST_KEY_UILaunchScreen_Generation" = "YES";
+"INFOPLIST_KEY_UIApplicationSceneManifest_Generation" = "YES";
+"INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone" = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+"PRODUCT_BUNDLE_IDENTIFIER" = "art.n0ise.dev.shell";
+"TARGETED_DEVICE_FAMILY" = "1";
+"PRODUCT_NAME" = "$(TARGET_NAME)";
+"CURRENT_PROJECT_VERSION" = "1";
+"MARKETING_VERSION" = "0.1";
+"SWIFT_VERSION" = "5.0";
+"CODE_SIGN_STYLE" = "Automatic";
+};
+};
+"00000000000000000000000B" = {
+"isa" = "XCConfigurationList";
+"buildConfigurations" = ("000000000000000000000007","000000000000000000000008",);
+"defaultConfigurationIsVisible" = 0;
+"defaultConfigurationName" = "Release";
+};
+"00000000000000000000000C" = {
+"isa" = "XCConfigurationList";
+"buildConfigurations" = ("000000000000000000000009","00000000000000000000000A",);
+"defaultConfigurationIsVisible" = 0;
+"defaultConfigurationName" = "Release";
+};
+"00000000000000000000000D" = {
+"isa" = "PBXNativeTarget";
+"buildConfigurationList" = "00000000000000000000000C";
+"buildPhases" = ("000000000000000000000006",);
+"buildRules" = ();
+"dependencies" = ();
+"name" = "N0ise";
+"productName" = "N0ise";
+"productReference" = "000000000000000000000002";
+"productType" = "com.apple.product-type.application";
+};
+"00000000000000000000000E" = {
+"isa" = "PBXProject";
+"buildConfigurationList" = "00000000000000000000000B";
+"compatibilityVersion" = "Xcode 14.0";
+"developmentRegion" = "en";
+"hasScannedForEncodings" = 0;
+"knownRegions" = ("en","Base",);
+"mainGroup" = "000000000000000000000005";
+"productRefGroup" = "000000000000000000000004";
+"projectDirPath" = "";
+"projectRoot" = "";
+"targets" = ("00000000000000000000000D",);
+};
+};
+"rootObject" = "00000000000000000000000E";
+}
