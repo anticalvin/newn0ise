@@ -37,6 +37,13 @@ export const groundFinish = `
       float edge = abs(vRoad.x);
       float track = abs(fract((vRoad.x+.5)*vRoad.y)-.5);
       diffuseColor.rgb *= 1.0-.16*smoothstep(.42,.5,edge)-.12*(1.0-smoothstep(.04,.13,abs(track-.27)));
+      // Patches of resurfaced tar, aggregate and faded shoulders.
+      vec2 patchUV=st*.058+wear*.04;
+      float tarPatch=texture2D(uGrain,floor(patchUV)/256.).r;
+      float seam=min(abs(fract(patchUV.x)-.5),abs(fract(patchUV.y)-.5));
+      float detail=1.-smoothstep(18.,90.,length(cameraPosition-vWP));
+      diffuseColor.rgb*=1.+detail*((tarPatch-.5)*.26-.12*(1.-smoothstep(.001,.006,seam))*step(.62,tarPatch));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.127,.08),.18*smoothstep(.39,.5,edge));
       if(vRoad.z>0.5) {
         vec2 stone=st*vec2(3.,5.);
         stone.x+=.5*mod(floor(stone.y),2.);
@@ -64,6 +71,10 @@ export const facadeFinish = `
     float seed = fract(sin(dot(id+floor(vBase),vec2(12.9898,78.233)))*43758.5453);
     vec3 trim=vec3(.84,.765,.62);
     diffuseColor.rgb *= mix(.53,1.,smoothstep(0.,1.65,height));
+    // Soffit shadow and rain streaks underneath each run of windows.
+    float weather=texture2D(uGrain,vec2(uv.x*.5,height*.022)).r;
+    float rain=smoothstep(.14,.27,abs(f.x-.5))*(1.-smoothstep(.27,.36,abs(f.x-.5)));
+    diffuseColor.rgb*=1.-.24*(1.-smoothstep(.18,.58,top))-.22*rain*weather;
     if(top<.25) diffuseColor.rgb = top<.17 ? trim : diffuseColor.rgb*.48;
     if(uDetail>.5 && height>=0. && top>.3 && abs(vFacade.w)>.5){
       bool door = vFacade.w>0. && id.y==0. && id.x==floor(vFacade.w*.5);
@@ -95,6 +106,14 @@ export const facadeFinish = `
           glass=mix(glass,tint,(.43+.42*grazing)*(1.-uNight));
           glass*=.7+.3*smoothstep(.0,.14,.81-f.y);
           if(seed>.55 && abs(f.x-.5)>.153) glass=mix(glass,trim,.4);
+          // View-dependent reveal, roller blinds and shaded room interiors.
+          float facing=max(.24,abs(dot(view,normalize(vWN))));
+          vec2 inset=f+vec2(dot(view,vec3(vWN.z,0.,-vWN.x)),view.y)*.072/facing;
+          float blind=step(.62,seed)*smoothstep(.44+.28*seed,.46+.28*seed,inset.y);
+          float slat=.78+.18*cos(inset.y*152.)*(1.-smoothstep(.002,.018,fwidth(inset.y)));
+          vec3 shade=mix(vec3(.17,.16,.144),vec3(.49,.425,.32),seed)*slat;
+          glass=mix(glass,shade,blind*.69*(1.-grazing));
+          glass*=.68+.32*smoothstep(.0,.07,min(inset.y-bottom,.82-inset.y));
           float bar = min(abs(f.x-.5),abs(f.y-.54));
           diffuseColor.rgb = bar<.011 ? frame*.76 : glass;
           winLit = bar<.011 ? 0. : step(.72,seed)*uNight*(.15+.31*seed);

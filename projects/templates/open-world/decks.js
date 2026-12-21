@@ -32,3 +32,42 @@ export class Decks {
     return height;
   }
 }
+
+// Compact triangle index for pedestrian contact. The baked grid is below the
+// asphalt, and markings and pavements can have separate heights. Reuse the
+// renderer's buffers, retaining only triangle offsets in the occupied cells.
+export class StreetFloor {
+  constructor(geometry){
+    this.xyz=geometry.attributes.position.array;
+    this.indices=geometry.index.array;
+    this.cells=new Map();
+    const p=this.xyz,I=this.indices;
+    for(let i=0;i<I.length;i+=3){
+      const a=3*I[i],b=3*I[i+1],c=3*I[i+2];
+      const x0=Math.floor(Math.min(p[a],p[b],p[c])/12),x1=Math.floor(Math.max(p[a],p[b],p[c])/12);
+      const z0=Math.floor(Math.min(p[a+2],p[b+2],p[c+2])/12),z1=Math.floor(Math.max(p[a+2],p[b+2],p[c+2])/12);
+      for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+        const key=x*128+z;
+        if(!this.cells.has(key))this.cells.set(key,[]);
+        this.cells.get(key).push(i);
+      }
+    }
+  }
+  at(x,z,base){
+    const cell=this.cells.get(Math.floor(x/12)*128+Math.floor(z/12));
+    if(!cell)return base;
+    const p=this.xyz,I=this.indices;
+    let h=base;
+    for(const i of cell){
+      const a=3*I[i],b=3*I[i+1],c=3*I[i+2];
+      const bx=p[b]-p[a],bz=p[b+2]-p[a+2],cx=p[c]-p[a],cz=p[c+2]-p[a+2];
+      const det=bx*cz-bz*cx;
+      if(Math.abs(det)<1e-6)continue;
+      const u=((x-p[a])*cz-(z-p[a+2])*cx)/det,v=(bx*(z-p[a+2])-bz*(x-p[a]))/det;
+      if(u<0||v<0||u+v>1)continue;
+      const y=p[a+1]*(1-u-v)+p[b+1]*u+p[c+1]*v;
+      if(y>h&&y<=base+.32)h=y;
+    }
+    return h;
+  }
+}

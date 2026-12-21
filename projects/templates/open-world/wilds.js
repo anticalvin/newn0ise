@@ -1,3 +1,4 @@
+import {clipRoad} from './navigation.js';
 // The rest of South Africa: country-scale ground outside the detailed regions. Ground comes from the national DEM (about 2.7 km grid) plus deterministic fractal detail
 // that is tied to latitude and longitude (so it never changes when the frame moves), trunk and primary roads come from OSM, towns become small settlements sized by population.
 // Everything here is generated, not surveyed: it makes the whole country walkable and drivable at true scale while only the detailed regions have real streets and buildings.
@@ -23,7 +24,8 @@ GridField.prototype.at = HeightField.prototype.at;
 export class Wilds {
   constructor(world) {
     this.w = world; this.group = new THREE.Group(); this.group.name = 'wilds'; world.group.add(this.group); this.chunks = new Map(); this.roads = null; this.queue = [];
-    this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
+    this.mat=tileMaterial({side:THREE.DoubleSide,rough:1,org:world.grainU});
+    this.mat.userData.u.uFade.value=1;
     this.rmat = tileMaterial({ polygonOffset: 3 }); this.rmat.userData.u.uFade.value = 1;   // the same asphalt shader as the city roads: grain, wheel tracks, worn edges
     this.initProps();
     // Colours live on instances. The unit box has no vertex colour attribute.
@@ -55,6 +57,27 @@ export class Wilds {
     this.roads = nat.roads.map(r => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [lo, la] of r.p) { a = Math.min(a, la); b = Math.min(b, lo); c = Math.max(c, la); d = Math.max(d, lo); } return { c: r.c, n: r.n, p: r.p, s: a, w: b, nn: c, e: d }; });
     this.places = [...nat.places, ...(this.w.provider.localities || []).filter(p=>p.k==='village')];
   }
+  // Limit projection and road carving to the current tenth-degree cells.
+  nearby(s,w,n,e){
+    if(!this.roads)return [];
+    if(!this.index){
+      this.index=new Map();
+      for(const r of this.roads){
+        for(let j=Math.floor(r.s*10);j<=Math.floor(r.nn*10);j++){
+          for(let i=Math.floor(r.w*10);i<=Math.floor(r.e*10);i++){
+            const key=i+','+j;
+            if(!this.index.has(key))this.index.set(key,[]);
+            this.index.get(key).push(r);
+          }
+        }
+      }
+    }
+    const result=new Set();
+    for(let j=Math.floor(s*10);j<=Math.floor(n*10);j++)
+      for(let i=Math.floor(w*10);i<=Math.floor(e*10);i++)
+        for(const r of this.index.get(i+','+j)||[])result.add(r);
+    return result;
+  }
   reset() { for (const k of [...this.chunks.keys()]) this.drop(k); this.queue.length = 0; }
   key(tx, tz) { return tx + '_' + tz; }
   /* ground height at region metres if its chunk is built, else undefined */
@@ -77,12 +100,23 @@ export class Wilds {
   }
   /* The road profile: the same relief without the short fractal octaves, so a national road rolls with the land (grades of a few percent) instead of
      riding every 40 m bump. A pure function of position: every chunk, the ribbon, the carve and the ground query agree on it exactly. */
-  roadY(x, z) { const p = this.w.frame.toLatLon(x, z), r = this.relief(p.lat, p.lon); return (r.amp ? r.d0 + oct1(p.lon * 96000, p.lat * 111000) * r.amp : r.d0) + 0.12; }
+  // Feather national relief into the baked elevation at the metro perimeter.
+  border(x,z,y){
+    const w=this.w,b=w.metroBounds;
+    if(!b)return y;
+    const X=Math.min(b.e-.001,Math.max(b.w+.001,x)), Z=Math.min(b.s-.001,Math.max(b.n+.001,z));
+    const d=Math.hypot(X-x,Z-z);
+    if(d>=850)return y;
+    const t=w.tileAt(X,Z);
+    const h=t?.hf?t.hf.at(X-t.ox,Z-t.oz):w.horizon?.height(X,Z);
+    return h==null?y:lerp(h,y,sm(0,850,d));
+  }
+  roadY(x, z) { const p = this.w.frame.toLatLon(x, z), r = this.relief(p.lat, p.lon); return this.border(x,z,r.amp ? r.d0 + oct1(p.lon * 96000, p.lat * 111000) * r.amp : r.d0) + 0.12; }
   /* national road segments (region metres) touching this chunk plus a margin, so both chunks on a shared edge carve it identically */
   segsNear(c, margin) {
     const f = this.w.frame, out = [], lo = [f.toLatLon(c.ox - margin, c.oz - margin), f.toLatLon(c.ox + S + margin, c.oz - margin), f.toLatLon(c.ox - margin, c.oz + S + margin), f.toLatLon(c.ox + S + margin, c.oz + S + margin)];
     const s0 = Math.min(...lo.map(p => p.lat)), n0 = Math.max(...lo.map(p => p.lat)), w0 = Math.min(...lo.map(p => p.lon)), e0 = Math.max(...lo.map(p => p.lon));
-    for (const r of this.roads || []) {
+    for (const r of this.nearby(s0,w0,n0,e0)) {
       if (r.s > n0 || r.nn < s0 || r.w > e0 || r.e < w0) continue; const cls = CLASSES[r.c]; if (!cls) continue;
       let prev = null;
       for (const [lo2, la] of r.p) { const q = f.toLocal(la, lo2); if (prev) { const x0 = Math.min(prev.x, q.x), x1 = Math.max(prev.x, q.x), z0 = Math.min(prev.z, q.z), z1 = Math.max(prev.z, q.z); if (x1 > c.ox - margin && x0 < c.ox + S + margin && z1 > c.oz - margin && z0 < c.oz + S + margin) out.push([prev.x, prev.z, q.x, q.z, cls.w]); } prev = q; }
@@ -111,12 +145,14 @@ export class Wilds {
   build(c) {
     const w = this.w, f = w.frame, v = new Float32Array((G + 1) * (G + 1)), mask = [];
     for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) {
-      const p = f.toLatLon(c.ox + i * STEP, c.oz + j * STEP), h = this.height(p.lat, p.lon); v[j * (G + 1) + i] = h;
+      const p = f.toLatLon(c.ox + i * STEP, c.oz + j * STEP), h = this.border(c.ox+i*STEP,c.oz+j*STEP,this.height(p.lat,p.lon)); v[j * (G + 1) + i] = h;
       let kind = '';
       if (p.lat > -33 && p.lon < 25 && p.lat < -27.5) kind = 'dry'; else if (p.lon > 28.2 && p.lat < -24) kind = 'lush'; else if (p.lat > -30 && p.lon < 22) kind = 'dry';
       mask[j * (G + 1) + i] = kind;
     }
-    this.carve(c, v); c.hf = new GridField(v); c.mask = mask; c.terr = {}; w.heightGen++;
+    this.carve(c, v); c.hf = new GridField(v);
+    // Highveld grassland sits as high as the Cape peaks but is not bare rock.
+    c.hf.metro=f.toLatLon(c.ox,c.oz).lon>28 && v[0]<2000; c.mask = mask; c.terr = {}; w.heightGen++;
     c.group = new THREE.Group(); c.group.position.set(c.ox - w.origin.x, 0, c.oz - w.origin.z); this.group.add(c.group);
     this.mesh(c, 1);
     this.stats.built++;
@@ -152,15 +188,20 @@ export class Wilds {
     const lo = [f.toLatLon(c.ox, c.oz), f.toLatLon(c.ox + S, c.oz), f.toLatLon(c.ox, c.oz + S), f.toLatLon(c.ox + S, c.oz + S)], s0 = Math.min(...lo.map(p => p.lat)) - 0.003, n0 = Math.max(...lo.map(p => p.lat)) + 0.003, w0 = Math.min(...lo.map(p => p.lon)) - 0.003, e0 = Math.max(...lo.map(p => p.lon)) + 0.003;
     if (!c.carved && this.roads) { const v = c.hf.h; this.carve(c, v); Object.values(c.terr).forEach(g => g.dispose()); c.terr = {}; const st = c.stride; c.stride = 0; this.mesh(c, st || 1); w.heightGen++; }   // roads arrived after the ground was built
     c.segs = []; const a = acc(); c.roadProps = { posts: [], signs: [] };
-    for (const r of this.roads || []) {
+    for (const r of this.nearby(s0,w0,n0,e0)) {
       if (r.s > n0 || r.nn < s0 || r.w > e0 || r.e < w0) continue;
       const cls = CLASSES[r.c]; if (!cls) continue;
       const pts = r.p.map(([lo2, la]) => { const q = f.toLocal(la, lo2); return [q.x - c.ox, q.z - c.oz]; });
       let run = [];
       const flush = () => { if (run.length > 1) this.strip(a, run, cls, c, r); run = []; };
       for (let i = 0; i + 1 < pts.length; i++) {
-        const mx = (pts[i][0] + pts[i + 1][0]) / 2, mz = (pts[i][1] + pts[i + 1][1]) / 2;
-        if (mx >= 0 && mx < S && mz >= 0 && mz < S) { if (!run.length) run.push(pts[i]); run.push(pts[i + 1]); c.segs.push([pts[i][0] + c.ox, pts[i][1] + c.oz, pts[i + 1][0] + c.ox, pts[i + 1][1] + c.oz, r.c, r.n || '']); } else flush();
+        const segment=clipRoad(pts[i],pts[i+1],S);
+        if(!segment){flush();continue;}
+        const [a,b]=segment,prev=run.at(-1);
+        if(prev&&Math.hypot(prev[0]-a[0],prev[1]-a[1])>.001)flush();
+        if(!run.length)run.push(a);
+        run.push(b);
+        c.segs.push([a[0]+c.ox,a[1]+c.oz,b[0]+c.ox,b[1]+c.oz,r.c,r.n||'']);
       }
       flush();
     }

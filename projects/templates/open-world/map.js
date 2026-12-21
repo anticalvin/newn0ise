@@ -62,7 +62,7 @@ export class OverviewMap {
     }
   }
   size() { const r = this.cv.parentElement.getBoundingClientRect(), W = Math.min((r.width || 600) - 40, 1000), asp = (this.b.e - this.b.w) * this.cos / (this.b.n - this.b.s), H = Math.min(W / asp, innerHeight * 0.58), w2 = H * asp; const dpr = Math.min(2, devicePixelRatio || 1); this.W = Math.min(W, w2); this.H = H; this.cv.style.width = this.W + 'px'; this.cv.style.height = this.H + 'px'; this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.dpr = dpr; }
-  zoom(f) { this.view.k = Math.max(1, Math.min(60, this.view.k * f)); this.draw(); }
+  zoom(f) { this.view.k = Math.max(1, Math.min(420, this.view.k * f)); this.draw(); }
   // lon/lat <-> screen (view.x,y are the map-space centre in 0..1)
   toS(lon, lat) { const u = (lon - this.b.w) / (this.b.e - this.b.w), v = (this.b.n - lat) / (this.b.n - this.b.s), k = this.view.k; return [(u - this.view.x) * this.W * k + this.W / 2, (v - this.view.y) * this.H * k + this.H / 2]; }
   fromS(x, y) { const k = this.view.k, u = (x - this.W / 2) / (this.W * k) + this.view.x, v = (y - this.H / 2) / (this.H * k) + this.view.y; return { lon: this.b.w + u * (this.b.e - this.b.w), lat: this.b.n - v * (this.b.n - this.b.s) }; }
@@ -74,6 +74,22 @@ export class OverviewMap {
     c.strokeStyle = 'rgba(237,232,223,.35)'; c.lineWidth = 0.8; for (const line of this.nat.coast) { c.beginPath(); line.forEach(([lo, la], i) => { const [x, y] = this.toS(lo, la); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); }
     c.strokeStyle = 'rgba(214,170,120,.55)'; c.lineWidth = 0.9; for (const r of this.nat.roads) { c.beginPath(); r.p.forEach(([lo, la], i) => { const [x, y] = this.toS(lo, la); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); }
     for (const [key, r] of Object.entries(this.man.regions)) { const [s, w, n, e] = r.bbox, [ax, ay] = this.toS(w, n), [bx, by] = this.toS(e, s); c.strokeStyle = '#ede8df'; c.fillStyle = 'rgba(237,232,223,.18)'; c.lineWidth = 1.5; c.fillRect(ax, ay, Math.max(3, bx - ax), Math.max(3, by - ay)); c.strokeRect(ax - 1, ay - 1, Math.max(5, bx - ax + 2), Math.max(5, by - ay + 2)); void key; }
+    const route=this.a.geo.play?.route;
+    if(route){
+      c.beginPath();
+      for(const [lon,lat] of route.points)c.lineTo(...this.toS(lon,lat));
+      c.strokeStyle='#ffb449';c.lineWidth=3;c.stroke();
+    }
+    if(k>45){
+      c.strokeStyle='#fff9';c.lineWidth=1;c.beginPath();
+      const world=this.a.geo;
+      for(const edges of world.graph.byTile.values())for(const e of edges){
+        if(!e.cls.car)continue;
+        const a=world.frame.toLatLon(e.a.x,e.a.z),b=world.frame.toLatLon(e.b.x,e.b.z);
+        c.moveTo(...this.toS(a.lon,a.lat));c.lineTo(...this.toS(b.lon,b.lat));
+      }
+      c.stroke();
+    }
     c.font = '11px ui-sans-serif,system-ui'; c.textBaseline = 'middle'; const shown = [];
     for (const p of this.nat.places) { if (p.k === 'town' && k < 3) continue; if (shown.length > 60) break; const [x, y] = this.toS(p.lon, p.lat); if (x < 0 || y < 0 || x > W || y > H) continue; if (shown.some(q => Math.hypot(q[0] - x, q[1] - y) < 34)) continue; shown.push([x, y]);
       c.fillStyle = '#ede8df'; c.beginPath(); c.arc(x, y, p.k === 'city' ? 3 : 2, 0, 7); c.fill(); c.fillStyle = 'rgba(237,232,223,.85)'; c.fillText(p.n, x + 6, y); }

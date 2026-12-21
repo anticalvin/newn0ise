@@ -16,7 +16,7 @@ Open `core.html?start=world`. The desktop controls below apply in Play.
 | Sea Point | More → Swim starts offshore. Shift swims faster and F toggles the speedboat. |
 | Table Mountain | More → Hike goes to the Platteklip Gorge trailhead. |
 | Dispatch | L opens jobs, equipment and the city guide. Esc resumes. |
-| Travel | M opens search across 6,696 national localities and 4,324 local entries including ten landmarks. Try CPT, JHB or DBN. Enter travels to the first result. Select a specific result to distinguish branches. |
+| Travel | M opens search across 6,696 national localities and 6,845 local entries plus ten Cape guide stops. Try CPT, JHB or DBN. Enter travels to the first result. Select a specific result to distinguish branches. |
 
 Cape Town, Johannesburg and Durban have detailed street packs. Robben Island has terrain only. Other destinations use national relief and major roads. A local search takes you to a nearby street where one is available. Flight uses assisted terrain clearance and stays in its starting coordinate frame. The trail bike uses simplified vehicle physics. These two temporary rides are excluded from saved vehicle state.
 
@@ -26,7 +26,31 @@ Run `node tools/world/cape-places.mjs` after changing the street tiles. Run `nod
 
 Start near a connected street. Follow the amber gates in order and stop at the final courier gate. Sprints require a bike or car. Finish with more than 32% of the time left for R100 extra. Spend credits on equipment and ammunition. Travel ends a job. Credits, best times and gear are stored in this browser under `n0ise.za.dispatch.v1`. Active jobs do not resume after reload. Commands are `world.job.start` with kind `courier` or `sprint`, `world.job.status` and `world.job.cancel`.
 
-The guide offers ten trips with a short camera move. Move to skip. Waterfront Clock Tower, Hillbrow Tower and Moses Mabhida Stadium have purpose-built approximations. The other seven use mapped geometry. Street packs cover parts of the three metros. Some slopes remain too steep and routing depends on loaded roads.
+The original guide offers twelve trips with a short camera move. Move to skip. Waterfront Clock Tower, Hillbrow Tower, Ponte Tower, Durban City Hall and Moses Mabhida Stadium have purpose-built approximations. The other seven use mapped geometry. Street packs cover parts of the three metros. Some slopes remain too steep and routing depends on loaded roads.
+
+### Cape Town
+
+Press L to find the ten additional guide stops. Visit Cape Town or Woodstock station on foot and press E to transfer between them. The five-car train follows a mapped rail alignment. Boarding is a fast travel action. The port vessels, airport aircraft and coastal scenery are visual approximations. Crowds use five clock-based routines with breaks and a bias towards transport hubs. Distant residents can leave the simulation.
+
+Choose **L → After hours** to travel to a fictional stash or jewellery job in one of 16 districts. Approach on foot, hold E at the marker and release between cases. Escape through the checkpoints before time runs out. Three local crews guard these street encounters. The sites are fictional roadside sets without playable interiors. Dispatch saves payouts and personal bests locally.
+
+To regenerate the Cape supplement with pyosmium and the existing Cape tiles, run these commands from the repository root.
+
+```sh
+python3 -B tools/world/cape-transit.py south-africa-261219.osm.pbf /tmp/cape-transit.json
+node tools/world/cape-life.mjs /tmp/cape-transit.json
+node --test tools/cape-life-test.mjs
+node tools/build.mjs
+```
+
+
+### N3 road trips
+
+In desktop Play, open **L** and choose a direction under **Road trips**. This relocates the player to the starting city in a car. The minimap shows the road ahead, the next town along the corridor and remaining distance. M shows the line nationally. Travel through the map ends navigation. The route does not recalculate when you take a detour. Rejoin the amber line or use L to stop guidance.
+
+The Johannesburg pack has 506 one-kilometre tiles and Durban has 483. The two itineraries follow mapped road segments with separate directions and ramps. They span about 569 km southbound and 568 km northbound. Road restrictions beyond one-way tags are not simulated. The map includes local streets around Heidelberg, Villiers, Warden, Van Reenen, Estcourt, Mooirivier, Howick and Pietermaritzburg. In between metro packs, relief and buildings are approximations, roads can cross at grade and some motorway markings are inferred. Coordinate changes can pause play for streaming. The GPS is for the game only.
+
+Pedestrians spawn on local streets. Nearby rigs sample road triangles for foot placement and use a moving Rapier terrain mesh for physical falls. The mesh uses a 4 m grid, so narrow ledges and stacked roads can still differ from the visible surface. Walking uses a support foot and downhill step tolerance. Shooting spread varies with movement, aim and recoil.
 
 ### Rebuilding Johannesburg and Durban from the repository root
 
@@ -36,6 +60,8 @@ Use the existing world importer environment, including pyosmium, NumPy and Pillo
 python3 -B tools/world/metro.py --terrain /tmp/za-dem
 python3 -B tools/world/metro.py south-africa-261219.osm.pbf /tmp/za-dem
 python3 -B tools/world/metro-terrain.py /tmp/za-dem
+python3 -B tools/world/n3.py south-africa-261219.osm.pbf
+python3 -B tools/world/n3-edges.py
 for city in johannesburg durban; do
   node tools/world/bake_roads.mjs --region "$city"
 done
@@ -44,7 +70,7 @@ node tools/world/horizon-land.mjs johannesburg
 node tools/world/horizon-land.mjs durban
 node tools/build-police.mjs
 node tools/world/cape-places.mjs
-node --test tools/metro-test.mjs tools/astra-test.mjs
+node --test tools/metro-test.mjs tools/astra-test.mjs tools/n3-test.mjs
 ```
 
 ## What you can do today

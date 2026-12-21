@@ -30,6 +30,25 @@ for(const key of ['johannesburg','durban']) {
         if(south)assert.equal(h[(n-1)*n+i],south.h[i],id+' south');
       }
     }
+    // Sample the two directed itineraries through the detailed packs.
+    const n3=JSON.parse(read('n3.json'));
+    for(const city of ['johannesburg','durban']){
+      let prev,count=0;
+      for(const [lon,lat] of n3[city]){
+        const a=frame.toLocal(lat,lon);
+        if(prev){
+          const steps=Math.ceil(Math.hypot(a.x-prev.x,a.z-prev.z)/10);
+          for(let i=0;i<steps;i++){
+            const x=prev.x+(a.x-prev.x)*i/steps,z=prev.z+(a.z-prev.z)*i/steps;
+            if(!region.tiles[Math.floor(x/1000)+'_'+Math.floor(z/1000)])continue;
+            assert.ok(graph.nearest(x,z,2,true),city+' road missing at '+x+', '+z);
+            count++;
+          }
+        }
+        prev=a;
+      }
+      assert.ok(count>1400);
+    }
     const sites=places.filter(p=>p.region===key&&p.k==='landmark');
     assert.ok(sites.length>=3);
     const point=p=>frame.toLocal(p.lat,p.lon);

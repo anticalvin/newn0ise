@@ -37,6 +37,10 @@ export class Walker {
       this.y=Math.max(ground,sea-1.16,this.y+this.vy*dt);
       return;
     }
+    // Follow curbs and shallow downhill steps without starting a fall animation.
+    if (this.onGround && !jump && this.y-ground<=.26 && ground-this.y<=.5) {
+      this.y=ground; this.vy=0; return;
+    }
     if (jump && this.onGround) { this.vy = 5.2; this.onGround = false; }
     this.vy -= 18 * dt; this.y += this.vy * dt;
     if (this.y <= ground) { this.y = ground; this.vy = 0; this.onGround = true; } else if (this.y > ground + 0.05) this.onGround = false;
