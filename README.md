@@ -36,7 +36,7 @@ One ghost, three treatments: a live Lab sketch, an original pocket receiver buil
 
 | 3D Blank · Sphere | Core Blank / Editor · Placed object |
 | --- | --- |
-| [![A selected sphere in 3D Blank.](docs/ui/s3d/s3d-shape-desktop.png)](docs/GALLERY.md#02--3d-blank) | [![A sparse Core editor scene with an object on its grid.](docs/ui/xmb/desktop-3-editor.png)](docs/GALLERY.md#03--core-blank--editor) |
+| [![The selected n0body Reference Sculpt with dithered folds and three plus eyes in the 3D editor.](docs/media/3d-reference-sculpt.jpg)](docs/GALLERY.md#02--3d) | [![A sparse Core editor scene with an object on its grid.](docs/ui/xmb/desktop-3-editor.png)](docs/GALLERY.md#03--core-blank--editor) |
 
 | n0body in Effects | Drawn in Sigil |
 | --- | --- |

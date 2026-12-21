@@ -23,13 +23,13 @@ Real examples from n0ise projects and repository QA. **Archived screenshots can 
 
 A n0body poster with editable layers and the selected mark in the inspector.
 
-## 02 · 3D Blank
+## 02 · 3D
 
-[Open 3D Blank](https://n0ise.art/3d) · Archived editor screenshot
+[Open 3D](https://n0ise.art/3d) · Current-source browser capture
 
-[![A sphere selected in a blank 3D scene. The orange outline and transform controls show what is actually editable.](ui/s3d/s3d-shape-desktop.png)](ui/s3d/s3d-shape-desktop.png)
+[![The selected n0body Reference Sculpt has three plus eyes and dithered folds, with a transform gizmo and the 3D inspector visible.](media/3d-reference-sculpt.jpg)](media/3d-reference-sculpt.jpg)
 
-A sphere selected in a blank 3D scene. The orange outline and transform controls show what is actually editable.
+The editable n0body Reference Sculpt, reopened in the native 3D editor with Dither active.
 
 ## 03 · Core Blank / Editor
 
@@ -41,11 +41,7 @@ A sparse editor fixture on the grid with a placed object. This is not the stream
 
 ## 04 · Lab
 
-[Open Lab](https://n0ise.art/lab) · Archived editor screenshot
-
-[![A generative sketch running beside its editable source.](ui/after/lab-desktop.png)](ui/after/lab-desktop.png)
-
-A generative sketch running beside its editable source.
+[Open Lab](https://n0ise.art/lab) · See the [AFTERIMAGE Lab capture and editable p5 source](#featured--afterimage--receiver-03) above.
 
 ## 05 · Effects
 
@@ -73,19 +69,15 @@ A chrome n0body contour drawn stroke by stroke in Sigil.
 
 ## 08 · Character
 
-[Open Character](https://n0ise.art/character) · Archived editor screenshot
+[Open Character](https://n0ise.art/character) · Current-source browser capture
 
-[![A dressed character in the full-body preview next to its controls.](mobile-pass/after/character-desktop.jpg)](mobile-pass/after/character-desktop.jpg)
+[![The Sienna preset wearing a textured red sweater, framed beside the Character body and pose controls.](media/character-sienna-full.jpg)](media/character-sienna-full.jpg)
 
-A dressed character in the full-body preview next to its controls.
+Sienna in a three-quarter view, with the body presets and framing controls open.
 
 ## 09 · HUMAN
 
-[Open HUMAN](https://n0ise.art/human) · Archived phone-sized browser screenshot
-
-[![The HUMAN portrait preview shows hair, face and material together.](mobile-pass/after/human.jpg)](mobile-pass/after/human.jpg)
-
-The HUMAN portrait preview shows hair, face and material together.
+[Open HUMAN](https://n0ise.art/human) to explore Portrait, Profile, and Body views and compare grooming presets. No screenshot is included here.
 
 ## 10 · Board
 
