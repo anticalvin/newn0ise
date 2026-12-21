@@ -296,8 +296,8 @@ async function pixelsEqual(page,first,second) {
     await forPaint(editor);
     assert.notEqual(await canvasData(editor),emptyText);
     await textInput.press('Control+Enter');
-    // Inline text begins at the insertion point, so double-click inside the glyphs.
-    await editor.mouse.dblclick(artboard.x+artboard.width*.75,textY);
+    await editor.locator('[data-tool=select]').click();
+    await editor.getByRole('button',{name:'Edit on canvas',exact:true}).click();
     await textInput.waitFor();
     assert.equal(await textInput.inputValue(),'NOISE TYPE');
     await textInput.press('Escape');
