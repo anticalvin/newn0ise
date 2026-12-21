@@ -58,15 +58,15 @@ function toast(msg, o = {}) {
 }
 let sheetEl = null;
 function closeSheet(cb) {
-  if (!sheetEl) return; const { s, sc, prev } = sheetEl; sheetEl = null; s.classList.remove('in'); sc.classList.remove('in');
-  setTimeout(() => { s.remove(); sc.remove(); }, 260); if (prev && prev.isConnected) try { prev.focus({ preventScroll: true }); } catch { /* gone */ } cb && cb();
+  if (!sheetEl) return; const { s, sc, prev, onClose } = sheetEl; sheetEl = null; s.classList.remove('in'); sc.classList.remove('in');
+  setTimeout(() => { s.remove(); sc.remove(); }, 260); if (prev && prev.isConnected) try { prev.focus({ preventScroll: true }); } catch { /* gone */ } onClose?.(); cb && cb();
 }
 /** open a bottom sheet; body is a function (sheet element) that fills it. Dragging the grab handle down closes it. */
-function openSheet(title, fill) {
+function openSheet(title, fill, onClose) {
   if (sheetEl) closeSheet();
   const root = $('sheetRoot'), sc = document.createElement('div'), s = document.createElement('div'); sc.className = 'scrim'; s.className = 'sheet'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', title);
   s.innerHTML = `<div class="grab"></div><h2>${esc(title)}</h2>`; root.append(sc, s); fill(s);
-  sheetEl = { s, sc, prev: document.activeElement }; sc.onclick = () => closeSheet();
+  sheetEl = { s, sc, prev: document.activeElement, onClose }; sc.onclick = () => closeSheet();
   requestAnimationFrame(() => { s.classList.add('in'); sc.classList.add('in'); const f = s.querySelector('input,.it'); f && f.focus({ preventScroll: true }); });
   let y0 = null, dy = 0; // drag down from the handle or the title to dismiss
   s.addEventListener('pointerdown', e => { if (e.target.closest('.grab,h2') ) { y0 = e.clientY; dy = 0; s.setPointerCapture(e.pointerId); s.style.transition = 'none'; } });
@@ -96,8 +96,12 @@ async function saveBlob(blob, name) {
 }
 async function exportIds(ids, name) {
   try {
-    if (cur) await flush();
-    const a = await lib.exportBoards(ids), blob = archiveToBlob(a); await saveBlob(blob, fileName(name));
+    // Recovery export must work even when every persistence attempt fails.
+    // Capture this edit synchronously, before preparing assets or invoking the share sheet.
+    const openDocs = new Map();
+    if (cur && ids.includes(cur.id)) { closeTextEditor(); openDocs.set(cur.id, cur.board.toJSON()); }
+    const a = await lib.exportBoards(ids, openDocs), blob = archiveToBlob(a);
+    if (!await saveBlob(blob, fileName(name))) return; // cancelled in the native share sheet
     toast('Exported ' + fileName(name) + ' (' + (blob.size / 1048576 < 0.1 ? Math.max(1, Math.round(blob.size / 1024)) + ' KB' : (blob.size / 1048576).toFixed(1) + ' MB') + ')');
   } catch (e) { toast((e instanceof ArchiveError ? e.message : 'Could not export. Try again, or export fewer boards'), { kind: 'error' }); }
 }
@@ -198,7 +202,7 @@ function wireLibrary() {
 /* ---------- routing ---------- */
 async function route() {
   const id = decodeURIComponent(location.hash.slice(1));
-  if (id) { if (cur && cur.id === id) return; await openBoard(id); } else { if (cur) await closeBoard(); showLib(); }
+  if (id) { if (cur && cur.id === id) return; await openBoard(id); } else { if (!cur || await closeBoard()) showLib(); }
 }
 function showLib() { $('ed').hidden = true; $('lib').hidden = false; document.title = 'n0ise / board'; renderLib(); }
 
@@ -212,7 +216,7 @@ const images = (() => {
   };
 })();
 async function openBoard(id) {
-  if (cur) await closeBoard();
+  if (cur && !await closeBoard()) return;
   const l = await lib.loadDoc(id);
   if (!l) { toast('That board is not on this device. It may have been deleted', { kind: 'error' }); history.replaceState(null, '', location.pathname + location.search); showLib(); return; }
   const board = new Board(l.doc); for (const o of board.leaves()) if (o.type === 'text') { const m = measureText(o); o.w = m.w; o.h = m.h; }
@@ -233,22 +237,54 @@ async function openBoard(id) {
 }
 function setSave(txt, state = '') { const s = $('saveState'); s.textContent = txt; s.dataset.state = state; }
 function markDirty(camOnly = false) {
-  if (!cur) return; cur.dirty = true; setSave(camOnly ? 'Saved' : 'Saving…');
+  if (!cur) return; cur.dirty = true; if (!camOnly || $('saveState').dataset.state !== 'error') setSave('Saving…');
   const c = cur; clearTimeout(c.draftT); c.draftT = setTimeout(() => { if (cur === c) lib.writeDraft(c.id, c.board.toJSON()); }, 160);
   clearTimeout(c.timer); c.timer = setTimeout(() => save(), 900);
 }
-async function save(final = false) {
-  const c = cur; if (!c || c.saving) { if (c && c.saving) c.again = true; return; } if (!c.dirty) return;
+async function save() {
+  const c = cur; if (!c || c.saving) { if (c) c.again = true; return false; } if (!c.dirty) return true;
   c.saving = true; c.dirty = false; clearTimeout(c.timer);
   let thumb = null; try { thumb = makeThumb(c.board); } catch { /* keep the old one */ }
-  const r = await lib.saveDoc(c.id, c.board.toJSON(), thumb); c.saving = false;
-  if (!r.ok) { c.dirty = true; if (cur === c) { setSave(r.reason === 'quota' ? 'Storage full. Export to keep your work' : 'Could not save. Retrying', 'error'); if (r.reason === 'quota') { if (!c.warned) { c.warned = 1; toast('This device is out of storage, so the latest changes are not saved. Export this board, then free some space', { kind: 'error', ms: 8000, action: { label: 'Export', run: () => exportIds([c.id], c.board.name) } }); } } else c.timer = setTimeout(() => save(), 4000); } return; }
+  let r;
+  try { r = await lib.saveDoc(c.id, c.board.toJSON(), thumb); }
+  catch (error) { r = { ok: false, reason: 'error', error }; }
+  finally { c.saving = false; }
+  if (!r.ok) { c.dirty = true; if (cur === c) { setSave(r.reason === 'quota' ? 'Storage full. Export to keep your work' : 'Could not save. Retrying', 'error'); if (r.reason === 'quota') { if (!c.warned) { c.warned = 1; toast('This device is out of storage, so the latest changes are not saved. Export this board, then free some space', { kind: 'error', ms: 8000, action: { label: 'Export', run: () => exportIds([c.id], c.board.name) } }); } } else c.timer = setTimeout(() => save(), 4000); } return false; }
   c.warned = 0; c.entry = r.entry; if (cur === c) setSave('Saved');
-  if (c.again || c.dirty) { c.again = false; save(); }
+  if (c.again || c.dirty) { c.again = false; return save(); }
+  return true;
 }
-async function flush() { if (!cur) return; clearTimeout(cur.timer); cur.dirty = true; const c = cur; while (c.saving) await new Promise(r => setTimeout(r, 20)); await save(true); }
+async function flush() { if (!cur) return; clearTimeout(cur.timer); cur.dirty = true; const c = cur; while (c.saving) await new Promise(r => setTimeout(r, 20)); return cur === c && await save(); }
+// Don't throw away the only live copy on Back when browser storage refuses it.
+// Every implicit dismissal (scrim, swipe, Escape) means keep editing.
+function confirmUnsavedExit(c) {
+  if (c.exitDecision) return c.exitDecision;
+  c.exitDecision = new Promise(resolve => {
+    let leave = false;
+    openSheet('Changes are not saved', s => {
+      const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Keep editing, or export an editable copy of the current board before you leave.'; s.append(p);
+      for (const [label, action] of [
+        ['Keep editing', () => closeSheet()],
+        ['Export editable copy', () => { closeSheet(); exportIds([c.id], c.board.name); }],
+        ['Leave without saving', () => { leave = true; closeSheet(); }],
+      ]) {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'it'; button.textContent = label; button.onclick = action; s.append(button);
+      }
+    }, () => resolve(leave));
+  }).finally(() => { c.exitDecision = null; });
+  return c.exitDecision;
+}
 async function closeBoard() {
-  const c = cur; if (!c) return; closeTextEditor(); await flush(); c.view.destroy(); cur = null; $('ctx').hidden = true; $('style').hidden = true; $('shapes').hidden = true; closePop(); $('multiPill').hidden = true;
+  const c = cur; if (!c) return true;
+  closeTextEditor();
+  if (!await flush() && !await confirmUnsavedExit(c)) {
+    if (cur === c) history.replaceState(null, '', location.pathname + location.search + '#' + encodeURIComponent(c.id));
+    return false;
+  }
+  if (cur !== c) return false;
+  clearTimeout(c.camT); clearTimeout(c.draftT); clearTimeout(c.timer);
+  c.view.destroy(); cur = null; $('ctx').hidden = true; $('style').hidden = true; $('shapes').hidden = true; closePop(); $('multiPill').hidden = true;
+  return true;
 }
 function makeThumb(board) {
   const W = 480, H = 360, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d'), box = contentBox(board);
@@ -507,9 +543,9 @@ function boardMenu() {
     { icon: 'grid', label: 'Background', hint: { dots: 'Dots', grid: 'Grid', plain: 'Plain' }[b.bg], run: () => { const n = { dots: 'grid', grid: 'plain', plain: 'dots' }[b.bg]; b.transact(() => b.setMeta({ bg: n })); toast('Background: ' + n); } },
     { icon: 'export', label: 'Export .n0board', hint: 'Editable', run: () => exportIds([cur.id], b.name) },
     { icon: 'image', label: 'Export PNG', run: exportPNG },
-    { icon: 'copy', label: 'Duplicate board', run: async () => { await flush(); const n = await lib.duplicate(cur.id); toast('Duplicated', { action: { label: 'Open', run: () => { location.hash = n.id; } } }); } },
+    { icon: 'copy', label: 'Duplicate board', run: async () => { if (!await flush()) return; const n = await lib.duplicate(cur.id); toast('Duplicated', { action: { label: 'Open', run: () => { location.hash = n.id; } } }); } },
     { icon: 'star', label: cur.entry.fav ? 'Remove star' : 'Star', run: async () => { cur.entry = await lib.favourite(cur.id); toast(cur.entry.fav ? 'Starred' : 'Star removed'); } },
-    { icon: 'trash', label: 'Move to trash', danger: true, run: () => confirmSheet('Move to trash?', '“' + b.name + '” goes to the trash. You can restore it from the library.', 'Move to trash', async () => { const id = cur.id; await closeBoard(); await lib.trash(id); location.hash = ''; }, true) },
+    { icon: 'trash', label: 'Move to trash', danger: true, run: () => confirmSheet('Move to trash?', '“' + b.name + '” goes to the trash. You can restore it from the library.', 'Move to trash', async () => { const id = cur.id; if (!await closeBoard()) return; await lib.trash(id); location.hash = ''; }, true) },
   ]));
 }
 async function exportPNG() {
@@ -536,7 +572,7 @@ function keys(e) {
   else if (mod && k === 'y') { e.preventDefault(); cur.board.redo(); v.setSel([...v.sel]); }
   else if (mod && k === 'd') { e.preventDefault(); v.dup(); } else if (mod && k === 'a') { e.preventDefault(); v.selectAll(); }
   else if (mod && k === 'g') { e.preventDefault(); e.shiftKey ? v.ungroup() : v.group(); } else if (mod && k === 'c') copySel(); else if (mod && k === 'l') { e.preventDefault(); v.selLocked() ? doAction('unlock') : doAction('lock'); } else if (mod && e.shiftKey && k === 'u') { e.preventDefault(); const n = v.unlockAll(); toast(n ? 'Unlocked all' : 'Nothing is locked'); syncChrome(); } else if (mod && k === 'x') { copySel(); v.del(); }
-  else if (mod && k === 's') { e.preventDefault(); flush().then(() => toast('Saved')); }
+  else if (mod && k === 's') { e.preventDefault(); flush().then(ok => { if (ok) toast('Saved'); }); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); v.del(); }
   else if (e.key === 'Escape') { if (!$('pop').hidden) closePop(); else if (v.multi) setMulti(false); else if (!$('style').hidden || !$('shapes').hidden) hideChrome(); else if (v.sel.size) v.setSel([]); else v.setTool('select'); }
   else if (e.key.startsWith('Arrow') && v.sel.size) { e.preventDefault(); const s = e.shiftKey ? 10 : 1; v.nudge(e.key === 'ArrowLeft' ? -s : e.key === 'ArrowRight' ? s : 0, e.key === 'ArrowUp' ? -s : e.key === 'ArrowDown' ? s : 0); }

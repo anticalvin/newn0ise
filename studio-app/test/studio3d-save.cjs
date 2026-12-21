@@ -79,5 +79,20 @@ const snap=()=>{const st=window.__studio,o=st.S.objs[0];let skinned=0,bones=0;o.
       return {uv,names,restored:!!again,dbg:window.__dbg,kind:o2.meta&&o2.meta.form?'form':'?'};});
     console.log(JSON.stringify(pr));ok(pr.uv,'generated tube has UVs');ok(pr.names>0,'paint files saved for a generated object');ok(pr.restored&&pr.kind==='form','paint restored on the rebuilt generated object');
     await ctx.close();}
+  /* Broken/unsupported entries cannot count as loaded. A malformed header cannot clear the working scene. */
+  {
+    const ctx=await b.newContext({viewport:{width:1100,height:760}}),p=await ctx.newPage();
+    await p.goto(URL);await p.locator('button.card[data-go="scene"]').click();await p.waitForFunction(()=>!!window.__studio);
+    const asZip=async manifest=>Buffer.from(await p.evaluate(async j=>Array.from(new Uint8Array(await window.__n0proj.zipStore({'project.json':new TextEncoder().encode(JSON.stringify(j))}).arrayBuffer())),manifest));
+    const open=async manifest=>p.locator('input#file').setInputFiles({name:'test.n03d.zip',mimeType:'application/zip',buffer:await asZip(manifest)});
+    const tr={p:[0,0,0],r:[0,0,0],s:[1,1,1]};
+    await open({n0ise:'studio',items:[{kind:'prim',primitive:'Cube',name:'Kept Cube',color:0xffaa88,tr},{kind:'modelkit',name:'Broken cloth',script:'not_a_shape()',tr}]});
+    await p.getByText('Opened project: 1 object. Not loaded: Broken cloth',{exact:true}).first().waitFor();
+    ok(await p.evaluate(()=>window.__studio.S.objs.some(o=>o.name==='Kept Cube')&&!window.__studio.S.objs.some(o=>o.name==='Broken cloth')),'partial project reports only the object actually restored');
+    await open({n0ise:'studio',items:null});
+    await p.getByText('That project has an invalid object list. Your current scene was not changed.',{exact:true}).first().waitFor();
+    ok(await p.evaluate(()=>window.__studio.S.objs.some(o=>o.name==='Kept Cube')),'invalid native object list leaves the open scene intact');
+    await ctx.close();
+  }
   await b.close();console.log(fail?'FAILED '+fail:'ALL PASSED');process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

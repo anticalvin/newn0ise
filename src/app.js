@@ -2291,21 +2291,28 @@ const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className
    Escape closes (unless an export is running), and focus goes back to what opened it. */
 (function(){
   const FOC='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
-  const stack=[];
+  const stack=[],inerted=new Set();
+  let origin=null;
   function open(sh){
     if(sh._m)return;const opener=document.activeElement;sh._m=1;
+    if(!stack.length)origin=opener;
     const h=sh.querySelector('h3,h2'),box=sh.firstElementChild||sh;
     sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');
     if(h){if(!h.id)h.id='shh'+Math.random().toString(36).slice(2,7);sh.setAttribute('aria-labelledby',h.id);}else sh.setAttribute('aria-label','Dialog');
-    const inerted=[];[...document.body.children].forEach(c=>{if(c===sh||c.tagName==='SCRIPT'||c.hasAttribute('inert')||c.classList.contains('sheet')||c.id==='toast'||c.classList.contains('toast'))return;c.setAttribute('inert','');inerted.push(c);});
-    sh._m={opener,inerted};stack.push(sh);
+    [...document.body.children].forEach(c=>{if(c===sh||c.tagName==='SCRIPT'||c.hasAttribute('inert')||c.classList.contains('sheet')||c.id==='toast'||c.classList.contains('toast'))return;c.setAttribute('inert','');inerted.add(c);});
+    sh._m={opener};stack.push(sh);
     const items=()=>[...sh.querySelectorAll(FOC)].filter(e=>e.offsetParent!==null||e===document.activeElement);
     requestAnimationFrame(()=>{if(sh.contains(document.activeElement))return;const f=sh.querySelector('[autofocus]')||sh.querySelector('.btn.primary')||items()[0];if(f)f.focus();else{box.tabIndex=-1;box.focus();}});
   }
   function closed(sh){
     const m=sh._m;if(!m||m===1)return;const i=stack.indexOf(sh);if(i>=0)stack.splice(i,1);
-    if(!stack.length)m.inerted.forEach(c=>c.removeAttribute('inert'));
-    sh._m=null;const o=m.opener;if(o&&o.isConnected&&o.focus)try{o.focus();}catch(e){}
+    // Export can open the finished-file sheet before removing the settings sheet.
+    // The whole sheet stack owns background inertness and the original return focus.
+    const top=stack.at(-1);
+    let target=null;
+    if(!top){for(const c of inerted)c.removeAttribute('inert');inerted.clear();target=origin;origin=null;}
+    else if(top.contains(m.opener))target=m.opener;
+    sh._m=null;if(target?.isConnected&&target.focus)try{target.focus();}catch(e){}
   }
   new MutationObserver(ms=>{for(const m of ms){m.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList.contains('sheet'))open(n);});m.removedNodes.forEach(n=>{if(n.nodeType===1&&n._m)closed(n);});}}).observe(document.body,{childList:true});
   document.querySelectorAll('.sheet').forEach(open);
@@ -3058,7 +3065,8 @@ function openSheet(blob,name,isVideo,meta){
   const file=new File([blob],name,{type:blob.type});
   const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
   const media=isVideo?`<video src="${url}" controls playsinline loop autoplay muted style="max-width:100%;max-height:56dvh;border-radius:6px"></video>`:`<img alt="Your finished export" src="${url}">`;
-  sh.innerHTML=`<div>${media}<p>${(blob.size/1048576).toFixed(1)} MB · ${name.split('.').pop().toUpperCase()}${meta&&meta.dur?' · '+fmtTime(meta.dur):''}</p><div class="xrow">${canShare?'<button class="btn primary" id="shr">Save to Photos</button><a class="btn" download="${name}" href="${url}">Download file</a>':`<a class="btn primary" download="${name}" href="${url}">${/iPhone|iPad|Android/.test(navigator.userAgent)?'Save image':'Download'}</a>`}<button class="btn" id="cls">${meta&&meta.back?'Back to roll':'Close'}</button>${meta&&meta.back?'<button class="btn" id="cls2">Back to camera</button>':''}${!isVideo?'<button class="btn" id="to3">Open in 3D</button>':''}${meta&&meta.id?'<button class="btn" id="dis">Discard</button>':''}</div></div>`;
+  sh.innerHTML=`<div>${media}<p>${(blob.size/1048576).toFixed(1)} MB · ${name.split('.').pop().toUpperCase()}${meta&&meta.dur?' · '+fmtTime(meta.dur):''}</p><div class="xrow">${canShare?'<button class="btn primary" id="shr">Save to Photos</button>':''}<a class="btn${canShare?'':' primary'}" data-download>${canShare?'Download file':/iPhone|iPad|Android/.test(navigator.userAgent)&&!isVideo?'Save image':'Download'}</a><button class="btn" id="cls">${meta&&meta.back?'Back to roll':'Close'}</button>${meta&&meta.back?'<button class="btn" id="cls2">Back to camera</button>':''}${!isVideo?'<button class="btn" id="to3">Open in 3D</button>':''}${meta&&meta.id?'<button class="btn" id="dis">Discard</button>':''}</div></div>`;
+  const download=sh.querySelector('[data-download]');download.href=url;download.download=name;
   document.body.appendChild(sh);
   const close=()=>{sh.remove();URL.revokeObjectURL(url);if(meta&&meta.back)meta.back();};
   $('#cls',sh).addEventListener('click',close);
@@ -3066,13 +3074,14 @@ function openSheet(blob,name,isVideo,meta){
   {const b=$('#to3',sh);if(b)b.addEventListener('click',async()=>{await handoffPut(blob,{from:'camera'});await hubRecord({tool:'camera',name:'Camera shot',blob,to:'3d'});location.href='3d.html#from=camera';});}
   {const d=$('#dis',sh);if(d)d.addEventListener('click',async()=>{await rollDelete(meta.id);close();camThumbUpdate();toast('Discarded');});}
   sh.addEventListener('pointerdown',e=>{if(e.target===sh)close();});
-  const shr=$('#shr',sh);if(shr)shr.addEventListener('click',async()=>{try{await navigator.share({files:[file]});}catch(e){}});
+  const shr=$('#shr',sh);if(shr)shr.addEventListener('click',async()=>{try{await navigator.share({files:[file]});}catch(e){if(e.name!=='AbortError')toast('Couldn’t share this file. Choose Download file instead.');}});
 }
 function deliver(blob,name,isVideo){if(CAMMODE){rollAdd(blob,name,isVideo).then(ok=>ok&&toast(isVideo?'Video saved to roll':'Saved to roll'));return;}openSheet(blob,name,isVideo);}
 const stamp=()=>`n0ise-${P.profile}-${Date.now().toString(36)}`;
 const frames2=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+const previewReady=()=>GLOK && !V.DEAD && !CTX.lost;
 function canCapture(action){
-  if(GLOK && !V.DEAD && !CTX.lost)return true;
+  if(previewReady())return true;
   toast(action+' needs a working WebGL 2 preview. Restore the preview or open this project in a browser with graphics acceleration.');
   return false;
 }
@@ -3411,6 +3420,7 @@ function showTapGate(){
 }
 /* Camera door: go straight to the camera. If permission is already granted open at once; if it is unknown let the browser's own prompt be the only thing shown; if it was refused explain how to fix it. */
 async function bootCamera(){
+  if(!previewReady()){showCamGate();return;}
   const msg='Allow the camera, then pick a camera body: CCTV, disposable, Super 8, instant and more.';
   let st='prompt';if(!/fakecam=/.test(location.search))try{const r=await navigator.permissions.query({name:'camera'});st=r.state;}catch(e){}
   if(st==='denied'){showCamGate('The camera is blocked for this site. Allow it in your browser’s site settings, then try again.',false);return;}
@@ -3419,10 +3429,12 @@ async function bootCamera(){
 function showCamGate(msg,first){
   delete document.documentElement.dataset.boot;
   let g=$('#camgate');if(g)g.remove();g=el('div','camgate');g.id='camgate';
-  g.innerHTML=`<a class="cghome" href="hub.html" aria-label="n0ise home">n<b>0</b>ise</a><div class="cgbox"><b>Camera</b><p></p><div class="cgbtns"></div></div>`;g.querySelector('p').textContent=msg;
+  g.innerHTML=`<a class="cghome" href="hub.html" aria-label="n0ise home">n<b>0</b>ise</a><div class="cgbox"><b>Camera</b><p></p><div class="cgbtns"></div></div>`;g.querySelector('p').textContent=previewReady()?msg:'Camera needs a working WebGL 2 preview. Open Effects or use a browser with graphics acceleration.';
   const row=g.querySelector('.cgbtns'),mk=(t,cls,fn)=>{const b=el('button',cls,t);b.addEventListener('click',fn);row.appendChild(b);};
-  mk(first?'Open camera':'Try again','pri',async()=>{g.remove();await openCamera();});
-  mk('Browse with a demo picture','',async()=>{g.remove();await openCamera({demo:true});});
+  if(previewReady()){
+    mk(first?'Open camera':'Try again','pri',async()=>{g.remove();await openCamera();});
+    mk('Browse with a demo picture','',async()=>{g.remove();await openCamera({demo:true});});
+  }
   mk('Skip to effects','',()=>{const url=new URL(location.href);url.searchParams.delete('cam');history.replaceState(history.state,'',url);g.remove();});
   document.body.appendChild(g);
 }
@@ -3442,6 +3454,7 @@ function camLife(){
   addEventListener('orientationchange',()=>setTimeout(()=>{V.sizeKey='';camEnsure();},400));
 }
 async function openCamera(o){
+  if(!previewReady()){showCamGate();return;}
   if(o&&o.demo){camDemo=true;setSource(demoCanvas(),'Camera',false);refreshUI();}
   else{const ok=await startCam(false);if(!ok){if(camNeedTap)showTapGate();else showCamGate(camErr||'The camera couldn’t start.');return;}}
   if(!(o&&o.demo)&&(!(SRC.el instanceof HTMLVideoElement)||SRC.name!=='Camera'))return;
@@ -3913,6 +3926,7 @@ function lazyPump(){
 function moduleThumb(id,w=160,h=120,over){
   const m=MODULES[id];if(!m)return null;
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  if(!previewReady())return cv; // keep the layout without allocating GL thumbnail targets
   if(id==='crtlab'){cv.getContext('2d').drawImage(canvas,0,0,w,h);return cv;}
   if(!TH.rt||TH.rt.w!==w){TH.rt=mkRT(w,h,{});TH.src=mkRT(w,h,{});TH.buf=new Uint8Array(w*h*4);}
   const sp=PR.srcp||(PR.srcp=mkProg(VS,F_SRCP));

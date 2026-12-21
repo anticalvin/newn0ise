@@ -137,11 +137,20 @@ export class Library {
   async getAsset(hash) { return this.kv.get('assets', hash); }
 
   /* ----- export and import ----- */
-  async exportBoards(ids) {
-    const all = await this.entries(), boards = [], folders = new Map(), assets = new Map();
-    const picked = [];
-    for (const id of ids) { const e = all.find(x => x.id === id); if (!e) continue; if (e.kind === 'folder') { folders.set(e.id, e); for (const d of await this.descendants(id, all)) { if (d.kind === 'folder') folders.set(d.id, d); else picked.push(d); } } else picked.push(e); }
-    for (const e of picked) { const l = await this.loadDoc(e.id, { quiet: true }); if (!l) continue; boards.push({ id: e.id, name: e.name, folder: folders.has(e.parent) ? e.parent : null, doc: l.doc }); for (const h of new Board(l.doc).assetIds()) { const a = await this.getAsset(h); if (a) assets.set(h, a); } }
+  async exportBoards(ids, openDocs = new Map()) {
+    const live = (await this.entries()).filter(e => !e.trashed);
+    const boards = [], folders = new Map(), assets = new Map(), picked = new Map();
+    const select = e => (e.kind === 'folder' ? folders : picked).set(e.id, e);
+    for (const id of ids) {
+      const e = live.find(x => x.id === id); if (!e) continue; select(e);
+      if (e.kind === 'folder') for (const d of await this.descendants(id, live)) select(d);
+    }
+    for (const e of picked.values()) {
+      const doc = openDocs.get(e.id) || (await this.loadDoc(e.id, { quiet: true }))?.doc;
+      if (!doc) continue;
+      boards.push({ id: e.id, name: doc.name, folder: folders.has(e.parent) ? e.parent : null, doc });
+      for (const h of new Board(doc).assetIds()) if (!assets.has(h)) { const a = await this.getAsset(h); if (a) assets.set(h, a); }
+    }
     return buildArchive({ boards, folders: [...folders.values()], assets });
   }
   /** import a validated archive result (from readArchive). Always creates new ids, so nothing is overwritten. */

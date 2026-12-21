@@ -19,6 +19,7 @@ tw('files: round trip, part 1: imported model, save mid-play, export .n0project'
   const glb = await toGlb(g); const r = await a.importer.import({ id: 'roundcube', name: 'Round cube', bytes: glb, license: 'own', height: 1.4 });
   if (!r.ok) return 'import failed: ' + r.msg;
   const p = n0.exec({ cmd: 'asset.place', assetId: 'roundcube', at: [3, 2] }); if (!p.ok) return 'place failed: ' + p.msg;
+  a.noCycle = true; // Freeze the test clock, not the production game: this fixture asserts exact checkpoint persistence.
   n0.exec({ cmd: 'environment.set', time: 17.25 });
   a.setMode('explore'); await wait(600);
   a.save.set('wallet', 777); a.save.set('stats.distance', 1234); a.player.pos.set(6, a.player.pos.y, -5); a.player.yaw = 1.2; a.player.hp = 61; a.phys.teleport && a.phys.teleport(a.player);
@@ -30,9 +31,11 @@ tw('files: round trip, part 1: imported model, save mid-play, export .n0project'
   for (const need of ['project.n0project.json', 'assets/index.json', 'scenes/main.json', 'saves/2.n0save']) if (!names.includes(need)) return 'zip is missing ' + need + ' (has ' + names.join(', ') + ')';
   if (!names.some(n => /^assets\/[0-9a-f]{16,}\.glb$/.test(n))) return 'asset is not stored under a hashed name: ' + names.join(', ');
   const mf = JSON.parse(new TextDecoder().decode(unzipSync(pk.bytes)['project.n0project.json'])); if (mf.version !== 3 || !Array.isArray(mf.resources) || !mf.assets.length || !mf.saves.length) return 'manifest incomplete';
+  const packedSlot = JSON.parse(new TextDecoder().decode(unzipSync(pk.bytes)['saves/2.n0save']));
+  if (packedSlot.scene.env.time !== 17.25) return 'wrong clock already in exported checkpoint: ' + packedSlot.scene.env.time;
   const ents = a.entities.serialize().length;
   sessionStorage.setItem('rt.file', b64(pk.bytes));
-  sessionStorage.setItem('rt.expect', JSON.stringify({ x: a.player.pos.x, z: a.player.pos.z, yaw: a.player.yaw, hp: a.player.hp, ents, time: a.env.p.time, wallet: 777, name: cur.name, assets: pk.assets }));
+  sessionStorage.setItem('rt.expect', JSON.stringify({ x: a.player.pos.x, z: a.player.pos.z, yaw: a.player.yaw, hp: a.player.hp, ents, time: packedSlot.scene.env.time, wallet: 777, name: cur.name, assets: pk.assets }));
   return true;
 });
 
@@ -47,12 +50,13 @@ tw('files: round trip, part 2: wipe storage, open the file, continue from the sl
   const cur = a.projects.current; if (!cur) return 'no project is open after opening the file';
   if (!a.entities.serialize().some(e => e.parameters && e.parameters.assetId === 'roundcube')) return 'the placed model is not in the scene';
   const slots = await a.save.listSlots(cur.id); if (slots.length !== 1 || slots[0].slot !== 2) return 'the save slot did not come with the file';
+  a.noCycle = true; // No simulated half-second tick may run between hydration and this comparison.
   const l = await a.save.loadSlot(cur.id, 2); if (!l.ok) return 'slot load failed: ' + l.msg; const hpNow = a.player.hp, slotRec = await store.getSlot(cur.id, 2); await wait(500);
   const p = a.player, close = (x, y, e = 0.02) => Math.abs(x - y) < e;
   if (!close(p.pos.x, ex.x) || !close(p.pos.z, ex.z)) return 'player position differs: ' + p.pos.x.toFixed(3) + ',' + p.pos.z.toFixed(3) + ' vs ' + ex.x.toFixed(3) + ',' + ex.z.toFixed(3);
   if (!close(p.yaw, ex.yaw, 0.01)) return 'yaw differs'; if (!close(hpNow, slotRec.player.hp, 0.6)) return 'health differs ' + hpNow + ' vs the slot ' + slotRec.player.hp; if (Math.abs(slotRec.player.hp - ex.hp) > 9) return 'slot health is far from what was played (' + slotRec.player.hp + ' vs ' + ex.hp + ')';   // health regenerates while playing, so compare with the slot, not the later reading
   if (a.save.get('wallet') !== 777 || a.save.get('stats.distance') !== 1234) return 'game progress differs';
-  if (!close(a.env.p.time, ex.time, 0.01)) return 'time of day differs'; if (a.entities.serialize().length !== ex.ents) return 'entity count differs ' + a.entities.serialize().length + ' vs ' + ex.ents;
+  if (slotRec.scene.env.time !== ex.time || a.env.p.time !== ex.time) return 'clock differs: exported ' + ex.time + ', imported ' + slotRec.scene.env.time + ', restored ' + a.env.p.time; if (a.entities.serialize().length !== ex.ents) return 'entity count differs ' + a.entities.serialize().length + ' vs ' + ex.ents;
   if (a.mode !== 'explore') return 'mode was not restored';
   return true;
 });
@@ -190,4 +194,32 @@ for (const route of ['blank', 'world']) tw('xmb: project braking in ' + route, '
   if (a.handling.state.project['drive.default']?.braking != null) return 'inherit did not clear the override';
   n0.exec({cmd:'undo'}); if (a.handling.resolve('drive.default').values.braking !== 1.6) return 'undo did not restore the override';
   return true;
+});
+
+tw('files: concurrent new saves keep both same-name projects', '/core.html?start=blank', async () => {
+  const p = n0.app.projects, name = 'Two creators', make = scene => p.save(name, undefined, { scene });
+  const [left, right] = await Promise.all([make('lobby'), make('roof')]);
+  if (!left.ok || !right.ok) return 'save failed: ' + JSON.stringify([left, right]);
+  if (left.id === right.id) return 'both saves claimed ' + left.id;
+  const a = await store.loadProject(left.id), b = await store.loadProject(right.id);
+  if (Object.keys(a.scenes).join() !== 'lobby' || Object.keys(b.scenes).join() !== 'roof') return 'a scene leaked into a different project';
+  const edit = await p.save(name, left.id, { scene: 'lobby' });
+  return (edit.ok && edit.id === left.id && (await store.loadProject(right.id)).manifest.startScene.scene === 'roof') || 'explicit update changed the wrong project';
+});
+
+tw('files: concurrent same-name imports preserve both archives and slots', '/core.html?start=blank', async () => {
+  const p = n0.app.projects, name = 'Shared title', manifest = store.newManifest(name);
+  const file = async label => {
+    const doc = { format: 'n0ise.core.scene', version: 4, name: label, entities: [] };
+    const bytes = await store.exportZip({ manifest, scenes: { main: doc }, slots: [{ project: 'from-file', slot: 1, scene: doc, label, at: 1 }] });
+    return new File([bytes], label + '.n0project');
+  };
+  const [a, b] = await Promise.all([file('Apartment'), file('Stadium')]);
+  const [left, right] = await Promise.all([p.importFile(a), p.importFile(b)]);
+  if (!left.ok || !right.ok || left.id === right.id) return 'both imports claimed ' + left.id;
+  for (const [r, label] of [[left, 'Apartment'], [right, 'Stadium']]) {
+    if ((await store.loadProject(r.id))?.scenes.main?.name !== label || (await store.getSlot(r.id, 1))?.label !== label) return 'lost ' + label + ' or its checkpoint';
+  }
+  const replacement = await p.importFile(b, { replace: true });
+  return (replacement.ok && replacement.id === store.slug(name) && (await store.loadProject(replacement.id)).scenes.main.name === 'Stadium') || 'explicit replace did not update the original';
 });

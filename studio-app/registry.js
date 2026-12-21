@@ -63,7 +63,7 @@ const StudioRegistry = (() => {
     const [W,H] = D.dimensions(project);
     return {project,W,H,assets,
       find(id,types) { const l = project.layers.find(x => x.id === id); if (!l) fail(`There is no layer "${String(id).slice(0,40)}". Layers: ${project.layers.map(x => x.id).join(', ') || 'none'}.`); if (types && !types.includes(l.type)) fail(`Layer "${id}" is a ${l.type} layer; this tool needs ${types.join(' or ')}.`); return l; },
-      newId(want,base) { if (want !== undefined) { if (!ID.test(want)) fail(`Layer id "${String(want).slice(0,40)}" must be 2-40 characters of a-z, 0-9, _ or -.`); if (project.layers.some(x => x.id === want)) fail(`A layer "${want}" already exists.`); return want; } let i = 1, id; do id = `${base}-${i++}`; while (project.layers.some(x => x.id === id)); return id; },
+      newId(want,base,reserved) { const taken = id => reserved?.has(id) || project.layers.some(x => x.id === id); if (want !== undefined) { if (!ID.test(want)) fail(`Layer id "${String(want).slice(0,40)}" must be 2-40 characters of a-z, 0-9, _ or -.`); if (taken(want)) fail(`A layer "${want}" already exists.`); return want; } let i = 1, id; do id = `${base}-${i++}`; while (taken(id)); return id; },
       pos(a) { return {x:round((a.x ?? this.W/2)-this.W/2),y:round((a.y ?? this.H/2)-this.H/2)}; },
       add(l) { if (project.layers.length >= MAX_LAYERS) fail(`A project holds at most ${MAX_LAYERS} layers.`); project.layers.unshift(l); return l; }   /* Studio lists the top layer first */
     };
@@ -108,8 +108,19 @@ const StudioRegistry = (() => {
     {layer:{...P.layer,required:true},width:n(1,16384,undefined,'Pixels.'),height:n(1,16384,undefined,'Pixels (shapes).'),scale:n(1,2000,undefined,'Scale, percent.')},
     (c,a) => { const l = c.find(a.layer,['shape','image','text','group']); if (a.scale !== undefined) l.scale = a.scale; if (a.width !== undefined) { if (l.type === 'image') { const r = l.height/l.width; l.width = a.width; l.height = round(a.width*r); } else if (l.type === 'shape') l.width = a.width; else fail('Only shapes and images have a width.'); } if (a.height !== undefined) { if (l.type !== 'shape') fail('Only shapes take a height.'); l.height = a.height; } return {layer:l.id}; },{target:'layer',example:{layer:'shape-1',width:400,height:400}});
   def('layer.delete','Delete a layer','Layers','Remove a layer from the project.',{layer:{...P.layer,required:true}},(c,a) => { const l = c.find(a.layer); c.project.layers.splice(c.project.layers.indexOf(l),1); return {deleted:l.id}; },{target:'layer',example:{layer:'shape-1'}});
-  def('layer.duplicate','Duplicate a layer','Layers','Copy a layer directly above itself.',{layer:{...P.layer,required:true},id:P.id,dx:n(-32768,32768,0,'Offset right in pixels.'),dy:n(-32768,32768,0,'Offset down in pixels.')},
-    (c,a) => { const l = c.find(a.layer), copy = clone(l); copy.id = c.newId(a.id,l.id.replace(/-\d+$/,'')+'-copy'); copy.name = (l.name+' copy').slice(0,120); if (copy.x !== undefined) { copy.x += a.dx || 0; copy.y += a.dy || 0; } if (c.project.layers.length >= MAX_LAYERS) fail(`A project holds at most ${MAX_LAYERS} layers.`); c.project.layers.splice(c.project.layers.indexOf(l),0,copy); return {layer:copy.id}; },{target:'layer',example:{layer:'text-1',dy:80}});
+  def('layer.duplicate','Duplicate a layer','Layers','Copy a layer above itself. For a group, copy its members and reconnect internal references.',{layer:{...P.layer,required:true},id:P.id,dx:n(-32768,32768,0,'Offset right in pixels.'),dy:n(-32768,32768,0,'Offset down in pixels.')},
+    (c,a) => {
+      const l = c.find(a.layer), layers = c.project.layers, source = l.type === 'group' ? [l,...layers.filter(k => k.group === l.id)] : [l];
+      if (layers.length+source.length > MAX_LAYERS) fail(`A project holds at most ${MAX_LAYERS} layers.`);
+      const reserved = new Set();
+      const copies = D.copyLayers(source,item => {
+        const base = item.id.toLowerCase().replace(/[^a-z0-9_-]/g,'-').replace(/^[^a-z0-9]+/,'').replace(/-\d+$/,'').slice(0,29) || item.type;
+        const id = c.newId(item === l ? a.id : undefined,base+'-copy',reserved); reserved.add(id); return id;
+      });
+      for (const k of copies) { k.name = (k.name+' copy').slice(0,120); k.x += a.dx || 0; k.y += a.dy || 0; }
+      layers.splice(layers.indexOf(l),0,...copies);
+      return {layer:copies[0].id,...(copies.length > 1 ? {changed:copies.map(k => k.id)} : {})};
+    },{target:'layer',example:{layer:'text-1',dy:80}});
   def('layer.reorder','Change stacking order','Layers','Move a layer to the top or bottom of the stack, or one step up or down. Layers above cover layers below; an adjustment affects everything below it.',
     {layer:{...P.layer,required:true},to:{type:'string',enum:['top','bottom','up','down'],required:true,description:'Where to move it.'}},
     (c,a) => { const L = c.project.layers, i = L.findIndex(x => x.id === a.layer); if (i < 0) c.find(a.layer); const [l] = L.splice(i,1); L.splice(a.to === 'top' ? 0 : a.to === 'bottom' ? L.length : a.to === 'up' ? Math.max(0,i-1) : Math.min(L.length,i+1),0,l); return {layer:l.id,index:L.indexOf(l)}; },{target:'layer',example:{layer:'text-1',to:'top'}});

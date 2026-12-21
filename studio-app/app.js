@@ -3200,15 +3200,11 @@
 
   function duplicateLayers() {
     const picked = selected(), all = picked.flatMap(l => l.type === 'group' ? [l,...doc.layers.filter(k => k.group === l.id && !picked.includes(k))] : [l]);
-    const remap = new Map(all.filter(l => l.type === 'group').map(l => [l.id,StudioDocument.id()]));
-    const cloneIds = new Map(all.map(l => [l.id,remap.get(l.id) || StudioDocument.id()]));
-    const clones = all.map(l => {
-      const clone = {...copy(l),id:cloneIds.get(l.id),name:(l.name+' copy').slice(0,120),x:l.x+16,y:l.y+16};
-      if (clone.group && remap.has(clone.group)) clone.group = remap.get(clone.group);
-      if (clone.clip && cloneIds.has(clone.clip) && all.some(x => x.id === clone.clip)) clone.clip = cloneIds.get(clone.clip);   /* duplicated together: the copy clips to the copy */
+    const clones = StudioDocument.copyLayers(all);
+    for (const clone of clones) {
+      clone.name = (clone.name+' copy').slice(0,120); clone.x += 16; clone.y += 16;
       if (clone.type === 'procedure') clone.definition.id = vector.vectorId();
-      return clone;
-    });
+    }
     if (clones.length) change(() => insert(clones));
   }
   /* node graph: right-click (or long-press on touch) opens the commands for what is under the pointer */
@@ -3545,9 +3541,10 @@
   function downloadSVG() {
     renderExport();
     try {
-      const markup = R.toSVG(doc,gpu,canvas);
+      const report = {}, markup = R.toSVG(doc,gpu,canvas,report);
       download(new Blob([markup],{type:'image/svg+xml'}),'svg');
-      notice(doc.layers.some(l => l.type === 'group' || (l.visible && l.opacity && StudioBlend.isCustom(l.blend))) ? 'SVG downloaded as an embedded image to preserve the appearance. Save the project to keep layers editable.' : 'SVG downloaded.');
+      notice(report.composite ? 'SVG downloaded as an embedded image to preserve the appearance. Save the project to keep layers editable.' :
+        report.rasterLayers ? 'SVG downloaded with embedded image layers. Save the project to keep those editable.' : 'Editable SVG downloaded.');
     } catch { notice('SVG export failed.'); }
   }
   /* tell the node editor what this design is made of (its layers) and where it went */
@@ -3633,15 +3630,7 @@
       abEnsure(); abStash();
       const at = abIndex(), id = StudioDocument.id(), n = doc.artboards.length+1, src = doc.artboards[at];
       const ratio = opts.ratio ?? src.ratio, size = opts.size ?? src.size, entry = {id,name:opts.name || 'Artboard '+String(n).padStart(2,'0'),ratio,...(ratio === 'custom' ? {size:[...size]} : {})};
-      if (opts.duplicate) { entry.layers = copy(src.layers); const idMap = new Map(entry.layers.map(l => [l.id,StudioDocument.id()])), re = v => idMap.get(v) ?? v;
-        /* every reference to a layer by id follows the copy: clips, groups, masks and procedural-graph inputs, so the new board never points back at the old one */
-        for (const l of entry.layers) {
-          if (l.clip) l.clip = re(l.clip);
-          if (l.group) l.group = re(l.group);
-          if (l.mask?.ref) l.mask.ref = re(l.mask.ref);
-          if (l.type === 'procgraph') for (const r of StudioProc.refsOf(l.graph)) { const n = l.graph.nodes.find(x => x.id === r.node); if (n && idMap.has(r.layer)) n.params[r.param] = idMap.get(r.layer); }
-        }
-        for (const l of entry.layers) l.id = idMap.get(l.id); entry.graph = copy(src.graph); entry.name = (src.name+' copy').slice(0,60); entry.ratio = src.ratio; if (src.size) entry.size = [...src.size]; }
+      if (opts.duplicate) { entry.layers = StudioDocument.copyLayers(src.layers); entry.graph = copy(src.graph); entry.name = (src.name+' copy').slice(0,60); entry.ratio = src.ratio; if (src.size) entry.size = [...src.size]; }
       else { entry.layers = []; entry.graph = StudioDocument.create(ratio,false,ratio === 'custom' ? size : undefined).graph; }
       doc.artboards.splice(at+1,0,entry); abLoad(entry);
     });

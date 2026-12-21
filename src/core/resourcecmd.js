@@ -25,8 +25,8 @@ const fail = (code, msg, extra) => ({ ok: false, code, msg, ...(extra || {}) });
 const wrap = e => e instanceof ResourceError ? fail(e.code, e.message, e.usedBy ? { usedBy: e.usedBy } : undefined) : fail('resource.error', e && e.message || String(e));
 
 // what the registry needs to know about the app, gathered once per sync
-export async function syncFromApp(app) {
-  const R = app.resources, E = app.entities, cur = app.projects && app.projects.current, scenes = {};
+export async function syncFromApp(app, cur = app.projects && app.projects.current) {
+  const R = app.resources, E = app.entities, scenes = {};
   const sceneId = (cur && cur.scene) || 'main';
   // the open scene: its authored records (entities, weapon defs, player model). The terrain and environment are not resources, so they are not read here.
   scenes[sceneId] = { entities: E.serialize(), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(app.models && app.models.playerModel ? { characters: { player: app.models.playerModel } } : {}) };

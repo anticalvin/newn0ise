@@ -904,7 +904,7 @@ function is3dgsPly(buf){
 }
 async function importOne(f){
   const ext=extOf(f.name),type=f.type||'';
-  if(ext==='zip'||type==='application/zip'){try{const x=await loadProject(new Uint8Array(await f.arrayBuffer()));toast('Opened project: '+x.count+' object'+(x.count>1?'s':''));}catch(e){toast(String(e.message||e),5000);}return;}
+  if(ext==='zip'||type==='application/zip'){try{const x=await loadProject(new Uint8Array(await f.arrayBuffer()));reportProjectLoad('Opened project: ',x);}catch(e){toast(String(e.message||e),5000);}return;}
   if(type.startsWith('video/')||['mp4','mov','webm','m4v'].includes(ext)){openScan('video',f);return;}
   if(type.startsWith('audio/')||['mp3','wav','m4a','ogg','flac','aac','opus'].includes(ext)){await loadAudio(f);if(!S.objs.some(x=>x.kind==='viz'))addViz('waterfall');setTab('scene');toast('Playing '+f.name);return;}
   if(type.startsWith('image/')||['png','jpg','jpeg','webp','gif','bmp','avif'].includes(ext)){await photoToRelief(f);return;}
@@ -3082,15 +3082,23 @@ async function assetFromBytes(name,ext,u8,file){
   else throw new Error('Unknown model type .'+ext);
   return registerObject(name,root,kind,{meta:{noAuto:true,collide:'mesh',src:{name:file||name+'.'+ext,ext,buf:copy}}});
 }
+function reportProjectLoad(prefix,result){
+  const {count,notLoaded,skipped}=result;
+  const summary=prefix+count+' object'+(count===1?'':'s');
+  const names=a=>a.slice(0,3).join(', ')+(a.length>3?' +'+(a.length-3)+' more':'');
+  toast(summary+(notLoaded.length?'. Not loaded: '+names(notLoaded):'')+(skipped.length?'. Left out when saved: '+names(skipped):''),notLoaded.length||skipped.length?7000:2600);
+}
 async function loadProject(u8){
   const F=zipRead(u8);if(!F['project.json'])throw new Error('That zip has no n0ise project in it.');
   const pj=JSON.parse(new TextDecoder().decode(F['project.json']));if(pj.n0ise!=='studio')throw new Error('That zip isn’t an n0ise 3D project.');
+  // Reject broken headers before touching the user's current scene.
+  if(!Array.isArray(pj.items)||pj.items.some(it=>!it||typeof it.kind!=='string'))throw new Error('That project has an invalid object list. Your current scene was not changed.');
   S.checkpoints=Array.isArray(pj.checkpoints)?pj.checkpoints.filter(c=>c&&Array.isArray(c.pos)).map(c=>({id:String(c.id||'cp'+Math.random().toString(36).slice(2,7)),name:String(c.name||'Checkpoint').slice(0,40),pos:c.pos.slice(0,3).map(Number),yaw:+c.yaw||0})):[];if(Array.isArray(pj.start))S.start=pj.start.slice(0,3).map(Number);S.startYaw=+pj.startYaw||0;
   S.objs.slice().forEach(o=>removeObj(o.id));if(S.rest)leaveRest();
-  for(const it of pj.items){
+  async function restoreItem(it){
     let o;
-    if(it.kind==='form'){try{if(FORM){o=await FORM.fromItem(it);if(o&&it.ap)apprPut(o,it.ap);if(o&&it.ltex&&MS)for(const [slot,d] of Object.entries(it.ltex)){const u=F[d.file];if(u)MS.applyLab(o,{slot,rep:d.rep,name:d.name},await MS.imgFromUrl(URL.createObjectURL(new Blob([u],{type:'image/png'}))));}if(o&&it.paint&&MS)await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}}catch(e){toast('A generated object in this project couldn’t be rebuilt: '+(e.message||e),6000);}continue;}
-    if(it.kind==='sigil'){try{let cv=null;if(it.pid&&F[it.pid+'.png']){const bm=await createImageBitmap(new Blob([F[it.pid+'.png']],{type:'image/png'}));cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;cv.getContext('2d').drawImage(bm,0,0);}o=SIG.fromItem(it,cv);if(o&&it.ap)apprPut(o,it.ap);if(o&&it.paint&&MS)await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}catch(e){toast('A drawing in this project couldn’t be rebuilt: '+(e.message||e),6000);}continue;}
+    if(it.kind==='form'){try{if(FORM){o=await FORM.fromItem(it);if(o&&it.ap)apprPut(o,it.ap);if(o&&it.ltex&&MS)for(const [slot,d] of Object.entries(it.ltex)){const u=F[d.file];if(u)MS.applyLab(o,{slot,rep:d.rep,name:d.name},await MS.imgFromUrl(URL.createObjectURL(new Blob([u],{type:'image/png'}))));}if(o&&it.paint&&MS)await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}}catch(e){toast('A generated object in this project couldn’t be rebuilt: '+(e.message||e),6000);}return o;}
+    if(it.kind==='sigil'){try{let cv=null;if(it.pid&&F[it.pid+'.png']){const bm=await createImageBitmap(new Blob([F[it.pid+'.png']],{type:'image/png'}));cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;cv.getContext('2d').drawImage(bm,0,0);}o=SIG.fromItem(it,cv);if(o&&it.ap)apprPut(o,it.ap);if(o&&it.paint&&MS)await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}catch(e){toast('A drawing in this project couldn’t be rebuilt: '+(e.message||e),6000);}return o;}
     if(it.kind==='relief'){
       const bmp=await createImageBitmap(new Blob([F[it.id+'.png']],{type:'image/png'}));
       const photo=document.createElement('canvas');photo.width=bmp.width;photo.height=bmp.height;const pg=photo.getContext('2d',{willReadFrequently:true});pg.drawImage(bmp,0,0);
@@ -3100,17 +3108,17 @@ async function loadProject(u8){
       Object.assign(o.meta,it.meta);
       const al=F[it.id+'.alpha'];
       if(al){const a=new Float32Array(al.length);for(let k=0;k<a.length;k++)a[k]=al[k]/255;o.meta.alpha0=Float32Array.from(a);setAlpha(o,a,o.meta.cutBy||'project');}else rebuildRelief(o);
-    }else if(it.kind==='modelkit'){try{const r=evaluateModel(it.script,{meshes:it.meshes});if(!r.ok)throw new Error(r.errors[0].message);o=registerObject(it.name,buildModelGroup(THREE,r,{name:it.name}),'mesh',{fit:false,meta:{modelkit:it.script,modelmeshes:it.meshes,noAuto:true,labmesh:it.link||undefined,partMap:it.partMap||undefined,volume:it.volume||undefined,volumeLink:it.vlink||undefined}});}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
+    }else if(it.kind==='modelkit'){try{const r=evaluateModel(it.script,{meshes:it.meshes});if(!r.ok)throw new Error(r.errors[0].message);o=registerObject(it.name,buildModelGroup(THREE,r,{name:it.name}),'mesh',{fit:false,meta:{modelkit:it.script,modelmeshes:it.meshes,noAuto:true,labmesh:it.link||undefined,partMap:it.partMap||undefined,volume:it.volume||undefined,volumeLink:it.vlink||undefined}});}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);return o;}
     }else if(it.kind==='geo'){const g=geoFromBytes(THREE,F[it.id+'.geo']);const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:it.color,roughness:it.roughness??.55,metalness:it.metalness??0}));mesh.castShadow=true;mesh.receiveShadow=true;o=registerObject(it.name,mesh,'mesh',{fit:false,meta:{asset:'boolean',customGeo:true,...(it.meta||{})}});
     }else if(it.kind==='asset'){
-      const buf=F[it.id+'.'+it.ext];if(!buf){toast('“'+it.name+'” is missing from this project file.',6000);continue;}
-      try{o=await assetFromBytes(it.name,it.ext,buf,it.file);if(it.layers)KIT.restore(o,it.layers);if(it.collide)o.meta.collide=it.collide;}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
-    }else if(it.kind==='prim'){const k=it.primitive??it.name;if(!Object.hasOwn(PRIMS,k)){toast('Unknown shape “'+k+'”; skipped “'+it.name+'”.',6000);continue;}o=addPrimitive(k);o.name=it.name||k;if(o.root.material)o.root.material.color.setHex(it.color);}
+      const buf=F[it.id+'.'+it.ext];if(!buf){toast('“'+it.name+'” is missing from this project file.',6000);return o;}
+      try{o=await assetFromBytes(it.name,it.ext,buf,it.file);if(it.layers)KIT.restore(o,it.layers);if(it.collide)o.meta.collide=it.collide;}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);return o;}
+    }else if(it.kind==='prim'){const k=it.primitive??it.name;if(!Object.hasOwn(PRIMS,k)){toast('Unknown shape “'+k+'”; skipped “'+it.name+'”.',6000);return o;}o=addPrimitive(k);o.name=it.name||k;if(o.root.material)o.root.material.color.setHex(it.color);}
     else if(it.kind==='build'){if(BLD)o=BLD.fromItem(it);}
     else if(it.kind==='garm'){if(GARM)o=await GARM.fromItem(it);}
     else if(it.kind==='phmodel'){o=await addPhModel(it.id,it.name,{res:it.res,noAuto:true});}
     else if(it.kind==='mannequin'){o=addMannequin(null,true);o.name=it.name||o.name;}
-    if(!o)continue;
+    if(!o)return null;
     if(it.pose&&PR){PR.applyPose(o,it.pose);o.meta=o.meta||{};o.meta.pose=it.pose;}
     o.holder.position.fromArray(it.tr.p);o.holder.rotation.set(...it.tr.r);o.holder.scale.fromArray(it.tr.s);o.vis=it.vis!==false;o.holder.visible=o.vis;
     try{apprPut(o,it.ap);}catch(e){}
@@ -3118,6 +3126,11 @@ async function loadProject(u8){
     if(it.car&&CAR){try{CAR.apply(o,it.car);}catch(e){console.warn('car setup',e);}}
     if(it.ltex&&MS){for(const [slot,d] of Object.entries(it.ltex)){try{const u=F[d.file];if(u){const im=await MS.imgFromUrl(URL.createObjectURL(new Blob([u],{type:'image/png'})));MS.applyLab(o,{slot,rep:d.rep,name:d.name},im);}}catch(e){console.warn('lab texture load',e);}}}
     if(it.paint&&MS){try{await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}catch(e){console.warn('paint load',e);}}
+    return o;
+  }
+  let loaded=0;const notLoaded=[];
+  for(const it of pj.items){
+    if(await restoreItem(it))loaded++;else notLoaded.push(it.name||it.kind);
   }
   if(S.rest)leaveRest();
   if(pj.world&&NW&&!SAFE_MODE){try{await api.run({cmd:'light',op:'clear'});const v=validateWorld(pj.world);if(v.ok)await NW.build(v.doc,{replace:false});else toast('The world inside this project couldn’t be read: '+(v.report.errors[0]||{}).msg,6000);}catch(e){toast('The world inside this project couldn’t be built: '+e.message,6000);}}
@@ -3127,7 +3140,7 @@ async function loadProject(u8){
   delete SKY.look;delete SKY.stack;if(pj.sky){if(pj.sky.look)SKY.look=pj.sky.look;if(pj.sky.stack)SKY.stack=pj.sky.stack;}
   [LIGHTO,GROUNDO].forEach(po=>{delete po.look;delete po.stack;const d=pj.pseudo&&pj.pseudo[po.id];if(d){if(d.look)po.look=d.look;if(d.stack)po.stack=d.stack;}});
   applyView();renderObjList&&renderObjList();refreshInspector&&refreshInspector();bump();
-  return {count:pj.items.length,skipped:pj.skipped||[]};
+  return {count:loaded,notLoaded,skipped:Array.isArray(pj.skipped)?pj.skipped:[]};
 }
 window.__bvhBench=()=>bvhBench(THREE);window.__optimize=optimizeGLB;window.__n0proj={projectFiles,loadProject,zipStore,assetFromBytes};
 window.__cam={camera,controls};window.__lgt=LGT;window.__n3={api,S,MAT,MATPRESETS,addPrimitive,selectObj,removeObj,objById,THREE,markDirty};
@@ -3181,7 +3194,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!(e.metaKey||e.ctr
 setTimeout(()=>{try{UH.last=uSnap();}catch(e){}},1500);
 async function restoreLast(){
   try{const r=await idbGet('last');if(!r||!r.count){toast('Nothing to resume yet.');return;}
-    restoring=true;try{const x=await loadProject(new Uint8Array(r.bytes));toast('Restored '+x.count+' object'+(x.count>1?'s':''));}finally{restoring=false;}}
+    restoring=true;try{const x=await loadProject(new Uint8Array(r.bytes));reportProjectLoad('Restored ',x);}finally{restoring=false;}}
   catch(e){toast('Couldn’t restore: '+(e.message||e),5000);}
 }
 async function offerRestore(){
@@ -3190,7 +3203,7 @@ async function offerRestore(){
     b.innerHTML=`<span>Restore your last session? ${r.count} object${r.count>1?'s':''}, saved ${new Date(r.t).toLocaleString([], {dateStyle:'short',timeStyle:'short'})}</span>`;
     const yes=el('button','btn pri','Restore'),no=el('button','btn','Dismiss');b.append(yes,no);document.body.appendChild(b);
     const done=()=>{b.remove();};no.onclick=done;
-    yes.onclick=async()=>{done();restoring=true;try{const x=await loadProject(new Uint8Array(r.bytes));toast('Restored '+x.count+' object'+(x.count>1?'s':''));}catch(e){toast('Couldn’t restore: '+(e.message||e),5000);}restoring=false;};
+    yes.onclick=async()=>{done();restoring=true;try{const x=await loadProject(new Uint8Array(r.bytes));reportProjectLoad('Restored ',x);}catch(e){toast('Couldn’t restore: '+(e.message||e),5000);}restoring=false;};
     setTimeout(done,20000);
   }catch(e){}
 }

@@ -127,3 +127,29 @@ test('canvas colour mode and ppi', () => {
   const r = run([{tool:'canvas.colour_mode',args:{mode:'bitmap',level:100}},{tool:'canvas.ppi',args:{ppi:300}}]).project; assert.equal(r.mode,'bitmap'); assert.equal(r.bitmap.level,100); assert.equal(r.ppi,300);
   assert.equal(run([{tool:'canvas.colour_mode',args:{mode:'rgb'}}],r).project.mode,undefined);
 });
+
+test('group duplicate returns actual editable members and rebinds internal masks and clips', () => {
+  const p = run([
+    {tool:'shape.add',args:{id:'shape-1',width:40,height:40}},
+    {tool:'shape.add',args:{id:'shape-2',width:20,height:20}},
+    {tool:'mask.set',args:{layer:'shape-1',kind:'layer',ref:'shape-2'}},
+    {tool:'adjust.exposure',args:{id:'tone',exposure:1}},
+    {tool:'adjust.clip',args:{layer:'tone',target:'shape-1'}},
+    {tool:'layer.group',args:{id:'kit',layers:['shape-1','shape-2','tone']}}
+  ]).project;
+  const r=run([{tool:'layer.duplicate',args:{layer:'kit',id:'variant',dx:14,dy:7}}],p);
+  const header=at(r.project,'variant'); assert.equal(header.type,'group');
+  const kids=r.project.layers.filter(l=>l.group===header.id); assert.equal(kids.length,3);
+  const masked=kids.find(l=>l.mask), tone=kids.find(l=>l.type==='adjustment');
+  assert.ok(kids.some(l=>l.id===masked.mask.ref && l!==masked)); assert.equal(tone.clip,masked.id);
+  assert.equal(masked.x,at(p,'shape-1').x+14); assert.equal(masked.y,at(p,'shape-1').y+7);
+  assert.ok(r.changed.every(id=>at(r.project,id))); assert.equal(new Set(kids.map(k=>k.id)).size,3);
+  assert.equal(at(p,'shape-1').mask.ref,'shape-2'); assert.ok(!at(p,'variant'));
+  // Copying a member alone does not duplicate the group or its genuinely external mask.
+  const single=run([{tool:'layer.duplicate',args:{layer:'shape-1',id:'single'}}],p).project;
+  assert.equal(at(single,'single').group,'kit'); assert.equal(at(single,'single').mask.ref,'shape-2');
+  const big={...p,layers:[...p.layers,...Array.from({length:114},(_,i)=>({...at(p,'shape-2'),id:'filler-'+i,group:undefined}))]};
+  const before=JSON.stringify(big);
+  assert.match(msg(()=>run([{tool:'layer.duplicate',args:{layer:'kit',id:'toolarge'}}],big)),/120 layers/);
+  assert.equal(JSON.stringify(big),before,'over-budget duplication changes nothing');
+});

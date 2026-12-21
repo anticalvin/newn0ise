@@ -1,6 +1,8 @@
 // Tests for the detail tools (functions, subdivision, face ops, deformers, scatter), the selector/material traps, and the p5 <-> model bridge.
 //   node --test tools/model-bridge-test.mjs
 import test from 'node:test';
+import * as THREE from 'three';
+import { buildGroup } from '../src/model/three.js';
 import assert from 'node:assert/strict';
 import { evaluate, model, check, analyze, toGLB, volume, bbox } from '../src/model/index.js';
 import { toPayload, fromResult, validateMeshMessage, scriptForMeshes, evaluateMeshes, makeBundle, readBundle, mergePayloads } from '../src/model/p5bridge.js';
@@ -150,4 +152,38 @@ test('p5 worked examples run, publish meshes and round-trip through the model la
 });
 test('regression: inset on top after bevel(top_rim) keeps straight walls', () => {
   const r = ok('p = box(2, 1, 2) | ground() | bevel(0.1, top_rim) | inset(top, 0.3, 0.1)\n'); assert.ok(analyze(r.parts[0].mesh).watertight);
+});
+
+// A valid Lab mesh can have more indices in one material group than JS allows function arguments.
+const drawMesh = mesh => {
+  const mat = name => ({ name, color: [1, 1, 1], emissive: [0, 0, 0], metallic: 0, roughness: 1, opacity: 1 });
+  const result = { unit: 'm', materials: [mat('Cloth'), mat('Hem')], parts: [{ name: 'Surface', mesh }] };
+  return buildGroup(THREE, result, { edges: false }).children[0];
+};
+
+test('dense 3D models keep every index and both material ranges below the 80k scene budget', () => {
+  const n = 160, mesh = { pos: [], idx: [], mat: [] };
+  for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) mesh.pos.push(x / n, y / n, 0);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const a = y * (n + 1) + x, b = a + n + 1, material = Number(y === n - 1);
+    mesh.idx.push(a, a + 1, b, b, a + 1, b + 1); mesh.mat.push(material, material);
+  }
+  const drawn = drawMesh(mesh), geo = drawn.geometry, first = n * (n - 1) * 6;
+  assert.equal(geo.index.count, n * n * 6); assert.ok(geo.index.array instanceof Uint16Array);
+  assert.deepEqual(geo.groups, [{ start: 0, count: first, materialIndex: 0 }, { start: first, count: n * 6, materialIndex: 1 }]);
+  assert.deepEqual(drawn.material.map(m => m.name), ['Cloth', 'Hem']);
+  for (const i of [0, first - 1, first, geo.index.count - 1]) {
+    const out = geo.index.getX(i), src = mesh.idx[i], p = geo.getAttribute('position');
+    near(p.getX(out), mesh.pos[src * 3]); near(p.getY(out), mesh.pos[src * 3 + 1]);
+  }
+});
+
+test('3D model indices above 65534 survive the GPU handoff', () => {
+  const mesh = { pos: [], idx: [], mat: [] };
+  for (let t = 0; t < 21846; t++) {
+    mesh.pos.push(t, 0, 0, t + 1, 0, 0, t, 1, 0); mesh.idx.push(t * 3, t * 3 + 1, t * 3 + 2); mesh.mat.push(0);
+  }
+  const geo = drawMesh(mesh).geometry;
+  assert.ok(geo.index.array instanceof Uint32Array);
+  assert.equal(geo.index.getX(geo.index.count - 1), 65537);
 });
