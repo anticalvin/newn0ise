@@ -11,7 +11,8 @@ export class DataProvider {
   async getNational() {
     if (this.national) return this.national;
     const m = await this.getManifest(), d = m.national.dem;
-    const [n3, local, extra, j, buf] = await Promise.all([
+    const [cape,n3, local, extra, j, buf] = await Promise.all([
+      fetch(this.base+'cape-life.json?v=2').then(r=>r.json()).catch(()=>null),
       fetch(this.base + 'n3.json?v=2').then(r=>r.json()).catch(()=>null),
       fetch(this.base + 'localities.json').then(r => r.json()).catch(() => null),
       fetch(this.base + 'destinations.json?v=n3-1').then(r => r.json()).catch(() => null),
@@ -20,7 +21,8 @@ export class DataProvider {
       this.n3=n3;
       j.roads=j.roads.filter(r=>!r.n?.split(';').includes('N3')).concat(n3.roads,n3.local||[]);
     }
-    this.destinations = extra?.places || [];
+    this.cape=cape;
+    this.destinations = [...(cape?.places||[]),...(extra?.places||[])];
     const known = new Set(j.places.map(p=>p.id));
     this.localities = (local?.places||[]).filter(p=>!known.has(p.id) && p.lat>=-35.2 && p.lat<=-21.9 && p.lon>=16.3 && p.lon<=33.1);
     this.national = j; this.dem = { ...d, data: new Int16Array(buf) };

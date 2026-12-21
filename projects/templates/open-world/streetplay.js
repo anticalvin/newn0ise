@@ -1,10 +1,11 @@
 import {itinerary,locate} from './navigation.js';
+import {Contracts} from './contracts.js';
 import * as THREE from 'three';
 import {renderWheel} from '../first-light/menu.js';
 import {WEAPONS,PRICES,names,routeFor,advance,result,purchase} from './dispatch.js';
 
 const SAVE='n0ise.za.dispatch.v1';
-const labels={courier:'Courier',sprint:'Street sprint'};
+const labels={stash:'Stash house',jewels:'Jewellery shop',courier:'Courier',sprint:'Street sprint'};
 const style=`
 #za-play{position:fixed;inset:0;pointer-events:none;z-index:31;font:500 13px/1.35 system-ui;color:#f6f5ee}
 #za-play [hidden]{display:none!important}
@@ -47,7 +48,7 @@ const style=`
 `;
 
 export class StreetPlay {
-  constructor(w) {this.w=w;this.job=null;this.panel=null;}
+  constructor(w) {this.w=w;this.contracts=new Contracts(this);this.job=null;this.panel=null;}
   enter(){
     if(!this.el){
       const el=this.el=document.createElement('div');
@@ -65,7 +66,9 @@ export class StreetPlay {
         const b=e.target.closest('button');
         if(!b){if(e.target===this.modal)this.close();return;}
         const act=b.dataset.act||b.dataset.do;
-        if(act==='wheel'||act==='jobs')this.show(act);
+        if(act==='contracts')this.contracts.board();
+        else if(act?.startsWith('raid-'))this.contracts.start(Number(act.slice(5)));
+        else if(act==='wheel'||act==='jobs')this.show(act);
         else if(act?.startsWith('wheel:'))this.wheel(act.slice(6));
         else if(act?.startsWith('equip:'))this.select(act.slice(6));
         else if(act==='cancel'){this.cancel();this.close();}
@@ -78,6 +81,8 @@ export class StreetPlay {
         else this.close();
       });
       addEventListener('keydown',e=>this.key(e),true);
+      addEventListener('keyup',e=>{if(e.key.toLowerCase()==='e')this.contracts.held=false;},true);
+      addEventListener('blur',()=>{this.contracts.held=false;});
       addEventListener('resize',()=>{if(this.panel==='wheel')this.wheel(this.tab);});
     }
     this.el.hidden=false;
@@ -106,6 +111,23 @@ export class StreetPlay {
     const w=this.w,k=e.key.toLowerCase();
     if(!w.active||!w.ready||e.ctrlKey||e.altKey||e.metaKey||w.prompting||w.mode!=='play'||w.profile||w.a.ui.modalOpen()||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
     if(this.scenic){this.scenic=null;this.view.hidden=true;}
+    if(!this.panel&&k==='e'&&!this.job&&!w.driving&&!w.tour.mode&&!w.god&&!w.home&&w.regionKey==='capetown'){
+      const stops=w.provider.cape?.places.slice(0,2)||[];
+      const index=stops.findIndex(p=>Math.hypot(p.x-w.walker.x,p.z-w.walker.z)<58);
+      if(index>=0){
+        e.stopImmediatePropagation();e.preventDefault();
+        if(!e.repeat){
+          const dest=stops[1-index];
+          w.exec({cmd:'world.goto',lat:dest.lat,lon:dest.lon},w.a.core);
+        }
+        return;
+      }
+    }
+    if(!this.panel && k==='e' && this.job?.cases && this.job.gate<this.job.cases){
+      e.stopImmediatePropagation();e.preventDefault();
+      if(!e.repeat)this.contracts.held=true;
+      return;
+    }
     if(!this.panel && k!=='q' && k!=='l')return;
     if(k==='tab'||(e.target.tagName==='BUTTON'&&(k==='enter'||k===' ')))return;
     e.stopImmediatePropagation();e.preventDefault();
@@ -127,7 +149,7 @@ export class StreetPlay {
   show(panel){
     const w=this.w;
     if(!w.ready||w.god||w.mode!=='play')return;
-    w.a.input.keys.clear();w.brawl.held=w.brawl.aiming=false;w.brawl.mdown=null;
+    this.contracts.held=false;w.a.input.keys.clear();w.brawl.held=w.brawl.aiming=false;w.brawl.mdown=null;
     this.scenic=null;this.view.hidden=true;this.panel=panel;this.modal.hidden=false;
     if(panel==='wheel')return this.wheel('tools');
     const r=this.record, a=w.brawl.arsenal;
@@ -136,7 +158,9 @@ export class StreetPlay {
       :`<button data-do="courier"><b>Courier</b>Follow the street route and stop at the final gate. Walk, ride or drive.</button>
       <button data-do="sprint"><b>Street sprint</b>Enter a car or mount a bike first. Hit every gate before time runs out.</button>`;
     this.modal.innerHTML=`<section class="za-board"><header><small>Dispatch &nbsp; / &nbsp; ${r.completed} completed</small><b>R ${r.credits}</b><button data-do="close">Resume · Esc</button></header>
-      <h1></h1><div class="za-cols"><div>${options}
+      <h1></h1><div class="za-cols"><div>
+      ${!job&&w.provider.cape?`<button data-do="contracts"><b>After hours · Cape Town</b>Stash houses and jewellery shops · ${w.provider.cape.sites.length} contracts</button>`:''}
+      ${options}
       <p>Finish with more than 32% of the time left for a R100 bonus.</p>
       ${w.provider.n3&&!job?`<p><small>Road trips · start in a car</small></p>
       ${this.route?'<button data-do="n3-stop">End navigation</button>':''}
@@ -235,19 +259,25 @@ export class StreetPlay {
   start(kind){
     const w=this.w, mounted=w.driving||w.tour.mode==='bike';
     const bad=msg=>{if(this.panel==='jobs')this.notice(msg);return {ok:false,msg};};
-    if(!w.ready||w.god||w.mode!=='play'||this.job||!Object.hasOwn(labels,kind)||w.home||w.walker.swimming||w.launch.root.visible||w.tour.mode==='plane')return bad('Start outdoors on a street');
+    if(!w.ready||w.god||w.mode!=='play'||this.job||!['sprint','courier'].includes(kind)||w.home||w.walker.swimming||w.launch.root.visible||w.tour.mode==='plane')return bad('Start outdoors on a street');
     if(kind==='sprint'&&!mounted)return bad('Mount a bike with K or enter a car with F');
     const job=routeFor(w.graph,w.walker,kind,this.record.completed);
     if(!job)return bad('Find a connected street in a detailed city');
+    this.mount(job);
+    return {ok:true,kind,limit:job.limit,pay:job.pay,gates:job.gates.length};
+  }
+  mount(job){
+    const w=this.w;
     this.route=null;this.job=job;this.scenic=null;this.view.hidden=true;this.close();this.goal.hidden=false;
     const ring=new THREE.Mesh(new THREE.RingGeometry(8,8.55,64),new THREE.MeshBasicMaterial({color:0xffb252,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
     ring.rotation.x=-Math.PI/2;
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.34,.6,24,10),new THREE.MeshBasicMaterial({color:0xffb252,transparent:true,opacity:.52,depthWrite:false}));
     pole.rotation.x=Math.PI/2;pole.position.z=12;ring.add(pole);
     w.group.add(ring);this.marker=ring;
-    this.draw('travel');return {ok:true,kind,limit:job.limit,pay:job.pay,gates:job.gates.length};
+    this.draw('travel');
   }
   cancel(){
+    this.contracts.clear();
     this.job=null;this.scenic=null;if(this.view)this.view.hidden=true;
     if(this.goal)this.goal.hidden=true;
     if(this.marker){this.marker.removeFromParent();this.marker.traverse(o=>{o.geometry.dispose();o.material.dispose();});this.marker=null;}
@@ -261,6 +291,9 @@ export class StreetPlay {
       const yaw=Math.atan2(target.x-w.walker.x,target.z-w.walker.z);
       w.a.cam.yaw=yaw+Math.PI;w.a.cam.pitch=.08;w.walker.yaw=yaw;
       const [radius,high,look,angle]=({
+        288676470:[275,125,7,-2.17],288676995:[157,64,6,.5],423037334:[550,260,18,-1.47],
+        422111421:[325,124,5,.38],66024072:[795,345,28,1.12],1410097629:[600,300,12,.6],
+        262719335:[338,54,34,2.85],345449348:[310,66,26,2.86],1169553931:[143,72,5,2.3],
         158441581:[46,28,8,-1.8],62930800:[310,208,128,1.1],172893308:[395,222,38,1.7],
         759354705:[309,193,109,.92],25636797:[147,69,14,.28],223646718:[390,240,14,2.1],
         540452153:[308,200,100,-.7]
@@ -268,7 +301,7 @@ export class StreetPlay {
       this.scenic={target,radius,high,look,angle,time:0};
       this.view.querySelector('b').textContent=p.n;
       this.view.hidden=false;
-      w.say(p.n,3500);
+      w.say([288676470,288676995].includes(p.way)?p.n+' · E near the station to transfer':p.n,5000);
     }
     if(!j){
       if(this.route)this.navigate(dt);
@@ -286,13 +319,15 @@ export class StreetPlay {
     }
     if(w.mode!=='play'||w.tour.mode==='plane'||w.god||w.home||w.launch.root.visible){this.cancel();return;}
     const mounted=w.driving||w.tour.mode==='bike';
-    const state=advance(j,dt,w.driving?w.car:w.tour.mode==='bike'?w.tour.physics:w.walker,mounted);
+    const state=j.cases?this.contracts.update(j,dt):advance(j,dt,w.driving?w.car:w.tour.mode==='bike'?w.tour.physics:w.walker,mounted);
+    if(state==='lost'){w.say('Bag lost · L to retry',3500);this.cancel();return;}
     if(state==='finish'){
       const r=result(j,this.record);
       w.say(labels[j.kind]+' complete · R'+r.payout+' · '+j.elapsed.toFixed(1)+' s'+(r.pb?' · Personal best':''),5000);
       this.refresh();this.save();this.cancel();return;
     }
     if(state==='timeout'){w.say('Time expired · L to retry');this.cancel();return;}
+    if(j.cases)return;
     this.nextDraw=(this.nextDraw||0)-dt;
     if(this.nextDraw<=0||state==='gate'){this.nextDraw=.1;this.draw(state);}
   }
@@ -311,10 +346,11 @@ export class StreetPlay {
   draw(state){
     const j=this.job,g=j.gates[j.gate],w=this.w,p=w.walker;
     const dist=Math.round(Math.hypot(g.x-p.x,g.z-p.z));
+    this.marker.scale.setScalar(j.cases&&j.gate<j.cases?.42:1);
     this.marker.position.set(g.x-w.origin.x,w.groundAt(g.x,g.z)+.45,g.z-w.origin.z);
     this.goal.querySelector('strong').textContent=labels[j.kind]+'   /   '+Math.ceil(j.limit-j.elapsed)+' s';
     this.goal.querySelector('span').textContent=state==='stop'?'Stop for delivery':state==='vehicle'?'Get back in a vehicle':`Gate ${j.gate+1}/${j.gates.length} · ${dist} m · R${j.pay}`;
-    this.paint(j.path.slice(j.gate?j.gates[j.gate-1].index:0),g,Math.min(1.15,116/Math.max(20,dist)));
+    this.paint(j.cases&&j.gate<j.cases?[p,g]:j.path.slice(j.gate?j.gates[j.gate-1].index:0),g,Math.min(1.15,116/Math.max(20,dist)));
   }
   paint(path,g,scale){
     const c=this.ctx,w=this.w,p=w.walker;

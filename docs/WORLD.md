@@ -16,7 +16,7 @@ Open `core.html?start=world`. The desktop controls below apply in Play.
 | Sea Point | More → Swim starts offshore. Shift swims faster and F toggles the speedboat. |
 | Table Mountain | More → Hike goes to the Platteklip Gorge trailhead. |
 | Dispatch | L opens jobs, equipment and the city guide. Esc resumes. |
-| Travel | M opens search across 6,696 national localities and 6,845 local entries including twelve landmarks. Try CPT, JHB or DBN. Enter travels to the first result. Select a specific result to distinguish branches. |
+| Travel | M opens search across 6,696 national localities and 6,845 local entries plus ten Cape guide stops. Try CPT, JHB or DBN. Enter travels to the first result. Select a specific result to distinguish branches. |
 
 Cape Town, Johannesburg and Durban have detailed street packs. Robben Island has terrain only. Other destinations use national relief and major roads. A local search takes you to a nearby street where one is available. Flight uses assisted terrain clearance and stays in its starting coordinate frame. The trail bike uses simplified vehicle physics. These two temporary rides are excluded from saved vehicle state.
 
@@ -26,7 +26,23 @@ Run `node tools/world/cape-places.mjs` after changing the street tiles. Run `nod
 
 Start near a connected street. Follow the amber gates in order and stop at the final courier gate. Sprints require a bike or car. Finish with more than 32% of the time left for R100 extra. Spend credits on equipment and ammunition. Travel ends a job. Credits, best times and gear are stored in this browser under `n0ise.za.dispatch.v1`. Active jobs do not resume after reload. Commands are `world.job.start` with kind `courier` or `sprint`, `world.job.status` and `world.job.cancel`.
 
-The guide offers twelve trips with a short camera move. Move to skip. Waterfront Clock Tower, Hillbrow Tower, Ponte Tower, Durban City Hall and Moses Mabhida Stadium have purpose-built approximations. The other seven use mapped geometry. Street packs cover parts of the three metros. Some slopes remain too steep and routing depends on loaded roads.
+The original guide offers twelve trips with a short camera move. Move to skip. Waterfront Clock Tower, Hillbrow Tower, Ponte Tower, Durban City Hall and Moses Mabhida Stadium have purpose-built approximations. The other seven use mapped geometry. Street packs cover parts of the three metros. Some slopes remain too steep and routing depends on loaded roads.
+
+### Cape Town
+
+Press L to find the ten additional guide stops. Visit Cape Town or Woodstock station on foot and press E to transfer between them. The five-car train follows a mapped rail alignment. Boarding is a fast travel action. The port vessels, airport aircraft and coastal scenery are visual approximations. Crowds use five clock-based routines with breaks and a bias towards transport hubs. Distant residents can leave the simulation.
+
+Choose **L → After hours** to travel to a fictional stash or jewellery job in one of 16 districts. Approach on foot, hold E at the marker and release between cases. Escape through the checkpoints before time runs out. Three local crews guard these street encounters. The sites are fictional roadside sets without playable interiors. Dispatch saves payouts and personal bests locally.
+
+To regenerate the Cape supplement with pyosmium and the existing Cape tiles, run these commands from the repository root.
+
+```sh
+python3 -B tools/world/cape-transit.py south-africa-261219.osm.pbf /tmp/cape-transit.json
+node tools/world/cape-life.mjs /tmp/cape-transit.json
+node --test tools/cape-life-test.mjs
+node tools/build.mjs
+```
+
 
 ### N3 road trips
 

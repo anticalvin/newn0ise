@@ -3,6 +3,7 @@
 //  medium (< 650 m)  stepped at 4 Hz and interpolated between steps
 //  far    (beyond / tile unloaded)  not stepped at all; when they come back into range they are fast-forwarded along the graph with their own seeded turns
 // So nothing teleports, nothing duplicates, and the cost scales with what you can see.
+import {updateShift,towardHub} from './shifts.js';
 import { trafficModel } from './traffic-models.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -55,7 +56,7 @@ export class Sim {
       return d>12 && d<56 && e.len<65;
     }):[];
     for(let i=0;i<np;i++){
-      const local=i<Math.min(5,nearby.length);
+      const local=i<Math.min(this.scheduled?11:5,nearby.length);
       put('p',i,local?[nearby[i]]:walk);
     }
     for(let i=0;i<nc;i++)put('c',i,drive);
@@ -69,7 +70,7 @@ export class Sim {
   /* advance along the graph by dt seconds; false if the actor's edge is not loaded (it stays frozen) */
   advance(a, dt) {
     let e = this.edgeOf(a); if (!e) return false;
-    const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * react * (a.slow ? 0.0 : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
+    const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(a.pace??1)) * react * (a.slow ? 0.0 : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
     let dist = v * dt;
     for (let guard = 0; dist > 0 && guard < 8; guard++) {
       const L = e.len, fwd = a.ak === e.a.k ? 1 : -1;            // t grows from ak toward bk
@@ -83,7 +84,7 @@ export class Sim {
       // A way can span an entire city block. At ordinary junctions let drivers
       // turn instead of funnelling almost all the cars onto a handful of streets.
       const continuation=a.kind==='car' && e.r.ref && opts.find(o=>o.way===e.way || (o.r.ref===e.r.ref && o.c===e.c));
-      const pick=continuation && this.rng(a)<.84 ? continuation : opts.length ? opts[Math.floor(this.rng(a)*opts.length)] : e;
+      const pick=towardHub(a,opts,node) || (continuation && this.rng(a)<.84 ? continuation : opts.length ? opts[Math.floor(this.rng(a)*opts.length)] : e);
       if(pick===e && a.kind==='car' && direction(e.r)){a.t=a.dir>0?1:0;a.v=0;break;}
       if (pick === e) { a.dir = -a.dir; a.t = a.dir > 0 ? 0 : 1; continue; }
       a.ak = pick.a.k === here ? pick.a.k : pick.b.k; a.bk = a.ak === pick.a.k ? pick.b.k : pick.a.k; a.dir = 1; a.t = 0; e = pick; void fwd;
@@ -182,6 +183,11 @@ export class Sim {
         tier=dist<NEAR?'near':dist<MEDIUM?'medium':'far';
         a.px=a.x; a.pz=a.z; a.last=this.time;
       } else { S.far++; continue; } }
+      if(this.scheduled&&a.kind==='ped'&&tier!=='far'){
+        const minute=Math.floor((this.hour??12)*60);
+        if(a.minute!==minute){a.minute=minute;updateShift(a,this.hour??12);}
+        if(a.shift==='home'&&a.panic<=this.time&&!a.rig&&d>80)tier='far';
+      }
       if (tier === 'far') { if(a.tier!=='far'||!a.frozenAt)a.frozenAt=this.time; a.tier='far';a.last=this.time; S.far++; continue; }
       if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, Math.min(2,skip-s)); this.place(a); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
       a.tier = tier;
@@ -248,7 +254,7 @@ export class Sim {
     this.cases.instanceMatrix.needsUpdate=true; this.cases.count=this.poles.count = this.heads.count = n; this.poles.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true; if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true;
   }
   person(i, x, y, z, a, M, q, p, s, up, c) {
-    const P = this.parts, ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = Math.sin(ph) * 0.62, bob = Math.abs(Math.cos(ph)) * 0.025, h = (n) => hash(a.id + n);
+    const P = this.parts, ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = a.pace===0?0:Math.sin(ph) * 0.62, bob = a.pace===0?0:Math.abs(Math.cos(ph)) * 0.025, h = (n) => hash(a.id + n);
     const base = new THREE.Matrix4().compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.set(1, 1, 1)), tmp = new THREE.Matrix4(), rot = new THREE.Matrix4();
     if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up
     const limb = (m, ox, oy, ang) => { tmp.makeTranslation(ox, oy, 0); rot.makeRotationX(ang); m.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
@@ -261,7 +267,7 @@ export class Sim {
   }
   serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }
-  inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
+  inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, shift:a.shift, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
   dispose() { for (const m of [this.poles, this.cases, this.heads]) { m.geometry.dispose(); m.material.dispose(); } this.taxis.geometry.dispose(); this.taxis.material.dispose(); this.cars.geometry.dispose(); this.cars.material.dispose(); for (const m of Object.values(this.parts)) { m.geometry.dispose(); m.material.dispose(); } }
 }
 function mergeTwo(a, b) {

@@ -68,9 +68,13 @@ export class Brawl {
   }
   trigger() { if (this.weapon !== 'fists') this.fire(); else this.punch(); }
   /* nearest pedestrian (sim actor) within r metres, inside a cone of `cos` around yaw */
+  *targets(){
+    yield* this.w.play?.contracts?.crew||[];
+    yield* this.w.sim.actors.values();
+  }
   target(r, cos, yaw) {
     const p = this.w.walker, fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bd = 1e9;
-    for (const a of this.w.sim.actors.values()) { if (a.kind !== 'ped' || a.tier !== 'near' || a.down > this.w.sim.time || (a.rig && (a.rig.fall || a.rig.state !== 'free')) || a.dead) continue; const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); if (d > r || d < 1e-3) continue; if ((dx * fx + dz * fz) / d < cos) continue; if (d < bd) { bd = d; best = a; } }
+    for (const a of this.targets()) { if (a.kind !== 'ped' || a.tier !== 'near' || a.down > this.w.sim.time || (a.rig && (a.rig.fall || a.rig.state !== 'free')) || a.dead) continue; const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); if (d > r || d < 1e-3) continue; if ((dx * fx + dz * fz) / d < cos) continue; if (d < bd) { bd = d; best = a; } }
     return best;
   }
   camYaw() { const c = this.w.a.camera; c.getWorldDirection(this.dir); return Math.atan2(this.dir.x, this.dir.z); }
@@ -92,7 +96,7 @@ export class Brawl {
     // Build the candidate set once per trigger pull, in the same coordinate
     // frame as the rendered actors. Cull outside the full pellet cone.
     const candidates=[];
-    for(const a of W.sim.actors.values()){
+    for(const a of this.targets()){
       if(a.tier!=='near'||a.dead||a.gone)continue;
       const pos=a.rig?.rpos, x=pos?pos.x+ox:a.x,z=pos?pos.z+oz:a.z;
       const radius=a.kind==='car'?1.85:.39;
