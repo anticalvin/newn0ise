@@ -45,10 +45,13 @@ async function scenario(browser,name,width,height,touch){
     try { await page.locator('button[data-go=sigil]').waitFor(); }
     catch(error){ throw Error(`${name}: Sigil launcher unavailable (${await page.locator('#err').textContent() || 'no renderer status'}): ${error.message}`); }
     await press(page.locator('button[data-go=sigil]')); await sigil.waitFor();await waitFrame();
+    assert.ok(await page.locator('#launch').evaluate(e=>e.hidden||e.inert),'the fading launcher can no longer intercept the first tap');
     assert.equal(await page.locator('.studiopage>.header').isVisible(),false,'3D header is replaced, not stacked');
     const r=await scene.boundingBox();
     assert.ok(Math.abs(r.width-width)<2&&Math.abs(r.height-height)<2,`${name}: Sigil owns the whole viewport`);
     for(const item of ['Draw','Erase','View','Material','Brush','Layers','More'])await hittable(named(item));
+    await press(named('View'));assert.equal(await named('View').getAttribute('aria-pressed'),'true');
+    await press(named('Draw'));assert.equal(await named('Draw').getAttribute('aria-pressed'),'true');
     const line=Array.from({length:11},(_,i)=>[Math.round(r.x+r.width*(.22+i*.045)),Math.round(r.y+r.height*.38+Math.sin(i*.65)*23)]);
     if(touch){
       const cdp=await context.newCDPSession(page);
