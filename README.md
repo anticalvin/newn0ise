@@ -1,20 +1,28 @@
 # n0ise
 
-**A browser-native creative suite and game engine for making artwork, live visuals, 3D scenes, characters, and playable worlds.**
+![n0ise. Independent creative systems. Make one thing. Take it somewhere else.](docs/media/n0ise-overview.svg)
 
-[Open n0ise](https://n0ise.art) · [Current features and development status](docs/PRODUCT_STATUS.md) · [Developer and agent entry points](AGENTS.md)
+**A browser-native creative suite for graphic design, live visuals, procedural art, 3D, and playable worlds.** Keep the work editable where each handoff supports it: a sketch can become geometry, a model can become artwork, and an asset can end up in a game.
 
-n0ise is a collection of connected workspaces. Make a layered poster in Studio, build an effect around live footage, write a procedural sketch in Lab, model an object in 3D, or walk through a scene in Core. Supported handoffs carry editable data or a model snapshot, not just a screenshot; capabilities vary by route and asset type.
+[**Open n0ise**](https://n0ise.art) · [What's shipped vs. what's in development](docs/DECEMBER_BUILD.md) · [Feature and code map](docs/PRODUCT_STATUS.md) · [Developer / agent entry points](AGENTS.md)
 
-| Start here | What you can do |
-| --- | --- |
-| [Studio](https://n0ise.art/studio) | Compose with editable type, vectors, images, artboards, adjustments, masks, procedural Graph and a timeline. Opens PSD, PDF-compatible AI, SVG and PDF; [saves layered PSD](docs/STUDIO_PSD.md). |
-| [Camera](https://n0ise.art/effects?cam=1) / [Effects](https://n0ise.art/effects) | Shoot through live looks, or process existing photos and video. |
-| [Lab](https://n0ise.art/lab) | Write and run p5 sketches, generate editable vectors and build procedural forms. |
-| [3D](https://n0ise.art/3d) / [Character](https://n0ise.art/character) | Model, import, light, paint and stage objects; customize a character, pose it and dress it. |
-| [Board](https://n0ise.art/board) / [Nodes](https://n0ise.art/nodes) | Collect references and sketch on an infinite canvas, or inspect cross-workspace links in Nodes. |
-| [Core](https://n0ise.art/core) | **Desktop web beta.** Build, play, direct and package 3D game projects. World and cinematic features differ by route. |
-| [Room](https://n0ise.art/?room) / [Desktop](https://n0ise.art/desktop) | Enter the interactive desktop-web room or use the windowed workspace and file launcher. |
+## Choose a workspace
+
+| Make | Start here | What to try |
+| --- | --- | --- |
+| **Artwork** | [Studio](https://n0ise.art/studio) | Start a poster with editable type, shapes, photo masks, adjustments, artboards, Graph, and Timeline. Open PSD, PDF-compatible AI, SVG and PDF; [save layered PSD](docs/STUDIO_PSD.md) within format limits. |
+| **Live images** | [Camera](https://n0ise.art/effects?cam=1) · [Effects](https://n0ise.art/effects) | Apply and adjust looks on a sample, camera feed, photo, or video where browser support allows. |
+| **Procedural art** | [Lab](https://n0ise.art/lab) | Run a p5 sketch, generate editable vectors, and publish compatible geometry to 3D. |
+| **Objects & people** | [3D](https://n0ise.art/3d) · [Character](https://n0ise.art/character) | Model, import, light and paint a scene; draw in Sigil; shape, pose and dress characters. |
+| **Ideas & links** | [Board](https://n0ise.art/board) · [Nodes](https://n0ise.art/nodes) | Arrange references on an infinite board or inspect cross-workspace links. |
+| **Playable worlds** | [Core](https://n0ise.art/core) | **Desktop-web beta.** Build, direct, test, save and package games. Try Blank, a template, or streamed South Africa; capabilities differ by route. |
+| **Explore** | [Room](https://n0ise.art/?room) · [Orchard OS](https://n0ise.art/desktop) | Explore an interactive desktop-web room or launch the tools in a windowed workspace. Neither is a native macOS app. |
+
+## How the work travels
+
+![Lab makes a vector, sketch or form; a compatible result travels into 3D, then to Studio or Core. Board collects references and Library links supported assets.](docs/media/n0ise-workflow.svg)
+
+Try **Lab → 3D** to turn a compatible sketch into geometry. Save the editable 3D project before exporting. In **Studio**, supported Library graphs and images can be placed with a link: update explicitly or **Save as new** to keep a variation. A rendered PNG, a GLB and a native project preserve different things. See the [build and verification notes](docs/DECEMBER_BUILD.md) before relying on a particular handoff.
 
 ## Run from a checkout
 
