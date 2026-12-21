@@ -79,11 +79,11 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
 import {PAGES,icon} from './ui/kit.js';
 const tools=document.querySelector('#tools'), buttons=document.querySelectorAll('[data-view]');
 const pages=PAGES.filter(p=>!['room','hub','desktop'].includes(p.id));
-const room=PAGES.find(p=>p.id==='room');if(room)pages.push({...room,href:'index.html?room&skip',hint:'Return to the 3D room'});
+const room=PAGES.find(p=>p.id==='room');if(room&&!n0Device.mobile)pages.push({...room,href:'index.html?room&skip',hint:'Return to the 3D room'});
 const featured=[...document.querySelectorAll('.door')].map(a=>a.getAttribute('href'));
 pages.sort((a,b)=>(featured.includes(a.href)?featured.indexOf(a.href):99)-(featured.includes(b.href)?featured.indexOf(b.href):99));
 tools.innerHTML=pages.map(p=>`<a data-tool="${p.id}" href="${p.href}" class="${featured.includes(p.href)?'featured':''}">${icon(p.icon)}<strong>${p.label}</strong><small>${p.hint}</small></a>`).join('');
-if(!n0Device.mobile)tools.lastElementChild.target='_top';
+const roomLink=tools.querySelector('[data-tool=room]');if(roomLink)roomLink.target='_top';
 function view(mode){
   document.body.classList.toggle('desktop',mode==='grid');
   buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===mode));
@@ -172,8 +172,8 @@ if(!CSS.supports('animation-timeline','view()')&&!matchMedia('(prefers-reduced-m
 }
 /* arrow keys and the d-pad step between doors (and into the recent row) */
 const doors=()=>[...document.querySelectorAll('.door,#tools a,#recent a')].filter(a=>a.offsetWidth);
-document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key)||e.target.closest('#n-cmdk,#n-switch,.n-overlay'))return;
-  const a=doors(),i=a.indexOf(document.activeElement);const wide=matchMedia('(min-width:820px)').matches;
+document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key)||(e.target.closest?.('#n-cmdk,#n-switch,.n-overlay,input,textarea,select,[contenteditable=true]')||document.activeElement?.closest('#n-cmdk,#n-switch,.n-overlay,input,textarea,select,[contenteditable=true]')))return;
+  const a=doors(),i=a.indexOf(document.activeElement);if(!a.length)return;
   const fwd=e.key==='ArrowDown'||e.key==='ArrowRight',back=e.key==='ArrowUp'||e.key==='ArrowLeft';
   if(!fwd&&!back)return;e.preventDefault();const n=i<0?0:Math.max(0,Math.min(a.length-1,i+(fwd?1:-1)));a[n].focus();a[n].scrollIntoView({block:'nearest',inline:'nearest'});});
 {let pv={};const poll=()=>{const p=navigator.getGamepads?[...navigator.getGamepads()].find(Boolean):null;if(!p){pv={};return;}

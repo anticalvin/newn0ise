@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>Library revision race fixture</title>
+<p id="status">Running…</p>
+<script src="../ui/library.js"></script><script>
+(async () => {
+  const statusEl = document.getElementById("status"), L = window.n0Library; await L.ready;
+  const assert = (ok, label) => { if (!ok) throw Error(label); };
+  const ids = [];
+  try {
+    const original = await L.put({kind:'graph',name:'Revision fixture',data:{n:0}}); ids.push(original.id);
+    const write = n => L.put({...original,data:{n}}, {expectedRev:original.rev});
+    const race = await Promise.allSettled([write(1),write(2)]);
+    assert(race.filter(r=>r.status==='fulfilled').length===1 && race.some(r=>r.reason?.name==='LibraryConflict'),'Exactly one revision must win');
+    const current = await L.get(original.id);
+    assert(current.rev===2 && current.data.n===race.find(r=>r.status==='fulfilled').value.data.n,'Winner persists');
+    const clone = await L.put({kind:'graph',name:'Revision fixture copy',data:{n:3}}); ids.push(clone.id);
+    assert(clone.id!==original.id && clone.rev===1 && (await L.get(original.id)).rev===2,'Save as new preserves source');
+    await L.trash(original.id);
+    assert(await L.put({...current},{expectedRev:2}).then(()=>false,e=>e.name==='LibraryConflict'),'Do not restore a trashed link');
+    await L.purge(original.id);
+    assert(await write(4).then(()=>false,e=>e.name==='LibraryConflict'),'Do not recreate a deleted link');
+    statusEl.textContent='PASS: race, winner, independent copy, trash, delete';
+  } catch(e) { statusEl.textContent='FAIL: '+e; }
+  finally { await Promise.all(ids.map(id=>L.purge(id))); }
+})().catch(e=>document.getElementById('status').textContent='FAIL: '+e);
+</script>

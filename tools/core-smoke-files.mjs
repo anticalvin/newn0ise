@@ -153,3 +153,41 @@ tw('xmb: settings change theme, wave, volume and persist', '/core.html?start=isl
   const v0 = vol.value(); vol.step(-1); if (vol.value() === v0) return 'volume did not change'; const saved = JSON.parse(localStorage.getItem('n0.core.xmb') || '{}'); if (saved.theme === 'auto' || saved.wave !== true) return 'prefs not saved ' + JSON.stringify(saved);
   const sh = window.n0iseSound; for (const c of ['tick', 'tock', 'chime', 'swell', 'back', 'error']) sh.play(c); return typeof sh.ambient === 'function' && typeof sh.setMute === 'function' || 'sound API';
 });
+
+tw('files: duplicate project keeps edited copies and their slots', '/core.html?start=blank', async () => {
+  const p = n0.app.projects;
+  const source = await p.save('Copy regression'), first = await p.duplicate(source.id);
+  if (!source.ok || !first.ok) return 'could not create the source and its first copy';
+  const prior = await store.loadProject(first.id);
+  prior.scenes.main.name = 'independent edit';
+  await store.saveProject(prior);
+  await store.putSlot({ project: first.id, slot: 1, label: 'independent slot', scene: prior.scenes.main });
+  await store.putSlot({ project: source.id, slot: 1, label: 'source slot', scene: (await store.loadProject(source.id)).scenes.main });
+  const [second, third] = await Promise.all([p.duplicate(source.id), p.duplicate(source.id)]);
+  if (!second.ok || !third.ok || new Set([source.id, first.id, second.id, third.id]).size !== 4) return 'duplicates reused an existing project id';
+  if ((await store.loadProject(first.id)).scenes.main.name !== 'independent edit') return 'the first copy lost its scene edit';
+  if ((await store.getSlot(first.id, 1)).label !== 'independent slot') return 'the first copy lost its slot';
+  for (const id of [second.id, third.id]) if ((await store.getSlot(id, 1)).label !== 'source slot') return 'a new copy lost its slot';
+  return true;
+});
+
+for (const route of ['blank', 'world']) tw('xmb: project braking in ' + route, '/core.html?start=' + route, async function () {
+  const x = n0.xmb, a = n0.app, streamed = location.search.includes('world');
+  if (streamed) {
+    for (let i = 0; i < 600 && !a.geo.ready; i++) await wait(100);
+    if (!a.geo.ready || a.geo.regionKey !== 'capetown') return 'Cape Town was not ready';
+  }
+  x.open('pause');
+  const settings = x.categories().indexOf('settings');
+  while (x.state.cat < settings) x.act('next');
+  if (x.currentItem()?.id !== 'project-braking') return 'no project setting';
+  x.act('ok'); const input = document.querySelector('#x-braking');
+  if (!input) return 'no input';
+  input.value = '1.6'; document.querySelector('#x-dlg-r button[data-k="2"]').click(); await wait(20);
+  if (a.handling.resolve('drive.default').values.braking !== 1.6) return 'launcher did not update the live project';
+  if (streamed && Math.abs(a.geo.car.handling().braking - 1.6 * a.handling.resolve(a.geo.car.cls.profile).values.braking) > 1e-6) return 'Cape Town vehicle did not consume the edit';
+  x.act('ok'); document.querySelector('#x-dlg-r button[data-k="1"]').click(); await wait(20);
+  if (a.handling.state.project['drive.default']?.braking != null) return 'inherit did not clear the override';
+  n0.exec({cmd:'undo'}); if (a.handling.resolve('drive.default').values.braking !== 1.6) return 'undo did not restore the override';
+  return true;
+});

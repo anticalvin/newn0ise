@@ -62,9 +62,23 @@ export async function hashBytes(bytes) {
 // named projects: key "project:<id>" -> {id, manifest, scenes:{name:doc}, updated, bytes, thumb}
 export const slug = n => String(n).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'project';
 export async function saveProject(p) {
-  const m = migrateManifest(p.manifest); const id = p.id || slug(m.name); m.updated = Date.now();
+  const m = migrateManifest(p.manifest); const base = p.id || slug(m.name); let id = base; m.updated = Date.now();
   const bytes = p.bytes != null ? p.bytes : JSON.stringify(p.scenes || {}).length;
-  await kvPut('project:' + id, { id, manifest: m, scenes: p.scenes || {}, updated: m.updated, bytes, thumb: p.thumb || null, file: p.file || null }); return id;
+  const record = { id, manifest: m, scenes: p.scenes || {}, updated: m.updated, bytes, thumb: p.thumb || null, file: p.file || null };
+  if (p.id) await kvPut('project:' + id, record); // explicit id means update
+  else {
+    // A new copy must never overwrite an existing project, even from a second tab.
+    // Keep name allocation and creation in one serialized read/write transaction.
+    await tx('readwrite', s => {
+      const probe = n => {
+        id = n === 1 ? base : base + '-' + n;
+        const key = 'project:' + id, req = s.getKey(key);
+        req.onsuccess = () => { if (req.result === undefined) s.add({ ...record, id }, key); else probe(n + 1); };
+      };
+      probe(1);
+    });
+  }
+  return id;
 }
 export const loadProject = id => kvGet('project:' + id);
 export async function deleteProject(id) { await kvDel('project:' + id); for (const k of await kvKeysWith('save:' + id + ':')) await kvDel(k); for (const k of await kvKeysWith('savemeta:' + id + ':')) await kvDel(k); await kvDel('handle:' + id).catch(() => {}); await kvDel('thumb:' + id).catch(() => {}); await kvDel('folder:' + id).catch(() => {}); }

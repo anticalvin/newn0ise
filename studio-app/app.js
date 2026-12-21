@@ -2026,22 +2026,26 @@
     if (!window.n0LibraryPanel) { notice('The Library is not available in this browser.'); return; }
     const use = ['Place',it => { placeFromLibrary(it); }];
     n0LibraryPanel.open({title:'Library',act:{image:use,graph:use,colour:['Use colour',it => { placeFromLibrary(it); }],palette:['Add to swatches',it => { placeFromLibrary(it); }],look:['Apply with Filter gallery',it => { if (it.data?.app !== 'effects') { notice('That look is for 3D.'); return false; } placeFromLibrary(it); }]},
-      buttons:[['Save selection',close => { close(); saveLayerToLibrary(); },true]]});
+      buttons:activeLayer()?.lib
+        ? [['Update linked item',close => { close(); saveLayerToLibrary(); },true],['Save as new',close => { close(); saveLayerToLibrary(activeLayer(),true); }]]
+        : [['Save selection',close => { close(); saveLayerToLibrary(); },true]]});
   }
-  async function saveLayerToLibrary(l = activeLayer()) {
+  async function saveLayerToLibrary(l = activeLayer(), asNew = false) {
     const L = window.n0Library; if (!L) { notice('The Library is not available in this browser.'); return; }
     if (!l) { notice('Select a layer to save it to the Library.'); return; }
+    const link = !asNew && l.lib ? {...l.lib} : null;
+    const putLayer = item => L.put(link ? {...item,id:link.id} : item,link ? {expectedRev:link.rev ?? -1} : {});
     try {
       if (l.type === 'procgraph') {
         const cv = R.procStatus(l.id)?.canvas;
-        const it = await L.put({...(l.lib ? {id:l.lib.id} : {}),kind:'graph',name:l.name,from:'studio',data:{graph:JSON.parse(JSON.stringify(l.graph))},thumb:cv && cv.width ? await L.thumbOf(cv) : null});
+        const it = await putLayer({kind:'graph',name:l.name,from:'studio',data:{graph:JSON.parse(JSON.stringify(l.graph))},thumb:cv && cv.width ? await L.thumbOf(cv) : null});
         l.lib = {id:it.id,rev:it.rev}; notice(it.rev > 1 ? 'Graph updated in the Library (version '+it.rev+').' : 'Graph saved to the Library. Place it in any project.'); return;
       }
       const [w,h] = dims(), k = Math.min(1,4096/Math.max(w,h)), cv = R.layerRaster(l,Math.round(w*k),Math.round(h*k)).canvas, a = alphaOf(cv);
       if (a.empty) { notice('This layer has no pixels to save. Try Save artwork to Library instead.'); return; }
       const box = a.box || {x:0,y:0,w:cv.width,h:cv.height}, crop = document.createElement('canvas'); crop.width = box.w; crop.height = box.h; crop.getContext('2d').drawImage(cv,box.x,box.y,box.w,box.h,0,0,box.w,box.h);
       const blob = await new Promise(r => crop.toBlob(r,'image/png'));
-      const it = await L.put({...(l.lib ? {id:l.lib.id} : {}),kind:'image',name:l.name,blob,thumb:await L.thumbOf(crop),from:'studio',data:{w:box.w,h:box.h}});
+      const it = await putLayer({kind:'image',name:l.name,blob,thumb:await L.thumbOf(crop),from:'studio',data:{w:box.w,h:box.h}});
       l.lib = {id:it.id,rev:it.rev}; notice(it.rev > 1 ? '“'+l.name+'” updated in the Library (version '+it.rev+').' : '“'+l.name+'” saved to the Library. It is ready in Effects, Board and other projects.');
     } catch (e) { notice('Could not save to the Library: '+(e.message || e)); }
   }
@@ -4468,7 +4472,8 @@
       ['Save project (editable)',save],
       ['Import image or PDF…',() => $('imageFile').click()],
       [`Library…  ${mod}Shift+L`,openLibrary],
-      ['Save selected layer to Library',() => saveLayerToLibrary(),!activeLayer()],
+      [activeLayer()?.lib ? 'Update linked Library item' : 'Save selected layer to Library',() => saveLayerToLibrary(),!activeLayer()],
+      ...(activeLayer()?.lib ? [['Save as new Library item',() => saveLayerToLibrary(activeLayer(),true)]] : []),
       ['Save artwork to Library',saveArtworkToLibrary],
       ['Save project colours as a Library palette',savePaletteToLibrary],
       ['Export…',exportOptions],

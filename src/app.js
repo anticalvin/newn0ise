@@ -2888,7 +2888,7 @@ async function startCam(flip,opt){camNeedTap=false;
     if(old&&old.getTracks)old.getTracks().forEach(t=>t.stop());
     let stream;try{stream=await mk();}catch(e){if(CAMOPT.deviceId){CAMOPT.deviceId='';stream=await mk();}else throw e;}
     if(gen!==camGen){stream.getTracks().forEach(t=>t.stop());return false;}
-    const v=document.createElement('video');v.playsInline=true;v.muted=true;v.srcObject=stream;try{await v.play();}catch(pe){if(pe&&pe.name==='NotAllowedError'){camNeedTap=true;stream.getTracks().forEach(t=>t.stop());return false;}throw pe;}
+    const v=document.createElement('video');v.playsInline=true;v.muted=true;v.srcObject=stream;try{await v.play();}catch(pe){stream.getTracks().forEach(t=>t.stop());if(pe&&pe.name==='NotAllowedError'){camNeedTap=true;return false;}throw pe;}
     if(gen!==camGen){stream.getTracks().forEach(t=>t.stop());return false;}
     setSource(v,'Camera',true);refreshUI();camErr='';camDemo=false;
     try{stream.getVideoTracks()[0].addEventListener('ended',()=>setTimeout(()=>camEnsure&&camEnsure(),300));}catch(e){}
@@ -3071,10 +3071,15 @@ function openSheet(blob,name,isVideo,meta){
 function deliver(blob,name,isVideo){if(CAMMODE){rollAdd(blob,name,isVideo).then(ok=>ok&&toast(isVideo?'Video saved to roll':'Saved to roll'));return;}openSheet(blob,name,isVideo);}
 const stamp=()=>`n0ise-${P.profile}-${Date.now().toString(36)}`;
 const frames2=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+function canCapture(action){
+  if(GLOK && !V.DEAD && !CTX.lost)return true;
+  toast(action+' needs a working WebGL 2 preview. Restore the preview or open this project in a browser with graphics acceleration.');
+  return false;
+}
 async function savePNG(){
-  if(!GLOK)return;
+  if(!canCapture('Saving an image'))return;
   ST.clean=true;await frames2();
-  const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));ST.clean=false;
+  let blob;try{blob=await new Promise(r=>canvas.toBlob(r,'image/png'));}catch(e){toast('Could not read the canvas for export.');return;}finally{ST.clean=false;}
   if(!blob){toast('Couldn’t export that image');return;}
   deliver(blob,stamp()+'.png',false);
 }
@@ -3418,7 +3423,7 @@ function showCamGate(msg,first){
   const row=g.querySelector('.cgbtns'),mk=(t,cls,fn)=>{const b=el('button',cls,t);b.addEventListener('click',fn);row.appendChild(b);};
   mk(first?'Open camera':'Try again','pri',async()=>{g.remove();await openCamera();});
   mk('Browse with a demo picture','',async()=>{g.remove();await openCamera({demo:true});});
-  mk('Skip to effects','',()=>g.remove());
+  mk('Skip to effects','',()=>{const url=new URL(location.href);url.searchParams.delete('cam');history.replaceState(history.state,'',url);g.remove();});
   document.body.appendChild(g);
 }
 function camLife(){
@@ -3474,8 +3479,8 @@ function srcAudioStream(){
 }
 const VQ=()=>(lsGet('n0ise.vq',2))-1;
 function toggleRec(sec,opt){opt=opt||{};
-  if(!GLOK)return;
   if(fxRecorder.state==='recording'){fxRecorder.stop('user');return;}
+  if(!canCapture('Recording'))return;
   if(fxRecorder.busy)return;
   const fxHook=()=>fxRecorder.frame();
   fxRecorder.start({canvas,fps:opt.fps||30,quality:opt.q!=null?opt.q:VQ(),copy:true,audioStream:AUD.on&&AUD.dest?AUD.dest.stream:(ED.active()?ED.audioStream():srcAudioStream()),
@@ -3486,7 +3491,7 @@ function toggleRec(sec,opt){opt=opt||{};
 }
 let busy=false;
 function openExport(){
-  if(!GLOK||$('.sheet'))return;
+  if($('.sheet')||!canCapture('Export'))return;
   const sh=el('div','sheet'),o={len:4,w:480,mul:1,fmt:0,boom:0,q:VQ(),fps:30,iq:92};
   sh.innerHTML=`<div class="xp"><div class="xh"><h3>Export</h3><button class="btn" id="xc2" type="button">Close</button></div>
   <figure class="xpv"><canvas id="xpvc" aria-label="Preview of what will be exported"></canvas><figcaption><b id="xpvd"></b><span id="xpvs">Estimating size…</span></figcaption></figure>

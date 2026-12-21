@@ -542,7 +542,7 @@ function addPrimitive(k){
   const g=PRIMS[k]();if(k==='Plane')g.rotateX(-Math.PI/2);
   const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xb9b4ac,roughness:.55,metalness:.1}));
   try{uPush();}catch(e){}
-  const made=registerObject(k,m,'mesh',{size:k==='Plane'?3:1.6,meta:{asset:k.toLowerCase()}});
+  const made=registerObject(k,m,'mesh',{size:k==='Plane'?3:1.6,meta:{asset:k.toLowerCase(),primitive:k}});
   try{uPush();}catch(e){}
   setTimeout(()=>{try{keepInView(made);}catch(e){}},450);
   return made;
@@ -2334,15 +2334,15 @@ function sliderRow(parent,label,get,set,min,max,step,fmt){
   const i=r.querySelector('input'),o=r.querySelector('output');
   const f=fmt||(v=>step<1?(+v).toFixed(step<.1?2:1):String(Math.round(v)));
   let lo=min,hi=max;
-  const paint=()=>{const v=get();if(v<lo||v>hi){lo=Math.min(lo,v);hi=Math.max(hi,v);i.min=lo;i.max=hi;} /* a value outside the slider's range (typed, or from a script) widens it instead of clamping */i.value=v;o.textContent=f(v);i.style.setProperty('--p',((v-lo)/(hi-lo||1)*100)+'%');};
+  const paint=()=>{const v=get();if(v<lo||v>hi){lo=Math.min(lo,v);hi=Math.max(hi,v);i.min=lo;i.max=hi;} /* a value outside the slider's range (typed, or from a script) widens it instead of clamping */i.value=v;o.textContent=f(v);o.setAttribute('aria-label',label+': '+f(v)+'. Edit exact value');i.style.setProperty('--p',((v-lo)/(hi-lo||1)*100)+'%');};
   i.addEventListener('input',()=>{set(+i.value);paint();});paint();
   /* click the number to type an exact value */
-  o.style.cursor='text';o.title='Click to type a value';o.tabIndex=0;
+  o.style.cursor='text';o.title='Tap or click to enter an exact value';o.tabIndex=0;o.setAttribute('role','button');
   const edit=()=>{const inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.value=String(get());inp.setAttribute('aria-label',label+' value');inp.style.cssText='width:64px;font:inherit;text-align:right;background:#0d0c0b;color:inherit;border:1px solid var(--line,#444);border-radius:4px;padding:2px 4px;min-height:28px';
-    let done=false;const commit=ok=>{if(done)return;done=true;if(ok){const v=parseFloat(inp.value.replace(',','.'));if(isFinite(v)){set(v);markDirty();setTimeout(uPush,0);}}inp.replaceWith(o);paint();};
-    inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')commit(true);else if(e.key==='Escape')commit(false);});inp.addEventListener('blur',()=>commit(true));
+    let done=false;const commit=(ok,restoreFocus=false)=>{if(done)return;done=true;const text=inp.value.trim().replace(',','.');if(ok&&text){const v=Number(text);if(Number.isFinite(v)&&v!==get()){set(v);markDirty();setTimeout(uPush,0);}}inp.replaceWith(o);paint();if(restoreFocus)o.focus({preventScroll:true});};
+    inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();commit(e.key==='Enter',true);}});inp.addEventListener('blur',()=>commit(true));
     o.replaceWith(inp);inp.focus();inp.select();};
-  o.addEventListener('click',edit);o.addEventListener('keydown',e=>{if(e.key==='Enter')edit();});
+  o.addEventListener('click',edit);o.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();edit();}});
   r.sync=paint;parent.appendChild(r);return r;
 }
 function chipRow(parent,items,isOn,onPick,cls=''){
@@ -2986,7 +2986,7 @@ async function projectFiles(){
       items.push({kind:'relief',id,name:o.name,tr,vis:o.vis,dw:m.dw,dh:m.dh,meta:sc,ap:apprOf(o),phys:m.phys||null});
     }else if(o.kind==='mesh'&&m&&m.customGeo&&o.root.isMesh&&o.root.geometry){const id='g'+(i++);files[id+'.geo']=geoToBytes(o.root.geometry);items.push({kind:'geo',id,name:o.name,tr,vis:o.vis,metalness:o.root.material.metalness,roughness:o.root.material.roughness,color:o.root.material&&o.root.material.color?o.root.material.color.getHex():0xb9b4ac,meta:{op:m.op,from:m.from},ap:apprOf(o),phys:m.phys||null});
     }else if(o.kind==='mesh'&&m&&m.src&&m.src.buf){const id='a'+(i++);files[id+'.'+m.src.ext]=m.src.buf;items.push({kind:'asset',id,ext:m.src.ext,file:m.src.name,name:o.name,tr,vis:o.vis,ap:apprOf(o),phys:m.phys||null,collide:m.collide||null,car:m.car||null,layers:m.layers&&Object.keys(m.layers).length?m.layers:null});
-    }else if(o.kind==='mesh'&&PRIMS[o.name]&&o.root.material&&o.root.material.color)items.push({kind:'prim',name:o.name,tr,vis:o.vis,color:o.root.material.color.getHex(),ap:apprOf(o),phys:(m&&m.phys)||null});
+    }else if(o.kind==='mesh'&&m&&Object.hasOwn(PRIMS,m.primitive)&&o.root.material&&o.root.material.color)items.push({kind:'prim',primitive:m.primitive,name:o.name,tr,vis:o.vis,color:o.root.material.color.getHex(),ap:apprOf(o),phys:(m&&m.phys)||null});
     else skipped.push(o.name);
   }
   curO=null;for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(o&&o.meta&&o.meta.pose&&!it.pose)it.pose=o.meta.pose;}
@@ -3105,7 +3105,7 @@ async function loadProject(u8){
     }else if(it.kind==='asset'){
       const buf=F[it.id+'.'+it.ext];if(!buf){toast('“'+it.name+'” is missing from this project file.',6000);continue;}
       try{o=await assetFromBytes(it.name,it.ext,buf,it.file);if(it.layers)KIT.restore(o,it.layers);if(it.collide)o.meta.collide=it.collide;}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);continue;}
-    }else if(it.kind==='prim'){o=addPrimitive(it.name);if(o.root.material)o.root.material.color.setHex(it.color);}
+    }else if(it.kind==='prim'){const k=it.primitive??it.name;if(!Object.hasOwn(PRIMS,k)){toast('Unknown shape “'+k+'”; skipped “'+it.name+'”.',6000);continue;}o=addPrimitive(k);o.name=it.name||k;if(o.root.material)o.root.material.color.setHex(it.color);}
     else if(it.kind==='build'){if(BLD)o=BLD.fromItem(it);}
     else if(it.kind==='garm'){if(GARM)o=await GARM.fromItem(it);}
     else if(it.kind==='phmodel'){o=await addPhModel(it.id,it.name,{res:it.res,noAuto:true});}

@@ -249,7 +249,7 @@ export function createApi(c){
         const op=a.op==='difference'?'subtract':a.op==='intersection'?'intersect':a.op;if(!['union','subtract','intersect'].includes(op))throw new Error('op must be union, subtract or intersect.');
         const r=await bl.run(op,A.id,B.id,!!a.keep,{method:a.method,k:a.k,res:a.res});if(!r)throw new Error('Those shapes couldn’t be combined. They need to be closed solids that overlap (for subtract and intersect).');return {id:r.id,name:r.name,op};}
       case 'delete':{const o=ref(a);const i=info(o);removeObj(o.id);return{deleted:i.name};}
-      case 'duplicate':{const o=ref(a);const prim=Object.keys(PRIMS).find(k=>o.meta&&o.meta.asset===k.toLowerCase())||Object.keys(PRIMS).find(k=>k===o.name||o.name.startsWith(k));if(!prim)throw new Error('Only shapes can be duplicated. Add the file again instead.');
+      case 'duplicate':{const o=ref(a);const prim=o.meta?.primitive;if(o.meta?.customGeo||!Object.hasOwn(PRIMS,prim))throw new Error('Only unmodified primitive shapes can be copied here.');
         const n=addPrimitive(prim);n.holder.scale.copy(o.holder.scale);n.holder.rotation.copy(o.holder.rotation);n.holder.position.copy(o.holder.position).x+=1;if(a.pos)n.holder.position.set(...v3(a.pos));if(a.name)n.name=a.name;
         let col=null;o.holder.traverse(m=>{if(!col&&m.isMesh&&m.material&&m.material.color)col='#'+m.material.color.getHexString();});if(col)paint(n,{color:col});if(c.doc)c.doc.copyAppearance(o,n);renderObjList&&renderObjList();bump();return info(n);}
       case 'sdf':return sdfCmd(a);

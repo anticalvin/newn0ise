@@ -27,12 +27,30 @@
 
   async function loadAll() { const all = await tx('readonly',s => req(s.getAll())); cache.clear(); for (const it of all) cache.set(it.id,lite(it)); return all; }
   /* put: create (no id) or update (same id: rev goes up, created stays) */
-  async function put(item) {
+  async function put(item,{expectedRev} = {}) {
     if (!item || !item.kind) throw Error('A Library item needs a kind.');
-    const now = Date.now(), prev = item.id ? await get(item.id) : null;
-    const it = {tags:[],from:'',data:null,...prev,...item,id:item.id || uid(item.kind),name:String(item.name || prev?.name || 'Untitled').slice(0,80),created:prev?.created || now,updated:now,rev:(prev?.rev || 0)+1};
-    if (!('trashed' in item)) delete it.trashed;
-    await tx('readwrite',s => s.put(it)); tell(prev ? 'update' : 'add',it); return it;
+    const d = await open(), id = item.id || uid(item.kind);
+    // A single readwrite transaction serializes the revision check and write, even across tabs.
+    const result = await new Promise((resolve,reject) => {
+      const t = d.transaction(ST,'readwrite'), s = t.objectStore(ST), read = s.get(id);
+      let it, prev, failure;
+      read.onsuccess = () => {
+        prev = read.result;
+        if (expectedRev !== undefined && (!prev || prev.trashed || prev.rev !== expectedRev)) {
+          failure = Error(prev && !prev.trashed ? 'The Library has version '+prev.rev+'. Save as new to keep this edit, or update from Library.' : 'The linked item was removed. Save as new to keep this edit.');
+          failure.name = 'LibraryConflict'; t.abort(); return;
+        }
+        try {
+          const now = Date.now();
+          it = {tags:[],from:'',data:null,...prev,...item,id,name:String(item.name || prev?.name || 'Untitled').slice(0,80),created:prev?.created || now,updated:now,rev:(prev?.rev || 0)+1};
+          if (!('trashed' in item)) delete it.trashed;
+          s.put(it);
+        } catch (e) { failure = e; t.abort(); }
+      };
+      t.oncomplete = () => resolve({type:prev ? 'update' : 'add',it});
+      t.onabort = () => reject(failure || t.error || Error('Library save did not finish.'));
+    });
+    tell(result.type,result.it); return result.it;
   }
   const get = id => tx('readonly',s => req(s.get(id))).then(v => v || null);
   async function list(kind,{trashed = false} = {}) { const all = await loadAll(); return all.filter(it => (!kind || it.kind === kind || (Array.isArray(kind) && kind.includes(it.kind))) && !!it.trashed === trashed).sort((a,b) => b.updated-a.updated); }

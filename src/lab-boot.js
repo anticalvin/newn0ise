@@ -1,7 +1,6 @@
-import {openMenu,menuEntriesCommon,toast} from '../ui/ui.js';
+import {openMenu,menuEntriesCommon} from '../ui/ui.js';
 const $q=s=>document.querySelector(s);
 document.querySelectorAll('#lab-actions [data-drawer]').forEach(b=>b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')!=='true';document.querySelectorAll('#lab-actions [data-drawer]').forEach(x=>{const on=x===b&&open;x.setAttribute('aria-expanded',String(on));$q('#lab-'+x.dataset.drawer).hidden=!on;});}));
-$q('#studio-link').addEventListener('click',e=>{e.preventDefault();toast('Coming soon');});
 $q('#preset').addEventListener('change',e=>{$q('#sketch-name').textContent=e.target.selectedOptions[0].textContent;});
 $q('#desktop-save').addEventListener('click',()=>$q($q('#lab').dataset.mode==='vector'?'#vector-save':'#save').click());
 const labMenu=e=>openMenu('Lab',$q('#lab').dataset.mode==='vector'?[

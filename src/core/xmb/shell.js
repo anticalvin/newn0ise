@@ -140,9 +140,37 @@ export function mountXmb(n0) {
   }
 
   const val = (id, label, icon, desc, get, step, ok) => ({ id, label, icon, desc, value: get, step, open: ok || (() => step(1)) });
+  // Keep project authoring separate from device preferences. Both local and streamed
+  // vehicles consume drive.default, but their simulation and class modifiers differ.
+  function projectBraking() {
+    const read = () => a.handling.resolve('drive.default');
+    const write = value => {
+      const r = a.core.exec({ cmd: 'mechanics.set', scope: 'project', profile: 'drive.default', field: 'braking', value });
+      if (!r.ok) ui.toast(r.msg);
+      updateValues();
+    };
+    return {
+      id: 'project-braking', label: 'Project braking', icon: 'car',
+      desc: 'Vehicle braking in this project, not a device preference. Blank levels and the South Africa map read this setting. Individual vehicles can override it.',
+      value: () => read().values.braking.toFixed(2) + '× · ' + read().source.braking,
+      open: async () => {
+        const r = read(), limits = a.core.exec({ cmd: 'mechanics.get' }).fields.braking;
+        const choice = await dialog({ title: 'Project braking', input: true,
+          body: '<label>Base brake multiplier <input id="x-braking" type="number" inputmode="decimal" min="' + limits[0] + '" max="' + limits[1] + '" step="any" value="' + (a.handling.state.project['drive.default']?.braking ?? r.values.braking) + '"></label><p>Use ' + limits.join(' to ') + '. A project edit is undoable and travels with the scene when saved. Vehicles keep their own handling.' + (r.source.braking === 'tweak' ? ' A temporary Play tweak is masking this value.' : '') + '</p>',
+          buttons: [{ label: 'Cancel' }, { label: 'Inherit profile' }, { label: 'Apply', cls: 'ok', def: true }] });
+        if (choice === 1) { if (a.handling.state.project['drive.default']?.braking != null) write(null); }
+        if (choice === 2) {
+          const input = dlgEl.querySelector('#x-braking'), value = input.valueAsNumber;
+          if (!Number.isFinite(value) || !input.validity.valid) { ui.toast('Brake multiplier must be ' + limits.join(' to ') + '. Nothing changed.'); return; }
+          if (value !== a.handling.state.project['drive.default']?.braking) write(value);
+        }
+      }
+    };
+  }
   function settingsItems() {
     const N = window.n0iseSound || {};
     return [
+      ...(S.hasScene && a.handling ? [projectBraking()] : []),
       val('theme', 'Colour theme', 'palette', 'Time of day follows the month and the hour. Or pick one colour.', () => (THEMES.find(t => t[0] === prefs.theme) || THEMES[0])[1], d => { const i = (THEMES.findIndex(t => t[0] === prefs.theme) + d + THEMES.length) % THEMES.length; prefs.theme = THEMES[i][0]; savePrefs(); applyPalette(); }),
       val('wave', 'Wave background', 'wave', 'The animated ribbons behind the menu. Off gives a still gradient.', () => prefs.wave ? 'On' : 'Off', () => { prefs.wave = !prefs.wave; savePrefs(); syncBackground(); }),
       val('volume', 'Volume', 'volume', 'One volume for every menu sound and the music.', () => Math.round((N.volume ?? 1) * 100) + '%', d => { N.setVolume && N.setVolume(Math.round(((N.volume ?? 1) + d * 0.1) * 10) / 10); }, () => { N.setVolume && N.setVolume(((N.volume ?? 1) + 0.1) > 1.001 ? 0 : (N.volume ?? 1) + 0.1); }),
