@@ -98,15 +98,32 @@ toggle.onclick = () => { mode = mode === 'list' ? 'graph' : 'list'; if (mode ===
 function renderList() {
   document.body.dataset.mode = mode;
   toggle.textContent = mode === 'list' ? 'Graph' : 'List'; toggle.setAttribute('aria-label', mode === 'list' ? 'Show the full graph' : 'Show the From to To list');
+  toggle.hidden = !graph.nodes.length;
   listEl.hidden = mode !== 'list' || !graph.nodes.length; if (listEl.hidden) return;
   const name = t => TOOLS[t]?.name ?? t, rec = t => data.nodes.find(r => r.tool === t);
-  const side = (t, cls) => { const r = rec(t); return `<span class="${cls}"><b>${name(t)}</b><small>${(r?.name || 'Untitled')} · ${r?.layers.length ?? 0} ${r?.layers.length === 1 ? 'layer' : 'layers'}</small></span>`; };
+  const side = (t, cls) => {
+    const r = rec(t), span = document.createElement('span'), label = document.createElement('b'), small = document.createElement('small'), count = r?.layers.length ?? 0;
+    span.className = cls; label.textContent = name(t);
+    small.textContent = (r?.name || 'Untitled') + ' · ' + count + (count === 1 ? ' layer' : ' layers');
+    span.append(label, small); return span;
+  };
   const rows = [], linked = new Set();
-  for (const e of data.edges) if (rec(e.from) && rec(e.to)) { linked.add(e.from); linked.add(e.to); rows.push({id: 'tool:' + e.to, html: side(e.from, 'from') + '<i aria-hidden="true">→</i>' + side(e.to, 'to'), label: `${name(e.from)} to ${name(e.to)}`}); }
-  for (const r of data.nodes) if (!linked.has(r.tool)) rows.push({id: 'tool:' + r.tool, html: side(r.tool, 'from') + '<i aria-hidden="true">·</i><span class="to"><small>Not sent anywhere yet</small></span>', label: name(r.tool)});
+  for (const e of data.edges) if (rec(e.from) && rec(e.to)) { linked.add(e.from); linked.add(e.to); rows.push({id: 'tool:' + e.to, key: e.from + ':' + e.to, from: e.from, to: e.to, label: `${name(e.from)} to ${name(e.to)}`}); }
+  for (const r of data.nodes) if (!linked.has(r.tool)) rows.push({id: 'tool:' + r.tool, key: r.tool, from: r.tool, label: name(r.tool)});
   listEl.replaceChildren();
   const h = document.createElement('div'); h.className = 'lh'; h.innerHTML = '<span>From</span><span>To</span>'; listEl.append(h);
-  for (const r of rows) { const b = document.createElement('button'); b.type = 'button'; b.className = 'lr' + (sel === r.id ? ' sel' : ''); b.innerHTML = r.html; b.setAttribute('aria-label', r.label + '. Inspect'); b.onclick = () => select(r.id); listEl.append(b); }
+  for (const r of rows) {
+    const b = document.createElement('button'), arrow = document.createElement('i');
+    b.type = 'button'; b.className = 'lr' + (sel === r.id ? ' sel' : ''); b.dataset.connection = r.key;
+    b.setAttribute('aria-label', r.label + '. Inspect'); b.setAttribute('aria-pressed', String(sel === r.id));
+    arrow.setAttribute('aria-hidden', 'true'); arrow.textContent = r.to ? '→' : '·'; b.append(side(r.from, 'from'), arrow);
+    if (r.to) b.append(side(r.to, 'to'));
+    else {
+      const to = document.createElement('span'), caption = document.createElement('small');
+      to.className = 'to'; caption.textContent = 'Not sent anywhere yet'; to.append(caption); b.append(to);
+    }
+    b.onclick = () => select(r.id, {row:r.key, id:r.id}); listEl.append(b);
+  }
 }
 function render() {
   renderList();
@@ -143,6 +160,7 @@ function render() {
   }
 }
 
+let opener = null, panelJob = null;
 function details() {
   const n = graph.nodes.find(x => x.id === sel);
   panel.hidden = !n;
@@ -150,7 +168,10 @@ function details() {
   panel.replaceChildren();
   const add = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; panel.append(e); return e; };
   const rec = n.kind === 'tool' ? n.rec : data.nodes.find(r => r.tool === n.tool);
-  add('h2', n.kind === 'tool' ? TOOLS[rec.tool]?.name ?? rec.tool : n.l.name);
+  const head = add('div', null, 'node-head'), title = document.createElement('h2'), close = document.createElement('button');
+  title.textContent = n.kind === 'tool' ? TOOLS[rec.tool]?.name ?? rec.tool : n.l.name;
+  close.type = 'button'; close.className = 'btn node-close'; close.textContent = 'Close'; close.onclick = closeDetails;
+  head.append(title, close);
   add('div', n.kind === 'tool' ? `${rec.name || 'Untitled'} · updated ${new Date(rec.t).toLocaleString()}` : `Layer in ${TOOLS[rec.tool]?.name}${n.l.kind ? ' · ' + n.l.kind : ''}`, 'meta');
   if (rec.thumb) { const i = add('img'); i.src = rec.thumb; i.alt = `Preview from ${TOOLS[rec.tool]?.name}`; }
   if (n.kind === 'tool') {
@@ -160,26 +181,55 @@ function details() {
     const ps = Object.entries(rec.params || {});
     if (ps.length) { add('div', 'Values used', 'meta'); const dl = add('dl'); for (const [k, v] of ps) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); } }
   }
-  const row = add('div', null, 'row');
+  const row = add('div', null, 'row'), status = add('div', '', 'meta node-status');
+  status.setAttribute('role', 'status');
   const open = (label, tool, main) => {
-    const b = document.createElement('button'); b.className = 'btn' + (main ? ' main' : ''); b.textContent = label;
-    b.onclick = () => openIn(rec, tool); row.append(b);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (main ? ' main' : ''); b.textContent = label;
+    b.onclick = async () => {
+      if (panelJob) return;
+      const job = panelJob = {};
+      row.setAttribute('aria-busy', 'true'); status.textContent = 'Opening ' + TOOLS[tool].name + '…';
+      for (const action of row.children) action.setAttribute('aria-disabled', 'true');
+      try { await openIn(rec, tool, () => panelJob === job); }
+      catch (e) { if (panelJob === job) status.textContent = e?.message || 'Could not send this artwork. Try again.'; }
+      finally {
+        if (panelJob === job) {
+          panelJob = null; row.removeAttribute('aria-busy');
+          for (const action of row.children) action.removeAttribute('aria-disabled');
+        }
+      }
+    };
+    row.append(b);
   };
-  open('Open in ' + (TOOLS[rec.tool]?.name), rec.tool, true);
+  open('Open in ' + TOOLS[rec.tool]?.name, rec.tool, true);
   if (rec.tool !== 'effects') open('Send to Effects', 'effects');
   if (rec.tool !== '3d') open('Send to 3D', '3d');
 }
 
 /* Reopen what this node made: the picture goes through the same one-shot hand-off the tools already use. */
-async function openIn(rec, to) {
+async function openIn(rec, to, current = () => true) {
+  if (to === rec.tool && rec.tool === 'studio') { location.href = TOOLS.studio.page; return; }
   const blob = await blobFor(rec.tool);
-  if (to === rec.tool && rec.tool === 'studio') { location.href = TOOLS.studio.page; return; }   // Studio keeps its own document; open it as it was left
-  if (blob) await handoffPut(blob, {from: rec.tool === 'studio' ? 'studio' : rec.tool, name: rec.name, to});
+  if (!current()) return;
+  if (!blob && to !== rec.tool) throw new Error('No preview to send yet. Open ' + TOOLS[rec.tool].name + ' and publish a preview first.');
+  if (blob) {
+    try { await handoffPut(blob, {from: rec.tool, name: rec.name, to}); }
+    catch { throw new Error('The preview could not be handed off. Keep this open and try again.'); }
+  }
+  if (!current()) return;
   const page = to === 'effects' ? 'effects.html#from=' + rec.tool : to === '3d' ? '3d.html#from=' + rec.tool : TOOLS[to].page;
-  location.href = blob || to === rec.tool ? page : TOOLS[to].page;
+  location.href = blob ? page : TOOLS[to].page.replace('#from=hub', '');
 }
-
-function select(id) { sel = id; render(); details(); }
+function select(id, trigger = null) {
+  opener = trigger; panelJob = null; sel = id; render(); details();
+  if (trigger && !panel.hidden) panel.querySelector('.node-close').focus({preventScroll:true});
+}
+function closeDetails() {
+  const prev = opener; select(null);
+  const target = mode === 'list' ? [...listEl.querySelectorAll('.lr')].find(b => b.dataset.connection === prev?.row)
+    : [...svg.querySelectorAll('.node')].find(b => b.dataset.id === prev?.id);
+  (target || toggle).focus({preventScroll:true});
+}
 
 svg.addEventListener('pointerdown', e => {
   if (e.button > 1) return;
@@ -212,7 +262,7 @@ function end(e) {
   if (!d) return;
   if (d.kind === 'node') {
     if (d.moved) { saved[(narrow() ? 'v' : '') + d.node.id] = {x: Math.round(d.node.x), y: Math.round(d.node.y)}; writePositions(); render(); }
-    else select(d.node.id);
+    else select(d.node.id, {id:d.node.id});
   } else if (d.kind === 'pan' && !d.moved) select(null);
 }
 svg.addEventListener('pointerup', end);
@@ -223,8 +273,12 @@ function zoomAt(x, y, z) {
 }
 svg.addEventListener('wheel', e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, view.z * Math.exp(-e.deltaY * .0017)); }, {passive: false});
 svg.addEventListener('keydown', e => {
-  if (e.key === 'Escape') select(null);
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.id) { e.preventDefault(); select(e.target.dataset.id); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.id) {
+    e.preventDefault(); select(e.target.dataset.id, {id:e.target.dataset.id});
+  }
+});
+$('stage').addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !panel.hidden) { e.preventDefault(); e.stopPropagation(); closeDetails(); }
 });
 $('fit').onclick = () => { fit(); render(); };
 $('reset').onclick = async () => { if (confirm('Clear the project graph? Your tools keep their own work.')) { await clear(); try { localStorage.removeItem(POS_KEY); } catch { /* layout storage may be unavailable */ } location.reload(); } };

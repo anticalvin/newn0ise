@@ -3,7 +3,8 @@
    ?windowed=1 or the choice below (kept for the tab) skips this list. */
 const KEY = 'n0-desktop-windowed';
 const mobile = !!(window.n0Device && window.n0Device.mobile);
-let windowed = false; try { windowed = /[?&]windowed=1\b/.test(location.search) || sessionStorage.getItem(KEY) === '1'; } catch (e) {}
+let windowed = /[?&]windowed=1\b/.test(location.search);
+try { windowed ||= sessionStorage.getItem(KEY) === '1'; } catch (e) {}
 if (mobile && !windowed) {
   const TOOLS = [['Studio', 'studio-app.html', 'Design with layers'], ['Effects', 'effects.html', 'Looks for pictures and video'], ['Camera', 'effects.html?cam=1', 'Shoot with a look on'], ['Lab', 'lab.html', 'Generative sketches'], ['3D', '3d.html', 'Models and scenes'], ['Board', 'board.html', 'An infinite canvas'], ['Library', 'library.html', 'Everything you saved'], ['Character', 'character.html', 'Build and pose a figure'], ['Nodes', 'nodes.html', 'Where work flows between tools']];
   const css = document.createElement('style');
@@ -17,10 +18,16 @@ if (mobile && !windowed) {
   document.head.append(css);
   const home = document.createElement('main'); home.id = 'phoneHome'; home.setAttribute('aria-label', 'n0ise tools');
   home.innerHTML = '<h1>n0ise</h1><div id="phRecent"></div><h2>Tools</h2><div class="ph-grid" id="phTools"></div><p class="ph-note">Core and After Hours need a desktop browser.</p><button class="ph-row ph-win" id="phWin" type="button"><b>Windowed desktop</b><small>Open the desktop with movable windows</small><i aria-hidden="true">›</i></button>';
+  const desk = document.getElementById('desk'), wasInert = desk?.inert;
+  if (desk) desk.inert = true;
   document.body.append(home);
   const grid = home.querySelector('#phTools');
   for (const [n, href, sub] of TOOLS) { const a = document.createElement('a'); a.className = 'ph-row'; a.href = href; a.innerHTML = `<b>${n}</b><small>${sub}</small>`; grid.append(a); }
-  home.querySelector('#phWin').onclick = () => { try { sessionStorage.setItem(KEY, '1'); } catch (e) {} home.remove(); };
+  home.querySelector('#phWin').onclick = () => {
+    try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+    home.remove();
+    if (desk) { desk.inert = wasInert; desk.querySelector('#brand')?.focus({preventScroll:true}); }
+  };
   /* recent work: the hub keeps one record per tool; reopen the newest ones directly in the tool, full screen */
   import('../src/hub.js').then(async hub => {
     const data = await hub.load(); const rec = (data.nodes || []).filter(r => hub.TOOLS[r.tool]).sort((a, b) => b.t - a.t).slice(0, 3);
