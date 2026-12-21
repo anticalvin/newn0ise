@@ -463,7 +463,7 @@ const StudioProc = (() => {
   }
   /* The mixed-media poster: photo -> Curves, composited over the plain photo through a vector layer's mask; an Oscillator drives the blend amount. */
   function posterGraph(photoId,maskId) {
-    const g = create(),img = createNode('layer',20,20),cur = createNode('curves',230,20),msk = createNode('layermask',20,240),comp = createNode('composite',450,110),lfo = createNode('lfo',230,260),col = createNode('color',230,150);
+    const g = create(),img = createNode('layer',20,20),cur = createNode('curves',230,20),msk = createNode('layermask',20,440),comp = createNode('composite',450,350),lfo = createNode('lfo',450,20),col = createNode('color',230,210);
     img.params.layer = photoId; msk.params.layer = maskId; msk.params.feather = 1.5;
     cur.params.curve = {rgb:[[0,0],[.28,.12],[.62,.78],[1,1]],r:[[0,0],[1,1]],g:[[0,0],[1,1]],b:[[0,.06],[1,.92]]};
     col.params.sat = .15; col.params.contrast = 1.05; lfo.params.freq = .25; lfo.params.amp = .5; lfo.params.offset = .5; comp.bind.amount = lfo.id;
@@ -474,7 +474,21 @@ const StudioProc = (() => {
   /* starting points */
   /* keep the output node to the right of everything */
   const tidy = g => { const out = g.nodes.find(n => n.id === 'output'); out.x = Math.max(...g.nodes.filter(n => n !== out).map(n => n.x))+230; out.y = 60; return g; };
+  function inkField(radial) {
+    const g = create(), pattern = createNode('pattern',20,20), noise = createNode('noise',20,230),
+      warp = createNode('displace',240,20), ink = createNode('threshold',460,20);
+    Object.assign(pattern.params,{kind:radial ? 'rings' : 'stripes',angle:34,scale:radial ? 8 : 15,speed:.15,soft:.35});
+    Object.assign(noise.params,{scale:radial ? 4 : 2,octaves:3,speed:.22});
+    Object.assign(warp.params,{amount:radial ? .09 : .24,angle:75,mode:'brightness'});
+    Object.assign(ink.params,{light:radial ? '#ff5938' : '#beffda',dark:radial ? '#210e27' : '#12246b',soft:.2});
+    g.nodes.push(pattern,noise,warp,ink);
+    connect(g,pattern.id,warp.id,'input'); connect(g,noise.id,warp.id,'map');
+    connect(g,warp.id,ink.id,'input'); connect(g,ink.id,'output','input');
+    return g;
+  }
   const templates0 = {
+    'Solar ink': () => inkField(true),
+    'Tidal lines': () => inkField(false),
     'Noise threshold': () => { const g = create(),a = createNode('noise',20,40),b = createNode('threshold',260,40),l = createNode('lfo',20,260); a.params.scale = 6; b.params.level = .5; b.bind.level = l.id; g.nodes.push(a,b,l); connect(g,a.id,b.id,'input'); connect(g,b.id,'output','input'); return g; },
     'Video threshold + noise': () => { const g = create(),v = createNode('video',20,20),t = createNode('threshold',230,20),n = createNode('noise',20,200),bl = createNode('blend',430,100),l = createNode('lfo',230,230);
       n.params.scale = 5; n.params.speed = .5; bl.params.mode = 'difference'; bl.params.amount = .85; t.params.level = .45; t.bind.level = l.id; l.params.freq = .15; l.params.amp = .25; g.nodes.push(v,t,n,bl,l);

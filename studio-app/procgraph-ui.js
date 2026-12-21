@@ -15,7 +15,7 @@ const StudioProcUI = (() => {
   const outPos = n => ({x:n.x+W,y:n.y+HEAD+ROW/2});
 
   function open(host,ctx) {
-    let layer = ctx.layer;
+    let layer = ctx.layer, multi = false, pinned = null;
     let g = layer.graph, sel = null, sels = new Set(), marquee = null, lastPt = null, thumbs = new Map(), vals = new Map(), selEdge = null, armed = null, view = {x:0,y:0,k:1}, drag = null, wire = null, ticker = 0, searching = false;
     const root = el('div',{className:'procbox'+(ctx.embedded ? ' embedded' : ''),role:ctx.embedded ? 'region' : 'dialog',ariaLabel:'Procedural graph editor'});
     const svg = sv('svg',{class:'procsvg',tabindex:0,'aria-label':'Graph canvas'}), gWires = sv('g'), gNodes = sv('g'), gTemp = sv('g'), content = sv('g');
@@ -31,7 +31,7 @@ const StudioProcUI = (() => {
     const selected = () => { const a = [...sels].filter(id => node(id)); if (sel && node(sel) && !a.includes(sel)) a.push(sel); return a; };
     const only = id => { sels = new Set(id ? [id] : []); sel = id; };
     let hitK = 1, hitTimer = 0;
-    const hitR = () => Math.max(22,24/view.k);                      /* port targets are at least 44 CSS px across whatever the zoom */
+    const hitR = () => Math.min(W*.32,Math.max(22,24/view.k));                      /* leave the node centre available for dragging at overview scale */
     const apply = () => { view.k = Math.max(.25,Math.min(2.5,view.k)); content.setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`); svg.style.backgroundPosition = `${view.x}px ${view.y}px,0 0`; svg.style.backgroundSize = `${22*view.k}px ${22*view.k}px,auto`;
       if (Math.abs(hitK-view.k)/hitK > .08 && !drag && !wire) { clearTimeout(hitTimer); hitTimer = setTimeout(() => { hitK = view.k; if (!wire && !drag && !pinch) draw(); },160); } };
     const toGraph = e => { const r = svg.getBoundingClientRect(); return {x:(e.clientX-r.left-view.x)/view.k,y:(e.clientY-r.top-view.y)/view.k}; };
@@ -39,12 +39,12 @@ const StudioProcUI = (() => {
       const ns = Array.isArray(list) && list.length ? list : g.nodes;
       const r = svg.getBoundingClientRect(); if (!r.width || !ns.length) return;
       const xs = ns.map(n => n.x),ys = ns.map(n => n.y),x0 = Math.min(...xs),y0 = Math.min(...ys),x1 = Math.max(...xs)+W,y1 = Math.max(...ns.map(n => n.y+heightOf(n)));
-      view.k = Math.max(r.width < 700 ? .55 : .25,Math.min(1.4,Math.min((r.width-40)/(x1-x0),(r.height-40)/(y1-y0)))); view.x = (r.width-(x1-x0)*view.k)/2-x0*view.k; view.y = (r.height-(y1-y0)*view.k)/2-y0*view.k; apply();
+      view.k = Math.max(.25,Math.min(1.4,Math.min((r.width-40)/(x1-x0),(r.height-40)/(y1-y0)))); view.x = (r.width-(x1-x0)*view.k)/2-x0*view.k; view.y = (r.height-(y1-y0)*view.k)/2-y0*view.k; apply();
     }
     /* the preview shows the selected node's own result (images, masks as grey), or the final output when nothing is selected */
     const scratch = document.createElement('canvas');
     function paintPreview() {
-      const r = preview.getContext('2d'), PW = preview.width, PH = preview.height; r.clearRect(0,0,PW,PH); const n = sel && node(sel), pk = n && n.type !== 'output' ? ctx.peek?.(n.id) : null;
+      const r = preview.getContext('2d'), PW = preview.width, PH = preview.height; r.clearRect(0,0,PW,PH); const n = node(pinned) || (sel && node(sel)), pk = n && n.type !== 'output' ? ctx.peek?.(n.id) : null;
       if (pk && pk.kind !== 'number' && pk.data) { const [pw,ph] = pk.size; scratch.width = pw; scratch.height = ph; const id = new ImageData(pw,ph);
         if (pk.kind === 'mask') for (let i = 0; i < pk.data.length; i++) { id.data[i*4] = id.data[i*4+1] = id.data[i*4+2] = pk.data[i]; id.data[i*4+3] = 255; } else id.data.set(pk.data);
         scratch.getContext('2d').putImageData(id,0,0); const k = Math.min(PW/pw,PH/ph); r.imageSmoothingEnabled = true; r.drawImage(scratch,(PW-pw*k)/2,(PH-ph*k)/2,pw*k,ph*k); return; }
@@ -77,7 +77,11 @@ const StudioProcUI = (() => {
       }
     }
     function draw() {
-      cur(); gWires.replaceChildren(); gNodes.replaceChildren();
+      cur();
+      if (!node(pinned)) pinned = null;
+      pin.textContent = pinned ? 'Unpin ' + P.NODES[node(pinned).type].label : 'Pin preview';
+      pin.setAttribute('aria-pressed',String(!!pinned));
+      gWires.replaceChildren(); gNodes.replaceChildren();
       const errors = ctx.errors?.() || new Map();
       const wirePath = (a,b,cls,num) => sv('path',{d:`M ${a.x} ${a.y} C ${a.x+60} ${a.y} ${b.x-60} ${b.y} ${b.x} ${b.y}`,class:'pwire '+(cls || '')+(num ? ' num' : '')});
       g.edges.forEach((e,ei) => { const a = node(e.from),b = node(e.to); if (!a || !b) return;
@@ -147,7 +151,9 @@ const StudioProcUI = (() => {
         side.append(row);
       }
       const acts = el('div',{className:'procacts'});
-      if (n.type !== 'output') acts.append(btn(n.bypass ? 'Enable' : 'Bypass',() => edit(() => { n.bypass = !n.bypass; })),btn('Duplicate',() => edit(() => { const c = P.createNode(n.type,n.x+30,n.y+30); Object.assign(c.params,JSON.parse(JSON.stringify(n.params))); g.nodes.push(c); only(c.id); })),btn('Delete',() => removeSel()));
+      acts.append(btn('Frame',() => fit(selected().map(node))));
+      if (selected().length > 1) acts.append(btn('Duplicate group',() => { if (copySel()) paste(); }),btn('Delete group',removeSel));
+      else if (n.type !== 'output') acts.append(btn(n.bypass ? 'Enable' : 'Bypass',() => edit(() => { n.bypass = !n.bypass; })),btn('Duplicate',() => edit(() => { const c = P.createNode(n.type,n.x+30,n.y+30); Object.assign(c.params,JSON.parse(JSON.stringify(n.params))); g.nodes.push(c); only(c.id); })),btn('Delete',() => removeSel()));
       side.append(acts);
     }
     /* ---- add nodes: a searchable list ---- */
@@ -245,7 +251,11 @@ const StudioProcUI = (() => {
     const touches = new Map(); var pinch = null;
     svg.addEventListener('pointerdown',e => {
       if (e.button > 0 && e.pointerType === 'mouse') return;
-      if (e.pointerType === 'touch') { touches.set(e.pointerId,{x:e.clientX,y:e.clientY}); if (touches.size === 2) { const [a,b] = [...touches.values()]; pinch = {d:Math.hypot(a.x-b.x,a.y-b.y),k:view.k,vx:view.x,vy:view.y,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}; drag = null; wire = null; gTemp.replaceChildren(); return; } }
+      if (e.pointerType === 'touch') { touches.set(e.pointerId,{x:e.clientX,y:e.clientY}); try { svg.setPointerCapture(e.pointerId); } catch {}
+        if (touches.size > 2) return;
+        if (touches.size === 2) {
+          if (drag?.kind === 'node') for (const {m,x0,y0} of drag.group) { m.x = x0; m.y = y0; }
+          marquee = null; const [a,b] = [...touches.values()]; pinch = {d:Math.hypot(a.x-b.x,a.y-b.y),k:view.k,vx:view.x,vy:view.y,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}; drag = null; wire = null; gTemp.replaceChildren(); draw(); return; } }
       const t = e.target; try { svg.setPointerCapture(e.pointerId); } catch {}
       if (t.dataset.out) { selEdge = null; wire = {from:t.dataset.node,x0:e.clientX,y0:e.clientY,moved:false}; return; }
       if (t.dataset.in) {
@@ -255,11 +265,11 @@ const StudioProcUI = (() => {
       const grp = t.closest?.('[data-node]');
       if (grp) {
         const n = node(grp.dataset.node); selEdge = null; armed = null;
-        if (e.shiftKey || e.metaKey || e.ctrlKey) { if (sels.has(n.id) && sels.size > 1) { sels.delete(n.id); sel = [...sels].pop(); } else { sels.add(n.id); sel = n.id; } draw(); return; }
+        if (multi || e.shiftKey || e.metaKey || e.ctrlKey) { if (sels.has(n.id) && sels.size > 1) { sels.delete(n.id); sel = [...sels].pop(); } else { sels.add(n.id); sel = n.id; } draw(); return; }
         if (!sels.has(n.id)) only(n.id); else sel = n.id;
         const p = toGraph(e); drag = {kind:'node',n,dx:p.x-n.x,dy:p.y-n.y,x0:n.x,y0:n.y,group:selected().map(id => node(id)).map(m => ({m,x0:m.x,y0:m.y})),before:null,moved:false}; draw();
       }
-      else if (e.shiftKey) { marquee = {a:toGraph(e),b:toGraph(e)}; selEdge = null; armed = null; }
+      else if (multi || e.shiftKey) { marquee = {a:toGraph(e),b:toGraph(e)}; selEdge = null; armed = null; }
       else { only(null); selEdge = null; armed = null; drag = {kind:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y}; draw(); }
     });
     svg.addEventListener('pointermove',e => {
@@ -327,17 +337,33 @@ const StudioProcUI = (() => {
       else if ((e.key === 'Delete' || e.key === 'Backspace') && selEdge) { e.preventDefault(); e.stopPropagation(); edit(() => { g.edges = g.edges.filter(x => x !== selEdge); selEdge = null; }); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && selected().length) { e.preventDefault(); e.stopPropagation(); removeSel(); }
     });
-    const done = () => { clearInterval(ticker); root.remove(); document.body.classList.remove('procgraph-open'); P.setPeekAll?.(false); ctx.close?.(); };
+    const done = () => { observer.disconnect(); clearInterval(ticker); root.remove(); document.body.classList.remove('procgraph-open'); P.setPeekAll?.(false); ctx.close?.(); };
     document.body.classList.add('procgraph-open'); P.setPeekAll?.(true);
     const expandBtn = btn('Expand',() => { const on = root.classList.toggle('max'); expandBtn.textContent = on ? 'Exit full screen' : 'Expand'; requestAnimationFrame(() => fit()); },'softbtn compact','Show the graph full screen');
-    top.append(el('b',{textContent:'Procedural graph'}),status,btn('+ Node',addMenu,'softbtn compact pri'),btn('Connect…',() => { if (sel && node(sel) && P.NODES[node(sel).type].out) connectMenu(); else ctx.notice('Select a node with an output first.'); },'softbtn compact'),btn('Fit',() => fit()),expandBtn,
-      (() => { const s = el('select',{className:'field',ariaLabel:'Start from a template'}); s.append(el('option',{value:'',textContent:'Template…'})); for (const k of Object.keys(P.templates)) s.append(el('option',{value:k,textContent:k})); s.onchange = () => { if (!s.value) return; edit(() => { layer.graph = P.templates[s.value](); sel = null; }); g = layer.graph; s.value = ''; fit(); }; return s; })(),
+    const multiBtn = btn('Multi',() => {
+      multi = !multi;
+      multiBtn.setAttribute('aria-pressed',String(multi));
+    },'softbtn compact','Select multiple nodes');
+    const pin = btn('Pin preview',() => {
+      if (pinned) pinned = null;
+      else if (node(sel) && hasThumb(node(sel))) pinned = sel;
+      else return ctx.notice('Select an image or mask to pin its preview.');
+      draw();
+    });
+    const inspect = btn('Edit',() => {
+      inspect.setAttribute('aria-expanded',String(root.classList.toggle('inspecting')));
+    },'softbtn compact procinspect','Toggle node inspector');
+    inspect.setAttribute('aria-expanded','false');
+    top.append(el('b',{textContent:'Procedural graph'}),status,btn('+ Node',addMenu,'softbtn compact pri'),btn('Fit',() => fit()),inspect,multiBtn,expandBtn,pin,btn('Connect…',() => { if (sel && node(sel) && P.NODES[node(sel).type].out) connectMenu(); else ctx.notice('Select a node with an output first.'); },'softbtn compact'),
+      (() => { const s = el('select',{className:'field',ariaLabel:'Start from a template'}); s.append(el('option',{value:'',textContent:'Template…'})); for (const k of Object.keys(P.templates)) s.append(el('option',{value:k,textContent:k})); s.onchange = () => { if (!s.value) return; edit(() => { layer.graph = P.templates[s.value](); only(null); pinned = armed = selEdge = null; }); g = layer.graph; s.value = ''; fit(); }; return s; })(),
       (() => { const gpuOK = typeof StudioProcGPU !== 'undefined' && !!StudioProcGPU.get(), s = el('select',{className:'field',ariaLabel:'Where the graph runs',title:gpuOK ? 'GPU runs most nodes 25 to 100 times faster. CPU is the fallback for older devices.' : 'This browser has no WebGL2, so the graph runs on the CPU.'});
         s.append(el('option',{value:'gpu',textContent:'GPU',selected:gpuOK && g.cpu !== true,disabled:!gpuOK}),el('option',{value:'cpu',textContent:'CPU',selected:!gpuOK || g.cpu === true}));
         s.onchange = () => edit(() => { if (s.value === 'cpu') g.cpu = true; else delete g.cpu; }); return s; })(),
       (() => { const s = el('select',{className:'field',ariaLabel:'Resolution'}); const gpuOK = typeof StudioProcGPU !== 'undefined' && !!StudioProcGPU.get(); for (const r of [240,360,480,720,...(gpuOK ? [1080,1440,2160] : [])]) s.append(el('option',{value:r,textContent:r+' px',selected:g.res === r})); if (g.res > 720 && !gpuOK) s.append(el('option',{value:g.res,textContent:g.res+' px',selected:true})); s.onchange = () => edit(() => { g.res = +s.value; }); return s; })(),
       ...(ctx.embedded ? [] : [btn('Done',done,'softbtn compact pri')]));
     root.append(top,hint,el('div',{className:'procmain'},svg,el('div',{className:'procright'},preview,side))); host.append(root);
+    const observer = new ResizeObserver(() => { if (!drag && !pinch && !wire) fit(); });
+    observer.observe(svg);
     ctx.onFrame = draw; ticker = setInterval(() => { if (!root.isConnected) { clearInterval(ticker); document.body.classList.remove('procgraph-open'); } else { outTick++; paintPreview(); paintThumbs(); } },250);
     draw(); requestAnimationFrame(() => { fit(); svg.focus(); });
     return {close:done,redraw:draw,fit:() => fit()};

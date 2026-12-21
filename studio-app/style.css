@@ -1140,3 +1140,24 @@ body.procgraph-open .xhud{display:none!important}
 /* Library button beside Export; on phones the Library is in Add and File */
 .docactions{display:flex;align-items:center;gap:6px}
 @media(max-width:680px){.app .documentbar .docactions{grid-column:3;grid-row:1}#libraryBtn{display:none}}
+
+/* Keep the graph usable when the canvas shares a phone screen. */
+.procinspect{display:none}
+.proctop button[aria-pressed=true],.proctop button[aria-expanded=true]{background:#eadfc9;color:#151515}
+@media(max-width:900px){
+ .stage:has(.procmode) .stagefoot.hastools{display:none}
+ .stage:not(.viewgraph) #graph.procmode{height:56%;min-height:0;flex:none}
+ .procbox.embedded{min-height:0}
+ .proctop b{display:none}
+ .proctop{padding:4px 6px;gap:4px}
+ .proctop .softbtn,.procacts .softbtn{min-height:44px}
+ .procinspect{display:block}
+ .procbox:not(.inspecting) .procright{display:none}
+ .procbox.inspecting .procright{width:100%;max-height:none;flex:1;flex-direction:row;flex-wrap:nowrap}
+ .procmain{position:relative}
+ .procbox.inspecting .procright{position:absolute;inset:0;background:#141516;z-index:2}
+ .viewgraph .procbox:not(.inspecting) .procright,.procbox.max:not(.inspecting) .procright{display:flex;max-height:110px;width:auto;flex-direction:row;flex-wrap:nowrap}
+ .procbox.inspecting .procpreview{width:31%;position:sticky}
+ .procside{min-width:0;flex:1;overflow-wrap:anywhere}
+ .procside .field{max-width:100%}
+}

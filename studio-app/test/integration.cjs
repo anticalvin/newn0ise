@@ -85,7 +85,7 @@ async function pixelsEqual(page,first,second) {
     assert.ok((await ux.run(uxPage,url)).every(r => r[1]),'Studio UX acceptance (ux.cjs)');
     await uxPage.close();
     await page.goto(new URL('index.html',url).href);
-    await page.locator('#studio-link').click();
+    await page.locator('.en-index a[href="studio-app.html"]').click();
     await page.waitForURL(url);
     await page.locator('#launcher').waitFor();
     await screenshot(page,'desktop-launcher');
@@ -204,10 +204,10 @@ async function pixelsEqual(page,first,second) {
     await mobile.goto(url);
     await mobile.locator('#launcher').waitFor();
     await screenshot(mobile,'mobile-launcher');
-    assert.equal(await mobile.locator('#launcher .brand').evaluate(link => link.href),new URL('index.html',url).href);
+    assert.equal(await mobile.locator('#launcher .brand').evaluate(link => link.href),new URL('hub.html',url).href);
     /* a new document fills the workspace (long edge 1920, the stage's own aspect): on a phone that is a portrait canvas */
     assert.equal(await mobile.locator('#launchRatio').inputValue(),'workspace');
-    const screenSize = await Promise.all([mobile.getByLabel('Width (px)').inputValue().then(Number),mobile.getByLabel('Height (px)').inputValue().then(Number)]);
+    const screenSize = await Promise.all([mobile.locator('#launchWidth').inputValue().then(Number),mobile.locator('#launchHeight').inputValue().then(Number)]);
     assert.equal(Math.max(...screenSize),1920,'long edge 1920');
     assert.ok(screenSize[1] > screenSize[0],'portrait on a phone: '+screenSize);
     const stageBox = await mobile.locator('#stagebody').boundingBox();
@@ -276,8 +276,8 @@ async function pixelsEqual(page,first,second) {
     await editor.goto(url);
     await editor.locator('#launcher').waitFor();
     await editor.locator('#launchRatio').selectOption('custom');
-    await editor.getByLabel('Width (px)').fill('1050');
-    await editor.getByLabel('Height (px)').fill('700');
+    await editor.locator('#launchWidth').fill('1050');
+    await editor.locator('#launchHeight').fill('700');
     await editor.locator('#launchFile').setInputFiles({name:'proof.png',mimeType:'image/png',buffer:Buffer.from(fixture,'base64')});
     await editor.locator('.layertext').getByText('proof.png',{exact:true}).waitFor();
     await forPaint(editor);

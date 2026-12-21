@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
-const {chromium,devices} = require('/Users/calvinkorkie_1/Downloads/node_modules/playwright');
+const {chromium,devices} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.STUDIO_URL || 'http://127.0.0.1:8790/studio-app.html';
 const PHOTO = join(__dirname,'..','starter','poster-photo.jpg');
 const forPaint = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -144,7 +144,7 @@ const touchTests = {
 };
 
 (async () => {
-  const browser = await chromium.launch(); let failed = 0;
+  const browser = await chromium.launch({executablePath:process.env.CHROME,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--force-color-profile=srgb','--disable-accelerated-2d-canvas']}); let failed = 0;
   const runSet = async (set,ctxOpts,label) => {
     for (const [name,fn] of Object.entries(set)) {
       const ctx = await browser.newContext(ctxOpts), page = await ctx.newPage(), errors = []; page.on('pageerror',e => errors.push(e.message)); page.on('console',m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
