@@ -178,9 +178,27 @@ export function createEditor(app) {
   ed.hover = e => { if (active() && S.pending && !drag) moveGhost(e); else if (ghost) ghost.visible = false; };
   // dragging an item out of the palette and dropping it on the scene
   let dnd = null;
-  ed.beginDrag = (it, e) => { dnd = { it, x: e.clientX, y: e.clientY, live: false }; };
-  addEventListener('pointermove', e => { if (!dnd) return; if (!dnd.live && Math.hypot(e.clientX - dnd.x, e.clientY - dnd.y) > 10) { dnd.live = true; S.pending = dnd.it; } if (dnd.live) { const top = document.elementFromPoint(e.clientX, e.clientY); if (top === canvas) moveGhost(e); else if (ghost) ghost.visible = false; } });
-  addEventListener('pointerup', e => { if (!dnd) return; const d = dnd; dnd = null; if (!d.live) return; const top = document.elementFromPoint(e.clientX, e.clientY); if (top === canvas && active()) { const h = pick(e); if (h) placeItem(d.it, gp(h)); } clearGhost(); S.pending = null; app.ui.refreshPanel(); });
+  ed.beginDrag = (it, e) => {
+    if (dnd || e.isPrimary === false) return;
+    dnd = { it, pointer: e.pointerId, previous: S.pending, x: e.clientX, y: e.clientY, live: false };
+  };
+  addEventListener('pointermove', e => {
+    if (!dnd || e.pointerId !== dnd.pointer) return;
+    if (!dnd.live && Math.hypot(e.clientX - dnd.x, e.clientY - dnd.y) > 10) { dnd.live = true; S.pending = dnd.it; }
+    if (dnd.live) { const top = document.elementFromPoint(e.clientX, e.clientY); if (top === canvas) moveGhost(e); else if (ghost) ghost.visible = false; }
+  });
+  function endPaletteDrag(e, drop = false) {
+    if (!dnd || (e && e.pointerId !== dnd.pointer)) return;
+    const d = dnd; dnd = null; if (!d.live) return;
+    const h = drop && active() && document.elementFromPoint(e.clientX, e.clientY) === canvas && pick(e);
+    if (h) placeItem(d.it, gp(h));
+    if (S.pending === d.it) S.pending = h ? null : d.previous;
+    clearGhost(); app.ui.refreshPanel();
+  }
+  addEventListener('pointerup', e => endPaletteDrag(e, true));
+  // A phone can cancel the tile press to scroll the drawer. The next touch must not inherit that drag.
+  addEventListener('pointercancel', e => endPaletteDrag(e));
+  addEventListener('blur', () => endPaletteDrag());
   addEventListener('keydown', e => {
     if (!active() || app.ui.modalOpen() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey; let used = true;

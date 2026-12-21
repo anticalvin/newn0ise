@@ -114,7 +114,7 @@
 <template id="globalbtns"><button class="desk-btn icon" id="bUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn icon" id="bRedo" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn" id="bSave" type="button" title="Save the project to a file">Save</button></template>
 <script>document.getElementById('globalslot').append(document.getElementById('globalbtns').content);</script>
 <script src="ui/library.js"></script><script src="ui/library-panel.js"></script>
-<script type="module" src="assets/studio.js?v=1d4809ea"></script>
+<script type="module" src="assets/studio.js?v=f4ebe549"></script>
 <script type="module">
 const dlg=document.getElementById('dialog');
 document.getElementById('menubtn').addEventListener('click',()=>dlg.showModal());
@@ -158,8 +158,6 @@ dlg.addEventListener('close',()=>{
 });
 /* active discipline: one attribute the stylesheet reads, so each discipline owns its own tool row */
 const tabsEl=document.getElementById('tabs');let lastTab='';
-{const bd=document.getElementById('bdtb');const move=()=>{const t=document.getElementById('bdtb');if(!t)return;const pn=document.getElementById('panes');if(!mqE.matches&&t.parentNode!==pn.parentNode)pn.parentNode.insertBefore(t,document.getElementById('insphead'));else if(mqE.matches&&t.parentNode!==document.body)document.body.appendChild(t);};
-  move();mqE.addEventListener('change',move);new MutationObserver(move).observe(document.body,{childList:true});}
 const onTab=()=>{const sel=tabsEl.querySelector('[aria-selected=true]');const k=sel?sel.id.replace('tab_',''):'';document.body.dataset.tab=k;if(k==='build'&&lastTab!=='build'){const sh=window.__sheet;if(sh&&!mqE.matches)sh.setIdx(1);}lastTab=k;};
 new MutationObserver(onTab).observe(tabsEl,{attributes:true,subtree:true,attributeFilter:['aria-selected']});onTab();
 /* sheet height, for anything that must sit above it */

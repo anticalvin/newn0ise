@@ -273,10 +273,26 @@ export function mountWorkspace(n0) {
     const flip = () => { const on = !root.classList.contains('ws-rail'); set(on); try { localStorage.setItem('n0.core.rail', on ? '1' : '0'); } catch (e) { } }; head.onclick = flip; head.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } }; set(pref == null ? innerWidth < 1100 : pref === '1'); }
   const dock = ui.el('dock'); dock.insertAdjacentHTML('afterbegin', `<div class="ws-panel-heading ws-dock-heading"><span id="ws-dock-title">WORLD / TOOLS</span><button id="ws-dock-close" aria-label="Close tools" title="Close tools">${ico('close', 16)}</button></div>`);
   const dockHead = dock.querySelector('.ws-dock-heading');
-  const details = add(root, el('aside', 'ws-details')); details.setAttribute('aria-label', 'Workspace inspector');
+  sidebar.id = 'ws-sidebar';
+  const details = add(root, el('aside', 'ws-details')); details.id = 'ws-details'; details.setAttribute('aria-label', 'Workspace inspector');
   const status = add(root, el('div', 'ws-status', `<div><span class="ws-led"></span><b id="ws-runtime">CORE RUNTIME</b><span id="ws-scene">Scene</span></div><div><span id="ws-fps">FPS —</span><span id="ws-phys">PHYSICS —</span><button id="ws-diag" title="Diagnostics">${ico('chart', 16)} Diagnostics</button></div>`));
-  const mobileNav = add(root, el('button', 'ws-mobile-nav', ico('layers', 20) + ' Workspaces')); mobileNav.setAttribute('aria-expanded', 'false');
-  on(mobileNav, 'click', () => { const o = root.classList.toggle('ws-nav-open'); mobileNav.setAttribute('aria-expanded', String(o)); });
+  const mobileActions = add(root, el('div', 'ws-mobile-actions'));
+  const mobileNav = el('button', 'ws-mobile-nav', ico('layers', 20) + ' Workspaces');
+  mobileNav.setAttribute('aria-controls', 'ws-sidebar'); mobileNav.setAttribute('aria-expanded', 'false');
+  const mobileTools = el('button', 'ws-reopen-tools', 'Show tools');
+  mobileTools.setAttribute('aria-controls', 'ws-details dock');
+  mobileActions.append(mobileNav, mobileTools);
+  const navBackdrop = add(root, el('button', 'ws-nav-backdrop'));
+  navBackdrop.setAttribute('aria-label', 'Dismiss workspaces'); navBackdrop.tabIndex = -1;
+  const setNavOpen = open => { root.classList.toggle('ws-nav-open', open); mobileNav.setAttribute('aria-expanded', String(open)); };
+  on(mobileNav, 'click', () => setNavOpen(!root.classList.contains('ws-nav-open')));
+  on(navBackdrop, 'click', () => { setNavOpen(false); mobileNav.focus({ preventScroll: true }); });
+  const closeTools = () => { root.classList.add('ws-tools-closed'); if (mobileTools.getClientRects().length) mobileTools.focus({ preventScroll: true }); };
+  on(mobileTools, 'click', () => {
+    root.classList.remove('ws-tools-closed');
+    const close = [details.querySelector('[data-action="close"]'), ui.el('ws-dock-close')].find(button => button?.getClientRects().length);
+    close?.focus({ preventScroll: true });
+  });
   const views = add(root, el('div', 'ws-viewtag', `
     <button data-view="home" title="Return to player">Home</button>
     <button data-view="plan" title="Look down at the current target">Plan</button>
@@ -300,28 +316,29 @@ export function mountWorkspace(n0) {
   });
   const syncWorkspace = () => { root.dataset.workspacePanel = workspace; for (const b of sidebar.querySelectorAll('[data-workspace]')) b.setAttribute('aria-pressed', String(b.dataset.workspace === workspace)); ui.el('ws-dock-title').textContent = workspace.toUpperCase() + ' / TOOLS'; };
   function setWorkspace(name, { fromGroup = false } = {}) {
-    workspace = name; details.scrollTop = 0; root.classList.remove('ws-tools-closed', 'ws-nav-open'); mobileNav.setAttribute('aria-expanded', 'false'); syncWorkspace();
+    workspace = name; details.scrollTop = 0; root.classList.remove('ws-tools-closed'); setNavOpen(false); syncWorkspace();
     const g = nav.find(x => x[0] === name)?.[2];
     if (g != null && !fromGroup && !a.geo?.active) { if (a.mode !== 'edit') a.setMode('edit'); ui.setGroup(g); return; }
     renderDetails();
   }
   on(sidebar, 'click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.workspace) { root.classList.remove('ws-nav-open'); setWorkspace(b.dataset.workspace); }
+    if (b.dataset.workspace) return setWorkspace(b.dataset.workspace);
+    if (b.dataset.side) setNavOpen(false);
     if (b.dataset.side === 'launcher') ui.showStart(a.core.hasSave());
     if (b.dataset.side === 'import') picker.click();
     if (b.dataset.side === 'export') a.exportScene();
     if (b.dataset.side === 'console') ui.toggleConsole();
     if (b.dataset.side === 'help') ui.showGuide();
   });
-  ui.el('ws-dock-close').onclick = () => root.classList.toggle('ws-tools-closed'); ui.el('ws-diag').onclick = () => setWorkspace('Diagnostics');
+  ui.el('ws-dock-close').onclick = closeTools; ui.el('ws-diag').onclick = () => setWorkspace('Diagnostics');
   hookUI('after:setGroup', () => {
     details.scrollTop = 0;
     if (ui.group === 5 && (a.editor.S.pending || a.editor.S.tool !== 'select')) a.editor.setTool('select');
     if (ui.group === 4 && a.level && !a.entities.recs.size) buildTab = 'pieces';
     workspace = [0, 1, 2].includes(ui.group) ? 'World' : ({ 3: 'Assets', 4: 'Build', 5: 'Scene', 6: 'Sky', 7: 'Spawn' })[ui.group] || workspace; root.classList.remove('ws-tools-closed'); syncWorkspace(); renderDetails(); });
   hookUI('after:pickToolIndex', () => { workspace = 'World'; root.classList.remove('ws-tools-closed'); syncWorkspace(); renderDetails(); });
-  hookUI('after:setMode', () => { root.classList.remove('ws-tools-closed'); });
+  hookUI('after:setMode', () => { root.classList.remove('ws-tools-closed'); setNavOpen(false); });
   hookUI('after:brand', () => { const s = document.getElementById('ws-scene'); if (s) s.textContent = a.name; });
 
   // ---- inspector ----
@@ -489,7 +506,7 @@ export function mountWorkspace(n0) {
     if (b.dataset.spawn) { const r = a.biomes.spawn(b.dataset.spawn); ui.toast(r && r.ok ? 'Spawned ' + b.textContent : (r && r.msg) || 'Could not spawn'); }
     if (b.dataset.biome) { okToReplace('A new world').then(ok => ok && a.biomes.create(b.dataset.biome)); }
     switch (b.dataset.action) {
-      case 'close': root.classList.add('ws-tools-closed'); break;
+      case 'close': closeTools(); break;
       case 'console': ui.toggleConsole(); break;
       case 'direct': n0.direct && n0.direct.toggle(); renderDetails(); break;
       case 'snap': a.snap(); break;
