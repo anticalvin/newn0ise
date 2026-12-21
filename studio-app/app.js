@@ -3654,13 +3654,22 @@
     abAfter(); notice('Artboard deleted. Undo brings it back.');
   }
   /* every artboard in ONE zip (browsers drop repeated downloads): numbered PNGs plus a manifest listing name, size and bytes */
+  let packingArtboards = false;
   async function downloadAllPNG() {
-    const start = doc.activeArtboard, names = doc.artboards.map(a => [a.id,a.name]), files = [], used = new Set(), manifest = [];
+    if (packingArtboards) { notice('An artboard export is already running.'); return; }
+    finishTextEdit();
+    const owner = doc, version = revision, start = doc.activeArtboard;
+    const context = {ids:[...selection],fitted,zoom,pan:{...pan},editAnchors,anchorSel};
+    const names = doc.artboards.map(a => [a.id,a.name]), files = [], used = new Set(), manifest = [];
+    let visiting = start;
+    const unchanged = () => doc === owner && revision === version && doc.activeArtboard === visiting;
+    const check = () => { if (!unchanged()) throw Error('Project or artboard changed during export. No ZIP was downloaded.'); };
+    packingArtboards = true;
     try {
       for (const [i,[id,name]] of names.entries()) {
         notice('Exporting '+(i+1)+' of '+names.length+'…');
-        abSwitch(id,false); await new Promise(r => setTimeout(r,60));
-        const blob = await exportPNG(), data = new Uint8Array(await blob.arrayBuffer()), [w,h] = dims();
+        check(); abSwitch(id,false); visiting = id; await new Promise(r => setTimeout(r,60)); check();
+        const blob = await exportPNG(), data = new Uint8Array(await blob.arrayBuffer()); check(); const [w,h] = dims();
         let file = String(i+1).padStart(2,'0')+' - '+(name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'').trim() || 'artboard'), n = 1;
         while (used.has(file)) file += ' '+(++n);
         used.add(file); files.push({name:file+'.png',data}); manifest.push({file:file+'.png',artboard:name,width:w,height:h,bytes:data.length});
@@ -3669,7 +3678,18 @@
       download(StudioZip.write(files),'zip',doc.name+' - artboards');
       notice('Downloaded one zip with '+names.length+' artboards.');
     } catch (e) { notice(e.message || 'Export failed.'); }
-    finally { abSwitch(start,false); }
+    finally {
+      packingArtboards = false;
+      // Do not navigate a new project, or discard a deliberate edit, after an
+      // asynchronous export. Restore the old editor context only if it is ours.
+      if (unchanged()) {
+        abSwitch(start,false);
+        selection = context.ids.filter(id => doc.layers.some(l => l.id === id));
+        editAnchors = context.editAnchors; anchorSel = context.anchorSel;
+        fitted = context.fitted; zoom = context.zoom; pan = context.pan;
+        contextKey = ''; sync();
+      }
+    }
   }
   function openArtboards() {
     const list = doc.artboards || [{id:'solo',name:'Artboard 01'}], cur = doc.activeArtboard || 'solo', one = !doc.artboards;
