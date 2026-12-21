@@ -38,7 +38,11 @@ One ghost, three treatments: a live Lab sketch, an original pocket receiver buil
 | --- | --- |
 | [![A selected sphere in 3D Blank.](docs/ui/s3d/s3d-shape-desktop.png)](docs/GALLERY.md#02--3d-blank) | [![A sparse Core editor scene with an object on its grid.](docs/ui/xmb/desktop-3-editor.png)](docs/GALLERY.md#03--core-blank--editor) |
 
-[**See the full product gallery**](docs/GALLERY.md) for Studio Graph, Lab, Camera, Effects, Sigil, Character, HUMAN, Board, Nodes and Room, plus the Midnight Mischief CLI model. Editor shots are archived real captures; the gallery labels rendered examples and device scope.
+| n0body in Effects | Drawn in Sigil |
+| --- | --- |
+| [![n0body graded with Cross Process in the Effects editor.](docs/media/effects-ghost-preview.jpg)](docs/GALLERY.md#05--effects) | [![A chrome n0body drawn on the Sigil canvas.](docs/media/sigil-ghost-drawing.jpg)](docs/GALLERY.md#07--sigil) |
+
+[**See the full product gallery**](docs/GALLERY.md) for Studio Graph, Lab, Camera, Effects, Sigil, Character, HUMAN, Board, Nodes and Room, plus the Midnight Mischief CLI model. The gallery distinguishes current editor captures, archived shots, CLI views, and rendered artwork.
 
 ## Run from a checkout
 
