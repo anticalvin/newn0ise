@@ -1,3 +1,4 @@
+import {itinerary,locate} from './navigation.js';
 import * as THREE from 'three';
 import {renderWheel} from '../first-light/menu.js';
 import {WEAPONS,PRICES,names,routeFor,advance,result,purchase} from './dispatch.js';
@@ -68,6 +69,8 @@ export class StreetPlay {
         else if(act?.startsWith('wheel:'))this.wheel(act.slice(6));
         else if(act?.startsWith('equip:'))this.select(act.slice(6));
         else if(act==='cancel'){this.cancel();this.close();}
+        else if(act==='n3-stop'){this.route=null;this.goal.hidden=true;this.close();}
+        else if(act?.startsWith('drive-'))this.drive(act.slice(6));
         else if(act==='ammo')this.refill();
         else if(Object.hasOwn(labels,act))this.start(act);
         else if(act?.startsWith('buy-'))this.buy(+act.slice(4));
@@ -98,7 +101,7 @@ export class StreetPlay {
     if(!this.record)return;
     try{localStorage.setItem(SAVE,JSON.stringify({...this.record,inventory:this.w.brawl.arsenal.snapshot().ammo}));}catch{}
   }
-  leave(){this.save();this.close();this.cancel();this.el.hidden=true;}
+  leave(){this.route=null;this.save();this.close();this.cancel();this.el.hidden=true;}
   key(e){
     const w=this.w,k=e.key.toLowerCase();
     if(!w.active||!w.ready||e.ctrlKey||e.altKey||e.metaKey||w.prompting||w.mode!=='play'||w.profile||w.a.ui.modalOpen()||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
@@ -135,6 +138,10 @@ export class StreetPlay {
     this.modal.innerHTML=`<section class="za-board"><header><small>Dispatch &nbsp; / &nbsp; ${r.completed} completed</small><b>R ${r.credits}</b><button data-do="close">Resume · Esc</button></header>
       <h1></h1><div class="za-cols"><div>${options}
       <p>Finish with more than 32% of the time left for a R100 bonus.</p>
+      ${w.provider.n3&&!job?`<p><small>Road trips · start in a car</small></p>
+      ${this.route?'<button data-do="n3-stop">End navigation</button>':''}
+      <button data-do="drive-durban">N3 · Johannesburg → Durban</button>
+      <button data-do="drive-johannesburg">N3 · Durban → Johannesburg</button>`:''}
       <p><small>Outfitter</small></p>
       <button data-do="ammo">One spare magazine per owned weapon · R75</button>
       ${WEAPONS.map((id,i)=>i>1&&!a.has(id)?`<button data-do="buy-${i}">${names[i]} · R${PRICES[i]}</button>`:'').join('')}
@@ -185,6 +192,46 @@ export class StreetPlay {
     this.record.credits-=75;this.w.brawl.arsenal.addAmmo(1);this.refresh();this.save();this.show('jobs');this.notice('Ammunition restocked');
   }
   notice(msg){this.modal.querySelector('h1').textContent=msg;}
+  async drive(key){
+    const w=this.w,points=w.provider.n3[key];
+    if(!points || !w.ready)return;
+    this.close();
+    w.exitGod(true);w.driving=false;w.ready=false;
+    const [lon,lat]=points[0];
+    try{
+      await w.setFrame(lat,lon);
+      if(!w.active)return;
+      const a=w.frame.toLocal(lat,lon),b=w.frame.toLocal(points[1][1],points[1][0]);
+      const yaw=Math.atan2(b.x-a.x,b.z-a.z);
+      Object.assign(w.car,a,{yaw,y:w.groundAt(a.x,a.z)});
+      Object.assign(w.walker,a,{yaw,y:w.car.y});
+      w.driving=true;w.a.cam.yaw=yaw+Math.PI;
+      this.route=itinerary(points,w.manifest.regions[key].name);
+      this.route.towns=(w.provider.n3.towns||[]).map(p=>({
+        name:p.n,remaining:locate(this.route,p.lon,p.lat).remaining
+      })).sort((a,b)=>b.remaining-a.remaining);
+      this.nextDraw=0;
+    }catch(error){w.say('Route unavailable');console.warn(error);}
+    finally{w.ready=true;}
+  }
+  navigate(dt){
+    this.nextDraw=(this.nextDraw||0)-dt;
+    if(this.nextDraw>0)return;
+    this.nextDraw=.12;
+    const w=this.w, route=this.route, ll=w.latLon(), fix=locate(route,ll.lon,ll.lat);
+    if(fix.remaining<36 && fix.distance<32){
+      w.say('Arrived · '+route.name,5000);this.route=null;this.goal.hidden=true;return;
+    }
+    const local=([x,y])=>w.frame.toLocal(y,x);
+    const path=[local(fix.point)];
+    for(let i=fix.index+1;i<route.points.length && path.length<100;i++)path.push(local(route.points[i]));
+    this.goal.hidden=false;
+    this.paint(path,path[1],Math.min(.68,116/Math.max(1,fix.distance)));
+    this.goal.querySelector('strong').textContent='N3  /  '+route.name+' · '+(fix.remaining/1000).toFixed(1)+' km';
+    const next=route.towns.find(p=>p.remaining<fix.remaining);
+    const label=next?next.name+' · '+Math.ceil((fix.remaining-next.remaining)/1000)+' km':w.placeName(ll.lat,ll.lon);
+    this.goal.querySelector('span').textContent=fix.distance>40?'Rejoin route · '+Math.round(fix.distance)+' m':label+'  ·  '+Math.round(Math.abs(w.car.speed)*3.6)+' km/h';
+  }
   start(kind){
     const w=this.w, mounted=w.driving||w.tour.mode==='bike';
     const bad=msg=>{if(this.panel==='jobs')this.notice(msg);return {ok:false,msg};};
@@ -192,7 +239,7 @@ export class StreetPlay {
     if(kind==='sprint'&&!mounted)return bad('Mount a bike with K or enter a car with F');
     const job=routeFor(w.graph,w.walker,kind,this.record.completed);
     if(!job)return bad('Find a connected street in a detailed city');
-    this.job=job;this.scenic=null;this.view.hidden=true;this.close();this.goal.hidden=false;
+    this.route=null;this.job=job;this.scenic=null;this.view.hidden=true;this.close();this.goal.hidden=false;
     const ring=new THREE.Mesh(new THREE.RingGeometry(8,8.55,64),new THREE.MeshBasicMaterial({color:0xffb252,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
     ring.rotation.x=-Math.PI/2;
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.34,.6,24,10),new THREE.MeshBasicMaterial({color:0xffb252,transparent:true,opacity:.52,depthWrite:false}));
@@ -215,6 +262,7 @@ export class StreetPlay {
       w.a.cam.yaw=yaw+Math.PI;w.a.cam.pitch=.08;w.walker.yaw=yaw;
       const [radius,high,look,angle]=({
         158441581:[46,28,8,-1.8],62930800:[310,208,128,1.1],172893308:[395,222,38,1.7],
+        759354705:[309,193,109,.92],25636797:[147,69,14,.28],223646718:[390,240,14,2.1],
         540452153:[308,200,100,-.7]
       })[p.way]||[108,71,7,.9];
       this.scenic={target,radius,high,look,angle,time:0};
@@ -222,7 +270,20 @@ export class StreetPlay {
       this.view.hidden=false;
       w.say(p.n,3500);
     }
-    if(!j)return;
+    if(!j){
+      if(this.route)this.navigate(dt);
+      else if(w.driving && w.mode==='play'&&!w.god){
+        this.nextDraw=(this.nextDraw||0)-dt;
+        if(this.nextDraw<=0){
+          this.nextDraw=.15;this.goal.hidden=false;
+          const road=w.roadAt(w.car.x,w.car.z)?.edge.r;
+          this.goal.querySelector('strong').textContent=road?.name||road?.ref||w.region?.name||'South Africa';
+          this.goal.querySelector('span').textContent=Math.round(Math.abs(w.car.speed)*3.6)+' km/h  ·  M map  ·  L road trips';
+          this.paint([],null,.68);
+        }
+      }else this.goal.hidden=true;
+      return;
+    }
     if(w.mode!=='play'||w.tour.mode==='plane'||w.god||w.home||w.launch.root.visible){this.cancel();return;}
     const mounted=w.driving||w.tour.mode==='bike';
     const state=advance(j,dt,w.driving?w.car:w.tour.mode==='bike'?w.tour.physics:w.walker,mounted);
@@ -253,7 +314,10 @@ export class StreetPlay {
     this.marker.position.set(g.x-w.origin.x,w.groundAt(g.x,g.z)+.45,g.z-w.origin.z);
     this.goal.querySelector('strong').textContent=labels[j.kind]+'   /   '+Math.ceil(j.limit-j.elapsed)+' s';
     this.goal.querySelector('span').textContent=state==='stop'?'Stop for delivery':state==='vehicle'?'Get back in a vehicle':`Gate ${j.gate+1}/${j.gates.length} · ${dist} m · R${j.pay}`;
-    const c=this.ctx,scale=Math.min(1.15,116/Math.max(20,dist));
+    this.paint(j.path.slice(j.gate?j.gates[j.gate-1].index:0),g,Math.min(1.15,116/Math.max(20,dist)));
+  }
+  paint(path,g,scale){
+    const c=this.ctx,w=this.w,p=w.walker;
     c.setTransform(1,0,0,1,0,0);c.fillStyle='#15272e';c.fillRect(0,0,420,300);
     c.save();c.translate(210,150);c.rotate(w.a.cam.yaw);c.scale(scale,scale);c.translate(-p.x,-p.z);
     const centreX=Math.floor(p.x/128),centreZ=Math.floor(p.z/128),radius=Math.min(6,Math.ceil(270/scale/128));
@@ -264,11 +328,23 @@ export class StreetPlay {
         c.moveTo(e.a.x,e.a.z);c.lineTo(e.b.x,e.b.z);
       }
     }
+    for(const chunk of w.wilds.chunks.values()){
+      if(Math.abs(chunk.ox+500-p.x)>1500||Math.abs(chunk.oz+500-p.z)>1500)continue;
+      for(const [ax,az,bx,bz] of chunk.segs||[]){c.moveTo(ax,az);c.lineTo(bx,bz);}
+    }
     c.strokeStyle='#536468';c.lineWidth=4/scale;c.stroke();
     c.beginPath();
-    for(let i=j.gate?j.gates[j.gate-1].index:0;i<j.path.length;i++)c.lineTo(j.path[i].x,j.path[i].z);
+    for(const point of path)c.lineTo(point.x,point.z);
     c.strokeStyle='#fbb459';c.lineWidth=6/scale;c.stroke();
-    c.fillStyle='#ffb354';c.beginPath();c.arc(g.x,g.z,12/scale,0,Math.PI*2);c.fill();
+    if(g){c.fillStyle='#ffb354';c.beginPath();c.arc(g.x,g.z,10/scale,0,Math.PI*2);c.fill();}
+    for(const place of w.provider.destinations){
+      if(place.k!=='landmark'||place.region!==w.regionKey)continue;
+      const q=w.frame.toLocal(place.lat,place.lon);
+      if(Math.hypot(q.x-p.x,q.z-p.z)*scale>180)continue;
+      c.save();c.translate(q.x,q.z);c.rotate(-w.a.cam.yaw);c.scale(1/scale,1/scale);
+      c.fillStyle='#91e4d6';c.fillRect(-5,-5,10,10);c.font='bold 16px system-ui';
+      c.textAlign='center';c.fillText(place.n,0,-10);c.restore();
+    }
     c.translate(p.x,p.z);c.rotate(-p.yaw);c.fillStyle='#fff';c.beginPath();
     c.moveTo(0,17/scale);c.lineTo(-10/scale,-11/scale);c.lineTo(10/scale,-11/scale);c.fill();c.restore();
   }

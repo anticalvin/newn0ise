@@ -83,25 +83,40 @@ export class Brawl {
   fire() {
     const r = this.arsenal.fire(); if (r === 'empty') { this.w.say(this.arsenal.state && this.arsenal.state.reserve > 0 ? 'Reloading…' : 'Out of ammo · B spawns another gun', 1200); return; } if (r !== 'fired') return;
     const W = this.w, cam = W.a.camera, p = W.walker, D = def(this.weapon), ox = W.origin.x, oz = W.origin.z; cam.getWorldDirection(this.dir); const aim = this.dir.clone();
+    const bloom=this.recoil;
     p.yaw = Math.atan2(aim.x, aim.z); this.stance = 2; this.recoil = 1; this.stats.shots++;
     // trace from the camera (so you hit what the reticle covers), in region metres; start past the player
     const o = new THREE.Vector3(cam.position.x + ox, cam.position.y, cam.position.z + oz), start = Math.max(1, cam.position.distanceTo(new THREE.Vector3(p.x - ox, p.y + 1.4, p.z - oz)) - 0.5);
     const ch = W.a.character, mz = new THREE.Vector3(); if (ch && ch.gun && ch.muzzleWorld) ch.muzzleWorld(mz); else mz.set(p.x - ox, p.y + 1.4, p.z - oz);
-    const sp = D.spread * (this.aiming ? 0.4 : 1.6), hurt = new Map();
+    const sp = D.spread * (this.aiming ? .24 : 1.3) * (1+bloom*.8+Math.min(1,p.speed/4)), hurt = new Map();
+    // Build the candidate set once per trigger pull, in the same coordinate
+    // frame as the rendered actors. Cull outside the full pellet cone.
+    const candidates=[];
+    for(const a of W.sim.actors.values()){
+      if(a.tier!=='near'||a.dead||a.gone)continue;
+      const pos=a.rig?.rpos, x=pos?pos.x+ox:a.x,z=pos?pos.z+oz:a.z;
+      const radius=a.kind==='car'?1.85:.39;
+      if(Math.abs((x-o.x)*aim.z-(z-o.z)*aim.x)>radius+sp*D.range*2)continue;
+      candidates.push({a,x,z,radius,base:pos?.y??W.actorFloor(x,z,a),height:a.kind==='car'?1.5:a.down>W.sim.time?.45:1.8});
+    }
     for (let n = 0; n < (D.pellets || 1); n++) {
       const d = aim.clone(); d.x += (Math.random() - 0.5) * sp * 2; d.y += (Math.random() - 0.5) * sp * 2; d.z += (Math.random() - 0.5) * sp * 2; d.normalize();
-      let hit = null, hp = null;
-      for (let s = start; s < D.range; s += 0.5) {
+      let hit = null, hp = null, base=0;
+      for (let s = start; s < D.range; s += 0.27) {
         const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s;
-        for (const a of W.sim.actors.values()) { if (a.tier !== 'near' || a.dead) continue; const g = W.heightAt(a.x, a.z), rr = a.kind === 'car' ? 2.0 : 0.42, top = a.kind === 'car' ? 1.5 : (a.down > W.sim.time ? 0.45 : 1.8); if (y < g || y > g + top) continue; if (Math.hypot(x - a.x, z - a.z) < rr) { hit = a; break; } }
-        if (hit) { hp = [x, y, z]; break; }
         if (y <= W.heightAt(x, z)) { hp = [x, W.heightAt(x, z) + 0.05, z]; break; }
         const b = W.bi && W.bi.inside(x, z); if (b && y < W.heightAt(x, z) + (b.b.h || 10)) { hp = [x, y, z]; break; }
+        for(const t of candidates){
+          if(y>=t.base && y<=t.base+t.height && (x-t.x)**2+(z-t.z)**2<t.radius**2){
+            hit=t.a; base=t.base; hp=[x,y,z]; break;
+          }
+        }
+        if(hit)break;
       }
-      const end = hp || [o.x + d.x * 120, o.y + d.y * 120, o.z + d.z * 120];
+      const end = hp || [o.x + d.x * D.range, o.y + d.y * D.range, o.z + d.z * D.range];
       this.tracer(mz, new THREE.Vector3(end[0] - ox, end[1], end[2] - oz));
       if (hp) this.spark(hp[0] - ox, hp[1], hp[2] - oz, hit && hit.kind === 'ped' ? 0xb0322a : 0xffc070);
-      if (hit) { this.stats.hits++; if (hit.kind === 'ped') (hurt.get(hit) || hurt.set(hit, []).get(hit)).push([hp[1] - W.heightAt(hit.x, hit.z), Math.atan2(d.x, d.z)]); else { hit.stopT = W.sim.time + 2.5; hit.panic = W.sim.time + 14; } }
+      if (hit) { this.confirm=.14; this.stats.hits++; if (hit.kind === 'ped') (hurt.get(hit) || hurt.set(hit, []).get(hit)).push([hp[1] - base, Math.atan2(d.x, d.z)]); else { hit.stopT = W.sim.time + 2.5; hit.panic = W.sim.time + 14; } }
     }
     for (const [a, list] of hurt) for (const [h, yaw] of list) this.shotPed(a, h, yaw, D.dmg);
     this.flash.position.copy(mz); this.flash.intensity = 6; this.panic(p.x, p.z, 45); this.report('shot', p.x, p.z, 0.8, 60, 10);
@@ -147,7 +162,7 @@ export class Brawl {
   spark(x, y, z, col) { this.sparks.material.color.setHex(col); for (let k = 0; k < 10; k++) { const i = this.sn++ % 96; this.sv.set([(Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5], i * 3); this.sparks.geometry.attributes.position.setXYZ(i, x, y, z); this.sl[i] = 0.35; } }
   /* per frame, after the walker moved */
   update(dt) {
-    const W = this.w; this.arsenal.step(dt); this.comboT = Math.max(0, this.comboT - dt); this.stance = Math.max(0, this.stance - dt); this.recoil = Math.max(0, this.recoil - dt * 6);
+    const W = this.w; this.confirm=Math.max(0,(this.confirm||0)-dt); this.arsenal.step(dt); this.comboT = Math.max(0, this.comboT - dt); this.stance = Math.max(0, this.stance - dt); this.recoil = Math.max(0, this.recoil - dt * 6);
     const D = this.weapon !== 'fists' && def(this.weapon); if (D && D.auto && this.canAttack() && (this.held || (this.mdown && !this.mdown.moved && performance.now() - this.mdown.t > 320))) this.fire();
     for (const k of this.pickups.slice()) { k.t += dt; const gx = k.x - W.origin.x, gz = k.z - W.origin.z; k.g.position.set(gx, W.heightAt(k.x, k.z) + 0.55 + Math.sin(k.t * 2.4) * 0.06, gz); k.g.rotation.y = k.spin + k.t * 1.2; if (Math.hypot(W.walker.x - k.x, W.walker.z - k.z) < 1.4) this.pickUp(k); }
     if (this.flash.intensity > 0) this.flash.intensity = Math.max(0, this.flash.intensity - dt * 90);
@@ -167,12 +182,17 @@ export class Brawl {
   }
   /* the character state: a plain speed number when idle (the old call), otherwise the action / stance / aim state */
   charState(w) {
+    const world=this.w;
+    const ground=world.home?null:(x,z)=>{
+      x+=world.origin.x;z+=world.origin.z;
+      return world.pavement(x,z,world.groundAt(x,z,w.y));
+    };
+    const yaw=w.yaw, vf=w.vx*Math.sin(yaw)+w.vz*Math.cos(yaw),vs=w.vx*Math.cos(yaw)-w.vz*Math.sin(yaw);
     if (!this.act && !this.stance && this.weapon === 'fists') {
-      const world=this.w;
-      return {speed:w.speed,vf:w.speed,vs:0,depth:0,leanR:0,leanF:0,stance:0,landT:0,actT:0,onGround:w.onGround,vy:w.vy,swim:w.swim||0,
-        ground:world.home ? null : (x,z)=>world.groundAt(x+world.origin.x,z+world.origin.z,w.y)};
+      return {speed:w.speed,vf,vs,streetWalk:true,depth:0,leanR:0,leanF:0,stance:0,landT:0,actT:0,onGround:w.onGround,vy:w.vy,swim:w.swim||0,
+        ground};
     }
-    return { speed: w.speed, vf: w.speed, vs: 0, onGround: w.onGround, vy: w.vy || 0, depth: 0, leanF: 0, leanR: 0, stance: this.weapon === 'fists' && this.stance > 0 ? 1 : 0, act: this.act, actT: this.actT, actHold: false, blocking: false, landT: 0,
+    return { speed: w.speed, vf, vs, streetWalk:true, ground, onGround: w.onGround, vy: w.vy || 0, depth: 0, leanF: 0, leanR: 0, stance: this.weapon === 'fists' && this.stance > 0 ? 1 : 0, act: this.act, actT: this.actT, actHold: false, blocking: false, landT: 0,
       weaponPose: this.weapon !== 'fists' && (this.aiming || this.stance > 0) ? { mode: this.recoil > 0.2 ? 'fire' : this.arsenal.reloading ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(new THREE.Vector3()), recoil: this.recoil, reload: this.arsenal.reloading ? 1 : 0 } : null };
   }
   poseAfter(dt, st) { const ch = this.w.a.character; if (ch && ch.gun && typeof st === 'object') poseWeapon(ch, dt, st); }

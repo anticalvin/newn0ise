@@ -193,6 +193,27 @@
   },
   {
    "region": "durban",
+   "name": "Brighton Beach Police Station",
+   "street": null,
+   "x": -1429.5,
+   "z": 9391
+  },
+  {
+   "region": "durban",
+   "name": "Newlands East SAPS",
+   "street": null,
+   "x": -4762.6,
+   "z": -7309
+  },
+  {
+   "region": "durban",
+   "name": "South African Police Service",
+   "street": null,
+   "x": -8538.4,
+   "z": -5838.4
+  },
+  {
+   "region": "durban",
    "name": "Durban Central Police Station",
    "street": null,
    "x": 550.8,
@@ -220,6 +241,13 @@
    "z": 1091.7
   },
   {
+   "region": "durban",
+   "name": "Durban North Police",
+   "street": null,
+   "x": 2343,
+   "z": -8308.3
+  },
+  {
    "region": "johannesburg",
    "name": "Parkview Police Station",
    "street": null,
@@ -242,6 +270,20 @@
   },
   {
    "region": "johannesburg",
+   "name": "Sophiatown Police Station",
+   "street": null,
+   "x": -5908.1,
+   "z": -3296.9
+  },
+  {
+   "region": "johannesburg",
+   "name": "New Canada Police Station",
+   "street": null,
+   "x": -8858.3,
+   "z": 871.5
+  },
+  {
+   "region": "johannesburg",
    "name": "Johannesburg Central Police Station",
    "street": null,
    "x": 91.7,
@@ -253,6 +295,20 @@
    "street": null,
    "x": 563.8,
    "z": -1635.7
+  },
+  {
+   "region": "johannesburg",
+   "name": "Bedfordview Police Station",
+   "street": "Thabo Mbeki Road",
+   "x": 10622.4,
+   "z": -2920.6
+  },
+  {
+   "region": "johannesburg",
+   "name": "SAPS Edenvale",
+   "street": null,
+   "x": 11868.4,
+   "z": -6369.1
   },
   {
    "region": "johannesburg",
@@ -274,6 +330,20 @@
    "street": "1439 Albertina Sisulu Road",
    "x": 2962,
    "z": -506.3
+  },
+  {
+   "region": "johannesburg",
+   "name": "Bramley Police Station",
+   "street": null,
+   "x": 5392.5,
+   "z": -9460.7
+  },
+  {
+   "region": "johannesburg",
+   "name": "Alberton Police Station",
+   "street": null,
+   "x": 9541.4,
+   "z": 6058.7
   }
  ]
 }

@@ -70,7 +70,9 @@ export class Gait {
       f.urg = u; if (f.planted < (run ? 0.03 : 0.1)) continue; if (u > bu) { bu = u; best = i; }
     }
     const other = best >= 0 ? this.f[1 - best] : null;
-    if (best >= 0 && (run || bu > 1.12 || other.mode === 0 && other.planted > 0.12 * (moving ? 1 : 2.5)) && (this.cool <= 0 || bu > 1.12)) {
+    // At walking pace preserve a support foot even during a sharp turn.
+    const support = !s.streetWalk || run || (other && other.mode === 0);
+    if (best >= 0 && support && (run || bu > 1.12 || other.mode === 0 && other.planted > 0.12 * (moving ? 1 : 2.5)) && (this.cool <= 0 || bu > 1.12)) {
       const f = this.f[best]; f.mode = 1; f.t = 0; f.p0.copy(f.p); f.gy = f.p.y;
       const Tsw = moving ? clamp(ts * (0.86 - 0.12 * Math.min(1, sp / 4)), 0.16, 0.6) : 0.34 + 0.12 * Math.min(1, Math.hypot(f.p.x - hc.x, f.p.z - hc.z));
       f.T = Tsw;
@@ -104,7 +106,8 @@ export class Gait {
       reachY = Math.min(reachY, y + (1 - land) * 0.3); n++;
     }
     // vertical drop the pose asked for on top (crouch, landing squash): absolute, in metres
-    const want = Math.max(gy0 + G.ankle + Lc * 0.55, reachY - extraDrop), k = 0.05, om = 2 / k, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch0 = this.hipY - want, tp = (this.hipV + om * ch0) * dt;
+    const floor = s.streetWalk && moving ? gy0 + G.ankle + Lc - (run ? .115 : .065) - extraDrop : -Infinity;
+    const want = Math.max(floor, gy0 + G.ankle + Lc * 0.55, reachY - extraDrop), k = s.streetWalk ? .09 : .05, om = 2 / k, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch0 = this.hipY - want, tp = (this.hipV + om * ch0) * dt;
     this.hipV = (this.hipV - om * tp) * ex; this.hipY = want + (ch0 + tp) * ex; if (!Number.isFinite(this.hipY)) { this.hipY = want; this.hipV = 0; }
     this.dropW = this.hipY - restHip;
     // arm / torso swing signal from where the feet really are: + when the left foot is ahead of the right

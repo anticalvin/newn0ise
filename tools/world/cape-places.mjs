@@ -6,7 +6,7 @@ const {regions} = JSON.parse(readFileSync(new URL('manifest.json',root)));
 const index = new Map();
 const landmarks = new Map([
   [158441581,'Waterfront Clock Tower'],[1524822758,'Cape Town City Hall'],[23346037,'Good Hope Centre'],
-  [62930800,'Hillbrow Tower'],[540452153,'Carlton Centre'],[144032498,'Old Fort Prison'],[472092336,'Johannesburg Art Gallery'],
+  [759354705,'Ponte Tower'],[223646718,'Sandton City'],[62930800,'Hillbrow Tower'],[540452153,'Carlton Centre'],[144032498,'Old Fort Prison'],[472092336,'Johannesburg Art Gallery'],
   [172893308,'Moses Mabhida Stadium'],[25636797,'Durban City Hall'],[93059100,'uShaka Sea World']
 ]);
 for (const [region,r] of Object.entries(regions)) {

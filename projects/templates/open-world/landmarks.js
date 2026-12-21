@@ -2,7 +2,7 @@
 // approximations. Mesh and material lifetimes follow their streaming tile.
 import * as THREE from 'three';
 export const ICONS = new Map([
-  [158441581,'Waterfront Clock Tower'], [62930800,'Hillbrow Tower'], [172893308,'Moses Mabhida Stadium']
+  [759354705,'Ponte Tower'],[25636797,'Durban City Hall'],[158441581,'Waterfront Clock Tower'], [62930800,'Hillbrow Tower'], [172893308,'Moses Mabhida Stadium']
 ]);
 const stone=0xc7bda7, cream=0xfff4d4, red=0xae3426, steel=0x596777, glass=0x274253;
 export function landmark(tile,b) {
@@ -28,7 +28,47 @@ export function landmark(tile,b) {
     m.position.lerpVectors(a,d,.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());
   };
-  if(b.id===62930800){
+  if(b.id===759354705){
+    // Hollow cylindrical shaft, recessed bands of glazing and a crown.
+    const radius=(Math.max(...xs)-Math.min(...xs))/20;
+    const profile=[];
+    const point=(r,y)=>profile.push(new THREE.Vector2(r,y));
+    point(radius,-5);
+    for(let i=0;i<54;i++){
+      const y=i*3;
+      point(radius,y);point(radius,y+.62);point(radius-.58,y+.65);point(radius-.58,y+2.95);
+    }
+    point(radius,162);point(radius*.44,162);point(radius*.44,0);
+    const shell=new THREE.LatheGeometry(profile,64);
+    const colors=[];
+    for(let i=0;i<shell.attributes.position.count;i++){
+      const j=i%profile.length;
+      const tone=new THREE.Color(j>profile.length-3?steel:j%4===3||j%4===0?glass:stone);
+      colors.push(tone.r,tone.g,tone.b);
+    }
+    shell.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    const body=mesh(shell,0xffffff);
+    body.material.vertexColors=true;
+    mesh(new THREE.CylinderGeometry(radius+.2,radius+.2,10,64,1,true),red,167);
+    mesh(new THREE.RingGeometry(radius*.44,radius+.3,64),cream,172).rotation.x=-Math.PI/2;
+  } else if(b.id===25636797){
+    // A sandstone civic block with a domed drum and paired portico columns.
+    root.rotation.y=.21;
+    const box=(w,h,d,y,c,X=0,Z=0)=>mesh(new THREE.BoxGeometry(w,h,d),c,y,X,Z);
+    box(111,24,69,8,stone);
+    box(114,1.4,72,20,cream);
+    box(110,2,68,21.5,steel);
+    for(const side of [-1,1]){
+      box(101,12,1,11,glass,0,side*34.6);
+      for(let i=-9;i<=9;i++)box(1.6,15,2,11,cream,i*5.45,side*35.5);
+      box(38,2,10,18,cream,0,side*38);
+      for(const X of [-16,-13,-7,-4,4,7,13,16])
+        mesh(new THREE.CylinderGeometry(.82,1,16,12),cream,9,X,side*41);
+    }
+    drum(18,17,22,7,cream);drum(17.6,17.6,29,1,stone);
+    mesh(new THREE.SphereGeometry(16,32,14,0,Math.PI*2,0,Math.PI/2),0x497973,30);
+    drum(3.6,3.2,45,4,cream);drum(3.8,0,49,5,0x497973);
+  } else if(b.id===62930800){
     drum(11,7,-4,184,stone);
     drum(7,17,177,6,cream);
     for(let i=0;i<6;i++){

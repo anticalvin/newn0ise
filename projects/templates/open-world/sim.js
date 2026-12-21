@@ -39,7 +39,7 @@ export class Sim {
     this.group = new THREE.Group(); this.group.add(this.cars, this.taxis, this.poles, this.cases, this.heads, ...Object.values(P));
   }
   /* deterministic population for a freshly loaded tile; ids like "3_-2#c4", so reloading never duplicates */
-  populate(tk, density = 1) {
+  populate(tk, density = 1, focus=null) {
     const edges = this.graph.byTile.get(tk) || [], drive = edges.filter(e => e.cls.car && e.len > 12 && e.c !== 'service'), walk = edges.filter(e => e.len > 8 && (!e.cls.car || e.c === 'residential' || e.c === 'tertiary' || e.c === 'secondary' || e.c === 'primary' || e.c === 'pedestrian'));
     let km = 0; for (const e of drive) km += e.len;
     const cap = this.caps || { car: 14, ped: 18 }, nc = Math.min(cap.car, Math.floor(km / 260 * density)), np = Math.min(cap.ped, Math.floor(walk.length / 14 * density));
@@ -48,7 +48,17 @@ export class Sim {
       const r = hash(id), e = pool[Math.floor(r * pool.length) % pool.length];
       this.actors.set(id, { id, kind: kind === 'c' ? 'car' : 'ped', ak: e.a.k, bk: e.b.k, t: hash(id + 't'), dir: (kind==='c'&&direction(e.r)) || (hash(id+'d')>.5 ? 1 : -1), speed: kind === 'car' ? 0.75 + hash(id + 's') * 0.5 : 1.1 + hash(id + 's') * 0.5, seed: Math.floor(r * 2 ** 31), x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: this.time, acc: 0, hue: hash(id + 'c'), tile: tk, fresh: true });
     };
-    for (let i = 0; i < nc; i++) put('c', i, drive); for (let i = 0; i < np; i++) put('p', i, walk);
+    // Reserve a few of the normal population slots for streets around the
+    // arrival point, before the first simulation tick. Keep stable tile IDs.
+    const nearby=focus ? walk.filter(e=>{
+      const d=Math.hypot((e.a.x+e.b.x)*.5-focus.x,(e.a.z+e.b.z)*.5-focus.z);
+      return d>12 && d<56 && e.len<65;
+    }):[];
+    for(let i=0;i<np;i++){
+      const local=i<Math.min(5,nearby.length);
+      put('p',i,local?[nearby[i]]:walk);
+    }
+    for(let i=0;i<nc;i++)put('c',i,drive);
   }
   edgeOf(a) {
     const A = this.graph.nodes.get(a.ak); if (!A) return null;
@@ -167,7 +177,11 @@ export class Sim {
       if (a.gone) continue;
       const d = Math.hypot(a.x - fx, a.z - fz), live = a.x !== 0 || a.z !== 0;
       let tier = !live ? 'unknown' : d < NEAR ? 'near' : d < MEDIUM ? 'medium' : 'far';
-      if (!live) { if (this.place(a)) { tier = 'far'; a.last = this.time; } else { S.far++; continue; } }
+      if (!live) { if (this.place(a)) {
+        const dist=Math.hypot(a.x-fx,a.z-fz);
+        tier=dist<NEAR?'near':dist<MEDIUM?'medium':'far';
+        a.px=a.x; a.pz=a.z; a.last=this.time;
+      } else { S.far++; continue; } }
       if (tier === 'far') { if(a.tier!=='far'||!a.frozenAt)a.frozenAt=this.time; a.tier='far';a.last=this.time; S.far++; continue; }
       if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, Math.min(2,skip-s)); this.place(a); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
       a.tier = tier;
