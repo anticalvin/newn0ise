@@ -38,7 +38,7 @@ One ghost, three treatments: a live Lab sketch, an original pocket receiver buil
 | --- | --- |
 | [![A selected sphere in 3D Blank.](docs/ui/s3d/s3d-shape-desktop.png)](docs/GALLERY.md#02--3d-blank) | [![A sparse Core editor scene with an object on its grid.](docs/ui/xmb/desktop-3-editor.png)](docs/GALLERY.md#03--core-blank--editor) |
 
-[**See the full product gallery**](docs/GALLERY.md) for Studio Graph, Lab, Camera, Effects, Sigil, Character, HUMAN, Board, Nodes, South Africa and Room, plus the Midnight Mischief CLI model. Editor shots are archived real captures; the gallery labels rendered examples and device scope.
+[**See the full product gallery**](docs/GALLERY.md) for Studio Graph, Lab, Camera, Effects, Sigil, Character, HUMAN, Board, Nodes and Room, plus the Midnight Mischief CLI model. Editor shots are archived real captures; the gallery labels rendered examples and device scope.
 
 ## Run from a checkout
 
