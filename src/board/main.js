@@ -283,7 +283,11 @@ function wireEditor() {
   new ResizeObserver(() => cur && positionEditor()).observe(document.body);
   if (window.visualViewport) visualViewport.addEventListener('resize', () => cur && cur.view.editing && ensureVisible());
 }
-function hideChrome() { $('style').hidden = true; $('shapes').hidden = true; }
+function closeStyle(restoreFocus = false) {
+  $('style').hidden = true; $('styleBtn').setAttribute('aria-expanded', 'false');
+  if (restoreFocus) $('styleBtn').focus({ preventScroll: true });
+}
+function hideChrome() { closeStyle(); $('shapes').hidden = true; }
 const SHAPE_LIST = [['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['triangle', 'Triangle'], ['diamond', 'Diamond'], ['line', 'Line'], ['arrow', 'Arrow'], ['frame', 'Frame'], ['sticky', 'Sticky note']];
 function syncTools(t) {
   for (const b of $('tools').querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === t));
@@ -339,9 +343,9 @@ function doAction(a, one) {
 function setMulti(on) { if (!cur) return; cur.view.multi = on; $('multiPill').hidden = !on; if (on) toast('Tap items to add or remove them', { ms: 1800 }); }
 
 /* ---------- inspector: only what applies to the selection (or the defaults for the next thing you make) ---------- */
-function toggleStyle() { const s = $('style'); if (!s.hidden) { s.hidden = true; return; } $('shapes').hidden = true; closePop(); renderStyle(); s.hidden = false; }
+function toggleStyle() { const s = $('style'); if (!s.hidden) { closeStyle(true); return; } $('shapes').hidden = true; closePop(); renderStyle(); s.hidden = false; s.scrollTop = 0; $('styleBtn').setAttribute('aria-expanded', 'true'); $('styleDone').focus({ preventScroll: true }); }
 const Q = (k, v, on, label, extra = '') => `<button type="button" role="radio" aria-checked="${on}" data-v="${v}" ${extra}>${label}</button>`;
-const group = (k, inner, cls = 'seg2') => `<div class="${cls}" role="radiogroup" data-k="${k}">${inner}</div>`;
+const group = (k, inner, cls = 'seg2') => `<div class="${cls}" role="radiogroup" aria-label="${({font:'Font family',weight:'Font weight',align:'Text alignment',list:'List style',sw:'Stroke width',dash:'Line pattern'})[k] || k}" data-k="${k}">${inner}</div>`;
 function renderStyle() {
   const v = cur.view, ls = v.selLeaves(), one = ls[0], st = v.style, ts = v.tstyle, kinds = new Set(ls.map(o => o.type)), none = !ls.length;
   const locked = ls.some(o => o.locked);
@@ -357,14 +361,14 @@ function renderStyle() {
   const sec = (h, body) => `<div class="sec"><h3>${h}</h3>${body}</div>`;
   let h = '';
   if (locked) h += `<div class="lockrow"><span>${ic('lock')}Locked</span><button type="button" class="bbtn on" data-k="unlock">Unlock</button></div>`;
-  if (hasStroke || hasText) h += sec(isT ? 'Colour' : 'Stroke', `<div class="swatches" role="radiogroup" data-k="stroke">${COLORS.map(c => dot(c, c === col, false, 'stroke')).join('')}</div>`);
-  if (hasFill) h += sec('Fill', `<div class="swatches" role="radiogroup" data-k="fill">${dot('none', fill === 'none', true, 'fill')}${(kinds.has('sticky') ? STICKY : COLORS).map(c => dot(c, c === fill, false, 'fill')).join('')}</div>`);
+  if (hasStroke || hasText) h += sec(isT ? 'Colour' : 'Stroke', `<div class="swatches" role="radiogroup" aria-label="${isT ? 'Text colour' : 'Stroke colour'}" data-k="stroke">${COLORS.map(c => dot(c, c === col, false, 'stroke')).join('')}</div>`);
+  if (hasFill) h += sec('Fill', `<div class="swatches" role="radiogroup" aria-label="Fill colour" data-k="fill">${dot('none', fill === 'none', true, 'fill')}${(kinds.has('sticky') ? STICKY : COLORS).map(c => dot(c, c === fill, false, 'fill')).join('')}</div>`);
   if (hasText) {
     h += sec('Font', group('font', Q('font', 'sans', tf.font === 'sans', 'Sans') + Q('font', 'serif', tf.font === 'serif', 'Editorial') + Q('font', 'mono', tf.font === 'mono', 'Mono')) + '<div class="rowx">' + group('weight', Q('weight', 400, +tf.weight === 400 || !tf.weight, 'Regular') + Q('weight', 500, +tf.weight === 500, 'Medium') + Q('weight', 700, +tf.weight === 700, '<b>Bold</b>')) + `<button type="button" class="tgl" data-k="italic" aria-pressed="${!!tf.italic}" aria-label="Italic"><i>I</i></button></div>`);
     h += sec('Size', `<div class="rowx"><div class="seg2" data-k="tsize"><button type="button" data-v="-1" aria-label="Smaller">A−</button><button type="button" data-v="1" aria-label="Larger">A+</button></div><output>${Math.round(tf.size || st.size)} pt</output></div>`);
     h += sec('Align', group('align', ['left', 'center', 'right'].map(a => Q('align', a, (tf.align || 'left') === a, `<svg viewBox="0 0 24 24">${a === 'left' ? '<path d="M4 6h16M4 12h10M4 18h13"/>' : a === 'center' ? '<path d="M4 6h16M7 12h10M5.5 18h13"/>' : '<path d="M4 6h16M10 12h10M7 18h13"/>'}</svg>`, `aria-label="${a}"`)).join('')) + group('list', Q('list', 'none', (tf.list || 'none') === 'none', 'None') + Q('list', 'bullet', tf.list === 'bullet', 'Bullets') + Q('list', 'number', tf.list === 'number', 'Numbers')));
     h += sec('Spacing', `<label class="rng"><span>Line height</span><input type="range" min="90" max="220" value="${Math.round((tf.lh || 1.25) * 100)}" data-k="lh" aria-label="Line height"></label><label class="rng"><span>Letter spacing</span><input type="range" min="-5" max="40" value="${Math.round((tf.ls || 0) * 100)}" data-k="ls" aria-label="Letter spacing"></label>`);
-    h += sec('Highlight', `<div class="swatches" role="radiogroup" data-k="bg">${dot('none', !tf.bg || tf.bg === 'none', true, 'bg')}${['#f0c46a', '#ff9ec7', '#9fc2ff', '#8fd6a0', '#c4a8ff', '#ede8df'].map(c => dot(c, tf.bg === c, false, 'bg')).join('')}</div>`);
+    h += sec('Highlight', `<div class="swatches" role="radiogroup" aria-label="Text highlight" data-k="bg">${dot('none', !tf.bg || tf.bg === 'none', true, 'bg')}${['#f0c46a', '#ff9ec7', '#9fc2ff', '#8fd6a0', '#c4a8ff', '#ede8df'].map(c => dot(c, tf.bg === c, false, 'bg')).join('')}</div>`);
     if (one && one.type === 'text') h += sec('Link', `<div class="rowx"><input type="url" inputmode="url" data-k="link" value="${esc(one.link || '')}" placeholder="https://" aria-label="Link" autocapitalize="off" autocomplete="off" spellcheck="false"><button type="button" class="bbtn" data-k="linkset">Set</button></div>`);
   }
   if (hasStroke && !hasText) {
@@ -375,7 +379,9 @@ function renderStyle() {
   if (hasRad && one) h += sec('Corners', `<label class="rng"><input type="range" min="0" max="64" value="${Math.round(one.rad ?? 0)}" data-k="rad" aria-label="Corner radius"></label>`);
   if (one) h += sec('Opacity', `<label class="rng"><input type="range" min="10" max="100" value="${Math.round((one.opacity ?? 1) * 100)}" data-k="opacity" aria-label="Opacity"></label>`);
   if (!h) h = '<p class="note">Select something to style it.</p>';
-  $('style').innerHTML = h;
+  const label = none ? 'Defaults for new items' : ls.length > 1 ? ls.length + ' selected items' : ({rect:'Rectangle',sticky:'Sticky note',ink:'Drawing'})[one.type] || one.type;
+  $('styleTarget').textContent = 'Style · ' + label;
+  $('styleFields').innerHTML = h;
 }
 function styleApply(k, val, btn) {
   const v = cur.view, st = v.style, has = v.sel.size > 0;
@@ -393,9 +399,18 @@ function styleApply(k, val, btn) {
   else if (k === 'curve') v.apply((ids, ls) => { for (const o of ls) if (o.type === 'line') v.board.set(o.id, { curve: !(btn.getAttribute('aria-pressed') === 'true') }); });
   else if (k === 'linkset') { const val2 = $('style').querySelector('[data-k=link]').value.trim(); const ok = !val2 || /^(https?:\/\/|mailto:)/i.test(val2); if (!ok) { toast('Links start with https:// or mailto:', { kind: 'error' }); return; } v.apply((ids, ls) => { for (const o of ls) if (o.type === 'text') v.board.set(o.id, { link: val2 || undefined }); }); if (!val2) v.apply((ids, ls) => { for (const o of ls) if (o.type === 'text') delete v.board.get(o.id).link; }); toast(val2 ? 'Link set' : 'Link removed', { ms: 1500 }); }
 }
+$('styleDone').onclick = () => closeStyle(true);
+$('style').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); closeStyle(true); }
+  // Inspector input belongs to the inspector, never the canvas (Delete, arrows and tool shortcuts).
+  e.stopPropagation();
+});
 $('style').addEventListener('click', e => {
   if (!cur) return; const btn = e.target.closest('button'); if (!btn) return; const host = btn.closest('[data-k]'); let k = btn.dataset.k || (host && host.dataset.k), val = btn.dataset.c ?? btn.dataset.v;
-  if (btn.dataset.k2) k = btn.dataset.k2; if (!k || (val == null && !btn.dataset.k)) return; hap(); styleApply(k, val, btn); renderStyle(); updateSwatch();
+  if (btn.dataset.k2) k = btn.dataset.k2; if (!k || (val == null && !btn.dataset.k)) return; hap(); const token = btn.dataset.c != null ? '[data-c="' + CSS.escape(val) + '"]' : btn.dataset.v != null ? '[data-v="' + CSS.escape(val) + '"]' : '';
+  styleApply(k, val, btn); renderStyle(); updateSwatch();
+  const replacement = token ? $('styleFields').querySelector('[data-k="' + CSS.escape(k) + '"] ' + token) : $('styleFields').querySelector('button[data-k="' + CSS.escape(k) + '"]');
+  (replacement || $('styleDone')).focus({ preventScroll: true });
 });
 $('style').addEventListener('input', e => { const k = e.target.dataset?.k; if (!cur || !k || e.target.type !== 'range') return; styleApply(k, +e.target.value, e.target); });
 $('style').addEventListener('change', e => { if (e.target.type === 'range' && cur) renderStyle(); });

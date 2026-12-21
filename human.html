@@ -51,6 +51,6 @@ body:not(.ready) #panel{pointer-events:none;opacity:.45}header{z-index:6}
  <div class="sl"><label for="grav">Gravity</label><input id="grav" type="range" min="-.3" max="2" step=".05"></div>
  <div class="sl"><label for="wet">Wet</label><input id="wet" type="range" min="0" max="1" step=".05"></div></div>
 </div>
-<div id="stats" class="glass"></div><div id="toast" class="glass"></div><div id="load">LOADING HUMAN</div>
-<script type="module" src="src/hx/lab.js?v=15"></script>
+<div id="stats" class="glass"></div><div id="toast" class="glass"></div><div id="load" role="status">LOADING HUMAN</div>
+<script src="ui/character-start.js" data-entry="src/hx/lab.js?v=15" data-status="load" defer></script>
 </body></html>

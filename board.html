@@ -48,7 +48,7 @@
   </header>
   <div id="zoomPill" class="n-glass"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zfit" aria-label="Fit all">100%</button><button type="button" id="zin" aria-label="Zoom in">+</button></div>
   <div id="ctx" class="n-glass" hidden role="toolbar" aria-label="Selection"></div>
-  <div id="style" class="n-glass" hidden role="dialog" aria-label="Style"></div>
+  <div id="style" class="n-glass" hidden role="dialog" aria-label="Style"><div class="style-head"><strong id="styleTarget">Style</strong><button type="button" class="bbtn" id="styleDone">Done</button></div><div id="styleFields"></div></div>
   <div id="multiPill" class="n-glass" hidden><span>Select several</span><button type="button" class="bbtn on">Done</button></div>
   <div id="pop" class="n-glass" hidden role="menu"></div>
   <div id="shapes" class="n-glass" hidden role="menu" aria-label="Shapes"></div>
@@ -59,7 +59,7 @@
     <button type="button" data-tool="text" aria-label="Text" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 6V4.5h14V6M12 4.5V20M9 20h6"/></svg></button>
     <button type="button" data-tool="shape" aria-label="Shapes" aria-pressed="false" aria-haspopup="menu"><svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="10" height="10" rx="2"/><circle cx="15.5" cy="8.5" r="5"/></svg></button>
     <button type="button" id="addImage" aria-label="Add image"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg></button>
-    <button type="button" id="styleBtn" aria-label="Style" aria-haspopup="dialog"><i id="swatch"></i></button>
+    <button type="button" id="styleBtn" aria-controls="style" aria-expanded="false" aria-label="Style" aria-haspopup="dialog"><i id="swatch"></i></button>
   </nav>
 </section>
 

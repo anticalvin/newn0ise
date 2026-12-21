@@ -162,3 +162,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 @media(min-width:900px){#grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));padding-left:24px;padding-right:24px}.lib-top,.lib-find{padding-left:24px;padding-right:24px}.lib-find{grid-template-columns:minmax(220px,420px) auto;align-items:center}}
 /* floating panels sit over a busy canvas: use the stronger glass so text stays legible */
 #pop,#style,#ctx,#shapes,#multiPill{background:var(--g-grain),var(--g-fill-strong);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)}
+
+#style .style-head{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-14px;z-index:1;background:var(--n-bg);padding:4px 0;border-bottom:1px solid var(--n-line)}
+#styleDone{min-height:44px}
+#styleFields{display:grid;gap:14px}
