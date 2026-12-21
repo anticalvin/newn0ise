@@ -92,3 +92,30 @@ click('#ws-project');await wait(300);const leave=n0.xmb.state.cats[0].items.find
 if(n0.app.geo.active)return 'still in world';if(n0.app.name!==name)return 'name '+n0.app.name;if(n0.app.palms.items.length!==pal)return 'palms lost';
 if(!n0.app.entities.get('keep'))return 'entity lost';if(Math.abs(n0.app.terrain.hAt(5,5)-h)>1e-6)return 'terrain changed';
 return true}`);
+
+t('workspace: blank opens on a usable grid and shares selection across Build, Scene and Play','/core.html?start=blank',`async()=>{${W}
+const a=n0.app, ed=a.editor;
+if(a.mode!=='edit'||a.ui.curGroupId()!=='build'||!q('.ws-details .tile')?.offsetWidth)return 'placement library hidden';
+if(a.cam.pitch<0.5||a.cam.dist<10)return 'camera too close to player';
+for(const key of ['house','model','pieces']) {
+  click('[data-build-tab='+key+']');
+  if(!q('[data-build-tab='+key+'][aria-pressed=true]'))return 'tab '+key;
+}
+click('.tile');if(!ed.S.pending)return 'placement not armed';
+click('[data-workspace=Scene]');if(ed.S.pending||!ed.active())return 'placement leaked into scene';
+click('[data-go=Build]');if(!q('.ws-details .tile')?.offsetWidth)return 'empty scene did not open Build';
+n0.exec({cmd:'entity.create',prefab:'prim.box',id:'crate',position:[3,1,4]});
+ed.select(['crate']);click('[data-workspace=Scene]');
+if(!q('[data-entity=crate][aria-pressed=true]'))return 'selection lost';
+const input=q('.ws-tree input');input.value='missing';input.dispatchEvent(new Event('input'));
+if(!q('[data-entity=crate]').hidden)return 'filter ignored';
+input.value='';input.dispatchEvent(new Event('input'));click('[data-entity=crate]');click('[data-edit=duplicate]');
+if(ed.selected()[0]==='crate'||a.entities.recs.size!==2)return 'duplicate failed';
+click('#bUndo');if(a.entities.recs.size!==1||ed.selected().length)return 'stale selection after undo';
+click('[data-entity=crate]');click('[data-view=focus]');
+if(a.cam.target.x!==3)return 'camera focus';
+click('#mode [data-m=explore]');await wait(250);
+if(q('.ws-details').offsetWidth)return 'inspector leaked into play';
+click('#mode [data-m=edit]');await wait(250);
+return ed.selected()[0]==='crate'&&!!q('[data-entity=crate][aria-pressed=true]')||'selection not restored';
+}`);

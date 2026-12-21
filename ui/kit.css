@@ -297,3 +297,26 @@ body:has(#panelT) :is(#panel button,header .views button,header .brand){min-heig
   :is(.wordmark,.mark)::before{animation:n-ghost-blink 7s steps(1) infinite}
 }
 @keyframes n-ghost-blink{0%,96%,100%{opacity:1}97%{opacity:.55}98.5%{opacity:1}}
+
+/* Keep the complete mobile switcher clear of landscape screen cutouts. */
+#n-switch.phone{
+ left:env(safe-area-inset-left);right:env(safe-area-inset-right);margin-inline:auto;
+ width:min(580px,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
+ transform:none;animation:none;grid-template-columns:repeat(3,minmax(0,1fr));
+ top:auto;bottom:max(env(safe-area-inset-bottom),8px);
+ max-height:calc(100dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 16px)
+}
+#n-switch.phone a{min-height:64px;gap:6px;font-size:13px;padding:10px 2px}
+#n-switch.phone a small{display:none}
+#n-switch.phone a:last-child{grid-column:span 2;grid-auto-flow:column;justify-content:center;align-items:center;gap:10px}
+#n-switch.phone a:not([aria-current]) svg{color:var(--hov,var(--n-ink))}
+#n-switch.phone [data-workspace=camera]{--hov:#f3c79b}
+#n-switch.phone :is([data-workspace=studio],[data-workspace=nodes]){--hov:#ccaef4}
+#n-switch.phone [data-workspace=effects]{--hov:#ffab98}
+#n-switch.phone [data-workspace=lab]{--hov:#97ddca}
+#n-switch.phone [data-workspace="3d"]{--hov:#a2c8fa}
+#n-switch.phone :is([data-workspace=board],[data-workspace=character]){--hov:#dbdf9a}
+@media(min-width:620px) and (max-height:540px){
+ #n-switch.phone{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #n-switch.phone a{font-size:12px}
+}

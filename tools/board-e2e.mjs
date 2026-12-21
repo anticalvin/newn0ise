@@ -90,7 +90,7 @@ async function v2(label, o) {
     await b.open('/board.html', 'true'); await b.sleep(1100);
     const shell = await ev(`(async()=>{const m=await (await fetch(document.querySelector('link[rel=manifest]').href)).json();const cs=getComputedStyle(document.body);return {vp:document.querySelector('meta[name=viewport]').content,ob:cs.overscrollBehaviorY,us:cs.userSelect,cap:!!document.querySelector('meta[name=apple-mobile-web-app-capable]'),mf:document.querySelector('link[rel=manifest]').getAttribute('href'),disp:m.display,start:m.start_url,scope:m.scope,icons:m.icons.length}})()`);
     assert.match(shell.vp, /viewport-fit=cover/); assert.match(shell.vp, /user-scalable=no/); assert.equal(shell.ob, 'none', 'no overscroll'); assert.equal(shell.us, 'none', 'no text selection chrome'); assert.ok(shell.cap);
-    assert.equal(shell.mf, 'board.webmanifest'); assert.ok(['standalone', 'fullscreen'].includes(shell.disp)); assert.equal(shell.start, 'board.html'); assert.ok(shell.icons >= 2);
+    assert.equal(shell.mf, 'board.webmanifest'); assert.ok(['standalone', 'fullscreen'].includes(shell.disp)); assert.equal(shell.start, 'board'); assert.ok(shell.icons >= 2);
     assert.equal(await ev(`getComputedStyle(document.getElementById('cv')).touchAction`), 'none', 'canvas owns every gesture');
     await shot('0-library');
     // --- demo board

@@ -64,7 +64,7 @@ test('service worker: small precache, hashed files cache-first, engine never pai
   let total = 0;
   for (const f of shell) { if (f === './') continue; assert.ok(fs.existsSync(path.join(root, f)), `precache file exists: ${f}`); total += size(f); }
   assert.ok(total < 400e3, `precache is ${total} bytes (budget 400000)`);
-  assert.ok(!shell.some(f => /^assets\//.test(f)), 'no bundle is pre-cached');
+  assert.ok(!shell.some(f => /^assets\/(?!brand\/[^/]+\.(?:svg|png)$)/.test(f)), 'no bundle is pre-cached');
   assert.match(sw, /cacheFirst/); assert.match(sw, /\[\?&\]v=/);
   assert.ok(!/wasm\|glb/.test(sw.replace(/glb\|ktx2/, '')), 'wasm is not cache-first');
 });
@@ -125,7 +125,7 @@ test('launcher, room and doors are wired to the Rust kernels with JS fallbacks',
 
 test('mobile: phones get the launcher only (ui/device.js)', () => {
   for (const f of ['core.html', 'after-hours.html', 'physics.html', 'soma.html']) assert.match(read(f), /<script src="ui\/device\.js" data-gate><\/script>/, f + ' must gate phones to the launcher');
-  assert.match(read('index.html'), /n0Device\.mobile&&self===top\)location\.replace\("desktop\.html/, 'home sends phones to the launcher before anything heavy loads');
+  assert.match(read('index.html'), /n0Device\.mobile&&self===top\)location\.replace\("hub\.html/, 'home sends phones to the launcher before anything heavy loads');
   assert.match(read('src/desktop/apps.js'), /desktopOnly: true/, 'Core is marked desktopOnly in the launcher');
   assert.ok(size('ui/device.js') < 3000, 'device.js stays tiny');
 });

@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><!--n0:url--><script>(function(){var l=location;if(l.protocol!=='https:'||!/(^|\.)n0ise\.art$|\.github\.io$/.test(l.hostname))return;var s=l.pathname.split('/'),f=s.pop();if(!/\.html$/.test(f))return;var m={'studio-app.html':'studio','index.html':''},c=f in m?m[f]:f.slice(0,-5);try{history.replaceState(history.state,'',s.join('/')+'/'+c+l.search+l.hash)}catch(e){}})();</script><link rel="canonical" href="https://n0ise.art/after-hours"><meta property="og:site_name" content="n0ise"><meta property="og:type" content="website"><meta property="og:url" content="https://n0ise.art/after-hours"><meta property="og:title" content="AFTER HOURS — n0ise Core"><meta name="description" content="Image and video effects, a 3D studio and game engine, a p5 Lab, nodes and a character builder. Free, in your browser."><meta property="og:description" content="Image and video effects, a 3D studio and game engine, a p5 Lab, nodes and a character builder. Free, in your browser."><meta property="og:image" content="https://n0ise.art/assets/brand/n0ise-512.png"><meta name="twitter:card" content="summary"><!--/n0:url-->
-<script src="ui/device.js" data-gate></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content,maximum-scale=1,user-scalable=no">
+<script src="ui/device.js" data-gate></script>
+
 <meta name="theme-color" content="#0d0c0b">
 <title>AFTER HOURS — n0ise Core</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -31,7 +32,7 @@ if(!ok){document.addEventListener('DOMContentLoaded',function(){document.body.in
 <script type="module">
 const C = await (await fetch('projects/after-hours/commands.json')).json();
 window.__N0_PLAYER__ = { route: 'blank', name: 'AFTER HOURS', commands: C };
-await import('./assets/core.js?v=6858acdb');
+await import('./assets/core.js?v=d90d2966');
 for (let i = 0; i < 400 && !(window.n0 && n0.app && n0.app.playerReady); i++) await new Promise(r => setTimeout(r, 100));
 const A = window.n0 && n0.app;
 const t = document.getElementById('ah-title'); setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 1700); if (A) A.intro.play(); }, 900);

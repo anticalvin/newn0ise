@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><!--n0:url--><script>(function(){var l=location;if(l.protocol!=='https:'||!/(^|\.)n0ise\.art$|\.github\.io$/.test(l.hostname))return;var s=l.pathname.split('/'),f=s.pop();if(!/\.html$/.test(f))return;var m={'studio-app.html':'studio','index.html':''},c=f in m?m[f]:f.slice(0,-5);try{history.replaceState(history.state,'',s.join('/')+'/'+c+l.search+l.hash)}catch(e){}})();</script><link rel="canonical" href="https://n0ise.art/hub"><meta property="og:site_name" content="n0ise"><meta property="og:type" content="website"><meta property="og:url" content="https://n0ise.art/hub"><meta property="og:title" content="n0ise"><meta name="description" content="Pick a tool: Studio, Effects, Camera, Lab, 3D, Board, Nodes, Character and Core."><meta property="og:description" content="Pick a tool: Studio, Effects, Camera, Lab, 3D, Board, Nodes, Character and Core."><meta property="og:image" content="https://n0ise.art/assets/brand/n0ise-512.png"><meta name="twitter:card" content="summary"><!--/n0:url-->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <script src="ui/device.js"></script>
 
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,maximum-scale=1,user-scalable=no">
+
 <meta name="theme-color" content="#171615">
 <title>n0ise</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -62,7 +63,7 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
 <body>
 <header><a class="mark" href="desktop.html" style="color:inherit;text-decoration:none" aria-label="Open Orchard OS">n0ise</a>
 <div class="views" role="group" aria-label="Launcher view">
-<button data-view="app" aria-pressed="true">App</button><button data-view="grid" aria-pressed="false">Grid</button><a class="desktop-link" href="desktop.html" aria-label="Open windowed Orchard OS">Orchard OS</a></div>
+<button data-view="app" aria-pressed="true">List</button><button data-view="grid" aria-pressed="false">Grid</button><a class="desktop-link" href="desktop.html" aria-label="Open windowed Orchard OS">Orchard OS</a></div>
 <div data-n-sound></div></header>
 <div id="library">
 <main>
@@ -102,21 +103,38 @@ const fit=()=>document.querySelectorAll('.door').forEach(d=>{
   const aw=r.width-92,ah=Math.min(72,r.height*.42);
   const k=Math.min(aw/b.width,ah/b.height);h.style.fontSize=Math.max(24,Math.floor(100*k))+'px';
 });
+if(!n0Device.mobile){
 addEventListener('resize',fit);document.fonts&&document.fonts.ready.then(fit);fit();
 new ResizeObserver(fit).observe(document.querySelector('main'));
+}
 /* five tiny pixel animations, one per door. Low resolution, ink on black, pointer-reactive. */
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const INK=[242,239,232],ACC=[255,90,31];
 const B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 function setup(door,draw){
   const c=door.querySelector('canvas'),g=c.getContext('2d');let W=0,H=0,img,px=.5,py=.5,hot=0;
-  const fit=()=>{const r=door.getBoundingClientRect(),s=Math.max(2,Math.round(Math.max(r.width,r.height)/180));W=Math.max(8,Math.round(r.width/s));H=Math.max(8,Math.round(r.height/s));c.width=W;c.height=H;img=g.createImageData(W,H);};
-  fit();new ResizeObserver(fit).observe(door);
+  const fit=()=>{const s=Math.max(2,Math.round(Math.max(c.clientWidth,c.clientHeight)/180));W=Math.max(8,Math.round(c.clientWidth/s));H=Math.max(8,Math.round(c.clientHeight/s));c.width=W;c.height=H;img=g.createImageData(W,H);};
+  fit();new ResizeObserver(fit).observe(c);
   door.addEventListener('pointermove',e=>{const r=door.getBoundingClientRect();px=(e.clientX-r.left)/r.width;py=(e.clientY-r.top)/r.height;});
   door.addEventListener('pointerenter',()=>hot=1);door.addEventListener('pointerleave',()=>hot=0);
-  let vis=true;new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(door);
+
   const put=(x,y,k,col)=>{if(x<0||y<0||x>=W||y>=H)return;const i=(y*W+x)*4;img.data[i]=col[0];img.data[i+1]=col[1];img.data[i+2]=col[2];img.data[i+3]=k;};
-  let t=0,last=-100;const tick=(now=0)=>{if(vis&&now-last>=(hot?30:65)){t+=Math.min(.1,(now-last)/1000);last=now;img.data.fill(0);draw({W,H,t,px,py,hot,put,col:hot?ACC:INK});g.putImageData(img,0,0);}if(!reduce)requestAnimationFrame(tick);};if(reduce)new ResizeObserver(()=>tick(last+100)).observe(door);else tick();
+  const tone=getComputedStyle(door).getPropertyValue('--hov').trim();
+  const tint=n0Device.mobile && /^#[0-9a-f]{6}$/i.test(tone)?tone.slice(1).match(/../g).map(h=>parseInt(h,16)):INK;
+  let t=0,last=-100,frame=0;
+  function tick(now){
+    if(reduce || now-last>=(hot?30:65)){
+      t+=Math.min(.1,(now-last)/1000);last=now;img.data.fill(0);
+      draw({W,H,t,px,py,hot,put,col:hot?ACC:tint});
+      g.putImageData(img,0,0);
+    }
+    if(!reduce)frame=requestAnimationFrame(tick);
+  }
+  if(reduce)new ResizeObserver(()=>tick(performance.now())).observe(door);
+  else new IntersectionObserver(([entry])=>{
+    cancelAnimationFrame(frame);
+    if(entry.isIntersecting)frame=requestAnimationFrame(tick);
+  }).observe(door);
 }
 /* camera: a dithered lens that breathes, with viewfinder corners */
 setup(d1,({W,H,t,px,py,put,col})=>{
@@ -164,7 +182,7 @@ document.querySelectorAll('.door').forEach(d=>{
   d.addEventListener('pointerleave',()=>moveDoor(d,0,0));
 });
 /* scroll reveal fallback where CSS scroll-driven animations are missing (ui/launcher.css) */
-if(!CSS.supports('animation-timeline','view()')&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&'IntersectionObserver' in window){
+if(!n0Device.mobile&&!CSS.supports('animation-timeline','view()')&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&'IntersectionObserver' in window){
   const lib=document.getElementById('library');lib.classList.add('n-io');
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{root:lib,threshold:.12});
   lib.querySelectorAll('.door,#tools a').forEach(a=>io.observe(a));

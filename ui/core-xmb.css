@@ -976,3 +976,59 @@ body:not([data-game]) #dh-clock{top:calc(60px + env(safe-area-inset-top))}
 #xmb .x-col.cur .x-item.cur{background:linear-gradient(105deg,#ffffff21,#ffffff09);box-shadow:inset 0 0 0 1px #ffffff28}
 @media(max-width:640px){#xmb .x-cat span{font-size:12px;letter-spacing:0}}
 @media(max-height:520px){#xmb .x-cat{gap:6px}#xmb .x-cat.cur .x-ico{transform:scale(1.2)}}
+
+/* Desktop authoring. Keep tools legible over bright skies and the blank grid. */
+#ui[data-workspace][data-mode=edit] :is(.ws-details,.ws-sidebar,#dock){
+  background:linear-gradient(155deg,#20293bf7,#101520f7);
+  border-color:#ffffff25;color:#ecf1ff;--dim:#b6c2d8;--ink:#eff4ff;--on:#b3d6ff
+}
+#ui[data-workspace] .ws-build-tabs,.ws-selection{display:flex;gap:4px;padding:4px;background:#090f1c99;border-radius:10px}
+.ws-build-tabs{margin:0 12px 10px}
+#ui .ws-build-tabs button,#ui .ws-selection button,#ui .ws-build-body .bld :is(.chip,.tl button){
+  flex:1;min-height:31px;min-width:0;padding:0 8px;border-radius:7px;color:#d2ddf0;font-size:12px;white-space:nowrap;background:#ffffff0b
+}
+#ui .ws-build-tabs button[aria-pressed=true],#ui .ws-build-body .bld button[aria-pressed=true]:not(.tile){
+  color:#10223a;background:#b4d7ff;font-weight:600
+}
+#ui .ws-build-body .bld button:disabled{opacity:.38}
+#ui :is(.ws-build-tabs,.ws-selection,.ws-build-body .bld) button:enabled:hover{box-shadow:inset 0 0 0 1px #a4cfff}
+#ui .ws-build-body #panel{padding:0 12px 16px;gap:10px;flex-wrap:nowrap;overflow:visible;max-height:none}
+#ui .ws-build-body .bld .row{gap:4px}
+#ui .ws-build-body .bld :is(select,input[type=search]),.ws-tree input{
+  min-height:31px;color:#ecf4ff;border-radius:7px;background:#090f1c99;border:1px solid #ffffff24;padding:0 8px;font-size:12px
+}
+#ui .ws-build-body .bld .tl button:nth-child(-n+4){flex-basis:21%}
+#ui .ws-build-body .bld .tl button:nth-child(n+5):nth-child(-n+7){flex-basis:30%}
+#ui .ws-build-body .bld .library-tabs{border-top:1px solid #ffffff20;padding-top:10px}
+#ui .ws-build-body .bld .library-tabs input{flex:1 1 90px!important}
+#ui .ws-build-body .bld .tile{border-radius:9px;color:#e4edff;font-size:12px}
+#ui .ws-build-body .bld .tile img{height:68px}
+#ui .ws-build-body .bld .hint2{color:#b9c8de;margin:0;font-size:12px}
+#ui .ws-build-body[hidden],#ui .ws-tree [hidden]{display:none}
+.ws-tree input{width:100%;margin-bottom:8px}
+.ws-tree output{float:right;font-variant-numeric:tabular-nums}
+.ws-tree .ws-entity-list{max-height:22vh;position:relative}
+.ws-tree button small{margin-left:auto;color:#afc6df;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-tree button svg{flex:none}
+.ws-selection{margin-bottom:10px}
+#ui .ws-selection [data-edit=remove]{color:#ffb6b6}
+#ui[data-workspace][data-mode=explore]:not([data-workspace-panel=Diagnostics]) .ws-details{display:none!important}
+#ui .ws-build-body .bld .library-tabs select{max-width:48%}
+#ui .ws-build-body .bld .row{margin:0;padding-bottom:0}
+#ui .ws-build-body .bld .ground-control{flex:none}
+#ui .ws-build-body .bld .ground-control .chip{padding:0 6px}
+#ui .ws-build-body .bld .library-cats{flex-wrap:nowrap}
+#ui[data-workspace][data-mode=edit] .hint{white-space:normal;text-align:center;max-width:calc(100vw - 620px);left:calc(50% - 75px)}
+#ui[data-workspace][data-mode=edit] .ws-details :is(.ws-secondary,.ws-inspect-values label,.ws-inspect-values input,.ws-detail-action){background:#222e41;color:#e1edff;border-color:#40506a}
+#ui .ws-build-body input[type=checkbox]{width:20px;min-height:20px;height:20px}
+#ui .ws-build-body .ws-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ui .ws-build-body .ws-form label{min-width:0}
+#ui .ws-build-body .bld .library-cats select{flex:1;min-width:0}
+#ui .ws-build-body .bld .level-actions button.chip{flex:1 0 auto;padding:0 5px}
+#ui .ws-viewtag{gap:2px;background:#111a29e8;border:1px solid #ffffff30;border-radius:10px;padding:3px}
+#ui .ws-viewtag button{pointer-events:auto;min-height:30px;padding:0 10px;font-size:12px;border-radius:7px;color:#e1eafb}
+#ui .ws-viewtag button:hover,#ui .ws-viewtag button:focus-visible{background:#b4d7ff;color:#10223a}
+.ws-changes{margin:10px 0;max-height:20vh;overflow:auto}
+.ws-changes label{display:grid;grid-template-columns:18px 58px 1fr;align-items:center;gap:6px;min-height:30px;font-size:12px;cursor:pointer}
+.ws-changes small{color:#b4d7ff;text-transform:uppercase}
+.ws-changes span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

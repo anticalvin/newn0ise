@@ -37,7 +37,7 @@ export class PlaySession {
     this.snap = { ents: a.entities.serialize(), prefabs: a.prefabs ? a.prefabs.toJSON() : [], cam: this.cam(), hist: core.hist.slice(), ptr: core.ptr, sel: this.selection ? this.selection.get() : null };
     this.last = null; this.kept = null; this.orig = this.snap.ents;
   }
-  restoreDoc(ents, prefabs) { const a = this.a; a.prefabs && a.prefabs.load(prefabs); a.entities.load(ents); }
+  restoreDoc(ents, prefabs) { const a = this.a; a.prefabs && a.prefabs.load(prefabs); return a.entities.load(ents); }
   end() {
     const s = this.snap; if (!s) return; this.snap = null; const a = this.a, core = a.core;
     const live = a.entities.serialize(), d = diffDocs(s.ents, live), dirty = d.changed.length + d.added.length + d.removed.length;
@@ -55,8 +55,22 @@ export class PlaySession {
     const a = this.a, core = a.core, E = a.entities;
     if (this.snap) { const live = E.serialize(); this.kept = mergeDocs(this.kept ? this.kept.doc : this.snap.ents, live, ids); this.snap.ents = this.kept.doc; return { ok: true, kept: this.kept.kept, msg: `Will keep ${this.kept.kept.length} change${this.kept.kept.length === 1 ? '' : 's'} when Play stops.` }; }
     const l = this.last; if (!l) return { ok: false, code: 'play.nothing', msg: 'Nothing from Play to keep. Press Play, change something, Stop, then Keep.' };
-    const before = E.serialize(), prefabs = a.prefabs ? a.prefabs.toJSON() : [], m = mergeDocs(before, l.live, ids); if (!m.kept.length) return { ok: false, code: 'play.nothing', msg: 'None of those ids changed in Play.' };
-    this.restoreDoc(m.doc, prefabs);
+    // Compare against Stop's change set, never interpret later editor additions as Play deletions.
+    const changes = new Set([...l.changed, ...l.added, ...l.removed]);
+    const chosen = ids ? ids.filter(id => changes.has(id)) : [...changes];
+    const before = E.serialize(), prefabs = a.prefabs ? a.prefabs.toJSON() : [], m = mergeDocs(before, l.live, chosen); if (!m.kept.length) return { ok: false, code: 'play.nothing', msg: 'None of those ids changed in Play.' };
+    const original = new Map(l.base.map(r => [r.id, key(r)]));
+    const current = new Map(before.map(r => [r.id, key(r)]));
+    const conflict = m.kept.find(id => current.get(id) !== original.get(id));
+    if (conflict) return { ok: false, code: 'play.conflict', msg: conflict + ' was edited after Stop. Uncheck it or undo that edit first.' };
+    const present = new Set(m.doc.map(r => r.id));
+    const orphan = m.doc.find(r => r.parent && !present.has(r.parent));
+    if (orphan) return { ok: false, code: 'play.parent', msg: 'Keep ' + orphan.id + ' and its parent ' + orphan.parent + ' together.' };
+    const problems = this.restoreDoc(m.doc, prefabs);
+    if (problems?.length) {
+      this.restoreDoc(before, prefabs);
+      return { ok: false, code: 'play.restore', msg: 'Could not restore ' + problems[0].id + '. No changes kept.' };
+    }
     core.push({ label: 'play.apply', undo: () => this.restoreDoc(before, prefabs), redo: () => this.restoreDoc(m.doc, prefabs) });
     this.last = null; return { ok: true, kept: m.kept, msg: `Kept ${m.kept.length} change${m.kept.length === 1 ? '' : 's'} from Play.` };
   }

@@ -36,10 +36,16 @@ export function createEditor(app) {
   const gizmo = new TransformControls(camera, canvas); gizmo.setSize(0.85); const gh = gizmo.getHelper(); gh.renderOrder = 60; scene.add(gh); gizmo.enabled = false; gh.visible = false;
   const outline = new THREE.Group(); outline.renderOrder = 59; scene.add(outline); const boxes = [];
   const objOf = id => { const rt = E.rt.get(id); return rt && rt.object; };
+  // Loading, undo and prefab rebuilds may replace the mesh without changing its entity ID.
+  function releaseGizmo() {
+    gizmo.object?.removeEventListener('removed', releaseGizmo);
+    gizmo.detach(); gizmo.enabled = false; gh.visible = false;
+  }
   function refreshGizmo() {
     const one = S.sel.length === 1 && S.tool === 'select' && active() ? objOf(S.sel[0]) : null;
-    if (one) { gizmo.attach(one); gizmo.setMode(S.xf); gizmo.setTranslationSnap(S.grid || null); gizmo.setRotationSnap(S.grid ? Math.PI / 12 : null); gizmo.setScaleSnap(S.grid ? 0.1 : null); gizmo.enabled = true; gh.visible = true; }
-    else { gizmo.detach(); gizmo.enabled = false; gh.visible = false; }
+    if (gizmo.object !== one) releaseGizmo();
+    if (one && one.parent) { one.addEventListener('removed', releaseGizmo); gizmo.attach(one); gizmo.setMode(S.xf); gizmo.setTranslationSnap(S.grid || null); gizmo.setRotationSnap(S.grid ? Math.PI / 12 : null); gizmo.setScaleSnap(S.grid ? 0.1 : null); gizmo.enabled = true; gh.visible = true; }
+    else releaseGizmo();
   }
   function updateOutline() {
     const want = active() ? S.sel.filter(id => objOf(id)) : [];
@@ -131,15 +137,15 @@ export function createEditor(app) {
   }
   ed.createWall = createWall; ed.createFloor = createFloor; ed.createRoom = createRoom;
   function duplicate() {
-    const made = []; for (const id of S.sel.slice()) { const r = E.get(id); const c = make({ prefab: r.prefab, parameters: structuredClone(r.parameters), position: [r.transform.position[0] + (S.grid || 1), r.transform.position[1], r.transform.position[2] + (S.grid || 1)], rotation: r.transform.rotation.slice(), scale: r.transform.scale.slice(), components: structuredClone(r.components), tags: [...(r.tags || [])] }); if (c.ok) made.push(c.entity.id); }
+    const made = []; for (const id of S.sel.slice()) { if (!E.recs.has(id)) continue; const r = E.get(id); const c = make({ prefab: r.prefab, parameters: structuredClone(r.parameters), position: [r.transform.position[0] + (S.grid || 1), r.transform.position[1], r.transform.position[2] + (S.grid || 1)], rotation: r.transform.rotation.slice(), scale: r.transform.scale.slice(), components: structuredClone(r.components), tags: [...(r.tags || [])] }); if (c.ok) made.push(c.entity.id); }
     groupLast(made.length, 'Duplicate'); if (made.length) select(made); return made;
   }
   function remove() { const ids = S.sel.slice(); let n = 0; for (const id of ids) { if (!E.recs.has(id)) continue; const r = core.exec({ cmd: 'entity.remove', id }); if (r.ok) n++; } select([]); groupLast(n, 'Delete'); return n; }
   function focus() { const id = S.sel[0], o = id && objOf(id); if (!o) return; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); app.cam.target.copy(c); app.cam.dist = Math.max(4, b.getSize(new THREE.Vector3()).length() * 1.8); }
   ed.duplicate = duplicate; ed.remove = remove; ed.focus = focus;
-  function select(ids, add = false) { S.sel = add ? [...new Set([...S.sel, ...ids])] : ids.filter(id => E.recs.has(id)); refreshGizmo(); updateOutline(); app.ui.refreshPanel && app.ui.refreshPanel(); app.bump && app.bump(); }
+  function select(ids, add = false) { S.sel = add ? [...new Set([...S.sel, ...ids])] : ids.filter(id => E.recs.has(id)); refreshGizmo(); updateOutline(); app.ui.refreshPanel && app.ui.refreshPanel(); app.bump && app.bump(); ed.onSelection?.(S.sel[0] || null); }
   ed.select = select; ed.active = active; ed.selected = () => S.sel.slice();
-  function setTool(t) { S.tool = t; if (t !== 'select') select([]); refreshGizmo(); clearGhost(); if (t !== 'select') S.pending = null; app.ui.refreshPanel(); }
+  function setTool(t) { S.tool = t; if (t !== 'select') select([]); refreshGizmo(); clearGhost(); S.pending = null; app.ui.refreshPanel(); }
   ed.setTool = setTool;
   function setPending(it) { S.pending = it; if (it) { S.tool = 'select'; select([]); } else clearGhost(); app.ui.refreshPanel(); }
   ed.setPending = setPending;
@@ -176,7 +182,7 @@ export function createEditor(app) {
   addEventListener('pointermove', e => { if (!dnd) return; if (!dnd.live && Math.hypot(e.clientX - dnd.x, e.clientY - dnd.y) > 10) { dnd.live = true; S.pending = dnd.it; } if (dnd.live) { const top = document.elementFromPoint(e.clientX, e.clientY); if (top === canvas) moveGhost(e); else if (ghost) ghost.visible = false; } });
   addEventListener('pointerup', e => { if (!dnd) return; const d = dnd; dnd = null; if (!d.live) return; const top = document.elementFromPoint(e.clientX, e.clientY); if (top === canvas && active()) { const h = pick(e); if (h) placeItem(d.it, gp(h)); } clearGhost(); S.pending = null; app.ui.refreshPanel(); });
   addEventListener('keydown', e => {
-    if (!active() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (!active() || app.ui.modalOpen() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey; let used = true;
     if (mod && k === 'd') duplicate();
     else if (mod) used = false;
@@ -207,7 +213,7 @@ export function createEditor(app) {
   ed._thumb = renderThumb;
   function thumb(it, img) {
     if (TH.cache.has(it.key)) { img.src = TH.cache.get(it.key); return; } TH.q.push({ it, img }); if (TH.busy) return; TH.busy = true;
-    (async () => { while (TH.q.length) { const j = TH.q.shift(); if (TH.cache.has(j.it.key)) { if (j.img.isConnected) j.img.src = TH.cache.get(j.it.key); continue; } try { const u = await renderThumb(j.it); TH.cache.set(j.it.key, u); if (j.img.isConnected) j.img.src = u; else app.ui.refreshPanel(); } catch (e) { j.img.alt = '·'; } await new Promise(r => setTimeout(r, 0)); } TH.busy = false; })();
+    (async () => { await Promise.resolve(); while (TH.q.length) { const j = TH.q.shift(); if (!j.img.isConnected) continue; if (TH.cache.has(j.it.key)) { if (j.img.isConnected) j.img.src = TH.cache.get(j.it.key); continue; } try { const u = await renderThumb(j.it); TH.cache.set(j.it.key, u); if (j.img.isConnected) j.img.src = u; } catch (e) { j.img.alt = '·'; } await new Promise(r => setTimeout(r, 0)); } TH.busy = false; })();
   }
 
   // ---- panels ----
@@ -227,7 +233,7 @@ export function createEditor(app) {
   const chip = (txt, on, fn, title) => { const b = el('button', 'chip', txt); b.type = 'button'; b.setAttribute('aria-pressed', String(!!on)); if (title) b.title = title; b.onclick = fn; return b; };
   const itemsAssets = () => app.assets.query({ limit: 200, query: S.q, ...(S.cat ? { category: S.cat } : {}) }).map(a => ({ key: 'a:' + a.id, asset: a.id, name: a.name, cat: a.category, license: a.license }));
   const itemsLevel = () => LEVEL_ITEMS.filter(i => !S.cat || i[2] === S.cat).filter(i => !S.q || i[1].toLowerCase().includes(S.q.toLowerCase())).map(([prefab, name, cat, params]) => ({ key: 'l:' + prefab + ':' + name, prefab, params, name, cat }));
-  const itemsKit = () => KIT.map(k => ({ key: 'k:' + k.id, prefab: k.prefab, params: k.params, name: k.name }));
+  const itemsKit = () => KIT.filter(k => k.name.toLowerCase().includes(S.q.toLowerCase())).map(k => ({ key: 'k:' + k.id, prefab: k.prefab, params: k.params, name: k.name }));
   async function loadOnline() { if (S.online || S.onlineBusy) return; S.onlineBusy = true; try { const m = await import('../phmodels.js'); const list = await m.modelList(); S.online = list; S.phThumb = m.thumb; S.onlineErr = ''; } catch (e) { S.onlineErr = 'Could not reach Poly Haven (' + e.message + '). Check your connection.'; } S.onlineBusy = false; app.ui.refreshPanel(); }
   const itemsOnline = () => { const q = S.q.toLowerCase(); return (S.online || []).filter(m => (!S.cat || m.cats.includes(S.cat)) && (!q || (m.name + ' ' + m.tags.join(' ')).toLowerCase().includes(q))).slice(0, 60).map(m => ({ key: 'o:' + m.id, prefab: 'model.online', online: m.id, name: m.name, params: {}, remote: m.id })); };
   // Models tab: one tap puts the model on the floor in front of the camera (exact placement, colliders from the real geometry). A rigged character asks whether it is the player.
@@ -245,7 +251,7 @@ export function createEditor(app) {
   }
   function tile(it) {
     const b = el('button', 'tile'); b.type = 'button'; b.title = it.name + (it.license ? ' · ' + it.license : it.remote ? ' · CC0 · Poly Haven' : ''); b.setAttribute('aria-pressed', String(S.pending && S.pending.key === it.key));
-    const im = el('img'); im.alt = ''; if (it.remote && S.phThumb) im.src = S.phThumb(it.remote, 160, 160); else thumb(it, im); b.append(im, el('small', '', it.name)); if (it.sub) { const sb = el('small', '', it.sub); sb.style.opacity = '.6'; sb.style.fontSize = '10.5px'; b.append(sb); }
+    const im = el('img'); im.alt = ''; if (it.remote && S.phThumb) im.src = S.phThumb(it.remote, 160, 160); else thumb(it, im); const label = el('small'); label.textContent = it.name; b.append(im, label); if (it.sub) { const sb = el('small', '', it.sub); sb.style.opacity = '.6'; sb.style.fontSize = '10.5px'; b.append(sb); }
     b.addEventListener('pointerdown', e => { if (e.button === 0) ed.beginDrag(it, e); });
     b.onclick = () => { if (it.model) return addModel(it); setPending(S.pending && S.pending.key === it.key ? null : it); };
     return b;
@@ -265,14 +271,27 @@ export function createEditor(app) {
       if (S.tool === 'room') w.appendChild(chip('Roof', S.roof, () => { S.roof = !S.roof; ed.panelBuild(p); })); p.appendChild(w);
       p.appendChild(el('p', 'hint2', S.tool === 'wall' ? 'Drag on the ground (or on a floor) from one end of the wall to the other.' : S.tool === 'room' ? 'Drag a rectangle. You get a floor, four walls with a door and windows, and a roof.' : 'Drag a rectangle for a floor.'));
     }
-    if (app.level) { const lv = el('div', 'row'); lv.append(chip('Play', false, () => app.lv.play(), 'Play the level (E)'), chip('Sample level', false, () => { const n = sampleLevel(app); app.ui.toast(n + ' objects placed'); app.ui.updHist(); ed.panelBuild(p); }, 'Place a small example level'), chip('Save level', false, () => app.lv.saveFile(), 'Download a .n0level.json'), chip('Open level', false, () => app.lv.openFile(), 'Open a .n0level.json'), chip('Snap ' + (S.grid ? 'on' : 'off'), !!S.grid, () => { S.grid = S.grid ? 0 : 1; refreshGizmo(); ed.panelBuild(p); }, 'Toggle snapping (Shift+G)')); p.appendChild(lv); }
-    const tabs = el('div', 'row'); [['models', 'Models'], ['level', 'Level kit'], ['assets', 'Props and buildings'], ['kit', 'Build pieces'], ['online', 'Online CC0']].forEach(([id, n]) => tabs.appendChild(chip(n, S.tab === id, () => { S.tab = id; S.cat = ''; S.q = ''; if (id === 'online') loadOnline(); ed.panelBuild(p); })));
+    if (app.level) { const lv = el('div', 'row level-actions'); lv.append(chip('Play', false, () => app.lv.play(), 'Play the level (E)'), chip('Sample level', false, () => { const n = sampleLevel(app); app.ui.toast(n + ' objects placed'); app.ui.updHist(); ed.panelBuild(p); }, 'Place a small example level'), chip('Save level', false, () => app.lv.saveFile(), 'Download a .n0level.json'), chip('Open level', false, () => app.lv.openFile(), 'Open a .n0level.json')); p.appendChild(lv); }
+    const tabs = el('div', 'row library-tabs'), library = el('select');
+    library.setAttribute('aria-label', 'Object library');
+    for (const [id, label] of [['level', 'Level kit'], ['kit', 'Build pieces'], ['assets', 'Props and buildings'], ['models', 'Models'], ['online', 'Online CC0']]) {
+      library.add(new Option(label, id));
+    }
+    library.value = S.tab;
+    library.onchange = () => {
+      S.tab = library.value; S.cat = ''; S.q = '';
+      if (S.tab === 'online') loadOnline();
+      ed.panelBuild(p);
+    };
+    tabs.appendChild(library);
     const q = el('input'); q.type = 'search'; q.placeholder = 'Search'; q.value = S.q; q.setAttribute('aria-label', 'Search'); q.style.flex = '1'; q.addEventListener('keydown', ev => ev.stopPropagation()); q.oninput = () => { S.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { fill(); }, 200); }; tabs.appendChild(q); p.appendChild(tabs);
-    if (S.tab === 'level' && app.level) { const gr = el('div', 'row'), on = !!(app.voxelGround && app.voxelGround.active);
+    if (S.tab === 'level' && app.level) { const gr = el('div', 'row ground-control'), on = !!(app.voxelGround && app.voxelGround.active);
       gr.appendChild(chip('Diggable ground', on, () => { const r = app.core.exec({ cmd: on ? 'ground.disable' : 'ground.enable' }); if (!r.ok) app.ui.toast(r.msg, 6000); else app.ui.say(on ? 'Back to the flat floor.' : 'Diggable ground is on. Land > Lower digs, Raise builds, and Undo takes a stroke back.', 7000); ed.panelBuild(p); }, 'Turn the flat floor into ground you can dig and build with the Land tools. Same grid look.')); p.appendChild(gr); }
     if (S.tab === 'models') { const ar = el('div', 'row'); const inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.glb,.gltf,.vrm,.zip,.bin,image/*'; inp.hidden = true; inp.onchange = () => { if (inp.files.length) importFiles(inp.files); inp.value = ''; };
       ar.append(chip('Import file', false, () => inp.click(), 'A .glb, .gltf (with its textures), .vrm or .zip'), chip('Browse Sketchfab', false, async () => { const m = await import('../sketchfab.js'); m.openModelBrowser({ importFiles, toast: (t, ms) => app.ui.toast(t, ms) }); }, 'Search free models and import one'), chip('Poly Haven (CC0)', false, () => { S.tab = 'online'; S.cat = ''; S.q = ''; loadOnline(); ed.panelBuild(p); }, 'Online CC0 models'), inp); p.appendChild(ar); }
-    const cats = el('div', 'row'); const list = el('div', 'tiles'); p.append(cats, list);
+    const cats = el('div', 'row library-cats'); const list = el('div', 'tiles'); p.append(cats, list);
+    const ground = p.querySelector('.ground-control');
+    if (ground) ground.remove();
     function fill() {
       cats.innerHTML = ''; list.innerHTML = '';
       let items = [], cs = [];
@@ -281,11 +300,21 @@ export function createEditor(app) {
       else if (S.tab === 'level') { cs = CATS; items = itemsLevel(); }
       else if (S.tab === 'kit') items = itemsKit();
       else { if (S.onlineErr) { list.appendChild(el('p', 'hint2', S.onlineErr)); return; } if (!S.online) { list.appendChild(el('p', 'hint2', 'Loading the Poly Haven library…')); loadOnline(); return; } const cc = {}; S.online.forEach(m => m.cats.forEach(c => { cc[c] = (cc[c] || 0) + 1; })); cs = Object.entries(cc).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]); items = itemsOnline(); }
-      if (cs.length) { cats.appendChild(chip('All', !S.cat, () => { S.cat = ''; fill(); })); cs.forEach(c => cats.appendChild(chip(c, S.cat === c, () => { S.cat = S.cat === c ? '' : c; fill(); }))); }
+      if (cs.length) {
+        const category = el('select');
+        category.setAttribute('aria-label', 'Category');
+        category.add(new Option('All categories', ''));
+        for (const name of cs) category.add(new Option(name, name));
+        category.value = S.cat;
+        category.onchange = () => { S.cat = category.value; fill(); };
+        cats.appendChild(category);
+      }
+      if (ground) cats.appendChild(ground);
+      cats.appendChild(el('span', 'hint2', items.length + ' items'));
       items.forEach(it => list.appendChild(tile(it))); if (!items.length) list.appendChild(el('p', 'hint2', 'Nothing matches.'));
     }
     fill();
-    const hint = el('p', 'hint2', S.pending ? 'Click the ground to place "' + S.pending.name + '". R turns it, Esc stops.' : 'Drag a tile into the scene, or tap it and then tap the ground. Click an object to move it.'); p.appendChild(hint);
+    const hint = el('p', 'hint2', S.pending ? 'Click the ground to place "' + S.pending.name + '". R turns it, Esc stops.' : 'Drag a tile into the scene, or select one and click the grid.'); p.insertBefore(hint, list);
   };
   ed.panelScene = p => {
     p.className = 'panel bld'; p.innerHTML = ''; const row = el('div', 'row'), outl = el('div', 'out'), det = el('div', 'det'); row.append(outl, det); p.appendChild(row);
