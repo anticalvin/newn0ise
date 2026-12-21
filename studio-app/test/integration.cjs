@@ -239,7 +239,7 @@ async function pixelsEqual(page,first,second) {
     await mobileText.pressSequentially('Mobile type');
     await mobileText.press('Control+Enter');
     await mobile.locator('[data-mobile=left]').tap();
-    await mobile.locator('#layerlist .layertext').getByText('Text',{exact:true}).waitFor();
+    await mobile.locator('#layerlist .layertext').filter({hasText:/^Mobile type/}).waitFor();
     await mobile.locator('[data-mobile=canvas]').tap();
     await mobile.locator('.tool[data-tool=brush]').tap();
     const cdp = await mobile.context().newCDPSession(mobile);
@@ -260,7 +260,7 @@ async function pixelsEqual(page,first,second) {
     await mobile.locator('#modal').waitFor({state:'visible'});
     await mobile.locator('#modalcancel').tap();
     await mobile.locator('[data-mobile=left]').tap();
-    const mobileRows = () => mobile.locator('#layerlist .layertext').allTextContents();
+    const mobileRows = () => mobile.locator('#layerlist .layertext').evaluateAll(rows => rows.map(row => row.firstChild.textContent));
     const grip = await mobile.getByRole('button',{name:'Reorder Background',exact:true}).boundingBox();
     const top = await mobile.getByRole('button',{name:'Reorder Metallic torus',exact:true}).boundingBox();
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:grip.x+grip.width/2,y:grip.y+grip.height/2}]});
@@ -300,17 +300,17 @@ async function pixelsEqual(page,first,second) {
     await textInput.waitFor();
     assert.equal(await textInput.inputValue(),'NOISE TYPE');
     await textInput.press('Escape');
-    const rows = () => editor.locator('#layerlist .layertext').allTextContents();
-    assert.deepEqual(await rows(),['Text','proof.png']);
+    const rows = () => editor.locator('#layerlist .layertext').evaluateAll(rows => rows.map(row => row.firstChild.textContent));
+    assert.deepEqual(await rows(),['NOISE TYPE','proof.png']);
     const textGrip = await editor.getByRole('button',{name:'Reorder Text',exact:true}).boundingBox();
     const imageGrip = await editor.getByRole('button',{name:'Reorder proof.png',exact:true}).boundingBox();
     await editor.mouse.move(textGrip.x+textGrip.width/2,textGrip.y+textGrip.height/2);
     await editor.mouse.down();
     await editor.mouse.move(imageGrip.x+imageGrip.width/2,imageGrip.y+imageGrip.height-5,{steps:10});
     await editor.mouse.up();
-    assert.deepEqual(await rows(),['proof.png','Text']);
+    assert.deepEqual(await rows(),['proof.png','NOISE TYPE']);
     await editor.locator('#undo').click();
-    assert.deepEqual(await rows(),['Text','proof.png']);
+    assert.deepEqual(await rows(),['NOISE TYPE','proof.png']);
     const customExport = await downloadPNG(editor);
     const customBytes = await readFile(await customExport.path());
     assert.equal(customBytes.readUInt32BE(16),360);
@@ -323,7 +323,7 @@ async function pixelsEqual(page,first,second) {
     await menu(editor).getByRole('button',{name:'New composition…'}).click();
     await editor.locator('#launchFile').setInputFiles({name:'custom.n0studio.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(customJSON))});
     await editor.locator('#launcher').waitFor({state:'hidden'});
-    assert.deepEqual(await rows(),['Text','proof.png']);
+    assert.deepEqual(await rows(),['NOISE TYPE','proof.png']);
     assert.deepEqual(errors,[]);
     console.log('Passed: Spatial gizmo, transparent torus, photo composition, real Halation, graph editing, exact PNG and reopen parity, one WebGL context, teardown, homepage entry, mobile and desktop drag, live typing, and custom-size upload, export and reopen.');
   } finally { await browser.close(); }
