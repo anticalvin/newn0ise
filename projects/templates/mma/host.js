@@ -37,7 +37,7 @@ export function createMmaHost(app) {
       } catch (e) { console.error(e); host.close(true); app.ui.toast('MMA: ' + e.message); return { ok: false, msg: e.message }; }
     },
     action(a) {
-      if (!game) return; if (a === 'rematch') game.rematch(); else if (a === 'replay') game.startReplay(); else if (a === 'door') host.openDoor(); else if (a === 'exit') host.close(); else if (a === 'pause') game.togglePause(); else if (a === 'resume') game.togglePause(false); else if (a === 'reset-keys') { input.resetBindings(); game.showPause(); }
+      if (!game) return; if (a === 'opening') game.showOpening(); else if (a === 'rematch') game.rematch(); else if (a === 'replay') game.startReplay(); else if (a === 'door') host.openDoor(); else if (a === 'exit') host.close(); else if (a === 'pause') game.togglePause(); else if (a === 'resume') game.togglePause(false); else if (a === 'reset-keys') { input.resetBindings(); game.showPause(); }
     },
     async openDoor() { if (!game) return { ok: false }; host.close(true); await townFor().enter('venue'); return { ok: true }; },
     resize() { if (!game) return; const r = app.renderer; r.setSize(innerWidth, innerHeight, false); game.aspect = innerWidth / Math.max(1, innerHeight); game.camera.aspect = game.aspect; game.camera.updateProjectionMatrix(); },
@@ -66,6 +66,12 @@ export function createMmaHost(app) {
       if (cmd === 'mma.town.exit') { const t = townFor(); return t.leave('exit').then(() => { t.dispose(); town = null; return { ok: true }; }); }
       if (!game) return { ok: false, msg: 'MMA is not running. Start it with {"cmd":"mma.start"}.' };
       if (cmd === 'mma.loop') { const t = townFor(); return { ok: true, loop: t.load(), wallet: app.save.get('wallet'), enc: t.rt.snapshot() }; }
+      if (cmd === 'mma.opening') {
+        if (c.skip) return game.opening?.active ? game.opening.skip() : { ok: false, msg: 'No opening is playing.' };
+        if (game.opening?.active) return { ok: false, msg: 'Opening is already playing.' };
+        if (c.seconds != null && (!Number.isFinite(c.seconds) || c.seconds < .4 || c.seconds > 8)) return { ok: false, msg: 'Use 0.4 to 8 seconds.' };
+        return game.showOpening(c.seconds) ? { ok: true, shot: game.opening.D.project() } : { ok: false, msg: 'Start before the bell, with the round unpaused.' };
+      }
       if (cmd === 'mma.state') return { ok: true, state: game.snapshot() };
       if (cmd === 'mma.rematch') return game.rematch();
       if (cmd === 'mma.level') return game.setLevel(c.level);
