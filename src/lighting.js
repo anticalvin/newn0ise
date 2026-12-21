@@ -7,7 +7,43 @@ const hhmm=h=>{const m=Math.round(((h%24)+24)%24*60);return String(Math.floor(m/
 export function createLighting(c){
   const {THREE,scene,camera,key,hemi,rim,deps,overlay,tc}=c,ctx=c;
   const L={on:false,sky:true,stars:true,moon:true,hour:11,auto:false,speed:.5,lat:40,season:.5,north:0,haze:.35,clouds:.35,sunK:1,exp:1,fog:0,reach:12,shadowRes:2048};
+  const initialSun={...L};
   let sky=null,stars=null,saved=null,fogMine=false,dirV=new THREE.Vector3(0,1,0),elDeg=40,ct=0;
+  let studioHook=()=>{},summaryHook=()=>{};
+  const refreshSummary=()=>{studioHook();summaryHook();};
+  const rec=l=>({intensity:l.intensity,color:'#'+l.color.getHexString(),pos:l.position.toArray(),...(l.target?{target:l.target.position.toArray()}:{}),...(l.groundColor?{ground:'#'+l.groundColor.getHexString()}:{} )});
+  const captureStudio=()=>({key:rec(key),fill:rec(hemi),rim:rec(rim)});
+  const defaultStudio=captureStudio();
+  const studioData=()=>structuredClone(saved?saved.studio:captureStudio());
+  const finite=(n,f)=>Number.isFinite(n)?n:f;
+  const vec=(v,f)=>Array.isArray(v)&&v.length>=3?v.slice(0,3).map((x,i)=>finite(x,f[i])):[...f];
+  const colour=(x,f)=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)?x:f;
+  function cleanStudio(d){
+    const data={};
+    for(const k of ['key','fill','rim']){
+      const f=defaultStudio[k],r=d?.[k];
+      data[k]={intensity:Math.max(0,finite(r?.intensity,f.intensity)),color:colour(r?.color,f.color),pos:vec(r?.pos,f.pos)};
+      if(f.target)data[k].target=vec(r?.target,f.target);
+      if(f.ground)data[k].ground=colour(r?.ground,f.ground);
+    }
+    return data;
+  }
+  function putStudio(d){
+    for(const [k,l] of [['key',key],['fill',hemi],['rim',rim]]){
+      const r=d[k];l.intensity=r.intensity;l.color.set(r.color);l.position.fromArray(r.pos);
+      if(r.target){l.target.position.fromArray(r.target);l.target.updateMatrixWorld();}
+      if(r.ground)l.groundColor.set(r.ground);
+    }
+  }
+  function setStudio(d){
+    const next=cleanStudio(d);if(saved)saved.studio=next;else putStudio(next);
+    deps().bump();refreshSummary();
+  }
+  function setEnvironment(v){
+    const d=deps();d.S.env=Math.max(0,finite(v,d.S.env));
+    if(L.on)apply();else{scene.environmentIntensity=d.S.env;d.bump();}
+    refreshSummary();
+  }
   const C=(h)=>new THREE.Color(h),tmp=new THREE.Color();
   const mix=(a,b,t)=>tmp.copy(C(a)).lerp(C(b),clamp(t,0,1)).clone();
   /* where the sun is: declination from the season, hour angle from the time, then elevation and azimuth */
@@ -37,14 +73,20 @@ export function createLighting(c){
     scene.add(sky,stars);
   }
   function save(){
-    if(saved)return;const d=deps();
-    saved={ki:key.intensity,kc:key.color.clone(),kp:key.position.clone(),hi:hemi.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),ri:rim.intensity,rc:rim.color.clone(),rp:rim.position.clone(),env:d.S.env,fog:scene.fog};
+    if(saved)return;
+    const sc=key.shadow.camera;
+    saved={studio:captureStudio(),fog:scene.fog,shadow:[sc.left,sc.right,sc.top,sc.bottom,sc.near,sc.far],res:key.shadow.mapSize.toArray()};
+  }
+  function shadowSize(x,y=x){
+    if(key.shadow.mapSize.x===x&&key.shadow.mapSize.y===y)return;
+    key.shadow.mapSize.set(x,y);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null;}
   }
   function restore(){
-    if(!saved)return;const d=deps();
-    key.intensity=saved.ki;key.color.copy(saved.kc);key.position.copy(saved.kp);hemi.intensity=saved.hi;hemi.color.copy(saved.hc);hemi.groundColor.copy(saved.hg);
-    rim.intensity=saved.ri;rim.color.copy(saved.rc);rim.position.copy(saved.rp);scene.environmentIntensity=saved.env;if(fogMine)scene.fog=saved.fog;fogMine=false;
-    key.target.position.set(0,0,0);saved=null;d.bump();
+    if(!saved)return;const d=deps(),sc=key.shadow.camera;
+    putStudio(saved.studio);scene.environmentIntensity=d.S.env;
+    [sc.left,sc.right,sc.top,sc.bottom,sc.near,sc.far]=saved.shadow;sc.updateProjectionMatrix();
+    shadowSize(...saved.res);
+    if(fogMine)scene.fog=saved.fog;fogMine=false;saved=null;d.bump();
   }
   /* push everything the time of day decides onto the lights, the sky and the reflections */
   function apply(){
@@ -55,7 +97,7 @@ export function createLighting(c){
     key.position.set(tg.x+dir.x*R,tg.y+Math.max(dir.y,.02)*R,tg.z+dir.z*R);
     key.color.copy(mix('#ff7a38','#fff3df',sm(3,34,elDeg)));key.intensity=L.sunK*L.exp*2.1*sm(-1.5,9,elDeg)*(.4+.6*high);
     const sc=key.shadow.camera;sc.left=sc.bottom=-L.reach;sc.right=sc.top=L.reach;sc.near=.5;sc.far=90;sc.updateProjectionMatrix();
-    if(key.castShadow&&key.shadow.mapSize.x!==L.shadowRes){key.shadow.mapSize.set(L.shadowRes,L.shadowRes);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null;}}
+    if(key.castShadow)shadowSize(L.shadowRes);
     /* the second light is the moon at night and a cool fill from the other side by day */
     if(day>.25||!L.moon){rim.position.set(tg.x-dir.x*10,tg.y+4,tg.z-dir.z*10);rim.color.copy(C('#b4c4ff'));rim.intensity=.35*day*L.exp;}
     else{rim.position.set(tg.x-dir.x*10,tg.y+Math.max(-dir.y,.1)*10,tg.z-dir.z*10);rim.color.copy(C('#8fa8ff'));rim.intensity=.7*night*L.exp;}
@@ -69,7 +111,7 @@ export function createLighting(c){
     const sk=clamp(night*1.1-.1,0,1);stars.material.color.setScalar(sk);if(sk<.02)stars.visible=false;
     d.bump();
   }
-  function setOn(v){L.on=!!v;if(L.on)apply();else{if(sky){sky.visible=false;stars.visible=false;}restore();}deps().bump();}
+  function setOn(v){L.on=!!v;if(L.on)apply();else{if(sky){sky.visible=false;stars.visible=false;}restore();}deps().bump();rebuild();refreshSummary();}
   /* lights you add. Each has a gizmo (a dot for the light, a diamond for where it aims, a beam outline) that lives in the overlay scene,
      so it never reaches an export, a render or a screenshot. The gizmo and the panel edit the same record. */
   const rig=[];let seq=0,sel=null,part='light',listHook=()=>{},paneSync=[],paneRepaint=()=>{};
@@ -118,21 +160,31 @@ export function createLighting(c){
     const d=deps(),item=REC(type,patch,fb);
     const r=d.api.light({op:'add',type,temp:item.temp,size:item.size,decay:item.decay,color:item.color,intensity:item.intensity,pos:item.pos,target:item.target,angle:item.angle,penumbra:item.penumbra,shadow:item.shadow,on:item.on});
     item.id=r.id;item.name=(patch&&patch.name)||NAMES[type]+' '+(++seq);if(patch&&patch.set)item.set=patch.set;
-    makeGizmo(item);rig.push(item);d.bump();listHook();return item;
+    makeGizmo(item);rig.push(item);d.bump();listHook();refreshSummary();return item;
   }
-  const addLight=async(type,patch)=>addSync(type,patch);
+  const addLight=async(type,patch)=>{const item=addSync(type,patch);paneRepaint();return item;};
   function setSync(item,patch){
     Object.assign(item,patch);if(patch.pos)item.pos=r3(item.pos);if(patch.target)item.target=r3(item.target);const d=deps();
     d.api.light({op:'set',id:item.id,temp:item.temp,size:item.size,decay:item.decay,color:item.color,intensity:item.intensity,pos:item.pos,target:item.target,angle:item.angle,penumbra:item.penumbra,shadow:item.shadow,on:item.on});
-    syncGizmo(item);d.bump();
+    syncGizmo(item);d.bump();refreshSummary();
   }
   const setLight=async(item,patch)=>setSync(item,patch);
   function removeSync(item){
-    const d=deps();if(sel===item)select(null);d.api.light({op:'delete',id:item.id});killGizmo(item);rig.splice(rig.indexOf(item),1);d.bump();listHook();
+    const d=deps();if(sel===item)select(null);d.api.light({op:'delete',id:item.id});killGizmo(item);rig.splice(rig.indexOf(item),1);d.bump();listHook();refreshSummary();
   }
   const removeLight=async item=>removeSync(item);
   function clearSync(){for(const it of rig.slice())removeSync(it);}
-  const clearLights=async()=>clearSync();
+  const clearLights=async()=>{clearSync();paneRepaint();};
+  const MATERIAL_SET='material-preset';
+  const removeMaterialRig=()=>{rig.filter(it=>it.set===MATERIAL_SET).forEach(removeSync);paneRepaint();};
+  function materialRig(records){
+    const old=rig.filter(it=>it.set===MATERIAL_SET),next=[];
+    // Create the replacement before removing anything, and only replace records tagged by this workflow.
+    try{for(const r of records)next.push(addSync(r.type,{...r,set:MATERIAL_SET}));}
+    catch(e){next.forEach(removeSync);throw e;}
+    old.forEach(removeSync);paneRepaint();
+    return next;
+  }
   const clean=({type,color,intensity,temp,size,decay,pos,target,angle,penumbra,shadow,on,name,set})=>({type,color,intensity,temp,size,decay,pos:[...pos],target:[...(target||[0,0,0])],angle,penumbra,shadow:!!shadow,on:on!==false,name,...(set?{set}:{})});
   /* selection: a light or its aim point is picked in the viewport or the list; the transform gizmo moves it */
   function select(item,p){
@@ -157,16 +209,16 @@ export function createLighting(c){
   const rigData=()=>rig.map(clean);
   function setRig(arr,fb){
     arr=arr||[];const same=arr.length===rig.length&&arr.every((a,i)=>a.type===rig[i].type);const keep=sel?rig.indexOf(sel):-1,kp=part;
-    if(same)arr.forEach((a,i)=>{const c=clean(a);if(JSON.stringify(clean(rig[i]))!==JSON.stringify(c))setSync(rig[i],c);});
+    if(same)arr.forEach((a,i)=>{const c=clean(a),r=rig[i];if(JSON.stringify(clean(r))!==JSON.stringify(c)){if(!c.set)delete r.set;setSync(r,c);}});
     else{clearSync();arr.forEach(a=>addSync(a.type,a,fb));}
     if(keep>=0&&rig[keep]){sel=null;select(rig[keep],kp);}else if(sel&&!rig.includes(sel))select(null);
     listHook();paneRepaint();
   }
-  const state=()=>({L:{...L,auto:false},rig:rigData()});
+  const state=()=>({L:{...L,auto:false},rig:rigData(),studio:studioData()});
   async function restoreState(s,fb){
-    if(!s)return;clearSync();Object.assign(L,s.L||{});L.auto=false;
+    if(!s)return;setOn(false);clearSync();setStudio(s.studio||defaultStudio);Object.assign(L,initialSun,s.L||{});L.auto=false;
     for(const it of s.rig||[])addSync(it.type,it,fb);
-    setOn(L.on);
+    setOn(L.on);paneRepaint();
   }
   /* an editable three-light portrait rig. It only ADDS lights (your other lights, the sun and the environment stay), and its lights are named so the set can be removed again. */
   function portrait(){
@@ -181,6 +233,44 @@ export function createLighting(c){
       mkOne('spot',{name:'Portrait rim',pos:P(.5,.65,-1.0),color:'#ffffff',intensity:45*R*R/9,angle:35,penumbra:.6})];
   }
   const removePortrait=()=>{rig.filter(i=>i.set==='portrait').forEach(removeSync);};
+  /* The authored Studio rig is separate from both the environment map and temporary viewport fill. */
+  function studioPane(parent,ui){
+    const {el,btn,sec,sliderRow}=ui,s=sec(parent,'Scene lighting'),row=el('div','chips'),note=el('div','note');
+    const manual=el('div'),events=[];
+    const useStudio=btn('Use Studio lights','',()=>{setOn(false);ctx.commit?.();});
+    let restoreFill=2;
+    const compare=btn('Without preview fill','',()=>{
+      const {S}=deps();if(S.bright!==0)restoreFill=S.bright??2;
+      ctx.setPreviewFill?.(S.bright===0?restoreFill:0);refreshSummary();
+    });
+    compare.dataset.lightingCompare='1';
+    const neutral=btn('Neutral studio','',()=>{
+      const st=structuredClone(defaultStudio);
+      st.key.color='#ffffff';st.fill.color='#ffffff';st.fill.ground='#434343';st.rim.color='#ffffff';
+      setStudio(st);ctx.commit?.();
+    });
+    const back=btn('Back to material','',()=>ctx.returnMaterial?.());back.hidden=true;back.dataset.lightingBack='1';
+    for(const b of [compare,useStudio,back,neutral])b.style.minHeight='44px';
+    row.append(compare,useStudio,back);s.append(note,row,manual);
+    manual.append(el('div','note','Neutral studio resets only the three built-in lights. It keeps the environment and every light you added.'));
+    const options=el('div','chips');options.append(neutral);manual.append(options);
+    const add=(label,get,set,min,max,step,fmt)=>events.push(sliderRow(manual,label,get,v=>{if(L.on)return;set(v);deps().bump();refreshSummary();},min,max,step,fmt).sync);
+    const horizontal=()=>Math.hypot(key.position.x,key.position.z);
+    const angle=key=>Math.round(key);
+    add('Key strength',()=>key.intensity,v=>{key.intensity=clamp(v,0,20);},0,6,.1);
+    add('Key direction',()=>((Math.atan2(key.position.z,key.position.x)/rad)+360)%360,v=>{const r=horizontal()||5;key.position.x=r*Math.cos(v*rad);key.position.z=r*Math.sin(v*rad);},0,360,1,v=>angle(v)+'°');
+    add('Key elevation',()=>Math.atan2(key.position.y,horizontal())/rad,v=>{key.position.y=(horizontal()||5)*Math.tan(clamp(v,-80,80)*rad);},-80,80,1,v=>angle(v)+'°');
+    add('Ambient fill',()=>hemi.intensity,v=>{hemi.intensity=clamp(v,0,20);},0,2,.05);
+    add('Rim strength',()=>rim.intensity,v=>{rim.intensity=clamp(v,0,20);},0,3,.05);
+    const sync=()=>{
+      const preview=ctx.canPreview?.()!==false,off=deps().S.bright===0;
+      compare.disabled=!preview;compare.setAttribute('aria-pressed',off);
+      manual.hidden=L.on;useStudio.hidden=!L.on;back.hidden=!ctx.hasMaterialReturn?.();
+      note.textContent=(L.on?'Sun and sky owns the key, fill and rim. Your Studio settings are kept.':'Studio lights shape the scene; the environment controls reflections and image-based light.')+' '+(preview?'Without preview fill shows the authored lights in this view. This only affects the viewport and viewport PNG, not your saved lighting or Final Render.':'WebGL preview is unavailable; lighting values remain editable and saved.');
+      if(!L.on)for(const f of events)f();
+    };
+    studioHook=sync;sync();
+  }
   /* ---- panel ---- */
   let paneHost=null,rebuild=()=>{},syncTime=null;
   function pane(parent,ui){
@@ -192,7 +282,7 @@ export function createLighting(c){
       s.appendChild(el('div','note','A real sun path with a sky, clouds, stars and a moon. Time, place and season decide the light. Off, your scene keeps the lights it has.'));
       const tg=el('div','chips');
       const tgl=(label,get,fn)=>{const b=el('button','chip',label);b.setAttribute('aria-pressed',!!get());b.addEventListener('click',()=>{fn(!get());b.setAttribute('aria-pressed',!!get());});tg.appendChild(b);};
-      tgl('Sun and sky',()=>L.on,v=>{setOn(v);build();});
+      tgl('Sun and sky',()=>L.on,v=>{setOn(v);ctx.commit?.();});
       if(L.on){tgl('Sky',()=>L.sky,v=>{L.sky=v;apply();});tgl('Stars',()=>L.stars,v=>{L.stars=v;apply();});tgl('Moon',()=>L.moon,v=>{L.moon=v;apply();});
         tgl('Play day',()=>L.auto,v=>{L.auto=v;if(!v)apply();});}
       s.appendChild(tg);
@@ -228,13 +318,15 @@ export function createLighting(c){
       list.innerHTML='';paneSync=[];
       if(!rig.length)list.appendChild(el('div','note','No lights yet.'));
       rig.forEach(it=>{
-        const b=el('button','chip',(sel===it?'▾ ':'▸ ')+it.name+(it.on===false?' (off)':''));b.setAttribute('aria-expanded',sel===it);b.style.margin='4px 0';b.addEventListener('click',()=>{if(sel===it)select(null);else select(it);});list.appendChild(b);
+        const b=el('button','chip',(sel===it?'▾ ':'▸ ')+it.name+(it.set===MATERIAL_SET?' · Material preset':'')+(it.on===false?' (off)':''));b.setAttribute('aria-expanded',sel===it);b.style.margin='4px 0';b.addEventListener('click',()=>{if(sel===it)select(null);else select(it);});list.appendChild(b);
         if(sel!==it)return;
         const box=el('div');box.style.cssText='padding:4px 0 8px';
         const done=()=>commit();
         const cr=el('div','row');cr.innerHTML='<label>Colour</label><input type="color" style="width:100%;height:28px;border:1px solid var(--line);background:none;padding:0"><output></output>';
         const ci=cr.querySelector('input');ci.value=it.color;ci.addEventListener('input',()=>setSync(it,{color:ci.value}));ci.addEventListener('change',done);box.appendChild(cr);
         const S1=(label,get,fn,lo,hi,st,fmt)=>{const r=sliderRow(box,label,get,fn,lo,hi,st,fmt);if(r&&r.sync)paneSync.push(r.sync);return r;};
+        if(it.type==='area')box.appendChild(el('div','note','Area softbox: shapes highlights on PBR materials. It does not cast viewport shadows; Final Render approximates it as a soft emitter.'));
+        if(it.type==='amb')box.appendChild(el('div','note','Hemisphere fill. Position changes which side is lit, not distance. This light does not cast shadows.'));
         S1('Strength',()=>it.intensity,v=>setSync(it,{intensity:v}),0,it.type==='dir'?10:it.type==='amb'?3:it.type==='area'?60:300,it.type==='dir'||it.type==='amb'?.05:1);
         S1('Warmth',()=>it.temp||6500,v=>setSync(it,{temp:v}),2000,10000,100,v=>Math.round(v)+' K');
         if(it.type!=='dir'&&it.type!=='amb')S1(it.type==='area'?'Panel size':'Softness',()=>it.size,v=>setSync(it,{size:v}),it.type==='area'?.2:0,it.type==='area'?6:1.5,.05);
@@ -242,7 +334,12 @@ export function createLighting(c){
         box.appendChild(el('div','sub','Position'));
         ['X','Y','Z'].forEach((a,i)=>S1(a,()=>it.pos[i],v=>{const p=[...it.pos];p[i]=v;setSync(it,{pos:p});},-25,25,.05));
         if(aims(it.type)){box.appendChild(el('div','sub','Aims at'));['X','Y','Z'].forEach((a,i)=>S1(a,()=>it.target[i],v=>{const p=[...it.target];p[i]=v;setSync(it,{target:p});},-25,25,.05));
-          const row2=el('div','chips');row2.append(btn('Aim at selected object','',()=>{const d=deps(),S=d.S,o=S.objs.find(x=>x.id===S.sel&&x.holder);if(!o){toast('Select an object first, then aim the light at it.');return;}const bb=new THREE.Box3().setFromObject(o.holder),c=bb.getCenter(new THREE.Vector3());setSync(it,{target:c.toArray()});paneSync.forEach(f=>f());commit();}));box.appendChild(row2);}
+          const row2=el('div','chips'),pickObj=el('select','field');
+          pickObj.setAttribute('aria-label','Aim point: object');
+          const blank=el('option');blank.textContent='Choose an object';blank.value='';pickObj.append(blank);
+          for(const o of deps().S.objs.filter(x=>x.holder)){const opt=el('option');opt.textContent=o.name;opt.value=String(o.id);pickObj.append(opt);}
+          const aim=btn('Aim at object','',()=>{const o=deps().S.objs.find(x=>String(x.id)===pickObj.value&&x.holder);if(!o){toast('Choose an object first.');return;}const c=new THREE.Box3().setFromObject(o.holder).getCenter(new THREE.Vector3());setSync(it,{target:c.toArray()});paneSync.forEach(f=>f());commit();});
+          aim.disabled=true;pickObj.addEventListener('change',()=>{aim.disabled=!pickObj.value;});row2.append(pickObj,aim);box.appendChild(row2);}
         if(it.type==='spot'){S1('Cone angle',()=>it.angle,v=>setSync(it,{angle:v}),5,80,1,v=>Math.round(v)+'°');S1('Edge softness',()=>it.penumbra,v=>setSync(it,{penumbra:v}),0,1,.01);}
         if(it.type!=='point'&&it.type!=='area'&&it.type!=='amb'){
           const sb=el('button','chip','Casts shadows');sb.setAttribute('aria-pressed',!!it.shadow);
@@ -260,15 +357,14 @@ export function createLighting(c){
   function summary(parent,ui){
     const {el,sec}=ui,s=sec(parent,'What lights this scene');const box=el('div','note');s.appendChild(box);
     const paint=()=>{const d=deps(),S=d.S,n=rig.filter(i=>i.on!==false).length;
-      const rows=[['Environment',(S.hdri?'HDRI':'Studio room')+' · strength '+(+S.env).toFixed(2)],
+      const rows=[['Environment',(S.hdri?'HDRI':'Studio room')+' · base strength '+(+S.env).toFixed(2)+(L.on?' · scaled by daylight':'')],
         [L.on?'Sun and sky':'Studio key light',L.on?'on · it drives the key light and the sky':'strength '+(+key.intensity).toFixed(1)],
         ['Scene lights',n?n+' on'+(rig.length>n?' · '+(rig.length-n)+' off':''):'none'],
         ['Shadows',S.shadows?'on':'off for the whole scene']];
       box.innerHTML='';rows.forEach(([k,v])=>{const r=el('div');r.textContent=k+': '+v;box.appendChild(r);});};
     paint();summaryHook=paint;
   }
-  let summaryHook=()=>{};
-    return {L,pane,summary,state,restoreState,setRig,rigData,apply,setOn,addLight,removeLight,clearLights,rig,select,pick,frame,show,tc,toggle(it){setSync(it,{on:it.on===false});listHook();paneRepaint();},remove(it){removeSync(it);paneRepaint();},portrait,removePortrait,get sel(){return sel;},get part(){return part;},refreshSummary:()=>summaryHook(),setListHook(f){listHook=f;},gizmoOn:()=>rig.length>0,
+    return {L,pane,studioPane,summary,state,restoreState,studioData,setStudio,setEnvironment,materialRig,removeMaterialRig,setRig,rigData,apply,setOn,addLight,removeLight,clearLights,rig,select,pick,frame,show,tc,toggle(it){setSync(it,{on:it.on===false});listHook();paneRepaint();},remove(it){removeSync(it);paneRepaint();},portrait,removePortrait,get sel(){return sel;},get part(){return part;},refreshSummary,setListHook(f){listHook=f;},gizmoOn:()=>rig.length>0,
     get on(){return L.on;},setHour(h){L.hour=((h%24)+24)%24;apply();},
     sunInfo:()=>({elevation:elDeg,dir:dirV.toArray()}),
     skyMesh:()=>sky&&sky.visible?sky:null,

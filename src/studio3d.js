@@ -124,7 +124,7 @@ let envTex=null;
 let hdrEnv=null,hdrRaw=null;
 let renderUI=null;
 function renderScene(){if(renderUI){renderUI.close();renderUI=null;}if(MS)MS.paintOff();toast('Setting up the render…',1800);openRender({THREE,scene,camera,S,toast,getHdr:()=>hdrRaw,aspect:()=>canvas.clientWidth/Math.max(1,canvas.clientHeight),target:controls.target}).then(r=>{renderUI=r;}).catch(e=>{console.error(e);toast('Couldn’t start the render.');});}
-function setEnvHdr(t){hdrRaw=t||null;try{if(hdrEnv){hdrEnv.dispose();hdrEnv=null;}if(t){const pm=new THREE.PMREMGenerator(renderer);hdrEnv=pm.fromEquirectangular(t).texture;scene.environment=hdrEnv;}else scene.environment=envTex;scene.environmentIntensity=S.env;bump();}catch(e){console.warn('env',e);}}
+function setEnvHdr(t){hdrRaw=t||null;try{if(hdrEnv){hdrEnv.dispose();hdrEnv=null;}if(t){const pm=new THREE.PMREMGenerator(renderer);hdrEnv=pm.fromEquirectangular(t).texture;scene.environment=hdrEnv;}else scene.environment=envTex;LGT.setEnvironment(S.env);}catch(e){console.warn('env',e);}}
 function setupEnv(){try{const pm=new THREE.PMREMGenerator(renderer);envTex=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environment=envTex;scene.environmentIntensity=S.env;}catch(e){console.warn('env failed',e);}}
 /* the floor: an anti-aliased grid drawn in a shader (1 m lines, a stronger line every 5 m, the two world axes), fading out with distance.
    Thin GL lines vanished at the viewport's render scale, which left a new scene looking blank. */
@@ -139,7 +139,13 @@ const tcHelper=tc.getHelper?tc.getHelper():tc;
 const overlay=new THREE.Scene();overlay.add(tcHelper);
 tcHelper.traverse(n=>{n.userData.noView=true;});
 let PR=null; // pose rig, created once the studio is up
-const LGT=createLighting({THREE,scene,camera,key,hemi,rim,overlay,tc,deps:()=>({S,bump,api,controls}),commit:()=>{try{markDirty();setTimeout(uPush,0);}catch(e){}},deselectObject:()=>{try{selectObj(null);}catch(e){}},reveal:()=>{
+let lightReturn=null;
+const LGT=createLighting({THREE,scene,camera,key,hemi,rim,overlay,tc,deps:()=>({S,bump,get api(){return api;},controls}),
+  canPreview:()=>!!window.__renderer?.ok,
+  setPreviewFill:v=>{S.bright=v;const t=$('#bLight');if(t)t.textContent='Light: '+BRIGHT[v][2];bump();},
+  hasMaterialReturn:()=>!!lightReturn,
+  returnMaterial:()=>{const a=lightReturn;lightReturn=null;LGT.select(null);if(a?.id!=null&&objById(a.id))selectObj(a.id);setTab(a?.tab||'mat');},
+  commit:()=>{try{markDirty();setTimeout(uPush,0);}catch(e){}},deselectObject:()=>{try{selectObj(null);}catch(e){}},reveal:()=>{
   showPage('light');
   const lights=$('#sceneLights');
   lights.open=true;
@@ -2232,7 +2238,7 @@ function setTab(id){
   const disp=id==='mat'?'look':id;if(id==='mat'||id==='look')S.lookSub=id;
   TABN.forEach(([k])=>{$('#tab_'+k).setAttribute('aria-selected',k===disp);paneEls[k].hidden=k==='mat'?id!=='mat':k==='look'?disp!=='look':k!==id;});
   if(paneEls.lookfx)paneEls.lookfx.hidden=id==='mat';
-  if(lookSw)lookSw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===id)));
+  if(lookSw)lookSw.querySelectorAll('button[data-sub]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===id)));
   try{const t=$('#tab_'+disp);if(t&&t.scrollIntoView&&!mqDesk.matches)tabsEl.scrollTo({left:t.offsetLeft-tabsEl.clientWidth/2+t.offsetWidth/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}catch(e){}
   panes.scrollTop=0;S.tab=id;try{syncQuick(id);}catch(e){}try{SIG&&SIG.onTab(id);}catch(e){console.error(e);}try{setSelBox();}catch(e){}try{paintBar();}catch(e){}
   if(id!=='mat'&&MS)MS.paintOff();
@@ -2261,7 +2267,9 @@ function buildQuick(){
   const q=el('div','quick');q.id='quick';q.setAttribute('role','group');q.setAttribute('aria-label','Scene controls');
   sheetEl.insertBefore(q,tabsEl);
 }
+function materialToLighting(){lightReturn={tab:S.tab,id:S.sel};showPage('light');LGT.refreshSummary();}
 function showPage(key){
+  if(key!=='light')lightReturn=null;
   sheetEl.classList.remove('more');
   scenePage=key;
   if(S.tab!=='scene')setTab('scene');
@@ -2324,6 +2332,7 @@ function buildTabs(){
   {const lp=paneEls.look,fx=el('div');fx.id='pane_lookfx';paneEls.lookfx=fx;
    lookSw=el('div','lksw');lookSw.setAttribute('role','group');lookSw.setAttribute('aria-label','Look and material');
    [['mat','Material'],['look','Effects look']].forEach(([v,l])=>{const b=el('button','chip',l);b.type='button';b.dataset.sub=v;b.addEventListener('click',()=>setTab(v));lookSw.appendChild(b);});
+   const light=btn('Lighting','chip',materialToLighting);light.dataset.sceneLighting='1';light.style.minHeight='44px';lookSw.append(light);
    lp.append(lookSw,paneEls.mat,fx);}
 }
 
@@ -2418,16 +2427,13 @@ function buildScenePane(){
   autoPanel(motion);
   const env=disclosure(light,'Environment & background');
   const sE=sec(env);
-  sE.appendChild(el('div','note','The light that comes from all around: reflections and soft fill. Pick an HDRI in Material, or keep the studio room.'));
-  sliderRow(sE,'Strength',()=>S.env,v=>{S.env=v;scene.environmentIntensity=v;hemi.intensity=.2+v*.7;bump();LGT.refreshSummary();},0,2,.05);
+  sE.appendChild(el('div','note','Environment strength changes reflections and image-based light, not the Studio ambient fill. Pick an HDRI in Material, or keep the studio room.'));
+  sliderRow(sE,'Environment strength',()=>S.env,LGT.setEnvironment,0,2,.05);
   sliderRow(sE,'Rotation',()=>S.envRot||0,v=>{S.envRot=v;scene.environmentRotation.y=v*Math.PI/180;bump();},0,360,1,v=>Math.round(v)+'°');
   const bgrow=el('div','row');bgrow.innerHTML='<label>Background</label><input type="color" value="#0b0b0c" style="width:100%;height:28px;border:1px solid var(--line);background:none;padding:0"><output></output>';
   bgrow.querySelector('input').addEventListener('input',e=>{S.bg=e.target.value;bump();});sE.appendChild(bgrow);
-  const sK=sec(light,'Studio light');light.prepend(sK);
-  sK.appendChild(el('div','note','The one default light. Sun and sky takes it over while it is on.'));
-  sliderRow(sK,'Strength',()=>key.intensity,v=>{key.intensity=v;bump();LGT.refreshSummary();},0,6,.1);
-  sliderRow(sK,'Angle',()=>S.lightAz??45,v=>{S.lightAz=v;const r=Math.hypot(key.position.x,key.position.z)||4,a=v*Math.PI/180;key.position.x=Math.cos(a)*r;key.position.z=Math.sin(a)*r;bump();},0,360,1,v=>Math.round(v)+'°');
-  sliderRow(sK,'Height',()=>S.lightEl??50,v=>{S.lightEl=v;key.position.y=2+v/100*8;bump();},0,100,1,v=>Math.round(v)+'%');
+  const studioHost=el('div');light.prepend(studioHost);
+  LGT.studioPane(studioHost,{el,btn,sec,sliderRow});
   const s3=sec(disclosure(light,'Ground, shadows & quality'));
   const sg=el('div','chips');
   const tgc=(label,on,fn)=>{const b=el('button','chip',label);b.setAttribute('aria-pressed',on);b.addEventListener('click',()=>{on=!on;b.setAttribute('aria-pressed',on);fn(on);LGT.refreshSummary();});sg.appendChild(b);};
@@ -2898,7 +2904,7 @@ function buildHud(){
   $('#eShape').addEventListener('click',()=>{const o=addPrimitive('Cube');selectObj(o.id);bump();});
   $('#eDemo').addEventListener('click',()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}});
   $('#bMat').addEventListener('click',()=>{setTab('mat');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);});
-  {const bl=$('#bLight');if(bl){try{const v=localStorage.getItem('n0.bright');S.bright=v==null?2:clamp(+v,0,3);}catch(e){S.bright=2;}const paint=()=>{bl.textContent='Light: '+BRIGHT[S.bright][2];};paint();bl.addEventListener('click',()=>{S.bright=(S.bright+1)%4;try{localStorage.setItem('n0.bright',S.bright);}catch(e){}paint();bump();});}}
+  {const bl=$('#bLight');if(bl){try{const v=localStorage.getItem('n0.bright');S.bright=v==null?2:clamp(+v,0,3);}catch(e){S.bright=2;}const paint=()=>{bl.textContent='Light: '+BRIGHT[S.bright][2];};paint();bl.addEventListener('click',()=>{S.bright=(S.bright+1)%4;try{localStorage.setItem('n0.bright',S.bright);}catch(e){}paint();LGT.refreshSummary();bump();});}}
   $('#bGrid').addEventListener('click',()=>{S.grid=!S.grid;$('#bGrid').setAttribute('aria-pressed',S.grid);});
   $('#bSpin').addEventListener('click',()=>{S.spin=!S.spin;$('#bSpin').setAttribute('aria-pressed',S.spin);});
   $('#bImport').addEventListener('click',()=>{$('#file').accept=FILE_ACCEPT;$('#file').click();});
@@ -2917,7 +2923,7 @@ function buildHud(){
 
 /* ---------- boot ---------- */
 PR=window.__pose=createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById,bump,toast,markDirty});PR.onChange=()=>{try{refreshInspector();}catch(e){}};
-window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({THREE,camera,canvas,S,objById,bump,toast,onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),changed:()=>markDirty(),save:()=>saveProject(),open:()=>{const f=$('#file'),prev=f.accept;const reset=()=>{f.accept=prev;f.removeEventListener('change',reset);f.removeEventListener('cancel',reset);};f.accept='.zip';f.addEventListener('change',reset);f.addEventListener('cancel',reset);f.click();},LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,createBall,fxOpen,gotoTab:k=>{setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:v=>{scene.environmentIntensity=v;hemi.intensity=.2+v*.7;},pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildQuick();buildHud();buildScenePane();MODELS=KIT.modelsPane(paneEls.models);MKP=buildModelKit();buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
+window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({THREE,camera,canvas,S,objById,bump,toast,onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),changed:()=>markDirty(),save:()=>saveProject(),open:()=>{const f=$('#file'),prev=f.accept;const reset=()=>{f.accept=prev;f.removeEventListener('change',reset);f.removeEventListener('cancel',reset);};f.accept='.zip';f.addEventListener('change',reset);f.addEventListener('cancel',reset);f.click();},LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,createBall,fxOpen,gotoTab:k=>{if(k==='light')materialToLighting();else setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:LGT.setEnvironment,pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildQuick();buildHud();buildScenePane();MODELS=KIT.modelsPane(paneEls.models);MKP=buildModelKit();buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
 if(renderer){buildLookPane();}
 buildExportPane();
 setTab('scene');
@@ -3177,7 +3183,7 @@ function uApply(js){
   try{const d=JSON.parse(js);
     {const keep=new Set(d.objs.map(o=>o.id));S.objs.filter(o=>!keep.has(o.id)).forEach(o=>{removeObj(o.id);try{window.__bool&&window.__bool.restoreOriginals(o.id);}catch(e){}});}
     for(const od of d.objs){const o=objById(od.id);if(o)DOC.applyObject(o,od);}
-    DOC.applyStage(d.stage,{env:v=>{scene.environmentIntensity=v;hemi.intensity=.2+v*.7;},envRot:v=>{S.envRot=v;scene.environmentRotation.y=v*Math.PI/180;}});
+    DOC.applyStage(d.stage,{env:v=>{scene.environmentIntensity=v;},envRot:v=>{S.envRot=v;scene.environmentRotation.y=v*Math.PI/180;}});
     const so=objById(S.sel);if(so)apprLoad(so);
     renderObjList&&renderObjList();refreshInspector&&refreshInspector();try{surfRefresh();}catch(e){}bump();}
   finally{UH.busy=false;UH.last=uSnap();}
@@ -3308,7 +3314,7 @@ function placeAndPlay(){
 function setStart(){const o=S.objs.find(x=>x.meta&&x.meta.player);const t=o?o.holder.position:controls.target;S.start=[t.x,0,t.z];toast('Start set here');}
 const sim=createSim({THREE,S,bump,removeObj});
 const physUI=window.__physUI=createPhysUI({sim,S,THREE,camera,controls,addPrimitive,el,sec,btn,toast,chipRow,sliderRow,bump,renderObjList,selectObj});
-const api=createApi({sdfo:()=>SDFO,bool:window.__bool,doc:DOC,autoPlace,sim,THREE,S,scene,camera,controls,renderer,canvas,world,hemi,key,grid,PRIMS,addPrimitive,removeObj,objById,importOne,applyView,bump,frameAll,tick,walk,projectFiles,zipStore,GLTFExporter,renderObjList,refreshInspector,setShadowFlags,selectObj,waitFrames,requestResize:()=>{needResize=true;}});
+const api=createApi({sdfo:()=>SDFO,bool:window.__bool,doc:DOC,envStrength:LGT.setEnvironment,autoPlace,sim,THREE,S,scene,camera,controls,renderer,canvas,world,hemi,key,grid,PRIMS,addPrimitive,removeObj,objById,importOne,applyView,bump,frameAll,tick,walk,projectFiles,zipStore,GLTFExporter,renderObjList,refreshInspector,setShadowFlags,selectObj,waitFrames,requestResize:()=>{needResize=true;}});
 window.n0={run:api.run,describe:api.describe,walk,sim,playWorld};window.__playWorld=playWorld;
 const worldEd=createWorldEditor({lighting:LGT,doc:DOC,recolour:(o,hex)=>{if(SURF.textured(o)){SURF.recolour(o,hex,.9);bump();try{surfRefresh();}catch(e){}return true;}return false;},playWorld:()=>placeAndPlay(),setStart:()=>setStart(),openInEffects:()=>openInEffects(),THREE,S,api,sim,walk,camera,canvas,controls,tc,objById,selectObj,removeObj,bump,el,sec,btn,toast,renderObjList});
 if(physHost)physUI.section(physHost);
