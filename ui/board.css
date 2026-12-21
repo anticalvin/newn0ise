@@ -166,3 +166,16 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 #style .style-head{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-14px;z-index:1;background:var(--n-bg);padding:4px 0;border-bottom:1px solid var(--n-line)}
 #styleDone{min-height:44px}
 #styleFields{display:grid;gap:14px}
+
+/* Empty boards already offer creation beside Import. */
+#empty:not([hidden]):has([data-a="new"]) + .fab{display:none}
+#empty:not([hidden]):has([data-a="new"]){padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+@media(max-height:520px) and (orientation:landscape){
+ #lib{overflow-y:auto}
+ #lib .lib-find{display:flex;align-items:center;gap:12px}
+ #lib .search{flex:1;min-width:0}
+ #lib .seg{margin:0}
+ #lib #empty{padding:12px;gap:6px;flex:none}
+ #lib #empty p{max-width:60ch}
+ #lib #empty .row{margin:0}
+}

@@ -12,7 +12,7 @@
 const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(self.navigator.userAgent);
 const iso=r=>{try{if(SAFARI||!r||r.type==='opaque'||r.type==='opaqueredirect'||r.status===0)return r;const h=new Headers(r.headers);h.set('Cross-Origin-Opener-Policy','same-origin');h.set('Cross-Origin-Embedder-Policy','credentialless');return new Response(r.body,{status:r.status,statusText:r.statusText,headers:h});}catch(_){return r;}};
 const needsIso=r=>r.mode==='navigate'||r.destination==='worker'||r.destination==='sharedworker';
-const V='n0ise-v36',SHELL=['ui/launcher.css','./','ui/device.js','ui/parked.js','index.html','hub.html','offline.html','ui/tokens.css','ui/kit.css','ui/kit.js','ui/room.css','ui/ui.css','ui/launch.js','desktop.html','ui/desktop.css','assets/brand/ghost.svg','touch-guard.js','manifest.webmanifest','icon.svg','favicon.ico','assets/brand/apple-touch-icon.png','assets/brand/n0ise-192.png','ui/update.js'];
+const V='n0ise-v37',SHELL=['ui/launcher.css','./','ui/device.js','ui/parked.js','index.html','hub.html','offline.html','ui/tokens.css','ui/kit.css','ui/kit.js','ui/room.css','ui/ui.css','ui/launch.js','desktop.html','ui/desktop.css','assets/brand/ghost.svg','touch-guard.js','manifest.webmanifest','icon.svg','favicon.ico','ui/update.js'];
 const LAUNCHER=/(^|\/)(index\.html|hub\.html|hub)?$/;
 /* clean addresses (/lab, /studio, /3d) are served by the .html file of the same name; offline, a navigation to one falls back to that cached file */
 const htmlTwin=u=>{const p=u.pathname.replace(/\/+$/,'');return !p||/\.[a-z0-9]+$/i.test(p)?null:p+'.html';};
@@ -21,7 +21,15 @@ self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.a
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='n0-share').map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 const put=(r,res)=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp)).catch(()=>{});}return res;};
 const cacheFirst=r=>caches.match(r).then(m=>m||fetch(r).then(res=>put(r,res)));
-const swr=r=>caches.match(r,{ignoreSearch:false}).then(m=>{const n=fetch(r,{cache:'no-cache'}).then(res=>put(r,res)).catch(()=>m);return m||n;});
+const swr=async r=>{
+  const cached=await caches.match(r);
+  const fresh=fetch(r,{cache:'no-cache'}).then(res=>put(r,res)).catch(async()=>{
+    // A cold deep link can have a query string or use the clean /hub route.
+    return cached || await caches.match(r,{ignoreSearch:true}) ||
+      await twin(r,new URL(r.url)) || await caches.match('offline.html') || Response.error();
+  });
+  return cached || fresh;
+};
 const netFirst=r=>fetch(r,{cache:'no-cache'}).then(res=>put(r,res)).catch(()=>caches.match(r).then(m=>m||caches.match(r,{ignoreSearch:true})).then(m=>m||twin(r,new URL(r.url))).then(m=>m||(r.mode==='navigate'?caches.match('offline.html'):Response.error())));
 /* Web Share Target: a .n0world shared to n0ise from another app arrives as a POST; keep the file in a cache for the viewer page, then send the browser there */
 const shareTarget=async r=>{try{const f=(await r.formData()).get('file');if(f&&f.size){const c=await caches.open('n0-share');await c.put('shared-file',new Response(f,{headers:{'x-name':encodeURIComponent(f.name||'shared.n0world')}}));}}catch(_){}return Response.redirect(new URL('n0world.html?shared=1',self.registration.scope).href,303);};

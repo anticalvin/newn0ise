@@ -8,6 +8,7 @@ if(window.n0ui)throw new Error('kit.js loaded twice');
 
 /* ---------- icons: one set, 24px grid, 1.7 stroke ---------- */
 export const ICONS={
+  desktop:'<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/>',
   room:'<path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   hub:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   camera:'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -62,7 +63,7 @@ export const PAGES=[
 const mobileLauncher=window.n0Device?.mobile ?? (innerWidth<700||matchMedia('(pointer:coarse) and (max-width:1099px)').matches);
 if(mobileLauncher){
   for(let i=PAGES.length-1;i>=0;i--)if(['room','core','after','physics'].includes(PAGES[i].id))PAGES.splice(i,1);
-  PAGES.push({id:'desktop',label:'Desktop',href:'desktop.html',icon:'hub',hint:'Windowed workspace'});
+  PAGES.push({id:'desktop',label:'Desktop',href:'desktop.html',icon:'desktop',hint:'Windowed workspace'});
 }
 /* page file for a path: the clean address (/lab, /studio, /3d, /) and the old .html one both map to the file name */
 function pageFile(path){const s=path.split('/').pop()||'index.html',f=/\./.test(s)?s:s+'.html';return f==='studio.html'?'studio-app.html':f;}
@@ -172,7 +173,8 @@ scrim.addEventListener('click',hide);
 
 /* ---------- workspace grid ---------- */
 const sw=el('nav',{id:'n-switch','aria-label':'Switch tool',hidden:''});
-sw.innerHTML='<div class="switch-head"><strong>Workspaces</strong><button type="button" aria-label="Close workspaces">×</button></div>'+PAGES.map(p=>`<a href="${p.href}" ${p.id===here?'aria-current="page"':''} data-tip="${p.hint}">${icon(p.icon)}<span>${p.label}</span><small>${p.hint}</small></a>`).join('');
+if(mobileLauncher)sw.classList.add('phone');
+sw.innerHTML='<div class="switch-head"><strong>Workspaces</strong><button type="button" aria-label="Close workspaces">×</button></div>'+PAGES.map(p=>`<a href="${p.href}" ${p.id===here?'aria-current="page"':''} data-workspace="${p.id}" data-tip="${p.hint}">${icon(p.icon)}<span>${p.label}</span><small>${p.hint}</small></a>`).join('');
 sw.querySelector('button').onclick=hide;
 sw.addEventListener('click',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&e.target.closest('[aria-current=page]')){e.preventDefault();hide();}});
 if(self!==top&&!mobileLauncher)sw.querySelector('a').target='_top';

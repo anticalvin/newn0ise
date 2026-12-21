@@ -770,3 +770,23 @@ body[data-rendering] #sheet,body[data-rendering] .hud{pointer-events:none}
 }
 #pane_mat details.scene-group summary{cursor:pointer;padding:16px 4px;font:600 14px var(--lab)}
 #pane_mat details.scene-group{margin-block:10px;border-block:1px solid var(--line)}
+
+/* Keep the starting choices within thumb reach on phones. */
+@media(max-width:540px),(max-height:500px) and (pointer:coarse){
+ #launch .lc{padding:8px 12px 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+ #launch .ws-back{justify-self:start;min-width:54px;margin:0}
+ #launch .lc h1{margin:0;font-size:32px}
+ #launch .lc p.sub{display:none}
+ #launch .lc .cards{grid-column:1/-1;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #launch .cards .card{grid-column:auto;min-height:clamp(94px,15dvh,124px);gap:4px;padding:12px;border-radius:16px;justify-content:center}
+ #launch .cards .card svg{margin:0;width:22px;height:22px}
+ #launch .cards .card b{font-size:16px}
+ #launch .cards .card span{font-size:12px}
+ #launch .lc .skip{grid-column:1/-1;margin-top:0}
+}
+@media(min-width:541px) and (max-height:500px) and (pointer:coarse){
+ #launch .lc .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #launch .cards .card{min-height:74px;padding:8px 10px}
+ #launch .cards .card b{font-size:14px}
+ #launch .cards .card span{display:none}
+}

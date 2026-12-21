@@ -73,3 +73,8 @@ body[data-mode=list] #fit{display:none}
   a.back small{display:none}
   a.back::before{content:"";width:30px;height:30px;background:currentColor;-webkit-mask:url(../assets/brand/ghost-outline.svg) center/contain no-repeat;mask:url(../assets/brand/ghost-outline.svg) center/contain no-repeat}
 }
+@media(max-height:520px) and (min-width:540px){
+ #empty{grid-template-columns:35% minmax(0,1fr);align-items:center;padding:16px;gap:8px 18px}
+ #empty .flow-preview{grid-column:1;grid-row:1/4;width:100%;margin:0}
+ #empty :is(h1,p,.row){grid-column:2}
+}
