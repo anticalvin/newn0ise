@@ -24,6 +24,12 @@
 
 Try **Lab → 3D** to turn a compatible sketch into geometry. Save the editable 3D project before exporting. In **Studio**, supported Library graphs and images can be placed with a link: update explicitly or **Save as new** to keep a variation. A rendered PNG, a GLB and a native project preserve different things. See the [build and verification notes](docs/DECEMBER_BUILD.md) before relying on a particular handoff.
 
+## Featured study · AFTERIMAGE / Receiver 03
+
+[![n0body in n0ise Lab, surrounded by 27 signal rings with the p5 editor open.](docs/media/afterimage-lab.jpg)](docs/GALLERY.md#featured--afterimage--receiver-03)
+
+One ghost, three treatments: a live Lab sketch, an original pocket receiver built and previewed with the n0ise CLI, and a companion vector poster. [See the three outputs side by side](docs/GALLERY.md#featured--afterimage--receiver-03).
+
 ## See it in use
 
 [![An editable n0body poster in Studio, with the layer list and inspector visible.](docs/ui/after-studio/design-opened-in-studio.png)](docs/GALLERY.md#01--studio)
