@@ -1,6 +1,6 @@
 # n0ise · December build notes
 
-This is a dated delta, not a replacement for the [feature and code map](PRODUCT_STATUS.md). **Live baseline checked:** `7b42104`, public [build marker](https://n0ise.art/version.json) `dcd0082df4` on December 21, 2026. [Suite reliability PR #286](https://github.com/anticalvin/newn0ise/pull/286) passed the repository's checks and Direct browser workflow before merge. A matching marker does not mean every UI has been retested in production.
+This is a dated delta, not a replacement for the [feature and code map](PRODUCT_STATUS.md). **Public build checked December 21, 2026:** [build marker](https://n0ise.art/version.json) `7f8b6e42ba`. The public Core bundle contains the new export action. The checks below distinguish a verified deployment from a fresh production playthrough.
 
 ## 01 / Available now
 
@@ -11,6 +11,12 @@ This is a dated delta, not a replacement for the [feature and code map](PRODUCT_
 | 3D, Sigil & Character | Object/part editing, lighting, shaders, procedural models, material authoring, Sigil drawing and character setup. Graphics-heavy preview requires a compatible browser. | Copy/rename preserves primitive identity in native saves. Exact entry is keyboard-accessible. Character and HUMAN show an error and Retry instead of silently hanging at startup. |
 | Board, Hub, Room & Orchard OS | Reference canvas, launcher, interactive Room and windowed desktop-web shell. Browser-local files are separate from exported files. | Styling is scoped to the selected object; Hub handles controller events; Room keeps an exit if WebGL cannot start. |
 | Core | Blank/editor, playable templates, sequencer, streamed South Africa and portable project/player paths. **Still beta.** | Repeated project duplication keeps distinct IDs and save slots. The existing crossbar exposes project braking, inheritance and undo; checked in local Chromium on Blank and Cape Town. The routes do **not** yet share a driving controller. |
+
+### Core: saved project to playable HTML
+
+[PR #294](https://github.com/anticalvin/newn0ise/pull/294) adds **Projects → Export saved project as HTML** for saved local projects. The file opens on the project’s selected start scene and lets the player switch scenes from the pause menu. In the release test, a separate Chromium session with networking disabled opened the UI-downloaded HTML on Street, then switched to Shop. The test used a synthetic two-scene project, not a real Cape Town neighborhood.
+
+This exports saved **starting scenes**, not current Play progress. Streamed maps, automatic mission transitions and checkpoint resume are not included. Some optional visuals and audio use a fallback offline. [The separate Core draft (#289)](https://github.com/anticalvin/newn0ise/pull/289) is not part of this release.
 
 ## 02 / In review or in development
 
