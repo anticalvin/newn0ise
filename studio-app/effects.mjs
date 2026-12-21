@@ -104,10 +104,11 @@ for (const definition of studioEffects) effects.set(definition.id,definition);
 
 const hexColor = /^#[0-9a-f]{6}$/i;
 /* Hardware profiles from the Effects page (CRT Lab): each runs the real CRT pipeline on the layer, with a strength control. */
-for (const [id,name] of engine.PROFILES) {
+for (const [id,name,,group] of engine.PROFILES) {
   if (id === 'none') continue;
-  effects.set('hw:'+id,{id:'hw:'+id,hardware:id,family:'Hardware',name,source:'hardware',
-    description:`${name} display, rendered by the n0ise CRT Lab`,
+  const variant = group && group !== 'Classic' && group !== 'Displays';
+  effects.set('hw:'+id,{id:'hw:'+id,hardware:id,family:variant ? 'Display states' : 'Hardware',name,source:'hardware',
+    description:variant ? `${name.split(' · ')[0]}, ${group.toLowerCase()}, rendered by the n0ise CRT Lab` : `${name} display, rendered by the n0ise CRT Lab`,
     params:[{k:'mix',label:'Strength',min:0,max:100,def:100,hero:true}]});
 }
 
@@ -123,8 +124,17 @@ export function effectValues(definition,values = {}) {
 
 export function effectService(gl) {
   const programs = new Map();
+  /* presets built on one engine (Infinite, Grade, Palette) have the same shader, so they share one program */
+  const bySource = new Map();
   function compile(definition) {
     const declarations = definition.params.map(p => p.t === 'color' ? `uniform vec3 u_${p.k};` : `uniform float u_${p.k};`).join('\n');
+    const key = declarations+'\n'+definition.frag;
+    if (bySource.has(key)) return bySource.get(key);
+    const program = build(declarations,definition);
+    bySource.set(key,program);
+    return program;
+  }
+  function build(declarations,definition) {
     const program = engine.mkProg(engine.VS,engine.HEAD+`
 uniform sampler2D uSrc;
 uniform vec2 uRes;
@@ -211,8 +221,8 @@ void main(){vec4 a=texture(uA,vUv);o=vec4(mix(a.rgb,texture(uB,vUv).rgb,uM),a.a)
     },
     dispose() {
       if (hardwareOut) engine.freeRT(hardwareOut);
-      for (const program of programs.values()) gl.deleteProgram(program.p);
-      programs.clear();
+      for (const program of new Set(programs.values())) gl.deleteProgram(program.p);
+      programs.clear(); bySource.clear();
     }
   };
 }

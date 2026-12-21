@@ -1136,6 +1136,7 @@ body.procgraph-open .xhud{display:none!important}
   .adjhead > .adjmore::before { content:''; position:absolute; left:-4px; top:10px; bottom:10px; width:1px; background:#ffffff1f; }
   .adjfold { font-size:14px; padding:0; }
 }
+.effect-results .effect-more { align-content:center; justify-items:center; font-weight:600; background:transparent; border:1px dashed color-mix(in srgb,currentColor 30%,transparent); }
 /* Library button beside Export; on phones the Library is in Add and File */
 .docactions{display:flex;align-items:center;gap:6px}
 @media(max-width:680px){.app .documentbar .docactions{grid-column:3;grid-row:1}#libraryBtn{display:none}}

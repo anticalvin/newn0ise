@@ -2,6 +2,7 @@
    and a default that already looks good. The ones that remember (Photo Finish, Scanner Bed, Contact Strip, Double Take) keep one stored frame
    like Datamosh and reset on any seek, loop or export start, so a given time always renders the same way. */
 import {installLooksPro} from './looks-pro.js';
+import {installLooksInfinite} from './looks-infinite.js';
 export function installLooks(c){
   const {defineModule,SS,histBind,histSave,histRT,PR,samp,bindRT,draw,ST}=c;
   const jump={};   // per module: last time, to detect seeks and export starts
@@ -488,7 +489,7 @@ vec4 fx(vec2 uv){
     {name:'Moody portrait',note:'A pool of light, a cool rim and a split tone',layers:[['lowkey',{}],['rimlight',{}],['splittone',{}]]},
     {name:'Golden landscape',note:'Graduated sky, clarity and warm film',layers:[['gradnd',{}],['clarity',{}],['portra',{warm:70}]]},
     {name:'Impossible window',note:'Time woven through a slow scan',layers:[['loom',{w:14,lag:85}],['scanner',{per:8,bw:10}]]}];
-  installLooksPro(c);
+  installLooksPro(c);installLooksInfinite(c);
   RECIPES.push(
     {name:'Night tungsten',note:'Tungsten film with red halation, lens falloff and grain',layers:[['cinestill',{}],['reallens',{dist:10,fall:40}]]},
     {name:'Slide archive',note:'Classic slide film on a slightly faded print',layers:[['kodachrome',{}],['mattefade',{lift:20}]]},

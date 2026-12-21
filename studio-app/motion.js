@@ -20,6 +20,7 @@
   const mediaGet = async id => { try { const db = await idb(); return await new Promise(res => { const r = db.transaction('b').objectStore('b').get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); } catch { return null; } };
   const missing = new Set(), loading = new Set();
   function ensureMedia(l) {
+    if (M().R.media.live(l.videoId)) { if (!M().R.media.has(l.videoId)) missing.add(l.videoId); else missing.delete(l.videoId); return; }
     if (M().R.media.has(l.videoId) || loading.has(l.videoId)) return;
     loading.add(l.videoId);
     mediaGet(l.videoId).then(blob => {
@@ -95,6 +96,7 @@
     for (const l of doc().layers) {
       if (l.type !== 'video') continue;
       ensureMedia(l);
+      if (M().R.media.live(l.videoId)) { const v = M().R.media.video(l); if (v?.paused) v.play().catch(() => {}); continue; }
       const v = M().R.media.video(l);
       if (!v) continue;
       const c = clipOf(l), on = l.visible && t >= c.start && t < c.start + c.dur, want = (l.trim || 0) + (t - c.start);
@@ -223,7 +225,7 @@
     }
     canvas.append(endMark, el('div', 'nst-playhead'));
     const missingCount = d.layers.filter(l => l.type === 'video' && missing.has(l.videoId)).length;
-    status(missingCount ? `${missingCount} VIDEO FILE${missingCount > 1 ? 'S' : ''} MISSING · IMPORT AGAIN TO RELINK` : `${d.layers.length} LAYERS · ${fps()} FPS · ${d.duration}s`);
+    status(missingCount ? `${missingCount} VIDEO SOURCE${missingCount > 1 ? 'S' : ''} MISSING · IMPORT AGAIN OR RECONNECT THE CAMERA` : `${d.layers.length} LAYERS · ${fps()} FPS · ${d.duration}s`);
     paintHead();
   }
 
@@ -498,5 +500,27 @@
   }, true);
   document.addEventListener('keydown', e => { if (e.shiftKey && (e.key === 'T') && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); setOpen(!open); } });
 
-  window.n0iseMotionUI = { importVideos, toggle: () => setOpen(!open), seek, get open() { return open; } };
+  /* Live camera: asks for the camera, then adds a video layer fed by the stream (or reconnects the layers that already use one).
+     The stream is never stored; after a reload, Add › Live camera reconnects it. */
+  let facing = 'user';
+  async function addCamera(opts = {}) {
+    if (!navigator.mediaDevices?.getUserMedia) { M().notice('This browser cannot open a camera here. Use a recent Safari, Chrome or Firefox over https.'); return; }
+    if (opts.flip) facing = facing === 'user' ? 'environment' : 'user';
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
+    catch (e) { M().notice(e?.name === 'NotAllowedError' ? 'Camera access was blocked. Allow the camera for this site in your browser settings, then try again.' : 'No camera could be opened. Check that one is connected and not in use by another app.'); return; }
+    const existing = doc().layers.filter(l => l.type === 'video' && M().R.media.live(l.videoId));
+    if (existing.length) {
+      for (const l of existing) { M().R.media.registerStream(l.videoId, stream); missing.delete(l.videoId); }
+      M().schedule(); queueRefresh(); M().notice(opts.flip ? 'Switched camera.' : 'Camera reconnected.'); return;
+    }
+    const id = 'live:' + StudioDocument.id();
+    M().R.media.registerStream(id, stream);
+    const s = stream.getVideoTracks()[0]?.getSettings?.() || {};
+    const [dw, dh] = M().dims(), vw = s.width || 1280, vh = s.height || 720, k = Math.max(dw / vw, dh / vh);
+    const layer = StudioDocument.layer('video', { name: 'Live camera', videoId: id, width: Math.round(vw * k), height: Math.round(vh * k), srcDur: 6000, trim: 0, volume: 0, muted: true });
+    M().add([layer]);
+    M().notice('Live camera added. Add effects to it like any layer.');
+  }
+  window.n0iseMotionUI = { importVideos, addCamera, toggle: () => setOpen(!open), seek, get open() { return open; } };
 })();

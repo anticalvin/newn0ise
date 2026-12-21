@@ -17,7 +17,7 @@ import {put as handoffPut,take as handoffTake} from './handoff.js';
 import {record as hubRecord} from './hub.js';
 import {CAMSIM_PARAMS,CAMSIM_FRAG,SIMS} from './camsim.js';
 import {QUAL,setMaskQuality,setAnimals,PERSON,startPerson,feedPerson,syntheticPerson,DRAWN,paintDrawn,clearDrawn,maskFor,resetMatteGL,MASK_DEFAULTS} from './matte.js';
-import {SIG,SIGNALS,signalValue,V,hooks,attachGL,createGL,VS,HEAD,$,clamp,lerp,TABS,CT,CTL,PALS,hexRGB,lum255,rgbHex,PROFILES,BASE,P,E,MODS,applyProfile,canvas,stage,gl,GLOK,noGL,PR,mkProg,mkProgAsync,initGL,mkRT,freeRT,bindRT,samp,draw,TEX,initLUT,SRC,srcDims,uploadSrc,setSource,fitCanvas,demoCanvas,testCanvas,RB,readDrop,audio,ST,STAGES,stageModel,CHAINS,applyStages,buildChainUI,refreshChainUI,computeE,T,POINTER,PAINTQ,SZ,exportCap,expDims,EMBED,EMB,layout,syncSrc,renderFrame,CTX,adaptQ} from './engine.js';
+import {SIG,SIGNALS,signalValue,V,hooks,attachGL,createGL,VS,HEAD,$,clamp,lerp,TABS,CT,CTL,PALS,hexRGB,lum255,rgbHex,PROFILES,PROFILE_GROUPS,BASE,P,E,MODS,applyProfile,canvas,stage,gl,GLOK,noGL,PR,mkProg,mkProgAsync,initGL,mkRT,freeRT,bindRT,samp,draw,TEX,initLUT,SRC,srcDims,uploadSrc,setSource,fitCanvas,demoCanvas,testCanvas,RB,readDrop,audio,ST,STAGES,stageModel,CHAINS,applyStages,buildChainUI,refreshChainUI,computeE,T,POINTER,PAINTQ,SZ,exportCap,expDims,EMBED,EMB,layout,syncSrc,renderFrame,CTX,adaptQ} from './engine.js';
 {const _c=document.getElementById('gl');attachGL(_c,document.getElementById('stage'),createGL(_c));}
 /* =====================================================================
    Layer stack. A layer = {module, params, opacity, blend, showSource,
@@ -138,6 +138,9 @@ float selMask(sampler2D t,vec2 uv,vec2 d,int mode,float thr){
    ===================================================================== */
 const F_SRCP=HEAD+`uniform sampler2D uSrc;uniform float uSrcAsp,uScrAsp;
 void main(){float r=uScrAsp/uSrcAsp;vec2 s=r>1.?vec2(1.,1./r):vec2(r,1.);o=vec4(texture(uSrc,(vUv-.5)*s+.5).rgb,1.);}`;
+/* presets that share one shader (the Infinite, Grade and Palette engines) share one compiled program; uniforms are set per draw */
+const PROG_SHARED=new Map();
+function mkProgShared(vs,fs){let p=PROG_SHARED.get(fs);if(!p){p=mkProg(vs,fs);PROG_SHARED.set(fs,p);}return p;}
 function defineModule(d){
   const params=(d.colorBound?[{k:'orig',t:'b',label:'Original colors',def:true,sec:'Color'}]:[]).concat(d.params).map(p=>({t:'r',step:1,sec:'Main',...p}));
   const m={
@@ -162,7 +165,7 @@ function defineModule(d){
         }
       }else if(!m.prog){
         const decl=params.map(p=>p.t==='color'?`uniform vec3 u_${p.k};`:p.t==='pal'||p.t==='image'?'':p.t==='range2'?`uniform vec2 u_${p.k};`:p.t==='curve'?`uniform float u_${p.k}[5];`:`uniform float u_${p.k};`).join('\n');
-        try{m.prog=mkProg(VS,HEAD+GLSL_LIB+'uniform sampler2D uSrc,uAux;uniform vec2 uRes;uniform float uTime,uSeed;\n'+decl+'\n'+d.frag+(d.colorBound?'\nvoid main(){vec3 m=fx(vUv).rgb;if(u_orig>.5){vec2 t=1./uRes;vec3 s=(texture(uSrc,vUv).rgb*2.+texture(uSrc,vUv+vec2(t.x*3.,0.)).rgb+texture(uSrc,vUv-vec2(t.x*3.,0.)).rgb+texture(uSrc,vUv+vec2(0.,t.y*3.)).rgb+texture(uSrc,vUv-vec2(0.,t.y*3.)).rgb)/6.;vec3 ym=rgb2yiq(m),ys=rgb2yiq(s);float k=clamp(ym.x/max(ys.x,.06),0.,1.);m=yiq2rgb(vec3(ym.x,ys.yz*k));}o=vec4(clamp(m,0.,1.),1.);}':'\nvoid main(){o=vec4(fx(vUv).rgb,1.);}'));}
+        try{m.prog=mkProgShared(VS,HEAD+GLSL_LIB+'uniform sampler2D uSrc,uAux;uniform vec2 uRes;uniform float uTime,uSeed;\n'+decl+'\n'+d.frag+(d.colorBound?'\nvoid main(){vec3 m=fx(vUv).rgb;if(u_orig>.5){vec2 t=1./uRes;vec3 s=(texture(uSrc,vUv).rgb*2.+texture(uSrc,vUv+vec2(t.x*3.,0.)).rgb+texture(uSrc,vUv-vec2(t.x*3.,0.)).rgb+texture(uSrc,vUv+vec2(0.,t.y*3.)).rgb+texture(uSrc,vUv-vec2(0.,t.y*3.)).rgb)/6.;vec3 ym=rgb2yiq(m),ys=rgb2yiq(s);float k=clamp(ym.x/max(ys.x,.06),0.,1.);m=yiq2rgb(vec3(ym.x,ys.yz*k));}o=vec4(clamp(m,0.,1.),1.);}':'\nvoid main(){o=vec4(fx(vUv).rgb,1.);}'));}
         catch(e){m.prog=null;throw new Error(d.id+' shader: '+String(e.message).split('\n').slice(0,3).join(' | '));}
       }
       const pr=(ctx.sync&&ent&&ent.h.prog)||m.prog,V=ctx.params||(ctx.layer&&ctx.layer.params)||m.defaults();
@@ -2267,7 +2270,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
   try{
     initGL();initLUT();
     Object.keys(T).forEach(k=>delete T[k]);
-    resetMatteGL();PR.fin=null;Object.values(MODULES).forEach(m=>{m.prog=null;m.cache={};m.progKey=null;});Object.keys(FUSE_PREV).forEach(k=>delete FUSE_PREV[k]);Object.keys(HISTRT).forEach(k=>delete HISTRT[k]);V.sizeKey='';V.lastBKey='';V.palCache={key:'',v:null};V.textKey='';V.pIdx=0;RB.pbo=null;RB.sync=null;RB.size=0;
+    resetMatteGL();PR.fin=null;PROG_SHARED.clear();Object.values(MODULES).forEach(m=>{m.prog=null;m.cache={};m.progKey=null;});Object.keys(FUSE_PREV).forEach(k=>delete FUSE_PREV[k]);Object.keys(HISTRT).forEach(k=>delete HISTRT[k]);V.sizeKey='';V.lastBKey='';V.palCache={key:'',v:null};V.textKey='';V.pIdx=0;RB.pbo=null;RB.sync=null;RB.size=0;
     SRC.lastVer=-1;if(SRC.el&&!(SRC.el instanceof HTMLVideoElement))uploadSrc();
     $('#err').hidden=true;CTX.lost=false;V.errN=0;
     if(typeof toast==='function')toast('Display recovered');
@@ -2445,7 +2448,7 @@ function chipRow(parent,items,idPrefix,onClick,cls){
 /* ---------- display tab custom blocks ---------- */
 function buildProfiles(){
   const host=$('#profilesHost');if(!host)return;host.innerHTML='';
-  const items=PROFILES.map(p=>[p[0],p[1]+(recolors(p[2])?' ◐':'')]).concat(loadLooks().map(l=>[l.id,'★ '+l.name]));
+  const items=PROFILES.filter(p=>!p[3]||p[3]==='Classic'||p[3]==='Displays'||p[0]===P.profile).map(p=>[p[0],p[1]+(recolors(p[2])?' ◐':'')]).concat(loadLooks().map(l=>[l.id,'★ '+l.name]));
   const row=chipRow(host,items,'profiles',(id)=>{
     const look=loadLooks().find(l=>l.id===id);
     if(look&&look.j){try{applyRecipe(look.j);P.profile=id;}catch(e){toast(String(e.message||e));}}
@@ -3888,6 +3891,20 @@ function accordion(title,open){const d=document.createElement('details');d.class
 
 /* thumbnails: render a module over the current source into a small offscreen RT */
 const TH={rt:null,src:null,buf:null};
+/* gallery tiles draw their preview only when they scroll into view, a few per frame, so hundreds of looks stay responsive */
+const LAZY={q:[],io:null,busy:false};
+function lazyThumb(make){
+  const ph=document.createElement('canvas');ph.width=160;ph.height=120;ph.className='lazythumb';ph._make=make;
+  if(typeof IntersectionObserver==='undefined'){const c=make();return c||ph;}
+  if(!LAZY.io)LAZY.io=new IntersectionObserver(es=>{for(const x of es)if(x.isIntersecting){LAZY.io.unobserve(x.target);LAZY.q.push(x.target);}lazyPump();},{rootMargin:'200px'});
+  LAZY.io.observe(ph);return ph;
+}
+function lazyPump(){
+  if(LAZY.busy)return;LAZY.busy=true;
+  requestAnimationFrame(()=>{LAZY.busy=false;const t0=performance.now();
+    while(LAZY.q.length&&performance.now()-t0<12){const ph=LAZY.q.shift();if(!ph.isConnected)continue;let c=null;try{c=ph._make();}catch(e){}if(c)ph.getContext('2d').drawImage(c,0,0,ph.width,ph.height);}
+    if(LAZY.q.length)lazyPump();});
+}
 function moduleThumb(id,w=160,h=120,over){
   const m=MODULES[id];if(!m)return null;
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
@@ -3952,12 +3969,12 @@ function renderGallery(host){
   const grid=el('div','grid');
   all.filter(e=>(INS.cat==='All'?e.fam!=='Face':e.fam===INS.cat)&&!(SCENE_ONLY&&!INS.showAll&&SCENE_HIDE.has(e.fam))).forEach(e=>{
     const t=el('button','tile'),i=document.createElement('i');
-    if(e.m){const m=e.m;t.append(moduleThumb(m.id),i,el('span','',m.name));i.style.background=IDENT[m.id]||'#888';
+    if(e.m){const m=e.m;t.append(lazyThumb(()=>moduleThumb(m.id)),i,el('span','',m.name));i.style.background=IDENT[m.id]||'#888';
       t.addEventListener('click',()=>{
         if(INS.addMode){if(m.id==='crtlab'&&STACK.layers.some(l=>l.module==='crtlab')){toast('CRT Lab is already in the stack');return;}
           STACK.layers.push(mkLayer(m.id));STACK.sel=STACK.layers.length-1;INS.gallery=false;renderInspector();}
         else pickEffect(m.id);});}
-    else{const f=e.f;i.style.background=f.c;t.append(moduleThumb('fuse',160,120,{f1:fxIndex(f.id),i1:f.i,m1:f.m}),i,el('span','',f.label));
+    else{const f=e.f;i.style.background=f.c;t.append(lazyThumb(()=>moduleThumb('fuse',160,120,{f1:fxIndex(f.id),i1:f.i,m1:f.m})),i,el('span','',f.label));
       t.addEventListener('click',()=>{if(INS.addMode){STACK.layers.push(mkLayer('fuse'));STACK.sel=STACK.layers.length-1;for(let s=2;s<=4;s++)STACK.layers[STACK.sel].params['f'+s]=0;}pickCam(f.id);});}
     grid.appendChild(t);});
   const md=el('div','cats');['Replace this effect','Add as new layer'].forEach((n,i)=>{const b=el('button','',n);b.setAttribute('aria-pressed',!!INS.addMode===!!i);b.addEventListener('click',()=>{INS.addMode=!!i;md.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',!!INS.addMode===!!j));});md.appendChild(b);});
@@ -4159,7 +4176,7 @@ function renderInspector0(){
   pr.b.appendChild(pw);
   if(l.module==='crtlab'){
     const grp=(t,items)=>{pr.b.appendChild(el('div','cl',t));const w=el('div','pe');items.forEach(([n,tag,fn])=>{const b=el('button','',n+(tag?' ◐':''));b.title=tag?'Also sets a color palette':'Keeps original colors';b.addEventListener('click',()=>{fn();snap();refreshUI();renderInspector();});w.appendChild(b);});pr.b.appendChild(w);};
-    grp('Looks',PROFILES.map(x=>[x[1],recolors(x[2]),()=>applyProfile(x[0])]));
+    grp('Looks',PROFILES.filter(p=>!p[3]||p[3]==='Classic'||p[3]==='Displays').map(x=>[x[1],recolors(x[2]),()=>applyProfile(x[0])]));
     grp('Chains',CHAINS.map(c=>[c[0],c[1].some((mid,i)=>stageModel(STAGES[i][0],mid)[2].pal),()=>applyStages(c[1])]));
     pr.b.appendChild(el('div','cl','◐ = this preset also sets a color palette'));
   }
@@ -4296,12 +4313,22 @@ function renderHardware(host){
   const st0=hwState(),cur=el('div','fx-current');host.appendChild(cur);
   const grid=el('div','fx-cards');
   const cards=[];
-  PROFILES.forEach(p=>{
-    const b=el('button','fx-card');b.type='button';b.dataset.p=p[0];
-    const th=el('div','fx-thumb');th.appendChild(hwThumbEl(p[0]));
-    b.append(th,el('b','',esc0(p[1])),el('small','',p[0]==='studio'?'Reference':p[0]==='none'?'Bypass':recolors(p[2])?'Sets a colour palette':'Hardware character'));
-    b.addEventListener('click',()=>{applyProfile(p[0]);snap();refreshUI();buzz(8);upd();});
-    cards.push(b);grid.appendChild(b);});
+  /* hundreds of profiles: one group at a time (Classic, Displays, then each condition), so only that group's previews render */
+  const groupOf=p=>p[3]||'Classic',curP=PROFILES.find(q=>q[0]===P.profile);
+  if(!IS.hwGroup)IS.hwGroup=curP?groupOf(curP):'Classic';
+  const gchips=el('div','fx-chips fx-groups');gchips.setAttribute('role','tablist');gchips.setAttribute('aria-label','Profile groups');
+  const fillGrid=()=>{grid.innerHTML='';cards.length=0;
+    PROFILES.filter(p=>groupOf(p)===IS.hwGroup).forEach(p=>{
+      const b=el('button','fx-card');b.type='button';b.dataset.p=p[0];
+      const th=el('div','fx-thumb');th.appendChild(hwThumbEl(p[0]));
+      const nm=IS.hwGroup==='Classic'||IS.hwGroup==='Displays'?p[1]:p[1].split(' · ')[0];
+      b.append(th,el('b','',esc0(nm)),el('small','',p[0]==='studio'?'Reference':p[0]==='none'?'Bypass':IS.hwGroup!=='Classic'&&IS.hwGroup!=='Displays'?IS.hwGroup:recolors(p[2])?'Sets a colour palette':'Hardware character'));
+      b.addEventListener('click',()=>{applyProfile(p[0]);snap();refreshUI();buzz(8);upd();});
+      cards.push(b);grid.appendChild(b);});
+    gchips.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.g===IS.hwGroup));};
+  PROFILE_GROUPS.forEach(g=>{const n=PROFILES.filter(p=>groupOf(p)===g).length;if(!n)return;const b=el('button','chip fx-look',g+' '+n);b.type='button';b.dataset.g=g;b.setAttribute('role','tab');
+    b.addEventListener('click',()=>{IS.hwGroup=g;fillGrid();upd();buzz(6);});gchips.appendChild(b);});
+  fillGrid();
   const looks=loadLooks();
   const upd=()=>{const st=hwState();
     cur.innerHTML='';const nm=el('span','fx-curname',esc0(st.name));cur.appendChild(nm);
@@ -4309,7 +4336,7 @@ function renderHardware(host){
     if(st.modified&&PROFILES.some(q=>q[0]===st.id)){const rv=el('button','fx-link','Revert');rv.type='button';rv.addEventListener('click',()=>{applyProfile(st.id);snap();refreshUI();buzz(8);upd();});cur.appendChild(rv);}
     cards.forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===st.id));
     host.querySelectorAll('.fx-look').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.id));};
-  host.appendChild(fxSec('Profiles',PROFILES.length+' presets'));host.appendChild(grid);
+  host.appendChild(fxSec('Profiles',PROFILES.length+' presets'));host.appendChild(gchips);host.appendChild(grid);
   if(looks.length){host.appendChild(fxSec('Saved looks',String(looks.length)));const w=el('div','fx-chips');
     looks.forEach(k=>{const b=el('button','chip fx-look','★ '+esc0(k.name));b.type='button';b.dataset.v=k.id;
       b.addEventListener('click',()=>{if(k.j){try{applyRecipe(k.j);P.profile=k.id;}catch(e){toast(String(e.message||e));}}else{Object.assign(P,JSON.parse(JSON.stringify(k.p)));P.profile=k.id;}snap();refreshUI();upd();});w.appendChild(b);});host.appendChild(w);}
@@ -4370,7 +4397,7 @@ const CAM_FAMILY={clean:'Color',chrome:'Color',aqua:'Color',solar:'Color',therma
  noir:'Film',lomo:'Film',vintage:'Film',kodak:'Film',fuji:'Film',cinema:'Film',super8:'Film',night:'Film',vhs:'Signal / CRT',crt:'Signal / CRT',
  bubble:'Y2K',lchrome:'Y2K',holo:'Y2K',aero:'Y2K',digicam:'Y2K',webcam:'Y2K',lcd:'Y2K',vapor:'Y2K',vga:'Y2K',gboy:'Pixel',ps1:'Pixel',bayer:'Dither',ign:'Dither',linedith:'Lines',hatch:'Lines',contour:'Lines',wavel:'Lines',sketch:'Lines',stitch:'Pixel',mosaic:'Pixel',lego:'Pixel',ledm:'Pixel',emboss:'Light',tilt:'Light',streak:'Light',longexp:'Time',rgbtear:'Glitch',fish:'Warp',swirl:'Warp',ripple:'Warp',acid:'Color',pop:'Color',halftone:'Print',pixel:'Pixel',ascii:'Glyph',matrix:'Glyph',glitch:'Glitch',mosh:'Glitch',bloom:'Light',dream:'Light',
  prism:'Warp',kaleido:'Warp',mirror:'Warp',liquid:'Warp',paint:'Warp',grid:'Warp',ghost:'Time',tunnel:'Time',slit:'Time'};
-const UFAM_ORDER=['Mine','Source','Subject','Mix','Color','Y2K','Film','Signal / CRT','Dither','Print','Toon','Hardware','Pixel','Glyph','Lines','Glitch','Light','Optical','Blur','Paint','Warp','Time','Studio','Face'];
+const UFAM_ORDER=['Mine','Source','Subject','Mix','Color','Y2K','Film','Signal / CRT','Dither','Print','Toon','Hardware','Pixel','Glyph','Lines','Glitch','Light','Optical','Blur','Paint','Infinite','Grade','Palette','Warp','Time','Studio','Face'];
 const camFam=f=>f.face?'Face':(f.custom||f.cat==='custom')?'Mine':CAM_FAMILY[f.id]||'Color';
 const modFam=m=>RAIL_FAMILY[m.id]||m.family;
 const famRank=f=>{const i=UFAM_ORDER.indexOf(f);return i<0?99:i;};

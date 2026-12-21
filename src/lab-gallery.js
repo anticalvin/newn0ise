@@ -14,17 +14,28 @@ addEventListener('lab-ready',()=>{
 });
 addEventListener('lab-thumb',async e=>{const name=window.__thumbFor||current,t=await shrink(e.detail);if(t){thumbs[name]=t;saveThumbs();if(P&&!P.el.hidden)paint();}});
 let P=null;
+/* the gallery is grouped: the original sketches first, then each generated family (src/lab-sketches-more.js) behind a chip */
+const MORE=window.labMoreSketches||{labels:{},groups:[]};
+const nameOf=n=>LABELS[n]||MORE.labels[n]||n;
+let group='Originals';
 function paint(){
-  const names=Object.keys(LABELS);
-  P.body.innerHTML='<p class="lab-gal-note">Thumbnails fill in as you open each sketch. Send to Effects opens the sketch, then hands the still over.</p><ul class="lab-gal" role="list"></ul>';
+  const groups=[['Originals',Object.keys(LABELS).filter(k=>!(k in MORE.labels))],...MORE.groups];
+  const g=groups.find(x=>x[0]===group)||groups[0],names=g[1];
+  P.body.innerHTML='<div class="lab-gal-chips" role="tablist" aria-label="Sketch families"></div><p class="lab-gal-note">'+names.length+' sketches. Thumbnails fill in as you open each one.</p><ul class="lab-gal" role="list"></ul>';
+  const chips=P.body.querySelector('.lab-gal-chips');
+  const rnd=document.createElement('button');rnd.type='button';rnd.className='pill lab-gal-chip';rnd.textContent='Surprise me';
+  rnd.onclick=()=>{const all=groups.flatMap(x=>x[1]).filter(n=>n!==current);const n=all[Math.floor(Math.random()*all.length)];P.close();load(n);if(window.n0ui)n0ui.toast(nameOf(n));};
+  chips.appendChild(rnd);
+  groups.forEach(([name,ks])=>{const b=document.createElement('button');b.type='button';b.className='pill lab-gal-chip';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(name===g[0]));b.textContent=name+' '+ks.length;b.onclick=()=>{group=name;paint();};chips.appendChild(b);});
   const ul=P.body.querySelector('ul');
   names.forEach(n=>{
     const li=document.createElement('li');li.className='lab-card'+(n===current?' on':'');
     const img=thumbs[n]?`<img alt="" src="${thumbs[n]}">`:'<span class="ph" aria-hidden="true"></span>';
-    li.innerHTML=`<button type="button" class="open" aria-label="Open ${LABELS[n]}">${img}<b></b></button><button type="button" class="n-btn send" aria-label="Send ${LABELS[n]} to Effects">Send to Effects</button>`;
-    li.querySelector('b').textContent=LABELS[n];
+    li.innerHTML=`<button type="button" class="open">${img}<b></b></button><button type="button" class="n-btn send">Send to Effects</button>`;
+    li.querySelector('.open').setAttribute('aria-label','Open '+nameOf(n));li.querySelector('.send').setAttribute('aria-label','Send '+nameOf(n)+' to Effects');
+    li.querySelector('b').textContent=nameOf(n);
     li.querySelector('.open').onclick=()=>{P.close();load(n);};
-    li.querySelector('.send').onclick=()=>{P.close();pendingFx=n;load(n);if(window.n0ui)n0ui.toast('Opening '+LABELS[n]+' in Effects…');};
+    li.querySelector('.send').onclick=()=>{P.close();pendingFx=n;load(n);if(window.n0ui)n0ui.toast('Opening '+nameOf(n)+' in Effects…');};
     ul.appendChild(li);
   });
   const on=ul.querySelector('.on .open');if(on&&!P.el.hidden)on.focus({preventScroll:true});
@@ -32,7 +43,7 @@ function paint(){
 function init(){
   if(!window.n0ui||!n0ui.panel){setTimeout(init,80);return;}
   P=n0ui.panel('lab-gallery','Sketch gallery','spark');
-  $('gallery').addEventListener('click',()=>{paint();P.open();});
+  $('gallery').addEventListener('click',()=>{const own=[...(window.labMoreSketches?.groups||[])].find(x=>x[1].includes(current));group=own?own[0]:'Originals';paint();P.open();});
   if(window.n0ui.register)n0ui.register({label:'Sketch gallery',icon:'spark',run:()=>$('gallery').click()});
 }
 init();

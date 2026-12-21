@@ -320,7 +320,7 @@ body[data-cam] .fxi-tools,body[data-cam] .fxi-hist,body[data-cam] .fxi-loupe{dis
 [data-f="Face"]{--fam:#e8bba6}
 [data-f="Optical"]{--fam:#a3caff}
 [data-f="Blur"]{--fam:#b4c4d8}
-[data-f="Paint"]{--fam:#e2b38f}
+[data-f="Paint"]{--fam:#e2b38f}[data-f="Infinite"]{--fam:#d7d7d7}[data-f="Grade"]{--fam:#d9c49a}[data-f="Palette"]{--fam:#c3b2d9}
 [data-f="Mine"]{--fam:#e9dfcb}
 [data-f="★ Favorites"]{--fam:#f2cf6b}
 [data-f="Recent"]{--fam:#c9c4ba}
@@ -375,3 +375,4 @@ html:root:root body .railtabs>button[data-f][aria-pressed=true]{background:color
   header .desk-project{min-width:0;flex:0 1 auto;overflow:hidden}
   header .desk-project-text{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+.fx-groups{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:8px}.fx-groups::-webkit-scrollbar{display:none}.fx-groups .chip{flex:none;min-height:36px}.fx-groups .chip[aria-selected="true"]{background:var(--ink,#fff);color:var(--bg,#000)}

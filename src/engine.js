@@ -1,3 +1,4 @@
+import {extendProfiles,PROFILE_GROUPS} from './profiles-more.js';
 /* n0ise engine: shaders, parameters, profiles, palettes, GL pipeline and frame renderer.
    One copy, imported by index.html (the app) and 3d.html (the 3D page). Generated once from the monolith, now edited here. */
 export const V={sizeKey:'',pIdx:0,frameNo:0,lastBKey:'',fps:60,fpsAcc:0,fpsN:0,infoStr:'',lastT:0,lastRenderMs:0,errN:0,DEAD:false,HDR:false,palCache:{key:'',v:null},textKey:''};
@@ -750,6 +751,8 @@ const PROFILES=[
   ['damaged','Damaged CRT',{convs:70,conve:70,curv:45,corner:50,snr:30,coh:50,snow:10,jit:30,drift:25,trk:25,drop:25,vhold:15,rgbs:20,tear:15,gblock:10,burn:60,dust:50,scr:40,smud:50,sati:50,cdrift:60,aging:100,clip:25}],
   ['aging','Unstable old TV',{cdrift:80,aging:90,jit:20,drift:30,vhold:20,sati:60,convs:40,conve:50,burn:50,snr:20,dust:40,smud:40,refl:30,temp:20,gen:10}]
 ];
+
+extendProfiles(PROFILES,CTL);
 
 /* ---------- state ---------- */
 const BASE={pal:'src',custom:['#000000','#e8d1b6','#3df5ff','#ffffff'],txt:'n0ise\n> signal acquired\n> ',profile:'studio'};
@@ -1579,4 +1582,4 @@ function adaptQ(){
   else if(V.fps>=tgt*.93&&ST.autoQ<1&&++ST.okN>=8){ST.autoQ=Math.min(1,ST.autoQ*1.08);ST.okN=0;}
   ST.lite=ST.autoQ<.6;
 }
-export {SIG,SIGNALS,signalValue,VS,HEAD,F_TONE,F_QUANT,F_GLITCH,F_SIGA,F_SIGB,F_CRT,F_PERSIST,F_BRIGHT,F_COPY,F_BLUR,F_FINAL,F_ORIG,VS_PAINT,F_PAINT,$,clamp,lerp,sstep,TABS,CT,R,C,B,CTL,PALS,hexRGB,lum255,rgbHex,PROFILES,BASE,P,PROTECT,E,MODS,LOOKKEYS,applyProfile,mulberry,_hw,hardware,canvas,stage,gl,GLOK,_ro,noGL,createGL,attachGL,vaoEmpty,vaoPaint,paintBuf,PR,compile,mkProg,mkProgAsync,wrapProg,initGL,mkTex,mkRT,freeRT,bindRT,tex,samp,draw,bayer,r8tex,blueNoise,TEX,initLUT,SRC,srcDims,uploadSrc,setSource,fitCanvas,demoCanvas,testCanvas,curPal,KER,KF,kern,POOL,pool,diffuse,CPU,cpuProcess,cpuSync,RB,readStart,readDrop,readFinish,finishLive,textCv,textCtx,updateText,noise1,audio,ST,powerShape,STAGES,stageModel,CHAINS,MACROS,applyStages,buildChainUI,refreshChainUI,EVT,lifeStep,computeE,T,POINTER,PAINTQ,METHOD_ID,PHOS_COL,ensureTargets,SZ,exportCap,expDims,EMBED,EMB,layout,syncSrc,renderFrame,peakFps,CTX,adaptQ};
+export {PROFILE_GROUPS,SIG,SIGNALS,signalValue,VS,HEAD,F_TONE,F_QUANT,F_GLITCH,F_SIGA,F_SIGB,F_CRT,F_PERSIST,F_BRIGHT,F_COPY,F_BLUR,F_FINAL,F_ORIG,VS_PAINT,F_PAINT,$,clamp,lerp,sstep,TABS,CT,R,C,B,CTL,PALS,hexRGB,lum255,rgbHex,PROFILES,BASE,P,PROTECT,E,MODS,LOOKKEYS,applyProfile,mulberry,_hw,hardware,canvas,stage,gl,GLOK,_ro,noGL,createGL,attachGL,vaoEmpty,vaoPaint,paintBuf,PR,compile,mkProg,mkProgAsync,wrapProg,initGL,mkTex,mkRT,freeRT,bindRT,tex,samp,draw,bayer,r8tex,blueNoise,TEX,initLUT,SRC,srcDims,uploadSrc,setSource,fitCanvas,demoCanvas,testCanvas,curPal,KER,KF,kern,POOL,pool,diffuse,CPU,cpuProcess,cpuSync,RB,readStart,readDrop,readFinish,finishLive,textCv,textCtx,updateText,noise1,audio,ST,powerShape,STAGES,stageModel,CHAINS,MACROS,applyStages,buildChainUI,refreshChainUI,EVT,lifeStep,computeE,T,POINTER,PAINTQ,METHOD_ID,PHOS_COL,ensureTargets,SZ,exportCap,expDims,EMBED,EMB,layout,syncSrc,renderFrame,peakFps,CTX,adaptQ};
