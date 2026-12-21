@@ -33,7 +33,7 @@ function greenhouse(p) {
   const { W, belt, H, cabin: [z0, z1] } = p, a = W * 0.43, b = W * 0.34, t0 = z0 + 0.62 * (z1 - z0) * 0.5, t1 = z1 - 0.7, yb = belt, yt = H - 0.04;
   const v = [-a, yb, z0, a, yb, z0, a, yb, z1, -a, yb, z1, -b, yt, z0 + 0.5, b, yt, z0 + 0.5, b, yt, z1 - 0.62 - (p.rack ? 0.15 : 0), -b, yt, z1 - 0.62 - (p.rack ? 0.15 : 0)];
   void t0; void t1; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-  g.setIndex([0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7]); g.computeVertexNormals(); g.translate(0, GROUND, 0); return g;
+  g.setIndex([0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 4, 5, 6, 4, 6, 7]); g.computeVertexNormals(); g.translate(0, GROUND, 0); return g;
 }
 
 // the bonnet is the upward-facing surface of the lower body between the windscreen base and the nose: cut it out so it can bend up and fly off
@@ -134,16 +134,41 @@ export function buildCarModel(profile = 'coupe', color) {
   if (p.spoiler) { const sp = grp('spoiler', 'spoiler'); hinge.attach(sp); dentMeshes.push(box(p.W * 0.74, 0.05, 0.3, paint, 0, Y(belt0(p) + 0.18), -hl + 0.28, sp)); for (const sx of [-1, 1]) box(0.05, 0.18, 0.12, black, sx * p.W * 0.28, Y(belt0(p) + 0.08), -hl + 0.28, sp); }
   if (p.rack) for (const sx of [-1, 1]) box(0.04, 0.05, z1 - z0 - 0.9, chrome, sx * p.W * 0.33, Y(p.H + 0.06), (z0 + z1) / 2 - 0.2, body);
   // side skirts, door shut lines and handles: small things that make the flank read as a car
-  for (const sx of [-1, 1]) { box(0.05, 0.1, p.wb - 0.5, black, sx * (p.W / 2 - 0.02), Y(0.27), 0, body); box(0.012, p.belt - 0.5, 0.012, black, sx * (p.W / 2 + 0.085), Y((p.belt + 0.4) / 2), z0 + 0.12, body); box(0.012, p.belt - 0.5, 0.012, black, sx * (p.W / 2 + 0.085), Y((p.belt + 0.4) / 2), z1 - 0.28, body); box(0.02, 0.025, 0.16, chrome, sx * (p.W / 2 + 0.09), Y(p.belt - 0.08), z0 + 0.34, body); }
+  for (const sx of [-1, 1]) { box(0.05, 0.1, p.wb - 0.5, black, sx * (p.W / 2 - 0.02), Y(0.27), 0, body); box(0.012, p.belt - 0.5, 0.012, black, sx * (p.W / 2 + 0.085), Y((p.belt + 0.4) / 2), z0 + 0.12, body); box(0.012, p.belt - 0.5, 0.012, black, sx * (p.W / 2 + 0.085), Y((p.belt + 0.4) / 2), z1 - 0.28, body); }
   box(p.W * 0.86, 0.04, 0.16, black, 0, Y(0.2), hl + 0.0, bF);   // front splitter
-  // mirrors
-  for (const sx of [-1, 1]) { const mg = grp('mirror ' + (sx < 0 ? 'right' : 'left'), 'mirror'); box(0.16, 0.025, 0.03, black, sx * (p.W / 2 - 0.02), Y(p.belt + 0.07), z1 - 0.42, mg); box(0.05, 0.1, 0.2, paint, sx * (p.W / 2 + 0.1), Y(p.belt + 0.09), z1 - 0.42, mg); box(0.012, 0.075, 0.15, chrome, sx * (p.W / 2 + 0.1) , Y(p.belt + 0.09), z1 - 0.52, mg); }   // door mirrors on stalks
   // doors: a paint panel on each side that swings on its front edge. Right-hand drive like Cape Town: the driver sits on the -x side (the car's right when facing +z).
-  const doors = [];
-  { const dr = doorRect(p); for (const sx of [-1, 1]) box(0.04, dr.y1 - dr.y0, dr.z1 - dr.z0, black, sx * (p.W / 2 - 0.2), Y((dr.y0 + dr.y1) / 2), (dr.z0 + dr.z1) / 2, body); }
+  const doors = [], glassMeshes=[gh];
+
   for (const sx of [-1, 1]) {
     const piv = new THREE.Group(), dz0 = doorRect(p).z0, dz1 = doorRect(p).z1, dl = dz1 - dz0; piv.position.set(sx * (p.W / 2 - 0.04), 0, dz1);
     const dr = doorRect(p), panel = box(0.07, dr.y1 - dr.y0 + 0.02, dl, paint, 0, Y((dr.y0 + dr.y1) / 2), -dl / 2, piv); panel.scale.x = 1; dentMeshes.push(panel); piv.name = 'door ' + (sx < 0 ? 'right' : 'left'); piv.userData.part = 'door'; box(0.075, 0.04, dl - 0.1, black, 0, Y(0.4), -dl / 2, piv); box(0.08, 0.025, 0.16, chrome, 0, Y(p.belt - 0.08), -dl * 0.82, piv);
+    const mirror=new THREE.Group();
+    mirror.name='door mirror';mirror.userData.part='mirror';
+    mirror.position.set(sx*.14,Y(p.belt+.09),-.14);
+    piv.add(mirror);
+    box(.16,.025,.03,black,-sx*.12,-.02,0,mirror);
+    box(.072,.1,.2,paint,0,0,0,mirror);
+    box(.067,.078,.012,chrome,0,0,-.101,mirror);
+    // Split side glass at the B pillar. Only the front pane and its trim
+    // follow the hinge, keeping the open doorway clear during boarding.
+    const pane=(parent,back,front,topFront,topBack)=>{
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute([
+        sx*ga,yb,back, sx*ga,yb,front, sx*gb,yt,topFront, sx*gb,yt,topBack
+      ],3));
+      g.setIndex(sx>0?[0,2,1,0,3,2]:[0,1,2,0,2,3]);
+      if(parent===piv)g.translate(-piv.position.x,0,-piv.position.z);
+      g.computeVertexNormals();
+      const mesh=new THREE.Mesh(g,glass);
+      parent.add(mesh);glassMeshes.push(mesh);
+    };
+    const split=(z0+z1)/2-.12,upper=(zf+zr)/2-.12;
+    pane(body,z0,split,upper,zr);
+    pane(piv,split,z1,zf,upper);
+    box(.046,.045,z1-split,black,sx*ga-piv.position.x,yb,(z1+split)/2-dz1,piv);
+    box(.055,.38,dl*.88,trim,-sx*.066,Y(.58),-dl*.5,piv);
+    box(.1,.058,.36,black,-sx*.13,Y(.65),-dl*.59,piv);
+    box(.018,.047,.09,chrome,-sx*.094,Y(.74),-dl*.32,piv);
     body.add(piv); doors.push({ pivot: piv, side: sx, open: 0, target: 0, len: dl, hang: 0 });
   }
   // wheels (front pair first, left then right), each a steering pivot holding [tyre, rim group, disc]: a pivot's children are [0]=tyre [1]=rim, as geo/vehicle.js expects
@@ -156,7 +181,7 @@ export function buildCarModel(profile = 'coupe', color) {
   }
   root.userData = { paint, wheels: wheels.map(w => w.pivot), profile };
   const out = {
-    root, body, paint, glass, wheels, doors, dentMeshes, glassMeshes: [gh], hood: { pivot: hoodPiv, hang: 0 }, hoodHinge, lights: { heads, tails, hlM, tlM }, dims: p, seats,
+    root, body, paint, glass, wheels, doors, dentMeshes, glassMeshes, hood: { pivot: hoodPiv, hang: 0 }, hoodHinge, lights: { heads, tails, hlM, tlM }, dims: p, seats,
     anchors: { seat: [-0.4, p.belt - 0.43 + 0.06 - 0.45 + GROUND, seatZ - 0.05], doorD: [-(p.W / 2 + 0.55), GROUND + 0.9, seatZ + 0.1], doorP: [p.W / 2 + 0.55, GROUND + 0.9, seatZ + 0.1], exitD: [-(p.W / 2 + 0.95), GROUND, seatZ + 0.1], exitP: [p.W / 2 + 0.95, GROUND, seatZ + 0.1], headL: [-p.W * 0.33, GROUND + p.belt - 0.18, hl], headR: [p.W * 0.33, GROUND + p.belt - 0.18, hl] },
     setLamps(head, brake, reverse) { hlM.emissiveIntensity = head ? 2.4 : 0.15; tlM.emissiveIntensity = brake ? 3.2 : head ? 0.9 : 0.25; },
     trunk:{pivot:hinge,target:0},

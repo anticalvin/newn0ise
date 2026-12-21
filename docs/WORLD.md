@@ -28,6 +28,16 @@ Start near a connected street. Follow the amber gates in order and stop at the f
 
 The original guide offers twelve trips with a short camera move. Move to skip. Waterfront Clock Tower, Hillbrow Tower, Ponte Tower, Durban City Hall and Moses Mabhida Stadium have purpose-built approximations. The other seven use mapped geometry. Street packs cover parts of the three metros. Some slopes remain too steep and routing depends on loaded roads.
 
+### Streets and vehicles
+
+Press **F** near the car to board. The character approaches the nearer clear door and moves into a seated pose. Wait for the door to close before using F again. Slow below 3.5 m/s to get out. The game checks the building footprint and ground height on both sides. The movement blends existing poses and does not use motion capture or full door sweep collision.
+
+Traffic uses five Kenney models and a procedural minibus. Player vehicles retain the articulated Core bodies. Contact uses oriented vehicle rectangles, closing speed and road elevation. Near pedestrians use the rig position when available. Slow contact can interrupt a walk, medium hits can stagger a rig, and hard hits can still cause knockdowns. These are discrete contact tests, so the fastest vehicles can skip a thin obstacle between frames.
+
+The street renderer infers entrance walls, porches, gardens and fenced rear patios where space allows. Cape Town uses regional colours and detailing around Woodstock and Blouberg. Yard props are decorative. Boundaries, access paths and paint are approximations, and the footprint remains the building collision shape.
+
+Run `node --test tools/street-contact-test.mjs` to check contact, traffic dimensions, frontage selection and door clearance.
+
 ### Cape Town
 
 Press L to find the ten additional guide stops. Visit Cape Town or Woodstock station on foot and press E to transfer between them. The five-car train follows a mapped rail alignment. Boarding is a fast travel action. The port vessels, airport aircraft and coastal scenery are visual approximations. Crowds use five clock-based routines with breaks and a bias towards transport hubs. Distant residents can leave the simulation.
@@ -170,10 +180,10 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 - **Verified:** the tests above in headless Chrome (software GL), plus manual runs in the Claude browser pane. Frame rates on software GL are a floor, not a target; **no real-GPU or phone profiling has been done**, and 60 FPS is unproven. Visible geometry in the pilot is about 350k triangles at once.
 - **Vehicle:** a kinematic arcade car, not a Rapier raycast vehicle. A Rapier benchmark was not done.
 - **Buildings:** LOD 0 (skyline), 1 (extrusion + roof), 2 (shader facade, doors, windows, street furniture) work. LOD 3 interiors exist for **one** store, built from the existing prefab sized to the OSM footprint (clamped to the prefab's 8–24 × 6–16 m); it is not the real interior. No balconies, no per-region architectural grammar beyond colour and roof form. Multipolygon buildings and holes are ignored.
-- **Roads:** one lane model per class (inferred unless OSM maps lanes), no junction geometry, no traffic lights, no turn restrictions. Tunnels are not drawn; bridges are flat ramps.
-- **Simulation:** cars and pedestrians follow the road graph with simple following distance; no navmesh, no collision between player car and NPCs, no schedules beyond fast-forwarding on return.
+- **Roads** use mapped or inferred lane counts, intersection patches, selected bridge decks and simple traffic signals. Some junctions, turn restrictions and grade separations remain approximate.
+- **Simulation** follows the road graph with local contact checks and Cape crowd schedules. Pedestrians lack a full navigation mesh.
 - **Terrain:** Cape Town is a 96×96 grid per 1 km tile (about 10.4 m), Catmull-Rom resampled from AWS Terrarium zoom 14. The underlying source is still SRTM-class (~30 m), so the grid is smoother and better placed, not truly surveyed at 10 m. For real detail, give the importer a local DEM/DTM: `python3 tools/world/import.py --terrain-only --dem cape.tif --dem-license "..."` (needs `pip install rasterio`; recorded as non-redistributable in the manifest, Terrarium stays the committed fallback). Provenance lives in `manifest.json` under `regions.capetown.terrain`. LODs are strides 1/3/8 of the grid (`lodStride`), `heightAt` always reads the full grid. No terrain editing in the world. The far relief is a 1.5 km grid; the national relief is 2.7 km, so outside Cape Town the ground is smooth and blocky-looking.
-- **Not done:** admin boundaries, MapLibre (the 2D map is a plain canvas), KTX2/meshoptimizer/BatchedMesh evaluation, Recast/Yuka evaluation, nationwide road meshes, more than one detailed region, regions generated on demand.
+- **Not done:** admin boundaries, MapLibre (the 2D map is a plain canvas), KTX2/meshoptimizer/BatchedMesh evaluation, Recast/Yuka evaluation, nationwide street detail, regions generated on demand.
 
 
 ## Ground fill, real places, fighting (December 2026)
@@ -186,7 +196,7 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 | Storefronts | **OSM names, designed look.** Restaurants, cafés, fast food, bars, shops, banks and pharmacies get a lit name sign and an awning on the street face of their building (party walls are skipped), cafés and restaurants get tables; up to 128 signs per tile in one atlas texture and one mesh. Fuel stations get a forecourt canopy, pumps and a name board beside the nearest road. Names as plain text, no logos. | `places.js` |
 | Punch and shoot | **Working, simple.** 1 fists (jab, cross, hook via the character's own action overlays and `ATTACKS` timings), 2 pistol (shared `weapondata` numbers, the one `Arsenal`), click or J to attack or fire, hold right mouse to aim, R reloads. Hit pedestrians fall and get up; people near a fight or shot panic and run; a shot car stops then speeds off. Pedestrians have 100 hit points: every hit shoves them back along the blow (jab 0.7 m, cross 1.2 m, hook 1.8 m, shot about 1 m), a head or knee shot usually knocks them down, a body shot or jab rarely, hurt people (under 30) go down more easily; anyone with life left gets up after a few seconds, at 0 they stay down. Imported character models get loose eye, tooth and arm meshes re-parented to their bones (`adoptLooseParts`, rigimport.js). No police, ragdoll or NPC fighters yet. | `brawl.js`, `sim.js` |
 
-Not done: interiors beyond the one store, countrywide street detail, traffic lights, real car models per class.
+Countrywide street detail, full interiors and manufacturer-specific vehicle replicas remain outside this implementation.
 
 ## WorldTruth (buildings)
 Each imported building keeps sourced facts and their provenance apart from the mesh. Fields: `h`/`hs` (tag, levels, inferred), `mh` min height, `rs`/`rh`/`rd` roof shape, height, direction, `col`/`rc`/`mat`/`rm` appearance, `parts` (OSM `building:part`, which replace the outline's massing), `ps` per-field source, `tt` tier. Tiers: T1 real footprint (height inferred), T2 real footprint + sourced height or parts, T3 T2 + appearance tags, T4 authored landmark (`GeoWorld.landmarks` holds OSM ids whose procedural mesh is skipped; the asset is placed by those coordinates). `world.building.inspect` returns `truth` with every field's source. Roofs: flat, pyramidal, hipped, skillion and a true gabled form for four-corner footprints; with no roof tag only small houses get the old inferred pyramid.

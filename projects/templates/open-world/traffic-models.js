@@ -35,7 +35,7 @@ export function trafficModel(bus) {
     box(.32,.18,.05,.68*side,.8,-end,0xc53523);
     if(bus){
       box(.03,.12,4.82,.906*side,.78,0,0xd89b19);
-      box(.03,.045,4.82,.906*side,.88,0x306754);
+      box(.03,.045,4.82,.906*side,.88,0,0x306754);
     }
     for(const z of [-1,1]){
       const wheel=(r,w,x,c)=>add(new THREE.CylinderGeometry(r,r,w,10).rotateZ(Math.PI/2).translate(x*side,.35,z*(end-.73)),c);
@@ -45,10 +45,41 @@ export function trafficModel(bus) {
   }
   box(.84,.21,.045,0,.79,end,rubber);
   const geometry=mergeGeometries(pieces);
+  return {geometry,material:paintMaterial()};
+}
+function paintMaterial(){
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.56,metalness:.14});
   material.onBeforeCompile=sh=>{
     sh.vertexShader='attribute float paintMask;\n'+sh.vertexShader.replace('#include <color_vertex>',
       '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb=mix(color.rgb,vColor.rgb,paintMask);\n#endif');
   };
-  return {geometry,material};
+  return material;
+}
+
+// Normalised CC0 Car Kit vertices, followed by paint/colour and triangle indices.
+import kit from '../../../assets/core/kenney/car-kit/traffic.json' with {type:'json'};
+export const bodies={
+  sedan:['sedan',1.8,1.49,4.38], sports:['hatchback-sports',1.84,1.4,4.1],
+  bakkie:['truck',1.94,1.83,5.05], van:['van',1.93,2.32,5.14],
+  truck:['delivery',2.36,3.14,6.6], taxi:[null,1.87,2.12,4.99]
+};
+export function fleetModel(id){
+  const [name,w,h,l]=bodies[id];
+  if(!name)return trafficModel(true);
+  const [v,faces]=kit[name],geometry=new THREE.BufferGeometry();
+  const pos=[],colors=[],mask=[],color=new THREE.Color();
+  for(let i=0;i<faces.length;i+=4){
+    const paint=faces[i]<0;
+    color.setHex(paint?0xffffff:faces[i]);
+    for(let j=1;j<=3;j++){
+      const k=faces[i+j]*3;
+      pos.push(w*v[k]/1000,h*v[k+1]/1000,l*v[k+2]/1000);
+      colors.push(color.r,color.g,color.b);mask.push(+paint);
+    }
+  }
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.setAttribute('paintMask',new THREE.Float32BufferAttribute(mask,1));
+  geometry.computeVertexNormals();
+  return {geometry,material:paintMaterial()};
 }
