@@ -411,7 +411,7 @@ export function mountVectorLab({editor,applyPause}) {
   $('vector-redo').onclick = () => undo('redo');
   $('vector-variation').onclick = () => setDefinition(createVectorVariation(definition));
   /* ---- variation space: eight deterministic neighbours of the source, as live thumbnails ---- */
-  let varBase = null, varRound = 0, varList = [];
+  let varBase = null, varRound = 0, varList = [], intensityFrame = 0;
   const varIntensity = () => Number($('vvar-int').value)/100;
   function neighbour(base,seed,k) {
     const far = createVectorVariation(base,seed);
@@ -419,34 +419,49 @@ export function mountVectorLab({editor,applyPause}) {
     const patch = {parameters:{},style:{}};
     for (const group of ['parameters','style']) for (const [key,value] of Object.entries(far[group])) {
       const was = base[group][key];
-      if (typeof value === 'number' && typeof was === 'number') patch[group][key] = was+(value-was)*k;
+      if (typeof value !== 'number' || typeof was !== 'number') continue;
+      const spec = (group === 'parameters' ? GENERATORS[base.generator].parameters : STYLE_CONTROLS)[key];
+      const blended = was+(value-was)*k;
+      patch[group][key] = spec.step === 1 ? Math.round(blended) : blended;
     }
-    try { return applyVectorPatch({...base,seed},patch); } catch { return far; }
+    return applyVectorPatch({...base,seed},patch);
+  }
+  function selectVariation(item) {
+    setDefinition(item);
+    // The eight pictures did not change. Keep them and keyboard focus in place.
+    [...$('vvar-grid').children].forEach((button,i) => button.setAttribute('aria-pressed',String(varList[i] === item)));
   }
   function drawVariations() {
     const grid = $('vvar-grid'); grid.replaceChildren();
     varList.forEach((item,i) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'vvar'; b.setAttribute('role','listitem');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'vvar';
       b.setAttribute('aria-label',i === 0 ? 'Source' : 'Variation '+(i+1));
       const svg = document.createElementNS(svgNS,'svg'); svg.setAttribute('aria-hidden','true');
       try { const g = generateGeometry(item); svg.setAttribute('viewBox',frameBox(viewBox(g)).join(' ')); svg.innerHTML = geometryMarkup(g); } catch {}
       const label = document.createElement('span'); label.textContent = i === 0 ? 'SOURCE' : 'VAR '+String(i+1).padStart(2,'0');
       b.append(svg,label);
       b.setAttribute('aria-pressed',String(json(item) === json(definition)));
-      b.onclick = () => { setDefinition(item); drawVariations(); };
+      b.onclick = () => selectVariation(item);
       grid.append(b);
     });
   }
-  function generateVariations(fresh) {
+  function generateVariations(fresh, reroll = true) {
+    if (intensityFrame) { cancelAnimationFrame(intensityFrame); intensityFrame = 0; }
     if (fresh || !varBase) { varBase = definition; varRound = 0; }
-    varRound++;
+    if (reroll) varRound++;
     const k = varIntensity(), s0 = varBase.seed;
     varList = [varBase,...Array.from({length:7},(_,i) => neighbour(varBase,(s0+varRound*97+(i+1)*7919)>>>0,k))];
     drawVariations();
   }
   $('vvar-gen').onclick = () => generateVariations(false);
-  $('vvar-base').onclick = () => { if (varBase) { setDefinition(varBase); drawVariations(); } };
-  $('vvar-int').oninput = e => { $('vvar-val').textContent = e.target.value+'%'; generateVariations(false); };
+  $('vvar-base').onclick = () => { if (varBase) selectVariation(varBase); };
+  $('vvar-int').oninput = e => {
+    $('vvar-val').textContent = e.target.value+'%';
+    if (!intensityFrame) intensityFrame = requestAnimationFrame(() => {
+      intensityFrame = 0;
+      if (active && drawer === 'variations') generateVariations(false,false);
+    });
+  };
   varOpen = () => generateVariations(true);
   $('vector-random').onclick = () => setDefinition(createVectorVariation(definition,definition.seed));
   $('vector-reset').onclick = () => {

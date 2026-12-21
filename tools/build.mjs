@@ -1,6 +1,7 @@
 // Bundles src/ into assets/ (what effects.html and 3d.html load). No framework; three and Spark stay on the importmap CDN pins.
 import {build} from 'esbuild';
 import {buildSdf} from './sdf-embed.mjs';
+import {releaseVersion} from './release-version.mjs';
 await buildSdf(); // src/sdf/embed.js (for the FORM worker) and dist/n0sdf.js
 const common={minify:true,legalComments:'none',bundle:true,format:'esm',target:'es2022',logLevel:'info',external:['three','three/addons/*','@sparkjsdev/spark','manifold-3d','three-mesh-bvh']};
 await build({...common,entryPoints:{index:'src/app.js'},outdir:'assets'});
@@ -53,12 +54,7 @@ fs.writeFileSync('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset 
 fs.writeFileSync('robots.txt','User-agent: *\nAllow: /\nSitemap: '+SITE+'/sitemap.xml\n');
 
 // update stamp: version.json carries a hash of what the app is made of. The installed app (ui/update.js) compares it and asks the user to update.
-function walk(d,out){for(const n of fs.readdirSync(d,{withFileTypes:true})){const f=d+'/'+n.name;if(n.isDirectory()){if(!/^(node_modules|\.git|data|dist|references|projects|engine|tools|docs|studio-app\/test)$/.test(f.replace(/^\.\//,'')))walk(f,out);}else out.push(f);}}
-const stamp=[];for(const d of ['ui','src'])walk(d,stamp);
-for(const f of fs.readdirSync('assets'))if(/\.js$/.test(f))stamp.push('assets/'+f);
-for(const f of fs.readdirSync('.'))if(/\.(html)$/.test(f)||f==='manifest.webmanifest'||f==='icon.svg'||f==='sw.js')stamp.push(f);
-const sh=crypto.createHash('sha1');for(const f of stamp.sort())sh.update(f).update(fs.readFileSync(f));
-fs.writeFileSync('version.json',JSON.stringify({v:sh.digest('hex').slice(0,10)})+'\n');
+fs.writeFileSync('version.json',JSON.stringify({v:releaseVersion()})+'\n');
 
 // agent discovery files (openapi.json, mcp.json, .well-known/*) come from agent/config.json and the Studio tool registry
 await import('./agent/gen-discovery.mjs');

@@ -929,6 +929,7 @@ function srcDims(el){return el instanceof HTMLVideoElement?[el.videoWidth,el.vid
 function uploadSrc(){
   const el=SRC.el;if(!el)return;
   const [w,h]=srcDims(el);if(!w||!h)return;
+  if(!GLOK||CTX.lost||V.DEAD){SRC.w=w;SRC.h=h;return;} // keep the chosen source available without a GPU upload
   gl.bindTexture(gl.TEXTURE_2D,TEX.src);
   let up=el;
   if(SRC.mirror&&el instanceof HTMLVideoElement){const mc=SRC.mcv||(SRC.mcv=document.createElement('canvas'));if(mc.width!==w||mc.height!==h){mc.width=w;mc.height=h;}const g=mc.getContext('2d');g.setTransform(-1,0,0,1,w,0);g.drawImage(el,0,0,w,h);up=mc;}

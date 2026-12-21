@@ -9,9 +9,14 @@ export function buildGroup(THREE, result, o = {}) {
   const geoOf = mesh => {
     let geo = geos.get(mesh); if (geo) return geo;
     const g = renderGeometry(mesh); geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(g.positions, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(g.normals, 3));
-    const index = [], groups = []; let start = 0; geo.userData.mats = [];
-    for (const gr of g.groups) { index.push(...gr.indices); groups.push([start, gr.indices.length, geo.userData.mats.length]); start += gr.indices.length; geo.userData.mats.push(mats[gr.material] || mats[0]); }
-    geo.setIndex(index); for (const [s2, c, m] of groups) geo.addGroup(s2, c, m); geo.computeBoundingBox(); geo.computeBoundingSphere(); geos.set(mesh, geo); return geo;
+    // Copy material ranges rather than spreading a whole draw call into function arguments.
+    const Index = g.positions.length / 3 > 65535 ? Uint32Array : Uint16Array;
+    const index = new Index(mesh.idx.length); let start = 0; geo.userData.mats = [];
+    for (const gr of g.groups) {
+      index.set(gr.indices, start); geo.addGroup(start, gr.indices.length, geo.userData.mats.length);
+      start += gr.indices.length; geo.userData.mats.push(mats[gr.material] || mats[0]);
+    }
+    geo.setIndex(new THREE.BufferAttribute(index, 1)); geo.computeBoundingBox(); geo.computeBoundingSphere(); geos.set(mesh, geo); return geo;
   };
   const addPart = (parent, mesh, name) => {
     const geo = geoOf(mesh), mi = geo.userData.mats, m = new THREE.Mesh(geo, mi.length === 1 ? mi[0] : mi); m.name = name; m.castShadow = m.receiveShadow = true; m.userData.modelPart = name; parent.add(m);

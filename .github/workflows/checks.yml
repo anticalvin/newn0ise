@@ -1,8 +1,10 @@
-# Cheap static checks for Core: no circular imports, project registry in sync, bundles rebuilt and committed.
+# Static repository checks plus the dependency-light Core export payload regression.
 name: checks
 on:
   pull_request:
-    paths: ['src/**', 'projects/**', 'assets/**', 'tools/**', '*.html', 'package.json', '.github/workflows/checks.yml']
+    # Studio, UI and agent registries are build inputs too. Do not skip the check
+    # when only one of them (or a generated release file) changes.
+    paths-ignore: ['docs/**', '**/*.md']
   push:
     branches: [main]
 jobs:
@@ -16,3 +18,5 @@ jobs:
       - run: npm run check:cycles
       - run: npm run check:projects
       - run: npm run check:bundles
+      - run: node tools/core-test-paired-player.mjs
+      - run: node --test tools/release-version-test.mjs

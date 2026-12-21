@@ -242,3 +242,20 @@ test('v2 demo: it is a valid document that shows every feature', () => {
   assert.ok(os.some(o => o.dash === 1) && os.some(o => o.dash === 2), 'dashed and dotted');
   const lib = new Library(new MemoryKV()); return lib.createBoard({ name: 'Board demo', doc: d }).then(e => assert.equal(e.count, os.length));
 });
+
+test('folder export follows visible membership, de-duplicates nested selections and reopens once', async () => {
+  const lib = new Library(new MemoryKV());
+  const root = await lib.createFolder('Artwork'), live = await lib.createFolder('Current', root.id);
+  const archive = await lib.createFolder('Discarded', root.id);
+  const used = await lib.createBoard({name:'Release', folder:live.id});
+  await lib.createBoard({name:'Discarded version', folder:archive.id});
+  const obsolete = await lib.createBoard({name:'Discarded sketch', folder:live.id});
+  await lib.trash(archive.id); await lib.trash(obsolete.id);
+  const result = await lib.exportBoards([root.id, live.id, used.id]);
+  assert.deepEqual(result.boards.map(b=>b.name), ['Release']);
+  assert.deepEqual(result.folders.map(f=>f.name).sort(), ['Artwork','Current']);
+  const next = new Library(new MemoryKV());
+  const reopened = await next.importText(JSON.stringify(result));
+  assert.equal(reopened.length, 1);
+  assert.deepEqual((await next.path(reopened[0].parent)).map(f=>f.name), ['Artwork','Current']);
+});

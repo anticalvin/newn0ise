@@ -47,6 +47,24 @@ const StudioDocument = (() => {
     }
     return out;
   }
+  /* A duplicated selection, group or whole artboard keeps its internal links;
+     any target outside the copied set remains shared. Originals are never mutated. */
+  function copyLayers(layers,idFor = id) {
+    const ids = new Map(layers.map(l => [l.id,idFor(l)]));
+    const re = value => ids.get(value) ?? value;
+    const copies = copy(layers);
+    for (const l of copies) {
+      l.id = ids.get(l.id);
+      if (l.group) l.group = re(l.group);
+      if (l.clip) l.clip = re(l.clip);
+      if (l.mask?.ref) l.mask.ref = re(l.mask.ref);
+      if (l.type === 'procgraph') {
+        const nodes = new Map(l.graph.nodes.map(n => [n.id,n]));
+        for (const r of StudioProc.refsOf(l.graph)) nodes.get(r.node).params[r.param] = re(r.layer);
+      }
+    }
+    return copies;
+  }
   /* Selection commands operate on the active artboard, not on hidden/locked
      objects or group headers (which would implicitly select their members). */
   function selectableLayers(layers) {
@@ -356,5 +374,5 @@ const StudioDocument = (() => {
     if (!t.visible || !t.opacity || (g && (!g.visible || !g.opacity)) || (t.dur !== undefined && t.start !== undefined && !(time >= t.start && time < t.start+t.dur))) return 'hidden';
     return 'ok';
   }
-  return {selectableLayers,solidFill,matchingFill,inverseSelection,clipRefusal,clipState,repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
+  return {copyLayers,selectableLayers,solidFill,matchingFill,inverseSelection,clipRefusal,clipState,repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
 })();

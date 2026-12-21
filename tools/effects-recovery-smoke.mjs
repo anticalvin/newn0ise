@@ -18,5 +18,17 @@ try{
   assert.ok(await b.open('/effects.html',"!!document.querySelector('#err') && !document.querySelector('#err').hidden"));
   await b.eval("document.querySelector('#save').click()");await b.sleep(150);
   assert.match(await b.eval("document.body.innerText"),/Export needs a working WebGL 2 preview/);
-  console.log('PASS: denied camera -> browse sample; skip -> Effects route survives reload; disabled renderer explains export');
+  // Camera should not ask for a sensor, try to allocate GL targets, or advertise a broken sample under this fallback.
+  await b.send('Page.addScriptToEvaluateOnNewDocument',{source:"window.cameraStarts=0;if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{window.cameraStarts++;throw new DOMException('Test camera not available','NotAllowedError');}});"});
+  assert.ok(await b.open('/effects.html?cam=1&keep=test',"!!document.querySelector('#camgate p')"));
+  assert.match(await b.eval("document.querySelector('#camgate p').textContent"),/Camera needs a working WebGL 2 preview/);
+  assert.equal(await b.eval("window.cameraStarts"),0);
+  assert.equal(await b.eval("document.querySelectorAll('#camgate button').length"),1);
+  await button('Skip to effects');
+  await b.eval("document.querySelector('#srcchip').click();document.querySelector('#srcmenu [data-a=test]').click()");
+  assert.equal(await b.eval("location.search"),'?keep=test');
+  assert.equal(await b.eval("window.__n0.SRC.name"),'Test');
+  assert.ok(!(await b.eval("!!document.querySelector('#shutter')")));
+  assert.deepEqual(b.errors.filter(x=>x.includes('TypeError')),[],'no renderer calls may run against a null GL context');
+  console.log('PASS: healthy camera fallback; no-GPU capture explains the limitation without starting a sensor; test-card selection keeps working');
 }finally{await b.close();}

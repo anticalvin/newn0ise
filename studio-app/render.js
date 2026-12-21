@@ -542,34 +542,51 @@ function createStudioRender(vector) {
     const w0 = nested ? [] : gpu?.end() ?? [];
     return exactNote ? [...w0,exactNote] : w0;
   }
-  function toSVG(doc,gpu,preview) {
+  function toSVG(doc,gpu,preview,report = {}) {
     const [w,h] = dimensions(doc);
     const root = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="isolation:isolate">`;
     const image = surface => `<image width="${w}" height="${h}" href="${surface.toDataURL('image/png')}"/>`;
-    // The legacy whole-composition CRT reads the finished stack.
-    if (pipeline(doc.graph)?.some(node => node.amount > 0) ||
-      doc.layers.some(l => l.type === 'group' || (l.visible && (l.blend === 'destination-out' || (l.opacity && StudioBlend.isCustom(l.blend)) || (l.type === 'adjustment' && l.opacity))))) return root+image(preview)+'</svg>';
-    const surface = document.createElement('canvas');
-    const fragments = [];
+    const groups = new Map(doc.layers.filter(l => l.type === 'group').map(g => [g.id,[]]));
+    const roots = [], shown = [];
     for (const l of [...doc.layers].reverse()) {
-      if (!l.visible || !l.opacity) continue;
-      const vector = ['shape','text','path','brush','procedure'].includes(l.type) && !fxPost(l) && !l.look && !(l.type === 'text' && l.warp?.bend) &&
-        !l.chain?.nodes.some(n => n.type === 'effect');
+      if (!l.visible || !l.opacity || (l.type !== 'group' && !activeAt(l,doc.time ?? 0))) continue;
+      const children = groups.get(l.group);
+      if (children) children.push(l); else roots.push(l);
+    }
+    for (const l of roots) {
+      if (l.type !== 'group') shown.push(l);
+      else if (groups.get(l.id).length) shown.push(l,...groups.get(l.id));
+    }
+    const vector = l => ['shape','text','path','brush','procedure'].includes(l.type) && !fxPost(l) && !l.look &&
+      !(l.type === 'text' && l.warp?.bend) && !l.chain?.nodes.some(n => n.type === 'effect');
+    // These operations need the real backdrop. For a mixed/effected group, keep
+    // the known-good composite rather than re-evaluating its children in isolation.
+    report.composite = !!pipeline(doc.graph)?.some(n => n.amount > 0) || shown.some(l =>
+      l.blend === 'destination-out' || StudioBlend.isCustom(l.blend) || l.type === 'adjustment' ||
+      (l.group && !vector(l)) || l.mask?.kind === 'layer');
+    report.rasterLayers = 0;
+    if (report.composite) return root+image(preview)+'</svg>';
+    const surface = document.createElement('canvas');
+    const groupName = name => String(name ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    function fragment(l) {
+      const mode = StudioBlend.svgMode(l.blend);
+      const css = [l.type === 'group' && 'isolation:isolate',mode && 'mix-blend-mode:'+mode].filter(Boolean).join(';');
       let markup;
-      if (vector) {
+      if (l.type === 'group') {
+        const kids = groups.get(l.id); if (!kids.length) return '';
+        markup = '<title>'+groupName(l.name)+'</title>'+kids.map(fragment).join('');
+      } else if (vector(l)) {
         const p = center(l,w,h);
         const transform = `translate(${p.x} ${p.y}) rotate(${l.rotation}) scale(${l.scale/100})`;
         const drawing = l.type === 'procedure' ? geometryMarkup(procedural(l).geometry) : project(l).object.toSVG();
         markup = `<g transform="${transform}">${drawing}</g>`;
       } else {
         draw(surface,{...doc,layers:[{...l,opacity:100,blend:'source-over'}],__sources:doc.layers},gpu);
-        markup = image(surface);
+        markup = image(surface); report.rasterLayers++;
       }
-      const mode = StudioBlend.svgMode(l.blend);
-      const style = mode ? ` style="mix-blend-mode:${mode}"` : '';
-      fragments.push(`<g opacity="${l.opacity/100}"${style}>${markup}</g>`);
+      return `<g opacity="${l.opacity/100}"${css ? ' style="'+css+'"' : ''}>${markup}</g>`;
     }
-    return root+fragments.join('')+'</svg>';
+    return root+roots.map(fragment).join('')+'</svg>';
   }
 
   const rasterKeys = new WeakMap();

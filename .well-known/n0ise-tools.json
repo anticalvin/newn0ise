@@ -884,7 +884,7 @@
       "name": "layer.duplicate",
       "title": "Duplicate a layer",
       "group": "Layers",
-      "summary": "Copy a layer directly above itself.",
+      "summary": "Copy a layer above itself. For a group, copy its members and reconnect internal references.",
       "target": "layer",
       "params": {
         "type": "object",

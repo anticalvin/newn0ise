@@ -30,8 +30,33 @@ async function step(name, fn) {
 }
 const expect = (name, actual, expected) => { const ok = typeof expected === 'function' ? expected(actual) : JSON.stringify(actual) === JSON.stringify(expected); if (!ok) { const e = new Error(name); e.expected = typeof expected === 'function' ? expected.toString().slice(0, 100) : expected; e.actual = actual; throw e; } };
 const fl = scene === 'first-light';
-const pos = () => b.eval(fl ? `(()=>{const p=__fl.session.player;return [p.x,p.z]})()` : `n0.app.player?[n0.app.player.pos.x,n0.app.player.pos.z]:[0,0]`);
 const dist = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1]);
+const walkState = () => b.eval(`(()=>{
+  const g=window.__fl, s=g?.session, p=s?.player;
+  return p ? { pos:[p.x,p.z], tick:s.tick, frames:g.stats.frames, keys:[...g.input.keys],
+    viewfinder:n0.app.capture.viewfinderOpen && !!document.querySelector('#cap-viewfinder'),
+    focus:document.activeElement?.tagName, modal:g.modal, owner:n0.app.session.owner() } : null;
+})()`);
+async function walkFirstLight(key, minimum, viewfinder = false) {
+  const start = await walkState();
+  if (!start?.pos) throw new Error('First Light player not available');
+  let state = start, metres = 0, held = false, viewfinderStayedOpen = start.viewfinder;
+  const deadline = Date.now() + 35000;
+  // A short wall-clock pulse can land entirely between rendered frames in SwiftShader.
+  // Keep the real key held until the player walks or the simulation has had a fair chance.
+  await b.key(key, 'keyDown');
+  try {
+    do {
+      state = await walkState();
+      if (!state?.pos) throw new Error('First Light player disappeared during movement');
+      metres = dist(start.pos, state.pos); held ||= state.keys.includes(key);
+      viewfinderStayedOpen &&= state.viewfinder;
+      if ((held && metres > minimum) || (viewfinder && !viewfinderStayedOpen) || state.tick - start.tick >= 30) break;
+      await b.sleep(150);
+    } while (Date.now() < deadline);
+  } finally { await b.key(key, 'keyUp'); }
+  return { metres, held, viewfinderStayedOpen, ticks: state.tick - start.tick, frames: state.frames - start.frames, focus: state.focus, modal: state.modal, owner: state.owner };
+}
 
 try {
   await step('boot', async () => {
@@ -48,9 +73,9 @@ try {
   });
   await step('scout:move-with-viewfinder', async () => {
     if (!fl) return 'skipped: blank scene has no walking player';
-    const a = await pos(); let c = a;
-    for (let k = 0; k < 6 && !(dist(a, c) > 0.4); k++) { await b.hold('s', 900); c = await pos(); }   // a slow software frame rate caps the sim step, so keep walking until the player has visibly moved
-    expect('player moved while viewfinder open', dist(a, c) > 0.4, true);
+    const walk = await walkFirstLight('s', 0.4, true);
+    expect('player moved while viewfinder open', walk, w => w.metres > 0.4 && w.held && w.viewfinderStayedOpen);
+    return walk;
   });
   await step('scout:still', async () => {
     if (await b.eval(`!!document.querySelector('#vf-shot')`)) await clickEl('#vf-shot'); else await X({ cmd: 'capture.still' });
@@ -143,9 +168,9 @@ try {
   });
   await step('play:control-returns-without-reset', async () => {
     if (!fl) return 'skipped';
-    const a = await pos(); let c = a;
-    for (let k = 0; k < 6 && !(dist(a, c) > 0.3); k++) { await b.hold('d', 500); c = await pos(); }
-    expect('player walks again after the sequence', dist(a, c) > 0.3, true);
+    const walk = await walkFirstLight('d', 0.3);
+    expect('player walks again after the sequence', walk, w => w.metres > 0.3 && w.held);
+    return walk;
   });
 
   const fresh = async (fn) => { const b2 = await launch(gpu ? { width: 1100, height: 620, args: ['--enable-gpu', '--use-angle=metal'], gl: 'metal' } : { width: 1100, height: 620 }); try { return await fn(b2); } finally { await b2.close(); } };

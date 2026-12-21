@@ -8,7 +8,19 @@ const NS = 'http://www.w3.org/2000/svg', $ = id => document.getElementById(id);
 const svg = $('svg'), panel = $('panel'), empty = $('empty');
 const TW = 210, TH = 74, LW = 156, LH = 40, GX = 70, GY = 12;
 const ORDER = {camera: 0, studio: 0, lab: 0, effects: 1, '3d': 2};
-const view = {x: 0, y: 0, z: 1}, saved = JSON.parse(localStorage.getItem('n0ise.nodes.pos') || '{}');
+const POS_KEY = 'n0ise.nodes.pos';
+function readPositions() {
+  // Only layout lives here. Missing/corrupt preferences must never hide the actual project in IndexedDB.
+  const out = Object.create(null);
+  try {
+    const raw = JSON.parse(localStorage.getItem(POS_KEY) || '{}');
+    if (raw && typeof raw === 'object' && !Array.isArray(raw))
+      for (const [id, p] of Object.entries(raw)) if (Number.isFinite(p?.x) && Number.isFinite(p?.y)) out[id] = {x: p.x, y: p.y};
+  } catch { /* use the default arrangement */ }
+  return out;
+}
+function writePositions() { try { localStorage.setItem(POS_KEY, JSON.stringify(saved)); } catch { /* still usable for this session */ } }
+const view = {x: 0, y: 0, z: 1}, saved = readPositions();
 let data = {nodes: [], edges: []}, graph = {nodes: [], edges: []}, sel = null, drag = null, fitNext = true;
 const pointers = new Map();
 
@@ -199,7 +211,7 @@ function end(e) {
   drag = null; svg.classList.remove('drag');
   if (!d) return;
   if (d.kind === 'node') {
-    if (d.moved) { saved[(narrow() ? 'v' : '') + d.node.id] = {x: Math.round(d.node.x), y: Math.round(d.node.y)}; localStorage.setItem('n0ise.nodes.pos', JSON.stringify(saved)); render(); }
+    if (d.moved) { saved[(narrow() ? 'v' : '') + d.node.id] = {x: Math.round(d.node.x), y: Math.round(d.node.y)}; writePositions(); render(); }
     else select(d.node.id);
   } else if (d.kind === 'pan' && !d.moved) select(null);
 }
@@ -215,7 +227,7 @@ svg.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.id) { e.preventDefault(); select(e.target.dataset.id); }
 });
 $('fit').onclick = () => { fit(); render(); };
-$('reset').onclick = async () => { if (confirm('Clear the project graph? Your tools keep their own work.')) { await clear(); localStorage.removeItem('n0ise.nodes.pos'); location.reload(); } };
+$('reset').onclick = async () => { if (confirm('Clear the project graph? Your tools keep their own work.')) { await clear(); try { localStorage.removeItem(POS_KEY); } catch { /* layout storage may be unavailable */ } location.reload(); } };
 let wasNarrow = null;
 new ResizeObserver(() => {
   if (wasNarrow !== null && wasNarrow !== narrow()) { graph = build(); fitNext = true; }

@@ -28,12 +28,13 @@ export function createProjects(app) {
   // Only that scene is replaced. Every other scene, the start scene, rules, tests and metadata of a stored project carry over, and the whole package is validated before it is stored.
   P.save = async (name, id, opt = {}) => {
     try {
-      name = String(name || app.name || 'Project').slice(0, 60); if (!id) { const base = store.slug(name); id = base; for (let n = 1; await store.loadProject(id); n++) id = base + '-' + (n + 1); }
+      // An absent id means create, even if another tab saves the same name during serialization.
+      name = String(name || app.name || 'Project').slice(0, 60);
       const doc = await core.serialize(), prev = id ? await store.loadProject(id) : null, cur = P.current && P.current.id === id ? P.current : null;
       const sceneId = String(opt.scene || (cur && cur.scene) || (prev && prev.manifest.startScene && prev.manifest.startScene.scene) || 'main');
       const manifest = prev ? { ...prev.manifest, name } : store.newManifest(name, app.level ? 'level' : 'sandbox');
       // the registry is saved with the project: guids, paths and dependencies. Sync first so what is stored matches what the scenes and importer really hold.
-      if (app.resources) { if (prev && prev.manifest.resources && prev.manifest.resources.length && !app.resources.size) app.resources.load(prev.manifest.resources); P.current = P.current && P.current.id === id ? P.current : { id, name, scene: sceneId }; try { await syncFromApp(app); manifest.resources = app.resources.toJSON({ skipGenerated: true }); } catch (e) { /* the project still saves; the registry is rebuilt on the next open */ } }
+      if (app.resources) { if (prev && prev.manifest.resources && prev.manifest.resources.length && !app.resources.size) app.resources.load(prev.manifest.resources); try { await syncFromApp(app, { id, scene: sceneId }); manifest.resources = app.resources.toJSON({ skipGenerated: true }); } catch (e) { /* the project still saves; the registry is rebuilt on the next open */ } }
       const scenes = { ...(prev ? prev.scenes : {}), [sceneId]: doc }; manifest.scenes = Object.keys(scenes);
       // the sequence lives in the scene document (doc.direction); the manifest lists it so tools can see what a project holds and needs without opening every scene
       if (DIRECTION.export()) manifest.sequences = [{ id: 'main', scene: sceneId, shots: DIRECTION.shots.length, duration: DIRECTION.duration, roles: Object.fromEntries(Object.entries(DIRECTION.roles).map(([k, r]) => [k, r.bind])), takes: Object.keys(DIRECTION.takes), dependencies: DIRECTION.deps() }]; else delete manifest.sequences;
@@ -80,9 +81,11 @@ export function createProjects(app) {
     // embedded models are never dropped: when an id is already taken by different bytes the archive's model gets a new id and every reference (scenes, save slots, manifest) is rewritten with it
     const remap = {}; for (const x of p.assets || []) { const r = await app.importer.adoptSafe(x.meta, x.bytes); if (r.remapped && r.id !== x.meta.id) remap[x.meta.id] = r.id; }
     if (Object.keys(remap).length) { for (const d of Object.values(p.scenes)) store.remapAssetIds(d, remap); for (const s of p.slots || []) store.remapAssetIds(s.scene, remap); p.manifest.assets = (p.manifest.assets || []).map(a => remap[a.id] ? { ...a, id: remap[a.id] } : a); }
-    let id = store.slug(p.manifest.name); if (opt.keepId !== false && await store.loadProject(id)) { if (opt.replace) { /* same project: overwrite */ } else id = id + '-' + Date.now().toString(36).slice(-4); }
+    // Opening a file creates an independent project unless replacement was explicitly requested.
+    // Let the store allocate its id inside the same transaction that inserts it.
+    const replaceId = opt.replace ? store.slug(p.manifest.name) : undefined;
     const bytes = size || JSON.stringify(p.scenes).length;
-    id = await store.saveProject({ id, manifest: p.manifest, scenes: p.scenes, thumb: p.thumb, bytes, file: opt.fileName || null });
+    const id = await store.saveProject({ id: replaceId, manifest: p.manifest, scenes: p.scenes, thumb: p.thumb, bytes, file: opt.fileName || null });
     for (const s of p.slots || []) { s.project = id; s.projectName = p.manifest.name; await store.putSlot(s); }
     app.files && app.files.cacheThumb(id, p.thumb);
     return { ok: true, id, remapped: remap, slots: (p.slots || []).length, assets: (p.assets || []).length + (p.extra || []).length, msg: 'Imported ' + p.manifest.name + ((p.slots || []).length ? ' with ' + p.slots.length + ' save' + (p.slots.length === 1 ? '' : 's') : '') };
