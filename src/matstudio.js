@@ -30,6 +30,16 @@ export const recipeMP=d=>{const p={metalness:d.met==null?0:d.met,roughness:d.rou
   if(d.tr){p.transmission=d.tr;p.thickness=d.th||1;p.ior=d.ior||1.5;}if(d.iri){p.iridescence=d.iri;p.iridescenceIOR=d.iriI||1.4;}if(d.an)p.aniso=d.an;
   if(d.em>0){p.emissive=d.emc||'self';p.ei=d.em;}return cleanMP(p)||p;};
 const SHAPES=['Ball','Cube','Knot','Torus','Plane'];
+// Labels only: keep the serialized properties and the presets shared by Sigil unchanged.
+const TRANSMISSIVE={
+  Glass:['Clear glass','A sharp view through glass','clear'],
+  Frosted:['Frosted glass','Diffused light and blurred detail','frosted'],
+  Ice:['Blue ice','Cool tint and soft refraction','ice'],
+  Bubble:['Iridescent bubble','Thin glass with a coloured edge','bubble']
+};
+const presetName=n=>TRANSMISSIVE[n]?.[0]||n;
+const activeRecipe=o=>o?.pbr&&!o.ptex&&!o.nmat
+  ? RECIPES.find(([,d])=>Object.keys(PB).every(k=>Object.is(o.pbr[k]??PB[k],d[k]??PB[k])))?.[0] : null;
 
 /* put the physical values onto one material */
 export function physProps(THREE,m,P){
@@ -58,9 +68,9 @@ export function standardToPhysicalMaterial(THREE,source){
 }
 
 export function createMatStudio(c){
-  const {THREE,RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph,setEnvHdr,pane,dom,camera,controls,LGT,renderScene,createBall,fxOpen,gotoTab,peek,openLook,sigilUse,undo,redo,commit}=c;
+  const {THREE,RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph,setEnvHdr,pane,dom,camera,controls,LGT,renderScene,fxOpen,gotoTab,peek,openLook,openWorkshop,chooseSceneObject,sigilUse,undo,redo,commit}=c;
   const meshes=o=>{const out=[];if(!o||!o.holder)return out;o.holder.traverse(n=>{if(n.isMesh&&!n.isSplatMesh&&n.geometry&&n.material&&!(n.userData&&n.userData.noView))out.push(n);});return out;};
-  const cur=()=>objById(S.sel!=null?S.sel:S.fxTarget);
+  const cur=()=>objById(S.sel); // A screen-effect target is not a material selection.
   const surfaceOk=o=>o&&o.kind!=='viz'&&o.kind!=='splat';
 
   const finish={name:'Verdigris',wear:.5,scale:6,seed:42};
@@ -194,11 +204,13 @@ export function createMatStudio(c){
   function studioEnv(pv){hdrId=null;++hdrBusy;setEnvHdr(null);pv&&pv.setEnv(null);S.hdri=null;}
 
   /* ---- preview ---- */
+  let onPreviewAvailability=()=>{};
   function makePreview(){
-    const cv=document.createElement('canvas');cv.className='msprev';cv.style.cssText='width:100%;height:100%;display:block;touch-action:none;border-radius:inherit';
+    const cv=document.createElement('canvas');cv.className='msprev';cv.style.cssText='width:100%;display:block;touch-action:none';
     let rn=null;try{rn=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){}
-    if(!rn)return {el:cv,setObj(){},setEnv(){},shape(){},dirty(){},live(){return false;}};
-    cv.addEventListener('webglcontextlost',e=>{e.preventDefault();});cv.addEventListener('webglcontextrestored',()=>{dirty=true;try{api.sync();}catch(e){}});
+    if(!rn)return {el:cv,available:()=>false,state:{samples:0},setObj(){},setEnv(){},shape(){},dirty(){},live:()=>false,
+      pt:()=>false,setPT:async()=>false,blur(){},cap:()=>0,snap(){}};
+    cv.addEventListener('webglcontextlost',e=>{e.preventDefault();onPreviewAvailability();});cv.addEventListener('webglcontextrestored',()=>{dirty=true;try{api.sync();}catch(e){}onPreviewAvailability();});
     rn.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));rn.outputColorSpace=THREE.SRGBColorSpace;rn.toneMapping=THREE.ACESFilmicToneMapping;
     const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,50);cam.position.set(0,0,4.6);
     const dl=new THREE.DirectionalLight(0xffffff,1.1);dl.position.set(2,3,3);sc.add(dl);
@@ -206,6 +218,12 @@ export function createMatStudio(c){
     const G={Ball:new THREE.SphereGeometry(1.15,64,48),Cube:new THREE.BoxGeometry(1.7,1.7,1.7,1,1,1),Knot:new THREE.TorusKnotGeometry(.8,.3,200,32),Torus:new THREE.TorusGeometry(.9,.4,32,72),Plane:new THREE.PlaneGeometry(2.4,2.4)};
     const mat=new THREE.MeshPhysicalMaterial({color:0xcccccc,roughness:.4});
     const mesh=new THREE.Mesh(G.Ball,mat);sc.add(mesh);
+    // A real contrast target behind the swatch, so clear and frosted glass can be judged
+    // without adding any prop, light or environment to the editable scene.
+    const chart=new THREE.Group(),strip=new THREE.PlaneGeometry(.26,2.9);
+    const stripes=['#151d2b','#c7b9a5','#405777','#e8d4c6'].map(color=>new THREE.MeshBasicMaterial({color}));
+    for(let i=0;i<15;i++){const bar=new THREE.Mesh(strip,stripes[i%stripes.length]);bar.position.x=(i-7)*.26;chart.add(bar);}
+    chart.position.z=-1.8;chart.visible=false;sc.add(chart);
     let ry=.5,rx=.15,drag=false,lx=0,ly=0,auto=true,dirty=true,ng=null,ngKey='',tex=null;
     let PT=null,ptOn=false,pcam=null,ptLib=null,ptDirty=false,hdr=null,ptEnv=null,blur=0,cap=160,snapNow=false;const state={samples:0};
     const orbit=()=>{const d=4.6,cx=Math.cos(rx);pcam.position.set(Math.sin(ry)*cx*d,Math.sin(rx)*d,Math.cos(ry)*cx*d);pcam.lookAt(0,0,0);pcam.updateMatrixWorld();};
@@ -215,7 +233,7 @@ export function createMatStudio(c){
     cv.addEventListener('pointerup',()=>{drag=false;});cv.addEventListener('pointercancel',()=>{drag=false;});
     cv.addEventListener('dblclick',()=>{auto=!auto;});
     let o=null,tmat=null;
-    const api={el:cv,
+    const api={el:cv,available:()=>!rn.getContext().isContextLost(),
       state,
       shape(k){mesh.geometry=G[k]||G.Ball;if(k==='Plane'){rx=-.35;}dirty=true;ptDirty=true;},
       setEnv(t){hdr=t||null;if(ptOn&&PT){ptEnv=hdr||ptEnv;sc.environment=hdr||ptEnv;ptDirty=true;}try{const nt=t?pm.fromEquirectangular(t).texture:pm.fromScene(new RoomEnvironment(),.04).texture;if(envT&&envT.dispose)envT.dispose();envT=nt;if(!(ptOn&&PT))sc.environment=nt;dirty=true;}catch(e){}},
@@ -227,23 +245,23 @@ export function createMatStudio(c){
         if(o&&o.nmat){const k=JSON.stringify(o.nmat);if(k!==ngKey){ngKey=k;try{const maps=buildMaps(o.nmat,256);ng=texturesFor(THREE,maps,ng);ng._maps=maps;}catch(e){ng=null;}}if(ng&&ng._maps)fillMaterial(THREE,m,ng,ng._maps);}
         else if(o&&o.ptex){const s=o.ptex;if(!(tex&&tex.s===s))texSet(s.id,s.res).then(T=>{if(o&&o.ptex===s){tex={T,s};api.sync();}}).catch(()=>{});if(tex&&tex.s===s){TK.forEach(k=>{const b=tex.T[k];if(!b){return;}if(m[k]&&m[k]!==b&&m[k].dispose)m[k].dispose();const t=b.clone();t.needsUpdate=true;t.repeat.set(s.rep,s.rep);t.colorSpace=b.colorSpace;m[k]=t;});m.color.set(s.tint||'#fff');m.roughness=tex.T.roughnessMap?clamp(s.rk,0,2):.5;m.metalness=tex.T.metalnessMap?1:0;if(m.normalScale)m.normalScale.set(s.nk,s.nk);}}
         const keep={...P};m.userData.pbOrig=m.userData.pbOrig||{emissive:new THREE.Color(0),emissiveIntensity:1,transparent:false};
-        physProps(THREE,m,keep);m.needsUpdate=true;dirty=true;ptDirty=true;
+        physProps(THREE,m,keep);chart.visible=m.transmission>0&&!ptOn;m.needsUpdate=true;dirty=true;ptDirty=true;
       },
       async setPT(on){
-        if(!on){ptOn=false;if(PT){try{PT.dispose();}catch(e){}PT=null;}sc.environment=envT;sc.background=null;mesh.rotation.set(rx,ry,0);dirty=true;state.samples=0;return true;}
+        if(!on){ptOn=false;if(PT){try{PT.dispose();}catch(e){}PT=null;}sc.environment=envT;sc.background=null;chart.visible=mat.transmission>0;mesh.rotation.set(rx,ry,0);dirty=true;state.samples=0;return true;}
         try{
           ptLib=ptLib||await import('three-gpu-pathtracer');
           pcam=new ptLib.PhysicalCamera(32,(cv.clientWidth||300)/(cv.clientHeight||170),.1,50);setDof();
           PT=new ptLib.WebGLPathTracer(rn);PT.bounces=6;PT.filterGlossyFactor=.4;PT.tiles.set(2,2);
           if(!ptEnv){const g=new ptLib.GradientEquirectTexture();g.topColor.set('#e8edf5');g.bottomColor.set('#1a1b20');g.update();ptEnv=g;}
-          sc.environment=hdr||ptEnv;sc.background=new THREE.Color('#101114');mesh.rotation.set(0,0,0);auto=false;orbit();ptOn=true;ptDirty=true;state.samples=0;return true;
+          sc.environment=hdr||ptEnv;sc.background=new THREE.Color('#101114');chart.visible=false;mesh.rotation.set(0,0,0);auto=false;orbit();ptOn=true;ptDirty=true;state.samples=0;return true;
         }catch(e){console.warn('path tracer',e);ptOn=false;PT=null;return false;}
       },
       pt:()=>ptOn,
       blur(v){blur=v;setDof();ptDirty=true;},
       cap(v){if(v!=null)cap=v;return cap;},
       snap(){snapNow=true;},
-      live(){return cv.offsetParent!==null;}};
+      live(){return cv.offsetParent!==null&&api.available();}};
     let last=0;
     const loop=t=>{requestAnimationFrame(loop);if(!api.live())return;if(t-last<33)return;last=t;
       if(ptOn&&PT){
@@ -328,11 +346,35 @@ export function createMatStudio(c){
 
   /* ---- the tab ---- */
   const CSS=`.ms-stk{display:contents}
-.ms-top{position:sticky;top:0;z-index:3;background:var(--panel,#16171b);padding:0 0 6px;margin:6px -2px 6px;border-bottom:1px solid var(--line)}
+.ms-top{padding:0 0 6px;margin:2px 0 6px;border-bottom:1px solid var(--line)}
+.ms-status{font:600 12px/1.4 var(--lab);color:var(--mute);margin:6px 2px}
+.ms-tgt .who>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-tgt .ms-actions{display:flex;flex:none;gap:4px}
+#pane_mat .ms-tgt button{min-height:44px}
+.ms-deck{margin:6px 0 12px}
+.ms-deck .ms-actions{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.ms-deck .ms-actions button{min-height:44px}
+.ms-warn{margin:6px 0;padding:10px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font:500 12px/1.4 var(--lab)}
+.ms-optics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+.ms-optics button{display:flex;min-width:0;min-height:58px;align-items:center;gap:8px;padding:6px 8px;text-align:left;background:var(--raise);color:var(--ink);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.ms-optics button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.ms-optics b,.ms-optics small{display:block;line-height:1.25}
+.ms-optics b{font:700 12px/1.25 var(--disp,system-ui)}
+.ms-optics small{font:500 11px/1.25 var(--lab);color:var(--mute);margin-top:2px}
+.ms-optics i{flex:0 0 24px;width:24px;height:24px;border-radius:50%;border:1px solid #f3f3fc76;box-shadow:inset 1px 2px 5px #fff9,inset -2px -2px 4px #131925a0;background:var(--swatch)}
+.ms-optics [data-swatch=clear]{--swatch:linear-gradient(132deg,#162133 25%,#efe3d3 27% 48%,#526b91 51% 67%,#e9e2e2 70%)}
+.ms-optics [data-swatch=frosted]{--swatch:linear-gradient(132deg,#8490a5 8%,#f0e7de 47%,#adbcd5 68%,#7e8f9d)}
+.ms-optics [data-swatch=ice]{--swatch:linear-gradient(132deg,#50a3d8 8%,#d7efff 47%,#7695c8 68%,#93d4f4)}
+.ms-optics [data-swatch=bubble]{--swatch:radial-gradient(circle at 58% 62%,#242538 21%,#a3c4dc 47%,#b57ba2 64%,#6e86a4)}
+#pane_mat .ms-quick .ms-more{margin:8px 0}
+#pane_mat .ms-body .row output,#pane_mat .ms-body .row input[type=text]{display:grid;place-items:center;min-height:44px}
+#pane_mat .ms-body :is(.row,summary){scroll-margin-top:64px}
+@media(max-width:360px){.ms-optics button{gap:5px}.ms-optics i{flex-basis:20px;width:20px;height:20px}}
+@media(max-width:899px){#pane_mat .ms-pt button{min-height:44px}}
 .ms-tgt{display:flex;align-items:center;gap:6px;padding:6px 2px 0;min-height:44px}
 .ms-tgt .who{flex:1;min-width:0;font:600 10.5px var(--lab,monospace);color:var(--mute);letter-spacing:.04em;line-height:1.3;overflow:hidden}
 .ms-tgt .who b{display:block;color:var(--ink);font:800 13px var(--disp,system-ui);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ms-tgt button{flex:none;min-width:44px;min-height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:inherit;font:700 11px var(--lab,monospace);letter-spacing:.04em}
+.ms-tgt button,.ms-deck .ms-actions button{flex:none;min-width:44px;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:inherit;font:700 11px var(--lab,monospace);letter-spacing:.04em}
 .ms-tgt button:disabled{opacity:.4}
 .ms-prev{margin-top:2px}
 .ms-nav{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -344,11 +386,12 @@ export function createMatStudio(c){
 #pane_mat input[type=color]{min-height:44px;min-width:56px}.ms-nav::-webkit-scrollbar{display:none}
 .ms-nav button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--raise);color:inherit;font:700 11px var(--lab,monospace);letter-spacing:.06em;text-transform:uppercase}
 .ms-nav button.hot{background:var(--accent);border-color:var(--accent);color:#111}
-.ms-pt{position:absolute;right:8px;top:8px;display:flex;gap:6px;align-items:center}.ms-pt span{font:600 10px var(--lab,monospace);color:#c9cbd2;background:rgba(10,10,12,.55);padding:4px 8px;border-radius:999px}
+.ms-preview-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;padding:4px}.ms-pt{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;align-items:center}.ms-pt span{font:600 10px var(--lab,monospace);color:#c9cbd2;background:rgba(10,10,12,.55);padding:4px 8px;border-radius:999px}
 .ms-pt button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(10,10,12,.55);color:#e8e9ed;font:700 11px var(--lab,monospace);backdrop-filter:blur(8px)}.ms-pt button[aria-pressed=true]{background:#fff;color:#111}
-.ms-prev{position:relative;height:124px;margin:0;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2b2d33,#0d0d10);border:1px solid var(--line)}
-.ms-prev .ms-shp{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:4px;flex-wrap:wrap}
-.ms-prev .ms-shp button{min-height:30px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(10,10,12,.55);color:#e8e9ed;font:600 11px var(--lab,monospace);backdrop-filter:blur(8px)}
+.ms-prev{display:flex;flex-direction:column;margin:0;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2b2d33,#0d0d10);border:1px solid var(--line)}
+.ms-prev canvas.msprev{height:132px;border-radius:15px 15px 0 0}
+.ms-prev .ms-shp{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.ms-prev .ms-shp button{flex:none;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(10,10,12,.55);color:#e8e9ed;font:600 11px var(--lab,monospace);backdrop-filter:blur(8px)}
 .ms-prev .ms-shp button[aria-pressed=true]{background:#fff;color:#111}
 .ms-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
 .ms-tiles button{padding:0;border:1px solid var(--line);background:#0d0d10;border-radius:14px;overflow:hidden;aspect-ratio:1;min-height:44px}
@@ -362,7 +405,7 @@ export function createMatStudio(c){
 .ms-col{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:10px;font:600 11px var(--lab,monospace);color:var(--mute)}
 .ms-col input{width:56px;height:36px;border:1px solid var(--line);background:none;border-radius:8px;padding:0}
 .ms-cr{font-size:10.5px;color:var(--mute);margin-top:6px}`;
-  let curSec=(()=>{try{return localStorage.getItem('n0.matsec')||'quick';}catch(e){return 'quick';}})(),renderBody=null,SB=null,pv=null,shown=null,shape='Ball',lastKey='',pvLabel=null;
+  let curSec=lsGet('n0.matsec')||'quick',renderBody=null,pv=null,shown=null,shape='Ball',pvLabel=null;
   /* Generated materials are a small durable collection, not transient DOM state. The last four
      batches stay available while switching tabs, picking an object or reopening the editor. */
   const EVOLVE_KEY='n0.mat-evolve.v1',EVOLVE_MAX=4;
@@ -405,18 +448,21 @@ export function createMatStudio(c){
   }
 
   function build(){
-    const sc0=pane.parentElement,sy=sc0&&shown===(cur()?cur().id:null)?sc0.scrollTop:0;
+    const scroll=pane.closest('#sheet')||pane.parentElement,sy=scroll&&shown===cur()?.id?scroll.scrollTop:0;
     pane.innerHTML='';
     const o=cur();shown=o?o.id:null;
-    const stk=el('div','ms-stk'),pw=el('div','ms-prev');stk.appendChild(pw);
+    const stk=el('div','ms-stk'),pw=el('div','ms-prev');
     if(!pv)pv=makePreview();pw.appendChild(pv.el);
-    const sh=el('div','ms-shp');SHAPES.forEach(k=>{const b=el('button','',k);b.type='button';b.setAttribute('aria-pressed',k===shape);b.addEventListener('click',()=>{shape=k;pv.shape(k);[...sh.children].forEach(x=>x.setAttribute('aria-pressed',x===b));});sh.appendChild(b);});pw.appendChild(sh);
+    pv.el.setAttribute('aria-label','Material sample; not an object in the scene');
+    const unavailable=el('p','ms-warn','Material sample unavailable on this device. You can still edit the selected object.');
+    unavailable.setAttribute('role','status');
+    const sh=el('div','ms-shp');SHAPES.forEach(k=>{const b=el('button','',k);b.type='button';b.setAttribute('aria-pressed',k===shape);b.addEventListener('click',()=>{shape=k;pv.shape(k);[...sh.children].forEach(x=>x.setAttribute('aria-pressed',x===b));});sh.appendChild(b);});
     const ptw=el('div','ms-pt'),ptl=el('span','','');ptl.hidden=true;const ptb=el('button','','Path trace');ptb.type='button';ptb.setAttribute('aria-pressed',pv.pt());ptb.title='Real lighting: reflections, glass and soft shadows, refined over a few seconds';
     ptb.addEventListener('click',async()=>{if(pv.pt()){await pv.setPT(false);ptb.setAttribute('aria-pressed',false);ptl.hidden=true;return;}ptb.textContent='Loading…';const ok=await pv.setPT(true);ptb.textContent='Path trace';ptb.setAttribute('aria-pressed',ok);ptl.hidden=!ok;if(!ok)toast('Path tracing isn’t available here. It needs a recent GPU and a connection to load.',5000);});
-    ptw.append(ptl,ptb);pw.appendChild(ptw);pvLabel=ptl;
-    pane.appendChild(stk);pv.setObj(o&&surfaceOk(o)?o:null);pv.shape(shape);
-    if(!o||!surfaceOk(o)){pane.appendChild(el('div','note','Pick an object (or add a shape) to give it a material. The preview above still works.'));}
-    const live=()=>{const x=cur();pv.setObj(x&&surfaceOk(x)?x:null);bump();};
+    ptw.append(ptl,ptb);const sampleTools=el('div','ms-preview-tools');sampleTools.append(sh,ptw);pw.appendChild(sampleTools);pvLabel=ptl;
+    const syncPreview=()=>{const ok=pv.available();unavailable.hidden=ok;pw.style.display=ok&&lsGet('n0.matprev')==='1'?'':'none';};
+    pane.append(stk,unavailable,pw);pv.setObj(o&&surfaceOk(o)?o:null);pv.shape(shape);
+    const live=()=>{const x=cur();pv.setObj(x&&surfaceOk(x)?x:null);syncTarget();bump();};
     const P=()=>norm((cur()||{}).pbr);
     const put=patch=>{const x=cur();if(!x||!surfaceOk(x)){toast('Pick an object first, or add a shape.');return false;}setPbr(x,patch);live();return true;};
 
@@ -517,10 +563,42 @@ export function createMatStudio(c){
         btn('Import library','',()=>{const f=document.createElement('input');f.type='file';f.accept='.json,.n0mat,application/json';f.onchange=async()=>{try{const t=await f.files[0].text(),add=readMats(t);if(!add.length)throw new Error('No materials found in that file.');add.forEach(r=>{if(!r.thumb)r.thumb=thumbFor(r);});const l=lib.load();lib.save(add.concat(l));toast('Added '+add.length+' material'+(add.length>1?'s':''));build2();}catch(e){toast(String(e.message||e),4200);}};f.click();}));s.appendChild(io);
       if(a.some(r=>r.ptex))s.appendChild(el('div','ms-cr','Texture materials keep a link to Poly Haven (CC0), so they need a connection the first time they load.'));
     };
-    SEC.quick=host=>{const s=sec(host,'Quick materials');const r=el('div','chips');
-      RECIPES.forEach(([n,d])=>r.appendChild(btn(n,'',()=>{const x=cur();if(!x){toast('Pick an object first, or add a shape.');return;}if(x.ptex)clearTex(x);if(x.nmat){ngClear(x);}put({...PB,...d});build2();})));
-      r.appendChild(btn('Use on Sigil brush','pri',()=>{const x=cur(),d=x&&x.pbr?x.pbr:null;if(!d){toast('Pick a quick material or set the Surface sliders first.');return;}if(sigilUse){sigilUse({met:d.met,rou:d.rou,cc:d.cc,ccr:d.ccr,sh:d.sh,shc:d.shc,shr:d.shr,tr:d.tr,th:d.th,ior:d.ior,iri:d.iri,iriI:d.iriI,an:d.an,em:d.em,emc:d.emc,col:d.col});}}));
-      s.appendChild(r);}
+    SEC.quick=host=>{
+      const s=sec(host,'Glass & ice');s.classList.add('ms-quick');
+      const x=cur(),can=surfaceOk(x);
+      if(!can){
+        s.append(el('p','note',x?'This object has no editable material surface.':'Select an object to choose a material. Nothing in the scene changes until you do.'));
+        return;
+      }
+      s.appendChild(el('div','note',x.ptex||x.nmat
+        ?'Presets replace the current texture or pattern. Undo restores it.'
+        :'Tap a preset to apply it to this object. The rest of the scene stays as it is.'));
+      const grid=el('div','ms-optics'),rest=el('details','scene-group ms-more'),other=el('div','chips'),buttons=[];
+      rest.append(el('summary','','Metal, cloth & other presets'),other);
+      const states=()=>buttons.forEach(([b,n])=>b.setAttribute('aria-pressed',activeRecipe(cur())===n));
+      RECIPES.forEach(([n,d])=>{
+        const b=el('button',TRANSMISSIVE[n]?'':'chip');b.type='button';b.dataset.recipe=n;
+        if(TRANSMISSIVE[n]){
+          const [label,detail,key]=TRANSMISSIVE[n],txt=el('span'),sw=el('i');sw.setAttribute('aria-hidden','true');sw.dataset.swatch=key;
+          txt.append(el('b','',label),el('small','',detail));b.append(sw,txt);grid.appendChild(b);
+        }else{b.textContent=n;other.appendChild(b);}
+        b.addEventListener('click',()=>{
+          const selected=cur();if(selected!==x||!surfaceOk(selected))return;
+          if(!meshes(selected).some(m=>[m.material].flat().some(a=>a?.isMeshStandardMaterial))){
+            toast('This object has no editable physical material.',4000);return;
+          }
+          if(selected.ptex)clearTex(selected);if(selected.nmat)ngClear(selected);
+          if(put({...PB,...d})){commit&&commit();states();}
+        });
+        buttons.push([b,n]);
+      });
+      states();
+      const act=el('div','chips');
+      act.append(btn('Fine-tune material','pri',()=>selectSection('surface')),
+        btn('Use on Sigil brush','',()=>{const d=cur()?.pbr;if(!d){toast('Pick a preset or set the surface properties first.');return;}if(sigilUse){sigilUse({met:d.met,rou:d.rou,cc:d.cc,ccr:d.ccr,sh:d.sh,shc:d.shc,shr:d.shr,tr:d.tr,th:d.th,ior:d.ior,iri:d.iri,iriI:d.iriI,an:d.an,em:d.em,emc:d.emc,col:d.col});}}));
+      s.append(grid,act,rest);
+      if(openWorkshop)openWorkshop(s);
+    };
     SEC.evolve=host=>{const s=sec(host,'Evolve');s.appendChild(el('div','note','Six variations, retained across tabs and visits. Tap to apply. Browse up to four generations and save any variation directly to your library.'));
       const tiles=el('div','ms-tiles'),cvs=[],buttons=[];
       const batch=()=>evolution.history[evolution.index]||null;
@@ -575,22 +653,29 @@ export function createMatStudio(c){
       s.appendChild(r);
       const have=o2.ltex?Object.keys(o2.ltex):[];
       have.forEach(k=>{const row=el('div','chips');row.append(el('span','sub',({base:'Base colour',rou:'Roughness',hgt:'Relief'})[k]+': '+o2.ltex[k].name+' ×'+o2.ltex[k].rep),btn('Remove','',()=>{clearLab(cur(),k);live();commit&&commit();build2();}));s.appendChild(row);});};
-    SEC.surface=host=>{const s=sec(host,'Surface');const set=(k,v)=>{put({[k]:v});};
-      s.appendChild(el('div','note','Layers on top of any texture or pattern. Clear coat is a glossy lacquer, sheen is fabric fuzz, glass lets light through, iridescence is oil-slick colour.'));
-      const o2=cur(),pp=P();
-      colorRow(s,'Base colour',()=>pp.col||'#d8d8d8',v=>set('col',v));
-      sliderRow(s,'Metal',()=>P().met==null?(phys(cur()||{holder:null})[0]?.metalness||0):P().met,v=>set('met',v),0,1,.01);
-      sliderRow(s,'Roughness',()=>P().rou==null?(phys(cur()||{holder:null})[0]?.roughness??.5):P().rou,v=>set('rou',v),0,1,.01);
-      sliderRow(s,'Clear coat',()=>P().cc,v=>set('cc',v),0,1,.01);sliderRow(s,'Coat roughness',()=>P().ccr,v=>set('ccr',v),0,1,.01);
-      sliderRow(s,'Sheen',()=>P().sh,v=>set('sh',v),0,1,.01);colorRow(s,'Sheen colour',()=>P().shc,v=>set('shc',v));
-      sliderRow(s,'Glass',()=>P().tr,v=>set('tr',v),0,1,.01);sliderRow(s,'Thickness',()=>P().th,v=>set('th',v),0,4,.05);sliderRow(s,'Refraction',()=>P().ior,v=>set('ior',v),1,2.4,.01);
-      colorRow(s,'Glass tint',()=>P().atc,v=>{put({atc:v,atd:P().atd||2});});
-      sliderRow(s,'Iridescence',()=>P().iri,v=>set('iri',v),0,1,.01);sliderRow(s,'Film index',()=>P().iriI,v=>set('iriI',v),1,2.4,.01);
-      sliderRow(s,'Anisotropy',()=>P().an,v=>set('an',v),0,1,.01);sliderRow(s,'Specular',()=>P().spi,v=>set('spi',v),0,1,.01);
-      sliderRow(s,'Glow',()=>P().em,v=>set('em',v),0,4,.05);colorRow(s,'Glow colour',()=>P().emc,v=>set('emc',v));
+    SEC.surface=host=>{const s=sec(host,'Fine-tune material');const set=(k,v)=>{put({[k]:v});};
+      if(!surfaceOk(cur())){
+        s.appendChild(el('div','note','Select an object with a material surface to change these settings.'));return;
+      }
+      colorRow(s,'Base colour',()=>P().col||'#d8d8d8',v=>set('col',v));
+      sliderRow(s,'Roughness',()=>P().rou==null?(meshes(cur()).flatMap(n=>[n.material].flat())[0]?.roughness??.5):P().rou,v=>set('rou',v),0,1,.01);
+      sliderRow(s,'Metal',()=>P().met==null?(meshes(cur()).flatMap(n=>[n.material].flat())[0]?.metalness??0):P().met,v=>set('met',v),0,1,.01);
+      const optic=el('details','scene-group');optic.open=!!P().tr;
+      optic.append(el('summary','','Glass & transmission'),el('div','note','Transmission preserves the surface and lets light through it. Roughness blurs the view. Use Opacity below to fade the whole surface instead.'));
+      sliderRow(optic,'Transmission',()=>P().tr,v=>set('tr',v),0,1,.01);
+      sliderRow(optic,'Glass thickness',()=>P().th,v=>set('th',v),0,4,.05);
+      sliderRow(optic,'Refraction (IOR)',()=>P().ior,v=>set('ior',v),1,2.4,.01);
+      colorRow(optic,'Glass tint',()=>P().atc,v=>{put({atc:v,atd:P().atd||2});});s.appendChild(optic);
+      const more=el('details','scene-group');more.appendChild(el('summary','','Coat, sheen, glow & more'));
+      sliderRow(more,'Clear coat',()=>P().cc,v=>set('cc',v),0,1,.01);sliderRow(more,'Coat roughness',()=>P().ccr,v=>set('ccr',v),0,1,.01);
+      sliderRow(more,'Sheen',()=>P().sh,v=>set('sh',v),0,1,.01);colorRow(more,'Sheen colour',()=>P().shc,v=>set('shc',v));
+      sliderRow(more,'Iridescence',()=>P().iri,v=>set('iri',v),0,1,.01);sliderRow(more,'Film index',()=>P().iriI,v=>set('iriI',v),1,2.4,.01);
+      sliderRow(more,'Anisotropy',()=>P().an,v=>set('an',v),0,1,.01);sliderRow(more,'Specular',()=>P().spi,v=>set('spi',v),0,1,.01);
+      sliderRow(more,'Glow',()=>P().em,v=>set('em',v),0,4,.05);colorRow(more,'Glow colour',()=>P().emc,v=>set('emc',v));
+      s.appendChild(more);
       sliderRow(s,'Opacity',()=>P().opa,v=>set('opa',v),0,1,.01);
-      const r=el('div','chips');r.append(btn('Reset surface','',()=>{const x=cur();if(!x)return;clearPbr(x);live();build2();}),
-        btn('Copy to all objects','',()=>{const x=cur();if(!x||!x.pbr)return;S.objs.forEach(y=>{if(y!==x&&surfaceOk(y))setPbr(y,clone(x.pbr));});bump();toast('Copied to every object');}));s.appendChild(r);}
+      const r=el('div','chips');r.append(btn('Reset surface values','',()=>{const x=cur();if(!x)return;clearPbr(x);live();commit&&commit();build2();}),
+        btn('Copy to all objects','',()=>{const x=cur();if(!x||!x.pbr)return;S.objs.forEach(y=>{if(y!==x&&surfaceOk(y))setPbr(y,clone(x.pbr));});bump();commit&&commit();toast('Copied to every object');}));s.appendChild(r);}
     SEC.pattern=host=>{const s=sec(host,'Pattern');s.appendChild(el('div','note','Build a procedural material from nodes, like Substance Designer. It sits under the layers above.'));
       const r=el('div','chips');r.append(btn('Open node graph','pri',()=>{openGraph();}),btn('Remove pattern','',()=>{const x=cur();if(x&&x.nmat){ngClear(x);live();build2();}}));s.appendChild(r);}
     SEC.env=host=>{const s=sec(host,'Environment','CC0');s.appendChild(el('div','note','The light and reflections your materials see. Pick a real place to judge glass and metal.'));
@@ -622,46 +707,68 @@ export function createMatStudio(c){
       const r2=el('div','chips');r2.append(btn('Render scene','pri',()=>{renderScene&&renderScene();}),btn('Save preview','',()=>pv.snap()),btn('Manage scene lights','',()=>{gotoTab&&gotoTab('light');}));s.appendChild(r2);
       s.appendChild(el('div','ms-cr','Path tracing by three-gpu-pathtracer (MIT). It loads the first time you switch it on.'));}
 
-    SEC.fx=host=>{const s=sec(host,'Effects','n0ise engine');s.appendChild(el('div','note','The n0ise effects work on 3D too. Surface effects live in the object’s own material and move with it. The full effect stack and hardware looks work on the whole picture.'));
-      if(!SB&&createBall){try{SB=createBall(THREE,RoomEnvironment,88);}catch(e){}}
-      const x=cur();
-      if(x&&surfaceOk(x)&&SURF&&SURF.SURF){
-        const row=el('div','ballrow');row.style.cssText='display:flex;gap:10px;align-items:center;margin:4px 0';if(SB){row.appendChild(SB.el);SB.set(x.surf);}const ch=el('div','chips');ch.style.flex='1';
-        const none=el('button','chip','None');none.type='button';none.setAttribute('aria-pressed',!(x.surf&&x.surf.m));none.addEventListener('click',()=>{SURF.clear(x);bump();build2();});ch.appendChild(none);
-        SURF.SURF.forEach(([id,label])=>{const b=el('button','chip',label);b.type='button';b.setAttribute('aria-pressed',!!(x.surf&&x.surf.m===id));b.addEventListener('click',()=>{SURF.pick(x,id);bump();build2();});b.addEventListener('pointerenter',()=>SB&&SB.set({m:id,amt:1,sp:1,...SURF.defaults(id)}));b.addEventListener('pointerleave',()=>SB&&SB.set(x.surf));ch.appendChild(b);});
-        row.appendChild(ch);s.appendChild(row);}
-      const r=el('div','chips');r.append(btn('Edit n0ise effects','pri',()=>{fxOpen&&fxOpen();}),btn('Hardware looks','',()=>{openLook&&openLook();}),btn('Open Look tab','',()=>{gotoTab&&gotoTab('look');}));s.appendChild(r);}
-    const NAMES=[['mine','My materials'],['quick','Quick'],['paint','Paint'],['tex','Textures'],['lab','Lab picture'],['surface','Surface'],['evolve','Evolve'],['pattern','Pattern'],['light','Light'],['env','Environment'],['fx','Effects']];
+    SEC.fx=host=>{const s=sec(host,'Effects on 3D');s.appendChild(el('div','note','Surface FX move with an object or its parts. Screen FX process the picture after it renders.'));
+      const r=el('div','chips');r.append(btn('Surface FX','pri',()=>gotoTab&&gotoTab('surf')),btn('Screen FX','',()=>gotoTab&&gotoTab('look')),btn('Edit n0ise effects','',()=>fxOpen&&fxOpen()),btn('Hardware looks','',()=>openLook&&openLook()));s.appendChild(r);}
+    const NAMES=[['mine','My materials'],['quick','Presets'],['paint','Paint'],['tex','Textures'],['lab','Lab picture'],['surface','Fine-tune'],['evolve','Evolve'],['pattern','Pattern'],['light','Light'],['env','Environment'],['fx','Effects']];
     const nav=el('div','ms-nav');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Material sections');
-    const body=el('div','ms-body');
-    renderBody=()=>{const sc=pane.parentElement,y=sc?sc.scrollTop:0;body.innerHTML='';
-      [...nav.children].forEach(b=>{if(b.dataset.k!=='_pv')b.setAttribute('aria-selected',b.dataset.k===curSec);});
-      try{paintFlow&&paintFlow();}catch(e){}
-      if(['quick','mine','surface','tex','lab','paint','pattern','evolve'].includes(curSec)){try{mapStrip(body,cur());}catch(e){console.error(e);}}
+    const body=el('div','ms-body'),deck=el('div','ms-deck');
+    if(!SEC[curSec])curSec='quick';
+    renderBody=()=>{const y=scroll?.scrollTop||0;body.replaceChildren();
+      nav.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===curSec));
+      paintFlow();
+      if(curSec==='quick'||curSec==='surface')body.after(deck);else body.before(deck);
+      back.hidden=curSec==='quick';
       try{SEC[curSec](body);}catch(e){console.error(e);body.appendChild(el('div','note','This section hit a problem. Try another one, then come back.'));}
-      if(sc&&y)requestAnimationFrame(()=>{sc.scrollTop=y;});};
+      if(surfaceOk(cur())&&['quick','mine','surface','tex','lab','paint','pattern','evolve'].includes(curSec)){
+        try{const maps=el('details','scene-group');maps.appendChild(el('summary','','Material maps'));mapStrip(maps,cur());body.appendChild(maps);}catch(e){console.error(e);}}
+      if(scroll)scroll.scrollTop=y;
+    };
+    function selectSection(k){
+      curSec=k;lsSet('n0.matsec',k);
+      if(scroll)scroll.scrollTop=0;renderBody();
+      if(k==='quick'||k==='surface'){
+        const heading=body.querySelector('.st');
+        if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+      }else nav.querySelector(`[data-k="${k}"]`)?.scrollIntoView({inline:'center',block:'nearest'});
+    }
     const STAGES=[['surface','Surface',['quick','mine','surface','tex','lab','evolve']],['paint','Paint',['paint']],['graph','Graph',['pattern']],['more','More',['light','env','fx']]];
     const stageOf=k=>(STAGES.find(x=>x[2].includes(k))||STAGES[0])[0];
     const flow=el('div','chips ms-flow');flow.setAttribute('role','group');flow.setAttribute('aria-label','Material flow');flow.style.margin='6px 0';
     const paintFlow=()=>{const st=stageOf(curSec);[...flow.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===st));[...nav.children].forEach(b=>{if(b.dataset.k!=='_pv')b.hidden=stageOf(b.dataset.k)!==st;});};
-    STAGES.forEach(([k,l,secs])=>{const b=el('button','chip',l);b.type='button';b.dataset.k=k;b.addEventListener('click',()=>{if(stageOf(curSec)===k)return;curSec=secs[0];lsSet('n0.matsec',curSec);const sc=pane.parentElement;if(sc)sc.scrollTop=0;paintFlow();renderBody();});flow.appendChild(b);});
-    NAMES.forEach(([k,l])=>{const b=el('button','',l);b.type='button';b.dataset.k=k;b.setAttribute('role','tab');b.addEventListener('click',()=>{if(k!==curSec){curSec=k;lsSet('n0.matsec',k);const sc=pane.parentElement;if(sc)sc.scrollTop=0;renderBody();b.scrollIntoView({inline:'center',block:'nearest'});}});nav.appendChild(b);});
-    {const pvb=el('button','','Preview');pvb.type='button';pvb.dataset.k='_pv';const hid=(()=>{try{return localStorage.getItem('n0.matprev')==='0';}catch(e){return false;}})();pw.style.display=hid?'none':'';pvb.setAttribute('aria-pressed',!hid);
-      pvb.addEventListener('click',()=>{const h=pw.style.display!=='none';pw.style.display=h?'none':'';pvb.setAttribute('aria-pressed',!h);lsSet('n0.matprev',h?'0':'1');if(!h)pv.dirty();});nav.insertBefore(pvb,nav.firstChild);}
-    const top=el('div','ms-top'),tgt=el('div','ms-tgt'),who=el('div','who');
-    const summ=x=>{if(!x)return 'Pick an object to edit its material';const bits=[];if(x.pbr)bits.push('surface');if(x.ptex)bits.push('texture');if(x.nmat)bits.push('pattern');if(x.paint&&Object.keys(x.paint.sets||{}).length)bits.push('paint');if(x.surf&&x.surf.m)bits.push('effect');return bits.length?bits.join(' · '):'original material';};
-    who.innerHTML='Editing<b></b><span></span>';who.querySelector('b').textContent=o?o.name:'Nothing selected';who.querySelector('span').textContent=summ(o);
+    STAGES.forEach(([k,l,secs])=>{const b=el('button','chip',l);b.type='button';b.dataset.k=k;b.addEventListener('click',()=>{if(stageOf(curSec)===k)return;selectSection(secs[0]);});flow.appendChild(b);});
+    NAMES.forEach(([k,l])=>{const b=el('button','',l);b.type='button';b.dataset.k=k;b.setAttribute('role','tab');b.addEventListener('click',()=>{if(k!==curSec)selectSection(k);});nav.appendChild(b);});
+    const pvb=el('button','','Sample');pvb.type='button';pvb.setAttribute('aria-label','Preview material sample');
+    const syncSample=()=>{syncPreview();pvb.disabled=!pv.available();pvb.setAttribute('aria-pressed',pv.available()&&lsGet('n0.matprev')==='1');};
+    pvb.addEventListener('click',()=>{const h=lsGet('n0.matprev')==='1';lsSet('n0.matprev',h?'0':'1');syncSample();if(!h)pv.dirty();});
+    onPreviewAvailability=syncSample;syncSample();
+    const top=el('div','ms-top'),tgt=el('div','ms-tgt'),who=el('div','who'),status=el('div','ms-status');
+    const targetName=el('b'),targetSub=el('span'),back=btn('Presets','',()=>selectSection('quick'));
+    back.setAttribute('aria-label','Back to material presets');
+    const choose=btn('Choose an object','pri',()=>chooseSceneObject&&chooseSceneObject());
+    who.append('Material target',targetName,targetSub);status.setAttribute('role','status');
+    function syncTarget(){
+      const t=cur();targetName.textContent=t?t.name:'No object selected';targetName.title=t?.name||'';
+      targetSub.textContent=t&&surfaceOk(t)?'Whole object':'';
+      const n=activeRecipe(t);
+      status.textContent=t&&surfaceOk(t)?'Current: '+(n?presetName(n):t.ptex?t.ptex.name:t.nmat?'Procedural material':t.pbr?'Custom material':'Original material'):'';
+      status.hidden=!status.textContent;
+      choose.textContent=S.objs.length?'Choose an object':'Add a shape';
+      choose.hidden=!!surfaceOk(t);
+    }
+    syncTarget();
     const mk=(t,title,f)=>{const b=el('button','',t);b.type='button';b.title=title;b.setAttribute('aria-label',title);b.addEventListener('click',f);return b;};
     const doReset=()=>{const x=cur();if(!x||!surfaceOk(x)){toast('Pick an object first.');return;}
-      try{clearPbr(x);clearTex(x);if(SURF&&SURF.clear)SURF.clear(x);if(x.nmat&&ngClear)ngClear(x);if(x.paint)PNT.reset(x);}catch(e){console.error(e);}
+      try{clearPbr(x);clearTex(x);if(x.nmat&&ngClear)ngClear(x);if(x.paint)PNT.reset(x);}catch(e){console.error(e);}
       live();commit&&commit();build();toast('Material reset. Undo brings it back.',2600);};
-    tgt.append(who,mk('Save','Save this material to My materials',()=>{const x=cur();if(!x||!surfaceOk(x)){toast('Pick an object with a material first.');return;}const n=(prompt('Name this material',x.ptex?x.ptex.name:'')||'').trim();if(!n)return;saveCurrent(n,()=>{if(curSec==='mine')build2();});}),mk('↶','Undo',()=>undo&&undo()),mk('↷','Redo',()=>redo&&redo()),mk('Reset','Reset this object’s material',doReset));
-    top.append(tgt,flow,nav);stk.appendChild(top);pane.appendChild(body);renderBody();
-    lastKey=keyOf(o);
+    const acts=el('div','ms-actions'),save=mk('Save','Save this material to My materials',()=>{const x=cur();if(!x||!surfaceOk(x)){toast('Pick an object with a material first.');return;}const n=(prompt('Name this material',activeRecipe(x)?presetName(activeRecipe(x)):x.ptex?.name||'')||'').trim();if(!n)return;saveCurrent(n,()=>{if(curSec==='mine')build2();});}),reset=mk('Reset','Reset this object’s material',doReset);
+    save.disabled=reset.disabled=!surfaceOk(o);
+    acts.append(save,mk('↶','Undo',()=>undo&&undo()),mk('↷','Redo',()=>redo&&redo()),reset);tgt.append(who,back,pvb);
+    top.append(tgt,status,choose);stk.appendChild(top);
+    deck.append(el('div','sub','Material tools'),flow,nav,acts);pane.append(body,deck);renderBody();
+    if(scroll&&sy)scroll.scrollTop=sy;
   }
-  const keyOf=o=>o?o.id+'|'+(o.ptex?o.ptex.id:'')+'|'+(o.nmat?1:0)+'|'+(o.pbr?1:0):'-';
   let t2=0;const build2=()=>{clearTimeout(t2);t2=setTimeout(()=>{renderBody&&renderBody();},20);};
   /* rebuild when another object is picked while the tab is open */
   setInterval(()=>{if(pane.hidden)return;const o=cur();const id=o?o.id:null;if(id!==shown){build();}},500);
-  return {PNT,applyLab,clearLab,imgFromUrl,matLib:{load:lib.load,capture,use:useMat,readMats},paintOff(){PNT.setOn(false);},paintFiles:(o,p)=>PNT.toFiles(o,p),paintLoad:(o,i,p,g)=>PNT.fromFiles(o,i,p,g),show(){build();},refresh(){if(!pane.hidden)build();},applyTex,clearTex,setPbr,clearPbr,upgrade,physProps:o=>{if(o&&o.pbr){upgrade(o);phys(o).forEach(m=>physProps(THREE,m,norm(o.pbr)));}}};
+  return {PNT,applyLab,clearLab,imgFromUrl,selectionChanged(){if(!pane.hidden&&(cur()?.id??null)!==shown)build();},matLib:{load:lib.load,capture,use:useMat,readMats},paintOff(){PNT.setOn(false);},paintFiles:(o,p)=>PNT.toFiles(o,p),paintLoad:(o,i,p,g)=>PNT.fromFiles(o,i,p,g),show(){build();},refresh(){if(!pane.hidden)build();},applyTex,clearTex,setPbr,clearPbr,upgrade,physProps:o=>{if(o&&o.pbr){upgrade(o);phys(o).forEach(m=>physProps(THREE,m,norm(o.pbr)));}}};
 }

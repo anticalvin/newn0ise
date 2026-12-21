@@ -140,7 +140,7 @@ export function createBall(THREE,RoomEnvironment,size=104){
   const cv=document.createElement('canvas');cv.className='surfball';cv.style.cssText='width:'+size+'px;height:'+size+'px;border-radius:50%;display:block;background:#0b0b0c';
   let rn=null,ok=true;
   try{rn=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){ok=false;}
-  if(!ok)return {el:cv,set(){},stop(){}};
+  if(!ok)return {el:cv,available:()=>false,set(){},stop(){}};
   const dpr=Math.min(2,devicePixelRatio||1);rn.setPixelRatio(dpr);rn.setSize(size,size,false);
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,20);cam.position.set(0,0,3.2);
   try{const pm=new THREE.PMREMGenerator(rn);sc.environment=pm.fromScene(new RoomEnvironment(),.04).texture;}catch(e){}
@@ -152,5 +152,5 @@ export function createBall(THREE,RoomEnvironment,size=104){
   const draw=now=>{raf=requestAnimationFrame(draw);if(!cv.isConnected){return;}if(cv.offsetParent===null)return;if(now-last<33)return;last=now;
     mesh.rotation.y=now/4000;bs.tick(now/1000);rn.render(sc,cam);};
   raf=requestAnimationFrame(draw);
-  return {el:cv,set(st){bs.set(obj,st&&st.m?{...st}:{m:''});},stop(){cancelAnimationFrame(raf);}};
+  return {el:cv,available:()=>!rn.getContext().isContextLost(),set(st){bs.set(obj,st&&st.m?{...st}:{m:''});},stop(){cancelAnimationFrame(raf);}};
 }

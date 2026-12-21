@@ -362,7 +362,7 @@ function selectObj(id){queueMicrotask(()=>{try{updateFxNote();}catch(e){}});
   if(id!=null&&LGT.sel)LGT.select(null);
   S.pivot=false;S.sel=id;const o=objById(id);if(o){lookSwitch(S.fxTarget,id);S.fxTarget=id;}
   try{if(window.__volPanel)window.__volPanel.refresh();}catch(e){}
-  try{surfRefresh();}catch(e){} // the look stays on the last picked object even after a tap on empty space
+  try{surfRefresh();if(MS)MS.selectionChanged();}catch(e){} // screen FX may keep a target; materials follow selection
   if(tc.object&&(!o||tc.object!==o.holder))tc.detach();
   if(o&&S.gizmo){tc.attach(o.holder);tc.setMode(S.gizmo);}
   setSelBox();
@@ -2234,10 +2234,10 @@ function setTab(id){
   sheetEl.classList.remove('more');sheetEl.scrollTop=0;
   try{const b=document.body;b.classList.remove('n-wipe');void b.offsetWidth;b.classList.add('n-wipe');setTimeout(()=>b.classList.remove('n-wipe'),220);}catch(e){}
   try{if(window.__scu&&window.__scu.on&&id!=='scene'&&id!=='mat')window.__scu.setOn(false);}catch(e){}
-  /* Look and Material are one surface: the "look" tab owns a pane with both, switched by a small control at its top. 'mat' stays a valid id for callers. */
-  const disp=id==='mat'?'look':id;if(id==='mat'||id==='look')S.lookSub=id;
+  // One workspace; physical material, surface shaders and screen processing have different scopes.
+  const inLook=id==='mat'||id==='surf'||id==='look',disp=inLook?'look':id;if(inLook)S.lookSub=id;
   TABN.forEach(([k])=>{$('#tab_'+k).setAttribute('aria-selected',k===disp);paneEls[k].hidden=k==='mat'?id!=='mat':k==='look'?disp!=='look':k!==id;});
-  if(paneEls.lookfx)paneEls.lookfx.hidden=id==='mat';
+  paneEls.lookfx.hidden=id!=='look';paneEls.surf.hidden=id!=='surf';
   if(lookSw)lookSw.querySelectorAll('button[data-sub]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===id)));
   try{const t=$('#tab_'+disp);if(t&&t.scrollIntoView&&!mqDesk.matches)tabsEl.scrollTo({left:t.offsetLeft-tabsEl.clientWidth/2+t.offsetWidth/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}catch(e){}
   panes.scrollTop=0;S.tab=id;try{syncQuick(id);}catch(e){}try{SIG&&SIG.onTab(id);}catch(e){console.error(e);}try{setSelBox();}catch(e){}try{paintBar();}catch(e){}
@@ -2245,6 +2245,8 @@ function setTab(id){
   if(id==='garm'&&GARM){try{GARM.open();}catch(e){console.error(e);}}
   if(BLD){if(id==='build')BLD.show();else BLD.off();}
   if(id==='mat'&&MS)MS.show();
+  if(id==='surf')surfRefresh();
+  if(id==='look')paintBadge();
 
   if(id==='models'&&MODELS)MODELS.show();
   if(MKP)MKP.setPreviewVisible(id==='model');if(id==='model'&&MKP)MKP.show();
@@ -2323,17 +2325,17 @@ function disclosure(parent,title){
 function buildTabs(){
   TABN.forEach(([k,l])=>{
     const b=el('button','tab',l);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(TABIC[k]||'')+'</svg><span>'+l+'</span>';b.id='tab_'+k;b.setAttribute('role','tab');
-    b.addEventListener('click',()=>{setTab(k==='look'&&S.lookSub==='look'?'look':k==='look'?'mat':k);if(!mqDesk.matches){if(k==='draw')sheet.setIdx(1);else if(sheet.idx<2)sheet.setIdx(2);}});
+    b.addEventListener('click',()=>{setTab(k==='look'?(S.lookSub||'mat'):k);if(!mqDesk.matches){if(k==='draw')sheet.setIdx(1);else if(sheet.idx<2)sheet.setIdx(2);}});
     if(k==='mat')b.hidden=true;
     if(k==='look')b.querySelector('span').textContent=b.title='Look & material';
     tabsEl.appendChild(b);
     const p=el('div');p.id='pane_'+k;p.hidden=true;panes.appendChild(p);paneEls[k]=p;
   });
-  {const lp=paneEls.look,fx=el('div');fx.id='pane_lookfx';paneEls.lookfx=fx;
-   lookSw=el('div','lksw');lookSw.setAttribute('role','group');lookSw.setAttribute('aria-label','Look and material');
-   [['mat','Material'],['look','Effects look']].forEach(([v,l])=>{const b=el('button','chip',l);b.type='button';b.dataset.sub=v;b.addEventListener('click',()=>setTab(v));lookSw.appendChild(b);});
+  {const lp=paneEls.look,fx=el('div'),surf=el('div');fx.id='pane_lookfx';surf.id='pane_surf';paneEls.lookfx=fx;paneEls.surf=surf;
+   lookSw=el('div','lksw');lookSw.setAttribute('role','group');lookSw.setAttribute('aria-label','Material and effect scope');
+   [['mat','Material','pane_mat'],['surf','Surface FX','pane_surf'],['look','Screen FX','pane_lookfx']].forEach(([v,l,target])=>{const b=el('button','chip',l);b.type='button';b.dataset.sub=v;b.setAttribute('aria-controls',target);b.addEventListener('click',()=>setTab(v));lookSw.appendChild(b);});
    const light=btn('Lighting','chip',materialToLighting);light.dataset.sceneLighting='1';light.style.minHeight='44px';lookSw.append(light);
-   lp.append(lookSw,paneEls.mat,fx);}
+   lp.append(lookSw,paneEls.mat,surf,fx);}
 }
 
 /* ---------- control helpers ---------- */
@@ -2646,48 +2648,83 @@ const PHX={setPbr:(o,a)=>MS&&MS.setPbr(o,a),clearPbr:o=>MS&&MS.clearPbr(o),apply
 const DOC=createSceneDoc({S,SURF,MAT,LGT,NG,PH:PHX});
 let matLab=null,nodeMat=null;
 if(renderer)renderer.debug.onShaderError=(g,prog,vs,fs)=>{try{const log=(g.getShaderInfoLog(fs)||'').split('\n').filter(l=>/ERROR/.test(l)).slice(0,2).join(' ').replace(/ERROR: \d+:(\d+)/g,'line $1');if(SURF.onError&&S.objs.some(o=>o.surf&&o.surf.m==='custom'))SURF.onError(log);}catch(e){}};
-let surfBox=null,editBadge=null,SURFBALL=null;
+let surfBox=null,editBadge=null,SURFBALL=null,surfChoice=null;
 /* surface looks live in the shared n0ise Library (ui/library.js); the old local list is the fallback */
 const libOn3=()=>{try{return !!window.n0Library&&localStorage.getItem('n0ise.library.v1')==='1';}catch(e){return false;}};
 const myLooks=()=>{if(libOn3())return window.n0Library.cached('look').filter(i=>i.data&&i.data.app==='3d').map(i=>({id:i.id,name:i.name,st:i.data.st}));try{return JSON.parse(localStorage.getItem('n0.mylooks')||'[]');}catch(e){return[];}};
 const saveMyLook=async(name,st)=>{if(libOn3()){await window.n0Library.put({kind:'look',name,from:'3d',data:{app:'3d',st}});return;}const a=myLooks();a.push({name,st});localStorage.setItem('n0.mylooks',JSON.stringify(a));};
 const delMyLook=async(it,ix)=>{if(it.id&&libOn3()){await window.n0Library.trash(it.id);return;}const l2=myLooks();l2.splice(ix,1);localStorage.setItem('n0.mylooks',JSON.stringify(l2));};
 if(window.n0Library)window.n0Library.on(e=>{if(e.item&&e.item.kind==='look'&&e.item.data&&e.item.data.app==='3d')try{surfRefresh();}catch(_){}});
-function paintBadge(){if(!editBadge)return;const o=objById(S.fxTarget!=null?S.fxTarget:S.sel),key=apprKey();editBadge.textContent=o?'Editing: '+o.name+(o[key]?' · has its own '+(key==='look'?'hardware look':'effects'):' · nothing yet, change any control to give it one'):'Pick an object to edit its look.';}
+function paintBadge(){
+  if(!editBadge)return;
+  const o=objById(S.fxTarget!=null?S.fxTarget:S.sel),key=apprKey(),m=S.mask.mode;
+  editBadge.textContent='Screen target: '+(m===0?'Entire picture':m===1?'Depth band':m===3?'Edges':m===4?'Highlights':o?o.name+(o[key]?' · effects assigned':' · no assigned effects'):'No object selected');
+}
 function openSurfaceFor(o,partName){
-  if(!o)return;selectObj(o.id);if(partName){const full=SURF.partsOf(o).find(n=>n===partName||n.endsWith('.'+partName));if(!full){toast('No part called “'+partName+'” on this object.',4000);return;}partName=full;}
-  if(partName)SURF.set(o,{parts:[partName]});else if(o.surf&&o.surf.parts&&o.surf.parts.length&&!partName)SURF.set(o,{parts:[]});
-  if(!(o.surf&&o.surf.m))SURF.pick(o,'dither');
-  setTab('mat');surfRefresh();bump();try{surfBox.scrollIntoView({block:'start'});}catch(e){}
+  if(!o)return;
+  const part=partName&&SURF.partsOf(o).find(n=>n===partName||n.endsWith('.'+partName));
+  if(partName&&!part){toast('No part called “'+partName+'” on this object.',4000);return;}
+  selectObj(o.id);surfChoice=part?{id:o.id,parts:[part]}:null;
+  setTab('surf');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);
 }
 window.__openSurfaceFor=openSurfaceFor;
 function surfRefresh(){
-  if(!surfBox)return;surfBox.innerHTML='';
-  const o=objById(S.sel!=null?S.sel:S.fxTarget);
-  if(!o){surfBox.appendChild(el('div','note','Pick an object to give it a surface look.'));return;}
-  const st=o.surf||{m:'',amt:1,sc:1,sp:1,c1:'#ffffff',c2:'#000000'};
-  if(!SURFBALL)SURFBALL=createBall(THREE,RoomEnvironment);
-  {const bw=el('div','ballrow');bw.style.cssText='display:flex;gap:12px;align-items:center;margin:6px 0';bw.appendChild(SURFBALL.el);const bt=el('div','note','Preview ball. Hover or press a look to see it here before it goes on the object.');bt.style.flex='1';bw.appendChild(bt);surfBox.appendChild(bw);SURFBALL.set(o.surf);}
-  surfBox.appendChild(el('div','sub','Editing: '+o.name));
-  {const names=SURF.partsOf(o),on=(o.surf&&o.surf.parts)||[];
-    const sc=el('div','scope');sc.setAttribute('role','group');sc.setAttribute('aria-label','Where the look is applied');
-    const lab=el('div','note');lab.style.cssText='font-weight:700;color:var(--ink)';
-    const where=!st.m?'Nothing yet.':(!on.length||names.length<2)?'This look is on the whole object “'+o.name+'”, in its material.':'This look is on '+on.join(', ')+' only. '+names.filter(n=>!on.includes(n)).join(', ')+' keep their own colour.';
-    lab.textContent='Applies to: '+where;sc.appendChild(lab);
-    if(names.length>1){const ch=el('div','chips');
-      const all=el('button','chip','Whole object');all.setAttribute('aria-pressed',!on.length);all.addEventListener('click',()=>{SURF.set(o,{parts:[]});bump();surfRefresh();});ch.appendChild(all);
-      names.forEach(n=>{const b=el('button','chip',n.replace(/^.*\./,''));b.setAttribute('aria-pressed',on.includes(n));b.addEventListener('click',()=>{const cur=((o.surf&&o.surf.parts)||[]).slice(),i=cur.indexOf(n);if(i<0)cur.push(n);else cur.splice(i,1);SURF.set(o,{parts:cur.length===names.length?[]:cur});bump();surfRefresh();});ch.appendChild(b);});
-      sc.appendChild(ch);
-      if(o.surfShared&&o.surfShared.length){const w=el('div','note');w.textContent='These parts share one material, so they cannot be told apart: '+o.surfShared.join(', ')+'. Give them their own material colours to separate them.';w.setAttribute('role','alert');sc.appendChild(w);}}
-    const sn=el('div','note');sn.textContent='This changes the material of the object. It does not touch the screen. Screen effects live in the Effects tab and apply to the whole picture.';sc.appendChild(sn);
-    surfBox.appendChild(sc);}
+  if(!surfBox||paneEls.surf.hidden)return;
+  surfBox.replaceChildren();
+  const o=objById(S.sel);
+  if(!o||o.kind==='viz'||o.kind==='splat'){
+    surfBox.append(el('div','note',o?'This object has no editable shader surface.':'Select an object to apply an effect that moves with its surface.'),
+      btn(S.objs.length?'Choose an object':'Add a shape','pri',()=>showPage(S.objs.length?'objects':'add')));
+    return;
+  }
+  if(surfChoice&&surfChoice.id!==o.id)surfChoice=null;
+  const st=o.surf||{m:'',amt:1,sc:1,sp:1,c1:'#ffffff',c2:'#000000'},names=SURF.partsOf(o);
+  const actual=st.parts||[],on=surfChoice?.parts||actual,scope=el('div','scope'),lab=el('div','ms-status');
+  const effect=SURF.SURF.find(([id])=>id===st.m)?.[1];
+  scope.setAttribute('role','group');scope.setAttribute('aria-label','Where the surface effect is applied');
+  scope.append(el('div','sub','Surface target: '+o.name),lab);
+  const where=(parts)=>parts.length&&names.length>1?parts.map(n=>n.replace(/^.*\./,'')).join(', '):'Whole object';
+  lab.textContent=effect?effect+' · '+where(actual):'No surface effect applied · apply to '+where(on);
+  if(effect&&surfChoice)lab.textContent+=' · next preset targets '+where(on);
+  lab.setAttribute('role','status');
+  const editDone=()=>{bump();markDirty();uPush();};
+  if(names.length>1){
+    const setScope=parts=>{
+      surfChoice=null;
+      if(!st.m&&!st.ta)surfChoice={id:o.id,parts};
+      else{SURF.set(o,{parts});editDone();}
+      surfRefresh();
+    };
+    const ch=el('div','chips'),all=btn('Whole object','chip',()=>setScope([]));all.setAttribute('aria-pressed',!on.length);ch.appendChild(all);
+    names.forEach(n=>{
+      const b=btn(n.replace(/^.*\./,''),'chip',()=>{
+        const next=on.includes(n)?on.filter(x=>x!==n):[...on,n];
+        setScope(next.length===names.length?[]:next);
+      });
+      b.setAttribute('aria-pressed',on.includes(n));ch.appendChild(b);
+    });
+    scope.appendChild(ch);
+    if(o.surfShared?.length){const w=el('div','note','These parts share a material: '+o.surfShared.join(', ')+'. Give them separate materials to shade them individually.');w.setAttribute('role','alert');scope.appendChild(w);}
+  }
+  surfBox.appendChild(scope);
+  if(!SURFBALL&&renderer)SURFBALL=createBall(THREE,RoomEnvironment,84);
+  if(SURFBALL?.available()){
+    const bw=el('div','n0-surface-sample');bw.append(SURFBALL.el,el('div','note','Preview sample. Hover a preset with a mouse, or tap one to apply it to the target above.'));
+    surfBox.appendChild(bw);SURFBALL.set(o.surf);
+  }else surfBox.appendChild(el('div','ms-warn','Shader sample unavailable on this device. Surface settings can still be edited and saved.'));
+  const applyPreset=(k,patch)=>{if(S.sel!==o.id)return;const parts=surfChoice?.parts;surfChoice=null;
+    if(k){SURF.pick(o,k);if(parts)SURF.set(o,{parts});}
+    else if(patch)SURF.set(o,parts?{...patch,parts}:patch);
+    else SURF.clear(o);
+    editDone();surfRefresh();
+  };
   {const rc=el('div','chips'),lab=el('label','chip','Recolour ');const ci=document.createElement('input');ci.type='color';ci.value=st.tint||'#ffffff';ci.style.cssText='width:34px;height:26px;border:0;background:none;vertical-align:middle;padding:0';
     ci.addEventListener('input',()=>{SURF.recolour(o,ci.value,Math.max(.6,(o.surf&&o.surf.ta)||.9));bump();});lab.appendChild(ci);rc.appendChild(lab);
     rc.appendChild(btn('Reset colour','',()=>{SURF.set(o,{ta:0});bump();surfRefresh();}));surfBox.appendChild(rc);
     if(o.surf&&o.surf.ta>0)sliderRow(surfBox,'Recolour amount',()=>o.surf.ta,v=>{SURF.set(o,{ta:v});bump();},0,1,.01);}
   const chips=el('div','chips');
-  const none=el('button','chip','None');none.setAttribute('aria-pressed',!st.m);none.addEventListener('click',()=>{SURF.clear(o);bump();surfRefresh();});chips.appendChild(none);
-  SURF.SURF.forEach(([id,label])=>{const b=el('button','chip',label);b.setAttribute('aria-pressed',st.m===id);b.addEventListener('click',()=>{SURF.pick(o,id);bump();surfRefresh();});b.addEventListener('pointerenter',()=>SURFBALL&&SURFBALL.set({m:id,amt:1,sp:1,...(()=>{const d=SURF.defaults(id);return d;})()}));b.addEventListener('pointerleave',()=>SURFBALL&&SURFBALL.set(o.surf));chips.appendChild(b);});
+  const none=el('button','chip','None');none.setAttribute('aria-pressed',!st.m);none.addEventListener('click',()=>applyPreset(null));chips.appendChild(none);
+  SURF.SURF.forEach(([id,label])=>{const b=el('button','chip',label);b.setAttribute('aria-pressed',st.m===id);b.addEventListener('click',()=>applyPreset(id));b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')SURFBALL?.set({m:id,amt:1,sp:1,...SURF.defaults(id)});});b.addEventListener('pointerleave',()=>SURFBALL&&SURFBALL.set(o.surf));chips.appendChild(b);});
   surfBox.appendChild(chips);
   if(st.m){
     const ed=(k,v)=>{SURF.set(o,{[k]:v});bump();};
@@ -2714,36 +2751,41 @@ function surfRefresh(){
   }
   {const a=myLooks();if(a.length){surfBox.appendChild(el('div','sub','My looks'));const row=el('div','chips');
     a.forEach((it,ix)=>{const b=el('button','chip',it.name+' ');const x=el('b','','✕');x.style.cssText='margin-left:6px;opacity:.6';x.addEventListener('click',e=>{e.stopPropagation();delMyLook(it,ix).then(()=>surfRefresh());});b.appendChild(x);
-      b.addEventListener('click',()=>{SURF.set(o,{...it.st});bump();surfRefresh();});b.addEventListener('pointerenter',()=>SURFBALL&&SURFBALL.set(it.st));b.addEventListener('pointerleave',()=>SURFBALL&&SURFBALL.set(o.surf));row.appendChild(b);});surfBox.appendChild(row);}}
+      b.addEventListener('click',()=>applyPreset(null,{...it.st}));b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')SURFBALL?.set(it.st);});b.addEventListener('pointerleave',()=>SURFBALL&&SURFBALL.set(o.surf));row.appendChild(b);});surfBox.appendChild(row);}}
 }
-function openNodeGraph(){const o=objById(S.sel!=null?S.sel:S.fxTarget);if(!o){toast('Pick an object first, or add a shape.');return;}if(o.kind==='viz'||o.kind==='splat'){toast('This kind of object has no surface to shade.');return;}
+function openNodeGraph(){const o=objById(S.sel);if(!o){toast('Pick an object first, or add a shape.');return;}if(o.kind==='viz'||o.kind==='splat'){toast('This kind of object has no surface to shade.');return;}
   if(nodeMat)nodeMat.close();nodeMat=openNodeMat({THREE,RoomEnvironment,el,sliderRow,chipRow,toast,o,onApply:g=>{if(MS)MS.clearTex(o);const r=ngApply(THREE,o,g,512);if(MS)MS.physProps(o);bump();toast(r.done?'Material applied to '+o.name+'.'+(r.skipped?' Some parts have no UV map and were skipped.':''):'This object has no UV map, so the graph can’t be wrapped on it. Try a built-in shape.',5000);},onClear:()=>{bump();},onClose:()=>{nodeMat=null;bump();}});}
+function materialWorkshop(host){
+  const ms=disclosure(host,'Material workshop');
+  ms.appendChild(el('div','note','Make materials from values and procedural patterns. These finishes use the selected object, not the screen.'));
+  const mr=el('div','chips');
+  mr.appendChild(btn('Open material creator','pri',()=>{const o=objById(S.sel);if(!o||o.kind==='viz'||o.kind==='splat'){toast('Select an object with a material first.');return;}
+    if(matLab)matLab.close();matLab=openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,o,MAT,applyAll:d=>{S.objs.forEach(x=>{if(!(x.kind==='viz'||x.kind==='splat'))MAT.set(x,d);});bump();},onChange:bump,onClose:()=>{matLab=null;bump();}});}));
+  ms.appendChild(mr);
+  const qr=el('div','chips');
+  MATPRESETS.slice(0,8).forEach(([n,d])=>qr.appendChild(btn(n,'',()=>{const o=objById(S.sel);if(!o||o.kind==='viz'||o.kind==='splat'){toast('Select an object with a material first.');return;}
+    MAT.set(o,JSON.parse(JSON.stringify(d)));bump();markDirty();uPush();toast(n+' on '+o.name);})));
+  ms.appendChild(qr);
+}
 function buildLookPane(){
   const p=paneEls.lookfx,P=N0.P;
-  {const ms=sec(p,'Material');ms.appendChild(el('div','note','A real material for the selected object: colour, metal, roughness, glow, bump and opacity, each from a value or a procedural pattern. Opens a workshop with a 3D preview.'));
-    const mr=el('div','chips');
-    mr.appendChild(btn('Material graph (nodes)','pri',openNodeGraph));
-    mr.appendChild(btn('Open material creator','pri',()=>{const o=objById(S.sel!=null?S.sel:S.fxTarget);if(!o){toast('Pick an object first, or add a shape.');return;}if(o.kind==='viz'||o.kind==='splat'){toast('This kind of object has no surface to shade.');return;}
-      if(matLab)matLab.close();matLab=openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,o,MAT,applyAll:d=>{S.objs.forEach(x=>{if(!(x.kind==='viz'||x.kind==='splat'))MAT.set(x,d);});bump();},onChange:bump,onClose:()=>{matLab=null;bump();}});}));
-    ms.appendChild(mr);
-    const qr=el('div','chips');MATPRESETS.slice(0,8).forEach(([n,d])=>qr.appendChild(btn(n,'',()=>{const o=objById(S.sel!=null?S.sel:S.fxTarget);if(!o){toast('Pick an object first.');return;}MAT.set(o,JSON.parse(JSON.stringify(d)));bump();toast(n+' on '+o.name);})));
-    ms.appendChild(qr);}
-  {const ss=sec(p,'Surface shader');ss.appendChild(el('div','note','Effects built into the object\u2019s own material. They turn and move with it, and work on the character while you play.'));surfBox=el('div');ss.appendChild(surfBox);surfRefresh();}
-  const se=sec(p,'Effects');
-  editBadge=el('div','note');editBadge.style.cssText='font-weight:700;color:var(--ink)';se.appendChild(editBadge);paintBadge();
+  if(!renderer){p.appendChild(el('p','ms-warn','Screen FX need a working 3D viewport. No screen effects can be previewed here.'));return;}
+  const se=sec(p,'Screen FX');
+  se.appendChild(el('div','note','These effects process the rendered picture. Choose the entire picture or a region below. They do not change the material.'));
+  editBadge=el('div','ms-status');editBadge.setAttribute('role','status');se.appendChild(editBadge);paintBadge();
   chipRow(se,[['crt','CRT Lab look'],['stack','All n0ise effects']],v=>(S.engine||'crt')===v,v=>{S.engine=v;if(v==='stack'){fxLoad();if(S.mask.mode===0){S.mask.mode=2;}if(S.sel==null&&S.objs.length)selectObj(S.objs[S.objs.length-1].id);}rebuildLook();bump();});
   {const w=el('div','chips'),b=el('button','chip','Hardware text');b.setAttribute('aria-pressed',S.hwText);b.title='Show the REC, timestamp and terminal text some hardware looks add';b.addEventListener('click',()=>{S.hwText=!S.hwText;localStorage.setItem('n0.hwtext',S.hwText?'1':'0');b.setAttribute('aria-pressed',S.hwText);bump();});w.appendChild(b);se.appendChild(w);}
   if(S.engine==='stack'){se.appendChild(btn('Edit effects','pri',fxOpen));se.appendChild(el('div','note',fxReady()?'Edit the effect stack, then press Add effects to put it on the selected object. Pick another object to give it its own. The background stays as it is.':'Loading the effect engine…'));}
   const s0=sec(p,'Look stack');
   const top=el('div','chips');
-  const fxb=btn('FX on','',()=>{});fxb.setAttribute('aria-pressed',S.fx);
+  const fxb=btn(S.fx?'FX on':'FX off','',()=>{});fxb.setAttribute('aria-pressed',S.fx);
   fxb.addEventListener('click',()=>{S.fx=!S.fx;fxb.setAttribute('aria-pressed',S.fx);fxb.textContent=S.fx?'FX on':'FX off';$('#bFx').setAttribute('aria-pressed',S.fx);bump();});
   top.appendChild(fxb);s0.appendChild(top);S.fxBtn=fxb;
   sliderRow(s0,'Amount',()=>S.mask.amt,v=>{S.mask.amt=v;bump();},0,1,.01);
-  s0.appendChild(el('div','sub','Apply the look to'));s0.appendChild(el('div','note','Selected is the default: pick an object and the look stays on it, the background stays clean.'));
-  chipRow(s0,[['2','Selected'],['0','Everything'],['1','Depth band'],['3','Edges']],v=>String(S.mask.mode)===v,v=>{S.mask.mode=+v;if(v==='1')S.mask.focus=controls.getDistance();syncMask();bump();});
+  s0.appendChild(el('div','sub','Apply screen FX to'));s0.appendChild(el('div','note','Select an object to limit the effect to its silhouette, or choose Entire picture.'));
+  chipRow(s0,[['2','Selected'],['0','Entire picture'],['1','Depth band'],['3','Edges']],v=>String(S.mask.mode)===v,v=>{S.mask.mode=+v;if(v==='1')S.mask.focus=controls.getDistance();syncMask();bump();});
   const mk=el('div');s0.appendChild(mk);
-  function syncMask(){mk.innerHTML='';
+  function syncMask(){mk.innerHTML='';lookUI=null;paintBadge();
     if(S.mask.mode===1){sliderRow(mk,'Focus',()=>S.mask.focus,v=>{S.mask.focus=v;bump();},.2,30,.05);sliderRow(mk,'Range',()=>S.mask.range,v=>{S.mask.range=v;bump();},.05,12,.05);}
     if(S.mask.mode===1||S.mask.mode===3)sliderRow(mk,'Softness',()=>S.mask.soft,v=>{S.mask.soft=v;bump();},.02,6,.02);
     if(S.mask.mode===2){const bx=el('div','lookbox');const nm=el('div','sub','');const row=el('div','chips');
@@ -2923,8 +2965,9 @@ function buildHud(){
 
 /* ---------- boot ---------- */
 PR=window.__pose=createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById,bump,toast,markDirty});PR.onChange=()=>{try{refreshInspector();}catch(e){}};
-window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({THREE,camera,canvas,S,objById,bump,toast,onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),changed:()=>markDirty(),save:()=>saveProject(),open:()=>{const f=$('#file'),prev=f.accept;const reset=()=>{f.accept=prev;f.removeEventListener('change',reset);f.removeEventListener('cancel',reset);};f.accept='.zip';f.addEventListener('change',reset);f.addEventListener('cancel',reset);f.click();},LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,createBall,fxOpen,gotoTab:k=>{if(k==='light')materialToLighting();else setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:LGT.setEnvironment,pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildQuick();buildHud();buildScenePane();MODELS=KIT.modelsPane(paneEls.models);MKP=buildModelKit();buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
-if(renderer){buildLookPane();}
+window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({THREE,camera,canvas,S,objById,bump,toast,onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),changed:()=>markDirty(),save:()=>saveProject(),open:()=>{const f=$('#file'),prev=f.accept;const reset=()=>{f.accept=prev;f.removeEventListener('change',reset);f.removeEventListener('cancel',reset);};f.accept='.zip';f.addEventListener('change',reset);f.addEventListener('cancel',reset);f.click();},LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,fxOpen,openWorkshop:materialWorkshop,chooseSceneObject:()=>showPage(S.objs.length?'objects':'add'),gotoTab:k=>{if(k==='light')materialToLighting();else setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:LGT.setEnvironment,pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildQuick();buildHud();buildScenePane();MODELS=KIT.modelsPane(paneEls.models);MKP=buildModelKit();buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
+{const ss=sec(paneEls.surf,'Surface FX');ss.appendChild(el('div','note','Shader effects move with the object or parts you choose. They do not change the rest of the picture.'));surfBox=el('div');ss.appendChild(surfBox);}
+buildLookPane();
 buildExportPane();
 setTab('scene');
 try{const sk=localStorage.getItem('n0ise.studio.skin');if(sk)document.documentElement.dataset.skin=sk;}catch(e){}
@@ -3185,7 +3228,7 @@ function uApply(js){
     for(const od of d.objs){const o=objById(od.id);if(o)DOC.applyObject(o,od);}
     DOC.applyStage(d.stage,{env:v=>{scene.environmentIntensity=v;},envRot:v=>{S.envRot=v;scene.environmentRotation.y=v*Math.PI/180;}});
     const so=objById(S.sel);if(so)apprLoad(so);
-    renderObjList&&renderObjList();refreshInspector&&refreshInspector();try{surfRefresh();}catch(e){}bump();}
+    renderObjList&&renderObjList();refreshInspector&&refreshInspector();try{surfRefresh();if(MS)MS.refresh();}catch(e){}bump();}
   finally{UH.busy=false;UH.last=uSnap();}
 }
 function uPush(){if(UH.busy||S.tab==='world'||(!S.objs.length&&!LGT.rig.length))return;const n=uSnap();
@@ -3906,7 +3949,12 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
 {const L=document.getElementById('launch');
   if(L){const q=location.hash;
     /* a new scene is never empty: a knot to look at, orbit and edit, like Blender's cube: delete it when you do not want it. (Materials opens on a sphere instead.) */
-    let L3=null;const close=()=>{L.classList.add('out');setTimeout(()=>{L.hidden=true;L.classList.remove('out');cancelAnimationFrame(L._raf);if(L3){L3.stop();L3=null;}},350);};
+    let L3=null;const close=()=>{
+      if(L.hidden||L.inert)return;
+      // The fade is visual only: launcher buttons must stop receiving focus and taps as soon as the editor opens.
+      L.inert=true;L.classList.add('out');
+      setTimeout(()=>{L.hidden=true;L.classList.remove('out');cancelAnimationFrame(L._raf);if(L3){L3.stop();L3=null;}},350);
+    };
     const go={
       world:()=>{close();setTab('world');worldEd.starter();wsShow();},
       photo:()=>{close();const f=$('#file');f.accept='image/*';f.onchange=async()=>{await importFiles(f.files);f.value='';f.accept=FILE_ACCEPT;f.onchange=null;};f.click();},
@@ -3926,7 +3974,7 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
     L.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go[b.dataset.go]()));
     [['eChar','character'],['eSculpt','sculpt'],['eMat','material']].forEach(([id,k])=>{const b=document.getElementById(id);if(b)b.addEventListener('click',()=>go[k]());});
     idbGet('last').then(r=>{if(!r||!r.count)return;const c=document.getElementById('resumecard');if(!c)return;c.hidden=false;document.getElementById('resumesub').textContent=r.count+' object'+(r.count>1?'s':'')+', saved '+new Date(r.t).toLocaleString([],{dateStyle:'short',timeStyle:'short'})+'.';}).catch(()=>{});
-    addEventListener('keydown',e=>{if(!L.hidden&&e.key==='Escape')go.scene();});
+    addEventListener('keydown',e=>{if(!L.hidden&&!L.inert&&e.key==='Escape')go.scene();});
     const lx=document.getElementById('launchx');if(lx)lx.addEventListener('click',()=>go.scene());
     if(q==='#figure'){L.hidden=true;setTimeout(()=>addMyCharacter(),600);}
     else if(/^#sigil/.test(q)){L.hidden=true;SGS.open();}
