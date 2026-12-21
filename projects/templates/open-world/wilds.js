@@ -229,14 +229,16 @@ export class Wilds {
   strip(a, pts, cls, c, r = {}) {
     const sub = resample(pts, 6); if (sub.length < 2) return; const width = cls.w, big = width >= 11, HW = r.c === 'motorway' || r.c === 'trunk';
     const ys = sub.map(p => this.roadY(p[0] + c.ox, p[1] + c.oz));   // flat across, on the shared road profile: the same height the ground query returns
-    const col = new THREE.Color(cls.col), white = new THREE.Color(0xe8e4d6), yellow = new THREE.Color(0xe2b832), gravel = new THREE.Color(HW ? 0x77736b : 0x8a7f66);
+    const col = new THREE.Color(cls.col), white = new THREE.Color(0xfffbed), yellow = new THREE.Color(0xffc536), gravel = new THREE.Color(HW ? 0x77736b : 0x8a7f66);
     // gravel or tarred shoulder under everything, then the carriageway with its wear bands, then the paint
     ribbon(a, sub, ys, width + (HW ? 6 : 4.4), 0, gravel, -0.01); bank(a, sub, ys, width / 2 + (HW ? 3.2 : 2.3), new THREE.Color(0x6c685f));
+    if(HW)for(const side of [-1,1])
+      ribbon(a,sub,ys,1.55,side*(width/2+.76),new THREE.Color(0x565558),.006);
     const start = a.p.length; ribbon(a, sub, ys, width, 0, col, 0.015); (a.bands ||= []).push([start, a.p.length, big ? 4 : 2, 0, 1]);
-    for (const side of [-1, 1]) ribbon(a, sub, ys, 0.16, side * (width / 2 - 0.35), yellow, 0.035);                       // yellow edge lines, as on South African roads
+    for (const side of [-1, 1]) ribbon(a, sub, ys, 0.19, side * (width / 2 - 0.35), yellow, 0.065);                       // yellow edge lines, as on South African roads
     if (cls.w >= 6) {
-      if (big) { for (const o of [-0.14, 0.14]) ribbon(a, sub, ys, 0.12, o, white, 0.035); for (const o of [-width / 4, width / 4]) dashedLine(a, sub, ys, 0.14, white, 0.035, o); }
-      else dashedLine(a, sub, ys, 0.15, white, 0.035, 0);
+      if (big) { for (const o of [-0.14, 0.14]) ribbon(a, sub, ys, 0.12, o, white, 0.035); for (const o of [-width / 4, width / 4]) dashedLine(a, sub, ys, 0.18, white, 0.06, o); }
+      else dashedLine(a, sub, ys, 0.17, white, 0.06, 0);
     }
     if (r.c && cls.car) {   // delineators on both sides, a route sign every ~1.3 km
       const off = width / 2 + (HW ? 3.6 : 2.7); let d = 0, nextSign = 500 + (r.n ? r.n.length : 0) * 37, run = 0;

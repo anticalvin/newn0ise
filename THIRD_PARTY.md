@@ -170,3 +170,7 @@ Vendored, loaded only when a PSD is opened or saved: **ag-psd 34.2.3** (MIT, Cop
 ### South Africa metro data
 
 Cape rail and runway geometry and street-derived game sites in `cape-life.json`, Johannesburg and Durban street packs, N3 corridor roads and itineraries, place names, stations and landmark locations in `data/world/za` include [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) data from [Geofabrik South Africa](https://download.geofabrik.de/africa/south-africa/index.html), extract `south-africa-261219.osm.pbf`. The derived map database is distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See `docs/WORLD.md` for the import steps. Elevation uses AWS Terrain Tiles in Terrarium format with [source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+### South Africa traffic models
+
+[Kenney Car Kit 3.1](https://kenney.nl/assets/car-kit) by Kenney is [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The [source mirror at 153591d](https://github.com/Arslan12216775/kenney_car-kit/tree/153591d606970058a4d0e44aeadf435c2d3f89ed) supplied the sedan, hatchback-sports, truck, delivery and van OBJ files and colour atlas. The [licence](assets/core/kenney/car-kit/License.txt) is included. The derived `traffic.json` stores normalised vertex coordinates in thousandths, followed by triangles with sampled RGB or a paint mask and three vertex indices. The game scales each body to its traffic dimensions and applies instance paint.

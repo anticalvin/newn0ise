@@ -1,3 +1,5 @@
+import {board,finishDoor,poseDoor} from './boarding.js';
+import {frontages,yards} from './yards.js';
 import {StreetPlay} from './streetplay.js';
 import {CapeLife} from './cape.js';
 import {ICONS,landmark} from './landmarks.js';
@@ -240,7 +242,7 @@ export class GeoWorld {
     this.hud.querySelector('#ghome').textContent='Street';
     this.say('16 on Bree · Street to take the lift down',3500);
   }
-  leave() { this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
+  leave() { finishDoor(this);this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; this.save(); this.street(); this.exitGod(true); this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     if (this.saved) { a.env.sky.material.uniforms.uCape.value=0; if (this.saved.fogColor) a.scene.fog.color.copy(this.saved.fogColor); a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
@@ -267,6 +269,7 @@ export class GeoWorld {
     return { lat: START.lat, lon: START.lon, moved: -1 };
   }
   async setFrame(lat, lon, regionKey) {
+    finishDoor(this);
     if(!this.switching)this.play.route=null;
     this.play.close(); this.play.cancel(); this.play.destination=null;
     this.police?.dispose(); this.police=null;
@@ -331,9 +334,9 @@ export class GeoWorld {
       if (sp) { const e = sp.edge, half = e.cls.w / 2, hx = sp.hx, hz = sp.hz, lx = hz, lz = -hx;   // face the junction, car on the left lane (South Africa drives on the left), you on the pavement
         this.car.x = sp.x + lx * half * 0.5; this.car.z = sp.z + lz * half * 0.5; this.car.yaw = Math.atan2(hx, hz); this.car.setHue(0.58);
         this.walker.x = sp.x + lx * (half + 2.5); this.walker.z = sp.z + lz * (half + 2.5); this.walker.yaw = this.car.yaw; }
-      else if (r) { const e = r.edge, dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, half = e.cls.w / 2;
+      else if (r) { const e = r.edge, dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, L = Math.hypot(dx, dz) || 1, nx = dz / L, nz = -dx / L, half = e.cls.w / 2;
         this.car.x = r.x + nx * half * 0.5; this.car.z = r.z + nz * half * 0.5; this.car.yaw = Math.atan2(dx, dz); this.car.setHue(0.58);
-        this.walker.x = r.x - nx * (half + 3); this.walker.z = r.z - nz * (half + 3); this.walker.yaw = this.car.yaw; }
+        this.walker.x = r.x + nx * (half + .94); this.walker.z = r.z + nz * (half + .94); this.walker.yaw = this.car.yaw; }
       else { this.car.x = p.x + 4; this.car.z = p.z + 4; }
       this.car.root.visible = true; this.car.y = this.groundAt(this.car.x, this.car.z); this.walker.y = this.groundAt(this.walker.x, this.walker.z);
     } else {                                       // open country: generated ground and the national roads, with your car parked on the nearest road if there is one
@@ -509,9 +512,10 @@ export class GeoWorld {
     t.floors=null;t.roadMeshes=[];
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
     this.stats.built++; yield;
+    t.lots=frontages(d,this.regionKey==="capetown");
     const shops=t.shops=this.shops(d,t.hf), all=d.buildings, chunk = 220; t.bld = [];
     for (let i = 0; i < all.length; i += chunk) {
-      const part = { region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id));
+      const part = { fronts:t.lots.fronts,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id));
       if (r) { const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; t.group.add(m); t.meshes.push(m); t.bld.push(m); }
       yield;
     }
@@ -553,6 +557,7 @@ export class GeoWorld {
     const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), p = streetProps(t.data, H, r => !!CLASSES[r.c] && CLASSES[r.c].car && r.c !== 'service' && r.c !== 'track', this.surfaceOn ? (x, z, rad) => this.surface.vegetationOk(t.ox + x, t.oz + z, rad) : null);
     t.lampPoints=p.lamps; t.propTrees = p.trees;
     const g = new THREE.Group(); t.props = g; t.group.add(g);
+    if(t.lots)yards(t,H,this.bi);
     if (p.lamps.length) { const geo = lampGeo(), m = new THREE.InstancedMesh(geo, lampMat, p.lamps.length), M = new THREE.Matrix4(); p.lamps.forEach(([x, y, z], i) => m.setMatrixAt(i, M.makeTranslation(x, y, z))); m.castShadow = true; m.userData.lamp = 4.8; g.add(m); }
     if (p.trees.length) { const geo = treeGeo(), m = new THREE.InstancedMesh(geo, treeMat, p.trees.length), M = new THREE.Matrix4(), s = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3(); p.trees.forEach(([x, y, z, k], i) => { m.setMatrixAt(i, M.compose(pp.set(x, y, z), q, s.set(k, k, k))); }); m.castShadow = true; g.add(m); }
     t.propCount = p.lamps.length + p.trees.length;
@@ -605,7 +610,7 @@ export class GeoWorld {
   /* Traffic hits people. A moving car that reaches a pedestrian knocks them down (a real ragdoll when they are in the rigged crowd), and one that reaches YOU on foot sends you flying. */
   trafficHits() {
     if (this.driving || this.god || this.tour.mode || this.launch.root.visible) { this.sim.trafficHits(null, this.brawl); return; }
-    const hit = this.sim.trafficHits({ x: this.walker.x, z: this.walker.z }, this.brawl); if (hit) this.hitPlayer(hit.car, hit.sp);
+    const hit = this.sim.trafficHits({ x: this.walker.x, z: this.walker.z, y:this.walker.y }, this.brawl); if (hit) this.hitPlayer(hit.car, hit.sp);
   }
   hitPlayer(car, sp) {
     const a = this.a, P = a.player, T = this.sim.time; if ((this.hurtT || 0) > T || this.knocked) return; this.hurtT = T + 2;
@@ -647,13 +652,13 @@ export class GeoWorld {
       else if (this.driving) {
         const k = a.input.keys; const car = this.car, ahead = Math.max(2, Math.abs(car.speed) * 0.35);
         if (!this.god && (this.tilePending(car.x, car.z) || this.tilePending(car.x + Math.sin(car.yaw) * ahead, car.z + Math.cos(car.yaw) * ahead))) { car.speed = 0; car.lat = 0; car.vy = 0; this.holding = 1; }   // wait for the road ahead to arrive
-        else { this.holding = 0; car.update(dtc, clamp(inp.mz, -1, 1), -clamp(inp.mx, -1, 1), k.has(' '), this); }
+        else { this.holding = 0; if(!this.boarding || this.boarding.time>.97)car.update(dtc, clamp(inp.mz, -1, 1), -clamp(inp.mx, -1, 1), k.has(' '), this); }
         this.stuck = (Math.abs(this.car.speed) < 0.6 && Math.abs(inp.mz) > 0.5) ? (this.stuck || 0) + dtc : 0;
         if (this.stuck > 2 && !this.hinted) { this.hinted = true; this.say('Stuck? Press R to put the car back on the road.', 4000); } else if (this.stuck === 0) this.hinted = false;
         if (k.has('r') && !this.rDown) { this.rDown = true; this.recoverCar(); } else if (!k.has('r')) this.rDown = false;
         if (k.has('t') && !this.tDown) { this.tDown = true; this.spawnItem('ramp', 12); } else if (!k.has('t')) this.tDown = false;
         w.x = this.car.x; w.z = this.car.z; w.y = this.car.y; w.yaw = this.car.yaw; w.vx = w.vz = 0;
-      } else if (this.knocked) { w.vx = w.vz = 0; w.speed = 0; } else if (!this.ui_blocked) { w.mul = this.summit.active ? this.summit.walkMul() : this.ranger.walkMul(); if (!this.god && this.tilePending(w.x + mvx * 2, w.z + mvz * 2)) { w.vx = w.vz = 0; w.speed = 0; this.holding = 1; } else w.update(dtc, mvx, mvz, inp.run && (this.summit.active ? this.summit.canRun() : this.ranger.canRun()), inp.jump, this.home || this); inp.jump = false; this.car.update(dtc, 0, 0, true, this); }
+      } else if (this.knocked || this.boarding) { w.vx = w.vz = 0; w.speed = 0; } else if (!this.ui_blocked) { w.mul = this.summit.active ? this.summit.walkMul() : this.ranger.walkMul(); if (!this.god && this.tilePending(w.x + mvx * 2, w.z + mvz * 2)) { w.vx = w.vz = 0; w.speed = 0; this.holding = 1; } else w.update(dtc, mvx, mvz, inp.run && (this.summit.active ? this.summit.canRun() : this.ranger.canRun()), inp.jump, this.home || this); inp.jump = false; this.car.update(dtc, 0, 0, true, this); }
       if (!this.god && !this.tour.mode && !this.launch.root.visible && !w.swimming && !w.m) { const fl = this.groundAt(w.x, w.z, w.y); if (w.y < fl - 0.4) { w.y = fl; w.vy = 0; if (this.driving) this.car.y = fl; } }   // never end a frame below the surface you stand on
       if (!this.driving) this.car.speed *= Math.exp(-3 * dtc);
       // origin rebasing keeps every GPU coordinate small, no matter how far the player has travelled
@@ -662,7 +667,7 @@ export class GeoWorld {
       this.placeFar(); this.ramps.update(this.origin); this.doorTick(dt);
       { const tk = a.input.keys.has('t'); if (!this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
       this.summit.update(dt, inp); this.ranger.update(dt, inp);
-      this.sim.hour=a.env.p.time;this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.update(dt, w.x, w.z); this.rig.update(dt); this.trafficHits(); if (this.driving) { const h = this.sim.hitByVehicle(this.car, this.brawl); if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor));
+      this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.update(dt, w.x, w.z); this.rig.update(dt); this.trafficHits(); if (this.driving) { const h = this.sim.hitByVehicle(this.car, this.brawl); if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor));
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
       (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt);
       if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);
@@ -678,7 +683,7 @@ export class GeoWorld {
       }
       this.car.apply(this.origin.x, this.origin.z);
       this.nightDrive.update(this,dtc); this.play.update(dt);this.cape.update();
-      if(this.closeDoor>0 && (this.closeDoor-=dtc)<=0)this.car.mesh.userData.model.setDoor(0,false);
+
     }
     // character, Core's player mirror (so the store's door and shelves keep working), camera
     { const P0 = a.player, dn = !this.driving && !this.god && !!(P0.fall || P0.state === 'down'); if (dn) { w.x = P0.pos.x + this.origin.x; w.z = P0.pos.z + this.origin.z; w.y = P0.pos.y; a.character.root.visible = true; } this.knocked = dn; }   // run over: the player's own body is a ragdoll now, the walker follows it until you are up
@@ -710,6 +715,7 @@ export class GeoWorld {
     }
     a.player.pos.set(px, w.y, pz); a.player.yaw = w.yaw; a.player.vel.set(0, 0, 0);
     }
+    poseDoor(this,dt);
     const target = this.driving ? new THREE.Vector3(px, w.y + 1.3, pz) : new THREE.Vector3(px, w.y + 1.45, pz); if (this.god) c.target.set(this.god.x - this.origin.x, Math.max(0, this.heightAt(this.god.x, this.god.z)), this.god.z - this.origin.z);
     const vehicle=this.tour.mode?this.tour:this.launch.root.visible?this.launch:this.driving?this.car:null;
     if (vehicle && !this.god && Math.abs(c.yaw - this.lastYaw) < 1e-4 && Math.abs(vehicle.speed) > 2) { const want = vehicle.yaw + Math.PI; let d = ((want - c.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; c.yaw += d * (1 - Math.exp(-2.2 * dt)); }
@@ -845,8 +851,15 @@ export class GeoWorld {
       this.a.cam.dist=this.launch.root.visible?10:5;
       return {ok:true,msg:this.launch.root.visible?'Speedboat · steer as usual · F to swim':'Swimming'};
     }
-    if (this.driving) { this.car.mesh.userData.model.setDoor(0,true);this.closeDoor=.95; this.driving = false; const c = this.car; this.walker.x = c.x - Math.cos(c.yaw) * 2.4; this.walker.z = c.z + Math.sin(c.yaw) * 2.4; this.walker.y = this.groundAt(this.walker.x, this.walker.z); this.walker.yaw = c.yaw; return { ok: true, msg: 'Out of the car' }; }
-    if (this.car.root.visible && Math.hypot(this.walker.x - this.car.x, this.walker.z - this.car.z) < 5) { this.car.mesh.userData.model.setDoor(0,true);this.closeDoor=.72;
+    if(this.boarding)return {ok:false,msg:'Wait for the door'};
+    if(this.driving){
+      if(Math.abs(this.car.speed)>3.5)return {ok:false,msg:'Slow down to get out'};
+      if(!board(this,false))return {ok:false,msg:'Both doors are blocked'};
+      this.driving=false;
+      return {ok:true,msg:'Out of the car'};
+    }
+    if(this.car.root.visible && Math.hypot(this.walker.x-this.car.x,this.walker.z-this.car.z)<5){
+      if(!board(this,true))return {ok:false,msg:'Both doors are blocked'};
       this.driving = true; this.brawl.holster(); this.a.cam.dist = Math.max(this.a.cam.dist, 8); return { ok: true, msg: 'In the car · W throttle, S brake, A D steer, Space handbrake, F to get out' }; }
     if (this.kick()) return { ok: true, msg: 'Kick' };
     if (!this.driving && !(this.region && Math.hypot(this.walker.x - this.car.x, this.walker.z - this.car.z) < 5) && this.law) { const j = this.law.carjack(); if (j) { this.say(j.msg, 3500); return j; } }

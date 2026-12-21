@@ -36,7 +36,7 @@ export const groundFinish = `
     if (vRoad.y>0.0) {
       float edge = abs(vRoad.x);
       float track = abs(fract((vRoad.x+.5)*vRoad.y)-.5);
-      diffuseColor.rgb *= 1.0-.16*smoothstep(.42,.5,edge)-.12*(1.0-smoothstep(.04,.13,abs(track-.27)));
+      diffuseColor.rgb *= 1.0-.32*smoothstep(.42,.5,edge)-.23*(1.0-smoothstep(.04,.13,abs(track-.27)));
       // Patches of resurfaced tar, aggregate and faded shoulders.
       vec2 patchUV=st*.058+wear*.04;
       float tarPatch=texture2D(uGrain,floor(patchUV)/256.).r;
@@ -79,21 +79,28 @@ export const facadeFinish = `
     if(uDetail>.5 && height>=0. && top>.3 && abs(vFacade.w)>.5){
       bool door = vFacade.w>0. && id.y==0. && id.x==floor(vFacade.w*.5);
       bool tower = rows>=5.;
-      float bottom = door ? 0. : tower ? .16 : .27;
+      if(rows>=3. && id.y==0. && !door){
+        // Deep, glazed street-level bays with a dark kick plate and canopy.
+        if(f.y<.12) diffuseColor.rgb*=.38;
+        if(f.y>.76 && f.y<.92) diffuseColor.rgb=mix(vec3(.033,.068,.072),vec3(.155,.105,.061),seed);
+        if(f.y>.68 && f.y<.76) diffuseColor.rgb*=.32;
+      }
+      float bottom = door ? 0. : tower || (rows>=3. && id.y==0.) ? .16 : .27;
       float ledge = smoothstep(.78,.95,f.y)*(1.-smoothstep(.95,1.,f.y));
       diffuseColor.rgb *= 1.-ledge*.21;
       if(tower && f.y<.09) diffuseColor.rgb*=.58;
-      vec2 d = vec2(abs(f.x-.5)-(tower && !door ? .404 : .246),max(bottom-f.y,f.y-.81));
+      float cap=door?min(.81,2.17*rows/vFacade.z):.81;
+      vec2 d = vec2(abs(f.x-.5)-((tower || (rows>=3. && id.y==0.)) && !door ? .404 : .246),max(bottom-f.y,f.y-cap));
       float edge = max(d.x,d.y);
       if(edge<.043) {
         vec3 frame = mix(trim,vec3(.19,.134,.09),step(.68,seed));
         if(edge> .024) diffuseColor.rgb *= .54;
         else if(edge>0.) diffuseColor.rgb = frame;
         else if(door) {
-          vec2 panel=abs(fract(f*vec2(4.,3.7))-.5);
+          vec2 panel=abs(fract(vec2(f.x*4.,f.y*3./cap))-.5);
           diffuseColor.rgb = vec3(.205,.081,.029)*(.58+seed*.7+grain*.46);
           if(max(panel.x,panel.y)>.42) diffuseColor.rgb *= .58;
-          if(distance(f,vec2(.68,.38))<.017) diffuseColor.rgb=vec3(.95,.64,.22);
+          if(distance(f,vec2(.68,cap*.46))<.017) diffuseColor.rgb=vec3(.95,.64,.22);
         } else {
           vec3 glass=mix(vec3(.025,.043,.058),vec3(.19,.29,.37),f.y*seed);
           // Reflected sky and skyline, continuous across the panes of each frontage.

@@ -55,19 +55,20 @@ function roofForm(b, area, n, top, xs, zs, cx, cz, hTotal) {
   return { shape, rh: Math.max(0.5, rh) };
 }
 
-function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null) {
+function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front) {
   const n = xs.length;
   let longest=0, entrance=-1;
   for(let i=0;i<n;i++){
     const j=(i+1)%n, length=Math.hypot(xs[i]-xs[j],zs[i]-zs[j]);
     if(length>longest){ longest=length; entrance=i; }
   }
+  if(front)entrance=front.i;
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n, dx = xs[j] - xs[i], dz = zs[j] - zs[i], L = Math.hypot(dx, dz); if (L < 0.05) continue;
     const nx = sign * dz / L, nz = -sign * dx / L, q = S.pos.length / 3;
     const bays = L<1.7 ? 0 : Math.max(1,Math.round(L/2.95));
     // The entrance wall counts its floors from the street, not from the highest ground under the building: on a slope the door would otherwise hang above the pavement.
-    let gb = gmin; if (i === entrance && height && bays > 0) { const t = (Math.floor(bays / 2) + 0.5) / bays, px = xs[i] + dx * t, pz = zs[i] + dz * t; gb = Math.min(gmin, (height(px, pz) + height(px + nx * 1.4, pz + nz * 1.4)) / 2); gb = Math.max(gb, bottom + 0.05); }
+    let gb = gmin; if (height && bays > 0) { const t = (Math.floor(bays / 2) + 0.5) / bays, px = xs[i] + dx * t, pz = zs[i] + dz * t; gb = Math.min(gmin, (height(px, pz) + height(px + nx * 1.4, pz + nz * 1.4)) / 2); gb = Math.max(gb, bottom + 0.05); }
     const h = top-gb, flag = i===entrance ? bays : -bays;
     S.facade.push(0,bottom-gb,h,flag, bays,bottom-gb,h,flag, bays,h,h,flag, 0,h,h,flag);
     S.pos.push(xs[i], bottom, zs[i], xs[j], bottom, zs[j], xs[j], top, zs[j], xs[i], top, zs[i]);
@@ -162,7 +163,10 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     if (!palette && !owner.col && PITCHED.has(owner.k) && owner.h<=12 && Math.abs(A)<650 &&
         east>-2460 && east<-1700 && south>3840 && south<4780 && east+.52*(south-4300)<-1710)
       wc.set(PLASTER[Math.floor(hash(owner.id)*PLASTER.length)]);
-    pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height);
+    const lot=!isPart&&tile.fronts?.get(owner.id);
+    if(lot?.paint && !owner.col)wc.setHex(lot.paint);
+    if(lot?.beach && !owner.rc)rc.setHex([0x505a61,0x767573,0x945746][owner.id%3]);
+    pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,lot?.front);
     const form = opt.mid ? { shape: 'flat' } : roofForm(b, Math.abs(A), n, top, xs, zs, cx, cz, b.h);
     pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz);
     while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);

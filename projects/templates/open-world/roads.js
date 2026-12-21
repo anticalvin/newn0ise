@@ -18,7 +18,7 @@ export function laneInfo(r) {
   const mapped = r.lanes != null && /^\d+$/.test(String(r.lanes));
   if (!cls.car) return { lanes: 0, source: 'n/a', oneway: false, speed: cls.speed, speedSource: 'inferred', sidewalk: 'none' };
   const lanes = mapped ? +r.lanes : oneway ? (cls.w >= 9 ? 2 : 1) : (cls.w >= 8 ? 4 : 2);
-  return { lanes, source: mapped ? 'mapped' : 'inferred', oneway, speed: r.maxspeed && parseFloat(r.maxspeed) ? parseFloat(r.maxspeed) / 3.6 : cls.speed, speedSource: r.maxspeed ? 'mapped' : 'inferred', sidewalk: r.sidewalk ? 'mapped' : SIDEWALK.has(r.c) && r.c !== 'living_street' ? 'inferred' : 'none' };
+  return { lanes, source: mapped ? 'mapped' : 'inferred', oneway, speed: r.maxspeed && parseFloat(r.maxspeed) ? parseFloat(r.maxspeed) / 3.6 : cls.speed, speedSource: r.maxspeed ? 'mapped' : 'inferred', sidewalk: ['none','no','separate'].includes(r.sidewalk)?'none':r.sidewalk ? 'mapped' : SIDEWALK.has(r.c) && r.c !== 'living_street' ? 'inferred' : 'none' };
 }
 
 const key = (gx, gz) => gx + ',' + gz;
@@ -144,6 +144,13 @@ export function roadIndex(tile) {
     }
   }
   return {
+  outward(x,z,nx,nz){
+    for(let d=1;d<=21;d+=2){
+      const u=x+nx*d,v=z+nz*d;
+      if(this.cover(u,v,1))return d;
+    }
+    return Infinity;
+  },
   /* is (x, z) inside another carriageway on the SAME level (bridges and decks count; a road passing above or below does not)? Used to stop paint and barriers where two roads merge or overlap. */
   coverSame(x, z, margin, skipId, lyr) {
     const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return false;
@@ -231,13 +238,26 @@ export function roadGeometries(tile, height, closed, decks) {
       };
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) {
         for (const side of [-1,1]) clipped(side*(width/2-.37), (sb, yb) => ribbon(a,sb,yb,.15,side*(width/2-.37),
-          new THREE.Color(side===-1 || !info.oneway ? 0xe7b937 : 0xe9e4d5),.072+up,H,floor));
+          new THREE.Color(side===-direction(r) || !info.oneway ? 0xffc936 : 0xfff9e9),.072+up,H,floor));
         if (bridge || r.c==='motorway') {
           for(const side of [-1,1]) clipped(side*width/2, (sb, yb) => barrier(a,sb,yb,side*width/2,H,floor));
         }
         for(let lane=1;lane<Math.min(info.lanes,7);lane++) { const off = width*(lane/info.lanes-.5);
-          clipped(off, (sb, yb) => dashed(a,sb,yb,.14,new THREE.Color(0xe7e2d6),.075+up,H,off,floor)); }
-      } else if (cls.w>=6 && !info.oneway && !cobble) clipped(0, (sb, yb) => dashed(a,sb,yb,.13,new THREE.Color(0xd9d3c0),.07+up,H,0,floor));
+          clipped(off, (sb, yb) => dashed(a,sb,yb,.19,new THREE.Color(0xfffdf8),.095+up,H,off,floor)); }
+      } else if(cls.w>=6 && !cobble){
+        const arterial=MAJOR.has(r.c)||r.c==='tertiary';
+        const lanes=info.source==='mapped'?info.lanes:info.oneway?info.lanes:2;
+        if(arterial){
+          for(const side of [-1,1]){
+            const off=side*(width/2-.24);
+            clipped(off,(sb,yb)=>ribbon(a,sb,yb,.12,off,new THREE.Color(0xece9de),.082+up,H,floor));
+          }
+        }
+        for(let lane=1;lane<Math.min(7,lanes);lane++){
+          const off=width*(lane/lanes-.5);
+          clipped(off,(sb,yb)=>dashed(a,sb,yb,arterial?.16:.105,new THREE.Color(arterial?0xfffdf4:0xc7c5b9),.086+up,H,off,floor));
+        }
+      }
     }
   }
   junctionPatches(tile, height, out, closed);
