@@ -734,20 +734,15 @@ impl Tracer {
                 col = col + thr.mul(m.emit);
             }
             let eps = 1e-3 * (1.0 + hit.t * 0.01);
-            // glass: refract or reflect
+            // Glass picks a visible microfacet for rough transmission; smooth glass keeps the
+            // original single-interface path. A wrong-side shading sample falls back to the
+            // geometric interface so roughness cannot flip the medium or start a ray inside a face.
             if m.trans > 0.0 && rng.f() < m.trans {
                 let eta = if inside { m.ior } else { 1.0 / m.ior };
-                let cosi = (-d).dot(n).clamp(0.0, 1.0);
-                let sin2t = eta * eta * (1.0 - cosi * cosi);
-                let r0: f32 = ((m.ior - 1.0) / (m.ior + 1.0)).powi(2);
-                let fr = r0 + (1.0 - r0) * (1.0 - cosi).powi(5);
-                let nd = if sin2t > 1.0 || rng.f() < fr {
-                    reflect(d, n)
-                } else {
+                let (nd, crossed) = dielectric_direction(d, n, ng, m.rough, eta, m.ior, rng);
+                if crossed {
                     inside = !inside;
-                    (d * eta + n * (eta * cosi - (1.0 - sin2t).sqrt())).norm()
-                };
-                let crossed = nd.dot(n) < 0.0;
+                }
                 o = p + if crossed { -ng * eps } else { ng * eps };
                 d = nd;
                 if inside {
@@ -1068,11 +1063,8 @@ fn cosine(rng: &mut Rng) -> (f32, f32, f32) {
     (x, y, (1.0 - x * x - y * y).max(0.0).sqrt())
 }
 
-/// Visible-normal GGX sampling (Heitz 2018). Returns the new direction, V.H and the Smith G1 weight of the outgoing direction.
-fn ggx_sample(ve_w: V, n: V, rough: f32, rng: &mut Rng) -> Option<(V, f32, f32)> {
-    let alpha = (rough * rough).max(1e-3);
-    let (t1, t2) = basis(n);
-    let ve = v(ve_w.dot(t1), ve_w.dot(t2), ve_w.dot(n));
+/// Draw a GGX microfacet normal visible to the local incoming direction (Heitz 2018).
+fn ggx_visible_normal(ve: V, alpha: f32, rng: &mut Rng) -> Option<V> {
     if ve.z <= 1e-4 {
         return None;
     }
@@ -1090,7 +1082,15 @@ fn ggx_sample(ve_w: V, n: V, rough: f32, rng: &mut Rng) -> Option<(V, f32, f32)>
     let s = 0.5 * (1.0 + vh.z);
     b = (1.0 - s) * (1.0 - a * a).max(0.0).sqrt() + s * b;
     let nh = tt1 * a + tt2 * b + vh * (1.0 - a * a - b * b).max(0.0).sqrt();
-    let ne = v(alpha * nh.x, alpha * nh.y, nh.z.max(0.0)).norm();
+    Some(v(alpha * nh.x, alpha * nh.y, nh.z.max(0.0)).norm())
+}
+
+/// Visible-normal reflection: new direction, V.H and Smith G1 of the outgoing direction.
+fn ggx_sample(ve_w: V, n: V, rough: f32, rng: &mut Rng) -> Option<(V, f32, f32)> {
+    let alpha = (rough * rough).max(1e-3);
+    let (t1, t2) = basis(n);
+    let ve = v(ve_w.dot(t1), ve_w.dot(t2), ve_w.dot(n));
+    let ne = ggx_visible_normal(ve, alpha, rng)?;
     let l = ne * (2.0 * ve.dot(ne)) - ve;
     if l.z <= 1e-4 {
         return None;
@@ -1098,6 +1098,48 @@ fn ggx_sample(ve_w: V, n: V, rough: f32, rng: &mut Rng) -> Option<(V, f32, f32)>
     let g1 = 2.0 * l.z / (l.z + (alpha * alpha + (1.0 - alpha * alpha) * l.z * l.z).sqrt());
     let vdh = ve.dot(ne).clamp(0.0, 1.0);
     Some((t1 * l.x + t2 * l.y + n * l.z, vdh, g1))
+}
+
+fn dielectric_event(d: V, h: V, eta: f32, ior: f32, rng: &mut Rng) -> (V, bool) {
+    let cosi = (-d).dot(h).clamp(0.0, 1.0);
+    let sin2t = eta * eta * (1.0 - cosi * cosi);
+    let r0 = ((ior - 1.0) / (ior + 1.0)).powi(2);
+    let fr = r0 + (1.0 - r0) * (1.0 - cosi).powi(5);
+    if sin2t > 1.0 || rng.f() < fr {
+        (reflect(d, h), false)
+    } else {
+        (
+            (d * eta + h * (eta * cosi - (1.0 - sin2t).sqrt())).norm(),
+            true,
+        )
+    }
+}
+
+fn dielectric_direction(
+    d: V,
+    n: V,
+    ng: V,
+    rough: f32,
+    eta: f32,
+    ior: f32,
+    rng: &mut Rng,
+) -> (V, bool) {
+    if rough < 0.04 {
+        return dielectric_event(d, n, eta, ior, rng);
+    }
+    let (t1, t2) = basis(n);
+    let view = -d;
+    let ve = v(view.dot(t1), view.dot(t2), view.dot(n));
+    let h = ggx_visible_normal(ve, (rough * rough).max(1e-3), rng)
+        .map(|m| t1 * m.x + t2 * m.y + n * m.z)
+        .filter(|h| h.dot(ng) > 0.0 && view.dot(*h) > 0.0)
+        .unwrap_or(n);
+    let (out, crossed) = dielectric_event(d, h, eta, ior, rng);
+    if (out.dot(ng) < 0.0) != crossed {
+        dielectric_event(d, ng, eta, ior, rng)
+    } else {
+        (out, crossed)
+    }
 }
 
 fn tri_hit(a: V, b: V, c: V, o: V, d: V, tmax: f32) -> Option<(f32, f32, f32)> {
@@ -1345,6 +1387,50 @@ mod tests {
             if let (Some(a), Some(b)) = (fast, slow) {
                 assert!((a - b).abs() < 1e-4);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod rough_transmission_tests {
+    use super::*;
+
+    #[test]
+    fn clear_transmits_straight_while_frosted_scatters_without_becoming_opaque() {
+        let n = v(0.0, 0.0, 1.0);
+        let mut clear = Rng::new(731);
+        let mut frost = Rng::new(731);
+        let mut clear_through = 0;
+        let mut frost_through = 0;
+        let mut frost_spread = 0.0;
+        for _ in 0..4096 {
+            let (c, ct) = dielectric_direction(-n, n, n, 0.02, 1.0 / 1.5, 1.5, &mut clear);
+            let (f, ft) = dielectric_direction(-n, n, n, 0.42, 1.0 / 1.5, 1.5, &mut frost);
+            assert_eq!(ct, c.dot(n) < 0.0);
+            assert_eq!(ft, f.dot(n) < 0.0);
+            assert!((f.len() - 1.0).abs() < 1e-4);
+            if ct {
+                clear_through += 1;
+                assert_eq!(c.x * c.x + c.y * c.y, 0.0);
+            }
+            if ft {
+                frost_through += 1;
+                frost_spread += f.x * f.x + f.y * f.y;
+            }
+        }
+        assert!(clear_through > 3500 && frost_through > 3500);
+        assert!(frost_spread / frost_through as f32 > 0.002);
+    }
+
+    #[test]
+    fn grazing_frosted_exit_never_crosses_the_wrong_side() {
+        let n = v(0.0, 0.0, 1.0);
+        let d = v(1.0, 0.0, -0.05).norm();
+        let mut rng = Rng::new(4);
+        for _ in 0..1024 {
+            let (out, crossed) = dielectric_direction(d, n, n, 0.7, 1.5, 1.5, &mut rng);
+            assert_eq!(crossed, out.dot(n) < 0.0);
+            assert!((out.len() - 1.0).abs() < 1e-4);
         }
     }
 }

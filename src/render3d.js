@@ -10,6 +10,11 @@ const QUALITY = [
   ['High', 200, 1],
 ];
 
+// Grain is a Look finish, not a side effect of reaching a higher sample count.
+export function renderPost(post, {glow = true, grain = false} = {}) {
+  return {...post, bloom: glow ? post.bloom : 0, grain: grain ? post.grain : 0};
+}
+
 export function createRender({THREE, scene, camera, controls, S, canvas, toast, handoffPut}) {
   let overlay = null, workers = [], last = null;
 
@@ -216,17 +221,17 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
   function open(opts = {}) {
     if (overlay) return;
     if (!S.objs.some(o => o.holder && o.holder.visible)) { toast('Add something to the scene, then render it.', 3500); return; }
-    const settings = {q: 1, look: 'Studio', floor: true, dof: false, glow: true, aspect: 'view', frame: true, shot: opts.shot || null};
+    const settings = {q: 1, look: 'Studio', floor: true, dof: false, glow: true, grain: false, aspect: 'view', frame: true, shot: opts.shot || null};
     if (settings.shot) { settings.frame = false; settings.aspect = 'shot'; }
     overlay = document.createElement('div');
     overlay.className = 'renderview'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-label', 'Render');
     overlay.innerHTML = `
       <div class="rv-top"><button type="button" class="rv-btn" data-a="close" aria-label="Close render">‹ Back</button><strong>Render</strong><span class="rv-sp"></span><span class="rv-stat" role="status" aria-live="polite">Ready</span></div>
-      <div class="rv-stage"><canvas class="rv-canvas" aria-label="Rendered picture"></canvas><div class="rv-empty">Pick a quality and a look, then press Render. Your scene is not changed.</div></div>
+      <div class="rv-stage"><canvas class="rv-canvas" aria-label="Rendered picture"></canvas><div class="rv-empty">Pick a quality and a look, then press Render. Film grain is optional. Your scene is not changed.</div></div>
       <div class="rv-bar" aria-hidden="true"><i></i></div>
       <div class="rv-opts">
         <div class="rv-row" data-g="q"><span>Quality</span>${QUALITY.map((q, i) => `<button type="button" class="rv-chip" data-q="${i}" aria-pressed="${i === settings.q}">${q[0]}</button>`).join('')}</div>
-        <div class="rv-row" data-g="look"><span>Look</span>${Object.keys(LOOKS).map(k => `<button type="button" class="rv-chip" data-look="${k}" aria-pressed="${k === settings.look}">${k}</button>`).join('')}<button type="button" class="rv-chip" data-floor="1" aria-pressed="true">Floor</button><button type="button" class="rv-chip" data-dof="1" aria-pressed="false">Focus blur</button><button type="button" class="rv-chip" data-glow="1" aria-pressed="true">Glow</button></div>
+        <div class="rv-row" data-g="look"><span>Look</span>${Object.keys(LOOKS).map(k => `<button type="button" class="rv-chip" data-look="${k}" aria-pressed="${k === settings.look}">${k}</button>`).join('')}<button type="button" class="rv-chip" data-floor="1" aria-pressed="true">Floor</button><button type="button" class="rv-chip" data-dof="1" aria-pressed="false">Focus blur</button><button type="button" class="rv-chip" data-glow="1" aria-pressed="true">Glow</button><button type="button" class="rv-chip" data-grain="1" aria-pressed="false" title="Add film grain to the next render">Film grain</button></div>
         <div class="rv-row" data-g="shape"><span>Shape</span>${['view', '1:1', '4:5', '16:9', '9:16'].map(a => `<button type="button" class="rv-chip" data-aspect="${a}" aria-pressed="${a === settings.aspect}">${a === 'view' ? 'View' : a}</button>`).join('')}<button type="button" class="rv-chip" data-frame="1" aria-pressed="true">Auto-frame</button></div>
       </div>
       <div class="rv-actions"><button type="button" class="rv-btn rv-go" data-a="go">Render</button><button type="button" class="rv-btn" data-a="stop" hidden>Stop</button><button type="button" class="rv-btn" data-a="save" disabled>Save PNG</button><button type="button" class="rv-btn" data-a="fx" disabled>Send to Effects</button></div>`;
@@ -250,6 +255,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       else if (b.dataset.floor) { settings.floor = !settings.floor; b.setAttribute('aria-pressed', settings.floor); }
       else if (b.dataset.dof) { settings.dof = !settings.dof; b.setAttribute('aria-pressed', settings.dof); }
       else if (b.dataset.glow) { settings.glow = !settings.glow; b.setAttribute('aria-pressed', settings.glow); }
+      else if (b.dataset.grain) { settings.grain = !settings.grain; b.setAttribute('aria-pressed', settings.grain); }
       else if (b.dataset.a === 'close') close();
       else if (b.dataset.a === 'stop') { kill(); stat.textContent = 'Stopped'; finish(); }
       else if (b.dataset.a === 'save' && last) { const a = document.createElement('a'); a.href = last; a.download = 'n0ise-render.png'; a.click(); }
@@ -285,8 +291,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
         const N = Math.max(1, Math.min(phone ? 4 : 8, cores - 1));
         const dist = cpos.distanceTo(tgt), cam2 = cam.slice();
         if (settings.shot) { if (settings.shot.aperture > 0) { cam2[10] = settings.shot.aperture; cam2[11] = settings.shot.focus; } } else if (settings.dof) { cam2[10] = dist * 0.011; cam2[11] = dist; }
-        const L = LOOKS[settings.look] || LOOKS.Studio, post = {...L.post};
-        if (!settings.glow) post.bloom = 0;
+        const L = LOOKS[settings.look] || LOOKS.Studio, post = renderPost(L.post, settings);
         cv.width = w; cv.height = h;
         const g2 = cv.getContext('2d'); g2.fillStyle = '#101011'; g2.fillRect(0, 0, w, h); empty.hidden = true;
         const chunks = Array.from({length: N}, () => []);
