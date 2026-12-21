@@ -8,6 +8,7 @@ import { DT, TUNING, MOVES, AI, IDS } from './data.js';
 import { buildArena } from './arena.js';
 import { CageCamera } from './camera.js';
 import { MMA_SOUNDS } from './audio.js';
+import { cageOpening, runOpening } from './opening.js';
 import { LOOK } from './loop.js';
 
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0;
@@ -24,8 +25,40 @@ export class MmaGame {
     this.mkSparks(); this.reset(this.seed, true); this.frameN = 0; this.audio && this.audio.prewarm(MMA_SOUNDS);
     if (this.input) { this.input.onPress = (a, t) => { this.pend.push({ a, t, done: false }); if (this.pend.length > 16) this.pend.shift(); }; }
   }
+  // Optional establishing beat; never replace the two live fighters or rewind the sim.
+  showOpening(duration) {
+    if (this.mode !== 'ready' || this.paused) return false;
+    if (this.opening?.active) { this.opening.skip(); return true; }
+    const d = cageOpening(duration);
+    this.present(1, 0);
+    const camera = this.camera, target = new THREE.Vector3();
+    const settle = () => this.cam.update(this.sim.a, this.sim.b, this.aspect, 0, { floorY: this.arena.floorY });
+    this.opening = runOpening(d, {
+      camera: frame => {
+        settle();
+        const [side, up, away] = frame.pos, ang = this.cam.ang;
+        camera.position.x += Math.cos(ang) * side + Math.sin(ang) * away;
+        camera.position.y += up;
+        camera.position.z += -Math.sin(ang) * side + Math.cos(ang) * away;
+        camera.lookAt(target.set(this.cam.tx, .95 + this.arena.floorY, this.cam.tz));
+        camera.updateMatrixWorld();
+      },
+      finish: () => {
+        settle();
+        this.input?.releaseAll(); this.input?.c.clear();
+        this.pend.length = 0;
+        this.t0 = performance.now() / 1000 - this.stepper.t - this.stepper.acc;
+        this.hud?.say('Ready', 'Move or strike to start', 0);
+        this.hud?.openingButton('Watch intro');
+      }
+    });
+    this.hud?.say('Last Bout', 'Ringside', 0);
+    this.hud?.openingButton('Skip intro');
+    return true;
+  }
   // ---------- round control ----------
   reset(seed = this.seed, first = false) {
+    this.opening?.stop(); this.hud?.openingButton('Watch intro');
     this.seed = seed; this.sim.reset(seed); this.ai = this.sim.ai(this.level, seed * 7 + 3); this.stepper.reset(); this.t0 = performance.now() / 1000; this.rec = []; this.mode = 'ready'; this.pend.length = 0; this.endT = 0; this.ended = false; this.replayI = 0;
     this.input && this.input.c.clear(); this.hud && (this.hud.hideResult(), this.hud.hidePause(), this.hud.say('Ready', 'Move or strike to start', 0)); this.paused = false; this.cam.snapped = false; void first;
     for (const c of this.chars) c.reset(); this.pose(0, 1);
@@ -41,6 +74,7 @@ export class MmaGame {
   // replay: the same simulation fed the recorded frames, rendered through the same camera and rig
   startReplay(frames = this.lastRec) {
     if (!frames || !frames.length) return { ok: false, msg: 'No recorded round yet. Finish a round first.' };
+    this.opening?.stop(); this.hud?.openingButton(null);
     this.sim.reset(frames.seed || this.seed); this.stepper.reset(); this.t0 = performance.now() / 1000; this.mode = 'replay'; this.replayI = 0; this.frames = frames; this.hud.hideResult(); this.hud.say('Replay', 'Tap to skip', 1400); this.cam.snapped = false; this.sim.phase = 'fight'; this.ended = false;
     return { ok: true, ticks: frames.length };
   }
@@ -54,7 +88,7 @@ export class MmaGame {
     if (this.mode === 'replay') { const fr = this.frames[this.replayI++]; if (!fr) { this.endReplay(); return; } ia = fr[0]; ib = fr[1]; }
     else { const fr = this.input ? this.input.c.frame(tEnd + this.t0) : { x: 0, y: 0, btn: 0 }, m = this.toFight(fr.x, fr.y); ia = { f: m.f, s: m.s, btn: fr.btn }; ib = sim.phase === 'fight' && !sim.over ? this.ai(sim.b, sim.a) : NO_INPUT; if (this.mode === 'play' || this.mode === 'ready') this.rec.push([ia, ib]); }
     sim.step(ia, ib); this.time = sim.time;
-    if (this.mode === 'ready' && sim.phase === 'fight') { this.mode = 'play'; }
+    if (this.mode === 'ready' && sim.phase === 'fight') { this.mode = 'play'; this.hud?.openingButton(null); }
     for (const e of sim.events) this.handle(e);
   }
   handle(e) {
@@ -80,6 +114,10 @@ export class MmaGame {
   // ---------- per frame ----------
   frame(dt) {
     this.frameN++; this.lastDt = dt; const tf = performance.now();
+    if (this.opening?.active) {
+      if (!this.paused) { this.opening.update(Math.max(0, Math.min(dt, .1))); this.arena.fadePanels(this.camera.position, dt); }
+      return this;
+    }
     if (!this.paused && !this.manual) { this.input && this.input.pollPad(); const now = performance.now() / 1000 - this.t0; this.stepper.advanceTo(now); }
     const alpha = this.manual ? 1 : this.stepper.acc / DT; this.present(alpha, this.paused ? 0 : dt);
     if (this.mode === 'over' && !this.ended) { this.endT += dt; if (this.endT > (this.sim.a.state === 'ko' || this.sim.b.state === 'ko' ? 1.8 : 0.9)) this.finish(); }

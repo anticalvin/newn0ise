@@ -3,6 +3,7 @@
 import { ACTION_LABEL } from './input.js';
 
 const CSS = `.m-root{position:fixed;inset:0;z-index:30;pointer-events:none;font:600 13px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;color:#f2f2f0;user-select:none;-webkit-user-select:none;touch-action:none}
+.m-opening{position:absolute;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:auto;min-height:44px;padding:0 16px;border:1px solid #989898;background:#16171c;color:#fff;border-radius:22px}.m-root:has(.m-pausep.on) .m-opening{display:none}
 .m-root *{box-sizing:border-box}
 .m-top{position:absolute;left:0;right:0;top:calc(10px + env(safe-area-inset-top));display:grid;grid-template-columns:1fr auto 1fr;gap:10px;padding:0 max(12px,env(safe-area-inset-left)) 0 max(12px,env(safe-area-inset-right));align-items:start}
 .m-who{display:flex;flex-direction:column;gap:5px;min-width:0}.m-who.r{align-items:flex-end}.m-name{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
@@ -37,7 +38,7 @@ export class MmaHud {
     const r = this.root = document.createElement('div'); r.className = 'm-root';
     r.innerHTML = `<style>${CSS}</style>
 <div class="m-top"><div class="m-who"><div class="m-name">${o.names ? o.names[0] : 'You'}</div><div class="m-bar hp"><i></i></div><div class="m-bar s st"><i></i></div></div><div class="m-clock">2:00</div><div class="m-who r"><div class="m-name">${o.names ? o.names[1] : 'Rival'}</div><div class="m-bar hp"><i></i></div><div class="m-bar s st"><i></i></div></div></div>
-<button class="m-pause" aria-label="Pause">II</button><div class="m-banner"></div><div class="m-tags"></div><div class="m-toast"></div>
+<button class="m-opening" data-do="opening">Watch intro</button><button class="m-pause" aria-label="Pause">II</button><div class="m-banner"></div><div class="m-tags"></div><div class="m-toast"></div>
 <div class="m-panel m-result" role="dialog" aria-label="Result"><h2></h2><p></p><div class="m-rows"></div><div class="m-btns"><button class="m-btn p" data-do="rematch">Rematch</button><button class="m-btn" data-do="replay">Watch replay</button><button class="m-btn" data-do="door">Open the door</button><button class="m-btn" data-do="exit">Exit</button></div></div>
 <div class="m-panel m-pausep" role="dialog" aria-label="Paused"><h2>Paused</h2><p>Tap a control to remap it, then press the new key.</p><div class="m-rows"></div><div class="m-btns"><button class="m-btn p" data-do="resume">Resume</button><button class="m-btn" data-do="reset-keys">Reset controls</button><button class="m-btn" data-do="exit">Exit</button></div></div>
 <div class="m-touch${this.touch ? ' on' : ''}"><div class="m-stickzone"><div class="m-stickbase"><div class="m-thumb"></div></div></div><div class="m-stickhint">MOVE</div>
@@ -49,6 +50,7 @@ export class MmaHud {
     r.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && o.onAction) o.onAction(b.dataset.do); });
     q('.m-pause').addEventListener('click', () => o.onAction && o.onAction('pause'));
   }
+  openingButton(text) { const b = this.q('.m-opening'); b.hidden = !text; if (text) b.textContent = text; }
   set(a, b, time, round) {
     for (const [i, f] of [a, b].entries()) { this.bars.hp[i].style.transform = `scaleX(${Math.max(0, f.hp / f.maxHp)})`; const st = Math.max(0, f.st / f.maxSt); this.bars.st[i].style.transform = `scaleX(${st})`; this.bars.stEl[i].classList.toggle('low', st < 0.2); }
     const left = Math.max(0, round - time), m = Math.floor(left / 60), s = Math.floor(left % 60); const txt = m + ':' + String(s).padStart(2, '0'); if (this.clock.textContent !== txt) this.clock.textContent = txt;

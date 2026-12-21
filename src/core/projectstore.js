@@ -96,7 +96,8 @@ export async function listSlots(pid) { const out = []; for (const k of await kvK
 export function validatePackage(manifest, scenes, prev) {
   const ids = Object.keys(scenes || {}); if (!ids.length) throw new Error('The project would have no scenes, so nothing was written.');
   for (const id of ids) { const d = scenes[id]; if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('Scene "' + id + '" is not a scene document, so nothing was written.'); if (d.format && d.format !== 'n0ise.core.scene') throw new Error('Scene "' + id + '" has an unknown format, so nothing was written.'); }
-  const start = manifest.startScene && manifest.startScene.scene; if (!start || !scenes[start]) throw new Error('The start scene "' + start + '" is missing from the project, so nothing was written.');
+  const start = manifest.startScene && manifest.startScene.scene; if (!start || !Object.hasOwn(scenes, start)) throw new Error('The start scene "' + start + '" is missing from the project, so nothing was written.');
+  for (const id of manifest.scenes || []) if (!Object.hasOwn(scenes, id)) throw new Error('The declared scene "' + id + '" is missing from the project, so nothing was written.');
   if (prev) { for (const id of Object.keys(prev.scenes || {})) if (!scenes[id]) throw new Error('Saving would drop the scene "' + id + '", so nothing was written.'); }
   return true;
 }
@@ -127,6 +128,7 @@ const extOf = p => { const m = /\.([a-z0-9]{2,5})(?:\?|$)/i.exec(p); return m ? 
 export async function buildEntries(p, assets = [], opt = {}) {
   const prog = opt.onProgress || (() => { });
   const manifest = { ...p.manifest, version: VERSION, format: FORMAT, assets: [], saves: [], updated: Date.now() };
+  validatePackage(manifest, p.scenes);
   const entries = [];   // [path, bytes, store?]
   const index = [], seen = new Map();
   const total = assets.length + (opt.extra || []).length + 3; let done = 0;
@@ -175,9 +177,14 @@ export function importZip(bytes) {
 export function projectFromFiles(files) {
   const mf = files['project.n0project.json']; if (!mf) throw new Error('This zip is not an n0ise project: it has no project.n0project.json.');
   let raw; try { raw = JSON.parse(strFromU8(mf)); } catch (e) { throw new Error('The project manifest is damaged (it is not valid JSON).'); }
-  const manifest = migrateManifest(raw), scenes = {};
+  const manifest = migrateManifest(raw), scenes = Object.create(null);
   for (const [path, data] of Object.entries(files)) { const m = /^scenes\/(.+)\.json$/.exec(path); if (m) { try { scenes[m[1]] = JSON.parse(strFromU8(data)); } catch (e) { throw new Error('The scene "' + m[1] + '" is damaged (it is not valid JSON).'); } } }
   if (!Object.keys(scenes).length) throw new Error('The project has no scenes.');
+  // Early archives may omit the scene index and entry point. Infer only omitted metadata.
+  const ids = Object.keys(scenes);
+  if (!manifest.scenes.length) manifest.scenes = ids;
+  if (!raw.startScene) manifest.startScene = { scene: manifest.scenes[0] };
+  validatePackage(manifest, scenes);
   const assets = [], extra = [];
   const idx = files['assets/index.json'] ? (() => { try { return JSON.parse(strFromU8(files['assets/index.json'])); } catch (e) { throw new Error('The asset index is damaged.'); } })() : null;
   if (idx) {
