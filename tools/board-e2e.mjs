@@ -50,6 +50,9 @@ try {
   await ev(`(async()=>{const l=window.n0board.lib;for(const e of await l.entries())await l.purge(e.id);return 1})()`);
   const imp = await ev(`(async()=>{const l=window.n0board.lib;const r=await l.importText(${JSON.stringify(arch)});return r.map(e=>e.name)})()`);
   assert.deepEqual(imp, ['E2E']);
+  const installedStart = await ev(`(async()=>{const url=document.querySelector('link[rel=manifest]').href;const m=await (await fetch(url)).json();return new URL(m.start_url,url).href})()`);
+  // Cut the worker's origin too; page-only network emulation can leave worker fetches online.
+  await b.stopServing();
   // offline: a fresh load with the network off still opens the board
   await b.send('Network.enable'); await b.send('Network.emulateNetworkConditions', {offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0});
   await b.send('Page.navigate', {url: b.base + '/board.html'}); await b.sleep(2500);
@@ -57,6 +60,10 @@ try {
   assert.equal(off[0], 'n0ise / board', 'page loads offline'); assert.equal(off[1], 1); assert.equal(off[2], true, 'served by the service worker');
   await ev(`(async()=>{const l=await window.n0board.lib.list({view:'recent'});location.hash=l[0].id})()`); await b.sleep(900);
   assert.equal(await ev(`window.n0board.cur.board.get('t1').text`), 'Persistent text', 'editable offline'); await shot('4-offline');
+  // Also launch the installed app, which uses /board even when only board.html was cached.
+  assert.equal(installedStart, b.base + '/board', 'canonical PWA launch URL');
+  await b.send('Page.navigate', {url:installedStart}); await b.sleep(2500);
+  assert.deepEqual(await ev(`(async()=>[location.pathname,document.title,(await window.n0board.lib.list({view:'recent'})).length,!!navigator.serviceWorker.controller])()`), ['/board','n0ise / board',1,true], 'canonical offline launch keeps the saved board');
   assert.deepEqual(b.errors.filter(e => !/favicon|fonts\.g|ERR_INTERNET|Failed to load resource/.test(e)), [], 'no page errors');
   console.log('board e2e: ok');
 } catch (e) { console.error('board e2e FAILED:', e.message, b.errors.slice(0, 5)); process.exitCode = 1; } finally { b.close(); }
@@ -88,9 +95,9 @@ async function v2(label, o) {
   try {
     // --- immersive shell
     await b.open('/board.html', 'true'); await b.sleep(1100);
-    const shell = await ev(`(async()=>{const m=await (await fetch(document.querySelector('link[rel=manifest]').href)).json();const cs=getComputedStyle(document.body);return {vp:document.querySelector('meta[name=viewport]').content,ob:cs.overscrollBehaviorY,us:cs.userSelect,cap:!!document.querySelector('meta[name=apple-mobile-web-app-capable]'),mf:document.querySelector('link[rel=manifest]').getAttribute('href'),disp:m.display,start:m.start_url,scope:m.scope,icons:m.icons.length}})()`);
+    const shell = await ev(`(async()=>{const m=await (await fetch(document.querySelector('link[rel=manifest]').href)).json();const cs=getComputedStyle(document.body);return {vp:document.querySelector('meta[name=viewport]').content,ob:cs.overscrollBehaviorY,us:cs.userSelect,cap:!!document.querySelector('meta[name=apple-mobile-web-app-capable]'),mf:document.querySelector('link[rel=manifest]').getAttribute('href'),disp:m.display,id:m.id,start:m.start_url,scope:m.scope,icons:m.icons.length}})()`);
     assert.match(shell.vp, /viewport-fit=cover/); assert.match(shell.vp, /user-scalable=no/); assert.equal(shell.ob, 'none', 'no overscroll'); assert.equal(shell.us, 'none', 'no text selection chrome'); assert.ok(shell.cap);
-    assert.equal(shell.mf, 'board.webmanifest'); assert.ok(['standalone', 'fullscreen'].includes(shell.disp)); assert.equal(shell.start, 'board'); assert.ok(shell.icons >= 2);
+    assert.equal(shell.mf, 'board.webmanifest'); assert.ok(['standalone', 'fullscreen'].includes(shell.disp)); assert.equal(shell.start, 'board'); assert.equal(shell.id, 'board.html', 'stable install identity'); assert.ok(shell.icons >= 2);
     assert.equal(await ev(`getComputedStyle(document.getElementById('cv')).touchAction`), 'none', 'canvas owns every gesture');
     await shot('0-library');
     // --- demo board

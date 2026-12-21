@@ -31,6 +31,11 @@ export async function launch({ width = 1280, height = 720, gl = 'swiftshader', m
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
   const b = {
     base, errors, logs, send,
+    // Network emulation applies to the page target, not necessarily the service worker.
+    async stopServing() {
+      if (!srv.listening) return;
+      await new Promise(resolve => { srv.close(resolve); srv.closeAllConnections(); });
+    },
     sleep: ms => new Promise(r => setTimeout(r, ms)),
     async eval(expr, timeout = 120000) { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true, timeout }); if (r.exceptionDetails) return 'threw: ' + (r.exceptionDetails.exception && r.exceptionDetails.exception.description || r.exceptionDetails.text); return r.result && r.result.value; },
     async open(url, ready = '!!(window.n0&&window.n0.app&&window.n0.app.phys&&(window.n0.app.phys.ready||window.n0.app.phys.failed))') { errors.length = 0; logs.length = 0; await send('Page.navigate', { url: base + url }); for (let i = 0; i < 160; i++) { await b.sleep(500); if (await b.eval(ready)) return true; } return false; },
