@@ -112,6 +112,12 @@ export function mountXmb(n0) {
     out.push({ id: 'openfile', label: 'Open file', icon: 'folderopen', desc: 'Open a .n0project or .n0save from your device. You can also drop one onto the page.', open: () => f.openFile() });
     out.push({ id: 'save', label: cur && cur.id ? 'Save' : 'Save project', icon: 'save', desc: cur && cur.id ? 'Save "' + esc(cur.name) + '"' + (cur.file ? ' back to ' + esc(cur.file) : ' in this browser') + '.' : 'Save this scene as a project in this browser.', open: () => need(canSaveScene(), 'There is nothing to save yet. Start or open a scene first.') && f.save() });
     out.push({ id: 'saveas', label: 'Save as / Download', icon: 'saveas', desc: 'Download the project as one .n0project file with every scene and asset inside.', open: () => need(canSaveScene(), 'There is nothing to save yet. Start or open a scene first.') && f.saveAs() });
+    if (cur?.id) out.push({ id: 'export-project-html', label: 'Export saved project as HTML', icon: 'saveas', desc: 'Pack the saved local scenes at their starting state. No live streamed maps or save slots. Some visuals and audio can fall back offline.', open: async () => {
+      const proceed = await ask({ title: 'Export the saved project?', body: 'Only saved local scenes at their starting state are included. Unsaved changes, save slots and live maps are not included. Some visuals and audio can fall back offline.', ok: 'Export HTML', cancel: 'Cancel' });
+      if (!proceed) return;
+      try { ui.toast((await a.projects.exportProjectPlayer(cur.id)).msg); }
+      catch (e) { ui.toast('Could not export: ' + (e.message || e)); snd('error'); }
+    } });
     const rec = S.data.stored[0];
     if (rec) out.push({ id: 'recent', label: 'Recent', icon: 'recent', thumb: rec.thumb, desc: esc(rec.name) + ' · edited ' + ago(rec.updated), open: () => openProject(rec.id) });
     for (const p of S.data.stored) out.push({
@@ -189,6 +195,8 @@ export function mountXmb(n0) {
       cats.push({ id: 'game', label: 'Game', icon: 'game', items: [
         { id: 'resume', label: 'Resume', icon: 'resume', desc: 'Back to ' + esc(a.name || 'the scene') + '.', open: () => close() },
         ...slotItems('save'),
+        ...Object.keys(window.__N0_PLAYER__?.project?.scenes || {}).map(id => ({ id: 'player-scene:' + id, label: id, icon: 'cube', desc: 'Start this scene from its saved starting state.', open: async () => { if (await a.openPlayerScene(id)) close(); } })),
+
         { id: 'restart', label: 'Restart scene', icon: 'restart', desc: 'Start this scene again from the beginning.', open: async () => { close(); const r = a.projects.current && a.projects.current.id ? await a.projects.open(a.projects.current.id) : null; if (!r) ui.toast('Open it again from Projects to restart it.'); } },
         { id: 'quit', label: 'Quit to menu', icon: 'home', desc: 'Back to the main menu. Unsaved changes stay in autosave.', open: () => { close(true); ui.showStart(a.core.hasSave()); } }] });
       cats.push({ id: 'edit', label: 'Edit', icon: 'edit', items: [
