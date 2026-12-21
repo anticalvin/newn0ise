@@ -103,14 +103,6 @@ A moodboard with references, notes and swatches on the canvas.
 
 A compact cross-workspace link view, not a live shader editor.
 
-## 12 · Core / South Africa
-
-[Open Core / South Africa](https://n0ise.art/core?start=world) · Archived route screenshot
-
-[![A street-level look at the streamed Cape Town work. A visual fixture, not a city-wide accuracy claim.](cape-views/finalstreet.jpg)](cape-views/finalstreet.jpg)
-
-A street-level look at the streamed Cape Town work. A visual fixture, not a city-wide accuracy claim.
-
 ## 13 · Room
 
 [Open Room](https://n0ise.art/?room) · Archived rendered Room capture
