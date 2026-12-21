@@ -24,6 +24,16 @@
 
 Try **Lab → 3D** to turn a compatible sketch into geometry. Save the editable 3D project before exporting. In **Studio**, supported Library graphs and images can be placed with a link: update explicitly or **Save as new** to keep a variation. A rendered PNG, a GLB and a native project preserve different things. See the [build and verification notes](docs/DECEMBER_BUILD.md) before relying on a particular handoff.
 
+## See it in use
+
+[![An editable n0body poster in Studio, with the layer list and inspector visible.](docs/ui/after-studio/design-opened-in-studio.png)](docs/GALLERY.md#01--studio)
+
+| 3D Blank · Sphere | Core Blank / Editor · Placed object |
+| --- | --- |
+| [![A selected sphere in 3D Blank.](docs/ui/s3d/s3d-shape-desktop.png)](docs/GALLERY.md#02--3d-blank) | [![A sparse Core editor scene with an object on its grid.](docs/ui/xmb/desktop-3-editor.png)](docs/GALLERY.md#03--core-blank--editor) |
+
+[**See the full product gallery**](docs/GALLERY.md) for Studio Graph, Lab, Camera, Effects, Sigil, Character, HUMAN, Board, Nodes, South Africa and Room, plus the Midnight Mischief CLI model. Editor shots are archived real captures; the gallery labels rendered examples and device scope.
+
 ## Run from a checkout
 
 The public site serves static files. Visitors do not need Node, Rust, or a build step. To work locally, serve the repository root over HTTP rather than opening the HTML through `file://`:
