@@ -4,6 +4,17 @@ Real examples from n0ise projects and repository QA. **Archived screenshots can 
 
 [← README](../README.md) · [Current build notes](DECEMBER_BUILD.md)
 
+## Featured · AFTERIMAGE / Receiver 03
+
+[![AFTERIMAGE running in live n0ise Lab, with the signal rings and editable p5 code visible.](media/afterimage-lab.jpg)](media/afterimage-lab.jpg)
+
+**Live capture:** The original sketch running on [n0ise.art Lab](https://n0ise.art/lab), with 27 rings and a 60-band meter. [Open the p5 source](media/afterimage-lab.js).
+
+| The edition poster | The receiver from four angles |
+| --- | --- |
+| [![A plum and ivory AFTERIMAGE poster with the three-eyed n0body.](media/afterimage-poster.png)](media/afterimage-poster.png) | [![Front, side, top and three-quarter CLI views of Receiver 03.](media/afterimage-receiver-cli.png)](media/afterimage-receiver-cli.png) |
+| Raster preview rendered from the companion vector graphic, not a Studio screenshot. | Genuine n0ise CLI preview of a 35-part editable model made with the original seven n0body meshes. No GPU dither preview or fabrication-readiness claim. |
+
 ## 01 · Studio
 
 [Open Studio](https://n0ise.art/studio) · Archived editor screenshot
