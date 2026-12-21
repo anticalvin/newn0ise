@@ -55,8 +55,8 @@ body:has(#empty:not([hidden])) :is(#fit,#reset){display:none}
 /* From to To list (phones) */
 #list{position:absolute;inset:0;z-index:2;overflow:auto;padding:8px 12px 96px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
 #list[hidden],.viewtog-off{display:none}
-#viewtog{display:none}
-@media(max-width:699px){#viewtog{display:inline-flex}}
+#viewtog[hidden]{display:none}
+body[data-mode=list]:has(#list:not([hidden])) #svg{visibility:hidden}
 #list .lh{display:grid;grid-template-columns:1fr 24px 1fr;font-size:11px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;padding:0 14px}
 #list .lh span:last-child{grid-column:3}
 #list .lr{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:0;min-height:64px;padding:10px 14px;text-align:left;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:inherit}
@@ -66,7 +66,12 @@ body:has(#empty:not([hidden])) :is(#fit,#reset){display:none}
 #list .lr small{color:var(--dim);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #list .lr i{font-style:normal;text-align:center;color:var(--hi)}
 body[data-mode=list] #fit{display:none}
-#panel{z-index:3}
+#panel{z-index:3;overscroll-behavior:contain}
+#panel .node-head{position:sticky;top:-14px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card)}
+#panel .node-head h2{min-width:0;overflow-wrap:anywhere}
+#panel .node-close{flex:none}
+#panel .node-status:empty{display:none}
+#panel .row [aria-disabled=true]{opacity:.6}
 /* phones: the ghost is the brand; the word goes so Graph, Fit and Clear stay on screen */
 @media(max-width:680px){
   a.back{font-size:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}

@@ -370,7 +370,6 @@ body[data-walk] .restore,body[data-sgs] .restore,body[data-sgs] .bar,body[data-s
 .app>.restore{position:static;margin:0 8px 6px;flex:none;border-radius:14px}
 .app>.restore .btn{min-height:44px}
 @media (max-width:899px){
-  html body #bdtb{transform:translateX(-50%) translateY(calc(64px - var(--cover,0px)))}  /* sits just above the sheet: the engine adds 62px for the object bar, which Build hides */
   html body #empty{bottom:var(--cover,0px)}
 }
 
@@ -406,9 +405,6 @@ body[data-walk] .restore,body[data-sgs] .restore,body[data-sgs] .bar,body[data-s
   .tabs.dock .tab svg{display:block;width:17px;height:17px}
   .tabs.dock .tab[aria-selected=true]{border-color:#ede4d353;background:#d2c4af22;color:#fff}
   .tabs.dock .tab[aria-selected=true] svg{color:inherit}
-  html body #bdtb{order:6;position:static;transform:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;width:auto;max-width:none;margin:10px 9px 0;padding:4px;overflow:visible;border-radius:14px}
-  html body #bdtb button{min-width:0;min-height:52px}
-  html body #bdtb i{display:none}
   .inspector-head{order:7;display:flex;width:auto;margin:6px 9px 0;padding:13px 4px 10px;border-top:1px solid #ffffff0e;justify-content:space-between;align-items:center;text-align:left;min-height:44px}
   .inspector-head strong{display:block;font-size:14px;font-weight:625}
   .inspector-head small{display:block;margin-top:4px;color:#b8b4ad;font-size:12px}
@@ -576,7 +572,6 @@ svg.bic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-wi
   .tabs.dock .tab{flex:none;display:inline-flex;grid-template-columns:none;flex-direction:row;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;white-space:nowrap}
   .tabs.dock .tab svg{width:16px;height:16px}
   .tabs.dock .tab[hidden]{display:none}
-  html body #bdtb{margin:8px 9px 0}
   .inspector-head{margin:2px 9px 0;padding:8px 4px;border-top:0}
   .panes{padding-bottom:0}
   /* the sticky bits inside panes sit under the tab strip */
@@ -696,7 +691,7 @@ body[data-rendering] #sheet,body[data-rendering] .hud{pointer-events:none}
 #sheet.more #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:static;mask:none;touch-action:auto;overflow:visible;padding:10px;gap:8px}
 #sheet.more #tabs .tab:not([hidden]){display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:68px;font-size:12px;padding:4px;white-space:normal;background:#ffffff0c}
 #sheet.more #tabs .tab[aria-selected=true]{color:#f6e4c5;border-color:#f6e4c5}
-#sheet.more :is(#panes,#bdtb,#insphead){display:none}
+#sheet.more :is(#panes,#insphead){display:none}
 #pane_scene .scene-page{padding:0 10px 24px}
 #pane_scene :is(.scene-page,.object-editor,.scene-group)>.sec{padding:12px 4px;margin:0;background:none;box-shadow:none;border:0}
 #pane_scene .scene-group{border-top:1px solid #ffffff1c;padding:0 4px}

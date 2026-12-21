@@ -728,3 +728,23 @@ body:has(#fxview):not([data-cam]) #n-toasts{bottom:auto;top:calc(66px + env(safe
 
 /* Filter gallery (Effects inside Studio): no links that would leave the frame */
 :root[data-gallery] .nav,:root[data-gallery] .wordmark,:root[data-gallery] .header-end a.round,:root[data-gallery] #studiobtn,:root[data-gallery] #cam,:root[data-gallery] #nav-cam{display:none!important}
+
+/* One format at a time. The controls scroll, never the selected format or main action. */
+.sheet>.x-export{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;gap:0;align-items:stretch;padding:0}
+.x-export [hidden]{display:none!important}
+.x-export .xh{padding:7px 12px 6px}
+.x-export .xh .btn{min-height:44px}
+.x-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 12px;border-bottom:1px solid var(--line)}
+.x-modes .chip,.xoption .chip{min-height:44px}
+.x-export-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px}
+.x-export .xpv{margin:0 0 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,auto);align-items:center}
+.x-export .xpv canvas{max-height:min(17dvh,150px);object-fit:contain}
+.x-export .xpv figcaption{display:grid;gap:6px;text-align:right}
+.xoption{display:grid;gap:5px;margin:0 0 10px}
+.xoption .cl{font:600 11px var(--lab);color:var(--mute);text-align:left}
+.xoption .chips{justify-content:flex-start}
+.x-export-footer{padding:8px 12px;border-top:1px solid var(--line)}
+.x-export-actions{display:flex;flex-wrap:wrap;gap:6px}
+.x-export-actions .btn{min-height:44px;flex:1 1 auto}
+#xm:not(:empty){text-align:left;margin:0 0 8px}
+.x-export #xm:empty{display:none}

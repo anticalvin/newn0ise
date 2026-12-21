@@ -6,6 +6,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0c0b;overscroll-beh
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 #ui{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #ui>*{pointer-events:auto}
+/* The driving readouts fade visually; even at opacity zero they must never cover editor controls. */
+#ui>.dh{pointer-events:none}
 #ui.hide>*{opacity:0;pointer-events:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
 .glass,.top .seg,.top .brand,.tr,.dock,.hint,.toast,.pill,.con,.card{background:var(--glass);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);border:1px solid var(--edge);box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
@@ -356,8 +358,8 @@ body.n0-fullcam #ui{visibility:hidden}
 #ui[data-workspace][data-mode=explore] .ws-sidebar,#ui[data-workspace][data-mode=explore] .ws-viewtag{display:none}
 #ui[data-workspace][data-mode=explore][data-workspace-panel=World] .dock{display:none}
 #ui[data-workspace][data-mode=explore]:not([data-workspace-panel=Diagnostics]) .ws-details{display:none}
-#ui[data-workspace][data-mode=explore] .ws-mobile-nav{display:none}
-#ui[data-workspace][data-geo] .ws-sidebar,#ui[data-workspace][data-geo] .ws-details,#ui[data-workspace][data-geo] .ws-viewtag,#ui[data-workspace][data-geo] .ws-mobile-nav,#ui[data-workspace][data-geo] .ws-filebar{display:none!important}
+#ui[data-workspace][data-mode=explore] :is(.ws-mobile-actions,.ws-nav-backdrop){display:none}
+#ui[data-workspace][data-geo] .ws-sidebar,#ui[data-workspace][data-geo] .ws-details,#ui[data-workspace][data-geo] .ws-viewtag,#ui[data-workspace][data-geo] .ws-mobile-actions,#ui[data-workspace][data-geo] .ws-nav-backdrop,#ui[data-workspace][data-geo] .ws-filebar{display:none!important}
 #ui[data-workspace][data-geo] #geohud{bottom:45px;border-radius:10px}
 #ui[data-workspace][data-geo] .ws-status #ws-diag{display:none}
 .ws-status{position:absolute;left:0;right:0;bottom:0;background:#1b201a;border-top:1px solid #3b4437;height:35px;padding:0 15px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:4;white-space:nowrap}
@@ -365,7 +367,7 @@ body.n0-fullcam #ui{visibility:hidden}
 .ws-status b,.ws-status span{font-size:11px;color:#a6b39e;font-weight:550;letter-spacing:.07em}
 .ws-status #ws-scene{color:#d1d8c9;overflow:hidden;text-overflow:ellipsis}
 .ws-status button{display:flex;align-items:center;gap:6px;color:#c4cfba;font-size:11px;min-height:32px!important;border-left:1px solid #424c3b;padding-left:12px}
-.ws-mobile-nav{display:none}
+.ws-mobile-actions,.ws-nav-backdrop,.ws-reopen-tools{display:none}
 .ws-status .ws-led{width:6px;height:6px;flex:none}
 #ui[data-workspace] .hint{top:auto;bottom:62px;max-width:calc(100vw - 40px);border-radius:7px;background:#20251fc7}   /* bottom centre: the top edge belongs to the view tags and panels */
 #ui.ws-rail .ws-sidebar{width:62px;padding:12px 6px}
@@ -401,12 +403,6 @@ body.n0-fullcam #ui{visibility:hidden}
 #ui[data-workspace] .tr .ib{width:44px;height:44px;min-height:44px;font-size:14px}
 #ui[data-workspace] .top .seg{order:2;flex:1 1 100%;justify-content:stretch;padding:3px}
 #ui[data-workspace] .seg button{flex:1;min-width:0;min-height:44px;padding:0 5px}
-.ws-sidebar{top:116px;bottom:50px;left:8px;width:min(230px,72vw);display:none;z-index:7}
-#ui[data-workspace].ws-nav-open .ws-sidebar{display:flex}
-.ws-mobile-nav{display:flex;align-items:center;gap:7px;position:absolute;top:116px;left:8px;z-index:8;padding:0 12px;border:1px solid #53604d;background:#252e22;color:#dbe5d3;border-radius:7px;font-size:12px}
-.ws-nav-open .ws-mobile-nav{top:auto;bottom:48px}
-.ws-nav-open .ws-sidebar{bottom:100px}
-.ws-viewtag{display:none}
 #ui[data-workspace] .dock,#ui[data-workspace] .ws-details{right:8px;left:8px;width:auto;top:auto;bottom:45px;max-height:46vh;border-radius:10px}
 #ui[data-workspace] .dock .groups{flex-wrap:nowrap;overflow-x:auto}
 #ui[data-workspace] .groups button{flex:1 0 auto;padding:0 11px}
@@ -427,13 +423,12 @@ body.n0-fullcam #ui{visibility:hidden}
 #ui[data-workspace][data-geo] #geohud{bottom:45px}
 #ui[data-workspace] .con{bottom:44px}
 .ws-detail-section{padding:10px 14px}}
-@media (max-width:420px){.ws-brand{flex-basis:100%;justify-content:flex-start}
-.ws-brand #bname{max-width:220px}
-#ui[data-workspace] .top .tr{flex:1 1 100%;justify-content:space-between}
-#ui[data-workspace] .top .seg{order:2}
-.ws-sidebar,.ws-mobile-nav{top:170px}
+@media (max-width:420px){.ws-brand{flex:1 1 0%;min-width:0;justify-content:flex-start;gap:6px}
+.ws-brand #bname{max-width:64px}
+#ui[data-workspace] .top .tr{order:2;flex:1 1 100%;justify-content:space-between}
+#ui[data-workspace] .top .seg{order:1;flex:0 0 112px}
 #ui[data-workspace] .hint{top:173px}
-#ui[data-workspace] .toast{top:215px}
+#ui[data-workspace] .toast{top:170px}
 #ui[data-workspace][data-geo] .hint{top:113px}}
 @media (prefers-reduced-motion:reduce){#ui[data-workspace] button{transition:none}}
 .ws-inspect-values label{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px;padding:6px;color:#aeb9a7;background:#2a3228;border:1px solid #43503e;border-radius:5px;font-size:11px}
@@ -1032,3 +1027,40 @@ body:not([data-game]) #dh-clock{top:calc(60px + env(safe-area-inset-top))}
 .ws-changes label{display:grid;grid-template-columns:18px 58px 1fr;align-items:center;gap:6px;min-height:30px;font-size:12px;cursor:pointer}
 .ws-changes small{color:#b4d7ff;text-transform:uppercase}
 .ws-changes span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Compact authoring: a bounded drawer and its close action stay within the touch viewport. */
+@media (max-width:760px), (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+  #ui[data-workspace]{--ws-compact-top:calc(116px + env(safe-area-inset-top))}
+  #ui[data-workspace] .ws-sidebar{display:none}
+  #ui[data-workspace].ws-nav-open[data-mode=edit] .ws-sidebar{display:flex;top:var(--ws-compact-top);bottom:calc(104px + env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));width:min(246px,calc(100vw - 16px));padding:10px;z-index:7}
+  #ui[data-workspace].ws-nav-open .ws-sidebar > .ws-panel-heading{display:none}
+  #ui[data-workspace].ws-nav-open .ws-sidebar nav button{justify-content:flex-start;padding:0 10px}
+  #ui[data-workspace].ws-nav-open .ws-sidebar nav button span{display:block}
+  #ui[data-workspace].ws-nav-open .ws-side-bottom{display:flex}
+  #ui[data-workspace][data-mode=edit] .ws-mobile-actions{position:absolute;display:flex;align-items:center;gap:5px;top:var(--ws-compact-top);left:max(8px,env(safe-area-inset-left));z-index:8}
+  #ui[data-workspace].ws-nav-open .ws-mobile-actions{top:auto;bottom:calc(52px + env(safe-area-inset-bottom))}
+  #ui[data-workspace] .ws-mobile-actions button{align-items:center;gap:7px;min-height:44px;padding:0 12px;border:1px solid #53604d;background:#252e22;color:#dbe5d3;border-radius:7px;font-size:12px}
+  #ui[data-workspace] .ws-mobile-nav,#ui[data-workspace].ws-tools-closed .ws-reopen-tools{display:flex}
+  #ui[data-workspace].ws-nav-open[data-mode=edit] .ws-nav-backdrop{display:block;position:absolute;inset:0;z-index:6;background:transparent;border:0}
+  #ui[data-workspace] .ws-details>.ws-panel-heading{position:sticky;top:0;z-index:2;background:#1d211d;flex:none}
+  #ui[data-workspace] .ws-viewtag{display:none}
+  #ui[data-workspace][data-mode=edit] .hint{left:50%;top:auto;bottom:calc(54px + env(safe-area-inset-bottom));max-width:min(320px,calc(100vw - 24px));z-index:1}
+}
+@media (max-width:760px){
+  #ui[data-workspace][data-workspace-panel=Build] .ws-details{width:auto}
+}
+@media (max-width:420px){
+  #ui[data-workspace]{--ws-compact-top:calc(118px + env(safe-area-inset-top))}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+  #ui[data-workspace]{--ws-compact-top:calc(68px + env(safe-area-inset-top))}
+  #ui[data-workspace] .top{flex-wrap:nowrap;gap:5px;padding:calc(6px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))}
+  #ui[data-workspace] .top .seg,#ui[data-workspace] .top .tr{flex:none}
+  #ui[data-workspace] .top .seg button{min-height:44px}
+  #ui[data-workspace] .top .tr .ib{width:44px;height:44px;min-height:44px}
+  #ui[data-workspace] .ws-brand{flex:1 1 auto;min-width:0}
+  #ui[data-workspace] .ws-brand #bname,#ui[data-workspace] .ws-filebar{display:none}
+  #ui[data-workspace] .ws-details,#ui[data-workspace][data-workspace-panel=Build] .ws-details,#ui[data-workspace] .dock{
+    top:var(--ws-compact-top);right:max(8px,env(safe-area-inset-right));bottom:calc(52px + env(safe-area-inset-bottom));left:auto;width:min(40vw,340px);max-height:none;
+  }
+}

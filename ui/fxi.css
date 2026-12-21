@@ -54,10 +54,14 @@ body:not([data-cam]) .peek{padding:0;border:0}
 .fx-foot .artbar{position:static;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:none;pointer-events:auto}
 .fx-foot .artbar:empty{display:none}
 @media(pointer:coarse),(max-width:959px){.fx-foot .pill,.fx-foot .artbar .pill{min-height:44px}}
-.fx-foot .srcmenu{position:absolute;bottom:calc(100% - 2px);left:50%;transform:translateX(-50%);z-index:12;flex-direction:column;min-width:210px;padding:6px;background:#262824;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #0008}
-.fx-foot .srcmenu:not([hidden]){display:flex}
-.fx-foot .srcmenu button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--ink);text-align:left;font:500 13px var(--lab);text-transform:none;letter-spacing:0}
-.fx-foot .srcmenu button:hover{background:#30332e}
+/* Keep the source chooser outside the rail's scroll clip. It can scroll on short screens. */
+.fxleft{position:relative}
+.fxleft>.srcmenu{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);z-index:12;flex-direction:column;width:min(220px,calc(100% - 24px));
+  max-height:calc(100% - 64px);overflow:auto;overscroll-behavior:contain;padding:6px;background:#262824;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #0008}
+.fxleft>.srcmenu:not([hidden]){display:flex}
+.fxleft>.srcmenu button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--ink);text-align:left;font:500 13px var(--lab);text-transform:none;letter-spacing:0}
+.fxleft>.srcmenu button:hover,.fxleft>.srcmenu button:focus-visible{background:#30332e}
+body[data-cam] .srcmenu{display:none!important}
 body[data-mpaint] #stage{outline:2px solid #e9e4d8;outline-offset:-6px;cursor:crosshair}
 .info{color:#fff7}
 
@@ -240,7 +244,7 @@ body:not([data-cam]) .dock :is(button,input,select,summary,[tabindex]):focus-vis
   body:not([data-cam]) .fx-foot .pill,body:not([data-cam]) .fx-foot .artbar .pill{width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border-radius:50%;border-color:transparent;background:transparent;color:var(--ink)}
   body:not([data-cam]) .fx-foot .pill[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
   .fx-foot .rl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  body:not([data-cam]) .fx-foot .srcmenu{left:auto;right:calc(100% + 8px);top:0;bottom:auto;transform:none}
+  body:not([data-cam]) .fxleft>.srcmenu{left:auto;right:max(80px,env(safe-area-inset-right));top:14px;bottom:auto;max-height:calc(100% - 24px);width:min(220px,calc(100% - 90px));transform:none}
 }
 
 /* Fuse look picker: real previews of your picture, one tap to try */
@@ -376,3 +380,24 @@ html:root:root body .railtabs>button[data-f][aria-pressed=true]{background:color
   header .desk-project-text{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 .fx-groups{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:8px}.fx-groups::-webkit-scrollbar{display:none}.fx-groups .chip{flex:none;min-height:36px}.fx-groups .chip[aria-selected="true"]{background:var(--ink,#fff);color:var(--bg,#000)}
+
+/* Always show how to save on touch layouts; desktop keeps the existing Save button. */
+#fx-export-quick{display:none}
+@media(max-width:959px),(max-height:549px){
+ body:not([data-cam]) #fx-export-quick{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:64px}
+}
+
+/* A short landscape view must not stack the drawer over the shutter and top bar. */
+@media(orientation:landscape) and (max-height:520px){
+ html body .camui.ios .camtop{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+ html body .camui.ios .cambot{left:auto;right:max(8px,env(safe-area-inset-right));bottom:env(safe-area-inset-bottom);transform:none;
+   width:min(380px,46%);max-height:calc(100% - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px 8px 8px;
+   border-radius:18px;background:#11100fed}
+ html body .camui.ios .cambot>*{flex:none}
+ html body .camui.ios .cambot>.camdrawer{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+ html body .camui.ios .cambot>.camdrawer .camdh{position:sticky;top:0;z-index:1;background:#171615}
+ html body .camui.ios .cambot .camrow{padding:0 4px}
+ html body .camui.ios .cambot .shutter{width:60px;height:60px}
+ .camui .campro{left:max(8px,env(safe-area-inset-left));right:auto;top:72px;bottom:max(8px,env(safe-area-inset-bottom));
+   width:min(400px,49%);max-height:none}
+}

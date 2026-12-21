@@ -19,6 +19,7 @@
   }
   const effects = runtimeModule?.effects ?? new Map();
   const mobile = matchMedia('(max-width:680px)');
+  const dockCanvasTools = matchMedia('(max-width:680px), (pointer:coarse) and (min-width:681px) and (max-width:959px) and (max-height:520px) and (orientation:landscape)');
   const preset = () => 'custom';
   function screenCanvasSize() {
     const density = Math.max(1,window.devicePixelRatio || 1);
@@ -26,7 +27,7 @@
     const height = Math.round((window.screen?.height || innerHeight)*density);
     return aspectCanvasSize(width,height);
   }
-  const stage = $('stagebody'), board = $('artboard'), overlay = $('overlay'), canvas = $('preview');
+  const stage = $('stagebody'), stageFrame = $('stage'), board = $('artboard'), overlay = $('overlay'), canvas = $('preview'), emptyCanvas = $('canvasEmpty');
   const stack = history();
   /* A new document fills the whole workspace: its pixel size takes the aspect of #stagebody (long edge 1920). */
   function workspaceSize() {
@@ -1318,7 +1319,7 @@
     if (textEdit && fitted && width !== textEdit.stageW) { textEdit.stageW = width; textEdit.viewport = null; textEdit.refit = true; }
     if (fitted && (!textEdit || textEdit.refit)) {
       if (textEdit) textEdit.refit = false;
-      const f = StudioViewport.fitTransform(w,h,width,height,matchMedia('(max-width:680px)').matches);
+      const f = StudioViewport.fitTransform(w,h,width,height,stageFrame.classList.contains('canvas-docked'));
       zoom = f.zoom; pan = f.pan;
       /* phone: centre the artwork in the space between the top bars and the dock, not just inside the stage (the footer tools sit below the stage) */
       if (matchMedia('(max-width:680px)').matches && !adjusting) {
@@ -1617,6 +1618,10 @@
   }
   function syncHud() {
     if (!hud) return;
+    const hasArtwork = doc.layers.length > 0;
+    stageFrame.classList.toggle('has-artwork',hasArtwork);
+    const showEmpty = !hasArtwork && !doc.artboardLocked && tool === 'select' && (!mobile.matches || sheet === 'canvas') && view === 'canvas';
+    if (emptyCanvas.hidden === showEmpty) emptyCanvas.hidden = !showEmpty;
     const l = visibleSelection()[0], editing = editAnchors && l?.type === 'path' && !l.locked && (tool === 'select' || tool === 'direct');
     const penning = tool === 'pen', sizing = tool === 'select' && !editAnchors && stretchable(visibleSelection());
     const sel = editing && anchorSel >= 0 ? l.points[anchorSel] : null;
@@ -1665,7 +1670,9 @@
         if (l.type === 'image') btn('Crop',() => setTool('crop'));
         if (l.type === 'path') btn('Points',toggleAnchors);
         const prop = StudioDocument.solidFill(l) ? 'fill' : /^#[0-9a-f]{6}$/i.test(l.stroke) ? 'stroke' : null;
-        if (prop) colour(l[prop],prop === 'fill' ? 'Fill colour' : 'Stroke colour',v => change(() => { l[prop] = v; rememberColor(v); }));
+        if (prop) colour(l[prop],prop === 'fill' ? 'Fill colour' : 'Stroke colour',v => change(() => {
+        l[prop] = v; rememberColor(v); contextKey = '';   /* a committed canvas edit also refreshes the inspector's hex and swatch */
+      }));
       } else btn('Group',groupLayers);
       btn('Duplicate',duplicateLayers);
       btn('Raise',() => reorder(-1));
@@ -3347,8 +3354,10 @@
   function openAdd() {
     if (view === 'graph' || view === 'spatial') setView('canvas');
     menu('Add to composition',[
-      ['From your Library…',openLibrary],
+      ['Centered shape',() => add('shape')],
+      ['Text',() => { setTool('text'); notice('Tap the artboard to place text.'); }],
       ['Import image or PDF…',() => $('imageFile').click()],
+      ['From your Library…',openLibrary],
       ['Live camera',() => window.n0iseMotionUI?.addCamera()],
       ...(doc.layers.some(l => l.type === 'video' && R.media.live(l.videoId)) ? [['Switch camera (front / back)',() => window.n0iseMotionUI?.addCamera({flip:true})]] : []),
       ['Import background image…',() => { $('imageFile').dataset.background = 'true'; $('imageFile').click(); }],
@@ -3356,11 +3365,11 @@
       ['Chrome form',() => add('chrome')],
       ['CRT effect',() => add('crt')],
       ['Background',() => add('background')],
-      ['Gradient fill',() => setTool('gradient')],
-      ['Centered shape',() => add('shape')],
-      ['Text',() => { setTool('text'); notice('Tap the artboard to place text.'); }]
+      ['Gradient fill',() => setTool('gradient')]
     ]);
+    if ($('modal').open) $('modalcontent').classList.add('add-composition');
   }
+  $('firstLayer').onclick = openAdd;
   /* Compact icon palette anchored above the Shape button (replaces the full-screen menu) */
   const shapeIcons = {
     rectangle:'<rect x="4" y="6" width="16" height="12" rx="1"/>',ellipse:'<ellipse cx="12" cy="12" rx="8" ry="6"/>',
@@ -3469,7 +3478,8 @@
     document.body.append(pal);
     const r = anchor.getBoundingClientRect(), pw = pal.offsetWidth, ph = pal.offsetHeight;
     /* open on the side of the tool that faces the canvas: above a bottom bar, below a top bar, beside a vertical one */
-    const edge = anchor.closest('#tools')?.dataset.edge, clampX = x => Math.max(8,Math.min(innerWidth-pw-8,x)), clampY = y => Math.max(8,Math.min(innerHeight-ph-8,y));
+    const strip = anchor.closest('#tools'), edge = strip?.closest('.hastools') ? 'bottom' : strip?.dataset.edge;
+    const clampX = x => Math.max(8,Math.min(innerWidth-pw-8,x)), clampY = y => Math.max(8,Math.min(innerHeight-ph-8,y));
     if (edge === 'left' || edge === 'right') {
       pal.style.left = clampX(edge === 'left' ? r.right+10 : r.left-pw-10)+'px';
       pal.style.top = clampY(r.top+r.height/2-ph/2)+'px';
@@ -4647,8 +4657,8 @@
     b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${toolIcons[name]}</svg>`;
   }
 
-  /* phones: the one toolstrip moves into the dark footer inside the artboard frame (no second toolbar); it moves back on wider screens and in full screen */
-  { const tools = $('tools'), foot = document.querySelector('.stagefoot'), shell = document.querySelector('.app'), phone = matchMedia('(max-width:680px)');
+  /* Compact touch: keep drawing tools and the selection controls outside the artwork. Desktop keeps its saved dock edge. */
+  { const tools = $('tools'), foot = document.querySelector('.stagefoot'), shell = document.querySelector('.app');
     const tray = action('',() => {
       const controls = [...tools.querySelectorAll('[data-tool]')];
       const labels = {select:'Select',direct:'Points',brush:'Brush',picker:'Pick colour',marquee:'Marquee',wand:'Wand',add:'Add…'};
@@ -4667,16 +4677,18 @@
         grid.children[i].setAttribute('aria-pressed',String(b.dataset.tool === tool));
       });
     });
-    tray.className = 'all-tools'; tray.setAttribute('aria-haspopup','dialog'); tray.setAttribute('aria-label','All tools'); tray.title = 'All tools';
-    tray.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">'+[5,12,19].flatMap(y => [5,12,19].map(x => `<circle cx="${x}" cy="${y}" r="1.7"/>`)).join('')+'</svg>';
-    foot.prepend(tray);
+    tray.className = 'all-tools'; tray.textContent = 'Tools'; tray.setAttribute('aria-haspopup','dialog'); tray.setAttribute('aria-label','All tools');
+    const add = action('＋ Add',openAdd);
+    add.className = 'canvas-add'; add.type = 'button'; add.setAttribute('aria-label','Add to composition'); add.setAttribute('aria-haspopup','dialog');
+    foot.prepend(tray); foot.append(add);
     const place = () => {
-      const inFoot = phone.matches && !shell.classList.contains('immersive');
-      if (inFoot && tools.parentElement !== foot) foot.append(tools);
-      else if (!inFoot && tools.parentElement === foot) $('stagebody').append(tools);
+      const inFoot = dockCanvasTools.matches && !shell.classList.contains('immersive');
+      if (inFoot && tools.parentElement !== foot) foot.insertBefore(tools,add);
+      else if (!inFoot && tools.parentElement === foot) stage.append(tools);
       foot.classList.toggle('hastools',inFoot);
+      stageFrame.classList.toggle('canvas-docked',inFoot);
     };
-    phone.addEventListener('change',place);
+    dockCanvasTools.addEventListener('change',place);
     new MutationObserver(place).observe(shell,{attributes:true,attributeFilter:['class']});
     place(); }
   StudioWorkspace.toolbarReady();   /* the tool strip is complete: workspace.js can now place, reorder and hide its tools */
@@ -4721,6 +4733,9 @@
   for (const b of all('[data-view]')) b.onclick = () => setView(b.dataset.view);
   for (const b of all('[data-rail]')) b.onclick = () => { rail = b.dataset.rail; renderLayers(); };
   for (const b of all('[data-mobile]')) b.onclick = () => setSheet(sheet === b.dataset.mobile ? 'canvas' : b.dataset.mobile);
+  for (const b of [$('closeLayers'),$('closeInspector')]) b.onclick = () => {
+    setSheet('canvas'); document.querySelector('[data-mobile="canvas"]').focus({preventScroll:true});
+  };
   for (const b of all('[data-tool]')) b.onclick = () => {
     const next = b.dataset.tool;
     if (next === 'add') openAdd();

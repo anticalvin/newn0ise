@@ -54,16 +54,47 @@ if(cv&&stage){
 
   /* ---------- zoom and pan ---------- */
   const zb=bar.querySelector('#fxiZoom');
-  const apply=()=>{cv.style.scale=st.z===1?'':String(st.z);cv.style.translate=st.z===1?'':st.x+'px '+st.y+'px';zb.textContent=Math.round(st.z*100)+'%';zb.dataset.on=st.z!==1?'1':'';stage.classList.toggle('fxi-zoomed',st.z!==1);};
+  const apply=()=>{
+    cv.style.scale=st.z===1?'':String(st.z);cv.style.translate=st.z===1?'':st.x+'px '+st.y+'px';
+    zb.textContent=Math.round(st.z*100)+'%';
+    zb.setAttribute('aria-label',st.z===1?'Zoom preview to 200%':'Fit preview (currently '+zb.textContent+')');
+    zb.dataset.on=st.z!==1?'1':'';stage.classList.toggle('fxi-zoomed',st.z!==1);
+  };
   const zoomAt=(f,cx,cy)=>{const r=cv.getBoundingClientRect(),z0=st.z,z=Math.max(1,Math.min(16,z0*f));if(z===z0)return;
     /* keep the point under the cursor still: canvas scales about its centre */
     const ox=r.left+r.width/2,oy=r.top+r.height/2,k=z/z0;st.x+=(cx-ox)*(1-k);st.y+=(cy-oy)*(1-k);st.z=z;if(z===1){st.x=st.y=0;}apply();};
   stage.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey)||cam())return;e.preventDefault();e.stopPropagation();zoomAt(Math.exp(-e.deltaY*.0025),e.clientX,e.clientY);},{passive:false,capture:true});
-  stage.addEventListener('pointerdown',e=>{if(cam()||st.z===1||!(e.button===1||st.space))return;e.preventDefault();e.stopPropagation();st.pan={x:e.clientX,y:e.clientY,ox:st.x,oy:st.y};stage.setPointerCapture(e.pointerId);stage.classList.add('fxi-panning');},true);
-  stage.addEventListener('pointermove',e=>{if(!st.pan)return;st.x=st.pan.ox+e.clientX-st.pan.x;st.y=st.pan.oy+e.clientY-st.pan.y;apply();},true);
-  stage.addEventListener('pointerup',()=>{if(st.pan){st.pan=null;stage.classList.remove('fxi-panning');}},true);
-  const fit=()=>{st.z=1;st.x=st.y=0;apply();};
-  zb.addEventListener('click',()=>{if(st.z===1){const r=cv.getBoundingClientRect();zoomAt(2,r.left+r.width/2,r.top+r.height/2);}else fit();});
+  const stopPan=e=>{
+    if(!st.pan||(e&&st.pan.id!==e.pointerId))return;
+    st.pan=null;stage.classList.remove('fxi-panning');
+  };
+  stage.addEventListener('pointerdown',e=>{
+    if(cam()||st.z===1||st.loupe||e.target.closest('button,.wipeline')||!(e.pointerType==='touch'||e.button===1||st.space))return;
+    e.preventDefault();e.stopPropagation();
+    if(st.pan)return; // extra touches do not tune the effect or steal a pan
+    st.pan={id:e.pointerId,x:e.clientX,y:e.clientY,ox:st.x,oy:st.y,touch:e.pointerType==='touch'};
+    try{stage.setPointerCapture(e.pointerId);}catch(_){}
+    stage.classList.add('fxi-panning');
+  },true);
+  stage.addEventListener('pointermove',e=>{
+    const p=st.pan;if(!p||p.id!==e.pointerId)return;
+    st.x=p.ox+e.clientX-p.x;st.y=p.oy+e.clientY-p.y;
+    if(p.touch){
+      const limit=(n,d)=>Math.max(0,(n*st.z-d)/2);
+      const x=limit(cv.offsetWidth,stage.clientWidth),y=limit(cv.offsetHeight,stage.clientHeight);
+      st.x=Math.min(x,Math.max(-x,st.x));st.y=Math.min(y,Math.max(-y,st.y));
+    }
+    apply();
+  },true);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(type,stopPan,true);
+  addEventListener('blur',()=>{stopPan();st.space=false;stage.classList.remove('fxi-grab');});
+  const fit=()=>{stopPan();st.z=1;st.x=0;st.y=0;apply();};
+  zb.addEventListener('click',()=>{
+    if(st.z!==1){fit();return;}
+    const r=cv.getBoundingClientRect();zoomAt(2,r.left+r.width/2,r.top+r.height/2);
+    if(matchMedia('(pointer:coarse)').matches)window.n0ui?.toast('Drag to inspect. Tap 200% to return to the full picture.');
+  });
+  apply();
 
   bar.querySelector('#fxiHist').addEventListener('click',()=>setHist(!st.hist));
   bar.querySelector('#fxiLoupe').addEventListener('click',()=>setLoupe(!st.loupe));
