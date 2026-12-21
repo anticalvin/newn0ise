@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {byId, sandboxFor} from '../src/desktop/apps.js';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
@@ -13,10 +14,14 @@ test('one shared module wires the header entry; pages do not copy it', async () 
   assert.match(kit, /id:'board',label:'Board',href:'board\.html'/, 'the tool switcher and palette list Board');
   assert.match(kit, /id:'nodes',label:'Nodes',href:'nodes\.html'/, 'Nodes stays reachable from the switcher and palette');
   for (const p of ['lab.html', 'effects.html', '3d.html', 'studio-app.html', 'nodes.html', 'character.html', 'hub.html']) assert.ok(!read(p).includes('board-link'), p + ' has no copy of the Board link');
-  const apps = read('src/desktop/apps.js');
-  assert.match(apps, /id: 'board', kind: 'page'[^\n]*url: 'board\.html'[^\n]*dock: true/, 'desktop: Board is a dock app');
-  assert.match(apps, /id: 'nodes', kind: 'page'(?![^\n]*dock: true)/, 'desktop: Nodes leaves the dock but stays installed');
-  assert.ok(!/board[^\n]*allow-top-navigation/.test(apps) && !/id: 'board'[^\n]*needs:[^\n]*popups/.test(apps), 'Board asks only for storage and downloads');
+  // Check the evaluated app registry, not JS text or property order.
+  for (const id of ['board', 'nodes']) {
+    const app = byId(id);
+    assert.ok(app, id + ' is installed');
+    assert.deepEqual([app.kind, app.url, app.dock], ['page', id + '.html', true], id + ' is a dock page');
+  }
+  assert.deepEqual(byId('board').needs, ['storage', 'downloads'], 'Board asks only for storage and downloads');
+  assert.doesNotMatch(sandboxFor(byId('board')), /(?:allow-top-navigation|allow-popups)/, 'Board does not acquire popup or top-navigation permissions');
 });
 
 /** a just-enough DOM to run boardEntry() */

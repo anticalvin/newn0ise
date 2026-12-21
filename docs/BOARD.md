@@ -12,7 +12,7 @@ Culling uses the index, so drawing cost follows what is on screen. The test suit
 
 **Header entry.** Board takes the slot of the Nodes shortcut (`#nodes-link` on Effects, Lab and 3D) and joins each other page's launcher host (`[data-n-launch]`: Studio, Nodes; `#top` on Character).
 One module does it: `ui/board-entry.js`, loaded by `ui/kit.js` after first paint, so pages carry no copy and the eager bundle did not grow. Board is also in the tool switcher, the command palette and the hub (they all read `PAGES` in `kit.js`).
-Nodes is not removed: `nodes.html` works as before and is still listed in the switcher, palette and hub, and in the desktop launcher (it only leaves the desktop dock). Studio still sends to it.
+Nodes is not removed: `nodes.html` works as before and is still listed in the switcher, palette and hub, and in the desktop launcher. Both Board and Nodes have dock entries. Studio still sends to Nodes.
 Longer term Nodes is the natural "wiring view" of a Board (N0I-50, linked objects). Until then it stays a separate page.
 Inside a desktop window the Board button asks the desktop to open the Board app (`n0.app.open` message, same origin, known app ids only, acknowledged with `n0.app.opened`) and falls back to navigating the window.
 Phones are launcher-only (`ui/device.js`). Board is a normal launcher app: it is not `desktopOnly`, so it is listed and opens on a phone.
