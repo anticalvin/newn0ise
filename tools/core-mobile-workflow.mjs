@@ -119,7 +119,7 @@ async function desktopFlow() {
   const b = await launch({ width: 1280, height: 720 });
   try {
     const c = controls(b, false);
-    assert.ok(await b.open('/core.html?start=blank', `n0.app.level&&n0.app.mode==='edit'&&n0.workspace.workspace==='Build'`));
+    assert.ok(await b.open('/core.html?start=blank', `!!(window.n0?.app?.level&&window.n0?.app?.mode==='edit'&&window.n0?.workspace?.workspace==='Build'&&document.querySelector('.ws-details .tile'))`));
     const d = await trayFits(b, c, 1280, false);
     assert.equal(d.drawer.w, 360, 'Desktop Build inspector was resized');
     assert.equal((await c.box('.ws-mobile-actions')).w, 0, 'Touch actions exposed on desktop');
