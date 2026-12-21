@@ -31,7 +31,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 await send('Runtime.enable');await send('Page.enable');
 // the page is fully bundled (no import map); tests that import src/ modules directly get the vendored three from node_modules
 await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const add=()=>{const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:{three:'/node_modules/three/build/three.module.js',fflate:'/node_modules/fflate/esm/browser.js','three/addons/':'/node_modules/three/examples/jsm/'}});(document.head||document.documentElement).appendChild(s);};if(document.documentElement)add();else{const o=new MutationObserver(()=>{if(document.documentElement){o.disconnect();add();}});o.observe(document,{childList:true});}})();`});
-await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
 const ev=async expr=>{const r=await send('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true,timeout:120000});if(r.exceptionDetails)return 'threw: '+(r.exceptionDetails.exception&&r.exceptionDetails.exception.description||r.exceptionDetails.text).split('\n')[0];return r.result.value;};
 const open=async url=>{errors.length=0;await send('Page.navigate',{url:base+url});for(let i=0;i<60;i++){await sleep(500);if(await ev('!!(window.__hum||(window.n0&&window.n0.app&&window.n0.app.phys&&(window.n0.app.phys.ready||window.n0.app.phys.failed)))'))break;}await sleep(500);};
 
@@ -235,7 +235,7 @@ for(const [label,url] of [['blank','/core.html?start=island'],['coast','/core.ht
   await open(url);await sleep(2500);const tl=await ev('n0.telemetry()');base0[label]=tl;console.log('  base',label.padEnd(6),JSON.stringify(tl));
 }
 await mkdir(join(root,'tools','out'),{recursive:true});
-await writeFile(join(root,'tools','out','core-baseline.json'),JSON.stringify({when:new Date().toISOString(),note:'headless Chrome, software GL (SwiftShader), 390x844. Frame rates are a floor for CI, not a device target.',chrome:await ev('navigator.userAgent'),baseline:base0},null,1));
+await writeFile(join(root,'tools','out','core-baseline.json'),JSON.stringify({when:new Date().toISOString(),note:'headless Chrome, software GL (SwiftShader), 1280x800. Frame rates are a floor for CI, not a device target.',chrome:await ev('navigator.userAgent'),baseline:base0},null,1));
 ws.close();proc.kill();srv.close();
 if(fail){console.error('core-smoke: '+fail+' failed');process.exit(1);}
 console.log('core-smoke: ok');

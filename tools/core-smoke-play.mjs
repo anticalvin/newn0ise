@@ -36,3 +36,24 @@ tw('play: repeated Play and Stop does not leak entities, meshes, geometries or b
   if (n0.app.entities.get('l0').transform.position[0] !== 3) return 'l0 drifted';
   return true;
 });
+
+tw('play: review keeps checked changes without losing later edits', '/core.html?start=blank', async () => {
+  const a = n0.app, ex = c => n0.exec(c);
+  const add = id => ex({ cmd: 'entity.create', prefab: 'prim.box', id, position: [3, 0, 3] });
+  add('a1'); add('a2');
+  q('[data-workspace=Scene]').click();
+  q('#mode [data-m=explore]').click(); await wait(300);
+  for (const id of ['a1', 'a2']) ex({ cmd: 'entity.set', id, position: [8, 0, 3] });
+  q('#mode [data-m=edit]').click(); await wait(300);
+  add('later');
+  ex({ cmd: 'entity.set', id: 'a2', position: [5, 0, 3] });
+  if (ex({cmd:'play.apply'}).code !== 'play.conflict') return 'later edit not protected';
+  q('[data-keep-id=a2]').click();
+  q('[data-entity=a1]').click();
+  if (q('[data-keep-id=a2]').checked) return 'changed review choice';
+  q('[data-play-keep]').click();
+  const x = id => a.entities.get(id).transform.position[0];
+  if (x('a1') !== 8 || x('a2') !== 5 || !a.entities.recs.has('later')) return 'incorrect keep';
+  ex({ cmd: 'undo' });
+  return x('a1') === 3 && x('a2') === 5 && a.entities.recs.has('later') || 'undo damaged later edits';
+});

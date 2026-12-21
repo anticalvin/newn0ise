@@ -99,7 +99,7 @@ export class UI {
   flash(t) { const e = this.el('flash'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(this.flashT); this.flashT = setTimeout(() => e.classList.remove('on'), 900); }
   toggleHidden() { this.hidden = !this.hidden; this.root.classList.toggle('hide', this.hidden); }
   setMode(m) { this.root.dataset.mode = m; for (const b of this.el('mode').children) b.classList.toggle('on', b.dataset.m === m);
-    if (m === 'edit') this.say(this.padOn ? 'RT apply · LT invert · LB/RB tools · Y back to Explore' : 'Drag to paint · right-drag orbit · shift-drag pan · [ ] radius', 6000); else if (!document.body.hasAttribute('data-game')) this.say('Walk around · E to edit · / for the console', 5000); this.render(); }
+    if (m === 'edit') this.say(this.curGroupId() === 'build' ? 'Drag a piece onto the grid · Right-drag to orbit · E to play' : this.curGroupId() === 'scene' ? 'Select an object · F to focus · E to play' : this.padOn ? 'RT apply · LT invert · LB/RB tools · Y back to Explore' : 'Drag to paint · right-drag orbit · shift-drag pan · [ ] radius', 6000); else if (!document.body.hasAttribute('data-game')) this.say('Walk around · E to edit · / for the console', 5000); this.render(); }
   pad(on) { this.padOn = on; this.root.classList.toggle('padmode', on); const h = this.el('padhint'); h.innerHTML = on ? (this.a.mode === 'explore' ? '<b>A</b> jump <b>X</b> punch <b>Y</b> kick <b>B</b> dodge <b>LT</b> block <b>RT</b> grab <b>RB</b> lock' : '<b>A/RT</b> apply <b>LT</b> invert <b>LB/RB</b> tool <b>B</b> undo <b>Y</b> mode') : ''; }
   setGroup(i) { this.group = ((i % GROUPS.length) + GROUPS.length) % GROUPS.length; this.toolIdx = 0; for (const b of this.el('groups').children) b.classList.toggle('on', +b.dataset.g === this.group); this.render(); if (GROUPS[this.group].tools.length) this.a.setTool(GROUPS[this.group].tools[0][0]); if (!this.booting && this.a.mode === 'explore' && GROUPS[this.group].id !== 'sky' && GROUPS[this.group].id !== 'place') this.a.setMode('edit'); }
   curGroupId() { return GROUPS[this.group].id; }
@@ -111,7 +111,7 @@ export class UI {
     const g = GROUPS[this.group], p = this.el('panel'), a = this.a; p.innerHTML = ''; this.root.dataset.grp = g.id;
     if (g.id === 'place') { this.renderPlace(p); return; }
     if (g.id === 'build' && a.editor) { a.editor.panelBuild(p); return; }
-    if (g.id === 'scene' && a.editor) { a.editor.panelScene(p); return; }
+    if (g.id === 'scene' && a.editor) { if (!this.root.dataset.workspace) a.editor.panelScene(p); return; }
     if (g.id === 'sky') {
       p.className = 'panel sliders'; for (const [k, name, lo, hi, step, fmt] of SLIDERS) {
         const row = $(`<label><span>${name}</span><input type="range" min="${lo}" max="${hi}" step="${step}" value="${a.env.p[k]}"/><em>${fmt(a.env.p[k])}</em></label>`), inp = row.querySelector('input'), out = row.querySelector('em'); let before = null;
@@ -162,7 +162,7 @@ for (const m of HOOKED) { const orig = UI.prototype[m]; UI.prototype[m] = functi
 const icons = { box: 'M4 7 12 3l8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4M12 11v10', view: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', person: 'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7 9 7-2 7 2M12 10v6m0 0-5 5m5-5 5 5', car: 'M3 16v-5l3-6h12l3 6v5H3Zm2 0v3m14-3v3M3 11h18M7 13h2m6 0h2', earth: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c-6 5-6 15 0 20m0-20c6 5 6 15 0 20', house: 'M3 11 12 3l9 8M5 10v11h14V10m-10 11v-7h6v7', layers: 'm3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4m-18 5 9 4 9-4', mountain: 'm2 20 7-12 4 6 4-9 5 15H2Z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-6v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2', game: 'M5 7h14l3 9-3 3-4-4H9l-4 4-3-3 3-9Zm2 3v4m-2-2h4m7-1h.01m3 2h.01', camera: 'M3 6h12v12H3zM15 10l6-4v12l-6-4', chart: 'M3 3v18h18M7 16l4-6 4 3 5-7', folder: 'M3 6h7l2 3h9v11H3z', arrow: 'M5 12h14m-6-6 6 6-6 6', check: 'm5 12 4 4 10-10', settings: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6', close: 'm6 6 12 12M18 6 6 18', menu: 'M4 6h16M4 12h16M4 18h16', terminal: 'm4 6 6 6-6 6m9 0h7' };
 const ico = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name] || icons.box}"/></svg>`;
 // [name, icon, dock group it opens (null = inspector only), description]
-const nav = [['World', 'mountain', 0, 'Sculpt and paint the land'], ['Build', 'box', 4, 'Blocks, ramps, buildings, pickups, cars'], ['Assets', 'folder', 3, 'Models and prefabs'], ['Content', 'folder', null, 'Everything this project holds: scenes, models, files'], ['Spawn', 'person', null, 'Enemies, vehicles, weapons, props'], ['Scene', 'layers', null, 'Everything placed in this scene'], ['Sky', 'sun', 6, 'Time, weather, sea'], ['Diagnostics', 'chart', null, 'Frame rate, draw calls, memory']];
+const nav = [['World', 'mountain', 0, 'Sculpt and paint the land'], ['Build', 'box', 4, 'Blocks, ramps, buildings, pickups, cars'], ['Assets', 'folder', 3, 'Models and prefabs'], ['Content', 'folder', null, 'Everything this project holds: scenes, models, files'], ['Spawn', 'person', null, 'Enemies, vehicles, weapons, props'], ['Scene', 'layers', 5, 'Everything placed in this scene'], ['Sky', 'sun', 6, 'Time, weather, sea'], ['Diagnostics', 'chart', null, 'Frame rate, draw calls, memory']];
 const future = { Characters: [['Locomotion', 'Existing player controller'], ['Skeleton and rig', 'Studio technology; integration planned'], ['Animation graph', 'Planned'], ['Inverse kinematics', 'Planned'], ['Active ragdoll', 'Research; integration planned'], ['Character profiles', 'Planned']], Vehicles: [['Vehicle controller', 'Existing in South Africa'], ['Suspension and drivetrain', 'Shared runtime planned'], ['Seat and entry anchors', 'Planned'], ['Damage and destruction', 'Planned'], ['Traffic and routing', 'Existing in South Africa']], Gameplay: [['Interactions', 'Store door and products are existing'], ['Inventory and equipment', 'General framework planned'], ['Mission graph', 'Studio rules; Core integration planned'], ['Triggers and objectives', 'Planned'], ['Spatial audio and media', 'Planned'], ['Checkpoints', 'Planned']], Cinematics: [['Camera manipulation', 'Existing through Core API'], ['Capture screenshot', 'Existing'], ['Camera paths', 'Planned'], ['Sequence editor', 'Planned'], ['Animation timeline', 'Planned']] };
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -178,8 +178,15 @@ export function mountWorkspace(n0) {
   const hookUI = (ev, fn) => { patches.push(ui.on(ev, fn)); };
   const add = (parent, node, before) => { parent.insertBefore(node, before || null); added.push(node); return node; };
 
-  let opened = !ui.startOpen, workspace = 'World', selectedEntity = null, lastErr = '', wasBusy = false;
-  if (a.play) a.play.selection = { get: () => selectedEntity, set: id => { selectedEntity = id; if (typeof renderDetails === 'function') renderDetails(); } };
+  let opened = !ui.startOpen, workspace = nav.find(x => x[2] === ui.group)?.[0] || 'World', selectedEntity = a.editor.selected()[0] || null, lastErr = '', wasBusy = false;
+  let filter = '', buildTab = 'pieces';
+  const reviewChoices = new WeakMap();
+  const selectEntity = id => a.editor.select(id ? [id] : []);
+  a.editor.onSelection = id => {
+    selectedEntity = id;
+    if (workspace === 'Scene') { renderDetails(); details.scrollTop = 0; }
+  };
+  if (a.play) a.play.selection = { get: () => selectedEntity, set: selectEntity };
   // "unsaved" = commands run since the scene was started, loaded or exported. The autosave slot is overwritten when a new scene starts, so that is when we ask.
   const sig = () => a.core.hist.length + ':' + a.core.ptr;
   let clean = sig();
@@ -270,12 +277,32 @@ export function mountWorkspace(n0) {
   const status = add(root, el('div', 'ws-status', `<div><span class="ws-led"></span><b id="ws-runtime">CORE RUNTIME</b><span id="ws-scene">Scene</span></div><div><span id="ws-fps">FPS —</span><span id="ws-phys">PHYSICS —</span><button id="ws-diag" title="Diagnostics">${ico('chart', 16)} Diagnostics</button></div>`));
   const mobileNav = add(root, el('button', 'ws-mobile-nav', ico('layers', 20) + ' Workspaces')); mobileNav.setAttribute('aria-expanded', 'false');
   on(mobileNav, 'click', () => { const o = root.classList.toggle('ws-nav-open'); mobileNav.setAttribute('aria-expanded', String(o)); });
-  add(root, el('div', 'ws-viewtag', '<span>PERSPECTIVE</span><span>LIT</span>'));
+  const views = add(root, el('div', 'ws-viewtag', `
+    <button data-view="home" title="Return to player">Home</button>
+    <button data-view="plan" title="Look down at the current target">Plan</button>
+    <button data-view="angle" title="Three-quarter view">Angle</button>
+    <button data-view="focus" title="Frame selection (F)">Focus</button>`));
+  on(views, 'click', e => {
+    const view = e.target.dataset.view;
+    if (!view || a.mode !== 'edit') return;
+    if (view === 'focus') {
+      if (!a.editor.selected().length) return ui.toast('Select an object in Build or Scene first.');
+      a.editor.focus();
+      return;
+    }
+    if (view === 'home') {
+      const { x, z } = a.player.pos;
+      a.cam.target.set(x, a.terrain.hAt(x, z), z);
+    }
+    a.rig.setView(view === 'plan' ? 0 : Math.PI / 4, view === 'plan' ? 1.45 : 0.69, view === 'home' ? 18 : a.cam.dist);
+    a.rig.snap();
+    a.bump?.();
+  });
   const syncWorkspace = () => { root.dataset.workspacePanel = workspace; for (const b of sidebar.querySelectorAll('[data-workspace]')) b.setAttribute('aria-pressed', String(b.dataset.workspace === workspace)); ui.el('ws-dock-title').textContent = workspace.toUpperCase() + ' / TOOLS'; };
   function setWorkspace(name, { fromGroup = false } = {}) {
-    workspace = name; root.classList.remove('ws-tools-closed', 'ws-nav-open'); mobileNav.setAttribute('aria-expanded', 'false'); syncWorkspace();
+    workspace = name; details.scrollTop = 0; root.classList.remove('ws-tools-closed', 'ws-nav-open'); mobileNav.setAttribute('aria-expanded', 'false'); syncWorkspace();
     const g = nav.find(x => x[0] === name)?.[2];
-    if (g != null && !fromGroup && !a.geo?.active) { if (a.mode !== 'edit') a.setMode('edit'); ui.setGroup(g); }
+    if (g != null && !fromGroup && !a.geo?.active) { if (a.mode !== 'edit') a.setMode('edit'); ui.setGroup(g); return; }
     renderDetails();
   }
   on(sidebar, 'click', e => {
@@ -288,7 +315,11 @@ export function mountWorkspace(n0) {
     if (b.dataset.side === 'help') ui.showGuide();
   });
   ui.el('ws-dock-close').onclick = () => root.classList.toggle('ws-tools-closed'); ui.el('ws-diag').onclick = () => setWorkspace('Diagnostics');
-  hookUI('after:setGroup', () => { workspace = [0, 1, 2].includes(ui.group) ? 'World' : ({ 3: 'Assets', 4: 'Build', 5: 'Scene', 6: 'Sky', 7: 'Spawn' })[ui.group] || workspace; root.classList.remove('ws-tools-closed'); syncWorkspace(); renderDetails(); });
+  hookUI('after:setGroup', () => {
+    details.scrollTop = 0;
+    if (ui.group === 5 && (a.editor.S.pending || a.editor.S.tool !== 'select')) a.editor.setTool('select');
+    if (ui.group === 4 && a.level && !a.entities.recs.size) buildTab = 'pieces';
+    workspace = [0, 1, 2].includes(ui.group) ? 'World' : ({ 3: 'Assets', 4: 'Build', 5: 'Scene', 6: 'Sky', 7: 'Spawn' })[ui.group] || workspace; root.classList.remove('ws-tools-closed'); syncWorkspace(); renderDetails(); });
   hookUI('after:pickToolIndex', () => { workspace = 'World'; root.classList.remove('ws-tools-closed'); syncWorkspace(); renderDetails(); });
   hookUI('after:setMode', () => { root.classList.remove('ws-tools-closed'); });
   hookUI('after:brand', () => { const s = document.getElementById('ws-scene'); if (s) s.textContent = a.name; });
@@ -317,12 +348,12 @@ export function mountWorkspace(n0) {
     const send = patch => { const r = a.core.exec({ cmd: 'entity.set', id: selectedEntity, ...patch }); if (!r.ok) ui.toast(r.msg, 5000); ui.updHist(); renderDetails(); };
     // prefab link: Apply, Revert and Unpack for an instance or one of its parts; Make prefab for anything else
     const pf0 = el('div', 'ws-prefab'); host.appendChild(el('h4', '', 'PREFAB')); host.appendChild(pf0);
-    const run = (cmd, extra = {}) => { const r = a.core.exec({ cmd, ...extra }); ui.toast(r.msg || (r.ok ? 'Done' : 'That did not work'), 6000); ui.updHist(); if (r.id) selectedEntity = r.id; if (r.instance) selectedEntity = r.instance; if (cmd === 'prefab.unpack') selectedEntity = null; renderDetails(); };
+    const run = (cmd, extra = {}) => { const r = a.core.exec({ cmd, ...extra }); ui.toast(r.msg || (r.ok ? 'Done' : 'That did not work'), 6000); ui.updHist(); if (cmd === 'prefab.unpack') selectEntity(null); else if (r.instance || r.id) selectEntity(r.instance || r.id); else renderDetails(); };
     if (rec.link || rec.prefab === 'prefab.instance') {
       const r = a.core.exec({ cmd: 'prefab.inspect', id: rec.id }), root = rec.link ? rec.link.inst : rec.id;
       pf0.innerHTML = r.ok ? `<p><b>${esc(r.name)}</b> · revision ${r.rev}</p><p>${r.overrides ? r.overrides + ' part' + (r.overrides === 1 ? '' : 's') + ' differ from the prefab' : 'Matches the prefab'}${r.missing.length ? ' · ' + r.missing.length + ' part(s) deleted' : ''}</p>` : `<p class="ws-err">${esc(r.msg)}</p>`;
       const g = el('div', 'ws-spawn-grid'); g.innerHTML = '<button type="button" data-p="apply">Apply to prefab</button><button type="button" data-p="revert">Revert instance</button>' + (rec.link ? '<button type="button" data-p="part">Revert this part</button><button type="button" data-p="root">Select instance</button>' : '') + '<button type="button" data-p="unpack">Unpack</button>'; pf0.appendChild(g);
-      g.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.p; if (k === 'apply') run('prefab.apply', { id: rec.id }); else if (k === 'revert') run('prefab.revert', { id: rec.id }); else if (k === 'part') run('prefab.revert', { id: rec.id, local: rec.link.local }); else if (k === 'unpack') run('prefab.unpack', { id: rec.id }); else if (k === 'root') { selectedEntity = root; renderDetails(); } };
+      g.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.p; if (k === 'apply') run('prefab.apply', { id: rec.id }); else if (k === 'revert') run('prefab.revert', { id: rec.id }); else if (k === 'part') run('prefab.revert', { id: rec.id, local: rec.link.local }); else if (k === 'unpack') run('prefab.unpack', { id: rec.id }); else if (k === 'root') { selectEntity(root); } };
     } else {
       pf0.innerHTML = '<label class="ws-field"><span>Name</span><input type="text" data-p-name maxlength="40" value="" placeholder="Name the prefab" aria-label="Prefab name"></label><div class="ws-spawn-grid"><button type="button" data-p="make">Make prefab</button></div>';
       pf0.onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.p !== 'make') return; const n = pf0.querySelector('[data-p-name]').value.trim(); if (!n) { ui.toast('Give the prefab a name first.'); return; } run('prefab.create', { from: [rec.id], name: n }); };
@@ -334,19 +365,43 @@ export function mountWorkspace(n0) {
     for (const [cn, cdef] of Object.entries(cd)) { const have = rec.components && rec.components[cn]; if (!have || !cdef.parameters || !cdef.parameters.length) continue; host.appendChild(el('h4', '', esc(cdef.label || cn).toUpperCase())); host.appendChild(schemaForm(cdef.parameters.map(f => ({ ...f, label: f.label || f.name[0].toUpperCase() + f.name.slice(1) })), have, { idPrefix: 'c-' + cn, assets: models, onCommit: (n, v) => send({ components: { [cn]: { [n]: v } } }) })); }
     host.querySelectorAll('input,select').forEach(i => { i.addEventListener('keydown', e => e.stopPropagation()); });
   }
-  const buildPanel = createBuildPanel(a, { toast: (m, t) => ui.toast(m, t), select: id => { selectedEntity = id; setWorkspace('Scene'); } });
+  const buildPanel = createBuildPanel(a, { toast: (m, t) => ui.toast(m, t), select: id => { selectEntity(id); setWorkspace('Scene'); } });
   const modelPanel = createCoreModelPanel(a, { toast: (m, t) => ui.toast(m, t) });
   function renderDetails() {
-    if (workspace === 'Build') { details.innerHTML = ''; buildPanel.mount(details.appendChild(document.createElement('div'))); modelPanel.mount(details.appendChild(document.createElement('div'))); return; }
+    // Keep the live editor panel (including its drag handlers) when switching workspaces.
+    const panel = ui.el('panel');
+    if (details.contains(panel)) dock.insertBefore(panel, ui.el('groups'));
+    if (workspace === 'Build') {
+      details.innerHTML = `<div class="ws-panel-heading"><span>BUILD</span><button data-action="close" aria-label="Close tools">${ico('close', 16)}</button></div>
+        <div class="ws-build-tabs">${[['pieces','Place'],['house','Building'],['model','Model']].map(([id,label]) => `<button data-build-tab="${id}" aria-pressed="${id === buildTab}">${label}</button>`).join('')}</div>`;
+      const section = id => { const node = details.appendChild(el('div', 'ws-build-body')); node.hidden = id !== buildTab; return node; };
+      section('pieces').appendChild(panel);
+      buildPanel.mount(section('house'));
+      modelPanel.mount(section('model'));
+      details.scrollTop = 0;
+      return;
+    }
     if (['World', 'Assets', 'Sky'].includes(workspace)) { details.innerHTML = ''; return; }
     let body = ''; const desc = nav.find(x => x[0] === workspace)?.[3] || '';
     if (workspace === 'Scene') {
       const items = entities();
-      const pl = a.play && a.play.last; const keepBox = pl ? `<div class="ws-detail-section" data-play-last><h4>Last Play</h4><p>Changed ${pl.changed.length}, added ${pl.added.length}, removed ${pl.removed.length}. The scene is as you left it.</p><button class="ws-detail-action" data-play-keep>Keep these changes</button></div>` : '';
-      body = keepBox + `<div class="ws-detail-section"><h4>Scene hierarchy</h4><div class="ws-entity-list">${items.length ? items.map(x => `<button data-entity="${esc(x.id)}" aria-pressed="${selectedEntity === x.id}">${ico('box', 16)}<span>${esc(x.id)}</span></button>`).join('') : '<p>No placed entities. Use Assets to place a prefab.</p>'}</div></div>`;
+      const pl = a.play?.last;
+      if (pl && !reviewChoices.has(pl)) reviewChoices.set(pl, new Set());
+      const keepBox = pl ? `<div class="ws-detail-section" data-play-last>
+        <h4>Review last Play</h4>
+        <p>Keep the checked changes in one undo step. Unchecked changes will be discarded.</p>
+        <div class="ws-changes">${['changed','added','removed'].map(kind => pl[kind].map(id =>
+          `<label><input type="checkbox" ${reviewChoices.get(pl).has(id) ? '' : 'checked'} data-keep-id="${esc(id)}"><small>${kind}</small><span>${esc(id)}</span></label>`
+        ).join('')).join('')}</div>
+        <button class="ws-detail-action" data-play-keep>Keep checked changes</button></div>` : '';
+      body = keepBox + `<div class="ws-detail-section ws-tree"><h4>Hierarchy <output></output></h4>${items.length ?
+        `<input type="search" placeholder="Find by ID or prefab" aria-label="Filter scene" value="${esc(filter)}">
+        <div class="ws-entity-list">${items.map(x => `<button data-entity="${esc(x.id)}" aria-pressed="${a.editor.S.sel.includes(x.id)}">${ico('box', 16)}<span>${esc(x.id)}</span><small>${esc(x.prefab || '')}</small></button>`).join('')}</div>
+        <p hidden data-empty>No matching objects</p>` :
+        '<p>Your scene is empty.</p><button class="ws-detail-action" data-go="Build">Place the first object →</button>'}</div>`;
       if (selectedEntity) {
         const r = a.core.exec({ cmd: 'entity.inspect', id: selectedEntity }), x = r.ok ? r.entity : null;
-        if (x) { const rec = x.record || x, pos = rec.transform?.position || rec.position || []; body += `<div class="ws-detail-section"><h4>Selected entity</h4><b>${esc(rec.id)}</b><p>${esc(rec.prefab)}</p><div class="ws-inspect-values">${pos.map((v, i) => `<label>${'XYZ'[i]} <input aria-label="Position ${'XYZ'[i]}" data-position="${i}" type="number" step="0.1" value="${Number(v).toFixed(3)}"></label>`).join('')}</div><button data-inspect="apply" class="ws-secondary">Apply position</button> <button data-inspect="refresh" class="ws-secondary">Refresh</button></div>`;
+        if (x) { const rec = x.record || x, pos = rec.transform?.position || rec.position || []; body += `<div class="ws-detail-section"><div class="ws-selection"><button data-edit="focus" title="Frame selection (F)">Focus</button><button data-edit="duplicate">Duplicate</button><button data-edit="remove">Delete${a.editor.S.sel.length > 1 ? ' (' + a.editor.S.sel.length + ')' : ''}</button></div><b>${esc(rec.id)}</b><p>${esc(rec.prefab)}</p><div class="ws-inspect-values">${pos.map((v, i) => `<label>${'XYZ'[i]} <input aria-label="Position ${'XYZ'[i]}" data-position="${i}" type="number" step="0.1" value="${Number(v).toFixed(3)}"></label>`).join('')}</div><button data-inspect="apply" class="ws-secondary">Apply position</button> <button data-inspect="refresh" class="ws-secondary">Refresh</button></div>`;
           body += linkSection(rec);
           const types = Object.keys(a.core.exec({ cmd: 'component.list' }).components), has = rec.components || {};
           body += `<div class="ws-detail-section"><h4>Components</h4><div class="ws-spawn-grid">${types.map(n => has[n] ? `<button data-comp-rm="${n}" aria-label="Remove ${n}">− ${n}</button>` : `<button data-comp-add="${n}" aria-label="Add ${n}">+ ${n}</button>`).join('')}</div></div>`; }
@@ -368,12 +423,54 @@ export function mountWorkspace(n0) {
     }
     details.innerHTML = `<div class="ws-panel-heading"><span>${workspace.toUpperCase()}</span><button data-action="close" aria-label="Close inspector">${ico('close', 16)}</button></div><div class="ws-detail-intro"><b>${workspace}</b><p>${desc}</p></div>${body}`; updateMetrics();
     if (workspace === 'Content') content.mount(details.querySelector('#ws-content'));
-    if (workspace === 'Scene' && selectedEntity) mountInspector();
+    if (workspace === 'Scene') {
+      const tree = details.querySelector('.ws-tree'), input = tree.querySelector('input');
+      const rows = [...tree.querySelectorAll('[data-entity]')];
+      const apply = () => {
+        const term = filter.trim().toLowerCase();
+        let count = 0;
+        for (const row of rows) {
+          row.hidden = !row.textContent.toLowerCase().includes(term);
+          if (!row.hidden) count++;
+        }
+        tree.querySelector('output').textContent = term ? count + ' / ' + rows.length : rows.length;
+        if (input) tree.querySelector('[data-empty]').hidden = !!count;
+      };
+      if (input) {
+        input.oninput = () => { filter = input.value; apply(); };
+        input.onkeydown = e => {
+          e.stopPropagation();
+          if (e.key === 'Enter') rows.find(row => !row.hidden)?.click();
+        };
+      } else filter = '';
+      apply();
+      const active = rows.find(row => !row.hidden && row.dataset.entity === selectedEntity);
+      if (active) active.parentNode.scrollTop = active.offsetTop - active.parentNode.offsetTop;
+      if (selectedEntity) mountInspector();
+    }
   }
+  on(details, 'change', e => {
+    const id = e.target.dataset.keepId, skipped = reviewChoices.get(a.play?.last);
+    if (id && skipped) {
+      if (e.target.checked) skipped.delete(id);
+      else skipped.add(id);
+    }
+  });
   on(details, 'click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.entity) { selectedEntity = b.dataset.entity; renderDetails(); }
-    if (b.hasAttribute('data-play-keep')) { const r = a.play.apply(null); ui.toast(r.msg, 5000); ui.updHist(); renderDetails(); }
+    if (b.dataset.buildTab) { buildTab = b.dataset.buildTab; renderDetails(); return; }
+    if (b.dataset.entity) { a.editor.select([b.dataset.entity], e.shiftKey); return; }
+    if (b.dataset.edit === 'focus') return a.editor.focus();
+    if (b.dataset.edit === 'duplicate') return a.editor.duplicate();
+    if (b.dataset.edit === 'remove') return a.editor.remove();
+    if (b.hasAttribute('data-play-keep')) {
+      const ids = [...details.querySelectorAll('[data-keep-id]:checked')].map(box => box.dataset.keepId);
+      if (!ids.length) return ui.toast('Check at least one change to keep.');
+      const r = a.core.exec({ cmd: 'play.apply', ids });
+      ui.toast(r.msg, 5000);
+      if (r.ok) { ui.updHist(); renderDetails(); }
+      return;
+    }
     if (b.dataset.inspect === 'apply') {
       const pos = [...details.querySelectorAll('[data-position]')].map(f => f.value.trim() === '' ? NaN : Number(f.value));
       if (pos.length !== 3 || !pos.every(Number.isFinite)) { ui.toast('Enter three valid position values'); return; }
@@ -385,7 +482,7 @@ export function mountWorkspace(n0) {
       if (b.dataset.link === 'refresh') Promise.resolve(a.core.exec({ cmd: 'assetlink.refresh', assetId: id })).then(say);
       else if (b.dataset.link === 'pin' || b.dataset.link === 'unpin') Promise.resolve(a.core.exec({ cmd: 'assetlink.pin', assetId: id, pin: b.dataset.link === 'pin' })).then(say);
       else if (b.dataset.link === 'open') location.href = L.openSource(id);
-      else if (b.dataset.link === 'place') Promise.resolve(a.core.exec({ cmd: 'assetlink.use', id: b.dataset.source, at: [0, 0] })).then(r => { if (r.ok) selectedEntity = r.entity; say(r); });
+      else if (b.dataset.link === 'place') Promise.resolve(a.core.exec({ cmd: 'assetlink.use', id: b.dataset.source, at: [0, 0] })).then(r => { if (r.ok) selectEntity(r.entity); say(r); });
     }
     if (b.dataset.inspect) renderDetails();
     if (b.dataset.go) setWorkspace(b.dataset.go);
@@ -418,12 +515,26 @@ export function mountWorkspace(n0) {
     wasBusy = busy();
   }
   // keep the hierarchy honest after undo, redo, placement and imports (not while the user is typing in it)
-  const onCore = () => { if (workspace === 'Scene' && !details.contains(document.activeElement)) renderDetails(); };
+  const onCore = () => {
+    if (workspace !== 'Scene') return;
+    const input = details.querySelector('.ws-tree input');
+    const filtering = input && input === document.activeElement;
+    if (!filtering && details.contains(document.activeElement) && document.activeElement.matches('input,select,textarea')) return;
+    const cursor = filtering && input.selectionStart;
+    renderDetails();
+    if (filtering) {
+      const next = details.querySelector('.ws-tree input');
+      next?.focus({ preventScroll: true });
+      next?.setSelectionRange(cursor, cursor);
+    }
+  };
   a.core.on(onCore);
   syncWorkspace(); renderDetails(); updateMetrics();
   const timer = setInterval(updateMetrics, 750);
 
   function dispose() {
+    a.editor.onSelection = null;
+    dock.insertBefore(ui.el('panel'), ui.el('groups'));
     clearInterval(timer); a.core.listeners.delete(onCore); ac.abort(); if (dlgDone) dlgDone(false);
     patches.reverse().forEach(f => f()); added.forEach(n => n.remove()); brandKids.forEach(n => n.remove()); dockHead?.remove(); brand.classList.remove('ws-brand', 'ws-brand');
     const m = mode.querySelector('[data-m=explore]'); if (m) m.textContent = modeText[0] || 'Explore'; const e2 = mode.querySelector('[data-m=edit]'); if (e2) e2.textContent = modeText[1] || 'Edit';

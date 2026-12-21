@@ -386,9 +386,20 @@ async function start(choice) {
   if (choice === 'world') { app.engine.start('world'); return; }
   if (choice === 'continue') { const ok = await core.restore(); if (!ok) { app.newScene('coast'); ui.toast('No saved scene, started the coast'); } else ui.toast('Restored your last scene'); }
   else app.newScene(choice === 'blank' ? 'blank' : choice === 'island' ? 'island' : 'coast');
-  if (choice === 'blank') { app.setMode('edit'); ui.setGroup(4); ui.say('Blank level: drag pieces in from Level kit, then press E (or Play) to run around in it. Sample level places an example.', 9000); }
-  app.rig.setView(Math.atan2(-Math.sin(app.spawn[2]), -Math.cos(app.spawn[2])) + Math.PI + 0.35, 0.2, 5.4); app.rig.snap();
-  ui.render(); ui.updHist(); ui.brand(); ui.say('Drag to look · WASD to walk · E to edit the land', 9000);
+  const blank = choice === 'blank';
+  if (blank) {
+    app.setMode('edit');
+    app.editor.S.cat = ''; app.editor.S.q = '';
+    app.editor.setTool('select');
+    app.editor.select([]);
+    app.cam.target.set(player.pos.x, terrain.hAt(player.pos.x, player.pos.z), player.pos.z);
+    ui.setGroup(4);
+  }
+  const yaw = Math.atan2(-Math.sin(app.spawn[2]), -Math.cos(app.spawn[2])) + Math.PI + 0.35;
+  app.rig.setView(yaw, blank ? 0.69 : 0.2, blank ? 18 : 5.4);
+  app.rig.snap();
+  ui.render(); ui.updHist(); ui.brand();
+  ui.say(blank ? 'Drag a piece onto the grid · Right-drag to orbit · E to play' : 'Drag to look · WASD to walk · E to edit the land', 9000);
 }
 for (const t of [templates.firstLight, templates.horde, templates.encounters, templates.mma]) app.engine.use(t);
 app.mech = createMechPanel(app, c => n0.exec(c));   // Mechanics & Physics workspace (F8)
@@ -421,7 +432,7 @@ if (window.__N0_PLAYER__) {
     };
   }
   (async () => { try { for (const m of P.assets || []) { try { app.assets.register({ ...m, url: 'imported/' + m.id + '.glb' }); } catch (e) { console.warn(e.message); } } if (P.project) { if (!await app.openPlayerScene(P.project.startScene)) throw new Error('The project start scene could not be opened.'); } else if (P.scene) await core.load(P.scene); else await start(P.route || 'blank'); for (const c of P.commands || []) core.exec(c); if (!app.engine.keepsMode(P.route)) app.setMode('explore'); document.title = P.name || document.title; app.playerReady = true; } catch (e) { ui.toast('Could not start: ' + (e.message || e)); app.playerError = String(e.message || e); } })();
-} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'soma') { ui.hideStart(); start(q); } else if (q === 'leviathan') { ui.hideStart(); import('./leviathan.js').then(m => app.geo.open(m.leviathanOpts())).then(() => ui.brand()); } else if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || app.engine.hasRoute(q) || ['city', 'starter', 'sandbox', 'proving', 'photowalk'].includes(q)) { ui.hideStart(); start(q); if (q === 'blank' && sp.get('from') === 'map') import('./mapimport.js').then(m => m.importMap(app)).then(r => { ui.say(r.msg, 9000); window.__mapImport = r; ui.render(); ui.updHist(); }).catch(e => ui.say('Map import failed: ' + e.message, 9000)); } else ui.showStart(core.hasSave()); }
+} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'project:blank-level') { ui.hideStart(); app.projects.open('blank-level').then(r => { if (!r.ok) ui.toast(r.msg); }); } else if (q === 'soma') { ui.hideStart(); start(q); } else if (q === 'leviathan') { ui.hideStart(); import('./leviathan.js').then(m => app.geo.open(m.leviathanOpts())).then(() => ui.brand()); } else if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || app.engine.hasRoute(q) || ['city', 'starter', 'sandbox', 'proving', 'photowalk'].includes(q)) { ui.hideStart(); start(q); if (q === 'blank' && sp.get('from') === 'map') import('./mapimport.js').then(m => m.importMap(app)).then(r => { ui.say(r.msg, 9000); window.__mapImport = r; ui.render(); ui.updHist(); }).catch(e => ui.say('Map import failed: ' + e.message, 9000)); } else ui.showStart(core.hasSave()); }
 
 // n0world.html's "Open in Core": core.html?start=blank#from=n0world, the file waits in the hand-off store
 { if (/#from=n0world/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); let n = 0; const go = async () => { if (!(app.phys && (app.phys.ready || app.phys.failed)) && n++ < 120) return setTimeout(go, 250); const rec = await takeHandoff(); if (!rec || !rec.blob) { ui.say('Nothing to open. Open the world file again.', 6000); return; } ui.hideStart(); app.importFile(new File([rec.blob], (rec.meta && rec.meta.name) || 'world.n0world')); }; go(); } }
