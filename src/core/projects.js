@@ -111,17 +111,42 @@ export function createProjects(app) {
   };
   P.folderOf = id => store.kvGet('folder:' + id).catch(() => null);
 
+  P.exportProjectPlayer = async (id, opt = {}) => {
+    if (app.geo?.active) throw new Error('Close the live streamed map before exporting. This player only includes saved local scenes.');
+    const project = await store.loadProject(id);
+    if (!project) throw new Error('Save the project before exporting its player.');
+    store.validatePackage(project.manifest, project.scenes);
+    return P.exportPlayer({ ...opt, name: project.manifest.name, project: { startScene: project.manifest.startScene.scene, scenes: project.scenes } });
+  };
+
   // ---- Export player: one self-contained HTML (runtime, wasm, scene, assets inlined) that runs offline with no editor ----
   P.exportPlayer = async (opt = {}) => {
     const get = async (u, bin) => { const r = await fetch(u); if (!r.ok) throw new Error('Could not read ' + u + ' (' + r.status + ')'); return bin ? new Uint8Array(await r.arrayBuffer()) : r.text(); };
     let html = await get('core.html'); const js = await get('assets/core.js');
     const css = []; for (const m of html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)) css.push(await get(m[1]));
     const touch = await get('touch-guard.js'), files = {};
-    const want = new Set(KENNEY); for (const u of opt.assets || []) want.add(u);
-    if (opt.scene) for (const e of opt.scene.entities || []) { const id = e.parameters && e.parameters.assetId; if (id && app.assets.has(id)) { const m = app.assets.meta(id); if (m.url) want.add(m.url); } }
-    const imp = []; if (opt.scene) { const ids = store.assetIds([opt.scene]); for (const x of app.importer.bundle(ids)) { files['imported/' + x.meta.id + '.glb'] = b64(x.bytes); imp.push(x.meta); } const walk = o => { if (!o || typeof o !== 'object') return; for (const v of Object.values(o)) { if (typeof v === 'string' && /^assets\/[^?]+\.(ogg|mp3|wav|png|jpe?g|webp|glb)$/i.test(v)) want.add(v); else if (typeof v === 'object') walk(v); } }; walk(opt.scene); }   // imported models and every file the scene names travel inside the HTML
-    for (const u of want) { try { files[u] = b64(await get(u, true)); } catch (e) { /* optional asset: the player runs without it */ } }
-    const player = { name: opt.name || app.name, debug: !!opt.debug, scene: opt.scene || null, route: opt.route || null, commands: opt.commands || [], files: Object.keys(files), assets: imp };
+    const want = new Set(KENNEY), required = new Set();
+    for (const u of opt.assets || []) want.add(u);
+    const docs = opt.project ? Object.values(opt.project.scenes) : opt.scene ? [opt.scene] : [];
+    const ids = store.assetIds(docs), imported = app.importer.bundle(ids), embeddedIds = new Set(imported.map(x => x.meta.id));
+    const imp = [];
+    for (const x of imported) { files['imported/' + x.meta.id + '.glb'] = b64(x.bytes); imp.push(x.meta); }
+    for (const id of ids) {
+      if (embeddedIds.has(id)) continue;
+      const meta = app.assets.has(id) ? app.assets.meta(id) : null;
+      if (meta?.url) { want.add(meta.url); if (opt.project) required.add(meta.url); }
+      else if (!meta && opt.project) throw new Error('A saved scene uses missing asset "' + id + '". Restore the asset before exporting.');
+    }
+    const walk = o => { if (!o || typeof o !== 'object') return; for (const v of Object.values(o)) {
+      if (typeof v === 'string' && /^assets\/[^?]+\.(ogg|mp3|wav|png|jpe?g|webp|glb)$/i.test(v)) { want.add(v); if (opt.project) required.add(v); }
+      else if (typeof v === 'object') walk(v);
+    } };
+    docs.forEach(walk);
+    for (const u of want) {
+      try { files[u] = b64(await get(u, true)); }
+      catch (e) { if (required.has(u)) throw new Error('Could not include scene asset "' + u + '". Check the asset and try again.'); /* optional runtime assets can fall back */ }
+    }
+    const player = { name: opt.name || app.name, debug: !!opt.debug, scene: opt.scene || null, project: opt.project || null, route: opt.route || null, commands: opt.commands || [], files: Object.keys(files), assets: imp };
     const shim = `window.__N0_PLAYER__=${JSON.stringify(player).replace(/</g, '\\u003c')};window.__N0_FILES__=${JSON.stringify(files)};(()=>{const of=window.fetch.bind(window),f=window.__N0_FILES__;window.fetch=(u,o)=>{const k=String(u).split('?')[0].replace(/^\\.\\//,'');if(f[k]){const s=atob(f[k]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return Promise.resolve(new Response(b,{status:200}));}return of(u,o);};})();`;
     html = html.replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/<link rel="stylesheet" href="[^"]+">\n?/g, '').replace('<script src="touch-guard.js"></script>', '<style>' + css.join('\n') + '</style><script>' + touch.replace(/<\/script/g, '<\\/script') + '</script>');
     const tag = /<script type="module" src="assets\/core\.js[^"]*"><\/script>/; if (!tag.test(html)) throw new Error('Could not inline the runtime (core.html changed shape).');

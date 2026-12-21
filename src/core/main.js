@@ -410,7 +410,17 @@ app.importer = createImporter(app); app.importer.restore(); app.models = createM
 // Export player: a published HTML sets window.__N0_PLAYER__ ({scene | route, commands}); run it with no editor chrome and no autosave
 if (window.__N0_PLAYER__) {
   const P = window.__N0_PLAYER__; document.body.dataset.player = '1'; app.save.use('player:' + (P.name || 'default')); addEventListener('pagehide', () => app.save.commit()); core.noSave = true; ui.hideStart();
-  (async () => { try { for (const m of P.assets || []) { try { app.assets.register({ ...m, url: 'imported/' + m.id + '.glb' }); } catch (e) { console.warn(e.message); } } if (P.scene) await core.load(P.scene); else await start(P.route || 'blank'); for (const c of P.commands || []) core.exec(c); if (!app.engine.keepsMode(P.route)) app.setMode('explore'); document.title = P.name || document.title; app.playerReady = true; } catch (e) { ui.toast('Could not start: ' + (e.message || e)); app.playerError = String(e.message || e); } })();
+  if (P.project) {
+    let opening = false;
+    app.openPlayerScene = async id => {
+      if (opening || !Object.hasOwn(P.project.scenes, id)) return false;
+      opening = true;
+      try { await core.load(P.project.scenes[id]); app.setMode('explore'); app.playerScene = id; return true; }
+      catch (error) { ui.toast('Could not open scene: ' + (error.message || error)); return false; }
+      finally { opening = false; }
+    };
+  }
+  (async () => { try { for (const m of P.assets || []) { try { app.assets.register({ ...m, url: 'imported/' + m.id + '.glb' }); } catch (e) { console.warn(e.message); } } if (P.project) { if (!await app.openPlayerScene(P.project.startScene)) throw new Error('The project start scene could not be opened.'); } else if (P.scene) await core.load(P.scene); else await start(P.route || 'blank'); for (const c of P.commands || []) core.exec(c); if (!app.engine.keepsMode(P.route)) app.setMode('explore'); document.title = P.name || document.title; app.playerReady = true; } catch (e) { ui.toast('Could not start: ' + (e.message || e)); app.playerError = String(e.message || e); } })();
 } else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'soma') { ui.hideStart(); start(q); } else if (q === 'leviathan') { ui.hideStart(); import('./leviathan.js').then(m => app.geo.open(m.leviathanOpts())).then(() => ui.brand()); } else if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || app.engine.hasRoute(q) || ['city', 'starter', 'sandbox', 'proving', 'photowalk'].includes(q)) { ui.hideStart(); start(q); if (q === 'blank' && sp.get('from') === 'map') import('./mapimport.js').then(m => m.importMap(app)).then(r => { ui.say(r.msg, 9000); window.__mapImport = r; ui.render(); ui.updHist(); }).catch(e => ui.say('Map import failed: ' + e.message, 9000)); } else ui.showStart(core.hasSave()); }
 
 // n0world.html's "Open in Core": core.html?start=blank#from=n0world, the file waits in the hand-off store
