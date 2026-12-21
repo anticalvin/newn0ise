@@ -31,31 +31,57 @@
 #lab .lab-drawer input[type=range]{min-height:32px;margin-block:2px;touch-action:pan-y}
 @media(pointer:coarse){#lab .lab-drawer input[type=range]{min-height:44px}}
 
-/* Play / Code toggle and the fixed-preview layout (phones and narrow windows) */
+/* In compact layouts the single Play/Code switch owns source visibility.
+   Wide desktops keep the existing independent Source pane. */
+.lab-workbench{display:contents}
 #lab .lab-play{display:none}
-@media(max-width:849px){
+@media(max-width:959px),(max-height:549px){
+ #lab .widebar{display:block;margin-bottom:6px;min-height:0}
+ #lab .widebar .desk-title,#lab .widebar .lab-word,#lab .widebar .desk-src{display:none}
+ #lab .widebar .actions{display:flex;justify-content:space-between;flex-wrap:wrap;width:100%;gap:4px}
+ #lab .lab-modes{margin:0}
+ #lab .lab-modes button{padding-inline:8px;min-width:51px}
+ #lab #pause{margin:0}
+ #lab .lab-play{display:flex;gap:2px;padding:3px;border-radius:99px;background:#ffffff0d}
+ #lab .lab-play button{min-height:44px;min-width:51px;padding-inline:6px;border-radius:99px;font:inherit;font-size:13px;color:var(--n-mute,#a3a59b);background:none;border:0}
+ #lab .lab-play button[aria-pressed=true]{background:var(--n-acc,#e9e4d8);color:var(--n-on-acc,#161714)}
+ #lab .lab-play button:focus-visible{outline:2px solid var(--n-acc,#e9e4d8);outline-offset:2px}
+ #lab[data-lm=play] .editor{display:none}
+ #lab[data-lm=code] :is(.lab-drawers,#lab-actions,#vector-actions){display:none}
+ #lab[data-lm=code] .editor{flex:1 1 0;min-height:100px;display:flex;flex-direction:column;max-height:none;overflow:hidden}
+ #lab[data-lm=code] .code-wrap,#lab[data-lm=code] .cmhost{flex:1 1 auto;height:100%;min-height:0}
+ #lab[data-lm=code] .code-wrap textarea,#lab[data-lm=code] .code-wrap .cm-editor{height:100%;min-height:0}
+}
+@media(max-width:849px), (max-width:959px) and (orientation:portrait){
  html:has(#lab),body:has(#lab){overflow:hidden;height:100dvh}
  #lab{display:flex;flex-direction:column;height:calc(100dvh - 64px);min-height:0;overflow:hidden}
  #lab>*{flex:none}
- #lab .lab-preview{max-height:none;flex:1 1 0;min-height:200px;border-radius:18px;margin-inline:0}
- #lab .lab-word{display:none}
- #lab .widebar{margin-bottom:6px}
- #lab .widebar .actions{width:100%;justify-content:space-between}
+ #lab .lab-preview{max-height:none;flex:1 1 0;min-height:clamp(132px,24dvh,210px);border-radius:18px;margin-inline:0}
+ #lab[data-lm=code] .lab-preview{flex:0 0 clamp(112px,27dvh,250px);min-height:0}
  #lab .status-line{padding-block:2px;min-height:0}
  #lab #meshbar:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center}#lab #meshbar span{flex:1 1 100%}#lab #meshbar .pill{flex:1 1 28%;min-height:44px}
  #lab .lab-meta{padding-block:2px;min-height:56px;align-items:center}
  #lab .lab-actions button{min-height:48px}
- #lab .lab-play{display:flex;gap:4px;padding:3px;margin:0 12px;border-radius:99px;background:#ffffff0d;align-self:center}
- #lab .lab-play button{min-height:44px;min-width:88px;border-radius:99px;font:inherit;font-size:13px;color:var(--n-mute,#a3a59b);background:none;border:0}
- #lab .lab-play button[aria-pressed=true]{background:var(--n-acc,#e9e4d8);color:var(--n-on-acc,#161714)}
- #lab .lab-play button:focus-visible{outline:2px solid var(--n-acc,#e9e4d8);outline-offset:2px}
- #lab .lab-drawers{flex:0 1 auto;min-height:0;max-height:46dvh;overflow-y:auto;overscroll-behavior:contain;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ #lab .lab-drawers{flex:0 1 auto;min-height:0;max-height:38dvh;overflow-y:auto;overscroll-behavior:contain;padding-bottom:max(12px,env(safe-area-inset-bottom))}
  #lab .lab-drawers:not(:has(>.lab-drawer:not([hidden]))){display:none}
- #lab[data-lm=play] .editor{display:none}
- #lab[data-lm=code] :is(.lab-drawers,#lab-actions,#vector-actions){display:none}
- #lab[data-lm=code] .editor{flex:1 1 0;min-height:0;display:flex;flex-direction:column;max-height:none;overflow:hidden}
- #lab[data-lm=code] .code-wrap{flex:1 1 auto;height:auto;min-height:0}
- #lab[data-lm=code] .code-wrap textarea,#lab[data-lm=code] .code-wrap .cm-editor{height:100%}
+}
+/* On a short landscape screen, keep one canvas and one scrolling workbench side by side.
+   Otherwise the fixed minimum preview height pushes tools below the viewport. */
+@media(orientation:landscape) and (max-height:549px){
+ html:has(#lab),body:has(#lab){overflow:hidden;height:100dvh}
+ main.shell:has(#lab){display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;width:100%;max-width:none;overflow:hidden;
+  padding:max(0px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left))}
+ main.shell:has(#lab)>.header{height:48px;min-height:0;margin:0}
+ #lab{display:grid;grid-template-areas:"bar bar" "preview tools";grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:6px 10px;
+  width:100%;max-width:none;height:auto;min-height:0;margin:0;padding:6px;overflow:hidden}
+ #lab .widebar{grid-area:bar;margin:0}
+ #lab .widebar .actions{justify-content:flex-end}
+ #lab .lab-preview,#lab[data-lm=code] .lab-preview{grid-area:preview;align-self:stretch;height:auto;min-height:0;margin:0}
+ #lab .lab-workbench{grid-area:tools;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
+ #lab .lab-workbench>*{flex:none}
+ #lab .lab-drawers{max-height:none;overflow:visible}
+ #lab .lab-meta{min-height:48px}
+ #lab[data-lm=code] .editor{min-height:176px}
 }
 
 #lab #vector-meta{flex-wrap:wrap;gap:8px}

@@ -3014,14 +3014,16 @@ async function exportGIF(sec,width,setMsg,boom){
   const fps=12,n=sec*fps,w=width,h=Math.round(width*canvas.height/canvas.width);
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d',{willReadFrequently:true});
   const frames=[];ST.clean=true;
-  for(let i=0;i<n;i++){
-    const t0=performance.now();
-    await new Promise(r=>requestAnimationFrame(r));
-    cx.drawImage(canvas,0,0,w,h);frames.push(cx.getImageData(0,0,w,h).data);
-    setMsg(`Capturing ${i+1}/${n}`);
-    const wait=1000/fps-(performance.now()-t0);if(wait>0)await new Promise(r=>setTimeout(r,wait));
-  }
-  ST.clean=false;if(boom)frames.push(...frames.slice(1,-1).reverse());setMsg('Encoding GIF…');await new Promise(r=>setTimeout(r,30));
+  try{
+    for(let i=0;i<n;i++){
+      const t0=performance.now();
+      await new Promise(r=>requestAnimationFrame(r));
+      cx.drawImage(canvas,0,0,w,h);frames.push(cx.getImageData(0,0,w,h).data);
+      setMsg(`Capturing ${i+1}/${n}`);
+      const wait=1000/fps-(performance.now()-t0);if(wait>0)await new Promise(r=>setTimeout(r,wait));
+    }
+  }finally{ST.clean=false;}
+  if(boom)frames.push(...frames.slice(1,-1).reverse());setMsg('Encoding GIF…');await new Promise(r=>setTimeout(r,30));
   return encodeGIF(frames,w,h,1000/fps);
 }
 
@@ -3037,7 +3039,7 @@ async function exportImage(o,msg){
   const [dw,dh]=expDims(SZ.cw||canvas.clientWidth,SZ.ch||canvas.clientHeight,o.mul);
   msg(`Rendering ${dw}×${dh}…`);
   const r=await renderImage(o.mul,o.fmt,(o.iq||92)/100);
-  if(!r.blob){toast('Couldn’t render that size. Try 2x or a smaller size.');return;}
+  if(!r.blob)throw Error('Couldn’t render that size. Choose a smaller image and try again.');
   const ext=r.blob.type==='image/jpeg'?'jpg':r.blob.type==='image/webp'?'webp':'png';
   if(o.fmt===2&&ext!=='webp')toast('This browser can’t save WebP, saved '+ext.toUpperCase()+' instead');
   deliver(r.blob,stamp()+(o.mul>1?'@'+o.mul+'x':'')+'.'+ext,false);
@@ -3174,9 +3176,13 @@ function paintCamUI(){
 function composite(){const o=document.createElement('canvas');o.width=canvas.width;o.height=canvas.height;const g=o.getContext('2d');g.drawImage(canvas,0,0);
   drawOverlay(g,o.width,o.height,CAMS[camIx],{keep:true,shots:camShots,text:camText,t:camRecOn?(performance.now()-camRec0)/1000:0,recOn:camRecOn});return o;}
 async function camShoot(){
-  ST.clean=true;await frames2();const o=composite();ST.clean=false;
+  if(!canCapture('Taking a photo'))return false;
+  let o;ST.clean=true;try{await frames2();o=composite();}finally{ST.clean=false;}
   const blob=await new Promise(r=>o.toBlob(r,'image/jpeg',.93));
-  if(blob){camShots++;lsSet('n0ise.shots',camShots);const u=$('#camui');u.classList.add('flash');setTimeout(()=>u.classList.remove('flash'),120);buzz(25);await rollAdd(blob,stamp()+'.jpg',false);}
+  if(!blob){toast('Couldn’t capture a photo. Try again.');return false;}
+  camShots++;lsSet('n0ise.shots',camShots);
+  const u=$('#camui');u.classList.add('flash');setTimeout(()=>u.classList.remove('flash'),120);buzz(25);
+  return !!(await rollAdd(blob,stamp()+'.jpg',false));
 }
 /* ---- camera recording on the shared recorder (src/recorder.js) ---- */
 let IOSCAM=null,camShots=0;try{camShots=+(localStorage.getItem('n0ise.shots')||0)||0;}catch(e){}
@@ -3387,27 +3393,51 @@ function buildCamUI(){
    new MutationObserver(syncT).observe(u,{attributes:true,attributeFilter:['class']});syncT();}
   u.dataset.kind=camKind;
   let hold=0,holdRec=false,downBusy=false;
-  const takePhoto=async()=>{if(camBusy)return;camBusy=true;
-    for(let n=camTimer;n>0;n--){cd.hidden=false;cd.textContent=n;buzz(8);await new Promise(r=>setTimeout(r,1000));}cd.hidden=true;
+  const takePhoto=async()=>{
+    if(camBusy)return;camBusy=true;
     try{
+      for(let n=camTimer;n>0;n--){cd.hidden=false;cd.textContent=n;buzz(8);await new Promise(r=>setTimeout(r,1000));if(!CAMMODE)return;}
+      cd.hidden=true;
       if(IOSCAM)IOSCAM.sound();
-      if(camKind==='burst'){for(let i=0;i<8;i++){await camShoot();buzz(6);await new Promise(r=>setTimeout(r,90));}toast('Burst of 8 saved to the roll');}
-      else if(camKind==='bracket'){const e0=PRO.ev;for(const d of[-1,0,1]){PRO.ev=Math.max(-2,Math.min(2,e0+d));applyPro();await frames2();await camShoot();buzz(6);}PRO.ev=e0;applyPro();toast('Bracket of 3 saved: darker, normal, brighter');}
-      else await withFlash(camShoot);
-    }finally{camBusy=false;}};
+      if(camKind==='burst'){
+        let saved=0;for(let i=0;i<8&&CAMMODE;i++){if(await camShoot())saved++;else break;buzz(6);await new Promise(r=>setTimeout(r,90));}
+        if(saved)toast(`Saved ${saved} of 8 burst photos to Roll.`);
+      }else if(camKind==='bracket'){
+        const e0=PRO.ev;let saved=0;
+        try{for(const d of[-1,0,1]){if(!CAMMODE)break;PRO.ev=Math.max(-2,Math.min(2,e0+d));applyPro();await frames2();if(await camShoot())saved++;else break;buzz(6);}}
+        finally{PRO.ev=e0;applyPro();}
+        if(saved)toast(`Saved ${saved} of 3 exposure photos to Roll.`);
+      }else{
+        let saved=false;await withFlash(async()=>{saved=await camShoot();});if(saved)toast('Photo saved to Roll.');
+      }
+    }catch(e){toast('Couldn’t capture a photo. Try again.');}
+    finally{cd.hidden=true;camBusy=false;}
+  };
+  const activate=()=>{
+    if(!CAMMODE||camBusy)return;
+    if(camRecorder.state==='recording'){camRecorder.stop('user');buzz(12);return;}
+    if(camRecorder.busy)return;
+    if(camMode==='video'){buzz(20);camRecStart();}
+    else void takePhoto();
+  };
   sh.addEventListener('pointerdown',e=>{e.preventDefault();try{sh.setPointerCapture(e.pointerId);}catch(_){}
     downBusy=camRecorder.state==='stopping'||camRecorder.state==='saving'||camBusy;holdRec=false;if(downBusy)return;
     if(camRecorder.state==='recording')return; /* the release below stops it */
     if(camMode==='photo')hold=setTimeout(()=>{holdRec=true;buzz(20);camRecStart();},380);});
-  sh.addEventListener('pointerup',async()=>{
+  sh.addEventListener('pointerup',()=>{
     clearTimeout(hold);if(downBusy)return;
-    if(camRecorder.state==='recording'||camRecorder.state==='arming'){if(camRecorder.state==='arming'&&!holdRec&&camMode==='video'){return;}camRecorder.stop('user');buzz(12);return;}
-    if(holdRec){holdRec=false;return;}
-    if(camMode==='video'){buzz(20);camRecStart();return;}
-    await takePhoto();});
-  sh.addEventListener('pointercancel',()=>{clearTimeout(hold);if(holdRec||camRecorder.state==='arming')camRecorder.stop('cancel');});
+    if(camRecorder.state==='arming'){if(holdRec||camMode!=='video')camRecorder.stop('user');return;}
+    if(holdRec&&camRecorder.state!=='recording'){holdRec=false;return;}
+    activate();
+  });
+  sh.addEventListener('pointercancel',()=>{clearTimeout(hold);if(holdRec||camRecorder.state==='arming')camRecorder.stop('cancel');holdRec=false;});
   sh.addEventListener('contextmenu',e=>e.preventDefault());
-  document.addEventListener('keydown',e=>{if(CAMMODE&&e.code==='Space'&&!/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')){e.preventDefault();if(camRecorder.busy&&camRecorder.state==='recording')camRecorder.stop('user');else if(!camRecorder.busy)camMode==='video'?camRecStart():takePhoto();}});
+  // Native keyboard/AT activation has no pointer click count. Pointer taps are handled above once.
+  sh.addEventListener('click',e=>{if(e.detail===0)activate();});
+  document.addEventListener('keydown',e=>{
+    if(!CAMMODE||e.code!=='Space'||e.repeat||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.target!==document.body||$('.sheet,dialog[open]'))return;
+    e.preventDefault();activate();
+  });
   setInterval(()=>{if(!CAMMODE)return;if(camFps){fp.hidden=false;fp.textContent=Math.round(V.fps)+' fps';}else fp.hidden=true;drawCamOv();histTick();aidTick();},camRecOn?100:250);
   addEventListener('resize',()=>{if(CAMMODE)setTimeout(()=>{if(!camAspLock){const a=camAsp(CAMS[camIx].aspect);if(a!==P.aspect){P.aspect=a;V.sizeKey='';}}paintCamUI();},60);});
   camThumbUpdate();
@@ -3467,6 +3497,7 @@ async function openCamera(o){
   camThumbUpdate();setTimeout(paintCamUI,120);
   /* the clean Shoot view is the default: picture, Shutter, Looks and Roll in fixed places. A badge says whether this is the live camera or the sample picture. */
   {const u=$('#camui');if(u){u.classList.add('shoot');const sb=$('#camshootb');sb&&sb.setAttribute('aria-pressed',true);
+    const sw=u.querySelector('.camswap');if(sw){sw.textContent='Looks';sw.setAttribute('aria-label','Browse camera looks');}
     let b=$('#camsrc');if(!b){b=el('div','camsrc');b.id='camsrc';b.setAttribute('role','status');u.appendChild(b);}
     b.dataset.src=camDemo?'sample':'live';b.textContent=camDemo?'Sample picture · no camera':'Live camera';}}
 }
@@ -3505,40 +3536,96 @@ function toggleRec(sec,opt){opt=opt||{};
 let busy=false;
 function openExport(){
   if($('.sheet')||!canCapture('Export'))return;
-  const sh=el('div','sheet'),o={len:4,w:480,mul:1,fmt:0,boom:0,q:VQ(),fps:30,iq:92};
-  sh.innerHTML=`<div class="xp"><div class="xh"><h3>Export</h3><button class="btn" id="xc2" type="button">Close</button></div>
-  <figure class="xpv"><canvas id="xpvc" aria-label="Preview of what will be exported"></canvas><figcaption><b id="xpvd"></b><span id="xpvs">Estimating size…</span></figcaption></figure>
-  <div class="cl">Length</div><div class="chips" data-k="len"><button class="chip" data-v="2">2s</button><button class="chip" data-v="4">4s</button><button class="chip" data-v="8">8s</button></div>
-  <div class="cl">Video quality</div><div class="chips" data-k="q"><button class="chip" data-v="0">Standard</button><button class="chip" data-v="1">High</button><button class="chip" data-v="2">Max</button></div>
-  <div class="cl">Video frame rate</div><div class="chips" data-k="fps"><button class="chip" data-v="30">30</button><button class="chip" data-v="60">60</button></div><p class="cl" id="xe"></p>
-  <div class="cl">GIF size</div><div class="chips" data-k="w"><button class="chip" data-v="320">Small</button><button class="chip" data-v="480">Medium</button><button class="chip" data-v="640">Large</button></div>
-  <div class="cl">GIF loop</div><div class="chips" data-k="boom"><button class="chip" data-v="0">Forward</button><button class="chip" data-v="1">Boomerang</button></div>
-  <div class="cl">Image size</div><div class="chips" data-k="mul"><button class="chip" data-v="1">1x</button><button class="chip" data-v="2">2x</button><button class="chip" data-v="4">4x</button></div>
-  <div class="cl">Image format</div><div class="chips" data-k="fmt"><button class="chip" data-v="0">PNG</button><button class="chip" data-v="1">JPG</button><button class="chip" data-v="2">WebP</button></div>
-  <div class="cl" id="xiql">Image quality</div><div class="chips" data-k="iq" id="xiq"><button class="chip" data-v="75">Smaller</button><button class="chip" data-v="92">Balanced</button><button class="chip" data-v="100">Best</button></div>
-  <button class="btn primary big" id="xg">Loop GIF</button><button class="btn big" id="xv">Video</button><button class="btn big" id="xp">Image</button>
-  <button class="btn" id="xb">Batch images…</button><button class="btn" id="xj">Projects…</button><input type="file" id="xbf" accept="image/*" multiple hidden>
-  <p id="xd"></p><p id="xm"></p><button class="btn" id="xc">Close</button></div>`;
+  const sh=el('div','sheet'),o={kind:'image',len:4,w:480,mul:1,fmt:0,boom:0,q:VQ(),fps:30,iq:92};
+  const opts=(key,label,values,kinds,id='')=>`<div class="xoption" data-export-for="${kinds}"${id?' id="'+id+'"':''}><div class="cl">${label}</div><div class="chips" role="group" aria-label="${label}" data-k="${key}">${values.map(([n,t])=>`<button type="button" class="chip" data-v="${n}">${t}</button>`).join('')}</div></div>`;
+  sh.innerHTML=`<div class="xp x-export"><div class="xh"><h3>Export</h3><button class="btn" id="xc2" type="button">Close</button></div>
+  <div class="x-modes" role="group" aria-label="Export type">${[['image','Image'],['video','Video'],['gif','GIF']].map(([id,name])=>`<button type="button" class="chip" data-kind="${id}">${name}</button>`).join('')}</div>
+  <div class="x-export-body">
+    <figure class="xpv"><canvas id="xpvc" aria-label="Preview of what will be exported"></canvas><figcaption><b id="xpvd"></b><span id="xpvs"></span></figcaption></figure>
+    ${opts('mul','Image size',[[1,'1x'],[2,'2x'],[4,'4x']],'image')}
+    ${opts('fmt','Image format',[[0,'PNG'],[1,'JPG'],[2,'WebP']],'image')}
+    ${opts('iq','Image quality',[[75,'Smaller'],[92,'Balanced'],[100,'Best']],'image','xiq')}
+    ${opts('len','Length',[[2,'2s'],[4,'4s'],[8,'8s']],'video gif')}
+    ${opts('q','Video quality',[[0,'Standard'],[1,'High'],[2,'Max']],'video')}
+    ${opts('fps','Video frame rate',[[30,'30 fps'],[60,'60 fps']],'video')}
+    ${opts('w','GIF size',[[320,'Small'],[480,'Medium'],[640,'Large']],'gif')}
+    ${opts('boom','GIF loop',[[0,'Forward'],[1,'Boomerang']],'gif')}
+  </div>
+  <div class="x-export-footer">
+    <p id="xm" role="status"></p>
+    <div class="x-export-actions">
+      <button type="button" class="btn primary" id="xp" data-export-for="image">Export PNG</button>
+      <button type="button" class="btn primary" id="xv" data-export-for="video">Export video</button>
+      <button type="button" class="btn primary" id="xg" data-export-for="gif">Export GIF</button>
+      <button type="button" class="btn" id="xb" data-export-for="image">Batch images…</button>
+      <button type="button" class="btn" id="xj">Projects…</button>
+    </div>
+    <input type="file" id="xbf" accept="image/*" multiple hidden>
+  </div></div>`;
   document.body.appendChild(sh);
-  const sync=()=>sh.querySelectorAll('.chips').forEach(r=>r.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===o[r.dataset.k])));const upd=()=>{const[dw,dh]=expDims(SZ.cw||canvas.clientWidth,SZ.ch||canvas.clientHeight,o.mul);$('#xd',sh).textContent=`Image: ${dw}×${dh}`+(Math.max(dw,dh)>=exportCap()?' (largest this device allows)':'');};upd();
-  const est=()=>{const k=Math.min(1,QUALITY[o.q].max/Math.max(canvas.width,canvas.height)),w=Math.round(canvas.width*k),h=Math.round(canvas.height*k);$('#xe',sh).textContent=`Video: ${w} × ${h}, ${o.fps} fps, about ${estimateMB(w,h,o.fps,o.len,o.q).toFixed(1)} MB for ${o.len} s`;};
-  /* live preview and an image size estimate: the current frame encoded small in the chosen format, scaled by area */
-  const pvc=$('#xpvc',sh);let pvT=0;
-  const preview=()=>{clearTimeout(pvT);pvT=setTimeout(()=>{try{const[dw,dh]=expDims(SZ.cw||canvas.clientWidth,SZ.ch||canvas.clientHeight,o.mul),k=Math.min(1,360/Math.max(canvas.width,canvas.height));
-    pvc.width=Math.max(1,Math.round(canvas.width*k));pvc.height=Math.max(1,Math.round(canvas.height*k));const g=pvc.getContext('2d');g.drawImage(canvas,0,0,pvc.width,pvc.height);
-    const fm=['image/png','image/jpeg','image/webp'][o.fmt];$('#xpvd',sh).textContent=dw+' × '+dh+' · '+['PNG','JPG','WebP'][o.fmt];
-    const qv=$('#xiq',sh),ql=$('#xiql',sh);qv.hidden=ql.hidden=o.fmt===0;
-    pvc.toBlob(b=>{if(!b)return;const mb=b.size*(dw*dh)/(pvc.width*pvc.height)*(o.fmt===0?.85:1)/1048576;$('#xpvs',sh).textContent='About '+(mb<1?Math.max(.1,mb*1024).toFixed(0)+' KB':mb.toFixed(1)+' MB');},fm,o.iq/100);}catch(e){$('#xpvs',sh).textContent='';}},60);};
-  sh.querySelectorAll('.chips').forEach(r=>r.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b&&!busy){o[r.dataset.k]=+b.dataset.v;if(r.dataset.k==='q')lsSet('n0ise.vq',o.q+1);sync();upd();est();preview();}}));sync();est();preview();setTimeout(()=>{const bx=sh.querySelector('.xp');if(bx)bx.scrollTop=0;},90);
-  const msg=t=>{$('#xm',sh).textContent=t;};
-  const run=async f=>{if(busy)return;busy=true;sh.classList.add('busy');try{await f();}catch(e){console.error(e);toast('Export failed, try a smaller size');}busy=false;sh.classList.remove('busy');msg('');};
-  const close=()=>{if(!busy)sh.remove();};
-  $('#xc',sh).addEventListener('click',close);$('#xc2',sh).addEventListener('click',close);sh.addEventListener('pointerdown',e=>{if(e.target===sh)close();});
+  const pvc=$('#xpvc',sh),progress=$('#xm',sh),names=['PNG','JPG','WebP'];
+  let pvT=0,revision=0;
+  const msg=t=>{progress.textContent=t;};
+  const sync=()=>{
+    for(const node of sh.querySelectorAll('[data-export-for]'))node.hidden=!node.dataset.exportFor.split(' ').includes(o.kind)||(node.id==='xiq'&&o.fmt===0);
+    for(const b of sh.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',b.dataset.kind===o.kind);
+    for(const r of sh.querySelectorAll('[data-k]'))for(const b of r.querySelectorAll('.chip'))b.setAttribute('aria-pressed',+b.dataset.v===o[r.dataset.k]);
+    $('#xp',sh).textContent='Export '+names[o.fmt];
+  };
+  const preview=()=>{
+    clearTimeout(pvT);const request=++revision,size=$('#xpvd',sh),summary=$('#xpvs',sh);
+    const [dw,dh]=expDims(SZ.cw||canvas.clientWidth,SZ.ch||canvas.clientHeight,o.mul);
+    if(o.kind==='video'){
+      const k=Math.min(1,QUALITY[o.q].max/Math.max(canvas.width,canvas.height)),w=Math.round(canvas.width*k),h=Math.round(canvas.height*k);
+      size.textContent=`${w} × ${h} · Video`;summary.textContent=`${o.len}s · ${o.fps} fps · ~${estimateMB(w,h,o.fps,o.len,o.q).toFixed(1)} MB`;
+    }else if(o.kind==='gif'){
+      size.textContent=`${o.w} × ${Math.round(o.w*canvas.height/canvas.width)} · GIF`;
+      summary.textContent=`${o.len}s capture · ${o.boom?'Boomerang':'Forward'}`;
+    }else{
+      size.textContent=`${dw} × ${dh} · ${names[o.fmt]}`;summary.textContent='Estimating size…';
+    }
+    pvT=setTimeout(()=>{
+      if(!sh.isConnected)return;
+      const k=Math.min(1,360/Math.max(canvas.width,canvas.height));
+      try{
+        pvc.width=Math.max(1,Math.round(canvas.width*k));pvc.height=Math.max(1,Math.round(canvas.height*k));
+        pvc.getContext('2d').drawImage(canvas,0,0,pvc.width,pvc.height);
+        if(o.kind!=='image')return;
+        const fmt=o.fmt,area=pvc.width*pvc.height;
+        pvc.toBlob(blob=>{
+          if(!sh.isConnected||request!==revision)return;
+          if(!blob){summary.textContent='Size estimate unavailable';return;}
+          if(fmt===2&&blob.type!=='image/webp'){summary.textContent='This browser falls back to PNG';return;}
+          const mb=blob.size*(dw*dh)/area*(fmt===0?.85:1)/1048576;
+          summary.textContent='About '+(mb<1?Math.max(.1,mb*1024).toFixed(0)+' KB':mb.toFixed(1)+' MB');
+        },IMG_FMT[fmt][0],o.iq/100);
+      }catch(e){summary.textContent='Preview unavailable';}
+    },60);
+  };
+  sh.querySelector('.x-modes').addEventListener('click',e=>{
+    const b=e.target.closest('[data-kind]');if(!b||busy)return;
+    o.kind=b.dataset.kind;sh.querySelector('.x-export-body').scrollTop=0;msg('');sync();preview();
+  });
+  sh.querySelectorAll('.chips').forEach(r=>r.addEventListener('click',e=>{
+    const b=e.target.closest('.chip');if(!b||busy)return;
+    o[r.dataset.k]=+b.dataset.v;if(r.dataset.k==='q')lsSet('n0ise.vq',o.q+1);msg('');sync();preview();
+  }));
+  sync();preview();
+  const run=async f=>{
+    if(busy)return;
+    busy=true;sh.classList.add('busy');
+    for(const b of sh.querySelectorAll('button'))b.disabled=true;
+    try{await f();msg('');}
+    catch(e){console.error(e);msg(e instanceof Error?e.message:'Export failed. Try a smaller size.');}
+    finally{busy=false;sh.classList.remove('busy');for(const b of sh.querySelectorAll('button'))b.disabled=false;}
+  };
+  const close=()=>{if(!busy){clearTimeout(pvT);sh.remove();}};
+  $('#xc2',sh).addEventListener('click',close);sh.addEventListener('pointerdown',e=>{if(e.target===sh)close();});
   $('#xp',sh).addEventListener('click',()=>run(async()=>{await exportImage(o,msg);sh.remove();}));
   $('#xb',sh).addEventListener('click',()=>$('#xbf',sh).click());
-  $('#xbf',sh).addEventListener('change',e=>run(async()=>{await exportBatch([...e.target.files],o,msg);sh.remove();}));
-  $('#xj',sh).addEventListener('click',()=>{sh.remove();openProjects();});
-  $('#xg',sh).addEventListener('click',()=>run(async()=>{const b=await exportGIF(o.len,o.w,msg,o.boom);sh.remove();deliver(b,stamp()+'.gif',false);}));
+  $('#xbf',sh).addEventListener('change',e=>{const files=[...e.target.files];e.target.value='';if(files.length)run(async()=>{await exportBatch(files,o,msg);sh.remove();});});
+  $('#xj',sh).addEventListener('click',()=>{close();openProjects();});
+  $('#xg',sh).addEventListener('click',()=>run(async()=>{const b=await exportGIF(o.len,o.w,msg,o.boom);deliver(b,stamp()+'.gif',false);sh.remove();}));
   $('#xv',sh).addEventListener('click',()=>run(async()=>{
     if(ED.active()&&ED.onExport){ED.onExport();await new Promise(r=>{const i=setInterval(()=>{msg('Exporting the timeline with sound… '+fmtTime(fxRecorder.sec||0));if(!fxRecorder.busy){clearInterval(i);r();}},300);});sh.remove();return;}
     toggleRec(o.len,{q:o.q,fps:o.fps});const t0=performance.now();
@@ -3593,7 +3680,7 @@ function wire(){
   hold.addEventListener('contextmenu',e=>e.preventDefault());
   addEventListener('keydown',e=>{
     const tg=e.target,ed=tg&&tg!==document.body&&(tg.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)&&!/^(button|checkbox|radio|range|color|file)$/.test(tg.type||''));
-    if(ed||document.querySelector('.sheet'))return;
+    if(ed||CAMMODE||e.defaultPrevented||document.querySelector('.sheet'))return;
     if(e.target!==document.body&&!(e.metaKey||e.ctrlKey))return; // plain letter shortcuts stay off while a button has focus, so Space and Enter still press it
     const mod=e.metaKey||e.ctrlKey,k=e.key.toLowerCase();
     if(mod&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}
@@ -3949,6 +4036,8 @@ function phoneShell(){
   const tb=document.getElementById('tipbtn');if(tb)tb.addEventListener('click',()=>toast(GESTURE_TIP,5000));
   /* undo, redo and Save sit in the header on desktop and in this menu on phones: the same buttons move, so state and handlers stay */
   const mq=matchMedia('(min-width:960px) and (min-height:550px)'),dg=document.getElementById('deskglobal'),slot=document.getElementById('globalslot');
+  const quick=document.getElementById('fx-export-quick');
+  if(quick)quick.addEventListener('click',openExport);
   const art=document.getElementById('artbar'),pic=document.getElementById('picslot');
   const place=()=>{['undo','redo','save'].forEach(id=>{const o=document.getElementById(id);if(o)(mq.matches?dg:slot).appendChild(o);});
     /* the picture tools sit on the art on desktop and in the menu on phones (same buttons, so state and handlers stay) */
@@ -4734,8 +4823,12 @@ function wireSheet(){
   /* art-only toggle and source menu */
   const close=$i('artonly');if(close)close.addEventListener('click',()=>apply(SHEET.s===0?1:0));
   const sm=$i('srcchip'),menu=$i('srcmenu');
-  if(sm){sm.addEventListener('click',()=>{menu.hidden=!menu.hidden;});
-    menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menu.hidden=true;const a=b.dataset.a;
+  if(sm&&menu){
+    const setSourceMenu=(on,focus=false)=>{menu.hidden=!on;sm.setAttribute('aria-expanded',on);if(on)menu.querySelector('button')?.focus();else if(focus)sm.focus();};
+    sm.addEventListener('click',()=>setSourceMenu(menu.hidden,true));
+    document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!sm.contains(e.target))setSourceMenu(false);},true);
+    addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){setSourceMenu(false,true);e.preventDefault();e.stopImmediatePropagation();}},true);
+    menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setSourceMenu(false,true);const a=b.dataset.a;
       if(a==='open')$i('open').click();else if(a==='audio'){let fi=$('#audfile');if(!fi){fi=document.createElement('input');fi.type='file';fi.id='audfile';fi.accept='audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac';fi.hidden=true;fi.addEventListener('change',()=>{const f=fi.files[0];fi.value='';if(f)startAudio(f);});document.body.appendChild(fi);}fi.click();}else if(a==='cam')openCamera();else if(a==='animate'){const bt=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Animate');if(bt)bt.click();}else if(a==='rec')$i('rec').click();
       else if(a==='demo'){setSource(demoCanvas(),'Demo');refreshUI();}else if(a==='test'){setSource(testCanvas(),'Test');refreshUI();}});}
 }
