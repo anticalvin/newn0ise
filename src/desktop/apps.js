@@ -23,6 +23,7 @@ export const allowFor = app => (app.perms || []).map(p => PERMISSIONS[p]).filter
 const ALL_APPS = [
   { id: 'files', kind: 'native', name: 'Files', cat: 'system', icon: 'finder', size: [620, 420], blurb: 'Your projects, creations, saves and notes.', dock: true, single: true },
   { id: 'studio', kind: 'page', name: 'Studio', cat: 'make', icon: 'studio', url: 'studio-app.html', size: [980, 640], needs: ['storage', 'downloads', 'modals', 'popups'], perms: ['clipboard', 'fullscreen'], blurb: 'Layers, type, shapes and posters.', dock: true },
+  { id: 'library', kind: 'page', name: 'Library', cat: 'make', icon: 'board', url: 'library.html', size: [960, 640], needs: ['storage', 'modals'], perms: [], blurb: 'Everything you saved, in every tool.' },
   { id: 'effects', kind: 'page', name: 'Effects', cat: 'make', icon: 'effects', url: 'effects.html', size: [940, 620], needs: ['storage', 'downloads', 'modals'], perms: ['camera', 'mic', 'clipboard'], blurb: 'Live effect stack for photo, video and camera.', dock: true },
   { id: 'camera', kind: 'page', name: 'Camera', cat: 'make', icon: 'camera', url: 'effects.html?cam=1', size: [760, 560], needs: ['storage', 'downloads', 'modals'], perms: ['camera', 'mic', 'clipboard'], blurb: 'Shoot photo or video through live effects.', dock: true },
   { id: 'lab', kind: 'page', name: 'Lab', cat: 'make', icon: 'lab', url: 'lab.html', size: [940, 620], needs: ['storage', 'downloads', 'modals', 'popups'], perms: ['clipboard'], blurb: 'Code sketches and generative vector art.', dock: true },

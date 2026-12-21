@@ -20,7 +20,11 @@ const CSS=`
 .matlab .mlcol label{display:flex;align-items:center;gap:6px;font:700 9.5px var(--lab);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 @media(max-width:760px){.matlab .mltools{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.matlab .mltools>*{flex:none}.matlab .mltools .chips{flex-wrap:nowrap}.matlab .mltools .row{min-width:150px}.matlab{grid-template-columns:1fr;grid-template-rows:minmax(180px,42dvh) minmax(0,1fr)}.matlab .mlp{border-left:0;border-top:1px solid var(--line)}.matlab .mlh{padding-top:10px}}
 `;
-const myMats=()=>{try{return JSON.parse(localStorage.getItem('n0.mymats')||'[]');}catch(e){return[];}};
+/* materials live in the shared n0ise Library (ui/library.js); the old local list is the fallback */
+const libOnM=()=>{try{return !!window.n0Library&&localStorage.getItem('n0ise.library.v1')==='1';}catch(e){return false;}};
+const myMats=()=>{if(libOnM())return window.n0Library.cached('material').map(i=>({id:i.id,name:i.name,def:i.data&&i.data.def})).filter(m=>m.def);try{return JSON.parse(localStorage.getItem('n0.mymats')||'[]');}catch(e){return[];}};
+const saveMyMat=async(name,def)=>{if(libOnM()){await window.n0Library.put({kind:'material',name,from:'3d',data:{def}});return;}const a=myMats();a.push({name,def});localStorage.setItem('n0.mymats',JSON.stringify(a));};
+const delMyMat=async(it,i)=>{if(it.id&&libOnM()){await window.n0Library.trash(it.id);return;}const a=myMats();a.splice(i,1);localStorage.setItem('n0.mymats',JSON.stringify(a));};
 const SHAPES=['Sphere','Cube','Knot','Torus','Cylinder','Plane'];
 const clone=x=>JSON.parse(JSON.stringify(x));
 export function openMatLab(c){
@@ -113,7 +117,7 @@ export function openMatLab(c){
     ps.appendChild(row);
     const mm=myMats();if(mm.length){ps.appendChild(el('div','sub','My materials'));const r2=el('div','chips');
       mm.forEach((it,i)=>{const b=el('button','chip',it.name);b.addEventListener('click',()=>{def=normMat(clone(it.def));commit();paint();});
-        const x=el('button','chip','×');x.setAttribute('aria-label','Delete '+it.name);x.addEventListener('click',()=>{const a=myMats();a.splice(i,1);localStorage.setItem('n0.mymats',JSON.stringify(a));paint();});r2.append(b,x);});ps.appendChild(r2);}
+        const x=el('button','chip','×');x.setAttribute('aria-label','Delete '+it.name);x.addEventListener('click',()=>{delMyMat(it,i).then(()=>paint());});r2.append(b,x);});ps.appendChild(r2);}
     body.appendChild(ps);
     CHANNELS.forEach(ch=>body.appendChild(chanCard(ch)));
     const g=el('div','mlc');g.appendChild(el('div','mlt','<span>Overall</span>'));
@@ -123,7 +127,7 @@ export function openMatLab(c){
     body.appendChild(g);
     const f=el('div','mlc'),fr=el('div','chips');
     fr.append(
-      btn('Save as my material','',()=>{const n=(prompt('Name this material')||'').trim().slice(0,24);if(!n)return;const a=myMats();a.push({name:n,def:clone(def)});localStorage.setItem('n0.mymats',JSON.stringify(a));paint();toast('Saved '+n);}),
+      btn('Save as my material','',()=>{const n=(prompt('Name this material')||'').trim().slice(0,24);if(!n)return;saveMyMat(n,clone(def)).then(()=>{paint();toast('Saved '+n+' to your Library');},e=>toast('Could not save: '+(e.message||e)));}),
       btn('Apply to every object','',()=>{applyAll&&applyAll(clone(def));toast('Material applied to every object');}),
       btn('Remove from object','',()=>{def=normMat(null);if(o)MAT.clear(o);PM.clear(pobj);PM.set(pobj,def);PM.clear(pobj);onChange&&onChange();paint();draw();}));
     f.appendChild(fr);body.appendChild(f);

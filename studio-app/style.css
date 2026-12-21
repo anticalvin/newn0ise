@@ -437,7 +437,7 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
   .stagehead>span:first-child{font-size:9.5px}
   #zoomLock{position:relative;min-width:0;min-height:0;width:26px;height:26px;margin:0 10px 0 8px;vertical-align:middle}
   #zoomLock svg{width:15px;height:15px}
-  #zoomLock::after{content:'';position:absolute;inset:-4px -9px}
+  #zoomLock::after{content:'';position:absolute;inset:-9px}
   #fit{position:relative;padding:0 0 0 6px;min-height:0}
   #fit::after{content:'';position:absolute;inset:-6px -10px -6px 0}
   .stagefoot>span{display:none}
@@ -819,7 +819,7 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
  .documentbar #viewtabs button{flex:1;min-width:44px;min-height:44px;padding:0 4px;font-size:12px}
  .documentbar .nst-toggle{grid-column:3;grid-row:2;min-height:44px}
  .app .stagehead{padding:0 5px;min-height:44px;letter-spacing:0}
- .stagehead :is(#zoomLock,#fit,#artboardBtn,.abstep){min-height:44px;min-width:44px;padding:0 6px;font-size:11px}
+ .stagehead :is(#fit,#artboardBtn,.abstep){min-height:44px;min-width:44px;padding:0 6px;font-size:11px}
  .stagehead>span:last-child{display:flex;align-items:center}
  .stagehead #dimension{white-space:nowrap;font-variant-numeric:tabular-nums}
  .app .mobilebar{padding:4px;gap:2px;border-radius:28px}
@@ -856,7 +856,7 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
  .top .menubar button,.documentbar :is(button,input){min-height:44px}
  .topright .iconbtn,.panehead #addLayer{width:44px;height:44px}
  .app .top{height:44px}
- .stagehead :is(#zoomLock,#fit,#artboardBtn,.abstep){min-height:44px;min-width:44px;padding:0 4px}
+ .stagehead :is(#fit,#artboardBtn,.abstep){min-height:44px;min-width:44px;padding:0 4px}
  .stagehead #dimension{display:none}
  .stage .stagehead{padding:0 6px}
 }
@@ -1137,3 +1137,6 @@ body.procgraph-open .xhud{display:none!important}
   .adjfold { font-size:14px; padding:0; }
 }
 .effect-results .effect-more { align-content:center; justify-items:center; font-weight:600; background:transparent; border:1px dashed color-mix(in srgb,currentColor 30%,transparent); }
+/* Library button beside Export; on phones the Library is in Add and File */
+.docactions{display:flex;align-items:center;gap:6px}
+@media(max-width:680px){.app .documentbar .docactions{grid-column:3;grid-row:1}#libraryBtn{display:none}}
