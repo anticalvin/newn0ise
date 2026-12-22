@@ -1,0 +1,109 @@
+// Build, test and package the same level without switching to the console.
+export function gamePanel(app, host) {
+  const level = app.lv, records = [...app.entities.recs.values()];
+  const count = type => records.filter(r => r.prefab === type).length;
+  host.innerHTML = `<section class="ws-detail-section game-publish">
+    <h4>Game settings</h4>
+    <label class="ws-field"><span>Title</span><input maxlength="90" data-game-name></label>
+    <label class="ws-field"><span>Player</span><select data-game-camera><option value="default">Third person</option><option value="fps">First person</option></select></label>
+    <label class="ws-field"><span>First-person loadout</span><select data-game-weapon><option value="">Pickups only</option><option value="pistol">Pistol</option><option value="rifle">Rifle</option><option value="shotgun">Shotgun</option></select></label>
+    <label class="ws-field"><span>SOMA balance · third person</span><select data-soma><option value="regular">Regular · 70 kg</option><option value="light">Light · 54 kg</option><option value="heavy">Heavy · 94 kg</option></select></label>
+    <label class="ws-field"><span>Ground</span><select data-ground><option value="grid">Workshop grid</option><option value="asphalt">Asphalt</option><option value="wet">Wet asphalt · ray reflections</option></select></label>
+    <p>Wet reflections trace up to 40 unrotated blocks or pillars.</p>
+    <p>${records.length} objects · ${count('logic.mission')} missions · ${count('spawn.player') || 'No'} player starts</p>
+    <button class="ws-detail-action" data-test-game>Play from spawn</button>
+    </section><details class="ws-detail-section game-publish" data-course-panel></details>
+    <section class="ws-detail-section game-publish"><h4>Save and publish</h4>
+    <button class="ws-detail-action" data-save-game>Save editable level</button>
+    <button class="ws-detail-action" data-open-game>Open level…</button>
+    <p>Keep the project for imported assets and prefab definitions.</p>
+    <button class="ws-detail-action" data-export-game>Export playable HTML</button>
+    <p>Desktop browser · Procedural characters. Test custom assets offline before sharing.</p>
+    <p role="status" data-result></p></section>`;
+  const q = s => host.querySelector(s);
+  const title = q('[data-game-name]'), camera = q('[data-game-camera]'), weapon = q('[data-game-weapon]'), soma = q('[data-soma]');
+  function change(label, before, after, apply) {
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    apply(after);
+    app.core.push({label, undo: () => apply(before), redo: () => apply(after)});
+    app.ui.updHist();
+  }
+  const ground = q('[data-ground]');
+  ground.value = app.levelSurface;
+  ground.onchange = () => change('Level surface',app.levelSurface,ground.value,value => app.setLevelSurface(value));
+  title.value = app.name;
+  title.onchange = () => {
+    change('Game title',app.name,title.value.trim() || app.name,value => { app.name=value; app.ui.brand(); });
+    title.value = app.name;
+  };
+  soma.value = level.profile || 'regular';
+  soma.onchange = () => change('SOMA balance',level.profile,soma.value,value => { level.profile=value; });
+  camera.value = level.plan?.mode || 'default';
+  weapon.value = level.plan?.loadout?.[0] || '';
+  weapon.disabled = camera.value !== 'fps';
+  soma.disabled = !weapon.disabled;
+  camera.onchange = weapon.onchange = () => {
+    weapon.disabled = camera.value !== 'fps';
+    soma.disabled = !weapon.disabled;
+    const plan = weapon.disabled ? null : {mode:'fps',loadout:weapon.value ? [weapon.value] : []};
+    change('Player settings',level.plan,plan,value => app.core.exec({cmd:'session.set',mode:value?.mode || 'default',loadout:value?.loadout}));
+  };
+  coursePanel(app,q('[data-course-panel]'),records);
+  q('[data-test-game]').onclick = level.play;
+  q('[data-save-game]').onclick = level.saveFile;
+  q('[data-open-game]').onclick = level.openFile;
+  const button = q('[data-export-game]'), out = q('[data-result]');
+  button.onclick = async () => {
+    button.disabled = true; out.textContent = 'Packing the scene and runtime…';
+    try {
+      const r = await app.core.exec({cmd:'project.exportPlayer',name:app.name});
+      out.textContent = r.msg;
+    } catch (err) { out.textContent = 'Export failed. ' + err.message; }
+    finally { button.disabled = false; }
+  };
+}
+
+function coursePanel(app, host, records) {
+  const zones = records.filter(r => r.prefab === 'logic.zone');
+  const mission = records.find(r => r.prefab === 'logic.mission' && r.tags?.includes('checkpoint-course'));
+  host.innerHTML = `<summary>Checkpoint course · ${zones.length} zones</summary>
+    <p>Place Trigger zones in Level kit, then arrange them in crossing order.</p><ol></ol>
+    <label class="ws-field"><span>Seconds (0 for unlimited)</span><input type="number" min="0" max="3600" step="1" value="90"></label>
+    <button data-course class="ws-detail-action">${mission ? 'Update' : 'Create'} course</button>`;
+  const seconds = host.querySelector('input'), list = host.querySelector('ol'), button = host.querySelector('button');
+  if (mission) {
+    seconds.value = mission.parameters.limit;
+    const order = JSON.parse(mission.parameters.rules || '[]').map(r => r.when?.zoneId).filter(Boolean);
+    const rank = r => order.includes(r.id) ? order.indexOf(r.id) : Infinity;
+    zones.sort((a,b) => rank(a) - rank(b));
+  }
+  function draw() {
+    list.replaceChildren();
+    zones.forEach((z,i) => {
+      const li = document.createElement('li'), move = document.createElement('button');
+      move.type = 'button'; move.textContent = '↑'; move.disabled = !i;
+      move.setAttribute('aria-label','Move ' + z.id + ' earlier');
+      move.onclick = () => { zones.splice(i-1,0,...zones.splice(i,1)); draw(); };
+      li.append(move, document.createTextNode(z.parameters.zone + ' · ' + z.id));
+      list.appendChild(li);
+    });
+  }
+  draw(); button.disabled = zones.length === 0;
+  button.onclick = () => {
+    if (!seconds.reportValidity()) return;
+    const objective = i => ({objective:'gate'+i,text:(i+1)+' / '+zones.length+' · '+zones[i].parameters.zone});
+    const rules = [{when:{event:'mission.started'},once:true,then:[objective(0)]}];
+    zones.forEach((zone,i) => {
+      const key = 'gate'+i;
+      rules.push({when:{event:'zone.enter',actor:'player',zoneId:zone.id},once:true,
+        if:i ? [{flag:'gate'+(i-1)}] : [],
+        then:[{set:key},{done:key},i+1<zones.length ? objective(i+1) : {complete:'Course finished'}]});
+    });
+    const parameters = {title:app.name,limit:Number(seconds.value),autostart:true,rules:JSON.stringify(rules)};
+    const panel = host.parentNode;
+    const result = app.core.exec(mission ? {cmd:'entity.set',id:mission.id,parameters} :
+      {cmd:'entity.create',prefab:'logic.mission',tags:['checkpoint-course'],parameters});
+    app.ui.toast(result.ok ? 'Course ready. Play to test.' : result.msg);
+    if (result.ok) { app.ui.updHist(); if (panel.isConnected) gamePanel(app,panel); }
+  };
+}

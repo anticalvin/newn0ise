@@ -6,7 +6,7 @@ import { clamp, smooth, lerp } from './util.js';
 function skyMaterial(shared, disc) {
   return new THREE.ShaderMaterial({
     uniforms: { ...shared, uCape: { value: 0 }, uDisc: { value: disc } },
-    side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+    side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
     fragmentShader: NOISE_GLSL + SKY_GLSL + `varying vec3 vDir; uniform float uDisc, uCape;
       void main(){ gl_FragColor = vec4(n0Sky(normalize(vDir), uDisc, 1.0), 1.0);
@@ -39,7 +39,7 @@ export class Environment {
     this.hemi = new THREE.HemisphereLight(0xbcd0ff, 0x6b5a48, 0.3); scene.add(this.hemi);
     scene.fog = new THREE.FogExp2(0x9aa5ad, 0.0011);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), skyMaterial(shared, 1));
-    this.sky.scale.setScalar(4000); this.sky.renderOrder = -100; this.sky.frustumCulled = false; scene.add(this.sky);
+    this.sky.scale.setScalar(4000); this.sky.renderOrder = 100; this.sky.frustumCulled = false; scene.add(this.sky);
     this.envScene = new THREE.Scene(); this.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), skyMaterial(shared, 0)));
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.envDirty = true; this.envAt = 0; this.cloudT = 0;
@@ -73,7 +73,8 @@ export class Environment {
   update(dt, cam, focus) {
     this.cloudT += dt;
     const sp = 0.004 + 0.02 * this.p.wind;
-    this.shared.uCloudOff.value.set(this.cloudT * sp, this.cloudT * sp * 0.4);
+    this.shared.uCloudOff.value.x += dt * sp * Math.cos(this.p.windAng);
+    this.shared.uCloudOff.value.y += dt * sp * Math.sin(this.p.windAng);
     this.sky.position.copy(cam.position);
     this.sun.position.copy(focus).addScaledVector(this.lightDir, 200); this.sun.target.position.copy(focus);
     if (this.envDirty && performance.now() > this.envAt) {

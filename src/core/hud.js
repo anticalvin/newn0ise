@@ -39,7 +39,7 @@ export class Hud {
   updateGameplay(dt) {
     const A = this.a, P = A.player;
     const city = A.terrain.preset === 'city';
-    const visible = A.mode === 'explore' && (city || A.name === 'Proving ground') && !A.ui.modalOpen();
+    const visible = A.mode === 'explore' && (city || A.name === 'Proving ground' || (A.level && !A.lv.rt?.fps && !A.lv.rt?.soma && A.lv.rt?.rules.missions.length)) && !A.ui.modalOpen();
     if (!visible) { this.gameplay.hide(); return false; }
     this.gameplay.show();
     if (!this.bound) this.configure(this.gameplay.config);
@@ -47,8 +47,8 @@ export class Hud {
     this.statusBar.hidden = false;
     this.statusBar.classList.toggle('low', hp < .3);
     this.statusFill.style.width = (hp * 100) + '%';
-    this.objective.textContent = city ? 'Central district' : 'Proving ground';
-    this.car.hidden = !A.driving;
+    this.objective.textContent = city ? 'Central district' : A.name;
+    this.car.hidden = !A.driving || !!A.level;
     if (A.driving) {
       this.speed.textContent = Math.round(Math.abs(A.driving.speed) * 3.6);
       this.gear.textContent = A.driving.gear < 0 ? 'R' : 'G' + A.driving.gear;
@@ -65,12 +65,14 @@ export class Hud {
 
   drawMap() {
     const A = this.a, P = A.player, cv = this.map, g = cv.getContext('2d'), W = cv.width, H = cv.height;
-    const scale = 4, x = wx => W / 2 + wx * scale, y = wz => H / 2 + wz * scale;
+    const scale = A.level ? Math.min(W,H)/78 : 4;
+    const x = wx => W/2 + (wx - (A.level ? P.pos.x : 0))*scale;
+    const y = wz => H/2 + (wz - (A.level ? P.pos.z : 0))*scale;
     if (!this.cityMap || this.cityMap.records !== A.entities.recs || this.cityMap.revision !== A.entities.rev) {
-      const records = [...A.entities.recs.values()].filter(rec => ['district.road', 'district.junction', 'district.building', 'district.slab'].includes(rec.prefab));
+      const records = [...A.entities.recs.values()].filter(rec => ['district.road', 'district.junction', 'district.building', 'district.slab'].includes(rec.prefab) || (A.level && ['build.block','logic.zone'].includes(rec.prefab)));
       this.cityMap = { records: A.entities.recs, revision: A.entities.rev, draw: records };
     }
-    g.fillStyle = '#1c1a45';
+    g.fillStyle = A.level ? '#101b2b' : '#1c1a45';
     g.fillRect(0, 0, W, H);
     for (const r of this.cityMap.draw) {
       const [px, , pz] = r.transform.position;
@@ -80,12 +82,19 @@ export class Hud {
       g.translate(x(px), y(pz));
       g.rotate(-r.transform.rotation[1]);
       g.fillStyle = road || junction ? '#5c5791' : r.prefab === 'district.slab' ? '#3a396b' : '#363668';
+      if (r.prefab === 'build.block') g.fillStyle = '#415470';
+      if (r.prefab === 'logic.zone') g.fillStyle = '#ffc674';
       g.fillRect(-size[0] * scale / 2, -size[1] * scale / 2, size[0] * scale, size[1] * scale);
       g.restore();
     }
     for (const car of A.lv.rt?.cars || []) {
       g.fillStyle = '#ff86b6';
       g.fillRect(x(car.pos.x) - 3, y(car.pos.z) - 3, 7, 7);
+    }
+    if (A.level) for (const actor of A.lv.rt?.actors || []) {
+      if (!actor.alive || actor.pos.distanceTo(P.pos) > 30) continue;
+      g.fillStyle = actor.social?.hostile ? '#ff745a' : '#c5d4e7';
+      g.beginPath(); g.arc(x(actor.pos.x),y(actor.pos.z),3,0,Math.PI*2); g.fill();
     }
     if (A.waypoint) { const w = A.waypoint; let wx = x(w.x), wy = y(w.z); const edge = wx < 12 || wx > W - 12 || wy < 12 || wy > H - 12; wx = Math.max(12, Math.min(W - 12, wx)); wy = Math.max(12, Math.min(H - 12, wy)); g.strokeStyle = '#7ee0ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(wx, wy - 9); g.lineTo(wx + 7, wy); g.lineTo(wx, wy + 9); g.lineTo(wx - 7, wy); g.closePath(); g.stroke(); if (edge) { g.fillStyle = '#7ee0ff'; g.fill(); } }
     g.save();

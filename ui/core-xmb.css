@@ -1076,3 +1076,26 @@ body:not([data-game]) #dh-clock{top:calc(60px + env(safe-area-inset-top))}
 #core-startup-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
 #core-startup-actions :is(a,button){display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #7b969a;border-radius:7px;background:#1e2e34;color:#f3f3ef;font:inherit;text-decoration:none;cursor:pointer}
 #core-startup-actions :is(a,button):focus-visible{outline:2px solid #c1eef0;outline-offset:3px}
+
+/* Game authoring and standalone play */
+.game-publish .ws-field{margin-bottom:12px}
+.game-publish [data-export-game].ws-detail-action{background:#badbff!important;color:#102039!important;margin-top:20px}
+.game-publish summary{cursor:pointer;font-weight:600}
+.game-publish ol{padding-left:24px;font-size:12px;overflow-wrap:anywhere}
+.game-publish li button{margin:2px 6px 2px 0;background:#405477;border-radius:5px;width:28px;height:26px}
+.game-publish button:disabled{opacity:.4}
+body[data-player] :is(#hint,.ws-status,.n0-dock,.n0-dock-btn,#phone-btn){display:none!important}
+.ms-hud{background:linear-gradient(125deg,#0b1528f2,#182232da)!important;border:1px solid #ffffff30!important;border-left:3px solid #7be5db!important;box-shadow:0 6px 24px #030b1930;padding:14px 17px!important;border-radius:10px!important;font:500 14px/1.6 system-ui!important;color:#f0f5ff!important}
+.ms-head{display:flex;gap:20px;justify-content:space-between;align-items:center;font-size:16px;font-weight:750;margin:0 0 6px}
+.ms-head strong{font:700 14px ui-monospace,monospace;color:#85f8db}
+.ms-head .urgent{color:#ff996e}
+.ms-hud button{margin-top:10px;background:#85f8db;color:#081328;padding:8px 14px;border-radius:6px;pointer-events:auto}
+body[data-player] .ms-hud{top:24px!important;left:24px!important}
+body:has(.ms-hud) .fl-core-hud .fl-status{top:auto;bottom:28px;left:22px}
+#dh-speed{background:#101928e6!important;border:1px solid #ffffff33!important;border-radius:14px!important;padding:14px 18px!important}
+body .gm-wheel.on:before{content:"";position:absolute;inset:-222px;border-radius:50%;background:radial-gradient(circle,#0b1425dd 0 29%,#172744a8 30% 67%,#0000 68%);box-shadow:0 0 90px #0005}
+body .gm-wheel .gm-slot{background:#111e32f2;border-radius:10px;border-color:#ffffff42;color:#e7efff;box-shadow:0 6px 24px #0004}
+body .gm-wheel .gm-slot.cur{border-color:#89efff}
+body .gm-wheel .gm-slot.hot{background:#9af1e1;color:#10263a;transform:scale(1.09);border-color:white}
+body .gm-wheel .gm-mid{white-space:pre-line;line-height:1.55}
+body .gm-wheel .gm-mid:after{content:"Release Q to equip";display:block;font:11px/2 system-ui;color:#adc5de}

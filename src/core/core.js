@@ -183,6 +183,12 @@ export const COMMANDS = {
 };
 
 // history labels are commands ("terrain.stroke raise"); people see what they did ("raise terrain")
+function restoreGame(a,doc) {
+  a.setLevelSurface?.(doc.levelSurface);
+  const s = doc.session;
+  a.lv.plan = s?.mode === 'fps' ? {mode:'fps',loadout:Array.isArray(s.loadout) ? s.loadout.map(String) : []} : null;
+  a.lv.profile = ['regular','light','heavy'].includes(doc.soma) ? doc.soma : 'regular';
+}
 const HIST = [[/^terrain\.stroke (\w+)/, (m) => m[1] + ' terrain'], [/^terrain\.reset/, () => 'terrain reset'], [/^terrain\.erode/, () => 'erosion'], [/^scatter\.add (\w+) x(\d+)/, m => m[2] + ' ' + m[1] + 's added'], [/^scatter\.erase x(\d+)/, m => m[1] + ' scattered items removed'], [/^prop\.drop (\w+)/, m => m[1] + ' dropped'], [/^actor\.spawn (\w+)/, m => m[1] + ' added'], [/^actor\.clear/, () => 'fighters cleared'], [/^spawn\.set/, () => 'spawn point'], [/^world\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.physics (.+)/, m => 'physics on ' + m[1]], [/^entity\.set (.+)/, m => 'edit to ' + m[1]], [/^mechanics\.(set|pin) /, () => 'tuning change'], [/^environment\.set/, () => 'sky and sea']];
 export const niceLabel = l => { l = String(l || ''); for (const [re, f] of HIST) { const m = re.exec(l); if (m) return f(m); } return l.replace(/[._]/g, ' '); };
 export class Core {
@@ -409,7 +415,34 @@ export class Core {
             : c.cmd === 'project.export' ? P.exportZip(String(c.id || '')) : c.route ? P.exportPlayer({ name: c.name, route: String(c.route), commands: DIRECTION.export() ? [{ cmd: 'direction.load', project: DIRECTION.export() }] : [], download: c.download, returnHtml: c.returnHtml }) : this.serialize().then(doc => P.exportPlayer({ name: c.name, scene: doc, download: c.download, returnHtml: c.returnHtml }));
           return run.catch(e => ({ ok: false, msg: String(e.message || e) })); }
         case 'level.save': return { ok: true, doc: a.lv.exportDoc(), msg: 'Level exported' };
-        case 'level.load': { const r = a.lv.importDoc(c.doc); if (!r.ok) return r; a.lv.end(); a.entities.clear(); const bad = [...r.probs]; for (const sp of r.specs) { try { a.entities.create(sp); } catch (e) { bad.push((sp.id || sp.prefab) + ': ' + e.message); } } if (r.ground) { const g = this.exec({ cmd: 'ground.load', data: r.ground }); if (!g.ok) bad.push('ground: ' + g.msg); } this.hist = []; this.ptr = 0; this.emit('Level loaded'); a.ui.render(); if (a.mode === 'explore') a.lv.start(); return { ok: true, msg: a.entities.size + ' placed' + (bad.length ? ', ' + bad.length + ' skipped: ' + bad.slice(0, 3).join('; ') : ''), skipped: bad }; }
+        case 'level.load': {
+          const doc = c.doc, r = a.lv.importDoc(doc);
+          if (!r.ok) return r;
+          a.lv.end();
+          const before = a.entities.serialize();
+          const bad = [...r.probs, ...a.entities.load(r.specs).map(p => p.id + ': ' + p.msg)];
+          if (bad.length && (doc.v !== 1 || !a.entities.size)) {
+            a.entities.load(before);
+            if (a.mode === 'explore') a.lv.start();
+            return { ok:false, msg:'Level not opened. ' + bad.slice(0,3).join('; '), skipped:bad };
+          }
+          if (r.ground) {
+            const g = this.exec({cmd:'ground.load',data:r.ground});
+            if (!g.ok) bad.push(g.msg);
+          } else if (a.voxelGround?.active) this.exec({cmd:'ground.disable'});
+          if (typeof doc.name === 'string' && doc.name.trim()) a.name = doc.name.trim().slice(0,90);
+          if (doc.env) {
+            const env = {};
+            for (const k of ['time','cloud','wind','windAng','sea','tide']) if (Number.isFinite(doc.env[k])) env[k] = doc.env[k];
+            if (a.level) env.tide = -60;
+            a.env.set(env);
+          }
+          restoreGame(a,doc);
+          if (doc.hud) a.hud.configure(doc.hud);
+          this.hist = []; this.ptr = 0; this.emit('Level loaded'); a.ui.brand(); a.ui.render(); a.ui.updHist();
+          if (a.mode === 'explore') a.lv.start();
+          return { ok:true, msg:a.entities.size + ' placed' + (bad.length ? ', skipped ' + bad.join('; ') : ''), skipped:bad };
+        }
         case 'actor.spawn': {
           const kind = ['brawler', 'heavy', 'dummy'].includes(c.kind) ? c.kind : 'brawler'; if (a.combat.enemies().length >= LIMITS.fighters) return { ok: false, msg: 'Fighter limit reached (' + LIMITS.fighters + ')' };
           const x = num(c.x, 0, -120, 120), z = num(c.z, 0, -120, 120), yaw = num(c.yaw, Math.atan2(a.player.pos.x - x, a.player.pos.z - z), -7, 7); let ac = a.combat.add(kind, x, z, yaw);
@@ -575,7 +608,7 @@ export class Core {
     const a = this.a, r = n => +n.toFixed(2);
     return { format: FORMAT, version: VERSION, name: a.name, preset: a.terrain.preset, env: { ...a.env.p }, terrain: await a.terrain.pack(), spawn: a.spawn.map(r),
       palms: a.palms.items.map(p => [r(p.x), r(p.z), r(p.s), r(p.yaw)]),
-      level: !!a.level, hud: a.hud.gameplay.config, ...(a.worldGen ? { worldGen: a.worldGen } : {}), boulders: a.boulders.items.filter(b => b.kind !== 'model' && !b.fromEntity).map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
+      level: !!a.level, levelSurface: a.levelSurface, session: structuredClone(a.lv.plan), soma: a.lv.profile, hud: a.hud.gameplay.config, ...(a.worldGen ? { worldGen: a.worldGen } : {}), boulders: a.boulders.items.filter(b => b.kind !== 'model' && !b.fromEntity).map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
       actors: a.combat.enemies().filter(e => !e.fromEntity).map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
       worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.play && a.play.snap ? structuredClone(a.play.snap.ents) : a.entities.serialize(), ...(a.prefabs && a.prefabs.defs.size ? { prefabs: a.play && a.play.snap ? a.play.snap.prefabs : a.prefabs.toJSON() } : {}), ...(a.geoSets && a.geoSets.sets.size ? { geo: a.geoSets.toJSON() } : {}), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
       economy: a.economy ? a.economy.toJSON() : undefined, city: a.cityPlan ? { seed: a.cityPlan.seed, size: a.cityPlan.n, version: a.cityPlan.version } : undefined,
@@ -601,6 +634,7 @@ export class Core {
       a.player.prev.copy(a.player.pos); a.player.vel.set(0, 0, 0); a.phys && a.phys.teleport(a.player);
       // living-world state: wallet, owned items, and which generator made the city. An older generator version keeps its built entities untouched (they ARE the city); only the plan is not rebuilt.
       a.economy = new Economy(d.economy || {}); a.cityPlan = d.city ? (d.city.version === CITY_GEN_VERSION ? planCity({ size: d.city.size, seed: d.city.seed }) : { seed: d.city.seed, n: d.city.size, version: d.city.version, stale: true }) : null;
+      restoreGame(a,d);
       a.hud.configure(d.hud);
       a.afterTerrain(true); this.hist = []; this.ptr = 0;
     } catch (e) { try { a.restoreScene(before); } catch (e2) { /* keep the original error */ } this.muted = false; throw e; }

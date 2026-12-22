@@ -263,7 +263,7 @@ const app = {
   setTool(t) { this.tool = t; if (t !== 'grab' && this.grab) this.grab.release(); }, setMode(m) { if (m === this.mode) return; const was = this.mode; if (m === 'explore' && this.play) this.play.begin(); this.mode = m; this.session.mode(m); ui.setMode(m); this.grab && this.grab.release(); if (this.lv) { if (m === 'explore') this.lv.start(); else this.lv.end(); }
     if (m === 'edit') { this.rig.tDist = 46; this.rig.tPitch = 0.78; this.cam.target.set(player.pos.x, terrain.hAt(player.pos.x, player.pos.z), player.pos.z); }
     else { this.rig.tDist = 5.2; this.rig.tPitch = 0.28; this.input.endBrush(); } ui.pad(this.padMode); if (this.play && was === 'explore' && m === 'edit') this.play.end(); },
-  toggleMode() { if (this.geo && this.geo.active) return this.geo.swapMode(); this.setMode(this.mode === 'explore' ? 'edit' : 'explore'); },
+  toggleMode() { if (window.__N0_PLAYER__) return; if (this.geo && this.geo.active) return this.geo.swapMode(); this.setMode(this.mode === 'explore' ? 'edit' : 'explore'); },
   radius(d) { this.R = clamp(this.R + d * 2, 2, 40); ui.syncRadius(); ui.toast('Radius ' + this.R); },
   panLim() { return this.level ? 400 : 124; },
   // wheel / pinch zoom: wide range in the editor, and it zooms toward the point under the cursor so you can dive into a spot
@@ -362,6 +362,12 @@ app.physicsYard = (cx = 0, cz = 8) => {
   return n;
 };
 async function start(choice) {
+  if (choice === 'breakwater') {
+    const result = await app.projects.open('breakwater');
+    if (!result.ok) return ui.toast(result.msg);
+    app.lv.play();
+    return;
+  }
   if (choice === 'soma') {
     const result = await app.projects.open('soma-03');
     if (!result.ok) return ui.toast(result.msg);
@@ -369,7 +375,7 @@ async function start(choice) {
     app.lv.play();
     return;
   }
-  if (app.lv) app.lv.plan = null;
+  if (app.lv) { app.lv.plan = null; app.lv.profile = 'regular'; }
   if (choice !== 'world' && !app.engine.keepsMode(choice) && app.engine.hasRoute(choice)) return app.engine.start(choice);   // first-light, horde, platformer, topdown, sandbox (engine modules)
   if (app.worldModes && app.worldModes[choice] && ['starter', 'sandbox', 'proving', 'photowalk'].includes(choice)) { app.worldModes[choice](); return; }
   if (choice === 'city') {
@@ -413,7 +419,7 @@ createVehicleLab(app);   // vehicle lab (vlab.js): installs its input system rig
 app.worldModes = createWorldModes(app);
 app.sandw = new SandWorld(app);
 app.biomes = createBiomes(app);
-ClipLib.load(new URL('./core/clips/ual.json', import.meta.url).href).then(l => { setClipLib(l); app.clips = l; }).catch(e => console.warn('clips: procedural gait stays', e && e.message));   // CC0 clips baked onto the rig (tools/clips/bake-ual.mjs)
+ClipLib.load(window.__N0_PLAYER__ ? 'assets/core/clips/ual.json' : new URL('./core/clips/ual.json', import.meta.url).href).then(l => { setClipLib(l); app.clips = l; }).catch(e => console.warn('clips: procedural gait stays', e && e.message));   // CC0 clips baked onto the rig (tools/clips/bake-ual.mjs)
 app.nav = new NavService(app);   // Recast navigation (lazy wasm), walkers and the nav.* commands (navmesh.js, navwalk.js)
 app.events = app.events || new Events(); app.economy = new Economy(); app.shop = createShop(app);   // one wallet and one shop runtime for every world (economy.js, shop.js)
 app.editor = createEditor(app);
@@ -438,7 +444,7 @@ if (window.__N0_PLAYER__) {
     };
   }
   (async () => { try { for (const m of P.assets || []) { try { app.assets.register({ ...m, url: 'imported/' + m.id + '.glb' }); } catch (e) { console.warn(e.message); } } if (P.project) { if (!await app.openPlayerScene(P.project.startScene)) throw new Error('The project start scene could not be opened.'); } else if (P.scene) await core.load(P.scene); else await start(P.route || 'blank'); for (const c of P.commands || []) core.exec(c); if (!app.engine.keepsMode(P.route)) app.setMode('explore'); document.title = P.name || document.title; app.playerReady = true; } catch (e) { ui.toast('Could not start: ' + (e.message || e)); app.playerError = String(e.message || e); } })();
-} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'project:blank-level') { ui.hideStart(); app.projects.open('blank-level').then(r => { if (!r.ok) ui.toast(r.msg); }); } else if (q === 'soma') { ui.hideStart(); start(q); } else if (q === 'leviathan') { ui.hideStart(); import('./leviathan.js').then(m => app.geo.open(m.leviathanOpts())).then(() => ui.brand()); } else if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || app.engine.hasRoute(q) || ['city', 'starter', 'sandbox', 'proving', 'photowalk'].includes(q)) { ui.hideStart(); start(q); if (q === 'blank' && sp.get('from') === 'map') import('./mapimport.js').then(m => m.importMap(app)).then(r => { ui.say(r.msg, 9000); window.__mapImport = r; ui.render(); ui.updHist(); }).catch(e => ui.say('Map import failed: ' + e.message, 9000)); } else ui.showStart(core.hasSave()); }
+} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'project:blank-level') { ui.hideStart(); app.projects.open('blank-level').then(r => { if (!r.ok) ui.toast(r.msg); }); } else if (q === 'soma' || q === 'breakwater') { ui.hideStart(); start(q); } else if (q === 'leviathan') { ui.hideStart(); import('./leviathan.js').then(m => app.geo.open(m.leviathanOpts())).then(() => ui.brand()); } else if (q === 'world') { ui.hideStart(); app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1' }).then(() => ui.brand()); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || app.engine.hasRoute(q) || ['city', 'starter', 'sandbox', 'proving', 'photowalk'].includes(q)) { ui.hideStart(); start(q); if (q === 'blank' && sp.get('from') === 'map') import('./mapimport.js').then(m => m.importMap(app)).then(r => { ui.say(r.msg, 9000); window.__mapImport = r; ui.render(); ui.updHist(); }).catch(e => ui.say('Map import failed: ' + e.message, 9000)); } else ui.showStart(core.hasSave()); }
 
 // n0world.html's "Open in Core": core.html?start=blank#from=n0world, the file waits in the hand-off store
 { if (/#from=n0world/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); let n = 0; const go = async () => { if (!(app.phys && (app.phys.ready || app.phys.failed)) && n++ < 120) return setTimeout(go, 250); const rec = await takeHandoff(); if (!rec || !rec.blob) { ui.say('Nothing to open. Open the world file again.', 6000); return; } ui.hideStart(); app.importFile(new File([rec.blob], (rec.meta && rec.meta.name) || 'world.n0world')); }; go(); } }
@@ -569,7 +575,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 { const bq = new URLSearchParams(location.search).get('bench'); if (bq) import('./bench.js').then(m => { app.bench = new m.Bench(app, rust, { seconds: +bq > 1 ? +bq : 20 }); }); }
 { const rs = (new URLSearchParams(location.search).get('rs') || '').split(','); if (rs.includes('render')) initGpu().then(() => import('./rsrender.js')).then(m => m.RsRender.start(app, rust)).then(r => { app.rs = r; }).catch(e => { app.rsError = String(e?.message || e); console.warn('rs=render unavailable, staying on three.js:', app.rsError); }); }
-initGpu();   // WebGPU module loads in the background; erosion falls back to the CPU kernel until it is ready
+if (!window.__N0_PLAYER__) initGpu();   // WebGPU module loads in the background; erosion falls back to the CPU kernel until it is ready
 window.n0 = { rust, mods: { THREE, GLTFExporter, GLTFLoader }, app, core, geo: app.geo, telemetry: () => tele.read(), run: l => core.run(l), exec: c => core.exec(c), get fps() { return app.fps; }, get pr() { return app.pr; } };
 mountWorkspace(window.n0);
 mountDirect(window.n0);

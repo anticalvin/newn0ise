@@ -1,0 +1,2600 @@
+{
+ "format": "n0ise.level",
+ "v": 2,
+ "levelSurface": "wet",
+ "name": "Breakwater",
+ "env": {
+  "time": 17.45,
+  "cloud": 0.54,
+  "wind": 0.65,
+  "windAng": 0,
+  "sea": 0.45,
+  "tide": -60
+ },
+ "session": null,
+ "soma": "regular",
+ "hud": {
+  "scale": 1,
+  "opacity": 1,
+  "widgets": {}
+ },
+ "ents": [
+  {
+   "id": "spawn_player_1",
+   "prefab": "spawn.player",
+   "parent": null,
+   "transform": {
+    "position": [
+     0,
+     0,
+     32
+    ],
+    "rotation": [
+     0,
+     3.141592653589793,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {},
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "vehicle_car_2",
+   "prefab": "vehicle.car",
+   "parent": null,
+   "transform": {
+    "position": [
+     -2,
+     0,
+     30
+    ],
+    "rotation": [
+     0,
+     3.141592653589793,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "color": "#ff512c",
+    "model": "coupe"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_3",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -22,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     2,
+     3,
+     92
+    ],
+    "color": "#26344b"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_4",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     0,
+     0,
+     -46
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     46,
+     3,
+     2
+    ],
+    "color": "#26344b"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_5",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -28,
+     0,
+     36
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     4,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_6",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -23,
+     2,
+     36
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_7",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -28,
+     0,
+     24
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     11,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_8",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -23,
+     9,
+     24
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_9",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -28,
+     0,
+     12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     7,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_10",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -23,
+     5,
+     12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_11",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -28,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     14,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_12",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -23,
+     12,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_13",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -28,
+     0,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     10,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_14",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -23,
+     8,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_15",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -28,
+     0,
+     -24
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     6,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_16",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -23,
+     4,
+     -24
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_17",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -28,
+     0,
+     -36
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     13,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_18",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -23,
+     11,
+     -36
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_19",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -14,
+     0,
+     20
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6,
+     3,
+     10
+    ],
+    "color": "#235c71"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_20",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -14,
+     3,
+     20
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6.1,
+     0.18,
+     10.1
+    ],
+    "color": "#e9ca96"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_21",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -17,
+     0,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6,
+     3,
+     10
+    ],
+    "color": "#bf552f"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_22",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -17,
+     3,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6.1,
+     0.18,
+     10.1
+    ],
+    "color": "#e9ca96"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_23",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -14,
+     0,
+     -8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6,
+     3,
+     10
+    ],
+    "color": "#235c71"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_24",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -14,
+     3,
+     -8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6.1,
+     0.18,
+     10.1
+    ],
+    "color": "#e9ca96"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_25",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -17,
+     0,
+     -22
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6,
+     3,
+     10
+    ],
+    "color": "#bf552f"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_26",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -17,
+     3,
+     -22
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6.1,
+     0.18,
+     10.1
+    ],
+    "color": "#e9ca96"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_27",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     22,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     2,
+     3,
+     92
+    ],
+    "color": "#26344b"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_28",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     0,
+     0,
+     46
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     46,
+     3,
+     2
+    ],
+    "color": "#26344b"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_29",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     28,
+     0,
+     36
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     6,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_30",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     23,
+     4,
+     36
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_31",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     28,
+     0,
+     24
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     13,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_32",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     23,
+     11,
+     24
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_33",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     28,
+     0,
+     12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     9,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_34",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     23,
+     7,
+     12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_35",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     28,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     5,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_36",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     23,
+     3,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_37",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     28,
+     0,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     12,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_38",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     23,
+     10,
+     -12
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_39",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     28,
+     0,
+     -24
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     8,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_40",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     23,
+     6,
+     -24
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_41",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     28,
+     0,
+     -36
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10,
+     4,
+     11
+    ],
+    "color": "#425164"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_42",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     23,
+     2,
+     -36
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.2,
+     0.6,
+     10
+    ],
+    "color": "#eb9d50"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_43",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     14,
+     0,
+     20
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6,
+     3,
+     10
+    ],
+    "color": "#235c71"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_44",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     14,
+     3,
+     20
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6.1,
+     0.18,
+     10.1
+    ],
+    "color": "#e9ca96"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_45",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     17,
+     0,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6,
+     3,
+     10
+    ],
+    "color": "#bf552f"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_46",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     17,
+     3,
+     6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6.1,
+     0.18,
+     10.1
+    ],
+    "color": "#e9ca96"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_47",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     14,
+     0,
+     -8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6,
+     3,
+     10
+    ],
+    "color": "#235c71"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_48",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     14,
+     3,
+     -8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6.1,
+     0.18,
+     10.1
+    ],
+    "color": "#e9ca96"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_49",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     17,
+     0,
+     -22
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6,
+     3,
+     10
+    ],
+    "color": "#bf552f"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_50",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     17,
+     3,
+     -22
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     6.1,
+     0.18,
+     10.1
+    ],
+    "color": "#e9ca96"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_51",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -7,
+     0,
+     14
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.6,
+     5,
+     0.6
+    ],
+    "color": "#ffc043"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_52",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     3,
+     0,
+     14
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.6,
+     5,
+     0.6
+    ],
+    "color": "#ffc043"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_53",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -2,
+     5,
+     14
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10.6,
+     0.7,
+     0.6
+    ],
+    "color": "#ffc043"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_54",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     -2,
+     2.95,
+     14.38
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "01   /   AMBER",
+    "color": "#ffc043",
+    "glow": 2.6,
+    "width": 6,
+    "height": 1.1,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "logic_zone_55",
+   "prefab": "logic.zone",
+   "parent": null,
+   "transform": {
+    "position": [
+     -2,
+     0,
+     14
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "zone": "Amber",
+    "size": [
+     10,
+     6,
+     4
+    ],
+    "color": "#7fe0c8"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_56",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     0,
+     0,
+     -6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.6,
+     5,
+     0.6
+    ],
+    "color": "#28d9cf"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_57",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     10,
+     0,
+     -6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.6,
+     5,
+     0.6
+    ],
+    "color": "#28d9cf"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_58",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     5,
+     5,
+     -6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10.6,
+     0.7,
+     0.6
+    ],
+    "color": "#28d9cf"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_59",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     5,
+     2.95,
+     -5.62
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "02   /   TEAL",
+    "color": "#28d9cf",
+    "glow": 2.6,
+    "width": 6,
+    "height": 1.1,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "logic_zone_60",
+   "prefab": "logic.zone",
+   "parent": null,
+   "transform": {
+    "position": [
+     5,
+     0,
+     -6
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "zone": "Teal",
+    "size": [
+     10,
+     6,
+     4
+    ],
+    "color": "#7fe0c8"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_61",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -9,
+     0,
+     -30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.6,
+     5,
+     0.6
+    ],
+    "color": "#f47b55"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_62",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     1,
+     0,
+     -30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     0.6,
+     5,
+     0.6
+    ],
+    "color": "#f47b55"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "build_block_63",
+   "prefab": "build.block",
+   "parent": null,
+   "transform": {
+    "position": [
+     -4,
+     5,
+     -30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "size": [
+     10.6,
+     0.7,
+     0.6
+    ],
+    "color": "#f47b55"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_64",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     -4,
+     2.95,
+     -29.62
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "03   /   CORAL",
+    "color": "#f47b55",
+    "glow": 2.6,
+    "width": 6,
+    "height": 1.1,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "logic_zone_65",
+   "prefab": "logic.zone",
+   "parent": null,
+   "transform": {
+    "position": [
+     -4,
+     0,
+     -30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "zone": "Coral",
+    "size": [
+     10,
+     6,
+     4
+    ],
+    "color": "#7fe0c8"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "actor_brawler_66",
+   "prefab": "actor.brawler",
+   "parent": null,
+   "transform": {
+    "position": [
+     8,
+     0,
+     -10
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "assetId": ""
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "actor_brawler_67",
+   "prefab": "actor.brawler",
+   "parent": null,
+   "transform": {
+    "position": [
+     3,
+     0,
+     -13
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "assetId": ""
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "actor_brawler_68",
+   "prefab": "actor.brawler",
+   "parent": null,
+   "transform": {
+    "position": [
+     -9,
+     0,
+     -24
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "assetId": ""
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_69",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     -14,
+     -0.4,
+     25.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "PIER  1",
+    "color": "#ffbe76",
+    "glow": 2.6,
+    "width": 4,
+    "height": 0.8,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_70",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     -14,
+     -0.4,
+     11.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "PIER  2",
+    "color": "#ffbe76",
+    "glow": 2.6,
+    "width": 4,
+    "height": 0.8,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_71",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     -14,
+     -0.4,
+     -2.8000000000000007
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "PIER  3",
+    "color": "#ffbe76",
+    "glow": 2.6,
+    "width": 4,
+    "height": 0.8,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_72",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     -14,
+     -0.4,
+     -16.8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "PIER  4",
+    "color": "#ffbe76",
+    "glow": 2.6,
+    "width": 4,
+    "height": 0.8,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_73",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     14,
+     -0.4,
+     25.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "PIER  1",
+    "color": "#ffbe76",
+    "glow": 2.6,
+    "width": 4,
+    "height": 0.8,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_74",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     14,
+     -0.4,
+     11.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "PIER  2",
+    "color": "#ffbe76",
+    "glow": 2.6,
+    "width": 4,
+    "height": 0.8,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_75",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     14,
+     -0.4,
+     -2.8000000000000007
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "PIER  3",
+    "color": "#ffbe76",
+    "glow": 2.6,
+    "width": 4,
+    "height": 0.8,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_76",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     14,
+     -0.4,
+     -16.8
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "PIER  4",
+    "color": "#ffbe76",
+    "glow": 2.6,
+    "width": 4,
+    "height": 0.8,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "district_neon_77",
+   "prefab": "district.neon",
+   "parent": null,
+   "transform": {
+    "position": [
+     0,
+     1.5,
+     -44
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "text": "BREAKWATER",
+    "color": "#95ffef",
+    "glow": 2.6,
+    "width": 8,
+    "height": 1.4,
+    "style": "wall"
+   },
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "pickup_rifle_78",
+   "prefab": "pickup.rifle",
+   "parent": null,
+   "transform": {
+    "position": [
+     1,
+     0,
+     27
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {},
+   "components": {},
+   "state": {},
+   "tags": []
+  },
+  {
+   "id": "logic_mission_79",
+   "prefab": "logic.mission",
+   "parent": null,
+   "transform": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "parameters": {
+    "title": "Breakwater",
+    "limit": 90,
+    "autostart": true,
+    "rules": "[{\"when\":{\"event\":\"mission.started\"},\"once\":true,\"then\":[{\"objective\":\"gate0\",\"text\":\"1 / 3 · Amber\"}]},{\"when\":{\"event\":\"zone.enter\",\"actor\":\"player\",\"zoneId\":\"logic_zone_55\"},\"once\":true,\"if\":[],\"then\":[{\"set\":\"gate0\"},{\"done\":\"gate0\"},{\"objective\":\"gate1\",\"text\":\"2 / 3 · Teal\"}]},{\"when\":{\"event\":\"zone.enter\",\"actor\":\"player\",\"zoneId\":\"logic_zone_60\"},\"once\":true,\"if\":[{\"flag\":\"gate0\"}],\"then\":[{\"set\":\"gate1\"},{\"done\":\"gate1\"},{\"objective\":\"gate2\",\"text\":\"3 / 3 · Coral\"}]},{\"when\":{\"event\":\"zone.enter\",\"actor\":\"player\",\"zoneId\":\"logic_zone_65\"},\"once\":true,\"if\":[{\"flag\":\"gate1\"}],\"then\":[{\"set\":\"gate2\"},{\"done\":\"gate2\"},{\"complete\":\"Course finished\"}]}]"
+   },
+   "components": {},
+   "state": {},
+   "tags": [
+    "checkpoint-course"
+   ]
+  }
+ ]
+}

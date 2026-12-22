@@ -34,6 +34,7 @@ export class GameMode {
     this.pEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.a; if (k === 'resume') this.pause(false); else if (k === 'clear') this.setWaypoint(null); else if (k === 'exit') this.exit(); });
     this.cv.addEventListener('pointerdown', e => this.mapClick(e));
     this.wEl = document.createElement('div'); this.wEl.className = 'gm-wheel'; this.wEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(this.wEl); void ui;
+    addEventListener('blur', () => this.closeWheel(false));
     addEventListener('keydown', e => this.key(e, true), true); addEventListener('keyup', e => this.key(e, false), true);
     addEventListener('pointermove', e => { if (this.wheelOn) { this.mx = e.clientX - innerWidth / 2; this.my = e.clientY - innerHeight / 2; this.hot(); } });
     addEventListener('mousemove', e => { if (this.wheelOn && document.pointerLockElement) { this.mx = Math.max(-200, Math.min(200, this.mx + e.movementX)); this.my = Math.max(-200, Math.min(200, this.my + e.movementY)); this.hot(); } });
@@ -78,16 +79,21 @@ export class GameMode {
   // ---- weapon wheel ----
   slots() { const g = this.a.guns, inv = (g && g.inv) || {}; return [{ id: null, name: 'Hands', sub: 'Unarmed', have: true }, ...GUNS.map(k => ({ id: k, name: NAMES[k], have: !!inv[k], sub: inv[k] ? (inv[k].mag + ' / ' + inv[k].reserve) : 'Not carried' }))]; }
   openWheel() {
-    const a = this.a; if (this.wheelOn || this.paused || a.session.owner() !== 'play' || a.mode !== 'explore' || !a.guns || a.driving) return; this.wheelOn = true; this.mx = this.my = 0; this.sel = null; if (a.guns) a.guns.firing = false; if (a.input && a.input.mb) { a.input.mb.l = false; } const S = this.slots(), n = S.length, R = Math.min(170, Math.min(innerWidth, innerHeight) * 0.3), cur = a.guns.cur || null;
-    this.wEl.innerHTML = S.map((s, i) => { const an = i / n * Math.PI * 2; return `<div class="gm-slot${s.have ? '' : ' empty'}${s.id === cur ? ' cur' : ''}" data-i="${i}" style="left:${(Math.sin(an) * R).toFixed(1)}px;top:${(-Math.cos(an) * R).toFixed(1)}px"><span>${s.name}</span><small>${s.sub}</small></div>`; }).join('') + '<div class="gm-mid">Weapons</div>'; this.wEl.classList.add('on'); this.S = S;
+    const a = this.a; if (a.ui.modalOpen() || a.lv.rt?.fps || this.wheelOn || this.paused || a.session.owner() !== 'play' || a.mode !== 'explore' || !a.guns || a.driving) return; this.wheelOn = true; this.mx = this.my = 0; this.sel = null; if (a.guns) a.guns.firing = false; if (a.input && a.input.mb) { a.input.mb.l = false; } const S = this.slots(), n = S.length, R = Math.min(170, Math.min(innerWidth, innerHeight) * 0.3), cur = a.guns.cur || null;
+    this.wEl.innerHTML = S.map((s, i) => { const an = i / n * Math.PI * 2; return `<div class="gm-slot${s.have ? '' : ' empty'}${s.id === cur ? ' cur' : ''}" data-i="${i}" style="left:${(Math.sin(an) * R).toFixed(1)}px;top:${(-Math.cos(an) * R).toFixed(1)}px"><span>${i+1} · ${s.name}</span><small>${s.sub}</small></div>`; }).join('') + '<div class="gm-mid">Weapons</div>'; this.wEl.classList.add('on'); this.wEl.setAttribute('aria-hidden','false'); this.S = S;
   }
-  hot() { const S = this.S; if (!S) return; const d = Math.hypot(this.mx, this.my); let best = null; if (d > 28) { let a = Math.atan2(this.mx, -this.my); if (a < 0) a += Math.PI * 2; best = Math.round(a / (Math.PI * 2) * S.length) % S.length; } this.sel = best; [...this.wEl.querySelectorAll('.gm-slot')].forEach((el, i) => el.classList.toggle('hot', i === best)); const mid = this.wEl.querySelector('.gm-mid'); if (mid) mid.textContent = best == null ? 'Weapons' : S[best].name; }
+  hot() { const S = this.S; if (!S) return; const d = Math.hypot(this.mx, this.my); let best = null; if (d > 28) { let a = Math.atan2(this.mx, -this.my); if (a < 0) a += Math.PI * 2; best = Math.round(a / (Math.PI * 2) * S.length) % S.length; } this.sel = best; [...this.wEl.querySelectorAll('.gm-slot')].forEach((el, i) => el.classList.toggle('hot', i === best)); const mid = this.wEl.querySelector('.gm-mid'); if (mid) mid.textContent = best == null ? 'Weapons' : S[best].name + '\n' + S[best].sub; }
   closeWheel(apply) {
-    if (!this.wheelOn) return; this.wheelOn = false; this.wEl.classList.remove('on'); const s = apply && this.sel != null && this.S ? this.S[this.sel] : null; this.sel = null;
+    if (!this.wheelOn) return; this.wheelOn = false; this.wEl.classList.remove('on'); this.wEl.setAttribute('aria-hidden','true'); const s = apply && this.sel != null && this.S ? this.S[this.sel] : null; this.sel = null;
     if (s && s.have) { const g = this.a.guns; if (s.id === null) { if (g.cur) g.equip(null); } else if (g.cur !== s.id) g.equip(s.id); }
   }
   key(e, down) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
+    if (this.wheelOn && down && /^[1-7]$/.test(k)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const angle = (Number(k)-1)*2*Math.PI/this.S.length;
+      this.mx = Math.sin(angle)*100; this.my = -Math.cos(angle)*100; this.hot(); return;
+    }
     if (k === 'q' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (down) { if (!e.repeat) this.openWheel(); } else this.closeWheel(true); return; }
   }
   tick() { const A = this.a; if (this.wp && A.player) { const d = Math.hypot(this.wp.x - A.player.pos.x, this.wp.z - A.player.pos.z); if (d < 4) this.setWaypoint(null); else if (this.beam) this.beam.material.opacity = 0.25 + 0.1 * Math.sin(performance.now() / 300); } }

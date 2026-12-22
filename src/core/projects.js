@@ -129,6 +129,11 @@ export function createProjects(app) {
     const css = []; for (const m of html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)) css.push(await get(m[1]));
     const touch = await get('touch-guard.js'), files = {};
     const want = new Set(KENNEY), required = new Set();
+    want.add('assets/engine/n0engine_bg.wasm');
+    want.add('assets/core/clips/ual.json');
+    for (const file of ['asphalt','concrete','brick','plaster']) want.add('assets/core/tex/' + file + '.webp');
+    for (const file of ['pistol','rifle','repeater','smg','revolver','shotgun','machete']) want.add('assets/core/weapons/' + file + '.glb');
+    for (const file of ['chair','fire_hydrant','metal_trash_can','painted_wooden_bench','sofa','table']) want.add('assets/core/props/' + file + '.glb');
     for (const u of opt.assets || []) want.add(u);
     const docs = opt.project ? Object.values(opt.project.scenes) : opt.scene ? [opt.scene] : [];
     const ids = store.assetIds(docs), imported = app.importer.bundle(ids), embeddedIds = new Set(imported.map(x => x.meta.id));
@@ -150,8 +155,10 @@ export function createProjects(app) {
       catch (e) { if (required.has(u)) throw new Error('Could not include scene asset "' + u + '". Check the asset and try again.'); /* optional runtime assets can fall back */ }
     }
     const player = { name: opt.name || app.name, debug: !!opt.debug, scene: opt.scene || null, project: opt.project || null, route: opt.route || null, commands: opt.commands || [], files: Object.keys(files), assets: imp };
-    const shim = `window.__N0_PLAYER__=${JSON.stringify(player).replace(/</g, '\\u003c')};window.__N0_FILES__=${JSON.stringify(files)};(()=>{const of=window.fetch.bind(window),f=window.__N0_FILES__;window.fetch=(u,o)=>{const k=String(u).split('?')[0].replace(/^\\.\\//,'');if(f[k]){const s=atob(f[k]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return Promise.resolve(new Response(b,{status:200}));}return of(u,o);};})();`;
+    const shim = `window.__N0_PLAYER__=${JSON.stringify(player).replace(/</g, '\\u003c')};window.__N0_FILES__=${JSON.stringify(files)};(()=>{const of=window.fetch.bind(window),f=window.__N0_FILES__;window.fetch=(u,o)=>{const raw=typeof u==='string'?u:u.url||u.href;const k=String(raw).replace(new URL('./',location.href).href,'').split('?')[0].replace(/^\\.\\//,'');if(f[k]){const s=atob(f[k]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return Promise.resolve(new Response(b,{status:200,headers:{'Content-Type':k.endsWith('.wasm')?'application/wasm':'application/octet-stream'}}));}return of(u,o);};})();`;
     html = html.replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/<link rel="stylesheet" href="[^"]+">\n?/g, '').replace('<script src="touch-guard.js"></script>', '<style>' + css.join('\n') + '</style><script>' + touch.replace(/<\/script/g, '<\\/script') + '</script>');
+    html = html.replace(/<script[^>]*src="ui\/(?:kit|device|sound|update)\.js"[^>]*><\/script>/g, '')
+      .replace(/<link rel="(?:alternate icon|icon|apple-touch-icon)"[^>]*>/g, '');
     const tag = /<script type="module" src="assets\/core\.js[^"]*"><\/script>/; if (!tag.test(html)) throw new Error('Could not inline the runtime (core.html changed shape).');
     html = html.replace(tag, () => '<script>' + shim.replace(/<\/script/g, '<\\/script') + '</script><script type="module">' + js.replace(/<\/script/g, '<\\/script') + '</script>');
     const name = (opt.name || app.name || 'game').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.html';

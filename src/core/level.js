@@ -7,6 +7,7 @@ import { Civilian, styleCivilian } from './citylife.js';
 // Level creator runtime for Core: the empty "Blank" arena, the Play runtime that turns entity records into live physics, fighters, pickups and cars (and takes
 // it all away again on Stop, leaving the records untouched), and .n0level.json import/export. Entities stay the single source of truth.
 import * as THREE from 'three';
+import { levelSurface } from './levelsurface.js';
 import { Car } from './vehicle.js';
 import { Guns, GUNS } from './guns.js';
 import { gridTexture, kindOf, LEVEL_PREFABS } from './levelkit.js';
@@ -33,8 +34,9 @@ export function levelArena(app) {
   const void_ = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0a0b0d })); void_.position.y = -0.4; void_.name = 'level-void';
   app.scene.add(floor, void_);
   const vis = [app.water.mesh, app.grass.mesh, app.palms.mesh, t.mesh, app.sand.mesh], was = vis.map(m => m.visible); vis.forEach(m => { m.visible = false; });
+  const disposeSurface = levelSurface(app, floor);
   env.p.tide = -60; app.level = true;   // no water anywhere: the sea level sits far below the floor
-  return () => { app.scene.remove(floor, void_); floor.geometry.dispose(); floor.material.dispose(); tex.dispose(); void_.geometry.dispose(); void_.material.dispose(); vis.forEach((m, i) => { m.visible = was[i]; }); env.p.tide = tide0; app.level = false; };
+  return () => { disposeSurface(); app.scene.remove(floor, void_); floor.geometry.dispose(); floor.material.dispose(); tex.dispose(); void_.geometry.dispose(); void_.material.dispose(); vis.forEach((m, i) => { m.visible = was[i]; }); env.p.tide = tide0; app.level = false; };
 }
 
 // ---------- play runtime ----------
@@ -80,10 +82,10 @@ export class Runtime {
     if (spawn?.tags.includes('soma-03') && app.phys.ready) this.soma = new ProvingGround(this);
     else if (app.level && app.phys.ready && !this.fps) {
       this.responders = [P, ...this.actors];
-      for (const actor of this.responders) actor.soma = new Response(actor, actor.scale > 1.1 ? 'heavy' : 'regular');
+      for (const actor of this.responders) actor.soma = new Response(actor, actor === P && app.lv.profile ? app.lv.profile : actor.scale > 1.1 ? 'heavy' : 'regular');
     }
     // a blank level is a proving ground: every weapon Horde has (pistol, rifle, shotgun, magnum, SMG) plus the repeater, in your hands from the start. Keys 1-6 draw them, X holsters.
-    if (!this.soma && app.terrain.preset === 'blank' && !(app.lv.plan && app.lv.plan.mode === 'fps')) { for (const id of ['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater']) app.guns.give(id); app.guns.cur && app.guns.equip(null); app.ui.toast('All weapons: keys 1 to 6 to draw, X to holster', 4500); }
+    if (!this.soma && app.terrain.preset === 'blank' && !(app.lv.plan && app.lv.plan.mode === 'fps')) { for (const id of ['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater']) app.guns.give(id); app.guns.cur && app.guns.equip(null); if (!window.__N0_PLAYER__) app.ui.toast('All weapons: keys 1 to 6 to draw, X to holster', 4500); }
   }
   step(dt) {
     this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.fps && this.fps.tick(); this.rules.tick(dt); this.comp.tick(dt); this.race.tick(dt); this.barks.update(dt); this.traffic && this.traffic.tick(dt); this.cull && this.cull.tick();
@@ -119,7 +121,10 @@ export function createLevel(app) {
   L.play = () => { if (app.mode !== 'explore') app.setMode('explore'); };
   L.stop = () => { if (app.mode !== 'edit') app.setMode('edit'); };
   L.wanted = false;
-  L.start = () => { if (L.rt) return; if (!app.phys.ready && !app.phys.failed) { L.wanted = true; return; } L.wanted = false; L.rt = new Runtime(app); if (app.streaming && !app.streaming.world) app.streaming.attachGeneric(app.terrain.preset || 'world'); for (const o of L.rt.hidden) skipSubtree(o, true); app.refreshColliders?.(); /* the editor's placeholder objects (cars, people, props) are hidden once their live twins exist: keep them out of three's per-frame matrix pass (thousands of nodes) */ if (app.terrain.preset === 'city' && app.cityPlan) { L.rt.cull = new CityCull(app); for (const b of app.boulders.items) if (b.body && !b.held) b.body.sleep(); }   // street props are placed on the ground: start them asleep, otherwise a few hundred awake bodies cost ~10 s of frame time while they "settle" (any contact wakes them)
+  L.start = () => { if (L.rt) return; if (!app.phys.ready && !app.phys.failed) { L.wanted = true; return; } L.wanted = false;
+    // Don't let suspension rays hit the previous scene during the terrain debounce.
+    if (app.phys.ready && app.phys.hfRev !== app.terrain.rev) app.phys.buildHeightfield();
+    L.rt = new Runtime(app); if (app.streaming && !app.streaming.world) app.streaming.attachGeneric(app.terrain.preset || 'world'); for (const o of L.rt.hidden) skipSubtree(o, true); app.refreshColliders?.(); /* the editor's placeholder objects (cars, people, props) are hidden once their live twins exist: keep them out of three's per-frame matrix pass (thousands of nodes) */ if (app.terrain.preset === 'city' && app.cityPlan) { L.rt.cull = new CityCull(app); for (const b of app.boulders.items) if (b.body && !b.held) b.body.sleep(); }   // street props are placed on the ground: start them asleep, otherwise a few hundred awake bodies cost ~10 s of frame time while they "settle" (any contact wakes them)
     if (app.terrain.preset === 'city' && app.cityPlan && !app.noTraffic) { const pl = app.cityPlan; L.rt.traffic = new Traffic(app, pl, Math.min(16, 4 + 2 * pl.n)); app.events.on && app.events.on('vehicle.impact', e => { const t = L.rt && L.rt.traffic, c = e && L.rt ? L.rt.cars.find(k => k.id === e.car) : null; if (t && c) t.alarm(c.cp.x, c.cp.z); }); } };
   L.end = () => { L.wanted = false; if (L.rt) { L.rt.dispose(); L.rt = null; } if (app.streaming && app.streaming.world && app.streaming.world.id !== 'testworld') app.streaming.detach(); };
   L.nearCar = () => { const P = app.player; if (!L.rt || !P || !P.alive) return null; for (const c of L.rt.cars) if (Math.hypot(c.cp.x - P.pos.x, c.cp.z - P.pos.z) < 3.4 && Math.abs(c.cp.y - P.pos.y) < 3) return c; return null; };
@@ -136,9 +141,13 @@ export function createLevel(app) {
     const line = best.social.addressed(kind); return { ok: true, msg: line, npc: best.id, mood: best.social.mood };
   };
   L.saveFile = () => { const b = new Blob([JSON.stringify(L.exportDoc(), null, 1)], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = (app.name || 'level').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.n0level.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
-  L.openFile = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,.n0level.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const r = app.core.exec({ cmd: 'level.load', doc: JSON.parse(await f.text()) }); app.ui.toast(r.msg); } catch (e) { app.ui.toast('That file is not valid JSON.'); } }; i.click(); };
+  L.openFile = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,.n0level.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try {
+      const doc = JSON.parse(await f.text());
+      if (L.confirmOpen && !(await L.confirmOpen())) return;
+      const r = app.core.exec({ cmd: 'level.load', doc }); app.ui.toast(r.msg); } catch (e) { app.ui.toast('That file is not valid JSON.'); } }; i.click(); };
   // ---- .n0level.json ----
-  L.exportDoc = () => { app.dyn.sync(); const d = { format: 'n0ise.level', v: 2, ents: app.entities.serialize() }; if (app.voxelGround && app.voxelGround.active) d.ground = app.voxelGround.save(); return d; };
+  L.exportDoc = () => { app.dyn.sync(); const d = { format: 'n0ise.level', v: 2, levelSurface: app.levelSurface, name: app.name, env: { ...app.env.p }, session: structuredClone(L.plan), soma: L.profile,
+      hud: structuredClone(app.hud.gameplay.config), ents: app.entities.serialize() }; if (app.voxelGround && app.voxelGround.active) d.ground = app.voxelGround.save(); return d; };
   L.importDoc = doc => {
     if (!doc || doc.format !== 'n0ise.level' || !Array.isArray(doc.ents)) return { ok: false, msg: 'This is not a .n0level.json file (expected {"format":"n0ise.level","ents":[…]}).' };
     const specs = [], probs = [];
@@ -149,7 +158,7 @@ export function createLevel(app) {
 }
 
 // a v2 file holds Core entity records as they are
-const fromRec = r => { if (!r || !r.prefab) throw new Error('no prefab'); return { id: r.id, prefab: r.prefab, parent: r.parent || null, transform: r.transform, parameters: r.parameters, components: r.components, tags: r.tags }; };
+const fromRec = r => { if (!r || !r.prefab) throw new Error('no prefab'); return { id: r.id, prefab: r.prefab, parent: r.parent || null, transform: r.transform, parameters: r.parameters, components: r.components, tags: r.tags, state: r.state, link: r.link }; };
 // a v1 file (the first prototype): centre-origin pieces with degrees and full-size scale
 function fromV1(r, app) {
   const p = (r.p || [0, 0, 0]).map(Number), d = (r.r || [0, 0, 0]).map(n => Number(n) * D2R), s = (r.s || [1, 1, 1]).map(n => Math.max(0.05, Number(n) || 1)), pr = r.prefab, base = { id: r.id && String(r.id), transform: { position: p, rotation: d, scale: [1, 1, 1] }, tags: ['imported'] };

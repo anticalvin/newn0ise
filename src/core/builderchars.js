@@ -70,7 +70,7 @@ export class BuilderChars {
   templateFor(actor) { const k = [...String(actor.id || actor.name || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) >>> 0, ready = this.templates.filter(Boolean); return ready.length ? ready[k % ready.length] : null; }
   /** Called from the fixed step. Builds looks in the background, then dresses the nearest actors. */
   step(dt) {
-    if (!this.on) return; this.t += dt; const A = this.a, P = A.player; if (!P) return;
+    if (!this.on || (window.__N0_PLAYER__ && !window.__N0_FILES__?.['assets/human/human.json'])) return; this.t += dt; const A = this.a, P = A.player; if (!P) return;
     if (!this.started) { if (this.t > 1.5) { this.started = true; this.init(); } return; }
     if (!this.h || this.busy) return;
     if (this.templates.length < this.want && !this.building && this.t > 3) { this.building = true; const n = this.templates.length + 1; this.makeTemplate(makeLook(n), 'npc' + n).then(T => { this.templates.push(T); this.stats.built++; }).catch(e => { this.templates.push(null); this.failed = String(e.message || e); }).finally(() => { this.building = false; }); }

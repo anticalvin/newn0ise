@@ -112,8 +112,8 @@ export class RuleWorld {
       const seen = new Set(), now = [];
       for (const x of [this.a.player, ...(this.a.combat ? this.a.combat.actors : [])]) if (x && this.contains(z, x.pos)) now.push(['actor', x.id, x.pos]);
       this.in.entries.forEach(e => { e.obj.updateMatrixWorld(true); const p = e.obj.getWorldPosition(e.obj.position.clone()); if (this.contains(z, p)) now.push(['entity', e.id]); });
-      for (const [kind, id] of now) { const k = z.id + '|' + kind + '|' + id; seen.add(k); if (!this.inside.has(k)) { this.inside.set(k, { z, kind, id }); this.events.emit('zone.enter', { zone: z.name, [kind]: id }); } }
-      for (const [k, v] of [...this.inside]) if (v.z === z && !seen.has(k)) { this.inside.delete(k); this.events.emit('zone.exit', { zone: z.name, [v.kind]: v.id }); }
+      for (const [kind, id] of now) { const k = z.id + '|' + kind + '|' + id; seen.add(k); if (!this.inside.has(k)) { this.inside.set(k, { z, kind, id }); this.events.emit('zone.enter', { zone: z.name, zoneId: z.id, [kind]: id }); } }
+      for (const [k, v] of [...this.inside]) if (v.z === z && !seen.has(k)) { this.inside.delete(k); this.events.emit('zone.exit', { zone: z.name, zoneId: z.id, [v.kind]: v.id }); }
     }
     for (const m of this.missions) {
       if (m.status !== 'active') continue; m.t += dt;
@@ -129,12 +129,30 @@ export class RuleWorld {
     if (!this.el) { const el = this.el = document.createElement('div'); el.className = 'ms-hud'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.style.cssText = 'position:fixed;left:max(14px,env(safe-area-inset-left));top:calc(104px + env(safe-area-inset-top));max-width:min(300px,calc(100vw - 28px));padding:12px 14px;border-radius:18px;font:500 13px/1.35 system-ui,sans-serif;color:#f4efe6;background:rgba(18,18,20,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);pointer-events:none;z-index:30'; document.body.appendChild(el); }
     this.el.style.display = live.length ? 'block' : 'none'; this.el.textContent = '';
     for (const m of live) {
-      const h = document.createElement('div'); h.style.cssText = 'font-weight:700;letter-spacing:.01em;margin-bottom:4px'; h.textContent = m.title + (m.status === 'active' && m.limit ? ' · ' + Math.max(0, Math.ceil(m.limit - m.t)) + 's' : m.status === 'complete' ? ' · complete' : m.status === 'failed' ? ' · ' + (m.note || 'failed') : ''); this.el.appendChild(h);
+      const header = document.createElement('div');
+      header.className = 'ms-head';
+      header.textContent = m.title;
+      const badge = document.createElement('strong');
+      const remaining = Math.max(0, Math.ceil(m.limit - m.t));
+      badge.textContent = m.status === 'active' ? (m.limit ? Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') : 'LIVE') : m.status.toUpperCase();
+      badge.classList.toggle('urgent', m.status === 'failed' || (m.status === 'active' && !!m.limit && remaining <= 10));
+      header.appendChild(badge); this.el.appendChild(header);
+      if (m.note) { const note = document.createElement('div'); note.textContent = m.note; this.el.appendChild(note); }
       for (const [, o] of m.obj) { const l = document.createElement('div'); l.style.cssText = 'opacity:' + (o.done ? 0.55 : 1) + ';' + (o.done ? 'text-decoration:line-through' : ''); l.textContent = (o.done ? '✓ ' : '○ ') + o.text; this.el.appendChild(l); }
+    }
+    if (window.__N0_PLAYER__ && live.length && live.every(m => m.status !== 'active')) {
+      const restart = document.createElement('button');
+      restart.textContent = 'Run again [Enter]';
+      restart.onclick = () => location.reload();
+      this.el.appendChild(restart);
+      if (!this.restart) {
+        this.restart = e => { if (e.key === 'Enter' && !this.a.ui.modalOpen() && this.el?.querySelector('button')) location.reload(); };
+        window.addEventListener('keydown', this.restart);
+      }
     }
   }
   // ---------- commands ----------
   snapshot() { return this.missions.map(m => ({ mission: m.id, title: m.title, status: m.status, note: m.note, flags: { ...m.flags }, counts: { ...m.counts }, objectives: [...m.obj].map(([id, o]) => ({ id, text: o.text, done: o.done })), seconds: +m.t.toFixed(1) })); }
   find(id) { return id == null ? this.missions[0] : this.missions.find(m => m.id === id || m.title === id); }
-  dispose() { this.off && this.off(); this.inside.clear(); for (const z of this.zones) z.obj.visible = true; if (this.el) { this.el.remove(); this.el = null; } this.in.entries.forEach(e => { e.locked = null; }); }
+  dispose() { if (this.restart) window.removeEventListener('keydown',this.restart); this.off && this.off(); this.inside.clear(); for (const z of this.zones) z.obj.visible = true; if (this.el) { this.el.remove(); this.el = null; } this.in.entries.forEach(e => { e.locked = null; }); }
 }

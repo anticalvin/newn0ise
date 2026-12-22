@@ -41,12 +41,25 @@ vec3 n0Sky(vec3 d, float disc, float clouds){
   }
   if (clouds > 0.5 && d.y > 0.0) {
     vec2 cp = d.xz / (d.y * 0.9 + 0.20) * 0.55 + uCloudOff;
-    float c = n0fbm5(cp);
-    float dens = smoothstep(1.0 - uCloud * 0.80 - 0.04, 1.0 - uCloud * 0.80 + 0.24, c);
-    float c2 = n0fbm5(cp + uSun.xz * 0.20);
-    float lit = clamp(0.55 + (c - c2) * 3.0, 0.0, 1.0);
+    vec2 ray = d.xz / max(.28, d.y) * .043;
+    float optical = 0.;
+    float lightDepth = 0.;
+    float coverage = .82 - .60 * uCloud;
+    for (int i=0; i<5; i++) {
+      float h = (float(i)+.5)/5.;
+      vec2 uv = cp*1.85 + ray*(float(i)-2.);
+      float shape = n0fbm(uv) - .47*(h-.5)*(h-.5);
+      float density = smoothstep(coverage-.095,coverage+.13,shape);
+      optical += density;
+      lightDepth += density*smoothstep(coverage-.06,coverage+.14,n0noise(uv+uSun.xz*.23))*(1.-h);
+    }
+    float c = n0fbm5(cp*1.85);
+    float dens = (1.-exp(-optical*.62))*smoothstep(0.,.17,uCloud);
+    float c2 = n0fbm(cp*1.85 + uSun.xz * 0.16);
+    float lit = clamp(0.86 + (c - c2) * 2.1 - lightDepth*.24, 0.0, 1.0);
     vec3 cl = mix(vec3(0.17, 0.19, 0.24), vec3(1.0, 0.96, 0.90), lit) * (0.10 + 0.90 * dayAmt);
     cl = mix(cl, cl * vec3(1.0, 0.52, 0.32) + vec3(0.30, 0.09, 0.02) * lit, duskAmt * 0.85);
+    cl += vec3(1.,.65,.35)*pow(mu,9.)*exp(-optical*.49)*dayAmt*1.6;
     cl += vec3(0.03, 0.04, 0.07) * night;
     dens *= smoothstep(0.0, 0.16, d.y);
     col = mix(col, cl, dens * 0.93);

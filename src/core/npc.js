@@ -56,6 +56,21 @@ export class Social {
     if (!this.actor.alive || this.actor.dummy) return false; const was = this.hostile; this.hostileT = this.cool; this.mood = 'hostile';
     if (!was) { this.abandon(); this.w.release(this.actor); this.emit('npc.hostile', { why }); } return !was;
   }
+  struck(from, kind) {
+    const a = this.actor;
+    if (!from?.isPlayer || a.dummy) return;
+    this.hurt0 = a.hp;
+    if (a.hp > 0 && !this.hostile) { this.say('hit'); this.provoke(kind); }
+    for (const other of this.a.lv?.rt?.actors || []) {
+      const social = other.social;
+      if (other === a || !other.alive || !(social instanceof Social) || social.hostile || social.alarm > 0) continue;
+      if (other.pos.distanceTo(a.pos) > (kind === 'bullet' ? 12 : 5)) continue;
+      social.abandon(); social.w.release(other);
+      social.alarm = kind === 'bullet' ? 1.8 : .75;
+      social.away = Math.atan2(other.pos.x - a.pos.x, other.pos.z - a.pos.z);
+      social.emit('npc.startled', { source: a.id, kind });
+    }
+  }
   calm() { if (!this.hostile) return; this.mood = 'rude'; this.actor.target = null; this.actor.faceTarget = false; this.say('cool'); this.emit('npc.calmed'); }
 
   // ---- what the player says to this NPC (returns the line) ----
@@ -122,6 +137,15 @@ export class Social {
     if (P.alive && this.bumpCd <= 0 && !this.hostile && d < 0.35 + 0.35 * a.scale + 0.25 && Math.abs(P.pos.y - a.pos.y) < 1.2 && P.speed > 1.0 && -(P.vel.x * dx + P.vel.z * dz) / (d * P.speed) > 0.45) { this.bumpCd = 2; this.say('bumped'); this.provoke('bumped'); }
     if (this.hostile) {
       this.hostileT -= dt; if (P.alive && d < 14) this.hostileT = Math.max(this.hostileT, this.cool * 0.5); if (this.hostileT <= 0 || !P.alive) this.calm(); return;
+    }
+    if (this.alarm > 0) {
+      this.alarm -= dt;
+      if (a.state === 'free') {
+        a.faceTarget = false;
+        it.mx = Math.sin(this.away); it.mz = Math.cos(this.away);
+        if (this.alarm <= 0) it.mx = it.mz = 0;
+      }
+      return;
     }
     // idle life: choose, walk, do
     if (a.state !== 'free') return;

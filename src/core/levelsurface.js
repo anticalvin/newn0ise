@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+
+// One reflected ray per wet pixel against a bounded set of static level shapes.
+// The editor grid remains a separate material, with no shader cost.
+function pavement(app, wet) {
+  const limit = 40;
+  const mat = new THREE.MeshStandardMaterial({color:0x535964,roughness:wet ? .36 : .91});
+  const centers = Array.from({length:limit}, () => new THREE.Vector3());
+  const radii = centers.map(() => new THREE.Vector3()), tints = centers.map(() => new THREE.Color());
+  const count = {value:0};
+  let rev = -1;
+  mat.onBeforeRender = () => {
+    if (!wet || rev === app.entities.rev) return;
+    rev = app.entities.rev;
+    count.value = 0;
+    const distance = r => Math.hypot(r.transform.position[0], r.transform.position[2]);
+    const boxes = [...app.entities.recs.values()].filter(r => !r.parent && ['build.block','build.pillar'].includes(r.prefab) && !r.transform.rotation.some(v => Math.abs(v) > .001));
+    for (const rec of boxes.sort((a,b) => distance(a)-distance(b)).slice(0,limit)) {
+      const i = count.value++;
+      radii[i].fromArray(rec.parameters.size).multiply(new THREE.Vector3().fromArray(rec.transform.scale)).multiplyScalar(.5);
+      centers[i].fromArray(rec.transform.position); centers[i].y += radii[i].y;
+      tints[i].set(rec.parameters.color);
+    }
+  };
+  mat.customProgramCacheKey = () => 'level-pavement-' + wet;
+  mat.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms,{nBoxes:count,centers:{value:centers},radii:{value:radii},tints:{value:tints}});
+    shader.vertexShader = 'varying vec3 roadPos;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+      #include <project_vertex>
+      roadPos = (modelMatrix * vec4(transformed,1.)).xyz;`);
+    shader.fragmentShader = `
+      varying vec3 roadPos;
+      uniform int nBoxes;
+      uniform vec3 centers[${limit}], radii[${limit}], tints[${limit}];
+      float grain(vec2 p){return fract(sin(dot(p,vec2(41.51,79.18)))*43758.5453);}
+      float patchNoise(vec2 p){
+        vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        return mix(mix(grain(i),grain(i+vec2(1,0)),f.x),mix(grain(i+vec2(0,1)),grain(i+1.),f.x),f.y);
+      }
+    ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float grit = patchNoise(roadPos.xz*42.);
+      float patchiness = patchNoise(roadPos.xz*.45)+.32*patchNoise(roadPos.xz*3.);
+      outgoingLight *= .64+.42*grit+.22*patchiness;
+      ${wet ? `
+        vec3 rd = reflect(normalize(roadPos-cameraPosition),vec3(0,1,0));
+        rd.xz += vec2(grit-.5,patchiness-.6)*.022;
+        vec3 inv = 1./(rd+vec3(.000001));
+        vec3 sheen = vec3(.24,.32,.46);
+        float nearest = 100.;
+        for(int i=0;i<${limit};i++){
+          if(i>=nBoxes)break;
+          vec3 t=(centers[i]-roadPos)*inv, span=radii[i]*abs(inv);
+          vec3 lo=t-span, hi=t+span;
+          float entry=max(lo.x,max(lo.y,lo.z));
+          if(entry>.01 && entry<nearest && entry<min(hi.x,min(hi.y,hi.z))){
+            nearest=entry;sheen=tints[i]*.48;
+          }
+        }
+        float fresnel=.08+.52*pow(1.-clamp(rd.y,0.,1.),3.);
+        outgoingLight=mix(outgoingLight,sheen*clamp(length(outgoingLight)*4.,.09,1.),smoothstep(.27,.78,patchiness)*fresnel);
+      ` : ''}
+      #include <opaque_fragment>`);
+  };
+  return mat;
+}
+
+export function levelSurface(app, floor) {
+  const grid = floor.material;
+  app.setLevelSurface = kind => {
+    if (floor.material !== grid) floor.material.dispose();
+    app.levelSurface = ['wet','asphalt'].includes(kind) ? kind : 'grid';
+    floor.material = app.levelSurface === 'grid' ? grid : pavement(app, app.levelSurface === 'wet');
+  };
+  app.levelSurface = 'grid';
+  return () => {
+    if (floor.material !== grid) grid.dispose();
+    delete app.setLevelSurface; delete app.levelSurface;
+  };
+}

@@ -22,7 +22,8 @@ const realTex = {};
 export function realTexture(name) {
   if (realTex[name]) return realTex[name];
   const t = realTex[name] = new THREE.Texture(); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.userData.ready = new Promise(res => { const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; t.userData.aspect = im.width / im.height; res(t); }; im.onerror = () => res(null); im.src = 'assets/core/tex/' + name + '.webp'; });
+  t.userData.ready = new Promise(res => { const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; t.userData.aspect = im.width / im.height; res(t); }; im.onerror = () => res(null); const url = 'assets/core/tex/' + name + '.webp';
+    im.src = globalThis.__N0_FILES__?.[url] ? 'data:image/webp;base64,' + globalThis.__N0_FILES__[url] : url; });
   return t;
 }
 const GLSL_NOISE = 'float flH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat flV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(flH(i),flH(i+vec2(1,0)),f.x),mix(flH(i+vec2(0,1)),flH(i+vec2(1,1)),f.x),f.y);}\n';

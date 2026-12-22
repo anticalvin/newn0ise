@@ -45,7 +45,7 @@ export class Car {
       w.createCollider(R.ColliderDesc.cuboid(p.W * 0.38, ch, (p.cabin[1] - p.cabin[0]) / 2 - 0.1).setTranslation(0, cy, (p.cabin[0] + p.cabin[1]) / 2).setMass(p.mass * cabM).setFriction(0.3).setRestitution(0.12).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS | R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(25000), this.body)];
     this.cols.forEach(c => { c.userData = { car: this }; });
     this.wheelDef = this.model.wheels.map(wh => ({ pos: [wh.rest[0], GROUND + p.wr + SREST, wh.rest[2]], front: wh.front, driven: p.drive === 'awd' || (p.drive === 'fwd' ? wh.front : !wh.front) }));
-    this.wheelState = this.wheelDef.map(() => ({ lost: false, flat: 0, grip: 1, omega: 0, comp: 0, s: SREST, sPrev: SREST, fz: 0, kappa: 0, alpha: 0, sliding: 0 }));
+    this.wheelState = this.wheelDef.map(() => ({ normal: new THREE.Vector3(), lost: false, flat: 0, grip: 1, omega: 0, comp: 0, s: SREST, sPrev: SREST, fz: 0, kappa: 0, alpha: 0, sliding: 0 }));
     this.steerBend = 0; this.trim = 1; this.engineHealth = 1;
     // fuel: capacity and efficiency follow the car's mass unless the profile says otherwise; a parked car starts part full, a saved one keeps its level (rec.state.fuel)
     { const cap = p.fuelCap ?? Math.round(30 + p.mass / 50), eco = app.economy; this.fuel = new Fuel({ type: p.fuelType || 'petrol', capacity: cap, l100: p.l100 ?? 5.6 + p.mass / 480, idle: 0.8 + p.mass / 3000, enabled: !eco || eco.cfg.fuel });
@@ -80,14 +80,14 @@ export class Car {
     { const f = this.fuel, spd = Math.hypot(v.x, v.z); f.burn(dt, { speed: spd, throttle: Math.abs(thr), accel: Math.max(0, (this.fwd - (this._pf || 0)) / Math.max(dt, 1e-3)), engineOn: this.driven && !f.empty }); this._pf = this.fwd;
       if (this.driven) { const fr = f.frac; if (f.enabled && !this.fuelWarn && f.low && !f.empty) { this.fuelWarn = 1; A.ui && A.ui.toast('Low fuel. Find a petrol station.'); A.hap && A.hap('warn'); } if (f.empty && this.fuelWarn < 2) { this.fuelWarn = 2; A.ui && A.ui.toast('Out of fuel.'); A.hap && A.hap('fail'); } if (fr > 0.2) this.fuelWarn = 0; }
       if (this.fromEntity && ((this.fuelSave += dt) > 2)) { this.fuelSave = 0; if (A.economy) A.economy.fuelLevels.set(this.fromEntity, +f.level.toFixed(2)); } }
-    const throttle = Math.abs(thr), reverse = thr < 0 && this.fwd < 1.0, brakingInput = thr < 0 && this.fwd >= 1.0, drivenIdx = []; wd.forEach((d, i) => { if (d.driven && !ws[i].lost) drivenIdx.push(i); });
+    const throttle = Math.abs(thr), reverse = thr < 0 && this.fwd < 0.45, brakingInput = (thr < 0 && !reverse) || (thr > 0 && this.fwd < -0.45), drivenIdx = []; wd.forEach((d, i) => { if (d.driven && !ws[i].lost) drivenIdx.push(i); });
     const ratioF = GEARS[this.gear - 1] * FINAL, ratio = reverse ? -GEARS[0] * FINAL * 0.85 : ratioF; let wAvg = 0; for (const i of drivenIdx) wAvg += ws[i].omega; wAvg = drivenIdx.length ? wAvg / drivenIdx.length : 0;
     let rpm = Math.max(IDLE, Math.abs(wAvg) * Math.abs(ratio) * 60 / (2 * Math.PI)); if (throttle > 0.05 && this.gear === 1) rpm = Math.max(rpm, 1500 + 1800 * throttle); rpm = Math.min(rpm, REDLINE); this.rpm += (rpm - this.rpm) * Math.min(1, dt * 14); this.shiftT = Math.max(0, this.shiftT - dt);
     if (this.shiftT === 0 && !reverse && thr >= 0) { if (rpm > (thr > 0.6 ? UP : UP - 1400) && this.gear < GEARS.length) { this.gear++; this.shiftT = 0.16; } else if (rpm < DOWN && this.gear > 1) { this.gear--; this.shiftT = 0.1; } }
     let tqWheel = 0; const tq = this.peakT * curve(this.rpm / REDLINE) * TUNE.carPower * hv.accel * this.engineHealth;
     if (reverse) tqWheel = -throttle * tq * Math.abs(ratio) * 0.8 * (1 - clamp(spf / 11, 0, 1));
     else if (throttle > 0 && !brakingInput && !this.shiftT && rpm < REDLINE - 20) tqWheel = throttle * tq * ratioF * 0.88;
-    else if (!brakingInput && throttle === 0) tqWheel = -this.peakT * 0.10 * clamp(this.rpm / 3000, 0.2, 1.4) * ratioF;   // engine braking
+    else if (!brakingInput && throttle === 0 && spf > 0.25) tqWheel = -Math.sign(this.fwd) * this.peakT * 0.10 * clamp(this.rpm / 3000, 0.2, 1.4) * ratioF;   // engine braking
     const brkIn = clamp(I.brk, 0, 1), brkPedal = Math.max(brkIn, brakingInput ? Math.max(0.55, throttle) : 0), driveSplit = p.drive === 'awd' ? [0.4, 0.6] : p.drive === 'fwd' ? [1, 0] : [0, 1];
     this.braking = brkPedal > 0.25 && spf > 0.8 || hb > 0.3 && spf > 2; this.reversing = reverse && throttle > 0;
     // ---- per wheel: suspension ray, spring + damper, tyre forces ----
@@ -107,9 +107,9 @@ export class Car {
         }
         const ss = clamp(toi - rad, SMIN, SMAX); s.s = ss; if (s.sand) N.set(s.sand.nx, s.sand.ny, s.sand.nz); else N.set(hit.normal.x, hit.normal.y, hit.normal.z); if (N.dot(U) < 0.6) N.copy(U);
         const cs = (s.sPrev - ss) / dt;   // compression speed
-        let f = kS * (SFREE - ss) + (cs > 0 ? cC : cR) * cs; if (ss < 0.07) f += kS * 9 * (0.07 - ss); fz = Math.max(0, f); s.comp = SFREE - ss; touching++;
+        let f = kS * (SFREE - ss) + (cs > 0 ? cC : cR) * cs; if (ss < 0.07) f += kS * 9 * (0.07 - ss); fz = clamp(f, 0, 7 * fz0); s.comp = SFREE - ss; touching++;
       } else { s.s += (SMAX - s.s) * Math.min(1, dt * 9); s.comp = Math.max(0, SFREE - s.s); N.copy(U); }
-      comp[i] = s.comp; s.fz = fz; o.s = s.s; o.c = s.contact; o.lost = s.lost; o.rad = rad;
+      s.normal.copy(N); comp[i] = s.comp; s.fz = fz; o.s = s.s; o.c = s.contact; o.lost = s.lost; o.rad = rad;
     }
     // anti-roll bar: shares load between the two wheels of an axle so the car leans but does not fall over on its own
     for (let a = 0; a + 1 < n; a += 2) if (wd[a].front === wd[a + 1].front) { const dk = (comp[a] - comp[a + 1]) * kS * 0.55, w0 = ws[a], w1 = ws[a + 1]; if (w0.contact) w0.fz = Math.max(0, w0.fz + dk); if (w1.contact) w1.fz = Math.max(0, w1.fz - dk); }
@@ -126,6 +126,7 @@ export class Car {
         // airborne or lost wheel: spins freely with drive/brake torque, no ground force
         let net = drvT; const sg = Math.sign(s.omega); if (tb > 0 && Math.abs(s.omega) > 0.01) net -= sg * tb * 0.3; if (lock) { s.omega *= Math.max(0, 1 - 12 * dt); } else s.omega += net / IW * dt; s.omega *= 1 - 0.1 * dt; o.r += s.omega * dt; s.kappa = s.alpha = 0; continue;
       }
+      N.copy(s.normal);
       // contact patch kinematics
       P.copy(C).addScaledVector(U, -(s.s + rad)); R3.set(P.x - com.x, P.y - com.y, P.z - com.z); Vp.set(v.x + av.y * R3.z - av.z * R3.y, v.y + av.z * R3.x - av.x * R3.z, v.z + av.x * R3.y - av.y * R3.x);
       Fo.set(Math.sin(st), 0, Math.cos(st)).applyQuaternion(Q); Fo.addScaledVector(N, -Fo.dot(N)).normalize(); Lw.crossVectors(N, Fo).normalize(); Fw.copy(Fo);

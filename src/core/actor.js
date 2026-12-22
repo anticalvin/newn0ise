@@ -102,6 +102,12 @@ export class Actor {
     }
     this.hp -= dmgBase; if (this.isPlayer) this.app.fx.play('hurt', 0.9); this.hurtT = 2.5; this.combatT = 4; this.flash = 0.7; this.queued = null; this.blocking = false;
     if (this.dummy) this.hp = Math.max(1, this.hp);
+    if (!this.dummy && this.fromEntity) {
+      const kind = extra.kind || 'melee';
+      this.social?.struck?.(from,kind);
+      A.events?.emit('actor.struck',{actor:this.id,entity:this.fromEntity,source:from?.id,kind,zone:extra.zone || 'body',damage:dmgBase});
+      if (this.hp <= 0) A.events?.emit('actor.defeated',{actor:this.id,entity:this.fromEntity,source:from?.id,kind});
+    }
     const comboKnock = atk.knockCombo && from && from.comboN >= atk.knockCombo, knock = atk.knock || extra.knock || comboKnock || this.hp <= 0;
     const armored = this.armor && !knock && dmgBase < 14 * (from && from.power || 1);
     { const fy = Math.sin(this.yaw), fx = Math.cos(this.yaw); this.character.push(dir.x * fx - dir.z * fy, dir.x * fy + dir.z * fx, clamp(atk.kb * (knock ? 1.4 : armored ? 0.4 : 1), 0, 12) * 0.12, atk.limb === 'handL' || atk.limb === 'handR' ? 'head' : 'chest'); }
@@ -116,7 +122,7 @@ export class Actor {
     else if (!armored) {
       hp3 && hp3.hit(this, { ...ho, soft: true });
       this.state = 'hit'; this.stateT = 0; this.stunT = atk.stun; const d = dir.x * f[0] + dir.z * f[1], l = dir.x * Math.cos(this.yaw) - dir.z * Math.sin(this.yaw);
-      this.hitAnim = atk.dmg >= 11 ? 'hitHeavy' : d < -0.45 ? 'hitF' : d > 0.45 ? 'hitB' : l < 0 ? 'hitL' : 'hitR'; this.vel.x = dir.x * atk.kb * TUNE.kb; this.vel.z = dir.z * atk.kb * TUNE.kb;
+      this.hitAnim = Math.abs(l) > .68 ? (l < 0 ? 'hitL' : 'hitR') : d > .45 ? 'hitB' : atk.dmg >= 11 ? 'hitHeavy' : 'hitF'; this.vel.x = dir.x * atk.kb * TUNE.kb; this.vel.z = dir.z * atk.kb * TUNE.kb;
       this.yaw += wrap(Math.atan2(-dir.x, -dir.z) - this.yaw) * 0.35;
     } else { this.vel.x += dir.x * atk.kb * TUNE.kb * 0.25; this.vel.z += dir.z * atk.kb * TUNE.kb * 0.25; this.flinchT = 0.15; }
     this.freeze = (atk.hs || 0.05) * TUNE.hitstop; this.checkDeath(dir); return knock ? 'knock' : armored ? 'armor' : 'hit';

@@ -1,4 +1,5 @@
 // UI: warm graphite glass. Bottom dock (Land / Surface / Nature / Sky), mode switch, one-line hint, console, guide with honest status table.
+import { gamePanel } from './gamepanel.js';
 import { schemaForm, TRANSFORM_FIELDS, transformValues } from './inspector.js';
 import { createBuildPanel } from './buildpanel.js';
 import { createCoreModelPanel } from './modelpanel.js';
@@ -209,6 +210,7 @@ export function mountWorkspace(n0) {
   const okToReplace = (what) => dirty() ? confirmDialog({ title: 'Discard unsaved changes?', body: `You have edits in this scene that are not exported. ${what} replaces the scene. Export first if you want to keep it.`, ok: 'Replace scene', cancel: 'Keep editing' }) : Promise.resolve(true);
 
   // ---- project lifecycle: every launcher route goes through here ----
+  a.lv.confirmOpen = () => okToReplace('Opening a level');
   patch(a, 'start', base => async choice => {
     if (busy()) { ui.toast('South Africa is still loading. Try again in a moment.'); return { ok: false, msg: 'busy' }; }
     if (choice === 'world' || choice === 'leviathan') {
@@ -389,12 +391,14 @@ export function mountWorkspace(n0) {
     const panel = ui.el('panel');
     if (details.contains(panel)) dock.insertBefore(panel, ui.el('groups'));
     if (workspace === 'Build') {
+      if (!a.level && buildTab === 'game') buildTab = 'pieces';
       details.innerHTML = `<div class="ws-panel-heading"><span>BUILD</span><button data-action="close" aria-label="Close tools">${ico('close', 16)}</button></div>
-        <div class="ws-build-tabs">${[['pieces','Place'],['house','Building'],['model','Model']].map(([id,label]) => `<button data-build-tab="${id}" aria-pressed="${id === buildTab}">${label}</button>`).join('')}</div>`;
+        <div class="ws-build-tabs">${[['pieces','Place'],['house','Building'],['model','Model'], ...(a.level ? [['game','Game']] : [])].map(([id,label]) => `<button data-build-tab="${id}" aria-pressed="${id === buildTab}">${label}</button>`).join('')}</div>`;
       const section = id => { const node = details.appendChild(el('div', 'ws-build-body')); node.hidden = id !== buildTab; return node; };
       section('pieces').appendChild(panel);
       buildPanel.mount(section('house'));
       modelPanel.mount(section('model'));
+      if (a.level && buildTab === 'game') gamePanel(a, section('game'));
       details.scrollTop = 0;
       return;
     }
@@ -533,6 +537,10 @@ export function mountWorkspace(n0) {
   }
   // keep the hierarchy honest after undo, redo, placement and imports (not while the user is typing in it)
   const onCore = () => {
+    if (workspace === 'Build' && buildTab === 'game' && a.level && !details.contains(document.activeElement)) {
+      const panel = details.querySelector('[data-course-panel]')?.parentNode;
+      if (panel) gamePanel(a,panel);
+    }
     if (workspace !== 'Scene') return;
     const input = details.querySelector('.ws-tree input');
     const filtering = input && input === document.activeElement;
@@ -550,6 +558,7 @@ export function mountWorkspace(n0) {
   const timer = setInterval(updateMetrics, 750);
 
   function dispose() {
+    delete a.lv.confirmOpen;
     a.editor.onSelection = null;
     dock.insertBefore(ui.el('panel'), ui.el('groups'));
     clearInterval(timer); a.core.listeners.delete(onCore); ac.abort(); if (dlgDone) dlgDone(false);

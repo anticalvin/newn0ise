@@ -79,3 +79,37 @@ t('terrain service: app.ground gives height, normal and material; the world car 
 const g=a.ground;if(g.name!=='core')return 'service '+g.name;if(Math.abs(g.heightAt(3,4)-a.terrain.hAt(3,4))>1e-6)return 'height mismatch';
 const n=g.normalAt(0,0);if(!(n[1]>0.99))return 'flat normal '+n;if(g.materialAt(0,0)!=='floor')return 'level material '+g.materialAt(0,0);
 const m=await import('/projects/templates/open-world/vehicle.js');const c=new m.Car();if(c.wheels.length!==4)return 'wheels '+c.wheels.length;if(!c.bodyMat||!c.bodyMat.color)return 'no paint';c.setHue(0.1);c.apply(0,0);return true}`);
+
+t('breakwater: drive the browser-authored level and finish gates in order','/core.html?start=blank',`async()=>{${H}
+const opened=await ex({cmd:'project.open',id:'breakwater'});
+if(!opened.ok||a.name!=='Breakwater'||a.levelSurface!=='wet')return 'seed failed '+opened.msg;
+const doc=ex({cmd:'level.save'}).doc;
+if(doc.env.time!==17.45||doc.ents.length!==79)return 'lost sky or entities';
+const invalid=ex({cmd:'level.load',doc:{format:doc.format,v:2,ents:[{prefab:'missing.object'}]}});
+if(invalid.ok||a.entities.size!==79)return 'invalid file replaced level';
+ex({cmd:'level.play'});step(120);
+const rt=a.lv.rt,car=rt.cars[0],P=a.player,m=rt.rules.missions[0];
+if(!a.lv.nearCar()||car.cp.y>2)return 'car launched at spawn';
+if(!a.lv.interact())return 'no driver seat';step(140);
+if(!a.driving)return 'seat failed';
+a.input.mv.y=1;step(310);a.input.mv.y=0;
+if(!m.flags.gate0)return 'missed first gate at '+car.cp.z;
+a.lv.exitCar();step(140);
+const cross=(x,z)=>{P.pos.set(x,0,z);P.prev.copy(P.pos);a.phys.teleport(P);step(4)};
+cross(-4,-30);if(m.status!=='active')return 'skipped middle gate';
+cross(5,-6);cross(-4,-30);
+if(m.status!=='complete')return 'mission '+JSON.stringify(rt.rules.snapshot());
+ex({cmd:'level.stop'});return a.entities.size===79||'Play changed document';
+}`);
+
+t('breakwater: level and scene preserve actor state and player settings','/core.html?start=blank',`async()=>{${H}
+ex({cmd:'entity.create',id:'watch',prefab:'actor.brawler',state:{patrol:[[2,3],[8,5]]}});
+ex({cmd:'session.set',mode:'fps',loadout:['rifle']});a.setLevelSurface('wet');a.lv.profile='light';
+const level=ex({cmd:'level.save'}).doc;
+for(const doc of [level,await a.core.serialize()]){
+  a.entities.clear();a.setLevelSurface('grid');a.lv.plan=null;a.lv.profile='regular';
+  if(doc===level)ex({cmd:'level.load',doc});else await a.core.load(doc);
+  if(a.entities.get('watch').state.patrol[1][0]!==8||a.lv.plan?.loadout[0]!=='rifle'||a.levelSurface!=='wet'||a.lv.profile!=='light')return 'round trip failed';
+}
+return true;
+}`);
