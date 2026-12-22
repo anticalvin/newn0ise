@@ -947,3 +947,5 @@ body{background:#000}
 #objbar button,#objbar button[aria-pressed]{border-radius:16px}
 #sheet #objbar button[aria-pressed=true],#stage #objbar button[aria-pressed=true]{background:var(--n-sel)!important;color:#fff!important}
 .ms-top{padding:4px 14px 10px;border:0}.ms-tgt .who b{font:700 20px var(--f-ui)}.ms-tgt .ms-actions button{border:0;border-radius:14px;background:#ffffff17;font:500 13px var(--f-ui);padding:0 14px}
+#pane_mat .ms-top{padding:4px 14px 10px}
+@media(max-width:899px){#panes .sec{margin:0;padding:10px 16px;border:0;border-radius:0;background:none;box-shadow:none}#pane_mat .ms-top{padding-inline:16px}#sheet #quick{border-radius:22px 22px 0 0}}
