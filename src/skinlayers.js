@@ -98,7 +98,7 @@ function inkOf(t,imgs){ /* {w,h,a:Uint8Array alpha, rgb:Uint8Array|null} for a t
 let onImg=null;
 function loadImg(id,url){const o={img:new Image(),ready:false};o.img.onload=()=>{o.ready=true;designCache.delete('img:'+id);onImg&&onImg();};o.img.src=url;imgCache.set(id,o);return o;}
 
-export function createSkinLayers({THREE,H,onChange=()=>{}}){
+export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
   let texTri=null,texN=0,baked={map:null,rough:null},timer=0,busy=false,pend=false,shapeV=-1,stats={ms:0,texels:0,n:0};
   const boneIdx=new Map(H.skeleton.bones.map((b,i)=>[b.name,i]));
   const bonePos=n=>{const i=boneIdx.get(n);if(i==null)return null;const v=new THREE.Vector3().setFromMatrixPosition(H.skeleton.boneInverses[i].clone().invert());return v;};
@@ -146,9 +146,9 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
       return o;}).filter(Boolean);
     const FM=Fm;
     const hs=S.hair||{},hid=hs.style&&hs.style.startsWith('g:')?STYLE_BY_ID[hs.style.slice(2)]:null;
-    let scalp=null;if(hid){const L=Math.max(hid.top,hid.side||0);const c=hexRGB(hs.color||'#3b2417');scalp={spec:hid,k:L<2?.78:.9,c:[c[0]*.28,c[1]*.28,c[2]*.28]};}
+    let scalp=null;if(hid&&(!H.portrait.on||hs.render==='cards')){/* the shader draws roots under strand hair at pixel resolution */const L=Math.max(hid.top,hid.side||0);const c=hexRGB(hs.color||'#3b2417');scalp={spec:hid,k:L<2?.78:.9,c:[c[0]*.28,c[1]*.28,c[2]*.28]};}
     const bs=S.beard||{},bid=bs.style&&bs.style.startsWith('b:')?BEARD_BY_ID[bs.style.slice(2)]:null;
-    let stub=null;if(bid){const c=hexRGB(bs.color||'#3b2417');stub={spec:bid,k:bid.len<.6?.55:.8,c:[c[0]*.3,c[1]*.3,c[2]*.3]};}
+    let stub=null;if(bid){const c=hexRGB(bs.color||'#3b2417');stub={spec:bid,k:bid.len<.6?.42:.36,c:[c[0]*.3,c[1]*.3,c[2]*.3]};}
     return function shade(px,py,pz,nx,ny,nz,out){
       const q0=(px-FM.em.x)/FM.ip,q1=(py-FM.em.y)/FM.ip,q2=(pz-FM.em.z)/FM.ip,ax=Math.abs(q0);
       let r=out[0],g=out[1],b=out[2],rough=1;
@@ -176,7 +176,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
       if(mu.liner){const lw=mu.linerW??1,lid=(1-ss(.03*lw,.07*lw,Math.abs(q1-(.06+Math.max(0,ax-.8)*(mu.wing?.7:0)))))*(1-ss(.27,.35,Math.max(Math.abs(ax-.52),mu.wing?Math.min(Math.abs(ax-.52),ax<.9?9:.0):9)))*ss(-.2,.2,q2)*(mu.linerAmt??.9);const lc=hexRGB(mu.linerColor||'#101012');r=lerp(r,lc[0],lid);g=lerp(g,lc[1],lid);b=lerp(b,lc[2],lid);}
       /* scalp and stubble: the skin under hair is dark with root colour, matte; stubble and fades read as a shadow of hair on the skin */
       if(scalp&&q2>-3.3){const d=hairlineAt(q0,q1,q2,scalp.spec);if(d>0){const k=d*scalp.k;r=lerp(r,scalp.c[0],k);g=lerp(g,scalp.c[1],k);b=lerp(b,scalp.c[2],k);rough=Math.min(1,Math.max(rough,lerp(rough,1,d)));}}
-      if(stub){const d=faceDensityAt(stub.spec,q0,q1,q2);if(d>0){const k=d*stub.k*(.55+.45*n3(px*160,py*160,pz*160));r=lerp(r,stub.c[0],k);g=lerp(g,stub.c[1],k);b=lerp(b,stub.c[2],k);}}
+      if(stub){const d=faceDensityAt(stub.spec,q0,q1,q2);if(d>0){const k=d*d*stub.k*(.45+.55*n3(px*420,py*420,pz*420));r=lerp(r,stub.c[0],k);g=lerp(g,stub.c[1],k);b=lerp(b,stub.c[2],k);}}
       /* freckles: clusters over cheeks and nose bridge, spreading to shoulders and arms at high settings */
       if(fk>0){const reg=face*ss(-.2,.5,q2)*(1-ss(1.1,1.4,ax))*ss(-1.0,-.7,q1)*(1-ss(.1,.4,q1))+(fk>.5?(1-ss(0,.4,head))*.45*ss(.0,1.2,py-.2)*(1-ss(1.4,1.6,py))*(fk-.5)*2*ss(.8,.2,Math.abs(ny)*0):0);
         const cell=n3(px*140,py*140,pz*140);const dots=ss(.62,.8,cell)*(.6+.4*n3(px*30,py*30,pz*30));const k=dots*reg*clamp(fk*1.3,0,1);if(k>0){r=lerp(r,fcol[0],k*.7);g=lerp(g,fcol[1],k*.7);b=lerp(b,fcol[2],k*.7);}}
@@ -265,7 +265,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
   async function bake(){
     const S=H.S,N=H.portrait.tier==='Cinematic'?2048:1024,t0=performance.now();
     if(!needBake(S)){if(baked.map){baked.map.dispose();baked.map=null;baked.rough=null;}onChange(null);return;}
-    const base=H.baseSkinImage&&H.baseSkinImage();
+    onStart&&onStart();const base=H.baseSkinImage&&H.baseSkinImage();
     raster(N);computeTips();
     const cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d',{willReadFrequently:true});
     if(base&&base.width)g.drawImage(base,0,0,N,N);else{g.fillStyle=S.skin;g.fillRect(0,0,N,N);}

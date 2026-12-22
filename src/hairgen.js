@@ -15,17 +15,18 @@ function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
 
 /* lengths in cm. top, side (above the ears), back, nape; front = fringe length (null: same as top). fade: [lowest length, y where it starts to grow, y where it reaches the side length] in eye-distance units above the eye line.
    lift: how far hair stands off the scalp (cm) on top. flow: crown | back | forward | side | up. grav: how strongly length bends down. wave: straight | wavy | curly | coily | afro. */
+import {hairlineAt} from './hx/hairline.js';
 const D={top:3,side:3,back:3,nape:2,front:null,lift:.6,flow:'crown',grav:.25,wave:'straight',amp:0,per:3,part:0,fade:null,w:.9,thick:.5,dens:1,tex:'strand',sb:0};
 const st=(id,name,cat,o)=>{const r={id,name,cat,...D,...o};if(r.tex==='strand'&&Math.max(r.top,r.front||0)<=3)r.tex='short';return r;};
 export const STYLES=[
   /* short and cropped */
   st('buzz','Buzz cut','Short',{top:.5,side:.4,back:.35,nape:.3,w:.35,grav:0,lift:0,dens:1.6}),
   st('crew','Crew cut','Short',{top:1.8,side:.5,back:.4,nape:.3,front:2.2,flow:'forward',w:.45,grav:.05,lift:.3,dens:1.4,fade:[.3,.2,1.1]}),
-  st('lowfade','Low fade','Fades',{top:3.5,side:3.5,back:3.5,nape:3,w:.5,flow:'back',lift:.8,grav:.05,dens:1.3,fade:[.2,-.5,.5]}),
-  st('midfade','Mid fade','Fades',{top:4.5,side:4.5,back:4.5,nape:4,w:.55,flow:'forward',front:5,lift:1,grav:.05,dens:1.3,fade:[.2,.1,1]}),
-  st('highfade','High fade','Fades',{top:5,side:5,back:5,nape:5,w:.55,flow:'up',front:6,lift:1.6,grav:.05,dens:1.3,fade:[.2,.6,1.4]}),
-  st('skinfade','Skin fade quiff','Fades',{top:8.5,side:8.5,back:8.5,nape:8,w:.7,flow:'up',front:9.5,lift:3,grav:.15,part:.3,dens:1.2,fade:[.12,.3,1.2]}),
-  st('hightop','High top fade','Fades',{top:9,side:9,back:9,nape:8,w:.8,flow:'up',lift:7,grav:0,wave:'coily',amp:.35,per:.9,dens:1.4,fade:[.12,.4,1.2],tex:'coil'}),
+  st('lowfade','Low fade','Fades',{top:3.5,side:2,back:2.2,nape:2,w:.5,flow:'back',lift:.8,grav:.05,dens:1.3,fade:[.2,-.5,.5]}),
+  st('midfade','Mid fade','Fades',{top:4.5,side:1.7,back:2,nape:1.5,w:.55,flow:'forward',front:5,lift:1,grav:.05,dens:1.3,fade:[.2,.1,1]}),
+  st('highfade','High fade','Fades',{top:5,side:1.6,back:2,nape:1.5,w:.55,flow:'up',front:6,lift:1.6,grav:.05,dens:1.3,fade:[.2,.6,1.4]}),
+  st('skinfade','Skin fade quiff','Fades',{top:7.5,side:1.8,back:2.2,nape:1.5,w:.7,flow:'up',front:9.5,lift:3,grav:.15,part:.3,dens:1.2,fade:[.12,.3,1.2]}),
+  st('hightop','High top fade','Fades',{top:8,side:2.2,back:2.4,nape:1.5,w:.8,flow:'up',lift:7,grav:0,wave:'coily',amp:.35,per:.9,dens:1.4,fade:[.12,.4,1.2],tex:'coil'}),
   st('texcrop','Textured crop','Short',{top:5,side:2,back:2,nape:1.5,front:5,flow:'forward',w:.8,lift:1.4,grav:.25,wave:'wavy',amp:.25,per:2.2,fade:[.4,-.2,.9]}),
   st('french','French crop','Short',{top:4.5,side:1.2,back:1,nape:.8,front:3,flow:'forward',w:.75,lift:.6,grav:.45,fade:[.25,.1,1.1]}),
   st('caesar','Caesar','Short',{top:2.8,side:1.6,back:1.6,nape:1.2,front:2.4,flow:'forward',w:.55,grav:.2,lift:.4,dens:1.3}),
@@ -40,9 +41,9 @@ export const STYLES=[
   st('curlytop','Curly top, taper','Curls',{top:7,side:3,back:3,nape:2,w:.8,flow:'crown',lift:3,grav:.12,wave:'curly',amp:.55,per:1.6,tex:'coil',dens:1.5,fade:[.3,-.2,.9]}),
   st('afro','Afro','Curls',{top:10,side:7,back:8,nape:5,w:1.1,flow:'crown',lift:9,grav:0,wave:'afro',amp:.9,per:1.5,tex:'coil',dens:1.7}),
   st('twistout','Twist out','Curls',{top:13,side:11,back:12,nape:10,w:1,flow:'crown',lift:6,grav:.1,wave:'coily',amp:.7,per:2,tex:'coil',dens:1.5}),
-  st('curlylong','Long curls','Curls',{top:24,side:24,back:30,nape:30,w:1.3,flow:'side',part:.5,lift:2.5,grav:.35,wave:'curly',amp:1.2,per:5,tex:'coil',dens:1.2}),
+  st('curlylong','Long curls','Curls',{top:24,side:24,back:30,nape:30,w:1.3,flow:'side',part:.5,lift:2.5,grav:.35,wave:'curly',amp:.85,per:3.4,tex:'coil',dens:1.2}),
   st('fauxhawk','Faux hawk','Short',{top:6,side:.8,back:.8,nape:.5,front:7,flow:'up',w:.6,lift:3,grav:.1,dens:1.4,fade:[.2,.5,1.4]}),
-  st('mohawk','Mohawk','Statement',{top:12,side:0,back:0,nape:0,front:10,flow:'up',w:.8,lift:6,grav:0,fade:[0,1.0,1.1],special:'mohawk',dens:1.2}),
+  st('mohawk','Mohawk','Statement',{top:8,side:0,back:0,nape:0,front:7.5,flow:'up',w:.8,lift:6,grav:0,fade:[0,1.0,1.1],special:'mohawk',dens:1.2}),
   /* medium and long */
   st('undercutbun','Undercut, top knot','Statement',{top:12,side:.6,back:.6,nape:.4,w:.65,flow:'back',lift:1,grav:0,fade:[.3,.7,1.1],special:'knot'}),
   st('manbun','Man bun','Medium',{top:14,side:12,back:14,nape:12,w:1,flow:'back',lift:1,grav:0,special:'knot'}),
@@ -51,18 +52,22 @@ export const STYLES=[
   st('shag','Shaggy layers','Medium',{top:11,side:12,back:17,nape:17,front:9,w:1,flow:'forward',part:.5,lift:2,grav:.6,wave:'wavy',amp:.45,per:3,fade:[9,-.9,.5]}),
   st('long','Long straight','Long',{top:34,side:34,back:46,nape:46,front:34,w:1.3,flow:'side',part:1,lift:.5,grav:.95,dens:.9}),
   st('longlayer','Long layers','Long',{top:24,side:30,back:42,nape:44,front:20,w:1.3,flow:'side',part:.7,lift:1.5,grav:.9,wave:'wavy',amp:.35,per:6,dens:.9}),
-  st('beach','Beach waves','Long',{top:26,side:28,back:38,nape:38,front:24,w:1.3,flow:'side',part:.8,lift:2,grav:.85,wave:'wavy',amp:1.1,per:8,dens:.9}),
-  st('bob','Bob','Medium',{top:14,side:12,back:11,nape:10,front:14,w:1.1,flow:'side',part:1,lift:1,grav:.9,fade:[9,-1.5,.2]}),
-  st('lob','Lob','Medium',{top:22,side:20,back:18,nape:17,front:22,w:1.2,flow:'side',part:.8,lift:1.2,grav:.9,wave:'wavy',amp:.25,per:7}),
+  st('beach','Beach waves','Long',{top:26,side:28,back:38,nape:38,front:24,w:1.3,flow:'side',part:.8,lift:2,grav:.85,wave:'wavy',amp:1.05,per:8.5,dens:.9}),
+  st('bob','Bob','Medium',{top:14,side:12,back:11,nape:10,front:14,w:1.1,flow:'side',part:1,lift:1,grav:.9,fade:[9,-1.5,.2],cut:-1.4,slope:-.12}),
+  st('lob','Lob','Medium',{top:22,side:20,back:18,nape:17,front:22,w:1.2,flow:'side',part:.8,lift:1.2,grav:.9,wave:'wavy',amp:.25,per:7,cut:-2.55}),
   st('pixie','Pixie','Short',{top:5,side:2,back:1.6,nape:1.2,front:6,flow:'forward',part:.6,w:.65,lift:1,grav:.35,fade:[.5,-.3,.8]}),
-  st('bangs','Long with bangs','Long',{top:30,side:34,back:42,nape:42,front:8,w:1.2,flow:'side',part:0,lift:.6,grav:.9,special:'bangs',dens:.9}),
+  st('bangs','Long with bangs','Long',{top:30,side:34,back:42,nape:42,front:8,w:1.2,flow:'side',part:0,lift:.6,grav:.9,special:'bangs',dens:.9,fcut:.4}),
+  st('silvershag','Choppy shag','Statement',{top:10,side:11,back:14,nape:14,front:9,w:.9,flow:'forward',part:.4,lift:3,grav:.5,wave:'wavy',amp:.5,per:4.5,fade:[8,-.9,.6]}),
   /* tied, plaited, locked */
   st('highpony','High ponytail','Tied',{top:14,side:14,back:34,nape:34,w:1.1,flow:'back',lift:.6,grav:.8,special:'pony',tie:[0,1.5,-1.6]}),
+  st('loosepony','Loose ponytail','Tied',{top:14,side:14,back:32,nape:32,w:1.1,flow:'back',lift:1,grav:.8,wave:'wavy',amp:.8,per:6,special:'pony',tie:[0,.9,-2.35],loose:17}),
+  st('curlypony','High curly ponytail','Tied',{top:14,side:14,back:40,nape:40,w:1.1,flow:'back',lift:.5,grav:.8,wave:'curly',amp:.85,per:3.4,special:'pony',tie:[0,1.75,-1.75]}),
   st('lowpony','Low ponytail','Tied',{top:14,side:14,back:30,nape:30,w:1.1,flow:'back',lift:.5,grav:.85,special:'pony',tie:[0,-.2,-2.7]}),
   st('spacebuns','Space buns','Tied',{top:12,side:12,back:12,nape:12,w:.9,flow:'back',lift:.5,grav:0,special:'buns'}),
   st('cornrows','Cornrows','Braids',{top:12,side:10,back:16,nape:16,w:.8,flow:'back',lift:.25,grav:.6,special:'cornrows',tex:'braid',dens:1}),
-  st('boxbraids','Box braids','Braids',{top:36,side:34,back:44,nape:46,w:1.2,flow:'crown',lift:.3,grav:1,special:'box',tex:'braid'}),
-  st('locs','Locs','Braids',{top:20,side:20,back:24,nape:24,w:1.5,flow:'crown',lift:.6,grav:.8,special:'locs',tex:'rope',amp:.2,per:6}),
+  st('twobraids','Two braids','Braids',{top:12,side:10,back:34,nape:34,w:.8,flow:'back',lift:.25,grav:.6,special:'cornrows',tex:'braid',dens:1,lanes:6,rowR:.0115,gather:[.95,-.95,-1.75]}),
+  st('boxbraids','Box braids','Braids',{top:36,side:34,back:44,nape:46,w:1.2,flow:'side',part:.15,lift:.5,grav:1,special:'box',tex:'braid'}),
+  st('locs','Locs','Braids',{top:20,side:20,back:24,nape:24,w:1.5,flow:'side',part:.3,lift:.9,grav:.8,special:'locs',tex:'rope',amp:.2,per:6}),
   st('shortlocs','Short locs','Braids',{top:9,side:8,back:9,nape:8,w:1.3,flow:'crown',lift:2.2,grav:.35,special:'locs',tex:'rope',amp:.3,per:4}),
   st('bantu','Bantu knots','Braids',{top:7,side:7,back:7,nape:6,w:.9,flow:'crown',lift:1,grav:0,special:'knots',tex:'coil'}),
   st('pigtails','Pigtails','Tied',{top:14,side:14,back:26,nape:26,w:1,flow:'side',lift:.5,grav:.85,special:'pigtails',part:0}),
@@ -78,6 +83,8 @@ export const BEARDS=[
   sb('goatee','Goatee',{len:2.2,w:.6,dens:2.2,jaw:0,cheek:0,sideburn:0,lip:.8,under:.5}),
   sb('chinstrap','Chinstrap',{len:1.1,w:.5,dens:2,cheek:.1,lip:0,chin:.3,sideburn:1,thin:1}),
   sb('moustache','Moustache',{len:1.2,w:.5,dens:2.4,jaw:0,cheek:0,chin:0,under:0}),
+  sb('chevron','Heavy moustache',{len:1.05,w:.7,dens:2.3,jaw:0,cheek:0,chin:0,under:0}),
+  sb('handlebar','Handlebar',{len:2.4,w:.7,dens:3,jaw:0,cheek:0,chin:0,under:0}),
   sb('mutton','Mutton chops',{len:2.4,w:.7,dens:2,chin:0,lip:0,under:0,sideburn:1,jaw:.2}),
   sb('soul','Soul patch',{len:1.2,w:.4,dens:2,jaw:0,cheek:0,lip:0,under:0,soul:1}),
 ];
@@ -115,39 +122,37 @@ function cardTexture(THREE,kind,seed){
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t;
 }
 
-/* 0..1 density of the scalp zone, eye-distance units from the point between the eyes. One lower boundary runs round the head: forehead curve, temple, sideburn, over the ear, nape.
-   The skin shader (portrait.js, skHair) draws the same curve, so the tint under the hair and the hair itself always agree. */
-export function hairlineAt(x,y,z,s){
-  const ax=Math.abs(x),sb=s&&s.sb||0,fore=1.24+.1*ss(0,.5,ax)-.4*ss(.74,1.16,ax)-.5*ss(1.12,1.36,ax),side=.22-.5*sb,nape=-1.82+.42*ax;
-  let b=lerp(side,fore,ss(-.62,-.3,z));b=lerp(nape,b,ss(-1.62,-1.3,z));
-  let d=ss(b-.16,b+.32,y);
-  if(ax>.85){const ez=(z+1.27)/.5,ey=(y+.2)/.58;d*=ss(.86,1.05,Math.sqrt(ez*ez+ey*ey));}
-  return d;
-}
+/* where scalp hair grows: src/hx/hairline.js */
+export {hairlineAt};
 
-export function faceDensityAt(s,x,y,z){ /* eyes y 0, nose base -.8, mouth -1.06, chin tip -1.7, ear z -1.1..-1.5 */
-  const ax=Math.abs(x);if(z<-1.0||y>-.15)return 0;
-  const lips=(1-ss(.55,.75,ax))*(1-ss(.16,.26,Math.abs(y+1.06)));
-  const mous=(1-ss(.5,.82,ax))*ss(-1.02,-.9,y)*(1-ss(-.86,-.72,y))*(.45+.55*ss(.02,.1,ax));
-  const chin=(1-ss(.45,.65,ax))*ss(-2.4,-1.95,y)*(1-ss(-1.4,-1.25,y))*(z>-.9?1:0);
-  const cheekTop=lerp(-1.02,-.3,ss(.6,1.5,ax)),back=ss(-1.02,-.86,z);
-  const jaw=ss(.5,.7,ax)*(1-ss(1.45,1.7,ax))*ss(-2.1,-1.7,y)*(1-ss(cheekTop-.2,cheekTop+.14,y))*back;
-  const sideb=s.sideburn*ss(.98,1.42,ax)*(1-ss(1.5,1.7,ax))*ss(.25,-.1,y)*ss(-1.1,-.5,y)*back;
-  const soul=s.soul?(1-ss(.14,.26,ax))*(1-ss(.1,.2,Math.abs(y+1.3))):0;
-  let d=Math.max(s.chin*chin,s.cheek*jaw,s.lip*mous,sideb,soul);
-  if(s.id==='goatee')d=Math.max(chin*.95*(1-ss(.35,.5,ax)),mous*.8);
-  if(s.id==='chinstrap')d=Math.max(jaw*(1-ss(-1.4,-1.1,y)),chin*(1-ss(-1.62,-1.42,y)),sideb);
-  if(s.id==='mutton')d=Math.max(sideb,jaw*(y>-.9?1:0)*.9);
-  if(s.id==='moustache')d=mous;
-  return Math.max(0,Math.min(1,d*(1-lips*.95)));
+/* 0..1 density of the beard zone. eyes y 0, nose base -.8, mouth -1.06, chin tip -1.7, front of the ear z -1.0.
+   Cheek line: from the sideburn down and forward to the corner of the mouth, soft and uneven. Neck line: from behind the jaw to just above the Adam's apple. */
+export function faceDensityAt(s,x,y,z,ear=9){
+  const ax=Math.abs(x);if(z<-1.12||y>.12||y<-2.5)return 0;
+  const wob=.045*Math.sin(x*11+y*3+.6)+.03*Math.sin(x*23-y*17+z*9),wob2=.03*Math.sin(x*31+y*27);
+  const lips=(1-ss(.36,.5,ax))*(1-ss(.1,.19,Math.abs(y+1.08+.05*ax)));
+  const mousLow=-.96-.16*ss(.25,.5,ax),mousTop=-.76-.2*ss(.12,.55,ax);
+  const mous=(1-ss(.46,.62,ax+wob2))*ss(mousLow-.06,mousLow+.03,y)*(1-ss(mousTop-.05,mousTop+.04,y+wob2))*(.55+.45*ss(.015,.07,ax))*ss(0,.25,z);
+  const strap=ss(.36,.46,ax)*(1-ss(.56,.72,ax))*ss(-1.6,-1.4,y)*(1-ss(-1.02,-.92,y)); /* joins moustache and beard at the corners of the mouth */
+  const chin=(1-ss(.5,.72,ax))*ss(-2.3,-1.9,y+wob)*(1-ss(-1.36,-1.24,y+wob2))*(z>-.9?1:0);
+  const cz=lerp(-.98,-.3,ss(.35,-.74,z)),cheekTop=cz-.12*Math.sin(Math.PI*ss(.35,-.74,z)),back=ss(-1.12,-1,z);
+  const jaw=ss(.42,.62,ax)*ss(-2.2,-1.75,y+wob)*(1-ss(cheekTop-.2,cheekTop+.06,y+wob))*back;
+  const side=ss(.95,1.05,ax)*(1-ss(-.8,-.66,z+wob2))*back*ss(-1,-.7,y)*(1-ss(.0,.12,y));
+  const soul=(1-ss(.1,.2,ax))*(1-ss(.08,.17,Math.abs(y+1.31)));
+  const edge=ss(.03,.1,ear);let d=Math.max(s.chin*chin,s.cheek*jaw,s.lip*mous,(s.chin&&s.lip&&s.jaw?1:0)*strap,(s.jaw&&s.cheek?1:0)*side,s.sideburn*side,(s.soul||s.chin&&s.lip?1:0)*soul*(s.soul?1:.6));
+  if(s.id==='goatee')d=Math.max(chin*(1-ss(.4,.56,ax)),mous*.9,strap,soul*.7);
+  if(s.id==='chinstrap')d=Math.max(jaw*(1-ss(-1.42,-1.2,y+wob2-.55*ss(-.2,-.9,z))),chin*(1-ss(-1.66,-1.5,y)),side);
+  if(s.id==='mutton')d=Math.max(side,jaw*ss(.62,.78,ax));
+  if(s.lip&&!s.jaw&&!s.chin&&!s.cheek)d=mous*(1-ss(.36,.54,ax+wob2*.5));if(s.id==='soul')d=soul;
+  return Math.max(0,Math.min(1,d*edge*(1-lips)));
 }
 
 /* hair length in cm at a scalp point (eye-distance coordinates) */
 export function lenAt(x,y,z,s,rnd){
   const t=ss(.55,1.45,y),front=s.front==null?s.top:s.front,ax=Math.abs(x);
   let side=s.side,back=s.back;
-  if(s.fade){const f=ss(s.fade[1],s.fade[2],y);side=lerp(s.fade[0],s.side,f);back=lerp(s.fade[0],s.back,f);}
-  let base=z>-1.5?side:back;if(z<-1.5)base=lerp(base,s.nape,ss(-.3,-1.7,y));
+  if(s.fade){let f=ss(s.fade[1],s.fade[2],y);if(s.fade[0]<.6)f*=f;side=lerp(s.fade[0],s.side,f);back=lerp(s.fade[0],s.back,f);}
+  let base=z>-1.5?side:back;const nape=s.fade&&s.fade[0]<2.5?Math.min(s.nape,s.fade[0]):s.nape;if(z<-1.5)base=lerp(base,nape,ss(-.3,-1.7,y));
   let L=lerp(base,s.top,t);
   if(z>.1)L=lerp(L,front,ss(.1,1.1,z)*ss(.9,1.4,y)*(1-ss(.9,1.5,ax)));
   if(s.special==='mohawk')L=lerp(.1,s.top,1-ss(.28,.55,ax))*(1-ss(.9,1.3,ax));
@@ -427,6 +432,8 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
   }
   function dropMesh(k){const m=meshes[k];if(m){m.removeFromParent();m.geometry.dispose();meshes[k]=null;}}
   /* public: (re)build from the character state. Cheap no-op when nothing relevant changed. */
+  /* settled: resolves once every build asked for so far is on the head */
+  async function settled(){await update();while(busy)await new Promise(r=>setTimeout(r,20));}
   async function update(force){
     const S=H.S,hs=S.hair||{},bs=S.beard||{style:'none'};
     const sig=JSON.stringify([hs,bs,H.measure&&H.measure.version,S.seed]);
@@ -444,5 +451,5 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
     }while(pending);}finally{busy=false;}
     bump();return stats;
   }
-  return {update,stats:()=>({...stats}),dispose(){dropMesh('hair');dropMesh('beard');dropMesh('cap');},meshes:()=>meshes};
+  return {update,settled,stats:()=>({...stats}),dispose(){dropMesh('hair');dropMesh('beard');dropMesh('cap');},meshes:()=>meshes};
 }

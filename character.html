@@ -77,10 +77,12 @@ h3{margin:10px 0 2px;font:600 15px var(--lab);letter-spacing:-.01em;opacity:1}
 #motionBar [aria-pressed=true]{background:#85e4ca;color:#102221}
 </style><style>
 .personal{margin:6px 0 12px;padding:10px 12px;background:#8881;border:1px solid #8884;border-radius:14px}
-.personal summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 0}
-#likeness{position:fixed;top:max(76px,env(safe-area-inset-top));left:12px;z-index:12;background:#171718;padding:3px;border:0;border-radius:14px;overflow:hidden}
-#likeness img{display:block;width:min(24vw,230px);max-height:30vh;object-fit:contain;border-radius:12px}
-#likeness span{position:absolute;right:4px;top:4px;border-radius:50%;background:#111b;color:white;width:24px;font-size:19px}
+.personal summary{cursor:pointer;font-size:14px;font-weight:600;padding:0;min-height:44px;line-height:44px}
+#likeness{position:fixed;top:max(76px,env(safe-area-inset-top));left:12px;z-index:12;background:#171718;color:#fff;padding:4px;border-radius:14px;width:min(44vw,240px)}
+@media(max-width:860px){#likeness{top:calc(134px + env(safe-area-inset-top));width:40vw}}
+#likeness img{display:block;width:100%;max-height:30vh;object-fit:contain;border-radius:11px}#likeness.picking img{cursor:crosshair;outline:2px solid #fff}
+#likeness .close{position:absolute;right:0;top:0;width:44px;height:44px;border:0;background:none;color:#fff;font-size:22px;text-shadow:0 0 4px #000}
+#likeness .pickbar{display:flex;gap:4px;margin-top:4px}#likeness .chip{flex:1;padding:0 4px;color:#fff;border-color:#fff4}#likeness .chip[aria-pressed=true]{background:#fff;color:#111}#likeness small{display:block;padding:6px 4px 2px;font-size:12px}
 #fp .tile[hidden]{display:none}#fp .compare{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
 #fp :focus-visible{outline:2px solid #eaa466;outline-offset:2px}
 @media(min-width:540px) and (max-width:859px) and (max-height:500px){
@@ -128,7 +130,7 @@ h3{margin:10px 0 2px;font:600 15px var(--lab);letter-spacing:-.01em;opacity:1}
 </div>
 <div id="fload" class="glass" role="status">Loading the character…</div>
 <div id="ft" class="glass" role="status" hidden></div>
-<script src="ui/character-start.js" data-entry="assets/figure.js?v=62f6dcc3" data-status="fload" defer></script>
+<script src="ui/character-start.js" data-entry="assets/figure.js?v=1ec48dd2" data-status="fload" defer></script>
 <script type="module" src="ui/kit.js"></script>
 </body>
 </html>
