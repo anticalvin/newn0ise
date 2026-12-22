@@ -39,7 +39,7 @@ export class Hud {
   updateGameplay(dt) {
     const A = this.a, P = A.player;
     const city = A.terrain.preset === 'city';
-    const visible = A.mode === 'explore' && (city || A.name === 'Proving ground' || (A.level && !A.lv.rt?.fps && !A.lv.rt?.soma && A.lv.rt?.rules.missions.length)) && !A.ui.modalOpen();
+    const visible = A.mode === 'explore' && (city || A.name === 'Proving ground' || (A.level && !A.lv.rt?.fps && !A.lv.rt?.soma && (A.lv.rt?.job || A.lv.rt?.rules.missions.length))) && !A.ui.modalOpen();
     if (!visible) { this.gameplay.hide(); return false; }
     this.gameplay.show();
     if (!this.bound) this.configure(this.gameplay.config);

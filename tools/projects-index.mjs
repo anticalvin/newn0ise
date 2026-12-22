@@ -29,7 +29,9 @@ SEEDS.push(['sandbox-builder', 'Sandbox builder', 'sandbox', 'builder', 'ready',
 SEEDS.push(['voxel-world', 'Voxel world', 'sandbox', 'voxel', 'experimental', ['physics', 'rules'], 'Engine template (M2 slice): diggable, buildable SDF terrain meshed in Rust. Cut a tunnel and drive the car into it, smash walls. Edits undo.']);
 const breakwater = JSON.parse(fs.readFileSync('projects/breakwater/breakwater.n0level.json','utf8'));
 SEEDS.push(['breakwater','Breakwater','driving','blank','experimental',['physics','vehicle','combat','rules'],'Cross three gates in order before the harbour closes. Drive or run.',[{cmd:'level.load',doc:breakwater}]]);
-const CHECKS = { breakwater: ['boots','gates','reload'], 'starter-fps': ['boots', 'fps.pickup', 'fps.kill', 'fps.win'], horde: ['boots', 'horde.rounds', 'horde.reload', 'horde.zombies', 'horde.points', 'horde.views', 'horde.hud'], 'horde-tps': ['boots', 'horde.views'], mma: ['boots', 'mma.sim', 'mma.input', 'mma.round'] };
+const blackwater = JSON.parse(fs.readFileSync('projects/blackwater/blackwater.n0level.json','utf8'));
+SEEDS.push(['blackwater','Blackwater','third-person','blank','experimental',['physics','vehicle','combat','weapons'],'The Quay Job. Get past security, take the diamond and escape by car.',[{cmd:'level.load',doc:blackwater}]]);
+const CHECKS = { blackwater:['boots','reload'], breakwater: ['boots','gates','reload'], 'starter-fps': ['boots', 'fps.pickup', 'fps.kill', 'fps.win'], horde: ['boots', 'horde.rounds', 'horde.reload', 'horde.zombies', 'horde.points', 'horde.views', 'horde.hud'], 'horde-tps': ['boots', 'horde.views'], mma: ['boots', 'mma.sim', 'mma.input', 'mma.round'] };
 const out = [], files = {};
 for (const [id, name, template, route, status, systems, about, commands = []] of SEEDS) {
   const m = { format: 'n0ise.project', version: 1, name, template, startScene: { route, commands }, scenes: [], assets: [], rules: {}, tests: { checks: CHECKS[id] || ['boots'] }, seed: { status, systems, about } };

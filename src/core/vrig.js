@@ -23,7 +23,9 @@ function genericWheel(r, w, tyreMat, rimMat) {
 
 // ---- the main entry: object in, { def, model, report } out. opts: name, mass, drive, power, grip, top, length (m), scale, flip, axis ('auto'|'x'|'z'), wheelR ----
 export function rigVehicle(source, opts = {}) {
-  const root = new THREE.Group(), src = source.clone(true), report = { wheels: 'named', parts: {}, glass: 0, scale: 1, notes: [] }; root.add(src); root.updateMatrixWorld(true);
+  const root = new THREE.Group(), src = source.clone(true), report = { wheels: 'named', parts: {}, glass: 0, scale: 1, notes: [] }; // Vehicle damage and disposal must never touch the import cache.
+  src.traverse(o => { if (o.geometry) o.geometry = o.geometry.clone(); });
+  root.add(src); root.updateMatrixWorld(true);
   // 1. orientation: the long horizontal axis becomes +Z (front is +Z); `flip` turns it around
   let b = boxOf(src), s = b.getSize(new THREE.Vector3());
   const axis = opts.axis || 'auto'; if (axis === 'x' || (axis === 'auto' && s.x > s.z * 1.15)) src.rotation.y += Math.PI / 2; if (opts.flip) src.rotation.y += Math.PI;
@@ -95,7 +97,14 @@ export function rigVehicle(source, opts = {}) {
     root, body: root, paint: null, glass: null, wheels: wheelObjs, doors, dentMeshes: dent, glassMeshes: glass, hood: { pivot: hoodWrap, hang: 0 }, hoodHinge: null, lights: { heads: [], tails: [] }, dims: def, seats: [], parts,
     anchors: { seat: [-0.4, def.belt - 0.9 + GROUND + 0.6, seatZ], doorD: [-(W / 2 + 0.55), GROUND + 0.9, seatZ], doorP: [W / 2 + 0.55, GROUND + 0.9, seatZ], exitD: [-(W / 2 + 0.95), GROUND, seatZ], exitP: [W / 2 + 0.95, GROUND, seatZ], headL: [-W * 0.33, GROUND + H * 0.45, hl], headR: [W * 0.33, GROUND + H * 0.45, hl] },
     setLamps(head, brake) { for (const l of lamps) l.m.material.emissiveIntensity = l.head ? (head ? 2.4 : 0.15) : (brake ? 3.2 : head ? 0.9 : 0.25); },
-    setDoor(i, open) { if (doors[i]) doors[i].target = open ? 1 : 0; },
+    setDoor(i, open) {
+      const d = doors.find(d => d.side === (i ? 1 : -1)) || doors[i];
+      if (d) d.target = open ? 1 : 0;
+    },
+    togglePanel(i) {
+      const d = doors.find(d => d.side === (i ? 1 : -1)) || doors[i];
+      if (i < 2 && d) this.setDoor(i,!d.target);
+    },
     update(dt) { for (const d of doors) { d.open += (d.target - d.open) * (1 - Math.exp(-9 * dt)); d.pivot.rotation.y = -d.side * (d.open + d.hang * 0.55); } },
     dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); tyreMat.dispose(); rimMat.dispose(); },
   };

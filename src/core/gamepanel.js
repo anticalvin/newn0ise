@@ -11,6 +11,12 @@ export function gamePanel(app, host) {
     <label class="ws-field"><span>Ground</span><select data-ground><option value="grid">Workshop grid</option><option value="asphalt">Asphalt</option><option value="wet">Wet asphalt · ray reflections</option></select></label>
     <p>Wet reflections trace up to 40 unrotated blocks or pillars.</p>
     <p>${records.length} objects · ${count('logic.mission')} missions · ${count('spawn.player') || 'No'} player starts</p>
+    <details data-vehicle hidden><summary>Drive an imported GLB</summary>
+      <p>Import your model in Assets first. Name each door and wheel separately for moving parts. Play to test. Save the project to keep assets.</p>
+      <label class="ws-field">Car<select data-car></select></label>
+      <label class="ws-field">Body<select data-body></select></label>
+      <p data-car-status role="status"></p>
+    </details>
     <button class="ws-detail-action" data-test-game>Play from spawn</button>
     </section><details class="ws-detail-section game-publish" data-course-panel></details>
     <section class="ws-detail-section game-publish"><h4>Save and publish</h4>
@@ -21,6 +27,27 @@ export function gamePanel(app, host) {
     <p>Desktop browser · Procedural characters. Test custom assets offline before sharing.</p>
     <p role="status" data-result></p></section>`;
   const q = s => host.querySelector(s);
+  const cars = records.filter(r=>r.prefab==='vehicle.car');
+  if (cars.length) {
+    const vehicle=q('[data-car]'), body=q('[data-body]'), note=q('[data-car-status]');
+    q('[data-vehicle]').hidden=false;
+    for (const r of cars) vehicle.add(new Option(r.tags[0] || r.id,r.id));
+    body.add(new Option('Stock',''));
+    for (const m of app.importer.list()) body.add(new Option(m.name || m.id,m.id));
+    vehicle.onchange=()=>{ body.value=app.entities.recs.get(vehicle.value)?.parameters.assetId || ''; };
+    vehicle.onchange();
+    body.onchange=async()=>{
+      const id=vehicle.value, assetId=body.value, scene=app.entities.recs, car=scene.get(id);
+      body.disabled=vehicle.disabled=true;
+      try {
+        if (assetId) await app.assets.ensure(assetId);
+        if (app.entities.recs.get(id)!==car) return;
+        const result=app.core.exec({cmd:'entity.set',id,parameters:{assetId}});
+        note.textContent=result.ok?'Body set for Play.':result.msg;
+      } catch (e) { note.textContent=e.message; vehicle.onchange(); }
+      finally { body.disabled=vehicle.disabled=false; }
+    };
+  }
   const title = q('[data-game-name]'), camera = q('[data-game-camera]'), weapon = q('[data-game-weapon]'), soma = q('[data-soma]');
   function change(label, before, after, apply) {
     if (JSON.stringify(before) === JSON.stringify(after)) return;

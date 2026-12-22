@@ -1,3 +1,5 @@
+import { rigVehicle } from './vrig.js';
+import { QuayJob } from './quayjob.js';
 import { setBoard } from './soma/board.js';
 import { Response } from './soma/response.js';
 import { ProvingGround } from './soma/ground.js';
@@ -49,7 +51,13 @@ export class Runtime {
       if (r.prefab.startsWith('prop.')) { o.visible = false; this.hidden.push(o); const rad = k === 'boulder' ? +r.parameters.r || 1.1 : k === 'crate' ? 0.5 : 0.45, b = app.boulders.add(x, y + rad * (k === 'boulder' ? 1 : 1.05) + 0.02, z, rad, undefined, k);
         const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r.transform.rotation[0], yaw, r.transform.rotation[2], 'YXZ')); if (b.body) b.body.setRotation(q, true); b.cq.copy(q); b.pq.copy(q); b.q.copy(q); b.fromEntity = r.id; const prt = E.rt.get(r.id); if (prt) { prt.liveObject = b.mesh; prt.liveBody = b; } this.props.push(b); }   // the interaction runtime moves the live body, not the hidden authored object
       else if (r.prefab.startsWith('actor.')) { o.visible = false; this.hidden.push(o); const e = app.combat.add(k, x, z, yaw, { y }); e.pos.y = y; e.prev.copy(e.pos); app.phys.teleport(e); e.fromEntity = r.id; this.actors.push(e); if (r.parameters.assetId && app.assets.has(r.parameters.assetId)) app.models.applyToActor(e, r.parameters.assetId).catch(err => console.warn('character model', err.message)); }
-      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { const car = new Car(app, x, y, z, yaw, { color: r.parameters.color, profile: r.parameters.model, id: r.id, canSleep: true, detailDistance: app.terrain.preset === 'city' ? 30 : 0, fuel: app.economy && app.economy.fuelLevels.get(r.id) }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
+      else if (r.prefab === 'vehicle.car') { o.visible = false; this.hidden.push(o); this.cars.push((() => { let custom;
+        const id = r.parameters.assetId;
+        if (id && app.assets.cache.has(id)) {
+          try { custom = rigVehicle(app.assets.instantiate(id)); }
+          catch (err) { app.ui.toast('Using stock car. '+err.message); }
+        } else if (id) app.ui.toast('Vehicle GLB unavailable. Using stock car.');
+        const car = new Car(app, x, y, z, yaw, { ...custom, color: r.parameters.color, profile: custom ? undefined : r.parameters.model, id: r.id, canSleep: true, detailDistance: app.terrain.preset === 'city' ? 30 : 0, fuel: app.economy && app.economy.fuelLevels.get(r.id) }); car.fromEntity = r.id; const rt = app.entities.rt.get(r.id); if (rt) rt.liveObject = car.mesh; return car; })()); }
       else if (r.prefab.startsWith('pickup.')) this.pick.push({ r, o, k: r.prefab === 'pickup.weapon' ? r.parameters.def : k, on: true, back: 0 });
       else if (r.prefab === 'build.platform' && app.phys.ready && r.components.collider?.type !== 'none') {
         const { size, travel, period } = r.parameters;
@@ -84,10 +92,12 @@ export class Runtime {
       this.responders = [P, ...this.actors];
       for (const actor of this.responders) actor.soma = new Response(actor, actor === P && app.lv.profile ? app.lv.profile : actor.scale > 1.1 ? 'heavy' : 'regular');
     }
+    if (spawn?.tags.includes('quay-job')) this.job = QuayJob.create(this);
     // a blank level is a proving ground: every weapon Horde has (pistol, rifle, shotgun, magnum, SMG) plus the repeater, in your hands from the start. Keys 1-6 draw them, X holsters.
     if (!this.soma && app.terrain.preset === 'blank' && !(app.lv.plan && app.lv.plan.mode === 'fps')) { for (const id of ['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater']) app.guns.give(id); app.guns.cur && app.guns.equip(null); if (!window.__N0_PLAYER__) app.ui.toast('All weapons: keys 1 to 6 to draw, X to holster', 4500); }
   }
   step(dt) {
+    this.job?.step(dt);
     this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.fps && this.fps.tick(); this.rules.tick(dt); this.comp.tick(dt); this.race.tick(dt); this.barks.update(dt); this.traffic && this.traffic.tick(dt); this.cull && this.cull.tick();
     // day and night: while a level plays the clock runs (a full day in 8 real minutes); the authored time of day is put back on stop
     if (A.env && !A.noCycle && A.session.owner() === 'play') { if (this.time0 === undefined) this.time0 = A.env.p.time; this.dayAcc = (this.dayAcc || 0) + dt; if (this.dayAcc >= 0.5) { A.env.set({ time: (A.env.p.time + this.dayAcc * 0.05) % 24 }); this.dayAcc = 0; } }
@@ -107,6 +117,7 @@ export class Runtime {
   dispose() {
     this.a.player.character.setInspection(false);
     if (this.a.player.board) setBoard(this.a.player,false);
+    this.job?.dispose();
     this.soma?.dispose();
     if (this.responders) for (const actor of this.responders) delete actor.soma;
     const A = this.a; A.player.clearFall(); this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); if (this.time0 !== undefined && A.env) A.env.set({ time: this.time0 }); this.traffic && this.traffic.dispose(); this.traffic = null; this.cull && this.cull.dispose(); this.cull = null; A.grab.release(); A.seats.dispose(); A.driving = null; for (const p of this.platforms) p.dispose(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
@@ -122,11 +133,26 @@ export function createLevel(app) {
   L.stop = () => { if (app.mode !== 'edit') app.setMode('edit'); };
   L.wanted = false;
   L.start = () => { if (L.rt) return; if (!app.phys.ready && !app.phys.failed) { L.wanted = true; return; } L.wanted = false;
+    // A restored project may only have GLB bytes registered. Decode before
+    // building the physics chassis, once per play session.
+    if (!L.carLoads) {
+      const ids = [...app.entities.recs.values()].filter(r => r.prefab==='vehicle.car')
+        .map(r => r.parameters.assetId).filter(id => id && app.assets.has(id) && !app.assets.cache.has(id));
+      if (ids.length) {
+        const load = async () => {
+          const pending = L.carLoads = Promise.allSettled(ids.map(id => app.assets.ensure(id)));
+          await pending;
+          if (pending===L.carLoads && app.mode==='explore') L.start();
+        };
+        (window.coreLoading || (fn=>fn()))(load);
+        return;
+      }
+    }
     // Don't let suspension rays hit the previous scene during the terrain debounce.
     if (app.phys.ready && app.phys.hfRev !== app.terrain.rev) app.phys.buildHeightfield();
     L.rt = new Runtime(app); if (app.streaming && !app.streaming.world) app.streaming.attachGeneric(app.terrain.preset || 'world'); for (const o of L.rt.hidden) skipSubtree(o, true); app.refreshColliders?.(); /* the editor's placeholder objects (cars, people, props) are hidden once their live twins exist: keep them out of three's per-frame matrix pass (thousands of nodes) */ if (app.terrain.preset === 'city' && app.cityPlan) { L.rt.cull = new CityCull(app); for (const b of app.boulders.items) if (b.body && !b.held) b.body.sleep(); }   // street props are placed on the ground: start them asleep, otherwise a few hundred awake bodies cost ~10 s of frame time while they "settle" (any contact wakes them)
     if (app.terrain.preset === 'city' && app.cityPlan && !app.noTraffic) { const pl = app.cityPlan; L.rt.traffic = new Traffic(app, pl, Math.min(16, 4 + 2 * pl.n)); app.events.on && app.events.on('vehicle.impact', e => { const t = L.rt && L.rt.traffic, c = e && L.rt ? L.rt.cars.find(k => k.id === e.car) : null; if (t && c) t.alarm(c.cp.x, c.cp.z); }); } };
-  L.end = () => { L.wanted = false; if (L.rt) { L.rt.dispose(); L.rt = null; } if (app.streaming && app.streaming.world && app.streaming.world.id !== 'testworld') app.streaming.detach(); };
+  L.end = () => { L.carLoads = null; L.wanted = false; if (L.rt) { L.rt.dispose(); L.rt = null; } if (app.streaming && app.streaming.world && app.streaming.world.id !== 'testworld') app.streaming.detach(); };
   L.nearCar = () => { const P = app.player; if (!L.rt || !P || !P.alive) return null; for (const c of L.rt.cars) if (Math.hypot(c.cp.x - P.pos.x, c.cp.z - P.pos.z) < 3.4 && Math.abs(c.cp.y - P.pos.y) < 3) return c; return null; };
   L.enterCar = car => app.seats.enter(app.player, car);
   L.exitCar = () => app.seats.exit(app.player);

@@ -49,7 +49,7 @@ export class Gait {
     const root = ch.root, yaw = root.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), lx = Math.cos(yaw), lz = -Math.sin(yaw);
     const hc = this.tmp[0].set(root.position.x, 0, root.position.z); { const hp = ch.hips.getWorldPosition(this.tmp[1]); hc.x = hp.x; hc.z = hp.z; }
     const gy0 = ground(hc.x, hc.z), vx = fx * s.vf + lx * s.vs, vz = fz * s.vf + lz * s.vs, sp = Math.hypot(vx, vz), moving = sp > 0.25;
-    const dx = moving ? vx / sp : fx, dz = moving ? vz / sp : fz, run = sp > 2.8;
+    const dx = moving ? vx / sp : fx, dz = moving ? vz / sp : fz, run = sp > 4.1;
     const stance = ch.stW || 0, bal = ch.motion ? ch.motion.bal : 0, mo = ch.motion;
     const cad = clamp(1.45 + 0.42 * sp, 1.6, 3.8), ts = 1 / cad, sl = sp * ts, rr = 0.44 - 0.14 * sstep((sp - 1.2) / 3);   // cadence (steps/s), step length, and how far ahead of the hip the foot lands (fraction of a step)   // seconds per step (either foot) and step length
     const Lc = (G.L1 + G.L2) * 0.985;
@@ -71,7 +71,7 @@ export class Gait {
     }
     const other = best >= 0 ? this.f[1 - best] : null;
     // At walking pace preserve a support foot even during a sharp turn.
-    const support = !s.streetWalk || run || (other && other.mode === 0);
+    const support = run || (other && other.mode === 0);
     if (best >= 0 && support && (run || bu > 1.12 || other.mode === 0 && other.planted > 0.12 * (moving ? 1 : 2.5)) && (this.cool <= 0 || bu > 1.12)) {
       const f = this.f[best]; f.mode = 1; f.t = 0; f.p0.copy(f.p); f.gy = f.p.y;
       const Tsw = moving ? clamp(ts * (0.86 - 0.12 * Math.min(1, sp / 4)), 0.16, 0.6) : 0.34 + 0.12 * Math.min(1, Math.hypot(f.p.x - hc.x, f.p.z - hc.z));
@@ -106,8 +106,8 @@ export class Gait {
       reachY = Math.min(reachY, y + (1 - land) * 0.3); n++;
     }
     // vertical drop the pose asked for on top (crouch, landing squash): absolute, in metres
-    const floor = s.streetWalk && moving ? gy0 + G.ankle + Lc - (run ? .115 : .065) - extraDrop : -Infinity;
-    const want = Math.max(floor, gy0 + G.ankle + Lc * 0.55, reachY - extraDrop), k = s.streetWalk ? .09 : .05, om = 2 / k, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch0 = this.hipY - want, tp = (this.hipV + om * ch0) * dt;
+    const floor = moving ? gy0 + G.ankle + Lc - (run ? .085 : .045) - extraDrop : -Infinity;
+    const want = Math.max(floor, gy0 + G.ankle + Lc * 0.55, reachY - extraDrop), k = moving ? .095 : .05, om = 2 / k, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch0 = this.hipY - want, tp = (this.hipV + om * ch0) * dt;
     this.hipV = (this.hipV - om * tp) * ex; this.hipY = want + (ch0 + tp) * ex; if (!Number.isFinite(this.hipY)) { this.hipY = want; this.hipV = 0; }
     this.dropW = this.hipY - restHip;
     // arm / torso swing signal from where the feet really are: + when the left foot is ahead of the right

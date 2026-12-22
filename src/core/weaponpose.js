@@ -65,7 +65,7 @@ export function poseWeapon(character, dt, state) {
   direction.normalize();
   const reach = ((isLongGrip(character.gunKind) ? .38 : .43) - .06 * (1 - ak)) - obstruction * .2 - recoil * .075 - reload * .2;
   main.set(sign * .085, .29, 0).addScaledVector(direction, reach);
-  solveArm(primary, main, pole.set(sign * .8, -1, -.3), blend);
+
 
   // support hand: on the model's fore-end anchor, or following the reload choreography's path (weaponanim.js: fore -> magazine -> pouch -> slide ...)
   const rig = character.gunRig, anchor = name => {   // [metres along the barrel from the grip, metres down, metres toward the body]
@@ -82,8 +82,17 @@ export function poseWeapon(character, dt, state) {
   if (!sp && ak < 1 && isLongGrip(character.gunKind)) for (let q = 0; q < 3; q++) a0[q] = a1[q] = am[q] + (a0[q] - am[q]) * ak;   // carried low, the support hand holds the magazine well, close to the body; on the aim it slides out to the fore-end
   const kk = sp ? sp[2] : 0, along = a0[0] + (a1[0] - a0[0]) * kk, drop = a0[1] + (a1[1] - a0[1]) * kk, body = a0[2] + (a1[2] - a0[2]) * kk;
   support.copy(main).addScaledVector(direction, along);
-  support.x -= sign * (.05 + reload * .03 + body);
+  support.x -= sign * ((isLongGrip(character.gunKind) ? .012 : .042) + reload * .03 + body);
   support.y -= drop;
+  // Bring the weapon back into reach instead of leaving the off hand behind the fore-end.
+  const reachLimit = secondary.lo.position.length() + secondary.end.position.length() - .005;
+  const excess = Math.max(0, support.distanceTo(secondary.up.position) - reachLimit);
+  if (!sp && excess) {
+    const shift = Math.min(.14, excess * 1.18);
+    main.addScaledVector(direction,-shift);
+    support.addScaledVector(direction,-shift);
+  }
+  solveArm(primary, main, pole.set(sign * .8, -1, -.3), blend);
   solveArm(secondary, support, pole.set(-sign, -.85, -.15), blend);
 
   armsAvoidTorso(character);   // before the gun is counter-rotated, so the item still follows the aim after the arms are kept out of the trunk

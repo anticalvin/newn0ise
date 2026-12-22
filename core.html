@@ -11,10 +11,12 @@
 <link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css"><link rel="stylesheet" href="ui/core-xmb.css">
 <script src="touch-guard.js"></script><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png"><meta name="theme-color" content="#050507"><script src="ui/update.js" defer></script></head>
 <body>
+<script src="studio-app/n0body.js"></script>
 <canvas id="c" tabindex="0" aria-label="n0ise Core world"></canvas>
 <div id="ui"></div>
 <section id="core-startup" aria-labelledby="core-startup-title">
   <div class="core-startup-inner">
+    <canvas id="core-ghost" aria-hidden="true" style="width:96px;height:96px"></canvas>
     <p class="core-startup-mark" aria-hidden="true">n0ise <span>CORE</span></p>
     <h1 id="core-startup-title">Opening Core</h1>
     <p id="core-startup-status" role="status">Loading the engine and workspace…</p>
@@ -28,6 +30,18 @@
   const root = document.documentElement, cover = document.getElementById('core-startup');
   const title = document.getElementById('core-startup-title'), status = document.getElementById('core-startup-status');
   const actions = document.getElementById('core-startup-actions');
+  if (typeof N0body !== 'undefined') N0body.create({canvas:document.getElementById('core-ghost'),size:96,crop:[22,14,116,116]});
+  let ticket = 0;
+  window.coreLoading = async fn => {
+    const id = ++ticket;
+    cover.hidden = false;
+    title.textContent = 'Preparing scene';
+    status.textContent = 'Loading world and characters…';
+    try { return await fn(); }
+    finally { requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (id === ticket) { ticket = 0; if (root.dataset.coreBoot === 'ready') cover.hidden = true; }
+    })); }
+  };
   const issues = {
     graphics: 'This browser could not start WebGL 2. Check that graphics acceleration is available, then try again.',
     module: 'Core could not finish starting. Check your connection or reload this tab and try again.',
@@ -44,7 +58,7 @@
   window.n0CoreBoot = {
     stage(text) { if (root.dataset.coreBoot === 'loading') status.textContent = text; },
     fail,
-    ready() { clearTimeout(timeout); cover.hidden = true; root.dataset.coreBoot = 'ready'; }
+    ready() { clearTimeout(timeout); cover.hidden = !ticket; root.dataset.coreBoot = 'ready'; }
   };
   document.getElementById('core-startup-retry').onclick = () => location.reload();
   addEventListener('error', e => {
@@ -55,6 +69,6 @@
 </script>
 <script type="module" src="ui/kit.js"></script>
 <script type="module" src="ui/sound.js"></script>
-<script type="module" src="assets/core.js?v=f3127233"></script>
+<script type="module" src="assets/core.js?v=c627f54c"></script>
 </body>
 </html>

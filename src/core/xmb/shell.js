@@ -218,10 +218,12 @@ export function mountXmb(n0) {
         ...(a.core.hasSave() ? [{ id: 'continue', label: 'Continue', icon: 'recent', desc: 'Pick up your last autosaved scene.', open: launch('continue') }] : []),
         ...(a.geo && a.geo.active ? [{ id: 'leave', label: 'Return to local scene', icon: 'back', desc: 'Leave South Africa and go back to the scene you were editing.', open: () => { a.geo.close(); render(true); } }] : []),
         ...slotItems('load'),
+        { id:'quay-job', label:'Blackwater', icon:'car', desc:'The Quay Job · Fight security, steal the diamond and outrun the patrol.', open:launch('blackwater') },
         { id:'harbour-run', label:'Breakwater', icon:'car', desc:'Race the dock clock. Cross Amber, Teal and Coral in 90 seconds. F to drive, hold Q for weapons.', open:launch('breakwater') },
         ...EXAMPLES.map(([id, name, ic, d]) => ({ id: 'ex:' + id, label: name, icon: ic, desc: d, open: launch(id), ctx: [{ id: 'open', label: 'Open', icon: 'open', run: launch(id) }, { id: 'duplicate', label: 'Duplicate to Projects', icon: 'duplicate', hidden: ['world', 'leviathan', 'first-light', 'horde', 'horde-tps'].includes(id), run: async () => { await ws.launch(id); setTimeout(async () => { const r = await a.projects.save(name + ' copy'); ui.toast(r.msg); }, 2500); } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(name, [['Name', name], ['About', d]]) }] }))] });
       cats.push({ id: 'create', label: 'Create', icon: 'create', items: [
         { id: 'blank', label: 'Blank level', icon: 'blank', desc: 'An empty grid floor and a sky. Build a level from pieces, props, pickups, fighters and a car, then Play it.', open: launch('project:blank-level') },
+        { id:'blackwater', label:'Edit Blackwater', icon:'car', desc:'Explore the jewellery store, guard posts and pursuit route.', open:launch('project:blackwater') },
         { id:'breakwater', label:'Edit Breakwater', icon:'car', desc:'Inspect the harbour course, change checkpoints in Build → Game, then export your own version.', open:launch('project:breakwater') },
         ...BIOMES.map(([id, n, ic, d]) => ({ id: 'b:' + id, label: n, icon: ic, desc: d, open: launch('biome:' + id) })),
         ...(scene ? [{ id: 'edit', label: 'Edit this scene', icon: 'edit', desc: 'Sculpt, place and build in ' + esc(a.name || 'the scene') + '.', open: () => { close(true); if (a.mode !== 'edit') a.setMode('edit'); } }] : []),

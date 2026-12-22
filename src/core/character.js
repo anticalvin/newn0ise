@@ -274,6 +274,15 @@ export class Character {
       mix('uaR', -0.35, 0, -0.75); mix('uaL', -0.35, 0, 0.75); mix('laR', -0.6, 0, 0); mix('laL', -0.6, 0, 0); mix('spine', up ? 0.1 : 0.04, 0, 0);
       L[BI.bpos * 3 + 1] += (up ? 0.0 : 0.02) * w;
     }
+    if (!s.onGround && !s.act && !s.riding && !s.swim) {
+      const add = (bone,x,y,z) => { const i=BI[bone]*3; L[i]+=x; L[i+1]+=y; L[i+2]+=z; };
+      const fall = Math.min(1, Math.max(0, (-s.vy - 2) / 10));
+      add('spine', fall * .18, 0, 0);
+      add('thR', -.32 * fall, 0, -.12 * fall);
+      add('thL', -.24 * fall, 0, .12 * fall);
+      add('shR', .46 * fall, 0, 0); add('shL', .38 * fall, 0, 0);
+      if (!this.gun) for (const side of ['R','L']) add('ua'+side, -.4*fall, 0, (side==='R' ? -1 : 1)*fall*.45);
+    }
     if (s.riding) {
       const bend=.38+.32*s.landT+(s.crouch ? .38 : 0);
       set('hips',0,1.18,0); set('chest',.09,-.78,s.leanR*.25);
@@ -356,7 +365,9 @@ export class Character {
       this.root.updateMatrixWorld(true);
       const hsE = GM.hipY / BLOCK_LEG.hipY, extra = Math.max(0, -cur[BI.bpos * 3 + 1] + (this.model ? 0 : 0)) * hsE * rs;
       if (legAct > 0.4) gt.reset();
-      gt.update(this, dt, s, G, s.ground, this.root.position.y + GM.hipY * rs, extra);
+      // The planner already supplies the stride. Only carry authored squash into its pelvis target.
+      const drop = s.speed > .25 && !s.crouch && !s.act ? Math.min(extra, s.landT * .2 * rs) : extra;
+      gt.update(this, dt, s, G, s.ground, this.root.position.y + GM.hipY * rs, drop);
       setBlockPelvis(this, gt.hipY); solveBlock(this, gt, G, wLeg); this.gaitLegW = wLeg;
       for (let b = 10; b < 16; b++) { const n = N[b], i = b * 3; cur[i] = n.rotation.x; cur[i + 1] = n.rotation.y; cur[i + 2] = n.rotation.z; vel[i] = vel[i + 1] = vel[i + 2] = 0; }
     } else if (this.gait) this.gait.live = false;

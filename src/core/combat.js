@@ -129,8 +129,11 @@ export class Combat {
       if (a.brain && P && live && !controlled) {
         if (!lod || lod.due) {
           const thinkDt = lod?.tier === 1 ? dt * 2 : dt;
+          if (a.sentry) a.sentry(thinkDt,P);
+          else {
           a.brain.update(thinkDt, P);
           a.social?.update(thinkDt, P);
+          }
         }
       } else if (a.brain && !controlled) {
         a.intent.mx = a.intent.mz = 0;

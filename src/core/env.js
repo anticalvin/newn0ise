@@ -55,9 +55,9 @@ export class Environment {
     const warm = 1 - smooth(0.0, 0.5, e);
     this.sunCol.setRGB(1, lerp(0.95, 0.46, Math.pow(warm, 1.1)), lerp(0.88, 0.16, Math.pow(warm, 1.1)));
     const moon = e < 0.06;
-    if (moon) { this.lightDir.copy(sun).negate(); this.sun.color.setRGB(0.55, 0.65, 1.0); this.sun.intensity = 0.5 * smooth(0.06, -0.25, e); }
+    if (moon) { this.lightDir.copy(sun).negate(); this.sun.color.setRGB(0.55, 0.65, 1.0); this.sun.intensity = 1.05 * smooth(0.06, -0.25, e); }
     else { this.lightDir.copy(sun); this.sun.color.copy(this.sunCol); this.sun.intensity = 3.4 * smooth(-0.02, 0.2, e) + 0.0; }
-    this.hemi.intensity = 0.3 + 0.55 * this.day; this.hemi.color.setRGB(0.62 + 0.1 * this.day, 0.74 + 0.06 * this.day, 1.0); this.scene.environmentIntensity = 0.12 + 0.7 * this.day * (1 - 0.4 * p.cloud);
+    this.hemi.intensity = 0.82 + 0.03 * this.day; this.hemi.color.setRGB(0.62 + 0.1 * this.day, 0.74 + 0.06 * this.day, 1.0); this.scene.environmentIntensity = 0.12 + .32 * (1-this.day) + 0.7 * this.day * (1 - 0.4 * p.cloud);
     if (this.sky.material.uniforms.uCape.value) {
       const golden = Math.exp(-((e/.26)**2))*smooth(-.1,.1,e);
       this.hemi.intensity += .34*this.day + .42*golden;

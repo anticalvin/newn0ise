@@ -17,9 +17,9 @@ body[data-game] .gm-btn{display:block}
 .gm-card canvas{width:100%;height:auto;aspect-ratio:1.5;max-height:62dvh;border-radius:14px;background:#14151a;cursor:crosshair;touch-action:none}
 .gm-note{opacity:.7;font-weight:500}
 .gm-wheel{position:fixed;left:50%;top:50%;width:0;height:0;z-index:70;display:none;pointer-events:none}.gm-wheel.on{display:block}
-.gm-slot{position:absolute;width:116px;height:64px;margin:-32px 0 0 -58px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(20,21,24,.7);backdrop-filter:blur(10px);color:#f4efe6;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 13px system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;transition:transform .08s,background .08s}
+.gm-slot{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,21,24,.7);backdrop-filter:blur(10px);color:#f4efe6;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 11px system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;transition:transform .08s,background .08s}
 .gm-slot small{font:500 11px system-ui,sans-serif;opacity:.7;letter-spacing:0;text-transform:none}.gm-slot.empty{opacity:.4}.gm-slot.hot{background:rgba(255,255,255,.88);color:#101114;transform:scale(1.12)}.gm-slot.cur{border:2px solid #fff}
-.gm-mid{position:absolute;left:-70px;top:-22px;width:140px;text-align:center;color:#f4efe6;font:700 15px system-ui,sans-serif;text-shadow:0 1px 6px #000}
+.gm-wheel.on:before{content:"";position:absolute;inset:-100vh -100vw;background:radial-gradient(circle,#08122699,#04081755 240px,transparent 60%)}.gm-slot svg{margin-bottom:6px;width:40px;height:25px;fill:currentColor}.gm-mid{white-space:pre-line;position:absolute;left:-70px;top:-22px;width:140px;text-align:center;color:#f4efe6;font:700 15px system-ui,sans-serif;text-shadow:0 1px 6px #000}
 @media (prefers-reduced-motion:reduce){.gm-slot{transition:none}}`;
 
 export class GameMode {
@@ -36,10 +36,9 @@ export class GameMode {
     this.wEl = document.createElement('div'); this.wEl.className = 'gm-wheel'; this.wEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(this.wEl); void ui;
     addEventListener('blur', () => this.closeWheel(false));
     addEventListener('keydown', e => this.key(e, true), true); addEventListener('keyup', e => this.key(e, false), true);
-    addEventListener('pointermove', e => { if (this.wheelOn) { this.mx = e.clientX - innerWidth / 2; this.my = e.clientY - innerHeight / 2; this.hot(); } });
+    addEventListener('pointermove', e => { if (this.wheelOn && !document.pointerLockElement) { this.mx = e.clientX - innerWidth / 2; this.my = e.clientY - innerHeight / 2; this.hot(); } });
     addEventListener('mousemove', e => { if (this.wheelOn && document.pointerLockElement) { this.mx = Math.max(-200, Math.min(200, this.mx + e.movementX)); this.my = Math.max(-200, Math.min(200, this.my + e.movementY)); this.hot(); } });
     document.addEventListener('fullscreenchange', () => { if (this.on && !document.fullscreenElement && !this.paused) this.pause(true); });
-    addEventListener('blur', () => this.closeWheel(false));
   }
   // ---- full screen play ----
   enter() {
@@ -77,10 +76,21 @@ export class GameMode {
     if (this.pEl.classList.contains('on')) this.drawMap();
   }
   // ---- weapon wheel ----
+  icon(id) {
+    const paths = {
+      pistol:'M4 6h45v8H27l-2 6h-9l-3 10H4l5-16H4z M18 14l-1 4h6l1-4z',
+      revolver:'M3 8h8V5h14v3h25v6H26v4H15l-4 12H2l6-15H3z',
+      smg:'M1 7h10V4h16v3h16v4h8v3h-9v5h-9v10h-6V18H13l-3 11H4l3-15H1z',
+      rifle:'M1 10h12V7h8V4h12v3h6v3h14v3H36v4h-7l4 11h-7l-4-11h-4l-3 9H9l3-10-11 5z',
+      shotgun:'M1 13l13-6h39v4H25v5H15L1 24z',
+      repeater:'M1 12l14-4h38v4H32v3H19l-4 7H8l-7 4z M11 17v3h3l2-3z'
+    };
+    return `<svg viewBox="0 0 54 32" aria-hidden="true"><path fill-rule="evenodd" d="${paths[id] || 'M14 15V5h5v8h2V2h5v11h2V3h5v11h2V6h5v13l-6 11H21L10 18v-5z'}"/></svg>`;
+  }
   slots() { const g = this.a.guns, inv = (g && g.inv) || {}; return [{ id: null, name: 'Hands', sub: 'Unarmed', have: true }, ...GUNS.map(k => ({ id: k, name: NAMES[k], have: !!inv[k], sub: inv[k] ? (inv[k].mag + ' / ' + inv[k].reserve) : 'Not carried' }))]; }
   openWheel() {
     const a = this.a; if (a.ui.modalOpen() || a.lv.rt?.fps || this.wheelOn || this.paused || a.session.owner() !== 'play' || a.mode !== 'explore' || !a.guns || a.driving) return; this.wheelOn = true; this.mx = this.my = 0; this.sel = null; if (a.guns) a.guns.firing = false; if (a.input && a.input.mb) { a.input.mb.l = false; } const S = this.slots(), n = S.length, R = Math.min(170, Math.min(innerWidth, innerHeight) * 0.3), cur = a.guns.cur || null;
-    this.wEl.innerHTML = S.map((s, i) => { const an = i / n * Math.PI * 2; return `<div class="gm-slot${s.have ? '' : ' empty'}${s.id === cur ? ' cur' : ''}" data-i="${i}" style="left:${(Math.sin(an) * R).toFixed(1)}px;top:${(-Math.cos(an) * R).toFixed(1)}px"><span>${i+1} · ${s.name}</span><small>${s.sub}</small></div>`; }).join('') + '<div class="gm-mid">Weapons</div>'; this.wEl.classList.add('on'); this.wEl.setAttribute('aria-hidden','false'); this.S = S;
+    this.wEl.innerHTML = S.map((s, i) => { const an = i / n * Math.PI * 2; return `<div class="gm-slot${s.have ? '' : ' empty'}${s.id === cur ? ' cur' : ''}" data-i="${i}" style="left:${(Math.sin(an) * R).toFixed(1)}px;top:${(-Math.cos(an) * R).toFixed(1)}px">${this.icon(s.id)}<span>${i+1} · ${s.name}</span><small>${s.sub}</small></div>`; }).join('') + '<div class="gm-mid">Weapons</div>'; this.wEl.classList.add('on'); this.wEl.setAttribute('aria-hidden','false'); this.S = S;
   }
   hot() { const S = this.S; if (!S) return; const d = Math.hypot(this.mx, this.my); let best = null; if (d > 28) { let a = Math.atan2(this.mx, -this.my); if (a < 0) a += Math.PI * 2; best = Math.round(a / (Math.PI * 2) * S.length) % S.length; } this.sel = best; [...this.wEl.querySelectorAll('.gm-slot')].forEach((el, i) => el.classList.toggle('hot', i === best)); const mid = this.wEl.querySelector('.gm-mid'); if (mid) mid.textContent = best == null ? 'Weapons' : S[best].name + '\n' + S[best].sub; }
   closeWheel(apply) {

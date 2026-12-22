@@ -77,6 +77,9 @@ export class Guns {
     else if (kind === 'world') { const car = hit.collider.userData && hit.collider.userData.car; if (car && A.glass && car.model && car.model.glassMeshes) { const gm = car.model.glassMeshes[0]; if (gm) { gm.updateWorldMatrix(true, false); gm.geometry.boundingBox || gm.geometry.computeBoundingBox(); if (gm.geometry.boundingBox.clone().applyMatrix4(gm.matrixWorld).expandByScalar(0.12).containsPoint(p)) A.glass.car(car, p, d, 0.6); } }
       this.surfaceFx(hit.collider.userData && hit.collider.userData.material, p, n);
       const body = hit.collider.parent(); if (body && body.isDynamic()) body.applyImpulseAtPoint({ x: d.x * g.imp, y: d.y * g.imp, z: d.z * g.imp }, { x: p.x, y: p.y, z: p.z }, true); }
+    this.trace(muzzle,end);
+  }
+  trace(muzzle,end) {
     const tr = this.tracers.find(x => x.t <= 0) || this.tracers[0]; tr.t = 0.07; const pos = tr.l.geometry.attributes.position; pos.setXYZ(0, muzzle.x, muzzle.y, muzzle.z); pos.setXYZ(1, end.x, end.y, end.z); pos.needsUpdate = true; tr.l.visible = true; tr.l.material.opacity = 0.9;
   }
   /** Hit effect by surface material: glass only ever shatters through glass.js; everything else gets its own chips, sparks or dust. */

@@ -211,7 +211,8 @@ export function mountWorkspace(n0) {
 
   // ---- project lifecycle: every launcher route goes through here ----
   a.lv.confirmOpen = () => okToReplace('Opening a level');
-  patch(a, 'start', base => async choice => {
+  const loading = window.coreLoading || (fn => fn());
+  patch(a, 'start', base => choice => loading(async () => {
     if (busy()) { ui.toast('South Africa is still loading. Try again in a moment.'); return { ok: false, msg: 'busy' }; }
     if (choice === 'world' || choice === 'leviathan') {
       const lev = choice === 'leviathan';
@@ -224,7 +225,7 @@ export function mountWorkspace(n0) {
     if (a.geo?.active) a.geo.close();                        // leaves only transient world resources; the local scene is still there
     if (a.engine && a.engine.hasRoute(choice) && choice !== 'world' && !a.engine.keepsMode(choice)) return base(choice);
     const r = await base(choice); clean = sig(); return r;
-  });
+  }));
   async function go(choice) {
     if (busy()) { ui.toast('South Africa is still loading. Try again in a moment.'); return; }
     lastErr = '';
@@ -233,7 +234,7 @@ export function mountWorkspace(n0) {
     if (a.engine && a.engine.hasRoute(choice) && choice !== 'world' && !a.engine.keepsMode(choice)) { ui.hideStart(); await a.start(choice); return; }
     if (choice === 'continue' && !a.core.hasSave()) { ui.toast('There is no autosaved scene yet'); return; }
     if (opened && !a.geo?.active && !(await okToReplace(choice === 'continue' ? 'Continuing the autosave' : 'A new scene'))) return;
-    if (choice.startsWith('project:')) { const r = await a.projects.open(choice.slice(8)); if (!r.ok) { lastErr = r.msg; ui.toast(r.msg); } return; }
+    if (choice.startsWith('project:')) { const r = await loading(() => a.projects.open(choice.slice(8))); if (!r.ok) { lastErr = r.msg; ui.toast(r.msg); } return; }
     ui.hideStart(); await a.start(choice);
   }
   // ---- import: parse and validate first, change nothing until the file is known good ----
