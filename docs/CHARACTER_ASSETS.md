@@ -186,3 +186,101 @@ Added with `python3 tools/pack-wardrobe2.py`. Official MakeHuman Community packs
 | [punkduck_spaghetti_strap_tank_top](http://www.makehumancommunity.org/node/459) | punkduck | top | CC-BY |
 | [punkduck_tube_top](http://www.makehumancommunity.org/node/420) | punkduck | top | CC-BY |
 | [punkduck_v_neck_top](http://www.makehumancommunity.org/node/419) | punkduck | top | CC-BY |
+
+## Third batch: dresses, skirts, workwear and hats
+
+Added with `python3 -I tools/pack-wardrobe3.py /dir/with/zips`. Official MakeHuman Community packs (`https://files.makehumancommunity.org/asset_packs/<pack>/<pack>_<licence>.zip`): dress01, dress02, dress03, skirts02, suits03, hats03, hats04. The same rule as before: only assets whose own file headers are CC0 or CC BY are included (anything with AGPL headers is skipped), and franchise costumes, protected emblems, ceremonial dress, swimwear and underwear are left out. Meshes are triangulated and repacked, textures resized to 1024 px; nothing else about them is changed.
+
+| Mesh | Artist | Slot | Licence |
+|---|---|---|---|
+| [aethelraed_flapper_dress](http://www.makehumancommunity.org/node/581) | Aethelraed_Unraed | dress | CC0 |
+| [mindfront_kimono](http://www.makehumancommunity.org/node/3171) | Mindfront | dress | CC0 |
+| [toigo_bodice_dress_with_lace_ruffle_skirt](http://www.makehumancommunity.org/node/1706) | MargaretToigo | dress | CC0 |
+| [toigo_camisole_dress_with_full_skirt](http://www.makehumancommunity.org/node/1730) | MargaretToigo | dress | CC0 |
+| [toigo_cut_out_dress](http://www.makehumancommunity.org/node/1704) | MargaretToigo | dress | CC0 |
+| [toigo_dress_with_tiered_skirt](http://www.makehumancommunity.org/node/1640) | MargaretToigo | dress | CC0 |
+| [toigo_halter_dress_knee_length](http://www.makehumancommunity.org/node/1853) | MargaretToigo | dress | CC0 |
+| [toigo_halter_dress_midi](http://www.makehumancommunity.org/node/1854) | MargaretToigo | dress | CC0 |
+| [toigo_halter_dress_with_fluted_skirt](http://www.makehumancommunity.org/node/1855) | MargaretToigo | dress | CC0 |
+| [toigo_keyhole_neck_dress](http://www.makehumancommunity.org/node/1613) | MargaretToigo | dress | CC0 |
+| [toigo_shift_dress](http://www.makehumancommunity.org/node/1724) | MargaretToigo | dress | CC0 |
+| [toigo_strapless_ruffle_top_dress](http://www.makehumancommunity.org/node/1705) | MargaretToigo | dress | CC0 |
+| [mindfront_ballet_dress_the_swan](http://www.makehumancommunity.org/node/565) | Mindfront | dress | CC-BY |
+| [mindfront_f_dress_01](http://www.makehumancommunity.org/node/343) | Mindfront | dress | CC-BY |
+| [mindfront_f_dress_02](http://www.makehumancommunity.org/node/346) | Mindfront | dress | CC-BY |
+| [mindfront_f_dress_03](http://www.makehumancommunity.org/node/354) | Mindfront | dress | CC-BY |
+| [mindfront_f_dress_04](http://www.makehumancommunity.org/node/386) | Mindfront | dress | CC-BY |
+| [mindfront_f_dress_05](http://www.makehumancommunity.org/node/1234) | Mindfront | dress | CC-BY |
+| [mindfront_f_dress_06](http://www.makehumancommunity.org/node/1236) | Mindfront | dress | CC-BY |
+| [mindfront_f_dress_07](http://www.makehumancommunity.org/node/1277) | Mindfront | dress | CC-BY |
+| [mindfront_f_dress_08](http://www.makehumancommunity.org/node/1422) | Mindfront | dress | CC-BY |
+| [mindfront_f_dress_09](http://www.makehumancommunity.org/node/1424) | Mindfront | dress | CC-BY |
+| [mindfront_f_dress_10](http://www.makehumancommunity.org/node/1426) | Mindfront | dress | CC-BY |
+| [mindfront_f_dress_11](http://www.makehumancommunity.org/node/1703) | Mindfront | dress | CC-BY |
+| [punkduck_black_cocktail_dress](http://www.makehumancommunity.org/node/379) | punkduck | dress | CC-BY |
+| [punkduck_evening_gown](http://www.makehumancommunity.org/node/806) | punkduck | dress | CC-BY |
+| [punkduck_medieval_dress](http://www.makehumancommunity.org/node/1379) | punkduck | dress | CC-BY |
+| [punkduck_middle_length_qipao](http://www.makehumancommunity.org/node/857) | punkduck | dress | CC-BY |
+| [punkduck_tube_dress](http://www.makehumancommunity.org/node/411) | punkduck | dress | CC-BY |
+| [punkduck_winter_coat](http://www.makehumancommunity.org/node/443) | punkduck | outer | CC-BY |
+| [drednicolson_pith_helmet](http://www.makehumancommunity.org/node/415) | DredNicolson | head | CC-BY |
+| [punkduck_bicycle_helmet_time_trial_aero_helmet](http://www.makehumancommunity.org/node/670) | punkduck | head | CC-BY |
+| [punkduck_riding_helmet](http://www.makehumancommunity.org/node/1567) | punkduck | head | CC-BY |
+| [elvs_asymmetrical_skirt](http://www.makehumancommunity.org/node/1252) | Elvaerwyn | bottom | CC-BY |
+| [elvs_disco_mini_skirt](http://www.makehumancommunity.org/node/2582) | Elvaerwyn | bottom | CC-BY |
+| [elvs_gored_midi_skirt](http://www.makehumancommunity.org/node/2576) | Elvaerwyn | bottom | CC-BY |
+| [elvs_pencil_skirt](http://www.makehumancommunity.org/node/2581) | Elvaerwyn | bottom | CC-BY |
+| [elvs_pleated_plaid_mini_skirt](http://www.makehumancommunity.org/node/1925) | Elvaerwyn | bottom | CC-BY |
+| [mtknife_pleated_mini_skirt](http://www.makehumancommunity.org/node/1961) | MTKnife | bottom | CC-BY |
+| [punkduck_black_mini_skirt](http://www.makehumancommunity.org/node/421) | punkduck | bottom | CC-BY |
+| [punkduck_jeans_skirt](http://www.makehumancommunity.org/node/445) | punkduck | bottom | CC-BY |
+| [punkduck_retro_polka_dot_skirt](http://www.makehumancommunity.org/node/780) | punkduck | bottom | CC-BY |
+| [elvs_double_handkerchief_halter_dress](http://www.makehumancommunity.org/node/1920) | Elvaerwyn | dress | CC-BY |
+| [elvs_fashion_stylized_qipoa](http://www.makehumancommunity.org/node/1526) | Elvaerwyn | dress | CC-BY |
+| [elvs_frilled_party_dress](http://www.makehumancommunity.org/node/1559) | Elvaerwyn | dress | CC-BY |
+| [elvs_fringe_leather_dress](http://www.makehumancommunity.org/node/2392) | Elvaerwyn | dress | CC-BY |
+| [elvs_fringe_off_shoulder_dress](http://www.makehumancommunity.org/node/2395) | Elvaerwyn | dress | CC-BY |
+| [elvs_goddess_dress1](http://www.makehumancommunity.org/node/2558) | Elvaerwyn | dress | CC-BY |
+| [elvs_goddess_dress2](http://www.makehumancommunity.org/node/2559) | Elvaerwyn | dress | CC-BY |
+| [elvs_goddess_dress4](http://www.makehumancommunity.org/node/2561) | Elvaerwyn | dress | CC-BY |
+| [elvs_goddess_dress5](http://www.makehumancommunity.org/node/2562) | Elvaerwyn | dress | CC-BY |
+| [elvs_goddess_dress6](http://www.makehumancommunity.org/node/2563) | Elvaerwyn | dress | CC-BY |
+| [elvs_goddess_dress7](http://www.makehumancommunity.org/node/2564) | Elvaerwyn | dress | CC-BY |
+| [elvs_halter_dress_knee_length](http://www.makehumancommunity.org/node/1922) | Elvaerwyn | dress | CC-BY |
+| [elvs_halter_dress_long](http://www.makehumancommunity.org/node/1923) | Elvaerwyn | dress | CC-BY |
+| [elvs_halter_dress_mini](http://www.makehumancommunity.org/node/1921) | Elvaerwyn | dress | CC-BY |
+| [elvs_halter_dress_tiered](http://www.makehumancommunity.org/node/1919) | Elvaerwyn | dress | CC-BY |
+| [elvs_simple_60s_dress](http://www.makehumancommunity.org/node/1515) | Elvaerwyn | dress | CC-BY |
+| [elvs_simple_fashion_dress_1](http://www.makehumancommunity.org/node/1516) | Elvaerwyn | dress | CC-BY |
+| [elvs_simple_fashion_dress_2](http://www.makehumancommunity.org/node/1517) | Elvaerwyn | dress | CC-BY |
+| [elvs_emt_uniform_pants_female](http://www.makehumancommunity.org/node/1959) | Elvaerwyn | bottom | CC-BY |
+| [elvs_emt_uniform_pants_male](http://www.makehumancommunity.org/node/1954) | Elvaerwyn | bottom | CC-BY |
+| [elvs_halter_style_pantsuit1](http://www.makehumancommunity.org/node/1924) | Elvaerwyn | suit | CC-BY |
+| [elvs_male_coveralls_1](http://www.makehumancommunity.org/node/2698) | Elvaerwyn | suit | CC-BY |
+| [elvs_racing_fire_suit_female1](http://www.makehumancommunity.org/node/2867) | Elvaerwyn | suit | CC-BY |
+| [elvs_racing_fire_suit_male1](http://www.makehumancommunity.org/node/2866) | Elvaerwyn | suit | CC-BY |
+| [elvs_sporty_tracksuit_hoodie_dress1](http://www.makehumancommunity.org/node/2440) | Elvaerwyn | dress | CC-BY |
+| [mindfront_f_ninja](http://www.makehumancommunity.org/node/896) | Mindfront | suit | CC-BY |
+| [mindfront_m_suit_01](http://www.makehumancommunity.org/node/390) | Mindfront | suit | CC-BY |
+| [punkduck_tennis_dress](http://www.makehumancommunity.org/node/747) | punkduck | dress | CC-BY |
+| [elvs_male_flat_cap1](http://www.makehumancommunity.org/node/1814) | Elvaerwyn | head | CC-BY |
+| [elvs_male_trilby_hat](http://www.makehumancommunity.org/node/1413) | Elvaerwyn | head | CC-BY |
+| [elvs_santa_hat](http://www.makehumancommunity.org/node/1273) | Elvaerwyn | head | CC-BY |
+| [elvs_slouchy_beanie1](http://www.makehumancommunity.org/node/2088) | Elvaerwyn | head | CC-BY |
+| [elvs_tophat1](http://www.makehumancommunity.org/node/1360) | Elvaerwyn | head | CC-BY |
+| [elvs_unisex_chef_hat_1](http://www.makehumancommunity.org/node/2967) | Elvaerwyn | head | CC-BY |
+| [mindfront_fishing_hat_01](http://www.makehumancommunity.org/node/337) | Mindfront | head | CC-BY |
+| [mindfront_knitted_hat_01](http://www.makehumancommunity.org/node/745) | Mindfront | head | CC-BY |
+| [mindfront_patrol_cap](http://www.makehumancommunity.org/node/841) | Mindfront | head | CC-BY |
+| [mindfront_sherpa_hat](http://www.makehumancommunity.org/node/3172) | Mindfront | head | CC-BY |
+| [punkduck_sun_visor_sports_visor](http://www.makehumancommunity.org/node/694) | punkduck | head | CC-BY |
+
+Archive SHA-256
+
+- dress01: `f49ba54a3c93acd3c3307cc5a96cfc65daf8abfed9212a7e580791d821c9e93a`
+- dress02: `981f8b91d640415e7658ad700e987ecf28d5eb4e7337c02b715211ea483071b7`
+- dress03: `d35487edda8347ac8d0250207007c18056d7aaac404e91946bf9cf1399f2bcd8`
+- skirts02: `20958a4669d88efc8295e2a4f5c97677f97ca47607478ee99e1a141525cff5b3`
+- suits03: `74ace28794d27186a3f3ee26058f16906fe3c46f9f7e35a9ac7f622cd5e821eb`
+- hats03: `2702d58fa04e57235881551c45adcda36a6eafde8043c2695375bc0b4b79f550`
+- hats04: `7badd55ce80df6ed2528cc9c95bd2843ee5721b33eca15bf503c120ecbfbe2dc`

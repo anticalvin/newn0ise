@@ -18,9 +18,11 @@ export const COLOURWAYS=[
 
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-const meshName=id=>cap(id.replace(/^(toigo|elvs|joepal|namuhekam|aethelraed_unraed|spamrakuen|culturalibre)_/,'').replace(/_(male|female)$/,' ($1)').replace(/[_-]+/g,' ').replace(/ t shirt/,' t-shirt')).replace(/\(male\)/,'(m)').replace(/\(female\)/,'(f)');
-export const SLOT_LABEL={top:'Tops',bottom:'Bottoms',outer:'Outerwear',suit:'Outfits',gloves:'Gloves',shoes:'Shoes',head:'Headwear',glasses:'Glasses'};
+const meshName=id=>cap(id.replace(/^(toigo|elvs|joepal|namuhekam|aethelraed_unraed|aethelraed|spamrakuen|culturalibre|mindfront|punkduck|mtknife|drednicolson|donitz|matcreator|joachip|janexx)_/,'').replace(/_(male|female)$/,' ($1)').replace(/^f_dress/,'dress').replace('qipoa','qipao').replace('halter_style_pantsuit1','halter_pantsuit').replace(/([a-z])1$/,'$1').replace(/[_-]+/g,' ').replace(/ t shirt/,' t-shirt')).replace(/\(male\)/,'(m)').replace(/\(female\)/,'(f)');
+export const SLOT_LABEL={top:'Tops',bottom:'Bottoms',outer:'Outerwear',dress:'Dresses',suit:'Outfits',gloves:'Gloves',shoes:'Shoes',head:'Headwear',glasses:'Glasses'};
 export const SLOTS=Object.keys(SLOT_LABEL);
+/* a dress is worn in the outfit slot; it only has a shelf of its own */
+export const slotOf=part=>part==='dress'?'suit':part;
 
 /* the library is passed in (no import of human.js, so this stays testable in Node) */
 export function buildCatalog({library}){
@@ -28,7 +30,7 @@ export function buildCatalog({library}){
   for(const it of (library&&library.clothes)||[]){
     const slot=it.slot||(/^shoes/.test(it.id)?'shoes':/fedora/.test(it.id)?'head':/suit/.test(it.id)?'suit':null);
     if(!slot||!SLOT_LABEL[slot])continue;
-    out.push({id:`${slot}.${slug(it.id)}`,slot,kind:'mesh',real:true,style:it.id,name:meshName(it.id),tags:[slot,'fitted','real',(it.author||'').toLowerCase(),...(it.tags||[]).map(t=>String(t).toLowerCase())]});
+    out.push({id:`${slot}.${slug(it.id)}`,slot,part:it.group==='dress'?'dress':slot,kind:'mesh',real:true,style:it.id,name:meshName(it.id),tags:[slot,...(it.group?[it.group]:[]),'fitted','real',(it.author||'').toLowerCase(),...(it.tags||[]).map(t=>String(t).toLowerCase())]});
   }
   return out;
 }

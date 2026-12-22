@@ -137,7 +137,7 @@ if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);// Fade micr
 if(uScalp>.01&&vZone.w>.001){float hz=skHair(vFaceCoord,vZone.w);/* roots: dots close up, their average from further away, never flat paint */
  float rf=1.-smoothstep(.0003,.0011,length(fwidth(vSP))),dots=smoothstep(.5,.78,skNoise(vSP*1500.));float st=skNoise(vec3(vSP.x*620.,vSP.y*620.,vSP.z*90.));hz=pow(hz,2.6)*mix(.62+.3*st,.3+.7*dots,rf);
  if(uPart.y>.5){float pw=(vFaceCoord.x-uPart.x+.012*sin(vFaceCoord.z*9.))/.03;hz*=1.-.75*exp(-pw*pw)*smoothstep(.95,1.2,vFaceCoord.y)*smoothstep(-1.9,-1.4,vFaceCoord.z);}
- diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(hz*uScalp*mix(mix(.3,1.,uFade.z),1.,smoothstep(uFade.x,uFade.y,vFaceCoord.y)),0.,.92));}
+ float cut=hz*uScalp*mix(uFade.z,1.,pow(smoothstep(uFade.x,uFade.y,vFaceCoord.y+.28*(1.-smoothstep(-1.9,-1.15,vFaceCoord.z))),1.35));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(.96,.98,1.02),(1.-uFade.z)*(.22*skHair(vFaceCoord,vZone.w)+.42*smoothstep(0.,.2,cut)));diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(cut,0.,.92));}
 diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.64,.58),clamp(vCav*uCav,0.,1.));`;
     const rough=`#include <roughnessmap_fragment>
 roughnessFactor=clamp(roughnessFactor*(1.-.32*skinOil)*(1.-.13*vZone.z*uDetail)*(1.+skCav*skStr*.9)*(1.+uDetail*.39*(skNoise(vSP*38.)-.5)),0.,1.);`;
@@ -150,9 +150,9 @@ if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))
 	  float wrapNL = saturate( ( rawNL + wrapW ) / ( 1.0 + wrapW ) ); float scat = max( wrapNL - dotNL, 0.0 );
 	  vec3 sc = material.diffuseContribution * vec3( 1.12, 0.46, 0.33 );
 	  reflectedLight.directDiffuse += directLight.color * scat * BRDF_Lambert( sc ) * uSss * ( 1.0 - F ); }`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=1.-skCav*skStr*.7;material.specularColor*=(1.-skCav*skStr*.55)*mix(.4,1.,smoothstep(.03,.36,dot(diffuseColor.rgb,vec3(.3,.59,.11))));\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.);\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk).replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t{float cv=clamp(vCav*uCav,0.,1.);reflectedLight.indirectDiffuse*=1.-cv*.9;reflectedLight.indirectSpecular*=1.-cv*.9;reflectedLight.directDiffuse*=1.-cv*.5;reflectedLight.directSpecular*=1.-cv*.7;}');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=(1.-skCav*skStr*.7)*(1.-.85*smoothstep(.2,.9,vZone.w*uScalp));material.specularColor*=(1.-skCav*skStr*.55)*mix(.4,1.,smoothstep(.03,.36,dot(diffuseColor.rgb,vec3(.3,.59,.11))));\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.)*(1.-.9*smoothstep(.2,.9,vZone.w*uScalp));\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk).replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t{float cv=clamp(vCav*uCav,0.,1.);reflectedLight.indirectDiffuse*=1.-cv*.9;reflectedLight.indirectSpecular*=1.-cv*.9;reflectedLight.directDiffuse*=1.-cv*.5;reflectedLight.directSpecular*=1.-cv*.7;}');
   };
-  mat.customProgramCacheKey=()=>'n0skin-p14';
+  mat.customProgramCacheKey=()=>'n0skin-p20';
 }
 
 /* Eye shader: the iris is refracted through the cornea and sits behind it (parallax), the pupil follows uEye.z (the editor sets it from the light level). uEye = (iris radius px, base pupil radius px, pupil scale). */

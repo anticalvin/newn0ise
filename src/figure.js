@@ -26,7 +26,7 @@ import {createExperimental} from './experimental.js';
 import {createFaceSculpt} from './facesculpt.js';
 import {createWear,EASE} from './wear.js';
 import {createStrands} from './strands.js';
-import {COLOURWAYS,SLOTS,SLOT_LABEL,buildCatalog,applyPiece,recolour,randomOutfit} from './wardrobe-kit.js';
+import {COLOURWAYS,SLOTS,SLOT_LABEL,slotOf,buildCatalog,applyPiece,recolour,randomOutfit} from './wardrobe-kit.js';
 import {nearestReal} from './hx/wardrobe-migrate.js';
 import {STYLES as GROOMS,BEARDS} from './hairgen.js';
 import {PLACEMENTS,DESIGNS} from './skinlayers.js';
@@ -353,20 +353,20 @@ function wardrobeKit(p){
   chips(p,'Part',SLOTS.map(s=>SLOT_LABEL[s]),()=>SLOT_LABEL[wkState.slot],n=>{wkState.slot=SLOTS.find(s=>SLOT_LABEL[s]===n);wkState.limit=48;show(tab,true);});
   const qr=el('div','row sw');const q=el('input','');q.type='search';q.placeholder='Search '+SLOT_LABEL[wkState.slot].toLowerCase()+' (denim, hoodie, plaid)';q.value=wkState.q;q.setAttribute('aria-label','Search pieces');q.style.cssText='flex:1;min-height:44px;border-radius:12px;padding:0 12px;background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.18)';
   qr.append(q);p.appendChild(qr);
-  const slot=wkState.slot,terms=wkState.q.toLowerCase().split(/\s+/).filter(Boolean),all=cat.filter(x=>x.slot===slot&&terms.every(t=>x.name.toLowerCase().includes(t)||x.tags.some(g=>g.includes(t))));
+  const part=wkState.slot,slot=slotOf(part),terms=wkState.q.toLowerCase().split(/\s+/).filter(Boolean),all=cat.filter(x=>x.part===part&&terms.every(t=>x.name.toLowerCase().includes(t)||x.tags.some(g=>g.includes(t))));
   const cwNow=()=>wkState.cw?COLOURWAYS.find(c=>c.id===wkState.cw):null;
   const apply=async fn=>{touch();fn();if(H.S.wear)H.S.wear.on=false;if(WR)WR.refresh();await refit();H.applyMaterials();show(tab,true);};
-  sw(p,'Tint',COLOURWAYS.map(c=>c.main),()=>cwNow()&&cwNow().main,c=>{const cw=COLOURWAYS.find(x=>x.main===c)||{main:c,accent:'#222222'};wkState.cw=cw.id||null;if(H.S[slot]&&H.S[slot].style!=='none')recolour(H.S,slot,cw);H.applyMaterials();});
   const act=(label,fn)=>{const b=el('button','chip',label);b.type='button';b.addEventListener('click',fn);return b;};
-  const ar=el('div','row sw');ar.append(act('Shuffle outfit',()=>apply(()=>randomOutfit(H.S,cat))),act('Clear '+SLOT_LABEL[slot].toLowerCase(),()=>apply(()=>{H.S[slot]={style:'none',color:H.S[slot].color};})));p.appendChild(ar);
+  const ar=el('div','row sw');ar.append(act('Shuffle outfit',()=>apply(()=>randomOutfit(H.S,cat))),act('Clear '+SLOT_LABEL[part].toLowerCase(),()=>apply(()=>{H.S[slot]={style:'none',color:H.S[slot].color};})));p.appendChild(ar);
   const w=el('div','tiles wrap');
   all.slice(0,wkState.limit).forEach(it=>{const b=el('button','tile');b.type='button';b.title=it.name;b.setAttribute('aria-label',it.name);
     const on=H.S[slot]&&H.S[slot].style===it.style;b.setAttribute('aria-pressed',String(!!on));
-    const i=el('b','sw');const cw=cwNow()||COLOURWAYS[COLOURWAYS.length-1];i.style.background=cw.main;b.appendChild(i);b.appendChild(el('small','',it.name));
+    b.dataset.asset=it.style;const i=el('img');i.src=th(it.style);i.alt='';i.loading='lazy';b.appendChild(i);b.appendChild(el('small','',it.name));
     b.addEventListener('click',()=>apply(()=>applyPiece(H.S,it,cwNow())));w.appendChild(b);});
   p.appendChild(w);
   p.appendChild(el('p','note',all.length?('Showing '+Math.min(all.length,wkState.limit)+' of '+all.length):'Nothing matches. Try another word.'));
   if(all.length>wkState.limit){const m=act('Show more',()=>{wkState.limit+=48;show(tab,true);});p.appendChild(m);}
+  sw(p,'Tint',COLOURWAYS.map(c=>c.main),()=>cwNow()&&cwNow().main,c=>{const cw=COLOURWAYS.find(x=>x.main===c)||{main:c,accent:'#222222'};wkState.cw=cw.id||null;if(H.S[slot]&&H.S[slot].style!=='none')recolour(H.S,slot,cw);H.applyMaterials();});
   let t;q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{wkState.q=q.value;wkState.limit=48;show(tab,true);},350);});
 }
 

@@ -369,6 +369,47 @@ export async function createHuman(c){
     for(let p=0;p<passes;p++){const lam=p%2?-.53:.5;
       for(let i=0;i<ks.length;i++){const a=ns[i*2]*3,c=ns[i*2+1]*3,k=ks[i]*3;for(let j=0;j<3;j++)buf[i*3+j]=tmp[k+j]+lam*((tmp[a+j]+tmp[c+j])*.5-tmp[k+j]);}
       for(let i=0;i<ks.length;i++){const k=ks[i]*3;tmp[k]=buf[i*3];tmp[k+1]=buf[i*3+1];tmp[k+2]=buf[i*3+2];}}}
+  /* ---- a garment keeps the shape it was cut in ----
+     Every garment point is tied to its own patch of skin, so on a body unlike the one it was modelled on, small differences between neighbouring patches crumple collars, plackets and hems.
+     Each garment is therefore measured on three reference bodies; the one it sits smoothest on is the one it was made for. On any other body only the DIFFERENCE from that shape is applied, and that
+     difference is smoothed over the cloth first: the garment follows the body as a whole and keeps its own edges. Whatever would then touch the skin is moved out, again as one smooth bulge. */
+  let fitRefs=null;
+  const vnormals=Q=>{const N=new Float32Array(man.nv*3);for(let t=0;t<idx.length;t+=3){const a=vmap[idx[t]]*3,b=vmap[idx[t+1]]*3,c=vmap[idx[t+2]]*3,ux=Q[b]-Q[a],uy=Q[b+1]-Q[a+1],uz=Q[b+2]-Q[a+2],vx=Q[c]-Q[a],vy=Q[c+1]-Q[a+1],vz=Q[c+2]-Q[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const k of [a,b,c]){N[k]+=x;N[k+1]+=y;N[k+2]+=z;}}
+    for(let i=0;i<N.length;i+=3){const l=Math.hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l;}return N;};
+  async function loadFitRefs(){if(fitRefs)return;const plain=g=>({...structuredClone(SS),gender:g,age:25,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1,asian:1,caucasian:1},detail:{}}),m=plain(1),f=plain(0);await Promise.all([ensure(m),ensure(f)]);fitRefs=[baseP,compose(weights(m)),compose(weights(f))].map(P=>({P,N:vnormals(P)}));}
+  function bindTo(p,Q,out){const {A,pm}=p,sc=(k,c)=>{const e=pm.sc[k];return e?Math.abs(Q[e[0]*3+c]-Q[e[1]*3+c])/e[2]:1;},s=[sc('x',0),sc('y',1),sc('z',2)];
+    for(let k=0;k<pm.nv;k++){const a=A.ia[k]*3,b=A.ib[k]*3,c=A.ic[k]*3,o=k*3;for(let j=0;j<3;j++)out[o+j]=A.w[o]*Q[a+j]+A.w[o+1]*Q[b+j]+A.w[o+2]*Q[c+j]+A.off[o+j]*s[j];}return out;}
+  function shapeOf(p){
+    const {A,pm}=p,n=pm.nv,nb=Array.from({length:n},()=>new Set());for(let t=0;t<A.idx.length;t+=3){const a=A.pv[A.idx[t]],b=A.pv[A.idx[t+1]],c=A.pv[A.idx[t+2]];nb[a].add(b).add(c);nb[b].add(a).add(c);nb[c].add(a).add(b);}
+    /* how good a shape is: how little its points stand out from their neighbours, times how little it is stretched beyond the smallest it is on any body */
+    const rate=(X,l)=>{let e=0,m=0,L=0;for(const i of l){let x=0,y=0,z=0,w=0;for(const j of nb[i]){x+=X[j*3];y+=X[j*3+1];z+=X[j*3+2];w+=Math.hypot(X[j*3]-X[i*3],X[j*3+1]-X[i*3+1],X[j*3+2]-X[i*3+2]);}const q=nb[i].size;L+=w;if(q<2||w<1e-6)continue;e+=Math.min(1,Math.hypot(x/q-X[i*3],y/q-X[i*3+1],z/q-X[i*3+2])/(w/q));m++;}return [e/(m||1)+.03,L+1e-6];};
+    const choose=l=>{const r=all.map(X=>rate(X,l)),m=Math.min(...r.map(q=>q[1]));let b=0;r.forEach((q,i)=>{if(q[0]*(q[1]/m)**2<r[b][0]*(r[b][1]/m)**2)b=i;});return b;};
+    const all=fitRefs.map(r=>bindTo(p,r.P,new Float32Array(n*3))),pick=choose([...Array(n).keys()]),ref=fitRefs[pick],R=all[pick];
+    /* buttons, bows and buckles are solid: each moves as one */
+    const seen=new Uint8Array(n),solids=[];for(let i=0;i<n;i++)if(!seen[i]){const l=[i];seen[i]=1;for(let k=0;k<l.length;k++)for(const j of nb[l[k]])if(!seen[j]){seen[j]=1;l.push(j);}if(l.length<2||l.length>n*.4)continue;let ext=0;for(let c=0;c<3;c++){let lo=1e9,hi=-1e9;for(const v of l){lo=Math.min(lo,R[v*3+c]);hi=Math.max(hi,R[v*3+c]);}ext=Math.max(ext,hi-lo);}if(ext>=1.7)continue;
+      const bX=all[choose(l)]; /* and takes the reference it is itself best on */
+      const own=new Float32Array(l.length*3);l.forEach((v,k)=>{for(let c=0;c<3;c++)own[k*3+c]=bX[v*3+c];});solids.push({l,own});}
+    /* neighbours in space, not only along the mesh: the two faces of a collar and the panels of a seam move together */
+    const cs=.14,K=(a,b,c)=>((a+512)*1024+(b+512))*1024+c+512,F=v=>Math.floor(v/cs),G=new Map();for(let i=0;i<n;i++){const k=K(F(R[i*3]),F(R[i*3+1]),F(R[i*3+2]));(G.get(k)||G.set(k,[]).get(k)).push(i);}
+    for(let i=0;i<n;i++){const x=R[i*3],y=R[i*3+1],z=R[i*3+2],l=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const g=G.get(K(F(x)+a,F(y)+b,F(z)+c));if(g)for(const j of g){if(j===i||nb[i].has(j))continue;const d=(R[j*3]-x)**2+(R[j*3+1]-y)**2+(R[j*3+2]-z)**2;if(d<cs*cs)l.push([d,j]);}}l.sort((a,b)=>a[0]-b[0]);for(const [,j] of l.slice(0,6)){nb[i].add(j);nb[j].add(i);}}
+    const off=new Uint32Array(n+1);for(let i=0;i<n;i++)off[i+1]=off[i]+nb[i].size;const adj=new Uint32Array(off[n]);for(let i=0;i<n;i++){let k=off[i];for(const j of nb[i])adj[k++]=j;}
+    /* the skin each point lies over, and how far off it the garment was cut */
+    const bs=.4,B=new Map(),FB=v=>Math.floor(v/bs),Q=ref.P;for(let v=0;v<man.nvBody;v++){if(!ref.N[v*3]&&!ref.N[v*3+1]&&!ref.N[v*3+2])continue;const k=K(FB(Q[v*3]),FB(Q[v*3+1]),FB(Q[v*3+2]));(B.get(k)||B.set(k,[]).get(k)).push(v);}
+    const an=new Int32Array(n).fill(-1),d0=new Float32Array(n);for(let i=0;i<n;i++){const x=R[i*3],y=R[i*3+1],z=R[i*3+2];let bd=.25,j=-1;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const g=B.get(K(FB(x)+a,FB(y)+b,FB(z)+c));if(g)for(const v of g){const d=(Q[v*3]-x)**2+(Q[v*3+1]-y)**2+(Q[v*3+2]-z)**2;if(d<bd){bd=d;j=v;}}}if(j<0)continue;an[i]=j;d0[i]=(x-Q[j*3])*ref.N[j*3]+(y-Q[j*3+1])*ref.N[j*3+1]+(z-Q[j*3+2])*ref.N[j*3+2];}
+    return {R,off,adj,an,d0,solids,T:new Float32Array(n*3),q:new Float32Array(n),q2:new Float32Array(n)};
+  }
+  let bodyN=null,bodyNFor=null;
+  function keepShape(p,X){
+    if(!fitRefs)return;const s=p.shape||(p.shape=shapeOf(p)),{R,off,adj,an,d0,T}=s,n=p.pm.nv,lt=p.bnd.lift;let D=new Float32Array(n*3),E=T;for(let i=0;i<n*3;i++)D[i]=X[i]-R[i];
+    for(let it=0;it<14;it++){for(let i=0;i<n;i++){const a=off[i],b=off[i+1],o=i*3,w=(it<5?.6:.6*Math.min(1,lt[i]*1.6));if(b===a||!w){E[o]=D[o];E[o+1]=D[o+1];E[o+2]=D[o+2];continue;}let x=0,y=0,z=0;for(let k=a;k<b;k++){const j=adj[k]*3;x+=D[j];y+=D[j+1];z+=D[j+2];}const m=w/(b-a);E[o]=D[o]*(1-w)+x*m;E[o+1]=D[o+1]*(1-w)+y*m;E[o+2]=D[o+2]*(1-w)+z*m;}const t=D;D=E;E=t;}
+    for(let i=0;i<n*3;i++)X[i]=R[i]+D[i];
+    if(bodyNFor!==P){bodyN=vnormals(P);bodyNFor=P;}
+    let q=s.q,q2=s.q2,any=0;for(let i=0;i<n;i++){const v=an[i]*3;q[i]=0;if(v<0||d0[i]<-.03)continue;const d=(X[i*3]-P[v])*bodyN[v]+(X[i*3+1]-P[v+1])*bodyN[v+1]+(X[i*3+2]-P[v+2])*bodyN[v+2],need=Math.min(Math.max(d0[i],.012),.05);if(d<need){q[i]=need-d;any=1;}}
+    const stiffen=()=>{for(const {l,own} of s.solids)for(let c=0;c<3;c++){let m=0;l.forEach((v,k)=>{m+=X[v*3+c]-own[k*3+c];});m/=l.length;l.forEach((v,k)=>{X[v*3+c]=own[k*3+c]+m;});}};
+    if(!any){stiffen();return;}const q0=Float32Array.from(q);for(let it=0;it<8;it++){for(let i=0;i<n;i++){let t=0;const a=off[i],b=off[i+1];for(let k=a;k<b;k++)t+=q[adj[k]];q2[i]=Math.max(q0[i],b>a?t/(b-a)*.96:0);}const t=q;q=q2;q2=t;}
+    for(let i=0;i<n;i++){const v=an[i]*3;if(v<0||!q[i])continue;for(let c=0;c<3;c++)X[i*3+c]+=bodyN[v+c]*q[i];}
+    stiffen();
+  }
   function makeProxy(d){
     const {pm,A}=d,n=pm.n,g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
@@ -416,7 +457,8 @@ export async function createHuman(c){
     const sc=(k,c)=>{const e=pm.sc[k];if(!e)return 1;return Math.abs(P[e[0]*3+c]-P[e[1]*3+c])/e[2];},sx=sc('x',0),sy=sc('y',1),sz=sc('z',2);
     for(let k=0;k<pm.nv;k++){const a=A.ia[k]*3,b=A.ib[k]*3,c2=A.ic[k]*3,w0=A.w[k*3],w1=A.w[k*3+1],w2=A.w[k*3+2],o=k*3;
       tmp[o]=w0*P[a]+w1*P[b]+w2*P[c2]+A.off[o]*sx;tmp[o+1]=w0*P[a+1]+w1*P[b+1]+w2*P[c2+1]+A.off[o+1]*sy;tmp[o+2]=w0*P[a+2]+w1*P[b+2]+w2*P[c2+2]+A.off[o+2]*sz;}
-    relaxOpenings(p.bnd,tmp);
+    const slot=slotOf(p),layered=slot==='suit'&&/suit/.test(p.id)/* shirt, tie and jacket in one: cut to lie on one another, so each stays exactly where it was cut */,hardWear=/armor|cyborg|helmet/.test(p.id);if(pm.kind==='clothes'&&FITTED.has(slot)&&!hardWear&&!layered)keepShape(p,tmp);
+    if(!layered)relaxOpenings(p.bnd,tmp);
     for(let i=0;i<pm.n;i++){const k=A.pv[i]*3;pos2[i*3]=tmp[k]*.1;pos2[i*3+1]=(tmp[k+1]+yOff)*.1;pos2[i*3+2]=tmp[k+2]*.1;}
     if(active.get('glasses')===p){
       const fit=S.glasses;
@@ -461,6 +503,7 @@ export async function createHuman(c){
         pos2[i]*=scale;pos2[i+2]*=scale;
       }
     }
+    if((active.get('top')===p||active.get('outer')===p)&&!/(^|_)tucked_|_tucked|bodice|camisole|crop|tube|halter|bodysuit|swim|corset|spaghetti|lara/.test(p.id))hang(p,pos2);
     if(pm.kind==='clothes'&&active.get('top')===p){
       // Taper long cuffs toward each fitted wrist, preserving the sleeve axis.
       for(const side of ['L','R']){
@@ -486,7 +529,22 @@ export async function createHuman(c){
     if(pm.kind==='clothes'){const nm=g.attributes.normal.array,lf=pm.inflate??.0042,lt=p.bnd&&p.bnd.lift;for(let i=0;i<pm.n;i++){const k=lf*(1+(lt?lt[A.pv[i]]*.32:0));pos2[i*3]+=nm[i*3]*k;pos2[i*3+1]+=nm[i*3+1]*k;pos2[i*3+2]+=nm[i*3+2]*k;}}
     g.attributes.position.needsUpdate=true;g.computeBoundingSphere();
   }
-  const active=new Map(); // slot -> proxy
+  /* A loose top hangs in a straight line from the chest to the hip; it does not follow the waist in and flare out again. Round the body in 36 directions: the outline of the garment is drawn part of
+     the way out to the taut line over it. */
+  const TORSO=/^(root|spine|pelvis|breast|clavicle|shoulder|neck)/;
+  function hang(p,X){
+    const nk=Hd[boneIdx.get('neck01')];if(!nk)return;const n=p.pm.n,{gi,gw}=p.data,on=p.torso||(p.torso=(()=>{const o=new Uint8Array(n);for(let i=0;i<n;i++){let t=0;for(let k=0;k<4;k++)if(TORSO.test(man.bones[gi[i*4+k]].n))t+=gw[i*4+k];else if(/^upperleg/.test(man.bones[gi[i*4+k]].n))t+=gw[i*4+k];o[i]=t>.6?1:0;}return o;})());
+    const S1=36,top=nk.y-.17;let lo=1e9,zc=0,m=0;for(let i=0;i<n;i++)if(on[i]){lo=Math.min(lo,X[i*3+1]);if(X[i*3+1]<top){zc+=X[i*3+2];m++;}}if(m<40||top-lo<.16)return;zc/=m;
+    const H1=.02,rows=Math.ceil((top-lo)/H1)+1,R1=new Float32Array(S1*rows);
+    for(let i=0;i<n;i++){const y=X[i*3+1];if(!on[i]||y>top)continue;const x=X[i*3],z=X[i*3+2]-zc,s=Math.floor((Math.atan2(x,z)/(2*Math.PI)+1)*S1)%S1,r=Math.floor((y-lo)/H1),k=s*rows+r;R1[k]=Math.max(R1[k],Math.hypot(x,z));}
+    const K1=new Float32Array(S1*rows);
+    for(let s=0;s<S1;s++){const v=[];for(let r=0;r<rows;r++){let t=0,w=0;for(let d=-1;d<=1;d++){const q=R1[((s+d+S1)%S1)*rows+r];if(q){t+=q*(2-Math.abs(d));w+=2-Math.abs(d);}}if(w)v.push([r,t/w]);}
+      if(v.length<4)continue;const h=[];for(const q of v){while(h.length>1){const a=h[h.length-2],b=h[h.length-1];if((b[1]-a[1])*(q[0]-a[0])<=(q[1]-a[1])*(b[0]-a[0]))h.pop();else break;}h.push(q);}
+      let j=0,k=0;for(let r=0;r<rows;r++){while(j<h.length-2&&r>h[j+1][0])j++;while(k<v.length-2&&r>v[k+1][0])k++;const L=(l,i)=>{const a=l[i],b=l[Math.min(i+1,l.length-1)],u=b[0]===a[0]?0:clampN((r-a[0])/(b[0]-a[0]),0,1);return a[1]+(b[1]-a[1])*u;};K1[s*rows+r]=clampN((L(h,j)-L(v,k))*.62,0,.055);}}
+    for(let i=0;i<n;i++){const y=X[i*3+1];if(!on[i]||y>top)continue;const x=X[i*3],z=X[i*3+2]-zc,l=Math.hypot(x,z);if(l<.03)continue;const u=((Math.atan2(x,z)/(2*Math.PI)+1)*S1-.5+S1)%S1,a=Math.floor(u),f=u-a,g=clampN((y-lo)/H1-.5,0,rows-1.001),r=Math.floor(g),e=g-r,at=(q,w)=>K1[(q%S1)*rows+Math.min(rows-1,w)],
+      add=((at(a,r)*(1-f)+at(a+1,r)*f)*(1-e)+(at(a,r+1)*(1-f)+at(a+1,r+1)*f)*e)*clampN((top-y)/.06,0,1);X[i*3]+=x/l*add;X[i*3+2]+=z/l*add;}
+  }
+  const active=new Map(),FITTED=new Set(['top','bottom','suit','outer']),slotOf=p=>{for(const [k,q] of active)if(q===p)return k;return null;}; // slot -> proxy
   function proxiesUpdate(){const bottom=active.get('bottom');if(bottom)proxyUpdate(bottom);for(const p of active.values())if(p&&p!==bottom)proxyUpdate(p);}
   const fullIdx=idx;
   /* body is hidden only under garments that fitted, per garment, and restored the moment it is removed */
@@ -496,7 +554,7 @@ export async function createHuman(c){
     // Keep a skin overlap inside collars and cuffs instead of cutting to the rim.
     for(const name of ['wrist.L','wrist.R','neck01']){
       const h=Hd[boneIdx.get(name)];if(!h)continue;
-      const radius=name==='neck01'?.083:.072;
+      const radius=name==='neck01'?.115:.072;
       for(const v of dl)if(Math.hypot(P[v*3]*.1-h.x,(P[v*3+1]+yOff)*.1-h.y,P[v*3+2]*.1-h.z)<radius)dl.delete(v);
     }
     if(!dl.size){geo.setIndex(new THREE.BufferAttribute(fullIdx,1));return;}
@@ -767,7 +825,7 @@ export async function createHuman(c){
     cur=(async()=>{try{do{again=false;const snap=structuredClone(S);const ab=anatomyBase(S);if(ab)for(const kk in ab)snap.detail[kk]=(snap.detail[kk]||0)+ab[kk];
       {const ib=identityBase(S);for(const t in ib){const id=tailId(t);if(id)snap.detail[id]=clamp((snap.detail[id]||0)+ib[t],-1.6,1.6);}}
       if(snap.stature)snap.height=await solveStature(snap);
-      await ensure(snap);
+      await Promise.all([ensure(snap),loadFitRefs()]);
       P=compose(weights(snap));if(Object.keys(snap.detail).some(k=>k.startsWith('sh/')))applyShapers(P,snap.detail,{avg,bones:man.bones,boneIdx,nvBody:man.nvBody});if(snap.stature)S.height=snap.height;
       measure.stature=statureOf(P);measure.version++;
       rebuild();applySkin();ground();genProxy(snap);groomSoon();}while(again);}finally{busy=0;}hooks.body&&hooks.body();return true;})();
