@@ -58,7 +58,7 @@ t('character: rapid outfit changes leave exactly the requested slots and no stal
  if(names.includes('shoes02')!==(H.S.shoes.style==='shoes02'))return 'shoes slot out of step with the final look: '+names.join();
  const head=H.bones.find(b=>b.name==='head'),acc=head.children.find(c=>c.name==='Accessories');if(!acc||acc.children.length<3)return 'final glasses missing';
  for(let i=0;i<12;i++){H.S.suit={style:ids[i%4],color:'#fff'};await H.outfit();}
- if(H.root.children.filter(c=>c.isSkinnedMesh&&c!==H.body).length>6)return 'meshes piling up';
+ const all=H.root.children.filter(c=>c.isSkinnedMesh&&c!==H.body).map(c=>c.name),hair=all.filter(n=>/^(HairGroom|HairCap|BeardGroom)$/.test(n));if(new Set(hair).size!==hair.length||all.length-hair.length>6)return 'meshes piling up: '+all.join();
  H.S.suit={style:'none',color:'#fff'};H.S.shoes={style:'none',color:'#fff'};H.S.head={style:'none',color:'#fff'};await H.outfit();if(H.body.geometry.index.count!==H.body.geometry.index.count||H.root.children.some(c=>/suit/.test(c.name)))return 'suit not removed';
  const full=H.man.nIdx;if(H.body.geometry.index.count<full-3000)return 'body mask not restored ('+H.body.geometry.index.count+' of '+full+')';return true}`);
 
