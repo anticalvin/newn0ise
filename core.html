@@ -16,9 +16,9 @@
 <div id="ui"></div>
 <section id="core-startup" aria-labelledby="core-startup-title">
   <div class="core-startup-inner">
-    <canvas id="core-ghost" aria-hidden="true" style="width:96px;height:96px"></canvas>
-    <p class="core-startup-mark" aria-hidden="true">n0ise <span>CORE</span></p>
-    <h1 id="core-startup-title">Opening Core</h1>
+    <canvas id="core-ghost" aria-hidden="true" style="width:96px;height:96px;mix-blend-mode:screen;filter:contrast(1.35)"></canvas>
+    <p class="core-startup-mark" aria-hidden="true">n0ise <span>CORE · ASTRA</span></p>
+    <h1 id="core-startup-title">Opening your workspace</h1>
     <p id="core-startup-status" role="status">Loading the engine and workspace…</p>
     <div id="core-startup-actions" hidden><button type="button" id="core-startup-retry">Try again</button><a href="hub.html">Back to tools</a></div>
   </div>
@@ -30,7 +30,7 @@
   const root = document.documentElement, cover = document.getElementById('core-startup');
   const title = document.getElementById('core-startup-title'), status = document.getElementById('core-startup-status');
   const actions = document.getElementById('core-startup-actions');
-  if (typeof N0body !== 'undefined') N0body.create({canvas:document.getElementById('core-ghost'),size:96,crop:[22,14,116,116]});
+  if (typeof N0body !== 'undefined') N0body.create({canvas:document.getElementById('core-ghost'),size:96,options:{reverse:true},crop:[22,14,116,116]});
   let ticket = 0;
   window.coreLoading = async fn => {
     const id = ++ticket;
@@ -69,6 +69,6 @@
 </script>
 <script type="module" src="ui/kit.js"></script>
 <script type="module" src="ui/sound.js"></script>
-<script type="module" src="assets/core.js?v=049593d3"></script>
+<script type="module" src="assets/core.js?v=80914466"></script>
 </body>
 </html>

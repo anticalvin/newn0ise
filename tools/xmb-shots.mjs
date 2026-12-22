@@ -29,7 +29,7 @@ await mkdir(OUT, { recursive: true });
 for (const [label, w, h, mob] of [['desktop', 1440, 900, false], ['mobile', 390, 844, true]]) {
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: mob ? 2 : 1, mobile: mob });
   await open('/core.html'); await ev(`n0.xmb.state.layer==='boot'&&n0.xmb.act('ok')`); await sleep(1500); await shot(label + '-1-main-menu');
-  await ev(`(()=>{const x=n0.xmb;x.act('next');x.act('next');return x.categories()[x.state.cat]})()`); await sleep(1500); await shot(label + '-4-projects');
+  await ev(`(()=>{const x=n0.xmb;x.act('next');return x.categories()[x.state.cat]})()`); await sleep(1500); await shot(label + '-4-projects');
   await open('/core.html?start=blank'); await sleep(1500); await ev(`(async()=>{const a=n0.app;n0.exec({cmd:'asset.place',assetId:a.assets.items.keys().next().value,at:[3,2]});a.setMode('explore');await new Promise(r=>setTimeout(r,500));n0.xmb.toggle();})()`); await sleep(1400); await shot(label + '-2-pause-menu');
   await ev(`n0.xmb.toggle();n0.app.setMode('edit');n0.app.ui.setGroup(4)`); await sleep(1600); await shot(label + '-3-editor');
 }
