@@ -141,7 +141,45 @@ export function createEditor(app) {
     groupLast(made.length, 'Duplicate'); if (made.length) select(made); return made;
   }
   function remove() { const ids = S.sel.slice(); let n = 0; for (const id of ids) { if (!E.recs.has(id)) continue; const r = core.exec({ cmd: 'entity.remove', id }); if (r.ok) n++; } select([]); groupLast(n, 'Delete'); return n; }
-  function focus() { const id = S.sel[0], o = id && objOf(id); if (!o) return; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); app.cam.target.copy(c); app.cam.dist = Math.max(4, b.getSize(new THREE.Vector3()).length() * 1.8); }
+  function focus() {
+    const bounds = new THREE.Box3();
+    for (const id of S.sel) {
+      const object = objOf(id);
+      if (object) { object.updateWorldMatrix(true, true); bounds.expandByObject(object); }
+    }
+    if (bounds.isEmpty()) return;
+    bounds.getCenter(app.cam.target);
+    const half = THREE.MathUtils.degToRad(app.camera.fov * .5);
+    const angle = Math.min(half, Math.atan(Math.tan(half) * app.camera.aspect));
+    app.cam.dist = Math.max(4, bounds.getSize(new THREE.Vector3()).length() * .6 / Math.sin(angle));
+  }
+  // Positions are authored in parent space. Preserve that space and the two
+  // outer anchors when spacing pivots, even when selection order is reversed.
+  function arrange(axis, space) {
+    const rows = S.sel.map(id => E.get(id));
+    if (rows.length < (space ? 3 : 2)) return;
+    if (rows.some(r => r.parent !== rows[0].parent)) return app.ui.toast('Select objects with the same parent.');
+    const at = r => r.transform.position[axis];
+    if (space) rows.sort((a,b) => at(a)-at(b));
+    const start = at(rows[0]), step = space ? (at(rows.at(-1))-start)/(rows.length-1) : 0;
+    const moves = [];
+    rows.forEach((r,i) => {
+      const target = start + i*step;
+      if (Math.abs(target-at(r)) < 1e-6) return;
+      const position = r.transform.position.slice(); position[axis] = target;
+      moves.push({cmd:'entity.set', id:r.id, position});
+    });
+    if (moves.length > core.limits.undo) return app.ui.toast('Select a smaller group for one undo step.');
+    let count = 0;
+    for (const move of moves) {
+      const result = core.exec(move);
+      if (!result.ok) { app.ui.toast(result.msg); break; }
+      count++;
+    }
+    groupLast(count, space ? 'Space selection' : 'Align selection');
+    refreshGizmo(); updateOutline(); app.bump?.();
+  }
+  ed.arrange = arrange;
   ed.duplicate = duplicate; ed.remove = remove; ed.focus = focus;
   function select(ids, add = false) { S.sel = add ? [...new Set([...S.sel, ...ids])] : ids.filter(id => E.recs.has(id)); refreshGizmo(); updateOutline(); app.ui.refreshPanel && app.ui.refreshPanel(); app.bump && app.bump(); ed.onSelection?.(S.sel[0] || null); }
   ed.select = select; ed.active = active; ed.selected = () => S.sel.slice();
@@ -164,7 +202,11 @@ export function createEditor(app) {
     if (S.tool === 'select' && gizmo.enabled && gizmo.axis) return true;   // the gizmo owns this press
     const h = pick(e); if (!h) { if (S.tool === 'select' && !S.pending) return 'empty'; return true; }   // empty space: the press becomes camera orbit; a click without movement deselects (input.js)
     if (S.pending) { placeItem(S.pending, gp(h)); return true; }
-    if (S.tool === 'select') { if (h.id) select([h.id], e.shiftKey); else return 'empty'; return true; }
+    if (S.tool === 'select') { if (h.id) {
+      const add = S.multi || e.shiftKey;
+      if (add && S.sel.includes(h.id)) select(S.sel.filter(id => id !== h.id));
+      else select([h.id], add);
+    } else return 'empty'; return true; }
     drag = { a: gp(h) }; app.input.editorDrag = true; return true;
   };
   ed.pointerMove = e => { if (!drag) return; const h = pick(e); if (!h) return; const b = gp(h); b.y = drag.a.y; drag.b = b; preview(drag.a, b); };
@@ -287,6 +329,18 @@ export function createEditor(app) {
     const xf = [['translate', 'Move', 'G'], ['rotate', 'Rotate', 'R'], ['scale', 'Scale', 'T']]; xf.forEach(([id, name, k]) => { const b = el('button', '', name); b.title = name + ' (' + k + ')'; b.type = 'button'; b.setAttribute('aria-pressed', String(S.xf === id)); b.onclick = () => { S.xf = id; refreshGizmo(); ed.panelBuild(p); }; tl.appendChild(b); });
     const gs = el('label', '', 'Snap'); const sel = el('select'); [['0', 'Off'], ['0.25', '25 cm'], ['0.5', '50 cm'], ['1', '1 m'], ['2', '2 m']].forEach(([v, n]) => { const o = el('option', '', n); o.value = v; if (+v === S.grid) o.selected = true; sel.appendChild(o); }); sel.onchange = () => { S.grid = +sel.value; refreshGizmo(); }; gs.appendChild(sel); tl.appendChild(gs);
     const dup = el('button', '', 'Duplicate'); dup.type = 'button'; dup.onclick = duplicate; dup.disabled = !S.sel.length; const del = el('button', '', 'Delete'); del.type = 'button'; del.onclick = remove; del.disabled = !S.sel.length; tl.append(dup, del); p.appendChild(tl);
+    if (S.tool === 'select' && !S.pending) {
+      tl.append(chip('Multi-select', S.multi, () => { S.multi = !S.multi; ed.panelBuild(p); }, 'Tap objects to add or remove them'));
+      if (S.sel.length) tl.append(chip('Frame (' + S.sel.length + ')', false, focus, 'Frame selected objects (F)'));
+      if (S.sel.length > 1) {
+        const row = el('div','row');
+        for (const [axis, name] of ['X','Y','Z'].entries()) {
+          row.append(chip('Align ' + name, false, () => arrange(axis,false), 'Match the first selected pivot'));
+          if (S.sel.length > 2) row.append(chip('Space ' + name, false, () => arrange(axis,true), 'Distribute pivots evenly between the outer objects'));
+        }
+        p.append(row);
+      }
+    }
     if (S.tool === 'wall' || S.tool === 'room' || S.tool === 'floor') {
       const w = el('div', 'row'); const mat = el('select'); Object.entries(MATERIALS).forEach(([k, m]) => { if (k === 'glass') return; const o = el('option', '', m.label); o.value = k; if (S.wall.material === k) o.selected = true; mat.appendChild(o); }); mat.onchange = () => { S.wall.material = mat.value; };
       const h = el('input'); h.type = 'number'; h.min = 1; h.max = 12; h.step = 0.1; h.value = S.wall.height; h.onchange = () => { S.wall.height = Math.min(12, Math.max(1, +h.value || 2.8)); };
