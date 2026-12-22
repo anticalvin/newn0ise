@@ -40,7 +40,7 @@ t('afterhours: bed advances the clock, television toggles its light, the shutter
 ${HOME}
 ex({cmd:'level.play'});await wait(500);const P=a.player;step(30);
 ex({cmd:'environment.set',time:23});put(P,-5.2,PY+0.05,Z+4.6,0);step(10);
-const s=ex({cmd:'interact.perform',entity:bed,type:'sleep'});if(!s.ok)return 'sleep: '+s.msg;step(400);const tm=a.env.p.time;if(Math.abs(tm-7)>0.2)return 'clock should be near 07:00, was '+tm;if(P.frozen)return 'player still frozen after sleeping';
+const s=ex({cmd:'interact.perform',entity:bed,type:'sleep'});if(!s.ok)return 'sleep: '+s.msg;let sl=0;while((P.frozen||sl<30)&&sl++<600)step();const tm=a.env.p.time;if(Math.abs(tm-7)>0.2)return 'clock should be near 07:00, was '+tm;if(P.frozen)return 'player still frozen after sleeping';
 put(P,0,PY+0.05,Z+4.2,0);step(10);const t1=ex({cmd:'interact.perform',entity:tv,type:'toggle'});if(!t1.ok)return 'tv: '+t1.msg;const light=a.entities.rt.get(tv).object.children.find(o=>o.isLight);if(!(light.intensity>1))return 'television should light up '+light.intensity;
 ex({cmd:'interact.perform',entity:tv,type:'toggle'});if(light.intensity!==0)return 'television should turn off';
 put(P,-3,0.05,Z-10.5,0);step(10);const shRt=a.entities.rt.get(sh);const blocked=()=>shRt.colliders().length>0&&shRt.colliders()[0].c[1]<2.0;if(!blocked())return 'closed shutter must block';

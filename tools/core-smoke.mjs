@@ -3,7 +3,7 @@
 // Run: node tools/core-smoke.mjs   Needs Chrome (CHROME=/path/to/chrome).   Writes tools/out/core-baseline.json.
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
-import {existsSync,mkdtempSync,readFileSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {extname,join,normalize} from 'node:path';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -18,6 +18,7 @@ const srv=createServer(async(q,r)=>{try{const p=normalize(decodeURIComponent(q.u
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const base='http://127.0.0.1:'+srv.address().port;
 const prof=mkdtempSync(join(tmpdir(),'n0core-'));
 const proc=spawn(chrome,['--headless=new','--no-sandbox',...(metal ? ['--enable-gpu','--use-angle=metal'] : ['--use-angle=swiftshader','--enable-unsafe-swiftshader']),'--ignore-gpu-blocklist','--remote-debugging-port=0','--user-data-dir='+prof,'--hide-scrollbars','--mute-audio','about:blank'],{stdio:'ignore'});
+process.on('exit',()=>{for(let i=0;i<5;i++)try{proc.kill('SIGKILL');rmSync(prof,{recursive:true,force:true,maxRetries:4,retryDelay:120});break;}catch(e){/* Chrome is still letting go of a file */}});   // the throwaway profile is ~100 MB: never leave it behind
 let port=0;for(let i=0;i<240&&!port;i++){await new Promise(r=>setTimeout(r,250));try{port=+readFileSync(join(prof,'DevToolsActivePort'),'utf8').split('\n')[0];}catch(e){}}
 if(!port){console.error('core-smoke: Chrome did not start.');proc.kill();process.exit(1);}
 const tab=await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();
@@ -132,6 +133,9 @@ const only=process.argv.slice(2).filter(a=>!a.startsWith('--'));
 const fs=await import('node:fs');let extra=[];
 try{const ex=await import('./core-smoke-extra.mjs');extra=ex.tests||[];}catch(e){}
 try{const wx=await import('./core-smoke-world.mjs');extra=extra.concat(wx.tests||[]);}catch(e){}
+try{const kt=await import("./core-smoke-kits.mjs");extra=extra.concat(kt.tests||[]);}catch(e){console.error("kits tests failed to load:",e.message);}
+try{const bw=await import('./core-smoke-blackwater.mjs');extra=extra.concat(bw.tests||[]);}catch(e){console.error('blackwater tests failed to load:',e.message);}
+try{const mv=await import("./core-smoke-moves.mjs");extra=extra.concat(mv.tests||[]);}catch(e){console.error("moves tests failed to load:",e.message);}
 try{const sm=await import('./core-smoke-summit.mjs');extra=extra.concat(sm.tests||[]);}catch(e){console.error('summit tests failed to load:',e.message);}
 try{const pk=await import('./core-smoke-peaks.mjs');extra=extra.concat(pk.tests||[]);}catch(e){console.error('peaks tests failed to load:',e.message);}
 try{const sd=await import('./core-smoke-sand.mjs');extra=extra.concat(sd.tests||[]);}catch(e){console.error('sand tests failed to load:',e.message);}
@@ -180,12 +184,14 @@ try{const nv=await import('./core-smoke-nav.mjs');extra=extra.concat(nv.tests||[
 try{const rl=await import('./core-smoke-realism.mjs');extra=extra.concat(rl.tests||[]);}catch(e){console.error('realism tests failed to load:',e.message);}
 extra=extra.concat((await import('./core-smoke-soma.mjs')).tests);
 extra=extra.concat((await import('./core-smoke-unified.mjs')).tests);
-for(const [n,u,b] of extra)T.push([n,u,b]);
+for(const [n,u,b,vp] of extra)T.push([n,u,b,vp]);   // vp: an optional [width,height] phone screen for that one test
 let fail=0;const base0={};
-for(const [name,url,body] of T){
+for(const [name,url,body,vp] of T){
   if(only.length&&!only.some(o=>name.includes(o)))continue;
+  if(vp)await send('Emulation.setDeviceMetricsOverride',{width:vp[0],height:vp[1],deviceScaleFactor:1,mobile:true});
   await open(url);
   let r=await ev('('+body+')()');
+  if(vp)await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
   if(r===true && name.startsWith('soma-03:')) console.log('  SOMA',JSON.stringify(await ev('window.somaBench')));
   if(r===true&&errors.length)r='console errors: '+errors[0];
   console.log((r===true?'  ok   ':'  FAIL ')+name+(r===true?'':'  → '+r)+(r!==true&&errors.length?'  [page error: '+errors[0]+']':''));if(r!==true)fail++;

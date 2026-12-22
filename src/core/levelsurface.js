@@ -64,12 +64,30 @@ function pavement(app, wet) {
   return mat;
 }
 
-export function levelSurface(app, floor) {
+// Plain ground of one kind: a colour, two scales of patchiness and a fine grain, all from the world position. It fades into the sky at the horizon like the grid does.
+export const GROUNDS = { grass: ['#5d7a43', '#7d8f4c', .5], dirt: ['#7a6248', '#5f4c39', .55], sand: ['#cdb588', '#bba274', .3], snow: ['#e9eef2', '#d3dde6', .18], concrete: ['#96968f', '#8c8c88', .22] };
+function soil(app, kind, hazed) {
+  const [a, b, grit] = GROUNDS[kind], mat = hazed(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95 }), app, 'level-ground-' + kind), base = mat.onBeforeCompile, ca = { value: new THREE.Color(a) }, cb = { value: new THREE.Color(b) };
+  mat.onBeforeCompile = (sh, r) => {
+    base(sh, r); sh.uniforms.gA = ca; sh.uniforms.gB = cb;
+    sh.vertexShader = 'varying vec2 gXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n gXZ = (modelMatrix * vec4(position, 1.)).xz;');
+    sh.fragmentShader = `varying vec2 gXZ; uniform vec3 gA, gB;
+      float gH(vec2 p){ p = mod(p, 512.); return fract(sin(dot(p, vec2(41.51, 79.18))) * 43758.5453); }
+      float gN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(gH(i), gH(i+vec2(1,0)), f.x), mix(gH(i+vec2(0,1)), gH(i+1.), f.x), f.y); }
+    ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float far = clamp(1. - length(fwidth(gXZ)) * 5., 0., 1.), broad = gN(gXZ * .07) * .6 + gN(gXZ * .31) * .4, fine = mix(.5, gN(gXZ * 9.) * .5 + gN(gXZ * 31.) * .5, far);
+        diffuseColor.rgb *= mix(gA, gB, smoothstep(.3, .7, broad)) * (1. + (fine - .5) * ${(grit * 1.4).toFixed(2)}); }`);
+  };
+  return mat;
+}
+
+export const SURFACES = ['grid', 'asphalt', 'wet', ...Object.keys(GROUNDS)];
+export function levelSurface(app, floor, hazed) {
   const grid = floor.material;
   app.setLevelSurface = kind => {
     if (floor.material !== grid) floor.material.dispose();
-    app.levelSurface = ['wet','asphalt'].includes(kind) ? kind : 'grid';
-    floor.material = app.levelSurface === 'grid' ? grid : pavement(app, app.levelSurface === 'wet');
+    app.levelSurface = SURFACES.includes(kind) ? kind : 'grid';
+    floor.material = app.levelSurface === 'grid' ? grid : GROUNDS[app.levelSurface] ? soil(app, app.levelSurface, hazed) : pavement(app, app.levelSurface === 'wet');
   };
   app.levelSurface = 'grid';
   return () => {

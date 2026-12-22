@@ -50,7 +50,7 @@ export class Engine {
         if (!layer || layer.context !== owner || layer.phase !== phase) continue;
         const host = this.hosts.get(name);
         if (!host.active) continue;
-        layer.update(host, dt, context);
+        if (!context?.still) layer.update(host, dt, context);   // still: drawn, not stepped (something is being read on top of it)
         if (host.active) layer.render(host, context);
         return true;
       }

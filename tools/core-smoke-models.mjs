@@ -100,7 +100,7 @@ let eyes=0;mm().group.traverse(o=>{if(o.isMesh&&o.name==='Eye'&&o.material.polyg
 mm().group.traverse(o=>{if(o.isSkinnedMesh&&o.frustumCulled)eyes=-99});if(eyes<0)return 'skinned bounds culling is still on';
 // knocked out and up again
 P.inv=0;P.receiveHit(null,{dmg:500,kb:3,stun:.3,hs:.05,knock:true},{x:0,z:-1},{unblockable:true});step(50);for(const x of a.combat.actors)x.render(1,1/60);let bad=0,n=0;mm().group.updateMatrixWorld(true);mm().group.traverse(o=>{if(o.isMesh){n++;if(!o.visible||!isFinite(o.matrixWorld.elements[12]))bad++}});if(bad||n<3)return 'imported character lost while KO: '+bad+'/'+n;
-P.respawn(0,0,0);step(30);const b2=bbox();if(Math.abs(b2.max.y-b2.min.y-1.7)>0.08)return 'after respawn '+(b2.max.y-b2.min.y);
+P.respawn(0,0,0);step(30);for(const x of a.combat.actors)x.render(1,1/60);const b2=bbox();if(Math.abs(b2.max.y-b2.min.y-1.7)>0.08)return 'after respawn '+(b2.max.y-b2.min.y);
 const back=n0.exec({cmd:'character.reset'});if(!back.ok||P.character.model)return 'reset failed';let vis=0;P.character.root.traverse(o=>{if(o.isMesh&&o.visible)vis++});if(vis<10)return 'built-in character not restored';return true}`);
 
 for(const [nm,style,pose,facing,fmt,vrm,how] of [['Unreal names, A-pose, centimetres','ue','A','+z','glb',false,'names'],['Daz names, model faces -z','daz','T','-z','glb',false,'names'],['unreadable bone names with a VRM humanoid table (.gltf)','gibberish','T','+z','gltf',true,'vrm']]){

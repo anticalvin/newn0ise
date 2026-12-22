@@ -98,6 +98,7 @@ export class GameMode {
     if (s && s.have) { const g = this.a.guns; if (s.id === null) { if (g.cur) g.equip(null); } else if (g.cur !== s.id) g.equip(s.id); }
   }
   key(e, down) {
+    if (this.a.phone && this.a.phone.open) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
     if (this.wheelOn && down && /^[1-7]$/.test(k)) {
       e.preventDefault(); e.stopImmediatePropagation();

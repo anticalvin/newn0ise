@@ -9,6 +9,7 @@ import { CharacterMotion } from './charmotion.js';
 import { Character } from './character.js';
 import { clamp } from './util.js';
 import { TUNE } from './tune.js';
+import { STRIKES, MAX_CHAIN, choose, vary } from './moves.js';
 import { gaitSpeed } from './locomotion.js';
 import { stream } from './rng.js';
 const RND = stream('core/actor');
@@ -16,14 +17,7 @@ const RND = stream('core/actor');
 const fin = v => Number.isFinite(v), safeDir = (d, yaw) => { const x = d && +d.x, z = d && +d.z, l = Math.hypot(x, z); return fin(l) && l > 1e-6 ? { x: x / l, z: z / l } : { x: -Math.sin(yaw || 0), z: -Math.cos(yaw || 0) }; };
 const TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU), sstep = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 
-export const ATTACKS = {
-  jab:   { anim: 'jab',   dur: 0.34, hit: [0.09, 0.17], cancel: 0.19, dmg: 6,  kb: 2.4, stun: 0.26, reach: 1.25, lunge: 3.2, hs: 0.05, trauma: 0.14, limb: 'handL', snd: 'punch', next: { p: 'cross', k: 'front' } },
-  cross: { anim: 'cross', dur: 0.4,  hit: [0.11, 0.2],  cancel: 0.23, dmg: 8,  kb: 3.4, stun: 0.3,  reach: 1.35, lunge: 3.6, hs: 0.06, trauma: 0.2,  limb: 'handR', snd: 'punch', next: { p: 'hook', k: 'round' } },
-  hook:  { anim: 'hook',  dur: 0.5,  hit: [0.15, 0.26], cancel: 0.3,  dmg: 12, kb: 5.4, stun: 0.45, reach: 1.35, lunge: 4.0, hs: 0.09, trauma: 0.32, limb: 'handL', snd: 'heavy', knockCombo: 3, next: { k: 'round' } },
-  front: { anim: 'front', dur: 0.46, hit: [0.14, 0.24], cancel: 0.26, dmg: 10, kb: 6.5, stun: 0.38, reach: 1.6,  lunge: 2.6, hs: 0.07, trauma: 0.24, limb: 'footL', snd: 'kick',  next: { p: 'cross', k: 'round' } },
-  round: { anim: 'round', dur: 0.62, hit: [0.2, 0.33],  cancel: 0.99, dmg: 16, kb: 8.5, stun: 0.6,  reach: 1.7,  lunge: 3.4, hs: 0.12, trauma: 0.45, limb: 'footR', snd: 'heavy', knock: true, next: {} },
-  airkick: { anim: 'airkick', dur: 0.5, hit: [0.08, 0.4], cancel: 0.99, dmg: 11, kb: 7, stun: 0.42, reach: 1.5, lunge: 0, hs: 0.07, trauma: 0.28, limb: 'footL', snd: 'kick', next: {}, air: true },
-};
+export const ATTACKS = STRIKES;   // every strike and its timings live in moves.js; the Tune panel edits the same records
 
 export class Actor {
   constructor(app, o) {
@@ -33,7 +27,7 @@ export class Actor {
     this.maxHp = o.hp || 100; this.hp = this.maxHp; this.power = o.power || 1; this.speedMul = o.speedMul || 1; this.armor = !!o.armor; this.dummy = !!o.dummy;
     this.cm = new CharacterMotion(this, { seed: o && o.motionSeed });   // traversal and contacts: mantle, roll, jump ceiling, prop/vehicle reactions (charmotion.js)
     this.state = 'free'; this.stateT = 0; this.act = null; this.actT = 0; this.atk = null; this.atkName = null; this.atkT = 0; this.hitSet = new Set(); this.queued = null; this.queuedT = 0;
-    this.lastAtk = null; this.lastEnd = -9; this.lastDodge = -9; this.comboN = 0; this.comboT = 0; this.blocking = false; this.wantBlock = false; this.blockT = 0; this.flinchT = 0; this.inv = 0; this.freeze = 0;
+    this.lastAtk = null; this.lastEnd = -9; this.chain = 0; this.lastMoves = []; this.low = 0; this.airT = 0; this.sprintT = 0; this.lastDodge = -9; this.comboN = 0; this.comboT = 0; this.blocking = false; this.wantBlock = false; this.blockT = 0; this.flinchT = 0; this.inv = 0; this.freeze = 0;
     this.leanF = 0; this.leanR = 0; this.landT = 0; this.coyote = 0; this.jumpBuf = 0; this.jumpHeld = false; this.combatT = 0; this.stance = 0; this.hurtT = 0; this.deadT = 0; this.downDur = 1; this.hitAnim = 'hitF';
     this.intent = { mx: 0, mz: 0, run: false, analog: false }; this.target = null; this.faceTarget = false; this.aimYaw = 0; this.aimDist = 0; this.dodgeDir = new THREE.Vector3(); this.brain = null; this.lastYawStep = this.yaw;
     this.character = new Character(app.shared, { ...o.palette, scale: this.scale }); this.root = this.character.root; this.root.rotation.order = 'YXZ'; app.scene.add(this.root);
@@ -69,15 +63,25 @@ export class Actor {
     if (!this.alive || this.state === 'down' || this.state === 'hit' || this.state === 'getup') return false;
     if (this.state === 'attack') { this.queued = kind; this.queuedT = 0.4; return true; }
     if (this.state === 'dodge' && this.stateT < 0.3) { this.queued = kind; this.queuedT = 0.3; return true; }
-    let name; const gr = this.app.combat.t - this.lastEnd < 0.2 && this.lastAtk && ATTACKS[this.lastAtk].next[kind];
-    if (!this.onGround) { if (kind !== 'k') return false; name = 'airkick'; } else name = gr || (kind === 'p' ? 'jab' : 'front');
-    this.startAttack(name); return true;
+    if (this.state === 'slide' || this.state === 'mantle' || this.state === 'roll') return false;
+    if (!this.onGround) { if (kind !== 'k') return false; this.startAttack('airkick'); return true; }
+    const going = this.app.combat.t - this.lastEnd < 0.2 && this.chain < MAX_CHAIN && this.chain > 0; if (!going) this.chain = 0;
+    this.startAttack(this.pickStrike(kind)); return true;
+  }
+  // the strike that fits: moves.js weighs range, speed, guard and what came before; `cm.dice` is this fighter's own seeded generator, so replays repeat and fighters differ
+  pickStrike(kind) {
+    const floor = this.app.combat.floorTarget ? this.app.combat.floorTarget(this) : null, tg = this.faceTarget && this.target && this.target.alive ? this.target : this.pickTarget(3.9, 1.2), dist = tg ? Math.hypot(tg.pos.x - this.pos.x, tg.pos.z - this.pos.z) - 0.38 * (tg.scale - 1) : 1.6;
+    return choose(kind, { dist, speed: this.isPlayer || this.intent.run ? this.vf : 0, guard: !!(tg && tg.blocking), low: !!(tg && tg.hp < tg.maxHp * 0.3), floor: !!floor && (!tg || tg === floor || dist > 2), chain: this.chain, last: this.lastMoves }, this.cm.dice);
   }
   startAttack(name) {
-    const d = ATTACKS[name]; this.state = 'attack'; this.atk = d; this.atkName = name; this.atkT = 0; this.stateT = 0; this.hitSet.clear(); this.queued = null; this.blocking = false; this.combatT = 4;
-    const tg = this.faceTarget && this.target && this.target.alive ? this.target : this.pickTarget(3.9, 1.2);
+    const run = this.vf; this.state = 'attack'; this.atk = vary(name, { approach: run, plant: this.character.plantNow ? this.character.plantNow() : Math.sin(this.character.ph || 0), tired: this.maxHp > 0 ? clamp(0.35 - this.hp / this.maxHp, 0, 0.35) * 2 : 0, chain: this.chain }, this.cm.dice); const d = this.atk; this.atkName = name; this.atkT = 0; this.stateT = 0; this.hitSet.clear(); this.queued = null; this.blocking = false; this.combatT = 4;
+    this.chain++; this.lastMoves.push(name); if (this.lastMoves.length > 5) this.lastMoves.shift(); this.character.style = d.style;
+    if (d.hop && this.onGround) { this.vel.y = d.hop; this.onGround = false; this.coyote = 0; }
+    const tg = d.floor && this.app.combat.floorTarget(this) || (this.faceTarget && this.target && this.target.alive ? this.target : this.pickTarget(3.9, 1.2));
     if (tg) { this.aimYaw = Math.atan2(tg.pos.x - this.pos.x, tg.pos.z - this.pos.z); this.aimDist = Math.hypot(tg.pos.x - this.pos.x, tg.pos.z - this.pos.z); }
     else if (this.intent.mx * this.intent.mx + this.intent.mz * this.intent.mz > 0.05) { this.aimYaw = Math.atan2(this.intent.mx, this.intent.mz); this.aimDist = 99; } else { this.aimYaw = this.yaw; this.aimDist = 99; }
+    // aim the limb at the height that is really there: a taller or shorter opponent, a step up, a crouch
+    d.style.pitch = tg && !d.floor ? clamp(((tg.pos.y + (d.zone === 'head' ? 1.5 : 1.05) * tg.scale) - (this.pos.y + (d.zone === 'head' ? 1.5 : 1.05) * this.scale)) / Math.max(0.6, this.aimDist), -0.45, 0.45) : 0;
     // Sample once at commitment so the arm never jitters while extending.
     this.character.reach = Math.max(-1, Math.min(1, (this.aimDist - 1.1) * 2));
     this.character.plant = Math.sin(this.character.ph || 0);
@@ -90,11 +94,14 @@ export class Actor {
     let l = Math.hypot(dx, dz); if (l < 0.1) { dx = -Math.sin(this.yaw); dz = -Math.cos(this.yaw); l = 1; } this.dodgeDir.set(dx / l, 0, dz / l);
     this.state = 'dodge'; this.stateT = 0; this.inv = 0.3; this.blocking = false; this.queued = null; this.yaw = Math.atan2(this.dodgeDir.x, this.dodgeDir.z); this.combatT = 3; this.app.fx.play('whoosh', 0.7); this.app.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 4, 0.7); return true;
   }
+  // sprint + crouch (or dodge at a sprint): drop and slide, under a beam, into someone's legs, or on into a jump
+  trySlide() { const x = this.vel.x, z = this.vel.z; return this.cm.trySlide({ x, z }); }
+  setLow(on) { if (!!on === !!this.isLow) return; this.isLow = !!on; this.app.phys.setActorLow && this.app.phys.setActorLow(this, this.isLow); }
   // ----- being hit -----
   receiveHit(from, atk, dir, extra = {}) {
     dir = safeDir(dir, this.yaw); if (!fin(atk.kb)) atk = { ...atk, kb: 2 };   // a NaN or zero direction used to poison the pose smoother and leave the character invisible for good
     if (!this.alive || this.inv > 0) return 'ignore';
-    if (this.state === 'dodge' && this.stateT < 0.32) return 'dodge';
+    if (this.state === 'dodge' && this.stateT < 0.32) return 'dodge'; if (this.state === 'slide' && atk.zone === 'head') return 'dodge';   // sliding goes under a head shot
     const f = [Math.sin(this.yaw), Math.cos(this.yaw)], frontal = -(dir.x * f[0] + dir.z * f[1]) > 0.25, A = this.app, dmgBase = (atk.dmg || 5) * (from && from.power || 1) * (from && from.isPlayer ? TUNE.dmg : TUNE.foeDmg) * (this.isPlayer && TUNE.god ? 0 : 1);
     if (this.blocking && this.state === 'free' && frontal && !extra.unblockable) {
       if (this.blockT < 0.17 && from && from.state === 'attack') { if (from.stun) from.stun(0.6); return 'parry'; }
@@ -110,10 +117,10 @@ export class Actor {
     }
     const comboKnock = atk.knockCombo && from && from.comboN >= atk.knockCombo, knock = atk.knock || extra.knock || comboKnock || this.hp <= 0;
     const armored = this.armor && !knock && dmgBase < 14 * (from && from.power || 1);
-    { const fy = Math.sin(this.yaw), fx = Math.cos(this.yaw); this.character.push(dir.x * fx - dir.z * fy, dir.x * fy + dir.z * fx, clamp(atk.kb * (knock ? 1.4 : armored ? 0.4 : 1), 0, 12) * 0.12, atk.limb === 'handL' || atk.limb === 'handR' ? 'head' : 'chest'); }
+    { const fy = Math.sin(this.yaw), fx = Math.cos(this.yaw); this.character.push(dir.x * fx - dir.z * fy, dir.x * fy + dir.z * fx, clamp(atk.kb * (knock ? 1.4 : armored ? 0.4 : 1), 0, 12) * 0.12, (extra.zone || atk.zone || (/^hand/.test(atk.limb || '') ? 'head' : 'chest')) === 'head' ? 'head' : 'chest'); }
     if (this.state === 'attack' && !armored) this.cancelAttack();
     // the blow as physics: contact point, direction and impulse go to hitphys.js (flinch / stagger / articulated knockdown, bruise or blood mark)
-    const hp3 = A.hitphys, ho = hp3 && { from, dir: extra.dir3 || dir, impulse: extra.impulse ?? atk.kb * TUNE.kb * 0.35 * 70 * this.scale ** 3, point: extra.point, zone: extra.zone, limb: atk.limb, kind: extra.kind || (atk.snd === 'kick' || atk.snd === 'heavy' && /foot/.test(atk.limb || '') ? 'kick' : 'fist'), lethal: this.hp <= 0, armored };
+    const hp3 = A.hitphys, ho = hp3 && { from, dir: extra.dir3 || dir, impulse: extra.impulse ?? atk.kb * TUNE.kb * 0.35 * 70 * this.scale ** 3, point: extra.point, zone: extra.zone || atk.zone, limb: atk.limb, kind: extra.kind || (atk.snd === 'kick' || atk.snd === 'heavy' && /foot/.test(atk.limb || '') ? 'kick' : 'fist'), lethal: this.hp <= 0, armored };
     if (knock) {
       const r = hp3 ? hp3.hit(this, { ...ho, knock: true }) : null;
       if (r === 'knock') { A.fx.play(this.hp <= 0 ? 'ko' : 'thud', 0.9); A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 5, 0.9, [0.78, 0.66, 0.5], 1.6); if (this.hp <= 0) { A.combat.onKO(this); A.slowmo(0.28, 0.45); } }
@@ -122,7 +129,7 @@ export class Actor {
     else if (!armored) {
       hp3 && hp3.hit(this, { ...ho, soft: true });
       this.state = 'hit'; this.stateT = 0; this.stunT = atk.stun; const d = dir.x * f[0] + dir.z * f[1], l = dir.x * Math.cos(this.yaw) - dir.z * Math.sin(this.yaw);
-      this.hitAnim = Math.abs(l) > .68 ? (l < 0 ? 'hitL' : 'hitR') : d > .45 ? 'hitB' : atk.dmg >= 11 ? 'hitHeavy' : 'hitF'; this.vel.x = dir.x * atk.kb * TUNE.kb; this.vel.z = dir.z * atk.kb * TUNE.kb;
+      const z = extra.zone || atk.zone || 'head'; this.hitAnim = /^leg|^shin/.test(z) ? (z.endsWith('L') ? 'hitLegL' : 'hitLegR') : z === 'belly' && d < .2 ? 'hitBody' : atk.up ? 'hitUp' : Math.abs(l) > .68 ? (l < 0 ? 'hitL' : 'hitR') : d > .45 ? 'hitB' : atk.dmg >= 11 ? 'hitHeavy' : 'hitF'; this.vel.x = dir.x * atk.kb * TUNE.kb; this.vel.z = dir.z * atk.kb * TUNE.kb;
       this.yaw += wrap(Math.atan2(-dir.x, -dir.z) - this.yaw) * 0.35;
     } else { this.vel.x += dir.x * atk.kb * TUNE.kb * 0.25; this.vel.z += dir.z * atk.kb * TUNE.kb * 0.25; this.flinchT = 0.15; }
     this.freeze = (atk.hs || 0.05) * TUNE.hitstop; this.checkDeath(dir); return knock ? 'knock' : armored ? 'armor' : 'hit';
@@ -138,7 +145,7 @@ export class Actor {
   }
   checkDeath(dir) { if (this.hp <= 0 && this.alive && !this.dummy) { this.hp = 0; this.startDown(dir || { x: 0, z: 1 }, 5, true); } }
   heal(v) { this.hp = Math.min(this.maxHp, this.hp + v); }
-  respawn(x, z, yaw = 0, y) { clearPhysicalFall(this); this.hp = this.maxHp; this.state = 'free'; this.stateT = 0; this.pos.set(x, y ?? this.app.terrain.hAt(x, z), z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = this.prevYaw = yaw; this.inv = 1.2; this.act = null; this.cm && this.cm.reset(); this.app.phys.teleport(this); this.flash = 0; }
+  respawn(x, z, yaw = 0, y) { if (this.fall || !this.alive) { clearPhysicalFall(this); this.character.reset(); } this.hp = this.maxHp; this.state = 'free'; this.stateT = 0; this.pos.set(x, y ?? this.app.terrain.hAt(x, z), z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = this.prevYaw = yaw; this.inv = 1.2; this.act = null; this.chain = 0; this.setLow(false); this.cm && this.cm.reset(); this.app.phys.teleport(this); this.flash = 0; }
 
   // a non-finite position, velocity or yaw (a bad physics result, a zero-length direction) is repaired instead of being carried into the render pose
   repair() { const ok = fin(this.prev.x + this.prev.y + this.prev.z); if (ok) this.pos.copy(this.prev); else this.pos.set(this.app.spawn ? this.app.spawn[0] : 0, 0, this.app.spawn ? this.app.spawn[1] : 0); this.vel.set(0, 0, 0); if (!fin(this.yaw)) this.yaw = fin(this.prevYaw) ? this.prevYaw : 0; this.character.reset(); this.app.phys.teleport && this.app.phys.teleport(this); console.warn('actor ' + this.name + ': non-finite state repaired'); }
@@ -158,9 +165,10 @@ export class Actor {
         const d = this.atk; this.atkT += dt; const t = this.atkT;
         if (t < 0.16) this.yaw += wrap(this.aimYaw - this.yaw) * (1 - Math.exp(-28 * dt));
         if (d.air) { this.vel.y = Math.min(this.vel.y, -1.5 - t * 2); const f = 4.2; this.vel.x += (Math.sin(this.yaw) * f - this.vel.x) * Math.min(1, dt * 10); this.vel.z += (Math.cos(this.yaw) * f - this.vel.z) * Math.min(1, dt * 10); if (this.onGround && t > 0.12) { this.atkT = Math.max(this.atkT, d.hit[1] + 0.01); } }
+        else if (d.hop) { if (t < 0.3) { const sp = Math.min(d.lunge, Math.max(2.4, (this.aimDist - 0.7) / 0.32)); this.vel.x = Math.sin(this.yaw) * sp; this.vel.z = Math.cos(this.yaw) * sp; } }
         else if (t < 0.12 && d.lunge > 0 && this.aimDist > d.reach * 0.7) { const sp = Math.min(d.lunge, (this.aimDist - d.reach * 0.6) / 0.1) * (1 - t / 0.12 * 0.35); this.vel.x = Math.sin(this.yaw) * sp; this.vel.z = Math.cos(this.yaw) * sp; }
         if (t >= d.hit[0] && t <= d.hit[1]) A.combat.strike(this);
-        if (this.queued && t >= d.cancel) { const nx = d.next[this.queued]; if (nx) { this.comboT = 0; this.startAttack(nx); break; } this.queued = null; }
+        if (this.queued && t >= d.cancel && !d.air && !d.hop) { if (this.chain < MAX_CHAIN) { const q = this.queued; this.comboT = 0; this.startAttack(this.pickStrike(q)); break; } this.queued = null; }
         if (t >= d.dur) { this.lastAtk = this.atkName; this.lastEnd = A.combat.t; this.atk = null; this.state = 'free'; }
         break; }
       case 'hit': if (this.stateT >= this.stunT) this.state = 'free'; break;
@@ -181,7 +189,9 @@ export class Actor {
     if (mag > 0.04) tgtSpeed = gaitSpeed(it, mag, this.isPlayer, TUNE);
     let mul = this.speedMul * (1 - clamp((this.depth - 0.25) / 1.4, 0, 0.62));
     if (this.swimming) { tgtSpeed = mag > 0.04 ? (it.run ? 2.6 : it.walk ? 0.9 : 1.6) : 0; mul = this.speedMul; }   // breaststroke 1.6, crawl 2.6, tread 0.9 m/s
-    this.crouching = !!it.crouch && free && this.onGround && !this.swimming && !this.blocking; if (this.crouching) { mul *= 0.5; tgtSpeed = Math.min(tgtSpeed, 1.4); }
+    const under = this.low > 0.3 && this.onGround && !this.cm.canStand();   // something overhead: stay down until there is room
+    this.crouching = (!!it.crouch || under) && free && this.onGround && !this.swimming && !this.blocking; this.setLow(this.crouching || st === 'slide');
+    this.airT = this.onGround ? 0 : this.airT + dt; if (this.crouching) { mul *= 0.5; tgtSpeed = Math.min(tgtSpeed, 1.4); }
     if (this.blocking) mul *= 0.45; if (this.stance > 0.5 && free) mul *= (this.isPlayer ? 0.78 : 1); if (st === 'attack') mul *= 0.12;
     const canMove = free || st === 'attack';
     const wx = canMove ? dirx * tgtSpeed * mul : 0, wz = canMove ? dirz * tgtSpeed * mul : 0;
@@ -190,25 +200,29 @@ export class Actor {
     if (!riding && (st === 'free' || st === 'attack' || st === 'hit' || st === 'down' || st === 'getup' || st === 'dead')) {
       const ax = wx - this.vel.x, az = wz - this.vel.z, al = Math.hypot(ax, az);
       const rev = (this.vel.x * wx + this.vel.z * wz) < 0 ? 1.5 : 1;
-      let acc = this.onGround ? ((mag > 0.04 && canMove) ? TUNE.accel : TUNE.decel) * rev : TUNE.airAccel;
+      // weight: the push fades as the body nears sprint speed, so a start snaps off the line and a sprint builds, and a sprint takes a couple of steps to stop
+      const heft = 1 - 0.42 * clamp(Math.hypot(this.vel.x, this.vel.z) / TUNE.run, 0, 1);
+      let acc = this.onGround ? ((mag > 0.04 && canMove) ? TUNE.accel : TUNE.decel) * rev * (this.stance > 0.5 ? 1 : heft) : TUNE.airAccel;
       if (st === 'hit' || st === 'down' || st === 'dead') acc = this.onGround ? 11 : 1.5;   // slide: knockback carries
-      if (st === 'attack' && this.atkT < 0.12) acc = 0;
+      if (st === 'attack' && (this.atkT < 0.12 || this.atk && this.atk.hop && !this.onGround)) acc = 0;
       if (!this.onGround && this.vel.y < -8) acc *= 0.35;   // falling fast: little steering left
       const m = Math.min(al, acc * dt); if (al > 1e-5) { this.vel.x += ax / al * m; this.vel.z += az / al * m; }
     }
     // deep water / world edge limits
     const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt, gN = T.hAt(nx, nz), g = T.hAt(this.pos.x, this.pos.z);
     if (!this.swimming && this.pos.y < level + 0.4 && level - gN > 1.9 && level - gN > level - g || this.swimming && level - gN > 9 && level - gN > level - g) { this.vel.x *= 0.05; this.vel.z *= 0.05; }
-    if (Math.abs(nx) > 124 || Math.abs(nz) > 124) { this.vel.x = this.vel.z = 0; }
+    const edge = A.level ? 496 : 124; if (Math.abs(nx) > edge || Math.abs(nz) > edge) { this.vel.x = this.vel.z = 0; }
     // jump: coyote + buffer + variable height
     this.coyote = this.onGround ? TUNE.coyote : this.coyote - dt; this.jumpBuf -= dt;
+    if (this.jumpBuf > 0 && st === 'slide' && this.onGround && this.cm.canStand()) { this.cm.endSlide(); this.vel.x *= 1.06; this.vel.z *= 1.06; this.vel.y = this.cm.jumpSpeed(TUNE.jump * 0.96); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; A.fx.play('jump', 0.7); }   // slide into a jump keeps the speed
+    if (this.isPlayer && free && mag > 0.3 && !this.swimming && !this.crouching && !this.board && this.cm.autoTraverse({ x: dirx, z: dirz })) return;   // run at a low wall: over it. Jump at a high one: catch the edge
     if (this.jumpBuf > 0 && free && mag > 0.1 && this.depth < 0.6 && this.cm.tryMantle({ x: dirx, z: dirz })) return;   // jump into a wall in reach: mantle it if the ledge checks out
     if (this.jumpBuf > 0 && this.coyote > 0 && free && this.depth < 1.0 && !this.swimming) { this.vel.y = this.cm.jumpSpeed(TUNE.jump); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.landT = 0; A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 3, 0.5); A.fx.play('jump', this.isPlayer ? 0.7 : 0.3, this.isPlayer ? null : this.pos); }
     if (this.swimming) { this.onGround = false; this.vel.y += ((level - 1.05 - this.pos.y) * 5 - this.vel.y) * Math.min(1, dt * 6); }   // buoyant: settles chest-deep, bobbing on the swell
     else if (this.onGround && this.vel.y <= 0) this.vel.y = -2; else this.vel.y -= (this.vel.y > 0 ? (this.jumpHeld ? TUNE.gUp : TUNE.gCut) : TUNE.gDown) * dt; this.vel.y = Math.max(this.vel.y, -34);
     const vyBefore = this.vel.y; A.phys.moveActor(this, dt);
     if (this.onGround && !this.wasGround && vyBefore < -this.cm.P.roll.hardFall * HANDLING.forObject('contact.default', this.id).values.landing && vyBefore > -30.5 && mag > 0.3 && free) this.cm.tryRoll({ x: dirx, z: dirz });   // a roll absorbs a hard landing, not a 10 m drop   // a hard landing while moving rolls out of it
-    if (this.onGround && !this.wasGround && vyBefore < -3) { this.landT = clamp(-vyBefore / 14, 0.15, 1); if (vyBefore < -3.5) A.fx.play('land', Math.min(1, -vyBefore / 12) * (this.isPlayer ? 0.8 : 0.4), this.isPlayer ? null : this.pos); if (vyBefore < -6) { A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 5, 0.8); A.fx.play('thud', clamp(-vyBefore / 20, 0.2, 0.8)); if (this.isPlayer) A.rig.addTrauma(clamp(-vyBefore / 40, 0, 0.3)); } }
+    if (this.onGround && !this.wasGround && vyBefore < -3) { this.landT = clamp(-vyBefore / 14, 0.15, 1); if (this.isPlayer) A.rig.land(-vyBefore); if (vyBefore < -3.5) A.fx.play('land', Math.min(1, -vyBefore / 12) * (this.isPlayer ? 0.8 : 0.4), this.isPlayer ? null : this.pos); if (vyBefore < -6) { A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 5, 0.8); A.fx.play('thud', clamp(-vyBefore / 20, 0.2, 0.8)); if (this.isPlayer) A.rig.addTrauma(clamp(-vyBefore / 40, 0, 0.3)); } }
     if (this.onGround && !this.wasGround && A.hitphys) A.hitphys.land(this, -vyBefore * (this.state === 'roll' ? 0.7 : 1));   // a long fall hurts, a longer one is a ragdoll (hitphys.js)
     this.landT *= Math.exp(-7 * dt);
     // ---- facing ----
@@ -221,14 +235,15 @@ export class Actor {
     const yawRate = wrap(this.yaw - lastYaw) / Math.max(dt, 1e-4), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);
     this.speed = spd; this.vf = this.vel.x * fx + this.vel.z * fz; this.vs = this.vel.x * lx + this.vel.z * lz;
     const accF = ((this.vf - (this.lastVf || 0)) / Math.max(dt, 1e-4)); this.lastVf = this.vf;
+    this.low += ((st === 'slide' ? 1 : this.crouching ? 0.55 : 0) - this.low) * Math.min(1, dt * 11);
     this.leanF += (clamp(accF / 22, -1, 1) - this.leanF) * Math.min(1, dt * 9); this.leanR += (clamp(-yawRate * spd / 32, -0.8, 0.8) - this.leanR) * Math.min(1, dt * 8);
     // stance: fighting posture while in a fight
-    const want = (this.combatT > 0 || this.blocking || (st !== 'free' && st !== 'mantle' && st !== 'roll')) ? 1 : 0; this.stance += (want - this.stance) * Math.min(1, dt * 6);
+    const want = (this.combatT > 0 || this.blocking || (st !== 'free' && st !== 'mantle' && st !== 'roll' && st !== 'slide')) ? 1 : 0; this.stance += (want - this.stance) * Math.min(1, dt * 6);
     if (this.dummy && this.hp < this.maxHp) { this.hp = Math.min(this.maxHp, this.hp + 14 * dt * (this.hurtT > 0 ? 0 : 1)); }
     if (this.isPlayer && this.hurtT <= 0 && this.combatT <= 0 && this.hp < this.maxHp && this.alive) this.hp = Math.min(this.maxHp, this.hp + 4 * dt);
   }
   // the foot planner (soma/gait.js) samples the real floor under each foot; only for characters near the camera
-  gaitOn() { if (this.fall || this.state === 'dead' || this.state === 'down' || this.state === 'mantle') return false; if (this.isPlayer) return true; const c = this.app.camera; return !!c && Math.hypot(this.pos.x - c.position.x, this.pos.z - c.position.z) < 28 && !(this.cityLod && this.cityLod.tier > 0); }
+  gaitOn() { if (this.fall || this.state === 'dead' || this.state === 'down' || this.state === 'mantle' || this.state === 'slide') return false; if (this.isPlayer) return true; const c = this.app.camera; return !!c && Math.hypot(this.pos.x - c.position.x, this.pos.z - c.position.z) < 28 && !(this.cityLod && this.cityLod.tier > 0); }
   groundFn() { return this._gf || (this._gf = (x, z) => { const P = this.app.phys, T = this.app.terrain, g = P && P.groundAt ? P.groundAt(x, z, this.pos.y + 0.55, 1.4) : null; return g != null ? g : T.hAt(x, z); }); }
   // ----- render (variable rate) -----
   render(alpha, dt) {
@@ -251,7 +266,9 @@ export class Actor {
       const e = Math.min(1, dt * 10); this.slopeF = (this.slopeF || 0) + (clamp(sf, -0.6, 0.6) - (this.slopeF || 0)) * e; this.slopeR = (this.slopeR || 0) + (clamp(sr, -0.5, 0.5) - (this.slopeR || 0)) * e; }
     const c = this.character; let act = null, t = 0, hold = false;
     switch (this.state) {
-      case 'attack': act = this.atk.anim; t = this.atkT; break;
+      case 'attack': act = this.atk.anim; t = this.atkT / (this.atk.tempo || 1); break;
+      case 'slide': act = 'slide'; t = this.stateT; hold = true; break;
+      case 'mantle': if (this.cm.m) { act = this.cm.m.type === 'high' ? 'climb' : 'vault'; t = clamp(this.cm.m.t / this.cm.m.dur, 0, 1) * 0.6; } break;
       case 'hit': act = this.hitAnim; t = this.stateT; break;
       case 'down': case 'dead': act = 'down'; t = this.stateT; hold = true; break;
       case 'getup': act = this.recoveryPose || 'getup'; t = this.stateT; break;

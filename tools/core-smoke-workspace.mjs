@@ -2,11 +2,11 @@
 export const tests=[];const t=(name,url,body)=>tests.push([name,url,body]);
 const W="const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(600);const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];const click=s=>{const e=typeof s==='string'?q(s):s;if(!e)throw new Error('missing '+s);e.click();};";
 
-t('workspace: mounts once, the XMB start menu shows six categories','/core.html',`async()=>{${W}
+t('workspace: mounts once, the XMB start menu opens on Home with every category','/core.html',`async()=>{${W}
 if(!n0.workspace)return 'workspace not mounted';const again=(await import('/src/core/ui.js?x='+Date.now())).mountWorkspace(n0);if(again!==n0.workspace)return 'mount is not idempotent';
 if(qa('.ws-sidebar').length!==1)return 'duplicate sidebar';if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}
 if(!n0.xmb.isOpen||!n0.app.ui.startOpen)return 'start menu not shown on first run';if(qa('#xmb').length!==1)return 'duplicate menu';
-return n0.xmb.categories().join()==='create,projects,library,play,settings,help'||'categories '+n0.xmb.categories();}`);
+return n0.xmb.categories().join()==='home,create,projects,library,settings,help,play'||'categories '+n0.xmb.categories();}`);
 
 t('workspace: Create lists Blank level and the four worlds, each one launches','/core.html',`async()=>{${W}
 if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}
@@ -46,19 +46,20 @@ return true}`);
 
 t('workspace: unsaved-change guard on replacing the scene','/core.html?start=island',`async()=>{${W}
 if(n0.workspace.dirty)return 'fresh scene dirty';n0.exec({cmd:'scatter.add',center:[10,10],radius:5,count:3});if(!n0.workspace.dirty)return 'edit not tracked';
-const pal=n0.app.palms.items.length;const again=async()=>{if(!n0.xmb.isOpen){click('#ws-project');await wait(300);}let g=0;while(n0.xmb.categories()[n0.xmb.state.cat]!=='create'&&g++<8)n0.xmb.act(n0.xmb.state.cat<1?'next':'prev');n0.xmb.state.sel.create=0;if(n0.xmb.currentItem().id!=='blank')throw new Error('first Create item is '+n0.xmb.currentItem().id);n0.xmb.act('ok');await wait(200);};await again();
+const pal=n0.app.palms.items.length;const again=async()=>{if(!n0.xmb.isOpen){click('#ws-project');await wait(300);}let g=0;while(n0.xmb.categories()[n0.xmb.state.cat]!=='create'&&g++<8)n0.xmb.act(n0.xmb.state.cat<n0.xmb.categories().indexOf('create')?'next':'prev');n0.xmb.state.sel.create=0;if(n0.xmb.currentItem().id!=='blank')throw new Error('first Create item is '+n0.xmb.currentItem().id);n0.xmb.act('ok');await wait(200);};await again();
 if(!q('.ws-confirm.on'))return 'no confirm shown';if(n0.app.palms.items.length!==pal)return 'replaced before confirming';
 if(!n0.app.ui.modalOpen())return 'confirm is not modal';click('.ws-confirm [data-r="0"]');await wait(100);if(q('.ws-confirm.on'))return 'cancel left dialog';if(n0.app.palms.items.length!==pal)return 'cancel still replaced the scene';
 await again();click('.ws-confirm [data-r="1"]');await wait(1500);if(n0.app.palms.items.length===pal&&pal>0)return 'accept did not replace';if(n0.workspace.dirty)return 'dirty after new scene';
 return true}`);
 
 t('workspace: failed and cancelled imports do not change the scene','/core.html?start=island',`async()=>{${W}
-n0.exec({cmd:'scatter.add',center:[10,10],radius:5,count:4});const s0=JSON.stringify(await n0.core.serialize());
+n0.exec({cmd:'scatter.add',center:[10,10],radius:5,count:4});const snap=async()=>{const d=await n0.core.serialize();if(d.env)delete d.env.time;return JSON.stringify(d)};const s0=await snap();   // the world clock keeps running, so it is not part of the comparison
+
 const mk=(txt,name)=>new File([txt],name);
-await n0.workspace.importFile(mk('not json','a.n0scene'));if(JSON.stringify(await n0.core.serialize())!==s0)return 'bad json changed scene';
-await n0.workspace.importFile(mk(JSON.stringify({format:'other'}),'b.n0scene'));if(JSON.stringify(await n0.core.serialize())!==s0)return 'wrong format changed scene';
-const good=JSON.parse(s0);good.terrain={broken:true};const pc=n0.workspace.importFile(mk(JSON.stringify(good),'c.n0scene'));await wait(300);click('.ws-confirm [data-r="1"]');await pc;await wait(300);if(JSON.stringify(await n0.core.serialize())!==s0)return 'corrupt terrain changed scene';
-const d=JSON.parse(s0);d.palms='x';let threw=false;try{await n0.core.load(d)}catch(e){threw=true}if(!threw)return 'bad palms accepted';if(JSON.stringify(await n0.core.serialize())!==s0)return 'rejected load changed scene';
+await n0.workspace.importFile(mk('not json','a.n0scene'));if(await snap()!==s0)return 'bad json changed scene';
+await n0.workspace.importFile(mk(JSON.stringify({format:'other'}),'b.n0scene'));if(await snap()!==s0)return 'wrong format changed scene';
+const good=JSON.parse(s0);good.terrain={broken:true};const pc=n0.workspace.importFile(mk(JSON.stringify(good),'c.n0scene'));await wait(300);click('.ws-confirm [data-r="1"]');await pc;await wait(300);if(await snap()!==s0)return 'corrupt terrain changed scene';
+const d=JSON.parse(s0);d.palms='x';let threw=false;try{await n0.core.load(d)}catch(e){threw=true}if(!threw)return 'bad palms accepted';if(await snap()!==s0)return 'rejected load changed scene';
 return true}`);
 
 t('workspace: valid import replaces after confirm, cancel keeps scene','/core.html?start=island',`async()=>{${W}
@@ -103,7 +104,7 @@ for(const key of ['house','model','pieces']) {
   click('[data-build-tab='+key+']');
   if(!q('[data-build-tab='+key+'][aria-pressed=true]'))return 'tab '+key;
 }
-click('.tile');if(!ed.S.pending)return 'placement not armed';
+[...document.querySelectorAll('.tile')].find(x=>/City street/.test(x.textContent)).click();if(!ed.S.pending)return 'placement not armed';
 click('[data-workspace=Scene]');if(ed.S.pending||!ed.active())return 'placement leaked into scene';
 click('[data-go=Build]');if(!q('.ws-details .tile')?.offsetWidth)return 'empty scene did not open Build';
 n0.exec({cmd:'entity.create',prefab:'prim.box',id:'crate',position:[3,1,4]});

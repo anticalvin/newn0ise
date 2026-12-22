@@ -11,7 +11,7 @@ export function createFpsBridge(app, rt, plan) {
   hud.style.cssText = 'position:fixed;left:max(14px,env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));z-index:24;pointer-events:none;font:600 12px/1 ui-monospace,Menlo,monospace;color:#fff;display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:999px;background:rgba(20,20,22,.58);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #fff3';
   hud.innerHTML = '<span style="opacity:.7;letter-spacing:.08em;font-size:10px">HEALTH</span><i style="display:block;width:96px;height:6px;border-radius:3px;background:#fff3;overflow:hidden"><b style="display:block;height:100%;width:100%;background:#fff"></b></i>'; document.body.appendChild(hud);
   const bar = hud.querySelector('b');
-  for (const e of rt.actors) {
+  F.add = e => {
     const p = new THREE.Vector3(), h = new THREE.Vector3(), c = new THREE.Vector3(), tg = {
       dead: false, get alive() { return e.alive; }, r: 0.5,
       get pos() { return c.set(e.pos.x, e.pos.y + 1.0 * (e.scale || 1), e.pos.z); },
@@ -19,7 +19,8 @@ export function createFpsBridge(app, rt, plan) {
       onHit(info) { const dir = new THREE.Vector3().subVectors(e.pos, app.camera.position).setY(0).normalize(); e.noRespawn = true; e.receiveHit(P, { dmg: info.dmg, kb: 2.2, stun: 0.3, knock: false }, dir, {}); ev('weapon.hit', { entity: e.fromEntity, dmg: info.dmg, head: info.head, weapon: info.weapon }); if (e.brain) e.brain.aggro = true; },
     };
     e.noRespawn = true; F.targets.push({ e, tg }); S.targets.add(tg);
-  }
+  };
+  for (const e of rt.actors) F.add(e);
   F.give = k => {
     if (k === 'health') { if (P.hp >= P.maxHp) return false; P.hp = Math.min(P.maxHp, P.hp + 40); app.ui.toast('+40 health'); return true; }
     if (k === 'ammo') { S.giveAmmo(1.5); app.ui.toast('Ammo'); return true; }

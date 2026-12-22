@@ -88,7 +88,11 @@ Entities, assets and the convenience store: see [CORE_ARCHITECTURE.md](CORE_ARCH
 
 ## XMB shell (`src/core/xmb/`, `ui/core-xmb.css`)
 
-The start menu and the pause overlay are one PS3-style cross-media bar. Categories: Play, Create, Projects, Library, Settings, Help (the pause overlay swaps the first ones for Game and Edit). Items slide on the axis with spring easing; the focused icon is large and glowing, its label and description fade in; Triangle / Y / C / right-click / long-press opens the item's context menu (Open, Duplicate, Export, Delete, Info, whatever applies). `shell.js` builds the lists and handles keyboard, gamepad (D-pad/stick, A, B, Y, LB/RB, Start) and touch (swipe, tap, long-press) as one action vocabulary; `wave.js` is the WebGL ribbon background (palette by month and hour, or a chosen colour; a static gradient on Low quality and with reduced motion; a blurred, darkened scene when a scene is loaded); `icons.js` is the one icon set; sounds are synthesised in `ui/sound.js` (tick, tock, chime, back, error, swell, ambient bed, one volume and mute). The shell uses `ui.on('after:showStart')` / `after:hideStart`, sets `ui.xmbOpen` (so `ui.modalOpen()` makes the menu the input owner and `session.modal` pauses) and freezes the fixed step while open. `ui.openMenu()` is bound to Esc and the pad's Start. The old start sheet and launcher were removed. Stylesheets: the five old Core files are now the single `ui/core-xmb.css` (legacy HUD and editor rules re-skinned through tokens, plus the shell section at the end). Files: see `src/core/files.js` and [GAMEDEV.md](GAMEDEV.md#file-formats-n0project-n0save-n0scene-n0world).
+The start menu and the pause overlay are one PS3-style cross-media bar. Categories: Home, Create, Projects, Library, Settings, Help, and Development last, behind its lock (the pause overlay shows Game, Edit, Projects, Settings and Help). A title screen comes first, once per tab: a press starts the sound, the wave rises and the menu assembles. The menu is live as soon as the title is pressed. Items slide on the axis with spring easing; the focused icon is large and glowing, its label and description fade in; Triangle / Y / C / right-click / long-press opens the item's context menu (Open, Duplicate, Export, Delete, Info, whatever applies). `shell.js` builds the lists and handles keyboard, gamepad (D-pad/stick, A, B, Y, LB/RB, Start) and touch (swipe, tap, long-press) as one action vocabulary; `wave.js` is the WebGL silk-thread background (palette by month and hour, or a chosen colour; a still frame with reduced motion unless Settings, Motion is Full; a blurred, darkened scene when a scene is loaded); `icons.js` is the one icon set; sounds are synthesised in `ui/sound.js` (tick, tock, chime, back, error, swell, one volume and mute); `ui/music.js` is an original generative score, written in code with no audio files (Settings, Menu music). Preview pictures are captures of the real scenes in `assets/core/menu/`. The shell uses `ui.on('after:showStart')` / `after:hideStart`, sets `ui.xmbOpen` (so `ui.modalOpen()` makes the menu the input owner and `session.modal` pauses) and freezes the fixed step while open. `ui.openMenu()` is bound to Esc and the pad's Start. The old start sheet and launcher were removed. Stylesheets: the five old Core files are now the single `ui/core-xmb.css` (legacy HUD and editor rules re-skinned through tokens, plus the shell section at the end). Files: see `src/core/files.js` and [GAMEDEV.md](GAMEDEV.md#file-formats-n0project-n0save-n0scene-n0world).
+
+## Editor layout
+
+A toolbar (menu, sidebar toggle and project name; Play and Edit; undo, redo, full screen and one File and tools menu), a sidebar grouped as Level, Environment, Files and Engine, one inspector on the right, view presets and a small status pill. The sidebar folds to icons, and starts folded on windows under 1180 px. In Play every editor surface is hidden except a slim toolbar. All of it uses the `--ws-*` tokens in `ui/core-xmb.css`; blue means selected or on. Under 760 px the inspector is a bottom sheet and the sidebar a drawer.
 
 ## Workspace shell (`src/core/ui.js` (folded in from workspace-ui.js)) (the launcher part is now the XMB menu above)
 
@@ -128,6 +132,10 @@ The prototype in `AGENT_PROMPT_core_v2.md` is now Core's one movement system. Th
 
 **Approximated, kept honest.** Melee hit checks are a reach-and-cone test, not per-limb hitboxes. The characters are block-built with no skinned mesh and no ragdoll; knockdowns and hits are authored poses. Grab is a velocity target, not a joint. Crates and barrels are rigid bodies; there is no fluid, granular, vehicle or pedestrian simulation. The no-Rapier fallback treats every prop as a sphere.
 
+**Moves.** W walks and runs, Shift sprints. A sprint clears a low wall by itself. C at a sprint slides, under a beam if there is one, and Space out of a slide keeps the speed. Space at a wall climbs it, and a jump that reaches a ledge catches it. Kerbs and steps up to 36 cm are climbed at any pace, down to a stroll. J and K punch and kick: the hand, the strike and the follow-up depend on the distance, the footwork and what came before, so two combinations are rarely the same. A knocked-down body is physical, and no part of it may move faster than 13 m/s, so a limb caught in a table can't throw the person.
+
+**Phone.** O raises it anywhere in Play. The view goes to first person with the phone in the hand, and the arrow keys, Enter and the pointer work its screen and nothing else until it closes.
+
 **To apply tuning:** press `T`, set the sliders, Copy JSON, and give it to the agent to write into the defaults in `tune.js` and `ATTACKS`.
 
 Tests: `tools/core-smoke-living.mjs` (`node tools/core-smoke.mjs "living:"`).
@@ -141,7 +149,7 @@ Tests: `tools/core-smoke-living.mjs` (`node tools/core-smoke.mjs "living:"`).
 
 ## Blank = the level creator (`src/core/level.js`, `levelkit.js`, `guns.js`, `vehicle.js`)
 
-- **Blank** is an empty space: a 248 m grid floor, a dark void below, noon sky and one sun. No island, water, palms, grass or terrain mesh (the terrain is a flat zero-height heightfield, which is the floor collider). It opens in the editor on the **Level kit** tab. The Coast demo keeps the island. `?start=island` (and `scene.new {preset:"island"}`) is the old flat island, kept for tests; the Combat lab and Physics test page use it too.
+- **Blank** is an empty space: a 1 km grid floor, a dark void below, noon sky and one sun. No island, water, palms, grass or terrain mesh (the terrain is a flat zero-height heightfield, which is the floor collider). It opens in the editor on **Games and sets**. The Coast demo keeps the island. `?start=island` (and `scene.new {preset:"island"}`) is the old flat island, kept for tests; the Combat lab and Physics test page use it too.
 - **Level objects are Core entities** (`entity.create / set / remove`, undo and redo, autosave, `.n0scene`). New prefabs: `build.block|pillar|ramp|cylinder|sphere` (parameters `size`, `color`; ramp is a convex hull, cylinder and sphere real shapes), `prop.crate|barrel|boulder`, `pickup.pistol|rifle|shotgun|health|ammo`, `actor.brawler|heavy|dummy`, `spawn.player`, `vehicle.car`, `light.point`. Walls, floors and stairs are Core's own `build.wall`, `build.floor`, `build.stairs`, not duplicated. Every prefab's origin is on the floor under it.
 - **Play / Edit**: `E` (or the Play chip, `level.play`) builds a runtime from the records: dynamic props, fighters, pickups, cars, the player at `spawn.player`. Stop (`E`, Esc, `level.stop`) removes all of it and the records are byte-for-byte what they were (tested). The player is the same Actor in both modes.
 - **Armed play**: pick up a gun, `1 2 3` equips, `X` holsters, `R` reloads, left mouse fires (so you cannot punch or grab while armed), the player aims along the cursor ray with arms raised. Hitscan: fighters as stacked spheres, the world through Rapier `castRayAndGetNormal` excluding kinematic bodies and the player; dynamic bodies get an impulse. Pickups collect on walk-over; health and ammo come back after 18 s; a gun you already own gives ammo.
@@ -150,14 +158,37 @@ Tests: `tools/core-smoke-living.mjs` (`node tools/core-smoke.mjs "living:"`).
 - **Files**: `.n0level.json` is `{format:"n0ise.level", v:2, ents:[entity records]}`. `level.load` also reads the first prototype's v1 files (centre-origin pieces in degrees) and reports what it skipped. Saved scenes carry `level:true` so Continue and load rebuild the arena.
 - **Physics**: `phys.addStatic/removeStatic`, `pre`/`post` step hooks, `castBoom` (camera boom, fixed bodies only); static colliders now take `type` box, cyl, ball or hull.
 
+### Making any kind of game from Blank
+Everything here places ordinary entities, so it can be moved, recoloured, deleted, saved and undone.
+
+| What | Where | Command |
+|---|---|---|
+| **Game starts** (9): shooter, brawler, platformer, racer, adventure, horror, stunts, skate, open world. Each has a goal and plays at once | Build → Place → Games and sets; Create menu | `level.start {id}` |
+| **Sets** (18): street, container yard, warehouse, park, skate park, castle, village, graveyard, camp, farm, harbour, western, moon base, office, bank, parkour, ring, hedge maze | same list, drag or click to drop | `level.kit {id, at, yawDeg, seed}`; `level.kits` lists both |
+| **Gadgets**: collectables, locked gate, bounce and boost pads, hazards, teleporter, checkpoint, goal, enemy spawner, sign (`src/core/gadgets.js`) | Pieces and gadgets | `entity.create {prefab:"gadget.*"}` |
+| **Free models**: 228 generated in code (`src/core/modelkit-list.js`, no third-party files) and 17 CC0 photographed props | Models tab, 17 new categories | `model.add {name}` |
+| **Scatter**: many copies, turned and sized differently, never overlapping | select a model, Scatter 12 | `level.scatter {names, at, radius, count}` |
+| **Ground**: grid, grass, dirt, sand, snow, concrete, asphalt, wet | Build → Game | `level.ground {kind}` |
+| **Finish** of blocks and ramps: grid, plain, plaster, brick, concrete, wood, tile, metal, roof tile | the selected piece | parameter `finish` |
+| **Weapons**: all of them, or pickups only | Build → Game | `session.set {weapons:"all"\|"none", skate?}` |
+
+- A level with a `gadget.goal` and no mission gets one made from the goal: its title, a counter ("Collect the coins · 3 of 8") and a time limit. The goal can require coins, gems, keys, stars, trophies or every enemy.
+- An `actor.*` tagged `hostile` attacks on sight and stays down. Without the tag it is a civilian with moods (`npc.js`).
+- Events for your own rules: `pickup.collected`, `gate.opened`, `gadget.bounce|boost|hazard|teleport`, `checkpoint.reached`, `goal.reached`, `spawner.spawned`, `wave.cleared`, `actor.killed`, `player.killed`.
+- To add a set or a game, add one entry to `SETS` or `GAMES` in `src/core/kits.js`; the panel, the menu, the thumbnails and `tools/core-smoke-kits.mjs` pick it up.
+
+- **Lamps**: place as many `light.point` as you like. The eight nearest the camera are lit and the rest wait, because every lit surface pays for every lit lamp (`src/core/lightpool.js`).
+- **A finished example**: `projects/blackwater/` is a whole mission on a Blank level: streets, a shop, guards with rounds, a phone call, patrol cars, checkpoints and a result card. Its [README](../projects/blackwater/README.md) says how it is put together.
+
 ### Changes from the prototype
 Records use radians, a floor origin and `parameters`; undo is Core's history, not snapshots. The editor is Core's (`editor3d.js`) with a Level kit tab, Sample level / Save / Open / Snap chips, `[` and `]` to turn, Shift+G for snap, details for size, colour, radius and intensity. Play is Core's explore mode, not a separate page. Car suspension defaults differ from the prototype (stiffness 20, damping 1.8 / 2.4, engine 3200) and the chassis collider sits lower.
 
 ### Approximated or not done
 - The edit camera is Core's orbit and pan rig (right-drag orbit, WASD pan, Shift faster, wheel zoom, F focus), not a free-fly camera.
 - The third-person guns (`guns.js`) and the first-person shooter (`weapons.js`) share effects and the world-trace idea but still have separate weapon tables. They are not merged yet.
-- `.n0world` import does not place the new prefabs. Selection is one object. No triggers, scripting or objectives. Enemies are melee only. Hit checks are cone/reach and sphere tests. The car has been tuned only in a software-GL test, not on a real drive.
-- Not checked by eye: the new panels, the grid floor and the car were exercised by scripted tests, not looked at in a real browser or on a phone.
+- `.n0world` import does not place the new prefabs.  Enemies are melee only. Hit checks are cone/reach and sphere tests. The car is tuned with scripted drives and screenshots in headless Chrome.
+- AI drivers follow a list of points. They slow for corners and back out when stuck, but they don't plan around other cars.
+- Checked in headless desktop Chrome with scripts and screenshots. Core is desktop only.
 
 
 ## Editor camera, hit flash, first-person guns, sound (this PR)

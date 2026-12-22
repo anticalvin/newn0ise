@@ -22,6 +22,8 @@ const STATUS = [
   ['Approximated', 'Melee hit checks are a reach-and-cone test, not per-limb hitboxes. The fighters are block-built characters with no skinned mesh and no ragdoll; knockdowns are authored poses. Grab holds a prop with a velocity target, it is not a rope or joint. Sand grains are thousands of small visual particles that fall, bounce and settle. They are not a granular simulation, and the beach is a heightfield. The ocean is a visual wave model, not a fluid simulation. If Rapier cannot load, a simple built-in solver takes over. The character is a procedural two-bone rig; imported characters are retargeted to it by bone direction, so fingers and cloth do not animate and clothing is kept clear of the body by moving covered skin vertices, not by simulation. Furniture and imported model colliders are boxes merged from voxelised geometry, so curved shapes are stepped. Imported worlds are placed as static solid shapes. Catalog assets are generated in code (simple shapes), not scanned models: the GLB importer works but no third-party model is bundled yet because none has a verified licence. Interiors are lit by two cheap point lights.'],
   ['Planned', 'The repo human with its walk cycle and ragdoll, scattering any prefab (palms only for now), transactional preview and commit for agents, licensed GLB assets, per-character animation clips and facial rigs, navmesh and people, vehicles, pedestrians and crowds, buildings and interiors, streaming world tiles (the world is 256 m for now), saving grass and footprints, node graph (Fuse), look and effects pipeline, placing .n0world rules, doors and drivable vehicles.'],
 ];
+const SYMBOLS = { undo: 'M8.5 5 4 9.5 8.5 14M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3', redo: 'M15.5 5 20 9.5 15.5 14M19.5 9.5H10a5.5 5.5 0 0 0 0 11h3', full: 'M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5', camera: 'M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 10.2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', terminal: 'm5 7 5 5-5 5m8 0h6', help: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1 .8-1 1.6m0 2.6v.1' };
+const sym = n => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${SYMBOLS[n]}"/></svg>`;
 const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 
 export class UI {
@@ -29,9 +31,9 @@ export class UI {
     this.a = app; this.group = 0; this.toolIdx = 0; this.hidden = false; this.padOn = false; const root = document.getElementById('ui');
     root.innerHTML = `
     <div class="top">
-      <div class="brand"><b>n0ise</b><span id="bname">CORE</span></div>
+      <div class="brand"><b>n0ise</b><span id="bname">Core</span></div>
       <div class="seg" id="mode"><button data-m="explore" class="on">Explore</button><button data-m="edit">Edit</button></div>
-      <div class="tr"><button class="ib" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="ib" id="bRedo" title="Redo" aria-label="Redo">↷</button><button class="ib" id="bSnap" title="Screenshot (P)" aria-label="Screenshot">◉</button><button class="ib" id="bCon" title="Console (/)" aria-label="Console">&gt;_</button><button class="ib" id="bGame" title="Play full screen, no editor" aria-label="Play full screen">⛶</button><button class="ib" id="bHelp" title="Guide (?)" aria-label="Guide">?</button></div>
+      <div class="tr"><button class="ib" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo">${sym('undo')}</button><button class="ib" id="bRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">${sym('redo')}</button><button class="ib" id="bGame" title="Play full screen, no editor" aria-label="Play full screen">${sym('full')}</button><button class="ib" id="bSnap" title="Screenshot (P)" aria-label="Screenshot">${sym('camera')}</button><button class="ib" id="bCon" title="Console (/)" aria-label="Console">${sym('terminal')}</button><button class="ib" id="bHelp" title="Controls and guide" aria-label="Controls and guide">${sym('help')}</button></div>
     </div>
     <div class="chips" id="chips"><button data-k="brawler">+ Brawler</button><button data-k="heavy">+ Heavy</button><button data-k="dummy">+ Dummy</button><button data-k="clear">Clear</button><button data-k="fps">First person</button></div>
     <div class="hint" id="hint"></div>
@@ -46,7 +48,7 @@ export class UI {
     <div class="pill" id="padhint"></div>
     <div class="con" id="con"><div class="log" id="log"></div><form id="conf"><span>&gt;</span><input id="cin" autocomplete="off" spellcheck="false" placeholder='time 18.5 · sea .8 · tide -.2 · boulder · palms 10 · help'/></form></div>
     <div class="sheet" id="guide" role="dialog" aria-label="Guide"><div class="card"><div class="gh"><b>n0ise Core</b><button class="ib" id="gx" aria-label="Close">✕</button></div>
-      <div class="cols"><section><h4>Move</h4><p><kbd>WASD</kbd> walk · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump (hold for height) · right-drag or middle-drag to look · wheel zoom</p><p><kbd>J</kbd> or left click punch · <kbd>K</kbd> kick · <kbd>Q</kbd> block (tap just before a hit to parry) · <kbd>C</kbd> dodge roll · <kbd>Tab</kbd> lock on · click a prop to grab it, wheel lifts, let go to throw · <kbd>V</kbd> first person (hold right mouse to aim, left to fire, even while aiming) · <kbd>M</kbd> sound · <kbd>T</kbd> tune panel</p><p>Pad: left stick move · right stick look · A jump · X punch · Y kick · B dodge · LT block · RT grab · RB lock-on · LB use · L3 run · R3 recentre · Select edit</p>
+      <div class="cols"><section><h4>Move</h4><p><kbd>WASD</kbd> walk · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump (hold for height, or out of a slide) · right-drag or middle-drag to look · wheel zoom</p><p><kbd>J</kbd> or left click punch · <kbd>K</kbd> kick · <kbd>Q</kbd> block (tap just before a hit to parry) · <kbd>C</kbd> dodge, slide at a sprint, hold to crouch · sprint at a low wall to vault it, jump at a high one to climb · <kbd>Tab</kbd> lock on · click a prop to grab it, wheel lifts, let go to throw · <kbd>V</kbd> first person (hold right mouse to aim, left to fire, even while aiming) · <kbd>M</kbd> sound · <kbd>T</kbd> tune panel</p><p>Pad: left stick move · right stick look · A jump · X punch · Y kick · B dodge · LT block · RT grab · RB lock-on · LB use · L3 run · R3 recentre · Select edit</p>
       <h4>Edit</h4><p><kbd>E</kbd> toggle Explore / Edit · drag to paint · <kbd>[</kbd><kbd>]</kbd> radius · <kbd>1–8</kbd> tools · right-drag orbit · shift-drag pan</p><p>Pad: RT or A apply · LT invert · LB/RB tool · D-pad ↑↓ group, ←→ radius · Y mode · B back to Explore · X undo</p>
       <h4>Other</h4><p><kbd>B</kbd> boulder · <kbd>/</kbd> console · <kbd>H</kbd> hide UI · <kbd>P</kbd> screenshot · <kbd>Ctrl+Z</kbd> undo</p><p>Touch: left stick moves, drag looks, buttons for jump, punch, kick, block and dodge; Edit: one finger paints, two orbit/pinch.</p></section>
       <section><h4>What is real</h4>${STATUS.map(([k, v]) => `<div class="st ${k}"><em>${k}</em><span>${v}</span></div>`).join('')}
@@ -83,7 +85,7 @@ export class UI {
   log(t, c) { const l = this.el('log'), d = document.createElement('div'); d.className = c; d.textContent = t; l.appendChild(d); while (l.children.length > 40) l.firstChild.remove(); l.scrollTop = 1e9; }
   toggleConsole(on) { const c = this.el('con'); const v = on == null ? !c.classList.contains('on') : on; c.classList.toggle('on', v); if (v) setTimeout(() => this.el('cin').focus(), 30); else this.el('cin').blur(); }
   showGuide() { this.el('guide').classList.add('on'); } closeAll() { this.el('guide').classList.remove('on'); this.el('report').classList.remove('on'); this.toggleConsole(false); }
-  brand() { const n = this.el('bname'); if (n) n.textContent = 'CORE \u00b7 ' + this.a.name; document.title = 'n0ise Core \u00b7 ' + this.a.name; }
+  brand() { const n = this.el('bname'); if (n) n.textContent = this.a.name || 'Untitled'; document.title = 'n0ise Core \u00b7 ' + this.a.name; }
   // The start menu is the XMB shell (xmb/shell.js); it listens to the before/after hooks on these two methods.
   showStart(hasSave) { this.startOpen = true; this.hasSave = !!hasSave; }
   hideStart() { this.startOpen = false; }
@@ -100,7 +102,7 @@ export class UI {
   flash(t) { const e = this.el('flash'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(this.flashT); this.flashT = setTimeout(() => e.classList.remove('on'), 900); }
   toggleHidden() { this.hidden = !this.hidden; this.root.classList.toggle('hide', this.hidden); }
   setMode(m) { this.root.dataset.mode = m; for (const b of this.el('mode').children) b.classList.toggle('on', b.dataset.m === m);
-    if (m === 'edit') this.say(this.curGroupId() === 'build' ? 'Drag a piece onto the grid · Right-drag to orbit · E to play' : this.curGroupId() === 'scene' ? 'Select an object · F to focus · E to play' : this.padOn ? 'RT apply · LT invert · LB/RB tools · Y back to Explore' : 'Drag to paint · right-drag orbit · shift-drag pan · [ ] radius', 6000); else if (!document.body.hasAttribute('data-game')) this.say('Walk around · E to edit · / for the console', 5000); this.render(); }
+    if (m === 'edit') this.say(this.curGroupId() === 'build' ? 'Drag a piece onto the grid · Right-drag to orbit · E to play' : this.curGroupId() === 'scene' ? 'Select an object · F to focus · E to play' : this.padOn ? 'RT apply · LT invert · LB/RB tools · Y back to Explore' : 'Drag to paint · right-drag orbit · shift-drag pan · [ ] radius', 6000); else if (!document.body.hasAttribute('data-game')) this.say(this.padOn ? 'Left stick to move · A to jump · L3 to sprint' : 'WASD to move · Shift to sprint · Space to jump · Click to punch', 6000); this.render(); }
   pad(on) { this.padOn = on; this.root.classList.toggle('padmode', on); const h = this.el('padhint'); h.innerHTML = on ? (this.a.mode === 'explore' ? '<b>A</b> jump <b>X</b> punch <b>Y</b> kick <b>B</b> dodge <b>LT</b> block <b>RT</b> grab <b>RB</b> lock' : '<b>A/RT</b> apply <b>LT</b> invert <b>LB/RB</b> tool <b>B</b> undo <b>Y</b> mode') : ''; }
   setGroup(i) { this.group = ((i % GROUPS.length) + GROUPS.length) % GROUPS.length; this.toolIdx = 0; for (const b of this.el('groups').children) b.classList.toggle('on', +b.dataset.g === this.group); this.render(); if (GROUPS[this.group].tools.length) this.a.setTool(GROUPS[this.group].tools[0][0]); if (!this.booting && this.a.mode === 'explore' && GROUPS[this.group].id !== 'sky' && GROUPS[this.group].id !== 'place') this.a.setMode('edit'); }
   curGroupId() { return GROUPS[this.group].id; }
@@ -160,10 +162,13 @@ for (const m of HOOKED) { const orig = UI.prototype[m]; UI.prototype[m] = functi
 // ---- Workspace shell (was workspace-ui.js, folded into this file): project launcher, workspace navigation, contextual inspector, live status bar.
 // A presentation layer over the existing UI class and Core.exec. It owns no simulation state and adds no second engine.
 // Mounted once from main.js. mountWorkspace() is idempotent; dispose() removes every listener, timer, node and patch it made.
-const icons = { box: 'M4 7 12 3l8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4M12 11v10', view: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', person: 'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7 9 7-2 7 2M12 10v6m0 0-5 5m5-5 5 5', car: 'M3 16v-5l3-6h12l3 6v5H3Zm2 0v3m14-3v3M3 11h18M7 13h2m6 0h2', earth: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c-6 5-6 15 0 20m0-20c6 5 6 15 0 20', house: 'M3 11 12 3l9 8M5 10v11h14V10m-10 11v-7h6v7', layers: 'm3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4m-18 5 9 4 9-4', mountain: 'm2 20 7-12 4 6 4-9 5 15H2Z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-6v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2', game: 'M5 7h14l3 9-3 3-4-4H9l-4 4-3-3 3-9Zm2 3v4m-2-2h4m7-1h.01m3 2h.01', camera: 'M3 6h12v12H3zM15 10l6-4v12l-6-4', chart: 'M3 3v18h18M7 16l4-6 4 3 5-7', folder: 'M3 6h7l2 3h9v11H3z', arrow: 'M5 12h14m-6-6 6 6-6 6', check: 'm5 12 4 4 10-10', settings: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6', close: 'm6 6 12 12M18 6 6 18', menu: 'M4 6h16M4 12h16M4 18h16', terminal: 'm4 6 6 6-6 6m9 0h7' };
+const icons = { box: 'M4 7 12 3l8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4M12 11v10', view: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', person: 'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7 9 7-2 7 2M12 10v6m0 0-5 5m5-5 5 5', car: 'M3 16v-5l3-6h12l3 6v5H3Zm2 0v3m14-3v3M3 11h18M7 13h2m6 0h2', earth: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c-6 5-6 15 0 20m0-20c6 5 6 15 0 20', house: 'M3 11 12 3l9 8M5 10v11h14V10m-10 11v-7h6v7', layers: 'm3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4m-18 5 9 4 9-4', mountain: 'm2 20 7-12 4 6 4-9 5 15H2Z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-6v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2', game: 'M5 7h14l3 9-3 3-4-4H9l-4 4-3-3 3-9Zm2 3v4m-2-2h4m7-1h.01m3 2h.01', camera: 'M3 6h12v12H3zM15 10l6-4v12l-6-4', chart: 'M3 3v18h18M7 16l4-6 4 3 5-7', folder: 'M3 6h7l2 3h9v11H3z', arrow: 'M5 12h14m-6-6 6 6-6 6', check: 'm5 12 4 4 10-10', settings: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6', close: 'm6 6 12 12M18 6 6 18', menu: 'M4 6h16M4 12h16M4 18h16', terminal: 'm4 6 6 6-6 6m9 0h7', sidebar: 'M4 5h16v14H4zM9.5 5v14', more: 'M6 12h.01M12 12h.01M18 12h.01', save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', upload: 'M12 15V4m-4 4 4-4 4 4M5 14v6h14v-6', download: 'M12 4v11m-4-4 4 4 4-4M5 14v6h14v-6', help: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1 .8-1 1.6m0 2.6v.1' };
 const ico = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name] || icons.box}"/></svg>`;
-// [name, icon, dock group it opens (null = inspector only), description]
-const nav = [['World', 'mountain', 0, 'Sculpt and paint the land'], ['Build', 'box', 4, 'Blocks, ramps, buildings, pickups, cars'], ['Assets', 'folder', 3, 'Models and prefabs'], ['Content', 'folder', null, 'Everything this project holds: scenes, models, files'], ['Spawn', 'person', null, 'Enemies, vehicles, weapons, props'], ['Scene', 'layers', 5, 'Everything placed in this scene'], ['Sky', 'sun', 6, 'Time, weather, sea'], ['Diagnostics', 'chart', null, 'Frame rate, draw calls, memory']];
+// [id, icon, dock group it opens (null = inspector only), description, label, section heading that starts here]
+const nav = [['Scene', 'layers', 5, 'Everything placed in this scene', 'Scene', 'Level'], ['Build', 'box', 4, 'Blocks, ramps, buildings, pickups and cars', 'Build'], ['Spawn', 'person', null, 'Enemies, vehicles, weapons and props', 'Spawn'],
+  ['World', 'mountain', 0, 'Sculpt and paint the land', 'Terrain', 'Environment'], ['Sky', 'sun', 6, 'Time, weather and sea', 'Sky and sea'],
+  ['Assets', 'house', 3, 'Models and prefabs to place', 'Asset library', 'Files'], ['Content', 'folder', null, 'Scenes, models and files in this project', 'Project files'], ['Diagnostics', 'chart', null, 'Frame rate, draw calls and memory', 'Diagnostics', 'Engine']];
+const labelOf = name => (nav.find(x => x[0] === name) || [])[4] || name;
 const future = { Characters: [['Locomotion', 'Existing player controller'], ['Skeleton and rig', 'Studio technology; integration planned'], ['Animation graph', 'Planned'], ['Inverse kinematics', 'Planned'], ['Active ragdoll', 'Research; integration planned'], ['Character profiles', 'Planned']], Vehicles: [['Vehicle controller', 'Existing in South Africa'], ['Suspension and drivetrain', 'Shared runtime planned'], ['Seat and entry anchors', 'Planned'], ['Damage and destruction', 'Planned'], ['Traffic and routing', 'Existing in South Africa']], Gameplay: [['Interactions', 'Store door and products are existing'], ['Inventory and equipment', 'General framework planned'], ['Mission graph', 'Studio rules; Core integration planned'], ['Triggers and objectives', 'Planned'], ['Spatial audio and media', 'Planned'], ['Checkpoints', 'Planned']], Cinematics: [['Camera manipulation', 'Existing through Core API'], ['Capture screenshot', 'Existing'], ['Camera paths', 'Planned'], ['Sequence editor', 'Planned'], ['Animation timeline', 'Planned']] };
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -258,27 +263,42 @@ export function mountWorkspace(n0) {
 
   // ---- header ----
   const top = root.querySelector('.top'), brand = top.querySelector('.brand'), mode = ui.el('mode');
-  brand.classList.add('ws-brand'); brand.insertAdjacentHTML('afterbegin', `<button id="ws-project" title="Project workspace" aria-label="Open project workspace">${ico('menu', 19)}</button>`);
-  brand.insertAdjacentHTML('beforeend', '<span class="ws-brand-divider"></span><span class="ws-context">WORKSPACE</span>');
-  const brandKids = [...brand.querySelectorAll('#ws-project,.ws-brand-divider,.ws-context')];
+  brand.classList.add('ws-brand'); brand.insertAdjacentHTML('afterbegin', `<button id="ws-project" title="Main menu" aria-label="Open the main menu">${ico('menu', 19)}</button><button id="ws-railbtn" title="Show or hide the sidebar names" aria-label="Sidebar names">${ico('sidebar', 19)}</button>`);
+  const brandKids = [...brand.querySelectorAll('#ws-project,#ws-railbtn')];
   ui.el('bGame').onclick = () => a.gamemode.toggle();
   ui.el('ws-project').onclick = () => ui.showStart(a.core.hasSave());
   const modeText = [...mode.children].map(b => b.textContent); mode.querySelector('[data-m="explore"]').textContent = 'Play'; mode.querySelector('[data-m="edit"]').textContent = 'Edit';
   mode.setAttribute('aria-label', 'Runtime mode');
   mode.querySelector('[data-m=explore]').title = 'Play the scene (E)'; mode.querySelector('[data-m=edit]').title = 'Edit the scene (E)';
-  const filebar = add(top, el('div', 'ws-filebar', `<button data-file="import">Import</button><button data-file="export">Export</button><button data-file="project">Projects ${ico('arrow', 14)}</button>`), top.querySelector('.tr'));
-  on(filebar, 'click', e => { const k = e.target.closest('button')?.dataset.file; if (k === 'import') picker.click(); if (k === 'export') a.exportScene(); if (k === 'project') ui.showStart(a.core.hasSave()); });
+  // one menu for everything that acts on the file or the app; the toolbar keeps only what is used while working
+  const more = add(top.querySelector('.tr'), Object.assign(el('button', 'ib', ico('more', 20)), { id: 'ws-more', title: 'File and tools' }));
+  more.setAttribute('aria-label', 'File and tools'); more.setAttribute('aria-haspopup', 'menu'); more.setAttribute('aria-expanded', 'false');
+  const FILE = [['save', 'save', 'Save project'], ['open', 'folder', 'Open file'], ['import', 'download', 'Import scene'], ['export', 'upload', 'Export scene'], null, ['project', 'layers', 'All projects'], ['snap', 'camera', 'Screenshot', 'P'], ['console', 'terminal', 'Console', '/'], ['tune', 'settings', 'Tune movement', 'T'], ['help', 'help', 'Controls and guide']];
+  const filebar = add(root, el('div', 'ws-filebar', FILE.map(f => f ? `<button role="menuitem" data-file="${f[0]}">${ico(f[1], 18)}<span>${f[2]}</span>${f[3] ? `<kbd>${f[3]}</kbd>` : ''}</button>` : '<hr>').join('')));
+  filebar.setAttribute('role', 'menu'); filebar.setAttribute('aria-label', 'File and tools');
+  const fileOpen = v => { filebar.classList.toggle('on', v); more.setAttribute('aria-expanded', String(v)); if (v) filebar.querySelector('button').focus({ preventScroll: true }); };
+  on(more, 'click', e => { e.stopPropagation(); fileOpen(!filebar.classList.contains('on')); });
+  on(document, 'pointerdown', e => { if (filebar.classList.contains('on') && !filebar.contains(e.target) && !more.contains(e.target)) fileOpen(false); }, { capture: true });
+  on(filebar, 'keydown', e => {
+    const rows = [...filebar.querySelectorAll('button')], i = rows.indexOf(document.activeElement); e.stopPropagation();
+    if (e.key === 'Escape') { fileOpen(false); more.focus(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); rows[(i + rows.length + (e.key === 'ArrowDown' ? 1 : -1)) % rows.length].focus(); }
+  });
+  on(filebar, 'click', e => {
+    const k = e.target.closest('button')?.dataset.file; if (!k) return; fileOpen(false);
+    ({ save: () => a.files ? a.files.save() : a.exportScene(), open: () => a.files ? a.files.openFile() : picker.click(), import: () => picker.click(), export: () => a.exportScene(), project: () => { ui.showStart(a.core.hasSave()); n0.xmb?.show?.('projects'); },
+      snap: () => a.snap(), console: () => ui.toggleConsole(true), tune: () => root.querySelector('.tunebtn')?.click(), help: () => ui.showGuide() })[k]?.();
+  });
 
   // ---- sidebar, dock, inspector, status ----
-  const sidebar = add(root, el('aside', 'ws-sidebar', `<div class="ws-panel-heading"><span>EDITOR</span><span>${String(nav.length).padStart(2, '0')}</span></div><nav aria-label="Engine workspaces">${nav.map(([n, i]) => `<button data-workspace="${n}" aria-pressed="${n === 'World'}">${ico(i, 18)}<span>${n}</span><i></i></button>`).join('')}</nav><div class="ws-side-bottom"><div class="ws-panel-heading"><span>PROJECT</span></div><button data-side="launcher">${ico('folder', 18)} Project workspace</button><button data-side="import">${ico('layers', 18)} Import scene</button><button data-side="export">${ico('folder', 18)} Export scene</button><button data-side="console">${ico('terminal', 18)} Command console</button><button data-side="help">${ico('settings', 18)} Controls &amp; guide</button></div>`));
-  // the editor list collapses to an icon rail; it starts collapsed on narrow screens so the view keeps most of the picture
-  { const head = sidebar.querySelector('.ws-panel-heading'), pref = localStorage.getItem('n0.core.rail'), set = on => { root.classList.toggle('ws-rail', on); head.setAttribute('aria-expanded', String(!on)); head.title = on ? 'Expand the editor list' : 'Collapse the editor list'; }; head.setAttribute('role', 'button'); head.tabIndex = 0; head.setAttribute('aria-label', 'Editor list'); head.style.cursor = 'pointer';
-    const flip = () => { const on = !root.classList.contains('ws-rail'); set(on); try { localStorage.setItem('n0.core.rail', on ? '1' : '0'); } catch (e) { } }; head.onclick = flip; head.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } }; set(pref == null ? innerWidth < 1100 : pref === '1'); }
-  const dock = ui.el('dock'); dock.insertAdjacentHTML('afterbegin', `<div class="ws-panel-heading ws-dock-heading"><span id="ws-dock-title">WORLD / TOOLS</span><button id="ws-dock-close" aria-label="Close tools" title="Close tools">${ico('close', 16)}</button></div>`);
+  const sidebar = add(root, el('aside', 'ws-sidebar', `<nav aria-label="Editors">${nav.map(([n, i, , d, label, head]) => `${head ? `<h5>${head}</h5>` : ''}<button data-workspace="${n}" title="${label}: ${d}" aria-pressed="${n === 'World'}">${ico(i, 18)}<span>${label}</span></button>`).join('')}</nav>`));
+  // names can be hidden, which leaves an icon rail; it starts that way on narrow windows so the view keeps most of the picture
+  { const pref = localStorage.getItem('n0.core.rail'), btn = brand.querySelector('#ws-railbtn'), set = v => { root.classList.toggle('ws-rail', v); btn.setAttribute('aria-pressed', String(!v)); };
+    btn.onclick = () => { const v = !root.classList.contains('ws-rail'); set(v); try { localStorage.setItem('n0.core.rail', v ? '1' : '0'); } catch (e) { /* private mode */ } }; set(pref == null ? innerWidth < 1180 : pref === '1'); }
+  const dock = ui.el('dock'); dock.insertAdjacentHTML('afterbegin', `<div class="ws-panel-heading ws-dock-heading"><span id="ws-dock-title">Terrain</span><button id="ws-dock-close" aria-label="Close tools" title="Close tools">${ico('close', 16)}</button></div>`);
   const dockHead = dock.querySelector('.ws-dock-heading');
   sidebar.id = 'ws-sidebar';
   const details = add(root, el('aside', 'ws-details')); details.id = 'ws-details'; details.setAttribute('aria-label', 'Workspace inspector');
-  const status = add(root, el('div', 'ws-status', `<div><span class="ws-led"></span><b id="ws-runtime">CORE RUNTIME</b><span id="ws-scene">Scene</span></div><div><span id="ws-fps">FPS —</span><span id="ws-phys">PHYSICS —</span><button id="ws-diag" title="Diagnostics">${ico('chart', 16)} Diagnostics</button></div>`));
+  const status = add(root, el('div', 'ws-status', `<div><span class="ws-led"></span><b id="ws-runtime">Core</b><span id="ws-scene">Scene</span></div><div><span id="ws-fps">– fps</span><span id="ws-phys">Physics –</span><button id="ws-diag" title="Diagnostics" aria-label="Diagnostics">${ico('chart', 16)}</button></div>`));
   const mobileActions = add(root, el('div', 'ws-mobile-actions'));
   const mobileNav = el('button', 'ws-mobile-nav', ico('layers', 20) + ' Workspaces');
   mobileNav.setAttribute('aria-controls', 'ws-sidebar'); mobileNav.setAttribute('aria-expanded', 'false');
@@ -317,7 +337,7 @@ export function mountWorkspace(n0) {
     a.rig.snap();
     a.bump?.();
   });
-  const syncWorkspace = () => { root.dataset.workspacePanel = workspace; for (const b of sidebar.querySelectorAll('[data-workspace]')) b.setAttribute('aria-pressed', String(b.dataset.workspace === workspace)); ui.el('ws-dock-title').textContent = workspace.toUpperCase() + ' / TOOLS'; };
+  const syncWorkspace = () => { root.dataset.workspacePanel = workspace; for (const b of sidebar.querySelectorAll('[data-workspace]')) b.setAttribute('aria-pressed', String(b.dataset.workspace === workspace)); ui.el('ws-dock-title').textContent = labelOf(workspace); };
   function setWorkspace(name, { fromGroup = false } = {}) {
     workspace = name; details.scrollTop = 0; root.classList.remove('ws-tools-closed'); setNavOpen(false); syncWorkspace();
     const g = nav.find(x => x[0] === name)?.[2];
@@ -327,12 +347,6 @@ export function mountWorkspace(n0) {
   on(sidebar, 'click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.workspace) return setWorkspace(b.dataset.workspace);
-    if (b.dataset.side) setNavOpen(false);
-    if (b.dataset.side === 'launcher') ui.showStart(a.core.hasSave());
-    if (b.dataset.side === 'import') picker.click();
-    if (b.dataset.side === 'export') a.exportScene();
-    if (b.dataset.side === 'console') ui.toggleConsole();
-    if (b.dataset.side === 'help') ui.showGuide();
   });
   ui.el('ws-dock-close').onclick = closeTools; ui.el('ws-diag').onclick = () => setWorkspace('Diagnostics');
   hookUI('after:setGroup', () => {
@@ -367,7 +381,7 @@ export function mountWorkspace(n0) {
     const E = a.entities, def = E.prefabs.get(rec.prefab), models = () => a.assets.query({ limit: 500 }).map(m => ({ ref: m.id, label: m.name || m.id }));
     const send = patch => { const r = a.core.exec({ cmd: 'entity.set', id: selectedEntity, ...patch }); if (!r.ok) ui.toast(r.msg, 5000); ui.updHist(); renderDetails(); };
     // prefab link: Apply, Revert and Unpack for an instance or one of its parts; Make prefab for anything else
-    const pf0 = el('div', 'ws-prefab'); host.appendChild(el('h4', '', 'PREFAB')); host.appendChild(pf0);
+    const pf0 = el('div', 'ws-prefab'); host.appendChild(el('h4', '', 'Prefab')); host.appendChild(pf0);
     const run = (cmd, extra = {}) => { const r = a.core.exec({ cmd, ...extra }); ui.toast(r.msg || (r.ok ? 'Done' : 'That did not work'), 6000); ui.updHist(); if (cmd === 'prefab.unpack') selectEntity(null); else if (r.instance || r.id) selectEntity(r.instance || r.id); else renderDetails(); };
     if (rec.link || rec.prefab === 'prefab.instance') {
       const r = a.core.exec({ cmd: 'prefab.inspect', id: rec.id }), root = rec.link ? rec.link.inst : rec.id;
@@ -378,11 +392,11 @@ export function mountWorkspace(n0) {
       pf0.innerHTML = '<label class="ws-field"><span>Name</span><input type="text" data-p-name maxlength="40" value="" placeholder="Name the prefab" aria-label="Prefab name"></label><div class="ws-spawn-grid"><button type="button" data-p="make">Make prefab</button></div>';
       pf0.onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.p !== 'make') return; const n = pf0.querySelector('[data-p-name]').value.trim(); if (!n) { ui.toast('Give the prefab a name first.'); return; } run('prefab.create', { from: [rec.id], name: n }); };
     }
-    host.appendChild(el('h4', '', 'INSPECTOR'));
+    host.appendChild(el('h4', '', 'Transform'));
     host.appendChild(schemaForm(TRANSFORM_FIELDS, transformValues(rec), { idPrefix: 'tf', onCommit: (n, v) => send({ [n]: v }) }));
-    const pf = def && def.schema || []; if (pf.length) { host.appendChild(el('h4', '', esc(def.label || rec.prefab).toUpperCase())); host.appendChild(schemaForm(pf, rec.parameters, { idPrefix: 'pp', assets: models, onCommit: (n, v) => send({ parameters: { [n]: v } }) })); }
+    const pf = def && def.schema || []; if (pf.length) { host.appendChild(el('h4', '', esc(def.label || rec.prefab))); host.appendChild(schemaForm(pf, rec.parameters, { idPrefix: 'pp', assets: models, onCommit: (n, v) => send({ parameters: { [n]: v } }) })); }
     const cd = a.core.exec({ cmd: 'component.list' }).components || {};
-    for (const [cn, cdef] of Object.entries(cd)) { const have = rec.components && rec.components[cn]; if (!have || !cdef.parameters || !cdef.parameters.length) continue; host.appendChild(el('h4', '', esc(cdef.label || cn).toUpperCase())); host.appendChild(schemaForm(cdef.parameters.map(f => ({ ...f, label: f.label || f.name[0].toUpperCase() + f.name.slice(1) })), have, { idPrefix: 'c-' + cn, assets: models, onCommit: (n, v) => send({ components: { [cn]: { [n]: v } } }) })); }
+    for (const [cn, cdef] of Object.entries(cd)) { const have = rec.components && rec.components[cn]; if (!have || !cdef.parameters || !cdef.parameters.length) continue; host.appendChild(el('h4', '', esc(cdef.label || cn))); host.appendChild(schemaForm(cdef.parameters.map(f => ({ ...f, label: f.label || f.name[0].toUpperCase() + f.name.slice(1) })), have, { idPrefix: 'c-' + cn, assets: models, onCommit: (n, v) => send({ components: { [cn]: { [n]: v } } }) })); }
     host.querySelectorAll('input,select').forEach(i => { i.addEventListener('keydown', e => e.stopPropagation()); });
   }
   const buildPanel = createBuildPanel(a, { toast: (m, t) => ui.toast(m, t), select: id => { selectEntity(id); setWorkspace('Scene'); } });
@@ -393,7 +407,7 @@ export function mountWorkspace(n0) {
     if (details.contains(panel)) dock.insertBefore(panel, ui.el('groups'));
     if (workspace === 'Build') {
       if (!a.level && buildTab === 'game') buildTab = 'pieces';
-      details.innerHTML = `<div class="ws-panel-heading"><span>BUILD</span><button data-action="close" aria-label="Close tools">${ico('close', 16)}</button></div>
+      details.innerHTML = `<div class="ws-panel-heading"><span>Build</span><button data-action="close" aria-label="Close tools">${ico('close', 16)}</button></div>
         <div class="ws-build-tabs">${[['pieces','Place'],['house','Building'],['model','Model'], ...(a.level ? [['game','Game']] : [])].map(([id,label]) => `<button data-build-tab="${id}" aria-pressed="${id === buildTab}">${label}</button>`).join('')}</div>`;
       const section = id => { const node = details.appendChild(el('div', 'ws-build-body')); node.hidden = id !== buildTab; return node; };
       section('pieces').appendChild(panel);
@@ -443,7 +457,7 @@ export function mountWorkspace(n0) {
       if (workspace === 'Cinematics') body += `<div class="ws-detail-section"><button data-action="snap" class="ws-detail-action">${ico('camera', 17)} Capture screenshot ${ico('arrow', 15)}</button></div>`;
       if (workspace === 'Vehicles') body += `<div class="ws-detail-section"><button data-action="geo" class="ws-detail-action">${ico('earth', 17)} Open South Africa from Examples ${ico('arrow', 15)}</button></div>`;
     }
-    details.innerHTML = `<div class="ws-panel-heading"><span>${workspace.toUpperCase()}</span><button data-action="close" aria-label="Close inspector">${ico('close', 16)}</button></div><div class="ws-detail-intro"><b>${workspace}</b><p>${desc}</p></div>${body}`; updateMetrics();
+    details.innerHTML = `<div class="ws-panel-heading"><span>${labelOf(workspace)}</span><button data-action="close" aria-label="Close inspector">${ico('close', 16)}</button></div><div class="ws-detail-intro"><p>${desc}.</p></div>${body}`; updateMetrics();
     if (workspace === 'Content') content.mount(details.querySelector('#ws-content'));
     if (workspace === 'Scene') {
       const tree = details.querySelector('.ws-tree'), input = tree.querySelector('input');
@@ -525,13 +539,13 @@ export function mountWorkspace(n0) {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const rows = [...host.querySelectorAll(sel)].filter(b => !b.disabled), i = rows.indexOf(document.activeElement); if (i < 0) return;
     e.preventDefault(); e.stopPropagation(); const t = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; if (t !== rows[i]) { t.focus(); try { window.n0iseSound && window.n0iseSound.play('tick'); } catch (err) { /* sound is optional */ } }
   });
-  vlist(sidebar, 'nav button, .ws-side-bottom button'); vlist(details, '.ws-entity-list button');
+  vlist(sidebar, 'nav button'); vlist(details, '.ws-entity-list button');
 
   // ---- live status (real telemetry only; unavailable values show a dash) ----
   function updateMetrics() {
     let t = {}; try { t = n0.telemetry() || {}; } catch (e) { /* telemetry not ready */ }
     const set = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = val; };
-    set('ws-fps', t.fps == null ? 'FPS —' : `${Math.round(t.fps)} FPS`); set('ws-phys', `PHYSICS ${String(t.physics || '—').toUpperCase()}`); set('ws-scene', a.name || 'Core'); set('ws-runtime', a.geo?.loading ? 'LOADING WORLD' : a.geo?.active ? 'GEO WORLD' : 'CORE RUNTIME');
+    set('ws-fps', t.fps == null ? 'FPS —' : `${Math.round(t.fps)} FPS`); set('ws-phys', 'Physics ' + (t.physics || '—')); set('ws-scene', a.name || 'Core'); set('ws-runtime', a.geo?.loading ? 'Loading world' : a.geo?.active ? 'Streamed world' : 'Ready');
     const m = document.getElementById('ws-metrics');
     if (m) m.innerHTML = [['Frame rate', t.fps], ['Frame time', t.frameMs == null ? null : t.frameMs + ' ms'], ['Draw calls', t.calls], ['Triangles', t.triangles], ['Physics bodies', t.bodies], ['Entities', t.entities], ['Loaded assets', t.assets], ['Heap', t.heapMB == null ? null : t.heapMB + ' MB']].map(([k, v]) => `<div><span>${k}</span><b>${v == null ? '—' : esc(v)}</b></div>`).join('');
     wasBusy = busy();

@@ -3,7 +3,7 @@
 //   const b = await launch({ width: 1280, height: 720 }); await b.open('/core.html?project=after-hours'); await b.eval('n0.app.fps'); await b.shot('out.png'); await b.close();
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,7 @@ export async function launch({ width = 1280, height = 720, gl = 'swiftshader', m
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok)); const base = 'http://127.0.0.1:' + srv.address().port, prof = mkdtempSync(join(tmpdir(), 'n0cdp-'));
   const glArgs = gl === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-gl=angle'];
   const proc = spawn(chrome, ['--headless=new', '--no-sandbox', ...glArgs, '--ignore-gpu-blocklist', '--remote-debugging-port=0', '--user-data-dir=' + prof, '--hide-scrollbars', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...args, 'about:blank'], { stdio: 'ignore' });
+  process.on('exit',()=>{for(let i=0;i<5;i++)try{proc.kill('SIGKILL');rmSync(prof,{recursive:true,force:true,maxRetries:4,retryDelay:120});break;}catch(e){/* Chrome is still letting go of a file */}});   // the throwaway profile is ~100 MB: never leave it behind
   let port = 0; for (let i = 0; i < 240 && !port; i++) { await new Promise(r => setTimeout(r, 250)); try { port = +readFileSync(join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch (e) { /* not yet */ } }
   if (!port) { proc.kill(); srv.close(); throw new Error('Chrome did not start'); }
   const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json(), ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r));

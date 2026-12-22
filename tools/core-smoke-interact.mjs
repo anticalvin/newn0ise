@@ -72,7 +72,7 @@ put(P,-9,0,9.6,0);step(3);d=ex({cmd:'interact.perform',entity:door.id,type:'open
 step(100);put(P,-9,0,13.2,0);step(3);const pl=ex({cmd:'interact.perform',entity:parcel.id,type:'place'});if(!pl.ok)return pl.msg;step(3);
 m=M();if(m.status!=='complete')return 'should be complete: '+JSON.stringify(m);if(!m.objectives.every(o=>o.done))return 'all objectives done '+JSON.stringify(m.objectives);
 const ev=a.events.log.map(e=>e.type);for(const x of ['mission.started','zone.enter','mission.complete'])if(!ev.includes(x))return 'event '+x+' missing: '+ev.slice(-20);
-if(!document.querySelector('.ms-hud')||!/complete/.test(document.querySelector('.ms-hud').textContent))return 'hud lacks the result';
+if(!document.querySelector('.ms-hud')||!/complete/i.test(document.querySelector('.ms-hud').textContent))return 'hud lacks the result';
 ex({cmd:'level.stop'});await wait(300);if(JSON.stringify(a.entities.serialize())!==before)return 'Play changed the authored records';if(document.querySelector('.ms-hud'))return 'hud left behind after Stop';return true}`);
 
 t('rules: placing the parcel in the zone before the door is open does not complete; time limit fails; events can be emitted','/core.html?start=blank',`async()=>{${H}

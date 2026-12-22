@@ -1,11 +1,11 @@
 // Generates projects/<id>/project.n0project.json for the seed projects and projects/index.json (the registry the start sheet reads).
 // Run: node tools/projects-index.mjs   (committed output; `node tools/projects-index.mjs --check` fails if it is stale)
 import fs from 'node:fs';
-const car = [{ cmd: 'entity.create', prefab: 'build.ramp', position: [0, 0, -14], parameters: { size: [6, 2, 10] } }, { cmd: 'entity.create', prefab: 'build.block', position: [12, 0, -8], parameters: { size: [4, 1, 4] } }, { cmd: 'entity.create', prefab: 'build.cylinder', position: [-10, 0, -6] }, { cmd: 'entity.create', prefab: 'vehicle.car', position: [0, 0, 6] }, { cmd: 'entity.create', prefab: 'spawn.player', position: [4, 0, 8] }];
+const car = [{ cmd: 'entity.create', prefab: 'build.ramp', position: [0, 0, -14], parameters: { size: [6, 2, 10] } }, { cmd: 'entity.create', prefab: 'build.block', position: [12, 0, -8], parameters: { size: [4, 1, 4] } }, { cmd: 'entity.create', prefab: 'build.cylinder', position: [-10, 0, -6] }, { cmd: 'entity.create', prefab: 'vehicle.car', position: [0, 0, 6] }, { cmd: 'entity.create', prefab: 'spawn.player', position: [4, 0, 8], rotationDeg: [0, 200, 0] }];
 import { course } from './soma-course.mjs';
 const piece = (prefab,position,parameters={}) => ({cmd:'entity.create',prefab,position,parameters});
 const traversal = [
-  piece('spawn.player',[0,0,7]),
+  {...piece('spawn.player',[0,0,7]),rotationDeg:[0,180,0]},   // faces the stairs
   {...piece('build.stairs',[0,0,2],{width:3,length:4,height:1.2,steps:8}),rotationDeg:[0,180,0]},
   piece('build.block',[0,0,-1.5],{size:[4,1.2,3],color:'#53736c'}),
   piece('build.platform',[0,.9,-4.6],{size:[3,.3,3],travel:[0,0,-4],period:6}),
@@ -44,7 +44,7 @@ SEEDS.push(['voxel-world', 'Voxel world', 'sandbox', 'voxel', 'experimental', ['
 const breakwater = JSON.parse(fs.readFileSync('projects/breakwater/breakwater.n0level.json','utf8'));
 SEEDS.push(['breakwater','Breakwater','driving','blank','experimental',['physics','vehicle','combat','rules'],'Cross three gates in order before the harbour closes. Drive or run.',[{cmd:'level.load',doc:breakwater}]]);
 const blackwater = JSON.parse(fs.readFileSync('projects/blackwater/blackwater.n0level.json','utf8'));
-SEEDS.push(['blackwater','Blackwater','third-person','blank','experimental',['physics','vehicle','combat','weapons'],'The Quay Job. Get past security, take the diamond and escape by car.',[{cmd:'level.load',doc:blackwater}]]);
+SEEDS.push(['blackwater','Blackwater','third-person','blank','experimental',['physics','vehicle','combat','weapons'],'The Quay Job. Scout a jewellery shop, take the diamond quietly or loudly, and get it to the boathouse.',[{cmd:'level.load',doc:blackwater}]]);
 const CHECKS = { blackwater:['boots','reload'], breakwater: ['boots','gates','reload'], 'starter-fps': ['boots', 'fps.pickup', 'fps.kill', 'fps.win'], horde: ['boots', 'horde.rounds', 'horde.reload', 'horde.zombies', 'horde.points', 'horde.views', 'horde.hud'], 'horde-tps': ['boots', 'horde.views'], mma: ['boots', 'mma.sim', 'mma.input', 'mma.round'] };
 const out = [], files = {};
 for (const [id, name, template, route, status, systems, about, commands = []] of SEEDS) {

@@ -1,9 +1,5 @@
-/* Launcher helper shared by the home (index.html) and the hub (hub.html). Tiny on purpose: it loads after first paint.
-   - intent: hovering, focusing or touching an app link fetches that app's page and preloads its scripts and styles (modulepreload = fetch + compile off the main thread)
-   - idle:   once the page has settled on a good connection, the app you used last is prefetched, and the small shared pieces of every app (pages and styles, not bundles)
-   - the WASM engine is fetched once for Core; the HTTP cache and the service worker share the same bytes with every later page
-   - registers the service worker (hashed bundles are cache-first there)
-   Nothing here is required for a link to work: every app is a plain <a href>. */
+/* Launcher helper for the home and hub, loaded after first paint. Intent (hover, focus, touch) fetches that app's page and scripts; once idle on a good
+   connection the last used app and the shared pieces are prefetched. Also registers the service worker. Links work without it. */
 const SAVE = (() => { const c = navigator.connection || {}; return !!c.saveData || /^(slow-2g|2g|3g)$/.test(c.effectiveType || ''); })();
 const MOBILE = !!(window.n0Device && window.n0Device.mobile); // phones: launcher only, nothing of Core is fetched (ui/device.js)
 export const APPS = ['effects.html', 'studio-app.html', 'lab.html', '3d.html', 'character.html', 'board.html', 'library.html', 'nodes.html'].concat(MOBILE ? [] : ['core.html']);

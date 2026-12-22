@@ -50,7 +50,7 @@ export class Car {
     // fuel: capacity and efficiency follow the car's mass unless the profile says otherwise; a parked car starts part full, a saved one keeps its level (rec.state.fuel)
     { const cap = p.fuelCap ?? Math.round(30 + p.mass / 50), eco = app.economy; this.fuel = new Fuel({ type: p.fuelType || 'petrol', capacity: cap, l100: p.l100 ?? 5.6 + p.mass / 480, idle: 0.8 + p.mass / 3000, enabled: !eco || eco.cfg.fuel });
       this.fuel.level = opts.fuel != null ? Math.min(cap, Math.max(0, +opts.fuel)) : cap * (0.45 + 0.4 * RND()); this.fuelSave = 0; this.fuelWarn = 0; this.fuelPort = p.fuelPort ?? [-(p.W / 2 + 0.05), GROUND + 0.7, -p.L * 0.32]; }
-    this.steer = 0; this.speed = 0; this.fwd = 0; this.lat = 0; this.rpm = IDLE; this.gear = 1; this.shiftT = 0; this.slip = 0; this.driven = false; this.driver = null; this.fromEntity = null; this.odometer = 0; this.headOn = false; this.braking = false; this.reversing = false; this.abs = 0; this.skid = 0;
+    this.steer = 0; this.strIn = 0; this.speed = 0; this.fwd = 0; this.lat = 0; this.rpm = IDLE; this.gear = 1; this.shiftT = 0; this.slip = 0; this.driven = false; this.driver = null; this.fromEntity = null; this.odometer = 0; this.headOn = false; this.braking = false; this.reversing = false; this.abs = 0; this.skid = 0;
     this.pos = new THREE.Vector3(x, y + 1, z); this.vel = new THREE.Vector3(); this.pp = this.pos.clone(); this.pq = new THREE.Quaternion(); this.cq = new THREE.Quaternion(); this.cp = this.pos.clone();
     this.wp = this.wheelDef.map(() => ({ s: SREST, r: 0, st: 0, c: false })); this.input = { thr: 0, str: 0, brk: 0, hb: 0 }; this.lastV = new THREE.Vector3(); this.ai = null; this.onGround = 4; this.upDot = 1; this.dragK = 0; this.mass = p.mass;
     this.hook = dt => this.pre(dt); this.hookP = dt => this.post(dt); app.phys.pre.push(this.hook); app.phys.post.push(this.hookP);
@@ -73,7 +73,14 @@ export class Car {
       grip = TUNE.carGrip * hv.grip * p.grip * (1 - 0.3 * wet), kS = (m * G / n / 0.12) * (p.stiff / 22) * TUNE.carStiff, cC = 2 * 0.42 * Math.sqrt(kS * m / n) * TUNE.carDamp, cR = 2 * 0.62 * Math.sqrt(kS * m / n) * TUNE.carDamp;
     body.resetForces(false); body.resetTorques(false); { const t0 = body.translation(); Tr.set(t0.x, t0.y, t0.z); }
     // ---- steering: smaller at speed, eases back to centre faster than it turns in, gentle counter-steer when the tail steps out, damage can bend it ----
-    const sMax = p.steer * TUNE.carSteer * hv.steering / (1 + Math.pow(spf / 17, 2) * 1.1), asst = TUNE.carAssist, counter = clamp(-this.lat / Math.max(7, spf) * 0.9 * asst * 2.4, -0.3, 0.3) * (spf > 6 ? 1 : 0) * (Math.abs(I.str) < 0.05 ? 1 : 0.35), want = clamp(I.str * sMax + counter, -p.steer, p.steer);
+    // Full lock is what the front tyres can use, not what the rack allows: the angle that asks for one tyre-limit of cornering (atan(wheelbase * a / v^2)) plus a little slip.
+    // A person on keys is ramped (carTurnIn), so a tap is a lane change and a held key is a corner. AI drivers already send a proportional value.
+    const cs = TUNE.carSteer * hv.steering, human = this.driven && !this.ai, str = clamp(I.str, -1, 1);
+    if (human) { const back = str === 0 || str * this.strIn < 0, r = TUNE.carTurnIn * (back ? 2.4 : 1) / (1 + spf * 0.022); this.strIn += clamp(str - this.strIn, -r * dt, r * dt); } else this.strIn = str;
+    // The front wheels help by turning toward where the car is actually going (+lat). This used to be -lat, which steered further INTO a slide: the car snapped round in fast corners.
+    const catching = this.strIn * this.lat > 0 && Math.abs(this.lat) > 1.2, lock = p.steer * 0.88 * cs;
+    const sGrip = (Math.atan(this.wheelBase * G * Math.min(1.1, grip) * 0.92 / Math.max(9, spf * spf)) + 0.035 + (catching ? 0.22 : 0) + hb * 0.12) * cs, sMax = Math.min(lock, sGrip);
+    const asst = TUNE.carAssist, counter = clamp(this.lat / Math.max(7, spf) * 0.9 * asst * 2.4, -0.3, 0.3) * (spf > 6 ? 1 : 0) * (Math.abs(str) < 0.05 ? 1 : 0.35), want = clamp(this.strIn * sMax + counter, -p.steer, p.steer);
     this.steer += (want - this.steer) * Math.min(1, dt * clamp(10 - spf * 0.13, 3.6, 10) * (Math.abs(want) < Math.abs(this.steer) ? 1.5 : 1));
     // ---- drivetrain ----
     let thr = clamp(I.thr, -1, 1); if (this.fuel.empty) thr = 0;   // no fuel, no propulsion: the engine dies and the car coasts
@@ -89,6 +96,7 @@ export class Car {
     else if (throttle > 0 && !brakingInput && !this.shiftT && rpm < REDLINE - 20) tqWheel = throttle * tq * ratioF * 0.88;
     else if (!brakingInput && throttle === 0 && spf > 0.25) tqWheel = -Math.sign(this.fwd) * this.peakT * 0.10 * clamp(this.rpm / 3000, 0.2, 1.4) * ratioF;   // engine braking
     const brkIn = clamp(I.brk, 0, 1), brkPedal = Math.max(brkIn, brakingInput ? Math.max(0.55, throttle) : 0), driveSplit = p.drive === 'awd' ? [0.4, 0.6] : p.drive === 'fwd' ? [1, 0] : [0, 1];
+    if (hb < 0.2 && spf > 8 && tqWheel > 0) tqWheel *= 1 - 0.75 * clamp(TUNE.carTc, 0, 1) * clamp((Math.abs(Math.atan2(this.lat, Math.max(4, this.fwd))) - 0.07) / 0.16, 0, 1);   // traction control also eases the power when the tail is already moving sideways
     this.braking = brkPedal > 0.25 && spf > 0.8 || hb > 0.3 && spf > 2; this.reversing = reverse && throttle > 0;
     // ---- per wheel: suspension ray, spring + damper, tyre forces ----
     const R = W.R, wr = p.wr, maxToi = SMAX + wr; let touching = 0, absOn = 0, slideAcc = 0; const comp = [];
@@ -157,7 +165,13 @@ export class Car {
     for (let i = 0; i < n; i++) { const sd = ws[i].sand; if (!sd || !ws[i].contact || sd.drag < 1) continue; const sv = Math.hypot(v.x, v.z); if (sv < 0.05) continue; const k = sd.drag * Math.tanh(sv / 0.8) / sv;
       body.addForceAtPoint({ x: -v.x * k, y: 0, z: -v.z * k }, { x: sd.px, y: sd.py + 0.12, z: sd.pz }, true);
       if (A.sand && ws[i].kappa && Math.abs(ws[i].kappa) > 0.35 && RND() < 0.5) A.sand.burst(sd.px - F.x * 0.4, sd.py, sd.pz - F.z * 0.4, 4, 1.6 + sv * 0.1, 1.6, 0.25); }
-    if (touching >= 3 && spf > 8 && hb < 0.2 && asst > 0) { const wb = this.wheelBase, tgt = this.fwd * Math.tan(this.steer) / wb, yawRate = av.x * U.x + av.y * U.y + av.z * U.z, excess = Math.abs(yawRate) - Math.abs(tgt) * 1.5 - 0.45; if (excess > 0 && Math.sign(yawRate) !== -Math.sign(tgt) || excess > 0.4) { const Iyy = m * (this.p.L * this.p.L + this.p.W * this.p.W) / 12; body.addTorque({ x: -U.x * Math.sign(yawRate) * excess * Iyy * asst * 1.6, y: -U.y * Math.sign(yawRate) * excess * Iyy * asst * 1.6, z: -U.z * Math.sign(yawRate) * excess * Iyy * asst * 1.6 }, true); } }
+    // Stability control. A tyre can only turn the car at about grip*g/v, so anything well past that is a spin starting, and the allowance shrinks with speed (a flat 0.45 rad/s used to be more than the whole cornering limit at 90 km/h).
+    // It also straightens a growing slide angle. The handbrake turns all of it off: that is a player asking for a slide.
+    if (touching >= 3 && spf > 8 && hb < 0.2 && asst > 0) {
+      const wb = this.wheelBase, tgt = this.fwd * Math.tan(this.steer) / wb, yawRate = av.x * U.x + av.y * U.y + av.z * U.z, most = 1.05 * G * Math.min(1.2, grip) / spf, slack = 0.45 * clamp(9 / spf, 0.12, 1);
+      const excess = Math.max(0, Math.abs(yawRate) - Math.min(Math.abs(tgt) * 1.25, most) - slack), Iyy = m * (p.L * p.L + p.W * p.W) / 12, beta = Math.atan2(this.lat, Math.max(4, Math.abs(this.fwd))), slide = Math.sign(beta) * Math.max(0, Math.abs(beta) - 0.1) * (this.fwd > 4 ? 1 : 0);
+      const tq = clamp(-Math.sign(yawRate) * excess * 16 + slide * 14 - (slide ? yawRate * 3 : 0), -14, 14) * Iyy * asst; if (tq) body.addTorque({ x: U.x * tq, y: U.y * tq, z: U.z * tq }, true);
+    }
     // slip angle for effects and the AI, smoothed
     const slipAng = spf > 4 ? Math.abs(Math.atan2(this.lat, spf)) : 0; this.slip += (slipAng - this.slip) * Math.min(1, dt * 8);
     // impact: a sudden loss of speed (collision-driven damage lives in vdamage.js, this stays for the event feed and sound)
@@ -183,7 +197,7 @@ export class Car {
       }
     }
     this.model.wheels.forEach((w, i) => { const o = this.wp[i], r = this.wheelDef[i].pos, s = this.wheelState[i]; if (s.lost) return; w.pivot.visible = true; w.pivot.position.set(r[0], r[1] - o.s, r[2]); w.pivot.rotation.set(0, o.st, 0); w.rim.rotation.x = w.tyre.rotation.x = -o.r; const f = 1 - 0.14 * s.flat; w.pivot.scale.set(1, f, f); w.pivot.position.y -= (1 - f) * this.p.wr; });
-    const key=this.a.input?.keys?.has('o');
+    const key=this.a.input?.keys?.has('u');
     if(key && !this.panelDown && !this.driver && this.model.togglePanel && this.a.player?.pos){
       const at=this.mesh.worldToLocal(this.a.player.pos.clone());
       if(at.length()<3.4) this.model.togglePanel(at.z < -1.35 ? 2 : at.x < 0 ? 0 : 1);

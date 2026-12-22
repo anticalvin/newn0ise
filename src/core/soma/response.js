@@ -39,7 +39,7 @@ export class Response {
     if (!deck || !a.onGround || a.vel.y>0) return false;
     const R=a.app.phys.R, v=deck.body.linvel();
     const delta={x:want.x+v.x*dt,y:0,z:want.z+v.z*dt};
-    cc.computeColliderMovement(a.col,delta,undefined,undefined,c=>c.handle!==deck.collider.handle);
+    cc.computeColliderMovement(a.col,delta,undefined,undefined,c=>c.handle!==deck.collider.handle&&!c.isSensor());
     const m=cc.computedMovement();
     const ray=new R.Ray({x:a.pos.x+m.x,y:a.pos.y+.2,z:a.pos.z+m.z},{x:0,y:-1,z:0});
     const distance=deck.collider.castRay(ray,.4,true);

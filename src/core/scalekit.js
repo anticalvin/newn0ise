@@ -51,6 +51,7 @@ export const kindNames = () => Object.keys(KINDS);
 const plural = w => w.replace(/(ies)$/, 'y').replace(/s$/, '');
 export function kindOf(m) {
   if (m.kind && KINDS[m.kind]) return m.kind;
+  if (m.kind === 'none') return null;   // a model that no row of the table describes (a finish arch, a toy)
   const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(plural);
   const idx = {}; for (const [k, d] of Object.entries(KINDS)) for (const w of d.words) for (const x of w.split('.')) { (idx[plural(x)] = idx[plural(x)] || []).push(k); }
   const hit = ws => { for (let i = ws.length - 1; i >= 0; i--) { const k = idx[ws[i]]; if (k) return k[0]; } return null; };

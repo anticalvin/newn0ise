@@ -16,6 +16,9 @@ export function loadRapier() {
   return rapierP || (rapierP = RAPIER.init().then(() => RAPIER));
 }
 
+export const LEVEL_HALF = 500;
+// Only solid things stop or push a body: without this flag the controller also collides with sensors, and a crate in the hands shoves its carrier along.
+const SOLID = R => R.QueryFilterFlags.EXCLUDE_SENSORS;
 export class Phys {
   constructor(app) {
     this.a = app; this.ready = false; this.failed = false; this.R = null; this.world = null; this.hf = null; this.hfRev = -1; this.hfAt = 0;
@@ -46,6 +49,9 @@ export class Phys {
     for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) h[z + x * W] = T.h[z * W + x];      // Rapier wants column-major: rows run along z, columns along x
     if (this.hf) this.world.removeCollider(this.hf, false);
     this.hf = this.world.createCollider(R.ColliderDesc.heightfield(N, N, h, { x: S, y: 1, z: S }).setFriction(0.9).setRestitution(0.1));
+    // a level is a kilometre of floor, not a 256 m tile: four slabs carry on from the sculptable middle, so a car or a runner never drops off the edge of the grid
+    for (const c of this.apron || []) this.world.removeCollider(c, false); this.apron = [];
+    if (this.a.level) { const e = S / 2, r = LEVEL_HALF, w = (r - e) / 2; for (const [x, z, hx, hz] of [[e + w, 0, w, r], [-e - w, 0, w, r], [0, e + w, e, w], [0, -e - w, e, w]]) this.apron.push(this.world.createCollider(R.ColliderDesc.cuboid(hx, 2, hz).setTranslation(x, -2, z).setFriction(0.9).setRestitution(0.1))); }
     T.hb.set(T.h); this.hfRev = T.rev; this.hfAt = 0; if (this.ready) this.refreshQueries();
   }
   // called every frame: rebuilds the collider shortly after sculpting stops (a rebuild is ~66k heights, so not once per brush tick)
@@ -122,6 +128,10 @@ export class Phys {
     if (a.body && this.world) this.world.removeRigidBody(a.body);
     a.body = a.col = null;
   }
+  // crouching and sliding halve the capsule: the feet stay where they are and the head comes down, so a body really fits under what it looks like it fits under
+  setActorLow(a, on) {
+    if (!a.col || !a.body) return; const sc = a.fscale || 1, h = on ? 0.12 : HALF; a.col.setHalfHeight(h * sc); a.col.setTranslationWrtParent({ x: 0, y: (h - HALF) * sc, z: 0 });
+  }
   removeActor(a) {
     const i = this.actors.indexOf(a);
     if (i >= 0) this.actors.splice(i, 1);
@@ -146,10 +156,16 @@ export class Phys {
     const want = { x: a.vel.x * dt, y: a.vel.y * dt, z: a.vel.z * dt };
     const carried = a.soma?.move(this.cc, want, dt);
     if (!carried) {
-      this.cc.computeColliderMovement(a.col, want);
+      this.cc.computeColliderMovement(a.col, want, SOLID(this.R));
       a.soma?.contacts(this.cc);
     }
-    const m = carried || this.cc.computedMovement(), grounded = !!carried || this.cc.computedGrounded();
+    let m = carried || this.cc.computedMovement(), grounded = !!carried || this.cc.computedGrounded();
+    // The controller's own auto-step needs a fair push, so at a stroll it stopped dead at a kerb. Feet blocked by something low: climb it at a natural rate.
+    const wantH = Math.hypot(want.x, want.z);
+    if (!carried && wantH > 2e-3 && a.vel.y <= 0 && (a.onGround || grounded) && Math.hypot(m.x, m.z) < wantH * 0.85) {
+      const r = (RAD * (a.fscale || 1) + 0.09) / wantH, top = this.groundAt(a.pos.x + want.x * r, a.pos.z + want.z * r, a.pos.y + 0.42, 0.44), rise = top === null ? 0 : top - a.pos.y;
+      if (rise > 0.015 && rise < 0.4) { this.cc.computeColliderMovement(a.col, { x: want.x, y: Math.min(rise + 0.03, dt * 2.4), z: want.z }, SOLID(this.R)); const up = this.cc.computedMovement(); if (up.y > 1e-3) { m = up; grounded = true; } }
+    }
     a.pos.x += m.x; a.pos.y += m.y; a.pos.z += m.z; a.wasGround = a.onGround;
     if (grounded && a.vel.y <= 0) { a.vel.y = 0; a.onGround = true; } else if (!grounded) a.onGround = false;
     if (a.vel.y > 0 && m.y < want.y - 1e-3) a.vel.y = 0;                       // bumped a ceiling
@@ -158,13 +174,13 @@ export class Phys {
     a.body.setNextKinematicTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z });
   }
   teleport(a) { if (a && a.body) a.body.setTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z }, true); }
-  // Vehicles are stiff, so they want 2 sub-steps; but only while one is awake near the player or being driven. Far traffic and parked cars do fine on one (checked every 15 steps).
+  // Vehicles are stiff, so they want 2 sub-steps; but only while one is awake near the player, being driven or under power (on one step the tyres of a car pulling away only spin). Parked cars do fine on one (checked every 15 steps).
   needSubsteps() {
     if (!this.pre.length) return false;
     if ((this._subChk = (this._subChk || 0) - 1) > 0) return this._subOn;
     this._subChk = 15; const p = this.a.player, cars = this.a.lv && this.a.lv.rt && this.a.lv.rt.cars; if (!cars || !p) return this._subOn = true;
     if (this.a.driving) return this._subOn = true;
-    for (const c of cars) { if (!c.body || c.body.isSleeping()) continue; if (c.driven || Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 45) return this._subOn = true; }
+    for (const c of cars) { if (!c.body || c.body.isSleeping()) continue; if (c.driven || c.ai || Math.abs(c.input.thr) > 0.05 || c.speed > 3 || Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 45) return this._subOn = true; }
     return this._subOn = this.pre.length > 0 && !cars.length;   // platforms and other hooks outside the car list keep the finer step
   }
   // ---- step ----

@@ -46,6 +46,9 @@ export class RuleWorld {
     for (const m of this.missions) if (m.auto) this.start(m);
   }
 
+  // a mission made in code (a goal gadget with no mission of its own), started at once
+  addMission({ id, title, limit = 0, rules }) { const m = new Mission({ id, parameters: { title, limit } }, rules); this.missions.push(m); this.start(m); return m; }
+
   // ---------- references ----------
   rec(id) { return this.a.entities.recs.get(id); }
   isEntity(ref, id) { if (ref == null) return true; if (typeof ref === 'string' && ref.startsWith('tag:')) { const r = this.rec(id); return !!(r && r.tags && r.tags.includes(ref.slice(4))); } return ref === id; }

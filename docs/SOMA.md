@@ -81,7 +81,7 @@ Run `npm ci`, `node tools/build.mjs`, `npm run test:soma`, `npm run test:project
 
 Third-person Blank Play now attaches the same response planner to its player and placed actors. The laboratory controls still require the tagged spawn. Stop removes runtime controllers and equipment. Ordinary hit stun retains horizontal disturbance for a recovery step. Strikes sample target distance and gait phase at commitment. Mantle duration responds to approach speed and ledge height. Carry poses blend a short reach from object height and side. Imported grounded rigs weight procedural limb swing more heavily. The movement system remains a hybrid with clip timing and authored action poses.
 
-Press O or tap the handset in Play. Calls lists up to seven living scene actors. A connected call emits phone.call and leaves a proximity reply in Messages. This is a scripted game interaction without voice or network service. Gallery browses the last eight session photos. Settings previews and stores a ringtone and volume. Tap the home bar to switch apps.
+Press O or tap the handset while any Core game is running (in the MMA ring, where O is guard, use the button). The view eases to first person with the phone in the hand, the world keeps to itself and only the screen takes input until you put it away with O, Escape or Put away. In a car it opens from the driver's seat. The car panel key is now U. Calls lists up to seven living scene actors. A connected call emits phone.call and leaves a proximity reply in Messages. This is a scripted game interaction without voice or network service. Gallery browses the last eight session photos. Settings previews and stores a ringtone and volume. Tap the home bar to switch apps.
 
 Settings also toggles skating for the original player in Blank and SOMA. The command is `n0.exec({cmd:'soma.skate',enabled:true})`. Steer with the stick or WASD, use Shift for a stronger push, release to coast, hold Block or Control to brake and use Jump to pop. This is a riding prototype with a visual deck and capsule collision. It has no independent wheel physics, grinds or trick scoring. Feet can slip on uneven ground and nonstandard rigs.
 
@@ -94,3 +94,18 @@ The preview runs Core's procedural Character controller on a cloned MakeHuman ri
 Free arms follow joint directions. When a hand takes a task, the controller blends toward the reach solver using the imported limb lengths. First-person unarmed attacks in Blank use the shared combo and a hand extension envelope over the same contact window. Third-person confirmed hits briefly mark the reticle. Non-knockdown staggers keep their capsule.
 
 Run `node tools/core-smoke.mjs "motion lab:" "character: posture" "chars: the player" "hit: a light" "soma-03:"` to exercise the preview, unarmed strike, builder templates, contact classification, recovery and Play cleanup.
+
+## Gait planner
+
+`src/core/soma/gait.js` plans the feet and the pelvis for every person in Core. It is a kinematic planner driven by the measured root velocity. It is not muscle or torque driven.
+
+- One stride clock runs both legs, half a cycle apart. Cadence, stance share and flight come from speed, so walking keeps a foot down and running leaves the ground between steps.
+- A planted foot stays where it landed. The heel peels and the ankle rolls over the ball of the foot, so the leg does not need to stretch.
+- The swing foot follows a curve measured from the moving hip, so it keeps up at a sprint.
+- The pelvis is a spring with a ceiling set by how far the planted leg reaches. Steps in the floor are smoothed.
+- Stopping, turning on the spot and small pushes use separate recovery steps.
+- Upper body clips take their phase from the same clock.
+
+`node --test tools/soma-walk-test.mjs` checks foot slip, step regularity, reach, pelvis travel, stairs, stopping and frame rates of 30, 60 and 120 Hz.
+
+**Approximated.** Ground contact is sampled under each foot, not simulated. Feet do not push props. Steep or broken ground can still show a small gap under the toes.

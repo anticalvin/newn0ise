@@ -6,9 +6,10 @@ export function gamePanel(app, host) {
     <h4>Game settings</h4>
     <label class="ws-field"><span>Title</span><input maxlength="90" data-game-name></label>
     <label class="ws-field"><span>Player</span><select data-game-camera><option value="default">Third person</option><option value="fps">First person</option></select></label>
+    <label class="ws-field"><span>Weapons · third person</span><select data-game-arms><option value="all">All of them</option><option value="none">Pickups only</option></select></label>
     <label class="ws-field"><span>First-person loadout</span><select data-game-weapon><option value="">Pickups only</option><option value="pistol">Pistol</option><option value="rifle">Rifle</option><option value="shotgun">Shotgun</option></select></label>
     <label class="ws-field"><span>SOMA balance · third person</span><select data-soma><option value="regular">Regular · 70 kg</option><option value="light">Light · 54 kg</option><option value="heavy">Heavy · 94 kg</option></select></label>
-    <label class="ws-field"><span>Ground</span><select data-ground><option value="grid">Workshop grid</option><option value="asphalt">Asphalt</option><option value="wet">Wet asphalt · ray reflections</option></select></label>
+    <label class="ws-field"><span>Ground</span><select data-ground><option value="grid">Workshop grid</option><option value="grass">Grass</option><option value="dirt">Dirt</option><option value="sand">Sand</option><option value="snow">Snow</option><option value="concrete">Concrete</option><option value="asphalt">Asphalt</option><option value="wet">Wet asphalt · ray reflections</option></select></label>
     <p>Wet reflections trace up to 40 unrotated blocks or pillars.</p>
     <p>${records.length} objects · ${count('logic.mission')} missions · ${count('spawn.player') || 'No'} player starts</p>
     <details data-vehicle hidden><summary>Drive an imported GLB</summary>
@@ -48,7 +49,7 @@ export function gamePanel(app, host) {
       finally { body.disabled=vehicle.disabled=false; }
     };
   }
-  const title = q('[data-game-name]'), camera = q('[data-game-camera]'), weapon = q('[data-game-weapon]'), soma = q('[data-soma]');
+  const title = q('[data-game-name]'), camera = q('[data-game-camera]'), weapon = q('[data-game-weapon]'), arms = q('[data-game-arms]'), soma = q('[data-soma]');
   function change(label, before, after, apply) {
     if (JSON.stringify(before) === JSON.stringify(after)) return;
     apply(after);
@@ -68,12 +69,13 @@ export function gamePanel(app, host) {
   camera.value = level.plan?.mode || 'default';
   weapon.value = level.plan?.loadout?.[0] || '';
   weapon.disabled = camera.value !== 'fps';
+  arms.value = level.plan?.weapons || 'all'; arms.disabled = !weapon.disabled;
   soma.disabled = !weapon.disabled;
-  camera.onchange = weapon.onchange = () => {
+  camera.onchange = weapon.onchange = arms.onchange = () => {
     weapon.disabled = camera.value !== 'fps';
-    soma.disabled = !weapon.disabled;
-    const plan = weapon.disabled ? null : {mode:'fps',loadout:weapon.value ? [weapon.value] : []};
-    change('Player settings',level.plan,plan,value => app.core.exec({cmd:'session.set',mode:value?.mode || 'default',loadout:value?.loadout}));
+    soma.disabled = arms.disabled = !weapon.disabled;
+    const skate = level.plan?.skate, plan = weapon.disabled ? arms.value === 'none' || skate ? {mode:'default',weapons:arms.value,...(skate ? {skate} : {})} : null : {mode:'fps',loadout:weapon.value ? [weapon.value] : []};
+    change('Player settings',level.plan,plan,value => app.core.exec({cmd:'session.set',mode:value?.mode || 'default',loadout:value?.loadout,weapons:value?.weapons,skate:value?.skate}));
   };
   coursePanel(app,q('[data-course-panel]'),records);
   q('[data-test-game]').onclick = level.play;

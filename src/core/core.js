@@ -1,3 +1,4 @@
+import { SURFACES } from './levelsurface.js';
 import { setBoard } from './soma/board.js';
 // SceneDocument + command boundary. EVERY mutation (UI, gamepad, console, agent) goes through exec(), which validates input, applies it
 // within the stated limits, and records ONE reversible history entry. The same exec() is exposed to AI clients through src/studio-api.js
@@ -66,7 +67,7 @@ export const COMMANDS = {
   'hud.configure': '{config:{scale?,opacity?,widgets?,touch?}} → configure First Light-style gameplay widgets and save the settings with the scene.',
   'hud.state': 'Read the gameplay HUD configuration.',
   'view.shoulder': '{hand?:"left"|"right", swap?:true} → set the dominant hand or switch the camera shoulder.',
-  'session.set': '{mode:"fps"|"default", loadout?:["pistol","rifle","shotgun","repeater"]} → how Play starts. "fps" puts Play in first person with fighters as shootable targets and weapon pickups going to the loadout (start empty-handed with loadout []). A project declares this once; a new scene resets it.',
+  'session.set': '{mode:"fps"|"default", weapons?:"all"|"none" (third person on a blank level), skate?:true (start on a board), loadout?:["pistol","rifle","shotgun","repeater"]} → how Play starts. "fps" puts Play in first person with fighters as shootable targets and weapon pickups going to the loadout (start empty-handed with loadout []). A project declares this once; a new scene resets it.',
   'assetlink.use': '{id (the shared asset id from 3D), place?:true, at?:[x,z], entityId?} → Promise: use an asset made in 3D (the stone panel) here and place it. The asset keeps a link (id, revision) and a snapshot, so it still renders when the source is gone.',
   'assetlink.status': '{assetId?} → Promise: for each shared asset (or one), state "current" | "update" | "pinned" | "missing" with a message that says why.',
   'assetlink.refresh': '{assetId} → Promise: take the latest revision from 3D. Placed copies keep their entity id, transform and collision. Undoable.',
@@ -85,6 +86,11 @@ export const COMMANDS = {
   'level.play': 'Start Play: a runtime is built from the placed entities (static pieces, dynamic props, fighters, pickups, cars, the player at spawn.player). Stop restores the editor untouched.',
   'level.stop': 'Stop Play and return to the editor. Runtime state never reaches the saved entities.',
   'level.new': '{} → an empty Blank level (grid floor, sky, nothing else).',
+  'level.ground': '{kind:"grid"|"grass"|"dirt"|"sand"|"snow"|"concrete"|"asphalt"|"wet"} → what the level stands on.',
+  'level.kits': '{} → the set pieces and game starts you can place: ids, names and what they are.',
+  'level.kit': '{id, at?:[x,z], yawDeg?, seed?} → place a whole set (street, castle, skatepark, maze, bank ...) as ordinary objects, one undo step.',
+  'level.start': '{id} → replace the blank level with a playable start (shooter, brawler, platformer, racer, adventure, horror, stunts, skate, open). One undo brings the old level back.',
+  'level.scatter': '{names:["nature.tree.oak"], at?:[x,z], radius?:1..120, count?:1..200, seed?} → many copies, turned and sized a little differently, never overlapping. One undo step.',
   'level.sample': '{} → place a small sample level (stairs, ramp, crates, pickups, fighters, a car) as one undo step.',
   'project.list': '{} → Promise: the shipped seed projects and your saved projects.',
   'project.save': '{name} → Promise: save the current scene as a named project (IndexedDB).',
@@ -186,7 +192,7 @@ export const COMMANDS = {
 function restoreGame(a,doc) {
   a.setLevelSurface?.(doc.levelSurface);
   const s = doc.session;
-  a.lv.plan = s?.mode === 'fps' ? {mode:'fps',loadout:Array.isArray(s.loadout) ? s.loadout.map(String) : []} : null;
+  a.lv.plan = s?.mode === 'fps' ? {mode:'fps',loadout:Array.isArray(s.loadout) ? s.loadout.map(String) : []} : s?.mode === 'default' && (['all','none'].includes(s.weapons) || s.skate) ? {mode:'default',weapons:s.weapons === 'none' ? 'none' : 'all',...(s.skate ? {skate:true} : {})} : null;
   a.lv.profile = ['regular','light','heavy'].includes(doc.soma) ? doc.soma : 'regular';
 }
 const HIST = [[/^terrain\.stroke (\w+)/, (m) => m[1] + ' terrain'], [/^terrain\.reset/, () => 'terrain reset'], [/^terrain\.erode/, () => 'erosion'], [/^scatter\.add (\w+) x(\d+)/, m => m[2] + ' ' + m[1] + 's added'], [/^scatter\.erase x(\d+)/, m => m[1] + ' scattered items removed'], [/^prop\.drop (\w+)/, m => m[1] + ' dropped'], [/^actor\.spawn (\w+)/, m => m[1] + ' added'], [/^actor\.clear/, () => 'fighters cleared'], [/^spawn\.set/, () => 'spawn point'], [/^world\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.physics (.+)/, m => 'physics on ' + m[1]], [/^entity\.set (.+)/, m => 'edit to ' + m[1]], [/^mechanics\.(set|pin) /, () => 'tuning change'], [/^environment\.set/, () => 'sky and sea']];
@@ -194,8 +200,13 @@ export const niceLabel = l => { l = String(l || ''); for (const [re, f] of HIST)
 export class Core {
   constructor(app) { this.a = app; this.hist = []; this.ptr = 0; this.listeners = new Set(); this.saveT = 0; this.limits = LIMITS; this.muted = false; }
   on(fn) { this.listeners.add(fn); }
-  emit(label) { this.listeners.forEach(f => f(label)); this.dirty(); }
-  push(e) { this.hist.length = this.ptr; this.hist.push(e); this.ptr = this.hist.length; if (this.hist.length > LIMITS.undo) { this.hist.shift(); this.ptr--; } this.emit(e.label); }
+  emit(label) { if (this.hist.length) this.backdrop = false; this.listeners.forEach(f => f(label)); this.dirty(); }
+  push(e) { if (this.batching) { this.batching.push(e); return; } this.hist.length = this.ptr; this.hist.push(e); this.ptr = this.hist.length; if (this.hist.length > LIMITS.undo) { this.hist.shift(); this.ptr--; } this.emit(e.label); }
+  // everything done inside fn is one undo step, however much it is
+  batch(label, fn) {
+    if (this.batching) return fn(); const es = this.batching = []; let r; try { r = fn(); } finally { this.batching = null; }
+    if (es.length) this.push({ label, undo: () => es.slice().reverse().forEach(e => e.undo()), redo: () => es.forEach(e => e.redo()) }); return r;
+  }
   // merge the last n history entries into one undo step (a room is a floor, four walls and a roof, and undoes as one)
   group(n, label) { if (n < 2 || this.ptr < n) return; const es = this.hist.splice(this.ptr - n, n); this.ptr -= n; this.push({ label, undo: () => es.slice().reverse().forEach(e => e.undo()), redo: () => es.forEach(e => e.redo()) }); }
   canUndo() { return this.ptr > 0; } canRedo() { return this.ptr < this.hist.length; }
@@ -223,6 +234,7 @@ export class Core {
         case 'state': return { ok: true, ...a.summary() };
         case 'scene.new': {
           const preset = ['coast', 'blank', 'island', 'city', 'desert', 'highlands'].includes(c.preset) ? c.preset : null; if (!preset) return { ok: false, msg: 'preset must be "blank" or "coast"' };
+          if (a.ui && a.ui.startOpen) a.ui.hideStart();   // the new scene is what you asked to see, not the menu over it
           const before = a.snapshot(); reseed(num(c.seed, 101, 1, 99999)); a.newScene(preset, num(c.seed, 101, 1, 99999)); this.pushScene('scene.new ' + preset, before, a.snapshot());
           return { ok: true, msg: preset === 'blank' ? 'Blank level' : preset === 'island' ? 'Blank island' : 'Coast demo' };
         }
@@ -366,7 +378,7 @@ export class Core {
           if (c.swap) a.aimv.swapShoulder();
           return { ok: true, hand: a.player.character.handedness, shoulder: a.aimv.shoulder > 0 ? 'right' : 'left' };
         }
-        case 'session.set': { const m = c.mode === 'fps' ? 'fps' : c.mode === 'default' || c.mode == null ? null : undefined; if (m === undefined) return { ok: false, code: 'session.mode', msg: 'mode must be "fps" or "default"', path: 'mode' }; a.lv.plan = m ? { mode: m, loadout: Array.isArray(c.loadout) ? c.loadout.map(String) : [] } : null; return { ok: true, msg: m ? 'Play will start in first person' : 'Play starts as usual' }; }
+        case 'session.set': { const m = c.mode === 'fps' ? 'fps' : c.mode === 'default' || c.mode == null ? null : undefined; if (m === undefined) return { ok: false, code: 'session.mode', msg: 'mode must be "fps" or "default"', path: 'mode' }; if (c.weapons !== undefined && !['all', 'none'].includes(c.weapons)) return { ok: false, code: 'session.weapons', msg: 'weapons must be "all" or "none"', path: 'weapons' }; if (!m && (c.weapons || c.skate)) { a.lv.plan = { mode: 'default', weapons: c.weapons || 'all', ...(c.skate === true ? { skate: true } : {}) }; return { ok: true, msg: c.weapons === 'none' ? 'Play starts empty-handed. Weapons come from pickups.' : 'Play starts with every weapon' }; } a.lv.plan = m ? { mode: m, loadout: Array.isArray(c.loadout) ? c.loadout.map(String) : [] } : null; return { ok: true, msg: m ? 'Play will start in first person' : 'Play starts as usual' }; }
         case 'assetlink.use': return a.assetlink.use(String(c.id), { place: c.place !== false, at: c.at, id: c.entityId }).catch(e => ({ ok: false, code: e.code || 'assetlink.invalid', msg: e.message }));
         case 'assetlink.status': return (c.assetId ? a.assetlink.status(String(c.assetId)).then(r => ({ ...r, assets: [r] })) : Promise.all(a.assetlink.linked().map(l => a.assetlink.status(l.assetId))).then(assets => ({ ok: true, assets }))).catch(e => ({ ok: false, code: 'assetlink.invalid', msg: e.message }));
         case 'assetlink.refresh': return a.assetlink.refresh(String(c.assetId)).catch(e => ({ ok: false, code: e.code || 'assetlink.invalid', msg: e.message }));
@@ -409,6 +421,11 @@ export class Core {
         case 'level.play': a.lv.play(); return { ok: true, msg: 'Playing' };
         case 'level.stop': a.lv.stop(); return { ok: true, msg: 'Stopped' };
         case 'level.new': return this.exec({ cmd: 'scene.new', preset: 'blank' });
+        case 'level.ground': { if (!a.setLevelSurface) return { ok: false, code: 'level.blank', msg: 'Open a blank level first (level.new).' }; if (!SURFACES.includes(c.kind)) return { ok: false, code: 'level.ground', msg: 'kind must be one of: ' + SURFACES.join(', '), path: 'kind' }; const was = a.levelSurface, set = k => a.setLevelSurface && a.setLevelSurface(k); set(c.kind); this.push({ label: 'level ground', undo: () => set(was), redo: () => set(c.kind) }); return { ok: true, msg: 'Ground: ' + c.kind }; }
+        case 'level.kits': return a.kits.list();
+        case 'level.kit': return a.kits.place(c);
+        case 'level.start': return a.kits.start(c);
+        case 'level.scatter': return a.kits.scatter(c);
         case 'level.sample': { const n = a.sampleLevel(); return { ok: true, msg: n + ' objects placed' }; }
         case 'project.list': case 'project.save': case 'project.open': case 'project.delete': case 'project.export': case 'project.exportPlayer': {
           const P = a.projects, run = c.cmd === 'project.list' ? P.list() : c.cmd === 'project.save' ? P.save(c.name, c.id) : c.cmd === 'project.open' ? P.open(String(c.id || ''), { scene: c.scene ? String(c.scene) : undefined }) : c.cmd === 'project.delete' ? P.remove(String(c.id || ''))
@@ -614,7 +631,7 @@ export class Core {
       economy: a.economy ? a.economy.toJSON() : undefined, city: a.cityPlan ? { seed: a.cityPlan.seed, size: a.cityPlan.n, version: a.cityPlan.version } : undefined,
       ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), ...(DIRECTION.export() ? { direction: DIRECTION.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
   }
-  async load(d) {
+  async load(d) { this.backdrop = false;
     this.checkScene(d);
     const a = this.a; HANDLING.import(d.mechanics); DIRECTION.import(d.direction);   // scenes saved before shared mechanics have none: defaults, nothing changes for them
     for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
@@ -655,7 +672,7 @@ export class Core {
   }
   // Autosave goes to localStorage when it fits and to IndexedDB (no 5 MB limit) when it does not. Failures are shown, not swallowed.
   async autosave() {
-    if (this.noSave) return; const doc = await this.serialize(), ui = this.a.ui; let s;
+    if (this.noSave || this.backdrop) return; const doc = await this.serialize(), ui = this.a.ui; let s;
     try { s = JSON.stringify(doc); } catch (e) { ui && ui.toast('Autosave failed: the scene could not be written (' + e.message + ').'); return; }
     try { localStorage.setItem(KEY, s); try { localStorage.removeItem(KEY + '.idb'); } catch (e) { /* ignore */ } ui && ui.saved(); return; } catch (e) { /* too big for localStorage: fall through to IndexedDB */ }
     try { await putAutosave(doc); try { localStorage.removeItem(KEY); localStorage.setItem(KEY + '.idb', '1'); } catch (e) { /* the flag is best effort */ } ui && ui.saved(); }

@@ -45,10 +45,10 @@ if(sp.length!==2)return 'spawned '+sp.length+' (want 2)';ex({cmd:'level.stop'});
 if([...a.entities.recs.values()].some(r=>r.tags.includes('spawned')))return 'spawned entities left after Stop';return a.entities.size===n0n+1||'entity count '+a.entities.size+' vs '+(n0n+1)}`);
 
 t('arsenal: one weapon state machine: fire, empty, reload, ammo, events, snapshot, no DOM needed','/core.html?start=blank',`async()=>{${H}
-const {Arsenal}=await import('/src/core/arsenal.js');const ev=[];const defs={smg:{mag:3,reserve:5,reload:0.5,cooldown:0.1,auto:true,name:'smg'}};
+const {Arsenal}=await import('/src/core/arsenal.js');const ev=[];const defs={smg:{mag:3,reserve:5,reload:0.5,cooldown:0.1,draw:0.2,auto:true,name:'smg'}};
 const A=new Arsenal(k=>defs[k]||null,(t,d)=>ev.push(t),'x');if(A.fire()!=='none')return 'fired with nothing';if(A.give('nope'))return 'unknown weapon given';
 if(!A.give('smg')||A.cur!=='smg')return 'give did not equip';if(A.give('smg'))return 'second give reported fresh';if(A.ammo.smg.reserve!==11)return 'second give reserve '+A.ammo.smg.reserve;
-A.ammo.smg.reserve=5;if(A.fire()!=='fired')return 'first shot';if(A.fire()!=='wait')return 'cooldown ignored';A.step(0.11);A.fire();A.step(0.11);A.fire();A.step(0.11);
+A.ammo.smg.reserve=5;if(A.fire()!=='wait')return 'fired before the weapon was up';A.step(0.21);if(A.fire()!=='fired')return 'first shot';if(A.fire()!=='wait')return 'cooldown ignored';A.step(0.11);A.fire();A.step(0.11);A.fire();A.step(0.11);
 if(A.state.mag!==0)return 'mag '+A.state.mag;if(A.fire()!=='empty')return 'empty not reported';if(!A.reloading)return 'empty did not start a reload';if(A.fire()!=='wait'&&A.fire()!=='reloading')return 'fired while reloading';
 let done=null;for(let i=0;i<20&&!done;i++)done=A.step(0.1);if(done!=='reloaded'||A.state.mag!==3||A.state.reserve!==2)return 'reload '+JSON.stringify(A.state);
 const s=A.snapshot();const B=new Arsenal(k=>defs[k]||null);B.restore(JSON.parse(JSON.stringify(s)));if(B.cur!=='smg'||B.ammo.smg.mag!==3)return 'snapshot round trip';
@@ -56,7 +56,7 @@ for(const k of ['weapon.fired','weapon.empty','weapon.reload.start','weapon.relo
 t('arsenal: the third-person guns and the first-person shooter both run on it','/core.html?start=blank',`async()=>{${H}
 const g=a.guns,S=a.shooter;if(!g.arsenal||!S.arsenal)return 'a view has no arsenal';if(g.arsenal===S.arsenal)return 'views share state';
 g.reset();const fresh=g.give('pistol');if(!fresh||g.cur!=='pistol')return 'guns.give';if(g.inv!==g.arsenal.ammo)return 'inv is not the arsenal ammo';
-const mag=g.arsenal.state.mag;g.arsenal.fire();if(g.arsenal.state.mag!==mag-1||g.inv.pistol.mag!==mag-1)return 'fire did not spend';g.step(0.5);g.reload();if(g.reloadT<=0)return 'guns.reload did not start';g.step(5);if(g.inv.pistol.mag!==mag)return 'reload did not refill '+g.inv.pistol.mag;
+const mag=g.arsenal.state.mag;g.step(0.6);g.arsenal.fire();if(g.arsenal.state.mag!==mag-1||g.inv.pistol.mag!==mag-1)return 'fire did not spend';g.step(0.5);g.reload();if(g.reloadT<=0)return 'guns.reload did not start';g.step(5);if(g.inv.pistol.mag!==mag)return 'reload did not refill '+g.inv.pistol.mag;
 if(S.ammo!==S.arsenal.ammo)return 'shooter ammo is not the arsenal ammo';S.ammo.pistol={mag:2,reserve:9};S.arsenal.cur='pistol';S.wid='pistol';if(S.arsenal.fire()!=='fired'||S.ammo.pistol.mag!==1)return 'shooter spend';
 S.fireCd=0;S.arsenal.cd=0;if(S.fireCd!==0)return 'fireCd not a view of cd';return true}`);
 t('components: weapon fires through the arsenal, hits a target with health, reloads, is refused without a component','/core.html?start=blank',`async()=>{${H}

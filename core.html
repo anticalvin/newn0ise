@@ -1,24 +1,25 @@
 <!doctype html>
-<html lang="en" data-sound-in-settings data-core-boot="loading">
+<html lang="en" data-no-launch data-sound-in-settings data-core-boot="loading">
 <head>
 <meta charset="utf-8"><!--n0:url--><script>(function(){var l=location;if(l.protocol!=='https:'||!/(^|\.)n0ise\.art$|\.github\.io$/.test(l.hostname))return;var s=l.pathname.split('/'),f=s.pop();if(!/\.html$/.test(f))return;var m={'studio-app.html':'studio','index.html':''},c=f in m?m[f]:f.slice(0,-5);try{history.replaceState(history.state,'',s.join('/')+'/'+c+l.search+l.hash)}catch(e){}})();</script><link rel="canonical" href="https://n0ise.art/core"><meta property="og:site_name" content="n0ise"><meta property="og:type" content="website"><meta property="og:url" content="https://n0ise.art/core"><meta property="og:title" content="n0ise Core"><meta name="description" content="n0ise Core: an open world game and level builder that runs in your browser."><meta property="og:description" content="n0ise Core: an open world game and level builder that runs in your browser."><meta property="og:image" content="https://n0ise.art/assets/brand/n0ise-512.png"><meta name="twitter:card" content="summary"><!--/n0:url-->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content,maximum-scale=1,user-scalable=no">
 <script src="ui/device.js" data-gate></script>
 
-<meta name="theme-color" content="#0d0c0b">
+<meta name="theme-color" content="#000000">
 <title>n0ise Core</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css"><link rel="stylesheet" href="ui/core-xmb.css">
+<link rel="modulepreload" href="ui/music.js"><link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css"><link rel="stylesheet" href="ui/core-xmb.css">
 <script src="touch-guard.js"></script><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png"><meta name="theme-color" content="#050507"><script src="ui/update.js" defer></script></head>
 <body>
 <script src="studio-app/n0body.js"></script>
 <canvas id="c" tabindex="0" aria-label="n0ise Core world"></canvas>
 <div id="ui"></div>
 <section id="core-startup" aria-labelledby="core-startup-title">
-  <div class="core-startup-inner">
-    <canvas id="core-ghost" aria-hidden="true" style="width:96px;height:96px;mix-blend-mode:screen;filter:contrast(1.35)"></canvas>
-    <p class="core-startup-mark" aria-hidden="true">n0ise <span>CORE · ASTRA</span></p>
-    <h1 id="core-startup-title">Opening your workspace</h1>
+  <p class="core-startup-mark" aria-hidden="true">n0ise<span>Core</span></p>
+  <div class="core-startup-foot">
+    <canvas id="core-ghost" aria-hidden="true" style="width:56px;height:56px;mix-blend-mode:screen;filter:contrast(1.35)"></canvas>
+    <div class="core-startup-bar" aria-hidden="true"><i></i></div>
+    <h1 id="core-startup-title">Starting Core</h1>
     <p id="core-startup-status" role="status">Loading the engine and workspace…</p>
     <div id="core-startup-actions" hidden><button type="button" id="core-startup-retry">Try again</button><a href="hub.html">Back to tools</a></div>
   </div>
@@ -30,7 +31,7 @@
   const root = document.documentElement, cover = document.getElementById('core-startup');
   const title = document.getElementById('core-startup-title'), status = document.getElementById('core-startup-status');
   const actions = document.getElementById('core-startup-actions');
-  if (typeof N0body !== 'undefined') N0body.create({canvas:document.getElementById('core-ghost'),size:96,options:{reverse:true},crop:[22,14,116,116]});
+  if (typeof N0body !== 'undefined') N0body.create({canvas:document.getElementById('core-ghost'),size:56,options:{reverse:true},crop:[22,14,116,116]});
   let ticket = 0;
   window.coreLoading = async fn => {
     const id = ++ticket;
@@ -69,6 +70,6 @@
 </script>
 <script type="module" src="ui/kit.js"></script>
 <script type="module" src="ui/sound.js"></script>
-<script type="module" src="assets/core.js?v=e6413a50"></script>
+<script type="module" src="assets/core.js?v=d9b69bf2"></script>
 </body>
 </html>

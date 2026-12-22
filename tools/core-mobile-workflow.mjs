@@ -26,7 +26,8 @@ const nextEntity = `${tray} .tiles .tile`;
 const chromiumTouch = async b => b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 async function launchBlank(b, c) {
   assert.ok(await b.open('/core.html', `!!window.n0?.xmb?.isOpen&&!!document.querySelector('#x-cats .x-cat')`));
-  if (await b.eval(`!document.querySelector('#x-boot').hidden`)) await c.tap('#x-boot');
+  if (await b.eval(`n0.xmb.state.layer==='boot'`)) await c.tap('#x-boot');
+  await c.ask(`document.querySelector('#x-boot').hidden`, 'Title screen did not clear');
   await c.tap('#x-cats [data-c="1"]', 'Create');
   await c.ask(`document.querySelector('#x-cols .x-col.cur')?.getAttribute('aria-label')==='Create'`, 'Create not active');
   const item = '#x-cols .x-col[aria-label="Create"] .x-item.cur';

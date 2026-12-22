@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import catalogJson from '../../assets/core/catalog.json';
 import { makeLib } from './assetlib.js';
 import { addFurniture } from './furniture.js';
+import { addModelKit } from './modelkit.js';
+import { addRoomProps } from './roomprops.js';
 import { meshBoxes } from './meshcol.js';
 
 const MAX_GLB = 8 * 1024 * 1024;
@@ -14,7 +16,7 @@ export class Assets {
   constructor(shared) {
     this.lib = makeLib(shared); this.items = new Map(); this.cache = new Map(); this.loads = 0; this.pending = new Map(); this.made = new Set();
     for (const a of catalogJson.assets) this.items.set(a.id, { ...catalogJson.defaults, ...a });
-    addFurniture(this);
+    addFurniture(this); addModelKit(this, shared); addRoomProps(this);
   }
   // collider boxes built from the real geometry of one asset, local space, cached. null while a GLB is still loading. 'box' on a GLB means "derive it" (a bounding box is an invisible wall).
   colliderBoxes(id) {
@@ -36,7 +38,7 @@ export class Assets {
   query({ query, tags, category, limit } = {}) {
     const q = String(query || '').toLowerCase().trim(), tg = [].concat(tags || []).map(s => String(s).toLowerCase());
     const hit = [...this.items.values()].filter(m => (!category || m.category === category) && tg.every(t => m.tags.includes(t)) && (!q || [m.id, m.name, ...m.tags].some(s => s.toLowerCase().includes(q))));
-    return hit.slice(0, Math.min(200, Math.max(1, +limit || 50))).map(m => this.summary(m));
+    return hit.slice(0, Math.min(1000, Math.max(1, +limit || 50))).map(m => this.summary(m));
   }
   inspect(id) { const m = this.meta(id); return { ...this.summary(m), licenseEvidence: m.licenseEvidence, anchors: m.anchors || [], collider: m.collider || 'none', bounds: this.size(id), ...(m.url ? { url: m.url } : {}) }; }
   // fresh Object3D for one placement. Procedural assets are built from shared geometry; GLBs are cloned from the cached template (placeholder box until loaded).

@@ -72,7 +72,7 @@ const here=(()=>{const p=pageFile(location.pathname),q=location.search;
   const m={'index.html':'room','hub.html':'hub','studio-app.html':'studio','lab.html':'lab','3d.html':'3d','core.html':'core','physics.html':'physics','after-hours.html':'after','nodes.html':'nodes','board.html':'board','library.html':'library','character.html':'character','human.html':'human'};return m[p]||'';})();
 
 const el=(tag,attrs={},html='')=>{const e=D.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html)e.innerHTML=html;return e;};
-const reduced=()=>R.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const reduced=()=>R.dataset.motion==='reduce'||(R.dataset.motion!=='full'&&matchMedia('(prefers-reduced-motion:reduce)').matches);
 const snd=n=>{try{window.n0iseSound&&window.n0iseSound.play(n);}catch(e){}};
 const typing=t=>!!t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&!/^(button|checkbox|radio|range|submit|reset)$/.test(t.type||'')||!!(t.closest&&t.closest('.cm-editor,.CodeMirror,[contenteditable]')));
 
@@ -81,7 +81,7 @@ const PREF='n0.prefs';
 const prefs=(()=>{try{return Object.assign({quality:'high',motion:'system',glass:'full',tips:true},JSON.parse(localStorage.getItem(PREF)||'{}'));}catch(e){return {quality:'high',motion:'system',glass:'full',tips:true};}})();
 const savePrefs=()=>{try{localStorage.setItem(PREF,JSON.stringify(prefs));}catch(e){}apply();dispatchEvent(new CustomEvent('n0:prefs',{detail:{...prefs}}));};
 function apply(){
-  if(prefs.motion==='reduce')R.dataset.motion='reduce';else delete R.dataset.motion;
+  if(prefs.motion==='reduce'||prefs.motion==='full')R.dataset.motion=prefs.motion;else delete R.dataset.motion;
   if(prefs.glass==='lite')R.dataset.glass='lite';else delete R.dataset.glass;
   R.dataset.quality=prefs.quality;
 }

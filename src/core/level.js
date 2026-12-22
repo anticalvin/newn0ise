@@ -9,6 +9,7 @@ import { Civilian, styleCivilian } from './citylife.js';
 // Level creator runtime for Core: the empty "Blank" arena, the Play runtime that turns entity records into live physics, fighters, pickups and cars (and takes
 // it all away again on Stop, leaving the records untouched), and .n0level.json import/export. Entities stay the single source of truth.
 import * as THREE from 'three';
+import { patchStandard } from './glsl.js';
 import { levelSurface } from './levelsurface.js';
 import { Car } from './vehicle.js';
 import { Guns, GUNS } from './guns.js';
@@ -23,20 +24,29 @@ import { ComponentWorld } from './components.js';
 import { createFpsBridge } from './fpsplay.js';
 import { Social, Barks, LINES } from './npc.js';
 import { Breakables } from './breakables.js';
+import { GadgetWorld } from './gadgets.js';
 import { stream } from './rng.js';
 const RND = stream('core/level');
 
 const D2R = Math.PI / 180;
 
 // ---------- the empty space: a 248 m grid floor, a dark void under it, no island, water, palms or grass ----------
+// Distant ground takes the sky's own horizon colour, so a flat level ends in haze and never in a hard line.
+const HAZE = `{ float hz = smoothstep(55., 420., vFogDepth); vec3 hd = normalize(-vViewPosition * mat3(viewMatrix));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(toneMapping(n0SkyFog(hd)), 1.0)).rgb, hz); }`;
+function hazed(mat, app, key) {
+  patchStandard(mat, app.shared, {}, key); const base = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { base(sh, r); const i = sh.fragmentShader.lastIndexOf('}'); sh.fragmentShader = sh.fragmentShader.slice(0, i) + HAZE + '\n}'; };
+  return mat;
+}
 export function levelArena(app) {
   const t = app.terrain, env = app.env, tide0 = env.p.tide; t.h.fill(0); t.paint.fill(0); t.clearSurf(); t.dirtyH = t.dirtyP = true; t.rev++; t.flush();
-  const tex = gridTexture().clone(); tex.needsUpdate = true; tex.repeat.set(248, 248);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(248, 248).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8b9199, map: tex, roughness: 0.95, metalness: 0 })); floor.position.y = 0.004; floor.receiveShadow = true; floor.name = 'level-floor';
-  const void_ = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0a0b0d })); void_.position.y = -0.4; void_.name = 'level-void';
+  const tex = gridTexture().clone(); tex.needsUpdate = true; tex.repeat.set(1000, 1000);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000).rotateX(-Math.PI / 2), hazed(new THREE.MeshStandardMaterial({ color: 0x8b9199, map: tex, roughness: 0.95, metalness: 0 }), app, 'level-floor')); floor.position.y = 0.004; floor.receiveShadow = true; floor.name = 'level-floor';
+  const void_ = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), hazed(new THREE.MeshStandardMaterial({ color: 0x767c85, roughness: 1, metalness: 0 }), app, 'level-void')); void_.position.y = -0.4; void_.name = 'level-void';
   app.scene.add(floor, void_);
   const vis = [app.water.mesh, app.grass.mesh, app.palms.mesh, t.mesh, app.sand.mesh], was = vis.map(m => m.visible); vis.forEach(m => { m.visible = false; });
-  const disposeSurface = levelSurface(app, floor);
+  const disposeSurface = levelSurface(app, floor, hazed);
   env.p.tide = -60; app.level = true;   // no water anywhere: the sea level sits far below the floor
   return () => { disposeSurface(); app.scene.remove(floor, void_); floor.geometry.dispose(); floor.material.dispose(); tex.dispose(); void_.geometry.dispose(); void_.material.dispose(); vis.forEach((m, i) => { m.visible = was[i]; }); env.p.tide = tide0; app.level = false; };
 }
@@ -73,6 +83,7 @@ export class Runtime {
     this.barks = new Barks(app); for (const e of this.actors) {
       if (e.dummy) continue;
       const rec = E.recs.get(e.fromEntity);
+      if (rec.tags.includes('hostile')) { e.noRespawn = true; continue; }   // an enemy: comes at you on sight and stays down
       const role = rec.tags.find(tag => tag === 'civilian' || tag === 'police' || tag === 'homeless');
       const patrol = Array.isArray(rec.state.patrol) ? rec.state.patrol.filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) : [];
       if (rec.state.nav && app.nav) { const n = rec.state.nav; if (Number.isFinite(rec.state.look)) styleCivilian(e, rec.state.look, rec.state.kind); e.social = app.nav.walker(e, { ...n, seed: n.seed ?? this.actors.indexOf(e) + 1 }); continue; }   // navmesh walker (navwalk.js)
@@ -80,12 +91,12 @@ export class Runtime {
       if (role && patrol.length) e.cityLod = { actor: e, phase: this.actors.indexOf(e) };
       e.social = role && patrol.length ? new Civilian(app, e, patrol, { role, kind: rec.state.kind, place: rec.state.place }) : new Social(app, e, this.interact, this.barks);
     }   // fighters get needs, manners and moods (npc.js)
-    this.rules = new RuleWorld(app, this.interact); this.race = new RaceWorld(app); this.comp = new ComponentWorld(app);
+    this.rules = new RuleWorld(app, this.interact); this.race = new RaceWorld(app); this.comp = new ComponentWorld(app); this.gadgets = new GadgetWorld(app, this);
     this.fps = null; { const plan = app.lv && app.lv.plan; if (plan && plan.mode === 'fps') { app.shooter.loadout = (plan.loadout || []).slice(); app.shooter.enter({ loadout: app.shooter.loadout }).catch(e => console.warn('fps', e)); this.fps = createFpsBridge(app, this, plan); } }   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
     const P = app.player; this.before = { spawn: app.spawn.slice() };
     if (spawn) { const [sx, sy, sz] = spawn.transform.position, sw = spawn.transform.rotation[1]; app.spawn = [sx, sz, sw, sy]; }
-    else if (app.level) app.spawn = [0, 0, Math.PI, 0];
-    if (spawn || app.level) { P.respawn(app.spawn[0], app.spawn[1], app.spawn[2], app.spawn[3] ?? undefined); app.rig.setView(app.spawn[2] + Math.PI, 0.22, 5.2); app.rig.snap(); }
+    else if (app.level) app.spawn = app.levelSpawn || [0, 0, Math.PI, 0];
+    if (spawn || app.level) { P.respawn(app.spawn[0], app.spawn[1], app.spawn[2], app.spawn[3] ?? undefined); app.cam.target.set(P.pos.x, P.pos.y + 1.5 * P.scale, P.pos.z); app.rig.setView(app.spawn[2] + Math.PI, 0.22, 5.2); app.rig.snap(); }
     P.lock = null; app.guns.reset();
     if (spawn?.tags.includes('soma-03') && app.phys.ready) this.soma = new ProvingGround(this);
     else if (app.level && app.phys.ready && !this.fps) {
@@ -94,11 +105,18 @@ export class Runtime {
     }
     if (spawn?.tags.includes('quay-job')) this.job = QuayJob.create(this);
     // a blank level is a proving ground: every weapon Horde has (pistol, rifle, shotgun, magnum, SMG) plus the repeater, in your hands from the start. Keys 1-6 draw them, X holsters.
-    if (!this.soma && app.terrain.preset === 'blank' && !(app.lv.plan && app.lv.plan.mode === 'fps')) { for (const id of ['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater']) app.guns.give(id); app.guns.cur && app.guns.equip(null); if (!window.__N0_PLAYER__) app.ui.toast('All weapons: keys 1 to 6 to draw, X to holster', 4500); }
+    if (app.lv.plan && app.lv.plan.skate && P.soma) setBoard(P, true);
+    const arms = app.lv.plan && app.lv.plan.weapons || 'all';   // a game may start you empty-handed: session.set {weapons:'none'}
+    if (arms === 'all' && !this.soma && app.terrain.preset === 'blank' && !(app.lv.plan && app.lv.plan.mode === 'fps')) { for (const id of ['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater']) app.guns.give(id); app.guns.cur && app.guns.equip(null); if (!window.__N0_PLAYER__) app.ui.toast('All weapons: keys 1 to 6 to draw, X to holster', 4500); }
+  }
+  // a fighter made during Play (a spawner): the same body, balance and shooter target as a placed one
+  addFoe(kind, x, y, z, yaw) {
+    const A = this.a, e = A.combat.add(kind, x, z, yaw, { y }); e.pos.y = y; e.prev.copy(e.pos); A.phys.teleport(e); e.noRespawn = true; if (e.brain) e.brain.aggro = true; this.actors.push(e);
+    if (this.responders) { this.responders.push(e); e.soma = new Response(e, e.scale > 1.1 ? 'heavy' : 'regular'); } this.fps && this.fps.add(e); return e;
   }
   step(dt) {
     this.job?.step(dt);
-    this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.fps && this.fps.tick(); this.rules.tick(dt); this.comp.tick(dt); this.race.tick(dt); this.barks.update(dt); this.traffic && this.traffic.tick(dt); this.cull && this.cull.tick();
+    this.t += dt; const A = this.a, P = A.player, g = P && P.alive && !A.driving; this.interact.tick(dt); this.fps && this.fps.tick(); this.rules.tick(dt); this.comp.tick(dt); this.gadgets.tick(dt); this.race.tick(dt); this.barks.update(dt); this.traffic && this.traffic.tick(dt); this.cull && this.cull.tick();
     // day and night: while a level plays the clock runs (a full day in 8 real minutes); the authored time of day is put back on stop
     if (A.env && !A.noCycle && A.session.owner() === 'play') { if (this.time0 === undefined) this.time0 = A.env.p.time; this.dayAcc = (this.dayAcc || 0) + dt; if (this.dayAcc >= 0.5) { A.env.set({ time: (A.env.p.time + this.dayAcc * 0.05) % 24 }); this.dayAcc = 0; } }
     for (const k of this.pick) {
@@ -120,7 +138,7 @@ export class Runtime {
     this.job?.dispose();
     this.soma?.dispose();
     if (this.responders) for (const actor of this.responders) delete actor.soma;
-    const A = this.a; A.player.clearFall(); this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); if (this.time0 !== undefined && A.env) A.env.set({ time: this.time0 }); this.traffic && this.traffic.dispose(); this.traffic = null; this.cull && this.cull.dispose(); this.cull = null; A.grab.release(); A.seats.dispose(); A.driving = null; for (const p of this.platforms) p.dispose(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
+    const A = this.a; A.player.clearFall(); this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.gadgets.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); if (this.time0 !== undefined && A.env) A.env.set({ time: this.time0 }); this.traffic && this.traffic.dispose(); this.traffic = null; this.cull && this.cull.dispose(); this.cull = null; A.grab.release(); A.seats.dispose(); A.driving = null; for (const p of this.platforms) p.dispose(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
     for (const e of this.actors) { e.social && e.social.dispose && e.social.dispose(); A.combat.remove(e); } for (const o of this.hidden) { o.visible = true; skipSubtree(o, false); }
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }

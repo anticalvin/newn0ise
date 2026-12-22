@@ -12,6 +12,7 @@ import { createModels } from './modellib.js';
 import { createWorldModes } from './world-modes.js';
 import { createBiomes } from './biomes.js';
 const BIOME_ENV = { city: { time: 17.6, cloud: 0.3, wind: 0.3, windAng: 0, sea: 0.4, tide: 0 }, desert: { time: 14.5, cloud: 0.04, wind: 0.6, windAng: 0.8, sea: 0.3, tide: 0 }, highlands: { time: 9.5, cloud: 0.55, wind: 0.7, windAng: -0.6, sea: 0.7, tide: 0 } };
+import { createKits } from './kits.js';
 import { createEditor } from './editor3d.js';
 import { createPost } from './post.js';
 import { createShooter } from './weapons.js';
@@ -133,7 +134,7 @@ const app = {
   // input ownership lives in app.session (session.js): session.owner() / session.input
   slowmo(scale, dur) { this.slow.s = clamp(1 - (1 - scale) * TUNE.slowmo, 0.02, 1.5); this.slow.until = performance.now() + dur * 1000; },
   stepFx(a, x, z, sp) { const h = terrain.hAt(x, z); if (h > water.level + 0.1) sand.burst(x, h, z, sp > 4 ? 30 : 18, 0.8 + sp * 0.25, 0.9, 0.18); },
-  enterLevel() { this.exitArena(); this.arenaOff = levelArena(this); if (this.editor) this.editor.S.tab = 'level'; },
+  enterLevel() { this.levelSpawn = null; this.exitArena(); this.arenaOff = levelArena(this); if (this.editor) { this.editor.S.tab = 'level'; this.editor.S.fresh = true; } },
   exitArena() { if (this.arenaOff) { this.arenaOff(); this.arenaOff = null; } core.noSave = false; },
   focusPoint() { return this.mode === 'explore' ? player.pos.clone() : (this.hit ? this.hit.clone() : this.cam.target.clone()); },
   afterTerrain(force) {
@@ -199,7 +200,7 @@ const app = {
     return [sx, sz, -Math.PI / 2];
   },
   // preset 'blank' | 'coast': same engine, same tools, same commands
-  newScene(preset, seed = 101) {
+  newScene(preset, seed = 101) { core.backdrop = false;
     this.resources && this.resources.load([]); this.prefabs && this.prefabs.load([]); this.geoSets && this.geoSets.load([]);   // a new scene is a new project as far as stable ids go; saved projects bring their registry back on open
     this.economy = new Economy(); this.cityPlan = null;   // a new world starts with its own wallet; a city build sets cityPlan
     const island = preset === 'island'; if (island) preset = 'blank';   // 'island' is the old flat island (kept for tests and the Combat lab); 'blank' is the empty level space
@@ -348,13 +349,13 @@ player = app.combat.addPlayer(0, 0, 0); app.player = player; app.character = pla
 app.cam.target.set(player.pos.x, player.pos.y + 1.45, player.pos.z);
 
 // ---- initial scene: the coast is the backdrop behind the start sheet ----
-app.newScene('coast'); core.hist = []; core.ptr = 0;
+app.newScene('coast'); core.hist = []; core.ptr = 0; core.backdrop = true;   // scenery, not the user's work: it must never replace their autosave
 app.rig.setView(Math.PI / 2 + 0.35, 0.2, 5.4); app.rig.snap();
 phys.init().then(ok => { if (!ok) ui.toast('Physics engine could not load, using the simple built-in solver'); });
 
-// A test yard: every catalog model dropped from a little height as a real rigid body, plus crates, barrels and boulders. dx/dz is where the first row starts.
+// A test yard: every original catalog model (not the free model kit, which has hundreds) dropped from a little height as a real rigid body, plus crates, barrels and boulders. dx/dz is where the first row starts.
 app.physicsYard = (cx = 0, cz = 8) => {
-  const ids = [...app.assets.items.keys()].filter(id => app.assets.meta(id).collider !== 'none' || id.startsWith('kenney.') || id.startsWith('nature.')); let n = 0; const cols = 7;
+  const ids = [...app.assets.items.keys()].filter(id => !app.assets.meta(id).kit).filter(id => app.assets.meta(id).collider !== 'none' || id.startsWith('kenney.') || id.startsWith('nature.')); let n = 0; const cols = 7;
   for (const id of ids) { const i = n++, x = cx + ((i % cols) - (cols - 1) / 2) * 5.5, z = cz + Math.floor(i / cols) * 5.5, y = terrain.hAt(x, z) + 1.2 + (i % 3) * 0.9;
     try { entities.create({ prefab: 'asset', parameters: { assetId: id }, transform: { position: [x, y, z], rotation: [0, (i * 0.7) % 6.28, 0] }, components: { collider: { type: 'dynamic' } } }); } catch (e) { console.warn('yard', id, e.message); } }
   const drop = (x, z, r, kind, up) => boulders.add(x, terrain.hAt(x, z) + (kind === 'boulder' ? r : r * 1.1) + 0.05 + up, z, r, undefined, kind);
@@ -362,6 +363,7 @@ app.physicsYard = (cx = 0, cz = 8) => {
   return n;
 };
 async function start(choice) {
+  core.backdrop = false;
   if (choice === 'breakwater' || choice === 'blackwater') {
     const result = await app.projects.open(choice);
     if (!result.ok) return ui.toast(result.msg);
@@ -424,7 +426,7 @@ app.nav = new NavService(app);   // Recast navigation (lazy wasm), walkers and t
 app.events = app.events || new Events(); app.economy = new Economy(); app.shop = createShop(app);   // one wallet and one shop runtime for every world (economy.js, shop.js)
 app.editor = createEditor(app);
 app.post = createPost(app);
-app.shooter = createShooter(app); app.aimv = createAimView(app); app.handling = HANDLING; app.handlingProfiles = HANDLING_PROFILES;  app.StreamedCar = StreamedCar; app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);
+app.shooter = createShooter(app); app.aimv = createAimView(app); app.handling = HANDLING; app.handlingProfiles = HANDLING_PROFILES;  app.StreamedCar = StreamedCar; app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app); app.kits = createKits(app);
 for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel, templates.ground]) app.engine.use(t);
 app.start = start;
 // Direct links run before the desktop workspace patches app.start.
@@ -457,7 +459,7 @@ function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h
 const QUAL = { low: { pr: 1, shadow: THREE.BasicShadowMap }, med: { pr: 1.5, shadow: THREE.PCFShadowMap }, high: { pr: 2, shadow: THREE.PCFShadowMap }, ultra: { pr: 2.5, shadow: THREE.PCFSoftShadowMap } };
 let qual = QUAL[document.documentElement.dataset.quality] ? document.documentElement.dataset.quality : 'high';
 const maxPr = () => Math.min(devicePixelRatio, QUAL[qual].pr);
-let pr = Math.min(1,maxPr()), frames = 0, acc = 0; renderer.shadowMap.type = QUAL[qual].shadow; renderer.setPixelRatio(pr); resize(); addEventListener('resize', resize);
+let pr = Math.min(1.5,maxPr()), frames = 0, acc = 0; renderer.shadowMap.type = QUAL[qual].shadow; renderer.setPixelRatio(pr); resize(); addEventListener('resize', resize);
 function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); pr = Math.min(Math.max(pr, 0.7), maxPr()); renderer.setPixelRatio(pr); resize(); }
 app.quality = qual; app.setQuality = setQuality;
 setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
@@ -488,9 +490,11 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
       } else if (car) { car.input.thr = I.mv.y; car.input.str = -I.mv.x; car.input.hb = I.jumpHeld ? 1 : 0; P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.take('jump'); I.take('punch'); I.take('kick'); I.take('dodge'); }
       else {
         const y = app.cam.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y), m = I.mv;
-        P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.walk = !!m.walk; P.intent.analog = m.analog; P.intent.crouch = I.keys.has('control');
+        P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.walk = !!m.walk; P.intent.analog = m.analog; P.intent.crouch = I.keys.has('control') || !!I.crouchHeld;
+        { const slide = P.intent.crouch && !I.wasCrouch; I.wasCrouch = P.intent.crouch; if (owner === 'play' && slide && m.run) P.trySlide(); }
         P.tryJump(I.take('jump'), I.jumpHeld);
-        if (owner === 'play') { const pu = I.take('punch'), ki = I.take('kick'); if (G.cur) { if (pu) G.fireEdge = true; } else { if (pu) P.tryAttack('p'); if (ki) P.tryAttack('k'); } if (I.take('dodge')) P.tryDodge(P.intent.mx, P.intent.mz); P.setBlock(I.blockHeld && !G.cur); }
+        // C or B: slide at a sprint, otherwise dodge or roll; keep holding to stay low
+        if (owner === 'play') { const pu = I.take('punch'), ki = I.take('kick'); if (G.cur) { if (pu) G.fireEdge = true; } else { if (pu) P.tryAttack('p'); if (ki) P.tryAttack('k'); } if (I.take('dodge') && !(m.run && P.trySlide())) P.tryDodge(P.intent.mx, P.intent.mz); I.crouchHeld = I.dodgeHeld && P.state === 'free' && P.stateT > 0.12 && !P.board; P.setBlock(I.blockHeld && !G.cur); }
         else { I.take('punch'); I.take('kick'); I.take('dodge'); P.setBlock(false); }
       }
     } else { P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.clearEdges(); if (car) { car.input.thr = car.input.str = 0; } }
@@ -508,7 +512,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (ui.xmbOpen && (ui.startOpen || ui.xmbPause) && !app.bench && !app.hold) { last = now; return; }
+  if (ui.xmbOpen && (ui.startOpen || ui.xmbPause) && !app.bench && !app.hold && !app.capture?.waiting) { last = now; return; }
   app.frameId = now; rust.frame(now - last);   // one engine call per frame: frame-time ring and fixed-step clock
   const elapsed = Math.min(.5, (now-last)/1000), dt = Math.min(0.05, elapsed); last = now; shared.uTime.value += dt;
   if (app.bench) app.bench.drive(dt, camera);   // ?bench=1: fixed flythrough + measurement (bench.js); runs before any module takes the frame
@@ -520,14 +524,15 @@ function frame(now) {
       const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.max(55, cu.far - 15); app.ui && app.ui.toast && app.ui.toast('Running slow: lowering shadows and draw distance', 3500); }
     else if (fps > 58 && pr < maxPr()) { pr = Math.min(maxPr(), pr + 0.125); renderer.setPixelRatio(pr); resize(); }
     else if (fps > 56 && pr >= maxPr() - 1e-6 && (app.perfLevel || 0) > 0) { app.perfLevel--; const sun = app.env && app.env.sun; if (sun) { sun.castShadow = true; if (app.perfLevel === 0) { sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } } const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.min(85, cu.far + 15); } app.pr = pr; acc = 0; frames = 0; }
-  if (app.engine.frame('pre', dt) || app.engine.present('pre', dt)) { app.hud.gameplay.hide(); tele.tick(now); return; }
+  if (app.engine.frame('pre', dt) || app.engine.present('pre', dt, { still: app.phone.open && app.phone.foreign() })) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }   // a game with its own scene stands still while you read the phone over it
   if (app.hold) { renderer.render(scene, camera); return; }   // tests drive the fixed step by hand
   const inp = input.poll(dt), c = app.cam;
   if (ui.modalOpen()) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; }
+  if (app.phone.open) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; input.clearEdges(); }   // the phone has your hands: only its screen answers
   if (app.gamemode && app.gamemode.wheelOn) { inp.lx = inp.ly = 0; inp.mx = inp.mz = 0; inp.jump = false; }   // the open weapon wheel owns the stick and the mouse: nothing aims or walks behind it
   if (inp.lx || inp.ly) { const ks = app.aimv.armed() && app.aimv.view === 'tp' ? AIM_SENS[app.aimv.state] : 1; app.orbit(inp.lx * 200 * ks, inp.ly * 200 * ks); }
-  const layer = { inp, now, input, render: () => renderer.render(scene, camera), after: () => tele.tick(now) };
-  if (app.engine.present('input', dt, layer)) { app.hud.gameplay.hide(); tele.tick(now); return; }
+  const layer = { inp, now, input, render: () => { app.phone.cameraApply(camera); renderer.render(scene, camera); app.phone.afterRender(); }, after: () => tele.tick(now) };
+  if (app.engine.present('input', dt, layer)) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }
   if (app.engine.frame('input', dt, layer)) return;
   // movement relative to the camera; the edit camera pans with the same keys
   const fx0 = -Math.sin(c.yaw), fz0 = -Math.cos(c.yaw), rx0 = Math.cos(c.yaw), rz0 = -Math.sin(c.yaw);
@@ -573,7 +578,7 @@ function frame(now) {
   app.hud.update(dt); app.gamemode.tick(); fx.update(dt, renderer); app.lab.update(alpha);
   entities.tick(dt); app.streaming.tick(dt); app.weather.update(dt, camera); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); app.sandw.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
   if (sand.mesh.visible) sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
-  if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); app.capture.afterRender(); } if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
+  if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }
 requestAnimationFrame(frame);
 { const bq = new URLSearchParams(location.search).get('bench'); if (bq) import('./bench.js').then(m => { app.bench = new m.Bench(app, rust, { seconds: +bq > 1 ? +bq : 20 }); }); }

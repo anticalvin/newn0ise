@@ -1,15 +1,16 @@
 // On-foot fighting in the streamed world (South Africa): fists and a pistol, built on Core's shared pieces instead of a second combat system.
-// Punches use the character's own jab / cross / hook action overlays (src/core/character.js ACTIONS) and the same timings as the Core brawler (ATTACKS);
+// Punches and kicks are Core's own strikes (src/core/moves.js) with their poses from src/core/character.js;
 // the pistol uses the shared weapon table (weapondata.js) and the one Arsenal state machine (magazine, reserve, reload). Targets are the living-world
 // pedestrians and cars (sim.js): a hit pedestrian falls and gets up, people near a fight or a shot panic and run, a shot car stops, then speeds off.
 // Controls (on foot): 1 fists, 2 pistol, J or a left click to punch / fire, hold the right mouse button to aim (pistol), R to reload.
 import * as THREE from 'three';
 import { Arsenal } from '../../../src/core/arsenal.js';
 import { ALL_WEAPON_STATS } from '../../../src/core/weapondata.js';
-import { ATTACKS } from '../../../src/core/actor.js';
+import { STRIKES, choose, vary, MAX_CHAIN } from '../../../src/core/moves.js';
+import { mulberry } from '../../../src/core/charmotion.js';
 import { poseWeapon } from '../../../src/core/weaponpose.js';
 
-const COMBO = ['jab', 'cross', 'hook'], GUNS = ['pistol', 'rifle', 'shotgun', 'revolver', 'smg'], GUN_KEYS = { 2: 'pistol', 3: 'rifle', 4: 'shotgun', 5: 'revolver', 6: 'smg' };
+const GUNS = ['pistol', 'rifle', 'shotgun', 'revolver', 'smg'], GUN_KEYS = { 2: 'pistol', 3: 'rifle', 4: 'shotgun', 5: 'revolver', 6: 'smg' };
 const def = id => { const w = ALL_WEAPON_STATS[id]; return w ? { ...w, cooldown: 1 / w.rps } : null; };
 
 export class Brawl {
@@ -79,10 +80,15 @@ export class Brawl {
   }
   camYaw() { const c = this.w.a.camera; c.getWorldDirection(this.dir); return Math.atan2(this.dir.x, this.dir.z); }
   punch() {
-    if (this.act && this.actT < ATTACKS[this.act].cancel) return;               // too early to chain
-    this.combo = this.comboT > 0 ? (this.combo + 1) % COMBO.length : 0; this.act = COMBO[this.combo]; this.actT = 0; this.hitDone = false; this.comboT = 0.75; this.stance = 2.5;
+    if (this.act && this.actT < this.move.cancel) return;               // too early to chain
+    this.combo = this.comboT > 0 ? (this.combo + 1) % MAX_CHAIN : 0; this.actT = 0; this.hitDone = false; this.comboT = 0.75; this.stance = 2.5;
     const tg = this.target(3.2, 0.2, this.camYaw()) || this.target(2.2, -0.5, this.w.walker.yaw), p = this.w.walker;
     p.yaw = tg ? Math.atan2(tg.x - p.x, tg.z - p.z) : this.camYaw(); this.lock = tg; this.stats.punches++;
+    // the same strikes as everywhere else in Core (moves.js): range, speed and the last few swings decide, the dice settle it, a kick closes some combinations
+    const dice = this.dice || (this.dice = mulberry(0x51f15e)), last = this.lastMoves || (this.lastMoves = []), dist = tg ? Math.hypot(tg.x - p.x, tg.z - p.z) : 1.6, speed = p.speed || 0, kick = this.combo >= 2 && dice() < 0.35 ? 'k' : 'p';
+    let name = choose(kick, { dist, speed: 0, chain: this.combo, last, low: !!tg && (tg.rig ? tg.rig.hp : tg.hp ?? 100) < 35 }, dice); const ch = this.w.a.character;
+    this.move = vary(name, { approach: speed, plant: ch && ch.plantNow ? ch.plantNow() : 0, chain: this.combo }, dice); this.act = this.move.anim; last.push(name); if (last.length > 5) last.shift();
+    if (ch) { ch.style = this.move.style; ch.reach = Math.max(-1, Math.min(1, (dist - 1.1) * 2)); ch.plant = ch.plantNow ? ch.plantNow() : 0; }
   }
   fire() {
     const r = this.arsenal.fire(); if (r === 'empty') { this.w.say(this.arsenal.state && this.arsenal.state.reserve > 0 ? 'Reloading…' : 'Out of ammo · B spawns another gun', 1200); return; } if (r !== 'fired') return;
@@ -156,10 +162,10 @@ export class Brawl {
     const head = h >= 1.48, leg = h < 0.5, crit = head || leg, k = head ? 3.25 : leg ? 0.8 : 1.3;      // a pistol round (20): head 65, body 26, knee 16
     this.hurt(a, { bullet: true, dmg: base * k, push: (head ? 9 : 6) * Math.min(2.2, 0.6 + base / 25), fell: head ? 0.9 : leg ? 0.75 : 0.12 + base / 300, crit, yaw });
   }
-  /* fists: jab, cross, hook. The hook is the heavy one. */
-  punched(a, combo, yaw) {
-    const k = [{ dmg: 8, push: 4.2, fell: 0.05 }, { dmg: 12, push: 7, fell: 0.15 }, { dmg: 18, push: 11, fell: 0.4, crit: true }][combo];
-    this.hurt(a, { ...k, crit: !!k.crit, yaw });
+  /* bare hands and feet: the strike's own damage and push, scaled for the street. Finishers are the ones that put people down. */
+  punched(a, A, yaw) {
+    if (typeof A === 'string') A = STRIKES[A];
+    const end = A.role === 'finish'; this.hurt(a, { dmg: A.dmg * 1.4, push: A.kb * 1.9, fell: end ? 0.4 : A.role === 'link' ? 0.15 : 0.05, crit: end, yaw });
   }
   panic(x, z, r) { const T = this.w.sim.time; for (const a of this.w.sim.actors.values()) { if (a.tier !== 'near' && a.tier !== 'medium') continue; if (Math.hypot(a.x - x, a.z - z) < r) { a.panic = Math.max(a.panic || 0, T + 10 + Math.random() * 6); if (a.kind === 'ped' && Math.random() < 0.5) a.dir = -a.dir; } } }
   tracer(a, b) { const i = this.tn++ % 8, P = this.tracerGeo.attributes.position; P.setXYZ(i * 2, a.x, a.y, a.z); P.setXYZ(i * 2 + 1, b.x, b.y, b.z); P.needsUpdate = true; this.tracerLife[i] = 0.06; }
@@ -171,10 +177,10 @@ export class Brawl {
     for (const k of this.pickups.slice()) { k.t += dt; const gx = k.x - W.origin.x, gz = k.z - W.origin.z; k.g.position.set(gx, W.heightAt(k.x, k.z) + 0.55 + Math.sin(k.t * 2.4) * 0.06, gz); k.g.rotation.y = k.spin + k.t * 1.2; if (Math.hypot(W.walker.x - k.x, W.walker.z - k.z) < 1.4) this.pickUp(k); }
     if (this.flash.intensity > 0) this.flash.intensity = Math.max(0, this.flash.intensity - dt * 90);
     if (this.act) {
-      const A = ATTACKS[this.act]; this.actT += dt;
+      const A = this.move; this.actT += dt;
       if (this.lock && this.actT < 0.12) { const p = W.walker, dx = this.lock.x - p.x, dz = this.lock.z - p.z, d = Math.hypot(dx, dz); if (d > A.reach * 0.8) { const step = Math.min(d - A.reach * 0.7, A.lunge * dt); p.x += dx / d * step; p.z += dz / d * step; } }
       if (!this.hitDone && this.actT >= A.hit[0]) { this.hitDone = true; const p = W.walker, tg = this.target(A.reach + 0.6, 0.35, p.yaw);
-        if (tg) { this.stats.hits++; this.punched(tg, this.combo, p.yaw);
+        if (tg) { this.stats.hits++; this.punched(tg, A, p.yaw);
           const ox = W.origin.x, oz = W.origin.z; this.spark(tg.x - ox, W.heightAt(tg.x, tg.z) + 1.5, tg.z - oz, 0xfff0d0); W.a.camera.userData.shake = (W.a.camera.userData.shake || 0) + A.trauma; this.panic(p.x, p.z, 20); } }
       if (this.actT >= A.dur) this.act = null;
     }
@@ -196,7 +202,7 @@ export class Brawl {
       return {speed:w.speed,vf,vs,streetWalk:true,depth:0,leanR:0,leanF:0,stance:0,landT:0,actT:0,onGround:w.onGround,vy:w.vy,swim:w.swim||0,
         ground};
     }
-    return { speed: w.speed, vf, vs, streetWalk:true, ground, onGround: w.onGround, vy: w.vy || 0, depth: 0, leanF: 0, leanR: 0, stance: this.weapon === 'fists' && this.stance > 0 ? 1 : 0, act: this.act, actT: this.actT, actHold: false, blocking: false, landT: 0,
+    return { speed: w.speed, vf, vs, streetWalk:true, ground, onGround: w.onGround, vy: w.vy || 0, depth: 0, leanF: 0, leanR: 0, stance: this.weapon === 'fists' && this.stance > 0 ? 1 : 0, act: this.act, actT: this.actT / (this.act && this.move.tempo || 1), actHold: false, blocking: false, landT: 0,
       weaponPose: this.weapon !== 'fists' && (this.aiming || this.stance > 0) ? { mode: this.recoil > 0.2 ? 'fire' : this.arsenal.reloading ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(new THREE.Vector3()), recoil: this.recoil, reload: this.arsenal.reloading ? 1 : 0 } : null };
   }
   poseAfter(dt, st) { const ch = this.w.a.character; if (ch && ch.gun && typeof st === 'object') poseWeapon(ch, dt, st); }

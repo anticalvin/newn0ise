@@ -1,15 +1,17 @@
-// XMB shell: the one menu system for Core. A horizontal category bar (Play, Create, Projects, Library, Settings, Help), a vertical item list per category, a context menu on every item,
+// XMB shell: the one menu system for Core. A horizontal category bar (Home, Create, Projects, Library, Settings, Help, Development), a vertical item list per category, a context menu on every item,
 // a live wave background (or a blurred scene when a scene is loaded), a boot sequence, and the pause overlay over a frozen scene.
 // It owns no engine state: it reads and drives the app through ui.on('before:/after:') hooks, app.projects, app.files, app.save and n0.workspace.
 // Input: keyboard, gamepad and touch all become the same actions (up down left right ok back options pause next prev) in act(). The session's input ownership comes from ui.modalOpen() (see ui.js).
+import { GAMES } from '../kits.js';
 import { xi } from './icons.js';
 import { createWave, paletteFor, THEMES } from './wave.js';
 
-const PK = 'n0.core.xmb';
+const PK = 'n0.core.xmb', SESSION = 'n0.core.started';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const loadPrefs = () => { try { return { theme: 'auto', wave: true, booted: false, ...JSON.parse(localStorage.getItem(PK) || '{}') }; } catch (e) { return { theme: 'auto', wave: true, booted: false }; } };
 const ago = t => { const s = Math.max(0, (Date.now() - t) / 1000); if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago'; if (s < 86400 * 30) return Math.floor(s / 86400) + ' d ago'; return new Date(t).toLocaleDateString(); };
 export const fmtBytes = n => n == null ? '—' : n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
+const score = on => { try { window.n0iseSound && window.n0iseSound.menu && window.n0iseSound.menu(on); } catch (e) { /* sound is optional */ } };
 const snd = n => { try { window.n0iseSound && window.n0iseSound.play(n); } catch (e) { /* sound is optional */ } };
 
 // a small generated picture for seed projects that have no render yet: sky, sun or moon, ridges, seeded from the id
@@ -37,8 +39,7 @@ export function mountXmb(n0) {
   // ---------- DOM ----------
   const root = document.createElement('div'); root.id = 'xmb'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'n0ise Core menu'); root.setAttribute('aria-modal', 'true');
   root.innerHTML = `<canvas class="x-wave" aria-hidden="true"></canvas><div class="x-fallback" aria-hidden="true"></div><div class="x-scrim" aria-hidden="true"></div>
-  <header class="x-top"><div class="x-brand"><b>n0ise</b><span>CORE / ASTRA</span><i id="x-where"></i></div><div class="x-clock" id="x-clock" aria-hidden="true"></div></header>
-  <button id="x-find">Search Core <kbd>/</kbd></button>
+  <header class="x-top"><div class="x-brand"><b>n0ise</b><span>Core</span><i id="x-where"></i></div><button id="x-find">${xi('search', 18)}<span>Search</span><kbd>/</kbd></button><div class="x-clock" id="x-clock" aria-hidden="true"></div></header>
   <div id="x-search" hidden><section>
     <input id="x-query" placeholder="Find games, tools and settings" aria-label="Search Core" autocomplete="off">
     <div id="x-results"></div><small>↑ ↓ &nbsp; Navigate　 Enter &nbsp; Open　 Esc &nbsp; Close</small>
@@ -48,7 +49,7 @@ export function mountXmb(n0) {
   <div class="x-prog" id="x-prog" hidden role="status"><div><b id="x-prog-t"></b><i><u id="x-prog-b"></u></i><small id="x-prog-s"></small></div></div>
   <div class="x-ctx" id="x-ctx" role="menu" hidden></div>
   <div class="x-dlg" id="x-dlg" role="alertdialog" aria-modal="true" hidden><div class="x-card"><b id="x-dlg-t"></b><div id="x-dlg-b"></div><div class="x-row" id="x-dlg-r"></div></div></div>
-  <div class="x-boot" id="x-boot" hidden aria-hidden="true"><div class="x-mark"><b>n0ise</b><span>CORE / ASTRA</span></div><small>Press any key or tap to skip</small></div>`;
+  <div class="x-boot" id="x-boot" hidden aria-hidden="true"><div class="x-mark"><b>n0ise</b><span>Core</span></div><small>Press any button</small></div>`;
   document.body.appendChild(root);
   const $ = id => root.querySelector('#' + id), catsEl = $('x-cats'), colsEl = $('x-cols'), ctxEl = $('x-ctx'), dlgEl = $('x-dlg'), hintsEl = $('x-hints'), stage = $('x-stage');
   const wave = createWave(root.querySelector('.x-wave'));
@@ -60,7 +61,7 @@ export function mountXmb(n0) {
   };
   const waveWanted = () => prefs.wave && wave.ok && !lowQ() && !reduced();
   const syncBackground = () => {
-    const scene = S.hasScene || S.mode === 'pause'; root.dataset.bg = scene ? 'scene' : 'wave'; root.dataset.static = waveWanted() ? '0' : '1';
+    const scene = S.hasScene || S.mode === 'pause'; root.dataset.bg = scene ? 'scene' : 'wave'; root.dataset.static = waveWanted() ? '0' : prefs.wave && wave.ok && !lowQ() ? 'still' : '1';
     if (!scene && waveWanted() && S.open) wave.start(); else { wave.stop(); if (!scene && !waveWanted() && wave.ok && prefs.wave && !lowQ()) wave.still(); }
   };
   const tickClock = () => { const d = new Date(); $('x-clock').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
@@ -183,14 +184,15 @@ export function mountXmb(n0) {
     return [
       ...(S.hasScene && a.handling ? [projectBraking()] : []),
       val('theme', 'Colour theme', 'palette', 'Time of day follows the month and the hour. Or pick one colour.', () => (THEMES.find(t => t[0] === prefs.theme) || THEMES[0])[1], d => { const i = (THEMES.findIndex(t => t[0] === prefs.theme) + d + THEMES.length) % THEMES.length; prefs.theme = THEMES[i][0]; savePrefs(); applyPalette(); }),
-      val('wave', 'Wave background', 'wave', 'The animated ribbons behind the menu. Off gives a still gradient.', () => prefs.wave ? 'On' : 'Off', () => { prefs.wave = !prefs.wave; savePrefs(); syncBackground(); }),
+      val('wave', 'Wave background', 'wave', reduced() ? 'The silk behind the menu. It is still because reduced motion is on. Set Motion to Full to let it move.' : 'The moving silk behind the menu. Off gives a plain background.', () => prefs.wave ? 'On' : 'Off', () => { prefs.wave = !prefs.wave; savePrefs(); syncBackground(); }),
       val('volume', 'Volume', 'volume', 'One volume for every menu sound and the music.', () => Math.round((N.volume ?? 1) * 100) + '%', d => { N.setVolume && N.setVolume(Math.round(((N.volume ?? 1) + d * 0.1) * 10) / 10); }, () => { N.setVolume && N.setVolume(((N.volume ?? 1) + 0.1) > 1.001 ? 0 : (N.volume ?? 1) + 0.1); }),
       val('mute', 'Mute', 'mute', 'Silence every menu sound and the music.', () => N.muted ? 'Muted' : 'Sound on', () => { N.setMute && N.setMute(!N.muted); }),
-      val('music', 'Ambient music', 'music', 'A quiet generated bed behind the menu.', () => N.music && N.music() ? 'On' : 'Off', () => { N.ambient && N.ambient(!(N.music && N.music())); }),
+      val('music', 'Menu music', 'music', 'A slow original piece, played live by the browser. It fades out when a scene opens.', () => N.music && N.music() ? 'On' : 'Off', () => { N.ambient && N.ambient(!(N.music && N.music())); }),
       val('quality', 'Quality', 'gauge', 'Render scale and shadows. Low also stops the wave.', () => ({ low: 'Low', med: 'Medium', high: 'High', ultra: 'Ultra' })[html.dataset.quality] || 'High', d => { const q = ['low', 'med', 'high', 'ultra'], i = (q.indexOf(html.dataset.quality || 'high') + d + q.length) % q.length; window.n0ui && window.n0ui.setPref ? window.n0ui.setPref('quality', q[i]) : (html.dataset.quality = q[i]); setTimeout(syncBackground, 50); }),
       val('motion', 'Motion', 'motion', 'Reduce turns off the wave, springs and transitions.', () => ({ system: 'System', full: 'Full', reduce: 'Reduced' })[(window.n0ui && window.n0ui.prefs.motion) || 'system'], d => { const m = ['system', 'full', 'reduce'], cur = (window.n0ui && window.n0ui.prefs.motion) || 'system', i = (m.indexOf(cur) + d + m.length) % m.length; window.n0ui && window.n0ui.setPref && window.n0ui.setPref('motion', m[i]); setTimeout(() => { syncBackground(); }, 50); }),
       { id: 'more', label: 'All settings', icon: 'settings', desc: 'Glass, tooltips, controller and clearing local data.', open: () => { close(true); window.n0ui && window.n0ui.settings && window.n0ui.settings(); } },
-      { id: 'boot', label: 'Replay boot', icon: 'boot', desc: 'Show the start-up sequence again.', open: () => boot(true) },
+      val('startup', 'Start-up sequence', 'boot', 'Show the title and play the start-up sound when Core opens. Once per tab.', () => prefs.startup === false ? 'Off' : 'On', () => { prefs.startup = prefs.startup === false; savePrefs(); }),
+      { id: 'boot', label: 'Replay start-up', icon: 'boot', desc: 'Show the start-up sequence again.', open: () => boot(true) },
     ];
   }
 
@@ -234,26 +236,32 @@ export function mountXmb(n0) {
         { id: 'console', label: 'Console', icon: 'console', desc: 'Type commands, the same ones an AI can send.', open: () => { close(); ui.toggleConsole(true); } }] });
       cats.push({ id: 'projects', label: 'Projects', icon: 'projects', items: projectItems() });
     } else {
-      cats.push({ id: 'play', label: 'Development', icon: 'play', items: [
+      const recents = S.data.stored.slice(0, 4).map(p => ({ id: 'r:' + p.id, label: p.name, icon: 'cube', thumb: p.thumb, desc: 'Edited ' + ago(p.updated) + ' · ' + p.scenes + ' scene' + (p.scenes === 1 ? '' : 's'), open: () => openProject(p.id), info: () => projectInfo(p.id) }));
+      cats.push({ id: 'home', label: 'Home', icon: 'home', items: [
         ...(scene ? [{ id: 'resume', label: 'Resume', icon: 'resume', desc: 'Back to ' + esc(a.name || 'your scene') + '.', open: () => close() }] : []),
-        ...(a.core.hasSave() ? [{ id: 'continue', label: 'Continue', icon: 'recent', desc: 'Pick up your last autosaved scene.', open: launch('continue') }] : []),
         ...(a.geo && a.geo.active ? [{ id: 'leave', label: 'Return to local scene', icon: 'back', desc: 'Leave South Africa and go back to the scene you were editing.', open: () => { a.geo.close(); render(true); } }] : []),
-        ...slotItems('load'),
+        ...(a.core.hasSave() ? [{ id: 'continue', label: 'Continue', icon: 'recent', desc: 'Pick up your last autosaved scene.', open: launch('continue') }] : []),
+        ...slotItems('load').slice(0, 4), ...recents,
+        { id: 'home-new', pic: pic('blank'), label: 'New level', icon: 'blank', desc: 'An empty grid and a sky. Build it, then press Play.', open: launch('project:blank-level') },
+        { id: 'home-play', pic: pic('third'), label: 'Play the course', icon: 'person', desc: 'Run, climb the stairs and ride the platform to the orange arch.', open: launch('project:starter-third') },
+        { id: 'home-open', label: 'Open a file', icon: 'folderopen', desc: 'A .n0project, .n0save, .n0scene or .n0world from your device. You can also drop one onto the page.', open: () => a.files.openFile() }] });
+      cats.push({ id: 'play', label: 'Development', icon: 'lab', items: [
         { id:'demo-lock', label:S.unlocked ? 'Lock demos' : 'Unlock demos', icon:'game', desc:'Experimental worlds and labs. The first visit sets a password for this browser only. Direct links remain public.', open:toggleDemos },
         ...(S.unlocked ? [
-        { id:'quay-job', label:'Blackwater', icon:'car', desc:'The Quay Job · Fight security, steal the diamond and outrun the patrol.', open:launch('blackwater') },
+        { id:'quay-job', label:'Blackwater', icon:'car', desc:'The Quay Job · One diamond, two guards and a way out. Go in quietly or don’t.', open:launch('blackwater') },
         { id:'harbour-run', label:'Breakwater', icon:'car', desc:'Race the dock clock. Cross Amber, Teal and Coral in 90 seconds. F to drive, hold Q for weapons.', open:launch('breakwater') },
-        { id:'blackwater', label:'Edit Blackwater', icon:'car', desc:'Explore the jewellery store, guard posts and pursuit route.', open:launch('project:blackwater') },
+        { id:'blackwater', label:'Edit Blackwater', icon:'car', desc:'Change the shop, streets, guards and boathouse, then play your version.', open:launch('project:blackwater') },
         { id:'breakwater', label:'Edit Breakwater', icon:'car', desc:'Inspect the harbour course, change checkpoints in Build → Game, then export your own version.', open:launch('project:breakwater') },
         ...LABS.map(([id, n, ic, d]) => ({ id: 'l:' + id, label: n, icon: ic === 'game' ? 'lab' : ic, desc: d, open: launch(id) })),
         ...EXAMPLES.map(([id, name, ic, d]) => ({ id: 'ex:' + id, label: name, icon: ic, desc: d, open: launch(id), ctx: [{ id: 'open', label: 'Open', icon: 'open', run: launch(id) }, { id: 'duplicate', label: 'Duplicate to Projects', icon: 'duplicate', hidden: ['world', 'leviathan', 'first-light', 'horde', 'horde-tps'].includes(id), run: async () => { await ws.launch(id); setTimeout(async () => { const r = await a.projects.save(name + ' copy'); ui.toast(r.msg); }, 2500); } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(name, [['Name', name], ['About', d]]) }] }))] : [])] });
       cats.push({ id: 'create', label: 'Create', icon: 'create', items: [
-        { id: 'blank', label: 'Blank level', icon: 'blank', desc: 'An empty grid floor and a sky. Build a level from pieces, props, pickups, fighters and a car, then Play it.', open: launch('project:blank-level') },
-        { id:'first', label:'First person', icon:'target', desc:'A practice range with weapons, health pickups and a timed mission.', open:launch('project:starter-fps') },
-        { id:'third', label:'Third person', icon:'person', desc:'Edit the course or press E to climb the stairs and ride the platform to the orange arch.', open:launch('project:starter-third') },
-        { id:'drive', label:'Driving', icon:'car', desc:'Start with a car, a ramp and a block. Press F beside the car to drive.', open:launch('project:vehicle-yard') },
-        { id:'platform', label:'Platformer', icon:'game', desc:'Build on a playable coin course with a finish flag.', open:launch('project:coin-run') },
-        ...BIOMES.map(([id, n, ic, d]) => ({ id: 'b:' + id, label: n, icon: ic, desc: d, open: launch('biome:' + id) })),
+        { id: 'blank', pic: pic('blank'), label: 'Blank level', icon: 'blank', desc: 'An empty grid floor and a sky. Build a level from pieces, props, pickups, fighters and a car, then Play it.', open: launch('project:blank-level') },
+        { id: 'first', pic: pic('first'), label:'First person', icon:'target', desc:'A practice range with weapons, health pickups and a timed mission.', open:launch('project:starter-fps') },
+        { id: 'third', pic: pic('third'), label:'Third person', icon:'person', desc:'Edit the course or press E to climb the stairs and ride the platform to the orange arch.', open:launch('project:starter-third') },
+        { id: 'drive', pic: pic('drive'), label:'Driving', icon:'car', desc:'Start with a car, a ramp and a block. Press F beside the car to drive.', open:launch('project:vehicle-yard') },
+        { id: 'platform', pic: pic('platform'), label:'Platformer', icon:'game', desc:'Build on a playable coin course with a finish flag.', open:launch('project:coin-run') },
+        ...GAMES.map(([id, n, d]) => ({ id: 'g:' + id, label: n, icon: { racer: 'car', stunts: 'car', brawler: 'person', shooter: 'target', open: 'city' }[id] || 'game', desc: d + '. Plays at once; every piece can be changed.', open: async () => { await ws.launch('project:blank-level'); for (let i = 0; i < 60 && !a.level; i++) await new Promise(r => setTimeout(r, 100)); a.editor.startGame(id, n); } })),
+        ...BIOMES.map(([id, n, ic, d]) => ({ id: 'b:' + id, pic: pic(id), label: n, icon: ic, desc: d, open: launch('biome:' + id) })),
         ...(scene ? [{ id: 'edit', label: 'Edit this scene', icon: 'edit', desc: 'Sculpt, place and build in ' + esc(a.name || 'the scene') + '.', open: () => { close(true); if (a.mode !== 'edit') a.setMode('edit'); } }] : []),
         { id: 'import', label: 'Import a world', icon: 'upload', desc: 'Open a .n0world or .n0scene file.', open: () => a.files.openFile() }] });
       cats.push({ id: 'projects', label: 'Projects', icon: 'projects', items: projectItems() });
@@ -262,6 +270,7 @@ export function mountXmb(n0) {
         ...(a.importer ? a.importer.list().map(m => ({ id: 'm:' + m.id, label: m.name, icon: 'cube', desc: (m.license || 'No licence') + ' · ' + (m.tris || '?') + ' triangles', open: () => { if (scene) { close(true); a.core.exec({ cmd: 'asset.place', assetId: m.id }); } }, info: () => [['Id', m.id], ['Licence', m.license], ['Evidence', m.licenseEvidence], ['Source', m.source], ['Triangles', String(m.tris || '—')]],
           ctx: [{ id: 'open', label: 'Place in scene', icon: 'open', run: () => { if (scene) { close(true); a.core.exec({ cmd: 'asset.place', assetId: m.id }); } } }, { id: 'delete', label: 'Delete', icon: 'delete', danger: true, run: async () => { if (await ask({ title: 'Delete "' + m.name + '"?', body: 'The model is removed from this browser. Projects that use it will lose it unless you saved them first.', ok: 'Delete', danger: true })) { await a.importer.remove(m.id); refresh(); } } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(m.name, [['Id', m.id], ['Licence', m.license], ['Evidence', m.licenseEvidence]]) }] })) : []),
         { id: 'char', label: 'Character', icon: 'person', desc: 'Build the person you play as.', open: () => { location.href = 'character.html'; } },
+        { id: 'apps', label: 'Other n0ise apps', icon: 'open', desc: 'Studio, 3D, Character, Camera and the rest.', open: () => { window.n0ui && window.n0ui.switcher ? window.n0ui.switcher(true) : (location.href = 'hub.html'); } },
         { id: 'studio', label: 'More 3D tools', icon: 'layers', desc: 'Sigil, Material, Build, Sculpt, Photo to 3D and the model viewer.', open: () => { location.href = '3d.html'; } }] });
     }
     cats.push({ id: 'settings', label: 'Settings', icon: 'settings', items: settingsItems() });
@@ -273,10 +282,7 @@ export function mountXmb(n0) {
       { id: 'cmd', label: 'Console', icon: 'console', desc: 'Type commands, the same ones an AI can send.', open: () => { close(true); ui.toggleConsole(true); } },
       { id: 'about', label: 'About and licences', icon: 'info', desc: 'Third-party code and assets, with their licences.', open: () => { window.open('THIRD_PARTY.md', '_blank'); } }] });
     if (S.mode !== 'pause') {
-      const demos = cats.shift();
-      const recent = demos.items.splice(0, demos.items.findIndex(item => item.id === 'demo-lock'));
-      cats[1].items.unshift(...recent);
-      cats.splice(3, 0, demos);
+      cats.push(cats.splice(cats.findIndex(c => c.id === 'play'), 1)[0]);   // experiments sit last, behind their lock
     }
     return cats;
   }
@@ -293,6 +299,7 @@ export function mountXmb(n0) {
 
   // ---------- render ----------
   const curCat = () => S.cats[S.cat], curItems = () => (curCat() ? curCat().items : []), selOf = i => Math.max(0, Math.min((S.cats[i] ? S.cats[i].items.length : 1) - 1, S.sel[S.cats[i] && S.cats[i].id] || 0));
+  const pic = id => 'assets/core/menu/' + id + '.webp';
   const curItem = () => curItems()[selOf(S.cat)];
   const iconHtml = (it, size) => it.thumb ? `<img src="${esc(it.thumb)}" alt="" draggable="false">` : it.svg ? it.svg : xi(it.icon, size);
   function render(keepFocus = true) {
@@ -307,10 +314,9 @@ export function mountXmb(n0) {
   }
   function layout() {
     const item = curItem(), preview = $('x-preview');
-    preview.hidden = curCat()?.id !== 'create' || !item;
+    preview.hidden = S.mode === 'pause' || !item || !(item.pic || item.thumb || item.svg);
     if (!preview.hidden) {
-      preview.innerHTML = '<small>ASTRA &nbsp; / &nbsp; NEW SCENE</small>' + xi(item.icon, 104)
-        + '<strong>' + esc(item.label) + '</strong><p>' + esc(item.desc) + '</p>';
+      preview.innerHTML = '<div class="x-pv">' + (item.pic ? '<img src="' + esc(item.pic) + '" alt="">' : iconHtml(item)) + '</div><strong>' + esc(item.label) + '</strong><p>' + (item.desc || '') + '</p>';
     }
     root.style.setProperty('--cat', S.cat);
     S.cats.forEach((c, i) => {
@@ -380,11 +386,11 @@ export function mountXmb(n0) {
 
   // ---------- open / close ----------
   function open(mode = 'menu') {
-    if (S.open && S.mode === mode) return; const was = S.open; S.mode = mode; S.open = true; ui.xmbOpen = true; ui.xmbPause = true; ui.root.classList.add('xmb-open'); html.dataset.xmb = 'open';
-    root.hidden = false; root.dataset.mode = mode; root.classList.remove('on'); S.layer = 'list'; closeCtx(true); dlgEl.hidden = true;
+    if (S.open && S.mode === mode) return; if (S.layer === 'boot') return; const was = S.open; S.mode = mode; S.open = true; ui.xmbOpen = true; ui.xmbPause = true; ui.root.classList.add('xmb-open'); html.dataset.xmb = 'open';
+    root.hidden = false; root.dataset.mode = mode; if (!S.starting) { root.classList.remove('on'); wave.rise = 1; wave.riseTo = null; } S.layer = 'list'; closeCtx(true); dlgEl.hidden = true;
     if (!was) { S.cat = 0; }
     S.hasScene = S.hasScene || mode === 'pause'; applyPalette(); tickClock(); render(false); syncBackground(); refresh(true);
-    setTimeout(() => { if (S.open) { root.classList.add('on'); focusCur(); } }, 34); if (!was) snd(prefs.booted ? 'chime' : 'tick');
+    setTimeout(() => { if (S.open) { root.classList.add('on'); focusCur(); } }, 34); if (!was && !S.starting) snd('chime'); if (!S.starting) score(true);
     if (a.session && a.session.pause) a.session.pause();
     try { a.ui.updHist(); } catch (e) { /* fine */ }
     startPad();
@@ -392,7 +398,7 @@ export function mountXmb(n0) {
   function close(silent) {
     if (S.layer === 'search') dismissSearch();
     if (!S.open) return; S.open = false; ui.xmbOpen = false; ui.xmbPause = false; ui.root.classList.remove('xmb-open'); delete html.dataset.xmb; closeCtx(true); if (!dlgEl.hidden) closeDlg(-1);
-    root.classList.remove('on'); wave.stop(); if (!silent) snd('back'); setTimeout(() => { if (!S.open) root.hidden = true; }, reduced() ? 0 : 420);
+    root.classList.remove('on'); wave.stop(); score(false); if (!silent) snd('back'); setTimeout(() => { if (!S.open) root.hidden = true; }, reduced() ? 0 : 420);
     if (a.session && a.session.resume && !ui.startOpen) a.session.resume();
     if (ui.startOpen) { ui.hideStart(); }
     const c = document.getElementById('c'); c && c.focus && c.focus({ preventScroll: true });
@@ -562,25 +568,31 @@ export function mountXmb(n0) {
   const startPad = () => { if (!padRaf) padRaf = requestAnimationFrame(pollPad); };
   addEventListener('gamepadconnected', startPad); if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) startPad();
 
-  // ---------- boot ----------
-  let bootT = 0;
+  // ---------- start-up ----------
+  // A title over a flat line of light. The first press plays the start-up sound (browsers allow sound only after one), the wave rises and the menu flies in under the fading title.
+  // The menu is live from the moment of the press: the rest is decoration and never blocks input. With no press it opens by itself, silently.
+  let bootT = 0, introT = 0;
+  const startedThisTab = () => { try { return sessionStorage.getItem(SESSION) === '1'; } catch (e) { return false; } };
   function boot(force) {
-    const el = $('x-boot'); if (!force && prefs.booted) return false;
-    if (S.open && force) { ctxEl.hidden = true; }
-    S.layer = 'boot'; el.hidden = false; el.classList.remove('go'); root.hidden = false; root.classList.add('on'); S.bootWas = S.open; if (!S.open) { S.open = true; ui.xmbOpen = true; ui.root.classList.add('xmb-open'); html.dataset.xmb = 'open'; S.bootOpened = true; } startPad();
-    applyPalette(); syncBackground(); if (waveWanted()) wave.start(); requestAnimationFrame(() => el.classList.add('go'));
-    const swell = setTimeout(() => snd('swell'), 250), chime = setTimeout(() => snd('chime'), 1900); bootT = setTimeout(endBoot, reduced() ? 1600 : 3600); S.bootTimers = [swell, chime];
+    const el = $('x-boot'); if (!force && (prefs.startup === false || startedThisTab())) return false;
+    clearTimeout(introT); root.classList.remove('x-intro'); ctxEl.hidden = true; S.layer = 'boot'; S.mode = 'menu'; S.open = true; ui.xmbOpen = ui.xmbPause = true; ui.root.classList.add('xmb-open'); html.dataset.xmb = 'open';
+    el.hidden = false; el.className = 'x-boot'; root.hidden = false; root.dataset.mode = 'menu'; root.classList.add('on', 'x-title'); startPad();
+    applyPalette(); wave.rise = .03; wave.riseTo = null; syncBackground(); score(false); requestAnimationFrame(() => el.classList.add('go'));
+    clearTimeout(bootT); requestAnimationFrame(() => requestAnimationFrame(() => { if (S.layer === 'boot') bootT = setTimeout(endBoot, 9000); }));   // counted from the first painted frame, so a slow load does not skip the title
     return true;
   }
   function endBoot() {
-    if (S.layer !== 'boot') return; clearTimeout(bootT); (S.bootTimers || []).forEach(clearTimeout); $('x-boot').hidden = true; S.layer = 'list'; prefs.booted = true; savePrefs();
-    if (S.bootOpened) { S.bootOpened = false; S.open = false; ui.xmbOpen = ui.xmbPause = false; ui.root.classList.remove('xmb-open'); delete html.dataset.xmb; if (ui.startOpen) { S.mode = 'menu'; open('menu'); } else root.hidden = true; } else { render(false); focusCur(); }
+    if (S.layer !== 'boot') return; clearTimeout(bootT); const el = $('x-boot'); try { sessionStorage.setItem(SESSION, '1'); } catch (e) { /* private mode */ }
+    prefs.booted = true; savePrefs(); S.layer = 'list'; S.starting = true; S.open = false; wave.riseTo = 1; if (!waveWanted()) { wave.rise = 1; wave.still(); }
+    const N = window.n0iseSound; const cue = N && N.startup ? N.startup() : Promise.resolve(false); cue.then(() => score(S.open)).catch(() => {});
+    root.classList.remove('x-title'); open('menu'); S.starting = false; el.classList.add('out');
+    root.classList.add('on'); if (!reduced()) root.classList.add('x-intro'); introT = setTimeout(() => { root.classList.remove('x-intro'); el.hidden = true; }, reduced() ? 700 : 2600);
   }
 
   // ---------- hooks into the UI (no engine patches) ----------
   const offs = [];
   offs.push(ui.on('after:showStart', () => { if (S.layer === 'boot') { S.mode = 'menu'; return; } S.mode = 'menu'; S.open = false; open('menu'); }));
-  offs.push(ui.on('after:hideStart', () => { S.hasScene = true; if (S.open && S.mode === 'menu') { S.open = false; ui.xmbOpen = ui.xmbPause = false; ui.root.classList.remove('xmb-open'); delete html.dataset.xmb; closeCtx(true); root.classList.remove('on'); wave.stop(); setTimeout(() => { if (!S.open) root.hidden = true; }, 420); } if (a.session && a.session.resume) a.session.resume(); }));
+  offs.push(ui.on('after:hideStart', () => { S.hasScene = true; if (S.layer === 'boot') { clearTimeout(bootT); S.layer = 'list'; $('x-boot').hidden = true; root.classList.remove('x-title'); } if (S.open && S.mode === 'menu') { S.open = false; ui.xmbOpen = ui.xmbPause = false; ui.root.classList.remove('xmb-open'); delete html.dataset.xmb; closeCtx(true); root.classList.remove('on'); wave.stop(); score(false); setTimeout(() => { if (!S.open) root.hidden = true; }, 420); } if (a.session && a.session.resume) a.session.resume(); }));
   offs.push(ui.on('after:brand', () => { if (S.open) layout(); }));
   a.core.on(() => { if (S.open && S.layer === 'list' && S.mode === 'pause' && curCat() && curCat().id === 'edit') refreshSoon(); });
   new MutationObserver(() => { if (S.open) syncBackground(); }).observe(html, { attributes: true, attributeFilter: ['data-quality', 'data-motion'] });
@@ -591,6 +603,7 @@ export function mountXmb(n0) {
   if (direct) { S.hasScene = true; if (window.__N0_PLAYER__) { root.dataset.player = '1'; } }
   else if (ui.startOpen) { S.hasScene = false; if (!boot(false)) { S.open = false; open('menu'); } }
 
-  n0.xmb = { open, close, toggle, act, boot, refresh, state: S, prefs, progress, ask, showInfo, get isOpen() { return S.open; }, wave, currentItem: () => curItem(), categories: () => S.cats.map(c => c.id) };
+  const show = id => { const i = S.cats.findIndex(c => c.id === id); if (i >= 0) { S.cat = i; layout(); focusCur(); } };
+  n0.xmb = { open, close, show, toggle, act, boot, refresh, state: S, prefs, progress, ask, showInfo, get isOpen() { return S.open; }, wave, currentItem: () => curItem(), categories: () => S.cats.map(c => c.id) };
   return n0.xmb;
 }

@@ -83,6 +83,7 @@ export function createGame(app) {
 
   // ---- coins: third-person platforming over floating platforms ----
   async function startCoins() {
+    app.levelSpawn = app.spawn = [0, 0, 0, 0]; app.player.respawn(0, 0, 0, 0); app.cam.target.set(0, 1.5, 0); app.rig.setView(Math.PI, 0.26, 6.4); app.rig.snap();   // face the course
     G.time = 75; G.score = 0; G.got = 0; coins = []; const path = [[0, 6, 1.0], [3, 10, 1.7], [-2, 14, 2.4], [-6, 18, 3.1], [-3, 23, 3.8], [3, 25, 4.5], [8, 21, 5.2], [10, 15, 5.9], [8, 9, 6.6]];
     await app.assets.ensure('kenney.platform.medium'); const psz = app.assets.size('kenney.platform.medium');
     for (const [x, z, h] of path) app.core.exec({ cmd: 'asset.place', assetId: 'kenney.platform.medium', position: [x, app.terrain.hAt(x, z) + h - psz[1] * 2.2, z], scale: 2.2 });

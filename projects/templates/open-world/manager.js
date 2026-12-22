@@ -639,7 +639,7 @@ export class GeoWorld {
       this.t.stream += dt; if (this.t.stream > 0.25) { this.t.stream = 0; this.stream(); this.storeTick(); }
       const yaw = c.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw), mvx = fx * inp.mz + rx * inp.mx, mvz = fz * inp.mz + rz * inp.mx;
       const dtc = Math.min(dt, 0.05);
-      const key=a.input.keys.has('o');
+      const key=a.input.keys.has('u');
       if(key&&!this.panelKey)this.panel();
       this.panelKey=key;
       const swimming=w.swimming;

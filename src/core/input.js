@@ -32,7 +32,7 @@ export class Input {
       if (play && app.guns && !app.geo.active && !e.repeat && app.mode === 'explore' && (k === 'x' || k === 'r' || k === '1' || k === '2' || k === '3' || k === '4' || k === '5' || k === '6')) { const G = app.guns; if (k === 'x') G.equip(null); else if (k === 'r') G.reload(); else G.equip(['pistol', 'rifle', 'shotgun', 'revolver', 'smg', 'repeater'][+k - 1]); return; }
       if (play && e.key === 'Tab') { e.preventDefault(); app.combat.toggleLock(); return; }
       this.keys.add(k);
-      if (play && !app.geo.active && (k === 'j' || k === 'k' || k === 'c')) { if (k === 'j') this.edge.punch = true; else if (k === 'k') this.edge.kick = true; else this.edge.dodge = true; return; }
+      if (play && !app.geo.active && (k === 'j' || k === 'k' || k === 'c')) { if (k === 'j') this.edge.punch = true; else if (k === 'k') this.edge.kick = true; else { this.edge.dodge = true; this.dodgeHeld = true; } return; }
       if (play && !app.geo.active && app.mode === 'explore' && app.lv && (k === 'g' || k === 'v')) { const r = app.lv.speak(k === 'g' ? 'greet' : 'insult'); if (!r.ok && r.code === 'npc.none') app.ui.toast(r.msg); return; }
       if (k === 'm' && !app.geo.active && app.fx) { app.fx.sound = !app.fx.sound; app.ui.toast(app.fx.sound ? 'Sound on' : 'Sound off'); return; }
       if (k === ' ') { e.preventDefault(); this.jumpEdge = true; this.edge.jump = true; this.jumpHeld = true; }
@@ -60,8 +60,8 @@ export class Input {
       else if (k >= '1' && k <= '8') app.ui.pickToolIndex(+k - 1);
       else if (k === 'escape') app.ui.closeAll();
     });
-    addEventListener('keyup', e => { const k = e.key.toLowerCase(); this.keys.delete(k); if (k === ' ') this.jumpHeld = false; });
-    addEventListener('blur', () => { this.keys.clear(); this.jumpHeld = false; });
+    addEventListener('keyup', e => { const k = e.key.toLowerCase(); this.keys.delete(k); if (k === ' ') this.jumpHeld = false; if (k === 'c') this.dodgeHeld = false; });
+    addEventListener('blur', () => { this.keys.clear(); this.jumpHeld = this.dodgeHeld = false; });
     addEventListener('gamepadconnected', () => { this.pad.connected = true; app.ui.toast('Gamepad connected'); });
     addEventListener('gamepaddisconnected', () => { this.pad.connected = false; this.pad.active = false; });
     canvas.addEventListener('contextmenu', e => e.preventDefault());

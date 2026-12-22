@@ -12,7 +12,7 @@ export function createCapture(app) {
   const toast = m => app.ui && app.ui.toast && app.ui.toast(m);
   const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const C = {
-    get recording() { return !!rec; }, get elapsed() { return rec ? (performance.now() - rec.t0) / 1000 : 0; }, get marks() { return rec ? rec.markers.length : 0; },
+    get recording() { return !!rec; }, get waiting() { return !!wantStill; }, get elapsed() { return rec ? (performance.now() - rec.t0) / 1000 : 0; }, get marks() { return rec ? rec.markers.length : 0; },
     // a still is taken right after the next render, because the canvas only holds the picture then
     still(label) { if (!stage()) return { ok: false, msg: 'No scene is running.' }; return new Promise(res => { wantStill = { label, res }; }); },
     afterRender() { if (!wantStill) return; const w = wantStill; wantStill = null; try { const st = stage(), pose = st.cameraPose(), id = nextId('k', DIRECTION.stills), r = exec({ cmd: 'direction.stillput', id, label: w.label || 'Still ' + id.slice(1), thumb: st.thumb(), mark: pose }); if (r.ok) { r.still = id; toast('Still saved. It is in Scene.'); } w.res(r); } catch (e) { w.res({ ok: false, msg: 'Could not save the still: ' + e.message }); } },
