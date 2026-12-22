@@ -350,7 +350,7 @@ export function createEditor(app) {
       if (S.tool === 'room') w.appendChild(chip('Roof', S.roof, () => { S.roof = !S.roof; ed.panelBuild(p); })); p.appendChild(w);
       p.appendChild(el('p', 'hint2', S.tool === 'wall' ? 'Drag on the ground (or on a floor) from one end of the wall to the other.' : S.tool === 'room' ? 'Drag a rectangle. You get a floor, four walls with a door and windows, and a roof.' : 'Drag a rectangle for a floor.'));
     }
-    if (app.level) { const lv = el('div', 'row level-actions'); lv.append(chip('Play', false, () => app.lv.play(), 'Play the level (E)'), chip('Sample level', false, () => { const n = sampleLevel(app); app.ui.toast(n + ' objects placed'); app.ui.updHist(); ed.panelBuild(p); }, 'Place a small example level'), chip('Save level', false, () => app.lv.saveFile(), 'Download a .n0level.json'), chip('Open level', false, () => app.lv.openFile(), 'Open a .n0level.json')); p.appendChild(lv); }
+    if (app.level) { const lv = el('div', 'row level-actions'); lv.append(chip('Sample level', false, () => { const n = sampleLevel(app); app.ui.toast(n + ' objects placed'); app.ui.updHist(); ed.panelBuild(p); }, 'Place a small example level'), chip('Save level', false, () => app.lv.saveFile(), 'Download a .n0level.json'), chip('Open level', false, () => app.lv.openFile(), 'Open a .n0level.json')); p.appendChild(lv); }
     const tabs = el('div', 'row library-tabs'), library = el('select');
     library.setAttribute('aria-label', 'Object library');
     for (const [id, label] of [['level', 'Level kit'], ['kit', 'Build pieces'], ['assets', 'Props and buildings'], ['models', 'Models'], ['online', 'Online CC0']]) {

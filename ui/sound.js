@@ -1,10 +1,10 @@
 /* n0ise interface sounds: a handful of original, synthesised cues (no audio files).
    One place maps deliberate input (click, Enter, arrows, Escape, gamepad) to a cue.
    Silent until the first user gesture, never on hover, never while typing, throttled,
-   off by default for reduced-motion users. Pages can call window.n0iseSound.play(name). */
+   off by default for reduced-motion users, except in Core, where sound is part of the menu. Pages can call window.n0iseSound.play(name). */
 const KEY = 'n0ise.sound';
 const LEVELS = [['off', 0], ['low', .35], ['medium', .7]];
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.hasAttribute('data-core-boot');
 let level = 1;
 try { const v = localStorage.getItem(KEY); level = v === null ? (reduced ? 0 : 1) : Math.max(0, Math.min(2, +v | 0)); } catch (_) { level = reduced ? 0 : 1; }
 
@@ -69,7 +69,7 @@ const CUES = {
 };
 const GAP = { nav: 70, focus: 90, toggle: 80, tick: 45, tock: 70 };
 /* XMB: global volume and mute (one place), plus the quiet ambient bed. The shell sets html[data-xmb] while it is open and plays its own cues, so the generic arrow / Escape / pad cues stand down. */
-const XK = 'n0.sound.x'; let X = { vol: 1, mute: false, music: false };
+const XK = 'n0.sound.x'; let X = { vol: 1, mute: false, bgm: true };
 try { X = { ...X, ...JSON.parse(localStorage.getItem(XK) || '{}') }; } catch (_) { /* default */ }
 const saveX = () => { try { localStorage.setItem(XK, JSON.stringify(X)); } catch (_) { /* private mode */ } };
 const xmbOpen = () => document.documentElement.dataset.xmb === 'open';
@@ -146,7 +146,7 @@ let repaint = () => {};
 function setLevel(n) {
   level = Math.max(0, Math.min(2, n | 0));
   try { localStorage.setItem(KEY, level); } catch (_) {}
-  repaint();
+  repaint(); musicSync();
 }
 function button() {
   if (document.getElementById('n0iseSound')) return;
@@ -177,30 +177,36 @@ function button() {
 }
 if (document.body) button(); else addEventListener('DOMContentLoaded', button);
 
-/* ambient bed: a slow four-chord pad (detuned sines through a low-pass) with an occasional soft bell. Quiet by design; off until the user turns it on. */
-let bed = null;
-const CHORDS = [[196, 247, 294, 392], [174.6, 220, 262, 349], [164.8, 207.7, 247, 330], [185, 233, 277, 370]];
-function bedChord(i) {
-  if (!bed) return; const a = audio(); if (!a) return; const t = a.currentTime + .05, len = 9;
-  CHORDS[i % CHORDS.length].forEach((f, k) => [-1, 1].forEach(d => {
-    const o = a.createOscillator(), g = a.createGain(); o.type = k % 2 ? 'triangle' : 'sine'; o.frequency.value = f * (1 + d * .0015); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.018, t + 3.5); g.gain.linearRampToValueAtTime(0, t + len + 1.5);
-    o.connect(g); g.connect(bed.out); o.start(t); o.stop(t + len + 1.6);
-  }));
-  if (Math.random() < .6) { const f = CHORDS[i % 4][2] * 4, o = a.createOscillator(), g = a.createGain(), at = t + 2 + Math.random() * 4; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.012, at + .01); g.gain.exponentialRampToValueAtTime(.0001, at + 2.4); o.connect(g); g.connect(bed.out); o.start(at); o.stop(at + 2.5); }
-  bed.timer = setTimeout(() => bedChord(i + 1), len * 1000);
+/* menu score (ui/music.js, loaded the first time it is needed). The menu shell says when it may play; the user's Music switch, mute, the sound level and a hidden tab decide whether it does.
+   Browsers start audio only after a tap or a key press, so a request made earlier waits for the first one. */
+let score = null, scoreLoad = null, wantScore = false, scoreOut = null;
+const musicOn = () => X.bgm !== false;
+const scoreLevel = () => X.mute ? 0 : LEVELS[level][1] * X.vol * 1.5;
+const touched = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
+async function loadScore() {
+  if (score) return score; const a = audio(); if (!a) return null;
+  scoreLoad ||= import('./music.js').then(m => {
+    const squash = a.createDynamicsCompressor(); squash.threshold.value = -14; squash.ratio.value = 4; squash.attack.value = .01; squash.release.value = .3;
+    scoreOut = squash; squash.connect(a.destination); return (score = m.createMusic(a, squash));
+  }).catch(() => { scoreLoad = null; return null; });
+  return scoreLoad;
 }
-function ambient(on) {
-  X.music = !!on; saveX();
-  if (!on) { if (bed) { const b = bed; bed = null; clearTimeout(b.timer); try { b.out.gain.setTargetAtTime(0, ctx.currentTime, .4); setTimeout(() => b.out.disconnect(), 1800); } catch (_) { /* already closed */ } } return; }
-  if (bed || X.mute || !LEVELS[level][1]) return; const a = audio(); if (!a) return;
-  const out = a.createGain(), lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; out.gain.value = 0; out.connect(lp); lp.connect(master);
-  out.gain.setTargetAtTime(1, a.currentTime, 1.5); bed = { out, timer: 0 }; bedChord(0);
+let scoreDelay = 0;
+async function syncScore() {
+  const should = () => wantScore && musicOn() && !document.hidden && scoreLevel() > 0 && touched();
+  if (!should()) { if (score) score.stop(); return; }
+  const m = await loadScore(); if (!m || !should()) return;
+  const d = scoreDelay; scoreDelay = 0; m.setLevel(scoreLevel()); m.start(d);
 }
-/* the bed follows mute and volume: it needs a user gesture to start, so a remembered "on" starts on the first pointer or key press */
-function musicSync() { if (X.music && !X.mute && !bed) ambient(true); else if ((X.mute || !X.music) && bed) { const m = X.music; ambient(false); X.music = m; saveX(); } }
-addEventListener('pointerdown', () => { if (X.music && !bed) musicSync(); }, { capture: true, once: false });
+/* menu(true) while the menu is open, menu(false) when a scene takes over */
+function menu(on) { wantScore = !!on; return syncScore(); }
+async function startup() { if (!scoreLevel() || !touched()) return false; const m = await loadScore(); if (!m) return false; m.setLevel(scoreLevel()); m.startup(); scoreDelay = 3.4; return true; }
+function ambient(on) { X.bgm = !!on; saveX(); return syncScore(); }
+const musicSync = () => { if (score) score.setLevel(scoreLevel()); syncScore(); };
+for (const ev of ['pointerup', 'keydown']) addEventListener(ev, () => { if (wantScore && !(score && score.playing)) syncScore(); }, true);
+document.addEventListener('visibilitychange', musicSync);
 
 window.n0iseSound = {
-  ambient, music: () => X.music, get volume() { return X.vol; }, get muted() { return X.mute; },
-  setVolume: v => { X.vol = Math.max(0, Math.min(1, +v || 0)); saveX(); if (ctx && master) master.gain.setTargetAtTime(.55 * LEVELS[level][1] * X.vol, ctx.currentTime, .02); },
+  ambient, menu, startup, music: musicOn, get volume() { return X.vol; }, get muted() { return X.mute; },
+  setVolume: v => { X.vol = Math.max(0, Math.min(1, +v || 0)); saveX(); if (ctx && master) master.gain.setTargetAtTime(.55 * LEVELS[level][1] * X.vol, ctx.currentTime, .02); musicSync(); },
   setMute: m => { X.mute = !!m; if (!m && !LEVELS[level][1]) setLevel(1); saveX(); musicSync(); }, play, setLevel: n => setLevel(typeof n === 'string' ? LEVELS.findIndex(l => l[0] === n) : n), get level() { return LEVELS[level][0]; } };

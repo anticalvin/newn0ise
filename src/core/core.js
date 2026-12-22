@@ -194,7 +194,7 @@ export const niceLabel = l => { l = String(l || ''); for (const [re, f] of HIST)
 export class Core {
   constructor(app) { this.a = app; this.hist = []; this.ptr = 0; this.listeners = new Set(); this.saveT = 0; this.limits = LIMITS; this.muted = false; }
   on(fn) { this.listeners.add(fn); }
-  emit(label) { this.listeners.forEach(f => f(label)); this.dirty(); }
+  emit(label) { if (this.hist.length) this.backdrop = false; this.listeners.forEach(f => f(label)); this.dirty(); }
   push(e) { this.hist.length = this.ptr; this.hist.push(e); this.ptr = this.hist.length; if (this.hist.length > LIMITS.undo) { this.hist.shift(); this.ptr--; } this.emit(e.label); }
   // merge the last n history entries into one undo step (a room is a floor, four walls and a roof, and undoes as one)
   group(n, label) { if (n < 2 || this.ptr < n) return; const es = this.hist.splice(this.ptr - n, n); this.ptr -= n; this.push({ label, undo: () => es.slice().reverse().forEach(e => e.undo()), redo: () => es.forEach(e => e.redo()) }); }
@@ -614,7 +614,7 @@ export class Core {
       economy: a.economy ? a.economy.toJSON() : undefined, city: a.cityPlan ? { seed: a.cityPlan.seed, size: a.cityPlan.n, version: a.cityPlan.version } : undefined,
       ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), ...(DIRECTION.export() ? { direction: DIRECTION.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
   }
-  async load(d) {
+  async load(d) { this.backdrop = false;
     this.checkScene(d);
     const a = this.a; HANDLING.import(d.mechanics); DIRECTION.import(d.direction);   // scenes saved before shared mechanics have none: defaults, nothing changes for them
     for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
@@ -655,7 +655,7 @@ export class Core {
   }
   // Autosave goes to localStorage when it fits and to IndexedDB (no 5 MB limit) when it does not. Failures are shown, not swallowed.
   async autosave() {
-    if (this.noSave) return; const doc = await this.serialize(), ui = this.a.ui; let s;
+    if (this.noSave || this.backdrop) return; const doc = await this.serialize(), ui = this.a.ui; let s;
     try { s = JSON.stringify(doc); } catch (e) { ui && ui.toast('Autosave failed: the scene could not be written (' + e.message + ').'); return; }
     try { localStorage.setItem(KEY, s); try { localStorage.removeItem(KEY + '.idb'); } catch (e) { /* ignore */ } ui && ui.saved(); return; } catch (e) { /* too big for localStorage: fall through to IndexedDB */ }
     try { await putAutosave(doc); try { localStorage.removeItem(KEY); localStorage.setItem(KEY + '.idb', '1'); } catch (e) { /* the flag is best effort */ } ui && ui.saved(); }

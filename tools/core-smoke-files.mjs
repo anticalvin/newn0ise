@@ -117,8 +117,8 @@ tw('files: export player embeds imported assets and hides Tune unless debug', '/
 // ---- XMB shell ----
 tw('xmb: categories, keyboard navigation, context menu, back', '/core.html', async () => {
   const x = n0.xmb; if (x && x.state.layer === 'boot') { x.act('ok'); await wait(400); } if (!x || !x.isOpen) return 'the menu is not open on first load'; const q = s => document.querySelector(s), key = (k, o = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
-  const want = ['create', 'projects', 'library', 'play', 'settings', 'help']; if (JSON.stringify(x.categories()) !== JSON.stringify(want)) return 'categories ' + x.categories();
-  const cat0 = x.state.cat; key('ArrowRight'); await wait(60); if (x.state.cat !== cat0 + 1) return 'ArrowRight did not move to the next category (' + x.state.cat + ')';
+  const want = ['home', 'create', 'projects', 'library', 'settings', 'help', 'play']; if (JSON.stringify(x.categories()) !== JSON.stringify(want)) return 'categories ' + x.categories();
+  while (x.state.cat < x.categories().indexOf('create')) x.act('next'); while (x.categories()[x.state.cat] !== 'create') x.act('prev'); const cat0 = x.state.cat; key('ArrowRight'); await wait(60); if (x.state.cat !== cat0 + 1) return 'ArrowRight did not move to the next category (' + x.state.cat + ')';
   key('Tab'); await wait(60); if (x.state.cat !== cat0 + 2) return 'Tab did not move to the next category (' + x.state.cat + ')';
   key('Tab', { shiftKey: true }); await wait(60); if (x.state.cat !== cat0 + 1) return 'Shift+Tab did not go back (' + x.state.cat + ')'; key('ArrowLeft'); await wait(60); if (x.categories()[x.state.cat] !== 'create') return 'expected the Create category, on ' + x.categories()[x.state.cat];
   const j0 = x.state.sel.create || 0; key('ArrowDown'); await wait(50); if ((x.state.sel.create || 0) !== j0 + 1) return 'ArrowDown did not move the item';
@@ -224,7 +224,7 @@ tw('files: concurrent same-name imports preserve both archives and slots', '/cor
   return (replacement.ok && replacement.id === store.slug(name) && (await store.loadProject(replacement.id)).scenes.main.name === 'Stadium') || 'explicit replace did not update the original';
 });
 
-tests.push(['xmb: search separates launch and edit, Escape restores selection', '/core.html', String(async () => {
+tests.push(['xmb: search finds what is open to everyone, keeps locked demos out, Escape restores selection', '/core.html', String(async () => {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const x = n0.xmb;
   if (x.state.layer === 'boot') { x.act('ok'); await wait(400); }
@@ -235,10 +235,22 @@ tests.push(['xmb: search separates launch and edit, Escape restores selection', 
   if (document.activeElement !== input) return 'search did not take focus';
   input.value = 'breakwater';
   input.dispatchEvent(new Event('input'));
-  const rows = [...document.querySelectorAll('#x-results button')];
-  if (!rows[0]?.textContent.includes('Play') || !rows.some(r => r.textContent.includes('Edit Breakwater'))) return 'missing launch or edit';
+  if (document.querySelector('#x-results button')) return 'a locked demo is searchable';
+  input.value = 'person';
+  input.dispatchEvent(new Event('input'));
+  const rows = [...document.querySelectorAll('#x-results button')], text = rows.map(r => r.textContent);
+  if (!text.some(t => t.startsWith('First person')) || !text.some(t => t.startsWith('Third person'))) return 'missing results: ' + text;
   key('ArrowDown');
   if (!rows[1]?.classList.contains('cur')) return 'search navigation failed';
   key('Escape');
   return x.state.layer === 'list' && before === x.currentItem().id && document.activeElement.classList.contains('x-item');
+})]);
+
+tests.push(['xmb: opening Core never replaces the autosave with the backdrop', '/core.html', String(async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), c = n0.app.core;
+  if (n0.xmb.state.layer === 'boot') { n0.xmb.act('ok'); await wait(300); }
+  let wrote = 0; const saved = n0.app.ui.saved; n0.app.ui.saved = function () { wrote++; return saved.call(this); };
+  c.dirty(); await wait(2200); if (wrote) return 'the backdrop was autosaved';
+  n0.app.newScene('blank'); c.dirty(); for (let i = 0; i < 40 && !wrote; i++) await wait(250);
+  return wrote > 0 || 'a real scene is no longer autosaved';
 })]);

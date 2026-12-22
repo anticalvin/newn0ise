@@ -9,6 +9,7 @@ import { Civilian, styleCivilian } from './citylife.js';
 // Level creator runtime for Core: the empty "Blank" arena, the Play runtime that turns entity records into live physics, fighters, pickups and cars (and takes
 // it all away again on Stop, leaving the records untouched), and .n0level.json import/export. Entities stay the single source of truth.
 import * as THREE from 'three';
+import { patchStandard } from './glsl.js';
 import { levelSurface } from './levelsurface.js';
 import { Car } from './vehicle.js';
 import { Guns, GUNS } from './guns.js';
@@ -29,11 +30,19 @@ const RND = stream('core/level');
 const D2R = Math.PI / 180;
 
 // ---------- the empty space: a 248 m grid floor, a dark void under it, no island, water, palms or grass ----------
+// Distant ground takes the sky's own horizon colour, so a flat level ends in haze and never in a hard line.
+const HAZE = `{ float hz = smoothstep(55., 420., vFogDepth); vec3 hd = normalize(-vViewPosition * mat3(viewMatrix));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(toneMapping(n0SkyFog(hd)), 1.0)).rgb, hz); }`;
+function hazed(mat, app, key) {
+  patchStandard(mat, app.shared, {}, key); const base = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { base(sh, r); const i = sh.fragmentShader.lastIndexOf('}'); sh.fragmentShader = sh.fragmentShader.slice(0, i) + HAZE + '\n}'; };
+  return mat;
+}
 export function levelArena(app) {
   const t = app.terrain, env = app.env, tide0 = env.p.tide; t.h.fill(0); t.paint.fill(0); t.clearSurf(); t.dirtyH = t.dirtyP = true; t.rev++; t.flush();
   const tex = gridTexture().clone(); tex.needsUpdate = true; tex.repeat.set(248, 248);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(248, 248).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8b9199, map: tex, roughness: 0.95, metalness: 0 })); floor.position.y = 0.004; floor.receiveShadow = true; floor.name = 'level-floor';
-  const void_ = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0a0b0d })); void_.position.y = -0.4; void_.name = 'level-void';
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(248, 248).rotateX(-Math.PI / 2), hazed(new THREE.MeshStandardMaterial({ color: 0x8b9199, map: tex, roughness: 0.95, metalness: 0 }), app, 'level-floor')); floor.position.y = 0.004; floor.receiveShadow = true; floor.name = 'level-floor';
+  const void_ = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), hazed(new THREE.MeshStandardMaterial({ color: 0x767c85, roughness: 1, metalness: 0 }), app, 'level-void')); void_.position.y = -0.4; void_.name = 'level-void';
   app.scene.add(floor, void_);
   const vis = [app.water.mesh, app.grass.mesh, app.palms.mesh, t.mesh, app.sand.mesh], was = vis.map(m => m.visible); vis.forEach(m => { m.visible = false; });
   const disposeSurface = levelSurface(app, floor);
@@ -84,8 +93,8 @@ export class Runtime {
     this.fps = null; { const plan = app.lv && app.lv.plan; if (plan && plan.mode === 'fps') { app.shooter.loadout = (plan.loadout || []).slice(); app.shooter.enter({ loadout: app.shooter.loadout }).catch(e => console.warn('fps', e)); this.fps = createFpsBridge(app, this, plan); } }   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
     const P = app.player; this.before = { spawn: app.spawn.slice() };
     if (spawn) { const [sx, sy, sz] = spawn.transform.position, sw = spawn.transform.rotation[1]; app.spawn = [sx, sz, sw, sy]; }
-    else if (app.level) app.spawn = [0, 0, Math.PI, 0];
-    if (spawn || app.level) { P.respawn(app.spawn[0], app.spawn[1], app.spawn[2], app.spawn[3] ?? undefined); app.rig.setView(app.spawn[2] + Math.PI, 0.22, 5.2); app.rig.snap(); }
+    else if (app.level) app.spawn = app.levelSpawn || [0, 0, Math.PI, 0];
+    if (spawn || app.level) { P.respawn(app.spawn[0], app.spawn[1], app.spawn[2], app.spawn[3] ?? undefined); app.cam.target.set(P.pos.x, P.pos.y + 1.5 * P.scale, P.pos.z); app.rig.setView(app.spawn[2] + Math.PI, 0.22, 5.2); app.rig.snap(); }
     P.lock = null; app.guns.reset();
     if (spawn?.tags.includes('soma-03') && app.phys.ready) this.soma = new ProvingGround(this);
     else if (app.level && app.phys.ready && !this.fps) {

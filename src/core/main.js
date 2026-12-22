@@ -133,7 +133,7 @@ const app = {
   // input ownership lives in app.session (session.js): session.owner() / session.input
   slowmo(scale, dur) { this.slow.s = clamp(1 - (1 - scale) * TUNE.slowmo, 0.02, 1.5); this.slow.until = performance.now() + dur * 1000; },
   stepFx(a, x, z, sp) { const h = terrain.hAt(x, z); if (h > water.level + 0.1) sand.burst(x, h, z, sp > 4 ? 30 : 18, 0.8 + sp * 0.25, 0.9, 0.18); },
-  enterLevel() { this.exitArena(); this.arenaOff = levelArena(this); if (this.editor) this.editor.S.tab = 'level'; },
+  enterLevel() { this.levelSpawn = null; this.exitArena(); this.arenaOff = levelArena(this); if (this.editor) this.editor.S.tab = 'level'; },
   exitArena() { if (this.arenaOff) { this.arenaOff(); this.arenaOff = null; } core.noSave = false; },
   focusPoint() { return this.mode === 'explore' ? player.pos.clone() : (this.hit ? this.hit.clone() : this.cam.target.clone()); },
   afterTerrain(force) {
@@ -199,7 +199,7 @@ const app = {
     return [sx, sz, -Math.PI / 2];
   },
   // preset 'blank' | 'coast': same engine, same tools, same commands
-  newScene(preset, seed = 101) {
+  newScene(preset, seed = 101) { core.backdrop = false;
     this.resources && this.resources.load([]); this.prefabs && this.prefabs.load([]); this.geoSets && this.geoSets.load([]);   // a new scene is a new project as far as stable ids go; saved projects bring their registry back on open
     this.economy = new Economy(); this.cityPlan = null;   // a new world starts with its own wallet; a city build sets cityPlan
     const island = preset === 'island'; if (island) preset = 'blank';   // 'island' is the old flat island (kept for tests and the Combat lab); 'blank' is the empty level space
@@ -348,7 +348,7 @@ player = app.combat.addPlayer(0, 0, 0); app.player = player; app.character = pla
 app.cam.target.set(player.pos.x, player.pos.y + 1.45, player.pos.z);
 
 // ---- initial scene: the coast is the backdrop behind the start sheet ----
-app.newScene('coast'); core.hist = []; core.ptr = 0;
+app.newScene('coast'); core.hist = []; core.ptr = 0; core.backdrop = true;   // scenery, not the user's work: it must never replace their autosave
 app.rig.setView(Math.PI / 2 + 0.35, 0.2, 5.4); app.rig.snap();
 phys.init().then(ok => { if (!ok) ui.toast('Physics engine could not load, using the simple built-in solver'); });
 
@@ -362,6 +362,7 @@ app.physicsYard = (cx = 0, cz = 8) => {
   return n;
 };
 async function start(choice) {
+  core.backdrop = false;
   if (choice === 'breakwater' || choice === 'blackwater') {
     const result = await app.projects.open(choice);
     if (!result.ok) return ui.toast(result.msg);
@@ -457,7 +458,7 @@ function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h
 const QUAL = { low: { pr: 1, shadow: THREE.BasicShadowMap }, med: { pr: 1.5, shadow: THREE.PCFShadowMap }, high: { pr: 2, shadow: THREE.PCFShadowMap }, ultra: { pr: 2.5, shadow: THREE.PCFSoftShadowMap } };
 let qual = QUAL[document.documentElement.dataset.quality] ? document.documentElement.dataset.quality : 'high';
 const maxPr = () => Math.min(devicePixelRatio, QUAL[qual].pr);
-let pr = Math.min(1,maxPr()), frames = 0, acc = 0; renderer.shadowMap.type = QUAL[qual].shadow; renderer.setPixelRatio(pr); resize(); addEventListener('resize', resize);
+let pr = Math.min(1.5,maxPr()), frames = 0, acc = 0; renderer.shadowMap.type = QUAL[qual].shadow; renderer.setPixelRatio(pr); resize(); addEventListener('resize', resize);
 function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); pr = Math.min(Math.max(pr, 0.7), maxPr()); renderer.setPixelRatio(pr); resize(); }
 app.quality = qual; app.setQuality = setQuality;
 setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds

@@ -30,6 +30,7 @@ const P = {
   console: '<path d="m5 7 5 5-5 5M12.5 17H19"/>',
   resume: '<circle cx="12" cy="12" r="8.5"/><path d="M10 8.5v7l5.5-3.5z"/>',
   restart: '<path d="M19 12a7 7 0 1 1-2.2-5.1M19 4.5v4h-4"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
   home: '<path d="M4 11 12 4l8 7M6 9.8V20h12V9.8M10 20v-5.5h4V20"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.5l3.5 2"/>',
   storage: '<ellipse cx="12" cy="6.5" rx="7.5" ry="2.8"/><path d="M4.5 6.5v11c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-11M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',

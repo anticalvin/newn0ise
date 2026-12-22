@@ -1,11 +1,11 @@
 // Generates projects/<id>/project.n0project.json for the seed projects and projects/index.json (the registry the start sheet reads).
 // Run: node tools/projects-index.mjs   (committed output; `node tools/projects-index.mjs --check` fails if it is stale)
 import fs from 'node:fs';
-const car = [{ cmd: 'entity.create', prefab: 'build.ramp', position: [0, 0, -14], parameters: { size: [6, 2, 10] } }, { cmd: 'entity.create', prefab: 'build.block', position: [12, 0, -8], parameters: { size: [4, 1, 4] } }, { cmd: 'entity.create', prefab: 'build.cylinder', position: [-10, 0, -6] }, { cmd: 'entity.create', prefab: 'vehicle.car', position: [0, 0, 6] }, { cmd: 'entity.create', prefab: 'spawn.player', position: [4, 0, 8] }];
+const car = [{ cmd: 'entity.create', prefab: 'build.ramp', position: [0, 0, -14], parameters: { size: [6, 2, 10] } }, { cmd: 'entity.create', prefab: 'build.block', position: [12, 0, -8], parameters: { size: [4, 1, 4] } }, { cmd: 'entity.create', prefab: 'build.cylinder', position: [-10, 0, -6] }, { cmd: 'entity.create', prefab: 'vehicle.car', position: [0, 0, 6] }, { cmd: 'entity.create', prefab: 'spawn.player', position: [4, 0, 8], rotationDeg: [0, 200, 0] }];
 import { course } from './soma-course.mjs';
 const piece = (prefab,position,parameters={}) => ({cmd:'entity.create',prefab,position,parameters});
 const traversal = [
-  piece('spawn.player',[0,0,7]),
+  {...piece('spawn.player',[0,0,7]),rotationDeg:[0,180,0]},   // faces the stairs
   {...piece('build.stairs',[0,0,2],{width:3,length:4,height:1.2,steps:8}),rotationDeg:[0,180,0]},
   piece('build.block',[0,0,-1.5],{size:[4,1.2,3],color:'#53736c'}),
   piece('build.platform',[0,.9,-4.6],{size:[3,.3,3],travel:[0,0,-4],period:6}),

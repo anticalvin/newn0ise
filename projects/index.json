@@ -15,7 +15,12 @@
       0,
       7
      ],
-     "parameters": {}
+     "parameters": {},
+     "rotationDeg": [
+      0,
+      180,
+      0
+     ]
     },
     {
      "cmd": "entity.create",
@@ -1711,6 +1716,11 @@
       4,
       0,
       8
+     ],
+     "rotationDeg": [
+      0,
+      200,
+      0
      ]
     }
    ],
