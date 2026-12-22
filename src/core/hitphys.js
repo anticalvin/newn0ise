@@ -47,7 +47,8 @@ export class HitPhysics {
   hit(actor, o) {
     const A = this.a, s = this.stats; s.hits++;
     const dir = V.set(o.dir.x, o.dir.y || 0, o.dir.z).normalize().clone(), pt = this.pointFor(actor, o).clone();
-    const dv = o.impulse / (HIT.mass * actor.scale ** 3), y01 = Math.max(0, Math.min(1, (pt.y - actor.pos.y) / (1.75 * actor.scale)));
+    const mass = actor.isPlayer && actor.soma?.profile?.mass || HIT.mass;
+    const dv = o.impulse / (mass * actor.scale ** 3), y01 = Math.max(0, Math.min(1, (pt.y - actor.pos.y) / (1.75 * actor.scale)));
     const side = Math.sin(actor.yaw) * (pt.z - actor.pos.z) - Math.cos(actor.yaw) * (pt.x - actor.pos.x), zone = o.zone || zoneOf(y01, side);
     let level = dv < HIT.flinch ? 'flinch' : dv < HIT.stagger ? 'stagger' : 'knock'; if (o.lethal || o.knock) level = 'knock'; else if (o.soft || o.armored) level = level === 'knock' ? 'stagger' : level;
     // the body reacts where it was hit: the balance layer jolts at that part

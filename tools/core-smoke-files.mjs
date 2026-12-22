@@ -223,3 +223,22 @@ tw('files: concurrent same-name imports preserve both archives and slots', '/cor
   const replacement = await p.importFile(b, { replace: true });
   return (replacement.ok && replacement.id === store.slug(name) && (await store.loadProject(replacement.id)).scenes.main.name === 'Stadium') || 'explicit replace did not update the original';
 });
+
+tests.push(['xmb: search separates launch and edit, Escape restores selection', '/core.html', String(async () => {
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const x = n0.xmb;
+  if (x.state.layer === 'boot') { x.act('ok'); await wait(400); }
+  const before = x.currentItem().id;
+  const key = key => window.dispatchEvent(new KeyboardEvent('keydown', {key, cancelable:true}));
+  key('/');
+  const input = document.querySelector('#x-query');
+  if (document.activeElement !== input) return 'search did not take focus';
+  input.value = 'breakwater';
+  input.dispatchEvent(new Event('input'));
+  const rows = [...document.querySelectorAll('#x-results button')];
+  if (!rows[0]?.textContent.includes('Play') || !rows.some(r => r.textContent.includes('Edit Breakwater'))) return 'missing launch or edit';
+  key('ArrowDown');
+  if (!rows[1]?.classList.contains('cur')) return 'search navigation failed';
+  key('Escape');
+  return x.state.layer === 'list' && before === x.currentItem().id && document.activeElement.classList.contains('x-item');
+})]);

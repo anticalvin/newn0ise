@@ -116,7 +116,7 @@ export class Response {
     const a = this.actor, p = this.profile;
     this.time += dt;
     if (a.fall) {
-      if (this.phase !== 'fall') { this.falls++; this.downAt=this.time; }
+      if (this.phase !== 'fall') { this.falls++; this.downAt=this.time; this.previous=null; this.cool=0; this.slip.setScalar(0); }
       this.phase='fall'; this.deck=null; this.support.setScalar(0); this.normal.setScalar(0);
       return;
     }

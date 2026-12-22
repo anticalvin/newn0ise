@@ -38,6 +38,11 @@ export function mountXmb(n0) {
   const root = document.createElement('div'); root.id = 'xmb'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'n0ise Core menu'); root.setAttribute('aria-modal', 'true');
   root.innerHTML = `<canvas class="x-wave" aria-hidden="true"></canvas><div class="x-fallback" aria-hidden="true"></div><div class="x-scrim" aria-hidden="true"></div>
   <header class="x-top"><div class="x-brand"><b>n0ise</b><span>CORE</span><i id="x-where"></i></div><div class="x-clock" id="x-clock" aria-hidden="true"></div></header>
+  <button id="x-find">Search Core <kbd>/</kbd></button>
+  <div id="x-search" hidden><section>
+    <input id="x-query" placeholder="Find games, tools and settings" aria-label="Search Core" autocomplete="off">
+    <div id="x-results"></div><small>↑ ↓ &nbsp; Navigate　 Enter &nbsp; Open　 Esc &nbsp; Close</small>
+  </section></div>
   <main class="x-stage" id="x-stage"><nav class="x-cats" id="x-cats" role="tablist" aria-label="Categories"></nav><div class="x-cols" id="x-cols"></div></main>
   <footer class="x-hints" id="x-hints" aria-hidden="true"></footer>
   <div class="x-prog" id="x-prog" hidden role="status"><div><b id="x-prog-t"></b><i><u id="x-prog-b"></u></i><small id="x-prog-s"></small></div></div>
@@ -344,6 +349,7 @@ export function mountXmb(n0) {
     startPad();
   }
   function close(silent) {
+    if (S.layer === 'search') dismissSearch();
     if (!S.open) return; S.open = false; ui.xmbOpen = false; ui.xmbPause = false; ui.root.classList.remove('xmb-open'); delete html.dataset.xmb; closeCtx(true); if (!dlgEl.hidden) closeDlg(-1);
     root.classList.remove('on'); wave.stop(); if (!silent) snd('back'); setTimeout(() => { if (!S.open) root.hidden = true; }, reduced() ? 0 : 420);
     if (a.session && a.session.resume && !ui.startOpen) a.session.resume();
@@ -361,7 +367,71 @@ export function mountXmb(n0) {
   ui.openMenu = toggle;
 
   // ---------- one action vocabulary ----------
+  const search = $('x-search'), query = $('x-query'), results = $('x-results');
+  let matches = [], cursor = 0;
+  function dismissSearch() {
+    search.hidden = true;
+    S.layer = 'list';
+    focusCur();
+  }
+  function chooseMatch(i) {
+    const m = matches[i];
+    if (!m) return;
+    S.cat = m.ci;
+    S.sel[m.cat.id] = m.index;
+    layout();
+    dismissSearch();
+    activate(m.item);
+  }
+  function filterMenu() {
+    const term = query.value.trim().toLowerCase();
+    matches = [];
+    S.cats.forEach((cat, ci) => cat.items.forEach((item,index) => {
+      if (!item.open || item.disabled) return;
+      const label = item.label.toLowerCase();
+      if ((label + ' ' + cat.label.toLowerCase()).includes(term))
+        matches.push({cat,ci,item,index,rank:label.startsWith(term) ? 0 : 1});
+    }));
+    matches.sort((a,b) => a.rank-b.rank);
+    cursor = 0;
+    results.replaceChildren();
+    if (!matches.length) results.textContent = 'No matches';
+    matches.forEach(({cat,item},i) => {
+      const row = document.createElement('button'), group = document.createElement('span');
+      group.textContent = cat.label;
+      row.textContent = item.label;
+      row.append(group);
+      row.onclick = () => chooseMatch(i);
+      results.append(row);
+    });
+    markMatch();
+  }
+  function markMatch() {
+    const row = results.children[cursor];
+    results.querySelector('.cur')?.classList.remove('cur');
+    row?.classList.add('cur');
+    row?.scrollIntoView({block:'nearest'});
+  }
+  $('x-find').onclick = () => {
+    if (S.layer !== 'list' || window.__N0_PLAYER__) return;
+    S.layer = 'search';
+    search.hidden = false;
+    query.value = '';
+    query.focus();
+    filterMenu();
+  };
+  query.oninput = filterMenu;
+  search.onclick = e => { if (e.target === search) dismissSearch(); };
   function act(name) {
+    if (S.layer === 'search') {
+      if (name === 'back') dismissSearch();
+      else if (name === 'ok') chooseMatch(cursor);
+      else if (matches.length && (name === 'up' || name === 'down')) {
+        cursor = (cursor + matches.length + (name === 'up' ? -1 : 1)) % matches.length;
+        markMatch();
+      }
+      return;
+    }
     if (S.layer === 'boot') { endBoot(); return; }
     if (S.layer === 'dlg') {
       if (dlgEl.querySelector('input') && (name === 'left' || name === 'right')) return;
@@ -390,6 +460,16 @@ export function mountXmb(n0) {
     if (!S.open) {
       if (e.key === 'Escape' && !typing && !document.pointerLockElement && !e.repeat && !(performance.now() - (S.closedAt || -1e3) < 80)) { toggle(); e.preventDefault(); e.stopImmediatePropagation(); }
       return;
+    }
+    if (S.layer === 'search') {
+      e.stopImmediatePropagation();
+      if (e.isComposing) return;
+      const action = {Escape:'back',Enter:'ok',ArrowDown:'down',ArrowUp:'up',Tab:e.shiftKey?'up':'down'}[e.key];
+      if (action) { e.preventDefault(); act(action); }
+      return;
+    }
+    if (!typing && e.key === '/' && S.layer === 'list') {
+      e.preventDefault(); e.stopImmediatePropagation(); $('x-find').click(); return;
     }
     if (typing) { if (e.key === 'Escape' && S.layer === 'dlg') { act('back'); e.preventDefault(); } else if (e.key === 'Enter' && S.layer === 'dlg') { act('ok'); e.preventDefault(); } return; }
     const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Escape: 'back', ContextMenu: 'options', c: 'options', C: 'options', PageUp: 'prev', PageDown: 'next' };

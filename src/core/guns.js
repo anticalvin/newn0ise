@@ -50,12 +50,14 @@ export class Guns {
     if (!A.phys.ready || !s || this.cd > 0 || this.reloadT > 0 || !P.alive || P.state !== 'free' || (A.aimv && A.aimv.blocked)) return;   // a wall in front of the item: refuse and show it (aimview.js)
     const r = this.arsenal.fire(); if (r === 'empty') { A.fx.play('empty', 1); this.hud(); return; } if (r !== 'fired') return;
     A.fx.play(this.cur, 1, P.pos); if (A.aimv) A.aimv.spread = Math.min(12, A.aimv.spread + 5); this.hud();
+    const spread = g.pellets > 1 ? g.spread : g.spread *
+      (P.onGround ? (P.aim ? .32 : 1) : 1.6) * (1 + .65 * (this.recoil || 0));
     this.recoil = 1; this.up = 0.9;   // the arms stay up a moment after a shot: no drop and re-raise between shots
     const { o, d: d0 } = A.aimv.solve(g.range, true);
     const muzzle = P.character.muzzleWorld(new THREE.Vector3());
     A.fx.spark(muzzle.x, muzzle.y, muzzle.z, Math.sin(P.ryaw), Math.cos(P.ryaw), 6, [1, 0.85, 0.45], 5);
     for (let i = 0; i < g.pellets; i++) {
-      const d = d0.clone().add(new THREE.Vector3((RND() - 0.5) * 2, (RND() - 0.5) * 2, (RND() - 0.5) * 2).multiplyScalar(g.spread)).normalize(); this.shoot(o, d, g, muzzle, P);
+      const d = d0.clone().add(new THREE.Vector3((RND() - 0.5) * 2, (RND() - 0.5) * 2, (RND() - 0.5) * 2).multiplyScalar(spread)).normalize(); this.shoot(o, d, g, muzzle, P);
     }
     A.rig.kickView(g.kick * 0.05);   // after the rays: the shot leaves exactly along the reticle, then the view answers it
   }

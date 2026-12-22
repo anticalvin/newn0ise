@@ -73,7 +73,9 @@ function coursePanel(app, host, records) {
   const seconds = host.querySelector('input'), list = host.querySelector('ol'), button = host.querySelector('button');
   if (mission) {
     seconds.value = mission.parameters.limit;
-    const order = JSON.parse(mission.parameters.rules || '[]').map(r => r.when?.zoneId).filter(Boolean);
+    let rules;
+    try { rules = JSON.parse(mission.parameters.rules || '[]'); } catch { rules = []; }
+    const order = Array.isArray(rules) ? rules.map(r => r?.when?.zoneId).filter(Boolean) : [];
     const rank = r => order.includes(r.id) ? order.indexOf(r.id) : Infinity;
     zones.sort((a,b) => rank(a) - rank(b));
   }
