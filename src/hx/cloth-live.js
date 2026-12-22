@@ -17,7 +17,7 @@ const FEEL={silk:{bend:.02,damp:.992,ease:1.25},satin:{bend:.03,damp:.991,ease:1
   tweed:{bend:.4,damp:.97,ease:.9},leather:{bend:.5,damp:.965,ease:.8},patent:{bend:.5,damp:.965,ease:.7},suede:{bend:.4,damp:.968,ease:.8},nylon:{bend:.15,damp:.985,ease:1.1},rib:{bend:.1,damp:.978,ease:.8},mesh:{bend:.05,damp:.986,ease:1}};
 const guess=n=>/jean|denim/.test(n)?'denim':/sweater|knit|lusekofta|cardigan/.test(n)?'knit':/wool|suit|jacket|blazer|coat/.test(n)?'wool':/skirt|dress|robe|disco/.test(n)?'silk':/hood|sweat/.test(n)?'fleece':/trouser|pants|shorts/.test(n)?'cotton':'jersey';
 const TIGHT=/skinsuit|bodysuit|swim|bikini|legging|tights|stocking|bra(_|$)|underwear|panties|briefs|cyborg|armor|corset|sport_bra/;
-const SKIRT=/skirt|dress|robe|gown/;
+const SKIRT=/skirt|dress|robe|gown|qip|kimono|winter_coat/;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 const STEP=1/120;
 
@@ -31,27 +31,27 @@ function geodesic(n,adjO,adj,len,seeds){
 }
 
 /* Loop subdivision masks for one triangle mesh whose vertex i belongs to point w[i]: a sparse stencil per point, then one per edge */
-function loopMasks(index,w,n,P){
+function loopMasks(index,w,n,P,hard){
   const eid=new Map(),opp=[],ends=[],ek=(a,b)=>a<b?a*n+b:b*n+a;
   for(let t=0;t<index.length;t+=3){const v=[w[index[t]],w[index[t+1]],w[index[t+2]]];if(v[0]===v[1]||v[1]===v[2]||v[0]===v[2])continue;
     for(let e=0;e<3;e++){const a=v[e],b=v[(e+1)%3],k=ek(a,b);let i=eid.get(k);if(i===undefined){i=ends.length;eid.set(k,i);ends.push([a,b]);opp.push([]);}opp[i].push(v[(e+2)%3]);}}
   const nb=Array.from({length:n},()=>[]),bd=Array.from({length:n},()=>[]),st=new Array(n+ends.length);
   ends.forEach(([a,b],i)=>{nb[a].push(b);nb[b].push(a);if(opp[i].length===1){bd[a].push(b);bd[b].push(a);}});
   for(let i=0;i<n;i++){const m=nb[i].length;
-    if(!m){st[i]=[i,1];continue;}
+    if(!m||hard&&hard[i]){st[i]=[i,1];continue;}
     if(bd[i].length===2&&P){ /* a corner of a panel (pocket, collar, flap) is cut, not worn round: rounding it would pull a patch off the hole it covers */
       const a=bd[i][0]*3,b=bd[i][1]*3,o=i*3,ux=P[a]-P[o],uy=P[a+1]-P[o+1],uz=P[a+2]-P[o+2],vx=P[b]-P[o],vy=P[b+1]-P[o+1],vz=P[b+2]-P[o+2];if((ux*vx+uy*vy+uz*vz)/((Math.hypot(ux,uy,uz)*Math.hypot(vx,vy,vz))||1)>-.8){st[i]=[i,1];continue;}}
     if(bd[i].length===2){st[i]=[i,.75,bd[i][0],.125,bd[i][1],.125];continue;}
     if(bd[i].length||m<3){st[i]=[i,1];continue;}
     const c=3/8+Math.cos(2*Math.PI/m)/4,be=(5/8-c*c)/m,s=[i,1-m*be];for(const j of nb[i])s.push(j,be);st[i]=s;}
-  ends.forEach(([a,b],i)=>{st[n+i]=opp[i].length===2?[a,3/8,b,3/8,opp[i][0],1/8,opp[i][1],1/8]:[a,.5,b,.5];});
-  return {st,edge:(a,b)=>eid.get(ek(a,b)),count:n+ends.length};
+  ends.forEach(([a,b],i)=>{st[n+i]=opp[i].length===2&&!(hard&&hard[a])?[a,3/8,b,3/8,opp[i][0],1/8,opp[i][1],1/8]:[a,.5,b,.5];});
+  return {st,val:nb.map((l,i)=>bd[i].length?0:l.length),edge:(a,b)=>eid.get(ek(a,b)),count:n+ends.length};
 }
 /* the drawn mesh: one subdivision. Positions follow the welded surface; UVs are smoothed with the same masks inside their own seams, so knit ribs and prints stay straight */
-function subdivide(index,uv,weldOf,nw,WP){
-  const nd=weldOf.length,A=loopMasks(index,weldOf,nw,WP),T=loopMasks(index,Array.from({length:nd},(_,i)=>i),nd),wf=Array.from(weldOf),par=[],mid=new Map(),out=[],US=[];
+function subdivide(index,uv,weldOf,nw,WP,hard){
+  const nd=weldOf.length,A=loopMasks(index,weldOf,nw,WP,hard),T=loopMasks(index,Array.from({length:nd},(_,i)=>i),nd,null,Uint8Array.from(weldOf,w=>hard[w])),wf=Array.from(weldOf),par=[],mid=new Map(),out=[],US=[];
   const uvAt=s=>{let u=0,v=0;for(let k=0;k<s.length;k+=2){u+=uv[s[k]*2]*s[k+1];v+=uv[s[k]*2+1]*s[k+1];}US.push(u,v);};
-  for(let i=0;i<nd;i++)uvAt(T.st[i]);
+  for(let i=0;i<nd;i++)uvAt(T.val[i]===A.val[weldOf[i]]?T.st[i]:[i,1]); /* where the pattern is cut but the cloth is not (a seam), the print stays put: smoothing the two by different rules swirls it */
   const M=(a,b)=>{const k=a<b?a*nd+b:b*nd+a;let r=mid.get(k);if(r===undefined){r=wf.length;mid.set(k,r);const e=A.edge(weldOf[a],weldOf[b]),q=T.edge(a,b);wf.push(e===undefined?weldOf[a]:nw+e);uvAt(q===undefined?[a,.5,b,.5]:T.st[nd+q]);par.push(a,b);}return r;};
   for(let t=0;t<index.length;t+=3){const a=index[t],b=index[t+1],c=index[t+2],x=M(a,b),y=M(b,c),z=M(c,a);out.push(a,x,z,x,b,y,z,y,c,x,y,z);}
   return {stencil:A.st,weld:Uint32Array.from(wf),uv:Float32Array.from(US),parents:par,index:Uint32Array.from(out),nd,np:A.count};
@@ -59,7 +59,7 @@ function subdivide(index,uv,weldOf,nw,WP){
 
 function makeGarment(THREE,H,mesh,slot,o){
   const g=mesh.geometry,P=g.attributes.position.array,SI=g.attributes.skinIndex.array,SW=g.attributes.skinWeight.array,UV=g.attributes.uv.array,I=g.index.array,nd=P.length/3,name=mesh.name||'';
-  const fab=(H.S.mat&&H.S.mat[slot]&&H.S.mat[slot].fabric)||guess(name),feel=FEEL[fab]||FEEL.cotton,tight=TIGHT.test(name),skirt=SKIRT.test(name);
+  const fab=(H.S.mat&&H.S.mat[slot]&&H.S.mat[slot].fabric)||guess(name),feel=FEEL[fab]||FEEL.cotton,tight=TIGHT.test(name),tailored=/(^|_)suit(_|$)|tuxedo|blazer/.test(name)&&!tight,skirt=SKIRT.test(name);
   /* weld */
   const key=new Map(),weld=new Uint32Array(nd),rep=[];
   for(let i=0;i<nd;i++){const k=Math.round(P[i*3]*2e4)+','+Math.round(P[i*3+1]*2e4)+','+Math.round(P[i*3+2]*2e4);let w=key.get(k);if(w===undefined){w=rep.length;key.set(k,w);rep.push(i);}weld[i]=w;}
@@ -72,7 +72,9 @@ function makeGarment(THREE,H,mesh,slot,o){
   const small=new Uint8Array(nw),dep=c=>{let a=1e9,b=-1e9;for(const v of c.v){a=Math.min(a,WP[v*3+2]);b=Math.max(b,WP[v*3+2]);}return b-a;};let big=0;for(const c of comp.values())big=Math.max(big,c.v.length);
   /* an open sheet the size of a hand is a patch pocket: cloth to be sewn on. Closed little solids (buttons, buckles, bows) stay rigid */
   const rim=new Map();{const m=new Map();for(let t=0;t<wtri.length;t+=3)for(let e=0;e<3;e++){const a=wtri[t+e],b=wtri[t+(e+1)%3],k=a<b?a*nw+b:b*nw+a;m.set(k,(m.get(k)||0)+1);}for(const [k,v] of m)if(v===1){const r=find(k%nw);rim.set(r,(rim.get(r)||0)+1);}}
-  const patch=c=>c.v.length>=12&&(rim.get(find(c.v[0]))||0)>=8&&Math.min(c.hi-c.lo,c.x1-c.x0)>.06;
+  /* a pocket lies flat on what it is sewn to; a bow or a brooch stands out from it */
+  const flat=c=>{const q=new Float32Array(6),l=[];for(const v of c.v){const d=o.body.query(WP[v*3],WP[v*3+1],WP[v*3+2],q);if(d!==Infinity)l.push(d);}if(l.length<4)return true;l.sort((a,b)=>a-b);return l[Math.floor(l.length*.95)]-l[Math.floor(l.length*.05)]<.013;};
+  const patch=c=>c.v.length>=12&&(rim.get(find(c.v[0]))||0)>=8&&Math.min(c.hi-c.lo,c.x1-c.x0)>.045&&flat(c);
   for(const c of comp.values())if(!patch(c))if(c.v.length<Math.min(120,big*.5)&&Math.max(c.hi-c.lo,c.x1-c.x0)<.16||c.v.length<big*.5&&Math.max(c.hi-c.lo,c.x1-c.x0,dep(c))<.034)for(const v of c.v)small[v]=1;
   /* overlays (lapels, pockets, belts, appliques) that lie on a bigger piece all over ride on it point by point; panels that only meet it along a seam are stitched to it below */
   /* ride: 1 lies on the sheet, 2 lies under it (a shirt front behind lapels) */
@@ -130,6 +132,9 @@ function makeGarment(THREE,H,mesh,slot,o){
     const hit=new Map();for(let i=0;i<n;i++)if(edge[i]){let h=0;const x=F(B[i*3]),y=F(B[i*3+1]),z=F(B[i*3+2]);for(let a=-1;a<=1&&!h;a++)for(let b=-1;b<=1&&!h;b++)for(let c=-1;c<=1&&!h;c++){const l=g.get(K(x+a,y+b,z+c));if(l)for(const j of l)if(ps[j]!==ps[i]&&D(B,i,j)<cs){h=1;break;}}const k=f(i),q=hit.get(k)||[0,0];q[0]+=h;q[1]++;hit.set(k,q);}
     for(let i=0;i<n;i++)if(edge[i]){const k=f(i),q=hit.get(k);if((L.get(k)||0)<.7&&q[0]>q[1]*.65)edge[i]=0;}}
   for(let i=0;i<nw;i++){const v=near[i];if(v>=0&&sid[i]>=0&&(WP[v*3]-WP[i*3])**2+(WP[v*3+1]-WP[i*3+1])**2+(WP[v*3+2]-WP[i*3+2])**2<1e-4)edge[sid[i]]=0;}for(const i of tied)edge[i]=0; /* a seam is not an opening */
+  /* every free border (hem, cuff, neckline) as chains of particles with their two neighbours along it: it is a sewn edge, and is drawn as one line */
+  const rimL=new Map();{const c=new Map();for(let t=0;t<tri.length;t+=3)for(let e=0;e<3;e++){const a=tri[t+e],b=tri[t+(e+1)%3],k=a<b?a*n+b:b*n+a;c.set(k,(c.get(k)||0)+1);}for(const [k,v] of c)if(v===1){const a=Math.floor(k/n),b=k%n;(rimL.get(a)||rimL.set(a,[]).get(a)).push(b);(rimL.get(b)||rimL.set(b,[]).get(b)).push(a);}}
+  const seam=[];for(const [v,l] of rimL)if(l.length===2){const a=l[0]*3,b=l[1]*3,o=v*3,ux=B[a]-B[o],uy=B[a+1]-B[o+1],uz=B[a+2]-B[o+2],vx=B[b]-B[o],vy=B[b+1]-B[o+1],vz=B[b+2]-B[o+2];if((ux*vx+uy*vy+uz*vz)/((Math.hypot(ux,uy,uz)*Math.hypot(vx,vy,vz))||1)<-.5)seam.push(v,l[0],l[1]);}
   /* body plane each particle was fitted over, in bind space */
   const C=new Float32Array(n*3),N=new Float32Array(n*3),gap=new Float32Array(n),q=new Float32Array(6);
   for(let i=0;i<n;i++){const d=o.body.query(B[i*3],B[i*3+1],B[i*3+2],q);if(d===Infinity){gap[i]=.2;N[i*3+2]=1;for(let c=0;c<3;c++)C[i*3+c]=B[i*3+c]-(c===2?.2:0);continue;}gap[i]=d;for(let c=0;c<3;c++){C[i*3+c]=q[c];N[i*3+c]=q[3+c];}}
@@ -144,6 +149,8 @@ function makeGarment(THREE,H,mesh,slot,o){
     const waist=hi<neck.y-.24;let any=0;
     for(const s of set){const x=B[s*3],y=B[s*3+1],z=B[s*3+2];if(waist?y>hi-.035||edge[s]&&y>hi-.13&&y>hip.y+.02:Math.hypot(x-neck.x,z-neck.z)<.105&&y>neck.y-.075){seeds.push(s);pinned[s]=1;any=1;}}
     if(!any)for(const s of set)if(B[s*3+1]>hi-.03){seeds.push(s);pinned[s]=1;}}
+  /* the band of a neckline holds its curve however wide it is cut: it hardly moves, and the cloth hangs from all of it */
+  for(let s=0;s<n;s++)if(edge[s]&&!pinned[s]&&B[s*3+1]>neck.y-.19&&Math.abs(B[s*3])<.165)seeds.push(s);
   const geo=geodesic(n,deg,adj,alen,seeds);
   const limb=new Int8Array(n);for(let i=0;i<n;i++){let b=0,w=0;for(let k=0;k<4;k++)if(sw[i*4+k]>w){w=sw[i*4+k];b=si[i*4+k];}const nm=names[b];limb[i]=/^(upperarm|lowerarm|wrist|finger|metacarpal)/.test(nm)?(/\.L/.test(nm)?1:2):/^(upperleg|lowerleg|foot|toe)/.test(nm)?(/\.L/.test(nm)?3:4):0;}
   const easeK=(tight?0:1)*o.cfg.ease*feel.ease,reach=new Float32Array(n),floor=new Float32Array(n),roof=new Float32Array(n).fill(1e9);
@@ -158,6 +165,7 @@ function makeGarment(THREE,H,mesh,slot,o){
     for(const u of lay){const d=u.query(B[i*3],B[i*3+1],B[i*3+2],q);if(d!==Infinity&&d<.07&&d>-.06)low=Math.max(low,gap[i]-d+.0065);}if(proud[i]&&proud[i]+.004-gap[i]<.08)low=Math.max(low,proud[i]+.004);
     floor[i]=low;
     reach[i]=pinned[i]?.0005:deg[i+1]===deg[i]?.004:tight?.003+.004*f:(skirt&&y<hip.y+.06?Math.min(.5,.04+geo[i]*.9):Math.min(arm?.024:leg?.032:.055,.006+geo[i]*.26))*o.cfg.flow;
+    if(tailored)reach[i]=Math.min(reach[i],leg||arm?.012:.0025+.03*smooth(neck.y-.3,neck.y-.62,y)); /* a jacket is canvassed: it swings from the waist down */
     if(arm&&edge[i])reach[i]=Math.min(reach[i],.05);for(const w of wrists){const d=Math.hypot(B[i*3]-w.x,y-w.y,B[i*3+2]-w.z);if(d<.075)reach[i]=Math.min(reach[i],.004+.05*smooth(.045,.09,d));}
     const e=easeK*f*(arm?.0065:leg?.007:.012+.012*smooth(neck.y-.2,neck.y-.5,y));
     for(let c=0;c<3;c++)R0[i*3+c]=B[i*3+c]+N[i*3+c]*Math.max(0,e+Math.max(0,low-gap[i]));}
@@ -166,11 +174,11 @@ function makeGarment(THREE,H,mesh,slot,o){
       const w=.5*smooth(0,.12,geo[i])*(limb[i]?.35:1);x=R0[i*3]+(x/m-R0[i*3])*w;y=R0[i*3+1]+(y/m-R0[i*3+1])*w*.35;z=R0[i*3+2]+(z/m-R0[i*3+2])*w;
       const d=(x-C[i*3])*N[i*3]+(y-C[i*3+1])*N[i*3+1]+(z-C[i*3+2])*N[i*3+2],p=Math.max(0,Math.max(floor[i],gap[i]*.8)-d);T[i*3]=x+N[i*3]*p;T[i*3+1]=y+N[i*3+1]*p;T[i*3+2]=z+N[i*3+2]*p;}
     R0.set(T);}}
-  for(let i=0;i<ne;i++){const l=D(R0,ea[i],eb[i]);el[i]=Math.max(l,D(B,ea[i],eb[i])*.97)*(1+.018*easeK*Math.min(1,geo[ea[i]]/.2));}
+  for(let i=0;i<ne;i++){const l=D(R0,ea[i],eb[i]),b=D(B,ea[i],eb[i]),v=skirt||tight||limb[ea[i]]?0:Math.min(1,((B[ea[i]*3+1]-B[eb[i]*3+1])/(b||1))**2);el[i]=Math.max(l,b*.97)*(1+.018*easeK*Math.min(1,geo[ea[i]]/.2));el[i]+=(Math.min(el[i],b*.965)-el[i])*v;} /* ease is let out round the body; a shirt that hangs straight past the chest needs less length than one drawn over it, or its front hem sags */
   for(let i=0;i<nbend;i++)bl[i]=D(R0,ba[i],bb[i]);
 
   /* ---- drawn mesh ---- */
-  const fine=o.subdiv&&nd<9000?subdivide(I,UV,weld,nw,WP):null;
+  const fine=o.subdiv&&nd<9000?subdivide(I,UV,weld,nw,WP,small.map((v,i)=>v&&!ride[i]?1:0)):null;
   /* binding of each welded point to particles: identity, or the nearest particles for clusters and small parts */
   const bind=new Array(nw);{const need=[];for(let i=0;i<nw;i++)if(sid[i]>=0&&!cell)bind[i]=[sid[i],1];else need.push(i);
     if(need.length){const cs=.05,grid=new Map(),gk=(a,b,c)=>(a+500)*1e6+(b+500)*1e3+c+500;for(let s=0;s<n;s++){const k=gk(Math.floor(B[s*3]/cs),Math.floor(B[s*3+1]/cs),Math.floor(B[s*3+2]/cs));(grid.get(k)||grid.set(k,[]).get(k)).push(s);}
@@ -196,10 +204,12 @@ function makeGarment(THREE,H,mesh,slot,o){
   const det=new Float32Array(np*3);let hasDet=false;for(let i=0;i<np;i++)for(let c=0;c<3;c++){let v=rest[i*3+c];for(let k=off[i];k<off[i+1];k++)v-=B[ci[k]*3+c]*cw[k];det[i*3+c]=v;if(Math.abs(v)>1e-5)hasDet=true;}
   let lift=null;if(ride.some(v=>v)||fold.some(v=>v)){lift=new Float32Array(np);for(let i=0;i<np;i++){const st=fine?fine.stencil[i]:[i,1];for(let k=0;k<st.length;k+=2)if(ride[st[k]])lift[i]=ride[st[k]]===2?-.004:.0045;else if(fold[st[k]])lift[i]+=.0045*st[k+1];}} /* overlays sit proud of the cloth they ride on */
   const soft=[],softW=new Float32Array(n);for(let i=0;i<n;i++){if(pinned[i]||edge[i])continue;let w=0;for(const k of ['upperarm01.L','upperarm01.R','groin']){const p=k==='groin'?new THREE.Vector3(0,hip.y-.05,hip.z):bp(k);const d=Math.hypot(B[i*3]-p.x,B[i*3+1]-p.y+(k==='groin'?0:.02),B[i*3+2]-p.z);w=Math.max(w,.75*(1-smooth(.05,.15,d))*(k==='groin'?1:1-smooth(-.1,.3,N[i*3+1])));}if(w>.02){soft.push(i);softW[i]=w;}}
+  /* turned-over cloth (lapels, collars, plackets) is lined and pressed: it and the sheet round it keep the shape they were cut in, and only the rest of the garment swings */
+  {const w=new Int8Array(n).fill(-1);let fr=[];for(let i=0;i<nw;i++)if(sid[i]>=0&&fold[i])for(const s of [sid[i],near[i]>=0?sid[near[i]]:-1])if(s>=0&&w[s]<0){w[s]=0;fr.push(s);}for(let r=1;r<4;r++){const nx=[];for(const i of fr)for(let k=deg[i];k<deg[i+1];k++){const j=adj[k];if(w[j]<0){w[j]=r;nx.push(j);}}fr=nx;}for(let i=0;i<n;i++)if(w[i]>=0)reach[i]=Math.min(reach[i],.004+.005*w[i]);}
   const ftri=new Uint32Array(idx.length);for(let i=0;i<idx.length;i++)ftri[i]=dw[idx[i]];
-  return {slot,mesh,src:g,piece,ver:g.attributes.position.version,draw:m,n,B,C,N,gap,floor,roof,reach,pinned,limb,skirt,tight,hipY:hip.y,neckY:neck.y,si,sw,bsi,bsw,lift,ne,ea,eb,el,nbend,ba,bb,bl,feel,geo,
+  return {slot,mesh,src:g,piece,ver:g.attributes.position.version,draw:m,n,B,C,N,gap,floor,roof,reach,pinned,limb,skirt,tight,hipY:hip.y,neckY:neck.y,neckZ:neck.z,si,sw,bsi,bsw,lift,ne,ea,eb,el,nbend,ba,bb,bl,feel,geo,
     x:new Float32Array(n*3),p:new Float32Array(n*3),t:new Float32Array(n*3),tp:new Float32Array(n*3),c:new Float32Array(n*3),nn:new Float32Array(n*3),M:new Float32Array(n*12),s:new Float32Array(n*3),deg,adj,d:new Float32Array(n*3),soft,softW,
-    index:G.index.array,rest,det:hasDet?det:null,off,ci:Uint32Array.from(ci),cw:Float32Array.from(cw),np,dw,nD,ftri,edge,under:null,W:new Float32Array(np*3),NA:new Float32Array(np*3),collider:null,fresh:true};
+    index:G.index.array,rest,det:hasDet?det:null,off,ci:Uint32Array.from(ci),cw:Float32Array.from(cw),np,dw,nD,ftri,edge,seam:Int32Array.from(seam),seamT:new Float32Array(seam.length),under:null,W:new Float32Array(np*3),NA:new Float32Array(np*3),collider:null,fresh:true};
 }
 
 export function createLiveCloth({THREE,H}){
@@ -239,7 +249,7 @@ export function createLiveCloth({THREE,H}){
       for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2],a=Math.floor(x/cs),b=Math.floor(y/cs),c=Math.floor(z/cs);let best=1e9,j=-1,e=1e9;
         for(let q=-1;q<=1;q++)for(let r=-1;r<=1;r++)for(let s=-1;s<=1;s++){const k=key(a+q,b+r,c+s),l=m.get(k);if(l)for(const v of l){const d=(g.B[v*3]-x)**2+(g.B[v*3+1]-y)**2+(g.B[v*3+2]-z)**2;if(d<best){best=d;j=v;}}const h=em.get(k);if(h)for(const v of h){const d=(g.B[v*3]-x)**2+(g.B[v*3+1]-y)**2+(g.B[v*3+2]-z)**2;if(d<e)e=d;}}
         if(near)near[i]=y>g.neckY-.03?0:Math.min(near[i],e);
-        if(j>=0&&best>4e-4&&((g.B[j*3]-x)*N[i*3]+(g.B[j*3+1]-y)*N[i*3+1]+(g.B[j*3+2]-z)*N[i*3+2])<.12*Math.sqrt(best))continue; /* beside the cloth, not under it */
+        if(j>=0&&best>4e-4&&((g.B[j*3]-x)*N[i*3]+(g.B[j*3+1]-y)*N[i*3+1]+(g.B[j*3+2]-z)*N[i*3+2])<(near?.12:.4)*Math.sqrt(best))continue; /* beside the cloth, not under it */
         if(j<0||best>(g.skirt&&y<g.hipY+.12?.0064:e>.0025&&y<g.neckY-.03?.0034:.0012)||(N[i*3]*g.N[j*3]+N[i*3+1]*g.N[j*3+1]+N[i*3+2]*g.N[j*3+2])<.1)continue;out[i]=Math.max(out[i],((d=>depth*(.9*smooth(.006,.034,d)+(g.reach[j]>.085&&!(y>hem+.3&&e>.1)?0:.1)*smooth(.045,depth===.01?.14:.09,d)))(Math.sqrt(Math.min(e,1)))));}}
     return out;
   }
@@ -254,15 +264,17 @@ export function createLiveCloth({THREE,H}){
     for(let i=0;i<n;i++)if(bare(i)){const k=f(w[i]);if(size.get(k)<260&&!open.has(k))a[i]=.01061;}
     for(let i=0;i<n;i++)if(a[w[i]]>a[i])a[i]=a[w[i]];
   }
+  /* what is taken away stays two points back from anything that shows, so an edge of cloth never uncovers the cut line of what is under it */
+  function inset(off,I,n,rings=2){const keep=new Uint8Array(n);for(let i=0;i<n;i++)keep[i]=off(i)?0:1;for(let r=0;r<rings;r++){const l=[];for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2];if((keep[a]||keep[b]||keep[c])&&!(keep[a]&&keep[b]&&keep[c]))l.push(a,b,c);}for(const v of l)keep[v]=1;}return i=>!keep[i];}
   function cover(cols){
-    const G=H.body.geometry,edgeD=new Float32Array(G.attributes.position.count).fill(1e9),a=coverage(G.attributes.position.array,G.attributes.normal.array,list,.011,edgeD);heal(a,H.fullIndex(),.0106,a.length);{const Y=G.attributes.position.array;for(const g of list)if(!g.tight)for(let i=0;i<a.length;i++)if(Y[i*3+1]>g.neckY+.005&&a[i]>.008)a[i]=.008;} /* the neck stands out of a collar: it is tucked in, never taken away */
+    const G=H.body.geometry,edgeD=new Float32Array(G.attributes.position.count).fill(1e9),a=coverage(G.attributes.position.array,G.attributes.normal.array,list,.011,edgeD);heal(a,H.fullIndex(),.0106,a.length);{const Y=G.attributes.position.array;for(const g of list)if(!g.tight)for(let i=0;i<a.length;i++)if(a[i]>.008&&(Y[i*3+1]>g.neckY+.005||Y[i*3+1]>g.neckY-.06&&Math.hypot(Y[i*3],Y[i*3+2]-g.neckZ)<.1))a[i]=.008;} /* the neck stands out of a collar: it is tucked in, never taken away */
     enclosed(a,H.fullIndex(),edgeD);G.setAttribute('clothUnder',new THREE.BufferAttribute(a,1));
     /* skin that is well inside a garment is not drawn at all. Cuffs and collars keep a wide overlap because a sleeve really slides now */
-    {const I=H.fullIndex(),k=[],f=H.underFitted?H.underFitted(list.map(g=>g.slot)):()=>false,off=i=>a[i]>=.0106||f(i);for(let t=0;t<I.length;t+=3)if(!(off(I[t])&&off(I[t+1])&&off(I[t+2])))k.push(I[t],I[t+1],I[t+2]);G.setIndex(new THREE.BufferAttribute(a.length>65535?new Uint32Array(k):new Uint16Array(k),1));}
+    {const I=H.fullIndex(),k=[],f=H.underFitted?H.underFitted(list.map(g=>g.slot)):()=>false,off=inset(i=>a[i]>=.0106||f(i),I,a.length);for(let t=0;t<I.length;t+=3)if(!(off(I[t])&&off(I[t+1])&&off(I[t+2])))k.push(I[t],I[t+1],I[t+2]);G.setIndex(new THREE.BufferAttribute(a.length>65535?new Uint32Array(k):new Uint16Array(k),1));}
     if(!H.body.customDepthMaterial){const m=new THREE.MeshDepthMaterial();m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float clothUnder;').replace('#include <begin_vertex>','vec3 transformed=position-normal*clothUnder*2.6;');};m.customProgramCacheKey=()=>'n0bodydepth';H.body.customDepthMaterial=m;} /* covered skin must not shade the cloth over it */
     list.forEach((g,i)=>{const up=list.slice(i+1);if(!up.length)return;const f=g.rest,NN=new Float32Array(g.np*3),t=g.ftri;for(let k=0;k<t.length;k+=3){const a=t[k]*3,b=t[k+1]*3,c=t[k+2]*3,ux=f[b]-f[a],uy=f[b+1]-f[a+1],uz=f[b+2]-f[a+2],vx=f[c]-f[a],vy=f[c+1]-f[a+1],vz=f[c+2]-f[a+2],n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];for(const v of [a,b,c])for(let q=0;q<3;q++)NN[v+q]+=n[q];}
       for(let k=0;k<g.np;k++){const l=Math.hypot(NN[k*3],NN[k*3+1],NN[k*3+2])||1;NN[k*3]/=l;NN[k*3+1]/=l;NN[k*3+2]/=l;}g.under=heal(coverage(f,NN,up,.01),t,.00985,g.np);
-      {const D=g.dw,I=g.index,u=g.under,k=[],off=i=>u[D[i]]>=.00985;for(let t=0;t<I.length;t+=3)if(!(off(I[t])&&off(I[t+1])&&off(I[t+2])))k.push(I[t],I[t+1],I[t+2]);g.draw.geometry.setIndex(new THREE.BufferAttribute(new I.constructor(k),1));} /* and what no one can see is not drawn */
+      {const D=g.dw,I=g.index,u=g.under,k=[],off0=inset(i=>u[i]>=.00985,t,g.np,3),off=i=>off0(D[i]);for(let t=0;t<I.length;t+=3)if(!(off(I[t])&&off(I[t+1])&&off(I[t+2])))k.push(I[t],I[t+1],I[t+2]);g.draw.geometry.setIndex(new THREE.BufferAttribute(new I.constructor(k),1));} /* and what no one can see is not drawn */
       const c=coverage(g.B,g.N,up,1);for(let k=0;k<g.n;k++)g.reach[k]+=(Math.min(g.reach[k],.012)-g.reach[k])*Math.min(1,c[k]*1.1);
       /* and has a roof: it may billow only as far as the layer over it, less a little air. (That layer in turn stands clear of this one, see floor) */
       const q=new Float32Array(6);for(let k=0;k<g.n;k++){if(c[k]<.04||g.gap[k]>.15)continue;for(let u=i+1;u<list.length;u++){const d=cols[u].query(g.B[k*3],g.B[k*3+1],g.B[k*3+2],q);if(d===Infinity||d>.03||d<-.09)continue;g.roof[k]=Math.min(g.roof[k],Math.max(g.gap[k]+.001,g.gap[k]-d-.002));}g.floor[k]=Math.min(g.floor[k],g.roof[k]);}}); /* cloth under cloth is held by it */
@@ -322,6 +334,7 @@ export function createLiveCloth({THREE,H}){
     for(let i=0;i<n;i++){const a=deg[i],b=deg[i+1],m=b-a,o=i*3;if(!m||g.pinned[i]){S[o]=x[o];S[o+1]=x[o+1];S[o+2]=x[o+2];continue;}let X=0,Y=0,Z=0;for(let k=a;k<b;k++){const j=adj[k]*3;X+=d[j];Y+=d[j+1];Z+=d[j+2];}const w=.6/m;S[o]=t[o]+d[o]*.4+X*w;S[o+1]=t[o+1]+d[o+1]*.4+Y*w;S[o+2]=t[o+2]+d[o+2]*.4+Z*w;}
     /* joints that fold hard (armpit, groin) crease the skin itself: relax the sheet there so it bridges the crease */
     for(let it=0;it<2;it++)for(const i of g.soft){const a=deg[i],b=deg[i+1],m=b-a;if(m<3)continue;let X=0,Y=0,Z=0;for(let k=a;k<b;k++){const j=adj[k]*3;X+=S[j];Y+=S[j+1];Z+=S[j+2];}const o=i*3,w=g.softW[i];S[o]+=(X/m-S[o])*w;S[o+1]+=(Y/m-S[o+1])*w;S[o+2]+=(Z/m-S[o+2])*w;}
+    {const e=g.seam,T=g.seamT;for(let it=0;it<10;it++){const lam=it%2?-.52:.5;for(let k=0;k<e.length;k+=3){const o=e[k]*3,a=e[k+1]*3,b=e[k+2]*3;for(let c=0;c<3;c++)T[k+c]=S[o+c]+lam*((S[a+c]-t[a+c]+S[b+c]-t[b+c])*.5-(S[o+c]-t[o+c]));}for(let k=0;k<e.length;k+=3){const o=e[k]*3;S[o]=T[k];S[o+1]=T[k+1];S[o+2]=T[k+2];}}}
     for(let i=0;i<np;i++){let X=0,Y=0,Z=0;for(let k=off[i];k<off[i+1];k++){const s=ci[k]*3,w=cw[k];X+=S[s]*w;Y+=S[s+1]*w;Z+=S[s+2]*w;}
       if(det){const m=ci[off[i]]*12,a=det[i*3],b=det[i*3+1],c=det[i*3+2];X+=M[m]*a+M[m+1]*b+M[m+2]*c;Y+=M[m+4]*a+M[m+5]*b+M[m+6]*c;Z+=M[m+8]*a+M[m+9]*b+M[m+10]*c;}
       W[i*3]=X;W[i*3+1]=Y;W[i*3+2]=Z;}

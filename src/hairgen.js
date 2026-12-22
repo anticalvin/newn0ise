@@ -26,7 +26,7 @@ export const STYLES=[
   st('midfade','Mid fade','Fades',{top:4.5,side:1.7,back:2,nape:1.5,w:.55,flow:'forward',front:5,lift:1,grav:.05,dens:1.3,fade:[.2,.1,1]}),
   st('highfade','High fade','Fades',{top:5,side:1.6,back:2,nape:1.5,w:.55,flow:'up',front:6,lift:1.6,grav:.05,dens:1.3,fade:[.2,.6,1.4]}),
   st('skinfade','Skin fade quiff','Fades',{top:7.5,side:1.8,back:2.2,nape:1.5,w:.7,flow:'up',front:9.5,lift:3,grav:.15,part:.3,dens:1.2,fade:[.12,.3,1.2]}),
-  st('hightop','High top fade','Fades',{top:8,side:2.2,back:2.4,nape:1.5,w:.8,flow:'up',lift:7,grav:0,wave:'coily',amp:.35,per:.9,dens:1.4,fade:[.12,.4,1.2],tex:'coil'}),
+  st('hightop','High top fade','Fades',{top:5.4,side:2.2,back:2.4,nape:1.5,w:.8,flow:'up',lift:5.2,grav:0,wave:'coily',amp:.35,per:.9,dens:1.7,fade:[.12,.4,1.2],tex:'coil'}),
   st('texcrop','Textured crop','Short',{top:5,side:2,back:2,nape:1.5,front:5,flow:'forward',w:.8,lift:1.4,grav:.25,wave:'wavy',amp:.25,per:2.2,fade:[.4,-.2,.9]}),
   st('french','French crop','Short',{top:4.5,side:1.2,back:1,nape:.8,front:3,flow:'forward',w:.75,lift:.6,grav:.45,fade:[.25,.1,1.1]}),
   st('caesar','Caesar','Short',{top:2.8,side:1.6,back:1.6,nape:1.2,front:2.4,flow:'forward',w:.55,grav:.2,lift:.4,dens:1.3}),
@@ -147,17 +147,24 @@ export function faceDensityAt(s,x,y,z,ear=9){
   return Math.max(0,Math.min(1,d*edge*(1-lips)));
 }
 
+/* the line a clipper follows: level over the ear, dropping behind it towards the nape */
+export const fadeLine=(s,z)=>s.fade[1]-.28*ss(-1.15,-1.9,z);
 /* hair length in cm at a scalp point (eye-distance coordinates) */
 export function lenAt(x,y,z,s,rnd){
   const t=ss(.55,1.45,y),front=s.front==null?s.top:s.front,ax=Math.abs(x);
   let side=s.side,back=s.back;
-  if(s.fade){let f=ss(s.fade[1],s.fade[2],y);if(s.fade[0]<.6)f*=f;side=lerp(s.fade[0],s.side,f);back=lerp(s.fade[0],s.back,f);}
+  const clip=s.fade&&s.fade[0]<2.5&&!s.special;
+  if(s.fade&&!clip){let f=ss(s.fade[1],s.fade[2],y);if(s.fade[0]<.6)f*=f;side=lerp(s.fade[0],s.side,f);back=lerp(s.fade[0],s.back,f);}
   let base=z>-1.5?side:back;const nape=s.fade&&s.fade[0]<2.5?Math.min(s.nape,s.fade[0]):s.nape;if(z<-1.5)base=lerp(base,nape,ss(-.3,-1.7,y));
-  let L=lerp(base,s.top,t);
+  /* clipped cuts get shorter over the crown towards the back, where long hair could only stick out */
+  const top=clip&&s.lift<=5?lerp(s.top,Math.min(s.top,Math.max(1.6,Math.max(s.back,s.side)*(s.wave==='curly'||s.wave==='coily'?1.5:1.15))),ss(-.75,-1.85,z)):s.top;
+  let L=lerp(base,top,t);
   if(z>.1)L=lerp(L,front,ss(.1,1.1,z)*ss(.9,1.4,y)*(1-ss(.9,1.5,ax)));
   if(s.special==='mohawk')L=lerp(.1,s.top,1-ss(.28,.55,ax))*(1-ss(.9,1.3,ax));
   if(s.special==='mohawk'&&ax>.5)L=0;
   if(s.special==='bangs'&&z>.35&&y>.9)L=s.front*(1-ss(.9,1.2,ax));
+  /* a taper: going up, hair may only get longer about as fast as the head gives it room to hang. Any faster and every tip lands on the same line, which reads as a shelf */
+  if(clip){const y0=fadeLine(s,z),u=Math.max(0,y-y0+.08),lo=s.fade[0]*(.45+.55*ss(-1.5,y0,y)),cap=lo+(.55*u+1.6*u*u)*(s.lift>5?1+2.2*ss(.6,1.7,y):1);const k=.6;L=L+k<cap?L:Math.max(lo*.8,-k*Math.log(Math.exp(-L/k)+Math.exp(-cap/k)));L=Math.max(L,Math.min(lo,s.fade[0])*.8);}
   return Math.max(0,L*(.92+.16*rnd()));
 }
 

@@ -8,7 +8,7 @@
            shader. Tens of thousands of strands cost the CPU nothing. Shading is a three-lobe hair model (surface shine, light through the strand, internal bounce) with self-shadowing.
 
    Limits: strands do not collide with each other, and braids follow one guide each. The card hair stays loaded but hidden: GLB export and Core use it. */
-import {STYLE_BY_ID,BEARD_BY_ID,hairlineAt,faceDensityAt,lenAt} from '../hairgen.js';
+import {STYLE_BY_ID,BEARD_BY_ID,hairlineAt,faceDensityAt,lenAt,fadeLine} from '../hairgen.js';
 import {lineOf} from './hairline.js';
 
 export const HAIRFX={density:1,volume:1,curl:1,frizz:.25,clump:.3,thickness:1,stiffness:.5,gravity:1,wind:0,wet:0,shine:1,line:'Natural',lineH:0,sideburn:0};
@@ -55,7 +55,7 @@ function makeSDF(P,N,ids,lo,hi,h){
 const perOf=(sp,L)=>Math.max(sp.per||4,L*100/((sp.wave==='wavy')?5:9));
 const VERT=`
 attribute vec4 aG;attribute vec4 aO;attribute vec4 aR;attribute vec4 aF;attribute vec4 aS;attribute vec2 aT;
-uniform highp sampler2D uGuides;uniform mat3 uHead;uniform mat4 uHM;uniform vec3 uHC;uniform vec2 uRes;uniform vec4 uCurl;uniform vec4 uFx;uniform float uThick,uWidth,uMinPx,uTime,uShift,uVol,uGrey,uHlAmt,uWet,uTipAmt;uniform vec3 uRoot,uMid,uTip,uHl,uKeyDir;
+uniform highp sampler2D uGuides;uniform mat3 uHead;uniform mat4 uHM;uniform vec3 uHC;uniform vec2 uRes;uniform vec4 uCurl;uniform vec4 uFx;uniform float uClip,uThick,uWidth,uMinPx,uTime,uShift,uVol,uGrey,uHlAmt,uWet,uTipAmt;uniform vec3 uRoot,uMid,uTip,uHl,uKeyDir;
 varying vec3 vTan;varying vec3 vHC;varying vec4 vH;varying float vCov;
 float hh(float n){return fract(sin(n*91.3458)*47453.5453);}
 vec4 gN(float g,float i){return texelFetch(uGuides,ivec2(int(clamp(i,0.,${K-1}.)),int(g)),0);}
@@ -177,11 +177,12 @@ export function createGpuHair({THREE,H,scene,mobile=false}){
       const out=(cx-hc.x)*N[a]+(cy-hc.y)*N[a+1]+(cz-hc.z)*N[a+2];if(out<(beardy?.0:.03))continue;const Q=[(cx-em.x)/ip,(cy-em.y)/ip,(cz-em.z)/ip];
       const ea=earAt(a/3),eb=earAt(b/3),ec=earAt(c/3);if(ea+eb+ec===0)continue;let m=dens(...Q,(ea+eb+ec)/3);for(const [v,e] of [[a,ea],[b,eb],[c,ec]])m=Math.max(m,dens((P[v]-em.x)/ip,(P[v+1]-em.y)/ip,(P[v+2]-em.z)/ip,e));if(m<=0)continue;
       /* more, finer roots where a photograph shows the scalp first: the front edge, the temples, round the ear and along the part */
-      let wgt=1;if(isFringe0(Q))wgt+=2.2;if(spec.loose&&Q[2]>-.6&&Q[2]<-.05&&Math.abs(Q[0])>.72&&Q[1]<1.35&&Q[1]>.75)wgt+=1.2;if(!beardy&&!sp){const ax=Math.abs(Q[0]);wgt+=1.1*ss(-.75,-.2,Q[2])*(1-ss(1.35,1.75,Q[1]))+.9*ss(.8,1,ax)*(1-ss(.35,.8,Q[1]))*ss(-1.7,-1.4,Q[2]);if(spec.flow==='side'||spec.flow==='back'||spec.part)wgt+=1.3*(1-ss(.12,.5,Math.abs(Q[0]-part)))*ss(1,1.4,Q[1]);wgt+=.8*(1-ss(.25,.6,Math.hypot(Q[0]-(whorl.x-em.x)/ip,Q[2]-(whorl.z-em.z)/ip)));}
+      let wgt=1;if(isFringe0(Q))wgt+=2.2;if(spec.loose&&Q[2]>-.6&&Q[2]<-.05&&Math.abs(Q[0])>.72&&Q[1]<1.35&&Q[1]>.75)wgt+=1.2;if(!beardy&&!sp){const ax=Math.abs(Q[0]);wgt+=1.1*ss(-.75,-.2,Q[2])*(1-ss(1.35,1.75,Q[1]))+.9*ss(.8,1,ax)*(1-ss(.35,.8,Q[1]))*ss(-1.7,-1.4,Q[2]);if(spec.flow==='side'||spec.flow==='back'||spec.part)wgt+=1.3*(1-ss(.12,.5,Math.abs(Q[0]-part)))*ss(1,1.4,Q[1]);if(spec.fade&&spec.fade[0]<2.5)wgt+=1.5*(1-ss(.2,1,Q[1]-fadeLine(spec,Q[2])));wgt+=.8*(1-ss(.25,.6,Math.hypot(Q[0]-(whorl.x-em.x)/ip,Q[2]-(whorl.z-em.z)/ip)));}
       const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];tot+=wgt*Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)/2;cum.push(tot);tris.push(t);}
     if(!tris.length&&!o.brow)return null;
+    const clip=!beardy&&spec.fade&&spec.fade[0]<2.5&&!sp; /* clipped styles: volume grows with length, so the short sides stay on the head */
     const sample=o.brow?browSampler(o,r,q):()=>{for(let g=0;g<40;g++){const x=r()*tot;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<x)lo=m+1;else hi=m;}const t=tris[lo];let u=r(),v=r();if(u+v>1){u=1-u;v=1-v;}const w=1-u-v,a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3;
-        const p=new V(w*P[a]+u*P[b]+v*P[c],w*P[a+1]+u*P[b+1]+v*P[c+1],w*P[a+2]+u*P[b+2]+v*P[c+2]),Q=q(p),d=dens(...Q,w*earAt(a/3)+u*earAt(b/3)+v*earAt(c/3));if(d<=0||r()>(beardy?d*1.15:Math.pow(d,(spec.ln&&spec.ln[3]<.5)?1:2.1)*1.05))continue;const lipz=beardy&&Q[1]>-1.1&&Math.abs(Q[0])<.95&&Q[2]>-.6;const L=beardy?(lipz?(spec.jaw?Math.min(spec.len,.55+.1*spec.len):spec.len):spec.len)*.01*(.75+.5*r())*(.35+.65*d)*(lipz?1:spec.len>.6?.32+.68*ss(-.35,-1.45,Q[1]+.25*(1-ss(.5,1,Math.abs(Q[0])))):1)*LS:lenAt(...Q,spec,()=>.5)*.01*LS*edgeLen(Q,d,r);if(L<.0008)continue;if(!beardy&&L<.006&&r()>.4+.6*ss(.001,.006,L))continue;
+        const p=new V(w*P[a]+u*P[b]+v*P[c],w*P[a+1]+u*P[b+1]+v*P[c+1],w*P[a+2]+u*P[b+2]+v*P[c+2]),Q=q(p),d=dens(...Q,w*earAt(a/3)+u*earAt(b/3)+v*earAt(c/3));if(d<=0||r()>(beardy?d*1.15:Math.pow(d,(spec.ln&&spec.ln[3]<.5)?1:2.1)*1.05))continue;const lipz=beardy&&Q[1]>-1.1&&Math.abs(Q[0])<.95&&Q[2]>-.6;const L=beardy?(lipz?(spec.jaw?Math.min(spec.len,.55+.1*spec.len):spec.len):spec.len)*.01*(.75+.5*r())*(.35+.65*d)*(lipz?1:spec.len>.6?.32+.68*ss(-.35,-1.45,Q[1]+.25*(1-ss(.5,1,Math.abs(Q[0])))):1)*LS:lenAt(...Q,spec,()=>.5)*.01*LS*edgeLen(Q,d,r)*(clip&&spec.lift<=5?.68+.64*r():1);if(beardy?L<.0008:r()>ss(.0002,.0012,L))continue;
         return {p,n:new V(w*N[a]+u*N[b]+v*N[c],w*N[a+1]+u*N[b+1]+v*N[c+1],w*N[a+2]+u*N[b+2]+v*N[c+2]).normalize(),q:Q,d,L,v3:[a/3,b/3,c/3],w3:[w,u,v]};}return null;};
     const spread=(n,from=n*14)=>{const c=[];for(let i=0;i<from;i++){const s=sample();if(s)c.push(s);}const out=[],md=new Float32Array(c.length).fill(1e9);let cur=0;for(let k=0;k<Math.min(n,c.length);k++){out.push(c[cur]);let far=-1,fi=0;for(let i=0;i<c.length;i++){const d=c[i].p.distanceToSquared(c[cur].p);if(d<md[i])md[i]=d;if(md[i]>far){far=md[i];fi=i;}}cur=fi;}return out;};
     /* baby hair: at the front edge and the sideburns growth is shorter and finer than behind it */
@@ -196,23 +197,23 @@ export function createGpuHair({THREE,H,scene,mobile=false}){
     const tieFor=s=>{if(!ties.length||spec.loose&&inLoose(s.q))return -1;let b=0,bd=1e9;ties.forEach((t,i)=>{const d=ties.length===2?(Math.sign(t.p.x-em.x)===Math.sign(s.p.x-em.x)?0:1):s.p.distanceToSquared(t.p);if(d<bd){bd=d;b=i;}});return b;};
     let mode='',free=false;const isFringe=isFringe0;
     const flow=(p,Q,n)=>{let f;if(o.brow){const sg=Q[0]>=0?1:-1,ax=Math.abs(Q[0]),t=(ax-o.span[0])/Math.max(.1,o.span[1]-o.span[0]),rel=Q[1]-o.midAt(ax);f=new V(sg*lerp(.3,1,ss(-.02,.3,t)),lerp(1,-.38,ss(0,.8,t))-rel*7*ss(.05,.3,t),0);f.addScaledVector(n,-f.dot(n));return f.normalize();}if(beardy){const lz=Q[1]>-1.02&&Math.abs(Q[0])<.8;f=lz?new V((Q[0]>=0?1:-1)*Math.min(1,.3+Math.abs(Q[0])*(spec.jaw?1.6:spec.id==='handlebar'?4:1.1)),spec.id==='handlebar'?lerp(-.75,.35,ss(.35,.75,Math.abs(Q[0]))):spec.jaw?-.8:-1,.1):new V(-Math.sign(Q[0])*.12*ss(.6,1.2,Math.abs(Q[0])),-1,.28);f.addScaledVector(n,-f.dot(n));return f.lengthSq()<1e-7?f.set(0,-1,0):f.normalize();}const x=Q[0]-part,sg=x>=0?1:-1;if(mode==='fringe'){f=new V((p.x-em.x)*3.2,-.35,1);f.addScaledVector(n,-f.dot(n));return f.normalize();}if(mode==='loose'){f=new V((Q[0]>=0?1:-1)*.3,-1,.12*ss(1.3,.9,Q[1]));f.addScaledVector(n,-f.dot(n));return f.normalize();}
-      switch(spec.flow){case'back':f=new V((p.x-em.x)*2.2,.1,-1);break;
+      switch(spec.flow){case'back':{const bk=ss(-1.0,-1.95,Q[2]);f=new V((p.x-em.x)*2.2*(1-bk),lerp(.1,-1.1,bk),lerp(-1,-.15,bk));break;} /* over the crown and then down: nothing on the back of a head can lie backwards */
         case'forward':f=new V(p.x-whorl.x,0,p.z-whorl.z).normalize();f.z+=.75;f.y-=.25;f.x+=sg*(spec.part||0)*.35;{const bk=ss(-1.05,-1.75,Q[2]);f.multiplyScalar(1-.85*bk);f.y-=bk;}break;
         case'side':{const front=ss(-.9,.9,Q[2]);const bk=ss(-2.1,-.9,Q[2]);f=new V(sg*lerp(.12,1-.25*front,bk),lerp(-1,-.35,bk),lerp(-.3,spec.top>8?-.34:.02,front));break;}
-        case'up':f=new V((p.x-em.x)*1.5,1,.55);break;default:if(spec.lift>5){f=p.clone().sub(hc).normalize();return f.addScaledVector(n,.6).normalize();}f=new V(p.x-whorl.x,-.2,p.z-whorl.z+.004);}
+        case'up':{if(spec.lift>5){const u=ss(.5,1.9,Q[1]);return f=n.clone().multiplyScalar(1-.8*u).add(new V(0,u*1.4-.25*(1-u),0)).normalize();}const mid=spec.lift<=5?ss(.35,-.75,Q[2]):0;f=new V((p.x-em.x)*1.5,lerp(1,.15,mid),lerp(.55,-1,mid));if(spec.lift<=5){const bk=ss(-1.0,-1.8,Q[2]),sd=ss(.75,1.1,Math.abs(Q[0]))*(1-ss(1.15,1.6,Q[1]))*(1-bk);f.multiplyScalar(1-Math.max(bk,sd));f.y-=bk*1.1+sd*.7;f.z-=bk*.25+sd*.55;}break;}default:if(spec.lift>5){f=p.clone().sub(hc).normalize();return f.addScaledVector(n,.6).normalize();}f=new V(p.x-whorl.x,-.2,p.z-whorl.z+.004);}
       f.addScaledVector(n,-f.dot(n));if(f.lengthSq()<1e-7)f.set(0,-1,0).addScaledVector(n,n.y);return f.normalize();};
     const down=new V(0,-1,0),fwd=spec.flow==='forward'||spec.flow==='crown'&&spec.top<14,face=!beardy,g=head.g,bg=body.g;
     /* keep strands out of the skull, the shoulders and (unless there is a fringe) the face */
     const wears=k=>H.S[k]&&H.S[k].style&&H.S[k].style!=='none',room=wears('outer')?.022:wears('top')||wears('suit')?.012:0;
-    const clear=(p,floor)=>{let d=head.at(p.x,p.y,p.z);if(d<floor){const f=Math.min(floor-d,.004);p.x+=g[0]*f;p.y+=g[1]*f;p.z+=g[2]*f;}
-      if(beardy&&spec.len<3)return;d=body.at(p.x,p.y,p.z);const bf=.006+floor*.6+room*ss(-2.4,-3.1,(p.y-em.y)/ip);if(d<bf){p.x+=bg[0]*(bf-d);p.y+=bg[1]*(bf-d);p.z+=bg[2]*(bf-d);}
+    const clear=(p,floor,reach=1)=>{let d=head.at(p.x,p.y,p.z);if(d<floor){const f=Math.min(floor-d,.004);p.x+=g[0]*f;p.y+=g[1]*f;p.z+=g[2]*f;}
+      if(beardy&&spec.len<3||reach<.035)return; /* hair too short to reach a collar: the neck it grows from must not push it out */d=body.at(p.x,p.y,p.z);const bf=.006+floor*.6+room*ss(-2.4,-3.1,(p.y-em.y)/ip);if(d<bf){p.x+=bg[0]*(bf-d);p.y+=bg[1]*(bf-d);p.z+=bg[2]*(bf-d);}
       if(face&&!free){const y=(p.y-em.y)/ip,z=(p.z-em.z)/ip;if(y<1.25&&z>-.6){const w=ip*(1.16+.1*ss(.9,-1.2,y))*ss(1.35,.75,y),x=p.x-em.x;if(Math.abs(x)<w)p.x=em.x+(x>=0?1:-1)*lerp(Math.abs(x),w,(mode==='loose'?.3:.8)*ss(-.6,-.25,z));}
         /* and behind the cheekbone, so in profile the face stays open */
         if(mode!=='loose'){const zl=-.5-.22*ss(.7,-.3,y)+.3*ss(-1.2,-2.2,y);if(y<1&&z>zl)p.z-=ip*Math.min(.09,(z-zl)*.45)*ss(1,.6,y);}}};
     const em0=0,top=Q=>ss(-1.7,1.9,Q[1]);
     function march(s,tie,hang){
       const fr=isFringe(s.q);free=fr||fwd&&(s.q[2]>-.62&&Math.abs(s.q[0])<.8&&s.q[1]>.9);const lash=.3+.3*r();mode=fr?'fringe':spec.loose&&!tie&&s.q[1]>.7?'loose':'';const cut=fr?spec.fcut+.03*Math.abs(s.q[0]):spec.cut!=null?spec.cut+(spec.slope||0)*(s.q[2]+1):null;if(cut!=null)s.L=cut<-1.9?.5:.36;
-      const L=s.L,M=Math.max(8,Math.min(cut!=null?84:64,Math.round(L/.006))),h=L/M,pts=[s.p.clone()],lift=(spec.lift||0)*.01*vol,layer=.0016+(.002+.0085*top(s.q)*ss(.03,.16,L))*vol,n=s.n.clone(),p=s.p.clone(),d=new V();let split=0;
+      const L=s.L,M=Math.max(8,Math.min(cut!=null?84:64,Math.round(L/.006))),h=L/M,pts=[s.p.clone()],lift=(spec.lift||0)*.01*vol*(clip?Math.min(1,Math.pow(L*100/Math.max(1,spec.top*.75),1.3)):1),layer=.0016+(.002+.0085*top(s.q)*ss(.03,.16,L))*vol,n=s.n.clone(),p=s.p.clone(),d=new V();let split=0;
       const short=1-ss(.02,.07,L);
       if(tie){ /* comb over the skull to the tie, then let go */
         const T=tie.p,lay=.0025+.0045*r();d.copy(n).multiplyScalar(.5);let len=0;for(let i=0;i<120;i++){const to=T.clone().sub(p),dist=to.length();if(dist<.008)break;to.multiplyScalar(1/dist);head.at(p.x,p.y,p.z);const m=new V(...g);if(dist>.03)to.addScaledVector(m,-to.dot(m)*.9);d.lerp(to.normalize(),.42).normalize();p.addScaledVector(d,Math.min(.0055,dist));clear(p,lay*ss(0,.012,len)*ss(.004,.03,dist)+.0012);len+=.0055;pts.push(p.clone());}
@@ -223,17 +224,17 @@ export function createGpuHair({THREE,H,scene,mobile=false}){
         for(let i=1;i<=mm;i++){const u=i/mm,s2=i*st;dir.lerp(down,1-Math.exp(-st/.035)).normalize();c.addScaledVector(dir,st);let w=(.0075+.021*ss(0,.09,s2)*(1-.55*ss(.55,1,u)))*Math.sqrt(vol);const bd=body.at(c.x,c.y,c.z),bf=.012+w*.7;if(bd<bf){c.x+=bg[0]*(bf-bd);c.y+=bg[1]*(bf-bd);c.z+=bg[2]*(bf-bd);}const hd=head.at(c.x,c.y,c.z);if(hd<w*.8){const k=(w*.8-hd)*.5;c.x+=g[0]*k;c.y+=g[1]*k;c.z+=g[2]*k;}
           if(sp==='plait')w*=0;const X=new V(1,0,0),Z=new V().crossVectors(X,dir).normalize();pts.push(c.clone().addScaledVector(X,ox*w*1.15).addScaledVector(Z,oy*w*.8));}
         return {pts,split,pin:1};}
-      const f0=flow(p,s.q,n);d.copy(n).multiplyScalar(o.brow?.3:.45+Math.min(1.6,lift*32)+short*.2).addScaledVector(f0,.75).normalize();
+      const f0=flow(p,s.q,n);const cb=clip&&spec.lift<=5?ss(-.9,-1.7,s.q[2]):0;d.copy(n).multiplyScalar(o.brow?.3:(.45+Math.min(1.6,lift*32)+short*.2)*(1-.6*cb)).addScaledVector(f0,.75).normalize();
       for(let i=1;i<=M;i++){const t=i/M,sl=i*h,Q=q(p),hd=head.at(p.x,p.y,p.z),m=new V(...g),near=1-ss(.02,.06,hd);let f=flow(p,Q,m);
         const G=Math.min(.97,spec.grav*ss(.0,.09,sl)*(1.05-.35*short)),below=ss(.1,-1.2,Q[1]);
-        const tgt=f.multiplyScalar((1-G)*(1-below)*(spec.flow==='up'?lerp(1,.35,t):1)).addScaledVector(down,G+below*.8).addScaledVector(m,lift*26*Math.pow(1-t,1.2)*(1-G*.6)+(spec.grav<.05?.8:0));
-        if(spec.flow==='up')tgt.z-=1.5*t*t*(1-.4*ss(0,1,Q[2])); /* quiffs and pompadours roll back at the ends */
+        const tgt=f.multiplyScalar((1-G)*(1-below)*(spec.flow==='up'?lerp(1,.35,t):1)).addScaledVector(down,G+below*.8).addScaledVector(m,lift*26*Math.pow(1-t,1.2)*(1-G*.6)+(spec.grav<.05?.8:0)*(1-cb));if(cb)tgt.addScaledVector(down,cb*.7);
+        if(spec.flow==='up'&&cb<.5)tgt.z-=1.5*t*t*(1-.4*ss(0,1,Q[2])); /* quiffs and pompadours roll back at the ends */
         tgt.addScaledVector(m,-.12*near*G);d.lerp(tgt.normalize(),1-Math.exp(-h/(.008+.006*L/.3)));d.normalize();
         /* below the ears hair hangs close to the neck instead of standing out like a tent */
         if(Q[1]<.3&&L>.09){const ox=p.x-em.x,oz=p.z-(em.z-.07),l=Math.hypot(ox,oz)||1,k=.34*ss(-1.75,-1.1,Q[2])*ss(.3,-.9,Q[1])*(1-ss(-2.0,-2.8,Q[1]))*ss(.074,.1,l);d.x-=ox/l*k;d.z-=oz/l*k;d.normalize();}
         /* on top of a shoulder a lock slides off to the front or the back, never out along the arm */
         if(Q[1]<-1.6){const bd=body.at(p.x,p.y,p.z);if(bd<.05&&bg[1]>.2){const fr=s.q[2]>-.95?1:-1,k=.55*(1-ss(.02,.05,bd));d.z+=fr*k;d.x-=Math.sign(p.x-em.x)*k*.55;d.normalize();}}
-        const prev=p.clone();p.addScaledVector(d,h);clear(p,layer*ss(0,.03,sl)+lift*.35*ss(0,.05,sl)*(1-below)+.0009);const e=p.clone().sub(prev).normalize();p.copy(prev).addScaledVector(e,h);d.lerp(e,.6).normalize();pts.push(p.clone());
+        const prev=p.clone();p.addScaledVector(d,h);clear(p,layer*ss(0,.03,sl)+lift*.35*ss(0,.05,sl)*(1-below)+.0009,s.L);const e=p.clone().sub(prev).normalize();p.copy(prev).addScaledVector(e,h);d.lerp(e,.6).normalize();pts.push(p.clone());
         if(free&&!fr&&i>4&&(p.y-em.y)/ip<lash&&p.z>em.z-.55*ip){s.L=i*h;break;}
         if(cut!=null&&i>4&&(p.y-em.y)/ip<em0+cut){s.L=i*h;break;}}
       /* hair has no corners: ease out what the coarse collision field put in */
@@ -266,7 +267,7 @@ export function createGpuHair({THREE,H,scene,mobile=false}){
     /* neighbours comb together */
     if(!sectioned&&!beardy)for(let it=0;it<2;it++){const cp=rest.slice();for(let a=0;a<nG;a++){if(pin[a]===K-1)continue;const nb=[];for(let b=0;b<nG;b++)if(b!==a&&gr[a]===gr[b]){const d=G[a].root.distanceToSquared(G[b].root);nb.push([d,b]);}nb.sort((x,y)=>x[0]-y[0]);const l=nb.slice(0,5).filter(x=>x[0]<.0011&&tipGap(a,x[1])<.05+.1*G[a].L);if(!l.length)continue;
       for(let k=1;k<K;k++)for(let c=0;c<3;c++){let m=0;for(const [,b] of l)m+=cp[(b*K+k)*3+c]-cp[b*K*3+c];const w=.5*ss(0,.35,k/K),i=(a*K+k)*3+c;rest[i]=cp[i]*(1-w)+(cp[a*K*3+c]+m/l.length)*w;}}}
-    const v=new V();for(let i=0;i<nG*K;i++){if(i%K===0||pin[i/K|0]===K-1)continue;v.fromArray(rest,i*3);free=!!(fwd||isFringe(G[i/K|0].q));clear(v,.0012);v.toArray(rest,i*3);}
+    const v=new V();for(let i=0;i<nG*K;i++){if(i%K===0||pin[i/K|0]===K-1)continue;v.fromArray(rest,i*3);free=!!(fwd||isFringe(G[i/K|0].q));clear(v,.0012,G[i/K|0].L);v.toArray(rest,i*3);}
     for(let a=0;a<nG;a++){let s=0;for(let k=1;k<K;k++){const i=(a*K+k)*3;s+=Math.hypot(rest[i]-rest[i-3],rest[i+1]-rest[i-2],rest[i+2]-rest[i-1]);arc[a*K+k]=s;}}
     /* ---- strands ---- */
     const n=o.count,A={G:new Float32Array(n*4),O:new Float32Array(n*4),R:new Float32Array(n*4),F:new Float32Array(n*4),S:new Float32Array(n*4),T:new Float32Array(n*2)},cv=[];
@@ -281,11 +282,11 @@ export function createGpuHair({THREE,H,scene,mobile=false}){
       if(!beardy&&!fwd&&!spec.loose&&!isFringe(s.q)&&s.q[2]>-.7&&!sp){let bad=0;for(const k of [4,6,8,10,12]){const c=j=>rest[(b0*K+k)*3+j]-gx[b0*3+j]+s.p.getComponent(j);const Q=[(c(0)-em.x)/ip,(c(1)-em.y)/ip,(c(2)-em.z)/ip];if(Q[2]>-.32&&Q[1]<.98&&Q[1]>-1.5&&Math.abs(Q[0])<.98)bad=1;}if(bad)continue;}
       const sec=!feed&&(sp==='cornrows'||sp==='box'||sp==='locs'),w0=1/(d0+4e-6),w1=1/(d1+4e-6),w2=1/(d2+4e-6),ws=w0+w1+w2,W0=sec?1:w0/ws,W1=sec?0:w1/ws,W2=1-W0-W1,k0=Math.round(t0*(K-1)),j=(a,c)=>rest[(a*K+k0)*3+c];
       A.G.set([b0,b1,b2,W0],m*4);A.O.set([x-(j(b0,0)*W0+j(b1,0)*W1+j(b2,0)*W2),y-(j(b0,1)*W0+j(b1,1)*W1+j(b2,1)*W2),z-(j(b0,2)*W0+j(b1,2)*W1+j(b2,2)*W2),W1],m*4);
-      let sx,sy,sz;do{sx=r()*2-1;sy=r()*2-1;sz=r()*2-1;}while(sx*sx+sy*sy+sz*sz>1);A.R.set([sx,sy,sz,r()],m*4);
+      let sx,sy,sz;do{sx=r()*2-1;sy=r()*2-1;sz=r()*2-1;}while(sx*sx+sy*sy+sz*sz>1);if(!o.brow&&!beardy&&!sp){const k=Math.min(1,s.L/.03);sx*=k;sy*=k;sz*=k;} /* room between hairs grows with their length: stubble has none */A.R.set([sx,sy,sz,r()],m*4);
       /* a strand copies the shape of guides rooted beside it. On a curved skull that shape can dip under the skin (it did along every part): lift the strand by what it sinks */
       if(!sec&&!o.brow){const ox=A.O[m*4],oy=A.O[m*4+1],oz=A.O[m*4+2],vv=Math.min(.0085,Lx*.09)*(o.vol0||1)*(beardy?.4:1)||.001;let nd=0,gx0=0,gy0=0,gz0=0;for(const k of [1,2,3,4,6,8]){const at=c=>rest[(b0*K+k)*3+c]*W0+rest[(b1*K+k)*3+c]*W1+rest[(b2*K+k)*3+c]*W2;const dd=.0011+.0016*r()-head.at(at(0)+ox,at(1)+oy,at(2)+oz);if(dd>nd){nd=dd;gx0=head.g[0];gy0=head.g[1];gz0=head.g[2];}}
         if(nd>0){const f=Math.min(nd,beardy?.0012:.0006+.3*Math.min(.038,s.L))/vv;sx=sx*.35+gx0*f;sy=sy*.35+gy0*f;sz=sz*.35+gz0*f;A.R.set([sx,sy,sz,A.R[m*4+3]],m*4);}}
-      refs[b0].toArray(A.F,m*4);A.F[m*4+3]=(.75+.5*r())*(.45+.55*Math.min(1,s.d));
+      refs[b0].toArray(A.F,m*4);A.F[m*4+3]=(.75+.5*r())*(.45+.55*Math.min(1,s.d))*(beardy||o.brow?1:.62+.38*ss(.002,.02,s.L));
       if(feed)for(let c=0;c<3;c++)A.R[m*4+c]*=.12;
       const a=r()*6.283,rr=Math.sqrt(r());let mode=0,R=0;if(feed)mode=0;else if(sp==='cornrows'||sp==='box'){mode=1+Math.floor(r()*3);R=sp==='box'?secR:spec.rowR||.0068;}else if(sp==='locs'){mode=5;R=secR;}
       A.S.set([mode,Math.cos(a)*rr,Math.sin(a)*rr,R],m*4);
@@ -311,17 +312,17 @@ export function createGpuHair({THREE,H,scene,mobile=false}){
     /* triangle budget: long, finely cut strands trade number for a little width */
     {const cap=Math.round((mobile?3.2e5:tier==='Cinematic'?1.15e6:8.5e5)/seg);g.thick=g.n>cap?Math.min(1.35,Math.sqrt(g.n/cap)):1;g.n=Math.min(g.n,cap);geo.instanceCount=g.n;}
     const data=new Float32Array(g.nG*K*4),tex=new THREE.DataTexture(data,K,g.nG,THREE.RGBAFormat,THREE.FloatType);tex.needsUpdate=true;
-    const U={uGuides:{value:tex},uHead:{value:new THREE.Matrix3()},uHM:{value:new THREE.Matrix4()},uHC:{value:new V()},uRes:{value:new THREE.Vector2(1,1)},uCurl:{value:new THREE.Vector4(0,.05,.05,1)},uFx:{value:new THREE.Vector4(.4,.4,0,0)},uWidth:{value:.00006},uMinPx:{value:.5},uTime:{value:0},uShift:{value:0},uVol:{value:.005},uGrey:{value:0},uHlAmt:{value:0},uWet:{value:0},uTipAmt:{value:0},uThick:{value:1},uShine:{value:1},
+    const U={uGuides:{value:tex},uHead:{value:new THREE.Matrix3()},uHM:{value:new THREE.Matrix4()},uHC:{value:new V()},uRes:{value:new THREE.Vector2(1,1)},uCurl:{value:new THREE.Vector4(0,.05,.05,1)},uFx:{value:new THREE.Vector4(.4,.4,0,0)},uWidth:{value:.00006},uMinPx:{value:.5},uTime:{value:0},uShift:{value:0},uVol:{value:.005},uGrey:{value:0},uHlAmt:{value:0},uWet:{value:0},uTipAmt:{value:0},uThick:{value:1},uClip:{value:0},uShine:{value:1},
       uRoot:{value:hex('#1a120d')},uMid:{value:hex('#3b2417')},uTip:{value:hex('#3b2417')},uHl:{value:hex('#d9b27a')},uKeyDir:{value:new V(0,1,0)}};
     const mat=new THREE.MeshStandardMaterial({roughness:.5,metalness:0,side:THREE.DoubleSide,envMapIntensity:1,alphaToCoverage:true});
     mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+VERT).replace('#include <beginnormal_vertex>',VMAIN+'\nvec3 objectNormal=hOut;').replace('#include <begin_vertex>','vec3 transformed=hP;').replace('#include <project_vertex>',VPROJ)
         .replace('#include <worldpos_vertex>',`vec4 worldPosition=vec4(hP+uKeyDir*.0045,1.);
  vTan=normalize((viewMatrix*vec4(hT,0.)).xyz);float hr=aR.w;vec3 hC=mix(uRoot,uMid,smoothstep(0.,.3,hu));hC=mix(hC,uTip,smoothstep(.4,1.,hu)*uTipAmt);if(hh(hr*77.+1.)<uHlAmt*(.35+.65*hh(aG.x*3.7)))hC=mix(hC,uHl,.85*smoothstep(.02,.3,hu));if(hh(hr*31.+5.)<uGrey)hC=vec3(.52,.52,.53);
- hC*=.78+.44*hh(hr*13.);hC*=mix(1.,.7+.55*hh(aG.x+21.),step(.01,uFx.z)*.8);hC*=mix(1.,.55,uWet);vHC=hC;float lay=dot(uHead*aR.xyz,hOut);vH=vec4(mix(.58,1.,smoothstep(0.,.16,hu))*clamp(.78+.34*min(lay,1.),.3,1.1),hu,hr,0.);`);
+ {float sl=gN(aG.x,17.).w*aT.y,st=(1.-smoothstep(.004,.022,sl))*uClip;hC=mix(hC,vec3(dot(hC,vec3(.3,.59,.11)))*vec3(.95,.97,1.04),st*.65);} hC*=.78+.44*hh(hr*13.);hC*=mix(1.,.7+.55*hh(aG.x+21.),step(.01,uFx.z)*.8);hC*=mix(1.,.55,uWet);vHC=hC;float lay=dot(uHead*aR.xyz,hOut);vH=vec4(mix(.58,1.,smoothstep(0.,.16,hu))*clamp(.78+.34*min(lay,1.),.3,1.1),hu,hr,0.);`);
       sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>\n'+FRAG).replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection=1.;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=vCov;');};
-    mat.customProgramCacheKey=()=>'n0gpuhair-6';
+    mat.customProgramCacheKey=()=>'n0gpuhair-7';
     const dep=new THREE.MeshDepthMaterial({side:THREE.DoubleSide}),DU={...U,uRes:{value:new THREE.Vector2(1024,1024)},uMinPx:{value:.62}};dep.onBeforeCompile=sh=>{Object.assign(sh.uniforms,DU);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+VERT).replace('#include <begin_vertex>',VMAIN+'\nvec3 transformed=hP;').replace('#include <project_vertex>',VPROJ);};dep.customProgramCacheKey=()=>'n0gpuhair-d6';
     const m=new THREE.Mesh(geo,mat);m.name=name;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.customDepthMaterial=dep;m.userData.noExport=true;
     const sizeV=new THREE.Vector2();
@@ -406,7 +407,7 @@ export function createGpuHair({THREE,H,scene,mobile=false}){
     const sp=h.spec,wavy=!isBeard&&sp.wave&&sp.wave!=='straight'?1:0,amp=(wavy?(sp.amp||0):0)*.01*fx.curl+(!wavy&&fx.curl>1?(fx.curl-1)*.006:0),per=(wavy?perOf(sp,h.Lmax):4)*.01*(fx.curl>1?1/(1+(fx.curl-1)*.35):1),tight=sp.wave==='coily'||sp.wave==='afro';
     U.uCurl.value.set(amp*(1-.6*fx.wet)*(sp.special==='pony'?1:1),Math.max(.006,per),h.ties&&h.ties.length&&sp.special==='pony'?.24:Math.max(.012,Math.min(.09,h.Lmax*.45)),tight?2.6:sp.wave==='curly'?.6:.3);
     U.uFx.value.set(Math.min(1,fx.clump*(tight?.8:sp.wave==='curly'?2.1:amp>0?2.3:1)*Math.min(1,h.Lmax/.05)+fx.wet*.5)*(isBeard?.6:h.ties&&h.ties.length?.22:mobile?.7:1),(isBeard?.4:fx.frizz*(h.heavy?.35:tight?.9:wavy?.3:.6))*(1-.85*fx.wet)*Math.min(1,h.Lmax/.05),isBeard||!wavy?0:tight||sp.wave==='curly'?1:.3,0);U.uWidth.value=(isBeard?.000055:.000062)*fx.thickness*(mobile?1.5:h.thick||1)*(tight||sp.wave==='curly'?1.35:1);U.uMinPx.value=mobile?.7:.5;
-    U.uVol.value=Math.min(.0085,h.Lmax*.09)*fx.volume*(1-.6*fx.wet)*(isBeard?.4:1);U.uShine.value=(isBeard?.4:1)*fx.shine*(1+1.4*fx.wet);U.uWet.value=fx.wet;}
+    U.uClip.value=!isBeard&&sp.fade&&sp.fade[0]<2.5?1:0;U.uVol.value=Math.min(.0085,h.Lmax*.09)*fx.volume*(1-.6*fx.wet)*(isBeard?.4:1);U.uShine.value=(isBeard?.4:1)*fx.shine*(1+1.4*fx.wet);U.uWet.value=fx.wet;}
   function hideCards(on){for(const m of hiddenCards)m.layers.enable(0);hiddenCards=[];if(!on)return;const id=H.S.hair.style;H.root.traverse(c=>{if(c.isMesh&&(hair&&(c.name===id||c.name==='StrandHair')||c.name==='HairGroom'||c.name==='HairCap'||c.name==='BeardGroom'||brow&&c.userData.kind==='eyebrows')){c.layers.disable(0);hiddenCards.push(c);}});}
   /* where the fitted brow sits. On a new body the brow is refitted a moment after the head: strands wait for it, and regrow if it moves by more than an expression does */
   const browAt=m=>{const P=m.geometry.attributes.position.array;let y=0,z=0,n=0;for(let i=0;i<P.length;i+=9){y+=P[i+1];z+=P[i+2];n++;}return [y/n,z/n];};
@@ -429,7 +430,7 @@ export function createGpuHair({THREE,H,scene,mobile=false}){
     const bi=hb(),ti=tb();Mh.multiplyMatrices(H.skeleton.bones[bi].matrixWorld,H.skeleton.boneInverses[bi]);Mhi.copy(Mh).invert();Mb.multiplyMatrices(H.skeleton.bones[ti].matrixWorld,H.skeleton.boneInverses[ti]);Mbi.copy(Mb).invert();R3.setFromMatrix4(Mh);
     time+=Math.min(dt,.05);
     for(const h of [hair,beard,brow])if(h){sim(h,dt,h!==hair?{...fx,wind:fx.wind*.3,gravity:1}:fx);h.U.uHead.value.copy(R3);h.U.uHM.value.copy(Mh);h.U.uHC.value.copy(fields.hc).applyMatrix4(Mh);h.U.uTime.value=time;if(L&&L.key)h.U.uKeyDir.value.copy(L.key.position).sub(L.key.target.position).normalize();for(const b of h.bands){b.matrix.multiplyMatrices(Mh,b.userData.local);b.matrixWorldNeedsUpdate=true;}}
-    {const U=H.portrait&&H.portrait.uniforms;if(U&&hair){const L=hair.spec,row=hair.sp==='cornrows'||hair.sp==='box'||hair.sp==='knots';U.uScalp.value=row?.3:L.fade&&L.fade[0]<.5?.75:.96;{const f=L.fade;if(f&&f[0]<2.5&&!row)U.uFade.value.set(f[1]-.15,f[2]+.1,ss(0,1.6,f[0]));else U.uFade.value.set(0,1,1);}U.uPart.value.set(hair.partX,L.flow==='side'&&!hair.sp&&L.top>4?1:0);U.uScalpCol.value.copy(hair.U.uMid.value).multiplyScalar(.5);}}
+    {const U=H.portrait&&H.portrait.uniforms;if(U&&hair){const L=hair.spec,row=hair.sp==='cornrows'||hair.sp==='box'||hair.sp==='knots';U.uScalp.value=row?.3:L.fade&&L.fade[0]<.5?.9:.96;{const f=L.fade;if(f&&f[0]<2.5&&!row)U.uFade.value.set(f[1]-.6-(L.lift>5?.1:0),f[1]+(L.lift>5?.1:.6),.5*ss(.1,1.8,f[0]));else U.uFade.value.set(0,1,1);}U.uPart.value.set(hair.partX,L.flow==='side'&&!hair.sp&&L.top>4?1:0);{const s=U.uScalpCol.value.copy(hair.U.uMid.value).multiplyScalar(.42);if(L.fade&&L.fade[0]<2.5){const g=s.r*.3+s.g*.59+s.b*.11;const k=.022+g*.75;s.lerp(new THREE.Color(k*.94,k*.98,k*1.06),.85);}} /* cut hair seen end on is greyer than hair seen along its length */}}
     stats.strands=(hair?hair.n:0)+(beard?beard.n:0)+(brow?brow.n:0);stats.guides=(hair?hair.nG:0)+(beard?beard.nG:0);stats.ms+=(performance.now()-t0-stats.ms)*.1;return true;
   }
   return {update,stats,set gust(v){gust=v;},setTier(t){tier=t;},setLod(v){lod=v;},reset(){for(const h of [hair,beard,brow])if(h)h.fresh=true;},get hair(){return hair;},get beard(){return beard;},get brow(){return brow;},get active(){return !!hair;},
