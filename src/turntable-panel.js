@@ -2,7 +2,7 @@ import {spinDurations,spinRates,spinSizes} from './turntable-video.js';
 // Keep options in native selects rather than a horizontal strip on a phone.
 // Actions have stable accessible names so people and browser agents use the same path.
 export function installTurntablePanel(parent,{el,sec,btn,capture,available}){
-  const pane=sec(parent,'Turntable','360°'),hint=el('div','note','Orbit once around your current focus. Includes scene lights, materials and Surface FX; not Screen FX or moving objects.');
+  const pane=sec(parent,'Turntable','360°'),hint=el('div','note','Orbit once from your current angle. Portrait, square and wide fit the whole scene for the full turn. Includes scene lights, materials and Surface FX; not Screen FX or moving objects.');
   pane.append(hint);
   if(!available()){pane.append(el('div','note','Spin export needs WebGL 2. Your editable project can still be saved.'));return;}
   const form=el('div');form.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
@@ -13,12 +13,14 @@ export function installTurntablePanel(parent,{el,sec,btn,capture,available}){
     sel.setAttribute('aria-label',name);sel.style.cssText='width:100%;min-height:44px;max-width:100%';
     for(const v of values)sel.add(new Option(describe(v),String(v)));sel.value=String(initial);label.append(sel);form.append(label);return sel;
   }
+  const labels={view:'Current view',portrait:'Portrait · 9:16',square:'Square · 1:1',wide:'Wide · 16:9'};
+  const format=choice('Framing',Object.keys(labels),'view',v=>labels[v]);
   const edge=choice('Long edge',small?spinSizes.slice(0,2):spinSizes,small?640:1280,v=>v+' px');
   const seconds=choice('Length',spinDurations,4,v=>v+' s'),fps=choice('Frame rate',spinRates,24,v=>v+' fps');
   const result=el('div','note');result.setAttribute('role','status');result.id='turntable-result';
   const link=el('a','btn','Save spin video');link.hidden=true;link.style.minHeight='44px';let url='';
   const start=btn('Export spin','pri',async()=>{
-    const settings={edge:+edge.value,seconds:+seconds.value,fps:+fps.value};
+    const settings={format:format.value,edge:+edge.value,seconds:+seconds.value,fps:+fps.value};
     const ac=new AbortController(),dialog=el('dialog');dialog.setAttribute('aria-label','Exporting spin');
     dialog.style.cssText='padding:20px;border-radius:12px;max-width:min(330px,92vw);color:inherit;background:var(--panel,#26262b);border:1px solid #777';
     const label=el('p','','Preparing the first angle…'),progress=el('progress');progress.setAttribute('aria-label','Frames rendered');progress.max=settings.seconds*settings.fps;progress.value=0;

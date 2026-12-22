@@ -1,7 +1,10 @@
 // A silent, single-track VP8 WebM. Frames are encoded on demand, not from a
 // wall-clock captureStream: a slow GPU spends longer rendering, not less time orbiting.
 export const spinDurations=[2,4,6,8],spinRates=[12,24,30],spinSizes=[640,1280,1920];
-export function spinPlan({width,height,edge,seconds,fps}){
+export const spinFormats={view:null,portrait:[9,16],square:[1,1],wide:[16,9]};
+export function spinPlan({width,height,edge,seconds,fps,format='view'}){
+  if(!Object.hasOwn(spinFormats,format))throw Error('Unknown spin framing.');
+  if(spinFormats[format])[width,height]=spinFormats[format];
   if(![width,height].every(v=>Number.isFinite(v)&&v>0)||!spinSizes.includes(edge)||!spinDurations.includes(seconds)||!spinRates.includes(fps))throw Error('Choose a valid spin size, length and frame rate.');
   const k=edge/Math.max(width,height),even=v=>Math.max(2,2*Math.round(v*k/2));
   return {width:even(width),height:even(height),seconds,fps,frames:seconds*fps};
@@ -9,6 +12,28 @@ export function spinPlan({width,height,edge,seconds,fps}){
 export function spinPosition(p,t,i,count){
   const a=2*Math.PI*i/count,x=p[0]-t[0],z=p[2]-t[2];
   return [t[0]+x*Math.cos(a)+z*Math.sin(a),p[1],t[2]+z*Math.cos(a)-x*Math.sin(a)];
+}
+// Bound the complete orbit, not just the first angle. For each world-space
+// corner, the largest projection onto a rotating horizontal axis is its radius
+// in XZ. The vertical bound considers both top and bottom at this elevation.
+export function fitSpinPose(pose,points,aspect,margin=.89){
+  if(!points.length||points.some(p=>p.length!==3||p.some(v=>!Number.isFinite(v))))throw Error('Could not measure this scene. Try Current view instead.');
+  const lo=[Infinity,Infinity,Infinity],hi=lo.map(()=>-Infinity);
+  for(const p of points)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k]);}
+  const t=lo.map((v,k)=>(hi[k]+v)/2),dir=pose.p.map((v,k)=>v-pose.t[k]),len=Math.hypot(...dir);
+  if(!(len>.0001&&aspect>0))throw Error('Choose a camera angle before exporting.');
+  const sin=dir[1]/len,cos=Math.hypot(dir[0],dir[2])/len;
+  const v=margin*Math.tan(pose.fov*Math.PI/360)/pose.zoom,h=v*aspect;
+  let distance=.03,bound=0;
+  for(const p of points){
+    const r=Math.hypot(p[0]-t[0],p[2]-t[2]),y=p[1]-t[1];
+    distance=Math.max(distance,y*sin+r*Math.hypot(cos,1/h),
+      y*(sin+cos/v)+r*Math.abs(cos-sin/v),
+      y*(sin-cos/v)+r*Math.abs(cos+sin/v));
+    bound=Math.max(bound,Math.hypot(r,y));
+  }
+  return {...pose,t,p:t.map((value,k)=>value+dir[k]*distance/len),
+    near:Math.min(pose.near,Math.max(.001,(distance-bound)*.5)),far:Math.max(pose.far,distance+bound+1)};
 }
 const bytes=(...a)=>Uint8Array.from(a);
 const tag=(...a)=>bytes(...a),txt=s=>new TextEncoder().encode(s);

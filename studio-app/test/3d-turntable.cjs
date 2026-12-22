@@ -28,6 +28,7 @@ const run=async()=>{
   if(!(await p.locator('#tab_export').isVisible()))await action(p.locator('#menubtn'));
   if(await p.locator('#bExport').isVisible())await action(p.locator('#bExport'));else await action(p.locator('#tab_export'));
   const pane=p.locator('#pane_export'),state=()=>p.evaluate(()=>{const s=window.__studio;return {camera:[...s.camera.position,...s.camera.quaternion,...s.controls.target,s.camera.zoom,s.camera.fov],size:[s.rt.width,s.rt.height],objects:s.S.objs.map(o=>[o.id,...o.holder.position,...o.holder.quaternion]),sel:s.S.sel,spin:s.S.spin,grid:s.S.grid};});
+  if(process.env.SPIN_FORMAT)await pane.getByLabel('Framing',{exact:true}).selectOption(process.env.SPIN_FORMAT);
   await pane.getByLabel('Length',{exact:true}).selectOption(String(seconds));await pane.getByLabel('Long edge').selectOption(process.env.SPIN_EDGE||'640');await pane.getByLabel('Frame rate').selectOption(String(fps));
   await p.waitForTimeout(350);const before=await state(),start=pane.getByRole('button',{name:'Export spin',exact:true});
   let downloads=0;p.on('download',()=>downloads++);
@@ -58,7 +59,7 @@ const run=async()=>{
     const report={width:video.videoWidth,height:video.videoHeight,duration:video.duration,quarterDiff:diff(a,b),halfDiff:diff(a,d),times,seeked:video.currentTime,firstFrameRange:Math.max(...a.filter((_,i)=>i%4<3))-Math.min(...a.filter((_,i)=>i%4<3))};
     video.remove();URL.revokeObjectURL(url);return report;
   },{b64:movie.toString('base64'),seconds});await player.close();
-  console.log('Decoded',JSON.stringify(preview));assert.equal(preview.duration,seconds);assert.equal(preview.seeked,seconds*.75);assert.equal(Math.max(preview.width,preview.height),+(process.env.SPIN_EDGE||640));assert.ok(preview.quarterDiff>.1,'quarter turn is not a repeated still');assert.ok(preview.firstFrameRange>20);
+  console.log('Decoded',JSON.stringify(preview));assert.equal(preview.duration,seconds);if(process.env.SPIN_FORMAT==='portrait')assert.equal(preview.width*16,preview.height*9);assert.equal(preview.seeked,seconds*.75);assert.equal(Math.max(preview.width,preview.height),+(process.env.SPIN_EDGE||640));assert.ok(preview.quarterDiff>.1,'quarter turn is not a repeated still');assert.ok(preview.firstFrameRange>20);
   console.log('PASS '+JSON.stringify({file,name:dl.suggestedFilename(),bytes:movie.length,parts,phone,preview}));
  }finally{await browser.close();}
 };run().catch(e=>{console.error(e);process.exitCode=1;});

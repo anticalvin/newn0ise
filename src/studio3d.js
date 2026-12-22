@@ -69,7 +69,7 @@ import {createSceneKit} from './scenekit.js';
 import {createModelPanel} from './model/panel.js';
 import {createRender} from './render3d.js';
 import {planDetailPng,flipPngRows} from './detail-png.js';
-import {spinPlan,spinPosition,renderSpin} from './turntable-video.js';
+import {spinPlan,spinPosition,fitSpinPose,renderSpin} from './turntable-video.js';
 import {installTurntablePanel} from './turntable-panel.js';
 import {createEditMode} from './editmode.js';
 import {buildGroup as buildModelGroup} from './model/three.js';
@@ -2976,16 +2976,32 @@ async function exportDetailPng(){
 }
 // Render a still pose for each angle into a reusable, independent framebuffer.
 // A stable camera id also lets Three recycle its per-camera glass texture.
+function spinBounds(){
+  const pts=[],v=new THREE.Vector3();
+  for(const o of S.objs.filter(o=>o.vis)){
+    o.holder.updateWorldMatrix(true,true);
+    o.holder.traverseVisible(n=>{
+      if(!n.geometry||(!n.isMesh&&!n.isPoints&&!n.isLine))return;
+      let b; // Includes all instance transforms and the current skinned pose.
+      if(n.isSkinnedMesh||n.isInstancedMesh){n.computeBoundingBox();b=n.boundingBox;}
+      else{if(!n.geometry.boundingBox)n.geometry.computeBoundingBox();b=n.geometry.boundingBox;}
+      if(!b||b.isEmpty())return;
+      for(let k=0;k<8;k++)pts.push(v.set((k&1?b.max:b.min).x,(k&2?b.max:b.min).y,(k&4?b.max:b.min).z).applyMatrix4(n.matrixWorld).toArray());
+    });
+  }
+  return pts;
+}
 async function captureSpin(settings,signal,onFrame){
   if(!window.__renderer?.ok||!rt||gl.isContextLost())throw Error('Spin export needs a working WebGL 2 view.');
   if(detailBusy||stRec.busy||S.exporting||spinRendering)throw Error('Finish the current export first.');
-  const pose=cameraPose(),plan=spinPlan({width:curW,height:curH,...settings}),coarse=matchMedia('(pointer:coarse)').matches;
+  const initial=cameraPose(),plan=spinPlan({width:curW,height:curH,...settings}),coarse=matchMedia('(pointer:coarse)').matches;
   if(coarse&&Math.max(plan.width,plan.height)>1280)throw Error('Choose 1280 px or less on this device.');
+  const pose=settings.format&&settings.format!=='view'?fitSpinPose(initial,spinBounds(),plan.width/plan.height):initial;
   if(Math.hypot(pose.p[0]-pose.t[0],pose.p[2]-pose.t[2])<.001)throw Error('Tilt the view away from directly overhead to see a turn.');
-  const label=cameraViewFileLabel(savedCameraViews,pose);
+  const label=cameraViewFileLabel(savedCameraViews,initial);
   spinCamera??=new THREE.PerspectiveCamera();spinCamera.copy(camera,false);
   // The phone drawer nudges the live projection up, not the artwork itself.
-  spinCamera.clearViewOffset();spinCamera.aspect=plan.width/plan.height;spinCamera.updateProjectionMatrix();
+  spinCamera.near=pose.near;spinCamera.far=pose.far;spinCamera.clearViewOffset();spinCamera.aspect=plan.width/plan.height;spinCamera.updateProjectionMatrix();
   const target=new THREE.Vector3().fromArray(pose.t),{width:w,height:h}=plan;
   const opts={width:w,height:h,samples:0,transmissionScale:Math.min(renderer.transmissionResolutionScale,(coarse?640:960)/Math.max(w,h))};
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
