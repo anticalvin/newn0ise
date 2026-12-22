@@ -91,7 +91,7 @@ export const COMMANDS = {
   'project.open': '{id, scene?} → Promise: open a saved or seed project (at its start scene, or the named scene). Save writes back only the scene that was opened.',
   'project.delete': '{id} → Promise: delete a saved project.',
   'project.export': '{id} → Promise: download a saved project as .n0project (zip).',
-  'project.exportPlayer': '{name?, route?} → Promise: download the current scene as one self-contained HTML game that runs offline with no editor.',
+  'project.exportPlayer': '{name?, id?, scope?:"scene", route?} → Promise: export the whole open local project (including edits) as offline HTML. An id publishes its saved version. Use scope:"scene" for just this scene.',
   'level.save': '{} → the level as a .n0level.json document (n0ise.level v2: the entity records).',
   'level.load': '{doc} → replace the entities with a .n0level.json document (v1 prototype files and v2). Fails with a list of what could not be placed.',
   'actor.spawn': `{kind?:"brawler"|"heavy"|"dummy", x, z, yaw?} → a melee fighter (max ${LIMITS.fighters}). Fighters use the same body, controller and attacks as the player.`,
@@ -412,7 +412,7 @@ export class Core {
         case 'level.sample': { const n = a.sampleLevel(); return { ok: true, msg: n + ' objects placed' }; }
         case 'project.list': case 'project.save': case 'project.open': case 'project.delete': case 'project.export': case 'project.exportPlayer': {
           const P = a.projects, run = c.cmd === 'project.list' ? P.list() : c.cmd === 'project.save' ? P.save(c.name, c.id) : c.cmd === 'project.open' ? P.open(String(c.id || ''), { scene: c.scene ? String(c.scene) : undefined }) : c.cmd === 'project.delete' ? P.remove(String(c.id || ''))
-            : c.cmd === 'project.export' ? P.exportZip(String(c.id || '')) : c.route ? P.exportPlayer({ name: c.name, route: String(c.route), commands: DIRECTION.export() ? [{ cmd: 'direction.load', project: DIRECTION.export() }] : [], download: c.download, returnHtml: c.returnHtml }) : this.serialize().then(doc => P.exportPlayer({ name: c.name, scene: doc, download: c.download, returnHtml: c.returnHtml }));
+            : c.cmd === 'project.export' ? P.exportZip(String(c.id || '')) : c.route ? P.exportPlayer({ name: c.name, route: String(c.route), commands: DIRECTION.export() ? [{ cmd: 'direction.load', project: DIRECTION.export() }] : [], download: c.download, returnHtml: c.returnHtml }) : P.exportOpenPlayer({ name: c.name, id: c.id, scope: c.scope, download: c.download, returnHtml: c.returnHtml });
           return run.catch(e => ({ ok: false, msg: String(e.message || e) })); }
         case 'level.save': return { ok: true, doc: a.lv.exportDoc(), msg: 'Level exported' };
         case 'level.load': {

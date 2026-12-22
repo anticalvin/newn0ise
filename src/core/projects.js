@@ -119,7 +119,25 @@ export function createProjects(app) {
     const project = await store.loadProject(id);
     if (!project) throw new Error('Save the project before exporting its player.');
     store.validatePackage(project.manifest, project.scenes);
-    return P.exportPlayer({ ...opt, name: project.manifest.name, project: { startScene: project.manifest.startScene.scene, scenes: project.scenes } });
+    return P.exportPlayer({ ...opt, name: opt.name || project.manifest.name, project: { startScene: project.manifest.startScene.scene, scenes: project.scenes } });
+  };
+
+  // The public command publishes the game being edited, not just the level on screen.
+  // Explicit ids are saved snapshots (no editor state mixed in); publishing never writes to storage.
+  P.exportOpenPlayer = async ({ id, scope, ...opt } = {}) => {
+    if (scope !== undefined && scope !== 'scene') throw new Error('Use scope:"scene" for a single scene, or omit scope for the whole project.');
+    if (id && scope) throw new Error('Choose a saved project id or the current scene, not both.');
+    if (id) return P.exportProjectPlayer(String(id), opt);
+    if (app.geo?.active) throw new Error('Close the live streamed map before exporting a local scene or project.');
+    const cur = P.current && { ...P.current };
+    if (scope === 'scene' || !cur?.id) return P.exportPlayer({ ...opt, scene: await core.serialize() });
+    const project = await store.loadProject(cur.id);
+    if (!project || !Object.hasOwn(project.scenes, cur.scene)) throw new Error('The open scene is no longer in its saved project. Reopen the project or export only this scene.');
+    const doc = await core.serialize();
+    if (P.current?.id !== cur.id || P.current?.scene !== cur.scene) throw new Error('The active scene changed during export. Try again.');
+    const scenes = { ...project.scenes, [cur.scene]: doc };
+    store.validatePackage(project.manifest, scenes);
+    return P.exportPlayer({ ...opt, name: opt.name || project.manifest.name, project: { startScene: project.manifest.startScene.scene, scenes } });
   };
 
   // ---- Export player: one self-contained HTML (runtime, wasm, scene, assets inlined) that runs offline with no editor ----
