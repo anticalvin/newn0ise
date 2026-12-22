@@ -56,7 +56,18 @@ n0.exec({cmd:'entity.create', prefab:'logic.mission', position:[0,0,0], paramete
 ### 6. A driving race
 `race.gate` entities in order plus one `logic.race` give laps, countdown, wrong-way, results and AI drivers. See `projects/after-hours` and `tools/after-hours-race.mjs`. Not covered by `test:project` yet (`core-smoke-afterhours` covers it).
 
-### 7. Ship it
+### 7. Start from a set or a finished game
+```js
+n0.exec({cmd:'scene.new', preset:'blank'});
+n0.exec({cmd:'level.start', id:'platformer'});                          // a whole small game; level.kits lists the ids
+n0.exec({cmd:'level.kit', id:'castle', at:[0,-60]});                     // or a set piece
+n0.exec({cmd:'level.scatter', names:['nature.bush','nature.rock'], at:[30,0], radius:20, count:25});
+n0.exec({cmd:'entity.create', prefab:'gadget.goal', position:[0,0,-40]});  // a goal with no mission makes its own
+n0.exec({cmd:'level.play'});
+```
+Each command is one undo step. Tested in `tools/core-smoke-kits.mjs`.
+
+### 8. Ship it
 ```js
 await n0.exec({cmd:'project.save', name:'My game'});            // browser storage
 await n0.exec({cmd:'project.export', id:'my-game'});            // .n0project (scenes + imported models)

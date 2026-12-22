@@ -132,6 +132,10 @@ The prototype in `AGENT_PROMPT_core_v2.md` is now Core's one movement system. Th
 
 **Approximated, kept honest.** Melee hit checks are a reach-and-cone test, not per-limb hitboxes. The characters are block-built with no skinned mesh and no ragdoll; knockdowns and hits are authored poses. Grab is a velocity target, not a joint. Crates and barrels are rigid bodies; there is no fluid, granular, vehicle or pedestrian simulation. The no-Rapier fallback treats every prop as a sphere.
 
+**Moves.** W walks and runs, Shift sprints. A sprint clears a low wall by itself. C at a sprint slides, under a beam if there is one, and Space out of a slide keeps the speed. Space at a wall climbs it, and a jump that reaches a ledge catches it. Kerbs and steps up to 36 cm are climbed at any pace, down to a stroll. J and K punch and kick: the hand, the strike and the follow-up depend on the distance, the footwork and what came before, so two combinations are rarely the same. A knocked-down body is physical, and no part of it may move faster than 13 m/s, so a limb caught in a table can't throw the person.
+
+**Phone.** O raises it anywhere in Play. The view goes to first person with the phone in the hand, and the arrow keys, Enter and the pointer work its screen and nothing else until it closes.
+
 **To apply tuning:** press `T`, set the sliders, Copy JSON, and give it to the agent to write into the defaults in `tune.js` and `ATTACKS`.
 
 Tests: `tools/core-smoke-living.mjs` (`node tools/core-smoke.mjs "living:"`).
@@ -173,14 +177,18 @@ Everything here places ordinary entities, so it can be moved, recoloured, delete
 - Events for your own rules: `pickup.collected`, `gate.opened`, `gadget.bounce|boost|hazard|teleport`, `checkpoint.reached`, `goal.reached`, `spawner.spawned`, `wave.cleared`, `actor.killed`, `player.killed`.
 - To add a set or a game, add one entry to `SETS` or `GAMES` in `src/core/kits.js`; the panel, the menu, the thumbnails and `tools/core-smoke-kits.mjs` pick it up.
 
+- **Lamps**: place as many `light.point` as you like. The eight nearest the camera are lit and the rest wait, because every lit surface pays for every lit lamp (`src/core/lightpool.js`).
+- **A finished example**: `projects/blackwater/` is a whole mission on a Blank level: streets, a shop, guards with rounds, a phone call, patrol cars, checkpoints and a result card. Its [README](../projects/blackwater/README.md) says how it is put together.
+
 ### Changes from the prototype
 Records use radians, a floor origin and `parameters`; undo is Core's history, not snapshots. The editor is Core's (`editor3d.js`) with a Level kit tab, Sample level / Save / Open / Snap chips, `[` and `]` to turn, Shift+G for snap, details for size, colour, radius and intensity. Play is Core's explore mode, not a separate page. Car suspension defaults differ from the prototype (stiffness 20, damping 1.8 / 2.4, engine 3200) and the chassis collider sits lower.
 
 ### Approximated or not done
 - The edit camera is Core's orbit and pan rig (right-drag orbit, WASD pan, Shift faster, wheel zoom, F focus), not a free-fly camera.
 - The third-person guns (`guns.js`) and the first-person shooter (`weapons.js`) share effects and the world-trace idea but still have separate weapon tables. They are not merged yet.
-- `.n0world` import does not place the new prefabs.  Enemies are melee only. Hit checks are cone/reach and sphere tests. The car has been tuned only in a software-GL test, not on a real drive.
-- Not checked by eye: the new panels, the grid floor and the car were exercised by scripted tests, not looked at in a real browser or on a phone.
+- `.n0world` import does not place the new prefabs.  Enemies are melee only. Hit checks are cone/reach and sphere tests. The car is tuned with scripted drives and screenshots in headless Chrome.
+- AI drivers follow a list of points. They slow for corners and back out when stuck, but they don't plan around other cars.
+- Checked in headless desktop Chrome with scripts and screenshots. Core is desktop only.
 
 
 ## Editor camera, hit flash, first-person guns, sound (this PR)

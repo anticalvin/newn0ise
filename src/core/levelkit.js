@@ -149,6 +149,6 @@ export function registerLevelKit(E, { vec3, bad }) {
   simple('vehicle.car', (r, c) => { const m = carMesh(r.parameters.color, r.parameters.model); m.position.y = 0.8; return m; }, { label: 'Car', category: 'Gameplay', components: ['model', 'vehicle', 'rigidbody'],
     schema: [field('color', 'color', { default: '#c0392b', label: 'Colour' }), field('assetId','string',{default:'',label:'Vehicle GLB · Game tab'}), field('model', 'enum', { default: 'coupe', options: ['coupe', 'compact', 'utility'], label: 'Model' })],
     affordances: () => [{ type: 'enter', anchor: [-1.05, 0.6, 0.3], reach: 2.7 }] });
-  simple('light.point', r => { const g = new THREE.Group(), s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshBasicMaterial({ color: r.parameters.color })); s.position.y = 2.5; g.add(s); const l = new THREE.PointLight(r.parameters.color, +r.parameters.intensity || 24, 22, 2); l.position.y = 2.5; g.add(l); return g; },
+  simple('light.point', r => { const g = new THREE.Group(), s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshBasicMaterial({ color: r.parameters.color })); s.position.y = 2.5; g.add(s); const l = new THREE.PointLight(r.parameters.color, +r.parameters.intensity || 24, 22, 2); l.position.y = 2.5; l.userData.placed = l.intensity; g.add(l); return g; },
     { label: 'Point light', category: 'Gameplay', components: ['light'], schema: [field('color', 'color', { default: '#ffd9a0', label: 'Colour' }), field('intensity', 'number', { min: 0, max: 400, step: 4, default: 24, label: 'Intensity' })] });
 }
