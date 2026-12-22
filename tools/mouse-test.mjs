@@ -4,7 +4,9 @@
 // (hold right) and firing (left) work alone and chorded, nothing invisible sits over the game, and a real click on the HUD still works.
 //   node tools/mouse-test.mjs
 import { launch } from './cdp.mjs';
-const b = await launch({ width: 1280, height: 720 });
+// The city is heavy: draw it on the GPU (Metal) on a Mac, where the clicks also last a realistic ~50 ms. --software keeps the CPU renderer.
+const gpu = process.platform === 'darwin' && !process.argv.includes('--software');
+const b = await launch({ width: 1280, height: 720, ...(gpu ? { gl: 'angle', args: ['--use-angle=metal', '--enable-gpu'] } : {}) });
 let fails = 0; const ok = (n, c, d = '') => { console.log((c ? '  ok   ' : '  FAIL ') + n + (d ? '  ' + d : '')); if (!c) fails++; };
 const M = (type, x, y, button = 'none', buttons = 0) => b.send('Input.dispatchMouseEvent', { type, x, y, button, buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
 const settle = async ms => { await b.eval(`new Promise(r=>{let n=0;const f=()=>{if(++n>=${Math.max(2, Math.round(ms / 150))})r(1);else requestAnimationFrame(f)};requestAnimationFrame(f)})`); };   // wait in rendered frames, not wall time: software GL runs at 2 to 5 fps

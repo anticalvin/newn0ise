@@ -3,7 +3,7 @@
 // Run: node tools/core-smoke.mjs   Needs Chrome (CHROME=/path/to/chrome).   Writes tools/out/core-baseline.json.
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
-import {existsSync,mkdtempSync,readFileSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {extname,join,normalize} from 'node:path';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -18,6 +18,7 @@ const srv=createServer(async(q,r)=>{try{const p=normalize(decodeURIComponent(q.u
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const base='http://127.0.0.1:'+srv.address().port;
 const prof=mkdtempSync(join(tmpdir(),'n0core-'));
 const proc=spawn(chrome,['--headless=new','--no-sandbox',...(metal ? ['--enable-gpu','--use-angle=metal'] : ['--use-angle=swiftshader','--enable-unsafe-swiftshader']),'--ignore-gpu-blocklist','--remote-debugging-port=0','--user-data-dir='+prof,'--hide-scrollbars','--mute-audio','about:blank'],{stdio:'ignore'});
+process.on('exit',()=>{for(let i=0;i<5;i++)try{proc.kill('SIGKILL');rmSync(prof,{recursive:true,force:true,maxRetries:4,retryDelay:120});break;}catch(e){/* Chrome is still letting go of a file */}});   // the throwaway profile is ~100 MB: never leave it behind
 let port=0;for(let i=0;i<240&&!port;i++){await new Promise(r=>setTimeout(r,250));try{port=+readFileSync(join(prof,'DevToolsActivePort'),'utf8').split('\n')[0];}catch(e){}}
 if(!port){console.error('core-smoke: Chrome did not start.');proc.kill();process.exit(1);}
 const tab=await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();

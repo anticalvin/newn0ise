@@ -39,3 +39,10 @@ test('a stop from a sprint gathers both feet under the hips and stays tall', () 
   const r = walk({ seconds: 3.4, speed: t => t < 2 ? 6.2 : 0, from: 3 }); assert.ok(r.bob < 0.02, 'still settling ' + r.bob.toFixed(3));
   for (const f of r.gait.f) { assert.equal(f.mode, 0); assert.ok(Math.hypot(f.p.x - r.root.position.x, f.p.z - r.root.position.z) < 0.28); } assert.ok(r.gait.hipY > (LEG + G.ankle) * 0.95);
 });
+test('a respawn or teleport takes the feet along', () => {
+  const r = walk({ seconds: 2, speed: () => 3.6 }), { gait, root } = r;
+  for (const [x, y, z] of [[7, 0, -9], [7, 5, -9], [8, 5, -9.4]]) {
+    root.position.set(x, y, z); gait.update({ root, hips: root }, 1 / 60, { vf: 0, vs: 0 }, G, () => y, y + G.hipY);
+    for (const f of gait.f) assert.ok(Math.hypot(f.p.x - x, f.p.z - z) < 0.3 && Math.abs(f.p.y - y) < 0.05, 'a foot stayed behind');
+  }
+});

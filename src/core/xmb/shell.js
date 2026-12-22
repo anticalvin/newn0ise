@@ -576,7 +576,7 @@ export function mountXmb(n0) {
     clearTimeout(introT); root.classList.remove('x-intro'); ctxEl.hidden = true; S.layer = 'boot'; S.mode = 'menu'; S.open = true; ui.xmbOpen = ui.xmbPause = true; ui.root.classList.add('xmb-open'); html.dataset.xmb = 'open';
     el.hidden = false; el.className = 'x-boot'; root.hidden = false; root.dataset.mode = 'menu'; root.classList.add('on', 'x-title'); startPad();
     applyPalette(); wave.rise = .03; wave.riseTo = null; syncBackground(); score(false); requestAnimationFrame(() => el.classList.add('go'));
-    clearTimeout(bootT); bootT = setTimeout(endBoot, 9000); return true;
+    clearTimeout(bootT); requestAnimationFrame(() => requestAnimationFrame(() => { if (S.layer === 'boot') bootT = setTimeout(endBoot, 9000); }));   // counted from the first painted frame, so a slow load does not skip the title return true;
   }
   function endBoot() {
     if (S.layer !== 'boot') return; clearTimeout(bootT); const el = $('x-boot'); try { sessionStorage.setItem(SESSION, '1'); } catch (e) { /* private mode */ }

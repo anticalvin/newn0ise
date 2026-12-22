@@ -53,12 +53,13 @@ await again();click('.ws-confirm [data-r="1"]');await wait(1500);if(n0.app.palms
 return true}`);
 
 t('workspace: failed and cancelled imports do not change the scene','/core.html?start=island',`async()=>{${W}
-n0.exec({cmd:'scatter.add',center:[10,10],radius:5,count:4});const s0=JSON.stringify(await n0.core.serialize());
+n0.exec({cmd:'scatter.add',center:[10,10],radius:5,count:4});const snap=async()=>{const d=await n0.core.serialize();if(d.env)delete d.env.time;return JSON.stringify(d)};const s0=await snap();   // the world clock keeps running, so it is not part of the comparison
+
 const mk=(txt,name)=>new File([txt],name);
-await n0.workspace.importFile(mk('not json','a.n0scene'));if(JSON.stringify(await n0.core.serialize())!==s0)return 'bad json changed scene';
-await n0.workspace.importFile(mk(JSON.stringify({format:'other'}),'b.n0scene'));if(JSON.stringify(await n0.core.serialize())!==s0)return 'wrong format changed scene';
-const good=JSON.parse(s0);good.terrain={broken:true};const pc=n0.workspace.importFile(mk(JSON.stringify(good),'c.n0scene'));await wait(300);click('.ws-confirm [data-r="1"]');await pc;await wait(300);if(JSON.stringify(await n0.core.serialize())!==s0)return 'corrupt terrain changed scene';
-const d=JSON.parse(s0);d.palms='x';let threw=false;try{await n0.core.load(d)}catch(e){threw=true}if(!threw)return 'bad palms accepted';if(JSON.stringify(await n0.core.serialize())!==s0)return 'rejected load changed scene';
+await n0.workspace.importFile(mk('not json','a.n0scene'));if(await snap()!==s0)return 'bad json changed scene';
+await n0.workspace.importFile(mk(JSON.stringify({format:'other'}),'b.n0scene'));if(await snap()!==s0)return 'wrong format changed scene';
+const good=JSON.parse(s0);good.terrain={broken:true};const pc=n0.workspace.importFile(mk(JSON.stringify(good),'c.n0scene'));await wait(300);click('.ws-confirm [data-r="1"]');await pc;await wait(300);if(await snap()!==s0)return 'corrupt terrain changed scene';
+const d=JSON.parse(s0);d.palms='x';let threw=false;try{await n0.core.load(d)}catch(e){threw=true}if(!threw)return 'bad palms accepted';if(await snap()!==s0)return 'rejected load changed scene';
 return true}`);
 
 t('workspace: valid import replaces after confirm, cancel keeps scene','/core.html?start=island',`async()=>{${W}

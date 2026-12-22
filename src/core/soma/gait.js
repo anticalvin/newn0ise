@@ -61,6 +61,9 @@ export class Gait {
   update(ch, dt, s, G, ground, restHip, extraDrop = 0) {
     this.live = true; if (!(dt > 0)) { this.dropW = this.hipY - restHip; return true; }
     const root = ch.root, yaw = root.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), hc = this.tmp[0].set(root.position.x, 0, root.position.z);
+    // a respawn, teleport or seat change is not a step: forget the old footholds, or the legs stretch back to where the body used to be
+    if (this.init && Math.hypot(hc.x - this.lx, hc.z - this.lz) > 0.5 + 14 * dt || this.init && Math.abs(root.position.y - this.ly) > 1.2 + 40 * dt) this.reset();
+    this.lx = hc.x; this.lz = hc.z; this.ly = root.position.y;
     if (this.lastYaw == null) this.lastYaw = yaw;
     const rate = clamp(wrap(yaw - this.lastYaw) / dt, -7, 7); this.lastYaw = yaw; this.yawRate += (rate - this.yawRate) * (1 - Math.exp(-14 * dt));
     this.vx = fx * s.vf + fz * s.vs; this.vz = fz * s.vf - fx * s.vs;

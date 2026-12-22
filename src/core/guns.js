@@ -29,7 +29,7 @@ export class Guns {
   get cur() { return this.arsenal.cur; } set cur(v) { this.arsenal.cur = v; }
   get cd() { return this.arsenal.cd; } set cd(v) { this.arsenal.cd = v; }
   get reloadT() { return this.arsenal.reloadT; } set reloadT(v) { this.arsenal.reloadT = v; }
-  reset() { this.arsenal.reset(); this.firing = false; this.fireEdge = false; this.recoil = 0; this.sync(); }
+  reset() { this.arsenal.reset(); this.firing = false; this.fireEdge = false; this.want = 0; this.recoil = 0; this.sync(); }
   give(kind) { const fresh = this.arsenal.give(kind); this.sync(); this.hud(); return fresh; }
   addAmmo(n) { this.arsenal.addAmmo(n); this.hud(); }
   equip(kind) { if (kind && !this.inv[kind]) return; if (kind === this.cur) kind = null; this.arsenal.equip(kind); this.sync(); this.hud(); this.a.fx.play('click', 0.8); }
@@ -48,7 +48,7 @@ export class Guns {
   fire() {
     const A = this.a, P = A.player, s = this.cur && this.inv[this.cur], g = this.cur && GUNS[this.cur]; if (this.reloadT > 0 && s && ALL_WEAPON_STATS[this.cur] && ALL_WEAPON_STATS[this.cur].perShell && this.arsenal.shellsIn() > 0) { this.arsenal.cancelReload(); this._rp = 0; this.hud(); }   // the trigger interrupts a part-loaded per-shell reload and keeps the shells already in
     if (!A.phys.ready || !s || this.cd > 0 || this.reloadT > 0 || !P.alive || P.state !== 'free' || (A.aimv && A.aimv.blocked)) return;   // a wall in front of the item: refuse and show it (aimview.js)
-    const r = this.arsenal.fire(); if (r === 'empty') { A.fx.play('empty', 1); this.hud(); return; } if (r !== 'fired') return;
+    const r = this.arsenal.fire(); if (r === 'empty') { this.want = 0; A.fx.play('empty', 1); this.hud(); return; } if (r !== 'fired') return; this.want = 0;
     A.fx.play(this.cur, 1, P.pos); if (A.aimv) A.aimv.spread = Math.min(12, A.aimv.spread + 5); this.hud();
     const spread = g.pellets > 1 ? g.spread : g.spread *
       (P.onGround ? (P.aim ? .32 : 1) : 1.6) * (1 + .65 * (this.recoil || 0));
@@ -99,7 +99,8 @@ export class Guns {
     // reload cues: one sound per beat of the choreography (mag out, grab, mag in, slap, rack / shell, pump), played from the player
     if (this.reloadT > 0) { const rl = this.arsenal.reloadProgress, s = this.state, d = GUNS[this.cur], need = s && d ? Math.min(d.mag - s.mag, s.reserve) : 4; const rs = reloadSample(this.reloadStyle(), rl, { prev: this._rp || 0, need: need || 4 }); for (const ev of rs.events) A.fx.play(ev, 0.8, P.pos); this._rp = rl; } else this._rp = 0;
     this.recoil = Math.max(0, this.recoil - dt * 8); this.up = Math.max(0, (this.up || 0) - dt);
-    if (this.cur && P && P.alive && !A.driving) { const g = GUNS[this.cur]; if ((this.firing && g.auto) || this.fireEdge) this.fire(); }
+    if (this.cur && P && P.alive && !A.driving) { const g = GUNS[this.cur]; if (this.fireEdge) { this.want = 0.2; this.wantFor = this.cur; } if ((this.firing && g.auto) || (this.want > 0 && this.wantFor === this.cur)) this.fire(); }   // a click made while the gun is still being drawn or cycling is remembered for 0.2 s, so quick taps are never lost
+    this.want = Math.max(0, (this.want || 0) - dt);
     this.fireEdge = false;
   }
   render(dt) { for (const t of this.tracers) { if (t.t > 0) { t.t -= dt; t.l.material.opacity = Math.max(0, t.t / 0.07) * 0.9; if (t.t <= 0) t.l.visible = false; } } this.cross.style.opacity = !this.a.aimv && this.cur && !this.a.driving && this.a.mode === 'explore' ? 1 : 0; const n = this.a.input.cursorNdc(new THREE.Vector2()); this.cross.style.transform = `translate(${(n.x * 0.5 + 0.5) * innerWidth}px,${(-n.y * 0.5 + 0.5) * innerHeight}px) translate(-50%,-50%)`; if (this.reloadT > 0) this.hud(); }

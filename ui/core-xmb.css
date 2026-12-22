@@ -372,6 +372,8 @@ html[data-quality=low] #ui[data-workspace]{--ws-glass:rgba(32,32,36,.95)}
 #ui[data-workspace] .panel.place{max-height:none;padding:0;flex-wrap:nowrap}#ui[data-workspace] .panel.place>*{flex:none}#ui[data-workspace] .pitem{min-width:0;min-height:48px}#ui[data-workspace] .pitem :is(b,span){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ui[data-workspace] .plist{grid-template-columns:1fr 1fr}#ui[data-workspace] .prow .btn{padding:0 12px;white-space:nowrap}
 #ui[data-workspace] input[type=range]{accent-color:var(--ws-accent)}
 
+#ui[data-workspace][data-workspace-panel=Build]{--ws-insp:360px}
+
 /* which surfaces show */
 #ui[data-workspace][data-workspace-panel]:not([data-workspace-panel=World],[data-workspace-panel=Assets],[data-workspace-panel=Sky]) .dock{display:none}
 #ui[data-workspace][data-workspace-panel]:not([data-workspace-panel=World],[data-workspace-panel=Assets],[data-workspace-panel=Sky]) .ws-details{display:flex}
@@ -390,6 +392,8 @@ html[data-quality=low] #ui[data-workspace]{--ws-glass:rgba(32,32,36,.95)}
 #ui[data-workspace] .hint{top:auto;bottom:var(--ws-gap);min-height:36px;padding:8px 18px;border-radius:18px;font-size:13px;color:var(--ws-text);white-space:normal;text-align:center;max-width:min(560px,calc(100vw - 40px))}
 #ui[data-workspace][data-mode=edit] .hint{left:calc(50% + (var(--ws-side) - var(--ws-insp))/2);max-width:calc(100vw - var(--ws-side) - var(--ws-insp) - 80px)}
 #ui[data-workspace] .toast{top:var(--ws-top);z-index:8;border-radius:999px;padding:9px 18px;font-size:14px}
+/* toasts drop in under the toolbar, hints stay at the bottom: the two can never cover each other or the health bar */
+@media (min-width:681px){body:has(#ui[data-workspace]) #n-toasts{bottom:auto;top:calc(96px + env(safe-area-inset-top))}}
 #ui[data-workspace] .con{bottom:60px;border-radius:16px;z-index:8}
 #ui[data-workspace] .sheet .card{border-radius:20px;background:rgba(36,36,40,.94);border:1px solid var(--ws-line);box-shadow:0 24px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.16)}
 #ui[data-workspace] .pads{bottom:65px}#ui[data-workspace] .pill{bottom:var(--ws-gap)}
@@ -404,6 +408,7 @@ html[data-quality=low] #ui[data-workspace]{--ws-glass:rgba(32,32,36,.95)}
 #ui[data-workspace][data-mode=explore] :is(#ws-project,.tr .ib){width:34px;min-width:34px;height:34px}
 @media (pointer:fine){.n0-dock-btn{display:none!important}}   /* the sidebar has Spawn, Terrain and Sky */
 
+@media (max-width:1180px) and (min-width:761px){#ui[data-workspace][data-mode=edit] .hint{bottom:calc(var(--ws-gap)*2 + 36px)}}
 @media (max-width:1180px){#ui[data-workspace]{--ws-insp:300px}.ws-brand #bname{max-width:150px}.ws-viewtag{display:none}}
 /* confirm dialog: modal,above the launcher,same glass-on-graphite grammar */
 .ws-confirm{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:20px;background:#0009}
@@ -1021,3 +1026,5 @@ body[data-player] #xmb #x-find,#xmb #x-search[hidden]{display:none}
   #x-preview strong{font-size:clamp(28px,2.6vw,44px);font-weight:620;letter-spacing:-.035em;line-height:1.05}
   #x-preview p{font-size:16px;line-height:1.5;margin:0;max-width:36ch;color:var(--x-dim)}
 }
+/* mission card: the same neutral glass as the rest of Core */
+body .ms-hud{background:rgba(32,32,36,.66)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:16px!important;color:#f5f5f7!important;box-shadow:0 14px 44px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.16)!important}body .ms-hud .ms-head *{color:#f5f5f7!important}
