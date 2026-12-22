@@ -40,8 +40,8 @@ function hazed(mat, app, key) {
 }
 export function levelArena(app) {
   const t = app.terrain, env = app.env, tide0 = env.p.tide; t.h.fill(0); t.paint.fill(0); t.clearSurf(); t.dirtyH = t.dirtyP = true; t.rev++; t.flush();
-  const tex = gridTexture().clone(); tex.needsUpdate = true; tex.repeat.set(248, 248);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(248, 248).rotateX(-Math.PI / 2), hazed(new THREE.MeshStandardMaterial({ color: 0x8b9199, map: tex, roughness: 0.95, metalness: 0 }), app, 'level-floor')); floor.position.y = 0.004; floor.receiveShadow = true; floor.name = 'level-floor';
+  const tex = gridTexture().clone(); tex.needsUpdate = true; tex.repeat.set(1000, 1000);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000).rotateX(-Math.PI / 2), hazed(new THREE.MeshStandardMaterial({ color: 0x8b9199, map: tex, roughness: 0.95, metalness: 0 }), app, 'level-floor')); floor.position.y = 0.004; floor.receiveShadow = true; floor.name = 'level-floor';
   const void_ = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), hazed(new THREE.MeshStandardMaterial({ color: 0x767c85, roughness: 1, metalness: 0 }), app, 'level-void')); void_.position.y = -0.4; void_.name = 'level-void';
   app.scene.add(floor, void_);
   const vis = [app.water.mesh, app.grass.mesh, app.palms.mesh, t.mesh, app.sand.mesh], was = vis.map(m => m.visible); vis.forEach(m => { m.visible = false; });

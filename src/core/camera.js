@@ -49,7 +49,7 @@ export class CamRig {
     const aim = A.aimv;
     const armed = c.explore && aim?.view === 'tp' && aim.armed() && aim.owner();
     const portrait = Math.min(1, cam.aspect / .8);
-    const side = armed ? aim.shoulder * (.31 * (1 - aw) + .32 * aw) * portrait : 0;   // Keep the subject clear of the centred aiming ray.
+    const side = armed ? aim.shoulder * (.31 * (1 - aw) + .225 * aw) * portrait : 0;   // while aiming, near the middle of the frame but with the shoulder just clear of the centred ray
     this.shoulderOffset += (side - this.shoulderOffset) * (1 - Math.exp(-12 * dt));
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     const sx = rx * this.shoulderOffset, sz = rz * this.shoulderOffset, sy = .22 * aw;

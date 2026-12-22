@@ -40,7 +40,8 @@ class Brain {
       case 'circle': {
         const rad = clamp((d - 2.1) * 0.9, -1, 1), px = -nz * this.circ, pz = nx * this.circ; let mx = nx * rad + px * 0.75, mz = nz * rad + pz * 0.75; const l = Math.hypot(mx, mz) || 1; it.mx = mx / l * 0.7; it.mz = mz / l * 0.7;
         this.circT -= dt; if (this.circT < 0) { this.circ = -this.circ; this.circT = 1.2 + RND() * 2.4; } this.cd -= dt;
-        if (this.cd <= 0 && d < 2.2) { const n = 1 + (RND() < this.skill ? 1 : 0) + (RND() < this.skill * 0.5 ? 1 : 0); this.combo = []; const pat = RND() < 0.35 ? ['k'] : ['p', 'p', 'k']; for (let i = 0; i < n; i++) this.combo.push(pat[i % pat.length]); this.mode = 'attack'; }
+        if (this.cd <= 0 && d < 2.2 && a.app.combat.pressing(P, a) >= 2) this.cd = 0.25 + RND() * 0.4;
+        if (this.cd <= 0 && d < 2.2) { const n = 1 + (RND() < this.skill ? 1 : 0) + (RND() < this.skill * 0.5 ? 1 : 0); this.combo = []; const PATS = [['p', 'p', 'k'], ['k'], ['p', 'k'], ['p', 'p', 'p'], ['k', 'p', 'p'], ['p', 'k', 'p']], pat = PATS[Math.floor(RND() * PATS.length)]; for (let i = 0; i < n; i++) this.combo.push(pat[i % pat.length]); this.mode = 'attack'; }
         if (d > 3.8) this.mode = 'approach'; break; }
       case 'attack': { it.mx = nx * 0.35; it.mz = nz * 0.35; if (this.combo.length && d < 2.6) { a.tryAttack(this.combo.shift()); } else if (!this.combo.length) { this.mode = 'recover'; this.recT = 0.45 + RND() * 0.4; } if (d > 3.4 && !this.combo.length) this.mode = 'approach'; break; }
       case 'recover': it.mx = -nx * 0.45; it.mz = -nz * 0.45; this.recT -= dt; if (this.recT <= 0) { this.mode = 'circle'; this.cd = (0.7 + RND() * 1.2) * (1.8 - this.skill); } break;
@@ -67,6 +68,10 @@ export class Combat {
     for (const e of this.enemies()) { if (!e.alive) continue; const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d > 22) continue; const s = d - (dx * f[0] + dz * f[1]) / d * 6; if (s < bs) { bs = s; best = e; } }
     if (best) { p.lock = best; this.a.ui.toast('Locked on'); } else this.a.ui.toast('No target nearby');
   }
+  // someone on the floor within a step, in front
+  floorTarget(att) { let best = null, bd = 1.7; for (const t of this.actors) { if (t === att || t.team === att.team || t.isPlayer && t.inv > 0 || !(t.alive && (t.fall || t.state === 'down'))) continue; const p = t.fallCentre ? t.fallCentre() : t.pos, d = Math.hypot(p.x - att.pos.x, p.z - att.pos.z); if (d < bd) { bd = d; best = t; } } return best; }
+  // how many are already swinging at this one: a crowd takes turns, two at most, and the rest circle for an opening
+  pressing(target, self) { let n = 0; for (const a of this.actors) if (a !== self && a.brain && a.target === target && a.alive && (a.state === 'attack' || a.brain.mode === 'attack')) n++; return n; }
   // ---- strikes ----
   strike(att) {
     const def = att.atk, A = this.a, fx = Math.sin(att.yaw), fz = Math.cos(att.yaw); let any = false;

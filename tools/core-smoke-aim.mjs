@@ -131,8 +131,8 @@ return true}`);
 t('motion lab: first person unarmed strike follows the gameplay window','/core.html?start=blank',`async()=>{${H}
  n0.exec({cmd:'level.play'}); step(40);await S.enter({});
  S.trigger=true;S.update(1/60);S.trigger=false;
- if(P.state!=='attack'||P.atkName!=='jab')return 'no jab '+P.state+' '+a.session.owner();
+ if(P.state!=='attack'||!P.atk.limb.startsWith('hand'))return 'no punch '+P.state+' '+a.session.owner();const hand=P.atk.limb.slice(4);
  for(let i=0;i<9;i++){step();S.update(1/60);}
- const curl=S.hands.L.curl;S.exit();
+ const curl=S.hands[hand].curl;S.exit();
  return curl>.7 || 'open hand '+curl;
 }`);

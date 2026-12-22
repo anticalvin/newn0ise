@@ -109,7 +109,9 @@ export class Car {
     const C = this.cls, muG = 9.8 * 1.05 * hv.grip * this.traction * (w.gripMul || 1), load = Math.min(1, Math.abs(this.aLong) / (muG * 1.1)), circ = Math.sqrt(1 - load * load * 0.8);
     const driven = C.drive === 'rwd' ? [1, circ] : C.drive === 'fwd' ? [circ, 1] : [(1 + circ) / 2, (1 + circ) / 2], braking = this.aLong < -2 ? 0.9 : 1;
     const frontCap = muG * driven[0] * braking, rearCap = muG * driven[1] * braking * (brake ? 0.28 : 1);
-    const maxSteer = 0.55 * hv.steering / (1 + Math.abs(this.speed) * 0.09), k = 1 - Math.exp(-7 * dt); this.steer += (steerIn * maxSteer - this.steer) * k;
+    // same rule as the level car: full lock asks for what the front tyres can hold at this speed, and keys are ramped so a tap is not a swerve
+    const back = steerIn === 0 || steerIn * (this.strIn || 0) < 0, rate = 2.3 * (back ? 2.4 : 1) / (1 + Math.abs(this.speed) * 0.022); this.strIn = (this.strIn || 0) + clamp(steerIn - (this.strIn || 0), -rate * dt, rate * dt);
+    const maxSteer = Math.min(0.46, Math.atan(C.wb * frontCap * 0.92 / Math.max(9, this.speed * this.speed)) + 0.02 + (brake ? 0.1 : 0)) * hv.steering, k = 1 - Math.exp(-7 * dt); this.steer += (this.strIn * maxSteer - this.steer) * k;
     let yawRate = this.speed / C.wb * Math.tan(this.steer);
     const lim = frontCap * 1.05 / Math.max(Math.abs(this.speed), 2); if (!brake) yawRate = clamp(yawRate, -lim, lim); else yawRate *= 1.2;   // front tyres saturate: understeer. Handbrake: the tail swings
     const dy = yawRate * dt, cd = Math.cos(dy), sd = Math.sin(dy); this.yaw += dy;

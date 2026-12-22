@@ -16,6 +16,7 @@ export function loadRapier() {
   return rapierP || (rapierP = RAPIER.init().then(() => RAPIER));
 }
 
+export const LEVEL_HALF = 500;
 export class Phys {
   constructor(app) {
     this.a = app; this.ready = false; this.failed = false; this.R = null; this.world = null; this.hf = null; this.hfRev = -1; this.hfAt = 0;
@@ -46,6 +47,9 @@ export class Phys {
     for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) h[z + x * W] = T.h[z * W + x];      // Rapier wants column-major: rows run along z, columns along x
     if (this.hf) this.world.removeCollider(this.hf, false);
     this.hf = this.world.createCollider(R.ColliderDesc.heightfield(N, N, h, { x: S, y: 1, z: S }).setFriction(0.9).setRestitution(0.1));
+    // a level is a kilometre of floor, not a 256 m tile: four slabs carry on from the sculptable middle, so a car or a runner never drops off the edge of the grid
+    for (const c of this.apron || []) this.world.removeCollider(c, false); this.apron = [];
+    if (this.a.level) { const e = S / 2, r = LEVEL_HALF, w = (r - e) / 2; for (const [x, z, hx, hz] of [[e + w, 0, w, r], [-e - w, 0, w, r], [0, e + w, e, w], [0, -e - w, e, w]]) this.apron.push(this.world.createCollider(R.ColliderDesc.cuboid(hx, 2, hz).setTranslation(x, -2, z).setFriction(0.9).setRestitution(0.1))); }
     T.hb.set(T.h); this.hfRev = T.rev; this.hfAt = 0; if (this.ready) this.refreshQueries();
   }
   // called every frame: rebuilds the collider shortly after sculpting stops (a rebuild is ~66k heights, so not once per brush tick)
@@ -121,6 +125,10 @@ export class Phys {
   suspendActor(a) {
     if (a.body && this.world) this.world.removeRigidBody(a.body);
     a.body = a.col = null;
+  }
+  // crouching and sliding halve the capsule: the feet stay where they are and the head comes down, so a body really fits under what it looks like it fits under
+  setActorLow(a, on) {
+    if (!a.col || !a.body) return; const sc = a.fscale || 1, h = on ? 0.12 : HALF; a.col.setHalfHeight(h * sc); a.col.setTranslationWrtParent({ x: 0, y: (h - HALF) * sc, z: 0 });
   }
   removeActor(a) {
     const i = this.actors.indexOf(a);

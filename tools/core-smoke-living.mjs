@@ -37,10 +37,10 @@ a.grab.start(ndc,{p:boul,point:boul.p.clone(),dist:7});a.grab.liftBias=3;step(15
 const f=C.add('brawler',20,6,Math.PI/2);step(60);const hp=f.hp,c2=a.boulders.add(10,f.pos.y+1.4,6,0.5,undefined,'crate');c2.body.setGravityScale(0,true);c2.body.setLinvel({x:16,y:0,z:0},true);a.input.clearEdges();step(40);
 if(!(f.hp<hp))return 'thrown crate did not hurt: '+f.hp+' of '+hp;return true}`);
 
-t('living: jab, cross and hook chain, combo counter rises, block, parry and dodge frames','/core.html?start=island',`async()=>{${H}
+t('living: punches chain into a combination of different strikes, combo counter rises, block, parry and dodge frames','/core.html?start=island',`async()=>{${H}
 const d=C.add('heavy',0,2.0,Math.PI);d.faceTarget=false;d.dummy=true;d.maxHp=d.hp=999;a.core.noSave=true;P.respawn(0,0,0);P.yaw=0;P.inv=0;step(30);const names=[];
 P.tryAttack('p');for(let i=0;i<150&&names.length<3;i++){a.fixedStep({},false);if(P.state==='attack'){if(names[names.length-1]!==P.atkName)names.push(P.atkName);if(!P.queued&&P.atkT>0.03&&names.length<3)P.tryAttack('p')}}
-if(names.join()!=='jab,cross,hook')return 'chain '+names.join();if(!(C.combo.n>=2))return 'combo counter '+C.combo.n;
+if(names.length!==3||new Set(names).size!==3)return 'chain '+names.join();if(!(C.combo.n>=2))return 'combo counter '+C.combo.n;
 // block vs unblocked
 const E=C.add('brawler',0,6,Math.PI);E.dummy=true;const J={dmg:20,kb:2,stun:.3,hs:.05};const dir={x:0,z:-1};
 P.respawn(0,0,0);P.yaw=0;P.inv=0;step(2);P.hp=100;const r1=P.receiveHit(E,J,{x:0,z:-1});const lost=100-P.hp;

@@ -12,13 +12,13 @@ export const ARM = { upper: 0.3, fore: 0.28 };
 
 function limb(sleeve, r0, r1) { const g = new THREE.CylinderGeometry(r1, r0, 1, 14, 1); const m = new THREE.Mesh(g, sleeve); m.frustumCulled = false; return m; }
 // a hand: the palm lies in XZ, fingers extend toward -Z and curl toward -Y (the palm side); the thumb sits on +X
-function makeHand(skin) {
+export function makeHand(skin) {
   const g = new THREE.Group(), palm = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, 0.03, 4, 12), skin); palm.rotation.z = Math.PI / 2; palm.scale.set(0.5, 1, 1.35); g.add(palm); palm.position.z = -0.002;   // a rounded, flattened palm
   const fingers = [];
   for (let i = 0; i < 4; i++) {
     const x = -0.031 + i * 0.0205, L = [0.036, 0.026, 0.02].map(l => l * (i === 0 || i === 3 ? 0.92 : 1)), root = new THREE.Group(); root.position.set(x, 0, -0.042); g.add(root);
     let parent = root; const js = [];
-    for (let j = 0; j < 3; j++) { const pivot = new THREE.Group(); parent.add(pivot); const cap = new THREE.Mesh(new THREE.CapsuleGeometry(0.0088 - j * 0.0008, L[j], 3, 8), skin); cap.rotation.x = Math.PI / 2; cap.position.z = -L[j] / 2; pivot.add(cap); const next = new THREE.Group(); next.position.z = -L[j]; pivot.add(next); js.push(pivot); parent = next; }
+    for (let j = 0; j < 3; j++) { const pivot = new THREE.Group(); parent.add(pivot); const cap = new THREE.Mesh(new THREE.CapsuleGeometry(0.0088 - j * 0.0008, L[j], 6, 16), skin); cap.rotation.x = Math.PI / 2; cap.position.z = -L[j] / 2; pivot.add(cap); const next = new THREE.Group(); next.position.z = -L[j]; pivot.add(next); js.push(pivot); parent = next; }
     fingers.push(js);
   }
   const thumb = new THREE.Group(); thumb.position.set(0.04, -0.002, -0.012); g.add(thumb); const t1 = new THREE.Group(), t2 = new THREE.Group(); thumb.add(t1);

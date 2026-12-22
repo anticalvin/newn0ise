@@ -2,6 +2,7 @@
 // acceleration, fight stance, air and landing poses; (2) action overlays (punches, kicks, hits, block, dodge roll, knockdown, get-up) authored as
 // keyframes; (3) every bone is critically damped, so motion never pops. Bone convention: character faces +z, its RIGHT side is -x.
 // Limb rotation.x: negative swings a hanging limb FORWARD. Right arm abducts with -z, left with +z. Torso +y twist turns toward the left.
+import { STRIKES } from './moves.js';
 import { isLongGrip, poseWeapon } from './weaponpose.js';
 import { mannequin } from './soma/mannequin.js';
 import { armsAvoidTorso } from './soma/limbs.js';
@@ -49,10 +50,10 @@ export const ACTIONS = {
     [0.28, { uaL: [-0.5, -0.45, 1.45], laL: [-1.5, 0, 0], chest: [0.1, -1.0, 0], hips: [0, -0.6, 0], bpos: [0, -0.1, 0.16] }], [0.5, {}]], { snap: 0.05 }),
   front: mk(0.46, [[0, {}], [0.1, { thL: [-0.95, 0, 0], shL: [1.75, 0, 0], thR: [0.2, 0, 0], shR: [0.4, 0, 0], spine: [-0.1, 0, 0], bpos: [0, -0.05, 0], ...GUARD }],
     [0.16, { thL: [-1.55, 0, 0.03], shL: [0.05, 0, 0], ftL: [-0.5, 0, 0], thR: [0.15, 0, 0], shR: [0.35, 0, 0], spine: [-0.28, 0, 0], hips: [-0.12, 0, 0], bpos: [0, -0.04, 0.12], ...GUARD }],
-    [0.25, { thL: [-1.55, 0, 0.03], shL: [0.05, 0, 0], ftL: [-0.5, 0, 0], spine: [-0.28, 0, 0], hips: [-0.12, 0, 0], thR: [0.15, 0, 0], shR: [0.35, 0, 0], bpos: [0, -0.04, 0.14], ...GUARD }], [0.46, {}]]),
+    [0.25, { thL: [-1.55, 0, 0.03], shL: [0.05, 0, 0], ftL: [-0.5, 0, 0], spine: [-0.28, 0, 0], hips: [-0.12, 0, 0], thR: [0.15, 0, 0], shR: [0.35, 0, 0], bpos: [0, -0.04, 0.14], ...GUARD }], [0.46, {}]], { snap: 0.032 }),
   round: mk(0.62, [[0, {}], [0.12, { hips: [0, -0.55, 0], chest: [0, 0.35, 0], thR: [-0.35, 0, -0.1], shR: [1.9, 0, 0], thL: [0.1, 0, 0.1], shL: [0.4, 0, 0], uaL: [-0.4, 0, 0.9], uaR: [-0.5, 0, -1.1], laL: [-0.5, 0, 0], laR: [-0.5, 0, 0], bpos: [0, -0.05, 0] }],
-    [0.22, { hips: [0, 1.15, 0], chest: [0, -0.2, 0], spine: [0, 0, 0.18], thR: [-1.1, 0, -1.1], shR: [0.12, 0, 0], ftR: [-0.3, 0, 0], thL: [0.2, 0, 0.1], shL: [0.35, 0, 0], uaL: [-0.4, 0, 0.9], uaR: [-0.5, 0, -1.1], laL: [-0.5, 0, 0], laR: [-0.5, 0, 0], bpos: [0, -0.04, 0.05], head: [0, -0.6, 0] }],
-    [0.32, { hips: [0, 1.15, 0], chest: [0, -0.2, 0], spine: [0, 0, 0.18], thR: [-1.1, 0, -1.1], shR: [0.12, 0, 0], thL: [0.2, 0, 0.1], shL: [0.35, 0, 0], uaL: [-0.4, 0, 0.9], uaR: [-0.5, 0, -1.1] }], [0.62, {}]], { snap: 0.05 }),
+    [0.22, { hips: [0, 1.15, 0], chest: [0, -0.2, 0], spine: [0, 0, 0.18], thR: [-1.35, 0, -1.35], shR: [0.1, 0, 0], ftR: [-0.3, 0, 0], thL: [0.2, 0, 0.1], shL: [0.35, 0, 0], uaL: [-0.4, 0, 0.9], uaR: [-0.5, 0, -1.1], laL: [-0.5, 0, 0], laR: [-0.5, 0, 0], bpos: [0, -0.04, 0.05], head: [0, -0.6, 0] }],
+    [0.32, { hips: [0, 1.15, 0], chest: [0, -0.2, 0], spine: [0, 0, 0.18], thR: [-1.35, 0, -1.35], shR: [0.1, 0, 0], thL: [0.2, 0, 0.1], shL: [0.35, 0, 0], uaL: [-0.4, 0, 0.9], uaR: [-0.5, 0, -1.1] }], [0.62, {}]], { snap: 0.03 }),
   airkick: mk(0.5, [[0, {}], [0.08, { thL: [-1.25, 0, 0], shL: [0.15, 0, 0], thR: [0.35, 0, -0.1], shR: [1.5, 0, 0], spine: [0.22, 0, 0], uaL: [-0.4, 0, 0.7], uaR: [-0.4, 0, -0.7], laL: [-0.8, 0, 0], laR: [-0.8, 0, 0] }], [0.4, { thL: [-1.25, 0, 0], shL: [0.15, 0, 0], thR: [0.35, 0, -0.1], shR: [1.5, 0, 0], spine: [0.22, 0, 0] }], [0.5, {}]]),
   block: mk(0.3, [[0, {}], [0.08, { uaR: [-1.4, -0.3, -0.35], laR: [-2.5, 0, 0], uaL: [-1.35, 0.3, 0.35], laL: [-2.45, 0, 0], spine: [0.25, 0, 0], head: [0.25, 0, 0], bpos: [0, -0.12, 0] }], [0.3, {}]], { hold: true, fadeOut: 0.08 }),
   blockHit: mk(0.2, [[0, {}], [0.04, { spine: [-0.14, 0, 0], chest: [-0.08, 0, 0], head: [-0.15, 0, 0], bpos: [0, -0.14, -0.1] }], [0.2, {}]], { fadeIn: 0.02 }),
@@ -79,11 +80,65 @@ export const ACTIONS = {
   carry2: mk(0.2, [[0, {}], [0.2, { uaR: [-0.95, 0, -0.1], laR: [-1.2, 0.35, 0], uaL: [-0.95, 0, 0.1], laL: [-1.2, -0.35, 0], spine: [-0.04, 0, 0] }]], { hold: true, fadeIn: 0.12 }),
   dodge: mk(0.5, [[0, {}], [0.07, { body: [0, 0, 0], bpos: [0, -0.3, 0.08], spine: [0.7, 0, 0], head: [0.4, 0, 0], thR: [-1.35, 0, 0], shR: [2.0, 0, 0], thL: [-1.3, 0, 0], shL: [2.0, 0, 0], uaR: [-1.2, 0, -0.3], uaL: [-1.2, 0, 0.3], laR: [-2.4, 0, 0], laL: [-2.4, 0, 0] }],
     [0.4, { body: [TAU, 0, 0], bpos: [0, -0.32, 0.1], spine: [0.7, 0, 0], head: [0.4, 0, 0], thR: [-1.35, 0, 0], shR: [2.0, 0, 0], thL: [-1.3, 0, 0], shL: [2.0, 0, 0] }], [0.5, { body: [TAU, 0, 0], bpos: [0, -0.12, 0.05] }]], { snap: 0.03, fadeIn: 0.02, fadeOut: 0.1 }),
+  // ---- more strikes (moves.js picks them; the other-handed versions are mirrored below) ----
+  uppercut: mk(0.52, [[0, {}], [0.1, { uaR: [0.25, 0, -0.18], laR: [-1.75, 0, 0], chest: [0.12, -0.5, 0], hips: [0, -0.35, 0], spine: [0.34, 0, 0], bpos: [0, -0.19, 0.02], thL: [-0.65, 0, 0.1], shL: [0.85, 0, 0], thR: [0.1, 0, -0.1], shR: [0.8, 0, 0] }],
+    [0.2, { uaR: [-1.32, 0.12, 0.08], laR: [-1.72, 0, 0], chest: [-0.12, 0.66, 0], hips: [0, 0.5, 0], spine: [-0.04, 0, 0], bpos: [0, 0.01, 0.15], thL: [-0.3, 0, 0.08], shL: [0.25, 0, 0], thR: [0.22, 0, -0.06], shR: [0.35, 0, 0], ftR: [0.5, 0, 0], head: [-0.05, -0.3, 0] }],
+    [0.3, { uaR: [-1.62, 0.12, 0.08], laR: [-1.9, 0, 0], chest: [-0.14, 0.7, 0], hips: [0, 0.5, 0], bpos: [0, 0.01, 0.15] }], [0.52, {}]], { snap: 0.05 }),
+  body: mk(0.42, [[0, {}], [0.08, { uaL: [0.05, 0, 0.55], laL: [-1.7, 0, 0], chest: [0, 0.45, 0], hips: [0, 0.3, 0], spine: [0.3, 0, 0.16], bpos: [0.03, -0.2, 0.02], thL: [-0.8, 0, 0.12], shL: [1.1, 0, 0], thR: [-0.1, 0, -0.12], shR: [0.95, 0, 0] }],
+    [0.15, { uaL: [-0.78, -0.3, 0.42], laL: [-1.02, 0, 0], chest: [0.1, -0.75, 0], hips: [0, -0.42, 0], spine: [0.42, 0, 0.1], bpos: [0.03, -0.22, 0.14], thL: [-0.85, 0, 0.12], shL: [1.05, 0, 0], thR: [0.2, 0, -0.12], shR: [0.95, 0, 0], head: [-0.25, 0.4, 0] }],
+    [0.23, { uaL: [-0.78, -0.3, 0.42], laL: [-1.02, 0, 0], chest: [0.1, -0.78, 0], hips: [0, -0.42, 0], spine: [0.42, 0, 0.1], bpos: [0.03, -0.22, 0.15] }], [0.42, {}]]),
+  overhand: mk(0.56, [[0, {}], [0.13, { uaR: [-0.9, 0, -1.25], laR: [-1.9, 0, 0], chest: [-0.05, -0.62, 0], hips: [0, -0.4, 0], spine: [-0.05, 0, -0.12], bpos: [0, -0.05, -0.05], uaL: [-1.0, 0, 0.15], laL: [-1.7, 0, 0] }],
+    [0.22, { uaR: [-1.95, 0.25, -0.22], laR: [-0.3, 0, 0], chest: [0.2, 0.82, 0], hips: [0, 0.6, 0], spine: [0.42, 0, 0.14], bpos: [-0.04, -0.14, 0.22], thL: [-0.8, 0, 0.1], shL: [0.75, 0, 0], thR: [0.35, 0, -0.1], shR: [0.6, 0, 0], ftR: [0.45, 0, 0], head: [-0.05, -0.45, 0] }],
+    [0.32, { uaR: [-1.4, 0.35, -0.1], laR: [-0.3, 0, 0], chest: [0.24, 0.95, 0], hips: [0, 0.62, 0], spine: [0.46, 0, 0.14], bpos: [-0.04, -0.17, 0.23] }], [0.56, {}]], { snap: 0.05, fadeOut: 0.17 }),
+  elbow: mk(0.38, [[0, {}], [0.07, { uaR: [-0.7, 0, -0.9], laR: [-2.4, 0, 0], chest: [0, -0.42, 0], hips: [0, -0.28, 0], uaL: [-1.1, 0, 0.1], laL: [-1.6, 0, 0] }],
+    [0.13, { uaR: [-1.5, 0.55, -0.35], laR: [-2.5, 0, 0], chest: [0.08, 0.95, 0], hips: [0, 0.55, 0], spine: [0.24, 0, 0], bpos: [0, -0.06, 0.17], thR: [-0.1, 0, -0.08], shR: [0.55, 0, 0], head: [0, -0.5, 0] }],
+    [0.21, { uaR: [-1.5, 0.75, -0.25], laR: [-2.5, 0, 0], chest: [0.08, 1.1, 0], hips: [0, 0.6, 0], bpos: [0, -0.06, 0.18] }], [0.38, {}]]),
+  backfist: mk(0.46, [[0, {}], [0.1, { uaR: [-1.15, 0.7, 0.2], laR: [-2.0, 0, 0], chest: [0.06, 0.35, 0], hips: [0, 0.1, 0], bpos: [0, -0.06, 0.02] }],
+    [0.18, { uaR: [-0.42, 0, -1.42], laR: [-0.12, 0, 0], chest: [0, 0.95, 0], hips: [0, 0.68, 0], spine: [0.05, 0, -0.08], bpos: [0, -0.05, 0.14], thR: [-0.5, 0, -0.1], shR: [0.5, 0, 0], thL: [0.3, 0, 0.1], shL: [0.5, 0, 0], head: [0, -0.75, 0] }],
+    [0.26, { uaR: [-0.3, 0, -1.5], laR: [-0.12, 0, 0], chest: [0, 0.8, 0], hips: [0, 0.6, 0], bpos: [0, -0.05, 0.14] }], [0.46, {}]]),
+  lowkick: mk(0.46, [[0, {}], [0.1, { hips: [0, -0.45, 0], chest: [0, 0.3, 0], thR: [0.15, 0, -0.18], shR: [1.25, 0, 0], thL: [-0.15, 0, 0.08], shL: [0.45, 0, 0], bpos: [0, -0.07, 0.02], ...GUARD }],
+    [0.17, { hips: [0, 0.95, 0], chest: [0, -0.45, 0], spine: [0.02, 0, 0.16], thR: [-0.75, 0, -0.8], shR: [0.12, 0, 0], ftR: [0.35, 0, 0], thL: [0.05, 0, 0.06], shL: [0.45, 0, 0], bpos: [0, -0.08, 0.08], uaR: [0.4, 0, -0.55], laR: [-0.7, 0, 0], uaL: [-1.1, 0, 0.2], laL: [-2.0, 0, 0], head: [0, -0.4, 0] }],
+    [0.26, { hips: [0, 1.15, 0], chest: [0, -0.45, 0], thR: [-0.7, 0, -0.7], shR: [0.2, 0, 0], thL: [0.05, 0, 0.06], shL: [0.45, 0, 0], bpos: [0, -0.08, 0.08] }], [0.46, {}]], { snap: 0.03 }),
+  knee: mk(0.44, [[0, {}], [0.08, { thR: [0.35, 0, -0.05], shR: [0.7, 0, 0], uaR: [-1.75, 0, 0.1], laR: [-0.7, 0, 0], uaL: [-1.75, 0, -0.1], laL: [-0.7, 0, 0], bpos: [0, -0.07, 0] }],
+    [0.16, { thR: [-1.85, 0, 0], shR: [2.15, 0, 0], ftR: [0.6, 0, 0], thL: [0.14, 0, 0.04], shL: [0.12, 0, 0], ftL: [0.35, 0, 0], hips: [-0.22, 0.3, 0], spine: [0.05, 0, 0], bpos: [0, 0.04, 0.2], uaR: [-0.95, 0, 0.05], laR: [-1.35, 0, 0], uaL: [-0.95, 0, -0.05], laL: [-1.35, 0, 0] }],
+    [0.24, { thR: [-1.85, 0, 0], shR: [2.15, 0, 0], thL: [0.14, 0, 0.04], shL: [0.12, 0, 0], hips: [-0.22, 0.3, 0], bpos: [0, 0.03, 0.2] }], [0.44, {}]], { snap: 0.032 }),
+  side: mk(0.58, [[0, {}], [0.14, { hips: [0, -0.8, 0], chest: [0, 0.35, 0], thL: [-1.25, 0, 0.4], shL: [2.05, 0, 0], thR: [0.05, 0, -0.05], shR: [0.4, 0, 0], bpos: [0, -0.06, 0], head: [0, 0.4, 0], ...GUARD }],
+    [0.22, { hips: [0, -1.3, 0], spine: [0, 0, -0.42], chest: [0, 0.45, -0.12], thL: [-0.2, 0, 1.45], shL: [0.05, 0, 0], ftL: [-0.35, 0, 0], thR: [0.05, 0, 0.1], shR: [0.25, 0, 0], bpos: [0, -0.04, 0.12], head: [0, 0.75, 0.2], uaL: [-0.3, 0, 0.5], laL: [-1.2, 0, 0], uaR: [-1.0, 0, -0.2], laR: [-2.0, 0, 0] }],
+    [0.31, { hips: [0, -1.3, 0], spine: [0, 0, -0.42], chest: [0, 0.45, -0.12], thL: [-0.2, 0, 1.45], shL: [0.05, 0, 0], thR: [0.05, 0, 0.1], shR: [0.25, 0, 0], bpos: [0, -0.04, 0.14], head: [0, 0.75, 0.2] }], [0.58, {}]], { snap: 0.03, fadeOut: 0.18 }),
+  divepunch: mk(0.62, [[0, {}], [0.12, { uaR: [0.1, 0, -0.9], laR: [-2.1, 0, 0], uaL: [-1.2, 0, 0.35], laL: [-0.8, 0, 0], chest: [0, -0.7, 0], hips: [0, -0.4, 0], thR: [-0.9, 0, -0.1], shR: [1.6, 0, 0], thL: [0.4, 0, 0.05], shL: [0.7, 0, 0] }],
+    [0.24, { body: [0.2, 0, 0], uaR: [-1.72, 0.1, -0.06], laR: [-0.05, 0, 0], uaL: [0.2, 0, 0.6], laL: [-1.4, 0, 0], chest: [0.12, 0.75, 0], hips: [0, 0.5, 0], spine: [0.3, 0, 0], thR: [0.45, 0, -0.1], shR: [1.0, 0, 0], thL: [-0.85, 0, 0.08], shL: [0.9, 0, 0], head: [-0.25, -0.35, 0] }],
+    [0.38, { body: [0.16, 0, 0], uaR: [-1.5, 0.1, -0.06], laR: [-0.1, 0, 0], chest: [0.12, 0.8, 0], hips: [0, 0.5, 0], spine: [0.36, 0, 0], thR: [0.3, 0, -0.1], shR: [0.9, 0, 0], thL: [-0.8, 0, 0.08], shL: [1.0, 0, 0], bpos: [0, -0.16, 0.05] }], [0.62, {}]], { fadeOut: 0.2 }),
+  flyknee: mk(0.6, [[0, {}], [0.1, { thR: [0.3, 0, 0], shR: [1.1, 0, 0], thL: [-0.8, 0, 0.05], shL: [1.2, 0, 0], uaR: [-1.3, 0, -0.3], laR: [-0.8, 0, 0], uaL: [-1.3, 0, 0.3], laL: [-0.8, 0, 0] }],
+    [0.2, { thR: [-1.95, 0, 0], shR: [2.2, 0, 0], thL: [0.5, 0, 0.05], shL: [1.0, 0, 0], hips: [-0.2, 0.25, 0], spine: [0.1, 0, 0], uaR: [0.1, 0, -0.4], laR: [-1.3, 0, 0], uaL: [-0.8, 0, 0.2], laL: [-1.8, 0, 0], bpos: [0, 0.02, 0.1] }],
+    [0.36, { thR: [-1.7, 0, 0], shR: [2.0, 0, 0], thL: [0.35, 0, 0.05], shL: [0.8, 0, 0], hips: [-0.15, 0.2, 0] }], [0.6, {}]], { fadeOut: 0.2 }),
+  stomp: mk(0.56, [[0, {}], [0.15, { thR: [-1.6, 0, -0.05], shR: [1.75, 0, 0], thL: [0, 0, 0.04], shL: [0.15, 0, 0], spine: [0.12, 0, 0], uaR: [-0.3, 0, -0.7], uaL: [-0.3, 0, 0.7], laR: [-1.0, 0, 0], laL: [-1.0, 0, 0], bpos: [0, 0.01, 0], head: [0.4, 0, 0] }],
+    [0.23, { thR: [-0.75, 0, -0.03], shR: [0.35, 0, 0], thL: [-0.1, 0, 0.04], shL: [0.65, 0, 0], spine: [0.2, 0, 0], bpos: [0, -0.1, 0.12], uaR: [0.2, 0, -0.4], uaL: [0.2, 0, 0.4], laR: [-1.0, 0, 0], laL: [-1.0, 0, 0], head: [0.4, 0, 0] }],
+    [0.33, { thR: [-0.75, 0, -0.03], shR: [0.45, 0, 0], thL: [-0.1, 0, 0.04], shL: [0.7, 0, 0], spine: [0.2, 0, 0], bpos: [0, -0.1, 0.12], head: [0.4, 0, 0] }], [0.56, {}]]),
+  // ---- movement ----
+  slide: mk(0.2, [[0, {}], [0.1, { body: [-0.45, 0, 0], bpos: [0, -0.36, 0], thL: [-1.05, 0, 0.08], shL: [0.5, 0, 0], thR: [-1.1, 0, -0.1], shR: [1.7, 0, 0], spine: [0.35, 0, 0], uaR: [0.3, 0, -0.8], uaL: [-0.4, 0, 0.7] }],
+    [0.2, { body: [-0.92, 0.12, 0], bpos: [0, -0.68, -0.05], hips: [0, 0, 0], thL: [-0.62, 0, 0.06], shL: [0.12, 0, 0], ftL: [-0.3, 0, 0], thR: [-1.3, 0, -0.42], shR: [2.0, 0, 0], ftR: [0.4, 0, 0], spine: [0.42, 0, 0], chest: [0.18, 0, 0], head: [0.3, -0.1, 0], uaR: [0.78, 0, -0.5], laR: [-0.25, 0, 0], uaL: [-0.55, 0, 0.75], laL: [-0.7, 0, 0] }]], { hold: true, snap: 0.05, fadeOut: 0.14 }),
+  vault: mk(0.6, [[0, {}], [0.12, { uaL: [-1.05, 0, 0.12], laL: [-0.15, 0, 0], uaR: [-0.3, 0, -0.6], laR: [-0.9, 0, 0], spine: [0.42, 0, 0], thR: [-1.3, 0, -0.1], shR: [1.5, 0, 0], thL: [0.3, 0, 0.05], shL: [0.6, 0, 0] }],
+    [0.3, { body: [0.1, 0, 0.3], uaL: [-0.35, 0, 0.3], laL: [-0.05, 0, 0], uaR: [-0.5, 0, -1.1], laR: [-0.6, 0, 0], spine: [0.3, 0, 0.1], thR: [-1.65, 0, -0.35], shR: [1.1, 0, 0], thL: [-1.5, 0, -0.2], shL: [1.75, 0, 0], head: [-0.15, 0, -0.2] }],
+    [0.46, { uaL: [0.5, 0, 0.4], laL: [-0.5, 0, 0], uaR: [-0.6, 0, -0.7], laR: [-0.8, 0, 0], spine: [0.22, 0, 0], thR: [-0.9, 0, -0.05], shR: [0.5, 0, 0], thL: [-0.6, 0, 0.05], shL: [1.3, 0, 0] }], [0.6, {}]], { hold: true, snap: 0.05, fadeIn: 0.03 }),
+  climb: mk(0.6, [[0, {}], [0.06, { uaR: [-2.75, 0, -0.12], laR: [-0.2, 0, 0], uaL: [-2.75, 0, 0.12], laL: [-0.2, 0, 0], head: [-0.4, 0, 0], thR: [-0.4, 0, 0], shR: [0.8, 0, 0], thL: [0.1, 0, 0], shL: [0.5, 0, 0] }],
+    [0.24, { uaR: [-1.7, 0, -0.3], laR: [-1.9, 0, 0], uaL: [-1.7, 0, 0.3], laL: [-1.9, 0, 0], spine: [0.15, 0, 0], thR: [-1.25, 0, -0.1], shR: [1.6, 0, 0], thL: [-0.1, 0, 0], shL: [0.9, 0, 0], ftR: [-0.4, 0, 0] }],
+    [0.4, { uaR: [0.15, 0, -0.35], laR: [-0.75, 0, 0], uaL: [0.15, 0, 0.35], laL: [-0.75, 0, 0], spine: [0.62, 0, 0], thL: [-1.75, 0, 0.15], shL: [2.0, 0, 0], thR: [0.1, 0, 0], shR: [0.8, 0, 0], bpos: [0, -0.18, 0], head: [-0.3, 0, 0] }],
+    [0.6, { spine: [0.15, 0, 0], thL: [-0.5, 0, 0.05], shL: [0.7, 0, 0], thR: [0, 0, 0], shR: [0.2, 0, 0], bpos: [0, -0.06, 0], uaR: [0.05, 0, -0.1], laR: [-0.3, 0, 0], uaL: [0.05, 0, 0.1], laL: [-0.3, 0, 0] }]], { hold: true, snap: 0.05, fadeIn: 0.03, fadeOut: 0.18 }),
+  // ---- reactions by where it landed ----
+  hitBody: mk(0.5, [[0, {}], [0.07, { spine: [0.62, 0, 0], chest: [0.3, 0, 0], head: [0.35, 0, 0], hips: [-0.2, 0, 0], uaR: [-0.6, 0, 0.12], laR: [-1.75, 0, 0], uaL: [-0.6, 0, -0.12], laL: [-1.75, 0, 0], bpos: [0, -0.1, -0.2], thR: [-0.35, 0, 0], thL: [-0.35, 0, 0], shR: [0.6, 0, 0], shL: [0.6, 0, 0] }], [0.28, { spine: [0.42, 0, 0], chest: [0.2, 0, 0], uaR: [-0.6, 0, 0.12], laR: [-1.75, 0, 0], bpos: [0, -0.09, -0.12] }], [0.5, {}]], { snap: 0.035, fadeOut: 0.18 }),
+  hitUp: mk(0.5, [[0, {}], [0.06, { body: [-0.2, 0, 0], spine: [-0.4, 0, 0], chest: [-0.25, 0.1, 0], head: [-0.95, 0.15, 0], uaR: [-0.2, 0, -0.7], uaL: [-0.2, 0, 0.8], laR: [-0.4, 0, 0], laL: [-0.5, 0, 0], bpos: [0, 0.05, -0.12] }], [0.24, { spine: [-0.16, 0, 0], head: [-0.4, 0.1, 0], bpos: [0, -0.06, -0.1] }], [0.5, {}]], { snap: 0.03, fadeOut: 0.18 }),
+  hitLegL: mk(0.46, [[0, {}], [0.07, { thL: [0.15, 0, -0.1], shL: [1.05, 0, 0], thR: [-0.4, 0, -0.12], shR: [0.75, 0, 0], body: [0, 0, 0.14], spine: [0.3, 0.15, 0.12], bpos: [0.04, -0.19, 0], uaR: [-0.3, 0, -0.8], uaL: [-0.4, 0, 0.35], head: [0.25, 0, 0] }], [0.25, { shL: [0.6, 0, 0], shR: [0.45, 0, 0], spine: [0.18, 0, 0.05], bpos: [0.02, -0.1, 0] }], [0.46, {}]], { snap: 0.035, fadeOut: 0.16 }),
 };
+// the other-handed version of a pose: left and right limbs swap, turns and tilts change sign
+{ const swap = n => /^(ua|la|th|sh|ft)[RL]$/.test(n) ? n.slice(0, 2) + (n[2] === 'R' ? 'L' : 'R') : n, mirror = a => ({ ...a, keys: a.keys.map(([t, p]) => [t, Object.fromEntries(Object.entries(p).map(([n, v]) => [swap(n), n === 'bpos' ? [-v[0], v[1], v[2]] : [v[0], -v[1], -v[2]]]))]) });
+  for (const [n, d] of Object.entries(STRIKES)) if (d.anim === n && !ACTIONS[n] && ACTIONS[n.slice(0, -1)]) ACTIONS[n] = mirror(ACTIONS[n.slice(0, -1)]);
+  ACTIONS.hitLegR = mirror(ACTIONS.hitLegL); }
 // per-bone track tables: [bone][keyIndex] = [x,y,z] or null
 for (const a of Object.values(ACTIONS)) { a.tracks = {}; for (const [, pose] of a.keys) for (const b of Object.keys(pose)) a.tracks[b] = true; for (const b of Object.keys(a.tracks)) a.tracks[b] = a.keys.map(k => k[1][b] || null); }
 
 export class Character {
+  // which foot carries the weight right now, -1 left to 1 right: a strike off the planted foot is a heavier one (moves.js)
+  plantNow() { return this.gait && this.gait.live && Number.isFinite(this.gait.sn) ? Math.max(-1, Math.min(1, this.gait.sn)) : Math.sin(this.ph || 0); }
   constructor(shared, o = {}) {
     const mat = (hex, r = 0.7) => patchStandard(new THREE.MeshStandardMaterial({ color: hex, roughness: r }), shared, {}, 'char');
     const jacket = mat(o.jacket ?? 0xd9d2c6, 0.8), pants = mat(o.pants ?? 0x232427, 0.85), skin = mat(o.skin ?? 0x9a6a50, 0.7), hair = mat(o.hair ?? 0x14110f, 0.9), shoe = mat(o.shoe ?? 0x0d0d0f, 0.6), trim = mat(o.trim ?? 0x3a3a3c, 0.7);
@@ -301,7 +356,8 @@ export class Character {
     // ---- action overlay ----
     const A = s.act ? ACTIONS[s.act] : null; let wEnv = 0; this.actClip = null; const T = this.tgt; T.set(L);
     if (A) {
-      const t = s.actT, hold = A.hold || s.actHold; const tt = hold ? Math.min(t, A.keys[A.keys.length - 1][0]) : Math.min(t, A.dur);
+      const t = s.actT, hold = A.hold || s.actHold, ahead = STRIKES[s.act] && !hold ? Math.min(0.065, t * 0.9) : 0;   // a strike's pose is read slightly ahead, by the lag of the smoothing below: the fist and foot are out when the hit window opens, not after it
+      const tt = hold ? Math.min(t, A.keys[A.keys.length - 1][0]) : Math.min(t + ahead, A.dur);
       wEnv = sstep(t / A.fadeIn); if (!hold) wEnv *= 1 - sstep((t - (A.dur - A.fadeOut)) / A.fadeOut);
       let i = 0; const ks = A.keys; while (i < ks.length - 2 && tt > ks[i + 1][0]) i++;
       const t0 = ks[i][0], t1 = ks[i + 1][0], u = t1 > t0 ? sstep((tt - t0) / (t1 - t0)) : 1;
@@ -313,13 +369,21 @@ export class Character {
     } else this.actW += (0 - this.actW) * Math.min(1, dt * 12);
     // block pose over everything except strong actions
     if (this.blW > 0.001) { const bw = this.blW * (1 - wEnv * 0.9), BL = ACTIONS.block.keys[1][1]; for (const b in BL) { const bi = BI[b] * 3; for (let q = 0; q < 3; q++) T[bi + q] = lerp(T[bi + q], BL[b][q], bw); } }
-    if (this.reach != null && ['jab','cross','hook'].includes(s.act)) {
-      const side = s.act === 'cross' ? 'R' : 'L';
+    const strike = s.act && STRIKES[s.act];
+    if (this.reach != null && strike && strike.limb.startsWith('hand')) {
+      const side = strike.side;
       const load = wEnv * Math.sin(Math.PI * Math.min(1, s.actT / A.dur));
       const elbow = BI['la' + side] * 3;
       T[elbow] = Math.min(0, T[elbow] + load * (.23 * this.reach + .07 * this.plant));
       T[BI.chest * 3 + 1] += load * (.10 * this.plant + (side === 'R' ? -.09 : .09) * this.reach);
       T[BI.spine * 3] += load * .07 * this.reach;
+    }
+    // this swing's own character (moves.js vary): how far the hips turn, how much the body leans in, where the limb travels, and the height it is aimed at
+    if (strike && this.style) {
+      const y = this.style, w = wEnv, sd = strike.side === 'R' ? 1 : -1, foot = strike.limb.startsWith('foot');
+      T[BI.hips * 3 + 1] = lerp(T[BI.hips * 3 + 1], T[BI.hips * 3 + 1] * y.hip, w); T[BI.chest * 3 + 1] = lerp(T[BI.chest * 3 + 1], T[BI.chest * 3 + 1] * (2 - y.hip), w * .6);
+      T[BI.spine * 3] += y.lean * w; T[BI.bpos * 3 + 1] += y.dip * w; T[BI.head * 3 + 1] += y.head * w;
+      const limb = BI[(foot ? 'th' : 'ua') + strike.side] * 3; T[limb] += (y.arm * (foot ? .6 : 1) - (y.pitch || 0)) * w; T[limb + 2] += -sd * y.wide * w * (foot ? .5 : 1);
     }
     if (this.pickup && this.pickup.age < .42 && (s.act === 'carry1' || s.act === 'carry2')) {
       const w=Math.sin(this.pickup.age/.42*Math.PI);
@@ -373,6 +437,13 @@ export class Character {
       setBlockPelvis(this, gt.hipY); solveBlock(this, gt, G, wLeg); this.gaitLegW = wLeg;
       for (let b = 10; b < 16; b++) { const n = N[b], i = b * 3; cur[i] = n.rotation.x; cur[i + 1] = n.rotation.y; cur[i + 2] = n.rotation.z; vel[i] = vel[i + 1] = vel[i + 2] = 0; }
     } else if (this.gait) this.gait.live = false;
+    // ---- an authored pose bends the knees, which lifts the feet: put the lowest one (or, sliding, the hip) back on the floor ----
+    { const on = s.onGround && A && !A.air && (STRIKES[s.act] && !STRIKES[s.act].air || /^(hit|slide)/.test(s.act)) ? wEnv : 0; let want = 0;
+      if (on > 0.01) {
+        const rs = this.root.scale.x, y0 = this.root.position.y, ey = o => { o.updateWorldMatrix(true, false); return o.matrixWorld.elements[13] - y0; }, ank = (this.legGeom ? this.legGeom.ankle : 0.09) * rs;
+        want = Math.min(ey(this.legR.end), ey(this.legL.end)) - ank; if (s.act === 'slide') want = Math.min(want, ey(this.hips) - 0.13 * rs); want = Math.max(-0.2, Math.min(0.45, want)) * on / rs;
+      }
+      this.plantY = (this.plantY || 0) + (want - (this.plantY || 0)) * Math.min(1, dt * 30); if (Math.abs(this.plantY) > 1e-4) this.body.position.y -= this.plantY; }
     poseWeapon(this, dt, s);
     if (!this.gun || (this.aimW || 0) < 0.002) armsAvoidTorso(this);   // an arm never passes through the trunk (soma/limbs.js); with a gun the pose solver calls it before the item is oriented
     void prevPh;
