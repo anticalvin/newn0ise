@@ -84,10 +84,20 @@ try {
  note('Orchard desktop search focuses input, then returns focus on Escape',await b.eval("!document.querySelector('.dialog') && document.activeElement.id==='brand'"))
 
  await b.open('/index.html?desktop=1','!!document.querySelector("#sApps")?.onclick')
+ note('Core Beta stays beside the clock on the desktop entrance',await b.eval("document.querySelector('.en-corelink + #sTime') !== null && document.querySelector('.en-corelink')?.getAttribute('href') === 'core.html'"))
  await click('#sApps', false)
  await wait("location.pathname==='/hub.html' && !!document.querySelector('[data-tool=board]')")
  await b.tap('ArrowDown')
  note('Desktop entrance leads to Hub keyboard navigation',await b.eval("document.activeElement.matches('.door,#tools a,#recent a')"))
+ await click('[data-view=grid]',false)
+ await wait("document.body.classList.contains('desktop')")
+ const hubIds=await b.eval("[...document.querySelectorAll('#tools [data-tool]')].filter(a=>a.offsetWidth).map(a=>a.dataset.tool).sort()")
+ const expected=['3d','board','camera','character','effects','lab','library','nodes','room','studio']
+ note('Desktop All Tools keeps all nine creative destinations and the Room link, not beta game tiles',
+   JSON.stringify(hubIds)===JSON.stringify(expected) && await b.eval("document.querySelector('#tools [data-tool=room]')?.getAttribute('href')==='index.html?room&skip'"),hubIds)
+ const betaRoutes=await b.eval("(async()=>{const {PAGES}=await import('/ui/kit.js');return Promise.all(['core','after','physics'].map(async id=>{const p=PAGES.find(p=>p.id===id);return p ? [p.href,(await fetch(p.href,{method:'HEAD'})).status] : null}))})()")
+ note('Filter is local: desktop switcher still knows all three directly accessible beta routes',
+   JSON.stringify(betaRoutes)===JSON.stringify([['core.html',200],['after-hours.html',200],['physics.html',200]]),betaRoutes)
  await b.open('/index.html?room&desktop=1','!!document.querySelector("#load a[href*=hub]")')
  note('Room stays recoverable without WebGL',await b.eval("document.querySelector('#sEnter').textContent==='Reload room'"))
  await click('#load a[href*=hub]',false)
