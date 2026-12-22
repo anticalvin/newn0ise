@@ -90,7 +90,11 @@ const RND = stream('core/main');
 
 const rustReady = initRust();   // starts fetching and compiling the engine wasm now, in parallel with the rest of boot
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const startup = window.n0CoreBoot;
+startup?.stage('Preparing graphics…');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (error) { startup?.fail('graphics'); throw error; }
 renderer.debug.checkShaderErrors = /[?&]debug=1/.test(location.search);   // reading the program log blocks the frame until the driver has linked it (10 to 30% of CPU and 0.5 s hitches when new materials appear); only ask for it when debugging
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -99,7 +103,9 @@ const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 6000);
 const shared = makeShared();
 const env = new Environment(renderer, scene, shared);
 const envChildren = scene.children.slice();   // the sky and lights, kept visible when the world takes over
+startup?.stage('Loading the engine…');
 await rustReady;   // Rust/WASM kernels (engine/); on failure every system keeps its JS path
+startup?.stage('Setting up the workspace…');
 const terrain = new Terrain(shared);
 const water = new Water(shared, terrain, env);
 const palms = new Palms(shared, terrain), grass = new Grass(shared, terrain);
@@ -569,3 +575,4 @@ mountWorkspace(window.n0);
 mountDirect(window.n0);
 app.files = createFiles(app); mountXmb(window.n0); app.files.boot();   // the XMB shell replaces the old start sheet; files.js is the file system (open, save, drop, recover)
 window.Core = { exec: c => core.exec(c), describe: () => core.exec({ cmd: 'describe' }), state: () => core.exec({ cmd: 'state' }) };
+startup?.ready();

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-sound-in-settings>
+<html lang="en" data-sound-in-settings data-core-boot="loading">
 <head>
 <meta charset="utf-8"><!--n0:url--><script>(function(){var l=location;if(l.protocol!=='https:'||!/(^|\.)n0ise\.art$|\.github\.io$/.test(l.hostname))return;var s=l.pathname.split('/'),f=s.pop();if(!/\.html$/.test(f))return;var m={'studio-app.html':'studio','index.html':''},c=f in m?m[f]:f.slice(0,-5);try{history.replaceState(history.state,'',s.join('/')+'/'+c+l.search+l.hash)}catch(e){}})();</script><link rel="canonical" href="https://n0ise.art/core"><meta property="og:site_name" content="n0ise"><meta property="og:type" content="website"><meta property="og:url" content="https://n0ise.art/core"><meta property="og:title" content="n0ise Core"><meta name="description" content="n0ise Core: an open world game and level builder that runs in your browser."><meta property="og:description" content="n0ise Core: an open world game and level builder that runs in your browser."><meta property="og:image" content="https://n0ise.art/assets/brand/n0ise-512.png"><meta name="twitter:card" content="summary"><!--/n0:url-->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content,maximum-scale=1,user-scalable=no">
@@ -13,14 +13,48 @@
 <body>
 <canvas id="c" tabindex="0" aria-label="n0ise Core world"></canvas>
 <div id="ui"></div>
-<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;color:#ede8df;font:15px system-ui">n0ise Core needs JavaScript.</p></noscript>
+<section id="core-startup" aria-labelledby="core-startup-title">
+  <div class="core-startup-inner">
+    <p class="core-startup-mark" aria-hidden="true">n0ise <span>CORE</span></p>
+    <h1 id="core-startup-title">Opening Core</h1>
+    <p id="core-startup-status" role="status">Loading the engine and workspace…</p>
+    <div id="core-startup-actions" hidden><button type="button" id="core-startup-retry">Try again</button><a href="hub.html">Back to tools</a></div>
+  </div>
+</section>
+<noscript><style>#core-startup{display:none}</style><p style="position:fixed;inset:0;display:grid;place-items:center;color:#ede8df;font:15px system-ui">n0ise Core needs JavaScript.</p></noscript>
 <script>
-/* Core needs WebGL 2; say so plainly instead of leaving a black page */
-(function(){var ok=false;try{ok=!!document.createElement('canvas').getContext('webgl2');}catch(e){}
-if(!ok){document.addEventListener('DOMContentLoaded',function(){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#ede8df;background:#0d0c0b;font:15px system-ui">This browser can’t start WebGL 2, which Core needs. Try a recent Safari, Chrome or Firefox.</p>');});window.__noGL=true;}})();
+/* This is visible even while the engine module is downloading. Exported players inline it. */
+(() => {
+  const root = document.documentElement, cover = document.getElementById('core-startup');
+  const title = document.getElementById('core-startup-title'), status = document.getElementById('core-startup-status');
+  const actions = document.getElementById('core-startup-actions');
+  const issues = {
+    graphics: 'This browser could not start WebGL 2. Check that graphics acceleration is available, then try again.',
+    module: 'Core could not finish starting. Check your connection or reload this tab and try again.',
+    timeout: 'Core is taking longer than expected. Try again, or return to your tools.'
+  };
+  function fail(reason) {
+    if (root.dataset.coreBoot !== 'loading') return;
+    clearTimeout(timeout);
+    title.textContent = 'Core didn’t start'; status.textContent = issues[reason] || issues.module;
+    actions.querySelector('a').hidden = !!window.__N0_PLAYER__;
+    actions.hidden = false; root.dataset.coreBoot = 'error';
+  }
+  const timeout = setTimeout(() => fail('timeout'), 28000);
+  window.n0CoreBoot = {
+    stage(text) { if (root.dataset.coreBoot === 'loading') status.textContent = text; },
+    fail,
+    ready() { clearTimeout(timeout); cover.hidden = true; root.dataset.coreBoot = 'ready'; }
+  };
+  document.getElementById('core-startup-retry').onclick = () => location.reload();
+  addEventListener('error', e => {
+    const fromCoreScript = e.target?.getAttribute?.('src')?.startsWith('assets/core.js?');
+    if (fromCoreScript || /\/assets\/core\.js(?:[?#]|$)/.test(e.filename || '')) fail('module');
+  }, true);
+})();
 </script>
 <script type="module" src="ui/kit.js"></script>
 <script type="module" src="ui/sound.js"></script>
-<script type="module" src="assets/core.js?v=46f1a11c"></script>
+<script type="module" src="assets/core.js?v=515d8358"></script>
 </body>
 </html>
