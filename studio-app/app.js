@@ -4988,11 +4988,12 @@
   });
 
   async function openLabVector(ticket) {
-    const definition = await vectorHandoff.takeVector(ticket,'lab-vector');
-    const size = vector.viewBox(vector.generateGeometry(definition))[2];
-    const next = create('custom',false,[size,size]);
+    const {definition,dimensions} = await vectorHandoff.takeVectorProject(ticket,'lab-vector');
+    const {size,scale,offset:[x,y]} = vector.vectorOutputLayout(vector.generateGeometry(definition),dimensions);
+    if (!validSize(size)) throw Error(`Lab’s ${size.join(' × ')} frame is outside Studio’s canvas limits. Use 64–4096 px per side and at most 8,388,608 pixels, or download the exact SVG in Lab.`);
+    const next = create('custom',false,size);
     next.name = vector.GENERATORS[definition.generator].name;
-    next.layers = [layer('procedure',{name:next.name,definition})];
+    next.layers = [layer('procedure',{name:next.name,definition,x,y,scale:scale*100})];
     useDocument(next);
     select([next.layers[0].id]);
     dirty = true;

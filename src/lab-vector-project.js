@@ -4,7 +4,7 @@ import {MAX_DEFINITION_LENGTH,parseDefinition,validateDefinition} from './vector
 export const VECTOR_PROJECT_FORMAT = 'n0ise-lab-vector-project';
 export const MAX_VECTOR_PROJECT_LENGTH = MAX_DEFINITION_LENGTH+512;
 
-function validateFrame(frame) {
+export function validateFrame(frame) {
   if (!frame || typeof frame !== 'object' || Array.isArray(frame) ||
     Object.keys(frame).some(key => !['ratio','w','h','flip'].includes(key))) throw Error('Invalid vector canvas.');
   const {ratio,w,h,flip} = frame;
