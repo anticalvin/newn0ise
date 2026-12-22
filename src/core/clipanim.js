@@ -48,7 +48,7 @@ export class ClipLoco {
     // cycles per second: each clip wants speed / native speed playback; blended by weight. Clamp the per-clip rate.
     const cps = (clip, nsp) => clamp(sp / Math.max(0.2, nsp), RATE.min, RATE.max) / clip.dur;
     const sumW = wWalk + wJog + wSpr || 1, cyc = (wWalk * cps(wk, nat.walk) + wJog * cps(jg, nat.jog) + wSpr * cps(spr, nat.sprint)) / sumW;
-    const dir = back ? -1 : 1; this.p = ((this.p + dir * cyc * dt * (s.onGround ? 1 : 0.35)) % 1 + 1) % 1;
+    const dir = back ? -1 : 1; this.p = s.clock != null ? ((s.clock + wk.strike[0]) % 1 + 1) % 1 : ((this.p + dir * cyc * dt * (s.onGround ? 1 : 0.35)) % 1 + 1) % 1;   // the foot planner's stride clock, when it owns the legs, so shoulders and hips turn with the real steps
     // footsteps: left heel strike at the reference clip's strike phase, right half a cycle later
     if (s.onGround && moving > 0.3) { const sL = wk.strike[0], sR = wk.strike[1], a = this.strikePrev, b = this.p, cross = k => dir > 0 ? (a <= b ? a < k && b >= k : (k > a || k <= b)) : (a >= b ? a > k && b <= k : (k < a || k >= b)); if (cross(sL)) ev.push({ side: FOOT_L }); if (cross(sR)) ev.push({ side: FOOT_R }); }
     this.strikePrev = this.p;

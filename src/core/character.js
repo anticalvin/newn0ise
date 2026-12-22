@@ -191,7 +191,7 @@ export class Character {
     const gl = this.gaitLegW;   // 1 while the planner owns the legs: clip legs, bob and big torso twist step aside
     this.dtLast = dt; this.t += dt; const L = this.loco, set = (b, x = 0, y = 0, z = 0) => { const i = BI[b] * 3; L[i] = x; L[i + 1] = y; L[i + 2] = z; };
     const clipOn = !!(CLIPS && !PROC && this.useClips && CLIPS.has('Walk_Loop')); let cev = null;
-    if (clipOn) { const cl = this.cl || (this.cl = new ClipLoco(CLIPS, { phase: RND() })); cev = cl.update(dt, { speed: s.speed, vf: s.vf, onGround: s.onGround, depth: s.depth, crouch: s.crouch }); }
+    if (clipOn) { const cl = this.cl || (this.cl = new ClipLoco(CLIPS, { phase: RND() })); cev = cl.update(dt, { speed: s.speed, vf: s.vf, onGround: s.onGround, depth: s.depth, crouch: s.crouch, clock: gaitOn && this.gait ? this.gait.clock : null }); }
     const sp = s.speed, k = Math.min(1, sp / 1.7), rn = sstep((sp - 1.9) / 3.6), stepLen = 0.46 + 0.19 * Math.min(sp, 6.4);   // stride grows with speed: ~0.75 m at a walk, ~1.15 m jogging, ~1.6 m sprinting, so feet do not skate
     const prevPh = this.ph; if (clipOn) this.ph = this.cl.p * Math.PI * 2; else if (s.onGround && sp > 0.15) this.ph += sp * dt / stepLen * Math.PI;
     const sn = Math.sin(this.ph), cs = Math.cos(this.ph), fw = sp > 0.1 ? s.vf / sp : 1, sd = sp > 0.1 ? s.vs / sp : 0;
@@ -201,15 +201,16 @@ export class Character {
     // ---- locomotion ----
     const idle = 1 - k, br = Math.sin(this.t * 1.7), sway = Math.sin(this.t * 0.6);
     const bob = -(0.5 - 0.5 * Math.cos(this.ph * 2)) * 0.05 * k * (1 + rn) * (1 - gl);
-    const lean = Math.max(-0.1, Math.min(0.13, 0.015 * k + rn * 0.05 + s.leanF * 0.08)) - (s.depth > 0.6 ? 0.05 : 0);   // a slight, capped forward lean: upright at a walk, a hint of drive at a sprint
-    set('bpos', 0, bob - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06) + br * 0.004 * idle, 0);
+    const lean = Math.max(-0.1, Math.min(0.15, 0.015 * k + rn * 0.085 + s.leanF * 0.08)) - (s.depth > 0.6 ? 0.05 : 0);   // a slight, capped forward lean: upright at a walk, a hint of drive at a sprint
+    const sway1 = gl > 0.01 && this.gait ? this.gait.sway * gl : 0;   // the weight travels over the standing foot, the pelvis drops a touch on the free side
+    set('bpos', sway1 * 0.022 * k, bob - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06) + br * 0.004 * idle, 0);
     set('body', 0, 0, s.leanR * 0.3 + sway * 0.008 * idle);
     // torso counter-motion is small: the pelvis turns a few degrees with the stride and the shoulders answer the other way, the head stays calm
     const snT = gl > 0.01 && this.gait ? this.gait.sn * fw : sn * fw;
-    set('hips', 0.0, snT * 0.05 * k + sway * 0.03 * idle, snT * 0.012 * k);
-    set('spine', lean + s.landT * 0.12 + br * 0.008 * idle, -snT * 0.025 * k, 0);
-    set('chest', br * 0.018 * idle, -snT * 0.06 * k, 0);
-    set('head', -lean * 0.9 + Math.sin(this.t * 0.9) * 0.02 * idle, snT * 0.02 * k + Math.sin(this.t * 0.45) * 0.08 * idle, 0);
+    set('hips', 0.0, -snT * (0.07 + 0.05 * rn) * k + sway * 0.03 * idle, sway1 * 0.035 * k);
+    set('spine', lean + s.landT * 0.12 + br * 0.008 * idle, snT * 0.05 * k, 0);
+    set('chest', br * 0.018 * idle, snT * (0.11 + 0.07 * rn) * k, -sway1 * 0.02 * k);
+    set('head', -lean * 0.9 + Math.sin(this.t * 0.9) * 0.02 * idle, -snT * 0.07 * k + Math.sin(this.t * 0.45) * 0.08 * idle, 0);
     // ---- legs: hip swings the thigh, the knee folds only while the leg swings forward (that is what lifts the foot off the ground), the ankle keeps the foot level ----
     const swing = sn * amp * (Math.abs(fw) > 0.2 ? Math.sign(fw) : 1) * Math.max(0.35, Math.abs(fw)), side = sn * amp * 0.9 * sd, dirS = Math.sign(fw || 1);
     const gait = (c, sg) => {   // c: this leg's cos(phase) already signed for travel direction; sg: +1 right leg, -1 left
@@ -230,7 +231,7 @@ export class Character {
     this.rig = this.rig || [0, 0]; for (let i = 0; i < 2; i++) this.rig[i] += (hold[i] - this.rig[i]) * Math.min(1, dt * 9);
     for (let i = 0; i < 2; i++) {
       const sg = i === 0 ? 1 : -1, o = i * 6, fwdSwing = snA * sg * dA;                         // R arm swings with the left leg
-      const tx = -snA * armAmp * sg * dA * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 - 0.03 * Math.abs(sn) * k) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.26 * Math.max(0, fwdSwing + .12) * k + 0.3 * rn * k) + br * 0.01;
+      const tx = -snA * armAmp * sg * dA * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 - 0.03 * Math.abs(sn) * k) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.26 * Math.max(0, fwdSwing + .12) * k + 0.95 * Math.min(1, rn * 1.5) * k) + br * 0.01;
       const sub = Math.max(1, Math.ceil(dt / 0.016)), h = Math.min(dt, 0.1) / sub;
       for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = (j === 2 ? 14 : 19) + rn * 6, zeta = j === 2 ? .68 : .72; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
       const rw = this.rig[i], rx = -snA * Math.min(0.5, amp * 0.95 * (0.4 + 0.6 * Math.abs(fw))) * sg * dA * 0.5 + 0.04, re = -(0.28 + 0.6 * rn) * k - 0.12;   // rigid pose: small swing, fixed elbow
@@ -252,11 +253,12 @@ export class Character {
         // swing dominant and attenuate imported sideways rotations in gait.
         const gait = this.model && s.onGround && !s.crouch && !s.act && b >= 6 ? k : 0;
         for (let q = 0; q < 3; q++) {
-          const blend = kw * (arm && s.onGround ? 1 - .55*k : 1) * (1 - gait * (q ? .9 : arm ? .8 : .55)) * (b >= 10 ? 1 - gl : 1 - 0.65 * gl);
+          const blend = kw * (arm && s.onGround ? 1 - .55*k - .25*gl*rn : 1) * (1 - gait * (q ? .9 : arm ? .8 : .55)) * (b >= 10 ? 1 - gl : 1 - 0.65 * gl);
           L[i + q] = lerp(L[i + q], C[i + q], blend);
         }
       }
-      const bp = BI.bpos * 3; L[bp + 1] = (C[bp + 1] * (s.crouch ? 1 : 1 - gl)) - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06);
+      const bp = BI.bpos * 3; L[bp] = lerp(L[bp], sway1 * 0.022 * k, gl); L[bp + 2] *= 1 - gl; L[BI.hips * 3 + 1] = lerp(L[BI.hips * 3 + 1], -snT * (0.07 + 0.05 * rn) * k, gl);   // over planned feet the pelvis stays on its own line: a clip's offset would pull the hips off the feet
+      L[bp + 1] = (C[bp + 1] * (s.crouch ? 1 : 1 - gl)) - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06);
       L[BI.spine * 3] += s.leanF * 0.07 + s.landT * 0.12 * (1 - w.land);
     }
     // fight stance (arms up, knees soft, bouncing) blends over the walk

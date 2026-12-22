@@ -190,7 +190,9 @@ export class Actor {
     if (!riding && (st === 'free' || st === 'attack' || st === 'hit' || st === 'down' || st === 'getup' || st === 'dead')) {
       const ax = wx - this.vel.x, az = wz - this.vel.z, al = Math.hypot(ax, az);
       const rev = (this.vel.x * wx + this.vel.z * wz) < 0 ? 1.5 : 1;
-      let acc = this.onGround ? ((mag > 0.04 && canMove) ? TUNE.accel : TUNE.decel) * rev : TUNE.airAccel;
+      // weight: the push fades as the body nears sprint speed, so a start snaps off the line and a sprint builds, and a sprint takes a couple of steps to stop
+      const heft = 1 - 0.42 * clamp(Math.hypot(this.vel.x, this.vel.z) / TUNE.run, 0, 1);
+      let acc = this.onGround ? ((mag > 0.04 && canMove) ? TUNE.accel : TUNE.decel) * rev * (this.stance > 0.5 ? 1 : heft) : TUNE.airAccel;
       if (st === 'hit' || st === 'down' || st === 'dead') acc = this.onGround ? 11 : 1.5;   // slide: knockback carries
       if (st === 'attack' && this.atkT < 0.12) acc = 0;
       if (!this.onGround && this.vel.y < -8) acc *= 0.35;   // falling fast: little steering left

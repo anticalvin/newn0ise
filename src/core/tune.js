@@ -2,7 +2,7 @@
 // SCHEMA drives the panel: [key, label, min, max, step]. Defaults are the shipped feel.
 import { LOCO } from './locomotion.js';
 export const TUNE = {
-  walk: LOCO.walk, jog: LOCO.jog, run: LOCO.run, foeWalk: LOCO.foeWalk, foeRun: LOCO.foeRun, accel: LOCO.accel, decel: LOCO.decel, airAccel: LOCO.airAccel, dodgeSpeed: 9.5,   // locomotion numbers live in locomotion.js, shared with First Light
+  walk: LOCO.walk, jog: LOCO.jog, run: LOCO.run, foeWalk: LOCO.foeWalk, foeRun: LOCO.foeRun, accel: 26, decel: 30, airAccel: LOCO.airAccel, dodgeSpeed: 9.5,   // gait speeds live in locomotion.js, shared with First Light; Core starts and stops with more weight
   jump: LOCO.jump, gUp: LOCO.gUp, gCut: LOCO.gCut, gDown: LOCO.gDown, coyote: LOCO.coyote, jbuf: LOCO.jbuf,
   dmg: 1, foeDmg: 1, kb: 1, hitstop: 1, slowmo: 1, ai: 1, god: 0, timeScale: 1,
   carPower: 1, carGrip: 1, carRear: 1, carBrake: 1, carStiff: 1, carDamp: 1, carSteer: 1, carAssist: 0.35, carAbs: 1, carTc: 0.75, crashRoll: 0.35,

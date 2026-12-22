@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { VIS } from './character.js';
-import { twoBone, ankleLift } from './soma/gait.js';
+import { twoBone, footAnkle } from './soma/gait.js';
 import { fingerStep } from './soma/fingers.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, M = THREE.Matrix4;
@@ -244,7 +244,7 @@ export function instantiate(T, ch) {
           const I = legIK[lk], G = drv.legGeom, f = ch.gait.f[lk === 'R' ? 0 : 1], rs = ch.root.scale.x;
           if (role.startsWith('upLeg.')) {
             bone.parent.updateWorldMatrix(true, false); gHip.copy(bone.position).applyMatrix4(bone.parent.matrixWorld).applyMatrix4(rinv);
-            gTg.set(f.p.x, f.p.y + ankleLift(f.pitch, G.ankle * rs), f.p.z).applyMatrix4(rinv);
+            footAnkle(f, G.ankle * rs, gTg).applyMatrix4(rinv);
             const ry = ch.root.rotation.y, sgn = lk === 'R' ? -1 : 1; gPole.set(sgn * 0.12, 0, 1);
             const rr = rest.get(role), la = G.L1, lb = G.L2; void ry; void rr;
             twoBone(gHip, gTg, la, lb, gPole, I.K.set(0, 0, 0), I.A); I.on = true;
