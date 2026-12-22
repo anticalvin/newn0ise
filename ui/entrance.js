@@ -52,7 +52,14 @@ uniform vec2 R;uniform float T,K,S;uniform int A,B;uniform mat3 M;uniform sample
 const float PI=3.14159265;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 vec2 band(vec3 p,out float an){an=atan(p.z,p.x);return rot(an*1.5+T*.22)*vec2(length(p.xz)-1.,p.y);}
-float map(vec3 p){float an;vec2 q=band(p,an);vec2 d=abs(q)-vec2(.44,.006);float g=1.5*length(q)/max(length(p.xz),.05);return (length(max(d,0.))+min(max(d.x,d.y),0.)-.052)*.94/sqrt(1.+g*g);}
+int shape;
+float map(vec3 p){
+ if(shape==1)return (length(vec2(length(p.xz)-.94,p.y-.32*sin(2.*atan(p.z,p.x))))-.22)*.65;
+ if(shape==2){vec3 b=abs(p)-.8;return length(max(b,0.))+min(max(b.x,max(b.y,b.z)),0.)-.12;}
+ if(shape==3)return abs(length(vec2(length(p.xy)-.91,p.z))-.36)-.045;
+ if(shape==5)return (length(p)-1.06+.11*sin(6.*p.x+T)*sin(6.*p.y)*sin(6.*p.z))*.47;
+ if(shape==8)return (length(vec2(length(p.xz)-.89,p.y))-.36);
+ float an;vec2 q=band(p,an);vec2 d=abs(q)-vec2(.44,.006);float g=1.5*length(q)/max(length(p.xz),.05);return (length(max(d,0.))+min(max(d.x,d.y),0.)-.052)*.94/sqrt(1.+g*g);}
 vec3 nrm(vec3 p){vec2 e=vec2(.0012,-.0012);return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx));}
 float box(vec2 p,vec2 b,float s){vec2 d=abs(p)-b;return 1.-smoothstep(-s,s,max(d.x,d.y));}
 /* a dark photo studio: one big overhead softbox, two strips, a floor bounce */
@@ -66,7 +73,7 @@ float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract
 float bayer(vec2 a){a=floor(a);float r=0.,w=.25;for(int i=0;i<3;i++){vec2 m=mod(a,2.);r+=w*mod(2.*m.x+3.*m.y,4.);a=floor(a*.5);w*=.25;}return r+.008;}
 void main(){
  vec2 px=gl_FragCoord.xy,uv0=(px-.5*R)/R.y;
- float edge=(K*1.5-.75)*R.x/R.y,side=uv0.x+uv0.y*.35;int m=side<edge?B:A;
+ float edge=(K*1.5-.75)*R.x/R.y,side=uv0.x+uv0.y*.35;int m=side<edge?B:A;shape=m;
  float cell=1.;vec2 fc=px;float gap=1.;
  if(m==3){cell=max(3.*S,R.y/300.);fc=(floor(px/cell)+.5)*cell;}
  vec2 uv=(fc-.5*R)/R.y;
