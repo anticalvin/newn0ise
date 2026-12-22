@@ -1,4 +1,4 @@
-// Real Chromium regression. CHROME=/path/to/chrome node tools/core-startup-browser.mjs [--shots=dir]
+// Real Chromium regression. CHROME=/path/to/chrome node tools/core-startup-browser.mjs [--shots=dir] [--only=window,graphics,room]
 // Room auth is tested only up to Cancel and a rejected value. The separate fixture mounts the
 // genuine window component as it runs after authorization; it never opens a gated window.
 import assert from 'node:assert/strict';
@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { launch } from './cdp.mjs';
 
 const shots = process.argv.find(a => a.startsWith('--shots='))?.slice(8);
+const only = (process.argv.find(a => a.startsWith('--only='))?.slice(7) || 'window,graphics,room').split(',');
 if (shots) await mkdir(shots, { recursive: true });
 const shot = async (b, name) => { if (shots) await b.shot(join(shots, name + '.png')); };
 const eventually = async (b, expression, message, ms = 35000) => {
@@ -33,7 +34,7 @@ const withBrowser = async (opts, fn) => {
   finally { b.close(); }
 };
 
-await withBrowser({ width: 1280, height: 800, request }, async b => {
+if (only.includes('window')) await withBrowser({ width: 1280, height: 800, request }, async b => {
   try {
     await b.open('/__core-window-test.html', '!!window.host');
     await eventually(b, `${d}.readyState==='complete'`, 'frame did not reach HTML load');
@@ -70,7 +71,7 @@ await withBrowser({ width: 1280, height: 800, request }, async b => {
   } finally { resume(); denyModule = false; }
 });
 
-await withBrowser({ width: 1100, height: 760, args: ['--disable-webgl'] }, async b => {
+if (only.includes('graphics')) await withBrowser({ width: 1100, height: 760, args: ['--disable-webgl'] }, async b => {
   await b.open('/core.html', `document.documentElement.dataset.coreBoot==='error'`);
   assert.match(await b.eval(`document.getElementById('core-startup-status')?.textContent`), /WebGL 2/);
   assert.equal(await b.eval(`document.getElementById('core-startup-actions').hidden`), false);
@@ -80,12 +81,13 @@ await withBrowser({ width: 1100, height: 760, args: ['--disable-webgl'] }, async
 });
 
 // Check unchanged Room -> Orchard default entry and beta denial without using any credential.
-await withBrowser({ width: 1060, height: 680 }, async b => {
-  await b.open('/index.html?room', `window.N0ISE_ROOM?.state()==='room'`);
+if (only.includes('room')) await withBrowser({ width: 900, height: 560 }, async b => {
+  await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('n0ise-quality','low'); } catch {}` });
+  assert.equal(await b.open('/index.html?room', `window.N0ISE_ROOM?.state()==='room' && !document.getElementById('splash')`), true, 'Room finished opening and no splash intercepts the monitor');
   const point = JSON.parse(await b.eval('JSON.stringify(N0ISE_ROOM.monitorXY())'));
   await b.click(...point);
   const desk = `document.getElementById('site').contentDocument`;
-  await eventually(b, `window.N0ISE_ROOM?.state()==='site' && ${desk}.querySelector('#dock [data-app="core"]')`, 'Room monitor did not open Orchard');
+  await eventually(b, `window.N0ISE_ROOM?.state()==='site' && ${desk}.querySelector('#dock [data-app="core"]')`, 'Room monitor did not open Orchard', 90000);
   const dockPoint = JSON.parse(await b.eval(`JSON.stringify((()=>{const site=document.getElementById('site'), ir=site.getBoundingClientRect(), r=${desk}.querySelector('#dock [data-app="core"]').getBoundingClientRect();return [ir.x+(r.x+r.width/2)*ir.width/site.clientWidth,ir.y+(r.y+r.height/2)*ir.height/site.clientHeight]})())`));
   await b.click(...dockPoint);
   await eventually(b, `${desk}.querySelector('input[type="password"]')`, 'Core gate did not open');

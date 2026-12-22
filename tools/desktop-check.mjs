@@ -179,7 +179,16 @@ if (only.includes('room')) {
   ok(await ev(b, 'document.getElementById("site").contentWindow.document.getElementById("boot")===null'), 'the desktop finished booting before the zoom ended (preloaded)'); await shot(b, 'room-monitor');
   await ev(b, `document.getElementById("site").contentWindow.N0Desktop.open('files')`); await b.sleep(800); await shot(b, 'room-monitor-files');
   ok(await ev(b, 'document.querySelector("#crt").classList.contains("vis")'), 'monitor glass is visible');
-  await ev(b, `document.getElementById('btnRoom').click()`); ok(await until('room') === 'room', 'the room button returns to the room');
+  ok(await ev(b, 'N0ISE_ROOM.scene.getObjectByName("Room CRT preview")?.visible===false'), 'live glass covers one aperture, not the 3D preview');
+  ok(await ev(b, 'N0ISE_ROOM.scene.getObjectByName("Room CRT preview")?.castShadow===false'), 'the physical CRT housing casts the shadow, not the masked preview');
+  ok(await ev(b, 'getComputedStyle(document.querySelector("#tube .scan")).display!=="none" && !getComputedStyle(document.querySelector("#tube")).boxShadow.includes("0px 0px 0px 2px")'), 'scanlines remain without the hard second outline');
+  await ev(b, `document.getElementById('btnFull').click()`);
+  ok(await ev(b, 'getComputedStyle(document.querySelector("#tube")).boxShadow==="none"'), 'fit stays borderless');
+  await ev(b, `document.getElementById('btnFull').click();document.getElementById('btnCrt').click()`);
+  ok(await ev(b, 'getComputedStyle(document.querySelector("#tube .scan")).display==="none"'), 'CRT off still exposes the flat desktop');
+  await ev(b, `document.getElementById('btnCrt').click();document.getElementById('btnRoom').click()`);
+  ok(await until('room') === 'room', 'the room button returns to the room');
+  ok(await ev(b, 'N0ISE_ROOM.scene.getObjectByName("Room CRT preview")?.visible===true'), 'the curved Room preview returns after closing the desktop');
   await ev(b, 'N0ISE_ROOM.enterMonitor()'); await until('site'); await b.sleep(500);
   await ev(b, `document.getElementById("site").contentWindow.document.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}))`); await b.sleep(300);
   await ev(b, `document.getElementById("site").contentWindow.N0Desktop.wm.all().forEach(w=>document.getElementById("site").contentWindow.N0Desktop.close(w.id))`); await b.sleep(400);

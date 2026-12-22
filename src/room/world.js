@@ -80,12 +80,24 @@ export function buildWorld(scene,{mobile}){
   const body=new THREE.Mesh(bg,mat.beige);body.position.set(0,.26,-.04);mon.add(body);
   for(let i=0;i<8;i++)box(.2,.006,.004,mat.beigeDark,0,.37,-.05-i*.018,mon).rotation.x=-.2;
   const bez=std({color:0x4a463d,roughness:.7});
-  box(.39,.02,.01,bez,0,.418,.222,mon);box(.39,.02,.01,bez,0,.122,.222,mon);box(.02,.3,.01,bez,-.185,.27,.222,mon);box(.02,.3,.01,bez,.185,.27,.222,mon);
+  // One dark recessed face behind the rounded glass. Four separate rails let the
+  // cream body show through the corners and below the curved preview screen.
+  box(.39,.302,.008,bez,0,.27,.224,mon);
   const SW=.35,SH=.265;
   const sg=new THREE.PlaneGeometry(SW,SH,24,18);{const p=sg.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)/(SW/2),y=p.getY(i)/(SH/2);p.setZ(i,.012*(1-x*x*.6)*(1-y*y*.6))}sg.computeVertexNormals()}
   const scrC=mkCanvas(640,480),scrTex=tex(scrC);
-  const screen=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({map:scrTex}));screen.position.set(0,.27,.214);mon.add(screen);
-  const glass=new THREE.Mesh(sg,new THREE.MeshPhysicalMaterial({color:0x101418,roughness:.04,envMapIntensity:1.6,transparent:true,opacity:.2,clearcoat:1}));glass.position.set(0,.27,.216);glass.userData.noCast=true;mon.add(glass);
+  const mask=mkCanvas(256,192),mx=mask.getContext('2d');
+  const mw=mask.width,mh=mask.height,rx=mw*.05,ry=mh*.065; // match #tube's rounded aperture
+  mx.fillStyle='#000';mx.fillRect(0,0,mw,mh);
+  mx.fillStyle='#fff';mx.beginPath();mx.moveTo(rx,0);
+  mx.ellipse(mw-rx,ry,rx,ry,0,-Math.PI/2,0);
+  mx.ellipse(mw-rx,mh-ry,rx,ry,0,0,Math.PI/2);
+  mx.ellipse(rx,mh-ry,rx,ry,0,Math.PI/2,Math.PI);
+  mx.ellipse(rx,ry,rx,ry,0,Math.PI,Math.PI*1.5);
+  mx.closePath();mx.fill();
+  const screenMask=tex(mask);
+  const screen=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({map:scrTex,alphaMap:screenMask,alphaTest:.5}));screen.name='Room CRT preview';screen.userData.noCast=true;screen.position.set(0,.27,.229);mon.add(screen);
+  const glass=new THREE.Mesh(sg,new THREE.MeshPhysicalMaterial({color:0x101418,roughness:.04,envMapIntensity:1.6,transparent:true,opacity:.2,clearcoat:1,alphaMap:screenMask,alphaTest:.05}));glass.position.set(0,.27,.231);glass.userData.noCast=true;mon.add(glass);
   const lblC=mkCanvas(256,48);{const g=lblC.getContext('2d');g.fillStyle='#d9cfb6';g.fillRect(0,0,256,48);g.fillStyle='#6b6455';g.font='bold 30px "Arial Black",Arial';g.fillText('n0ise',8,36);g.font='14px Arial';g.fillText('SyncView 17"',140,32)}
   const lbl=new THREE.Mesh(new THREE.PlaneGeometry(.12,.0225),std({map:tex(lblC),roughness:.6}));lbl.position.set(-.1,.095,.2205);mon.add(lbl);
   box(.025,.018,.01,mat.beigeDark,.17,.095,.222,mon);
@@ -93,7 +105,7 @@ export function buildWorld(scene,{mobile}){
   const noteC=mkCanvas(64,64);{const g=noteC.getContext('2d');g.fillStyle='#ffe96b';g.fillRect(0,0,64,64);g.fillStyle='#334';g.font='bold 14px Comic Sans MS, cursive';g.fillText('brb',14,28);g.fillText('☺',24,50)}
   const note=new THREE.Mesh(new THREE.PlaneGeometry(.055,.055),std({map:tex(noteC),roughness:.9,side:THREE.DoubleSide}));note.position.set(.215,.39,.2215);note.rotation.z=-.15;mon.add(note);
   mon.traverse(o=>o.userData.action='monitor');interactive.push(mon);
-  const screenWorld=new THREE.Vector3();mon.updateMatrixWorld(true);screen.getWorldPosition(screenWorld);screenWorld.z+=.012;
+  const screenWorld=new THREE.Vector3();mon.updateMatrixWorld(true);screen.getWorldPosition(screenWorld);screenWorld.z+=.005;
   const glow=new THREE.PointLight(0x9fc8ff,0,2.6,2);glow.position.copy(screenWorld).add(new THREE.Vector3(0,0,.25));scene.add(glow);
   // keyboard, mouse, tower, speakers
   const kb=new THREE.Group();kb.position.set(0,dY,-1.84);scene.add(kb);

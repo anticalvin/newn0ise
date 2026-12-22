@@ -150,7 +150,7 @@
 <div class="hud" id="hint"></div>
 <div id="top"><details id="roomOptions"><summary class="btn">Settings</summary><div><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button></div></details><a class="btn" href="hub.html" style="display:inline-flex;align-items:center;text-decoration:none">Apps</a></div>
 <div id="dock" role="toolbar" aria-label="Views">
- <button type="button" data-v="room">Room</button><button type="button" data-v="window">Window</button><button type="button" data-v="wall">Spray</button><button type="button" data-v="tv">TV</button><button type="button" id="bRadio">Radio</button><button type="button" data-v="park">Skate</button><button type="button" id="bTime">Time</button>
+ <button type="button" data-v="room">Room</button><button type="button" data-v="window">Window</button><button type="button" id="bCeiling" aria-label="Ceiling light" aria-pressed="false" hidden>Light</button><button type="button" data-v="wall">Spray</button><button type="button" data-v="tv">TV</button><button type="button" id="bRadio">Radio</button><button type="button" data-v="park">Skate</button><button type="button" id="bTime">Time</button>
 </div>
 <div class="panel" id="sprayPanel" role="dialog" aria-label="Spray paint"></div>
 <div class="panel" id="radioPanel" role="dialog" aria-label="Boombox"><div class="ph"><b>Boombox</b><span id="rNow">off</span></div><div class="st"></div>
@@ -282,9 +282,9 @@ else{
    {duration:900,easing:'cubic-bezier(.3,.1,.22,1)',fill:'forwards'}).onfinish=()=>cover.remove();
  });
  entrance.observe(sp,{attributes:true,attributeFilter:['class']});
- const ROOM='./assets/room.js?v=e4ccfedd';
+ const ROOM='./assets/room.js?v=742ee733';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
- const load=()=>B.p||(B.p=import('./assets/room.js?v=e4ccfedd').catch(()=>{
+ const load=()=>B.p||(B.p=import('./assets/room.js?v=742ee733').catch(()=>{
   B.p=null;B.enter=false;sp.classList.add('ready');
   // A renderer failure already supplies a useful explanation and a working hub link.
   // Failed ES module evaluation is cached: retry by reloading, not by importing the same URL.
