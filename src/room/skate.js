@@ -3,6 +3,7 @@
 // Units are "park units" (skater ~1.8 tall); the level group is scaled by S so 1 unit = 4.5 cm.
 // Real-feeling controls: hold to crouch, release to pop; flip and grab with a direction; spins; vert airs that bring you
 // back down the ramp; grinds that snap and follow curves; manuals with balance; combos with a multiplier; bails.
+import {skateFall} from './skate-fall.js';
 import * as THREE from 'three';
 const S=.045,G=30,MAXV=13,PI=Math.PI,TAU=PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),U=m=>m/S;
 const wrap=a=>{while(a>PI)a-=TAU;while(a<-PI)a+=TAU;return a};
@@ -167,19 +168,21 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
    const d=mesh(g,[M(0x141414,.95),M(0xe8e0d0,.55)],deck);d.position.y=0;
    const tm=M(0xb8bcc4,.35,.9);for(const sx of[-.62,.62]){bx(.14,.12,.5,tm,sx,.3,0,deck);for(const sz of[-.27,.27]){const w=mesh(new THREE.CylinderGeometry(.15,.15,.13,14),M(0xf2ecd8,.5),deck);w.rotation.x=PI/2;w.position.set(sx,.17,sz)}}}
   const body=new THREE.Group();lean.add(body);body.position.y=.5;
-  const skin=M(0xb97c50,.7),hood=M(0xce481f,.85),pants=M(0x213b56,.9),shoe=M(0xf4f1ea,.6),cap=M(0xf9e7bc,.6);
-  const limb=(len,th,m)=>{const g=new THREE.Group();const o=mesh(new THREE.CapsuleGeometry(th*.53,len-th*.65,4,9),m,g);o.position.y=-len/2;return g};
+  const skin=M(0xe3e7de,.38,.2),hood=skin,pants=skin,shoe=M(0x222830,.4,.45),cap=M(0xff6126,.33,.2);
+  const joint=(parent,r,y=0)=>{const o=mesh(new THREE.SphereGeometry(r,10,8),shoe,parent);o.position.y=y};
+  const limb=(len,th,m)=>{const g=new THREE.Group();const o=mesh(new THREE.CapsuleGeometry(th*.45,len-th*.96,4,9),m,g);o.position.y=-len/2;joint(g,th*.48);return g};
   const hips=new THREE.Group();hips.position.y=.82;body.add(hips);
   const legs=[0,1].map(i=>{const th=limb(.42,.235,pants),sh_=limb(.42,.22,pants);th.position.set(i?.38:-.38,0,0);sh_.position.y=-.42;th.add(sh_);const ft=bx(.34,.12,.2,shoe,.05,-.43,0,sh_);ft.rotation.y=i?.68:1.4;hips.add(th);return {th,sh:sh_}});
   const torso=new THREE.Group();hips.add(torso);const jacket=mesh(new THREE.CapsuleGeometry(.266,.29,6,14),hood,torso);
   jacket.position.y=.33;jacket.scale.z=.82;
   const collar=mesh(new THREE.TorusGeometry(.2,.08,7,16),hood,torso);collar.rotation.x=PI/2;collar.position.y=.61;
   bx(.035,.12,.23,cap,-.254,.38,0,torso);
-  const head=new THREE.Group();head.position.y=.78;torso.add(head);mesh(new THREE.SphereGeometry(.2,14,12),skin,head);{const c=mesh(new THREE.SphereGeometry(.215,14,8,0,TAU,0,PI/2),cap,head);c.position.y=.03;const b=bx(.22,.03,.2,cap,.14,.05,0,head);void b}
+  const head=new THREE.Group();head.position.y=.78;torso.add(head);mesh(new THREE.SphereGeometry(.17,14,12),cap,head);
+  bx(.048,.062,.23,shoe,.135,.018,0,head);
+  joint(torso,.16,.04);joint(head,.097,-.15);
   const arms=[0,1].map(i=>{const u=limb(.32,.13,hood),f=limb(.3,.11,skin);u.position.set(0,.55,i?.24:-.24);f.position.y=-.32;u.add(f);torso.add(u);return {u,f}});
-  const hair=mesh(new THREE.SphereGeometry(.205,12,8,0,TAU,0,1.74),M(0x2d1c13),head);hair.position.set(-.023,-.019,0);
   for(const arm of arms){const palm=mesh(new THREE.SphereGeometry(.071,8,6),skin,arm.f);palm.position.y=-.31}
-  const hem=mesh(new THREE.CylinderGeometry(.264,.25,.085,16),M(0x802917),torso);hem.position.y=.079;hem.scale.z=.85;
+  const hem=mesh(new THREE.CylinderGeometry(.264,.25,.085,16),shoe,torso);hem.position.y=.079;hem.scale.z=.85;
   // sparks + dust
   const SP=80,spPos=new Float32Array(SP*3),spV=new Float32Array(SP*3),spL=new Float32Array(SP);
   const spG=new THREE.BufferGeometry();spG.setAttribute('position',new THREE.BufferAttribute(spPos,3));const sparks=new THREE.Points(spG,new THREE.PointsMaterial({color:0xffc060,size:.1,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));sparks.frustumCulled=false;root.add(sparks);let spN=0;
@@ -196,7 +199,14 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   const comboText=()=>combo.list.map(t=>t.n+(t.k>1?' ×'+t.k:'')).join(' + ');
   function pushCombo(){onCombo&&onCombo({text:comboText(),base:Math.round(combo.base),mult:combo.mult,score,bal:P.grind||P.manual?P.bal:null})}
   function bank(){if(!combo.open)return;const pts=Math.round(combo.base*Math.max(1,combo.mult));score+=pts;if(pts>best){best=pts;try{localStorage.setItem(record,String(best))}catch{}}say(`${comboText()}`,`+${pts.toLocaleString()}`);combo.list=[];combo.base=0;combo.mult=0;combo.open=false;onCombo&&onCombo({text:'',base:0,mult:0,score,bal:null})}
-  function bail(why){if(P.bail>0)return;P.bail=1.4;queued=null;P.jumpHeld=false;P.slide=0;combo.list=[];combo.base=0;combo.mult=0;combo.open=false;P.grind=null;P.manual=null;P.flip=null;P.grab=null;P.sp*=.25;sfx&&sfx.bail&&sfx.bail();sfx&&sfx.grind&&sfx.grind(false);say(why||'bail','');onCombo&&onCombo({text:'',base:0,mult:0,score,bal:null});api.rumble&&api.rumble(.9,.35)}
+  let physics,loading,fall;
+  function prepare(){
+    const url='./skate-rapier.js';
+    return loading ||= import(url).then(mod=>mod.ready).then(r=>physics=r).catch(()=>{loading=null;});
+  }
+  function bail(why){if(P.bail>0)return;
+    if(physics)fall=skateFall(physics,root,P,groundAt,skin,shoe,cap);
+    P.bail=1.4;queued=null;P.jumpHeld=false;P.slide=0;combo.list=[];combo.base=0;combo.mult=0;combo.open=false;P.grind=null;P.manual=null;P.flip=null;P.grab=null;P.sp*=.25;sfx&&sfx.bail&&sfx.bail();sfx&&sfx.grind&&sfx.grind(false);say(why||'bail','');onCombo&&onCombo({text:'',base:0,mult:0,score,bal:null});api.rumble&&api.rumble(.9,.35)}
   /* ---------- level queries ---------- */
   const STEP=.55;
   function groundAt(x,z,y,step=STEP){let best=0;for(const s of SURF){const h=s.f(x,z);if(h!=null&&h<=y+step&&h>best)best=h}return best}
@@ -397,6 +407,9 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
   /* ---------- look ---------- */
 
   function pose(dt){
+    if(fall && P.bail<=0){fall.dispose();fall=null;}
+    body.visible=!fall;
+    fall?.step(dt);
     if(P.ry==null||P.air||P.grind||P.bail>0||Math.abs(P.ry-P.y)>.9)P.ry=P.y;else P.ry+=(P.y-P.ry)*(1-Math.exp(-38*dt));
     sk.position.set(P.x,P.ry,P.z);sk.rotation.set(0,-P.h-(P.air||P.grind?0:P.slide*.95),0);
     lean.rotation.set(P.roll*.9,0,P.pitch*.95,'YXZ');
@@ -437,7 +450,7 @@ export function createSkate(scene,{table,mobile,sfx,onTrick,onCombo,onLetter,onS
     sfx&&sfx.roll&&sfx.roll(P.air||P.bail>0?0:Math.min(1,Math.abs(P.sp)/MAXV),!!P.grind);
     const t=performance.now()/1000;letters.forEach((L,i)=>{if(L.m.visible){L.m.position.y+=Math.sin(t*2+i)*.004;L.m.material.rotation=Math.sin(t+i)*.2}})}
   /* ---------- api ---------- */
-  const api={root,sk,P,park,
+  const api={root,sk,P,park,prepare,
     surface(x,z,y){return groundAt(U(x),U(z),U(y),.2)*S},
     get score(){return score},get best(){return best},
     reset(mode){mode=mode||P.mode;P.mode=mode;queued=null;combo.end=0;onCombo?.({text:'',bal:null});Object.assign(P,{travel:0,lean:0,drift:0,bal:0,slide:0,sliding:false,lastSlopeVy:0,spinV:0,landT:0,h:mode==='free'?-PI/2:0,vh:0,carve:0,push:0,kick:0,sp:0,vy:0,air:false,flip:null,grab:null,grind:null,manual:null,bail:0,spin:0,fakie:false,crouch:0,charge:0,jumpHeld:false,vert:false,pitch:0,roll:0});

@@ -53,3 +53,17 @@ assert.ok(game.inAir&&!game.grinding);
 for(let j=0;j<16;j++)game.update(1/60,{});
 assert.ok(!game.grinding);
 console.log('floor rail catch and pop passed');
+
+// Run the same SOMA rig and Rapier entry as the room. Floor contacts should
+// arrest a fall at every tested display rate and resetting must release meshes.
+const {ready}=await import('../src/room/skate-rapier.js');
+const {skateFall}=await import('../src/room/skate-fall.js');
+for(const hz of [20,60,120]){
+  const root=new Scene();
+  const fall=skateFall(await ready,root,{x:0,y:0,z:0,h:.4,sp:9,vy:-1},()=>0);
+  for(let i=0;i<hz;i++)fall.step(1/hz);
+  assert.equal(fall.skin.children.length,13);
+  for(const part of fall.skin.children)assert.ok(part.position.y>=0&&part.position.y<1);
+  fall.dispose();assert.equal(root.children.length,0);
+}
+console.log('SOMA falls passed');
