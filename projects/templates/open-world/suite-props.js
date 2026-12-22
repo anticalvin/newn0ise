@@ -30,6 +30,7 @@ function release(root) {
   });
 }
 export function dressSuite(group) {
+  if(typeof document==='undefined')return ()=>{}; // Geometry-only world checks run in Node.
   const loader=new GLTFLoader(), queue=furnishings.slice();
   const props=new THREE.Group();group.add(props);
   let closed=false;

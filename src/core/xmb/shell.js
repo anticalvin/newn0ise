@@ -250,7 +250,7 @@ export function mountXmb(n0) {
       cats.push({ id: 'create', label: 'Create', icon: 'create', items: [
         { id: 'blank', label: 'Blank level', icon: 'blank', desc: 'An empty grid floor and a sky. Build a level from pieces, props, pickups, fighters and a car, then Play it.', open: launch('project:blank-level') },
         { id:'first', label:'First person', icon:'target', desc:'A practice range with weapons, health pickups and a timed mission.', open:launch('project:starter-fps') },
-        { id:'third', label:'Third person', icon:'person', desc:'Test movement and jumping on stairs and moving platforms in the proving ground.', open:launch('project:proving-ground') },
+        { id:'third', label:'Third person', icon:'person', desc:'Edit the course or press E to climb the stairs and ride the platform to the orange arch.', open:launch('project:starter-third') },
         { id:'drive', label:'Driving', icon:'car', desc:'Start with a car, a ramp and a block. Press F beside the car to drive.', open:launch('project:vehicle-yard') },
         { id:'platform', label:'Platformer', icon:'game', desc:'Build on a playable coin course with a finish flag.', open:launch('project:coin-run') },
         ...BIOMES.map(([id, n, ic, d]) => ({ id: 'b:' + id, label: n, icon: ic, desc: d, open: launch('biome:' + id) })),
