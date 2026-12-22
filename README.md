@@ -24,6 +24,12 @@
 
 Try **Lab → 3D** to turn a compatible sketch into geometry. Save the editable 3D project before exporting. In **Studio**, supported Library graphs and images can be placed with a link: update explicitly or **Save as new** to keep a variation. A rendered PNG, a GLB and a native project preserve different things. See the [build and verification notes](docs/DECEMBER_BUILD.md) before relying on a particular handoff.
 
+## Featured study · VESPER-07
+
+[![An ivory n0body with three plus eyes inside a brass signal vault, surrounded by fern fronds above a velvet inset.](docs/media/vesper-07-hero.webp)](docs/media/vesper-07-open-vault.webp)
+
+**The Fern Vault** is a fictional signal instrument with a dithered porcelain ghost, curved fern fronds, and a velvet table. Built with the n0ise Model CLI, then lit and rendered in n0ise 3D. [How it was made](docs/GALLERY.md#featured--vesper-07) · [Full-size render (WebP)](docs/media/vesper-07-open-vault.webp).
+
 ## Featured study · AFTERIMAGE / Receiver 03
 
 [![n0body in n0ise Lab, surrounded by 27 signal rings with the p5 editor open.](docs/media/afterimage-lab.jpg)](docs/GALLERY.md#featured--afterimage--receiver-03)

@@ -4,6 +4,22 @@ Real examples from n0ise projects and repository QA. **Archived screenshots can 
 
 [← README](../README.md) · [Current build notes](DECEMBER_BUILD.md)
 
+## Featured · VESPER-07
+
+[![The complete VESPER-07 instrument in its Open vault view, with a brass cage, ferns, glowing indicators, and the draped porcelain n0body.](media/vesper-07-hero.webp)](media/vesper-07-open-vault.webp)
+
+**The Fern Vault · Native n0ise 3D render · Open vault · 3600 × 2936.** Click the preview for the full-size WebP, encoded from the native PNG export.
+
+### How it was made
+
+1. **Build the vault.** A [n0ise Model CLI](MODELING_AGENT.md) recipe made the brass enclosure, rings, and instrument deck as named geometry. The finished model has 406 parts and 130,548 triangles, including ten fronds with 202 curved leaflets.
+2. **Finish the surfaces in [n0ise 3D](https://n0ise.art/3d).** The ghost keeps the silhouette first traced in Lab. Its folded porcelain body, three carbon-black eye pads, and three ivory plus inlays stay editable as seven meshes. **Surface → Dither** affects only the body; the table uses the native velvet sheen. The two inner hoops were moved clear of the drape; a geometry check confirmed separation even where the shapes cross in the image.
+3. **Light, frame, and render.** An authored key, fill, and rim light shape the satin folds. **Open vault** is the saved view for the full instrument; **Porcelain core** closes in on the body’s grain and the eye inlays. Both are actual PNG exports from n0ise 3D.
+
+![A close view of n0body’s dark eye pads, ivory plus inlays, and fine dither on the porcelain folds, framed by copper and ferns.](media/vesper-07-porcelain.webp)
+
+**Porcelain core.** Resized gallery preview of the second native 3D render.
+
 ## Featured · AFTERIMAGE / Receiver 03
 
 [![AFTERIMAGE running in live n0ise Lab, with the signal rings and editable p5 code visible.](media/afterimage-lab.jpg)](media/afterimage-lab.jpg)
