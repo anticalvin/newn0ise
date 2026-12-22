@@ -432,6 +432,8 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
   }
   function dropMesh(k){const m=meshes[k];if(m){m.removeFromParent();m.geometry.dispose();meshes[k]=null;}}
   /* public: (re)build from the character state. Cheap no-op when nothing relevant changed. */
+  /* settled: resolves once every build asked for so far is on the head */
+  async function settled(){await update();while(busy)await new Promise(r=>setTimeout(r,20));}
   async function update(force){
     const S=H.S,hs=S.hair||{},bs=S.beard||{style:'none'};
     const sig=JSON.stringify([hs,bs,H.measure&&H.measure.version,S.seed]);
@@ -449,5 +451,5 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
     }while(pending);}finally{busy=false;}
     bump();return stats;
   }
-  return {update,stats:()=>({...stats}),dispose(){dropMesh('hair');dropMesh('beard');dropMesh('cap');},meshes:()=>meshes};
+  return {update,settled,stats:()=>({...stats}),dispose(){dropMesh('hair');dropMesh('beard');dropMesh('cap');},meshes:()=>meshes};
 }
