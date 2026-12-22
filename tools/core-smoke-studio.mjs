@@ -239,7 +239,7 @@ t('studio: direct select (A) edits points of paths, shapes and text; text become
 t('studio: several artboards: add, switch, duplicate, rename, reorder, delete, undo, save and reopen, export all', '/studio-app.html', `async()=>{${OPEN}await open();const M=window.n0iseMotion,D=StudioDocument,A=window.n0iseArtboards;
  M.add([D.layer('shape',{name:'On first',shape:'rectangle',width:200,height:200,fill:'#d33',stroke:'#d33',strokeWidth:0})]);await wait(300);
  const names=()=>A.list.map(a=>(a.active?'*':'')+a.name).join('|');const label=()=>document.getElementById('artboardBtn').textContent;
- if(!/ARTBOARD 01/.test(label()))return 'unexpected label '+label();A.add({ratio:'portrait'});await wait(400);
+ if(!/Artboard 01/i.test(label()))return 'unexpected label '+label();A.add({ratio:'portrait'});await wait(400);
  if(A.list.length!==2||!A.list[1].active)return 'the new artboard is not active: '+names();if(M.doc.layers.length!==0)return 'a new artboard should start empty';if(M.doc.ratio!=='portrait')return 'size of the new artboard not applied';
  M.add([D.layer('shape',{name:'On second',shape:'ellipse',width:200,height:200,fill:'#39c',stroke:'#39c',strokeWidth:0})]);await wait(300);
  A.switch(A.list[0].id);await wait(500);if(!M.doc.layers.some(l=>l.name==='On first')||M.doc.layers.some(l=>l.name==='On second'))return 'switching did not swap the layers';

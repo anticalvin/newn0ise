@@ -37,6 +37,7 @@
     return aspectCanvasSize(Math.round(w*k),Math.round(h*k));
   }
   let doc = create(preset(),false,workspaceSize()), selection = [];
+  let autoSize = false;   /* true while the document is a blank 'Fill workspace' canvas, see StudioViewport.followsStage */
   let textEdit = null, inlineText = null, launchMode = 'new', launchTicket = 0;
   let view = 'canvas', tool = 'select', rail = 'layers', sheet = 'canvas', shape = 'rectangle';
   let paintColor = '#e9e5db', constrain = true, hoverId = null;
@@ -47,6 +48,7 @@
   let pan = {x:0,y:0}, zoom = 1, fitted = true, lastDims = '', lastRenderScale = 1, frame = 0, gesture = null, pen = [], hover = null;
   let guides = [], draft = null, editAnchors = false, anchorSel = -1, toastTimer = 0, contextKey = '';
   const pointers = new Map();
+  let multiTap = null;
   const DRAW_TOOLS = ['brush','eraser','pen','text','shape','line','gradient'];
   let returnToSelect = (() => { try { return localStorage.getItem('n0ise.returnToSelect') === '1'; } catch { return false; } })();
   let pickArmed = false;   /* touch: the next tap on the artboard selects instead of drawing */
@@ -83,7 +85,7 @@
       graphPreview = l ? G.create(l.type) : null;
       graph.clear(true);
     }
-    $('graphTitle').textContent = l ? 'GRAPH / '+l.name.toUpperCase() : 'GRAPH / SELECT A LAYER';
+    $('graphTitle').textContent = l ? l.name : 'Select a layer';
     $('graphAdd').disabled = !l || !compatible(l);
     $('effectTool').classList.toggle('hidden',!l || !compatible(l) || view === 'spatial');
     $('spatialTab').hidden = !(l?.type === 'scene' && gpu?.supportedAsset(l.asset));
@@ -232,7 +234,7 @@
     const focused = list.contains(document.activeElement) ? document.activeElement : null;
     const scrollTop = list.scrollTop;
     list.replaceChildren();
-    $('railtitle').textContent = rail.toUpperCase();
+    $('railtitle').textContent = rail[0].toUpperCase()+rail.slice(1);
     { const many = rail === 'layers' && doc.layers.filter(l => selection.includes(l.id) && l.type !== 'group').length > 1; $('mergeSel').hidden = $('groupSel').hidden = !many; }
     stateButtons('[data-rail]',rail,'rail');
     const glyphs = {scene:'◉',shape:'□',image:'▧',brush:'✎',path:'◇',text:'T',crt:'≋',gradient:'◒',procedure:'◎',video:'▶',adjustment:'◐',group:'▤'};
@@ -1219,7 +1221,7 @@
   }
   function lookControls(l) {
     const k = lookOf(l), out = [];
-    const head = Object.assign(document.createElement('span'),{className:'fieldlabel',textContent:'LOOK'});
+    const head = Object.assign(document.createElement('span'),{className:'fieldlabel',textContent:'Look'});
     out.push(head,
       field('Filter','select',k.preset,v => lookSet(l,x => { x.preset = v; }),{choices:Object.entries(StudioLooks.presets).map(([id,p]) => [id,p[0]])}));
     if (l.look) {
@@ -1297,7 +1299,7 @@
     $('undo').disabled = !stack.canUndo;
     $('redo').disabled = !stack.canRedo;
     $('docname').value = doc.name;
-    { const n = doc.artboards?.length || 1, lab = abName().toUpperCase()+(n > 1 ? ' · '+(abIndex()+1)+'/'+n : '')+' ▾'; if ($('artboardBtn').textContent !== lab) $('artboardBtn').textContent = lab; $('abPrev').hidden = $('abNext').hidden = n < 2; }
+    { const n = doc.artboards?.length || 1, lab = abName()+(n > 1 ? ' · '+(abIndex()+1)+'/'+n : '')+' ▾'; if ($('artboardBtn').textContent !== lab) $('artboardBtn').textContent = lab; $('abPrev').hidden = $('abNext').hidden = n < 2; }
     $('ratio').value = doc.ratio === 'custom' && Math.abs((doc.size[0]/doc.size[1])/(stage.clientWidth/Math.max(1,stage.clientHeight))-1) < .03 ? 'workspace' : doc.ratio;
     $('resizeCustom').classList.toggle('hidden',doc.ratio !== 'custom');
     $('stagefoot').textContent = ({gray:'Gray',bitmap:'Bitmap'}[doc.mode] || 'RGB')+' · '+ratioName(doc);
@@ -1312,6 +1314,11 @@
   }
 
   function layout() {
+    if (autoSize && doc.layers.length) autoSize = false;
+    if (StudioViewport.followsStage(autoSize,doc,view) && !adjusting && !textEdit && !zoomLocked && stage.clientWidth && stage.clientHeight) {
+      const next = workspaceSize();
+      if (validSize(next) && dims().some((n,i) => n !== next[i])) { doc.size = next; schedule(); }
+    }
     const [w,h] = dims(), width = stage.clientWidth, height = stage.clientHeight;
     if (!width || !height) return;
     if (`${w}x${h}` !== lastDims) { lastDims = `${w}x${h}`; fitted = true; }     /* a different artboard size is a new fit, even while the viewport is locked */
@@ -1319,7 +1326,8 @@
     if (textEdit && fitted && width !== textEdit.stageW) { textEdit.stageW = width; textEdit.viewport = null; textEdit.refit = true; }
     if (fitted && (!textEdit || textEdit.refit)) {
       if (textEdit) textEdit.refit = false;
-      const f = StudioViewport.fitTransform(w,h,width,height,stageFrame.classList.contains('canvas-docked'));
+      const docked = stageFrame.classList.contains('canvas-docked'), bar = $('tools').getBoundingClientRect(), box = stage.getBoundingClientRect();
+      const f = StudioViewport.fitTransform(w,h,width,height,docked,!docked && bar.height && bar.top > box.top+box.height/2 ? Math.max(0,box.bottom-bar.top) : 0);
       zoom = f.zoom; pan = f.pan;
       /* phone: centre the artwork in the space between the top bars and the dock, not just inside the stage (the footer tools sit below the stage) */
       if (matchMedia('(max-width:680px)').matches && !adjusting) {
@@ -1368,7 +1376,7 @@
     const warning = warnings[0] ?? '';
     if (warning && warning !== renderWarning) { notice(warning); n0react('warning'); }
     renderWarning = warning;
-    $('stageStatus').textContent = warning ? 'RENDER NOTICE' : 'LIVE COMPOSITION';
+    $('stageStatus').textContent = warning ? 'Render notice' : 'Live';
     $('stageStatus').title = warning;
     drawOverlay();
   }
@@ -1727,7 +1735,7 @@
     $('spatialCanvas').classList.toggle('hidden',view !== 'spatial');
     canvas.classList.toggle('hidden',view === 'spatial');
     $('export').disabled = view === 'spatial';
-    $('stageStatus').textContent = view === 'spatial' ? 'DRAG A RING TO ROTATE' : 'LIVE COMPOSITION';
+    $('stageStatus').textContent = view === 'spatial' ? 'Drag a ring to rotate' : 'Live';
     refreshGraphLayer();
     stateButtons('[data-view]',view,'view');
     requestAnimationFrame(() => { layout(); graph.render(); });
@@ -2328,9 +2336,11 @@
         try { stage.setPointerCapture(e.pointerId); } catch {}
         const pair = touchPair();
         gesture = {kind:'pinch',...pair,z:zoom};
+        multiTap = {t:performance.now(),fingers:2,at:pair,moved:false};
         e.preventDefault();
         return;
       }
+      if (pointers.size > 2) { if (multiTap) multiTap.fingers = pointers.size; e.preventDefault(); return; }
     }
     if (gesture) return;
     const p = position(e.clientX,e.clientY), [w,h] = dims();
@@ -2629,6 +2639,8 @@
     const g = gesture;
     if (g?.kind === 'pinch' && pointers.size === 2) {
       const pair = touchPair();
+      if (multiTap && (Math.abs(pair.distance-multiTap.at.distance) > 9 || Math.hypot(pair.center.x-multiTap.at.center.x,pair.center.y-multiTap.at.center.y) > 9)) multiTap.moved = true;
+      if (multiTap && !multiTap.moved) return;   /* a still two-finger tap must not nudge the view */
       if (!viewBlocked()) { zoomAt(g.center.x,g.center.y,g.z*pair.distance/g.distance); pan.x += pair.center.x-g.center.x; pan.y += pair.center.y-g.center.y; }
       Object.assign(g,pair,{z:zoom});
       layout();
@@ -2755,8 +2767,23 @@
       update();
     }
   });
+  /* two-finger tap undoes, three-finger tap redoes; a double tap on the space around the artwork fits it */
+  let lastOutsideTap = 0;
   function pointerEnd(e,cancelled) {
-    pointers.delete(e.pointerId);
+    const known = pointers.delete(e.pointerId);
+    if (known && multiTap && !pointers.size) {
+      const t = multiTap; multiTap = null;
+      if (!cancelled && !t.moved && performance.now()-t.t < 350) {
+        endGesture(true);
+        const b = $(t.fingers === 2 ? 'undo' : 'redo');
+        if (!b.disabled) { navigator.vibrate?.(8); b.click(); notice(t.fingers === 2 ? 'Undone' : 'Redone'); }
+        return;
+      }
+    }
+    if (known && !cancelled && gesture?.kind === 'pan' && !gesture.moved && !gesture.tapAnchor && gesture.pointer === e.pointerId) {
+      if (performance.now()-lastOutsideTap < 320 && !zoomLocked) { lastOutsideTap = 0; navigator.vibrate?.(8); endGesture(true); fit(); return; }
+      lastOutsideTap = performance.now();
+    }
     if (gesture?.kind === 'pinch' || gesture?.pointer === e.pointerId) endGesture(cancelled);
   }
   stage.addEventListener('pointerup',e => pointerEnd(e,false));
@@ -3289,15 +3316,16 @@
           ])]);
         }
       }
-      if (!hit.locked) actions.push(['Bring forward',() => reorder(-1)],['Send backward',() => reorder(1)],
+      if (!hit.locked) actions.push('-',['Bring forward',() => reorder(-1)],['Send backward',() => reorder(1)],
         [hit.visible ? 'Hide' : 'Show',() => change(() => { hit.visible = !hit.visible; })],['Lock layer',() => change(() => { hit.locked = true; })]);
-      actions.push(['Duplicate',duplicateLayers],...(selection.length > 1 || (hit && hit.type !== 'group' && !hit.group) ? [['Group',groupLayers]] : []),...(selected().some(l => l.type === 'group' || l.group) ? [['Ungroup',ungroupLayers]] : []),['Delete',remove],['Deselect',() => select([])]);
+      actions.push('-',['Duplicate',duplicateLayers],...(selection.length > 1 || (hit && hit.type !== 'group' && !hit.group) ? [['Group',groupLayers]] : []),...(selected().some(l => l.type === 'group' || l.group) ? [['Ungroup',ungroupLayers]] : []),['Delete',remove],['Deselect',() => select([])]);
       if (doc.artboardLocked) actions.push(['Unlock artboard',() => change(() => { doc.artboardLocked = false; })]);
     } else {
       actions.push(['Text',() => setTool('text')],['Vector shapes',shapePicker],['Freehand',() => setTool('brush')],
         ['Lasso selection',() => setTool('lasso')],
         ['Eraser',() => setTool('eraser')],['Gradient fill',() => setTool('gradient')],
         ['Eyedropper',() => setTool('picker')],['Import image or PDF…',() => $('imageFile').click()]);
+      actions.push('-');
       if (selection.length) actions.push(['Deselect',() => select([])]);
       actions.push([doc.artboardLocked ? 'Unlock artboard' : 'Lock artboard',() => change(() => { doc.artboardLocked = !doc.artboardLocked; })],
         ['Rename artboard',() => { $('docname').focus(); $('docname').select(); }],['Export…',() => $('export').click()],
@@ -3315,7 +3343,7 @@
     m.style.top = Math.max(6,above >= 6 ? above : Math.min(y+60,innerHeight-h-6))+'px';
     m.style.left = Math.max(6,Math.min(x-w/2,innerWidth-w-6))+'px';
     m.classList.add('peek');
-    const items = () => [...m.children];
+    const items = () => [...m.querySelectorAll('button')];
     const over = (px,py) => items().find(b => { const r = b.getBoundingClientRect(); return px >= r.left && px <= r.right && py >= r.top && py <= r.bottom; });
     const move = e => { if(e.pointerId !== pointer) return; const hit = over(e.clientX,e.clientY); items().forEach(b => b.classList.toggle('hot',b === hit)); m.classList.toggle('near',!!hit); if (hit && hit !== move.last) navigator.vibrate?.(4); move.last = hit; };
     const end = e => {
@@ -3367,7 +3395,14 @@
       ['Background',() => add('background')],
       ['Gradient fill',() => setTool('gradient')]
     ]);
-    if ($('modal').open) $('modalcontent').classList.add('add-composition');
+    if ($('modal').open) {
+      const grid = $('modalcontent'); grid.classList.add('add-composition');
+      const art = {'Centered shape':toolIcons.shape,'Text':toolIcons.text,'Import image or PDF…':'<rect x="3.500" y="4.500" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.600"/><path d="m4 17 5-4.500 3.500 3 3-2.500 4.500 4"/>',
+        'From your Library…':'<path d="M5 4v16M9.500 4v16M14 5l4.500 14.500"/>','Live camera':'<rect x="3" y="6.500" width="12.500" height="11" rx="3"/><path d="m15.500 11 5-3v8l-5-3"/>',
+        'Import background image…':'<rect x="3.500" y="3.500" width="13" height="13" rx="2.500"/><path d="M20.500 8v10a2.500 2.500 0 0 1-2.500 2.500H8"/>','Metallic torus':'<ellipse cx="12" cy="12" rx="9" ry="6.500"/><ellipse cx="12" cy="11" rx="3.500" ry="1.800"/>',
+        'Chrome form':'<path d="M12 3c3 4 8 5 8 9s-5 5-8 9c-3-4-8-5-8-9s5-5 8-9z"/>','CRT effect':'<rect x="3.500" y="4.500" width="17" height="13" rx="3"/><path d="M7 9h10M7 13h10M9 20.500h6"/>','Background':'<rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" fill-opacity=".35"/>','Gradient fill':toolIcons.gradient};
+      for (const b of grid.children) if (art[b.textContent]) b.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art[b.textContent]}</svg>`);
+    }
   }
   $('firstLayer').onclick = openAdd;
   /* Compact icon palette anchored above the Shape button (replaces the full-screen menu) */
@@ -3607,7 +3642,7 @@
   { const exp = $('export'), right = document.querySelector('.topright'), docbar = document.querySelector('.documentbar');
     const dock = () => {
       if (mobile.matches) { if (exp.parentElement !== right) { right.prepend(exp); exp.classList.add('exporthead'); exp.textContent = 'Export'; } }
-      else if (exp.parentElement !== docbar) { docbar.append(exp); exp.classList.remove('exporthead'); exp.textContent = 'Export ↗'; }
+      else if (exp.parentElement !== docbar.querySelector('.docactions')) { docbar.querySelector('.docactions').append(exp); exp.classList.remove('exporthead'); exp.textContent = 'Export ↗'; }
     };
     dock(); mobile.addEventListener?.('change',dock);
     /* the ghost in the header goes home on phones */
@@ -3805,7 +3840,7 @@
   function openLauncher(mode = 'new') {
     launchMode = mode;
     $('launchTitle').textContent = mode === 'resize' ? 'Canvas dimensions' : 'New canvas';
-    $('launchCreate').firstChild.textContent = mode === 'resize' ? 'Resize canvas ' : 'Blank canvas ';
+    $('launchCreate').firstChild.textContent = mode === 'resize' ? 'Resize ' : 'Create ';
     launcher.classList.toggle('resize-only',mode === 'resize');
     $('launchRatio').value = mode === 'resize' ? 'custom' : 'workspace';
     const [w,h] = mode === 'resize' ? dims() : workspaceSize();
@@ -3840,9 +3875,10 @@
     if (!config) return;
     launcher.close();
     if (launchMode === 'resize') { setDimensions(config.ratio,config.size,config.ppi); return; }
+    const auto = $('launchRatio').value === 'workspace' && !demo;
     const next = create(config.ratio,demo,config.size);
     if (config.ppi) next.ppi = config.ppi;
-    useDocument(next);
+    useDocument(next); autoSize = auto; layout();
     if (demo) select([next.layers[0].id]);
     if (window.__wantGraph) { window.__wantGraph = false; setView('graph'); }
   }
@@ -4184,6 +4220,7 @@
     ['Save project',save],
     ['Import image, PSD, AI or PDF…',() => $('imageFile').click()],
     ['Import video…',() => { $('imageFile').click(); }],
+    ...(mobile.matches ? [['Full screen',() => $('fullscreen').click()],['Workspaces…',() => $('wsBtn').click()]] : []),
     ['Tools: search all commands…',openTools],
     ['Timeline',() => window.n0iseMotionUI?.toggle()],
     [`Grid · ${gridCfg.show ? 'On' : 'Off'}`,() => toggleGrid()],
@@ -4608,7 +4645,30 @@
   };
 
   /* panels (Layers, Inspector) are mounted, docked, tabbed and resized by workspace.js; layout state is app-level and never touches the document */
-  StudioWorkspace.init({menu,notice,contextMenu:(x,y,actions) => contextMenu.show(x,y,actions)});
+  /* touch: hold a tool and its options open above it. Keep the finger down and slide onto a shape or choice, then let go to pick it. */
+  function holdTool(id,el,pointer) {
+    if (id === 'add') { openAdd(); return true; }
+    if (id === 'select' || id === 'direct') {
+      const box = el.getBoundingClientRect();
+      contextMenu.show(box.left,box.top,[['Select all',() => select(doc.layers.filter(l => shown(l) && !l.locked && !['background','crt','adjustment','group'].includes(l.type)).map(l => l.id))],
+        ['Invert selection',invertSelection],...(selection.length ? [['Deselect',() => select([])]] : []),['Edit points',() => document.querySelector('#tools [data-tool=direct]').click()]]);
+      peekMenu(box.left+box.width/2,box.top,pointer); $('studioContext').classList.add('near');
+      return true;
+    }
+    if (!PALETTES[id] && !['shape','lasso','picker','marquee','wand'].includes(id)) return false;
+    if (id !== 'shape') setTool(id);
+    toolPalette(id,el);
+    const pal = $('shapePalette'); if (!pal) return false;
+    pal.classList.add('held');
+    const over = e => { const b = document.elementFromPoint(e.clientX,e.clientY)?.closest('button'); return b && pal.contains(b) ? b : null; };
+    let last = null;
+    const move = e => { if (e.pointerId !== pointer) return; const b = over(e); if (b !== last) { last?.classList.remove('hot'); b?.classList.add('hot'); if (b) navigator.vibrate?.(4); last = b; } };
+    const end = e => { if (e.pointerId !== pointer) return; for (const [n,f] of [['pointermove',move],['pointerup',end],['pointercancel',end]]) window.removeEventListener(n,f,true);
+      last?.classList.remove('hot'); if (e.type === 'pointerup' && last) last.click(); };
+    for (const [n,f] of [['pointermove',move],['pointerup',end],['pointercancel',end]]) window.addEventListener(n,f,true);
+    return true;
+  }
+  StudioWorkspace.init({menu,notice,holdTool,contextMenu:(x,y,actions) => contextMenu.show(x,y,actions)});
 
   const toolstrip = $('tools');
   const extendedTools = [
@@ -4671,6 +4731,7 @@
       }));
       const grid = $('modalcontent');
       grid.classList.add('tool-grid');
+      grid.append(Object.assign(action('Customize toolbar…',() => { $('modal').close(); StudioWorkspace.customizeTools(); }),{className:'softbtn tool-custom'}));
       controls.forEach((b,i) => {
         const icon = b.querySelector('svg')?.cloneNode(true);
         if (icon) grid.children[i].prepend(icon);

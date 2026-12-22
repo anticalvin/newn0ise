@@ -16,7 +16,7 @@ const FIX=`window.mk=async()=>{const c=document.createElement('canvas');c.width=
 const src=c.toDataURL('image/jpeg',.85),d=JSON.parse(__studioDoc.serialize()),base={visible:true,locked:false,opacity:100,blend:'source-over',scale:100,rotation:0,x:0,y:0};d.ratio='portrait';
 d.layers=[{...base,id:'txt1',type:'text',name:'Headline',text:'NIGHT\\nDRIVE',font:'sans-serif',fontWeight:800,fontSize:220,fill:'#fff',y:-500},{...base,id:'img1',type:'image',name:'Photo',src,width:1080,height:1620},{...base,id:'bg1',type:'background',name:'Background',fill:'#1d1e20'}];
 __studioDoc.open(JSON.stringify(d));await new Promise(r=>setTimeout(r,900));__studioDoc.select('img1');};
-(async()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Blank canvas'));b&&b.click();await new Promise(r=>setTimeout(r,900));await mk();})()`;
+(async()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Create'));b&&b.click();await new Promise(r=>setTimeout(r,900));await mk();})()`;
 const W=ms=>`await new Promise(r=>setTimeout(r,${ms}))`;
 const PHONE=[390,664,true],SMALL=[320,640,true],LAND=[664,390,true],DESK=[1440,900,false];
 const S=[ // [name, view, url, js to run after load, wait ms]

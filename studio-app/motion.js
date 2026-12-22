@@ -193,12 +193,12 @@
     if (!open || !M()) return;
     const d = doc(), canvas = q('#nst-canvas'), names = q('#nst-names');
     q('#nst-length').value = d.duration;
-    q('#nst-seq').textContent = (d.name || 'COMPOSITION').toUpperCase();
+    q('#nst-seq').textContent = d.name || 'Composition';
     if (autoFit) pps = TV.fitSequence(d.duration, visibleW(), limits()).pps;      /* until you zoom yourself, the whole sequence fits the width */
     const width = Math.max(visibleW(), x(d.duration) + 60);
     canvas.style.width = width + 'px';
     canvas.replaceChildren(); names.replaceChildren();
-    names.append(el('div', 'nst-label-head', 'TRACKS'));
+    names.append(el('div', 'nst-label-head', 'Tracks'));
     const ruler = el('div', 'nst-ruler'); ruler.dataset.scrub = '1';
     const step = niceStep();
     for (let s = 0; s <= d.duration + 1e-6; s += step) { const tk = el('span', 'nst-tick', (Math.round(s * 100) / 100) + 's'); tk.style.left = x(s) + 'px'; ruler.append(tk); }
@@ -225,7 +225,7 @@
     }
     canvas.append(endMark, el('div', 'nst-playhead'));
     const missingCount = d.layers.filter(l => l.type === 'video' && missing.has(l.videoId)).length;
-    status(missingCount ? `${missingCount} VIDEO SOURCE${missingCount > 1 ? 'S' : ''} MISSING · IMPORT AGAIN OR RECONNECT THE CAMERA` : `${d.layers.length} LAYERS · ${fps()} FPS · ${d.duration}s`);
+    status(missingCount ? `${missingCount} video source${missingCount > 1 ? 's' : ''} missing. Import again or reconnect the camera` : `${d.layers.length} layers · ${fps()} fps · ${d.duration}s`);
     paintHead();
   }
 

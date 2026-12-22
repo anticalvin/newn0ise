@@ -4,13 +4,16 @@
    Fit is the one explicit exception: it recomputes the fitted transform and the lock stays on. */
 const StudioViewport = (() => {
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
-  /* the fitted transform for an artboard of w x h inside a stage of sw x sh (the artboard fills the stage when their ratios match) */
-  /* phone: the toolbar sits in the footer outside the artwork area, so nothing needs to be lifted and the margins are even */
-  function fitTransform(w,h,sw,sh,phone = false) {
-    const flush = Math.abs((w/h)/(sw/sh)-1) < .03;
-    const zoom = flush ? Math.max(.01,Math.min(sw/w,sh/h)) : phone ? Math.max(.01,Math.min((sw-12)/w,(sh-12)/h,1)) : Math.max(.01,Math.min((sw-30)/w,(sh-66)/h,1));
-    return {zoom,pan:{x:0,y:flush || phone ? 0 : -18},flush};
+  /* The fitted transform for an artboard of w x h inside a stage of sw x sh. The artboard fills the stage when their ratios match; otherwise it is
+     centred with an even margin. `foot` is the height at the bottom of the stage covered by a floating toolbar (0 on phones, where the tools have their own row).
+     Small artboards are enlarged to fill the space too, up to 400%, so a new canvas always arrives at a useful size. */
+  function fitTransform(w,h,sw,sh,phone = false,foot = 66) {
+    const flush = Math.abs((w/h)/(sw/sh)-1) < .03, pad = phone ? 12 : 30, below = phone ? 0 : Math.min(foot,sh*.25);
+    const zoom = flush ? Math.max(.01,Math.min(sw/w,sh/h)) : clamp(Math.min((sw-pad)/w,(sh-pad-below)/h),.01,4);
+    return {zoom,pan:{x:0,y:flush || phone ? 0 : -below/2},flush};
   }
+  /* A blank "Fill workspace" canvas follows the stage while it is still empty. The first layer fixes its size, because resizing then would move artwork. */
+  const followsStage = (auto,doc,view) => !!auto && view === 'canvas' && !doc.layers.length && (doc.artboards?.length || 1) < 2;
   const create = (locked = false) => ({zoom:1,pan:{x:0,y:0},fitted:true,locked:!!locked,blocked:0});
   /* every input path asks here first; false means the lock swallowed it */
   function allow(v,kind) { if (!v.locked) return true; v.blocked++; return false; }
@@ -21,5 +24,5 @@ const StudioViewport = (() => {
     const zoom = clamp(value,Math.min(.05,v.zoom),4);
     return {...v,zoom,fitted:false,pan:{x:x-r.left-r.width/2-(px-w/2)*zoom,y:y-r.top-r.height/2-(py-h/2)*zoom}};
   }
-  return {clamp,fitTransform,create,allow,zoomAbout};
+  return {clamp,fitTransform,followsStage,create,allow,zoomAbout};
 })();
