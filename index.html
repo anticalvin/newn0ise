@@ -130,11 +130,11 @@ else{
    {duration:900,easing:'cubic-bezier(.3,.1,.22,1)',fill:'forwards'}).onfinish=()=>cover.remove();
  });
  entrance.observe(sp,{attributes:true,attributeFilter:['class']});
- const ROOM='./assets/room.js?v=742ee733';
+ const ROOM='./assets/room.js?v=7216bb0e';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
  /* the room's stylesheet comes with the room, placed before the entrance's so the cascade stays the same */
  const dress=()=>new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='ui/room.css';l.onload=()=>{document.documentElement.dataset.room='';ok()};l.onerror=no;document.querySelector('link[href^="ui/entrance.css"]').before(l)});
- const load=()=>B.p||(B.p=dress().then(()=>import('./assets/room.js?v=742ee733')).catch(()=>{
+ const load=()=>B.p||(B.p=dress().then(()=>import('./assets/room.js?v=7216bb0e')).catch(()=>{
   B.p=null;B.enter=false;sp.classList.add('ready');
   // A renderer failure already supplies a useful explanation and a working hub link.
   // Failed ES module evaluation is cached: retry by reloading, not by importing the same URL.
@@ -146,7 +146,7 @@ else{
  $('sEnter').onclick=()=>{if(B.enter)return;B.enter=true;$('sEnter').textContent='Entering…';$('load').textContent='loading the room…';load()};
  $('sEnter').disabled=false;sp.classList.add('ready');
  /* the option buttons work before the room has loaded; the room reads the saved choices when it starts */
- {let q=null;try{q=localStorage.getItem('n0ise-quality')}catch(e){}q=q||(matchMedia('(pointer:coarse)').matches||innerWidth<700?'low':'high');
+ {let q=null;try{q=localStorage.getItem('n0ise-quality')}catch(e){}q=q||'low';
   const mark=v=>document.querySelectorAll('#sQual button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===v));mark(q);
   $('sQual').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{localStorage.setItem('n0ise-quality',b.dataset.q)}catch(x){}mark(b.dataset.q)});
   $('sSound').onclick=()=>{B.muted=!B.muted;$('sSound').setAttribute('aria-pressed',!B.muted);$('sSound').textContent=B.muted?'Sound off':'Sound on'}}
