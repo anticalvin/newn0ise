@@ -1,3 +1,4 @@
+import {readCameraPose,readCameraViews,cameraViewFileLabel,mountCameraViews} from './camera-views.js';
 import {gear,chronometer} from './machining.js';
 import {mergeGeometries as mergeParts} from 'three/addons/utils/BufferGeometryUtils.js';
 import {shapeIcon} from './scene-icons.js';
@@ -110,10 +111,24 @@ try{
 
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(42,1,.05,200);
+let savedCameraViews=[],cameraViewPanel=null,cameraIntent=0;
+const cameraPose=()=>({p:camera.position.toArray(),t:controls.target.toArray(),fov:camera.fov,
+  zoom:camera.zoom,near:camera.near,far:camera.far});
+function restoreCameraPose(value){
+  const v=readCameraPose(value);if(!v)return false;
+  cameraIntent++;
+  const wasDamping=controls.enableDamping;
+  // Flush the ending orbit gesture before restoring an exact angle.
+  controls.enableDamping=false;controls.update();
+  camera.position.fromArray(v.p);controls.target.fromArray(v.t);
+  camera.fov=v.fov;camera.zoom=v.zoom;camera.near=v.near;camera.far=v.far;
+  camera.updateProjectionMatrix();controls.update();controls.enableDamping=wasDamping;
+  S.needFrame=false;bump();return true;
+}
 camera.position.set(2.6,1.8,3.4);
 const controls=new OrbitControls(camera,canvas);
 controls.enableDamping=true;controls.dampingFactor=.12;controls.target.set(0,.9,0);controls.minDistance=.3;controls.maxDistance=60;
-controls.autoRotateSpeed=2.4;
+controls.autoRotateSpeed=2.4;controls.addEventListener('start',()=>{cameraIntent++;});
 const world=new THREE.Group();scene.add(world);
 /* a fill on top of whatever the scene sets, so dark scenes stay readable: Natural, Clear (default), Bright, Full-bright */
 const BRIGHT=[[0,0,'Natural'],[.45,.45,'Clear'],[1.0,1.1,'Bright'],[1.8,1.9,'Full-bright']],FOGK=[1,1.3,2,3.2];
@@ -550,7 +565,9 @@ function addPrimitive(k){
   try{uPush();}catch(e){}
   const made=registerObject(k,m,'mesh',{size:k==='Plane'?3:1.6,meta:{asset:k.toLowerCase(),primitive:k}});
   try{uPush();}catch(e){}
-  setTimeout(()=>{try{keepInView(made);}catch(e){}},450);
+  // Let the narrow canvas settle, but never pull out again after the user takes over the view.
+  const intent=cameraIntent;
+  setTimeout(()=>{if(intent===cameraIntent)try{keepInView(made);}catch(e){}},450);
   return made;
 }
 
@@ -2832,11 +2849,12 @@ async function deliver(blob,name){
 }
 async function waitFrames(n){for(let i=0;i<n;i++)await tick();}
 async function exportImage(scale,withFx){
+  const viewLabel=cameraViewFileLabel(savedCameraViews,cameraPose());
   const q0=S.q,fx0=S.hold;S.exporting=true;S.big=true;S.q=Math.min(1,q0)*scale;if(!withFx)S.hold=true;needResize=true;
   await waitFrames(4);
   const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
   S.exporting=false;S.big=false;S.q=q0;S.hold=fx0;needResize=true;
-  if(blob)await deliver(blob,`n0ise-studio-${Date.now().toString(36)}.png`);else toast('Export failed.');
+  if(blob)await deliver(blob,`n0ise-studio-${viewLabel?viewLabel+'-':''}${Date.now().toString(36)}.png`);else toast('Export failed.');
 }
 const stRecBtns={live:null,turn:null,mode:''};
 const stRec=createRecorder({cap:180,warn:165,
@@ -2917,7 +2935,7 @@ function buildHud(){
   $('#bFx').addEventListener('click',()=>{S.fx=!S.fx;$('#bFx').setAttribute('aria-pressed',S.fx);if(S.fxBtn){S.fxBtn.setAttribute('aria-pressed',S.fx);S.fxBtn.textContent=S.fx?'FX on':'FX off';}bump();});
   const h=$('#bHold');const on=v=>{S.hold=v;h.setAttribute('aria-pressed',v);};
   h.addEventListener('pointerdown',e=>{e.preventDefault();on(true);});['pointerup','pointercancel','pointerleave'].forEach(t=>h.addEventListener(t,()=>on(false)));h.addEventListener('contextmenu',e=>e.preventDefault());
-  $('#bFrame').addEventListener('click',frameAll);
+  $('#bFrame').addEventListener('click',()=>{cameraIntent++;frameAll();});
   const orbit=$('#camOrbit'),pan=$('#camPan');
   function navigate(panning){
     controls.touches.ONE=panning?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE;
@@ -2929,9 +2947,18 @@ function buildHud(){
   pan.onclick=()=>navigate(true);
   mqDesk.addEventListener('change',()=>navigate(false));
   $('#camFit').onclick=()=>{
+    cameraIntent++;
     const o=objById(S.sel);
     if(o&&o.vis)frameObj(o);else frameAll();
   };
+  const viewDialog=$('#dialog');
+  cameraViewPanel=mountCameraViews($('#savedViews'),{
+    get:()=>savedCameraViews,
+    put:views=>{uPush();savedCameraViews=views;markDirty();uPush();cameraViewPanel.refresh();},
+    capture:cameraPose,recall:value=>restoreCameraPose(value),enabled:()=>S.objs.some(o=>o.vis!==false),
+    toast,close:()=>viewDialog.close()
+  });
+  new MutationObserver(()=>{if(viewDialog.open){cameraIntent++;cameraViewPanel.refresh();}}).observe(viewDialog,{attributes:true,attributeFilter:['open']});
   document.querySelectorAll('[data-angle]').forEach(button=>button.onclick=()=>{
     const distance=camera.position.distanceTo(controls.target);
     const axis=new THREE.Vector3(...button.dataset.angle.split(',').map(Number)).normalize();
@@ -3042,7 +3069,7 @@ async function projectFiles(){
   if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.ltex)continue;
     it.ltex={};for(const [slot,d] of Object.entries(o.ltex)){try{const b=new Uint8Array(await (await fetch(d.url)).arrayBuffer()),f='lt'+it.oid+'_'+slot+'.png';files[f]=b;it.ltex[slot]={name:d.name,rep:d.rep,file:f};}catch(e){console.warn('lab texture save',e);}}}
   if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.paint)continue;try{const r=await MS.paintFiles(o,'pt'+it.oid);if(r){it.paint={meta:r.meta,refs:r.refs};Object.assign(files,r.files);}}catch(e){console.warn('paint save',e);}}
-  const pj={n0ise:'studio',v:1,items,skipped,view:{view:S.view,bg:S.bg,env:S.env,envRot:S.envRot||0,grid:S.grid,fx:S.fx,mask:S.mask},engine:S.engine,light:LGT.state(),sky:{look:SKY.look||null,stack:SKY.stack||null},pseudo:{light:{look:LIGHTO.look||null,stack:LIGHTO.stack||null},ground:{look:GROUNDO.look||null,stack:GROUNDO.stack||null}},cam:{p:camera.position.toArray(),t:controls.target.toArray()},checkpoints:S.checkpoints||[],start:S.start||null,startYaw:S.startYaw||0};
+  const pj={n0ise:'studio',v:1,items,skipped,view:{view:S.view,bg:S.bg,env:S.env,envRot:S.envRot||0,grid:S.grid,fx:S.fx,mask:S.mask},engine:S.engine,light:LGT.state(),sky:{look:SKY.look||null,stack:SKY.stack||null},pseudo:{light:{look:LIGHTO.look||null,stack:LIGHTO.stack||null},ground:{look:GROUNDO.look||null,stack:GROUNDO.stack||null}},cam:cameraPose(),cameraViews:readCameraViews(savedCameraViews),checkpoints:S.checkpoints||[],start:S.start||null,startYaw:S.startYaw||0};
   if(worldSeen&&NW){try{NW.lightsCache=(await api.run({cmd:'scene'})).lights;}catch(e){}pj.world=NW.exportDoc().doc;}
   files['project.json']=new TextEncoder().encode(JSON.stringify(pj));
   return {files,skipped,count:items.length+(worldSeen?1:0)};
@@ -3184,7 +3211,8 @@ async function loadProject(u8){
   if(S.rest)leaveRest();
   if(pj.world&&NW&&!SAFE_MODE){try{await api.run({cmd:'light',op:'clear'});const v=validateWorld(pj.world);if(v.ok)await NW.build(v.doc,{replace:false});else toast('The world inside this project couldn’t be read: '+(v.report.errors[0]||{}).msg,6000);}catch(e){toast('The world inside this project couldn’t be built: '+e.message,6000);}}
   const v=pj.view||{};if(v.view)S.view=v.view;if(v.bg)S.bg=v.bg;if(typeof v.env==='number'){S.env=v.env;scene.environmentIntensity=v.env;}if(typeof v.envRot==='number'){S.envRot=v.envRot;scene.environmentRotation.y=v.envRot*Math.PI/180;}else{S.envRot=0;scene.environmentRotation.y=0;}if(v.mask)Object.assign(S.mask,v.mask);if(typeof v.fx==='boolean')S.fx=v.fx;if(typeof v.grid==='boolean')S.grid=v.grid;
-  if(pj.cam){camera.position.fromArray(pj.cam.p);controls.target.fromArray(pj.cam.t);controls.update();S.needFrame=false;}
+  savedCameraViews=readCameraViews(pj.cameraViews);cameraViewPanel?.refresh();
+  if(pj.cam)restoreCameraPose(pj.cam);
   if(pj.light)await LGT.restoreState(pj.light,pj.cam&&pj.cam.t);
   delete SKY.look;delete SKY.stack;if(pj.sky){if(pj.sky.look)SKY.look=pj.sky.look;if(pj.sky.stack)SKY.stack=pj.sky.stack;}
   [LIGHTO,GROUNDO].forEach(po=>{delete po.look;delete po.stack;const d=pj.pseudo&&pj.pseudo[po.id];if(d){if(d.look)po.look=d.look;if(d.stack)po.stack=d.stack;}});
@@ -3220,13 +3248,14 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pagehide',()=>{clearTimeout(autoT);});
 /* undo and redo for the scene: where things are, whether they show, their colour and their look. Taken after each finished gesture. */
 const UH={u:[],r:[],last:null,busy:false};
-const uSnap=()=>JSON.stringify(DOC.snapScene());
+const uSnap=()=>JSON.stringify({...DOC.snapScene(),cameraViews:savedCameraViews});
 function uApply(js){
   UH.busy=true;
   try{const d=JSON.parse(js);
     {const keep=new Set(d.objs.map(o=>o.id));S.objs.filter(o=>!keep.has(o.id)).forEach(o=>{removeObj(o.id);try{window.__bool&&window.__bool.restoreOriginals(o.id);}catch(e){}});}
     for(const od of d.objs){const o=objById(od.id);if(o)DOC.applyObject(o,od);}
     DOC.applyStage(d.stage,{env:v=>{scene.environmentIntensity=v;},envRot:v=>{S.envRot=v;scene.environmentRotation.y=v*Math.PI/180;}});
+    savedCameraViews=readCameraViews(d.cameraViews);cameraViewPanel?.refresh();
     const so=objById(S.sel);if(so)apprLoad(so);
     renderObjList&&renderObjList();refreshInspector&&refreshInspector();try{surfRefresh();if(MS)MS.refresh();}catch(e){}bump();}
   finally{UH.busy=false;UH.last=uSnap();}

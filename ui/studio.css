@@ -546,6 +546,26 @@ svg.bic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-wi
 #dialog.view-only .dialog-body>:not(.camera-angles,#viewslot,#viewh){display:none}
 #dialog .camera-angles .segment{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #dialog .camera-angles .pill{justify-content:center}
+#bSavedViews{display:none}
+@media(min-width:900px){
+ #bSavedViews{display:inline-flex}
+ /* The object toolbar is its own lane. It must not swallow Grid, Views, or Hold. */
+ body:not(:is([data-walk],[data-sgs],[data-tab=build],[data-tab=draw],[data-tab=world],[data-tab=scan],[data-tab=export])) #stage:has(#objbar:not([hidden])) :is(.hud.bl,.hud.br){bottom:72px}
+}
+body:is([data-walk],[data-sgs]) #bSavedViews{display:none!important}
+.saved-views{border-top:1px solid var(--line);padding-top:4px;margin:0 0 10px}
+.saved-views form{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.saved-views input{flex:1 1 130px;min-width:0;min-height:44px;border-radius:12px;padding:0 10px;border:1px solid var(--line);background:#ffffff0c;color:inherit;font:400 16px var(--lab)}
+.saved-views .pill{min-height:44px;min-width:44px;box-sizing:border-box}
+.saved-views ul{list-style:none;padding:0;margin:6px 0}
+.saved-view-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;margin:5px 0}
+#dialog .camera-angles .saved-view-row .view-recall{justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.saved-view-row .view-rename,.saved-view-row:has(.view-options[open]) .view-options{grid-column:1/-1}
+.view-options summary{cursor:pointer}
+.view-options-actions{display:flex;gap:5px;flex-wrap:wrap;padding:6px 0}
+.saved-view-status,.saved-views .view-empty{color:var(--mute);font:400 12px/1.45 var(--lab);margin:6px 0}
+.saved-view-status:empty{display:none}
+.saved-views :disabled{opacity:.5}
 #dialog.view-only #viewslot{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #dialog.view-only #viewslot .hud{grid-column:1/-1}
 #dialog.view-only #viewslot .hud:empty{display:none}
