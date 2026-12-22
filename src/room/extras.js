@@ -117,11 +117,16 @@ bv.y-=9.8*dt;ball.position.addScaledVector(bv,dt);const p=ball.position,r=.033;l
   {const cord=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.3,6),std({color:0x111}));cord.position.y=-.15;pend.add(cord);
    const shade=new THREE.Mesh(new THREE.CylinderGeometry(.09,.24,.2,32,1,true),std({color:0x1d1d1f,metalness:.4,roughness:.5,side:THREE.DoubleSide}));shade.position.y=-.38;pend.add(shade);shade.userData.noCast=true}
   const cbulbM=new THREE.MeshBasicMaterial({color:0x332e28});const cbulb=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),cbulbM);cbulb.position.y=-.42;pend.add(cbulb);
-  const ceil=new THREE.PointLight(0xffd6a0,0,7,1.6);ceil.position.set(.1,2.52,-1.1);ceil.castShadow=true;ceil.shadow.mapSize.set(512,512);ceil.shadow.bias=-.002;scene.add(ceil);
-  const sw=new THREE.Group();sw.position.set(-.95,1.25,-2.49);scene.add(sw);
-  {const pl=new THREE.Mesh(new THREE.BoxGeometry(.075,.115,.008),std({color:0xe8e4da,roughness:.4}));sw.add(pl);const tg=new THREE.Mesh(new THREE.BoxGeometry(.018,.032,.016),std({color:0xf4f0e8,roughness:.35}));tg.position.z=.01;tg.rotation.x=.25;sw.add(tg);sw.userData.toggle=tg}
-  sw.traverse(o=>o.userData.action='switch');interactive.push(sw);
-  let ceilOn=false;const setCeil=on=>{ceilOn=on;ceil.intensity=on?5.5:0;cbulbM.color.set(on?0xfff0d8:0x332e28);if(on)cbulbM.color.multiplyScalar(4);sw.userData.toggle.rotation.x=on?-.25:.25;sfx.switch&&sfx.switch();checkUV()};
+  const ceil=new THREE.PointLight(0xffd6a0,0,7,1.6);ceil.name='room-ceiling-light';ceil.position.set(.1,2.52,-1.1);ceil.castShadow=true;ceil.shadow.mapSize.set(512,512);ceil.shadow.bias=-.002;scene.add(ceil);
+  // The old plate was behind the desk's slat panel. Keep this one on the exposed wall below the left poster.
+  const sw=new THREE.Group();sw.name='room-ceiling-switch';sw.position.set(-1.2,1.25,-2.48);scene.add(sw);
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(.115,.158,.016),std({color:0xdcd6ca,roughness:.47,emissive:0x686055,emissiveIntensity:.38}));sw.add(plate);
+  const rocker=new THREE.Mesh(new THREE.BoxGeometry(.046,.064,.019),std({color:0x706557,roughness:.55,emissive:0x27221c,emissiveIntensity:.32}));rocker.position.z=.014;rocker.rotation.x=.25;sw.add(rocker);
+  const pilot=new THREE.Mesh(new THREE.BoxGeometry(.029,.007,.004),new THREE.MeshBasicMaterial({color:0x686156}));pilot.position.set(0,-.056,.009);sw.add(pilot);
+  // A little extra finger room, without drawing a floating hitbox or covering another prop.
+  const switchHit=new THREE.Mesh(new THREE.BoxGeometry(.19,.235,.045),new THREE.MeshBasicMaterial({visible:false}));switchHit.position.z=.008;sw.add(switchHit);
+  sw.traverse(o=>{o.userData.action='switch';o.userData.noCast=true});interactive.push(sw);
+  let ceilOn=false;const setCeil=on=>{ceilOn=on;ceil.intensity=on?5.5:0;cbulbM.color.set(on?0xfff0d8:0x332e28);if(on)cbulbM.color.multiplyScalar(4);rocker.rotation.x=on?-.25:.25;pilot.material.color.set(on?0xb5d68c:0x686156);sfx.switch&&sfx.switch();checkUV()};
   /* ---------- blacklight + hidden message ---------- */
   const uvT=new THREE.Group();uvT.position.set(-2.93,2.72,-.25);scene.add(uvT);
   {const tube=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.6,12),new THREE.MeshBasicMaterial({color:0x221a33}));tube.rotation.x=Math.PI/2;uvT.add(tube);uvT.userData.tube=tube;

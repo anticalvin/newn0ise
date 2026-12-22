@@ -108,11 +108,11 @@ const VIEWS={
  window(){return {pos:new THREE.Vector3(WIN.x+.12,1.72,-2.08),look:new THREE.Vector3(WIN.x-.4,.62,-9),fov:asp()<1?74:64}},
  seat(){const p=new THREE.Vector3(.14,1.22,-1.02),cp=Math.cos(seat.p);return {pos:p,look:p.clone().add(new THREE.Vector3(Math.sin(seat.y)*cp,Math.sin(seat.p),-Math.cos(seat.y)*cp)),fov:asp()<1?72:60}},
  tv(){const v=tv.viewPose();if(asp()<1){v.pos.z+=.45;v.fov=62}return v}};
-let state='intro',tw=null,nx=0,ny=0,fovT=50;
+let state='intro',tw=null,nx=0,ny=0,fovT=50;const ceilingButton=$('bCeiling');
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function tween(to,dur,done){tw={fp:camPos.clone(),fl:camLook.clone(),ff:camera.fov,to,t:0,dur,done}}
 const onTw=f=>{if(tw){const d=tw.done;tw.done=()=>{d&&d();f()}}else f()};
-function setState(s){state=s;document.body.dataset.s=s;['btnWall','btnPark','btnRoom2'].forEach(()=>{});$('dock').querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s))}
+function setState(s){state=s;document.body.dataset.s=s;if(ceilingButton)ceilingButton.hidden=s!=='room'&&s!=='seat';['btnWall','btnPark','btnRoom2'].forEach(()=>{});$('dock').querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s))}
 function goView(name,dur=1.3){if(state==='site'||state==='booting'||state==='zoom'||state==='leaving'||state==='skate'||state==='inspect')return;closePanels();spray.active=false;
  if(name==='window'){nx=ny=0;setBlinds(true)}tween(VIEWS[name](),dur);setState(name);hint();
  if(name==='wall'){ghost.nudge('paint');spray.active=true;$('sprayPanel').classList.add('on')}if(name==='tv')$('tvPanel').classList.add('on')}
@@ -142,8 +142,8 @@ function enterMonitor(){if(state!=='room'&&state!=='seat')return;fromSeat=state=
  sfx.click();screenUI.preload();
  if(!power){power=true;powerT=0;degauss();W.ledMat.color.set(0x4dff7a).multiplyScalar(2)}
  setState('zoom');$('hint').innerHTML='powering on…';tween(VIEWS.site(),.45,showSite)}
-function showSite(){setState('site');screenUI.show();tw=null}
-function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>{const v=fromSeat?'seat':'room';tween(VIEWS[v](),.5,()=>{setState(v);hint()})})}
+function showSite(){setState('site');W.screen.visible=false;screenUI.show();tw=null}
+function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>{W.screen.visible=true;const v=fromSeat?'seat':'room';tween(VIEWS[v](),.5,()=>{setState(v);hint()})})}
 /* skate mode */
 const SKI={steer:0,push:0,jump:false,flip:false,grab:false,manual:false,dir:'none',spin:0,balance:0};const keys=new Set();let flipEdge=false,gpPrev=[];
 function enterSkate(mode='park'){if(state==='skate')return;if(mode==='park'&&state!=='park'){if(FREE[state]||state==='wall'){goView('park',1);onTw(()=>enterSkate())}return}if(mode==='free'&&!FREE[state]&&state!=='park'&&state!=='wall')return;keys.clear();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();skate.reset(mode);skateMode=mode;ghost.follow(skate.sk);ghost.nudge('skate');$('letters').textContent=mode==='free'?skate.letters().join(' '):'';closePanels();spray.active=false;setState('skate');camera.near=.008;camera.updateProjectionMatrix();$('touch').classList.toggle('on',mobile||matchMedia('(pointer:coarse)').matches);$('run').style.display=$('skx').style.display='block';$('hint').innerHTML=mobile?'':'<b>W</b> push · <b>A/D</b> steer · hold <b>Space</b>, release to ollie · <b>J</b>+arrow flip · hold <b>K</b>+arrow grab · hold <b>Shift</b> manual · <b>Q/E</b> spin · land on rails to grind · <b>R</b> reset · controller works too';
@@ -257,7 +257,7 @@ canvas.addEventListener('pointerup',e=>{dragging=null;seat.drag=null;if(!downAt|
  else if(a==='item')inspect(u.item);
  else if(a==='drawer')toast(ex.toggleDrawer()?'Something\'s in here.':'');
  else if(a==='keyboard')ex.toggleKeyboard();
- else if(a==='switch')ex.toggleCeil();
+ else if(a==='switch')toggleCeiling();
  else if(a==='uv')ex.toggleUV();
  else if(a==='blinds')setBlinds(!blindsUp);
  else if(a==='window')goView('window');
@@ -270,6 +270,13 @@ canvas.addEventListener('pointerup',e=>{dragging=null;seat.drag=null;if(!downAt|
  else if(a==='clamp')ex.toggleClamp()});
 file.addEventListener('change',()=>{const f=file.files[0];if(!f)return;const r=new FileReader();r.onload=()=>setPoster(posterIdx,r.result,true);r.readAsDataURL(f)});
 /* ---------- extras: pick up, inspect, secrets ---------- */
+function toggleCeiling(){
+ const on=ex.toggleCeil();
+ ceilingButton?.setAttribute('aria-pressed',String(on));
+ if(hover?.action==='switch'&&tip.style.display==='block')tip.textContent=LABEL.switch();
+ envDirty=true;toast('Ceiling light '+(on?'on':'off'));
+}
+if(ceilingButton)ceilingButton.onclick=toggleCeiling;
 const toastEl=$('toast');let toastT=0;function toast(m){if(!m)return;toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600)}
 const ex=createExtras({scene,camera,dom:canvas,W,sfx,toast,onUse(kind,v){
   if(kind==='spray'){spray.sel(v);toast('Colour loaded. Go paint.');putDown(()=>goView('wall'))}

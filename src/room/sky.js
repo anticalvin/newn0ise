@@ -5,6 +5,7 @@ import cape from './cape.json';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Sky} from 'three/addons/objects/Sky.js';
+import {capeRockMap} from './cape-rock.js';
 const C=h=>new THREE.Color(h);
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 export const localHour=()=>{const d=new Date();return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600};
@@ -67,15 +68,18 @@ export function createSky(scene,{center,mobile}){
   for(let j=0;j<119;j++)for(let i=0;i<277;i++)
     pos.setXYZ(j*277+i,(i-137)*2.05,STREET+cape[j][i]*.052,-87-j*1.48);
   rock.computeVertexNormals();
-  const colors=[];
+  const colors=[], normal=rock.attributes.normal, rockUV=rock.attributes.uv;
   for(let i=0;i<pos.count;i++){
-    const normal=rock.attributes.normal;
-    const f=.53+.35*normal.getX(i)+.07*Math.sin(pos.getY(i)*4);
-    colors.push(.34*f,.295*f,.33*f);
+    const f=.49+.33*normal.getX(i)+.07*normal.getY(i);
+    colors.push(.34*f,.304*f,.326*f);
+    // Elevation keeps the beds climbing the actual rock face rather than stretching a top-down image down it.
+    rockUV.setXY(i,pos.getX(i)/72+pos.getZ(i)*.0015,pos.getY(i)/39-pos.getZ(i)/82);
   }
   rock.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  const mountain=new THREE.Mesh(rock,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
-  g.add(mountain);
+  const mountainMaterial=new THREE.MeshBasicMaterial({map:capeRockMap(mobile),vertexColors:true,side:THREE.DoubleSide});
+  const mountain=new THREE.Mesh(rock,mountainMaterial);mountain.name='Room Table Mountain';g.add(mountain);
+  const rockMoon=new THREE.Color().setRGB(.28,.39,.61),rockDay=new THREE.Color().setRGB(1.23,1.23,1.23),
+    rockDusk=new THREE.Color().setRGB(.84,.63,.61);
   const timber=std({color:0x573023}),frame=std({color:0x14202b}),litPane=std({color:0xffdc96,emissive:0xffbb62,emissiveIntensity:.65});
   function trim(x,y,z,w,h,d,m){
     const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,STREET+y,z);g.add(o);
@@ -235,6 +239,7 @@ export function createSky(scene,{center,mobile}){
     moonL.position.copy(center).add(L(maz,Math.max(10,mel),14));moonL.intensity=(.35+.9*sm(-2,10,mel))*(1-dayk);
     hemi.color.copy(night.hem).lerp(day.hem,dayk).lerp(dusk.hem,duskk*.6);hemi.groundColor.set(0x0c0a08).lerp(C(0x6a5a4a),dayk);hemi.intensity=.42+.68*dayk;
     spill.color.set(0x7f95d8).lerp(C(0xcfe2ff),dayk).lerp(C(0xffa070),duskk*.7);spill.intensity=.6+2*dayk;
+    mountainMaterial.color.copy(rockMoon).lerp(rockDay,dayk).lerp(rockDusk,duskk*.36);
     const nightk=1-sm(-6,6,el);
     blds.forEach((m,i)=>m.emissiveIntensity=nightk*1.15);farL.opacity=nightk;farM.color.set(0x8a96a8).lerp(C(0x0b0e16),nightk);
     headM.emissiveIntensity=nightk*6;shopMs.forEach(m=>m.emissiveIntensity=.15+nightk*1.4);glowM.opacity=nightk;poolM.opacity=nightk*.55;hlM.opacity=.15+nightk*.85;tlM.opacity=.2+nightk*.8;
