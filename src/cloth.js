@@ -20,7 +20,8 @@ export function buildCollider(P,index,cell=.045){
   /* dense uniform grid in compressed rows: far faster than a Map when the solver asks thousands of times a frame */
   let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;
   for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}
-  x0-=cell;y0-=cell;z0-=cell;const GX=Math.ceil((x1-x0)/cell)+2,GY=Math.ceil((y1-y0)/cell)+2,GZ=Math.ceil((z1-z0)/cell)+2,cellOf=new Int32Array(n),start=new Int32Array(GX*GY*GZ+1);
+  /* two cells of air all round: cloth lying just outside the rearmost or frontmost skin (seat, belly) must still find it */
+  x0-=cell*2;y0-=cell*2;z0-=cell*2;const GX=Math.ceil((x1-x0)/cell)+3,GY=Math.ceil((y1-y0)/cell)+3,GZ=Math.ceil((z1-z0)/cell)+3,cellOf=new Int32Array(n),start=new Int32Array(GX*GY*GZ+1);
   for(let i=0;i<n;i++){const c=((Math.floor((P[i*3]-x0)/cell)*GY+Math.floor((P[i*3+1]-y0)/cell))*GZ+Math.floor((P[i*3+2]-z0)/cell));cellOf[i]=c;start[c+1]++;}
   for(let c=0;c<start.length-1;c++)start[c+1]+=start[c];
   const fill=start.slice(0,-1),items=new Int32Array(n);for(let i=0;i<n;i++)items[fill[cellOf[i]]++]=i;

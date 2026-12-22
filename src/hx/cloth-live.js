@@ -31,7 +31,7 @@ function geodesic(n,adjO,adj,len,seeds){
 }
 
 /* Loop subdivision masks for one triangle mesh whose vertex i belongs to point w[i]: a sparse stencil per point, then one per edge */
-function loopMasks(index,w,n){
+function loopMasks(index,w,n,P){
   const eid=new Map(),opp=[],ends=[],ek=(a,b)=>a<b?a*n+b:b*n+a;
   for(let t=0;t<index.length;t+=3){const v=[w[index[t]],w[index[t+1]],w[index[t+2]]];if(v[0]===v[1]||v[1]===v[2]||v[0]===v[2])continue;
     for(let e=0;e<3;e++){const a=v[e],b=v[(e+1)%3],k=ek(a,b);let i=eid.get(k);if(i===undefined){i=ends.length;eid.set(k,i);ends.push([a,b]);opp.push([]);}opp[i].push(v[(e+2)%3]);}}
@@ -39,6 +39,8 @@ function loopMasks(index,w,n){
   ends.forEach(([a,b],i)=>{nb[a].push(b);nb[b].push(a);if(opp[i].length===1){bd[a].push(b);bd[b].push(a);}});
   for(let i=0;i<n;i++){const m=nb[i].length;
     if(!m){st[i]=[i,1];continue;}
+    if(bd[i].length===2&&P){ /* a corner of a panel (pocket, collar, flap) is cut, not worn round: rounding it would pull a patch off the hole it covers */
+      const a=bd[i][0]*3,b=bd[i][1]*3,o=i*3,ux=P[a]-P[o],uy=P[a+1]-P[o+1],uz=P[a+2]-P[o+2],vx=P[b]-P[o],vy=P[b+1]-P[o+1],vz=P[b+2]-P[o+2];if((ux*vx+uy*vy+uz*vz)/((Math.hypot(ux,uy,uz)*Math.hypot(vx,vy,vz))||1)>-.8){st[i]=[i,1];continue;}}
     if(bd[i].length===2){st[i]=[i,.75,bd[i][0],.125,bd[i][1],.125];continue;}
     if(bd[i].length||m<3){st[i]=[i,1];continue;}
     const c=3/8+Math.cos(2*Math.PI/m)/4,be=(5/8-c*c)/m,s=[i,1-m*be];for(const j of nb[i])s.push(j,be);st[i]=s;}
@@ -46,8 +48,8 @@ function loopMasks(index,w,n){
   return {st,edge:(a,b)=>eid.get(ek(a,b)),count:n+ends.length};
 }
 /* the drawn mesh: one subdivision. Positions follow the welded surface; UVs are smoothed with the same masks inside their own seams, so knit ribs and prints stay straight */
-function subdivide(index,uv,weldOf,nw){
-  const nd=weldOf.length,A=loopMasks(index,weldOf,nw),T=loopMasks(index,Array.from({length:nd},(_,i)=>i),nd),wf=Array.from(weldOf),par=[],mid=new Map(),out=[],US=[];
+function subdivide(index,uv,weldOf,nw,WP){
+  const nd=weldOf.length,A=loopMasks(index,weldOf,nw,WP),T=loopMasks(index,Array.from({length:nd},(_,i)=>i),nd),wf=Array.from(weldOf),par=[],mid=new Map(),out=[],US=[];
   const uvAt=s=>{let u=0,v=0;for(let k=0;k<s.length;k+=2){u+=uv[s[k]*2]*s[k+1];v+=uv[s[k]*2+1]*s[k+1];}US.push(u,v);};
   for(let i=0;i<nd;i++)uvAt(T.st[i]);
   const M=(a,b)=>{const k=a<b?a*nd+b:b*nd+a;let r=mid.get(k);if(r===undefined){r=wf.length;mid.set(k,r);const e=A.edge(weldOf[a],weldOf[b]),q=T.edge(a,b);wf.push(e===undefined?weldOf[a]:nw+e);uvAt(q===undefined?[a,.5,b,.5]:T.st[nd+q]);par.push(a,b);}return r;};
@@ -68,7 +70,10 @@ function makeGarment(THREE,H,mesh,slot,o){
   for(let t=0;t<wtri.length;t+=3){const a=find(wtri[t]);root[find(wtri[t+1])]=a;root[find(wtri[t+2])]=a;}
   const comp=new Map();for(let i=0;i<nw;i++){const r=find(i);let c=comp.get(r);if(!c)comp.set(r,c={v:[],lo:1e9,hi:-1e9,x0:1e9,x1:-1e9});c.v.push(i);c.lo=Math.min(c.lo,WP[i*3+1]);c.hi=Math.max(c.hi,WP[i*3+1]);c.x0=Math.min(c.x0,WP[i*3]);c.x1=Math.max(c.x1,WP[i*3]);}
   const small=new Uint8Array(nw),dep=c=>{let a=1e9,b=-1e9;for(const v of c.v){a=Math.min(a,WP[v*3+2]);b=Math.max(b,WP[v*3+2]);}return b-a;};let big=0;for(const c of comp.values())big=Math.max(big,c.v.length);
-  for(const c of comp.values())if(c.v.length<Math.min(120,big*.5)&&Math.max(c.hi-c.lo,c.x1-c.x0)<.16||c.v.length<big*.5&&Math.max(c.hi-c.lo,c.x1-c.x0,dep(c))<.034)for(const v of c.v)small[v]=1;
+  /* an open sheet the size of a hand is a patch pocket: cloth to be sewn on. Closed little solids (buttons, buckles, bows) stay rigid */
+  const rim=new Map();{const m=new Map();for(let t=0;t<wtri.length;t+=3)for(let e=0;e<3;e++){const a=wtri[t+e],b=wtri[t+(e+1)%3],k=a<b?a*nw+b:b*nw+a;m.set(k,(m.get(k)||0)+1);}for(const [k,v] of m)if(v===1){const r=find(k%nw);rim.set(r,(rim.get(r)||0)+1);}}
+  const patch=c=>c.v.length>=12&&(rim.get(find(c.v[0]))||0)>=8&&Math.min(c.hi-c.lo,c.x1-c.x0)>.06;
+  for(const c of comp.values())if(!patch(c))if(c.v.length<Math.min(120,big*.5)&&Math.max(c.hi-c.lo,c.x1-c.x0)<.16||c.v.length<big*.5&&Math.max(c.hi-c.lo,c.x1-c.x0,dep(c))<.034)for(const v of c.v)small[v]=1;
   /* overlays (lapels, pockets, belts, appliques) that lie on a bigger piece all over ride on it point by point; panels that only meet it along a seam are stitched to it below */
   /* ride: 1 lies on the sheet, 2 lies under it (a shirt front behind lapels) */
   const ride=new Uint8Array(nw),qq=new Float32Array(6),near=new Int32Array(nw).fill(-1);{const cs=.016,g=new Map(),K=(a,b,c)=>((a+512)*1024+(b+512))*1024+c+512;for(let i=0;i<nw;i++){if(small[i])continue;const k=K(Math.floor(WP[i*3]/cs),Math.floor(WP[i*3+1]/cs),Math.floor(WP[i*3+2]/cs));(g.get(k)||g.set(k,[]).get(k)).push(i);}
@@ -98,8 +103,18 @@ function makeGarment(THREE,H,mesh,slot,o){
   const tri=[],seen=new Set();for(let t=0;t<wtri.length;t+=3){const a=sid[wtri[t]],b=sid[wtri[t+1]],c=sid[wtri[t+2]];if(a<0||a===b||b===c||a===c)continue;if(cell){const k=[a,b,c].sort((x,y)=>x-y).join();if(seen.has(k))continue;seen.add(k);}tri.push(a,b,c);}
   /* edges and bends */
   const em=new Map();for(let t=0;t<tri.length;t+=3)for(let e=0;e<3;e++){const a=tri[t+e],b=tri[t+(e+1)%3],c=tri[t+(e+2)%3],k=a<b?a*n+b:b*n+a;let r=em.get(k);if(!r)em.set(k,r=[a,b,c,-1,1]);else{r[3]=c;r[4]++;}}
+  const sheet=Int32Array.from({length:nw},(_,i)=>find(i)),tied=[]; /* the panels as they were modelled, before they are sewn together */
   /* seams between panels */
   {const D2=(a,b)=>(B[a*3]-B[b*3])**2+(B[a*3+1]-B[b*3+1])**2+(B[a*3+2]-B[b*3+2])**2;for(let i=0;i<nw;i++){const a=sid[i],v=near[i];if(a<0||v<0)continue;const b=sid[v];if(b<0||a===b||D2(a,b)>4e-4)continue;const k=a<b?a*n+b:b*n+a;if(!em.has(k)){em.set(k,[a,b,-1,-1,3]);root[find(i)]=find(v);}}}
+  /* panels sewn edge over surface, with no two points close together (a yoke over the seat of a pair of jeans): each loose border point is tied to the three corners of the triangle it lies on */
+  if(comp.size>1&&comp.size<400){const cs=.06,g=new Map(),K=(a,b,c)=>((a+512)*1024+(b+512))*1024+c+512,F=v=>Math.floor(v/cs),pid=new Int32Array(n).fill(-1);for(let i=0;i<nw;i++)if(sid[i]>=0)pid[sid[i]]=find(i);
+    for(let t=0;t<tri.length;t+=3){const a=tri[t]*3,b=tri[t+1]*3,c=tri[t+2]*3,lo=[0,1,2].map(q=>F(Math.min(B[a+q],B[b+q],B[c+q])-.018)),hi=[0,1,2].map(q=>F(Math.max(B[a+q],B[b+q],B[c+q])+.018));for(let x=lo[0];x<=hi[0];x++)for(let y=lo[1];y<=hi[1];y++)for(let z=lo[2];z<=hi[2];z++){const k=K(x,y,z);(g.get(k)||g.set(k,[]).get(k)).push(t);}}
+    const bd=new Set();for(const r of em.values())if(r[4]===1){bd.add(r[0]);bd.add(r[1]);}
+    const size=new Map();for(let i=0;i<n;i++)size.set(pid[i],(size.get(pid[i])||0)+1);
+    const T=new THREE.Triangle(),v=new THREE.Vector3(),c=new THREE.Vector3(),tie=[];
+    for(const i of bd){v.fromArray(B,i*3);const ps=pid[i]<0?0:size.get(pid[i]);let best=ps<n*.2?.018:.008,j=-1;for(const t of g.get(K(F(v.x),F(v.y),F(v.z)))||[]){if(pid[tri[t]]===pid[i])continue;T.a.fromArray(B,tri[t]*3);T.b.fromArray(B,tri[t+1]*3);T.c.fromArray(B,tri[t+2]*3);const d=T.closestPointToPoint(v,c).distanceTo(v);if(d<best){best=d;j=t;}}if(j>=0){tie.push([i,j]);tied.push(i);}}
+    for(const [i,j] of tie)root[find(pid[i])]=find(pid[tri[j]]); /* sewn on: it hangs from what it is sewn to, not from a waistband of its own */
+    for(const [i,j] of tie)for(let q=0;q<3;q++){const o=tri[j+q],k=i<o?i*n+o:o*n+i;if(!em.has(k))em.set(k,[i,o,-1,-1,3]);}}
   const E=[...em.values()],ne=E.length,ea=new Int32Array(ne),eb=new Int32Array(ne),el=new Float32Array(ne),open=new Uint8Array(n);
   E.forEach((r,i)=>{ea[i]=r[0];eb[i]=r[1];if(r[4]===1)open[r[0]]=open[r[1]]=1;});
   const BE=E.filter(r=>r[4]===2&&r[2]!==r[3]&&r[2]>=0&&r[3]>=0),nbend=BE.length,ba=Int32Array.from(BE,r=>r[2]),bb=Int32Array.from(BE,r=>r[3]),bl=new Float32Array(nbend);
@@ -109,8 +124,12 @@ function makeGarment(THREE,H,mesh,slot,o){
   for(let i=0;i<ne;i++){const a=ea[i],b=eb[i],l=D(B,a,b);alen[fill[a]]=l;adj[fill[a]++]=b;alen[fill[b]]=l;adj[fill[b]++]=a;}
   const edge=new Uint8Array(n);{const c=new Map(),er=[];for(let t=0;t<wtri.length;t+=3)for(let e=0;e<3;e++){const a=wtri[t+e],b=wtri[t+(e+1)%3],k=a<b?a*nw+b:b*nw+a;c.set(k,(c.get(k)||0)+1);}for(const [k,v] of c)if(v===1){const a=sid[Math.floor(k/nw)],b=sid[k%nw];if(a>=0&&b>=0){edge[a]=edge[b]=1;er.push([a,b]);}}
     /* only real openings count (neck, cuffs, hems): slits, buttonholes and fly seams are closed cloth as far as cover is concerned */
-    const r=new Int32Array(n).map((_,i)=>i),f=i=>{while(r[i]!==i)i=r[i]=r[r[i]];return i;},L=new Map();for(const [a,b] of er)r[f(a)]=f(b);for(const [a,b] of er){const k=f(a);L.set(k,(L.get(k)||0)+D(B,a,b));}for(let i=0;i<n;i++)if(edge[i]&&(L.get(f(i))||0)<.115)edge[i]=0;}
-  for(let i=0;i<nw;i++){const v=near[i];if(v>=0&&sid[i]>=0&&(WP[v*3]-WP[i*3])**2+(WP[v*3+1]-WP[i*3+1])**2+(WP[v*3+2]-WP[i*3+2])**2<1e-4)edge[sid[i]]=0;} /* a seam is not an opening */
+    const r=new Int32Array(n).map((_,i)=>i),f=i=>{while(r[i]!==i)i=r[i]=r[r[i]];return i;},L=new Map();for(const [a,b] of er)r[f(a)]=f(b);for(const [a,b] of er){const k=f(a);L.set(k,(L.get(k)||0)+D(B,a,b));}for(let i=0;i<n;i++)if(edge[i]&&(L.get(f(i))||0)<.115)edge[i]=0;
+    /* nor does a hole that another panel lies over (a patch pocket sewn on a cut-out) */
+    const ps=new Int32Array(n).fill(-1);for(let i=0;i<nw;i++)if(sid[i]>=0)ps[sid[i]]=sheet[i];const cs=.022,g=new Map(),K=(a,b,c)=>((a+512)*1024+(b+512))*1024+c+512,F=v=>Math.floor(v/cs);for(let i=0;i<n;i++)if(!edge[i]){const k=K(F(B[i*3]),F(B[i*3+1]),F(B[i*3+2]));(g.get(k)||g.set(k,[]).get(k)).push(i);}
+    const hit=new Map();for(let i=0;i<n;i++)if(edge[i]){let h=0;const x=F(B[i*3]),y=F(B[i*3+1]),z=F(B[i*3+2]);for(let a=-1;a<=1&&!h;a++)for(let b=-1;b<=1&&!h;b++)for(let c=-1;c<=1&&!h;c++){const l=g.get(K(x+a,y+b,z+c));if(l)for(const j of l)if(ps[j]!==ps[i]&&D(B,i,j)<cs){h=1;break;}}const k=f(i),q=hit.get(k)||[0,0];q[0]+=h;q[1]++;hit.set(k,q);}
+    for(let i=0;i<n;i++)if(edge[i]){const k=f(i),q=hit.get(k);if((L.get(k)||0)<.7&&q[0]>q[1]*.65)edge[i]=0;}}
+  for(let i=0;i<nw;i++){const v=near[i];if(v>=0&&sid[i]>=0&&(WP[v*3]-WP[i*3])**2+(WP[v*3+1]-WP[i*3+1])**2+(WP[v*3+2]-WP[i*3+2])**2<1e-4)edge[sid[i]]=0;}for(const i of tied)edge[i]=0; /* a seam is not an opening */
   /* body plane each particle was fitted over, in bind space */
   const C=new Float32Array(n*3),N=new Float32Array(n*3),gap=new Float32Array(n),q=new Float32Array(6);
   for(let i=0;i<n;i++){const d=o.body.query(B[i*3],B[i*3+1],B[i*3+2],q);if(d===Infinity){gap[i]=.2;N[i*3+2]=1;for(let c=0;c<3;c++)C[i*3+c]=B[i*3+c]-(c===2?.2:0);continue;}gap[i]=d;for(let c=0;c<3;c++){C[i*3+c]=q[c];N[i*3+c]=q[3+c];}}
@@ -123,15 +142,20 @@ function makeGarment(THREE,H,mesh,slot,o){
   const seeds=[],pinned=new Uint8Array(n),pieces=new Map();for(let i=0;i<nw;i++){const s=sid[i];if(s<0)continue;const r=find(i);let l=pieces.get(r);if(!l)pieces.set(r,l=new Set());l.add(s);}
   for(const set of pieces.values()){let hi=-1e9,lo=1e9;for(const s of set){hi=Math.max(hi,B[s*3+1]);lo=Math.min(lo,B[s*3+1]);}
     const waist=hi<neck.y-.24;let any=0;
-    for(const s of set){const x=B[s*3],y=B[s*3+1],z=B[s*3+2];if(waist?y>hi-.035:Math.hypot(x-neck.x,z-neck.z)<.105&&y>neck.y-.075){seeds.push(s);pinned[s]=1;any=1;}}
+    for(const s of set){const x=B[s*3],y=B[s*3+1],z=B[s*3+2];if(waist?y>hi-.035||edge[s]&&y>hi-.13&&y>hip.y+.02:Math.hypot(x-neck.x,z-neck.z)<.105&&y>neck.y-.075){seeds.push(s);pinned[s]=1;any=1;}}
     if(!any)for(const s of set)if(B[s*3+1]>hi-.03){seeds.push(s);pinned[s]=1;}}
   const geo=geodesic(n,deg,adj,alen,seeds);
   const limb=new Int8Array(n);for(let i=0;i<n;i++){let b=0,w=0;for(let k=0;k<4;k++)if(sw[i*4+k]>w){w=sw[i*4+k];b=si[i*4+k];}const nm=names[b];limb[i]=/^(upperarm|lowerarm|wrist|finger|metacarpal)/.test(nm)?(/\.L/.test(nm)?1:2):/^(upperleg|lowerleg|foot|toe)/.test(nm)?(/\.L/.test(nm)?3:4):0;}
   const easeK=(tight?0:1)*o.cfg.ease*feel.ease,reach=new Float32Array(n),floor=new Float32Array(n),roof=new Float32Array(n).fill(1e9);
   const R0=new Float32Array(B),lay=o.under;
+  /* which sheet each particle belongs to (a jacket and the trousers under it are two), the few big ones by number and every scrap as 0. And: is that sheet outside the body as a whole? */
+  const piece=new Uint8Array(n),outer=[true];{const m=new Map();for(let i=0;i<nw;i++)if(sid[i]>=0){const r=sheet[i];let l=m.get(r);if(!l)m.set(r,l=new Set());l.add(sid[i]);}[...m.values()].filter(l=>l.size>n*.05).sort((a,b)=>b.size-a.size).slice(0,6).forEach((l,k)=>{let out=0;for(const i of l){piece[i]=k+1;if(gap[i]>.001)out++;}outer[k+1]=out>l.size*.7;});}
+  /* how far off the skin the garments below stand near a point: the outermost of their layers, not the average */
+  const proud=new Float32Array(n);for(const u of o.lower||[]){const cs=.026,g=new Map(),K=(a,b,c)=>((a+512)*1024+(b+512))*1024+c+512,F=v=>Math.floor(v/cs);for(let k=0;k<u.n;k++){if(u.gap[k]>.09||u.gap[k]<0)continue;const c=K(F(u.B[k*3]),F(u.B[k*3+1]),F(u.B[k*3+2]));(g.get(c)||g.set(c,[]).get(c)).push(k);}
+    for(let i=0;i<n;i++){const x=B[i*3],y=B[i*3+1],z=B[i*3+2];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const l=g.get(K(F(x)+a,F(y)+b,F(z)+c));if(l)for(const k of l){if(u.N[k*3]*N[i*3]+u.N[k*3+1]*N[i*3+1]+u.N[k*3+2]*N[i*3+2]<.6)continue;const dx=u.B[k*3]-x,dy=u.B[k*3+1]-y,dz=u.B[k*3+2]-z,dn=dx*N[i*3]+dy*N[i*3+1]+dz*N[i*3+2];if(dx*dx+dy*dy+dz*dz-dn*dn<cs*cs)proud[i]=Math.max(proud[i],u.gap[k]);}}}}
   for(let i=0;i<n;i++){const y=B[i*3+1],f=smooth(.0,.22,geo[i]),arm=limb[i]===1||limb[i]===2,leg=limb[i]>2;
-    let low=Math.min(gap[i],.0045);
-    for(const u of lay){const d=u.query(B[i*3],B[i*3+1],B[i*3+2],q);if(d!==Infinity&&d<.07&&d>-.03)low=Math.max(low,gap[i]-d+.0035);}
+    let low=Math.min(gap[i],.0045);if(!tight&&outer[piece[i]]&&gap[i]<.003&&gap[i]>-.016)low=edge[i]?.0036:.003; /* a point of an outer sheet that was fitted a little inside the skin belongs outside it (deeper ones are pocket linings) */
+    for(const u of lay){const d=u.query(B[i*3],B[i*3+1],B[i*3+2],q);if(d!==Infinity&&d<.07&&d>-.06)low=Math.max(low,gap[i]-d+.0065);}if(proud[i]&&proud[i]+.004-gap[i]<.08)low=Math.max(low,proud[i]+.004);
     floor[i]=low;
     reach[i]=pinned[i]?.0005:deg[i+1]===deg[i]?.004:tight?.003+.004*f:(skirt&&y<hip.y+.06?Math.min(.5,.04+geo[i]*.9):Math.min(arm?.024:leg?.032:.055,.006+geo[i]*.26))*o.cfg.flow;
     if(arm&&edge[i])reach[i]=Math.min(reach[i],.05);for(const w of wrists){const d=Math.hypot(B[i*3]-w.x,y-w.y,B[i*3+2]-w.z);if(d<.075)reach[i]=Math.min(reach[i],.004+.05*smooth(.045,.09,d));}
@@ -146,7 +170,7 @@ function makeGarment(THREE,H,mesh,slot,o){
   for(let i=0;i<nbend;i++)bl[i]=D(R0,ba[i],bb[i]);
 
   /* ---- drawn mesh ---- */
-  const fine=o.subdiv&&nd<9000?subdivide(I,UV,weld,nw):null;
+  const fine=o.subdiv&&nd<9000?subdivide(I,UV,weld,nw,WP):null;
   /* binding of each welded point to particles: identity, or the nearest particles for clusters and small parts */
   const bind=new Array(nw);{const need=[];for(let i=0;i<nw;i++)if(sid[i]>=0&&!cell)bind[i]=[sid[i],1];else need.push(i);
     if(need.length){const cs=.05,grid=new Map(),gk=(a,b,c)=>(a+500)*1e6+(b+500)*1e3+c+500;for(let s=0;s<n;s++){const k=gk(Math.floor(B[s*3]/cs),Math.floor(B[s*3+1]/cs),Math.floor(B[s*3+2]/cs));(grid.get(k)||grid.set(k,[]).get(k)).push(s);}
@@ -170,10 +194,10 @@ function makeGarment(THREE,H,mesh,slot,o){
   G.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),6);const m=new THREE.Mesh(G,mesh.material);m.matrixAutoUpdate=m.matrixWorldAutoUpdate=false;m.name='Cloth.'+slot;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.userData.liveCloth=slot;
   /* what the drawn points add to a plain blend of their particles (only where the mesh was clustered, and on buttons and buckles) */
   const det=new Float32Array(np*3);let hasDet=false;for(let i=0;i<np;i++)for(let c=0;c<3;c++){let v=rest[i*3+c];for(let k=off[i];k<off[i+1];k++)v-=B[ci[k]*3+c]*cw[k];det[i*3+c]=v;if(Math.abs(v)>1e-5)hasDet=true;}
-  let lift=null;if(ride.some(v=>v)||fold.some(v=>v)){lift=new Float32Array(np);for(let i=0;i<np;i++){const st=fine?fine.stencil[i]:[i,1];for(let k=0;k<st.length;k+=2)if(ride[st[k]])lift[i]=ride[st[k]]===2?-.004:.0035;else if(fold[st[k]])lift[i]+=.0045*st[k+1];}} /* overlays sit proud of the cloth they ride on */
+  let lift=null;if(ride.some(v=>v)||fold.some(v=>v)){lift=new Float32Array(np);for(let i=0;i<np;i++){const st=fine?fine.stencil[i]:[i,1];for(let k=0;k<st.length;k+=2)if(ride[st[k]])lift[i]=ride[st[k]]===2?-.004:.0045;else if(fold[st[k]])lift[i]+=.0045*st[k+1];}} /* overlays sit proud of the cloth they ride on */
   const soft=[],softW=new Float32Array(n);for(let i=0;i<n;i++){if(pinned[i]||edge[i])continue;let w=0;for(const k of ['upperarm01.L','upperarm01.R','groin']){const p=k==='groin'?new THREE.Vector3(0,hip.y-.05,hip.z):bp(k);const d=Math.hypot(B[i*3]-p.x,B[i*3+1]-p.y+(k==='groin'?0:.02),B[i*3+2]-p.z);w=Math.max(w,.75*(1-smooth(.05,.15,d))*(k==='groin'?1:1-smooth(-.1,.3,N[i*3+1])));}if(w>.02){soft.push(i);softW[i]=w;}}
   const ftri=new Uint32Array(idx.length);for(let i=0;i<idx.length;i++)ftri[i]=dw[idx[i]];
-  return {slot,mesh,src:g,ver:g.attributes.position.version,draw:m,n,B,C,N,gap,floor,roof,reach,pinned,limb,skirt,tight,hipY:hip.y,si,sw,bsi,bsw,lift,ne,ea,eb,el,nbend,ba,bb,bl,feel,geo,
+  return {slot,mesh,src:g,piece,ver:g.attributes.position.version,draw:m,n,B,C,N,gap,floor,roof,reach,pinned,limb,skirt,tight,hipY:hip.y,neckY:neck.y,si,sw,bsi,bsw,lift,ne,ea,eb,el,nbend,ba,bb,bl,feel,geo,
     x:new Float32Array(n*3),p:new Float32Array(n*3),t:new Float32Array(n*3),tp:new Float32Array(n*3),c:new Float32Array(n*3),nn:new Float32Array(n*3),M:new Float32Array(n*12),s:new Float32Array(n*3),deg,adj,d:new Float32Array(n*3),soft,softW,
     index:G.index.array,rest,det:hasDet?det:null,off,ci:Uint32Array.from(ci),cw:Float32Array.from(cw),np,dw,nD,ftri,edge,under:null,W:new Float32Array(np*3),NA:new Float32Array(np*3),collider:null,fresh:true};
 }
@@ -201,32 +225,47 @@ export function createLiveCloth({THREE,H}){
     const c=cfg(),w=want();for(const g of list)dispose(g);list=[];
     if(bodyVer!==H.measure.version||!body){body=buildCollider(H.body.geometry.attributes.position.array,H.fullIndex());bodyVer=H.measure.version;bodyGrid={};caps=capsules();}
     const under=[];
-    for(const [slot,m] of w){const g=makeGarment(THREE,H,m,slot,{cfg:c,body,bodyGrid,under,max:mobile||tier==='Low'?1300:3600,subdiv:!mobile&&tier!=='Low'});if(!g)continue;
+    for(const [slot,m] of w){const g=makeGarment(THREE,H,m,slot,{cfg:c,body,bodyGrid,under,lower:list.slice(),max:mobile||tier==='Low'?1300:3600,subdiv:!mobile&&tier!=='Low'});if(!g)continue;
       under.push(buildCollider(m.geometry.attributes.position.array,m.geometry.index.array));list.push(g);H.root.add(g.draw);m.layers.disable(0);}
-    cover();
+    cover(under);
     stats.particles=list.reduce((s,g)=>s+g.n,0);stats.tris=list.reduce((s,g)=>s+g.ftri.length/3,0);
   }
   /* what a garment covers is drawn slightly inside itself (skin, and any layer below), so a fold that dips never shows skin through cloth. Fades out toward the garment's openings. */
-  function coverage(P,N,list,depth){
+  /* cloth points can lie 5 cm apart on a loose panel, so the reach is wide; what keeps bare skin bare is the distance to the garment's openings */
+  function coverage(P,N,list,depth,near){
     const n=P.length/3,out=new Float32Array(n),cs=.05,key=(x,y,z)=>((x+512)*1024+(y+512))*1024+z+512;
-    for(const g of list){const m=new Map(),ed=[],em=new Map();for(let i=0;i<g.n;i++){const k=key(Math.floor(g.B[i*3]/cs),Math.floor(g.B[i*3+1]/cs),Math.floor(g.B[i*3+2]/cs));(m.get(k)||m.set(k,[]).get(k)).push(i);if(g.edge[i]){(em.get(k)||em.set(k,[]).get(k)).push(i);}}
+    /* sheet by sheet: the hem of a jacket is not an opening of the trousers under it */
+    for(const g of list)for(let pc=0,top=Math.max(0,...g.piece);pc<=top;pc++){const m=new Map(),em=new Map();let hem=1e9;for(let i=0;i<g.n;i++){if(g.piece[i]!==pc)continue;if(g.edge[i])hem=Math.min(hem,g.B[i*3+1]);const k=key(Math.floor(g.B[i*3]/cs),Math.floor(g.B[i*3+1]/cs),Math.floor(g.B[i*3+2]/cs));(m.get(k)||m.set(k,[]).get(k)).push(i);if(g.edge[i]){(em.get(k)||em.set(k,[]).get(k)).push(i);}}
       for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2],a=Math.floor(x/cs),b=Math.floor(y/cs),c=Math.floor(z/cs);let best=1e9,j=-1,e=1e9;
         for(let q=-1;q<=1;q++)for(let r=-1;r<=1;r++)for(let s=-1;s<=1;s++){const k=key(a+q,b+r,c+s),l=m.get(k);if(l)for(const v of l){const d=(g.B[v*3]-x)**2+(g.B[v*3+1]-y)**2+(g.B[v*3+2]-z)**2;if(d<best){best=d;j=v;}}const h=em.get(k);if(h)for(const v of h){const d=(g.B[v*3]-x)**2+(g.B[v*3+1]-y)**2+(g.B[v*3+2]-z)**2;if(d<e)e=d;}}
+        if(near)near[i]=y>g.neckY-.03?0:Math.min(near[i],e);
         if(j>=0&&best>4e-4&&((g.B[j*3]-x)*N[i*3]+(g.B[j*3+1]-y)*N[i*3+1]+(g.B[j*3+2]-z)*N[i*3+2])<.12*Math.sqrt(best))continue; /* beside the cloth, not under it */
-        if(j<0||best>(g.skirt&&y<g.hipY+.12?.0064:.0012)||(N[i*3]*g.N[j*3]+N[i*3+1]*g.N[j*3+1]+N[i*3+2]*g.N[j*3+2])<.1)continue;out[i]=Math.max(out[i],((d=>depth*(.9*smooth(.006,.034,d)+(g.reach[j]>.085?0:.1)*smooth(.045,depth===.01?.14:.09,d)))(Math.sqrt(Math.min(e,1)))));}}
+        if(j<0||best>(g.skirt&&y<g.hipY+.12?.0064:e>.0025&&y<g.neckY-.03?.0034:.0012)||(N[i*3]*g.N[j*3]+N[i*3+1]*g.N[j*3+1]+N[i*3+2]*g.N[j*3+2])<.1)continue;out[i]=Math.max(out[i],((d=>depth*(.9*smooth(.006,.034,d)+(g.reach[j]>.085&&!(y>hem+.3&&e>.1)?0:.1)*smooth(.045,depth===.01?.14:.09,d)))(Math.sqrt(Math.min(e,1)))));}}
     return out;
   }
   /* close pinholes: a point whose neighbours are nearly all covered is covered */
   function heal(a,I,hi,n){const c=new Uint16Array(n),t=new Uint16Array(n);for(let p=0;p<3;p++){c.fill(0);t.fill(0);for(let k=0;k<I.length;k+=3)for(let e=0;e<3;e++){const v=I[k+e],x=I[k+(e+1)%3],y=I[k+(e+2)%3];t[v]+=2;c[v]+=(a[x]>=hi)+(a[y]>=hi);}for(let i=0;i<n;i++)if(a[i]<hi&&t[i]&&c[i]>=t[i]*.56)a[i]=hi+1e-5;}return a;}
-  function cover(){
-    const G=H.body.geometry,a=coverage(G.attributes.position.array,G.attributes.normal.array,list,.011);heal(a,H.fullIndex(),.0106,a.length);G.setAttribute('clothUnder',new THREE.BufferAttribute(a,1));
+  /* a small bare patch that is ringed by covered skin and nowhere near an opening is a gap in the test, not in the clothes. Seam copies of a vertex count as one */
+  function enclosed(a,I,edgeD){
+    const n=a.length,P=H.body.geometry.attributes.position.array,m=new Map(),w=new Int32Array(n);for(let i=0;i<n;i++){const k=Math.round(P[i*3]*2e4)+','+Math.round(P[i*3+1]*2e4)+','+Math.round(P[i*3+2]*2e4);let v=m.get(k);if(v===undefined)m.set(k,v=i);w[i]=v;if(v!==i)a[v]=Math.max(a[v],a[i]);}
+    const r=Int32Array.from(w),f=i=>{while(r[i]!==i)i=r[i]=r[r[i]];return i;},bare=i=>a[w[i]]<.0106;
+    for(let t=0;t<I.length;t+=3)for(let e=0;e<3;e++){const x=I[t+e],y=I[t+(e+1)%3];if(bare(x)&&bare(y))r[f(w[x])]=f(w[y]);}
+    const size=new Map(),open=new Set();for(let i=0;i<n;i++)if(bare(i)){const k=f(w[i]);if(w[i]===i)size.set(k,(size.get(k)||0)+1);if(edgeD[i]<7e-4)open.add(k);}
+    for(let i=0;i<n;i++)if(bare(i)){const k=f(w[i]);if(size.get(k)<260&&!open.has(k))a[i]=.01061;}
+    for(let i=0;i<n;i++)if(a[w[i]]>a[i])a[i]=a[w[i]];
+  }
+  function cover(cols){
+    const G=H.body.geometry,edgeD=new Float32Array(G.attributes.position.count).fill(1e9),a=coverage(G.attributes.position.array,G.attributes.normal.array,list,.011,edgeD);heal(a,H.fullIndex(),.0106,a.length);{const Y=G.attributes.position.array;for(const g of list)if(!g.tight)for(let i=0;i<a.length;i++)if(Y[i*3+1]>g.neckY+.005&&a[i]>.008)a[i]=.008;} /* the neck stands out of a collar: it is tucked in, never taken away */
+    enclosed(a,H.fullIndex(),edgeD);G.setAttribute('clothUnder',new THREE.BufferAttribute(a,1));
     /* skin that is well inside a garment is not drawn at all. Cuffs and collars keep a wide overlap because a sleeve really slides now */
     {const I=H.fullIndex(),k=[],f=H.underFitted?H.underFitted(list.map(g=>g.slot)):()=>false,off=i=>a[i]>=.0106||f(i);for(let t=0;t<I.length;t+=3)if(!(off(I[t])&&off(I[t+1])&&off(I[t+2])))k.push(I[t],I[t+1],I[t+2]);G.setIndex(new THREE.BufferAttribute(a.length>65535?new Uint32Array(k):new Uint16Array(k),1));}
     if(!H.body.customDepthMaterial){const m=new THREE.MeshDepthMaterial();m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float clothUnder;').replace('#include <begin_vertex>','vec3 transformed=position-normal*clothUnder*2.6;');};m.customProgramCacheKey=()=>'n0bodydepth';H.body.customDepthMaterial=m;} /* covered skin must not shade the cloth over it */
     list.forEach((g,i)=>{const up=list.slice(i+1);if(!up.length)return;const f=g.rest,NN=new Float32Array(g.np*3),t=g.ftri;for(let k=0;k<t.length;k+=3){const a=t[k]*3,b=t[k+1]*3,c=t[k+2]*3,ux=f[b]-f[a],uy=f[b+1]-f[a+1],uz=f[b+2]-f[a+2],vx=f[c]-f[a],vy=f[c+1]-f[a+1],vz=f[c+2]-f[a+2],n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];for(const v of [a,b,c])for(let q=0;q<3;q++)NN[v+q]+=n[q];}
       for(let k=0;k<g.np;k++){const l=Math.hypot(NN[k*3],NN[k*3+1],NN[k*3+2])||1;NN[k*3]/=l;NN[k*3+1]/=l;NN[k*3+2]/=l;}g.under=heal(coverage(f,NN,up,.01),t,.00985,g.np);
       {const D=g.dw,I=g.index,u=g.under,k=[],off=i=>u[D[i]]>=.00985;for(let t=0;t<I.length;t+=3)if(!(off(I[t])&&off(I[t+1])&&off(I[t+2])))k.push(I[t],I[t+1],I[t+2]);g.draw.geometry.setIndex(new THREE.BufferAttribute(new I.constructor(k),1));} /* and what no one can see is not drawn */
-      const c=coverage(g.B,g.N,up,1);for(let k=0;k<g.n;k++)g.reach[k]+=(Math.min(g.reach[k],.012)-g.reach[k])*Math.min(1,c[k]*1.1);}); /* cloth under cloth is held by it */
+      const c=coverage(g.B,g.N,up,1);for(let k=0;k<g.n;k++)g.reach[k]+=(Math.min(g.reach[k],.012)-g.reach[k])*Math.min(1,c[k]*1.1);
+      /* and has a roof: it may billow only as far as the layer over it, less a little air. (That layer in turn stands clear of this one, see floor) */
+      const q=new Float32Array(6);for(let k=0;k<g.n;k++){if(c[k]<.04||g.gap[k]>.15)continue;for(let u=i+1;u<list.length;u++){const d=cols[u].query(g.B[k*3],g.B[k*3+1],g.B[k*3+2],q);if(d===Infinity||d>.03||d<-.09)continue;g.roof[k]=Math.min(g.roof[k],Math.max(g.gap[k]+.001,g.gap[k]-d-.002));}g.floor[k]=Math.min(g.floor[k],g.roof[k]);}}); /* cloth under cloth is held by it */
   }
   const sig=()=>{const c=cfg();return [tier,c.ease,c.flow,H.measure.version,...want().map(([s,m])=>m.uuid+m.geometry.attributes.position.version+((H.S.mat&&H.S.mat[s]&&H.S.mat[s].fabric)||''))].join('/');};
   /* per-particle skin matrices (3x4, row major), targets and body planes for the current pose */
@@ -269,6 +308,7 @@ export function createLiveCloth({THREE,H}){
         const ex=q.E.x-q.A.x,ey=q.E.y-q.A.y,ez=q.E.z-q.A.z,ux=x[o]-q.A.x,uy=x[o+1]-q.A.y,uz=x[o+2]-q.A.z,T=(ux*ex+uy*ey+uz*ez)/q.l2;if(T<.12||T>1)continue;
         const nx=ux-ex*T,ny=uy-ey*T,nz=uz-ez*T,dd=nx*nx+ny*ny+nz*nz,rr=q.r*(g.skirt?1.16:1)+.006;if(dd<rr*rr&&dd>1e-10){const D=Math.sqrt(dd),s=Math.min(.012,(rr-D))/D;x[o]+=nx*s;x[o+1]+=ny*s;x[o+2]+=nz*s;}}
       const nx=nn[o],ny=nn[o+1],nz=nn[o+2],d=(x[o]-cc[o]-sx)*nx+(x[o+1]-cc[o+1]-sy)*ny+(x[o+2]-cc[o+2]-sz)*nz,fl=floor[i];
+      if(d>g.roof[i]){const s=(d-g.roof[i])*.6;x[o]-=nx*s;x[o+1]-=ny*s;x[o+2]-=nz*s;}
       if(d<fl&&!(g.skirt&&g.gap[i]>.09)){const s=fl-d;x[o]+=nx*s;x[o+1]+=ny*s;x[o+2]+=nz*s;
         /* friction against the moving skin */
         const mu=.55,ux=(t[o]-tp[o])*h*g.rate,uy=(t[o+1]-tp[o+1])*h*g.rate,uz=(t[o+2]-tp[o+2])*h*g.rate;let vx=x[o]-p[o]-ux,vy=x[o+1]-p[o+1]-uy,vz=x[o+2]-p[o+2]-uz;const vn=vx*nx+vy*ny+vz*nz;vx-=vn*nx;vy-=vn*ny;vz-=vn*nz;p[o]+=vx*mu;p[o+1]+=vy*mu;p[o+2]+=vz*mu;}

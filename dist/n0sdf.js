@@ -2045,7 +2045,7 @@ var rust = {
     return { rust: this.ok, version: this.version, wasmKB: Math.round(this.wasmBytes / 1024), error: this.error, gpu: this.gpuState, gpuError: this.gpuError, gpuAdapter: this.gpuCaps ? (this.gpuCaps.name.trim() || "adapter") + " (" + this.gpuCaps.backend + ")" : null, initMs: +this.initMs.toFixed(1), wasmMemKB: this.mem ? this.mem.buffer.byteLength >> 10 : 0, view: this.viewInfo(), ...this.summary() || {} };
   }
 };
-var base = new URL("./engine/", import.meta.url);
+var base = new URL(globalThis.__N0_PLAYER__ ? "./assets/engine/" : "./engine/", import.meta.url);
 rust.engineURL = base;
 async function initGpu() {
   if (rust.gpuState !== "off") return rust.gpu;
