@@ -29,7 +29,7 @@ export function createEditor(app) {
   const ed = { S, dragging: null };
   const snap = v => S.grid > 0 ? Math.round(v / S.grid) * S.grid : v;
   const canvas = renderer.domElement;
-  const active = () => app.mode === 'edit' && (app.ui.curGroupId() === 'build' || app.ui.curGroupId() === 'scene');
+  const active = () => !app.geo?.active && app.mode === 'edit' && (app.ui.curGroupId() === 'build' || app.ui.curGroupId() === 'scene');
   ed.active = active;
 
   // ---- gizmo + selection outline ----
