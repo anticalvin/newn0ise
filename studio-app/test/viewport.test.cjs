@@ -9,7 +9,17 @@ test('fit centres the artboard and fills the stage when ratios match', () => {
   const flush = V.fitTransform(1000,500,800,400);
   assert.equal(flush.flush,true); assert.equal(flush.zoom,.8); assert.equal(JSON.stringify(flush.pan),'{"x":0,"y":0}');
   const margin = V.fitTransform(1920,1080,800,600);
-  assert.equal(margin.flush,false); assert.ok(margin.zoom < 800/1920); assert.equal(margin.pan.y,-18);
+  assert.equal(margin.flush,false); assert.ok(margin.zoom < 800/1920); assert.equal(margin.pan.y,-33);   /* centred in the space above a 66px floating toolbar */
+  assert.equal(V.fitTransform(1920,1080,800,600,false,0).pan.y+0,0);
+});
+test('a small artboard is enlarged to fill the stage instead of floating at 100%', () => {
+  const f = V.fitTransform(300,200,372,557,true); assert.ok(Math.abs(300*f.zoom-360) < 1e-6);
+  assert.equal(V.fitTransform(64,64,4000,3000).zoom,4);
+});
+test('only an empty Fill workspace canvas follows the stage', () => {
+  const doc = {layers:[],artboards:[{}]};
+  assert.equal(V.followsStage(true,doc,'canvas'),true); assert.equal(V.followsStage(true,doc,'split'),false); assert.equal(V.followsStage(false,doc,'canvas'),false);
+  assert.equal(V.followsStage(true,{layers:[{}]},'canvas'),false); assert.equal(V.followsStage(true,{layers:[],artboards:[{},{}]},'canvas'),false);
 });
 test('zoom about a point keeps that point of the artboard under the cursor', () => {
   const v = V.create(), stage = {left:0,top:0,width:800,height:600};

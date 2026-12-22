@@ -145,11 +145,11 @@ function setupEnv(){try{const pm=new THREE.PMREMGenerator(renderer);envTex=pm.fr
 /* the floor: an anti-aliased grid drawn in a shader (1 m lines, a stronger line every 5 m, the two world axes), fading out with distance.
    Thin GL lines vanished at the viewport's render scale, which left a new scene looking blank. */
 const grid=new THREE.Mesh(new THREE.PlaneGeometry(140,140).rotateX(-Math.PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,
-  uniforms:{cMinor:{value:new THREE.Color(0x8c8c96)},cMajor:{value:new THREE.Color(0xc9c4ba)},cAx:{value:new THREE.Color(0xe3b98c)},cAz:{value:new THREE.Color(0x8fb3d9)}},
+  uniforms:{cMinor:{value:new THREE.Color(0x77777c)},cMajor:{value:new THREE.Color(0xa1a1a6)},cAx:{value:new THREE.Color(0xc4746d)},cAz:{value:new THREE.Color(0x6d8fc4)}},
   vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader:'varying vec3 vW;uniform vec3 cMinor,cMajor,cAx,cAz;float ln(float c,float w){float d=abs(fract(c-.5)-.5)/max(fwidth(c),1e-5);return 1.-min(d/w,1.);}void main(){vec2 p=vW.xz;float mi=max(ln(p.x,1.),ln(p.y,1.)),m5=max(ln(p.x/5.,1.4),ln(p.y/5.,1.4));float ax=1.-min(abs(p.x)/max(fwidth(p.x),1e-5)/1.8,1.),az=1.-min(abs(p.y)/max(fwidth(p.y),1e-5)/1.8,1.);float fade=1.-smoothstep(14.,40.,length(p-cameraPosition.xz));vec3 c=cMinor;float a=mi*.34;c=mix(c,cMajor,m5);a=max(a,m5*.6);c=mix(c,cAx,ax);a=max(a,ax*.9);c=mix(c,cAz,az);a=max(a,az*.9);gl_FragColor=vec4(c,a*fade);}'}));
 grid.position.y=.002;grid.frustumCulled=false;grid.renderOrder=-1;grid.userData.noView=true;scene.add(grid);
-const tc=new TransformControls(camera,canvas);tc.setSize(.8);
+const tc=new TransformControls(camera,canvas);tc.setSize(.8);if(tc.setColors)tc.setColors(0xff453a,0x32d74b,0x0a84ff,0xffffff);
 const tcHelper=tc.getHelper?tc.getHelper():tc;
 /* handles and the selection box are drawn after the look, on top, so a hardware look on the selected object never hides the controls */
 const overlay=new THREE.Scene();overlay.add(tcHelper);
@@ -388,11 +388,22 @@ function selectObj(id){queueMicrotask(()=>{try{updateFxNote();}catch(e){}});
   setSelBox();
   renderObjList&&renderObjList();refreshInspector&&refreshInspector();bump();
 }
+/* what is selected: quiet white corners around it, like a viewfinder, never a cage over the work */
+function cornerBox(target){
+  const g=new THREE.BufferGeometry(),at=new THREE.BufferAttribute(new Float32Array(8*3*2*3),3).setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',at);
+  const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthTest:false,toneMapped:false}));m.frustumCulled=false;
+  const b=new THREE.Box3(),s=new THREE.Vector3();
+  m.update=()=>{b.setFromObject(target);if(b.isEmpty()){m.scale.setScalar(0);return;}m.scale.setScalar(1);b.getSize(s);const pad=Math.max(s.x,s.y,s.z)*.03;b.expandByScalar(pad);b.getSize(s);const len=Math.min(Math.max(s.x,s.y,s.z)*.16,Infinity);let i=0;
+    for(const x of [0,1])for(const y of [0,1])for(const z of [0,1]){const c=[x?b.max.x:b.min.x,y?b.max.y:b.min.y,z?b.max.z:b.min.z],d=[x?-1:1,y?-1:1,z?-1:1],k=[s.x,s.y,s.z];
+      for(let a=0;a<3;a++){at.setXYZ(i++,...c);const e=[...c];e[a]+=d[a]*Math.min(len,k[a]*.4);at.setXYZ(i++,...e);}}
+    at.needsUpdate=true;};
+  m.update();return m;
+}
 function setSelBox(){
   if(selBox){overlay.remove(selBox);selBox.geometry.dispose();selBox=null;}
   const o=objById(S.sel);if(!o||!o.holder)return;
   if(o.meta&&(o.meta.sigil&&S.tab==='draw'||o.meta.build&&S.tab==='build'))return; // no box around a drawing while you draw on it
-  selBox=new THREE.BoxHelper(o.holder,0xff5a1f);overlay.add(selBox);
+  selBox=cornerBox(o.holder);overlay.add(selBox);
 }
 function frameAll(){
   if(S.rest&&objById(S.rest.id)&&S.rest.cage){enterRest(objById(S.rest.id));return;}
@@ -2375,7 +2386,7 @@ function sliderRow(parent,label,get,set,min,max,step,fmt){
   const i=r.querySelector('input'),o=r.querySelector('output');
   const f=fmt||(v=>step<1?(+v).toFixed(step<.1?2:1):String(Math.round(v)));
   let lo=min,hi=max;
-  const paint=()=>{const v=get();if(v<lo||v>hi){lo=Math.min(lo,v);hi=Math.max(hi,v);i.min=lo;i.max=hi;} /* a value outside the slider's range (typed, or from a script) widens it instead of clamping */i.value=v;o.textContent=f(v);o.setAttribute('aria-label',label+': '+f(v)+'. Edit exact value');i.style.setProperty('--p',((v-lo)/(hi-lo||1)*100)+'%');};
+  const paint=()=>{const v=get();if(v<lo||v>hi){lo=Math.min(lo,v);hi=Math.max(hi,v);i.min=lo;i.max=hi;} /* a value outside the slider's range (typed, or from a script) widens it instead of clamping */i.value=v;o.textContent=f(v);o.setAttribute('aria-label',label+': '+f(v)+'. Edit exact value');const at=((v-lo)/(hi-lo||1)*100)+'%';i.style.setProperty('--p',at);i.style.setProperty('--fill',at);};
   i.addEventListener('input',()=>{set(+i.value);paint();});paint();
   /* click the number to type an exact value */
   o.style.cursor='text';o.title='Tap or click to enter an exact value';o.tabIndex=0;o.setAttribute('role','button');
@@ -2698,6 +2709,19 @@ function openSurfaceFor(o,partName){
   setTab('surf');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);
 }
 window.__openSurfaceFor=openSurfaceFor;
+/* surface look swatches: drawn once each on the sample ball, one per idle slot because every look compiles its own shader */
+const LOOKSW=new Map();let lookQ=[],lookT=0;
+function lookSwatch(id){
+  const cv=document.createElement('canvas');cv.width=cv.height=144;cv.setAttribute('aria-hidden','true');
+  if(LOOKSW.has(id))cv.getContext('2d').drawImage(LOOKSW.get(id),0,0);else lookQ.push([id,cv]);
+  clearTimeout(lookT);lookT=setTimeout(function step(){
+    if(paneEls.surf.hidden||!SURFBALL?.snap){lookQ=[];return;}
+    const j=lookQ.shift();if(!j)return;
+    if(j[1].isConnected){let src=LOOKSW.get(j[0]);if(!src){src=document.createElement('canvas');src.width=src.height=144;try{if(SURFBALL.snap({m:j[0],amt:1,sp:1,...(j[0]?SURF.defaults(j[0]):{})},src))LOOKSW.set(j[0],src);}catch(e){}}j[1].getContext('2d').drawImage(src,0,0);}
+    lookT=setTimeout(step,12);
+  },80);
+  return cv;
+}
 function surfRefresh(){
   if(!surfBox||paneEls.surf.hidden)return;
   surfBox.replaceChildren();
@@ -2739,7 +2763,7 @@ function surfRefresh(){
   surfBox.appendChild(scope);
   if(!SURFBALL&&renderer)SURFBALL=createBall(THREE,RoomEnvironment,84);
   if(SURFBALL?.available()){
-    const bw=el('div','n0-surface-sample');bw.append(SURFBALL.el,el('div','note','Preview sample. Hover a preset with a mouse, or tap one to apply it to the target above.'));
+    const bw=el('div','n0-surface-sample');bw.append(SURFBALL.el,el('div','note','Tap a look to put it on the object. It moves with the surface.'));
     surfBox.appendChild(bw);SURFBALL.set(o.surf);
   }else surfBox.appendChild(el('div','ms-warn','Shader sample unavailable on this device. Surface settings can still be edited and saved.'));
   const applyPreset=(k,patch)=>{if(S.sel!==o.id)return;const parts=surfChoice?.parts;surfChoice=null;
@@ -2752,9 +2776,9 @@ function surfRefresh(){
     ci.addEventListener('input',()=>{SURF.recolour(o,ci.value,Math.max(.6,(o.surf&&o.surf.ta)||.9));bump();});lab.appendChild(ci);rc.appendChild(lab);
     rc.appendChild(btn('Reset colour','',()=>{SURF.set(o,{ta:0});bump();surfRefresh();}));surfBox.appendChild(rc);
     if(o.surf&&o.surf.ta>0)sliderRow(surfBox,'Recolour amount',()=>o.surf.ta,v=>{SURF.set(o,{ta:v});bump();},0,1,.01);}
-  const chips=el('div','chips');
-  const none=el('button','chip','None');none.setAttribute('aria-pressed',!st.m);none.addEventListener('click',()=>applyPreset(null));chips.appendChild(none);
-  SURF.SURF.forEach(([id,label])=>{const b=el('button','chip',label);b.setAttribute('aria-pressed',st.m===id);b.addEventListener('click',()=>applyPreset(id));b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')SURFBALL?.set({m:id,amt:1,sp:1,...SURF.defaults(id)});});b.addEventListener('pointerleave',()=>SURFBALL&&SURFBALL.set(o.surf));chips.appendChild(b);});
+  const chips=el('div','looks-lib');chips.setAttribute('role','group');chips.setAttribute('aria-label','Surface looks');
+  const none=el('button','','None');none.type='button';none.prepend(lookSwatch(''));none.setAttribute('aria-pressed',!st.m);none.addEventListener('click',()=>applyPreset(null));chips.appendChild(none);
+  SURF.SURF.forEach(([id,label])=>{const b=el('button','',label);b.type='button';b.prepend(lookSwatch(id));b.setAttribute('aria-pressed',st.m===id);b.addEventListener('click',()=>applyPreset(id));b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')SURFBALL?.set({m:id,amt:1,sp:1,...SURF.defaults(id)});});b.addEventListener('pointerleave',()=>SURFBALL&&SURFBALL.set(o.surf));chips.appendChild(b);});
   surfBox.appendChild(chips);
   if(st.m){
     const ed=(k,v)=>{SURF.set(o,{[k]:v});bump();};
@@ -3067,7 +3091,7 @@ function buildHud(){
     controls.update();bump();
   });
   $('#bUndo').addEventListener('click',()=>undo3());$('#bRedo').addEventListener('click',()=>redo3());$('#bSave').addEventListener('click',()=>saveProject());
-  {const cx=$('#ctx');let last='';const TN={scene:'Scene',world:'World',build:'Build',draw:'Sigil',scan:'Scan',look:'Look',mat:'Material',export:'Export'};
+  {const cx=$('#ctx');let last='';const TN={scene:'Scene',world:'World',build:'Build',draw:'Sigil',scan:'Scan',look:'Look',mat:'Material',surf:'Surface',look:'Screen',export:'Export'};
    const upd=()=>{if(document.hidden)return;const o=objById(S.sel),tool=S.gizmo?{translate:'Move',rotate:'Rotate',scale:'Scale'}[S.gizmo]:'Orbit';const h=(TN[S.tab]||S.tab||'')+' · '+(o?'<b>'+o.name.replace(/[<>&]/g,'')+'</b> selected · '+tool:'nothing selected');if(h!==last){last=h;cx.innerHTML=h;}};
    upd();setInterval(upd,400);}
   $('#eImport').addEventListener('click',()=>$('#file').click());{const eb=$('#eBrowse');if(eb)eb.addEventListener('click',browseModels);}$('#eDraw').addEventListener('click',()=>{try{SGS.open();}catch(e){setTab('draw');}});
@@ -3094,7 +3118,7 @@ function buildHud(){
 /* ---------- boot ---------- */
 PR=window.__pose=createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById,bump,toast,markDirty});PR.onChange=()=>{try{refreshInspector();}catch(e){}};
 window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({THREE,camera,canvas,S,objById,bump,toast,onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),changed:()=>markDirty(),save:()=>saveProject(),open:()=>{const f=$('#file'),prev=f.accept;const reset=()=>{f.accept=prev;f.removeEventListener('change',reset);f.removeEventListener('cancel',reset);};f.accept='.zip';f.addEventListener('change',reset);f.addEventListener('cancel',reset);f.click();},LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,fxOpen,openWorkshop:materialWorkshop,chooseSceneObject:()=>showPage(S.objs.length?'objects':'add'),gotoTab:k=>{if(k==='light')materialToLighting();else setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:LGT.setEnvironment,pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildQuick();buildHud();buildScenePane();MODELS=KIT.modelsPane(paneEls.models);MKP=buildModelKit();buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
-{const ss=sec(paneEls.surf,'Surface FX');ss.appendChild(el('div','note','Shader effects move with the object or parts you choose. They do not change the rest of the picture.'));surfBox=el('div');ss.appendChild(surfBox);}
+{const ss=sec(paneEls.surf,'Surface looks');surfBox=el('div');ss.appendChild(surfBox);}
 buildLookPane();
 buildExportPane();
 setTab('scene');
@@ -3810,7 +3834,7 @@ function shortcutSheet(){
   const QL={target:'selected',open:false};
   const fxBtn=document.getElementById('bFx');
   if(fxBtn&&fxBtn.parentNode){
-    const lb=document.createElement('button');lb.id='bLook';lb.type='button';lb.className=fxBtn.className;lb.textContent='LOOK';lb.setAttribute('aria-haspopup','true');lb.setAttribute('aria-expanded','false');lb.style.marginRight='6px';
+    const lb=document.createElement('button');lb.id='bLook';lb.type='button';lb.className=fxBtn.className;lb.textContent='Look';lb.setAttribute('aria-haspopup','true');lb.setAttribute('aria-expanded','false');lb.style.marginRight='6px';
     fxBtn.parentNode.insertBefore(lb,fxBtn);
     const pop=document.createElement('div');pop.id='lookpop';pop.hidden=true;
     pop.style.cssText='position:fixed;z-index:70;width:min(320px,calc(100vw - 16px));max-height:min(68dvh,560px);overflow:auto;padding:12px;border-radius:16px;background:rgba(18,18,20,.86);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 40px rgba(0,0,0,.5);color:#f2efe9;font:13px/1.4 system-ui,sans-serif';
@@ -3860,7 +3884,7 @@ function shortcutSheet(){
     window.__lookPop={apply,paint,QL,open:openPop};
     /* while walking the viewport buttons are hidden: keep a Look button in reach */
     const wl=document.createElement('button');wl.type='button';wl.id='walkLook';wl.textContent='LOOK';wl.setAttribute('aria-label','Hardware look');
-    wl.style.cssText='position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:61;min-height:44px;min-width:64px;padding:8px 14px;border-radius:22px;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.6);color:#fff;backdrop-filter:blur(14px);font:inherit;letter-spacing:.06em;display:none;cursor:pointer';
+    wl.style.cssText='position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:61;min-height:44px;min-width:64px;padding:8px 14px;border-radius:22px;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.6);color:#fff;backdrop-filter:blur(14px);font:inherit;letter-spacing:0;display:none;cursor:pointer';
     wl.addEventListener('click',e=>{e.stopPropagation();if(!pop.hidden){close();return;}openPop(null,wl);});document.body.appendChild(wl);
     new MutationObserver(()=>{wl.style.display=document.body.dataset.walk?'block':'none';if(!document.body.dataset.walk)QL.anchor=lb;}).observe(document.body,{attributes:true,attributeFilter:['data-walk']});
   }
@@ -3869,16 +3893,16 @@ function shortcutSheet(){
 {
   const PH={on:false,roll:[]};window.__photo=PH;
   const mk=(tag,css,txt)=>{const e=document.createElement(tag);e.style.cssText=css;if(txt)e.textContent=txt;return e;};
-  const btnCss='position:fixed;z-index:61;min-height:44px;min-width:44px;padding:8px 14px;border-radius:22px;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.6);color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font:600 12px system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;';
-  const toggle=mk('button',btnCss+'top:calc(68px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:none','PHOTO');toggle.id='bPhotoCmp';toggle.type='button';toggle.setAttribute('aria-label','Photo mode');
+  const btnCss='position:fixed;z-index:61;min-height:44px;min-width:44px;padding:8px 14px;border-radius:22px;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.6);color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font:600 12px system-ui,sans-serif;letter-spacing:0;cursor:pointer;';
+  const toggle=mk('button',btnCss+'top:calc(68px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:none','Photo');toggle.id='bPhotoCmp';toggle.type='button';toggle.setAttribute('aria-label','Photo mode');
   const shut=mk('button','position:fixed;z-index:61;left:50%;transform:translateX(-50%);bottom:calc(28px + env(safe-area-inset-bottom));width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.22);backdrop-filter:blur(10px);display:none;cursor:pointer;box-shadow:0 0 0 2px rgba(0,0,0,.35)');shut.type='button';shut.setAttribute('aria-label','Take photo');
   const vf=mk('div','position:fixed;inset:0;z-index:40;pointer-events:none;display:none');
   const corner=(a)=>{const c=mk('i','position:absolute;width:34px;height:34px;border:0 solid rgba(255,255,255,.85);'+a);return c;};
   vf.append(corner('left:6%;top:8%;border-left-width:2px;border-top-width:2px'),corner('right:6%;top:8%;border-right-width:2px;border-top-width:2px'),corner('left:6%;bottom:8%;border-left-width:2px;border-bottom-width:2px'),corner('right:6%;bottom:8%;border-right-width:2px;border-bottom-width:2px'),mk('i','position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border:1.5px solid rgba(255,255,255,.7);border-radius:50%'));
-  const info=mk('div','position:absolute;left:50%;top:calc(8% + 6px);transform:translateX(-50%);font:600 12px ui-monospace,monospace;color:#fff;text-shadow:0 1px 3px #000;letter-spacing:.08em');vf.appendChild(info);
+  const info=mk('div','position:absolute;left:50%;top:calc(8% + 6px);transform:translateX(-50%);font:600 12px ui-monospace,monospace;color:#fff;text-shadow:0 1px 3px #000;letter-spacing:0');vf.appendChild(info);
   const flash=mk('div','position:fixed;inset:0;z-index:70;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s');
   const strip=mk('div','position:fixed;z-index:61;left:calc(12px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));display:none;gap:6px;max-width:55vw;overflow-x:auto');
-  const rg=mk('button',btnCss+'top:calc(124px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:none','RAGDOLL');rg.type='button';rg.setAttribute('aria-label','Ragdoll: go limp or get up (X)');rg.addEventListener('click',e=>{e.stopPropagation();RAG&&RAG.toggle();});
+  const rg=mk('button',btnCss+'top:calc(124px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:none','Ragdoll');rg.type='button';rg.setAttribute('aria-label','Ragdoll: go limp or get up (X)');rg.addEventListener('click',e=>{e.stopPropagation();RAG&&RAG.toggle();});
   document.body.append(toggle,shut,vf,flash,strip,rg);
   let fov0=null;
   const label=()=>{info.textContent=Math.round(36/Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*.364)+' mm · '+(PH.roll.length?PH.roll.length+' photo'+(PH.roll.length>1?'s':''):'P takes a photo');};
@@ -3911,7 +3935,7 @@ if(window.__photo){
   const mk=(tag,css,txt)=>{const e=document.createElement(tag);e.style.cssText=css;if(txt!=null)e.textContent=txt;return e;};
   const glass='background:rgba(20,20,22,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.28);color:#fff;';
   const bar=mk('div','position:fixed;z-index:62;left:50%;transform:translateX(-50%);bottom:calc(108px + env(safe-area-inset-bottom));width:min(94vw,640px);display:none;gap:6px;overflow-x:auto;padding:4px;scrollbar-width:none;border-radius:26px;'+glass);bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Camera settings');
-  const pill=(label,aria,fn)=>{const b=mk('button','flex:none;min-height:44px;min-width:44px;padding:0 12px;border-radius:22px;border:0;background:transparent;color:#fff;font:700 12px system-ui,sans-serif;letter-spacing:.04em;cursor:pointer','');b.type='button';b.textContent=label;b.setAttribute('aria-label',aria);b.addEventListener('click',e=>{e.stopPropagation();fn(b);});return b;};
+  const pill=(label,aria,fn)=>{const b=mk('button','flex:none;min-height:44px;min-width:44px;padding:0 12px;border-radius:22px;border:0;background:transparent;color:#fff;font:700 12px system-ui,sans-serif;letter-spacing:0;cursor:pointer','');b.type='button';b.textContent=label;b.setAttribute('aria-label',aria);b.addEventListener('click',e=>{e.stopPropagation();fn(b);});return b;};
   const mark=(b,on)=>{b.setAttribute('aria-pressed',on);b.style.background=on?'#f2efe9':'transparent';b.style.color=on?'#111':'#fff';};
   const sep=()=>mk('i','flex:none;width:1px;background:rgba(255,255,255,.25);margin:8px 2px');
   const LENS=[[0,'Std'],[18,'18'],[24,'24'],[35,'35'],[50,'50'],[85,'85'],[135,'135']],lb=[];
@@ -3966,7 +3990,7 @@ if(window.__photo){
   function paintGoals(){
     if(!T.goals.length){panel.style.display='none';return;}
     const done=T.goals.filter(g=>g.stars>0).length,tot=T.goals.reduce((a,g)=>a+g.stars,0);
-    panel.innerHTML='';panel.appendChild(mk('div','font:800 10px system-ui;letter-spacing:.16em;text-transform:uppercase;color:#ff9b6b;margin-bottom:4px','Shot list '+done+'/'+T.goals.length));
+    panel.innerHTML='';panel.appendChild(mk('div','font:600 11px system-ui;letter-spacing:0;color:#ff9b6b;margin-bottom:4px','Shot list '+done+'/'+T.goals.length));
     T.goals.forEach(g=>{const r=mk('div','display:flex;justify-content:space-between;gap:8px;opacity:'+(g.stars?'.95':'.8'));r.append(mk('span','',g.label),mk('span','color:'+(g.stars?'#ffd84a':'#aaa'),g.stars?stars(g.stars):'·'));panel.appendChild(r);});
     panel.appendChild(mk('div','margin-top:6px;color:#bbb','Stars '+tot+'/'+(T.goals.length*3)+(T.best?' · best '+T.best:'')));
     show();
@@ -4114,7 +4138,7 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
       const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
       try{L3=startLaunch3D(THREE,L,{reduce});}catch(e){L3=null;}
       const cv=L.querySelector('canvas:not(.l3d)'),g=cv.getContext('2d');if(L3)cv.hidden=true;
-      const acc=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#e9dfcb';
+      const acc=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#f5f5f7';
       const V=[];for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1])V.push([x,y,z]);
       const draw=t=>{const dpr=Math.min(2,devicePixelRatio||1),W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr;g.clearRect(0,0,W,H);
         const hz=H*.58;g.lineWidth=1*dpr;g.strokeStyle='rgba(242,239,232,.14)';

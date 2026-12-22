@@ -10,14 +10,14 @@ const CSS=`
 .matlab .mltools .row{margin:0;min-width:130px;flex:1}
 .matlab .mlp{overflow:auto;border-left:1px solid var(--line);padding:0 0 calc(18px + var(--safe-b));min-height:0;overscroll-behavior:contain}
 .matlab .mlh{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:8px;padding:calc(10px + var(--safe-t)) 12px 10px;border-bottom:1px solid var(--line)}
-.matlab .mlh b{flex:1;font:700 11px var(--lab);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.matlab .mlh b{flex:1;font:700 11px var(--lab);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .matlab .mlc{border-bottom:1px solid var(--line);padding:10px 12px}
 .matlab .mlc .mlt{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.matlab .mlc .mlt span{flex:1;font:700 10px var(--lab);letter-spacing:.1em;text-transform:uppercase}
-.matlab select{min-height:32px;background:var(--raise);color:var(--ink);border:1px solid var(--line);border-radius:var(--rad);font:700 10px var(--lab);padding:0 8px;max-width:150px}
+.matlab .mlc .mlt span{flex:1;font:600 11px var(--lab);letter-spacing:0;}
+.matlab select{min-height:32px;background:var(--raise);color:var(--ink);border:1px solid var(--line);border-radius:var(--rad);font:600 11px var(--lab);padding:0 8px;max-width:150px}
 .matlab input[type=color]{width:44px;height:32px;border:1px solid var(--line);background:none;padding:0;border-radius:var(--rad)}
 .matlab .mlcol{display:flex;gap:10px;align-items:center;margin:4px 0;flex-wrap:wrap}
-.matlab .mlcol label{display:flex;align-items:center;gap:6px;font:700 9.5px var(--lab);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.matlab .mlcol label{display:flex;align-items:center;gap:6px;font:600 11px var(--lab);letter-spacing:0;color:var(--mute)}
 @media(max-width:760px){.matlab .mltools{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.matlab .mltools>*{flex:none}.matlab .mltools .chips{flex-wrap:nowrap}.matlab .mltools .row{min-width:150px}.matlab{grid-template-columns:1fr;grid-template-rows:minmax(180px,42dvh) minmax(0,1fr)}.matlab .mlp{border-left:0;border-top:1px solid var(--line)}.matlab .mlh{padding-top:10px}}
 `;
 /* materials live in the shared n0ise Library (ui/library.js); the old local list is the fallback */

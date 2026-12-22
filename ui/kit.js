@@ -141,6 +141,25 @@ D.addEventListener('pointerover',e=>{
 D.addEventListener('pointerout',e=>{if(tipFor&&!tipFor.contains(e.relatedTarget)){tipFor=null;clearTimeout(tipT);tip.removeAttribute('data-on');}},true);
 D.addEventListener('pointerdown',()=>{tipFor=null;clearTimeout(tipT);tip.removeAttribute('data-on');},true);
 
+/* ---------- dialogs on phones are sheets: pull one down from its top edge, or from anywhere while its content is at the top, to close it ---------- */
+const phoneSheet=matchMedia('(max-width:680px)');
+{let g=null;
+const sheetOf=t=>{const d=t.closest&&t.closest('dialog[open]');return d&&phoneSheet.matches&&d.matches('.modal,.n-dialog')?d:null;};
+const settle=(d,y,then)=>{d.style.transition=reduced()?'none':'transform .34s cubic-bezier(.2,.9,.25,1)';d.style.transform=y?`translateY(${y}px)`:'';let done=0;const f=()=>{if(done++)return;d.style.transition='';d.style.transform='';then&&then();};if(reduced())f();else setTimeout(f,y?210:350);};
+D.addEventListener('touchstart',e=>{g=null;if(e.touches.length>1)return;const d=sheetOf(e.target);if(!d)return;
+  const t=e.target,p=e.touches[0],top=p.clientY-d.getBoundingClientRect().top<44;
+  if(!top&&t.closest('input,textarea,select,canvas,iframe,[contenteditable],[role=slider],[data-nodrag]'))return;
+  for(let n=t;n&&n!==d.parentNode;n=n.parentElement)if(n.scrollTop>0&&!top)return;
+  g={d,x:p.clientX,y:p.clientY,t:performance.now(),dy:0,on:false};},{passive:true});
+D.addEventListener('touchmove',e=>{if(!g)return;const p=e.touches[0],dx=p.clientX-g.x,dy=p.clientY-g.y;
+  if(!g.on){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)||dy<-6){g=null;return;}if(dy<8)return;if(getSelection&&String(getSelection())){g=null;return;}g.on=true;g.y=p.clientY;g.d.style.transition='none';}
+  if(e.cancelable)e.preventDefault();g.dy=Math.max(0,p.clientY-g.y);g.v=(p.clientY-(g.ly??p.clientY))/Math.max(1,e.timeStamp-(g.lt??e.timeStamp-16));g.ly=p.clientY;g.lt=e.timeStamp;g.d.style.transform=`translateY(${g.dy}px)`;},{passive:false});
+const end=e=>{if(!g||!g.on){g=null;return;}const {d,dy,v}=g;g=null;
+  if(e.type==='touchend'&&(dy>Math.min(140,d.offsetHeight*.3)||v>.6&&dy>24)){if(navigator.vibrate)navigator.vibrate(8);
+    settle(d,d.offsetHeight+40,()=>{if(d.open&&d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();});}
+  else settle(d,0);};
+D.addEventListener('touchend',end);D.addEventListener('touchcancel',end);}
+
 /* ---------- range fill: sliders show how far along they are ---------- */
 const fill=r=>{const mn=+r.min||0,mx=r.max===''?100:+r.max,v=+r.value;r.style.setProperty('--fill',(mx>mn?(v-mn)/(mx-mn)*100:0)+'%');};
 D.addEventListener('input',e=>{if(e.target.type==='range')fill(e.target);},true);

@@ -1,45 +1,46 @@
 /* n0ise design tokens: the one source for colour, glass, radius, spacing, type, elevation, motion and focus.
    Loaded first on every page. Page stylesheets read these and must not redefine them.
-   Identity: warm graphite surfaces, one cream accent, liquid glass, Syne for display, JetBrains Mono for values and labels.
+   Identity: neutral black surfaces, white for the one primary action, liquid glass, the system typeface. Colour belongs to the work, not the interface.
    Older per-page names (--bg, --panel, --ink, --mute, --accent, --line ...) are aliases kept here so page CSS reads one source. */
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap");
 
 :root{
   color-scheme:dark;
 
-  /* colour */
-  --n-bg:#131211;          /* page */
-  --n-bg-2:#171615;        /* raised page, app shells */
-  --n-stage:#0c0b0b;       /* behind the artwork */
-  --n-panel:#1b1a19;       /* solid panel */
-  --n-raise:#2a2926;       /* hover / raised control */
-  --n-raise-2:#33312e;     /* pressed / selected */
-  --n-line:#ffffff16;      /* hairline */
-  --n-line-2:#ffffff26;    /* stronger hairline */
-  --n-ink:#ede8df;         /* text */
-  --n-mute:#aeaaa4;        /* secondary text */
-  --n-dim:#8b8782;         /* tertiary text, placeholders */
-  --n-acc:#e9dfcb;         /* the one accent: warm cream */
-  --n-acc-2:#f5ecd9;       /* accent hover */
-  --n-on-acc:#171614;      /* text on accent */
-  --n-hot:#e8d1b6;
-  --n-glow:rgba(233,223,203,.38);
-  --n-rec:#ff3b30;         /* recording only */
-  --n-ok:#8fd6a0;
-  --n-warn:#f0c46a;
-  --n-err:#ff6b5e;
-  --n-info:#9fc2ff;
+  /* colour: neutral, so nothing tints the artwork */
+  --n-bg:#000;             /* page */
+  --n-bg-2:#0a0a0b;        /* raised page, app shells */
+  --n-stage:#000;          /* behind the artwork */
+  --n-panel:#1c1c1e;       /* solid panel */
+  --n-raise:#2c2c2e;       /* hover / raised control */
+  --n-raise-2:#3a3a3c;     /* pressed */
+  --n-line:#ffffff14;      /* hairline */
+  --n-line-2:#ffffff24;    /* stronger hairline */
+  --n-ink:#f5f5f7;         /* text */
+  --n-mute:#aeaeb2;        /* secondary text */
+  --n-dim:#8e8e93;         /* tertiary text, placeholders */
+  --n-acc:#f5f5f7;         /* the one primary action per view, slider fill, focus */
+  --n-acc-2:#fff;          /* its hover */
+  --n-on-acc:#0a0a0b;      /* text on it */
+  --n-sel:#636366;         /* the chosen segment, tab or tool */
+  --n-on-sel:#fff;
+  --n-hot:#d1d1d6;
+  --n-glow:rgba(255,255,255,.22);
+  --n-rec:#ff453a;         /* recording only */
+  --n-ok:#30d158;
+  --n-warn:#ffd60a;
+  --n-err:#ff6961;
+  --n-info:#64a8ff;
 
   /* liquid glass */
-  --g-fill:rgba(30,28,26,.62);
-  --g-fill-strong:rgba(26,24,22,.9);
-  --g-fill-2:rgba(255,255,255,.06);
-  --g-edge:rgba(255,248,235,.14);
-  --g-hi:rgba(255,255,255,.16);   /* bright top edge */
-  --g-glow:rgba(255,240,220,.05); /* soft inner glow */
-  --g-blur:18px;
-  --g-sat:1.5;
-  --g-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --g-fill:rgba(30,30,32,.58);
+  --g-fill-strong:rgba(28,28,30,.86);
+  --g-fill-2:rgba(118,118,128,.24);
+  --g-edge:rgba(255,255,255,.12);
+  --g-hi:rgba(255,255,255,.22);   /* bright top edge */
+  --g-glow:rgba(255,255,255,.04); /* soft inner glow */
+  --g-blur:28px;
+  --g-sat:1.8;
+  --g-grain:none;
   --g-inner:inset 0 1px 0 var(--g-hi),inset 0 0 0 1px var(--g-glow),inset 0 12px 24px -16px rgba(255,255,255,.08);
 
   /* radius */
@@ -53,12 +54,12 @@
   --ic-sm:15px;--ic-md:18px;--ic-lg:22px;
 
   /* type */
-  --f-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
-  --f-display:"Syne",var(--f-ui);
-  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --f-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,system-ui,sans-serif;
+  --f-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,system-ui,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --t-xs:11px;--t-sm:12px;--t-md:13px;--t-base:14px;--t-lg:16px;--t-xl:20px;--t-2xl:28px;--t-3xl:40px;--t-4xl:64px;
   --lh-tight:1.1;--lh:1.4;
-  --track-caps:.12em;
+  --track-caps:0;
 
   /* elevation */
   --e-0:none;
@@ -76,7 +77,7 @@
 
   /* focus */
   --focus-w:2px;
-  --focus-ring:0 0 0 var(--focus-w) var(--n-acc),0 0 0 calc(var(--focus-w) + 3px) rgba(233,223,203,.18),0 0 18px var(--n-glow);
+  --focus-ring:0 0 0 var(--focus-w) var(--n-acc),0 0 0 calc(var(--focus-w) + 3px) rgba(255,255,255,.14),0 0 18px var(--n-glow);
 
   /* aliases read by older page CSS: one source, no redefinitions in pages */
   --bg:var(--n-bg-2);--panel:var(--n-panel);--raise:var(--n-raise);--line:var(--n-line);--ink:var(--n-ink);--mute:var(--n-mute);--dim:var(--n-dim);

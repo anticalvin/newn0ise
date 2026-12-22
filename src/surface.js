@@ -144,7 +144,7 @@ export function createBall(THREE,RoomEnvironment,size=104){
   const dpr=Math.min(2,devicePixelRatio||1);rn.setPixelRatio(dpr);rn.setSize(size,size,false);
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,20);cam.position.set(0,0,3.2);
   try{const pm=new THREE.PMREMGenerator(rn);sc.environment=pm.fromScene(new RoomEnvironment(),.04).texture;}catch(e){}
-  const k=new THREE.DirectionalLight(0xffffff,2.2);k.position.set(2,3,3);sc.add(k,new THREE.HemisphereLight(0xffffff,0x333338,.5));
+  const k=new THREE.DirectionalLight(0xffffff,1.25);k.position.set(2,3,3);sc.add(k,new THREE.HemisphereLight(0xffffff,0x333338,.15));sc.environmentIntensity=.55;
   const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),new THREE.MeshStandardMaterial({color:0xcfc8bd,roughness:.45,metalness:.1}));
   const g=new THREE.Group();g.add(mesh);sc.add(g);
   const fake={objs:[]},bs=createSurface({THREE,S:fake,objById:()=>null}),obj={id:-999,holder:g,surf:null};fake.objs.push(obj);
@@ -152,5 +152,8 @@ export function createBall(THREE,RoomEnvironment,size=104){
   const draw=now=>{raf=requestAnimationFrame(draw);if(!cv.isConnected){return;}if(cv.offsetParent===null)return;if(now-last<33)return;last=now;
     mesh.rotation.y=now/4000;bs.tick(now/1000);rn.render(sc,cam);};
   raf=requestAnimationFrame(draw);
-  return {el:cv,available:()=>!rn.getContext().isContextLost(),set(st){bs.set(obj,st&&st.m?{...st}:{m:''});},stop(){cancelAnimationFrame(raf);}};
+  /* a still of one look, drawn into a 2D canvas (the picker's swatches) */
+  const snap=(st,out)=>{if(rn.getContext().isContextLost())return false;const was=obj.surf;bs.set(obj,st&&st.m?{...st}:{m:''});mesh.rotation.y=.6;bs.tick(1.2);rn.render(sc,cam);
+    const g2=out.getContext('2d');g2.clearRect(0,0,out.width,out.height);g2.drawImage(cv,0,0,out.width,out.height);bs.set(obj,was&&was.m?{...was}:{m:''});return true;};
+  return {el:cv,snap,available:()=>!rn.getContext().isContextLost(),set(st){bs.set(obj,st&&st.m?{...st}:{m:''});},stop(){cancelAnimationFrame(raf);}};
 }

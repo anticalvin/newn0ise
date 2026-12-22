@@ -14,7 +14,7 @@ const url = process.env.STUDIO_URL || 'http://127.0.0.1:8790/studio-app.html';
       await p.route('https://**/*',r => r.abort());
       if (!phone) {
         await p.goto(new URL('/',url).href);
-        await p.click('#n0Spiral');
+        await p.focus('.en-dock [data-mode=studio]');
         await p.click('#editSignal');
         await p.waitForFunction(() => window.__studioDoc?.doc.name === 'Signal study');
         assert.equal(await p.evaluate(() => window.__studioDoc.doc.layers.filter(l => l.type === 'path').length),27);
