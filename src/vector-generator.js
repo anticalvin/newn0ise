@@ -82,12 +82,28 @@ export const GENERATORS = {
     count:numeric('Lines per set',10,140,1,64), angle:numeric('Set rotation °',0,90,.1,4.5),
     sets:numeric('Sets',2,3,1,2), size:numeric('Size',80,380,1,330),
     bend:numeric('Bend',-60,60,1,0), mask:choice('Frame',['circle','square'],'circle')}},
+  contour:{name:'Contour Lens', parameters:{
+    count:numeric('Contour lines',6,72,1,48), size:numeric('Lens diameter',80,360,1,342),
+    open:numeric('Center opening',.08,.7,.01,.26), aspect:numeric('Height ratio',.35,1.2,.01,.76),
+    warp:numeric('Relief',0,1,.01,.55), lobe:numeric('Ridges',2,9,1,5),
+    drift:angle('Twist through layers °',42), spread:numeric('Contour spacing',.55,2.3,.01,1.18),
+    fold:numeric('Inclination',-.75,.75,.01,.22)}},
   logo:{name:'Logo Marks', parameters:{
     motif:choice('Motif',['orbit','petals','stack','monogram','knot','burst','frames','chevron','wave','dots','hex','link'],'orbit'),
     count:numeric('Elements',1,24,1,5), size:numeric('Size',80,380,1,300),
     gap:numeric('Gap',0,1,.01,.3), twist:angle('Twist °',0), variant:numeric('Variant',0,9,1,0)}}
 };
 
+// A named second ink is discrete by design: exports can isolate either plate without rasterizing.
+export const INK_CONTROLS = Object.freeze({
+  inkColor:'#e87e5b',
+  inkEvery:Object.freeze(numeric('Accent interval',2,16,1,5)),
+  inkWeight:Object.freeze(numeric('Accent weight',.25,3,.05,1.25))
+});
+const hexInk = (raw,label) => {
+  if (typeof raw !== 'string' || !/^#[0-9a-f]{6}$/i.test(raw)) throw Error(label+' must be a six-digit hex color.');
+  return raw.toLowerCase();
+};
 export const STYLE_CONTROLS = {
   stroke:numeric('Stroke width',.2,12,.1,1.65),
   progress:numeric('Stroke progression',-.95,3,.01,.16),
@@ -144,16 +160,19 @@ export function validateDefinition(raw) {
   const specs = GENERATORS[raw.generator].parameters;
   /* settings added in later releases take their defaults when an older definition does not have them */
   const parameters = checkedValues({...defaults(specs),...raw.parameters},specs,'parameter');
-  record(raw.style,['color',...Object.keys(STYLE_CONTROLS)],'style');
-  const {color,...style} = {...defaults(STYLE_CONTROLS),...raw.style};
-  if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) throw Error('Stroke color must be a six-digit hex color.');
+  record(raw.style,['color','twoInk',...Object.keys(INK_CONTROLS),...Object.keys(STYLE_CONTROLS)],'style');
+  const {color,twoInk = false,inkColor = INK_CONTROLS.inkColor,
+    inkEvery = INK_CONTROLS.inkEvery.initial,inkWeight = INK_CONTROLS.inkWeight.initial,...style} = {...defaults(STYLE_CONTROLS),...raw.style};
+  if (typeof twoInk !== 'boolean') throw Error('Two inks must be enabled or disabled.');
+  const ink = checkedValues({inkEvery,inkWeight},{inkEvery:INK_CONTROLS.inkEvery,inkWeight:INK_CONTROLS.inkWeight},'Ink');
   const allowedLocks = [...Object.keys(specs),...Object.keys(STYLE_CONTROLS).map(key => 'style.'+key)];
   const locks = raw.locks ?? [];
   if (!Array.isArray(locks) || locks.length > allowedLocks.length || !locks.every(key => allowedLocks.includes(key))) {
     throw Error('Invalid parameter locks.');
   }
   return {format:VECTOR_FORMAT,version:1,id:raw.id,generator:raw.generator,seed:raw.seed,parameters,
-    style:{color:color.toLowerCase(),...checkedValues(style,STYLE_CONTROLS,'style')},locks:allowedLocks.filter(key => locks.includes(key))};
+    style:{color:hexInk(color,'Stroke color'),...checkedValues(style,STYLE_CONTROLS,'style'),twoInk,inkColor:hexInk(inkColor,'Accent ink'),...ink},
+    locks:allowedLocks.filter(key => locks.includes(key))};
 }
 
 export function parseDefinition(source) {
@@ -429,19 +448,44 @@ function logo(paths,p,seed) {
   }
 }
 
-const generate = {logo,concentric:rings,interference:fields,radial,architecture,field:curvature,transform:sequence,
+// Nested continuous linework. All contours share the seeded ridges but the
+// twist and offset vary across layers, making ridges read like engraved relief.
+function contour(paths,p,seed) {
+  const r = random(seed), seedPhase = r()*full, echo = r()*full;
+  const n = 84, R = p.size/2;
+  for (let i = 0; i < p.count; i++) {
+    const t = i/(p.count-1), radius = R*mix(p.open,1,t**p.spread), twist = degrees(p.drift)*t;
+    const samples = [];
+    for (let j = 0; j < n; j++) {
+      const a = full*j/n, c = Math.cos(a), s = Math.sin(a);
+      const relief = 1+p.warp*(.18*Math.cos(p.lobe*a+seedPhase+twist)
+        + .08*Math.sin((p.lobe+2)*a+echo-twist*2)
+        + .12*Math.sin(2*a-twist)+.075*Math.cos(3*a+echo+twist));
+      const x = radius*c*relief, y = radius*s*relief*p.aspect;
+      samples.push([x+p.fold*y+(1-t)*R*.12, y+p.warp*x*.18*Math.sin(a*2+twist)]);
+    }
+    push(paths,smooth(samples,true),true,t);
+  }
+}
+
+const generate = {logo,contour,concentric:rings,interference:fields,radial,architecture,field:curvature,transform:sequence,
   spiro:spirograph,lissajous,phyllotaxis,flow:flowField,ridges,truchet,rose,moire};
 const rounded = n => Number(n.toFixed(4));
+const isAccent = (style,index) => style.twoInk && (index+1)%style.inkEvery === 0;
 export function generateGeometry(definition) {
   const {generator,parameters,style,seed} = validateDefinition(definition);
   const paths = [];
   generate[generator](paths,parameters,seed);
   const rotation = degrees(style.rotation);
-  return paths.map(({points,closed,t}) => ({
-    points:place(points,0,0,rotation).map(point => point.map(rounded)),
-    closed, stroke:style.color, strokeWidth:rounded(Math.max(.05,style.stroke*(1+style.progress*t))),
-    ...(style.dash > 0 ? {dash:rounded(style.dash)} : {}), ...(style.opacity < 1 ? {strokeOpacity:rounded(style.opacity)} : {})
-  }));
+  return paths.map(({points,closed,t},i) => {
+    const accent = isAccent(style,i);
+    return {
+      points:place(points,0,0,rotation).map(point => point.map(rounded)),
+      closed, stroke:accent ? style.inkColor : style.color,
+      strokeWidth:rounded(Math.max(.05,style.stroke*(1+style.progress*t)*(accent ? style.inkWeight : 1))),
+      ...(style.dash > 0 ? {dash:rounded(style.dash)} : {}), ...(style.opacity < 1 ? {strokeOpacity:rounded(style.opacity)} : {})
+    };
+  });
 }
 
 export function pathData({points,closed,breaks}) {
@@ -496,13 +540,20 @@ export function viewBox(paths) {
 }
 
 /* frame: optional {w,h} from Lab's canvas size. The viewBox is framed to that ratio and the SVG's width and height are the chosen pixels, so the file and the preview agree. */
-export function exportVectorSVG(definition,frame) {
+export function exportVectorSVG(definition,frame,plate) {
   const paths = generateGeometry(definition), base = viewBox(paths);
+  let output = paths;
+  if (plate != null) {
+    const {style} = validateDefinition(definition);
+    if (!style.twoInk || !['primary','accent'].includes(plate)) throw Error('Choose a valid two-ink plate.');
+    output = paths.filter((_,i) => isAccent(style,i) === (plate === 'accent'));
+    if (!output.length) throw Error('This plate has no paths. Adjust the accent interval or add more paths.');
+  }
   if (frame && frame.w > 0 && frame.h > 0) {
     const box = frameViewBox(base,frame.w,frame.h).map(n => Math.round(n*1000)/1000);
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${frame.w}" height="${frame.h}" viewBox="${box.join(' ')}">${geometryMarkup(paths)}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${frame.w}" height="${frame.h}" viewBox="${box.join(' ')}">${geometryMarkup(output)}</svg>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${base[2]}" height="${base[3]}" viewBox="${base.join(' ')}">${geometryMarkup(paths)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${base[2]}" height="${base[3]}" viewBox="${base.join(' ')}">${geometryMarkup(output)}</svg>`;
 }
 
 function random(seed) {

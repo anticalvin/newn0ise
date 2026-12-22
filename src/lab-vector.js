@@ -1,8 +1,9 @@
-import {GENERATORS,STYLE_CONTROLS,MAX_DEFINITION_LENGTH,createDefinition,parseDefinition,
+import {GENERATORS,STYLE_CONTROLS,createDefinition,parseDefinition,
   applyVectorPatch,createVectorVariation,generateGeometry,geometryMarkup,exportVectorSVG,viewBox} from './vector-generator.js';
 import {openVectorTab,returnVector,takeVector} from './vector-handoff.js';
 import {createVectorAPI,connectVectorBridge} from './vector-api.js';
 import {normalize as normCanvas,dimsFor,frameViewBox,mountCanvasControls} from './lab-canvas.js';
+import {MAX_VECTOR_PROJECT_LENGTH,readVectorProject,writeVectorProject} from './lab-vector-project.js';
 
 const STORAGE = 'n0ise-lab-vector-v1';
 const $ = id => document.getElementById(id);
@@ -19,6 +20,8 @@ const presets = [
   ['Sunflower','phyllotaxis',{count:520,spread:7.2,dot:3,growth:1.1}],
   ['Petal storm','phyllotaxis',{shape:'petal',count:260,spread:10,dot:5}],
   ['Wind map','flow',{count:200,steps:36,turbulence:1.6,start:'grid'}],
+  ['Pelagic Atlas','contour',{count:59,open:.18,warp:.78,lobe:4,drift:68,spread:1.14,fold:.37},
+    {color:'#e4e1cd',stroke:.8,progress:.25,rotation:-18,twoInk:true,inkColor:'#ff8969',inkEvery:7,inkWeight:1.55}],
   ['Pulsar','ridges',{count:60,amplitude:95,width:70}],
   ['Maze','truchet',{style:'diagonals',count:18}],
   ['Woven arcs','truchet',{count:14,style:'arcs'}],
@@ -96,8 +99,12 @@ export function mountVectorLab({editor,applyPause}) {
     frameEl.style.width = Math.floor(w)+'px'; frameEl.style.height = Math.floor(h)+'px';
   }
   new ResizeObserver(fitFrame).observe(stage);
-  mountCanvasControls($('vector-size-host'),{get:() => frame,set:v => { frame = v; try { localStorage.setItem('n0ise-lab-vector-frame',JSON.stringify(v)); } catch {} },
-    onChange:() => { rendered = undefined; render(); }});
+  function storeFrame(value) {
+    frame = value;
+    try { localStorage.setItem('n0ise-lab-vector-frame',JSON.stringify(value)); } catch {}
+    rendered = undefined;
+  }
+  const frameControls = mountCanvasControls($('vector-size-host'),{get:() => frame,set:storeFrame,onChange:render});
   const status = text => { $('vector-status').textContent = text; };
   const error = text => { $('vector-error').textContent = text; };
   const readSource = () => editor ? editor.get() : code.value;
@@ -156,7 +163,7 @@ export function mountVectorLab({editor,applyPause}) {
     fitFrame();
     preview.innerHTML = geometryMarkup(geometry);
     $('vector-name').textContent = GENERATORS[shown.generator].name;
-    $('vector-info').textContent = `${geometry.length} paths · seed ${shown.seed}`;
+    $('vector-info').textContent = `${geometry.length} paths${shown.style.twoInk ? ' · two inks' : ''} · seed ${shown.seed}`;
   }
   function syncFields() {
     for (const [key,{group,field,range,lock}] of fields) {
@@ -167,7 +174,13 @@ export function mountVectorLab({editor,applyPause}) {
       lock.textContent = locked ? 'Locked' : 'Lock';
     }
     $('vector-seed').value = definition.seed;
-    $('vector-color').value = definition.style.color;
+    const {color,twoInk,inkColor,inkEvery,inkWeight} = definition.style;
+    $('vector-color').value = color;
+    $('vector-ink-enabled').checked = twoInk;
+    $('vector-ink-color').value = inkColor;
+    $('vector-ink-every').value = inkEvery;
+    $('vector-ink-weight').value = inkWeight;
+    $('vector-ink-fields').hidden = $('vector-plates').hidden = !twoInk;
   }
   function update(rebuild = false) {
     if (rebuild) buildFields();
@@ -185,8 +198,8 @@ export function mountVectorLab({editor,applyPause}) {
     if (!raf) raf = requestAnimationFrame(render);
   }
 
-  function remember(before) {
-    past.push(before);
+  function remember(before,beforeFrame = null) {
+    past.push({definition:before,frame:beforeFrame});
     if (past.length > 60) past.shift();
     future.length = 0;
   }
@@ -208,8 +221,13 @@ export function mountVectorLab({editor,applyPause}) {
   function undo(direction) {
     const [from,to] = direction === 'undo' ? [past,future] : [future,past];
     if (!from.length) return;
-    to.push(definition);
-    setDefinition(from.pop(),{history:false});
+    const next = from.pop();
+    to.push({definition,frame:next.frame ? frame : null});
+    if (next.frame) {
+      storeFrame(next.frame);
+      frameControls.paint();
+    }
+    setDefinition(next.definition,{history:false});
   }
 
   function buildFields() {
@@ -284,8 +302,10 @@ export function mountVectorLab({editor,applyPause}) {
       look.prepend(thumb);
       $('vector-look-list').append(look);
     }
-    for (const [name,key,parameters] of presets) {
-      $('vector-presets').append(button(name,() => setDefinition(applyVectorPatch(createDefinition(key,definition.id),{parameters}))));
+    for (const [name,key,parameters,style] of presets) {
+      $('vector-presets').append(button(name,() => {
+        setDefinition(applyVectorPatch(createDefinition(key,definition.id),style ? {parameters,style} : {parameters}));
+      }));
     }
     mountLogos();
   }
@@ -421,6 +441,7 @@ export function mountVectorLab({editor,applyPause}) {
       const was = base[group][key];
       if (typeof value !== 'number' || typeof was !== 'number') continue;
       const spec = (group === 'parameters' ? GENERATORS[base.generator].parameters : STYLE_CONTROLS)[key];
+      if (!spec) continue; // print ink settings are never randomized
       const blended = was+(value-was)*k;
       patch[group][key] = spec.step === 1 ? Math.round(blended) : blended;
     }
@@ -473,16 +494,24 @@ export function mountVectorLab({editor,applyPause}) {
     finally { event.target.value = definition.seed; }
   });
   $('vector-color').oninput = event => setDefinition(applyVectorPatch(definition,{style:{color:event.target.value}}));
+  $('vector-ink-enabled').onchange = event => setDefinition(applyVectorPatch(definition,{style:{twoInk:event.target.checked}}));
+  $('vector-ink-color').onchange = event => setDefinition(applyVectorPatch(definition,{style:{inkColor:event.target.value}}));
+  for (const [key,id] of [['inkEvery','vector-ink-every'],['inkWeight','vector-ink-weight']]) {
+    $(id).onchange = event => attempt(() => {
+      try { setDefinition(applyVectorPatch(definition,{style:{[key]:event.target.valueAsNumber}})); }
+      finally { event.target.value = definition.style[key]; }
+    });
+  }
   $('vector-paper').onchange = event => $('vector-preview').classList.toggle('light',event.target.checked);
   $('vector-apply').onclick = applySource;
   $('vector-restore').onclick = () => { refreshSource(true); error(''); status('Current definition restored.'); };
   $('vector-save').onclick = () => attempt(() => {
     requireApplied();
-    download(definition.generator+'.n0vector.json',json(definition),'application/json');
+    download(definition.generator+'.n0vector.json',writeVectorProject(definition,frame),'application/json');
     if (!ticket) {
       try { localStorage.setItem(STORAGE,json(definition)); } catch {}
     }
-    status('Vector project downloaded.');
+    status('Vector project downloaded with its canvas size.');
   });
   $('vector-open').onclick = () => $('vector-file').click();
   $('vector-file').onchange = async event => {
@@ -491,19 +520,30 @@ export function mountVectorLab({editor,applyPause}) {
     if (!file) return;
     try {
       requireApplied();
-      if (file.size > MAX_DEFINITION_LENGTH) throw Error('Vector definition exceeds 16 KB.');
-      const before = definition;
-      const next = parseDefinition(await file.text());
-      if (before !== definition || !active) throw Error('The generator changed while opening the file. Open it again.');
+      if (file.size > MAX_VECTOR_PROJECT_LENGTH) throw Error('Vector project exceeds 17 KB.');
+      const before = definition, beforeFrame = frame;
+      const {definition:next,frame:openedFrame} = readVectorProject(await file.text());
+      if (before !== definition || beforeFrame !== frame || !active) throw Error('The drawing changed while opening the file. Open it again.');
       requireApplied();
-      setDefinition(ticket ? {...next,id:definition.id} : next,{source:true});
+      const changeFrame = openedFrame && json(openedFrame) !== json(frame);
+      if (changeFrame) {
+        remember(definition,frame);
+        storeFrame(openedFrame);
+        frameControls.paint();
+      }
+      setDefinition(ticket ? {...next,id:definition.id} : next,{source:true,history:!changeFrame});
       status('Vector project opened.');
     } catch (failure) { error(failure.message); }
   };
-  $('vector-svg').onclick = () => attempt(() => {
+  const saveSVG = plate => attempt(() => {
     requireApplied();
-    download(definition.generator+'.svg',exportVectorSVG(definition,dimsFor(frame)),'image/svg+xml');
+    const name = definition.generator+(plate ? '-'+plate+'-ink' : '')+'.svg';
+    download(name,exportVectorSVG(definition,dimsFor(frame),plate),'image/svg+xml');
+    status(plate ? (plate === 'primary' ? 'Main' : 'Accent')+' ink SVG downloaded.' : 'Vector SVG downloaded.');
   });
+  $('vector-svg').onclick = () => saveSVG();
+  $('vector-svg-primary').onclick = () => saveSVG('primary');
+  $('vector-svg-accent').onclick = () => saveSVG('accent');
   $('vector-copy').onclick = async () => {
     try {
       requireApplied();

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import './lab-print.test.mjs';
 import {GENERATORS,applyVectorPatch,createDefinition,createVectorVariation,exportVectorSVG,generateGeometry,
   parseDefinition,viewBox} from '../../src/vector-generator.js';
 import {createVectorAPI} from '../../src/vector-api.js';
 
-test('six vector families produce deterministic and bounded editable anchors and SVG', () => {
+test('all vector families produce deterministic and bounded editable anchors and SVG', () => {
   for (const [generator,{parameters}] of Object.entries(GENERATORS)) {
     const definition = createDefinition(generator,'test-project');
     const reload = parseDefinition(JSON.stringify(definition));
