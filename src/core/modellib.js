@@ -35,7 +35,8 @@ export function createModels(app) {
     let list = [...A().items.values()].filter(m => (!o.category || norm(m.category) === norm(o.category)) && (!o.kind || (m.kind || kindOf(m)) === o.kind) && (!o.source || rec(m).source === o.source));
     if (!toks.length) list.sort((a, b) => (b.category === 'furniture') - (a.category === 'furniture'));
     if (toks.length) list = list.map(m => [m, score(m, q, toks)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-    const out = list.slice(0, lim).map(rec); for (const x of out) if (!x.size) { try { x.size = A().size(x.id).map(r3); } catch (e) { /* not loaded */ } }
+    const offset = Math.max(0, Math.floor(+o.offset || 0));
+    const out = list.slice(offset, offset + lim).map(rec); for (const x of out) if (!x.size) { try { x.size = A().size(x.id).map(r3); } catch (e) { /* not loaded */ } }
     return { ok: true, count: list.length, shown: out.length, models: out, hint: out.length ? 'Add one with {"cmd":"model.add","name":"' + out[0].id + '","at":[0,0]}' : 'Nothing matched. Try model.categories, a shorter word, or source:"polyhaven" for online models.' };
   };
   let ph = null;
