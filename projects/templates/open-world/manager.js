@@ -981,7 +981,7 @@ export class GeoWorld {
     $('#gslow').onclick = () => { const r = this.graph.nearest(this.walker.x, this.walker.z, 40); if (!r) return this.say('No mapped street within 40 m. Road tools work in the detailed regions.', 3500); ex({ cmd: 'world.road.edit', id: r.edge.way, patch: { speed: 8 } }); };
     $('#gcrowd').onclick = () => ex({ cmd: 'world.building.populate', x: this.walker.x + Math.sin(this.walker.yaw) * 6, z: this.walker.z + Math.cos(this.walker.yaw) * 6, count: 8 });
     $('#gpanel').onclick=()=>this.panel();
-    $('#gspawn').onclick = () => { const f = this.walker; this.driving = false; this.car.x = f.x + Math.cos(f.yaw) * 3.2; this.car.z = f.z - Math.sin(f.yaw) * 3.2; this.car.yaw = f.yaw; this.car.speed = 0; this.car.y = this.groundAt(this.car.x, this.car.z); this.car.root.visible = true; this.say('Car placed beside you · F to get in', 3000); };
+    $('#gspawn').onclick = () => { finishDoor(this); const f = this.walker; this.driving = false; this.car.x = f.x + Math.cos(f.yaw) * 3.2; this.car.z = f.z - Math.sin(f.yaw) * 3.2; this.car.yaw = f.yaw; this.car.speed = 0; this.car.y = this.groundAt(this.car.x, this.car.z); this.car.root.visible = true; this.say('Car placed beside you · F to get in', 3000); };
     $('#gboost').onclick = e => { this.boost = this.boost === 1 ? 3 : this.boost === 3 ? 8 : 1; e.target.textContent = 'Boost ×' + this.boost; e.target.setAttribute('aria-pressed', this.boost > 1); };
     $('#gundo').onclick = () => { this.a.undo(); };
     // the confirm prompt and the keys that belong to the world
@@ -993,13 +993,6 @@ export class GeoWorld {
       if (this.prompting && e === this.askEv) return;       // the very key press that opened the prompt must not also answer it
       if (this.prompting) { if (k === 'e' || k === 'enter') { e.preventDefault(); e.stopImmediatePropagation(); this.answerPrompt(true); } else if (k === 'escape' || k === 'n') { e.preventDefault(); e.stopImmediatePropagation(); this.answerPrompt(false); } return; }
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      // The streamed world owns play input even when the local scene is in Edit.
-      if (k === 'f' && this.ready && this.mode === 'play' && !this.a.ui.modalOpen() &&
-          !e.target.isContentEditable && !this.a.map?.el?.classList.contains('on')) {
-        e.preventDefault(); e.stopImmediatePropagation();
-        this.say(this.interact().msg, 2200);
-        return;
-      }
       if ((k === 'k' || k === 'y') && this.mode === 'play' && !this.a.ui.modalOpen()) {
         e.preventDefault(); e.stopImmediatePropagation();
         this.tour.start(k === 'k' ? 'bike' : 'plane');

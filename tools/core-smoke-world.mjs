@@ -198,3 +198,20 @@ t('world: stealing a car pulls the driver out, raises a star, the driver chases 
  if(g.police.heat<1)return 'stealing a car raised heat only '+g.police.heat;if(g.law.drivers.length!==1)return 'no angry driver';const d=g.law.drivers[0];if(!d.ac.brain||!d.ac.brain.aggro)return 'driver is not aggressive';
  for(let i=0;i<60;i++)g.law.update(1);if(g.law.drivers.length)return 'the driver never gave up';if(g.law.stats.gaveUp!==1)return 'gave-up not counted';
  g.driving=false;g.police.heat=0;g.sim.events.emit('fight',w.x,w.z,{strength:.6,radius:35,ttl:12,by:'player'});await wait(1500);if(g.police.stars<1)return 'one punch did not make you wanted: heat '+g.police.heat;return true}`);
+
+t('world: ASTRA F takes the lift and opens a car door', '/core.html?start=world&resume=1', `async()=>{${UP}
+ if(!(await up()))return 'world unavailable';
+ const g=n0.geo, press=()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'f',code:'KeyF',bubbles:true,cancelable:true}));
+ if(!g.home){n0.exec({cmd:'world.goto',place:'16 on Bree'});if(!(await up()))return 'travel failed';}
+ if(!g.home)return 'missing penthouse';
+ const props=g.home.group;
+ for(let i=0;i<120&&!props.getObjectByName('book_encyclopedia_set_01');i++)await new Promise(r=>setTimeout(r,250));
+ if(!props.getObjectByName('boombox'))return 'model load failed';
+ const calls=[], use=g.interact.bind(g);
+ g.interact=()=>{const r=use();calls.push(r.msg);return r};
+ if(!g.home)return 'left apartment without key';
+ press();if(g.home||calls.length!==1||g.boarding)return 'lift '+JSON.stringify(calls);
+ document.getElementById('gspawn').click();
+ press();if(!g.driving||!g.boarding?.enter||calls.length!==2)return 'car entry failed '+JSON.stringify([g.msg,g.driving,g.boarding?.enter,calls]);
+ return true;
+}`);
