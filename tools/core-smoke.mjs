@@ -134,6 +134,7 @@ const fs=await import('node:fs');let extra=[];
 try{const ex=await import('./core-smoke-extra.mjs');extra=ex.tests||[];}catch(e){}
 try{const wx=await import('./core-smoke-world.mjs');extra=extra.concat(wx.tests||[]);}catch(e){}
 try{const kt=await import("./core-smoke-kits.mjs");extra=extra.concat(kt.tests||[]);}catch(e){console.error("kits tests failed to load:",e.message);}
+try{const bw=await import('./core-smoke-blackwater.mjs');extra=extra.concat(bw.tests||[]);}catch(e){console.error('blackwater tests failed to load:',e.message);}
 try{const mv=await import("./core-smoke-moves.mjs");extra=extra.concat(mv.tests||[]);}catch(e){console.error("moves tests failed to load:",e.message);}
 try{const sm=await import('./core-smoke-summit.mjs');extra=extra.concat(sm.tests||[]);}catch(e){console.error('summit tests failed to load:',e.message);}
 try{const pk=await import('./core-smoke-peaks.mjs');extra=extra.concat(pk.tests||[]);}catch(e){console.error('peaks tests failed to load:',e.message);}

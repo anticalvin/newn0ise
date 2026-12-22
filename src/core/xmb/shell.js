@@ -248,9 +248,9 @@ export function mountXmb(n0) {
       cats.push({ id: 'play', label: 'Development', icon: 'lab', items: [
         { id:'demo-lock', label:S.unlocked ? 'Lock demos' : 'Unlock demos', icon:'game', desc:'Experimental worlds and labs. The first visit sets a password for this browser only. Direct links remain public.', open:toggleDemos },
         ...(S.unlocked ? [
-        { id:'quay-job', label:'Blackwater', icon:'car', desc:'The Quay Job · Fight security, steal the diamond and outrun the patrol.', open:launch('blackwater') },
+        { id:'quay-job', label:'Blackwater', icon:'car', desc:'The Quay Job · One diamond, two guards and a way out. Go in quietly or don’t.', open:launch('blackwater') },
         { id:'harbour-run', label:'Breakwater', icon:'car', desc:'Race the dock clock. Cross Amber, Teal and Coral in 90 seconds. F to drive, hold Q for weapons.', open:launch('breakwater') },
-        { id:'blackwater', label:'Edit Blackwater', icon:'car', desc:'Explore the jewellery store, guard posts and pursuit route.', open:launch('project:blackwater') },
+        { id:'blackwater', label:'Edit Blackwater', icon:'car', desc:'Change the shop, streets, guards and boathouse, then play your version.', open:launch('project:blackwater') },
         { id:'breakwater', label:'Edit Breakwater', icon:'car', desc:'Inspect the harbour course, change checkpoints in Build → Game, then export your own version.', open:launch('project:breakwater') },
         ...LABS.map(([id, n, ic, d]) => ({ id: 'l:' + id, label: n, icon: ic === 'game' ? 'lab' : ic, desc: d, open: launch(id) })),
         ...EXAMPLES.map(([id, name, ic, d]) => ({ id: 'ex:' + id, label: name, icon: ic, desc: d, open: launch(id), ctx: [{ id: 'open', label: 'Open', icon: 'open', run: launch(id) }, { id: 'duplicate', label: 'Duplicate to Projects', icon: 'duplicate', hidden: ['world', 'leviathan', 'first-light', 'horde', 'horde-tps'].includes(id), run: async () => { await ws.launch(id); setTimeout(async () => { const r = await a.projects.save(name + ' copy'); ui.toast(r.msg); }, 2500); } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(name, [['Name', name], ['About', d]]) }] }))] : [])] });

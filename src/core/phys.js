@@ -157,7 +157,13 @@ export class Phys {
       this.cc.computeColliderMovement(a.col, want);
       a.soma?.contacts(this.cc);
     }
-    const m = carried || this.cc.computedMovement(), grounded = !!carried || this.cc.computedGrounded();
+    let m = carried || this.cc.computedMovement(), grounded = !!carried || this.cc.computedGrounded();
+    // The controller's own auto-step needs a fair push, so at a stroll it stopped dead at a kerb. Feet blocked by something low: climb it at a natural rate.
+    const wantH = Math.hypot(want.x, want.z);
+    if (!carried && wantH > 2e-3 && a.vel.y <= 0 && (a.onGround || grounded) && Math.hypot(m.x, m.z) < wantH * 0.85) {
+      const r = (RAD * (a.fscale || 1) + 0.09) / wantH, top = this.groundAt(a.pos.x + want.x * r, a.pos.z + want.z * r, a.pos.y + 0.42, 0.44), rise = top === null ? 0 : top - a.pos.y;
+      if (rise > 0.015 && rise < 0.4) { this.cc.computeColliderMovement(a.col, { x: want.x, y: Math.min(rise + 0.03, dt * 2.4), z: want.z }); const up = this.cc.computedMovement(); if (up.y > 1e-3) { m = up; grounded = true; } }
+    }
     a.pos.x += m.x; a.pos.y += m.y; a.pos.z += m.z; a.wasGround = a.onGround;
     if (grounded && a.vel.y <= 0) { a.vel.y = 0; a.onGround = true; } else if (!grounded) a.onGround = false;
     if (a.vel.y > 0 && m.y < want.y - 1e-3) a.vel.y = 0;                       // bumped a ceiling
@@ -166,13 +172,13 @@ export class Phys {
     a.body.setNextKinematicTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z });
   }
   teleport(a) { if (a && a.body) a.body.setTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z }, true); }
-  // Vehicles are stiff, so they want 2 sub-steps; but only while one is awake near the player or being driven. Far traffic and parked cars do fine on one (checked every 15 steps).
+  // Vehicles are stiff, so they want 2 sub-steps; but only while one is awake near the player, being driven or under power (on one step the tyres of a car pulling away only spin). Parked cars do fine on one (checked every 15 steps).
   needSubsteps() {
     if (!this.pre.length) return false;
     if ((this._subChk = (this._subChk || 0) - 1) > 0) return this._subOn;
     this._subChk = 15; const p = this.a.player, cars = this.a.lv && this.a.lv.rt && this.a.lv.rt.cars; if (!cars || !p) return this._subOn = true;
     if (this.a.driving) return this._subOn = true;
-    for (const c of cars) { if (!c.body || c.body.isSleeping()) continue; if (c.driven || Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 45) return this._subOn = true; }
+    for (const c of cars) { if (!c.body || c.body.isSleeping()) continue; if (c.driven || c.ai || Math.abs(c.input.thr) > 0.05 || c.speed > 3 || Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 45) return this._subOn = true; }
     return this._subOn = this.pre.length > 0 && !cars.length;   // platforms and other hooks outside the car list keep the finer step
   }
   // ---- step ----

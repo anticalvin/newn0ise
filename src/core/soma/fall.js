@@ -5,6 +5,7 @@ import { SomaRig, bodyDef } from './rig.js';
 // for a bounded number of articulated bodies in the same Rapier world.
 const MAX_FALLS = 5;
 const PARTS = (4 << 16) | 0xfffb;
+const TOP = 13, SPIN = 24;   // the fastest a part of a falling body may go (m/s, rad/s)
 const forward = new THREE.Vector3(0, 0, 1);
 const pos = new THREE.Vector3(), axis = new THREE.Vector3(), inv = new THREE.Quaternion();
 const STEP = [
@@ -45,6 +46,7 @@ export function startPhysicalFall(actor, direction, speed, opts = {}) {
   }
   if (opts.point && opts.impulse) pushRagdoll(actor, opts.point, opts.dir || direction, opts.impulse, rig);
   const bracing = dt => {
+    tame(rig);
     if (actor.stateT < .16) rig.drive(dt);
     else if (actor.soma && !opts.dead && actor.stateT < .42) actor.soma.protect(rig,dt);
   };
@@ -58,6 +60,18 @@ export function startPhysicalFall(actor, direction, speed, opts = {}) {
   return true;
 }
 
+// A limb that starts inside a wall or a table is pushed out by the solver, sometimes at hundreds of metres a second, and takes the person with it. Nothing a body does is that fast.
+function tame(rig) {
+  const p = rig.parts.pelvis.translation();
+  for (const b of Object.values(rig.parts)) {
+    const v = b.linvel(), w = b.angvel(), s = Math.hypot(v.x, v.y, v.z), r = Math.hypot(w.x, w.y, w.z);
+    if (!(s < TOP)) { const k = Number.isFinite(s) ? TOP / s : 0; b.setLinvel({ x: k && v.x * k, y: k && v.y * k, z: k && v.z * k }, true); }
+    if (!(r < SPIN)) { const k = Number.isFinite(r) ? SPIN / r : 0; b.setAngvel({ x: k && w.x * k, y: k && w.y * k, z: k && w.z * k }, true); }
+    const t = b.translation(), d = Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z);
+    if (d > 1.7) { const k = .6 / d; b.setTranslation({ x: p.x + (t.x - p.x) * k, y: p.y + (t.y - p.y) * k, z: p.z + (t.z - p.z) * k }, true); b.setLinvel(rig.parts.pelvis.linvel(), true); }
+  }
+}
+
 // the blow itself: an impulse at the contact point, on the body part nearest to it (a punch to the head turns the head, a shot to the leg takes the leg)
 export function pushRagdoll(actor, point, dir, impulse, rig = actor.fall && actor.fall.rig) {
   if (!rig) return false; let best = null, bd = 9;
@@ -68,7 +82,7 @@ export function pushRagdoll(actor, point, dir, impulse, rig = actor.fall && acto
 
 export function tickPhysicalFall(actor, dt) {
   const { rig, headroom } = actor.fall, ph = actor.app.phys;
-  actor.stateT += dt;
+  actor.stateT += dt; tame(rig);
   const center = rig.parts.pelvis.translation(), v = rig.parts.pelvis.linvel();
   const floor = actor.soma?.floor(center) ?? ph.groundAt(center.x, center.z, center.y + .12, 3);
   // safety net: a body that got below the ground (a huge frame step, a world that was rebuilt under it) is lifted back onto it instead of falling forever
