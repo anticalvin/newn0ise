@@ -2,6 +2,178 @@
  "generated": "node tools/projects-index.mjs",
  "projects": [
   {
+   "id": "starter-third",
+   "name": "Third person",
+   "template": "third-person",
+   "route": "blank",
+   "commands": [
+    {
+     "cmd": "entity.create",
+     "prefab": "spawn.player",
+     "position": [
+      0,
+      0,
+      7
+     ],
+     "parameters": {}
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.stairs",
+     "position": [
+      0,
+      0,
+      2
+     ],
+     "parameters": {
+      "width": 3,
+      "length": 4,
+      "height": 1.2,
+      "steps": 8
+     },
+     "rotationDeg": [
+      0,
+      180,
+      0
+     ]
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.block",
+     "position": [
+      0,
+      0,
+      -1.5
+     ],
+     "parameters": {
+      "size": [
+       4,
+       1.2,
+       3
+      ],
+      "color": "#53736c"
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.platform",
+     "position": [
+      0,
+      0.9,
+      -4.6
+     ],
+     "parameters": {
+      "size": [
+       3,
+       0.3,
+       3
+      ],
+      "travel": [
+       0,
+       0,
+       -4
+      ],
+      "period": 6
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.block",
+     "position": [
+      0,
+      0,
+      -12
+     ],
+     "parameters": {
+      "size": [
+       5,
+       1.2,
+       3.6
+      ],
+      "color": "#53736c"
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.pillar",
+     "position": [
+      -2,
+      1.2,
+      -12
+     ],
+     "parameters": {
+      "size": [
+       0.34,
+       3,
+       0.34
+      ],
+      "color": "#ec8045"
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "prop.crate",
+     "position": [
+      -4,
+      0,
+      2
+     ],
+     "parameters": {}
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.pillar",
+     "position": [
+      2,
+      1.2,
+      -12
+     ],
+     "parameters": {
+      "size": [
+       0.34,
+       3,
+       0.34
+      ],
+      "color": "#ec8045"
+     }
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "prop.crate",
+     "position": [
+      4,
+      0,
+      2
+     ],
+     "parameters": {}
+    },
+    {
+     "cmd": "entity.create",
+     "prefab": "build.block",
+     "position": [
+      0,
+      4.2,
+      -12
+     ],
+     "parameters": {
+      "size": [
+       4.34,
+       0.32,
+       0.34
+      ],
+      "color": "#ec8045"
+     }
+    }
+   ],
+   "status": "experimental",
+   "systems": [
+    "physics",
+    "character"
+   ],
+   "about": "Editable stair course with a moving platform and an orange finish arch.",
+   "manifest": "projects/starter-third/project.n0project.json"
+  },
+  {
    "id": "soma-03",
    "name": "SOMA / 03",
    "template": "level",

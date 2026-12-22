@@ -3,7 +3,21 @@
 import fs from 'node:fs';
 const car = [{ cmd: 'entity.create', prefab: 'build.ramp', position: [0, 0, -14], parameters: { size: [6, 2, 10] } }, { cmd: 'entity.create', prefab: 'build.block', position: [12, 0, -8], parameters: { size: [4, 1, 4] } }, { cmd: 'entity.create', prefab: 'build.cylinder', position: [-10, 0, -6] }, { cmd: 'entity.create', prefab: 'vehicle.car', position: [0, 0, 6] }, { cmd: 'entity.create', prefab: 'spawn.player', position: [4, 0, 8] }];
 import { course } from './soma-course.mjs';
+const piece = (prefab,position,parameters={}) => ({cmd:'entity.create',prefab,position,parameters});
+const traversal = [
+  piece('spawn.player',[0,0,7]),
+  {...piece('build.stairs',[0,0,2],{width:3,length:4,height:1.2,steps:8}),rotationDeg:[0,180,0]},
+  piece('build.block',[0,0,-1.5],{size:[4,1.2,3],color:'#53736c'}),
+  piece('build.platform',[0,.9,-4.6],{size:[3,.3,3],travel:[0,0,-4],period:6}),
+  piece('build.block',[0,0,-12],{size:[5,1.2,3.6],color:'#53736c'}),
+  ...[-1,1].flatMap(side=>[
+    piece('build.pillar',[side*2,1.2,-12],{size:[.34,3,.34],color:'#ec8045'}),
+    piece('prop.crate',[side*4,0,2]),
+  ]),
+  piece('build.block',[0,4.2,-12],{size:[4.34,.32,.34],color:'#ec8045'}),
+];
 const SEEDS = [
+  ['starter-third','Third person','third-person','blank','experimental',['physics','character'],'Editable stair course with a moving platform and an orange finish arch.',traversal],
   ['soma-03', 'SOMA / 03', 'level', 'blank', 'experimental', ['physics', 'character'], 'Moving support, contact and recovery trials.', course()],
   ['blank-level', 'Blank level', 'level', 'blank', 'ready', ['physics', 'character', 'combat', 'weapons', 'vehicle', 'rules'], 'Empty grid floor: build a level and Play it.'],
   ['coast-demo', 'Coast demo', 'third-person', 'coast', 'ready', ['physics', 'character', 'combat'], 'Sculptable island with beach props, crates, a dummy and a brawler.'],

@@ -52,3 +52,20 @@ const html=await n0.exec({cmd:'project.exportPlayer',download:false,returnHtml:t
 a.assets.items.delete('laser');a.assets.cache.delete('laser');a.importer.items.clear();const n=await a.importer.restore();if(n<1||!a.assets.has('laser'))return 'not restored from storage: '+n;
 const st=await import('/src/core/projectstore.js');const z=st.exportZip({manifest:st.newManifest('t'),scenes:{main:doc}},a.importer.bundle(new Set(['laser'])));const back=st.importZip(z);if(!back.assets.length||back.assets[0].meta.id!=='laser')return '.n0project lost the asset';
 await a.importer.remove('laser');await ex({cmd:'undo'});return true}`);
+
+t('starter-third: edit, play a moving platform and stop without losing edits','/core.html?start=blank',`async()=>{
+  const a=n0.app, wait=ms=>new Promise(r=>setTimeout(r,ms));
+  for(let i=0;i<80&&!a.phys.ready;i++)await wait(250);
+  const result=await n0.exec({cmd:'project.open',id:'starter-third'});
+  if(!result.ok||a.mode!=='edit'||a.entities.size!==10)return 'open '+result.msg+' '+a.entities.size;
+  const before=JSON.stringify(a.entities.list());
+  a.hold=true;a.lv.play();
+  for(let i=0;i<30;i++)a.fixedStep({},false);
+  const platform=a.lv.rt?.platforms[0];
+  if(!platform||a.shooter.active)return 'missing platform or unexpected first person';
+  const z=platform.mesh.position.z;
+  for(let i=0;i<90;i++)a.fixedStep({},false);
+  if(Math.abs(platform.mesh.position.z-z)<.2)return 'platform did not travel';
+  a.lv.stop();
+  return a.mode==='edit'&&before===JSON.stringify(a.entities.list())||'authored data changed';
+}`);
