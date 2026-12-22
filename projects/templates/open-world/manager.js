@@ -240,7 +240,7 @@ export class GeoWorld {
     c.yaw=h.angle+Math.PI-.38; c.pitch=.08;
     Object.assign(this.walker,{x:h.x-3*Math.sin(h.angle),z:h.z-3*Math.cos(h.angle),y:h.y,vx:0,vy:0,vz:0});
     this.hud.querySelector('#ghome').textContent='Street';
-    this.say('16 on Bree · Street to take the lift down',3500);
+    this.say('16 on Bree · F or Street to take the lift down',3500);
   }
   leave() { finishDoor(this);this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; this.save(); this.street(); this.exitGod(true); this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
@@ -993,6 +993,13 @@ export class GeoWorld {
       if (this.prompting && e === this.askEv) return;       // the very key press that opened the prompt must not also answer it
       if (this.prompting) { if (k === 'e' || k === 'enter') { e.preventDefault(); e.stopImmediatePropagation(); this.answerPrompt(true); } else if (k === 'escape' || k === 'n') { e.preventDefault(); e.stopImmediatePropagation(); this.answerPrompt(false); } return; }
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      // The streamed world owns play input even when the local scene is in Edit.
+      if (k === 'f' && this.ready && this.mode === 'play' && !this.a.ui.modalOpen() &&
+          !e.target.isContentEditable && !this.a.map?.el?.classList.contains('on')) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        this.say(this.interact().msg, 2200);
+        return;
+      }
       if ((k === 'k' || k === 'y') && this.mode === 'play' && !this.a.ui.modalOpen()) {
         e.preventDefault(); e.stopImmediatePropagation();
         this.tour.start(k === 'k' ? 'bike' : 'plane');
