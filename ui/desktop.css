@@ -174,3 +174,10 @@ body[data-fail] #boot{pointer-events:auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #desk.reduce *{animation:none!important;transition:none!important}
 #desk.idle .spin{animation-play-state:paused}
+
+/* Keep a Core startup error in the same visual lane as its loading status. */
+.appframe[data-app="core"] :is(.apploading,.apperror){background:radial-gradient(ellipse at 42% 35%,#273536 0%,#11191e 50%,#0c1015 100%);color:#f3f3ef}
+.appframe[data-app="core"] .apploading .muted,.appframe[data-app="core"] .apperror p{color:#c8d2d4}
+.appframe[data-app="core"] .apperror b{font-size:18px}
+.appframe[data-app="core"] .apperror button,#desk .appframe[data-app="core"] .apperror button{min-height:44px;min-width:44px;padding:0 14px;border:1px solid #7b969a;border-radius:7px;background:#1e2e34;color:#f3f3ef;box-shadow:none;text-shadow:none;font:inherit;cursor:pointer}
+.appframe[data-app="core"] .apperror button:focus-visible,#desk .appframe[data-app="core"] .apperror button:focus-visible{outline:2px solid #c1eef0;outline-offset:3px}

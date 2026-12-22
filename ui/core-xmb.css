@@ -1064,3 +1064,15 @@ body:not([data-game]) #dh-clock{top:calc(60px + env(safe-area-inset-top))}
     top:var(--ws-compact-top);right:max(8px,env(safe-area-inset-right));bottom:calc(52px + env(safe-area-inset-bottom));left:auto;width:min(40vw,340px);max-height:none;
   }
 }
+
+/* While Core loads, keep the same dark identity as its launcher, with an honest status. */
+#core-startup{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:auto;background:radial-gradient(ellipse at 42% 35%,#273536 0%,#11191e 50%,#0c1015 100%);color:#f3f3ef;padding:24px;text-align:center;font:16px/1.45 system-ui,sans-serif}
+#core-startup[hidden],#core-startup-actions[hidden],#core-startup-actions [hidden]{display:none}
+.core-startup-inner{max-width:34ch}
+.core-startup-mark{margin:0 0 12px;font-size:30px;font-weight:650;letter-spacing:-.04em}
+.core-startup-mark span{margin-left:5px;font-size:13px;letter-spacing:.2em;color:#b7dbdd}
+#core-startup-title{margin:0;font-size:21px;font-weight:630}
+#core-startup-status{margin:10px 0 0;color:#c8d2d4}
+#core-startup-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+#core-startup-actions :is(a,button){display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #7b969a;border-radius:7px;background:#1e2e34;color:#f3f3ef;font:inherit;text-decoration:none;cursor:pointer}
+#core-startup-actions :is(a,button):focus-visible{outline:2px solid #c1eef0;outline-offset:3px}
