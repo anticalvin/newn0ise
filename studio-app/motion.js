@@ -45,6 +45,7 @@
         <button data-nst="play" title="Play or pause (Space)" aria-label="Play">▶</button>
         <span class="nst-time" id="nst-clock">00:00:00:00</span>
         <span class="nst-sep"></span>
+        <button data-nst="animate" title="Animate a title or edit its opacity keys">Animate…</button>
         <button data-nst="split" title="Split at playhead (S)" aria-label="Split at playhead">✂</button>
         <button data-nst="delete" title="Delete selected clip" aria-label="Delete selected clip">⌫</button>
         <button data-nst="loop" title="Loop playback" aria-label="Loop" aria-pressed="false">↻</button>
@@ -82,6 +83,86 @@
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
   }
   toggle.onclick = () => setOpen(!open);
+
+  /* An additive motion starter and a real per-title opacity track. The project owns
+     the keys; scrubbing/recording are read-only and mutate no text styling. */
+  const motionDialog = el('dialog','nst-animate');
+  motionDialog.setAttribute('aria-labelledby','nst-animate-title');
+  motionDialog.innerHTML = `
+    <div class="nst-dialog-head"><h2 id="nst-animate-title">Animate a title</h2><button type="button" aria-label="Close animation editor" data-act="done">×</button></div>
+    <p>Add two editable layers: a slowly pulsing title and a full-frame moving ink background.</p>
+    <button type="button" data-act="starter">＋ Add motion title and background</button>
+    <hr><label>Text layer<select data-field="layer"></select></label>
+    <fieldset><legend>Opacity keyframes</legend>
+      <label>Saved keys<select data-field="keys"></select></label>
+      <div class="nst-pair"><label>Time (seconds)<input data-field="time" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>Opacity (% of layer)<input data-field="value" type="number" min="0" max="100" step="1" inputmode="decimal"></label></div>
+      <div class="nst-pair"><button type="button" data-act="write">Set key</button><button type="button" data-act="remove">Remove key</button></div>
+    </fieldset><p class="nst-key-status" role="status"></p>`;
+  document.body.append(motionDialog);
+  const field = id => motionDialog.querySelector('[data-field="'+id+'"]'), act = id => motionDialog.querySelector('[data-act="'+id+'"]');
+  const feedback = msg => motionDialog.querySelector('[role=status]').textContent = msg;
+  const keyLayer = () => doc().layers.find(l => l.type === 'text' && l.id === field('layer').value);
+  const snapFrame = t => StudioDocument.keyTick(Math.round(t*fps())/fps());
+  const absTime = (l,key) => StudioDocument.keyTick(key.t+(l.start || 0)-(l.opacityKeyOffset || 0));
+  const onClip = (l,t) => { const c = clipOf(l); return t >= c.start-.000001 && t <= Math.min(doc().duration,c.start+c.dur)+.000001; };
+  const matchKey = (l,t) => (l.opacityKeys || []).find(k => Math.abs(absTime(l,k)-t)<.5/fps());
+  function loadKey(t) {
+    const l = keyLayer(); if (!l) return;
+    const c = clipOf(l), end = Math.min(doc().duration,c.start+c.dur);
+    if (c.start > end) { motionDialog.querySelector('fieldset').disabled = true; feedback('This clip starts after the end of the sequence.'); return; }
+    t = clamp(t,c.start,end); const key = matchKey(l,t);
+    field('time').min = c.start; field('time').max = end;
+    field('time').value = StudioDocument.keyTick(t); field('value').value = Math.round(StudioDocument.keyValue(l,t));
+    field('keys').value = key ? String(absTime(l,key)) : '';
+    act('remove').disabled = !key; act('write').textContent = key ? 'Update key' : 'Set key';
+  }
+  function keyEditor(selected,t) {
+    const texts = doc().layers.filter(l => l.type === 'text'), sel = field('layer');
+    sel.replaceChildren(...texts.map(l => new Option(l.name+(l.locked ? ' · locked' : ''),l.id)));
+    if (texts.some(l => l.id === selected)) sel.value = selected;
+    const l = keyLayer(); motionDialog.querySelector('fieldset').disabled = !l || l.locked;
+    const keys = (l?.opacityKeys || []).filter(k => onClip(l,absTime(l,k)));
+    field('keys').replaceChildren(new Option('Choose a key…',''),...keys.map(k => new Option(absTime(l,k)+'s · '+k.v+'%',String(absTime(l,k)))));
+    if (l) loadKey(t);
+    else { field('time').value = ''; field('value').value = ''; }
+    feedback(!l ? 'Add a motion title, or select a text layer in your project.' : l.locked ? 'Unlock this text layer to edit its keys.' : 'Values interpolate between keys. Edits are undoable.');
+  }
+  function showAnimate() {
+    if (exporting) return; pause();
+    keyEditor(M().selection.find(id => doc().layers.some(l => l.id === id && l.type === 'text')),time());
+    motionDialog.showModal();
+  }
+  act('done').onclick = () => motionDialog.close();
+  field('layer').onchange = () => { const l = keyLayer(); if (l) { M().select([l.id]); keyEditor(l.id,time()); } };
+  field('time').onchange = () => { const v = field('time').valueAsNumber; if (Number.isFinite(v)) { loadKey(snapFrame(v)); seek(+field('time').value); } };
+  field('keys').onchange = () => { if (field('keys').value !== '') { const t = +field('keys').value; loadKey(t); seek(t); } };
+  function editKey(remove) {
+    const l = keyLayer(), t = +field('time').value, v = field('value').valueAsNumber;
+    if (!l || l.locked || !Number.isFinite(t) || !field('time').value || !onClip(l,t) || !remove && (!Number.isFinite(v) || v < 0 || v > 100)) {
+      feedback('Enter a time inside the clip and an opacity from 0 to 100%.'); return;
+    }
+    const at = matchKey(l,t), keys = (l.opacityKeys || []).filter(k => k !== at);
+    if (!remove) {
+      if (keys.length >= 256) { feedback('This track already has 256 keys. Remove one before adding another.'); return; }
+      keys.push({t:at ? at.t : StudioDocument.localKeyTime(l,t),v});
+    } else if (!at) return;
+    M().change(() => { if (keys.length) l.opacityKeys = StudioDocument.cleanOpacityKeys(keys); else { delete l.opacityKeys; delete l.opacityKeyOffset; } });
+    seek(t); keyEditor(l.id,t); feedback(remove ? 'Key removed.' : 'Key saved. The text is still editable.');
+  }
+  act('write').onclick = () => editKey(false); act('remove').onclick = () => editKey(true);
+  act('starter').onclick = () => {
+    const [w,h] = M().dims(), d = doc().duration, cycles = clamp(Math.round(d/2),1,64);
+    const graph = StudioProc.templates['Tidal lines']();
+    const ink = graph.nodes.find(n => n.type === 'threshold');
+    Object.assign(ink.params,{dark:'#101d2a',light:'#286451',soft:.29});
+    const title = StudioDocument.layer('text',{name:'Signal title',text:'SIGNAL / 01',fill:'#fff3d8',
+      font:'sans-serif',fontWeight:700,fontSize:clamp(Math.round(Math.min(w*.125,h*.22)),8,600),strokeWidth:0,
+      opacityKeys:StudioDocument.cleanOpacityKeys(Array.from({length:cycles*2+1},(_,i) => ({t:clamp(snapFrame(i*d/(cycles*2)),0,d),v:i%2 ? 18 : 100})))});
+    const back = StudioDocument.layer('procgraph',{name:'Moving ink',graph});
+    M().add([title,back]); M().select([title.id]); seek(0); keyEditor(title.id,0);
+    feedback('Added Signal title and Moving ink. Choose a saved key to change the pulse.');
+  };
 
   /* ---- playback: one wall clock drives doc.time; videos follow it ---- */
   let actx = null, adest = null; const tapped = new WeakSet();
@@ -220,6 +301,11 @@
       clip.classList.toggle('missing', miss);
       clip.append(el('i', 'nst-h nst-hl'), el('span', 'nst-clipname', (miss ? '⚠ ' : '') + l.name + ' · ' + (Math.round(c.dur * 10) / 10) + 's'), el('i', 'nst-h nst-hr'));
       clip.setAttribute('aria-label', `${l.name}, starts ${fmt(c.start)}, lasts ${Math.round(c.dur * 10) / 10} seconds`);
+      if (l.type === 'text') for (const key of l.opacityKeys || []) {
+        const t = absTime(l,key);
+        if (!onClip(l,t)) continue;
+        const mark = el('i','nst-key-dot'); mark.style.left = x(t-c.start)+'px'; mark.setAttribute('aria-hidden','true'); clip.append(mark);
+      }
       lane.append(clip); canvas.append(lane);
       if (l.type === 'video') ensureMedia(l);
     }
@@ -254,7 +340,7 @@
     if (!M().selection.includes(l.id)) M().select([l.id]);
     const c = clipOf(l);
     const mode = e.target.classList.contains('nst-hl') ? 'l' : e.target.classList.contains('nst-hr') ? 'r' : 'move';
-    drag = { mode, l, before: M().capture(), sl: q('#nst-scroll').scrollLeft, sx: e.clientX, start: c.start, dur: c.dur, trim: l.trim || 0, clipEl, moved: false };
+    drag = { mode, l, before: M().capture(), sl: q('#nst-scroll').scrollLeft, sx: e.clientX, start: c.start, dur: c.dur, keyOffset:l.opacityKeyOffset || 0, trim: l.trim || 0, clipEl, moved: false };
     try { q('#nst-canvas').setPointerCapture(e.pointerId); } catch {}
     navigator.vibrate?.(8);
     e.preventDefault();
@@ -299,6 +385,7 @@
       dur = ne - drag.start;
     }
     l.start = Math.round(start * 1000) / 1000; l.dur = Math.round(dur * 1000) / 1000;
+    if (l.opacityKeys?.length && drag.mode === 'l') l.opacityKeyOffset = StudioDocument.keyTick(drag.keyOffset+l.start-drag.start);
     if (video) l.trim = Math.round(Math.max(0, trim) * 1000) / 1000;
     drag.clipEl.style.left = x(l.start) + 'px'; drag.clipEl.style.width = Math.max(6, x(l.dur)) + 'px';
     drag.clipEl.querySelector('.nst-clipname').textContent = l.name + ' · ' + (Math.round(l.dur * 10) / 10) + 's';
@@ -369,6 +456,7 @@
       const b = JSON.parse(JSON.stringify(pick)); b.id = StudioDocument.id(); b.name = (pick.name + ' B').slice(0, 120);
       pick.start = c.start; pick.dur = Math.round((t - c.start) * 1000) / 1000;
       b.start = Math.round(t * 1000) / 1000; b.dur = Math.round((c.start + c.dur - t) * 1000) / 1000;
+      if (b.opacityKeys?.length) b.opacityKeyOffset = StudioDocument.keyTick((pick.opacityKeyOffset || 0)+b.start-c.start);
       if (pick.type === 'video') b.trim = Math.round(((pick.trim || 0) + (t - c.start)) * 1000) / 1000;
       d.layers.splice(i, 0, b);
     });
@@ -435,7 +523,7 @@
     if (id === 'split') { M().select([l.id]); split(); return; }
     if (id === 'delete') { M().select([l.id]); M().remove(); return; }
     M().change(() => {
-      if (id === 'trimIn') { const r = TV.trimIn(c, t, l.trim || 0); if (r) { l.start = r.start; l.dur = r.dur; if (l.type === 'video') l.trim = r.trim; } }
+      if (id === 'trimIn') { const r = TV.trimIn(c, t, l.trim || 0); if (r) { if (l.opacityKeys?.length) l.opacityKeyOffset = StudioDocument.keyTick((l.opacityKeyOffset || 0)+r.start-c.start); l.start = r.start; l.dur = r.dur; if (l.type === 'video') l.trim = r.trim; } }
       else if (id === 'trimOut') { const r = TV.trimOut(c, t); if (r) { l.start = r.start; l.dur = r.dur; } }
       else if (id === 'toPlayhead') { l.start = Math.round(t * 1000) / 1000; l.dur = c.dur; }
       else if (id === 'visible') l.visible = !l.visible;
@@ -475,7 +563,8 @@
   panel.addEventListener('click', e => {
     const b = e.target.closest('[data-nst]'); if (!b) return;
     const k = b.dataset.nst;
-    if (k === 'play') playing ? pause() : play();
+    if (k === 'animate') showAnimate();
+    else if (k === 'play') playing ? pause() : play();
     else if (k === 'back') { if (playing) pause(); seek(0); }
     else if (k === 'close') setOpen(false);
     else if (k === 'split') split();
@@ -491,7 +580,7 @@
   new ResizeObserver(() => { if (autoFit && open && M()) { const v = TV.fitSequence(doc().duration, visibleW(), limits()); if (Math.abs(v.pps - pps) > .01) { pps = v.pps; } } queueRefresh(); }).observe(panel);
 
   document.addEventListener('keydown', e => {
-    if (!open || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+    if (!open || motionDialog.open || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
     if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); playing ? pause() : play(); }
     else if (e.key === 'Home') { e.preventDefault(); seek(0); }
     else if ((e.key === 's' || e.key === 'S') && !e.target.closest('#graph')) { e.preventDefault(); split(); }

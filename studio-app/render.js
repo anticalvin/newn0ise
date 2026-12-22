@@ -2,7 +2,7 @@
 
 function createStudioRender(vector) {
   const {Rect,Ellipse,Triangle,FabricImage,FabricText,Path,Point} = StudioFabric;
-  const {dimensions,pipeline} = StudioDocument;
+  const {dimensions,pipeline,opacityAt} = StudioDocument;
   const assets = new Map();
   let fontEpoch = 0; const bumpFonts = () => { fontEpoch++; };
   const projections = new WeakMap();
@@ -237,11 +237,11 @@ function createStudioRender(vector) {
       ctx.drawImage(warpScratch,x,0,1,H,x-W/2,shift-(H/2)*sy,1.0001,h2);
     }
   }
-  function drawLayer(ctx,l,w,h,composite = true) {
+  function drawLayer(ctx,l,w,h,composite = true,opacity = l.opacity) {
     const p = center(l,w,h), scale = l.scale/100;
     ctx.save();
     if (composite) {
-      ctx.globalAlpha = l.opacity/100;
+      ctx.globalAlpha = opacity/100;
       ctx.globalCompositeOperation = l.blend;
     }
     ctx.translate(p.x,p.y);
@@ -425,7 +425,7 @@ function createStudioRender(vector) {
     }
     g.restore();
   }
-  function blendLayer(ctx,l,drawSource) {
+  function blendLayer(ctx,l,drawSource,opacity = l.opacity) {
     if (!blendScratch) blendScratch=document.createElement('canvas');
     const W=ctx.canvas.width,H=ctx.canvas.height;
     if(blendScratch.width!==W)blendScratch.width=W;
@@ -436,7 +436,7 @@ function createStudioRender(vector) {
     const k = ctx.getTransform().a;
     try { drawSource(g); } finally { g.restore(); }
     if (fxPost(l)) applyFx(g,l,W,H,k,liveDoc);
-    compositeSurface(ctx,blendScratch,l.blend,l.opacity);
+    compositeSurface(ctx,blendScratch,l.blend,opacity);
   }
   /* scale > 1 re-renders the vectors at screen resolution so shapes and text stay crisp when zoomed in */
   /* nested = drawing the members of a group into their own surface: no document-wide stages (mode, legacy CRT chain) and no GPU frame bookkeeping */
@@ -464,7 +464,8 @@ function createStudioRender(vector) {
         compositeSurface(ctx,groupCv,l.blend,l.opacity);
         continue;
       }
-      if (!l.visible || !l.opacity || !activeAt(l,doc.time ?? 0)) continue;
+      const opacity = opacityAt(l,doc.time ?? 0);
+      if (!l.visible || !opacity || !activeAt(l,doc.time ?? 0)) continue;
       if (l.type === 'adjustment') {
         /* clipped: only where the target layer paints (see StudioDocument.clipState); a hidden or missing target shows nothing */
         let clipCv = null;
@@ -513,8 +514,8 @@ function createStudioRender(vector) {
             g.drawImage(frame,-w/2,-h/2);
           } else g.drawImage(frame,0,0);
         };
-        if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,paint);
-        else { ctx.save(); ctx.globalAlpha=l.opacity/100; ctx.globalCompositeOperation='source-over'; paint(ctx); ctx.restore(); }
+        if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,paint,opacity);
+        else { ctx.save(); ctx.globalAlpha=opacity/100; ctx.globalCompositeOperation='source-over'; paint(ctx); ctx.restore(); }
       } else if (l.type === 'scene') {
         const p = center(l,w,h), size = Math.min(w,h)*.28;
         ctx.save();
@@ -525,8 +526,8 @@ function createStudioRender(vector) {
         ctx.textAlign = 'center';
         ctx.fillText('Scene unavailable',p.x,p.y);
         ctx.restore();
-      } else if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,g => drawLayer(g,l,w,h,false));
-      else drawLayer(ctx,l,w,h);
+      } else if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,g => drawLayer(g,l,w,h,false),opacity);
+      else drawLayer(ctx,l,w,h,true,opacity);
     }
     for (const node of nested ? [] : pipeline(doc.graph) ?? []) {
       ctx.save();
@@ -549,7 +550,7 @@ function createStudioRender(vector) {
     const groups = new Map(doc.layers.filter(l => l.type === 'group').map(g => [g.id,[]]));
     const roots = [], shown = [];
     for (const l of [...doc.layers].reverse()) {
-      if (!l.visible || !l.opacity || (l.type !== 'group' && !activeAt(l,doc.time ?? 0))) continue;
+      if (!l.visible || !opacityAt(l,doc.time ?? 0) || (l.type !== 'group' && !activeAt(l,doc.time ?? 0))) continue;
       const children = groups.get(l.group);
       if (children) children.push(l); else roots.push(l);
     }
@@ -581,10 +582,10 @@ function createStudioRender(vector) {
         const drawing = l.type === 'procedure' ? geometryMarkup(procedural(l).geometry) : project(l).object.toSVG();
         markup = `<g transform="${transform}">${drawing}</g>`;
       } else {
-        draw(surface,{...doc,layers:[{...l,opacity:100,blend:'source-over'}],__sources:doc.layers},gpu);
+        draw(surface,{...doc,layers:[{...l,opacity:100,opacityKeys:undefined,blend:'source-over'}],__sources:doc.layers},gpu);
         markup = image(surface); report.rasterLayers++;
       }
-      return `<g opacity="${l.opacity/100}"${css ? ' style="'+css+'"' : ''}>${markup}</g>`;
+      return `<g opacity="${opacityAt(l,doc.time ?? 0)/100}"${css ? ' style="'+css+'"' : ''}>${markup}</g>`;
     }
     return root+roots.map(fragment).join('')+'</svg>';
   }
