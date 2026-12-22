@@ -133,7 +133,7 @@ export function createSigil(c){
   function makeMat(s){
     const d=MATS[s.m]||MATS.chrome,p=matProps(s),m=new THREE.MeshPhysicalMaterial({color:s.c||d[1],metalness:p.metalness||0,roughness:p.roughness!=null?p.roughness:.5,side:THREE.DoubleSide});
     if(p.clearcoat){m.clearcoat=p.clearcoat;m.clearcoatRoughness=p.clearcoatRoughness!=null?p.clearcoatRoughness:.1;}
-    if(p.iridescence){m.iridescence=p.iridescence;m.iridescenceIOR=p.iridescenceIOR||1.4;if(p.irisT)m.iridescenceThicknessRange=[p.irisT[0],p.irisT[1]];}
+    if(p.iridescence){m.iridescence=p.iridescence;m.iridescenceIOR=p.iridescenceIOR||1.4;if(p.irisT){m.iridescenceThicknessMinimum=p.irisT[0];m.iridescenceThicknessMaximum=p.irisT[1];}}
     if(p.sheen){m.sheen=p.sheen;m.sheenRoughness=p.sheenRoughness!=null?p.sheenRoughness:.5;m.sheenColor.set(p.sheenColor||'#ffffff');}
     if(p.transmission){m.transmission=p.transmission;m.thickness=p.thickness||.5;m.ior=p.ior||1.5;m.envMapIntensity=1.8;m.specularIntensity=1;m.emissive.set(s.c||d[1]);m.emissiveIntensity=.3*p.transmission;} // a faint tint of its own colour, so glass still reads against a dark scene
     if(p.transparent){m.transparent=true;m.opacity=p.opacity;m.depthWrite=false;}
@@ -149,7 +149,7 @@ export function createSigil(c){
     if(guideG){if(guideG.parent)guideG.parent.remove(guideG);guideG.traverse(n=>{if(n.geometry)n.geometry.dispose();});guideG=null;}
     const o=target();if(!o||!isDraw()||!(B.mirror||B.mirY||B.mirZ))return;
     guideG=new THREE.Group();guideG.userData.noView=true;
-    const mk=(rot,pos)=>{const g=new THREE.PlaneGeometry(4,4),m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x27f5c9,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false})),e=new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0x27f5c9,transparent:true,opacity:.7}));m.add(e);m.rotation.set(rot[0],rot[1],rot[2]);m.position.set(pos[0],pos[1],pos[2]);m.raycast=()=>{};e.raycast=()=>{};m.userData.noView=true;guideG.add(m);};
+    const mk=(rot,pos)=>{const g=new THREE.PlaneGeometry(4,4),m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.025,side:THREE.DoubleSide,depthWrite:false})),e=new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.28}));m.add(e);m.rotation.set(rot[0],rot[1],rot[2]);m.position.set(pos[0],pos[1],pos[2]);m.raycast=()=>{};e.raycast=()=>{};m.userData.noView=true;guideG.add(m);};
     if(B.mirror)mk([0,Math.PI/2,0],[B.mox,0,0]);if(B.mirY)mk([Math.PI/2,0,0],[0,B.moy,0]);if(B.mirZ)mk([0,0,0],[0,0,B.moz]);
     o.holder.add(guideG);bump();
   };
@@ -396,9 +396,9 @@ export function createSigil(c){
     const st=o.meta.sigil;
     st.layers.forEach((l,i)=>{
       const n=st.strokes.filter(s=>(s.ly||'L1')===l.id).length,row=el('div','orow');row.setAttribute('aria-selected',st.curL===l.id);
-      const eye=el('button','',l.vis===false?'○':'◉');eye.title='Show or hide';eye.addEventListener('click',()=>layerCommit(o,a=>{a[i].vis=a[i].vis===false;}));
+      const eye=el('button','lay-i');eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'+(l.vis===false?'<path d="M4 4l16 16"/>':'')+'</svg>';eye.title=l.vis===false?'Show layer':'Hide layer';eye.setAttribute('aria-label',eye.title);eye.addEventListener('click',()=>layerCommit(o,a=>{a[i].vis=a[i].vis===false;}));
       const nm=el('button','nm',l.name+' · '+n);nm.title='Draw on this layer';nm.addEventListener('click',()=>{st.curL=l.id;paintLayers();});
-      const lk=el('button','',l.lock?'🔒':'🔓');lk.title='Lock';lk.addEventListener('click',()=>layerCommit(o,a=>{a[i].lock=!a[i].lock;}));
+      const lk=el('button','lay-i');lk.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="9" rx="2.5"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 '+(l.lock?'7 0V11':'6.8-1')+'"/></svg>';lk.title=l.lock?'Unlock layer':'Lock layer';lk.setAttribute('aria-label',lk.title);lk.setAttribute('aria-pressed',!!l.lock);lk.addEventListener('click',()=>layerCommit(o,a=>{a[i].lock=!a[i].lock;}));
       const bd=el('span','badge',l.plane?'depth set':'free');
       row.append(eye,nm,bd,lk);layerBox.appendChild(row);
     });
@@ -407,7 +407,7 @@ export function createSigil(c){
       btn('Merge down','',()=>mergeDown(o)),btn('Reset depth','',()=>layerCommit(o,a=>{const l=a.find(x=>x.id===st.curL);if(l)l.plane=null;})),btn('Delete layer','',()=>delLayer(o)));
     layerBox.appendChild(r);
     const fl=document.createElement('label');fl.className='chip';fl.textContent='Flatten onto the lower layer’s depth ';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!B.flatten;cb.addEventListener('change',()=>{B.flatten=cb.checked;});fl.appendChild(cb);layerBox.appendChild(fl);
-    layerBox.appendChild(el('div','note','Each layer remembers the depth of its first stroke. Choose “Layer depth” under Draw on to keep adding to that same depth. Merge down joins this layer into the one below so they move and look as one.'));
+    layerBox.appendChild(el('div','note','A layer keeps the depth of its first stroke. Set More, Draw on to Layer depth to stay on it.'));
   }
   function paintLayers(){[layerBox,SG.sLayers].forEach(b=>b&&paintLayersInto(b));}
   function mergeDown(o){

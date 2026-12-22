@@ -24,7 +24,7 @@ const dropFile = (page,sel,file,type) => page.evaluate(async ([sel,name,b64,type
   await p.screenshot({path:'docs/ui/after-studio/pdf-import.png'});
   /* 2. drop a PNG with "fit": the chosen size is kept */
   await p.close(); p = await mk();
-  await p.selectOption('#launchRatio','square'); await p.selectOption('#launchFit','fit');
+  await p.selectOption('#launchRatio','square'); await p.evaluate(() => { document.querySelector('.profile-options').open = true; }); await p.selectOption('#launchFit','fit');
   const png = path.join(__dirname,'..','torus-preview.webp');
   await dropFile(p,'#launcher',png,'image/webp'); await p.locator('#launcher').waitFor({state:'hidden',timeout:15000}); await p.waitForTimeout(500);
   assert.deepEqual(await p.evaluate(() => window.n0iseStudio.dims),[1440,1440],'square canvas kept, image fitted inside');

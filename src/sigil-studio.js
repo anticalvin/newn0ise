@@ -3,11 +3,16 @@
    Also holds the material creator and "my materials". */
 import {cleanMP} from './sigil.js';
 import {PEN} from './pen.js';
-import {RECIPES,recipeMP} from './matstudio.js';
+import {photoStudio} from './matstudio.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
-const PALETTE=['#ffffff','#dfe6ee','#8a8f98','#1a1a1c','#000000','#e9dfcb','#ff3b58','#f0a030','#ffd84a','#4fe39a','#2fb6a7','#3fa7ff','#5a55ff','#b06bff','#ff7ac8','#e8dcc2'];
-const LSK='n0ise.sigil.umats',LSR='n0ise.sigil.recent',LSH='n0ise.sigil.hint';
+const PALETTE=['#ffffff','#dfe6ee','#8a8f98','#1a1a1c','#000000','#f5f5f7','#ff3b58','#f0a030','#ffd84a','#4fe39a','#2fb6a7','#3fa7ff','#5a55ff','#b06bff','#ff7ac8','#e8dcc2'];
+/* materials by what they are like, not by when they were added */
+const FAMILY=[['Metal',['chrome','mercury','silver','gold','rosegold','copper','bronze','titanium']],['Glass',['glass','ice','amber','ruby','jade','wax']],['Gloss',['pearl','porcelain','obsidian','carbon','ink','opal','oilslick','holo']],['Soft',['clay','paper','chalk','rubber','velvet']],['Glow',['light','tube','plasma','ember']]];
+const BRUSHES=[['Ink pen',{size:6,smooth:.6,taper:.8,style:'round',jit:0,wob:0,wn:0,press:'auto'}],['Tube',{size:20,smooth:.5,taper:.15,style:'round',jit:0,wob:0,wn:0,press:'even'}],['Ribbon',{size:34,smooth:.55,taper:.5,style:'flat',jit:0,wob:0,wn:0,press:'auto'}],['Marker',{size:16,smooth:.3,taper:.2,style:'round',jit:0,wob:0,wn:0,press:'even'}],['Sketch',{size:5,smooth:.1,taper:.7,style:'round',jit:.5,wob:.3,wn:.3,press:'auto'}],['Hair',{size:3,smooth:.8,taper:1,style:'round',jit:.15,wob:.2,wn:0,press:'auto'}],['Chalk',{size:26,smooth:.3,taper:.1,style:'round',jit:.2,wob:0,wn:.9,press:'even'}],['Brush',{size:28,smooth:.65,taper:1,style:'round',jit:0,wob:0,wn:.1,press:'auto'}]];
+const SYMS=[['Off',{mirror:false,mirY:false,mirZ:false,rad:1}],['Mirror',{mirror:true,mirY:false,mirZ:false,rad:1}],['Four-way',{mirror:true,mirY:false,mirZ:true,rad:1}],['Cube',{mirror:true,mirY:true,mirZ:true,rad:1}],['Snowflake',{mirror:true,mirY:false,mirZ:false,rad:6,rax:0}],['Mandala',{mirror:true,mirY:false,mirZ:false,rad:12,rax:0}],['Orbit ring',{mirror:false,mirY:false,mirZ:false,rad:8,rax:1}]];
+const UNDO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11h-3"/></svg>',REDO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 000 11h3"/></svg>',SYM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 3"/><path d="M9 6L4 17h5zM15 6l5 11h-5z"/></svg>';
+const LSK='n0ise.sigil.umats',LSR='n0ise.sigil.recent';
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
 const hexRGB=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255];};
@@ -29,10 +34,10 @@ export function previewCSS(col,p){
 export function createSigilStudio(c){
   const {THREE,SG,S,el,btn,sliderRow,chipRow,toast,canvas,controls,stage,setTab,exitStudio,savePic,lookOpen,bump,matOpen}=c;
   const B=SG.B,MATS=SG.MATS;
-  let root=null,panel=null,openP='',dock=null,undoB=null,redoB=null,sizeEl=null,sizeFill=null,bubble=null,matDot=null,spin=false,isOn=false;
+  let root=null,panel=null,openP='',dock=null,undoB=null,redoB=null,sizeEl=null,sizeFill=null,bubble=null,matDot=null,symB=null,empty=null,spin=false,isOn=false;
   const hap=n=>{try{navigator.vibrate&&navigator.vibrate(n||8);}catch(e){}};
   const mk=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
-  let umats=lsGet(LSK,[]);let recent=lsGet(LSR,[]);
+  let making=false,umats=lsGet(LSK,[]);let recent=lsGet(LSR,[]);
   const saveU=()=>{if(!lsSet(LSK,umats))toast('Couldn’t save your materials in this browser. They stay until you leave the page.',4000);};
   const props=()=>B.mat==='custom'&&B.mp?B.mp:MATS[B.mat][2];
   function useCustom(p,col,name){B.mat='custom';B.mp=cleanMP(p)||{metalness:.5,roughness:.4};if(col)B.col=col;B.mpName=name||'';paintAll();}
@@ -43,11 +48,12 @@ export function createSigilStudio(c){
     root=mk('div');root.id='sgs';root.setAttribute('role','region');root.setAttribute('aria-label','Sigil studio');
     /* top bar */
     const top=mk('div','sg-top glass');
-    const back=mk('button','sg-b','‹ Scene');back.setAttribute('aria-label','Leave the Sigil studio and go back to the scene editor');back.addEventListener('click',()=>{hap();exitStudio();});
-    const brand=mk('div','sg-brand');brand.innerHTML='sigil<i>.</i>';
-    undoB=mk('button','sg-i','↶');undoB.setAttribute('aria-label','Undo');undoB.addEventListener('click',()=>{hap();SG.undo();});
-    redoB=mk('button','sg-i','↷');redoB.setAttribute('aria-label','Redo');redoB.addEventListener('click',()=>{hap();SG.redo();});
-    top.append(back,brand,mk('span','sg-grow'),undoB,redoB);
+    const back=mk('button','sg-b','Done');back.setAttribute('aria-label','Leave the Sigil studio and go back to the scene editor');back.addEventListener('click',()=>{hap();exitStudio();});
+    const brand=mk('div','sg-brand');brand.textContent='Sigil';
+    undoB=mk('button','sg-i');undoB.innerHTML=UNDO;undoB.setAttribute('aria-label','Undo');undoB.addEventListener('click',()=>{hap();SG.undo();});
+    redoB=mk('button','sg-i');redoB.innerHTML=REDO;redoB.setAttribute('aria-label','Redo');redoB.addEventListener('click',()=>{hap();SG.redo();});
+    symB=mk('button','sg-i sg-sym');symB.type='button';symB.innerHTML=SYM+'<span></span>';symB.setAttribute('aria-label','Symmetry');symB.addEventListener('click',()=>{hap();togglePanel('sym');});
+    top.append(back,brand,mk('span','sg-grow'),symB,undoB,redoB);
     /* size strip */
     sizeEl=mk('div','sg-size');sizeEl.setAttribute('role','slider');sizeEl.tabIndex=0;sizeEl.setAttribute('aria-label','Brush size');sizeEl.setAttribute('aria-valuemin','2');sizeEl.setAttribute('aria-valuemax','80');
     sizeFill=mk('i');bubble=mk('span','sg-bub');sizeEl.append(sizeFill);
@@ -60,7 +66,7 @@ export function createSigilStudio(c){
     /* dock */
     dock=mk('div','sg-dock glass');dock.setAttribute('role','toolbar');dock.setAttribute('aria-label','Sigil tools');
     const tool=(id,label,ico,fn,pressedFn)=>{const b=mk('button','sg-t');b.type='button';b.dataset.id=id;b.setAttribute('aria-label',label);b.innerHTML=`<span class="ic">${ico}</span><span class="lb">${label}</span>`;b.addEventListener('click',()=>{hap();fn();});if(pressedFn)b._p=pressedFn;return b;};
-    const modeT=(id,label,ico)=>tool(id,label,ico,()=>{SG.setMode(id);closePanel();paintAll();},()=>B.mode===id);
+    const modeT=(id,label,ico)=>tool(id,label,ico,()=>{/* tapping the tool you already hold opens its options, like the rest of n0ise */if(id==='draw'&&B.mode==='draw'&&!openP){togglePanel('brush');return;}SG.setMode(id);closePanel();paintAll();},()=>B.mode===id);
     matDot=mk('i','sg-dot');
     const matB=tool('mat','Material','',()=>togglePanel('mat'),()=>openP==='mat');matB.querySelector('.ic').appendChild(matDot);
     dock.append(
@@ -72,8 +78,9 @@ export function createSigilStudio(c){
       tool('layers','Layers','<svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg>',()=>togglePanel('layers'),()=>openP==='layers'),
       tool('more','More','<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',()=>togglePanel('more'),()=>openP==='more'));
     panel=mk('div','sg-panel glass');panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Sigil panel');
-    const hint=mk('div','sg-hint glass','One finger draws. Two fingers move the view.');hint.id='sghint';
-    root.append(top,sizeWrap,hint,panel,dock);stage.appendChild(root);
+    sheetDrag(panel);
+    empty=mk('div','sg-empty');empty.innerHTML='<svg viewBox="0 0 240 110" aria-hidden="true"><path pathLength="1" d="M14 78C40 10 78 12 82 52s-34 46-26 12S118 8 136 46s-30 52-24 20 58-60 78-26 20 40 36 24"/></svg><b>Draw in space</b><span>'+(matchMedia('(pointer:coarse)').matches?'One finger draws. Two fingers move the view.':'Drag to draw. Hold Space and drag to move the view.')+'</span>';
+    root.append(empty,top,sizeWrap,panel,dock);stage.appendChild(root);
     SG.sLayers=mk('div');
     SG.hooks.push(paintAll);
   }
@@ -88,47 +95,96 @@ export function createSigilStudio(c){
     const o=SG.target();
     undoB.disabled=!o||!o.meta.sigil.undo.length;redoB.disabled=!o||!o.meta.sigil.redo.length;
     dock.querySelectorAll('.sg-t').forEach(b=>b.setAttribute('aria-pressed',!!(b._p&&b._p())));
+    empty.hidden=!!(o&&o.meta.sigil.strokes.length)||!!openP;
+    {const on=symName();symB.querySelector('span').textContent=on==='Off'?'':on;symB.classList.toggle('on',on!=='Off');symB.setAttribute('aria-pressed',openP==='sym');}
     const pv=previewCSS(B.col,props());Object.assign(matDot.style,pv);matDot.style.background=pv.background;
     paintSize();
   }
-  function closePanel(){openP='';panel.hidden=true;root.classList.remove('pan');killPreview();paintAll();}
+  function closePanel(){openP='';making=false;panel.hidden=true;root.classList.remove('pan');killPreview();paintAll();}
   function togglePanel(id){if(openP===id){closePanel();return;}killPreview();openP=id;panel.hidden=false;root.classList.add('pan');panel.innerHTML='';fill(id);panel.scrollTop=0;paintAll();}
   const head=(t)=>{const h=mk('div','sg-ph');h.appendChild(mk('b','',t));const x=mk('button','sg-x','×');x.type='button';x.setAttribute('aria-label','Close panel');x.addEventListener('click',()=>{hap();closePanel();});h.appendChild(x);panel.appendChild(h);};
   const note=(t)=>mk('div','sg-note',t);
   const group=(t)=>{const g=mk('div','sg-g');if(t)g.appendChild(mk('div','sg-gt',t));panel.appendChild(g);return g;};
 
-  function fill(id){({mat:matPanel,brush:brushPanel,layers:layersPanel,more:morePanel})[id]();}
+  /* folded away until wanted: the panel opens with the few things people reach for */
+  const openD=new Set();
+  const more=(t,parent)=>{const d=mk('details','sg-d'),b=mk('div','sg-g');d.append(mk('summary','',t),b);d.open=openD.has(t);d.addEventListener('toggle',()=>d.open?openD.add(t):openD.delete(t));(parent||panel).appendChild(d);return b;};
+  const symNow=v=>['mirror','mirY','mirZ'].every(k=>!!B[k]===v[k])&&B.rad===v.rad&&(v.rad<2||(B.rax||0)===(v.rax||0));
+  const symName=()=>{const h=SYMS.find(x=>symNow(x[1]));return h?h[0]:'Custom';};
+  /* pull a panel down from anywhere once it is scrolled to the top; let go past the halfway feel and it leaves */
+  function sheetDrag(p){
+    let y0=0,x0=0,on=0,dy=0,t0=0;
+    p.addEventListener('touchstart',e=>{on=e.touches.length===1&&!e.target.closest('input,canvas.sg-pvc,.sg-scroll')?1:0;y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;t0=performance.now();},{passive:true});
+    p.addEventListener('touchmove',e=>{if(!on)return;const y=e.touches[0].clientY-y0,x=e.touches[0].clientX-x0;
+      if(on===1){if(Math.hypot(x,y)<8)return;if(y<=0||Math.abs(x)>y||p.scrollTop>0){on=0;return;}on=2;p.style.transition='none';}
+      if(e.cancelable)e.preventDefault();dy=Math.max(0,y);p.style.transform='translateY('+dy+'px)';p.style.opacity=String(1-Math.min(.5,dy/420));},{passive:false});
+    const end=()=>{if(on!==2){on=0;return;}on=0;const go=dy>90||dy/(performance.now()-t0)>.55;p.style.transition='transform .34s cubic-bezier(.2,.9,.25,1.12),opacity .2s';
+      if(go){hap();closePanel();p.style.transition=p.style.transform=p.style.opacity='';}else{p.style.transform='';p.style.opacity='';}};
+    p.addEventListener('touchend',end);p.addEventListener('touchcancel',end);
+  }
+
+  /* ---------- pictures of things: materials on a real stroke, brushes and symmetry as marks ---------- */
+  const SW=new Map();let swJob=null;
+  function materialPicture(list){ // [[key,stroke,canvas]]
+    list=list.filter(([k,,cv])=>{const h=SW.get(k);if(h)cv.getContext('2d').drawImage(h,0,0);return !h;});
+    if(swJob)swJob.stop=true;if(!list.length)return;const job=swJob={stop:false},px=168;
+    let rn;try{rn=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch(e){return;}
+    rn.setSize(px,px,false);rn.toneMapping=THREE.ACESFilmicToneMapping;
+    const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,20),pm=new THREE.PMREMGenerator(rn);cam.position.set(0,0,4.1);
+    sc.environment=pm.fromScene(photoStudio(THREE),.02).texture;pm.dispose();
+    const n=44,pts=[],w=[];for(let i=0;i<n;i++){const t=i/(n-1)*Math.PI*2.9-.5;pts.push(Math.cos(t)*(.66-.05*i/n),Math.sin(t)*.6,(i/n-.5)*.9);w.push(1);}
+    const geo=SG.tubeGeometry({id:'s',m:'chrome',c:'#fff',st:'round',sm:0,tp:.35,mir:0,rad:1,ly:'L1',r:.235,nrm:[0,0,1],pts,w},1);
+    const me=new THREE.Mesh(geo,new THREE.MeshBasicMaterial());me.rotation.set(.12,-.3,-.2);sc.add(me);
+    const end=()=>{geo.dispose();me.material.dispose();sc.environment.dispose();rn.dispose();try{rn.forceContextLoss();}catch(e){}if(swJob===job)swJob=null;};
+    const step=()=>{if(job.stop||!list.length)return end();const t0=performance.now();
+      while(list.length&&performance.now()-t0<10){const [k,st,cv]=list.shift();try{const m=SG.makeMat(st);me.material.dispose();me.material=m;rn.render(sc,cam);const c2=document.createElement('canvas');c2.width=c2.height=px;c2.getContext('2d').drawImage(rn.domElement,0,0);SW.set(k,c2);cv.getContext('2d').drawImage(c2,0,0);}catch(e){console.warn('swatch',k,e);}}
+      setTimeout(step,0);};
+    setTimeout(step,40);
+  }
+  const pic=(w=168,h=168)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.setAttribute('aria-hidden','true');return cv;};
+  function brushPicture(v){
+    const cv=pic(220,96),g=cv.getContext('2d'),n=90;let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-.5;};
+    const at=t=>[18+t*184,48+Math.sin(t*Math.PI*2)*22];g.fillStyle=g.strokeStyle='#f5f5f7';g.lineCap='round';const R=Math.max(1.6,Math.min(15,v.size*.44));let last=null;
+    for(let i=0;i<=n;i++){const t=i/n,e=Math.min(1,Math.min(t,1-t)*(2.2+(1-v.taper)*10)),k=(1-v.taper)+v.taper*e;let [x,y]=at(t);x+=rnd()*v.jit*5;y+=rnd()*v.jit*5+Math.sin(t*50)*v.wob*4;const rr=Math.max(.7,R*k*(1+rnd()*v.wn*.7));
+      if(last){if(v.style==='flat'){g.beginPath();g.moveTo(last[0]-3,last[1]-last[2]);g.lineTo(x-3,y-rr);g.lineTo(x+3,y+rr);g.lineTo(last[0]+3,last[1]+last[2]);g.fill();}else{g.lineWidth=rr*2;g.beginPath();g.moveTo(last[0],last[1]);g.lineTo(x,y);g.stroke();}}last=[x,y,rr];}
+    return cv;
+  }
+  function symPicture(v){
+    const cv=pic(120,120),g=cv.getContext('2d');g.strokeStyle='#f5f5f7';g.lineWidth=v.rad>8?3.5:5;g.lineCap='round';
+    const mark=()=>{g.beginPath();g.moveTo(7,-14);g.bezierCurveTo(26,-18,26,-44,7,-46);g.stroke();};
+    const flat=v.rax===1;for(let i=0;i<v.rad;i++){g.save();g.translate(60,60);if(flat)g.scale(1,.55);g.rotate(i*Math.PI*2/v.rad);if(v.rad===1&&!v.mirZ&&!v.mirY)g.translate(v.mirror?0:-16,30);
+      mark();if(v.mirror){g.scale(-1,1);mark();g.scale(-1,1);}if(v.mirZ||v.mirY){g.scale(1,-1);mark();g.scale(-1,1);mark();}if(v.mirY){g.lineWidth=2.5;g.globalAlpha=.5;g.strokeRect(-46,-46,92,92);}g.restore();}
+    return cv;
+  }
+  const tile=(name,cv,on,fn)=>{const b=mk('button','sg-tile');b.type='button';b.setAttribute('aria-pressed',on);b.append(cv,mk('span','',name));b.addEventListener('click',()=>{hap(6);fn();});return b;};
+
+  function fill(id){({mat:matPanel,brush:brushPanel,sym:symPanel,layers:layersPanel,more:morePanel})[id]();}
 
   /* ---------- material panel ---------- */
+  let fam='All';
   function matPanel(){
-    head('Material');
-    const gc=group('Colour');
-    const sw=mk('div','sg-sw');
-    const addSw=(col)=>{const b=mk('button','sg-swb');b.type='button';b.style.background=col;b.setAttribute('aria-label','Colour '+col);b.setAttribute('aria-pressed',B.col.toLowerCase()===col.toLowerCase());b.addEventListener('click',()=>{B.col=col;pushRecent(col);hap(6);matPanelRefresh();});sw.appendChild(b);};
-    PALETTE.forEach(addSw);
-    const lab=mk('label','sg-swb sg-pick');lab.title='Any colour';const ci=mk('input');ci.type='color';ci.value=B.col;ci.setAttribute('aria-label','Pick any colour');ci.addEventListener('input',()=>{B.col=ci.value;paintAll();});ci.addEventListener('change',()=>{pushRecent(ci.value);});lab.append(mk('span','','+'),ci);sw.appendChild(lab);
-    gc.appendChild(sw);
-    if(recent.length){const rr=mk('div','sg-sw sg-rec');rr.appendChild(mk('span','sg-gt','Recent'));recent.forEach(col=>{const b=mk('button','sg-swb');b.type='button';b.style.background=col;b.setAttribute('aria-label','Recent colour '+col);b.addEventListener('click',()=>{B.col=col;hap(6);matPanelRefresh();});rr.appendChild(b);});gc.appendChild(rr);}
-    const gm=group('Materials');
-    const grid=mk('div','sg-mats');
-    const card=(name,css,on,fn,del)=>{const w=mk('div','sg-mw');const b=mk('button','sg-m');b.type='button';b.setAttribute('aria-pressed',on);const i=mk('i');if(typeof css==='string')i.style.background=css;else Object.assign(i.style,css);b.append(i,mk('span','',name));b.addEventListener('click',()=>{hap(6);fn();});w.appendChild(b);if(del){const d=mk('button','sg-md','×');d.type='button';d.setAttribute('aria-label','Delete '+name);d.addEventListener('click',e=>{e.stopPropagation();del();});w.appendChild(d);}return w;};
-    for(const k in MATS)grid.appendChild(card(MATS[k][0],MATS[k][3],B.mat===k,()=>{B.mat=k;B.mp=null;B.col=MATS[k][1];matPanelRefresh();}));
-    gm.appendChild(grid);
-    const gu=group('My materials');
-    const ug=mk('div','sg-mats');
-    umats.forEach((u,ix)=>{const pv=previewCSS(u.c,u.p);ug.appendChild(card(u.name,{background:pv.background,boxShadow:pv.boxShadow},B.mat==='custom'&&B.mpName===u.name,()=>{useCustom(u.p,u.c,u.name);matPanelRefresh();},()=>{umats.splice(ix,1);saveU();matPanelRefresh();toast('Deleted “'+u.name+'”');}));});
-    gu.appendChild(ug);
-    if(!umats.length)gu.appendChild(note('Nothing saved yet. Make one below and it shows up here.'));
-    const gk=group('Create a material');
-    const cb=mk('button','sg-wide','Make your own');cb.type='button';cb.addEventListener('click',()=>{hap();if(B.mat!=='custom'){B.mp={...MATS[B.mat][2]};B.mat='custom';B.mpName='';}creator(gk);cb.remove();paintAll();});
-    gk.appendChild(cb);
-    if(B.mat==='custom')cb.click();
-    const ga=group('Use on what is already drawn');
+    head('Material');const pics=[];
+    const sw=mk('div','sg-sw sg-scroll');
+    const lab=mk('label','sg-swb sg-pick');lab.title='Any colour';const ci=mk('input');ci.type='color';ci.value=B.col;ci.setAttribute('aria-label','Pick any colour');ci.addEventListener('input',()=>{B.col=ci.value;paintAll();});ci.addEventListener('change',()=>{pushRecent(ci.value);});lab.append(ci);sw.appendChild(lab);
+    [...recent.filter(x=>!PALETTE.includes(x)).slice(0,4),...PALETTE].forEach(col=>{const b=mk('button','sg-swb');b.type='button';b.style.background=col;b.setAttribute('aria-label','Colour '+col);b.setAttribute('aria-pressed',B.col.toLowerCase()===col.toLowerCase());b.addEventListener('click',()=>{B.col=col;pushRecent(col);hap(6);matPanelRefresh();});sw.appendChild(b);});
+    panel.appendChild(sw);
+    const cats=mk('div','sg-cats sg-scroll'),grid=mk('div','sg-lib');cats.setAttribute('role','group');cats.setAttribute('aria-label','Kinds of material');
+    const names=['All',...FAMILY.map(f=>f[0]),...(umats.length?['Mine']:[])];if(!names.includes(fam))fam='All';
+    const show=()=>{cats.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===fam));grid.querySelectorAll('[data-f]').forEach(b=>b.hidden=fam!=='All'&&b.dataset.f!==fam);};
+    names.forEach(n=>{const b=mk('button','',n);b.type='button';b.addEventListener('click',()=>{fam=n;hap(6);show();});cats.appendChild(b);});
+    umats.forEach((u,ix)=>{const cv=pic(),w=mk('div','sg-mw');w.dataset.f='Mine';w.append(tile(u.name,cv,B.mat==='custom'&&B.mpName===u.name,()=>{useCustom(u.p,u.c,u.name);matPanelRefresh();}));
+      const d=mk('button','sg-md');d.type='button';d.innerHTML='<i>×</i>';d.setAttribute('aria-label','Delete '+u.name);d.addEventListener('click',()=>{umats.splice(ix,1);saveU();matPanelRefresh();toast('Deleted “'+u.name+'”');});w.appendChild(d);grid.appendChild(w);pics.push(['u'+u.id+u.c,{m:'custom',mp:u.p,c:u.c},cv]);});
+    FAMILY.forEach(([f,ks])=>ks.forEach(k=>{const cv=pic(),b=tile(MATS[k][0],cv,B.mat===k,()=>{B.mat=k;B.mp=null;B.col=MATS[k][1];matPanelRefresh();});b.dataset.f=f;grid.appendChild(b);pics.push([k,{m:k,c:MATS[k][1]},cv]);}));
+    panel.append(cats,grid);show();materialPicture(pics);
     const ar=mk('div','sg-row');
+    const cb=mk('button','sg-wide pri',B.mat==='custom'?'Edit this material':'Make your own');cb.type='button';
+    const gk=mk('div');cb.addEventListener('click',()=>{hap();if(B.mat!=='custom'){B.mp={...MATS[B.mat][2]};B.mat='custom';B.mpName='';}const first=!making;making=true;creator(gk);cb.remove();paintAll();if(first)requestAnimationFrame(()=>gk.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}));});
+    ar.appendChild(cb);panel.append(ar,gk);if(making&&B.mat==='custom')cb.click();
+    const ga=group('Already drawn'),rr=mk('div','sg-row');
     const a1=mk('button','sg-wide','Recolour last stroke');a1.type='button';const a2=mk('button','sg-wide','Recolour whole drawing');a2.type='button';
     a1.addEventListener('click',()=>{const o=SG.target();if(!o||!o.meta.sigil.strokes.length){toast('Nothing drawn yet.');return;}const st=o.meta.sigil,a=st.strokes.slice(),l=a[a.length-1];a[a.length-1]={...l,...SG.matOf()};if(a[a.length-1].mp===undefined)delete a[a.length-1].mp;SG.commit(o,a);hap();});
     a2.addEventListener('click',()=>{const o=SG.target();if(!o||!o.meta.sigil.strokes.length){toast('Nothing drawn yet.');return;}SG.commit(o,o.meta.sigil.strokes.map(x=>{const y={...x,...SG.matOf()};if(y.mp===undefined)delete y.mp;return y;}));hap();});
-    ar.append(a1,a2);ga.appendChild(ar);
+    rr.append(a1,a2);ga.appendChild(rr);
   }
   function matPanelRefresh(){const y=panel.scrollTop;killPreview();panel.innerHTML='';matPanel();panel.scrollTop=y;paintAll();}
 
@@ -153,7 +209,7 @@ export function createSigilStudio(c){
         const st={id:'p',m:'custom',mp:B.mp,c:B.col,st:'round',sm:0,tp:.3,mir:0,rad:1,ly:'L1',r:.07,nrm:[0,0,1],pts:pts.flatMap(q=>[q.x,q.y,q.z]),w};
         P.geo=SG.tubeGeometry(st,1);
       }
-      const m=new THREE.Mesh(P.geo,P.mat);if(P.shape==='tube'){m.scale.setScalar(1.7);m.position.y=0;}grp.add(m);
+      const m=new THREE.Mesh(P.geo,P.mat);if(P.shape==='tube'){m.scale.setScalar(1.35);m.position.y=0;}grp.add(m);
       cv.style.background=P.bg==='dark'?'#101114':P.bg==='light'?'#e8e9ed':'repeating-conic-gradient(#2a2a2e 0 25%,#1b1b1e 0 50%) 0 0/14px 14px';
     };
     const frame=()=>{if(!P.alive)return;P.raf=requestAnimationFrame(frame);if(!cv.isConnected){return;}if(P.spin&&!P.drag)P.rot+=.008;grp.rotation.set(P.tilt,P.rot,0);r.render(sc,cam);};
@@ -215,63 +271,64 @@ export function createSigilStudio(c){
   function brushPanel(){
     head('Brush');
     const refreshBrush=()=>{const y=panel.scrollTop;panel.innerHTML='';brushPanel();panel.scrollTop=y;paintAll();SG.guide&&SG.guide();};
-    {const gp=group('Brush presets');const pr=mk('div','sg-row');pr.style.flexWrap='wrap';
-      [['Ink pen',{size:6,smooth:.6,taper:.8,style:'round',jit:0,wob:0,wn:0,press:'auto'}],['Neon tube',{size:20,smooth:.5,taper:.15,style:'round',jit:0,wob:0,wn:0,press:'even'}],['Ribbon',{size:34,smooth:.55,taper:.5,style:'flat',jit:0,wob:0,wn:0,press:'auto'}],['Marker',{size:16,smooth:.3,taper:.2,style:'round',jit:0,wob:0,wn:0,press:'even'}],['Sketchy',{size:5,smooth:.1,taper:.7,style:'round',jit:.5,wob:.3,wn:.3,press:'auto'}],['Hair',{size:3,smooth:.8,taper:1,style:'round',jit:.15,wob:.2,wn:0,press:'auto'}],['Chalk',{size:26,smooth:.3,taper:.1,style:'round',jit:.2,wob:0,wn:.9,press:'even'}]]
-        .forEach(([n,v])=>{const b=mk('button','sg-wide',n);b.type='button';b.addEventListener('click',()=>{Object.assign(B,v);hap(8);refreshBrush();});pr.appendChild(b);});gp.appendChild(pr);}
-    const g=group('');
-    sliderRow(g,'Size',()=>B.size,v=>{B.size=v;paintSize();},2,80,1,v=>Math.round(v)+' px');
-    sliderRow(g,'Smoothing',()=>B.smooth,v=>{B.smooth=v;},0,.95,.05,v=>Math.round(v*100)+'%');
-    sliderRow(g,'Taper',()=>B.taper,v=>{B.taper=v;},0,1,.05,v=>Math.round(v*100)+'%');
+    {const lib=mk('div','sg-lib sg-brushes');BRUSHES.forEach(([n,v])=>lib.appendChild(tile(n,brushPicture(v),Object.keys(v).every(k=>B[k]===v[k]),()=>{Object.assign(B,v);refreshBrush();})));panel.appendChild(lib);}
+    const main=group('');main.classList.add('sg-card');
+    sliderRow(main,'Size',()=>B.size,v=>{B.size=v;paintSize();},2,80,1,v=>Math.round(v)+' px');
+    sliderRow(main,'Smoothing',()=>B.smooth,v=>{B.smooth=v;},0,.95,.05,v=>Math.round(v*100)+'%');
+    sliderRow(main,'Taper',()=>B.taper,v=>{B.taper=v;},0,1,.05,v=>Math.round(v*100)+'%');
+    chipRow(main,[['0','Freehand'],['1','Straight line']],v=>String(+B.line)===v,v=>{B.line=v==='1';});
+    const g=more('Pressure and shape');
     sliderRow(g,'Depth from pressure',()=>B.depth,v=>{B.depth=v;},0,1,.05,v=>Math.round(v*100)+'%');
     PEN.ui(g);
     chipRow(g,[['auto','Pen or speed'],['speed','Speed'],['even','Even']],v=>B.press===v,v=>{B.press=v;});
     chipRow(g,[['round','Round'],['flat','Flat ribbon']],v=>B.style===v,v=>{B.style=v;});
-    const gs=group('Snap');
+    {const gc=more('Colour variety');
+      sliderRow(gc,'Hue drift per stroke',()=>B.hue,v=>{B.hue=v;},0,1,.05,v=>Math.round(v*100)+'%');
+      chipRow(gc,[['0','Steady'],['1','Rainbow']],v=>String(+B.rb)===v,v=>{B.rb=v==='1';});}
+    const ga=more('Hand feel');
+    sliderRow(ga,'Shake',()=>B.jit,v=>{B.jit=v;},0,1,.05,v=>Math.round(v*100)+'%');
+    sliderRow(ga,'Ripple',()=>B.wob,v=>{B.wob=v;},0,1,.05,v=>Math.round(v*100)+'%');
+    sliderRow(ga,'Ink wobble',()=>B.wn,v=>{B.wn=v;},0,1,.05,v=>Math.round(v*100)+'%');
+    const gs=more('Snap');
     chipRow(gs,[['ends','Line ends'],['lines','Along lines'],['grid','Grid'],['off','Off']],v=>B.snap===v,v=>{B.snap=v;const o=SG.target();if(o)o.meta.sigil.cand=null;});
-    gs.appendChild(note('An orange ring shows what the line will join, so shapes connect exactly in 3D.'));
-    const gy=group('Mirror');
+    gs.appendChild(note('A ring shows what the line will join, so shapes connect exactly in 3D.'));
+  }
+  /* ---------- symmetry ---------- */
+  function symPanel(){
+    head('Symmetry');
+    const refreshSym=()=>{const y=panel.scrollTop;panel.innerHTML='';symPanel();panel.scrollTop=y;paintAll();SG.guide&&SG.guide();};
+    const lib=mk('div','sg-lib sg-syms');SYMS.forEach(([n,v])=>lib.appendChild(tile(n,symPicture(v),symNow(v),()=>{Object.assign(B,v);refreshSym();})));panel.appendChild(lib);
+    const gy=more('Mirror');
     const axes=[['mirror','Left and right'],['mirY','Up and down'],['mirZ','Front and back']];
     const ax=mk('div','sg-row');
-    axes.forEach(([k,n])=>{const x=mk('button','sg-wide',n);x.type='button';const sync=()=>x.setAttribute('aria-pressed',String(!!B[k]));sync();x.addEventListener('click',()=>{B[k]=!B[k];sync();hap(8);SG.guide&&SG.guide();refreshBrush();});ax.appendChild(x);});
+    axes.forEach(([k,n])=>{const x=mk('button','sg-wide',n);x.type='button';const sync=()=>x.setAttribute('aria-pressed',String(!!B[k]));sync();x.addEventListener('click',()=>{B[k]=!B[k];sync();hap(8);SG.guide&&SG.guide();refreshSym();});ax.appendChild(x);});
     gy.appendChild(ax);
-    gy.appendChild(note('A teal plane shows where the mirror is. Everything you draw is copied across it as you draw.'));
+    gy.appendChild(note('The tinted plane shows where the mirror is.'));
     [['mirror','mox','Left and right plane'],['mirY','moy','Up and down plane'],['mirZ','moz','Front and back plane']].forEach(([k,o,n])=>{if(B[k])sliderRow(gy,n,()=>B[o],v=>{B[o]=v;SG.guide&&SG.guide();},-3,3,.05,v=>(+v).toFixed(2));});
-    {const gk=group('Symmetry presets');const kr=mk('div','sg-row');kr.style.flexWrap='wrap';
-      [['Off',{mirror:false,mirY:false,mirZ:false,rad:1}],['Mirror',{mirror:true,mirY:false,mirZ:false,rad:1}],['Four-way',{mirror:true,mirY:false,mirZ:true,rad:1}],['Snowflake',{mirror:true,mirY:false,mirZ:false,rad:6,rax:0}],['Mandala',{mirror:true,mirY:false,mirZ:false,rad:12,rax:0}],['Cube',{mirror:true,mirY:true,mirZ:true,rad:1}],['Orbit ring',{mirror:false,mirY:false,mirZ:false,rad:8,rax:1}]]
-        .forEach(([n,v])=>{const b=mk('button','sg-wide',n);b.type='button';b.addEventListener('click',()=>{Object.assign(B,v);hap(8);refreshBrush();});kr.appendChild(b);});gk.appendChild(kr);}
-    const gr=group('Spin copies');
+    const gr=more('Spin copies');
     sliderRow(gr,'Copies',()=>B.rad,v=>{B.rad=Math.round(v);},1,16,1,v=>v<2?'Off':Math.round(v)+'×');
     chipRow(gr,[['0','Upright'],['1','Left axis'],['2','Front axis']],v=>String(B.rax||0)===v,v=>{B.rax=+v;});
     gr.appendChild(note('Mirror and spin combine, so Left and right plus 6 copies draws a snowflake.'));
-    {const ge=group('Echo copies');
+    {const ge=more('Repeat in a line');
       sliderRow(ge,'Copies',()=>B.ec,v=>{B.ec=Math.round(v);},1,12,1,v=>v<2?'Off':Math.round(v)+'×');
       chipRow(ge,[['0','Along X'],['1','Along Y'],['2','Along Z']],v=>String(B.eax||0)===v,v=>{B.eax=+v;});
       sliderRow(ge,'Spacing',()=>B.eo,v=>{B.eo=v;},-3,3,.05,v=>(+v).toFixed(2));
       ge.appendChild(note('Repeats each stroke along a line, like fence posts, columns or a row of leaves.'));}
-    {const gc=group('Colour variety');
-      sliderRow(gc,'Hue drift per stroke',()=>B.hue,v=>{B.hue=v;},0,1,.05,v=>Math.round(v*100)+'%');
-      chipRow(gc,[['0','Steady'],['1','Rainbow']],v=>String(+B.rb)===v,v=>{B.rb=v==='1';});}
-    const ga=group('Hand');
-    sliderRow(ga,'Shake',()=>B.jit,v=>{B.jit=v;},0,1,.05,v=>Math.round(v*100)+'%');
-    sliderRow(ga,'Ripple',()=>B.wob,v=>{B.wob=v;},0,1,.05,v=>Math.round(v*100)+'%');
-    sliderRow(ga,'Ink wobble',()=>B.wn,v=>{B.wn=v;},0,1,.05,v=>Math.round(v*100)+'%');
-    chipRow(ga,[['0','Freehand'],['1','Straight line']],v=>String(+B.line)===v,v=>{B.line=v==='1';});
-    {const gm=group('From the Material tab');
-      gm.appendChild(note('Pick a material made in the Material tab and your next strokes use it.'));
-      const mr=mk('div','sg-row');mr.style.flexWrap='wrap';
-      RECIPES.forEach(([n,d])=>{const b=mk('button','sg-wide',n);b.type='button';b.addEventListener('click',()=>{B.mat='custom';B.mp=recipeMP(d);if(d.col)B.col=d.col;hap(8);toast(n+' brush');paintAll();});mr.appendChild(b);});
-      gm.appendChild(mr);
-      const ob=mk('button','sg-wide pri','Open Material tab');ob.type='button';ob.addEventListener('click',()=>{matOpen&&matOpen();});gm.appendChild(ob);}
   }
   /* ---------- layers ---------- */
   function layersPanel(){head('Layers');const g=group('');g.appendChild(SG.sLayers);SG.paintLayers();}
   /* ---------- more ---------- */
   function morePanel(){
     head('More');
+    const g4=group('');
+    const r4=mk('div','sg-row');
+    const sp=mk('button','sg-wide',spin?'Stop spinning':'Spin the drawing');sp.type='button';sp.addEventListener('click',()=>{spin=!spin;S.spin=spin;controls.autoRotate=spin;bump();sp.textContent=spin?'Stop spinning':'Spin the drawing';});
+    const sv=mk('button','sg-wide pri','Save picture');sv.type='button';sv.addEventListener('click',()=>{closePanel();savePic();});
+    r4.append(sp,sv);g4.appendChild(r4);
     const g0=group('Draw on');
     chipRow(g0,[['view','Screen'],['surface','Surface'],['layer','Layer depth'],['floor','Floor'],['wall','Wall'],['photo','Photo']],v=>B.plane===v,v=>{B.plane=v;});
     sliderRow(g0,'Screen depth',()=>B.off,v=>{B.off=v;},-4,4,.05,v=>(+v).toFixed(2));
-    const g1=group('Draw at a point');
+    const g1=more('Draw at a point');
     const pr=mk('div','sg-row');
     const pk=mk('button','sg-wide',B.pick?'Tap a spot…':'Pick a point');pk.type='button';pk.addEventListener('click',()=>{B.pick=!B.pick;canvas.style.cursor=B.pick?'cell':'crosshair';closePanel();toast(B.pick?'Tap the spot where the drawing plane should go.':'Cancelled.',2400);});
     const vc=mk('button','sg-wide','Use view centre');vc.type='button';vc.addEventListener('click',()=>{B.anchor=controls.target.toArray().map(v=>Math.round(v*1e4)/1e4);SG.markAnchor&&SG.markAnchor();toast('Drawing plane set to the view centre.',2000);});
@@ -282,16 +339,11 @@ export function createSigilStudio(c){
     const nb=mk('button','sg-wide','New drawing');nb.type='button';nb.addEventListener('click',()=>{const o=SG.create();SG.cur=o.id;S.sel=o.id;toast('New drawing');closePanel();});
     const cb=mk('button','sg-wide','Clear drawing');cb.type='button';cb.addEventListener('click',()=>{const o=SG.target();if(o&&o.meta.sigil.strokes.length){SG.commit(o,[]);toast('Cleared. Undo brings it back.');}});
     r2.append(nb,cb);g2.appendChild(r2);
-    const g3=group('Photo underlay');
+    const g3=g2;
     const ph=mk('button','sg-wide','Draw on a photo');ph.type='button';ph.addEventListener('click',()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>i.files[0]&&SG.addPhotoFile(i.files[0]);i.click();});g3.appendChild(ph);
-    const g4=group('View');
-    const r4=mk('div','sg-row');
-    const sp=mk('button','sg-wide',spin?'Stop spinning':'Spin the drawing');sp.type='button';sp.addEventListener('click',()=>{spin=!spin;S.spin=spin;controls.autoRotate=spin;bump();sp.textContent=spin?'Stop spinning':'Spin the drawing';});
-    const sv=mk('button','sg-wide pri','Save picture');sv.type='button';sv.addEventListener('click',()=>{closePanel();savePic();});
-    r4.append(sp,sv);g4.appendChild(r4);
-    const g5=group('Look');
-    const lk=mk('button','sg-wide','Hardware look and effects');lk.type='button';lk.addEventListener('click',e=>{lookOpen(e.currentTarget);});g5.appendChild(lk);
-    const g6=group('');const dice=mk('button','sg-wide','Surprise me (random material and brush)');dice.type='button';
+    const g5=g2;
+    const lk=mk('button','sg-wide','Look and effects');lk.type='button';lk.addEventListener('click',e=>{lookOpen(e.currentTarget);});g5.appendChild(lk);
+    const g6=g2;const dice=mk('button','sg-wide','Surprise me');dice.type='button';
     dice.addEventListener('click',()=>{const ks=Object.keys(MATS),k=ks[Math.floor(Math.random()*ks.length)];B.mat=k;B.mp=null;B.col=MATS[k][1];B.size=8+Math.floor(Math.random()*40);B.style=Math.random()<.2?'flat':'round';B.mirror=Math.random()<.25;B.rad=Math.random()<.3?[3,4,6][Math.floor(Math.random()*3)]:1;hap(14);toast(MATS[k][0]+', '+B.size+' px');paintAll();});g6.appendChild(dice);
   }
 
@@ -302,7 +354,6 @@ export function createSigilStudio(c){
     setTab('draw');if(B.mode==='orbit')SG.setMode('draw');
     const o=SG.target();if(!o){const n=SG.create();SG.cur=n.id;}
     window.dispatchEvent(new Event('resize'));paintAll();
-    const h=document.getElementById('sghint');if(h){h.hidden=!!lsGet(LSH,0);if(!h.hidden){setTimeout(()=>{h.hidden=true;lsSet(LSH,1);},5200);}}
     hap(10);
   }
   function close(){

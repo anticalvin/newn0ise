@@ -353,7 +353,7 @@ const StudioWorkspace = (() => {
     tb.grip.oncontextmenu = e => { e.preventDefault(); toolbarMenu(); };
     startOnDrag(tb.grip,'toolbar','toolbar');
     strip.prepend(tb.grip);
-    /* right-click, or hold on touch, on any tool: move or hide it, or open the toolbar commands */
+    /* right-click a tool to move or hide it. Holding one on touch opens that tool's own options instead (app.js holdTool); customising lives in Tools. */
     let press = null;
     const stopPress = () => { clearTimeout(press?.timer); press = null; };
     strip.addEventListener('contextmenu',e => { const el = e.target.closest('.tool'); if (!el || el === tb.grip) return; e.preventDefault(); e.stopPropagation(); stopPress(); toolContextMenu(toolId(el),e.clientX,e.clientY); });
@@ -361,7 +361,7 @@ const StudioWorkspace = (() => {
       stopPress();
       const el = e.target.closest('.tool'); if (e.pointerType !== 'touch' || !el || el === tb.grip) return;
       const x = e.clientX, y = e.clientY;
-      press = {x,y,timer:setTimeout(() => { press = null; suppress = Date.now()+700; navigator.vibrate?.(12); toolContextMenu(toolId(el),x,y); },480)};
+      press = {x,y,timer:setTimeout(() => { press = null; suppress = Date.now()+700; navigator.vibrate?.(12); if (!host.holdTool?.(toolId(el),el,e.pointerId)) toolContextMenu(toolId(el),x,y); },380)};
     });
     strip.addEventListener('pointermove',e => { if (press && Math.hypot(e.clientX-press.x,e.clientY-press.y) > 10) stopPress(); });
     for (const ev of ['pointerup','pointercancel']) strip.addEventListener(ev,stopPress);
@@ -458,7 +458,7 @@ const StudioWorkspace = (() => {
     for (const [id,pane] of [['toggleLayers','layers'],['toggleInspector','inspector']]) $(id).onclick = () => toggle(pane);
     addEventListener('storage',e => { if (e.key === KEY) { load(); structure = ''; render(); } });
   }
-  return {init,toolbarReady,toggle,reveal,show:showPanel,hide:hidePanel,windowEntries,state:() => JSON.parse(JSON.stringify(store)),
+  return {init,customizeTools,toolbarReady,toggle,reveal,show:showPanel,hide:hidePanel,windowEntries,state:() => JSON.parse(JSON.stringify(store)),
     /* test and automation seam: same paths as the UI, no pointer needed */
     api:{readLayoutFile,moveToolbar,toolbarMenu,toolbarDrop:(x,y) => toolbarDrop(x,y),move:moveTo,setLayout:raw => { const v = L.validate(raw); set(v.layout); return v.problems; },reset:resetWorkspace,switchTo,lock,dropAt:(x,y,id) => dropAt(x,y,id),panelMenu,workspaceMenu,windowMenu,store:() => store}};
 })();

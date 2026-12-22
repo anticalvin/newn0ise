@@ -23,8 +23,21 @@ const norm=p=>({...PB,...(p||{})});
 export const RECIPES=[
   ['Glass',{tr:1,rou:0,met:0,th:1.2,col:'#ffffff'}],['Frosted',{tr:1,rou:.42,met:0,th:1,col:'#ffffff'}],['Ice',{tr:1,rou:.22,ior:1.31,th:2,col:'#d6f1ff',met:0}],['Bubble',{tr:1,rou:0,iri:1,iriI:1.3,th:.4,ior:1.05,col:'#ffffff',met:0}],
   ['Car paint',{col:'#b3121b',met:.6,rou:.35,cc:1,ccr:.03}],['Candy',{col:'#ff3d7f',met:0,rou:.18,cc:1,ccr:.05}],['Pearl',{col:'#f2ece4',met:0,rou:.3,iri:1,iriI:1.6,cc:.6}],['Velvet',{col:'#5a1030',met:0,rou:.95,sh:1,shc:'#ff9ac0',shr:.35}],
-  ['Gold',{col:'#ffc34d',met:1,rou:.22}],['Brushed steel',{col:'#c9ccd1',met:1,rou:.38,an:1}],['Copper',{col:'#d17a4f',met:1,rou:.28}],['Obsidian',{col:'#08080a',met:.1,rou:.05,cc:1,ccr:.02}],['Rubber',{col:'#232323',met:0,rou:.85}],['Neon tube',{col:'#111111',met:0,rou:.3,em:2.2,emc:'#9bf6ff'}]
+  ['Gold',{col:'#ffc34d',met:1,rou:.22}],['Brushed steel',{col:'#c9ccd1',met:1,rou:.38,an:1}],['Copper',{col:'#d17a4f',met:1,rou:.28}],['Obsidian',{col:'#08080a',met:.1,rou:.05,cc:1,ccr:.02}],['Rubber',{col:'#232323',met:0,rou:.85}],['Neon tube',{col:'#111111',met:0,rou:.3,em:2.2,emc:'#9bf6ff'}],
+  ['Smoked glass',{tr:1,rou:.04,met:0,th:1.6,col:'#6d7178'}],['Emerald',{tr:.92,rou:.03,met:0,th:2.4,ior:1.58,col:'#2fbf83',cc:1,ccr:.02}],['Amber',{tr:.9,rou:.1,met:0,th:2.2,ior:1.54,col:'#f09a2e'}],
+  ['Chrome',{col:'#f4f5f7',met:1,rou:.03}],['Black chrome',{col:'#2b2c30',met:1,rou:.08}],['Silver',{col:'#e6e7ea',met:1,rou:.2}],['Rose gold',{col:'#e7a894',met:1,rou:.2}],['Titanium',{col:'#8d8a86',met:1,rou:.42}],['Anodised',{col:'#3b5fc4',met:1,rou:.34}],
+  ['Ceramic',{col:'#f3f2ee',met:0,rou:.22,cc:1,ccr:.04}],['Piano black',{col:'#050506',met:0,rou:.12,cc:1,ccr:0}],['Oil film',{col:'#16171b',met:.85,rou:.12,iri:1,iriI:1.9,cc:1,ccr:.02}],['Hologram',{col:'#dfe3ea',met:1,rou:.16,iri:1,iriI:2.1}],
+  ['Clay',{col:'#b9735a',met:0,rou:.95}],['Plaster',{col:'#e9e6df',met:0,rou:1}],['Soft plastic',{col:'#e8e9ec',met:0,rou:.5}],['Suede',{col:'#7a6552',met:0,rou:1,sh:.8,shc:'#e8cda8',shr:.5}],['Satin',{col:'#8e95a8',met:.2,rou:.45,sh:1,shc:'#ffffff',shr:.25}],
+  ['Lamp',{col:'#fff4df',met:0,rou:.5,em:1.6,emc:'#ffe2b0'}],['Ember',{col:'#1a0a05',met:0,rou:.7,em:1.8,emc:'#ff5a1f'}]
 ];
+/* picker order: what you see is one library, filtered by feel */
+const FAMILIES=[['Glass',['Glass','Frosted','Smoked glass','Ice','Bubble','Emerald','Amber']],['Metal',['Chrome','Black chrome','Silver','Gold','Rose gold','Copper','Brushed steel','Titanium','Anodised']],
+  ['Gloss',['Ceramic','Piano black','Car paint','Candy','Pearl','Obsidian','Oil film','Hologram']],['Soft',['Soft plastic','Clay','Plaster','Rubber','Velvet','Suede','Satin']],['Glow',['Neon tube','Lamp','Ember']]];
+/* a small photo studio to light swatches: a wide softbox above, a strip on each side, a dark room */
+export function photoStudio(THREE){
+  const room=new THREE.Scene();room.background=new THREE.Color(0x15161a);const panel=(w,h,x,y,z,k)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(k,k,k),side:THREE.DoubleSide}));p.position.set(x,y,z);p.lookAt(0,0,0);room.add(p);};
+  panel(6,3.4,0,5,1.6,9);panel(1.2,6,-5,.5,2,6);panel(.8,5,5,0,.5,4);panel(8,1,0,-4,3,.7);panel(5,3,0,1,-6,1.2);return room;
+}
 export const recipeMP=d=>{const p={metalness:d.met==null?0:d.met,roughness:d.rou==null?.5:d.rou};
   if(d.cc)p.clearcoat=d.cc;if(d.ccr!=null&&d.cc)p.clearcoatRoughness=d.ccr;if(d.sh){p.sheen=d.sh;p.sheenRoughness=d.shr==null?.5:d.shr;if(d.shc)p.sheenColor=d.shc;}
   if(d.tr){p.transmission=d.tr;p.thickness=d.th||1;p.ior=d.ior||1.5;}if(d.iri){p.iridescence=d.iri;p.iridescenceIOR=d.iriI||1.4;}if(d.an)p.aniso=d.an;
@@ -288,6 +301,26 @@ export function createMatStudio(c){
       rn.render(sc,cam);const t=tiles[i];if(t){const g=t.getContext('2d');g.clearRect(0,0,t.width,t.height);g.drawImage(rn.domElement,0,0,t.width,t.height);}});
     m.dispose();me.geometry.dispose();rn.dispose();try{rn.forceContextLoss();}catch(e){}
   }
+  /* the library's swatches: every preset rendered once, in small batches, on one short-lived renderer */
+  const swatches=new Map();let swatchJob=null;
+  function drawSwatches(list,paint){
+    const todo=list.filter(([n])=>!swatches.has(n));list.forEach(([n])=>swatches.has(n)&&paint(n,swatches.get(n)));
+    if(!todo.length)return;if(swatchJob)swatchJob.stop=true;const job=swatchJob={stop:false};
+    let rn;try{rn=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch(e){return;}
+    const px=168;rn.setPixelRatio(1);rn.setSize(px,px,false);rn.outputColorSpace=THREE.SRGBColorSpace;rn.toneMapping=THREE.ACESFilmicToneMapping;rn.toneMappingExposure=1.05;
+    const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,20),pm=new THREE.PMREMGenerator(rn);cam.position.set(0,0,4.5);
+    sc.environment=pm.fromScene(photoStudio(THREE),.02).texture;
+    const back=new THREE.Group();for(let i=0;i<9;i++){const b=new THREE.Mesh(new THREE.PlaneGeometry(.22,5),new THREE.MeshBasicMaterial({color:i%2?0xe8e8ea:0x3a3b40}));b.position.set((i-4)*.44,0,-1.8);back.add(b);}back.rotation.z=.6;sc.add(back);
+    const me=new THREE.Mesh(new THREE.SphereGeometry(1.06,64,48),new THREE.MeshPhysicalMaterial());sc.add(me);
+    const step=()=>{
+      if(job.stop||!todo.length||rn.getContext().isContextLost()){me.geometry.dispose();rn.dispose();try{rn.forceContextLoss();}catch(e){}if(swatchJob===job)swatchJob=null;return;}
+      const t0=performance.now();
+      while(todo.length&&performance.now()-t0<10){const [n,d]=todo.shift(),m=new THREE.MeshPhysicalMaterial();m.userData.pbOrig={emissive:new THREE.Color(0),emissiveIntensity:1,transparent:false};physProps(THREE,m,norm(d));
+        me.material.dispose();me.material=m;back.visible=d.tr>0;rn.render(sc,cam);const cv=document.createElement('canvas');cv.width=cv.height=px;const g=cv.getContext('2d');
+        if(d.tr>0){g.beginPath();g.arc(px/2,px/2,px*.442,0,7);g.clip();}g.drawImage(rn.domElement,0,0);swatches.set(n,cv);paint(n,cv);}
+      setTimeout(step,0);};
+    setTimeout(step,30);
+  }
   const hueShift=(hex,dh,ds,dl)=>{const c=new THREE.Color(hex||'#d8d8d8');c.offsetHSL(dh,ds,dl);return '#'+c.getHexString();};
   function evolve(P,k){
     const q={...norm(P)};const j=(v,a=0,b=1,s=.3)=>clamp(v+rnd(-s,s)*k,a,b);
@@ -372,9 +405,9 @@ export function createMatStudio(c){
 @media(max-width:360px){.ms-optics button{gap:5px}.ms-optics i{flex-basis:20px;width:20px;height:20px}}
 @media(max-width:899px){#pane_mat .ms-pt button{min-height:44px}}
 .ms-tgt{display:flex;align-items:center;gap:6px;padding:6px 2px 0;min-height:44px}
-.ms-tgt .who{flex:1;min-width:0;font:600 10.5px var(--lab,monospace);color:var(--mute);letter-spacing:.04em;line-height:1.3;overflow:hidden}
+.ms-tgt .who{flex:1;min-width:0;font:600 10.5px var(--lab,monospace);color:var(--mute);letter-spacing:0;line-height:1.3;overflow:hidden}
 .ms-tgt .who b{display:block;color:var(--ink);font:800 13px var(--disp,system-ui);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ms-tgt button,.ms-deck .ms-actions button{flex:none;min-width:44px;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:inherit;font:700 11px var(--lab,monospace);letter-spacing:.04em}
+.ms-tgt button,.ms-deck .ms-actions button{flex:none;min-width:44px;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:inherit;font:700 11px var(--lab,monospace);letter-spacing:0}
 .ms-tgt button:disabled{opacity:.4}
 .ms-prev{margin-top:2px}
 .ms-nav{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -384,7 +417,7 @@ export function createMatStudio(c){
 #pane_mat .ms-shp button,#pane_mat .ms-pt button{min-height:36px}
 #pane_mat .row{min-height:44px}#pane_mat .ms-body{padding-top:4px}
 #pane_mat input[type=color]{min-height:44px;min-width:56px}.ms-nav::-webkit-scrollbar{display:none}
-.ms-nav button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--raise);color:inherit;font:700 11px var(--lab,monospace);letter-spacing:.06em;text-transform:uppercase}
+.ms-nav button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--raise);color:inherit;font:700 11px var(--lab,monospace);letter-spacing:0;}
 .ms-nav button.hot{background:var(--accent);border-color:var(--accent);color:#111}
 .ms-preview-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;padding:4px}.ms-pt{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;align-items:center}.ms-pt span{font:600 10px var(--lab,monospace);color:#c9cbd2;background:rgba(10,10,12,.55);padding:4px 8px;border-radius:999px}
 .ms-pt button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(10,10,12,.55);color:#e8e9ed;font:700 11px var(--lab,monospace);backdrop-filter:blur(8px)}.ms-pt button[aria-pressed=true]{background:#fff;color:#111}
@@ -400,12 +433,12 @@ export function createMatStudio(c){
 .ms-grid button{padding:0;border:1px solid var(--line);background:var(--raise);border-radius:14px;overflow:hidden;color:inherit;text-align:left;min-height:44px}
 .ms-grid button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .ms-grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#15161a}
-.ms-grid span{display:block;padding:4px 6px 6px;font:600 10px var(--lab,monospace);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-grid span{display:block;padding:4px 6px 6px;font:600 10px var(--lab,monospace);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ms-q{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:inherit;font:inherit;box-sizing:border-box}
 .ms-col{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:10px;font:600 11px var(--lab,monospace);color:var(--mute)}
 .ms-col input{width:56px;height:36px;border:1px solid var(--line);background:none;border-radius:8px;padding:0}
 .ms-cr{font-size:10.5px;color:var(--mute);margin-top:6px}`;
-  let curSec=lsGet('n0.matsec')||'quick',renderBody=null,pv=null,shown=null,shape='Ball',pvLabel=null;
+  let family='All',curSec=lsGet('n0.matsec')||'quick',renderBody=null,pv=null,shown=null,shape='Ball',pvLabel=null;
   /* Generated materials are a small durable collection, not transient DOM state. The last four
      batches stay available while switching tabs, picking an object or reopening the editor. */
   const EVOLVE_KEY='n0.mat-evolve.v1',EVOLVE_MAX=4;
@@ -550,7 +583,7 @@ export function createMatStudio(c){
         const b=el('button');b.type='button';b.style.cssText='padding:0;border:0;background:none;color:inherit;text-align:left;min-height:44px';b.title='Put “'+r.name+'” on '+(o2?o2.name:'the selected object');
         if(r.thumb){const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=r.thumb;im.style.cssText='width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#15161a';b.appendChild(im);}
         else{const ph=el('div');ph.style.cssText='aspect-ratio:1;display:grid;place-items:center;background:#15161a;font:600 10px var(--lab,monospace);color:var(--mute)';ph.textContent=r.nmat?'PATTERN':'MATERIAL';b.appendChild(ph);}
-        const lb=el('span','',r.name);lb.style.cssText='display:block;padding:4px 6px 2px;font:600 10px var(--lab,monospace);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';b.appendChild(lb);
+        const lb=el('span','',r.name);lb.style.cssText='display:block;padding:4px 6px 2px;font:600 10px var(--lab,monospace);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';b.appendChild(lb);
         b.addEventListener('click',async()=>{b.style.opacity=.5;const ok=await useMat(cur(),r);b.style.opacity='';if(ok)build2();});
         const act=el('div');act.style.cssText='display:flex;gap:2px;padding:0 4px 4px';
         const mini=(t,label,f)=>{const x=el('button','chip',t);x.type='button';x.setAttribute('aria-label',label+' '+r.name);x.style.cssText='flex:1;min-height:44px;padding:0';x.addEventListener('click',f);return x;};
@@ -564,39 +597,42 @@ export function createMatStudio(c){
       if(a.some(r=>r.ptex))s.appendChild(el('div','ms-cr','Texture materials keep a link to Poly Haven (CC0), so they need a connection the first time they load.'));
     };
     SEC.quick=host=>{
-      const s=sec(host,'Glass & ice');s.classList.add('ms-quick');
+      const s=sec(host,'Materials');s.classList.add('ms-quick');
       const x=cur(),can=surfaceOk(x);
       if(!can){
-        s.append(el('p','note',x?'This object has no editable material surface.':'Select an object to choose a material. Nothing in the scene changes until you do.'));
+        s.append(el('p','note',x?'This object has no material to change.':'Select an object, then tap a material to put it on.'));
         return;
       }
-      s.appendChild(el('div','note',x.ptex||x.nmat
-        ?'Presets replace the current texture or pattern. Undo restores it.'
-        :'Tap a preset to apply it to this object. The rest of the scene stays as it is.'));
-      const grid=el('div','ms-optics'),rest=el('details','scene-group ms-more'),other=el('div','chips'),buttons=[];
-      rest.append(el('summary','','Metal, cloth & other presets'),other);
-      const states=()=>buttons.forEach(([b,n])=>b.setAttribute('aria-pressed',activeRecipe(cur())===n));
-      RECIPES.forEach(([n,d])=>{
-        const b=el('button',TRANSMISSIVE[n]?'':'chip');b.type='button';b.dataset.recipe=n;
-        if(TRANSMISSIVE[n]){
-          const [label,detail,key]=TRANSMISSIVE[n],txt=el('span'),sw=el('i');sw.setAttribute('aria-hidden','true');sw.dataset.swatch=key;
-          txt.append(el('b','',label),el('small','',detail));b.append(sw,txt);grid.appendChild(b);
-        }else{b.textContent=n;other.appendChild(b);}
+      const cats=el('div','ms-cats'),grid=el('div','ms-lib'),buttons=[],recipe=Object.fromEntries(RECIPES);
+      cats.setAttribute('role','group');cats.setAttribute('aria-label','Material families');
+      const states=()=>{const a=activeRecipe(cur());buttons.forEach(([b,n])=>b.setAttribute('aria-pressed',a===n));};
+      const filter=f=>{family=f;[...cats.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f));buttons.forEach(([b,,fam])=>{b.hidden=f!=='All'&&fam!==f;});};
+      ['All',...FAMILIES.map(f=>f[0])].forEach(f=>{const b=el('button','',f);b.type='button';b.dataset.f=f;b.addEventListener('click',()=>filter(f));cats.appendChild(b);});
+      const adjust=el('div','ms-adjust');
+      const fillAdjust=()=>{adjust.replaceChildren();const m0=meshes(cur()).flatMap(n=>[n.material].flat())[0];
+        colorRow(adjust,'Colour',()=>P().col||'#'+(m0?.color?.getHexString?.()||'d8d8d8'),v=>{put({col:v});states();});
+        const range=(label,get,k)=>sliderRow(adjust,label,get,v=>{put({[k]:v});states();},0,1,.01);
+        sliderRow(adjust,'Gloss',()=>1-(P().rou==null?(m0?.roughness??.5):P().rou),v=>{put({rou:1-v});states();},0,1,.01);
+        range('Metal',()=>P().met==null?(m0?.metalness??0):P().met,'met');range('Clear',()=>P().tr,'tr');};
+      FAMILIES.forEach(([fam,names])=>names.forEach(n=>{
+        const d=recipe[n],label=presetName(n),b=el('button');b.type='button';b.dataset.recipe=n;
+        const cv=document.createElement('canvas');cv.width=cv.height=168;cv.setAttribute('aria-hidden','true');cv.style.background='radial-gradient(circle at 38% 30%,#fff9,'+(d.col||'#999')+' 46%,#0009)';
+        b.append(cv,el('span','',label));grid.appendChild(b);buttons.push([b,n,fam,cv]);
         b.addEventListener('click',()=>{
           const selected=cur();if(selected!==x||!surfaceOk(selected))return;
           if(!meshes(selected).some(m=>[m.material].flat().some(a=>a?.isMeshStandardMaterial))){
             toast('This object has no editable physical material.',4000);return;
           }
           if(selected.ptex)clearTex(selected);if(selected.nmat)ngClear(selected);
-          if(put({...PB,...d})){commit&&commit();states();}
+          if(put({...PB,...d})){commit&&commit();states();fillAdjust();try{navigator.vibrate&&navigator.vibrate(8);}catch(e){}}
         });
-        buttons.push([b,n]);
-      });
-      states();
-      const act=el('div','chips');
-      act.append(btn('Fine-tune material','pri',()=>selectSection('surface')),
-        btn('Use on Sigil brush','',()=>{const d=cur()?.pbr;if(!d){toast('Pick a preset or set the surface properties first.');return;}if(sigilUse){sigilUse({met:d.met,rou:d.rou,cc:d.cc,ccr:d.ccr,sh:d.sh,shc:d.shc,shr:d.shr,tr:d.tr,th:d.th,ior:d.ior,iri:d.iri,iriI:d.iriI,an:d.an,em:d.em,emc:d.emc,col:d.col});}}));
-      s.append(grid,act,rest);
+      }));
+      const act=el('div','ms-two');
+      act.append(btn('Fine-tune material','',()=>selectSection('surface')),
+        btn('Use on Sigil brush','',()=>{const d=cur()?.pbr;if(!d){toast('Pick a material first.');return;}if(sigilUse)sigilUse({met:d.met,rou:d.rou,cc:d.cc,ccr:d.ccr,sh:d.sh,shc:d.shc,shr:d.shr,tr:d.tr,th:d.th,ior:d.ior,iri:d.iri,iriI:d.iriI,an:d.an,em:d.em,emc:d.emc,col:d.col});}));
+      s.append(cats,grid,el('div','sub','Adjust'),adjust,act);
+      states();filter(family);fillAdjust();
+      drawSwatches(FAMILIES.flatMap(([,names])=>names.map(n=>[n,recipe[n]])),(n,src)=>{const hit=buttons.find(z=>z[1]===n);if(hit){hit[3].style.background='none';const g=hit[3].getContext('2d');g.clearRect(0,0,168,168);g.drawImage(src,0,0);}});
       if(openWorkshop)openWorkshop(s);
     };
     SEC.evolve=host=>{const s=sec(host,'Evolve');s.appendChild(el('div','note','Six variations, retained across tabs and visits. Tap to apply. Browse up to four generations and save any variation directly to your library.'));
@@ -745,10 +781,10 @@ export function createMatStudio(c){
     const targetName=el('b'),targetSub=el('span'),back=btn('Presets','',()=>selectSection('quick'));
     back.setAttribute('aria-label','Back to material presets');
     const choose=btn('Choose an object','pri',()=>chooseSceneObject&&chooseSceneObject());
-    who.append('Material target',targetName,targetSub);status.setAttribute('role','status');
+    who.append(targetName,targetSub);status.setAttribute('role','status');
     function syncTarget(){
       const t=cur();targetName.textContent=t?t.name:'No object selected';targetName.title=t?.name||'';
-      targetSub.textContent=t&&surfaceOk(t)?'Whole object':'';
+      targetSub.textContent='';
       const n=activeRecipe(t);
       status.textContent=t&&surfaceOk(t)?'Current: '+(n?presetName(n):t.ptex?t.ptex.name:t.nmat?'Procedural material':t.pbr?'Custom material':'Original material'):'';
       status.hidden=!status.textContent;

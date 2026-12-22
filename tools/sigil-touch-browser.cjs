@@ -20,6 +20,8 @@ async function scenario(browser,name,width,height,touch){
       const file = resolve(three,part);
       return file.startsWith(three+sep)&&existsSync(file) ? route.fulfill({path:file,contentType:'text/javascript'}) : route.continue();
     });
+    /* a Mac Chrome offers the system share sheet for files; the download is the path this can check */
+    await context.addInitScript(()=>{try{Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true});}catch(e){}});
     const page = await context.newPage(); page.setDefaultTimeout(20000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     const sigil = page.locator('#sgs'), panel = sigil.locator('.sg-panel'), scene = page.locator('#gl');
@@ -34,6 +36,7 @@ async function scenario(browser,name,width,height,touch){
       assert.ok(await control.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),`${name}: ${await control.getAttribute('aria-label') || await control.textContent()} is hittable without scrolling`);
     }
     async function noPanelOverlap(){
+      await panel.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
       const [stage,top,tray,dock]=await Promise.all([sigil,sigil.locator('.sg-top'),panel,sigil.locator('.sg-dock')].map(x=>x.boundingBox()));
       assert.ok(tray.y>=top.y+top.height-1 && tray.y+tray.height<=dock.y+1,`${name}: sheet fits between Sigil header and dock`);
       assert.ok(tray.x>=stage.x && tray.x+tray.width<=stage.x+stage.width+1,`${name}: sheet fits horizontally`);
@@ -90,6 +93,6 @@ async function scenario(browser,name,width,height,touch){
 (async()=>{
   if(out)await mkdir(out,{recursive:true});
   const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
-  try{for(const data of [['portrait',390,844,true],['landscape',844,390,true],['desktop',1280,800,false]])await scenario(browser,...data);}
+  try{for(const data of [['portrait',390,844,true],['landscape',844,390,true],['desktop',1280,800,false]].filter(d=>!process.env.SIGIL_ONLY||d[0]===process.env.SIGIL_ONLY))await scenario(browser,...data);}
   finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
