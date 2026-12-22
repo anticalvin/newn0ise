@@ -133,13 +133,19 @@ export function carveRoads(hf, tile) {
 /* Where is carriageway? One index per tile, used to keep pavements and street lamps off every road except their own. cover(x, z, margin, skipId) is true when (x, z) lies within
    half a carriageway (plus margin) of any drivable road segment that is not `skipId`. Cells are 24 m. */
 export const carriageWidth = r => { const cls = CLASSES[r.c]; if (!cls) return 0; const info = laneInfo(r); return info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w; };
-export function roadIndex(tile) {
+/** Height of a way at each of its own vertices when it runs on a deck, else null. */
+function deckVerts(r) {
+  if (!r.deck) return null; const out = [r.deck[0] / 100]; let n = 0;
+  for (let i = 2; i < r.p.length; i += 2) { n += Math.max(1, Math.ceil(Math.hypot(r.p[i] / 10 - r.p[i - 2] / 10, r.p[i + 1] / 10 - r.p[i - 1] / 10) / 5)); out.push((r.deck[n] ?? r.deck.at(-1)) / 100); }
+  return out;
+}
+export function roadIndex(tile, height) {
   const cells = new Map(), C = 24;
   for (const r of tile.roads) {
     const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 4 || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
-    const hw = carriageWidth(r) / 2, bridge = r.bridge && r.bridge !== 'no';
+    const hw = carriageWidth(r) / 2, bridge = r.bridge && r.bridge !== 'no', dv = height ? deckVerts(r) : null, vy = i => dv ? dv[i / 2] : height ? height(r.p[i] / 10, r.p[i + 1] / 10) : 0;
     for (let i = 0; i + 3 < r.p.length; i += 2) {
-      const sg = { ax: r.p[i] / 10, az: r.p[i + 1] / 10, bx: r.p[i + 2] / 10, bz: r.p[i + 3] / 10, hw, id: r.id, bridge, lyr: Number(r.layer) || (bridge || r.deck ? 1 : 0) };
+      const sg = { ax: r.p[i] / 10, az: r.p[i + 1] / 10, bx: r.p[i + 2] / 10, bz: r.p[i + 3] / 10, hw, id: r.id, bridge, ya: vy(i), yb: vy(i + 2), lyr: Number(r.layer) || (bridge || r.deck ? 1 : 0) };
       for (let cx = Math.floor((Math.min(sg.ax, sg.bx) - hw - 3) / C); cx <= Math.floor((Math.max(sg.ax, sg.bx) + hw + 3) / C); cx++) for (let cz = Math.floor((Math.min(sg.az, sg.bz) - hw - 3) / C); cz <= Math.floor((Math.max(sg.az, sg.bz) + hw + 3) / C); cz++) { const k = cx + ',' + cz; (cells.get(k) || cells.set(k, []).get(k)).push(sg); }
     }
   }
@@ -152,9 +158,9 @@ export function roadIndex(tile) {
     return Infinity;
   },
   /* is (x, z) inside another carriageway on the SAME level (bridges and decks count; a road passing above or below does not)? Used to stop paint and barriers where two roads merge or overlap. */
-  coverSame(x, z, margin, skipId, lyr) {
+  coverSame(x, z, margin, skipId, lyr, y) {
     const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return false;
-    for (const g of l) { if (g.id === skipId || Math.abs(g.lyr - lyr) >= 1) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / L2)); if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; }
+    for (const g of l) { if (g.id === skipId || (y === undefined && Math.abs(g.lyr - lyr) >= 1)) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / L2)); if (y !== undefined && Math.abs(g.ya + (g.yb - g.ya) * t - y) > 1.6) continue; if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; }
     return false;
   },
   cover(x, z, margin = 0, skipId = null) {
@@ -166,7 +172,7 @@ export function roadIndex(tile) {
 
 /* Road, sidewalk and centre-line ribbons for one tile, draped on `height(x,z)` (tile-local metres), which already contains the carved roads: ribbons just lie on it. */
 export function roadGeometries(tile, height, closed, decks) {
-  const out = { major: acc(), minor: acc() }, ix = roadIndex(tile);
+  const out = { major: acc(), minor: acc() }, ix = roadIndex(tile, height), E = tile.ends || [], inCircle = (x, z) => { for (let e = 0; e < E.length; e += 7) if (E[e + 6] === 0 && Math.hypot(E[e] / 10 - x, E[e + 1] / 10 - z) < E[e + 5] / 10 + 0.4) return true; return false; };
   for (const r of tile.roads) {
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
@@ -183,7 +189,7 @@ export function roadGeometries(tile, height, closed, decks) {
     if(!deck) for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] - (carved ? 9 : 0.5));
     const H = carved ? height : null;   // carved roads follow the ground exactly, edge by edge; bridges and tiny paths use the centre profile
     const col = new THREE.Color(closed.has(r.id) ? 0x7a2e2a : cls.col);
-    const floor = !deck && (bridge || !carved) ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // a deck or a path edge is never below the ground beside it
+    const floor = deck && !bridge ? (x, z) => height(x, z) + 0.03 : !deck && (bridge || !carved) ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // a deck or a path edge is never below the ground beside it
     const up = MAJOR.has(r.c) ? 0.02 : 0;   // where two roads lie on top of each other the bigger one wins, instead of both flickering
     if (!cls.car && !bridge) {
       // paths, footways and cycleways: never laid over a carriageway (OSM maps crossings and pavements as separate ways that run across and along the asphalt), so only the runs on open ground are drawn
@@ -210,19 +216,20 @@ export function roadGeometries(tile, height, closed, decks) {
         const base=start/3, bottom=a.p.length/3;
         for(let j=0;j<sub.length*2;j++){
           const v=start+j*3;
-          a.p.push(a.p[v],a.p[v+1]-.54,a.p[v+2]);a.c.push(.13,.12,.105);
+          a.p.push(a.p[v],a.p[v+1]-.7,a.p[v+2]);a.c.push(.34,.33,.31);
           if(j%2 || j<2)continue;
           const l=base+j,b=bottom+j;
           a.i.push(b-2,b,b-1,b-1,b,b+1,l-2,l,b-2,b-2,l,b,l-1,b-1,l+1,b-1,b+1,l+1);
         }
-      }
+        if (cls.car && strips === 1) piers(a, sub, ys, width, height, ix);
+      } else if (cls.car) retaining(a, sub, ys, width / 2 + (info.sidewalk !== 'none' ? 1.72 : 0.12), height);
     }
     if (cls.car && cls.w >= 4) {
       // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
-      if (info.sidewalk !== 'none' && !bridge && !deck) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
+      if (info.sidewalk !== 'none' && (!bridge || deck)) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
         for (const side of [1, -1]) {
           const ok = sub.map((q, i) => { const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-            return [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side + (-dz) * 0 + dx * 0, z = q[1] + dx * off * side; return !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); });
+            return !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id, 0, ys[i]) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); });
           for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; if (j > i) {
             const run=sub.slice(i,j+1), levels=ys.slice(i,j+1);
             ribbon(a,run,levels,1.6,off*side,sc,.1+up,H);
@@ -233,18 +240,20 @@ export function roadGeometries(tile, height, closed, decks) {
       // paint and barriers are laid in runs and stop where another carriageway on the same level overlaps (a slip road merging, two ways sharing a bridge), so lines never cross each other
       const lyr = Number(r.layer) || (bridge || deck ? 1 : 0);
       const clipped = (off, fn) => {
-        const ok = sub.map((q, i) => { const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; return !ix.coverSame(q[0] - dz * off, q[1] + dx * off, -0.2, r.id, lyr); });
-        for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; fn(sub.slice(i, j + 1), ys.slice(i, j + 1)); i = j + 1; }
+        const ok = sub.map((q, i) => { const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; const x = q[0] - dz * off, z = q[1] + dx * off; return !inCircle(x, z) && !ix.coverSame(x, z, -0.2, r.id, lyr, ys[i]); });
+        for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; fn(sub.slice(i, j + 1), ys.slice(i, j + 1), i); i = j + 1; }
       };
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) {
         for (const side of [-1,1]) clipped(side*(width/2-.37), (sb, yb) => ribbon(a,sb,yb,.15,side*(width/2-.37),
           new THREE.Color(side===-direction(r) || !info.oneway ? 0xffc936 : 0xfff9e9),.072+up,H,floor));
-        if (bridge || r.c==='motorway') {
-          for(const side of [-1,1]) clipped(side*width/2, (sb, yb) => barrier(a,sb,yb,side*width/2,H,floor));
-        }
         for(let lane=1;lane<Math.min(info.lanes,7);lane++) { const off = width*(lane/info.lanes-.5);
           clipped(off, (sb, yb) => dashed(a,sb,yb,.19,new THREE.Color(0xfffdf8),.095+up,H,off,floor)); }
-      } else if(cls.w>=6 && !cobble){
+      }
+      // Barriers: both sides of every highway, and along any road once it stands more than 1.1 m above the land beside it. They open where another road joins.
+      { const fast = /^(motorway|trunk)$/.test(r.c), edge = width / 2 + (info.sidewalk !== 'none' ? 1.66 : 0.02);
+        for (const side of [-1, 1]) { const off = side * edge, open = sub.map((q, i) => { if (fast) return false; if (!deck) return true; const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, nx = -(p1[1] - p0[1]) / L, nz = (p1[0] - p0[0]) / L; return ys[i] - height(q[0] + nx * (off + side), q[1] + nz * (off + side)) < 1.1; });
+          clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = sb.slice(i, j + 1), y2 = yb.slice(i, j + 1); barrier(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }); } }
+      if (/^(motorway|trunk)(_link)?$/.test(r.c)) { /* painted above */ } else if(cls.w>=6 && !cobble){
         const arterial=MAJOR.has(r.c)||r.c==='tertiary';
         const lanes=info.source==='mapped'?info.lanes:info.oneway?info.lanes:2;
         if(arterial){
@@ -261,6 +270,7 @@ export function roadGeometries(tile, height, closed, decks) {
     }
   }
   junctionPatches(tile, height, out, closed);
+  roadEnds(tile, height, out, decks);
   return out;
 }
 /* A junction is a vertex shared by three or more drivable road segments (counting both sides of a through road). Square ribbon ends leave wedge gaps at the corners, so each junction gets a
@@ -268,15 +278,15 @@ export function roadGeometries(tile, height, closed, decks) {
 export function junctionNodes(tile) {
   const m = new Map();
   for (const r of tile.roads) {
-    const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 4 || r.tunnel === 'yes' || (r.bridge && r.bridge !== 'no')) continue;
-    const info = laneInfo(r), w = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
-    for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1]; let n = m.get(k); if (!n) m.set(k, n = { x: r.p[i] / 10, z: r.p[i + 1] / 10, deg: 0, w: 0, major: false, street: false }); n.street = n.street || !/^(motorway|trunk)(_link)?$/.test(r.c); n.deg += (i === 0 || i === r.p.length - 2) ? 1 : 2; n.w = Math.max(n.w, w); n.major = n.major || MAJOR.has(r.c); }
+    const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 4 || r.tunnel === 'yes' || (r.bridge && r.bridge !== 'no' && !r.deck)) continue;
+    const dv = deckVerts(r), info = laneInfo(r), w = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
+    for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1]; let n = m.get(k); if (!n) m.set(k, n = { x: r.p[i] / 10, z: r.p[i + 1] / 10, deg: 0, w: 0, major: false, street: false }); n.street = n.street || !/^(motorway|trunk)(_link)?$/.test(r.c); n.deg += (i === 0 || i === r.p.length - 2) ? 1 : 2; n.w = Math.max(n.w, w); if (dv) n.y = Math.max(n.y ?? -1e9, dv[i / 2]); n.major = n.major || MAJOR.has(r.c); }
   }
   return [...m.values()].filter(n => n.deg >= 3 && n.street);   // a merge or diverge between motorways and their links needs no round patch: the ribbons already join
 }
 function junctionPatches(tile, height, out, closed) {
   for (const n of junctionNodes(tile)) {
-    const a = n.major ? out.major : out.minor, base = a.p.length / 3, R = n.w * 0.5 * 1.05, col = new THREE.Color(n.major ? 0x3c3d3f : 0x464749), y = height(n.x, n.z) + 0.07;
+    const a = n.major ? out.major : out.minor, base = a.p.length / 3, R = n.w * 0.5 * 1.05, col = new THREE.Color(n.major ? 0x3c3d3f : 0x464749), lifted = n.y !== undefined && n.y > height(n.x, n.z) + 0.12, y = (lifted ? n.y : height(n.x, n.z)) + 0.07; if (lifted) { liftedPatch(a, n, R * 0.92, y, col); continue; }
     a.p.push(n.x, y, n.z); a.c.push(col.r, col.g, col.b);
     for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2, x = n.x + Math.cos(t) * R, z = n.z + Math.sin(t) * R; a.p.push(x, Math.max(height(x, z) + 0.07, y - 0.4), z); a.c.push(col.r, col.g, col.b); }
     for (let k = 0; k < 16; k++) a.i.push(base, base + 1 + (k + 1) % 16, base + 1 + k);
@@ -290,7 +300,7 @@ function stopLines(tile, height, out) {
   const nodes = junctionNodes(tile), at = new Map(); for (const n of nodes) at.set(Math.round(n.x * 10) + ',' + Math.round(n.z * 10), n);
   const white = new THREE.Color(0xe9e6da);
   for (const r of tile.roads) {
-    const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 5 || /^(motorway|trunk)/.test(r.c) || r.tunnel === 'yes' || (r.bridge && r.bridge !== 'no') || r.p.length < 4) continue;
+    const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 5 || /^(motorway|trunk)/.test(r.c) || r.tunnel === 'yes' || (r.bridge && r.bridge !== 'no') || r.deck || r.p.length < 4) continue;
     const info = laneInfo(r), width = carriageWidth(r), n = r.p.length;
     for (const end of [0, 1]) {
       const i = end ? n - 2 : 0, j = end ? n - 4 : 2, n0 = at.get(r.p[i] + ',' + r.p[i + 1]); if (!n0) continue;
@@ -302,6 +312,56 @@ function stopLines(tile, height, out) {
       ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.4, 0, white, 0.085, height);
     }
   }
+}
+// A junction up on an embankment: a flat patch at the deck's own height, only as wide as the road.
+function liftedPatch(a, n, R, y, col) {
+  const base = a.p.length / 3; a.p.push(n.x, y, n.z); a.c.push(col.r, col.g, col.b);
+  for (let k = 0; k < 12; k++) { const t = k / 12 * Math.PI * 2; a.p.push(n.x + Math.cos(t) * R * 0.9, y - 0.05, n.z + Math.sin(t) * R * 0.9); a.c.push(col.r, col.g, col.b); }
+  for (let k = 0; k < 12; k++) a.i.push(base, base + 1 + (k + 1) % 12, base + 1 + k);
+}
+const quad = (a, p, col) => { const b = a.p.length / 3; for (const q of p) { a.p.push(...q); a.c.push(...col); } a.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+/** An upright box: centre (x, z), foot y, along (dx, dz). */
+export function post(a, x, y, z, dx, dz, along, across, h, col) {
+  const nx = -dz, nz = dx, c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [x + dx * along / 2 * u + nx * across / 2 * v, z + dz * along / 2 * u + nz * across / 2 * v]), dark = col.map(v => v * 0.72);
+  quad(a, [3, 2, 1, 0].map(i => [c[i][0], y + h, c[i][1]]), col); for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4]; quad(a, [[p[0], y, p[1]], [p[0], y + h, p[1]], [q[0], y + h, q[1]], [q[0], y, q[1]]], i & 1 ? col : dark); }
+}
+// Bridge supports: a crosshead and two columns every 24 m, wherever the deck is high enough and no road runs through the spot.
+function piers(a, sub, ys, width, height, ix) {
+  let run = 12; for (let i = 1; i < sub.length - 1; i++) {
+    const dx0 = sub[i][0] - sub[i - 1][0], dz0 = sub[i][1] - sub[i - 1][1], L = Math.hypot(dx0, dz0) || 1; run += L; if (run < 24) continue; const [x, z] = sub[i], g = height(x, z); if (ys[i] - g < 3.4 || g < -3) continue; const dx = dx0 / L, dz = dz0 / L, half = Math.max(0.1, width * 0.27);
+    const feet = (width > 7 ? [-half, half] : [0]).map(o => [x - dz * o, z + dx * o]); if (feet.some(f => ix.cover(f[0], f[1], 0.9))) continue; run = 0;
+    post(a, x, ys[i] - 1.55, z, dx, dz, 1.1, width * 0.86, 0.85, [0.42, 0.41, 0.38]); for (const f of feet) { const y = height(f[0], f[1]) - 0.4; post(a, f[0], y, f[1], dx, dz, 0.95, 0.95, ys[i] - 1.5 - y, [0.46, 0.45, 0.42]); }
+  }
+}
+// The sides of a raised approach: a concrete wall from the road edge down into the land, so nothing floats.
+function retaining(a, sub, ys, half, height) {
+  for (const [i, j] of [[0, 1], [sub.length - 1, sub.length - 2]]) {   // the abutment: closes the fill where the bridge takes over
+    const [x, z] = sub[i], L = Math.hypot(x - sub[j][0], z - sub[j][1]) || 1, ux = (x - sub[j][0]) / L, uz = (z - sub[j][1]) / L, l = [x - uz * half, z + ux * half], r = [x + uz * half, z - ux * half], foot = Math.min(height(...l), height(...r), height(x, z)); if (ys[i] - foot < 0.4) continue;
+    quad(a, [[r[0], foot - 0.4, r[1]], [r[0], ys[i] - 0.02, r[1]], [l[0], ys[i] - 0.02, l[1]], [l[0], foot - 0.4, l[1]]], [0.44, 0.43, 0.4]);
+  }
+  for (const side of [-1, 1]) { let prev = null;
+    for (let i = 0; i < sub.length; i++) { const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, x = sub[i][0] - (p1[1] - p0[1]) / L * half * side, z = sub[i][1] + (p1[0] - p0[0]) / L * half * side, g = height(x, z), cur = [x, z, ys[i] + 0.06, Math.min(g, ys[i]) - 0.35, ys[i] - g];
+      if (prev && (cur[4] > 0.16 || prev[4] > 0.16)) { const c = 0.47 + (i % 2) * 0.012, q = [[prev[0], prev[2], prev[1]], [cur[0], cur[2], cur[1]], [cur[0], cur[3], cur[1]], [prev[0], prev[3], prev[1]]]; quad(a, side > 0 ? q : q.reverse(), [c, c * 0.97, c * 0.91]); }
+      prev = cur; } }
+}
+// Where a road ends for good (tools/world/bake_decks.mjs `ends`): a turning circle with a kerb, a yard gate, or a closed road. Never just a cut edge.
+function roadEnds(tile, height, out, decks) {
+  const E = tile.ends || [], a = out.minor, kerb = [0.8, 0.79, 0.75], tar = new THREE.Color(0x464749);
+  for (let i = 0; i < E.length; i += 7) { const x = E[i] / 10, z = E[i + 1] / 10, dx = E[i + 2] / 100, dz = E[i + 3] / 100, hw = E[i + 4] / 10, R = E[i + 5] / 10, kind = E[i + 6], nx = -dz, nz = dx, Y = (u, v) => height(u, v);
+    if (kind === 0) {
+      if (R > hw + 0.6) { const push = R * 0.35, cx = x + dx * push * 0, cz = z + dz * push * 0, base = a.p.length / 3, n = 24; a.p.push(cx, Y(cx, cz) + 0.075, cz); a.c.push(tar.r, tar.g, tar.b);
+        for (let k = 0; k < n; k++) { const t = k / n * Math.PI * 2, u = cx + Math.cos(t) * R, v = cz + Math.sin(t) * R; a.p.push(u, Y(u, v) + 0.075, v); a.c.push(tar.r, tar.g, tar.b); } for (let k = 0; k < n; k++) a.i.push(base, base + 1 + (k + 1) % n, base + 1 + k);
+        for (const [r0, r1, lift, c] of [[R, R + 0.2, 0.2, kerb], [R + 0.2, R + 1.7, 0.17, [0.55, 0.54, 0.5]]]) for (let k = 0; k < 40; k++) { const t0 = k / 40 * Math.PI * 2, t1 = (k + 1) / 40 * Math.PI * 2, tm = (t0 + t1) / 2, back = Math.cos(tm) * dx + Math.sin(tm) * dz, sideways = Math.abs(Math.cos(tm) * nx + Math.sin(tm) * nz) * R; if (back < 0 && sideways < hw + 0.5) continue;
+          const P = [[t0, r0], [t1, r0], [t1, r1], [t0, r1]].map(([t, r]) => { const u = cx + Math.cos(t) * r, v = cz + Math.sin(t) * r; return [u, Y(u, v) + lift, v]; }); quad(a, P, c); if (r0 === R) quad(a, [[t0, 0], [t1, 0], [t1, 1], [t0, 1]].map(([t, top]) => { const u = cx + Math.cos(t) * R, v = cz + Math.sin(t) * R; return [u, Y(u, v) + (top ? lift : 0.02), v]; }), kerb); }
+      } else { for (let o = -hw + 0.1; o < hw; o += 0.8) post(a, x + dx * 0.25 + nx * (o + 0.35), Y(x, z) - 0.05, z + dz * 0.25 + nz * (o + 0.35), nx, nz, 0.78, 0.2, 0.24, kerb); }
+    } else if (kind === 1) {
+      const gx = x + dx * 0.4, gz = z + dz * 0.4, w = hw + 0.35; for (const s of [-1, 1]) { const u = gx + nx * w * s, v = gz + nz * w * s; post(a, u, Y(u, v) - 0.3, v, nx, nz, 0.42, 0.42, 2.35, [0.62, 0.57, 0.5]); }
+      const y0 = Y(gx, gz); for (const h of [0.25, 1.75]) post(a, gx, y0 + h, gz, nx, nz, w * 2 - 0.4, 0.06, 0.07, [0.12, 0.13, 0.13]); for (let o = -w + 0.42; o < w - 0.3; o += 0.32) post(a, gx + nx * o, y0 + 0.1, gz + nz * o, nx, nz, 0.045, 0.045, 1.8, [0.13, 0.14, 0.14]); decks?.wall([[gx - nx * w, gz - nz * w], [gx + nx * w, gz + nz * w]], [y0, y0], 0);
+    } else {
+      const gx = x - dx * 1.5, gz = z - dz * 1.5, y0 = Y(gx, gz); for (let o = -hw + 0.9; o < hw; o += 2.05) post(a, gx + nx * o, y0 - 0.05, gz + nz * o, nx, nz, 1.95, 0.5, 0.85, [0.66, 0.65, 0.62]);
+      const bx = gx + dx * 1.1, bz = gz + dz * 1.1; for (let o = -hw + 0.3, k = 0; o < hw - 0.2; o += 0.6, k++) post(a, bx + nx * (o + 0.3), y0 + 0.95, bz + nz * (o + 0.3), nx, nz, 0.6, 0.08, 0.5, k & 1 ? [0.92, 0.9, 0.86] : [0.68, 0.09, 0.07]); for (const s of [-0.8, 0.8]) post(a, bx + nx * hw * s, y0, bz + nz * hw * s, nx, nz, 0.1, 0.14, 1.5, [0.3, 0.3, 0.3]);
+      decks?.wall([[gx - nx * hw, gz - nz * hw], [gx + nx * hw, gz + nz * hw]], [y0, y0], 0);
+    } }
 }
 export const acc = () => ({ p: [], c: [], i: [] });
 export function resample(pts, maxLen) {
