@@ -62,12 +62,12 @@ tw('save: linked Lobby + Roof, part 3: fresh profile again, the saved file still
 
 tw('save: the original file is protected: a failed write and a package that would drop a scene change nothing', '/core.html?start=blank', async () => {
   const a = n0.app; await wipe(a);
-  const lobby = await a.core.serialize(), m = store.newManifest('Guard', 'level'); m.startScene = { scene: 'a' };
+  const lobby = await a.core.serialize(), m = store.newManifest('Guard', 'level'); m.startScene = { scene: 'a' }; m.scenes = ['a', 'b'];
   const id = await store.saveProject({ id: 'guard', manifest: m, scenes: { a: lobby, b: lobby } }); const pk = await a.projects.pack(id);
   const h = mkHandle('guard.n0project', pk.bytes); await a.files.handle(await h.getFile(), h); await wait(800);
   const orig = h.data; h.failNext = true; await a.files.save(); h.failNext = false;
   if (h.data !== orig) return 'a failed write changed the file'; if (h.aborts < 1) return 'the failed write was not aborted'; if (h.writes !== 0) return 'something was committed';
-  let threw = ''; try { store.validatePackage(m, { a: lobby }, { scenes: { a: lobby, b: lobby } }); } catch (e) { threw = e.message; } if (!/drop the scene "b"/.test(threw)) return 'a package that drops a scene was accepted: ' + threw;
+  let threw = ''; try { store.validatePackage({ ...m, scenes: ['a'] }, { a: lobby }, { scenes: { a: lobby, b: lobby } }); } catch (e) { threw = e.message; } if (!/drop the scene "b"/.test(threw)) return 'a package that drops a scene was accepted: ' + threw;
   threw = ''; try { store.validatePackage({ ...m, startScene: { scene: 'zzz' } }, { a: lobby }); } catch (e) { threw = e.message; } if (!/start scene/.test(threw)) return 'a missing start scene was accepted';
   const s = await a.files.save(); if (s.ok === false || h.writes !== 1) return 'a normal Save after the failure did not work'; const back = store.importZip(h.data); if (Object.keys(back.scenes).sort().join() !== 'a,b') return 'scenes lost on the retry';
   return true;

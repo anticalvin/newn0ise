@@ -50,7 +50,7 @@ if(a.shooter.WEAPONS.laser.asset!=='laser')return 'weapon not bound to asset';
 ex({cmd:'weapon.place',id:'laser',at:[3,0.3,3]});const doc=await a.core.serialize();if(!doc.weapons.find(w=>w.id==='laser'))return 'weapon def not saved with the scene';
 const html=await n0.exec({cmd:'project.exportPlayer',download:false,returnHtml:true});if(!html.ok)return html.msg||'export failed';if(!html.html.includes('imported/laser.glb'))return 'GLB not embedded in the player';if(!/"assets":\\[\\{"id":"laser"/.test(html.html.replace(/\\\\u003c/g,'<')))return 'player has no asset list';
 a.assets.items.delete('laser');a.assets.cache.delete('laser');a.importer.items.clear();const n=await a.importer.restore();if(n<1||!a.assets.has('laser'))return 'not restored from storage: '+n;
-const st=await import('/src/core/projectstore.js');const z=st.exportZip({manifest:st.newManifest('t'),scenes:{main:doc}},a.importer.bundle(new Set(['laser'])));const back=st.importZip(z);if(!back.assets.length||back.assets[0].meta.id!=='laser')return '.n0project lost the asset';
+const st=await import('/src/core/projectstore.js');const z=await st.exportZip({manifest:st.newManifest('t'),scenes:{main:doc}},a.importer.bundle(new Set(['laser'])));const back=st.importZip(z);if(!back.assets.length||back.assets[0].meta.id!=='laser')return '.n0project lost the asset';
 await a.importer.remove('laser');await ex({cmd:'undo'});return true}`);
 
 t('starter-third: edit, play a moving platform and stop without losing edits','/core.html?start=blank',`async()=>{

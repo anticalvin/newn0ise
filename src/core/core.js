@@ -234,6 +234,7 @@ export class Core {
         case 'state': return { ok: true, ...a.summary() };
         case 'scene.new': {
           const preset = ['coast', 'blank', 'island', 'city', 'desert', 'highlands'].includes(c.preset) ? c.preset : null; if (!preset) return { ok: false, msg: 'preset must be "blank" or "coast"' };
+          if (a.ui && a.ui.startOpen) a.ui.hideStart();   // the new scene is what you asked to see, not the menu over it
           const before = a.snapshot(); reseed(num(c.seed, 101, 1, 99999)); a.newScene(preset, num(c.seed, 101, 1, 99999)); this.pushScene('scene.new ' + preset, before, a.snapshot());
           return { ok: true, msg: preset === 'blank' ? 'Blank level' : preset === 'island' ? 'Blank island' : 'Coast demo' };
         }

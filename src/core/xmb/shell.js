@@ -578,7 +578,8 @@ export function mountXmb(n0) {
     clearTimeout(introT); root.classList.remove('x-intro'); ctxEl.hidden = true; S.layer = 'boot'; S.mode = 'menu'; S.open = true; ui.xmbOpen = ui.xmbPause = true; ui.root.classList.add('xmb-open'); html.dataset.xmb = 'open';
     el.hidden = false; el.className = 'x-boot'; root.hidden = false; root.dataset.mode = 'menu'; root.classList.add('on', 'x-title'); startPad();
     applyPalette(); wave.rise = .03; wave.riseTo = null; syncBackground(); score(false); requestAnimationFrame(() => el.classList.add('go'));
-    clearTimeout(bootT); requestAnimationFrame(() => requestAnimationFrame(() => { if (S.layer === 'boot') bootT = setTimeout(endBoot, 9000); }));   // counted from the first painted frame, so a slow load does not skip the title return true;
+    clearTimeout(bootT); requestAnimationFrame(() => requestAnimationFrame(() => { if (S.layer === 'boot') bootT = setTimeout(endBoot, 9000); }));   // counted from the first painted frame, so a slow load does not skip the title
+    return true;
   }
   function endBoot() {
     if (S.layer !== 'boot') return; clearTimeout(bootT); const el = $('x-boot'); try { sessionStorage.setItem(SESSION, '1'); } catch (e) { /* private mode */ }
@@ -591,7 +592,7 @@ export function mountXmb(n0) {
   // ---------- hooks into the UI (no engine patches) ----------
   const offs = [];
   offs.push(ui.on('after:showStart', () => { if (S.layer === 'boot') { S.mode = 'menu'; return; } S.mode = 'menu'; S.open = false; open('menu'); }));
-  offs.push(ui.on('after:hideStart', () => { S.hasScene = true; if (S.open && S.mode === 'menu') { S.open = false; ui.xmbOpen = ui.xmbPause = false; ui.root.classList.remove('xmb-open'); delete html.dataset.xmb; closeCtx(true); root.classList.remove('on'); wave.stop(); score(false); setTimeout(() => { if (!S.open) root.hidden = true; }, 420); } if (a.session && a.session.resume) a.session.resume(); }));
+  offs.push(ui.on('after:hideStart', () => { S.hasScene = true; if (S.layer === 'boot') { clearTimeout(bootT); S.layer = 'list'; $('x-boot').hidden = true; root.classList.remove('x-title'); } if (S.open && S.mode === 'menu') { S.open = false; ui.xmbOpen = ui.xmbPause = false; ui.root.classList.remove('xmb-open'); delete html.dataset.xmb; closeCtx(true); root.classList.remove('on'); wave.stop(); score(false); setTimeout(() => { if (!S.open) root.hidden = true; }, 420); } if (a.session && a.session.resume) a.session.resume(); }));
   offs.push(ui.on('after:brand', () => { if (S.open) layout(); }));
   a.core.on(() => { if (S.open && S.layer === 'list' && S.mode === 'pause' && curCat() && curCat().id === 'edit') refreshSoon(); });
   new MutationObserver(() => { if (S.open) syncBackground(); }).observe(html, { attributes: true, attributeFilter: ['data-quality', 'data-motion'] });

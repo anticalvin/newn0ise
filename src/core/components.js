@@ -33,7 +33,7 @@ export class ComponentWorld {
   defOf(k) { const W = this.a.shooter && this.a.shooter.WEAPONS && this.a.shooter.WEAPONS[k]; return W ? { mag: W.mag, reserve: W.reserve, reload: W.reload, cooldown: 1 / W.rate, auto: W.auto, name: W.name, dmg: W.dmg, pellets: W.pellets || 1 } : null; }
   arsenal(id) {
     let A = this.arms.get(id); if (A) return A; const rec = this.E.recs.get(id), c = rec && rec.components.weapon; if (!c) return null;
-    const d = this.defOf(c.weapon); if (!d) return null; A = new Arsenal(k => this.defOf(k), (t, e) => this.emit(t, e), id); A.give(c.weapon); A.ammo[c.weapon].reserve = Math.round(d.mag * c.mags); this.arms.set(id, A); return A;
+    const d = this.defOf(c.weapon); if (!d) return null; A = new Arsenal(k => this.defOf(k), (t, e) => this.emit(t, e), id); A.give(c.weapon); A.cd = 0; A.ammo[c.weapon].reserve = Math.round(d.mag * c.mags); this.arms.set(id, A); return A;
   }
   // fire an entity's weapon. With a target (entity id or "player") in range, the hit lands: damage = weapon damage x pellets. Returns {ok, result, hit?}.
   fire(id, target) {

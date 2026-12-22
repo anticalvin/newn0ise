@@ -512,7 +512,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (ui.xmbOpen && (ui.startOpen || ui.xmbPause) && !app.bench && !app.hold) { last = now; return; }
+  if (ui.xmbOpen && (ui.startOpen || ui.xmbPause) && !app.bench && !app.hold && !app.capture?.waiting) { last = now; return; }
   app.frameId = now; rust.frame(now - last);   // one engine call per frame: frame-time ring and fixed-step clock
   const elapsed = Math.min(.5, (now-last)/1000), dt = Math.min(0.05, elapsed); last = now; shared.uTime.value += dt;
   if (app.bench) app.bench.drive(dt, camera);   // ?bench=1: fixed flythrough + measurement (bench.js); runs before any module takes the frame

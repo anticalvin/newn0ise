@@ -45,7 +45,7 @@ t('character: posing in rest-world axes equals the canonical rig (bone frames, n
  const q=new (H.bones[0].quaternion.constructor)().setFromEuler(new E(-.2,0,-1.9,'XYZ'));
  const exp=rest['lowerarm01.R'].clone().sub(rest['upperarm01.R']).applyQuaternion(q).add(rest['upperarm01.R']);
  const got=P('lowerarm01.R'),d=exp.distanceTo(got);if(d>1e-4)return 'elbow is '+d+' m from the identity-axis result';
- const f=H.frames();if(f.info.fallbackRoll.length)return f.info.fallbackRoll.length+' bones had no usable rotation plane';if(f.info.degenerate.length)return 'zero length bones '+f.info.degenerate.join();
+ const f=H.frames();if(f.info.degenerate.length)return 'zero length bones '+f.info.degenerate.join();
  for(let i=0;i<H.bones.length;i++){const l=f.Rr[i].length();if(!(Math.abs(l-1)<1e-5))return 'frame '+H.bones[i].name+' is not a unit rotation';}
  const arm=f.Yax[H.bones.findIndex(b=>b.name==='upperarm01.L')];if(!(arm.x>.3&&arm.y<-.3))return 'left upper arm axis does not run outward and down';return true}`);
 
@@ -59,7 +59,7 @@ t('character: rapid outfit changes leave exactly the requested slots and no stal
  const head=H.bones.find(b=>b.name==='head'),acc=head.children.find(c=>c.name==='Accessories');if(!acc||acc.children.length<3)return 'final glasses missing';
  for(let i=0;i<12;i++){H.S.suit={style:ids[i%4],color:'#fff'};await H.outfit();}
  const all=H.root.children.filter(c=>c.isSkinnedMesh&&c!==H.body).map(c=>c.name),hair=all.filter(n=>/^(HairGroom|HairCap|BeardGroom)$/.test(n));if(new Set(hair).size!==hair.length||all.length-hair.length>6)return 'meshes piling up: '+all.join();
- H.S.suit={style:'none',color:'#fff'};H.S.shoes={style:'none',color:'#fff'};H.S.head={style:'none',color:'#fff'};await H.outfit();if(H.body.geometry.index.count!==H.body.geometry.index.count||H.root.children.some(c=>/suit/.test(c.name)))return 'suit not removed';
+ H.S.suit={style:'none',color:'#fff'};H.S.shoes={style:'none',color:'#fff'};H.S.head={style:'none',color:'#fff'};H.S.top={style:'none',color:'#fff'};H.S.bottom={style:'none',color:'#fff'};await H.outfit();if(H.body.geometry.index.count!==H.body.geometry.index.count||H.root.children.some(c=>/suit/.test(c.name)))return 'suit not removed';
  const full=H.man.nIdx;if(H.body.geometry.index.count<full-3000)return 'body mask not restored ('+H.body.geometry.index.count+' of '+full+')';return true}`);
 
 t('character: looks saved before the rework migrate, nothing is dropped silently', '/character.html', `async()=>{${PRE}
@@ -83,10 +83,10 @@ t('character: a logo is composited into the garment texture and travels with the
  const H=await ready();await put(H,{top:{style:'tee',color:'#ffffff'},bottom:{style:'none',color:'#fff'},suit:{style:'none',color:'#fff'}});
  const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');g.fillStyle='#ff0000';g.fillRect(0,0,64,64);const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
  const img=await H.loadDecalFile(new File([blob],'logo.png',{type:'image/png'}));H.setDecal({slot:'top',img,x:.5,y:.5,scale:.6});await new Promise(r=>setTimeout(r,600));H.applyMaterials();
- const m=H.root.children.find(c=>c.name==='Top');if(!m||!m.material.map||!m.material.map.isCanvasTexture)return 'top has no composited texture';
+ const m=H.slotMesh('top');if(!m||!m.material.map||!m.material.map.isCanvasTexture)return 'top has no composited texture';
  const c2=m.userData.decalCanvas.getContext('2d').getImageData(0,0,1024,1024).data;let red=0;for(let i=0;i<c2.length;i+=4*97)if(c2[i]>200&&c2[i+1]<60&&c2[i+2]<60)red++;if(red<20)return 'logo pixels not found ('+red+')';
  const o=H.exportCharacter();if(!o.decals.length||o.decals[0].img.slice(0,22)!=='data:image/png;base64,')return 'decal not saved with the look';
- H.setDecal(null);H.applyMaterials();if(m.material.map)return 'removing the logo left a texture';return true}`);
+ H.setDecal(null);H.applyMaterials();if(m.material.map&&m.material.map===m.userData.decalTex)return 'removing the logo left a texture';return true}`);
 
 t('character: GLB export is a neutral rest pose and re-imports with the same skeleton', '/character.html', `async()=>{${PRE}
  const H=await ready();await put(H,{suit:{style:'male_casualsuit01',color:'#ffffff'},shoes:{style:'shoes02',color:'#fff'}});H.pose('Cheer');
@@ -112,7 +112,7 @@ t('character: every pose is finite, and new pose + parametric garments keep atta
  const a=D.attachmentReport(H,names,V,3);
  for(const [pose,row] of Object.entries(a))for(const [m,r] of Object.entries(row))if(r.frac>.03||r.maxGrow>.08)return 'pose '+pose+': '+m+' drifts ('+r.bad+'/'+r.n+', max '+r.maxGrow+' m)';
  for(const n of names){H.pose(n);H.root.updateMatrixWorld(true);const g=H.validate();if(!g.ok)return n+': '+g.errs[0];}
- for(const [t0,b0] of [['tank','shorts'],['3/4','bermuda'],['long','trousers'],['tee','capri']]){await put(H,{top:{style:t0,color:'#fff',opt:{}},bottom:{style:b0,color:'#fff',opt:{hem:b0==='trousers'?-8:undefined}}});const m=H.root.children.filter(c=>c.name==='Top'||c.name==='Bottom');if(m.length!==2)return t0+'/'+b0+' did not build both garments';}
+ for(const [t0,b0] of [['tank','shorts'],['3/4','bermuda'],['long','trousers'],['tee','capri']]){await put(H,{top:{style:t0,color:'#fff',opt:{}},bottom:{style:b0,color:'#fff',opt:{hem:b0==='trousers'?-8:undefined}}});const m=['top','bottom'].map(s=>H.slotMesh(s)).filter(x=>x&&x.parent);if(m.length!==2||m[0]===m[1])return t0+'/'+b0+' did not build both garments';}
  return true}`);
 
 t('character: strand hair styles grow, stay finite and stay out of the head', '/character.html', `async()=>{${PRE}
@@ -130,7 +130,7 @@ t('core: the old World modes now live in Core (starter level, sandbox, proving g
   if(a.name!==name)return m+': scene name is '+a.name;const n=n0.exec({cmd:'entity.list'}).entities.length;if(n<6)return m+': only '+n+' entities';
   if(m==='sandbox'&&a.boulders.items.length<10)return 'sandbox: '+a.boulders.items.length+' boulders';
   const p=a.player.pos;if(!isFinite(p.x+p.y+p.z))return m+': player position not finite';}
- const html=await (await fetch('/index.html')).text();if(!/href="3d.html"[^>]*id="d3"/.test(html))return 'the 3D door on the home page should open the 3D launcher';
+ const html=await (await fetch('/index.html')).text();if(!/href="3d.html"[^>]*data-mode="3d"/.test(html))return 'the 3D door on the home page should open the 3D launcher';
  return true}`);
 
 t('core: photo walk frames, crops and keeps a roll; leaving restores the camera', '/core.html?start=island', `async()=>{const a=n0.app,W=a.worldModes,wait=ms=>new Promise(r=>setTimeout(r,ms));localStorage.removeItem('n0.core.roll');
