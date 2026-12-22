@@ -28,23 +28,31 @@ let quality='low';try{quality=localStorage.getItem('n0ise-quality')||quality}cat
 const qs=new URLSearchParams(location.search);
 const canvas=$('gl');
 let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'})}catch(e){$('load').textContent='WebGL is not available here, so the room cannot render. Open the hub instead.';$('load').innerHTML+=' <a href="hub.html" style="color:#c6ff00">open hub</a>';throw e}
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile&&quality==='high',powerPreference:'high-performance'})}catch(e){$('load').textContent='WebGL is not available here, so the room cannot render. Open the hub instead.';$('load').innerHTML+=' <a href="hub.html" style="color:#c6ff00">open hub</a>';throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='high'?1.5:1));renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x05050a);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.02,1500);
-const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.3;
+// Fast mode uses one forward render and a diffuse fill. Allocate HDR,
+ // reflections and post processing only on the first request for High.
+let composer,pmrem,bloom,grade;
+const fillLight=new THREE.HemisphereLight(0xfbf2e1,0x817473,.65);
+scene.add(fillLight);
+function prepareHigh(){
+ if(composer)return;
+ pmrem=new THREE.PMREMGenerator(renderer);scene.environment=(envRT=pmrem.fromScene(new RoomEnvironment(),.04)).texture;scene.environmentIntensity=.3;
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
-const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(size.x,size.y,{type:THREE.HalfFloatType,samples:0}));
+composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(size.x,size.y,{type:THREE.HalfFloatType,samples:0}));
 composer.addPass(new RenderPass(scene,camera));
 const gtao=new GTAOPass(scene,camera,size.x,size.y);gtao.updateGtaoMaterial({radius:.35,distanceExponent:1.5,thickness:1,scale:1.2,samples:12});gtao.blendIntensity=.85;composer.addPass(gtao);gtao.enabled=quality==='high';
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.35,.5,.9);composer.addPass(bloom);composer.addPass(new OutputPass());
+bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.35,.5,.9);composer.addPass(bloom);composer.addPass(new OutputPass());
 // final grade: lens vignette, a touch of chromatic edge, fine film grain
-const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},t:{value:0},vig:{value:.32},grain:{value:.015}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+grade=new ShaderPass({uniforms:{tDiffuse:{value:null},t:{value:0},vig:{value:.32},grain:{value:.015}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`uniform sampler2D tDiffuse;uniform float t,vig,grain;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+t)*43758.5453);}
  void main(){vec2 d=vUv-.5;float r=dot(d,d);vec2 o=d*r*.006;vec3 c=vec3(texture2D(tDiffuse,vUv+o).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-o).b);
  c*=1.-vig*smoothstep(.1,.7,r*1.6);c+=(h(vUv*vec2(1920.,1080.))-.5)*grain;gl_FragColor=vec4(c,1.);}`});composer.addPass(grade);
+}
 const W=buildWorld(scene,{mobile});
 const sky=createSky(scene,{center:new THREE.Vector3(WIN.x,WIN.y,WIN.z),mobile});
 scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.isShaderMaterial)o.castShadow=false});
@@ -347,11 +355,14 @@ $('crtTop').onclick=()=>{screenUI.setCRT(!screenUI.crtOn);$('crtTop').textConten
 /* time of day */
 let manualHour=qs.has('hour')?+qs.get('hour'):null;const slider=$('hourS'),live=$('hourLive'),lab=$('hourL');
 const fmt=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*60)).padStart(2,'0');
-function applyHour(h){sky.setHour(h);renderer.toneMappingExposure=sky.exposure*.84;lab.textContent=fmt(h)+(manualHour==null?' (your time)':' (preview)');slider.value=h;
- scene.environmentIntensity=.56+.38*sky.day;ex.nightLights(sky.nightk||0);ex.setDust(sky.day);room.update({day:sky.day});W.glow.intensity=power?W.glow.intensity:0;envDirty=true}
+let reflectionHour=-1;
+function applyHour(h){
+ if(Math.abs(h-reflectionHour)>=.1){reflectionHour=h;envDirty=true}
+ sky.setHour(h);renderer.toneMappingExposure=sky.exposure*.84;lab.textContent=fmt(h)+(manualHour==null?' (your time)':' (preview)');slider.value=h;
+ scene.environmentIntensity=.56+.38*sky.day;ex.nightLights(sky.nightk||0);ex.setDust(sky.day);room.update({day:sky.day});W.glow.intensity=power?W.glow.intensity:0;}
 // image-based light captured from the room itself (so reflections and bounce match the time of day)
 let envDirty=true,envT=0,envRT=null;function refreshEnv(){envDirty=false;// Never feed the previous bounce back into the next capture.
- scene.environment=null;
+ scene.environment=null;sky.group.visible=true;
  const rt=pmrem.fromScene(scene,.03,.05,1200,{position:new THREE.Vector3(0,1.35,-.8)});if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture}
 slider.oninput=()=>{manualHour=+slider.value;applyHour(manualHour)};live.onclick=()=>{manualHour=null;applyHour(localHour())};
 applyHour(manualHour??localHour());let hourT=0;
@@ -361,8 +372,12 @@ let propsOn=false;const startProps=()=>{if(propsOn)return;propsOn=true;W.props.s
 const splash=$('splash');$('load').textContent='room ready';$('splash').classList.add('ready');
 const remember=$('sRemember');remember.checked=!!entryPref;
 let shF=0,shL=[];function shadowTick(){shF++;if(shF%90===1){shL=[];renderer.shadowMap.autoUpdate=false;scene.traverse(o=>{if(o.isLight&&o.castShadow){o.shadow.autoUpdate=false;shL.push(o)}})}
- const per=state==='skate'?1:quality==='high'?2:4;shL.forEach((l,i)=>{if(l.intensity>.01&&l.visible&&(shF+i)%per===0)l.shadow.needsUpdate=true});renderer.shadowMap.needsUpdate=true}
-const setQ=q=>{quality=q;try{localStorage.setItem('n0ise-quality',q)}catch(e){}gtao.enabled=q==='high';renderer.setPixelRatio(Math.min(devicePixelRatio,q==='high'?1.5:1));onResize();
+ const per=quality==='high'?(state==='skate'?1:2):(state==='skate'?3:8);shL.forEach((l,i)=>{if(l.intensity>.01&&l.visible&&(shF+i)%per===0)l.shadow.needsUpdate=true});renderer.shadowMap.needsUpdate=true}
+const setQ=q=>{quality=q;try{localStorage.setItem('n0ise-quality',q)}catch(e){}if(q==='high'){prepareHigh();envDirty=true}
+ fillLight.visible=q!=='high';scene.environment=q==='high'?envRT?.texture:null;
+ sky.moonL.castShadow=q==='high'&&!mobile;
+ renderer.shadowMap.type=q==='high'?THREE.PCFShadowMap:THREE.BasicShadowMap;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,q==='high'?1.5:1));onResize();
  document.querySelectorAll('#sQual button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===q))};setQ(quality);
 $('sQual').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setQ(b.dataset.q)});
 $('sSound').onclick=()=>{setMute(!muted);$('sSound').setAttribute('aria-pressed',!muted);$('sSound').textContent=muted?'Sound off':'Sound on'};
@@ -382,6 +397,8 @@ function drawScreen(g,w,h,t){if(t<.4){g.fillStyle='#000';g.fillRect(0,0,w,h);con
  else{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#b8c4ff';g.font='18px monospace';const L=['Orchard BIOS v2.0.03  (c) 2003','','Memory test: 262144K OK','Mounting /static .......... ok','Loading Orchard OS'],n=Math.floor((t-.4)/.3);L.slice(0,n).forEach((l,i)=>g.fillText(l,24,40+i*26));if(t>2.2){g.fillStyle='#c6ff00';g.fillText('[ Orchard OS ]',24,200)}}
  g.fillStyle='rgba(0,0,0,.22)';for(let y=0;y<h;y+=3)g.fillRect(0,y,w,1);W.scrTex.needsUpdate=true}
 let rs=null,rsBusy=false,rsFrame=0,anim=null,ao=null;const rsApp={renderer,pr:1.5,frameId:0};
+const viewMatrix=new THREE.Matrix4(),viewFrustum=new THREE.Frustum();
+const windowBounds=new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(WIN.x,WIN.y,WIN.z),new THREE.Vector3(WIN.w+.1,WIN.h+.1,.2));
 let sampleTime=0,sampleFrames=0;
 function frame(){
  const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05),t=clock.elapsedTime;
@@ -412,7 +429,7 @@ function frame(){
  else{W.blobs.forEach(b=>{const u=b.userData;b.position.set(Math.sin(t*.6+u.ph)*.012,.12+(Math.sin(t*u.sp+u.ph)*.5+.5)*.13,Math.cos(t*.5+u.ph)*.01);b.scale.y=1+Math.sin(t*1.3+u.ph)*.25});W.lavaL.intensity=.8+Math.sin(t*1.7)*.15}
  if(power){powerT+=dt;if(powerT<2.4&&t-lastScr>1/20){drawScreen(W.scrC.getContext('2d'),640,480,powerT);lastScr=t}W.glow.intensity=(powerT<.4?powerT*.2:state==='site'?.03:.12)+Math.sin(t*90)*.004}
  hourT+=dt;if(hourT>1&&manualHour==null){hourT=0;applyHour(localHour())}
- sky.tick(t,dt);spray.tick(dt);ex.tick(dt,t);ghost.tick(dt,t,{night:(sky.nightk||0)>.5,state});grade.uniforms.t.value=t%10;
+ sky.tick(t,dt);spray.tick(dt);ex.tick(dt,t);ghost.tick(dt,t,{night:(sky.nightk||0)>.5,state});if(grade)grade.uniforms.t.value=t%10;
  blindsK=anim?ao[0]:blindsK+((blindsUp?1:0)-blindsK)*Math.min(1,dt*3);W.blinds.visible=state!=='window';W.blinds.scale.y=blindsUp?.11:1-blindsK*.88;W.blinds.children.forEach((c,i)=>{c.rotation.x=.25+blindsK*.6});room.update({blinds:.3+.7*blindsK,power:power&&state!=='site'});
  if(partyT>0){partyT-=dt;const k=Math.sin(t*14)>0;W.spot.intensity=k?14:0;W.lavaL.color.setHSL((t*.5)%1,1,.5);if(partyT<=0){W.spot.intensity=lampOn?3.8:0}}
  envT+=dt;if(envDirty&&envT>1.2&&state!=='site'&&state!=='skate'&&quality==='high'){envT=0;refreshEnv()}
@@ -420,9 +437,15 @@ function frame(){
  if(scoreT>0){scoreT-=dt;if(scoreT<.5)score.style.opacity=Math.max(0,scoreT*2)}
  // when the DOM screen covers the view, render the 3D bezel at a lower rate
  if(state==='site'&&t-lastRender<(screenUI.covered?1:1/10)){requestAnimationFrame(frame);return}lastRender=t;
- bloom.strength=state==='window'?0:.028;bloom.threshold=.9+.6*sky.day;shadowTick();if(state==='room'||state==='tv')tv.preview(renderer,t,camLook);rsApp.frameId=++rsFrame;if(quality==='low'||(rs&&rs.f))renderer.render(scene,camera);else composer.render();if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
+ if(bloom){bloom.strength=state==='window'?0:.028;bloom.threshold=.9+.6*sky.day}
+ camera.updateMatrixWorld();
+ viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ sky.group.visible=state==='window'||viewFrustum.intersectsBox(windowBounds);
+ shadowTick();
+ if((state==='room'||state==='tv')&&t>.5)tv.preview(renderer,t,camLook,quality==='low'&&state!=='tv');
+ rsApp.frameId=++rsFrame;if(quality==='low'||(rs&&rs.f))renderer.render(scene,camera);else composer.render();if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
 frame();
-function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);tv&&tv.resize();
+function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);if(composer&&quality==='high'){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);}tv&&tv.resize();
  if(state==='site'){const z=zoomPose();camPos.copy(z.pos);camLook.copy(z.look)}screenUI.layout()}
 addEventListener('resize',onResize);
 window.N0ISE_ROOM={monitorXY:()=>{camera.updateMatrixWorld(true);tmpV.copy(SC).project(camera);return [(tmpV.x+1)/2*innerWidth,(1-tmpV.y)/2*innerHeight]},ex,tv,room,inspect,putDown,setBlinds,setPoster:(i,u)=>setPoster(i,u,true),resetPosters,setHour:h=>{manualHour=h;applyHour(h)},state:()=>state,scene,camera,skate,spray,screenUI,goView,enterMonitor,enterSkate,props:W.props};
