@@ -1,5 +1,4 @@
 import {anatomicalPose} from './joints.js';
-import {fingerCurl,fingerSpread} from './poses.js';
 
 // Per-person clock. Never change the saved pose or expression here.
 export function createStance(H,physio){
@@ -37,10 +36,11 @@ function stance(dt,gz){t+=dt;const br=physio.breath,bp=(br-.5)*2;
     const bend=settle('knee',a*3,.48,dt);
     add('hip.'+free,{flex:bend*.5});add('knee.'+free,{flex:bend});add('ankle.'+free,{dorsi:bend*.5});
   }else if(standing){
-    add('hip.'+load,{abd:-1.5*a});add('hip.'+free,{flex:11*a,abd:5*a,rot:-8*a});add('knee.'+free,{flex:17*a});add('ankle.'+free,{dorsi:-6*a});
+    /* an authored stance already has its own weight side: only breathe on it */
+    add('hip.'+free,{flex:2.2*a,abd:.8*a});add('knee.'+free,{flex:3.4*a});add('ankle.'+free,{dorsi:-1.2*a});
   }
   if(J){
-    add('spine',{flex:bp*1.1+sf*.4,lat:-ws*3.2*(standing?1:.3)+sw*.5,rot:ws*2.5*(standing?1:.3)+sw*.6});
+    add('spine',{flex:bp*1.1+sf*.4,lat:-ws*(normal?3.2:.9)+sw*.5,rot:ws*(normal?2.5:.7)+sw*.6});
     const yaw=gz?gz.head.yaw*57.3:0,pitch=gz?gz.head.pitch*57.3:0;
     add('neck',{flex:-pitch*.6+bp*.3,lat:ws*2.2,rot:-yaw*.6});add('head',{flex:-pitch*.4,lat:ws*1.6+sw*.4,rot:-yaw*.4});
     for(const sd of ['L','R']){const k=sd==='L'?1:-1;add('shoulder.'+sd,{flex:sw*.6*k});add('clavicle.'+sd,{elev:bp*1.2});add('elbow.'+sd,{flex:bp*.6+(sd===load?2:0)});}
@@ -58,9 +58,8 @@ function stance(dt,gz){t+=dt;const br=physio.breath,bp=(br-.5)*2;
     const out={};for(const k in J)out[k]={...J[k]};
     for(const k in P){const o=out[k]=out[k]||{};for(const d in P[k])o[d]=(o[d]||0)+P[k][d];}
     anatomicalPose(H,out);
-    const r=base.root||[0,0,0];if(standing)H.setBoneEuler('root',r[0],r[1]+ws*(normal?.008:.05),r[2]-ws*(normal?.005:.06));else H.setBoneEuler('root',r[0],r[1],r[2]);
-    const h=base.hand||{curl:1,thumb:1};
-    for(const s of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const c=fingerCurl(f,j,(f===1?h.thumb:h.curl)*(normal?.78+.035*bp:1),s);if(c)H.setBoneEuler(`finger${f}-${j}.${s}`,c,0,fingerSpread(f,j,s,h.curl));}
+    const r=base.root||[0,0,0];if(standing)H.setBoneEuler('root',r[0],r[1]+ws*(normal?.008:.012),r[2]-ws*(normal?.005:.008));else H.setBoneEuler('root',r[0],r[1],r[2]);
+H.hands(base.hand,base.handR,bp*1.1);
   }
 }
 

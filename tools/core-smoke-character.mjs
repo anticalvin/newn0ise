@@ -41,7 +41,7 @@ t('character: stature is measured, exact, and survives age, muscle, weight and b
 t('character: posing in rest-world axes equals the canonical rig (bone frames, no drift)', '/character.html', `async()=>{${PRE}
  const H=await ready();const V=H.body.position.constructor;await put(H,{});H.pose('A-pose');H.root.updateMatrixWorld(true);
  const P=n=>{const b=H.bones.find(x=>x.name===n),v=new V();b.getWorldPosition(v);return v;},rest={};for(const n of ['upperarm01.R','lowerarm01.R','wrist.R'])rest[n]=P(n);
- H.pose('Wave');H.root.updateMatrixWorld(true);const E=H.bones[0].rotation.constructor;
+ H.setBoneEuler('upperarm01.R',-.2,0,-1.9);H.root.updateMatrixWorld(true);const E=H.bones[0].rotation.constructor;
  const q=new (H.bones[0].quaternion.constructor)().setFromEuler(new E(-.2,0,-1.9,'XYZ'));
  const exp=rest['lowerarm01.R'].clone().sub(rest['upperarm01.R']).applyQuaternion(q).add(rest['upperarm01.R']);
  const got=P('lowerarm01.R'),d=exp.distanceTo(got);if(d>1e-4)return 'elbow is '+d+' m from the identity-axis result';

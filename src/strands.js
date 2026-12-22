@@ -38,7 +38,7 @@ class Grid{
 
 export function createStrands({THREE,H,bump}){
   const V=THREE.Vector3;
-  let hairMesh=null,browMesh=null,hidden=[],timer=0,tries=0,mats={},tier=(localStorage.getItem('n0.figtier')||'cinematic').toLowerCase(),mode=(()=>{try{const v=localStorage.getItem('n0.hairmode2');return v==='strands'?'strands':'cards';}catch(e){return 'cards';}})() /* authored cards are the default; the old key (n0.hairmode) is ignored so a stored 'strands' from before cannot switch the visible hair */,stats={strands:0,tris:0,ms:0,brows:0},mat=null,alphaCache=new WeakMap();
+  let noHair=false,hairMesh=null,browMesh=null,hidden=[],timer=0,tries=0,mats={},tier=(localStorage.getItem('n0.figtier')||'cinematic').toLowerCase(),mode=(()=>{try{const v=localStorage.getItem('n0.hairmode2');return v==='strands'?'strands':'cards';}catch(e){return 'cards';}})() /* authored cards are the default; the old key (n0.hairmode) is ignored so a stored 'strands' from before cannot switch the visible hair */,stats={strands:0,tris:0,ms:0,brows:0},mat=null,alphaCache=new WeakMap();
   const touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
   /* phones default to the cards (a strand head is about a million triangles); choosing Strands there is still allowed */
   const userMode=()=>{try{return localStorage.getItem('n0.hairmode2');}catch(e){return null;}};
@@ -186,6 +186,7 @@ gl_Position=projectionMatrix*mvPosition;`);
   // Short arcs follow each card's texture direction. Keep the authored
   // silhouette underneath and use the same spring chains as the cards.
   function* accents(hair,A,rnd,centre){
+    if(noHair)return null; /* the GPU strand hair (hx/hair-gpu.js) is drawing this head */
     const budget=touch?2200:tier==='cinematic'?10500:5800;
     const S=sampleShell(hair,budget,rnd,centre,A),strands=[];
     const g=hair.geometry,I=g.index.array,{position:p,uv}=g.attributes;
@@ -248,6 +249,7 @@ gl_Position=projectionMatrix*mvPosition;`);
     const {hair}=cardMeshes();if(H.S.liveHair)return null;if(!hair||tier==='low'||H.S.hair.style==='none')return null;
     const A=alphaOf(hair.material.map);if(!A){return 'wait';}
     const rnd=mulberry((H.S.seed||1)*7919+13),j=headJoint(),centre=new V(j.x,j.y+.09,j.z),id=H.S.hair.style,Lmax=LEN[id]??1,N=COUNT(Lmax);
+    if(noHair)return null;
     if(!strandsOn()||id.startsWith('elvs_'))return yield* accents(hair,A,rnd,centre);
     if(id==='ponytail01'&&H.S.hair.swept)return yield* sweptPass(hair,rnd);
     if(Lmax<.03)return buzzPass(hair,rnd,j,centre,N);
@@ -456,6 +458,8 @@ gl_Position=projectionMatrix*mvPosition;`);
     get stats(){return stats;},get mode(){return mode;},get tier(){return tier;},get hair(){return hairMesh;},get brows(){return browMesh;},
     get active(){return strandsOn();},setMode(m){mode=m==='cards'?'cards':'strands';localStorage.setItem('n0.hairmode2',mode);later(30);},
     setTier(t){tier=String(t).toLowerCase();later(30);},
+    /* true while another renderer draws the scalp hair: only brows are built here */
+    skipHair(v){if(v===noHair)return;noHair=v;later(30);},
     /* hooks: hairstyle or body rebuilt */
     onOutfit(){if(strandsOn()&&tier!=='low'){const c=cardMeshes();{if(c.hair&&c.hair.visible&&!H.S.liveHair&&!H.S.hair.style.startsWith('elvs_'))underlay(c.hair);if(c.brows&&c.brows.visible){c.brows.visible=false;hidden.push(c.brows);}}}later(160);},onBody(){later(600);},
     /* the cards must not come back for a moment after an outfit rebuild: hide them as soon as the hook fires */

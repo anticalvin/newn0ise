@@ -26,10 +26,8 @@ function boxBlur(src,N,r,passes=2){const a=new Float32Array(N*N*3),b=new Float32
   }
   return a;}
 /* Photographic albedos carry blotches (lit patches, stains, baked shadow) that read as dirty, plastic skin once the tone is fitted. Keep the pore-scale detail, flatten the patches:
-   out = blur(coarse) + (src - blur(fine)) * keep. amount 0 = untouched, 1 = patches fully flattened. The face structure (sockets, lips, nasal folds, cheeks) is painted back by the shader chain. */
-function softenAlbedo(D,N,amount){
-  if(!(amount>0))return;const coarse=boxBlur(D,N,Math.max(4,Math.round(N/26)),3),fine=boxBlur(D,N,Math.max(1,Math.round(N/340)),1);
-  for(let i=0,j=0;i<N*N;i++,j+=3){const i4=i*4;for(let c=0;c<3;c++){const v=coarse[j+c]+(D[i4+c]-fine[j+c])*.9;D[i4+c]=Math.max(0,Math.min(255,D[i4+c]+(v-D[i4+c])*amount));}}}
+   out = blur(coarse) + (src - blur(fine)) * keep. amount 0 = untouched, 1 = patches fully flattened. The face structure (sockets, lips, nasal folds, cheeks) is painted back by the shader chain.
+   (done in body space, see soften() below: a blur across the UV atlas bled one island into the next and drew a line down the cheek) */
 const FM_em_y=f=>f.em.y;
 const hexRGB=h=>{h=String(h||'#000').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0;return[n>>16&255,n>>8&255,n&255];};
 
@@ -118,9 +116,8 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
         if(l1>=-.02&&l2>=-.02&&l3>=-.02)texTri[y*N+x]=t/3;}
     }
   }
-  function frame(){const a=new THREE.Vector3(),b=new THREE.Vector3();H.root.getObjectByName('Eye.L').getWorldPosition(a);H.root.getObjectByName('Eye.R').getWorldPosition(b);
-    // world -> character space: the root is grounded by a y offset only
-    const off=H.root.position.y;return {em:a.clone().add(b).multiplyScalar(.5).sub(new THREE.Vector3(0,off,0)),ip:a.distanceTo(b)||.06};}
+  /* eyes in the REST pose, where the body is measured. The posed eyes move with every breath and head turn, which used to slide the painted sockets and blush across the face. */
+  function frame(){const a=bonePos('eye.L'),b=bonePos('eye.R');return {em:a.clone().add(b).multiplyScalar(.5),ip:a.distanceTo(b)||.06};}
   const lum=(r,g,b)=>r*.3+g*.59+b*.11;
   /* the shader chain for one texel. p: character space (m); q: eye-distance coords; n: normal. out: [r,g,b,rough] mutated. */
   function makeShader(S,Fm,imgs,N){
@@ -243,6 +240,20 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
     function nailMask(px,py,pz,nx,ny,nz){ /* fingertip proxies: the last 12 mm of every finger bone's tail on the back side, toes likewise */
       let best=0;for(const [name,pt] of tips){const dx=px-pt.x,dy=py-pt.y,dz=pz-pt.z,d2=dx*dx+dy*dy+dz*dz;if(d2<.0001){const d=Math.sqrt(d2),side=nx*pt.nx+ny*pt.ny+nz*pt.nz;void name;if(side>.2)best=Math.max(best,1-ss(.007,.0095,d));}}return best;}
   }
+  /* photographic albedo without its patches. The slow part of the colour is measured on a 3 cm grid through the BODY, so it is continuous over every UV seam, and pulled toward the
+     head's or the body's own average; the pore-scale detail is kept as it is. Returns a per-texel function. */
+  function evenTone(D,N,P,I,UV,amount){
+    if(!(amount>0))return null;const cs=.03,X=40,Y=80,Z=24,g=new Float32Array(X*Y*Z*4),mean=[[0,0,0,0],[0,0,0,0]],neck=(bonePos('neck02')||bonePos('head')).y,em=frame().em,red=i=>D[i]-D[i+1]>78&&D[i+1]<120;
+    for(let y=0;y<N;y+=3)for(let x=0;x<N;x+=3){const t=texTri[y*N+x];if(t<0)continue;const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3,px=(P[a]+P[b]+P[c])/3,py=(P[a+1]+P[b+1]+P[c+1])/3,pz=(P[a+2]+P[b+2]+P[c+2])/3,i=(y*N+x)*4,m=mean[py>neck?1:0];
+      if(D[i]+D[i+1]+D[i+2]<90||red(i))continue;const hair=py>neck&&(pz<em.z-.055||py>em.y+.07),fx=clamp(px/cs+X/2,0,X-1.001),fy=clamp(py/cs+Y/2,0,Y-1.001),fz=clamp(pz/cs+Z/2,0,Z-1.001),k=((Math.round(fz)*Y+Math.round(fy))*X+Math.round(fx))*4;for(let q=0;q<3;q++){g[k+q]+=D[i+q];if(!hair)m[q]+=D[i+q];}g[k+3]++;if(!hair)m[3]++;}
+    for(const m of mean)for(let q=0;q<3;q++)m[q]/=m[3]||1;
+    /* fine blur of an atlas whose empty border has been filled, for the detail layer */
+    const E=new Uint8ClampedArray(D),f=new Uint8Array(N*N);for(let i=0;i<N*N;i++)f[i]=texTri[i]>=0?1:0;for(let it=0;it<5;it++){const s=f.slice();for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(s[i])continue;const k=s[i-1]?i-1:s[i+1]?i+1:s[i-N]?i-N:s[i+N]?i+N:-1;if(k>=0){E[i*4]=E[k*4];E[i*4+1]=E[k*4+1];E[i*4+2]=E[k*4+2];f[i]=1;}}}
+    const fine=boxBlur(E,N,Math.max(1,Math.round(N/340)),1),o=[0,0,0];
+    return (i4,wx,wy,wz)=>{if(red(i4))return;const fx=clamp(wx/cs+X/2,0,X-1.001),fy=clamp(wy/cs+Y/2,0,Y-1.001),fz=clamp(wz/cs+Z/2,0,Z-1.001),ix=fx|0,iy=fy|0,iz=fz|0,u=fx-ix,v=fy-iy,w=fz-iz;let n=0;o[0]=o[1]=o[2]=0;
+      for(let c=0;c<8;c++){const k=(((iz+(c>>2))*Y+iy+((c>>1)&1))*X+ix+(c&1))*4,W=(c&1?u:1-u)*((c>>1)&1?v:1-v)*(c>>2?w:1-w);if(!g[k+3])continue;const q=W*g[k+3];n+=q;o[0]+=g[k]*W;o[1]+=g[k+1]*W;o[2]+=g[k+2]*W;}
+      const h=ss(neck-.05,neck+.05,wy),flat=lerp(.72,1,h*Math.max(ss(em.z-.03,em.z-.075,wz),ss(em.y+.05,em.y+.085,wy))),j=i4/4*3;for(let q=0;q<3;q++){const M=lerp(mean[0][q],mean[1][q],h*.8),lo=n?lerp(o[q]/n,M,flat):M,d=clamp(E[i4+q]-fine[j+q],-26,26);D[i4+q]=clamp(lerp(D[i4+q],lo+d,amount),0,255);}};
+  }
   let tips=[];
   function computeTips(){tips=[];for(const b of H.skeleton.bones){if(!/^(finger\d-3|toe\d-2)\./.test(b.name)&&!/^metatarsal/.test(b.name)){}
       if(/^finger\d-3\.[LR]$/.test(b.name)){const i=H.skeleton.bones.indexOf(b),h=new THREE.Vector3().setFromMatrixPosition(H.skeleton.boneInverses[i].clone().invert());
@@ -250,7 +261,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
         const p=h.clone().addScaledVector(dir,.016);p.nx=0;p.ny=0;p.nz=0;tips.push([b.name,Object.assign(p,{nx:0,ny:1,nz:0})]);}}
     /* nails cover the back of the hand side: in A-pose the palms face forward, the nail faces outward/backward; accept any normal for fingertips */
     for(const [,p] of tips){p.nx=0;p.ny=0;p.nz=0;}}
-  function needBake(S){const X=S.skinx||{};return !!(X&&Object.keys(X).length||S.skinFit||(S.tattoos&&S.tattoos.length));}
+  function needBake(S){const X=S.skinx||{};const b=H.baseSkinImage&&H.baseSkinImage();return !!(Object.keys(X).length||S.skinFit||(S.tattoos&&S.tattoos.length)||b&&b.width); /* a photographic base always gets its patches evened out */}
   async function bake(){
     const S=H.S,N=H.portrait.tier==='Cinematic'?2048:1024,t0=performance.now();
     if(!needBake(S)){if(baked.map){baked.map.dispose();baked.map=null;baked.rough=null;}onChange(null);return;}
@@ -262,11 +273,10 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
     /* tone fit: scale the base texture so its mean colour reaches the chosen skin colour (so every tone works from one photographic base) */
     if(S.skinFit&&base&&base.width){let sr=0,sg=0,sb=0,n=0;for(let i=0;i<D.length;i+=4*97){if(D[i]+D[i+1]+D[i+2]>60){sr+=D[i];sg+=D[i+1];sb+=D[i+2];n++;}}
       if(n){const tg=hexRGB(S.skin),kr=tg[0]/(sr/n),kg=tg[1]/(sg/n),kb=tg[2]/(sb/n);for(let i=0;i<D.length;i+=4){D[i]=Math.min(255,D[i]*kr);D[i+1]=Math.min(255,D[i+1]*kg);D[i+2]=Math.min(255,D[i+2]*kb);}}}
-    if(base&&base.width)softenAlbedo(D,N,(S.skinx&&S.skinx.smooth!=null)?S.skinx.smooth:.75);
     const shade=makeShader(S,frame(),(S.skinx||{}).imgs,N);
     const geo=H.body.geometry,P=geo.attributes.position.array.slice(),Nn=geo.attributes.normal.array.slice(),I=fullIdx(); /* snapshot: the shape can change while a chunked bake is running */
     const sum=a=>{let t=0;for(let i=0;i<a.length;i+=61)t+=a[i]*(1+(i%7));return t;},sum0=sum(P);
-    const yoff=H.root.position.y;void yoff;
+    const soften=base&&base.width?evenTone(D,N,P,I,geo.attributes.uv.array,(S.skinx&&S.skinx.smooth!=null)?S.skinx.smooth:.85):null;
     const rough=new Uint8ClampedArray(N*N*4);for(let i=0;i<N*N;i++){rough[i*4]=255;rough[i*4+1]=255;rough[i*4+2]=255;rough[i*4+3]=255;}
     const out=[0,0,0,1],UV=geo.attributes.uv.array;let cnt=0,nanTex=0;
     const filled=new Uint8Array(N*N);
@@ -276,7 +286,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{}}){
         const px=x+.5,py=y+.5;let l1=((by-cy)*(px-cx)+(cx-bx)*(py-cy))/den,l2=((cy-ay)*(px-cx)+(ax-cx)*(py-cy))/den,l3=1-l1-l2;l1=clamp(l1,0,1);l2=clamp(l2,0,1);l3=clamp(l3,0,1);const s=l1+l2+l3;l1/=s;l2/=s;l3/=s;
         const wx=l1*P[a*3]+l2*P[b*3]+l3*P[c*3],wy=l1*P[a*3+1]+l2*P[b*3+1]+l3*P[c*3+1],wz=l1*P[a*3+2]+l2*P[b*3+2]+l3*P[c*3+2];
         let nx=l1*Nn[a*3]+l2*Nn[b*3]+l3*Nn[c*3],ny=l1*Nn[a*3+1]+l2*Nn[b*3+1]+l3*Nn[c*3+1],nz=l1*Nn[a*3+2]+l2*Nn[b*3+2]+l3*Nn[c*3+2];const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
-        const i4=(y*N+x)*4;const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;shade(wx,wy,wz,nx,ny,nz,out);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
+        const i4=(y*N+x)*4;if(soften)soften(i4,wx,wy,wz);const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;shade(wx,wy,wz,nx,ny,nz,out);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
       if((y&31)===31)await new Promise(r=>setTimeout(r,0));
     }
     /* dilate across seams so mip levels and bilinear taps never pick up empty texels */

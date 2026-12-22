@@ -21,7 +21,7 @@ export function createPreview(H,scene,camera,key,rim,mobile){
   function clear(){
     if(hair){hair.dispose();hair=null;stamp='';if(fallback)fallback.visible=true;H.setTier(H.portrait.tier);}
   }
-  function tick(now,idle,quality){
+  function tick(now,idle,quality,acting=false){ /* acting: a performance owns the body, only the face lives */
     const s=H.S,dt=last?Math.max(0,Math.min(.05,(now-last)/1000)):1/60;last=now;
     if(idle){
       playing=true;
@@ -32,11 +32,11 @@ export function createPreview(H,scene,camera,key,rim,mobile){
       const attention=THREE.MathUtils.smoothstep(head.z,.52,.95);
       head.lerpVectors(forward,head,attention).add(left);
       const gz=stepGaze(gaze,dt,{target:head.toArray(),eyeL:left.toArray(),eyeR:right.toArray(),headFwd:[0,0,1],luminance:180,exertion:phys.exertion});
-      body.stance(dt,gz);
+      if(!acting)body.stance(dt,gz);
       const saved=s.expr;
       try{face.update(dt,gz,phys);}finally{s.expr=saved;}
       H.root.updateMatrixWorld(true);
-      if(quality!=='Low')cloth.step(dt);else cloth.reset();
+      if(quality==='Low'||(s.cloth?.on!==false))cloth.reset();else cloth.step(dt); /* live cloth (cloth-live.js) replaces the small offset spring */
     }else release();
     const g=s.liveHair;
     if(!g||quality==='Low'||s.head.style!=='none'){clear();return playing;}

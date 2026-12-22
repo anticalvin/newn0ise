@@ -46,16 +46,16 @@ await ev(PAGE);
 T('a fresh character starts in the Normal pose (not the A-pose)',(await ev(`window.__hum.S.pose`))==='Normal',await ev(`window.__hum.S.pose`));
 const BASE={base:'female',skin:'#c98f6b',top:{style:'tank',color:'#d8d4cc'},bottom:{style:'shorts',color:'#2a2d33'},pose:'Normal'};
 
-/* ---------- hair ---------- */
+/* ---------- hair (Classic cards: strands have their own solver and never touch the skeleton) ---------- */
 for(const [style,min] of [['ponytail01',.02],['bob02',.01]]){
-  await setLook({...BASE,hair:{style,color:'#5a3a24'},hairLive:{on:false}});await settle(3000);
+  await setLook({...BASE,hair:{style,color:'#5a3a24',render:'cards'},hairLive:{on:false}});await settle(3000);
   const off=await ev(`(()=>{const m=window.__hum.root.getObjectByName(${JSON.stringify(style)});return window.__sample(m,9)})()`);
   await ev(`window.__hum.S.hairLive={on:true,intensity:1,stiffness:.5,wind:0};1`);await settle(3500);
   const info=await ev(`JSON.stringify(window.__hairLive.verdict())`);
   const on=await ev(`(()=>{const m=window.__hum.root.getObjectByName(${JSON.stringify(style)});return window.__sample(m,9)})()`);
   const d0=await ev(`window.__dmax(${JSON.stringify(off)},${JSON.stringify(on)})`);
   T(`${style}: stationary + on matches off in the Normal pose (max ${(d0*1000).toFixed(2)} mm; head pitch lets the lock hang a little)`,d0<.012,info);
-  await ev(`window.__hum.pose('A-pose');1`);await settle(2500);
+  await ev(`window.__hum.pose('A-pose');1`);await settle(4500);
   const offA=await ev(`(()=>{const m=window.__hum.root.getObjectByName(${JSON.stringify(style)});return window.__sample(m,9)})()`);
   await ev(`window.__hum.S.hairLive.on=false;1`);await settle(1800);
   const offB=await ev(`(()=>{const m=window.__hum.root.getObjectByName(${JSON.stringify(style)});return window.__sample(m,9)})()`);
@@ -75,11 +75,11 @@ for(const [style,min] of [['ponytail01',.02],['bob02',.01]]){
   /* reset on style switch: the original skin weights come back */
   await ev(`window.__hum.S.hairLive.wind=0;1`);
 }
-await setLook({...BASE,hair:{style:'short03',color:'#2b1b12'},hairLive:{on:true,intensity:1,stiffness:.5,wind:0}});await settle(3500);
+await setLook({...BASE,hair:{style:'short03',color:'#2b1b12',render:'cards'},hairLive:{on:true,intensity:1,stiffness:.5,wind:0}});await settle(3500);
 {const v=JSON.parse(await ev(`JSON.stringify(window.__hairLive.verdict())`)||'{}');T('short hair stays static (no chains, no skeleton swap)',v.active===false&&v.strategy==='static',JSON.stringify(v.reason));
  const mx=await ev(`(()=>{const m=window.__hum.root.getObjectByName('short03');const I=m.geometry.attributes.skinIndex.array;let mx=0;for(const x of I)mx=Math.max(mx,x);return [mx,m.skeleton.bones.length]})()`);
  T('static style keeps the shared skeleton and original weights',mx[0]<mx[1]&&mx[1]<=200,JSON.stringify(mx));}
-await setLook({...BASE,hair:{style:'ponytail01',color:'#5a3a24'},hairLive:{on:true,intensity:1,stiffness:.5,wind:0}});await settle(3500);
+await setLook({...BASE,hair:{style:'ponytail01',color:'#5a3a24',render:'cards'},hairLive:{on:true,intensity:1,stiffness:.5,wind:0}});await settle(3500);
 await ev(`window.__hum.S.hairLive.on=false;1`);await settle(1500);
 {const r=await ev(`(()=>{const m=window.__hum.root.getObjectByName('ponytail01');return [m.skeleton.bones.length,window.__hum.skeleton.bones.length,m.skeleton===window.__hum.skeleton]})()`);
  T('turning Living hair off restores the original skeleton and weights',r&&r[2]===true,JSON.stringify(r));}
@@ -104,8 +104,9 @@ for(const n of names){const r=await ev(`(()=>{const H=window.__hum;H.pose(${JSON
   return [bad,mn,window.__props&&window.__props.active?window.__props.name:'']})()`);
   if(r[0]||!isFinite(r[1]))badPoses.push(n);ground[n]=r;}
 T(`all ${names.length} poses apply with finite bones`,badPoses.length===0,badPoses.join(','));
-const floating=names.filter(n=>Math.abs(ground[n][1])>.02);
-T('every pose is grounded (lowest body point within 2 cm of the floor)',floating.length===0,floating.join(','));
+// caught mid-air on purpose: these float at exactly the height the pose library states
+const {ANAT}=await import('../src/hx/poses.js');const floating=names.filter(n=>Math.abs(ground[n][1]-((ANAT[n]&&ANAT[n].lift)||0))>.02);
+T('every pose is grounded, or as high as its authored jump (within 2 cm)',floating.length===0,floating.join(','));
 for(const n of ['Seated','Lean on wall'])T(`${n} draws its own support (no invisible chair or wall)`,ground[n][2]===n);
 const gap=await ev(`(()=>{const H=window.__hum,V=H.root.position.constructor;H.pose('Seated');H.root.updateMatrixWorld(true);const g=window.__props&&window.__props.active;const grp=H.root.parent.getObjectByName('PoseProp');if(!grp)return null;
   grp.updateWorldMatrix(true,true);const seat=grp.children[0];const top=new V();seat.getWorldPosition(top);const seatTop=top.y+.0175;

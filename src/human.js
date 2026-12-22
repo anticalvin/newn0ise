@@ -9,6 +9,7 @@ import {applyShapers} from './shapers.js';
 import {identityBase} from './identity.js';
 import {createJewel} from './jewel.js';
 import {migrateWardrobe,defaultOutfit,WARDROBE_V} from './hx/wardrobe-migrate.js';
+import {applyHand} from './hx/hands.js';
 import {createHairGen,isGroom,isBeard} from './hairgen.js';
 import {createSkinLayers} from './skinlayers.js';
 import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
@@ -75,7 +76,7 @@ Object.assign(POSES,{
   'Cross-legged':{'upperleg01.L':[-1.1,0,.8],'upperleg01.R':[-1.1,0,-.8],'lowerleg01.L':[2.0,0,0],'lowerleg01.R':[2.0,0,0],'upperarm01.L':[-.5,0,-.35],'upperarm01.R':[-.5,0,.35],'lowerarm01.L':[-.8,0,0],'lowerarm01.R':[-.8,0,0],'spine03':[.1,0,0]},
   'Superhero':{'upperleg01.L':[0,0,-.25],'upperleg01.R':[0,0,.25],'upperarm01.L':[-.1,0,.45],'upperarm01.R':[-.1,0,-.45],'lowerarm01.L':[-1.3,0,0],'lowerarm01.R':[-1.3,0,0],'spine03':[-.12,0,0],'neck01':[-.12,0,0]}
 });
-for(const k of Object.keys(ANAT))POSES[k]=POSES[k]||{}; /* anatomical poses (src/hx/poses.js) are listed with the rest; pose() applies their joint data */
+for(const k of Object.keys(ANAT))POSES[k]={}; /* anatomical poses (src/hx/poses.js) are listed with the rest; pose() applies their joint data */
 export const EXPRESSIONS={Neutral:{},Smile:{'mouth-corner-puller':1,'mouth-elevation':.4},Frown:{'mouth-depression':.8,'eyebrows-left-down':.7,'eyebrows-right-down':.7},Surprise:{'eyebrows-left-up':1,'eyebrows-right-up':1,'mouth-open':.8,'eye-left-opened-up':.8,'eye-right-opened-up':.8},Blink:{'eye-left-closure':1,'eye-right-closure':1},Smirk:{'mouth-corner-puller':.0,'mouth-elevation':.6,'eyebrows-left-up':.7},Worried:{'eyebrows-left-inner-up':1,'eyebrows-right-inner-up':1,'mouth-depression':.4},Kiss:{'mouth-pursing':1}};
 
 /* Unclothed view: an explicit switch, off by default, and only for adult characters (18 or older); below that it is always off whatever the saved state says. */
@@ -188,14 +189,15 @@ export async function createHuman(c){
   /* The source rig only weights the 13380 body vertices, but every garment, shoe, lash and brow is fitted to vertices of the full 19158-vertex base mesh
      (helper geometry included). Without a transfer those points fell back to the root bone and stayed behind in any pose (the "left behind sleeve",
      "detached feet" and "floating lashes" faults). Helper vertices therefore take their skin from the nearest body surface vertices (inverse distance, 4 nearest). */
-  const CELL=.5,bgrid=new Map(),cellKey=(x,y,z)=>Math.floor(x/CELL)+','+Math.floor(y/CELL)+','+Math.floor(z/CELL);
+  const CELL=.5,bgrid=new Map(),cellAt=(a,b,c)=>((a+512)*1024+(b+512))*1024+c+512,cellKey=(x,y,z)=>cellAt(Math.floor(x/CELL),Math.floor(y/CELL),Math.floor(z/CELL));
   for(let v=0;v<man.nvBody;v++){if(!bsHas[v])continue;const k=cellKey(baseP[v*3],baseP[v*3+1],baseP[v*3+2]);let l=bgrid.get(k);if(!l)bgrid.set(k,l=[]);l.push(v);}
   /* nearest body vertices to a rest-space point (MakeHuman units), returns merged top-4 influences */
   function transferAt(x,y,z,outI,outW,o){
-    const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL),cz=Math.floor(z/CELL);let cand=[];
-    for(let r=1;r<=4&&cand.length<4;r++){cand=[];for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let c=-r;c<=r;c++){const l=bgrid.get((cx+a)+','+(cy+b)+','+(cz+c));if(!l)continue;for(const v of l){const dx=baseP[v*3]-x,dy=baseP[v*3+1]-y,dz=baseP[v*3+2]-z;cand.push([v,dx*dx+dy*dy+dz*dz]);}}}
-    cand.sort((p,q)=>p[1]-q[1]);const acc=new Map();let used=0;
-    for(const [v,d2] of cand.slice(0,4)){const k=1/(d2+.0004);used++;for(let j=0;j<4;j++){const w=bsW[v*4+j]*k;if(w>0)acc.set(bsI[v*4+j],(acc.get(bsI[v*4+j])||0)+w);}}
+    const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL),cz=Math.floor(z/CELL),acc=new Map();let i0=-1,i1=-1,i2=-1,i3=-1,d0=1e9,d1=1e9,d2=1e9,d3=1e9,used=0;
+    /* the four nearest, kept in order while scanning: no candidate list to build and sort (this runs for thousands of points on every load) */
+    for(let r=1;r<=4&&i3<0;r++){i0=i1=i2=i3=-1;d0=d1=d2=d3=1e9;for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let c=-r;c<=r;c++){const l=bgrid.get(cellAt(cx+a,cy+b,cz+c));if(!l)continue;for(let q=0;q<l.length;q++){const v=l[q],dx=baseP[v*3]-x,dy=baseP[v*3+1]-y,dz=baseP[v*3+2]-z,d=dx*dx+dy*dy+dz*dz;
+      if(d>=d3)continue;if(d<d0){d3=d2;i3=i2;d2=d1;i2=i1;d1=d0;i1=i0;d0=d;i0=v;}else if(d<d1){d3=d2;i3=i2;d2=d1;i2=i1;d1=d;i1=v;}else if(d<d2){d3=d2;i3=i2;d2=d;i2=v;}else{d3=d;i3=v;}}}}
+    for(const [v,e] of [[i0,d0],[i1,d1],[i2,d2],[i3,d3]]){if(v<0)continue;const k=1/(e+.0004);used++;for(let j=0;j<4;j++){const w=bsW[v*4+j]*k;if(w>0)acc.set(bsI[v*4+j],(acc.get(bsI[v*4+j])||0)+w);}}
     const top=[...acc].sort((p,q)=>q[1]-p[1]).slice(0,4);const t=top.reduce((s,e)=>s+e[1],0)||1;
     for(let j=0;j<4;j++){const e=top[j];outI[o+j]=e?e[0]:0;outW[o+j]=e?e[1]/t:0;}
     return used;
@@ -483,8 +485,9 @@ export async function createHuman(c){
   function proxiesUpdate(){const bottom=active.get('bottom');if(bottom)proxyUpdate(bottom);for(const p of active.values())if(p&&p!==bottom)proxyUpdate(p);}
   const fullIdx=idx;
   /* body is hidden only under garments that fitted, per garment, and restored the moment it is removed */
+  const hiddenUnder=skip=>{const dl=new Set();for(const [slot,p] of active)if(p&&p.pm.kind==='clothes'&&p.m.visible&&!skip.includes(slot))for(const v of p.del)dl.add(v);return dl;};
   function bodyHide(){
-    const dl=new Set();for(const p of active.values())if(p&&p.pm.kind==='clothes'&&p.m.visible)for(const v of p.del)dl.add(v);
+    const dl=hiddenUnder([]);
     // Keep a skin overlap inside collars and cuffs instead of cutting to the rim.
     for(const name of ['wrist.L','wrist.R','neck01']){
       const h=Hd[boneIdx.get(name)];if(!h)continue;
@@ -769,17 +772,20 @@ export async function createHuman(c){
   const STATURE_DEFAULT={male:171,female:159};
   function setBase(b){const was=S.base;S.base=b==='female'?'female':'male';S.gender=S.base==='male'?1:0;if(was!==S.base){const o=defaultOutfit(was),n=defaultOutfit(S.base);/* an untouched default outfit follows the base */ if(S.top&&S.top.style===o.top.style)S.top={...S.top,style:n.top.style};if(S.bottom&&S.bottom.style===o.bottom.style)S.bottom={...S.bottom,style:n.bottom.style};}if(!S.statureUser)S.stature=STATURE_DEFAULT[S.base];}
   function setStature(cm){S.stature=Math.round(cm*10)/10;S.statureUser=true;}
+  /* anatomical pose data -> bones. No grounding and no hook: pose() and the live motions (hx/motion-live.js) both use it */
+  const restHead=n=>{const i=boneIdx.get(n);return i==null?null:Hd[i];};
+  function hands(h,hR,add=0){applyHand(restHead,setBoneEuler,'L',h,add);applyHand(restHead,setBoneEuler,'R',hR||h,add);}
+  function applySpec(A){
+    for(const q of pq)q.identity();
+    anatomicalPose({bones,setBoneEuler,frames:()=>({Yax})},A.j);
+    if(A.root)setBoneEuler('root',A.root[0],A.root[1],A.root[2]);
+    if(!A.technical)hands(A.hand,A.handR);
+  }
   function pose(name){
-    S.pose=name;for(const q of pq)q.identity();const p=POSES[name]||{};
-    for(const [k,v] of Object.entries(p)){const i=boneIdx.get(k);if(i!=null)pq[i].setFromEuler(new THREE.Euler(v[0],v[1],v[2],'XYZ'));}
-    if(Object.hasOwn(ANAT,name)||(name==='Custom'&&S.customPose)){
-      const A=name==='Custom'?S.customPose:ANAT[name];
-      anatomicalPose({bones,setBoneEuler,frames:()=>({Yax})},A.j);
-      if(A.root)setBoneEuler('root',A.root[0],A.root[1],A.root[2]);
-      const h=A.hand||{curl:1,thumb:1};
-      for(const side of ['L','R'])for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const c=fingerCurl(f,j,f===1?h.thumb:h.curl,side);if(c)setBoneEuler('finger'+f+'-'+j+'.'+side,c,0,fingerSpread(f,j,side,h.curl));}
-    }
-    applyPoseQ();rig.updateMatrixWorld(true);ground();hooks.pose&&hooks.pose(name);
+    S.pose=name;const A=name==='Custom'&&S.customPose?S.customPose:Object.hasOwn(ANAT,name)?ANAT[name]:null;
+    if(A)applySpec(A);
+    else{for(const q of pq)q.identity();for(const [k,v] of Object.entries(POSES[name]||{})){const i=boneIdx.get(k);if(i!=null)pq[i].setFromEuler(new THREE.Euler(v[0],v[1],v[2],'XYZ'));}}
+    applyPoseQ();rig.updateMatrixWorld(true);ground();if(A&&A.lift){root.position.y+=A.lift;root.updateMatrixWorld(true);}hooks.pose&&hooks.pose(name);
   }
   /* pose one bone with an Euler in rest-world axes (what FIRST LIGHT's procedural animation uses); the canonical local rotation is derived from it */
   const _e=new THREE.Euler();
@@ -861,9 +867,10 @@ export async function createHuman(c){
     if(!(measure.stature>1.2&&measure.stature<2.5))errs.push('stature '+measure.stature);
     return {ok:!errs.length,errs};
   }
-  makeEyes();await makeMorphs();await apply();await outfit();pose(S.pose);
+  makeEyes();await makeMorphs();if(c.initial)try{load2(c.initial);}catch(e){console.warn('saved character',e);} /* build the character once, as it will be shown */
+  await apply();await outfit();pose(S.pose);
   const landmark=(name,tail)=>{const i=boneIdx.get(name);if(i==null)return null;const l=tail?man.bones[i].t:man.bones[i].h;return l&&l.length?avg(l).map(v=>+v.toFixed(3)):null;};
-  const API={slotMesh,fullIndex:()=>fullIdx,poseData:()=>(S.pose==='Custom'?S.customPose:ANAT[S.pose])||null,jewel:JW,baseSkinImage:()=>baseTexObj&&baseTexObj.image&&baseTexObj.image.width?baseTexObj.image:null,S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
+  const API={slotMesh,bodyHide,underFitted:skip=>{const d=hiddenUnder(skip);return i=>d.has(vmap[i]);},applySpec,applyPoseQ,hands,fullIndex:()=>fullIdx,poseData:()=>(S.pose==='Custom'?S.customPose:ANAT[S.pose])||null,jewel:JW,baseSkinImage:()=>baseTexObj&&baseTexObj.image&&baseTexObj.image.width?baseTexObj.image:null,S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
   SK=createSkinLayers({THREE,H:API,onChange:b=>{if(b&&b.map){skin.map=b.map;skin.roughnessMap=b.rough;skin.color.setRGB(S.tone,S.tone,S.tone);}else{skin.roughnessMap=null;if(baseTexObj)skin.map=baseTexObj;}skin.needsUpdate=true;try{c.onTex&&c.onTex();}catch(e){}}});API.skinLayers=SK;
   HG=createHairGen({THREE,H:API,bump:()=>{try{c.onTex&&c.onTex();}catch(e){}}});
   return API;
