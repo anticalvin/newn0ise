@@ -1113,3 +1113,12 @@ body[data-player] #xmb #x-find,#xmb #x-search[hidden]{display:none}
 #xmb #x-results button.cur{background:#caeaff;color:#081b38}
 #x-results span,#x-search small{opacity:.7;font-size:13px}
 #x-search small{display:block;padding:14px 12px 4px}
+
+#x-preview{display:none}
+@media(min-width:1360px) and (min-height:640px){
+  #x-preview:not([hidden]){display:grid;position:absolute;left:64%;width:27%;top:30%;gap:20px;pointer-events:none}
+  #x-preview small{font-size:11px;letter-spacing:.2em;opacity:.72}
+  #x-preview svg{margin:16px 0;opacity:.88}
+  #x-preview strong{font-size:clamp(30px,3vw,60px);letter-spacing:-.04em;line-height:1}
+  #x-preview p{line-height:1.55;margin:0;max-width:35ch;opacity:.76}
+}

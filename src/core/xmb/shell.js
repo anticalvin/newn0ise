@@ -37,18 +37,18 @@ export function mountXmb(n0) {
   // ---------- DOM ----------
   const root = document.createElement('div'); root.id = 'xmb'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'n0ise Core menu'); root.setAttribute('aria-modal', 'true');
   root.innerHTML = `<canvas class="x-wave" aria-hidden="true"></canvas><div class="x-fallback" aria-hidden="true"></div><div class="x-scrim" aria-hidden="true"></div>
-  <header class="x-top"><div class="x-brand"><b>n0ise</b><span>CORE</span><i id="x-where"></i></div><div class="x-clock" id="x-clock" aria-hidden="true"></div></header>
+  <header class="x-top"><div class="x-brand"><b>n0ise</b><span>CORE / ASTRA</span><i id="x-where"></i></div><div class="x-clock" id="x-clock" aria-hidden="true"></div></header>
   <button id="x-find">Search Core <kbd>/</kbd></button>
   <div id="x-search" hidden><section>
     <input id="x-query" placeholder="Find games, tools and settings" aria-label="Search Core" autocomplete="off">
     <div id="x-results"></div><small>↑ ↓ &nbsp; Navigate　 Enter &nbsp; Open　 Esc &nbsp; Close</small>
   </section></div>
-  <main class="x-stage" id="x-stage"><nav class="x-cats" id="x-cats" role="tablist" aria-label="Categories"></nav><div class="x-cols" id="x-cols"></div></main>
+  <aside id="x-preview" aria-hidden="true"></aside><main class="x-stage" id="x-stage"><nav class="x-cats" id="x-cats" role="tablist" aria-label="Categories"></nav><div class="x-cols" id="x-cols"></div></main>
   <footer class="x-hints" id="x-hints" aria-hidden="true"></footer>
   <div class="x-prog" id="x-prog" hidden role="status"><div><b id="x-prog-t"></b><i><u id="x-prog-b"></u></i><small id="x-prog-s"></small></div></div>
   <div class="x-ctx" id="x-ctx" role="menu" hidden></div>
   <div class="x-dlg" id="x-dlg" role="alertdialog" aria-modal="true" hidden><div class="x-card"><b id="x-dlg-t"></b><div id="x-dlg-b"></div><div class="x-row" id="x-dlg-r"></div></div></div>
-  <div class="x-boot" id="x-boot" hidden aria-hidden="true"><div class="x-mark"><b>n0ise</b><span>CORE</span></div><small>Press any key or tap to skip</small></div>`;
+  <div class="x-boot" id="x-boot" hidden aria-hidden="true"><div class="x-mark"><b>n0ise</b><span>CORE / ASTRA</span></div><small>Press any key or tap to skip</small></div>`;
   document.body.appendChild(root);
   const $ = id => root.querySelector('#' + id), catsEl = $('x-cats'), colsEl = $('x-cols'), ctxEl = $('x-ctx'), dlgEl = $('x-dlg'), hintsEl = $('x-hints'), stage = $('x-stage');
   const wave = createWave(root.querySelector('.x-wave'));
@@ -135,7 +135,7 @@ export function mountXmb(n0) {
         { id: 'rename', label: 'Rename', icon: 'rename', run: async () => { const n = await askText('Rename project', p.name); if (n && n !== p.name) { const r = await a.projects.rename(p.id, n); ui.toast(r.msg); refresh(); } } },
         { id: 'delete', label: 'Delete', icon: 'delete', danger: true, run: async () => { if (await ask({ title: 'Delete "' + p.name + '"?', body: 'This removes the project, its assets and its save slots from this browser. It cannot be undone. Download it first if you may want it back.', ok: 'Delete', danger: true })) { const r = await a.projects.remove(p.id); ui.toast(r.msg); refresh(); } } },
         { id: 'info', label: 'Info', icon: 'info', run: () => projectInfo(p.id) }] });
-    for (const p of S.data.registry) out.push({ id: 's:' + p.id, label: p.name, icon: 'cube', svg: seedThumb(p), thumb: (a.files && a.files.thumbFor(p.id)) || null, desc: esc(p.about), meta: 'Seed · ' + esc(p.status), open: () => openProject(p.id),
+    if (S.unlocked) for (const p of S.data.registry) out.push({ id: 's:' + p.id, label: p.name, icon: 'cube', svg: seedThumb(p), thumb: (a.files && a.files.thumbFor(p.id)) || null, desc: esc(p.about), meta: 'Seed · ' + esc(p.status), open: () => openProject(p.id),
       info: () => [['Template', p.template], ['Status', p.status], ['Systems', p.systems.join(', ')], ['About', p.about]],
       ctx: [{ id: 'open', label: 'Open', icon: 'open', run: () => openProject(p.id) }, { id: 'duplicate', label: 'Duplicate', icon: 'duplicate', run: async () => { const r = await a.projects.duplicate(p.id); ui.toast(r.msg); refresh(); } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(p.name, [['Template', p.template], ['Status', p.status], ['Systems', p.systems.join(', ')], ['About', p.about]]) }] });
     const e = S.data.est; out.push({ id: 'storage', label: 'Storage', icon: 'storage', desc: e ? fmtBytes(e.usage) + ' of ' + fmtBytes(e.quota) + ' used' + (S.data.persisted ? ' · kept safe' : ' · the browser may clear it when space runs low') : 'This browser does not report storage use.', meta: S.data.persisted ? 'Persistent' : 'Not persistent',
@@ -194,6 +194,27 @@ export function mountXmb(n0) {
     ];
   }
 
+  async function toggleDemos() {
+    if (S.unlocked) { S.unlocked = false; render(true); return; }
+    try {
+      const key = 'n0.astra.localDemos', stored = localStorage.getItem(key);
+      const askPassword = title => dialog({ title, body: '<input id="x-in" type="password" maxlength="100" aria-label="Demo password" autocomplete="off">', input: true,
+        buttons: [{label:'Cancel'}, {label:'Continue', cls:'ok', def:true}] }).then(i => i === 1 ? dlgEl.querySelector('#x-in').value : null);
+      const password = await askPassword(stored ? 'Unlock development projects' : 'Set a demo password for this browser');
+      if (!password) return;
+      if (!stored && password !== await askPassword('Repeat the password')) return ui.toast('Passwords differ');
+      const salt = stored ? stored.split('.')[0] : crypto.randomUUID();
+      const bytes = v => new TextEncoder().encode(v);
+      const material = await crypto.subtle.importKey('raw', bytes(password), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt:bytes(salt), iterations:600000, hash:'SHA-256'}, material, 256);
+      const value = salt + '.' + btoa(String.fromCharCode(...new Uint8Array(bits)));
+      if (stored && value !== stored) return ui.toast('Incorrect password');
+      if (!stored) localStorage.setItem(key, value);
+      S.unlocked = true; render(true);
+    } catch { ui.toast('Demo unlock requires HTTPS or localhost and browser storage.'); }
+    finally { const field = dlgEl.querySelector('#x-in'); if (field?.type === 'password') field.value = ''; }
+  }
+
   function buildCats() {
     const scene = S.hasScene, editing = a.mode === 'edit', cats = [];
     if (S.mode === 'pause') {
@@ -213,21 +234,27 @@ export function mountXmb(n0) {
         { id: 'console', label: 'Console', icon: 'console', desc: 'Type commands, the same ones an AI can send.', open: () => { close(); ui.toggleConsole(true); } }] });
       cats.push({ id: 'projects', label: 'Projects', icon: 'projects', items: projectItems() });
     } else {
-      cats.push({ id: 'play', label: 'Play', icon: 'play', items: [
+      cats.push({ id: 'play', label: 'Development', icon: 'play', items: [
         ...(scene ? [{ id: 'resume', label: 'Resume', icon: 'resume', desc: 'Back to ' + esc(a.name || 'your scene') + '.', open: () => close() }] : []),
         ...(a.core.hasSave() ? [{ id: 'continue', label: 'Continue', icon: 'recent', desc: 'Pick up your last autosaved scene.', open: launch('continue') }] : []),
         ...(a.geo && a.geo.active ? [{ id: 'leave', label: 'Return to local scene', icon: 'back', desc: 'Leave South Africa and go back to the scene you were editing.', open: () => { a.geo.close(); render(true); } }] : []),
         ...slotItems('load'),
+        { id:'demo-lock', label:S.unlocked ? 'Lock demos' : 'Unlock demos', icon:'game', desc:'Experimental worlds and labs. The first visit sets a password for this browser only. Direct links remain public.', open:toggleDemos },
+        ...(S.unlocked ? [
         { id:'quay-job', label:'Blackwater', icon:'car', desc:'The Quay Job · Fight security, steal the diamond and outrun the patrol.', open:launch('blackwater') },
         { id:'harbour-run', label:'Breakwater', icon:'car', desc:'Race the dock clock. Cross Amber, Teal and Coral in 90 seconds. F to drive, hold Q for weapons.', open:launch('breakwater') },
-        ...EXAMPLES.map(([id, name, ic, d]) => ({ id: 'ex:' + id, label: name, icon: ic, desc: d, open: launch(id), ctx: [{ id: 'open', label: 'Open', icon: 'open', run: launch(id) }, { id: 'duplicate', label: 'Duplicate to Projects', icon: 'duplicate', hidden: ['world', 'leviathan', 'first-light', 'horde', 'horde-tps'].includes(id), run: async () => { await ws.launch(id); setTimeout(async () => { const r = await a.projects.save(name + ' copy'); ui.toast(r.msg); }, 2500); } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(name, [['Name', name], ['About', d]]) }] }))] });
-      cats.push({ id: 'create', label: 'Create', icon: 'create', items: [
-        { id: 'blank', label: 'Blank level', icon: 'blank', desc: 'An empty grid floor and a sky. Build a level from pieces, props, pickups, fighters and a car, then Play it.', open: launch('project:blank-level') },
         { id:'blackwater', label:'Edit Blackwater', icon:'car', desc:'Explore the jewellery store, guard posts and pursuit route.', open:launch('project:blackwater') },
         { id:'breakwater', label:'Edit Breakwater', icon:'car', desc:'Inspect the harbour course, change checkpoints in Build → Game, then export your own version.', open:launch('project:breakwater') },
+        ...LABS.map(([id, n, ic, d]) => ({ id: 'l:' + id, label: n, icon: ic === 'game' ? 'lab' : ic, desc: d, open: launch(id) })),
+        ...EXAMPLES.map(([id, name, ic, d]) => ({ id: 'ex:' + id, label: name, icon: ic, desc: d, open: launch(id), ctx: [{ id: 'open', label: 'Open', icon: 'open', run: launch(id) }, { id: 'duplicate', label: 'Duplicate to Projects', icon: 'duplicate', hidden: ['world', 'leviathan', 'first-light', 'horde', 'horde-tps'].includes(id), run: async () => { await ws.launch(id); setTimeout(async () => { const r = await a.projects.save(name + ' copy'); ui.toast(r.msg); }, 2500); } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(name, [['Name', name], ['About', d]]) }] }))] : [])] });
+      cats.push({ id: 'create', label: 'Create', icon: 'create', items: [
+        { id: 'blank', label: 'Blank level', icon: 'blank', desc: 'An empty grid floor and a sky. Build a level from pieces, props, pickups, fighters and a car, then Play it.', open: launch('project:blank-level') },
+        { id:'first', label:'First person', icon:'target', desc:'A practice range with weapons, health pickups and a timed mission.', open:launch('project:starter-fps') },
+        { id:'third', label:'Third person', icon:'person', desc:'Test movement and jumping on stairs and moving platforms in the proving ground.', open:launch('project:proving-ground') },
+        { id:'drive', label:'Driving', icon:'car', desc:'Start with a car, a ramp and a block. Press F beside the car to drive.', open:launch('project:vehicle-yard') },
+        { id:'platform', label:'Platformer', icon:'game', desc:'Build on a playable coin course with a finish flag.', open:launch('project:coin-run') },
         ...BIOMES.map(([id, n, ic, d]) => ({ id: 'b:' + id, label: n, icon: ic, desc: d, open: launch('biome:' + id) })),
         ...(scene ? [{ id: 'edit', label: 'Edit this scene', icon: 'edit', desc: 'Sculpt, place and build in ' + esc(a.name || 'the scene') + '.', open: () => { close(true); if (a.mode !== 'edit') a.setMode('edit'); } }] : []),
-        ...LABS.map(([id, n, ic, d]) => ({ id: 'l:' + id, label: n, icon: ic === 'game' ? 'lab' : ic, desc: d, open: launch(id) })),
         { id: 'import', label: 'Import a world', icon: 'upload', desc: 'Open a .n0world or .n0scene file.', open: () => a.files.openFile() }] });
       cats.push({ id: 'projects', label: 'Projects', icon: 'projects', items: projectItems() });
       cats.push({ id: 'library', label: 'Library', icon: 'library', items: [
@@ -245,6 +272,12 @@ export function mountXmb(n0) {
       { id: 'real', label: 'What is real', icon: 'scale', desc: 'Working, approximated and planned, stated plainly.', open: () => { close(true); ui.showGuide(); } },
       { id: 'cmd', label: 'Console', icon: 'console', desc: 'Type commands, the same ones an AI can send.', open: () => { close(true); ui.toggleConsole(true); } },
       { id: 'about', label: 'About and licences', icon: 'info', desc: 'Third-party code and assets, with their licences.', open: () => { window.open('THIRD_PARTY.md', '_blank'); } }] });
+    if (S.mode !== 'pause') {
+      const demos = cats.shift();
+      const recent = demos.items.splice(0, demos.items.findIndex(item => item.id === 'demo-lock'));
+      cats[1].items.unshift(...recent);
+      cats.splice(3, 0, demos);
+    }
     return cats;
   }
   function outlinerItems() {
@@ -273,6 +306,12 @@ export function mountXmb(n0) {
     layout(false); if (S.layer === 'list' && S.open) focusCur();
   }
   function layout() {
+    const item = curItem(), preview = $('x-preview');
+    preview.hidden = curCat()?.id !== 'create' || !item;
+    if (!preview.hidden) {
+      preview.innerHTML = '<small>ASTRA &nbsp; / &nbsp; NEW SCENE</small>' + xi(item.icon, 104)
+        + '<strong>' + esc(item.label) + '</strong><p>' + esc(item.desc) + '</p>';
+    }
     root.style.setProperty('--cat', S.cat);
     S.cats.forEach((c, i) => {
       const tab = catsEl.children[i], col = colsEl.children[i]; if (!tab || !col) return; const act = i === S.cat;
