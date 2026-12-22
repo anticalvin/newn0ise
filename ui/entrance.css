@@ -13,7 +13,7 @@
 .en-nav{display:flex;align-items:center;gap:6px;font-size:13px;color:#a1a1a6}
 .en-nav>:is(a,span){display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;transition:color .2s}
 .en-nav>a:hover{color:#fff}
-.en-nav small{font-size:10px;padding:2px 6px;border-radius:9px;background:#ffffff1f;color:#d2d2d7}
+.en-nav small{font-size:11px;padding:2px 6px;border-radius:9px;background:#ffffff1f;color:#d2d2d7}
 #sTime{font-variant-numeric:tabular-nums}
 .en-set{position:relative}
 .en-set summary{list-style:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;transition:background-color .2s,color .2s}
@@ -61,3 +61,4 @@
 @media(max-height:560px){.en-dock span{display:none}.en-dock a{padding:4px 0}#editSignal{display:none}}
 @media(prefers-reduced-motion:reduce){.n0-entrance *,#splash.n0-entrance{animation:none!important;transition:none!important}.en-dock i{transform:none}}
 @media(prefers-reduced-transparency:reduce){.en-dock,.en-pop,#splash.n0-entrance #sApps{background:#1c1c1e;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(pointer:coarse),(max-width:759px){#splash #sQual button{min-height:44px;min-width:44px}}
