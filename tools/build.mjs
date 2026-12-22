@@ -12,7 +12,7 @@ await build({...common,external:[],format:'iife',entryPoints:{modelkit:'src/mode
 await build({...common,entryPoints:{figure:'src/figure.js'},outdir:'assets'});
 await build({...common,entryPoints:{gp:'src/gp-page.js'},outdir:'assets'});
 // Core is fully vendored: three, its addons and Rapier (wasm embedded) are bundled, so core.html boots with no network.
-await build({...common,external:[],entryPoints:{room:'src/room/main.js'},outdir:'assets'});
+await build({...common,external:[],entryPoints:{room:'src/room/main.js','skate-rapier':'src/room/skate-rapier.js'},outdir:'assets'});
 await build({...common,external:[],entryPoints:{desktop:'src/desktop/main.js'},outdir:'assets'});
 await build({...common,external:[],entryPoints:{nav:'src/core/nav/recast-entry.js'},outdir:'assets'});   // recast-navigation (wasm inlined), loaded on the first nav.* command
 await build({...common,external:[],entryPoints:{core:'src/core/main.js'},outdir:'assets'});
