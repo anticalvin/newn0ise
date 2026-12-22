@@ -255,8 +255,25 @@
     }
     if (rail === 'assets') {
       row('Images','image',() => $('imageFile').click());
-      row('3D Objects','scene',() => addScene());
-      row('Generative','crt',() => add('crt'));
+      for (const [title,glyph,kind] of [['3D Objects','scene','scene'],['Generative','crt','generative']]) {
+        const {button} = row(title,glyph,async () => {
+          const owner=doc;
+          try {
+            const {openShelf}=await import('./asset-shelf.mjs');
+            const isCurrent=() => doc===owner && rail==='assets';
+            const anchor=$('layerlist').querySelector('[data-asset-category="'+kind+'"]');
+            if (!isCurrent() || !anchor) return;
+            openShelf({kind,anchor,popover:StudioPopover,model:StudioDocument,proc:StudioProc,isCurrent,onError:notice,
+              insert:l => { change(() => insert([l])); if (mobile.matches) { setSheet('canvas'); stage.focus({preventScroll:true}); }
+                else $('layerlist').querySelector('[data-layer-id] button[data-action$=":select"]')?.focus({preventScroll:true});
+                notice(l.name+' added.'); }});
+          } catch { notice('Could not load the asset choices. Try again.'); }
+        });
+        button.classList.add('asset-trigger'); button.dataset.assetCategory=kind;
+        button.setAttribute('aria-haspopup','dialog'); button.setAttribute('aria-expanded','false');
+        const arrow=document.createElement('span'); arrow.className='asset-chevron'; arrow.textContent='▾'; arrow.setAttribute('aria-hidden','true');
+        button.append(arrow);
+      }
       row('Materials','shape',() => add('shape'));
     } else {
       if (!doc.layers.length) {
@@ -332,6 +349,13 @@
         { const meta = l.type === 'group' ? '' : layerMeta(l); if (meta) { const m = document.createElement('small'); m.className = 'layermeta'; m.textContent = meta; button.querySelector('.layertext').append(m); } }
         box.append(ren,lock,eye);
       }
+    }
+    // A passive list refresh (e.g. project/font readiness) must not orphan an open picker's trigger.
+    const shelf=StudioPopover.current;
+    if (shelf?.el.classList.contains('asset-shelf') && !shelf.anchor?.isConnected) {
+      const replacement=list.querySelector('[data-asset-category="'+shelf.anchor.dataset.assetCategory+'"]');
+      if (replacement) shelf.anchorTo(replacement);
+      else shelf.close();
     }
     list.scrollTop = scrollTop;
     if (focused) [...list.querySelectorAll('button')].find(b => b.dataset.action === focused.dataset.action)?.focus({preventScroll:true});

@@ -1321,3 +1321,17 @@ dialog.modal h2{font-size:20px;letter-spacing:-.015em}
 @media(max-width:580px){#launcher .launch-controls{padding:18px 16px 14px}#launcher .launch-demo{min-height:96px}}
 
 @media(max-height:520px){#modalcontent.add-composition{grid-template-columns:repeat(6,minmax(0,1fr))}#modalcontent.add-composition .softbtn{min-height:84px;font-size:11px}dialog.modal:has(.add-composition){width:min(760px,calc(100% - 28px))}}
+
+/* Assets: browse before adding. The shared popover anchors on desktop and becomes a safe-area sheet on phones. */
+#layerlist .layer>.asset-trigger { min-height:44px }
+.asset-chevron { margin-left:auto;padding-inline:6px;color:var(--muted) }
+.asset-shelf .pop-body { gap:4px;padding:8px }
+.asset-shelf-head { display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:8px }
+.asset-shelf-head button { min-height:44px }
+.asset-shelf-list { display:grid;gap:2px }
+.asset-pick { display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 10px;text-align:left;color:inherit;background:transparent;border:0;border-radius:8px }
+.asset-pick:hover,.asset-pick:focus-visible { background:var(--hover,rgba(127,127,127,.14)) }
+.asset-glyph { display:grid;place-items:center;width:30px;height:30px;flex:none;border:1px solid currentColor;border-radius:6px;font-size:17px;opacity:.85 }
+.asset-glyph svg { width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round }
+.asset-pick-copy { display:grid;gap:3px }
+.asset-pick-copy small { color:var(--muted);font-size:11px;line-height:1.35 }
