@@ -17,6 +17,8 @@ export function loadRapier() {
 }
 
 export const LEVEL_HALF = 500;
+// Only solid things stop or push a body: without this flag the controller also collides with sensors, and a crate in the hands shoves its carrier along.
+const SOLID = R => R.QueryFilterFlags.EXCLUDE_SENSORS;
 export class Phys {
   constructor(app) {
     this.a = app; this.ready = false; this.failed = false; this.R = null; this.world = null; this.hf = null; this.hfRev = -1; this.hfAt = 0;
@@ -154,7 +156,7 @@ export class Phys {
     const want = { x: a.vel.x * dt, y: a.vel.y * dt, z: a.vel.z * dt };
     const carried = a.soma?.move(this.cc, want, dt);
     if (!carried) {
-      this.cc.computeColliderMovement(a.col, want);
+      this.cc.computeColliderMovement(a.col, want, SOLID(this.R));
       a.soma?.contacts(this.cc);
     }
     let m = carried || this.cc.computedMovement(), grounded = !!carried || this.cc.computedGrounded();
@@ -162,7 +164,7 @@ export class Phys {
     const wantH = Math.hypot(want.x, want.z);
     if (!carried && wantH > 2e-3 && a.vel.y <= 0 && (a.onGround || grounded) && Math.hypot(m.x, m.z) < wantH * 0.85) {
       const r = (RAD * (a.fscale || 1) + 0.09) / wantH, top = this.groundAt(a.pos.x + want.x * r, a.pos.z + want.z * r, a.pos.y + 0.42, 0.44), rise = top === null ? 0 : top - a.pos.y;
-      if (rise > 0.015 && rise < 0.4) { this.cc.computeColliderMovement(a.col, { x: want.x, y: Math.min(rise + 0.03, dt * 2.4), z: want.z }); const up = this.cc.computedMovement(); if (up.y > 1e-3) { m = up; grounded = true; } }
+      if (rise > 0.015 && rise < 0.4) { this.cc.computeColliderMovement(a.col, { x: want.x, y: Math.min(rise + 0.03, dt * 2.4), z: want.z }, SOLID(this.R)); const up = this.cc.computedMovement(); if (up.y > 1e-3) { m = up; grounded = true; } }
     }
     a.pos.x += m.x; a.pos.y += m.y; a.pos.z += m.z; a.wasGround = a.onGround;
     if (grounded && a.vel.y <= 0) { a.vel.y = 0; a.onGround = true; } else if (!grounded) a.onGround = false;

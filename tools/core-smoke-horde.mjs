@@ -7,7 +7,7 @@ const I=(o={})=>({move:{x:0,z:0},look:{x:0,y:0},held:{fire:false,ads:false,sprin
 const T=(n,mk)=>{for(let k=0;k<n;k++){g.setInput(mk?mk(k):I());g.tick(1/60,k===0)}};
 const freeze=()=>{g.waves.phase='break';g.waves.timer=1e9};
 const Z=(x,z,hp=150,sc=1)=>{const q=g.zm.spawn({hp,speed:sc},[[x,z]]);q.x=x;q.z=z;q.state='chase';q.t=2;return q};`;
-const t = (name, fn, url = '/core.html?start=horde&hordedebug&q=med&hero=0') => tests.push([name, url, `async()=>{${H}return (${fn.toString()})(g,T,I,Z,freeze)}`]);
+const t = (name, fn, url = '/core.html?start=horde&hordedebug&q=med&hero=0', vp) => tests.push([name, url, `async()=>{${H}return (${fn.toString()})(g,T,I,Z,freeze)}`, vp]);
 
 t('horde: starts from the registry route, takes over the screen and gives it back', async (g) => {
   const a = n0.app, reg = await (await fetch('/projects/index.json')).json(), seeds = reg.projects.filter(p => p.id === 'horde' || p.id === 'horde-tps');
@@ -110,7 +110,7 @@ t('horde: HUD fits a 390 px phone, controls are 44 px and do not overlap', async
   if (document.documentElement.scrollWidth > vw) bad.push('page scrolls sideways');
   g.setView('third'); T(2); R(document.querySelector('[data-act=shoulder]'), 'shoulder', 44);
   return bad.length ? bad.slice(0, 4).join('; ') : true;
-});
+}, undefined, [390, 844]);
 t('horde: the touch sticks and buttons drive the game (synthetic pointers)', async (g, T, I) => {
   g.manual = false; g.hud.layout(true); const inp = g.input, zone = document.querySelector('.h-stickzone'), r = zone.getBoundingClientRect(), ev = (el, type, x, y, id = 1) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, pointerType: 'touch' }));
   zone.setPointerCapture = () => {}; ev(zone, 'pointerdown', r.left + 80, r.bottom - 80); ev(zone, 'pointermove', r.left + 80, r.bottom - 160); let s = inp.poll(0.016); if (!(s.move.z > 0.8)) return 'stick forward gave ' + JSON.stringify(s.move); if (!s.held.sprint) return 'a full push should sprint'; ev(zone, 'pointerup', r.left + 80, r.bottom - 160); s = inp.poll(0.016); if (Math.abs(s.move.z) > 0.01) return 'stick did not release';

@@ -110,6 +110,7 @@ export class QuayJob {
       const d = far(c.cp, me); close = Math.min(close, d); if (d < 55 && this.streetView(c.cp, me)) { seen = this.met = true; this.last = { x: me.x, z: me.z }; }
       this.last ||= { x: 1.5, z: 38 }; if (!seen && far(c.cp, this.last) < 12) this.last = { x: NODES[u.look = ((u.look ?? this.units.indexOf(u) * 3) + 1) % NODES.length][0], z: NODES[u.look][1] };   // nobody there: search the next corner
       const goal = seen ? me : this.last, g = roadTo(c.cp, goal), dx = g.x - c.cp.x, dz = g.z - c.cp.z, L = Math.hypot(dx, dz) || 1, after = g.direct ? { x: g.x + dx / L * 12, z: g.z + dz / L * 12 } : roadTo({ x: g.x, z: g.z }, goal);
+      if ((u.rolled = (u.rolled || 0) + dt) < 1.5) { const off = Math.atan2(dx, dz) - c.yaw(); if (Math.cos(off) < 0.5 && L > 8 && d > 40 && !this.streetView(c.cp, me)) c.reset(c.cp.x, a.terrain.hAt(c.cp.x, c.cp.z) + 0.25, c.cp.z, Math.atan2(dx, dz)); }   // out of sight: pull away already pointing down the right road
       I.hb = 0; u.ai.drive([{ x: g.x, z: g.z, fx: dx / L, fz: dz / L }, { x: after.x, z: after.z, fx: 0, fz: 1 }], 0, dt);
       if (u.out === 1) { if (a.driving) { u.out = 2; u.wait = 3.5; } I.thr = I.str = 0; I.brk = c.speed > 0.5 ? 1 : 0; I.hb = 1; continue; }   // the driver is out on foot: the car waits, and you get a head start when you pull away
       on = Math.min(on, d); const yawTo = Math.atan2(dx, dz) - c.yaw(), err = Math.abs(Math.atan2(Math.sin(yawTo), Math.cos(yawTo))), cap = err > 0.7 ? 6 : seen ? 27 : 13;   // slow for the corner; cruise while searching

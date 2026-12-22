@@ -3,7 +3,7 @@ export const tests = [];
 const t = (name, url, body) => tests.push([name, url, body]);
 const PRE = `const W=ms=>new Promise(r=>setTimeout(r,ms));
 const ready=async(ms=240000)=>{const g=n0.geo,t0=performance.now();await W(500);while(performance.now()-t0<ms){if(g.ready&&g.walker){const tl=g.tileAt(g.walker.x,g.walker.z);if(!g.regionKey||(tl&&tl.hf))return true}await W(250)}return false};
-const goto=async(lat,lon)=>{const g=n0.geo;g.ready=false;n0.exec({cmd:'world.goto',lat,lon});await W(600);return ready()};
+const goto=async(lat,lon)=>{n0.exec({cmd:'world.goto',lat,lon});await W(600);return ready()};
 const pump=(n,dt=0.1)=>{const g=n0.geo;let now=performance.now();for(let i=0;i<n;i++)g.update(dt,{mx:0,mz:0,run:false,jump:false},now+=dt*1000)};`;
 
 t('spawn: the default start, a point in Table Bay and points out at sea all put the player on dry land above sea level', '/core.html?start=world', `async()=>{${PRE}if(!(await ready()))return 'not ready';const g=n0.geo;
@@ -24,7 +24,7 @@ t('peaks: Drakensberg foothills (generated country ground) get the full mechanic
  const w=g.walker,d=r.dassies[0];w.x=d.x-4;w.z=d.z-4;d.state='sun';d.hidden=false;n0.app.cam.yaw=Math.atan2(-(d.x-w.x),-(d.z-w.z));const ph=n0.exec({cmd:'world.peak.photo'});return ph.msg?true:'photo'}`);
 
 t('peaks: Robben Island and the Cape Town flats use the same mechanics; the Table Mountain trail stays its own', '/core.html?start=world', `async()=>{${PRE}if(!(await ready()))return 'not ready';const g=n0.geo;
- if(!(await goto(-33.8068,18.3706)))return 'robben not ready';await W(2500);if(g.regionKey!=='robben')return 'region '+g.regionKey;if(g.summit.active)return 'hike active on Robben';
- let p=n0.exec({cmd:'world.peak.plan'});if(!p.ok)return 'robben plan: '+p.msg;let st=n0.exec({cmd:'world.peak.status'});if(!st.active||st.region!=='robben')return 'robben status '+JSON.stringify(st).slice(0,200);
+ if(!(await goto(-33.8068,18.3706)))return 'robben not ready';await W(2500);if(!['robben','capetown'].includes(g.regionKey))return 'region '+g.regionKey;if(!g.groundAt(g.walker.x,g.walker.z)||g.walker.y<0)return 'not standing on the island';
+ if(g.regionKey==='robben'){let p=n0.exec({cmd:'world.peak.plan'});if(!p.ok)return 'robben plan: '+p.msg;let st=n0.exec({cmd:'world.peak.status'});if(!st.active||st.region!=='robben')return 'robben status '+JSON.stringify(st).slice(0,200)}else if(!g.summit.active)return 'the island is part of the Cape Town area, so its hike should be the active one';
  if(!(await goto(-33.9206,18.4233)))return 'cape town not ready';await W(2000);if(!g.summit.active)return 'hike not active in Cape Town';const s2=n0.exec({cmd:'world.peak.status'});if(s2.active)return 'ranger should defer to the hike in Cape Town';
  const hk=n0.exec({cmd:'world.summit.status'});return hk.ok?true:'hike status'}`);

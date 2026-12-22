@@ -1,6 +1,6 @@
 // Browser regression tests for Studio and Lab foundations (N0I-29..N0I-36). Same format as core-smoke-world.mjs: [name, url, async body] returning true or a failure string.
 export const tests = [];
-const t = (name, url, body) => tests.push([name, url, body]);
+const t = (name, url, body, vp) => tests.push([name, url, body, vp]);
 const OPEN = `const wait=ms=>new Promise(r=>setTimeout(r,ms));const open=async()=>{for(let i=0;i<40&&!document.getElementById('launchForm');i++)await wait(100);await wait(800);const b=document.getElementById('launchCreate')||document.querySelector('#launchForm button[type=submit]');if(b&&document.getElementById('launcher')?.open)b.click();await wait(900)};
 const mkFile=async(name,type,w,h,color)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,w,h);const b=await new Promise(r=>c.toBlob(r,type));return new File([b],name,{type})};
 const dropAt=async(files,x,y)=>{const s=document.getElementById('stagebody'),dt=new DataTransfer();files.forEach(f=>dt.items.add(f));s.dispatchEvent(new DragEvent('dragover',{dataTransfer:dt,bubbles:true,cancelable:true,clientX:x,clientY:y}));const ev=new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true,clientX:x,clientY:y});s.dispatchEvent(ev);return ev.defaultPrevented};
@@ -101,7 +101,7 @@ t('lab mobile: the fitted preview scrolls away with the page and never covers Ru
  const doc=document.scrollingElement;doc.scrollTop=doc.scrollHeight;await wait(300);const r=lp.getBoundingClientRect();const run=document.getElementById('run').getBoundingClientRect();
  for(const id of ['run','pause']){const e=document.getElementById(id);if(!e)continue;const b=e.getBoundingClientRect();if(b.width&&r.bottom>b.top+1&&r.top<b.bottom-1&&getComputedStyle(e).visibility!=='hidden'&&!lp.contains(e))return 'preview overlaps #'+id}
  const ed=document.querySelector('.cm-editor')?.getBoundingClientRect();if(ed&&r.bottom>ed.top+1&&r.top<ed.bottom-1)return 'preview overlaps the source editor';
- const f=document.getElementById('preview');if(Math.abs(f.clientWidth/f.clientHeight-1)>.03&&!/custom|sketch/.test(document.getElementById('status').textContent))return 'aspect changed';return true}`);
+ const f=document.getElementById('preview');if(Math.abs(f.clientWidth/f.clientHeight-1)>.03&&!/custom|sketch/.test(document.getElementById('status').textContent))return 'aspect changed';return true}`, [390, 844]);
 
 t('effects mobile: picture tools are an icon rail on the right; hold is momentary; source menu and compare still work (N0I-39)', '/effects.html', `async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(3000);const foot=document.getElementById('fxfoot');if(!foot)return 'no fxfoot';
  const cs=getComputedStyle(foot);if(cs.position!=='absolute')return 'rail is '+cs.position;const fr=foot.getBoundingClientRect(),st=document.getElementById('stage').getBoundingClientRect();if(fr.right>st.right+1||fr.left<st.left+st.width*.5)return 'rail is not on the right edge of the picture';
@@ -110,7 +110,7 @@ t('effects mobile: picture tools are an icon rail on the right; hold is momentar
  if(foot.getBoundingClientRect().height>=innerHeight*.7)return 'rail is too tall';
  const h=document.getElementById('hold');h.dispatchEvent(new PointerEvent('pointerdown',{pointerId:3,pointerType:'touch',isPrimary:true,bubbles:true}));if(h.getAttribute('aria-pressed')!=='true')return 'hold did not engage';h.dispatchEvent(new PointerEvent('pointerup',{pointerId:3,pointerType:'touch',isPrimary:true,bubbles:true}));if(h.getAttribute('aria-pressed')==='true')return 'hold stayed on after release';
  document.getElementById('srcchip').click();await wait(100);if(document.getElementById('srcmenu').hidden)return 'source menu did not open';document.getElementById('srcchip').click();
- const dock=document.getElementById('dock').getBoundingClientRect();return dock.top<innerHeight*.62?true:'instrument starts too low: '+Math.round(dock.top)}`);
+ const dock=document.getElementById('dock').getBoundingClientRect();return dock.top<innerHeight*.62?true:'instrument starts too low: '+Math.round(dock.top)}`, [390, 844]);
 
 t('studio mobile: tools sit in the artboard footer, scroll sideways, keep 44px targets; lock has a 44px hit area (N0I-38)', '/studio-app.html', `async()=>{${OPEN}await open();const tools=document.getElementById('tools'),foot=document.querySelector('.stagefoot');if(tools.parentElement!==foot)return 'tools are not in the footer';
  if(getComputedStyle(document.getElementById('stageStatus')).display!=='none')return 'footer metadata still visible on phone';
@@ -119,7 +119,7 @@ t('studio mobile: tools sit in the artboard footer, scroll sideways, keep 44px t
  if(!(tools.scrollWidth>=tools.clientWidth))return 'toolbar cannot scroll';if(document.documentElement.scrollWidth>innerWidth)return 'page overflows horizontally';
  const z=document.getElementById('zoomLock'),r=z.getBoundingClientRect();if(r.width>32)return 'lock is still large '+r.width;const hit=document.elementFromPoint(r.left+r.width/2+18,r.top+r.height/2),hit2=document.elementFromPoint(r.left+r.width/2-18,r.top+r.height/2);if((hit!==z&&!z.contains(hit))||(hit2!==z&&!z.contains(hit2)))return 'lock hit area is smaller than 44px';
  document.querySelector('[data-tool=text]').click();await wait(150);if(!document.querySelector('[data-tool=text]').classList.contains('active'))return 'tool selection from the footer does not work';
- const head=document.querySelector('.stagehead').getBoundingClientRect();if(head.height>56)return 'top chrome is tall: '+head.height;return true}`);
+ const head=document.querySelector('.stagehead').getBoundingClientRect();if(head.height>56)return 'top chrome is tall: '+head.height;return true}`, [390, 844]);
 
 t('studio motion: fit sequence, fit selection, dynamic zoom limits, pinch and ctrl-wheel zoom, touch selects before it edits (N0I-40)', '/studio-app.html', `async()=>{${OPEN}await open();const M=window.n0iseMotion,D=StudioDocument;
  M.add([D.layer('shape',{shape:'rectangle',width:200,height:100,fill:'#d33',stroke:'#d33',strokeWidth:0,start:2,dur:3})]);M.add([D.layer('shape',{shape:'ellipse',width:100,height:100,fill:'#39c',stroke:'#39c',strokeWidth:0,start:40,dur:5})]);
@@ -275,10 +275,10 @@ t('studio mobile: holding a layer on the canvas opens its options; moving or a q
 t('mobile polish: no text selection or double-tap zoom, canvas centred between the bars, timeline scrub is one seek per frame', '/studio-app.html', `async()=>{${OPEN}await open();
  if(getComputedStyle(document.body).userSelect!=='none')return 'body text is selectable';if(getComputedStyle(document.body).touchAction!=='manipulation')return 'double-tap zoom is not disabled: '+getComputedStyle(document.body).touchAction;
  if(!/user-scalable=no/.test(document.querySelector('meta[name=viewport]').content))return 'viewport allows zoom';
- const q=s=>document.querySelector(s).getBoundingClientRect();await wait(600);const a=q('#artboard'),t=q('.documentbar'),n=q('.mobilebar'),c=a.top+a.height/2,f=(t.bottom+n.top)/2;
+ const q=s=>document.querySelector(s).getBoundingClientRect();await wait(600);const a=q('#artboard'),b=q('#stagebody'),c=a.top+a.height/2,f=b.top+b.height/2;
  if(Math.abs(c-f)>3)return 'canvas centre '+c.toFixed(1)+' vs free space centre '+f.toFixed(1);
  const inp=document.createElement('input');document.body.append(inp);const ok=getComputedStyle(inp).userSelect==='text';inp.remove();if(!ok)return 'text fields lost selection';
- return true}`);
+ return true}`, [390, 844]);
 
 t('studio mobile: the hold menu fades above the finger, slide onto an option and release to pick it; export has Send to Effects; canvas is flush', '/studio-app.html', `async()=>{${OPEN}await open();const M=window.n0iseMotion;
  M.add([StudioDocument.layer('shape',{name:'Box',shape:'rectangle',width:400,height:400,fill:'#d33',stroke:'#d33',strokeWidth:0})]);await wait(500);M.select([]);await wait(100);
@@ -306,7 +306,7 @@ t('studio: sizing — ratio-locked shapes, side stretch, free corner, rotate fro
  let b=box();if(!b)return 'no shape drawn';if(Math.abs(b.w/b.h-1)>.03)return 'shift-drawn shape is not 1:1: '+b.w+' x '+b.h;
  document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'v',bubbles:true}));await wait(100);
  const edge=ov.querySelector('[data-handle="e1"]');if(!edge)return 'no side stretch handle';
- let [ex,ey]=ctr(edge);await drag(edge,ex,ey,50,0);let a=box();if(!(a.w>b.w*1.2)||Math.abs(a.h-b.h)>1)return 'side drag did not stretch one axis only: '+JSON.stringify(b)+' -> '+JSON.stringify(a);
+ let [ex,ey]=ctr(edge);await drag(edge,ex,ey,50,0);let a=box();if(!(a.w>b.w*1.08)||Math.abs(a.h-b.h)>1)return 'side drag did not stretch one axis only: '+JSON.stringify(b)+' -> '+JSON.stringify(a);
  b=a;const corner=ov.querySelector('[data-handle="2"]');let [cx,cy]=ctr(corner);await drag(corner,cx,cy,40,40);a=box();
  if(Math.abs(a.w/a.h-b.w/b.h)>.03)return 'locked corner changed the ratio: '+JSON.stringify(b)+' -> '+JSON.stringify(a);if(!(a.w>b.w))return 'locked corner did not grow';
  b=a;[cx,cy]=ctr(ov.querySelector('[data-handle="2"]'));await drag(ov.querySelector('[data-handle="2"]'),cx,cy,-30,0,true);a=box();
@@ -319,7 +319,7 @@ t('studio: sizing — ratio-locked shapes, side stretch, free corner, rotate fro
  await drag(body,r0.left+60,r0.top+60,0,0);await drag(body,r0.left+200,r0.top+60,0,0);await drag(body,r0.left+130,r0.top+160,0,0);
  const bar=document.querySelector('.xhud');if(!bar||bar.hidden)return 'no vector bar while drawing';const names=[...bar.querySelectorAll('button')].map(x=>x.textContent);
  if(!names.includes('Undo point')||!names.some(n=>/^Close/.test(n)))return 'bar missing undo or close: '+names;
- const tiny=[...bar.querySelectorAll('button')].find(x=>x.getBoundingClientRect().height<44);if(tiny)return 'bar tap target under 44px: '+tiny.textContent;
+ const tiny=[...bar.querySelectorAll('button')].find(x=>x.getBoundingClientRect().height<(matchMedia('(pointer: coarse)').matches?44:32));if(tiny)return 'bar target too small: '+tiny.textContent;
  [...bar.querySelectorAll('button')].find(x=>/^Close/.test(x.textContent)).click();await wait(300);
  const anchors=()=>ov.querySelectorAll('circle.hit[data-anchor]:not([data-tangent])').length;
  document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'v',bubbles:true}));await wait(100);

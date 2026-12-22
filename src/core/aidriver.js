@@ -14,8 +14,10 @@ export class AiDriver {
     let err = Math.atan2(ax, az) - yaw; err = Math.atan2(Math.sin(err), Math.cos(err));
     // turn sharpness after this gate sets the speed we may carry through it
     const d1 = Math.atan2(g.fx, g.fz), d2 = Math.atan2(g2.x - g.x, g2.z - g.z); let turn = d2 - d1; turn = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
-    const vCorner = (30 - 20 * clamp(turn / 1.2, 0, 1)) * this.skill, vTarget = Math.min(vCorner + dist * 0.55, 38 * this.skill), brakeDist = Math.max(0, (sp * sp - vCorner * vCorner) / 16);
-    let thr = clamp((vTarget - sp) / 5, -1, 1), brk = dist < brakeDist + 4 && sp > vCorner + 2 ? clamp((sp - vCorner) / 14, 0.15, 1) : 0; if (brk > 0) thr = 0;
+    const vCorner = (30 - 20 * clamp(turn / 1.2, 0, 1)) * this.skill, off = Math.abs(err),
+      // The gate has to lie outside the car's turning circle, or it orbits the gate for ever: the widest arc that still reaches it sets a second limit.
+      vReach = off < 0.12 ? 99 : Math.max(5, Math.sqrt(7.5 * dist / (2 * Math.sin(Math.min(off, Math.PI / 2)))) * (off > Math.PI / 2 ? 0.6 : 1)), vTarget = Math.min(vCorner + dist * 0.55, 38 * this.skill, vReach), brakeDist = Math.max(0, (sp * sp - vCorner * vCorner) / 16);
+    let thr = clamp((vTarget - sp) / 5, -1, 1), brk = dist < brakeDist + 4 && sp > vCorner + 2 ? clamp((sp - vCorner) / 14, 0.15, 1) : 0; if (sp > vReach + 1.5) brk = Math.max(brk, clamp((sp - vReach) / 10, 0.15, 0.9)); if (brk > 0) thr = 0;
     I.str = clamp(err * 1.6 + Math.sin(this.ph * 1.7) * this.wobble, -1, 1); I.thr = thr; I.brk = brk; I.hb = 0;
     // stuck: pinned for 1.6 s while asking for throttle -> reverse a moment with the wheel turned the other way
     if (this.rev > 0) { this.rev -= dt; I.thr = -0.8; I.str = -I.str; I.brk = 0; return; }

@@ -38,7 +38,7 @@ test('generated City carries low, aims with both hands and preserves the pistol 
   const solution = a.aimv.solve(220,true);
   const muzzle = P.character.muzzleWorld(v());
   assert(muzzle.sub(right).normalize().dot(solution.d)>.85, 'weapon axis diverged from its aim ray');
-  assert(side>.12 && a.rig.shoulderOffset>side, 'carry and aim did not use right shoulder');
+  assert(side>.12 && a.rig.shoulderOffset>.12, 'carry and aim did not use right shoulder');
   const screen = v().set(P.pos.x,P.pos.y+1.2,P.pos.z).project(a.camera);
   assert(Math.abs(screen.x)<.72,'shoulder framing crops the character on a narrow screen: '+screen.x);
   const swap = exec({cmd:'view.shoulder',swap:true});

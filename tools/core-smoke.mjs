@@ -184,12 +184,14 @@ try{const nv=await import('./core-smoke-nav.mjs');extra=extra.concat(nv.tests||[
 try{const rl=await import('./core-smoke-realism.mjs');extra=extra.concat(rl.tests||[]);}catch(e){console.error('realism tests failed to load:',e.message);}
 extra=extra.concat((await import('./core-smoke-soma.mjs')).tests);
 extra=extra.concat((await import('./core-smoke-unified.mjs')).tests);
-for(const [n,u,b] of extra)T.push([n,u,b]);
+for(const [n,u,b,vp] of extra)T.push([n,u,b,vp]);   // vp: an optional [width,height] phone screen for that one test
 let fail=0;const base0={};
-for(const [name,url,body] of T){
+for(const [name,url,body,vp] of T){
   if(only.length&&!only.some(o=>name.includes(o)))continue;
+  if(vp)await send('Emulation.setDeviceMetricsOverride',{width:vp[0],height:vp[1],deviceScaleFactor:1,mobile:true});
   await open(url);
   let r=await ev('('+body+')()');
+  if(vp)await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
   if(r===true && name.startsWith('soma-03:')) console.log('  SOMA',JSON.stringify(await ev('window.somaBench')));
   if(r===true&&errors.length)r='console errors: '+errors[0];
   console.log((r===true?'  ok   ':'  FAIL ')+name+(r===true?'':'  → '+r)+(r!==true&&errors.length?'  [page error: '+errors[0]+']':''));if(r!==true)fail++;

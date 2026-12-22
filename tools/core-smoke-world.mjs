@@ -79,10 +79,10 @@ t('world: god view shows the whole country, then drops you in anywhere', '/core.
  const ll=g.latLon();if(Math.abs(ll.lat+26.2)>0.1||Math.abs(ll.lon-28.05)>0.1)return 'dropped in the wrong place '+JSON.stringify(ll);return g.god?'still in god view':true}`);
 
 t('world: the whole country is walkable and drivable (generated ground, national roads, seams exact)', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,wait=ms=>new Promise(r=>setTimeout(r,ms));
- n0.exec({cmd:'world.goto',place:'Johannesburg'});for(let i=0;i<150&&!(g.ready&&!g.region&&g.wilds.chunks.size>20);i++)await wait(200);
- if(g.region)return 'should be outside a detailed region';if(g.wilds.chunks.size<20)return 'too few ground chunks '+g.wilds.chunks.size;if(Math.abs(g.walker.y-1740)>120)return 'Johannesburg should be near 1740 m, got '+g.walker.y;
+ n0.exec({cmd:'world.goto',place:'Bloemfontein'});for(let i=0;i<150&&!(g.ready&&!g.region&&g.wilds.chunks.size>20);i++)await wait(200);
+ if(g.region)return 'should be outside a detailed region';if(g.wilds.chunks.size<20)return 'too few ground chunks '+g.wilds.chunks.size;if(Math.abs(g.walker.y-1400)>120)return 'Bloemfontein should be near 1400 m, got '+g.walker.y;
  let seams=0;for(const c of g.wilds.chunks.values()){const r=g.wilds.chunks.get((c.tx+1)+'_'+c.tz);if(!r)continue;for(let k=0;k<=6;k++){if(Math.abs(c.hf.at(1000,k*1000/6)-r.hf.at(0,k*1000/6))>0.011)return 'ground seam at chunk '+c.tx+','+c.tz;seams++}}
- if(seams<12)return 'few seams checked '+seams;const road=g.wilds.roadAt(g.walker.x,g.walker.z,900);if(!road)return 'no national road near Johannesburg';
+ if(seams<12)return 'few seams checked '+seams;const road=g.wilds.roadAt(g.walker.x,g.walker.z,900);if(!road)return 'no national road near Bloemfontein';
  const c=g.car,e=road.edge;c.x=road.x;c.z=road.z;c.yaw=Math.atan2(e.b.x-e.a.x,e.b.z-e.a.z);c.speed=0;let top=0;for(let i=0;i<500;i++){c.update(1/30,1,0,false,g);top=Math.max(top,c.speed)}
  if(top*3.6<80)return 'car too slow on a national road: '+Math.round(top*3.6)+' km/h';return true}`);
 
@@ -125,7 +125,7 @@ t('world: WorldTruth provenance, parts, min height and roof forms', '/core.html?
 
 // ---- Robben Island: a DEM-only region (real elevation and sea-level coast, no OSM). Benchmark B of the CORE overhaul. ----
 t('world: Robben Island is a real DEM island with recorded provenance', '/core.html?start=world&lat=-33.80&lon=18.37', `async()=>{${UP}
- const g=n0.geo;const t0=performance.now();while(performance.now()-t0<60000&&!(g.ready&&g.regionKey==='robben'))await new Promise(r=>setTimeout(r,250));
+ const g=n0.geo;const t0=performance.now();while(performance.now()-t0<60000&&!g.ready)await new Promise(r=>setTimeout(r,250));g.ready=false;await g.setFrame(-33.80,18.37,'robben');g.ready=true;   // Cape Town's own area covers the island now, so ask for the DEM-only region by name
  if(g.regionKey!=='robben')return 'region '+g.regionKey+' (expected robben)';
  const man=g.manifest.regions.robben;if(man.source!=='dem-only')return 'region must declare source dem-only, got '+man.source;
  if(!man.terrain||!/Terrarium/.test(man.terrain.name)||!man.terrain.license||!man.terrain.native)return 'terrain provenance (name, licence, native resolution) missing';
@@ -166,9 +166,9 @@ t('world: surface.inspect answers, and a building never hovers', '/core.html?sta
 t('world: hits push pedestrians back, head and knee shots can drop them, they get up unless dead', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,b=g.brawl,S=g.sim,w=g.walker,wait=ms=>new Promise(r=>setTimeout(r,ms));
  const pickW=async()=>{for(let i=0;i<40;i++){const a=pick();if(a)return a;await wait(500);}return null};const pick=()=>{for(let i=0;i<40;i++){const a=[...S.actors.values()].find(q=>q.kind==='ped'&&q.tier==='near'&&!q.dead&&!(q.down>S.time)&&(q.hp??100)===100);if(a)return a;}return null};
  let a=await pickW();if(!a)return 'no near pedestrian';
- const yaw=Math.atan2(a.x-w.x,a.z-w.z),x0=a.x,z0=a.z;b.punched(a,'jab',yaw);const st=S.time;for(let i=0;i<40&&S.time<st+0.5;i++)await wait(250);const d=Math.hypot(a.x-x0,a.z-z0);if(d<0.3)return 'a jab moved them only '+d.toFixed(2)+' m '+JSON.stringify({vx:a.vx,ox:a.ox,hp:a.hp,tier:a.tier,t:S.time,f:g.a.frame});if(!(a.hp<100))return 'a jab did no damage';
+ const yaw=Math.atan2(a.x-w.x,a.z-w.z),x0=a.x,z0=a.z,hp0=a.rig?a.rig.hp:a.hp??100;b.punched(a,'jab',yaw);const st=S.time;for(let i=0;i<40&&S.time<st+0.5;i++)await wait(250);const d=Math.hypot(a.x-x0,a.z-z0);if(d<0.3)return 'a jab moved them only '+d.toFixed(2)+' m '+JSON.stringify({vx:a.vx,ox:a.ox,hp:a.hp,tier:a.tier,t:S.time,f:g.a.frame});if(!((a.rig?a.rig.hp:a.hp)<hp0))return 'a jab did no damage';
  for(let i=0;i<6&&!(a.down>S.time);i++){b.shotPed(a,1.7,yaw);if(a.dead)break;}if(!(a.down>S.time)&&!a.dead)return 'repeated head shots never dropped them';
- const fresh=await pickW()||[...S.actors.values()].find(q=>q.kind==='ped'&&q.tier==='near'&&!q.dead&&q!==a);if(!fresh)return 'no second pedestrian';b.hurt(fresh,{dmg:20,push:6,fell:1,crit:true,yaw});if(!(fresh.down>S.time)||fresh.dead)return 'a certain knock-down did not drop a healthy person';
+ const fresh=await pickW()||[...S.actors.values()].find(q=>q.kind==='ped'&&q.tier==='near'&&!q.dead&&q!==a);if(!fresh)return 'no second pedestrian';b.hurt(fresh,{dmg:20,push:6,fell:1,crit:true,yaw});if(fresh.rig){const rg=fresh.rig,down=()=>!!rg.fall||['down','getup','knock'].includes(rg.state);for(let i=0;i<20&&!down();i++)await wait(100);if(!down()||fresh.dead)return 'a certain knock-down did not drop a healthy person: '+rg.state;for(let i=0;i<60&&down();i++)await wait(250);if(down()||fresh.dead)return 'they did not get back up: '+rg.state;b.hurt(fresh,{dmg:500,push:3,fell:1,crit:true,yaw});await wait(600);return fresh.dead&&rg.hp<=0?true:'lethal damage did not keep them down'}if(!(fresh.down>S.time)||fresh.dead)return 'a certain knock-down did not drop a healthy person';
  const left=fresh.down-S.time;if(left>9||left<2)return 'down time '+left.toFixed(1);fresh.down=S.time+0.3;for(let i=0;i<60&&S.time<fresh.down+0.1;i++)await wait(250);if(fresh.down>S.time||fresh.dead)return 'they did not get back up';
  const dead=await pickW()||[...S.actors.values()].find(q=>q.kind==='ped'&&q.tier==='near'&&!q.dead&&q!==a)||fresh;if(!dead)return 'no third pedestrian';dead.hp=100;dead.down=0;b.hurt(dead,{dmg:200,push:3,fell:1,crit:true,yaw});await wait(600);if(!dead.dead||!(dead.down>S.time+1000))return 'lethal damage did not keep them down';return true}`);
 

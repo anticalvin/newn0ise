@@ -72,7 +72,7 @@ export class CamRig {
     if (s > .0005) cam.rotateZ(Math.sin(t * 39) * s * .04);
     { const w = 18, h = Math.min(dt, 0.05); this.kv += (-w * w * this.kp - 2 * w * this.kv) * h; this.kp = clamp(this.kp + this.kv * h, -0.06, 0.06); if (Math.abs(this.kp) + Math.abs(this.kv) < 1e-5) this.kp = this.kv = 0; if (this.kp) cam.rotateX(this.kp); }
     // FOV: wider when fast / dodging, tighter on heavy impacts
-    const tf = TUNE.fov + 6 * sstep((c.speed - 3) / 3) + (c.dodge ? 5 : 0) - this.trauma * 2.5 - 7 * aw; this.fov += (tf - this.fov) * (1 - Math.exp(-6 * dt)); if (!(A.shooter && A.shooter.active) && Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    const tf = TUNE.fov + 6 * sstep((c.speed - 3) / 3) + (c.dodge ? 5 : 0) - this.trauma * 2.5 - 7 * aw; this.fov += (tf - this.fov) * (1 - Math.exp(-6 * dt)); if (!(A.shooter && A.shooter.active) && !(A.worldModes && A.worldModes.photo.on) && Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
     this.commit();
   }
 }
