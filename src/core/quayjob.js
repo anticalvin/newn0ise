@@ -83,7 +83,7 @@ export class QuayJob {
         police.input.thr=0;
         police.input.brk=Math.min(1,Math.max(.15,(safe-gap)*.12+closing*.1));
       }
-      if (this.pursuitTime>1 && a.driving===car && range(this.end,car.cp)<10) {
+      if (this.pursuitTime>1 && a.driving===car && range(this.end,car.cp)<6) {
         this.stage=5;
         Object.assign(police.input,{thr:0,str:0,brk:1,hb:1});
       }

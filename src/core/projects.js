@@ -128,6 +128,8 @@ export function createProjects(app) {
     let html = await get('core.html'); const js = await get('assets/core.js');
     const css = []; for (const m of html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)) css.push(await get(m[1]));
     const touch = await get('touch-guard.js'), files = {};
+    const ghost = await get('studio-app/n0body.js');
+    html = html.replace('<script src="studio-app/n0body.js"></script>', () => '<script>' + ghost.replace(/<\/script/gi, '<\\/script') + '</script>');
     const want = new Set(KENNEY), required = new Set();
     want.add('assets/engine/n0engine_bg.wasm');
     want.add('assets/core/clips/ual.json');

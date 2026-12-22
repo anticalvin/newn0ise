@@ -113,3 +113,17 @@ for(const doc of [level,await a.core.serialize()]){
 }
 return true;
 }`);
+
+t('blackwater: mission owns E, wheel equips pistol, stop restores the shop','/core.html?start=blackwater',`async()=>{${H}
+const rt=a.lv.rt, j=rt?.job;
+if(!j || !j.gunner.character.gun || !j.guard.soma || !j.gunner.soma) return 'missing job or actor rig';
+const key=(type,key)=>window.dispatchEvent(new KeyboardEvent(type,{key,bubbles:true,cancelable:true}));
+key('keydown','e');key('keyup','e');
+if(a.lv.rt!==rt || j.stage!==0) return 'E changed mode or bypassed security';
+key('keydown','q');key('keydown','2');key('keyup','2');key('keyup','q');
+if(a.guns.cur!=='pistol' || a.gamemode.wheelOn) return 'wheel selection';
+const count=a.entities.size;
+ex({cmd:'level.stop'});
+if(j.banner.isConnected || a.entities.size!==count || a.lv.rt) return 'runtime leaked after stop';
+return true;
+}`);

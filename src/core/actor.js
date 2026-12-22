@@ -269,6 +269,14 @@ export class Actor {
     }
     c.update(adt, { riding, swim:this.swim>.01 ? this.swim : 0, speed: riding ? 0 : this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : this.weaponPose, ground: this.gaitOn() ? this.groundFn() : null });
     this.applyMotionPose(c, dt);
+    // A seated clip can keep the pelvis at standing height. Fit the rendered
+    // head under the cabin without moving the physics body or exit anchor.
+    const car = this.isPlayer && this.app.driving;
+    if (car && act==='sit' && c.headG && car.p?.H) {
+      const head = c.headG.getWorldPosition(this.seatHead ||= new THREE.Vector3());
+      const roof = car.cp.y - .8 + car.p.H;
+      this.root.position.y -= clamp(head.y + .21*this.scale - roof, 0, .58);
+    }
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 5); c.setFlash(this.flash); }
   }
   // rig overlay for the traversal service: arms loosen after a contact and recover, rise on a mantle, the body tumbles through a roll. Rigs without these limbs skip it.
