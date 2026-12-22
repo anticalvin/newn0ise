@@ -52,7 +52,7 @@
       <button class="chipb" id="bTools" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="dialog">View</button>
       <div class="hud tl"><div class="seg" id="viewSeg"></div></div>
       <div class="hud tr"><span id="fxnote" class="fxnote" aria-live="polite"></span><button class="chipb" id="bLight" title="Brighten dark scenes">Light</button><button class="chipb" id="bMat" title="Open the Material tab">Material</button><button class="chipb" id="bFx" title="Effects on the whole picture" aria-pressed="true">FX</button></div>
-      <div class="hud bl" id="hudBL"><button class="chipb" id="bFrame" title="Frame everything">Frame</button><button class="chipb" id="bGrid" title="Show or hide the floor grid" aria-pressed="true">Grid</button><button class="chipb" id="bWalk" title="Walk inside the scene">Walk</button><button class="chipb" id="bSpin" title="Turn the scene slowly" aria-pressed="false">Spin</button></div>
+      <div class="hud bl" id="hudBL"><button class="chipb" id="bFrame" title="Frame everything">Frame</button><button class="chipb" id="bSavedViews" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="dialog" title="Save or recall a camera view">Views</button><button class="chipb" id="bGrid" title="Show or hide the floor grid" aria-pressed="true">Grid</button><button class="chipb" id="bWalk" title="Walk inside the scene">Walk</button><button class="chipb" id="bSpin" title="Turn the scene slowly" aria-pressed="false">Spin</button></div>
       <div class="hud br" id="hudBR"><button class="chipb" id="bHold">Hold: original</button></div>
       <div class="empty" id="empty"><button class="empty-x" id="emptyx" type="button" aria-label="Hide these options">×</button><b>Bring a model, a photo or a scan.</b>glb · gltf · obj · stl · ply · splat · spz · audio — or use the Scan tab<div class="eacts"><button class="btn pri" id="eImport" type="button">Import</button><button class="btn pri" id="eBrowse" type="button">Browse models</button><button class="btn" id="eDraw" type="button">Draw</button><button class="btn" id="eShape" type="button">Add shape</button><button class="btn" id="eStone" type="button">Stone panel</button><button class="btn" id="eChar" type="button">Character</button><button class="btn" id="eSculpt" type="button">Sculpt</button><button class="btn" id="eMat" type="button">Materials</button><button class="btn" id="eDemo" type="button">Try a demo</button></div></div>
       <div class="drop">Drop files to import</div>
@@ -106,7 +106,12 @@
     <h3 id="objh" hidden>Selected object</h3><div class="segment" id="objslot"></div>
     <section class="camera-angles"><h3>Camera</h3>
     <div class="segment"><button class="pill" data-angle="0,0,1">Front</button><button class="pill" data-angle="1,0,0">Right</button><button class="pill" data-angle="0,1,0.0001">Top</button><button class="pill" data-angle="1,1,1">Diagonal</button></div>
-    <p id="cameraHelp">Tap to select. Drag to orbit or pan. Pinch to zoom and slide two fingers to pan. Fit centers the selection or the whole scene.</p></section>
+    <p id="cameraHelp">Tap to select. Drag to orbit or pan. Pinch to zoom and slide two fingers to pan. Fit centers the selection or the whole scene.</p>
+    <div class="saved-views" id="savedViews" data-camera-views>
+      <h3>Saved views</h3>
+      <form><input id="viewName" aria-label="New view name" type="text" maxlength="40" autocomplete="off" placeholder="View 1"><button class="pill" type="submit">Save current view</button></form>
+      <p class="saved-view-status" role="status" aria-live="polite"></p><ul data-view-list aria-label="Saved camera views"></ul>
+    </div></section>
     <h3 id="viewh">View</h3><div class="segment" id="viewslot"></div>
     <h3>Help</h3><div class="segment"><a class="pill" href="hub.html">Home</a></div>
   </div>
@@ -114,12 +119,12 @@
 <template id="globalbtns"><button class="desk-btn icon" id="bUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn icon" id="bRedo" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn" id="bSave" type="button" title="Save the project to a file">Save</button></template>
 <script>document.getElementById('globalslot').append(document.getElementById('globalbtns').content);</script>
 <script src="ui/library.js"></script><script src="ui/library-panel.js"></script>
-<script type="module" src="assets/studio.js?v=d56f053b"></script>
+<script type="module" src="assets/studio.js?v=6373bf31"></script>
 <script type="module">
 const dlg=document.getElementById('dialog');
 document.getElementById('menubtn').addEventListener('click',()=>dlg.showModal());
 document.querySelectorAll('[data-go="world"]').forEach(b=>b.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();location.href='core.html';},true));
-dlg.addEventListener('click',e=>{if(e.target===dlg||(e.target.closest&&e.target.closest('.dialog-body button,.dialog-body a')))dlg.close();});
+dlg.addEventListener('click',e=>{if(e.target===dlg||(e.target.closest&&e.target.closest('.dialog-body button,.dialog-body a')&&!e.target.closest('[data-camera-views]')))dlg.close();});
 document.getElementById('studio-link').addEventListener('click',async e=>{e.preventDefault();
   const say=t=>{const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3600);};
   const st=window.__studio;if(!st||!st.S.objs.length){location.href='studio-app.html';return;}
@@ -143,18 +148,21 @@ const placeView=()=>{
   const vh=document.getElementById('viewh');vh.hidden=vs.hidden=mqE.matches;
 };
 placeView();mqE.addEventListener('change',placeView);
-const viewButton=document.getElementById('bTools');
-viewButton.addEventListener('click',()=>{
+const viewButton=document.getElementById('bTools'),savedViewsButton=document.getElementById('bSavedViews');
+function openSceneView(){
+  if(dlg.open)return;
   dlg.classList.add('view-only');
   document.getElementById('dialog-title').textContent='Scene view';
-  viewButton.setAttribute('aria-expanded','true');
+  viewButton.setAttribute('aria-expanded','true');savedViewsButton.setAttribute('aria-expanded','true');
   dlg.showModal();
   dlg.scrollTop=0;
-});
+}
+viewButton.addEventListener('click',openSceneView);
+savedViewsButton.addEventListener('click',openSceneView);
 dlg.addEventListener('close',()=>{
   dlg.classList.remove('view-only');
   document.getElementById('dialog-title').textContent='3D';
-  viewButton.setAttribute('aria-expanded','false');
+  viewButton.setAttribute('aria-expanded','false');savedViewsButton.setAttribute('aria-expanded','false');
 });
 /* active discipline: one attribute the stylesheet reads, so each discipline owns its own tool row */
 const tabsEl=document.getElementById('tabs');let lastTab='';
