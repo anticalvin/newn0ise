@@ -85,7 +85,7 @@ svg{width:20px;height:20px;display:inline-block;vertical-align:middle;fill:none;
 .stat{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
 output{font-variant-numeric:tabular-nums}
 input[type=range]:not(#exposure){width:100%;margin:8px 0 1px;height:15px;cursor:pointer;background:transparent;appearance:none;--value:50%}
-input[type=range]:not(#exposure)::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,#dcdcdc var(--value),#ffffff29 var(--value));border-radius:2px}
+input[type=range]:not(#exposure)::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,#dcdcdc var(--fill,var(--value)),#ffffff29 var(--fill,var(--value)));border-radius:2px}
 input[type=range]:not(#exposure)::-webkit-slider-thumb{appearance:none;background:#e1e1e1;border-radius:50%;height:17px;width:17px;margin-top:-7.5px}
 input[type=range]:not(#exposure)::-moz-range-track{height:2px;background:#ffffff29}
 input[type=range]:not(#exposure)::-moz-range-progress{height:2px;background:#dcdcdc}

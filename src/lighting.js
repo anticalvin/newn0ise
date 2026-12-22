@@ -252,7 +252,7 @@ export function createLighting(c){
     const back=btn('Back to material','',()=>ctx.returnMaterial?.());back.hidden=true;back.dataset.lightingBack='1';
     for(const b of [compare,useStudio,back,neutral])b.style.minHeight='44px';
     row.append(compare,useStudio,back);s.append(note,row,manual);
-    manual.append(el('div','note','Neutral studio resets only the three built-in lights. It keeps the environment and every light you added.'));
+    manual.append(el('div','note','Neutral studio resets the three built-in lights and keeps the rest.'));
     const options=el('div','chips');options.append(neutral);manual.append(options);
     const add=(label,get,set,min,max,step,fmt)=>events.push(sliderRow(manual,label,get,v=>{if(L.on)return;set(v);deps().bump();refreshSummary();},min,max,step,fmt).sync);
     const horizontal=()=>Math.hypot(key.position.x,key.position.z);
@@ -266,7 +266,7 @@ export function createLighting(c){
       const preview=ctx.canPreview?.()!==false,off=deps().S.bright===0;
       compare.disabled=!preview;compare.setAttribute('aria-pressed',off);
       manual.hidden=L.on;useStudio.hidden=!L.on;back.hidden=!ctx.hasMaterialReturn?.();
-      note.textContent=(L.on?'Sun and sky owns the key, fill and rim. Your Studio settings are kept.':'Studio lights shape the scene; the environment controls reflections and image-based light.')+' '+(preview?'Without preview fill shows the authored lights in this view. This only affects the viewport and viewport PNG, not your saved lighting or Final Render.':'WebGL preview is unavailable; lighting values remain editable and saved.');
+      note.textContent=(L.on?'Sun and sky owns the key, fill and rim. Your Studio settings are kept.':'')+' '+(preview?'Turn off the preview fill to see only your own lights.':'WebGL preview is unavailable; lighting values remain editable and saved.');
       if(!L.on)for(const f of events)f();
     };
     studioHook=sync;sync();
