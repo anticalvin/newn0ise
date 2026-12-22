@@ -1,5 +1,6 @@
 // Original rooftop suite aligned to the upper part of 16 on Bree.
 // Local +Z faces south-west. All furniture batches share one roof transform.
+import {dressSuite} from './suite-props.js';
 import {grain} from './finish.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -116,6 +117,18 @@ export function suite(world) {
     pot(X,.07,3.05,.024,1.35,brass);
     add(new THREE.CylinderGeometry(.25,.36,.46,16),0xffdb9c,X,1.59,3.05,2);
   }
+  // Listening wall with a channel of warm light, walnut shelving and framed prints.
+  box(-7.2,0,1.48,.79,.14,2.66,black);
+  box(-7.2,.79,1.48,.85,.09,2.66,oak,true);
+  for(const z of [.18,2.78])box(-7.2,0,z,.79,.8,.06,oak);
+  for(let i=0;i<3;i++){
+    const z=.46+i*1.05;
+    box(-8.22,1.41,z,.09,1.54,.97,black);
+    box(-8.16,1.47,z,.04,1.42,.85,[0x9a3427,0x19474a,0xca8746][i]);
+    add(new THREE.CylinderGeometry(.31,.31,.02,32).rotateZ(Math.PI/2),plaster,-8.13,2.42-i*.23,z);
+  }
+  box(-7.57,.745,1.48,.06,.04,2.53,0xffae56,false,2);
+  solid.push([5.45,2.34,.57,.57],[7.69,-4.15,.61,.61],[-7.52,3.84,.67,.67]);
   const materials=[new THREE.MeshStandardMaterial({vertexColors:true,roughness:.76}),
     new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.105,depthWrite:false}),
     new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false})];
@@ -142,6 +155,7 @@ export function suite(world) {
     const light=new THREE.PointLight(0xffca89,10,8);
     light.position.set(X,2.8,Z);group.add(light);
   }
+  const undress=dressSuite(group);
   return { group,y,x,z,angle,groundAt:()=>y,
     resolve(X,Z){
       let u=(X-x)*c-(Z-z)*s,v=(X-x)*s+(Z-z)*c;
@@ -154,6 +168,6 @@ export function suite(world) {
       u=THREE.MathUtils.clamp(u,-8,8);v=THREE.MathUtils.clamp(v,-7.25,7.48);
       return {x:x+c*u+s*v,z:z-s*u+c*v};
     },
-    dispose(){group.removeFromParent();for(const mesh of group.children){mesh.geometry?.dispose();mesh.material?.dispose();}}
+    dispose(){undress();group.removeFromParent();for(const mesh of group.children){mesh.geometry?.dispose();mesh.material?.dispose();}}
   };
 }
