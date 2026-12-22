@@ -88,6 +88,16 @@
       </div>
       <div class="vector-tools"><label>Seed <input type="number" id="vector-seed" min="0" max="4294967295" step="1"></label><label>Stroke color <input type="color" id="vector-color"></label><label><input type="checkbox" id="vector-paper"> Light preview</label></div>
       <div class="group"><h3>Canvas size</h3><div id="vector-size-host"></div><p class="hint">Frames the drawing and sets the SVG width, height and viewBox together. The drawing is never stretched.</p></div>
+      <details class="group vector-ink">
+        <summary>Inks for two-color prints</summary>
+        <label class="ink-toggle"><input type="checkbox" id="vector-ink-enabled"> Use two inks</label>
+        <div class="vector-ink-fields" id="vector-ink-fields" hidden>
+          <label for="vector-ink-color">Accent ink</label><input type="color" id="vector-ink-color">
+          <label for="vector-ink-every">Accent every N paths</label><input type="number" id="vector-ink-every" min="2" max="16" step="1" inputmode="numeric">
+          <label for="vector-ink-weight">Accent weight (×)</label><input type="number" id="vector-ink-weight" min=".25" max="3" step=".05" inputmode="decimal">
+          <p class="hint">The stroke color above is your main ink. Each plate exports on the same canvas.</p>
+        </div>
+      </details>
       <div id="vector-controls"></div>
     </div>
     <div class="lab-drawer" id="vector-export" hidden>
@@ -99,6 +109,10 @@
         <button class="pill run" type="button" id="vector-studio">Send to Studio</button>
         <button class="pill" type="button" id="vector-cancel" hidden>Cancel Lab edit</button>
         <input type="file" id="vector-file" accept=".json,application/json" hidden>
+      </div>
+      <div class="segment compact vector-plates" id="vector-plates" hidden>
+        <button class="pill" type="button" id="vector-svg-primary">Main ink SVG</button>
+        <button class="pill" type="button" id="vector-svg-accent">Accent ink SVG</button>
       </div>
     </div>
   </div>

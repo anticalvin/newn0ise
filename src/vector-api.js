@@ -7,7 +7,7 @@ const descriptions = {
   createVectorVariation:'Propose a variation (optional seed).',
   duplicateVectorGenerator:'Propose a copy with a new identity.',
   applyVectorPatch:'Propose a patch to seed, parameters, style or locks (patch).',
-  exportVectorSVG:'Read SVG for the current generator.',
+  exportVectorSVG:'Read SVG for the current generator (optional plate: primary or accent, when two inks are enabled).',
   sendVectorToStudio:'Request human confirmation to send the current generator to Studio.'
 };
 
@@ -22,7 +22,7 @@ export function createVectorAPI(read, propose) {
       case 'createVectorVariation': return propose(createVectorVariation(current,command.seed));
       case 'duplicateVectorGenerator': return propose(validateDefinition({...current,id:vectorId()}));
       case 'applyVectorPatch': return propose(applyVectorPatch(current,command.patch));
-      case 'exportVectorSVG': return exportVectorSVG(current);
+      case 'exportVectorSVG': return exportVectorSVG(current,undefined,command.plate);
       case 'sendVectorToStudio': return propose(current,true);
       default: throw Error('Unknown vector command. Run describe for the list.');
     }

@@ -1,0 +1,41 @@
+{
+  "format": "n0ise-lab-vector-project",
+  "version": 1,
+  "definition": {
+    "format": "n0ise-vector-generator",
+    "version": 1,
+    "id": "a4399786-674c-4a08-94f7-cccfb1715cb7",
+    "generator": "contour",
+    "seed": 20261222,
+    "parameters": {
+      "count": 61,
+      "size": 342,
+      "open": 0.17,
+      "aspect": 0.9,
+      "warp": 0.91,
+      "lobe": 5,
+      "drift": 78,
+      "spread": 1.18,
+      "fold": -0.32
+    },
+    "style": {
+      "color": "#f2ead4",
+      "stroke": 0.85,
+      "progress": 0.18,
+      "rotation": -23,
+      "dash": 0,
+      "opacity": 1,
+      "twoInk": true,
+      "inkColor": "#ff7650",
+      "inkEvery": 7,
+      "inkWeight": 1.65
+    },
+    "locks": []
+  },
+  "frame": {
+    "ratio": "custom",
+    "w": 960,
+    "h": 1200,
+    "flip": false
+  }
+}
