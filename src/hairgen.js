@@ -115,37 +115,45 @@ function cardTexture(THREE,kind,seed){
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t;
 }
 
-export function hairlineAt(x,y,z,s){ /* 0..1 density of the scalp zone. Landmarks in eye-distance units: hairline 1.38 up, ear box |x| 1.15..2.1, z -1.65..-.95, y -.65..+.3, nape -1.9 */
-  const ax=Math.abs(x),e=.14;
-  if(ax>1.1&&z>-1.75&&z<-.85&&y<.3)return 0; /* ear */
-  let top;
-  if(z>-.2){ /* forehead hairline with temple recession */
-    const yf=ax<.5?1.38+.12*(ax/.5)*(ax/.5):ax<1.2?lerp(1.5,.75,ss(.5,1.2,ax)):.75;
-    top=ss(yf-e,yf+e,y);
-  }else if(z>-.95){ /* in front of the ear: temple and sideburn */
-    const yb=ax>1?(s.sb?.2-s.sb*.9:.7):.55;top=ss(yb-e,yb+e,y);
-  }else{ /* back and sides: above the ear, down to the nape */
-    const yn=-1.85+.45*ax;top=ss(yn-e,yn+e,y);
-    if(ax>1.1&&z>-1.9)top=Math.min(top,ss(.1,.4,y)); /* above and behind the ear */
-  }
-  return top;
+/* 0..1 density of the scalp zone, eye-distance units from the point between the eyes. One lower boundary runs round the head: forehead curve, temple, sideburn, over the ear, nape.
+   The skin shader (portrait.js, skHair) draws the same curve, so the tint under the hair and the hair itself always agree. */
+export function hairlineAt(x,y,z,s){
+  const ax=Math.abs(x),sb=s&&s.sb||0,fore=1.24+.1*ss(0,.5,ax)-.4*ss(.74,1.16,ax)-.5*ss(1.12,1.36,ax),side=.22-.5*sb,nape=-1.82+.42*ax;
+  let b=lerp(side,fore,ss(-.62,-.3,z));b=lerp(nape,b,ss(-1.62,-1.3,z));
+  let d=ss(b-.16,b+.32,y);
+  if(ax>.85){const ez=(z+1.27)/.5,ey=(y+.2)/.58;d*=ss(.86,1.05,Math.sqrt(ez*ez+ey*ey));}
+  return d;
 }
 
 export function faceDensityAt(s,x,y,z){ /* eyes y 0, nose base -.8, mouth -1.06, chin tip -1.7, ear z -1.1..-1.5 */
   const ax=Math.abs(x);if(z<-1.0||y>-.15)return 0;
   const lips=(1-ss(.55,.75,ax))*(1-ss(.16,.26,Math.abs(y+1.06)));
-  const mous=(1-ss(.5,.75,ax))*ss(-1.0,-.93,y)*(1-ss(-.82,-.74,y));
+  const mous=(1-ss(.5,.82,ax))*ss(-1.02,-.9,y)*(1-ss(-.86,-.72,y))*(.45+.55*ss(.02,.1,ax));
   const chin=(1-ss(.45,.65,ax))*ss(-2.4,-1.95,y)*(1-ss(-1.4,-1.25,y))*(z>-.9?1:0);
-  const cheekTop=lerp(-.55,-.25,ss(.5,1.4,ax));
-  const jaw=ss(.5,.7,ax)*(1-ss(1.45,1.7,ax))*ss(-2.1,-1.7,y)*(1-ss(cheekTop-.12,cheekTop+.12,y));
-  const sideb=s.sideburn*ss(.9,1.1,ax)*(1-ss(1.5,1.7,ax))*ss(.25,-.1,y)*ss(-1.1,-.5,y);
+  const cheekTop=lerp(-1.02,-.3,ss(.6,1.5,ax)),back=ss(-1.02,-.86,z);
+  const jaw=ss(.5,.7,ax)*(1-ss(1.45,1.7,ax))*ss(-2.1,-1.7,y)*(1-ss(cheekTop-.2,cheekTop+.14,y))*back;
+  const sideb=s.sideburn*ss(.98,1.42,ax)*(1-ss(1.5,1.7,ax))*ss(.25,-.1,y)*ss(-1.1,-.5,y)*back;
   const soul=s.soul?(1-ss(.14,.26,ax))*(1-ss(.1,.2,Math.abs(y+1.3))):0;
   let d=Math.max(s.chin*chin,s.cheek*jaw,s.lip*mous,sideb,soul);
   if(s.id==='goatee')d=Math.max(chin*.95*(1-ss(.35,.5,ax)),mous*.8);
-  if(s.id==='chinstrap')d=Math.max(jaw*(y<-1.0?1:0),chin*.8*(ax>.3?1:0),sideb);
+  if(s.id==='chinstrap')d=Math.max(jaw*(1-ss(-1.4,-1.1,y)),chin*(1-ss(-1.62,-1.42,y)),sideb);
   if(s.id==='mutton')d=Math.max(sideb,jaw*(y>-.9?1:0)*.9);
   if(s.id==='moustache')d=mous;
   return Math.max(0,Math.min(1,d*(1-lips*.95)));
+}
+
+/* hair length in cm at a scalp point (eye-distance coordinates) */
+export function lenAt(x,y,z,s,rnd){
+  const t=ss(.55,1.45,y),front=s.front==null?s.top:s.front,ax=Math.abs(x);
+  let side=s.side,back=s.back;
+  if(s.fade){const f=ss(s.fade[1],s.fade[2],y);side=lerp(s.fade[0],s.side,f);back=lerp(s.fade[0],s.back,f);}
+  let base=z>-1.5?side:back;if(z<-1.5)base=lerp(base,s.nape,ss(-.3,-1.7,y));
+  let L=lerp(base,s.top,t);
+  if(z>.1)L=lerp(L,front,ss(.1,1.1,z)*ss(.9,1.4,y)*(1-ss(.9,1.5,ax)));
+  if(s.special==='mohawk')L=lerp(.1,s.top,1-ss(.28,.55,ax))*(1-ss(.9,1.3,ax));
+  if(s.special==='mohawk'&&ax>.5)L=0;
+  if(s.special==='bangs'&&z>.35&&y>.9)L=s.front*(1-ss(.9,1.2,ax));
+  return Math.max(0,L*(.92+.16*rnd()));
 }
 
 export function createHairGen({THREE,H,bump=()=>{}}){
@@ -173,7 +181,7 @@ export function createHairGen({THREE,H,bump=()=>{}}){
   }
   const headBone=()=>H.skeleton.bones.findIndex(b=>b.name==='head');
   function frame(){
-    const a=new V(),b=new V();H.root.getObjectByName('Eye.L').getWorldPosition(a);H.root.getObjectByName('Eye.R').getWorldPosition(b);
+const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bones.findIndex(b=>b.name===n)].clone().invert()),a=bp('eye.L'),b=bp('eye.R');
     const em=a.clone().add(b).multiplyScalar(.5),ip=a.distanceTo(b)||.06;return {em,ip};
   }
   /* ---- body access: expanded vertices (meters, rest pose), normals, skin weights, a spatial hash for collision and nearest weights ---- */
@@ -188,18 +196,6 @@ export function createHairGen({THREE,H,bump=()=>{}}){
     return {P,N,SI,SW,I,n,near};
   }
   /* ---- scalp / face regions in eye-distance coordinates: q = ((p - eyeMid) / ip) ; +z faces forward ---- */
-  function lenAt(x,y,z,s,rnd){
-    const t=ss(.55,1.45,y),front=s.front==null?s.top:s.front,ax=Math.abs(x);
-    let side=s.side,back=s.back;
-    if(s.fade){const f=ss(s.fade[1],s.fade[2],y);side=lerp(s.fade[0],s.side,f);back=lerp(s.fade[0],s.back,f);}
-    let base=z>-1.5?side:back;if(z<-1.5)base=lerp(base,s.nape,ss(-.3,-1.7,y));
-    let L=lerp(base,s.top,t);
-    if(z>.1)L=lerp(L,front,ss(.1,1.1,z)*ss(.9,1.4,y)*(1-ss(.9,1.5,ax)));
-    if(s.special==='mohawk')L=lerp(.1,s.top,1-ss(.28,.55,ax))*(1-ss(.9,1.3,ax));
-    if(s.special==='mohawk'&&ax>.5)L=0;
-    if(s.special==='bangs'&&z>.35&&y>.9)L=s.front*(1-ss(.9,1.2,ax));
-    return Math.max(0,L*(.92+.16*rnd()));
-  }
   /* ---- the generator ---- */
   function* gen(spec,opt,beard){
     const {em,ip}=frame(),B=bodyData(),hb=headBone(),rnd=rng((opt.seed||1)*977+(beard?91:7)),cm=.01;

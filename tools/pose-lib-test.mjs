@@ -41,19 +41,25 @@ test('poses with a prop name a known prop; sitting and leaning are never unsuppo
   for (const [n, m] of Object.entries(POSE_META)) if (m.prop) assert.ok(['chair', 'wall'].includes(m.prop), n);
   assert.equal(POSE_META.Seated.prop, 'chair');
   assert.equal(POSE_META['Lean on wall'].prop, 'wall');
-  for (const n of Object.keys(ANAT)) { const hip = ANAT[n].j['hip.L']; if (hip && hip.flex >= 70 && !['Natural crouch'].includes(n)) assert.ok(ANAT[n].prop, n + ' sits without a chair'); }
+  // these carry their own weight on the feet, a knee or the floor, so a deep hip needs no chair
+  const onFeetOrFloor = new Set(['Natural crouch', 'Crouch', 'Kneel', 'Cross-legged', 'Sprint', 'Lunge']);
+  for (const n of Object.keys(ANAT)) { const hip = ANAT[n].j['hip.L']; if (hip && hip.flex >= 70 && !onFeetOrFloor.has(n)) assert.ok(ANAT[n].prop, n + ' sits without a chair'); }
 });
 test('left and right limbs of the Normal pose mirror through the joint table', () => {
   const sh = JOINTS.shoulder.dofs; assert.ok(sh.abd.mirror && sh.rot.mirror);
 });
 
 import {createStance} from '../src/hx/living.js';
+import {applyHand} from '../src/hx/hands.js';
+// a small left hand laid out like the real rig: fingers along x, spread along z, thumb on the palm side
+const handRest = n => { const m = /^finger(\d)-(\d)\.L$/.exec(n); if (!m) return null; const f = +m[1], j = +m[2]; return f === 1 ? {x: .01 + j * .025, y: -.01 * j, z: .05} : {x: .08 + j * .03, y: 0, z: .06 - f * .02}; };
 
 test('Normal settles through a dropped frame without changing the saved pose',()=>{
   const saved=structuredClone(NORMAL),angles=new Map();
   const H={S:{pose:'Normal',weight:.75},poseData:()=>NORMAL,
     bones:['upperarm01.L','lowerarm01.L','wrist.L'].map(name=>({name})),
-    setBoneEuler(name,...v){angles.set(name,v);}};
+    setBoneEuler(name,...v){angles.set(name,v);},
+    hands(h,hR,add){applyHand(handRest,this.setBoneEuler,'L',h,add);}};
   const body=createStance(H,{breath:.65});
   body.stance(1/60);
   const initial=new Map(angles);

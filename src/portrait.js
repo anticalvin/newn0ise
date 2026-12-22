@@ -90,9 +90,11 @@ export function skinZones(THREE,geo,eyeL,eyeR){
 export function patchSkinShader(THREE,mat,U){
   mat.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 faceCoord;attribute vec4 skinZone;attribute float skCav;varying float vCav;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFaceCoord=faceCoord;vZone=skinZone;vSP=position;vSN=normal;vCav=skCav;');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 faceCoord;attribute vec4 skinZone;attribute float skCav;attribute float clothUnder;varying float vCav;varying float vUnder;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFaceCoord=faceCoord;vZone=skinZone;vSP=position;vSN=normal;vCav=skCav;transformed-=objectNormal*clothUnder;vUnder=clothUnder;');
     const pars=`#include <common>
-uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp;uniform vec3 uScalpCol;uniform sampler2D uDet;varying float vCav;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
+uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp;uniform vec3 uScalpCol;uniform sampler2D uDet;varying float vCav;varying float vUnder;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
+float skHair(vec3 f){float ax=abs(f.x),y=f.y,z=f.z,fore=1.24+.1*smoothstep(0.,.5,ax)-.4*smoothstep(.74,1.16,ax)-.5*smoothstep(1.12,1.36,ax),nape=-1.82+.42*ax;
+ float b=mix(.22,fore,smoothstep(-.62,-.3,z));b=mix(nape,b,smoothstep(-1.62,-1.3,z));float d=smoothstep(b,b+.44,y);if(ax>.85){vec2 e=vec2((z+1.27)/.5,(y+.2)/.58);d*=smoothstep(.94,1.16,length(e));}return d*step(-2.6,y);}
 float skHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float skNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(skHash(i),skHash(i+vec3(1,0,0)),f.x),mix(skHash(i+vec3(0,1,0)),skHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(skHash(i+vec3(0,0,1)),skHash(i+vec3(1,0,1)),f.x),mix(skHash(i+vec3(0,1,1)),skHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
 vec3 skFade(vec2 c){float fp=max(length(dFdx(c)),length(dFdy(c)))*uTexN;return vec3(1.-smoothstep(.4*uSp,.95*uSp,fp),1.-smoothstep(.7,2.2,fp),1.-smoothstep(9.,36.,fp));}
@@ -112,11 +114,11 @@ if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);// Fade micr
  float cheek=exp(-dot((f.xy-vec2(.68,-.44))*vec2(2.7,3.2),(f.xy-vec2(.68,-.44))*vec2(2.7,3.2)))*front;
  float bridge=exp(-10.*f.x*f.x-2.8*(f.y+.35)*(f.y+.35))*front;
  skinOil=clamp(bridge+.45*cheek+.3*socket,0.,1.);
- diffuseColor.rgb*=1.-socket*vec3(.2,.31,.35);
- diffuseColor.rgb*=1.+cheek*vec3(.07,-.08,-.065);
+ diffuseColor.rgb*=1.-socket*vec3(.1,.15,.16);
+ diffuseColor.rgb*=1.+cheek*vec3(.03,-.045,-.035);
  // Warm perfusion and fine tonal variation across face and body in bind space.
  float flush=(skNoise(vSP*31.)-.5)*.65+(skNoise(vSP*87.)-.5)*.35;
- diffuseColor.rgb*=1.+vec3(.095,-.045,-.065)*flush;
+ diffuseColor.rgb*=1.+vec3(.03,-.03,-.034)*flush;
  float lip=exp(-pow(abs(f.y+1.12)*11.,2.)-pow(abs(f.x)*3.1,4.))*front;
  skinOil=max(skinOil,.84*lip);
  diffuseColor.rgb*=1.+vec3(.065,-.115,-.085)*lip;
@@ -128,8 +130,8 @@ if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);// Fade micr
  diffuseColor.rgb*=1.+(pores-.5)*.13*detailFade*skStr;
  diffuseColor.rgb*=1.+vec3(.045,.082,.095)*pigment*skStr;
  diffuseColor.rgb*=1.-.12*skCav*skStr;
- diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,.87,.83),clamp(vZone.z,0.,1.)*.65);}
-diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(vZone.w*uScalp,0.,1.)*.91);
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,.88,.85),clamp(vZone.z,0.,1.)*.6);}
+{float hz=skHair(vFaceCoord)*uScalp;hz*=.72+.5*skNoise(vSP*900.);diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,clamp(hz,0.,1.)*.9);}
 diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.64,.58),clamp(vCav*uCav,0.,1.));`;
     const rough=`#include <roughnessmap_fragment>
 roughnessFactor=clamp(roughnessFactor*(1.-.23*skinOil)*(1.-.13*vZone.z*uDetail)*(1.+skCav*skStr*.9)*(1.+uDetail*.39*(skNoise(vSP*38.)-.5)),0.,1.);`;
@@ -144,7 +146,7 @@ if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))
 	  reflectedLight.directDiffuse += directLight.color * scat * BRDF_Lambert( sc ) * uSss * ( 1.0 - F ); }`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=1.-skCav*skStr*.7;material.specularColor*=1.-skCav*skStr*.55;\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.);\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk).replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t{float cv=clamp(vCav*uCav,0.,1.);reflectedLight.indirectDiffuse*=1.-cv*.9;reflectedLight.indirectSpecular*=1.-cv*.9;reflectedLight.directDiffuse*=1.-cv*.5;reflectedLight.directSpecular*=1.-cv*.7;}');
   };
-  mat.customProgramCacheKey=()=>'n0skin-p6';
+  mat.customProgramCacheKey=()=>'n0skin-p9';
 }
 
 /* Eye shader: the iris is refracted through the cornea and sits behind it (parallax), the pupil follows uEye.z (the editor sets it from the light level). uEye = (iris radius px, base pupil radius px, pupil scale). */
