@@ -2,6 +2,7 @@
 // build.* shapes (block, pillar, ramp, cylinder, sphere) fill the gaps next to Core's own build.wall / build.floor / build.stairs; prop.* become dynamic bodies in Play,
 // pickup.* are collectables, actor.* are fighters, spawn.player is the start, vehicle.car is the drivable car, light.point is a light.
 // Origin of every prefab is on the floor under it, like prim.*, so a click on a surface places it sitting on that surface. Three.js objects and colliders are DERIVED from records.
+import { materialFor } from './buildkit.js';
 import * as THREE from 'three';
 import { makeCrateMesh, makeBarrelMesh, makeBoulderMesh } from './nature.js';
 import { Character } from './character.js';
@@ -13,6 +14,7 @@ import { DISTRICT_ITEMS } from './prefabs/district.js';
 import { HOME_ITEMS } from './prefabs/home.js';
 import { RACE_ITEMS } from './prefabs/race.js';
 import { NEON_ITEMS } from './prefabs/neon.js';
+import { GADGET_ITEMS } from './gadgets.js';
 
 // ---------- geometry (UVs in metres so the prototype grid reads at true scale) ----------
 function poly(G, pts, n) {
@@ -45,9 +47,13 @@ const SHAPES = {
   'build.block': { n: 'Block', size: [2, 2, 2], geo: 'box', color: '#9aa1ab' }, 'build.pillar': { n: 'Pillar', size: [0.8, 4, 0.8], geo: 'box', color: '#a89c8c' },
   'build.ramp': { n: 'Ramp', size: [4, 2, 6], geo: 'ramp', color: '#8e98a6' }, 'build.cylinder': { n: 'Cylinder', size: [2, 2, 2], geo: 'cyl', color: '#98a2ad' }, 'build.sphere': { n: 'Sphere', size: [2, 2, 2], geo: 'sphere', color: '#b0a090' },
 };
-export const CATS = ['Build', 'District', 'Interiors', 'Physics props', 'Pickups', 'Characters', 'Interactive', 'Race', 'Gameplay'];
+// a block keeps the measuring grid until you give it a finish; finishes share the building kit's materials, tiled in metres
+export const FINISHES = ['grid', 'plain', 'plaster', 'brick', 'concrete', 'wood', 'tile', 'metal', 'roofTile'];
+const finishMat = (ctx, finish, color) => finish && finish !== 'grid' ? materialFor(ctx.app.shared, finish, color) : levelMat(color);
+export const CATS = ['Gadgets', 'Build', 'District', 'Interiors', 'Physics props', 'Pickups', 'Characters', 'Interactive', 'Race', 'Gameplay'];
 // the palette: [prefab, name, category, params]
 export const LEVEL_ITEMS = [
+  ...GADGET_ITEMS,
   ...Object.entries(SHAPES).map(([id, d]) => [id, d.n, 'Build', {}]),
   ['build.platform', 'Moving platform', 'Build', {}],
   ['build.breakable', 'Breakable', 'Build', { size: [4, 2.4, 0.4], kind: 'concrete', pieces: 24 }],
@@ -97,9 +103,9 @@ function shapeColliders(o, d, size) {
 export function registerLevelKit(E, { vec3, bad }) {
   for (const [id, d] of Object.entries(SHAPES)) E.register(id, {
     label: d.n, category: 'Build', components: ['model', 'collider'],
-    schema: [field('size', 'vec3', { min: 0.1, max: 120, default: d.size, label: 'Size', step: 0.25 }), field('color', 'color', { default: d.color, label: 'Colour' })],
+    schema: [field('size', 'vec3', { min: 0.1, max: 120, default: d.size, label: 'Size', step: 0.25 }), field('color', 'color', { default: d.color, label: 'Colour' }), field('finish', 'enum', { options: FINISHES, default: 'grid', label: 'Finish' })],
     build(rec, ctx) {
-      const size = rec.parameters.size, g = new THREE.Group(), m = new THREE.Mesh(buildGeo(d.geo, size), levelMat(rec.parameters.color)); m.position.y = size[1] / 2; m.castShadow = m.receiveShadow = true; g.add(m);
+      const size = rec.parameters.size, g = new THREE.Group(), m = new THREE.Mesh(buildGeo(d.geo, size), finishMat(ctx, rec.parameters.finish, rec.parameters.color)); m.position.y = size[1] / 2; m.castShadow = m.receiveShadow = true; g.add(m);
       return { object: g, colliders: () => (rec.components.collider && rec.components.collider.type === 'none') ? [] : shapeColliders(g, d, size), dispose: () => m.geometry.dispose() };
     },
   });

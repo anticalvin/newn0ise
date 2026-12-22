@@ -24,7 +24,7 @@ tw('save: linked Lobby + Roof, part 1: build a disposable two-scene project file
   for (const [id, c] of [['lobbycube', 0xcc3322], ['roofbox', 0x2233cc]]) { const r = await a.importer.import({ id, name: id, bytes: await box(c, id === 'lobbycube' ? 1 : 2), license: 'own', height: 1.5 }); if (!r.ok) return 'import ' + id + ' failed'; }
   n0.exec({ cmd: 'scene.new', preset: 'blank' }); let p = n0.exec({ cmd: 'asset.place', assetId: 'lobbycube', id: 'lobby_cube', position: [2, 0, 3] }); if (!p.ok) return 'lobby place failed: ' + p.msg; const lobby = await a.core.serialize();
   n0.exec({ cmd: 'scene.new', preset: 'blank' }); p = n0.exec({ cmd: 'asset.place', assetId: 'roofbox', id: 'roof_box', position: [-4, 0, 1] }); if (!p.ok) return 'roof place failed: ' + p.msg; const roof = await a.core.serialize();
-  const m = store.newManifest('Lobby Roof', 'level'); m.startScene = { scene: 'roof' }; m.rules = { lobbyRule: 'keep me' }; m.tests = { checks: ['boots', 'roof-reachable'] };
+  const m = store.newManifest('Lobby Roof', 'level'); m.startScene = { scene: 'roof' }; m.scenes = ['lobby', 'roof']; m.rules = { lobbyRule: 'keep me' }; m.tests = { checks: ['boots', 'roof-reachable'] };
   const id = await store.saveProject({ id: 'lobby-roof', manifest: m, scenes: { lobby, roof } }); const pk = await a.projects.pack(id);
   sessionStorage.setItem('sv.file', b64(pk.bytes)); sessionStorage.setItem('sv.lobby', JSON.stringify(lobby)); sessionStorage.setItem('sv.lobbyHash', await hashOf(a.importer.bundle(new Set(['lobbycube']))[0].bytes));
   return true;

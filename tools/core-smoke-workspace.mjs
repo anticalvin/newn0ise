@@ -104,7 +104,7 @@ for(const key of ['house','model','pieces']) {
   click('[data-build-tab='+key+']');
   if(!q('[data-build-tab='+key+'][aria-pressed=true]'))return 'tab '+key;
 }
-click('.tile');if(!ed.S.pending)return 'placement not armed';
+[...document.querySelectorAll('.tile')].find(x=>/City street/.test(x.textContent)).click();if(!ed.S.pending)return 'placement not armed';
 click('[data-workspace=Scene]');if(ed.S.pending||!ed.active())return 'placement leaked into scene';
 click('[data-go=Build]');if(!q('.ws-details .tile')?.offsetWidth)return 'empty scene did not open Build';
 n0.exec({cmd:'entity.create',prefab:'prim.box',id:'crate',position:[3,1,4]});

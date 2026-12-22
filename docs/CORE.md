@@ -145,7 +145,7 @@ Tests: `tools/core-smoke-living.mjs` (`node tools/core-smoke.mjs "living:"`).
 
 ## Blank = the level creator (`src/core/level.js`, `levelkit.js`, `guns.js`, `vehicle.js`)
 
-- **Blank** is an empty space: a 248 m grid floor, a dark void below, noon sky and one sun. No island, water, palms, grass or terrain mesh (the terrain is a flat zero-height heightfield, which is the floor collider). It opens in the editor on the **Level kit** tab. The Coast demo keeps the island. `?start=island` (and `scene.new {preset:"island"}`) is the old flat island, kept for tests; the Combat lab and Physics test page use it too.
+- **Blank** is an empty space: a 1 km grid floor, a dark void below, noon sky and one sun. No island, water, palms, grass or terrain mesh (the terrain is a flat zero-height heightfield, which is the floor collider). It opens in the editor on **Games and sets**. The Coast demo keeps the island. `?start=island` (and `scene.new {preset:"island"}`) is the old flat island, kept for tests; the Combat lab and Physics test page use it too.
 - **Level objects are Core entities** (`entity.create / set / remove`, undo and redo, autosave, `.n0scene`). New prefabs: `build.block|pillar|ramp|cylinder|sphere` (parameters `size`, `color`; ramp is a convex hull, cylinder and sphere real shapes), `prop.crate|barrel|boulder`, `pickup.pistol|rifle|shotgun|health|ammo`, `actor.brawler|heavy|dummy`, `spawn.player`, `vehicle.car`, `light.point`. Walls, floors and stairs are Core's own `build.wall`, `build.floor`, `build.stairs`, not duplicated. Every prefab's origin is on the floor under it.
 - **Play / Edit**: `E` (or the Play chip, `level.play`) builds a runtime from the records: dynamic props, fighters, pickups, cars, the player at `spawn.player`. Stop (`E`, Esc, `level.stop`) removes all of it and the records are byte-for-byte what they were (tested). The player is the same Actor in both modes.
 - **Armed play**: pick up a gun, `1 2 3` equips, `X` holsters, `R` reloads, left mouse fires (so you cannot punch or grab while armed), the player aims along the cursor ray with arms raised. Hitscan: fighters as stacked spheres, the world through Rapier `castRayAndGetNormal` excluding kinematic bodies and the player; dynamic bodies get an impulse. Pickups collect on walk-over; health and ammo come back after 18 s; a gun you already own gives ammo.
@@ -154,13 +154,32 @@ Tests: `tools/core-smoke-living.mjs` (`node tools/core-smoke.mjs "living:"`).
 - **Files**: `.n0level.json` is `{format:"n0ise.level", v:2, ents:[entity records]}`. `level.load` also reads the first prototype's v1 files (centre-origin pieces in degrees) and reports what it skipped. Saved scenes carry `level:true` so Continue and load rebuild the arena.
 - **Physics**: `phys.addStatic/removeStatic`, `pre`/`post` step hooks, `castBoom` (camera boom, fixed bodies only); static colliders now take `type` box, cyl, ball or hull.
 
+### Making any kind of game from Blank
+Everything here places ordinary entities, so it can be moved, recoloured, deleted, saved and undone.
+
+| What | Where | Command |
+|---|---|---|
+| **Game starts** (9): shooter, brawler, platformer, racer, adventure, horror, stunts, skate, open world. Each has a goal and plays at once | Build → Place → Games and sets; Create menu | `level.start {id}` |
+| **Sets** (18): street, container yard, warehouse, park, skate park, castle, village, graveyard, camp, farm, harbour, western, moon base, office, bank, parkour, ring, hedge maze | same list, drag or click to drop | `level.kit {id, at, yawDeg, seed}`; `level.kits` lists both |
+| **Gadgets**: collectables, locked gate, bounce and boost pads, hazards, teleporter, checkpoint, goal, enemy spawner, sign (`src/core/gadgets.js`) | Pieces and gadgets | `entity.create {prefab:"gadget.*"}` |
+| **Free models**: 228 generated in code (`src/core/modelkit-list.js`, no third-party files) and 17 CC0 photographed props | Models tab, 17 new categories | `model.add {name}` |
+| **Scatter**: many copies, turned and sized differently, never overlapping | select a model, Scatter 12 | `level.scatter {names, at, radius, count}` |
+| **Ground**: grid, grass, dirt, sand, snow, concrete, asphalt, wet | Build → Game | `level.ground {kind}` |
+| **Finish** of blocks and ramps: grid, plain, plaster, brick, concrete, wood, tile, metal, roof tile | the selected piece | parameter `finish` |
+| **Weapons**: all of them, or pickups only | Build → Game | `session.set {weapons:"all"\|"none", skate?}` |
+
+- A level with a `gadget.goal` and no mission gets one made from the goal: its title, a counter ("Collect the coins · 3 of 8") and a time limit. The goal can require coins, gems, keys, stars, trophies or every enemy.
+- An `actor.*` tagged `hostile` attacks on sight and stays down. Without the tag it is a civilian with moods (`npc.js`).
+- Events for your own rules: `pickup.collected`, `gate.opened`, `gadget.bounce|boost|hazard|teleport`, `checkpoint.reached`, `goal.reached`, `spawner.spawned`, `wave.cleared`, `actor.killed`, `player.killed`.
+- To add a set or a game, add one entry to `SETS` or `GAMES` in `src/core/kits.js`; the panel, the menu, the thumbnails and `tools/core-smoke-kits.mjs` pick it up.
+
 ### Changes from the prototype
 Records use radians, a floor origin and `parameters`; undo is Core's history, not snapshots. The editor is Core's (`editor3d.js`) with a Level kit tab, Sample level / Save / Open / Snap chips, `[` and `]` to turn, Shift+G for snap, details for size, colour, radius and intensity. Play is Core's explore mode, not a separate page. Car suspension defaults differ from the prototype (stiffness 20, damping 1.8 / 2.4, engine 3200) and the chassis collider sits lower.
 
 ### Approximated or not done
 - The edit camera is Core's orbit and pan rig (right-drag orbit, WASD pan, Shift faster, wheel zoom, F focus), not a free-fly camera.
 - The third-person guns (`guns.js`) and the first-person shooter (`weapons.js`) share effects and the world-trace idea but still have separate weapon tables. They are not merged yet.
-- `.n0world` import does not place the new prefabs. Selection is one object. No triggers, scripting or objectives. Enemies are melee only. Hit checks are cone/reach and sphere tests. The car has been tuned only in a software-GL test, not on a real drive.
+- `.n0world` import does not place the new prefabs.  Enemies are melee only. Hit checks are cone/reach and sphere tests. The car has been tuned only in a software-GL test, not on a real drive.
 - Not checked by eye: the new panels, the grid floor and the car were exercised by scripted tests, not looked at in a real browser or on a phone.
 
 

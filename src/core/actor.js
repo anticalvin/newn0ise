@@ -145,7 +145,7 @@ export class Actor {
   }
   checkDeath(dir) { if (this.hp <= 0 && this.alive && !this.dummy) { this.hp = 0; this.startDown(dir || { x: 0, z: 1 }, 5, true); } }
   heal(v) { this.hp = Math.min(this.maxHp, this.hp + v); }
-  respawn(x, z, yaw = 0, y) { clearPhysicalFall(this); this.hp = this.maxHp; this.state = 'free'; this.stateT = 0; this.pos.set(x, y ?? this.app.terrain.hAt(x, z), z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = this.prevYaw = yaw; this.inv = 1.2; this.act = null; this.chain = 0; this.setLow(false); this.cm && this.cm.reset(); this.app.phys.teleport(this); this.flash = 0; }
+  respawn(x, z, yaw = 0, y) { if (this.fall || !this.alive) { clearPhysicalFall(this); this.character.reset(); } this.hp = this.maxHp; this.state = 'free'; this.stateT = 0; this.pos.set(x, y ?? this.app.terrain.hAt(x, z), z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = this.prevYaw = yaw; this.inv = 1.2; this.act = null; this.chain = 0; this.setLow(false); this.cm && this.cm.reset(); this.app.phys.teleport(this); this.flash = 0; }
 
   // a non-finite position, velocity or yaw (a bad physics result, a zero-length direction) is repaired instead of being carried into the render pose
   repair() { const ok = fin(this.prev.x + this.prev.y + this.prev.z); if (ok) this.pos.copy(this.prev); else this.pos.set(this.app.spawn ? this.app.spawn[0] : 0, 0, this.app.spawn ? this.app.spawn[1] : 0); this.vel.set(0, 0, 0); if (!fin(this.yaw)) this.yaw = fin(this.prevYaw) ? this.prevYaw : 0; this.character.reset(); this.app.phys.teleport && this.app.phys.teleport(this); console.warn('actor ' + this.name + ': non-finite state repaired'); }

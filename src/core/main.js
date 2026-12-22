@@ -12,6 +12,7 @@ import { createModels } from './modellib.js';
 import { createWorldModes } from './world-modes.js';
 import { createBiomes } from './biomes.js';
 const BIOME_ENV = { city: { time: 17.6, cloud: 0.3, wind: 0.3, windAng: 0, sea: 0.4, tide: 0 }, desert: { time: 14.5, cloud: 0.04, wind: 0.6, windAng: 0.8, sea: 0.3, tide: 0 }, highlands: { time: 9.5, cloud: 0.55, wind: 0.7, windAng: -0.6, sea: 0.7, tide: 0 } };
+import { createKits } from './kits.js';
 import { createEditor } from './editor3d.js';
 import { createPost } from './post.js';
 import { createShooter } from './weapons.js';
@@ -133,7 +134,7 @@ const app = {
   // input ownership lives in app.session (session.js): session.owner() / session.input
   slowmo(scale, dur) { this.slow.s = clamp(1 - (1 - scale) * TUNE.slowmo, 0.02, 1.5); this.slow.until = performance.now() + dur * 1000; },
   stepFx(a, x, z, sp) { const h = terrain.hAt(x, z); if (h > water.level + 0.1) sand.burst(x, h, z, sp > 4 ? 30 : 18, 0.8 + sp * 0.25, 0.9, 0.18); },
-  enterLevel() { this.levelSpawn = null; this.exitArena(); this.arenaOff = levelArena(this); if (this.editor) this.editor.S.tab = 'level'; },
+  enterLevel() { this.levelSpawn = null; this.exitArena(); this.arenaOff = levelArena(this); if (this.editor) { this.editor.S.tab = 'level'; this.editor.S.fresh = true; } },
   exitArena() { if (this.arenaOff) { this.arenaOff(); this.arenaOff = null; } core.noSave = false; },
   focusPoint() { return this.mode === 'explore' ? player.pos.clone() : (this.hit ? this.hit.clone() : this.cam.target.clone()); },
   afterTerrain(force) {
@@ -352,9 +353,9 @@ app.newScene('coast'); core.hist = []; core.ptr = 0; core.backdrop = true;   // 
 app.rig.setView(Math.PI / 2 + 0.35, 0.2, 5.4); app.rig.snap();
 phys.init().then(ok => { if (!ok) ui.toast('Physics engine could not load, using the simple built-in solver'); });
 
-// A test yard: every catalog model dropped from a little height as a real rigid body, plus crates, barrels and boulders. dx/dz is where the first row starts.
+// A test yard: every original catalog model (not the free model kit, which has hundreds) dropped from a little height as a real rigid body, plus crates, barrels and boulders. dx/dz is where the first row starts.
 app.physicsYard = (cx = 0, cz = 8) => {
-  const ids = [...app.assets.items.keys()].filter(id => app.assets.meta(id).collider !== 'none' || id.startsWith('kenney.') || id.startsWith('nature.')); let n = 0; const cols = 7;
+  const ids = [...app.assets.items.keys()].filter(id => !app.assets.meta(id).kit).filter(id => app.assets.meta(id).collider !== 'none' || id.startsWith('kenney.') || id.startsWith('nature.')); let n = 0; const cols = 7;
   for (const id of ids) { const i = n++, x = cx + ((i % cols) - (cols - 1) / 2) * 5.5, z = cz + Math.floor(i / cols) * 5.5, y = terrain.hAt(x, z) + 1.2 + (i % 3) * 0.9;
     try { entities.create({ prefab: 'asset', parameters: { assetId: id }, transform: { position: [x, y, z], rotation: [0, (i * 0.7) % 6.28, 0] }, components: { collider: { type: 'dynamic' } } }); } catch (e) { console.warn('yard', id, e.message); } }
   const drop = (x, z, r, kind, up) => boulders.add(x, terrain.hAt(x, z) + (kind === 'boulder' ? r : r * 1.1) + 0.05 + up, z, r, undefined, kind);
@@ -425,7 +426,7 @@ app.nav = new NavService(app);   // Recast navigation (lazy wasm), walkers and t
 app.events = app.events || new Events(); app.economy = new Economy(); app.shop = createShop(app);   // one wallet and one shop runtime for every world (economy.js, shop.js)
 app.editor = createEditor(app);
 app.post = createPost(app);
-app.shooter = createShooter(app); app.aimv = createAimView(app); app.handling = HANDLING; app.handlingProfiles = HANDLING_PROFILES;  app.StreamedCar = StreamedCar; app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app);
+app.shooter = createShooter(app); app.aimv = createAimView(app); app.handling = HANDLING; app.handlingProfiles = HANDLING_PROFILES;  app.StreamedCar = StreamedCar; app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app); app.kits = createKits(app);
 for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel, templates.ground]) app.engine.use(t);
 app.start = start;
 // Direct links run before the desktop workspace patches app.start.

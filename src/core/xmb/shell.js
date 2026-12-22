@@ -2,6 +2,7 @@
 // a live wave background (or a blurred scene when a scene is loaded), a boot sequence, and the pause overlay over a frozen scene.
 // It owns no engine state: it reads and drives the app through ui.on('before:/after:') hooks, app.projects, app.files, app.save and n0.workspace.
 // Input: keyboard, gamepad and touch all become the same actions (up down left right ok back options pause next prev) in act(). The session's input ownership comes from ui.modalOpen() (see ui.js).
+import { GAMES } from '../kits.js';
 import { xi } from './icons.js';
 import { createWave, paletteFor, THEMES } from './wave.js';
 
@@ -259,6 +260,7 @@ export function mountXmb(n0) {
         { id: 'third', pic: pic('third'), label:'Third person', icon:'person', desc:'Edit the course or press E to climb the stairs and ride the platform to the orange arch.', open:launch('project:starter-third') },
         { id: 'drive', pic: pic('drive'), label:'Driving', icon:'car', desc:'Start with a car, a ramp and a block. Press F beside the car to drive.', open:launch('project:vehicle-yard') },
         { id: 'platform', pic: pic('platform'), label:'Platformer', icon:'game', desc:'Build on a playable coin course with a finish flag.', open:launch('project:coin-run') },
+        ...GAMES.map(([id, n, d]) => ({ id: 'g:' + id, label: n, icon: { racer: 'car', stunts: 'car', brawler: 'person', shooter: 'target', open: 'city' }[id] || 'game', desc: d + '. Plays at once; every piece can be changed.', open: async () => { await ws.launch('project:blank-level'); for (let i = 0; i < 60 && !a.level; i++) await new Promise(r => setTimeout(r, 100)); a.editor.startGame(id, n); } })),
         ...BIOMES.map(([id, n, ic, d]) => ({ id: 'b:' + id, pic: pic(id), label: n, icon: ic, desc: d, open: launch('biome:' + id) })),
         ...(scene ? [{ id: 'edit', label: 'Edit this scene', icon: 'edit', desc: 'Sculpt, place and build in ' + esc(a.name || 'the scene') + '.', open: () => { close(true); if (a.mode !== 'edit') a.setMode('edit'); } }] : []),
         { id: 'import', label: 'Import a world', icon: 'upload', desc: 'Open a .n0world or .n0scene file.', open: () => a.files.openFile() }] });
