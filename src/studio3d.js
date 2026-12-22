@@ -69,6 +69,8 @@ import {createSceneKit} from './scenekit.js';
 import {createModelPanel} from './model/panel.js';
 import {createRender} from './render3d.js';
 import {planDetailPng,flipPngRows} from './detail-png.js';
+import {spinPlan,spinPosition,renderSpin} from './turntable-video.js';
+import {installTurntablePanel} from './turntable-panel.js';
 import {createEditMode} from './editmode.js';
 import {buildGroup as buildModelGroup} from './model/three.js';
 import {evaluate as evaluateModel} from './model/eval.js';
@@ -200,7 +202,7 @@ const colourTarget=(w,h,samples)=>new THREE.WebGLRenderTarget(w,h,{
   type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,
   magFilter:THREE.LinearFilter,samples,depthBuffer:true,colorSpace:THREE.SRGBColorSpace
 });
-let detailControls=null,detailCaps=null,detailBusy=false;
+let detailControls=null,detailCaps=null,detailBusy=false,spinRendering=false,spinCamera=null;
 function makeTargets(w,h){
   if(rt)rt.dispose();if(maskRT)maskRT.dispose();
   rt=colourTarget(w,h,4);
@@ -1249,18 +1251,18 @@ const rtTex=t=>renderer.properties.get(t).__webglTexture;
 let lastT=0,errN=0,frames=0;const hudLift=document.getElementById('hudBL'),hudLift2=document.getElementById('hudBR');
 const bgCol=new THREE.Color();
 /* The editor and the native still share these exact scene colors and fill lights. */
-function drawSceneColour(dst){
+function drawSceneColour(dst,view=camera){
   bgCol.set(S.bg);
   renderer.setRenderTarget(dst);renderer.setClearColor(bgCol,1);renderer.clear();
   const bi=S.bright==null?2:S.bright,bl=BRIGHT[bi]||BRIGHT[2],h0=hemi.intensity,e0=scene.environmentIntensity,fg=scene.fog,f0=fg?fg.far:0;
   const kk=clamp(1.5-(h0+(e0||0)+key.intensity*.35),0,1);
   hemi.intensity=h0+bl[0]*kk;scene.environmentIntensity=(e0||0)+bl[1]*kk;
   if(fg)fg.far=f0*(1+(FOGK[bi]-1)*kk);
-  try{renderer.render(scene,camera);}finally{hemi.intensity=h0;scene.environmentIntensity=e0;if(fg)fg.far=f0;}
+  try{renderer.render(scene,view);}finally{hemi.intensity=h0;scene.environmentIntensity=e0;if(fg)fg.far=f0;}
 }
 function frame(ts){
   requestAnimationFrame(frame);
-  if(!renderer||document.hidden)return;
+  if(!renderer||document.hidden||spinRendering)return;
   const t=ts/1000,dt=clamp(t-lastT,.001,.1);lastT=t;
   try{
 
@@ -2918,9 +2920,9 @@ function refreshDetailPng(){
   dimensions.textContent=plan?plan.width+' × '+plan.height+' native pixels':
     window.__renderer?.ok?'This view is already at the detail limit on this device.':'Detail PNG needs WebGL 2.';
 }
-function detailPixels(plan){
+function detailPixels(plan,view=camera,reuse=null){
   const {width:w,height:h,samples,transmissionScale}=plan;
-  const still=colourTarget(w,h,samples),G=N0.GLH;
+  const still=reuse?.still||colourTarget(w,h,samples),G=N0.GLH;
   const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel();
   const clear=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha();
   const gridWas=grid.visible,glassWas=renderer.transmissionResolutionScale;
@@ -2931,19 +2933,19 @@ function detailPixels(plan){
     grid.visible=false;renderer.transmissionResolutionScale=transmissionScale;
     renderer.setRenderTarget(still);
     if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('This device cannot allocate that picture size.');
-    drawSceneColour(still);
+    drawSceneColour(still,view);
     renderer.setRenderTarget(null);renderer.resetState();
-    out=G.mkRT(w,h);
+    out=reuse?.out||G.mkRT(w,h);
     N0.blit(rtTex(still.texture),out);
-    const rgba=new Uint8Array(w*h*4);
+    const rgba=reuse?.rgba||new Uint8Array(w*h*4);
     gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
     if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw new Error('The graphics device could not finish the picture.');
     return flipPngRows(rgba,w,h);
   }finally{
     grid.visible=gridWas;renderer.transmissionResolutionScale=glassWas;
-    if(out)G.freeRT(out);
+    if(out&&!reuse)G.freeRT(out);
     renderer.resetState();renderer.setRenderTarget(target,face,mip);renderer.setClearColor(clear,alpha);
-    still.dispose();
+    if(!reuse)still.dispose();
   }
 }
 async function exportDetailPng(){
@@ -2972,26 +2974,51 @@ async function exportDetailPng(){
     detailBusy=false;refreshDetailPng();
   }
 }
-const stRecBtns={live:null,turn:null,mode:''};
+// Render a still pose for each angle into a reusable, independent framebuffer.
+// A stable camera id also lets Three recycle its per-camera glass texture.
+async function captureSpin(settings,signal,onFrame){
+  if(!window.__renderer?.ok||!rt||gl.isContextLost())throw Error('Spin export needs a working WebGL 2 view.');
+  if(detailBusy||stRec.busy||S.exporting||spinRendering)throw Error('Finish the current export first.');
+  const pose=cameraPose(),plan=spinPlan({width:curW,height:curH,...settings}),coarse=matchMedia('(pointer:coarse)').matches;
+  if(coarse&&Math.max(plan.width,plan.height)>1280)throw Error('Choose 1280 px or less on this device.');
+  if(Math.hypot(pose.p[0]-pose.t[0],pose.p[2]-pose.t[2])<.001)throw Error('Tilt the view away from directly overhead to see a turn.');
+  const label=cameraViewFileLabel(savedCameraViews,pose);
+  spinCamera??=new THREE.PerspectiveCamera();spinCamera.copy(camera,false);
+  // The phone drawer nudges the live projection up, not the artwork itself.
+  spinCamera.clearViewOffset();spinCamera.aspect=plan.width/plan.height;spinCamera.updateProjectionMatrix();
+  const target=new THREE.Vector3().fromArray(pose.t),{width:w,height:h}=plan;
+  const opts={width:w,height:h,samples:0,transmissionScale:Math.min(renderer.transmissionResolutionScale,(coarse?640:960)/Math.max(w,h))};
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const ctx=cv.getContext('2d',{alpha:false});if(!ctx)throw Error('The video frame is too large for this device.');
+  const resources={};spinRendering=true;
+  try{
+    resources.still=colourTarget(w,h,opts.samples);
+    resources.out=N0.GLH.mkRT(w,h);resources.rgba=new Uint8Array(w*h*4);
+    const image=new ImageData(new Uint8ClampedArray(resources.rgba.buffer),w,h);
+    const blob=await renderSpin({plan,canvas:cv,signal,onFrame,byteLimit:(coarse?48:96)*1024*1024,draw:i=>{
+      spinCamera.position.fromArray(spinPosition(pose.p,pose.t,i,plan.frames));spinCamera.lookAt(target);spinCamera.updateMatrixWorld(true);
+      detailPixels(opts,spinCamera,resources);ctx.putImageData(image,0,0);
+    }});
+    return {blob,plan,name:'n0ise-'+(label?label+'-':'')+'spin-'+w+'x'+h+'-'+plan.fps+'fps.webm'};
+  }finally{
+    if(resources.out)N0.GLH.freeRT(resources.out);resources.still?.dispose();
+    cv.width=cv.height=1;spinRendering=false;lastT=performance.now()/1000;bump();
+  }
+}
+let liveRecordButton=null;
 const stRec=createRecorder({cap:180,warn:165,
   onState:()=>stRecUI(),onTick:()=>stRecUI(),onWarn:m=>toast(m,4000),onError:e=>toast(String(e&&e.message||e),5000)});
 function stRecUI(){
-  const st=stRec.state,{live,turn}=stRecBtns,on=st==='recording'||st==='stopping'||st==='arming',t=fmtTime(stRec.sec||0);
+  const st=stRec.state,on=st==='recording'||st==='stopping'||st==='arming';
   document.body.dataset.recording=on?'1':'';
-  if(live){live.setAttribute('aria-pressed',on&&stRecBtns.mode==='live');live.textContent=on&&stRecBtns.mode==='live'?(st==='recording'?'● '+t+'  Stop':'Saving…'):'Record live';live.disabled=on&&stRecBtns.mode==='turn'||st==='saving';}
-  if(turn){turn.textContent=on&&stRecBtns.mode==='turn'?(st==='recording'?'● '+t+'  Stop':'Saving…'):'Record turntable';turn.disabled=on&&stRecBtns.mode==='live'||st==='saving';}
+  if(liveRecordButton){liveRecordButton.setAttribute('aria-pressed',on);liveRecordButton.textContent=on?(st==='recording'?'● '+fmtTime(stRec.sec||0)+'  Stop':'Saving…'):'Record live';liveRecordButton.disabled=st==='saving';}
 }
-function recordCanvas(seconds,spin,mode){
-  return new Promise((res,rej)=>{
-    if(stRec.busy)return rej(new Error('Already recording.'));
-    stRecBtns.mode=mode||(spin?'turn':'live');const spin0=S.spin;
-    stRec.start({canvas,fps:30,copy:true,
-      begin:()=>{S.exporting=true;if(spin){S.spin=true;controls.autoRotateSpeed=60/seconds;}},
-      end:()=>{S.exporting=false;S.spin=spin0;controls.autoRotateSpeed=2.4;const b=$('#bSpin');if(b)b.setAttribute('aria-pressed',S.spin);},
-      onDone:async r=>res({blob:r.blob,ext:r.ext,poster:r.poster,duration:r.duration})
-    }).then(ok=>{if(!ok&&stRec.state==='idle')rej(new Error('Recording didn’t start.'));});
-    if(seconds&&seconds<170)setTimeout(()=>stRec.stop('limit'),seconds*1000);
-  });
+function recordLive(){
+  if(stRec.state==='recording'){stRec.stop('user');return;}
+  if(stRec.busy||spinRendering||detailBusy||S.exporting)return;
+  stRec.start({canvas,fps:30,copy:true,begin:()=>{S.exporting=true;},end:()=>{S.exporting=false;},
+    onDone:async r=>{await deliver(r.blob,'n0ise-live.'+r.ext);}
+  }).catch(e=>toast(e?.message||'Recording failed.'));
 }
 function exportGLB(small){
   const prevView=S.view;S.view='shaded';applyView();
@@ -3019,6 +3046,7 @@ function exportPLY(o){
 }
 function buildExportPane(){
   const p=paneEls.export;
+  installTurntablePanel(p,{el,sec,btn,capture:captureSpin,available:()=>!!window.__renderer?.ok});
   {const rs=sec(p,'Render scene','path traced');rs.appendChild(el('div','note','A picture of the whole scene with real light bounces, glass, reflections and soft shadows. It takes a few seconds to a minute and runs on your GPU.'));rs.appendChild(btn('Render scene','pri',renderScene));}
   const s=sec(p,'Image');
   let scale=1;
@@ -3034,13 +3062,9 @@ function buildExportPane(){
   detailButton.id='detail-png';detailButton.style.minHeight='44px';detailButton.disabled=true;detailButton.setAttribute('aria-describedby',detailNote.id+' '+dimensions.id);
   detail.append(detailNote,dimensions,detailButton,detailStatus);
   detailControls={button:detailButton,dimensions,status:detailStatus};refreshDetailPng();
-  const v=sec(p,'Video');
-  let secs=8;sliderRow(v,'Turntable (s)',()=>secs,x=>{secs=x;},3,20,1);
-  const b=el('div','chips');
-  const t=btn('Record turntable','pri',async()=>{if(stRec.state==='recording'&&stRecBtns.mode==='turn'){stRec.stop('user');return;}if(stRec.busy)return;try{const r=await recordCanvas(secs,true,'turn');await deliver(r.blob,`n0ise-turntable.${r.ext}`);}catch(e){toast(e.message||'Recording failed');}});
-  const l=btn('Record live','',async()=>{if(stRec.state==='recording'&&stRecBtns.mode==='live'){stRec.stop('user');return;}if(stRec.busy)return;try{const r=await recordCanvas(0,false,'live');await deliver(r.blob,`n0ise-live.${r.ext}`);}catch(e){toast(e.message||'Recording failed');}});
-  stRecBtns.turn=t;stRecBtns.live=l;
-  b.append(t,l);v.appendChild(b);
+  const v=sec(p,'Live video');
+  v.append(el('div','note','Record the viewport in real time, including Screen FX and moving objects.'));
+  liveRecordButton=btn('Record live','',recordLive);v.append(liveRecordButton);
   const m=sec(p,'Model');
   const mb=el('div','chips');
   mb.append(btn('Open in Effects','pri',()=>openInEffects()),btn('Scene → GLB','',()=>exportGLB()),btn('Scene → smaller GLB','',()=>exportGLB(true)),btn('Selected → PLY','',()=>{const o=objById(S.sel);if(!o)toast('Select an object first.');else exportPLY(o);}));m.appendChild(mb);
