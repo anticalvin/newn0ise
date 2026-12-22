@@ -6,12 +6,14 @@ t('workspace: mounts once, the XMB start menu shows six categories','/core.html'
 if(!n0.workspace)return 'workspace not mounted';const again=(await import('/src/core/ui.js?x='+Date.now())).mountWorkspace(n0);if(again!==n0.workspace)return 'mount is not idempotent';
 if(qa('.ws-sidebar').length!==1)return 'duplicate sidebar';if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}
 if(!n0.xmb.isOpen||!n0.app.ui.startOpen)return 'start menu not shown on first run';if(qa('#xmb').length!==1)return 'duplicate menu';
-return n0.xmb.categories().join()==='play,create,projects,library,settings,help'||'categories '+n0.xmb.categories();}`);
+return n0.xmb.categories().join()==='create,projects,library,play,settings,help'||'categories '+n0.xmb.categories();}`);
 
 t('workspace: Create lists Blank level and the four worlds, each one launches','/core.html',`async()=>{${W}
 if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}
+const demos=n0.xmb.state.cats.find(c=>c.id==='play');
+if(!demos.items.some(i=>i.id==='demo-lock')||demos.items.some(i=>i.id==='ex:world'))return 'development gate';
 const create=n0.xmb.state.cats.find(c=>c.id==='create');const ids=create.items.map(i=>i.id);
-for(const need of ['blank','b:city','b:island','b:desert','b:highlands','l:lab','import'])if(!ids.includes(need))return 'Create is missing '+need+' ('+ids+')';
+for(const need of ['blank','b:city','b:island','b:desert','b:highlands','first','third','drive','platform','import'])if(!ids.includes(need))return 'Create is missing '+need+' ('+ids+')';
 return true}`);
 
 t('workspace: create launches Blank, editor shell appears','/core.html',`async()=>{${W}

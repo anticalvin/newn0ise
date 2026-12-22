@@ -117,10 +117,10 @@ tw('files: export player embeds imported assets and hides Tune unless debug', '/
 // ---- XMB shell ----
 tw('xmb: categories, keyboard navigation, context menu, back', '/core.html', async () => {
   const x = n0.xmb; if (x && x.state.layer === 'boot') { x.act('ok'); await wait(400); } if (!x || !x.isOpen) return 'the menu is not open on first load'; const q = s => document.querySelector(s), key = (k, o = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
-  const want = ['play', 'create', 'projects', 'library', 'settings', 'help']; if (JSON.stringify(x.categories()) !== JSON.stringify(want)) return 'categories ' + x.categories();
+  const want = ['create', 'projects', 'library', 'play', 'settings', 'help']; if (JSON.stringify(x.categories()) !== JSON.stringify(want)) return 'categories ' + x.categories();
   const cat0 = x.state.cat; key('ArrowRight'); await wait(60); if (x.state.cat !== cat0 + 1) return 'ArrowRight did not move to the next category (' + x.state.cat + ')';
   key('Tab'); await wait(60); if (x.state.cat !== cat0 + 2) return 'Tab did not move to the next category (' + x.state.cat + ')';
-  key('Tab', { shiftKey: true }); await wait(60); if (x.state.cat !== cat0 + 1) return 'Shift+Tab did not go back (' + x.state.cat + ')'; if (x.categories()[x.state.cat] !== 'create') return 'expected the Create category, on ' + x.categories()[x.state.cat];
+  key('Tab', { shiftKey: true }); await wait(60); if (x.state.cat !== cat0 + 1) return 'Shift+Tab did not go back (' + x.state.cat + ')'; key('ArrowLeft'); await wait(60); if (x.categories()[x.state.cat] !== 'create') return 'expected the Create category, on ' + x.categories()[x.state.cat];
   const j0 = x.state.sel.create || 0; key('ArrowDown'); await wait(50); if ((x.state.sel.create || 0) !== j0 + 1) return 'ArrowDown did not move the item';
   const f = document.activeElement; if (!f || !f.classList.contains('x-item') || !f.classList.contains('cur')) return 'focus is not on the current item (visible focus)';
   key('c'); await wait(100); if (x.state.layer !== 'ctx') return 'C did not open the context menu'; const labels = [...document.querySelectorAll('#x-ctx [role=menuitem] span')].map(s => s.textContent); if (!labels.includes('Open') || !labels.includes('Info')) return 'menu items ' + labels;
