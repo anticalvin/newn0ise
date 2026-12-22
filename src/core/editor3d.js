@@ -265,11 +265,18 @@ export function createEditor(app) {
     const names = [...files].map(f => f.name), main = names.find(n => /\.(glb|gltf|vrm|zip)$/i.test(n)) || names[0], id = ((info.credit || main).replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+/, '').slice(0, 30) || 'model') + '-' + RND().toString(36).slice(2, 5);
     const own = !info.license && !info.url; if (own && !confirm('Import ' + main + '?\nIt is added with the licence "own work". Only continue if you made it or have the right to use it.')) return;
     const r = await core.exec({ cmd: 'model.import', id, files: [...files], name: info.credit || main.replace(/\.[^.]+$/, ''), license: own ? 'own' : (info.license || 'see source'), licenseEvidence: own ? undefined : (info.url || 'Sketchfab download'), source: info.url ? 'sketchfab' : 'file' });
-    if (!r.ok) { app.ui.toast(r.msg, 6000); return; } app.ui.toast(r.warning || r.msg, 6000); S.tab = 'models'; app.ui.refreshPanel();
+    if (!r.ok) { app.ui.toast(r.msg, 6000); return; } app.ui.toast(r.warning || r.msg, 6000); S.tab = 'models'; S.source = 'imported'; S.cat = S.q = ''; app.ui.refreshPanel();
   }
+  const lazyThumb = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      const img = entry.target;
+      lazyThumb.unobserve(img);
+      if (img.isConnected) thumb(img.item, img);
+    }
+  }, {rootMargin:'96px'});
   function tile(it) {
     const b = el('button', 'tile'); b.type = 'button'; b.title = it.name + (it.license ? ' · ' + it.license : it.remote ? ' · CC0 · Poly Haven' : ''); b.setAttribute('aria-pressed', String(S.pending && S.pending.key === it.key));
-    const im = el('img'); im.alt = ''; if (it.remote && S.phThumb) im.src = S.phThumb(it.remote, 160, 160); else thumb(it, im); const label = el('small'); label.textContent = it.name; b.append(im, label); if (it.sub) { const sb = el('small', '', it.sub); sb.style.opacity = '.6'; sb.style.fontSize = '10.5px'; b.append(sb); }
+    const im = el('img'); im.alt = ''; im.loading = 'lazy'; if (it.remote && S.phThumb) im.src = S.phThumb(it.remote, 160, 160); else if (lazyThumb) { im.item = it; lazyThumb.observe(im); } else thumb(it, im); const label = el('small'); label.textContent = it.name; b.append(im, label); if (it.sub) { const sb = el('small', '', it.sub); sb.style.opacity = '.6'; sb.style.fontSize = '10.5px'; b.append(sb); }
     b.addEventListener('pointerdown', e => { if (e.button === 0) ed.beginDrag(it, e); });
     b.onclick = () => { if (it.model) return addModel(it); setPending(S.pending && S.pending.key === it.key ? null : it); };
     return b;
@@ -297,12 +304,12 @@ export function createEditor(app) {
     }
     library.value = S.tab;
     library.onchange = () => {
-      S.tab = library.value; S.cat = ''; S.q = '';
+      S.source = ''; S.tab = library.value; S.cat = ''; S.q = '';
       if (S.tab === 'online') loadOnline();
       ed.panelBuild(p);
     };
     tabs.appendChild(library);
-    const q = el('input'); q.type = 'search'; q.placeholder = 'Search'; q.value = S.q; q.setAttribute('aria-label', 'Search'); q.style.flex = '1'; q.addEventListener('keydown', ev => ev.stopPropagation()); q.oninput = () => { S.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { fill(); }, 200); }; tabs.appendChild(q); p.appendChild(tabs);
+    const q = el('input'); q.type = 'search'; q.placeholder = 'Search'; q.value = S.q; q.setAttribute('aria-label', 'Search'); q.style.flex = '1'; q.addEventListener('keydown', ev => ev.stopPropagation()); q.oninput = () => { S.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { if (q.isConnected) fill(); }, 200); }; tabs.appendChild(q); p.appendChild(tabs);
     if (S.tab === 'level' && app.level) { const gr = el('div', 'row ground-control'), on = !!(app.voxelGround && app.voxelGround.active);
       gr.appendChild(chip('Diggable ground', on, () => { const r = app.core.exec({ cmd: on ? 'ground.disable' : 'ground.enable' }); if (!r.ok) app.ui.toast(r.msg, 6000); else app.ui.say(on ? 'Back to the flat floor.' : 'Diggable ground is on. Land > Lower digs, Raise builds, and Undo takes a stroke back.', 7000); ed.panelBuild(p); }, 'Turn the flat floor into ground you can dig and build with the Land tools. Same grid look.')); p.appendChild(gr); }
     if (S.tab === 'models') { const ar = el('div', 'row'); const inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.glb,.gltf,.vrm,.zip,.bin,image/*'; inp.hidden = true; inp.onchange = () => { if (inp.files.length) importFiles(inp.files); inp.value = ''; };
@@ -310,10 +317,20 @@ export function createEditor(app) {
     const cats = el('div', 'row library-cats'); const list = el('div', 'tiles'); p.append(cats, list);
     const ground = p.querySelector('.ground-control');
     if (ground) ground.remove();
-    function fill() {
+    function fill(offset = 0) {
+      lazyThumb?.disconnect();
+      let total = 0;
       cats.innerHTML = ''; list.innerHTML = '';
       let items = [], cs = [];
-      if (S.tab === 'models') { cs = app.models.categories().map(c => c.category); items = app.models.search({ limit: 200, query: S.q, ...(S.cat ? { category: S.cat } : {}) }).models.map(m => ({ key: 'm:' + m.id, model: m.id, name: m.name, sub: m.size ? m.size.map(v => (+v).toFixed(2).replace(/\.?0+$/, '')).join(' × ') + ' m' : '', cat: m.category, license: m.license, asset: m.id, rig: m.rig })); }
+      if (S.tab === 'models') { const sources = el('div', 'row');
+        for (const [source, title] of [['','All'],['furniture','Furniture'],['catalog','Catalog'],['procedural','Procedural'],['imported','My imports']]) {
+          sources.append(chip(title, (S.source || '') === source, () => { S.source = source; S.cat = ''; fill(); }));
+        }
+        cats.append(sources);
+        cs = app.models.categories().map(c => c.category);
+        const results = app.models.search({ limit: 36, offset, source: S.source, query: S.q, category: S.cat });
+        total = results.count;
+        items = results.models.map(m => ({ key: 'm:' + m.id, model: m.id, name: m.name, sub: m.size ? m.size.map(v => (+v).toFixed(2).replace(/\.?0+$/, '')).join(' × ') + ' m' : '', cat: m.category, license: m.license, asset: m.id, rig: m.rig })); }
       else if (S.tab === 'assets') { cs = [...new Set(app.assets.query({ limit: 200 }).map(a => a.category))]; items = itemsAssets(); }
       else if (S.tab === 'level') { cs = CATS; items = itemsLevel(); }
       else if (S.tab === 'kit') items = itemsKit();
@@ -328,11 +345,15 @@ export function createEditor(app) {
         cats.appendChild(category);
       }
       if (ground) cats.appendChild(ground);
-      cats.appendChild(el('span', 'hint2', items.length + ' items'));
+      if (total > 36) {
+        if (offset) cats.append(chip('Previous', false, () => fill(offset - 36)));
+        cats.append(el('span', 'hint2', (offset+1) + '–' + (offset+items.length) + ' of ' + total));
+        if (offset + items.length < total) cats.append(chip('Next', false, () => fill(offset + 36)));
+      } else cats.appendChild(el('span', 'hint2', items.length + ' items'));
       items.forEach(it => list.appendChild(tile(it))); if (!items.length) list.appendChild(el('p', 'hint2', 'Nothing matches.'));
     }
     fill();
-    const hint = el('p', 'hint2', S.pending ? 'Click the ground to place "' + S.pending.name + '". R turns it, Esc stops.' : 'Drag a tile into the scene, or select one and click the grid.'); p.insertBefore(hint, list);
+    const hint = el('p', 'hint2', S.tab === 'models' ? 'Tap a model to place it at the camera focus or drag it onto the grid.' : S.pending ? 'Click the ground to place "' + S.pending.name + '". R turns it, Esc stops.' : 'Drag a tile into the scene, or select one and click the grid.'); p.insertBefore(hint, list);
   };
   ed.panelScene = p => {
     p.className = 'panel bld'; p.innerHTML = ''; const row = el('div', 'row'), outl = el('div', 'out'), det = el('div', 'det'); row.append(outl, det); p.appendChild(row);
