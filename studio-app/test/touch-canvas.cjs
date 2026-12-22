@@ -22,7 +22,8 @@ async function run(browser,label,width,height,touch) {
     const state = () => p.evaluate(() => ({project:window.n0iseStudio.project(),selection:[...window.n0iseStudio.selection],zoom:window.n0iseViewport.zoom,pan:window.n0iseViewport.pan,locked:window.n0iseViewport.locked}));
     const capture = async name => { if (out) await p.screenshot({path:join(out,label+'-'+name+'.png')}); };
     async function hit(control,min = 1) {
-      const measure = await control.evaluate(el => {
+      const measure = await control.evaluate(async el => {
+        await Promise.all((el.closest('dialog')?.getAnimations() || []).map(a => a.finished));
         const r = el.getBoundingClientRect();
         return {w:r.width,h:r.height,hit:el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
       });

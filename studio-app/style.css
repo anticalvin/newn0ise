@@ -1319,3 +1319,5 @@ dialog.modal h2{font-size:20px;letter-spacing:-.015em}
 .launch-demo:hover img{scale:1.02}
 #launcher.resize-only :is(.launch-more,#launchDrop){display:none}
 @media(max-width:580px){#launcher .launch-controls{padding:18px 16px 14px}#launcher .launch-demo{min-height:96px}}
+
+@media(max-height:520px){#modalcontent.add-composition{grid-template-columns:repeat(6,minmax(0,1fr))}#modalcontent.add-composition .softbtn{min-height:84px;font-size:11px}dialog.modal:has(.add-composition){width:min(760px,calc(100% - 28px))}}
