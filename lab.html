@@ -54,7 +54,7 @@
   <div class="lab-drawer" id="lab-params" hidden>
     <div class="group"><h3>Sketch controls</h3><div id="controls"></div></div>
     <div class="group"><h3>Add a slider</h3><div class="field"><input id="cname" placeholder="name, e.g. wobble" maxlength="16" aria-label="New slider name"><button class="pill" type="button" id="cadd">Add</button></div></div>
-    <div class="group"><h3>Canvas size</h3><div id="canvas-size-host"></div><p class="hint">Sets the sketch canvas with resizeCanvas() after your setup(). Sketch size leaves your own createCanvas alone.</p></div>
+    <div class="group"><h3>Canvas size</h3><div id="canvas-size-host"></div><p class="hint">Applies the selected dimensions before setup draws. Sketch size leaves your own createCanvas alone.</p></div>
     <div class="group"><h3>Seed</h3><p class="hint">The same seed and the same code always make the same picture. Run keeps the seed. New seed changes the picture.</p><div class="field"><input id="seedv" inputmode="numeric" maxlength="9" aria-label="Seed number"><button class="pill" type="button" id="seed">New seed</button></div></div>
     <div class="group"><h3>Photo in</h3><p class="hint">Load a picture and any sketch can read it. Try Halftone, Pixels or Text tones.</p><div class="field"><button class="pill" type="button" id="photo">Load photo</button><button class="pill" type="button" id="unphoto">Clear</button><input id="photof" type="file" accept="image/*" hidden></div></div>
     <button class="pill" type="button" id="random">Randomize parameters</button>

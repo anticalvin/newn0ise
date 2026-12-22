@@ -1,5 +1,5 @@
 /* Lab canvas size: one small model for both modes. A sketch (p5) or a vector drawing is told its size by Lab, not by regex edits of the source:
-   p5 gets resizeCanvas() after the sketch's own setup(), vector output gets a matching viewBox plus width and height.
+   Forced p5 dimensions are applied before drawing in setup(), vector output gets a matching viewBox plus width and height.
    State: {ratio:'code'|'1:1'|'4:5'|'9:16'|'16:9'|'3:2'|'custom', w, h, flip}. 'code' leaves the sketch's own createCanvas alone. */
 export const RATIOS = [['code','Sketch size'],['1:1','1:1'],['4:5','4:5'],['9:16','9:16'],['16:9','16:9'],['3:2','3:2'],['custom','Custom']];
 export const LONG = 700, MIN = 16, MAX = 4096;
@@ -65,4 +65,27 @@ export function mountCanvasControls(host,{get,set,onChange}) {
   w.onchange = h.onchange = dim;
   host.replaceChildren(row); paint();
   return {paint,el:row};
+}
+
+/* Runs inside the sandbox, not the editor realm. The selected canvas must be
+   sized before setup paints: p5 resizeCanvas clears the bitmap, and a sketch
+   with noLoop() or no draw() will never repaint it. Keep renderer/options and
+   return values of p5 calls intact; release the wrappers after setup. */
+export function setupAtSize(w, h, setup) {
+  const create = window.createCanvas, resize = window.resizeCanvas;
+  if (!w || !h || typeof create !== 'function' || typeof resize !== 'function') {
+    if (typeof setup === 'function') return setup();
+    return;
+  }
+  // p5 already created its default canvas by this point. This also covers
+  // sketches that use that canvas without an explicit createCanvas() call.
+  if (window.width !== w || window.height !== h) resize(w, h, true);
+  window.createCanvas = function(_w, _h, ...rest) { return create(w, h, ...rest); };
+  window.resizeCanvas = function(_w, _h, ...rest) { return resize(w, h, ...rest); };
+  try {
+    if (typeof setup === 'function') return setup();
+  } finally {
+    window.createCanvas = create;
+    window.resizeCanvas = resize;
+  }
 }
