@@ -121,3 +121,28 @@ if(q('.ws-details').offsetWidth)return 'inspector leaked into play';
 click('#mode [data-m=edit]');await wait(250);
 return ed.selected()[0]==='crate'&&!!q('[data-entity=crate][aria-pressed=true]')||'selection not restored';
 }`);
+
+t('workspace: ASTRA selection alignment and spacing undo together','/core.html?start=blank',`async()=>{${W}
+const a=n0.app, e=a.editor;
+const ids=[10,1,0].map((x,i)=>n0.exec({cmd:'entity.create',prefab:'build.block',position:[x,0,i]}).entity.id);
+e.select(ids);
+const read=(axis)=>ids.map(id=>a.entities.get(id).transform.position[axis]).join();
+e.arrange(0,true);if(read(0)!=='10,5,0')return 'spacing '+read(0);
+e.arrange(2,false);if(read(2)!=='0,0,0')return 'alignment '+read(2);
+n0.core.undo();if(read(2)!=='0,1,2')return 'undo alignment';
+n0.core.undo();if(read(0)!=='10,1,0')return 'undo spacing';
+e.focus();return Number.isFinite(a.cam.dist)&&a.cam.dist>5||'framing failed';
+}`);
+
+t('workspace: ASTRA local demo access and relock','/core.html',`async()=>{${W}
+const x=n0.xmb;
+if(x.state.layer==='boot'){x.act('ok');await wait(400)}
+const demos=()=>x.state.cats.find(c=>c.id==='play').items;
+const toggle=()=>demos().find(i=>i.id==='demo-lock').open();
+const type=async()=>{const field=q('#x-in');if(field.type!=='password')throw Error('visible password');field.value='local-test';x.act('ok');await wait(100)};
+const first=toggle();await type();await type();await first;
+if(!demos().some(i=>i.id==='ex:world'))return 'missing South Africa';
+await toggle();if(demos().some(i=>i.id==='ex:world'))return 'still visible';
+const second=toggle();await type();await second;
+return demos().some(i=>i.id==='l:lab')||'missing lab';
+}`);
