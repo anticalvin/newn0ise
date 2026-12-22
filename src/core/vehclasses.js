@@ -1,11 +1,11 @@
 // Vehicle classes: one table that says what each kind of vehicle IS (body, wheelbase, mass, which axle is driven, handling profile). The handling numbers themselves live in handling.js
 // (versioned shared profiles), so a class is a name for a body plus a profile, and every route that reads profiles (the streamed world car, traffic, the level car) sees the same values.
-// Bodies are the three procedural models in carmodel.js; taxi, van and truck are the 'utility' body scaled, which is said plainly in docs/LEVIATHAN.md (limited), not hidden.
+// Bodies are the procedural models in carmodel.js: the saloon, minibus and bakkie are lofted bodies of their own; van and truck are still the 'utility' body scaled (docs/LEVIATHAN.md).
 export const VEHICLE_CLASSES = {
   sports: { name: 'Vela sports coupe', model: 'coupe', scale: [1, 1, 1], profile: 'drive.sports', wb: 2.74, mass: 1480, drive: 'rwd', color: '#344b62', len: 4.4 },
-  sedan: { name: 'Sedan', model: 'compact', scale: [1.03, 1, 1.14], profile: 'drive.sedan', wb: 2.6, mass: 1250, drive: 'fwd', color: '#9aa1a8', len: 4.3 },
-  taxi: { name: 'Quantum minibus taxi', model: 'utility', scale: [0.97, 1.22, 1.14], profile: 'drive.taxi', wb: 3.4, mass: 2600, drive: 'rwd', color: '#ececea', len: 5.6 },
-  bakkie: { name: 'Bakkie', model: 'utility', scale: [0.97, 0.98, 1.03], profile: 'drive.bakkie', wb: 3.0, mass: 2000, drive: 'rwd', color: '#b8b3a4', len: 5.2 },
+  sedan: { name: 'Gusheshe saloon', model: 'saloon', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.57, mass: 1210, drive: 'rwd', color: '#b8322a', len: 4.33 },
+  taxi: { name: 'Quantum minibus taxi', model: 'minibus', scale: [1, 1, 1], profile: 'drive.taxi', wb: 3.1, mass: 2600, drive: 'rwd', color: '#efede4', len: 5.36 },
+  bakkie: { name: 'Bakkie', model: 'bakkie', scale: [1, 1, 1], profile: 'drive.bakkie', wb: 3.0, mass: 1850, drive: 'rwd', color: '#d8d5c8', len: 5.02 },
   van: { name: 'Delivery van', model: 'utility', scale: [1.0, 1.3, 1.1], profile: 'drive.van', wb: 3.3, mass: 2400, drive: 'rwd', color: '#d9d6cc', len: 5.4 },
   truck: { name: 'Heavy truck', model: 'utility', scale: [1.22, 1.75, 1.8], profile: 'drive.truck', wb: 4.8, mass: 7500, drive: 'rwd', color: '#c4452f', len: 8.5 },
 };

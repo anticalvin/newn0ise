@@ -56,15 +56,17 @@ function paintMaterial(){
   return material;
 }
 
+import {trafficGeometry} from '../../../src/core/carmodel.js';
 // Normalised CC0 Car Kit vertices, followed by paint/colour and triangle indices.
 import kit from '../../../assets/core/kenney/car-kit/traffic.json' with {type:'json'};
 export const bodies={
-  sedan:['sedan',1.8,1.49,4.38], sports:['hatchback-sports',1.84,1.4,4.1],
-  bakkie:['truck',1.94,1.83,5.05], van:['van',1.93,2.32,5.14],
-  truck:['delivery',2.36,3.14,6.6], taxi:[null,1.87,2.12,4.99]
+  sedan:['sedan',1.71,1.4,4.46], sports:['hatchback-sports',1.84,1.4,4.1],
+  bakkie:['truck',1.8,1.79,5.17], van:['van',1.93,2.32,5.14],
+  truck:['delivery',2.36,3.14,6.6], taxi:[null,1.9,2.21,5.47]
 };
 export function fleetModel(id){
-  const [name,w,h,l]=bodies[id];
+  const [name,w,h,l]=bodies[id], own={sedan:'saloon',taxi:'minibus',bakkie:'bakkie'}[id];
+  if(own)return {geometry:trafficGeometry(own),material:paintMaterial()};
   if(!name)return trafficModel(true);
   const [v,faces]=kit[name],geometry=new THREE.BufferGeometry();
   const pos=[],colors=[],mask=[],color=new THREE.Color();

@@ -1,0 +1,121 @@
+// Leafed trees, succulents and grass for the streamed world. One procedural leaf atlas and one material: a trunk and a canopy are a single mesh, so a species is still one draw call per tile.
+// Canopies are leaf cards around a dark core with outward normals, so they light like a volume; everything sways in the wind in the vertex shader. Nothing here is a downloaded asset.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/* atlas, 2 x 2 cells: 0 solid, 1 broad leaves, 2 fine leaves / needles, 3 grass blades. Grey-white, so vertex colour does the colouring. */
+const N = 256, C = N / 2; let atlasTex = null;
+function atlas() {
+  if (atlasTex) return atlasTex; const d = new Uint8Array(N * N * 4), put = (x, y, v, a) => { if (x < 0 || y < 0 || x >= N || y >= N) return; const i = (y * N + x) * 4; if (a < d[i + 3] && a < 200) return; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = a; };
+  for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) put(x, y, 235, 255);
+  const cell = (cx, cy) => { for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) { const i = ((y + cy) * N + x + cx) * 4; d[i] = d[i + 1] = d[i + 2] = 190; d[i + 3] = 0; } };
+  const leaves = (cx, cy, count, len, wid, seed) => { cell(cx, cy); for (let k = 0; k < count; k++) { const a = h2(k, seed) * 6.283, r = Math.sqrt(h2(k, seed + 1)) * C * 0.4, px = C / 2 + Math.cos(a) * r, py = C / 2 + Math.sin(a) * r, t = a + (h2(k, seed + 2) - 0.5) * 2.2, L = len * (0.7 + h2(k, seed + 3) * 0.6), W = wid * (0.8 + h2(k, seed + 4) * 0.4), v = 130 + h2(k, seed + 5) * 125, c = Math.cos(t), s = Math.sin(t);
+    for (let u = -L; u <= L; u += 0.5) for (let w = -W; w <= W; w += 0.5) { const e = 1 - (u / L) ** 2; if (Math.abs(w) > W * e) continue; const x = Math.round(px + u * c - w * s), y = Math.round(py + u * s + w * c); if (x < 1 || y < 1 || x >= C - 1 || y >= C - 1) continue; put(cx + x, cy + y, Math.min(255, v * (Math.abs(w) < 0.6 ? 0.78 : 1)), 255); } } };
+  leaves(C, 0, 46, 13, 5, 3); leaves(0, C, 150, 11, 1.3, 9);
+  cell(C, C); for (let k = 0; k < 30; k++) { const x0 = 6 + h2(k, 41) * (C - 12), H = C * (0.45 + h2(k, 42) * 0.52), lean = (h2(k, 43) - 0.5) * 34, w0 = 1.5 + h2(k, 44) * 1.6, v = 150 + h2(k, 45) * 105; for (let y = 0; y < H; y += 0.5) { const t = y / H, x = x0 + lean * t * t, w = w0 * (1 - t * 0.92); for (let q = -w; q <= w; q += 0.5) { const X = Math.round(x + q); if (X > 0 && X < C - 1) put(C + X, C + Math.round(y), v * (0.55 + 0.45 * t), 255); } } }
+  atlasTex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); atlasTex.colorSpace = THREE.SRGBColorSpace; atlasTex.generateMipmaps = true; atlasTex.minFilter = THREE.LinearMipmapLinearFilter; atlasTex.magFilter = THREE.LinearFilter; atlasTex.anisotropy = 4; atlasTex.needsUpdate = true; return atlasTex;
+}
+const CELLS = [[0.25, 0.25, 0], [0.5, 0, 0.5], [0, 0.5, 0.5], [0.5, 0.5, 0.5]];
+export const windU = { uTime: { value: 0 }, uWindy: { value: 1 }, uEye: { value: new THREE.Vector4(0, 0, 0, 0) } };   // uEye: x, z of the grass centre and its radius (0 = no fade)
+export function foliageMaterial({ field = false } = {}) {
+  const m = new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
+  m.customProgramCacheKey = () => 'geo-foliage' + (field ? '-field' : '');
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, windU);
+    sh.vertexShader = 'attribute float aSway; uniform float uTime, uWindy; uniform vec4 uEye;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec3 at0 = instanceMatrix[3].xyz; float ph = uTime * 1.35 + at0.x * .13 + at0.z * .17; float sw = aSway * uWindy * (sin(ph) * .6 + sin(ph * 2.7 + position.y * 1.3 + position.x) * .4);
+        transformed.x += sw * .16; transformed.z += sw * .09;
+        ${field ? 'float d = distance(at0.xz, uEye.xy) / max(uEye.z, 1.); transformed *= 1. - smoothstep(.72, 1., d);' : ''} }`);
+    // two-sided leaves keep the canopy's own normal instead of flipping, or half of every tree goes black
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal); nonPerturbedNormal = normal;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 px = fwidth(vMapUv) * 256.; float lod = max(0., log2(max(px.x, px.y))); diffuseColor.a *= 1. + lod * .42; }')
+      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * reflectedLight.directDiffuse * .18;\n#include <opaque_fragment>'); };
+  return m;
+}
+// ---------- geometry helpers ----------
+const col = hex => new THREE.Color(hex);
+function finish(g, hex, cellId, sway) {   // paint, atlas cell, sway weight; every part ends up with the same attributes
+  g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, c = new Float32Array(n * 3), s = new Float32Array(n), uv = g.attributes.uv, [u0, v0, k] = CELLS[cellId], base = col(hex); if (!g.attributes.normal) g.computeVertexNormals();
+  for (let i = 0; i < n; i++) { c.set([base.r, base.g, base.b], i * 3); s[i] = typeof sway === 'function' ? sway(g.attributes.position.getY(i)) : sway; if (uv) uv.setXY(i, u0 + 0.004 * (k ? 1 : 0) + uv.getX(i) * k * 0.984, v0 + 0.004 * (k ? 1 : 0) + uv.getY(i) * k * 0.984); }
+  if (!uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2).fill(0.25), 2)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('aSway', new THREE.BufferAttribute(s, 1)); return g;
+}
+const trunk = (r0, r1, H, hex, lean = 0, seg = 7) => { const g = new THREE.CylinderGeometry(r1, r0, H, seg, 3, true).translate(0, H / 2, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) / H; p.setX(i, p.getX(i) + lean * t * t); if (t < 0.05) { p.setX(i, p.getX(i) * 1.35); p.setZ(i, p.getZ(i) * 1.35); } } g.computeVertexNormals(); return finish(g, hex, 0, 0); };
+const limb = (r, L, hex, y, yaw, tilt) => finish(new THREE.CylinderGeometry(r * 0.5, r, L, 5, 1, true).translate(0, L / 2, 0).rotateZ(-tilt).rotateY(yaw).translate(0, y, 0), hex, 0, 0);
+/* a canopy: leaf cards on an ellipsoid shell, coloured lighter at the top, around a dark core */
+function crown(cx, cy, cz, rx, ry, rz, cards, size, hexes, cellId, seed, core = 0.7) {
+  const parts = [], P = new THREE.Vector3();
+  if (core) { const g = new THREE.IcosahedronGeometry(1, 0).scale(rx * core, ry * core, rz * core).translate(cx, cy, cz); g.deleteAttribute('uv'); parts.push(finish(g, col(hexes[0]).multiplyScalar(0.42).getHex(), 0, 0.35)); }
+  for (let i = 0; i < cards; i++) { const y = 1 - (i + 0.5) / cards * 1.72, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996 + seed, k = 0.78 + h2(i, seed) * 0.26, s = size * (0.8 + h2(i, seed + 7) * 0.5); P.set(Math.cos(a) * r * k, y * k, Math.sin(a) * r * k);
+    const g = new THREE.PlaneGeometry(s, s); g.rotateZ(h2(i, seed + 3) * 6.283).rotateX(-0.9 + h2(i, seed + 5) * 1.4).rotateY(Math.atan2(P.x, P.z) + (h2(i, seed + 6) - 0.5) * 1.3).translate(cx + P.x * rx, cy + P.y * ry, cz + P.z * rz);
+    const f = finish(g, hexes[i % hexes.length], cellId, 0.5 + 0.5 * Math.max(0, y)), n = f.attributes.normal, p = f.attributes.position, c = f.attributes.color, up = 1.0 + 0.75 * (y * 0.5 + 0.5); for (let v = 0; v < p.count; v++) { const nx = (p.getX(v) - cx) / rx, ny = (p.getY(v) - cy) / ry + 0.35, nz = (p.getZ(v) - cz) / rz, L = Math.hypot(nx, ny, nz) || 1; n.setXYZ(v, nx / L, ny / L, nz / L); c.setXYZ(v, c.getX(v) * up, c.getY(v) * up, c.getZ(v) * up); } parts.push(f); }
+  return parts;
+}
+/* long arching leaves from one point: palms, bananas, aloes, strelitzias */
+function rosette(x, y, z, count, len, wid, rise, droop, hexes, seed, fold = 0.35, seg = 5) {
+  const parts = []; for (let i = 0; i < count; i++) { const g = new THREE.PlaneGeometry(1, 1, 2, seg), p = g.attributes.position, L = len * (0.82 + h2(i, seed) * 0.3), lift = rise * (0.75 + h2(i, seed + 1) * 0.5), a = i * 2.39996 + seed;
+    for (let j = 0; j < p.count; j++) { const t = 0.5 - p.getY(j), s = p.getX(j), w = Math.sin(Math.PI * Math.min(1, t * 0.93 + 0.07)) * wid; p.setXYZ(j, t * L, t * lift - droop * t * t - Math.abs(s) * w * fold, s * w); } g.computeVertexNormals(); const n = g.attributes.normal; for (let j = 0; j < n.count; j++) { const t = p.getX(j) / L; n.setXYZ(j, t * 0.5, 0.86, 0); } g.rotateY(a).translate(x, y, z); g.deleteAttribute('uv'); parts.push(finish(g, hexes[i % hexes.length], 0, 0.7)); } return parts;
+}
+const M = (...p) => { const g = mergeGeometries(p.flat()); g.computeBoundingSphere(); return g; };
+const blob = (r, sy, x, y, z, hex, seed, det = 1) => { const g = new THREE.IcosahedronGeometry(r, det), p = g.attributes.position; g.deleteAttribute('uv'); for (let i = 0; i < p.count; i++) { const f = 1 + (h2(Math.round(p.getX(i) * 97) + seed, Math.round(p.getY(i) * 89 + p.getZ(i) * 71)) - 0.5) * 0.4; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * sy, p.getZ(i) * f); } g.computeVertexNormals(); return finish(g.translate(x, y, z), hex, 0, 0); };
+const paddle = (w, h, d, x, y, z, yaw, tilt, hex) => { const g = new THREE.SphereGeometry(0.5, 7, 5).scale(w, h, d).translate(0, h / 2, 0).rotateZ(tilt).rotateY(yaw).translate(x, y, z); g.deleteAttribute('uv'); return finish(g, hex, 0, 0); };
+
+let SPECIES = null;
+export function plants() {
+  if (SPECIES) return SPECIES; const S = SPECIES = {}, add = (id, geo, shadow = true, small = false) => { S[id] = { geo, shadow, small }; };
+  const G = { broad: [0x4f7336, 0x5f8440, 0x436530], pine: [0x3f5c32, 0x4b6a38, 0x35502c], gum: [0x6d8560, 0x7c9269, 0x5e7655], trop: [0x2f6b2e, 0x3d7f35, 0x286027] };
+  // the Cape
+  add('pine', M(trunk(0.4, 0.22, 8.8, 0x6a4c38, 0.5), limb(0.14, 3, 0x6a4c38, 7.4, 0.6, 0.9), limb(0.14, 3, 0x6a4c38, 7.6, 2.9, 0.9), limb(0.12, 2.8, 0x6a4c38, 7.8, 4.8, 0.95), crown(0.5, 9.9, 0, 5.2, 1.7, 5, 30, 3.1, G.pine, 2, 3, 0.78)));
+  add('silver', M(trunk(0.22, 0.12, 3.4, 0x8a8072), crown(0, 4.6, 0, 1.7, 2.6, 1.7, 20, 1.7, [0xa9b8a2, 0xbac8b2, 0x93a48d], 2, 5)));
+  add('milkwood', M(trunk(0.3, 0.2, 1.8, 0x5d5046, 0.7), crown(0.6, 2.9, 0, 3.1, 1.7, 2.7, 22, 2, [0x3f5b33, 0x4a6a3a, 0x36502d], 1, 8, 0.8)));
+  // the Highveld
+  add('jacaranda', M(trunk(0.36, 0.22, 3.4, 0x5c4a3c, 0.3), limb(0.17, 3.2, 0x5c4a3c, 3, 0.4, 0.7), limb(0.16, 3, 0x5c4a3c, 3.1, 2.5, 0.75), limb(0.15, 3, 0x5c4a3c, 3.2, 4.4, 0.7), crown(0, 6.2, 0, 4.5, 2.7, 4.5, 34, 2.5, [0x8a6fc4, 0x9d82d4, 0x7a5fb4, 0x6f7f55], 1, 11, 0.7)));
+  add('thorn', M(trunk(0.3, 0.18, 3.6, 0x54463a, -0.5), limb(0.14, 3, 0x54463a, 3, 1, 1), limb(0.14, 3, 0x54463a, 3.2, 3.9, 1), crown(-0.4, 5.1, 0, 4.2, 0.95, 4.2, 24, 2.3, [0x7c8a48, 0x8b9852, 0x6a783e], 2, 13, 0.75)));
+  add('gum', M(trunk(0.42, 0.2, 13, 0xcdbfa8, 0.6), limb(0.14, 4, 0xcdbfa8, 9, 1.2, 0.6), limb(0.13, 3.6, 0xcdbfa8, 10, 3.8, 0.6), crown(0.6, 14, 0, 3.1, 3.8, 3.1, 26, 2.6, G.gum, 2, 17, 0.55), crown(1.6, 11, 1.2, 1.9, 1.7, 1.9, 9, 2, G.gum, 2, 19, 0.5)));
+  add('oak', M(trunk(0.44, 0.28, 3.4, 0x574434), limb(0.18, 3, 0x574434, 2.9, 0.9, 0.7), limb(0.17, 2.8, 0x574434, 3, 3.4, 0.75), crown(0, 5.8, 0, 3.9, 2.9, 3.9, 34, 2.4, G.broad, 1, 23)));
+  // the subtropical coast
+  add('palm', M(trunk(0.3, 0.17, 9, 0x8a7862, 1.1, 8), rosette(1.1, 8.95, 0, 15, 3.6, 0.95, 2.1, 4.1, [0x5d8636, 0x6f9840, 0x4c7430], 1), blob(0.32, 0.9, 1.1, 8.75, 0, 0x6d5630, 1)));
+  add('banana', M(trunk(0.17, 0.12, 2.3, 0x7f8a4e), rosette(0, 2.2, 0, 8, 2.6, 0.95, 2.3, 2.7, [0x4f8a35, 0x62a03f, 0x437a2f], 2, 0.25), trunk(0.14, 0.1, 1.5, 0x7f8a4e, 0.8), rosette(0.8, 1.45, 0, 6, 2, 0.8, 1.9, 2.1, [0x4f8a35, 0x62a03f], 5, 0.25)));
+  add('flatcrown', M(trunk(0.4, 0.24, 6.4, 0x75685a, 0.4), limb(0.17, 4, 0x75685a, 5.4, 0.3, 1), limb(0.17, 4, 0x75685a, 5.6, 2.4, 1), limb(0.16, 4, 0x75685a, 5.5, 4.4, 1), crown(0.4, 7.9, 0, 5.6, 1.2, 5.6, 32, 3, [0x4a8038, 0x5a9443, 0x3d6f30], 1, 29, 0.75)));
+  add('mango', M(trunk(0.42, 0.3, 2.4, 0x4c4036), crown(0, 5, 0, 3.7, 3.4, 3.7, 34, 2.3, G.trop, 1, 31, 0.82)));
+  // succulents and shrubs
+  add('aloe', M(trunk(0.13, 0.11, 0.9, 0x6b5a45), rosette(0, 0.85, 0, 15, 0.95, 0.17, 0.85, 0.55, [0x6f8a66, 0x82997a, 0x5e7a58], 3, 0.6, 4), paddle(0.09, 0.95, 0.09, 0, 1.2, 0, 0, 0.08, 0x6b5a45), paddle(0.2, 0.6, 0.2, -0.06, 1.95, 0, 0, 0.05, 0xd9572b), paddle(0.15, 0.45, 0.15, 0.24, 1.55, 0.1, 0, -0.3, 0xe2702f)), true, true);
+  add('cactus', M(paddle(0.62, 0.85, 0.16, 0, 0, 0, 0.2, 0, 0x5f8a55), paddle(0.55, 0.75, 0.15, 0.12, 0.72, 0, 0.7, -0.35, 0x6b965f), paddle(0.5, 0.7, 0.14, -0.15, 0.74, 0.03, -0.3, 0.45, 0x5a8450), paddle(0.42, 0.55, 0.13, 0.42, 1.28, 0.1, 1.2, -0.5, 0x74a067), paddle(0.4, 0.55, 0.13, -0.42, 1.3, 0, 0.1, 0.3, 0x6b965f), paddle(0.55, 0.7, 0.15, 0.5, 0, 0.3, 1.1, -0.45, 0x5f8a55), paddle(0.12, 0.16, 0.12, 0.62, 1.8, 0.12, 0, 0, 0xc7413f), paddle(0.12, 0.16, 0.12, -0.55, 1.82, 0, 0, 0, 0xc7413f)), true, true);
+  add('euphorbia', M(...[0, 1, 2, 3, 4, 5, 6].map(i => paddle(0.26, 2.3 + h2(i, 61) * 1.3, 0.26, Math.cos(i * 0.9) * 0.4, 0.5, Math.sin(i * 0.9) * 0.4, i * 0.9, -0.22, i % 2 ? 0x587a4a : 0x648853)), trunk(0.3, 0.26, 0.9, 0x6d5f4c)), true, true);
+  add('spekboom', M(crown(0, 0.7, 0, 0.95, 0.75, 0.95, 14, 0.75, [0x7ea055, 0x8fb163, 0x6d8d49], 1, 37, 0.8)), false, true);
+  add('shrub', M(crown(0, 0.45, 0, 0.9, 0.55, 0.9, 12, 0.8, [0x74804a, 0x848f56, 0x656f40], 2, 41, 0.75)), false, true);
+  add('bush', M(crown(0, 0.6, 0, 1, 0.75, 1, 14, 0.9, [0x3f7434, 0x4f883d, 0x35652d], 1, 43, 0.8)), false, true);
+  add('bougain', M(crown(0, 0.95, 0, 1.3, 1.05, 1.2, 18, 0.95, [0xc62f78, 0xd84a8f, 0xb02468, 0x4f7d3a], 1, 47, 0.75)), false, true);
+  add('protea', M(crown(0, 0.7, 0, 0.9, 0.75, 0.9, 12, 0.8, [0x5b7048, 0x6a8054, 0x4d613d], 1, 53, 0.78), ...[[0.2, 1.4, 0.1], [-0.4, 1.2, -0.2], [0.45, 1.1, -0.35]].map(([x, y, z], i) => paddle(0.24, 0.3, 0.24, x, y, z, 0, 0, i ? 0xe5a2ab : 0xd77889))), false, true);
+  const tuft = (hexes, h, w, seed) => M(...[0, 1, 2].map(i => { const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0).rotateY(i * 1.047 + seed), f = finish(g, hexes[i % hexes.length], 3, y => y / h), n = f.attributes.normal, c = f.attributes.color, p = f.attributes.position; for (let v = 0; v < n.count; v++) { n.setXYZ(v, 0, 1, 0); const k = 0.5 + 0.5 * p.getY(v) / h; c.setXYZ(v, c.getX(v) * k, c.getY(v) * k, c.getZ(v) * k); } return f; }));
+  add('tuft', tuft([0xb0a566, 0xa09a5a], 0.95, 1.1, 0), false, true); add('goldgrass', tuft([0xd2b468, 0xc2a357], 1.05, 1.15, 0.3), false, true); add('cane', tuft([0x7fae4a, 0x92bd57], 2.1, 1.5, 0.6), false, true); add('fern', M(rosette(0, 0.05, 0, 9, 0.95, 0.3, 0.9, 0.8, [0x4c8a3a, 0x5d9c45], 7, 0.3, 4)), false, true);
+  add('rock', M(blob(1, 0.62, 0, 0.3, 0, 0x968d80, 17), blob(0.55, 0.6, 1, 0.12, 0.4, 0x878073, 23, 0))); add('granite', M(blob(1.3, 0.72, 0, 0.45, 0, 0xb0aaa0, 19)));
+  add('snag', M(trunk(0.24, 0.1, 6, 0x4a433c, 0.4), limb(0.09, 2.4, 0x4a433c, 3.8, 0.4, 0.9), limb(0.08, 2, 0x4a433c, 3.1, 3.3, 0.9)));
+  return S;
+}
+// Which plants stand where, per city. Lists are [species, weight]; `null` keeps the ground open.
+export const PLANTING = {
+  cape: { wood: [['pine', 5], ['gum', 2], ['oak', 2], ['milkwood', 2], ['silver', 1]], garden: [['oak', 4], ['milkwood', 2], ['palm', 2], ['pine', 2], ['silver', 1]], open: [['milkwood', 2], ['pine', 3], ['gum', 1]], low: [['shrub', 6], ['protea', 3], ['spekboom', 3], ['aloe', 3], ['cactus', 2], ['euphorbia', 1]], tuft: 'tuft', coast: [['milkwood', 3], ['palm', 2]], street: ['oak', 'palm', 'milkwood'] },
+  highveld: { wood: [['gum', 4], ['oak', 4], ['jacaranda', 3], ['thorn', 2]], garden: [['jacaranda', 5], ['oak', 5], ['gum', 1], ['thorn', 1]], open: [['thorn', 5], ['gum', 2], ['oak', 2]], low: [['shrub', 5], ['aloe', 2], ['bush', 3]], tuft: 'goldgrass', coast: [['oak', 1]], street: ['jacaranda', 'oak', 'jacaranda'] },
+  coast: { wood: [['flatcrown', 4], ['mango', 4], ['palm', 2], ['banana', 3]], garden: [['mango', 3], ['palm', 4], ['flatcrown', 2], ['banana', 3]], open: [['flatcrown', 3], ['banana', 3], ['palm', 3]], low: [['bush', 5], ['fern', 4], ['bougain', 2], ['banana', 2]], tuft: 'cane', coast: [['palm', 5], ['banana', 2]], street: ['palm', 'flatcrown', 'palm'] }
+};
+export const choose = (list, r) => { let s = 0; for (const e of list) s += e[1]; r *= s; for (const e of list) if ((r -= e[1]) < 0) return e[0]; return list[0][0]; };
+
+/* Grass around the player: a wrapping grid of tufts. Moving one cell only rewrites the row that wrapped, so the cost stays flat however far you walk. */
+export class GrassField {
+  constructor(n = 116, cell = 0.62) {
+    this.n = n; this.cell = cell; this.cx = NaN; this.cz = NaN; this.key = ''; const h = 1, parts = [0, 1].map(i => { const g = finish(new THREE.PlaneGeometry(1.25, h).translate(0, h / 2, 0).rotateY(i * 1.571 + 0.4), 0xffffff, 3, y => y), no = g.attributes.normal, c = g.attributes.color, p = g.attributes.position; for (let v = 0; v < no.count; v++) { no.setXYZ(v, 0, 1, 0); const k = 0.45 + 0.55 * p.getY(v); c.setXYZ(v, k, k, k); } return g; });
+    this.mesh = new THREE.InstancedMesh(M(parts), foliageMaterial({ field: true }), n * n); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.castShadow = false; this.mesh.name = 'grass'; this.count = 0;
+  }
+  /* w: { height(x,z), kind(x,z) -> 0 none .. 1 full }, look: identity.grass */
+  update(x, z, ox, oz, w, look, key) {
+    const n = this.n, s = this.cell, cx = Math.floor(x / s), cz = Math.floor(z / s), all = key !== this.key || !(Math.abs(cx - this.cx) < n && Math.abs(cz - this.cz) < n); if (all) { this.ax = ox; this.az = oz; }   // written relative to an anchor, so a floating-origin rebase only moves the mesh
+    this.mesh.position.set(this.ax - ox, 0, this.az - oz); windU.uEye.value.set(x - this.ax, z - this.az, n * s * 0.5, 0); if (!all && cx === this.cx && cz === this.cz) return; const px = this.cx, pz = this.cz, half = n >> 1;
+    const tip = col(look.tip), root = col(look.root), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sv = new THREE.Vector3(), c = new THREE.Color(), im = this.mesh;
+    const put = (gx, gz) => { const slot = ((gz % n + n) % n) * n + (gx % n + n) % n, r1 = h2(gx, gz), r2 = h2(gx + 911, gz - 377), X = (gx + r1) * s, Z = (gz + r2) * s, patch = h2(Math.floor(gx / 9), Math.floor(gz / 9)) * 0.5 + h2(Math.floor(gx / 3) + 7, Math.floor(gz / 3)) * 0.5, k = w.kind(X, Z); let hgt = 0;
+      if (k > 0 && r1 < look.cover * (0.45 + patch * 0.9) * Math.min(1, k + 0.2)) hgt = look.h * (k < 0.5 ? 0.42 : 0.6 + patch * 0.9) * (0.7 + r2 * 0.6);
+      const y = hgt ? w.height(X, Z) : 0; im.setMatrixAt(slot, M4.compose(p.set(X - this.ax, y - 0.03, Z - this.az), q.setFromAxisAngle(up, r1 * 6.283), sv.set(hgt ? 0.75 + r2 * 0.5 : 0, hgt, hgt ? 0.75 + r2 * 0.5 : 0))); c.copy(root).lerp(tip, 0.35 + patch * 0.4 + r2 * 0.25); im.setColorAt(slot, c); };
+    for (let gz = cz - half; gz < cz + half; gz++) for (let gx = cx - half; gx < cx + half; gx++) if (all || gx < px - half || gx >= px + half || gz < pz - half || gz >= pz + half) put(gx, gz);
+    this.cx = cx; this.cz = cz; this.key = key; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
+  }
+  dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); }
+}

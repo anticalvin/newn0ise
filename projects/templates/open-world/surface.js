@@ -56,6 +56,7 @@ export function rasterizeTile(data, size) {
   }
   for (const { cls, pts, r, info } of roads) { if (cls.car) continue; paintBand(g, n, pts, 0, Math.max(cls.w, 1.6) / 2 + 0.3, SURF.PATH, (c, v) => c !== SURF.ROAD && stronger(c, v)); void r; void info; }
   for (const { r, cls, pts, info } of roads) { if (!cls.car) continue; paintBand(g, n, pts, 0, roadWidth(r, cls, info) / 2, SURF.ROAD, () => true); }
+  for (let e = 0, E = data.ends || []; e < E.length; e += 7) if (E[e + 6] === 0) { const c = [[E[e] / 10, E[e + 1] / 10], [E[e] / 10 + 0.01, E[e + 1] / 10]], R = E[e + 5] / 10; paintBand(g, n, c, 0, R + 0.6, SURF.ROAD, () => true); paintBand(g, n, c, R, R + 2.4, SURF.PAVEMENT, stronger); }   // turning circles
   for (let i = 0; i < g.length; i++) counts[g[i]]++;
   return { n, g, counts };
 }

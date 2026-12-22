@@ -67,7 +67,9 @@ function mountainTint(out, h, slope, x, z) {
   out.lerp(tmp2, 0.92 * k);
 }
 const clamp01 = v => Math.max(0, Math.min(1, v));
-const tmp = new THREE.Color(), ROAD_GROUND = C(0x4d4e50);
+/** The ground colours of the region being streamed (identity.js). Call before its tiles are built. */
+export function setLand(g) { DRY.set(g.dry); GREEN.set(g.green); PARK.set(g.park); WOOD.set(g.wood); DRYB.set(g.dryb); LUSH.set(g.lush); }
+const tmp = new THREE.Color(), mix5 = new THREE.Color(), ROAD_GROUND = C(0x4d4e50);
 export function landColor(h, slope, kind, out = tmp, wx = NaN, wz = NaN) {
   if (h < -0.5) return out.copy(SEA).lerp(SAND, Math.min(1, (h + 40) / 60) * 0.4);
   if (kind === 'water') return out.copy(SEA);
@@ -100,6 +102,7 @@ export function landMask(tile) {
   return mask;
 }
 
+const RING = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 1], [-1, 2], [-2, -1], [1, -2]], clampi = (v, n) => v < 0 ? 0 : v >= n ? n - 1 : v;
 /* stride 1 = full grid, 2 and 4 = coarser. Skirts hang 40 m below the edge so tiles of different LOD never show a crack. */
 export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
   const f = sub | 0 || 1, g = (hf.n - 1) * f, m = g / stride | 0, pos = [], col = [], idx = [], step = hf.step / f, hstep = hf.step;
@@ -109,7 +112,8 @@ export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
     if (stride > 1) { const q = stride * step / 2; h = Math.min(h, hf.at(x - q, z), hf.at(x + q, z), hf.at(x, z - q), hf.at(x, z + q)); }   // coarse ground sits low so roads and buildings are never buried
     const dx = hf.at(x + hstep, z) - hf.at(Math.max(0, x - hstep), z), dz = hf.at(x, z + hstep) - hf.at(x, Math.max(0, z - hstep));
     const slope = Math.hypot(dx, dz) / (2 * hstep);
-    landColor(hf.metro ? Math.min(h,95) : h, slope, mask[Math.round(j * stride / f) * hf.n + Math.round(i * stride / f)], tmp, hf.det ? hf.ox + x : NaN, hf.det ? hf.oz + z : NaN);
+    { const mi = Math.round(i * stride / f), mj = Math.round(j * stride / f), at = (a, b) => mask[clampi(mj + b, hf.n) * hf.n + clampi(mi + a, hf.n)], k0 = at(0, 0), hh = hf.metro ? Math.min(h, 95) : h, wx = hf.det ? hf.ox + x : NaN, wz = hf.det ? hf.oz + z : NaN;
+      landColor(hh, slope, k0, tmp, wx, wz); if (stride === 1) { mix5.copy(tmp); let w = 1; for (const [a, b] of RING) { const k = at(a, b); if (k === k0) { w++; continue; } mix5.multiplyScalar(w); landColor(hh, slope, k, tmp, wx, wz); mix5.add(tmp).multiplyScalar(1 / ++w); } tmp.copy(mix5); } }
     if (paved) { const f = paved(x, z, stride * step * 0.5); if (f > 0) { tmp.lerp(ROAD_GROUND, Math.min(0.95, f * 1.8)); if(stride===1)h-=Math.min(.17,f*.42); } }   // ground under and beside roads, pavements and buildings is never green: if it shows through, it shows grey
     pos.push(x, h, z); col.push(tmp.r, tmp.g, tmp.b);
   }

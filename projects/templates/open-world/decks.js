@@ -1,3 +1,4 @@
+import {tangent} from './roads.js';
 // Bin the rendered road triangles. Last contact selects the correct level
 // at a stacked crossing. Traffic can use its actual OSM way instead.
 export class Decks {
@@ -7,8 +8,7 @@ export class Decks {
   wall(pts,ys,off){
     let last=null;
     for(let i=0;i<pts.length;i++){
-      const p0=pts[Math.max(0,i-1)],p1=pts[Math.min(pts.length-1,i+1)],L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])||1;
-      const cur=[pts[i][0]-(p1[1]-p0[1])/L*off,pts[i][1]+(p1[0]-p0[0])/L*off,ys[i]];
+      const [dx,dz]=tangent(pts,i),cur=[pts[i][0]-dz*off,pts[i][1]+dx*off,ys[i]];
       if(last){const s=[...last,...cur];for(let x=Math.floor((Math.min(s[0],s[3])-2)/16);x<=Math.floor((Math.max(s[0],s[3])+2)/16);x++)for(let z=Math.floor((Math.min(s[1],s[4])-2)/16);z<=Math.floor((Math.max(s[1],s[4])+2)/16);z++){const k=x*128+z;(this.walls.get(k)||this.walls.set(k,[]).get(k)).push(s);}}
       last=cur;
     }

@@ -127,6 +127,23 @@ export function carveRoads(hf, tile) {
   }
   // the border samples are shared with the neighbouring tile and must stay exactly as the data has them, so the ground is never carved on the edge row or column (the cell next to it takes the ramp)
   for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i; if (bestW[k] > 0) hf.h[k] = src.h[k] + (bestY[k] - src.h[k]) * bestW[k]; }
+  meetDecks(hf, tile);
+}
+/* Where a street runs onto a bridge or ramp, the land meets the end of that deck exactly: the four samples round the joint move together, the ones further out ease back over 34 m.
+   A few passes settle joints that share samples (a dual carriageway). The tile border stays untouched. */
+export function meetDecks(hf, tile) {
+  const n = hf.n, step = hf.step, size = (n - 1) * step, ends = new Map();
+  for (const r of tile.roads) {
+    const cls = CLASSES[r.c]; if (!cls || !cls.car || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
+    for (const i of [0, r.p.length - 2]) { const k = r.p[i] + ',' + r.p[i + 1], e = ends.get(k) || { x: r.p[i] / 10, z: r.p[i + 1] / 10, y: null, street: false }; if (r.deck) e.y = (i ? r.deck.at(-1) : r.deck[0]) / 100; else e.street = true; ends.set(k, e); }
+  }
+  const joints = [...ends.values()].filter(e => e.street && e.y !== null && e.x > step && e.z > step && e.x < size - step && e.z < size - step && Math.abs(hf.at(e.x, e.z) - e.y) < 3);
+  for (let pass = 0; pass < 6; pass++) for (const e of joints) {
+    const d = e.y - hf.at(e.x, e.z); if (Math.abs(d) < 0.004) continue; const near = step * 1.45, far = near + 20;
+    for (let j = Math.max(1, Math.floor((e.z - far) / step)); j <= Math.min(n - 2, Math.ceil((e.z + far) / step)); j++) for (let i = Math.max(1, Math.floor((e.x - far) / step)); i <= Math.min(n - 2, Math.ceil((e.x + far) / step)); i++) {
+      const q = Math.hypot(i * step - e.x, j * step - e.z); if (q < far) hf.h[j * n + i] += d * (q <= near ? 1 : 1 - smooth01((q - near) / (far - near)));
+    }
+  }
 }
 
 
@@ -173,11 +190,12 @@ export function roadIndex(tile, height) {
 /* Road, sidewalk and centre-line ribbons for one tile, draped on `height(x,z)` (tile-local metres), which already contains the carved roads: ribbons just lie on it. */
 export function roadGeometries(tile, height, closed, decks) {
   const out = { major: acc(), minor: acc() }, ix = roadIndex(tile, height), E = tile.ends || [], inCircle = (x, z) => { for (let e = 0; e < E.length; e += 7) if (E[e + 6] === 0 && Math.hypot(E[e] / 10 - x, E[e + 1] / 10 - z) < E[e + 5] / 10 + 0.4) return true; return false; };
+  const mitre = endMitres(tile);
   for (const r of tile.roads) {
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
     const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]);
-    const sub = resample(pts, r.deck || !cls.car ? 5 : 3); if (sub.length < 2) continue;
+    const sub = resample(pts, r.deck || !cls.car ? 5 : 3); if (sub.length < 2) continue; const mt = mitre.get(r); if (mt) { sub.t0 = mt[0]; sub.t1 = mt[1]; }
     const deck = r.deck?.length===sub.length;
     const bridge = r.bridge && r.bridge !== 'no', carved = !bridge && !deck && cls.w >= 3;
     const h0 = height(sub[0][0], sub[0][1]), h1 = height(sub.at(-1)[0], sub.at(-1)[1]);
@@ -189,7 +207,7 @@ export function roadGeometries(tile, height, closed, decks) {
     if(!deck) for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] - (carved ? 9 : 0.5));
     const H = carved ? height : null;   // carved roads follow the ground exactly, edge by edge; bridges and tiny paths use the centre profile
     const col = new THREE.Color(closed.has(r.id) ? 0x7a2e2a : cls.col);
-    const floor = deck && !bridge ? (x, z) => height(x, z) + 0.03 : !deck && (bridge || !carved) ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // a deck or a path edge is never below the ground beside it
+    const floor = deck ? (x, z) => height(x, z) + 0.03 : bridge || !carved ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // no deck, bridge or path edge is ever below the land beside it
     const up = MAJOR.has(r.c) ? 0.02 : 0;   // where two roads lie on top of each other the bigger one wins, instead of both flickering
     if (!cls.car && !bridge) {
       // paths, footways and cycleways: never laid over a carriageway (OSM maps crossings and pavements as separate ways that run across and along the asphalt), so only the runs on open ground are drawn
@@ -201,7 +219,7 @@ export function roadGeometries(tile, height, closed, decks) {
         continue;
       }
       const ok = sub.map(q => !ix.cover(q[0], q[1], 0.3, null));
-      for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, sub.slice(i, j + 1), ys.slice(i, j + 1), width, 0, col, 0.06, H, floor); i = j + 1; }
+      for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, cut(sub, i, j), ys.slice(i, j + 1), width, 0, col, 0.06, H, floor); i = j + 1; }
       continue;
     }
     const start = a.p.length, firstIndex=a.i.length;
@@ -228,10 +246,10 @@ export function roadGeometries(tile, height, closed, decks) {
       // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
       if (info.sidewalk !== 'none' && (!bridge || deck)) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
         for (const side of [1, -1]) {
-          const ok = sub.map((q, i) => { const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+          const ok = sub.map((q, i) => { const [dx, dz] = tangent(sub, i);
             return !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id, 0, ys[i]) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); });
           for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; if (j > i) {
-            const run=sub.slice(i,j+1), levels=ys.slice(i,j+1);
+            const run=cut(sub,i,j), levels=ys.slice(i,j+1);
             ribbon(a,run,levels,1.6,off*side,sc,.1+up,H);
             ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xd1d0c9),.118+up,H);
           } i = j + 1; }
@@ -240,8 +258,8 @@ export function roadGeometries(tile, height, closed, decks) {
       // paint and barriers are laid in runs and stop where another carriageway on the same level overlaps (a slip road merging, two ways sharing a bridge), so lines never cross each other
       const lyr = Number(r.layer) || (bridge || deck ? 1 : 0);
       const clipped = (off, fn) => {
-        const ok = sub.map((q, i) => { const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; const x = q[0] - dz * off, z = q[1] + dx * off; return !inCircle(x, z) && !ix.coverSame(x, z, -0.2, r.id, lyr, ys[i]); });
-        for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; fn(sub.slice(i, j + 1), ys.slice(i, j + 1), i); i = j + 1; }
+        const ok = sub.map((q, i) => { const [dx, dz] = tangent(sub, i); const x = q[0] - dz * off, z = q[1] + dx * off; return !inCircle(x, z) && !ix.coverSame(x, z, -0.2, r.id, lyr, ys[i]); });
+        for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; fn(cut(sub, i, j), ys.slice(i, j + 1), i); i = j + 1; }
       };
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) {
         for (const side of [-1,1]) clipped(side*(width/2-.37), (sb, yb) => ribbon(a,sb,yb,.15,side*(width/2-.37),
@@ -252,7 +270,7 @@ export function roadGeometries(tile, height, closed, decks) {
       // Barriers: both sides of every highway, and along any road once it stands more than 1.1 m above the land beside it. They open where another road joins.
       { const fast = /^(motorway|trunk)$/.test(r.c), edge = width / 2 + (info.sidewalk !== 'none' ? 1.66 : 0.02);
         for (const side of [-1, 1]) { const off = side * edge, open = sub.map((q, i) => { if (fast) return false; if (!deck) return true; const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, nx = -(p1[1] - p0[1]) / L, nz = (p1[0] - p0[0]) / L; return ys[i] - height(q[0] + nx * (off + side), q[1] + nz * (off + side)) < 1.1; });
-          clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = sb.slice(i, j + 1), y2 = yb.slice(i, j + 1); barrier(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }); } }
+          clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = cut(sb, i, j), y2 = yb.slice(i, j + 1); barrier(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }); } }
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) { /* painted above */ } else if(cls.w>=6 && !cobble){
         const arterial=MAJOR.has(r.c)||r.c==='tertiary';
         const lanes=info.source==='mapped'?info.lanes:info.oneway?info.lanes:2;
@@ -340,7 +358,7 @@ function retaining(a, sub, ys, half, height) {
     quad(a, [[r[0], foot - 0.4, r[1]], [r[0], ys[i] - 0.02, r[1]], [l[0], ys[i] - 0.02, l[1]], [l[0], foot - 0.4, l[1]]], [0.44, 0.43, 0.4]);
   }
   for (const side of [-1, 1]) { let prev = null;
-    for (let i = 0; i < sub.length; i++) { const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, x = sub[i][0] - (p1[1] - p0[1]) / L * half * side, z = sub[i][1] + (p1[0] - p0[0]) / L * half * side, g = height(x, z), cur = [x, z, ys[i] + 0.06, Math.min(g, ys[i]) - 0.35, ys[i] - g];
+    for (let i = 0; i < sub.length; i++) { const [tx, tz] = tangent(sub, i), x = sub[i][0] - tz * half * side, z = sub[i][1] + tx * half * side, g = height(x, z), cur = [x, z, ys[i] + 0.06, Math.min(g, ys[i]) - 0.35, ys[i] - g];
       if (prev && (cur[4] > 0.16 || prev[4] > 0.16)) { const c = 0.47 + (i % 2) * 0.012, q = [[prev[0], prev[2], prev[1]], [cur[0], cur[2], cur[1]], [cur[0], cur[3], cur[1]], [prev[0], prev[3], prev[1]]]; quad(a, side > 0 ? q : q.reverse(), [c, c * 0.97, c * 0.91]); }
       prev = cur; } }
 }
@@ -364,6 +382,28 @@ function roadEnds(tile, height, out, decks) {
     } }
 }
 export const acc = () => ({ p: [], c: [], i: [] });
+/* Direction of travel at a point of a centre line. `t0` and `t1` on the line override its two ends, so two pieces that meet at a bend share one cross-cut and leave no wedge between them. */
+export function tangent(pts, i) {
+  const own = i === 0 ? pts.t0 : i === pts.length - 1 ? pts.t1 : null; if (own) return own;
+  const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)], dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L];
+}
+/* points i..j of a line, keeping its end directions */
+export function cut(pts, i, j) { const o = pts.slice(i, j + 1); if (i === 0) o.t0 = pts.t0; if (j === pts.length - 1) o.t1 = pts.t1; return o; }
+/* At every point where pieces of road end, pair the two that continue each other best and give both the bisecting direction. Map: road -> [start direction, end direction]. */
+export function endMitres(tile) {
+  const at = new Map(), out = new Map();
+  for (const r of tile.roads) {
+    const cls = CLASSES[r.c]; if (!cls || !cls.car || r.tunnel === 'yes' || r.tunnel === 'building_passage' || r.p.length < 4) continue; const n = r.p.length;
+    for (const e of [0, 1]) { const i = e ? n - 2 : 0; let j = i; do j += e ? -2 : 2; while (j > 0 && j < n - 2 && r.p[j] === r.p[i] && r.p[j + 1] === r.p[i + 1]); const x = r.p[j] - r.p[i], z = r.p[j + 1] - r.p[i + 1], L = Math.hypot(x, z); if (L < 1) continue; const k = r.p[i] + ',' + r.p[i + 1]; (at.get(k) || at.set(k, []).get(k)).push({ r, e, x: x / L, z: z / L }); }
+  }
+  for (const l of at.values()) {
+    if (l.length < 2) continue; const pairs = []; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const d = l[i].x * l[j].x + l[i].z * l[j].z; if (d < -0.3 && l[i].r !== l[j].r) pairs.push([d, l[i], l[j]]); }
+    pairs.sort((a, b) => a[0] - b[0]); const used = new Set();
+    for (const [, a, b] of pairs) { if (used.has(a) || used.has(b)) continue; used.add(a); used.add(b);
+      for (const [p, q] of [[a, b], [b, a]]) { const s = p.e ? -1 : 1, x = (p.x - q.x) * s, z = (p.z - q.z) * s, L = Math.hypot(x, z); const m = out.get(p.r) || out.set(p.r, [null, null]).get(p.r); m[p.e] = [x / L, z / L]; } }
+  }
+  return out;
+}
 export function resample(pts, maxLen) {
   const out = [pts[0]];
   for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / maxLen)); for (let k = 1; k <= n; k++) out.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
@@ -372,7 +412,7 @@ export function resample(pts, maxLen) {
 export function ribbon(a, pts, ys, w, offset, col, lift, H, floor) {
   const base = a.p.length / 3;
   for (let i = 0; i < pts.length; i++) {
-    const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+    const [dx, dz] = tangent(pts, i);
     const nx = -dz, nz = dx, y = ys[i] + lift;
     for (const s of [-1, 1]) { const x = pts[i][0] + nx * (offset + s * w / 2), z = pts[i][1] + nz * (offset + s * w / 2); a.p.push(x, H ? H(x, z) + 0.03 + lift : floor ? Math.max(y, floor(x, z)) : y, z); a.c.push(col.r, col.g, col.b); }
   }
@@ -383,7 +423,7 @@ export function bank(a, pts, ys, half, col) {
   for (const side of [-1, 1]) {
     const base = a.p.length / 3;
     for (let i = 0; i < pts.length; i++) {
-      const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)]; let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+      const [dx, dz] = tangent(pts, i);
       const x = pts[i][0] - dz * half * side, z = pts[i][1] + dx * half * side;
       a.p.push(x, ys[i] + 0.02, z, x - dz * 0.5 * side, ys[i] - 1.2, z + dx * 0.5 * side); a.c.push(col.r, col.g, col.b, col.r * 0.8, col.g * 0.8, col.b * 0.8);
     }
