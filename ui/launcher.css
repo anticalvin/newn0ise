@@ -131,8 +131,7 @@ html[data-device=mobile] body{
 [data-device=mobile] #library :is(.door,#tools a,.door h2,.door canvas){animation:none}
 [data-device=mobile] #library .door{
  display:flex;align-items:center;padding:0 16px;gap:12px;
- border-color:color-mix(in srgb,var(--hov) 16%,transparent);
- background:linear-gradient(108deg,#171719 35%,color-mix(in srgb,var(--hov) 14%,#161618))
+ background:#1c1c1e
 }
 [data-device=mobile] #library .door canvas{
  inset:-3% 0 auto auto;width:47%;opacity:.88;filter:none;
@@ -161,7 +160,25 @@ html[data-device=mobile] body{
  [data-device=mobile] .desktop #tools a small{display:none}
 }
 [data-device=mobile] .desktop main{display:none}
-[data-device=mobile] .desktop #tools a{background:linear-gradient(150deg,#171719 35%,color-mix(in srgb,var(--hov,#e2e2e2) 13%,#161618))}
 [data-device=mobile] .desktop #tools a svg{background:none;border:none;padding:0}
 [data-device=mobile] .desktop #library #tools a{gap:14px;font-size:14px}
 [data-device=mobile] #library .door :is(.n,.t,.d){z-index:1}
+
+/* one calm surface: black page, flat tiles, white marks. The art is the only thing that moves. */
+#library .door,#library #tools a{border:0;border-radius:22px;background:#1c1c1e;transition:background-color .18s,transform .4s cubic-bezier(.2,.9,.25,1.2)}
+#library .door:is(:hover,:focus-visible),#library #tools a:is(:hover,:focus-visible){background:#2c2c2e}
+#library .door::before,#library #tools a::before{display:none!important}
+#library .door .n{display:none}
+#library .door canvas{filter:grayscale(1) contrast(1.15) brightness(1.15)}
+#library .door .go,#library .door:is(:hover,:focus-visible) .go{color:#fff;border:0;background:#ffffff1f}
+#library #tools a svg,#library #tools a:is(:hover,:focus-visible) svg{stroke:#f5f5f7}
+#library #tools a{font-weight:500;color:#f5f5f7}
+.door h2{font-weight:700;letter-spacing:-.045em}
+[data-device=mobile] #library .door{padding:0 14px 0 20px}
+[data-device=mobile] #library .door canvas{opacity:.62}
+[data-device=mobile] .door h2{font-size:clamp(27px,min(8vw,4.4dvh),38px)}
+[data-device=mobile] .door .d{left:20px;color:#aeaeb2;font-weight:400;font-size:clamp(12px,3.4vw,14px)}
+[data-device=mobile] .door .go{width:32px;height:32px}
+[data-device=mobile] #library a:active{filter:none;transform:scale(.97);scale:none}
+@media(prefers-reduced-motion:reduce){#library .door,#library #tools a{transition:none}}
+[data-device=mobile] #library .door canvas{filter:grayscale(1) brightness(1.3)}

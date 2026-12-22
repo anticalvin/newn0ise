@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png"><meta name="theme-color" content="#050507"><script src="ui/update.js" defer></script>
 <link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css">
-<link rel="stylesheet" href="ui/room.css">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-select:none;user-select:none}html:not([data-room]) body>:not(#splash,script,noscript,[id^=n-],[class^=n-]){display:none}</style>
 <link rel="stylesheet" href="ui/entrance.css">
 </head>
 <body data-s="intro">
@@ -132,7 +132,9 @@ else{
  entrance.observe(sp,{attributes:true,attributeFilter:['class']});
  const ROOM='./assets/room.js?v=742ee733';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
- const load=()=>B.p||(B.p=import('./assets/room.js?v=742ee733').catch(()=>{
+ /* the room's stylesheet comes with the room, placed before the entrance's so the cascade stays the same */
+ const dress=()=>new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='ui/room.css';l.onload=()=>{document.documentElement.dataset.room='';ok()};l.onerror=no;document.querySelector('link[href^="ui/entrance.css"]').before(l)});
+ const load=()=>B.p||(B.p=dress().then(()=>import('./assets/room.js?v=742ee733')).catch(()=>{
   B.p=null;B.enter=false;sp.classList.add('ready');
   // A renderer failure already supplies a useful explanation and a working hub link.
   // Failed ES module evaluation is cached: retry by reloading, not by importing the same URL.
