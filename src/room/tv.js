@@ -35,9 +35,9 @@ export function createTV(scene,{interactive}){
   const osd=new THREE.Mesh(scr.geometry,new THREE.MeshBasicMaterial({map:overlay,transparent:true,depthWrite:false}));
   osd.position.z=.012;osd.userData.action='tv';g.add(osd);
   let next=0;
-  function preview(renderer,t,target){
+  function preview(renderer,t,target,fast=false){
     if(obj||t<next)return;
-    next=t+.125;
+    next=t+(fast?.5:.125);
     cam.lookAt(target.x*.55,.75,target.z*.55-.55);
     const previous=renderer.getRenderTarget();
     scr.visible=osd.visible=false;
