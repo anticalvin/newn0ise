@@ -68,6 +68,7 @@ import {createN0} from './studio-adapter.js';
 import {createSceneKit} from './scenekit.js';
 import {createModelPanel} from './model/panel.js';
 import {createRender} from './render3d.js';
+import {planDetailPng,flipPngRows} from './detail-png.js';
 import {createEditMode} from './editmode.js';
 import {buildGroup as buildModelGroup} from './model/three.js';
 import {evaluate as evaluateModel} from './model/eval.js';
@@ -195,11 +196,15 @@ let selBox=null;
 
 /* ---------- render targets ---------- */
 let rt=null,maskRT=null,curW=0,curH=0,needResize=true;
+const colourTarget=(w,h,samples)=>new THREE.WebGLRenderTarget(w,h,{
+  type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,
+  magFilter:THREE.LinearFilter,samples,depthBuffer:true,colorSpace:THREE.SRGBColorSpace
+});
+let detailControls=null,detailCaps=null,detailBusy=false;
 function makeTargets(w,h){
   if(rt)rt.dispose();if(maskRT)maskRT.dispose();
-  const mk=(samples)=>{const r=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,samples,depthBuffer:true,colorSpace:THREE.SRGBColorSpace});
-    r.depthTexture=new THREE.DepthTexture(w,h);return r;};
-  rt=mk(4);
+  rt=colourTarget(w,h,4);
+  rt.depthTexture=new THREE.DepthTexture(w,h);
   maskRT=new THREE.WebGLRenderTarget(w,h,{type:THREE.UnsignedByteType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true});
   maskRT.depthTexture=new THREE.DepthTexture(w,h); // a full-precision depth buffer: the walk camera's near/far ratio is large and a 16-bit one let far objects black out near ones in the mask
 }
@@ -215,7 +220,7 @@ function resize(){
   curW=W;curH=H;canvas.width=W;canvas.height=H;
   renderer.setPixelRatio(1);renderer.setSize(W,H,false);
   makeTargets(W,H);N0.setSize(W,H);
-  camera.aspect=W/H;viewOffY=-1;bump();
+  camera.aspect=W/H;viewOffY=-1;bump();refreshDetailPng();
 }
 let viewOffY=-1;
 function applyViewOffset(){
@@ -1232,6 +1237,16 @@ const rtTex=t=>renderer.properties.get(t).__webglTexture;
 /* ---------- main loop ---------- */
 let lastT=0,errN=0,frames=0;const hudLift=document.getElementById('hudBL'),hudLift2=document.getElementById('hudBR');
 const bgCol=new THREE.Color();
+/* The editor and the native still share these exact scene colors and fill lights. */
+function drawSceneColour(dst){
+  bgCol.set(S.bg);
+  renderer.setRenderTarget(dst);renderer.setClearColor(bgCol,1);renderer.clear();
+  const bi=S.bright==null?2:S.bright,bl=BRIGHT[bi]||BRIGHT[2],h0=hemi.intensity,e0=scene.environmentIntensity,fg=scene.fog,f0=fg?fg.far:0;
+  const kk=clamp(1.5-(h0+(e0||0)+key.intensity*.35),0,1);
+  hemi.intensity=h0+bl[0]*kk;scene.environmentIntensity=(e0||0)+bl[1]*kk;
+  if(fg)fg.far=f0*(1+(FOGK[bi]-1)*kk);
+  try{renderer.render(scene,camera);}finally{hemi.intensity=h0;scene.environmentIntensity=e0;if(fg)fg.far=f0;}
+}
 function frame(ts){
   requestAnimationFrame(frame);
   if(!renderer||document.hidden)return;
@@ -1263,9 +1278,7 @@ function frame(ts){
     SURF.tick(t);MAT.tick(t);LGT.tick(t,dt);if(BLD)BLD.tick(dt);
     S.animating=!!(SURF.any()||S.walk||S.spin||(typeof sim!=='undefined'&&sim.playing)||(typeof stRec!=='undefined'&&stRec.state==='recording')||AUTO.on||S.objs.some(o=>(o.kind==='viz'&&o.vis)||(o.kind==='relief'&&o.meta&&(o.meta.breathe||o.meta.furMats))));
     if(S.animating){S.ver++;N0.SRC.ver=S.ver;S.liveUntil=performance.now()+120;}
-    bgCol.set(S.bg);
-    renderer.setRenderTarget(rt);renderer.setClearColor(bgCol,1);renderer.clear();
-    {const bi=S.bright==null?2:S.bright,bl=BRIGHT[bi]||BRIGHT[2],h0=hemi.intensity,e0=scene.environmentIntensity,fg=scene.fog,f0=fg?fg.far:0;const kk=clamp(1.5-(h0+(e0||0)+key.intensity*.35),0,1);hemi.intensity=h0+bl[0]*kk;scene.environmentIntensity=(e0||0)+bl[1]*kk;if(fg)fg.far=f0*(1+(FOGK[bi]-1)*kk);renderer.render(scene,camera);hemi.intensity=h0;scene.environmentIntensity=e0;if(fg)fg.far=f0;}
+    drawSceneColour(rt);
     const wantMask=S.fx&&!S.hold&&S.mask.mode===2&&!(S.engine!=='stack'&&anyLook());
     if(wantMask)renderSelMask();
     renderer.setRenderTarget(null);
@@ -1306,7 +1319,7 @@ function boot3d(){
   if(!renderer)return;
   setupEnv();
   N0.attach(gl,canvas);
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();noGL('The graphics context was lost. Reload to continue.');});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();noGL('The graphics context was lost. Reload to continue.');refreshDetailPng();});
   requestAnimationFrame(frame);
 }
 
@@ -2849,12 +2862,91 @@ async function deliver(blob,name){
 }
 async function waitFrames(n){for(let i=0;i<n;i++)await tick();}
 async function exportImage(scale,withFx){
+  if(detailBusy){toast('Wait for the detail PNG to finish.');return;}
   const viewLabel=cameraViewFileLabel(savedCameraViews,cameraPose());
   const q0=S.q,fx0=S.hold;S.exporting=true;S.big=true;S.q=Math.min(1,q0)*scale;if(!withFx)S.hold=true;needResize=true;
   await waitFrames(4);
   const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
   S.exporting=false;S.big=false;S.q=q0;S.hold=fx0;needResize=true;
   if(blob)await deliver(blob,`n0ise-studio-${viewLabel?viewLabel+'-':''}${Date.now().toString(36)}.png`);else toast('Export failed.');
+}
+function detailPlan(){
+  if(!window.__renderer?.ok||!rt||gl.isContextLost())return null;
+  if(!detailCaps){
+    const [vw,vh]=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+    const edge=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+    let sampleCounts=[];
+    try{
+      const color=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES);
+      const depth=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,gl.SAMPLES);
+      sampleCounts=[...color].filter(n=>depth.includes(n));
+    }catch(_){/* a single-sample target still draws native pixels */}
+    detailCaps={maxWidth:Math.min(edge,vw),maxHeight:Math.min(edge,vh),sampleCounts,transmissionSamples:renderer.capabilities.samples};
+  }
+  const lowMemory=navigator.deviceMemory>0&&navigator.deviceMemory<=4;
+  return planDetailPng({...detailCaps,width:curW,height:curH,
+    small:lowMemory||matchMedia('(pointer:coarse)').matches,transmissionScale:renderer.transmissionResolutionScale});
+}
+function refreshDetailPng(){
+  if(!detailControls||detailBusy)return;
+  const {button,dimensions}=detailControls,plan=detailPlan();
+  button.disabled=!plan;
+  dimensions.textContent=plan?plan.width+' × '+plan.height+' native pixels':
+    window.__renderer?.ok?'This view is already at the detail limit on this device.':'Detail PNG needs WebGL 2.';
+}
+function detailPixels(plan){
+  const {width:w,height:h,samples,transmissionScale}=plan;
+  const still=colourTarget(w,h,samples),G=N0.GLH;
+  const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel();
+  const clear=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha();
+  const gridWas=grid.visible,glassWas=renderer.transmissionResolutionScale;
+  let out=null;
+  try{
+    // Use the live camera/projected framing without setting its aspect, pose, or view offset.
+    // Re-use its id as well: Three keys its glass pass's temporary texture by camera.
+    grid.visible=false;renderer.transmissionResolutionScale=transmissionScale;
+    renderer.setRenderTarget(still);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('This device cannot allocate that picture size.');
+    drawSceneColour(still);
+    renderer.setRenderTarget(null);renderer.resetState();
+    out=G.mkRT(w,h);
+    N0.blit(rtTex(still.texture),out);
+    const rgba=new Uint8Array(w*h*4);
+    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw new Error('The graphics device could not finish the picture.');
+    return flipPngRows(rgba,w,h);
+  }finally{
+    grid.visible=gridWas;renderer.transmissionResolutionScale=glassWas;
+    if(out)G.freeRT(out);
+    renderer.resetState();renderer.setRenderTarget(target,face,mip);renderer.setClearColor(clear,alpha);
+    still.dispose();
+  }
+}
+async function exportDetailPng(){
+  if(detailBusy||S.exporting||stRec.busy){toast('Finish the current picture or recording first.');return;}
+  const {button,status}=detailControls;
+  if(!detailPlan()){refreshDetailPng();return;}
+  detailBusy=true;button.disabled=true;status.textContent='Drawing a separate, full-resolution frame…';
+  let out=null;
+  try{
+    await waitFrames(2); // let the progress label paint before GPU readback
+    const plan=detailPlan();
+    if(!plan)throw new Error('The view changed. Try again from the angle you want.');
+    const {width:w,height:h}=plan,rgba=detailPixels(plan);
+    out=document.createElement('canvas');out.width=w;out.height=h;
+    const ctx=out.getContext('2d');if(!ctx)throw new Error('The image was too large to encode here.');
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer),w,h),0,0);
+    const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));
+    if(!blob)throw new Error('PNG encoding did not finish.');
+    await deliver(blob,'n0ise-detail-'+w+'x'+h+'.png');
+    status.textContent='Ready: '+w+' × '+h+' native pixels.';
+  }catch(e){
+    console.warn('Detail PNG',e);
+    status.textContent='No detail PNG saved. '+(e?.message||'Try the 1× viewport PNG.');
+  }finally{
+    if(out)out.width=out.height=1;
+    detailBusy=false;refreshDetailPng();
+  }
 }
 const stRecBtns={live:null,turn:null,mode:''};
 const stRec=createRecorder({cap:180,warn:165,
@@ -2909,6 +3001,15 @@ function buildExportPane(){
   chipRow(s,[['1','1×'],['2','2×']],v=>String(scale)===v,v=>{scale=+v;});
   const a=el('div','chips');a.style.marginTop='6px';
   a.append(btn('PNG with look','pri',()=>exportImage(scale,true)),btn('PNG original','',()=>exportImage(scale,false)));s.appendChild(a);
+  const detail=sec(p,'Native detail');
+  const detailNote=el('div','note','Draw the same view at higher resolution for close crops. Includes scene lighting, materials and Surface FX. No Screen FX or editor guides.');
+  detailNote.id='detail-png-note';
+  const dimensions=el('div','note');dimensions.id='detail-png-size';
+  const detailStatus=el('div','note');detailStatus.setAttribute('role','status');
+  const detailButton=btn('Detail PNG','pri',exportDetailPng);
+  detailButton.id='detail-png';detailButton.style.minHeight='44px';detailButton.disabled=true;detailButton.setAttribute('aria-describedby',detailNote.id+' '+dimensions.id);
+  detail.append(detailNote,dimensions,detailButton,detailStatus);
+  detailControls={button:detailButton,dimensions,status:detailStatus};refreshDetailPng();
   const v=sec(p,'Video');
   let secs=8;sliderRow(v,'Turntable (s)',()=>secs,x=>{secs=x;},3,20,1);
   const b=el('div','chips');
