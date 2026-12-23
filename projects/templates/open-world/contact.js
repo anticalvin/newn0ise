@@ -11,7 +11,7 @@ export class Contact {
   knock(dx, dz, force) { const m = this.w.a.character, y = this.w.walker.yaw; m?.push?.(dx * Math.cos(y) - dz * Math.sin(y), dx * Math.sin(y) + dz * Math.cos(y), force); }
   update(dt) {
     const w = this.w, p = w.walker, T = w.sim.time, B = p.bump, H = this.wall; if (H) { H.t += dt; if (H.t > H.dur) this.wall = null; }
-    if (B) { this.knock(-B.x, -B.z, clamp(B.force * .34, .5, 2)); if (B.force > 2.4) { w.a.fx?.play?.('thud', clamp(B.force / 9, .2, .7)); if (B.force > 4) w.a.hap?.(); } if (B.force > 1.9 && w.brawl.weapon === 'fists') this.wall = { t: 0, dur: .3 + B.force * .06, x: p.x + B.x * .37, z: p.z + B.z * .37, y: p.y + 1.18, sx: -B.z, sz: B.x }; }
+    if (B) { this.knock(-B.x, -B.z, clamp(B.force * .34, .5, 2)); if (B.force > 2.4) { w.a.fx?.play?.('thud', clamp(B.force / 9, .2, .7)); if (B.force > 4) w.a.hap?.(); } if (B.force > 1.9 && w.brawl.weapon === 'fists') this.wall = { t: 0, dur: .3 + B.force * .06, x: p.x + B.x * .42, z: p.z + B.z * .42, y: p.y + 1.36, sx: -B.z, sz: B.x }; }
     if ((this.lookT -= dt) <= 0) { this.lookT = .3; this.look = null; let best = 6; for (const a of w.sim.actors.values()) { if (a.kind !== 'ped' || a.tier !== 'near') continue; const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz), t = wrap(Math.atan2(dx, dz) - p.yaw); if (d < best && Math.abs(t) < 1.5) { best = d; this.look = t; } } }
     if (p.m || p.swimming || w.home || w.driving) return; for (const [id, t] of this.met) if (t < T) this.met.delete(id);
     for (const a of w.sim.actors.values()) {

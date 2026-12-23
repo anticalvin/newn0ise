@@ -37,7 +37,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------- keyframed actions (partial poses; unspecified bones stay on the locomotion pose) ----------
 // a boxer's guard: elbows down by the ribs, the rear fist at the chin, the lead fist a hand's length further out. The twist on the upper arm brings the fists in front of the face, not the elbows out.
-const GUARD = { uaR: [-0.6, 0.42, -0.13], laR: [-2.2, 0, 0], uaL: [-0.92, -0.32, 0.12], laL: [-1.72, 0, 0] };
+const GUARD = { uaR: [-0.42, 0.55, -0.1], laR: [-2.25, 0, 0], uaL: [-0.5, 0.2, 0.1], laL: [-1.95, 0, 0] };
 const mk = (dur, keys, o = {}) => ({ dur, keys, fadeIn: 0.04, fadeOut: 0.12, snap: 0.045, ...o });
 export const ACTIONS = {
   jab: mk(0.34, [[0, {}], [0.06, { uaL: [-0.7, 0, 0.1], laL: [-2.1, 0, 0], chest: [0, 0.15, 0], hips: [0, 0.1, 0] }],
@@ -326,7 +326,7 @@ export class Character {
     const st = this.stW;
     if (st > 0.001) {
       const bn = Math.sin(this.t * 7.5) * 0.012, add = (b, ax, ay, az, w = st) => { const i = BI[b] * 3; L[i] += ax * w; L[i + 1] += ay * w; L[i + 2] += az * w; }, mix = (b, x, y, z, w = st) => { const i = BI[b] * 3; L[i] = lerp(L[i], x, w); L[i + 1] = lerp(L[i + 1], y, w); L[i + 2] = lerp(L[i + 2], z, w); };
-      add('bpos', 0, -0.09 + bn * (1 - k), 0); const sw = Math.sin(this.t * 2.1) * (1 - k); add('spine', 0.1, 0, sw * .025); add('hips', 0, -0.42, 0); add('chest', 0.05, -0.12 + sw * .03, 0); add('head', 0.07, 0.5, 0); add('bpos', sw * .018, 0, 0);
+      add('bpos', 0, -0.045 + bn * (1 - k), 0); const sw = Math.sin(this.t * 2.1) * (1 - k); add('spine', 0.03, 0, sw * .025); add('hips', 0, -0.42, 0); add('chest', 0.05, -0.12 + sw * .03, 0); add('head', 0.07, 0.5, 0); add('bpos', sw * .018, 0, 0);
       if (gl < 0.5) { add('thL', -0.32 * (1 - k * 0.6), 0, 0.08); add('thR', 0.2 * (1 - k * 0.6), 0, -0.08); add('shL', 0.45, 0, 0); add('shR', 0.5, 0, 0); }
       const gb = Math.sin(this.t * 7.5 + .8) * .03 + Math.sin(this.t * 3.1) * .03; mix('uaR', GUARD.uaR[0] + gb * .6, GUARD.uaR[1], GUARD.uaR[2], st); mix('laR', GUARD.laR[0] - gb, 0, 0, st); mix('uaL', GUARD.uaL[0] - gb, GUARD.uaL[1], GUARD.uaL[2], st); mix('laL', GUARD.laL[0] + gb * 1.6, 0, 0, st);   // the hands are never still
     }
