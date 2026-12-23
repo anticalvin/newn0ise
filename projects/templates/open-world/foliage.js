@@ -111,6 +111,21 @@ export const PLANTING = {
   highveld: { wood: [['gum', 4], ['oak', 4], ['jacaranda', 3], ['thorn', 2]], garden: [['jacaranda', 5], ['oak', 5], ['gum', 1], ['thorn', 1]], open: [['thorn', 5], ['gum', 2], ['oak', 2]], low: [['shrub', 5], ['aloe', 2], ['bush', 3]], tuft: 'goldgrass', coast: [['oak', 1]], street: ['jacaranda', 'oak', 'jacaranda'] },
   coast: { wood: [['flatcrown', 4], ['mango', 4], ['palm', 2], ['banana', 3]], garden: [['mango', 3], ['palm', 4], ['flatcrown', 2], ['banana', 3]], open: [['flatcrown', 3], ['banana', 3], ['palm', 3]], low: [['bush', 5], ['fern', 4], ['bougain', 2], ['banana', 2]], tuft: 'cane', coast: [['palm', 5], ['banana', 2]], street: ['palm', 'flatcrown', 'palm'] }
 };
+/* What grows where nobody planted anything. tree: chance of one anywhere, grove: chance inside a grove, from: how rare groves are (0..1), low / tuft / rock: chances of the rest.
+   Cape mountains are fynbos with trees only in the kloofs; the Highveld and the Drakensberg are grass; thorn trees belong to the bushveld. */
+const VELD = {
+  cape: { tree: .0008, grove: .07, from: .7, trees: [['milkwood', 3], ['pine', 2], ['silver', 2]], low: .3, lows: [['shrub', 9], ['protea', 6], ['bush', 2], ['aloe', .25]], tuft: .2, top: 620 },
+  highveld: { tree: .0012, grove: .05, from: .72, trees: [['thorn', 5], ['gum', 3]], low: .025, lows: [['shrub', 6], ['bush', 2], ['aloe', 1]], tuft: .2, top: 1900 },
+  berg: { tree: .0003, grove: .1, from: .76, trees: [['oak', 4], ['thorn', 1], ['snag', .3]], low: .03, lows: [['shrub', 5], ['bush', 3], ['protea', 1.4], ['aloe', .4]], tuft: .26, top: 2000 },
+  bushveld: { tree: .035, grove: .09, from: .5, trees: [['thorn', 6], ['flatcrown', 3], ['snag', .3]], low: .1, lows: [['bush', 6], ['shrub', 4], ['aloe', 1]], tuft: .16, top: 2200 },
+  coast: { tree: .012, grove: .14, from: .52, trees: [['flatcrown', 6], ['mango', 2], ['banana', 1.4], ['palm', .5]], low: .16, lows: [['bush', 7], ['fern', 3], ['aloe', .6]], tuft: .14, top: 1200 },
+  karoo: { tree: .0004, grove: .02, from: .78, trees: [['thorn', 1]], low: .1, lows: [['shrub', 8], ['spekboom', 2], ['aloe', 1], ['cactus', .15]], tuft: .06, top: 2500 }
+};
+/* one spot of veld: what stands there, or null. r: 0..1, q: 0..1 for the kind, grove: 0..1 smooth noise. Steep ground turns to rock. */
+export function veld(style, h, slope, r, q, grove) {
+  const V = VELD[style] || VELD.cape, rock = .006 + Math.min(.3, slope * slope * .3), steep = Math.max(0, 1 - Math.max(0, slope - .45) * 1.6), wood = h < V.top && slope < .75 ? (grove > V.from ? V.grove : V.tree) : 0;
+  if ((r -= rock) < 0) return 'rock'; if ((r -= wood) < 0) return choose(V.trees, q); if ((r -= V.low * steep) < 0) return choose(V.lows, q); if ((r -= V.tuft * steep) < 0) return 'tuft'; return null;
+}
 export const choose = (list, r) => { let s = 0; for (const e of list) s += e[1]; r *= s; for (const e of list) if ((r -= e[1]) < 0) return e[0]; return list[0][0]; };
 
 /* Grass around the player: a wrapping grid of tufts. Moving one cell only rewrites the row that wrapped, so the cost stays flat however far you walk. */

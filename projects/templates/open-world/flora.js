@@ -4,7 +4,7 @@
 // Species are low-poly stand-ins chosen for the region: umbrella stone pines and gums in plantations, oaks and planes in gardens, palms on the coast and in
 // suburbs, fynbos shrubs, restios and proteas on the slopes, sandstone and granite boulders, dune grass and beach rocks. One InstancedMesh per species per tile.
 import * as THREE from 'three';
-import { plants, foliageMaterial, PLANTING, choose, windU } from './foliage.js';
+import { plants, foliageMaterial, PLANTING, choose, veld, windU } from './foliage.js';
 
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export const KIND = { open: 0, wood: 1, scrub: 2, rock: 3, park: 4, residential: 5, beach: 6, built: 7, pitch: 8, water: 9, crop: 10 };
@@ -45,7 +45,10 @@ export class Flora {
   }
   /* Build the clutter of one region tile. H(x,z): tile-local ground height. ok(x,z,r): the surface raster says a plant may stand here (tile-local).
      dense: 1 for near tiles, about 0.5 for mid tiles (shrubs and tufts are skipped there). Returns a Group, or null. */
+  /* where groves stand: smooth in region metres, so tiles and chunks agree */
+  grove(x, z) { const f = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (h2(i, j) * (1 - s) + h2(i + 1, j) * s) * (1 - t) + (h2(i, j + 1) * (1 - s) + h2(i + 1, j + 1) * s) * t; }; return f(x / 170, z / 170) * .7 + f(x / 60 + 9, z / 60) * .3; }
   build(t, H, ok, dense = 1) {
+    const wild = t.data.country, bare = this.wildStyle || this.style, ox = t.data.tx * 1000, oz = t.data.tz * 1000;
     const T = t.data.size || 1000, L = t.land ||= landRaster(t.data, T), P = PLANTING[this.style] || PLANTING.cape, lists = {}, push = (sp, x, y, z, s, yaw, tint) => (lists[sp] || (lists[sp] = [])).push([x, y, z, s, yaw, tint]);
     const step = dense >= 1 ? 6.5 : 11, seedX = t.data.tx * 977, seedZ = t.data.tz * 613;
     for (let gz = 0; gz < T / step; gz++) for (let gx = 0; gx < T / step; gx++) {
@@ -61,6 +64,7 @@ export class Flora {
       const tree = list => choose(list, h2(gx + seedX + 5, gz + seedZ + 71)), low = () => choose(P.low, h2(gx + seedX + 9, gz + seedZ + 37)), tuft = P.tuft;
       if (kind === KIND.beach) { if (r3 < 0.03) pick = 'granite'; else if (r3 < 0.12) pick = 'tuft'; }
       else if (coast && h < 4.5 && kind !== KIND.rock) { if (kind === KIND.park && r3 < 0.05) { pick = tree(P.coast); rad = 1.6; } else continue; }
+      else if (wild && kind !== KIND.wood && kind !== KIND.park && kind !== KIND.residential && kind !== KIND.rock) { pick = veld(bare, h, sl, r3, h2(gx + seedX + 5, gz + seedZ + 71), this.grove(ox + x, oz + z)); rad = 1.8; }
       else if (coast && kind === KIND.open) { if (r3 < 0.26) pick = tuft; else if (r3 < 0.4) pick = low(); else if (r3 < 0.47) { pick = tree(P.coast); rad = 1.6; } }
       else if (kind === KIND.rock || sl > 1.1) { if (r3 < 0.32) pick = 'rock'; else if (r3 < 0.44) pick = 'shrub'; else if (r3 < 0.5) pick = 'tuft'; }
       else if (kind === KIND.wood) { if (r3 < 0.4) pick = tree(P.wood); else if (r3 < 0.42) pick = 'snag'; else if (r3 < 0.62) pick = low(); rad = 2.4; }
@@ -79,7 +83,7 @@ export class Flora {
       if (pick === 'rock' || pick === 'granite') rad = 1.4;
       if (ok && !ok(x, z, small ? 0.6 : rad)) continue;
       const tint = 0.84 + r1 * 0.32, sc = pick === 'rock' || pick === 'granite' ? 0.5 + r1 * r1 * 2.2 : small ? 0.6 + r2 * 0.9 : s;
-      push(pick, x, h - (pick === 'rock' || pick === 'granite' ? 0.15 * sc : 0.05), z, sc, yaw, tint);
+      push(pick, x, h - (pick === 'rock' || pick === 'granite' ? (0.15 + Math.min(1, sl)) * sc : 0.05 + sl * .25), z, sc, yaw, tint);
     }
     const g = new THREE.Group(); g.name = 'flora'; let n = 0;
     const Mx = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
@@ -97,15 +101,12 @@ export class Flora {
     const lists = {}, push = (sp, a) => (lists[sp] || (lists[sp] = [])).push(a), S = 1000, step = dense >= 1 ? 11 : 16;
     for (let gz = 0; gz < S / step; gz++) for (let gx = 0; gx < S / step; gx++) {
       const r1 = h2(gx + c.tx * 977, gz + c.tz * 613), r2 = h2(gx * 3 + c.tx * 977 + 17, gz * 5 + c.tz * 613 + 29), r3 = h2(gx + c.tx * 977 + 101, gz + c.tz * 613 + 211);
-      const x = (gx + 0.15 + r1 * 0.7) * step, z = (gz + 0.15 + r2 * 0.7) * step, h = H(x, z); if (h < 1.5 || h > 2600) continue;
+      const x = (gx + 0.15 + r1 * 0.7) * step, z = (gz + 0.15 + r2 * 0.7) * step, h = H(x, z); if (h < 1.5 || h > 3300) continue;
       const sl = Math.hypot(H(x + 6, z) - H(x - 6, z), H(x, z + 6) - H(x, z - 6)) / 12;
-      let pick = null; const wet = 1 / dryness;
-      if (sl > 0.7) { if (r3 < 0.25) pick = 'rock'; else if (r3 < 0.32) pick = 'shrub'; }
-      else if (dryness > 1.5) { if (r3 < 0.07) pick = 'shrub'; else if (r3 < 0.13) pick = 'tuft'; else if (r3 < 0.15) pick = 'rock'; else if (r3 < 0.153) pick = 'snag'; }   // Karoo, Kalahari edge: sparse bushes, stones
-      else { if (r3 < 0.012 * wet) pick = h > 1200 ? 'gum' : r1 < 0.6 ? 'oak' : 'gum'; else if (r3 < 0.06 * wet + 0.012) pick = 'shrub'; else if (r3 < 0.14 * wet + 0.012) pick = 'tuft'; else if (r3 < 0.15 * wet + 0.012) pick = 'rock'; }
-      if (!pick || (dense < 1 && (pick === 'shrub' || pick === 'tuft')) || nearRoad(x, z)) continue;
-      const big = pick === 'oak' || pick === 'gum', sc = pick === 'rock' ? 0.5 + r1 * r1 * 2 : big ? 0.7 + r2 * 0.6 : 0.6 + r2 * 0.9;
-      push(pick, [x, h - (pick === 'rock' ? 0.15 * sc : 0.05), z, sc, r3 * 6.283, (dryness > 1.5 ? 0.95 : 0.85) + r1 * 0.3]);
+      let pick = veld(this.wildStyle || this.style, h, sl, r3, h2(gx + c.tx * 977 + 5, gz + c.tz * 613 + 71), this.grove(c.ox + x, c.oz + z));
+      if (!pick || (dense < 1 && this.S[pick].small) || nearRoad(x, z)) continue;
+      const big = !this.S[pick].small && pick !== 'rock', sc = pick === 'rock' ? 0.5 + r1 * r1 * 2 : big ? 0.7 + r2 * 0.6 : 0.6 + r2 * 0.9;
+      push(pick, [x, h - (pick === 'rock' ? (0.15 + Math.min(1, sl)) * sc : 0.05 + sl * .25), z, sc, r3 * 6.283, (dryness > 1.5 ? 0.95 : 0.85) + r1 * 0.3]);
     }
     const g = new THREE.Group(), Mx = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(); let n = 0;
     for (const [sp, list] of Object.entries(lists)) { const m = new THREE.InstancedMesh(this.S[sp].geo, this.mat, list.length); m.userData.species = sp; list.forEach(([x, y, z, s, yaw, tint], i) => { m.setMatrixAt(i, Mx.compose(p.set(x, y, z), q.setFromAxisAngle(up, yaw), sv.set(s, s, s))); m.setColorAt(i, col.setRGB(tint, tint * (dryness > 1.5 ? 0.95 : 1), tint * 0.85)); }); m.castShadow = sp === 'oak' || sp === 'gum'; m.computeBoundingSphere(); this.light(m, sp); g.add(m); n += list.length; }

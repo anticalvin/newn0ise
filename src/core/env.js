@@ -65,7 +65,7 @@ export class Environment {
     if (this.sky.material.uniforms.uCape.value) {
       // the streamed world is lit like a photograph: one strong sun, little fill, so shade is shade. The fill is the sky's blue by day and goes cool as the sun warms.
       const golden = Math.exp(-((e / .26) ** 2)) * smooth(-.1, .1, e), day = this.day, over = smooth(.55, 1, p.cloud);
-      this.hemi.intensity = lerp(.62, .80 + .16 * golden + .35 * over, day); this.hemi.color.setRGB(lerp(.62, .60, day), lerp(.74, .76, day), 1); this.hemi.color.lerp(new THREE.Color(1, .94, .86), .6 * day); this.hemi.groundColor.setRGB(.74, .62, .48);
+      this.hemi.intensity = lerp(.62, .98 + .1 * golden + .3 * over, day); this.hemi.color.setRGB(lerp(.62, .60, day), lerp(.74, .76, day), 1); this.hemi.color.lerp(new THREE.Color(1, .94, .86), .6 * day); this.hemi.groundColor.setRGB(.74, .62, .48);
       this.scene.environmentIntensity = lerp(.34, .52 + .12 * golden, day);
       if (!moon) { this.sun.color.setRGB(1, lerp(.93, .56, golden), lerp(.80, .25, golden)); this.sun.intensity = lerp(5.4, 5.0, golden) * smooth(-.02, .16, e) * (1 - .82 * over); }
     }

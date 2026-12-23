@@ -23,7 +23,7 @@ export class HeightField {
     const n = this.n, fx = Math.min(n - 1.0001, Math.max(0, x / this.step)), fz = Math.min(n - 1.0001, Math.max(0, z / this.step));
     const i = fx | 0, j = fz | 0, tx = fx - i, tz = fz - j, h = this.h;
     const b = (h[j * n + i] * (1 - tx) + h[j * n + i + 1] * tx) * (1 - tz) + (h[(j + 1) * n + i] * (1 - tx) + h[(j + 1) * n + i + 1] * tx) * tz;
-    if (this.det) { const e = Math.min(x, z, this.size - x, this.size - z); if (e <= 0) return b; const sl = Math.hypot(h[j * n + i + 1] - h[j * n + i], h[(j + 1) * n + i] - h[j * n + i]) / this.step; return b + this.det(this.ox + x, this.oz + z, b, sl) * (e >= 8 ? 1 : e / 8); }   // fades to zero at the tile edge so neighbouring tiles still agree exactly   // synthesised rock detail: see mountainDetail
+    if (this.det) { const e = Math.min(x, z, this.size - x, this.size - z); if (e <= 0) return b; const sl = Math.hypot(h[j * n + i + 1] - h[j * n + i], h[(j + 1) * n + i] - h[j * n + i]) / this.step; return b + this.det(this.ox + x, this.oz + z, b, sl) * smooth(0, this.fade || 8, e); }   // fades to zero at the tile edge so neighbouring tiles still agree exactly   // synthesised rock detail: see mountainDetail
     return b;
   }
   /* turn on detail synthesis for a tile that has high ground (set ox, oz = the tile origin in region metres). Returns whether it applies. */
@@ -69,6 +69,10 @@ function mountainTint(out, h, slope, x, z) {
 }
 const clamp01 = v => Math.max(0, Math.min(1, v));
 /** The ground colours of the region being streamed (identity.js). Call before its tiles are built. */
+/* the rock and what grows on it: Cape sandstone and fynbos, Drakensberg basalt over pale cave sandstone under green grass, the reddish quartzite of the northern escarpment */
+const ROCKS = { cape: [0xa8977c, 0x9a6e48, 0x4e483d, 0x7a7d58, 0x6f7340, 0x8a8650, 0x3b5a34, 0x55663a, 0xc2b295], berg: [0x8d8573, 0x776853, 0x3d3b37, 0x6f7648, 0x6e8038, 0x8c8b45, 0x3a5a30, 0x5d7236, 0x8f9250], escarp: [0xa38a74, 0xa1603f, 0x54443a, 0x7a7d4c, 0x5f7a38, 0x7f8544, 0x2f5a2c, 0x4d6c33, 0x9c8a62] };
+export const rockOf = (lat, lon) => lon > 27.3 && lat < -27.8 ? 'berg' : lon > 26.5 && lat >= -27 ? 'escarp' : 'cape';
+export function setRock(k) { [SS_PALE, SS_WARM, SS_DARK, LICHEN, FYNBOS, FYNBOS2, FOREST, SCRUB, PLATEAU].forEach((c, i) => c.set(ROCKS[k][i])); }
 export function setLand(g) { DRY.set(g.dry); GREEN.set(g.green); PARK.set(g.park); WOOD.set(g.wood); DRYB.set(g.dryb); LUSH.set(g.lush); }
 const CROP = { crop0: C(0xb49a55), crop1: C(0x6f8a3c), crop2: C(0x8a6a48), crop3: C(0x9aa04e), vineyard: C(0x8f7c55), orchard: C(0x7c7a4a), wetland: C(0x5d6f45) };   // stubble, green maize, ploughed earth, young wheat
 const tmp = new THREE.Color(), mix5 = new THREE.Color(), ROAD_GROUND = C(0x4d4e50);
@@ -112,7 +116,7 @@ export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
   const grid = (m + 1) * (m + 1);
   for (let j = 0; j <= m; j++) for (let i = 0; i <= m; i++) {
     const x = i * stride * step, z = j * stride * step; let h = hf.at(x, z);
-    if (stride > 1) { const q = stride * step / 2; h = Math.min(h, hf.at(x - q, z), hf.at(x + q, z), hf.at(x, z - q), hf.at(x, z + q)); }   // coarse ground sits low so roads and buildings are never buried
+    if (stride > 1) { const q = stride * step / 2; h = Math.min(h, hf.at(x - q, z), hf.at(x + q, z), hf.at(x, z - q), hf.at(x, z + q)); if (hf.det) h = Math.max(h, hf.at(x, z) - 1.5); }   // coarse ground sits low so roads and buildings are never buried
     const dx = hf.at(x + hstep, z) - hf.at(Math.max(0, x - hstep), z), dz = hf.at(x, z + hstep) - hf.at(x, Math.max(0, z - hstep));
     const slope = Math.hypot(dx, dz) / (2 * hstep);
     { const mi = Math.round(i * stride / f), mj = Math.round(j * stride / f), at = (a, b) => mask[clampi(mj + b, hf.n) * hf.n + clampi(mi + a, hf.n)], k0 = at(0, 0), hh = hf.metro ? Math.min(h, 95) : h, wx = hf.det ? hf.ox + x : NaN, wz = hf.det ? hf.oz + z : NaN;
@@ -121,14 +125,15 @@ export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
     pos.push(x, h, z); col.push(tmp.r, tmp.g, tmp.b);
   }
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-  const edge = [];   // skirt: duplicate border vertices lower down
-  const add = (i, j) => { const k = j * (m + 1) + i; pos.push(pos[k * 3], pos[k * 3 + 1] - 40, pos[k * 3 + 2]); col.push(col[k * 3], col[k * 3 + 1], col[k * 3 + 2]); return grid + edge.length++; };
+  const face = idx.length, edge = [];   // skirt: duplicate border vertices lower down
+  const add = (i, j) => { const k = j * (m + 1) + i; pos.push(pos[k * 3], pos[k * 3 + 1] - 40, pos[k * 3 + 2]); col.push(col[k * 3], col[k * 3 + 1], col[k * 3 + 2]); edge.push(k); return grid + edge.length - 1; };
   const top = [], bottom = [], left = [], right = [];
   for (let i = 0; i <= m; i++) { top.push(add(i, 0)); bottom.push(add(i, m)); }
   for (let j = 0; j <= m; j++) { left.push(add(0, j)); right.push(add(m, j)); }
   for (let i = 0; i < m; i++) { idx.push(i, top[i], i + 1, i + 1, top[i], top[i + 1]); const o = m * (m + 1); idx.push(o + i + 1, bottom[i], o + i, o + i + 1, bottom[i + 1], bottom[i]); }
   for (let j = 0; j < m; j++) { const a = j * (m + 1), b = (j + 1) * (m + 1); idx.push(a, left[j], b, b, left[j], left[j + 1]); idx.push(b + m, right[j], a + m, b + m, right[j + 1], right[j]); }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx.slice(0, face)); geo.computeVertexNormals();
+  const no = geo.attributes.normal.array; edge.forEach((k, i) => { for (let a = 0; a < 3; a++) no[(grid + i) * 3 + a] = no[k * 3 + a]; }); geo.setIndex(idx);   // the skirts take the shading of the ground above them, and lend it none of theirs
   return geo;
 }

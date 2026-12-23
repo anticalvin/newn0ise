@@ -1,4 +1,4 @@
-// The rest of South Africa: country-scale ground outside the detailed regions. Ground comes from the national DEM (about 2.7 km grid) plus deterministic fractal detail
+// The rest of South Africa: country-scale ground outside the detailed regions. Ground comes from the national DEM (about 1.3 km grid, and 55 to 110 m in the mountains: relief.js) plus deterministic fractal detail
 // that is tied to latitude and longitude (so it never changes when the frame moves), trunk and primary roads come from OSM, towns become small settlements sized by population.
 // Everything here is generated, not surveyed: it makes the whole country walkable and drivable at true scale while only the detailed regions have real streets and buildings.
 import * as THREE from 'three';
@@ -93,8 +93,8 @@ export class Wilds {
   }
   relief(lat, lon) {                                    // DEM height and the amplitude of the fractal detail there
     const P = this.w.provider, d0 = P.demAt(lat, lon); if (d0 <= 1) return { d0: Math.max(d0, -30), amp: 0 };
-    const gx = P.demAt(lat, lon + 0.03) - P.demAt(lat, lon - 0.03), gz = P.demAt(lat + 0.03, lon) - P.demAt(lat - 0.03, lon);
-    const rough = Math.min(1, Math.hypot(gx, gz) / 260); return { d0, amp: (6 + 46 * rough) * sm(0, 60, d0) };
+    const gx = P.coarseAt(lat, lon + 0.03) - P.coarseAt(lat, lon - 0.03), gz = P.coarseAt(lat + 0.03, lon) - P.coarseAt(lat - 0.03, lon);
+    const rough = Math.min(1, Math.hypot(gx, gz) / 260), fine = P.relief.weight(lat, lon); return { d0, amp: lerp(6 + 46 * rough, 2 + 7 * rough, fine) * sm(0, 60, d0) };   // real relief needs little invented on top
   }
   height(lat, lon) {                                     // the one ground function: DEM plus fractal detail, identical for every chunk edge
     const r = this.relief(lat, lon); return r.amp ? r.d0 + fbm(lon * 96000, lat * 111000) * r.amp : r.d0;
@@ -112,8 +112,10 @@ export class Wilds {
     const h=t?.hf?t.hf.at(X-t.ox,Z-t.oz):w.horizon?.height(X,Z);
     return h==null?y:lerp(h,y,sm(0,850,d));
   }
-  /* A road is on land, whatever a 2.7 km relief grid makes of the coastline there. */
-  roadY(x, z) { return Math.max(2.6, this.w.horizon?.height(x, z) ?? this.smooth(x, z)) + 0.12; }
+  /* A road is on land, whatever a coarse relief grid makes of the coastline there. */
+  roadY(x, z) { return Math.max(2.6, this.w.horizon?.height(x, z) ?? this.graded(x, z)) + 0.12; }
+  /* in fine relief a road is graded: the mean of the ground round it, so it cuts through spurs and fills gullies instead of riding them */
+  graded(x, z) { const p = this.w.frame.toLatLon(x, z); if (!(this.w.provider.relief.weight(p.lat, p.lon) > 0)) return this.smooth(x, z); let y = this.smooth(x, z) * 2; for (const [a, b] of [[80, 0], [-80, 0], [0, 80], [0, -80], [57, 57], [-57, 57], [57, -57], [-57, -57]]) y += this.smooth(x + a, z + b); return y / 10; }
   /* drivable lines near a rectangle in region metres: { c, n, bridge, tunnel, p: [x, z, ...] }. The whole mapped network where country cells are here, the national roads alone otherwise. */
   linesIn(x0, z0, x1, z1, major = false) {
     const land = this.w.land, f = this.w.frame; if (land?.on) return land.lines(x0, z0, x1, z1, major ? k => k < 2 || k > 11 && k < 15 : k => k < 15);
@@ -142,7 +144,7 @@ export class Wilds {
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = ox + i * st, z = oz + j * st, k = j * (n + 1) + i; let ins = false, d = 1e9; const p = w.p; for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) { if ((p[a + 1] > z) !== (p[b + 1] > z) && x < (p[b] - p[a]) * (z - p[a + 1]) / (p[b + 1] - p[a + 1]) + p[a]) ins = !ins; const ex = p[a] - p[b], ez = p[a + 1] - p[b + 1], t = Math.max(0, Math.min(1, ((x - p[b]) * ex + (z - p[b + 1]) * ez) / (ex * ex + ez * ez || 1))); d = Math.min(d, Math.hypot(x - p[b] - ex * t, z - p[b + 1] - ez * t)); }
           if (ins) v[k] = y - 0.25 - Math.min(0.9, d * 0.05); else if (d < 40) v[k] = lerp(Math.max(v[k], y + 0.35) > y + 3 ? lerp(y + 0.35, v[k], d / 40) : Math.max(v[k], y + 0.35), v[k], sm(14, 40, d)); } }
     }
-    const segs = this.segsNear(c, 130); if (!segs.length) return true; const best = new Float32Array(N).fill(1e9), bx = new Float64Array(N), bz = new Float64Array(N), flat = STEP * 0.8;
+    const segs = this.segsNear(c, 130); if (!segs.length) return true; const best = v.far = new Float32Array(N).fill(1e9), bx = new Float64Array(N), bz = new Float64Array(N), flat = STEP * 0.8;
     this.stamp(ox, oz, n, segs, flat + 35, (k, d, x, z) => { if (d < best[k]) { best[k] = d; bx[k] = x; bz[k] = z; } });
     for (let k = 0; k < N; k++) if (best[k] < 1e8) v[k] = lerp(this.roadY(bx[k], bz[k]) - 0.3, v[k], sm(flat, flat + 35, best[k]));
     return true;
@@ -153,7 +155,7 @@ export class Wilds {
   /* ground of one country tile on an n x n grid: the same land as the wild chunks, sampled finer so streets and river banks are crisp */
   field(ox, oz, n = 80) {
     const b = new Float32Array((G + 1) ** 2), hz = this.w.horizon; for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) { const x = ox + i * STEP, z = oz + j * STEP, p = this.w.frame.toLatLon(x, z); b[j * (G + 1) + i] = hz?.height(x, z) ?? this.border(x, z, this.height(p.lat, p.lon)); }
-    const v = new Float32Array((n + 1) ** 2), f = new GridField(b); for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) v[j * (n + 1) + i] = f.at(i * S / n, j * S / n); this.carve({ ox, oz }, v, n); return v;
+    const v = new Float32Array((n + 1) ** 2), f = new GridField(b); { const q = this.w.frame.toLatLon(ox + 500, oz + 500); v.fine = this.w.provider.relief.weight(q.lat, q.lon) > .5; } for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) v[j * (n + 1) + i] = f.at(i * S / n, j * S / n); this.carve({ ox, oz }, v, n); return v;
   }
   /* the drivable surface of a national road at (x, z), or undefined off the asphalt: the ground query uses it so wheels and feet sit on the ribbon */
   surface(x, z) {
@@ -170,15 +172,21 @@ export class Wilds {
       if (p.lat > -33 && p.lon < 25 && p.lat < -27.5) kind = 'dry'; else if (p.lon > 28.2 && p.lat < -24) kind = 'lush'; else if (p.lat > -30 && p.lon < 22) kind = 'dry';
       mask[j * (G + 1) + i] = kind;
     }
-    this.carve(c, v); c.hf = new GridField(v);
+    this.carve(c, v); c.hf = new GridField(v); if (this.fineAt(c.ox + 500, c.oz + 500)) this.crag(c.hf, v, c.ox, c.oz);
     // Highveld grassland sits as high as the Cape peaks but is not bare rock.
-    c.hf.metro=f.toLatLon(c.ox,c.oz).lon>28 && v[0]<2000; c.mask = mask; c.terr = {}; w.heightGen++;
+    c.hf.metro=!c.hf.det && f.toLatLon(c.ox,c.oz).lon>28 && v[0]<2000; c.mask = mask; c.terr = {}; w.heightGen++;
     c.group = new THREE.Group(); c.group.position.set(c.ox - w.origin.x, 0, c.oz - w.origin.z); this.group.add(c.group);
     this.mesh(c, 1);
     this.stats.built++;
   }
+  fineAt(x, z) { const q = this.w.frame.toLatLon(x, z); return this.w.provider.relief.weight(q.lat, q.lon) > .5; }
+  /* rock on steep fine ground: the synthesised beds and ribs of terrain.js, kept off everything a road was graded into. `hf.far` is each vertex's distance to the nearest road. */
+  crag(hf, v, ox, oz) {
+    let lo = 1e9, hi = -1e9; for (let i = 0; i < v.length; i += 5) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); } if (hi - lo < 70) return false; const d = v.far, n = hf.n, st = hf.step, rock = this.w.summit.detail;
+    hf.ox = ox; hf.oz = oz; hf.fade = 90; hf.det = (x, z, h, s) => { const k = sm(.3, .8, s); if (k <= 0) return 0; let c = 1; if (d) c = sm(26, 70, d[Math.max(0, Math.min(n - 1, Math.round((z - oz) / st))) * n + Math.max(0, Math.min(n - 1, Math.round((x - ox) / st)))]); return c && rock(x, z, Math.max(h, 400), s) * k * c * 1.5; }; hf.detailed = true; return true;
+  }
   mesh(c, stride) {
-    if (!c.terr[stride]) { c.terr[stride] = terrainGeometry(c.hf, c.mask, stride); this.stats.made++; }
+    if (!c.terr[stride]) { c.terr[stride] = terrainGeometry(c.hf, c.mask, stride, null, stride === 1 && c.hf.det ? 2 : 1); this.stats.made++; }
     if (!c.terrain) { c.terrain = new THREE.Mesh(c.terr[stride], this.mat); c.terrain.receiveShadow = true; c.group.add(c.terrain); } else c.terrain.geometry = c.terr[stride];
     c.stride = stride;
   }
@@ -285,7 +293,7 @@ export class Wilds {
     setNight(Math.max(0, Math.min(1, (0.5 - this.w.a.env.day) * 3)));
     const w = this.w, tx0 = Math.floor(fx / S), tz0 = Math.floor(fz / S), R = Math.ceil(LOAD / S), want = [];
     for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
-      const tx = tx0 + i, tz = tz0 + j, d = Math.hypot(Math.max(tx * S - fx, 0, fx - (tx + 1) * S), Math.max(tz * S - fz, 0, fz - (tz + 1) * S)); if (d > LOAD) continue;
+      const tx = tx0 + i, tz = tz0 + j; { const q = w.frame.toLatLon(tx * S + 500, tz * S + 500); if (!w.provider.relief.ready(q.lat, q.lon)) continue; } const d = Math.hypot(Math.max(tx * S - fx, 0, fx - (tx + 1) * S), Math.max(tz * S - fz, 0, fz - (tz + 1) * S)); if (d > LOAD) continue;
       if (w.tiles.has(tx + '_' + tz) || w.horizon?.fields.has(tx+'_'+tz)) continue;          // a real region tile is loaded or loading here
       want.push({ tx, tz, d });
     }

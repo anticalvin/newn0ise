@@ -1,0 +1,112 @@
+{
+ "format": "n0ise.world.sources",
+ "version": 1,
+ "note": "Every outside dataset in data/world/za: where it came from, under what terms, and what was made from it. Raw downloads are never in git.",
+ "sources": [
+  {
+   "id": "osm",
+   "name": "OpenStreetMap, Geofabrik South Africa extract",
+   "url": "https://download.geofabrik.de/africa/south-africa.html",
+   "file": "south-africa-261121.osm.pbf",
+   "sha256": "004c0f0cc35e638b13148d73609e53af28bc26062994562cd89b15f3c6ebe159",
+   "snapshot": "2026-11-21",
+   "crs": "EPSG:4326",
+   "licence": "ODbL 1.0",
+   "attribution": "© OpenStreetMap contributors",
+   "status": "used",
+   "tools": [
+    "import.py",
+    "metro.py",
+    "country.py",
+    "venues.py"
+   ],
+   "makes": [
+    "capetown",
+    "johannesburg",
+    "durban",
+    "country",
+    "venues",
+    "coast.json",
+    "national.json"
+   ]
+  },
+  {
+   "id": "terrarium",
+   "name": "AWS Terrain Tiles (Terrarium)",
+   "url": "https://registry.opendata.aws/terrain-tiles/",
+   "retrieved": "2026-12-23",
+   "crs": "EPSG:3857, metres above sea level",
+   "licence": "open and public-domain sources (SRTM here, GEBCO at sea)",
+   "attribution": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+   "status": "used",
+   "tools": [
+    "import.py",
+    "metro-terrain.py",
+    "relief.py"
+   ],
+   "makes": [
+    "national_dem.bin",
+    "relief",
+    "heights of the city tiles"
+   ],
+   "limits": "SRTM is about 30 m natively and includes treetops and roofs. relief samples it at about 55 or 110 m."
+  },
+  {
+   "id": "open-buildings-temporal",
+   "name": "Google Research Open Buildings 2.5D Temporal v1, 2023",
+   "url": "https://sites.research.google/gr/open-buildings/temporal/",
+   "bucket": "gs://open-buildings-temporal-data/v1",
+   "manifests": {
+    "19_EPSG_32734_2023_06_30.json": "c9d556cc6a06a080e2297a97ed310a92420f918685dbb3ad1774148571d233f2",
+    "1f_EPSG_32735_2023_06_30.json": "b227cce306254711416e467e27f24fd661eeaf41b552f432bea6c6558b6b8e97",
+    "19_EPSG_32735_2023_06_30.json": "d9e20b912a2f869048bac090cd8dc9d9c0ad21c0fb39bb2e20d7d15fa3c4e5ba",
+    "1f_EPSG_32734_2023_06_30.json": "70da43314d5840a70c30a6a480c3d580c08ee12e920d35ad1cfe318d96815ebb",
+    "1d_EPSG_32734_2023_06_30.json": "5541555c2c5ac67f312a81b284ec60cb3ebf5e365d8a22170a8e0277049573c0",
+    "1f_EPSG_32736_2023_06_30.json": "c7c2307b1a2d5c97036b6d0d7c0d2443861bf6fb75fb7a1bbd243f5cf9e542be",
+    "1b_EPSG_32734_2023_06_30.json": "e74a4ab46b372a03ba54aafd69e094f02f92adc5c09f89ebce27179abd0ec720",
+    "19_EPSG_32736_2023_06_30.json": "316b894ff6b6c0a7665d89bd023a7be3b97bb109a57a72067da2b5e2667280ff"
+   },
+   "retrieved": "2026-12-23",
+   "snapshot": "2023-06-30",
+   "crs": "EPSG:32734, 32735, 32736",
+   "licence": "CC BY 4.0 or ODbL 1.0, used under ODbL 1.0",
+   "attribution": "Google Research Open Buildings; contains modified Copernicus Sentinel data",
+   "status": "used",
+   "tools": [
+    "heights.py"
+   ],
+   "makes": [
+    "h with hs:'estimate' in the city tiles"
+   ],
+   "limits": "Estimates at about 4 m, not a survey. Calibrated per city on mapped heights; on held-out mapped buildings the mean error is 1.5 m in Cape Town, 4.3 m in Johannesburg and 4.1 m in Durban."
+  },
+  {
+   "id": "cct-roof-heights",
+   "name": "City of Cape Town roof polygons and heights",
+   "url": "https://odp-cctegis.opendata.arcgis.com/",
+   "status": "not used",
+   "reason": "Terms for republishing derived data not confirmed."
+  },
+  {
+   "id": "coj-gis",
+   "name": "City of Johannesburg GIS",
+   "url": "",
+   "status": "not used",
+   "reason": "Terms for republishing derived data not confirmed."
+  },
+  {
+   "id": "ethekwini-gis",
+   "name": "eThekwini Municipality GIS",
+   "url": "",
+   "status": "not used",
+   "reason": "Terms for republishing derived data not confirmed."
+  },
+  {
+   "id": "overture-buildings",
+   "name": "Overture Maps buildings",
+   "url": "https://docs.overturemaps.org/guides/buildings/",
+   "status": "not used",
+   "reason": "Not compared with the OpenStreetMap footprints yet."
+  }
+ ]
+}
