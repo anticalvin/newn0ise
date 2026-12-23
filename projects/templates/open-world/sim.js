@@ -12,6 +12,7 @@ import { Signals } from '../../../src/core/city/signals.js';
 import { WorldEvents } from '../../../src/core/city/events.js';
 import { pickClass, TRAFFIC_LOOK } from '../../../src/core/vehclasses.js';
 
+import { awake } from './streetlife.js';
 export const NEAR = 155, MEDIUM = 820;
 import { direction,carriageWidth,laneInfo } from './roads.js';
 const rgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
@@ -20,18 +21,18 @@ const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 
 export class Sim {
   constructor(graph) { this.graph = graph; this.signals = new Signals(); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
-    const mk = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, 320); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
+    const mk = (geo, mat, n = 320) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
     this.fleet=Object.fromEntries(Object.keys(bodies).map(id=>{
       const {geometry,material}=fleetModel(id);
       return [id,mk(geometry,material)];
     }));
     this.cars=this.fleet.sedan;this.taxis=this.fleet.taxi;
     // people are small articulated figures: head, hair, torso, two arms and two legs, each its own instanced mesh so limbs can swing. Skin, hair, shirt and trousers vary per person.
-    const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), std = () => new THREE.MeshStandardMaterial({ roughness: 0.78 });
+    const limbGeo = (r, l) => new THREE.CapsuleGeometry(r, l - r, 2, 7).translate(0, -l / 2, 0), shinGeo = () => mergeTwo(new THREE.CapsuleGeometry(0.06, 0.34, 2, 7).translate(0, -0.2, 0), new THREE.BoxGeometry(0.095, 0.07, 0.25).translate(0, -0.39, 0.05)), std = () => new THREE.MeshStandardMaterial({ roughness: 0.78 });
     const P = this.parts = {
-      head: mk(new THREE.SphereGeometry(0.118, 10, 8).translate(0, 1.6, 0), std()), hair: mk(new THREE.SphereGeometry(0.128, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 1.63, -0.005), std()),
-      torso: mk(box(0.42, 0.6, 0.23, 0, 1.17, 0), std()), armL: mk(box(0.1, 0.58, 0.11, 0, -0.29, 0), std()), armR: mk(box(0.1, 0.58, 0.11, 0, -0.29, 0), std()),
-      legL: mk(box(0.175, 0.86, 0.2, 0, -0.43, 0), std()), legR: mk(box(0.175, 0.86, 0.2, 0, -0.43, 0), std())
+      head: mk(new THREE.SphereGeometry(0.118, 10, 8).translate(0, 1.6, 0), std(), 640), hair: mk(new THREE.SphereGeometry(0.128, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 1.63, -0.005), std(), 640),
+      torso: mk(new THREE.LatheGeometry([[0, 0.84], [0.15, 0.86], [0.165, 0.95], [0.15, 1.1], [0.185, 1.3], [0.205, 1.42], [0.15, 1.5], [0.06, 1.53], [0.055, 1.58], [0, 1.58]].map(p => new THREE.Vector2(...p)), 10).scale(1, 1, 0.64), std(), 640), armL: mk(limbGeo(0.052, 0.58), std(), 640), armR: mk(limbGeo(0.052, 0.58), std(), 640),
+      legL: mk(limbGeo(0.082, 0.46), std(), 640), legR: mk(limbGeo(0.082, 0.46), std(), 640), shinL: mk(shinGeo(), std(), 640), shinR: mk(shinGeo(), std(), 640)
     };
     for (const m of Object.values(P)) m.castShadow = false; P.torso.castShadow = true;
     this.peds = P.torso;
@@ -43,13 +44,18 @@ export class Sim {
     this.group = new THREE.Group(); this.group.add(...Object.values(this.fleet), this.poles, this.cases, this.heads, ...Object.values(P));
   }
   /* deterministic population for a freshly loaded tile; ids like "3_-2#c4", so reloading never duplicates */
+  /* how much a street draws people, 0 to 1: the real shops, cafés, ranks and sights within 45 m of its middle */
+  draw(tk, places) {
+    const G = new Map(), C = 45; for (const p of places) { const k = Math.floor(p[0] / C) + ',' + Math.floor(p[1] / C); (G.get(k) || G.set(k, []).get(k)).push(p); }
+    for (const e of this.graph.byTile.get(tk) || []) { const x = (e.a.x + e.b.x) / 2, z = (e.a.z + e.b.z) / 2, i = Math.floor(x / C), j = Math.floor(z / C); let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of G.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(p[0] - x, p[1] - z) < C) n++; e.pull = Math.min(1, n / 8) ** 1.5; }
+  }
   populate(tk, density = 1, focus=null) {
     const edges = this.graph.byTile.get(tk) || [], drive = edges.filter(e => e.cls.car && e.len > 12 && e.c !== 'service'), walk = edges.filter(e => e.len > 8 && (!e.cls.car || e.c === 'residential' || e.c === 'tertiary' || e.c === 'secondary' || e.c === 'primary' || e.c === 'pedestrian'));
     let km = 0; for (const e of drive) km += e.len;
     const cap = this.caps || { car: 14, ped: 18 }, nc = Math.min(cap.car, Math.floor(km / 260 * density)), np = Math.min(cap.ped, Math.floor(walk.length / 14 * density));
     const put = (kind, i, pool) => {
       const id = tk + '#' + kind + i; if (this.actors.has(id) || this.actors.size >= this.maxActors || !pool.length) return;
-      const r = hash(id), e = pool[Math.floor(r * pool.length) % pool.length];
+      let r = hash(id), e = pool[Math.floor(r * pool.length) % pool.length]; if (kind === 'p') for (let g = 1; g < 6 && hash(id + 'w' + g) > .04 + (e.pull || 0); g++) e = pool[Math.floor(hash(id + 'q' + g) * pool.length)];
       this.actors.set(id, { id, kind: kind === 'c' ? 'car' : 'ped', ak: e.a.k, bk: e.b.k, t: hash(id + 't'), dir: (kind==='c'&&direction(e.r)) || (hash(id+'d')>.5 ? 1 : -1), speed: kind === 'car' ? 0.75 + hash(id + 's') * 0.5 : 1.1 + hash(id + 's') * 0.5, seed: Math.floor(r * 2 ** 31), x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: this.time, acc: 0, hue: hash(id + 'c'), tile: tk, fresh: true });
     };
     // Reserve a few of the normal population slots for streets around the
@@ -72,6 +78,7 @@ export class Sim {
   rng(a) { a.seed = (Math.imul(a.seed, 1664525) + 1013904223) >>> 0; return a.seed / 4294967296; }
   /* advance along the graph by dt seconds; false if the actor's edge is not loaded (it stays frozen) */
   advance(a, dt) {
+    if (a.still) { if (a.panic > this.time) this.leave(a); else return true; }
     let e = this.edgeOf(a); if (!e) return false;
     const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(a.pace??1)) * react * (a.slow ? 0.0 : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
     let dist = v * dt;
@@ -87,13 +94,15 @@ export class Sim {
       // A way can span an entire city block. At ordinary junctions let drivers
       // turn instead of funnelling almost all the cars onto a handful of streets.
       const continuation=a.kind==='car' && e.r.ref && opts.find(o=>o.way===e.way || (o.r.ref===e.r.ref && o.c===e.c));
-      const pick=towardHub(a,opts,node) || (continuation && this.rng(a)<.84 ? continuation : opts.length ? opts[Math.floor(this.rng(a)*opts.length)] : e);
+      const pick=towardHub(a,opts,node) || (continuation && this.rng(a)<.84 ? continuation : opts.length ? this.wander(a, opts) : e);
       if(pick===e && a.kind==='car' && direction(e.r)){a.t=a.dir>0?1:0;a.v=0;break;}
       if (pick === e) { a.dir = -a.dir; a.t = a.dir > 0 ? 0 : 1; continue; }
       a.ak = pick.a.k === here ? pick.a.k : pick.b.k; a.bk = a.ak === pick.a.k ? pick.b.k : pick.a.k; a.dir = 1; a.t = 0; e = pick; void fwd;
     }
     return true;
   }
+  /* on foot, the busier of two turns: that is how a high street stays full */
+  wander(a, opts) { const p = opts[Math.floor(this.rng(a) * opts.length)]; if (a.kind !== 'ped') return p; const q = opts[Math.floor(this.rng(a) * opts.length)]; return (q.pull || 0) > (p.pull || 0) ? q : p; }
   /* Car speed with momentum. Target = the slowest of: the road's pace, the car ahead (IDM-style safe speed from the measured gap), a red or late-amber signal (the speed from which it can still stop at the line), and an active crash or hazard nearby (crawl past). Then accelerate at 2 m/s2 or brake at up to 6. */
   carSpeed(a, e, dt) {
     const T = this.time;
@@ -170,7 +179,10 @@ export class Sim {
     }
     return out;
   }
+  /* someone with a place of their own (streetlife.js) stays there; fright sends them off along the nearest street, from where they stood */
+  leave(a) { const s = a.still; a.still = null; const x = a.x, z = a.z; a.ox = a.oz = 0; if (!this.place(a)) { a.still = s; return; } a.ox = Math.max(-7, Math.min(7, x - a.x)); a.oz = Math.max(-7, Math.min(7, z - a.z)); this.place(a); }
   place(a) {
+    if (a.still) { a.x = a.still.x + (a.ox || 0); a.z = a.still.z + (a.oz || 0); a.yaw = a.greet > this.time && a.still.pose !== 'sit' ? a.still.face : a.still.yaw; return true; }
     const e = this.edgeOf(a); if (!e) return false;
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
@@ -199,7 +211,8 @@ export class Sim {
         tier=dist<NEAR?'near':dist<MEDIUM?'medium':'far';
         a.px=a.x; a.pz=a.z; a.last=this.time;
       } else { S.far++; continue; } }
-      if(this.scheduled&&a.kind==='ped'&&tier!=='far'){
+      if (a.still && !awake(a.still.from, a.still.to, this.hour ?? 12) && !a.rig && d > 50) tier = 'far';
+      if(this.scheduled&&a.kind==='ped'&&!a.still&&tier!=='far'){
         const minute=Math.floor((this.hour??12)*60);
         if(a.minute!==minute){a.minute=minute;updateShift(a,this.hour??12);}
         if(a.shift==='home'&&a.panic<=this.time&&!a.rig&&d>80)tier='far';
@@ -249,7 +262,7 @@ export class Sim {
         batch.setMatrixAt(batch.count,M);
         batch.setColorAt(batch.count++,a.vc==='taxi'?c.setHex(0xf3eee1):LK.color?c.setHSL(...LK.color):c.setHSL(a.hue,a.hue>.6?.05:.45,a.hue>.6?.55:.4));
       }
-      else { if (a.rig || np >= 320) continue; this.person(np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c); }
+      else { if (a.rig || np >= 640) continue; this.person(np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c); }
     }
     for (const m of Object.values(this.parts)) m.count = np; this.renderLamps(ox, oz, height);
     for (const m of [...Object.values(this.fleet), ...Object.values(this.parts)]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
@@ -285,16 +298,19 @@ export class Sim {
     this.cases.instanceMatrix.needsUpdate=true; this.cases.count=this.poles.count = this.heads.count = n; this.poles.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true; if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true;
   }
   person(i, x, y, z, a, M, q, p, s, up, c) {
-    const P = this.parts, ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = a.down>this.time||a.pace===0?0:Math.sin(ph) * 0.62, bob = a.down>this.time||a.pace===0?0:Math.abs(Math.cos(ph)) * 0.025, h = (n) => hash(a.id + n);
+    const P = this.parts, ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = a.still||a.down>this.time||a.pace===0?0:Math.sin(ph) * 0.62, bob = a.still||a.down>this.time||a.pace===0?0:Math.abs(Math.cos(ph)) * 0.025, h = (n) => hash(a.id + n);
     const base = new THREE.Matrix4().compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.set(1, 1, 1)), tmp = new THREE.Matrix4(), rot = new THREE.Matrix4();
     if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up
+    const sit = a.still?.pose === 'sit' && !(a.down > this.time), hold = a.still?.pose === 'phone' || a.still?.pose === 'hold'; if (sit) base.multiply(rot.makeTranslation(0, -0.4, 0));
     const limb = (m, ox, oy, ang) => { tmp.makeTranslation(ox, oy, 0); rot.makeRotationX(ang); m.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
     for (const k of ['head', 'hair', 'torso']) P[k].setMatrixAt(i, base);
-    limb(P.legL, -0.1, 0.86, sw); limb(P.legR, 0.1, 0.86, -sw); limb(P.armL, -0.27, 1.46, -sw * 0.9); limb(P.armR, 0.27, 1.46, sw * 0.9);
+    const leg = (th, sh, ox, ang, bend) => { limb(th, ox, 0.88, ang); tmp.makeTranslation(ox, 0.88 - Math.cos(ang) * 0.43, -Math.sin(ang) * 0.43); rot.makeRotationX(ang + bend); sh.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }, still = sw === 0, st = a.still ? Math.sin(this.time * 0.7 + a.seed % 7) * 0.03 : 0;
+    if (sit) { leg(P.legL, P.shinL, -0.12, -1.5, 1.5); leg(P.legR, P.shinR, 0.12, -1.5, 1.5); limb(P.armL, -0.24, 1.42, -0.75 + st); limb(P.armR, 0.24, 1.42, -0.75 - st); }
+    else { leg(P.legL, P.shinL, -0.095, sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, Math.cos(ph)) * 0.75); leg(P.legR, P.shinR, 0.095, -sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, -Math.cos(ph)) * 0.75); limb(P.armL, -0.245, 1.44, -sw * 0.8 + st); limb(P.armR, 0.245, 1.44, hold ? -1.25 : sw * 0.8 - st); }
     const sk = SKIN[Math.floor(h('k') * SKIN.length)], hr = HAIR[Math.floor(h('h') * HAIR.length)], tone = 0.9 + h('l') * 0.2;
     P.head.setColorAt(i, c.setRGB(sk[0] * tone, sk[1] * tone, sk[2] * tone)); P.hair.setColorAt(i, c.setRGB(hr[0], hr[1], hr[2]));
     P.torso.setColorAt(i, c.setHSL(a.hue, 0.15 + h('s') * 0.5, 0.28 + h('v') * 0.34)); P.armL.setColorAt(i, c); P.armR.setColorAt(i, c);
-    const tr = TROUSERS[Math.floor(h('t') * TROUSERS.length)]; P.legL.setColorAt(i, c.setRGB(tr[0], tr[1], tr[2])); P.legR.setColorAt(i, c);
+    const tr = TROUSERS[Math.floor(h('t') * TROUSERS.length)]; P.legL.setColorAt(i, c.setRGB(tr[0], tr[1], tr[2])); P.legR.setColorAt(i, c); P.shinL.setColorAt(i, c); P.shinR.setColorAt(i, c);
   }
   serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }

@@ -241,6 +241,12 @@ Tests: `node --test tools/country-test.mjs tools/daily-test.mjs`, `node tools/co
 
 Tests: `node --test tools/crafts-test.mjs tools/goods-test.mjs`, `node tools/core-smoke.mjs "things:" --city-gpu`, `node tools/core-smoke.mjs "venues:" --city-gpu`, `node tools/core-smoke.mjs "lights:" --city-gpu`.
 
+## People at places, and shopfronts (December 2026)
+`streetlife.js` puts people where people gather: queues at taxi ranks, seats at spazas and cafés, groups outside shops, fruit tables on busy roads, neighbours on residential streets. Each has fixed hours, a stable id (`tile#s…`) and a place clear of walls and carriageways. E says hello. Fright (a hit, a shot) turns them into ordinary pedestrians who run. Schools, clinics, hospitals and places of worship get no group. Up to 120 a tile in the three cities, 70 elsewhere, all within the simulation's own cap.
+Walking crowds now favour streets with real shops and cafés (`Sim.draw`), so a high street is busier than a side road.
+`places.js` gives every named shop, café, bank and bar its own front: painted frame, glass with a room of that trade behind it (eight painted rooms, not enterable), a door, a fascia and sometimes a hanging sign. `shopWall` picks a wall that faces a road and keeps shops from overlapping. Up to 320 a tile; a shop with no free street wall gets none.
+**Limits:** people do not yet walk to and from these spots; they appear and leave at a distance. There are no households. Most shops cannot be entered.
+
 ## Ground fill, real places, fighting (December 2026)
 
 | Thing | Status | Where |

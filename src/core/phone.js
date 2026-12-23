@@ -15,7 +15,7 @@ import { personLook } from './phone/kit.js';
 
 const PRICES = { compact: 400, utility: 900 };
 const rainWord = r => r < 0.05 ? 'Dry' : r < 0.3 ? 'Light rain' : r < 0.65 ? 'Rain' : 'Heavy rain';
-const GENERIC = /^(dummy|brawler|heavy|enemy|npc|actor|player|target|bot|zombie)/i;
+const GENERIC = /^(dummy|brawler|heavy|enemy|npc|actor|player|target|bot|zombie|civilian)/i;
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
