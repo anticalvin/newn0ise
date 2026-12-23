@@ -3,6 +3,7 @@
 import { clock } from './venues.js';
 import { HUBS, STORY, SIDE, TOWNS, progress, nextStory } from './quests.js';
 import { nearestCar } from './law.js';
+import { LIVE_STATIONS, STATIONS } from './radio.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = n => Math.round(n).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ');
@@ -29,6 +30,18 @@ body:has(.z-pause.on) #za-play{visibility:hidden}
 #za-shell .z-key kbd::before{content:attr(data-k);display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#fff;color:#0c0d0e}
 #za-shell .z-speed{position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom));text-align:right;text-shadow:0 1px 10px #0009;font-variant-numeric:tabular-nums}
 #za-shell .z-speed b{font:700 52px/.9 var(--f-ui,system-ui);letter-spacing:-2.5px}#za-shell .z-speed span{display:block;opacity:.75}#za-shell .z-speed em{display:block;margin-top:10px;font-style:normal;font-size:13px;opacity:.75}#za-shell .z-speed em:empty{display:none}
+#za-shell .z-live{position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(190px + env(safe-area-inset-bottom));max-width:min(320px,90vw);pointer-events:auto;text-align:right}
+#za-shell .z-live button{font:600 12px/1.2 var(--f-ui,system-ui);color:#fff;background:#18191c;border:1px solid #ffffff4d;border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer}
+#za-shell .z-live .z-live-panel{margin-bottom:6px;padding:12px;border-radius:14px;text-align:left;width:min(306px,86vw);max-height:54vh;overflow:auto;overscroll-behavior:contain}
+#za-shell .z-live .z-live-choices{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0}
+#za-shell .z-live .z-live-help{font-size:12px;opacity:.8;margin:5px 0}
+#za-shell .z-stations{position:absolute;top:calc(58px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(820px,92vw);max-height:58vh;overflow:auto;pointer-events:auto;padding:16px;border-radius:18px;text-align:center}
+#za-shell .z-stations .z-station-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
+#za-shell .z-stations button{appearance:none;min-height:56px;min-width:96px;padding:8px 10px;border-radius:10px;border:1px solid #ffffff3a;background:#ffffff15;color:#fff;font:600 12px/1.15 inherit;cursor:pointer}
+#za-shell .z-stations button span{display:block;font-size:11px;opacity:.75;margin-top:3px}
+#za-shell .z-stations button[aria-pressed=true],#za-shell .z-stations button:focus-visible{border-color:#fff;background:#fff;color:#121314;outline:2px solid #fff8}
+#za-shell .z-stations button:disabled{opacity:.35;cursor:not-allowed}
+#za-shell .z-live .z-live-player{margin:6px 0}#za-shell .z-live .z-live-tools{display:flex;gap:5px;flex-wrap:wrap}
 #za-shell .z-fuel{display:block;width:132px;height:6px;margin:10px 0 0 auto;border-radius:3px;background:#ffffff38;overflow:hidden}#za-shell .z-fuel s{display:block;height:100%;width:100%;background:#fff;transform-origin:left;transition:transform .3s}#za-shell .z-fuel.low{animation:z-hot 1.2s steps(2) infinite}
 #za-shell .z-fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s}#za-shell .z-fade.on{opacity:1}
 #za-shell .z-menu{max-height:42vh;overflow:auto;overscroll-behavior:contain;margin:0 -8px;padding:0 8px}
@@ -74,7 +87,7 @@ const ART = {
   johannesburg: '<path d="M0 230H28V176H52V206H70V120H96V230H112V150H126V96H131V40H133V96H138V150H150V230H168V136C168 124 214 124 214 136V230H232V188H262V230H300V400H0Z" fill="#fff" fill-opacity=".14"/><path d="M0 230H28V176H52V206H70V120H96V230H112V150H126V96H131V40H133V96H138V150H150V230H168V136C168 124 214 124 214 136V230H232V188H262V230H300" fill="none" stroke="#fff" stroke-width="2"/>',
   durban: '<path d="M40 210C70 60 230 60 260 210" fill="none" stroke="#fff" stroke-width="3"/><path d="M30 210C40 170 90 160 150 160S260 170 270 210Z" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-width="2"/><path d="M0 236C25 224 50 224 75 236S125 248 150 236 200 224 225 236 275 248 300 236M0 262C25 250 50 250 75 262S125 274 150 262 200 250 225 262 275 274 300 262" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>'
 };
-const KEYS = [['On foot', [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['J or click', 'Punch or fire'], ['Right drag', 'Aim'], ['R', 'Reload'], ['E', 'Talk, buy, eat, look'], ['H', 'Food out of the bag, or away'], ['X', 'Drop what you hold'], ['F', 'Get in, swim out, open doors']]], ['Driving', [['W S', 'Throttle and brake'], ['A D', 'Steer'], ['Space', 'Handbrake'], ['V', 'Change vehicle'], [', .', 'Radio station'], ['E', 'Petrol, stopped at the pumps'], ['F', 'Get out']]], ['Flying', [['Shift', 'More power, or climb in a helicopter'], ['Space', 'Less power and brakes, or descend'], ['W S', 'Nose up and down, or fly forward'], ['A D', 'Turn'], ['F', 'Get out, on the ground']]], ['On the water', [['W S', 'Ahead and astern'], ['A D', 'Steer'], ['F', 'Step ashore, or swim']]], ['Anywhere', [['Esc', 'Pause'], ['M', 'Map'], ['Q', 'Equipment'], ['L', 'Dispatch'], ['O', 'Phone'], ['K', 'Trail bike'], ['Y', 'Floatplane']]]];
+const KEYS = [['On foot', [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['J or click', 'Punch or fire'], ['Right drag', 'Aim'], ['R', 'Reload'], ['E', 'Talk, buy, eat, look'], ['H', 'Food out of the bag, or away'], ['X', 'Drop what you hold'], ['F', 'Get in, swim out, open doors']]], ['Driving', [['W S', 'Throttle and brake'], ['A D', 'Steer'], ['Space', 'Handbrake'], ['V', 'Change vehicle'], ['; / ← → Enter', 'Radio station picker'], [', .', 'Game radio station'], ['E', 'Petrol, stopped at the pumps'], ['F', 'Get out']]], ['Flying', [['Shift', 'More power, or climb in a helicopter'], ['Space', 'Less power and brakes, or descend'], ['W S', 'Nose up and down, or fly forward'], ['A D', 'Turn'], ['F', 'Get out, on the ground']]], ['On the water', [['W S', 'Ahead and astern'], ['A D', 'Steer'], ['F', 'Step ashore, or swim']]], ['Anywhere', [['Esc', 'Pause'], ['M', 'Map'], ['Q', 'Equipment'], ['L', 'Dispatch'], ['O', 'Phone'], ['K', 'Trail bike'], ['Y', 'Floatplane']]]];
 
 export class Shell {
   constructor(world) { this.w = world; this.paused = false; this.tab = 'missions'; this.cards = []; this.cardT = 0; this.cash = null; this.slow = 0; }
@@ -82,19 +95,69 @@ export class Shell {
     if (!this.el) {
       const el = this.el = document.createElement('div'); el.id = 'za-shell';
       el.innerHTML = `<style>${CSS}</style><div class="z-hurt"></div><div class="z-fade"></div><div class="z-tr"><div class="z-cash"></div><div class="z-gain"></div><div class="z-stars" role="status" aria-label="Wanted level"></div></div><div class="z-job z-glass" hidden aria-live="polite"><b></b><span></span><em></em></div>
-<div class="z-key z-glass" hidden><kbd></kbd><span></span></div><div class="z-speed" hidden><b></b><span></span><i class="z-fuel" role="meter" aria-label="Petrol" aria-valuemin="0" aria-valuemax="100"><s></s></i><em></em></div><div class="z-card" role="status"><b></b><span></span></div><div class="z-talk z-glass" hidden role="dialog"></div>
+<div class="z-key z-glass" hidden><kbd></kbd><span></span></div><div class="z-speed" hidden><b></b><span></span><i class="z-fuel" role="meter" aria-label="Petrol" aria-valuemin="0" aria-valuemax="100"><s></s></i><em></em></div><div class="z-live" hidden data-ui-allow><div class="z-live-panel z-glass" id="za-live-panel" hidden role="region" aria-label="Official live radio player"><strong>Live radio · Online</strong><p class="z-live-help z-live-status" role="status"></p><div class="z-live-player"></div><div class="z-live-tools"><button type="button" data-z-live="disconnect">Disconnect</button><button type="button" data-z-live="offline">Game radio</button></div><p class="z-live-help">Internet data · official iono.fm player. Use Play if it does not start.</p></div><button type="button" data-z-live="toggle" aria-controls="za-radio-picker" aria-expanded="false">Radio ;</button></div><div class="z-stations z-glass" hidden role="dialog" aria-modal="true" aria-label="Choose radio station" id="za-radio-picker" data-ui-allow><strong>RADIO · Game paused</strong><p class="z-live-help">← → Select · Enter Play · Esc Return. Online stations use official external players; game radio is offline.</p><div class="z-station-grid">${LIVE_STATIONS.map(x => `<button type="button" data-station="live:${x.id}">${esc(x.name)}<span>Live · Online</span></button>`).join('')}${STATIONS.map((x,i) => `<button type="button" data-station="game:${i}">${esc(x.name)}<span>${esc(x.kind)} · Offline</span></button>`).join('')}<button type="button" data-station="off">Radio off<span>Silence</span></button></div><button type="button" data-station="close">Back · Esc</button></div><div class="z-card" role="status"><b></b><span></span></div><div class="z-talk z-glass" hidden role="dialog"></div>
 <div class="z-pause" role="dialog" aria-label="Paused" aria-hidden="true"><nav class="z-nav"><h2></h2><button data-z="resume">Resume</button><button data-z="missions">Missions</button><button data-z="things">Things</button><button data-z="travel">Travel</button><button data-z="map">Map</button><button data-z="controls">Controls</button><button data-z="settings">Settings</button><button data-z="exit">Leave</button></nav><div class="z-page"></div></div>`;
-      document.body.append(el); this.q = s => el.querySelector(s); this.$ = { cash: this.q('.z-cash'), gain: this.q('.z-gain'), stars: this.q('.z-stars'), job: this.q('.z-job'), key: this.q('.z-key'), speed: this.q('.z-speed'), card: this.q('.z-card'), talk: this.q('.z-talk'), pause: this.q('.z-pause'), page: this.q('.z-page'), hurt: this.q('.z-hurt'), fade: this.q('.z-fade'), fuel: this.q('.z-fuel'), tr: this.q('.z-tr') };
+      document.body.append(el); this.q = s => el.querySelector(s); this.$ = { cash: this.q('.z-cash'), gain: this.q('.z-gain'), stars: this.q('.z-stars'), job: this.q('.z-job'), key: this.q('.z-key'), speed: this.q('.z-speed'), card: this.q('.z-card'), talk: this.q('.z-talk'), pause: this.q('.z-pause'), page: this.q('.z-page'), hurt: this.q('.z-hurt'), fade: this.q('.z-fade'), fuel: this.q('.z-fuel'), tr: this.q('.z-tr'), liveRadio: this.q('.z-live'), radioPicker: this.q('.z-stations') };
       el.addEventListener('click', e => { const b = e.target.closest('button[data-z]'); if (b && !b.disabled) this.act(b.dataset.z); });
+      this.$.liveRadio.addEventListener('pointerdown', e => e.stopPropagation());
+      this.$.liveRadio.addEventListener('click', e => { const b = e.target.closest('button[data-z-live]'); if (!b) return; e.stopPropagation(); const r = this.w.radio, x = b.dataset.zLive; this.w.a.input.keys.clear();
+        if (x === 'toggle') this.setRadioPicker(!this.radioPicker);
+        else if (x === 'offline') r.offlineRadio();
+        else if (x === 'disconnect') r.stopLive();
+        this.liveRadio();
+      });
+      this.$.radioPicker.addEventListener('pointerdown', e => e.stopPropagation());
+      this.$.radioPicker.addEventListener('click', e => { const b = e.target.closest('button[data-station]'); if (!b || b.disabled) return; e.stopPropagation(); this.pickRadio(b.dataset.station); });
       this.$.pause.addEventListener('pointerover', e => { const b = e.target.closest('.z-nav button'); if (b && e.pointerType === 'mouse' && ['missions', 'things', 'travel', 'controls', 'settings'].includes(b.dataset.z) && b.dataset.z !== this.tab) this.page(b.dataset.z); });
       addEventListener('keydown', e => this.key(e), true); addEventListener('blur', () => { if (this.paused) this.w.a.input.keys.clear(); });
     }
     this.el.hidden = false;
   }
+  radioAvailable() { const w = this.w; return !!(w.active && w.ready && w.mode === 'play' && !w.god && !w.profile && !w.home && w.radio.has() && !w.a.ui.modalOpen?.() && !w.radio.quiet()); }
+  stationButtons() { return [...this.$.radioPicker.querySelectorAll('.z-station-grid button:not(:disabled)')]; }
+  setRadioPicker(on, focus = true) {
+    if (!this.$ || on && !this.radioAvailable()) return false;
+    this.radioPicker = !!on; this.$.radioPicker.hidden = !on;
+    const t = this.q('[data-z-live=toggle]'); t.setAttribute('aria-expanded', String(!!on));
+    const w = this.w, r = w.radio; w.a.input.keys.clear(); w.brawl.held = false;
+    if (on) {
+      if (document.pointerLockElement) document.exitPointerLock();
+      const key = r.liveChoice && !r.liveFallback && r.liveMode !== 'off' ? 'live:'+r.liveChoice.id : r.liveMode === 'off' || r.me.radio === -1 ? 'off' : 'game:'+(r.me.radio ?? 0);
+      for (const b of this.$.radioPicker.querySelectorAll('[data-station]')) { b.disabled = b.dataset.station.startsWith('live:') && !r.liveEligible(); b.setAttribute('aria-pressed', String(b.dataset.station === key)); }
+      const list = this.stationButtons(); (list.find(b => b.dataset.station === key) || list[0])?.focus({ preventScroll: true });
+    } else if (focus) { const c = document.getElementById('c') || document.querySelector('canvas'); if (c?.focus) c.focus({ preventScroll: true }); else document.activeElement?.blur?.(); }
+    return true;
+  }
+  pickRadio(value) { const r = this.w.radio; if (value === 'close') return this.setRadioPicker(false);
+    if (value.startsWith('live:')) { if (!r.connectLive(value.slice(5), this.q('.z-live-player'))) return false; }
+    else if (value === 'off') r.selectGame(-1); else if (value.startsWith('game:')) r.selectGame(Number(value.slice(5)));
+    this.setRadioPicker(false); this.liveRadio(); return true;
+  }
+  liveRadio(allowAuto = false) {
+    const r = this.w.radio, box = this.$.liveRadio;
+    r.checkLive(); if (allowAuto && !this.radioPicker) r.maybeAutoLive(this.q('.z-live-player'));
+    box.hidden = !this.radioAvailable();
+    if (box.hidden && this.radioPicker) this.setRadioPicker(false, false);
+    const panel = this.q('.z-live-panel'); panel.hidden = box.hidden || !r.liveFrame;
+    const status = this.q('.z-live-status'), message = r.liveFrame ? r.liveChoice.name + ' · Use the station Play and volume controls.' : '';
+    if (status.textContent !== message) status.textContent = message;
+    this.q('[data-z-live=disconnect]').disabled = !r.liveFrame;
+  }
   owns() { const w = this.w; return !!(w.active && w.ready && !w.profile && this.el && !this.el.hidden); }
-  leave() { if (!this.el) return; this.pause(false); this.shut(); this.el.hidden = true; this.cards.length = 0; this.$.card.classList.remove('on'); this.cash = null; }
+  leave() { if (!this.el) return; this.pause(false); this.shut(); this.el.hidden = true; this.cards.length = 0; this.$.card.classList.remove('on'); this.cash = null; this.$.liveRadio.hidden = true; this.radioPicker = false; this.$.radioPicker.hidden = true; this.q('.z-live-panel').hidden = true; this.q('[data-z-live=toggle]').setAttribute('aria-expanded', 'false'); }
   key(e) {
-    const w = this.w, k = e.key; if (!w.active || !w.ready || this.el.hidden || w.profile || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return; const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    const w = this.w, k = e.key; if (this.radioPicker) {
+      const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+      eat(); if ((k === 'Escape' || k === ';' || k === 'Enter' || k === ' ') && e.repeat) return;
+      if (k === 'Escape' || k === ';') return this.setRadioPicker(false);
+      const list = this.stationButtons(), i = list.indexOf(document.activeElement);
+      if (k === 'Tab') { const ring = [...list, this.q('[data-station=close]')], j = ring.indexOf(document.activeElement); ring[(j + (e.shiftKey ? -1 : 1) + ring.length) % ring.length]?.focus(); return; }
+      if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k) && list.length) { list[(i + (k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 1) + list.length) % list.length]?.focus(); return; }
+      if (k === 'Enter' || k === ' ') { const b = document.activeElement?.closest?.('[data-station]'); if (b && !b.disabled) this.pickRadio(b.dataset.station); }
+      return;
+    }
+    if (k === ';' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && this.el && this.radioAvailable()) { e.preventDefault(); e.stopImmediatePropagation(); this.setRadioPicker(true); return; }
+    if (e.target?.closest?.('.z-live') && ['Enter', ' '].includes(k)) { e.stopImmediatePropagation(); return; } if (!w.active || !w.ready || this.el.hidden || w.profile || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return; const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (this.paused || w.play.panel === 'talk') {
       if (k === 'Tab' || ((k === 'Enter' || k === ' ') && e.target?.tagName === 'BUTTON')) { e.stopImmediatePropagation(); return; } eat(); if (e.repeat && k === 'Escape') return;
       if (k === 'Escape') { if (this.paused) this.pause(false); else w.play.close(); } else if (/^Arrow/.test(k)) { const box = this.paused ? (k === 'ArrowRight' ? this.$.page : k === 'ArrowLeft' || !this.$.page.contains(document.activeElement) ? this.q('.z-nav') : this.$.page) : this.$.talk, l = [...box.querySelectorAll('button:not(:disabled)')], i = l.indexOf(document.activeElement); l[(i + (k === 'ArrowUp' ? -1 : 1) + l.length) % l.length || 0]?.focus(); }
@@ -110,7 +173,7 @@ export class Shell {
   }
   set(k) { const w = this.w, a = w.a; if (k === 'day') w.dayRate = w.dayRate ? 0 : 1 / 2880; else if (k.startsWith('sky:')) w.exec({ cmd: 'world.weather', state: k.slice(4) }, a.core); else if (k === 'grade') { this.plain = !this.plain; if (this.plain) a.post?.set({ on: false }); else w.applyGrade(); } else if (k.startsWith('t')) { a.env.set({ time: +k.slice(1) }); for (const t of w.tiles.values()) if (t.mBld) t.mBld.userData.u.uNight.value = 1 - a.env.day; } }
   pause(on) {
-    if (!this.el || this.paused === on) return; this.paused = on; const w = this.w, p = this.$.pause; p.classList.toggle('on', on); p.setAttribute('aria-hidden', String(!on)); w.a.input.keys.clear(); w.brawl.held = false; if (!on) { if (p.contains(document.activeElement)) document.activeElement.blur(); return; }
+    if (!this.el || this.paused === on) return; this.paused = on; this.liveRadio(); const w = this.w, p = this.$.pause; p.classList.toggle('on', on); p.setAttribute('aria-hidden', String(!on)); w.a.input.keys.clear(); w.brawl.held = false; if (!on) { if (p.contains(document.activeElement)) document.activeElement.blur(); return; }
     if (document.pointerLockElement) document.exitPointerLock(); w.play.close(); const h = w.a.env.p.time, c = Math.floor(h) + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0'); this.q('.z-nav h2').textContent = this.place() + ' · ' + c + ' · R ' + num(w.play.record.credits); this.page(this.tab); this.q('.z-nav [data-z=resume]').focus({ preventScroll: true });
   }
   place() { const w = this.w, ll = w.latLon(); return w.regionKey ? w.region.name : w.placeName(ll.lat, ll.lon); }
@@ -140,7 +203,7 @@ export class Shell {
   note(t) { this.w.say(t, 2600); }
   card(title, line, now, hold) { const last = this.cards.at(-1); if (last && last[0] === title) return; if (now) this.cards.length = 0; this.cards.push([title, line, hold ? 3.4 : 3]); if (now) this.cardT = Math.min(this.cardT, 0.3); }
   update(dt) {
-    const w = this.w, $ = this.$; if (!this.el) return; const live = w.mode === 'play' && !w.god && !w.profile; this.el.style.visibility = live || this.paused ? '' : 'hidden';
+    const w = this.w, $ = this.$; if (!this.el) return; this.liveRadio(true); const live = w.mode === 'play' && !w.god && !w.profile; this.el.style.visibility = live || this.paused ? '' : 'hidden';
     this.cardT -= dt; if (this.cardT <= 0) { if ($.card.classList.contains('on')) { $.card.classList.remove('on'); this.cardT = 0.5; } else if (this.cards.length && !this.paused && !w.play.panel) { const [a, b, t] = this.cards.shift(); $.card.querySelector('b').textContent = a; $.card.querySelector('span').textContent = b; $.card.classList.add('on'); this.cardT = t; } }
     const t = w.life.target; let key = t && (w.play.panel ? null : ['E', t.text, t.hold]); if (!key && !w.play.panel && !w.driving && !w.home && !w.tour.mode && live && w.region && w.brawl.weapon === 'fists') { const c = this.ride; if (c) key = ['F', c]; } const K = $.key; K.hidden = !key; if (key) { const b = K.firstElementChild; b.dataset.k = key[0]; b.style.setProperty('--p', key[2] === undefined ? 1 : key[2]); if (K.lastElementChild.textContent !== key[1]) K.lastElementChild.textContent = key[1]; }
     this.gainT = (this.gainT || 0) - dt; if (this.gainT <= 0) $.gain.classList.remove('on'); if ((this.slow -= dt) > 0) return; this.slow = 0.12;

@@ -106,3 +106,48 @@ test('city loops fade while master sound is muted, even with an existing audio g
   assert.equal(a.out.gain.value, 0); assert.equal(a.squeal.g.gain.value, 0); assert.equal(stopped, 1);
   a.stop(); assert.equal(stopped, 1);
 });
+
+test('live radio uses official players, auto-selects once after cabin activation, preserves offline indices and disconnects', async () => {
+  const { Radio, LIVE_STATIONS, STATIONS } = await import('../projects/templates/open-world/radio.js');
+  const w = { active: true, ready: true, mode: 'play', regionKey: 'capetown', driving: false, tour: {}, launch: { root: { visible: false } }, life: { daily: { me: { radio: 2 } } }, play: {}, shell: {}, a: { ui: {}, fx: { sound: true, audio: { state: 'suspended' } } } };
+  let opened = 0, removed = 0;
+  const host = { ownerDocument: { createElement(kind) { assert.equal(kind, 'iframe'); opened++; return { style: {}, setAttribute() {}, remove() { removed++; } }; } }, append() {} };
+  const r = new Radio(w);
+  assert.equal(STATIONS.length, 6); assert.deepEqual(LIVE_STATIONS.map(x => x.url), [36,82,13,17].map(x => 'https://iframe.iono.fm/s/'+x));
+  assert.equal(r.maybeAutoLive(host), false); w.driving = true; assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 0);
+  w.a.fx.audio.state = 'running'; assert.equal(r.maybeAutoLive(host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[0].url); assert.equal(r.activeStation(), null);
+  assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 1);
+  w.shell.paused = true; r.checkLive(); assert.equal(removed, 1); assert.equal(r.liveFrame, null);
+  w.shell.paused = false; assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 1); assert.equal(r.activeStation(), STATIONS[2], 'resume falls back to game music');
+  assert.equal(r.connectLive('kaya', host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[1].url); assert.equal(r.me.radio, 2);
+  w.driving = false; r.checkLive(); assert.equal(r.liveFrame, null); w.driving = true;
+  assert.equal(r.maybeAutoLive(host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[1].url);
+  assert.equal(r.priority(), false, 'iframe mount does not prove stream playback');
+  w.a.fx.audio.state = 'suspended'; r.checkLive(); assert.equal(r.liveFrame,null); w.a.fx.audio.state = 'running'; assert.equal(r.activeStation(),STATIONS[2]);
+  r.stopLive(); assert.equal(r.liveFrame, null); assert.equal(r.activeStation(), null);
+  w.driving = false; r.checkLive(); w.driving = true; assert.equal(r.maybeAutoLive(host), false);
+  r.offlineRadio(); assert.equal(r.activeStation(), STATIONS[2]); assert.equal(r.me.radio, 2);
+  assert.equal(r.connectLive('https://untrusted.invalid', host), false); assert.equal(opened, 3);
+  r.dispose(); assert.equal(r.me.radio, 2); assert.equal(r.liveFrame, null);
+});
+
+test('radio picker owns arrow, activation and Escape keys, clears driving input, and hands focus back to the scene', async () => {
+  const { Shell } = await import('../projects/templates/open-world/shell.js');
+  const saved = globalThis.document; let selected = null, cleared = 0, focusedScene = 0;
+  const doc = globalThis.document = { activeElement: null, getElementById: () => ({ focus() { focusedScene++; } }), querySelector: () => null };
+  try {
+    const button = station => ({ disabled: false, dataset: { station }, setAttribute() {}, focus() { doc.activeElement = this; }, closest() { return this; } });
+    const cards = [button('live:uct'), button('game:0'), button('off')], close = button('close'), toggle = { setAttribute() {} };
+    const radio = { me: { radio: 0 }, has: () => true, quiet: () => false, liveEligible: () => true, selectGame(i) { selected = i; } };
+    const w = { active: true, ready: true, mode: 'play', radio, a: { ui: {}, input: { keys: { clear() { cleared++; } } } }, brawl: {} };
+    const shell = new Shell(w); shell.$ = { radioPicker: { hidden: true, querySelectorAll: () => cards }, liveRadio: { hidden: false } };
+    shell.q = sel => sel === '[data-z-live=toggle]' ? toggle : close; shell.liveRadio = () => {};
+    const event = (key, extra = {}) => ({ key, target: doc.activeElement, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; }, ...extra });
+    let e = event(';'); shell.el = { hidden: false }; shell.key(e); assert.equal(shell.radioPicker,true); assert.equal(cleared,1); assert.equal(doc.activeElement,cards[1]); assert.ok(e.prevented&&e.stopped);
+    e = event('ArrowRight'); shell.key(e); assert.equal(doc.activeElement,cards[2]); assert.ok(e.prevented&&e.stopped);
+    e = event('ArrowRight'); shell.key(e); assert.equal(doc.activeElement,cards[0]);
+    e = event('ArrowRight'); shell.key(e); assert.equal(doc.activeElement,cards[1]);
+    e = event('Enter'); shell.key(e); assert.equal(selected,0); assert.equal(shell.radioPicker,false); assert.equal(cleared,2); assert.equal(focusedScene,1); assert.ok(e.prevented&&e.stopped);
+    shell.setRadioPicker(true); e = event('Escape'); shell.key(e); assert.equal(shell.radioPicker,false); assert.ok(e.prevented&&e.stopped);
+  } finally { if (saved === undefined) delete globalThis.document; else globalThis.document = saved; }
+});

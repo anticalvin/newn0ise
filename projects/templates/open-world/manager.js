@@ -706,9 +706,11 @@ export class GeoWorld {
   }
   // ---------- per frame ----------
   update(dt, inp, now) {
+    this.radio.checkLive();
     if (!this.frame) return; // The coastal spawn tile can still be loading.
     const a = this.a, c = a.cam, w = this.walker; this.sim.time += 0;
     if (!this.ready && !this.active) return;
+    if (this.ready && this.shell.radioPicker) { this.audio?.pause(); this.radio.update(dt); this.shell.liveRadio(); return; }
     if (this.ready && (this.play.panel || this.shell.paused || a.map?.el?.classList.contains('on'))) { this.audio?.pause(); this.radio.update(dt); return; }
     // sky time and night windows
     this.t.env += dt; if (this.t.env > 2) { this.t.env = 0; const tm = (a.env.p.time + 2 * this.dayRate * 24) % 24; a.env.set({ time: tm }); this.nightfall(); }
