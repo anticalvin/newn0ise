@@ -12,9 +12,10 @@ import { Signals } from '../../../src/core/city/signals.js';
 import { WorldEvents } from '../../../src/core/city/events.js';
 import { pickClass, TRAFFIC_LOOK } from '../../../src/core/vehclasses.js';
 
-import { awake } from './streetlife.js';
+import { awake, pedestrianRoad } from './streetlife.js';
 /* how much of the traffic a kind of road carries */
 const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 }, busy = e => BUSY[(e.c || '').replace('_link', '')] || .14;
+export { pedestrianRoad };
 export const NEAR = 155, MEDIUM = 820;
 import { direction,carriageWidth,laneInfo,parkingOffset } from './roads.js';
 const lin = v => ((v / 255 + .055) / 1.055) ** 2.4, rgb = h => [lin(h >> 16 & 255), lin(h >> 8 & 255), lin(h & 255)];   // the renderer's linear light, not the screen's numbers
@@ -61,7 +62,7 @@ export class Sim {
     for (const e of this.graph.byTile.get(tk) || []) { const x = (e.a.x + e.b.x) / 2, z = (e.a.z + e.b.z) / 2, i = Math.floor(x / C), j = Math.floor(z / C); let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of G.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(p[0] - x, p[1] - z) < C) n++; e.pull = Math.min(1, n / 8) ** 1.5; }
   }
   populate(tk, density = 1, focus=null) {
-    const edges = this.graph.byTile.get(tk) || [], drive = edges.filter(e => e.cls.car && e.len > 12 && e.c !== 'service'), walk = edges.filter(e => e.len > 8 && (!e.cls.car || e.c === 'residential' || e.c === 'tertiary' || e.c === 'secondary' || e.c === 'primary' || e.c === 'pedestrian'));
+    const edges = this.graph.byTile.get(tk) || [], drive = edges.filter(e => e.cls.car && e.len > 12 && e.c !== 'service'), walk = edges.filter(e => e.len > 8 && pedestrianRoad(e));
     let km = 0; for (const e of drive) km += e.len;
     const cap = this.caps || { car: 14, ped: 18 }, nc = Math.min(cap.car, Math.floor(km / 260 * density)), np = Math.min(cap.ped, Math.floor(walk.length / 14 * density));
     const put = (kind, i, pool) => {
@@ -100,7 +101,7 @@ export class Sim {
       dist -= room;
       const node = a.dir > 0 ? this.graph.nodes.get(a.bk) : this.graph.nodes.get(a.ak);
       if (!node) return false;
-      const here = a.dir > 0 ? a.bk : a.ak, opts = [...node.edges].filter(o => o !== e && (a.kind === 'ped' ? !/^(motorway|trunk)/.test(o.c) : o.cls.car) && !this.graph.closed.has(o.way) && (a.kind === 'ped' || (!direction(o.r)||direction(o.r)===(o.a.k===here?1:-1))));
+      const here = a.dir > 0 ? a.bk : a.ak, opts = [...node.edges].filter(o => o !== e && (a.kind === 'ped' ? pedestrianRoad(o) : o.cls.car) && !this.graph.closed.has(o.way) && (a.kind === 'ped' || (!direction(o.r)||direction(o.r)===(o.a.k===here?1:-1))));
       // Prefer the continuation of a numbered route at exits.
       // A way can span an entire city block. At ordinary junctions let drivers
       // turn instead of funnelling almost all the cars onto a handful of streets.
@@ -216,6 +217,9 @@ export class Sim {
     const cells = new Map();
     for (const a of this.actors.values()) {
       if (a.gone) continue;
+      // Stored procedural actors from older sessions may have been assigned to a
+      // motorway ramp. Leave those coordinates unrendered; do not teleport them.
+      const route=a.kind==='ped'&&!a.still?this.edgeOf(a):null;if(route&&!pedestrianRoad(route)){a.tier='far';S.far++;continue;}
       const d = Math.hypot(a.x - fx, a.z - fz), live = a.x !== 0 || a.z !== 0;
       let tier = !live ? 'unknown' : d < NEAR ? 'near' : d < MEDIUM ? 'medium' : 'far';
       if (!live) { if (this.place(a)) {
@@ -294,12 +298,12 @@ export class Sim {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let n = 0;
     for (const node of this.lampList) for (const ap of this.signals.approaches(node)) {
-      if (n >= 220) break; const e = ap.edge, o = e.a === node ? e.b : e.a, L = Math.hypot(o.x - node.x, o.z - node.z) || 1, ux = (o.x - node.x) / L, uz = (o.z - node.z) / L;
+      if (n >= 220) break; const e = ap.edge; if (/^(motorway|trunk_link)/.test(e.c) || e.r.deck || (e.r.bridge && e.r.bridge!=='no') || (e.r.tunnel && e.r.tunnel!=='no')) continue; const o = e.a === node ? e.b : e.a, L = Math.hypot(o.x - node.x, o.z - node.z) || 1, ux = (o.x - node.x) / L, uz = (o.z - node.z) / L;
       const key=node.k+'|'+o.k;
       if(!this.sites.has(key)){
         let site=null;
         for(const extra of [0,1,2,4]){
-          const off=e.cls.w/2+.68+Math.min(1,extra),along=ap.half+1.5+extra;
+          const off=carriageWidth(e.r)/2+.68+Math.min(1,extra),along=ap.half+1.5+extra;
           const x=node.x+ux*along-uz*off,z=node.z+uz*along+ux*off;
           if(this.graph.clearOfRoads(x,z,.35)){site={x,z};break;}
         }

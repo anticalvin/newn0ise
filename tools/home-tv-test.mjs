@@ -30,3 +30,33 @@ test('TV watch uses actual video texture only after user action, restores backin
   tv.stand(false);assert.equal(screen.children.length,0);assert.equal(tv.texture,null);assert.equal(v.src,'');assert.ok(events.includes('load'));assert.equal(m.color.getHex(),0x05090d);
  } finally {if(saved===undefined)delete globalThis.document;else globalThis.document=saved;}
 });
+
+test('C and TV View use a close, aspect-aware physical screen camera and return to original couch orbit without restarting the video',()=>{
+ const parent=new THREE.Group();parent.position.set(10,20,-40);parent.rotation.y=.7;
+ const screen=new THREE.Mesh(new THREE.PlaneGeometry(2.7,1.38),new THREE.MeshBasicMaterial());screen.position.set(1.7,1.73,1.32);screen.rotation.y=-Math.PI/2;parent.add(screen);
+ const w={active:true,ready:true,mode:'play',home:{tvScreen:screen},play:{},brawl:{},a:{cam:{yaw:.2,pitch:.3,dist:3.2,target:new THREE.Vector3()},input:{keys:new Set(['w'])},ui:{},fx:{sound:true}}},shell={w},tv=new HomeTV(shell);
+ let pauses=0,plays=0;const same={paused:false,currentTime:42,src:'unchanged',pause(){pauses++;},play(){plays++;}};
+ tv.seated=true;tv.powered=true;tv.video=same;const event=key=>({key,prevented:false,stopped:false,preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;}});
+ const e=event('c');assert.equal(tv.key(e),true);assert.ok(e.prevented&&e.stopped);assert.equal(tv.focused,true);assert.equal(w.a.input.keys.size,0);
+ for(const aspect of [16/9,4/3,21/9,9/16]){
+   const cam=new THREE.PerspectiveCamera(60,aspect,.06,100);assert.equal(tv.focusCamera(cam),true);cam.updateMatrixWorld();screen.updateWorldMatrix(true,false);
+   const corners=[[-1.35,-.69],[-1.35,.69],[1.35,-.69],[1.35,.69]].map(([x,y])=>screen.localToWorld(new THREE.Vector3(x,y,0)).project(cam));
+   assert.ok(corners.every(p=>Math.abs(p.x)<1&&Math.abs(p.y)<1),'screen must fit viewport');
+   const extent=Math.max(...corners.map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))));assert.ok(extent>.91&&extent<.96,'screen should fill the frame without clipping');
+ }
+ w.a.cam.yaw=9;const ep=event('Escape');assert.equal(tv.key(ep),true);assert.equal(tv.focused,false);assert.equal(w.a.cam.yaw,.2);assert.equal(w.a.cam.pitch,.3);assert.equal(w.a.cam.dist,3.2);
+ assert.equal(tv.video,same);assert.equal(same.currentTime,42);assert.equal(same.src,'unchanged');assert.equal(pauses,0);assert.equal(plays,0);
+ w.play.panel='talk';assert.equal(tv.key(event('c')),false);assert.equal(tv.focused,false);
+});
+
+test('TV volume presets are real video gain settings and local mute cannot override master mute',()=>{
+ const w={a:{cam:{},fx:{sound:true}}},tv=new HomeTV({w});const video=tv.video={volume:.75,muted:false};
+ assert.equal(tv.setVolume('low'),true);assert.equal(video.volume,.30);
+ assert.equal(tv.setVolume('medium'),true);assert.equal(video.volume,.75);
+ assert.equal(tv.setVolume('loud'),true);assert.equal(video.volume,1);
+ assert.equal(tv.setVolume('invalid'),false);assert.equal(video.volume,1);
+ tv.toggleMute();assert.equal(video.muted,true);tv.toggleMute();assert.equal(video.muted,false);
+ w.a.fx.sound=false;tv.setVolume('medium');assert.equal(video.muted,true,'changing TV preset does not unmute game master');
+ tv.toggleMute();tv.toggleMute();assert.equal(video.muted,true);
+ w.a.fx.sound=true;tv.applyVolume();assert.equal(video.muted,false);
+});

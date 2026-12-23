@@ -112,12 +112,13 @@ export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
   const grid = (m + 1) * (m + 1);
   for (let j = 0; j <= m; j++) for (let i = 0; i <= m; i++) {
     const x = i * stride * step, z = j * stride * step; let h = hf.at(x, z);
-    if (stride > 1) { const q = stride * step / 2; h = Math.min(h, hf.at(x - q, z), hf.at(x + q, z), hf.at(x, z - q), hf.at(x, z + q)); if (hf.det) h = Math.max(h, hf.at(x, z) - 1.5); }   // coarse ground sits low so roads and buildings are never buried
+    const border = i === 0 || j === 0 || i === m || j === m;
+    if (stride > 1 && !border) { const q = stride * step / 2; h = Math.min(h, hf.at(x - q, z), hf.at(x + q, z), hf.at(x, z - q), hf.at(x, z + q)); if (hf.det) h = Math.max(h, hf.at(x, z) - 1.5); }   // coarse ground sits low so roads and buildings are never buried
     const dx = hf.at(x + hstep, z) - hf.at(Math.max(0, x - hstep), z), dz = hf.at(x, z + hstep) - hf.at(x, Math.max(0, z - hstep));
     const slope = Math.hypot(dx, dz) / (2 * hstep);
     { const mi = Math.round(i * stride / f), mj = Math.round(j * stride / f), at = (a, b) => mask[clampi(mj + b, hf.n) * hf.n + clampi(mi + a, hf.n)], k0 = at(0, 0), hh = hf.metro ? Math.min(h, 95) : h, wx = hf.det ? hf.ox + x : NaN, wz = hf.det ? hf.oz + z : NaN;
       landColor(hh, slope, k0, tmp, wx, wz); if (stride === 1) { mix5.copy(tmp); let w = 1; for (const [a, b] of RING) { const k = at(a, b); if (k === k0) { w++; continue; } mix5.multiplyScalar(w); landColor(hh, slope, k, tmp, wx, wz); mix5.add(tmp).multiplyScalar(1 / ++w); } tmp.copy(mix5); } }
-    if (paved) { const f = paved(x, z, stride * step * 0.5); if (f > 0) { tmp.lerp(ROAD_GROUND, Math.min(0.95, f * 1.8)); if(stride===1)h-=Math.min(.17,f*.42); } }   // ground under and beside roads, pavements and buildings is never green: if it shows through, it shows grey
+    if (paved) { const f = paved(x, z, stride * step * 0.5); if (f > 0) { tmp.lerp(ROAD_GROUND, Math.min(0.95, f * 1.8)); if(stride===1&&!border)h-=Math.min(.17,f*.42); } }   // ground under and beside roads, pavements and buildings is never green: if it shows through, it shows grey
     pos.push(x, h, z); col.push(tmp.r, tmp.g, tmp.b);
   }
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; idx.push(a, c, b, b, c, d); }

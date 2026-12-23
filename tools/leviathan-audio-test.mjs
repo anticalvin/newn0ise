@@ -166,3 +166,9 @@ test('isolated Core uses standard credentialless embed before loading, with unsu
     assert.equal(r.connectLive('kaya',host),true);assert.equal(attached,1);assert.equal(r.liveFrame,null);assert.equal(r.liveFallback,true);assert.equal(r.activeStation(),STATIONS[0]);
   } finally {if(previous)Object.defineProperty(globalThis,'crossOriginIsolated',previous);else delete globalThis.crossOriginIsolated;}
 });
+
+
+test("outdoor wind remains barely audible even in extreme Cape weather", () => {
+  for (const wind of [-1,0,.3,1,10]) assert.ok(ambience(13,80,wind).wind<=.003);
+  assert.ok(ambience(13,80,1).wind > ambience(13,80,0).wind);
+});

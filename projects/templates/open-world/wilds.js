@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { buildTown, setNight } from './dorp.js';
 import { clipLine } from './country.js';
 import { terrainGeometry, HeightField } from './terrain.js';
+import { needsWildTerrain } from './terrain-seam.js';
 import { CLASSES, ribbon, bank, resample, acc, toGeometry } from './roads.js';
 import { tileMaterial } from './buildings.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -302,16 +303,16 @@ export class Wilds {
     const w = this.w, tx0 = Math.floor(fx / S), tz0 = Math.floor(fz / S), R = Math.ceil(LOAD / S), want = [];
     for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
       const tx = tx0 + i, tz = tz0 + j; { const q = w.frame.toLatLon(tx * S + 500, tz * S + 500); if (!w.provider.relief.ready(q.lat, q.lon)) continue; } const d = Math.hypot(Math.max(tx * S - fx, 0, fx - (tx + 1) * S), Math.max(tz * S - fz, 0, fz - (tz + 1) * S)); if (d > LOAD) continue;
-      if (w.tiles.has(tx + '_' + tz) || w.horizon?.fields.has(tx+'_'+tz)) continue;          // a real region tile is loaded or loading here
+      if (!needsWildTerrain(w,tx+'_'+tz)) continue;          // a real region tile is loaded or loading here
       want.push({ tx, tz, d });
     }
     want.sort((a, b) => a.d - b.d); let built = 0;
     for (const t of want) { const k = this.key(t.tx, t.tz); let c = this.chunks.get(k); if (!c) { if (built >= budget) continue; c = { tx: t.tx, tz: t.tz, ox: t.tx * S, oz: t.tz * S }; this.chunks.set(k, c); this.build(c); built++; }
-      if (!c.detail && t.d < 3200 && built < budget + 1) { this.details(c); built++; }
+      if (!w.tiles.has(k) && !c.detail && t.d < 3200 && built < budget + 1) { this.details(c); built++; }
       const st = t.d > 2600 ? 2 : 1; if (c.stride !== st) this.mesh(c, st);
       const fd = !c.detail || !w.flora ? 0 : t.d < 1300 ? 1 : t.d < 2400 ? 0.4 : 0;
       if (fd !== c.floraD && (built < budget + 2 || !fd)) { if (c.trees) w.flora.drop(c.trees); c.trees = fd ? w.flora.wild(c, ...c.floraArgs, fd) : null; if (c.trees) c.group.add(c.trees); c.floraD = fd; built++; } }
-    for (const [k, c] of [...this.chunks]) if (w.tiles.has(k) || Math.hypot(Math.max(c.ox - fx, 0, fx - c.ox - S), Math.max(c.oz - fz, 0, fz - c.oz - S)) > KEEP) this.drop(k);
+    for (const [k, c] of [...this.chunks]) if (!needsWildTerrain(w,k) || Math.hypot(Math.max(c.ox - fx, 0, fx - c.ox - S), Math.max(c.oz - fz, 0, fz - c.oz - S)) > KEEP) this.drop(k);
     this.stats.chunks = this.chunks.size;
   }
 }

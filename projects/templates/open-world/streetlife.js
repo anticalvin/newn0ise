@@ -4,6 +4,31 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { h1 } from './stalls.js';
+import { laneInfo } from './roads.js';
+/* Foot traffic uses only genuinely walkable roads. Pedestrian-only
+   overpasses remain eligible, but car ramps and sidewalks tagged absent are not. */
+export function pedestrianRoad(e) {
+  if(!e?.cls || !e.r || /^(motorway|trunk_link|primary_link|secondary_link|tertiary_link)/.test(e.c) || e.r.motorroad==='yes' || e.r.foot==='no' || (e.c==='trunk' && laneInfo(e.r).sidewalk!=='mapped') || (e.r.tunnel && e.r.tunnel!=='no')) return false;
+  if (!e.cls.car) return !/^(cycleway)$/.test(e.c);
+  if (/^(service|track)$/.test(e.c)) return false;
+  if (e.c==='living_street') return !e.r.deck && !(e.r.bridge && e.r.bridge!=='no');
+  return laneInfo(e.r).sidewalk!=='none' && (!(e.r.deck || (e.r.bridge && e.r.bridge!=='no')) || laneInfo(e.r).sidewalk==='mapped');
+}
+
+/* Ground gatherings must have a safe walking exit. A closer motorway or elevated
+   sidewalk must not assign somebody in front of a shop to the wrong deck. */
+export function nearestStreetWalk(graph,x,z,radius=70) {
+  let best=null;const cx=Math.floor(x/128),cz=Math.floor(z/128),range=Math.ceil(radius/128);
+  for(let i=cx-range;i<=cx+range;i++)for(let j=cz-range;j<=cz+range;j++)
+    for(const e of graph.cells.get(i+','+j)||[]){
+      if(!pedestrianRoad(e)||e.r.deck||(e.r.bridge&&e.r.bridge!=='no')||Number(e.r.layer)>0)continue;
+      const dx=e.b.x-e.a.x,dz=e.b.z-e.a.z,t=Math.max(0,Math.min(1,((x-e.a.x)*dx+(z-e.a.z)*dz)/(dx*dx+dz*dz||1)));
+      const d=Math.hypot(x-e.a.x-dx*t,z-e.a.z-dz*t);
+      if(d<radius&&(!best||d<best.d))best={edge:e,t,d};
+    }
+  return best;
+}
+
 
 /* who gathers at a place of this kind: [groups, from hour, to hour]. A group is [form, people]. Null where nobody is put: schools, clinics and places of worship are left in peace. */
 const AT = [
@@ -41,13 +66,13 @@ export class StreetLife {
   constructor(world) { this.w = world; this.sets = new Map(); this.mat = null; this.stats = { people: 0, groups: 0 }; }
   /* one tile's gatherings, laid out once its streets, walls and shopfronts are in */
   build(t) {
-    const w = this.w, S = { t, sim: w.sim, ids: [], group: new THREE.Group(), props: { chair: [], crate: [], stall: [] }, vendors: [] }; let budget = w.regionKey ? 120 : 70; const E = (w.graph.byTile.get(t.key) || []).filter(e => e.len > 18 && e.cls.car), free = (x, z, m = .35) => !w.bi.inside(x, z) && w.graph.clearOfRoads(x, z, m);
+    const w = this.w, S = { t, sim: w.sim, ids: [], group: new THREE.Group(), props: { chair: [], crate: [], stall: [] }, vendors: [] }; let budget = w.regionKey ? 120 : 70; const E = (w.graph.byTile.get(t.key) || []).filter(e => e.len > 18 && e.cls.car && pedestrianRoad(e) && !e.r.deck && !(e.r.bridge && e.r.bridge!=='no')), free = (x, z, m = .35) => !w.bi.inside(x, z) && w.graph.clearOfRoads(x, z, m);
     const put = (x, z, yaw, groups, from, to, seed, tag) => { let off = 0; const c = Math.cos(yaw), s = Math.sin(yaw), at = (a, b) => [x + c * a + s * b, z - s * a + c * b]; groups.forEach(([kind, n], gi) => { if (budget < 1) return; const M = form(kind, n, seed + gi * 13), half = kind === 'queue' ? n * .42 : kind === 'seats' ? n * .5 : kind === 'vendor' ? 1.1 : .9, mid = gi === 0 ? 0 : (gi % 2 ? 1 : -1) * (off + half + .7); if (gi === 0 || gi % 2 === 0) off = Math.max(off, Math.abs(mid) + half);
-        const near = w.graph.nearest(x, z, 70); if (kind === 'vendor') { const [vx, vz] = at(mid, .1); if (![[-.7, 0], [.7, 0], [0, -.7], [0, .6]].every(([a, b]) => free(...at(mid + a, b), .2))) return; S.props.stall.push([vx, vz, yaw, 0]); const [bx, bz] = at(mid, 1.15); S.vendors.push({ id: 'v' + t.key + seed + gi, k: 'shop:greengrocer', n: NAMES[Math.floor(h1(seed, gi, 7) * NAMES.length)] + '’s table', x: bx, z: bz, yaw, from, to }); S.groups = 1; }
+        const near = nearestStreetWalk(w.graph,x,z); if(!near)return; if (kind === 'vendor') { const [vx, vz] = at(mid, .1); if (![[-.7, 0], [.7, 0], [0, -.7], [0, .6]].every(([a, b]) => free(...at(mid + a, b), .2))) return; S.props.stall.push([vx, vz, yaw, 0]); const [bx, bz] = at(mid, 1.15); S.vendors.push({ id: 'v' + t.key + seed + gi, k: 'shop:greengrocer', n: NAMES[Math.floor(h1(seed, gi, 7) * NAMES.length)] + '’s table', x: bx, z: bz, yaw, from, to }); S.groups = 1; }
         M.forEach(([a, b, q, pose, prop], i) => { const [px, pz] = at(mid + a, b + .1); if (budget < 1 || !free(px, pz)) return; const id = `${t.key}#s${tag}${gi}_${i}`, k = h1(seed, gi * 9 + i, 31), h0 = (from + (k - .5) * 1.4 + 24) % 24, h2 = (to + (h1(seed, i, 33) - .5) * 1.6 + 24) % 24; budget--; if (prop) S.props[prop].push([px, pz, q + yaw, Math.floor(k * 5)]); if (w.sim.actors.has(id) || w.sim.actors.size >= w.sim.maxActors) return;
           w.sim.actors.set(id, { id, kind: 'ped', still: { x: px, z: pz, yaw: q + yaw, pose, kind, from: h0, to: h2 }, ak: near?.edge.a.k, bk: near?.edge.b.k, t: near?.t ?? .5, dir: k > .5 ? 1 : -1, speed: 1.1 + k * .5, seed: Math.floor(k * 2 ** 31), x: px, z: pz, px, pz, yaw: q + yaw, tier: 'far', last: w.sim.time, acc: 0, hue: h1(seed, i, 35), tile: t.key }); S.ids.push(id); }); this.stats.groups++; }); };
     (t.doors || []).map(d => [h1(d.id % 9973, 3), d]).sort((a, b) => (gather(b[1].k)?.groups.length || 0) - (gather(a[1].k)?.groups.length || 0) || a[0] - b[0]).forEach(([r, d], i) => { const g = gather(d.k); if (g && (g.groups.length > 1 || r > .35)) put(d.x + Math.sin(d.yaw) * .9, d.z + Math.cos(d.yaw) * .9, d.yaw, g.groups, g.from, g.to, (d.id % 9973) + 1, 'd' + i + '_'); });
-    for (const [x, z, yaw, i] of t.seats || []) if (budget > 0 && h1(i, t.tx, 5) > .45) { const id = `${t.key}#sc${i}`, k = h1(i, t.tz, 6); if (w.sim.actors.has(id)) continue; budget--; const near = w.graph.nearest(x, z, 70); w.sim.actors.set(id, { id, kind: 'ped', still: { x, z, yaw, pose: 'sit', kind: 'seats', from: 7 + k * 2, to: 20 + k * 3 }, ak: near?.edge.a.k, bk: near?.edge.b.k, t: near?.t ?? .5, dir: 1, speed: 1.2, seed: Math.floor(k * 2 ** 31), x, z, px: x, pz: z, yaw, tier: 'far', last: 0, acc: 0, hue: k, tile: t.key }); S.ids.push(id); }
+    for (const [x, z, yaw, i] of t.seats || []) if (budget > 0 && h1(i, t.tx, 5) > .45) { const id = `${t.key}#sc${i}`, k = h1(i, t.tz, 6); if (w.sim.actors.has(id)) continue; budget--; const near = nearestStreetWalk(w.graph,x,z); if(!near||!free(x,z))continue; w.sim.actors.set(id, { id, kind: 'ped', still: { x, z, yaw, pose: 'sit', kind: 'seats', from: 7 + k * 2, to: 20 + k * 3 }, ak: near?.edge.a.k, bk: near?.edge.b.k, t: near?.t ?? .5, dir: 1, speed: 1.2, seed: Math.floor(k * 2 ** 31), x, z, px: x, pz: z, yaw, tier: 'far', last: 0, acc: 0, hue: k, tile: t.key }); S.ids.push(id); }
     for (const s of w.life.stalls.all()) if (s.kind === 'spaza' && w.tileAt(s.x, s.z) === t) { const a = 3.4, c = Math.cos(s.yaw), q = Math.sin(s.yaw); put(s.x + c * a + q * 1.6, s.z - q * a + c * 1.6, s.yaw, [['seats', 2], ['chat', 3]], 6.5, 21, Math.floor(s.seed * 9e3) + 5, 'z' + Math.round(s.x)); }
     // the stoep: neighbours outside on quiet streets, and a table of fruit where a busy road has room for one
     const quiet = E.filter(e => /residential|living_street|unclassified/.test(e.c)), busy = E.filter(e => /primary|secondary|tertiary/.test(e.c) && e.len > 30); quiet.forEach((e, i) => { const r = h1(t.tx * 7 + i, t.tz, 91); if (r < .8 || budget < 1) return; const p = w.life.spot(e, .25 + .5 * h1(i, t.tx, 93), r > .9 ? 1 : -1, 1.9); put(p.x, p.z, p.yaw + Math.PI, [r > .93 ? ['chat', 2 + Math.floor(h1(i, 5) * 3)] : ['seats', 1 + Math.floor(h1(i, 6) * 3)]], 7.5, 20.5, i * 17 + 3, 'q' + i + '_'); });
