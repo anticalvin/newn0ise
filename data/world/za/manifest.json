@@ -7712,6 +7712,16 @@
     "file": "capetown/horizon.json",
     "bytes": 1261617,
     "sha256": "cf04515c7ac55b58ab1da4b381e1ec6932ee4a9f767d3139c4be2053606eeab1"
+   },
+   "peaks": {
+    "file": "capetown/peaks.json",
+    "bytes": 723380,
+    "sha256": "97ef992d265701f532ec0ff3530417e840f9eeb557445fc57a4cf19116eb600a"
+   },
+   "blocks": {
+    "file": "capetown/blocks.bin",
+    "bytes": 639312,
+    "sha256": "f19cb396c557d7f55b74e3427e382452409c4c55edfed8b6ee9596234873d1fa"
    }
   },
   "robben": {
@@ -11568,6 +11578,11 @@
     "file": "johannesburg/horizon.json",
     "bytes": 604330,
     "sha256": "a9d9f28d6eff50e5f1020e4273d2645f4530420e9473f8e94b49149463cba904"
+   },
+   "blocks": {
+    "file": "johannesburg/blocks.bin",
+    "bytes": 525072,
+    "sha256": "e2c93ae5da25d39a292450babdf7bbdf96e02e1da5d16cf5434a7ec236194890"
    }
   },
   "durban": {
@@ -15010,6 +15025,11 @@
     "file": "durban/horizon.json",
     "bytes": 576984,
     "sha256": "a3ec4cd7d6103a5c49934bb02d0d79c4ef115ddc9389787b46f3324d72c8cd41"
+   },
+   "blocks": {
+    "file": "durban/blocks.bin",
+    "bytes": 672656,
+    "sha256": "fceed79215bd0d03cc14635451ee2cf2804848a035ef2bcc078623aa4345ed47"
    }
   }
  },

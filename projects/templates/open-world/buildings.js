@@ -4,6 +4,7 @@ import { grain, groundFinish, facadeFinish } from './finish.js';
 import { roadIndex, carriageWidth, deckVerts } from './roads.js';
 import { LAMPS, lampKind } from './lighting.js';
 import { WET, wetSurface, wetNormal, wetLamps } from './climate.js';
+import { GROUND, FIELD_GLSL, SURFACE_GLSL, BUMP, gateSun } from './ground.js';
 import * as THREE from 'three';
 
 const WALL = { house: [0xe8e1d2, 0xdcd0bb, 0xf0ece4, 0xd7c3a3], apartments: [0xd9cdb8, 0xc9bfae, 0xe0d6c4], commercial: [0xa9acaf, 0xb8bcc0, 0x9a9da0], office: [0x8f979d, 0xa3abb2, 0x7f878d], industrial: [0xa9a79f, 0x9b9a93], retail: [0xd0c7b6, 0xc2b8a6], yes: [0xe2d9c8, 0xd2c8b4, 0xc4bba9, 0xeae5db] };
@@ -196,6 +197,11 @@ function veranda(S, xs, zs, gmin, sign, sd, pave, height, slab) {
     ledge(S, ax, az, bx, bz, nx, nz, deep, y, y + .1, tin, gmin); ledge(S, ...beam, nx, nz, .12, y - .22, y + .16, white, gmin, 1, true); if (two) { for (const [a, b] of [[.98, 1.05], [.55, .59], [.16, .2]]) ledge(S, ...beam, nx, nz, .06, y + a, y + b, white, gmin, 1, true); ledge(S, ax, az, bx, bz, nx, nz, deep, y + 2.86, y + 2.94, tin, gmin); ledge(S, ...beam, nx, nz, .1, y + 2.7, y + 2.98, white, gmin, 1, true); for (let s = .3; s < L; s += .42) ledge(S, beam[0] + tx * s, beam[1] + tz * s, beam[0] + tx * (s + .03), beam[1] + tz * (s + .03), nx, nz, .03, y + .16, y + 1, white, gmin); }
     for (let i = 0; i < n; i++) { const s = .12 + (L - .32) * i / (n - 1), px = beam[0] + tx * s, pz = beam[1] + tz * s; ledge(S, px, pz, px + tx * .1, pz + tz * .1, nx, nz, .1, height(px, pz) - .1, y + (two ? 2.9 : 0), white, gmin, 1, true); } });
 }
+/** the wall and roof colours a building is drawn with up close, for the distant copy of it (tools/world/blocks.mjs) */
+export function farColours(b, area, region) {
+  const palette = CITY_PAINT[region], wc = parseCol(b.col, wallColor(b)), rc = parseCol(b.rc, new THREE.Color(ROOF[Math.floor(hash(b.id * 13) * ROOF.length)])); if (!b.col && palette && (b.k === 'yes' || b.k === 'apartments' || b.k === 'residential')) wc.set(palette[Math.floor(hash(b.id) * palette.length)]);
+  const style = facadeStyle(b, b.h, area), sd = hash(b.id * 31 + 7); if (!b.col) styleColour(wc, style, sd, region); return { wall: wc.clone(), roof: rc.clone(), style };
+}
 export function buildGeometry(tile, height, filter, opt = {}) {
   const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [], shops: [] }; let count = 0, parts = 0;
   const emit = (b, p, owner, isPart) => {
@@ -262,17 +268,17 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
   if (polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = -polygonOffset; m.polygonOffsetUnits = -polygonOffset; }
   const road = !!polygonOffset;
   if (road) m.defines = { CAPE_ROAD: 1 };
-  const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil, ...WET }; m.userData.u = u;
+  const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil, ...GROUND, ...WET }; m.userData.u = u;
   if (pit) Object.assign(u, pit);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
-  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-3' : road ? 'geo-road-2' : 'geo-tile-3') + (pit ? '-pit' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
+  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-4' : road ? 'geo-road-3' : 'geo-tile-4') + (pit ? '-pit' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBase;\nvarying vec3 vWP;\nvarying vec3 vWN;\nvarying float vBase;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.0)).xyz; vWN=normalize(mat3(modelMatrix)*normal); vBase=aBase;');
     const pitCode = pit ? 'vec2 pd=vWP.xz-uPit.xy; float pc=cos(uPitYaw), ps=sin(uPitYaw); vec2 pl=vec2(pd.x*pc-pd.y*ps, pd.x*ps+pd.y*pc); if(abs(pl.x)<uPit.z && abs(pl.y)<uPit.w) discard;\n' : '';
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (org ? GRAIN_GLSL : '') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
+      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + FIELD_GLSL + (org ? GRAIN_GLSL + SURFACE_GLSL : '\nuniform vec2 uOrg;') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat wetPool=0., wetFilm=0., rockUp=0.;\nfloat winLit=0.0, glz=0., glzMetal=0.; vec3 winTint=vec3(1.,.78,.45);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*winTint*1.7;\n{ vec3 lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).rgb : vec3(0.); lampLight.rg *= mix(vec2(.22), vec2(1.), smoothstep(.12, .62, lampLight.rg)); totalEmissiveRadiance += (diffuseColor.rgb + .012) * (vec3(1., .63, .3) * lampLight.r + vec3(.86, .93, 1.) * lampLight.g' + (windows ? '' : ' + vec3(1., .76, .48) * lampLight.b * .8') + ') * 2.6 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '(.6 - .3 * wetFilm - .15 * wetPool)') + '; }');
     const extra = windows ? 'varying vec4 vFacade; varying vec2 vStyle;' : road ? 'varying vec3 vRoad;' : '';
@@ -301,20 +307,13 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
           if (gr.b > .3) { vec2 bay = abs(fract(gp / 7.5) - .5); float seam = smoothstep(.489, .497, max(bay.x, bay.y)) * (1. - smoothstep(60., 220., far)); vec3 conc = vec3(.29, .285, .27) * (.88 + .16 * gh(floor(gp / 7.5)) + .12 * gn(gp * .8) + .05 * gn(gp * 9.)); conc *= 1. - .45 * seam; conc *= 1. - .42 * smoothstep(.66, .82, gn(gp * .16 + 3.)) * gn(gp * 1.7); slab = mix(slab, conc, smoothstep(.3, .6, gr.b)); }
           diffuseColor.rgb = mix(diffuseColor.rgb, slab, hard); }
         diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * uSoil * (.7 + .6 * gn(gp * 1.9)), worn * .55 * step(.02, uSoil.r));
-        // Rock: beds of uneven thickness that follow gentle folds, each its own tone, broken by joints and streaked by water. Drawn, not surveyed.
-        float steep = 1. - smoothstep(.56, .78, vWN.y + (gn(gp * .06) - .5) * .16);
-        if (steep > 0.) {
-          float s0 = gp.x + gp.y, y = vWP.y + gn(gp * .011) * 26. + gn(gp * .07) * 5. + gn(gp * .31) * .9, side = smoothstep(.35, .65, vWN.x * vWN.x / (vWN.x * vWN.x + vWN.z * vWN.z + 1e-5)), s = mix(gp.x, gp.y, side), px = fwidth(y);
-          float B = y / 14.5, big = gh(vec2(floor(B), 5.)), b = y / (1.7 + 2.6 * big), id = floor(b), f = fract(b), one = gh(vec2(id, floor(B) + 3.)), deep = smoothstep(.35, .95, gh(vec2(id, 17.)) * .75 + gn(vec2(s0 * .05, id)) * .45), k = 1. - smoothstep(.12, .6, px), kb = 1. - smoothstep(4., 14., px);
-          float ledge = smoothstep(0., .16, f) * (1. - smoothstep(.8, 1., f)), wide = 2.2 + 5. * one, jx = abs(fract(s / wide + one * 7. + gn(vec2(s * .4, y * .5)) * .12) - .5), joint = smoothstep(.5, .455, jx);
-          float streak = smoothstep(.45, .8, gn(vec2(s * .23, y * .018)) * .65 + gn(vec2(s * .9, y * .05)) * .35);
-          vec3 c = diffuseColor.rgb; c *= mix(1., .74 + .5 * big, kb) * mix(1., .76 + .42 * one, k); c = mix(c, c * vec3(1.16, .93, .74), kb * step(.62, big) * .8); c *= mix(1., 1. - deep * .42 * (1. - ledge), k) * mix(1., .62 + .38 * joint, k * deep * (1. - smoothstep(40., 160., far)));
-          c *= 1. - .3 * streak; c *= .9 + .22 * gn(vec2(s, y) * 2.7); diffuseColor.rgb = mix(diffuseColor.rgb, c, steep);
-          rockUp += steep * (1. - smoothstep(.03, .16, px)) * (ledge * deep * .55 + joint * deep * .2 + gn(vec2(s, y) * 1.3) * .3 + gn(vec2(s, y) * 4.1) * .08); }
+        // The mapped colour says what grows here; the textures say what it looks like. Towns, paving and beaches keep their own finish.
+        gX = dFdx(vWP); gY = dFdy(vWP); float wild = (1. - hard) * (1. - sandy); if (wild > .004) diffuseColor.rgb = dress(vec3(gp.x, vWP.y, gp.y), normalize(vWN), diffuseColor.rgb, wild);
       }`);
     // rain: buildings only darken; ground and roads carry water (grass and bare earth soak most of it up)
     const hard = windows ? '0.' : road ? '1.' : 'mix(.22, 1., smoothstep(.42, .58, texture2D(uGround, vLocal.xz / 1000.).r))';
-    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + wetSurface.replaceAll('WETHARD', hard)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (org ? rockNormal : '') + (windows ? '' : wetNormal)).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (windows ? '' : wetLamps));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + wetSurface.replaceAll('WETHARD', hard)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (org ? rockNormal + BUMP : '') + (windows ? '' : wetNormal)).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (windows ? '' : wetLamps));
+    sh.fragmentShader = gateSun(sh.fragmentShader, 'vec3(vWP.x + uOrg.x, vWP.y, vWP.z + uOrg.y)');
   };
   return m;
 }

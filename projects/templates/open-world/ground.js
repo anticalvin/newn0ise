@@ -1,0 +1,131 @@
+// The ground's real textures, and the light the mountains take away. Two things every outdoor material shares:
+//  - surfaces: five generated, tiling layers (tools/world/surfaces.py) in two texture arrays. Rock is projected from the sides, everything else from above, each at two scales so nothing visibly repeats.
+//  - field: one height map of the whole city region with how enclosed each place is (kloofs are dark) and, redrawn as the sun moves, the height the mountains' shadow reaches there. One lookup says whether the sun gets in.
+import * as THREE from 'three';
+export const LAYER = { rock: 0, scree: 1, fynbos: 2, veld: 3, tar: 4 };
+const N = 1024, L = 5, MEAN = [[128, 116, 100], [112, 102, 88], [86, 90, 56], [146, 124, 84], [72, 72, 72]];
+const array = (data, n, srgb) => { const t = new THREE.DataArrayTexture(data, n, n, L); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = n > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = n > 1; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+const flat = () => new THREE.DataTexture(new Float32Array([-9999, 0]), 1, 1, THREE.RGFormat, THREE.FloatType);
+const empty = flat(); empty.needsUpdate = true; const dark = new THREE.DataTexture(new Float32Array([-9999]), 1, 1, THREE.RedFormat, THREE.FloatType); dark.needsUpdate = true;
+export const GROUND = {
+  uSurfC: { value: array(new Uint8Array(MEAN.flatMap(c => [...c, 255])), 1, true) }, uSurfR: { value: array(new Uint8Array(MEAN.flatMap(() => [128, 128, 128, 255])), 1, false) },
+  uField: { value: empty }, uShade: { value: dark }, uFieldBox: { value: new THREE.Vector4(0, 0, 0, 0) },   // region metres: west, north, 1 / width, 1 / height; zero width = no field
+  uNight: { value: 0 },
+  uOrg: { value: new THREE.Vector2() }, uRock: { value: new THREE.Vector4(1, 1, 1, 1) }, uHigh: { value: new THREE.Vector2(110, 230) },   // rock tint and how much of the scrub is fynbos; height where mountain ground begins and is complete
+};
+let loading = null;
+/** Fetch and unpack the texture arrays once. The world is playable before they arrive: until then each layer is its own average colour. */
+export function loadSurfaces(url = 'assets/world/surfaces-') {
+  return loading ||= (async () => {
+    const read = async name => { const r = await fetch(url + name + '.webp'); if (!r.ok) throw Error(name + ' ' + r.status); const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(N, N), x = c.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(N * N * 4 * L);
+      for (let i = 0; i < L; i++) { x.drawImage(b, 0, i * N, N, N, 0, 0, N, N); out.set(x.getImageData(0, 0, N, N).data, i * N * N * 4); await new Promise(r => setTimeout(r, 0)); } b.close(); return out; };
+    const [c, r] = await Promise.all([read('color'), read('relief')]); GROUND.uSurfC.value.dispose(); GROUND.uSurfR.value.dispose(); GROUND.uSurfC.value = array(c, N, true); GROUND.uSurfR.value = array(r, N, false); return true;
+  })().catch(e => { loading = null; console.warn('ground textures', e); return false; });
+}
+
+/* ---- the field: heights, enclosure and mountain shadow ---- */
+export class SunField {
+  /** `at(x, z)` gives region heights; the box is in metres. */
+  constructor(x0, z0, x1, z1, at, step = 1000 / 24) {
+    this.x0 = x0; this.z0 = z0; this.step = step; const w = this.w = Math.round((x1 - x0) / step) + 1, h = this.h = Math.round((z1 - z0) / step) + 1, H = this.H = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) H[j * w + i] = at(x0 + i * step, z0 + j * step); this.hi = H.reduce((a, b) => Math.max(a, b), -1e9);
+    const D = new Float32Array(w * h * 2), at2 = (i, j) => H[Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))], ring = [[1, 0], [.7, .7], [0, 1], [-.7, .7], [-1, 0], [-.7, -.7], [0, -1], [.7, -.7]];
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const y = H[j * w + i]; let shut = 0; if (y > 20) for (const [a, b] of ring) { let m = 0; for (const r of [1.4, 4, 9, 18]) m = Math.max(m, (at2(i + Math.round(a * r), j + Math.round(b * r)) - y) / (r * step)); shut += m / Math.sqrt(1 + m * m); } D[(j * w + i) * 2] = y; D[(j * w + i) * 2 + 1] = Math.min(1, shut / 8 * 1.5); }
+    this.field = new THREE.DataTexture(D, w, h, THREE.RGFormat, THREE.FloatType); this.data = new Float32Array(w * h).fill(-9999); this.shade = new THREE.DataTexture(this.data, w, h, THREE.RedFormat, THREE.FloatType);
+    for (const t of [this.field, this.shade]) { t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; } this.sun = new THREE.Vector3(0, 9, 0); this.job = null;
+  }
+  use() { GROUND.uField.value = this.field; GROUND.uShade.value = this.shade; GROUND.uFieldBox.value.set(this.x0 - this.step / 2, this.z0 - this.step / 2, 1 / (this.w * this.step), 1 / (this.h * this.step)); }
+  /* march away from the sun one row (or column) at a time: a place is reached by the shadow of the row before it, lowered by the slope of the light */
+  *cast(s) {
+    const { w, h, H, step } = this, out = H.map(v => v - 60), flat = Math.hypot(s.x, s.z), alongX = Math.abs(s.x) > Math.abs(s.z), n = alongX ? w : h, m = alongX ? h : w, d = alongX ? s.x : s.z, side = (alongX ? s.z : s.x) / Math.abs(d), drop = step * Math.hypot(1, side) * s.y / flat, dir = d > 0 ? -1 : 1, first = dir > 0 ? 0 : n - 1;
+    const k = alongX ? (a, b) => b * w + a : (a, b) => a * w + b;
+    for (let c = 1; c < n; c++) { const a = first + dir * c, p = a - dir;
+      for (let b = 0; b < m; b++) { const q = b + side, q0 = Math.floor(q), f = q - q0; if (q0 < 0 || q0 + 1 >= m) continue; const u = k(p, q0), v = k(p, q0 + 1), y = Math.max(H[u], out[u]) * (1 - f) + Math.max(H[v], out[v]) * f - drop; const o = k(a, b); out[o] = Math.max(y, H[o] - 60); }
+      if (c % 48 === 0) yield; }
+    return out;
+  }
+  /** call every frame with the sun's direction; it redraws over several frames, only when the sun has moved enough to see */
+  update(sun, now = false) {
+    if (!this.job) { if (sun.y < .012 || this.sun.angleTo(sun) < .006) return; this.sun.copy(sun); this.job = this.cast(sun.clone()); }
+    for (let r; ;) { r = this.job.next(); if (r.done) { this.data.set(r.value); this.shade.needsUpdate = true; this.job = null; return; } if (!now) return; }
+  }
+  /** shadow height over a place, for tests and gameplay */
+  at(x, z) { const i = Math.round((x - this.x0) / this.step), j = Math.round((z - this.z0) / this.step); return i < 0 || j < 0 || i >= this.w || j >= this.h ? -9999 : this.data[j * this.w + i]; }
+  dispose() { this.field.dispose(); this.shade.dispose(); if (GROUND.uField.value === this.field) { GROUND.uField.value = empty; GROUND.uShade.value = dark; GROUND.uFieldBox.value.set(0, 0, 0, 0); } }
+}
+
+/* ---- shader pieces ---- */
+/** haze that lies low: a mountain or a tower stands out of it, its foot does not. Needs `vP` (region position). */
+export const AIR = `
+#ifdef USE_FOG
+  float thin = fogDensity * mix(1., .46, smoothstep(30., 420., vP.y)), airF = 1. - exp(-thin * thin * vFogDepth * vFogDepth);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, airF);
+#endif
+`;
+export const FIELD_GLSL = `
+uniform sampler2D uField, uShade; uniform vec4 uFieldBox;
+vec2 fieldUV(vec2 p){ return (p - uFieldBox.xy) * uFieldBox.zw; }
+bool inField(vec2 u){ return uFieldBox.z > 0. && u.x > .001 && u.y > .001 && u.x < .999 && u.y < .999; }
+float mountainSun(vec3 p){ vec2 u = fieldUV(p.xz); if (!inField(u)) return 1.; return smoothstep(-5., 11., p.y - texture2D(uShade, u).r); }
+float enclosed(vec2 p){ vec2 u = fieldUV(p); return inField(u) ? texture2D(uField, u).g : 0.; }
+`;
+/** multiply the sun (never lamps) by the mountains' shadow. `where` is a GLSL expression for the region position. */
+export function gateSun(fragment, where) {
+  return fragment.replace('#include <lights_fragment_begin>', 'float mtnSun = mountainSun(' + where + ');\n' + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mtnSun;'));
+}
+export const SURFACE_GLSL = `
+precision highp sampler2DArray;
+uniform sampler2DArray uSurfC, uSurfR; uniform vec4 uRock; uniform vec2 uHigh;
+vec3 bumpW = vec3(0.), gX, gY; float hG = .5;   // gX, gY: how far the ground moves per pixel, taken once outside every branch
+float sh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(sh1(i), sh1(i + vec2(1., 0.)), f.x), mix(sh1(i + vec2(0., 1.)), sh1(i + 1.), f.x), f.y); }
+float lum(vec3 c){ return dot(c, vec3(.3, .55, .15)); }
+/* one layer from above: a near scale carries the detail, a wide one the variety */
+vec3 over(float l, vec2 p, float s, float mean, float k, inout vec3 b){
+  vec2 a = p / s, w = mat2(.8, .6, -.6, .8) * p / (s * 6.7) + .37; vec3 c = textureGrad(uSurfC, vec3(a, l), gX.xz / s, gY.xz / s).rgb, d = textureGrad(uSurfC, vec3(w, l), gX.xz / (s * 6.7), gY.xz / (s * 6.7)).rgb; vec4 r = textureGrad(uSurfR, vec3(a, l), gX.xz / s, gY.xz / s); vec2 r2 = textureGrad(uSurfR, vec3(w, l), gX.xz / (s * 6.7), gY.xz / (s * 6.7)).rg;
+  hG = r.b; vec2 n = (r.rg * 2. - 1.) + .7 * (r2 * 2. - 1.); b += k * vec3(n.x, 0., -n.y); return c * mix(1., clamp(lum(d) / mean, .5, 1.4), .5);
+}
+vec3 wallAt(vec2 q, float s, vec3 T, float w, inout vec3 b){ vec2 u = vec2(q.x, -q.y) / s, ux = vec2(dot(gX, T), -gX.y) / s, uy = vec2(dot(gY, T), -gY.y) / s; vec2 n = textureGrad(uSurfR, vec3(u, 0.), ux, uy).rg * 2. - 1.; b += w * (T * n.x + vec3(0., n.y, 0.)); return textureGrad(uSurfC, vec3(u, 0.), ux, uy).rgb; }
+/* bedded rock from the sides, blended where the face turns; beds dip gently and the big scale gives the buttresses */
+vec3 wall(vec3 P, vec3 N, out vec3 b){
+  b = vec3(0.); vec2 w = pow(abs(N.xz) + 1e-4, vec2(5.)); w /= w.x + w.y; float y = P.y + sn(P.xz * .0031) * 46. + sn(P.xz * .017) * 7.; vec3 c = vec3(0.);
+  if (w.x > .03) { vec3 T = vec3(0., 0., 1.); vec3 d = wallAt(vec2(P.z, y), 26., T, w.x, b); vec3 e = wallAt(vec2(P.z + 90., y), 171., T, w.x * 1.1, b); float g = sn(vec2(P.z * .021, y * .0035)) * .6 + sn(vec2(P.z * .075, y * .009)) * .4; c += w.x * e * mix(1., clamp(lum(d) / .2, .3, 2.), .75) * (1. - .5 * smoothstep(.5, .78, g)); }
+  if (w.y > .03) { vec3 T = vec3(1., 0., 0.); vec3 d = wallAt(vec2(P.x + 13., y), 26., T, w.y, b); vec3 e = wallAt(vec2(P.x, y), 171., T, w.y * 1.1, b); float g = sn(vec2(P.x * .021 + 7., y * .0035)) * .6 + sn(vec2(P.x * .075, y * .009)) * .4; c += w.y * e * mix(1., clamp(lum(d) / .2, .3, 2.), .75) * (1. - .5 * smoothstep(.5, .78, g)); }
+  return c * 1.12 * uRock.rgb;
+}
+/* dress a piece of land. P region metres, N world normal, base the mapped ground colour; k 0..1 fades the whole thing out (towns, sand) */
+vec3 dress(vec3 P, vec3 N, vec3 base, float k){
+  float shut = enclosed(P.xz), n1 = sn(P.xz * .031), n2 = sn(P.xz * .0083 + 3.), n3 = sn(P.xz * .11 + 9.), high = smoothstep(uHigh.x, uHigh.y, P.y + (n1 - .5) * 60.), ny = N.y + (n1 - .5) * .1 + (n3 - .5) * .07;
+  float cliff = 1. - smoothstep(.60, .74, ny), steep = 1. - smoothstep(.74, .93, ny); vec3 b = vec3(0.), c = base;
+  if (cliff < .995) {
+    vec3 v = over(3., P.xz, 6., .2, .42, b); c = base * mix(1., clamp(lum(v) / .2, .45, 1.7), .55);
+    if (high > .004) {
+      vec3 bf = vec3(0.), f = over(2., P.xz, 17., .08, 1., bf); float hf = hG; f = mix(f * 1.05, base * clamp(lum(f) / .08, .2, 2.2), 1. - uRock.w); f *= vec3(1.12, .98, .98) * clamp(lum(base) / .17, .42, 1.12);
+      float runs = smoothstep(.42, .66, n2 * .55 + n1 * .3 + n3 * .15 + steep * .16 - shut * .12), top = smoothstep(780., 960., P.y) * smoothstep(.86, .96, N.y); float s = clamp(max(steep * runs, top * smoothstep(.45, .7, n1 * .6 + n3 * .4)), 0., 1.);
+      if (s > .01) { vec3 bs = vec3(0.), r = over(1., P.xz, 13., .15, 1., bs) * uRock.rgb; s = smoothstep(.0, .5, s * 1.5 - hf * .55); f = mix(f, r, s); bf = mix(bf, bs, s); }
+      c = mix(c, f, high); b = mix(b, bf, high);
+    }
+  }
+  if (cliff > .005) { vec3 bw, r = wall(P, N, bw); float moss = smoothstep(.55, .75, n3 * .5 + n1 * .5 + shut * .25) * smoothstep(.42, .66, ny) * high; r = mix(r, vec3(.075, .085, .035) * (.6 + n3), moss * .75); float t = smoothstep(.15, .7, cliff + (lum(r) - .18) * .8); c = mix(c, r, t); b = mix(b, bw, t); }
+  c *= 1. - .62 * smoothstep(.12, .85, shut); bumpW += b * k; return mix(base, c, k);
+}
+`;
+export const BUMP = 'normal = normalize(normal + (viewMatrix * vec4(bumpW, 0.)).xyz * .85);\n';
+/** loose stone and boulders: the same rock as the cliffs, laid in world space, so a boulder and the face it fell from match */
+export function rockMaterial() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }); m.customProgramCacheKey = () => 'geo-rock-1';
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP, vRN;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      mat4 rm = modelMatrix;
+      #ifdef USE_INSTANCING
+        rm = modelMatrix * instanceMatrix;
+      #endif
+      vRP = (rm * vec4(position, 1.)).xyz; vRN = normalize(mat3(rm) * normal);`);
+    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uOrg; varying vec3 vRP, vRN;\n' + FIELD_GLSL + SURFACE_GLSL).replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 P = vec3(vRP.x + uOrg.x, vRP.y, vRP.z + uOrg.y), N = normalize(vRN), n = pow(abs(N), vec3(4.)); n /= n.x + n.y + n.z; gX = dFdx(vRP); gY = dFdy(vRP); float s = 7.; vec3 c = vec3(0.), T = vec3(0., 0., 1.);
+        c += n.x * wallAt(vec2(P.z, P.y), s, T, n.x, bumpW); T = vec3(1., 0., 0.); c += n.z * wallAt(vec2(P.x, P.y), s, T, n.z, bumpW);
+        vec3 bt = vec3(0.), t = over(4., P.xz, 4., .07, 1., bt); c += n.y * vec3(.25, .215, .165) * clamp(lum(t) / .07, .4, 1.6); bumpW += bt * n.y * .7;
+        float li = smoothstep(.55, .78, sn(P.xz * 1.7 + P.y) * .6 + sn(P.zx * 5.1) * .4) * smoothstep(-.2, .6, N.y); c = mix(c, vec3(.17, .19, .11), li * .6);
+        diffuseColor.rgb *= c * uRock.rgb * 1.5 * (1. - .5 * enclosed(P.xz)); }`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BUMP), 'vec3(vRP.x + uOrg.x, vRP.y, vRP.z + uOrg.y)'); };
+  return m;
+}

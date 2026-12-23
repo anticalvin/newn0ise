@@ -142,7 +142,7 @@ export class Summit {
   /* ----- plants and rocks near the player (instanced, rebuilt as you walk) ----- */
   ensureVeg() {
     if (!this.vegMeshes) {
-      const F = this.w.flora, mk = (sp, max) => { const m = new THREE.InstancedMesh(F.S[sp].geo, F.mat, max); m.userData.shared = true; m.count = 0; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; this.group.add(m); return m; };   // the world's own plants and stones
+      const F = this.w.flora, mk = (sp, max) => { const m = new THREE.InstancedMesh(F.S[sp].geo, sp === 'rock' ? F.stone : F.mat, max); m.userData.shared = true; m.count = 0; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; this.group.add(m); return m; };   // the world's own plants and stones
       this.vegMeshes = { shrub: mk('shrub', 1600), tuft: mk('tuft', 1600), flower: mk('protea', 400), rock: mk('rock', 700) };
     }
   }
@@ -161,7 +161,7 @@ export class Summit {
       if (r < fy * 0.9) { const k = h2(cx, cz, 4), bloom = h2(cx, cz, 6) < 0.18; if (!bloom) place('shrub', w.heightAt(x, z), 0.45 + k * 0.75, k * 6.28, [0x6f7340, 0x7d7a47, 0x5d6a3b, 0x8a8650][Math.floor(k * 4) % 4], 0.8 + h2(cx, cz, 5) * 0.5); else place('flower', w.heightAt(x, z) - .04, 0.5 + k * 0.6, k * 6.28); }
       else if (r < fy * 1.3) place('tuft', w.heightAt(x, z), 0.5 + h2(cx, cz, 7) * 0.8, h2(cx, cz, 8) * 6.28, [0x8d8a52, 0x9a8f5a, 0x78774a][Math.floor(h2(cx, cz, 11) * 3)]);
       const rr = h2(cx, cz, 12), rp = 0.07 + 0.55 * sm(0.4, 1.1, slope) + (plateau ? 0.25 : 0);
-      if (rr < rp && n.rock < 700) { const k = h2(cx, cz, 13), s = 0.3 + k * k * k * (plateau ? 2.6 : 1.8); place('rock', w.heightAt(x, z) + s * 0.2, s, h2(cx, cz, 14) * 6.28, [0x9a8f7c, 0x8c8272, 0x7d7566, 0x9b7e60][Math.floor(k * 4) % 4], 0.55 + h2(cx, cz, 15) * 0.5); }
+      if (rr < rp && n.rock < 700) { const k = h2(cx, cz, 13), s = 0.3 + k * k * k * (plateau ? 2.6 : 1.8); place('rock', w.heightAt(x, z) + s * 0.2, s, h2(cx, cz, 14) * 6.28, [0xffffff, 0xf2ede4, 0xe6e4e0, 0xffeedd][Math.floor(k * 4) % 4], 0.55 + h2(cx, cz, 15) * 0.5); }
     }
     for (const k in V) { V[k].count = n[k]; V[k].instanceMatrix.needsUpdate = true; if (V[k].instanceColor) V[k].instanceColor.needsUpdate = true; }
     this.vegCenter = { x: px, z: pz }; this.vegGen = w.heightGen; this.vegCount = n;

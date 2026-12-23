@@ -73,6 +73,15 @@ const boulder = (r, sy, x, y, z, hex, seed) => {
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).multiplyScalar(1 / r); const n = Math.sin(v.x * 2.3 + seed) * Math.cos(v.z * 2.1 - seed) * .13 + Math.sin(v.y * 3.7 + v.x * 3.1 + seed * 2) * .06 + Math.sin(v.z * 7 + v.y * 5 + seed) * .018, d = v.dot(cut); v.multiplyScalar(1 + n - Math.max(0, d - .72) * .8 - .07 * Math.exp(-((d - .15) ** 2) * 900)); p.setXYZ(i, v.x * r, v.y * r * sy, v.z * r); }
   g.computeVertexNormals(); const q = finish(g.toNonIndexed().translate(x, y, z), hex, 0, -1), c = q.attributes.color, w = q.attributes.position; if (c) for (let i = 0; i < c.count; i++) { const k = .5 + .5 * Math.min(1, Math.max(0, (w.getY(i) - y + r * sy * .55) / (r * sy))) + .1 * Math.sin(w.getX(i) * 5 + w.getZ(i) * 4); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); } return q;
 };
+/* Table Mountain sandstone: a block broken off along its bedding and joints. Flat faces, sharp but worn edges, a ledge or two where a soft bed has gone. */
+const block = (r, sy, x, y, z, seed, beds = 3) => {   // each bed is one seven-sided slab, a little offset from the one below: crisp for very few triangles, because there are thousands of these
+  const pos = [], K = 7, tri = (...v) => { for (const p of v) pos.push(...p); }; let y0 = -r * sy; const all = r * sy * 1.9;
+  for (let b = 0; b < beds; b++) { const h = all * (.75 + h2(b, seed) * .5) / beds, w = r * (1 - b * .07 - h2(b, seed + 1) * .16), ox = (h2(b, seed + 2) - .5) * r * .16, oz = (h2(b, seed + 3) - .5) * r * .16, tip = (h2(b, seed + 4) - .5) * .1;
+    const ring = (k, up) => Array.from({ length: K }, (_, i) => { const a = (i + (h2(i, seed + 7) - .5) * .7) / K * 6.283, q = w * k * (.78 + h2(i, seed + 11) * .4); return [x + ox + Math.cos(a) * q, y + y0 + up * h + tip * Math.cos(a) * w * up, z + oz + Math.sin(a) * q * .84]; }), lo = ring(.97, 0), hi = ring(1, .82), top = ring(.88, 1);
+    for (let i = 0; i < K; i++) { const j = (i + 1) % K; tri(lo[i], hi[i], lo[j]); tri(lo[j], hi[i], hi[j]); tri(hi[i], top[i], hi[j]); tri(hi[j], top[i], top[j]); }
+    for (let i = 1; i < K - 1; i++) tri(top[0], top[i + 1], top[i]); y0 += h * .97; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return finish(g, 0xffffff, 0, -1);
+};
 const paddle = (w, h, d, x, y, z, yaw, tilt, hex) => { const g = new THREE.SphereGeometry(0.5, LITE ? 4 : 7, LITE ? 3 : 5).scale(w, h, d).translate(0, h / 2, 0).rotateZ(tilt).rotateY(yaw).translate(x, y, z); g.deleteAttribute('uv'); return finish(g, hex, 0, 0); };
 
 let SPECIES = null;
@@ -107,7 +116,7 @@ function species() {
   add('protea', M(crown(0, 0.7, 0, 0.9, 0.75, 0.9, 12, 0.8, [0x5b7048, 0x6a8054, 0x4d613d], 1, 53, 0.78), ...[[0.2, 1.4, 0.1], [-0.4, 1.2, -0.2], [0.45, 1.1, -0.35]].map(([x, y, z], i) => paddle(0.24, 0.3, 0.24, x, y, z, 0, 0, i ? 0xe5a2ab : 0xd77889))), false, true);
   const tuft = (hexes, h, w, seed) => M(...[0, 1, 2].map(i => { const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0).rotateY(i * 1.047 + seed), f = finish(g, hexes[i % hexes.length], 3, y => y / h), n = f.attributes.normal, c = f.attributes.color, p = f.attributes.position; for (let v = 0; v < n.count; v++) { n.setXYZ(v, 0, 1, 0); const k = 0.5 + 0.5 * p.getY(v) / h; c.setXYZ(v, c.getX(v) * k, c.getY(v) * k, c.getZ(v) * k); } return f; }));
   add('tuft', tuft([0xb0a566, 0xa09a5a], 0.95, 1.1, 0), false, true); add('goldgrass', tuft([0xd2b468, 0xc2a357], 1.05, 1.15, 0.3), false, true); add('cane', tuft([0x7fae4a, 0x92bd57], 2.1, 1.5, 0.6), false, true); add('log', M(trunk(.3, .24, 5.4, 0x6a5642, .2, 9).rotateZ(1.5).translate(2.6, .24, 0), trunk(.09, .05, 1.1, 0x5c4a38, .1, 6).rotateX(.9).translate(.9, .35, .1), crown(-.6, .34, .1, .7, .16, .32, 5, .5, [0x5d7c3a, 0x6f8c46], 1, 91, .5)), true); add('fern', M(rosette(0, 0.05, 0, 9, 0.95, 0.3, 0.9, 0.8, [0x4c8a3a, 0x5d9c45], 7, 0.3, 4)), false, true);
-  add('rock', M(blob(1, 0.62, 0, 0.3, 0, 0x968d80, 17), blob(0.55, 0.6, 1, 0.12, 0.4, 0x878073, 23, 0))); add('granite', M(boulder(1.3, 0.78, 0, 0.45, 0, 0xb3a898, 19)));
+  add('rock', M(block(1.15, .62, 0, .3, 0, 17), block(.55, .5, 1.05, .1, .45, 23, 1))); add('granite', M(boulder(1.3, 0.78, 0, 0.45, 0, 0xb3a898, 19)));
   add('snag', M(trunk(0.24, 0.1, 6, 0x4a433c, 0.4), limb(0.09, 2.4, 0x4a433c, 3.8, 0.4, 0.9), limb(0.08, 2, 0x4a433c, 3.1, 3.3, 0.9)));
   return S;
 }
