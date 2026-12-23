@@ -115,13 +115,13 @@ test('live radio uses official players, auto-selects once after cabin activation
   const r = new Radio(w);
   assert.equal(STATIONS.length, 6); assert.deepEqual(LIVE_STATIONS.map(x => x.url), [36,82,13,17].map(x => 'https://iframe.iono.fm/s/'+x));
   assert.equal(r.maybeAutoLive(host), false); w.driving = true; assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 0);
-  w.a.fx.audio.state = 'running'; assert.equal(r.maybeAutoLive(host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[0].url); assert.equal(r.activeStation(), null);
+  w.a.fx.audio.state = 'running'; assert.equal(r.maybeAutoLive(host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[0].url+'?layout=mini'); assert.equal(r.activeStation(), null);
   assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 1);
   w.shell.paused = true; r.checkLive(); assert.equal(removed, 1); assert.equal(r.liveFrame, null);
   w.shell.paused = false; assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 1); assert.equal(r.activeStation(), STATIONS[2], 'resume falls back to game music');
-  assert.equal(r.connectLive('kaya', host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[1].url); assert.equal(r.me.radio, 2);
+  assert.equal(r.connectLive('kaya', host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[1].url+'?layout=mini'); assert.equal(r.me.radio, 2);
   w.driving = false; r.checkLive(); assert.equal(r.liveFrame, null); w.driving = true;
-  assert.equal(r.maybeAutoLive(host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[1].url);
+  assert.equal(r.maybeAutoLive(host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[1].url+'?layout=mini');
   assert.equal(r.priority(), false, 'iframe mount does not prove stream playback');
   w.a.fx.audio.state = 'suspended'; r.checkLive(); assert.equal(r.liveFrame,null); w.a.fx.audio.state = 'running'; assert.equal(r.activeStation(),STATIONS[2]);
   r.stopLive(); assert.equal(r.liveFrame, null); assert.equal(r.activeStation(), null);
@@ -150,4 +150,19 @@ test('radio picker owns arrow, activation and Escape keys, clears driving input,
     e = event('Enter'); shell.key(e); assert.equal(selected,0); assert.equal(shell.radioPicker,false); assert.equal(cleared,2); assert.equal(focusedScene,1); assert.ok(e.prevented&&e.stopped);
     shell.setRadioPicker(true); e = event('Escape'); shell.key(e); assert.equal(shell.radioPicker,false); assert.ok(e.prevented&&e.stopped);
   } finally { if (saved === undefined) delete globalThis.document; else globalThis.document = saved; }
+});
+
+test('isolated Core uses standard credentialless embed before loading, with unsupported-browser fallback', async () => {
+  const {Radio,STATIONS}=await import('../projects/templates/open-world/radio.js');
+  const previous=Object.getOwnPropertyDescriptor(globalThis,'crossOriginIsolated');
+  Object.defineProperty(globalThis,'crossOriginIsolated',{value:true,configurable:true});
+  const w={active:true,ready:true,mode:'play',driving:true,tour:{},launch:{root:{visible:false}},life:{daily:{me:{radio:0}}},play:{},shell:{},a:{ui:{},fx:{sound:true,audio:{state:'running'}}}};
+  let attached=0,attrs={},src='';
+  try {
+    const host={ownerDocument:{createElement(){return {credentialless:false,style:{},setAttribute(k,v){attrs[k]=v;},set src(value){assert.equal(this.credentialless,true);src=value;},remove(){}};}},append(){attached++;}};
+    const r=new Radio(w);assert.equal(r.connectLive('uct',host),true);
+    assert.equal(attached,1);assert.equal(attrs.referrerpolicy,'origin');assert.equal(src,'https://iframe.iono.fm/s/36?layout=mini');
+    host.ownerDocument.createElement=()=>({style:{},setAttribute(){}});
+    assert.equal(r.connectLive('kaya',host),true);assert.equal(attached,1);assert.equal(r.liveFrame,null);assert.equal(r.liveFallback,true);assert.equal(r.activeStation(),STATIONS[0]);
+  } finally {if(previous)Object.defineProperty(globalThis,'crossOriginIsolated',previous);else delete globalThis.crossOriginIsolated;}
 });

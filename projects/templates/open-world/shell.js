@@ -32,11 +32,18 @@ body:has(.z-pause.on) #za-play{visibility:hidden}
 #za-shell .z-key kbd::before{content:attr(data-k);display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#fff;color:#0c0d0e}
 #za-shell .z-speed{position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom));text-align:right;text-shadow:0 1px 10px #0009;font-variant-numeric:tabular-nums}
 #za-shell .z-speed b{font:700 52px/.9 var(--f-ui,system-ui);letter-spacing:-2.5px}#za-shell .z-speed span{display:block;opacity:.75}#za-shell .z-speed em{display:block;margin-top:10px;font-style:normal;font-size:13px;opacity:.75}#za-shell .z-speed em:empty{display:none}
-#za-shell .z-live{position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(190px + env(safe-area-inset-bottom));max-width:min(320px,90vw);pointer-events:auto;text-align:right}
-#za-shell .z-live button{font:600 12px/1.2 var(--f-ui,system-ui);color:#fff;background:#18191c;border:1px solid #ffffff4d;border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer}
-#za-shell .z-live .z-live-panel{margin-bottom:6px;padding:12px;border-radius:14px;text-align:left;width:min(306px,86vw);max-height:54vh;overflow:auto;overscroll-behavior:contain}
-#za-shell .z-live .z-live-choices{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0}
-#za-shell .z-live .z-live-help{font-size:12px;opacity:.8;margin:5px 0}
+/* Dashboard strip is independent of the much wider official player.
+   Only an intentional expand opens the player, never automatic cabin entry. */
+#za-shell .z-live{position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(178px + env(safe-area-inset-bottom));width:min(184px,calc(100vw - 48px));pointer-events:auto;text-align:right}
+#za-shell .z-live button{font:600 12px/1.2 var(--f-ui,system-ui);color:#fff;background:#18191c;border:1px solid #ffffff4d;border-radius:9px;min-height:44px;padding:6px 10px;cursor:pointer}
+#za-shell .z-live .z-live-strip{display:flex;gap:4px;align-items:stretch}
+#za-shell .z-live .z-live-now{flex:1;min-width:0;text-align:left;overflow:hidden;padding:5px 8px}
+#za-shell .z-live .z-live-now strong,#za-shell .z-live .z-live-now small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#za-shell .z-live .z-live-now strong{font-size:12px;line-height:1.3}
+#za-shell .z-live .z-live-now small{font-size:10px;opacity:.7;margin-top:2px}
+#za-shell .z-live [data-z-live=toggle]{flex:0 0 44px;padding:0;text-align:center;font-size:17px}
+#za-shell .z-live .z-live-panel{position:absolute;bottom:calc(100% + 6px);right:0;padding:10px;border-radius:12px;text-align:left;width:min(300px,calc(100vw - 48px));max-height:54vh;overflow:auto;overscroll-behavior:contain}
+#za-shell .z-live .z-live-external{font-size:12px;color:#fff;text-decoration:underline;align-self:center;padding:6px} #za-shell .z-live .z-live-help{font-size:12px;opacity:.8;margin:5px 0}
 #za-shell .z-stations{position:absolute;top:calc(58px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(820px,92vw);max-height:58vh;overflow:auto;pointer-events:auto;padding:16px;border-radius:18px;text-align:center}
 #za-shell .z-stations .z-station-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
 #za-shell .z-stations button{appearance:none;min-height:56px;min-width:96px;padding:8px 10px;border-radius:10px;border:1px solid #ffffff3a;background:#ffffff15;color:#fff;font:600 12px/1.15 inherit;cursor:pointer}
@@ -97,15 +104,16 @@ export class Shell {
     if (!this.el) {
       const el = this.el = document.createElement('div'); el.id = 'za-shell';
       el.innerHTML = `<style>${CSS}</style><div class="z-hurt"></div><div class="z-fade"></div><div class="z-tr"><div class="z-cash"></div><div class="z-gain"></div><div class="z-stars" role="status" aria-label="Wanted level"></div></div><div class="z-job z-glass" hidden aria-live="polite"><b></b><span></span><em></em></div>
-<div class="z-key z-glass" hidden><kbd></kbd><span></span></div><div class="z-speed" hidden><b></b><span></span><i class="z-fuel" role="meter" aria-label="Petrol" aria-valuemin="0" aria-valuemax="100"><s></s></i><em></em></div><div class="z-live" hidden data-ui-allow><div class="z-live-panel z-glass" id="za-live-panel" hidden role="region" aria-label="Official live radio player"><strong>Live radio · Online</strong><p class="z-live-help z-live-status" role="status"></p><div class="z-live-player"></div><div class="z-live-tools"><button type="button" data-z-live="disconnect">Disconnect</button><button type="button" data-z-live="offline">Game radio</button></div><p class="z-live-help">Internet data · official iono.fm player. Use Play if it does not start.</p></div><button type="button" data-z-live="toggle" aria-controls="za-radio-picker" aria-expanded="false">Radio ;</button></div><div class="z-stations z-glass" hidden role="dialog" aria-modal="true" aria-label="Choose radio station" id="za-radio-picker" data-ui-allow><strong>RADIO · Game paused</strong><p class="z-live-help">← → Select · Enter Play · Esc Return. Online stations use official external players; game radio is offline.</p><div class="z-station-grid">${LIVE_STATIONS.map(x => `<button type="button" data-station="live:${x.id}">${esc(x.name)}<span>Live · Online</span></button>`).join('')}${STATIONS.map((x,i) => `<button type="button" data-station="game:${i}">${esc(x.name)}<span>${esc(x.kind)} · Offline</span></button>`).join('')}<button type="button" data-station="off">Radio off<span>Silence</span></button></div><button type="button" data-station="close">Back · Esc</button></div><div class="z-card" role="status"><b></b><span></span></div><div class="z-talk z-glass" hidden role="dialog"></div>
+<div class="z-key z-glass" hidden><kbd></kbd><span></span></div><div class="z-speed" hidden><b></b><span></span><i class="z-fuel" role="meter" aria-label="Petrol" aria-valuemin="0" aria-valuemax="100"><s></s></i><em></em></div><div class="z-live" hidden data-ui-allow><div class="z-live-panel z-glass" id="za-live-panel" hidden role="region" aria-label="Official live radio player"><strong>Live radio · Online</strong><p class="z-live-help z-live-status" role="status"></p><div class="z-live-player"></div><div class="z-live-tools"><button type="button" data-z-live="disconnect">Disconnect</button><button type="button" data-z-live="offline">Game radio</button><a class="z-live-external" target="_blank" rel="noopener noreferrer">Open official player ↗</a></div><p class="z-live-help">Internet data · official iono.fm player. Use Play if it does not start. If the player is unavailable, Game radio works offline.</p></div><div class="z-live-strip"><button type="button" class="z-live-now" data-z-live="player" aria-controls="za-live-panel" aria-expanded="false"><strong class="z-live-title">Radio</strong><small class="z-live-state">Tune station</small></button><button type="button" data-z-live="toggle" aria-label="Choose radio station (semicolon)" title="Choose radio station · ;" aria-controls="za-radio-picker" aria-expanded="false">;</button></div></div><div class="z-stations z-glass" hidden role="dialog" aria-modal="true" aria-label="Choose radio station" id="za-radio-picker" data-ui-allow><strong>RADIO · Game paused</strong><p class="z-live-help">← → Select · Enter Play · Esc Return. Online stations use official external players; game radio is offline.</p><div class="z-station-grid">${LIVE_STATIONS.map(x => `<button type="button" data-station="live:${x.id}">${esc(x.name)}<span>Live · Online</span></button>`).join('')}${STATIONS.map((x,i) => `<button type="button" data-station="game:${i}">${esc(x.name)}<span>${esc(x.kind)} · Offline</span></button>`).join('')}<button type="button" data-station="off">Radio off<span>Silence</span></button></div><button type="button" data-station="close">Back · Esc</button></div><div class="z-card" role="status"><b></b><span></span></div><div class="z-talk z-glass" hidden role="dialog"></div>
 <div class="z-pause" role="dialog" aria-label="Paused" aria-hidden="true"><nav class="z-nav"><h2></h2><button data-z="resume">Resume</button><button data-z="missions">Missions</button><button data-z="things">Things</button><button data-z="travel">Travel</button><button data-z="map">Map</button><button data-z="controls">Controls</button><button data-z="settings">Settings</button><button data-z="exit">Leave</button></nav><div class="z-page"></div></div>`;
       document.body.append(el); this.q = s => el.querySelector(s); this.$ = { cash: this.q('.z-cash'), gain: this.q('.z-gain'), stars: this.q('.z-stars'), job: this.q('.z-job'), key: this.q('.z-key'), speed: this.q('.z-speed'), card: this.q('.z-card'), talk: this.q('.z-talk'), pause: this.q('.z-pause'), page: this.q('.z-page'), hurt: this.q('.z-hurt'), fade: this.q('.z-fade'), fuel: this.q('.z-fuel'), tr: this.q('.z-tr'), liveRadio: this.q('.z-live'), radioPicker: this.q('.z-stations') };
       el.addEventListener('click', e => { const b = e.target.closest('button[data-z]'); if (b && !b.disabled) this.act(b.dataset.z); });
       this.$.liveRadio.addEventListener('pointerdown', e => e.stopPropagation());
       this.$.liveRadio.addEventListener('click', e => { const b = e.target.closest('button[data-z-live]'); if (!b) return; e.stopPropagation(); const r = this.w.radio, x = b.dataset.zLive; this.w.a.input.keys.clear();
         if (x === 'toggle') this.setRadioPicker(!this.radioPicker);
-        else if (x === 'offline') r.offlineRadio();
-        else if (x === 'disconnect') r.stopLive();
+        else if (x === 'player') { if (r.liveChoice) this.radioExpanded = !this.radioExpanded; else this.setRadioPicker(!this.radioPicker); }
+        else if (x === 'offline') { r.offlineRadio(); this.radioExpanded = false; }
+        else if (x === 'disconnect') { r.stopLive(); this.radioExpanded = false; }
         this.liveRadio();
       });
       this.$.radioPicker.addEventListener('pointerdown', e => e.stopPropagation());
@@ -131,8 +139,8 @@ export class Shell {
     return true;
   }
   pickRadio(value) { const r = this.w.radio; if (value === 'close') return this.setRadioPicker(false);
-    if (value.startsWith('live:')) { if (!r.connectLive(value.slice(5), this.q('.z-live-player'))) return false; }
-    else if (value === 'off') r.selectGame(-1); else if (value.startsWith('game:')) r.selectGame(Number(value.slice(5)));
+    if (value.startsWith('live:')) { if (!r.connectLive(value.slice(5), this.q('.z-live-player'))) return false; this.radioExpanded = !!r.liveChoice; }
+    else if (value === 'off') { r.selectGame(-1); this.radioExpanded = false; } else if (value.startsWith('game:')) { r.selectGame(Number(value.slice(5))); this.radioExpanded = false; }
     this.setRadioPicker(false); this.liveRadio(); return true;
   }
   liveRadio(allowAuto = false) {
@@ -140,13 +148,22 @@ export class Shell {
     r.checkLive(); if (allowAuto && !this.radioPicker) r.maybeAutoLive(this.q('.z-live-player'));
     box.hidden = !this.radioAvailable();
     if (box.hidden && this.radioPicker) this.setRadioPicker(false, false);
-    const panel = this.q('.z-live-panel'); panel.hidden = box.hidden || !r.liveFrame;
-    const status = this.q('.z-live-status'), message = r.liveFrame ? r.liveChoice.name + ' · Use the station Play and volume controls.' : '';
+    if (box.hidden || !r.liveChoice) this.radioExpanded = false;
+    const panel = this.q('.z-live-panel'); panel.hidden = box.hidden || !r.liveChoice || !this.radioExpanded || !!this.radioPicker;
+    const trigger = this.q('[data-z-live=player]'); trigger.setAttribute('aria-expanded', String(!panel.hidden));
+    const off = r.liveMode === 'off' || !r.liveFrame && !r.station;
+    const title = r.liveFrame ? r.liveChoice?.name || 'Live radio' : off ? 'Radio off' : r.station?.name || 'Game radio';
+    const sub = r.liveFrame ? 'Live player · open' : off ? 'Choose station' : r.liveFallback ? 'Game fallback · tune' : 'Game radio · tune';
+    const t = this.q('.z-live-title'), q = this.q('.z-live-state');
+    if (t.textContent !== title) t.textContent = title; if (q.textContent !== sub) q.textContent = sub;
+    trigger.title = r.label() || sub; trigger.setAttribute('aria-label', title + ' · ' + sub);
+    const link = this.q('.z-live-external'); link.hidden = !r.liveChoice; if (r.liveChoice && link.href !== r.liveChoice.url + '?layout=mini') link.href = r.liveChoice.url + '?layout=mini';
+    const status = this.q('.z-live-status'), message = r.liveFrame ? (r.liveChoice?.name || 'Live radio') + ' · Use Play and volume in the player; if unavailable choose Game radio.' : r.liveChoice ? 'Player unavailable here · Game radio fallback. Open the official player in a new tab if desired.' : '';
     if (status.textContent !== message) status.textContent = message;
     this.q('[data-z-live=disconnect]').disabled = !r.liveFrame;
   }
   owns() { const w = this.w; return !!(w.active && w.ready && !w.profile && this.el && !this.el.hidden); }
-  leave() { this.computer.close(false); this.tv.stand(false); if (!this.el) return; this.pause(false); this.shut(); this.el.hidden = true; this.cards.length = 0; this.$.card.classList.remove('on'); this.cash = null; this.$.liveRadio.hidden = true; this.radioPicker = false; this.$.radioPicker.hidden = true; this.q('.z-live-panel').hidden = true; this.q('[data-z-live=toggle]').setAttribute('aria-expanded', 'false'); }
+  leave() { this.computer.close(false); this.tv.stand(false); if (!this.el) return; this.pause(false); this.shut(); this.el.hidden = true; this.cards.length = 0; this.$.card.classList.remove('on'); this.cash = null; this.$.liveRadio.hidden = true; this.radioExpanded = false; this.radioPicker = false; this.$.radioPicker.hidden = true; this.q('.z-live-panel').hidden = true; this.q('[data-z-live=toggle]').setAttribute('aria-expanded', 'false'); }
   key(e) {
     if (this.computer.key(e) || this.tv.key(e)) return;
     const w = this.w, k = e.key; if (this.radioPicker) {
@@ -217,7 +234,7 @@ export class Shell {
     { const ck = w.a.drivefx?.hud?.clock, h = w.a.env.p.time, t = String(Math.floor(h) % 24).padStart(2, '0') + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0'); if (ck && ck.textContent !== t) ck.textContent = t; }
     const b = w.life.brief(); $.job.hidden = !b; if (b) { const [n, x, m] = $.job.children; n.textContent = b.name; x.textContent = b.text; m.textContent = [b.d != null && b.d > 6 ? (b.d > 950 ? (b.d / 1000).toFixed(1) + ' km' : Math.round(b.d / 5) * 5 + ' m') : '', b.left != null ? Math.floor(b.left / 60) + ':' + String(b.left % 60).padStart(2, '0') : ''].filter(Boolean).join(' · '); }
     const boat = w.launch.root.visible, air = w.tour.air, ride = w.tour.mode ? w.tour : boat ? w.launch : null, lap = w.venues.lap; $.speed.hidden = !w.driving && !ride; $.fuel.style.visibility = w.driving ? '' : 'hidden'; if (ride) { $.speed.firstElementChild.textContent = Math.round(Math.abs(ride.speed) * (boat ? 1.944 : 3.6)); $.speed.children[1].textContent = (boat ? 'knots · ' + w.launch.c.name : air ? 'km/h · ' + Math.max(0, Math.round(me.y - Math.max(0, w.heightAt(me.x, me.z)))) + ' m up' + (w.tour.item.c.kind === 'heli' ? '' : ' · power ' + Math.round(air.throttle * 100) + '%') : 'km/h · ' + (w.tour.item?.c.name || (w.tour.mode === 'bike' ? 'Trail bike' : 'Floatplane'))) + (lap && lap.L.time ? ' · ' + clock(lap.L.time) : ''); }
-    { const r = $.speed.lastElementChild, t = $.speed.hidden ? '' : w.radio.label(); if (r.textContent !== t) r.textContent = t; }
+    { const r = $.speed.lastElementChild; if (r.textContent) r.textContent = ''; }
     if (w.driving) { $.speed.firstElementChild.textContent = Math.round(Math.abs(w.car.speed) * 3.6); $.speed.children[1].textContent = 'km/h · ' + w.car.cls.name + (lap && lap.L.time ? ' · ' + clock(lap.L.time) : ''); const D = w.life.daily, v = D.me.fuel; $.fuel.firstElementChild.style.transform = `scaleX(${v.toFixed(3)})`; $.fuel.classList.toggle('low', v < 0.14); $.fuel.setAttribute('aria-valuenow', Math.round(v * 100)); }
     const hp = (w.a.player.hp ?? 100) / (w.a.player.maxHp || 120); $.hurt.style.opacity = hp < 0.4 && w.a.player.hp != null ? (0.4 - hp) * 2 : 0;
   }
