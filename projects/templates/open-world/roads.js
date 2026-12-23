@@ -322,12 +322,13 @@ export function junctionNodes(tile) {
   }
   return [...m.values()].filter(n => n.deg >= 3 && n.street);   // a merge or diverge between motorways and their links needs no round patch: the ribbons already join
 }
+const UNDER = .045;
 function junctionPatches(tile, height, out, closed) {
   for (const n of junctionNodes(tile)) {
     const a = n.major ? out.major : out.minor, base = a.p.length / 3, R = n.w * 0.5 * 1.05, col = new THREE.Color(n.dirt ? DIRT : n.major ? 0x3c3d3f : 0x464749), lifted = n.y !== undefined && n.y > height(n.x, n.z) + 0.12, y = (lifted ? n.y : height(n.x, n.z)) + 0.07; if (lifted) { liftedPatch(a, n, R * 0.92, y, col); continue; }
-    a.p.push(n.x, y, n.z); a.c.push(col.r, col.g, col.b);
-    for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2, x = n.x + Math.cos(t) * R, z = n.z + Math.sin(t) * R; a.p.push(x, Math.max(height(x, z) + 0.07, y - 0.4), z); a.c.push(col.r, col.g, col.b); }
-    for (let k = 0; k < 16; k++) a.i.push(base, base + 1 + (k + 1) % 16, base + 1 + k);
+    const put = (x, z) => { a.p.push(x, Math.max(height(x, z) + UNDER, y - .4), z); a.c.push(col.r, col.g, col.b); };   // a hair under the roads, so it only shows in the wedges between them and never flickers through
+    put(n.x, n.z); for (const f of [.5, 1]) for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2; put(n.x + Math.cos(t) * R * f, n.z + Math.sin(t) * R * f); }
+    for (let k = 0; k < 16; k++) { const q = (k + 1) % 16, i0 = base + 1 + k, i1 = base + 1 + q; a.i.push(base, i1, i0, i0, i1, i0 + 16, i1, i1 + 16, i0 + 16); }
   }
   stopLines(tile, height, out);
   void closed;
