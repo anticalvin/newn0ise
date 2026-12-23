@@ -24,7 +24,7 @@ export const power = b => .92 + b.muscle * .0075 + Math.min(b.fat, 60) * .0008;
 export const health = b => Math.round(108 + b.muscle * .45 + b.wind * .25 + b.fat * .12);
 export const speed = b => clamp(.985 + b.wind * .0009 - Math.max(0, b.fat - 30) * .0022, .84, 1.075);
 /* the builder's own 0 to 1 shapes */
-export const shape = b => ({ muscle: +clamp(.3 + b.muscle * .0068, 0, 1).toFixed(2), weight: +clamp(.3 + b.fat * .0068 + b.muscle * .001, 0, 1).toFixed(2) });
+export const shape = b => ({ muscle: +clamp(.3 + b.muscle * .0068, 0, 1).toFixed(2), weight: +clamp(.3 + b.fat * .0115 + b.muscle * .001, 0, 1).toFixed(2) });
 export const word = b => (b.fat > 62 ? 'Heavy' : b.fat > 40 ? 'Solid' : b.fat < 14 ? 'Lean' : 'Average') + (b.muscle > 70 ? ', very strong' : b.muscle > 42 ? ', strong' : '');
 
 /* the ladder: made-up fighters, each harder than the last */

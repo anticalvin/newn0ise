@@ -65,7 +65,7 @@ export class Stalls {
     this.mat = inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 })); this.night = { value: 0 }; this.signG = { spaza: new THREE.PlaneGeometry(4.1, 0.46), jeweller: new THREE.PlaneGeometry(4.6, 0.56) };
   }
   meshFor(s) {
-    if (s.kind === 'gym') { const m = gymMesh(s, this.mat); this.boards.add(s.board.material); return m; }
+    if (s.kind === 'gym') { const m = gymMesh(s, this.mat); m.rotation.y = s.yaw; this.boards.add(s.board.material); return m; }
     const g = new THREE.Group(), gun = s.kind === 'guns', key = s.kind === 'jeweller' ? 9 : gun ? 10 : s.variant, geo = this.geo[key] ||= key === 9 ? jeweller() : gun ? gunshop() : spaza(s.variant), body = new THREE.Mesh(geo, this.mat); body.castShadow = body.receiveShadow = true;
     const sk = s.name; let m = this.signs.get(sk); if (!m) { const map = gun ? sign(s.name.toUpperCase(), '#202326', '#e0c48f', 512, 58, '600 34px') : s.kind === 'jeweller' ? sign(s.name.toUpperCase(), '#1b1d20', '#e5c98d', 512, 64, '500 34px') : sign(s.name, ['#f3efe2', '#1f3d36', '#7e2420', '#23355a'][s.variant % 4], ['#7e2420', '#f3e7b8', '#f7ecd0', '#f3efe2'][s.variant % 4]); m = new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.12, roughness: 0.7 }); this.signs.set(sk, m); }
     const board = new THREE.Mesh(this.signG[gun ? 'spaza' : s.kind], m); if (s.kind === 'jeweller') board.position.set(0, 3.4, 0.715); else { board.position.set(0, 2.5, gun ? 1.795 : 1.7); const lamp = new THREE.Mesh(this.tube ||= new THREE.BoxGeometry(.06, .05, 1.2), this.tubeM ||= new THREE.MeshBasicMaterial({ color: 0xfff1d2 })); lamp.position.set(.9, 2.6, 0); g.add(lamp); } g.add(body, board); g.rotation.y = s.yaw; return g;
@@ -96,7 +96,7 @@ export class Stalls {
   }
   update(x, z) {
     const w = this.w;
-    for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || this.tiles.has(t)) continue; if (Math.hypot(Math.max(t.ox - x, 0, x - t.ox - w.T), Math.max(t.oz - z, 0, z - t.oz - w.T)) > 420) continue; this.tiles.set(t, this.plan(t)); break; }   // one tile per pass
+    for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || this.tiles.has(t)) continue; if (Math.hypot(Math.max(t.ox - x, 0, x - t.ox - w.T), Math.max(t.oz - z, 0, z - t.oz - w.T)) > 420) continue; const l = this.plan(t); this.tiles.set(t, l); if (l.some(s => Math.hypot(s.x - x, s.z - z) < 80)) for (const f of [w.grass, w.blades]) if (f) f.key = ''; break; }   // one tile per pass
     for (const [t, list] of this.tiles) { const gone = w.tiles.get(t.key) !== t; if (!gone && list.length && (t.flora !== list.flora || t.props !== list.props)) { list.flora = t.flora; list.props = t.props; this.weed(t, list); } for (const s of list) { const near = !gone && Math.hypot(s.x - x, s.z - z) < 380; if (near && !s.mesh) { s.mesh = this.meshFor(s); this.group.add(s.mesh); } else if (!near && s.mesh) { s.mesh.removeFromParent(); s.mesh = null; } if (s.kind === 'guns') this.stock(s, x, z); if (s.mesh) s.mesh.position.set(s.x - w.origin.x, s.y - 0.02, s.z - w.origin.z); } if (gone) this.tiles.delete(t); }
     const n = 0.12 + 0.85 * (1 - w.a.env.day); for (const m of this.signs.values()) m.emissiveIntensity = n; for (const m of this.boards) m.emissiveIntensity = n;
   }
