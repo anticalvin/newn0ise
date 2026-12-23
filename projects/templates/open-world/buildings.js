@@ -160,9 +160,9 @@ function ledge(S, ax, az, bx, bz, nx, nz, d, y0, y1, c, gmin, mark = 1, inner = 
 }
 const edges = (xs, zs, sign, f) => { for (let i = 0, n = xs.length; i < n; i++) { const j = (i + 1) % n, dx = xs[j] - xs[i], dz = zs[j] - zs[i], L = Math.hypot(dx, dz); if (L > .6) f(xs[i], zs[i], xs[j], zs[j], sign * dz / L, -sign * dx / L, L, dx / L, dz / L); } };
 /* The top of a flat-roofed building: a parapet you can see over, and a cornice or a plain coping that suits its age. */
-function crown(S, xs, zs, top, wc, gmin, sign, style, sd, h) {
+function crown(S, xs, zs, top, wc, gmin, sign, style, sd, h, low = -1e9) {
   if (h < 3.2 || xs.length > 60) return; const c = wc.clone().multiplyScalar(style === 1 ? 1.5 : 1.04), up = style === 6 ? .28 : style === 7 ? .2 : .55 + .5 * sd, out = style === 2 ? .34 : style === 0 ? .22 : .1;
-  edges(xs, zs, sign, (ax, az, bx, bz, nx, nz, L, tx, tz) => { const e = out * .98; ledge(S, ax - nx * .22 - tx * e, az - nz * .22 - tz * e, bx - nx * .22 + tx * e, bz - nz * .22 + tz * e, nx, nz, .22 + out, top - (style === 2 ? .42 : .2), top + up, c, gmin, 1, true); if (h > 9 && (style === 2 || style === 3) && L > 3) ledge(S, ax, az, bx, bz, nx, nz, .14, gmin + 3.05, gmin + 3.3, c, gmin); });
+  edges(xs, zs, sign, (ax, az, bx, bz, nx, nz, L, tx, tz) => { const e = out * .98; ledge(S, ax - nx * .22 - tx * e, az - nz * .22 - tz * e, bx - nx * .22 + tx * e, bz - nz * .22 + tz * e, nx, nz, .22 + out, top - (style === 2 ? .42 : .2), top + up, c, gmin, 1, true); if (h > 9 && gmin + 3 > low && (style === 2 || style === 3) && L > 3) ledge(S, ax, az, bx, bz, nx, nz, .14, gmin + 3.05, gmin + 3.3, c, gmin); });
 }
 /* Lift houses, tanks and air plant on the roof, kept inside the outline. */
 function plant(S, xs, zs, top, gmin, sd, area, h, style) {
@@ -172,9 +172,9 @@ function plant(S, xs, zs, top, gmin, sd, area, h, style) {
     const c = new THREE.Color(big ? 0xb9b2a4 : rnd() > .5 ? 0x9aa0a2 : 0x6f7476), nx = tz, nz = -tx; ledge(S, P[3][0], P[3][1], P[2][0], P[2][1], P[0][0] - P[3][0] > 0 ? nx : nx, nz, d, top, top + y, c, gmin, 1, true); }
 }
 /* Flats have balconies: a slab and a solid or glass rail on the longer walls, floor by floor. */
-function balconies(S, xs, zs, gmin, top, wc, sign, sd) {
+function balconies(S, xs, zs, gmin, top, wc, sign, sd, low = -1e9) {
   const h = top - gmin, rows = Math.max(1, Math.floor(h / 3.25 + .5)), H = h / rows, c = wc.clone().multiplyScalar(1.05), glass = sd > .55, deep = 1.05 + .35 * sd; let made = 0;
-  edges(xs, zs, sign, (ax, az, bx, bz, nx, nz, L, tx, tz) => { if (L < 5.4 || made > 60) return; const bays = Math.max(1, Math.round(L / 2.95)), bw = L / bays, run = sd > .3 ? 2 : bays; for (let r = 1; r < rows; r++) for (let b = 0; b < bays; b += run + (run < bays ? 1 : 0)) { const s = b * bw + .12, e = Math.min(L, (b + run) * bw) - .12; if (e - s < 1.6) continue; made++; const y = gmin + r * H, p = [ax + tx * s, az + tz * s, ax + tx * e, az + tz * e]; ledge(S, ...p, nx, nz, deep, y - .16, y + .03, c, gmin); ledge(S, p[0] + nx * (deep - .07), p[1] + nz * (deep - .07), p[2] + nx * (deep - .07), p[3] + nz * (deep - .07), nx, nz, .06, y + .03, y + 1.05, c, gmin, glass ? 2 : 1, true); } });
+  edges(xs, zs, sign, (ax, az, bx, bz, nx, nz, L, tx, tz) => { if (L < 5.4 || made > 60) return; const bays = Math.max(1, Math.round(L / 2.95)), bw = L / bays, run = sd > .3 ? 2 : bays; for (let r = 1; r < rows; r++) for (let b = 0; b < bays; b += run + (run < bays ? 1 : 0)) { const s = b * bw + .12, e = Math.min(L, (b + run) * bw) - .12; if (e - s < 1.6) continue; made++; const y = gmin + r * H; if (y < low + .5) continue; const p = [ax + tx * s, az + tz * s, ax + tx * e, az + tz * e]; ledge(S, ...p, nx, nz, deep, y - .16, y + .03, c, gmin); ledge(S, p[0] + nx * (deep - .07), p[1] + nz * (deep - .07), p[2] + nx * (deep - .07), p[3] + nz * (deep - .07), nx, nz, .06, y + .03, y + 1.05, c, gmin, glass ? 2 : 1, true); } });
 }
 /* The covered pavement of an old high street: a tin roof on slender posts, and on the grander ones a balcony with an iron rail above it. */
 function veranda(S, xs, zs, gmin, sign, sd, pave, height, slab) {
@@ -219,7 +219,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
       if (Math.abs(A) > .68 * Math.abs(BA)) pushRoof(S, bx, bz, top, form, b, rc, gmin, BA > 0 ? 1 : -1, (bx[0] + bx[2]) / 2, (bz[0] + bz[2]) / 2); else { form.shape = 'flat'; pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz); }
     } else pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz);
     while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);
-    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h); plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd); if (!isPart && opt.pave && style !== 6 && style !== 7 && b.h > 6.4 && sd < .78) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3); }
+    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style !== 6 && style !== 7 && b.h > 6.4 && sd < .78) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3); }
     while (S.style.length < S.base.length*2) S.style.push(style, sd);
     if (isPart) parts++;
   };
