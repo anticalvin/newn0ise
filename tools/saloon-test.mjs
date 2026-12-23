@@ -10,3 +10,7 @@ for (const id of ['saloon', 'police']) test(id + ': four round lamps, everything
   const d = modernDoor(p, 'saloon'); for (const b of box.filter(b => b.role === 'door')) assert(b.z - b.d / 2 > d.z0 - .01 && b.z + b.d / 2 < d.z1 + .01); assert(box.some(b => b.role === 'door' && b.h < .06 && b.d > .5));
   assert.equal(box.some(b => b.c === 0x17407f), id === 'police'); const g = trafficGeometry(id); g.computeBoundingBox(); assert(Math.abs(g.boundingBox.min.y) < .02); for (const v of g.attributes.position.array) assert(Number.isFinite(v));
 });
+globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillText() {}, fillRect() {} }) }) };
+const { buildCarModel } = await import('../src/core/carmodel.js'); const { Box3 } = await import('three');
+test('the engine tray stays under the bonnet of every vehicle, however short its nose', () => { for (const id in VEHICLES) { const m = buildCarModel(id), t = m.root.getObjectByName('engine tray'); m.root.updateMatrixWorld(true); const b = new Box3().setFromObject(t); assert(b.max.z < VEHICLES[id].L / 2 && b.max.z > b.min.z, id + ' ' + b.max.z); m.dispose(); } });
+test('the bakkie tailgate folds down behind the bed and takes its lamps along', () => { const m = buildCarModel('bakkie'), g = m.trunk.pivot.children[0], n = g.children.length; assert(n >= 3, n); m.togglePanel(2); for (let i = 0; i < 90; i++) m.update(1 / 60); m.root.updateMatrixWorld(true); const b = new Box3().setFromObject(g); assert(b.min.z < -VEHICLES.bakkie.L / 2 - .3, b.min.z); assert(b.max.y < .1, b.max.y); });
