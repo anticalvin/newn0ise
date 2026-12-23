@@ -2938,6 +2938,520 @@
         "font": "Anton",
         "fontSize": 180
       }
+    },
+    {
+      "name": "motion.in",
+      "title": "Animate a layer in",
+      "group": "Motion",
+      "summary": "How a layer arrives. Works on any drawn layer: fade, rise, drop, left, right, pop, zoom, spin, swing, wipe, lift, iris. Text only: type, letters, cascade, lettersPop, tumble, scatter, words, wordsPop, lines. style \"none\" removes it. The layer keeps its place and stays editable.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "none",
+              "fade",
+              "rise",
+              "drop",
+              "left",
+              "right",
+              "pop",
+              "zoom",
+              "spin",
+              "swing",
+              "wipe",
+              "lift",
+              "iris",
+              "type",
+              "letters",
+              "cascade",
+              "lettersPop",
+              "tumble",
+              "scatter",
+              "words",
+              "wordsPop",
+              "lines"
+            ],
+            "description": "Preset."
+          },
+          "length": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 20,
+            "description": "Seconds. Default: what suits the preset."
+          },
+          "delay": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60,
+            "description": "Seconds to wait before it arrives."
+          },
+          "ease": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "in",
+              "out",
+              "inout",
+              "back",
+              "spring",
+              "elastic",
+              "bounce",
+              "hold"
+            ],
+            "description": "Movement curve."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "style"
+      ],
+      "example": {
+        "layer": "text-1",
+        "style": "letters",
+        "length": 1
+      }
+    },
+    {
+      "name": "motion.out",
+      "title": "Animate a layer out",
+      "group": "Motion",
+      "summary": "How a layer leaves at the end of its clip. Works on any drawn layer: fade, rise, drop, left, right, pop, zoom, spin, swing, wipe, lift, iris. Text only: type, letters, cascade, lettersPop, tumble, scatter, words, wordsPop, lines. style \"none\" removes it. The layer keeps its place and stays editable.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "none",
+              "fade",
+              "rise",
+              "drop",
+              "left",
+              "right",
+              "pop",
+              "zoom",
+              "spin",
+              "swing",
+              "wipe",
+              "lift",
+              "iris",
+              "type",
+              "letters",
+              "cascade",
+              "lettersPop",
+              "tumble",
+              "scatter",
+              "words",
+              "wordsPop",
+              "lines"
+            ],
+            "description": "Preset."
+          },
+          "length": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 20,
+            "description": "Seconds. Default: what suits the preset."
+          },
+          "delay": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60,
+            "description": "Seconds before the end at which it has gone."
+          },
+          "ease": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "in",
+              "out",
+              "inout",
+              "back",
+              "spring",
+              "elastic",
+              "bounce",
+              "hold"
+            ],
+            "description": "Movement curve."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "style"
+      ],
+      "example": {
+        "layer": "text-1",
+        "style": "fade",
+        "length": 1
+      }
+    },
+    {
+      "name": "motion.loop",
+      "title": "Keep a layer moving",
+      "group": "Motion",
+      "summary": "Continuous motion in time with the project tempo: float, pulse, beat (a kick on every beat), sway, spin, orbit, wiggle, shake, flicker, blink, zoom (slow push). style \"none\" removes it.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "none",
+              "float",
+              "pulse",
+              "beat",
+              "sway",
+              "spin",
+              "orbit",
+              "wiggle",
+              "shake",
+              "flicker",
+              "blink",
+              "zoom"
+            ],
+            "description": "Preset."
+          },
+          "amount": {
+            "type": "number",
+            "minimum": -2,
+            "maximum": 2,
+            "default": 1,
+            "description": "1 is normal, 2 is double, negative reverses."
+          },
+          "beats": {
+            "type": "number",
+            "minimum": 0.125,
+            "maximum": 128,
+            "description": "Beats per cycle. Default suits the preset."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "style"
+      ],
+      "example": {
+        "layer": "text-1",
+        "style": "beat"
+      }
+    },
+    {
+      "name": "motion.keys",
+      "title": "Keyframe a property",
+      "group": "Motion",
+      "summary": "Set the keyframes of one property of one layer; replaces that property's earlier keys. x and y are canvas pixels from the top-left, like everywhere else; scale and opacity are percent; rotation is degrees. An effect control is fx.<effect node id>.<control> (see effect.add). An empty list removes the track.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "property": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "x, y, scale, rotation, opacity or fx.<node>.<control>."
+          },
+          "keys": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "properties": {
+                "t": {
+                  "type": "number",
+                  "description": "Seconds on the timeline."
+                },
+                "v": {
+                  "type": "number"
+                },
+                "ease": {
+                  "type": "string",
+                  "enum": [
+                    "linear",
+                    "in",
+                    "out",
+                    "inout",
+                    "back",
+                    "spring",
+                    "elastic",
+                    "bounce",
+                    "hold"
+                  ]
+                }
+              },
+              "required": [
+                "t",
+                "v"
+              ]
+            },
+            "description": "e.g. [{\"t\":0,\"v\":100},{\"t\":2,\"v\":900,\"ease\":\"spring\"}]. ease shapes the move to the next key."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "property",
+        "keys"
+      ],
+      "example": {
+        "layer": "text-1",
+        "property": "y",
+        "keys": [
+          {
+            "t": 0,
+            "v": 1400
+          },
+          {
+            "t": 1,
+            "v": 540,
+            "ease": "spring"
+          }
+        ]
+      }
+    },
+    {
+      "name": "motion.auto",
+      "title": "Animate everything",
+      "group": "Motion",
+      "summary": "One call that brings every layer in, in reading order, headlines by word or letter. The background stays still. Styles: smooth, punchy, calm, playful, sharp.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "style": {
+            "type": "string",
+            "enum": [
+              "smooth",
+              "punchy",
+              "calm",
+              "playful",
+              "sharp"
+            ],
+            "default": "smooth",
+            "description": "Overall feel."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "style": "punchy"
+      }
+    },
+    {
+      "name": "motion.timing",
+      "title": "Length and tempo",
+      "group": "Motion",
+      "summary": "Timeline length in seconds, frame rate and tempo. Loops follow the tempo.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "duration": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 600,
+            "description": "Seconds."
+          },
+          "fps": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Frames per second."
+          },
+          "bpm": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 300,
+            "description": "Beats per minute."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "duration": 6,
+        "bpm": 120
+      }
+    },
+    {
+      "name": "layer.clip",
+      "title": "When a layer is on screen",
+      "group": "Motion",
+      "summary": "Show a layer only from start for length seconds, to build scenes and cuts.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 600,
+            "default": 0,
+            "description": "Seconds."
+          },
+          "length": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 600,
+            "description": "Seconds. Default: to the end."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "text-1",
+        "start": 2,
+        "length": 3
+      }
+    },
+    {
+      "name": "effect.find",
+      "title": "Search live effects",
+      "group": "Effects",
+      "summary": "Find live effects by word (name, family or what it does) and see their controls. Changes nothing.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "e.g. print, glitch, film, warp. Empty lists the families."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "query": "print"
+      }
+    },
+    {
+      "name": "effect.add",
+      "title": "Add a live effect",
+      "group": "Effects",
+      "summary": "Put a GPU effect from the Effects page on a layer. It stays live and editable, stacks in the order added, and its number controls can be keyframed with motion.keys using the returned \"path\" plus the control key.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "effect": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Effect id or name from effect.find."
+          },
+          "values": {
+            "type": "object",
+            "description": "Controls by key or label, e.g. {\"amt\":60}. Anything left out keeps its default.",
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "effect"
+      ],
+      "example": {
+        "layer": "text-1",
+        "effect": "threshold"
+      }
+    },
+    {
+      "name": "effect.set",
+      "title": "Change a live effect",
+      "group": "Effects",
+      "summary": "Change controls of an effect already on a layer, or switch it off and on.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "node": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Effect node id from effect.add. Default: the last one."
+          },
+          "values": {
+            "type": "object",
+            "description": "Controls by key or label, e.g. {\"amt\":60}. Anything left out keeps its default.",
+            "additionalProperties": true
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "false bypasses the effect."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ]
+    },
+    {
+      "name": "effect.remove",
+      "title": "Remove a live effect",
+      "group": "Effects",
+      "summary": "Take one effect off a layer and join up the rest.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "node": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Effect node id from effect.add. Default: the last one."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ]
     }
   ],
   "enums": {

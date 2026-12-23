@@ -56,5 +56,7 @@ fs.writeFileSync('robots.txt','User-agent: *\nAllow: /\nSitemap: '+SITE+'/sitema
 // update stamp: version.json carries a hash of what the app is made of. The installed app (ui/update.js) compares it and asks the user to update.
 fs.writeFileSync('version.json',JSON.stringify({v:releaseVersion()})+'\n');
 
+// live effects an assistant can use, read from the same module the editor uses
+await import('./effect-catalog.mjs');
 // agent discovery files (openapi.json, mcp.json, .well-known/*) come from agent/config.json and the Studio tool registry
 await import('./agent/gen-discovery.mjs');

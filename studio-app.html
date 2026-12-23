@@ -40,6 +40,7 @@
   <script defer src="studio-app/zip.js"></script>
   <script defer src="studio-app/colourkit.js"></script>
   <script defer src="studio-app/layerfx.js"></script>
+  <script defer src="studio-app/anim.js"></script>
   <script defer src="studio-app/document.js"></script>
   <script defer src="studio-app/snapping.js"></script>
   <script defer src="studio-app/viewport.js"></script>
@@ -56,6 +57,7 @@
   <script defer src="studio-app/registry.js"></script>
   <script defer src="studio-app/registry-layout.js"></script>
   <script defer src="studio-app/registry-compose.js"></script>
+  <script defer src="studio-app/registry-motion.js"></script>
   <script defer src="studio-app/render.js"></script>
   <script defer src="studio-app/graph.js"></script>
   <script defer src="studio-app/layer-drag.js"></script>
@@ -76,6 +78,7 @@
   <script defer src="studio-app/pad.js"></script>
   <script defer src="studio-app/timeline-view.js"></script>
   <script defer src="studio-app/motion.js"></script>
+  <script defer src="studio-app/anim-ui.js"></script>
 <script src="touch-guard.js"></script><link rel="manifest" href="manifest.webmanifest"></head>
 <body>
 <div class="app">
@@ -212,7 +215,7 @@
     </aside>
     <section class="adjtray glass" id="adjTray" aria-label="Adjust" hidden></section>
   </main>
-  <nav class="mobilebar" aria-label="Mobile panels"><button data-mobile="left">Layers</button><button data-mobile="canvas">Canvas</button><button data-mobile="adjust">Adjust</button><button data-mobile="right">Inspector</button></nav>
+  <nav class="mobilebar" aria-label="Mobile panels"><button data-mobile="left">Layers</button><button data-mobile="canvas">Canvas</button><button data-mobile="adjust">Adjust</button><button type="button" data-motion>Motion</button><button data-mobile="right">Inspector</button></nav>
 </div>
 <dialog class="launch" id="launcher" aria-labelledby="launchTitle">
   <div class="launch-controls">

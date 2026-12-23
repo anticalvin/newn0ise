@@ -26,6 +26,7 @@ function studioSvgPlan(doc) {
     if (l.group && !vector(l)) reasons.push(name(l)+' — raster or styled layer in a group');
     if (l.mask?.kind === 'layer') reasons.push(name(l)+' — mask from another layer');
   }
+  if (shown.some(l => { const p = typeof StudioAnim !== 'undefined' && StudioAnim.pose(l,time,doc,1000); return p && (p.wipe || p.text); })) reasons.push('A layer is part-way through its entrance or exit');
   const rasterNames = reasons.length ? [] : shown.filter(l => l.type !== 'group' && !vector(l)).map(name);
   return {groups,roots,vector,reasons,rasterNames,composite:!!reasons.length};
 }
@@ -488,6 +489,57 @@ function createStudioRender(vector) {
     if (fxPost(l)) applyFx(g,l,W,H,k,liveDoc);
     compositeSurface(ctx,blendScratch,l.blend,opacity);
   }
+  /* a moved copy of a layer; it keeps the text and path measurements of the original, which do not depend on where it stands */
+  function poseLayer(l,p) { const c = StudioAnim.posed(l,p); delete c.anim; project(l); const known = projections.get(l); if (known) projections.set(c,known); return c; }
+  /* letters, words, lines and wipes: the finished layer (with its effects) is drawn once, then shown through moving windows */
+  function drawPieces(ctx,l,p,doc,gpu,scale,opacity) {
+    const cw = ctx.canvas.width, ch = ctx.canvas.height, [w,h] = dimensions(doc);
+    const whole = pieceCv[0] ??= document.createElement('canvas'), out = pieceCv[1] ??= document.createElement('canvas');
+    draw(whole,{...doc,layers:[{...l,opacity:100,opacityKeys:undefined,blend:'source-over'}]},gpu,scale,true);
+    if (out.width !== cw) out.width = cw; if (out.height !== ch) out.height = ch;
+    const g = out.getContext('2d'), c = center(l,w,h), k = l.scale/100;
+    g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cw,ch);
+    const place = () => { g.setTransform(cw/w,0,0,ch/h,0,0); g.translate(c.x,c.y); g.rotate(radians(l.rotation)); g.scale(k,k); };
+    /* undo the layer transform, so the finished picture lands exactly where it was before the piece moved */
+    const paint = () => { g.scale(1/k,1/k); g.rotate(-radians(l.rotation)); g.translate(-c.x,-c.y); g.drawImage(whole,0,0,w,h); };
+    if (p.wipe) {
+      const [side,q] = p.wipe, box = localBox(l,w,h), pad = Math.max(box.w,box.h)*.06+20/k, x = box.x-pad, y = box.y-pad, W = box.w+pad*2, H = box.h+pad*2;
+      g.save(); place(); g.beginPath();
+      if (side === 'left') g.rect(x,y,W*q,H); else if (side === 'up') g.rect(x,y+H*(1-q),W,H*q); else g.arc(x+W/2,y+H/2,Math.hypot(W,H)/2*q,0,Math.PI*2);
+      g.clip(); paint(); g.restore();
+    } else {
+      const units = textUnits(l,p.text.def.unit), n = units.length;
+      units.forEach((u,i) => {
+        const m = StudioAnim.unitPose(p.text,i,n,u.h); if (m.o <= 0) return;
+        g.save(); g.globalAlpha = m.o; place();
+        const mx = u.x+u.w/2, my = u.y+u.h/2; g.translate(mx+m.x,my+m.y); g.rotate(radians(m.r)); g.scale(m.s,m.s); g.translate(-mx,-my);
+        g.beginPath(); g.rect(u.x-u.l,u.y-(u.t || 0),u.w+u.l+u.r,u.h+(u.t || 0)+(u.b || 0)); g.clip(); paint(); g.restore();
+      });
+    }
+    compositeSurface(ctx,out,l.blend,opacity);
+  }
+  const pieceCv = [];
+  function localBox(l,w,h) { const p = corners(l,w,h).map(q => local(l,q,w,h)), x = Math.min(...p.map(q => q.x)), y = Math.min(...p.map(q => q.y)); return {x,y,w:Math.max(...p.map(q => q.x))-x,h:Math.max(...p.map(q => q.y))-y}; }
+  /* where each letter, word or line sits, from the same measurements the text is drawn with. l and r are slack at the outer edges, where nothing else is. */
+  function textUnits(l,unit) {
+    const o = project(l)?.object; if (!o?.__charBounds || l.warp?.bend) { return [{...localBox(l,...dimensions(liveDoc)),l:40,r:40}]; }
+    const out = [], H = o.height; let y = -H/2;
+    o._textLines.forEach((chars,row) => {
+      const h = o.getHeightOfLine(row), x0 = -o.width/2+o._getLineLeftOffset(row), slack = l.fontSize*.4, line = [];
+      let run = null;
+      chars.forEach((ch,i) => {
+        const b = o.__charBounds[row][i]; if (!b) return;
+        const space = !String(ch).trim();
+        if (unit === 'letter') { if (!space) line.push({x:x0+b.left,y,w:b.kernedWidth || b.width,h,l:0,r:0}); return; }
+        if (unit === 'word' && space) { run = null; return; }
+        if (!run) line.push(run = {x:x0+b.left,y,w:0,h,l:0,r:0});
+        run.w = x0+b.left+b.width-run.x;
+      });
+      if (line.length) { line[0].l = slack; line[line.length-1].r = slack; for (const u of line) { u.t = row ? 0 : slack; u.b = row === o._textLines.length-1 ? slack : 0; } }
+      out.push(...line); y += h;
+    });
+    return out.length ? out : [{x:-o.width/2,y:-H/2,w:o.width,h:H,l:0,r:0}];
+  }
   /* scale > 1 re-renders the vectors at screen resolution so shapes and text stay crisp when zoomed in */
   /* nested = drawing the members of a group into their own surface: no document-wide stages (mode, legacy CRT chain) and no GPU frame bookkeeping */
   function draw(canvas,doc,gpu,scale = 1,nested = false) {
@@ -504,7 +556,7 @@ function createStudioRender(vector) {
     ctx.setTransform(cw/w,0,0,ch/h,0,0);
     if (!nested) gpu?.begin();
     for (let i=doc.layers.length-1;i>=0;i--) {
-      const l = doc.layers[i];
+      let l = doc.layers[i];
       if (l.group && headers.has(l.group)) continue;   /* members are drawn by their group */
       if (l.type === 'group') {
         if (!l.visible || !l.opacity) continue;
@@ -514,8 +566,16 @@ function createStudioRender(vector) {
         compositeSurface(ctx,groupCv,l.blend,l.opacity);
         continue;
       }
-      const opacity = opacityAt(l,doc.time ?? 0);
+      let opacity = opacityAt(l,doc.time ?? 0);
       if (!l.visible || !opacity || !activeAt(l,doc.time ?? 0)) continue;
+      if (l.anim) {
+        const p = StudioAnim.pose(l,doc.time ?? 0,doc,Math.min(w,h));
+        if (p) {
+          if (p.o <= .001 || (p.wipe && p.wipe[1] <= .001)) continue;
+          l = poseLayer(l,p); opacity *= p.o;
+          if (p.wipe || p.text) { drawPieces(ctx,l,p,doc,gpu,scale,opacity); continue; }
+        }
+      }
       if (l.type === 'adjustment') {
         /* clipped: only where the target layer paints (see StudioDocument.clipState); a hidden or missing target shows nothing */
         let clipCv = null;
@@ -554,7 +614,7 @@ function createStudioRender(vector) {
         else frame = gpu.renderLayer(l,doc,w,h,makeRaster,
           rasterSignature(l,projection));
       }
-      if (!frame && l.type === 'procedure' && (l.opacity !== 100 || l.blend !== 'source-over')) frame = makeRaster();
+      if (!frame && l.type === 'procedure' && (opacity !== 100 || l.blend !== 'source-over')) frame = makeRaster();
       if (l.look) { frame = StudioLooks.apply(frame || makeRaster(),l.look,w,h,doc.time ?? 0); }
       if (frame) {
         const paint = g => {
@@ -598,6 +658,7 @@ function createStudioRender(vector) {
     try { return draw(canvas,doc,gpu,1); } finally { movieVideos = null; }
   }
   function toSVG(doc,gpu,preview,report = {}) {
+    if (typeof StudioAnim !== 'undefined' && doc.layers.some(l => l.anim)) doc = {...doc,layers:doc.layers.map(l => { const p = l.anim && StudioAnim.pose(l,doc.time ?? 0,doc,Math.min(...dimensions(doc))); return p && !p.wipe && !p.text ? {...poseLayer(l,p),opacity:l.opacity*p.o} : l; })};
     const [w,h] = dimensions(doc);
     const root = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="isolation:isolate">`;
     const image = surface => `<image width="${w}" height="${h}" href="${surface.toDataURL('image/png')}"/>`;
