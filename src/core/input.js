@@ -8,6 +8,19 @@ const cfg = () => { const n = performance.now(); if (n - cfgAt > 1000) { cfgAt =
 const dz = (x, y) => { const m = Math.hypot(x, y); if (m < DZ) return [0, 0]; const k = (m - DZ) / (1 - DZ) / m; return [x * k, y * k]; };
 
 const clampZ = v => Math.max(-0.6, Math.min(0.6, v));
+// The streamed world uses E to interact and Tab to switch mode. Browser focus
+// navigation, editors and modal keyboard ownership must remain available.
+export function streamedModeKey(e, w) {
+  const t = e.target;
+  return e.key === 'Tab' && !e.repeat && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey
+    && !!w?.active && !!w.ready && !w.profile && !w.prompting
+    && !w.play?.panel && !w.shell?.paused && !w.shell?.radioPicker && !w.shell?.computer?.opened && !w.shell?.tv?.seated
+    && !w.a?.map?.el?.classList.contains('on') && !w.a?.phone?.open
+    && !w.a?.ui?.modalOpen?.() && !t?.isContentEditable
+    && !/^(INPUT|TEXTAREA|SELECT|BUTTON|A|IFRAME)$/.test(t?.tagName || '')
+    && !t?.closest?.('[role=dialog],[data-ui-allow]');
+}
+
 export class Input {
   constructor(app, canvas) {
     this.app = app; this.canvas = canvas; this.keys = new Set(); this.pointers = new Map(); this.ptr = { x: innerWidth / 2, y: innerHeight / 2, in: false };
@@ -24,6 +37,7 @@ export class Input {
       if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? app.redo() : app.undo(); return; }
       if (mod && k === 'y') { e.preventDefault(); app.redo(); return; }
       if (mod || e.altKey) return;
+      if (k === 'tab' && app.geo?.active) { if (!window.__N0_PLAYER__ && streamedModeKey(e, app.geo)) { e.preventDefault(); app.toggleMode(); } return; }
       if (e.repeat) { if (k === ' ' || k === 'tab') e.preventDefault(); return; }
       app.fx && app.fx.unlock();
       const play = app.session.owner() === 'play';   // one owner at a time: the top of the session's input stack
@@ -36,7 +50,7 @@ export class Input {
       if (play && !app.geo.active && app.mode === 'explore' && app.lv && (k === 'g' || k === 'v')) { const r = app.lv.speak(k === 'g' ? 'greet' : 'insult'); if (!r.ok && r.code === 'npc.none') app.ui.toast(r.msg); return; }
       if (k === 'm' && !app.geo.active && app.fx) { app.fx.sound = !app.fx.sound; app.ui.toast(app.fx.sound ? 'Sound on' : 'Sound off'); return; }
       if (k === ' ') { e.preventDefault(); this.jumpEdge = true; this.edge.jump = true; this.jumpHeld = true; }
-      else if (k === 'e' && !app.lv.rt?.soma && !app.lv.rt?.job) app.toggleMode();
+      else if (k === 'e' && !app.geo?.active && !app.lv.rt?.soma && !app.lv.rt?.job) app.toggleMode();
       else if (k === 'b') app.boulderAtCursor();
       else if (k === 'g' && app.mode === 'explore') { app.drop(); }
       else if (k === 't') { const I = app.lv && app.lv.rt && app.lv.rt.interact; if (I && app.mode === 'explore') { const r = I.useMove(app.player); if (r && r.msg && !r.ok) app.ui.toast(r.msg); } }
