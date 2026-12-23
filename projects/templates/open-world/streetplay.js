@@ -23,6 +23,7 @@ const style=`
 #za-play .za-board p{color:#ffffffb0;margin:16px 0 0}
 #za-play .za-strip{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));display:flex;align-items:center;gap:2px;text-shadow:0 1px 8px #000a}
 #za-play .za-strip button{background:none;border:0;padding:0 9px;min-height:44px;font-weight:600;opacity:.85}#za-play .za-strip button:hover{opacity:1}
+#za-play .za-strip,#za-play .za-goal small{transition:opacity .6s}#za-play.settled .za-strip:not(:hover):not(:focus-within),#za-play.settled .za-goal small{opacity:0}
 #za-play .za-strip em{font-style:normal;font-weight:700;padding:3px 7px;margin-right:6px;border:1px solid #ffffff59;border-radius:7px}
 #za-play .za-goal{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:calc(24px + env(safe-area-inset-left));width:232px;text-shadow:0 1px 8px #000a;font-variant-numeric:tabular-nums}
 #za-play .za-goal strong{font-size:16px;font-weight:650;display:block;margin-top:9px;line-height:1.2}#za-play .za-goal span{opacity:.8}#za-play .za-goal small{display:block;font-size:10px;opacity:.6;margin-top:3px}#za-play .za-hp{height:5px;margin-top:8px;border-radius:9px;background:#ffffff38;overflow:hidden}#za-play .za-hp i{display:block;height:100%;background:#fff;border-radius:9px;transform-origin:left;transition:transform .3s}
@@ -56,7 +57,7 @@ export class StreetPlay {
       el.id='za-play';
       el.innerHTML=`<style>${style}</style>
       <div class="za-view" hidden><b></b><span>Move to return to street level</span></div>
-      <div class="za-strip"><button data-do="wheel"><em>Q</em>Gear</button><button data-do="jobs"><em>L</em>Dispatch</button><button data-do="map"><em>M</em>Map</button><button data-do="pause"><em>Esc</em>Menu</button></div>
+      <div class="za-strip"><button data-do="wheel"><em>Q</em>Weapons</button><button data-do="jobs"><em>L</em>Dispatch</button><button data-do="map"><em>M</em>Map</button><button data-do="pause"><em>Esc</em>Menu</button></div>
       <div class="za-goal" hidden><canvas width="464" height="332"></canvas><div class="za-hp"><i></i></div><strong></strong><span></span><small>© OpenStreetMap contributors</small></div>
       <div class="za-modal" hidden role="dialog" aria-label="Dispatch and equipment"></div>`;
       document.body.append(el);
@@ -287,6 +288,8 @@ export class StreetPlay {
   update(dt){
     const w=this.w,j=this.job;
     if((this.hpT=(this.hpT||0)-dt)<0){this.hpT=.2;const P=w.a.player;this.goal.querySelector('.za-hp i').style.transform=`scaleX(${Math.max(0,Math.min(1,(P.hp??100)/(P.maxHp||120)))})`;}
+    // the keys and the map credit show for 14 s after you arrive, then leave the view clear; the full map keeps its credit, and Esc lists every key
+    if(this.keysFor!==w.regionKey){this.keysFor=w.regionKey;this.keysT=14;}if(w.ready&&this.keysT>0)this.keysT-=dt;this.el.classList.toggle('settled',this.keysT<=0);
     this.strip.hidden=!!w.profile||w.mode!=='play'||!!w.god||!!w.a.map?.el.classList.contains('on');
     if(this.destination && w.ready){
       const p=this.destination;this.destination=null;

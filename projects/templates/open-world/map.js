@@ -27,7 +27,7 @@ const CSS = `#geomap{position:fixed;inset:0;z-index:70;display:none;background:#
 #geomap .m-card b{display:block;font:700 24px/1.1 var(--f-ui,system-ui);letter-spacing:-.03em}#geomap .m-card span{display:block;opacity:.7;margin-top:6px}#geomap .m-card p{margin:12px 0 0;font-size:15px}#geomap .m-card footer{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 #geomap .m-foot{position:absolute;right:calc(84px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));font-size:12px;opacity:.7;text-align:right;pointer-events:none;text-shadow:0 1px 4px #000}
 #geomap :focus-visible{outline:2px solid #fff;outline-offset:3px}#geomap input:focus-visible{outline-offset:-4px;border-radius:20px}
-@media(max-width:900px){#geomap .m-fil{left:20px;right:20px;top:calc(84px + env(safe-area-inset-top));max-width:none;flex-wrap:nowrap;overflow:auto}#geomap .m-foot{display:none}}`;
+@media(max-width:900px){#geomap .m-fil{left:20px;right:20px;top:calc(84px + env(safe-area-inset-top));max-width:none;flex-wrap:nowrap;overflow:auto}#geomap .m-foot{right:16px;bottom:8px;font-size:11px}}`;
 
 /* one packed cell as drawable paths. Units: degrees north, and degrees east squeezed by COS, both from the cell's south-west corner, y down. */
 class Sheet {

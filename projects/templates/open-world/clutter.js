@@ -14,7 +14,7 @@ import { MARKS, marks, lightMarks } from './marquee.js';
 import { BARS, PLOT, SOLID, taverns, lightTaverns } from './taverns.js';
 import { MOTELS, LOT, WALLS, SIGN, motels, lightMotels } from './motels.js';
 
-export const CELL = 200, FULL = 120, SIMPLE = 430, SMALL = 170;
+export const CELL = 100, FULL = 90, SIMPLE = 430, SMALL = 170;
 export const PAINTS = [0xe9e9e6, 0xf2f1ec, 0xd8dadb, 0xa9adb0, 0x6d7276, 0x2a2c2f, 0x1c1d20, 0x8e1f1c, 0xb8352a, 0x1f3a63, 0x3d6b94, 0x2f4d3c, 0xb9a27c, 0x7a5236, 0xd9b23c];
 const MODELS = [['sedan', 2], ['metro', 4], ['hatch', 6], ['suv', 4], ['bakkie', 3], ['taxi', 1]], MW = MODELS.reduce((a, m) => a + m[1], 0);
 export const modelFor = r => { let q = r * MW; for (const [m, w] of MODELS) if ((q -= w) <= 0) return m; return 'sedan'; };

@@ -318,6 +318,8 @@ Countrywide street detail, full interiors and manufacturer-specific vehicle repl
 
 **Maps and routes.** Working: both maps share one palette (`mapink.js`): relief, sea, parks, sand, buildings, and roads coloured by rank. The minimap draws each loaded square kilometre into one picture once. A route is a blue line on both maps, a row of arrows on the road ahead in your lane (`guide.js`), and a beam over the pin you dropped once it is within 1.5 km. Approximated: outside the cities the minimap shows ground without relief. Tests: `tools/mapink-test.mjs`, `tools/guide-test.mjs`.
 
+**What a frame leaves out.** Working: `lod.js` skips people and traffic that are behind the camera and too far off to throw a shadow into view. People more than 60 m away, cars more than 110 m away and boulders more than 120 m away are drawn with lighter shapes. The far land is cut into 6 km sectors so the hills behind you are not drawn. On an Apple laptop at Helen Suzman Boulevard, 14:00: 10.9 million triangles a frame before, 6.1 million after; median frame 25 ms before, 18 ms after. Known limit: a new square kilometre arriving still costs a hitch, 56 ms at the 99th percentile when gliding at 25 m/s. Test: `tools/lod-test.mjs`.
+
 **Spaza shops are rooms.** Every spaza (`stalls.js`) has a doorway, a counter, shelves and a keeper; walls and counter are separate solids (`SPAZA`), and the camera goes to first person inside because the room is 4.4 x 3.2 m. The barred hatch still works from outside. **Clothes can be tried on** in a clothing shop: *Try* dresses your character, one fitting at a time, and leaving without buying puts your own clothes back. Other shops still trade from a panel at the door.
 
 | Thing | Status | Where |

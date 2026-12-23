@@ -96,9 +96,18 @@ export class Horizon {
     g.setAttribute('aLand',new THREE.Float32BufferAttribute(kind,1));
     g.setAttribute('aTower',new THREE.Float32BufferAttribute(tower,1));
     g.setIndex(idx);g.computeVertexNormals();
-    this.indices=g.index.array.slice();
-    this.mesh=new THREE.Mesh(g,horizonMaterial());
-    this.mesh.frustumCulled=false;
+    // one set of vertices, cut into 6 km sectors with their own index, so the land behind you is not drawn
+    const all=g.index.array,mat=horizonMaterial(),by=new Map(),v=new THREE.Vector3();g.setIndex(null);
+    this.mesh=new THREE.Group();this.mesh.name='far land';this.shared=g;
+    for(const r of this.ranges){const [x,z]=r.key.split('_').map(Number),k=Math.floor(x/6)+'_'+Math.floor(z/6);if(!by.has(k))by.set(k,[]);by.get(k).push(r);}
+    this.sectors=[...by.values()].map(list=>{
+      const own=new THREE.BufferGeometry();for(const n in g.attributes)own.setAttribute(n,g.attributes[n]);
+      let len=0;for(const r of list)len+=r.end-r.start;
+      const src=new Uint32Array(len),box=new THREE.Box3();let o=0;
+      const ranges=list.map(r=>{const part=all.subarray(r.start,r.end);src.set(part,o);for(const i of part)box.expandByPoint(v.fromArray(pos,i*3));const q={key:r.key,start:o,end:o+part.length};o=q.end;return q;});
+      own.setIndex(new THREE.BufferAttribute(src.slice(),1));own.boundingBox=box;own.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
+      this.mesh.add(new THREE.Mesh(own,mat));return {geometry:own,src,ranges,stamp:''};
+    });
   }
   update(w){
     this.mesh.position.set(-w.origin.x,0,-w.origin.z);this.blocks?.update(w);
@@ -107,12 +116,11 @@ export class Horizon {
     const stamp=[...skip].join(',');
     if(stamp===this.stamp)return;
     this.stamp=stamp;
-    const g=this.mesh.geometry;
-    let offset=0;
-    for(const {key,start,end} of this.ranges)if(!skip.has(key)){
-      g.index.array.set(this.indices.subarray(start,end),offset);offset+=end-start;
+    for(const s of this.sectors){
+      const cut=s.ranges.filter(r=>skip.has(r.key)).map(r=>r.key).join(',');if(cut===s.stamp)continue;s.stamp=cut;
+      let offset=0;for(const {key,start,end} of s.ranges)if(!skip.has(key)){s.geometry.index.array.set(s.src.subarray(start,end),offset);offset+=end-start;}
+      s.geometry.setDrawRange(0,offset);s.geometry.index.needsUpdate=true;
     }
-    g.setDrawRange(0,offset);g.index.needsUpdate=true;
   }
   height(x,z){
     const i=Math.floor(x/1000),j=Math.floor(z/1000),h=this.fields.get(i+'_'+j);
@@ -125,7 +133,7 @@ export class Horizon {
   fineAt(x,z){const i=Math.floor(x/1000),j=Math.floor(z/1000),t=this.fine.get(i+'_'+j);if(!t)return -20;const m=t.n-1,u=(x/1000-i)*m,v=(z/1000-j)*m,a=Math.min(m-1,Math.floor(u)),b=Math.min(m-1,Math.floor(v)),fu=u-a,fv=v-b,k=b*t.n+a,y=t.ys;return (y[k]*(1-fu)+y[k+1]*fu)*(1-fv)+(y[k+t.n]*(1-fu)+y[k+t.n+1]*fu)*fv;}
   box(){const k=[...this.fields.keys()].map(s=>s.split('_').map(Number)),x=k.map(a=>a[0]),z=k.map(a=>a[1]);return [Math.min(...x)*1000,Math.min(...z)*1000,Math.max(...x)*1000+1000,Math.max(...z)*1000+1000];}
   show(on){this.mesh.visible=on;if(this.blocks)this.blocks.mesh.visible=on;}
-  dispose(){this.blocks?.dispose();this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();}
+  dispose(){this.blocks?.dispose();this.mesh.removeFromParent();this.mesh.children[0]?.material.dispose();for(const s of this.sectors)s.geometry.dispose();this.shared.dispose();}
 }
 const tmp=new THREE.Color();
 

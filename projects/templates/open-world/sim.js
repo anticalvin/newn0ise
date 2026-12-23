@@ -5,9 +5,10 @@
 // So nothing teleports, nothing duplicates, and the cost scales with what you can see.
 import {updateShift,towardHub} from './shifts.js';
 import {impact,respond} from './contacts.js';
-import { bodies,fleetModel } from './traffic-models.js';
+import { bodies,fleetModel,trafficModel } from './traffic-models.js';
 import * as THREE from 'three';
 import { inShadow } from './ground.js';
+import { viewTest } from './lod.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Signals } from '../../../src/core/city/signals.js';
 import { WorldEvents } from '../../../src/core/city/events.js';
@@ -34,6 +35,7 @@ function ahead(a, hx, hz) { const out = new Set(), cx = Math.floor(a.x / 14), cz
 export function seesWalker(car, p, hx, hz) { const rx = p.x - car.x, rz = p.z - car.z, fwd = rx * hx + rz * hz; return fwd > 1.5 && fwd < 64 && Math.abs(rx * hz - rz * hx) < 1.55 ? Math.max(0, fwd - 2.9) : null; }
 /* Only so many people and cars can be drawn, so the nearest come first: how far out to draw each kind. bins: how many stand in each 20 m ring. */
 export function reach(bins, cap) { let n = 0; for (let i = 0; i < bins.length; i++) if ((n += bins[i]) > cap) return i * 20; return Infinity; }
+const BASE = new THREE.Matrix4(), TMP = new THREE.Matrix4(), ROT = new THREE.Matrix4();
 export class Sim {
   constructor(graph) { this.graph = graph; this.signals = new Signals(); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat, n = 320) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
@@ -41,6 +43,7 @@ export class Sim {
       const {geometry,material}=fleetModel(id,true);
       return [id,mk(geometry,material)];
     }));
+    { const {geometry,material}=trafficModel(false,true); this.fleet.distant=mk(geometry,material); this.fleet.distant.castShadow=false; }   // any car more than 110 m off
     this.cars=this.fleet.sedan;this.taxis=this.fleet.taxi;
     // people are small articulated figures: head, hair, torso, two arms and two legs, each its own instanced mesh so limbs can swing. Skin, hair, shirt and trousers vary per person.
     const limbGeo = (r, l) => shade([new THREE.CapsuleGeometry(r, l - r, 2, 7).translate(0, -l / 2, 0), 1]), shinGeo = () => shade([new THREE.CapsuleGeometry(0.062, 0.33, 2, 8).translate(0, -0.19, 0), 1], [new THREE.CapsuleGeometry(.045, .15, 3, 8).rotateX(Math.PI / 2).scale(1, .9, 1).translate(0, -.385, .05), .16], [new THREE.BoxGeometry(.088, .02, .25).translate(0, -.418, .05), 2.2]), std = () => inShadow(new THREE.MeshStandardMaterial({ roughness: 0.78, vertexColors: true })), fore = () => shade([new THREE.CapsuleGeometry(.036, .19, 2, 7).translate(0, -.12, 0), 1], [new THREE.SphereGeometry(.042, 7, 6).scale(.7, 1.35, .95).translate(0, -.285, .008), 1]);
@@ -53,12 +56,19 @@ export class Sim {
     };
     for (const m of Object.values(P)) m.castShadow = false; P.torso.castShadow = true;
     this.peds = P.torso;
+    // the same people from 60 m off, where a head is a few pixels
+    const f = (g, v = 1) => shade([g, v]), tube = (r, l) => f(new THREE.CylinderGeometry(r, r * .8, l, 5, 1).translate(0, -l / 2, 0));
+    this.slim = { head: mk(f(new THREE.IcosahedronGeometry(.105, 1).scale(.84, 1.25, .98).translate(0, 1.625, 0)), P.head.material, 640), hair: mk(f(new THREE.SphereGeometry(.112, 7, 4, 0, Math.PI * 2, 0, Math.PI * .52).scale(.88, 1.2, 1.02).rotateX(-.36).translate(0, 1.642, -.012)), P.hair.material, 640),
+      torso: mk(f(new THREE.LatheGeometry([[0, .84], [.17, .86], [.16, 1.06], [.21, 1.38], [.13, 1.475], [0, 1.5]].map(p => new THREE.Vector2(...p)), 8).scale(1, 1, .62)), P.torso.material, 640) };
+    for (const k of ['armL', 'armR']) this.slim[k] = mk(tube(.055, .3), P[k].material, 640); for (const k of ['foreL', 'foreR']) this.slim[k] = mk(tube(.046, .33), P[k].material, 640);
+    for (const k of ['legL', 'legR']) this.slim[k] = mk(tube(.086, .46), P[k].material, 640); for (const k of ['shinL', 'shinR']) this.slim[k] = mk(shade([new THREE.CylinderGeometry(.062, .05, .4, 5, 1).translate(0, -.2, 0), 1], [new THREE.BoxGeometry(.09, .07, .24).translate(0, -.395, .05), .16]), P[k].material, 640);
+    for (const k in this.slim) this.slim[k].castShadow = k === 'torso';
     // signal lamps: a pole and a lit head per approach at signalised junctions near the player (colour = the live state)
     this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 3.6, 6).translate(0, 1.8, 0), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.7, metalness: 0.4 }), 220);
     this.cases = new THREE.InstancedMesh(new THREE.BoxGeometry(.42,1.1,.28).translate(0,3.75,0),new THREE.MeshStandardMaterial({color:0x23242a}),220);
     this.heads = new THREE.InstancedMesh(new THREE.CircleGeometry(.135,10).translate(0,0,.15), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220);
     for (const m of [this.poles, this.cases, this.heads]) { m.count = 0; m.frustumCulled = false; }
-    this.group = new THREE.Group(); this.group.add(...Object.values(this.fleet), this.poles, this.cases, this.heads, ...Object.values(P));
+    this.group = new THREE.Group(); this.group.add(...Object.values(this.fleet), this.poles, this.cases, this.heads, ...Object.values(P), ...Object.values(this.slim));
   }
   /* deterministic population for a freshly loaded tile; ids like "3_-2#c4", so reloading never duplicates */
   /* how much a street draws people, 0 to 1: the real shops, cafés, ranks and sights within 45 m of its middle */
@@ -276,25 +286,25 @@ export class Sim {
     } }
   }
   /* write instances in scene space (origin subtracted). height(x,z) -> metres. */
-  render(ox, oz, height, camLimit = 650) {
+  render(ox, oz, height, camera = null) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    let nc=0,np=0;
+    let nc=0,np=0,ns=0;const seen=viewTest(camera);
     for(const batch of Object.values(this.fleet))batch.count=0;
     const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); for (const a of this.actors.values()) if (drawn(a) && !a.rig) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
     for (const a of this.actors.values()) {
-      if (!drawn(a) || far(a) >= cut[a.kind === 'car' ? 'car' : 'ped']) continue;
+      const away = far(a); if (!drawn(a) || away >= cut[a.kind === 'car' ? 'car' : 'ped']) continue;
       let x = a.x, z = a.z; if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
-      p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
+      p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
       if(LK){
         if(nc++>=320)continue;
-        const batch=this.fleet[a.vc];
+        const batch=away>110?this.fleet.distant:this.fleet[a.vc];
         batch.setMatrixAt(batch.count,M);
         batch.setColorAt(batch.count++,a.vc==='taxi'?c.setHex(0xf3eee1):LK.color?c.setHSL(...LK.color):c.setHSL(a.hue,a.hue>.6?.05:.45,a.hue>.6?.55:.4));
       }
-      else { if (a.rig || np >= 640) continue; this.person(np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c); }
+      else { if (a.rig || np + ns >= 640) continue; const slim = away > 60; this.person(slim ? ns++ : np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c, slim ? this.slim : this.parts); }
     }
-    for (const m of Object.values(this.parts)) m.count = np; this.renderLamps(ox, oz, height);
-    for (const m of [...Object.values(this.fleet), ...Object.values(this.parts)]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height);
+    for (const m of [...Object.values(this.fleet), ...Object.values(this.parts), ...Object.values(this.slim)]) { m.visible = m.count > 0; if (!m.visible) continue; for (const [at, n] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (at) { at.clearUpdateRanges(); at.addUpdateRange(0, m.count * n); at.needsUpdate = true; } }
   }
   renderLamps(ox, oz, height) {
     const T = this.time; if (this.lampT === undefined || T - this.lampT > 2 || this.lampN !== this.graph.nodes.size) {
@@ -326,9 +336,9 @@ export class Sim {
     }
     this.cases.instanceMatrix.needsUpdate=true; this.cases.count=this.poles.count = this.heads.count = n; this.poles.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true; if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true;
   }
-  person(i, x, y, z, a, M, q, p, s, up, c) {
-    const P = this.parts, ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = a.still||a.down>this.time||a.pace===0?0:Math.sin(ph) * 0.62, bob = a.still||a.down>this.time||a.pace===0?0:Math.abs(Math.cos(ph)) * 0.025, h = (n) => hash(a.id + n);
-    const base = new THREE.Matrix4().compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.setScalar(.93 + .13 * h('z'))), tmp = new THREE.Matrix4(), rot = new THREE.Matrix4();
+  person(i, x, y, z, a, M, q, p, s, up, c, P = this.parts) {
+    const ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = a.still||a.down>this.time||a.pace===0?0:Math.sin(ph) * 0.62, bob = a.still||a.down>this.time||a.pace===0?0:Math.abs(Math.cos(ph)) * 0.025, h = (n) => (a.traits ||= {})[n] ??= hash(a.id + n);
+    const base = BASE.compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.setScalar(.93 + .13 * h('z'))), tmp = TMP, rot = ROT;
     if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up
     const up1 = !(a.down > this.time), pose = up1 ? a.still?.pose : null, beach = !!a.still?.beach, lie = pose === 'lie', ground = pose === 'ground', catching = pose === 'catch'; if (lie) base.multiply(rot.makeTranslation(0, .13, 0)).multiply(tmp.makeRotationX(-Math.PI / 2)); if (ground) base.multiply(rot.makeTranslation(0, -.76, 0));
     const sit = pose === 'sit' || pose === 'bench', hold = a.still?.pose === 'phone' || a.still?.pose === 'hold'; if (sit) base.multiply(rot.makeTranslation(0, -0.4, 0));
@@ -349,5 +359,5 @@ export class Sim {
   serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, shift:a.shift, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
-  dispose() { for (const m of [this.poles, this.cases, this.heads]) { m.geometry.dispose(); m.material.dispose(); } for (const m of [...Object.values(this.fleet),...Object.values(this.parts)]) { m.geometry.dispose(); m.material.dispose(); } }
+  dispose() { for (const m of [this.poles, this.cases, this.heads]) { m.geometry.dispose(); m.material.dispose(); } for (const m of [...Object.values(this.fleet),...Object.values(this.parts),...Object.values(this.slim)]) { m.geometry.dispose(); m.material.dispose(); } }
 }

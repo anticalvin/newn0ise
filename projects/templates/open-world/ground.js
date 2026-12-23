@@ -127,10 +127,11 @@ vec3 dress(vec3 P, vec3 N, vec3 base, float k){
 `;
 export const BUMP = 'normal = normalize(normal + (viewMatrix * vec4(bumpW, 0.)).xyz * .85);\n';
 /** loose stone and boulders: the same rock as the cliffs, laid in world space, so a boulder and the face it fell from match */
-export function rockMaterial() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }); m.customProgramCacheKey = () => 'geo-rock-1';
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP, vRN;').replace('#include <begin_vertex>', `#include <begin_vertex>
+export function rockMaterial(far = false) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }); m.customProgramCacheKey = () => 'geo-rock-1' + (far ? '-far' : '');
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND, far && { uCut: far });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vRP, vRN; ${far ? 'uniform vec3 uCut;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${far ? '{ vec2 rootAt = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz; if (distance(rootAt, uCut.xy) < uCut.z) transformed *= 0.; }' : ''}   // the full boulder stands there (flora.js near)
       mat4 rm = modelMatrix;
       #ifdef USE_INSTANCING
         rm = modelMatrix * instanceMatrix;
