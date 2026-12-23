@@ -4,7 +4,7 @@ import { grain, groundFinish, facadeFinish } from './finish.js';
 import { roadIndex, carriageWidth, deckVerts } from './roads.js';
 import { LAMPS, lampKind } from './lighting.js';
 import { WET, wetSurface, wetNormal, wetLamps } from './climate.js';
-import { GROUND, FIELD_GLSL, SURFACE_GLSL, BUMP, gateSun } from './ground.js';
+import { GROUND, FIELD_GLSL, SURFACE_GLSL, ROAD_GLSL, BUMP, gateSun } from './ground.js';
 import * as THREE from 'three';
 
 const WALL = { house: [0xe8e1d2, 0xdcd0bb, 0xf0ece4, 0xd7c3a3], apartments: [0xd9cdb8, 0xc9bfae, 0xe0d6c4], commercial: [0xa9acaf, 0xb8bcc0, 0x9a9da0], office: [0x8f979d, 0xa3abb2, 0x7f878d], industrial: [0xa9a79f, 0x9b9a93], retail: [0xd0c7b6, 0xc2b8a6], yes: [0xe2d9c8, 0xd2c8b4, 0xc4bba9, 0xeae5db] };
@@ -273,14 +273,14 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
   const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil, ...GROUND, ...WET }; m.userData.u = u;
   if (pit) Object.assign(u, pit);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
-  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-4' : road ? 'geo-road-3' : 'geo-tile-4') + (pit ? '-pit' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
+  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-4' : road ? 'geo-road-4' : 'geo-tile-4') + (pit ? '-pit' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBase;\nvarying vec3 vWP;\nvarying vec3 vWN;\nvarying float vBase;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.0)).xyz; vWN=normalize(mat3(modelMatrix)*normal); vBase=aBase;');
     const pitCode = pit ? 'vec2 pd=vWP.xz-uPit.xy; float pc=cos(uPitYaw), ps=sin(uPitYaw); vec2 pl=vec2(pd.x*pc-pd.y*ps, pd.x*ps+pd.y*pc); if(abs(pl.x)<uPit.z && abs(pl.y)<uPit.w) discard;\n' : '';
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + FIELD_GLSL + (org ? GRAIN_GLSL + SURFACE_GLSL : '\nuniform vec2 uOrg;') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
+      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + FIELD_GLSL + (org ? GRAIN_GLSL + SURFACE_GLSL : road ? GRAIN_GLSL + ROAD_GLSL : '\nuniform vec2 uOrg;') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat wetPool=0., wetFilm=0., rockUp=0.;\nfloat winLit=0.0, glz=0., glzMetal=0.; vec3 winTint=vec3(1.,.78,.45);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*winTint*1.7;\n{ vec3 lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).rgb : vec3(0.); lampLight.rg *= mix(vec2(.22), vec2(1.), smoothstep(.12, .62, lampLight.rg)); totalEmissiveRadiance += (diffuseColor.rgb + .012) * (vec3(1., .63, .3) * lampLight.r + vec3(.86, .93, 1.) * lampLight.g' + (windows ? '' : ' + vec3(1., .76, .48) * lampLight.b * .8') + ') * 2.6 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '(.6 - .3 * wetFilm - .15 * wetPool)') + '; }');
     const extra = windows ? 'varying vec4 vFacade; varying vec2 vStyle;' : road ? 'varying vec3 vRoad;' : '';
@@ -314,7 +314,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
       }`);
     // rain: buildings only darken; ground and roads carry water (grass and bare earth soak most of it up)
     const hard = windows ? '0.' : road ? '1.' : 'mix(.22, 1., smoothstep(.42, .58, texture2D(uGround, vLocal.xz / 1000.).r))';
-    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + wetSurface.replaceAll('WETHARD', hard)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (org ? rockNormal + BUMP : '') + (windows ? '' : wetNormal)).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (windows ? '' : wetLamps));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + wetSurface.replaceAll('WETHARD', hard)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (org ? rockNormal + BUMP : road ? 'bumpW *= 1. - wetPool;\n' + BUMP : '') + (windows ? '' : wetNormal)).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (windows ? '' : wetLamps));
     sh.fragmentShader = gateSun(sh.fragmentShader, 'vec3(vWP.x + uOrg.x, vWP.y, vWP.z + uOrg.y)');
   };
   return m;

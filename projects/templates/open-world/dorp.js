@@ -3,7 +3,7 @@
 // the road, so every 1 km chunk that touches a town builds its own part of the same plan.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ribbon, resample, acc, toGeometry } from './roads.js';
+import { ribbon, resample, acc, toGeometry, finish, FINISH } from './roads.js';
 import { h1, sign } from './stalls.js';
 
 const BU = 104, BV = 74, TAR = new THREE.Color(0x3b3a3c), DIRT = new THREE.Color(0xa88b66), PAINT_W = new THREE.Color(0xe9e6da);
@@ -73,7 +73,7 @@ export const setNight = v => { night.value = v; };
 export function buildTown(pl, c, ctx) {
   const { S, H, nearRoad } = ctx, o = ctx.road || { x: ctx.centre[0], z: ctx.centre[1], yaw: h1(pl.id, 3) * 3 }, ux = Math.sin(o.yaw), uz = Math.cos(o.yaw), vx = uz, vz = -ux, at = (u, v) => [o.x + ux * u + vx * v, o.z + uz * u + vz * v], P = planTown(pl.id, pl.k, ctx), inside = (x, z) => x >= 0 && x < S && z >= 0 && z < S;
   const g = new THREE.Group(), solids = [], stalls = [], a = acc(), clear = [], lines = []; g.name = 'town';
-  P.streets.forEach((s, i) => { const [ax, az] = at(...s.a), [bx, bz] = at(...s.b), line = resample([[ax, az], [bx, bz]], 5); let run = []; const nx = (bz - az), nz = -(bx - ax), L = Math.hypot(nx, nz) || 1, flush = () => { if (run.length > 1) { const ys = run.map(([x, z]) => Math.max(H(x, z), ...[-1.3, -0.6, 0.6, 1.3].map(k => H(x + nx / L * s.w / 2 * k, z + nz / L * s.w / 2 * k)))); ribbon(a, run, ys, s.w + (s.tar ? 2.4 : 0), 0, DIRT, 0.1 + (i % 5) * 0.004); if (s.tar) { ribbon(a, run, ys, s.w, 0, TAR, 0.14 + (i % 5) * 0.004); if (s.w > 9) for (let k = 0; k + 1 < run.length; k += 2) ribbon(a, [run[k], run[k + 1]], [ys[k], ys[k + 1]], 0.15, 0, PAINT_W, 0.19); } } run = []; };
+  P.streets.forEach((s, i) => { const [ax, az] = at(...s.a), [bx, bz] = at(...s.b), line = resample([[ax, az], [bx, bz]], 5); let run = []; const nx = (bz - az), nz = -(bx - ax), L = Math.hypot(nx, nz) || 1, flush = () => { if (run.length > 1) { const ys = run.map(([x, z]) => Math.max(H(x, z), ...[-1.3, -0.6, 0.6, 1.3].map(k => H(x + nx / L * s.w / 2 * k, z + nz / L * s.w / 2 * k)))); finish(a, FINISH.gravel, () => ribbon(a, run, ys, s.w + (s.tar ? 2.4 : 0), 0, DIRT, 0.1 + (i % 5) * 0.004)); if (s.tar) { finish(a, FINISH.tar, () => ribbon(a, run, ys, s.w, 0, TAR, 0.14 + (i % 5) * 0.004)); if (s.w > 9) finish(a, FINISH.paint, () => { for (let k = 0; k + 1 < run.length; k += 2) ribbon(a, [run[k], run[k + 1]], [ys[k], ys[k + 1]], 0.15, 0, PAINT_W, 0.19); }); } } run = []; };
     for (const q of line) { if (q[0] >= -0.01 && q[0] <= S + 0.01 && q[1] >= -0.01 && q[1] <= S + 0.01 && !nearRoad(q[0], q[1], 1.5) && H(q[0], q[1]) > 0.8) run.push(q); else flush(); } flush(); clear.push([ax, az, bx, bz, s.w / 2 + (s.a[1] === 0 && s.b[1] === 0 ? 7 : 1.2)]); if (s.tar) lines.push([ax + c.ox, az + c.oz, bx + c.ox, bz + c.oz]); });
   const sg = toGeometry(a), by = {}; for (const l of P.lots) {
     const [x, z] = at(l.u, l.v); if (!inside(x, z)) continue; const y = H(x, z), b = SOLID[l.type], r = b ? Math.max(b[0], b[1]) : 0.6; if (y < 1 || nearRoad(x, z, b ? b[1] + 1.5 : 1.5)) continue; let lo = y, hi = y; if (b) for (const [p, q] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const h = H(x + p, z + q); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > 3.2) continue;

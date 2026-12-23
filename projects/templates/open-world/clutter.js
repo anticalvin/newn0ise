@@ -4,6 +4,7 @@
 import { BRANDS } from './brands.js';
 import { stallShape } from './market.js';
 import * as THREE from 'three';
+import { inShadow } from './ground.js';
 import { h1, kit } from './stalls.js';
 import { CLASSES, carriageWidth, parkingOffset } from './roads.js';
 import { facadeStyle } from './buildings.js';
@@ -123,7 +124,7 @@ function street(G) {
 
 export class Clutter {
   constructor(world) { this.w = world; this.sets = new Map(); this.t = 0; this.stats = { cars: 0, poles: 0, trees: 0 }; }
-  mats() { if (this.m) return; this.m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }); this.wire = new THREE.LineBasicMaterial({ color: 0x23262a, transparent: true, opacity: .8 }); const a = atlas(); this.ads = new THREE.MeshStandardMaterial({ map: a, emissiveMap: a, emissive: 0xffffff, emissiveIntensity: 0, roughness: .6 }); this.art = new THREE.MeshStandardMaterial({ map: a, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.fleet = {}; for (const [k] of MODELS) this.fleet[k] = fleetModel(k); { const g = trafficModel(false), a = g.geometry.attributes.color; this.far = g; void a; } for (const f of [...Object.values(this.fleet), this.far]) { f.material.roughness = .24; f.material.metalness = .35; } }
+  mats() { if (this.m) return; this.m = inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 })); this.wire = new THREE.LineBasicMaterial({ color: 0x23262a, transparent: true, opacity: .8 }); const a = atlas(); this.ads = new THREE.MeshStandardMaterial({ map: a, emissiveMap: a, emissive: 0xffffff, emissiveIntensity: 0, roughness: .6 }); this.art = new THREE.MeshStandardMaterial({ map: a, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.fleet = {}; for (const [k] of MODELS) this.fleet[k] = fleetModel(k); { const g = trafficModel(false), a = g.geometry.attributes.color; this.far = g; void a; } for (const f of [...Object.values(this.fleet), this.far]) { f.material.roughness = .24; f.material.metalness = .35; } }
   /* distance past the kerb of the nearest car road that is not `id` */
   gap(x, z, id) { const G = this.w.graph, cx = Math.floor(x / 128), cz = Math.floor(z / 128); let d = 99; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const e of G.cells.get((cx + i) + ',' + (cz + j)) || []) { if (!e.cls.car || e.way === id) continue; const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, t = Math.max(0, Math.min(1, ((x - e.a.x) * dx + (z - e.a.z) * dz) / (e.len * e.len || 1))); d = Math.min(d, Math.hypot(x - e.a.x - dx * t, z - e.a.z - dz * t) - carriageWidth(e.r) / 2); } return d; }
   build(t, H) {

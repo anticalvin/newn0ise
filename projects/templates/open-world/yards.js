@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { inShadow } from './ground.js';
 import {roadIndex} from './roads.js';
 
 const timber=0x695142, chalk=0xeee9dc, iron=0x3f494c;
-const material=new THREE.MeshStandardMaterial({roughness:.86});
+const material=inShadow(new THREE.MeshStandardMaterial({roughness:.86}));
 const cottages=[0xc5d8cf,0xe7ad9b,0xe5cf9c,0xe9daca,0x9cbdca,0xecc3c6];
 const coast=[0xf1eee5,0xe9e5d9,0xd6dedb,0xc7c2b7,0xe4e5df];
 

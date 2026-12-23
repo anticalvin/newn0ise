@@ -31,8 +31,30 @@ export const groundFinish = `
   { vec3 fn = cross(dFdx(vLocal), dFdy(vLocal)); if (abs(fn.y) < 0.55 * length(fn)) st = vec2(vLocal.x + vLocal.z, vLocal.y * 1.0); }   // a steep face (viaduct side, cutting) takes its grain along the wall instead of streaking down it
   float grit = texture2D(uGrain,st*.25).r-.5;
   float wear = texture2D(uGrain,st*.025).r-.5;
-  diffuseColor.rgb *= 1.0 + grit*.68 + wear*.46;
   #ifdef CAPE_ROAD
+    vec2 rp = vWP.xz + uOrg;   // region metres: the finish stays put when the world moves its origin, and runs on from tile to tile
+    float away = length(cameraPosition-vWP);
+    vec2 rx = dFdx(vWP.xz), ry = dFdy(vWP.xz);
+    float stoneL = 1.;
+    if (away < 260. && vRoad.z < 5.) {   // the aggregate, near; the cracks and oil of a wider copy, turned so the two never line up
+      float gravel = step(2.5,vRoad.z)*step(vRoad.z,3.5), s = gravel>.5 ? 5. : 2.1, layer = gravel>.5 ? 1. : 4., mean = gravel>.5 ? .15 : .07; mat2 turn = mat2(.8,.6,-.6,.8);
+      vec3 near = textureGrad(uSurfC, vec3(rp/s, layer), rx/s, ry/s).rgb, wide = textureLod(uSurfC, vec3(turn*rp/19.+.37, layer), max(3.4, log2(max(length(rx),length(ry))*54.))).rgb;   // no finer than a hand: only its stains and cracks, not its stones
+      stoneL = clamp(dot(near,vec3(.3,.55,.15))/mean, .3, 2.2); float wideL = clamp(dot(wide,vec3(.3,.55,.15))/mean, .3, 1.7);
+      if ((vRoad.y>0. && vRoad.z<.5) || gravel>.5) {
+        float fade = 1.-smoothstep(150.,260.,away); diffuseColor.rgb *= mix(1., mix(1.,stoneL,.72)*mix(1.,wideL,.62), fade);
+        vec2 n = textureGrad(uSurfR, vec3(rp/s, layer), rx/s, ry/s).rg*2.-1.; bumpW += vec3(n.x,0.,-n.y)*(gravel>.5?.9:.62)*fade;
+      }
+    }
+    diffuseColor.rgb *= 1.0 + (vRoad.y>0. ? wear*.38 : grit*.5+wear*.46);
+    if (vRoad.z>3.5) {   // road paint: worn off the tops of the stones, thinner where the traffic is
+      float thin = texture2D(uGrain, rp*.031).r*.6 + texture2D(uGrain, rp*.21).r*.4, bare = smoothstep(.50,.72,thin + (stoneL-1.)*.16)*(1.-smoothstep(60.,160.,away));
+      diffuseColor.rgb = mix(diffuseColor.rgb*(.86+.14*min(stoneL,1.3)), vec3(.062,.062,.064)*stoneL, bare*.72);
+    } else if (vRoad.z>1.5 && vRoad.z<2.5) {   // the same pavers as the built-up ground beside it (buildings.js), so a pavement has no seam
+      vec2 pv = rp*1.65; float block = step(.52,gn(rp*.021)); pv.x += .5*mod(floor(pv.y),2.)*block; vec2 pe = abs(fract(pv)-.5);
+      float joint = smoothstep(.455,.49,max(pe.x,pe.y))*(1.-smoothstep(14.,46.,away));
+      diffuseColor.rgb = mix(vec3(.225,.22,.21),vec3(.25,.2,.165),block*.8)*(.82+.2*gh(floor(pv))*(1.-smoothstep(14.,70.,away))+.3*gn(rp*.37)+.12*gn(rp*6.))*(1.-.5*joint)*(1.-.3*smoothstep(.6,.78,gn(rp*.55+31.)));
+      diffuseColor.rgb *= 1.-.35*smoothstep(.70,.74,texture2D(uGrain,floor(rp*7.)/256.).r)*(1.-smoothstep(5.,16.,away));   // old gum
+    }
     if (vRoad.y>0.0) {
       float edge = abs(vRoad.x);
       float track = abs(fract((vRoad.x+.5)*vRoad.y)-.5);
@@ -42,9 +64,14 @@ export const groundFinish = `
       float tarPatch=texture2D(uGrain,floor(patchUV)/256.).r;
       float seam=min(abs(fract(patchUV.x)-.5),abs(fract(patchUV.y)-.5));
       float detail=1.-smoothstep(18.,90.,length(cameraPosition-vWP));
-      diffuseColor.rgb*=1.+detail*((tarPatch-.5)*.26-.12*(1.-smoothstep(.001,.006,seam))*step(.62,tarPatch));
+      if(vRoad.z<.5) diffuseColor.rgb*=1.+detail*((tarPatch-.5)*.26-.12*(1.-smoothstep(.001,.006,seam))*step(.62,tarPatch));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.127,.08),.18*smoothstep(.39,.5,edge));
-      if(vRoad.z>0.5) {
+      if(vRoad.z<.5 && vRoad.y>.5 && away<70.) {   // manhole covers: one in some 26 m squares, cast iron in a collar of newer tar
+        vec2 mc=floor(rp/26.), mp=(fract(rp/26.)-.5)*26.-(vec2(gh(mc),gh(mc+7.))-.5)*16.; float md=length(mp), there=step(.45,gh(mc+3.))*step(edge,.44)*(1.-smoothstep(45.,70.,away));
+        if(there>0. && md<.62) { float iron=1.-smoothstep(.335,.345,md), ring=smoothstep(.30,.31,md)*iron; vec2 ck=abs(fract(mp*9.)-.5); float raised=step(.32,max(ck.x,ck.y));
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.045),vec3(.075,.07,.062)*(.75+.5*raised)*(1.-.45*ring),iron),there); bumpW*=1.-iron; }
+      }
+      if(vRoad.z>0.5 && vRoad.z<1.5) {
         vec2 stone=st*vec2(3.,5.);
         stone.x+=.5*mod(floor(stone.y),2.);
         vec2 d=abs(fract(stone)-.5);
@@ -53,6 +80,7 @@ export const groundFinish = `
       }
     }
   #else
+    diffuseColor.rgb *= 1.0 + grit*.68 + wear*.46;
     diffuseColor.rgb *= 1.0+.34*(texture2D(uGrain,st*.005).r-.5);
   #endif
 `;

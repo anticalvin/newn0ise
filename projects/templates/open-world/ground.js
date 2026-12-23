@@ -73,6 +73,21 @@ float enclosed(vec2 p){ vec2 u = fieldUV(p); return inField(u) ? texture2D(uFiel
 export function gateSun(fragment, where) {
   return fragment.replace('#include <lights_fragment_begin>', 'float mtnSun = mountainSun(' + where + ');\n' + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mtnSun;'));
 }
+/** Where a lit fragment stands, in region metres, for any standard material: rebuilt from the view, so the vertex shader need not know. */
+const HERE = 'cameraPosition - vViewPosition * mat3(viewMatrix) + vec3(uOrg.x, 0., uOrg.y)';
+export function shadeFragment(fragment) { return gateSun(fragment.replace('#include <common>', '#include <common>\n' + (/uniform vec2 uOrg/.test(fragment) ? '' : 'uniform vec2 uOrg;\n') + FIELD_GLSL), HERE); }
+/** People, trees, stalls and everything else that stands on the ground: the mountains take the sun from it too. Returns the material. */
+const shaded = new WeakSet();   // not a flag on the material: a clone would copy the flag but not the shader
+export function inShadow(m) {
+  if (!m?.isMeshStandardMaterial || shaded.has(m)) return m; shaded.add(m); const before = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m);
+  m.onBeforeCompile = function (sh, r) { before?.call(m, sh, r); Object.assign(sh.uniforms, GROUND); sh.fragmentShader = shadeFragment(sh.fragmentShader); };
+  m.customProgramCacheKey = () => (key ? key() : '') + '|mountain' + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
+}
+export const inShadowAll = root => { root.traverse(o => { for (const m of [].concat(o.material || [])) inShadow(m); }); return root; };
+export const ROAD_GLSL = `
+precision highp sampler2DArray;
+uniform sampler2DArray uSurfC, uSurfR; vec3 bumpW = vec3(0.);
+`;
 export const SURFACE_GLSL = `
 precision highp sampler2DArray;
 uniform sampler2DArray uSurfC, uSurfR; uniform vec4 uRock; uniform vec2 uHigh;
