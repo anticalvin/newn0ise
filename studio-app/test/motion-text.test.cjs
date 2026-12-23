@@ -1,6 +1,6 @@
 const {test}=require('node:test'), assert=require('node:assert/strict'), vm=require('node:vm');
 const fs=require('node:fs'), path=require('node:path');
-const D=vm.runInNewContext(['graph-model','curves','adjust','looks','lutlib','procgraph','document'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')+';StudioDocument',{crypto:require('node:crypto').webcrypto,structuredClone});
+const D=vm.runInNewContext(['graph-model','curves','adjust','looks','lutlib','procgraph','anim','document'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')+';StudioDocument',{crypto:require('node:crypto').webcrypto,structuredClone});
 test('an envelope interpolates on the clip clock, multiplies opacity and never mutates style',()=>{
   const l={opacity:60,start:4,opacityKeys:[{t:0,v:100},{t:1,v:0},{t:3,v:80}]};
   assert.deepEqual([2,4,4.5,5,6,7,8].map(t=>D.opacityAt(l,t)),[60,60,30,0,24,48,48]);

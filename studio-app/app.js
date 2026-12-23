@@ -18,6 +18,8 @@
     console.error('Studio renderer could not load',e);
   }
   const effects = runtimeModule?.effects ?? new Map();
+  /* the same shape the design server reads from effect-catalog.js, so assistant commands run identically here */
+  window.StudioEffectCatalog = [...effects.values()].map(d => ({id:d.id,name:d.name,family:d.family,about:d.description,params:(d.params || []).map(p => ({k:p.k,label:p.label,def:p.def,...(p.t === 'color' ? {type:'color'} : p.t === 'b' ? {type:'switch',def:p.def ? 1 : 0} : p.t === 'c' ? {type:'choice',options:p.opts || []} : {min:p.min,max:p.max})}))}));
   const mobile = matchMedia('(max-width:680px)');
   const dockCanvasTools = matchMedia('(max-width:680px), (pointer:coarse) and (min-width:681px) and (max-width:959px) and (max-height:520px) and (orientation:landscape)');
   const preset = () => 'custom';
@@ -129,6 +131,7 @@
   }
   function finish(before) {
     doc.layers = StudioDocument.repairGroups(doc.layers);
+    if (!doc.layers.every(l => !l.anim?.tracks)) StudioAnim.autoKey(before.doc.layers,doc.layers,doc.time || 0);
     hubAuto();
     stack.push(before);
     revision++;
@@ -3774,6 +3777,7 @@
       ['Send to Effects',() => sendArtwork('effects')],
       ['Download PNG',downloadPNG],
       ...(doc.artboards ? [['Download every artboard (ZIP)',downloadAllPNG]] : []),
+      ['Export video',() => window.n0iseMotionUI?.exportVideo()],
       ['Download SVG',downloadSVG],
       ['Export for Photoshop (.psd)',downloadPSD],
       ['Save editable project',save],
@@ -4361,7 +4365,7 @@
     if (pdfs.length) importPdfs(pdfs);
     if (videos.length) window.n0iseMotionUI?.importVideos(videos);
     if (images.length) importImages(images,false,view === 'spatial' ? null : position(e.clientX,e.clientY));
-    if (audio.length) notice('Audio cannot be a layer yet. Drop video or images.');
+    if (audio.length) window.n0iseMotionUI?.setSound(audio[0]);
     else if (other) notice('That file type is not supported. Use a PSD, AI, PDF, PNG, JPEG, WebP, GIF, AVIF, BMP, SVG or video.');
   });
 
@@ -4375,6 +4379,7 @@
     ['Import video…',() => { $('imageFile').click(); }],
     ...(mobile.matches ? [['Full screen',() => $('fullscreen').click()],['Workspaces…',() => $('wsBtn').click()]] : []),
     ['Tools: search all commands…',openTools],
+    ['Motion and sound…',() => window.n0iseMotionPanel?.show()],
     ['Timeline',() => window.n0iseMotionUI?.toggle()],
     [`Grid · ${gridCfg.show ? 'On' : 'Off'}`,() => toggleGrid()],
     ['Grid, guides and snapping…',openGridSettings],
@@ -5336,7 +5341,8 @@
     R, canvas,
     get doc() { return doc; },
     get selection() { return selection; },
-    setTime(t,now) { doc.time = Math.max(0,t); if (now) { if (frame) { cancelAnimationFrame(frame); frame = 0; } if (view !== 'spatial') renderComposition(); } else schedule(); },
+    sheet:setSheet, mobile, effectDef:id => effects.get(id),
+    setTime(t,now) { doc.time = Math.max(0,t); StudioAnim.applyAll(doc); if (now) { if (frame) { cancelAnimationFrame(frame); frame = 0; } if (view !== 'spatial') renderComposition(); } else schedule(); },
     schedule, change, select, notice, dims,
     menu:(x,y,actions) => contextMenu.show(x,y,actions),
     capture, finish,
@@ -5348,7 +5354,7 @@
     movieFrame(surface,source,t,videos) {
       R.setExact(true);
       try {
-        const warnings = R.drawMovie(surface,{...source,time:t},gpu,videos);
+        const warnings = R.drawMovie(surface,StudioAnim.bake(source,t),gpu,videos);
         if (warnings.length) throw Error(warnings[0]);
       } finally { R.setExact(false); }
     }

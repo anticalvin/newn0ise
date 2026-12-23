@@ -177,6 +177,12 @@ const StudioDocument = (() => {
     project.fps = number(raw.fps,30,1,120);
     project.duration = number(raw.duration,8,1,600);
     project.seed = number(raw.seed,7,0,2147483647);
+    if (Number.isFinite(raw.bpm)) project.bpm = number(raw.bpm,120,20,300);
+    if (Number.isFinite(raw.beat0) && raw.beat0) project.beat0 = number(raw.beat0,0,0,10);
+    /* one soundtrack under the whole timeline; the file itself lives beside the video sources */
+    if (raw.sound && typeof raw.sound === 'object' && typeof raw.sound.id === 'string' && raw.sound.id) {
+      const a = raw.sound; project.sound = {id:a.id.slice(0,80),name:String(a.name || 'Soundtrack').slice(0,120),length:number(a.length,0,0,36000),trim:number(a.trim,0,0,36000),volume:number(a.volume,1,0,1)};
+    }
     if (raw.artboardLocked === true) project.artboardLocked = true;
     if (Number.isFinite(raw.ppi)) project.ppi = number(raw.ppi,72,1,2400);
     if (raw.mode === 'gray' || raw.mode === 'bitmap') { project.mode = raw.mode; project.bitmap = {level:number(raw.bitmap?.level,128,0,255)}; }
@@ -233,6 +239,7 @@ const StudioDocument = (() => {
         const style = StudioLayerFx.normalizeStyle(item.style); if (style) l.style = style;
         const mask = StudioLayerFx.normalizeMask(item.mask); if (mask && mask.ref !== item.id) l.mask = mask;
       }
+      if (!['adjustment','group','crt','background'].includes(l.type) && typeof StudioAnim !== 'undefined') { const anim = StudioAnim.normalize(item.anim,l.type); if (anim) l.anim = anim; }
       if (item.chain || l.type === 'scene') l.chain = StudioGraph.normalize(item.chain,l.type);
       if (l.type === 'image') {
         if (typeof item.src !== 'string' || !/^data:image\/(png|jpeg|webp|gif|avif|bmp|svg\+xml);base64,[a-z0-9+/=]+$/i.test(item.src)) {

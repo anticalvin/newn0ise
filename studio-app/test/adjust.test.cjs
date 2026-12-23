@@ -67,7 +67,7 @@ test('Adjustment layers normalise through the same definitions, and plugin kinds
 
 test('Image mode: gray and bitmap are a final stage, alpha is kept, RGB is untouched, settings persist',() => {
   const {webcrypto} = require('node:crypto');
-  const D = runInNewContext(['graph-model','curves','adjust','looks','lutlib','procgraph','document'].map(n => src(n+'.js')).join('\n')+'\n({D:StudioDocument})',{crypto:webcrypto,structuredClone}).D;
+  const D = runInNewContext(['graph-model','curves','adjust','looks','lutlib','procgraph','anim','document'].map(n => src(n+'.js')).join('\n')+'\n({D:StudioDocument})',{crypto:webcrypto,structuredClone}).D;
   const px = photo(10,10), keep = [...px];
   A.applyMode(px,{}); assert.deepEqual([...px],keep,'no mode = untouched');
   A.applyMode(px,{mode:'rgb'}); assert.deepEqual([...px],keep);
@@ -161,7 +161,7 @@ test('Grain: deterministic, seeded, scale-independent, alpha kept, Graph == Laye
 
 test('Clip to layer: stable id links, hidden or deleted targets, refusals and no cycles',() => {
   const {webcrypto} = require('node:crypto');
-  const D = runInNewContext(['graph-model','curves','adjust','looks','lutlib','procgraph','document'].map(n => src(n+'.js')).join('\n')+'\n({D:StudioDocument})',{crypto:webcrypto,structuredClone}).D;
+  const D = runInNewContext(['graph-model','curves','adjust','looks','lutlib','procgraph','anim','document'].map(n => src(n+'.js')).join('\n')+'\n({D:StudioDocument})',{crypto:webcrypto,structuredClone}).D;
   const L = [{id:'g',type:'adjustment',visible:true,opacity:100,clip:'p'},{id:'p',type:'image',visible:true,opacity:100},{id:'adj2',type:'adjustment',visible:true,opacity:100},{id:'grp',type:'group',visible:true,opacity:100},{id:'kid',type:'shape',visible:true,opacity:100,group:'grp'}];
   const g = L[0], state = () => D.clipState(L,g);
   assert.equal(state(),'ok'); assert.equal(D.clipState(L,L[2]),'none');
