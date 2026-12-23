@@ -1,6 +1,7 @@
 // What the country tiles have that the cities do not: dams and rivers with water in them, railway lines, vineyard rows and orchards. Plain meshes built from the tile record (country.js).
 import * as THREE from 'three';
 import { acc, ribbon, toGeometry, resample } from './roads.js';
+import { levelAt } from './railbridges.js';
 
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x2f5560, roughness: 0.09, metalness: 0.35, side: THREE.DoubleSide }), railMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), vineMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
 waterMat.userData.shared = railMat.userData.shared = vineMat.userData.shared = true;
@@ -15,7 +16,7 @@ export function waters(d, H) {
 }
 export function rails(d, H) {
   if (!d.rails?.length) return null; const a = acc(), stone = new THREE.Color(0x7d756a), steel = new THREE.Color(0x9a938a), wood = new THREE.Color(0x4d453c);
-  for (const r of d.rails) { const pts = resample(pairs(r.p), 6), ys = pts.map(p => H(p[0], p[1]) + 0.12); if (pts.length < 2) continue; ribbon(a, pts, ys, 3.6, 0, stone, 0.06, H); for (const s of [-0.53, 0.53]) ribbon(a, pts, ys, 0.09, s, steel, 0.24); const tie = resample(pts, 1.4); for (let i = 0; i + 1 < tie.length; i++) { const [x, z] = tie[i], [u, v] = tie[i + 1], L = Math.hypot(u - x, v - z) || 1, nx = -(v - z) / L, nz = (u - x) / L, y = H(x, z) + 0.12; ribbon(a, [[x - nx * 1.2, z - nz * 1.2], [x + nx * 1.2, z + nz * 1.2]], [y, y], 0.24, 0, wood, 0.16); } }
+  for (const r of d.rails) { const pts = resample(pairs(r.p), 6), on = (x, z) => (r.span ? levelAt(r.span, x, z) : H(x, z)) + 0.12, ys = pts.map(p => on(p[0], p[1])); if (pts.length < 2) continue; if (r.span) ribbon(a, pts, ys, 4.4, 0, stone, 0.06); else ribbon(a, pts, ys, 3.6, 0, stone, 0.06, H); for (const s of [-0.53, 0.53]) ribbon(a, pts, ys, 0.09, s, steel, 0.24); const tie = resample(pts, 1.4); for (let i = 0; i + 1 < tie.length; i++) { const [x, z] = tie[i], [u, v] = tie[i + 1], L = Math.hypot(u - x, v - z) || 1, nx = -(v - z) / L, nz = (u - x) / L, y = on(x, z); ribbon(a, [[x - nx * 1.2, z - nz * 1.2], [x + nx * 1.2, z + nz * 1.2]], [y, y], 0.24, 0, wood, 0.16); } }
   const g = toGeometry(a); if (!g) return null; const m = new THREE.Mesh(g, railMat); m.receiveShadow = true; m.userData.kind = 'rail'; return m;
 }
 /* vines on wires in straight rows, orchards as round trees on a grid; both run with the longest side of the mapped block */

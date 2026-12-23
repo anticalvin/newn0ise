@@ -18,6 +18,8 @@ import { HeightField, landMask, terrainGeometry, landColor, lodStride, setLand, 
 import { GeoOcean } from './ocean.js';
 import { Country } from './country.js';
 import { waters, rails, vines } from './countryside.js';
+import { bridges, surface } from './railbridges.js';
+const EDGE = 0.025;   // degrees round a detailed region that still count as inside it
 import { CLASS_ORDER } from '../../../src/core/vehclasses.js';
 import { clearRoads } from './crossings.js';
 import { RoadGraph, carveRoads, meetDecks, roadGeometries, toGeometry, laneInfo, CLASSES } from './roads.js';
@@ -348,7 +350,7 @@ export class GeoWorld {
     }
     land ??= this.switching ? {lat,lon} : this.landPoint(lat,lon); if (land.moved) { lat = land.lat; lon = land.lon; this.spawnMoved = land.moved; this.say('That spot is at sea · moved to the nearest land', 4000); } else this.spawnMoved = 0;
     const man = this.manifest; if (this.storeActive) this.deactivateStore(); this.shell.cards.length = 0; this.shell.cardT = 0; this.unloadAll(); this.wilds.reset(); this.disposeCountry(); this.coarse.clear();
-    let key = regionKey && man.regions[regionKey] ? regionKey : Object.keys(man.regions).find(k => { const [s, w, n, e] = man.regions[k].bbox; return lat >= s && lat <= n && lon >= w && lon <= e; });
+    let key = regionKey && man.regions[regionKey] ? regionKey : this.regionAtLL(lat, lon, EDGE);   // the same edge frameCheck uses, or a place just outside it (Cape Town airport) loads twice
     if (key && regionKey === undefined) { /* inside a detailed region */ }
     this.regionKey = key || null; this.region = key ? man.regions[key] : this.land.on ? COUNTRY : null;
     this.look = identityOf(this.regionKey, lat, lon); setLand(this.look.ground); setRock(rockOf(lat, lon)); uSoil.value.fromArray(this.look.ground.soil); this.flora.style = this.look.trees; this.flora.wildStyle = rockOf(lat, lon) === 'berg' && this.provider.demAt(lat, lon) > 900 ? 'berg' : this.look.trees; this.grass.key = this.blades.key = ''; if (this.saved) this.applyGrade();
@@ -579,7 +581,7 @@ export class GeoWorld {
     t.floors=null;t.roadMeshes=[];
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
     this.stats.built++; yield;
-    if (d.country) for (const m of [waters(d, H), rails(d, H)]) if (m) { t.group.add(m); t.meshes.push(m); }
+    if (d.country) for (const m of [waters(d, H), rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
     t.lots=frontages(d,this.regionKey==="capetown");
     t.glow=[]; const shops=t.shops=this.shops(d,t.hf), all=d.buildings, chunk = 220; t.bld = [];
     for (let i = 0; i < all.length; i += chunk) {
@@ -1221,7 +1223,7 @@ export class GeoWorld {
   frameCheck() {
     if (this.tour.mode === 'plane' || !this.ready || this.switching || this.storeActive || this.loading || (this.god && this.god.high)) return;
     const f = this.focus(), ll = this.frame.toLatLon(f.x, f.z), cm = this.frame.zone * 6 - 183;
-    const want = this.regionAtLL(ll.lat, ll.lon, 0.025);
+    const want = this.regionAtLL(ll.lat, ll.lon, EDGE);
     let go = false;
     if (want && want !== this.regionKey) go = true;
     else if (!want && this.regionKey && !this.regionAtLL(ll.lat, ll.lon, 0.12)) go = true;                  // far from the detailed region: leave its frame
@@ -1367,7 +1369,7 @@ export class GeoWorld {
     }
   }
   rebuildRoads() { for (const t of this.tiles.values()) { if (t.state !== 'ready') continue; for (const m of t.meshes.filter(m => /^road-/.test(m.userData.kind || ''))) { t.group.remove(m); m.geometry.dispose(); } t.meshes = t.meshes.filter(m => !/^road-/.test(m.userData.kind || ''));
-    const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), roads = roadGeometries(t.data, H, this.graph.closed, t.decks = new Decks());
+    const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), roads = roadGeometries(t.data, H, this.graph.closed, t.decks = new Decks()); for (const s of new Set((t.data.rails || []).map(r => r.span).filter(Boolean))) surface(s, t.decks);
     t.floors=null;t.roadMeshes=[];
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; if (name === 'minor' && t.lod === 'far') m.visible = false; t.group.add(m); t.meshes.push(m); } } }
   drawEdits() {
