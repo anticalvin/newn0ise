@@ -211,7 +211,7 @@ Outside the three detailed cities, every tile is now built from OpenStreetMap: 1
 
 | What | Status | Where |
 |---|---|---|
-| Streets, buildings, places | **Real positions and names.** Buildings are stored as a rotated box with a height; most heights are inferred. Wall and roof colours follow the climate and are invented. Where OpenStreetMap has streets but no houses, plain houses fill the plots: those are invented. | `country.js` |
+| Streets, buildings, places | **Real positions and names.** Buildings are stored as a rotated box with a height, and the 1.92 million that are not plain rectangles also keep their mapped corners; most heights are inferred. Wall and roof colours follow the climate and are invented. Where OpenStreetMap has streets but no houses, plain houses fill the plots: those are invented. | `country.js` |
 | Ground outside the cities | **Approximated.** Heights still come from a grid of about 2.7 km, so mountain towns are much smoother than in life. | `wilds.js`, `terrain.js` |
 | Farmland, vineyards, dams | **Real outlines, invented planting.** | `countryside.js` |
 | Food | **Working.** Shops, cafes and takeaways at their mapped places. What you buy is held in the hand and eaten bite by bite; H puts it away or takes it out, X drops it. Menus follow the province; menus and prices are invented. | `daily.js`, `daily-rules.js` |
@@ -246,6 +246,17 @@ Tests: `node --test tools/crafts-test.mjs tools/goods-test.mjs`, `node tools/cor
 Walking crowds now favour streets with real shops and cafés (`Sim.draw`), so a high street is busier than a side road.
 `places.js` gives every named shop, café, bank and bar its own front: painted frame, glass with a room of that trade behind it (eight painted rooms, not enterable), a door, a fascia and sometimes a hanging sign. `shopWall` picks a wall that faces a road and keeps shops from overlapping. Up to 320 a tile; a shop with no free street wall gets none.
 **Limits:** people do not yet walk to and from these spots; they appear and leave at a distance. There are no households. Most shops cannot be entered.
+
+## Façades, street clutter and weather (December 2026)
+
+| Part | State |
+|---|---|
+| Façades (`finish.js`, `buildings.js`) | **Invented on real footprints.** Eight wall styles (ribbon, curtain wall, plaster sash, face brick, piers, balconied flats, house, shed) picked from the building's kind, size and climate. Rooms and shop shelves behind the glass are drawn in the shader: you cannot walk into them. |
+| Street clutter (`clutter.js`) | **Approximated.** Parked cars, poles and wires, street trees, bins, benches, hydrants, signs, billboards and murals are placed by rule from the real streets, not from a survey. The twelve brands on the billboards are invented. Near ones are solid. |
+| Weather (`climate.js`) | **Seeded, not live.** Each region has its own habits: afternoon storms on the Highveld, wind and winter-style rain at the Cape, a dry Karoo. The first day is always dry. Rain wets the tar, fills puddles, lowers grip and brings out umbrellas. Settings → Weather, or `world.weather`, holds one sky. Hikes run their own weather while you are on the route. Lightning is a picture and a sound: it hits nothing. |
+| Phone | Held in the character's own hand with no finger over the glass, with RotOS and a sound for every press. |
+
+Tests: `node --test tools/clutter-test.mjs tools/climate-test.mjs`, `node tools/core-smoke.mjs "weather:" --city-gpu`.
 
 ## Being stopped, and being driven (December 2026)
 `custody.js`: at one star an officer walks over and writes a fine: pay it, owe it, or walk away (two stars). At two stars and up, E near an officer puts your hands up. Arrest costs a fine and some hours; you come out at the nearest real station, and a car parked near you goes to its yard for R 450. Earlier fines and arrests raise the next fine, up to double. Nothing you own is taken.
