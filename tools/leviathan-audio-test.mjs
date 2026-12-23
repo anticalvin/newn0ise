@@ -31,3 +31,78 @@ test('automatic gearbox: rpm rises through each gear then drops on the shift; fa
   const a = gearRpm(8, 36), b = gearRpm(13.9, 36), c = gearRpm(30, 36); assert.ok(a.gear < c.gear && a.rpm <= 1 && c.rpm <= 1 && a.rpm >= 0.18);
   let drops = 0, last = 0; for (let v = 0; v < 36; v += 0.5) { const r = gearRpm(v, 36); if (r.rpm < last - 0.2) drops++; last = r.rpm; } assert.ok(drops >= 3, 'shifts drop the rpm ' + drops); void b;
 });
+
+test('insect bed is silent by day and only fades in close to dusk', () => {
+  for (let h = 7; h <= 17; h++) assert.equal(ambience(h, 30, 0.2).crickets, 0, 'daytime hour ' + h);
+  assert.equal(ambience(0, 30, 0.2).crickets, 0.4);
+  assert.ok(ambience(18, 30, 0.2).crickets > ambience(17.5, 30, 0.2).crickets);
+});
+
+test('actual CityAudio insect graph uses bounded noise modulation upstream of its independent zero gain', async () => {
+  const { CityAudio } = await import('../src/core/cityaudio.js');
+  const nodes = [], param = (owner, name) => ({ owner, name, value: 0 });
+  function make(kind) {
+    const n = { kind, connections: [], connect(to) { this.connections.push(to); }, disconnect() { this.connections = []; }, start() {}, stop() {} };
+    for (const name of ['gain', 'frequency', 'Q']) n[name] = param(n, name);
+    nodes.push(n); return n;
+  }
+  const c = {
+    sampleRate: 48000, createBuffer: (_, size) => ({ getChannelData: () => new Float32Array(size) }),
+    createBufferSource: () => make('buffer'), createGain: () => make('gain'), createBiquadFilter: () => make('filter'),
+    createOscillator: () => make('oscillator'), createPanner: () => make('panner')
+  };
+  const dest = make('destination'), a = new CityAudio({ fx: { out: dest } }, {});
+  a.build(c);
+  const gate = a.crickets;
+  assert.equal(gate.gain.value, 0, 'day/start envelope is hard-muted initially');
+  assert.equal(nodes.filter(n => n.connections.includes(gate.gain)).length, 0, 'NO AudioParam input may bypass the ambience envelope');
+  assert.deepEqual(gate.connections, [a.out]);
+  assert.equal(a.v.length, 8, 'bounded spatial voices');
+  assert.ok(a.v.every(v => v.p.panningModel === 'HRTF'), 'all nearby traffic voices use binaural panning');
+  const pulse = nodes.find(n => n.connections.includes(gate));
+  const lfoGain = nodes.find(n => n.connections.includes(pulse.gain));
+  const lfo = nodes.find(n => n.connections.includes(lfoGain));
+  assert.equal(lfo.kind, 'oscillator'); assert.equal(lfo.frequency.value, 17);
+  assert.ok(pulse.gain.value - lfoGain.gain.value >= 0 && pulse.gain.value + lfoGain.gain.value <= 1, 'modulation cannot exceed the envelope');
+  const filter = nodes.find(n => n.connections.includes(pulse));
+  assert.equal(filter.kind, 'filter'); assert.equal(filter.type, 'bandpass'); assert.ok(filter.Q.value <= 1.5);
+  const noise = nodes.find(n => n.connections.includes(filter));
+  assert.equal(noise.kind, 'buffer'); assert.equal(noise.loop, true);
+  assert.ok(!nodes.some(n => n.kind === 'oscillator' && n.frequency.value >= 2000), 'no sustained insect carrier');
+});
+
+test('radio goes foreground in an active cabin, then restores world mix on mute, exit, pause and off', async () => {
+  const { Radio, STATIONS, barLen } = await import('../projects/templates/open-world/radio.js');
+  const { cabinMix } = await import('../src/core/city/audiomap.js');
+  const param = () => ({ value: 0, setTargetAtTime(v) { this.value = v; } });
+  const node = () => ({ gain: param(), frequency: param(), connect() {}, disconnect() {}, context: C });
+  const C = { state: 'running', currentTime: 10, createGain: node, createBiquadFilter: node };
+  const w = { driving: true, tour: {}, launch: { root: { visible: false } }, life: { daily: { me: { radio: 0 } } }, play: {}, shell: {}, a: { ui: {}, fx: { sound: true, audio: C, out: node() } } };
+  const r = new Radio(w); r.now = () => barLen(STATIONS[0]) * 12;
+  let scheduled = 0; r.voice = () => { scheduled++; }; r.update(.02);
+  assert.ok(scheduled > 0, 'the actual radio scheduler emits score events');
+  assert.equal(r.bus.gain.value, .72);
+  assert.equal(r.priority(), true);
+  const on = cabinMix(r.priority()); assert.ok(on.street < 0.5 && on.engine < 0.4 && on.tyres > 0.5);
+  w.shell.paused = true; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false); assert.equal(r.next, -1);
+  w.shell.paused = false; w.a.map = { el: { classList: { contains: x => x === 'on' } } }; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false); assert.equal(r.next, -1);
+  delete w.a.map; w.a.ui.modalOpen = () => true; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false);
+  w.a.ui.modalOpen = () => false; w.life.daily.me.radio = -1; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false);
+  assert.deepEqual(cabinMix(r.priority()), { street: 1, engine: 1, tyres: 1 });
+  w.life.daily.me.radio = 0; w.a.fx.sound = false; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false);
+  w.a.fx.sound = true; w.driving = false; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false);
+  w.driving = true; r.update(.02); assert.equal(r.bus.gain.value, .72); assert.equal(r.priority(), true);
+});
+
+
+test('city loops fade while master sound is muted, even with an existing audio graph', async () => {
+  const { CityAudio } = await import('../src/core/cityaudio.js');
+  const param = () => ({ value: 1, setTargetAtTime(v) { this.value = v; } });
+  let stopped = 0;
+  const fx = { sound: false, audio: { state: 'running', currentTime: 10 }, eng: {}, engine(on) { assert.equal(on, false); stopped++; this.eng = null; } };
+  const a = new CityAudio({ fx }, { ready: true, driving: true });
+  a.built = true; a.out = { gain: param() }; a.squeal = { g: { gain: param() } };
+  a.update(.02);
+  assert.equal(a.out.gain.value, 0); assert.equal(a.squeal.g.gain.value, 0); assert.equal(stopped, 1);
+  a.stop(); assert.equal(stopped, 1);
+});
