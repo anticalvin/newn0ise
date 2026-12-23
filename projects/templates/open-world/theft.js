@@ -15,11 +15,11 @@ export const newStart = (skill = 0) => ({ v: 0, lo: .62, w: .16 + clamp(skill, 0
 /* one step with the key held or not: '' or 'caught', 'runs', 'flood', 'weak' */
 export function crank(E, held, dt, rnd = Math.random) { if (E.wait > 0) { E.wait -= dt; E.v = Math.max(0, E.v - dt * 1.6); E.was = false; return ''; } const let_go = E.was && !held; E.was = held; if (let_go) { const ok = E.v >= E.lo && E.v <= E.lo + E.w, some = E.v > .12; E.wait = .25; if (ok) { E.got++; E.lo = .4 + rnd() * .36; return E.got >= E.need ? 'runs' : 'caught'; } return some ? 'weak' : ''; } E.v = clamp(E.v + (held ? .75 + E.v * .5 : -1.7) * dt, 0, 1.02); if (E.v >= 1) { E.wait = 1.1; return 'flood'; } return ''; }
 
-export const CSS = `#za-shell .z-lock{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:240px;padding:16px 18px;border-radius:26px;text-align:center;pointer-events:none}#za-shell .z-lock svg{width:148px;height:148px;display:block;margin:2px auto 8px}#za-shell .z-lock circle{fill:none;stroke:#ffffff26;stroke-width:9}#za-shell .z-lock .gap{stroke:#fff}#za-shell .z-lock line{stroke:#fff;stroke-width:4;stroke-linecap:round}#za-shell .z-lock text{fill:#fff;font:700 24px var(--f-ui,system-ui);text-anchor:middle}#za-shell .z-lock b{display:block;font:700 18px/1.2 var(--f-ui,system-ui);letter-spacing:-.02em}#za-shell .z-lock small{opacity:.72;font-size:13px}#za-shell .z-lock.bad{animation:zlock .22s}@keyframes zlock{25%{margin-left:-9px}75%{margin-left:9px}}@media(prefers-reduced-motion:reduce){#za-shell .z-lock.bad{animation:none}}`;
+export const CSS = `#za-shell .z-lock{position:absolute;left:min(50% + 215px,100% - 140px);bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:240px;padding:16px 18px;border-radius:26px;text-align:center;pointer-events:none}#za-shell .z-lock svg{width:148px;height:148px;display:block;margin:2px auto 8px}#za-shell .z-lock circle{fill:none;stroke:#ffffff26;stroke-width:9}#za-shell .z-lock .gap{stroke:#fff}#za-shell .z-lock line{stroke:#fff;stroke-width:4;stroke-linecap:round}#za-shell .z-lock text{fill:#fff;font:700 24px var(--f-ui,system-ui);text-anchor:middle}#za-shell .z-lock b{display:block;font:700 18px/1.2 var(--f-ui,system-ui);letter-spacing:-.02em}#za-shell .z-lock small{opacity:.72;font-size:13px}#za-shell .z-lock.bad{animation:zlock .22s}@keyframes zlock{25%{margin-left:-9px}75%{margin-left:9px}}@media(prefers-reduced-motion:reduce){#za-shell .z-lock.bad{animation:none}}`;
 const R = 60, C2 = 2 * Math.PI * R;
 
 export class Theft {
-  constructor(law) { this.law = law; this.w = law.w; this.job = null; this.alarms = []; this.held = false; this.stats = { opened: 0, started: 0, alarms: 0 }; this.on = e => this.key(e); addEventListener('keydown', this.on, true); addEventListener('keyup', this.on, true); }
+  constructor(law) { this.law = law; this.w = law.w; this.job = null; this.alarms = []; this.held = false; this.stats = { opened: 0, started: 0, alarms: 0 }; }
   get skill() { return this.w.life?.data?.me?.cars || 0; }
   /* the nearest car with nobody in it: a parked row, or one knocked loose */
   find(r = 3.3) {
@@ -30,6 +30,8 @@ export class Theft {
   }
   /* F beside one */
   use() { const w = this.w; if (this.job) { this.stop(); return { ok: true, msg: 'Left it' }; } if (w.driving || w.home || w.god || !w.region) return null; const c = this.find(); if (!c) return null; w.brawl.holster(); if (c.b?.open) { this.enter(c); return { ok: true, msg: 'In the car' }; } const m = w.walker; m.vx = m.vz = m.speed = 0; m.yaw = Math.atan2(c.x - m.x, c.z - m.z); this.job = { kind: 'door', c, L: newLock(c.vc, this.skill), t: 0 }; this.pane(); return { ok: true, msg: 'Press J when the mark is in the gap' }; }
+  /* hands at the door handle, for the street's character state (brawl.js) */
+  pose() { const J = this.job; if (J?.kind !== 'door') return null; const m = this.w.walker, o = this.w.origin, c = J.c, s = Math.sin(c.yaw), k = Math.cos(c.yaw), X = m.x - c.x, Z = m.z - c.z, f = clamp(X * s + Z * k, -1.4, 1.4), l = Math.sign(X * k - Z * s) || 1, hand = (d, y) => ({ x: c.x + k * l * .93 + s * (f + d) - o.x, y: c.y + y + Math.sin(J.t * 9 + d) * .012, z: c.z - s * l * .93 + k * (f + d) - o.z }); return { speed: 0, vf: 0, vs: 0, stance: 0, act: null, actT: 0, onGround: true, vy: 0, hands: { w: 1, R: hand(-l * .1, .86), L: hand(l * .1, .92) } }; }
   holds() { return this.job?.kind === 'door'; }
   key(e) { const J = this.job; if (!J) return; const k = e.key.toLowerCase(), up = e.type === 'keyup'; if (!/^(j|e| |enter|w|a|s|d|arrowup|arrowdown|arrowleft|arrowright|escape|q|tab|b|k|y|g)$/.test(k)) return; if (up) { if (/^(j|e| |enter)$/.test(k)) this.held = false; return; } e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (k === 'escape') return this.stop(); if (J.kind === 'door' && /^(w|a|s|d|arrow.*)$/.test(k) && J.t > .4) return this.stop(); if (/^(j|e| |enter)$/.test(k)) { this.held = true; if (J.kind === 'door') this.press(); } }
   press() {
@@ -58,5 +60,5 @@ export class Theft {
     this.draw(.12 + E.v * .76, .12 + E.lo * .76, E.w * .76, E.got + '/' + E.need); if (r === 'caught') w.a.fx?.play?.('rack', .6, at); else if (r === 'flood' || r === 'weak') { w.a.fx?.play?.('thud', .5, at); this.el.classList.remove('bad'); void this.el.offsetWidth; this.el.classList.add('bad'); if (r === 'flood') this.held = false; }
     if (r === 'runs') { w.car.off = false; this.stats.started++; const me = w.life.data.me; me.cars = (me.cars || 0) + 1; w.life.save(); w.a.fx?.play?.('heavy', .5, at); w.a.hap?.(); this.stop(); w.shell.card(w.car.cls.name, 'It is yours for now', true); }
   }
-  dispose() { this.stop(); removeEventListener('keydown', this.on, true); removeEventListener('keyup', this.on, true); }
+  dispose() { this.stop(); }
 }

@@ -25,7 +25,7 @@ const KEEPER = ['Eish. Not again.', 'Take it. Take it and go.', 'My cousin is a 
 
 export class Life {
   constructor(world) {
-    this.w = world; this.group = new THREE.Group(); this.group.name = 'life'; this.stalls = new Stalls(world); this.smith = new Gunsmith(world); this.gyms = new Gyms(this); this.garages = new Garages(this); this.fauna = new Fauna(world); this.group.add(this.stalls.group); world.group.add(this.group, this.fauna.group);
+    this.w = world; this.group = new THREE.Group(); this.group.name = 'life'; this.stalls = new Stalls(world); this.smith = new Gunsmith(world); this.gyms = new Gyms(this); for (const n of ['keydown', 'keyup']) addEventListener(n, e => world.law?.theft.key(e), true); this.garages = new Garages(this); this.fauna = new Fauna(world); this.group.add(this.stalls.group); world.group.add(this.group, this.fauna.group);
     this.arrows = new Guide(world); this.people = new Map(); this.foes = []; this.robbed = new Map(); this.quest = null; this.target = null; this.holding = false; this.event = null; this.van = null; this.t = 0; this.vanT = 6; this.route = null; this.routeT = 0; this.card = null;
     const dot = document.createElement('canvas'); dot.width = dot.height = 64; const x = dot.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); x.fillStyle = '#fff'; for (const i of [-1, 0, 1]) { x.beginPath(); x.arc(32 + i * 13, 32, 4.4, 0, 7); x.fill(); }
     this.dotMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(dot), depthWrite: false, transparent: true });
