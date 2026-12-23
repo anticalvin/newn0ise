@@ -18,6 +18,7 @@ import { HeightField, landMask, terrainGeometry, landColor, lodStride, setLand, 
 import { GeoOcean } from './ocean.js';
 import { Country } from './country.js';
 import { waters, rails, vines } from './countryside.js';
+import { bridges, surface } from './railbridges.js';
 import { CLASS_ORDER } from '../../../src/core/vehclasses.js';
 import { clearRoads } from './crossings.js';
 import { RoadGraph, carveRoads, meetDecks, roadGeometries, toGeometry, laneInfo, CLASSES } from './roads.js';
@@ -577,7 +578,7 @@ export class GeoWorld {
     t.floors=null;t.roadMeshes=[];
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
     this.stats.built++; yield;
-    if (d.country) for (const m of [waters(d, H), rails(d, H)]) if (m) { t.group.add(m); t.meshes.push(m); }
+    if (d.country) for (const m of [waters(d, H), rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
     t.lots=frontages(d,this.regionKey==="capetown");
     t.glow=[]; const shops=t.shops=this.shops(d,t.hf), all=d.buildings, chunk = 220; t.bld = [];
     for (let i = 0; i < all.length; i += chunk) {
@@ -1354,7 +1355,7 @@ export class GeoWorld {
     }
   }
   rebuildRoads() { for (const t of this.tiles.values()) { if (t.state !== 'ready') continue; for (const m of t.meshes.filter(m => /^road-/.test(m.userData.kind || ''))) { t.group.remove(m); m.geometry.dispose(); } t.meshes = t.meshes.filter(m => !/^road-/.test(m.userData.kind || ''));
-    const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), roads = roadGeometries(t.data, H, this.graph.closed, t.decks = new Decks());
+    const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), roads = roadGeometries(t.data, H, this.graph.closed, t.decks = new Decks()); for (const s of new Set((t.data.rails || []).map(r => r.span).filter(Boolean))) surface(s, t.decks);
     t.floors=null;t.roadMeshes=[];
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; if (name === 'minor' && t.lod === 'far') m.visible = false; t.group.add(m); t.meshes.push(m); } } }
   drawEdits() {

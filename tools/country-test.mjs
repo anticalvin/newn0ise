@@ -23,3 +23,11 @@ test('buildings that are not rectangles keep their own outline, close to the box
   }
   assert(shaped > all * .25, shaped + ' of ' + all);
 });
+const { span, members, level, levelAt, DECK } = await import('../projects/templates/open-world/railbridges.js');
+test('a railway bridge runs level over a valley, stands on piers and is drawn once across a tile edge', () => {
+  const valley = o => (x, z) => 100 - 14 * Math.max(0, 1 - Math.abs(x + o - 1000) / 110), s = span(1, [[890, 500], [1110, 500]], valley(0)); assert.equal(s.kind, 'truss'); assert.ok(s.drop > 10); assert.ok(Math.abs(levelAt(s, 1000, 500) - 100) < 1e-6);
+  const left = members(s, valley(0)), right = members(span(1, [[-110, 500], [110, 500]], valley(1000)), valley(1000)), k = (m, o) => m.slice(0, 6).map((v, i) => Math.round((v + (i % 3 ? 0 : o)) * 100)).join(), A = new Set(left.map(m => k(m, 0))), B = right.map(m => k(m, 1000)); assert.ok(left.length > 40 && right.length > 40); assert.ok(!B.some(m => A.has(m)), 'no member twice');
+  for (const m of [...left, ...right]) for (const v of m.slice(0, 6)) assert.ok(Number.isFinite(v)); assert.ok(left.some(m => m[4] - m[1] > 10), 'a pier reaches the valley floor'); assert.ok(left.every(m => Math.abs(m[2] - 500) <= 3));
+  assert.equal(span(2, [[0, 0], [60, 0]], () => 50), null); assert.equal(span(3, [[0, 0], [900, 0]], (x) => 50 - (x > 20 && x < 880 ? 12 : 0)).kind, 'viaduct');
+});
+test('Bethulie has its long railway bridge over the Gariep', () => { const { c, q } = at(-30.5289, 26.0234), tx = Math.floor(q.x / 1000), tz = Math.floor(q.z / 1000), T = c.tile(tx, tz, { ...flat, road: (x, z) => 100 - 25 * Math.max(0, 1 - Math.hypot(x - q.x, z - q.z) / 400) }); const s = T.rails.find(r => r.span)?.span; assert.ok(s && s.len > 1000 && s.kind === 'viaduct', JSON.stringify(s?.len)); });
