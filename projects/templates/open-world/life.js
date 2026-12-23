@@ -1,5 +1,6 @@
 // The life of the streets: shops to buy from or rob, people with work for you, cash vans on the road, the story missions of each city and small towns that tell you where you are.
 // Rules live in quests.js (pure), shops in stalls.js, animals in fauna.js; this file puts them in the world and keeps the save. Screens are drawn by shell.js.
+import { Shooter } from './armed.js';
 import { Guide } from './guide.js';
 import { SAFE } from './map.js';
 import * as THREE from 'three';
@@ -102,10 +103,10 @@ export class Life {
   // ---------- trouble ----------
   foesAt(at, n, crew, owner, angry = false) {
     const w = this.w; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + 0.6, r = n > 1 ? 2.4 : 0.6; let x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; const o = w.bi.resolve(x, z, 0.5); x = o.x; z = o.z; const ac = w.a.combat.add('brawler', x - w.origin.x, z - w.origin.z, a, { y: w.groundAt(x, z), palette: { ...palette(crew + i), jacket: CREW[crew] || 0x3d3a36 } });
-      ac.name = crew; ac.metOnce = ac.noRespawn = true; this.floor(ac); if (ac.brain) ac.brain.aggro = angry; if (angry) ac.target = w.a.player; this.foes.push({ ac, owner, t: 0, who: { kind: 'ped', tier: 'near', foe: true, rig: ac, seed: i, x, z } }); }
+      ac.name = crew; ac.metOnce = ac.noRespawn = true; this.floor(ac); if (ac.brain) ac.brain.aggro = angry; if (angry) ac.target = w.a.player; this.foes.push({ ac, owner, t: 0, who: { kind: 'ped', tier: 'near', foe: true, rig: ac, seed: i, x, z } }); if (crew !== 'Keeper' && (n === 1 ? angry : i % 2 === 1)) this.foes[this.foes.length - 1].gun = new Shooter(w, ac); }
   }
   stepFoes(dt) {
-    const w = this.w, me = w.walker; for (const f of [...this.foes]) { const ac = f.ac, me2 = f.who; me2.x = ac.pos.x + w.origin.x; me2.z = ac.pos.z + w.origin.z; me2.dead = ac.hp <= 0 || ac.state === 'dead'; const d = Math.hypot(ac.pos.x + w.origin.x - me.x, ac.pos.z + w.origin.z - me.z); f.out = ac.hp <= 0 || ac.state === 'dead'; if (f.out) f.t += dt; else if (ac.brain && d < 17) { ac.brain.aggro = true; ac.target = w.a.player; } if (d > 170 || f.t > 25) { w.a.combat.remove(ac); this.foes.splice(this.foes.indexOf(f), 1); } }
+    const w = this.w, me = w.walker; for (const f of [...this.foes]) { const ac = f.ac, me2 = f.who; me2.x = ac.pos.x + w.origin.x; me2.z = ac.pos.z + w.origin.z; me2.dead = ac.hp <= 0 || ac.state === 'dead'; const d = Math.hypot(ac.pos.x + w.origin.x - me.x, ac.pos.z + w.origin.z - me.z); f.out = ac.hp <= 0 || ac.state === 'dead'; if (f.out && f.gun && !f.dropped) { f.dropped = true; w.brawl.lay('pistol', me2.x, me2.z, 0, 4 + Math.floor(Math.random() * 9)); ac.character.setGun(null); } if (f.out) f.t += dt; else if (ac.brain && d < 17) { ac.brain.aggro = true; ac.target = w.a.player; } if (d > 170 || f.t > 25) { w.a.combat.remove(ac); this.foes.splice(this.foes.indexOf(f), 1); } }
   }
 
   // ---------- cash vans ----------
@@ -138,6 +139,8 @@ export class Life {
     if (st.do === 'heat') { w.police && (w.police.heat = Math.max(w.police.heat, STARS[st.stars - 1] + 0.3)); w.say(st.text, 3200); }
   }
   win() { const Q = this.quest, w = this.w, story = Object.values(STORY).some(l => l.includes(Q.q)); this.data.done[story ? Q.q.id : Q.giver] = 1; this.pay(Q.q.pay); w.play.record.completed++; w.play.save(); this.end(); this.save(); if (!story && h1(Object.keys(this.data.done).length, 5) > .45) this.daily.own.gift(w.shell.place(), Object.keys(this.data.done).length); w.shell.card('Mission passed', Q.q.name + ' · R ' + Q.q.pay, true); }
+  /* you went down for good: whatever you were on is off, and the clinic wants paying */
+  floored() { const w = this.w; if (this.downAt > w.sim.time) return; this.downAt = w.sim.time + 6; if (this.quest) this.fail('You went down'); const bill = Math.min(150, Math.max(0, w.play.record.credits)); if (bill) this.pay(-bill); w.say(bill ? 'You went down · the clinic took R ' + bill : 'You went down', 3600); for (const f of this.foes) if (!f.out && f.owner !== 'quest' && f.ac.brain) f.ac.brain.aggro = false; }
   fail(why) { const n = this.quest.q.name; this.end(); this.w.shell.card('Mission failed', why + ' · ' + n, true); }
   drop() { if (this.quest) this.end(); }
   end() { for (const f of [...this.foes]) if (f.owner === 'quest') { this.w.a.combat.remove(f.ac); this.foes.splice(this.foes.indexOf(f), 1); } const p = this.quest?.s.parkedAs; if (p) this.w.sim.actors.delete(p); this.quest = null; this.route = null; this.beacon.visible = false; }

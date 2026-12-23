@@ -861,7 +861,7 @@ export class GeoWorld {
     a.character.root.rotation.z=0;
     const swim=this.driving?0:(w.swim||0);
     a.character.root.rotation.x=swim*(.28+.92*Math.min(w.speed/1.5,1));
-    a.character.root.position.set(px, w.y+.83*swim*Math.min(w.speed/1.5,1), pz); a.character.root.rotation.y = w.yaw; const cst = this.ready && !this.driving ? this.brawl.charState(w) : w.speed; this.life.daily.pose(cst); a.character.update(dt, cst, w.onGround, 0, w.vy); this.brawl.poseAfter(dt, cst); this.life.daily.late(w.yaw);
+    a.character.root.position.set(px, w.y+.83*swim*Math.min(w.speed/1.5,1), pz); a.character.root.rotation.y = w.yaw; const cst = this.ready && !this.driving ? this.brawl.charState(w) : w.speed; this.life.daily.pose(cst); a.character.update(dt, cst, w.onGround, 0, w.vy); this.life.daily.late(w.yaw);
     }
     a.player.pos.set(px, w.y, pz); a.player.yaw = w.yaw; a.player.vel.set(0, 0, 0);
     }

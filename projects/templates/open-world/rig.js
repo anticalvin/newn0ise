@@ -115,6 +115,6 @@ export class WorldRig {
     if (P && P.ready) P.interp(al);
     for (const ac of a.combat.actors) { if (ac.isPlayer && !w.knocked) continue; ac.render(al, dt); }
     // the player's own body: never let a hit kill it or send it back to the island
-    const me = a.player; if (me && (me.state === 'dead' || me.hp <= 0)) { me.hp = me.maxHp || 120; if (me.state === 'dead') { me.state = 'free'; } }
+    const me = a.player; if (me && (me.state === 'dead' || me.hp <= 0)) { w.life?.floored?.(); me.hp = me.maxHp || 120; if (me.state === 'dead') { me.state = 'free'; } }
   }
 }
