@@ -211,6 +211,66 @@ export function mountWorkspace(n0) {
     dlg.querySelector('[data-r="0"]').textContent = cancel; dlg.querySelector('[data-r="1"]').textContent = ok;
     dlgDone = res; dlg.classList.add('on'); dlg.querySelector('[data-r="0"]').focus();
   });
+  // Publish is deliberately different from an editable scene/project backup. Keep one
+  // native modal open until the generated player is ready to download via a fresh gesture.
+  const pub = add(root, el('dialog', 'ws-publish', `<div class="ws-publish-card"><h2 id="ws-pub-title">Publish game</h2><p id="ws-pub-scope"></p><p>Creates a playable HTML file for sharing, not a website upload. Save an editable project separately. Live streamed maps and save slots are not included; some visuals and audio can fall back offline.</p><p id="ws-pub-status" role="status" aria-live="polite"></p><div class="ws-publish-actions"><button data-pub="close" class="ws-secondary">Cancel</button><button data-pub="scene" class="ws-secondary">Only this scene</button><button data-pub="all" class="ws-primary">Prepare game</button><button data-pub="share" class="ws-secondary" hidden>Save as…</button><a data-pub="save" class="ws-primary" hidden>Save HTML</a></div></div>`));
+  pub.setAttribute('aria-labelledby', 'ws-pub-title');
+  const pubBtn = k => pub.querySelector('[data-pub="' + k + '"]'), pubStatus = pub.querySelector('#ws-pub-status');
+  let publishing = false, readyPlayer = null, readyURL = '', pubTarget = null;
+  const releasePlayer = () => {
+    readyPlayer = null; pubBtn('save').removeAttribute('href'); pubBtn('save').removeAttribute('download');
+    if (readyURL) { const url = readyURL; setTimeout(() => URL.revokeObjectURL(url), 6000); readyURL = ''; }
+  };
+  const closePublish = () => {
+    if (publishing) return;
+    pub.close(); pub.classList.remove('on'); releasePlayer();
+    pubTarget?.focus({ preventScroll: true });
+  };
+  const publishGame = () => {
+    if (pub.open) return;
+    if (a.geo?.active || busy()) { ui.toast('Close the live streamed map before publishing a local game.'); return; }
+    const cur = a.projects.current;
+    pubTarget = document.activeElement; releasePlayer();
+    pub.querySelector('#ws-pub-scope').textContent = cur?.id
+      ? 'Publish all scenes in ' + cur.name + ', including current edits, or publish only the open scene.'
+      : 'Publish this scene, including current edits. You do not need to save a project first.';
+    pubStatus.textContent = ''; pubBtn('scene').hidden = !cur?.id; pubBtn('all').hidden = false;
+    pubBtn('all').textContent = cur?.id ? 'Prepare whole project' : 'Prepare game';
+    pubBtn('close').textContent = 'Cancel'; pubBtn('save').hidden = pubBtn('share').hidden = true;
+    pub.classList.add('on'); pub.showModal(); pubBtn('close').focus();
+  };
+  on(pub, 'cancel', e => { e.preventDefault(); closePublish(); });
+  on(pub, 'keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closePublish(); } e.stopPropagation(); });
+  // The browser receives a real link activation, not a synthetic anchor click
+  // after asynchronous packing. Keep the link alive for another attempt.
+  on(pubBtn('save'), 'click', e => {
+    if (publishing || !readyPlayer) { e.preventDefault(); return; }
+    pubStatus.textContent = 'Download requested: ' + readyPlayer.name;
+  });
+  on(pub, 'click', async e => {
+    const k = e.target.closest('button')?.dataset.pub; if (!k || publishing) return;
+    if (k === 'close') return closePublish();
+    publishing = true; for (const b of pub.querySelectorAll('button')) b.disabled = true;
+    try {
+      if (k === 'share') {
+        const r = await a.files.deliver(readyPlayer.name, new TextEncoder().encode(readyPlayer.html), 'text/html', 'Playable n0ise game');
+        if (r.how === 'cancel') { pubStatus.textContent = 'Save canceled. Your HTML is still ready.'; return; }
+        pubStatus.textContent = r.how === 'download' ? 'Download requested: ' + readyPlayer.name : 'Saved ' + (r.name || readyPlayer.name);
+        pubBtn('close').textContent = 'Done';
+      } else {
+        pubStatus.textContent = 'Preparing the runtime and scene assets…';
+        const cur = a.projects.current;
+        const r = await a.projects.exportOpenPlayer({ ...(k === 'scene' ? { scope: 'scene', name: cur?.name + ' - ' + cur?.scene } : {}), download: false, returnHtml: true });
+        if (ac.signal.aborted || !pub.open) return;
+        readyPlayer = r; readyURL = URL.createObjectURL(new Blob([r.html], { type: 'text/html' }));
+        pubBtn('save').href = readyURL; pubBtn('save').download = r.name;
+        pubBtn('share').hidden = !(a.files.support.savePicker || (a.files.support.ios && a.files.support.share));
+        pubBtn('share').textContent = a.files.support.ios ? 'Share / Save to Files' : 'Save as…'; pubStatus.textContent = r.name + ' · ' + (r.bytes / 1048576).toFixed(1) + ' MB · ready to save';
+        pubBtn('all').hidden = pubBtn('scene').hidden = true; pubBtn('save').hidden = false; pubBtn('close').textContent = 'Done';
+      }
+    } catch (err) { pubStatus.textContent = 'Could not ' + (k === 'share' ? 'save' : 'prepare') + ' game: ' + (err.message || String(err)); }
+    finally { publishing = false; for (const b of pub.querySelectorAll('button')) b.disabled = false; (readyPlayer ? pubBtn('save') : pubBtn('all')).focus(); }
+  });
   const content = createContentBrowser(a, { toast: m => ui.toast(m, 6000), confirmDialog });
   const okToReplace = (what) => dirty() ? confirmDialog({ title: 'Discard unsaved changes?', body: `You have edits in this scene that are not exported. ${what} replaces the scene. Export first if you want to keep it.`, ok: 'Replace scene', cancel: 'Keep editing' }) : Promise.resolve(true);
 
@@ -246,7 +306,7 @@ export function mountWorkspace(n0) {
   const picker = add(root, Object.assign(el('input'), { type: 'file', accept: '.n0scene,.n0world,.n0project,.json', hidden: true }));
   on(picker, 'change', async () => { const f = picker.files[0]; picker.value = ''; if (f) await importFile(f); });
   async function importFile(f) {
-    if (/\.n0project$/i.test(f.name)) { try { const r = await a.projects.importFile(f); ui.toast(r.msg); n0.xmb && n0.xmb.refresh(); } catch (e) { lastErr = e.message || String(e); ui.toast(lastErr); } return; }
+    if (/\.n0project$/i.test(f.name)) { await a.files.handle(f, null); return; }
     if (busy()) { ui.toast('South Africa is still loading. Try again in a moment.'); return; }
     let j;
     try { j = JSON.parse(await f.text()); } catch (e) { ui.toast('Could not read ' + f.name + ': it is not valid JSON. Nothing was changed.'); return; }
@@ -273,7 +333,7 @@ export function mountWorkspace(n0) {
   // one menu for everything that acts on the file or the app; the toolbar keeps only what is used while working
   const more = add(top.querySelector('.tr'), Object.assign(el('button', 'ib', ico('more', 20)), { id: 'ws-more', title: 'File and tools' }));
   more.setAttribute('aria-label', 'File and tools'); more.setAttribute('aria-haspopup', 'menu'); more.setAttribute('aria-expanded', 'false');
-  const FILE = [['save', 'save', 'Save project'], ['open', 'folder', 'Open file'], ['import', 'download', 'Import scene'], ['export', 'upload', 'Export scene'], null, ['project', 'layers', 'All projects'], ['snap', 'camera', 'Screenshot', 'P'], ['console', 'terminal', 'Console', '/'], ['tune', 'settings', 'Tune movement', 'T'], ['help', 'help', 'Controls and guide']];
+  const FILE = [['save', 'save', 'Save project'], ['open', 'folder', 'Open file'], ['import', 'download', 'Import scene'], ['export', 'upload', 'Export scene'], ['publish', 'game', 'Publish game'], null, ['project', 'layers', 'All projects'], ['snap', 'camera', 'Screenshot', 'P'], ['console', 'terminal', 'Console', '/'], ['tune', 'settings', 'Tune movement', 'T'], ['help', 'help', 'Controls and guide']];
   const filebar = add(root, el('div', 'ws-filebar', FILE.map(f => f ? `<button role="menuitem" data-file="${f[0]}">${ico(f[1], 18)}<span>${f[2]}</span>${f[3] ? `<kbd>${f[3]}</kbd>` : ''}</button>` : '<hr>').join('')));
   filebar.setAttribute('role', 'menu'); filebar.setAttribute('aria-label', 'File and tools');
   const fileOpen = v => { filebar.classList.toggle('on', v); more.setAttribute('aria-expanded', String(v)); if (v) filebar.querySelector('button').focus({ preventScroll: true }); };
@@ -285,7 +345,7 @@ export function mountWorkspace(n0) {
   });
   on(filebar, 'click', e => {
     const k = e.target.closest('button')?.dataset.file; if (!k) return; fileOpen(false);
-    ({ save: () => a.files ? a.files.save() : a.exportScene(), open: () => a.files ? a.files.openFile() : picker.click(), import: () => picker.click(), export: () => a.exportScene(), project: () => { ui.showStart(a.core.hasSave()); n0.xmb?.show?.('projects'); },
+    ({ save: () => a.files ? a.files.save() : a.exportScene(), open: () => a.files ? a.files.openFile() : picker.click(), import: () => picker.click(), export: () => a.exportScene(), publish: () => { more.focus(); publishGame(); }, project: () => { ui.showStart(a.core.hasSave()); n0.xmb?.show?.('projects'); },
       snap: () => a.snap(), console: () => ui.toggleConsole(true), tune: () => root.querySelector('.tunebtn')?.click(), help: () => ui.showGuide() })[k]?.();
   });
 
@@ -304,11 +364,14 @@ export function mountWorkspace(n0) {
   mobileNav.setAttribute('aria-controls', 'ws-sidebar'); mobileNav.setAttribute('aria-expanded', 'false');
   const mobileTools = el('button', 'ws-reopen-tools', 'Show tools');
   mobileTools.setAttribute('aria-controls', 'ws-details dock');
-  mobileActions.append(mobileNav, mobileTools);
+  const mobilePublish = el('button', 'ws-mobile-publish', 'Publish');
+  mobilePublish.setAttribute('aria-label', 'Publish game');
+  mobileActions.append(mobileNav, mobileTools, mobilePublish);
   const navBackdrop = add(root, el('button', 'ws-nav-backdrop'));
   navBackdrop.setAttribute('aria-label', 'Dismiss workspaces'); navBackdrop.tabIndex = -1;
   const setNavOpen = open => { root.classList.toggle('ws-nav-open', open); mobileNav.setAttribute('aria-expanded', String(open)); };
   on(mobileNav, 'click', () => setNavOpen(!root.classList.contains('ws-nav-open')));
+  on(mobilePublish, 'click', () => { setNavOpen(false); publishGame(); });
   on(navBackdrop, 'click', () => { setNavOpen(false); mobileNav.focus({ preventScroll: true }); });
   const closeTools = () => { root.classList.add('ws-tools-closed'); if (mobileTools.getClientRects().length) mobileTools.focus({ preventScroll: true }); };
   on(mobileTools, 'click', () => {
@@ -576,10 +639,10 @@ export function mountWorkspace(n0) {
     delete a.lv.confirmOpen;
     a.editor.onSelection = null;
     dock.insertBefore(ui.el('panel'), ui.el('groups'));
-    clearInterval(timer); a.core.listeners.delete(onCore); ac.abort(); if (dlgDone) dlgDone(false);
+    clearInterval(timer); a.core.listeners.delete(onCore); ac.abort(); releasePlayer(); if (dlgDone) dlgDone(false);
     patches.reverse().forEach(f => f()); added.forEach(n => n.remove()); brandKids.forEach(n => n.remove()); dockHead?.remove(); brand.classList.remove('ws-brand', 'ws-brand');
     const m = mode.querySelector('[data-m=explore]'); if (m) m.textContent = modeText[0] || 'Explore'; const e2 = mode.querySelector('[data-m=edit]'); if (e2) e2.textContent = modeText[1] || 'Edit';
     delete root.dataset.workspace; delete n0.workspace;
   }
-  return (n0.workspace = { dispose, selectWorkspace: setWorkspace, openLauncher: () => ui.showStart(a.core.hasSave()), get workspace() { return workspace; }, get dirty() { return dirty(); }, markClean: () => { clean = sig(); }, launch: go, importFile });
+  return (n0.workspace = { dispose, selectWorkspace: setWorkspace, openLauncher: () => ui.showStart(a.core.hasSave()), publishGame, get workspace() { return workspace; }, get dirty() { return dirty(); }, markClean: () => { clean = sig(); }, launch: go, importFile });
 }
