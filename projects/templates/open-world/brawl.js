@@ -57,7 +57,7 @@ export class Brawl {
   /* the gun in the hand was changed at the bench: hold it again */
   refit(id) { const ch = this.w.a?.character; if (!ch || this.weapon !== id) return; ch.setGun(null); hold(ch, id, this.dress(id)); }
   equip(id) {
-    if (id === this.weapon) return; this.weapon = id; if (id === 'fists') this.aiming = false; this.guard = false; this.act = null;
+    if (id === this.weapon) return; if (id !== 'fists' && (this.w.life?.gyms?.bout || this.w.life?.gyms?.job)) return this.w.say('Hands only in here', 1800); this.weapon = id; if (id === 'fists') this.aiming = false; this.guard = false; this.act = null;
     const ch = this.w.a?.character; hold(ch, id === 'fists' || id === 'spray' ? null : id, this.dress(id)); if (id === 'spray') ch?.setGun?.(id);
     this.arsenal.equip(id === 'fists' || id === 'spray' ? null : id);
     if (id === 'spray') { this.w.graffiti?.noise('rattle'); this.w.say('Spray can · stand at a wall, hold click or J to paint · R colour · [ ] cap · Backspace undo · 7 put away', 5200); return; }
@@ -153,7 +153,8 @@ export class Brawl {
      a critical spot (head, or the legs below the knee) usually drops them, a body hit rarely does, and a person who is already hurt drops more easily. A person with life left gets up after a few
      seconds (sim.js eases the get-up over the last 0.6 s); at 0 they stay down. */
   /* crimes the player commits are world events: people react to them, and the police (police.js) count them */
-  report(kind, x, z, strength = 0.6, radius = 40, ttl = 15) { this.w.sim.events.emit(kind, x, z, { strength, radius, ttl, by: 'player' }); }
+  report(kind, x, z, strength = 0.6, radius = 40, ttl = 15) { if (this.w.life?.gyms?.bout) return;   // a match in the ring is nobody's crime
+    this.w.sim.events.emit(kind, x, z, { strength, radius, ttl, by: 'player' }); }
   /* somebody who can fight sees it coming, sometimes: the better they are, the more often their hands go up */
   warn(ac, dice) { const B = ac.brain; if (B && ac.state === 'free' && !(B.blockT > 0) && dice() < B.skill * (this.combo ? .45 : .3)) B.blockT = .4 + dice() * .3; }
   /* a fist or a boot on a real body: Core's own strike result, so they flinch where they were hit, stagger, block, parry or go down */
@@ -209,7 +210,7 @@ export class Brawl {
     if (typeof A === 'string') A = STRIKES[A];
     const end = A.role === 'finish'; if (a.rig) return this.struck(a, A, yaw, end ? .4 : A.role === 'link' ? .1 : .03); this.hurt(a, { dmg: A.dmg * 1.4, push: A.kb * 1.9, fell: end ? 0.4 : A.role === 'link' ? 0.15 : 0.05, crit: end, yaw });
   }
-  panic(x, z, r) { const T = this.w.sim.time; for (const a of this.w.sim.actors.values()) { if (a.tier !== 'near' && a.tier !== 'medium') continue; if (Math.hypot(a.x - x, a.z - z) < r) { a.panic = Math.max(a.panic || 0, T + 10 + Math.random() * 6); if (a.kind === 'ped' && Math.random() < 0.5) a.dir = -a.dir; } } }
+  panic(x, z, r) { if (this.w.life?.gyms?.bout) return; const T = this.w.sim.time; for (const a of this.w.sim.actors.values()) { if (a.tier !== 'near' && a.tier !== 'medium') continue; if (Math.hypot(a.x - x, a.z - z) < r) { a.panic = Math.max(a.panic || 0, T + 10 + Math.random() * 6); if (a.kind === 'ped' && Math.random() < 0.5) a.dir = -a.dir; } } }
   tracer(a, b) { const i = this.tn++ % 8, P = this.tracerGeo.attributes.position; P.setXYZ(i * 2, a.x, a.y, a.z); P.setXYZ(i * 2 + 1, b.x, b.y, b.z); P.needsUpdate = true; this.tracerLife[i] = 0.06; }
   spark(x, y, z, col) { this.sparks.material.color.setHex(col); for (let k = 0; k < 10; k++) { const i = this.sn++ % 96; this.sv.set([(Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5], i * 3); this.sparks.geometry.attributes.position.setXYZ(i, x, y, z); this.sl[i] = 0.35; } }
   /* per frame, after the walker moved */
@@ -243,6 +244,7 @@ export class Brawl {
       const y=world.pavement(x,z,world.groundAt(x,z,w.y)); return world.home?y:Math.max(y,world.topAt(x,z,w.y));
     }, up=w.climbing?.(), hands=this.hands(w,up), lean={leanR:w.leanR||0,leanF:w.leanF||0,landT:w.landT||0};
     if (up) return { speed:0, vf:0, vs:0, onGround:false, vy:0, depth:0, stance:0, act:up.act, actT:up.t, actHold:true, blocking:false, prof:'player', ...lean, hands };
+    const gy=world.life?.gyms?.pose(); if (gy) return { depth:0, prof:'player', actHold:false, blocking:false, ...lean, leanR:0, leanF:0, ground, ...gy };
     const own=this.roll?{act:'dodge',actT:this.roll.t}:this.reel>0?{act:this.reelAct,actT:this.reelT}:null; if (own) return { speed:w.speed, vf:0, vs:0, streetWalk:true, ground, onGround:w.onGround, vy:w.vy||0, depth:0, ...lean, prof:'player', stance:1, ...own, actHold:false, blocking:false };
     const yaw=w.yaw, vf=w.vx*Math.sin(yaw)+w.vz*Math.cos(yaw),vs=w.vx*Math.cos(yaw)-w.vz*Math.sin(yaw);
     if (!this.act && !this.stance && this.weapon === 'fists') {
