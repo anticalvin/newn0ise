@@ -175,6 +175,14 @@ function balconies(S, xs, zs, gmin, top, wc, sign, sd) {
   const h = top - gmin, rows = Math.max(1, Math.floor(h / 3.25 + .5)), H = h / rows, c = wc.clone().multiplyScalar(1.05), glass = sd > .55, deep = 1.05 + .35 * sd; let made = 0;
   edges(xs, zs, sign, (ax, az, bx, bz, nx, nz, L, tx, tz) => { if (L < 5.4 || made > 60) return; const bays = Math.max(1, Math.round(L / 2.95)), bw = L / bays, run = sd > .3 ? 2 : bays; for (let r = 1; r < rows; r++) for (let b = 0; b < bays; b += run + (run < bays ? 1 : 0)) { const s = b * bw + .12, e = Math.min(L, (b + run) * bw) - .12; if (e - s < 1.6) continue; made++; const y = gmin + r * H, p = [ax + tx * s, az + tz * s, ax + tx * e, az + tz * e]; ledge(S, ...p, nx, nz, deep, y - .16, y + .03, c, gmin); ledge(S, p[0] + nx * (deep - .07), p[1] + nz * (deep - .07), p[2] + nx * (deep - .07), p[3] + nz * (deep - .07), nx, nz, .06, y + .03, y + 1.05, c, gmin, glass ? 2 : 1, true); } });
 }
+/* The covered pavement of an old high street: a tin roof on slender posts, and on the grander ones a balcony with an iron rail above it. */
+function veranda(S, xs, zs, gmin, sign, sd, pave, height, slab) {
+  const white = new THREE.Color([0xe8e3d6, 0x2f4a40, 0x6d2f27, 0xd9d2c0, 0x2d3b4c][Math.floor(sd * 41) % 5]), tin = new THREE.Color([0x8d9493, 0x7c4b3a, 0x55655d][Math.floor(sd * 89) % 3]), deep = 1.55;
+  edges(xs, zs, sign, (ax, az, bx, bz, nx, nz, L, tx, tz) => { if (L < 5) return; for (const u of [.1, .5, .9]) for (const d of [.7, 1.45]) if (!pave(ax + tx * L * u + nx * d, az + tz * L * u + nz * d)) return; const y = gmin + 3.08, two = !slab && sd < .34, n = Math.max(2, Math.round(L / 3.3) + 1), beam = [ax + nx * (deep - .1), az + nz * (deep - .1), bx + nx * (deep - .1), bz + nz * (deep - .1)];
+    if (slab) { const c = new THREE.Color([0xb9b2a4, 0x8f8b84, 0x3a3f42][Math.floor(sd * 61) % 3]); ledge(S, ax, az, bx, bz, nx, nz, deep + .1, y + .1, y + .34, c, gmin); return; }
+    ledge(S, ax, az, bx, bz, nx, nz, deep, y, y + .1, tin, gmin); ledge(S, ...beam, nx, nz, .12, y - .22, y + .16, white, gmin, 1, true); if (two) { for (const [a, b] of [[.98, 1.05], [.55, .59], [.16, .2]]) ledge(S, ...beam, nx, nz, .06, y + a, y + b, white, gmin, 1, true); ledge(S, ax, az, bx, bz, nx, nz, deep, y + 2.86, y + 2.94, tin, gmin); ledge(S, ...beam, nx, nz, .1, y + 2.7, y + 2.98, white, gmin, 1, true); for (let s = .3; s < L; s += .42) ledge(S, beam[0] + tx * s, beam[1] + tz * s, beam[0] + tx * (s + .03), beam[1] + tz * (s + .03), nx, nz, .03, y + .16, y + 1, white, gmin); }
+    for (let i = 0; i < n; i++) { const s = .12 + (L - .32) * i / (n - 1), px = beam[0] + tx * s, pz = beam[1] + tz * s; ledge(S, px, pz, px + tx * .1, pz + tz * .1, nx, nz, .1, height(px, pz) - .1, y + (two ? 2.9 : 0), white, gmin, 1, true); } });
+}
 export function buildGeometry(tile, height, filter, opt = {}) {
   const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [] }; let count = 0, parts = 0;
   const emit = (b, p, owner, isPart) => {
@@ -207,7 +215,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     const form = opt.mid ? { shape: 'flat' } : roofForm(b, Math.abs(A), n, top, xs, zs, cx, cz, b.h);
     pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz);
     while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);
-    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h); plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd); }
+    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h); plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd); if (!isPart && opt.pave && style !== 6 && style !== 7 && b.h > 6.4 && sd < .78) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3); }
     while (S.style.length < S.base.length*2) S.style.push(style, sd);
     if (isPart) parts++;
   };

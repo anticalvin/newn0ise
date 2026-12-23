@@ -16,7 +16,7 @@ import { awake } from './streetlife.js';
 /* how much of the traffic a kind of road carries */
 const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 }, busy = e => BUSY[(e.c || '').replace('_link', '')] || .14;
 export const NEAR = 155, MEDIUM = 820;
-import { direction,carriageWidth,laneInfo } from './roads.js';
+import { direction,carriageWidth,laneInfo,parkingOffset } from './roads.js';
 const rgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 const SKIN = [0xf1c8a5, 0xd9a67e, 0xb97a57, 0x8d5a3c, 0x6a4129, 0x4a2c1c].map(rgb), HAIR = [0x171210, 0x2a1b10, 0x5a3a1f, 0xb9a070, 0x8a8a8a, 0x0e0c0b].map(rgb), TROUSERS = [0x23303f, 0x2c2c30, 0x6a5d44, 0x3a4a5e, 0x1c1c1e, 0x57616b].map(rgb);
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
@@ -189,7 +189,7 @@ export class Sim {
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
     const width=carriageWidth(e.r),lanes=laneInfo(e.r).lanes;
-    const side=a.kerb?width/2+a.kerb:a.kind==='car'?width*.5*(1-1/Math.max(1,lanes)):(e.cls.car?width/2+.9:.3);   // drive on the left, as in South Africa; walk on the pavement
+    const side=a.kerb?width/2+a.kerb:a.kind==='car'?Math.min(width*.5*(1-1/Math.max(1,lanes)),lanes>=3&&parkingOffset(e.r)!=null?parkingOffset(e.r)-2:99):(e.cls.car?width/2+(parkingOffset(e.r)!=null?1.42:.9):.3);   // drive on the left, as in South Africa; walk on the pavement
     const lx = hz, lz = -hx;                                                                  // left of the heading (x east, z south)
     a.x = A.x + dx * a.t + lx * side * (a.kind === 'car' ? 1 : -1) + (a.ox || 0); a.z = A.z + dz * a.t + lz * side * (a.kind === 'car' ? 1 : -1) + (a.oz || 0);   // ox / oz: knock-back from brawl.js
     a.yaw = Math.atan2(hx, hz); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true;

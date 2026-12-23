@@ -62,10 +62,10 @@ import kit from '../../../assets/core/kenney/car-kit/traffic.json' with {type:'j
 export const bodies={
   sedan:['sedan',1.71,1.4,4.46], sports:['hatchback-sports',1.84,1.4,4.1],
   bakkie:['truck',1.8,1.79,5.17], van:['van',1.93,2.32,5.14],
-  truck:['delivery',2.36,3.14,6.6], taxi:[null,1.9,2.21,5.47], cashvan:[null,1.98,2.42,5.56], police:[null,1.75,1.58,4.58]
+  truck:['delivery',2.36,3.14,6.6], taxi:[null,1.9,2.21,5.47], cashvan:[null,1.98,2.42,5.56], police:[null,1.75,1.58,4.58], hatch:[null,1.66,1.44,3.86], suv:[null,1.86,1.74,4.6]
 };
 export function fleetModel(id){
-  const [name,w,h,l]=bodies[id], own={sedan:'saloon',taxi:'minibus',bakkie:'bakkie',cashvan:'cashvan',police:'police'}[id];
+  const [name,w,h,l]=bodies[id], own={sedan:'saloon',taxi:'minibus',bakkie:'bakkie',cashvan:'cashvan',police:'police',hatch:'hatch',suv:'suv'}[id];
   if(own)return {geometry:trafficGeometry(own),material:paintMaterial()};
   if(!name)return trafficModel(true);
   const [v,faces]=kit[name],geometry=new THREE.BufferGeometry();

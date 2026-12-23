@@ -34,6 +34,7 @@ import { LAMPS, lampMap, lampGeometry, lampMaterial, bulbCloud, bulbMaterial } f
 import { Sim } from './sim.js';
 import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { boxPush } from './solid.js';
+import { Clutter } from './clutter.js';
 import { Life } from './life.js';
 import { Shell } from './shell.js';
 import { CityAudio } from '../../../src/core/cityaudio.js';
@@ -395,7 +396,7 @@ export class GeoWorld {
     const o = e.a === n ? e.b : e.a, L = Math.hypot(o.x - n.x, o.z - n.z), ux = (o.x - n.x) / L, uz = (o.z - n.z) / L;
     const d = Math.min(28, L * 0.85); return { edge: e, x: n.x + ux * d, z: n.z + uz * d, hx: -ux, hz: -uz };
   }
-  unloadAll() { this.cape.clear();this.horizon?.dispose(); this.horizon=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
+  unloadAll() { this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
 
   // ---------- the nearest store becomes the one accessible interior (LOD 3) ----------
   // Cache eligible footprints with their tile. Only one fitted interior is live.
@@ -556,7 +557,7 @@ export class GeoWorld {
     t.lots=frontages(d,this.regionKey==="capetown");
     const shops=t.shops=this.shops(d,t.hf), all=d.buildings, chunk = 220; t.bld = [];
     for (let i = 0; i < all.length; i += chunk) {
-      const part = { fronts:t.lots.fronts,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id));
+      const part = { fronts:t.lots.fronts,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id), { pave: this.surfaceOn ? (x, z) => this.surface.classAt(x + t.ox, z + t.oz) !== SURF.ROAD && ![SURF.BUILDING, SURF.WATER, SURF.GREEN].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null });
       if (r) { const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; t.group.add(m); t.meshes.push(m); t.bld.push(m); }
       yield;
     }
@@ -619,6 +620,7 @@ export class GeoWorld {
     if (this.placesOn !== false) { const ox = t.ox, oz = t.oz, roadNear = (x, z) => { const r = this.graph.nearest(x + ox, z + oz, 70, true); return r ? { x: r.x - ox, z: r.z - oz, yaw: Math.atan2(r.edge.b.x - r.edge.a.x, r.edge.b.z - r.edge.a.z) } : null; };
       t.places = this.places.build(t, H, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz),
         (x,z)=>this.surface.classAt(x+ox,z+oz)===SURF.PAVEMENT && this.graph.clearOfRoads(x+ox,z+oz,.28)); if (t.places) g.add(t.places); }
+    if (this.surfaceOn && this.clutterOn !== false) (this.clutter ||= new Clutter(this)).build(t, H);
   }
   /* walls, roads and ground all read the same darkness, so lamps light every one of them */
   nightfall() { const n = 1 - this.a.env.day; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; }
@@ -627,7 +629,7 @@ export class GeoWorld {
     if (t.lampTex || !lamps.length) return; t.lampTex = lampMap(lamps, this.T); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
     this.bulbMat ||= bulbMaterial(); t.bulbs = bulbCloud(lamps, this.bulbMat); t.bulbs.visible = false; t.group.add(t.bulbs);
   }
-  dropProps(t) { if (!t.props) return; if (t.places) { this.places.drop(t.places); t.places = null; } t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); if (!o.userData.shared) o.geometry.dispose(); } }); t.props = null; }
+  dropProps(t) { if (!t.props) return; this.clutter?.drop(t); if (t.places) { this.places.drop(t.places); t.places = null; } t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); if (!o.userData.shared) o.geometry.dispose(); } }); t.props = null; }
   unloadTile(k) {
     const t = this.tiles.get(k); if (!t) return; this.tiles.delete(k); if (t.hf) this.heightGen++;
     if (t.abort && t.state === 'loading') { t.abort.abort(); return; }
@@ -641,7 +643,8 @@ export class GeoWorld {
 
   /* the chase camera never ends up inside a building: walk the boom from the player outwards and stop short of the first wall (the height test lets it go over low roofs) */
   boom(target, pos) {
-    const ox = this.origin.x, oz = this.origin.z, N = 14;
+    const ox = this.origin.x, oz = this.origin.z, N = 14, near = this.clutter?.boxes(target.x + ox, target.z + oz, 9).filter(b => b.h[0] > .3) || [];
+    for (const b of near) { const yaw = 2 * Math.atan2(b.q[1], b.q[3]), c = Math.cos(yaw), s = Math.sin(yaw), lo = (x, z) => { const dx = x + ox - b.c[0], dz = z + oz - b.c[2]; return [dx * c - dz * s, dx * s + dz * c]; }; for (let k = 2; k <= N; k++) { const f = k / N, x = target.x + (pos.x - target.x) * f, y = target.y + (pos.y - target.y) * f, z = target.z + (pos.z - target.z) * f, [u, v] = lo(x, z), top = b.c[1] + b.h[1] + .25; if (y < top && Math.abs(u) < b.h[0] + .2 && Math.abs(v) < b.h[2] + .2) { pos.y = Math.max(pos.y, target.y + (top - target.y) / f, top); break; } } }   // over a parked car or a box, not through it
     for (let k = 1; k <= N; k++) {
       const f = k / N, x = target.x + (pos.x - target.x) * f, y = target.y + (pos.y - target.y) * f, z = target.z + (pos.z - target.z) * f, rec = this.bi.inside(x + ox, z + oz);
       if (rec && y < this.groundAt(x + ox, z + oz) + (rec.b.h || 10)) { const g = Math.max(0.1, (k - 1.6) / N); pos.set(target.x + (pos.x - target.x) * g, target.y + (pos.y - target.y) * g, target.z + (pos.z - target.z) * g); this.stats.boomHits = (this.stats.boomHits || 0) + 1; return; }
@@ -688,6 +691,7 @@ export class GeoWorld {
       a.scene.fog.color.setRGB((.012+.48*a.env.day+.56*gold)*(air?.color[0]??1),(.018+.58*a.env.day-.12*gold)*(air?.color[1]??1),(.04+.72*a.env.day-.52*gold)*(air?.color[2]??1));
     }
     a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
+    this.clutter?.update(dt);
     windU.uTime.value += dt; windU.uWindy.value = 0.35 + a.env.p.wind * 1.6;
     this.runJobs();
     const fade = [...this.tiles.values()]; for (const t of fade) if (t.mats.length) fadeIn(t.mats, dt);

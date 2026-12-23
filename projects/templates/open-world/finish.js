@@ -124,17 +124,18 @@ export const facadeFinish = `
           float line=min(min(mull,cross),edge);
           float aa=max(px*.75,.004), ln=1.-smoothstep(fr-aa,fr+aa,line);
           {
-            bool solid=st==1&&g.y<.72&&!shop;   // opaque glass over the floor slab
+            bool solid=(st==1&&g.y<.72&&!shop); bool shut=shop&&!door&&fract(sd*23.1+id.x*.71)<(uNight>.5?.5:.16);   // opaque glass over the floor slab
             // the room: a box as wide as the bay and four metres deep, met by the eye's own ray
             vec3 rd=vec3(dot(V,along),V.y,max(.05,-dot(V,N))); vec3 ro=vec3(g.x+BW*.5,clamp(g.y,0.,H),0.), rm=vec3(BW,H-.25,4.); vec3 tt=(mix(vec3(0.),rm,step(0.,rd))-ro)/(rd+sign(rd+1e-6)*1e-4); float t=min(tt.x,min(tt.y,tt.z)); vec3 hit=ro+rd*t;
             vec3 paint=mix(vec3(.46,.42,.36),vec3(.36,.42,.44),seed2); vec3 room=t==tt.y?(rd.y>0.?vec3(.58):vec3(.17,.12,.08)):paint*(t==tt.z?.82:1.); if(t==tt.z&&hit.y<1.15+.7*seed2&&abs(hit.x-BW*(.25+.5*seed))<.55) room=mix(vec3(.12,.08,.06),vec3(.22,.24,.27),seed2);
-            if(shop&&t!=tt.y){ float along2=t==tt.z?hit.x:hit.z+3.; vec2 sh=vec2(along2*5.2,hit.y*2.6); vec2 sf=fract(sh), si=floor(sh); float gd=fract(sin(dot(si+floor(sd*97.),vec2(27.6,57.1)))*9137.3), g2=fract(gd*31.7); if(hit.y<2.35&&hit.y>.18){ vec3 goods=mix(mix(vec3(.46,.12,.07),vec3(.62,.50,.24),step(.33,gd)),mix(vec3(.10,.24,.34),vec3(.20,.32,.16),step(.5,g2)),step(.62,gd)); room=sf.y<.10?vec3(.26,.20,.15):sf.x>.10&&sf.y<.45+.45*g2&&gd>.10?goods:vec3(.10,.085,.07); } }
+            float trade=fract(sd*19.7+floor(id.x/3.)*.37); if(shop&&trade>=.45&&t==tt.z){ float bx2=fract(hit.x*.9), bn=floor(hit.x*.9); vec3 cloth=mix(vec3(.55,.20,.14),vec3(.16,.30,.36),fract(bn*.37+sd*5.)); room=hit.y<1.62&&abs(bx2-.5)<.13+.05*step(hit.y,1.2)&&hit.y>.35?cloth:paint*.8; }
+            if(shop&&trade<.45&&t!=tt.y){ float along2=t==tt.z?hit.x:hit.z+3.; vec2 sh=vec2(along2*5.2,hit.y*2.6); vec2 sf=fract(sh), si=floor(sh); float gd=fract(sin(dot(si+floor(sd*97.),vec2(27.6,57.1)))*9137.3), g2=fract(gd*31.7); if(hit.y<2.35&&hit.y>.18){ vec3 goods=mix(mix(vec3(.46,.12,.07),vec3(.62,.50,.24),step(.33,gd)),mix(vec3(.10,.24,.34),vec3(.20,.32,.16),step(.5,g2)),step(.62,gd)); room=sf.y<.10?vec3(.26,.20,.15):sf.x>.10&&sf.y<.45+.45*g2&&gd>.10?goods:vec3(.10,.085,.07); } }
             float dim=exp(-hit.z*.55); bool lit=(shop?seed>.22:seed>(st==0||st==1?.70:.58)); vec3 lamp=mix(vec3(1.,.70,.38),vec3(.86,.94,1.),step(st==0||st==1?.45:.82,seed2))*(.35+1./(1.+dot(hit-vec3(BW*.5,H-.5,1.7),hit-vec3(BW*.5,H-.5,1.7))));
-            vec3 inside=room*(.05+.30*dim)*shade; if(solid) inside=vec3(.030,.040,.046);
+            vec3 inside=room*(.05+.30*dim)*shade; if(solid) inside=vec3(.030,.040,.046); if(shut){ float slat=.72+.28*smoothstep(-.6,.6,sin(g.y*62.))*(1.-smoothstep(.02,.07,px))+.2*smoothstep(.02,.07,px); inside=mix(vec3(.30,.32,.33),mix(vec3(.16,.24,.30),vec3(.34,.17,.12),sd),.6)*slat*shade; lit=false; }
             // blinds and curtains, most of them half open
             float drop=lo<0.?0.:lo; if(!shop&&!solid&&seed2>.42){ float cut=mix(drop,min(hi,H),.25+.75*fract(seed*13.)); if(st==2||st==5||st==6? abs(g.x)>wide*(.35+.6*seed) : g.y>cut){ float fold=st==2||st==5||st==6?.86+.14*sin(g.x*46.):.82+.18*step(.35,fract(g.y*14.)); vec3 cl=mix(vec3(.55,.51,.44),vec3(.40,.44,.47),seed)*fold; inside=cl*.55*shade; room=cl; lamp*=.42; } }
             float fres=.05+.95*pow(1.-clamp(-dot(V,N),0.,1.),5.); vec3 rf=reflect(V,N); float skyline=texture2D(uGrain,vec2(floor((rf.x*43.+rf.z*31.)*2.)/256.,.35)).r; float sees=smoothstep(-.02,.05,rf.y-.16-.42*skyline);
-            float R=clamp((st==1?.30:.03)+fres,0.,.9)*(.16+.84*sees); vec3 tint=st==1?mix(vec3(.52,.66,.72),vec3(.72,.66,.52),step(.7,sd)):vec3(.82,.88,.92);
+            float R=clamp((st==1?.30:.03)+fres,0.,.9)*(.16+.84*sees); if(shut){ R=0.; sees=0.; fres=0.; } vec3 tint=st==1?mix(vec3(.52,.66,.72),vec3(.72,.66,.52),step(.7,sd)):vec3(.82,.88,.92);
             vec3 across=vec3(.17,.155,.135)*(.55+.9*skyline)*(1.-.9*uNight); diffuseColor.rgb=mix(mix(inside,tint,R)+across*fres*(1.-sees),frame*shade,ln); glz=.15+.85*sees; glz*=1.-ln; glzMetal=R*(1.-ln);
             if(lit&&!solid&&uNight>.01){ winLit=uNight*(shop?.72:.46)*(1.-.6*R)*(1.-ln); winTint=room*lamp*1.7; }
           }

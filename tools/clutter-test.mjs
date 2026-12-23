@@ -1,0 +1,17 @@
+// What stands on a street: node tools/clutter-test.mjs
+import assert from 'node:assert/strict';
+globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {} }) }) };
+const { plan, modelFor, ADS } = await import('../projects/templates/open-world/clutter.js');
+const { parkingOffset, carriageWidth, laneInfo, CLASSES } = await import('../projects/templates/open-world/roads.js');
+let n = 0; const ok = (name, f) => { f(); n++; console.log('ok', name); };
+const road = (c, o = {}) => ({ id: 41, c, p: [1000, 5000, 9000, 5000], ...o }), tile = roads => ({ size: 1000, roads }), H = () => 0, far = () => 99, yes = () => true;
+ok('a parked car leaves the driving lanes clear on every kind of street', () => {
+  for (const c of Object.keys(CLASSES)) for (const lanes of [undefined, '1', '2', '3', '4', '5']) for (const oneway of [undefined, 'yes']) { const r = road(c, { lanes, oneway }), o = parkingOffset(r); if (o == null) continue; const w = carriageWidth(r), l = laneInfo(r).lanes, side = Math.min(w / 2 * (1 - 1 / l), l >= 3 ? o - 2 : 99); assert(side + .9 <= o - .8, `${c} ${lanes} ${side} ${o}`); assert(o + .86 < w / 2 + 1.2, 'room to walk past'); }
+});
+ok('nobody parks on motorways, links, bridges or in tunnels', () => { for (const r of [road('motorway'), road('trunk'), road('primary_link'), road('residential', { bridge: 'yes' }), road('residential', { tunnel: 'yes' }), road('footway')]) assert.equal(parkingOffset(r), null); });
+ok('a street is the same every visit', () => assert.deepEqual(plan(tile([road('residential')]), 'capetown', H, far, yes), plan(tile([road('residential')]), 'capetown', H, far, yes)));
+ok('cars keep a car length apart and stay clear of other roads', () => { const p = plan(tile([road('tertiary', { lanes: '3', oneway: 'yes' })]), 'capetown', H, far, yes); assert(p.cars.length > 20); for (const a of p.cars) for (const b of p.cars) if (a !== b && Math.abs(a[2] - b[2]) < 1) assert(Math.abs(a[0] - b[0]) > 5.5); assert.equal(plan(tile([road('tertiary')]), 'capetown', H, () => 2, yes).cars.length, 0); });
+ok('nothing stands where it may not', () => { const p = plan(tile([road('primary')]), 'durban', H, far, () => false); assert.equal(p.cars.length + p.trees.length + p.poles.length + p.small.length + p.boards.length, 0); });
+ok('wires join neighbouring poles only', () => { for (let id = 1; id < 60; id++) for (const [a, b] of plan(tile([road('residential', { id })]), 'other', H, far, yes).wires) assert(Math.hypot(a[0] - b[0], a[2] - b[2]) < 48); });
+ok('every brand is a full record and every car a known body', () => { for (const a of ADS) assert.equal(a.length, 5); for (let i = 0; i <= 20; i++) assert(['sedan', 'hatch', 'suv', 'bakkie', 'taxi'].includes(modelFor(i / 20))); });
+console.log(`${n} passed`);
