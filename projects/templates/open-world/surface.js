@@ -80,7 +80,7 @@ function pave(g, n, data) {
 
 export class SurfaceMap {
   constructor(tileSize = 1000) { this.T = tileSize; this.tiles = new Map(); this.version = 0; }
-  addTile(tk, data, ox, oz) { const r = rasterizeTile(data, this.T); this.tiles.set(tk, { ...r, ox, oz, rev: ++this.version }); return r.counts; }
+  addTile(tk, data, ox, oz) { const r = rasterizeTile(data, this.T); this.tiles.set(tk, { ...r, rural: !!data.country && !data.town, ox, oz, rev: ++this.version }); return r.counts; }
   rebuildTile(tk, data) { const t = this.tiles.get(tk); if (!t) return null; return this.addTile(tk, data, t.ox, t.oz); }   // called after an edit that changes roads or buildings of that tile
   removeTile(tk) { this.tiles.delete(tk); }
   tileFor(x, z) { return this.tiles.get(Math.floor(x / this.T) + '_' + Math.floor(z / this.T)); }
@@ -112,7 +112,7 @@ export class SurfaceMap {
   /* the same raster for the ground shader: red where the ground is hard, green where feet and tyres keep the grass worn (beside roads, paths and walls) */
   groundPixels(tk) {
     const t = this.tiles.get(tk); if (!t) return null; const { n, g } = t, d = new Uint8Array(n * n * 4);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, c = g[q]; if (c === SURF.APRON) d[q * 4] = d[q * 4 + 2] = 255; else if (c === SURF.PLAZA || c === SURF.PAVEMENT || c === SURF.ROAD) d[q * 4] = 255; else if (c === SURF.BUILDING) { d[q * 4] = 128; let hard = 0; for (const e of [1, -1, n, -n, 2, -2, 2 * n, -2 * n]) if (g[q + e] === SURF.PLAZA) hard = 255; else if (g[q + e] === SURF.NONE) hard ||= 90; d[q * 4] = hard || 128; }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, c = g[q]; if (c === SURF.APRON) d[q * 4] = d[q * 4 + 2] = 255; else if (c === SURF.PLAZA || c === SURF.PAVEMENT || c === SURF.ROAD && !t.rural) d[q * 4] = 255; else if (c === SURF.BUILDING) { d[q * 4] = 128; let hard = 0; for (const e of [1, -1, n, -n, 2, -2, 2 * n, -2 * n]) if (g[q + e] === SURF.PLAZA) hard = 255; else if (g[q + e] === SURF.NONE) hard ||= 90; d[q * 4] = hard || 128; }
       if (c === SURF.PATH || c === SURF.PAVEMENT || c === SURF.BUILDING || c === SURF.ROAD) d[q * 4 + 1] = 255; }
     return { n, data: d };
   }

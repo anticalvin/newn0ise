@@ -28,9 +28,10 @@ function tableGeo() { if (_table) return _table; const parts = [[0, 0.72, 0, 0.8
   _table = new THREE.BufferGeometry(); _table.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); _table.setIndex(I); _table.computeVertexNormals(); return _table; }
 
 /* where a shop goes: a wall that faces the street, near its point on the map, with `want` metres of it still free. taken: edge -> [[from, to]] in metres, so two shops never share a piece of wall */
-export function shopWall(data, cent, x, z, maxD, free, roadNear, want, taken) {
+const HOLY = /^(church|cathedral|chapel|mosque|temple|synagogue)$/;   // no shopfronts on these
+export function shopWall(data, cent, x, z, maxD, free, roadNear, want, taken, holy = false) {
   const C = []; for (let bi = 0; bi < data.buildings.length; bi++) {
-    const [cx, cz] = cent[bi]; if (Math.abs(cx - x) > 90 || Math.abs(cz - z) > 90) continue; const p = data.buildings[bi].p, n = p.length / 2;
+    const [cx, cz] = cent[bi]; if (Math.abs(cx - x) > 90 || Math.abs(cz - z) > 90 || (!holy && HOLY.test(data.buildings[bi].k))) continue; const p = data.buildings[bi].p, n = p.length / 2;
     let turn = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; turn += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } const sg = turn > 0 ? 1 : -1;
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = p[i * 2] / 10, az = p[i * 2 + 1] / 10, ex = p[j * 2] / 10 - ax, ez = p[j * 2 + 1] / 10 - az, L = Math.hypot(ex, ez); if (L < 3.5) continue; const s = Math.max(0, Math.min(L, ((x - ax) * ex + (z - az) * ez) / L)), d = Math.hypot(x - ax - ex * s / L, z - az - ez * s / L); if (d <= maxD) C.push({ key: bi + ':' + i, ax, az, ux: ex / L, uz: ez / L, nx: sg * ez / L, nz: -sg * ex / L, L, s, d }); }
   }
@@ -97,8 +98,8 @@ export class Places {
       const k = poi.k, x = poi.x / 10, z = poi.z / 10;
       if (k === 'amenity:fuel') { this.fuel(g, poi, x, z, H, roadNear, add, disp, t); n++; continue; }
       if (slot >= MAX_SIGNS) continue;
-      const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken); if (!f) continue;
-      t.doors.push({ id: poi.id, k, n: poi.n, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz) });
+      const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken, k === 'amenity:place_of_worship'); if (!f) continue;
+      t.doors.push({ id: poi.id, k, n: poi.n, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz) }); if (k === 'amenity:place_of_worship') { n++; continue; }   // a door you can be sent to, not a shopfront
       const st = STYLE[k] || generic(k), w = f.w, H1 = e => H(f.px + f.nx * 1.2 + f.ux * e * w / 2, f.pz + f.nz * 1.2 + f.uz * e * w / 2), y0 = Math.max(H1(-1), H1(0), H1(1)), low = y0 - Math.min(H1(-1), H1(0), H1(1)) + .25;
       // sign: its own cell of the atlas, a quad on the facade facing out (u runs left to right as seen from the street)
       const col = slot % COLS, row = Math.floor(slot / COLS), px = col * AW, py = row * AH; slot++;

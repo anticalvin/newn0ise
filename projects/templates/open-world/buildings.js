@@ -60,7 +60,7 @@ function roofForm(b, area, n, top, xs, zs, cx, cz, hTotal) {
 
 /* Bays of a wall whose shop is open after dark, as [x, z] just outside the glass. The same rule the facade shader uses for its shutters (finish.js), so light falls only where a window is lit. */
 export function openShops(ax, az, bx, bz, nx, nz, bays, h, door, style, sd) {
-  const out = []; if (bays < 1 || style === 6 || style === 7 || Math.floor(h / 3.25 + .5) < 3) return out;
+  const out = []; if (bays < 1 || style >= 6 || Math.floor(h / 3.25 + .5) < 3) return out;
   for (let i = 0; i < bays; i++) { const q = sd * 23.1 + i * .71; if (!(door && i === Math.floor(bays / 2)) && q - Math.floor(q) < .5) continue; const t = (i + .5) / bays; out.push([ax + (bx - ax) * t + nx * 1.1, az + (bz - az) * t + nz * 1.1]); } return out;
 }
 function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front, shop = null) {
@@ -150,11 +150,11 @@ export function footprintGroundMin(xs, zs, height, seed = 1e9) {
 /* What kind of building it is, from its mapped use, height and size; its own number decides between the likely ones. */
 export function facadeStyle(b, h, area, tile = {}) {
   const k = b.k, r = hash(b.id * 17 + 3), pick = o => { let t = r * o.reduce((a, q) => a + q[1], 0); for (const [s, w] of o) if ((t -= w) <= 0) return s; return o[0][0]; };
-  if (k === 'industrial' || k === 'warehouse' || k === 'garage' || k === 'shed' || k === 'garages') return h > 10 && area < 900 ? 3 : 7; if (/^(church|cathedral|mosque|temple|synagogue|chapel)$/.test(k)) return 2;
+  if (k === 'industrial' || k === 'warehouse' || k === 'garage' || k === 'shed' || k === 'garages') return h > 10 && area < 900 ? 3 : 7; if (/^(church|cathedral|chapel)$/.test(k)) return 8; if (/^(mosque|temple|synagogue)$/.test(k)) return 2;
   if (h < 7.5 && (PITCHED.has(k) || area < 260)) return k !== 'yes' || area < 420 ? 6 : pick([[2, 4], [3, 2], [6, 3]]); if (k === 'apartments' || k === 'residential' || k === 'dormitory') return h > 9 ? pick([[5, 6], [3, 2], [2, 1], [0, 1]]) : pick([[3, 3], [2, 3], [5, 2]]);
   if (k === 'hotel') return pick([[5, 3], [4, 3], [1, 1], [2, 2]]); if (h > 45) return pick([[1, 5], [0, 3], [4, 4]]); if (h > 22) return pick([[1, 2], [0, 4], [4, 4], [5, 2], [3, 1]]); if (h > 11) return pick([[0, 2], [4, 2], [3, 3], [2, 4], [5, 2]]); void tile; return pick([[2, 6], [3, 3], [0, 1], [4, 1]]);
 }
-const STYLE_PAINT = { 0: [0xc9c4b8, 0xb5b0a5, 0xd8d3c6, 0xa49d92, 0xbfae98], 1: [0x3c4448, 0x4a4640, 0x2f3a40], 3: [0x9a5138, 0x8a4430, 0xa8674a, 0x7b4334, 0xb27c58, 0x94604a], 4: [0xd2c9b8, 0xa99e8e, 0xc6b79f, 0x8f8a82, 0xdcd6ca], 5: [0xe7dfcf, 0xd9c7a8, 0xe9e6de, 0xc99f7d, 0xb9c3bf], 7: [0x9aa3a6, 0xb7b2a5, 0x7f8f93, 0xa58f74, 0x8d9a86] };
+const STYLE_PAINT = { 0: [0xc9c4b8, 0xb5b0a5, 0xd8d3c6, 0xa49d92, 0xbfae98], 1: [0x3c4448, 0x4a4640, 0x2f3a40], 3: [0x9a5138, 0x8a4430, 0xa8674a, 0x7b4334, 0xb27c58, 0x94604a], 4: [0xd2c9b8, 0xa99e8e, 0xc6b79f, 0x8f8a82, 0xdcd6ca], 5: [0xe7dfcf, 0xd9c7a8, 0xe9e6de, 0xc99f7d, 0xb9c3bf], 7: [0x9aa3a6, 0xb7b2a5, 0x7f8f93, 0xa58f74, 0x8d9a86], 8: [0xf4f0e6, 0xece4d2, 0xd9c8a4, 0xf6f3ec, 0xc9b490] };
 const PLASTER_OLD = { capetown: [0xe9e2d0, 0xd9b98c, 0xc9886a, 0x9fb5ac, 0xe3cf9f, 0xb7c4cc, 0xd98f77, 0xf0ebe0], johannesburg: [0xd8c3a0, 0xb98a66, 0xcbb79d, 0xe2d6bf, 0xa9775a], durban: [0xf2e8cf, 0xa9cfc4, 0xf0c9a4, 0xe8b7a2, 0xd3dfd8, 0xf4dfa8] };
 function styleColour(wc, style, sd, region) { const p = style === 2 ? PLASTER_OLD[region] || PLASTER_OLD.capetown : STYLE_PAINT[style]; if (p) wc.setHex(p[Math.floor(sd * 997) % p.length]).offsetHSL(0, 0, (sd * 7.3 % 1 - .5) * .06); }
 /* A box standing on the building in world axes along one wall: ax,az..bx,bz is its back edge, d how far it stands out, y0..y1 its height. mark: 1 plain, 2 glass. */
@@ -225,7 +225,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
       if (Math.abs(A) > .68 * Math.abs(BA)) pushRoof(S, bx, bz, top, form, b, rc, gmin, BA > 0 ? 1 : -1, (bx[0] + bx[2]) / 2, (bz[0] + bz[2]) / 2); else { form.shape = 'flat'; pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz); }
     } else pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz);
     while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);
-    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style !== 6 && style !== 7 && b.h > 6.4 && sd < .78) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3); }
+    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style < 6 && b.h > 6.4 && sd < .78) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3); }
     while (S.style.length < S.base.length*2) S.style.push(style, sd);
     if (isPart) parts++;
   };

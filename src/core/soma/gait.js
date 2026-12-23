@@ -91,6 +91,8 @@ export class Gait {
     this.first = FIRST; if (up < 0) this.lift(this.f[first], hc);
   }
   stop() { this.walking = false; for (const f of this.f) if (f.mode === 1) { f.p0.copy(f.p); f.pitch0 = f.pitch; f.yaw0 = f.yaw; f.t = 0; f.u = 0; f.T = 0.2; f.clr = 0.02; f.gy = f.p.y; f.set = true; } }
+  // a planted foot stays on its own bit of floor when that floor changes height under it (finer ground streaming in, a lift), instead of holding the pelvis down at the old one
+  rest(f, ground, dt) { const y = ground(f.p.x, f.p.z), d = y - f.p.y; if (!(Math.abs(d) > 0.05)) return; f.p.y = Math.abs(d) > 0.6 ? y : f.p.y + d * (1 - Math.exp(-18 * dt)); }
   lift(f, hc) { f.mode = 1; f.u = 0; f.t = 0; f.p0.copy(f.p); if (hc) { f.rx = f.p.x - hc.x; f.rz = f.p.z - hc.z; } f.gy = f.p.y; f.pitch0 = f.pitch; f.yaw0 = f.yaw; f.set = false; }
   land(f, i, sp) { f.mode = 0; f.planted = 0; f.u = 0; f.p.x = f.p1.x; f.p.z = f.p1.z; f.p.y = f.p1.y; this.stepsMade++; this.first = 0; if (this.onStep) this.onStep(-i2s(i), sp); }
   // ---- travelling: both feet on the stride clock ----
@@ -101,7 +103,7 @@ export class Gait {
     const inc = Math.min(0.12, f0 * (1 + 3 * Math.max(0, over)) * dt); this.phase = frac(this.phase + inc);
     for (let i = 0; i < 2; i++) {
       const f = this.f[i], sg = i2s(i), ps = frac(this.phase + i * 0.5);
-      if (f.mode === 0) { f.planted += dt; f.ps = ps / k.duty; if (ps >= k.duty && f.planted > 0.05) this.lift(f, hc); else if (f.planted > 0.05 || ps < k.duty) continue; if (f.mode === 0) continue; }
+      if (f.mode === 0) { this.rest(f, ground, dt); f.planted += dt; f.ps = ps / k.duty; if (ps >= k.duty && f.planted > 0.05) this.lift(f, hc); else if (f.planted > 0.05 || ps < k.duty) continue; if (f.mode === 0) continue; }
       const wrapped = ps < k.duty && f.u > 0.35, u = wrapped ? 1 : clamp((ps - k.duty) / (1 - k.duty), 0, 1); f.u = Math.max(f.u, u); f.t += dt;
       const left = (1 - f.u) * (1 - k.duty) / f0, turn = clamp(this.yawRate * left, -0.6, 0.6), yw = yaw + turn, ct = Math.cos(turn / 2), st = Math.sin(turn / 2);
       const vx = this.vx * ct + this.vz * st, vz = this.vz * ct - this.vx * st, w = (G.hipX + 0.012) * (1 - 0.42 * k.run) + 0.05 * C.stance, ahead = travel * (0.4 - 0.02 * k.run);
@@ -130,7 +132,7 @@ export class Gait {
     const { yaw, G, Lc, stance, bal, ground } = C; let best = -1, bu = 1;
     for (let i = 0; i < 2; i++) {
       const f = this.f[i]; if (f.mode === 1) { f.t += dt; f.u = clamp(f.t / f.T, 0, 1); this.home(i, hc, yaw, G, stance, f.p1); this.catch(f, C); f.p1.y = ground(f.p1.x, f.p1.z); f.yaw1 = yaw + i2s(i) * 0.09; this.fly(f, 0); if (f.u >= 1) this.land(f, i, C.sp); continue; }
-      f.planted += dt; f.ps = 0; const hm = this.home(i, hc, yaw, G, stance, this.tmp[2]), err = Math.hypot(f.p.x - hm.x, f.p.z - hm.z), u = Math.max(err / 0.13, Math.abs(wrap(yaw - f.yaw)) / 0.6, err / (Lc * 0.5), bal > 0.6 ? (bal - 0.2) * 1.4 : 0);
+      this.rest(f, ground, dt); f.planted += dt; f.ps = 0; const hm = this.home(i, hc, yaw, G, stance, this.tmp[2]), err = Math.hypot(f.p.x - hm.x, f.p.z - hm.z), u = Math.max(err / 0.13, Math.abs(wrap(yaw - f.yaw)) / 0.6, err / (Lc * 0.5), bal > 0.6 ? (bal - 0.2) * 1.4 : 0);
       if (f.planted > (u > 2 ? 0.02 : 0.1) && u > bu) { bu = u; best = i; }
     }
     if (best >= 0 && this.f[1 - best].mode === 0 && this.f[1 - best].planted > (bu > 2 ? 0 : 0.06)) { const f = this.f[best]; this.lift(f); f.set = true; f.T = clamp(0.34 - 0.05 * (bu - 1), 0.22, 0.34); f.clr = 0.04; }

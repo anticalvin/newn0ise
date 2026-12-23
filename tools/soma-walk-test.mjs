@@ -46,3 +46,7 @@ test('a respawn or teleport takes the feet along', () => {
     for (const f of gait.f) assert.ok(Math.hypot(f.p.x - x, f.p.z - z) < 0.3 && Math.abs(f.p.y - y) < 0.05, 'a foot stayed behind');
   }
 });
+test('ground that rises or drops under a standing figure takes the planted feet with it', () => {
+  for (const by of [1.7, 0.4, -0.4]) { let y = 0; const r = walk({ seconds: 1, speed: () => 0 }), { gait, root } = r; root.position.set(0, 0, 0); const step = () => gait.update({ root, hips: root }, 1 / 60, { vf: 0, vs: 0 }, G, () => y, y + G.hipY); for (let i = 0; i < 60; i++) step(); const tall = gait.hipY - y;
+    y = by; root.position.y = by; for (let i = 0; i < 60; i++) step(); for (const f of gait.f) assert.ok(Math.abs(f.p.y - by) < 0.06, 'a foot stayed at ' + f.p.y.toFixed(2)); assert.ok(Math.abs(gait.hipY - by - tall) < 0.04, 'the hips sank to ' + (gait.hipY - by).toFixed(2)); }
+});
