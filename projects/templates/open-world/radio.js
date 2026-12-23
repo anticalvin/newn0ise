@@ -12,6 +12,13 @@ export const STATIONS = [
   { id: 'langpad', name: 'Langpad Radio', kind: 'Long-road guitar', bpm: 86, swing: .08, host: 'Hettie', songs: [['Padstal Lights', 'Riaan van der Vlei'], ['Windpump Waltz in Four', 'The Karoo Company'], ['N1 South', 'Marlize Botha'], ['Grondpad Home', 'Koppie & Klip']], root: 43, prog: [[0, 7, 12, 16, 19], [-3, 4, 9, 12, 16], [5, 12, 17, 21, 24], [7, 14, 19, 23, 26]] },
   { id: 'talk', name: 'Stoep Talk', kind: 'News and calls', bpm: 72, swing: 0, host: 'Nomfundo', talk: true, songs: [['The Morning Stoep', 'Nomfundo Dube']], root: 45, prog: [[0, 7, 12], [-4, 3, 8], [-2, 5, 10], [0, 7, 12]] }
 ];
+// Official online players; automatic only on an active, sound-enabled cabin entry. Never persist or prefetch.
+export const LIVE_STATIONS = Object.freeze([
+  { id: 'uct', name: 'UCT Radio', url: 'https://iframe.iono.fm/s/36' },
+  { id: 'kaya', name: 'Kaya 959', url: 'https://iframe.iono.fm/s/82' },
+  { id: 'ecr', name: 'East Coast Radio', url: 'https://iframe.iono.fm/s/13' },
+  { id: 'jacaranda', name: 'Jacaranda FM', url: 'https://iframe.iono.fm/s/17' }
+].map(Object.freeze));
 const SONG = 40, BREAK = 5;   // bars of music, then bars of talk
 export const barLen = s => 240 / s.bpm;
 /* what is on at clock time t: the song, how far in, or the break between two songs */
@@ -53,22 +60,67 @@ export function say(s, n, facts = {}) {
 }
 
 export class Radio {
-  constructor(w) { this.w = w; this.on = false; this.t0 = 7919; this.next = -1; this.line = ''; }
+  constructor(w) { this.w = w; this.on = false; this.t0 = 7919; this.next = -1; this.line = ''; this.liveChoice = null; this.liveFrame = null; this.liveMode = 'auto'; this.preferredLive = null; this.cabinSeen = false; this.liveFallback = false; }
   get me() { return this.w.life.daily.me; }
   get station() { return STATIONS[this.me.radio ?? 0] || null; }
   /* a radio needs a dashboard: cars, aeroplanes and motor boats, not bikes, kayaks or sails */
   has() { const w = this.w; return w.driving || (w.tour.item && w.tour.item.c.kind !== 'bike') || (w.launch.root.visible && !w.launch.c.paddle && !w.launch.c.sail && !w.launch.c.hop); }
   now() { return this.t0 + performance.now() / 1000; }
-  activeStation() { const w = this.w; return this.has() && !w.home && !w.a.ui.modalOpen?.() ? this.station : null; }
+  activeStation() { const w = this.w; return this.liveMode !== 'off' && (!this.liveChoice || this.liveFallback) && this.has() && !w.home && !w.a.ui.modalOpen?.() ? this.station : null; }
   quiet() { const w = this.w; return !!(w.play.panel || w.shell.paused || w.a.map?.el?.classList.contains('on')); }
+  liveEligible() {
+    const w = this.w, fx = w.a.fx;
+    return !!(w.active && w.ready && w.mode === 'play' && !w.god && !w.profile && this.has() && !w.home && !w.a.ui.modalOpen?.() && !this.quiet() && fx?.sound && fx.audio?.state === 'running' && globalThis.navigator?.onLine !== false);
+  }
+  // The driver can opt out of online radio for this session. Each actual cabin
+  // entry tries once; a pause/map/mute/disconnect never triggers an auto-retry.
+  maybeAutoLive(host) {
+    const w = this.w, cabin = !!(w.active && w.ready && w.mode === 'play' && !w.god && !w.profile && this.has() && !w.home);
+    if (!cabin) { this.cabinSeen = false; return false; }
+    if (this.cabinSeen) return false;
+    if (!w.a.fx.sound || this.liveMode !== 'auto' || this.me.radio === -1 && !this.preferredLive) { this.cabinSeen = true; return false; }
+    // Game sound unlock is from user input. Do not load an external player
+    // before the game is activated by its player.
+    if (w.a.fx.audio?.state !== 'running') return false;
+    this.cabinSeen = true;
+    if (!this.liveEligible()) { this.liveFallback = true; return false; }
+    return this.connectLive(this.preferredLive || ({capetown:'uct',johannesburg:'kaya',durban:'ecr'}[w.regionKey] || 'jacaranda'), host, true);
+  }
+  connectLive(id, host, automatic = false) {
+    const s = LIVE_STATIONS.find(x => x.id === id);
+    if (!s || !host?.ownerDocument || !this.liveEligible()) return false;
+    if (this.liveFrame && this.liveChoice === s) return true;
+    this.disconnectLive(); this.liveChoice = s; this.liveMode = 'auto'; this.liveFallback = false; if (!automatic) this.preferredLive = s.id; this.hush(); this.next = -1; this.said = null;
+    if (this.bus) this.bus.gain.setTargetAtTime(0, this.bus.context.currentTime, .015);
+    const frame = host.ownerDocument.createElement('iframe');
+    frame.title = s.name + ' · official iono.fm player';
+    frame.width = '100%'; frame.height = '115';
+    frame.setAttribute('allow', 'autoplay'); frame.setAttribute('referrerpolicy', 'no-referrer');
+    frame.style.cssText = 'display:block;width:100%;height:115px;border:0;border-radius:8px';
+    frame.addEventListener?.('error', () => { if (this.liveFrame === frame) { this.disconnectLive(); this.liveFallback = true; } }, { once: true });
+    frame.src = s.url; host.append(frame); this.liveFrame = frame;
+    this._onOffline = () => { this.disconnectLive(); this.liveFallback = true; };
+    globalThis.window?.addEventListener('offline', this._onOffline, { once: true });
+    return true;
+  }
+  disconnectLive() {
+    if (this.liveFrame) { this.liveFrame.remove(); this.liveFrame = null; }
+    if (this._onOffline) globalThis.window?.removeEventListener('offline', this._onOffline);
+    this._onOffline = null;
+  }
+  checkLive() { if (this.liveFrame && !this.liveEligible()) { this.disconnectLive(); this.liveFallback = true; } if (!this.has()) this.cabinSeen = false; }
+  stopLive() { this.disconnectLive(); this.liveMode = 'off'; this.liveFallback = false; }
+  offlineRadio() { this.disconnectLive(); this.liveChoice = null; this.liveMode = 'game'; this.liveFallback = false; this.next = -1; this.said = null; }
   priority() { const fx = this.w.a.fx; return !!(fx?.sound && fx.audio?.state === 'running' && this.activeStation() && !this.quiet()); }
-  tune(d) { if (!this.has()) return false; const n = STATIONS.length + 1; this.me.radio = (((this.me.radio ?? 0) + 1 + d + n) % n) - 1; this.next = -1; this.hush(); const s = this.station; this.w.say(s ? `${s.name} · ${s.kind}` : 'Radio off', 2200); this.w.life.save(); this.static_(); return true; }
+  selectGame(i) { if (!this.has() || !Number.isInteger(i) || i < -1 || i >= STATIONS.length) return false; this.offlineRadio(); this.me.radio = i; this.hush(); const s = this.station; this.w.say(s ? `${s.name} · ${s.kind}` : 'Radio off', 2200); this.w.life.save(); this.static_(); return true; }
+  tune(d) { const n = STATIONS.length + 1; return this.selectGame((((this.me.radio ?? 0) + 1 + d + n) % n) - 1); }
   static_() { const fx = this.w.a.fx; if (fx?.sound && fx.audio?.state === 'running') fx.noise(.22, 1800, 3400, .7, .07); }
-  label() { if (!this.has()) return ''; const s = this.station; if (!s) return 'Radio off · press .'; const a = onAir(s, this.now()); return s.name + ' · ' + (a.talk ? s.host : a.title + ', ' + a.artist); }
+  label() { if (!this.has()) return ''; if (this.liveMode === 'off') return 'Radio off · press .'; if (this.liveChoice && !this.liveFallback) return this.liveChoice.name + (this.liveFrame ? ' · online player' : ' · disconnected'); const s = this.station; if (!s) return 'Radio off · press .'; const a = onAir(s, this.now()); return (this.liveFallback ? 'Game fallback · ' : '') + s.name + ' · ' + (a.talk ? s.host : a.title + ', ' + a.artist); }
   facts() { const w = this.w, me = this.me, L = Object.values(me.laps || {}); return { hour: w.a.env.p.time, place: w.region?.name || '', wanted: w.police?.stars || 0, laps: L.length ? Math.floor(Math.min(...L) / 60) + ':' + String(Math.round(Math.min(...L) % 60)).padStart(2, '0') : 0, helped: Object.keys(w.life.D?.done || {}).length, towns: Object.keys(w.life.D?.towns || {}).length, wind: w.a.env.p.wind }; }
   hush() { if (this.spoke) { try { speechSynthesis.cancel(); } catch { /* no voices */ } this.spoke = false; } }
   speak(text) { this.line = text; this.lineT = 9; this.w.say('“' + text + '”', 6500); try { const v = speechSynthesis.getVoices().filter(v => v.localService && /^en/i.test(v.lang)), pick = v.find(q => /en.ZA/i.test(q.lang)) || v.find(q => /en.GB/i.test(q.lang)) || v[0]; if (!pick || !this.w.a.fx.sound) return; const u = new SpeechSynthesisUtterance(text); u.voice = pick; u.rate = 1.02; u.volume = .75; speechSynthesis.speak(u); this.spoke = true; } catch { /* no voices: the words are on screen */ } }
   update(dt) {
+    this.checkLive();
     const w = this.w, fx = w.a.fx, s = this.activeStation(), C = fx?.sound && fx.audio?.state === 'running' ? fx.audio : null;
     if (this.lineT > 0) this.lineT -= dt; if (!s || !C || this.quiet()) { if (this.bus) { this.bus.gain.setTargetAtTime(0, this.bus.context.currentTime, .08); } this.hush(); this.next = -1; this.said = null; return; }
     if (!this.bus) { this.bus = C.createGain(); this.bus.gain.value = 0; const lo = C.createBiquadFilter(), hi = C.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 160; lo.gain.value = 3; hi.type = 'lowpass'; hi.frequency.value = 9000; this.bus.connect(lo); lo.connect(hi); hi.connect(fx.out); }
@@ -91,5 +143,5 @@ export class Radio {
       case 'sax': case 'slide': { const b = filt('bandpass', v === 'sax' ? 1150 : 1700, .9), o = osc('sawtooth', f * (v === 'sax' ? .97 : .94), vel * .52, .035, len + .1, f, b), l = C.createOscillator(), g = C.createGain(); l.frequency.value = 5.3; g.gain.value = f * .009; l.connect(g); g.connect(o.frequency); l.start(t + .1); l.stop(t + len + .12); break; }
     }
   }
-  dispose() { this.hush(); this.bus?.disconnect(); this.bus = null; }
+  dispose() { this.disconnectLive(); this.liveChoice = this.preferredLive = null; this.liveMode = 'auto'; this.liveFallback = this.cabinSeen = false; this.hush(); this.bus?.disconnect(); this.bus = null; }
 }
