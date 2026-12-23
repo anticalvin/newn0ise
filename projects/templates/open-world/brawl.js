@@ -249,7 +249,7 @@ export class Brawl {
     const own=this.roll?{act:'dodge',actT:this.roll.t}:this.reel>0?{act:this.reelAct,actT:this.reelT}:null; if (own) return { speed:w.speed, vf:0, vs:0, streetWalk:true, ground, onGround:w.onGround, vy:w.vy||0, depth:0, ...lean, prof:'player', stance:1, ...own, actHold:false, blocking:false };
     const yaw=w.yaw, vf=w.vx*Math.sin(yaw)+w.vz*Math.cos(yaw),vs=w.vx*Math.cos(yaw)-w.vz*Math.sin(yaw);
     if (!this.act && !this.stance && this.weapon === 'fists') {
-      return {speed:w.speed,vf,vs,streetWalk:true,depth:0,...lean,hands,look:this.w.bumps.look,prof:'player',stance:0,actT:0,onGround:w.onGround,vy:w.vy,swim:w.swim||0,
+      return {speed:w.speed,vf,vs,streetWalk:true,depth:0,...lean,hands,look:this.w.bumps.look,prof:'player',stance:0,actT:0,onGround:w.onGround,vy:w.vy,swim:w.swim||0,dive:w.dive||0,
         ground};
     }
     return { speed: w.speed, vf, vs, streetWalk:true, ground, onGround: w.onGround, vy: w.vy || 0, depth: 0, ...lean, prof: 'player', stance: this.weapon === 'fists' && this.stance > 0 ? 1 : 0, act: this.act, actT: this.actT / (this.act && this.move.tempo || 1), actHold: false, blocking: this.guarding(),

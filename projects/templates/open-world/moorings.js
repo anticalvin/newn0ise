@@ -65,7 +65,7 @@ export class Moorings {
   /* every boat rides the water under it: each frame close by, now and then further off */
   float(f, H) {
     this.tick = (this.tick || 0) + 1; let n = 0; for (const c of this.cells.values()) { n++; if (!c.g.visible || (Math.hypot(c.x - f.x, c.z - f.z) > 260 && (this.tick + n) % 8)) continue;
-      for (const m of c.g.children) { m.userData.l.forEach((b, i) => { const k = SCALE[b.id] || 1, { y, pitch } = sit(b.id, b.x, b.z, b.rect.u, b.rect.v, H, _o); _e.set(pitch, b.yaw, 0); m.setMatrixAt(i, _m.compose(_p.set(b.x - c.x, y, b.z - c.z), _q.setFromEuler(_e), _s.setScalar(k))); }); m.instanceMatrix.needsUpdate = true; } }
+      for (const m of c.g.children) { m.userData.l.forEach((b, i) => { const k = SCALE[b.id] || 1, { y, pitch } = sit(b.id, b.x, b.z, b.rect.u, b.rect.v, H, _o); (b.at ||= {}).y = y; _e.set(pitch, b.yaw, 0); m.setMatrixAt(i, _m.compose(_p.set(b.x - c.x, y, b.z - c.z), _q.setFromEuler(_e), _s.setScalar(k))); }); m.instanceMatrix.needsUpdate = true; } }
   }
   blocks(x, z, r) { for (const { rect: q } of this.boats) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx * q.u + dz * q.v) < q.l + r && Math.abs(dx * q.v - dz * q.u) < q.b + r) return true; } return false; }
   boxes(x, z, r = 12) { return this.boats.filter(b => Math.abs(b.x - x) < r && Math.abs(b.z - z) < r).map(({ rect: q }) => { const a = Math.atan2(q.u, q.v) / 2; return { c: [q.x, .3, q.z], h: [q.b * .8, 1.1, q.l * .92], q: [0, Math.sin(a), 0, Math.cos(a)] }; }); }

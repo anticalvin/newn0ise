@@ -48,6 +48,7 @@ import { Clutter } from './clutter.js';
 import { Graffiti } from './graffiti.js';
 import { Smash } from './smash.js';
 import { Crashes } from './crash.js';
+import { Afloat } from './afloat.js';
 import { applyStyle } from './style.js';
 import { Fences } from './fences.js';
 import { Steeples } from './steeples.js';
@@ -142,7 +143,7 @@ export class GeoWorld {
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(240000, 240000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b4552, roughness: 0.06, metalness: 0.25 }));
     sea.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSea = position.xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('void main() {', 'void main() {\nif (dot(vSea, vSea) < 2.6e6) discard;'); };   // only out where the real sea ends: nearer in it showed through at the tide line
     sea.position.y = -0.4; sea.receiveShadow = false; this.sea = sea; this.group.add(sea);   // cheap far water, under the Gerstner ocean
-    this.ocean = new GeoOcean(this); this.summit = new Summit(this); this.ranger = new Ranger(this); this.play = new StreetPlay(this); this.life = new Life(this); this.shell = new Shell(this); this.cape=new CapeLife(this); this.landmarks = new Set(ICONS.keys());   // OSM building ids replaced by authored assets (T4); the footprint and coordinates stay untouched
+    this.ocean = new GeoOcean(this); this.afloat = new Afloat(this); this.summit = new Summit(this); this.ranger = new Ranger(this); this.play = new StreetPlay(this); this.life = new Life(this); this.shell = new Shell(this); this.cape=new CapeLife(this); this.landmarks = new Set(ICONS.keys());   // OSM building ids replaced by authored assets (T4); the footprint and coordinates stay untouched
   }
   // ---------- coordinates ----------
   get sx() { return this.walker.x - this.origin.x; } get sz() { return this.walker.z - this.origin.z; }
@@ -152,7 +153,7 @@ export class GeoWorld {
     // The camera spring must stay in the same physical location.
     this.a.cam.target.x+=this.origin.x-x;
     this.a.cam.target.z+=this.origin.z-z;
-    this.origin.x = x; this.origin.z = z; this.grainU.uOrg.value.set(x, z);
+    this.ocean?.water.wake.move(this.origin.x - x, this.origin.z - z); this.origin.x = x; this.origin.z = z; this.grainU.uOrg.value.set(x, z);
     if(this.home) this.home.group.position.set(this.home.x-x,this.home.y,this.home.z-z); this.stats.rebases++;
     for (const t of this.tiles.values()) if (t.group) t.group.position.set(t.ox - x, 0, t.oz - z);
     this.horizon?.update(this); this.placeFar(); this.props.position.set(-x, 0, -z); this.wilds.rebase(); this.placeCountry();
@@ -788,7 +789,7 @@ export class GeoWorld {
       const key=a.input.keys.has('u');
       if(key&&!this.panelKey)this.panel();
       this.panelKey=key;
-      const swimming=w.swimming;
+      const swimming=w.swimming; this.afloat.dive(dtc,inp);
       if (this.god) this.flyGod(dt, inp, mvx, mvz);
       else if (this.tour.mode) {
         if (!this.ui_blocked && !a.map?.el?.classList.contains('on')) this.tour.step(dtc,inp);
@@ -818,15 +819,15 @@ export class GeoWorld {
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
       (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); this.life.update(dt);
       if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);
-      if (w.swimming && w.speed > .5 && (this.strokeTimer = (this.strokeTimer || 0)-dtc) <= 0) {
+      if (w.swimming && !(w.dive > .5) && w.speed > .5 && (this.strokeTimer = (this.strokeTimer || 0)-dtc) <= 0) {
         this.strokeTimer = .52 / Math.max(1,w.speed*.7);
         this.strokeSide = -(this.strokeSide || 1);
         const side = this.strokeSide*.38;
-        this.ocean.water.splash(w.x-this.origin.x+side*Math.cos(w.yaw),w.z-this.origin.z-side*Math.sin(w.yaw),.54);
+        { const ax=w.x+side*Math.cos(w.yaw)+Math.sin(w.yaw)*.7,az=w.z-side*Math.sin(w.yaw)+Math.cos(w.yaw)*.7; this.ocean.water.splash(ax-this.origin.x,az-this.origin.z,.12); this.afloat.toss(ax,this.ocean.heightAt(ax,az),az,2+Math.round(w.speed*2),.8+w.speed*.3,.5,w.vx*.4,w.vz*.4,.05); }
       }
       if(!swimming&&w.swimming){
-        this.ocean.water.splash(w.x-this.origin.x,w.z-this.origin.z,1.8);
-        this.say('Swim · F to board a speedboat');
+        this.afloat.splash(w.x,w.z,Math.min(2.4,.8+Math.max(0,-w.vy)*.25));
+        this.say('Hold C to dive · F for a speedboat');
       }
       this.car.apply(this.origin.x, this.origin.z);
       this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }
@@ -862,8 +863,8 @@ export class GeoWorld {
     }else{
     a.character.root.rotation.z=0;
     const swim=this.driving?0:(w.swim||0);
-    a.character.root.rotation.x=swim*(.28+.92*Math.min(w.speed/1.5,1));
-    a.character.root.position.set(px, w.y+.83*swim*Math.min(w.speed/1.5,1), pz); a.character.root.rotation.y = w.yaw; const cst = this.ready && !this.driving ? this.brawl.charState(w) : w.speed; this.life.daily.pose(cst); a.character.update(dt, cst, w.onGround, 0, w.vy); this.life.daily.late(w.yaw);
+    const flat=Math.min((w.speed+Math.abs(w.dv||0)*(w.dive>.2?1:0))/1.5,1); a.character.root.rotation.x=swim*(.16+1.1*flat+(w.dive>.2?clamp(w.dv||0,-1,1)*.42:0));
+    a.character.root.position.set(px, w.y+.83*swim*flat, pz); a.character.root.rotation.y = w.yaw; const cst = this.ready && !this.driving ? this.brawl.charState(w) : w.speed; this.life.daily.pose(cst); a.character.update(dt, cst, w.onGround, 0, w.vy); this.life.daily.late(w.yaw);
     }
     a.player.pos.set(px, w.y, pz); a.player.yaw = w.yaw; a.player.vel.set(0, 0, 0);
     }
@@ -896,8 +897,8 @@ export class GeoWorld {
     const cp = Math.cos(c.pitch), cam = a.camera; cam.position.set(c.target.x + Math.sin(c.yaw) * cp * dist, c.target.y + Math.sin(c.pitch) * dist, c.target.z + Math.cos(c.yaw) * cp * dist);
     const shop = !this.home && !this.driving && !this.god && !this.tour.mode && !!this.life.stalls.inside(w.x, w.z, true); if (shop !== !!this.inShop) { this.inShop = shop; cam.near = shop ? .06 : .4; cam.updateProjectionMatrix(); if (!shop) a.character.root.visible = true; }   // a room this small is seen through your own eyes
     if (!this.god && !this.storeActive) this.boom(c.target, cam.position);
-    if(w.swimming || this.launch.root.visible)cam.position.y=Math.max(cam.position.y,this.ocean.heightAt(w.x,w.z)+.45);
-    const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + 0.9; if (cam.position.y < fl) cam.position.y = fl; cam.lookAt(c.target); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
+    if(w.swimming || this.launch.root.visible){const sea=this.ocean.heightAt(cam.position.x+this.origin.x,cam.position.z+this.origin.z);cam.position.y=w.swimming&&w.dive>.6?Math.min(cam.position.y,sea-.25):Math.max(cam.position.y,sea+.45);}
+    const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + (w.dive > .6 ? .35 : 0.9); if (cam.position.y < fl) cam.position.y = fl; cam.lookAt(c.target); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
     if(this.home&&this.shell.tv.focusCamera(cam)){
       // Television-only camera: same world mesh/video, no avatar obstruction.
       a.character.root.visible=false;
@@ -915,7 +916,7 @@ export class GeoWorld {
     }
     else if (!this.driving && !this.god && Math.hypot(cam.position.x - px, cam.position.z - pz) < .72 && cam.position.y < w.y + 2.1) a.character.root.visible = false;   // backed against a wall: look past yourself, not through yourself
     if(!this.shell.tv.focused)this.play.camera(cam,dt,inp);
-    this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.ocean.update(dt, cam);
+    this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.afloat.update(Math.min(dt, .05)); this.ocean.update(dt, cam);
     if (this.ready && !this.god) { this.brawl.update(dt); this.graffiti.update(dt); (this.smash ||= new Smash(this)).update(Math.min(dt, .05)); }
     a.env.update(dt, cam, c.target); this.summit.late(); a.entities.tick(dt);
     this.shell.update(dt);

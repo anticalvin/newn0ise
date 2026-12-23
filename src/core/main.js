@@ -108,7 +108,7 @@ startup?.stage('Loading the engine…');
 await rustReady;   // Rust/WASM kernels (engine/); on failure every system keeps its JS path
 startup?.stage('Setting up the workspace…');
 const terrain = new Terrain(shared);
-const water = new Water(shared, terrain, env);
+const water = new Water(shared, terrain, env); water.renderer = renderer;
 const palms = new Palms(shared, terrain), grass = new Grass(shared, terrain);
 let player;   // the player is an Actor (actor.js), created once the physics, combat and FX layers exist
 const boulders = new Boulders(scene, shared, terrain, water);
@@ -577,7 +577,7 @@ function frame(now) {
   app.shooter.update(dt); app.engine.tick(dt); app.guns.render(dt);
   app.grab.setHover(input.cursorNdc(v3), (explore || app.tool === 'grab') && !input.pointers.size && !startOpen && !app.shooter.active && !app.driving && !app.guns.cur); app.grab.render(now);
   app.hud.update(dt); app.gamemode.tick(); fx.update(dt, renderer); app.lab.update(alpha);
-  entities.tick(dt); app.streaming.tick(dt); app.weather.update(dt, camera); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); app.sandw.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
+  entities.tick(dt); app.streaming.tick(dt); app.weather.update(dt, camera); water.rain = app.weather.rain; if (!app.geo?.active) for (const p of new Set([player, ...(app.combat?.actors || [])])) if (p?.alive && p.depth > .08 && p.pos) water.wake.body(p, p.pos.x, p.pos.z, p.yaw || 0, .3 * (p.scale || 1), .34 * (p.scale || 1), Math.min(.14, p.depth * .18), .2); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); app.sandw.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
   if (sand.mesh.visible) sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
   if (app.geo?.switching && app.geo.driving) { app.phone.render(); tele.tick(now); return; }   // the ground is being swapped under a moving car: keep the last picture up instead of an empty world
   if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
