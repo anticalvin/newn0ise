@@ -84,7 +84,7 @@ export class Ranger {
     if (Math.abs((this.rainSet || 0) - e.rain) > 0.05) { this.rainSet = e.rain; a.core.exec({ cmd: 'weather.set', rain: e.rain }); }
     this.fogMul = 1 + (1 - e.vis) * 1.2;
   }
-  toast(msg, ms = 3000) { if (this.lastToast === msg && this.t - (this.toastT || -99) < 6) return; this.lastToast = msg; this.toastT = this.t; this.w.say(msg, ms); if (this.toastEl) { this.toastEl.textContent = msg; this.toastEl.dataset.on = '1'; clearTimeout(this._tt); this._tt = setTimeout(() => { this.toastEl.dataset.on = '0'; }, ms); } }
+  toast(msg, ms = 3000) { if (this.lastToast === msg && this.t - (this.toastT || -99) < 6) return; this.lastToast = msg; this.toastT = this.t; if (!this.asked && !this.cityHike) return; this.w.say(msg, ms); if (this.toastEl) { this.toastEl.textContent = msg; this.toastEl.dataset.on = '1'; clearTimeout(this._tt); this._tt = setTimeout(() => { this.toastEl.dataset.on = '0'; }, ms); } }
   ensureHud() {
     if (this.hud) return; const el = document.createElement('div'); el.className = 'ranger-hud'; el.hidden = true;
     el.innerHTML = `<style>.ranger-hud{position:fixed;top:68px;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));z-index:30;color:#fff;font:500 12px/1.3 system-ui,sans-serif;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.5)}
@@ -101,7 +101,8 @@ export class Ranger {
     for (const b of el.querySelectorAll('button')) b.addEventListener('pointerdown', e => e.stopPropagation());
   }
   hudTick() {
-    if (this.acc.hud < 0.15) return; this.acc.hud = 0; this.ensureHud(); const h = this.hud, w = this.w, wk = w.walker; h.hidden = !!w.god || w.driving || !!w.tour?.mode || w.launch.root.visible || !this.route; if (h.hidden) return; const $ = s => h.querySelector(s);
+    if (this.acc.hud < 0.15) return; this.acc.hud = 0; this.ensureHud(); const h = this.hud, w = this.w, wk = w.walker; h.hidden = !!w.god || w.driving || !!w.tour?.mode || w.launch.root.visible || !this.route || !(this.asked || this.cityHike);   // the climb is offered in the pause screen, never pushed on a walker
+    if (h.hidden) return; const $ = s => h.querySelector(s);
     $('#rk-time').textContent = this.phase === 'idle' ? '--:--' : fmtTime(this.phase === 'ascent' ? this.elapsed || 0 : this.result ? this.result.secs : 0);
     $('#rk-wx').textContent = ({ clear: 'Clear', breezy: 'Breezy', tablecloth: 'Overcast', rain: 'Rain' })[this.env.state] + ' · wind ' + Math.round(this.env.wind * 100) + '%';
     const st = this.stamina, bar = $('#rk-st'); bar.style.width = st.v + '%'; bar.className = st.exhausted ? 'out' : st.v < 30 ? 'low' : '';
@@ -111,7 +112,7 @@ export class Ranger {
     $('#rk-start').textContent = this.phase === 'ascent' ? 'Restart' : 'Start timed ascent';
   }
   status() { const wk = this.w.walker; return { ok: true, active: this.active, region: this.regionKey, phase: this.phase, planned: !!this.route, timeSecs: this.phase === 'ascent' ? +(this.elapsed || 0).toFixed(1) : this.result ? +this.result.secs.toFixed(1) : 0, peak: this.peak && { x: Math.round(this.peak.x), z: Math.round(this.peak.z), h: Math.round(this.peak.h), gain: Math.round(this.peak.gain), distM: Math.round(Math.hypot(this.peak.x - wk.x, this.peak.z - wk.z)) }, checkpoints: this.route ? this.route.stations.map(s => ({ id: s.id, reached: this.reached.has(s.id), s: Math.round(s.s) })) : [], stamina: +this.stamina.v.toFixed(1), weather: { ...this.env }, dassies: this.dassies.length, birds: this.birds.length, result: this.result, progress: { ...this.progress } }; }
-  command(c) {
+  command(c) { this.asked = true;
     switch (c.cmd) {
       case 'world.peak.status': return this.status();
       case 'world.peak.plan': this.cityHike = !!this.regionKey; return this.plan();

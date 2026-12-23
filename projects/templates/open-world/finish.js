@@ -76,6 +76,8 @@ export const facadeFinish = `
     float rain=smoothstep(.14,.27,abs(f.x-.5))*(1.-smoothstep(.27,.36,abs(f.x-.5)));
     diffuseColor.rgb*=1.-.24*(1.-smoothstep(.18,.58,top))-.22*rain*weather;
     if(top<.25) diffuseColor.rgb = top<.17 ? trim : diffuseColor.rgb*.48;
+    // Once a window is only a few pixels wide the pattern shimmers: settle to the wall and glass it averages to.
+    vec3 wall=diffuseColor.rgb; float settle=smoothstep(.07,.34,max(fwidth(cell.x),fwidth(cell.y)));
     if(uDetail>.5 && height>=0. && top>.3 && abs(vFacade.w)>.5){
       bool door = vFacade.w>0. && id.y==0. && id.x==floor(vFacade.w*.5);
       bool tower = rows>=5.;
@@ -127,6 +129,9 @@ export const facadeFinish = `
         }
       }
       if(!door && d.x<.057 && abs(f.y-bottom+.032)<.022) diffuseColor.rgb=trim;
+      vec3 pane=mix(vec3(.05,.075,.1),vec3(.2,.3,.39),.62-.5*uNight);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(wall*.86,pane,rows>=5.?.52:.27),settle*.9);
+      winLit=mix(winLit,uNight*.055,settle*.55);
     }
   } else {
     diffuseColor.rgb *= .86+.14*step(.12,fract(vLocal.y*3.5))+.28*grain;

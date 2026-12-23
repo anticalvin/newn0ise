@@ -186,13 +186,21 @@ export function buildGeometry(tile, height, filter, opt = {}) {
 }
 
 const GRAIN_GLSL = '\nuniform vec2 uOrg;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gh(i),gh(i+vec2(1.0,0.0)),f.x),mix(gh(i+vec2(0.0,1.0)),gh(i+vec2(1.0,1.0)),f.x),f.y);}';
+export const uSoil = { value: new THREE.Vector3(0.6, 0.5, 0.38) };   // shared: the earth colour of the region (identity.js)
+let _noLamps; const noLamps = () => { if (!_noLamps) { _noLamps = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat); _noLamps.needsUpdate = true; } return _noLamps; };
+/** Light on the ground from every street lamp of a tile, one texel per 2.5 m. The materials above read it, so a whole city is lit for the price of one texture lookup. */
+export function lampMap(lamps, size = 1000) {
+  const n = 400, k = n / size, R = 23, d = new Uint8Array(n * n);
+  for (const [x, , z] of lamps) for (let j = Math.max(0, Math.floor((z - R) * k)); j <= Math.min(n - 1, Math.ceil((z + R) * k)); j++) for (let i = Math.max(0, Math.floor((x - R) * k)); i <= Math.min(n - 1, Math.ceil((x + R) * k)); i++) { const e = Math.hypot((i + 0.5) / k - x, (j + 0.5) / k - z) / R; if (e >= 1) continue; const v = (1 - e * e) ** 2 * 250, q = j * n + i; d[q] = Math.min(255, d[q] + v * (1 - d[q] / 300)); }
+  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
 /* One material recipe for terrain, roads and buildings: vertex colours, a dithered fade-in (no popping when a tile streams in), and for buildings the facade shader. */
 export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 0.92, polygonOffset = 0, pit = null, org = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: 0.02, side });
   if (polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = -polygonOffset; m.polygonOffsetUnits = -polygonOffset; }
   const road = !!polygonOffset;
   if (road) m.defines = { CAPE_ROAD: 1 };
-  const u = { uGrain:{ value:grain() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 } }; m.userData.u = u;
+  const u = { uGrain:{ value:grain() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil }; m.userData.u = u;
   if (pit) Object.assign(u, pit);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
   m.customProgramCacheKey = () => (windows ? 'geo-tile-windows' : road ? 'geo-road' : 'geo-tile') + (pit ? '-pit' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
@@ -202,9 +210,9 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.0)).xyz; vWN=normalize(mat3(modelMatrix)*normal); vBase=aBase;');
     const pitCode = pit ? 'vec2 pd=vWP.xz-uPit.xy; float pc=cos(uPitYaw), ps=sin(uPitYaw); vec2 pl=vec2(pd.x*pc-pd.y*ps, pd.x*ps+pd.y*pc); if(abs(pl.x)<uPit.z && abs(pl.y)<uPit.w) discard;\n' : '';
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uFade; uniform float uDetail; uniform float uNight;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (org ? GRAIN_GLSL : '') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
+      .replace('#include <common>', '#include <common>\nuniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (org ? GRAIN_GLSL : '') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat winLit=0.0;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*vec3(1.0,0.78,0.45)*1.7;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*vec3(1.0,0.78,0.45)*1.7;\n{ float lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).r : 0.; totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .66, .33) * lampLight * lampLight * 5.2 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '1.') + '; }');
     const extra = windows ? 'varying vec4 vFacade;' : road ? 'varying vec3 vRoad;' : '';
     const attr = windows ? 'attribute vec4 aFacade;' : road ? 'attribute vec3 aRoad;' : '';
     const assign = windows ? 'vFacade=aFacade;' : road ? 'vRoad=aRoad;' : '';
@@ -214,6 +222,11 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
       '#include <color_fragment>\n'+(org ? '' : windows ? facadeFinish : groundFinish));
     if (org) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { vec2 gp = vWP.xz + uOrg; float n = gn(gp * 1.7) * 0.45 + gn(gp * 0.43) * 0.35 + gn(gp * 0.11) * 0.45; diffuseColor.rgb *= 0.84 + 0.3 * n;
+        // Bare earth breaks through the grass in patches, with pebbles and dead stalks up close.
+        float greenish = smoothstep(-.02, .05, diffuseColor.g - diffuseColor.r * .93), far = length(cameraPosition - vWP), near = 1. - smoothstep(14., 70., far);
+        float patchy = smoothstep(.54, .74, gn(gp * .071) * .55 + gn(gp * .31 + 9.) * .45); vec3 soil = uSoil * uSoil * (.55 + .7 * gn(gp * 2.3));
+        diffuseColor.rgb = mix(diffuseColor.rgb, soil, patchy * greenish * .62);
+        float peb = gn(gp * 9.7) * gn(gp * 23.); diffuseColor.rgb *= 1. + near * (peb * 1.5 - .38); diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * .8, near * greenish * .3 * step(.62, gn(gp * vec2(31., 13.)) * gn(gp * 5.) * 1.6));
         float steep = 1.0 - smoothstep(0.55, 0.95, vWN.y); float band = 0.5 + 0.5 * sin(vWP.y * 0.967 + gn(gp * 0.2) * 3.0); diffuseColor.rgb *= 1.0 - 0.2 * steep * band * (0.5 + 0.5 * gn(gp * 0.9)); }`);
   };
   return m;

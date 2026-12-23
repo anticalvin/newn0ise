@@ -110,8 +110,9 @@ export class Sim {
       }
     }
     if (a.gap !== undefined) { const des = 2 + a.v * 1.3; if (a.gap < des) vt = Math.min(vt, Math.max(0, (a.vl || 0) + (a.gap - 2) / 1.3)); }
+    if (a.yield !== undefined && !panic && !((a.stuck || 0) > 4)) vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, a.yield)));
     const ev = this.events.near(a.x, a.z, ['crash', 'hazard']); if (ev && ev.d > 3) vt = Math.min(vt, Math.max(2, base * (1 - 0.85 * ev.level)));
-    a.stuck = (a.v < 0.3 && vt < 0.3 && a.gap !== undefined && a.gap < 4 && !(a.redHold > T - 0.5)) ? (a.stuck || 0) + dt : Math.min(0, a.stuck || 0);   // queued behind someone (not at a red): audio honks after a few seconds
+    a.stuck = (a.v < 0.3 && vt < 0.3 && ((a.gap !== undefined && a.gap < 4) || a.yield !== undefined) && !(a.redHold > T - 0.5)) ? (a.stuck || 0) + dt : Math.min(0, a.stuck || 0);   // queued behind someone (not at a red): audio honks after a few seconds
     const dv = vt - a.v; a.v = Math.max(0, a.v + (dv > 0 ? Math.min(dv, 2 * L.acc * dt) : Math.max(dv, -6 * dt)));
     return a.v;
   }
@@ -174,7 +175,7 @@ export class Sim {
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
     const width=carriageWidth(e.r),lanes=laneInfo(e.r).lanes;
-    const side=a.kind==='car'?width*.5*(1-1/Math.max(1,lanes)):(e.cls.car?width/2+.9:.3);   // drive on the left, as in South Africa; walk on the pavement
+    const side=a.kerb?width/2+a.kerb:a.kind==='car'?width*.5*(1-1/Math.max(1,lanes)):(e.cls.car?width/2+.9:.3);   // drive on the left, as in South Africa; walk on the pavement
     const lx = hz, lz = -hx;                                                                  // left of the heading (x east, z south)
     a.x = A.x + dx * a.t + lx * side * (a.kind === 'car' ? 1 : -1) + (a.ox || 0); a.z = A.z + dz * a.t + lz * side * (a.kind === 'car' ? 1 : -1) + (a.oz || 0);   // ox / oz: knock-back from brawl.js
     a.yaw = Math.atan2(hx, hz); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true;
@@ -213,12 +214,25 @@ export class Sim {
       else { a.gap = undefined; a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
       if (a.kind === 'car') S.cars++; else S.peds++;
     }
+    this.contacts(cells);
     // keep distance (exactly stacked cars, e.g. a merge at a junction, are separated by letting the larger id yield): a near car stops if another car is within 7 m in front of it
     for (const list of cells.values()) for (const a of list) {
       const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw); a.gap = undefined;
       if (this.obs) { const b = this.obs, rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz; if (fwd > 0 && Math.abs(rx * hz - rz * hx) < 2.4 && fwd / (d || 1) > 0.8 && d < 30) { a.gap = d - 4.4; a.vl = Math.max(0, b.speed || 0); } }   // the player's vehicle is a leader too
       for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) { const o = cells.get((Math.floor(a.x / 14) + dx) + ',' + (Math.floor(a.z / 14) + dz)); if (o) for (const b of o) { if (b === a) continue; const rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz, lat = Math.abs(rx * hz - rz * hx); if ((d < 1 ? a.id > b.id : fwd > 0 && lat < 2.4 && fwd / d > 0.8) && d < 30) { const gap = d - 4.4; if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = b.v || 0; } } } }
     }
+  }
+  /* cars that cross paths: the later id gives way, and bodies that still meet push each other apart. A slow touch is a pause; a hard one leaves both standing with the crash other drivers slow for. */
+  contacts(cells) {
+    const T = this.time; for (const a of this.actors.values()) if (a.kind === 'car') a.yield = undefined;
+    for (const [k, list] of cells) { const [cx, cz] = k.split(',').map(Number); for (const a of list) for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) for (const b of cells.get((cx + dx) + ',' + (cz + dz)) || []) {
+      if (a.id >= b.id || a.kerb || b.kerb) continue; const rx = b.x - a.x, rz = b.z - a.z, d2 = rx * rx + rz * rz; if (d2 > 260) continue; const cos = Math.cos(a.yaw - b.yaw); if (this.actorFloor && Math.abs(this.actorFloor(a) - this.actorFloor(b)) > 1.65) continue;
+      if (Math.abs(cos) < 0.8 && a.v > 1 && b.v > 1) { const ax = Math.sin(a.yaw), az = Math.cos(a.yaw), bx = Math.sin(b.yaw), bz = Math.cos(b.yaw), det = ax * bz - az * bx, ta = (rx * bz - rz * bx) / det / a.v, tb = (rx * az - rz * ax) / det / b.v; if (ta > -0.4 && tb > 0.2 && Math.abs(ta - tb) < 1.1 && ta < 2.5) b.yield = Math.min(b.yield ?? 99, tb * b.v - 4.5); }   // both would be at the crossing point together
+      if (d2 > 36 || a.hitC > T || b.hitC > T || a.wreck > T || b.wreck > T) continue; const force = Math.max(impact(a, b), 0); if (force < 1.2) continue; a.hitC = b.hitC = T + 3;
+      const hard = a.panic > T || b.panic > T ? 5.5 : 10;   // a calm driver brakes in time for most of it
+      if (force < hard && cos > 0.8) continue;   // same lane: the following distance sorts it out
+      if (force < hard) { b.stopT = Math.max(b.stopT || 0, T + 1.1); continue; } const n = Math.sqrt(d2) || 1, p = Math.min(3.2, force * 0.22); a.vx = -rx / n * p; a.vz = -rz / n * p; b.vx = rx / n * p; b.vz = rz / n * p; a.wreck = b.wreck = T + 9 + this.rng(a) * 9; a.v = b.v = 0; this.stats0.pileups = (this.stats0.pileups || 0) + 1; this.events.emit('crash', b.x, b.z, { strength: Math.min(1, force / 15), radius: 45, ttl: 20, by: 'traffic' });
+    } }
   }
   /* write instances in scene space (origin subtracted). height(x,z) -> metres. */
   render(ox, oz, height, camLimit = 650) {

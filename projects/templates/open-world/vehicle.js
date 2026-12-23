@@ -66,7 +66,7 @@ export class Car {
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.lat = 0; this.aLong = 0; this.slip = 0; this.cls = VEHICLE_CLASSES.sedan; this.clsId = 'sedan'; this.steer = 0; this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.hue = 0.58; this.onRoad = true;
     if (physicsOnly) return;
     // one car model for the whole engine: the same carMesh the level car uses (the old hand-built box car here was a duplicate)
-    const g = new THREE.Group(), car = carMesh('#2d5fa8', this.cls.model); car.position.y = 0.9; g.add(car); this.mesh = car; this.bodyMat = car.userData.paint; this.wheels = car.userData.wheels;
+    const g = new THREE.Group(), car = carMesh(this.cls.color, this.cls.model); car.position.y = 0.86; g.add(car); this.mesh = car; this.bodyMat = car.userData.paint; this.wheels = car.userData.wheels;
     this.root = new THREE.Group(); this.root.add(g); this.model = g; this.root.visible = false;
   }
   // shared handling (profile 'drive.default', object id 'open-world.car'): the same layers as the level car
@@ -74,7 +74,7 @@ export class Car {
   setClass(id) {
     const C = VEHICLE_CLASSES[id]; if (!C) return false; this.cls = C; this.clsId = id; this.hRev = -1; this.mass = C.mass;
     const g = this.model; g.remove(this.mesh); this.mesh.traverse(n => { if (n.geometry) n.geometry.dispose(); });
-    const m = carMesh(C.color, C.model); m.scale.set(...C.scale); m.position.y = 0.9 * C.scale[1]; g.add(m); this.mesh = m; this.bodyMat = m.userData.paint; this.wheels = m.userData.wheels; this.root.userData.cls = id; return true;
+    const m = carMesh(C.color, C.model); m.scale.set(...C.scale); m.position.y = 0.8 * C.scale[1] + 0.06; g.add(m); this.mesh = m; this.bodyMat = m.userData.paint; this.wheels = m.userData.wheels; this.root.userData.cls = id; return true;
   }
   /* The project's own handling (drive.default plus project and object overrides, so a braking change in mechanics.set still reaches this car) times the class profile's multipliers. */
   handling() { if (this.hRev !== HANDLING.rev) { this.hInfo = HANDLING.forObject('drive.default', 'open-world.car'); const cm = HANDLING.resolve(this.cls.profile).values, b = this.hInfo.values; this.hVals = Object.fromEntries(Object.keys(b).map(k => [k, b[k] * (cm[k] ?? 1)])); this.hRev = HANDLING.rev; } return this.hVals; }

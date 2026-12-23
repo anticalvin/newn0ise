@@ -1,7 +1,29 @@
+import {tangent} from './roads.js';
 // Bin the rendered road triangles. Last contact selects the correct level
 // at a stacked crossing. Traffic can use its actual OSM way instead.
 export class Decks {
   cells=new Map();
+  walls=new Map();
+  /* Barriers, parapets and gates as plan segments with a height, in 16 m cells: what a car cannot drive through. */
+  wall(pts,ys,off){
+    let last=null;
+    for(let i=0;i<pts.length;i++){
+      const [dx,dz]=tangent(pts,i),cur=[pts[i][0]-dz*off,pts[i][1]+dx*off,ys[i]];
+      if(last){const s=[...last,...cur];for(let x=Math.floor((Math.min(s[0],s[3])-2)/16);x<=Math.floor((Math.max(s[0],s[3])+2)/16);x++)for(let z=Math.floor((Math.min(s[1],s[4])-2)/16);z<=Math.floor((Math.max(s[1],s[4])+2)/16);z++){const k=x*128+z;(this.walls.get(k)||this.walls.set(k,[]).get(k)).push(s);}}
+      last=cur;
+    }
+  }
+  /* Push a circle at height y out of any barrier it touches. Tile-local; returns [x,z] or null. */
+  push(x,z,y,r){
+    const l=this.walls.get(Math.floor(x/16)*128+Math.floor(z/16));if(!l)return null;let hit=false;
+    for(const [ax,az,ay,bx,bz,by] of l){
+      const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
+      const over=y-ay-(by-ay)*t;if(over<-1.7||over>.62)continue;   // under the deck, or jumping over the rail
+      const px=x-ax-dx*t,pz=z-az-dz*t,d=Math.hypot(px,pz);if(d>=r||d<1e-5)continue;
+      x+=px/d*(r-d);z+=pz/d*(r-d);hit=true;
+    }
+    return hit?[x,z]:null;
+  }
   add(a,start,r){
     for(let i=start;i<a.i.length;i+=3){
       const tri=a.i.slice(i,i+3).map(q=>a.p.slice(q*3,q*3+3));

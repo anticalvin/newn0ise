@@ -9,7 +9,7 @@ import { SurfaceMap, SURF } from '../../projects/templates/open-world/surface.js
 import { streetProps, footprintGroundMin } from '../../projects/templates/open-world/buildings.js';
 const dir = fileURLToPath(new URL('../../data/world/za/capetown/', import.meta.url));
 const lim = +((process.argv.find(a => a.startsWith('--tiles=')) || '').slice(8)) || 1e9;
-const files = readdirSync(dir).filter(f => f.endsWith('.json')).slice(0, lim);
+const files = readdirSync(dir).filter(f => /^t_.*\.json$/.test(f)).slice(0, lim);
 const T = { roadPts: 0, roadHit: 0, treesBefore: 0, treesBeforeBad: 0, treesAfter: 0, treesAfterBad: 0, bld: 0, floatOld: 0, floatNew: 0, tiles: 0 };
 const bad = c => c >= SURF.PAVEMENT;
 for (const f of files) {

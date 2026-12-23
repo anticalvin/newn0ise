@@ -34,7 +34,7 @@
     "test:nav": "node --test tools/nav-test.mjs && node tools/core-smoke.mjs nav:",
     "test:riglogic": "node --test tools/riglogic-test.mjs",
     "test:soma": "node --test tools/soma-walk-test.mjs && node tools/soma-test.mjs",
-    "test:world": "node tools/world/check_geo.mjs && node tools/world/road_quality.mjs --check && node tools/core-smoke.mjs world:",
+    "test:world": "node tools/world/check_geo.mjs && node tools/world/road_quality.mjs --check && node tools/world/road_audit.mjs --check && node tools/core-smoke.mjs world:",
     "bake:roads": "node tools/world/bake_roads.mjs",
     "test:ui": "node tools/ui-check.mjs && node --test tools/launcher-test.mjs",
     "test:board": "node --test tools/board-test.mjs tools/board-entry-test.mjs && node tools/board-e2e.mjs",

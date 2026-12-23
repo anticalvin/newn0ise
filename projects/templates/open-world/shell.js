@@ -1,0 +1,146 @@
+// What you see while you play South Africa: the minimap, money, stars, the job in hand, the one thing E does right now, title cards, conversations, shops and the pause screen.
+// Black, white and glass. It draws state that life.js, police.js and streetplay.js own and never decides anything itself.
+import { HUBS, STORY, SIDE, TOWNS, progress, nextStory } from './quests.js';
+import { nearestCar } from './law.js';
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => Math.round(n).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ');
+const CSS = `
+#geohud[data-mode=play]:not([data-god]){display:none!important}
+body:has(#za-shell:not([hidden])) #dh-wallet{display:none!important}
+body:has(.z-pause.on) #za-play{visibility:hidden}
+#za-shell{position:fixed;inset:0;z-index:30;pointer-events:none;color:#fff;font:500 14px/1.4 var(--f-ui,system-ui);--e:cubic-bezier(.22,1.2,.36,1);--g:rgba(12,13,14,.58);--l:rgba(255,255,255,.16)}
+#za-shell [hidden]{display:none!important}
+#za-shell .z-glass{background:var(--g);border:1px solid var(--l);box-shadow:0 12px 40px #0006,inset 0 1px 0 #ffffff26;backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2)}
+#za-shell .z-tr{position:absolute;top:calc(20px + env(safe-area-inset-top));right:calc(24px + env(safe-area-inset-right));text-align:right;text-shadow:0 1px 10px #0009;font-variant-numeric:tabular-nums}
+#za-shell .z-cash{font:700 26px/1 var(--f-ui,system-ui);letter-spacing:-.6px}
+#za-shell .z-gain{height:18px;margin-top:4px;font-weight:600;opacity:0;transition:opacity .3s}
+#za-shell .z-gain.on{opacity:1}
+#za-shell .z-stars{font-size:20px;letter-spacing:4px;margin-right:-4px}
+#za-shell .z-stars i{font-style:normal;opacity:.28}#za-shell .z-stars i.on{opacity:1}
+#za-shell .z-stars.hot i.on{animation:z-hot 1s steps(2) infinite}
+#za-shell .z-job{position:absolute;top:calc(70px + env(safe-area-inset-top));left:calc(24px + env(safe-area-inset-left));max-width:min(360px,60vw);padding:14px 18px;border-radius:18px;transition:transform .5s var(--e),opacity .3s}
+#za-shell .z-job b{display:block;font-size:12px;font-weight:600;opacity:.66}
+#za-shell .z-job span{display:block;font-size:17px;font-weight:600;line-height:1.25;margin-top:2px}
+#za-shell .z-job em{display:block;font-style:normal;opacity:.75;margin-top:4px;font-variant-numeric:tabular-nums}
+#za-shell .z-key{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+#za-shell .z-key kbd{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:conic-gradient(#fff calc(var(--p,1)*360deg),#ffffff40 0);font:700 15px/1 var(--f-ui,system-ui)}
+#za-shell .z-key kbd::before{content:attr(data-k);display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#fff;color:#0c0d0e}
+#za-shell .z-speed{position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom));text-align:right;text-shadow:0 1px 10px #0009;font-variant-numeric:tabular-nums}
+#za-shell .z-speed b{font:700 52px/.9 var(--f-ui,system-ui);letter-spacing:-2.5px}#za-shell .z-speed span{display:block;opacity:.75}
+#za-shell .z-card{position:absolute;left:0;right:0;top:34%;text-align:center;text-shadow:0 2px 30px #000a;opacity:0;transform:translateY(12px);transition:opacity .5s,transform .8s var(--e)}
+#za-shell .z-card.on{opacity:1;transform:none}
+#za-shell .z-card b{display:block;font:700 clamp(38px,6vw,84px)/1 var(--f-ui,system-ui);letter-spacing:-.045em}
+#za-shell .z-card span{display:inline-block;margin-top:12px;font-size:18px;max-width:min(620px,86vw)}
+#za-shell .z-hurt{position:absolute;inset:0;box-shadow:inset 0 0 160px #000;opacity:0;transition:opacity .25s}
+#za-shell .z-pause{position:absolute;inset:0;pointer-events:auto;display:grid;grid-template-columns:minmax(260px,34%) 1fr;background:rgba(6,7,8,.62);backdrop-filter:blur(26px) saturate(.7);-webkit-backdrop-filter:blur(26px) saturate(.7);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#za-shell .z-pause.on{opacity:1;visibility:visible}
+#za-shell .z-nav{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:40px 0 40px clamp(28px,6vw,96px)}
+#za-shell .z-nav h2{font:600 15px/1.3 var(--f-ui,system-ui);margin:0 0 22px;opacity:.7}
+#za-shell .z-nav button{appearance:none;background:none;border:0;color:#fff;text-align:left;min-height:52px;padding:0;font:700 clamp(28px,3.1vw,44px)/1.12 var(--f-ui,system-ui);letter-spacing:-.035em;opacity:.42;cursor:pointer;transform-origin:left;transition:opacity .2s,transform .4s var(--e)}
+#za-shell .z-nav button:is(:hover,:focus-visible,.on){opacity:1;transform:translateX(10px)}
+#za-shell .z-page{overflow:auto;padding:clamp(40px,9vh,110px) clamp(24px,5vw,80px) 48px;overscroll-behavior:contain}
+#za-shell .z-page h3{font:700 30px/1.1 var(--f-ui,system-ui);letter-spacing:-.03em;margin:0 0 18px}
+#za-shell .z-page h4{text-transform:none;letter-spacing:0;font:600 14px/1.2 var(--f-ui,system-ui);opacity:.66;margin:30px 0 6px}
+#za-shell .z-row{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;min-height:56px;padding:10px 0;border:0;border-bottom:1px solid #ffffff1f;background:none;color:#fff;font:500 16px/1.35 var(--f-ui,system-ui);text-align:left}
+button.z-row{cursor:pointer;transition:padding .35s var(--e)}#za-shell button.z-row:is(:hover,:focus-visible){padding-left:12px}#za-shell button.z-row:disabled{opacity:.4;cursor:default;padding-left:0}
+#za-shell .z-row small{display:block;font-size:13.5px;opacity:.66;font-weight:500}#za-shell .z-row>span:last-child{flex:none;opacity:.8;font-variant-numeric:tabular-nums}
+#za-shell .z-cities{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+#za-shell .z-city{position:relative;aspect-ratio:3/4;min-height:220px;max-height:46vh;width:100%;border-radius:22px;overflow:hidden;border:1px solid var(--l);background:#17191b;color:#fff;padding:0;cursor:pointer;text-align:left;font:inherit;transition:transform .5s var(--e)}
+#za-shell .z-city:is(:hover,:focus-visible){transform:translateY(-6px)}
+#za-shell .z-city svg{position:absolute;inset:0;width:100%;height:100%}
+#za-shell .z-city div{position:absolute;left:18px;right:18px;bottom:16px}#za-shell .z-city b{display:block;font:700 23px/1.1 var(--f-ui,system-ui);letter-spacing:-.03em}#za-shell .z-city small{opacity:.8;font-size:13px}
+#za-shell .z-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 48px}
+#za-shell .z-keys kbd{font:600 13px/1 var(--f-ui,system-ui);border:1px solid #ffffff4d;border-radius:8px;padding:6px 9px;background:#ffffff14}
+#za-shell :is(button):focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:8px}
+#za-shell .z-talk{position:absolute;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(620px,92vw);pointer-events:auto;border-radius:26px;padding:24px 26px;animation:z-in .5s var(--e)}
+#za-shell .z-talk header{display:flex;justify-content:space-between;gap:16px;align-items:baseline}#za-shell .z-talk header b{font:700 24px/1.1 var(--f-ui,system-ui);letter-spacing:-.03em}#za-shell .z-talk header span{opacity:.66}
+#za-shell .z-talk p{font-size:17px;line-height:1.45;margin:10px 0 18px}
+#za-shell .z-talk footer{display:flex;flex-wrap:wrap;gap:10px}
+#za-shell .z-btn{min-height:46px;border-radius:999px;border:1px solid var(--l);background:#ffffff1a;color:#fff;font:600 15px/1 var(--f-ui,system-ui);padding:0 20px;cursor:pointer}#za-shell .z-btn:first-child{background:#fff;color:#0c0d0e}#za-shell .z-btn i{font-style:normal;opacity:.65;margin-left:8px}#za-shell .z-btn:hover{filter:brightness(1.15)}
+#za-shell .z-talk .z-row{min-height:50px;padding:4px 0}
+@keyframes z-in{from{opacity:0;transform:translate(-50%,40px) scale(.97)}}@keyframes z-hot{50%{opacity:.35}}
+@media (max-width:900px){#za-shell .z-pause{grid-template-columns:1fr;align-content:start;overflow:auto}#za-shell .z-nav{padding:40px 24px 0}#za-shell .z-page{overflow:visible}#za-shell .z-cities{grid-template-columns:1fr}#za-shell .z-city{aspect-ratio:16/8}}
+@media (prefers-reduced-motion:reduce){#za-shell *{animation:none!important;transition-duration:.01s!important}}
+`;
+/* one line drawing per city: the mountain and the bay, the towers over the mine dumps, the pier and the stadium arch */
+const ART = {
+  capetown: '<path d="M0 205L36 196 58 168 74 124 82 112 206 110 214 122 226 160 250 178 268 150 280 172 300 196V400H0Z" fill="#fff" fill-opacity=".14"/><path d="M0 205L36 196 58 168 74 124 82 112 206 110 214 122 226 160 250 178 268 150 280 172 300 196" fill="none" stroke="#fff" stroke-width="2"/><path d="M0 238H300M20 252H210M80 266H290" stroke="#fff" stroke-opacity=".4"/>',
+  johannesburg: '<path d="M0 230H28V176H52V206H70V120H96V230H112V150H126V96H131V40H133V96H138V150H150V230H168V136C168 124 214 124 214 136V230H232V188H262V230H300V400H0Z" fill="#fff" fill-opacity=".14"/><path d="M0 230H28V176H52V206H70V120H96V230H112V150H126V96H131V40H133V96H138V150H150V230H168V136C168 124 214 124 214 136V230H232V188H262V230H300" fill="none" stroke="#fff" stroke-width="2"/>',
+  durban: '<path d="M40 210C70 60 230 60 260 210" fill="none" stroke="#fff" stroke-width="3"/><path d="M30 210C40 170 90 160 150 160S260 170 270 210Z" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-width="2"/><path d="M0 236C25 224 50 224 75 236S125 248 150 236 200 224 225 236 275 248 300 236M0 262C25 250 50 250 75 262S125 274 150 262 200 250 225 262 275 274 300 262" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>'
+};
+const KEYS = [['On foot', [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['J or click', 'Punch or fire'], ['Right drag', 'Aim'], ['R', 'Reload'], ['E', 'Talk, buy, pick up'], ['F', 'Get in, swim out, open doors']]], ['Driving', [['W S', 'Throttle and brake'], ['A D', 'Steer'], ['Space', 'Handbrake'], ['V', 'Change vehicle'], ['F', 'Get out']]], ['Anywhere', [['Esc', 'Pause'], ['M', 'Map'], ['Q', 'Equipment'], ['L', 'Dispatch'], ['O', 'Phone'], ['K', 'Trail bike'], ['Y', 'Floatplane']]]];
+
+export class Shell {
+  constructor(world) { this.w = world; this.paused = false; this.tab = 'missions'; this.cards = []; this.cardT = 0; this.cash = null; this.slow = 0; }
+  enter() {
+    if (!this.el) {
+      const el = this.el = document.createElement('div'); el.id = 'za-shell';
+      el.innerHTML = `<style>${CSS}</style><div class="z-hurt"></div><div class="z-tr"><div class="z-cash"></div><div class="z-gain"></div><div class="z-stars" role="status" aria-label="Wanted level"></div></div><div class="z-job z-glass" hidden aria-live="polite"><b></b><span></span><em></em></div>
+<div class="z-key z-glass" hidden><kbd></kbd><span></span></div><div class="z-speed" hidden><b></b><span></span></div><div class="z-card" role="status"><b></b><span></span></div><div class="z-talk z-glass" hidden role="dialog"></div>
+<div class="z-pause" role="dialog" aria-label="Paused" aria-hidden="true"><nav class="z-nav"><h2></h2><button data-z="resume">Resume</button><button data-z="missions">Missions</button><button data-z="travel">Travel</button><button data-z="map">Map</button><button data-z="controls">Controls</button><button data-z="settings">Settings</button><button data-z="exit">Leave</button></nav><div class="z-page"></div></div>`;
+      document.body.append(el); this.q = s => el.querySelector(s); this.$ = { cash: this.q('.z-cash'), gain: this.q('.z-gain'), stars: this.q('.z-stars'), job: this.q('.z-job'), key: this.q('.z-key'), speed: this.q('.z-speed'), card: this.q('.z-card'), talk: this.q('.z-talk'), pause: this.q('.z-pause'), page: this.q('.z-page'), hurt: this.q('.z-hurt'), tr: this.q('.z-tr') };
+      el.addEventListener('click', e => { const b = e.target.closest('button[data-z]'); if (b && !b.disabled) this.act(b.dataset.z); });
+      this.$.pause.addEventListener('pointerover', e => { const b = e.target.closest('.z-nav button'); if (b && e.pointerType === 'mouse' && ['missions', 'travel', 'controls', 'settings'].includes(b.dataset.z) && b.dataset.z !== this.tab) this.page(b.dataset.z); });
+      addEventListener('keydown', e => this.key(e), true); addEventListener('blur', () => { if (this.paused) this.w.a.input.keys.clear(); });
+    }
+    this.el.hidden = false;
+  }
+  owns() { const w = this.w; return !!(w.active && w.ready && !w.profile && this.el && !this.el.hidden); }
+  leave() { if (!this.el) return; this.pause(false); this.shut(); this.el.hidden = true; this.cards.length = 0; this.$.card.classList.remove('on'); this.cash = null; }
+  key(e) {
+    const w = this.w, k = e.key; if (!w.active || !w.ready || this.el.hidden || w.profile || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return; const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    if (this.paused || w.play.panel === 'talk') {
+      if (k === 'Tab' || ((k === 'Enter' || k === ' ') && e.target?.tagName === 'BUTTON')) { e.stopImmediatePropagation(); return; } eat(); if (e.repeat && k === 'Escape') return;
+      if (k === 'Escape') { if (this.paused) this.pause(false); else w.play.close(); } else if (/^Arrow/.test(k)) { const box = this.paused ? (k === 'ArrowRight' ? this.$.page : k === 'ArrowLeft' || !this.$.page.contains(document.activeElement) ? this.q('.z-nav') : this.$.page) : this.$.talk, l = [...box.querySelectorAll('button:not(:disabled)')], i = l.indexOf(document.activeElement); l[(i + (k === 'ArrowUp' ? -1 : 1) + l.length) % l.length || 0]?.focus(); }
+      return;
+    }
+    if (k !== 'Escape' || e.repeat || w.prompting || w.play.panel || w.a.ui.modalOpen() || w.a.phone?.open || w.a.map?.el?.classList.contains('on')) return; eat(); this.pause(true);
+  }
+  act(z) {
+    const w = this.w, l = w.life; if (z === 'resume') return this.pause(false); if (['missions', 'travel', 'controls', 'settings'].includes(z)) return this.page(z);
+    if (z === 'close') return w.play.close(); if (z.startsWith('life:')) { this.pause(false); return l.act(z.slice(5)); } this.pause(false);
+    if (z === 'map') w.a.map.toggle(true); else if (z === 'exit') w.close(); else if (z === 'jobs' || z === 'wheel') w.play.show(z); else if (z === 'bike') w.tour.start('bike'); else if (z === 'plane') w.tour.start('plane'); else if (z.startsWith('hud:')) w.hud.querySelector('#g' + z.slice(4)).click(); else if (z === 'peak') { const r = w.exec({ cmd: 'world.peak.plan' }, w.a.core); w.say(r.msg); } else if (z === 'edit') w.setMode('edit');
+    else if (z.startsWith('set:')) { this.set(z.slice(4)); this.pause(true); this.page('settings'); }
+  }
+  set(k) { const w = this.w, a = w.a; if (k === 'day') w.dayRate = w.dayRate ? 0 : 1 / 2880; else if (k === 'grade') { this.plain = !this.plain; if (this.plain) a.post?.set({ on: false }); else w.applyGrade(); } else if (k.startsWith('t')) { a.env.set({ time: +k.slice(1) }); for (const t of w.tiles.values()) if (t.mBld) t.mBld.userData.u.uNight.value = 1 - a.env.day; } }
+  pause(on) {
+    if (!this.el || this.paused === on) return; this.paused = on; const w = this.w, p = this.$.pause; p.classList.toggle('on', on); p.setAttribute('aria-hidden', String(!on)); w.a.input.keys.clear(); w.brawl.held = false; if (!on) { if (p.contains(document.activeElement)) document.activeElement.blur(); return; }
+    if (document.pointerLockElement) document.exitPointerLock(); w.play.close(); const h = w.a.env.p.time, c = Math.floor(h) + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0'); this.q('.z-nav h2').textContent = this.place() + ' · ' + c + ' · R ' + num(w.play.record.credits); this.page(this.tab); this.q('.z-nav [data-z=resume]').focus({ preventScroll: true });
+  }
+  place() { const w = this.w, ll = w.latLon(); return w.region ? w.region.name : w.placeName(ll.lat, ll.lon); }
+  page(t) {
+    this.tab = t; const w = this.w, l = w.life, D = l.data, row = (a, b, c, z, off) => z ? `<button class="z-row" data-z="${z}"${off ? ' disabled' : ''}><span>${esc(a)}<small>${esc(b)}</small></span><span>${esc(c)}</span></button>` : `<div class="z-row"><span>${esc(a)}<small>${esc(b)}</small></span><span>${esc(c)}</span></div>`; let h = '';
+    for (const b of this.el.querySelectorAll('.z-nav button')) b.classList.toggle('on', b.dataset.z === t);
+    if (t === 'missions') {
+      const q = l.quest, b = l.brief(); h = '<h3>Missions</h3>' + (q ? row(b.name, b.text, 'In progress') + row('Drop this job', 'You can take it again later', '', 'life:drop') : '');
+      for (const [k, H] of Object.entries(HUBS)) { const p = progress(k, D.done), n = nextStory(k, D.done), here = w.regionKey === k; h += `<h4>${esc(H.name)} · ${p.done} of ${p.of}</h4>`; for (const s of STORY[k]) { const done = D.done[s.id], next = n === s; h += row(done || next ? s.name : 'Locked', next ? s.intro : done ? 'Passed' : 'Finish the one before it', done ? 'Done' : 'R ' + num(s.pay), next && !q ? (here ? 'life:story:' + s.id : 'life:go:' + k) : null); } }
+      h += `<h4>Around the country</h4>` + row('People with work', 'Look for three dots above someone’s head: street corners, mountain paths and farm roads', Object.keys(D.done).filter(i => /[#_]/.test(i)).length + ' helped') + row('Small towns', 'Each one you find pays R 100', Object.keys(D.towns).length + ' of ' + Object.keys(TOWNS).length);
+    } else if (t === 'travel') {
+      h = '<h3>Travel</h3><div class="z-cities">' + Object.entries(HUBS).map(([k, H]) => `<button class="z-city" data-z="life:go:${k}"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[k]}</svg><div><b>${esc(H.name)}</b><small>${w.regionKey === k ? 'You are here' : esc(H.line)}</small></div></button>`).join('') + '</div><h4>Get out of the city</h4>'
+        + (w.regionKey === 'capetown' ? row('Hike Table Mountain', 'Platteklip Gorge, from the trailhead', '', 'hud:hike') : '') + (!w.region ? row('Climb the nearest peak', 'Timed ascent with checkpoints', '', 'peak') : '') + row('Trail bike', 'From where you stand', 'K', 'bike') + row('Floatplane', 'See it all from above', 'Y', 'plane') + row('Drive the N3', 'Johannesburg to Durban on the real road, in Dispatch', 'L', 'jobs') + row('Swim at Sea Point', 'And take the speedboat out', '', 'hud:sea') + row('16 on Bree', 'Your place, up the lift', '', 'hud:home') + row('Choose on the map', 'Any town in the country', 'M', 'map');
+    } else if (t === 'controls') h = '<h3>Controls</h3>' + KEYS.map(([n, l]) => `<h4>${n}</h4><div class="z-keys">${l.map(([k, v]) => `<div class="z-row"><span>${v}</span><kbd>${k}</kbd></div>`).join('')}</div>`).join('');
+    else { const T = w.a.env.p.time; h = '<h3>Settings</h3>' + row('Time passes', 'A day lasts 48 minutes', w.dayRate ? 'On' : 'Off', 'set:day') + [['Morning', 7.2], ['Midday', 12.5], ['Golden hour', 17.6], ['Night', 21.5]].map(([n, v]) => row(n, 'Set the time of day', Math.abs(T - v) < 0.4 ? 'Now' : '', 'set:t' + v)).join('') + row('City colour', 'Each city has its own light', this.plain ? 'Off' : 'On', 'set:grade') + row('Edit the world', 'Place things, close roads, fly over the country', '', 'edit') + '<h4>Credits</h4><p>Streets, buildings and places © OpenStreetMap contributors. Terrain from AWS Terrain Tiles. People, crews, shops and stories are fiction.</p>'; }
+    this.$.page.innerHTML = h; this.$.page.scrollTop = 0;
+  }
+  // ---------- conversations and shops: they share streetplay's one panel slot, so only one thing is ever open ----------
+  open(html, label) { const w = this.w, t = this.$.talk; if (w.play.panel) w.play.close(); w.play.panel = 'talk'; w.a.input.keys.clear(); w.brawl.held = w.brawl.aiming = false; t.innerHTML = html; t.setAttribute('aria-label', label); t.hidden = false; t.querySelector('button')?.focus({ preventScroll: true }); if (document.pointerLockElement) document.exitPointerLock(); }
+  shut() { if (this.$?.talk) { this.$.talk.hidden = true; this.$.talk.replaceChildren(); } }
+  talk(name, role, text, acts, title) { this.open(`<header><b>${esc(name)}</b><span>${esc(title || role)}</span></header><p>${esc(text)}</p><footer>${acts.map(([z, t, n]) => `<button class="z-btn" data-z="${z}">${esc(t)}${n ? `<i>${esc(n)}</i>` : ''}</button>`).join('')}</footer>`, name); }
+  shop(s, list, cash, hp, got) { const i = [...this.$.talk.querySelectorAll('button')].indexOf(document.activeElement); this.open(`<header><b>${esc(s.name)}</b><span>R ${num(cash)}</span></header><p>${got ? esc(got) + '. Enjoy.' : 'What can I get you?'}</p>${list.map(([n, p, h], i) => `<button class="z-row" data-z="life:buy:${i}"${p > cash ? ' disabled' : ''}><span>${esc(n)}<small>Heals ${h}</small></span><span>R ${p}</span></button>`).join('')}<footer style="margin-top:18px"><button class="z-btn" data-z="close">Leave</button><button class="z-btn" data-z="life:rob">Rob the till</button></footer>`, s.name); if (got && i >= 0) this.$.talk.querySelectorAll('button')[i]?.focus(); void hp; }
+  note(t) { this.w.say(t, 2600); }
+  card(title, line, now, hold) { const last = this.cards.at(-1); if (last && last[0] === title) return; if (now) this.cards.length = 0; this.cards.push([title, line, hold ? 3.4 : 3]); if (now) this.cardT = Math.min(this.cardT, 0.3); }
+  update(dt) {
+    const w = this.w, $ = this.$; if (!this.el) return; const live = w.mode === 'play' && !w.god && !w.profile; this.el.style.visibility = live || this.paused ? '' : 'hidden';
+    this.cardT -= dt; if (this.cardT <= 0) { if ($.card.classList.contains('on')) { $.card.classList.remove('on'); this.cardT = 0.5; } else if (this.cards.length && !this.paused && !w.play.panel) { const [a, b, t] = this.cards.shift(); $.card.querySelector('b').textContent = a; $.card.querySelector('span').textContent = b; $.card.classList.add('on'); this.cardT = t; } }
+    const t = w.life.target; let key = t && (w.play.panel ? null : ['E', t.text, t.hold]); if (!key && !w.play.panel && !w.driving && !w.home && !w.tour.mode && live && w.region && w.brawl.weapon === 'fists') { const c = this.ride; if (c) key = ['F', c]; } const K = $.key; K.hidden = !key; if (key) { const b = K.firstElementChild; b.dataset.k = key[0]; b.style.setProperty('--p', key[2] === undefined ? 1 : key[2]); if (K.lastElementChild.textContent !== key[1]) K.lastElementChild.textContent = key[1]; }
+    this.gainT = (this.gainT || 0) - dt; if (this.gainT <= 0) $.gain.classList.remove('on'); if ((this.slow -= dt) > 0) return; this.slow = 0.12;
+    const me = w.walker, car = !w.driving && (Math.hypot(w.car.x - me.x, w.car.z - me.z) < 3.8 && w.car.root.visible ? w.car : nearestCar(w.sim.actors.values(), me.x, me.z, 3.4)); this.ride = car ? (car === w.car ? 'Drive' : car.vc === 'cashvan' ? 'Take the van' : 'Take the car') : null;
+    const c = w.play.record?.credits ?? 0; if (c !== this.cash) { if (this.cash != null) { $.gain.textContent = (c > this.cash ? '+ R ' : '\u2212 R ') + num(Math.abs(c - this.cash)); $.gain.classList.add('on'); this.gainT = 2.6; } this.cash = c; $.cash.textContent = 'R ' + num(c); }
+    const s = w.police?.stars || 0, sk = s + '/' + (w.police?.heat > 0); if (sk !== this.sk) { this.sk = sk; $.stars.hidden = !s; $.stars.classList.toggle('hot', s > 0); $.stars.innerHTML = '<i></i>'.repeat(0) + [0, 1, 2, 3].map(i => `<i class="${i < s ? 'on' : ''}">★</i>`).join(''); $.stars.setAttribute('aria-label', 'Wanted level ' + s); }
+    const b = w.life.brief(); $.job.hidden = !b; if (b) { const [n, x, m] = $.job.children; n.textContent = b.name; x.textContent = b.text; m.textContent = [b.d != null && b.d > 6 ? (b.d > 950 ? (b.d / 1000).toFixed(1) + ' km' : Math.round(b.d / 5) * 5 + ' m') : '', b.left != null ? Math.floor(b.left / 60) + ':' + String(b.left % 60).padStart(2, '0') : ''].filter(Boolean).join(' · '); }
+    $.speed.hidden = !w.driving; if (w.driving) { $.speed.firstElementChild.textContent = Math.round(Math.abs(w.car.speed) * 3.6); $.speed.lastElementChild.textContent = 'km/h · ' + w.car.cls.name; }
+    const hp = (w.a.player.hp ?? 100) / (w.a.player.maxHp || 120); $.hurt.style.opacity = hp < 0.4 && w.a.player.hp != null ? (0.4 - hp) * 2 : 0;
+  }
+}
+void SIDE;

@@ -505,6 +505,7 @@ export function mountXmb(n0) {
     const typing = e.target.matches && e.target.matches('input,textarea,select,[contenteditable]');
     if (S.layer === 'boot') { endBoot(); e.preventDefault(); return; }
     if (!S.open) {
+      if (e.key === 'Escape' && a.geo?.shell?.owns?.()) return;   // South Africa has its own pause screen
       if (e.key === 'Escape' && !typing && !document.pointerLockElement && !e.repeat && !(performance.now() - (S.closedAt || -1e3) < 80)) { toggle(); e.preventDefault(); e.stopImmediatePropagation(); }
       return;
     }
