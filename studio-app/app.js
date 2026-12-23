@@ -5,8 +5,8 @@
   const $ = id => document.getElementById(id);
   const all = selector => [...document.querySelectorAll(selector)];
   const {sizes,dimensions,ratioName,validSize,create,layer,clamp,copy,history} = StudioDocument;
-  const [vector,vectorHandoff] = await Promise.all([
-    import('../src/vector-generator.js'),import('../src/vector-handoff.js')
+  const [vector,vectorHandoff,mediaProject] = await Promise.all([
+    import('../src/vector-generator.js'),import('../src/vector-handoff.js'),import('./media-project.mjs')
   ]);
   const R = createStudioRender(vector), S = StudioSnap, G = StudioGraph, V = StudioVector;
   const normalize = raw => StudioDocument.normalize(raw,vector.validateDefinition);
@@ -226,7 +226,10 @@
     if (l.blend && l.blend !== 'normal' && l.blend !== 'source-over') bits.push(([...($('blend')?.options || [])].find(o => o.value === l.blend)?.text) || l.blend);
     const fx = l.chain?.nodes?.filter(n => n.type === 'effect').length || 0;
     if (fx) bits.push(fx === 1 ? '1 effect' : fx+' effects');
-    if (l.mask) bits.push('mask');
+    if (l.mask?.kind === 'layer') {
+      const link = StudioLayerFx.maskLinkInfo(doc.layers,l);
+      bits.push(link.status === 'missing' ? 'mask source missing' : link.status === 'invalid' ? 'mask source unavailable' : 'mask from '+layerLabel(link.source));
+    } else if (l.mask) bits.push('mask');
     return bits.join(' · ');
   }
   function renderLayers() {
@@ -255,8 +258,25 @@
     }
     if (rail === 'assets') {
       row('Images','image',() => $('imageFile').click());
-      row('3D Objects','scene',() => addScene());
-      row('Generative','crt',() => add('crt'));
+      for (const [title,glyph,kind] of [['3D Objects','scene','scene'],['Generative','crt','generative']]) {
+        const {button} = row(title,glyph,async () => {
+          const owner=doc;
+          try {
+            const {openShelf}=await import('./asset-shelf.mjs');
+            const isCurrent=() => doc===owner && rail==='assets';
+            const anchor=$('layerlist').querySelector('[data-asset-category="'+kind+'"]');
+            if (!isCurrent() || !anchor) return;
+            openShelf({kind,anchor,popover:StudioPopover,model:StudioDocument,proc:StudioProc,isCurrent,onError:notice,
+              insert:l => { change(() => insert([l])); if (mobile.matches) { setSheet('canvas'); stage.focus({preventScroll:true}); }
+                else $('layerlist').querySelector('[data-layer-id] button[data-action$=":select"]')?.focus({preventScroll:true});
+                notice(l.name+' added.'); }});
+          } catch { notice('Could not load the asset choices. Try again.'); }
+        });
+        button.classList.add('asset-trigger'); button.dataset.assetCategory=kind;
+        button.setAttribute('aria-haspopup','dialog'); button.setAttribute('aria-expanded','false');
+        const arrow=document.createElement('span'); arrow.className='asset-chevron'; arrow.textContent='▾'; arrow.setAttribute('aria-hidden','true');
+        button.append(arrow);
+      }
       row('Materials','shape',() => add('shape'));
     } else {
       if (!doc.layers.length) {
@@ -329,9 +349,16 @@
         button.ondblclick = () => renameLayer(l,button);
         { const sw = layerSwatch(l); if (sw) { const t = button.querySelector('.thumb'); t.style.background = sw; t.classList.add('swatched'); } }
         { const url = layerThumb(l); if (url) { const t = button.querySelector('.thumb'); t.textContent = ''; t.style.backgroundImage = `url("${url}")`; t.classList.add('pictured'); } }
-        { const meta = l.type === 'group' ? '' : layerMeta(l); if (meta) { const m = document.createElement('small'); m.className = 'layermeta'; m.textContent = meta; button.querySelector('.layertext').append(m); } }
+        { const meta = l.type === 'group' ? '' : layerMeta(l); if (meta) { const m = document.createElement('small'); m.className = 'layermeta'; m.textContent = meta; button.querySelector('.layertext').append(m); if (l.mask?.kind === 'layer') button.title += ' · '+meta; } }
         box.append(ren,lock,eye);
       }
+    }
+    // A passive list refresh (e.g. project/font readiness) must not orphan an open picker's trigger.
+    const shelf=StudioPopover.current;
+    if (shelf?.el.classList.contains('asset-shelf') && !shelf.anchor?.isConnected) {
+      const replacement=list.querySelector('[data-asset-category="'+shelf.anchor.dataset.assetCategory+'"]');
+      if (replacement) shelf.anchorTo(replacement);
+      else shelf.close();
     }
     list.scrollTop = scrollTop;
     if (focused) [...list.querySelectorAll('button')].find(b => b.dataset.action === focused.dataset.action)?.focus({preventScroll:true});
@@ -585,6 +612,9 @@
     glow:[['color','Colour','color'],['opacity','Opacity','range',0,100],['blur','Size','range',0,100]],
     stroke:[['color','Colour','color'],['opacity','Opacity','range',0,100],['width','Width','range',0,40]],
     overlay:[['color','Colour','color'],['opacity','Opacity','range',0,100]]};
+  const maskSourceChoices = l => doc.layers.filter(x => !StudioLayerFx.maskRefusal(doc.layers,l,x.id));
+  const maskLayerName = l => layerLabel(l)+' · '+(StudioDocument.labels[l.type] || l.type)+' · '+(doc.layers.indexOf(l)+1)+(l.visible === false ? ' (hidden)' : '');
+  const maskSourceTip = 'Reads the source pixels before layer opacity, visibility, masks and styles. Hide the source in Layers to show only the cutout.';
   function fxControls(l) {
     const F = StudioLayerFx, out = [];
     const sect = n => { n.dataset.sect = 'effects'; return n; };
@@ -613,7 +643,7 @@
     for (const [kind,label] of [['none','None'],['rect','Rectangle'],['ellipse','Ellipse'],['gradient','Fade'],['layer','From layer']]) {
       const b = action(label,() => {
         if (kind === 'none') setMask(null);
-        else if (kind === 'layer') { const other = doc.layers.find(x => x.id !== l.id && !['group','adjustment','crt'].includes(x.type)); if (!other) { notice('Add another layer to use as a mask.'); return; } setMask({kind:'layer',ref:other.id,channel:'alpha',invert:false}); }
+        else if (kind === 'layer') { const choices = maskSourceChoices(l); if (!choices.length) { notice('Add another picture layer to use as a mask.'); return; } menu('Choose mask source for '+l.name, choices.map(other => [maskLayerName(other),() => { const why = F.maskRefusal(doc.layers,l,other.id); if (why) { notice(why); return; } setMask({kind:'layer',ref:other.id,channel:'alpha',invert:false}); }]),'Cancel'); }
         else setMask(F.newMask(kind,w,h));
       });
       b.setAttribute('aria-pressed',String(cur === kind)); b.classList.add('fxchip'); b.classList.toggle('on',cur === kind); mk.append(b);
@@ -632,8 +662,11 @@
         box.append(num('Fade start X',() => m.from[0],v => { m.from[0] = v; },-16384,16384),num('Fade start Y',() => m.from[1],v => { m.from[1] = v; },-16384,16384),
           num('Fade end X',() => m.to[0],v => { m.to[0] = v; },-16384,16384),num('Fade end Y',() => m.to[1],v => { m.to[1] = v; },-16384,16384));
       } else if (m.kind === 'layer') {
-        box.append(field('Mask layer','select',m.ref,v => { m.ref = v; },{choices:doc.layers.filter(x => x.id !== l.id && !['group','adjustment','crt'].includes(x.type)).map(x => [x.id,x.name])}),
-          field('Mask reads','select',m.channel,v => { m.channel = v; },{choices:[['alpha','Opacity'],['luma','Brightness']]}));
+        const why = F.maskRefusal(doc.layers,l,m.ref), choices = maskSourceChoices(l).map(x => [x.id,maskLayerName(x)]);
+        if (why) { choices.unshift([m.ref,'Unavailable source · '+(doc.layers.find(x => x.id === m.ref)?.name || 'missing')]); box.append(Object.assign(document.createElement('p'),{className:'muted compact',textContent:why+' Choose another source or remove the mask.'})); }
+        box.append(field('Mask layer','select',m.ref,v => { const refusal = F.maskRefusal(doc.layers,l,v); if (refusal) { notice(refusal); return; } m.ref = v; },{choices}),
+          field('Mask reads','select',m.channel,v => { m.channel = v; },{choices:[['alpha','Alpha (coverage)'],['luma','Brightness']]}),
+          Object.assign(document.createElement('p'),{className:'muted compact',textContent:maskSourceTip}));
       }
       out.push(box);
     }
@@ -847,7 +880,7 @@
     syncHeader(values,effect,edge);
     applySections(!values.length && !effect && !edge);
     const key = view+':'+(node ? node.id+':'+JSON.stringify(node.params) : edge ? 'edge:'+edge.to :
-      l ? [l.id,l.locked,l.link ? [l.link.rev,l.link.pinned,assetLinks.status.get(l.id)?.key].join('/') : '',l.asset?.transform?.rotation,l.chain?.nodes.map(n => n.id),editAnchors,anchorSel,l.points?.length,l.closed,l.points?.[anchorSel] ? StudioPath.isSmooth(l.points[anchorSel]) : ''].join(':') : selection.join(','));
+      l ? [l.id,l.locked,l.mask?.kind === 'layer' ? JSON.stringify(doc.layers.map(x => [x.id,layerLabel(x),x.type,x.visible,x.mask?.kind === 'layer' ? x.mask.ref : ''])) : '',l.link ? [l.link.rev,l.link.pinned,assetLinks.status.get(l.id)?.key].join('/') : '',l.asset?.transform?.rotation,l.chain?.nodes.map(n => n.id),editAnchors,anchorSel,l.points?.length,l.closed,l.points?.[anchorSel] ? StudioPath.isSmooth(l.points[anchorSel]) : ''].join(':') : selection.join(','));
     if (contextKey === key) return;
     contextKey = key;
     inspectorBuilds++;
@@ -3005,7 +3038,59 @@
         $('modal').close(); notice(`${tool} applied`);
       } catch (e) { say.textContent = e.design ? e.message.replace(/^commands\[0\] \([^)]*\): /,'') : 'That could not be applied.'; say.dataset.bad = '1'; }
     };
+    // The mask command has conditional inputs. A human should pick the visible
+    // layer names and see only the controls for the requested mask kind; the
+    // registry continues to accept exact stable IDs for automation.
+    const maskForm = t => {
+      content.replaceChildren(); $('modaltitle').textContent = t.title;
+      const F = StudioLayerFx, targets = doc.layers.filter(F.canMask), selected = activeLayer();
+      const choose = (title,options,value) => {
+        const input = el('select',{className:'field'}); input.setAttribute('aria-label',title);
+        for (const [v,label] of options) input.append(el('option',{value:v,textContent:label}));
+        input.value = value; return input;
+      };
+      const row = (title,input) => el('label',{className:'mask-command-field'},el('span',{className:'fieldlabel',textContent:title}),input);
+      const target = choose('Layer to mask',targets.map(l => [l.id,maskLayerName(l)]),targets.includes(selected) ? selected.id : targets[0]?.id);
+      const kind = choose('Mask type',[['rect','Rectangle'],['ellipse','Ellipse'],['gradient','Fade'],['layer','From layer']],'rect');
+      const details = el('div',{className:'effect-results'}), invert = choose('Show',[['inside','Inside mask'],['outside','Outside mask']],'inside');
+      let args = null;
+      const apply = action('Apply mask',() => { if (args) run(t.name,args()); });
+      const refresh = () => {
+        details.replaceChildren(); say.textContent = '';
+        const l = targets.find(x => x.id === target.value), k = kind.value;
+        if (!l) { apply.disabled = true; details.append(el('p',{className:'muted compact',textContent:'Add or unlock a picture layer first.'})); return; }
+        apply.disabled = false;
+        const base = () => ({layer:l.id,kind:k,invert:invert.value === 'outside'});
+        if (k === 'layer') {
+          const sources = maskSourceChoices(l), src = choose('Mask source',[['','Choose a source…'],...sources.map(x => [x.id,maskLayerName(x)])],sources.some(x => x.id === l.mask?.ref) ? l.mask.ref : '');
+          const channel = choose('Read source',[['alpha','Alpha (coverage)'],['luma','Brightness']],l.mask?.channel || 'alpha');
+          details.append(row('Mask source',src),row('Read source',channel),el('p',{className:'muted compact',textContent:sources.length ? maskSourceTip : 'Add another picture layer that does not depend on this one.'}));
+          const valid = () => { apply.disabled = !!F.maskRefusal(doc.layers,l,src.value); };
+          src.onchange = valid; valid(); args = () => ({...base(),ref:src.value,channel:channel.value});
+        } else {
+          const [w,h] = dims(), d = l.mask?.kind === k ? l.mask : F.newMask(k,w,h), values = k === 'gradient' ? {fromX:['Fade start X',d.from[0]],fromY:['Fade start Y',d.from[1]],toX:['Fade end X',d.to[0]],toY:['Fade end Y',d.to[1]]} : {x:['Left',d.x],y:['Top',d.y],w:['Width',d.w],h:['Height',d.h],feather:['Feather',d.feather]};
+          const fields = Object.entries(values).map(([key,[title,v]]) => {
+            const spec = t.params.properties[key], input = el('input',{className:'field',type:'number',inputMode:'decimal',min:spec.minimum,max:spec.maximum,step:'any',value:String(v)}); input.setAttribute('aria-label',title+' (px)');
+            details.append(row(title+' (px)',input)); input.oninput = () => { apply.disabled = fields.some(([,f]) => !f.value || !f.validity.valid); }; return [key,input];
+          });
+          args = () => ({...base(),...Object.fromEntries(fields.map(([key,f]) => [key,f.valueAsNumber]))});
+        }
+      };
+      kind.onchange = refresh; target.onchange = () => { const l = targets.find(x => x.id === target.value); if (l?.mask && l.mask.kind !== 'bitmap') kind.value = l.mask.kind; else kind.value = 'rect'; invert.value = l?.mask?.invert ? 'outside' : 'inside'; refresh(); };
+      content.append(el('p',{className:'muted compact',textContent:'Keep your original artwork. The mask only controls which parts are visible.'}),row('Layer to mask',target),row('Mask type',kind),details,row('Show',invert),el('div',{className:'chips'},apply,action('Back',() => open())),say);
+      target.onchange();
+    };
     const form = t => {
+      if (t.name === 'mask.set') { maskForm(t); return; }
+      if (t.name === 'mask.clear') {
+        content.replaceChildren(); $('modaltitle').textContent = t.title;
+        const targets = doc.layers.filter(l => l.mask && !l.locked), sel = activeLayer();
+        const input = el('select',{className:'field'}); input.setAttribute('aria-label','Layer to unmask');
+        for (const l of targets) input.append(el('option',{value:l.id,textContent:maskLayerName(l)}));
+        input.value = targets.includes(sel) ? sel.id : targets[0]?.id || '';
+        const apply = action('Remove mask',() => run(t.name,{layer:input.value})); apply.disabled = !targets.length;
+        content.append(el('p',{className:'muted compact',textContent:targets.length ? 'Reveal the original layer. No source pixels are changed.' : 'No unlocked layer has a mask.'}),el('label',{className:'mask-command-field'},el('span',{className:'fieldlabel',textContent:'Layer to unmask'}),input),el('div',{className:'chips'},apply,action('Back',() => open())),say); return;
+      }
       content.replaceChildren(); $('modaltitle').textContent = t.title;
       const args = {}, rows = el('div',{className:'effect-results'});
       const sel = activeLayer(); const props = t.params.properties;
@@ -3550,11 +3635,45 @@
     link.click();
     setTimeout(() => URL.revokeObjectURL(url),30000);
   }
-  function save() {
-    download(new Blob([JSON.stringify(doc)],{type:'application/json'}),'n0studio.json');
-    dirty = false;
-    n0react('save');
-    notice('Project downloaded.');
+  let savingProject = false;
+  async function save() {
+    if(savingProject)return false;
+    savingProject=true;
+    finishTextEdit();
+    const project=doc, start=revision, snapshot=copy(doc);
+    try {
+      const motion=window.n0iseMotionUI;
+      const packed=await mediaProject.packStudioMedia(snapshot,id=>motion?.getBlob(id));
+      if(doc!==project||start!==revision){
+        // The downloaded snapshot may still be useful, but never mark newer edits saved.
+        notice('Project changed while preparing the download. Save again to include your latest edits.');return false;
+      }
+      if(packed)download(packed,'n0studio.zip',snapshot.name);
+      else download(new Blob([JSON.stringify(snapshot)],{type:'application/json'}),'n0studio.json',snapshot.name);
+      dirty=false;n0react('save');
+      const live=[...snapshot.layers,...(snapshot.artboards||[]).filter(a=>a.id!==snapshot.activeArtboard).flatMap(a=>a.layers||[])].some(l=>l.type==='video'&&R.media.live(l.videoId));
+      notice((packed?'Portable project downloaded with original video files.':'Project downloaded.')+(live?' Live cameras must be reconnected.':''));
+      return true;
+    }catch(e){notice(e.message || 'Could not save this project. Your edits are unchanged.');return false;}
+    finally{savingProject=false;}
+  }
+  function saveLayoutCopy(){
+    finishTextEdit();
+    menu('Save project layout only?',[
+      ['Download layout without video files',()=>{
+        download(new Blob([JSON.stringify(doc)],{type:'application/json'}),'n0studio.json',doc.name+' - layout');
+        notice('Layout copied without video files. Keep the originals to reconnect.');
+      }]
+    ],'Cancel');
+  }
+  const isStudioArchive=file=>/\.n0studio\.zip$/i.test(file.name);
+  async function readStudioProject(file){
+    if(isStudioArchive(file)){
+      const data=await mediaProject.readStudioMedia(file,normalize);
+      await window.n0iseMotionUI.prepareBlobs(data.doc,data.blobs);
+      return data;
+    }
+    return {doc:normalize(JSON.parse(await file.text())),blobs:null};
   }
   let lastExport = null;   /* what the last export drew: canvas size, time, a hash of its pixels, and the size each graph layer was evaluated at */
   function renderExport() {
@@ -3584,13 +3703,31 @@
     } catch (e) { notice(e.message); }
   }
   function downloadSVG() {
-    renderExport();
-    try {
-      const report = {}, markup = R.toSVG(doc,gpu,canvas,report);
-      download(new Blob([markup],{type:'image/svg+xml'}),'svg');
-      notice(report.composite ? 'SVG downloaded as an embedded image to preserve the appearance. Save the project to keep layers editable.' :
-        report.rasterLayers ? 'SVG downloaded with embedded image layers. Save the project to keep those editable.' : 'Editable SVG downloaded.');
-    } catch { notice('SVG export failed.'); }
+    const describe = () => { const plan = R.svgPlan(doc); return {composite:plan.composite,reasons:plan.reasons,rasterNames:plan.rasterNames}; };
+    const signature = plan => JSON.stringify(plan);
+    const perform = expected => {
+      if (signature(expected) !== signature(describe())) { downloadSVG(); return; }
+      try {
+        renderExport();
+        const report = {}, markup = R.toSVG(doc,gpu,canvas,report);
+        if (signature(expected) !== signature({composite:report.composite,reasons:report.reasons,rasterNames:report.rasterNames})) { downloadSVG(); return; }
+        download(new Blob([markup],{type:'image/svg+xml'}),'svg');
+        notice(report.composite ? 'SVG downloaded as an embedded image to preserve the appearance. Save the project to keep layers editable.' :
+          report.rasterLayers ? 'SVG downloaded with embedded image layers. Save the project to keep those editable.' : 'Editable SVG downloaded.');
+      } catch { notice('SVG export failed.'); }
+    };
+    const plan = describe();
+    if (!plan.composite && !plan.rasterNames.length) { perform(plan); return; }
+    const list = plan.composite ? plan.reasons : plan.rasterNames;
+    const content = $('modalcontent'), modal = $('modal');
+    $('modaltitle').textContent = plan.composite ? 'SVG will be flattened' : 'SVG includes embedded images';
+    $('modalcancel').textContent = 'Cancel'; content.className = 'svg-preflight'; content.replaceChildren();
+    const intro = Object.assign(document.createElement('p'),{textContent:plan.composite ? 'To preserve this appearance, the entire artwork will be exported as one image. These layers or effects need flattening:' : 'Supported shapes and text stay editable. These layers will become embedded PNG images:'});
+    const names = document.createElement('ul'); names.className = 'svg-preflight-list';
+    for (const name of list) names.append(Object.assign(document.createElement('li'),{textContent:name}));
+    const note = Object.assign(document.createElement('p'),{className:'muted compact',textContent:'Your original layers and effects are not changed. Save an editable project to keep every layer.'});
+    const go = action(plan.composite ? 'Download flattened SVG' : 'Download mixed SVG',() => { modal.close(); perform(plan); });
+    content.append(intro,names,note,go); if (!modal.open) modal.showModal();
   }
   /* tell the node editor what this design is made of (its layers) and where it went */
   async function hubRecord(blob,to) {
@@ -3750,6 +3887,7 @@
     void sizeLabel;
   }
   function useDocument(next) {
+    window.n0iseMotionUI?.releaseProject(next);
     projectEpoch++;
     vectorEdits.clear();
     opening++;
@@ -3797,7 +3935,7 @@
   function replaceDocument(run) {
     if (!dirty) { run(); return; }
     menu('Unsaved changes',[
-      ['Save project first',() => { save(); run(); }],
+      ['Save project first',async () => { if(await save())run(); }],
       ['Continue without saving',run]
     ],'Cancel');
   }
@@ -4026,9 +4164,9 @@
     const ticket = ++launchTicket, fit = $('launchFit').value;
     $('launchStatus').textContent = 'Opening…';
     try {
-      let next, uploaded = false;
-      if (file.name.toLowerCase().endsWith('.json') || file.type === 'application/json') {
-        next = normalize(JSON.parse(await file.text()));
+      let next, blobs, uploaded = false;
+      if (isStudioArchive(file) || file.name.toLowerCase().endsWith('.json') || file.type === 'application/json') {
+        const data=await readStudioProject(file);next=data.doc;blobs=data.blobs;
         await R.prepare(next);
       } else if (isPsd(file)) {
         await openPsdFile(file,t => { if (ticket === launchTicket) $('launchStatus').textContent = t; }); return;
@@ -4049,6 +4187,7 @@
         Object.assign(next.layers[0],{x:0,y:0}); uploaded = true;
       }
       if (ticket !== launchTicket || !launcher.open) return;
+      if(blobs)window.n0iseMotionUI.installBlobs(next,blobs);
       launcher.close();
       useDocument(next);
       if (uploaded) {
@@ -4056,7 +4195,7 @@
         dirty = true;
       }
     } catch (e) {
-      if (ticket === launchTicket && launcher.open) $('launchStatus').textContent = e?.pdf ? e.message : 'Choose a supported image, PSD, AI, PDF or Studio project.';
+      if (ticket === launchTicket && launcher.open) $('launchStatus').textContent = e?.pdf || isStudioArchive(file) ? e.message : 'Choose a supported image, PSD, AI, PDF or Studio project.';
     }
   }
   $('launchFile').onchange = e => { const file = e.currentTarget.files[0]; e.currentTarget.value = ''; launchOpenFile(file); };
@@ -4159,24 +4298,25 @@
       } catch (e) { if (!e?.pdf) notice('Could not import this PDF page.'); }
     }
   }
-  $('openFile').onchange = async e => {
-    const file = e.target.files[0], ticket = ++opening, start = revision;
-    e.target.value = '';
+  async function openStudioProjectFile(file) {
     if (!file) return;
+    const ticket=++opening,start=revision;
     try {
-      const next = normalize(JSON.parse(await file.text()));
+      const {doc:next,blobs}=await readStudioProject(file);
       await R.prepare(next);
       if (ticket !== opening) return;
       if (start !== revision || gesture) {
         notice('The current project changed while opening. Open the file again to switch.');
         return;
       }
+      if(blobs)window.n0iseMotionUI.installBlobs(next,blobs);
       useDocument(next);
       notice('Project opened.');
-    } catch {
-      if (opening === ticket) notice('Could not open this n0ise Studio project.');
+    } catch(e) {
+      if (opening === ticket) notice(isStudioArchive(file)?e.message:'Could not open this n0ise Studio project.');
     }
-  };
+  }
+  $('openFile').onchange=e=>{const file=e.target.files[0];e.target.value='';openStudioProjectFile(file);};
   $('imageFile').onchange = e => {
     const files = [...e.target.files];
     e.target.value = '';
@@ -4200,6 +4340,11 @@
     stage.classList.remove('dropping');
     const dropped = [...(e.dataTransfer?.files ?? [])];
     if (!dropped.length) return;
+    const project=dropped.find(f=>/\.n0studio\.(json|zip)$/i.test(f.name));
+    if(project){
+      if(dropped.length!==1){notice('Drop one Studio project at a time.');return;}
+      replaceDocument(()=>openStudioProjectFile(project));return;
+    }
     const videos = dropped.filter(f => f.type.startsWith('video/')), audio = dropped.filter(f => f.type.startsWith('audio/'));
     const psds = dropped.filter(isPsd), eps = dropped.filter(isEps);
     const images = dropped.filter(f => /^image\//.test(f.type) && !isPsd(f));
@@ -4218,6 +4363,7 @@
     ['New composition…',newProject],
     ['Open project…',() => replaceDocument(() => $('openFile').click())],
     ['Save project',save],
+    ...(mediaProject.videoGroups(doc).size ? [['Save layout copy (no video files)…',saveLayoutCopy],['Reconnect media…',()=>window.n0iseMotionUI.showReconnect()]] : []),
     ['Import image, PSD, AI or PDF…',() => $('imageFile').click()],
     ['Import video…',() => { $('imageFile').click(); }],
     ...(mobile.matches ? [['Full screen',() => $('fullscreen').click()],['Workspaces…',() => $('wsBtn').click()]] : []),
@@ -4526,6 +4672,7 @@
       ['New composition…',newProject],
       ['Open project…',() => replaceDocument(() => $('openFile').click())],
       ['Save project (editable)',save],
+      ...(mediaProject.videoGroups(doc).size ? [['Save layout copy (no video files)…',saveLayoutCopy],['Reconnect media…',()=>window.n0iseMotionUI.showReconnect()]] : []),
       ['Import image or PDF…',() => $('imageFile').click()],
       [`Library…  ${mod}Shift+L`,openLibrary],
       [activeLayer()?.lib ? 'Update linked Library item' : 'Save selected layer to Library',() => saveLayerToLibrary(),!activeLayer()],
@@ -4845,7 +4992,9 @@
   }
   const arrows = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
   document.addEventListener('keydown',e => {
-    if (launcher.open || $('modal').open || e.defaultPrevented || e.target.matches('input,textarea,select,[contenteditable=true]')) return;
+    // Native dialogs own keyboard input, including Motion/Media dialogs.
+    // Never let a shortcut mutate the hidden workspace behind a modal.
+    if (document.querySelector('dialog[open]') || e.defaultPrevented || e.target.matches('input,textarea,select,[contenteditable=true]') || e.target.isContentEditable) return;
     if (gesture?.kind === 'picker' && /^Arrow/.test(e.key)) {
       e.preventDefault(); const st = (e.shiftKey ? 5 : 1)/Math.max(1,canvas.width/dims()[0]), d = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
       gesture.p = {x:gesture.p.x+d[0]*st,y:gesture.p.y+d[1]*st}; updateLoupe(gesture); return;
@@ -4988,11 +5137,12 @@
   });
 
   async function openLabVector(ticket) {
-    const definition = await vectorHandoff.takeVector(ticket,'lab-vector');
-    const size = vector.viewBox(vector.generateGeometry(definition))[2];
-    const next = create('custom',false,[size,size]);
+    const {definition,dimensions} = await vectorHandoff.takeVectorProject(ticket,'lab-vector');
+    const {size,scale,offset:[x,y]} = vector.vectorOutputLayout(vector.generateGeometry(definition),dimensions);
+    if (!validSize(size)) throw Error(`Lab’s ${size.join(' × ')} frame is outside Studio’s canvas limits. Use 64–4096 px per side and at most 8,388,608 pixels, or download the exact SVG in Lab.`);
+    const next = create('custom',false,size);
     next.name = vector.GENERATORS[definition.generator].name;
-    next.layers = [layer('procedure',{name:next.name,definition})];
+    next.layers = [layer('procedure',{name:next.name,definition,x,y,scale:scale*100})];
     useDocument(next);
     select([next.layers[0].id]);
     dirty = true;
@@ -5037,16 +5187,19 @@
     if (record?.meta?.from !== 'lab' || record.blob?.type !== 'image/png') throw Error('No Lab still was available.');
     const src = await readData(record.blob);
     const image = await R.image(src).ready;
-    const factor = Math.min(1,4096/Math.max(image.naturalWidth,image.naturalHeight),
-      Math.sqrt(8388608/(image.naturalWidth*image.naturalHeight)));
-    const size = [image.naturalWidth,image.naturalHeight].map(n => Math.max(64,Math.floor(n*factor)));
+    const w=image.naturalWidth,h=image.naturalHeight;
+    const size=aspectCanvasSize(w,h);
+    // Keep exact source pixels in the editable layer, even when Studio's document
+    // bounds require a different size. A uniform fit also handles extreme ratios
+    // that cannot be represented exactly within the artboard limits.
+    const scale=Math.min(size[0]/w,size[1]/h);
     const next = create('custom',false,size);
     next.name = 'Lab still';
-    next.layers = [layer('image',{name:'Lab still',src,width:size[0],height:size[1]})];
+    next.layers = [layer('image',{name:'Lab still',src,width:w*scale,height:h*scale})];
     useDocument(next);
     select([next.layers[0].id]);
     dirty = true;
-    notice('Lab still opened.');
+    notice(size[0]===w&&size[1]===h?'Lab still opened as one image layer. p5 source and animation are not included.':'Lab still fitted without stretching; original image pixels preserved. p5 source and animation are not included.');
   }
 
   /* a narrow window for the browser tests (tools/assetlink-proof.cjs): read and open a project and edit a layer through the same undo stack the UI uses */
@@ -5182,7 +5335,16 @@
     capture, finish,
     add(layers,extra) { change(() => { extra?.(); insert(layers); }); },
     remove() { $('removeLayer').click(); },
-    holdScale(v) { forceScale = v; if (!v) schedule(); }
+    holdScale(v) { forceScale = v; if (!v) schedule(); },
+    // The movie surface is separate from the editor canvas; no viewport zoom,
+    // CSS layout, display refresh rate or timeline playback clock sets its size.
+    movieFrame(surface,source,t,videos) {
+      R.setExact(true);
+      try {
+        const warnings = R.drawMovie(surface,{...source,time:t},gpu,videos);
+        if (warnings.length) throw Error(warnings[0]);
+      } finally { R.setExact(false); }
+    }
   };
   R.media.onFrame = () => schedule();
 })().catch(error => {

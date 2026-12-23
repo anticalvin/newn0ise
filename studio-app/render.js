@@ -1,8 +1,38 @@
 'use strict';
 
+/* Describe exactly what the SVG writer will emit before a file is downloaded.
+   Kept independent of the canvas so the same policy can be tested headless. */
+function studioSvgPlan(doc) {
+  const groups = new Map(doc.layers.filter(l => l.type === 'group').map(g => [g.id,[]]));
+  const roots = [], shown = [], time = doc.time ?? 0;
+  for (const l of [...doc.layers].reverse()) {
+    if (!l.visible || !StudioDocument.opacityAt(l,time) || (l.type !== 'group' && l.dur !== undefined && l.start !== undefined && !(time >= l.start && time < l.start+l.dur))) continue;
+    const children = groups.get(l.group);
+    if (children) children.push(l); else roots.push(l);
+  }
+  for (const l of roots) {
+    if (l.type !== 'group') shown.push(l);
+    else if (groups.get(l.id).length) shown.push(l,...groups.get(l.id));
+  }
+  const vector = l => ['shape','text','path','brush','procedure'].includes(l.type) && !(l.mask || StudioLayerFx.hasStyle(l)) && !l.look &&
+    !(l.type === 'text' && l.warp?.bend) && !l.chain?.nodes.some(n => n.type === 'effect');
+  const reasons = [];
+  const name = l => l.name || StudioDocument.labels[l.type] || l.type;
+  if (StudioDocument.pipeline(doc.graph)?.some(n => n.amount > 0)) reasons.push('Document effect graph');
+  for (const l of shown) {
+    if (l.blend === 'destination-out') reasons.push(name(l)+' — erases the backdrop');
+    if (StudioBlend.isCustom(l.blend)) reasons.push(name(l)+' — custom blend');
+    if (l.type === 'adjustment') reasons.push(name(l)+' — adjustment');
+    if (l.group && !vector(l)) reasons.push(name(l)+' — raster or styled layer in a group');
+    if (l.mask?.kind === 'layer') reasons.push(name(l)+' — mask from another layer');
+  }
+  const rasterNames = reasons.length ? [] : shown.filter(l => l.type !== 'group' && !vector(l)).map(name);
+  return {groups,roots,vector,reasons,rasterNames,composite:!!reasons.length};
+}
+
 function createStudioRender(vector) {
   const {Rect,Ellipse,Triangle,FabricImage,FabricText,Path,Point} = StudioFabric;
-  const {dimensions,pipeline} = StudioDocument;
+  const {dimensions,pipeline,opacityAt} = StudioDocument;
   const assets = new Map();
   let fontEpoch = 0; const bumpFonts = () => { fontEpoch++; };
   const projections = new WeakMap();
@@ -24,10 +54,12 @@ function createStudioRender(vector) {
   /* video: clips keep their file in memory (and in IndexedDB, via motion.js); each layer owns one <video> that the timeline seeks or plays */
   /* live camera: a video layer whose videoId starts with "live:" draws a MediaStream instead of a file; it never seeks, and each new
      camera frame asks for a redraw, so effects run on live video */
-  const mediaUrls = new Map(), videoEls = new Map(), streams = new Map();
+  const mediaUrls = new Map(), mediaBlobs = new Map(), videoEls = new Map(), streams = new Map();
+  let movieVideos = null;
   const media = {
     onFrame: null,
-    register(id,blob) { if (!mediaUrls.has(id)) mediaUrls.set(id,URL.createObjectURL(blob)); },
+    register(id,blob) { if (!mediaUrls.has(id)) { mediaUrls.set(id,URL.createObjectURL(blob)); mediaBlobs.set(id,blob); } },
+    blob(id) { return mediaBlobs.get(id); },
     registerStream(id,stream) {
       streams.get(id)?.getTracks().forEach(t => { if (!stream.getTracks().includes(t)) t.stop(); });
       streams.set(id,stream);
@@ -37,6 +69,7 @@ function createStudioRender(vector) {
     live(id) { return typeof id === 'string' && id.startsWith('live:'); },
     has(id) { return mediaUrls.has(id) || streams.has(id); },
     video(l) {
+      if (movieVideos?.has(l.id)) return movieVideos.get(l.id);
       if (streams.has(l.videoId)) {
         let v = videoEls.get(l.id);
         if (!v || v._src !== l.videoId) {
@@ -65,6 +98,23 @@ function createStudioRender(vector) {
         videoEls.set(l.id,v);
       }
       return v;
+    },
+    releaseExcept(keep) {
+      // A successful project replacement discards its history. Old decoders
+      // and audio must not outlive it; sources shared with the next document
+      // (including inactive artboards) are retained. IndexedDB is untouched.
+      for (const v of videoEls.values()) {
+        v.pause();v.muted=true;v.srcObject=null;v.removeAttribute('src');v.load();
+      }
+      videoEls.clear();
+      for(const [id,url] of mediaUrls) if(!keep.has(id)){
+        URL.revokeObjectURL(url);mediaUrls.delete(id);mediaBlobs.delete(id);
+      }
+      const retained=new Set([...streams].filter(([id])=>keep.has(id)).flatMap(([,stream])=>stream.getTracks()));
+      for(const [id,stream] of streams) if(!keep.has(id)){
+        for(const track of stream.getTracks())if(!retained.has(track))track.stop();
+        streams.delete(id);
+      }
     },
     elements() { return [...videoEls.values()]; }
   };
@@ -237,11 +287,11 @@ function createStudioRender(vector) {
       ctx.drawImage(warpScratch,x,0,1,H,x-W/2,shift-(H/2)*sy,1.0001,h2);
     }
   }
-  function drawLayer(ctx,l,w,h,composite = true) {
+  function drawLayer(ctx,l,w,h,composite = true,opacity = l.opacity) {
     const p = center(l,w,h), scale = l.scale/100;
     ctx.save();
     if (composite) {
-      ctx.globalAlpha = l.opacity/100;
+      ctx.globalAlpha = opacity/100;
       ctx.globalCompositeOperation = l.blend;
     }
     ctx.translate(p.x,p.y);
@@ -425,7 +475,7 @@ function createStudioRender(vector) {
     }
     g.restore();
   }
-  function blendLayer(ctx,l,drawSource) {
+  function blendLayer(ctx,l,drawSource,opacity = l.opacity) {
     if (!blendScratch) blendScratch=document.createElement('canvas');
     const W=ctx.canvas.width,H=ctx.canvas.height;
     if(blendScratch.width!==W)blendScratch.width=W;
@@ -436,7 +486,7 @@ function createStudioRender(vector) {
     const k = ctx.getTransform().a;
     try { drawSource(g); } finally { g.restore(); }
     if (fxPost(l)) applyFx(g,l,W,H,k,liveDoc);
-    compositeSurface(ctx,blendScratch,l.blend,l.opacity);
+    compositeSurface(ctx,blendScratch,l.blend,opacity);
   }
   /* scale > 1 re-renders the vectors at screen resolution so shapes and text stay crisp when zoomed in */
   /* nested = drawing the members of a group into their own surface: no document-wide stages (mode, legacy CRT chain) and no GPU frame bookkeeping */
@@ -464,7 +514,8 @@ function createStudioRender(vector) {
         compositeSurface(ctx,groupCv,l.blend,l.opacity);
         continue;
       }
-      if (!l.visible || !l.opacity || !activeAt(l,doc.time ?? 0)) continue;
+      const opacity = opacityAt(l,doc.time ?? 0);
+      if (!l.visible || !opacity || !activeAt(l,doc.time ?? 0)) continue;
       if (l.type === 'adjustment') {
         /* clipped: only where the target layer paints (see StudioDocument.clipState); a hidden or missing target shows nothing */
         let clipCv = null;
@@ -513,8 +564,8 @@ function createStudioRender(vector) {
             g.drawImage(frame,-w/2,-h/2);
           } else g.drawImage(frame,0,0);
         };
-        if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,paint);
-        else { ctx.save(); ctx.globalAlpha=l.opacity/100; ctx.globalCompositeOperation='source-over'; paint(ctx); ctx.restore(); }
+        if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,paint,opacity);
+        else { ctx.save(); ctx.globalAlpha=opacity/100; ctx.globalCompositeOperation='source-over'; paint(ctx); ctx.restore(); }
       } else if (l.type === 'scene') {
         const p = center(l,w,h), size = Math.min(w,h)*.28;
         ctx.save();
@@ -525,8 +576,8 @@ function createStudioRender(vector) {
         ctx.textAlign = 'center';
         ctx.fillText('Scene unavailable',p.x,p.y);
         ctx.restore();
-      } else if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,g => drawLayer(g,l,w,h,false));
-      else drawLayer(ctx,l,w,h);
+      } else if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,g => drawLayer(g,l,w,h,false),opacity);
+      else drawLayer(ctx,l,w,h,true,opacity);
     }
     for (const node of nested ? [] : pipeline(doc.graph) ?? []) {
       ctx.save();
@@ -542,28 +593,18 @@ function createStudioRender(vector) {
     const w0 = nested ? [] : gpu?.end() ?? [];
     return exactNote ? [...w0,exactNote] : w0;
   }
+  function drawMovie(canvas,doc,gpu,videos) {
+    movieVideos = videos;
+    try { return draw(canvas,doc,gpu,1); } finally { movieVideos = null; }
+  }
   function toSVG(doc,gpu,preview,report = {}) {
     const [w,h] = dimensions(doc);
     const root = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="isolation:isolate">`;
     const image = surface => `<image width="${w}" height="${h}" href="${surface.toDataURL('image/png')}"/>`;
-    const groups = new Map(doc.layers.filter(l => l.type === 'group').map(g => [g.id,[]]));
-    const roots = [], shown = [];
-    for (const l of [...doc.layers].reverse()) {
-      if (!l.visible || !l.opacity || (l.type !== 'group' && !activeAt(l,doc.time ?? 0))) continue;
-      const children = groups.get(l.group);
-      if (children) children.push(l); else roots.push(l);
-    }
-    for (const l of roots) {
-      if (l.type !== 'group') shown.push(l);
-      else if (groups.get(l.id).length) shown.push(l,...groups.get(l.id));
-    }
-    const vector = l => ['shape','text','path','brush','procedure'].includes(l.type) && !fxPost(l) && !l.look &&
-      !(l.type === 'text' && l.warp?.bend) && !l.chain?.nodes.some(n => n.type === 'effect');
-    // These operations need the real backdrop. For a mixed/effected group, keep
-    // the known-good composite rather than re-evaluating its children in isolation.
-    report.composite = !!pipeline(doc.graph)?.some(n => n.amount > 0) || shown.some(l =>
-      l.blend === 'destination-out' || StudioBlend.isCustom(l.blend) || l.type === 'adjustment' ||
-      (l.group && !vector(l)) || l.mask?.kind === 'layer');
+    const {groups,roots,vector,reasons,rasterNames,composite} = studioSvgPlan(doc);
+    report.composite = composite;
+    report.reasons = reasons;
+    report.rasterNames = rasterNames;
     report.rasterLayers = 0;
     if (report.composite) return root+image(preview)+'</svg>';
     const surface = document.createElement('canvas');
@@ -581,10 +622,10 @@ function createStudioRender(vector) {
         const drawing = l.type === 'procedure' ? geometryMarkup(procedural(l).geometry) : project(l).object.toSVG();
         markup = `<g transform="${transform}">${drawing}</g>`;
       } else {
-        draw(surface,{...doc,layers:[{...l,opacity:100,blend:'source-over'}],__sources:doc.layers},gpu);
+        draw(surface,{...doc,layers:[{...l,opacity:100,opacityKeys:undefined,blend:'source-over'}],__sources:doc.layers},gpu);
         markup = image(surface); report.rasterLayers++;
       }
-      return `<g opacity="${l.opacity/100}"${css ? ' style="'+css+'"' : ''}>${markup}</g>`;
+      return `<g opacity="${opacityAt(l,doc.time ?? 0)/100}"${css ? ' style="'+css+'"' : ''}>${markup}</g>`;
     }
     return root+roots.map(fragment).join('')+'</svg>';
   }
@@ -672,5 +713,5 @@ function createStudioRender(vector) {
   }
 
   const textObject = l => project(l)?.object || null;
-  return {media,activeAt,draw,drawLayer,toSVG,prepare,image,inside,bounds,corners,local,dimensions,center,transform,radians,pathData,vectorImage,procStatus,procPeek,setExact,rasterizeLayer,layerRaster,layerSig,textObject,bumpFonts};
+  return {media,activeAt,draw,drawMovie,drawLayer,toSVG,svgPlan:studioSvgPlan,prepare,image,inside,bounds,corners,local,dimensions,center,transform,radians,pathData,vectorImage,procStatus,procPeek,setExact,rasterizeLayer,layerRaster,layerSig,textObject,bumpFonts};
 }

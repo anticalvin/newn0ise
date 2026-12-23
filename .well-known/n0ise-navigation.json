@@ -1,0 +1,443 @@
+{
+  "schemaVersion": 1,
+  "base": "https://n0ise.art/",
+  "snapshot": {
+    "repo": "anticalvin/newn0ise",
+    "commit": "d8a0671c8bda78ca237e09c506bb906a1509c333",
+    "publicMarker": "e569219808",
+    "date": "2026-12-22",
+    "semantics": "Source-discovered UI, not universal device certification. PRs #334–341 were open at the snapshot; #342 merged. API contract does not assert live runtime availability."
+  },
+  "entrypoints": {
+    "people": "/hub",
+    "agents": "/agents",
+    "reading": "/llms.txt",
+    "studioRegistry": "/.well-known/n0ise-tools.json",
+    "rest": "/openapi.json",
+    "clientConfig": "/mcp.json",
+    "serverCard": "/.well-known/mcp.json",
+    "serverCardAlias": "/.well-known/mcp/server-card.json",
+    "releaseMarker": "/version.json",
+    "sitemap": "/sitemap.xml"
+  },
+  "aliases": [
+    {
+      "url": "/studio-app.html",
+      "to": "/studio",
+      "meaning": "2D Studio source entry"
+    },
+    {
+      "url": "/studio.html",
+      "to": "/3d",
+      "meaning": "Legacy literal .html URL redirects to 3D, not 2D Studio"
+    },
+    {
+      "url": "/effects.html?cam=1",
+      "to": "/effects?cam=1",
+      "meaning": "Effects camera mode"
+    }
+  ],
+  "contracts": {
+    "mcp": {
+      "transport": "streamable-http",
+      "url": "https://mcp.n0ise.art/mcp",
+      "declaredTools": [
+        "n0ise_list_tools",
+        "n0ise_studio_apply",
+        "n0ise_lab_sketch",
+        "n0ise_model_3d"
+      ],
+      "availability": "The server card is published. GET /api/tools on the API host returned 503; MCP transport and remote rendering were not exercised."
+    },
+    "rest": {
+      "base": "https://mcp.n0ise.art",
+      "operations": {
+        "listTools": "GET /api/tools",
+        "studioApply": "POST /api/studio/apply",
+        "labSketch": "POST /api/lab/sketch",
+        "model3d": "POST /api/model3d"
+      }
+    },
+    "studio": {
+      "countAtSnapshot": 48,
+      "registry": "/.well-known/n0ise-tools.json",
+      "examples": [
+        "canvas.resize",
+        "shape.add",
+        "text.add",
+        "adjust.grain",
+        "mask.set"
+      ],
+      "guidance": "Read parameters and ranges from the registry; do not assume every UI action has a remote tool."
+    },
+    "three": {
+      "read": "N0Model.check(script)",
+      "write": "N0Model.place(script, {name})",
+      "docs": "/docs/MODELING_AGENT.md",
+      "cli": "node tools/model.mjs script.pipe --out model.glb --render views.png --report"
+    },
+    "core": {
+      "local": "n0.exec({cmd:'describe'})",
+      "docs": "/docs/GAMEDEV.md",
+      "guide": "/docs/ASTRA.md",
+      "guidance": "Run on an authorized Core page, not the Studio HTTP endpoint."
+    }
+  },
+  "routes": {
+    "home": {
+      "path": "/",
+      "file": "index.html",
+      "kind": "entry",
+      "entry": "Apps for the creative suite; Enter for the desktop Room.",
+      "exit": "hub"
+    },
+    "hub": {
+      "path": "/hub",
+      "file": "hub.html",
+      "kind": "entry",
+      "entry": "Featured doors or the tools grid. Library opens local work.",
+      "exit": "desktop"
+    },
+    "desktop": {
+      "path": "/desktop",
+      "file": "desktop.html",
+      "kind": "shell",
+      "entry": "Orchard OS windows on desktop; phones get nine creative destinations.",
+      "exit": "hub"
+    },
+    "room": {
+      "path": "/",
+      "file": "index.html",
+      "kind": "desktop-experience",
+      "entry": "Use the public Enter button on the home entrance. No separate /room path.",
+      "exit": "hub"
+    },
+    "studio": {
+      "path": "/studio",
+      "file": "studio-app.html",
+      "kind": "creative",
+      "entry": "Start a new design or open a project; use layers and the Timeline.",
+      "exit": "hub",
+      "edit": [
+        ".n0studio.json"
+      ],
+      "output": [
+        "PNG",
+        "SVG",
+        "artboard PNG ZIP"
+      ],
+      "links": [
+        "lab",
+        "effects",
+        "three",
+        "library"
+      ]
+    },
+    "three": {
+      "path": "/3d",
+      "file": "3d.html",
+      "kind": "creative",
+      "entry": "Blank scene or Open file; Objects → Project & files and Export.",
+      "exit": "hub",
+      "edit": [
+        "n0ise 3D project ZIP (n0ise-3d-project.zip; .n03d.zip is a naming convention)"
+      ],
+      "input": [
+        "GLB/glTF with companion assets",
+        "OBJ+MTL",
+        "STL",
+        "PLY",
+        "image relief",
+        "video turntable scan"
+      ],
+      "output": [
+        "viewport PNG",
+        "Detail PNG",
+        "GLB",
+        "selected PLY",
+        "real-time video"
+      ],
+      "links": [
+        "sigil",
+        "character",
+        "materials",
+        "build",
+        "garments",
+        "world",
+        "effects",
+        "library"
+      ]
+    },
+    "sigil": {
+      "path": "/3d#sigil",
+      "file": "3d.html",
+      "kind": "workspace-in-3d",
+      "entry": "3D launcher → Sigil → Draw. Save picture is distinct from keeping the drawing in the scene.",
+      "exit": "three",
+      "output": [
+        "PNG"
+      ]
+    },
+    "materials": {
+      "path": "/3d",
+      "file": "3d.html",
+      "kind": "workspace-in-3d",
+      "entry": "Materials at the 3D launcher; inspect a visibly selected target.",
+      "exit": "three"
+    },
+    "build": {
+      "path": "/3d",
+      "file": "3d.html",
+      "kind": "workspace-in-3d",
+      "entry": "Build for rooms and furniture. Sculpt and Photo to 3D are separate launcher cards.",
+      "exit": "three"
+    },
+    "garments": {
+      "path": "/3d",
+      "file": "3d.html",
+      "kind": "workspace-in-3d",
+      "entry": "Garments inside 3D, not a separate /garments site.",
+      "exit": "three"
+    },
+    "lab": {
+      "path": "/lab",
+      "file": "lab.html",
+      "kind": "creative",
+      "entry": "Sketch for p5, Vector for editable paths. Run before exporting or handing off. On the snapshot use Sketch → Export → Record 6s for browser-dependent live capture.",
+      "exit": "hub",
+      "edit": [
+        "p5 source",
+        "Vector .n0vector.json"
+      ],
+      "output": [
+        "sketch PNG",
+        "browser-supported live sketch video (snapshot duration and frame rate may vary)",
+        "vector SVG",
+        "per-ink SVG plates"
+      ],
+      "links": [
+        "studio",
+        "effects",
+        "three"
+      ]
+    },
+    "effects": {
+      "path": "/effects",
+      "file": "effects.html",
+      "kind": "creative",
+      "entry": "Open an image/video or the sample; apply a look and Export.",
+      "exit": "hub",
+      "output": [
+        "processed image",
+        "browser-supported recorded video"
+      ]
+    },
+    "camera": {
+      "path": "/effects?cam=1",
+      "file": "effects.html",
+      "kind": "mode-in-effects",
+      "entry": "Ask before opening a device feed; choose a sample if unavailable.",
+      "exit": "effects"
+    },
+    "board": {
+      "path": "/board",
+      "file": "board.html",
+      "kind": "creative",
+      "entry": "Make a scratch board; add cards, notes or assets. Export an archive before leaving.",
+      "exit": "hub",
+      "edit": [
+        ".n0board"
+      ],
+      "links": [
+        "library",
+        "nodes",
+        "studio"
+      ]
+    },
+    "library": {
+      "path": "/library.html",
+      "file": "library.html",
+      "kind": "local-library",
+      "entry": "Open saved items in their owning workspace. In the launcher, not in sitemap.xml.",
+      "exit": "hub"
+    },
+    "nodes": {
+      "path": "/nodes",
+      "file": "nodes.html",
+      "kind": "creative",
+      "entry": "Inspect List/Graph and open work in its originating tool; not a general remote execution API.",
+      "exit": "hub",
+      "links": [
+        "studio",
+        "effects",
+        "lab",
+        "library"
+      ]
+    },
+    "character": {
+      "path": "/character",
+      "file": "character.html",
+      "kind": "creative",
+      "entry": "Character → Make yourself offers ten starting people or on-device photo colour matching; edit, dress, pose and export. Use synthetic input for tests.",
+      "exit": "three",
+      "edit": [
+        "versioned .n0character JSON"
+      ],
+      "links": [
+        "human",
+        "three"
+      ]
+    },
+    "human": {
+      "path": "/human",
+      "file": "human.html",
+      "kind": "companion",
+      "entry": "Portrait, Profile or Body; Edit in Character opens the authoring workspace.",
+      "exit": "hub",
+      "links": [
+        "character"
+      ]
+    },
+    "world": {
+      "path": "/n0world",
+      "file": "n0world.html",
+      "kind": "file-viewer",
+      "entry": "Inspect a local .n0world preview/contents and open in 3D or Core.",
+      "exit": "hub",
+      "edit": [
+        ".n0world"
+      ],
+      "links": [
+        "three",
+        "core"
+      ]
+    },
+    "core": {
+      "path": "/core",
+      "file": "core.html",
+      "kind": "desktop-beta",
+      "entry": "Use the intended desktop Core beta entry and unlock flow. Create has starters; Projects holds local work/files; Development contains experiments. On the pinned snapshot its browser-local unlock changes menu visibility only; direct URLs, source and bundled assets are public, not protected by server authentication.",
+      "exit": "hub",
+      "edit": [
+        ".n0project",
+        ".n0scene",
+        ".n0save",
+        ".n0world"
+      ],
+      "output": [
+        "editable project archive",
+        "standalone HTML with route-dependent limits"
+      ],
+      "links": [
+        "soma",
+        "physics",
+        "after",
+        "world"
+      ]
+    },
+    "soma": {
+      "path": "/soma",
+      "file": "soma.html",
+      "kind": "desktop-development",
+      "entry": "SOMA leads into its Core lab; not an independent distributable app.",
+      "exit": "core"
+    },
+    "physics": {
+      "path": "/physics",
+      "file": "physics.html",
+      "kind": "desktop-development",
+      "entry": "Core physics test page; not a mobile release promise.",
+      "exit": "core"
+    },
+    "after": {
+      "path": "/after-hours",
+      "file": "after-hours.html",
+      "kind": "desktop-development",
+      "entry": "Desktop Core experience, not the general-purpose editor.",
+      "exit": "core"
+    },
+    "agents": {
+      "path": "/agents",
+      "file": "agents.html",
+      "kind": "docs",
+      "entry": "Connection formats, what is sent and machine contracts.",
+      "exit": "hub"
+    }
+  },
+  "handoffs": [
+    [
+      "lab",
+      "studio",
+      "Vector → Send to Studio preserves editable vector data; verify frame/placement on this main. Sketch → Studio is a rendered image, not editable p5 source."
+    ],
+    [
+      "lab",
+      "effects",
+      "Send a rendered sketch frame; keep source separately."
+    ],
+    [
+      "lab",
+      "three",
+      "Texture handoff sends pixels. A scripted mesh/GLB is a different artifact."
+    ],
+    [
+      "three",
+      "effects",
+      "Open in Effects sends a rendered viewport picture, not editable geometry."
+    ],
+    [
+      "character",
+      "three",
+      "Use the Character handoff/import; keep the editable character separately."
+    ],
+    [
+      "world",
+      "three",
+      "Inspect/open the world package; retain the original .n0world."
+    ],
+    [
+      "board",
+      "library",
+      "A reference card and the underlying local project are not interchangeable archives."
+    ]
+  ],
+  "quality": [
+    "Name a scratch copy and use synthetic inputs. Never replace, delete, publish or upload existing work just to explore.",
+    "Project links and draft IDs contain readable project data. Send only intended authorized data to a hosted tool; prefer local UI for private files.",
+    "Save an editable copy, reopen fresh, export, and inspect actual dimensions, layers/paths, or decoded frames and duration.",
+    "WebGL 2 failure is not a render. Phone-sized Chromium is not physical iPhone/Safari. Respect desktop/beta entry for Core and Room."
+  ],
+  "pendingAtSnapshot": {
+    "334": "Studio keyed-opacity procedural title starter",
+    "335": "Lab-to-Studio frame fidelity",
+    "336": "Studio Generative/3D asset pickers",
+    "337": "frame-stepped spin export, distinct from main's real-time Record turntable",
+    "338": "Hub beta tile separation",
+    "339": "whole-project publish workflow and Lantern Relay test game",
+    "340": "generated bundle synchronization",
+    "341": "native 9:16/square/wide spin framing"
+  },
+  "unpublished": [
+    "One-command turntable CLI tested locally; no published CLI checkpoint verified at this snapshot.",
+    "Studio portable-motion candidate after #343: Save project / Ctrl or Cmd+S writes .n0studio.zip for file-backed video (one original source per video ID, unchanged original video/audio bytes, up to 64 MiB per archive); .n0studio.json remains for projects without file-backed video and explicit Save layout copy (no video files). Timeline → Reconnect media relinks the original to every clip without changing timing or IDs. Missing/oversize required media rejects portable save. Camera feeds are not stored. Local clean-profile desktop/touch split/reopen/reconnect tested; not deployed at snapshot.",
+    "Studio mask candidate after #343: Tools search → Mask a layer → From layer → named Mask source (or inspector Mask → From layer / Mask layer); Alpha or Brightness, invert; source pixels read before opacity/visibility/masks/styles, and source can be hidden to display the cutout. Refuses invalid, self and cyclic links; retains native editable references. Local tested, not deployed at snapshot.",
+    "Studio movie candidate after #343: Timeline → Export video for supported exact-frame documents or Render silent for supported file-backed clips. Silent native WebM, ceil(duration × fps) frames, 1–60 fps, ≤1800 frames, ≤4096 per side and ≤4,194,304 total pixels. File-clip renders allow at most 8 clip decoders and refuse layer-reference masks and graph layer/layermask nodes in file-clip timelines. Source seek may vary by ±1 decoded source frame; fixed output timestamps are not a universal source-accuracy guarantee. Silent output has no audio track; original embedded audio is preserved in the portable archive. Unsupported/live/stateful documents and clip audio use Record live with browser-dependent timing; live audio sync is not certified. Missing source or failed explicit rendering produces an error, not a silent fallback. Local cross-test on 85e7d38 decoded 60 frames over 2s and expected red/green/blue/yellow transitions; not deployed at snapshot.",
+    "Core Publish game candidate after #343: Export scene downloads editable .n0scene, Projects → Save as / Download keeps .n0project; Publish game → Prepare game (unsaved open scene) or Prepare whole project / Only this scene when an active project exists → Save HTML. Current edits are included. HTML is a local playable artifact, not a website upload or an editable backup; streamed maps/save slots excluded and offline visuals/audio may fall back. Local editable reopen and actual offline player startup/movement tested; not deployed at snapshot.",
+    "Lab recording candidate: Sketch → Export → Record live 6s → Cancel recording or download silent WebM, exactly 72 frames over 6 seconds at 12 fps when the browser supports lossy WebP. Samples live sketch state and holds missed frames; does not deterministically advance p5 or guarantee 72 distinct pictures. Browser MediaRecorder fallback may vary in duration/frame rate. Hidden-tab or cancellation discards partial output. Verified locally in Chromium, not deployed at snapshot.",
+    "Lab Sketch → Export → Send PNG still to Studio candidate: one editable image layer, original PNG bytes, uniformly fitted if canvas dimensions require adjustment. p5 source and animation are not included; save code before navigating away. Vector mode remains a separate editable-path handoff. Verified locally, not deployed at snapshot."
+  ],
+  "sources": [
+    "/llms.txt",
+    "/agents",
+    "/.well-known/mcp.json",
+    "/.well-known/n0ise-tools.json",
+    "/openapi.json",
+    "/sitemap.xml",
+    "/AGENTS.md",
+    "/docs/ASTRA.md",
+    "/ui/kit.js",
+    "/ui/phone-launch.js",
+    "/ui/device.js",
+    "/docs/AGENT_PLUGIN.md"
+  ]
+}

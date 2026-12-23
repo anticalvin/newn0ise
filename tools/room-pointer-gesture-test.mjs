@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {createRoomGesture} from '../src/room/pointer-gesture.js';
+const g=createRoomGesture(), e=(x=0,y=0,id=1,opt={})=>({pointerId:id,isPrimary:true,button:0,clientX:x,clientY:y,...opt});
+assert.equal(g.begin(e(),'room'),true);
+assert.deepEqual(g.end(e(3,4),'room'),{tap:true,startState:'room'});
+assert.equal(g.end(e(),'inspect'),null,'pickup release is consumed, not drop');
+assert.equal(g.begin(e(),'inspect'),true);
+assert.deepEqual(g.end(e(),'inspect'),{tap:true,startState:'inspect'});
+assert.equal(g.begin(e(),'inspect'),true);g.move(e(24));g.move(e());
+assert.equal(g.end(e(),'inspect').tap,false,'drag back to start remains a drag');
+assert.equal(g.begin(e(),'inspect'),true);assert.equal(g.end(e(),'room').tap,false,'changed view cannot receive stale click');
+assert.equal(g.begin(e(0,0,2,{button:2}),'inspect'),false);
+assert.equal(g.begin(e(0,0,2,{isPrimary:false}),'inspect'),false);
+assert.equal(g.begin(e(),'inspect'),true);assert.equal(g.move(e(90,0,2)),null);assert.equal(g.end(e(0,0,2),'inspect'),null);assert.equal(g.cancel(e(0,0,2)),false);assert.equal(g.end(e(),'inspect').tap,true);
+assert.equal(g.begin(e(),'inspect'),true);assert.equal(g.cancel(e()),true);assert.equal(g.end(e(),'inspect'),null);
+console.log('Primary click/drop, one release, view changes, drag reversal, extra buttons/pointers and cancellation passed');

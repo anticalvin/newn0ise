@@ -16,6 +16,7 @@ import {MTLLoader} from 'three/addons/loaders/MTLLoader.js';
 import {STLLoader} from 'three/addons/loaders/STLLoader.js';
 import {PLYLoader} from 'three/addons/loaders/PLYLoader.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {glbMaterialLimits,glbMaterialWarningText} from './glb-material-limits.js';
 import {createApi} from './studio-api.js';
 import {createWalk} from './walk.js';
 import {createSim} from './sim.js';
@@ -69,6 +70,8 @@ import {createSceneKit} from './scenekit.js';
 import {createModelPanel} from './model/panel.js';
 import {createRender} from './render3d.js';
 import {planDetailPng,flipPngRows} from './detail-png.js';
+import {spinPlan,spinPosition,fitSpinPose,renderSpin} from './turntable-video.js';
+import {installTurntablePanel} from './turntable-panel.js';
 import {createEditMode} from './editmode.js';
 import {buildGroup as buildModelGroup} from './model/three.js';
 import {evaluate as evaluateModel} from './model/eval.js';
@@ -200,7 +203,7 @@ const colourTarget=(w,h,samples)=>new THREE.WebGLRenderTarget(w,h,{
   type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,
   magFilter:THREE.LinearFilter,samples,depthBuffer:true,colorSpace:THREE.SRGBColorSpace
 });
-let detailControls=null,detailCaps=null,detailBusy=false;
+let detailControls=null,detailCaps=null,detailBusy=false,spinRendering=false,spinCamera=null;
 function makeTargets(w,h){
   if(rt)rt.dispose();if(maskRT)maskRT.dispose();
   rt=colourTarget(w,h,4);
@@ -1249,18 +1252,18 @@ const rtTex=t=>renderer.properties.get(t).__webglTexture;
 let lastT=0,errN=0,frames=0;const hudLift=document.getElementById('hudBL'),hudLift2=document.getElementById('hudBR');
 const bgCol=new THREE.Color();
 /* The editor and the native still share these exact scene colors and fill lights. */
-function drawSceneColour(dst){
+function drawSceneColour(dst,view=camera){
   bgCol.set(S.bg);
   renderer.setRenderTarget(dst);renderer.setClearColor(bgCol,1);renderer.clear();
   const bi=S.bright==null?2:S.bright,bl=BRIGHT[bi]||BRIGHT[2],h0=hemi.intensity,e0=scene.environmentIntensity,fg=scene.fog,f0=fg?fg.far:0;
   const kk=clamp(1.5-(h0+(e0||0)+key.intensity*.35),0,1);
   hemi.intensity=h0+bl[0]*kk;scene.environmentIntensity=(e0||0)+bl[1]*kk;
   if(fg)fg.far=f0*(1+(FOGK[bi]-1)*kk);
-  try{renderer.render(scene,camera);}finally{hemi.intensity=h0;scene.environmentIntensity=e0;if(fg)fg.far=f0;}
+  try{renderer.render(scene,view);}finally{hemi.intensity=h0;scene.environmentIntensity=e0;if(fg)fg.far=f0;}
 }
 function frame(ts){
   requestAnimationFrame(frame);
-  if(!renderer||document.hidden)return;
+  if(!renderer||document.hidden||spinRendering)return;
   const t=ts/1000,dt=clamp(t-lastT,.001,.1);lastT=t;
   try{
 
@@ -2918,9 +2921,9 @@ function refreshDetailPng(){
   dimensions.textContent=plan?plan.width+' × '+plan.height+' native pixels':
     window.__renderer?.ok?'This view is already at the detail limit on this device.':'Detail PNG needs WebGL 2.';
 }
-function detailPixels(plan){
+function detailPixels(plan,view=camera,reuse=null){
   const {width:w,height:h,samples,transmissionScale}=plan;
-  const still=colourTarget(w,h,samples),G=N0.GLH;
+  const still=reuse?.still||colourTarget(w,h,samples),G=N0.GLH;
   const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel();
   const clear=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha();
   const gridWas=grid.visible,glassWas=renderer.transmissionResolutionScale;
@@ -2931,19 +2934,19 @@ function detailPixels(plan){
     grid.visible=false;renderer.transmissionResolutionScale=transmissionScale;
     renderer.setRenderTarget(still);
     if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('This device cannot allocate that picture size.');
-    drawSceneColour(still);
+    drawSceneColour(still,view);
     renderer.setRenderTarget(null);renderer.resetState();
-    out=G.mkRT(w,h);
+    out=reuse?.out||G.mkRT(w,h);
     N0.blit(rtTex(still.texture),out);
-    const rgba=new Uint8Array(w*h*4);
+    const rgba=reuse?.rgba||new Uint8Array(w*h*4);
     gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
     if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw new Error('The graphics device could not finish the picture.');
     return flipPngRows(rgba,w,h);
   }finally{
     grid.visible=gridWas;renderer.transmissionResolutionScale=glassWas;
-    if(out)G.freeRT(out);
+    if(out&&!reuse)G.freeRT(out);
     renderer.resetState();renderer.setRenderTarget(target,face,mip);renderer.setClearColor(clear,alpha);
-    still.dispose();
+    if(!reuse)still.dispose();
   }
 }
 async function exportDetailPng(){
@@ -2972,28 +2975,71 @@ async function exportDetailPng(){
     detailBusy=false;refreshDetailPng();
   }
 }
-const stRecBtns={live:null,turn:null,mode:''};
+// Render a still pose for each angle into a reusable, independent framebuffer.
+// A stable camera id also lets Three recycle its per-camera glass texture.
+function spinBounds(){
+  const pts=[],v=new THREE.Vector3();
+  for(const o of S.objs.filter(o=>o.vis)){
+    o.holder.updateWorldMatrix(true,true);
+    o.holder.traverseVisible(n=>{
+      if(!n.geometry||(!n.isMesh&&!n.isPoints&&!n.isLine))return;
+      let b; // Includes all instance transforms and the current skinned pose.
+      if(n.isSkinnedMesh||n.isInstancedMesh){n.computeBoundingBox();b=n.boundingBox;}
+      else{if(!n.geometry.boundingBox)n.geometry.computeBoundingBox();b=n.geometry.boundingBox;}
+      if(!b||b.isEmpty())return;
+      for(let k=0;k<8;k++)pts.push(v.set((k&1?b.max:b.min).x,(k&2?b.max:b.min).y,(k&4?b.max:b.min).z).applyMatrix4(n.matrixWorld).toArray());
+    });
+  }
+  return pts;
+}
+async function captureSpin(settings,signal,onFrame){
+  if(!window.__renderer?.ok||!rt||gl.isContextLost())throw Error('Spin export needs a working WebGL 2 view.');
+  if(detailBusy||stRec.busy||S.exporting||spinRendering)throw Error('Finish the current export first.');
+  const initial=cameraPose(),plan=spinPlan({width:curW,height:curH,...settings}),coarse=matchMedia('(pointer:coarse)').matches;
+  if(coarse&&Math.max(plan.width,plan.height)>1280)throw Error('Choose 1280 px or less on this device.');
+  const pose=settings.format&&settings.format!=='view'?fitSpinPose(initial,spinBounds(),plan.width/plan.height):initial;
+  if(Math.hypot(pose.p[0]-pose.t[0],pose.p[2]-pose.t[2])<.001)throw Error('Tilt the view away from directly overhead to see a turn.');
+  const label=cameraViewFileLabel(savedCameraViews,initial);
+  spinCamera??=new THREE.PerspectiveCamera();spinCamera.copy(camera,false);
+  // The phone drawer nudges the live projection up, not the artwork itself.
+  spinCamera.near=pose.near;spinCamera.far=pose.far;spinCamera.clearViewOffset();spinCamera.aspect=plan.width/plan.height;spinCamera.updateProjectionMatrix();
+  const target=new THREE.Vector3().fromArray(pose.t),{width:w,height:h}=plan;
+  const opts={width:w,height:h,samples:0,transmissionScale:Math.min(renderer.transmissionResolutionScale,(coarse?640:960)/Math.max(w,h))};
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const ctx=cv.getContext('2d',{alpha:false});if(!ctx)throw Error('The video frame is too large for this device.');
+  const resources={};spinRendering=true;
+  try{
+    resources.still=colourTarget(w,h,opts.samples);
+    resources.out=N0.GLH.mkRT(w,h);resources.rgba=new Uint8Array(w*h*4);
+    const image=new ImageData(new Uint8ClampedArray(resources.rgba.buffer),w,h);
+    const blob=await renderSpin({plan,canvas:cv,signal,onFrame,byteLimit:(coarse?48:96)*1024*1024,draw:i=>{
+      spinCamera.position.fromArray(spinPosition(pose.p,pose.t,i,plan.frames));spinCamera.lookAt(target);spinCamera.updateMatrixWorld(true);
+      detailPixels(opts,spinCamera,resources);ctx.putImageData(image,0,0);
+    }});
+    return {blob,plan,name:'n0ise-'+(label?label+'-':'')+'spin-'+w+'x'+h+'-'+plan.fps+'fps.webm'};
+  }finally{
+    if(resources.out)N0.GLH.freeRT(resources.out);resources.still?.dispose();
+    cv.width=cv.height=1;spinRendering=false;lastT=performance.now()/1000;bump();
+  }
+}
+let liveRecordButton=null;
 const stRec=createRecorder({cap:180,warn:165,
   onState:()=>stRecUI(),onTick:()=>stRecUI(),onWarn:m=>toast(m,4000),onError:e=>toast(String(e&&e.message||e),5000)});
 function stRecUI(){
-  const st=stRec.state,{live,turn}=stRecBtns,on=st==='recording'||st==='stopping'||st==='arming',t=fmtTime(stRec.sec||0);
+  const st=stRec.state,on=st==='recording'||st==='stopping'||st==='arming';
   document.body.dataset.recording=on?'1':'';
-  if(live){live.setAttribute('aria-pressed',on&&stRecBtns.mode==='live');live.textContent=on&&stRecBtns.mode==='live'?(st==='recording'?'● '+t+'  Stop':'Saving…'):'Record live';live.disabled=on&&stRecBtns.mode==='turn'||st==='saving';}
-  if(turn){turn.textContent=on&&stRecBtns.mode==='turn'?(st==='recording'?'● '+t+'  Stop':'Saving…'):'Record turntable';turn.disabled=on&&stRecBtns.mode==='live'||st==='saving';}
+  if(liveRecordButton){liveRecordButton.setAttribute('aria-pressed',on);liveRecordButton.textContent=on?(st==='recording'?'● '+fmtTime(stRec.sec||0)+'  Stop':'Saving…'):'Record live';liveRecordButton.disabled=st==='saving';}
 }
-function recordCanvas(seconds,spin,mode){
-  return new Promise((res,rej)=>{
-    if(stRec.busy)return rej(new Error('Already recording.'));
-    stRecBtns.mode=mode||(spin?'turn':'live');const spin0=S.spin;
-    stRec.start({canvas,fps:30,copy:true,
-      begin:()=>{S.exporting=true;if(spin){S.spin=true;controls.autoRotateSpeed=60/seconds;}},
-      end:()=>{S.exporting=false;S.spin=spin0;controls.autoRotateSpeed=2.4;const b=$('#bSpin');if(b)b.setAttribute('aria-pressed',S.spin);},
-      onDone:async r=>res({blob:r.blob,ext:r.ext,poster:r.poster,duration:r.duration})
-    }).then(ok=>{if(!ok&&stRec.state==='idle')rej(new Error('Recording didn’t start.'));});
-    if(seconds&&seconds<170)setTimeout(()=>stRec.stop('limit'),seconds*1000);
-  });
+function recordLive(){
+  if(stRec.state==='recording'){stRec.stop('user');return;}
+  if(stRec.busy||spinRendering||detailBusy||S.exporting)return;
+  stRec.start({canvas,fps:30,copy:true,begin:()=>{S.exporting=true;},end:()=>{S.exporting=false;},
+    onDone:async r=>{await deliver(r.blob,'n0ise-live.'+r.ext);}
+  }).catch(e=>toast(e?.message||'Recording failed.'));
 }
 function exportGLB(small){
+  const warning=glbMaterialWarningText(glbMaterialLimits(S.objs));
+  if(warning&&!confirm(warning))return;
   const prevView=S.view;S.view='shaded';applyView();
   const g=new THREE.Group();
   S.objs.filter(o=>o.vis&&o.kind!=='splat').forEach(o=>{const c=o.holder.clone(true);g.add(c);});
@@ -3019,6 +3065,7 @@ function exportPLY(o){
 }
 function buildExportPane(){
   const p=paneEls.export;
+  installTurntablePanel(p,{el,sec,btn,capture:captureSpin,available:()=>!!window.__renderer?.ok});
   {const rs=sec(p,'Render scene','path traced');rs.appendChild(el('div','note','A picture of the whole scene with real light bounces, glass, reflections and soft shadows. It takes a few seconds to a minute and runs on your GPU.'));rs.appendChild(btn('Render scene','pri',renderScene));}
   const s=sec(p,'Image');
   let scale=1;
@@ -3034,17 +3081,13 @@ function buildExportPane(){
   detailButton.id='detail-png';detailButton.style.minHeight='44px';detailButton.disabled=true;detailButton.setAttribute('aria-describedby',detailNote.id+' '+dimensions.id);
   detail.append(detailNote,dimensions,detailButton,detailStatus);
   detailControls={button:detailButton,dimensions,status:detailStatus};refreshDetailPng();
-  const v=sec(p,'Video');
-  let secs=8;sliderRow(v,'Turntable (s)',()=>secs,x=>{secs=x;},3,20,1);
-  const b=el('div','chips');
-  const t=btn('Record turntable','pri',async()=>{if(stRec.state==='recording'&&stRecBtns.mode==='turn'){stRec.stop('user');return;}if(stRec.busy)return;try{const r=await recordCanvas(secs,true,'turn');await deliver(r.blob,`n0ise-turntable.${r.ext}`);}catch(e){toast(e.message||'Recording failed');}});
-  const l=btn('Record live','',async()=>{if(stRec.state==='recording'&&stRecBtns.mode==='live'){stRec.stop('user');return;}if(stRec.busy)return;try{const r=await recordCanvas(0,false,'live');await deliver(r.blob,`n0ise-live.${r.ext}`);}catch(e){toast(e.message||'Recording failed');}});
-  stRecBtns.turn=t;stRecBtns.live=l;
-  b.append(t,l);v.appendChild(b);
+  const v=sec(p,'Live video');
+  v.append(el('div','note','Record the viewport in real time, including Screen FX and moving objects.'));
+  liveRecordButton=btn('Record live','',recordLive);v.append(liveRecordButton);
   const m=sec(p,'Model');
   const mb=el('div','chips');
   mb.append(btn('Open in Effects','pri',()=>openInEffects()),btn('Scene → GLB','',()=>exportGLB()),btn('Scene → smaller GLB','',()=>exportGLB(true)),btn('Selected → PLY','',()=>{const o=objById(S.sel);if(!o)toast('Select an object first.');else exportPLY(o);}));m.appendChild(mb);
-  m.appendChild(el('div','note','GLB carries meshes and points with their materials. Splats stay in their own format. A turntable scan exports as a coloured mesh in either format.'));
+  m.appendChild(el('div','note','GLB carries meshes and points with standard PBR materials and supported extensions. Metallic and roughness share one texture; bump needs EXT_materials_bump support in the receiving app. n0ise procedural shader effects, Screen FX and editable material graphs are not exported as live effects. Keep a native project ZIP to edit them. Splats stay in their own format.'));
   const k=sec(p,'Look');
   const kb=el('div','chips');
   kb.append(btn('Save look file','',()=>deliver(new Blob([JSON.stringify({n0ise:1,P:N0.P,mask:S.mask})],{type:'application/json'}),'n0ise-look.json')),
@@ -3164,6 +3207,9 @@ function zipRead(u8){
 const PSKIP=new Set(['_st','stats','tris','maxSlope','slopeLim','cutting','cutErr','bdDirty','splatErr','quick']);
 const toPNG=cv=>new Promise(r=>cv.toBlob(r,'image/png')).then(b=>b.arrayBuffer()).then(a=>new Uint8Array(a));
 const apprOf=o=>DOC.appearance(o),apprPut=(o,a)=>DOC.putAppearance(o,a);
+// Wire, clay, normal and depth are display-only substitutions: native files
+// always serialize the material that Shaded uses.
+const nativeObjectMaterial=o=>o?.root?.userData?._mat||o?.root?.material;
 async function projectFiles(){
   const files={},items=[],skipped=[];let i=0;
   {const so=objById(S.sel);if(so&&so[apprKey()]){try{apprStore(so);}catch(e){}}}
@@ -3173,7 +3219,7 @@ async function projectFiles(){
     if(o.meta&&o.meta.sigil&&SIG){const it=SIG.projectItem(o);if(it.hasPhoto){const id='d'+(i++);files[id+'.png']=await toPNG(SIG.photoOf(o));it.pid=id;}items.push({...it,ap:apprOf(o)});continue;}
     if(o.meta&&o.meta.n0w&&NW){worldSeen=true;continue;} // rebuilt from the world document on open
     const tr={p:o.holder.position.toArray(),r:[o.holder.rotation.x,o.holder.rotation.y,o.holder.rotation.z],s:o.holder.scale.toArray()};
-    const m=o.meta;
+    const m=o.meta,original=nativeObjectMaterial(o);
     if(m&&m.modelkit!=null){items.push({kind:'modelkit',name:o.name,tr,vis:o.vis,ap:apprOf(o),script:m.modelkit,meshes:m.modelmeshes,link:m.labmesh||undefined,partMap:m.partMap||undefined,volume:m.volume||undefined,vlink:m.volumeLink||undefined});continue;}
     if(m&&m.garm&&GARM){items.push(GARM.projectItem(o));continue;}
     if(m&&m.build&&BLD){items.push({...BLD.projectItem(o),tr,vis:o.vis,ap:apprOf(o)});continue;}
@@ -3185,9 +3231,9 @@ async function projectFiles(){
       if(m.alpha){const a=new Uint8Array(m.alpha.length);for(let k=0;k<a.length;k++)a[k]=Math.round(clamp(m.alpha[k],0,1)*255);files[id+'.alpha']=a;}
       const sc={};for(const [k,v] of Object.entries(m))if(['number','boolean','string'].includes(typeof v)&&!PSKIP.has(k))sc[k]=v;
       items.push({kind:'relief',id,name:o.name,tr,vis:o.vis,dw:m.dw,dh:m.dh,meta:sc,ap:apprOf(o),phys:m.phys||null});
-    }else if(o.kind==='mesh'&&m&&m.customGeo&&o.root.isMesh&&o.root.geometry){const id='g'+(i++);files[id+'.geo']=geoToBytes(o.root.geometry);items.push({kind:'geo',id,name:o.name,tr,vis:o.vis,metalness:o.root.material.metalness,roughness:o.root.material.roughness,color:o.root.material&&o.root.material.color?o.root.material.color.getHex():0xb9b4ac,meta:{op:m.op,from:m.from},ap:apprOf(o),phys:m.phys||null});
+    }else if(o.kind==='mesh'&&m&&m.customGeo&&o.root.isMesh&&o.root.geometry){const id='g'+(i++);files[id+'.geo']=geoToBytes(o.root.geometry);items.push({kind:'geo',id,name:o.name,tr,vis:o.vis,metalness:original?.metalness,roughness:original?.roughness,color:original?.color?original.color.getHex():0xb9b4ac,meta:{op:m.op,from:m.from},ap:apprOf(o),phys:m.phys||null});
     }else if(o.kind==='mesh'&&m&&m.src&&m.src.buf){const id='a'+(i++);files[id+'.'+m.src.ext]=m.src.buf;items.push({kind:'asset',id,ext:m.src.ext,file:m.src.name,name:o.name,tr,vis:o.vis,ap:apprOf(o),phys:m.phys||null,collide:m.collide||null,car:m.car||null,layers:m.layers&&Object.keys(m.layers).length?m.layers:null});
-    }else if(o.kind==='mesh'&&m&&Object.hasOwn(PRIMS,m.primitive)&&o.root.material&&o.root.material.color)items.push({kind:'prim',primitive:m.primitive,name:o.name,tr,vis:o.vis,color:o.root.material.color.getHex(),ap:apprOf(o),phys:(m&&m.phys)||null});
+    }else if(o.kind==='mesh'&&m&&Object.hasOwn(PRIMS,m.primitive)&&original?.color)items.push({kind:'prim',primitive:m.primitive,name:o.name,tr,vis:o.vis,color:original.color.getHex(),ap:apprOf(o),phys:(m&&m.phys)||null});
     else skipped.push(o.name);
   }
   curO=null;for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(o&&o.meta&&o.meta.pose&&!it.pose)it.pose=o.meta.pose;}
@@ -3314,7 +3360,7 @@ async function loadProject(u8){
     }else if(it.kind==='asset'){
       const buf=F[it.id+'.'+it.ext];if(!buf){toast('“'+it.name+'” is missing from this project file.',6000);return o;}
       try{o=await assetFromBytes(it.name,it.ext,buf,it.file);if(it.layers)KIT.restore(o,it.layers);if(it.collide)o.meta.collide=it.collide;}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);return o;}
-    }else if(it.kind==='prim'){const k=it.primitive??it.name;if(!Object.hasOwn(PRIMS,k)){toast('Unknown shape “'+k+'”; skipped “'+it.name+'”.',6000);return o;}o=addPrimitive(k);o.name=it.name||k;if(o.root.material)o.root.material.color.setHex(it.color);}
+    }else if(it.kind==='prim'){const k=it.primitive??it.name;if(!Object.hasOwn(PRIMS,k)){toast('Unknown shape “'+k+'”; skipped “'+it.name+'”.',6000);return o;}o=addPrimitive(k);o.name=it.name||k;nativeObjectMaterial(o)?.color?.setHex(it.color);}
     else if(it.kind==='build'){if(BLD)o=BLD.fromItem(it);}
     else if(it.kind==='garm'){if(GARM)o=await GARM.fromItem(it);}
     else if(it.kind==='phmodel'){o=await addPhModel(it.id,it.name,{res:it.res,noAuto:true});}
@@ -3330,10 +3376,18 @@ async function loadProject(u8){
     return o;
   }
   let loaded=0;const notLoaded=[];
-  for(const it of pj.items){
-    if(await restoreItem(it))loaded++;else notLoaded.push(it.name||it.kind);
-  }
-  if(S.rest)leaveRest();
+  // Rebuild with the actual material attached, even if the currently open
+  // editor was displaying a Normal/Depth/Clay/Wire substitute. The native
+  // file's saved view is restored below, just as before (legacy files retain
+  // the previous display mode).
+  const priorView=S.view;S.view='shaded';
+  try{
+    for(const it of pj.items){
+      if(await restoreItem(it))loaded++;else notLoaded.push(it.name||it.kind);
+    }
+    if(S.rest)leaveRest();
+  }catch(e){S.view=priorView;applyView();throw e;}
+  S.view=priorView;
   if(pj.world&&NW&&!SAFE_MODE){try{await api.run({cmd:'light',op:'clear'});const v=validateWorld(pj.world);if(v.ok)await NW.build(v.doc,{replace:false});else toast('The world inside this project couldn’t be read: '+(v.report.errors[0]||{}).msg,6000);}catch(e){toast('The world inside this project couldn’t be built: '+e.message,6000);}}
   const v=pj.view||{};if(v.view)S.view=v.view;if(v.bg)S.bg=v.bg;if(typeof v.env==='number'){S.env=v.env;scene.environmentIntensity=v.env;}if(typeof v.envRot==='number'){S.envRot=v.envRot;scene.environmentRotation.y=v.envRot*Math.PI/180;}else{S.envRot=0;scene.environmentRotation.y=0;}if(v.mask)Object.assign(S.mask,v.mask);if(typeof v.fx==='boolean')S.fx=v.fx;if(typeof v.grid==='boolean')S.grid=v.grid;
   savedCameraViews=readCameraViews(pj.cameraViews);cameraViewPanel?.refresh();

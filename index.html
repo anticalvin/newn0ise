@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en" data-sound-in-settings>
 <head>
+<link rel="help" type="application/json" href="/.well-known/n0ise-navigation.json" title="n0ise workspace directory">
 <meta charset="utf-8"><!--n0:url--><script>(function(){var l=location;if(l.protocol!=='https:'||!/(^|\.)n0ise\.art$|\.github\.io$/.test(l.hostname))return;var s=l.pathname.split('/'),f=s.pop();if(!/\.html$/.test(f))return;var m={'studio-app.html':'studio','index.html':''},c=f in m?m[f]:f.slice(0,-5);try{history.replaceState(history.state,'',s.join('/')+'/'+c+l.search+l.hash)}catch(e){}})();</script><link rel="canonical" href="https://n0ise.art/"><meta property="og:site_name" content="n0ise"><meta property="og:type" content="website"><meta property="og:url" content="https://n0ise.art/"><meta property="og:title" content="n0ise: make anything in your browser"><meta property="og:description" content="n0ise lives in a late-night bedroom. Click the monitor to open Camera, Studio, Effects, Lab, 3D and Character."><meta property="og:image" content="https://n0ise.art/assets/brand/n0ise-512.png"><meta name="twitter:card" content="summary"><!--/n0:url-->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <script src="ui/device.js"></script>
@@ -16,17 +17,17 @@
 <link rel="stylesheet" href="ui/entrance.css">
 </head>
 <body data-s="intro">
-<canvas id="gl" aria-label="A 3D bedroom with a CRT monitor, posters, a spray-paint wall and a miniature skate park"></canvas>
-<div id="grain"></div>
+<canvas id="gl" aria-label="A 3D bedroom with a CRT monitor, posters, a spray-paint wall and a miniature skate park and basketball hoop"></canvas>
+<div id="grain" aria-hidden="true"></div>
 <div class="hud" id="brand">n0ise<small id="brandsub">loading room…</small><small id="secrets"></small></div>
 <div class="hud" id="hint"></div>
-<div id="top"><details id="roomOptions"><summary class="btn">Settings</summary><div><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button></div></details><a class="btn" href="hub.html" style="display:inline-flex;align-items:center;text-decoration:none">Apps</a></div>
-<div id="dock" role="toolbar" aria-label="Views">
- <button type="button" data-v="room">Room</button><button type="button" data-v="window">Window</button><button type="button" id="bCeiling" aria-label="Ceiling light" aria-pressed="false" hidden>Light</button><button type="button" data-v="wall">Spray</button><button type="button" data-v="tv">TV</button><button type="button" id="bRadio">Radio</button><button type="button" data-v="park">Skate</button><button type="button" id="bTime">Time</button>
+<div id="top"><details id="roomOptions"><summary class="btn">Settings</summary><div><div id="roomQual" class="room-quality" role="group" aria-labelledby="roomQualTitle" aria-describedby="roomQualHelp"><span id="roomQualTitle" class="quality-label">Room graphics</span><div class="quality-choices"><button type="button" data-q="low" aria-pressed="true">Fast</button><button type="button" data-q="high" aria-pressed="false">Cinematic</button></div><p id="roomQualHelp">Fast is lighter on your device. Cinematic adds richer shadows and reflections, but may run slower. Your choice is saved.</p></div><button class="btn" id="mute" type="button">sound on</button><button class="btn" id="reset" type="button">reset posters</button><button class="btn" id="crtTop" type="button">CRT on</button></div></details><a class="btn" href="hub.html" style="display:inline-flex;align-items:center;text-decoration:none">Apps</a></div>
+<div id="dock" role="toolbar" aria-label="Room places and activities">
+ <button type="button" data-v="room">Room</button><button type="button" id="roomDesktop" title="Open the computer (Enter)">Desktop <span aria-hidden="true">↗</span></button><button type="button" data-v="window">Window</button><button type="button" id="bCeiling" aria-label="Ceiling light" aria-pressed="false" hidden>Light</button><button type="button" data-v="wall">Spray</button><button type="button" data-v="posters">Posters</button><button type="button" data-v="tv">TV</button><button type="button" id="bRadio">Radio</button><button type="button" data-v="park">Skate</button><button type="button" id="bHoop" title="Play the mini hoop">Hoop</button><button type="button" id="bTime">Time</button>
 </div>
 <div class="panel" id="sprayPanel" role="dialog" aria-label="Spray paint"></div>
 <div class="panel" id="radioPanel" role="dialog" aria-label="Boombox"><div class="ph"><b>Boombox</b><span id="rNow">off</span></div><div class="st"></div>
- <form id="rForm" class="row"><input id="rUrl" type="url" placeholder="Paste a stream or podcast episode link (.mp3)" aria-label="Stream or podcast link"><button type="submit" class="pri">Play</button></form>
+ <form id="rForm" class="row"><input id="rUrl" type="url" placeholder="Stream or podcast URL (.mp3)" aria-label="Stream or podcast link"><button type="submit" class="pri">Play</button></form>
  <div class="row"><label>volume <input type="range" id="rVol" min="0" max="100" value="70" aria-label="Volume"></label><button type="button" id="rOff">Stop</button></div></div>
 <form class="panel" id="tvPanel" role="dialog" aria-label="TV"><div class="ph"><b>TV</b><span>YouTube, Vimeo, Twitch or a direct video link</span></div>
  <div class="row"><input id="tvUrl" type="text" inputmode="url" placeholder="https://youtu.be/…" aria-label="Video link"><button type="submit" class="pri">Play</button></div><p class="err" id="tvErr"></p>
@@ -36,21 +37,13 @@
 <div id="reader" class="panel" role="dialog" aria-label="Reading"><div class="ph"><b id="rdTitle"></b><button type="button" id="rdX" aria-label="Close">✕</button></div><div id="rdBody"></div><div class="row"><button type="button" id="rdPrev">Back</button><span id="rdNum"></span><button type="button" id="rdNext" class="pri">Next</button></div></div>
 <div class="panel" id="time" role="dialog" aria-label="Time of day"><div class="row"><span id="hourL"></span><button type="button" id="hourLive">use my time</button></div><input type="range" id="hourS" min="0" max="23.99" step="0.01" aria-label="Hour of day"></div>
 <div class="hud" id="score" style="opacity:0"></div><div class="hud" id="combo"></div><div class="hud" id="bal"><i></i></div><div class="hud" id="letters"></div>
-<div id="touch"><div id="stick"><i></i></div><div id="acts"><button class="btn" id="aOllie" type="button">Ollie</button><button class="btn" id="aFlip" type="button">Flip</button><button class="btn" id="aShove" type="button">Grab</button><button class="btn" id="aMan" type="button">Manual</button><button class="btn" id="aPush" type="button" style="grid-column:span 2;border-radius:34px">push</button></div></div>
-<div id="run" style="display:none;position:fixed;left:10px;top:calc(12px + env(safe-area-inset-top));z-index:6;background:linear-gradient(var(--lime),var(--lime)) bottom left/var(--load,0%) 3px no-repeat #101116dd;color:white;font:bold 11px monospace;padding:9px;border-radius:5px;pointer-events:none"></div><button class="btn" id="retryLine" type="button" aria-label="Restart skate line" title="Restart line (R)">↻</button><button class="btn" id="skx" type="button">Exit</button>
-<div id="routes"><button class="btn" id="parkGo" type="button">Table park</button><button class="btn" id="streetGo" type="button">Free skate</button><button class="btn" id="megaGo" type="button">Mega ramp</button></div>
-<style>
-#routes{position:fixed;display:none;gap:6px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:8;left:50%;transform:translateX(-50%);white-space:nowrap}
-body[data-s=park] #routes{display:flex}
-#routes #parkGo{position:static;transform:none;display:block}
-#routes .btn,#routes #parkGo{font:600 13px system-ui;padding:0 13px;min-height:44px}
-body[data-s=park] #hint{display:none}
-#grain{opacity:.017}
-#retryLine{display:none;position:fixed;right:74px;top:calc(10px + env(safe-area-inset-top));z-index:7;font:22px system-ui;width:44px;height:44px;padding:0}
-body[data-s=skate] #retryLine{display:block}
-@media(max-width:370px){#run{font-size:9px!important}#routes .btn,#routes #parkGo{padding:0 8px}}
-
-</style>
+<div id="touch" aria-label="Skate touch controls"><div id="stick" aria-label="Steer, push and brake"><i></i><span aria-hidden="true">steer</span></div><div id="acts" role="group" aria-label="Skate actions"><button class="btn" id="aOllie" type="button" aria-label="Hold then release to ollie">Ollie</button><button class="btn" id="aFlip" type="button">Flip</button><button class="btn" id="aShove" type="button" aria-label="Hold to grab">Grab</button><button class="btn" id="aMan" type="button" aria-label="Hold to manual">Manual</button><button class="btn" id="aPump" type="button" aria-label="Hold then release to pump">Pump</button><button class="btn" id="aPush" type="button" aria-label="Hold to push">Push</button></div><p id="touchGuide">Hold Ollie, release to pop. Pump transitions to gain speed.</p></div>
+<div id="run" aria-label="Speed, stance and best score"></div><div id="skateActions" role="group" aria-label="Skate session"><button class="btn" id="retryLine" type="button" aria-label="Restart skate line" title="Restart line (R)"><span aria-hidden="true">↻</span><span class="sk-label">Restart</span></button><button class="btn" id="skx" type="button" aria-label="Exit skating" title="Exit skating (Escape)">Exit</button></div>
+<div id="routes" role="group" aria-label="Choose a skate course"><span class="route-label">DROP IN</span><button class="btn" id="parkGo" type="button">Table park</button><button class="btn" id="streetGo" type="button">Free skate</button><button class="btn" id="megaGo" type="button">Mega ramp</button></div>
+<section id="hoopHUD" aria-label="Room basketball" hidden>
+ <div class="hoop-top"><div><span class="hoop-kicker">N0ISE / AFTER HOURS</span><strong>DESK HOOPS</strong><span id="hoopScore" role="status" aria-live="polite">0 baskets / 0 shots</span></div><button class="btn" id="hoopExit" type="button">Exit</button></div>
+ <div class="hoop-controls"><span>Aim at the hoop with your mouse, then click to shoot.</span><label for="hoopPower">Power <output id="hoopPowerValue">60%</output></label><input id="hoopPower" type="range" min="10" max="100" step="1" value="60"><div class="hoop-actions"><button class="btn" id="hoopShoot" type="button">Shoot straight</button><button class="btn" id="hoopReset" type="button">Reset score</button></div></div>
+ </section>
 <div id="tip"></div>
 <input type="file" id="file" accept="image/*" hidden>
 <!-- the monitor glass: the Orchard OS (desktop.html) in an iframe, with CRT layers. Its apps run in sandboxed frames of their own. -->
@@ -58,8 +51,8 @@ body[data-s=skate] #retryLine{display:block}
 <div id="crt">
  <div id="tube"><div id="vp"><iframe id="site" title="Orchard OS" allow="camera; microphone; fullscreen; clipboard-write; clipboard-read; autoplay; gamepad" referrerpolicy="same-origin"></iframe></div>
   <div class="fx scan"></div><div class="fx mask"></div><div class="fx roll"></div><div class="fx flk"></div><div class="fx vig"></div><div class="fx fxglass glass"></div></div>
- <div id="sitebar"><div class="g"><button class="btn" id="btnRoom" type="button">⏻ room</button><span id="apptitle" class="t">Orchard OS</span></div>
-  <div class="g"><button class="btn" id="btnTab" type="button" title="Open in a new tab">↗</button><button class="btn" id="btnFull" type="button" aria-pressed="false">fit</button><button class="btn" id="btnCrt" type="button" aria-pressed="true">CRT on</button></div></div>
+ <div id="sitebar"><div class="g"><button class="btn" id="btnRoom" type="button" aria-label="Return to the room" title="Return to the room (Escape)">← Room</button><span id="apptitle" class="t">Orchard OS</span></div>
+  <div class="g"><button class="btn" id="btnTab" type="button" aria-label="Open in a new tab" title="Open in a new tab">↗</button><button class="btn" id="btnFull" type="button" aria-pressed="false">fit</button><button class="btn" id="btnCrt" type="button" aria-pressed="true">CRT on</button></div></div>
 </div>
 <div id="splash" class="n0-entrance" data-mode="home">
 <canvas id="enGl" aria-hidden="true"></canvas>
@@ -68,17 +61,18 @@ body[data-s=skate] #retryLine{display:block}
  <nav class="en-nav" aria-label="More">
   <a href="library.html">Library</a><a href="core.html" class="en-corelink">Core <small>Beta</small></a><span id="sTime"></span>
   <details class="en-set"><summary aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary><div class="en-pop">
-   <div id="sQual" role="group" aria-label="Room graphics"><span>Room graphics</span><div><button type="button" data-q="low" aria-pressed="false">Fast</button><button type="button" data-q="high" aria-pressed="true">High</button></div></div>
+   <div id="sQual" class="room-quality" role="group" aria-labelledby="sQualTitle" aria-describedby="sQualHelp"><span id="sQualTitle" class="quality-label">Room graphics</span><div class="quality-choices"><button type="button" data-q="low" aria-pressed="true">Fast</button><button type="button" data-q="high" aria-pressed="false">Cinematic</button></div><p id="sQualHelp">Fast is lighter on your device. Cinematic adds richer shadows and reflections, but may run slower. Your choice is saved.</p></div>
    <button type="button" id="sSound" aria-pressed="true">Sound on</button><button type="button" id="sGpu" aria-pressed="false" hidden>Rust GPU (beta)</button>
    <label class="en-remember"><input type="checkbox" id="sRemember"> Always start in all tools</label></div></details>
  </nav>
 </header>
 <main class="en-main">
  <div class="en-title"><h1 id="enTitle">Make anything.</h1><p id="enLine">Design, 3D, photo and code. All in your browser.</p></div>
- <div class="en-cta">
-  <div class="en-enter" data-mode="room"><button class="room-frame" type="button" tabindex="-1" aria-hidden="true"><img src="assets/room-door.webp" alt="" fetchpriority="high"></button><button type="button" id="sEnter" disabled>Enter the room</button></div>
+ <div class="en-actions"><div class="en-cta">
+  <div class="en-enter" data-mode="room"><button class="room-frame" type="button" tabindex="-1" aria-hidden="true"><img src="assets/room-door.webp" alt="" fetchpriority="high"></button><button type="button" id="sEnter" aria-describedby="enRoomNote" disabled>Enter the room</button></div>
   <button type="button" id="sApps">All tools</button>
  </div>
+ <p id="enRoomNote">Your after-hours studio: make, listen, explore and skate.</p></div>
  <button type="button" id="editSignal" hidden>Edit this drawing in Studio</button>
 </main>
 <nav class="en-dock" aria-label="Tools">
@@ -95,9 +89,11 @@ body[data-s=skate] #retryLine{display:block}
 /* Boot: the page is already painted (static splash). The room (Three.js, ~250 KB gzip) is NOT on the critical path:
    it is preloaded when the page is idle or the visitor shows intent, and evaluated when they press Enter (or arrive by a deep link). */
 const options=document.getElementById('roomOptions');
-document.addEventListener('pointerdown',e=>{if(!options.contains(e.target))options.open=false;});
+const settingsPanels=()=>[options,document.querySelector('.en-set')].filter(Boolean);
+document.addEventListener('pointerdown',e=>{for(const panel of settingsPanels())if(!panel.contains(e.target))panel.open=false;});
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&options.open){options.open=false;options.querySelector('summary').focus();e.stopImmediatePropagation();}
+ const panel=settingsPanels().find(p=>p.open);
+ if(e.key==='Escape'&&panel){e.preventDefault();panel.open=false;panel.querySelector('summary').focus();e.stopImmediatePropagation();}
 },true);
 const $=i=>document.getElementById(i),sp=$('splash'),B=window.__n0boot={enter:false,p:null};
 const clock=()=>{const t=$('sTime');if(t&&document.body.contains(sp))t.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};clock();const clk=setInterval(()=>{if(!document.body.contains(sp))clearInterval(clk);else clock()},30000);
@@ -127,11 +123,11 @@ else{
    {duration:900,easing:'cubic-bezier(.3,.1,.22,1)',fill:'forwards'}).onfinish=()=>cover.remove();
  });
  entrance.observe(sp,{attributes:true,attributeFilter:['class']});
- const ROOM='./assets/room.js?v=7c565075';
+ const ROOM='./assets/room.js?v=124518be';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
  /* the room's stylesheet comes with the room, placed before the entrance's so the cascade stays the same */
  const dress=()=>new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='ui/room.css';l.onload=()=>{document.documentElement.dataset.room='';ok()};l.onerror=no;document.querySelector('link[href^="ui/entrance.css"]').before(l)});
- const load=()=>B.p||(B.p=dress().then(()=>import('./assets/room.js?v=7c565075')).catch(()=>{
+ const load=()=>B.p||(B.p=dress().then(()=>import('./assets/room.js?v=124518be')).catch(()=>{
   B.p=null;B.enter=false;sp.classList.add('ready');
   // A renderer failure already supplies a useful explanation and a working hub link.
   // Failed ES module evaluation is cached: retry by reloading, not by importing the same URL.

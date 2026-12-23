@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "n0ise workspace navigation",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "base",
+    "snapshot",
+    "entrypoints",
+    "routes",
+    "aliases",
+    "contracts",
+    "handoffs",
+    "quality",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "s": {
+      "type": "string",
+      "minLength": 1
+    },
+    "p": {
+      "type": "string",
+      "pattern": "^/"
+    },
+    "list": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "base": {
+      "const": "https://n0ise.art/"
+    },
+    "snapshot": {
+      "type": "object",
+      "required": [
+        "repo",
+        "commit",
+        "publicMarker",
+        "date"
+      ],
+      "properties": {
+        "commit": {
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "publicMarker": {
+          "pattern": "^[a-f0-9]{10}$"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "entrypoints": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/p"
+      }
+    },
+    "routes": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "path",
+          "file",
+          "kind",
+          "entry",
+          "exit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "$ref": "#/$defs/p"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "\\.html$"
+          },
+          "kind": {
+            "$ref": "#/$defs/s"
+          },
+          "entry": {
+            "$ref": "#/$defs/s"
+          },
+          "exit": {
+            "$ref": "#/$defs/s"
+          },
+          "edit": {
+            "$ref": "#/$defs/list"
+          },
+          "input": {
+            "$ref": "#/$defs/list"
+          },
+          "output": {
+            "$ref": "#/$defs/list"
+          },
+          "links": {
+            "$ref": "#/$defs/list"
+          }
+        }
+      }
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "url",
+          "to",
+          "meaning"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "$ref": "#/$defs/p"
+          },
+          "to": {
+            "$ref": "#/$defs/p"
+          },
+          "meaning": {
+            "$ref": "#/$defs/s"
+          }
+        }
+      }
+    },
+    "contracts": {
+      "type": "object",
+      "required": [
+        "mcp",
+        "rest",
+        "studio",
+        "three",
+        "core"
+      ]
+    },
+    "handoffs": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "$ref": "#/$defs/s"
+        }
+      }
+    },
+    "quality": {
+      "$ref": "#/$defs/list"
+    },
+    "pendingAtSnapshot": {
+      "type": "object",
+      "patternProperties": {
+        "^[0-9]+$": {
+          "$ref": "#/$defs/s"
+        }
+      },
+      "additionalProperties": false
+    },
+    "unpublished": {
+      "$ref": "#/$defs/list"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/p"
+      }
+    }
+  }
+}

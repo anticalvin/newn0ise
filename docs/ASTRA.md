@@ -6,7 +6,7 @@ Core opens on a title screen. Any key, click or controller button starts the men
 
 Home holds what you are most likely to want: resume, continue, save slots, recent projects, a new level and the third-person course. Create starts something new. Blank level opens Build on an empty grid. First person opens a playable range. Third person opens an editable traversal course. Driving starts with a car and ramp. The platformer is the existing arcade example. City and the terrain presets generate environments.
 
-Projects holds local work, file import, saves and storage information. Development is the last category and keeps the experimental worlds and labs. Unlocking it also reveals the full seed list in Projects. The first unlock sets a browser-local password. Lock it again from Development or reload the page. This is a menu preference. Direct URLs, commands, source and bundled assets stay public. Private previews require server authorization and private asset hosting.
+Projects holds local work, file import, saves and storage information. Development is the last category and keeps the experimental worlds and labs. Unlocking it also reveals the full seed list in Projects. On first use, enter the creator’s shared demo code, or choose **Use a personal password** for this browser. An existing personal password still works and cannot be bypassed with the shared code. Lock it again from Development or reload the page. This is a menu preference. Direct URLs, commands, source and bundled assets stay public. Private previews require server authorization and private asset hosting.
 
 ## Build a scene
 

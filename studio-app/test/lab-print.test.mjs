@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {applyVectorPatch,createDefinition,createVectorVariation,exportVectorSVG,generateGeometry} from '../../src/vector-generator.js';
+import {applyVectorPatch,createDefinition,createVectorVariation,exportVectorSVG,generateGeometry,vectorOutputLayout,viewBox} from '../../src/vector-generator.js';
 import {readVectorProject,writeVectorProject} from '../../src/lab-vector-project.js';
+import {dimsFor} from '../../src/lab-canvas.js';
 
 const native = () => applyVectorPatch(createDefinition('contour','tide-press'),{
   seed:20261222,parameters:{count:61,warp:.91,lobe:5},
@@ -64,4 +65,21 @@ test('portable canvas, legacy definition, and bad input handling',()=>{
     assert.throws(()=>readVectorProject(JSON.stringify({...JSON.parse(sized),frame:bad})),/canvas/);
   }
   assert.throws(()=>readVectorProject(JSON.stringify({...JSON.parse(sized),version:2})),/version/);
+});
+
+test('Lab and Studio use the same physical viewport for presets, rotated/custom and legacy files',()=>{
+  const d = native(), paths = generateGeometry(d), base = viewBox(paths);
+  for (const [frame,expected] of [
+    [null,base.slice(2)], [{ratio:'code'},base.slice(2)],
+    [{ratio:'4:5',flip:false},[560,700]], [{ratio:'4:5',flip:true},[700,560]],
+    [{ratio:'custom',w:721,h:319,flip:false},[721,319]]
+  ]) {
+    const dims = frame ? dimsFor(frame) : null;
+    const {size,box,scale,offset} = vectorOutputLayout(paths,dims);
+    assert.deepEqual(size,expected);
+    assert.equal((box[0]+box[2]/2)*scale+offset[0],0);
+    assert.equal((box[1]+box[3]/2)*scale+offset[1],0);
+    assert.ok(Math.abs(scale-Math.min(...size)/base[2])<.00001);
+    assert.ok(exportVectorSVG(d,dims).includes(`width="${size[0]}" height="${size[1]}" viewBox="${box.join(' ')}"`));
+  }
 });
