@@ -1,6 +1,7 @@
 // The weather of the streamed world. Every region has its own habits: Highveld afternoons build into thunderstorms, the Cape gets wind and slow grey fronts, Durban is humid with quick showers,
 // the Karoo hardly ever sees rain. forecast() is pure and seeded, so a day has the same weather for everyone and node can test it. Core's weather.js owns the falling rain, wetness and rain sound;
 // this file decides when it rains and adds what a storm brings: a dark sky, lightning and thunder, spray behind cars and umbrellas on the pavement. It is invented weather, not a live report.
+import { Dust } from './dust.js';
 import * as THREE from 'three';
 import { h1 } from './stalls.js';
 
@@ -35,7 +36,7 @@ export class Climate {
     if (!w.a.camera) return; a.weather.update(dt, a.camera);   // Core's own loop does not step the weather while this world runs
     const wet = this.wet = a.weather.wet; w.gripMul = 1 - .26 * wet; if (this.quick > 0 && a.weather.target > .3) a.weather.wet = Math.min(1, a.weather.wet + dt * .25);
     WET.uWet.value = wet; WET.uRain.value = a.weather.rain; WET.uClock.value = (WET.uClock.value + dt) % 1000;
-    this.lightning(dt); this.spray(dt); this.umbrellas(dt);
+    this.lightning(dt); this.spray(dt); (this.dust ||= new Dust(w)).update(dt); this.umbrellas(dt);
   }
   fog() { return this.held || this.w.summit.ownsSky || this.w.ranger.ownsSky ? 1 : this.now.haze; }
   // ---------- lightning: a bolt a few kilometres off, a soft flash, and thunder when the sound gets here ----------
@@ -68,7 +69,7 @@ export class Climate {
     let n = 0; const f = w.focus(), INK = [0x1b1d20, 0x1b1d20, 0x23324a, 0x7e2320, 0x2f5a44, 0xd9b23c, 0x6b6e72]; for (const a of w.sim.actors.values()) { if (n >= 70) break; if (a.kind !== 'ped' || a.dead || a.tier === 'far' || Math.abs(a.x - f.x) > 90 || Math.abs(a.z - f.z) > 90) continue; const r = (a.seed % 997) / 997; if (r > .62) continue; const y = (a.y ?? w.groundAt(a.x, a.z)) + (a.still?.pose === 'sit' ? 1.52 : 1.98); this.M.makeRotationY(a.yaw).scale(new THREE.Vector3(up, 1, up)).setPosition(a.x - w.origin.x + Math.cos(a.yaw) * .12, y, a.z - w.origin.z - Math.sin(a.yaw) * .12); this.brolly.setMatrixAt(n, this.M); this.brolly.setColorAt(n++, this.C.setHex(INK[a.seed % 7])); }
     this.brolly.count = n; this.brolly.visible = n > 0; this.brolly.instanceMatrix.needsUpdate = true; if (this.brolly.instanceColor) this.brolly.instanceColor.needsUpdate = true;
   }
-  leave() { const a = this.w.a; a.weather.set(0); a.weather.wet = 0; WET.uWet.value = WET.uRain.value = 0; this.w.gripMul = 1; for (const k of ['bolt', 'mist', 'brolly']) if (this[k]) { this[k].removeFromParent(); this[k].geometry.dispose(); this[k].material.dispose(); this[k] = null; } }
+  leave() { const a = this.w.a; this.dust?.leave(); a.weather.set(0); a.weather.wet = 0; WET.uWet.value = WET.uRain.value = 0; this.w.gripMul = 1; for (const k of ['bolt', 'mist', 'brolly']) if (this[k]) { this[k].removeFromParent(); this[k].geometry.dispose(); this[k].material.dispose(); this[k] = null; } }
 }
 /* shared by every road, ground and wall material (buildings.js) */
 export const WET = { uWet: { value: 0 }, uRain: { value: 0 }, uClock: { value: 0 } };

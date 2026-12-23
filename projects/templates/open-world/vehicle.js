@@ -84,7 +84,9 @@ export class Car {
     const road = w.venues?.trackAt(this.x, this.z) || w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
     const loose = onRoad && (road.edge.c === 'track' || /^(gravel|unpaved|dirt|ground|sand|fine_gravel)$/.test(road.edge.r?.surface));
     const sand = loose ? road.edge.r?.surface === 'sand' : !onRoad && w.surface?.nameAt(this.x, this.z) === 'beach';
-    this.terrain = sand ? 'Sand' : loose ? 'Gravel' : onRoad ? 'Road' : 'Off-road';
+    if ((this.wadeT = (this.wadeT || 0) - dt) <= 0) { this.wadeT = .12; const top = onRoad && !loose ? null : w.wilds?.freshAt(this.x, this.z); this.wade = top == null ? 0 : Math.max(0, Math.min(1.5, top - this.y)); }   // how deep the car stands in a river or dam
+    const wade = this.wade > .12 ? this.wade : 0;
+    this.terrain = wade ? 'Water' : sand ? 'Sand' : loose ? 'Gravel' : onRoad ? 'Road' : 'Off-road';
     const utility = this.clsId === 'bakkie', rough = !onRoad || loose;
     const targetGrip = sand ? .56 : loose ? .81 : rough ? .72 : 1;
     const blend = 1 - Math.exp(-6 * dt);
@@ -92,18 +94,19 @@ export class Car {
     const drag = (sand ? .26 : loose ? .064 : rough ? .105 : 0) * (utility ? .75 : 1);
     const hv = this.handling(), bo = w.boost || 1;
     const top = (rough ? (sand ? 15 : loose ? 24 : 20) : Math.min(40, Math.max(14, road.edge.cls.speed * 1.5))) * bo * hv.topSpeed;
+    const topNow = wade ? Math.min(top, Math.max(1.6, 9 * (1 - wade / 1.05))) : top;
     // Longitudinal: throttle, brake, coast, then the handbrake (which also takes the rear grip, below).
     let a;
-    if (throttle > 0) a = 7.5 * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / top);
+    if (throttle > 0) a = 7.5 * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / topNow);
     else if (throttle < 0) a = (this.speed > 0.5 ? -13 * hv.braking : -4.5) * -throttle;
     else a = -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 2.6);
     if (brake) a += -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 12 * hv.braking);
     // Let momentum bleed off across verges and changes of road class.
     if (!this.air) {
       const grade = rough ? clamp(-Math.sin(this.pitch), -.55, .55) : 0;
-      a -= this.speed * drag + (throttle || Math.abs(this.speed) > .5 ? grade * 5 : 0);
+      a -= this.speed * (drag + wade * 1.9) + (throttle || Math.abs(this.speed) > .5 ? grade * 5 : 0);
     }
-    this.speed = clamp(this.speed + a * dt, -7, Math.max(top, this.speed - 4 * dt)); this.aLong += (a - this.aLong) * (1 - Math.exp(-10 * dt));
+    this.speed = clamp(this.speed + a * dt, wade ? -2.5 : -7, Math.max(topNow, this.speed - (4 + wade * 16) * dt)); this.aLong += (a - this.aLong) * (1 - Math.exp(-10 * dt));
     // Lateral. Steering sets a yaw rate from the wheelbase (bicycle model); the front tyres can only deliver so much sideways acceleration (grip x surface x friction circle), the
     // rear likewise, minus whatever the driven axle is spending on acceleration (rwd loses rear grip under power, fwd loses front grip), and the handbrake takes most of the rear grip.
     // Velocity keeps its direction while the body turns, then the rear tyres pull it back: where the pull is too weak the car slides. Understeer at the front limit, power oversteer, handbrake drifts.

@@ -258,13 +258,15 @@ Walking crowds now favour streets with real shops and cafés (`Sim.draw`), so a 
 | Part | State |
 |---|---|
 | Façades (`finish.js`, `buildings.js`) | **Invented on real footprints.** Eight wall styles (ribbon, curtain wall, plaster sash, face brick, piers, balconied flats, house, shed) picked from the building's kind, size and climate. Rooms and shop shelves behind the glass are drawn in the shader: you cannot walk into them. |
-| Street clutter (`clutter.js`) | **Approximated.** Parked cars, poles and wires, street trees, bins, benches, hydrants, signs, billboards and murals are placed by rule from the real streets, not from a survey. The twelve brands on the billboards are invented. Near ones are solid. |
+| Dust and splashes (`dust.js`) | **Working.** Your car raises dust on gravel, sand and veld, smoke when it slides on tar and spray in water; other cars raise dust on dirt roads. None in the wet. |
+| Driving into rivers and dams | **Working in the country tiles.** A ford slows the car to a crawl and deep water nearly stops it. Inland water inside the three cities has no such drag yet. |
+| Street clutter (`clutter.js`) | **Approximated.** Parked cars, poles and wires, street trees, bins, benches, hydrants, signs, billboards and murals are placed by rule from the real streets, not from a survey. So are fruit and clothes stalls on busier streets, picnic tables in mapped parks, umbrellas and lifeguard huts on mapped sea beaches, and paint on bridge columns. The twelve brands on the billboards are invented. Near ones are solid. |
 | Weather (`climate.js`) | **Seeded, not live.** Each region has its own habits: afternoon storms on the Highveld, wind and winter-style rain at the Cape, a dry Karoo. The first day is always dry. Rain wets the tar, fills puddles, lowers grip and brings out umbrellas. Settings → Weather, or `world.weather`, holds one sky. Hikes run their own weather while you are on the route. Lightning is a picture and a sound: it hits nothing. |
 | Cars (`carfinish.js`) | Paint and glass mirror a sky, a skyline and a road **drawn by formula**, not the real street around them. Moving cars light their lamps after dark. Drivers go round the car you left standing. |
 | Trees (`foliage.js`, `flora.js`) | A full version within 120 m of you, with shadows; a light one beyond that. |
 | Phone | Held in the character's own hand with no finger over the glass, with RotOS and a sound for every press. |
 
-Tests: `node --test tools/clutter-test.mjs tools/climate-test.mjs`, `node tools/core-smoke.mjs "weather:" --city-gpu`.
+Tests: `node --test tools/clutter-test.mjs tools/climate-test.mjs tools/dust-test.mjs`, `node tools/core-smoke.mjs "weather:" --city-gpu`.
 
 ## Being stopped, and being driven (December 2026)
 `custody.js`: at one star an officer walks over and writes a fine: pay it, owe it, or walk away (two stars). At two stars and up, E near an officer puts your hands up. Arrest costs a fine and some hours; you come out at the nearest real station, and a car parked near you goes to its yard for R 450. Earlier fines and arrests raise the next fine, up to double. Nothing you own is taken.
