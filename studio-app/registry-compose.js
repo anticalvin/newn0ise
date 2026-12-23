@@ -7,7 +7,7 @@
     {kind:{type:'string',enum:['linear','radial'],default:'linear',description:'Gradient type.'},stops:{...stopsSpec,required:true},fromX:n(-32768,32768,undefined,'Start x. Default: middle.'),fromY:n(-32768,32768,undefined,'Start y. Default: top.'),toX:n(-32768,32768,undefined,'End x. Default: middle.'),toY:n(-32768,32768,undefined,'End y. Default: bottom.'),
       opacity:n(0,100,undefined,'Opacity, percent.'),blend:{type:'string',enum:null,description:'Blend mode id.'},id:P.id,name:P.name},
     (c,a) => { const stops = a.stops.map((s,i) => { if (!s || typeof s.at !== 'number' || s.at < 0 || s.at > 1) fail(`stops[${i}].at must be a number from 0 to 1.`); return {at:s.at,color:hex(s.color,`stops[${i}].color`)}; }).sort((p,q) => p.at-q.at);
-      const g = {kind:a.kind,from:[round((a.fromX ?? c.W/2)-c.W/2),round((a.fromY ?? 0)-c.H/2)],to:[round((a.toX ?? c.W/2)-c.W/2),round((a.toY ?? c.H)-c.H/2)],start:stops[0].color,end:stops.at(-1).color,stops};
+      const g = {kind:a.kind,radialMode:'center',from:[round((a.fromX ?? c.W/2)-c.W/2),round((a.fromY ?? 0)-c.H/2)],to:[round((a.toX ?? c.W/2)-c.W/2),round((a.toY ?? c.H)-c.H/2)],start:stops[0].color,end:stops.at(-1).color,stops};
       const l = c.add(D.layer('gradient',{id:c.newId(a.id,'gradient'),name:a.name || 'Gradient',gradient:g,...(a.opacity !== undefined ? {opacity:a.opacity} : {}),...(a.blend ? {blend:a.blend} : {})})); return {layer:l.id}; },
     {target:'new',example:{stops:[{at:0,color:'#ff3b30'},{at:1,color:'#101010'}]}});
   R.define('text.style','Text spacing and warp','Text','Letter spacing (pixels, can be negative) and an editable warp (arc, arch, bulge, flag, wave, rise, fisheye) with a bend from -100 to 100. The text stays text. warp:"none" removes it.',

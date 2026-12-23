@@ -61,7 +61,7 @@
   /* ---- panel ---- */
   const toggle = el('button', 'nst-toggle', '◷ Timeline');
   toggle.type = 'button'; toggle.title = 'Show or hide the timeline (Shift T)';
-  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-controls','nst-timeline');
   $('viewtabs')?.after(toggle);
   const panel = el('section', 'nst-timeline');
   panel.id = 'nst-timeline'; panel.hidden = true; panel.setAttribute('aria-label', 'Studio timeline');
