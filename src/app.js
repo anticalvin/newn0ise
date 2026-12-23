@@ -9,6 +9,7 @@ import {installLooks} from './looks.js';
 import {createNodes} from './nodes.js';
 import {installIosCam} from './camios.js';
 import {createWipe} from './wipe.js';
+import {createPhone} from './fx-phone.js';
 import {createPalette} from './palette.js';
 import {createPluginHost,SAFE as PLUG_SAFE} from './pluginhost.js';
 import {gridFromCanvas,geoDoc} from './formgeo.js';
@@ -2339,7 +2340,7 @@ function layersFromSnap(o,keepUid){
 function applySnap(s){
   const o=JSON.parse(s);Object.assign(P,o.p);
   STACK.layers=layersFromSnap(o,true);
-  if(!STACK.layers.length)STACK.layers=[mkLayer('crtlab')];STACK.sel=Math.min(STACK.sel,STACK.layers.length-1);lastSnap=s;refreshUI();renderInspector();
+  if(!STACK.layers.length)STACK.layers=[mkLayer('crtlab')];STACK.sel=Math.min(STACK.sel,STACK.layers.length-1);lastSnap=s;refreshUI();renderInspector();if(PHONE)PHONE.refreshControl();
 }
 function undo(){const s=HIST.pop();if(!s){toast('Nothing to undo');return;}REDO.push(lastSnap);applySnap(s);toast('Undo');}
 function redo(){const s=REDO.pop();if(!s){toast('Nothing to redo');return;}HIST.push(lastSnap);applySnap(s);toast('Redo');}
@@ -2828,7 +2829,7 @@ function setDock(v,quiet){if(!quiet)n0wipe();
   if(v==='fx'||v==='layers')IS.sub=v;
   if(v!=='fuse'&&ST.mpaint){ST.mpaint=false;document.body.removeAttribute('data-mpaint');}
   document.body.dataset.dt=v;document.body.dataset.it=IT_OF[v]||'effects';lsSet('n0ise.dock',v);
-  document.querySelectorAll('.itnav [data-it]').forEach(b=>{const on=b.dataset.it===IT_OF[v];b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;});
+  document.querySelectorAll('.itnav [data-it]').forEach(b=>{const on=b.dataset.it===(PHONE_MQ.matches&&v==='layers'?'layers':IT_OF[v]);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;});
   document.querySelectorAll('.itsub [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
   if(!quiet){buzz(6);renderInspector();}
   const d=$i('dock');if(d)d.scrollTop=0;
@@ -2839,7 +2840,8 @@ function buildDockTabs(){
   const IC={hardware:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="12" rx="2.5"/><path d="M8 20h8M12 17v3"/></svg>',colour:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17" fill="currentColor" stroke="none"/></svg>',effects:'<svg viewBox="0 0 24 24"><path d="m12 4 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4M4 16l8 4 8-4"/></svg>',fuse:'<svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>'};
   [['hardware','Hardware','hw'],['colour','Colour','col'],['effects','Effects',null],['fuse','Fuse','fuse']].forEach(([it,n,v])=>{
     const b=el('button','itab',IC[it]+'<span>'+n+'</span>');b.dataset.it=it;b.setAttribute('role','tab');b.setAttribute('aria-label',n);
-    b.addEventListener('click',()=>setDock(v||IS.sub));nav.appendChild(b);});
+    b.addEventListener('click',()=>setDock(v||(PHONE_MQ.matches?'fx':IS.sub)));nav.appendChild(b);
+    if(it==='effects'){const s=el('button','itab ph-only','<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Edit</span>');s.dataset.it='layers';s.setAttribute('role','tab');s.setAttribute('aria-label','Edit layers and settings');s.addEventListener('click',()=>setDock('layers'));nav.appendChild(s);}});
   nav.addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const bs=[...nav.children],i=bs.indexOf(document.activeElement);if(i<0)return;const n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];n.focus();n.click();e.preventDefault();});
   const sub=el('div','itsub');sub.setAttribute('role','group');sub.setAttribute('aria-label','Effects view');
   [['fx','Browse'],['layers','Stack']].forEach(([v,n])=>{const b=el('button','',n);b.dataset.v=v;b.addEventListener('click',()=>setDock(v));sub.appendChild(b);});
@@ -4015,7 +4017,7 @@ function moduleThumb(id,w=160,h=120,over){
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
   if(!previewReady())return cv; // keep the layout without allocating GL thumbnail targets
   if(id==='crtlab'){cv.getContext('2d').drawImage(canvas,0,0,w,h);return cv;}
-  if(!TH.rt||TH.rt.w!==w){TH.rt=mkRT(w,h,{});TH.src=mkRT(w,h,{});TH.buf=new Uint8Array(w*h*4);}
+  if(!TH.rt||TH.rt.w!==w||TH.rt.h!==h){TH.rt=mkRT(w,h,{});TH.src=mkRT(w,h,{});TH.buf=new Uint8Array(w*h*4);}
   const sp=PR.srcp||(PR.srcp=mkProg(VS,F_SRCP));
   bindRT(TH.src);sp.use();samp(sp,'uSrc',0,TEX.src);sp.f('uSrcAsp',SRC.w/SRC.h);sp.f('uScrAsp',w/h);draw();
   const l=mkLayer(id);if(over)Object.assign(l.params,over);
@@ -4040,6 +4042,7 @@ function phoneShell(){
   if(quick)quick.addEventListener('click',openExport);
   const art=document.getElementById('artbar'),pic=document.getElementById('picslot');
   const place=()=>{['undo','redo','save'].forEach(id=>{const o=document.getElementById(id);if(o)(mq.matches?dg:slot).appendChild(o);});
+    if(!mq.matches){const f=document.getElementById('fxfoot'),u=document.getElementById('undo');if(f&&u)f.prepend(u);}
     /* the picture tools sit on the art on desktop and in the menu on phones (same buttons, so state and handlers stay) */
     ['cmpbtn','stillbtn'].forEach(id=>{const o=document.getElementById(id);if(o&&art)art.appendChild(o);});
     ['reset','textoff','tlbtn','power','shuffle','paint','toolplace','tunereset'].forEach(id=>{const o=document.getElementById(id);if(o)(mq.matches&&art?art:pic).appendChild(o);});};
@@ -4517,8 +4520,8 @@ const effectList=()=>{const cur=effectId(layer()),all=allEffects(),onFace=all.so
 const effectLookup=id=>{const e=allEffects().find(x=>x.id===id);return e&&{id:e.id,name:e.name,cam:e.f?e.f.id:undefined};};
 const effectId=l=>l.module==='fuse'?(CAMFX[+l.params.f1-1]?'fuse:'+CAMFX[+l.params.f1-1].id:'fuse'):l.module;
 function pickEffect(id){const e=effectLookup(id);if(!e)return;if(e.cam)pickCam(e.cam);else replaceModule(layer(),e.id);
-  const rc=lsGet('n0ise.recent',[]).filter(x=>x!==id);rc.unshift(id);lsSet('n0ise.recent',rc.slice(0,8));}
-function stepEffect(d){const list=effectList(),cur=list.findIndex(e=>e.id===effectId(layer())),n=list[((cur<0?0:cur)+d+list.length)%list.length];pickEffect(n.id);toast(n.name);buzz(12);}
+  const rc=lsGet('n0ise.recent',[]).filter(x=>x!==id);rc.unshift(id);lsSet('n0ise.recent',rc.slice(0,8));snap();}
+function stepEffect(d){if(PHONE&&document.body.dataset.fxphone&&document.body.dataset.dt==='fx'&&PHONE.step(d)){toast(MODULES[layer().module].name);return;}const list=effectList(),cur=list.findIndex(e=>e.id===effectId(layer())),n=list[((cur<0?0:cur)+d+list.length)%list.length];pickEffect(n.id);toast(n.name);buzz(12);}
 const toggleFav=id=>{const f=lsGet('n0ise.fav',[]),i=f.indexOf(id);if(i<0)f.push(id);else f.splice(i,1);lsSet('n0ise.fav',f);toast(i<0?'Added to favorites':'Removed from favorites');buzz(15);renderInspector();};
 /* Make geometry: the picture as it looks now (effects applied) becomes raised dots or terrain in 3D, as an editable generated object */
 async function makeGeometry(){
@@ -4648,6 +4651,11 @@ function tuneReset(){
   TUNE.base.clear();PAINTS.forEach(f=>f());const b=$('#tunereset');if(b)b.hidden=true;if(n){snap();toast('Tuning reset');buzz(8);}
 }
 function setTool(t){ST.tool=t;const b=$('#toolplace');if(b)b.setAttribute('aria-pressed',t==='place');tuneHint(t==='place'?'Place: drag to move the layer, scroll to resize':'Tune: drag to change the look');}
+/* every finished change in the panel or on the picture is one undo step; snap() ignores a repeat of the same state */
+function wireHistory(){
+  const d=$i('dock'),later=()=>setTimeout(snap,0);if(d){d.addEventListener('change',later);d.addEventListener('click',later);}
+  addEventListener('pointerup',e=>{if(e.target===canvas)later();});
+}
 function wireHero(){
   const stg=$('#stage');
   canvas.addEventListener('pointerdown',e=>{
@@ -4669,7 +4677,7 @@ function wireHero(){
       const a=put(kx,s.vx,dx),b=ky?put(ky,s.vy,dy):null;
       tuneHint(label(kx)+' '+(+a).toFixed(a%1?1:0)+(ky?'  ·  '+label(ky)+' '+(+b).toFixed(b%1?1:0):''));
     }
-    if(!TUNE.raf)TUNE.raf=requestAnimationFrame(()=>{TUNE.raf=0;PAINTS.forEach(f=>f());});
+    if(!TUNE.raf)TUNE.raf=requestAnimationFrame(()=>{TUNE.raf=0;PAINTS.forEach(f=>f());if(PHONE)PHONE.sync();});
   });
   canvas.addEventListener('wheel',e=>{if(ST.tool!=='place')return;e.preventDefault();const l=layer();l.size=Math.max(20,Math.min(200,l.size-e.deltaY*.1));PAINTS.forEach(f=>f());},{passive:false});
   canvas.addEventListener('dblclick',()=>{if(ST.tool==='place'){const l=layer();l.pos=[0,0];l.size=100;PAINTS.forEach(f=>f());tuneHint('Layer centred');}});
@@ -4707,8 +4715,30 @@ function cycleMode(l){
   if(p){l.params[p.k]=(+l.params[p.k]+1)%p.opts.length;return p.opts[l.params[p.k]];}
   l.seed=(l.seed+1)%4;return 'Seed '+(l.seed+1);
 }
+const PHONE_MQ=matchMedia('(max-width:959px) and (min-height:550px)');
+/* the controls of a layer as one flat list, main ones first; CRT Lab keeps its three */
+function phoneControls(l){
+  const m=MODULES[l.module];if(!m)return{V:{},list:[]};
+  if(l.module==='crtlab')return{V:P,list:[0,1,2].map(n=>heroAt(l,n)).filter(Boolean).map(h=>({...h.p,hero:true}))};
+  const hero=m.schema.hero||[],fuse=l.module==='fuse',names={i1:'Amount',m1:'Variation',glow:'Glow',split:'Colour split'};
+  const list=m.params.filter(p=>['r','c','b','color'].includes(p.t||'r')&&p.k!=='seed'&&(!fuse||names[p.k])).map(p=>({...p,label:fuse?names[p.k]:p.label,hero:hero.includes(p.k)}));
+  return{V:l.params,list:list.filter(p=>p.hero).concat(list.filter(p=>!p.hero))};
+}
+const phoneThumbs=new Map();
+function phoneThumb(id){
+  const k=id+'|'+SRC.ver;if(phoneThumbs.has(k))return phoneThumbs.get(k);if(!previewReady())return null;
+  const rc=id.startsWith('recipe:')&&loadRecipes().find(r=>'recipe:'+r.id===id),fx=id.startsWith('fuse:')&&FXBY[id.slice(5)];
+  const c=rc?moduleThumb('fuse',120,150,rc.p):fx?moduleThumb('fuse',120,150,{f1:fxIndex(fx.id),i1:fx.i,m1:fx.m}):moduleThumb(id,120,150);
+  if(c&&id!=='crtlab'&&!thumbBlank(c)){phoneThumbs.set(k,c);if(phoneThumbs.size>260)phoneThumbs.delete(phoneThumbs.keys().next().value);}return c;
+}
+let PHONE=null;
+const phone=()=>PHONE||(PHONE=createPhone({el,buzz,allEffects,effectId,layer,MODULES,controls:phoneControls,pick:pickEffect,thumb:phoneThumb,lsGet,lsSet,toggleFav,version:()=>SRC.ver,setDock,commit:()=>{snap();},more:true,recipes:loadRecipes,pickRecipe:loadRecipeLayer}));
+PHONE_MQ.addEventListener('change',()=>renderInspector());
 function renderPeek(){
-  const host=$i('peek');if(!host)return;[...host.children].forEach(c=>{if(!c.classList.contains('railwrap'))c.remove();});const l=layer(),m=MODULES[l.module];
+  const host=$i('peek');if(!host)return;
+  if(PHONE_MQ.matches&&document.body.dataset.cam===undefined){document.body.dataset.fxphone='1';if(document.body.dataset.dt==='fx')phone().render(host);return;}
+  if(document.body.dataset.fxphone){delete document.body.dataset.fxphone;host.replaceChildren();}
+  [...host.children].forEach(c=>{if(!c.classList.contains('railwrap'))c.remove();});const l=layer(),m=MODULES[l.module];
   /* which effect these controls belong to, then its three main controls, then a way to the rest */
   const nm=el('div','fxname');nm.append(el('b','',m.name),el('span','',effectId(l).startsWith('fuse:')?'Fuse':(IDENT&&''))) ;/* Compare sits beside the active effect's name so the two are never apart (it drives the same wipe as the Compare button on the picture) */
   {const src=document.getElementById('cmpbtn');if(src){const c=el('button','fxcmp','Compare');c.type='button';c.setAttribute('aria-label','Compare with the original');
@@ -4722,7 +4752,7 @@ function renderPeek(){
     inp.min=h.p.min;inp.max=h.p.max;inp.step=h.p.step||1;inp.value=h.V[h.p.k];val.textContent=fmtv(h.p,h.V[h.p.k]);inp.style.setProperty('--p',((h.V[h.p.k]-h.p.min)/(h.p.max-h.p.min)*100)+'%');
     const def=(l.module==='crtlab')?null:m.defaults&&m.defaults()[h.p.k];
     inp.addEventListener('input',()=>{h.V[h.p.k]=+inp.value;val.textContent=fmtv(h.p,+inp.value);inp.style.setProperty('--p',((+inp.value-h.p.min)/(h.p.max-h.p.min)*100)+'%');});
-    inp.addEventListener('change',()=>{if(l.module==='crtlab')snap();});
+    inp.addEventListener('change',()=>snap());
     if(def!=null)inp.addEventListener('dblclick',()=>{inp.value=def;inp.dispatchEvent(new Event('input'));inp.dispatchEvent(new Event('change'));});
     sc.append(lab,inp,val);host.insertBefore(sc,host.querySelector('.railwrap'));
   }
@@ -4877,10 +4907,10 @@ function wireSheet(){
     }catch(e){console.error(e);noGL('Setup failed: '+String(e.message||e).slice(0,500));}
   }
   {const cb=document.getElementById('cmpbtn');if(cb)cb.addEventListener('click',()=>{const on=wipe().toggle();cb.setAttribute('aria-pressed',on);});}
-  lastSnap=JSON.stringify(P);
+  lastSnap='';snap(); // history entries always hold the layers as well as the display
   refreshUI();
   if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&location.hostname!=='')navigator.serviceWorker.register('sw.js').catch(()=>{});
-  loadStackHash();loadFuseHash();wireMaskPaint();wireHero();wireTouch();wireSheet();renderInspector();
+  loadStackHash();loadFuseHash();wireMaskPaint();wireHero();wireHistory();wireTouch();wireSheet();renderInspector();
   requestAnimationFrame(loop);
   if(new URLSearchParams(location.search).get('bench'))setTimeout(runBench,600);
   if(new URLSearchParams(location.search).get('cam'))bootCamera();else delete document.documentElement.dataset.boot;
