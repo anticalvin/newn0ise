@@ -19,6 +19,7 @@ function atlas() {
 }
 const CELLS = [[0.25, 0.25, 0], [0.5, 0, 0.5], [0, 0.5, 0.5], [0.5, 0.5, 0.5]];
 export const windU = { uTime: { value: 0 }, uWindy: { value: 1 }, uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector3(0, 0, 0) } };   // uEye: x, z of the grass centre and its radius (0 = no fade)
+const FOLD = 'vec2 rootAt = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz; if (distance(rootAt, uCut.xy) < uCut.z) transformed *= 0.;';
 /* far: the light trees. Those inside uCut (render-space x, z, radius) are folded away, because the full ones stand there (flora.js near). */
 export function foliageMaterial({ field = false, far = false, blades = false, eye = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
@@ -28,7 +29,7 @@ export function foliageMaterial({ field = false, far = false, blades = false, ey
       ${blades ? 'transformed.xz = aRoot + (transformed.xz - aRoot) * min(1., length(instanceMatrix[1].xyz) * 2.4);' : ''}   // short grass stands up, long grass bends
       { vec3 at0 = instanceMatrix[3].xyz; float ph = uTime * 1.35 + at0.x * .13 + at0.z * .17; float sw = max(aSway, 0.) * uWindy * (sin(ph) * .6 + sin(ph * 2.7 + position.y * 1.3 + position.x) * .4);
         vStone = vec4(mat3(instanceMatrix) * position + fract(at0 * .013) * 40., step(aSway, -.5)); transformed.x += sw * .16; transformed.z += sw * .09;
-        ${far ? 'vec2 rootAt = (modelMatrix * vec4(at0, 1.)).xz; if (distance(rootAt, uCut.xy) < uCut.z) transformed *= 0.;' : ''}
+        ${far ? FOLD : ''}
         ${field ? 'float d = distance(at0.xz, uEye.xy) / max(uEye.z, 1.); transformed *= 1. - smoothstep(.72, 1., d);' + (blades ? '' : ' transformed *= smoothstep(.09, .25, d);') : ''} }`);
     // two-sided leaves keep the canopy's own normal instead of flipping, or half of every tree goes black
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal); nonPerturbedNormal = normal;\n  if (vStone.w > .5) { float up = (stoneN(vStone.xyz * 1.7) * .16 + stoneN(vStone.xyz * 6.) * .05 + stoneN(vStone.xyz * 21.) * .012) * (1. - smoothstep(12., 60., length(vViewPosition))); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(up) * r1 + dFdy(up) * r2)); }')
@@ -70,7 +71,7 @@ const M = (...p) => { const g = mergeGeometries(p.flat()); g.computeBoundingSphe
 const blob = (r, sy, x, y, z, hex, seed, det = 1) => { const g = new THREE.IcosahedronGeometry(r, det), p = g.attributes.position; g.deleteAttribute('uv'); for (let i = 0; i < p.count; i++) { const f = 1 + (h2(Math.round(p.getX(i) * 97) + seed, Math.round(p.getY(i) * 89 + p.getZ(i) * 71)) - 0.5) * 0.4; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * sy, p.getZ(i) * f); } g.computeVertexNormals(); return finish(g.translate(x, y, z), hex, 0, -1); };
 /* Cape granite: rounded by weather, split by a joint or two, pale on top and dark where the water and lichen sit */
 const boulder = (r, sy, x, y, z, hex, seed) => {
-  const g = mergeVertices(new THREE.IcosahedronGeometry(r, 4).deleteAttribute('uv').deleteAttribute('normal'), 1e-4), p = g.attributes.position, v = new THREE.Vector3(), cut = new THREE.Vector3(Math.cos(seed), .18, Math.sin(seed)).normalize();
+  const g = mergeVertices(new THREE.IcosahedronGeometry(r, LITE ? 1 : 4).deleteAttribute('uv').deleteAttribute('normal'), 1e-4), p = g.attributes.position, v = new THREE.Vector3(), cut = new THREE.Vector3(Math.cos(seed), .18, Math.sin(seed)).normalize();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).multiplyScalar(1 / r); const n = Math.sin(v.x * 2.3 + seed) * Math.cos(v.z * 2.1 - seed) * .13 + Math.sin(v.y * 3.7 + v.x * 3.1 + seed * 2) * .06 + Math.sin(v.z * 7 + v.y * 5 + seed) * .018, d = v.dot(cut); v.multiplyScalar(1 + n - Math.max(0, d - .72) * .8 - .07 * Math.exp(-((d - .15) ** 2) * 900)); p.setXYZ(i, v.x * r, v.y * r * sy, v.z * r); }
   g.computeVertexNormals(); const q = finish(g.toNonIndexed().translate(x, y, z), hex, 0, -1), c = q.attributes.color, w = q.attributes.position; if (c) for (let i = 0; i < c.count; i++) { const k = .5 + .5 * Math.min(1, Math.max(0, (w.getY(i) - y + r * sy * .55) / (r * sy))) + .1 * Math.sin(w.getX(i) * 5 + w.getZ(i) * 4); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); } return q;
 };
@@ -87,7 +88,7 @@ const paddle = (w, h, d, x, y, z, yaw, tilt, hex) => { const g = new THREE.Spher
 
 let SPECIES = null;
 export function plants() {
-  if (SPECIES) return SPECIES; LITE = true; const light = species(); LITE = false; SPECIES = species(); for (const k in SPECIES) if (!/^(rock|granite|tuft|goldgrass|cane)$/.test(k)) SPECIES[k].lite = light[k].geo; return SPECIES;
+  if (SPECIES) return SPECIES; LITE = true; const light = species(); LITE = false; SPECIES = species(); for (const k in SPECIES) if (!/^(rock|tuft|goldgrass|cane)$/.test(k)) SPECIES[k].lite = light[k].geo; return SPECIES;
 }
 function species() {
   const S = {}, add = (id, geo, shadow = true, small = false) => { S[id] = { geo, shadow, small }; };
